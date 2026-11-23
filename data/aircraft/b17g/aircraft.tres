@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="AircraftData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/schema/aircraft_data.gd" id="1_aircraft"]
+
+[resource]
+script = ExtResource("1_aircraft")
+id = &"b17g"
+display_name = "Boeing B-17G Flying Fortress"
+empty_mass_kg = 16390.56
+max_takeoff_mass_kg = 29710.3
+wingspan_m = 31.623
+length_m = 22.657
+wing_area_m2 = 131.922
+crew_stations = 10
+source = "Masa własna 36 135 lb, max. masa startowa 65 500 lb, rozpiętość 103 ft 9 in, długość 74 ft 4 in, powierzchnia skrzydła 1 420 sq ft: powszechnie cytowane dane B-17G, przeliczone na SI."
+hist_todo = PackedStringArray("Potwierdzić masy i geometrię w instrukcji pilota B-17 (AN 01-20EG-1) przed M2", "Max. masa startowa: wartość przeciążeniowa (overload) vs normalna masa bojowa do rozróżnienia w M2")
