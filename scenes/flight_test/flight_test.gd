@@ -148,10 +148,11 @@ func _process(_dt: float) -> void:
 		"autopilot: %s   gaz %.0f%%   turbulencja σ=%.1f m/s" % ["WŁ" if aircraft.autopilot_engaged else "wył", fm.controls.throttle(0) * 100.0, fm.atmosphere.turbulence_sigma],
 		"załogant: %s %s   odczuwane g (bok %.2f, pion %.2f, wzdł. %.2f)%s" % [CrewMember.State.keys()[crew.state], crew.station_name(), g_feel.x, g_feel.y, g_feel.z, "  [trzyma uchwyt]" if crew.holding else ""],
 		"floating origin: przesunięć %d" % world_origin.shift_count,
+		"masa %.0f kg   paliwo %.0f l   CG %+.2f m (wzdł.)   trymer SW %+.2f" % [fm.mass, fm.mass_model.fuel_kg() / MassModel.FUEL_DENSITY_KG_L, fm.cg.z, fm.controls.elevator_trim],
 	] + _engine_lines(fm) + [
 		"",
 		"Mysz: rozglądanie (klik łapie kursor, Esc puszcza)   WASD: chodzenie   Shift: trzymaj uchwyt   F: usiądź/wstań (fotel pilota)",
-		"Pilot: W/S drążek, A/D lotki, Q/E pedały, PgUp/PgDn gaz, Z autopilot   F2: widok z zewnątrz",
+		"Pilot: W/S drążek, A/D lotki, Q/E pedały, PgUp/PgDn gaz, Home/End trymer, Z autopilot   F2: widok z zewnątrz",
 		"Manewry (autopilot): 1/2 zakręt 60° w lewo/prawo, 3 nurkowanie (mniej g), 4 poziom, T silna turbulencja",
 	])))
 

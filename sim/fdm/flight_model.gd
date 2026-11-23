@@ -10,8 +10,11 @@
 ## żyroskopowy (moment pędu śmigieł w równaniu Eulera) i strumień
 ## zaśmigłowy dodawany do prędkości paneli leżących za tarczą.
 ##
-## Uproszczenia (jawne): płaska Ziemia, stała masa i bezwładność
-## (MassModel w M2b), brak kontaktu z ziemią (M2c), skręcenie strumienia
+## Masa, CG i bezwładność z MassModel w każdym kroku (paliwo, ładunek, załoga).
+##
+## Uproszczenia (jawne): płaska Ziemia,
+## przy zmianie CG pozycja stanu pozostaje punktem odniesienia (przesunięcia
+## CG to centymetry), brak kontaktu z ziemią (M2c), skręcenie strumienia
 ## zaśmigłowego (wpływ na statecznik) pominięte (TODO).
 class_name FlightModel
 extends RefCounted
@@ -27,6 +30,7 @@ var panels: Array[AeroPanel] = []
 var engines: Array[Powerplant] = []
 ## Udział strumienia każdego śmigła w prędkości panelu: _wash[panel][silnik].
 var _wash: Array[PackedFloat32Array] = []
+var mass_model: MassModel
 var mass: float
 var inertia: Vector3
 var cg: Vector3
@@ -43,9 +47,8 @@ var _moment_out: Array[Vector3] = [Vector3.ZERO]
 func _init(p_data: AircraftData, p_atmosphere: Atmosphere = null) -> void:
 	data = p_data
 	atmosphere = p_atmosphere if p_atmosphere != null else Atmosphere.new()
-	mass = p_data.flight_mass_kg
-	inertia = p_data.inertia_kgm2
-	cg = p_data.cg_position
+	mass_model = MassModel.new(p_data)
+	_sync_mass()
 	for s: SurfaceData in p_data.surfaces:
 		panels.append(AeroPanel.new(s))
 	for e: EngineInstallData in p_data.engines:
@@ -85,6 +88,9 @@ func point_air_velocity_body(r_body: Vector3, wind_world: Vector3) -> Vector3:
 
 func step(dt: float) -> void:
 	controls.clamp_all()
+	mass_model.step_transfers(dt)
+	mass_model.recompute()
+	_sync_mass()
 	var b: Basis = state.basis()
 	var bt: Basis = b.transposed()
 	var alt: float = state.altitude()
@@ -106,6 +112,8 @@ func step(dt: float) -> void:
 		var e: Powerplant = engines[i]
 		var r_e: Vector3 = e.install.position - cg
 		e.step(dt, controls.engines[i], rho, p_amb, t_amb_c, v_air_body + w.cross(r_e))
+		if not mass_model.data.tanks.is_empty():
+			e.fuel_available = mass_model.draw_fuel(i, e.fuel_flow_kg_h / 3600.0 * dt)
 		var axis: Vector3 = e.install.direction.normalized()
 		var tf: Vector3 = axis * e.thrust_n
 		force += tf
@@ -134,17 +142,26 @@ func step(dt: float) -> void:
 	_integrate(dt, force, moment)
 
 
+func _sync_mass() -> void:
+	mass = mass_model.mass
+	cg = mass_model.cg
+	inertia = mass_model.inertia
+
+
+## Wychylenie steru: drążek/pedały plus trymer (klapka wyważająca jako
+## przesunięcie wychylenia), razem ograniczone do pełnego zakresu.
 func _deflection_for(s: SurfaceData) -> float:
+	var ta: float = data.trim_authority
 	match s.control:
 		SurfaceData.ControlSurface.ELEVATOR:
-			return -controls.elevator * s.control_max_deg
+			return -clampf(controls.elevator + controls.elevator_trim * ta, -1.0, 1.0) * s.control_max_deg
 		SurfaceData.ControlSurface.AILERON_LEFT:
-			return controls.aileron * s.control_max_deg
+			return clampf(controls.aileron + controls.aileron_trim * ta, -1.0, 1.0) * s.control_max_deg
 		SurfaceData.ControlSurface.AILERON_RIGHT:
-			return -controls.aileron * s.control_max_deg
+			return -clampf(controls.aileron + controls.aileron_trim * ta, -1.0, 1.0) * s.control_max_deg
 		SurfaceData.ControlSurface.RUDDER:
 			# Normalna statecznika +X: siła w prawo na ogonie obraca nos w lewo.
-			return -controls.rudder * s.control_max_deg * signf(s.normal.x)
+			return -clampf(controls.rudder + controls.rudder_trim * ta, -1.0, 1.0) * s.control_max_deg * signf(s.normal.x)
 		SurfaceData.ControlSurface.FLAP:
 			return controls.flaps * s.control_max_deg
 	return 0.0

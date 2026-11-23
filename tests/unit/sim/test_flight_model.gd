@@ -82,6 +82,9 @@ func test_pitch_static_stability() -> void:
 func test_symmetric_airframe_has_no_lateral_moments() -> void:
 	var data: AircraftData = (load(TESTBOX) as AircraftData).duplicate()
 	data.engines = []
+	# Załoga i amunicja nie leżą symetrycznie: tu tylko płatowiec i paliwo.
+	data.payload = []
+	data.empty_cg.x = 0.0
 	var fm: FlightModel = FlightModel.new(data)
 	fm.reset_level(3000.0, 75.0)
 	fm.step(DT)

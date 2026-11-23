@@ -6,19 +6,33 @@ obecni w kadłubie, obsadzają stanowiska i komunikują się przez interkom.
 
 Architektura: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Stan: M2 w toku — napęd (M2a) gotowy
+## Stan: M2 w toku — napęd (M2a) i masy (M2b) gotowe
 
 | Etap | Zakres | Stan |
 | --- | --- | --- |
 | M0 | szkielet, testy headless, CI, architektura | ✅ |
 | M1 | FDM na prostym modelu, ISA, floating origin, postać w kadłubie z przeciążeniami | ✅ |
-| M2 | pełny FDM B-17G, silniki, turbo, kokpit, walidacja historyczna | w toku: M2a napęd ✅; M2b masa i paliwo, M2c ziemia i start, M2d kokpit i walidacja |
+| M2 | pełny FDM B-17G, silniki, turbo, kokpit, walidacja historyczna | w toku: M2a napęd ✅; M2b masa i paliwo ✅, M2c ziemia i start, M2d kokpit i walidacja |
 | M3 | co-op | |
 | M4 | zniszczenia, balistyka, ogień, ranni | |
 | M5 | wszystkie stanowiska i systemy | |
 | M6 | formacja AI, myśliwce, eskorta, flak | |
 | M7 | świat, pogoda, pełna misja | |
 | M8 | kampania, optymalizacja, VOIP | |
+
+### Co jest w M2b (masa i paliwo)
+
+- **MassModel** (`sim/fdm/mass_model.gd`): masa, środek ciężkości i momenty
+  bezwładności liczone w każdym kroku z pustego płatowca, paliwa, ładunku
+  i postaci w kadłubie (twierdzenie Steinera, osie główne).
+- **Zbiorniki** (`data/schema/tank_data.gd`): 4 główne po 425 gal (każdy
+  zasila swój silnik, pusty zbiornik = silnik gaśnie) i Tokyo tanks
+  2 × 540 gal przelewane do zbiorników zewnętrznych; domyślnie puste
+  (ustawienie misji). Zużycie z przepływu paliwa każdego silnika.
+- **Ładunek** (`data/schema/point_mass_data.gd`): 10 załogantów po 100 kg,
+  6000 lb bomb, amunicja .50 na stanowiskach. Postać gracza w kadłubie
+  jest ruchomą masą (zastępuje załoganta AI) i przesuwa CG, gdy chodzi.
+- **Trymery** steru wysokości, lotek i kierunku (Home/End: trymer SW).
 
 ### Co jest w M2a (napęd)
 

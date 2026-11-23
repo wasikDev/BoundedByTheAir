@@ -85,6 +85,9 @@ func _update_pilot_controls(dt: float) -> void:
 	var thr: float = Input.get_axis(&"throttle_down", &"throttle_up")
 	for e: EngineControls in pc.engines:
 		e.throttle = clampf(e.throttle + thr * THROTTLE_RATE * dt, 0.0, 1.0)
+	# Trymer steru wysokości: kółko kręci się powoli (pełny zakres ok. 10 s).
+	var trim: float = Input.get_axis(&"trim_nose_down", &"trim_nose_up")
+	pc.elevator_trim = clampf(pc.elevator_trim + trim * 0.1 * dt, -1.0, 1.0)
 
 
 func _sync_controls_from_aircraft() -> void:

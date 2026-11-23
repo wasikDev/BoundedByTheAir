@@ -15,6 +15,7 @@ const KEYS: Dictionary = {
 	&"yaw_left": [KEY_Q], &"yaw_right": [KEY_E],
 	&"throttle_up": [KEY_PAGEUP, KEY_EQUAL], &"throttle_down": [KEY_PAGEDOWN, KEY_MINUS],
 	&"autopilot_toggle": [KEY_Z],
+	&"trim_nose_up": [KEY_END], &"trim_nose_down": [KEY_HOME],
 	# Widoki i debug
 	&"view_exterior": [KEY_F2], &"debug_overlay": [KEY_F3],
 	&"debug_turn_left": [KEY_1], &"debug_turn_right": [KEY_2],
