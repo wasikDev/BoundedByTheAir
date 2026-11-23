@@ -57,6 +57,23 @@ func test_walks_forward_in_flight() -> void:
 	assert_float(z0 - _crew.position.z).is_between(1.0, 1.6)
 
 
+## Przejście z części burtowej przez pomieszczenie radiooperatora, komorę
+## bombową (kładka) i obie grodzie aż do kokpitu, bez zaczepiania.
+func test_walks_from_waist_to_cockpit_through_bulkheads() -> void:
+	_set_g_eff(Vector3(0, -G, 0))
+	await _run(0.5)
+	var interior: InteriorData = _aircraft.aircraft_data.interior
+	var cockpit_z: float = interior.station_positions[0].z + 0.8
+	_crew.move_input = Vector2(0, 1)
+	var t: float = 0.0
+	while _crew.position.z > cockpit_z and t < 15.0:
+		await _run(0.25)
+		t += 0.25
+	print("walk to cockpit: z=%.2f after %.1f s" % [_crew.position.z, t])
+	assert_float(_crew.position.z).is_less_equal(cockpit_z)
+	assert_int(_crew.state).is_not_equal(CrewMember.State.FALLEN)
+
+
 func test_lateral_g_makes_crew_stumble_and_fall() -> void:
 	_set_g_eff(Vector3(0, -G, 0))
 	await _run(0.5)

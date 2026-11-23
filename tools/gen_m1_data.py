@@ -117,7 +117,8 @@ def interior_tres():
         boxes += [
             (name + "_L", (-0.65, -0.5, z), (0.7, 3.2, 0.1), S),
             (name + "_R", (0.65, -0.5, z), (0.7, 3.2, 0.1), S),
-            (name + "_top", (0, 0.9, z), (0.6, 0.4, 0.1), S),
+            # Drzwi 0.6 x 1.8 m (prześwit nad podłogą -1.0); HIST-TODO: wymiary drzwi grodzi.
+            (name + "_top", (0, 0.95, z), (0.6, 0.3, 0.1), S),
             (name + "_bottom", (0, -1.2, z), (0.6, 0.4, 0.1), S),
         ]
     boxes += [
