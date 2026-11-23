@@ -1,21 +1,41 @@
-## Grafika zewnętrzna M1: kadłub jako prostopadłościan i każdy panel
-## aerodynamiczny jako płaska bryła w swoim położeniu, więc to, co widać,
-## odpowiada dokładnie temu, co liczy FDM. Prawdziwy model B-17 od M2.
+## Grafika zewnętrzna. Jeśli dane mają `exterior_model`, wstawia model
+## glTF i zwraca węzły śmigieł. Bez modelu (albo z `debug_panels`) rysuje
+## kadłub jako prostopadłościan i każdy panel aerodynamiczny jako płaską
+## bryłę w swoim położeniu, więc widać dokładnie to, co liczy FDM.
 class_name ExteriorBuilder
 extends RefCounted
 
 const FUSELAGE_CLEAR_HALF_WIDTH: float = 1.25
 
 
-static func build(data: AircraftData, parent: Node3D) -> void:
+## Zwraca węzły śmigieł (kolejność jak `thrusters`), puste bez modelu.
+static func build(data: AircraftData, parent: Node3D, debug_panels: bool = false) -> Array[Node3D]:
 	var root: Node3D = Node3D.new()
 	root.name = "Exterior"
 	parent.add_child(root)
+	var props: Array[Node3D] = []
+	if data.exterior_model != null:
+		var model: Node3D = data.exterior_model.instantiate() as Node3D
+		model.name = "Model"
+		root.add_child(model)
+		for path: String in data.propeller_nodes:
+			var p: Node3D = model.get_node_or_null(NodePath(path)) as Node3D
+			if p == null:
+				push_error("ExteriorBuilder: brak węzła śmigła '%s' w modelu" % path)
+				continue
+			props.append(p)
+		if not debug_panels:
+			return props
+	_build_panels(data, root, data.exterior_model == null)
+	return props
+
+
+static func _build_panels(data: AircraftData, root: Node3D, with_fuselage: bool) -> void:
 	var skin: StandardMaterial3D = StandardMaterial3D.new()
 	skin.albedo_color = Color(0.62, 0.64, 0.6)
 	skin.metallic = 0.7
 	skin.roughness = 0.45
-	if data.interior != null:
+	if with_fuselage and data.interior != null:
 		var fus: MeshInstance3D = MeshInstance3D.new()
 		var fm: BoxMesh = BoxMesh.new()
 		fm.size = data.interior.exterior_size

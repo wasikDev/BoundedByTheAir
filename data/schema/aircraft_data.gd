@@ -29,6 +29,12 @@ extends SimData
 @export var surfaces: Array[SurfaceData] = []
 @export var thrusters: Array[ThrustData] = []
 @export var interior: InteriorData
+@export_group("Grafika")
+## Model zewnętrzny (glTF). Pusty = bryły zastępcze z danych FDM.
+@export var exterior_model: PackedScene
+## Ścieżki węzłów śmigieł w modelu, w kolejności `thrusters`. Śmigło
+## obraca się wokół swojej lokalnej osi Z.
+@export var propeller_nodes: PackedStringArray = []
 
 
 func validate() -> PackedStringArray:
@@ -63,6 +69,8 @@ func validate() -> PackedStringArray:
 				errors.append_array(thruster.validate())
 	if interior != null:
 		errors.append_array(interior.validate())
+	if not propeller_nodes.is_empty() and propeller_nodes.size() != thrusters.size():
+		errors.append("%s: propeller_nodes musi mieć tyle wpisów co thrusters" % label)
 	return errors
 
 

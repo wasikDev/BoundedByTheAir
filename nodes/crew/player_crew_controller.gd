@@ -46,6 +46,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
 	elif event.is_action_pressed(&"view_exterior"):
 		exterior_view = not exterior_view
+		aircraft.set_interior_visible(not exterior_view)
 	elif event.is_action_pressed(&"interact"):
 		if crew.state == CrewMember.State.SEATED:
 			crew.stand_up()
@@ -100,7 +101,7 @@ func _process(dt: float) -> void:
 	var plane: Transform3D = aircraft.get_global_transform_interpolated()
 	if exterior_view:
 		var orbit: Basis = plane.basis * Basis(Vector3.UP, _orbit_yaw) * Basis(Vector3.RIGHT, _orbit_pitch)
-		camera.global_transform = Transform3D(orbit, plane.origin + orbit * Vector3(0.0, 0.0, 45.0))
+		camera.global_transform = Transform3D(orbit, plane.origin + orbit * Vector3(0.0, 0.0, 32.0))
 		return
 	var eye: Transform3D = crew.get_global_transform_interpolated()
 	var local: Transform3D = crew.eye_transform()

@@ -76,11 +76,29 @@ def v3(v):
     return "Vector3(" + ", ".join(fmt(x) for x in v) + ")"
 
 
+# Wnętrze projektowano w układzie "starym" (ściana przednia z=-9.55, grodzie
+# -2.5 i 1.5, tył 10.55); zmapowane odcinkami liniowo na kadłub modelu
+# zewnętrznego (assets/models/b17g): kabina zwęża się w nosie, komora bombowa
+# nad skrzydłem, część burtowa za krawędzią spływu.
+Z_MAP = [(-9.55, -6.2), (-2.5, -1.5), (1.5, 2.5), (10.55, 10.0)]
+
+
+def zmap(z):
+    for (a0, b0), (a1, b1) in zip(Z_MAP, Z_MAP[1:]):
+        if z <= a1 or (a1, b1) == Z_MAP[-1]:
+            return b0 + (b1 - b0) * (z - a0) / (a1 - a0)
+
+
+def place(center, size):
+    z0, z1 = zmap(center[2] - size[2] / 2), zmap(center[2] + size[2] / 2)
+    return (center[0], center[1], (z0 + z1) / 2), (size[0], size[1], max(z1 - z0, 0.04))
+
+
 def interior_tres():
     S, C, H, SEAT, G = 0, 1, 2, 3, 4
     boxes = [
         ("floor_nose", (0, -1.05, -6.0), (2.0, 0.1, 7.0), S),
-        ("bombbay_pit_floor", (0, -2.05, -0.5), (2.0, 0.1, 4.0), S),
+        ("bombbay_pit_floor", (0, -1.35, -0.5), (2.0, 0.1, 4.0), S),
         ("floor_rear", (0, -1.05, 6.0), (2.0, 0.1, 9.0), S),
         ("catwalk", (0, -1.05, -0.5), (0.25, 0.1, 4.0), C),
         ("ceiling", (0, 1.05, 0.5), (2.2, 0.1, 20.2), S),
@@ -100,7 +118,7 @@ def interior_tres():
             (name + "_L", (-0.65, -0.5, z), (0.7, 3.2, 0.1), S),
             (name + "_R", (0.65, -0.5, z), (0.7, 3.2, 0.1), S),
             (name + "_top", (0, 0.9, z), (0.6, 0.4, 0.1), S),
-            (name + "_bottom", (0, -1.55, z), (0.6, 1.1, 0.1), S),
+            (name + "_bottom", (0, -1.2, z), (0.6, 0.4, 0.1), S),
         ]
     boxes += [
         ("bombbay_rope_L", (-0.35, 0.3, -0.5), (0.04, 0.04, 4.0), H),
@@ -111,6 +129,10 @@ def interior_tres():
         ("seat_pilot", (-0.45, -0.75, -7.3), (0.55, 0.5, 0.55), SEAT),
         ("seat_copilot", (0.45, -0.75, -7.3), (0.55, 0.5, 0.55), SEAT),
     ]
+    boxes = [(n,) + place(c, sz) + (k,) for n, c, sz, k in boxes]
+    st = [(-0.45, -0.35, zmap(-7.3)), (0.45, -0.35, zmap(-7.3))]
+    spawn = (0, -0.1, round(zmap(6.0), 2))
+
     def pv3(vals):
         return "PackedVector3Array(" + ", ".join(", ".join(fmt(c) for c in v) for v in vals) + ")"
     return f'''[gd_resource type="Resource" script_class="InteriorData" load_steps=2 format=3]
@@ -124,11 +146,11 @@ box_centers = {pv3([b[1] for b in boxes])}
 box_sizes = {pv3([b[2] for b in boxes])}
 box_kinds = PackedInt32Array({", ".join(str(b[3]) for b in boxes)})
 station_names = PackedStringArray("pilot", "copilot")
-station_positions = {pv3([(-0.45, -0.35, -7.3), (0.45, -0.35, -7.3)])}
+station_positions = {pv3(st)}
 station_yaw_deg = PackedFloat32Array(0, 0)
-spawn_position = Vector3(0, -0.1, 6)
-exterior_center = Vector3(0, 0, 1.3)
-exterior_size = Vector3(2.4, 2.4, 24.3)
+spawn_position = {v3(spawn)}
+exterior_center = Vector3(0, 0, 4.7)
+exterior_size = Vector3(2.2, 2.8, 23.8)
 source = "Wnętrze testowe M1: kokpit, komora bombowa z wąską kładką (0.25 m) i zagłębieniem, pomieszczenie radiooperatora, część burtowa z oknami. Wymiary przybliżone do B-17 (szer. ~2 m), nie odwzorowanie."
 '''
 
@@ -182,19 +204,21 @@ def main():
             surface("wing_%s%d" % (side_name, i + 1), (x, y, 0.1), pspan, chords[i], normal, incid[i],
                     "4_wing", control, cmax, tau, 7.5, 0.0, sgn)
     for side_name, sgn in (("L", -1), ("R", 1)):
-        surface("htail_%s" % side_name, (sgn * 3.35, 0.6, 13.0), 6.7, 2.3, (0, 1, 0), -2.0, "5_tail",
+        surface("htail_%s" % side_name, (sgn * 3.35, 0.6, 11.7), 6.7, 2.3, (0, 1, 0), -2.0, "5_tail",
                 "ELEVATOR", 20.0, 0.5, 4.5, 0.45, sgn)
-    surface("vtail", (0, 3.4, 12.5), 5.5, 3.0, (1, 0, 0), 0.0, "5_tail", "RUDDER", 25.0, 0.5, 2.0, 0.0, 0)
+    surface("vtail", (0, 2.9, 12.2), 4.0, 3.4, (1, 0, 0), 0.0, "5_tail", "RUDDER", 25.0, 0.5, 2.0, 0.0, 0)
     surface("fuselage", (0, 0, 1.0), 0, 0, (0, 1, 0), 0, "", kind="BODY_DRAG", drag_area=1.2)
-    for i, x in enumerate((-9.0, -4.5, 4.5, 9.0)):
-        surface("nacelle_%d" % (i + 1), (x, 0, -2.5), 0, 0, (0, 1, 0), 0, "", kind="BODY_DRAG", drag_area=0.2)
+    # Silniki jak w modelu zewnętrznym (piasty śmigieł, tools/import_b17_model.py).
+    engines = [(-6.6, -0.18, -3.5), (-3.16, -0.61, -4.0), (3.16, -0.61, -4.0), (6.6, -0.18, -3.5)]
+    for i, (x, y, z) in enumerate(engines):
+        surface("nacelle_%d" % (i + 1), (x, y, z + 1.0), 0, 0, (0, 1, 0), 0, "", kind="BODY_DRAG", drag_area=0.2)
 
     thr = []
-    for i, x in enumerate((-9.0, -4.5, 4.5, 9.0)):
+    for i, (x, y, z) in enumerate(engines):
         tid = "Thrust_%d" % (i + 1)
         thr.append(tid)
         subs.append("\n".join([f'[sub_resource type="Resource" id="{tid}"]', 'script = ExtResource("3_td")',
-                               f'name = &"engine_{i + 1}"', f'position = {v3((x, 0, -3.5))}',
+                               f'name = &"engine_{i + 1}"', f'position = {v3((x, y, z))}',
                                'direction = Vector3(0, 0, -1)', 'shaft_power_w = 894840.0',
                                'propeller_efficiency = 0.8', 'static_thrust_n = 16000.0',
                                'critical_altitude_m = 7620.0',
@@ -202,14 +226,15 @@ def main():
 
     with open(os.path.join(ROOT, "data/aircraft/testbox/interior.tres"), "w") as f:
         f.write(interior_tres())
-    load_steps = 7 + len(subs)
+    load_steps = 8 + len(subs)
     out = [f'[gd_resource type="Resource" script_class="AircraftData" load_steps={load_steps} format=3]', "",
            '[ext_resource type="Script" path="res://data/schema/aircraft_data.gd" id="1_ad"]',
            '[ext_resource type="Script" path="res://data/schema/surface_data.gd" id="2_sd"]',
            '[ext_resource type="Script" path="res://data/schema/thrust_data.gd" id="3_td"]',
            '[ext_resource type="Resource" path="res://data/airfoils/generic_wing.tres" id="4_wing"]',
            '[ext_resource type="Resource" path="res://data/airfoils/generic_tail.tres" id="5_tail"]',
-           '[ext_resource type="Resource" path="res://data/aircraft/testbox/interior.tres" id="6_int"]', ""]
+           '[ext_resource type="Resource" path="res://data/aircraft/testbox/interior.tres" id="6_int"]',
+           '[ext_resource type="PackedScene" path="res://assets/models/b17g/b17g_exterior.glb" id="7_model"]', ""]
     out += [s + "\n" for s in subs]
     out += ['[resource]', 'script = ExtResource("1_ad")', 'id = &"testbox"',
             'display_name = "Samolot testowy M1 (prostopadłościan ze skrzydłami)"',
@@ -220,6 +245,8 @@ def main():
             'surfaces = Array[ExtResource("2_sd")]([' + ", ".join('SubResource("%s")' % i for i in ids) + '])',
             'thrusters = Array[ExtResource("3_td")]([' + ", ".join('SubResource("%s")' % i for i in thr) + '])',
             'interior = ExtResource("6_int")',
+            'exterior_model = ExtResource("7_model")',
+            'propeller_nodes = PackedStringArray("prop_1", "prop_2", "prop_3", "prop_4")',
             'source = "Samolot testowy M1 w skali B-17 (rozpiętość, powierzchnia, masa bojowa ok. 25 t). Bezwładność szacowana z rozkładu mas (skrzydło, silniki, kadłub). Generowane przez tools/gen_m1_data.py."',
             'hist_todo = PackedStringArray("Bezwładność to szacunek; w M2 liczona z MassModel")', ""]
     with open(os.path.join(ROOT, "data/aircraft/testbox/aircraft.tres"), "w") as f:

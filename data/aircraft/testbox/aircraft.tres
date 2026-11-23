@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AircraftData" load_steps=27 format=3]
+[gd_resource type="Resource" script_class="AircraftData" load_steps=28 format=3]
 
 [ext_resource type="Script" path="res://data/schema/aircraft_data.gd" id="1_ad"]
 [ext_resource type="Script" path="res://data/schema/surface_data.gd" id="2_sd"]
@@ -6,6 +6,7 @@
 [ext_resource type="Resource" path="res://data/airfoils/generic_wing.tres" id="4_wing"]
 [ext_resource type="Resource" path="res://data/airfoils/generic_tail.tres" id="5_tail"]
 [ext_resource type="Resource" path="res://data/aircraft/testbox/interior.tres" id="6_int"]
+[ext_resource type="PackedScene" path="res://assets/models/b17g/b17g_exterior.glb" id="7_model"]
 
 [sub_resource type="Resource" id="Surface_wing_L1"]
 script = ExtResource("2_sd")
@@ -147,7 +148,7 @@ gust_side = 1
 script = ExtResource("2_sd")
 name = &"htail_L"
 kind = 0
-position = Vector3(-3.35, 0.6, 13)
+position = Vector3(-3.35, 0.6, 11.7)
 span_m = 6.7
 chord_m = 2.3
 normal = Vector3(0, 1, 0)
@@ -164,7 +165,7 @@ gust_side = -1
 script = ExtResource("2_sd")
 name = &"htail_R"
 kind = 0
-position = Vector3(3.35, 0.6, 13)
+position = Vector3(3.35, 0.6, 11.7)
 span_m = 6.7
 chord_m = 2.3
 normal = Vector3(0, 1, 0)
@@ -181,9 +182,9 @@ gust_side = 1
 script = ExtResource("2_sd")
 name = &"vtail"
 kind = 0
-position = Vector3(0, 3.4, 12.5)
-span_m = 5.5
-chord_m = 3
+position = Vector3(0, 2.9, 12.2)
+span_m = 4
+chord_m = 3.4
 normal = Vector3(1, 0, 0)
 incidence_deg = 0
 airfoil = ExtResource("5_tail")
@@ -205,34 +206,34 @@ drag_area_m2 = 1.2
 script = ExtResource("2_sd")
 name = &"nacelle_1"
 kind = 1
-position = Vector3(-9, 0, -2.5)
+position = Vector3(-6.6, -0.18, -2.5)
 drag_area_m2 = 0.2
 
 [sub_resource type="Resource" id="Surface_nacelle_2"]
 script = ExtResource("2_sd")
 name = &"nacelle_2"
 kind = 1
-position = Vector3(-4.5, 0, -2.5)
+position = Vector3(-3.16, -0.61, -3)
 drag_area_m2 = 0.2
 
 [sub_resource type="Resource" id="Surface_nacelle_3"]
 script = ExtResource("2_sd")
 name = &"nacelle_3"
 kind = 1
-position = Vector3(4.5, 0, -2.5)
+position = Vector3(3.16, -0.61, -3)
 drag_area_m2 = 0.2
 
 [sub_resource type="Resource" id="Surface_nacelle_4"]
 script = ExtResource("2_sd")
 name = &"nacelle_4"
 kind = 1
-position = Vector3(9, 0, -2.5)
+position = Vector3(6.6, -0.18, -2.5)
 drag_area_m2 = 0.2
 
 [sub_resource type="Resource" id="Thrust_1"]
 script = ExtResource("3_td")
 name = &"engine_1"
-position = Vector3(-9, 0, -3.5)
+position = Vector3(-6.6, -0.18, -3.5)
 direction = Vector3(0, 0, -1)
 shaft_power_w = 894840.0
 propeller_efficiency = 0.8
@@ -243,7 +244,7 @@ source = "Tymczasowy napęd M1: 1200 KM na wał (moc startowa R-1820-97), sprawn
 [sub_resource type="Resource" id="Thrust_2"]
 script = ExtResource("3_td")
 name = &"engine_2"
-position = Vector3(-4.5, 0, -3.5)
+position = Vector3(-3.16, -0.61, -4)
 direction = Vector3(0, 0, -1)
 shaft_power_w = 894840.0
 propeller_efficiency = 0.8
@@ -254,7 +255,7 @@ source = "Tymczasowy napęd M1: 1200 KM na wał (moc startowa R-1820-97), sprawn
 [sub_resource type="Resource" id="Thrust_3"]
 script = ExtResource("3_td")
 name = &"engine_3"
-position = Vector3(4.5, 0, -3.5)
+position = Vector3(3.16, -0.61, -4)
 direction = Vector3(0, 0, -1)
 shaft_power_w = 894840.0
 propeller_efficiency = 0.8
@@ -265,7 +266,7 @@ source = "Tymczasowy napęd M1: 1200 KM na wał (moc startowa R-1820-97), sprawn
 [sub_resource type="Resource" id="Thrust_4"]
 script = ExtResource("3_td")
 name = &"engine_4"
-position = Vector3(9, 0, -3.5)
+position = Vector3(6.6, -0.18, -3.5)
 direction = Vector3(0, 0, -1)
 shaft_power_w = 894840.0
 propeller_efficiency = 0.8
@@ -289,5 +290,7 @@ inertia_kgm2 = Vector3(450000, 1000000, 600000)
 surfaces = Array[ExtResource("2_sd")]([SubResource("Surface_wing_L1"), SubResource("Surface_wing_L2"), SubResource("Surface_wing_L3"), SubResource("Surface_wing_L4"), SubResource("Surface_wing_R1"), SubResource("Surface_wing_R2"), SubResource("Surface_wing_R3"), SubResource("Surface_wing_R4"), SubResource("Surface_htail_L"), SubResource("Surface_htail_R"), SubResource("Surface_vtail"), SubResource("Surface_fuselage"), SubResource("Surface_nacelle_1"), SubResource("Surface_nacelle_2"), SubResource("Surface_nacelle_3"), SubResource("Surface_nacelle_4")])
 thrusters = Array[ExtResource("3_td")]([SubResource("Thrust_1"), SubResource("Thrust_2"), SubResource("Thrust_3"), SubResource("Thrust_4")])
 interior = ExtResource("6_int")
+exterior_model = ExtResource("7_model")
+propeller_nodes = PackedStringArray("prop_1", "prop_2", "prop_3", "prop_4")
 source = "Samolot testowy M1 w skali B-17 (rozpiętość, powierzchnia, masa bojowa ok. 25 t). Bezwładność szacowana z rozkładu mas (skrzydło, silniki, kadłub). Generowane przez tools/gen_m1_data.py."
 hist_todo = PackedStringArray("Bezwładność to szacunek; w M2 liczona z MassModel")

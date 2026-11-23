@@ -25,6 +25,14 @@ var hull: HullSpace
 var world_origin: WorldOrigin
 ## Ręczne wejścia pilota (ustawia stanowisko pilota), gdy autopilot wyłączony.
 var pilot_input: ControlInputs = null
+## Węzły śmigieł modelu zewnętrznego (obracane wg przepustnicy).
+var propellers: Array[Node3D] = []
+var _interior_visual: Node3D
+
+## Obroty śmigła [obr/min] na biegu jałowym i przy pełnej przepustnicy
+## (wizualnie; prawdziwe obroty liczy model silnika od M2).
+const PROP_RPM_IDLE: float = 500.0
+const PROP_RPM_FULL: float = 1250.0
 
 
 func _ready() -> void:
@@ -48,9 +56,10 @@ func _ready() -> void:
 		var visual: Node3D = Node3D.new()
 		visual.name = "Visual"
 		add_child(visual)
-		ExteriorBuilder.build(aircraft_data, visual)
+		propellers = ExteriorBuilder.build(aircraft_data, visual)
 		if aircraft_data.interior != null:
 			InteriorBuilder.build_visual(aircraft_data.interior, visual)
+			_interior_visual = visual.get_node("Interior") as Node3D
 	_apply_transform()
 	reset_physics_interpolation()
 
@@ -70,6 +79,21 @@ func _physics_process(dt: float) -> void:
 	if is_player_aircraft and world_origin != null:
 		world_origin.update_focus(fm.state.position)
 	stepped.emit()
+
+
+func _process(dt: float) -> void:
+	var throttle: PackedFloat32Array = fm.controls.throttle
+	for i: int in propellers.size():
+		var t: float = throttle[i] if i < throttle.size() else 0.0
+		var rpm: float = lerpf(PROP_RPM_IDLE, PROP_RPM_FULL, clampf(t, 0.0, 1.0))
+		# Patrząc od tyłu śmigła B-17 kręcą się w prawo (zgodnie z zegarem).
+		propellers[i].rotate_object_local(Vector3.BACK, -rpm / 60.0 * TAU * dt)
+
+
+## Wnętrze widać tylko od środka (w widoku zewnętrznym wystawałoby z modelu).
+func set_interior_visible(on: bool) -> void:
+	if _interior_visual != null:
+		_interior_visual.visible = on
 
 
 func engage_autopilot(on: bool) -> void:

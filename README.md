@@ -58,7 +58,8 @@ Architektura: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 6. Usiądź na fotelu pilota (**F** przy fotelu), wyłącz autopilot (**Z**)
    i leć: W/S drążek, A/D lotki, Q/E pedały, PgUp/PgDn gaz. Pełny drążek do
    siebie bez gazu = przeciągnięcie; z pełnym pedałem = przewrót przez skrzydło.
-7. **F2**: widok z zewnątrz (każda płyta skrzydła to panel liczony przez FDM).
+7. **F2**: widok z zewnątrz: model B-17 (`assets/models/b17g/`), śmigła kręcą się
+   zależnie od przepustnicy; wnętrze jest wtedy ukryte.
 
 ## Uruchomienie
 
@@ -106,6 +107,14 @@ docs/       dokumentacja
 - Wartości samolotu testowego to szacunki inżynierskie, nie dane B-17;
   dane B-17G (`data/aircraft/b17g/`) mają `HIST-TODO` do potwierdzenia
   w instrukcji pilota przed M2.
+- Model zewnętrzny wygenerowany przez AI (image-to-3D), przygotowany przez
+  `tools/import_b17_model.py` (skala do rozpiętości 31,62 m, 139 tys. trójkątów,
+  śmigła wycięte jako osobne węzły). Wady: jedna zlana bryła (stery, wieżyczki,
+  podwozie i klapy nie są osobne, więc się nie ruszają), brak tekstur i UV,
+  wysokość +21% i długość +5% względem B-17G, w nosie wewnętrzne ścianki widoczne
+  z kokpitu przez wiatrochron. Do wymiany na model docelowy (M5).
+- Wnętrze samolotu testowego dopasowane do kadłuba modelu tylko w przybliżeniu
+  (prostopadłościany); w nosie jest szersze niż kadłub modelu.
 - Zrzuty ekranu: `tools/capture_screens.gd` (wymaga renderera, np. Xvfb).
 - gdUnit4 6.2.3 oficjalnie deklaruje wsparcie do Godota 4.6.2; na 4.7.2
   wszystkie testy przechodzą, ale przy problemach to pierwszy podejrzany.

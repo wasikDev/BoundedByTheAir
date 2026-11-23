@@ -17,14 +17,20 @@ func _initialize() -> void:
 		[90, "01_waist_forward", func() -> void: pass],
 		[150, "02_bombbay_catwalk", func() -> void:
 			var c: CrewMember = _scene.get("crew")
-			c.position = Vector3(0.0, -0.1, 2.2)
+			c.position = Vector3(0.0, -0.1, 3.2)
 			c.look_pitch = -0.35],
 		[210, "03_cockpit_seated", func() -> void:
 			var c: CrewMember = _scene.get("crew")
-			c.position = Vector3(0.0, -0.1, -6.5)
+			c.position = Vector3(0.0, -0.1, -4.0)
 			c.try_sit()],
 		[270, "04_exterior", func() -> void:
-			(_scene.get("player") as PlayerCrewController).exterior_view = true],
+			var p: PlayerCrewController = _scene.get("player")
+			p.exterior_view = true
+			p.aircraft.set_interior_visible(false)],
+		[330, "05_exterior_front", func() -> void:
+			var p: PlayerCrewController = _scene.get("player")
+			p.set("_orbit_yaw", 2.4)
+			p.set("_orbit_pitch", -0.25)],
 	]
 
 
@@ -37,4 +43,4 @@ func _process(_dt: float) -> bool:
 			var img: Image = root.get_viewport().get_texture().get_image()
 			img.save_png("res://reports/screens/%s.png" % s[1])
 			print("saved ", s[1])
-	return _frame > 300
+	return _frame > 360
