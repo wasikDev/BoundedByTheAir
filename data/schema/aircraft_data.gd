@@ -17,6 +17,18 @@ extends SimData
 @export var wing_area_m2: float = 0.0
 @export_group("Załoga")
 @export var crew_stations: int = 0
+@export_group("Model lotu")
+## Masa i bezwładność używane w M1 (stałe). W M2 zastąpi je MassModel
+## liczony z paliwa, bomb, amunicji i załogi.
+@export var flight_mass_kg: float = 0.0
+## Środek ciężkości w układzie samolotu [m].
+@export var cg_position: Vector3 = Vector3.ZERO
+## Główne momenty bezwładności względem środka ciężkości [kg m^2]:
+## X = pochylenie, Y = odchylenie, Z = przechylenie (osie Godota).
+@export var inertia_kgm2: Vector3 = Vector3.ZERO
+@export var surfaces: Array[SurfaceData] = []
+@export var thrusters: Array[ThrustData] = []
+@export var interior: InteriorData
 
 
 func validate() -> PackedStringArray:
@@ -35,7 +47,28 @@ func validate() -> PackedStringArray:
 		errors.append("%s: max_takeoff_mass_kg musi być większa niż empty_mass_kg" % label)
 	if crew_stations <= 0:
 		errors.append("%s: crew_stations musi być > 0" % label)
+	if has_flight_model():
+		_require_positive(errors, label, "flight_mass_kg", flight_mass_kg)
+		if inertia_kgm2.x <= 0.0 or inertia_kgm2.y <= 0.0 or inertia_kgm2.z <= 0.0:
+			errors.append("%s: inertia_kgm2 musi mieć dodatnie składowe" % label)
+		for surface: SurfaceData in surfaces:
+			if surface == null:
+				errors.append("%s: pusty wpis w surfaces" % label)
+				continue
+			errors.append_array(surface.validate())
+			if surface.airfoil != null:
+				errors.append_array(surface.airfoil.validate())
+		for thruster: ThrustData in thrusters:
+			if thruster != null:
+				errors.append_array(thruster.validate())
+	if interior != null:
+		errors.append_array(interior.validate())
 	return errors
+
+
+## Czy dane zawierają kompletny model lotu (powierzchnie aerodynamiczne).
+func has_flight_model() -> bool:
+	return not surfaces.is_empty()
 
 
 ## Średnia cięciwa aerodynamiczna (przybliżenie: S / b).

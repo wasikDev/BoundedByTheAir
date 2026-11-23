@@ -1,0 +1,229 @@
+#!/usr/bin/env python3
+"""Generuje dane M1: profile (data/airfoils) i samolot testowy
+(data/aircraft/testbox). Uruchom z katalogu repo: python3 tools/gen_m1_data.py
+
+Samolot testowy to "prostopadłościan ze skrzydłami" w skali B-17
+(rozpiętość, powierzchnia, masa), ale bez danych historycznych B-17 —
+te przyjdą w M2. Wszystkie liczby to szacunki inżynierskie.
+"""
+import math, os
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+
+
+def fmt(v):
+    return ("%.5f" % v).rstrip("0").rstrip(".") if v != int(v) else "%d" % v
+
+
+def arr(vals):
+    return "PackedFloat32Array(" + ", ".join(fmt(v) for v in vals) + ")"
+
+
+def airfoil(name, alpha0, slope_per_deg, stall_pos, stall_neg, reattach, cd0, cm0, source, sep_scale=1.0):
+    att_a = [a / 2 for a in range(int(-2 * (stall_neg + 8)), int(2 * (stall_pos + 8)) + 1)]
+    att_cl, att_cd, att_cm = [], [], []
+    for a in att_a:
+        ac = max(min(a, stall_pos), -stall_neg)  # powyżej przeciągnięcia gałąź trzyma CLmax
+        att_cl.append(slope_per_deg * (ac - alpha0))
+        att_cd.append(cd0 + 0.006 * (a / 10.0) ** 2)
+        att_cm.append(cm0)
+    sep_a = list(range(-180, 181, 5))
+    sep_cl, sep_cd, sep_cm = [], [], []
+    # Gałąź oderwana: tuż za przeciągnięciem CL spada i przez ~10° maleje
+    # z kątem (ujemne nachylenie = autorotacja, czyli korkociąg), potem
+    # rośnie do płaskiej płyty (~1.05 przy 45°). Za 50°: płaska płyta.
+    plateau = [(0, 0.0), (5, 0.35), (10, 0.7), (15, 0.98), (20, 0.86), (25, 0.80), (30, 0.86),
+               (35, 0.95), (40, 1.02), (45, 1.05), (50, 1.05)]
+    def cl_sep(a):
+        x = abs(a)
+        if x <= 50:
+            for (a0, c0), (a1, c1) in zip(plateau, plateau[1:]):
+                if a0 <= x <= a1:
+                    v = c0 + (c1 - c0) * (x - a0) / (a1 - a0)
+                    break
+            v = v * (1 if a >= 0 else -0.85) * sep_scale
+            return v
+        return 1.07 * math.sin(2 * math.radians(a)) * sep_scale * (1 if abs(a) <= 90 else 0.8)
+    for a in sep_a:
+        r = math.radians(a)
+        sep_cl.append(cl_sep(a))
+        sep_cd.append(0.02 + 1.2 * math.sin(r) ** 2)
+        sep_cm.append(cm0 - 0.4 * math.sin(r))
+    return f'''[gd_resource type="Resource" script_class="AirfoilData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/schema/airfoil_data.gd" id="1_af"]
+
+[resource]
+script = ExtResource("1_af")
+id = &"{name}"
+attached_alpha_deg = {arr(att_a)}
+attached_cl = {arr(att_cl)}
+attached_cd = {arr(att_cd)}
+attached_cm = {arr(att_cm)}
+separated_alpha_deg = {arr(sep_a)}
+separated_cl = {arr(sep_cl)}
+separated_cd = {arr(sep_cd)}
+separated_cm = {arr(sep_cm)}
+stall_alpha_deg = {fmt(stall_pos)}
+negative_stall_alpha_deg = {fmt(stall_neg)}
+reattach_alpha_deg = {fmt(reattach)}
+separation_lag_chords = 4.0
+source = "{source}"
+'''
+
+
+def v3(v):
+    return "Vector3(" + ", ".join(fmt(x) for x in v) + ")"
+
+
+def interior_tres():
+    S, C, H, SEAT, G = 0, 1, 2, 3, 4
+    boxes = [
+        ("floor_nose", (0, -1.05, -6.0), (2.0, 0.1, 7.0), S),
+        ("bombbay_pit_floor", (0, -2.05, -0.5), (2.0, 0.1, 4.0), S),
+        ("floor_rear", (0, -1.05, 6.0), (2.0, 0.1, 9.0), S),
+        ("catwalk", (0, -1.05, -0.5), (0.25, 0.1, 4.0), C),
+        ("ceiling", (0, 1.05, 0.5), (2.2, 0.1, 20.2), S),
+        ("front_wall_low", (0, -0.5, -9.55), (2.2, 1.0, 0.1), S),
+        ("windscreen", (0, 0.55, -9.55), (2.2, 1.1, 0.05), G),
+        ("rear_wall", (0, -0.5, 10.55), (2.2, 3.2, 0.1), S),
+    ]
+    for side, x in (("L", -1.05), ("R", 1.05)):
+        boxes += [
+            ("wall_low_" + side, (x, -1.05, 0.5), (0.1, 2.1, 20.0), S),
+            ("wall_high_front_" + side, (x, 0.55, -2.25), (0.1, 1.1, 14.5), S),
+            ("wall_high_rear_" + side, (x, 0.55, 9.25), (0.1, 1.1, 2.5), S),
+            ("waist_window_top_" + side, (x, 0.95, 6.5), (0.1, 0.3, 3.0), S),
+        ]
+    for name, z in (("bulkhead_front", -2.5), ("bulkhead_rear", 1.5)):
+        boxes += [
+            (name + "_L", (-0.65, -0.5, z), (0.7, 3.2, 0.1), S),
+            (name + "_R", (0.65, -0.5, z), (0.7, 3.2, 0.1), S),
+            (name + "_top", (0, 0.9, z), (0.6, 0.4, 0.1), S),
+            (name + "_bottom", (0, -1.55, z), (0.6, 1.1, 0.1), S),
+        ]
+    boxes += [
+        ("bombbay_rope_L", (-0.35, 0.3, -0.5), (0.04, 0.04, 4.0), H),
+        ("bombbay_rope_R", (0.35, 0.3, -0.5), (0.04, 0.04, 4.0), H),
+        ("waist_rail_L", (-0.92, 0.9, 6.5), (0.04, 0.04, 5.0), H),
+        ("waist_rail_R", (0.92, 0.9, 6.5), (0.04, 0.04, 5.0), H),
+        ("cockpit_rail", (0, 0.9, -5.0), (0.04, 0.04, 4.0), H),
+        ("seat_pilot", (-0.45, -0.75, -7.3), (0.55, 0.5, 0.55), SEAT),
+        ("seat_copilot", (0.45, -0.75, -7.3), (0.55, 0.5, 0.55), SEAT),
+    ]
+    def pv3(vals):
+        return "PackedVector3Array(" + ", ".join(", ".join(fmt(c) for c in v) for v in vals) + ")"
+    return f'''[gd_resource type="Resource" script_class="InteriorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/schema/interior_data.gd" id="1_in"]
+
+[resource]
+script = ExtResource("1_in")
+box_names = PackedStringArray({", ".join('"%s"' % b[0] for b in boxes)})
+box_centers = {pv3([b[1] for b in boxes])}
+box_sizes = {pv3([b[2] for b in boxes])}
+box_kinds = PackedInt32Array({", ".join(str(b[3]) for b in boxes)})
+station_names = PackedStringArray("pilot", "copilot")
+station_positions = {pv3([(-0.45, -0.35, -7.3), (0.45, -0.35, -7.3)])}
+station_yaw_deg = PackedFloat32Array(0, 0)
+spawn_position = Vector3(0, -0.1, 6)
+exterior_center = Vector3(0, 0, 1.3)
+exterior_size = Vector3(2.4, 2.4, 24.3)
+source = "Wnętrze testowe M1: kokpit, komora bombowa z wąską kładką (0.25 m) i zagłębieniem, pomieszczenie radiooperatora, część burtowa z oknami. Wymiary przybliżone do B-17 (szer. ~2 m), nie odwzorowanie."
+'''
+
+
+def main():
+    with open(os.path.join(ROOT, "data/airfoils/generic_wing.tres"), "w") as f:
+        f.write(airfoil("generic_wing", -2.0, 0.0838, 15.0, 12.0, 10.0, 0.009, -0.05,
+                        "Ogólny profil skrzydła o wydłużeniu ~7.5: nachylenie 4.8/rad (2D 2pi skorygowane na AR), alfa0 -2 deg, CLmax ~1.4. Gałąź oderwana: spadek CL tuż za przeciągnięciem (ujemne nachylenie do 25 deg, źródło autorotacji), dalej płaska płyta 1.07 sin2a; CD=0.02+1.2 sin^2 a. Szacunek inżynierski M1, nie dane B-17."))
+    with open(os.path.join(ROOT, "data/airfoils/generic_tail.tres"), "w") as f:
+        f.write(airfoil("generic_tail", 0.0, 0.0698, 16.0, 16.0, 11.0, 0.008, 0.0,
+                        "Symetryczny profil usterzenia o wydłużeniu ~4.5: nachylenie 4.0/rad, przeciągnięcie +-16 deg. Szacunek inżynierski M1.", 0.9))
+
+    subs = []
+    ids = []
+
+    def surface(name, pos, span, chord, normal, inc, airfoil_id, control="NONE", cmax=0.0, tau=0.5,
+                ar=7.5, downwash=0.0, side=0, kind="LIFTING", drag_area=0.0):
+        sid = "Surface_%s" % name
+        ids.append(sid)
+        kinds = {"LIFTING": 0, "BODY_DRAG": 1}
+        controls = {"NONE": 0, "ELEVATOR": 1, "AILERON_LEFT": 2, "AILERON_RIGHT": 3, "RUDDER": 4, "FLAP": 5}
+        lines = [f'[sub_resource type="Resource" id="{sid}"]', 'script = ExtResource("2_sd")',
+                 f'name = &"{name}"', f'kind = {kinds[kind]}', f'position = {v3(pos)}']
+        if kind == "LIFTING":
+            lines += [f'span_m = {fmt(span)}', f'chord_m = {fmt(chord)}', f'normal = {v3(normal)}',
+                      f'incidence_deg = {fmt(inc)}', f'airfoil = ExtResource("{airfoil_id}")',
+                      f'control = {controls[control]}', f'control_max_deg = {fmt(cmax)}',
+                      f'control_effectiveness = {fmt(tau)}', f'aspect_ratio = {fmt(ar)}',
+                      f'downwash_factor = {fmt(downwash)}', f'gust_side = {side}']
+        else:
+            lines += [f'drag_area_m2 = {fmt(drag_area)}']
+        subs.append("\n".join(lines))
+
+    dihedral = math.radians(4.5)
+    half_span = 15.8
+    n_panels = 4
+    pspan = half_span / n_panels
+    chords = [5.6, 4.7, 3.8, 2.9]
+    incid = [3.0, 2.5, 2.0, 1.0]  # skręcenie skrzydła (washout)
+    for side_name, sgn in (("L", -1), ("R", 1)):
+        for i in range(n_panels):
+            x = sgn * pspan * (i + 0.5)
+            y = abs(x) * math.tan(dihedral)
+            normal = (-sgn * math.sin(dihedral), math.cos(dihedral), 0.0)
+            control, cmax, tau = "NONE", 0.0, 0.5
+            if i >= 2:
+                control = "AILERON_LEFT" if sgn < 0 else "AILERON_RIGHT"
+                cmax, tau = 16.0, 0.4
+            elif i <= 1:
+                control, cmax, tau = "FLAP", 40.0, 0.45
+            surface("wing_%s%d" % (side_name, i + 1), (x, y, 0.1), pspan, chords[i], normal, incid[i],
+                    "4_wing", control, cmax, tau, 7.5, 0.0, sgn)
+    for side_name, sgn in (("L", -1), ("R", 1)):
+        surface("htail_%s" % side_name, (sgn * 3.35, 0.6, 13.0), 6.7, 2.3, (0, 1, 0), -2.0, "5_tail",
+                "ELEVATOR", 20.0, 0.5, 4.5, 0.45, sgn)
+    surface("vtail", (0, 3.4, 12.5), 5.5, 3.0, (1, 0, 0), 0.0, "5_tail", "RUDDER", 25.0, 0.5, 2.0, 0.0, 0)
+    surface("fuselage", (0, 0, 1.0), 0, 0, (0, 1, 0), 0, "", kind="BODY_DRAG", drag_area=1.2)
+    for i, x in enumerate((-9.0, -4.5, 4.5, 9.0)):
+        surface("nacelle_%d" % (i + 1), (x, 0, -2.5), 0, 0, (0, 1, 0), 0, "", kind="BODY_DRAG", drag_area=0.2)
+
+    thr = []
+    for i, x in enumerate((-9.0, -4.5, 4.5, 9.0)):
+        tid = "Thrust_%d" % (i + 1)
+        thr.append(tid)
+        subs.append("\n".join([f'[sub_resource type="Resource" id="{tid}"]', 'script = ExtResource("3_td")',
+                               f'name = &"engine_{i + 1}"', f'position = {v3((x, 0, -3.5))}',
+                               'direction = Vector3(0, 0, -1)', 'shaft_power_w = 894840.0',
+                               'propeller_efficiency = 0.8', 'static_thrust_n = 16000.0',
+                               'critical_altitude_m = 7620.0',
+                               'source = "Tymczasowy napęd M1: 1200 KM na wał (moc startowa R-1820-97), sprawność 0.8, ciąg statyczny szacowany."']))
+
+    with open(os.path.join(ROOT, "data/aircraft/testbox/interior.tres"), "w") as f:
+        f.write(interior_tres())
+    load_steps = 7 + len(subs)
+    out = [f'[gd_resource type="Resource" script_class="AircraftData" load_steps={load_steps} format=3]', "",
+           '[ext_resource type="Script" path="res://data/schema/aircraft_data.gd" id="1_ad"]',
+           '[ext_resource type="Script" path="res://data/schema/surface_data.gd" id="2_sd"]',
+           '[ext_resource type="Script" path="res://data/schema/thrust_data.gd" id="3_td"]',
+           '[ext_resource type="Resource" path="res://data/airfoils/generic_wing.tres" id="4_wing"]',
+           '[ext_resource type="Resource" path="res://data/airfoils/generic_tail.tres" id="5_tail"]',
+           '[ext_resource type="Resource" path="res://data/aircraft/testbox/interior.tres" id="6_int"]', ""]
+    out += [s + "\n" for s in subs]
+    out += ['[resource]', 'script = ExtResource("1_ad")', 'id = &"testbox"',
+            'display_name = "Samolot testowy M1 (prostopadłościan ze skrzydłami)"',
+            'empty_mass_kg = 16000.0', 'max_takeoff_mass_kg = 29700.0', 'wingspan_m = 31.6',
+            'length_m = 22.7', 'wing_area_m2 = 134.0', 'crew_stations = 10',
+            'flight_mass_kg = 25000.0', 'cg_position = Vector3(0, 0, 0)',
+            'inertia_kgm2 = Vector3(450000, 1000000, 600000)',
+            'surfaces = Array[ExtResource("2_sd")]([' + ", ".join('SubResource("%s")' % i for i in ids) + '])',
+            'thrusters = Array[ExtResource("3_td")]([' + ", ".join('SubResource("%s")' % i for i in thr) + '])',
+            'interior = ExtResource("6_int")',
+            'source = "Samolot testowy M1 w skali B-17 (rozpiętość, powierzchnia, masa bojowa ok. 25 t). Bezwładność szacowana z rozkładu mas (skrzydło, silniki, kadłub). Generowane przez tools/gen_m1_data.py."',
+            'hist_todo = PackedStringArray("Bezwładność to szacunek; w M2 liczona z MassModel")', ""]
+    with open(os.path.join(ROOT, "data/aircraft/testbox/aircraft.tres"), "w") as f:
+        f.write("\n".join(out))
+
+
+main()

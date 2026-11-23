@@ -1,0 +1,155 @@
+## Scena testowa M1: lot samolotu testowego nad siatką terenu, chodzenie
+## po kadłubie w locie, floating origin. Sterowanie w README (sekcja M1).
+extends Node3D
+
+const AIRCRAFT_PATH: String = "res://data/aircraft/testbox/aircraft.tres"
+
+@export var start_altitude_m: float = 1500.0
+@export var start_speed_ms: float = 75.0
+
+var world_origin: WorldOrigin
+var aircraft: AircraftNode
+var crew: CrewMember
+var player: PlayerCrewController
+var overlay: Label
+var _overlay_visible: bool = true
+
+
+func _ready() -> void:
+	InputSetup.ensure_actions()
+	_build_environment()
+	world_origin = WorldOrigin.new()
+	world_origin.name = "WorldOrigin"
+	add_child(world_origin)
+	_build_ground()
+	aircraft = AircraftNode.new()
+	aircraft.name = "PlayerAircraft"
+	aircraft.aircraft_data = load(AIRCRAFT_PATH) as AircraftData
+	aircraft.start_altitude_m = start_altitude_m
+	aircraft.start_speed_ms = start_speed_ms
+	aircraft.turbulence_sigma = 0.5
+	world_origin.add_child(aircraft)
+	crew = CrewMember.new()
+	crew.name = "Player"
+	crew.aircraft = aircraft
+	crew.position = aircraft.aircraft_data.interior.spawn_position
+	aircraft.hull.add_child(crew)
+	var cam: Camera3D = Camera3D.new()
+	cam.fov = 75.0
+	cam.near = 0.05
+	cam.far = 60000.0
+	add_child(cam)
+	cam.make_current()
+	player = PlayerCrewController.new()
+	player.name = "PlayerController"
+	add_child(player)
+	player.setup(aircraft, crew, cam)
+	var ui: CanvasLayer = CanvasLayer.new()
+	add_child(ui)
+	overlay = Label.new()
+	overlay.position = Vector2(12, 12)
+	overlay.add_theme_color_override(&"font_color", Color(1, 1, 0.85))
+	overlay.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.8))
+	ui.add_child(overlay)
+
+
+func _build_environment() -> void:
+	var env: Environment = Environment.new()
+	var sky: Sky = Sky.new()
+	var sky_mat: ProceduralSkyMaterial = ProceduralSkyMaterial.new()
+	sky_mat.sky_top_color = Color(0.25, 0.42, 0.75)
+	sky_mat.sky_horizon_color = Color(0.7, 0.78, 0.88)
+	sky.sky_material = sky_mat
+	env.background_mode = Environment.BG_SKY
+	env.sky = sky
+	env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
+	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
+	env.fog_enabled = true
+	env.fog_light_color = Color(0.7, 0.78, 0.88)
+	env.fog_density = 0.00003
+	var we: WorldEnvironment = WorldEnvironment.new()
+	we.environment = env
+	add_child(we)
+	var sun: DirectionalLight3D = DirectionalLight3D.new()
+	sun.rotation_degrees = Vector3(-40.0, 30.0, 0.0)
+	sun.shadow_enabled = true
+	sun.directional_shadow_max_distance = 200.0
+	add_child(sun)
+
+
+func _build_ground() -> void:
+	var ground: MeshInstance3D = MeshInstance3D.new()
+	var plane: PlaneMesh = PlaneMesh.new()
+	plane.size = Vector2(400000.0, 400000.0)
+	ground.mesh = plane
+	var mat: ShaderMaterial = ShaderMaterial.new()
+	mat.shader = load("res://scenes/flight_test/ground.gdshader") as Shader
+	ground.material_override = mat
+	ground.name = "Ground"
+	world_origin.add_child(ground)
+	# Punkty odniesienia (wieże co 2 km), żeby było widać prędkość i wysokość.
+	var mm: MultiMesh = MultiMesh.new()
+	mm.transform_format = MultiMesh.TRANSFORM_3D
+	var box: BoxMesh = BoxMesh.new()
+	box.size = Vector3(30.0, 120.0, 30.0)
+	var tower_mat: StandardMaterial3D = StandardMaterial3D.new()
+	tower_mat.albedo_color = Color(0.55, 0.5, 0.45)
+	box.material = tower_mat
+	mm.mesh = box
+	mm.instance_count = 41 * 41
+	var idx: int = 0
+	for ix: int in range(-20, 21):
+		for iz: int in range(-20, 21):
+			mm.set_instance_transform(idx, Transform3D(Basis.IDENTITY, Vector3(ix * 2000.0, 60.0, iz * 2000.0)))
+			idx += 1
+	var mmi: MultiMeshInstance3D = MultiMeshInstance3D.new()
+	mmi.multimesh = mm
+	mmi.name = "Towers"
+	world_origin.add_child(mmi)
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	var ap: TestAutopilot = aircraft.autopilot
+	if event.is_action_pressed(&"debug_overlay"):
+		_overlay_visible = not _overlay_visible
+		overlay.visible = _overlay_visible
+	elif event.is_action_pressed(&"debug_turn_left"):
+		aircraft.engage_autopilot(true)
+		ap.bank_override_deg = -60.0
+	elif event.is_action_pressed(&"debug_turn_right"):
+		aircraft.engage_autopilot(true)
+		ap.bank_override_deg = 60.0
+	elif event.is_action_pressed(&"debug_pushover"):
+		aircraft.engage_autopilot(true)
+		ap.bank_override_deg = NAN
+		ap.pitch_override_deg = -25.0
+	elif event.is_action_pressed(&"debug_level"):
+		aircraft.engage_autopilot(false)
+		aircraft.engage_autopilot(true)
+	elif event.is_action_pressed(&"debug_turbulence"):
+		var a: Atmosphere = aircraft.fm.atmosphere
+		a.turbulence_sigma = 3.0 if a.turbulence_sigma < 1.0 else 0.5
+
+
+func _process(_dt: float) -> void:
+	if overlay == null or not overlay.visible:
+		return
+	var fm: FlightModel = aircraft.fm
+	var n: Vector3 = fm.load_factor_body()
+	var g_feel: Vector3 = -crew.last_g_eff / FlightModel.G
+	var stalled: int = 0
+	for p: AeroPanel in fm.panels:
+		if p.stalled:
+			stalled += 1
+	overlay.text = "\n".join(PackedStringArray([
+		"M1 — debug (F3 ukrywa)",
+		"IAS %.0f mph   wys. %.0f ft   kurs %03.0f°" % [Units.ms_to_mph(fm.indicated_airspeed()), Units.m_to_ft(fm.state.altitude()), wrapf(rad_to_deg(atan2(-fm.state.basis().z.x, fm.state.basis().z.z)), 0.0, 360.0)],
+		"przeciążenie %.2f g   alfa %.1f°   przeciągnięte panele: %d" % [n.y, fm.alpha_deg, stalled],
+		"autopilot: %s   gaz %.0f%%   turbulencja σ=%.1f m/s" % ["WŁ" if aircraft.autopilot_engaged else "wył", (fm.controls.throttle[0] if fm.controls.throttle.size() > 0 else 0.0) * 100.0, fm.atmosphere.turbulence_sigma],
+		"załogant: %s %s   odczuwane g (bok %.2f, pion %.2f, wzdł. %.2f)%s" % [CrewMember.State.keys()[crew.state], crew.station_name(), g_feel.x, g_feel.y, g_feel.z, "  [trzyma uchwyt]" if crew.holding else ""],
+		"floating origin: przesunięć %d" % world_origin.shift_count,
+		"",
+		"Mysz: rozglądanie (klik łapie kursor, Esc puszcza)   WASD: chodzenie   Shift: trzymaj uchwyt   F: usiądź/wstań (fotel pilota)",
+		"Pilot: W/S drążek, A/D lotki, Q/E pedały, PgUp/PgDn gaz, Z autopilot   F2: widok z zewnątrz",
+		"Manewry (autopilot): 1/2 zakręt 60° w lewo/prawo, 3 nurkowanie (mniej g), 4 poziom, T silna turbulencja",
+	]))

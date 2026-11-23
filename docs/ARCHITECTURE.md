@@ -106,3 +106,24 @@ Maks. 4 samoloty jednocześnie w L0. Przejście L1 → L0 przez trim solver.
 
 Wartości historyczne niepewne oznaczamy `HIST-TODO` w kodzie i w polu
 `hist_todo` danych; test danych wypisuje je w logu.
+
+## Stan po M1 (2026-11-23)
+
+- Konwencja osi samolotu = osie Godota: X w prawo, Y w górę, -Z do przodu.
+  Dodatni moment wokół +X = nos w górę, wokół -Z = przechylenie w prawo.
+- `FlightModel` (czysta klasa) + `AircraftNode` (węzeł, priorytet fizyki -100,
+  żeby załoga liczyła g_eff z bieżącego kroku).
+- Panele: `SurfaceData` + `AirfoilData` (dwie gałęzie: przylegająca i oderwana,
+  histereza `stall_alpha_deg` / `reattach_alpha_deg`, opóźnienie w długościach
+  cięciwy). Opór indukowany per panel z AR i e.
+- Turbulencja: proces Gaussa-Markowa 1. rzędu z długościami skali Drydena
+  zamiast pełnych transmitancji (ta sama częstotliwość załamania widma V/L,
+  deterministyczna, tania); gradient pionowy między skrzydłami.
+- HullSpace: `PhysicsServer3D.space_create()`; węzeł `top_level`, ciała
+  przenoszone do przestrzeni przez `body_set_space`. Grafika wnętrza jest
+  osobno pod samolotem, budowana z tych samych prostopadłościanów
+  (`InteriorData`) co kolizje.
+- Kamera: `top_level`, bez interpolacji; co klatkę = interpolowana
+  transformacja samolotu × oko postaci w układzie kadłuba.
+- Wydajność (CI, llvmpipe/CPU chmury): 4 samoloty w pełnym FDM ≈ 1,1 ms na
+  klatkę 60 FPS (2 kroki po 120 Hz). Raport: `reports/perf_fdm.txt`.
