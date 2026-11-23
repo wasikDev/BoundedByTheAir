@@ -31,16 +31,23 @@ func _initialize() -> void:
 			var p: PlayerCrewController = _scene.get("player")
 			p.set("_orbit_yaw", 2.4)
 			p.set("_orbit_pitch", -0.25)],
+		[450, "06_runway", func() -> void:
+			_scene.call("start_on_runway")
+			var p: PlayerCrewController = _scene.get("player")
+			p.exterior_view = true
+			p.aircraft.set_interior_visible(false)
+			p.set("_orbit_yaw", 2.3)
+			p.set("_orbit_pitch", -0.12)],
 	]
 
 
 func _process(_dt: float) -> bool:
 	_frame += 1
 	for s: Array in _shots:
-		if _frame == int(s[0]) - 20:
+		if _frame == int(s[0]) - (60 if s[1] == "06_runway" else 20):
 			(s[2] as Callable).call()
 		if _frame == int(s[0]):
 			var img: Image = root.get_viewport().get_texture().get_image()
 			img.save_png("res://reports/screens/%s.png" % s[1])
 			print("saved ", s[1])
-	return _frame > 360
+	return _frame > 470

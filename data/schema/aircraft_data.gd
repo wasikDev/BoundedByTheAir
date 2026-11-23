@@ -26,6 +26,10 @@ extends SimData
 @export var empty_inertia_kgm2: Vector3 = Vector3.ZERO
 @export var tanks: Array[TankData] = []
 @export var payload: Array[PointMassData] = []
+@export var gear: Array[GearData] = []
+## Czas wysuwania/chowania podwozia i klap [s].
+@export var gear_cycle_time_s: float = 20.0
+@export var flap_cycle_time_s: float = 15.0
 ## Ile pełnego wychylenia steru daje trymer na końcu zakresu.
 @export var trim_authority: float = 0.35
 @export var surfaces: Array[SurfaceData] = []
@@ -65,6 +69,11 @@ func validate() -> PackedStringArray:
 			errors.append_array(t.validate())
 			if t.feeds_engine >= engines.size() or t.transfer_to >= tanks.size():
 				errors.append("%s/%s: feeds_engine/transfer_to poza zakresem" % [label, t.name])
+		for g: GearData in gear:
+			if g == null:
+				errors.append("%s: pusty wpis w gear" % label)
+				continue
+			errors.append_array(g.validate())
 		for pm: PointMassData in payload:
 			if pm == null:
 				errors.append("%s: pusty wpis w payload" % label)
