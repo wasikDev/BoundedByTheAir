@@ -10,7 +10,7 @@ func test_four_full_fdm_aircraft_fit_budget() -> void:
 		var fm: FlightModel = FlightModel.new(data, Atmosphere.new(i + 1))
 		fm.atmosphere.turbulence_sigma = 1.0
 		fm.reset_level(3000.0, 75.0)
-		fm.controls.set_all_throttles(0.6, fm.thrusters.size())
+		fm.controls.set_all_throttles(0.6)
 		fms.append(fm)
 	var steps: int = 1200
 	var t0: int = Time.get_ticks_usec()

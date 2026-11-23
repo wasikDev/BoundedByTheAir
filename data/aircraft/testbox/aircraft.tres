@@ -1,12 +1,14 @@
-[gd_resource type="Resource" script_class="AircraftData" load_steps=28 format=3]
+[gd_resource type="Resource" script_class="AircraftData" load_steps=30 format=3]
 
 [ext_resource type="Script" path="res://data/schema/aircraft_data.gd" id="1_ad"]
 [ext_resource type="Script" path="res://data/schema/surface_data.gd" id="2_sd"]
-[ext_resource type="Script" path="res://data/schema/thrust_data.gd" id="3_td"]
+[ext_resource type="Script" path="res://data/schema/engine_install_data.gd" id="3_ei"]
 [ext_resource type="Resource" path="res://data/airfoils/generic_wing.tres" id="4_wing"]
 [ext_resource type="Resource" path="res://data/airfoils/generic_tail.tres" id="5_tail"]
 [ext_resource type="Resource" path="res://data/aircraft/testbox/interior.tres" id="6_int"]
 [ext_resource type="PackedScene" path="res://assets/models/b17g/b17g_exterior.glb" id="7_model"]
+[ext_resource type="Resource" path="res://data/engines/r1820_97.tres" id="8_eng"]
+[ext_resource type="Resource" path="res://data/propellers/hs_23e50.tres" id="9_prop"]
 
 [sub_resource type="Resource" id="Surface_wing_L1"]
 script = ExtResource("2_sd")
@@ -230,49 +232,41 @@ kind = 1
 position = Vector3(6.6, -0.18, -2.5)
 drag_area_m2 = 0.2
 
-[sub_resource type="Resource" id="Thrust_1"]
-script = ExtResource("3_td")
+[sub_resource type="Resource" id="Engine_1"]
+script = ExtResource("3_ei")
 name = &"engine_1"
 position = Vector3(-6.6, -0.18, -3.5)
 direction = Vector3(0, 0, -1)
-shaft_power_w = 894840.0
-propeller_efficiency = 0.8
-static_thrust_n = 16000.0
-critical_altitude_m = 7620.0
-source = "Tymczasowy napęd M1: 1200 KM na wał (moc startowa R-1820-97), sprawność 0.8, ciąg statyczny szacowany."
+engine = ExtResource("8_eng")
+propeller = ExtResource("9_prop")
+source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (tools/import_b17_model.py)."
 
-[sub_resource type="Resource" id="Thrust_2"]
-script = ExtResource("3_td")
+[sub_resource type="Resource" id="Engine_2"]
+script = ExtResource("3_ei")
 name = &"engine_2"
 position = Vector3(-3.16, -0.61, -4)
 direction = Vector3(0, 0, -1)
-shaft_power_w = 894840.0
-propeller_efficiency = 0.8
-static_thrust_n = 16000.0
-critical_altitude_m = 7620.0
-source = "Tymczasowy napęd M1: 1200 KM na wał (moc startowa R-1820-97), sprawność 0.8, ciąg statyczny szacowany."
+engine = ExtResource("8_eng")
+propeller = ExtResource("9_prop")
+source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (tools/import_b17_model.py)."
 
-[sub_resource type="Resource" id="Thrust_3"]
-script = ExtResource("3_td")
+[sub_resource type="Resource" id="Engine_3"]
+script = ExtResource("3_ei")
 name = &"engine_3"
 position = Vector3(3.16, -0.61, -4)
 direction = Vector3(0, 0, -1)
-shaft_power_w = 894840.0
-propeller_efficiency = 0.8
-static_thrust_n = 16000.0
-critical_altitude_m = 7620.0
-source = "Tymczasowy napęd M1: 1200 KM na wał (moc startowa R-1820-97), sprawność 0.8, ciąg statyczny szacowany."
+engine = ExtResource("8_eng")
+propeller = ExtResource("9_prop")
+source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (tools/import_b17_model.py)."
 
-[sub_resource type="Resource" id="Thrust_4"]
-script = ExtResource("3_td")
+[sub_resource type="Resource" id="Engine_4"]
+script = ExtResource("3_ei")
 name = &"engine_4"
 position = Vector3(6.6, -0.18, -3.5)
 direction = Vector3(0, 0, -1)
-shaft_power_w = 894840.0
-propeller_efficiency = 0.8
-static_thrust_n = 16000.0
-critical_altitude_m = 7620.0
-source = "Tymczasowy napęd M1: 1200 KM na wał (moc startowa R-1820-97), sprawność 0.8, ciąg statyczny szacowany."
+engine = ExtResource("8_eng")
+propeller = ExtResource("9_prop")
+source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (tools/import_b17_model.py)."
 
 [resource]
 script = ExtResource("1_ad")
@@ -288,7 +282,7 @@ flight_mass_kg = 25000.0
 cg_position = Vector3(0, 0, 0)
 inertia_kgm2 = Vector3(450000, 1000000, 600000)
 surfaces = Array[ExtResource("2_sd")]([SubResource("Surface_wing_L1"), SubResource("Surface_wing_L2"), SubResource("Surface_wing_L3"), SubResource("Surface_wing_L4"), SubResource("Surface_wing_R1"), SubResource("Surface_wing_R2"), SubResource("Surface_wing_R3"), SubResource("Surface_wing_R4"), SubResource("Surface_htail_L"), SubResource("Surface_htail_R"), SubResource("Surface_vtail"), SubResource("Surface_fuselage"), SubResource("Surface_nacelle_1"), SubResource("Surface_nacelle_2"), SubResource("Surface_nacelle_3"), SubResource("Surface_nacelle_4")])
-thrusters = Array[ExtResource("3_td")]([SubResource("Thrust_1"), SubResource("Thrust_2"), SubResource("Thrust_3"), SubResource("Thrust_4")])
+engines = Array[ExtResource("3_ei")]([SubResource("Engine_1"), SubResource("Engine_2"), SubResource("Engine_3"), SubResource("Engine_4")])
 interior = ExtResource("6_int")
 exterior_model = ExtResource("7_model")
 propeller_nodes = PackedStringArray("prop_1", "prop_2", "prop_3", "prop_4")

@@ -8,7 +8,7 @@ extends RefCounted
 const FUSELAGE_CLEAR_HALF_WIDTH: float = 1.25
 
 
-## Zwraca węzły śmigieł (kolejność jak `thrusters`), puste bez modelu.
+## Zwraca węzły śmigieł (kolejność jak `engines`), puste bez modelu.
 static func build(data: AircraftData, parent: Node3D, debug_panels: bool = false) -> Array[Node3D]:
 	var root: Node3D = Node3D.new()
 	root.name = "Exterior"
@@ -71,7 +71,7 @@ static func _build_panels(data: AircraftData, root: Node3D, with_fuselage: bool)
 		root.add_child(mi)
 	var nacelle_mat: StandardMaterial3D = skin.duplicate()
 	nacelle_mat.albedo_color = Color(0.3, 0.3, 0.3)
-	for t: ThrustData in data.thrusters:
+	for t: EngineInstallData in data.engines:
 		var nac: MeshInstance3D = MeshInstance3D.new()
 		var cyl: CylinderMesh = CylinderMesh.new()
 		cyl.top_radius = 0.7

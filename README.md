@@ -6,19 +6,43 @@ obecni w kadłubie, obsadzają stanowiska i komunikują się przez interkom.
 
 Architektura: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Stan: M1 — model lotu i załoga w kadłubie
+## Stan: M2 w toku — napęd (M2a) gotowy
 
 | Etap | Zakres | Stan |
 | --- | --- | --- |
 | M0 | szkielet, testy headless, CI, architektura | ✅ |
 | M1 | FDM na prostym modelu, ISA, floating origin, postać w kadłubie z przeciążeniami | ✅ |
-| M2 | pełny FDM B-17G, silniki, turbo, kokpit, walidacja historyczna | następny |
+| M2 | pełny FDM B-17G, silniki, turbo, kokpit, walidacja historyczna | w toku: M2a napęd ✅; M2b masa i paliwo, M2c ziemia i start, M2d kokpit i walidacja |
 | M3 | co-op | |
 | M4 | zniszczenia, balistyka, ogień, ranni | |
 | M5 | wszystkie stanowiska i systemy | |
 | M6 | formacja AI, myśliwce, eskorta, flak | |
 | M7 | świat, pogoda, pełna misja | |
 | M8 | kampania, optymalizacja, VOIP | |
+
+### Co jest w M2a (napęd)
+
+- **Silnik** (`sim/powerplant/powerplant.gd`, dane `data/engines/r1820_97.tres`):
+  Wright R-1820-97. Moc z MAP i obrotów (kalibracja: 1200 KM/2500/46 inHg
+  startowa i 1000 KM/2300/38 inHg nominalna), straty pompowania i tarcia,
+  wzbogacenie powyżej 40 inHg, mieszanka (auto-rich, auto-lean, odcięcie),
+  rozruch rozrusznikiem, bieg jałowy ok. 600 obr/min, zużycie paliwa.
+- **Turbo GE**: pokrętło boost 0..10 (8 = 46 inHg startowe), spręż ograniczony
+  energią spalin, obroty turbiny (maks. 26 400), utrzymanie mocy nominalnej
+  do ok. 25 000 ft; wyżej przy dużym boost turbina przekracza obroty,
+  niszczy się (możliwy pożar turbo). Usterki: rozbiegnięcie turbo, awaria
+  turbo, awaria regulatora, awaria silnika (`inject_failure`).
+- **Temperatury**: CHT i olej z mocy, mieszanki, prędkości, gęstości
+  i osłon silnika; przegrzanie (CHT > 260 °C) obniża sprawność, a potem
+  niszczy silnik. Długi rozruch na ziemi z zamkniętymi osłonami przegrzewa.
+- **Śmigło Hamilton Standard Hydromatic** (`data/propellers/hs_23e50.tres`):
+  Ct/Cp z teorii elementu łopaty (`tools/gen_m2_data.py`), regulator stałych
+  obrotów (dźwignia 1200..2500), chorągiewkowanie pompą z rezerwy oleju;
+  bez oleju łopaty schodzą na mały skok, śmigło wiatrakuje i się rozbiega.
+- **Wpływ na lot**: ciąg w osi piasty, reakcja momentu śmigieł (przechyla
+  w lewo), P-factor (przy dużym kącie natarcia nos w lewo), efekt
+  żyroskopowy, strumień zaśmigłowy dodawany do paneli skrzydła i usterzenia
+  za tarczą. Nakładka F3 pokazuje obroty, MAP, moc, turbo, CHT, olej i kąt łopat.
 
 ### Co jest w M1
 
@@ -98,7 +122,10 @@ docs/       dokumentacja
 ## Znane ograniczenia M1
 
 - Brak ziemi pod kołami: start w powietrzu, bez startu i lądowania (M2).
-- Napęd tymczasowy (stała moc, bez RPM, turbo, temperatur i awarii) — M2.
+- Dźwignie silników (obroty, boost, mieszanka, osłony, chorągiewka,
+  rozrusznik) są w symulacji, ale w grze ustawia je autopilot/klawisze gazu;
+  dźwignie w kokpicie w M2d. Skręcenie strumienia zaśmigłowego (wpływ na
+  statecznik pionowy) i temperatura ładunku po intercoolerze: TODO.
 - Stała masa i bezwładność (MassModel w M2); płaska Ziemia.
 - Brak turbulencji w śladzie innych bombowców (M6, przez `Atmosphere`).
 - Postać: kapsuła bez animacji i ragdolla; upadek to stan, nie fizyka ciała.

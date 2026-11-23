@@ -5,8 +5,14 @@
 ## 1/120 s to stabilne i tanie; RK4 można dodać jako przełącznik, jeśli
 ## testy energii/precyzji to wykażą.
 ##
-## Uproszczenia M1 (jawne): płaska Ziemia, stała masa i bezwładność
-## (MassModel w M2), brak kontaktu z ziemią (M2), napęd tymczasowy.
+## Napęd: Powerplant (silnik + turbo + śmigło) na każdą zabudowę; ciąg
+## w punkcie przesuniętym przez P-factor, reakcja momentu śmigła, efekt
+## żyroskopowy (moment pędu śmigieł w równaniu Eulera) i strumień
+## zaśmigłowy dodawany do prędkości paneli leżących za tarczą.
+##
+## Uproszczenia (jawne): płaska Ziemia, stała masa i bezwładność
+## (MassModel w M2b), brak kontaktu z ziemią (M2c), skręcenie strumienia
+## zaśmigłowego (wpływ na statecznik) pominięte (TODO).
 class_name FlightModel
 extends RefCounted
 
@@ -18,7 +24,9 @@ var state: RigidState = RigidState.new()
 var controls: ControlInputs = ControlInputs.new()
 var atmosphere: Atmosphere
 var panels: Array[AeroPanel] = []
-var thrusters: Array[SimpleThrust] = []
+var engines: Array[Powerplant] = []
+## Udział strumienia każdego śmigła w prędkości panelu: _wash[panel][silnik].
+var _wash: Array[PackedFloat32Array] = []
 var mass: float
 var inertia: Vector3
 var cg: Vector3
@@ -40,9 +48,12 @@ func _init(p_data: AircraftData, p_atmosphere: Atmosphere = null) -> void:
 	cg = p_data.cg_position
 	for s: SurfaceData in p_data.surfaces:
 		panels.append(AeroPanel.new(s))
-	for t: ThrustData in p_data.thrusters:
-		thrusters.append(SimpleThrust.new(t))
-	controls.set_all_throttles(0.0, thrusters.size())
+	for e: EngineInstallData in p_data.engines:
+		engines.append(Powerplant.new(e))
+	controls.ensure_engines(engines.size())
+	controls.set_all_throttles(0.0)
+	for p: AeroPanel in panels:
+		_wash.append(_slipstream_fractions(p))
 
 
 ## Ustawia lot poziomy na kursie -Z z prędkością `speed` na wysokości `altitude`.
@@ -54,6 +65,14 @@ func reset_level(altitude: float, speed: float, heading_deg: float = 0.0) -> voi
 	for p: AeroPanel in panels:
 		p.separation = 0.0
 		p.stalled = false
+	# Silniki pracują na obrotach przelotowych, łopaty ustawione pod prędkość.
+	for i: int in engines.size():
+		var e: Powerplant = engines[i]
+		var c: EngineControls = controls.engines[i]
+		c.prop_lever = inverse_lerp(e.prop.governor_rpm_min, e.prop.governor_rpm_max, 2300.0)
+		e.set_running(2300.0)
+		e.blade_angle_deg = clampf(rad_to_deg(atan(speed / (0.75 * PI * 2300.0 / 60.0 * e.prop.gear_ratio * e.prop.diameter_m))) + 8.0,
+				e.prop.blade_angle_min_deg, e.prop.blade_angle_max_deg)
 
 
 ## Prędkość punktu samolotu (r w układzie samolotu, względem odniesienia)
@@ -80,20 +99,36 @@ func step(dt: float) -> void:
 	var force: Vector3 = Vector3.ZERO
 	var moment: Vector3 = Vector3.ZERO
 	var w: Vector3 = state.angular_velocity
-	for p: AeroPanel in panels:
+	var p_amb: float = ISA.pressure(alt)
+	var t_amb_c: float = ISA.temperature(alt) - Units.ZERO_C_IN_K
+	var h_props: Vector3 = Vector3.ZERO
+	for i: int in engines.size():
+		var e: Powerplant = engines[i]
+		var r_e: Vector3 = e.install.position - cg
+		e.step(dt, controls.engines[i], rho, p_amb, t_amb_c, v_air_body + w.cross(r_e))
+		var axis: Vector3 = e.install.direction.normalized()
+		var tf: Vector3 = axis * e.thrust_n
+		force += tf
+		moment += (e.thrust_point - cg).cross(tf)
+		# Reakcja momentu śmigła na płatowiec, przeciwnie do obrotu śmigła
+		# (rotation +1: wektor obrotu wzdłuż osi do przodu, reakcja do tyłu).
+		moment -= axis * (e.prop_torque_nm * e.prop.rotation)
+		h_props += axis * e.angular_momentum
+	for pi: int in panels.size():
+		var p: AeroPanel = panels[pi]
 		var s: SurfaceData = p.data
 		var r: Vector3 = s.position - cg
 		var gust_body: Vector3 = bt * atmosphere.gust(s.gust_side, right_world)
 		var v_panel: Vector3 = v_air_body - gust_body + w.cross(r)
+		var wash: PackedFloat32Array = _wash[pi]
+		for i: int in wash.size():
+			if wash[i] > 0.0:
+				v_panel.z -= wash[i] * engines[i].slipstream_ms
 		var f: Vector3 = p.compute(v_panel, rho, _deflection_for(s), alpha_deg, dt, _moment_out)
 		force += f
 		moment += r.cross(f) + _moment_out[0]
-	for i: int in thrusters.size():
-		var t: SimpleThrust = thrusters[i]
-		var throttle: float = controls.throttle[i] if i < controls.throttle.size() else 0.0
-		var tf: Vector3 = t.data.direction.normalized() * t.thrust(throttle, airspeed_true, alt)
-		force += tf
-		moment += (t.data.position - cg).cross(tf)
+	# Efekt żyroskopowy: dL/dt = M dla L = I w + H  =>  dodatkowo -w x H.
+	moment -= w.cross(h_props)
 	last_force_body = force
 	last_moment_body = moment
 	_integrate(dt, force, moment)
@@ -113,6 +148,31 @@ func _deflection_for(s: SurfaceData) -> float:
 		SurfaceData.ControlSurface.FLAP:
 			return controls.flaps * s.control_max_deg
 	return 0.0
+
+
+## Jaka część strumienia zaśmigłowego każdego silnika trafia w panel:
+## pokrycie rozpiętości panelu przez średnicę tarczy (tylko panele za
+## śmigłem i w pasie +-1.5 R w pionie), osłabione z odległością.
+func _slipstream_fractions(p: AeroPanel) -> PackedFloat32Array:
+	var out: PackedFloat32Array = PackedFloat32Array()
+	out.resize(engines.size())
+	var s: SurfaceData = p.data
+	if s.kind != SurfaceData.Kind.LIFTING:
+		return out
+	var half: Vector3 = p.span_dir * 0.5 * s.span_m
+	var x0: float = minf((s.position - half).x, (s.position + half).x)
+	var x1: float = maxf((s.position - half).x, (s.position + half).x)
+	for i: int in engines.size():
+		var e: Powerplant = engines[i]
+		var hub: Vector3 = e.install.position
+		var rad: float = 0.5 * e.prop.diameter_m
+		var dz: float = s.position.z - hub.z
+		if dz <= 0.0 or absf(s.position.y - hub.y) > 1.5 * rad or x1 - x0 < 0.5:
+			continue
+		var overlap: float = maxf(minf(x1, hub.x + rad) - maxf(x0, hub.x - rad), 0.0)
+		# Mieszanie strumienia z otoczeniem: HIST-TODO, zanik ok. 3% na metr.
+		out[i] = overlap / (x1 - x0) * clampf(1.0 - 0.03 * dz, 0.3, 1.0)
+	return out
 
 
 ## Całkowanie pod siłą i momentem w układzie samolotu (względem CG).

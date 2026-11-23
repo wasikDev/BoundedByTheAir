@@ -1,0 +1,44 @@
+[gd_resource type="Resource" script_class="EngineData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/schema/engine_data.gd" id="1_ed"]
+
+[resource]
+script = ExtResource("1_ed")
+id = &"r1820_97"
+takeoff_bhp = 1200.0
+takeoff_rpm = 2500.0
+takeoff_map_inhg = 46.0
+rated_bhp = 1000.0
+rated_rpm = 2300.0
+rated_map_inhg = 38.0
+friction_bhp = 120.0
+pumping_map_inhg = 8.0
+enrichment_map_inhg = 40.0
+supercharger_gain = 0.17
+throttle_min_flow = 0.34
+boost_takeoff_setting = 8.0
+turbo_max_rpm = 26400.0
+turbo_pressure_ratio_at_max = 3.0
+turbo_physical_limit = 1.15
+turbo_time_constant_s = 1.5
+engine_inertia_kgm2 = 3.0
+idle_rpm = 500.0
+stall_rpm = 200.0
+starter_torque_nm = 900.0
+starter_max_rpm = 180.0
+max_rpm = 2500.0
+overspeed_rpm = 2800.0
+cht_max_c = 260.0
+cht_max_continuous_c = 232.0
+oil_max_c = 95.0
+heat_coeff = 1.0
+cool_base = 2.62
+cool_flow = 0.0303
+cht_time_constant_s = 40.0
+oil_time_constant_s = 120.0
+bsfc_rich = 0.65
+bsfc_lean = 0.5
+oil_capacity_l = 139.7
+feather_oil_reserve_l = 10.0
+source = "Wright R-1820-97 Cyclone z turbosprężarką GE B-22: start 1200 KM/2500 obr/min/46 inHg, moc nominalna 1000 KM/2300/38 inHg do ok. 25 000 ft, maks. obroty turbiny 26 400 (powszechnie cytowane dane z instrukcji pilota B-17). Model cieplny i tarcia skalibrowany szacunkowo: CHT ok. 230 °C przy starcie, ok. 180-200 °C w przelocie."
+hist_todo = PackedStringArray("Limity CHT (260 °C 5 min, 232 °C ciągle) i oleju (95 °C) potwierdzić w AN 01-20EG-1", "Wzmocnienie sprężarki wewnętrznej (MAP bez turbo ok. 35 inHg) szacowane", "Zużycie paliwa (BSFC 0.65 rich / 0.5 lean) szacowane", "Olej 36.9 gal na silnik: potwierdzić", "Temperatura ładunku (intercooler) pominięta")

@@ -27,12 +27,12 @@ extends SimData
 ## X = pochylenie, Y = odchylenie, Z = przechylenie (osie Godota).
 @export var inertia_kgm2: Vector3 = Vector3.ZERO
 @export var surfaces: Array[SurfaceData] = []
-@export var thrusters: Array[ThrustData] = []
+@export var engines: Array[EngineInstallData] = []
 @export var interior: InteriorData
 @export_group("Grafika")
 ## Model zewnętrzny (glTF). Pusty = bryły zastępcze z danych FDM.
 @export var exterior_model: PackedScene
-## Ścieżki węzłów śmigieł w modelu, w kolejności `thrusters`. Śmigło
+## Ścieżki węzłów śmigieł w modelu, w kolejności `engines`. Śmigło
 ## obraca się wokół swojej lokalnej osi Z.
 @export var propeller_nodes: PackedStringArray = []
 
@@ -64,13 +64,15 @@ func validate() -> PackedStringArray:
 			errors.append_array(surface.validate())
 			if surface.airfoil != null:
 				errors.append_array(surface.airfoil.validate())
-		for thruster: ThrustData in thrusters:
-			if thruster != null:
-				errors.append_array(thruster.validate())
+		for e: EngineInstallData in engines:
+			if e == null:
+				errors.append("%s: pusty wpis w engines" % label)
+				continue
+			errors.append_array(e.validate())
 	if interior != null:
 		errors.append_array(interior.validate())
-	if not propeller_nodes.is_empty() and propeller_nodes.size() != thrusters.size():
-		errors.append("%s: propeller_nodes musi mieć tyle wpisów co thrusters" % label)
+	if not propeller_nodes.is_empty() and propeller_nodes.size() != engines.size():
+		errors.append("%s: propeller_nodes musi mieć tyle wpisów co engines" % label)
 	return errors
 
 

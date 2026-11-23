@@ -21,7 +21,7 @@ func _fly(fm: FlightModel, ap: TestAutopilot, seconds: float) -> void:
 func test_free_fall_matches_analytic() -> void:
 	var data: AircraftData = (load(TESTBOX) as AircraftData).duplicate()
 	data.surfaces = []
-	data.thrusters = []
+	data.engines = []
 	var fm: FlightModel = FlightModel.new(data)
 	fm.state.position = DVec3.new(0.0, 5000.0, 0.0)
 	var t: float = 10.0
@@ -35,7 +35,7 @@ func test_free_fall_matches_analytic() -> void:
 func test_torque_free_rotation_conserves_angular_momentum() -> void:
 	var data: AircraftData = (load(TESTBOX) as AircraftData).duplicate()
 	data.surfaces = []
-	data.thrusters = []
+	data.engines = []
 	var fm: FlightModel = FlightModel.new(data)
 	fm.state.angular_velocity = Vector3(0.3, 0.01, 0.2)
 	var l0: Vector3 = fm.state.basis() * (fm.inertia * fm.state.angular_velocity)
@@ -52,7 +52,7 @@ func test_level_flight_trims_and_holds() -> void:
 	ap.target_altitude = 3000.0
 	ap.target_airspeed = 75.0
 	_fly(fm, ap, 90.0)
-	print("trim: alt=%.1f tas=%.1f alpha=%.2f elev=%.3f thr=%.2f n=%s" % [fm.state.altitude(), fm.airspeed_true, fm.alpha_deg, fm.controls.elevator, fm.controls.throttle[0], fm.load_factor_body()])
+	print("trim: alt=%.1f tas=%.1f alpha=%.2f elev=%.3f thr=%.2f n=%s" % [fm.state.altitude(), fm.airspeed_true, fm.alpha_deg, fm.controls.elevator, fm.controls.throttle(0), fm.load_factor_body()])
 	assert_float(fm.state.altitude()).is_between(2970.0, 3030.0)
 	assert_float(fm.airspeed_true).is_between(72.0, 78.0)
 	assert_float(fm.alpha_deg).is_between(-2.0, 10.0)
@@ -77,15 +77,70 @@ func test_pitch_static_stability() -> void:
 	assert_float(absf(fm.alpha_deg - a0)).is_less(2.0)
 
 
-## Symetria: przy zerowych sterach i symetrycznym napędzie brak przechylania i odchylania.
-func test_symmetric_aircraft_has_no_lateral_moments() -> void:
-	var fm: FlightModel = _make()
+## Symetria: płatowiec przy zerowych sterach nie przechyla się ani nie odchyla.
+## (Napęd B-17 nie jest symetryczny: wszystkie śmigła kręcą się w prawo.)
+func test_symmetric_airframe_has_no_lateral_moments() -> void:
+	var data: AircraftData = (load(TESTBOX) as AircraftData).duplicate()
+	data.engines = []
+	var fm: FlightModel = FlightModel.new(data)
 	fm.reset_level(3000.0, 75.0)
-	fm.controls.set_all_throttles(0.6, fm.thrusters.size())
 	fm.step(DT)
 	assert_float(absf(fm.last_moment_body.z)).is_less(1.0)
 	assert_float(absf(fm.last_moment_body.y)).is_less(1.0)
 	assert_float(absf(fm.last_force_body.x)).is_less(1.0)
+
+
+## Śmigła kręcące się w prawo (od tyłu): reakcja momentu przechyla w lewo,
+## a przy dużym kącie natarcia P-factor odchyla nos w lewo. Śmigła lewej
+## strony odwrócone (przeciwbieżne) znoszą oba efekty.
+func test_propeller_torque_and_p_factor() -> void:
+	var fm: FlightModel = _make()
+	fm.reset_level(500.0, 45.0)
+	fm.controls.set_all_throttles(1.0)
+	for e: EngineControls in fm.controls.engines:
+		e.boost = 8.0
+		e.prop_lever = 1.0
+	_fly(fm, null, 0.0)
+	var d0: AircraftData = (load(TESTBOX) as AircraftData).duplicate(true)
+	var contra: FlightModel = _contra(d0)
+	contra.reset_level(500.0, 45.0)
+	contra.controls.copy_from(fm.controls)
+	for i: int in 240:
+		for m: FlightModel in [fm, contra]:
+			m.state.orientation = Quaternion(Vector3.RIGHT, deg_to_rad(8.0))
+			m.state.velocity = Vector3(0.0, 0.0, -45.0)
+			m.state.angular_velocity = Vector3.ZERO
+			m.step(DT)
+	print("props: roll=%.0f yaw=%.0f  contra roll=%.0f yaw=%.0f" % [fm.last_moment_body.z, fm.last_moment_body.y, contra.last_moment_body.z, contra.last_moment_body.y])
+	assert_float(fm.last_moment_body.z).is_greater(5000.0)   # +Z = przechylenie w lewo
+	assert_float(fm.last_moment_body.y).is_greater(1000.0)   # +Y = nos w lewo
+	assert_float(absf(contra.last_moment_body.z)).is_less(0.05 * fm.last_moment_body.z)
+	assert_float(absf(contra.last_moment_body.y)).is_less(0.05 * fm.last_moment_body.y)
+
+
+## Efekt żyroskopowy: odchylanie z kręcącymi się śmigłami daje moment pochylający.
+func test_gyroscopic_moment_from_yaw_rate() -> void:
+	var data: AircraftData = (load(TESTBOX) as AircraftData).duplicate()
+	data.surfaces = []
+	var fm: FlightModel = FlightModel.new(data)
+	fm.reset_level(3000.0, 0.0)
+	for e: Powerplant in fm.engines:
+		e.rpm = 2300.0
+	fm.state.angular_velocity = Vector3(0.0, 0.5, 0.0)  # nos w lewo
+	var w0: float = fm.state.angular_velocity.x
+	fm.step(DT)
+	# H wzdłuż -Z (obrót w prawo od tyłu): -w x H = +X, czyli nos w górę.
+	assert_float(fm.state.angular_velocity.x - w0).is_greater(0.0)
+
+
+func _contra(d: AircraftData) -> FlightModel:
+	var left: PropellerData = d.engines[0].propeller.duplicate()
+	left.rotation = -1
+	for i: int in 2:
+		var inst: EngineInstallData = d.engines[i].duplicate()
+		inst.propeller = left
+		d.engines[i] = inst
+	return FlightModel.new(d)
 
 
 func test_aileron_rolls_right_rudder_yaws_right_elevator_pitches_up() -> void:
@@ -129,7 +184,7 @@ func test_60_degree_turn_gives_2g() -> void:
 func test_stall_breaks_lift() -> void:
 	var fm: FlightModel = _make()
 	fm.reset_level(3000.0, 70.0)
-	fm.controls.set_all_throttles(0.0, fm.thrusters.size())
+	fm.controls.set_all_throttles(0.0)
 	var max_cl: float = 0.0
 	var any_stalled: bool = false
 	for i: int in int(25.0 / DT):
@@ -223,7 +278,7 @@ func test_wind_drift() -> void:
 func test_wing_drop_and_spin_recovery() -> void:
 	var fm: FlightModel = _make()
 	fm.reset_level(4000.0, 65.0)
-	fm.controls.set_all_throttles(0.0, fm.thrusters.size())
+	fm.controls.set_all_throttles(0.0)
 	for i: int in int(4.0 / DT):
 		fm.controls.elevator = 1.0
 		fm.step(DT)
