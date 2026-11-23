@@ -6,19 +6,79 @@ obecni w kadłubie, obsadzają stanowiska i komunikują się przez interkom.
 
 Architektura: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Stan: M2 w toku — napęd (M2a) gotowy
+## Stan: M2 w toku — napęd, masy, ziemia i kokpit (M2a–M2d) gotowe
 
 | Etap | Zakres | Stan |
 | --- | --- | --- |
 | M0 | szkielet, testy headless, CI, architektura | ✅ |
 | M1 | FDM na prostym modelu, ISA, floating origin, postać w kadłubie z przeciążeniami | ✅ |
-| M2 | pełny FDM B-17G, silniki, turbo, kokpit, walidacja historyczna | w toku: M2a napęd ✅; M2b masa i paliwo, M2c ziemia i start, M2d kokpit i walidacja |
+| M2 | pełny FDM B-17G, silniki, turbo, kokpit, walidacja historyczna | w toku: M2a napęd ✅; M2b masa i paliwo ✅, M2c ziemia i start ✅, M2d kokpit ✅, M2e walidacja |
 | M3 | co-op | |
 | M4 | zniszczenia, balistyka, ogień, ranni | |
 | M5 | wszystkie stanowiska i systemy | |
 | M6 | formacja AI, myśliwce, eskorta, flak | |
 | M7 | świat, pogoda, pełna misja | |
 | M8 | kampania, optymalizacja, VOIP | |
+
+### Co jest w M2d (kokpit)
+
+- **Przyrządy** (`sim/instruments/flight_instruments.gd`): wskazania
+  z bezwładnością i błędami jak w prawdziwych przyrządach — prędkościomierz
+  (IAS), wysokościomierz z nastawą ciśnienia, wariometr z opóźnieniem
+  (ok. 2,5 s), sztuczny horyzont, kompas, zakrętomierz z kulką,
+  dla każdego silnika obroty, ciśnienie ładowania, temperatura głowic
+  i oleju, ciśnienie oleju; paliwo, klapy, lampki podwozia.
+- **Tablica i pulpit** (`nodes/cockpit/cockpit.gd`, dane
+  `data/aircraft/testbox/cockpit.tres`, generator `tools/gen_cockpit.py`):
+  31 przyrządów i 34 elementy sterowania (gazy, dźwignie obrotów śmigieł,
+  mieszanka, pokrętło doładowania turbo, zapłon, rozruszniki, chorągiewkowanie,
+  żaluzje, podwozie, klapy, hamulec postojowy, blokada kółka, trymery).
+- **Obsługa myszą** (siedząc w fotelu, kursor złapany): środek ekranu
+  wskazuje element i pokazuje jego nazwę i wartość. Klik przełącza
+  przełącznik, przytrzymanie wciska przycisk (rozrusznik), przeciąganie
+  w górę/w dół przesuwa dźwignię lub kręci pokrętłem; na kółku trymera
+  LPM/PPM kręci w jedną lub drugą stronę.
+
+Ręcznie: F przy fotelu pilota, spójrz na tablicę (zrzuty
+`reports/screens/03b_cockpit_panel.png`, `03c_cockpit_pedestal.png`),
+przeciągnij dźwignię gazu 1 i obserwuj obrotomierz i ciśnienie ładowania
+silnika 1. Na pasie (klawisz 5) wyłącz zapłon jednego silnika i zobacz,
+jak spadają jego obroty.
+
+Ograniczenia: tablica jest uproszczona geometrycznie (prostopadłościany,
+tarcze z Label3D), układ przyrządów nie odwzorowuje jeszcze
+dokładnie oryginału (HIST-TODO: rozmieszczenie wg instrukcji
+AN 01-20EG-1); brak oświetlenia nocnego i przyrządów nawigatora.
+
+### Co jest w M2c (ziemia, start i lądowanie)
+
+- **Podwozie** (`sim/fdm/landing_gear.gd`, dane `data/schema/gear_data.gd`):
+  koła główne z amortyzatorami (sprężyna, tłumik, dobicie), kółko ogonowe
+  samonastawne z blokadą, tarcie opon z poślizgu, hamulce lewy/prawy
+  i postojowy, chowanie podwozia silnikiem (20 s), opór goleni.
+- **Lądowanie na brzuchu**: płozy w miejscach wystających kół, kadłuba,
+  końcówek skrzydeł i śmigieł (uderzenie śmigłem przy kapotażu).
+- **Klapy** krokodylowe jako przyrost CL, moment nurkujący, wcześniejsze
+  przeciągnięcie i opór; wysuwane silnikiem (15 s).
+- **Efekt przyziemny** (McCormick): mniejszy opór indukowany, większe
+  nachylenie CL, mniejszy downwash na usterzeniu.
+- Pas startowy w scenie testowej: **5** stawia samolot na progu z
+  silnikami na biegu jałowym i gracza w fotelu pilota. B hamulce,
+  P postojowy, L blokada kółka, G podwozie, [ ] klapy.
+
+### Co jest w M2b (masa i paliwo)
+
+- **MassModel** (`sim/fdm/mass_model.gd`): masa, środek ciężkości i momenty
+  bezwładności liczone w każdym kroku z pustego płatowca, paliwa, ładunku
+  i postaci w kadłubie (twierdzenie Steinera, osie główne).
+- **Zbiorniki** (`data/schema/tank_data.gd`): 4 główne po 425 gal (każdy
+  zasila swój silnik, pusty zbiornik = silnik gaśnie) i Tokyo tanks
+  2 × 540 gal przelewane do zbiorników zewnętrznych; domyślnie puste
+  (ustawienie misji). Zużycie z przepływu paliwa każdego silnika.
+- **Ładunek** (`data/schema/point_mass_data.gd`): 10 załogantów po 100 kg,
+  6000 lb bomb, amunicja .50 na stanowiskach. Postać gracza w kadłubie
+  jest ruchomą masą (zastępuje załoganta AI) i przesuwa CG, gdy chodzi.
+- **Trymery** steru wysokości, lotek i kierunku (Home/End: trymer SW).
 
 ### Co jest w M2a (napęd)
 

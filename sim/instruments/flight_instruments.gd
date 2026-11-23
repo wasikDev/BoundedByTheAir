@@ -1,0 +1,83 @@
+## Wskazania przyrządów z epoki liczone z prawdziwego stanu symulacji,
+## z bezwładnością przyrządów (nie z "idealnych" wartości FDM):
+## prędkościomierz z ciśnienia dynamicznego (kalibrowany na ISA 0 m),
+## wysokościomierz barometryczny z nastawą Kollsmana, wariometr z
+## opóźnieniem, żyroskopy (horyzont, kurs), zakrętomierz z kulką, przyrządy
+## silników. Odczyty w `values` pod kluczami (np. "ias_mph", "rpm/2").
+class_name FlightInstruments
+extends RefCounted
+
+const VSI_TAU_S: float = 2.5
+const IAS_TAU_S: float = 0.25
+const ALT_TAU_S: float = 0.3
+const NEEDLE_TAU_S: float = 0.4
+
+## Nastawa wysokościomierza [inHg].
+var kollsman_inhg: float = 29.92
+var values: Dictionary = {}
+var _initialized: bool = false
+
+
+func step(dt: float, fm: FlightModel) -> void:
+	var s: RigidState = fm.state
+	var alt: float = s.altitude()
+	var rho: float = fm.atmosphere.density(alt)
+	var b: Basis = s.basis()
+	# Prędkościomierz: q z rurki Pitota, skala kalibrowana na gęstość ISA 0 m.
+	var v_body: Vector3 = b.transposed() * (s.velocity - fm.atmosphere.wind_at(alt))
+	var q: float = 0.5 * rho * maxf(-v_body.z, 0.0) ** 2
+	var ias: float = Units.ms_to_mph(sqrt(2.0 * q / ISA.RHO0))
+	# Wysokościomierz: wysokość ciśnieniowa z nastawą (ok. 1000 ft na inHg).
+	var p_inhg: float = ISA.pressure(alt) / Units.INHG_TO_PA
+	var alt_ft: float = Units.m_to_ft(_pressure_altitude(p_inhg)) + (kollsman_inhg - 29.92) * 1000.0
+	var fwd: Vector3 = -b.z
+	var pitch: float = rad_to_deg(asin(clampf(fwd.y, -1.0, 1.0)))
+	var bank: float = rad_to_deg(atan2(b.x.y, b.y.y)) * -1.0
+	var heading: float = wrapf(rad_to_deg(atan2(fwd.x, -fwd.z)), 0.0, 360.0)
+	# Zakrętomierz: prędkość kątowa wokół pionu samolotu (standard: 3°/s = 1).
+	var turn: float = rad_to_deg(-s.angular_velocity.y) / 3.0
+	var slip: float = clampf(-fm.load_factor_body().x * 4.0, -1.0, 1.0)
+	_smooth(dt, &"ias_mph", ias, IAS_TAU_S)
+	_smooth(dt, &"alt_ft", alt_ft, ALT_TAU_S)
+	_smooth(dt, &"vsi_fpm", Units.m_to_ft(s.velocity.y) * 60.0, VSI_TAU_S)
+	values[&"pitch_deg"] = pitch
+	values[&"bank_deg"] = bank
+	values[&"heading_deg"] = heading
+	_smooth(dt, &"turn_rate", turn, NEEDLE_TAU_S)
+	_smooth(dt, &"slip", slip, NEEDLE_TAU_S)
+	for i: int in fm.engines.size():
+		var e: Powerplant = fm.engines[i]
+		_smooth(dt, StringName("rpm/%d" % i), e.rpm, NEEDLE_TAU_S)
+		_smooth(dt, StringName("map/%d" % i), e.map_inhg, NEEDLE_TAU_S)
+		_smooth(dt, StringName("cht/%d" % i), e.cht_c, NEEDLE_TAU_S)
+		_smooth(dt, StringName("oil/%d" % i), e.oil_temp_c, NEEDLE_TAU_S)
+		# Ciśnienie oleju: ok. 70 psi na obrotach, spada bez oleju.
+		var oil_psi: float = 0.0 if e._oil_pressure_lost() else clampf(e.rpm / 2300.0, 0.0, 1.0) * 75.0
+		_smooth(dt, StringName("oil_psi/%d" % i), oil_psi, NEEDLE_TAU_S)
+	var fuel_gal: float = 0.0
+	for l: float in fm.mass_model.fuel_l:
+		fuel_gal += l / Units.USGAL_TO_L
+	values[&"fuel_gal"] = fuel_gal
+	values[&"flaps_pct"] = fm.flap_position * 100.0
+	values[&"gear_down_lamp"] = 1.0 if fm.gear.extension >= 0.999 else 0.0
+	values[&"gear_up_lamp"] = 1.0 if fm.gear.extension <= 0.001 else 0.0
+	values[&"gear_moving_lamp"] = 1.0 if fm.gear.extension > 0.001 and fm.gear.extension < 0.999 else 0.0
+	values[&"boost"] = fm.controls.engines[0].boost if not fm.controls.engines.is_empty() else 0.0
+	_initialized = true
+
+
+func get_value(key: StringName) -> float:
+	return float(values.get(key, 0.0))
+
+
+func _smooth(dt: float, key: StringName, target: float, tau: float) -> void:
+	if not _initialized or not values.has(key):
+		values[key] = target
+		return
+	var v: float = values[key]
+	values[key] = v + (target - v) * clampf(dt / tau, 0.0, 1.0)
+
+
+## Wysokość ciśnieniowa ISA (troposfera) z ciśnienia [inHg] w metrach.
+static func _pressure_altitude(p_inhg: float) -> float:
+	return 44330.8 * (1.0 - pow(p_inhg / 29.92, 0.190263))
