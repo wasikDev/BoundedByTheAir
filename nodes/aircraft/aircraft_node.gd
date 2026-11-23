@@ -28,6 +28,9 @@ var pilot_input: ControlInputs = null
 ## Węzły śmigieł modelu zewnętrznego (obracane wg przepustnicy).
 var propellers: Array[Node3D] = []
 var _interior_visual: Node3D
+## Przyrządy (odczyty) i kokpit (grafika + elementy sterujące).
+var instruments: FlightInstruments = FlightInstruments.new()
+var cockpit: Cockpit
 var _crew_keys: Array[int] = []
 
 
@@ -57,6 +60,10 @@ func _ready() -> void:
 		if aircraft_data.interior != null:
 			InteriorBuilder.build_visual(aircraft_data.interior, visual)
 			_interior_visual = visual.get_node("Interior") as Node3D
+			if aircraft_data.cockpit != null:
+				cockpit = Cockpit.new()
+				cockpit.build(aircraft_data.cockpit)
+				_interior_visual.add_child(cockpit)
 	_apply_transform()
 	reset_physics_interpolation()
 
@@ -77,6 +84,9 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
+	instruments.step(dt, fm)
+	if cockpit != null and cockpit.is_visible_in_tree():
+		cockpit.update_view(instruments, pilot_input if pilot_input != null else fm.controls)
 	for i: int in mini(propellers.size(), fm.engines.size()):
 		var e: Powerplant = fm.engines[i]
 		var prop_rpm: float = e.rpm * e.prop.gear_ratio

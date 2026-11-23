@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""Generuje układ kokpitu samolotu testowego (data/aircraft/testbox/cockpit.tres):
+przyrządy na tablicy przed pilotami i elementy sterujące na pulpicie.
+Układ uproszczony względem B-17G (grupy jak w oryginale: pilot - przyrządy
+lotu, środek - silniki, drugi pilot - temperatury, paliwo, klapy, podwozie).
+Uruchom z katalogu repo: python3 tools/gen_cockpit.py
+"""
+import os
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+PANEL_Z = -5.44
+SRC = 'source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."'
+
+
+def fmt(v):
+    return ("%.4f" % v).rstrip("0").rstrip(".") if v != int(v) else "%d" % v
+
+
+def v3(v):
+    return "Vector3(" + ", ".join(fmt(x) for x in v) + ")"
+
+
+def arr(vals):
+    return "PackedFloat32Array(" + ", ".join(fmt(v) for v in vals) + ")"
+
+
+subs, inst_ids, ctrl_ids = [], [], []
+
+
+def inst(name, title, source, x, y, style=0, r=0.045, lo=0.0, hi=1.0, a0=-135, a1=135, labels=(), per_rev=(), red=None, color=None):
+    iid = "I_" + name.replace("/", "_")
+    inst_ids.append(iid)
+    lines = [f'[sub_resource type="Resource" id="{iid}"]', 'script = ExtResource("2_in")', f'name = &"{name}"',
+             f'title = "{title}"', f'style = {style}', f'reading = &"{source}"', f'position = {v3((x, y, PANEL_Z))}',
+             f'radius_m = {fmt(r)}', f'min_value = {fmt(lo)}', f'max_value = {fmt(hi)}', f'angle_min_deg = {fmt(a0)}',
+             f'angle_max_deg = {fmt(a1)}', f'labels = {arr(labels)}', f'per_rev = {arr(per_rev)}', SRC]
+    if red is not None:
+        lines.append(f'red_from = {fmt(red)}')
+    if color is not None:
+        lines.append(f'color = Color({", ".join(fmt(c) for c in color)}, 1)')
+    subs.append("\n".join(lines))
+
+
+def ctrl(name, title, kind, binding, pos, axis=(0, 0, -1), travel=0.12, lo=0.0, hi=1.0, steps=0, rate=0.25, color=(0.15, 0.15, 0.15), r=0.022):
+    cid = "C_" + name
+    ctrl_ids.append(cid)
+    subs.append("\n".join([f'[sub_resource type="Resource" id="{cid}"]', 'script = ExtResource("3_cc")', f'name = &"{name}"',
+                           f'title = "{title}"', f'kind = {kind}', f'binding = "{binding}"', f'position = {v3(pos)}',
+                           f'travel_axis = {v3(axis)}', f'travel_m = {fmt(travel)}', f'min_value = {fmt(lo)}',
+                           f'max_value = {fmt(hi)}', f'steps = {steps}', f'rate = {fmt(rate)}', f'pick_radius_m = {fmt(r)}',
+                           f'color = Color({", ".join(fmt(c) for c in color)}, 1)', SRC]))
+
+
+SWEEP, WRAP, ATT, TURN, LAMP = 0, 1, 2, 3, 4
+LEVER, TOGGLE, BUTTON, KNOB, ROCKER = 0, 1, 2, 3, 4
+
+# Pilot: przyrządy lotu
+inst("ias", "MPH", "ias_mph", -0.74, 0.22, r=0.05, lo=0, hi=400, a0=-150, a1=180, labels=(50, 100, 150, 200, 250, 300, 350))
+inst("attitude", "", "pitch_deg", -0.62, 0.22, style=ATT, r=0.05)
+inst("altimeter", "FT", "alt_ft", -0.50, 0.22, style=WRAP, r=0.05, per_rev=(1000, 10000))
+inst("turn", "TURN", "turn_rate", -0.74, 0.10, style=TURN, r=0.05)
+inst("heading", "HDG", "heading_deg", -0.62, 0.10, style=WRAP, r=0.05, per_rev=(360,))
+inst("vsi", "100 FT/MIN", "vsi_fpm", -0.50, 0.10, r=0.05, lo=-2000, hi=2000, a0=-170, a1=170, labels=(-2000, -1000, 0, 1000, 2000))
+# Środek: obroty i doładowanie, temperatury głowic i oleju
+for i in range(4):
+    x = -0.34 + 0.1 * i
+    inst(f"rpm/{i}", f"RPM {i + 1}", f"rpm/{i}", x, 0.22, lo=0, hi=3500, a0=-135, a1=135, labels=(0, 1000, 2000, 3000), red=2500)
+    inst(f"map/{i}", f"IN HG {i + 1}", f"map/{i}", x + 0.42, 0.22, lo=10, hi=75, a0=-135, a1=135, labels=(10, 30, 50, 70), red=46)
+    inst(f"cht/{i}", f"CHT {i + 1}", f"cht/{i}", x, 0.10, lo=0, hi=350, a0=-135, a1=135, labels=(0, 100, 200, 300), red=260)
+    inst(f"oil/{i}", f"OIL {i + 1}", f"oil/{i}", x + 0.42, 0.10, lo=-50, hi=150, a0=-135, a1=135, labels=(-50, 0, 50, 100, 150), red=95)
+    inst(f"oil_psi/{i}", f"PSI {i + 1}", f"oil_psi/{i}", x, 0.0, r=0.032, lo=0, hi=200, a0=-135, a1=135, labels=(0, 100, 200))
+# Drugi pilot: paliwo, klapy, podwozie
+inst("fuel", "GAL", "fuel_gal", 0.52, 0.0, r=0.04, lo=0, hi=3000, a0=-135, a1=135, labels=(0, 1000, 2000, 3000))
+inst("flaps", "FLAPS %", "flaps_pct", 0.63, 0.0, r=0.04, lo=0, hi=100, a0=-90, a1=90, labels=(0, 50, 100))
+inst("gear_down", "DOWN", "gear_down_lamp", 0.75, 0.02, style=LAMP, r=0.01, color=(0.1, 1, 0.2))
+inst("gear_moving", "TRANS", "gear_moving_lamp", 0.80, 0.02, style=LAMP, r=0.01, color=(1, 0.6, 0.1))
+inst("gear_up", "UP", "gear_up_lamp", 0.85, 0.02, style=LAMP, r=0.01, color=(1, 0.15, 0.1))
+
+# Pulpit: przepustnice i dźwignie obrotów (do przodu = więcej)
+for i in range(4):
+    ctrl(f"throttle_{i}", f"GAZ {i + 1}", LEVER, f"throttle/{i}", (-0.16 + 0.05 * i, -0.15, -5.15))
+    ctrl(f"prop_{i}", f"OBR {i + 1}", LEVER, f"prop_lever/{i}", (0.07 + 0.05 * i, -0.15, -5.15), color=(0.45, 0.1, 0.1))
+# Dolny rząd tablicy: iskrowniki, rozruszniki, mieszanka, osłony silnika
+for i in range(4):
+    ctrl(f"ignition_{i}", f"ISKR {i + 1}", TOGGLE, f"ignition/{i}", (-0.88 + 0.045 * i, -0.07, PANEL_Z + 0.01))
+    ctrl(f"starter_{i}", f"START {i + 1}", BUTTON, f"starter/{i}", (-0.66 + 0.045 * i, -0.07, PANEL_Z + 0.01), color=(0.1, 0.1, 0.4))
+    ctrl(f"feather_{i}", f"CHOR {i + 1}", TOGGLE, f"feather/{i}", (-0.15 + 0.1 * i, 0.30, PANEL_Z + 0.01), color=(0.7, 0.05, 0.05))
+    ctrl(f"mixture_{i}", f"MIESZ {i + 1}", LEVER, f"mixture/{i}", (0.10 + 0.045 * i, -0.07, PANEL_Z + 0.02), axis=(0, 1, 0), travel=0.05, lo=0, hi=2, steps=3, color=(0.6, 0.5, 0.1))
+    ctrl(f"cowl_{i}", f"OSŁ {i + 1}", TOGGLE, f"cowl_flaps/{i}", (0.33 + 0.045 * i, -0.07, PANEL_Z + 0.01))
+ctrl("boost", "TURBO", KNOB, "boost", (0.55, -0.09, PANEL_Z + 0.01), lo=0, hi=10, color=(0.5, 0.5, 0.5))
+ctrl("gear", "PODWOZIE", TOGGLE, "gear_down", (0.80, -0.07, PANEL_Z + 0.01), color=(0.6, 0.6, 0.6))
+ctrl("flaps", "KLAPY", ROCKER, "flaps", (0.88, -0.07, PANEL_Z + 0.01), rate=0.07, color=(0.6, 0.6, 0.6))
+ctrl("parking_brake", "POSTOJ.", TOGGLE, "parking_brake", (-0.88, 0.30, PANEL_Z + 0.01), color=(0.6, 0.1, 0.1))
+ctrl("tailwheel_lock", "KÓŁKO", TOGGLE, "tailwheel_lock", (-0.80, 0.30, PANEL_Z + 0.01))
+ctrl("elevator_trim", "TRYM SW", KNOB, "elevator_trim", (-0.25, -0.20, -5.0), lo=-1, hi=1, color=(0.3, 0.2, 0.1), r=0.03)
+
+load_steps = 4 + len(subs)
+out = [f'[gd_resource type="Resource" script_class="CockpitData" load_steps={load_steps} format=3]', "",
+       '[ext_resource type="Script" path="res://data/schema/cockpit_data.gd" id="1_cd"]',
+       '[ext_resource type="Script" path="res://data/schema/instrument_data.gd" id="2_in"]',
+       '[ext_resource type="Script" path="res://data/schema/cockpit_control_data.gd" id="3_cc"]', ""]
+out += [s + "\n" for s in subs]
+out += ['[resource]', 'script = ExtResource("1_cd")',
+        'instruments = Array[ExtResource("2_in")]([' + ", ".join(f'SubResource("{i}")' for i in inst_ids) + '])',
+        'controls = Array[ExtResource("3_cc")]([' + ", ".join(f'SubResource("{i}")' for i in ctrl_ids) + '])',
+        f'panel_center = {v3((0, 0.1, PANEL_Z - 0.03))}', 'panel_size = Vector3(1.9, 0.5, 0.05)',
+        'pedestal_center = Vector3(0, -0.27, -5.15)', 'pedestal_size = Vector3(0.5, 0.16, 0.5)',
+        'source = "Układ kokpitu samolotu testowego (tools/gen_cockpit.py). Rozmieszczenie uproszczone, HIST-TODO: układ tablicy B-17G."',
+        'hist_todo = PackedStringArray("Rozmieszczenie przyrządów i dźwigni według zdjęć tablicy B-17G")', ""]
+with open(os.path.join(ROOT, "data/aircraft/testbox/cockpit.tres"), "w") as f:
+    f.write("\n".join(out))
+print(len(inst_ids), "przyrządów,", len(ctrl_ids), "elementów")

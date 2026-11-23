@@ -20,6 +20,12 @@ var pilot_controls: ControlInputs = ControlInputs.new()
 var _orbit_yaw: float = 0.6
 var _orbit_pitch: float = -0.25
 var _shake_time: float = 0.0
+## Kokpit: kamera w układzie samolotu, wskazany element, przeciągany element.
+var _cam_local: Transform3D = Transform3D.IDENTITY
+var _active: int = -1
+var _rocker_dir: float = 0.0
+var _hint: Label
+const DRAG_SENS: float = 0.004
 
 
 func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> void:
@@ -29,9 +35,18 @@ func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> 
 	camera.top_level = true
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	pilot_controls.copy_from(aircraft.fm.controls)
+	var ui: CanvasLayer = CanvasLayer.new()
+	add_child(ui)
+	_hint = Label.new()
+	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_hint.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.9))
+	ui.add_child(_hint)
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _cockpit_input(event):
+		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var mm: InputEventMouseMotion = event as InputEventMouseMotion
 		if exterior_view:
@@ -88,11 +103,62 @@ func _update_pilot_controls(dt: float) -> void:
 	for e: EngineControls in pc.engines:
 		e.throttle = clampf(e.throttle + thr * THROTTLE_RATE * dt, 0.0, 1.0)
 	# Trymer steru wysokości: kółko kręci się powoli (pełny zakres ok. 10 s).
+	if _active >= 0 and _rocker_dir != 0.0 and aircraft.cockpit != null:
+		var rc: CockpitControlData = aircraft.cockpit.data.controls[_active]
+		pilot_controls.set_value(rc.binding, pilot_controls.get_value(rc.binding) + _rocker_dir * rc.rate * dt)
 	var brake: float = 1.0 if Input.is_action_pressed(&"brakes") else 0.0
 	pc.brake_left = brake
 	pc.brake_right = brake
 	var trim: float = Input.get_axis(&"trim_nose_down", &"trim_nose_up")
 	pc.elevator_trim = clampf(pc.elevator_trim + trim * 0.1 * dt, -1.0, 1.0)
+
+
+## Mysz w kokpicie (siedząc, kursor złapany): klik przełącza, trzymanie
+## wciska przycisk, przeciąganie przesuwa dźwignię/pokrętło, LPM/PPM na
+## przełączniku chwilowym (klapy) = w górę/w dół. Zwraca true, gdy zużyte.
+func _cockpit_input(event: InputEvent) -> bool:
+	var cockpit: Cockpit = aircraft.cockpit
+	if cockpit == null or exterior_view or crew.state != CrewMember.State.SEATED \
+			or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return false
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index != MOUSE_BUTTON_LEFT and mb.button_index != MOUSE_BUTTON_RIGHT:
+			return false
+		if mb.pressed:
+			if cockpit.hovered < 0:
+				return false
+			_active = cockpit.hovered
+			var c: CockpitControlData = cockpit.data.controls[_active]
+			var v: float = pilot_controls.get_value(c.binding)
+			match c.kind:
+				CockpitControlData.Kind.TOGGLE:
+					pilot_controls.set_value(c.binding, c.max_value if v < 0.5 * (c.min_value + c.max_value) else c.min_value)
+				CockpitControlData.Kind.BUTTON:
+					pilot_controls.set_value(c.binding, c.max_value)
+				CockpitControlData.Kind.ROCKER:
+					_rocker_dir = 1.0 if mb.button_index == MOUSE_BUTTON_LEFT else -1.0
+			return true
+		if _active >= 0:
+			var c2: CockpitControlData = cockpit.data.controls[_active]
+			if c2.kind == CockpitControlData.Kind.BUTTON:
+				pilot_controls.set_value(c2.binding, c2.min_value)
+			_active = -1
+			_rocker_dir = 0.0
+			return true
+		return false
+	if event is InputEventMouseMotion and _active >= 0:
+		var c3: CockpitControlData = cockpit.data.controls[_active]
+		if c3.kind == CockpitControlData.Kind.LEVER or c3.kind == CockpitControlData.Kind.KNOB:
+			var mm: InputEventMouseMotion = event as InputEventMouseMotion
+			var span: float = c3.max_value - c3.min_value
+			var nv: float = pilot_controls.get_value(c3.binding) - mm.relative.y * DRAG_SENS * span
+			if c3.steps > 1:
+				nv = c3.min_value + roundf((nv - c3.min_value) / span * (c3.steps - 1)) / (c3.steps - 1) * span \
+						if absf(mm.relative.y) > 6.0 else pilot_controls.get_value(c3.binding)
+			pilot_controls.set_value(c3.binding, clampf(nv, c3.min_value, c3.max_value))
+			return true
+	return false
 
 
 ## Przełączniki pilota (zdarzenia, nie ciągłe wejście).
@@ -142,3 +208,30 @@ func _process(dt: float) -> void:
 	var amp: float = 0.0015 * (0.3 + thr)
 	local.origin += Vector3(sin(_shake_time * 61.0), sin(_shake_time * 47.0 + 1.0), 0.0) * amp
 	camera.global_transform = plane * local
+	_cam_local = local
+	_update_hover()
+
+
+func _update_hover() -> void:
+	var cockpit: Cockpit = aircraft.cockpit
+	if cockpit == null:
+		return
+	var seated: bool = crew.state == CrewMember.State.SEATED and not exterior_view
+	cockpit.hovered = cockpit.pick(_cam_local.origin, -_cam_local.basis.z) if seated else -1
+	var shown: int = _active if _active >= 0 else cockpit.hovered
+	if shown >= 0:
+		var c: CockpitControlData = cockpit.data.controls[shown]
+		var v: float = pilot_controls.get_value(c.binding)
+		_hint.text = "+\n%s  %s" % [c.title, _value_text(c, v)]
+	else:
+		_hint.text = "+" if seated else ""
+
+
+static func _value_text(c: CockpitControlData, v: float) -> String:
+	if c.binding.begins_with("mixture"):
+		return ["ODCIĘTA", "AUTO-LEAN", "AUTO-RICH"][clampi(roundi(v), 0, 2)]
+	if c.kind == CockpitControlData.Kind.TOGGLE or c.kind == CockpitControlData.Kind.BUTTON:
+		return "WŁ" if v > 0.5 else "WYŁ"
+	if c.binding == "boost":
+		return "%.1f" % v
+	return "%.0f%%" % (v * 100.0) if c.min_value >= 0.0 else "%+.2f" % v

@@ -1,0 +1,305 @@
+## Kokpit w grafice wnętrza: tarcze przyrządów ze wskazówkami sterowanymi
+## przez FlightInstruments i elementy sterujące (dźwignie, przełączniki,
+## przyciski, pokrętła) pokazujące stan ControlInputs. Wybór elementu
+## celownikiem: `pick()` liczy przecięcie promienia ze sferami elementów
+## (bez fizyki, w układzie samolotu).
+class_name Cockpit
+extends Node3D
+
+const FACE_COLOR: Color = Color(0.06, 0.06, 0.06)
+const MARK_COLOR: Color = Color(0.92, 0.9, 0.8)
+
+var data: CockpitData
+## Dla każdego przyrządu: lista węzłów obracanych (wskazówki) itd.
+var _needles: Array = []
+var _control_nodes: Array[Node3D] = []
+var _lamp_mats: Array[StandardMaterial3D] = []
+var hovered: int = -1
+
+
+func build(p_data: CockpitData) -> void:
+	data = p_data
+	name = "Cockpit"
+	var panel_mat: StandardMaterial3D = StandardMaterial3D.new()
+	panel_mat.albedo_color = Color(0.12, 0.12, 0.11)
+	panel_mat.roughness = 0.7
+	_add_box(self, data.panel_center, data.panel_size, panel_mat, "Panel")
+	_add_box(self, data.pedestal_center, data.pedestal_size, panel_mat, "Pedestal")
+	for inst: InstrumentData in data.instruments:
+		_needles.append(_build_instrument(inst))
+	for c: CockpitControlData in data.controls:
+		_control_nodes.append(_build_control(c))
+
+
+func update_view(instruments: FlightInstruments, controls: ControlInputs) -> void:
+	for i: int in data.instruments.size():
+		_update_instrument(data.instruments[i], _needles[i], instruments)
+	for i: int in data.controls.size():
+		_update_control(data.controls[i], _control_nodes[i], controls.get_value(data.controls[i].binding), i == hovered)
+
+
+## Indeks elementu trafionego promieniem (układ samolotu) albo -1.
+func pick(origin: Vector3, dir: Vector3, max_distance: float = 1.5) -> int:
+	var best: int = -1
+	var best_t: float = max_distance
+	for i: int in data.controls.size():
+		var c: CockpitControlData = data.controls[i]
+		# Aktualne położenie uchwytu (dźwignie przesuwają się z wartością).
+		var pos: Vector3 = _control_nodes[i].position if i < _control_nodes.size() else c.position
+		var to: Vector3 = pos - origin
+		var t: float = to.dot(dir)
+		if t <= 0.0 or t > best_t:
+			continue
+		if (to - dir * t).length() <= c.pick_radius_m:
+			best = i
+			best_t = t
+	return best
+
+
+# --- przyrządy -------------------------------------------------------------
+
+static func dial_basis(facing: Vector3) -> Basis:
+	var z: Vector3 = facing.normalized()
+	var x: Vector3 = Vector3.UP.cross(z).normalized()
+	return Basis(x, z.cross(x), z)
+
+
+func _build_instrument(inst: InstrumentData) -> Array:
+	var root: Node3D = Node3D.new()
+	root.name = String(inst.name)
+	root.transform = Transform3D(dial_basis(inst.facing), inst.position)
+	add_child(root)
+	var r: float = inst.radius_m
+	if inst.style == InstrumentData.Style.LAMP:
+		var lamp: MeshInstance3D = MeshInstance3D.new()
+		var sm: SphereMesh = SphereMesh.new()
+		sm.radius = r
+		sm.height = 2.0 * r
+		lamp.mesh = sm
+		var lm: StandardMaterial3D = StandardMaterial3D.new()
+		lm.albedo_color = inst.color.darkened(0.7)
+		lm.emission = inst.color
+		lamp.material_override = lm
+		root.add_child(lamp)
+		_lamp_mats.append(lm)
+		_label(root, inst.title, Vector3(0.0, -r - 0.012, 0.002), 0.012)
+		return [lm]
+	var face: MeshInstance3D = MeshInstance3D.new()
+	var cyl: CylinderMesh = CylinderMesh.new()
+	cyl.top_radius = r
+	cyl.bottom_radius = r
+	cyl.height = 0.004
+	cyl.radial_segments = 32
+	face.mesh = cyl
+	face.rotation = Vector3(PI * 0.5, 0.0, 0.0)
+	var fm: StandardMaterial3D = StandardMaterial3D.new()
+	fm.albedo_color = FACE_COLOR
+	face.material_override = fm
+	root.add_child(face)
+	root.add_child(_marks_mesh(inst))
+	_label(root, inst.title, Vector3(0.0, -0.42 * r, 0.004), 0.0085)
+	var nodes: Array = []
+	match inst.style:
+		InstrumentData.Style.SWEEP:
+			for v: float in inst.labels:
+				var a: float = deg_to_rad(_angle(inst, v))
+				_label(root, _num(v), Vector3(sin(a), cos(a), 0.0) * 0.68 * r + Vector3(0, 0, 0.004), 0.0095)
+			nodes.append(_needle(root, r * 0.85, 0.0035, Color(0.95, 0.95, 0.9)))
+		InstrumentData.Style.WRAP:
+			for k: int in 10:
+				var a2: float = TAU * k / 10.0
+				_label(root, str(k), Vector3(sin(a2), cos(a2), 0.0) * 0.68 * r + Vector3(0, 0, 0.004), 0.0095)
+			for j: int in inst.per_rev.size():
+				nodes.append(_needle(root, r * (0.85 - 0.3 * j), 0.0035 + 0.002 * j, Color(0.95, 0.95, 0.9)))
+		InstrumentData.Style.ATTITUDE:
+			var horizon: Node3D = Node3D.new()
+			root.add_child(horizon)
+			var sky: MeshInstance3D = _quad(horizon, Vector2(1.4 * r, 0.6 * r), Vector3(0, 0.3 * r, 0.003), Color(0.2, 0.4, 0.75))
+			var ground: MeshInstance3D = _quad(horizon, Vector2(1.4 * r, 0.6 * r), Vector3(0, -0.3 * r, 0.003), Color(0.35, 0.22, 0.1))
+			_quad(horizon, Vector2(1.5 * r, 0.004), Vector3(0, 0, 0.0035), Color(1, 1, 1))
+			_quad(root, Vector2(0.7 * r, 0.006), Vector3(0, 0, 0.006), Color(1.0, 0.55, 0.1))
+			nodes.append(horizon)
+			var _u: Array = [sky, ground]
+		InstrumentData.Style.TURN:
+			nodes.append(_needle(root, r * 0.8, 0.004, Color(0.95, 0.95, 0.9)))
+			var ball: MeshInstance3D = MeshInstance3D.new()
+			var bs: SphereMesh = SphereMesh.new()
+			bs.radius = 0.09 * r
+			bs.height = 0.18 * r
+			ball.mesh = bs
+			var bm: StandardMaterial3D = StandardMaterial3D.new()
+			bm.albedo_color = Color(0.05, 0.05, 0.05)
+			bm.emission_enabled = true
+			bm.emission = Color(0.6, 0.6, 0.6)
+			ball.material_override = bm
+			ball.position = Vector3(0, -0.6 * r, 0.006)
+			root.add_child(ball)
+			nodes.append(ball)
+	return nodes
+
+
+func _update_instrument(inst: InstrumentData, nodes: Array, fi: FlightInstruments) -> void:
+	var v: float = fi.get_value(inst.reading)
+	match inst.style:
+		InstrumentData.Style.SWEEP:
+			(nodes[0] as Node3D).rotation.z = -deg_to_rad(_angle(inst, v))
+		InstrumentData.Style.WRAP:
+			for j: int in inst.per_rev.size():
+				(nodes[j] as Node3D).rotation.z = -TAU * fposmod(v, inst.per_rev[j]) / inst.per_rev[j]
+		InstrumentData.Style.ATTITUDE:
+			var h: Node3D = nodes[0]
+			var bank: float = fi.get_value(&"bank_deg")
+			var pitch: float = fi.get_value(&"pitch_deg")
+			h.rotation.z = deg_to_rad(bank)
+			h.position = Vector3(0.0, -clampf(pitch / 30.0, -0.6, 0.6) * inst.radius_m, 0.0).rotated(Vector3.BACK, deg_to_rad(bank))
+		InstrumentData.Style.TURN:
+			(nodes[0] as Node3D).rotation.z = -deg_to_rad(clampf(fi.get_value(&"turn_rate") * 20.0, -40.0, 40.0))
+			(nodes[1] as Node3D).position.x = clampf(fi.get_value(&"slip"), -1.0, 1.0) * 0.55 * inst.radius_m
+		InstrumentData.Style.LAMP:
+			(nodes[0] as StandardMaterial3D).emission_enabled = v > 0.5
+
+
+static func _angle(inst: InstrumentData, v: float) -> float:
+	var t: float = clampf(inverse_lerp(inst.min_value, inst.max_value, v), 0.0, 1.0)
+	return lerpf(inst.angle_min_deg, inst.angle_max_deg, t)
+
+
+## Podziałka (białe kreski co 10% zakresu) i czerwona strefa ograniczenia.
+func _marks_mesh(inst: InstrumentData) -> MeshInstance3D:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var r: float = inst.radius_m
+	var n: int = 10 if inst.style != InstrumentData.Style.WRAP else 50
+	for k: int in n + 1:
+		var a: float
+		if inst.style == InstrumentData.Style.WRAP:
+			if k == n:
+				break
+			a = TAU * k / n
+		else:
+			a = deg_to_rad(lerpf(inst.angle_min_deg, inst.angle_max_deg, float(k) / n))
+		var long: bool = inst.style != InstrumentData.Style.WRAP or k % 5 == 0
+		_tick(st, a, r * (0.8 if long else 0.88), r * 0.95, 0.003 if long else 0.0015, MARK_COLOR)
+	if not is_nan(inst.red_from) and inst.style == InstrumentData.Style.SWEEP:
+		var a0: float = _angle(inst, inst.red_from)
+		var a1: float = inst.angle_max_deg
+		var steps: int = maxi(int(absf(a1 - a0) / 4.0), 1)
+		for k: int in steps:
+			_tick(st, deg_to_rad(lerpf(a0, a1, (k + 0.5) / steps)), r * 0.9, r * 0.98, 0.0045, Color(0.9, 0.1, 0.1))
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.vertex_color_use_as_albedo = true
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mi.material_override = m
+	mi.position.z = 0.0025
+	return mi
+
+
+static func _tick(st: SurfaceTool, a: float, r0: float, r1: float, w: float, col: Color) -> void:
+	var d: Vector3 = Vector3(sin(a), cos(a), 0.0)
+	var p: Vector3 = Vector3(cos(a), -sin(a), 0.0) * 0.5 * w
+	var v0: Vector3 = d * r0 - p
+	var v1: Vector3 = d * r0 + p
+	var v2: Vector3 = d * r1 + p
+	var v3: Vector3 = d * r1 - p
+	for v: Vector3 in [v0, v2, v1, v0, v3, v2]:
+		st.set_color(col)
+		st.add_vertex(v)
+
+
+func _needle(parent: Node3D, length: float, width: float, col: Color) -> Node3D:
+	var pivot: Node3D = Node3D.new()
+	parent.add_child(pivot)
+	_quad(pivot, Vector2(width, length), Vector3(0.0, 0.5 * length - 0.1 * length, 0.005), col)
+	return pivot
+
+
+func _quad(parent: Node3D, size: Vector2, pos: Vector3, col: Color) -> MeshInstance3D:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	var q: QuadMesh = QuadMesh.new()
+	q.size = size
+	mi.mesh = q
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = col
+	m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+	mi.material_override = m
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+
+func _label(parent: Node3D, text: String, pos: Vector3, size: float) -> Label3D:
+	var l: Label3D = Label3D.new()
+	l.text = text
+	l.pixel_size = size / 32.0
+	l.font_size = 32
+	l.modulate = MARK_COLOR
+	l.outline_size = 0
+	l.position = pos
+	parent.add_child(l)
+	return l
+
+
+static func _num(v: float) -> String:
+	return str(int(v)) if absf(v - roundf(v)) < 0.01 else "%.1f" % v
+
+
+# --- elementy sterujące -----------------------------------------------------
+
+func _build_control(c: CockpitControlData) -> Node3D:
+	var root: Node3D = Node3D.new()
+	root.name = String(c.name)
+	add_child(root)
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = c.color
+	m.roughness = 0.5
+	m.emission = Color(0.9, 0.8, 0.3)
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	match c.kind:
+		CockpitControlData.Kind.BUTTON, CockpitControlData.Kind.KNOB:
+			var cy: CylinderMesh = CylinderMesh.new()
+			cy.top_radius = 0.012
+			cy.bottom_radius = 0.012
+			cy.height = 0.012
+			mi.mesh = cy
+			mi.rotation = Vector3(PI * 0.5, 0.0, 0.0)
+		CockpitControlData.Kind.TOGGLE, CockpitControlData.Kind.ROCKER:
+			var bx: BoxMesh = BoxMesh.new()
+			bx.size = Vector3(0.008, 0.025, 0.008)
+			mi.mesh = bx
+		_:
+			var knob: BoxMesh = BoxMesh.new()
+			knob.size = Vector3(0.018, 0.03, 0.018)
+			mi.mesh = knob
+	mi.material_override = m
+	mi.name = "Handle"
+	root.add_child(mi)
+	root.position = c.position
+	var lbl: Label3D = _label(root, c.title, Vector3(0.0, -0.028, 0.0), 0.008)
+	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	return root
+
+
+func _update_control(c: CockpitControlData, node: Node3D, v: float, is_hovered: bool) -> void:
+	var handle: MeshInstance3D = node.get_node("Handle") as MeshInstance3D
+	(handle.material_override as StandardMaterial3D).emission_enabled = is_hovered or (c.kind == CockpitControlData.Kind.BUTTON and v > 0.5)
+	var t: float = inverse_lerp(c.min_value, c.max_value, v) if c.max_value != c.min_value else 0.0
+	match c.kind:
+		CockpitControlData.Kind.LEVER:
+			node.position = c.position + c.travel_axis.normalized() * (t - 0.5) * c.travel_m
+		CockpitControlData.Kind.TOGGLE, CockpitControlData.Kind.ROCKER:
+			handle.rotation.x = lerpf(0.5, -0.5, clampf(t, 0.0, 1.0))
+		CockpitControlData.Kind.KNOB:
+			handle.rotation = Vector3(PI * 0.5, lerpf(-2.4, 2.4, clampf(t, 0.0, 1.0)), 0.0)
+
+
+func _add_box(parent: Node3D, center: Vector3, size: Vector3, mat: Material, n: String) -> void:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	var b: BoxMesh = BoxMesh.new()
+	b.size = size
+	mi.mesh = b
+	mi.material_override = mat
+	mi.position = center
+	mi.name = n
+	parent.add_child(mi)

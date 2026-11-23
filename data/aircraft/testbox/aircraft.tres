@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AircraftData" load_steps=71 format=3]
+[gd_resource type="Resource" script_class="AircraftData" load_steps=72 format=3]
 
 [ext_resource type="Script" path="res://data/schema/aircraft_data.gd" id="1_ad"]
 [ext_resource type="Script" path="res://data/schema/surface_data.gd" id="2_sd"]
@@ -12,6 +12,7 @@
 [ext_resource type="Script" path="res://data/schema/tank_data.gd" id="10_tank"]
 [ext_resource type="Script" path="res://data/schema/point_mass_data.gd" id="11_pm"]
 [ext_resource type="Script" path="res://data/schema/gear_data.gd" id="12_gear"]
+[ext_resource type="Resource" path="res://data/aircraft/testbox/cockpit.tres" id="13_cockpit"]
 
 [sub_resource type="Resource" id="Surface_wing_L1"]
 script = ExtResource("2_sd")
@@ -811,6 +812,7 @@ gear = Array[ExtResource("12_gear")]([SubResource("Gear_main_L"), SubResource("G
 surfaces = Array[ExtResource("2_sd")]([SubResource("Surface_wing_L1"), SubResource("Surface_wing_L2"), SubResource("Surface_wing_L3"), SubResource("Surface_wing_L4"), SubResource("Surface_wing_R1"), SubResource("Surface_wing_R2"), SubResource("Surface_wing_R3"), SubResource("Surface_wing_R4"), SubResource("Surface_htail_L"), SubResource("Surface_htail_R"), SubResource("Surface_vtail"), SubResource("Surface_fuselage"), SubResource("Surface_nacelle_1"), SubResource("Surface_nacelle_2"), SubResource("Surface_nacelle_3"), SubResource("Surface_nacelle_4")])
 engines = Array[ExtResource("3_ei")]([SubResource("Engine_1"), SubResource("Engine_2"), SubResource("Engine_3"), SubResource("Engine_4")])
 interior = ExtResource("6_int")
+cockpit = ExtResource("13_cockpit")
 exterior_model = ExtResource("7_model")
 propeller_nodes = PackedStringArray("prop_1", "prop_2", "prop_3", "prop_4")
 source = "Samolot testowy M1 w skali B-17 (rozpiętość, powierzchnia, masa bojowa ok. 25 t). Bezwładność szacowana z rozkładu mas (skrzydło, silniki, kadłub). Generowane przez tools/gen_m1_data.py."

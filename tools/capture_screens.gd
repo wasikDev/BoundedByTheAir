@@ -23,8 +23,18 @@ func _initialize() -> void:
 			var c: CrewMember = _scene.get("crew")
 			c.position = Vector3(0.0, -0.1, -4.0)
 			c.try_sit()],
+		[240, "03b_cockpit_panel", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			(_scene.get("overlay") as Label).visible = false
+			c.look_yaw = -0.15
+			c.look_pitch = -0.3],
+		[255, "03c_cockpit_pedestal", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.look_yaw = -0.55
+			c.look_pitch = -0.95],
 		[270, "04_exterior", func() -> void:
 			var p: PlayerCrewController = _scene.get("player")
+			(_scene.get("overlay") as Label).visible = true
 			p.exterior_view = true
 			p.aircraft.set_interior_visible(false)],
 		[330, "05_exterior_front", func() -> void:
@@ -44,7 +54,7 @@ func _initialize() -> void:
 func _process(_dt: float) -> bool:
 	_frame += 1
 	for s: Array in _shots:
-		if _frame == int(s[0]) - (60 if s[1] == "06_runway" else 20):
+		if _frame == int(s[0]) - (60 if s[1] == "06_runway" else 10):
 			(s[2] as Callable).call()
 		if _frame == int(s[0]):
 			var img: Image = root.get_viewport().get_texture().get_image()
