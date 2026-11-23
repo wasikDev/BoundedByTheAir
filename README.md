@@ -6,19 +6,35 @@ obecni w kadłubie, obsadzają stanowiska i komunikują się przez interkom.
 
 Architektura: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 
-## Stan: M2 w toku — napęd (M2a) i masy (M2b) gotowe
+## Stan: M2 w toku — napęd, masy i ziemia (M2a–M2c) gotowe
 
 | Etap | Zakres | Stan |
 | --- | --- | --- |
 | M0 | szkielet, testy headless, CI, architektura | ✅ |
 | M1 | FDM na prostym modelu, ISA, floating origin, postać w kadłubie z przeciążeniami | ✅ |
-| M2 | pełny FDM B-17G, silniki, turbo, kokpit, walidacja historyczna | w toku: M2a napęd ✅; M2b masa i paliwo ✅, M2c ziemia i start, M2d kokpit i walidacja |
+| M2 | pełny FDM B-17G, silniki, turbo, kokpit, walidacja historyczna | w toku: M2a napęd ✅; M2b masa i paliwo ✅, M2c ziemia i start ✅, M2d kokpit i walidacja |
 | M3 | co-op | |
 | M4 | zniszczenia, balistyka, ogień, ranni | |
 | M5 | wszystkie stanowiska i systemy | |
 | M6 | formacja AI, myśliwce, eskorta, flak | |
 | M7 | świat, pogoda, pełna misja | |
 | M8 | kampania, optymalizacja, VOIP | |
+
+### Co jest w M2c (ziemia, start i lądowanie)
+
+- **Podwozie** (`sim/fdm/landing_gear.gd`, dane `data/schema/gear_data.gd`):
+  koła główne z amortyzatorami (sprężyna, tłumik, dobicie), kółko ogonowe
+  samonastawne z blokadą, tarcie opon z poślizgu, hamulce lewy/prawy
+  i postojowy, chowanie podwozia silnikiem (20 s), opór goleni.
+- **Lądowanie na brzuchu**: płozy w miejscach wystających kół, kadłuba,
+  końcówek skrzydeł i śmigieł (uderzenie śmigłem przy kapotażu).
+- **Klapy** krokodylowe jako przyrost CL, moment nurkujący, wcześniejsze
+  przeciągnięcie i opór; wysuwane silnikiem (15 s).
+- **Efekt przyziemny** (McCormick): mniejszy opór indukowany, większe
+  nachylenie CL, mniejszy downwash na usterzeniu.
+- Pas startowy w scenie testowej: **5** stawia samolot na progu z
+  silnikami na biegu jałowym i gracza w fotelu pilota. B hamulce,
+  P postojowy, L blokada kółka, G podwozie, [ ] klapy.
 
 ### Co jest w M2b (masa i paliwo)
 

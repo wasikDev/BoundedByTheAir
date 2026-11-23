@@ -29,6 +29,12 @@ enum ControlSurface { NONE, ELEVATOR, AILERON_LEFT, AILERON_RIGHT, RUDDER, FLAP 
 @export var control_effectiveness: float = 0.5
 ## Dodatkowy opór steru przy pełnym wychyleniu.
 @export var control_cd_full: float = 0.03
+## Klapa (control = FLAP): przy pełnym wychyleniu przyrost CL, CM
+## i obniżenie kąta przeciągnięcia (zamiast przesunięcia kąta natarcia,
+## które przeciągałoby panel). Klapy krokodylowe B-17: HIST-TODO.
+@export var flap_delta_cl: float = 0.0
+@export var flap_delta_cm: float = 0.0
+@export var flap_stall_shift_deg: float = 0.0
 ## Wydłużenie i współczynnik Oswalda do oporu indukowanego CDi = CL²/(π e AR).
 @export var aspect_ratio: float = 7.5
 @export var oswald_e: float = 0.8

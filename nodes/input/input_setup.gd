@@ -16,10 +16,12 @@ const KEYS: Dictionary = {
 	&"throttle_up": [KEY_PAGEUP, KEY_EQUAL], &"throttle_down": [KEY_PAGEDOWN, KEY_MINUS],
 	&"autopilot_toggle": [KEY_Z],
 	&"trim_nose_up": [KEY_END], &"trim_nose_down": [KEY_HOME],
+	&"brakes": [KEY_B], &"parking_brake": [KEY_P], &"tailwheel_lock": [KEY_L],
+	&"gear_toggle": [KEY_G], &"flaps_down": [KEY_BRACKETRIGHT], &"flaps_up": [KEY_BRACKETLEFT],
 	# Widoki i debug
 	&"view_exterior": [KEY_F2], &"debug_overlay": [KEY_F3],
 	&"debug_turn_left": [KEY_1], &"debug_turn_right": [KEY_2],
-	&"debug_pushover": [KEY_3], &"debug_level": [KEY_4],
+	&"debug_pushover": [KEY_3], &"debug_level": [KEY_4], &"debug_runway": [KEY_5],
 	&"debug_turbulence": [KEY_T], &"release_mouse": [KEY_ESCAPE],
 }
 

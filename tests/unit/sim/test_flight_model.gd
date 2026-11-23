@@ -22,6 +22,7 @@ func test_free_fall_matches_analytic() -> void:
 	var data: AircraftData = (load(TESTBOX) as AircraftData).duplicate()
 	data.surfaces = []
 	data.engines = []
+	data.gear = []
 	var fm: FlightModel = FlightModel.new(data)
 	fm.state.position = DVec3.new(0.0, 5000.0, 0.0)
 	var t: float = 10.0

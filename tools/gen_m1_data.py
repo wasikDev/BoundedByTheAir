@@ -180,6 +180,11 @@ def main():
                       f'control = {controls[control]}', f'control_max_deg = {fmt(cmax)}',
                       f'control_effectiveness = {fmt(tau)}', f'aspect_ratio = {fmt(ar)}',
                       f'downwash_factor = {fmt(downwash)}', f'gust_side = {side}']
+            if control == "FLAP":
+                # Klapy krokodylowe (split) 40°: przyrost CL, moment nurkujący,
+                # wcześniejsze przeciągnięcie, duży opór. Szacunek, HIST-TODO.
+                lines += ['flap_delta_cl = 0.85', 'flap_delta_cm = -0.12', 'flap_stall_shift_deg = 3.0',
+                          'control_cd_full = 0.1']
         else:
             lines += [f'drag_area_m2 = {fmt(drag_area)}']
         subs.append("\n".join(lines))
@@ -278,9 +283,42 @@ def main():
                                'source = "Załoga 100 kg z wyposażeniem; bomby 6000 lb; amunicja .50 cal ok. 0.12 kg na nabój z ogniwem. Położenia z wnętrza samolotu testowego."',
                                'hist_todo = PackedStringArray("Zapas amunicji na stanowiskach i położenia do potwierdzenia")']))
 
+    # --- Podwozie (M2c): punkty styku przy wysuniętej goleni. Rozstaw kół
+    # głównych 21.5 ft, kółko ogonowe samonastawne z blokadą; płozy dla
+    # lądowania na brzuchu (wystające schowane koła, kadłub, końcówki skrzydeł).
+    gear = [  # nazwa, rodzaj, pozycja, skok, k, c, mu toczne, hamulec, bok, strona, samonast., chowane, opór
+        ("main_L", 0, (-3.28, -3.0, -1.4), 0.35, 8e5, 1.2e5, 0.02, 0.4, 0.8, -1, False, True, 1.2),
+        ("main_R", 0, (3.28, -3.0, -1.4), 0.35, 8e5, 1.2e5, 0.02, 0.4, 0.8, 1, False, True, 1.2),
+        ("tail", 1, (0.0, -1.1, 12.8), 0.25, 2e5, 2.5e4, 0.03, 0.0, 0.8, 0, True, True, 0.2),
+        ("skid_wheel_L", 2, (-3.28, -1.95, -1.4), 0.2, 2e6, 2e5, 0.3, 0, 0.35, 0, False, False, 0),
+        ("skid_wheel_R", 2, (3.28, -1.95, -1.4), 0.2, 2e6, 2e5, 0.3, 0, 0.35, 0, False, False, 0),
+        ("skid_nose", 2, (0.0, -1.5, -5.0), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
+        ("skid_belly", 2, (0.0, -1.45, 1.0), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
+        ("skid_aft", 2, (0.0, -1.05, 9.0), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
+        ("skid_tail", 2, (0.0, -0.35, 15.5), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
+        ("skid_tip_L", 2, (-15.6, 1.2, 1.4), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
+        ("skid_tip_R", 2, (15.6, 1.2, 1.4), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
+        ("skid_prop_1", 2, (-6.6, -1.95, -3.6), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
+        ("skid_prop_2", 2, (-3.16, -2.38, -4.1), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
+        ("skid_prop_3", 2, (3.16, -2.38, -4.1), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
+        ("skid_prop_4", 2, (6.6, -1.95, -3.6), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
+    ]
+    gear_ids = []
+    for (name, kind, pos, travel, k, c, mu_r, mu_b, mu_s, side, caster, retract, drag) in gear:
+        gid = "Gear_%s" % name
+        gear_ids.append(gid)
+        subs.append("\n".join([f'[sub_resource type="Resource" id="{gid}"]', 'script = ExtResource("12_gear")',
+                               f'name = &"{name}"', f'kind = {kind}', f'position = {v3(pos)}', f'travel_m = {fmt(travel)}',
+                               f'spring_n_m = {fmt(k)}', f'damper_n_s_m = {fmt(c)}', f'rolling_mu = {fmt(mu_r)}',
+                               f'brake_mu = {fmt(mu_b)}', f'side_mu = {fmt(mu_s)}', f'brake_side = {side}',
+                               f'castering = {"true" if caster else "false"}', f'retractable = {"true" if retract else "false"}',
+                               f'drag_area_m2 = {fmt(drag)}',
+                               'source = "Rozstaw kół głównych 21 ft 6 in; kółko ogonowe samonastawne z blokadą. Położenia styku, sztywności (ugięcie statyczne ok. 15 cm) i tłumienia (ok. 0.6 krytycznego) szacowane."',
+                               'hist_todo = PackedStringArray("Skok amortyzatorów i kąt postoju potwierdzić")']))
+
     with open(os.path.join(ROOT, "data/aircraft/testbox/interior.tres"), "w") as f:
         f.write(interior_tres())
-    load_steps = 12 + len(subs)
+    load_steps = 13 + len(subs)
     out = [f'[gd_resource type="Resource" script_class="AircraftData" load_steps={load_steps} format=3]', "",
            '[ext_resource type="Script" path="res://data/schema/aircraft_data.gd" id="1_ad"]',
            '[ext_resource type="Script" path="res://data/schema/surface_data.gd" id="2_sd"]',
@@ -292,7 +330,8 @@ def main():
            '[ext_resource type="Resource" path="res://data/engines/r1820_97.tres" id="8_eng"]',
            '[ext_resource type="Resource" path="res://data/propellers/hs_23e50.tres" id="9_prop"]',
            '[ext_resource type="Script" path="res://data/schema/tank_data.gd" id="10_tank"]',
-           '[ext_resource type="Script" path="res://data/schema/point_mass_data.gd" id="11_pm"]', ""]
+           '[ext_resource type="Script" path="res://data/schema/point_mass_data.gd" id="11_pm"]',
+           '[ext_resource type="Script" path="res://data/schema/gear_data.gd" id="12_gear"]', ""]
     out += [s + "\n" for s in subs]
     out += ['[resource]', 'script = ExtResource("1_ad")', 'id = &"testbox"',
             'display_name = "Samolot testowy M1 (prostopadłościan ze skrzydłami)"',
@@ -301,6 +340,7 @@ def main():
             'empty_cg = ' + v3(empty_cg), 'empty_inertia_kgm2 = ' + v3(empty_inertia),
             'tanks = Array[ExtResource("10_tank")]([' + ", ".join('SubResource("%s")' % i for i in tank_ids) + '])',
             'payload = Array[ExtResource("11_pm")]([' + ", ".join('SubResource("%s")' % i for i in pm_ids) + '])',
+            'gear = Array[ExtResource("12_gear")]([' + ", ".join('SubResource("%s")' % i for i in gear_ids) + '])',
             'surfaces = Array[ExtResource("2_sd")]([' + ", ".join('SubResource("%s")' % i for i in ids) + '])',
             'engines = Array[ExtResource("3_ei")]([' + ", ".join('SubResource("%s")' % i for i in thr) + '])',
             'interior = ExtResource("6_int")',
