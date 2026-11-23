@@ -1,0 +1,46 @@
+## Narzędzie deweloperskie: uruchamia scenę testową M1 i zapisuje zrzuty
+## ekranu z kilku widoków do reports/screens/. Wymaga renderera (np. Xvfb):
+##   xvfb-run -s "-screen 0 1280x720x24" godot --path . --rendering-driver opengl3 -s res://tools/capture_screens.gd
+extends SceneTree
+
+var _scene: Node
+var _frame: int = 0
+var _shots: Array = []
+
+
+func _initialize() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://reports/screens"))
+	_scene = (load("res://scenes/flight_test/flight_test.tscn") as PackedScene).instantiate()
+	root.add_child(_scene)
+	# [klatka, nazwa, akcja przed zrzutem]
+	_shots = [
+		[90, "01_waist_forward", func() -> void: pass],
+		[150, "02_bombbay_catwalk", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.position = Vector3(0.0, -0.1, 3.2)
+			c.look_pitch = -0.35],
+		[210, "03_cockpit_seated", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.position = Vector3(0.0, -0.1, -4.0)
+			c.try_sit()],
+		[270, "04_exterior", func() -> void:
+			var p: PlayerCrewController = _scene.get("player")
+			p.exterior_view = true
+			p.aircraft.set_interior_visible(false)],
+		[330, "05_exterior_front", func() -> void:
+			var p: PlayerCrewController = _scene.get("player")
+			p.set("_orbit_yaw", 2.4)
+			p.set("_orbit_pitch", -0.25)],
+	]
+
+
+func _process(_dt: float) -> bool:
+	_frame += 1
+	for s: Array in _shots:
+		if _frame == int(s[0]) - 20:
+			(s[2] as Callable).call()
+		if _frame == int(s[0]):
+			var img: Image = root.get_viewport().get_texture().get_image()
+			img.save_png("res://reports/screens/%s.png" % s[1])
+			print("saved ", s[1])
+	return _frame > 360

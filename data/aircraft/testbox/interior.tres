@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="InteriorData" load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://data/schema/interior_data.gd" id="1_in"]
+
+[resource]
+script = ExtResource("1_in")
+box_names = PackedStringArray("floor_nose", "bombbay_pit_floor", "floor_rear", "catwalk", "ceiling", "front_wall_low", "windscreen", "rear_wall", "wall_low_L", "wall_high_front_L", "wall_high_rear_L", "waist_window_top_L", "wall_low_R", "wall_high_front_R", "wall_high_rear_R", "waist_window_top_R", "bulkhead_front_L", "bulkhead_front_R", "bulkhead_front_top", "bulkhead_front_bottom", "bulkhead_rear_L", "bulkhead_rear_R", "bulkhead_rear_top", "bulkhead_rear_bottom", "bombbay_rope_L", "bombbay_rope_R", "waist_rail_L", "waist_rail_R", "cockpit_rail", "seat_pilot", "seat_copilot")
+box_centers = PackedVector3Array(0, -1.05, -3.83333, 0, -1.35, 0.5, 0, -1.05, 6.22928, 0, -1.05, 0.5, 0, 1.05, 1.90405, 0, -0.5, -6.2, 0, 0.55, -6.2, 0, -0.5, 10, -1.05, -1.05, 1.89595, -1.05, 0.55, -0.38306, -1.05, 0.55, 8.92265, -1.05, 0.95, 6.64365, 1.05, -1.05, 1.89595, 1.05, 0.55, -0.38306, 1.05, 0.55, 8.92265, 1.05, 0.95, 6.64365, -0.65, -0.5, -1.49167, 0.65, -0.5, -1.49167, 0, 0.9, -1.49167, 0, -1.2, -1.49167, -0.65, -0.5, 2.49572, 0.65, -0.5, 2.49572, 0, 0.9, 2.49572, 0, -1.2, 2.49572, -0.35, 0.3, 0.5, 0.35, 0.3, 0.5, -0.92, 0.9, 6.64365, 0.92, 0.9, 6.64365, 0, 0.9, -3.16667, -0.45, -0.75, -4.7, 0.45, -0.75, -4.7)
+box_sizes = PackedVector3Array(2, 0.1, 4.66667, 2, 0.1, 4, 2, 0.1, 7.45856, 0.25, 0.1, 4, 2.2, 0.1, 16.27477, 2.2, 1, 0.06667, 2.2, 1.1, 0.04, 2.2, 3.2, 0.08287, 0.1, 2.1, 16.12523, 0.1, 1.1, 11.56722, 0.1, 1.1, 2.07182, 0.1, 0.3, 2.48619, 0.1, 2.1, 16.12523, 0.1, 1.1, 11.56722, 0.1, 1.1, 2.07182, 0.1, 0.3, 2.48619, 0.7, 3.2, 0.08333, 0.7, 3.2, 0.08333, 0.6, 0.4, 0.08333, 0.6, 0.4, 0.08333, 0.7, 3.2, 0.09144, 0.7, 3.2, 0.09144, 0.6, 0.4, 0.09144, 0.6, 0.4, 0.09144, 0.04, 0.04, 4, 0.04, 0.04, 4, 0.04, 0.04, 4.14365, 0.04, 0.04, 4.14365, 0.04, 0.04, 2.66667, 0.55, 0.5, 0.36667, 0.55, 0.5, 0.36667)
+box_kinds = PackedInt32Array(0, 0, 0, 1, 0, 0, 4, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 2, 2, 2, 2, 2, 3, 3)
+station_names = PackedStringArray("pilot", "copilot")
+station_positions = PackedVector3Array(-0.45, -0.35, -4.7, 0.45, -0.35, -4.7)
+station_yaw_deg = PackedFloat32Array(0, 0)
+spawn_position = Vector3(0, -0.1, 6.23)
+exterior_center = Vector3(0, 0, 4.7)
+exterior_size = Vector3(2.2, 2.8, 23.8)
+source = "Wnętrze testowe M1: kokpit, komora bombowa z wąską kładką (0.25 m) i zagłębieniem, pomieszczenie radiooperatora, część burtowa z oknami. Wymiary przybliżone do B-17 (szer. ~2 m), nie odwzorowanie."
