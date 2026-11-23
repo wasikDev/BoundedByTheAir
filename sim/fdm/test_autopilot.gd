@@ -45,7 +45,7 @@ func update(fm: FlightModel, dt: float) -> void:
 	if hold_speed:
 		var sp_err: float = target_airspeed - fm.airspeed_true
 		_speed_i = clampf(_speed_i + sp_err * dt * 0.02, -0.5, 0.5)
-		fm.controls.set_all_throttles(clampf(0.6 + sp_err * 0.05 + _speed_i, 0.0, 1.0), fm.thrusters.size())
+		fm.controls.set_all_throttles(clampf(0.6 + sp_err * 0.05 + _speed_i, 0.0, 1.0))
 
 
 static func bank_deg(fm: FlightModel) -> float:

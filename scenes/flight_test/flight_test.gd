@@ -141,15 +141,26 @@ func _process(_dt: float) -> void:
 	for p: AeroPanel in fm.panels:
 		if p.stalled:
 			stalled += 1
-	overlay.text = "\n".join(PackedStringArray([
-		"M1 — debug (F3 ukrywa)",
+	overlay.text = "\n".join(PackedStringArray(Array([
+		"M2 — debug (F3 ukrywa)",
 		"IAS %.0f mph   wys. %.0f ft   kurs %03.0f°" % [Units.ms_to_mph(fm.indicated_airspeed()), Units.m_to_ft(fm.state.altitude()), wrapf(rad_to_deg(atan2(-fm.state.basis().z.x, fm.state.basis().z.z)), 0.0, 360.0)],
 		"przeciążenie %.2f g   alfa %.1f°   przeciągnięte panele: %d" % [n.y, fm.alpha_deg, stalled],
-		"autopilot: %s   gaz %.0f%%   turbulencja σ=%.1f m/s" % ["WŁ" if aircraft.autopilot_engaged else "wył", (fm.controls.throttle[0] if fm.controls.throttle.size() > 0 else 0.0) * 100.0, fm.atmosphere.turbulence_sigma],
+		"autopilot: %s   gaz %.0f%%   turbulencja σ=%.1f m/s" % ["WŁ" if aircraft.autopilot_engaged else "wył", fm.controls.throttle(0) * 100.0, fm.atmosphere.turbulence_sigma],
 		"załogant: %s %s   odczuwane g (bok %.2f, pion %.2f, wzdł. %.2f)%s" % [CrewMember.State.keys()[crew.state], crew.station_name(), g_feel.x, g_feel.y, g_feel.z, "  [trzyma uchwyt]" if crew.holding else ""],
 		"floating origin: przesunięć %d" % world_origin.shift_count,
+	] + _engine_lines(fm) + [
 		"",
 		"Mysz: rozglądanie (klik łapie kursor, Esc puszcza)   WASD: chodzenie   Shift: trzymaj uchwyt   F: usiądź/wstań (fotel pilota)",
 		"Pilot: W/S drążek, A/D lotki, Q/E pedały, PgUp/PgDn gaz, Z autopilot   F2: widok z zewnątrz",
 		"Manewry (autopilot): 1/2 zakręt 60° w lewo/prawo, 3 nurkowanie (mniej g), 4 poziom, T silna turbulencja",
-	]))
+	])))
+
+
+func _engine_lines(fm: FlightModel) -> Array:
+	var out: Array = []
+	for i: int in fm.engines.size():
+		var e: Powerplant = fm.engines[i]
+		out.append("silnik %d: %s %4.0f obr/min  %4.1f inHg  %4.0f KM  turbo %5.0f  CHT %3.0f°C  olej %3.0f°C  łopaty %4.1f°  ciąg %5.0f N%s" % [
+			i + 1, "pracuje" if e.running else "stoi   ", e.rpm, e.map_inhg, e.bhp, e.turbo_rpm, e.cht_c, e.oil_temp_c,
+			e.blade_angle_deg, e.thrust_n, "  AWARIA" if not e.failures.is_empty() else ""])
+	return out

@@ -215,26 +215,27 @@ def main():
 
     thr = []
     for i, (x, y, z) in enumerate(engines):
-        tid = "Thrust_%d" % (i + 1)
+        tid = "Engine_%d" % (i + 1)
         thr.append(tid)
-        subs.append("\n".join([f'[sub_resource type="Resource" id="{tid}"]', 'script = ExtResource("3_td")',
+        subs.append("\n".join([f'[sub_resource type="Resource" id="{tid}"]', 'script = ExtResource("3_ei")',
                                f'name = &"engine_{i + 1}"', f'position = {v3((x, y, z))}',
-                               'direction = Vector3(0, 0, -1)', 'shaft_power_w = 894840.0',
-                               'propeller_efficiency = 0.8', 'static_thrust_n = 16000.0',
-                               'critical_altitude_m = 7620.0',
-                               'source = "Tymczasowy napęd M1: 1200 KM na wał (moc startowa R-1820-97), sprawność 0.8, ciąg statyczny szacowany."']))
+                               'direction = Vector3(0, 0, -1)', 'engine = ExtResource("8_eng")',
+                               'propeller = ExtResource("9_prop")',
+                               'source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (tools/import_b17_model.py)."']))
 
     with open(os.path.join(ROOT, "data/aircraft/testbox/interior.tres"), "w") as f:
         f.write(interior_tres())
-    load_steps = 8 + len(subs)
+    load_steps = 10 + len(subs)
     out = [f'[gd_resource type="Resource" script_class="AircraftData" load_steps={load_steps} format=3]', "",
            '[ext_resource type="Script" path="res://data/schema/aircraft_data.gd" id="1_ad"]',
            '[ext_resource type="Script" path="res://data/schema/surface_data.gd" id="2_sd"]',
-           '[ext_resource type="Script" path="res://data/schema/thrust_data.gd" id="3_td"]',
+           '[ext_resource type="Script" path="res://data/schema/engine_install_data.gd" id="3_ei"]',
            '[ext_resource type="Resource" path="res://data/airfoils/generic_wing.tres" id="4_wing"]',
            '[ext_resource type="Resource" path="res://data/airfoils/generic_tail.tres" id="5_tail"]',
            '[ext_resource type="Resource" path="res://data/aircraft/testbox/interior.tres" id="6_int"]',
-           '[ext_resource type="PackedScene" path="res://assets/models/b17g/b17g_exterior.glb" id="7_model"]', ""]
+           '[ext_resource type="PackedScene" path="res://assets/models/b17g/b17g_exterior.glb" id="7_model"]',
+           '[ext_resource type="Resource" path="res://data/engines/r1820_97.tres" id="8_eng"]',
+           '[ext_resource type="Resource" path="res://data/propellers/hs_23e50.tres" id="9_prop"]', ""]
     out += [s + "\n" for s in subs]
     out += ['[resource]', 'script = ExtResource("1_ad")', 'id = &"testbox"',
             'display_name = "Samolot testowy M1 (prostopadłościan ze skrzydłami)"',
@@ -243,7 +244,7 @@ def main():
             'flight_mass_kg = 25000.0', 'cg_position = Vector3(0, 0, 0)',
             'inertia_kgm2 = Vector3(450000, 1000000, 600000)',
             'surfaces = Array[ExtResource("2_sd")]([' + ", ".join('SubResource("%s")' % i for i in ids) + '])',
-            'thrusters = Array[ExtResource("3_td")]([' + ", ".join('SubResource("%s")' % i for i in thr) + '])',
+            'engines = Array[ExtResource("3_ei")]([' + ", ".join('SubResource("%s")' % i for i in thr) + '])',
             'interior = ExtResource("6_int")',
             'exterior_model = ExtResource("7_model")',
             'propeller_nodes = PackedStringArray("prop_1", "prop_2", "prop_3", "prop_4")',

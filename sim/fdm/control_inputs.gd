@@ -1,6 +1,7 @@
 ## Wejścia sterowe znormalizowane. Konwencja znaków:
 ## elevator +1 = drążek do siebie (nos w górę), aileron +1 = przechylenie
-## w prawo, rudder +1 = nos w prawo, throttle 0..1 na każdy napęd, flaps 0..1.
+## w prawo, rudder +1 = nos w prawo, flaps 0..1. Każdy silnik ma własne
+## EngineControls (przepustnica, obroty, turbo, mieszanka, ...).
 class_name ControlInputs
 extends RefCounted
 
@@ -8,12 +9,34 @@ var elevator: float = 0.0
 var aileron: float = 0.0
 var rudder: float = 0.0
 var flaps: float = 0.0
-var throttle: PackedFloat32Array = PackedFloat32Array()
+var engines: Array[EngineControls] = []
 
 
-func set_all_throttles(value: float, count: int) -> void:
-	throttle.resize(count)
-	throttle.fill(clampf(value, 0.0, 1.0))
+func ensure_engines(count: int) -> void:
+	while engines.size() < count:
+		engines.append(EngineControls.new())
+	engines.resize(count)
+
+
+func set_all_throttles(value: float, count: int = -1) -> void:
+	if count >= 0:
+		ensure_engines(count)
+	for e: EngineControls in engines:
+		e.throttle = clampf(value, 0.0, 1.0)
+
+
+func throttle(i: int) -> float:
+	return engines[i].throttle if i < engines.size() else 0.0
+
+
+func copy_from(o: ControlInputs) -> void:
+	elevator = o.elevator
+	aileron = o.aileron
+	rudder = o.rudder
+	flaps = o.flaps
+	ensure_engines(o.engines.size())
+	for i: int in o.engines.size():
+		engines[i].copy_from(o.engines[i])
 
 
 func clamp_all() -> void:
@@ -21,5 +44,5 @@ func clamp_all() -> void:
 	aileron = clampf(aileron, -1.0, 1.0)
 	rudder = clampf(rudder, -1.0, 1.0)
 	flaps = clampf(flaps, 0.0, 1.0)
-	for i: int in throttle.size():
-		throttle[i] = clampf(throttle[i], 0.0, 1.0)
+	for e: EngineControls in engines:
+		e.clamp_all()

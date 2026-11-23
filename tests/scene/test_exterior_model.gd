@@ -17,16 +17,17 @@ func before_test() -> void:
 
 func test_propellers_sit_on_engine_axes() -> void:
 	var data: AircraftData = _aircraft.aircraft_data
-	assert_int(_aircraft.propellers.size()).is_equal(data.thrusters.size())
-	for i: int in data.thrusters.size():
+	assert_int(_aircraft.propellers.size()).is_equal(data.engines.size())
+	for i: int in data.engines.size():
 		var hub: Vector3 = _aircraft.propellers[i].position
-		var eng: Vector3 = data.thrusters[i].position
+		var eng: Vector3 = data.engines[i].position
 		assert_float(Vector2(hub.x - eng.x, hub.y - eng.y).length()).is_less(0.05)
 		assert_float(absf(hub.z - eng.z)).is_less(1.0)
 
 
-func test_propellers_spin_with_throttle() -> void:
-	_aircraft.fm.controls.throttle = PackedFloat32Array([1.0, 1.0, 0.0, 0.0])
+func test_propellers_spin_with_engine_rpm() -> void:
+	_aircraft.fm.engines[0].rpm = 2500.0
+	_aircraft.fm.engines[2].rpm = 600.0
 	var b0: Basis = _aircraft.propellers[0].basis
 	var b2: Basis = _aircraft.propellers[2].basis
 	_aircraft._process(0.01)

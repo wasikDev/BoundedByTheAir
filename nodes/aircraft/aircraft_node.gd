@@ -29,10 +29,6 @@ var pilot_input: ControlInputs = null
 var propellers: Array[Node3D] = []
 var _interior_visual: Node3D
 
-## Obroty śmigła [obr/min] na biegu jałowym i przy pełnej przepustnicy
-## (wizualnie; prawdziwe obroty liczy model silnika od M2).
-const PROP_RPM_IDLE: float = 500.0
-const PROP_RPM_FULL: float = 1250.0
 
 
 func _ready() -> void:
@@ -70,10 +66,7 @@ func _physics_process(dt: float) -> void:
 	if autopilot_engaged:
 		autopilot.update(fm, dt)
 	elif pilot_input != null:
-		fm.controls.elevator = pilot_input.elevator
-		fm.controls.aileron = pilot_input.aileron
-		fm.controls.rudder = pilot_input.rudder
-		fm.controls.throttle = pilot_input.throttle.duplicate()
+		fm.controls.copy_from(pilot_input)
 	fm.step(dt)
 	_apply_transform()
 	if is_player_aircraft and world_origin != null:
@@ -82,12 +75,11 @@ func _physics_process(dt: float) -> void:
 
 
 func _process(dt: float) -> void:
-	var throttle: PackedFloat32Array = fm.controls.throttle
-	for i: int in propellers.size():
-		var t: float = throttle[i] if i < throttle.size() else 0.0
-		var rpm: float = lerpf(PROP_RPM_IDLE, PROP_RPM_FULL, clampf(t, 0.0, 1.0))
-		# Patrząc od tyłu śmigła B-17 kręcą się w prawo (zgodnie z zegarem).
-		propellers[i].rotate_object_local(Vector3.BACK, -rpm / 60.0 * TAU * dt)
+	for i: int in mini(propellers.size(), fm.engines.size()):
+		var e: Powerplant = fm.engines[i]
+		var prop_rpm: float = e.rpm * e.prop.gear_ratio
+		# Obrót zgodnie z zegarem patrząc od tyłu = wokół osi do przodu (-Z).
+		propellers[i].rotate_object_local(Vector3.FORWARD, prop_rpm / 60.0 * TAU * dt * e.prop.rotation)
 
 
 ## Wnętrze widać tylko od środka (w widoku zewnętrznym wystawałoby z modelu).

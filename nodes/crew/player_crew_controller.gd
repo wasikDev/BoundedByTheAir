@@ -28,7 +28,7 @@ func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> 
 	camera = p_camera
 	camera.top_level = true
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
-	pilot_controls.set_all_throttles(0.6, aircraft.fm.thrusters.size())
+	pilot_controls.copy_from(aircraft.fm.controls)
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -83,16 +83,13 @@ func _update_pilot_controls(dt: float) -> void:
 	pc.aileron = move_toward(pc.aileron, a_target, CONTROL_RATE * dt)
 	pc.rudder = move_toward(pc.rudder, r_target, CONTROL_RATE * dt)
 	var thr: float = Input.get_axis(&"throttle_down", &"throttle_up")
-	for i: int in pc.throttle.size():
-		pc.throttle[i] = clampf(pc.throttle[i] + thr * THROTTLE_RATE * dt, 0.0, 1.0)
+	for e: EngineControls in pc.engines:
+		e.throttle = clampf(e.throttle + thr * THROTTLE_RATE * dt, 0.0, 1.0)
 
 
 func _sync_controls_from_aircraft() -> void:
 	var c: ControlInputs = aircraft.fm.controls
-	pilot_controls.elevator = c.elevator
-	pilot_controls.aileron = c.aileron
-	pilot_controls.rudder = c.rudder
-	pilot_controls.throttle = c.throttle.duplicate()
+	pilot_controls.copy_from(c)
 
 
 func _process(dt: float) -> void:
@@ -108,7 +105,7 @@ func _process(dt: float) -> void:
 	local.origin = eye.origin + Vector3(0.0, CrewMember.EYE_HEIGHT, 0.0)
 	_shake_time += dt
 	# Drgania od silników: małe, szybkie, proporcjonalne do gazu.
-	var thr: float = aircraft.fm.controls.throttle[0] if aircraft.fm.controls.throttle.size() > 0 else 0.0
+	var thr: float = aircraft.fm.controls.throttle(0)
 	var amp: float = 0.0015 * (0.3 + thr)
 	local.origin += Vector3(sin(_shake_time * 61.0), sin(_shake_time * 47.0 + 1.0), 0.0) * amp
 	camera.global_transform = plane * local
