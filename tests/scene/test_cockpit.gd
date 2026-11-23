@@ -60,3 +60,28 @@ func test_tachometer_needle_follows_rpm() -> void:
 	# 2500 z 3500 przy -135..135: kąt 57.9°, wskazówka obraca się w prawo (-Z).
 	assert_float(rad_to_deg(a0)).is_equal_approx(135.0, 0.5)
 	assert_float(rad_to_deg(needle.rotation.z)).is_equal_approx(-57.86, 1.0)
+
+
+func test_yoke_and_pedals_follow_controls() -> void:
+	var cp: Cockpit = _aircraft.cockpit
+	var c: ControlInputs = ControlInputs.new()
+	c.ensure_engines(4)
+	c.elevator = 1.0
+	c.aileron = 1.0
+	c.rudder = 1.0
+	cp.update_view(_aircraft.instruments, c)
+	var column: Node3D = cp._yokes[0][0]
+	var wheel: Node3D = cp._yokes[0][1]
+	# Ściągnięty wolant: góra kolumny bliżej pilota (+z); koło w prawo (zgodnie z zegarem).
+	assert_float(column.rotation.x).is_greater(0.1)
+	assert_float(wheel.rotation.z).is_less(-0.5)
+	# Prawy pedał do przodu (-z) przy wychyleniu w prawo.
+	assert_float((cp._yokes[0][3] as Node3D).position.z).is_less((cp._yokes[0][2] as Node3D).position.z)
+
+
+func test_interior_shell_and_radio_station() -> void:
+	var interior: InteriorData = _aircraft.aircraft_data.interior
+	assert_array(interior.validate()).is_empty()
+	# Poszycie obejmuje ściany kolizyjne na wysokości barków w części burtowej.
+	assert_float(interior.shell_point(6.5, PI * 0.5).x).is_greater(1.0)
+	assert_int(interior.station_index(&"radio")).is_greater(1)

@@ -169,8 +169,11 @@ func stand_up() -> void:
 		return
 	var interior: InteriorData = aircraft.aircraft_data.interior
 	var seat: Vector3 = interior.station_positions[seat_index]
-	# Wstań w przejściu między fotelami.
-	position = Vector3(0.0, seat.y + 0.25, seat.z + 0.6)
+	# Wstań w przejściu: obok fotela w stronę osi kadłuba (fotele pilotów:
+	# do tyłu, między fotele; radio: w prawo, na środek).
+	var yaw: float = deg_to_rad(interior.station_yaw_deg[seat_index])
+	var back: Vector3 = Basis(Vector3.UP, yaw) * Vector3(0.0, 0.0, 0.6)
+	position = Vector3(0.0 if absf(back.x) < 0.1 else seat.x + back.x, seat.y + 0.25, seat.z + back.z)
 	seat_index = -1
 	_set_state(State.STANDING)
 

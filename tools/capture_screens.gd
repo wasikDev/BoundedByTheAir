@@ -14,10 +14,19 @@ func _initialize() -> void:
 	root.add_child(_scene)
 	# [klatka, nazwa, akcja przed zrzutem]
 	_shots = [
-		[90, "01_waist_forward", func() -> void: pass],
+		[90, "01_waist_forward", func() -> void:
+			(_scene.get("overlay") as Label).visible = false
+			var c: CrewMember = _scene.get("crew")
+			c.position = Vector3(0.0, -0.1, 8.6)],
+		[120, "01b_radio_room", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.position = Vector3(0.0, -0.1, 4.25)
+			c.look_yaw = 0.35
+			c.look_pitch = -0.15],
 		[150, "02_bombbay_catwalk", func() -> void:
 			var c: CrewMember = _scene.get("crew")
-			c.position = Vector3(0.0, -0.1, 3.2)
+			c.position = Vector3(0.0, -0.1, 2.3)
+			c.look_yaw = 0.0
 			c.look_pitch = -0.35],
 		[210, "03_cockpit_seated", func() -> void:
 			var c: CrewMember = _scene.get("crew")

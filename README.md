@@ -20,6 +20,31 @@ Architektura: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | M7 | świat, pogoda, pełna misja | |
 | M8 | kampania, optymalizacja, VOIP | |
 
+### Wnętrze wg zdjęć (M2)
+
+Na podstawie zdjęć muzealnego B-17 (`/mnt/project-files/reference/b17_interior/`
+w projekcie):
+
+- **Poszycie kadłuba** (`InteriorBuilder.build_shell`): przekrój zmienny wzdłuż
+  osi, wręgi co 0,5 m, podłużnice, zielona farba podkładowa, okna jako szyby
+  w poszyciu, pikowane obicie w kokpicie i na grodziach. Grodzie mają kształt
+  przekroju z wyciętymi drzwiami.
+- **Kokpit**: wolanty (kolumna wychyla się sterem wysokości, koło obraca
+  lotkami) i pedały steru kierunku, podstawa pulpitu, oparcia foteli,
+  słupek wiatrochronu, wieżyczka górna za pilotami.
+- **Komora bombowa**: stojaki przy kładce i 12 bomb 500 lb.
+- **Radiooperator**: stół, radiostacje, butle tlenowe, okienka, właz
+  w suficie, nowa gródź z drzwiami za radiem; stanowisko „radio” (F przy
+  krześle; stery działają tylko w fotelach pilotów).
+- **Część burtowa**: okna przesunięte (prawe z przodu, lewe z tyłu),
+  karabiny .50 z taśmami i skrzynkami amunicyjnymi, wieżyczka kulowa
+  ze słupem (słup ma kolizję, obchodzi się go bokiem).
+
+Ograniczenia: bryły są proste (prostopadłościany, kapsuły), przekroje
+kadłuba przybliżone (HIST-TODO: rysunki Boeinga), bomby nie znikają
+po zrzucie (M4/M5), nosa (bombardier, nawigator) i stanowiska ogonowego
+jeszcze nie ma (M5).
+
 ### Co jest w M2d (kokpit)
 
 - **Przyrządy** (`sim/instruments/flight_instruments.gd`): wskazania

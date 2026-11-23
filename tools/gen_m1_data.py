@@ -94,32 +94,67 @@ def place(center, size):
     return (center[0], center[1], (z0 + z1) / 2), (size[0], size[1], max(z1 - z0, 0.04))
 
 
+# Przekrój poszycia (z, środek y, półszerokość, półwysokość) w układzie
+# zmapowanym; superelipsa n=2.4. Podłoga na y=-1.0 przecina kadłub poniżej
+# osi, jak na zdjęciach wnętrza (reference/b17_interior). HIST-TODO:
+# przekroje wg rysunków Boeinga (wręgi stacji).
+SHELL = [(-6.25, -0.25, 1.0, 1.3), (-3.0, -0.15, 1.1, 1.4), (2.5, -0.05, 1.12, 1.45),
+         (6.5, -0.05, 1.08, 1.4), (10.05, 0.0, 0.95, 1.25)]
+SHELL_N = 2.4
+
+
+def shell_sec(z):
+    if z <= SHELL[0][0]:
+        return SHELL[0][1:]
+    for a, b in zip(SHELL, SHELL[1:]):
+        if z <= b[0]:
+            t = (z - a[0]) / (b[0] - a[0])
+            return tuple(a[i] + (b[i] - a[i]) * t for i in (1, 2, 3))
+    return SHELL[-1][1:]
+
+
+def angle_at(z, y):
+    """Kąt od góry [deg] punktu poszycia na wysokości y (po prawej stronie)."""
+    import math
+    cy, a, b = shell_sec(z)
+    r = max(min((y - cy) / b, 1.0), -1.0)
+    c = math.copysign(abs(r) ** (SHELL_N / 2.0), r)
+    return math.degrees(math.acos(c))
+
+
+def side_window(z0, z1, y0, y1, side):
+    zm = 0.5 * (z0 + z1)
+    a0, a1 = angle_at(zm, y1), angle_at(zm, y0)
+    return (z0, z1, a0, a1) if side > 0 else (z0, z1, -a1, -a0)
+
+
 def interior_tres():
     S, C, H, SEAT, G = 0, 1, 2, 3, 4
+    HID, PAD, WOOD, METAL, EQ, OX, BOMB, DET = 5, 6, 7, 8, 9, 10, 11, 12
     boxes = [
         ("floor_nose", (0, -1.05, -6.0), (2.0, 0.1, 7.0), S),
         ("bombbay_pit_floor", (0, -1.35, -0.5), (2.0, 0.1, 4.0), S),
         ("floor_rear", (0, -1.05, 6.0), (2.0, 0.1, 9.0), S),
         ("catwalk", (0, -1.05, -0.5), (0.25, 0.1, 4.0), C),
-        ("ceiling", (0, 1.05, 0.5), (2.2, 0.1, 20.2), S),
-        ("front_wall_low", (0, -0.5, -9.55), (2.2, 1.0, 0.1), S),
+        ("ceiling", (0, 1.05, 0.5), (2.2, 0.1, 20.2), HID),
+        ("front_wall_low", (0, -0.5, -9.55), (2.2, 1.0, 0.1), HID),
         ("windscreen", (0, 0.55, -9.55), (2.2, 1.1, 0.05), G),
-        ("rear_wall", (0, -0.5, 10.55), (2.2, 3.2, 0.1), S),
+        ("rear_wall", (0, -0.5, 10.55), (2.2, 3.2, 0.1), HID),
     ]
     for side, x in (("L", -1.05), ("R", 1.05)):
         boxes += [
-            ("wall_low_" + side, (x, -1.05, 0.5), (0.1, 2.1, 20.0), S),
-            ("wall_high_front_" + side, (x, 0.55, -2.25), (0.1, 1.1, 14.5), S),
-            ("wall_high_rear_" + side, (x, 0.55, 9.25), (0.1, 1.1, 2.5), S),
-            ("waist_window_top_" + side, (x, 0.95, 6.5), (0.1, 0.3, 3.0), S),
+            ("wall_low_" + side, (x, -1.05, 0.5), (0.1, 2.1, 20.0), HID),
+            ("wall_high_front_" + side, (x, 0.55, -2.25), (0.1, 1.1, 14.5), HID),
+            ("wall_high_rear_" + side, (x, 0.55, 9.25), (0.1, 1.1, 2.5), HID),
+            ("waist_window_top_" + side, (x, 0.95, 6.5), (0.1, 0.3, 3.0), HID),
         ]
     for name, z in (("bulkhead_front", -2.5), ("bulkhead_rear", 1.5)):
         boxes += [
-            (name + "_L", (-0.65, -0.5, z), (0.7, 3.2, 0.1), S),
-            (name + "_R", (0.65, -0.5, z), (0.7, 3.2, 0.1), S),
+            (name + "_L", (-0.65, -0.5, z), (0.7, 3.2, 0.1), HID),
+            (name + "_R", (0.65, -0.5, z), (0.7, 3.2, 0.1), HID),
             # Drzwi 0.6 x 1.8 m (prześwit nad podłogą -1.0); HIST-TODO: wymiary drzwi grodzi.
-            (name + "_top", (0, 0.95, z), (0.6, 0.3, 0.1), S),
-            (name + "_bottom", (0, -1.2, z), (0.6, 0.4, 0.1), S),
+            (name + "_top", (0, 0.95, z), (0.6, 0.3, 0.1), HID),
+            (name + "_bottom", (0, -1.2, z), (0.6, 0.4, 0.1), HID),
         ]
     boxes += [
         ("bombbay_rope_L", (-0.35, 0.3, -0.5), (0.04, 0.04, 4.0), H),
@@ -131,11 +166,98 @@ def interior_tres():
         ("seat_copilot", (0.45, -0.75, -7.3), (0.55, 0.5, 0.55), SEAT),
     ]
     boxes = [(n,) + place(c, sz) + (k,) for n, c, sz, k in boxes]
-    st = [(-0.45, -0.35, zmap(-7.3)), (0.45, -0.35, zmap(-7.3))]
+
+    # Szczegóły wg zdjęć (współrzędne już w układzie kadłuba modelu).
+    det = []
+
+    def add(n, c, sz, k):
+        det.append((n, c, sz, k))
+    zs = zmap(-7.3)  # fotele pilotów
+    # Kokpit: oparcia, osłona tablicy, obicie pod szybą.
+    for side, x in (("pilot", -0.45), ("copilot", 0.45)):
+        add("seat_back_" + side, (x, -0.2, zs + 0.3), (0.5, 0.65, 0.1), SEAT)
+        add("seat_frame_" + side, (x, -0.88, zs), (0.4, 0.24, 0.4), METAL)
+    add("glare_deck", (0, 0.33, -5.83), (1.7, 0.04, 0.72), EQ)
+    # Słupek środkowy wiatrochronu (dwie szyby jak na zdjęciu).
+    add("windscreen_post", (0, 0.68, -6.17), (0.06, 0.7, 0.06), PAD)
+    # Wieżyczka górna za pilotami: pierścień i kolumna (bez kolizji, przejście obok).
+    add("top_turret_ring", (0, 0.92, -3.7), (0.9, 0.08, 0.9), DET)
+    add("top_turret_column", (0, 0.2, -3.7), (0.1, 1.4, 0.1), DET)
+    add("top_turret_platform", (0, -0.98, -3.7), (0.55, 0.04, 0.55), DET)
+    # Komora bombowa: stojaki przy kładce i bomby 500 lb (12 szt. = 6000 lb).
+    zb0, zb1 = zmap(-2.5) + 0.25, zmap(1.5) - 0.25
+    for i, zr in enumerate((zb0, 0.5 * (zb0 + zb1), zb1)):
+        for side, x in (("L", -0.3), ("R", 0.3)):
+            add(f"bomb_rack_post_{side}{i}", (x, -0.2, zr), (0.06, 2.3, 0.08), METAL)
+    for side, x in (("L", -0.3), ("R", 0.3)):
+        add("bomb_rack_rail_" + side, (x, 0.85, 0.5 * (zb0 + zb1)), (0.05, 0.08, zb1 - zb0), METAL)
+        for j, y in enumerate((-0.75, -0.25, 0.25)):
+            for k, zc in enumerate((zb0 + 0.85, zb1 - 0.85)):
+                # AN-M64 500 lb: korpus ~1.15 m, statecznik z tyłu (nos do przodu).
+                add(f"bomb_{side}{j}{k}", (x * 1.85, y, zc - 0.15), (0.36, 0.36, 1.15), BOMB)
+                add(f"bomb_fin_h_{side}{j}{k}", (x * 1.85, y, zc + 0.58), (0.36, 0.02, 0.3), DET)
+                add(f"bomb_fin_v_{side}{j}{k}", (x * 1.85, y, zc + 0.58), (0.02, 0.36, 0.3), DET)
+    # Pomieszczenie radiooperatora (gródź tylna radia na z=4.55).
+    zr0, zr1 = zmap(1.5), 4.55
+    add("radio_desk", (-0.74, -0.27, 3.35), (0.42, 0.05, 1.0), WOOD)
+    add("radio_desk_leg", (-0.74, -0.65, 3.75), (0.05, 0.72, 0.05), WOOD)
+    add("radio_receiver", (-0.82, -0.12, 3.15), (0.26, 0.24, 0.45), EQ)
+    add("radio_stack_L", (-0.62, -0.5, zr0 + 0.2), (0.42, 0.95, 0.3), EQ)
+    add("radio_table_R", (0.62, -0.62, zr0 + 0.3), (0.42, 0.76, 0.42), METAL)
+    add("radio_transmitter_R", (0.62, -0.05, zr0 + 0.25), (0.42, 0.38, 0.3), EQ)
+    add("radio_shelf_R", (0.62, 0.12, zr1 - 0.17), (0.4, 0.03, 0.28), METAL)
+    add("radio_sets_R", (0.62, 0.25, zr1 - 0.17), (0.36, 0.22, 0.24), EQ)
+    add("radio_sets_R2", (0.62, -0.18, zr1 - 0.17), (0.36, 0.2, 0.24), EQ)
+    add("oxygen_bottle_1", (0.5, -0.62, zr1 - 0.12), (0.13, 0.55, 0.13), OX)
+    add("oxygen_bottle_2", (0.68, -0.62, zr1 - 0.12), (0.13, 0.55, 0.13), OX)
+    add("radio_chair", (-0.42, -0.72, 3.35), (0.4, 0.08, 0.4), SEAT)
+    add("radio_chair_back", (-0.2, -0.45, 3.35), (0.08, 0.4, 0.38), SEAT)
+    add("radio_chair_post", (-0.42, -0.88, 3.35), (0.05, 0.24, 0.05), METAL)
+    add("radio_chair_2", (0.45, -0.72, 3.8), (0.4, 0.08, 0.4), SEAT)
+    add("radio_chair_2_back", (0.45, -0.45, 4.02), (0.38, 0.4, 0.08), SEAT)
+    for side, x in (("L", -0.65), ("R", 0.65)):
+        boxes_rr = [
+            ("bulkhead_radio_" + side, (x, -0.5, zr1), (0.7, 3.2, 0.1), HID),
+        ]
+        det += boxes_rr
+    add("bulkhead_radio_top", (0, 0.95, zr1), (0.6, 0.3, 0.1), HID)
+    # Wieżyczka kulowa: pokrywa w podłodze i słup do sufitu (słup ma kolizję, obchodzi się go bokiem).
+    zt = 5.2
+    add("ball_turret_cover", (0, -0.95, zt), (0.95, 0.1, 0.95), DET)
+    add("ball_turret_post", (0, 0.0, zt), (0.07, 1.9, 0.07), METAL)
+    # Część burtowa: okna przesunięte (prawe z przodu, lewe z tyłu), karabiny .50
+    # na stojakach w oknach, skrzynki amunicyjne nad oknami.
+    waist = {"R": (5.8, 6.9, 1), "L": (7.1, 8.2, -1)}
+    for side, (z0, z1, sg) in waist.items():
+        zm = 0.5 * (z0 + z1)
+        add("waist_gun_" + side, (sg * 0.72, 0.32, zm), (0.75, 0.13, 0.13), DET)
+        add("waist_gun_barrel_" + side, (sg * 1.25, 0.34, zm), (0.4, 0.05, 0.05), DET)
+        add("waist_gun_mount_" + side, (sg * 0.98, 0.25, zm), (0.08, 0.3, 0.3), DET)
+        add("waist_ammo_box_" + side, (sg * 0.85, 0.48, zm - 0.6), (0.22, 0.32, 0.45), WOOD)
+        add("waist_ammo_chute_" + side, (sg * 0.8, 0.3, zm - 0.3), (0.1, 0.08, 0.35), DET)
+    boxes += det
+
+    windows = [
+        side_window(-6.2, -4.6, 0.12, 0.72, -1), side_window(-6.2, -4.6, 0.12, 0.72, 1),
+        (-6.2, -5.7, -40.0, -12.0), (-6.2, -5.7, 12.0, 40.0),
+        (-4.1, -3.3, -28.0, 28.0),  # kopuła wieżyczki górnej
+        (3.3, 4.1, -22.0, 22.0),    # właz w suficie radia
+        side_window(3.0, 3.4, 0.25, 0.6, -1), side_window(3.0, 3.4, 0.25, 0.6, 1),
+        side_window(5.8, 6.9, -0.05, 0.75, 1), side_window(7.1, 8.2, -0.05, 0.75, -1),
+    ]
+    padding = [(-6.25, -3.3, -180.0, 180.0)]
+    bulk = [(zmap(-9.55), 0.0, 0.0, 0.33), (zmap(-2.5), 0.6, 0.8, 9.0),
+            (zmap(1.5), 0.6, 0.8, 9.0), (4.55, 0.6, 0.8, 9.0), (10.0, 0.0, 0.0, 9.0)]
+    bulk_pad = [1, 1, 1, 1, 0]
+
+    st = [(-0.45, -0.35, zs), (0.45, -0.35, zs), (-0.42, -0.35, 3.35)]
     spawn = (0, -0.1, round(zmap(6.0), 2))
 
     def pv3(vals):
         return "PackedVector3Array(" + ", ".join(", ".join(fmt(c) for c in v) for v in vals) + ")"
+
+    def pv4(vals):
+        return "PackedVector4Array(" + ", ".join(", ".join(fmt(round(c, 3)) for c in v) for v in vals) + ")"
     return f'''[gd_resource type="Resource" script_class="InteriorData" load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://data/schema/interior_data.gd" id="1_in"]
@@ -146,13 +268,22 @@ box_names = PackedStringArray({", ".join('"%s"' % b[0] for b in boxes)})
 box_centers = {pv3([b[1] for b in boxes])}
 box_sizes = {pv3([b[2] for b in boxes])}
 box_kinds = PackedInt32Array({", ".join(str(b[3]) for b in boxes)})
-station_names = PackedStringArray("pilot", "copilot")
+station_names = PackedStringArray("pilot", "copilot", "radio")
 station_positions = {pv3(st)}
-station_yaw_deg = PackedFloat32Array(0, 0)
+station_yaw_deg = PackedFloat32Array(0, 0, 90)
+shell_z = {arr([r[0] for r in SHELL])}
+shell_center_y = {arr([r[1] for r in SHELL])}
+shell_half_width = {arr([r[2] for r in SHELL])}
+shell_half_height = {arr([r[3] for r in SHELL])}
+shell_exponent = {fmt(SHELL_N)}
+shell_windows = {pv4(windows)}
+shell_padding = {pv4(padding)}
+bulkheads = {pv4(bulk)}
+bulkhead_padded = PackedInt32Array({", ".join(str(b) for b in bulk_pad)})
 spawn_position = {v3(spawn)}
 exterior_center = Vector3(0, 0, 4.7)
 exterior_size = Vector3(2.2, 2.8, 23.8)
-source = "Wnętrze testowe M1: kokpit, komora bombowa z wąską kładką (0.25 m) i zagłębieniem, pomieszczenie radiooperatora, część burtowa z oknami. Wymiary przybliżone do B-17 (szer. ~2 m), nie odwzorowanie."
+source = "Wnętrze M2 wg zdjęć muzealnego B-17 (reference/b17_interior): kokpit z obiciem, wieżyczka górna, komora bombowa z kładką, stojakami i bombami, radiooperator, wieżyczka kulowa, przesunięte okna burtowe. Wymiary przybliżone (HIST-TODO: rysunki Boeinga)."
 '''
 
 

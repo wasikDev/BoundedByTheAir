@@ -15,6 +15,18 @@ var _needles: Array = []
 var _control_nodes: Array[Node3D] = []
 var _lamp_mats: Array[StandardMaterial3D] = []
 var hovered: int = -1
+## Wolanty (kolumna wychyla się sterem wysokości, koło obraca lotkami)
+## i pedały steru kierunku: [kolumna, koło, pedał L, pedał P] na pilota.
+var _yokes: Array = []
+
+## Kolumny wolantów (podstawa na podłodze) i pedałów, układ samolotu.
+## HIST-TODO: wymiary wolantu i skoki sterów wg instrukcji B-17G.
+const YOKE_X: Array[float] = [-0.45, 0.45]
+const YOKE_BASE: Vector3 = Vector3(0.0, -1.0, -5.22)
+const YOKE_HEIGHT: float = 0.95
+const COLUMN_TRAVEL_RAD: float = 0.17
+const WHEEL_TRAVEL_RAD: float = 1.2
+const PEDAL_TRAVEL_M: float = 0.07
 
 
 func build(p_data: CockpitData) -> void:
@@ -25,6 +37,12 @@ func build(p_data: CockpitData) -> void:
 	panel_mat.roughness = 0.7
 	_add_box(self, data.panel_center, data.panel_size, panel_mat, "Panel")
 	_add_box(self, data.pedestal_center, data.pedestal_size, panel_mat, "Pedestal")
+	# Podstawa pulpitu do podłogi (pulpit z dźwigniami stoi na skrzynce, jak na zdjęciach).
+	var stand_top: float = data.pedestal_center.y - 0.5 * data.pedestal_size.y
+	_add_box(self, Vector3(data.pedestal_center.x, 0.5 * (stand_top - 1.0), data.pedestal_center.z),
+			Vector3(0.3, stand_top + 1.0, 0.36), panel_mat, "PedestalStand")
+	for x: float in YOKE_X:
+		_yokes.append(_build_yoke(x))
 	for inst: InstrumentData in data.instruments:
 		_needles.append(_build_instrument(inst))
 	for c: CockpitControlData in data.controls:
@@ -36,6 +54,71 @@ func update_view(instruments: FlightInstruments, controls: ControlInputs) -> voi
 		_update_instrument(data.instruments[i], _needles[i], instruments)
 	for i: int in data.controls.size():
 		_update_control(data.controls[i], _control_nodes[i], controls.get_value(data.controls[i].binding), i == hovered)
+	for y: Array in _yokes:
+		(y[0] as Node3D).rotation.x = clampf(controls.elevator, -1.0, 1.0) * COLUMN_TRAVEL_RAD
+		(y[1] as Node3D).rotation.z = -clampf(controls.aileron, -1.0, 1.0) * WHEEL_TRAVEL_RAD
+		var r: float = clampf(controls.rudder, -1.0, 1.0) * PEDAL_TRAVEL_M
+		(y[2] as Node3D).position.z = YOKE_BASE.z + 0.15 + r
+		(y[3] as Node3D).position.z = YOKE_BASE.z + 0.15 - r
+
+
+func _build_yoke(x: float) -> Array:
+	var metal: StandardMaterial3D = StandardMaterial3D.new()
+	metal.albedo_color = Color(0.1, 0.1, 0.1)
+	metal.metallic = 0.5
+	metal.roughness = 0.45
+	var grip: StandardMaterial3D = StandardMaterial3D.new()
+	grip.albedo_color = Color(0.07, 0.06, 0.05)
+	grip.roughness = 0.6
+	var chrome: StandardMaterial3D = StandardMaterial3D.new()
+	chrome.albedo_color = Color(0.8, 0.8, 0.78)
+	chrome.metallic = 0.9
+	chrome.roughness = 0.25
+	var column: Node3D = Node3D.new()
+	column.name = "Yoke%+d" % signi(int(x * 10))
+	column.position = Vector3(x, YOKE_BASE.y, YOKE_BASE.z)
+	add_child(column)
+	_add_box(column, Vector3(0, 0.5 * YOKE_HEIGHT, 0), Vector3(0.06, YOKE_HEIGHT, 0.06), metal, "Column")
+	var wheel: Node3D = Node3D.new()
+	wheel.name = "Wheel"
+	wheel.position = Vector3(0.0, YOKE_HEIGHT, 0.04)
+	column.add_child(wheel)
+	# Wolant typu "baranie rogi": poprzeczka i dwa rogi w dół, piasta z napisem.
+	_add_box(wheel, Vector3(0, 0, 0), Vector3(0.36, 0.028, 0.028), metal, "Bar")
+	for sx: float in [-1.0, 1.0]:
+		var horn: Node3D = Node3D.new()
+		horn.position = Vector3(sx * 0.18, 0.0, 0.0)
+		horn.rotation.z = sx * 0.35
+		wheel.add_child(horn)
+		_add_box(horn, Vector3(0, -0.09, 0), Vector3(0.032, 0.2, 0.032), grip, "Horn")
+	var hub: MeshInstance3D = MeshInstance3D.new()
+	var cyl: CylinderMesh = CylinderMesh.new()
+	cyl.top_radius = 0.045
+	cyl.bottom_radius = 0.045
+	cyl.height = 0.03
+	hub.mesh = cyl
+	hub.material_override = chrome
+	hub.rotation.x = PI * 0.5
+	hub.position = Vector3(0, 0, 0.01)
+	hub.name = "Hub"
+	wheel.add_child(hub)
+	var lbl: Label3D = Label3D.new()
+	lbl.text = "FLYING\nFORTRESS"
+	lbl.font_size = 10
+	lbl.pixel_size = 0.0007
+	lbl.modulate = Color(0.1, 0.1, 0.1)
+	lbl.outline_size = 0
+	lbl.position = Vector3(0, 0, 0.027)
+	wheel.add_child(lbl)
+	var pedals: Array[Node3D] = []
+	for sx: float in [-1.0, 1.0]:
+		var pedal: Node3D = Node3D.new()
+		pedal.position = Vector3(x + sx * 0.13, -0.88, YOKE_BASE.z + 0.15)
+		pedal.rotation.x = -0.5
+		add_child(pedal)
+		_add_box(pedal, Vector3.ZERO, Vector3(0.1, 0.22, 0.02), metal, "Pedal")
+		pedals.append(pedal)
+	return [column, wheel, pedals[0], pedals[1]]
 
 
 ## Indeks elementu trafionego promieniem (układ samolotu) albo -1.
