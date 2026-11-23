@@ -13,7 +13,9 @@ enum State { STANDING, STUMBLING, FALLEN, AIRBORNE, SEATED }
 ## Masa z wyposażeniem (kombinezon, spadochron, kamizelka) [kg].
 const MASS_KG: float = 100.0
 const HEIGHT: float = 1.75
-const RADIUS: float = 0.28
+## Promień kapsuły: barki ok. 45 cm (w kombinezonie), żeby przejść przez
+## drzwi grodzi i po kładce komory bombowej.
+const RADIUS: float = 0.22
 const EYE_HEIGHT: float = 0.72  # od środka kapsuły
 const WALK_SPEED: float = 1.4
 const STUMBLE_TIME: float = 0.6
