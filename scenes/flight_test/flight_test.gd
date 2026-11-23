@@ -3,6 +3,9 @@
 extends Node3D
 
 const AIRCRAFT_PATH: String = "res://data/aircraft/testbox/aircraft.tres"
+## Pas startowy (beton, 2000 x 45 m) między wieżami, kierunek 360°.
+const RUNWAY_X: float = 1000.0
+const RUNWAY_LENGTH: float = 2000.0
 
 @export var start_altitude_m: float = 1500.0
 @export var start_speed_ms: float = 75.0
@@ -87,6 +90,18 @@ func _build_ground() -> void:
 	ground.material_override = mat
 	ground.name = "Ground"
 	world_origin.add_child(ground)
+	var runway: MeshInstance3D = MeshInstance3D.new()
+	var rw: BoxMesh = BoxMesh.new()
+	rw.size = Vector3(45.0, 0.1, RUNWAY_LENGTH)
+	var rw_mat: StandardMaterial3D = StandardMaterial3D.new()
+	rw_mat.albedo_color = Color(0.22, 0.22, 0.21)
+	rw_mat.metallic_specular = 0.05
+	rw_mat.roughness = 0.95
+	rw.material = rw_mat
+	runway.mesh = rw
+	runway.position = Vector3(RUNWAY_X, 0.0, -0.5 * RUNWAY_LENGTH + 100.0)
+	runway.name = "Runway"
+	world_origin.add_child(runway)
 	# Punkty odniesienia (wieże co 2 km), żeby było widać prędkość i wysokość.
 	var mm: MultiMesh = MultiMesh.new()
 	mm.transform_format = MultiMesh.TRANSFORM_3D
@@ -126,9 +141,28 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"debug_level"):
 		aircraft.engage_autopilot(false)
 		aircraft.engage_autopilot(true)
+	elif event.is_action_pressed(&"debug_runway"):
+		start_on_runway()
 	elif event.is_action_pressed(&"debug_turbulence"):
 		var a: Atmosphere = aircraft.fm.atmosphere
 		a.turbulence_sigma = 3.0 if a.turbulence_sigma < 1.0 else 0.5
+
+
+## Samolot na progu pasa, silniki na biegu jałowym, hamulec postojowy,
+## gracz w fotelu pilota z wyłączonym autopilotem.
+func start_on_runway() -> void:
+	var fm: FlightModel = aircraft.fm
+	fm.reset_on_ground(0.0, true)
+	fm.state.position.x = RUNWAY_X
+	aircraft.engage_autopilot(false)
+	world_origin.shift_to(fm.state.position)
+	aircraft._apply_transform()
+	aircraft.reset_physics_interpolation()
+	if crew.state == CrewMember.State.SEATED:
+		crew.stand_up()
+	crew.position = aircraft.aircraft_data.interior.station_positions[0] + Vector3(0.0, 0.3, 0.6)
+	crew.velocity = Vector3.ZERO
+	player.sit_at_controls()
 
 
 func _process(_dt: float) -> void:
@@ -148,10 +182,15 @@ func _process(_dt: float) -> void:
 		"autopilot: %s   gaz %.0f%%   turbulencja σ=%.1f m/s" % ["WŁ" if aircraft.autopilot_engaged else "wył", fm.controls.throttle(0) * 100.0, fm.atmosphere.turbulence_sigma],
 		"załogant: %s %s   odczuwane g (bok %.2f, pion %.2f, wzdł. %.2f)%s" % [CrewMember.State.keys()[crew.state], crew.station_name(), g_feel.x, g_feel.y, g_feel.z, "  [trzyma uchwyt]" if crew.holding else ""],
 		"floating origin: przesunięć %d" % world_origin.shift_count,
+		"masa %.0f kg   paliwo %.0f l   CG %+.2f m (wzdł.)   trymer SW %+.2f" % [fm.mass, fm.mass_model.fuel_kg() / MassModel.FUEL_DENSITY_KG_L, fm.cg.z, fm.controls.elevator_trim],
+		"podwozie %.0f%%%s   klapy %.0f%%   hamulce %s%s   kółko %s   przyziemny %.2f" % [fm.gear.extension * 100.0, " (na kołach)" if fm.gear.weight_on_wheels else "", fm.flap_position * 100.0,
+			"POSTOJOWY" if fm.controls.parking_brake else "%.0f%%" % (maxf(fm.controls.brake_left, fm.controls.brake_right) * 100.0),
+			"  KADŁUB NA ZIEMI" if fm.gear.belly_contact else "", "zablokowane" if fm.controls.tailwheel_lock else "wolne", fm.ground_effect],
 	] + _engine_lines(fm) + [
 		"",
 		"Mysz: rozglądanie (klik łapie kursor, Esc puszcza)   WASD: chodzenie   Shift: trzymaj uchwyt   F: usiądź/wstań (fotel pilota)",
-		"Pilot: W/S drążek, A/D lotki, Q/E pedały, PgUp/PgDn gaz, Z autopilot   F2: widok z zewnątrz",
+		"Pilot: W/S drążek, A/D lotki, Q/E pedały, PgUp/PgDn gaz, Home/End trymer, Z autopilot   F2: widok z zewnątrz",
+		"Ziemia: B hamulce, P postojowy, L blokada kółka, G podwozie, [ ] klapy   5: start z pasa",
 		"Manewry (autopilot): 1/2 zakręt 60° w lewo/prawo, 3 nurkowanie (mniej g), 4 poziom, T silna turbulencja",
 	])))
 

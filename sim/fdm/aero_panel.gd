@@ -28,6 +28,9 @@ var dynamic_pressure: float = 0.0
 ## Mnożniki uszkodzeń (M4): dziury zmniejszają CL i zwiększają CD.
 var cl_factor: float = 1.0
 var cd_extra: float = 0.0
+## Efekt przyziemny (ustawia FlightModel): mnożnik oporu indukowanego
+## phi = (16 h/b)^2 / (1 + (16 h/b)^2) (McCormick); 1 = brak ziemi.
+var ground_effect: float = 1.0
 
 
 func _init(p_data: SurfaceData) -> void:
@@ -59,8 +62,12 @@ func compute(v_panel: Vector3, rho: float, deflection_deg: float, downwash_alpha
 	var speed: float = sqrt(speed2)
 	var u_hat: Vector3 = u / speed
 	var alpha_geom: float = rad_to_deg(atan2(-u.dot(normal), u.dot(chord_dir)))
-	var alpha: float = alpha_geom + data.incidence_deg \
-			+ data.control_effectiveness * deflection_deg \
+	var flap: float = 0.0
+	var shift: float = data.control_effectiveness * deflection_deg
+	if data.control == SurfaceData.ControlSurface.FLAP:
+		flap = deflection_deg / maxf(data.control_max_deg, 1e-3)
+		shift = flap * data.flap_stall_shift_deg
+	var alpha: float = alpha_geom + data.incidence_deg + shift \
 			- data.downwash_factor * downwash_alpha_deg
 	alpha = wrapf(alpha, -180.0, 180.0)
 	alpha_deg = alpha
@@ -69,12 +76,21 @@ func compute(v_panel: Vector3, rho: float, deflection_deg: float, downwash_alpha
 	var cl_att: float = Table1D.lookup(af.attached_alpha_deg, af.attached_cl, alpha)
 	var cd_att: float = Table1D.lookup(af.attached_alpha_deg, af.attached_cd, alpha)
 	var cm_att: float = Table1D.lookup(af.attached_alpha_deg, af.attached_cm, alpha)
+	if flap != 0.0:
+		# CL z krzywej przy rzeczywistym kącie (bez przesunięcia) plus przyrost
+		# klapy; przesunięcie `shift` działa tylko na próg przeciągnięcia.
+		cl_att = Table1D.lookup(af.attached_alpha_deg, af.attached_cl, alpha - shift) + flap * data.flap_delta_cl
+		cm_att += flap * data.flap_delta_cm
 	var cl_sep: float = Table1D.lookup(af.separated_alpha_deg, af.separated_cl, alpha)
 	var cd_sep: float = Table1D.lookup(af.separated_alpha_deg, af.separated_cd, alpha)
 	var cm_sep: float = Table1D.lookup(af.separated_alpha_deg, af.separated_cm, alpha)
 	var s: float = separation
+	if ground_effect < 1.0:
+		# Mniejszy downwash własny = większe efektywne wydłużenie i nachylenie CL.
+		var k: float = 5.6 / (PI * data.oswald_e * data.aspect_ratio)
+		cl_att *= (1.0 + k) / (1.0 + ground_effect * k)
 	cl = lerpf(cl_att, cl_sep, s) * cl_factor
-	var cdi: float = cl_att * cl_att / (PI * data.oswald_e * data.aspect_ratio)
+	var cdi: float = cl_att * cl_att / (PI * data.oswald_e * data.aspect_ratio) * ground_effect
 	cd = lerpf(cd_att + cdi, cd_sep, s) + cd_extra
 	if data.control != SurfaceData.ControlSurface.NONE and data.control_max_deg > 0.0:
 		cd += data.control_cd_full * absf(deflection_deg) / data.control_max_deg

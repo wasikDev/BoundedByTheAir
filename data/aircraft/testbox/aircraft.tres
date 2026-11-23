@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AircraftData" load_steps=30 format=3]
+[gd_resource type="Resource" script_class="AircraftData" load_steps=71 format=3]
 
 [ext_resource type="Script" path="res://data/schema/aircraft_data.gd" id="1_ad"]
 [ext_resource type="Script" path="res://data/schema/surface_data.gd" id="2_sd"]
@@ -9,6 +9,9 @@
 [ext_resource type="PackedScene" path="res://assets/models/b17g/b17g_exterior.glb" id="7_model"]
 [ext_resource type="Resource" path="res://data/engines/r1820_97.tres" id="8_eng"]
 [ext_resource type="Resource" path="res://data/propellers/hs_23e50.tres" id="9_prop"]
+[ext_resource type="Script" path="res://data/schema/tank_data.gd" id="10_tank"]
+[ext_resource type="Script" path="res://data/schema/point_mass_data.gd" id="11_pm"]
+[ext_resource type="Script" path="res://data/schema/gear_data.gd" id="12_gear"]
 
 [sub_resource type="Resource" id="Surface_wing_L1"]
 script = ExtResource("2_sd")
@@ -26,6 +29,10 @@ control_effectiveness = 0.45
 aspect_ratio = 7.5
 downwash_factor = 0
 gust_side = -1
+flap_delta_cl = 0.85
+flap_delta_cm = -0.12
+flap_stall_shift_deg = 3.0
+control_cd_full = 0.1
 
 [sub_resource type="Resource" id="Surface_wing_L2"]
 script = ExtResource("2_sd")
@@ -43,6 +50,10 @@ control_effectiveness = 0.45
 aspect_ratio = 7.5
 downwash_factor = 0
 gust_side = -1
+flap_delta_cl = 0.85
+flap_delta_cm = -0.12
+flap_stall_shift_deg = 3.0
+control_cd_full = 0.1
 
 [sub_resource type="Resource" id="Surface_wing_L3"]
 script = ExtResource("2_sd")
@@ -94,6 +105,10 @@ control_effectiveness = 0.45
 aspect_ratio = 7.5
 downwash_factor = 0
 gust_side = 1
+flap_delta_cl = 0.85
+flap_delta_cm = -0.12
+flap_stall_shift_deg = 3.0
+control_cd_full = 0.1
 
 [sub_resource type="Resource" id="Surface_wing_R2"]
 script = ExtResource("2_sd")
@@ -111,6 +126,10 @@ control_effectiveness = 0.45
 aspect_ratio = 7.5
 downwash_factor = 0
 gust_side = 1
+flap_delta_cl = 0.85
+flap_delta_cm = -0.12
+flap_stall_shift_deg = 3.0
+control_cd_full = 0.1
 
 [sub_resource type="Resource" id="Surface_wing_R3"]
 script = ExtResource("2_sd")
@@ -268,23 +287,531 @@ engine = ExtResource("8_eng")
 propeller = ExtResource("9_prop")
 source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (tools/import_b17_model.py)."
 
+[sub_resource type="Resource" id="Tank_main_1"]
+script = ExtResource("10_tank")
+name = &"main_1"
+position = Vector3(-6.4, 0.25, 0.4)
+capacity_l = 1608.80001
+feeds_engine = 0
+transfer_to = -1
+default_fill = 1
+source = "B-17G: 4 zbiorniki główne po 425 gal i Tokyo tanks 540 gal na skrzydło (razem 2780 gal). Położenia szacowane z modelu."
+hist_todo = PackedStringArray("Pojemności i położenia zbiorników potwierdzić w AN 01-20EG-1")
+
+[sub_resource type="Resource" id="Tank_main_2"]
+script = ExtResource("10_tank")
+name = &"main_2"
+position = Vector3(-3.3, -0.1, 0.4)
+capacity_l = 1608.80001
+feeds_engine = 1
+transfer_to = -1
+default_fill = 1
+source = "B-17G: 4 zbiorniki główne po 425 gal i Tokyo tanks 540 gal na skrzydło (razem 2780 gal). Położenia szacowane z modelu."
+hist_todo = PackedStringArray("Pojemności i położenia zbiorników potwierdzić w AN 01-20EG-1")
+
+[sub_resource type="Resource" id="Tank_main_3"]
+script = ExtResource("10_tank")
+name = &"main_3"
+position = Vector3(3.3, -0.1, 0.4)
+capacity_l = 1608.80001
+feeds_engine = 2
+transfer_to = -1
+default_fill = 1
+source = "B-17G: 4 zbiorniki główne po 425 gal i Tokyo tanks 540 gal na skrzydło (razem 2780 gal). Położenia szacowane z modelu."
+hist_todo = PackedStringArray("Pojemności i położenia zbiorników potwierdzić w AN 01-20EG-1")
+
+[sub_resource type="Resource" id="Tank_main_4"]
+script = ExtResource("10_tank")
+name = &"main_4"
+position = Vector3(6.4, 0.25, 0.4)
+capacity_l = 1608.80001
+feeds_engine = 3
+transfer_to = -1
+default_fill = 1
+source = "B-17G: 4 zbiorniki główne po 425 gal i Tokyo tanks 540 gal na skrzydło (razem 2780 gal). Położenia szacowane z modelu."
+hist_todo = PackedStringArray("Pojemności i położenia zbiorników potwierdzić w AN 01-20EG-1")
+
+[sub_resource type="Resource" id="Tank_tokyo_L"]
+script = ExtResource("10_tank")
+name = &"tokyo_L"
+position = Vector3(-11, 0.6, 0.6)
+capacity_l = 2044.12236
+feeds_engine = -1
+transfer_to = 0
+default_fill = 0
+source = "B-17G: 4 zbiorniki główne po 425 gal i Tokyo tanks 540 gal na skrzydło (razem 2780 gal). Położenia szacowane z modelu."
+hist_todo = PackedStringArray("Pojemności i położenia zbiorników potwierdzić w AN 01-20EG-1")
+
+[sub_resource type="Resource" id="Tank_tokyo_R"]
+script = ExtResource("10_tank")
+name = &"tokyo_R"
+position = Vector3(11, 0.6, 0.6)
+capacity_l = 2044.12236
+feeds_engine = -1
+transfer_to = 3
+default_fill = 0
+source = "B-17G: 4 zbiorniki główne po 425 gal i Tokyo tanks 540 gal na skrzydło (razem 2780 gal). Położenia szacowane z modelu."
+hist_todo = PackedStringArray("Pojemności i położenia zbiorników potwierdzić w AN 01-20EG-1")
+
+[sub_resource type="Resource" id="Mass_crew_bombardier"]
+script = ExtResource("11_pm")
+name = &"crew_bombardier"
+kind = 0
+position = Vector3(0, -0.4, -6)
+mass_kg = 100
+default_fill = 1
+source = "Załoga 100 kg z wyposażeniem; bomby 6000 lb; amunicja .50 cal ok. 0.12 kg na nabój z ogniwem. Położenia z wnętrza samolotu testowego."
+hist_todo = PackedStringArray("Zapas amunicji na stanowiskach i położenia do potwierdzenia")
+
+[sub_resource type="Resource" id="Mass_crew_navigator"]
+script = ExtResource("11_pm")
+name = &"crew_navigator"
+kind = 0
+position = Vector3(0.5, -0.4, -5.3)
+mass_kg = 100
+default_fill = 1
+source = "Załoga 100 kg z wyposażeniem; bomby 6000 lb; amunicja .50 cal ok. 0.12 kg na nabój z ogniwem. Położenia z wnętrza samolotu testowego."
+hist_todo = PackedStringArray("Zapas amunicji na stanowiskach i położenia do potwierdzenia")
+
+[sub_resource type="Resource" id="Mass_crew_pilot"]
+script = ExtResource("11_pm")
+name = &"crew_pilot"
+kind = 0
+position = Vector3(-0.45, -0.35, -4.7)
+mass_kg = 100
+default_fill = 1
+source = "Załoga 100 kg z wyposażeniem; bomby 6000 lb; amunicja .50 cal ok. 0.12 kg na nabój z ogniwem. Położenia z wnętrza samolotu testowego."
+hist_todo = PackedStringArray("Zapas amunicji na stanowiskach i położenia do potwierdzenia")
+
+[sub_resource type="Resource" id="Mass_crew_copilot"]
+script = ExtResource("11_pm")
+name = &"crew_copilot"
+kind = 0
+position = Vector3(0.45, -0.35, -4.7)
+mass_kg = 100
+default_fill = 1
+source = "Załoga 100 kg z wyposażeniem; bomby 6000 lb; amunicja .50 cal ok. 0.12 kg na nabój z ogniwem. Położenia z wnętrza samolotu testowego."
+hist_todo = PackedStringArray("Zapas amunicji na stanowiskach i położenia do potwierdzenia")
+
+[sub_resource type="Resource" id="Mass_crew_engineer"]
+script = ExtResource("11_pm")
+name = &"crew_engineer"
+kind = 0
+position = Vector3(0, 0, -3.4)
+mass_kg = 100
+default_fill = 1
+source = "Załoga 100 kg z wyposażeniem; bomby 6000 lb; amunicja .50 cal ok. 0.12 kg na nabój z ogniwem. Położenia z wnętrza samolotu testowego."
+hist_todo = PackedStringArray("Zapas amunicji na stanowiskach i położenia do potwierdzenia")
+
+[sub_resource type="Resource" id="Mass_crew_radio"]
+script = ExtResource("11_pm")
+name = &"crew_radio"
+kind = 0
+position = Vector3(0.4, -0.4, 3.2)
+mass_kg = 100
+default_fill = 1
+source = "Załoga 100 kg z wyposażeniem; bomby 6000 lb; amunicja .50 cal ok. 0.12 kg na nabój z ogniwem. Położenia z wnętrza samolotu testowego."
+hist_todo = PackedStringArray("Zapas amunicji na stanowiskach i położenia do potwierdzenia")
+
+[sub_resource type="Resource" id="Mass_crew_ball"]
+script = ExtResource("11_pm")
+name = &"crew_ball"
+kind = 0
+position = Vector3(0, -1.4, 5)
+mass_kg = 100
+default_fill = 1
+source = "Załoga 100 kg z wyposażeniem; bomby 6000 lb; amunicja .50 cal ok. 0.12 kg na nabój z ogniwem. Położenia z wnętrza samolotu testowego."
+hist_todo = PackedStringArray("Zapas amunicji na stanowiskach i położenia do potwierdzenia")
+
+[sub_resource type="Resource" id="Mass_crew_waist_L"]
+script = ExtResource("11_pm")
+name = &"crew_waist_L"
+kind = 0
+position = Vector3(-0.6, -0.4, 7.4)
+mass_kg = 100
+default_fill = 1
+source = "Załoga 100 kg z wyposażeniem; bomby 6000 lb; amunicja .50 cal ok. 0.12 kg na nabój z ogniwem. Położenia z wnętrza samolotu testowego."
+hist_todo = PackedStringArray("Zapas amunicji na stanowiskach i położenia do potwierdzenia")
+
+[sub_resource type="Resource" id="Mass_crew_waist_R"]
+script = ExtResource("11_pm")
+name = &"crew_waist_R"
+kind = 0
+position = Vector3(0.6, -0.4, 7.9)
+mass_kg = 100
+default_fill = 1
+source = "Załoga 100 kg z wyposażeniem; bomby 6000 lb; amunicja .50 cal ok. 0.12 kg na nabój z ogniwem. Położenia z wnętrza samolotu testowego."
+hist_todo = PackedStringArray("Zapas amunicji na stanowiskach i położenia do potwierdzenia")
+
+[sub_resource type="Resource" id="Mass_crew_tail"]
+script = ExtResource("11_pm")
+name = &"crew_tail"
+kind = 0
+position = Vector3(0, -0.2, 14.8)
+mass_kg = 100
+default_fill = 1
+source = "Załoga 100 kg z wyposażeniem; bomby 6000 lb; amunicja .50 cal ok. 0.12 kg na nabój z ogniwem. Położenia z wnętrza samolotu testowego."
+hist_todo = PackedStringArray("Zapas amunicji na stanowiskach i położenia do potwierdzenia")
+
+[sub_resource type="Resource" id="Mass_bombs"]
+script = ExtResource("11_pm")
+name = &"bombs"
+kind = 1
+position = Vector3(0, -0.6, 0.5)
+mass_kg = 2721.55422
+default_fill = 1
+source = "Załoga 100 kg z wyposażeniem; bomby 6000 lb; amunicja .50 cal ok. 0.12 kg na nabój z ogniwem. Położenia z wnętrza samolotu testowego."
+hist_todo = PackedStringArray("Zapas amunicji na stanowiskach i położenia do potwierdzenia")
+
+[sub_resource type="Resource" id="Mass_ammo_chin"]
+script = ExtResource("11_pm")
+name = &"ammo_chin"
+kind = 2
+position = Vector3(0, -0.9, -6.3)
+mass_kg = 43.8
+default_fill = 1
+source = "Załoga 100 kg z wyposażeniem; bomby 6000 lb; amunicja .50 cal ok. 0.12 kg na nabój z ogniwem. Położenia z wnętrza samolotu testowego."
+hist_todo = PackedStringArray("Zapas amunicji na stanowiskach i położenia do potwierdzenia")
+
+[sub_resource type="Resource" id="Mass_ammo_cheek"]
+script = ExtResource("11_pm")
+name = &"ammo_cheek"
+kind = 2
+position = Vector3(0, -0.4, -5.6)
+mass_kg = 73.2
+default_fill = 1
+source = "Załoga 100 kg z wyposażeniem; bomby 6000 lb; amunicja .50 cal ok. 0.12 kg na nabój z ogniwem. Położenia z wnętrza samolotu testowego."
+hist_todo = PackedStringArray("Zapas amunicji na stanowiskach i położenia do potwierdzenia")
+
+[sub_resource type="Resource" id="Mass_ammo_top"]
+script = ExtResource("11_pm")
+name = &"ammo_top"
+kind = 2
+position = Vector3(0, 0.6, -3)
+mass_kg = 96
+default_fill = 1
+source = "Załoga 100 kg z wyposażeniem; bomby 6000 lb; amunicja .50 cal ok. 0.12 kg na nabój z ogniwem. Położenia z wnętrza samolotu testowego."
+hist_todo = PackedStringArray("Zapas amunicji na stanowiskach i położenia do potwierdzenia")
+
+[sub_resource type="Resource" id="Mass_ammo_ball"]
+script = ExtResource("11_pm")
+name = &"ammo_ball"
+kind = 2
+position = Vector3(0, -1.1, 5)
+mass_kg = 120
+default_fill = 1
+source = "Załoga 100 kg z wyposażeniem; bomby 6000 lb; amunicja .50 cal ok. 0.12 kg na nabój z ogniwem. Położenia z wnętrza samolotu testowego."
+hist_todo = PackedStringArray("Zapas amunicji na stanowiskach i położenia do potwierdzenia")
+
+[sub_resource type="Resource" id="Mass_ammo_waist"]
+script = ExtResource("11_pm")
+name = &"ammo_waist"
+kind = 2
+position = Vector3(0, -0.5, 7.6)
+mass_kg = 144
+default_fill = 1
+source = "Załoga 100 kg z wyposażeniem; bomby 6000 lb; amunicja .50 cal ok. 0.12 kg na nabój z ogniwem. Położenia z wnętrza samolotu testowego."
+hist_todo = PackedStringArray("Zapas amunicji na stanowiskach i położenia do potwierdzenia")
+
+[sub_resource type="Resource" id="Mass_ammo_tail"]
+script = ExtResource("11_pm")
+name = &"ammo_tail"
+kind = 2
+position = Vector3(0, -0.2, 14)
+mass_kg = 135.6
+default_fill = 1
+source = "Załoga 100 kg z wyposażeniem; bomby 6000 lb; amunicja .50 cal ok. 0.12 kg na nabój z ogniwem. Położenia z wnętrza samolotu testowego."
+hist_todo = PackedStringArray("Zapas amunicji na stanowiskach i położenia do potwierdzenia")
+
+[sub_resource type="Resource" id="Gear_main_L"]
+script = ExtResource("12_gear")
+name = &"main_L"
+kind = 0
+position = Vector3(-3.28, -3, -1.4)
+travel_m = 0.35
+spring_n_m = 800000
+damper_n_s_m = 120000
+rolling_mu = 0.02
+brake_mu = 0.4
+side_mu = 0.8
+brake_side = -1
+castering = false
+retractable = true
+drag_area_m2 = 1.2
+source = "Rozstaw kół głównych 21 ft 6 in; kółko ogonowe samonastawne z blokadą. Położenia styku, sztywności (ugięcie statyczne ok. 15 cm) i tłumienia (ok. 0.6 krytycznego) szacowane."
+hist_todo = PackedStringArray("Skok amortyzatorów i kąt postoju potwierdzić")
+
+[sub_resource type="Resource" id="Gear_main_R"]
+script = ExtResource("12_gear")
+name = &"main_R"
+kind = 0
+position = Vector3(3.28, -3, -1.4)
+travel_m = 0.35
+spring_n_m = 800000
+damper_n_s_m = 120000
+rolling_mu = 0.02
+brake_mu = 0.4
+side_mu = 0.8
+brake_side = 1
+castering = false
+retractable = true
+drag_area_m2 = 1.2
+source = "Rozstaw kół głównych 21 ft 6 in; kółko ogonowe samonastawne z blokadą. Położenia styku, sztywności (ugięcie statyczne ok. 15 cm) i tłumienia (ok. 0.6 krytycznego) szacowane."
+hist_todo = PackedStringArray("Skok amortyzatorów i kąt postoju potwierdzić")
+
+[sub_resource type="Resource" id="Gear_tail"]
+script = ExtResource("12_gear")
+name = &"tail"
+kind = 1
+position = Vector3(0, -1.1, 12.8)
+travel_m = 0.25
+spring_n_m = 200000
+damper_n_s_m = 25000
+rolling_mu = 0.03
+brake_mu = 0
+side_mu = 0.8
+brake_side = 0
+castering = true
+retractable = true
+drag_area_m2 = 0.2
+source = "Rozstaw kół głównych 21 ft 6 in; kółko ogonowe samonastawne z blokadą. Położenia styku, sztywności (ugięcie statyczne ok. 15 cm) i tłumienia (ok. 0.6 krytycznego) szacowane."
+hist_todo = PackedStringArray("Skok amortyzatorów i kąt postoju potwierdzić")
+
+[sub_resource type="Resource" id="Gear_skid_wheel_L"]
+script = ExtResource("12_gear")
+name = &"skid_wheel_L"
+kind = 2
+position = Vector3(-3.28, -1.95, -1.4)
+travel_m = 0.2
+spring_n_m = 2000000
+damper_n_s_m = 200000
+rolling_mu = 0.3
+brake_mu = 0
+side_mu = 0.35
+brake_side = 0
+castering = false
+retractable = false
+drag_area_m2 = 0
+source = "Rozstaw kół głównych 21 ft 6 in; kółko ogonowe samonastawne z blokadą. Położenia styku, sztywności (ugięcie statyczne ok. 15 cm) i tłumienia (ok. 0.6 krytycznego) szacowane."
+hist_todo = PackedStringArray("Skok amortyzatorów i kąt postoju potwierdzić")
+
+[sub_resource type="Resource" id="Gear_skid_wheel_R"]
+script = ExtResource("12_gear")
+name = &"skid_wheel_R"
+kind = 2
+position = Vector3(3.28, -1.95, -1.4)
+travel_m = 0.2
+spring_n_m = 2000000
+damper_n_s_m = 200000
+rolling_mu = 0.3
+brake_mu = 0
+side_mu = 0.35
+brake_side = 0
+castering = false
+retractable = false
+drag_area_m2 = 0
+source = "Rozstaw kół głównych 21 ft 6 in; kółko ogonowe samonastawne z blokadą. Położenia styku, sztywności (ugięcie statyczne ok. 15 cm) i tłumienia (ok. 0.6 krytycznego) szacowane."
+hist_todo = PackedStringArray("Skok amortyzatorów i kąt postoju potwierdzić")
+
+[sub_resource type="Resource" id="Gear_skid_nose"]
+script = ExtResource("12_gear")
+name = &"skid_nose"
+kind = 2
+position = Vector3(0, -1.5, -5)
+travel_m = 0.2
+spring_n_m = 2000000
+damper_n_s_m = 200000
+rolling_mu = 0.5
+brake_mu = 0
+side_mu = 0.5
+brake_side = 0
+castering = false
+retractable = false
+drag_area_m2 = 0
+source = "Rozstaw kół głównych 21 ft 6 in; kółko ogonowe samonastawne z blokadą. Położenia styku, sztywności (ugięcie statyczne ok. 15 cm) i tłumienia (ok. 0.6 krytycznego) szacowane."
+hist_todo = PackedStringArray("Skok amortyzatorów i kąt postoju potwierdzić")
+
+[sub_resource type="Resource" id="Gear_skid_belly"]
+script = ExtResource("12_gear")
+name = &"skid_belly"
+kind = 2
+position = Vector3(0, -1.45, 1)
+travel_m = 0.2
+spring_n_m = 2000000
+damper_n_s_m = 200000
+rolling_mu = 0.5
+brake_mu = 0
+side_mu = 0.5
+brake_side = 0
+castering = false
+retractable = false
+drag_area_m2 = 0
+source = "Rozstaw kół głównych 21 ft 6 in; kółko ogonowe samonastawne z blokadą. Położenia styku, sztywności (ugięcie statyczne ok. 15 cm) i tłumienia (ok. 0.6 krytycznego) szacowane."
+hist_todo = PackedStringArray("Skok amortyzatorów i kąt postoju potwierdzić")
+
+[sub_resource type="Resource" id="Gear_skid_aft"]
+script = ExtResource("12_gear")
+name = &"skid_aft"
+kind = 2
+position = Vector3(0, -1.05, 9)
+travel_m = 0.2
+spring_n_m = 2000000
+damper_n_s_m = 200000
+rolling_mu = 0.5
+brake_mu = 0
+side_mu = 0.5
+brake_side = 0
+castering = false
+retractable = false
+drag_area_m2 = 0
+source = "Rozstaw kół głównych 21 ft 6 in; kółko ogonowe samonastawne z blokadą. Położenia styku, sztywności (ugięcie statyczne ok. 15 cm) i tłumienia (ok. 0.6 krytycznego) szacowane."
+hist_todo = PackedStringArray("Skok amortyzatorów i kąt postoju potwierdzić")
+
+[sub_resource type="Resource" id="Gear_skid_tail"]
+script = ExtResource("12_gear")
+name = &"skid_tail"
+kind = 2
+position = Vector3(0, -0.35, 15.5)
+travel_m = 0.2
+spring_n_m = 2000000
+damper_n_s_m = 200000
+rolling_mu = 0.5
+brake_mu = 0
+side_mu = 0.5
+brake_side = 0
+castering = false
+retractable = false
+drag_area_m2 = 0
+source = "Rozstaw kół głównych 21 ft 6 in; kółko ogonowe samonastawne z blokadą. Położenia styku, sztywności (ugięcie statyczne ok. 15 cm) i tłumienia (ok. 0.6 krytycznego) szacowane."
+hist_todo = PackedStringArray("Skok amortyzatorów i kąt postoju potwierdzić")
+
+[sub_resource type="Resource" id="Gear_skid_tip_L"]
+script = ExtResource("12_gear")
+name = &"skid_tip_L"
+kind = 2
+position = Vector3(-15.6, 1.2, 1.4)
+travel_m = 0.2
+spring_n_m = 2000000
+damper_n_s_m = 200000
+rolling_mu = 0.5
+brake_mu = 0
+side_mu = 0.5
+brake_side = 0
+castering = false
+retractable = false
+drag_area_m2 = 0
+source = "Rozstaw kół głównych 21 ft 6 in; kółko ogonowe samonastawne z blokadą. Położenia styku, sztywności (ugięcie statyczne ok. 15 cm) i tłumienia (ok. 0.6 krytycznego) szacowane."
+hist_todo = PackedStringArray("Skok amortyzatorów i kąt postoju potwierdzić")
+
+[sub_resource type="Resource" id="Gear_skid_tip_R"]
+script = ExtResource("12_gear")
+name = &"skid_tip_R"
+kind = 2
+position = Vector3(15.6, 1.2, 1.4)
+travel_m = 0.2
+spring_n_m = 2000000
+damper_n_s_m = 200000
+rolling_mu = 0.5
+brake_mu = 0
+side_mu = 0.5
+brake_side = 0
+castering = false
+retractable = false
+drag_area_m2 = 0
+source = "Rozstaw kół głównych 21 ft 6 in; kółko ogonowe samonastawne z blokadą. Położenia styku, sztywności (ugięcie statyczne ok. 15 cm) i tłumienia (ok. 0.6 krytycznego) szacowane."
+hist_todo = PackedStringArray("Skok amortyzatorów i kąt postoju potwierdzić")
+
+[sub_resource type="Resource" id="Gear_skid_prop_1"]
+script = ExtResource("12_gear")
+name = &"skid_prop_1"
+kind = 2
+position = Vector3(-6.6, -1.95, -3.6)
+travel_m = 0.2
+spring_n_m = 2000000
+damper_n_s_m = 200000
+rolling_mu = 0.5
+brake_mu = 0
+side_mu = 0.5
+brake_side = 0
+castering = false
+retractable = false
+drag_area_m2 = 0
+source = "Rozstaw kół głównych 21 ft 6 in; kółko ogonowe samonastawne z blokadą. Położenia styku, sztywności (ugięcie statyczne ok. 15 cm) i tłumienia (ok. 0.6 krytycznego) szacowane."
+hist_todo = PackedStringArray("Skok amortyzatorów i kąt postoju potwierdzić")
+
+[sub_resource type="Resource" id="Gear_skid_prop_2"]
+script = ExtResource("12_gear")
+name = &"skid_prop_2"
+kind = 2
+position = Vector3(-3.16, -2.38, -4.1)
+travel_m = 0.2
+spring_n_m = 2000000
+damper_n_s_m = 200000
+rolling_mu = 0.5
+brake_mu = 0
+side_mu = 0.5
+brake_side = 0
+castering = false
+retractable = false
+drag_area_m2 = 0
+source = "Rozstaw kół głównych 21 ft 6 in; kółko ogonowe samonastawne z blokadą. Położenia styku, sztywności (ugięcie statyczne ok. 15 cm) i tłumienia (ok. 0.6 krytycznego) szacowane."
+hist_todo = PackedStringArray("Skok amortyzatorów i kąt postoju potwierdzić")
+
+[sub_resource type="Resource" id="Gear_skid_prop_3"]
+script = ExtResource("12_gear")
+name = &"skid_prop_3"
+kind = 2
+position = Vector3(3.16, -2.38, -4.1)
+travel_m = 0.2
+spring_n_m = 2000000
+damper_n_s_m = 200000
+rolling_mu = 0.5
+brake_mu = 0
+side_mu = 0.5
+brake_side = 0
+castering = false
+retractable = false
+drag_area_m2 = 0
+source = "Rozstaw kół głównych 21 ft 6 in; kółko ogonowe samonastawne z blokadą. Położenia styku, sztywności (ugięcie statyczne ok. 15 cm) i tłumienia (ok. 0.6 krytycznego) szacowane."
+hist_todo = PackedStringArray("Skok amortyzatorów i kąt postoju potwierdzić")
+
+[sub_resource type="Resource" id="Gear_skid_prop_4"]
+script = ExtResource("12_gear")
+name = &"skid_prop_4"
+kind = 2
+position = Vector3(6.6, -1.95, -3.6)
+travel_m = 0.2
+spring_n_m = 2000000
+damper_n_s_m = 200000
+rolling_mu = 0.5
+brake_mu = 0
+side_mu = 0.5
+brake_side = 0
+castering = false
+retractable = false
+drag_area_m2 = 0
+source = "Rozstaw kół głównych 21 ft 6 in; kółko ogonowe samonastawne z blokadą. Położenia styku, sztywności (ugięcie statyczne ok. 15 cm) i tłumienia (ok. 0.6 krytycznego) szacowane."
+hist_todo = PackedStringArray("Skok amortyzatorów i kąt postoju potwierdzić")
+
 [resource]
 script = ExtResource("1_ad")
 id = &"testbox"
 display_name = "Samolot testowy M1 (prostopadłościan ze skrzydłami)"
-empty_mass_kg = 16000.0
+empty_mass_kg = 16390.56
 max_takeoff_mass_kg = 29700.0
 wingspan_m = 31.6
 length_m = 22.7
 wing_area_m2 = 134.0
 crew_stations = 10
-flight_mass_kg = 25000.0
-cg_position = Vector3(0, 0, 0)
-inertia_kgm2 = Vector3(450000, 1000000, 600000)
+empty_cg = Vector3(-0.00549, 0.11944, -0.44251)
+empty_inertia_kgm2 = Vector3(380000, 760000, 400000)
+tanks = Array[ExtResource("10_tank")]([SubResource("Tank_main_1"), SubResource("Tank_main_2"), SubResource("Tank_main_3"), SubResource("Tank_main_4"), SubResource("Tank_tokyo_L"), SubResource("Tank_tokyo_R")])
+payload = Array[ExtResource("11_pm")]([SubResource("Mass_crew_bombardier"), SubResource("Mass_crew_navigator"), SubResource("Mass_crew_pilot"), SubResource("Mass_crew_copilot"), SubResource("Mass_crew_engineer"), SubResource("Mass_crew_radio"), SubResource("Mass_crew_ball"), SubResource("Mass_crew_waist_L"), SubResource("Mass_crew_waist_R"), SubResource("Mass_crew_tail"), SubResource("Mass_bombs"), SubResource("Mass_ammo_chin"), SubResource("Mass_ammo_cheek"), SubResource("Mass_ammo_top"), SubResource("Mass_ammo_ball"), SubResource("Mass_ammo_waist"), SubResource("Mass_ammo_tail")])
+gear = Array[ExtResource("12_gear")]([SubResource("Gear_main_L"), SubResource("Gear_main_R"), SubResource("Gear_tail"), SubResource("Gear_skid_wheel_L"), SubResource("Gear_skid_wheel_R"), SubResource("Gear_skid_nose"), SubResource("Gear_skid_belly"), SubResource("Gear_skid_aft"), SubResource("Gear_skid_tail"), SubResource("Gear_skid_tip_L"), SubResource("Gear_skid_tip_R"), SubResource("Gear_skid_prop_1"), SubResource("Gear_skid_prop_2"), SubResource("Gear_skid_prop_3"), SubResource("Gear_skid_prop_4")])
 surfaces = Array[ExtResource("2_sd")]([SubResource("Surface_wing_L1"), SubResource("Surface_wing_L2"), SubResource("Surface_wing_L3"), SubResource("Surface_wing_L4"), SubResource("Surface_wing_R1"), SubResource("Surface_wing_R2"), SubResource("Surface_wing_R3"), SubResource("Surface_wing_R4"), SubResource("Surface_htail_L"), SubResource("Surface_htail_R"), SubResource("Surface_vtail"), SubResource("Surface_fuselage"), SubResource("Surface_nacelle_1"), SubResource("Surface_nacelle_2"), SubResource("Surface_nacelle_3"), SubResource("Surface_nacelle_4")])
 engines = Array[ExtResource("3_ei")]([SubResource("Engine_1"), SubResource("Engine_2"), SubResource("Engine_3"), SubResource("Engine_4")])
 interior = ExtResource("6_int")
 exterior_model = ExtResource("7_model")
 propeller_nodes = PackedStringArray("prop_1", "prop_2", "prop_3", "prop_4")
 source = "Samolot testowy M1 w skali B-17 (rozpiętość, powierzchnia, masa bojowa ok. 25 t). Bezwładność szacowana z rozkładu mas (skrzydło, silniki, kadłub). Generowane przez tools/gen_m1_data.py."
-hist_todo = PackedStringArray("Bezwładność to szacunek; w M2 liczona z MassModel")
+hist_todo = PackedStringArray("Bezwładność pustego płatowca i jego CG to szacunki")

@@ -10,6 +10,8 @@ signal state_changed(new_state: State)
 
 enum State { STANDING, STUMBLING, FALLEN, AIRBORNE, SEATED }
 
+## Masa z wyposażeniem (kombinezon, spadochron, kamizelka) [kg].
+const MASS_KG: float = 100.0
 const HEIGHT: float = 1.75
 const RADIUS: float = 0.28
 const EYE_HEIGHT: float = 0.72  # od środka kapsuły

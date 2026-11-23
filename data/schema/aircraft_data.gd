@@ -18,14 +18,20 @@ extends SimData
 @export_group("Załoga")
 @export var crew_stations: int = 0
 @export_group("Model lotu")
-## Masa i bezwładność używane w M1 (stałe). W M2 zastąpi je MassModel
-## liczony z paliwa, bomb, amunicji i załogi.
-@export var flight_mass_kg: float = 0.0
-## Środek ciężkości w układzie samolotu [m].
-@export var cg_position: Vector3 = Vector3.ZERO
-## Główne momenty bezwładności względem środka ciężkości [kg m^2]:
-## X = pochylenie, Y = odchylenie, Z = przechylenie (osie Godota).
-@export var inertia_kgm2: Vector3 = Vector3.ZERO
+## Masa pustego płatowca (empty_mass_kg) ma środek ciężkości i główne
+## momenty bezwładności wokół niego [kg m^2]: X = pochylenie, Y = odchylenie,
+## Z = przechylenie (osie Godota). Resztę dodaje MassModel (paliwo, ładunek,
+## załoga).
+@export var empty_cg: Vector3 = Vector3.ZERO
+@export var empty_inertia_kgm2: Vector3 = Vector3.ZERO
+@export var tanks: Array[TankData] = []
+@export var payload: Array[PointMassData] = []
+@export var gear: Array[GearData] = []
+## Czas wysuwania/chowania podwozia i klap [s].
+@export var gear_cycle_time_s: float = 20.0
+@export var flap_cycle_time_s: float = 15.0
+## Ile pełnego wychylenia steru daje trymer na końcu zakresu.
+@export var trim_authority: float = 0.35
 @export var surfaces: Array[SurfaceData] = []
 @export var engines: Array[EngineInstallData] = []
 @export var interior: InteriorData
@@ -54,9 +60,25 @@ func validate() -> PackedStringArray:
 	if crew_stations <= 0:
 		errors.append("%s: crew_stations musi być > 0" % label)
 	if has_flight_model():
-		_require_positive(errors, label, "flight_mass_kg", flight_mass_kg)
-		if inertia_kgm2.x <= 0.0 or inertia_kgm2.y <= 0.0 or inertia_kgm2.z <= 0.0:
-			errors.append("%s: inertia_kgm2 musi mieć dodatnie składowe" % label)
+		if empty_inertia_kgm2.x <= 0.0 or empty_inertia_kgm2.y <= 0.0 or empty_inertia_kgm2.z <= 0.0:
+			errors.append("%s: empty_inertia_kgm2 musi mieć dodatnie składowe" % label)
+		for t: TankData in tanks:
+			if t == null:
+				errors.append("%s: pusty wpis w tanks" % label)
+				continue
+			errors.append_array(t.validate())
+			if t.feeds_engine >= engines.size() or t.transfer_to >= tanks.size():
+				errors.append("%s/%s: feeds_engine/transfer_to poza zakresem" % [label, t.name])
+		for g: GearData in gear:
+			if g == null:
+				errors.append("%s: pusty wpis w gear" % label)
+				continue
+			errors.append_array(g.validate())
+		for pm: PointMassData in payload:
+			if pm == null:
+				errors.append("%s: pusty wpis w payload" % label)
+				continue
+			errors.append_array(pm.validate())
 		for surface: SurfaceData in surfaces:
 			if surface == null:
 				errors.append("%s: pusty wpis w surfaces" % label)

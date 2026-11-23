@@ -28,6 +28,7 @@ var pilot_input: ControlInputs = null
 ## Węzły śmigieł modelu zewnętrznego (obracane wg przepustnicy).
 var propellers: Array[Node3D] = []
 var _interior_visual: Node3D
+var _crew_keys: Array[int] = []
 
 
 
@@ -67,6 +68,7 @@ func _physics_process(dt: float) -> void:
 		autopilot.update(fm, dt)
 	elif pilot_input != null:
 		fm.controls.copy_from(pilot_input)
+	_update_crew_masses()
 	fm.step(dt)
 	_apply_transform()
 	if is_player_aircraft and world_origin != null:
@@ -86,6 +88,28 @@ func _process(dt: float) -> void:
 func set_interior_visible(on: bool) -> void:
 	if _interior_visual != null:
 		_interior_visual.visible = on
+
+
+## Postacie w kadłubie to ruchome masy; zastępują załogantów AI
+## (pierwsze wpisy CREW w ładunku), żeby nie liczyć nikogo podwójnie.
+func _update_crew_masses() -> void:
+	var mm: MassModel = fm.mass_model
+	var keys: Array[int] = []
+	if hull != null:
+		for c: Node in hull.get_children():
+			if c is CrewMember:
+				mm.set_point(c.get_instance_id(), (c as CrewMember).position, CrewMember.MASS_KG)
+				keys.append(c.get_instance_id())
+	for k: int in _crew_keys:
+		if not keys.has(k):
+			mm.remove_point(k)
+	_crew_keys = keys
+	var live: int = keys.size()
+	var replaced: int = 0
+	for i: int in mm.data.payload.size():
+		if mm.data.payload[i].kind == PointMassData.Kind.CREW:
+			mm.payload_fill[i] = 0.0 if replaced < live else mm.data.payload[i].default_fill
+			replaced += 1
 
 
 func engage_autopilot(on: bool) -> void:

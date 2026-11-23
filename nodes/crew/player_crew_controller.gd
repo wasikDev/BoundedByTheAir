@@ -54,6 +54,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif crew.try_sit():
 			_sync_controls_from_aircraft()
 			aircraft.pilot_input = pilot_controls
+	elif crew.state == CrewMember.State.SEATED and _pilot_toggle(event):
+		pass
 	elif event.is_action_pressed(&"autopilot_toggle") and crew.state == CrewMember.State.SEATED:
 		_sync_controls_from_aircraft()
 		aircraft.engage_autopilot(not aircraft.autopilot_engaged)
@@ -85,6 +87,37 @@ func _update_pilot_controls(dt: float) -> void:
 	var thr: float = Input.get_axis(&"throttle_down", &"throttle_up")
 	for e: EngineControls in pc.engines:
 		e.throttle = clampf(e.throttle + thr * THROTTLE_RATE * dt, 0.0, 1.0)
+	# Trymer steru wysokości: kółko kręci się powoli (pełny zakres ok. 10 s).
+	var brake: float = 1.0 if Input.is_action_pressed(&"brakes") else 0.0
+	pc.brake_left = brake
+	pc.brake_right = brake
+	var trim: float = Input.get_axis(&"trim_nose_down", &"trim_nose_up")
+	pc.elevator_trim = clampf(pc.elevator_trim + trim * 0.1 * dt, -1.0, 1.0)
+
+
+## Przełączniki pilota (zdarzenia, nie ciągłe wejście).
+func _pilot_toggle(event: InputEvent) -> bool:
+	var pc: ControlInputs = pilot_controls
+	if event.is_action_pressed(&"parking_brake"):
+		pc.parking_brake = not pc.parking_brake
+	elif event.is_action_pressed(&"tailwheel_lock"):
+		pc.tailwheel_lock = not pc.tailwheel_lock
+	elif event.is_action_pressed(&"gear_toggle"):
+		pc.gear_down = not pc.gear_down
+	elif event.is_action_pressed(&"flaps_down"):
+		pc.flaps = minf(pc.flaps + 0.25, 1.0)
+	elif event.is_action_pressed(&"flaps_up"):
+		pc.flaps = maxf(pc.flaps - 0.25, 0.0)
+	else:
+		return false
+	return true
+
+
+## Siada w fotelu pilota i przejmuje stery (wołane np. przy starcie z pasa).
+func sit_at_controls() -> void:
+	if crew.try_sit(2.0):
+		_sync_controls_from_aircraft()
+		aircraft.pilot_input = pilot_controls
 
 
 func _sync_controls_from_aircraft() -> void:
