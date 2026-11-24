@@ -262,6 +262,8 @@ func _build_instrument(inst: InstrumentData) -> Array:
 	face.material_override = fm
 	root.add_child(face)
 	root.add_child(_marks_mesh(inst))
+	if inst.bezel:
+		_bezel(root, r)
 	# Czytelność: cyfry i wskazówki skalowane do tarczy. Duże wartości
 	# (obroty, wznoszenie) skrócone do setek, jak na oryginalnych tarczach.
 	var div: float = 1.0
@@ -280,9 +282,10 @@ func _build_instrument(inst: InstrumentData) -> Array:
 				_label(root, _num(v / div), Vector3(sin(a), cos(a), 0.0) * 0.6 * r + Vector3(0, 0, 0.004), 0.27 * r)
 			nodes.append(_needle(root, r * 0.85, 0.09 * r, NEEDLE_COLOR))
 		InstrumentData.Style.WRAP:
-			for k: int in 10:
-				var a2: float = TAU * k / 10.0
-				_label(root, str(k), Vector3(sin(a2), cos(a2), 0.0) * 0.62 * r + Vector3(0, 0, 0.004), 0.27 * r)
+			var n: int = 12 if is_equal_approx(inst.per_rev[0], 12.0) else 10
+			for k: int in n:
+				var a2: float = TAU * k / n
+				_label(root, str(12 if n == 12 and k == 0 else k), Vector3(sin(a2), cos(a2), 0.0) * 0.62 * r + Vector3(0, 0, 0.004), 0.27 * r)
 			for j: int in inst.per_rev.size():
 				nodes.append(_needle(root, r * (0.85 - 0.3 * j), (0.08 + 0.05 * j) * r, NEEDLE_COLOR))
 		InstrumentData.Style.ATTITUDE:
@@ -380,6 +383,41 @@ static func _tick(st: SurfaceTool, a: float, r0: float, r1: float, w: float, col
 	for v: Vector3 in [v0, v2, v1, v0, v3, v2]:
 		st.set_color(col)
 		st.add_vertex(v)
+
+
+## Obudowa przyrządu: czarny pierścień i cztery śruby mocujące.
+func _bezel(parent: Node3D, r: float) -> void:
+	var ring: MeshInstance3D = MeshInstance3D.new()
+	var tm: TorusMesh = TorusMesh.new()
+	tm.inner_radius = r * 0.98
+	tm.outer_radius = r * 1.16
+	tm.rings = 32
+	ring.mesh = tm
+	ring.rotation = Vector3(PI * 0.5, 0.0, 0.0)
+	ring.position.z = 0.002
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = Color(0.07, 0.07, 0.07)
+	m.roughness = 0.35
+	m.metallic = 0.4
+	ring.material_override = m
+	parent.add_child(ring)
+	var sm: StandardMaterial3D = StandardMaterial3D.new()
+	sm.albedo_color = Color(0.25, 0.25, 0.24)
+	sm.metallic = 0.7
+	sm.roughness = 0.4
+	for k: int in 4:
+		var a: float = PI * 0.25 + PI * 0.5 * k
+		var s: MeshInstance3D = MeshInstance3D.new()
+		var cm: CylinderMesh = CylinderMesh.new()
+		cm.top_radius = r * 0.07
+		cm.bottom_radius = r * 0.07
+		cm.height = 0.003
+		cm.radial_segments = 8
+		s.mesh = cm
+		s.rotation = Vector3(PI * 0.5, 0.0, 0.0)
+		s.position = Vector3(cos(a), sin(a), 0.0) * r * 1.3
+		s.material_override = sm
+		parent.add_child(s)
 
 
 func _needle(parent: Node3D, length: float, width: float, col: Color) -> Node3D:

@@ -18,7 +18,14 @@ const SEAT_SHIFT: Vector3 = Vector3(0.0, 0.16, -0.55)
 ## Zdublowane zestawy dźwigni (pojedyncze dźwignie są osobno i się ruszają)
 ## i nakładki "zużycia" z błędnymi UV.
 const HIDDEN_PARTS: PackedStringArray = ["Throttle_Levers", "Mixture_Control_Grips", "Mixture_Control_Shafts",
-		"Propeller_Control_Grips", "Propeller_Control_Shafts", "Throttle_Link_Bars"]
+		"Propeller_Control_Grips", "Propeller_Control_Shafts", "Throttle_Link_Bars",
+		# Radiostacja w środku tablicy (współczesny wygląd) -> CockpitClosure._center_panel.
+		"Radio_Dials", "Radio_Frequency_Graticule", "Radio_Punched_Grille", "Radio_Rack_Screws",
+		"Radio_Stack", "Radio_Tuning_Knobs"]
+## Obszar środka tablicy (jednostki modelu) czyszczony z tabliczek i tarcz modelu.
+const CENTER_CLEAR: AABB = AABB(Vector3(-0.27, 1.19, -1.515), Vector3(0.54, 0.33, 0.4))
+## Tabliczki radiostacji modelu (wysunięte przed tablicę, wisiałyby w powietrzu).
+const CENTER_LETTERING: AABB = AABB(Vector3(-0.27, 1.15, -1.45), Vector3(0.54, 0.45, 0.1))
 ## Dźwignie pulpitu: nazwa elementu CockpitData -> części modelu (%d = 1..4).
 const LEVER_PARTS: Dictionary = {
 	"throttle_%d": ["Throttle_Engine_%d"],
@@ -84,6 +91,10 @@ func build(parent: Node3D) -> void:
 		if part in HIDDEN_PARTS or mat == "worn":
 			mi.queue_free()
 			continue
+		# Środek tablicy oczyszczony pod płytę CockpitClosure._center_panel.
+		var clear: AABB = CENTER_LETTERING if part.begins_with("Detailed_Panel_Lettering") or part == "Placards" else CENTER_CLEAR
+		if mi.get_aabb().intersects(clear):
+			mi.mesh = filter_mesh(mi, func(c: Vector3) -> bool: return not clear.has_point(c))
 		# Nity i śruby w ciemnym metalu (jasne kropki zaśmiecały ramy).
 		if mat == "steel" and (part.ends_with("Rivets") or part.ends_with("Screws") or part.ends_with("Fasteners")):
 			mat = "steel_dark"

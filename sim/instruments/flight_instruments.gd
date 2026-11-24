@@ -15,6 +15,10 @@ const NEEDLE_TAU_S: float = 0.4
 ## Nastawa wysokościomierza [inHg].
 var kollsman_inhg: float = 29.92
 var values: Dictionary = {}
+## Zegar pokładowy: godzina startu misji i upływ czasu symulacji.
+var clock_h: float = 9.5
+## Radiokompas: namiar geograficzny na radiolatarnię (HIST-TODO: stacje z misji).
+var beacon_bearing_deg: float = 0.0
 var _initialized: bool = false
 
 
@@ -71,6 +75,15 @@ func step(dt: float, fm: FlightModel) -> void:
 		if i < fm.engines.size():
 			pump_rpm = maxf(pump_rpm, fm.engines[i].rpm)
 	_smooth(dt, &"suction_inhg", clampf(pump_rpm / 1000.0, 0.0, 1.0) * 4.0, NEEDLE_TAU_S)
+	# Zegar, radiokompas (namiar względny), hydraulika i napięcie instalacji.
+	clock_h = fposmod(clock_h + dt / 3600.0, 12.0)
+	values[&"clock_h"] = clock_h
+	values[&"adf_rel_deg"] = wrapf(beacon_bearing_deg - heading, -180.0, 180.0)
+	var gen_rpm: float = 0.0
+	for e: Powerplant in fm.engines:
+		gen_rpm = maxf(gen_rpm, e.rpm)
+	_smooth(dt, &"hyd_psi", 800.0 if gen_rpm > 600.0 else 0.0, NEEDLE_TAU_S * 3.0)
+	_smooth(dt, &"volts", 28.0 if gen_rpm > 1000.0 else 24.0, NEEDLE_TAU_S)
 	values[&"boost"] = fm.controls.engines[0].boost if not fm.controls.engines.is_empty() else 0.0
 	_initialized = true
 
