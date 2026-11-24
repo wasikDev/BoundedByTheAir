@@ -94,6 +94,8 @@ func test_navigator_station_in_nose() -> void:
 	var nose: NoseModel = _aircraft.find_child("NoseModel", true, false) as NoseModel
 	assert_object(nose).is_not_null()
 	assert_object(nose.model.find_child("22_Navigator_Table*", true, false)).is_not_null()
+	await get_tree().process_frame
+	assert_object(nose.model.find_child("MG50_Front_Display_Prop*", true, false)).is_null()
 	var ns: NavigatorStation = _aircraft.find_child("NavigatorStation", true, false) as NavigatorStation
 	assert_object(ns).is_not_null()
 	assert_object(ns.table_light).is_not_null()

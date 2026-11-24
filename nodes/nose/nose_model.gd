@@ -18,6 +18,8 @@ const OFFSET: Vector3 = Vector3(0.0, -1.35, -6.865)
 ## Kamera w nosie: przed tą płaszczyzną i poniżej podłogi kokpitu.
 const CAMERA_MAX_Z: float = -5.6
 const CAMERA_MAX_Y: float = 0.4
+## Części modelu ukrywane (prefiks nazwy węzła): karabin na przedniej szybie.
+const HIDDEN_PREFIXES: PackedStringArray = ["MG50_Front_Display_Prop"]
 
 var model: Node3D
 ## Węzły pokazywane tylko poza nosem (np. wierzch nosa kabiny).
@@ -45,6 +47,9 @@ static func build(parent: Node3D) -> NoseModel:
 	n.add_child(n.model)
 	for mi: Node in n.model.find_children("*", "MeshInstance3D", true, false):
 		(mi as MeshInstance3D).cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		for pre: String in HIDDEN_PREFIXES:
+			if String(mi.name).begins_with(pre):
+				mi.queue_free()
 	return n
 
 
