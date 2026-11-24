@@ -43,7 +43,8 @@ func throttle(i: int) -> float:
 ## Wartość wejścia po ścieżce (wiązania kokpitu, sieć): "gear_down",
 ## "flaps", "elevator_trim", "parking_brake", "tailwheel_lock", "boost"
 ## (wszystkie silniki) albo "<pole>/<silnik>": throttle, prop_lever,
-## mixture (0..2), cowl_flaps, ignition, starter, feather. NAN = nieznana.
+## mixture (0..2), cowl_flaps, ignition, starter, feather, boost
+## (B-17F: osobna dźwignia turbo na silnik). NAN = nieznana.
 func get_value(path: String) -> float:
 	var parts: PackedStringArray = path.split("/")
 	if parts.size() == 2:
@@ -59,6 +60,7 @@ func get_value(path: String) -> float:
 			"ignition": return 1.0 if e.ignition else 0.0
 			"starter": return 1.0 if e.starter else 0.0
 			"feather": return 1.0 if e.feather else 0.0
+			"boost": return e.boost
 		return NAN
 	match path:
 		"gear_down": return 1.0 if gear_down else 0.0
@@ -87,6 +89,7 @@ func set_value(path: String, v: float) -> void:
 			"ignition": e.ignition = v > 0.5
 			"starter": e.starter = v > 0.5
 			"feather": e.feather = v > 0.5
+			"boost": e.boost = clampf(v, 0.0, 10.0)
 		return
 	match path:
 		"gear_down": gear_down = v > 0.5

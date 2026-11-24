@@ -18,7 +18,7 @@ angle_min_deg = -150
 angle_max_deg = 180
 labels = PackedFloat32Array(50, 100, 150, 200, 250, 300, 350)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="I_attitude"]
 script = ExtResource("2_in")
@@ -34,7 +34,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array()
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="I_altimeter"]
 script = ExtResource("2_in")
@@ -50,7 +50,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array()
 per_rev = PackedFloat32Array(1000, 10000)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="I_turn"]
 script = ExtResource("2_in")
@@ -66,7 +66,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array()
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="I_heading"]
 script = ExtResource("2_in")
@@ -82,7 +82,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array()
 per_rev = PackedFloat32Array(360)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="I_vsi"]
 script = ExtResource("2_in")
@@ -98,7 +98,7 @@ angle_min_deg = -170
 angle_max_deg = 170
 labels = PackedFloat32Array(-2000, -1000, 0, 1000, 2000)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="I_fuel"]
 script = ExtResource("2_in")
@@ -114,7 +114,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(0, 1000, 2000, 3000)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="I_flaps"]
 script = ExtResource("2_in")
@@ -130,7 +130,7 @@ angle_min_deg = -90
 angle_max_deg = 90
 labels = PackedFloat32Array(0, 50, 100)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="I_map_0"]
 script = ExtResource("2_in")
@@ -146,7 +146,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(10, 30, 50, 70)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 46
 
 [sub_resource type="Resource" id="I_rpm_0"]
@@ -163,7 +163,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(0, 1000, 2000, 3000)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 2500
 
 [sub_resource type="Resource" id="I_cht_0"]
@@ -180,7 +180,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(0, 100, 200, 300)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 260
 
 [sub_resource type="Resource" id="I_oil_0"]
@@ -197,7 +197,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(-50, 0, 50, 100, 150)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 95
 
 [sub_resource type="Resource" id="I_oil_psi_0"]
@@ -214,7 +214,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(0, 100, 200)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="I_map_1"]
 script = ExtResource("2_in")
@@ -230,7 +230,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(10, 30, 50, 70)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 46
 
 [sub_resource type="Resource" id="I_rpm_1"]
@@ -247,7 +247,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(0, 1000, 2000, 3000)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 2500
 
 [sub_resource type="Resource" id="I_cht_1"]
@@ -264,7 +264,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(0, 100, 200, 300)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 260
 
 [sub_resource type="Resource" id="I_oil_1"]
@@ -281,7 +281,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(-50, 0, 50, 100, 150)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 95
 
 [sub_resource type="Resource" id="I_oil_psi_1"]
@@ -298,7 +298,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(0, 100, 200)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="I_map_2"]
 script = ExtResource("2_in")
@@ -314,7 +314,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(10, 30, 50, 70)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 46
 
 [sub_resource type="Resource" id="I_rpm_2"]
@@ -331,7 +331,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(0, 1000, 2000, 3000)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 2500
 
 [sub_resource type="Resource" id="I_cht_2"]
@@ -348,7 +348,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(0, 100, 200, 300)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 260
 
 [sub_resource type="Resource" id="I_oil_2"]
@@ -365,7 +365,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(-50, 0, 50, 100, 150)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 95
 
 [sub_resource type="Resource" id="I_oil_psi_2"]
@@ -382,7 +382,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(0, 100, 200)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="I_map_3"]
 script = ExtResource("2_in")
@@ -398,7 +398,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(10, 30, 50, 70)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 46
 
 [sub_resource type="Resource" id="I_rpm_3"]
@@ -415,7 +415,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(0, 1000, 2000, 3000)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 2500
 
 [sub_resource type="Resource" id="I_cht_3"]
@@ -432,7 +432,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(0, 100, 200, 300)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 260
 
 [sub_resource type="Resource" id="I_oil_3"]
@@ -449,7 +449,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(-50, 0, 50, 100, 150)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 95
 
 [sub_resource type="Resource" id="I_oil_psi_3"]
@@ -466,7 +466,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(0, 100, 200)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="I_adf"]
 script = ExtResource("2_in")
@@ -482,7 +482,7 @@ angle_min_deg = -180
 angle_max_deg = 180
 labels = PackedFloat32Array(-90, 0, 90)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 bezel = true
 
 [sub_resource type="Resource" id="I_clock"]
@@ -499,7 +499,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array()
 per_rev = PackedFloat32Array(12)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 bezel = true
 
 [sub_resource type="Resource" id="I_hyd"]
@@ -516,7 +516,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(0, 400, 800, 1200)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 1000
 bezel = true
 
@@ -534,7 +534,7 @@ angle_min_deg = -60
 angle_max_deg = 60
 labels = PackedFloat32Array()
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 bezel = true
 
 [sub_resource type="Resource" id="I_deicer"]
@@ -551,7 +551,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(0, 10, 20)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 bezel = true
 
 [sub_resource type="Resource" id="I_volts"]
@@ -568,7 +568,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(0, 20, 40)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 30
 bezel = true
 
@@ -586,7 +586,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(0, 100, 200, 300, 400, 500)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 450
 facing = Vector3(1, 0, 0)
 
@@ -604,7 +604,7 @@ angle_min_deg = -40
 angle_max_deg = 40
 labels = PackedFloat32Array()
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 facing = Vector3(1, 0, 0)
 
 [sub_resource type="Resource" id="I_carb_l"]
@@ -621,7 +621,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(-50, 0, 50, 100, 150)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 38
 facing = Vector3(1, 0, 0)
 
@@ -639,7 +639,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(0, 100, 200, 300, 400, 500)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 450
 facing = Vector3(-1, 0, 0)
 
@@ -657,7 +657,7 @@ angle_min_deg = -40
 angle_max_deg = 40
 labels = PackedFloat32Array()
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 facing = Vector3(-1, 0, 0)
 
 [sub_resource type="Resource" id="I_brake_r"]
@@ -674,7 +674,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(0, 400, 800, 1200)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 facing = Vector3(-1, 0, 0)
 
 [sub_resource type="Resource" id="I_gear_down"]
@@ -691,7 +691,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array()
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 color = Color(0.1, 1, 0.2, 1)
 
 [sub_resource type="Resource" id="I_gear_moving"]
@@ -708,7 +708,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array()
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 color = Color(1, 0.6, 0.1, 1)
 
 [sub_resource type="Resource" id="I_gear_up"]
@@ -725,7 +725,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array()
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 color = Color(1, 0.15, 0.1, 1)
 
 [sub_resource type="Resource" id="I_fat"]
@@ -742,7 +742,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(-50, -25, 0, 25, 50)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 facing = Vector3(0, 0, 1)
 
 [sub_resource type="Resource" id="I_suction"]
@@ -759,7 +759,7 @@ angle_min_deg = -135
 angle_max_deg = 135
 labels = PackedFloat32Array(0, 5, 10)
 per_rev = PackedFloat32Array()
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 5.5
 facing = Vector3(0, 0, 1)
 
@@ -778,14 +778,14 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.02
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_turbo_0"]
 script = ExtResource("3_cc")
 name = &"turbo_0"
 title = "TURBO 1"
 kind = 0
-binding = "boost"
+binding = "boost/0"
 position = Vector3(-0.106, 0.5255, -4.86)
 travel_axis = Vector3(0, 0, -1)
 travel_m = 0.05
@@ -795,7 +795,7 @@ steps = 0
 rate = 2.5
 pick_radius_m = 0.018
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_prop_0"]
 script = ExtResource("3_cc")
@@ -812,7 +812,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.018
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_mixture_0"]
 script = ExtResource("3_cc")
@@ -829,7 +829,7 @@ steps = 3
 rate = 0.25
 pick_radius_m = 0.018
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_throttle_1"]
 script = ExtResource("3_cc")
@@ -846,14 +846,14 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.02
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_turbo_1"]
 script = ExtResource("3_cc")
 name = &"turbo_1"
 title = "TURBO 2"
 kind = 0
-binding = "boost"
+binding = "boost/1"
 position = Vector3(-0.0358, 0.5255, -4.86)
 travel_axis = Vector3(0, 0, -1)
 travel_m = 0.05
@@ -863,7 +863,7 @@ steps = 0
 rate = 2.5
 pick_radius_m = 0.018
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_prop_1"]
 script = ExtResource("3_cc")
@@ -880,7 +880,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.018
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_mixture_1"]
 script = ExtResource("3_cc")
@@ -897,7 +897,7 @@ steps = 3
 rate = 0.25
 pick_radius_m = 0.018
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_throttle_2"]
 script = ExtResource("3_cc")
@@ -914,14 +914,14 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.02
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_turbo_2"]
 script = ExtResource("3_cc")
 name = &"turbo_2"
 title = "TURBO 3"
 kind = 0
-binding = "boost"
+binding = "boost/2"
 position = Vector3(0.0358, 0.5255, -4.86)
 travel_axis = Vector3(0, 0, -1)
 travel_m = 0.05
@@ -931,7 +931,7 @@ steps = 0
 rate = 2.5
 pick_radius_m = 0.018
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_prop_2"]
 script = ExtResource("3_cc")
@@ -948,7 +948,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.018
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_mixture_2"]
 script = ExtResource("3_cc")
@@ -965,7 +965,7 @@ steps = 3
 rate = 0.25
 pick_radius_m = 0.018
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_throttle_3"]
 script = ExtResource("3_cc")
@@ -982,14 +982,14 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.02
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_turbo_3"]
 script = ExtResource("3_cc")
 name = &"turbo_3"
 title = "TURBO 4"
 kind = 0
-binding = "boost"
+binding = "boost/3"
 position = Vector3(0.1073, 0.5255, -4.86)
 travel_axis = Vector3(0, 0, -1)
 travel_m = 0.05
@@ -999,7 +999,7 @@ steps = 0
 rate = 2.5
 pick_radius_m = 0.018
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_prop_3"]
 script = ExtResource("3_cc")
@@ -1016,7 +1016,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.018
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_mixture_3"]
 script = ExtResource("3_cc")
@@ -1033,7 +1033,7 @@ steps = 3
 rate = 0.25
 pick_radius_m = 0.018
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_ignition_0"]
 script = ExtResource("3_cc")
@@ -1050,7 +1050,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.022
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_starter_0"]
 script = ExtResource("3_cc")
@@ -1067,7 +1067,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.022
 color = Color(0.1, 0.1, 0.4, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_cowl_0"]
 script = ExtResource("3_cc")
@@ -1084,7 +1084,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.022
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_feather_0"]
 script = ExtResource("3_cc")
@@ -1101,7 +1101,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.022
 color = Color(0.7, 0.05, 0.05, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_ignition_1"]
 script = ExtResource("3_cc")
@@ -1118,7 +1118,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.022
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_starter_1"]
 script = ExtResource("3_cc")
@@ -1135,7 +1135,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.022
 color = Color(0.1, 0.1, 0.4, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_cowl_1"]
 script = ExtResource("3_cc")
@@ -1152,7 +1152,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.022
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_feather_1"]
 script = ExtResource("3_cc")
@@ -1169,7 +1169,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.022
 color = Color(0.7, 0.05, 0.05, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_ignition_2"]
 script = ExtResource("3_cc")
@@ -1186,7 +1186,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.022
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_starter_2"]
 script = ExtResource("3_cc")
@@ -1203,7 +1203,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.022
 color = Color(0.1, 0.1, 0.4, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_cowl_2"]
 script = ExtResource("3_cc")
@@ -1220,7 +1220,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.022
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_feather_2"]
 script = ExtResource("3_cc")
@@ -1237,7 +1237,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.022
 color = Color(0.7, 0.05, 0.05, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_ignition_3"]
 script = ExtResource("3_cc")
@@ -1254,7 +1254,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.022
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_starter_3"]
 script = ExtResource("3_cc")
@@ -1271,7 +1271,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.022
 color = Color(0.1, 0.1, 0.4, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_cowl_3"]
 script = ExtResource("3_cc")
@@ -1288,7 +1288,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.022
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_feather_3"]
 script = ExtResource("3_cc")
@@ -1305,7 +1305,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.022
 color = Color(0.7, 0.05, 0.05, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_gear"]
 script = ExtResource("3_cc")
@@ -1322,7 +1322,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.022
 color = Color(0.6, 0.6, 0.6, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_flaps"]
 script = ExtResource("3_cc")
@@ -1339,7 +1339,7 @@ steps = 0
 rate = 0.07
 pick_radius_m = 0.022
 color = Color(0.6, 0.6, 0.6, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_parking_brake"]
 script = ExtResource("3_cc")
@@ -1356,7 +1356,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.022
 color = Color(0.6, 0.1, 0.1, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_tailwheel_lock"]
 script = ExtResource("3_cc")
@@ -1373,7 +1373,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.022
 color = Color(0.15, 0.15, 0.15, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [sub_resource type="Resource" id="C_elevator_trim"]
 script = ExtResource("3_cc")
@@ -1390,7 +1390,7 @@ steps = 0
 rate = 0.25
 pick_radius_m = 0.06
 color = Color(0.08, 0.08, 0.08, 1)
-source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [resource]
 script = ExtResource("1_cd")
@@ -1403,5 +1403,5 @@ pedestal_center = Vector3(0, 0.34, -5.26)
 pedestal_size = Vector3(0.3, 0.12, 0.3)
 frames = PackedVector4Array()
 frame_colors = PackedColorArray()
-source = "Układ kokpitu samolotu testowego (tools/gen_cockpit.py). Rozmieszczenie uproszczone, HIST-TODO: układ tablicy B-17G."
-hist_todo = PackedStringArray("Rozmieszczenie przyrządów i dźwigni według zdjęć tablicy B-17G")
+source = "Układ kokpitu samolotu testowego (tools/gen_cockpit.py). Rozmieszczenie uproszczone, HIST-TODO: układ tablicy B-17F."
+hist_todo = PackedStringArray("Rozmieszczenie przyrządów i dźwigni według zdjęć tablicy B-17F")

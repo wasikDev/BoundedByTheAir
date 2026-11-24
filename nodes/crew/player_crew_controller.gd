@@ -253,6 +253,6 @@ static func _value_text(c: CockpitControlData, v: float) -> String:
 		return ["ODCIĘTA", "AUTO-LEAN", "AUTO-RICH"][clampi(roundi(v), 0, 2)]
 	if c.kind == CockpitControlData.Kind.TOGGLE or c.kind == CockpitControlData.Kind.BUTTON:
 		return "WŁ" if v > 0.5 else "WYŁ"
-	if c.binding == "boost":
+	if c.binding.begins_with("boost"):
 		return "%.1f" % v
 	return "%.0f%%" % (v * 100.0) if c.min_value >= 0.0 else "%+.2f" % v

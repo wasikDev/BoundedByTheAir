@@ -24,7 +24,7 @@ var model: CockpitModel
 
 ## Kolumny wolantów (podstawa na podeście pilota) i pedałów, układ samolotu.
 ## Piasta wolantu ~0.48 m pod okiem pilota i ~0.5 m przed nim.
-## HIST-TODO: wymiary wolantu i skoki sterów wg instrukcji B-17G.
+## HIST-TODO: wymiary wolantu i skoki sterów wg instrukcji B-17F.
 const YOKE_X: Array[float] = [-0.45, 0.45]
 const YOKE_BASE: Vector3 = Vector3(0.0, CockpitCabin.DECK_Y, -5.25)
 const YOKE_HEIGHT: float = 0.80
@@ -67,7 +67,7 @@ func build(p_data: CockpitData, interior: InteriorData = null) -> void:
 		_control_nodes.append(_build_control(c))
 
 
-## Pulpit B-17G między pilotami: wyższy stopień (przepustnice) przy tablicy,
+## Pulpit B-17F między pilotami: wyższy stopień (przepustnice) przy tablicy,
 ## niższy (obroty, mieszanka, pokrętło turbo) bliżej pilotów, korpus do podłogi
 ## przejścia. Wymiary górnego stopnia z CockpitData.pedestal_*.
 func _build_pedestal() -> void:

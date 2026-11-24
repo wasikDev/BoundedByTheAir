@@ -77,7 +77,7 @@ static func build(parent: Node3D, interior: InteriorData) -> Node3D:
 ## Boczne panele przy burtach (jednostki modelu): tabliczki nad tarczami
 ## i nad bezpiecznikami, skrzynka interkomu z przełącznikiem i regulator
 ## tlenu za tablicą przyrządów bocznych. Tarcze dokłada Cockpit.
-## HIST-TODO: rozmieszczenie wg AN 01-20EG-1.
+## HIST-TODO: rozmieszczenie wg AN 01-20EF-1 (B-17F).
 static func _side_panels(root: Node3D) -> void:
 	var cream: Color = Color(0.86, 0.83, 0.7)
 	var box_mat: StandardMaterial3D = _paint(Color(0.035, 0.035, 0.033), 0.85)
@@ -124,7 +124,7 @@ static func _side_panels(root: Node3D) -> void:
 ## Pulpit między pilotami (jednostki modelu): opisy i skale przepustnic,
 ## turbo, obrotów i mieszanki, numery silników, blokada przepustnic,
 ## panel autopilota na tylnej części wierzchu i lampka nad pulpitem.
-## HIST-TODO: dokładne napisy i rozmieszczenie wg AN 01-20EG-1.
+## HIST-TODO: dokładne napisy i rozmieszczenie wg AN 01-20EF-1 (B-17F).
 static func _pedestal(root: Node3D) -> void:
 	var up: Basis = Basis(Vector3.RIGHT, -PI * 0.5)
 	var cream: Color = Color(0.86, 0.83, 0.7)

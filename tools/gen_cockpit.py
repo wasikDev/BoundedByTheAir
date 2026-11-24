@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Generuje układ kokpitu samolotu testowego (data/aircraft/testbox/cockpit.tres):
 przyrządy na tablicy przed pilotami i elementy sterujące na pulpicie.
-Układ uproszczony względem B-17G (grupy jak w oryginale: pilot - przyrządy
+Układ uproszczony względem B-17F (grupy jak w oryginale: pilot - przyrządy
 lotu, środek - silniki, drugi pilot - temperatury, paliwo, klapy, podwozie).
 Uruchom z katalogu repo: python3 tools/gen_cockpit.py
 """
@@ -13,7 +13,7 @@ PANEL_Z = -5.44
 # tablicy ~0.72 m w układzie samolotu); współrzędne y poniżej są względem
 # dawnego środka tablicy, przesunięcie dodaje PANEL_DY.
 PANEL_DY = 0.26
-SRC = 'source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."'
+SRC = 'source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."'
 
 
 def fmt(v):
@@ -104,7 +104,7 @@ for i in range(4):
     G(f"oil_psi/{i}", f"PSI {i + 1}", f"oil_psi/{i}", *PSI_XY[i], lo=0, hi=200, labels=(0, 100, 200))
 # Środkowa część tablicy (zamiast radiostacji modelu): radiokompas, zegar,
 # hydraulika, wskaźnik kursu bombardiera (PDI), odladzanie, woltomierz.
-# HIST-TODO: dokładny układ wg AN 01-20EG-1.
+# HIST-TODO: dokładny układ wg AN 01-20EF-1 (B-17F).
 CENTER = dict(bezel=True)
 G("adf", "RADIO COMPASS", "adf_rel_deg", 0.0, 1.40, 0.075, lo=-180, hi=180, a0=-180, a1=180, labels=(-90, 0, 90), **CENTER)
 G("clock", "", "clock_h", -0.175, 1.41, 0.05, style=WRAP, per_rev=(12,), **CENTER)
@@ -115,7 +115,7 @@ G("volts", "VOLTS", "volts", 0.165, 1.245, 0.045, lo=0, hi=40, labels=(0, 20, 40
 # Boczne panele przy burtach (pionowa płyta, tarcze zwrócone do środka):
 # tlen (ciśnienie i mrugacz przepływu) dla każdego pilota, temperatura
 # powietrza gaźnika (pilot) i ciśnienie hamulców (drugi pilot).
-# HIST-TODO: dokładny układ paneli bocznych wg AN 01-20EG-1.
+# HIST-TODO: dokładny układ paneli bocznych wg AN 01-20EF-1 (B-17F).
 SIDE_X, SIDE_Y, SIDE_R = 1.241, 1.151, 0.0437
 for sx, side, third in [(-1, "l", ("carb", "CARB °C", "carb_air_c", dict(lo=-50, hi=150, labels=(-50, 0, 50, 100, 150), red=38))),
                         (1, "r", ("brake", "BRAKE PSI", "hyd_psi", dict(lo=0, hi=1200, labels=(0, 400, 800, 1200))))]:
@@ -139,14 +139,14 @@ G("suction", "SUCTION", "suction_inhg", 0.232, 2.74, 0.069, mz=-1.175, lo=0, hi=
 
 # Dźwignie pulpitu w miejscach dźwigni modelu (nazwy jak w CockpitModel.LEVER_PARTS):
 # przepustnice na wierzchu pulpitu (do przodu = więcej), dźwignie turbo przy
-# tablicy (wszystkie cztery ustawiają wspólny regulator doładowania B-17G),
+# tablicy (B-17F: osobna dźwignia turbo dla każdego silnika; B-17G miał jedno pokrętło),
 # obroty i mieszanka na tylnej ścianie pulpitu (do góry = więcej / bogata).
 THR_X = [-0.135, -0.045, 0.045, 0.135]
 TURBO_X = [-0.163, -0.055, 0.055, 0.165]
 PROP_X = [-0.147, -0.045, 0.045, 0.147]
 for i in range(4):
     ctrl(f"throttle_{i}", f"GAZ {i + 1}", LEVER, f"throttle/{i}", M(THR_X[i], 1.12, -0.45), travel=0.1, r=0.02)
-    ctrl(f"turbo_{i}", f"TURBO {i + 1}", LEVER, "boost", M(TURBO_X[i], 1.27, -0.65), travel=0.05, lo=0, hi=10, rate=2.5, r=0.018)
+    ctrl(f"turbo_{i}", f"TURBO {i + 1}", LEVER, f"boost/{i}", M(TURBO_X[i], 1.27, -0.65), travel=0.05, lo=0, hi=10, rate=2.5, r=0.018)
     ctrl(f"prop_{i}", f"OBR {i + 1}", LEVER, f"prop_lever/{i}", M(PROP_X[i], 0.78, 0.145), axis=(0, 1, 0), travel=0.06, r=0.018)
     ctrl(f"mixture_{i}", f"MIESZ {i + 1}", LEVER, f"mixture/{i}", M(PROP_X[i], 0.54, 0.31), axis=(0, 1, 0), travel=0.05, lo=0, hi=2, steps=3, r=0.018)
 # Przełączniki na tablicy: dolny rząd (iskrowniki, rozruszniki, osłony
@@ -179,8 +179,8 @@ out += ['[resource]', 'script = ExtResource("1_cd")',
         f'pedestal_center = {v3((0, Q_TOP - 0.06, Q_Z))}', 'pedestal_size = Vector3(0.3, 0.12, 0.3)',
         'frames = PackedVector4Array(' + ", ".join(", ".join(fmt(v) for v in (f[0], f[1] + PANEL_DY, f[2], f[3])) for f in frames) + ')',
         'frame_colors = PackedColorArray(' + ", ".join(", ".join(fmt(v) for v in f[4]) + ", 1" for f in frames) + ')',
-        'source = "Układ kokpitu samolotu testowego (tools/gen_cockpit.py). Rozmieszczenie uproszczone, HIST-TODO: układ tablicy B-17G."',
-        'hist_todo = PackedStringArray("Rozmieszczenie przyrządów i dźwigni według zdjęć tablicy B-17G")', ""]
+        'source = "Układ kokpitu samolotu testowego (tools/gen_cockpit.py). Rozmieszczenie uproszczone, HIST-TODO: układ tablicy B-17F."',
+        'hist_todo = PackedStringArray("Rozmieszczenie przyrządów i dźwigni według zdjęć tablicy B-17F")', ""]
 with open(os.path.join(ROOT, "data/aircraft/testbox/cockpit.tres"), "w") as f:
     f.write("\n".join(out))
 print(len(inst_ids), "przyrządów,", len(ctrl_ids), "elementów")
