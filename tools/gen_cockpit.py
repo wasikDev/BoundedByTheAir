@@ -149,7 +149,7 @@ ctrl("gear", "PODWOZIE", TOGGLE, "gear_down", M(0.75, ROW), color=(0.6, 0.6, 0.6
 ctrl("flaps", "KLAPY", ROCKER, "flaps", M(0.85, ROW), rate=0.07, color=(0.6, 0.6, 0.6))
 ctrl("parking_brake", "POSTOJ.", TOGGLE, "parking_brake", M(-0.45, 1.50), color=(0.6, 0.1, 0.1))
 ctrl("tailwheel_lock", "KÓŁKO", TOGGLE, "tailwheel_lock", M(-0.38, 1.50))
-ctrl("elevator_trim", "TRYM SW", KNOB, "elevator_trim", M(-0.25, 0.62, -0.30), lo=-1, hi=1, color=(0.3, 0.2, 0.1), r=0.03)
+ctrl("elevator_trim", "TRYM SW", KNOB, "elevator_trim", M(-0.27, 0.62, -0.30), lo=-1, hi=1, color=(0.08, 0.08, 0.08), r=0.06)
 Q_TOP, Q_Z = 0.40, -5.26
 
 load_steps = 4 + len(subs)

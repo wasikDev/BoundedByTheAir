@@ -475,6 +475,26 @@ func _build_control(c: CockpitControlData) -> Node3D:
 	m.emission = Color(0.9, 0.8, 0.3)
 	var mi: MeshInstance3D = MeshInstance3D.new()
 	match c.kind:
+		CockpitControlData.Kind.KNOB when c.binding == "elevator_trim":
+			# Koło trymera steru wysokości z boku pulpitu (oś poprzeczna).
+			var wheel: CylinderMesh = CylinderMesh.new()
+			wheel.top_radius = 0.06
+			wheel.bottom_radius = 0.06
+			wheel.height = 0.016
+			wheel.radial_segments = 24
+			mi.mesh = wheel
+			mi.rotation = Vector3(0.0, 0.0, PI * 0.5)
+			mi.position.x = -0.012
+			for k: int in 12:
+				var rib: MeshInstance3D = MeshInstance3D.new()
+				var rb: BoxMesh = BoxMesh.new()
+				rb.size = Vector3(0.006, 0.02, 0.006)
+				rib.mesh = rb
+				var a: float = TAU * k / 12.0
+				rib.position = Vector3(sin(a) * 0.061, 0.0, cos(a) * 0.061)
+				rib.rotation.y = a
+				rib.material_override = m
+				mi.add_child(rib)
 		CockpitControlData.Kind.BUTTON, CockpitControlData.Kind.KNOB:
 			var cy: CylinderMesh = CylinderMesh.new()
 			cy.top_radius = 0.012
@@ -550,6 +570,8 @@ func _update_control(c: CockpitControlData, node: Node3D, v: float, is_hovered: 
 			node.position = c.position + c.travel_axis.normalized() * (t - 0.5) * c.travel_m
 		CockpitControlData.Kind.TOGGLE, CockpitControlData.Kind.ROCKER:
 			handle.rotation.x = lerpf(0.5, -0.5, clampf(t, 0.0, 1.0))
+		CockpitControlData.Kind.KNOB when c.binding == "elevator_trim":
+			handle.rotation = Vector3(lerpf(-6.0, 6.0, clampf(t, 0.0, 1.0)), 0.0, PI * 0.5)
 		CockpitControlData.Kind.KNOB:
 			handle.rotation = Vector3(PI * 0.5, lerpf(-2.4, 2.4, clampf(t, 0.0, 1.0)), 0.0)
 

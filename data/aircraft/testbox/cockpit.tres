@@ -1276,15 +1276,15 @@ name = &"elevator_trim"
 title = "TRYM SW"
 kind = 3
 binding = "elevator_trim"
-position = Vector3(-0.1625, 0.103, -4.6325)
+position = Vector3(-0.1755, 0.103, -4.6325)
 travel_axis = Vector3(0, 0, -1)
 travel_m = 0.12
 min_value = -1
 max_value = 1
 steps = 0
 rate = 0.25
-pick_radius_m = 0.03
-color = Color(0.3, 0.2, 0.1, 1)
+pick_radius_m = 0.06
+color = Color(0.08, 0.08, 0.08, 1)
 source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17G."
 
 [resource]

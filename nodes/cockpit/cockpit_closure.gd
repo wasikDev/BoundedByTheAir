@@ -69,7 +69,144 @@ static func build(parent: Node3D, interior: InteriorData) -> Node3D:
 		_rear_ring(root, interior)
 		_nose_top(root, interior)
 	_center_panel(root)
+	_pedestal(root)
 	return root
+
+
+## Pulpit między pilotami (jednostki modelu): opisy i skale przepustnic,
+## turbo, obrotów i mieszanki, numery silników, blokada przepustnic,
+## panel autopilota na tylnej części wierzchu i lampka nad pulpitem.
+## HIST-TODO: dokładne napisy i rozmieszczenie wg AN 01-20EG-1.
+static func _pedestal(root: Node3D) -> void:
+	var up: Basis = Basis(Vector3.RIGHT, -PI * 0.5)
+	var cream: Color = Color(0.86, 0.83, 0.7)
+	var top_y: float = 0.992
+	var marks: SurfaceTool = _begin()
+	# Wierzch: przepustnice (szczeliny wzdłuż z, do przodu = OPEN).
+	var thr_x: Array[float] = [-0.135, -0.045, 0.045, 0.135]
+	for i: int in 4:
+		_text(root, str(i + 1), _a(Vector3(thr_x[i], top_y, 0.04)), up, 0.026, cream)
+	for k: int in 6:
+		var z: float = lerpf(-0.42, -0.08, k / 5.0)
+		var w: float = 0.03 if k % 5 == 0 else 0.016
+		for sx: float in [-1.0, 1.0]:
+			_flat_mark(marks, Vector3(sx * 0.205, top_y, z), w, 0.004)
+	_text(root, "OPEN", _a(Vector3(0.205, top_y, -0.39)), up, 0.02, cream)
+	_text(root, "CLOSED", _a(Vector3(0.205, top_y, -0.05)), up, 0.02, cream)
+	# Turbo: skala 0..8 obok prowadnic, z przodu pulpitu.
+	var turbo_y: float = 1.162
+	for k: int in 9:
+		var z: float = lerpf(-0.725, -0.585, k / 8.0)
+		_flat_mark(marks, Vector3(0.232, turbo_y, z), 0.022 if k % 2 == 0 else 0.012, 0.003)
+		if k % 4 == 0:
+			_text(root, str(8 - k), _a(Vector3(0.262, turbo_y, z)), up, 0.016, cream)
+	_text(root, "TURBO BOOST", _a(Vector3(0.0, turbo_y, -0.548)), up, 0.018, cream)
+	# Tylna ściana: obroty (wyżej) i mieszanka (niżej), skale i opisy.
+	var back: float = 0.236
+	for k: int in 5:
+		var y: float = lerpf(0.60, 0.80, k / 4.0)
+		_mark(marks, Vector3(-0.205, y, back), 0.02 if k % 2 == 0 else 0.011, 0.003)
+	_text(root, "PROP", _a(Vector3(-0.205, 0.875, back)), Basis(), 0.016, cream)
+	_text(root, "INCREASE", _a(Vector3(-0.205, 0.83, back)), Basis(), 0.016, cream)
+	_text(root, "DECREASE", _a(Vector3(-0.205, 0.575, back)), Basis(), 0.016, cream)
+	for row: Array in [["AUTO RICH", 0.565], ["AUTO LEAN", 0.505], ["IDLE CUT-OFF", 0.445]]:
+		_mark(marks, Vector3(0.205, row[1], back), 0.02, 0.003)
+		_text(root, row[0], _a(Vector3(0.205, row[1] - 0.022, back)), Basis(), 0.013, cream)
+	_text(root, "MIXTURE", _a(Vector3(0.0, 0.385, back + 0.06)), Basis(), 0.02, cream)
+	_commit(root, marks, _paint(cream, 0.6), "PedestalMarks")
+	# Blokada przepustnic: mała dźwignia z czerwoną gałką z prawej strony wierzchu.
+	var steel: StandardMaterial3D = _paint(Color(0.55, 0.56, 0.55), 0.35, 0.8)
+	var lock: Node3D = Node3D.new()
+	lock.name = "ThrottleLock"
+	lock.position = _a(Vector3(0.27, 0.92, -0.18))
+	lock.rotation.x = -0.5
+	root.add_child(lock)
+	_part(lock, _cyl(0.005, 0.07), Vector3(0, 0.035, 0), steel)
+	_part(lock, _sphere(0.011), Vector3(0, 0.072, 0), _paint(Color(0.55, 0.06, 0.05), 0.4))
+	_text(root, "LOCK", _a(Vector3(0.275, 0.86, -0.05)), Basis(Vector3.UP, PI * 0.5), 0.014, cream)
+	# Panel autopilota C-1 na tylnej części wierzchu (opadająca płyta).
+	var ap: Node3D = Node3D.new()
+	ap.name = "AutopilotPanel"
+	ap.position = _a(Vector3(0.0, 0.94, 0.16))
+	ap.rotation.x = -0.9
+	root.add_child(ap)
+	var ap_mat: StandardMaterial3D = _paint(Color(0.025, 0.025, 0.024), 0.95)
+	ap_mat.metallic_specular = 0.1
+	_part(ap, _box(Vector3(0.2, 0.075, 0.008)), Vector3.ZERO, ap_mat)
+	var knob: StandardMaterial3D = _paint(Color(0.06, 0.06, 0.06), 0.45, 0.2)
+	for k: int in 3:
+		var kx: float = (k - 1) * 0.055
+		var kn: MeshInstance3D = _part(ap, _cyl(0.011, 0.012), Vector3(kx, -0.008, 0.008), knob)
+		kn.rotation.x = PI * 0.5
+		_part(ap, _box(Vector3(0.002, 0.008, 0.002)), Vector3(kx, 0.0, 0.0145), _paint(cream, 0.6))
+		_text(ap, ["AIL", "RUD", "ELEV"][k], Vector3(kx, 0.022, 0.0045), Basis(), 0.011, cream)
+	_text(ap, "AUTOPILOT", Vector3(0.0, -0.03, 0.0045), Basis(), 0.012, cream)
+	# Lampka nad pulpitem: dzienne doświetlenie ciemnego wnętrza kabiny.
+	var light: OmniLight3D = OmniLight3D.new()
+	light.position = _a(Vector3(0.0, 1.9, -0.2))
+	light.omni_range = 1.4
+	light.light_energy = 0.35
+	light.light_color = Color(1.0, 0.95, 0.85)
+	root.add_child(light)
+
+
+static func _flat_mark(st: SurfaceTool, c: Vector3, w: float, h: float) -> void:
+	_quad(st, _a(c + Vector3(-w * 0.5, 0.0, -h * 0.5)), _a(c + Vector3(w * 0.5, 0.0, -h * 0.5)),
+			_a(c + Vector3(w * 0.5, 0.0, h * 0.5)), _a(c + Vector3(-w * 0.5, 0.0, h * 0.5)))
+
+
+static func _mark(st: SurfaceTool, c: Vector3, w: float, h: float) -> void:
+	_quad(st, _a(c + Vector3(-w * 0.5, -h * 0.5, 0.0)), _a(c + Vector3(w * 0.5, -h * 0.5, 0.0)),
+			_a(c + Vector3(w * 0.5, h * 0.5, 0.0)), _a(c + Vector3(-w * 0.5, h * 0.5, 0.0)))
+
+
+## Napis (wysokość liter w metrach) zwrócony w kierunku +z bazy `basis`.
+static func _text(parent: Node3D, s: String, pos: Vector3, basis: Basis, height: float, col: Color) -> Label3D:
+	var l: Label3D = Label3D.new()
+	l.text = s
+	l.font_size = 48
+	l.pixel_size = height * CockpitModel.SCALE / 34.0
+	l.modulate = col
+	l.outline_size = 0
+	l.double_sided = false
+	l.transform = Transform3D(basis, pos)
+	l.position += basis.z * 0.0015
+	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	parent.add_child(l)
+	return l
+
+
+static func _part(parent: Node3D, mesh: Mesh, pos: Vector3, mat: Material) -> MeshInstance3D:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	parent.add_child(mi)
+	return mi
+
+
+static func _cyl(r: float, h: float) -> CylinderMesh:
+	var m: CylinderMesh = CylinderMesh.new()
+	m.top_radius = r
+	m.bottom_radius = r
+	m.height = h
+	m.radial_segments = 12
+	return m
+
+
+static func _sphere(r: float) -> SphereMesh:
+	var m: SphereMesh = SphereMesh.new()
+	m.radius = r
+	m.height = 2.0 * r
+	m.radial_segments = 12
+	m.rings = 6
+	return m
+
+
+static func _box(size: Vector3) -> BoxMesh:
+	var m: BoxMesh = BoxMesh.new()
+	m.size = size
+	return m
 
 
 ## Środkowa płyta tablicy między pilotami (w miejscu radiostacji modelu):

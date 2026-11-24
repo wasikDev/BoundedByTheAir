@@ -72,13 +72,34 @@ func _initialize() -> void:
 			c.look_yaw = 0.0
 			c.look_pitch = -0.42
 			Input.action_press(&"zoom_view")],
-		[281, "03f_center_panel", func() -> void:
+		[286, "03f_center_panel", func() -> void:
 			var c: CrewMember = _scene.get("crew")
 			c.stand_up()
 			c.position = Vector3(0.0, 0.62, -4.6)
 			c.look_yaw = 0.0
 			c.look_pitch = -0.62],
-		[300, "04_exterior", func() -> void:
+		[296, "03g_pedestal_top", func() -> void:
+			# Kamera wolna (bez postaci): za pulpitem, patrzy w dół na tylną ścianę.
+			var p: PlayerCrewController = _scene.get("player")
+			p.set_process(false)
+			var cam: Camera3D = p.camera
+			cam.fov = 50.0
+			var local: Transform3D = Transform3D(Basis.from_euler(Vector3(-0.75, 0.0, 0.0)), Vector3(0.0, 0.85, -3.95))
+			cam.top_level = false
+			cam.reparent(p.aircraft, false)
+			cam.transform = local],
+		[306, "03h_pedestal_side", func() -> void:
+			var pl: PlayerCrewController = _scene.get("player")
+			pl.camera.reparent(_scene, false)
+			pl.camera.top_level = true
+			pl.set_process(true)
+			var c: CrewMember = _scene.get("crew")
+			c.stand_up()
+			c.position = Vector3(-0.53, 0.6, -4.2)
+			c.try_sit()
+			c.look_yaw = -0.75
+			c.look_pitch = -0.75],
+		[318, "04_exterior", func() -> void:
 			var p: PlayerCrewController = _scene.get("player")
 			Input.action_release(&"zoom_view")
 			(_scene.get("overlay") as Label).visible = true
