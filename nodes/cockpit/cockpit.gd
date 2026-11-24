@@ -270,9 +270,13 @@ func _build_instrument(inst: InstrumentData) -> Array:
 				_label(root, _num(v), Vector3(sin(a), cos(a), 0.0) * 0.68 * r + Vector3(0, 0, 0.004), 0.0095)
 			nodes.append(_needle(root, r * 0.85, 0.0035, Color(0.95, 0.95, 0.9)))
 		InstrumentData.Style.WRAP:
-			for k: int in 10:
-				var a2: float = TAU * k / 10.0
-				_label(root, str(k), Vector3(sin(a2), cos(a2), 0.0) * 0.68 * r + Vector3(0, 0, 0.004), 0.0095)
+			var texts: PackedStringArray = inst.dial_texts
+			if texts.is_empty():
+				for k: int in 10:
+					texts.append(str(k))
+			for k: int in texts.size():
+				var a2: float = TAU * k / texts.size()
+				_label(root, texts[k], Vector3(sin(a2), cos(a2), 0.0) * 0.68 * r + Vector3(0, 0, 0.004), 0.0095)
 			for j: int in inst.per_rev.size():
 				nodes.append(_needle(root, r * (0.85 - 0.3 * j), 0.0035 + 0.002 * j, Color(0.95, 0.95, 0.9)))
 		InstrumentData.Style.ATTITUDE:
@@ -333,7 +337,7 @@ func _marks_mesh(inst: InstrumentData) -> MeshInstance3D:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var r: float = inst.radius_m
-	var n: int = 10 if inst.style != InstrumentData.Style.WRAP else 50
+	var n: int = 10 if inst.style != InstrumentData.Style.WRAP else (5 * inst.dial_texts.size() if not inst.dial_texts.is_empty() else 50)
 	for k: int in n + 1:
 		var a: float
 		if inst.style == InstrumentData.Style.WRAP:

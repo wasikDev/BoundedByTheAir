@@ -64,6 +64,8 @@ func _ready() -> void:
 				cockpit = Cockpit.new()
 				cockpit.build(aircraft_data.cockpit, aircraft_data.interior)
 				_interior_visual.add_child(cockpit)
+				if aircraft_data.interior.station_index(&"navigator") >= 0:
+					NavigatorStation.build(_interior_visual, aircraft_data.interior, aircraft_data.cockpit)
 				var model: Node = visual.get_node_or_null("Exterior/Model")
 				if model != null:
 					CockpitCabin.apply_exterior_cutaway(model)

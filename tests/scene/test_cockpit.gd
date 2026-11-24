@@ -85,3 +85,25 @@ func test_interior_shell_and_radio_station() -> void:
 	# Poszycie obejmuje ściany kolizyjne na wysokości barków w części burtowej.
 	assert_float(interior.shell_point(6.5, PI * 0.5).x).is_greater(1.0)
 	assert_int(interior.station_index(&"radio")).is_greater(1)
+
+
+func test_navigator_station_in_nose() -> void:
+	var interior: InteriorData = _aircraft.aircraft_data.interior
+	var ns: NavigatorStation = _aircraft.find_child("NavigatorStation", true, false) as NavigatorStation
+	assert_object(ns).is_not_null()
+	assert_object(ns.table_light).is_not_null()
+	for n: String in ["TableTop", "Map", "SeatCushion", "NavPanel", "Astrodome", "SextantA10", "DriftColumn",
+			"RadioCompassBox", "InterphoneBox", "OxygenRegulator", "CheekGunL", "CheekGunR", "DeckFrontWall"]:
+		assert_object(ns.find_child(n, true, false)).override_failure_message("brak " + n).is_not_null()
+	# Tarcze nawigatora są w kokpicie (żywe) i zwrócone do oka nawigatora.
+	var i: int = interior.station_index(&"navigator")
+	var eye: Vector3 = interior.station_positions[i] + Vector3(0.0, CrewMember.EYE_HEIGHT, 0.0)
+	var names: Array[String] = []
+	for inst: InstrumentData in _aircraft.cockpit.data.instruments:
+		if String(inst.name).begins_with("nav_"):
+			names.append(String(inst.name))
+			assert_float(inst.facing.normalized().dot((eye - inst.position).normalized())).is_greater(0.4)
+			# Przed podłogą kokpitu albo poniżej niej (nie przebijają pokładu pilotów).
+			assert_bool(inst.position.z < NavigatorStation.DECK_FRONT_Z or inst.position.y < NavigatorStation.DECK_Y).is_true()
+	for n2: String in ["nav_ias", "nav_alt", "nav_compass", "nav_adf", "nav_clock", "nav_fat", "nav_magnetic", "nav_o2_psi"]:
+		assert_array(names).contains([n2])
