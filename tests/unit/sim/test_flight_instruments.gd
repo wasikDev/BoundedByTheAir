@@ -70,3 +70,41 @@ func test_control_paths_round_trip() -> void:
 	c.set_value("boost", 6.5)
 	assert_float(c.engines[3].boost).is_equal(6.5)
 	assert_bool(is_nan(c.get_value("nonsense"))).is_true()
+
+
+func test_radio_compass_points_to_beacon() -> void:
+	var fm: FlightModel = _fm()  # kurs 90 (na wschód, +X)
+	var fi: FlightInstruments = FlightInstruments.new()
+	var p: DVec3 = fm.state.position
+	fi.beacon_x = p.x + 20000.0
+	fi.beacon_z = p.z
+	fi.step(DT, fm)
+	assert_float(fi.get_value(&"adf_rel_deg")).is_equal_approx(0.0, 0.5)
+	# Radiolatarnia na północy (-Z): przy kursie 90 namiar względny 270.
+	fi.beacon_x = p.x
+	fi.beacon_z = p.z - 20000.0
+	fi.step(DT, fm)
+	assert_float(fi.get_value(&"adf_rel_deg")).is_equal_approx(-90.0, 0.5)
+
+
+func test_navigator_clock_and_magnetic_compass() -> void:
+	var fm: FlightModel = _fm()
+	var fi: FlightInstruments = FlightInstruments.new()
+	fi.clock_start_h = 9.5
+	for i: int in 600:
+		fi.step(DT, fm)
+	assert_float(fi.get_value(&"clock_h")).is_equal_approx(9.5 + 10.0 / 3600.0, 1e-4)
+	assert_float(fi.get_value(&"mag_heading_deg")).is_equal_approx(90.0, 1.0)
+
+
+func test_oxygen_flow_only_above_10000_ft() -> void:
+	var fm: FlightModel = _fm()  # 3000 m < 10 000 ft
+	var fi: FlightInstruments = FlightInstruments.new()
+	fi.step(DT, fm)
+	assert_float(fi.get_value(&"o2_flow_lamp")).is_equal(0.0)
+	assert_float(fi.get_value(&"oxygen_psi")).is_equal(400.0)
+	fm.reset_level(7000.0, 90.0, 0.0)
+	var fi2: FlightInstruments = FlightInstruments.new()
+	fi2.step(DT, fm)
+	assert_float(fi2.get_value(&"o2_flow_lamp")).is_equal(1.0)
+	assert_float(fi2.get_value(&"oxygen_psi")).is_less(400.0)

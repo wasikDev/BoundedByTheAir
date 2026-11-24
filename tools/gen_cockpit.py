@@ -31,13 +31,15 @@ def arr(vals):
 subs, inst_ids, ctrl_ids = [], [], []
 
 
-def inst(name, title, source, x, y, style=0, r=0.045, lo=0.0, hi=1.0, a0=-135, a1=135, labels=(), per_rev=(), red=None, color=None, z=None, facing=None, bezel=False):
+def inst(name, title, source, x, y, style=0, r=0.045, lo=0.0, hi=1.0, a0=-135, a1=135, labels=(), per_rev=(), red=None, color=None, z=None, facing=None, texts=(), bezel=False):
     iid = "I_" + name.replace("/", "_")
     inst_ids.append(iid)
     lines = [f'[sub_resource type="Resource" id="{iid}"]', 'script = ExtResource("2_in")', f'name = &"{name}"',
              f'title = "{title}"', f'style = {style}', f'reading = &"{source}"', f'position = {v3((x, y + PANEL_DY, PANEL_Z) if z is None else (x, y, z))}',
              f'radius_m = {fmt(r)}', f'min_value = {fmt(lo)}', f'max_value = {fmt(hi)}', f'angle_min_deg = {fmt(a0)}',
              f'angle_max_deg = {fmt(a1)}', f'labels = {arr(labels)}', f'per_rev = {arr(per_rev)}', SRC]
+    if texts:
+        lines.append('dial_texts = PackedStringArray(' + ", ".join('"%s"' % t for t in texts) + ')')
     if red is not None:
         lines.append(f'red_from = {fmt(red)}')
     if facing is not None:
@@ -136,6 +138,67 @@ for k, (n, t, src, col) in enumerate([("gear_down", "DOWN", "gear_down_lamp", (0
 OVER = dict(facing=(0, 0, 1))
 G("fat", "FREE AIR °C", "fat_c", -0.232, 2.74, 0.069, mz=-1.175, lo=-50, hi=50, labels=(-50, -25, 0, 25, 50), **OVER)
 G("suction", "SUCTION", "suction_inhg", 0.232, 2.74, 0.069, mz=-1.175, lo=0, hi=10, labels=(0, 5, 10), red=5.5, **OVER)
+
+# --- Stanowisko nawigatora (nos, model użytkownika B-17F Rev29) --------
+# Żywe tarcze nakładane na namalowane tarcze tablic bocznych modelu nosa
+# (assets/models/b17g/nose/b17_nose.glb, NoseModel: skala 0.75, przesunięcie
+# (0, -1.35, -8.065)). Lewa tablica (przed stołem nawigatora): prędkość,
+# wysokość, kompas fluxgate, radiokompas, zegar, temperatura powietrza;
+# prawa tablica: manometr tlenu i wskaźnik przepływu A-12.
+# HIST-TODO: układ tablicy nawigatora wg AN 01-20EG-1.
+import math
+NOSE_S, NOSE_OFF = 0.75, (0.0, -1.35, -8.065)  # NoseModel.OFFSET (z -6.865 - SHIFT 1.2)
+
+
+def NM(p):
+    return tuple(round(p[i] * NOSE_S + NOSE_OFF[i], 4) for i in range(3))
+
+
+def _panel_point(a, du, dv, size, px, py, out):
+    """Piksel tekstury tablicy -> punkt modelu (u w prawo, v w górę)."""
+    u = (px / size[0] - 0.02) / 0.96
+    v = 1.0 - py / size[1]
+    return tuple(a[i] + du[i] * u + dv[i] * v for i in range(3))
+
+
+def _n(v):
+    n = math.sqrt(sum(c * c for c in v))
+    return tuple(round(c / n, 4) for c in v)
+
+
+# Lewa tablica: róg (u=0.02, v=0), wektor u (0.02 -> 0.98) i v (0 -> 1).
+LP = dict(a=(-1.099, 0.75, 0.626), du=(0.0, 0.0, -0.576), dv=(-0.165, 0.418, 0.0), size=(1536, 1080))
+LP_FACING = _n((0.93, 0.367, 0.0))
+RP = dict(a=(1.064, 0.93, -0.383), du=(0.0, 0.0, 0.366), dv=(0.13, 0.265, 0.0), size=(1024, 768))
+RP_FACING = _n((-0.898, 0.44, 0.0))
+PX_M = 0.576 / (0.96 * 1536)  # metry modelu na piksel lewej tablicy
+PX_M_R = 0.366 / (0.96 * 1024)
+
+
+def NAV(name, title, source, px, py, rpx, panel="L", **kw):
+    pp, facing, pxm = (LP, LP_FACING, PX_M) if panel == "L" else (RP, RP_FACING, PX_M_R)
+    mp = _panel_point(pp["a"], pp["du"], pp["dv"], pp["size"], px, py, 0.0)
+    mp = tuple(mp[i] + facing[i] * 0.004 for i in range(3))
+    x, y, z = NM(mp)
+    inst(name, title, source, x, y, r=round((rpx + 4) * pxm * NOSE_S, 4), z=z, facing=facing, **kw)
+
+
+COMPASS_ROSE = ("N", "3", "6", "E", "12", "15", "S", "21", "24", "W", "30", "33")
+NAV("nav_ias", "MPH", "ias_mph", 215, 227, 115, lo=0, hi=400, a0=-150, a1=180, labels=(100, 200, 300))
+NAV("nav_alt", "ALT", "alt_ft", 552, 227, 98, style=WRAP, per_rev=(1000, 10000))
+NAV("nav_compass", "FLUXGATE", "heading_deg", 215, 529, 115, style=WRAP, per_rev=(360,), texts=COMPASS_ROSE)
+NAV("nav_adf", "RADIO COMP", "adf_rel_deg", 552, 529, 98, lo=-180, hi=180, a0=-180, a1=180, labels=(-90, 0, 90))
+NAV("nav_clock", "CLOCK", "clock_h", 215, 832, 104, style=WRAP, per_rev=(1, 12), texts=("12",) + tuple(str(h) for h in range(1, 12)))
+NAV("nav_fat", "AIR °C", "fat_c", 920, 874, 110, lo=-60, hi=40, a0=-135, a1=135, labels=(-60, -20, 20))
+NAV("nav_suction", "SUCTION", "suction_inhg", 1274, 874, 110, lo=0, hi=10, labels=(0, 5, 10), red=5.5)
+NAV("nav_o2_psi", "O2 PSI", "oxygen_psi", 276, 230, 140, panel="R", lo=0, hi=500, labels=(0, 200, 400))
+NAV("nav_o2_flow", "O2 FLOW", "o2_flow_lamp", 511, 230, 24, panel="R", style=LAMP, color=(1.0, 0.85, 0.3))
+# Kompas magnetyczny podwieszony nad stołem nawigatora (obudowa w NavigatorStation).
+NAV_EYE = (-0.25, 0.03, -7.2)
+NAV_MAG = (-0.72, -0.3, -7.3)
+_mf = _n(tuple(e - p for e, p in zip(NAV_EYE, NAV_MAG)))
+inst("nav_magnetic", "MAG", "mag_heading_deg", NAV_MAG[0] + _mf[0] * 0.03, NAV_MAG[1] + _mf[1] * 0.03, style=WRAP,
+     per_rev=(360,), r=0.036, z=NAV_MAG[2] + _mf[2] * 0.03, facing=_mf, texts=COMPASS_ROSE)
 
 # Dźwignie pulpitu w miejscach dźwigni modelu (nazwy jak w CockpitModel.LEVER_PARTS):
 # przepustnice na wierzchu pulpitu (do przodu = więcej), dźwignie turbo przy

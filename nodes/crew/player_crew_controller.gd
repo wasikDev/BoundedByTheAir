@@ -213,6 +213,7 @@ func _process(dt: float) -> void:
 	if exterior_view:
 		var orbit: Basis = plane.basis * Basis(Vector3.UP, _orbit_yaw) * Basis(Vector3.RIGHT, _orbit_pitch)
 		camera.global_transform = Transform3D(orbit, plane.origin + orbit * Vector3(0.0, 0.0, 32.0))
+		aircraft.view_local = Vector3(NAN, NAN, NAN)
 		return
 	var zoom: bool = InputMap.has_action(&"zoom_view") and Input.is_action_pressed(&"zoom_view")
 	camera.fov = lerpf(camera.fov, ZOOM_FOV if zoom else _base_fov, minf(1.0, 12.0 * dt))
@@ -230,6 +231,7 @@ func _process(dt: float) -> void:
 	local.origin += Vector3(sin(_shake_time * 61.0), sin(_shake_time * 47.0 + 1.0), 0.0) * amp
 	camera.global_transform = plane * local
 	_cam_local = local
+	aircraft.view_local = local.origin
 	_update_hover()
 
 

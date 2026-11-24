@@ -26,6 +26,9 @@ enum Style { SWEEP, WRAP, ATTITUDE, TURN, LAMP }
 @export var per_rev: PackedFloat32Array = PackedFloat32Array()
 ## Opisane wartości na tarczy.
 @export var labels: PackedFloat32Array = PackedFloat32Array()
+## WRAP: własne opisy tarczy rozłożone równo po obwodzie (np. godziny
+## zegara, róża kompasu); puste = cyfry 0-9 jak na wysokościomierzu.
+@export var dial_texts: PackedStringArray = PackedStringArray()
 ## Zakres czerwony (ograniczenie) w jednostkach przyrządu; puste = brak.
 @export var red_from: float = NAN
 @export var color: Color = Color(0.1, 0.9, 0.2)

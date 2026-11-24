@@ -87,12 +87,14 @@ func _build(parent: Node3D, interior: InteriorData) -> Node3D:
 
 
 ## Podmienia materiały modelu zewnętrznego na wersję z wycięciem kabiny
-## (exterior_cutaway.gdshader), zachowując kolor, metaliczność i chropowatość.
+## (exterior_cutaway.gdshader, który też wydłuża nos), zachowując kolor, metaliczność i chropowatość.
 static func apply_exterior_cutaway(model: Node) -> void:
 	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n as MeshInstance3D
 		if mi.mesh == null:
 			continue
+		# Shader wydłuża nos poza pierwotny obrys siatki.
+		mi.extra_cull_margin = 2.8
 		for s: int in mi.mesh.get_surface_count():
 			var src: Material = mi.get_active_material(s)
 			var sm: ShaderMaterial = ShaderMaterial.new()

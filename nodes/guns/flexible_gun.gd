@@ -97,6 +97,27 @@ static func build_all(interior: InteriorData, parent: Node3D) -> Array[FlexibleG
 	return out
 
 
+## Zastępuje karabiny-rekwizyty w modelu użytkownika (grupy węzłów
+## "<prefiks>_steel", "_jacket", ... z modelu mg50.glb) ruchomymi
+## karabinami w tym samym miejscu i kierunku. `parent` musi być w drzewie.
+static func replace_props(model_root: Node3D, parent: Node3D, prefixes: PackedStringArray,
+		limits_deg: Vector4 = Vector4(-30, 30, -25, 25)) -> Array[FlexibleGun]:
+	var out: Array[FlexibleGun] = []
+	var to_parent: Transform3D = parent.global_transform.affine_inverse()
+	for pre: String in prefixes:
+		var ref: Node3D = model_root.find_child(pre + "_steel", true, false) as Node3D
+		if ref == null:
+			continue
+		var t: Transform3D = to_parent * ref.global_transform
+		var dir: Vector3 = (t.basis * Vector3.FORWARD).normalized()
+		var g: FlexibleGun = create(pre.replace("MG50_", "").replace("_Prop", "") + "Gun", t * PIVOT_IN_MODEL, dir, limits_deg)
+		parent.add_child(g)
+		out.append(g)
+		for mi: Node in model_root.find_children(pre + "_*", "MeshInstance3D", true, false):
+			(mi as Node3D).visible = false
+	return out
+
+
 ## Celuj w kierunku `dir` (układ rodzica, np. kadłuba); kąty przycięte do
 ## ograniczeń mocowania.
 func aim_direction(dir: Vector3) -> void:

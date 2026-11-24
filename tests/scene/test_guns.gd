@@ -24,14 +24,20 @@ func _gun(n: String) -> FlexibleGun:
 
 
 func test_all_gun_positions_built_from_user_model() -> void:
-	assert_int(_aircraft.guns.size()).is_equal(7)
-	for n: String in ["WaistGunR", "WaistGunL", "NoseGun", "CheekGunL", "CheekGunR", "RadioGun", "TailGuns"]:
+	assert_int(_aircraft.guns.size()).is_equal(6)
+	for n: String in ["WaistGunR", "WaistGunL", "PortGun", "StarboardGun", "RadioGun", "TailGuns"]:
 		var g: FlexibleGun = _gun(n)
 		assert_object(g).override_failure_message("brak " + n).is_not_null()
 		assert_object(g.find_child("RingSight", true, false)).is_not_null()
 		# Model szczegółowy z pliku GLB (tools/build_mg50.py), nie zastępczy.
 		assert_object(g.guns[0].find_child("Prop_jacket", true, false)).is_not_null()
 	assert_int(_gun("TailGuns").guns.size()).is_equal(2)
+	# Karabiny boczne nosa zastępują rekwizyty modelu nosa (ukryte), w tym samym miejscu.
+	var nose: NoseModel = _aircraft.find_child("NoseModel", true, false) as NoseModel
+	if nose != null:
+		var prop: Node3D = nose.model.find_child("MG50_Port_Prop_steel", true, false) as Node3D
+		assert_bool(prop.visible).is_false()
+		assert_float(_gun("PortGun").position.z).is_less(-6.0)
 	assert_int(_gun("WaistGunR").guns.size()).is_equal(1)
 
 

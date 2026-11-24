@@ -16,6 +16,10 @@ signal stepped
 @export var is_player_aircraft: bool = true
 @export var build_visuals: bool = true
 
+## Karabiny-rekwizyty w modelu nosa użytkownika (NoseModel), zastępowane
+## ruchomymi FlexibleGun.
+const NOSE_GUN_PROPS: PackedStringArray = ["MG50_Port_Prop", "MG50_Starboard_Prop"]
+
 var fm: FlightModel
 var autopilot: TestAutopilot = TestAutopilot.new()
 var autopilot_engaged: bool = true
@@ -37,6 +41,9 @@ var bomb_bay: BombBay
 ## Karabiny ruchome .50 (burty, policzki, ogon) z danych wnętrza.
 var guns: Array[FlexibleGun] = []
 var _crew_keys: Array[int] = []
+## Oko kamery gracza w układzie samolotu (ustawia PlayerCrewController);
+## NAN = brak widoku z wnętrza (np. widok z zewnątrz).
+var view_local: Vector3 = Vector3(NAN, NAN, NAN)
 
 
 
@@ -70,6 +77,19 @@ func _ready() -> void:
 				cockpit = Cockpit.new()
 				cockpit.build(aircraft_data.cockpit, aircraft_data.interior)
 				_interior_visual.add_child(cockpit)
+				if aircraft_data.interior.station_index(&"navigator") >= 0:
+					if NoseModel.exists():
+						var nose: NoseModel = NoseModel.build(_interior_visual)
+						var top: Node3D = cockpit.find_child("NoseTop", true, false) as Node3D
+						if top != null:
+							nose.hide_in_nose.append(top)
+						nose.show_in_nose.append(NavigatorStation.build(_interior_visual, aircraft_data.interior, aircraft_data.cockpit, true))
+						# Karabiny boczne nosa z modelu: ruchome FlexibleGun w tym samym miejscu.
+						for g: FlexibleGun in FlexibleGun.replace_props(nose.model, _interior_visual, NOSE_GUN_PROPS):
+							guns.append(g)
+							nose.show_in_nose.append(g)
+					else:
+						NavigatorStation.build(_interior_visual, aircraft_data.interior, aircraft_data.cockpit)
 				var model: Node = visual.get_node_or_null("Exterior/Model")
 				if model != null:
 					CockpitCabin.apply_exterior_cutaway(model)
