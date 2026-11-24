@@ -36,6 +36,14 @@ var ground_effect: float = 1.0
 ## Udział strumienia każdego śmigła w prędkości panelu: _wash[panel][silnik].
 var _wash: Array[PackedFloat32Array] = []
 var mass_model: MassModel
+## Instalacje pokładowe (null, gdy dane ich nie mają).
+var systems: AircraftSystems
+var _starter_loads: Array[DcLoad] = []
+var _feather_loads: Array[DcLoad] = []
+var _gear_motor: DcLoad
+var _flap_motor: DcLoad
+## Przycisk sekwencji rozrusznika: sprzęgnięcie zatrzaśnięte do puszczenia.
+var _auto_mesh: Array[bool] = []
 var mass: float
 var inertia: Vector3
 var cg: Vector3
@@ -62,6 +70,8 @@ func _init(p_data: AircraftData, p_atmosphere: Atmosphere = null) -> void:
 		engines.append(Powerplant.new(e))
 	controls.ensure_engines(engines.size())
 	controls.set_all_throttles(0.0)
+	if p_data.systems != null:
+		_init_systems(p_data.systems)
 	for p: AeroPanel in panels:
 		_wash.append(_slipstream_fractions(p))
 
@@ -132,8 +142,11 @@ func point_air_velocity_body(r_body: Vector3, wind_world: Vector3) -> Vector3:
 
 func step(dt: float) -> void:
 	controls.clamp_all()
-	gear.step_motor(dt, controls.gear_down)
-	flap_position = move_toward(flap_position, controls.flaps, dt / maxf(data.flap_cycle_time_s, 0.1))
+	# Podwozie i klapy z silnikami elektrycznymi: tempo = obroty silnika.
+	var gear_rate: float = _gear_motor.speed if _gear_motor != null else 1.0
+	var flap_rate: float = _flap_motor.speed if _flap_motor != null else 1.0
+	gear.step_motor(dt * gear_rate, controls.gear_down)
+	flap_position = move_toward(flap_position, controls.flaps, dt * flap_rate / maxf(data.flap_cycle_time_s, 0.1))
 	mass_model.step_transfers(dt)
 	mass_model.recompute()
 	_sync_mass()
@@ -154,6 +167,8 @@ func step(dt: float) -> void:
 	var p_amb: float = ISA.pressure(alt)
 	var t_amb_c: float = ISA.temperature(alt) - Units.ZERO_C_IN_K
 	var h_props: Vector3 = Vector3.ZERO
+	if systems != null:
+		_step_systems(dt, p_amb, t_amb_c)
 	for i: int in engines.size():
 		var e: Powerplant = engines[i]
 		var r_e: Vector3 = e.install.position - cg
@@ -193,6 +208,57 @@ func step(dt: float) -> void:
 	last_force_body = force
 	last_moment_body = moment
 	_integrate(dt, force, moment)
+
+
+func _init_systems(sd: SystemsData) -> void:
+	systems = AircraftSystems.new(sd)
+	controls.systems = systems.controls
+	for i: int in engines.size():
+		_starter_loads.append(systems.role("starter/%d" % i) as DcLoad)
+		_feather_loads.append(systems.role("feather_pump/%d" % i) as DcLoad)
+		_auto_mesh.append(false)
+	_gear_motor = systems.role("gear_motor") as DcLoad
+	_flap_motor = systems.role("flap_motor") as DcLoad
+
+
+## Instalacje: otoczenie, napędy z silników, przełączniki z dźwigni
+## (rozruszniki, chorągiewkowanie, silniki podwozia i klap), krok sieci,
+## potem skutki dla silników (koło zamachowe, pompa chorągiewkowania).
+func _step_systems(dt: float, p_amb: float, t_amb_c: float) -> void:
+	var env: SystemEnv = systems.env
+	var sc: SystemControls = systems.controls
+	env.g_eff = -load_factor_body() * G
+	env.ambient_kpa = p_amb / 1000.0
+	env.ambient_c = t_amb_c
+	for i: int in engines.size():
+		var e: Powerplant = engines[i]
+		var c: EngineControls = controls.engines[i]
+		env.drives[StringName("rpm/%d" % i)] = e.rpm
+		var st: DcLoad = _starter_loads[i]
+		if st != null:
+			# Przycisk sekwencji: rozpędź koło, sprzęgnij po osiągnięciu obrotów.
+			if not c.starter:
+				_auto_mesh[i] = false
+			elif st.speed >= 0.9:
+				_auto_mesh[i] = true
+			var meshed: bool = c.mesh or _auto_mesh[i]
+			sc.set_value(st.d.control, 1.0 if c.energize or (c.starter and not _auto_mesh[i]) else 0.0)
+			st.load_factor = 4.0 if meshed and e.rpm < e.engine.starter_max_rpm else 0.3
+			e.starter_flywheel = st.speed
+			e.starter_mesh = meshed
+		var fp: DcLoad = _feather_loads[i]
+		if fp != null:
+			var unfeather: bool = e.blade_angle_deg > e.prop.blade_angle_max_deg + 0.01
+			sc.set_value(fp.d.control, 1.0 if c.feather or unfeather else 0.0)
+	var gear_moving: bool = (controls.gear_down and gear.extension < 1.0) or (not controls.gear_down and gear.extension > 0.0)
+	if _gear_motor != null:
+		sc.set_value(_gear_motor.d.control, 1.0 if gear_moving else 0.0)
+	if _flap_motor != null:
+		sc.set_value(_flap_motor.d.control, 1.0 if absf(flap_position - controls.flaps) > 1e-4 else 0.0)
+	systems.step(dt)
+	for i: int in engines.size():
+		var fp: DcLoad = _feather_loads[i]
+		engines[i].feather_pump_ok = fp == null or fp.speed > 0.5
 
 
 func _sync_mass() -> void:

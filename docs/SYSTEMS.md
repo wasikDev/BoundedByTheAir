@@ -1,7 +1,7 @@
 # Systemy pokładowe B-17F — plan projektowy
 
-Status: **PROJEKT do akceptacji** (2026-11-24). Nic z tego nie jest jeszcze
-zaimplementowane poza tym, co opisuje sekcja „Stan dzisiaj”. Wartości
+Status: plan zaakceptowany 2026-11-24. Zrobione: **S1** (rdzeń) i **S2**
+(elektryka) — patrz §18. Reszta to plan. Wartości
 historyczne niepewne mają znacznik `HIST-TODO` i trafią do pól `hist_todo`
 danych, tak jak w reszcie projektu. Źródło nadrzędne: instrukcja pilota
 B-17F **AN 01-20EF-1**; przy rozbieżnościach z pamięcią/opracowaniami
@@ -400,3 +400,21 @@ konkretne awarie do testów co-op.
 4. Położenie panelu przelewu paliwa i panelu bezpieczników.
 5. Liczba i przypisanie grup tlenowych w F; typ regulatorów (A-12 czy A-14) w okresie misji, który gramy.
 6. Jaki poziom realizmu procedur: czy brak automatyki ma być bezwzględny (wszystko ręcznie, AI mechanika pomaga), czy dopuszczamy tryb uproszczony w lobby.
+
+## 18. Stan wdrożenia
+
+### S1 — rdzeń (`sim/systems/`, `data/schema/systems/`)
+
+- `FluidNetwork`: węzły TANK/LINE/ACCUMULATOR/GAS, połączenia PIPE/VALVE/CHECK/RELIEF/PUMP/REGULATOR. Krok niejawny po ciśnieniach (gęsta eliminacja Gaussa), połączenia jednokierunkowe metodą zbioru aktywnego (bez drgań przy otwieraniu zaworów zwrotnych i nadmiarowych), reduktor z czułością na ciśnienie wyjściowe, hydrostatyka z `g_eff`, odsłanianie wylotu zbiornika przy ujemnym g i ślizgu, wycieki przez kryzę (także z wysokością otworu w zbiorniku), pobory odbiorników, bilans masy zachowany co do 1e-6.
+- `DcNetwork`: analiza węzłowa szyn; prądnica = regulator napięcia (całkujący) + pełne wzbudzenie zależne od obrotów + przekaźnik zwrotny z histerezą; akumulator (Ah, przyjmowanie ładunku, zimno); źródło zewnętrzne/APU; odbiorniki rezystancyjne, stałej mocy (odpadają przy niskim napięciu) i silniki (prąd rozruchowy, SEM wsteczna, obciążenie, zatarcie); bezpieczniki I²t i wyłączniki; bilans energii sprawdzany testem.
+- `AircraftSystems`: ścieżki `sieć/element`, `inject_fault`, napędy między sieciami (`SystemEnv.drives`: obroty silników, obroty silników elektrycznych), czujniki z bezwładnością, zasilaniem i usterkami, role elementów (`SystemsData.roles`), `debug_dump()`.
+- Widok schematu (debug) z §15 jeszcze nie istnieje: na razie tekstowy `debug_dump()`.
+
+### S2 — elektryka B-17F (`tools/gen_systems_data.py` → `data/aircraft/testbox/systems.tres`)
+
+- 4 prądnice 200 A w gondolach z kablami do szyny głównej, 2 akumulatory 34 Ah, APU w przedziale radiowym, szyny: główna, akumulatorów, gondoli, radiowa, tylna (kable przez komorę bombową i kadłub z wyłącznikami).
+- Obwody: rozruszniki inercyjne ×4, pompy chorągiewkowania ×4, boostery ×4 (czekają na S3), silniki podwozia, klap, drzwi bomb, wieżyczki górnej i kulowej, inwertery (główny/zapasowy), grzanie Pitota, światła, radio dowodzenia, radiokompas, interkom, nadajnik i odbiornik łącznikowy, kombinezony grzewcze ×10.
+- `FlightModel`: tempo podwozia i klap = obroty ich silników; rozrusznik: `energize`/`mesh` albo przycisk sekwencji (`starter`: rozpędza koło, sprzęga przy ~90% obrotów); chorągiewkowanie wymaga pracującej pompy elektrycznej; woltomierz i amperomierze (`volts`, `amps/gen_<n>`) z instalacji.
+- `ControlInputs` przekazuje nieznane ścieżki (np. `elec/gen_1`, `suit/tail`) do `SystemControls`, więc przełączniki kokpitu i stanowisk można wiązać z instalacją bez zmian kodu.
+- Wyniki z testów: pełne obciążenie bojowe ok. 210 A; bez prądnic akumulatory tracą ok. 7%/min (kilkanaście minut), napięcie spada poniżej 20 V i przetwornice odpadają; rozruch z akumulatorów: sprzęgnięcie po ok. 13 s.
+- Wszystkie wartości elektryczne to `HIST-TODO` (lista w danych).

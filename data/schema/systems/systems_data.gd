@@ -8,6 +8,10 @@ extends SimData
 @export var sensors: Array[SensorData] = []
 ## Początkowe położenia przełączników: id -> wartość.
 @export var control_defaults: Dictionary = {}
+## Role elementów, z których korzysta reszta symulacji (kod nie zna nazw
+## z danych): rola -> "sieć/element". Role: "starter/<silnik>",
+## "feather_pump/<silnik>", "gear_motor", "flap_motor".
+@export var roles: Dictionary = {}
 
 
 func validate() -> PackedStringArray:
@@ -42,6 +46,9 @@ func validate() -> PackedStringArray:
 			elements[StringName("%s/%s" % [d.id, l.id])] = true
 		for k: DcLinkData in d.links:
 			elements[StringName("%s/%s" % [d.id, k.id])] = true
+	for r: Variant in roles:
+		if not elements.has(StringName(str(roles[r]))):
+			errors.append("%s: rola %s wskazuje nieznany element %s" % [_label(), r, roles[r]])
 	for s: SensorData in sensors:
 		if s == null or s.key == &"":
 			errors.append("%s: czujnik bez klucza" % _label())

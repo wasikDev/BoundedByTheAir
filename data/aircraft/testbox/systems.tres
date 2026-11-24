@@ -1,0 +1,1047 @@
+[gd_resource type="Resource" script_class="SystemsData" load_steps=115 format=3]
+
+[ext_resource type="Script" path="res://data/schema/systems/systems_data.gd" id="SystemsData"]
+[ext_resource type="Script" path="res://data/schema/systems/dc_network_data.gd" id="DcNetworkData"]
+[ext_resource type="Script" path="res://data/schema/systems/dc_bus_data.gd" id="DcBusData"]
+[ext_resource type="Script" path="res://data/schema/systems/dc_source_data.gd" id="DcSourceData"]
+[ext_resource type="Script" path="res://data/schema/systems/dc_load_data.gd" id="DcLoadData"]
+[ext_resource type="Script" path="res://data/schema/systems/dc_link_data.gd" id="DcLinkData"]
+[ext_resource type="Script" path="res://data/schema/systems/dc_protection_data.gd" id="DcProtectionData"]
+[ext_resource type="Script" path="res://data/schema/systems/sensor_data.gd" id="SensorData"]
+
+[sub_resource type="Resource" id="DcBusData_0"]
+script = ExtResource("DcBusData")
+id = &"main"
+position = Vector3(0, -0.2, -3.6)
+zone = &"cockpit"
+
+[sub_resource type="Resource" id="DcBusData_1"]
+script = ExtResource("DcBusData")
+id = &"bat_L"
+position = Vector3(-2, -0.3, -2.5)
+zone = &"wing_L_inner"
+
+[sub_resource type="Resource" id="DcBusData_2"]
+script = ExtResource("DcBusData")
+id = &"bat_R"
+position = Vector3(2, -0.3, -2.5)
+zone = &"wing_R_inner"
+
+[sub_resource type="Resource" id="DcBusData_3"]
+script = ExtResource("DcBusData")
+id = &"radio"
+position = Vector3(0.4, -0.3, 3)
+zone = &"radio_room"
+
+[sub_resource type="Resource" id="DcBusData_4"]
+script = ExtResource("DcBusData")
+id = &"aft"
+position = Vector3(0, -0.3, 7.5)
+zone = &"waist"
+
+[sub_resource type="Resource" id="DcBusData_5"]
+script = ExtResource("DcBusData")
+id = &"nacelle_1"
+position = Vector3(-6.6, -0.18, -3.5)
+zone = &"nacelle_1"
+
+[sub_resource type="Resource" id="DcBusData_6"]
+script = ExtResource("DcBusData")
+id = &"nacelle_2"
+position = Vector3(-3.16, -0.61, -4)
+zone = &"nacelle_2"
+
+[sub_resource type="Resource" id="DcBusData_7"]
+script = ExtResource("DcBusData")
+id = &"nacelle_3"
+position = Vector3(3.16, -0.61, -4)
+zone = &"nacelle_3"
+
+[sub_resource type="Resource" id="DcBusData_8"]
+script = ExtResource("DcBusData")
+id = &"nacelle_4"
+position = Vector3(6.6, -0.18, -3.5)
+zone = &"nacelle_4"
+
+[sub_resource type="Resource" id="DcSourceData_9"]
+script = ExtResource("DcSourceData")
+id = &"gen_1"
+kind = 0
+bus = &"nacelle_1"
+position = Vector3(-6.6, -0.18, -3.5)
+zone = &"nacelle_1"
+control = &"elec/gen_1"
+nominal_v = 28.5
+r_internal_ohm = 0.01
+rated_a = 200
+drive = &"rpm/0"
+drive_full = 1400
+relay_close_v = 0.35
+relay_reverse_a = 15
+
+[sub_resource type="Resource" id="DcSourceData_10"]
+script = ExtResource("DcSourceData")
+id = &"gen_2"
+kind = 0
+bus = &"nacelle_2"
+position = Vector3(-3.16, -0.61, -4)
+zone = &"nacelle_2"
+control = &"elec/gen_2"
+nominal_v = 28.5
+r_internal_ohm = 0.01
+rated_a = 200
+drive = &"rpm/1"
+drive_full = 1400
+relay_close_v = 0.35
+relay_reverse_a = 15
+
+[sub_resource type="Resource" id="DcSourceData_11"]
+script = ExtResource("DcSourceData")
+id = &"gen_3"
+kind = 0
+bus = &"nacelle_3"
+position = Vector3(3.16, -0.61, -4)
+zone = &"nacelle_3"
+control = &"elec/gen_3"
+nominal_v = 28.5
+r_internal_ohm = 0.01
+rated_a = 200
+drive = &"rpm/2"
+drive_full = 1400
+relay_close_v = 0.35
+relay_reverse_a = 15
+
+[sub_resource type="Resource" id="DcSourceData_12"]
+script = ExtResource("DcSourceData")
+id = &"gen_4"
+kind = 0
+bus = &"nacelle_4"
+position = Vector3(6.6, -0.18, -3.5)
+zone = &"nacelle_4"
+control = &"elec/gen_4"
+nominal_v = 28.5
+r_internal_ohm = 0.01
+rated_a = 200
+drive = &"rpm/3"
+drive_full = 1400
+relay_close_v = 0.35
+relay_reverse_a = 15
+
+[sub_resource type="Resource" id="DcSourceData_13"]
+script = ExtResource("DcSourceData")
+id = &"battery_L"
+kind = 1
+bus = &"bat_L"
+position = Vector3(-2, -0.3, -2.5)
+zone = &"wing_L_inner"
+control = &"elec/battery_L"
+nominal_v = 25.6
+empty_v = 21.5
+r_internal_ohm = 0.03
+capacity_ah = 34
+initial_charge = 0.95
+
+[sub_resource type="Resource" id="DcSourceData_14"]
+script = ExtResource("DcSourceData")
+id = &"battery_R"
+kind = 1
+bus = &"bat_R"
+position = Vector3(2, -0.3, -2.5)
+zone = &"wing_R_inner"
+control = &"elec/battery_R"
+nominal_v = 25.6
+empty_v = 21.5
+r_internal_ohm = 0.03
+capacity_ah = 34
+initial_charge = 0.95
+
+[sub_resource type="Resource" id="DcSourceData_15"]
+script = ExtResource("DcSourceData")
+id = &"apu"
+kind = 2
+bus = &"radio"
+position = Vector3(-0.4, -0.6, 3.6)
+zone = &"radio_room"
+control = &"elec/apu"
+nominal_v = 28.5
+r_internal_ohm = 0.04
+rated_a = 100
+drive = &"apu/running"
+
+[sub_resource type="Resource" id="DcProtectionData_16"]
+script = ExtResource("DcProtectionData")
+rating_a = 200
+resettable = false
+i2t_factor = 40
+
+[sub_resource type="Resource" id="DcLoadData_17"]
+script = ExtResource("DcLoadData")
+id = &"starter_1"
+kind = 2
+bus = &"main"
+stall_a = 350
+run_a = 90
+spin_up_s = 6
+position = Vector3(-6.6, -0.18, -3.5)
+zone = &"nacelle_1"
+control = &"starter/0/energize"
+default_on = false
+protection = SubResource("DcProtectionData_16")
+
+[sub_resource type="Resource" id="DcProtectionData_18"]
+script = ExtResource("DcProtectionData")
+rating_a = 150
+resettable = false
+i2t_factor = 20
+
+[sub_resource type="Resource" id="DcLoadData_19"]
+script = ExtResource("DcLoadData")
+id = &"feather_pump_1"
+kind = 2
+bus = &"main"
+stall_a = 250
+run_a = 80
+spin_up_s = 0.4
+position = Vector3(-6.6, -0.18, -3.5)
+zone = &"nacelle_1"
+control = &"prop/feather_0"
+default_on = false
+protection = SubResource("DcProtectionData_18")
+
+[sub_resource type="Resource" id="DcProtectionData_20"]
+script = ExtResource("DcProtectionData")
+rating_a = 20
+resettable = false
+i2t_factor = 20
+
+[sub_resource type="Resource" id="DcLoadData_21"]
+script = ExtResource("DcLoadData")
+id = &"booster_1"
+kind = 2
+bus = &"main"
+stall_a = 40
+run_a = 10
+spin_up_s = 0.5
+position = Vector3(-6.6, -0.38, -2.3)
+zone = &"wing_L_outer"
+control = &"fuel/booster_0"
+default_on = false
+protection = SubResource("DcProtectionData_20")
+
+[sub_resource type="Resource" id="DcProtectionData_22"]
+script = ExtResource("DcProtectionData")
+rating_a = 200
+resettable = false
+i2t_factor = 40
+
+[sub_resource type="Resource" id="DcLoadData_23"]
+script = ExtResource("DcLoadData")
+id = &"starter_2"
+kind = 2
+bus = &"main"
+stall_a = 350
+run_a = 90
+spin_up_s = 6
+position = Vector3(-3.16, -0.61, -4)
+zone = &"nacelle_2"
+control = &"starter/1/energize"
+default_on = false
+protection = SubResource("DcProtectionData_22")
+
+[sub_resource type="Resource" id="DcProtectionData_24"]
+script = ExtResource("DcProtectionData")
+rating_a = 150
+resettable = false
+i2t_factor = 20
+
+[sub_resource type="Resource" id="DcLoadData_25"]
+script = ExtResource("DcLoadData")
+id = &"feather_pump_2"
+kind = 2
+bus = &"main"
+stall_a = 250
+run_a = 80
+spin_up_s = 0.4
+position = Vector3(-3.16, -0.61, -4)
+zone = &"nacelle_2"
+control = &"prop/feather_1"
+default_on = false
+protection = SubResource("DcProtectionData_24")
+
+[sub_resource type="Resource" id="DcProtectionData_26"]
+script = ExtResource("DcProtectionData")
+rating_a = 20
+resettable = false
+i2t_factor = 20
+
+[sub_resource type="Resource" id="DcLoadData_27"]
+script = ExtResource("DcLoadData")
+id = &"booster_2"
+kind = 2
+bus = &"main"
+stall_a = 40
+run_a = 10
+spin_up_s = 0.5
+position = Vector3(-3.16, -0.81, -2.8)
+zone = &"wing_L_inner"
+control = &"fuel/booster_1"
+default_on = false
+protection = SubResource("DcProtectionData_26")
+
+[sub_resource type="Resource" id="DcProtectionData_28"]
+script = ExtResource("DcProtectionData")
+rating_a = 200
+resettable = false
+i2t_factor = 40
+
+[sub_resource type="Resource" id="DcLoadData_29"]
+script = ExtResource("DcLoadData")
+id = &"starter_3"
+kind = 2
+bus = &"main"
+stall_a = 350
+run_a = 90
+spin_up_s = 6
+position = Vector3(3.16, -0.61, -4)
+zone = &"nacelle_3"
+control = &"starter/2/energize"
+default_on = false
+protection = SubResource("DcProtectionData_28")
+
+[sub_resource type="Resource" id="DcProtectionData_30"]
+script = ExtResource("DcProtectionData")
+rating_a = 150
+resettable = false
+i2t_factor = 20
+
+[sub_resource type="Resource" id="DcLoadData_31"]
+script = ExtResource("DcLoadData")
+id = &"feather_pump_3"
+kind = 2
+bus = &"main"
+stall_a = 250
+run_a = 80
+spin_up_s = 0.4
+position = Vector3(3.16, -0.61, -4)
+zone = &"nacelle_3"
+control = &"prop/feather_2"
+default_on = false
+protection = SubResource("DcProtectionData_30")
+
+[sub_resource type="Resource" id="DcProtectionData_32"]
+script = ExtResource("DcProtectionData")
+rating_a = 20
+resettable = false
+i2t_factor = 20
+
+[sub_resource type="Resource" id="DcLoadData_33"]
+script = ExtResource("DcLoadData")
+id = &"booster_3"
+kind = 2
+bus = &"main"
+stall_a = 40
+run_a = 10
+spin_up_s = 0.5
+position = Vector3(3.16, -0.81, -2.8)
+zone = &"wing_R_inner"
+control = &"fuel/booster_2"
+default_on = false
+protection = SubResource("DcProtectionData_32")
+
+[sub_resource type="Resource" id="DcProtectionData_34"]
+script = ExtResource("DcProtectionData")
+rating_a = 200
+resettable = false
+i2t_factor = 40
+
+[sub_resource type="Resource" id="DcLoadData_35"]
+script = ExtResource("DcLoadData")
+id = &"starter_4"
+kind = 2
+bus = &"main"
+stall_a = 350
+run_a = 90
+spin_up_s = 6
+position = Vector3(6.6, -0.18, -3.5)
+zone = &"nacelle_4"
+control = &"starter/3/energize"
+default_on = false
+protection = SubResource("DcProtectionData_34")
+
+[sub_resource type="Resource" id="DcProtectionData_36"]
+script = ExtResource("DcProtectionData")
+rating_a = 150
+resettable = false
+i2t_factor = 20
+
+[sub_resource type="Resource" id="DcLoadData_37"]
+script = ExtResource("DcLoadData")
+id = &"feather_pump_4"
+kind = 2
+bus = &"main"
+stall_a = 250
+run_a = 80
+spin_up_s = 0.4
+position = Vector3(6.6, -0.18, -3.5)
+zone = &"nacelle_4"
+control = &"prop/feather_3"
+default_on = false
+protection = SubResource("DcProtectionData_36")
+
+[sub_resource type="Resource" id="DcProtectionData_38"]
+script = ExtResource("DcProtectionData")
+rating_a = 20
+resettable = false
+i2t_factor = 20
+
+[sub_resource type="Resource" id="DcLoadData_39"]
+script = ExtResource("DcLoadData")
+id = &"booster_4"
+kind = 2
+bus = &"main"
+stall_a = 40
+run_a = 10
+spin_up_s = 0.5
+position = Vector3(6.6, -0.38, -2.3)
+zone = &"wing_R_outer"
+control = &"fuel/booster_3"
+default_on = false
+protection = SubResource("DcProtectionData_38")
+
+[sub_resource type="Resource" id="DcProtectionData_40"]
+script = ExtResource("DcProtectionData")
+rating_a = 200
+resettable = false
+i2t_factor = 30
+
+[sub_resource type="Resource" id="DcLoadData_41"]
+script = ExtResource("DcLoadData")
+id = &"gear_motor"
+kind = 2
+bus = &"main"
+stall_a = 400
+run_a = 110
+spin_up_s = 1
+position = Vector3(0, -0.8, -3)
+zone = &"wing_center"
+control = &"gear/motor"
+default_on = false
+protection = SubResource("DcProtectionData_40")
+
+[sub_resource type="Resource" id="DcProtectionData_42"]
+script = ExtResource("DcProtectionData")
+rating_a = 120
+resettable = false
+i2t_factor = 30
+
+[sub_resource type="Resource" id="DcLoadData_43"]
+script = ExtResource("DcLoadData")
+id = &"flap_motor"
+kind = 2
+bus = &"main"
+stall_a = 250
+run_a = 70
+spin_up_s = 0.8
+position = Vector3(0, -0.5, -1.5)
+zone = &"wing_center"
+control = &"flaps/motor"
+default_on = false
+protection = SubResource("DcProtectionData_42")
+
+[sub_resource type="Resource" id="DcProtectionData_44"]
+script = ExtResource("DcProtectionData")
+rating_a = 100
+resettable = false
+i2t_factor = 30
+
+[sub_resource type="Resource" id="DcLoadData_45"]
+script = ExtResource("DcLoadData")
+id = &"bomb_door_motor"
+kind = 2
+bus = &"main"
+stall_a = 200
+run_a = 50
+spin_up_s = 0.8
+position = Vector3(0, -1, -1)
+zone = &"bomb_bay"
+control = &"bombbay/door_motor"
+default_on = false
+protection = SubResource("DcProtectionData_44")
+
+[sub_resource type="Resource" id="DcProtectionData_46"]
+script = ExtResource("DcProtectionData")
+rating_a = 60
+resettable = true
+i2t_factor = 20
+
+[sub_resource type="Resource" id="DcLoadData_47"]
+script = ExtResource("DcLoadData")
+id = &"top_turret"
+kind = 2
+bus = &"main"
+stall_a = 120
+run_a = 35
+spin_up_s = 0.6
+position = Vector3(0, 0.9, -3.2)
+zone = &"top_turret"
+control = &"turret/top_power"
+default_on = false
+protection = SubResource("DcProtectionData_46")
+
+[sub_resource type="Resource" id="DcProtectionData_48"]
+script = ExtResource("DcProtectionData")
+rating_a = 60
+resettable = true
+i2t_factor = 20
+
+[sub_resource type="Resource" id="DcLoadData_49"]
+script = ExtResource("DcLoadData")
+id = &"ball_turret"
+kind = 2
+bus = &"aft"
+stall_a = 120
+run_a = 35
+spin_up_s = 0.6
+position = Vector3(0, -1.4, 5.8)
+zone = &"ball_turret"
+control = &"turret/ball_power"
+default_on = false
+protection = SubResource("DcProtectionData_48")
+
+[sub_resource type="Resource" id="DcProtectionData_50"]
+script = ExtResource("DcProtectionData")
+rating_a = 25
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_51"]
+script = ExtResource("DcLoadData")
+id = &"inverter_main"
+kind = 1
+bus = &"main"
+power_w = 350
+position = Vector3(0.6, -0.4, -3.4)
+zone = &"cockpit"
+default_on = true
+dropout_v = 20
+control = &"elec/inverter_main"
+protection = SubResource("DcProtectionData_50")
+
+[sub_resource type="Resource" id="DcProtectionData_52"]
+script = ExtResource("DcProtectionData")
+rating_a = 25
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_53"]
+script = ExtResource("DcLoadData")
+id = &"inverter_spare"
+kind = 1
+bus = &"main"
+power_w = 350
+position = Vector3(0.7, -0.4, -3.4)
+zone = &"cockpit"
+default_on = false
+dropout_v = 20
+control = &"elec/inverter_spare"
+protection = SubResource("DcProtectionData_52")
+
+[sub_resource type="Resource" id="DcProtectionData_54"]
+script = ExtResource("DcProtectionData")
+rating_a = 15
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_55"]
+script = ExtResource("DcLoadData")
+id = &"pitot_heat"
+kind = 0
+bus = &"main"
+power_w = 220
+position = Vector3(-1.2, 0, -6.5)
+zone = &"nose"
+default_on = false
+dropout_v = 18
+control = &"elec/pitot_heat"
+protection = SubResource("DcProtectionData_54")
+
+[sub_resource type="Resource" id="DcProtectionData_56"]
+script = ExtResource("DcProtectionData")
+rating_a = 10
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_57"]
+script = ExtResource("DcLoadData")
+id = &"instrument_lights"
+kind = 0
+bus = &"main"
+power_w = 60
+position = Vector3(0, 0.4, -4.7)
+zone = &"cockpit"
+default_on = true
+dropout_v = 18
+control = &"elec/panel_lights"
+protection = SubResource("DcProtectionData_56")
+
+[sub_resource type="Resource" id="DcProtectionData_58"]
+script = ExtResource("DcProtectionData")
+rating_a = 60
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_59"]
+script = ExtResource("DcLoadData")
+id = &"landing_lights"
+kind = 0
+bus = &"main"
+power_w = 1200
+position = Vector3(0, -0.5, -5)
+zone = &"wing_center"
+default_on = false
+dropout_v = 18
+control = &"elec/landing_lights"
+protection = SubResource("DcProtectionData_58")
+
+[sub_resource type="Resource" id="DcProtectionData_60"]
+script = ExtResource("DcProtectionData")
+rating_a = 20
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_61"]
+script = ExtResource("DcLoadData")
+id = &"command_radio"
+kind = 1
+bus = &"main"
+power_w = 250
+position = Vector3(0.3, -0.3, -3)
+zone = &"cockpit"
+default_on = true
+dropout_v = 20
+control = &"radio/command"
+protection = SubResource("DcProtectionData_60")
+
+[sub_resource type="Resource" id="DcProtectionData_62"]
+script = ExtResource("DcProtectionData")
+rating_a = 15
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_63"]
+script = ExtResource("DcLoadData")
+id = &"radio_compass"
+kind = 1
+bus = &"main"
+power_w = 120
+position = Vector3(0.4, -0.3, 2.6)
+zone = &"radio_room"
+default_on = true
+dropout_v = 20
+control = &"radio/compass"
+protection = SubResource("DcProtectionData_62")
+
+[sub_resource type="Resource" id="DcProtectionData_64"]
+script = ExtResource("DcProtectionData")
+rating_a = 10
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_65"]
+script = ExtResource("DcLoadData")
+id = &"interphone"
+kind = 1
+bus = &"radio"
+power_w = 60
+position = Vector3(0.4, -0.3, 3.2)
+zone = &"radio_room"
+default_on = true
+dropout_v = 20
+control = &"radio/interphone"
+protection = SubResource("DcProtectionData_64")
+
+[sub_resource type="Resource" id="DcProtectionData_66"]
+script = ExtResource("DcProtectionData")
+rating_a = 40
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_67"]
+script = ExtResource("DcLoadData")
+id = &"liaison_tx"
+kind = 1
+bus = &"radio"
+power_w = 500
+position = Vector3(0.5, -0.3, 3.4)
+zone = &"radio_room"
+default_on = false
+dropout_v = 20
+control = &"radio/liaison_tx"
+protection = SubResource("DcProtectionData_66")
+
+[sub_resource type="Resource" id="DcProtectionData_68"]
+script = ExtResource("DcProtectionData")
+rating_a = 10
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_69"]
+script = ExtResource("DcLoadData")
+id = &"liaison_rx"
+kind = 1
+bus = &"radio"
+power_w = 60
+position = Vector3(0.5, -0.1, 3.4)
+zone = &"radio_room"
+default_on = true
+dropout_v = 20
+control = &"radio/liaison_rx"
+protection = SubResource("DcProtectionData_68")
+
+[sub_resource type="Resource" id="DcProtectionData_70"]
+script = ExtResource("DcProtectionData")
+rating_a = 15
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_71"]
+script = ExtResource("DcLoadData")
+id = &"suit_pilot"
+kind = 0
+bus = &"main"
+power_w = 250
+position = Vector3(-0.45, -0.35, -4.7)
+zone = &"cockpit"
+default_on = false
+dropout_v = 18
+control = &"suit/pilot"
+protection = SubResource("DcProtectionData_70")
+
+[sub_resource type="Resource" id="DcProtectionData_72"]
+script = ExtResource("DcProtectionData")
+rating_a = 15
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_73"]
+script = ExtResource("DcLoadData")
+id = &"suit_copilot"
+kind = 0
+bus = &"main"
+power_w = 250
+position = Vector3(0.45, -0.35, -4.7)
+zone = &"cockpit"
+default_on = false
+dropout_v = 18
+control = &"suit/copilot"
+protection = SubResource("DcProtectionData_72")
+
+[sub_resource type="Resource" id="DcProtectionData_74"]
+script = ExtResource("DcProtectionData")
+rating_a = 15
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_75"]
+script = ExtResource("DcLoadData")
+id = &"suit_bombardier"
+kind = 0
+bus = &"main"
+power_w = 250
+position = Vector3(0, -0.4, -6)
+zone = &"nose"
+default_on = false
+dropout_v = 18
+control = &"suit/bombardier"
+protection = SubResource("DcProtectionData_74")
+
+[sub_resource type="Resource" id="DcProtectionData_76"]
+script = ExtResource("DcProtectionData")
+rating_a = 15
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_77"]
+script = ExtResource("DcLoadData")
+id = &"suit_navigator"
+kind = 0
+bus = &"main"
+power_w = 250
+position = Vector3(0.5, -0.4, -5.3)
+zone = &"nose"
+default_on = false
+dropout_v = 18
+control = &"suit/navigator"
+protection = SubResource("DcProtectionData_76")
+
+[sub_resource type="Resource" id="DcProtectionData_78"]
+script = ExtResource("DcProtectionData")
+rating_a = 15
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_79"]
+script = ExtResource("DcLoadData")
+id = &"suit_engineer"
+kind = 0
+bus = &"main"
+power_w = 250
+position = Vector3(0, 0, -3.4)
+zone = &"cockpit"
+default_on = false
+dropout_v = 18
+control = &"suit/engineer"
+protection = SubResource("DcProtectionData_78")
+
+[sub_resource type="Resource" id="DcProtectionData_80"]
+script = ExtResource("DcProtectionData")
+rating_a = 15
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_81"]
+script = ExtResource("DcLoadData")
+id = &"suit_radio"
+kind = 0
+bus = &"radio"
+power_w = 250
+position = Vector3(0.4, -0.4, 3.2)
+zone = &"radio_room"
+default_on = false
+dropout_v = 18
+control = &"suit/radio"
+protection = SubResource("DcProtectionData_80")
+
+[sub_resource type="Resource" id="DcProtectionData_82"]
+script = ExtResource("DcProtectionData")
+rating_a = 15
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_83"]
+script = ExtResource("DcLoadData")
+id = &"suit_ball"
+kind = 0
+bus = &"aft"
+power_w = 250
+position = Vector3(0, -1.4, 5.8)
+zone = &"ball_turret"
+default_on = false
+dropout_v = 18
+control = &"suit/ball"
+protection = SubResource("DcProtectionData_82")
+
+[sub_resource type="Resource" id="DcProtectionData_84"]
+script = ExtResource("DcProtectionData")
+rating_a = 15
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_85"]
+script = ExtResource("DcLoadData")
+id = &"suit_waist_L"
+kind = 0
+bus = &"aft"
+power_w = 250
+position = Vector3(-0.6, -0.4, 7.4)
+zone = &"waist"
+default_on = false
+dropout_v = 18
+control = &"suit/waist_L"
+protection = SubResource("DcProtectionData_84")
+
+[sub_resource type="Resource" id="DcProtectionData_86"]
+script = ExtResource("DcProtectionData")
+rating_a = 15
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_87"]
+script = ExtResource("DcLoadData")
+id = &"suit_waist_R"
+kind = 0
+bus = &"aft"
+power_w = 250
+position = Vector3(0.6, -0.4, 7.9)
+zone = &"waist"
+default_on = false
+dropout_v = 18
+control = &"suit/waist_R"
+protection = SubResource("DcProtectionData_86")
+
+[sub_resource type="Resource" id="DcProtectionData_88"]
+script = ExtResource("DcProtectionData")
+rating_a = 15
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_89"]
+script = ExtResource("DcLoadData")
+id = &"suit_tail"
+kind = 0
+bus = &"aft"
+power_w = 250
+position = Vector3(0, -0.2, 14.8)
+zone = &"tail"
+default_on = false
+dropout_v = 18
+control = &"suit/tail"
+protection = SubResource("DcProtectionData_88")
+
+[sub_resource type="Resource" id="DcLinkData_90"]
+script = ExtResource("DcLinkData")
+id = &"feeder_gen_1"
+from = &"nacelle_1"
+to = &"main"
+r_ohm = 0.006
+position = Vector3(-3.3, -0.3, -3.6)
+zone = &"wing_L_outer"
+
+[sub_resource type="Resource" id="DcLinkData_91"]
+script = ExtResource("DcLinkData")
+id = &"feeder_gen_2"
+from = &"nacelle_2"
+to = &"main"
+r_ohm = 0.004
+position = Vector3(-1.58, -0.3, -3.6)
+zone = &"wing_L_inner"
+
+[sub_resource type="Resource" id="DcLinkData_92"]
+script = ExtResource("DcLinkData")
+id = &"feeder_gen_3"
+from = &"nacelle_3"
+to = &"main"
+r_ohm = 0.004
+position = Vector3(1.58, -0.3, -3.6)
+zone = &"wing_R_inner"
+
+[sub_resource type="Resource" id="DcLinkData_93"]
+script = ExtResource("DcLinkData")
+id = &"feeder_gen_4"
+from = &"nacelle_4"
+to = &"main"
+r_ohm = 0.006
+position = Vector3(3.3, -0.3, -3.6)
+zone = &"wing_R_outer"
+
+[sub_resource type="Resource" id="DcLinkData_94"]
+script = ExtResource("DcLinkData")
+id = &"feeder_bat_L"
+from = &"bat_L"
+to = &"main"
+r_ohm = 0.003
+position = Vector3(-1, -0.3, -3)
+zone = &"wing_L_inner"
+
+[sub_resource type="Resource" id="DcLinkData_95"]
+script = ExtResource("DcLinkData")
+id = &"feeder_bat_R"
+from = &"bat_R"
+to = &"main"
+r_ohm = 0.003
+position = Vector3(1, -0.3, -3)
+zone = &"wing_R_inner"
+
+[sub_resource type="Resource" id="DcProtectionData_96"]
+script = ExtResource("DcProtectionData")
+rating_a = 250
+resettable = true
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLinkData_97"]
+script = ExtResource("DcLinkData")
+id = &"feeder_radio"
+from = &"main"
+to = &"radio"
+r_ohm = 0.006
+position = Vector3(0.6, 0.2, 0)
+zone = &"bomb_bay"
+protection = SubResource("DcProtectionData_96")
+
+[sub_resource type="Resource" id="DcProtectionData_98"]
+script = ExtResource("DcProtectionData")
+rating_a = 200
+resettable = true
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLinkData_99"]
+script = ExtResource("DcLinkData")
+id = &"feeder_aft"
+from = &"radio"
+to = &"aft"
+r_ohm = 0.006
+position = Vector3(0.4, 0.2, 5.5)
+zone = &"waist"
+protection = SubResource("DcProtectionData_98")
+
+[sub_resource type="Resource" id="DcNetworkData_100"]
+script = ExtResource("DcNetworkData")
+id = &"elec"
+rate_hz = 60
+buses = Array[ExtResource("DcBusData")]([SubResource("DcBusData_0"), SubResource("DcBusData_1"), SubResource("DcBusData_2"), SubResource("DcBusData_3"), SubResource("DcBusData_4"), SubResource("DcBusData_5"), SubResource("DcBusData_6"), SubResource("DcBusData_7"), SubResource("DcBusData_8")])
+sources = Array[ExtResource("DcSourceData")]([SubResource("DcSourceData_9"), SubResource("DcSourceData_10"), SubResource("DcSourceData_11"), SubResource("DcSourceData_12"), SubResource("DcSourceData_13"), SubResource("DcSourceData_14"), SubResource("DcSourceData_15")])
+loads = Array[ExtResource("DcLoadData")]([SubResource("DcLoadData_17"), SubResource("DcLoadData_19"), SubResource("DcLoadData_21"), SubResource("DcLoadData_23"), SubResource("DcLoadData_25"), SubResource("DcLoadData_27"), SubResource("DcLoadData_29"), SubResource("DcLoadData_31"), SubResource("DcLoadData_33"), SubResource("DcLoadData_35"), SubResource("DcLoadData_37"), SubResource("DcLoadData_39"), SubResource("DcLoadData_41"), SubResource("DcLoadData_43"), SubResource("DcLoadData_45"), SubResource("DcLoadData_47"), SubResource("DcLoadData_49"), SubResource("DcLoadData_51"), SubResource("DcLoadData_53"), SubResource("DcLoadData_55"), SubResource("DcLoadData_57"), SubResource("DcLoadData_59"), SubResource("DcLoadData_61"), SubResource("DcLoadData_63"), SubResource("DcLoadData_65"), SubResource("DcLoadData_67"), SubResource("DcLoadData_69"), SubResource("DcLoadData_71"), SubResource("DcLoadData_73"), SubResource("DcLoadData_75"), SubResource("DcLoadData_77"), SubResource("DcLoadData_79"), SubResource("DcLoadData_81"), SubResource("DcLoadData_83"), SubResource("DcLoadData_85"), SubResource("DcLoadData_87"), SubResource("DcLoadData_89")])
+links = Array[ExtResource("DcLinkData")]([SubResource("DcLinkData_90"), SubResource("DcLinkData_91"), SubResource("DcLinkData_92"), SubResource("DcLinkData_93"), SubResource("DcLinkData_94"), SubResource("DcLinkData_95"), SubResource("DcLinkData_97"), SubResource("DcLinkData_99")])
+source = "Instalacja 24 V B-17F: 4 prądnice 200 A z regulatorami i przekaźnikami zwrotnymi, 2 akumulatory 24 V, APU, szyna główna za pilotami, kable do radia i części tylnej (tools/gen_systems_data.py)."
+hist_todo = PackedStringArray("Prądy, moce i bezpieczniki odbiorników wg AN 01-20EF-1", "Położenie akumulatorów, APU i paneli bezpieczników", "Obroty, od których prądnica daje pełne napięcie", "Podział na szyny (czy są osobne szyny radia/wieżyczek)")
+
+[sub_resource type="Resource" id="SensorData_101"]
+script = ExtResource("SensorData")
+key = &"volts"
+element = &"elec/main"
+quantity = 4
+tau_s = 0.4
+
+[sub_resource type="Resource" id="SensorData_102"]
+script = ExtResource("SensorData")
+key = &"amps/gen_1"
+element = &"elec/gen_1"
+quantity = 5
+tau_s = 0.4
+
+[sub_resource type="Resource" id="SensorData_103"]
+script = ExtResource("SensorData")
+key = &"amps/gen_2"
+element = &"elec/gen_2"
+quantity = 5
+tau_s = 0.4
+
+[sub_resource type="Resource" id="SensorData_104"]
+script = ExtResource("SensorData")
+key = &"amps/gen_3"
+element = &"elec/gen_3"
+quantity = 5
+tau_s = 0.4
+
+[sub_resource type="Resource" id="SensorData_105"]
+script = ExtResource("SensorData")
+key = &"amps/gen_4"
+element = &"elec/gen_4"
+quantity = 5
+tau_s = 0.4
+
+[resource]
+script = ExtResource("SystemsData")
+dc_networks = Array[ExtResource("DcNetworkData")]([SubResource("DcNetworkData_100")])
+sensors = Array[ExtResource("SensorData")]([SubResource("SensorData_101"), SubResource("SensorData_102"), SubResource("SensorData_103"), SubResource("SensorData_104"), SubResource("SensorData_105")])
+control_defaults = {
+"elec/battery_L": 1,
+"elec/battery_R": 1,
+"elec/gen_1": 1,
+"elec/gen_2": 1,
+"elec/gen_3": 1,
+"elec/gen_4": 1
+}
+roles = {
+"gear_motor": "elec/gear_motor",
+"flap_motor": "elec/flap_motor",
+"starter/0": "elec/starter_1",
+"feather_pump/0": "elec/feather_pump_1",
+"starter/1": "elec/starter_2",
+"feather_pump/1": "elec/feather_pump_2",
+"starter/2": "elec/starter_3",
+"feather_pump/2": "elec/feather_pump_3",
+"starter/3": "elec/starter_4",
+"feather_pump/3": "elec/feather_pump_4"
+}
+source = "Instalacje pokładowe B-17F (docs/SYSTEMS.md), generowane przez tools/gen_systems_data.py."

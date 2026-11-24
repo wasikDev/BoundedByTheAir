@@ -71,6 +71,13 @@ func element(path: StringName) -> SystemElement:
 	return (net as DcNetwork).element(StringName(parts[1]))
 
 
+## Element przypisany roli (SystemsData.roles); null, gdy brak.
+func role(name: String) -> SystemElement:
+	if not data.roles.has(name):
+		return null
+	return element(StringName(str(data.roles[name])))
+
+
 func inject_fault(path: StringName, fault: SystemFault) -> bool:
 	var el: SystemElement = element(path)
 	if el == null:

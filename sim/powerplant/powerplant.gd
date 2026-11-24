@@ -35,6 +35,14 @@ var failures: Dictionary = {}
 var fuel_available: bool = true
 ## Wyciek oleju [l/s] (uszkodzenia, M4).
 var oil_leak_l_s: float = 0.0
+## Koło zamachowe rozrusznika inercyjnego 0..1 (obroty silnika rozrusznika
+## z instalacji elektrycznej). Ujemne = bez instalacji: rozrusznik kręci,
+## dopóki wciśnięty `starter` (model uproszczony z M2).
+var starter_flywheel: float = -1.0
+## Pompa chorągiewkowania ma prąd i pracuje (instalacja elektryczna).
+var feather_pump_ok: bool = true
+## Rozrusznik sprzęgnięty z wałem (z instalacją: przełącznik mesh albo sekwencja).
+var starter_mesh: bool = false
 
 # --- wyjścia ostatniego kroku ---
 var map_inhg: float = 0.0
@@ -125,8 +133,12 @@ func step(dt: float, c: EngineControls, rho: float, p_amb_pa: float, t_amb_c: fl
 		# Silnik nie pracuje: tarcie i sprężanie hamują wał.
 		var friction_hp: float = engine.friction_bhp * pow(rpm / engine.takeoff_rpm, 2.0) * 1.3
 		q_engine = -(friction_hp * Units.HP_TO_W / maxf(omega, 20.0) + 60.0 * clampf(rpm / 50.0, 0.0, 1.0))
-	if c.starter and rpm < engine.starter_max_rpm and engine_health > 0.0:
-		q_engine += engine.starter_torque_nm * (1.0 - rpm / engine.starter_max_rpm)
+	if rpm < engine.starter_max_rpm and engine_health > 0.0:
+		if starter_flywheel < 0.0:
+			if c.starter:
+				q_engine += engine.starter_torque_nm * (1.0 - rpm / engine.starter_max_rpm)
+		elif c.mesh or starter_mesh:
+			q_engine += engine.starter_torque_nm * clampf(starter_flywheel, 0.0, 1.0) * (1.0 - rpm / engine.starter_max_rpm)
 	_step_propeller_aero(rho, v_axial)
 	var q_load: float = prop_torque_nm * prop.gear_ratio
 	omega = maxf(omega + (q_engine - q_load) / _inertia * dt, 0.0)
@@ -211,13 +223,13 @@ func _step_propeller_aero(rho: float, v_axial: float) -> void:
 func _step_governor(dt: float, c: EngineControls) -> void:
 	var has_oil: bool = oil_l > 0.0 and not has_failure(Failure.GOVERNOR)
 	if c.feather:
-		# Pompa chorągiewkowania bierze olej z rezerwy w zbiorniku.
-		if oil_l > 0.0:
+		# Pompa chorągiewkowania (elektryczna) bierze olej z rezerwy w zbiorniku.
+		if oil_l > 0.0 and feather_pump_ok:
 			blade_angle_deg = move_toward(blade_angle_deg, prop.feather_angle_deg, prop.feather_rate_deg_s * dt)
 		return
 	if blade_angle_deg > prop.blade_angle_max_deg:
 		# Odchorągiewkowanie pompą do zakresu regulatora.
-		if oil_l > 0.0:
+		if oil_l > 0.0 and feather_pump_ok:
 			blade_angle_deg = move_toward(blade_angle_deg, prop.blade_angle_max_deg, prop.feather_rate_deg_s * dt)
 		return
 	if not has_oil or _oil_pressure_lost():

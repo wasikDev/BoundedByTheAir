@@ -36,6 +36,9 @@ extends SimData
 @export var engines: Array[EngineInstallData] = []
 @export var interior: InteriorData
 @export var cockpit: CockpitData
+## Instalacje pokładowe (docs/SYSTEMS.md). Puste = model uproszczony
+## (wskaźniki liczone wprost w FlightInstruments).
+@export var systems: SystemsData
 @export_group("Grafika")
 ## Model zewnętrzny (glTF). Pusty = bryły zastępcze z danych FDM.
 @export var exterior_model: PackedScene
@@ -96,6 +99,8 @@ func validate() -> PackedStringArray:
 		errors.append_array(interior.validate())
 	if cockpit != null:
 		errors.append_array(cockpit.validate())
+	if systems != null:
+		errors.append_array(systems.validate())
 	if not propeller_nodes.is_empty() and propeller_nodes.size() != engines.size():
 		errors.append("%s: propeller_nodes musi mieć tyle wpisów co engines" % label)
 	return errors

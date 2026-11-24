@@ -21,6 +21,12 @@ var tailwheel_lock: bool = true
 ## Przełącznik podwozia (silnik elektryczny wysuwa/chowa).
 var gear_down: bool = true
 var engines: Array[EngineControls] = []
+## Przełączniki instalacji pokładowych (AircraftSystems): ścieżki, których
+## nie zna ControlInputs, trafiają tutaj (np. "elec/gen_1").
+var systems: SystemControls
+
+const ENGINE_FIELDS: PackedStringArray = ["throttle", "prop_lever", "mixture", "cowl_flaps", "ignition",
+	"starter", "energize", "mesh", "feather", "boost"]
 
 
 func ensure_engines(count: int) -> void:
@@ -47,7 +53,7 @@ func throttle(i: int) -> float:
 ## (B-17F: osobna dźwignia turbo na silnik). NAN = nieznana.
 func get_value(path: String) -> float:
 	var parts: PackedStringArray = path.split("/")
-	if parts.size() == 2:
+	if parts.size() == 2 and parts[0] in ENGINE_FIELDS and parts[1].is_valid_int():
 		var i: int = int(parts[1])
 		if i < 0 or i >= engines.size():
 			return NAN
@@ -59,6 +65,8 @@ func get_value(path: String) -> float:
 			"cowl_flaps": return e.cowl_flaps
 			"ignition": return 1.0 if e.ignition else 0.0
 			"starter": return 1.0 if e.starter else 0.0
+			"energize": return 1.0 if e.energize else 0.0
+			"mesh": return 1.0 if e.mesh else 0.0
 			"feather": return 1.0 if e.feather else 0.0
 			"boost": return e.boost
 		return NAN
@@ -71,12 +79,14 @@ func get_value(path: String) -> float:
 		"parking_brake": return 1.0 if parking_brake else 0.0
 		"tailwheel_lock": return 1.0 if tailwheel_lock else 0.0
 		"boost": return engines[0].boost if not engines.is_empty() else NAN
+	if systems != null and systems.has(StringName(path)):
+		return systems.get_value(StringName(path))
 	return NAN
 
 
 func set_value(path: String, v: float) -> void:
 	var parts: PackedStringArray = path.split("/")
-	if parts.size() == 2:
+	if parts.size() == 2 and parts[0] in ENGINE_FIELDS and parts[1].is_valid_int():
 		var i: int = int(parts[1])
 		if i < 0 or i >= engines.size():
 			return
@@ -88,6 +98,8 @@ func set_value(path: String, v: float) -> void:
 			"cowl_flaps": e.cowl_flaps = clampf(v, 0.0, 1.0)
 			"ignition": e.ignition = v > 0.5
 			"starter": e.starter = v > 0.5
+			"energize": e.energize = v > 0.5
+			"mesh": e.mesh = v > 0.5
 			"feather": e.feather = v > 0.5
 			"boost": e.boost = clampf(v, 0.0, 10.0)
 		return
@@ -102,6 +114,9 @@ func set_value(path: String, v: float) -> void:
 		"boost":
 			for e: EngineControls in engines:
 				e.boost = clampf(v, 0.0, 10.0)
+		_:
+			if systems != null:
+				systems.set_value(StringName(path), v)
 
 
 func copy_from(o: ControlInputs) -> void:
@@ -117,6 +132,8 @@ func copy_from(o: ControlInputs) -> void:
 	parking_brake = o.parking_brake
 	tailwheel_lock = o.tailwheel_lock
 	gear_down = o.gear_down
+	if o.systems != null:
+		systems = o.systems
 	ensure_engines(o.engines.size())
 	for i: int in o.engines.size():
 		engines[i].copy_from(o.engines[i])

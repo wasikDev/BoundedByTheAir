@@ -97,6 +97,11 @@ func step(dt: float, fm: FlightModel) -> void:
 	_smooth(dt, &"oxy_flow", 1.0 if on_oxygen and oxygen_psi > 50.0 and _breath_t < 1.6 else 0.0, 0.15)
 	_smooth(dt, &"carb_air_c", values[&"fat_c"] + (15.0 if gen_rpm > 600.0 else 0.0), NEEDLE_TAU_S * 5.0)
 	values[&"boost"] = fm.controls.engines[0].boost if not fm.controls.engines.is_empty() else 0.0
+	# Instalacje pokładowe (docs/SYSTEMS.md): ich czujniki zastępują
+	# przybliżenia powyżej (np. "volts" z szyny głównej).
+	if fm.systems != null:
+		for k: Variant in fm.systems.values:
+			values[k] = fm.systems.values[k]
 	_initialized = true
 
 
