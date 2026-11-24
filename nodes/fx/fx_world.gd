@@ -120,18 +120,20 @@ func bomb_explosion(global_pos: Vector3, scale: float = 1.0) -> Node3D:
 	fire.id = &"fireball"
 	_explosive(fire, 45, 1.0, 40.0 * scale, 0.6, 3.0)
 	fire.emit_dir = Vector3.UP
+	fire.emit_spread = 0.8
 	fire.buoyancy = 12.0
 	fire.size_end = 22.0 * scale
 	_emit(root, fire)
 	var dust: FxPreset = FxPreset.grey_smoke(1.0)
 	dust.id = &"dust_column"
-	_explosive(dust, 80, 45.0, 70.0 * scale, 0.35, 0.8)
+	_explosive(dust, 120, 45.0, 70.0 * scale, 0.35, 0.8)
 	dust.emit_dir = Vector3.UP
+	dust.emit_spread = 0.35
 	dust.emit_speed_random = 0.6
 	dust.buoyancy = 3.0
 	dust.turbulence = 2.0
-	dust.size_start = 10.0 * scale
-	dust.size_end = 70.0 * scale
+	dust.size_start = 16.0 * scale
+	dust.size_end = 90.0 * scale
 	dust.size_curve = 0.35
 	dust.gradient = FxPreset._grad([
 		[0.0, Color(0.16, 0.13, 0.1, 0.0)], [0.01, Color(0.15, 0.12, 0.09, 0.97)],
@@ -143,6 +145,7 @@ func bomb_explosion(global_pos: Vector3, scale: float = 1.0) -> Node3D:
 	skirt.rate = 40.0
 	skirt.lifetime = 20.0
 	skirt.emit_dir = Vector3.UP
+	# Prawie poziomo: fala pyłu rozchodzi się po ziemi.
 	skirt.emit_spread = 6.0
 	skirt.emit_speed = 45.0 * scale
 	skirt.drag = 1.6
@@ -154,6 +157,7 @@ func bomb_explosion(global_pos: Vector3, scale: float = 1.0) -> Node3D:
 	clods.id = &"debris"
 	_explosive(clods, 90, 5.0, 60.0 * scale, 0.7, 0.25)
 	clods.emit_dir = Vector3.UP
+	clods.emit_spread = 0.7
 	clods.gravity = 9.81
 	clods.size_start = 0.9 * scale
 	clods.size_end = 0.6 * scale
@@ -334,7 +338,7 @@ func _add_ring(root: Node3D, radius: float, duration: float) -> void:
 	q.orientation = PlaneMesh.FACE_Y
 	mi.mesh = q
 	mi.position.y = 0.5
-	var m: ShaderMaterial = flash_material(FxTextures.ring(), Color(0.75, 0.68, 0.58), 0.9, false)
+	var m: ShaderMaterial = flash_material(FxTextures.ring(), Color(0.75, 0.68, 0.58), 0.35, false)
 	mi.material_override = m
 	root.add_child(mi)
 	mi.scale = Vector3.ONE * 2.0

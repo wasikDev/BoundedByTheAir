@@ -330,9 +330,9 @@ static func contrail() -> FxPreset:
 	p.drag = 2.0
 	p.turbulence = 0.6
 	p.spin = 0.1
-	p.size_start = 0.8
-	p.size_end = 9.0
-	p.size_curve = 0.8
+	p.size_start = 1.0
+	p.size_end = 12.0
+	p.size_curve = 0.7
 	p.size_random = 0.2
 	p.life_random = 0.2
 	p.lit = true
@@ -341,8 +341,8 @@ static func contrail() -> FxPreset:
 	p.gradient = _grad([
 		[0.0, Color(1, 1, 1, 0.0)],
 		[0.02, Color(1, 1, 1, 0.0)],
-		[0.06, Color(1, 1, 1, 0.38)],
-		[0.4, Color(0.97, 0.98, 1.0, 0.25)],
+		[0.06, Color(1, 1, 1, 0.75)],
+		[0.4, Color(0.97, 0.98, 1.0, 0.45)],
 		[1.0, Color(0.95, 0.96, 1.0, 0.0)],
 	])
 	return p

@@ -303,6 +303,7 @@ static func presets_for(kind: int, cabin: bool = false) -> Array[FxPreset]:
 		match kind:
 			Kind.FIRE:
 				out.append(FxPreset.cabin_fire())
+				out.append(FxPreset.cabin_smoke())
 			Kind.SMOKE_BLACK, Kind.SMOKE_GREY:
 				out.append(FxPreset.cabin_smoke())
 			_:
