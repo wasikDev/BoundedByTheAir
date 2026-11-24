@@ -18,6 +18,8 @@ var hovered: int = -1
 ## Wolanty (kolumna wychyla się sterem wysokości, koło obraca lotkami)
 ## i pedały steru kierunku: [kolumna, koło, pedał L, pedał P] na pilota.
 var _yokes: Array = []
+## Model kokpitu użytkownika (CockpitData.model_path), jeśli jest.
+var model: CockpitModel
 
 ## Kolumny wolantów (podstawa na podeście pilota) i pedałów, układ samolotu.
 ## Piasta wolantu ~0.48 m pod okiem pilota i ~0.5 m przed nim.
@@ -34,8 +36,19 @@ const PEDAL_TRAVEL_M: float = 0.07
 func build(p_data: CockpitData, interior: InteriorData = null) -> void:
 	data = p_data
 	name = "Cockpit"
-	CockpitCabin.build(self, interior)
-	_build_pedestal()
+	if data.model_path != "" and ResourceLoader.exists(data.model_path):
+		# Model użytkownika: kabina, tablica, pulpit i wolanty z modelu,
+		# szyby i dach domyka CockpitClosure; ruchome części z modelu.
+		model = CockpitModel.new()
+		model.build(self)
+		CockpitClosure.build(self, interior)
+		for k: int in model.yokes.size():
+			_yokes.append([model.yokes[k][0], model.yokes[k][1], model.pedals[2 * k], model.pedals[2 * k + 1], 0.0])
+	else:
+		CockpitCabin.build(self, interior)
+		_build_pedestal()
+		for x: float in YOKE_X:
+			_yokes.append(_build_yoke(x))
 	# Ramki grup przyrządów (np. obroty i doładowanie 2 x 4).
 	for f: int in data.frames.size():
 		var fr: Vector4 = data.frames[f]
@@ -47,8 +60,6 @@ func build(p_data: CockpitData, interior: InteriorData = null) -> void:
 		_add_box(self, Vector3(fr.x, fr.y - 0.5 * fr.w, z), Vector3(fr.z, w, 0.004), fm, "FrameB%d" % f)
 		_add_box(self, Vector3(fr.x - 0.5 * fr.z, fr.y, z), Vector3(w, fr.w, 0.004), fm, "FrameL%d" % f)
 		_add_box(self, Vector3(fr.x + 0.5 * fr.z, fr.y, z), Vector3(w, fr.w, 0.004), fm, "FrameR%d" % f)
-	for x: float in YOKE_X:
-		_yokes.append(_build_yoke(x))
 	for inst: InstrumentData in data.instruments:
 		_needles.append(_build_instrument(inst))
 	for c: CockpitControlData in data.controls:
@@ -109,8 +120,8 @@ func update_view(instruments: FlightInstruments, controls: ControlInputs) -> voi
 		(y[0] as Node3D).rotation.x = clampf(controls.elevator, -1.0, 1.0) * COLUMN_TRAVEL_RAD
 		(y[1] as Node3D).rotation.z = -clampf(controls.aileron, -1.0, 1.0) * WHEEL_TRAVEL_RAD
 		var r: float = clampf(controls.rudder, -1.0, 1.0) * PEDAL_TRAVEL_M
-		(y[2] as Node3D).position.z = PEDAL_Z + r
-		(y[3] as Node3D).position.z = PEDAL_Z - r
+		(y[2] as Node3D).position.z = y[4] + r
+		(y[3] as Node3D).position.z = y[4] - r
 
 
 func _build_yoke(x: float) -> Array:
@@ -188,7 +199,7 @@ func _build_yoke(x: float) -> Array:
 		add_child(pedal)
 		_add_box(pedal, Vector3.ZERO, Vector3(0.1, 0.22, 0.02), metal, "Pedal")
 		pedals.append(pedal)
-	return [column, wheel, pedals[0], pedals[1]]
+	return [column, wheel, pedals[0], pedals[1], PEDAL_Z]
 
 
 ## Indeks elementu trafionego promieniem (układ samolotu) albo -1.
@@ -404,6 +415,8 @@ func _build_control(c: CockpitControlData) -> Node3D:
 	var root: Node3D = Node3D.new()
 	root.name = String(c.name)
 	add_child(root)
+	if model != null and model.levers.has(String(c.name)) and not (model.levers[String(c.name)] as Array).is_empty():
+		return _attach_model_lever(c, root, model.levers[String(c.name)])
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.albedo_color = c.color
 	m.roughness = 0.5
@@ -455,6 +468,24 @@ func _build_control(c: CockpitControlData) -> Node3D:
 	root.position = c.position
 	var lbl: Label3D = _label(root, c.title, Vector3(0.0, -0.028, 0.0), 0.008)
 	lbl.billboard = BaseMaterial3D.BILLBOARD_ENABLED
+	return root
+
+
+## Dźwignia z modelu: jej siatki przenoszone pod węzeł elementu (pozycja
+## środka skoku = c.position), pierwsza siatka jest uchwytem podświetlanym
+## przy celowaniu (własna kopia materiału).
+func _attach_model_lever(c: CockpitControlData, root: Node3D, parts: Array) -> Node3D:
+	root.position = c.position
+	for i: int in parts.size():
+		var mi: MeshInstance3D = parts[i]
+		CockpitModel.reparent_keep(mi, self, root)
+		var mat: Material = mi.material_override if mi.material_override != null else mi.get_active_material(0)
+		if mat is StandardMaterial3D:
+			var own: StandardMaterial3D = (mat as StandardMaterial3D).duplicate() as StandardMaterial3D
+			own.emission = Color(0.9, 0.8, 0.3)
+			mi.material_override = own
+		if i == 0:
+			mi.name = "Handle"
 	return root
 
 

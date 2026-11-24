@@ -48,7 +48,7 @@ func _initialize() -> void:
 			c.look_pitch = -0.35],
 		[210, "03_cockpit_seated", func() -> void:
 			var c: CrewMember = _scene.get("crew")
-			c.position = Vector3(-0.45, -0.1, -4.5)
+			c.position = Vector3(-0.53, 0.6, -4.2)
 			c.try_sit()],
 		[240, "03b_cockpit_panel", func() -> void:
 			var c: CrewMember = _scene.get("crew")
@@ -59,7 +59,13 @@ func _initialize() -> void:
 			var c: CrewMember = _scene.get("crew")
 			c.look_yaw = -0.55
 			c.look_pitch = -0.95],
-		[270, "04_exterior", func() -> void:
+		[266, "03d_cockpit_overview", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.stand_up()
+			c.position = Vector3(0.0, 0.75, -4.0)
+			c.look_yaw = 0.0
+			c.look_pitch = -0.3],
+		[285, "04_exterior", func() -> void:
 			var p: PlayerCrewController = _scene.get("player")
 			(_scene.get("overlay") as Label).visible = true
 			p.exterior_view = true

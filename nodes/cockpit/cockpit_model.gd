@@ -1,0 +1,223 @@
+## Model kokpitu użytkownika (assets/models/b17g/cockpit/b17g_cockpit.glb,
+## wariant "Rev2"): wstawia go w układzie samolotu (skala SCALE, przesunięcie
+## OFFSET), podmienia materiały na czyste kolory (zostają tekstury tarcz
+## i tabliczek), ukrywa zdublowane bryły i przygotowuje ruchome części:
+## wolanty (kolumna + koło), pedały i dźwignie pulpitu. Ruch tych części
+## obsługuje Cockpit. Siatki modelu są w jednym układzie (bez transformacji
+## węzłów), nazwy "Część__materiał".
+class_name CockpitModel
+extends RefCounted
+
+const MODEL_PATH: String = "res://assets/models/b17g/cockpit/b17g_cockpit.glb"
+## Model -> samolot: podłoga modelu (y=0) na pokładzie kokpitu, lico tablicy
+## na z = -5.44. Rozpiętość tablicy 2.68 -> 1.74 m.
+const SCALE: float = 0.65
+const OFFSET: Vector3 = Vector3(0.0, -0.30, -4.4375)
+## Fotele w modelu stoją za nisko i za daleko od tablicy (jednostki modelu).
+const SEAT_SHIFT: Vector3 = Vector3(0.0, 0.16, -0.55)
+## Zdublowane zestawy dźwigni (pojedyncze dźwignie są osobno i się ruszają)
+## i nakładki "zużycia" z błędnymi UV.
+const HIDDEN_PARTS: PackedStringArray = ["Throttle_Levers", "Mixture_Control_Grips", "Mixture_Control_Shafts",
+		"Propeller_Control_Grips", "Propeller_Control_Shafts", "Throttle_Link_Bars"]
+## Dźwignie pulpitu: nazwa elementu CockpitData -> części modelu (%d = 1..4).
+const LEVER_PARTS: Dictionary = {
+	"throttle_%d": ["Throttle_Engine_%d"],
+	"prop_%d": ["Prop_Shifter_%d", "Propeller_Grip_%d"],
+	"mixture_%d": ["Mixture_Lever_%d"],
+	"turbo_%d": ["Turbo_Lever_%d"],
+}
+## Wolanty: oś kolumny u podstawy i piasta koła (jednostki modelu, x pilota).
+const YOKE_PARTS: PackedStringArray = ["Pilot_Yoke", "Pilot_Yoke_CloseUp", "Copilot_Yoke", "Copilot_Yoke_CloseUp"]
+const YOKE_X: float = 0.82
+const YOKE_BASE: Vector3 = Vector3(0.0, 0.14, -0.19)
+const YOKE_HUB: Vector3 = Vector3(0.0, 1.27, -0.72)
+## Trójkąty powyżej tej wysokości (model) należą do koła.
+const WHEEL_MIN_Y: float = 1.08
+const PEDAL_PARTS: PackedStringArray = ["Rudder_Pedals", "Rudder_Pedal_Grip_Ribs", "Rudder_Pedal_Connections"]
+## Środki pedałów w x (model): pilot (-0.97 lewy, -0.63 prawy), drugi pilot.
+const PEDAL_X: Array[float] = [-0.97, -0.63, 0.63, 0.97]
+
+const COLORS: Dictionary = {
+	"olive": Color(0.25, 0.26, 0.16), "olive_dark": Color(0.16, 0.17, 0.11), "olive_light": Color(0.27, 0.28, 0.18),
+	"frame_blue": Color(0.12, 0.125, 0.1), "edge_blue": Color(0.1, 0.105, 0.09), "frame_shadow": Color(0.07, 0.07, 0.065),
+	"panel": Color(0.09, 0.09, 0.085), "panel_dark": Color(0.07, 0.07, 0.065), "dash": Color(0.08, 0.08, 0.075),
+	"black": Color(0.04, 0.04, 0.04), "rubber": Color(0.03, 0.03, 0.03), "red": Color(0.75, 0.07, 0.05),
+	"steel": Color(0.6, 0.6, 0.58), "steel_dark": Color(0.22, 0.22, 0.21), "aluminium": Color(0.7, 0.71, 0.7),
+	"brass": Color(0.7, 0.55, 0.25), "cream": Color(0.85, 0.82, 0.7), "white": Color(0.9, 0.9, 0.88),
+	"worn": Color(0.42, 0.42, 0.37),
+}
+const METALLIC: Dictionary = {"steel": 0.8, "steel_dark": 0.6, "aluminium": 0.8, "brass": 0.7}
+
+var root: Node3D
+## Części dźwigni po nazwie elementu (np. "throttle_0"): lista MeshInstance3D.
+var levers: Dictionary = {}
+## Wolanty: [kolumna (Node3D), koło (Node3D)] dla pilota i drugiego pilota.
+var yokes: Array = []
+## Pedały: 4 węzły w kolejności PEDAL_X.
+var pedals: Array[Node3D] = []
+
+
+static func to_aircraft(p: Vector3) -> Vector3:
+	return p * SCALE + OFFSET
+
+
+static func available() -> bool:
+	return ResourceLoader.exists(MODEL_PATH)
+
+
+func build(parent: Node3D) -> void:
+	var scene: Node3D = (load(MODEL_PATH) as PackedScene).instantiate() as Node3D
+	scene.name = "CockpitModel"
+	scene.transform = Transform3D(Basis.from_scale(Vector3.ONE * SCALE), OFFSET)
+	parent.add_child(scene)
+	root = scene
+	var mats: Dictionary = {}
+	var meshes: Array[Node] = scene.find_children("*", "MeshInstance3D", true, false)
+	var yoke_meshes: Array[MeshInstance3D] = []
+	var pedal_meshes: Array[MeshInstance3D] = []
+	var by_part: Dictionary = {}
+	for n: Node in meshes:
+		var mi: MeshInstance3D = n as MeshInstance3D
+		var parts: PackedStringArray = String(mi.name).split("__")
+		var part: String = parts[0]
+		var mat: String = parts[1] if parts.size() > 1 else ""
+		if part in HIDDEN_PARTS or mat == "worn":
+			mi.queue_free()
+			continue
+		# Nity i śruby w ciemnym metalu (jasne kropki zaśmiecały ramy).
+		if mat == "steel" and (part.ends_with("Rivets") or part.ends_with("Screws") or part.ends_with("Fasteners")):
+			mat = "steel_dark"
+		if COLORS.has(mat):
+			if not mats.has(mat):
+				mats[mat] = _material(mat)
+			mi.material_override = mats[mat]
+		if part.begins_with("Seat_"):
+			mi.position += SEAT_SHIFT
+		if part in YOKE_PARTS:
+			yoke_meshes.append(mi)
+		elif part in PEDAL_PARTS:
+			pedal_meshes.append(mi)
+		else:
+			if not by_part.has(part):
+				by_part[part] = []
+			(by_part[part] as Array).append(mi)
+	for key: String in LEVER_PARTS:
+		for i: int in 4:
+			var list: Array = []
+			for pattern: String in LEVER_PARTS[key]:
+				list.append_array(by_part.get(pattern % (i + 1), []))
+			levers[key % i] = list
+	_build_yokes(parent, yoke_meshes)
+	_build_pedals(parent, pedal_meshes)
+
+
+## Przenosi siatkę pod nowego rodzica, zachowując jej położenie w kokpicie.
+static func reparent_keep(mi: Node3D, cockpit: Node3D, new_parent: Node3D) -> void:
+	var xf: Transform3D = _in_cockpit(mi, cockpit)
+	mi.owner = null
+	mi.get_parent().remove_child(mi)
+	new_parent.add_child(mi)
+	mi.transform = _in_cockpit(new_parent, cockpit).affine_inverse() * xf
+
+
+static func _in_cockpit(n: Node3D, cockpit: Node3D) -> Transform3D:
+	var xf: Transform3D = Transform3D.IDENTITY
+	var cur: Node = n
+	while cur != null and cur != cockpit:
+		xf = (cur as Node3D).transform * xf
+		cur = cur.get_parent()
+	return xf
+
+
+func _build_yokes(cockpit: Node3D, list: Array[MeshInstance3D]) -> void:
+	for side: float in [-1.0, 1.0]:
+		var column: Node3D = Node3D.new()
+		column.name = "YokeColumn%s" % ("L" if side < 0 else "R")
+		column.position = to_aircraft(Vector3(side * YOKE_X, YOKE_BASE.y, YOKE_BASE.z))
+		cockpit.add_child(column)
+		var wheel: Node3D = Node3D.new()
+		wheel.name = "Wheel"
+		wheel.position = to_aircraft(Vector3(side * YOKE_X, YOKE_HUB.y, YOKE_HUB.z)) - column.position
+		column.add_child(wheel)
+		for mi: MeshInstance3D in list:
+			if signf(mi.get_aabb().get_center().x) != side:
+				continue
+			var xf: Transform3D = _in_cockpit(mi, cockpit)
+			var wheel_mesh: ArrayMesh = filter_mesh(mi, func(c: Vector3) -> bool: return c.y > WHEEL_MIN_Y)
+			var col_mesh: ArrayMesh = filter_mesh(mi, func(c: Vector3) -> bool: return c.y <= WHEEL_MIN_Y)
+			for pair: Array in [[col_mesh, column], [wheel_mesh, wheel]]:
+				if (pair[0] as ArrayMesh).get_surface_count() == 0:
+					continue
+				var part: MeshInstance3D = MeshInstance3D.new()
+				part.mesh = pair[0]
+				part.material_override = mi.material_override
+				part.name = String(mi.name)
+				(pair[1] as Node3D).add_child(part)
+				part.transform = _in_cockpit(pair[1], cockpit).affine_inverse() * xf
+			mi.queue_free()
+		yokes.append([column, wheel])
+
+
+func _build_pedals(cockpit: Node3D, list: Array[MeshInstance3D]) -> void:
+	for k: int in PEDAL_X.size():
+		var pedal: Node3D = Node3D.new()
+		pedal.name = "Pedal%d" % k
+		cockpit.add_child(pedal)
+		pedals.append(pedal)
+		for mi: MeshInstance3D in list:
+			var x0: float = PEDAL_X[k]
+			var m: ArrayMesh = filter_mesh(mi, func(c: Vector3) -> bool: return absf(c.x - x0) < 0.17)
+			if m.get_surface_count() == 0:
+				continue
+			var part: MeshInstance3D = MeshInstance3D.new()
+			part.mesh = m
+			part.material_override = mi.material_override
+			pedal.add_child(part)
+			part.transform = _in_cockpit(mi, cockpit)
+	for mi: MeshInstance3D in list:
+		mi.queue_free()
+
+
+## Nowa siatka z trójkątów, których środek (układ siatki) spełnia `keep`.
+static func filter_mesh(mi: MeshInstance3D, keep: Callable) -> ArrayMesh:
+	var out: ArrayMesh = ArrayMesh.new()
+	for s: int in mi.mesh.get_surface_count():
+		var arr: Array = mi.mesh.surface_get_arrays(s)
+		var verts: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var normals: PackedVector3Array = arr[Mesh.ARRAY_NORMAL] if arr[Mesh.ARRAY_NORMAL] != null else PackedVector3Array()
+		var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		if idx.is_empty():
+			idx.resize(verts.size())
+			for i: int in verts.size():
+				idx[i] = i
+		var kept: PackedInt32Array = PackedInt32Array()
+		for t: int in idx.size() / 3:
+			var a: int = idx[3 * t]
+			var b: int = idx[3 * t + 1]
+			var c: int = idx[3 * t + 2]
+			if keep.call((verts[a] + verts[b] + verts[c]) / 3.0):
+				kept.append_array([a, b, c])
+		if kept.is_empty():
+			continue
+		var na: Array = []
+		na.resize(Mesh.ARRAY_MAX)
+		na[Mesh.ARRAY_VERTEX] = verts
+		if not normals.is_empty():
+			na[Mesh.ARRAY_NORMAL] = normals
+		if not uvs.is_empty():
+			na[Mesh.ARRAY_TEX_UV] = uvs
+		na[Mesh.ARRAY_INDEX] = kept
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, na)
+		out.surface_set_material(out.get_surface_count() - 1, mi.get_active_material(s))
+	return out
+
+
+static func _material(name: String) -> StandardMaterial3D:
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = COLORS[name]
+	m.metallic = METALLIC.get(name, 0.1)
+	m.roughness = 0.4 if METALLIC.has(name) else 0.75
+	if name == "red":
+		m.roughness = 0.5
+	return m

@@ -167,13 +167,20 @@ def interior_tres():
         ("bombbay_rope_R", (0.35, 0.3, -0.5), (0.04, 0.04, 4.0), H),
         ("waist_rail_L", (-0.92, 0.9, 6.5), (0.04, 0.04, 5.0), H),
         ("waist_rail_R", (0.92, 0.9, 6.5), (0.04, 0.04, 5.0), H),
-        ("cockpit_rail", (0, 0.9, -5.0), (0.04, 0.04, 4.0), H),
+        ("cockpit_rail", (0, 1.5, -2.7), (0.04, 0.04, 1.4), H),
         ("seat_pilot", (-0.45, -0.75, -7.3), (0.55, 0.5, 0.55), SEAT),
         ("seat_copilot", (0.45, -0.75, -7.3), (0.55, 0.5, 0.55), SEAT),
     ]
     boxes = [(n,) + place(c, sz) + (k,) for n, c, sz, k in boxes]
     # Podłoga kokpitu kończy się przed pedałami; dalej w dół jest nos.
     boxes = [b for b in boxes if b[0] not in ("floor_nose", "front_wall_low", "windscreen", "seat_pilot", "seat_copilot")]
+    # Nad pokładem kokpitu i rampą sufit wyżej (dach kabiny ~1.6 m), żeby
+    # dało się wejść po rampie na pokład pilotów.
+    ceil = next(b for b in boxes if b[0] == "ceiling")
+    c_z0, c_z1 = ceil[1][2] - ceil[2][2] / 2, ceil[1][2] + ceil[2][2] / 2
+    boxes = [b for b in boxes if b[0] != "ceiling"]
+    boxes += [("ceiling_cockpit", (0, 1.7, 0.5 * (c_z0 - 2.2)), (2.2, 0.1, -2.2 - c_z0), HID),
+              ("ceiling", (0, ceil[1][1], 0.5 * (-2.2 + c_z1)), (2.2, 0.1, c_z1 + 2.2), HID)]
     boxes += [
         ("floor_cockpit", (0, -1.05, 0.5 * (-5.35 + zmap(-2.5))), (2.0, 0.1, zmap(-2.5) + 5.35), S),
         # Gródź pod tablicą: do nosa przechodzi się włazem (F), nie przez tablicę.
@@ -186,21 +193,22 @@ def interior_tres():
     def add(n, c, sz, k, color=None, rot=None):
         det.append((n, c, sz, k, color, rot))
     zs = zmap(-7.3)  # fotele pilotów
-    # Kokpit (kabina, fotele, tablica, panele boczne i gaśnice) buduje
-    # nodes/cockpit/cockpit_cabin.gd; tu tylko kolizja podestów pilotów:
-    # fotele stoją na podestach (pokład kokpitu ~0.7 m nad podłogą nosa,
-    # jak w B-17), środkiem zostaje przejście do pulpitu.
-    for side, sx in (("L", -1), ("R", 1)):
-        add("flight_deck_" + side, (sx * 0.57, -0.67, -4.78), (0.7, 0.74, 1.32), HID)
+    # Kokpit: model użytkownika (nodes/cockpit/cockpit_model.gd) stoi na
+    # pokładzie kokpitu y = -0.30 (jak w B-17: pokład pilotów wyżej niż
+    # podłoga nosa i komory bombowej); tu tylko kolizja pokładu i rampa
+    # w dół do przejścia nad komorą bombową.
+    add("flight_deck", (0, -0.67, -4.45), (1.9, 0.74, 1.94), HID)
+    add("flight_deck_ramp", (0, -0.706, -2.84), (1.9, 0.1, 1.46), HID, None, (28.7, 0, 0))
     # Regulatory tlenu przy stanowiskach (pomarańczowe panele ze zdjęć).
     for n, pos in (("pilot", (-0.86, 0.05, -4.4)), ("copilot", (0.86, 0.05, -4.4)), ("radio", (-0.95, 0.05, 3.7)),
                    ("waist_R", (0.98, -0.05, 5.5)), ("waist_L", (-0.98, -0.05, 8.5)), ("nose", (-0.62, -0.35, -6.0)),
                    ("tail", (0.42, -0.05, 14.4))):
         add("oxygen_regulator_" + n, pos, (0.04, 0.16, 0.13), DET, (0.85, 0.45, 0.1))
     # Wieżyczka górna za pilotami: pierścień i kolumna (bez kolizji, przejście obok).
-    add("top_turret_ring", (0, 0.92, -3.7), (0.9, 0.08, 0.9), DET)
-    add("top_turret_column", (0, 0.2, -3.7), (0.1, 1.4, 0.1), DET)
-    add("top_turret_platform", (0, -0.98, -3.7), (0.55, 0.04, 0.55), DET)
+    # (W B-17 wieżyczka jest w dachu pokładu pilotów, tuż za fotelami.)
+    add("top_turret_ring", (0, 1.52, -3.75), (0.9, 0.08, 0.9), DET)
+    add("top_turret_column", (0, 0.6, -3.75), (0.1, 1.8, 0.1), DET)
+    add("top_turret_platform", (0, -0.28, -3.75), (0.55, 0.04, 0.55), DET)
     # Komora bombowa: stojaki przy kładce i bomby 500 lb (12 szt. = 6000 lb).
     zb0, zb1 = zmap(-2.5) + 0.25, zmap(1.5) - 0.25
     for i, zr in enumerate((zb0, 0.5 * (zb0 + zb1), zb1)):
@@ -329,21 +337,21 @@ def interior_tres():
     # Kabina pilotów ma własne ściany, dach i wiatrochron (cockpit_cabin.gd).
     # Przed tablicą poszycie nosa wznosi się ponad parapet wiatrochronu, więc
     # wierzch nosa rysuje kabina (spłaszczony pod parapetem).
-    hidden = [(-5.95, -5.42, -62.0, 62.0), (-5.42, -4.1, -132.0, 132.0)]
+    hidden = [(-5.95, -5.42, -62.0, 62.0), (-5.42, -3.48, -132.0, 132.0)]
     bulk = [(-5.42, 0.6, -0.55, -0.15), (zmap(-2.5), 0.6, 0.8, 9.0),
             (zmap(1.5), 0.6, 0.8, 9.0), (4.55, 0.6, 0.8, 9.0), (10.0, 0.5, -0.35, 9.0)]
     bulk_pad = [1, 1, 1, 1, 0]
 
     NAN = float("nan")
-    # Piloci siedzą wyżej (podest + fotel): oko na ~0.98 m, nad osłoną tablicy.
-    st = [(-0.45, 0.26, zs), (0.45, 0.26, zs), (-0.42, -0.35, 3.35),
+    # Piloci w fotelach modelu kokpitu: oko ~0.95 m, ~0.2 m nad osłoną tablicy.
+    st = [(-0.53, 0.23, -4.42), (0.53, 0.23, -4.42), (-0.42, -0.35, 3.35),
           (0.0, -0.8, -6.42), (-0.3, -0.8, -5.6), (0.0, -0.49, 14.85)]
     st_names = ["pilot", "copilot", "radio", "bombardier", "navigator", "tail"]
     st_titles = ["fotel pilota", "fotel drugiego pilota", "radiooperator",
                  "bombardier (właz do nosa)", "nawigator (właz do nosa)", "strzelec ogonowy (przejście do ogona)"]
     st_yaw = [0, 0, 90, 0, 90, 180]
     # Właz do nosa: przed wieżyczką górną, między fotelami (lewo: nawigator, prawo: bombardier).
-    access = [(NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0), (0.28, -0.35, -3.75), (-0.28, -0.35, -3.75), (0.0, -0.35, 9.6)]
+    access = [(NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0), (0.28, 0.35, -3.75), (-0.28, 0.35, -3.75), (0.0, -0.35, 9.6)]
     spawn = (0, -0.1, round(zmap(6.0), 2))
 
     def pv3(vals):
