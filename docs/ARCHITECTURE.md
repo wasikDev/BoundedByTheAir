@@ -127,3 +127,8 @@ Wartości historyczne niepewne oznaczamy `HIST-TODO` w kodzie i w polu
   transformacja samolotu × oko postaci w układzie kadłuba.
 - Wydajność (CI, llvmpipe/CPU chmury): 4 samoloty w pełnym FDM ≈ 1,1 ms na
   klatkę 60 FPS (2 kroki po 120 Hz). Raport: `reports/perf_fdm.txt`.
+
+## Systemy pokładowe
+
+Plan instalacji (paliwo, olej, hydraulika, elektryka, turbo, podciśnienie,
+tlen, ogień, propagacja uszkodzeń): [SYSTEMS.md](SYSTEMS.md).
