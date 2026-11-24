@@ -59,7 +59,8 @@ static func build_visual(data: InteriorData, parent: Node3D) -> void:
 		materials[kind] = _material(kind)
 	for i: int in data.box_centers.size():
 		var kind: int = data.box_kinds[i]
-		if kind == K.HIDDEN:
+		# Liny komory bombowej rysuje model (BombBay); tu tylko uchwyty.
+		if kind == K.HIDDEN or (kind == K.HANDHOLD and data.box_names[i].begins_with("bombbay_")):
 			continue
 		var mi: MeshInstance3D = MeshInstance3D.new()
 		var size: Vector3 = data.box_sizes[i]

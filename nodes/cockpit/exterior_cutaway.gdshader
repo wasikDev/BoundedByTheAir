@@ -19,6 +19,14 @@ uniform float z_rear = -4.05;
 uniform float sill_y = 0.55;
 uniform float sill_slope = -0.45;
 
+// Komora bombowa (BombBay): przy otwartych drzwiach spód kadłuba między
+// zawiasami drzwi jest wycinany (drzwi rysuje BombBay).
+instance uniform float bay_open = 0.0;
+uniform float bay_half_x = 0.8;
+uniform float bay_y_max = -1.1;
+uniform float bay_z_front = -1.46;
+uniform float bay_z_rear = 2.45;
+
 varying vec3 local_pos;
 
 void vertex() {
@@ -36,6 +44,10 @@ void fragment() {
 	vec3 cam = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 	bool cam_inside = abs(cam.x) < 1.05 && cam.y > -1.3 && cam.y < 1.4 && cam.z > -6.2 && cam.z < -3.0;
 	if (cam_inside && in_cabin(local_pos)) {
+		discard;
+	}
+	if (bay_open > 0.5 && abs(local_pos.x) < bay_half_x && local_pos.y < bay_y_max
+			&& local_pos.z > bay_z_front && local_pos.z < bay_z_rear) {
 		discard;
 	}
 	ALBEDO = albedo.rgb;
