@@ -20,7 +20,7 @@ func before_test() -> void:
 	_crew = CrewMember.new()
 	_crew.aircraft = _aircraft
 	# Między oknami burtowymi, za słupem wieżyczki kulowej (z = 5.2).
-	_crew.position = Vector3(0.0, -0.1, 6.6)
+	_crew.position = Vector3(0.0, -0.1, 7.6)  # za wieżyczką kulową (z = 5.8)
 	_aircraft.hull.add_child(_crew)
 
 
@@ -67,9 +67,9 @@ func test_walks_from_waist_to_cockpit_through_bulkheads() -> void:
 	var cockpit_z: float = interior.station_positions[0].z + 0.8
 	var t: float = 0.0
 	while _crew.position.z > cockpit_z and t < 15.0:
-		# Słup wieżyczki kulowej (oś kadłuba, z = 5.2) obchodzi się bokiem,
+		# Słup wieżyczki kulowej (oś kadłuba, z = 5.8) obchodzi się bokiem,
 		# przez drzwi grodzi idzie się środkiem.
-		var target_x: float = 0.32 if _crew.position.z > 4.95 and _crew.position.z < 5.9 else 0.0
+		var target_x: float = 0.32 if _crew.position.z > 5.48 and _crew.position.z < 6.15 else 0.0
 		_crew.move_input = Vector2(clampf((target_x - _crew.position.x) * 5.0, -1.0, 1.0), 1.0)
 		await _run(1.0 / 30.0)
 		t += 1.0 / 30.0
