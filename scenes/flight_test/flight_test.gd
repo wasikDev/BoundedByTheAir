@@ -189,7 +189,7 @@ func _process(_dt: float) -> void:
 	] + _engine_lines(fm) + [
 		"",
 		"Mysz: rozglądanie (klik łapie kursor, Esc puszcza)   WASD: chodzenie   Shift: trzymaj uchwyt   F: usiądź/wstań (fotel pilota)",
-		"Pilot: W/S drążek, A/D lotki, Q/E pedały, PgUp/PgDn gaz, Home/End trymer, Z autopilot   F2: widok z zewnątrz",
+		"Pilot: W/S drążek, A/D lotki, Q/E pedały, PgUp/PgDn gaz, Home/End trymer, Z autopilot   C: przybliżenie   F2: widok z zewnątrz",
 		"Ziemia: B hamulce, P postojowy, L blokada kółka, G podwozie, [ ] klapy   5: start z pasa",
 		"Manewry (autopilot): 1/2 zakręt 60° w lewo/prawo, 3 nurkowanie (mniej g), 4 poziom, T silna turbulencja",
 	])))

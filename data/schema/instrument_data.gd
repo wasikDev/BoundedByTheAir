@@ -29,6 +29,8 @@ enum Style { SWEEP, WRAP, ATTITUDE, TURN, LAMP }
 ## Zakres czerwony (ograniczenie) w jednostkach przyrządu; puste = brak.
 @export var red_from: float = NAN
 @export var color: Color = Color(0.1, 0.9, 0.2)
+## Własna obudowa (pierścień i śruby), gdy model kokpitu nie ma tu tarczy.
+@export var bezel: bool = false
 
 
 func validate() -> PackedStringArray:

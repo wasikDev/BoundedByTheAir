@@ -26,6 +26,9 @@ var _active: int = -1
 var _rocker_dir: float = 0.0
 var _hint: Label
 const DRAG_SENS: float = 0.004
+## Przybliżenie (trzymany C): zawężone pole widzenia do czytania zegarów.
+const ZOOM_FOV: float = 32.0
+var _base_fov: float = 75.0
 
 
 func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> void:
@@ -34,6 +37,7 @@ func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> 
 	camera = p_camera
 	camera.top_level = true
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_base_fov = camera.fov
 	pilot_controls.copy_from(aircraft.fm.controls)
 	var ui: CanvasLayer = CanvasLayer.new()
 	add_child(ui)
@@ -208,6 +212,8 @@ func _process(dt: float) -> void:
 		var orbit: Basis = plane.basis * Basis(Vector3.UP, _orbit_yaw) * Basis(Vector3.RIGHT, _orbit_pitch)
 		camera.global_transform = Transform3D(orbit, plane.origin + orbit * Vector3(0.0, 0.0, 32.0))
 		return
+	var zoom: bool = InputMap.has_action(&"zoom_view") and Input.is_action_pressed(&"zoom_view")
+	camera.fov = lerpf(camera.fov, ZOOM_FOV if zoom else _base_fov, minf(1.0, 12.0 * dt))
 	var eye: Transform3D = crew.get_global_transform_interpolated()
 	var local: Transform3D = crew.eye_transform()
 	local.origin = eye.origin + Vector3(0.0, CrewMember.EYE_HEIGHT, 0.0)
@@ -247,6 +253,6 @@ static func _value_text(c: CockpitControlData, v: float) -> String:
 		return ["ODCIĘTA", "AUTO-LEAN", "AUTO-RICH"][clampi(roundi(v), 0, 2)]
 	if c.kind == CockpitControlData.Kind.TOGGLE or c.kind == CockpitControlData.Kind.BUTTON:
 		return "WŁ" if v > 0.5 else "WYŁ"
-	if c.binding == "boost":
+	if c.binding.begins_with("boost"):
 		return "%.1f" % v
 	return "%.0f%%" % (v * 100.0) if c.min_value >= 0.0 else "%+.2f" % v

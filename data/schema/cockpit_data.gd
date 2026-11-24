@@ -12,6 +12,9 @@ extends SimData
 ## Ramki grup przyrządów na tablicy: (x, y, szerokość, wysokość) i kolor.
 @export var frames: PackedVector4Array = PackedVector4Array()
 @export var frame_colors: PackedColorArray = PackedColorArray()
+## Opcjonalny model kokpitu (glTF) z ruchomymi częściami (CockpitModel);
+## pusty = kokpit proceduralny (CockpitCabin).
+@export var model_path: String = ""
 
 
 func validate() -> PackedStringArray:
