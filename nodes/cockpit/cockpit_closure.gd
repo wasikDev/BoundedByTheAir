@@ -68,7 +68,66 @@ static func build(parent: Node3D, interior: InteriorData) -> Node3D:
 	if interior != null:
 		_rear_ring(root, interior)
 		_nose_top(root, interior)
+	_center_panel(root)
 	return root
+
+
+## Środkowa płyta tablicy między pilotami (w miejscu radiostacji modelu):
+## osobna płyta z przetłoczeniem, śrubami i tabliczkami opisów. Tarcze
+## przyrządów dokłada Cockpit (InstrumentData z bezel = true).
+static func _center_panel(root: Node3D) -> void:
+	var z: float = -1.522
+	var x0: float = -0.27
+	var x1: float = 0.27
+	var y0: float = 1.17
+	var y1: float = 1.52
+	var plate: SurfaceTool = _begin()
+	_quad(plate, _a(Vector3(x0, y0, z)), _a(Vector3(x1, y0, z)), _a(Vector3(x1, y1, z)), _a(Vector3(x0, y1, z)))
+	_commit(root, plate, _paint(Color(0.045, 0.045, 0.042), 0.6), "CenterPlate")
+	# Obramowanie płyty i poziomy podział między rzędami tarcz.
+	var trim: SurfaceTool = _begin()
+	var t: float = 0.008
+	for e: Array in [[x0, y0, x1, y0 + t], [x0, y1 - t, x1, y1], [x0, y0, x0 + t, y1], [x1 - t, y0, x1, y1], [x0, 1.318, x1, 1.318 + t * 0.6]]:
+		_quad(trim, _a(Vector3(e[0], e[1], z + 0.004)), _a(Vector3(e[2], e[1], z + 0.004)),
+				_a(Vector3(e[2], e[3], z + 0.004)), _a(Vector3(e[0], e[3], z + 0.004)))
+	_commit(root, trim, _paint(Color(0.18, 0.18, 0.17), 0.4, 0.6), "CenterTrim")
+	var screw: StandardMaterial3D = _paint(Color(0.3, 0.3, 0.28), 0.4, 0.7)
+	for p: Vector2 in [Vector2(x0 + 0.016, y0 + 0.016), Vector2(x1 - 0.016, y0 + 0.016), Vector2(x0 + 0.016, y1 - 0.016),
+			Vector2(x1 - 0.016, y1 - 0.016), Vector2(0.0, y1 - 0.016), Vector2(0.0, y0 + 0.016),
+			Vector2(x0 + 0.016, 1.32), Vector2(x1 - 0.016, 1.32)]:
+		var s: MeshInstance3D = MeshInstance3D.new()
+		var cm: CylinderMesh = CylinderMesh.new()
+		cm.top_radius = 0.0045
+		cm.bottom_radius = 0.0045
+		cm.height = 0.003
+		cm.radial_segments = 8
+		s.mesh = cm
+		s.material_override = screw
+		s.position = _a(Vector3(p.x, p.y, z + 0.004))
+		s.rotation.x = PI * 0.5
+		root.add_child(s)
+	# Tabliczki: kremowy napis na czarnej blaszce.
+	for pl: Array in [["RADIO COMPASS", Vector2(0.0, 1.497), 0.16]]:
+		_placard(root, pl[0], _a(Vector3(pl[1].x, pl[1].y, z + 0.005)), pl[2] * CockpitModel.SCALE)
+
+
+static func _placard(root: Node3D, text: String, pos: Vector3, width: float) -> void:
+	var plate: MeshInstance3D = MeshInstance3D.new()
+	var q: QuadMesh = QuadMesh.new()
+	q.size = Vector2(width, 0.011)
+	plate.mesh = q
+	plate.material_override = _paint(Color(0.02, 0.02, 0.02), 0.5)
+	plate.position = pos
+	root.add_child(plate)
+	var l: Label3D = Label3D.new()
+	l.text = text
+	l.font_size = 48
+	l.pixel_size = 0.0075 / 48.0
+	l.modulate = Color(0.85, 0.82, 0.68)
+	l.outline_size = 0
+	l.position = pos + Vector3(0, 0, 0.001)
+	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+	root.add_child(l)
 
 
 ## Pierścień łączący prostokątny przekrój kabiny z poszyciem kadłuba.

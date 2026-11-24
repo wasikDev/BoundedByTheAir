@@ -31,7 +31,7 @@ def arr(vals):
 subs, inst_ids, ctrl_ids = [], [], []
 
 
-def inst(name, title, source, x, y, style=0, r=0.045, lo=0.0, hi=1.0, a0=-135, a1=135, labels=(), per_rev=(), red=None, color=None, z=None, facing=None):
+def inst(name, title, source, x, y, style=0, r=0.045, lo=0.0, hi=1.0, a0=-135, a1=135, labels=(), per_rev=(), red=None, color=None, z=None, facing=None, bezel=False):
     iid = "I_" + name.replace("/", "_")
     inst_ids.append(iid)
     lines = [f'[sub_resource type="Resource" id="{iid}"]', 'script = ExtResource("2_in")', f'name = &"{name}"',
@@ -42,6 +42,8 @@ def inst(name, title, source, x, y, style=0, r=0.045, lo=0.0, hi=1.0, a0=-135, a
         lines.append(f'red_from = {fmt(red)}')
     if facing is not None:
         lines.append(f'facing = {v3(facing)}')
+    if bezel:
+        lines.append('bezel = true')
     if color is not None:
         lines.append(f'color = Color({", ".join(fmt(c) for c in color)}, 1)')
     subs.append("\n".join(lines))
@@ -100,6 +102,16 @@ for i in range(4):
     G(f"cht/{i}", f"CHT {i + 1}", f"cht/{i}", *CHT_XY[i], lo=0, hi=350, labels=(0, 100, 200, 300), red=260)
     G(f"oil/{i}", f"OIL {i + 1}", f"oil/{i}", *OIL_XY[i], lo=-50, hi=150, labels=(-50, 0, 50, 100, 150), red=95)
     G(f"oil_psi/{i}", f"PSI {i + 1}", f"oil_psi/{i}", *PSI_XY[i], lo=0, hi=200, labels=(0, 100, 200))
+# Środkowa część tablicy (zamiast radiostacji modelu): radiokompas, zegar,
+# hydraulika, wskaźnik kursu bombardiera (PDI), odladzanie, woltomierz.
+# HIST-TODO: dokładny układ wg AN 01-20EG-1.
+CENTER = dict(bezel=True)
+G("adf", "RADIO COMPASS", "adf_rel_deg", 0.0, 1.40, 0.075, lo=-180, hi=180, a0=-180, a1=180, labels=(-90, 0, 90), **CENTER)
+G("clock", "", "clock_h", -0.175, 1.41, 0.05, style=WRAP, per_rev=(12,), **CENTER)
+G("hyd", "HYD PSI", "hyd_psi", 0.175, 1.41, 0.05, lo=0, hi=1200, labels=(0, 400, 800, 1200), red=1000, **CENTER)
+G("pdi", "PDI", "turn_rate", 0.0, 1.245, 0.05, lo=-2, hi=2, a0=-60, a1=60, labels=(), **CENTER)
+G("deicer", "DE-ICER", "deicer_psi", -0.165, 1.245, 0.045, lo=0, hi=20, labels=(0, 10, 20), **CENTER)
+G("volts", "VOLTS", "volts", 0.165, 1.245, 0.045, lo=0, hi=40, labels=(0, 20, 40), red=30, **CENTER)
 frames = []
 # Lampki podwozia nad czerwoną dźwignią podwozia drugiego pilota.
 for k, (n, t, src, col) in enumerate([("gear_down", "DOWN", "gear_down_lamp", (0.1, 1, 0.2)),
