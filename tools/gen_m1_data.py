@@ -138,6 +138,11 @@ def side_window(z0, z1, y0, y1, side):
 # modelu po skali (nodes/radio/radio_room.gd, RadioRoom.OFFSET/MODEL_SCALE).
 RADIO_MODEL = "res://assets/models/b17g/radio/b17g_radio_room.glb"
 RADIO_REAR = 5.04
+# Model komory bombowej (użytkownika, B-17F Rev7) po tools/import_bombbay.py:
+# już w układzie samolotu, grodzie w z = -1.5 i 2.49. Słupki środkowe (V)
+# modelu stoją przy linach w tych z.
+BOMBBAY_MODEL = "res://assets/models/b17g/bombbay/b17f_bomb_bay.glb"
+BOMBBAY_POSTS = (-0.53, 1.54)
 
 
 def interior_tres():
@@ -145,9 +150,10 @@ def interior_tres():
     HID, PAD, WOOD, METAL, EQ, OX, BOMB, DET = 5, 6, 7, 8, 9, 10, 11, 12
     boxes = [
         ("floor_nose", (0, -1.05, -6.0), (2.0, 0.1, 7.0), S),
-        ("bombbay_pit_floor", (0, -1.35, -0.5), (2.0, 0.1, 4.0), S),
+        # Komora bombowa (grafika z modelu): dno pod drzwiami i kładka 0.46 m.
+        ("bombbay_pit_floor", (0, -1.5, -0.5), (2.0, 0.1, 4.0), HID),
         ("floor_rear", (0, -1.05, 6.0), (2.0, 0.1, 9.0), S),
-        ("catwalk", (0, -1.05, -0.5), (0.25, 0.1, 4.0), C),
+        ("catwalk", (0, -1.05, -0.5), (0.46, 0.1, 4.0), HID),
         ("ceiling", (0, 1.05, 0.5), (2.2, 0.1, 20.2), HID),
         ("front_wall_low", (0, -0.5, -9.55), (2.2, 1.0, 0.1), HID),
         ("windscreen", (0, 0.55, -9.55), (2.2, 1.1, 0.05), G),
@@ -160,17 +166,16 @@ def interior_tres():
             ("wall_high_rear_" + side, (x, 0.55, 9.25), (0.1, 1.1, 2.5), HID),
             ("waist_window_top_" + side, (x, 0.95, 6.5), (0.1, 0.3, 3.0), HID),
         ]
-    for name, z in (("bulkhead_front", -2.5), ("bulkhead_rear", 1.5)):
+    # Drzwi grodzi: przednia jak w modelu komory bombowej (0.72 x 1.8 m,
+    # BOMBBAY_MODEL), tylna 0.6 m (model radia ma własną futrynę).
+    for name, z, door in (("bulkhead_front", -2.5, 0.72), ("bulkhead_rear", 1.5, 0.6)):
         boxes += [
-            (name + "_L", (-0.65, -0.5, z), (0.7, 3.2, 0.1), HID),
-            (name + "_R", (0.65, -0.5, z), (0.7, 3.2, 0.1), HID),
-            # Drzwi 0.6 x 1.8 m (prześwit nad podłogą -1.0); HIST-TODO: wymiary drzwi grodzi.
-            (name + "_top", (0, 0.95, z), (0.6, 0.3, 0.1), HID),
-            (name + "_bottom", (0, -1.2, z), (0.6, 0.4, 0.1), HID),
+            (name + "_L", (-0.35 - 0.5 * door, -0.5, z), (0.7, 3.2, 0.1), HID),
+            (name + "_R", (0.35 + 0.5 * door, -0.5, z), (0.7, 3.2, 0.1), HID),
+            (name + "_top", (0, 0.95, z), (door, 0.3, 0.1), HID),
+            (name + "_bottom", (0, -1.2, z), (door, 0.4, 0.1), HID),
         ]
     boxes += [
-        ("bombbay_rope_L", (-0.35, 0.3, -0.5), (0.04, 0.04, 4.0), H),
-        ("bombbay_rope_R", (0.35, 0.3, -0.5), (0.04, 0.04, 4.0), H),
         ("waist_rail_L", (-0.92, 0.9, 6.5), (0.04, 0.04, 5.0), H),
         ("waist_rail_R", (0.92, 0.9, 6.5), (0.04, 0.04, 5.0), H),
         ("cockpit_rail", (0, 1.5, -2.7), (0.04, 0.04, 1.4), H),
@@ -205,6 +210,11 @@ def interior_tres():
     # w dół do przejścia nad komorą bombową.
     add("flight_deck", (0, -0.67, -4.45), (1.9, 0.74, 1.94), HID)
     add("flight_deck_ramp", (0, -0.706, -2.84), (1.9, 0.1, 1.46), HID, None, (28.7, 0, 0))
+    # Boki pokładu pilotów od podłogi do pokładu: poszycie jest tu ukryte
+    # (ściany ma model kokpitu, ale kończą się na pokładzie), więc z komory
+    # bombowej było widać ziemię przez szczelinę przy podłodze.
+    for side, sx in (("L", -1), ("R", 1)):
+        add("flight_deck_side_" + side, (sx * 0.93, -0.66, -4.45), (0.04, 0.72, 1.94), DET, (0.25, 0.26, 0.16))
     # Regulatory tlenu przy stanowiskach (pomarańczowe panele ze zdjęć).
     for n, pos in (("pilot", (-0.86, 0.05, -4.4)), ("copilot", (0.86, 0.05, -4.4)), ("waist_R", (0.98, -0.05, 5.5)), ("waist_L", (-0.98, -0.05, 8.5)), ("nose", (-0.62, -0.35, -6.0)),
                    ("tail", (0.42, -0.05, 14.4))):
@@ -214,19 +224,19 @@ def interior_tres():
     add("top_turret_ring", (0, 1.52, -3.75), (0.9, 0.08, 0.9), DET)
     add("top_turret_column", (0, 0.6, -3.75), (0.1, 1.8, 0.1), DET)
     add("top_turret_platform", (0, -0.28, -3.75), (0.55, 0.04, 0.55), DET)
-    # Komora bombowa: stojaki przy kładce i bomby 500 lb (12 szt. = 6000 lb).
-    zb0, zb1 = zmap(-2.5) + 0.25, zmap(1.5) - 0.25
-    for i, zr in enumerate((zb0, 0.5 * (zb0 + zb1), zb1)):
-        for side, x in (("L", -0.3), ("R", 0.3)):
-            add(f"bomb_rack_post_{side}{i}", (x, -0.2, zr), (0.06, 2.3, 0.08), METAL)
-    for side, x in (("L", -0.3), ("R", 0.3)):
-        add("bomb_rack_rail_" + side, (x, 0.85, 0.5 * (zb0 + zb1)), (0.05, 0.08, zb1 - zb0), METAL)
-        for j, y in enumerate((-0.75, -0.25, 0.25)):
-            for k, zc in enumerate((zb0 + 0.85, zb1 - 0.85)):
-                # AN-M64 500 lb: korpus ~1.15 m, statecznik z tyłu (nos do przodu).
-                add(f"bomb_{side}{j}{k}", (x * 1.85, y, zc - 0.15), (0.36, 0.36, 1.15), BOMB)
-                add(f"bomb_fin_h_{side}{j}{k}", (x * 1.85, y, zc + 0.58), (0.36, 0.02, 0.3), DET)
-                add(f"bomb_fin_v_{side}{j}{k}", (x * 1.85, y, zc + 0.58), (0.02, 0.36, 0.3), DET)
+    # Komora bombowa: model użytkownika (nodes/bombbay/bomb_bay.gd,
+    # BOMBBAY_MODEL; kładka, liny, słupki, 12 bomb 500 lb na stojakach przy
+    # burtach, drzwi). Tu kolizje: stojaki z bombami po bokach przejścia
+    # (bomby zrzucone, stojaki zostają), słupki środkowe i liny jako uchwyty
+    # (dwie wysokości, jak w modelu: 0.5 i 0.9 m nad kładką).
+    zb0, zb1 = zmap(-2.5) + 0.05, zmap(1.5) - 0.05
+    zbm, zbl = 0.5 * (zb0 + zb1), zb1 - zb0
+    for side, sx in (("L", -1), ("R", 1)):
+        add("bomb_rack_" + side, (sx * 0.79, -0.55, zbm), (0.56, 0.95, zbl), HID)
+        for y, h in (("low", -0.44), ("high", -0.02)):
+            add(f"bombbay_rope_{side}_{y}", (sx * 0.374, h, zbm), (0.03, 0.03, zbl), H)
+        for i, zp in enumerate(BOMBBAY_POSTS):
+            add(f"bombbay_post_{side}{i}", (sx * 0.39, 0.1, zp), (0.06, 2.2, 0.08), HID)
     # Pomieszczenie radiooperatora: model użytkownika (nodes/radio/radio_room.gd,
     # RADIO_MODEL) od grodzi komory bombowej (z=2.5) do grodzi tylnej radia
     # (z=RADIO_REAR). Tu tylko kolizje stojaków radiostacji, pulpitu i stołu
@@ -326,11 +336,14 @@ def interior_tres():
     # wierzch nosa rysuje kabina (spłaszczony pod parapetem).
     hidden = [(-5.95, -5.42, -62.0, 62.0), (-5.42, -3.48, -132.0, 132.0),
               # Pomieszczenie radiooperatora: ściany, wręgi i właz z modelu.
-              (zmap(1.5), RADIO_REAR, -180.0, 180.0)]
+              (zmap(1.5), RADIO_REAR, -180.0, 180.0),
+              # Komora bombowa: poszycie, wręgi i grodzie z modelu.
+              (zmap(-2.5), zmap(1.5), -180.0, 180.0)]
     # Drzwi grodzi radia jak w modelu (0.68 x 1.9 m z przodu, 0.7 x 1.85 z tyłu).
-    bulk = [(-5.42, 0.6, -0.55, -0.15), (zmap(-2.5), 0.6, 0.8, 9.0),
+    # Gródź komora bombowa / kokpit: z modelu komory (BOMBBAY_MODEL).
+    bulk = [(-5.42, 0.6, -0.55, -0.15),
             (zmap(1.5), 0.68, 0.9, 9.0), (RADIO_REAR, 0.7, 0.85, 9.0), (10.0, 0.5, -0.35, 9.0)]
-    bulk_pad = [1, 1, 1, 1, 0]
+    bulk_pad = [1, 1, 1, 0]
 
     NAN = float("nan")
     # Piloci w fotelach modelu kokpitu: oko ~0.95 m, ~0.2 m nad osłoną tablicy.
@@ -380,6 +393,7 @@ bulkheads = {pv4(bulk)}
 bulkhead_padded = PackedInt32Array({", ".join(str(b) for b in bulk_pad)})
 spawn_position = {v3(spawn)}
 radio_model_path = "{RADIO_MODEL}"
+bombbay_model_path = "{BOMBBAY_MODEL}"
 exterior_center = Vector3(0, 0, 4.7)
 exterior_size = Vector3(2.2, 2.8, 23.8)
 source = "Wnętrze M2 wg zdjęć muzealnego B-17 (reference/b17_interior): kokpit z obiciem, wieżyczka górna, komora bombowa z kładką, stojakami i bombami, radiooperator, wieżyczka kulowa, przesunięte okna burtowe. Wymiary przybliżone (HIST-TODO: rysunki Boeinga)."

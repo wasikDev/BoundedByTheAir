@@ -51,7 +51,7 @@ func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> 
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _cockpit_input(event) or _radio_input(event):
+	if _cockpit_input(event) or _radio_input(event) or _bay_input(event):
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var mm: InputEventMouseMotion = event as InputEventMouseMotion
@@ -230,7 +230,7 @@ func _process(dt: float) -> void:
 
 
 func _update_hover() -> void:
-	if _update_radio_hover():
+	if _update_radio_hover() or _update_bay_hover():
 		return
 	var cockpit: Cockpit = aircraft.cockpit
 	if cockpit == null:
@@ -317,4 +317,35 @@ func _update_radio_hover() -> bool:
 		_hint.text = "+\n%s  %s" % [c.title, radio.radio.value_text(c)]
 	else:
 		_hint.text = "+"
+	return true
+
+
+## Komora bombowa: stojąc (na kładce albo w drzwiach grodzi) celownikiem
+## na dźwignię, rączkę albo bombę; LPM obsługuje (drzwi, zrzut, salwa,
+## zawleczka bomby). Zwraca true, gdy zużyte.
+func _bay_input(event: InputEvent) -> bool:
+	var bay: BombBay = aircraft.bomb_bay
+	if bay == null or exterior_view or crew.state == CrewMember.State.SEATED \
+			or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or bay.hovered < 0:
+		return false
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			bay.activate(bay.hovered)
+			return true
+	return false
+
+
+## Celownik i podpowiedź w komorze bombowej; false = nic nie wskazane.
+func _update_bay_hover() -> bool:
+	var bay: BombBay = aircraft.bomb_bay
+	if bay == null:
+		return false
+	if exterior_view or crew.state == CrewMember.State.SEATED:
+		bay.hovered = -1
+		return false
+	bay.hovered = bay.pick(_cam_local.origin, -_cam_local.basis.z)
+	if bay.hovered < 0:
+		return false
+	_hint.text = "+\n%s" % bay.control_text(bay.hovered)
 	return true
