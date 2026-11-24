@@ -30,6 +30,21 @@ enum BoxKind { STRUCTURE, CATWALK, HANDHOLD, SEAT, GLASS, HIDDEN, PADDING, WOOD,
 ## Gdzie trzeba stanąć, żeby zająć stanowisko (np. właz do nosa); pusta
 ## tablica albo NAN.x = sama pozycja stanowiska. Tam też się wstaje.
 @export var station_access: PackedVector3Array = PackedVector3Array()
+## Karabiny ruchome .50 (FlexibleGun): nazwa węzła, czop mocowania,
+## kierunek spoczynkowy, ograniczenia (yaw min, yaw max, pitch min,
+## pitch max w stopniach), stanowisko obsługi ("" = nieobsadzany), odstęp
+## luf (0 = pojedynczy) i długość słupka mocowania w dół od czopa.
+@export var gun_names: PackedStringArray = PackedStringArray()
+@export var gun_pivots: PackedVector3Array = PackedVector3Array()
+@export var gun_rest_dirs: PackedVector3Array = PackedVector3Array()
+@export var gun_limits_deg: PackedVector4Array = PackedVector4Array()
+@export var gun_stations: PackedStringArray = PackedStringArray()
+@export var gun_twin_spacing: PackedFloat32Array = PackedFloat32Array()
+@export var gun_post_len: PackedFloat32Array = PackedFloat32Array()
+## Wylot skrzynki amunicji, do którego idzie rynna taśmy (NAN.x = brak).
+@export var gun_feed_points: PackedVector3Array = PackedVector3Array()
+## Długość karabinu [m] (1.45 = .50 AN/M2, 1.0 = .30); brak = 1.45.
+@export var gun_length_m: PackedFloat32Array = PackedFloat32Array()
 ## Przekrój poszycia (superelipsa) w punktach wzdłuż osi z: środek w pionie,
 ## półszerokość i półwysokość [m]; między punktami interpolacja liniowa.
 @export var shell_z: PackedFloat32Array = PackedFloat32Array()
@@ -80,7 +95,22 @@ func validate() -> PackedStringArray:
 			errors.append("%s: shell_z nie rośnie" % _label())
 	if bulkhead_padded.size() != bulkheads.size():
 		errors.append("%s: bulkhead_padded ma inną długość niż bulkheads" % _label())
+	var g: int = gun_names.size()
+	if gun_pivots.size() != g or gun_rest_dirs.size() != g or gun_limits_deg.size() != g \
+			or gun_stations.size() != g or gun_twin_spacing.size() != g or gun_post_len.size() != g:
+		errors.append("%s: tablice karabinów mają różne długości" % _label())
+	for st: String in gun_stations:
+		if st != "" and not station_names.has(st):
+			errors.append("%s: karabin na nieznanym stanowisku %s" % [_label(), st])
 	return errors
+
+
+func gun_feed(i: int) -> Vector3:
+	return gun_feed_points[i] if i < gun_feed_points.size() else Vector3(NAN, 0.0, 0.0)
+
+
+func gun_length(i: int) -> float:
+	return gun_length_m[i] if i < gun_length_m.size() else 1.45
 
 
 ## Przekrój poszycia w punkcie z: (środek y, półszerokość, półwysokość).

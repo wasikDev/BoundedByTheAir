@@ -219,6 +219,10 @@ func _process(dt: float) -> void:
 	var eye: Transform3D = crew.get_global_transform_interpolated()
 	var local: Transform3D = crew.eye_transform()
 	local.origin = eye.origin + Vector3(0.0, CrewMember.EYE_HEIGHT, 0.0)
+	# Przy karabinie oko jest za celownikiem pierścieniowym (linia celowania).
+	var gun: FlexibleGun = aircraft.manned_gun(crew)
+	if gun != null:
+		local.origin = gun.sight_eye_point()
 	_shake_time += dt
 	# Drgania od silników: małe, szybkie, proporcjonalne do gazu.
 	var thr: float = aircraft.fm.controls.throttle(0)

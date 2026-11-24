@@ -138,6 +138,12 @@ def side_window(z0, z1, y0, y1, side):
 # modelu po skali (nodes/radio/radio_room.gd, RadioRoom.OFFSET/MODEL_SCALE).
 RADIO_MODEL = "res://assets/models/b17g/radio/b17g_radio_room.glb"
 RADIO_REAR = 5.04
+# Karabin .30 radiooperatora (B-17F): czop pod włazem w dachu, lufa przez właz
+# (właz modelu radia: z 2.2-3.27, dach y ~1.1).
+RADIO_GUN = (0.0, 0.98, 2.95)
+# Okna burtowe B-17F (naprzeciw siebie) i środek stanowisk strzelców burtowych.
+WAIST_Z0, WAIST_Z1 = 6.6, 7.7
+WAIST_ZM = 0.5 * (WAIST_Z0 + WAIST_Z1)
 # Model komory bombowej (użytkownika, B-17F Rev7) po tools/import_bombbay.py:
 # już w układzie samolotu, grodzie w z = -1.5 i 2.49. Słupki środkowe (V)
 # modelu stoją przy linach w tych z.
@@ -256,22 +262,11 @@ def interior_tres():
     add("ball_turret_skirt", (0, -0.98, zt), (1.05, 0.04, 1.05), DET, (0.45, 0.28, 0.13))
     add("ball_turret_hub", (0, -0.88, zt), (0.3, 0.1, 0.3), DET, (0.55, 0.57, 0.57))
     add("waist_walkway", (0, -0.995, 7.6), (0.55, 0.01, 4.4), DET, (0.38, 0.24, 0.12))
-    # Część burtowa: okna przesunięte (prawe z przodu, lewe z tyłu), karabiny .50
-    # na stojakach w oknach, skrzynki amunicyjne nad oknami.
-    waist = {"R": (5.8, 6.9, 1), "L": (7.1, 8.2, -1)}
-    for side, (z0, z1, sg) in waist.items():
-        zm = 0.5 * (z0 + z1)
-        add("waist_gun_" + side, (sg * 0.72, 0.32, zm), (0.75, 0.13, 0.13), DET)
-        add("waist_gun_barrel_" + side, (sg * 1.25, 0.34, zm), (0.4, 0.05, 0.05), DET)
-        add("waist_gun_mount_" + side, (sg * 0.98, 0.25, zm), (0.08, 0.3, 0.3), DET)
-        add("waist_ammo_box_" + side, (sg * 0.85, 0.48, zm - 0.6), (0.22, 0.32, 0.45), WOOD)
-        add("waist_ammo_chute_" + side, (sg * 0.8, 0.3, zm - 0.3), (0.1, 0.08, 0.35), DET)
-        # Taśma z amunicją zwisająca z karabinu (ogniwa jak na zdjęciu).
-        for k in range(6):
-            add(f"waist_belt_{side}{k}", (sg * 0.62, 0.2 - 0.07 * k, zm + 0.04 * k), (0.1, 0.06, 0.03), DET,
-                (0.62, 0.52, 0.3), (25, 0, 0))
-        add("waist_gun_grip_" + side, (sg * 0.32, 0.32, zm), (0.06, 0.12, 0.16), DET)
-        add("waist_gun_sight_" + side, (sg * 0.6, 0.43, zm), (0.03, 0.08, 0.03), DET)
+    # Część burtowa B-17F: okna naprzeciw siebie (strzelcy plecami do siebie).
+    # Karabiny (FlexibleGun) stoją na słupkach w oknach; tu skrzynki amunicji
+    # obok okien, po stronie podajnika (prawa burta: z przodu, lewa: z tyłu).
+    for side, sg in (("R", 1), ("L", -1)):
+        add("waist_ammo_box_" + side, (sg * 0.85, 0.48, WAIST_ZM - sg * 0.8), (0.22, 0.32, 0.45), WOOD)
     # --- Nos: bombardier z celownikiem Norden i nawigator ---------------
     add("nose_floor", (0, -1.25, -6.15), (1.3, 0.1, 1.6), S)
     add("bombardier_seat", (0, -0.98, -6.42), (0.3, 0.06, 0.3), SEAT)
@@ -280,8 +275,9 @@ def interior_tres():
     add("norden_head", (0, -0.45, -6.75), (0.08, 0.1, 0.12), DET, (0.55, 0.55, 0.55))
     add("norden_eyepiece", (0, -0.38, -6.66), (0.03, 0.05, 0.06), DET)
     add("norden_stand", (0, -0.92, -6.8), (0.08, 0.6, 0.08), DET)
-    add("chin_turret_arm", (0.3, 0.05, -6.78), (0.03, 0.4, 0.03), DET)
-    add("chin_turret_yoke", (0.3, -0.16, -6.76), (0.2, 0.03, 0.04), DET)
+    # B-17F: bez wieżyczki podbródkowej; bombardier ma ręczny karabin .50
+    # w gnieździe szyby nosa (FlexibleGun "NoseGun") i skrzynkę amunicji.
+    add("nose_gun_ammo_box", (0.45, -1.05, -6.7), (0.16, 0.26, 0.32), WOOD)
     add("bombardier_panel", (-0.48, -0.55, -6.45), (0.04, 0.25, 0.3), EQ)
     for c in range(4):
         add(f"bombardier_sw_{c}", (-0.455, -0.5, -6.55 + 0.06 * c), (0.02, 0.01, 0.01), DET, (0.7, 0.7, 0.68), (0, 0, -70))
@@ -291,9 +287,9 @@ def interior_tres():
     add("nav_instruments", (-0.78, 0.05, -5.55), (0.04, 0.16, 0.3), EQ)
     for c in range(3):
         add(f"nav_dial_{c}", (-0.758, 0.05, -5.65 + 0.1 * c), (0.004, 0.06, 0.06), DET, (0.82, 0.8, 0.72))
+    # Karabiny boczne nosa: FlexibleGun "CheekGunL/R"; tu skrzynki amunicji.
     for side, sg in (("L", -1), ("R", 1)):
-        add("cheek_gun_" + side, (sg * 0.6, -0.3, -6.0), (0.45, 0.07, 0.07), DET)
-        add("cheek_gun_grip_" + side, (sg * 0.36, -0.3, -6.0), (0.05, 0.1, 0.1), DET)
+        add("cheek_ammo_box_" + side, (sg * 0.62, -0.95, -5.8), (0.14, 0.24, 0.3), WOOD)
     # --- Ogon: strzelec ogonowy (klęczy), podwójne .50 -------------------
     add("tail_floor_1", (0, -0.8, 11.6), (1.2, 0.1, 3.1), S)
     add("tail_floor_2", (0, -0.67, 14.3), (0.9, 0.1, 2.2), S)
@@ -303,12 +299,8 @@ def interior_tres():
     add("tail_seat", (0, -0.4, 14.95), (0.2, 0.06, 0.24), SEAT)
     add("tail_seat_post", (0, -0.52, 14.95), (0.04, 0.2, 0.04), METAL)
     for side, sx in (("L", -1), ("R", 1)):
-        add("tail_gun_" + side, (sx * 0.09, -0.06, 15.75), (0.06, 0.06, 0.8), DET)
         add("tail_ammo_box_" + side, (sx * 0.38, -0.35, 13.4), (0.16, 0.26, 0.9), WOOD)
         add("tail_ammo_track_" + side, (sx * 0.25, -0.05, 14.4), (0.06, 0.05, 1.6), DET, (0.6, 0.52, 0.3))
-    add("tail_gun_cradle", (0, -0.12, 15.42), (0.22, 0.08, 0.12), DET, (0.3, 0.3, 0.3))
-    add("tail_gun_sight_post", (0, 0.12, 15.45), (0.012, 0.1, 0.012), DET)
-    add("tail_gun_sight_ring", (0, 0.2, 15.45), (0.07, 0.07, 0.006), DET)
     add("tail_glass_end", (0, -0.1, 15.92), (0.9, 0.9, 0.02), G)
     add("nose_glass_tip", (0, -0.3, -7.07), (0.8, 1.4, 0.02), G)
 
@@ -326,7 +318,7 @@ def interior_tres():
         (15.3, 15.9, -55.0, 55.0), (14.55, 15.05, -85.0, -50.0), (14.55, 15.05, 50.0, 85.0),
         (-4.1, -3.3, -28.0, 28.0),  # kopuła wieżyczki górnej
         # Radio: właz w dachu ma model pomieszczenia (RadioRoom).
-        side_window(5.8, 6.9, -0.05, 0.75, 1), side_window(7.1, 8.2, -0.05, 0.75, -1),
+        side_window(WAIST_Z0, WAIST_Z1, -0.05, 0.75, 1), side_window(WAIST_Z0, WAIST_Z1, -0.05, 0.75, -1),
     ]
     # Obicie tylko na burtach kokpitu pod oknami; reszta kokpitu i nos oliwkowe.
     padding = [(-5.4, -3.3, 80.0, 135.0), (-5.4, -3.3, -135.0, -80.0)]
@@ -349,14 +341,28 @@ def interior_tres():
     # Piloci w fotelach modelu kokpitu: oko ~0.95 m, ~0.2 m nad osłoną tablicy.
     # Radiooperator na fotelu modelu przy pulpicie (prawa burta), przodem do odbiornika.
     st = [(-0.53, 0.23, -4.42), (0.53, 0.23, -4.42), (0.69, -0.35, 3.52),
-          (0.0, -0.8, -6.42), (-0.3, -0.8, -5.6), (0.0, -0.49, 14.85)]
-    st_names = ["pilot", "copilot", "radio", "bombardier", "navigator", "tail"]
+          (0.0, -0.8, -6.42), (-0.3, -0.8, -5.6), (0.0, -0.49, 14.85),
+          (0.2, -0.17, WAIST_ZM), (-0.2, -0.17, WAIST_ZM), (0.0, -0.05, RADIO_GUN[2] - 0.35)]
+    st_names = ["pilot", "copilot", "radio", "bombardier", "navigator", "tail", "waist_right", "waist_left", "radio_gun"]
     st_titles = ["fotel pilota", "fotel drugiego pilota", "radiooperator",
-                 "bombardier (właz do nosa)", "nawigator (właz do nosa)", "strzelec ogonowy (przejście do ogona)"]
-    st_yaw = [0, 0, 0, 0, 90, 180]
+                 "bombardier (właz do nosa)", "nawigator (właz do nosa)", "strzelec ogonowy (przejście do ogona)",
+                 "prawy strzelec burtowy", "lewy strzelec burtowy", "karabin radiooperatora (właz w dachu)"]
+    st_yaw = [0, 0, 0, 0, 90, 180, -90, 90, 180]
     # Właz do nosa: przed wieżyczką górną, między fotelami (lewo: nawigator, prawo: bombardier).
-    access = [(NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0), (0.28, 0.35, -3.75), (-0.28, 0.35, -3.75), (0.0, -0.35, 9.6)]
+    access = [(NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0), (0.28, 0.35, -3.75), (-0.28, 0.35, -3.75), (0.0, -0.35, 9.6), (NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0)]
     spawn = (0, -0.1, round(zmap(6.0), 2))
+    # Karabiny (FlexibleGun): nazwa, czop, kierunek spoczynkowy, (yaw-, yaw+, pitch-, pitch+),
+    # stanowisko, odstęp luf, słupek, wylot skrzynki amunicji (rynna taśmy), długość [m].
+    # B-17F (wg przekroju): burty .50 naprzeciw siebie na słupkach w oknach; nos: ręczny
+    # .50 bombardiera w gnieździe szyby i .50 w oknach bocznych; radio: .30 we włazie
+    # w dachu (lufa do tyłu i w górę); ogon: oryginalne stanowisko, podwójne .50.
+    guns = [("WaistGunR", (0.9, 0.32, WAIST_ZM), (1, 0, 0), (-60, 60, -45, 55), "waist_right", 0.0, 0.3, (0.8, 0.32, WAIST_ZM - 0.6), 1.45),
+            ("WaistGunL", (-0.9, 0.32, WAIST_ZM), (-1, 0, 0), (-60, 60, -45, 55), "waist_left", 0.0, 0.3, (-0.8, 0.32, WAIST_ZM + 0.6), 1.45),
+            ("NoseGun", (0.16, -0.22, -6.98), (0.25, -0.12, -1), (-25, 25, -20, 20), "", 0.0, 0.0, (0.45, -0.92, -6.7), 1.45),
+            ("CheekGunL", (-0.76, -0.3, -5.93), (-1, -0.05, -0.45), (-30, 30, -25, 25), "", 0.0, 0.0, (-0.62, -0.83, -5.8), 1.45),
+            ("CheekGunR", (0.76, -0.3, -5.93), (1, -0.05, -0.45), (-30, 30, -25, 25), "", 0.0, 0.0, (0.62, -0.83, -5.8), 1.45),
+            ("RadioGun", RADIO_GUN, (0, 0.75, 0.66), (-45, 45, -25, 35), "radio_gun", 0.0, 0.0, (NAN, 0, 0), 1.0),
+            ("TailGuns", (0.0, -0.08, 15.72), (0, 0, 1), (-30, 30, -25, 30), "tail", 0.2, 0.0, (0.25, -0.05, 15.2), 1.45)]
 
     def pv3(vals):
         return "PackedVector3Array(" + ", ".join(", ".join(fmt(c) for c in v) for v in vals) + ")"
@@ -391,6 +397,15 @@ shell_olive = {pv4(olive)}
 shell_hidden = {pv4(hidden)}
 bulkheads = {pv4(bulk)}
 bulkhead_padded = PackedInt32Array({", ".join(str(b) for b in bulk_pad)})
+gun_names = PackedStringArray({", ".join('"%s"' % g[0] for g in guns)})
+gun_pivots = {pv3([g[1] for g in guns])}
+gun_rest_dirs = {pv3([g[2] for g in guns])}
+gun_limits_deg = {pv4([g[3] for g in guns])}
+gun_stations = PackedStringArray({", ".join('"%s"' % g[4] for g in guns)})
+gun_twin_spacing = {arr([g[5] for g in guns])}
+gun_post_len = {arr([g[6] for g in guns])}
+gun_feed_points = {pv3([g[7] for g in guns])}
+gun_length_m = {arr([g[8] for g in guns])}
 spawn_position = {v3(spawn)}
 radio_model_path = "{RADIO_MODEL}"
 bombbay_model_path = "{BOMBBAY_MODEL}"
