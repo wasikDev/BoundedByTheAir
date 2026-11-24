@@ -99,13 +99,33 @@ func _initialize() -> void:
 			c.try_sit()
 			c.look_yaw = -0.75
 			c.look_pitch = -0.75],
-		[318, "04_exterior", func() -> void:
+		[312, "03i_side_left", func() -> void:
+			Input.action_release(&"zoom_view")
+			var p: PlayerCrewController = _scene.get("player")
+			p.set_process(false)
+			p.camera.fov = 60.0
+			p.camera.top_level = false
+			p.camera.reparent(p.aircraft, false)
+			p.camera.transform = Transform3D(Basis.from_euler(Vector3(-0.6, PI * 0.5 + 0.35, 0.0)), Vector3(-0.38, 0.78, -4.68))],
+		[318, "03j_side_right", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.stand_up()
+			c.position = Vector3(0.53, 0.6, -4.2)
+			c.try_sit()
+			c.look_yaw = -1.15
+			c.look_pitch = -0.95
+			var pl: PlayerCrewController = _scene.get("player")
+			pl.camera.reparent(_scene, false)
+			pl.camera.top_level = true
+			pl.camera.fov = 75.0
+			pl.set_process(true)],
+		[330, "04_exterior", func() -> void:
 			var p: PlayerCrewController = _scene.get("player")
 			Input.action_release(&"zoom_view")
 			(_scene.get("overlay") as Label).visible = true
 			p.exterior_view = true
 			p.aircraft.set_interior_visible(false)],
-		[330, "05_exterior_front", func() -> void:
+		[345, "05_exterior_front", func() -> void:
 			var p: PlayerCrewController = _scene.get("player")
 			p.set("_orbit_yaw", 2.4)
 			p.set("_orbit_pitch", -0.25)],

@@ -112,6 +112,19 @@ G("hyd", "HYD PSI", "hyd_psi", 0.175, 1.41, 0.05, lo=0, hi=1200, labels=(0, 400,
 G("pdi", "PDI", "turn_rate", 0.0, 1.245, 0.05, lo=-2, hi=2, a0=-60, a1=60, labels=(), **CENTER)
 G("deicer", "DE-ICER", "deicer_psi", -0.165, 1.245, 0.045, lo=0, hi=20, labels=(0, 10, 20), **CENTER)
 G("volts", "VOLTS", "volts", 0.165, 1.245, 0.045, lo=0, hi=40, labels=(0, 20, 40), red=30, **CENTER)
+# Boczne panele przy burtach (pionowa płyta, tarcze zwrócone do środka):
+# tlen (ciśnienie i mrugacz przepływu) dla każdego pilota, temperatura
+# powietrza gaźnika (pilot) i ciśnienie hamulców (drugi pilot).
+# HIST-TODO: dokładny układ paneli bocznych wg AN 01-20EG-1.
+SIDE_X, SIDE_Y, SIDE_R = 1.241, 1.151, 0.0437
+for sx, side, third in [(-1, "l", ("carb", "CARB °C", "carb_air_c", dict(lo=-50, hi=150, labels=(-50, 0, 50, 100, 150), red=38))),
+                        (1, "r", ("brake", "BRAKE PSI", "hyd_psi", dict(lo=0, hi=1200, labels=(0, 400, 800, 1200))))]:
+    face = dict(mz=0.0, facing=(-sx, 0, 0))
+    for name, title, src, z, kw in [(f"oxy_psi_{side}", "OXYGEN PSI", "oxygen_psi", -0.115, dict(lo=0, hi=500, labels=(0, 100, 200, 300, 400, 500), red=450)),
+                                    (f"oxy_flow_{side}", "FLOW", "oxy_flow", 0.067, dict(lo=0, hi=1, a0=-40, a1=40)),
+                                    (third[0] + "_" + side, third[1], third[2], 0.249, third[3])]:
+        mx, my, mz = M(sx * SIDE_X, SIDE_Y, z)
+        inst(name, title, src, mx, my, r=round(SIDE_R * MS * 0.97, 4), z=mz, facing=(-sx, 0, 0), **kw)
 frames = []
 # Lampki podwozia nad czerwoną dźwignią podwozia drugiego pilota.
 for k, (n, t, src, col) in enumerate([("gear_down", "DOWN", "gear_down_lamp", (0.1, 1, 0.2)),

@@ -21,7 +21,9 @@ const HIDDEN_PARTS: PackedStringArray = ["Throttle_Levers", "Mixture_Control_Gri
 		"Propeller_Control_Grips", "Propeller_Control_Shafts", "Throttle_Link_Bars",
 		# Radiostacja w środku tablicy (współczesny wygląd) -> CockpitClosure._center_panel.
 		"Radio_Dials", "Radio_Frequency_Graticule", "Radio_Punched_Grille", "Radio_Rack_Screws",
-		"Radio_Stack", "Radio_Tuning_Knobs"]
+		"Radio_Stack", "Radio_Tuning_Knobs",
+		# Martwe tarcze na bocznych panelach -> przyrządy z gen_cockpit.py.
+		"Port_Starboard_Side_Gauge_Faces"]
 ## Obszar środka tablicy (jednostki modelu) czyszczony z tabliczek i tarcz modelu.
 const CENTER_CLEAR: AABB = AABB(Vector3(-0.27, 1.19, -1.515), Vector3(0.54, 0.33, 0.4))
 ## Tabliczki radiostacji modelu (wysunięte przed tablicę, wisiałyby w powietrzu).

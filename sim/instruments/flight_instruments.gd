@@ -19,6 +19,10 @@ var values: Dictionary = {}
 var clock_h: float = 9.5
 ## Radiokompas: namiar geograficzny na radiolatarnię (HIST-TODO: stacje z misji).
 var beacon_bearing_deg: float = 0.0
+## Tlen (system niskociśnieniowy): ciśnienie butli i mrugacz przepływu.
+## HIST-TODO: zużycie wg liczby załogi i wysokości.
+var oxygen_psi: float = 425.0
+var _breath_t: float = 0.0
 var _initialized: bool = false
 
 
@@ -84,6 +88,14 @@ func step(dt: float, fm: FlightModel) -> void:
 		gen_rpm = maxf(gen_rpm, e.rpm)
 	_smooth(dt, &"hyd_psi", 800.0 if gen_rpm > 600.0 else 0.0, NEEDLE_TAU_S * 3.0)
 	_smooth(dt, &"volts", 28.0 if gen_rpm > 1000.0 else 24.0, NEEDLE_TAU_S)
+	# Tlen od 10 000 ft: ciśnienie powoli spada, mrugacz otwiera się z oddechem.
+	var on_oxygen: bool = alt_ft > 10000.0
+	if on_oxygen:
+		oxygen_psi = maxf(oxygen_psi - 0.02 * dt, 0.0)
+	_breath_t = fposmod(_breath_t + dt, 4.0)
+	values[&"oxygen_psi"] = oxygen_psi
+	_smooth(dt, &"oxy_flow", 1.0 if on_oxygen and oxygen_psi > 50.0 and _breath_t < 1.6 else 0.0, 0.15)
+	_smooth(dt, &"carb_air_c", values[&"fat_c"] + (15.0 if gen_rpm > 600.0 else 0.0), NEEDLE_TAU_S * 5.0)
 	values[&"boost"] = fm.controls.engines[0].boost if not fm.controls.engines.is_empty() else 0.0
 	_initialized = true
 

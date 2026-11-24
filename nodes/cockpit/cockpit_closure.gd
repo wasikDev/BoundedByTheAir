@@ -70,7 +70,55 @@ static func build(parent: Node3D, interior: InteriorData) -> Node3D:
 		_nose_top(root, interior)
 	_center_panel(root)
 	_pedestal(root)
+	_side_panels(root)
 	return root
+
+
+## Boczne panele przy burtach (jednostki modelu): tabliczki nad tarczami
+## i nad bezpiecznikami, skrzynka interkomu z przełącznikiem i regulator
+## tlenu za tablicą przyrządów bocznych. Tarcze dokłada Cockpit.
+## HIST-TODO: rozmieszczenie wg AN 01-20EG-1.
+static func _side_panels(root: Node3D) -> void:
+	var cream: Color = Color(0.86, 0.83, 0.7)
+	var box_mat: StandardMaterial3D = _paint(Color(0.035, 0.035, 0.033), 0.85)
+	var knob_mat: StandardMaterial3D = _paint(Color(0.06, 0.06, 0.06), 0.45, 0.2)
+	var steel: StandardMaterial3D = _paint(Color(0.5, 0.5, 0.48), 0.4, 0.75)
+	for sx: float in [-1.0, 1.0]:
+		var face: Basis = Basis(Vector3.UP, -sx * PI * 0.5)
+		var wall: float = sx * 1.252
+		# Tabliczki na płycie przyrządów i na tablicy bezpieczników.
+		_text(root, "OXYGEN", _a(Vector3(wall - sx * 0.002, 1.232, -0.024)), face, 0.022, cream)
+		_text(root, "CARB AIR" if sx < 0 else "BRAKES", _a(Vector3(wall - sx * 0.002, 1.232, 0.249)), face, 0.018, cream)
+		_text(root, "CIRCUIT BREAKERS", _a(Vector3(sx * 1.262, 0.775, 0.02)), face, 0.02, cream)
+		var names: Array = ["LDG LTS", "PITOT", "GEN", "BOOST PUMPS"] if sx < 0 else ["INVERTERS", "RADIO", "TURRETS", "HEATERS"]
+		for k: int in 4:
+			_text(root, names[k], _a(Vector3(sx * 1.262, 0.8, -0.16 + 0.12 * k)), face, 0.011, cream)
+		# Skrzynka interkomu (jack box) za płytą: przełącznik i gniazdo.
+		var jb: Node3D = Node3D.new()
+		jb.name = "JackBox" + ("L" if sx < 0 else "R")
+		jb.transform = Transform3D(face, _a(Vector3(sx * 1.25, 1.14, 0.52)))
+		root.add_child(jb)
+		_part(jb, _box(Vector3(0.075, 0.1, 0.035)), Vector3.ZERO, box_mat)
+		var sel: MeshInstance3D = _part(jb, _cyl(0.014, 0.012), Vector3(0, 0.012, 0.022), knob_mat)
+		sel.rotation.x = PI * 0.5
+		_part(jb, _box(Vector3(0.004, 0.016, 0.004)), Vector3(0.004, 0.017, 0.03), _paint(cream, 0.6)).rotation.z = -0.6
+		var jack: MeshInstance3D = _part(jb, _cyl(0.006, 0.01), Vector3(0, -0.03, 0.02), steel)
+		jack.rotation.x = PI * 0.5
+		for k: int in 5:
+			var a: float = lerpf(-1.1, 1.1, k / 4.0)
+			_part(jb, _box(Vector3(0.002, 0.006, 0.001)), Vector3(sin(a) * 0.022, 0.012 + cos(a) * 0.022, 0.018), _paint(cream, 0.6)).rotation.z = -a
+		_text(jb, "INTERPHONE", Vector3(0, 0.04, 0.018), Basis(), 0.012 / CockpitModel.SCALE, cream)
+		_text(jb, "COMP   LIAISON   CALL", Vector3(0, -0.012, 0.018), Basis(), 0.007 / CockpitModel.SCALE, cream)
+		# Regulator tlenu (typ A-12): skrzynka z czerwoną dźwignią awaryjną i tarczą.
+		var reg: Node3D = Node3D.new()
+		reg.name = "OxygenRegulator" + ("L" if sx < 0 else "R")
+		reg.transform = Transform3D(face, _a(Vector3(sx * 1.25, 0.98, 0.52)))
+		root.add_child(reg)
+		_part(reg, _box(Vector3(0.09, 0.075, 0.04)), Vector3.ZERO, _paint(Color(0.12, 0.13, 0.09), 0.8))
+		var dial: MeshInstance3D = _part(reg, _cyl(0.016, 0.004), Vector3(-0.018, 0.008, 0.021), _paint(Color(0.9, 0.88, 0.8), 0.6))
+		dial.rotation.x = PI * 0.5
+		_part(reg, _box(Vector3(0.012, 0.03, 0.01)), Vector3(0.026, 0.0, 0.025), _paint(Color(0.6, 0.06, 0.05), 0.45))
+		_text(reg, "AUTO-MIX", Vector3(-0.018, -0.022, 0.0205), Basis(), 0.006 / CockpitModel.SCALE, Color(0.9, 0.9, 0.85))
 
 
 ## Pulpit między pilotami (jednostki modelu): opisy i skale przepustnic,
