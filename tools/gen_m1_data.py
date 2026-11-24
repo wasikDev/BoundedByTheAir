@@ -293,20 +293,20 @@ def interior_tres():
     add("norden_head", (0, -0.45, -6.75), (0.08, 0.1, 0.12), DET, (0.55, 0.55, 0.55))
     add("norden_eyepiece", (0, -0.38, -6.66), (0.03, 0.05, 0.06), DET)
     add("norden_stand", (0, -0.92, -6.8), (0.08, 0.6, 0.08), DET)
-    add("chin_turret_arm", (0.22, 0.1, -6.62), (0.03, 0.35, 0.03), DET)
-    add("chin_turret_yoke", (0.22, -0.08, -6.6), (0.22, 0.03, 0.04), DET)
+    add("chin_turret_arm", (0.3, 0.05, -6.78), (0.03, 0.4, 0.03), DET)
+    add("chin_turret_yoke", (0.3, -0.16, -6.76), (0.2, 0.03, 0.04), DET)
     add("bombardier_panel", (-0.48, -0.55, -6.45), (0.04, 0.25, 0.3), EQ)
     for c in range(4):
         add(f"bombardier_sw_{c}", (-0.455, -0.5, -6.55 + 0.06 * c), (0.02, 0.01, 0.01), DET, (0.7, 0.7, 0.68), (0, 0, -70))
-    add("nav_table", (-0.6, -0.5, -5.75), (0.32, 0.04, 0.6), WOOD)
-    add("nav_table_map", (-0.6, -0.475, -5.75), (0.26, 0.005, 0.4), DET, (0.86, 0.83, 0.72))
-    add("nav_seat", (-0.32, -0.98, -5.75), (0.28, 0.06, 0.28), SEAT)
-    add("nav_instruments", (-0.8, -0.1, -5.6), (0.05, 0.25, 0.4), EQ)
+    add("nav_table", (-0.6, -0.5, -5.6), (0.32, 0.04, 0.45), WOOD)
+    add("nav_table_map", (-0.6, -0.475, -5.6), (0.26, 0.005, 0.3), DET, (0.86, 0.83, 0.72))
+    add("nav_seat", (-0.3, -0.98, -5.6), (0.28, 0.06, 0.28), SEAT)
+    add("nav_instruments", (-0.78, 0.05, -5.55), (0.04, 0.16, 0.3), EQ)
     for c in range(3):
-        add(f"nav_dial_{c}", (-0.773, -0.1, -5.73 + 0.13 * c), (0.004, 0.07, 0.07), DET, (0.82, 0.8, 0.72))
+        add(f"nav_dial_{c}", (-0.758, 0.05, -5.65 + 0.1 * c), (0.004, 0.06, 0.06), DET, (0.82, 0.8, 0.72))
     for side, sg in (("L", -1), ("R", 1)):
-        add("cheek_gun_" + side, (sg * 0.55, -0.25, -6.05 if sg > 0 else -5.85), (0.55, 0.09, 0.09), DET)
-        add("cheek_gun_grip_" + side, (sg * 0.3, -0.25, -6.05 if sg > 0 else -5.85), (0.05, 0.1, 0.12), DET)
+        add("cheek_gun_" + side, (sg * 0.6, -0.3, -6.0), (0.45, 0.07, 0.07), DET)
+        add("cheek_gun_grip_" + side, (sg * 0.36, -0.3, -6.0), (0.05, 0.1, 0.1), DET)
     # --- Ogon: strzelec ogonowy (klęczy), podwójne .50 -------------------
     add("tail_floor_1", (0, -0.8, 11.6), (1.2, 0.1, 3.1), S)
     add("tail_floor_2", (0, -0.67, 14.3), (0.9, 0.1, 2.2), S)
@@ -316,11 +316,12 @@ def interior_tres():
     add("tail_seat", (0, -0.4, 14.95), (0.2, 0.06, 0.24), SEAT)
     add("tail_seat_post", (0, -0.52, 14.95), (0.04, 0.2, 0.04), METAL)
     for side, sx in (("L", -1), ("R", 1)):
-        add("tail_gun_" + side, (sx * 0.1, 0.05, 15.65), (0.1, 0.1, 0.9), DET)
+        add("tail_gun_" + side, (sx * 0.09, -0.06, 15.75), (0.06, 0.06, 0.8), DET)
         add("tail_ammo_box_" + side, (sx * 0.38, -0.35, 13.4), (0.16, 0.26, 0.9), WOOD)
         add("tail_ammo_track_" + side, (sx * 0.25, -0.05, 14.4), (0.06, 0.05, 1.6), DET, (0.6, 0.52, 0.3))
-    add("tail_gun_cradle", (0, 0.05, 15.25), (0.32, 0.18, 0.2), DET, (0.3, 0.3, 0.3))
-    add("tail_gun_sight", (0, 0.28, 15.3), (0.05, 0.1, 0.05), DET)
+    add("tail_gun_cradle", (0, -0.12, 15.42), (0.22, 0.08, 0.12), DET, (0.3, 0.3, 0.3))
+    add("tail_gun_sight_post", (0, 0.12, 15.45), (0.012, 0.1, 0.012), DET)
+    add("tail_gun_sight_ring", (0, 0.2, 15.45), (0.07, 0.07, 0.006), DET)
     add("tail_glass_end", (0, -0.1, 15.92), (0.9, 0.9, 0.02), G)
     add("nose_glass_tip", (0, -0.3, -7.07), (0.8, 1.4, 0.02), G)
 
@@ -338,7 +339,7 @@ def interior_tres():
         (-7.05, -6.4, -125.0, -44.0), (-7.05, -6.4, -40.0, 40.0), (-7.05, -6.4, 44.0, 125.0),
         (-6.15, -5.7, -105.0, -70.0), (-6.15, -5.7, 70.0, 105.0),
         # Ogon: oszklenie strzelca i okienka boczne.
-        (15.15, 15.9, -70.0, 70.0), (14.55, 15.05, -85.0, -50.0), (14.55, 15.05, 50.0, 85.0),
+        (15.3, 15.9, -55.0, 55.0), (14.55, 15.05, -85.0, -50.0), (14.55, 15.05, 50.0, 85.0),
         (-4.1, -3.3, -28.0, 28.0),  # kopuła wieżyczki górnej
         (3.3, 4.1, -22.0, 22.0),    # właz w suficie radia
         side_window(3.0, 3.4, 0.25, 0.6, -1), side_window(3.0, 3.4, 0.25, 0.6, 1),
@@ -353,7 +354,7 @@ def interior_tres():
 
     NAN = float("nan")
     st = [(-0.45, -0.35, zs), (0.45, -0.35, zs), (-0.42, -0.35, 3.35),
-          (0.0, -0.8, -6.42), (-0.32, -0.8, -5.75), (0.0, -0.49, 14.85)]
+          (0.0, -0.8, -6.42), (-0.3, -0.8, -5.6), (0.0, -0.49, 14.85)]
     st_names = ["pilot", "copilot", "radio", "bombardier", "navigator", "tail"]
     st_titles = ["fotel pilota", "fotel drugiego pilota", "radiooperator",
                  "bombardier (właz do nosa)", "nawigator (właz do nosa)", "strzelec ogonowy (przejście do ogona)"]

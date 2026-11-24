@@ -125,3 +125,20 @@ func test_coordinated_turn_crew_feels_2g_and_keeps_standing() -> void:
 	await _run(12.0)
 	assert_float(-_crew.last_g_eff.y / G).is_between(1.7, 2.4)
 	assert_int(_crew.state).is_equal(CrewMember.State.STANDING)
+
+
+## Nos i ogon zajmuje się przez właz: stanowisko daleko, wejście blisko.
+func test_hatch_stations_nose_and_tail() -> void:
+	_set_g_eff(Vector3(0, -G, 0))
+	var interior: InteriorData = _aircraft.aircraft_data.interior
+	var tail: int = interior.station_index(&"tail")
+	_crew.position = interior.access_point(tail) + Vector3(0, 0.25, 0)
+	await _run(0.2)
+	assert_int(_crew.nearest_station()).is_equal(tail)
+	assert_bool(_crew.try_sit()).is_true()
+	assert_float(_crew.position.distance_to(interior.station_positions[tail])).is_less(0.01)
+	_crew.stand_up()
+	assert_float(_crew.position.z).is_equal_approx(interior.access_point(tail).z, 0.01)
+	var bomb: int = interior.station_index(&"bombardier")
+	_crew.position = interior.access_point(bomb) + Vector3(0, 0.25, 0)
+	assert_int(_crew.nearest_station()).is_equal(bomb)

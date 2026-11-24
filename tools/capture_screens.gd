@@ -17,14 +17,32 @@ func _initialize() -> void:
 		[90, "01_waist_forward", func() -> void:
 			(_scene.get("overlay") as Label).visible = false
 			var c: CrewMember = _scene.get("crew")
-			c.position = Vector3(0.0, -0.1, 8.6)],
+			c.position = Vector3(0.0, -0.1, 9.2)],
 		[120, "01b_radio_room", func() -> void:
 			var c: CrewMember = _scene.get("crew")
+			c.stand_up()
 			c.position = Vector3(0.0, -0.1, 4.25)
 			c.look_yaw = 0.35
 			c.look_pitch = -0.15],
-		[150, "02_bombbay_catwalk", func() -> void:
+		[130, "01c_tail_gunner", func() -> void:
 			var c: CrewMember = _scene.get("crew")
+			c.position = Vector3(0.0, -0.1, 9.6)
+			c.try_sit()],
+		[140, "01d_nose_bombardier", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.stand_up()
+			c.position = Vector3(0.28, -0.1, -3.75)
+			c.try_sit()
+			c.look_pitch = -0.2],
+		[152, "01e_nose_navigator", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.stand_up()
+			c.position = Vector3(-0.28, -0.1, -3.75)
+			c.try_sit()
+			c.look_pitch = -0.25],
+		[165, "02_bombbay_catwalk", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.stand_up()
 			c.position = Vector3(0.0, -0.1, 2.3)
 			c.look_yaw = 0.0
 			c.look_pitch = -0.35],
@@ -63,7 +81,7 @@ func _initialize() -> void:
 func _process(_dt: float) -> bool:
 	_frame += 1
 	for s: Array in _shots:
-		if _frame == int(s[0]) - (60 if s[1] == "06_runway" else 10):
+		if _frame == int(s[0]) - (60 if s[1] == "06_runway" else 6):
 			(s[2] as Callable).call()
 		if _frame == int(s[0]):
 			var img: Image = root.get_viewport().get_texture().get_image()

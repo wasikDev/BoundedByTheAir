@@ -40,10 +40,23 @@ w projekcie):
   karabiny .50 z taśmami i skrzynkami amunicyjnymi, wieżyczka kulowa
   ze słupem (słup ma kolizję, obchodzi się go bokiem).
 
+- **Nos** (przekroje dopasowane do modelu zewnętrznego): oszklenie z trzech
+  tafli, bombardier z celownikiem Norden i sterowaniem wieżyczki podbródkowej,
+  nawigator ze stołem i mapą, karabiny policzkowe. Wejście włazem z pokładu
+  za fotelami pilotów (F; lewo nawigator, prawo bombardier).
+- **Ogon**: strzelec ogonowy na klęczkach, podwójne .50 z celownikiem
+  pierścieniowym, skrzynki i prowadnice amunicji, obudowa kółka ogonowego.
+  Wejście przez drzwi w tylnej grodzi części burtowej (F).
+- Podpowiedź „F: …” na środku ekranu przy wejściu na stanowisko; po
+  wstaniu wraca się do włazu.
+- Regulatory tlenu przy stanowiskach, tarcze radiostacji, taśmy amunicji,
+  drewniana kładka w części burtowej, osłona wieżyczki kulowej.
+
 Ograniczenia: bryły są proste (prostopadłościany, kapsuły), przekroje
 kadłuba przybliżone (HIST-TODO: rysunki Boeinga), bomby nie znikają
-po zrzucie (M4/M5), nosa (bombardier, nawigator) i stanowiska ogonowego
-jeszcze nie ma (M5).
+po zrzucie (M4/M5). Do nosa i ogona nie da się przejść pieszo (właz
+przenosi na stanowisko), stanowiska nosa i ogona nie mają jeszcze
+obsługi broni (M5). Kokpit dopracowuje osobny wątek.
 
 ### Co jest w M2d (kokpit)
 
