@@ -37,10 +37,33 @@ func build(p_data: CockpitData) -> void:
 	panel_mat.roughness = 0.7
 	_add_box(self, data.panel_center, data.panel_size, panel_mat, "Panel")
 	_add_box(self, data.pedestal_center, data.pedestal_size, panel_mat, "Pedestal")
-	# Podstawa pulpitu do podłogi (pulpit z dźwigniami stoi na skrzynce, jak na zdjęciach).
+	# Podstawa pulpitu do podłogi i płyta z prowadnicami dźwigni (jak na zdjęciach).
 	var stand_top: float = data.pedestal_center.y - 0.5 * data.pedestal_size.y
-	_add_box(self, Vector3(data.pedestal_center.x, 0.5 * (stand_top - 1.0), data.pedestal_center.z),
-			Vector3(0.3, stand_top + 1.0, 0.36), panel_mat, "PedestalStand")
+	_add_box(self, Vector3(data.pedestal_center.x, 0.5 * (stand_top - 1.0), data.pedestal_center.z + 0.04),
+			Vector3(data.pedestal_size.x * 0.85, stand_top + 1.0, data.pedestal_size.z * 0.8), panel_mat, "PedestalStand")
+	var plate: StandardMaterial3D = StandardMaterial3D.new()
+	plate.albedo_color = Color(0.2, 0.2, 0.2)
+	plate.metallic = 0.6
+	plate.roughness = 0.4
+	var top: float = data.pedestal_center.y + 0.5 * data.pedestal_size.y
+	for k: int in 5:
+		_add_box(self, Vector3(-0.1 + 0.05 * k, top + 0.004, data.pedestal_center.z), Vector3(0.01, 0.008, data.pedestal_size.z * 0.9), plate, "Gate%d" % k)
+	var placard: StandardMaterial3D = StandardMaterial3D.new()
+	placard.albedo_color = Color(0.25, 0.35, 0.6)
+	_add_box(self, Vector3(data.pedestal_center.x, data.pedestal_center.y - 0.02, data.pedestal_center.z + 0.5 * data.pedestal_size.z + 0.003),
+			Vector3(0.2, 0.05, 0.004), placard, "ThrottlePlacard")
+	_label(self, "CLOSED  THROTTLE  OPEN", Vector3(data.pedestal_center.x, data.pedestal_center.y - 0.02, data.pedestal_center.z + 0.5 * data.pedestal_size.z + 0.006), 0.007)
+	# Ramki grup przyrządów (np. obroty i doładowanie 2 x 4).
+	for f: int in data.frames.size():
+		var fr: Vector4 = data.frames[f]
+		var fm: StandardMaterial3D = StandardMaterial3D.new()
+		fm.albedo_color = data.frame_colors[f] if f < data.frame_colors.size() else Color(0.85, 0.85, 0.8)
+		var z: float = data.panel_center.z + 0.5 * data.panel_size.z + 0.002
+		var w: float = 0.006
+		_add_box(self, Vector3(fr.x, fr.y + 0.5 * fr.w, z), Vector3(fr.z, w, 0.004), fm, "FrameT%d" % f)
+		_add_box(self, Vector3(fr.x, fr.y - 0.5 * fr.w, z), Vector3(fr.z, w, 0.004), fm, "FrameB%d" % f)
+		_add_box(self, Vector3(fr.x - 0.5 * fr.z, fr.y, z), Vector3(w, fr.w, 0.004), fm, "FrameL%d" % f)
+		_add_box(self, Vector3(fr.x + 0.5 * fr.z, fr.y, z), Vector3(w, fr.w, 0.004), fm, "FrameR%d" % f)
 	for x: float in YOKE_X:
 		_yokes.append(_build_yoke(x))
 	for inst: InstrumentData in data.instruments:
@@ -63,53 +86,66 @@ func update_view(instruments: FlightInstruments, controls: ControlInputs) -> voi
 
 
 func _build_yoke(x: float) -> Array:
+	var od: StandardMaterial3D = StandardMaterial3D.new()
+	od.albedo_color = Color(0.27, 0.29, 0.17)
+	od.roughness = 0.6
+	var black: StandardMaterial3D = StandardMaterial3D.new()
+	black.albedo_color = Color(0.05, 0.05, 0.05)
+	black.metallic = 0.3
+	black.roughness = 0.35
 	var metal: StandardMaterial3D = StandardMaterial3D.new()
 	metal.albedo_color = Color(0.1, 0.1, 0.1)
 	metal.metallic = 0.5
 	metal.roughness = 0.45
-	var grip: StandardMaterial3D = StandardMaterial3D.new()
-	grip.albedo_color = Color(0.07, 0.06, 0.05)
-	grip.roughness = 0.6
-	var chrome: StandardMaterial3D = StandardMaterial3D.new()
-	chrome.albedo_color = Color(0.8, 0.8, 0.78)
-	chrome.metallic = 0.9
-	chrome.roughness = 0.25
 	var column: Node3D = Node3D.new()
 	column.name = "Yoke%+d" % signi(int(x * 10))
 	column.position = Vector3(x, YOKE_BASE.y, YOKE_BASE.z)
 	add_child(column)
-	_add_box(column, Vector3(0, 0.5 * YOKE_HEIGHT, 0), Vector3(0.06, YOKE_HEIGHT, 0.06), metal, "Column")
+	# Kolumna: oliwkowa rura z osłoną u dołu (jak na zdjęciu).
+	var col_mesh: CylinderMesh = CylinderMesh.new()
+	col_mesh.top_radius = 0.035
+	col_mesh.bottom_radius = 0.042
+	col_mesh.height = YOKE_HEIGHT
+	_add_mesh(column, col_mesh, Vector3(0, 0.5 * YOKE_HEIGHT, 0), Vector3.ZERO, od, "Column")
+	var boot: CylinderMesh = CylinderMesh.new()
+	boot.top_radius = 0.05
+	boot.bottom_radius = 0.07
+	boot.height = 0.18
+	_add_mesh(column, boot, Vector3(0, 0.09, 0), Vector3.ZERO, od, "Boot")
 	var wheel: Node3D = Node3D.new()
 	wheel.name = "Wheel"
 	wheel.position = Vector3(0.0, YOKE_HEIGHT, 0.04)
 	column.add_child(wheel)
-	# Wolant typu "baranie rogi": poprzeczka i dwa rogi w dół, piasta z napisem.
-	_add_box(wheel, Vector3(0, 0, 0), Vector3(0.36, 0.028, 0.028), metal, "Bar")
+	# Wolant: okrągła piasta, poprzeczka i dolny łuk (pół koła) z uchwytami.
+	var hub: SphereMesh = SphereMesh.new()
+	hub.radius = 0.045
+	hub.height = 0.08
+	_add_mesh(wheel, hub, Vector3(0, 0, 0.02), Vector3.ZERO, black, "Hub")
+	var bar: CylinderMesh = CylinderMesh.new()
+	bar.top_radius = 0.009
+	bar.bottom_radius = 0.009
+	bar.height = 0.34
+	_add_mesh(wheel, bar, Vector3(0, 0, 0.01), Vector3(0, 0, PI * 0.5), metal, "Bar")
+	var rim_r: float = 0.17
+	var segs: int = 10
+	for k: int in segs:
+		var a0: float = PI * float(k) / segs
+		var a1: float = PI * float(k + 1) / segs
+		var p0: Vector3 = Vector3(cos(a0) * rim_r, -sin(a0) * rim_r, 0.01)
+		var p1: Vector3 = Vector3(cos(a1) * rim_r, -sin(a1) * rim_r, 0.01)
+		var seg: CylinderMesh = CylinderMesh.new()
+		seg.top_radius = 0.011
+		seg.bottom_radius = 0.011
+		seg.height = p0.distance_to(p1) + 0.004
+		var mid: Vector3 = 0.5 * (p0 + p1)
+		var ang: float = atan2(p1.y - p0.y, p1.x - p0.x) - PI * 0.5
+		_add_mesh(wheel, seg, mid, Vector3(0, 0, ang), black, "Rim%d" % k)
 	for sx: float in [-1.0, 1.0]:
-		var horn: Node3D = Node3D.new()
-		horn.position = Vector3(sx * 0.18, 0.0, 0.0)
-		horn.rotation.z = sx * 0.35
-		wheel.add_child(horn)
-		_add_box(horn, Vector3(0, -0.09, 0), Vector3(0.032, 0.2, 0.032), grip, "Horn")
-	var hub: MeshInstance3D = MeshInstance3D.new()
-	var cyl: CylinderMesh = CylinderMesh.new()
-	cyl.top_radius = 0.045
-	cyl.bottom_radius = 0.045
-	cyl.height = 0.03
-	hub.mesh = cyl
-	hub.material_override = chrome
-	hub.rotation.x = PI * 0.5
-	hub.position = Vector3(0, 0, 0.01)
-	hub.name = "Hub"
-	wheel.add_child(hub)
-	var lbl: Label3D = Label3D.new()
-	lbl.text = "FLYING\nFORTRESS"
-	lbl.font_size = 10
-	lbl.pixel_size = 0.0007
-	lbl.modulate = Color(0.1, 0.1, 0.1)
-	lbl.outline_size = 0
-	lbl.position = Vector3(0, 0, 0.027)
-	wheel.add_child(lbl)
+		var grip: CylinderMesh = CylinderMesh.new()
+		grip.top_radius = 0.016
+		grip.bottom_radius = 0.016
+		grip.height = 0.07
+		_add_mesh(wheel, grip, Vector3(sx * rim_r, -0.035, 0.01), Vector3.ZERO, black, "Grip")
 	var pedals: Array[Node3D] = []
 	for sx: float in [-1.0, 1.0]:
 		var pedal: Node3D = Node3D.new()
@@ -352,9 +388,24 @@ func _build_control(c: CockpitControlData) -> Node3D:
 			bx.size = Vector3(0.008, 0.025, 0.008)
 			mi.mesh = bx
 		_:
-			var knob: BoxMesh = BoxMesh.new()
-			knob.size = Vector3(0.018, 0.03, 0.018)
+			# Dźwignia: kulka na trzonku wystającym z prowadnicy.
+			var knob: SphereMesh = SphereMesh.new()
+			knob.radius = 0.014
+			knob.height = 0.028
 			mi.mesh = knob
+			if c.travel_axis.y == 0.0:
+				var stalk: MeshInstance3D = MeshInstance3D.new()
+				var sm: BoxMesh = BoxMesh.new()
+				sm.size = Vector3(0.007, 0.075, 0.007)
+				stalk.mesh = sm
+				var stm: StandardMaterial3D = StandardMaterial3D.new()
+				stm.albedo_color = Color(0.65, 0.65, 0.62)
+				stm.metallic = 0.8
+				stm.roughness = 0.3
+				stalk.material_override = stm
+				stalk.position = Vector3(0, -0.04, 0)
+				stalk.name = "Stalk"
+				root.add_child(stalk)
 	mi.material_override = m
 	mi.name = "Handle"
 	root.add_child(mi)
@@ -375,6 +426,17 @@ func _update_control(c: CockpitControlData, node: Node3D, v: float, is_hovered: 
 			handle.rotation.x = lerpf(0.5, -0.5, clampf(t, 0.0, 1.0))
 		CockpitControlData.Kind.KNOB:
 			handle.rotation = Vector3(PI * 0.5, lerpf(-2.4, 2.4, clampf(t, 0.0, 1.0)), 0.0)
+
+
+func _add_mesh(parent: Node3D, mesh: Mesh, pos: Vector3, rot: Vector3, mat: Material, n: String) -> MeshInstance3D:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation = rot
+	mi.name = n
+	parent.add_child(mi)
+	return mi
 
 
 func _add_box(parent: Node3D, center: Vector3, size: Vector3, mat: Material, n: String) -> void:

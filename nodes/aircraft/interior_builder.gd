@@ -22,6 +22,8 @@ const COLORS: Dictionary = {
 }
 ## Farba podkładowa wnętrza (zielony chromian cynku, jak na zdjęciach).
 const PAINT: Color = Color(0.36, 0.42, 0.33)
+## Oliwkowa farba kokpitu i nosa (Dark Olive Drab 41).
+const OLIVE_DRAB: Color = Color(0.25, 0.26, 0.16)
 const FRAME_STEP_M: float = 0.5
 const STRINGER_STEP_DEG: float = 12.0
 const QUILTED: Shader = preload("res://nodes/aircraft/quilted.gdshader")
@@ -42,6 +44,7 @@ static func build_collision(data: InteriorData, hull: HullSpace) -> void:
 		box.size = data.box_sizes[i]
 		cs.shape = box
 		cs.position = data.box_centers[i]
+		cs.rotation_degrees = data.box_rotation(i)
 		cs.name = data.box_names[i]
 		body.add_child(cs)
 	hull.add_child(body)
@@ -65,7 +68,6 @@ static func build_visual(data: InteriorData, parent: Node3D) -> void:
 			cap.radius = 0.5 * minf(size.x, size.y)
 			cap.height = size.z
 			mi.mesh = cap
-			mi.rotation.x = PI * 0.5
 		elif kind == K.OXYGEN:
 			var cap2: CapsuleMesh = CapsuleMesh.new()
 			cap2.radius = 0.5 * minf(size.x, size.z)
@@ -75,8 +77,22 @@ static func build_visual(data: InteriorData, parent: Node3D) -> void:
 			var mesh: BoxMesh = BoxMesh.new()
 			mesh.size = size
 			mi.mesh = mesh
-		mi.material_override = materials[kind]
+		var col: Color = data.box_color(i)
+		if col.a > 0.0:
+			var key: String = "c" + col.to_html()
+			if not materials.has(key):
+				var cm: Material = _material(kind)
+				if cm is StandardMaterial3D:
+					(cm as StandardMaterial3D).albedo_color = col
+				materials[key] = cm
+			mi.material_override = materials[key]
+		else:
+			mi.material_override = materials[kind]
 		mi.position = data.box_centers[i]
+		if kind == K.BOMB:
+			mi.rotation_degrees = data.box_rotation(i) + Vector3(90, 0, 0)
+		else:
+			mi.rotation_degrees = data.box_rotation(i)
 		mi.name = data.box_names[i]
 		root.add_child(mi)
 	if data.shell_z.size() >= 2:
@@ -84,7 +100,7 @@ static func build_visual(data: InteriorData, parent: Node3D) -> void:
 	for b: int in data.bulkheads.size():
 		root.add_child(_build_bulkhead(data, data.bulkheads[b], data.bulkhead_padded[b] == 1, b))
 	# Oświetlenie wnętrza: kadłub zasłania słońce poza oknami.
-	for z: float in [-5.0, 0.5, 3.5, 7.0]:
+	for z: float in [-6.3, -5.0, 0.5, 3.5, 7.0, 12.5]:
 		var light: OmniLight3D = OmniLight3D.new()
 		light.position = Vector3(0.0, 0.7, z)
 		light.omni_range = 5.0
@@ -138,7 +154,8 @@ static func build_shell(data: InteriorData) -> Node3D:
 	var skin: SurfaceTool = SurfaceTool.new()
 	var pad: SurfaceTool = SurfaceTool.new()
 	var glass: SurfaceTool = SurfaceTool.new()
-	for st: SurfaceTool in [skin, pad, glass]:
+	var olive: SurfaceTool = SurfaceTool.new()
+	for st: SurfaceTool in [skin, pad, glass, olive]:
 		st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for iz: int in nz:
 		var za: float = lerpf(z0, z1, float(iz) / nz)
@@ -153,6 +170,8 @@ static func build_shell(data: InteriorData) -> Node3D:
 				target = glass
 			elif _in_regions(data.shell_padding, zc, dc):
 				target = pad
+			elif _in_regions(data.shell_olive, zc, dc):
+				target = olive
 			var p00: Vector3 = data.shell_point(za, a0)
 			var p01: Vector3 = data.shell_point(za, a1)
 			var p10: Vector3 = data.shell_point(zb, a0)
@@ -160,10 +179,12 @@ static func build_shell(data: InteriorData) -> Node3D:
 			var u0: float = a0 * 1.15
 			var u1: float = a1 * 1.15
 			_quad(target, [p00, p10, p11, p01], [Vector2(u0, za), Vector2(u0, zb), Vector2(u1, zb), Vector2(u1, za)])
-	var mats: Array[Material] = [_paint_material(0.85), _material(K.PADDING), _material(K.GLASS)]
-	var names: PackedStringArray = ["Skin", "Padding", "Windows"]
-	var tools: Array[SurfaceTool] = [skin, pad, glass]
-	for i: int in 3:
+	var od: StandardMaterial3D = _paint_material(1.0)
+	od.albedo_color = OLIVE_DRAB
+	var mats: Array[Material] = [_paint_material(0.85), _material(K.PADDING), _material(K.GLASS), od]
+	var names: PackedStringArray = ["Skin", "Padding", "Windows", "OliveDrab"]
+	var tools: Array[SurfaceTool] = [skin, pad, glass, olive]
+	for i: int in 4:
 		tools[i].generate_normals()
 		var mi: MeshInstance3D = MeshInstance3D.new()
 		mi.mesh = tools[i].commit()
@@ -171,7 +192,44 @@ static func build_shell(data: InteriorData) -> Node3D:
 		mi.name = names[i]
 		node.add_child(mi)
 	node.add_child(_build_ribs(data, z0, z1))
+	node.add_child(_build_window_frames(data))
 	return node
+
+
+## Ramy okien: listwy wzdłuż krawędzi każdego okna, wystające do środka.
+static func _build_window_frames(data: InteriorData) -> MeshInstance3D:
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var zero: Array = [Vector2.ZERO, Vector2.ZERO, Vector2.ZERO, Vector2.ZERO]
+	for w: Vector4 in data.shell_windows:
+		var a0: float = deg_to_rad(w.z)
+		var a1: float = deg_to_rad(w.w)
+		var n: int = maxi(int(absf(w.w - w.z) / 4.0), 1)
+		# Krawędzie przednia i tylna (wzdłuż kąta).
+		for z: float in [w.x, w.y]:
+			for k: int in n:
+				var p0: Vector3 = data.shell_point(z, lerpf(a0, a1, float(k) / n))
+				var p1: Vector3 = data.shell_point(z, lerpf(a0, a1, float(k + 1) / n))
+				var sec: Vector3 = data.shell_section(z)
+				_quad(st, [p0, _inward(p0, sec, 0.035), _inward(p1, sec, 0.035), p1], zero)
+		# Krawędzie boczne (wzdłuż z).
+		var nzz: int = maxi(int((w.y - w.x) / 0.1), 1)
+		for a: float in [a0, a1]:
+			for k: int in nzz:
+				var za: float = lerpf(w.x, w.y, float(k) / nzz)
+				var zb: float = lerpf(w.x, w.y, float(k + 1) / nzz)
+				var pa: Vector3 = data.shell_point(za, a)
+				var pb: Vector3 = data.shell_point(zb, a)
+				_quad(st, [pa, pb, _inward(pb, data.shell_section(zb), 0.035), _inward(pa, data.shell_section(za), 0.035)], zero)
+	st.generate_normals()
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = st.commit()
+	var m: StandardMaterial3D = _paint_material(1.0)
+	m.albedo_color = Color(0.13, 0.14, 0.11)
+	m.metallic = 0.4
+	mi.material_override = m
+	mi.name = "WindowFrames"
+	return mi
 
 
 ## Wręgi (pierścienie co FRAME_STEP_M) i podłużnice wystające do środka.
@@ -185,7 +243,8 @@ static func _build_ribs(data: InteriorData, z0: float, z1: float) -> MeshInstanc
 			var a0: float = -PI + TAU * ia / na
 			var a1: float = -PI + TAU * (ia + 1) / na
 			var dc: float = rad_to_deg(0.5 * (a0 + a1))
-			if _in_regions(data.shell_windows, z, dc) or _in_regions(data.shell_padding, z, dc):
+			if _in_regions(data.shell_windows, z, dc) or _in_regions(data.shell_padding, z, dc) \
+					or _in_regions(data.shell_olive, z, dc):
 				continue
 			var o0: Vector3 = data.shell_point(z, a0)
 			var o1: Vector3 = data.shell_point(z, a1)
@@ -203,7 +262,8 @@ static func _build_ribs(data: InteriorData, z0: float, z1: float) -> MeshInstanc
 			var za: float = lerpf(z0, z1, float(iz) / nzs)
 			var zb: float = lerpf(z0, z1, float(iz + 1) / nzs)
 			var zc: float = 0.5 * (za + zb)
-			if _in_regions(data.shell_windows, zc, deg) or _in_regions(data.shell_padding, zc, deg):
+			if _in_regions(data.shell_windows, zc, deg) or _in_regions(data.shell_padding, zc, deg) \
+					or _in_regions(data.shell_olive, zc, deg):
 				continue
 			var pa: Vector3 = data.shell_point(za, a)
 			var pb: Vector3 = data.shell_point(zb, a)

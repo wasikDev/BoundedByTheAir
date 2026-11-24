@@ -62,6 +62,15 @@ func step(dt: float, fm: FlightModel) -> void:
 	values[&"gear_down_lamp"] = 1.0 if fm.gear.extension >= 0.999 else 0.0
 	values[&"gear_up_lamp"] = 1.0 if fm.gear.extension <= 0.001 else 0.0
 	values[&"gear_moving_lamp"] = 1.0 if fm.gear.extension > 0.001 and fm.gear.extension < 0.999 else 0.0
+	# Termometr powietrza zewnętrznego (ISA) i podciśnienie dla żyroskopów:
+	# pompy próżniowe na silnikach wewnętrznych (HIST-TODO: które silniki),
+	# ok. 4 inHg od ok. 1000 obr/min.
+	values[&"fat_c"] = ISA.temperature(alt) - 273.15
+	var pump_rpm: float = 0.0
+	for i: int in [1, 2]:
+		if i < fm.engines.size():
+			pump_rpm = maxf(pump_rpm, fm.engines[i].rpm)
+	_smooth(dt, &"suction_inhg", clampf(pump_rpm / 1000.0, 0.0, 1.0) * 4.0, NEEDLE_TAU_S)
 	values[&"boost"] = fm.controls.engines[0].boost if not fm.controls.engines.is_empty() else 0.0
 	_initialized = true
 

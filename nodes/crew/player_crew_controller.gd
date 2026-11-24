@@ -233,8 +233,13 @@ func _update_hover() -> void:
 		var c: CockpitControlData = cockpit.data.controls[shown]
 		var v: float = pilot_controls.get_value(c.binding)
 		_hint.text = "+\n%s  %s" % [c.title, _value_text(c, v)]
+	elif seated:
+		_hint.text = "+"
+	elif exterior_view:
+		_hint.text = ""
 	else:
-		_hint.text = "+" if seated else ""
+		var st: int = crew.nearest_station()
+		_hint.text = "F: %s" % aircraft.aircraft_data.interior.station_title(st) if st >= 0 else ""
 
 
 static func _value_text(c: CockpitControlData, v: float) -> String:

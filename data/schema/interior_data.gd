@@ -17,10 +17,19 @@ enum BoxKind { STRUCTURE, CATWALK, HANDHOLD, SEAT, GLASS, HIDDEN, PADDING, WOOD,
 @export var box_sizes: PackedVector3Array = PackedVector3Array()
 ## BoxKind dla każdego prostopadłościanu.
 @export var box_kinds: PackedInt32Array = PackedInt32Array()
+## Opcjonalnie: obrót bryły w stopniach (XYZ, Euler) i własny kolor
+## (alfa 0 = kolor rodzaju). Krótsze tablice = bez obrotu / kolor domyślny.
+@export var box_rotations_deg: PackedVector3Array = PackedVector3Array()
+@export var box_colors: PackedColorArray = PackedColorArray()
 ## Stanowiska: nazwa, pozycja siedziska (punkt bioder) i kierunek patrzenia (yaw w stopniach, 0 = -Z).
 @export var station_names: PackedStringArray = PackedStringArray()
 @export var station_positions: PackedVector3Array = PackedVector3Array()
 @export var station_yaw_deg: PackedFloat32Array = PackedFloat32Array()
+## Nazwy stanowisk dla gracza (podpowiedź "F: ...").
+@export var station_titles: PackedStringArray = PackedStringArray()
+## Gdzie trzeba stanąć, żeby zająć stanowisko (np. właz do nosa); pusta
+## tablica albo NAN.x = sama pozycja stanowiska. Tam też się wstaje.
+@export var station_access: PackedVector3Array = PackedVector3Array()
 ## Przekrój poszycia (superelipsa) w punktach wzdłuż osi z: środek w pionie,
 ## półszerokość i półwysokość [m]; między punktami interpolacja liniowa.
 @export var shell_z: PackedFloat32Array = PackedFloat32Array()
@@ -32,6 +41,8 @@ enum BoxKind { STRUCTURE, CATWALK, HANDHOLD, SEAT, GLASS, HIDDEN, PADDING, WOOD,
 @export var shell_windows: PackedVector4Array = PackedVector4Array()
 ## Obszary poszycia z pikowanym obiciem: (z0, z1, kąt0, kąt1).
 @export var shell_padding: PackedVector4Array = PackedVector4Array()
+## Obszary malowane na oliwkowo (kokpit, nos), reszta: zielony podkład.
+@export var shell_olive: PackedVector4Array = PackedVector4Array()
 ## Grodzie (grafika): (z, szerokość drzwi, górna krawędź drzwi, górna krawędź grodzi).
 @export var bulkheads: PackedVector4Array = PackedVector4Array()
 ## 1 = gródź obita pikowaniem.
@@ -88,6 +99,25 @@ func shell_point(z: float, angle: float) -> Vector3:
 	var s: float = sin(angle)
 	var c: float = cos(angle)
 	return Vector3(sec.y * signf(s) * pow(absf(s), e), sec.x + sec.z * signf(c) * pow(absf(c), e), z)
+
+
+func box_rotation(i: int) -> Vector3:
+	return box_rotations_deg[i] if i < box_rotations_deg.size() else Vector3.ZERO
+
+
+func box_color(i: int) -> Color:
+	return box_colors[i] if i < box_colors.size() else Color(0, 0, 0, 0)
+
+
+## Punkt, w którym stoi się przy stanowisku (wejście / wyjście).
+func access_point(i: int) -> Vector3:
+	if i < station_access.size() and not is_nan(station_access[i].x):
+		return station_access[i]
+	return station_positions[i]
+
+
+func station_title(i: int) -> String:
+	return station_titles[i] if i < station_titles.size() else station_names[i]
 
 
 func station_index(station: StringName) -> int:
