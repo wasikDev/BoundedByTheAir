@@ -1,0 +1,8 @@
+[gd_scene load_steps=2 format=3]
+
+[ext_resource type="Script" path="res://scenes/fx_test/fx_test.gd" id="1_fx"]
+
+[node name="FxTest" type="Node3D"]
+script = ExtResource("1_fx")
+start_altitude_m = 7600.0
+start_speed_ms = 72.0

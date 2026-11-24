@@ -76,6 +76,44 @@ obsługi broni (M5). Kokpit dopracowuje osobny wątek.
   bomba spada w świecie i zmniejsza masę ładunku w modelu masy.
 - Zrzuty: `tools/capture_bombbay.gd` -> `reports/screens/bombbay/`.
 
+### Efekty walki i uszkodzeń (`nodes/fx/`)
+
+Scena demonstracyjna: `scenes/fx_test/fx_test.tscn` (lot na 25 000 ft,
+F2 widok z zewnątrz, F3 nakładka z klawiszami). Zrzuty:
+`tools/capture_fx.gd` (patrz nagłówek pliku, Forward+ przez lavapipe).
+
+- **Cząstki w strumieniu powietrza** (`fx_air.gdshader`, jeden shader dla
+  wszystkich): cząstka startuje z prędkością punktu samolotu (v + ω×r z FDM)
+  i zwalnia do prędkości wiatru, więc smugi same układają się za samolotem;
+  ciecze opadają, gorący dym się unosi. Przesunięcia floating origin są
+  kompensowane w shaderze (`fx_origin_shift/epoch`).
+- **Pożary**: płomienie (HDR, addytywne) + czarny dym na setki metrów +
+  migające światło; narastają w kilka sekund. Pożar turbosprężarki
+  (`Powerplant.turbo_fire`) włącza się sam.
+- **Wycieki**: paliwo (biała mgiełka spod skrzydła), olej (brązowe krople
+  i szaroniebieski dym na gorącym silniku, z `Powerplant.oil_leak_l_s`),
+  płyn hydrauliczny (czerwony), tlen, alkohol odladzania. Dym silnika przy
+  awarii/zużyciu, kłąb przy rozruchu, smugi kondensacyjne poniżej -30 °C.
+- **Ogień przeciwlotniczy** (`FlakField`): salwy 4–8 pocisków w przewidywane
+  położenie; wybuch = błysk, odłamki, czarny kłąb ~15 m wiszący w powietrzu.
+- **Lufy** (`GunFx`): błysk wylotowy (gwiazda + stożki, inny co strzał),
+  światło, dym prochowy, łuski i ogniwa; pociski z balistyką
+  (`sim/ballistics`), co piąty smugacz świeci (~1 700 m dla .50). Radio: .30.
+- **Wybuchy**: bomby 500 lb na ziemi (kula ognia, fala, ziemia, słup pyłu),
+  eksplozja w powietrzu, iskry trafień w poszycie.
+- **Punkty zaczepienia** (`FxAnchors`): domyślne z danych (silniki,
+  zbiorniki, rozpiętość, stanowiska karabinów), nadpisywane przez
+  `AircraftData.fx_anchors` i **puste węzły `FX_<id>` w modelu** — po
+  wymianie bryły wystarczy dodać je w Blenderze (np. `FX_engine_2_turbo`,
+  `FX_tank_main_3`, `FX_gun_waist_left`).
+- **Wejście z systemów** (docs/SYSTEMS.md §11.3): `AircraftFx.on_leak(id,
+  płyn, l/s, pozycja)`, `on_leak_stopped`, `on_fire_zone`, `on_spark`,
+  `on_hit`. Ruchomy karabin podpina efekty przez `attach_gun(id, wylot)`.
+
+Klawisze w `fx_test`: J flak, K (trzymaj) strzelanie, N pożar turbo,
+M wyciek oleju, O paliwo, U hydraulika, I tlen, H pożar skrzydła, Y wybuch
+bomby na ziemi, X wyczyść.
+
 ### Co jest w M2d (kokpit)
 
 - **Przyrządy** (`sim/instruments/flight_instruments.gd`): wskazania

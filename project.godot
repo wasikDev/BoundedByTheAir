@@ -31,3 +31,18 @@ common/physics_interpolation=true
 [rendering]
 
 renderer/rendering_method="forward_plus"
+
+[shader_globals]
+
+fx_wind={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+fx_origin_shift={
+"type": "vec3",
+"value": Vector3(0, 0, 0)
+}
+fx_origin_epoch={
+"type": "float",
+"value": 0.0
+}

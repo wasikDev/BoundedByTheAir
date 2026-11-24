@@ -34,6 +34,8 @@ var cockpit: Cockpit
 ## Pomieszczenie radiooperatora z radiostacją (model użytkownika), jeśli jest.
 var radio_room: RadioRoom
 var bomb_bay: BombBay
+## Efekty: ogień, dym, wycieki, smugi, lufy (nodes/fx).
+var fx: AircraftFx
 var _crew_keys: Array[int] = []
 
 
@@ -85,6 +87,11 @@ func _ready() -> void:
 				bomb_bay.set_exterior(visual.get_node_or_null("Exterior/Model"))
 	_apply_transform()
 	reset_physics_interpolation()
+	if build_visuals:
+		fx = AircraftFx.new()
+		fx.name = "Fx"
+		add_child(fx)
+		fx.setup(self, get_node_or_null(^"Visual/Exterior/Model"))
 
 
 func _physics_process(dt: float) -> void:
@@ -106,6 +113,10 @@ func _physics_process(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	instruments.step(dt, fm)
+	if is_player_aircraft and fx != null:
+		var fw: FxWorld = FxWorld.of(self)
+		if fw != null:
+			fw.set_wind(fm.atmosphere.wind_at(fm.state.altitude()))
 	if cockpit != null and cockpit.is_visible_in_tree():
 		cockpit.update_view(instruments, pilot_input if pilot_input != null else fm.controls)
 	if radio_room != null and radio_room.is_visible_in_tree():
@@ -117,6 +128,13 @@ func _process(dt: float) -> void:
 		var prop_rpm: float = e.rpm * e.prop.gear_ratio
 		# Obrót zgodnie z zegarem patrząc od tyłu = wokół osi do przodu (-Z).
 		propellers[i].rotate_object_local(Vector3.FORWARD, prop_rpm / 60.0 * TAU * dt * e.prop.rotation)
+
+
+## Prędkość punktu samolotu w świecie (pozycja globalna): v + ω × r.
+## Z tą prędkością startują pociski, łuski, dym i wycieki.
+func point_velocity(global_pos: Vector3) -> Vector3:
+	var r_body: Vector3 = global_transform.affine_inverse() * global_pos - fm.cg
+	return fm.state.velocity + global_basis.orthonormalized() * fm.state.angular_velocity.cross(r_body)
 
 
 ## Wnętrze widać tylko od środka (w widoku zewnętrznym wystawałoby z modelu).
