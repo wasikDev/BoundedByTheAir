@@ -31,6 +31,8 @@ var _interior_visual: Node3D
 ## Przyrządy (odczyty) i kokpit (grafika + elementy sterujące).
 var instruments: FlightInstruments = FlightInstruments.new()
 var cockpit: Cockpit
+## Pomieszczenie radiooperatora z radiostacją (model użytkownika), jeśli jest.
+var radio_room: RadioRoom
 var _crew_keys: Array[int] = []
 
 
@@ -67,6 +69,11 @@ func _ready() -> void:
 				var model: Node = visual.get_node_or_null("Exterior/Model")
 				if model != null:
 					CockpitCabin.apply_exterior_cutaway(model)
+			var radio_path: String = aircraft_data.interior.radio_model_path
+			if radio_path != "" and ResourceLoader.exists(radio_path):
+				radio_room = RadioRoom.new()
+				_interior_visual.add_child(radio_room)
+				radio_room.build(radio_path)
 	_apply_transform()
 	reset_physics_interpolation()
 
@@ -90,6 +97,8 @@ func _process(dt: float) -> void:
 	instruments.step(dt, fm)
 	if cockpit != null and cockpit.is_visible_in_tree():
 		cockpit.update_view(instruments, pilot_input if pilot_input != null else fm.controls)
+	if radio_room != null and radio_room.is_visible_in_tree():
+		radio_room.update_view(dt)
 	for i: int in mini(propellers.size(), fm.engines.size()):
 		var e: Powerplant = fm.engines[i]
 		var prop_rpm: float = e.rpm * e.prop.gear_ratio

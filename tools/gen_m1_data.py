@@ -134,6 +134,12 @@ def side_window(z0, z1, y0, y1, side):
     return (z0, z1, a0, a1) if side > 0 else (z0, z1, -a1, -a0)
 
 
+# Model pomieszczenia radiooperatora (użytkownika) i tylna gródź radia: tył
+# modelu po skali (nodes/radio/radio_room.gd, RadioRoom.OFFSET/MODEL_SCALE).
+RADIO_MODEL = "res://assets/models/b17g/radio/b17g_radio_room.glb"
+RADIO_REAR = 5.04
+
+
 def interior_tres():
     S, C, H, SEAT, G = 0, 1, 2, 3, 4
     HID, PAD, WOOD, METAL, EQ, OX, BOMB, DET = 5, 6, 7, 8, 9, 10, 11, 12
@@ -200,8 +206,7 @@ def interior_tres():
     add("flight_deck", (0, -0.67, -4.45), (1.9, 0.74, 1.94), HID)
     add("flight_deck_ramp", (0, -0.706, -2.84), (1.9, 0.1, 1.46), HID, None, (28.7, 0, 0))
     # Regulatory tlenu przy stanowiskach (pomarańczowe panele ze zdjęć).
-    for n, pos in (("pilot", (-0.86, 0.05, -4.4)), ("copilot", (0.86, 0.05, -4.4)), ("radio", (-0.95, 0.05, 3.7)),
-                   ("waist_R", (0.98, -0.05, 5.5)), ("waist_L", (-0.98, -0.05, 8.5)), ("nose", (-0.62, -0.35, -6.0)),
+    for n, pos in (("pilot", (-0.86, 0.05, -4.4)), ("copilot", (0.86, 0.05, -4.4)), ("waist_R", (0.98, -0.05, 5.5)), ("waist_L", (-0.98, -0.05, 8.5)), ("nose", (-0.62, -0.35, -6.0)),
                    ("tail", (0.42, -0.05, 14.4))):
         add("oxygen_regulator_" + n, pos, (0.04, 0.16, 0.13), DET, (0.85, 0.45, 0.1))
     # Wieżyczka górna za pilotami: pierścień i kolumna (bez kolizji, przejście obok).
@@ -222,37 +227,20 @@ def interior_tres():
                 add(f"bomb_{side}{j}{k}", (x * 1.85, y, zc - 0.15), (0.36, 0.36, 1.15), BOMB)
                 add(f"bomb_fin_h_{side}{j}{k}", (x * 1.85, y, zc + 0.58), (0.36, 0.02, 0.3), DET)
                 add(f"bomb_fin_v_{side}{j}{k}", (x * 1.85, y, zc + 0.58), (0.02, 0.36, 0.3), DET)
-    # Pomieszczenie radiooperatora (gródź tylna radia na z=4.55).
-    zr0, zr1 = zmap(1.5), 4.55
-    add("radio_desk", (-0.74, -0.27, 3.35), (0.42, 0.05, 1.0), WOOD)
-    add("radio_desk_leg", (-0.74, -0.65, 3.75), (0.05, 0.72, 0.05), WOOD)
-    add("radio_receiver", (-0.82, -0.12, 3.15), (0.26, 0.24, 0.45), EQ)
-    add("radio_stack_L", (-0.62, -0.5, zr0 + 0.2), (0.42, 0.95, 0.3), EQ)
-    add("radio_table_R", (0.62, -0.62, zr0 + 0.3), (0.42, 0.76, 0.42), METAL)
-    add("radio_transmitter_R", (0.62, -0.05, zr0 + 0.25), (0.42, 0.38, 0.3), EQ)
-    add("radio_shelf_R", (0.62, 0.12, zr1 - 0.17), (0.4, 0.03, 0.28), METAL)
-    add("radio_sets_R", (0.62, 0.25, zr1 - 0.17), (0.36, 0.22, 0.24), EQ)
-    add("radio_sets_R2", (0.62, -0.18, zr1 - 0.17), (0.36, 0.2, 0.24), EQ)
-    add("oxygen_bottle_1", (0.5, -0.62, zr1 - 0.12), (0.13, 0.55, 0.13), OX)
-    add("oxygen_bottle_2", (0.68, -0.62, zr1 - 0.12), (0.13, 0.55, 0.13), OX)
-    add("radio_chair", (-0.42, -0.72, 3.35), (0.4, 0.08, 0.4), SEAT)
-    add("radio_chair_back", (-0.2, -0.45, 3.35), (0.08, 0.4, 0.38), SEAT)
-    add("radio_chair_post", (-0.42, -0.88, 3.35), (0.05, 0.24, 0.05), METAL)
-    add("radio_chair_2", (0.45, -0.72, 3.8), (0.4, 0.08, 0.4), SEAT)
-    add("radio_chair_2_back", (0.45, -0.45, 4.02), (0.38, 0.4, 0.08), SEAT)
-    for side, x in (("L", -0.65), ("R", 0.65)):
-        add("bulkhead_radio_" + side, (x, -0.5, zr1), (0.7, 3.2, 0.1), HID)
-    add("bulkhead_radio_top", (0, 0.95, zr1), (0.6, 0.3, 0.1), HID)
-    # Przednie panele radiostacji: tarcze i pokrętła (jasne) na czarnych obudowach.
-    for n, (x0, y0, z0, nx, ny) in {"stack_L": (-0.62, -0.15, zr0 + 0.36, 2, 4), "tx_R": (0.62, 0.02, zr0 + 0.41, 3, 2),
-                                    "sets_R": (0.62, 0.25, zr1 - 0.3, 3, 1), "rx": (-0.82, -0.08, 3.38, 2, 1)}.items():
-        for i in range(nx):
-            for j in range(ny):
-                add(f"radio_dial_{n}{i}{j}", (x0 - 0.08 * (nx - 1) / 2 + 0.08 * i, y0 - 0.17 * j, z0),
-                    (0.05, 0.04, 0.008), DET, (0.82, 0.8, 0.72) if (i + j) % 2 == 0 else (0.25, 0.25, 0.25))
-    add("radio_hatch_ring", (0, 1.25, 3.7), (0.95, 0.04, 0.9), DET, (0.3, 0.33, 0.28))
+    # Pomieszczenie radiooperatora: model użytkownika (nodes/radio/radio_room.gd,
+    # RADIO_MODEL) od grodzi komory bombowej (z=2.5) do grodzi tylnej radia
+    # (z=RADIO_REAR). Tu tylko kolizje stojaków radiostacji, pulpitu i stołu
+    # map (obrysy modelu po skali RadioRoom.MODEL_SCALE).
+    zr1 = RADIO_REAR
+    add("radio_rack_L", (-0.535, -0.2, 2.81), (0.5, 1.6, 0.5), HID)
+    add("radio_rack_R", (0.616, -0.15, 2.72), (0.53, 1.7, 0.46), HID)
+    add("radio_desk", (0.81, -0.72, 3.16), (0.45, 0.555, 0.36), HID)
+    add("radio_chart_table", (0.8, -0.42, 4.82), (0.49, 0.06, 0.42), HID)
+    for side, x in (("L", -0.7), ("R", 0.7)):
+        add("bulkhead_radio_" + side, (x, -0.5, zr1 + 0.05), (0.7, 3.2, 0.1), HID)
+    add("bulkhead_radio_top", (0, 0.95, zr1 + 0.05), (0.7, 0.3, 0.1), HID)
     # Wieżyczka kulowa: pokrywa w podłodze i słup do sufitu (słup ma kolizję, obchodzi się go bokiem).
-    zt = 5.2
+    zt = 5.8  # za grodzią tylną radia, z miejscem na obejście słupa
     add("ball_turret_cover", (0, -0.95, zt), (0.95, 0.1, 0.95), DET)
     add("ball_turret_post", (0, 0.0, zt), (0.07, 1.9, 0.07), METAL)
     add("ball_turret_skirt", (0, -0.98, zt), (1.05, 0.04, 1.05), DET, (0.45, 0.28, 0.13))
@@ -327,8 +315,7 @@ def interior_tres():
         # Ogon: oszklenie strzelca i okienka boczne.
         (15.3, 15.9, -55.0, 55.0), (14.55, 15.05, -85.0, -50.0), (14.55, 15.05, 50.0, 85.0),
         (-4.1, -3.3, -28.0, 28.0),  # kopuła wieżyczki górnej
-        (3.3, 4.1, -22.0, 22.0),    # właz w suficie radia
-        side_window(3.0, 3.4, 0.25, 0.6, -1), side_window(3.0, 3.4, 0.25, 0.6, 1),
+        # Radio: właz w dachu ma model pomieszczenia (RadioRoom).
         side_window(5.8, 6.9, -0.05, 0.75, 1), side_window(7.1, 8.2, -0.05, 0.75, -1),
     ]
     # Obicie tylko na burtach kokpitu pod oknami; reszta kokpitu i nos oliwkowe.
@@ -337,19 +324,23 @@ def interior_tres():
     # Kabina pilotów ma własne ściany, dach i wiatrochron (cockpit_cabin.gd).
     # Przed tablicą poszycie nosa wznosi się ponad parapet wiatrochronu, więc
     # wierzch nosa rysuje kabina (spłaszczony pod parapetem).
-    hidden = [(-5.95, -5.42, -62.0, 62.0), (-5.42, -3.48, -132.0, 132.0)]
+    hidden = [(-5.95, -5.42, -62.0, 62.0), (-5.42, -3.48, -132.0, 132.0),
+              # Pomieszczenie radiooperatora: ściany, wręgi i właz z modelu.
+              (zmap(1.5), RADIO_REAR, -180.0, 180.0)]
+    # Drzwi grodzi radia jak w modelu (0.68 x 1.9 m z przodu, 0.7 x 1.85 z tyłu).
     bulk = [(-5.42, 0.6, -0.55, -0.15), (zmap(-2.5), 0.6, 0.8, 9.0),
-            (zmap(1.5), 0.6, 0.8, 9.0), (4.55, 0.6, 0.8, 9.0), (10.0, 0.5, -0.35, 9.0)]
+            (zmap(1.5), 0.68, 0.9, 9.0), (RADIO_REAR, 0.7, 0.85, 9.0), (10.0, 0.5, -0.35, 9.0)]
     bulk_pad = [1, 1, 1, 1, 0]
 
     NAN = float("nan")
     # Piloci w fotelach modelu kokpitu: oko ~0.95 m, ~0.2 m nad osłoną tablicy.
-    st = [(-0.53, 0.23, -4.42), (0.53, 0.23, -4.42), (-0.42, -0.35, 3.35),
+    # Radiooperator na fotelu modelu przy pulpicie (prawa burta), przodem do odbiornika.
+    st = [(-0.53, 0.23, -4.42), (0.53, 0.23, -4.42), (0.69, -0.35, 3.52),
           (0.0, -0.8, -6.42), (-0.3, -0.8, -5.6), (0.0, -0.49, 14.85)]
     st_names = ["pilot", "copilot", "radio", "bombardier", "navigator", "tail"]
     st_titles = ["fotel pilota", "fotel drugiego pilota", "radiooperator",
                  "bombardier (właz do nosa)", "nawigator (właz do nosa)", "strzelec ogonowy (przejście do ogona)"]
-    st_yaw = [0, 0, 90, 0, 90, 180]
+    st_yaw = [0, 0, 0, 0, 90, 180]
     # Właz do nosa: przed wieżyczką górną, między fotelami (lewo: nawigator, prawo: bombardier).
     access = [(NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0), (0.28, 0.35, -3.75), (-0.28, 0.35, -3.75), (0.0, -0.35, 9.6)]
     spawn = (0, -0.1, round(zmap(6.0), 2))
@@ -388,6 +379,7 @@ shell_hidden = {pv4(hidden)}
 bulkheads = {pv4(bulk)}
 bulkhead_padded = PackedInt32Array({", ".join(str(b) for b in bulk_pad)})
 spawn_position = {v3(spawn)}
+radio_model_path = "{RADIO_MODEL}"
 exterior_center = Vector3(0, 0, 4.7)
 exterior_size = Vector3(2.2, 2.8, 23.8)
 source = "Wnętrze M2 wg zdjęć muzealnego B-17 (reference/b17_interior): kokpit z obiciem, wieżyczka górna, komora bombowa z kładką, stojakami i bombami, radiooperator, wieżyczka kulowa, przesunięte okna burtowe. Wymiary przybliżone (HIST-TODO: rysunki Boeinga)."
