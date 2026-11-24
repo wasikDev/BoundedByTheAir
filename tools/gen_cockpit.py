@@ -27,15 +27,17 @@ def arr(vals):
 subs, inst_ids, ctrl_ids = [], [], []
 
 
-def inst(name, title, source, x, y, style=0, r=0.045, lo=0.0, hi=1.0, a0=-135, a1=135, labels=(), per_rev=(), red=None, color=None):
+def inst(name, title, source, x, y, style=0, r=0.045, lo=0.0, hi=1.0, a0=-135, a1=135, labels=(), per_rev=(), red=None, color=None, z=None, facing=None):
     iid = "I_" + name.replace("/", "_")
     inst_ids.append(iid)
     lines = [f'[sub_resource type="Resource" id="{iid}"]', 'script = ExtResource("2_in")', f'name = &"{name}"',
-             f'title = "{title}"', f'style = {style}', f'reading = &"{source}"', f'position = {v3((x, y, PANEL_Z))}',
+             f'title = "{title}"', f'style = {style}', f'reading = &"{source}"', f'position = {v3((x, y, PANEL_Z if z is None else z))}',
              f'radius_m = {fmt(r)}', f'min_value = {fmt(lo)}', f'max_value = {fmt(hi)}', f'angle_min_deg = {fmt(a0)}',
              f'angle_max_deg = {fmt(a1)}', f'labels = {arr(labels)}', f'per_rev = {arr(per_rev)}', SRC]
     if red is not None:
         lines.append(f'red_from = {fmt(red)}')
+    if facing is not None:
+        lines.append(f'facing = {v3(facing)}')
     if color is not None:
         lines.append(f'color = Color({", ".join(fmt(c) for c in color)}, 1)')
     subs.append("\n".join(lines))
@@ -61,38 +63,48 @@ inst("altimeter", "FT", "alt_ft", -0.50, 0.22, style=WRAP, r=0.05, per_rev=(1000
 inst("turn", "TURN", "turn_rate", -0.74, 0.10, style=TURN, r=0.05)
 inst("heading", "HDG", "heading_deg", -0.62, 0.10, style=WRAP, r=0.05, per_rev=(360,))
 inst("vsi", "100 FT/MIN", "vsi_fpm", -0.50, 0.10, r=0.05, lo=-2000, hi=2000, a0=-170, a1=170, labels=(-2000, -1000, 0, 1000, 2000))
-# Środek: obroty i doładowanie, temperatury głowic i oleju
+# Środek-prawo (jak w B-17G): ramka z doładowaniem i obrotami 2 x 4
+# (górny rząd MAP 1-2 | RPM 1-2, dolny MAP 3-4 | RPM 3-4), obok temperatury.
+frames = []
 for i in range(4):
-    x = -0.34 + 0.1 * i
-    inst(f"rpm/{i}", f"RPM {i + 1}", f"rpm/{i}", x, 0.22, lo=0, hi=3500, a0=-135, a1=135, labels=(0, 1000, 2000, 3000), red=2500)
-    inst(f"map/{i}", f"IN HG {i + 1}", f"map/{i}", x + 0.42, 0.22, lo=10, hi=75, a0=-135, a1=135, labels=(10, 30, 50, 70), red=46)
-    inst(f"cht/{i}", f"CHT {i + 1}", f"cht/{i}", x, 0.10, lo=0, hi=350, a0=-135, a1=135, labels=(0, 100, 200, 300), red=260)
-    inst(f"oil/{i}", f"OIL {i + 1}", f"oil/{i}", x + 0.42, 0.10, lo=-50, hi=150, a0=-135, a1=135, labels=(-50, 0, 50, 100, 150), red=95)
-    inst(f"oil_psi/{i}", f"PSI {i + 1}", f"oil_psi/{i}", x, 0.0, r=0.032, lo=0, hi=200, a0=-135, a1=135, labels=(0, 100, 200))
+    row, col = divmod(i, 2)
+    y = 0.255 - 0.11 * row
+    inst(f"map/{i}", f"IN HG {i + 1}", f"map/{i}", 0.02 + 0.1 * col, y, r=0.046, lo=10, hi=75, a0=-135, a1=135, labels=(10, 30, 50, 70), red=46)
+    inst(f"rpm/{i}", f"RPM {i + 1}", f"rpm/{i}", 0.24 + 0.1 * col, y, r=0.046, lo=0, hi=3500, a0=-135, a1=135, labels=(0, 1000, 2000, 3000), red=2500)
+    inst(f"cht/{i}", f"CHT {i + 1}", f"cht/{i}", 0.46 + 0.075 * col, y + 0.005, r=0.034, lo=0, hi=350, a0=-135, a1=135, labels=(0, 100, 200, 300), red=260)
+    inst(f"oil/{i}", f"OIL {i + 1}", f"oil/{i}", 0.64 + 0.075 * col, y + 0.005, r=0.034, lo=-50, hi=150, a0=-135, a1=135, labels=(-50, 0, 50, 100, 150), red=95)
+    inst(f"oil_psi/{i}", f"PSI {i + 1}", f"oil_psi/{i}", 0.46 + 0.075 * i, 0.03, r=0.03, lo=0, hi=200, a0=-135, a1=135, labels=(0, 100, 200))
+frames += [(0.07, 0.2, 0.21, 0.225, (0.88, 0.88, 0.84)), (0.29, 0.2, 0.21, 0.225, (0.85, 0.12, 0.1)),
+           (0.4975 + 0.0, 0.205, 0.155, 0.2, (0.8, 0.7, 0.15)), (0.6775, 0.205, 0.155, 0.2, (0.8, 0.7, 0.15))]
 # Drugi pilot: paliwo, klapy, podwozie
-inst("fuel", "GAL", "fuel_gal", 0.52, 0.0, r=0.04, lo=0, hi=3000, a0=-135, a1=135, labels=(0, 1000, 2000, 3000))
-inst("flaps", "FLAPS %", "flaps_pct", 0.63, 0.0, r=0.04, lo=0, hi=100, a0=-90, a1=90, labels=(0, 50, 100))
-inst("gear_down", "DOWN", "gear_down_lamp", 0.75, 0.02, style=LAMP, r=0.01, color=(0.1, 1, 0.2))
-inst("gear_moving", "TRANS", "gear_moving_lamp", 0.80, 0.02, style=LAMP, r=0.01, color=(1, 0.6, 0.1))
-inst("gear_up", "UP", "gear_up_lamp", 0.85, 0.02, style=LAMP, r=0.01, color=(1, 0.15, 0.1))
+inst("fuel", "GAL", "fuel_gal", 0.79, 0.24, r=0.04, lo=0, hi=3000, a0=-135, a1=135, labels=(0, 1000, 2000, 3000))
+inst("flaps", "FLAPS %", "flaps_pct", 0.79, 0.13, r=0.04, lo=0, hi=100, a0=-90, a1=90, labels=(0, 50, 100))
+inst("gear_down", "DOWN", "gear_down_lamp", 0.88, 0.25, style=LAMP, r=0.01, color=(0.1, 1, 0.2))
+inst("gear_moving", "TRANS", "gear_moving_lamp", 0.88, 0.2, style=LAMP, r=0.01, color=(1, 0.6, 0.1))
+inst("gear_up", "UP", "gear_up_lamp", 0.88, 0.15, style=LAMP, r=0.01, color=(1, 0.15, 0.1))
+# Panel nad wiatrochronem: termometr powietrza i podciśnienie (żyroskopy).
+OVER = dict(facing=(0, -0.35, 1))
+inst("fat", "FREE AIR °C", "fat_c", -0.085, 0.94, r=0.042, lo=-50, hi=50, a0=-135, a1=135, labels=(-50, -25, 0, 25, 50), z=-5.24, **OVER)
+inst("suction", "SUCTION", "suction_inhg", 0.085, 0.94, r=0.042, lo=0, hi=10, a0=-135, a1=135, labels=(0, 5, 10), red=5.5, z=-5.24, **OVER)
 
-# Pulpit: przepustnice i dźwignie obrotów (do przodu = więcej)
+# Pulpit przepustnic: 4 gazy u góry, niżej (bliżej pilotów) 4 dźwignie
+# obrotów śmigieł, z boku pokrętło turbo; do przodu = więcej.
 for i in range(4):
-    ctrl(f"throttle_{i}", f"GAZ {i + 1}", LEVER, f"throttle/{i}", (-0.16 + 0.05 * i, -0.15, -5.15))
-    ctrl(f"prop_{i}", f"OBR {i + 1}", LEVER, f"prop_lever/{i}", (0.07 + 0.05 * i, -0.15, -5.15), color=(0.45, 0.1, 0.1))
+    ctrl(f"throttle_{i}", f"GAZ {i + 1}", LEVER, f"throttle/{i}", (-0.075 + 0.05 * i, -0.075, -5.14))
+    ctrl(f"prop_{i}", f"OBR {i + 1}", LEVER, f"prop_lever/{i}", (-0.075 + 0.05 * i, -0.135, -4.98), travel=0.08, color=(0.45, 0.1, 0.1))
 # Dolny rząd tablicy: iskrowniki, rozruszniki, mieszanka, osłony silnika
 for i in range(4):
     ctrl(f"ignition_{i}", f"ISKR {i + 1}", TOGGLE, f"ignition/{i}", (-0.88 + 0.045 * i, -0.07, PANEL_Z + 0.01))
     ctrl(f"starter_{i}", f"START {i + 1}", BUTTON, f"starter/{i}", (-0.66 + 0.045 * i, -0.07, PANEL_Z + 0.01), color=(0.1, 0.1, 0.4))
-    ctrl(f"feather_{i}", f"CHOR {i + 1}", TOGGLE, f"feather/{i}", (-0.15 + 0.1 * i, 0.30, PANEL_Z + 0.01), color=(0.7, 0.05, 0.05))
-    ctrl(f"mixture_{i}", f"MIESZ {i + 1}", LEVER, f"mixture/{i}", (0.10 + 0.045 * i, -0.07, PANEL_Z + 0.02), axis=(0, 1, 0), travel=0.05, lo=0, hi=2, steps=3, color=(0.6, 0.5, 0.1))
-    ctrl(f"cowl_{i}", f"OSŁ {i + 1}", TOGGLE, f"cowl_flaps/{i}", (0.33 + 0.045 * i, -0.07, PANEL_Z + 0.01))
-ctrl("boost", "TURBO", KNOB, "boost", (0.55, -0.09, PANEL_Z + 0.01), lo=0, hi=10, color=(0.5, 0.5, 0.5))
+    ctrl(f"feather_{i}", f"CHOR {i + 1}", BUTTON if False else TOGGLE, f"feather/{i}", (-0.27 + 0.055 * i, 0.30, PANEL_Z + 0.01), color=(0.7, 0.05, 0.05))
+    ctrl(f"mixture_{i}", f"MIESZ {i + 1}", LEVER, f"mixture/{i}", (-0.25 + 0.045 * i, -0.07, PANEL_Z + 0.02), axis=(0, 1, 0), travel=0.05, lo=0, hi=2, steps=3, color=(0.6, 0.5, 0.1))
+    ctrl(f"cowl_{i}", f"OSŁ {i + 1}", TOGGLE, f"cowl_flaps/{i}", (0.46 + 0.045 * i, -0.07, PANEL_Z + 0.01))
+ctrl("boost", "TURBO", KNOB, "boost", (0.13, -0.17, -5.05), lo=0, hi=10, color=(0.5, 0.5, 0.5))
 ctrl("gear", "PODWOZIE", TOGGLE, "gear_down", (0.80, -0.07, PANEL_Z + 0.01), color=(0.6, 0.6, 0.6))
 ctrl("flaps", "KLAPY", ROCKER, "flaps", (0.88, -0.07, PANEL_Z + 0.01), rate=0.07, color=(0.6, 0.6, 0.6))
 ctrl("parking_brake", "POSTOJ.", TOGGLE, "parking_brake", (-0.88, 0.30, PANEL_Z + 0.01), color=(0.6, 0.1, 0.1))
 ctrl("tailwheel_lock", "KÓŁKO", TOGGLE, "tailwheel_lock", (-0.80, 0.30, PANEL_Z + 0.01))
-ctrl("elevator_trim", "TRYM SW", KNOB, "elevator_trim", (-0.25, -0.20, -5.0), lo=-1, hi=1, color=(0.3, 0.2, 0.1), r=0.03)
+ctrl("elevator_trim", "TRYM SW", KNOB, "elevator_trim", (-0.13, -0.2, -5.0), lo=-1, hi=1, color=(0.3, 0.2, 0.1), r=0.03)
 
 load_steps = 4 + len(subs)
 out = [f'[gd_resource type="Resource" script_class="CockpitData" load_steps={load_steps} format=3]', "",
@@ -104,7 +116,9 @@ out += ['[resource]', 'script = ExtResource("1_cd")',
         'instruments = Array[ExtResource("2_in")]([' + ", ".join(f'SubResource("{i}")' for i in inst_ids) + '])',
         'controls = Array[ExtResource("3_cc")]([' + ", ".join(f'SubResource("{i}")' for i in ctrl_ids) + '])',
         f'panel_center = {v3((0, 0.1, PANEL_Z - 0.03))}', 'panel_size = Vector3(1.9, 0.5, 0.05)',
-        'pedestal_center = Vector3(0, -0.27, -5.15)', 'pedestal_size = Vector3(0.5, 0.16, 0.5)',
+        'pedestal_center = Vector3(0, -0.2, -5.08)', 'pedestal_size = Vector3(0.24, 0.16, 0.36)',
+        'frames = PackedVector4Array(' + ", ".join(", ".join(fmt(v) for v in f[:4]) for f in frames) + ')',
+        'frame_colors = PackedColorArray(' + ", ".join(", ".join(fmt(v) for v in f[4]) + ", 1" for f in frames) + ')',
         'source = "Układ kokpitu samolotu testowego (tools/gen_cockpit.py). Rozmieszczenie uproszczone, HIST-TODO: układ tablicy B-17G."',
         'hist_todo = PackedStringArray("Rozmieszczenie przyrządów i dźwigni według zdjęć tablicy B-17G")', ""]
 with open(os.path.join(ROOT, "data/aircraft/testbox/cockpit.tres"), "w") as f:

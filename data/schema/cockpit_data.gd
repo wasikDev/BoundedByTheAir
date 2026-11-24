@@ -9,6 +9,9 @@ extends SimData
 @export var panel_size: Vector3 = Vector3.ONE
 @export var pedestal_center: Vector3 = Vector3.ZERO
 @export var pedestal_size: Vector3 = Vector3.ONE
+## Ramki grup przyrządów na tablicy: (x, y, szerokość, wysokość) i kolor.
+@export var frames: PackedVector4Array = PackedVector4Array()
+@export var frame_colors: PackedColorArray = PackedColorArray()
 
 
 func validate() -> PackedStringArray:

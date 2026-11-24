@@ -140,20 +140,28 @@ func _set_state(s: State) -> void:
 	state_changed.emit(s)
 
 
-## Siada na stanowisku (indeks w InteriorData), jeśli jest w zasięgu.
-func try_sit(max_distance: float = 1.2) -> bool:
+## Najbliższe stanowisko, którego punkt wejścia jest w zasięgu, albo -1.
+func nearest_station(max_distance: float = 1.2) -> int:
 	var interior: InteriorData = aircraft.aircraft_data.interior
 	if interior == null:
-		return false
+		return -1
 	var best: int = -1
 	var best_d: float = max_distance
 	for i: int in interior.station_positions.size():
-		var d: float = interior.station_positions[i].distance_to(position)
+		var d: float = interior.access_point(i).distance_to(position)
 		if d < best_d:
 			best_d = d
 			best = i
+	return best
+
+
+## Siada na stanowisku (indeks w InteriorData), jeśli jego wejście jest w zasięgu.
+## Stanowiska z osobnym wejściem (nos, ogon) zajmuje się przez właz.
+func try_sit(max_distance: float = 1.2) -> bool:
+	var best: int = nearest_station(max_distance)
 	if best < 0:
 		return false
+	var interior: InteriorData = aircraft.aircraft_data.interior
 	seat_index = best
 	look_yaw = deg_to_rad(interior.station_yaw_deg[best])
 	look_pitch = 0.0
@@ -169,8 +177,16 @@ func stand_up() -> void:
 		return
 	var interior: InteriorData = aircraft.aircraft_data.interior
 	var seat: Vector3 = interior.station_positions[seat_index]
-	# Wstań w przejściu między fotelami.
-	position = Vector3(0.0, seat.y + 0.25, seat.z + 0.6)
+	var access: Vector3 = interior.access_point(seat_index)
+	if access != seat:
+		# Wyjście włazem: stoi się tam, skąd się weszło.
+		position = access + Vector3(0.0, 0.25, 0.0)
+	else:
+		# Wstań w przejściu: obok fotela w stronę osi kadłuba (fotele pilotów:
+		# do tyłu, między fotele; radio: w prawo, na środek).
+		var yaw: float = deg_to_rad(interior.station_yaw_deg[seat_index])
+		var back: Vector3 = Basis(Vector3.UP, yaw) * Vector3(0.0, 0.0, 0.6)
+		position = Vector3(0.0 if absf(back.x) < 0.1 else seat.x + back.x, seat.y + 0.25, seat.z + back.z)
 	seat_index = -1
 	_set_state(State.STANDING)
 

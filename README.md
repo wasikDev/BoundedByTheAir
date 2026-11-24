@@ -20,6 +20,44 @@ Architektura: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | M7 | świat, pogoda, pełna misja | |
 | M8 | kampania, optymalizacja, VOIP | |
 
+### Wnętrze wg zdjęć (M2)
+
+Na podstawie zdjęć muzealnego B-17 (`/mnt/project-files/reference/b17_interior/`
+w projekcie):
+
+- **Poszycie kadłuba** (`InteriorBuilder.build_shell`): przekrój zmienny wzdłuż
+  osi, wręgi co 0,5 m, podłużnice, zielona farba podkładowa, okna jako szyby
+  w poszyciu, pikowane obicie w kokpicie i na grodziach. Grodzie mają kształt
+  przekroju z wyciętymi drzwiami.
+- **Kokpit**: wolanty (kolumna wychyla się sterem wysokości, koło obraca
+  lotkami) i pedały steru kierunku, podstawa pulpitu, oparcia foteli,
+  słupek wiatrochronu, wieżyczka górna za pilotami.
+- **Komora bombowa**: stojaki przy kładce i 12 bomb 500 lb.
+- **Radiooperator**: stół, radiostacje, butle tlenowe, okienka, właz
+  w suficie, nowa gródź z drzwiami za radiem; stanowisko „radio” (F przy
+  krześle; stery działają tylko w fotelach pilotów).
+- **Część burtowa**: okna przesunięte (prawe z przodu, lewe z tyłu),
+  karabiny .50 z taśmami i skrzynkami amunicyjnymi, wieżyczka kulowa
+  ze słupem (słup ma kolizję, obchodzi się go bokiem).
+
+- **Nos** (przekroje dopasowane do modelu zewnętrznego): oszklenie z trzech
+  tafli, bombardier z celownikiem Norden i sterowaniem wieżyczki podbródkowej,
+  nawigator ze stołem i mapą, karabiny policzkowe. Wejście włazem z pokładu
+  za fotelami pilotów (F; lewo nawigator, prawo bombardier).
+- **Ogon**: strzelec ogonowy na klęczkach, podwójne .50 z celownikiem
+  pierścieniowym, skrzynki i prowadnice amunicji, obudowa kółka ogonowego.
+  Wejście przez drzwi w tylnej grodzi części burtowej (F).
+- Podpowiedź „F: …” na środku ekranu przy wejściu na stanowisko; po
+  wstaniu wraca się do włazu.
+- Regulatory tlenu przy stanowiskach, tarcze radiostacji, taśmy amunicji,
+  drewniana kładka w części burtowej, osłona wieżyczki kulowej.
+
+Ograniczenia: bryły są proste (prostopadłościany, kapsuły), przekroje
+kadłuba przybliżone (HIST-TODO: rysunki Boeinga), bomby nie znikają
+po zrzucie (M4/M5). Do nosa i ogona nie da się przejść pieszo (właz
+przenosi na stanowisko), stanowiska nosa i ogona nie mają jeszcze
+obsługi broni (M5). Kokpit dopracowuje osobny wątek.
+
 ### Co jest w M2d (kokpit)
 
 - **Przyrządy** (`sim/instruments/flight_instruments.gd`): wskazania

@@ -15,6 +15,18 @@ var _needles: Array = []
 var _control_nodes: Array[Node3D] = []
 var _lamp_mats: Array[StandardMaterial3D] = []
 var hovered: int = -1
+## Wolanty (kolumna wychyla się sterem wysokości, koło obraca lotkami)
+## i pedały steru kierunku: [kolumna, koło, pedał L, pedał P] na pilota.
+var _yokes: Array = []
+
+## Kolumny wolantów (podstawa na podłodze) i pedałów, układ samolotu.
+## HIST-TODO: wymiary wolantu i skoki sterów wg instrukcji B-17G.
+const YOKE_X: Array[float] = [-0.45, 0.45]
+const YOKE_BASE: Vector3 = Vector3(0.0, -1.0, -5.22)
+const YOKE_HEIGHT: float = 0.95
+const COLUMN_TRAVEL_RAD: float = 0.17
+const WHEEL_TRAVEL_RAD: float = 1.2
+const PEDAL_TRAVEL_M: float = 0.07
 
 
 func build(p_data: CockpitData) -> void:
@@ -25,6 +37,35 @@ func build(p_data: CockpitData) -> void:
 	panel_mat.roughness = 0.7
 	_add_box(self, data.panel_center, data.panel_size, panel_mat, "Panel")
 	_add_box(self, data.pedestal_center, data.pedestal_size, panel_mat, "Pedestal")
+	# Podstawa pulpitu do podłogi i płyta z prowadnicami dźwigni (jak na zdjęciach).
+	var stand_top: float = data.pedestal_center.y - 0.5 * data.pedestal_size.y
+	_add_box(self, Vector3(data.pedestal_center.x, 0.5 * (stand_top - 1.0), data.pedestal_center.z + 0.04),
+			Vector3(data.pedestal_size.x * 0.85, stand_top + 1.0, data.pedestal_size.z * 0.8), panel_mat, "PedestalStand")
+	var plate: StandardMaterial3D = StandardMaterial3D.new()
+	plate.albedo_color = Color(0.2, 0.2, 0.2)
+	plate.metallic = 0.6
+	plate.roughness = 0.4
+	var top: float = data.pedestal_center.y + 0.5 * data.pedestal_size.y
+	for k: int in 5:
+		_add_box(self, Vector3(-0.1 + 0.05 * k, top + 0.004, data.pedestal_center.z), Vector3(0.01, 0.008, data.pedestal_size.z * 0.9), plate, "Gate%d" % k)
+	var placard: StandardMaterial3D = StandardMaterial3D.new()
+	placard.albedo_color = Color(0.25, 0.35, 0.6)
+	_add_box(self, Vector3(data.pedestal_center.x, data.pedestal_center.y - 0.02, data.pedestal_center.z + 0.5 * data.pedestal_size.z + 0.003),
+			Vector3(0.2, 0.05, 0.004), placard, "ThrottlePlacard")
+	_label(self, "CLOSED  THROTTLE  OPEN", Vector3(data.pedestal_center.x, data.pedestal_center.y - 0.02, data.pedestal_center.z + 0.5 * data.pedestal_size.z + 0.006), 0.007)
+	# Ramki grup przyrządów (np. obroty i doładowanie 2 x 4).
+	for f: int in data.frames.size():
+		var fr: Vector4 = data.frames[f]
+		var fm: StandardMaterial3D = StandardMaterial3D.new()
+		fm.albedo_color = data.frame_colors[f] if f < data.frame_colors.size() else Color(0.85, 0.85, 0.8)
+		var z: float = data.panel_center.z + 0.5 * data.panel_size.z + 0.002
+		var w: float = 0.006
+		_add_box(self, Vector3(fr.x, fr.y + 0.5 * fr.w, z), Vector3(fr.z, w, 0.004), fm, "FrameT%d" % f)
+		_add_box(self, Vector3(fr.x, fr.y - 0.5 * fr.w, z), Vector3(fr.z, w, 0.004), fm, "FrameB%d" % f)
+		_add_box(self, Vector3(fr.x - 0.5 * fr.z, fr.y, z), Vector3(w, fr.w, 0.004), fm, "FrameL%d" % f)
+		_add_box(self, Vector3(fr.x + 0.5 * fr.z, fr.y, z), Vector3(w, fr.w, 0.004), fm, "FrameR%d" % f)
+	for x: float in YOKE_X:
+		_yokes.append(_build_yoke(x))
 	for inst: InstrumentData in data.instruments:
 		_needles.append(_build_instrument(inst))
 	for c: CockpitControlData in data.controls:
@@ -36,6 +77,84 @@ func update_view(instruments: FlightInstruments, controls: ControlInputs) -> voi
 		_update_instrument(data.instruments[i], _needles[i], instruments)
 	for i: int in data.controls.size():
 		_update_control(data.controls[i], _control_nodes[i], controls.get_value(data.controls[i].binding), i == hovered)
+	for y: Array in _yokes:
+		(y[0] as Node3D).rotation.x = clampf(controls.elevator, -1.0, 1.0) * COLUMN_TRAVEL_RAD
+		(y[1] as Node3D).rotation.z = -clampf(controls.aileron, -1.0, 1.0) * WHEEL_TRAVEL_RAD
+		var r: float = clampf(controls.rudder, -1.0, 1.0) * PEDAL_TRAVEL_M
+		(y[2] as Node3D).position.z = YOKE_BASE.z + 0.15 + r
+		(y[3] as Node3D).position.z = YOKE_BASE.z + 0.15 - r
+
+
+func _build_yoke(x: float) -> Array:
+	var od: StandardMaterial3D = StandardMaterial3D.new()
+	od.albedo_color = Color(0.27, 0.29, 0.17)
+	od.roughness = 0.6
+	var black: StandardMaterial3D = StandardMaterial3D.new()
+	black.albedo_color = Color(0.05, 0.05, 0.05)
+	black.metallic = 0.3
+	black.roughness = 0.35
+	var metal: StandardMaterial3D = StandardMaterial3D.new()
+	metal.albedo_color = Color(0.1, 0.1, 0.1)
+	metal.metallic = 0.5
+	metal.roughness = 0.45
+	var column: Node3D = Node3D.new()
+	column.name = "Yoke%+d" % signi(int(x * 10))
+	column.position = Vector3(x, YOKE_BASE.y, YOKE_BASE.z)
+	add_child(column)
+	# Kolumna: oliwkowa rura z osłoną u dołu (jak na zdjęciu).
+	var col_mesh: CylinderMesh = CylinderMesh.new()
+	col_mesh.top_radius = 0.035
+	col_mesh.bottom_radius = 0.042
+	col_mesh.height = YOKE_HEIGHT
+	_add_mesh(column, col_mesh, Vector3(0, 0.5 * YOKE_HEIGHT, 0), Vector3.ZERO, od, "Column")
+	var boot: CylinderMesh = CylinderMesh.new()
+	boot.top_radius = 0.05
+	boot.bottom_radius = 0.07
+	boot.height = 0.18
+	_add_mesh(column, boot, Vector3(0, 0.09, 0), Vector3.ZERO, od, "Boot")
+	var wheel: Node3D = Node3D.new()
+	wheel.name = "Wheel"
+	wheel.position = Vector3(0.0, YOKE_HEIGHT, 0.04)
+	column.add_child(wheel)
+	# Wolant: okrągła piasta, poprzeczka i dolny łuk (pół koła) z uchwytami.
+	var hub: SphereMesh = SphereMesh.new()
+	hub.radius = 0.045
+	hub.height = 0.08
+	_add_mesh(wheel, hub, Vector3(0, 0, 0.02), Vector3.ZERO, black, "Hub")
+	var bar: CylinderMesh = CylinderMesh.new()
+	bar.top_radius = 0.009
+	bar.bottom_radius = 0.009
+	bar.height = 0.34
+	_add_mesh(wheel, bar, Vector3(0, 0, 0.01), Vector3(0, 0, PI * 0.5), metal, "Bar")
+	var rim_r: float = 0.17
+	var segs: int = 10
+	for k: int in segs:
+		var a0: float = PI * float(k) / segs
+		var a1: float = PI * float(k + 1) / segs
+		var p0: Vector3 = Vector3(cos(a0) * rim_r, -sin(a0) * rim_r, 0.01)
+		var p1: Vector3 = Vector3(cos(a1) * rim_r, -sin(a1) * rim_r, 0.01)
+		var seg: CylinderMesh = CylinderMesh.new()
+		seg.top_radius = 0.011
+		seg.bottom_radius = 0.011
+		seg.height = p0.distance_to(p1) + 0.004
+		var mid: Vector3 = 0.5 * (p0 + p1)
+		var ang: float = atan2(p1.y - p0.y, p1.x - p0.x) - PI * 0.5
+		_add_mesh(wheel, seg, mid, Vector3(0, 0, ang), black, "Rim%d" % k)
+	for sx: float in [-1.0, 1.0]:
+		var grip: CylinderMesh = CylinderMesh.new()
+		grip.top_radius = 0.016
+		grip.bottom_radius = 0.016
+		grip.height = 0.07
+		_add_mesh(wheel, grip, Vector3(sx * rim_r, -0.035, 0.01), Vector3.ZERO, black, "Grip")
+	var pedals: Array[Node3D] = []
+	for sx: float in [-1.0, 1.0]:
+		var pedal: Node3D = Node3D.new()
+		pedal.position = Vector3(x + sx * 0.13, -0.88, YOKE_BASE.z + 0.15)
+		pedal.rotation.x = -0.5
+		add_child(pedal)
+		_add_box(pedal, Vector3.ZERO, Vector3(0.1, 0.22, 0.02), metal, "Pedal")
+		pedals.append(pedal)
+	return [column, wheel, pedals[0], pedals[1]]
 
 
 ## Indeks elementu trafionego promieniem (układ samolotu) albo -1.
@@ -269,9 +388,24 @@ func _build_control(c: CockpitControlData) -> Node3D:
 			bx.size = Vector3(0.008, 0.025, 0.008)
 			mi.mesh = bx
 		_:
-			var knob: BoxMesh = BoxMesh.new()
-			knob.size = Vector3(0.018, 0.03, 0.018)
+			# Dźwignia: kulka na trzonku wystającym z prowadnicy.
+			var knob: SphereMesh = SphereMesh.new()
+			knob.radius = 0.014
+			knob.height = 0.028
 			mi.mesh = knob
+			if c.travel_axis.y == 0.0:
+				var stalk: MeshInstance3D = MeshInstance3D.new()
+				var sm: BoxMesh = BoxMesh.new()
+				sm.size = Vector3(0.007, 0.075, 0.007)
+				stalk.mesh = sm
+				var stm: StandardMaterial3D = StandardMaterial3D.new()
+				stm.albedo_color = Color(0.65, 0.65, 0.62)
+				stm.metallic = 0.8
+				stm.roughness = 0.3
+				stalk.material_override = stm
+				stalk.position = Vector3(0, -0.04, 0)
+				stalk.name = "Stalk"
+				root.add_child(stalk)
 	mi.material_override = m
 	mi.name = "Handle"
 	root.add_child(mi)
@@ -292,6 +426,17 @@ func _update_control(c: CockpitControlData, node: Node3D, v: float, is_hovered: 
 			handle.rotation.x = lerpf(0.5, -0.5, clampf(t, 0.0, 1.0))
 		CockpitControlData.Kind.KNOB:
 			handle.rotation = Vector3(PI * 0.5, lerpf(-2.4, 2.4, clampf(t, 0.0, 1.0)), 0.0)
+
+
+func _add_mesh(parent: Node3D, mesh: Mesh, pos: Vector3, rot: Vector3, mat: Material, n: String) -> MeshInstance3D:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.mesh = mesh
+	mi.material_override = mat
+	mi.position = pos
+	mi.rotation = rot
+	mi.name = n
+	parent.add_child(mi)
+	return mi
 
 
 func _add_box(parent: Node3D, center: Vector3, size: Vector3, mat: Material, n: String) -> void:

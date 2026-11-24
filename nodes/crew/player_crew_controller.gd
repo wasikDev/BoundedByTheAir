@@ -83,7 +83,8 @@ func _physics_process(dt: float) -> void:
 	if seated:
 		crew.move_input = Vector2.ZERO
 		crew.grab_input = false
-		_update_pilot_controls(dt)
+		if _at_controls():
+			_update_pilot_controls(dt)
 	else:
 		crew.move_input = Vector2(
 				Input.get_axis(&"move_left", &"move_right"),
@@ -118,7 +119,7 @@ func _update_pilot_controls(dt: float) -> void:
 ## przełączniku chwilowym (klapy) = w górę/w dół. Zwraca true, gdy zużyte.
 func _cockpit_input(event: InputEvent) -> bool:
 	var cockpit: Cockpit = aircraft.cockpit
-	if cockpit == null or exterior_view or crew.state != CrewMember.State.SEATED \
+	if cockpit == null or exterior_view or not _at_controls() \
 			or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return false
 	if event is InputEventMouseButton:
@@ -179,6 +180,14 @@ func _pilot_toggle(event: InputEvent) -> bool:
 	return true
 
 
+## Siedzi w fotelu pilota albo drugiego pilota (tylko tam działają stery).
+func _at_controls() -> bool:
+	if crew.state != CrewMember.State.SEATED:
+		return false
+	var n: String = crew.station_name()
+	return n == "pilot" or n == "copilot"
+
+
 ## Siada w fotelu pilota i przejmuje stery (wołane np. przy starcie z pasa).
 func sit_at_controls() -> void:
 	if crew.try_sit(2.0):
@@ -217,14 +226,20 @@ func _update_hover() -> void:
 	if cockpit == null:
 		return
 	var seated: bool = crew.state == CrewMember.State.SEATED and not exterior_view
-	cockpit.hovered = cockpit.pick(_cam_local.origin, -_cam_local.basis.z) if seated else -1
+	var at_controls: bool = seated and _at_controls()
+	cockpit.hovered = cockpit.pick(_cam_local.origin, -_cam_local.basis.z) if at_controls else -1
 	var shown: int = _active if _active >= 0 else cockpit.hovered
 	if shown >= 0:
 		var c: CockpitControlData = cockpit.data.controls[shown]
 		var v: float = pilot_controls.get_value(c.binding)
 		_hint.text = "+\n%s  %s" % [c.title, _value_text(c, v)]
+	elif seated:
+		_hint.text = "+"
+	elif exterior_view:
+		_hint.text = ""
 	else:
-		_hint.text = "+" if seated else ""
+		var st: int = crew.nearest_station()
+		_hint.text = "F: %s" % aircraft.aircraft_data.interior.station_title(st) if st >= 0 else ""
 
 
 static func _value_text(c: CockpitControlData, v: float) -> String:

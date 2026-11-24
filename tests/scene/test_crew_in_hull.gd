@@ -19,7 +19,8 @@ func before_test() -> void:
 	_origin.add_child(_aircraft)
 	_crew = CrewMember.new()
 	_crew.aircraft = _aircraft
-	_crew.position = Vector3(0.0, -0.1, 6.0)
+	# Między oknami burtowymi, za słupem wieżyczki kulowej (z = 5.2).
+	_crew.position = Vector3(0.0, -0.1, 6.6)
 	_aircraft.hull.add_child(_crew)
 
 
@@ -64,11 +65,14 @@ func test_walks_from_waist_to_cockpit_through_bulkheads() -> void:
 	await _run(0.5)
 	var interior: InteriorData = _aircraft.aircraft_data.interior
 	var cockpit_z: float = interior.station_positions[0].z + 0.8
-	_crew.move_input = Vector2(0, 1)
 	var t: float = 0.0
 	while _crew.position.z > cockpit_z and t < 15.0:
-		await _run(0.25)
-		t += 0.25
+		# Słup wieżyczki kulowej (oś kadłuba, z = 5.2) obchodzi się bokiem,
+		# przez drzwi grodzi idzie się środkiem.
+		var target_x: float = 0.32 if _crew.position.z > 4.95 and _crew.position.z < 5.9 else 0.0
+		_crew.move_input = Vector2(clampf((target_x - _crew.position.x) * 5.0, -1.0, 1.0), 1.0)
+		await _run(1.0 / 30.0)
+		t += 1.0 / 30.0
 	print("walk to cockpit: z=%.2f after %.1f s" % [_crew.position.z, t])
 	assert_float(_crew.position.z).is_less_equal(cockpit_z)
 	assert_int(_crew.state).is_not_equal(CrewMember.State.FALLEN)
@@ -121,3 +125,20 @@ func test_coordinated_turn_crew_feels_2g_and_keeps_standing() -> void:
 	await _run(12.0)
 	assert_float(-_crew.last_g_eff.y / G).is_between(1.7, 2.4)
 	assert_int(_crew.state).is_equal(CrewMember.State.STANDING)
+
+
+## Nos i ogon zajmuje się przez właz: stanowisko daleko, wejście blisko.
+func test_hatch_stations_nose_and_tail() -> void:
+	_set_g_eff(Vector3(0, -G, 0))
+	var interior: InteriorData = _aircraft.aircraft_data.interior
+	var tail: int = interior.station_index(&"tail")
+	_crew.position = interior.access_point(tail) + Vector3(0, 0.25, 0)
+	await _run(0.2)
+	assert_int(_crew.nearest_station()).is_equal(tail)
+	assert_bool(_crew.try_sit()).is_true()
+	assert_float(_crew.position.distance_to(interior.station_positions[tail])).is_less(0.01)
+	_crew.stand_up()
+	assert_float(_crew.position.z).is_equal_approx(interior.access_point(tail).z, 0.01)
+	var bomb: int = interior.station_index(&"bombardier")
+	_crew.position = interior.access_point(bomb) + Vector3(0, 0.25, 0)
+	assert_int(_crew.nearest_station()).is_equal(bomb)
