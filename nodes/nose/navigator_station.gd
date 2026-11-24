@@ -38,15 +38,23 @@ var _mats: Dictionary = {}
 var table_light: SpotLight3D
 
 
-static func build(parent: Node3D, interior: InteriorData, cockpit_data: CockpitData) -> NavigatorStation:
+static func build(parent: Node3D, interior: InteriorData, cockpit_data: CockpitData, nose_model: bool = false) -> NavigatorStation:
 	var s: NavigatorStation = NavigatorStation.new()
 	s.name = "NavigatorStation"
 	parent.add_child(s)
+	if nose_model:
+		# Model nosa użytkownika ma stół, fotele, tablice i karabiny; tu tylko
+		# lampka nad stołem, podświetlenie tablicy i kompas podwieszony.
+		s._build_lamp(Vector3(-1.0, -0.12, -5.74), Vector3(-0.92, -0.02, -5.84), Vector3(-0.8, -0.3, -5.92))
+		s._build_panel_light(Vector3(-0.62, -0.38, -6.58))
+		if cockpit_data != null:
+			s._build_magnetic_compass(cockpit_data)
+		return s
 	var i: int = interior.station_index(&"navigator")
 	var seat: Vector3 = interior.station_positions[i] if i >= 0 else Vector3(-0.12, -0.8, -5.78)
 	s._build_table()
 	s._build_map()
-	s._build_lamp()
+	s._build_lamp(Vector3(-0.82, -0.12, -6.08), Vector3(-0.7, -0.04, -6.02), Vector3(-0.56, -0.16, -5.95))
 	s._build_seat(seat)
 	if cockpit_data != null:
 		s._build_panel(cockpit_data)
@@ -280,11 +288,8 @@ static func map_texture() -> ImageTexture:
 	return _map_texture
 
 
-func _build_lamp() -> void:
-	# Lampka na giętkim wysięgniku od burty nad stołem.
-	var base: Vector3 = Vector3(-0.82, -0.12, -6.08)
-	var elbow: Vector3 = Vector3(-0.7, -0.04, -6.02)
-	var head: Vector3 = Vector3(-0.56, -0.16, -5.95)
+## Lampka na giętkim wysięgniku od burty nad stołem.
+func _build_lamp(base: Vector3, elbow: Vector3, head: Vector3) -> void:
 	_box(base, Vector3(0.03, 0.06, 0.05), "crinkle", "LampBase")
 	_rod(base, elbow, 0.006, "crinkle", "LampArm1")
 	_rod(elbow, head, 0.006, "crinkle", "LampArm2")
@@ -325,6 +330,17 @@ func _nav_instruments(cd: CockpitData) -> Array[InstrumentData]:
 		if String(inst.name).begins_with("nav_") and inst.name != &"nav_magnetic" and inst.facing.x > 0.5:
 			out.append(inst)
 	return out
+
+
+## Ciepłe światło nad tablicą w modelu nosa (czytelność tarcz).
+func _build_panel_light(pos: Vector3) -> void:
+	var pl: OmniLight3D = OmniLight3D.new()
+	pl.name = "PanelLight"
+	pl.position = pos
+	pl.omni_range = 0.7
+	pl.light_energy = 1.0
+	pl.light_color = Color(1.0, 0.93, 0.8)
+	add_child(pl)
 
 
 func _build_panel(cd: CockpitData) -> void:

@@ -114,64 +114,66 @@ OVER = dict(facing=(0, 0, 1))
 G("fat", "FREE AIR °C", "fat_c", -0.232, 2.74, 0.069, mz=-1.175, lo=-50, hi=50, labels=(-50, -25, 0, 25, 50), **OVER)
 G("suction", "SUCTION", "suction_inhg", 0.232, 2.74, 0.069, mz=-1.175, lo=0, hi=10, labels=(0, 5, 10), red=5.5, **OVER)
 
-# --- Stanowisko nawigatora (nos, lewa burta) --------------------------
-# Tablica nawigatora na lewej burcie nad stołem, tuż przed podłogą kokpitu
-# (podłoga pilotów nad tylną częścią nosa, y = -0.30 od z = -5.63),
-# zwrócona do oka nawigatora (fotel nodes/nose/navigator_station.gd).
-# Układ wg AN 01-20EG-1 (B-17G): prędkościomierz, wysokościomierz,
-# repetytor kompasu (fluxgate), radiokompas, zegar, termometr powietrza.
-# HIST-TODO: dokładne rozmieszczenie tarcz na tablicy nawigatora.
+# --- Stanowisko nawigatora (nos, model użytkownika B-17F Rev29) --------
+# Żywe tarcze nakładane na namalowane tarcze tablic bocznych modelu nosa
+# (assets/models/b17g/nose/b17_nose.glb, NoseModel: skala 0.75, przesunięcie
+# (0, -1.35, -6.865)). Lewa tablica (przed stołem nawigatora): prędkość,
+# wysokość, kompas fluxgate, radiokompas, zegar, temperatura powietrza;
+# prawa tablica: manometr tlenu i wskaźnik przepływu A-12.
+# HIST-TODO: układ tablicy nawigatora wg AN 01-20EG-1.
 import math
-NAV_EYE = (-0.18, -0.08, -5.78)
-NAV_PANEL = (-0.80, 0.03, -5.86)
-NAV_R = 0.05
-NAV_STEP = 0.124
+NOSE_S, NOSE_OFF = 0.75, (0.0, -1.35, -6.865)
 
 
-def _norm(v):
+def NM(p):
+    return tuple(round(p[i] * NOSE_S + NOSE_OFF[i], 4) for i in range(3))
+
+
+def _panel_point(a, du, dv, size, px, py, out):
+    """Piksel tekstury tablicy -> punkt modelu (u w prawo, v w górę)."""
+    u = (px / size[0] - 0.02) / 0.96
+    v = 1.0 - py / size[1]
+    return tuple(a[i] + du[i] * u + dv[i] * v for i in range(3))
+
+
+def _n(v):
     n = math.sqrt(sum(c * c for c in v))
-    return tuple(c / n for c in v)
+    return tuple(round(c / n, 4) for c in v)
 
 
-def _cross(a, b):
-    return (a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0])
+# Lewa tablica: róg (u=0.02, v=0), wektor u (0.02 -> 0.98) i v (0 -> 1).
+LP = dict(a=(-1.099, 0.75, 0.626), du=(0.0, 0.0, -0.576), dv=(-0.165, 0.418, 0.0), size=(1536, 1080))
+LP_FACING = _n((0.93, 0.367, 0.0))
+RP = dict(a=(1.064, 0.93, -0.383), du=(0.0, 0.0, 0.366), dv=(0.13, 0.265, 0.0), size=(1024, 768))
+RP_FACING = _n((-0.898, 0.44, 0.0))
+PX_M = 0.576 / (0.96 * 1536)  # metry modelu na piksel lewej tablicy
+PX_M_R = 0.366 / (0.96 * 1024)
 
 
-NAV_FACING = _norm(tuple(e - p for e, p in zip(NAV_EYE, NAV_PANEL)))
-NAV_FACING = _norm((NAV_FACING[0], NAV_FACING[1] * 0.5, NAV_FACING[2] * 0.7))
-_nx = _norm(_cross((0, 1, 0), NAV_FACING))
-_ny = _cross(NAV_FACING, _nx)
-
-
-def NP(col, row, out=0.0):
-    """Punkt na tablicy nawigatora: kolumna (w prawo), rząd (w górę) [m]."""
-    return tuple(round(NAV_PANEL[i] + _nx[i] * col + _ny[i] * row + NAV_FACING[i] * out, 4) for i in range(3))
-
-
-def NAV(name, title, source, col, row, **kw):
-    px, py, pz = NP(col * NAV_STEP, row * NAV_STEP, 0.016)
-    inst(name, title, source, px, py, r=kw.pop("r", NAV_R), z=pz, facing=tuple(round(c, 4) for c in NAV_FACING), **kw)
+def NAV(name, title, source, px, py, rpx, panel="L", **kw):
+    pp, facing, pxm = (LP, LP_FACING, PX_M) if panel == "L" else (RP, RP_FACING, PX_M_R)
+    mp = _panel_point(pp["a"], pp["du"], pp["dv"], pp["size"], px, py, 0.0)
+    mp = tuple(mp[i] + facing[i] * 0.004 for i in range(3))
+    x, y, z = NM(mp)
+    inst(name, title, source, x, y, r=round((rpx + 4) * pxm * NOSE_S, 4), z=z, facing=facing, **kw)
 
 
 COMPASS_ROSE = ("N", "3", "6", "E", "12", "15", "S", "21", "24", "W", "30", "33")
-NAV("nav_ias", "MPH", "ias_mph", -0.5, 1, lo=0, hi=400, a0=-150, a1=180, labels=(100, 200, 300))
-NAV("nav_alt", "ALT FT", "alt_ft", 0.5, 1, style=WRAP, per_rev=(1000, 10000))
-NAV("nav_compass", "FLUXGATE", "heading_deg", -0.5, 0, style=WRAP, per_rev=(360,), texts=COMPASS_ROSE)
-NAV("nav_adf", "RADIO COMPASS", "adf_rel_deg", 0.5, 0, lo=0, hi=360, a0=0, a1=360, labels=(0, 90, 180, 270))
-NAV("nav_clock", "CLOCK", "clock_h", -0.5, -1, style=WRAP, per_rev=(1, 12), texts=("12",) + tuple(str(h) for h in range(1, 12)))
-NAV("nav_fat", "AIR TEMP °C", "fat_c", 0.5, -1, lo=-60, hi=40, a0=-135, a1=135, labels=(-60, -40, -20, 0, 20, 40))
-# Kompas magnetyczny podwieszony nad stołem (obudowa w NavigatorStation).
-NAV_MAG = (-0.6, 0.17, -6.0)
-_mf = _norm(tuple(e - p for e, p in zip(NAV_EYE, NAV_MAG)))
+NAV("nav_ias", "MPH", "ias_mph", 215, 227, 115, lo=0, hi=400, a0=-150, a1=180, labels=(100, 200, 300))
+NAV("nav_alt", "ALT", "alt_ft", 552, 227, 98, style=WRAP, per_rev=(1000, 10000))
+NAV("nav_compass", "FLUXGATE", "heading_deg", 215, 529, 115, style=WRAP, per_rev=(360,), texts=COMPASS_ROSE)
+NAV("nav_adf", "RADIO COMP", "adf_rel_deg", 552, 529, 98, lo=0, hi=360, a0=0, a1=360, labels=(0, 90, 180, 270))
+NAV("nav_clock", "CLOCK", "clock_h", 215, 832, 104, style=WRAP, per_rev=(1, 12), texts=("12",) + tuple(str(h) for h in range(1, 12)))
+NAV("nav_fat", "AIR °C", "fat_c", 920, 874, 110, lo=-60, hi=40, a0=-135, a1=135, labels=(-60, -20, 20))
+NAV("nav_suction", "SUCTION", "suction_inhg", 1274, 874, 110, lo=0, hi=10, labels=(0, 5, 10), red=5.5)
+NAV("nav_o2_psi", "O2 PSI", "oxygen_psi", 276, 230, 140, panel="R", lo=0, hi=500, labels=(0, 200, 400))
+NAV("nav_o2_flow", "O2 FLOW", "o2_flow_lamp", 511, 230, 24, panel="R", style=LAMP, color=(1.0, 0.85, 0.3))
+# Kompas magnetyczny podwieszony nad stołem nawigatora (obudowa w NavigatorStation).
+NAV_EYE = (-0.25, 0.03, -6.0)
+NAV_MAG = (-0.72, -0.3, -6.1)
+_mf = _n(tuple(e - p for e, p in zip(NAV_EYE, NAV_MAG)))
 inst("nav_magnetic", "MAG", "mag_heading_deg", NAV_MAG[0] + _mf[0] * 0.03, NAV_MAG[1] + _mf[1] * 0.03, style=WRAP,
-     per_rev=(360,), r=0.036, z=NAV_MAG[2] + _mf[2] * 0.03, facing=tuple(round(c, 4) for c in _mf), texts=COMPASS_ROSE)
-# Regulator tlenu A-12 na grodzi (po lewej ręce nawigatora): manometr i
-# wskaźnik przepływu (mruga przy wdechu).
-A12 = (-0.16, -0.22, -5.717)
-inst("nav_o2_psi", "O2 PSI", "oxygen_psi", A12[0] + 0.035, A12[1] + 0.045, r=0.026, z=A12[2] - 0.002, facing=(0, 0, -1),
-     lo=0, hi=500, labels=(0, 200, 400), red=None)
-inst("nav_o2_flow", "FLOW", "o2_flow_lamp", A12[0] - 0.035, A12[1] + 0.045, style=LAMP, r=0.012, z=A12[2] - 0.004,
-     facing=(0, 0, -1), color=(1.0, 0.85, 0.3))
+     per_rev=(360,), r=0.036, z=NAV_MAG[2] + _mf[2] * 0.03, facing=_mf, texts=COMPASS_ROSE)
 
 # Dźwignie pulpitu w miejscach dźwigni modelu (nazwy jak w CockpitModel.LEVER_PARTS):
 # przepustnice na wierzchu pulpitu (do przodu = więcej), dźwignie turbo przy

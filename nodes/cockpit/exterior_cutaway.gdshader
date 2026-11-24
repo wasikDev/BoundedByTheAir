@@ -35,9 +35,11 @@ bool in_cabin(vec3 p) {
 void fragment() {
 	vec3 cam = (inverse(MODEL_MATRIX) * vec4(CAMERA_POSITION_WORLD, 1.0)).xyz;
 	bool cam_inside = abs(cam.x) < 1.05 && cam.y > -1.3 && cam.y < 1.4 && cam.z > -7.1 && cam.z < -3.0;
-	// Astrodome nawigatora w dachu nosa (NavigatorStation.DOME_BASE).
-	bool in_dome = length(local_pos.xz - vec2(0.0, -6.2)) < 0.22 && local_pos.y > 0.3 && local_pos.y < 1.2;
-	if (cam_inside && (in_cabin(local_pos) || in_dome)) {
+	// Kamera w nosie (NoseModel.camera_in_nose): wnętrze rysuje model nosa
+	// użytkownika, większy niż nos modelu zewnętrznego, więc ten znika.
+	bool cam_nose = cam.z < -5.6 && cam.y < 0.4 && abs(cam.x) < 1.2;
+	bool in_nose = local_pos.z < -5.5 && local_pos.y < 0.75;
+	if (cam_inside && (in_cabin(local_pos) || (cam_nose && in_nose))) {
 		discard;
 	}
 	ALBEDO = albedo.rgb;

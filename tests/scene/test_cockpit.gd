@@ -89,21 +89,41 @@ func test_interior_shell_and_radio_station() -> void:
 
 func test_navigator_station_in_nose() -> void:
 	var interior: InteriorData = _aircraft.aircraft_data.interior
+	# Model nosa użytkownika z fotelami, stołem i tablicami; stanowisko
+	# dokłada lampkę, podświetlenie i kompas podwieszony.
+	var nose: NoseModel = _aircraft.find_child("NoseModel", true, false) as NoseModel
+	assert_object(nose).is_not_null()
+	assert_object(nose.model.find_child("22_Navigator_Table*", true, false)).is_not_null()
 	var ns: NavigatorStation = _aircraft.find_child("NavigatorStation", true, false) as NavigatorStation
 	assert_object(ns).is_not_null()
 	assert_object(ns.table_light).is_not_null()
-	for n: String in ["TableTop", "Map", "SeatCushion", "NavPanel", "Astrodome", "SextantA10", "DriftColumn",
-			"RadioCompassBox", "InterphoneBox", "OxygenRegulator", "CheekGunL", "CheekGunR", "DeckFrontWall"]:
-		assert_object(ns.find_child(n, true, false)).override_failure_message("brak " + n).is_not_null()
-	# Tarcze nawigatora są w kokpicie (żywe) i zwrócone do oka nawigatora.
+	assert_object(ns.find_child("MagCompassBowl", true, false)).is_not_null()
+	# Fotel nawigatora z modelu: stanowisko przy jego siedzisku.
 	var i: int = interior.station_index(&"navigator")
+	var seat: Vector3 = NoseModel.to_aircraft(Vector3(-0.33, 0.65, 1.14))
+	assert_float(Vector2(interior.station_positions[i].x, interior.station_positions[i].z).distance_to(Vector2(seat.x, seat.z))).is_less(0.15)
+	# Tarcze nawigatora (żywe, w kokpicie) zwrócone do oka nawigatora.
 	var eye: Vector3 = interior.station_positions[i] + Vector3(0.0, CrewMember.EYE_HEIGHT, 0.0)
 	var names: Array[String] = []
 	for inst: InstrumentData in _aircraft.cockpit.data.instruments:
 		if String(inst.name).begins_with("nav_"):
 			names.append(String(inst.name))
-			assert_float(inst.facing.normalized().dot((eye - inst.position).normalized())).is_greater(0.4)
-			# Przed podłogą kokpitu albo poniżej niej (nie przebijają pokładu pilotów).
-			assert_bool(inst.position.z < NavigatorStation.DECK_FRONT_Z or inst.position.y < NavigatorStation.DECK_Y).is_true()
+			assert_float(inst.position.z).is_less(NavigatorStation.DECK_FRONT_Z)
+			if not String(inst.name).begins_with("nav_o2"):
+				assert_float(inst.facing.normalized().dot((eye - inst.position).normalized())).is_greater(0.4)
 	for n2: String in ["nav_ias", "nav_alt", "nav_compass", "nav_adf", "nav_clock", "nav_fat", "nav_magnetic", "nav_o2_psi"]:
 		assert_array(names).contains([n2])
+
+
+func test_nose_model_only_visible_from_nose() -> void:
+	var nose: NoseModel = _aircraft.find_child("NoseModel", true, false) as NoseModel
+	assert_bool(NoseModel.camera_in_nose(Vector3(-0.25, 0.03, -6.0))).is_true()
+	# Oko pilota i nawigatora w przejściu za kokpitem: poza nosem.
+	assert_bool(NoseModel.camera_in_nose(Vector3(-0.53, 0.95, -4.42))).is_false()
+	assert_bool(NoseModel.camera_in_nose(Vector3(-0.28, 0.62, -3.75))).is_false()
+	_aircraft.view_local = Vector3(-0.53, 0.95, -4.42)
+	nose._process(0.0)
+	assert_bool(nose.model.visible).is_false()
+	_aircraft.view_local = Vector3(-0.25, 0.03, -6.0)
+	nose._process(0.0)
+	assert_bool(nose.model.visible).is_true()

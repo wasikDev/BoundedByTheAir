@@ -14,13 +14,13 @@ func _initialize() -> void:
 	root.add_child(_scene)
 	# [klatka, nazwa, yaw, pitch, pozycja oka (null = fotel nawigatora)]
 	_shots = [
-		[90, "nav_01_seated_table", 0.0, -0.55, null],
-		[100, "nav_02_panel", 0.3, 0.12, null],
-		[110, "nav_03_forward", -1.35, -0.1, null],
-		[120, "nav_04_astrodome", -0.9, 1.05, null],
-		[130, "nav_05_right", -2.7, -0.25, null],
-		[135, "nav_07_aft", 1.75, -0.3, Vector3(0.15, 0.0, -6.45)],
-		[140, "nav_06_overview", -0.25, -0.45, Vector3(0.4, 0.0, -5.95)],
+		[90, "nav_01_seated_table", 0.0, -0.45, null],
+		[100, "nav_02_panel", -0.78, -0.62, null],
+		[110, "nav_03_forward", -1.5, -0.15, null],
+		[120, "nav_04_bombardier", -1.57, -0.35, Vector3(0.0, 0.02, -6.88)],
+		[130, "nav_05_right", -2.7, -0.2, null],
+		[135, "nav_07_aft", 1.75, -0.25, Vector3(0.15, -0.3, -6.8)],
+		[140, "nav_06_overview", -0.25, -0.35, Vector3(0.45, -0.2, -6.3)],
 	]
 
 
