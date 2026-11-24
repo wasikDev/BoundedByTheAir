@@ -7,7 +7,8 @@ class_name Cockpit
 extends Node3D
 
 const FACE_COLOR: Color = Color(0.06, 0.06, 0.06)
-const MARK_COLOR: Color = Color(0.92, 0.9, 0.8)
+const MARK_COLOR: Color = Color(0.97, 0.96, 0.9)
+const NEEDLE_COLOR: Color = Color(1.0, 1.0, 0.95)
 
 var data: CockpitData
 ## Dla każdego przyrządu: lista węzłów obracanych (wskazówki) itd.
@@ -261,20 +262,29 @@ func _build_instrument(inst: InstrumentData) -> Array:
 	face.material_override = fm
 	root.add_child(face)
 	root.add_child(_marks_mesh(inst))
-	_label(root, inst.title, Vector3(0.0, -0.42 * r, 0.004), 0.0085)
+	# Czytelność: cyfry i wskazówki skalowane do tarczy. Duże wartości
+	# (obroty, wznoszenie) skrócone do setek, jak na oryginalnych tarczach.
+	var div: float = 1.0
+	for v: float in inst.labels:
+		if absf(v) >= 1000.0:
+			div = 100.0
+	var title: String = inst.title + (" x100" if div > 1.0 else "")
+	_label(root, title, Vector3(0.0, -0.27 * r, 0.004), 0.13 * r)
 	var nodes: Array = []
 	match inst.style:
 		InstrumentData.Style.SWEEP:
-			for v: float in inst.labels:
+			var step: int = 2 if inst.labels.size() > 5 else 1
+			for i: int in range(0, inst.labels.size(), step):
+				var v: float = inst.labels[i]
 				var a: float = deg_to_rad(_angle(inst, v))
-				_label(root, _num(v), Vector3(sin(a), cos(a), 0.0) * 0.68 * r + Vector3(0, 0, 0.004), 0.0095)
-			nodes.append(_needle(root, r * 0.85, 0.0035, Color(0.95, 0.95, 0.9)))
+				_label(root, _num(v / div), Vector3(sin(a), cos(a), 0.0) * 0.6 * r + Vector3(0, 0, 0.004), 0.27 * r)
+			nodes.append(_needle(root, r * 0.85, 0.09 * r, NEEDLE_COLOR))
 		InstrumentData.Style.WRAP:
 			for k: int in 10:
 				var a2: float = TAU * k / 10.0
-				_label(root, str(k), Vector3(sin(a2), cos(a2), 0.0) * 0.68 * r + Vector3(0, 0, 0.004), 0.0095)
+				_label(root, str(k), Vector3(sin(a2), cos(a2), 0.0) * 0.62 * r + Vector3(0, 0, 0.004), 0.27 * r)
 			for j: int in inst.per_rev.size():
-				nodes.append(_needle(root, r * (0.85 - 0.3 * j), 0.0035 + 0.002 * j, Color(0.95, 0.95, 0.9)))
+				nodes.append(_needle(root, r * (0.85 - 0.3 * j), (0.08 + 0.05 * j) * r, NEEDLE_COLOR))
 		InstrumentData.Style.ATTITUDE:
 			var horizon: Node3D = Node3D.new()
 			root.add_child(horizon)
@@ -343,7 +353,7 @@ func _marks_mesh(inst: InstrumentData) -> MeshInstance3D:
 		else:
 			a = deg_to_rad(lerpf(inst.angle_min_deg, inst.angle_max_deg, float(k) / n))
 		var long: bool = inst.style != InstrumentData.Style.WRAP or k % 5 == 0
-		_tick(st, a, r * (0.8 if long else 0.88), r * 0.95, 0.003 if long else 0.0015, MARK_COLOR)
+		_tick(st, a, r * (0.78 if long else 0.87), r * 0.96, r * (0.075 if long else 0.04), MARK_COLOR)
 	if not is_nan(inst.red_from) and inst.style == InstrumentData.Style.SWEEP:
 		var a0: float = _angle(inst, inst.red_from)
 		var a1: float = inst.angle_max_deg
@@ -376,6 +386,8 @@ func _needle(parent: Node3D, length: float, width: float, col: Color) -> Node3D:
 	var pivot: Node3D = Node3D.new()
 	parent.add_child(pivot)
 	_quad(pivot, Vector2(width, length), Vector3(0.0, 0.5 * length - 0.1 * length, 0.005), col)
+	# Piasta wskazówki.
+	_quad(pivot, Vector2(width * 2.2, width * 2.2), Vector3(0.0, 0.0, 0.0055), Color(0.15, 0.15, 0.15))
 	return pivot
 
 
@@ -396,10 +408,12 @@ func _quad(parent: Node3D, size: Vector2, pos: Vector3, col: Color) -> MeshInsta
 func _label(parent: Node3D, text: String, pos: Vector3, size: float) -> Label3D:
 	var l: Label3D = Label3D.new()
 	l.text = text
-	l.pixel_size = size / 32.0
-	l.font_size = 32
+	l.pixel_size = size / 64.0
+	l.font_size = 64
 	l.modulate = MARK_COLOR
-	l.outline_size = 0
+	l.outline_size = 10
+	l.outline_modulate = Color(0, 0, 0)
+	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 	l.position = pos
 	parent.add_child(l)
 	return l

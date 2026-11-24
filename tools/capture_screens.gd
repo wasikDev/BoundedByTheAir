@@ -65,8 +65,16 @@ func _initialize() -> void:
 			c.position = Vector3(0.0, 0.75, -4.0)
 			c.look_yaw = 0.0
 			c.look_pitch = -0.3],
+		[276, "03e_cockpit_zoom", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.position = Vector3(-0.53, 0.6, -4.2)
+			c.try_sit()
+			c.look_yaw = 0.0
+			c.look_pitch = -0.42
+			Input.action_press(&"zoom_view")],
 		[285, "04_exterior", func() -> void:
 			var p: PlayerCrewController = _scene.get("player")
+			Input.action_release(&"zoom_view")
 			(_scene.get("overlay") as Label).visible = true
 			p.exterior_view = true
 			p.aircraft.set_interior_visible(false)],
