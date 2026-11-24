@@ -43,6 +43,9 @@ enum BoxKind { STRUCTURE, CATWALK, HANDHOLD, SEAT, GLASS, HIDDEN, PADDING, WOOD,
 @export var shell_padding: PackedVector4Array = PackedVector4Array()
 ## Obszary malowane na oliwkowo (kokpit, nos), reszta: zielony podkład.
 @export var shell_olive: PackedVector4Array = PackedVector4Array()
+## Obszary bez poszycia (z0, z1, kąt0, kąt1): tam ściany buduje osobny
+## moduł (kabina pilotów w Cockpit), więc skóra, wręgi i okna są pomijane.
+@export var shell_hidden: PackedVector4Array = PackedVector4Array()
 ## Grodzie (grafika): (z, szerokość drzwi, górna krawędź drzwi, górna krawędź grodzi).
 @export var bulkheads: PackedVector4Array = PackedVector4Array()
 ## 1 = gródź obita pikowaniem.

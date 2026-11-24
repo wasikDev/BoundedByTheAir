@@ -173,7 +173,7 @@ def interior_tres():
     ]
     boxes = [(n,) + place(c, sz) + (k,) for n, c, sz, k in boxes]
     # Podłoga kokpitu kończy się przed pedałami; dalej w dół jest nos.
-    boxes = [b for b in boxes if b[0] not in ("floor_nose", "front_wall_low", "windscreen")]
+    boxes = [b for b in boxes if b[0] not in ("floor_nose", "front_wall_low", "windscreen", "seat_pilot", "seat_copilot")]
     boxes += [
         ("floor_cockpit", (0, -1.05, 0.5 * (-5.35 + zmap(-2.5))), (2.0, 0.1, zmap(-2.5) + 5.35), S),
         # Gródź pod tablicą: do nosa przechodzi się włazem (F), nie przez tablicę.
@@ -186,31 +186,12 @@ def interior_tres():
     def add(n, c, sz, k, color=None, rot=None):
         det.append((n, c, sz, k, color, rot))
     zs = zmap(-7.3)  # fotele pilotów
-    # Kokpit: oparcia, osłona tablicy, obicie pod szybą.
-    for side, x in (("pilot", -0.45), ("copilot", 0.45)):
-        add("seat_back_" + side, (x, -0.2, zs + 0.3), (0.5, 0.65, 0.1), SEAT)
-        add("seat_frame_" + side, (x, -0.88, zs), (0.4, 0.24, 0.4), METAL)
-    add("glare_deck", (0, 0.33, -5.73), (1.6, 0.04, 0.55), EQ)
-    add("glare_lip", (0, 0.36, -5.47), (1.6, 0.03, 0.04), EQ)
-    # Panel gaśnic nad wiatrochronem (tarcze są w kokpicie: FAT i podciśnienie).
-    add("overhead_panel", (0, 0.93, -5.27), (0.36, 0.17, 0.05), EQ)
-    add("overhead_plate", (0, 0.865, -5.243), (0.12, 0.025, 0.005), DET, (0.85, 0.83, 0.75))
-    add("overhead_handle_L", (-0.03, 0.97, -5.236), (0.015, 0.04, 0.015), DET, (0.75, 0.1, 0.08))
-    add("overhead_handle_R", (0.03, 0.97, -5.236), (0.015, 0.04, 0.015), DET, (0.75, 0.1, 0.08))
-    # Panele boczne pilotów: przełączniki i małe tarcze, po prawej czerwone
-    # uchwyty gaśnic silników (jak na zdjęciu kokpitu).
+    # Kokpit (kabina, fotele, tablica, panele boczne i gaśnice) buduje
+    # nodes/cockpit/cockpit_cabin.gd; tu tylko kolizja podestów pilotów:
+    # fotele stoją na podestach (pokład kokpitu ~0.7 m nad podłogą nosa,
+    # jak w B-17), środkiem zostaje przejście do pulpitu.
     for side, sx in (("L", -1), ("R", 1)):
-        x = sx * 0.84
-        add("side_panel_" + side, (x, -0.33, -4.95), (0.03, 0.34, 0.55), EQ)
-        for r in range(3):
-            for c in range(5):
-                add(f"side_sw_{side}{r}{c}", (x - sx * 0.025, -0.22 - 0.09 * r, -5.15 + 0.08 * c),
-                    (0.025, 0.01, 0.01), DET, (0.7, 0.7, 0.68), (0, 0, sx * 70))
-        for c in range(2):
-            add(f"side_dial_{side}{c}", (x - sx * 0.017, -0.45, -5.08 + 0.16 * c), (0.004, 0.06, 0.06), DET, (0.08, 0.08, 0.08))
-            add(f"side_dial_rim_{side}{c}", (x - sx * 0.019, -0.45, -5.08 + 0.16 * c), (0.002, 0.05, 0.05), DET, (0.8, 0.8, 0.75))
-    for c in range(4):
-        add(f"extinguisher_handle_{c}", (0.81, -0.12, -5.15 + 0.07 * c), (0.06, 0.018, 0.04), DET, (0.8, 0.08, 0.06))
+        add("flight_deck_" + side, (sx * 0.57, -0.67, -4.78), (0.7, 0.74, 1.32), HID)
     # Regulatory tlenu przy stanowiskach (pomarańczowe panele ze zdjęć).
     for n, pos in (("pilot", (-0.86, 0.05, -4.4)), ("copilot", (0.86, 0.05, -4.4)), ("radio", (-0.95, 0.05, 3.7)),
                    ("waist_R", (0.98, -0.05, 5.5)), ("waist_L", (-0.98, -0.05, 8.5)), ("nose", (-0.62, -0.35, -6.0)),
@@ -331,10 +312,7 @@ def interior_tres():
     rots = [None] * (len(boxes) - len(det)) + [d[5] for d in det]
 
     windows = [
-        # Wiatrochron z dwóch szyb (słupek środkowy = przerwa) i okna boczne kokpitu.
-        (-6.0, -5.32, -55.0, -3.0), (-6.0, -5.32, 3.0, 55.0),
-        side_window(-5.25, -4.45, 0.12, 0.72, -1), side_window(-5.25, -4.45, 0.12, 0.72, 1),
-        (-5.25, -4.85, -38.0, -14.0), (-5.25, -4.85, 14.0, 38.0),
+        # Wiatrochron i okna boczne kokpitu: nodes/cockpit/cockpit_cabin.gd.
         # Oszklenie nosa (trzy tafle) i okna policzkowe nawigatora.
         (-7.05, -6.4, -125.0, -44.0), (-7.05, -6.4, -40.0, 40.0), (-7.05, -6.4, 44.0, 125.0),
         (-6.15, -5.7, -105.0, -70.0), (-6.15, -5.7, 70.0, 105.0),
@@ -348,12 +326,17 @@ def interior_tres():
     # Obicie tylko na burtach kokpitu pod oknami; reszta kokpitu i nos oliwkowe.
     padding = [(-5.4, -3.3, 80.0, 135.0), (-5.4, -3.3, -135.0, -80.0)]
     olive = [(-7.05, -3.3, -180.0, 180.0)]
+    # Kabina pilotów ma własne ściany, dach i wiatrochron (cockpit_cabin.gd).
+    # Przed tablicą poszycie nosa wznosi się ponad parapet wiatrochronu, więc
+    # wierzch nosa rysuje kabina (spłaszczony pod parapetem).
+    hidden = [(-5.95, -5.42, -62.0, 62.0), (-5.42, -4.1, -132.0, 132.0)]
     bulk = [(-5.42, 0.6, -0.55, -0.15), (zmap(-2.5), 0.6, 0.8, 9.0),
             (zmap(1.5), 0.6, 0.8, 9.0), (4.55, 0.6, 0.8, 9.0), (10.0, 0.5, -0.35, 9.0)]
     bulk_pad = [1, 1, 1, 1, 0]
 
     NAN = float("nan")
-    st = [(-0.45, -0.35, zs), (0.45, -0.35, zs), (-0.42, -0.35, 3.35),
+    # Piloci siedzą wyżej (podest + fotel): oko na ~0.98 m, nad osłoną tablicy.
+    st = [(-0.45, 0.26, zs), (0.45, 0.26, zs), (-0.42, -0.35, 3.35),
           (0.0, -0.8, -6.42), (-0.3, -0.8, -5.6), (0.0, -0.49, 14.85)]
     st_names = ["pilot", "copilot", "radio", "bombardier", "navigator", "tail"]
     st_titles = ["fotel pilota", "fotel drugiego pilota", "radiooperator",
@@ -393,6 +376,7 @@ shell_exponent = {fmt(SHELL_N)}
 shell_windows = {pv4(windows)}
 shell_padding = {pv4(padding)}
 shell_olive = {pv4(olive)}
+shell_hidden = {pv4(hidden)}
 bulkheads = {pv4(bulk)}
 bulkhead_padded = PackedInt32Array({", ".join(str(b) for b in bulk_pad)})
 spawn_position = {v3(spawn)}

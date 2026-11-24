@@ -62,8 +62,11 @@ func _ready() -> void:
 			_interior_visual = visual.get_node("Interior") as Node3D
 			if aircraft_data.cockpit != null:
 				cockpit = Cockpit.new()
-				cockpit.build(aircraft_data.cockpit)
+				cockpit.build(aircraft_data.cockpit, aircraft_data.interior)
 				_interior_visual.add_child(cockpit)
+				var model: Node = visual.get_node_or_null("Exterior/Model")
+				if model != null:
+					CockpitCabin.apply_exterior_cutaway(model)
 	_apply_transform()
 	reset_physics_interpolation()
 

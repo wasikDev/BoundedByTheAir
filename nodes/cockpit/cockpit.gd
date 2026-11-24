@@ -19,40 +19,23 @@ var hovered: int = -1
 ## i pedały steru kierunku: [kolumna, koło, pedał L, pedał P] na pilota.
 var _yokes: Array = []
 
-## Kolumny wolantów (podstawa na podłodze) i pedałów, układ samolotu.
+## Kolumny wolantów (podstawa na podeście pilota) i pedałów, układ samolotu.
+## Piasta wolantu ~0.48 m pod okiem pilota i ~0.5 m przed nim.
 ## HIST-TODO: wymiary wolantu i skoki sterów wg instrukcji B-17G.
 const YOKE_X: Array[float] = [-0.45, 0.45]
-const YOKE_BASE: Vector3 = Vector3(0.0, -1.0, -5.22)
-const YOKE_HEIGHT: float = 0.95
+const YOKE_BASE: Vector3 = Vector3(0.0, CockpitCabin.DECK_Y, -5.25)
+const YOKE_HEIGHT: float = 0.80
+const PEDAL_Z: float = -5.30
 const COLUMN_TRAVEL_RAD: float = 0.17
 const WHEEL_TRAVEL_RAD: float = 1.2
 const PEDAL_TRAVEL_M: float = 0.07
 
 
-func build(p_data: CockpitData) -> void:
+func build(p_data: CockpitData, interior: InteriorData = null) -> void:
 	data = p_data
 	name = "Cockpit"
-	var panel_mat: StandardMaterial3D = StandardMaterial3D.new()
-	panel_mat.albedo_color = Color(0.12, 0.12, 0.11)
-	panel_mat.roughness = 0.7
-	_add_box(self, data.panel_center, data.panel_size, panel_mat, "Panel")
-	_add_box(self, data.pedestal_center, data.pedestal_size, panel_mat, "Pedestal")
-	# Podstawa pulpitu do podłogi i płyta z prowadnicami dźwigni (jak na zdjęciach).
-	var stand_top: float = data.pedestal_center.y - 0.5 * data.pedestal_size.y
-	_add_box(self, Vector3(data.pedestal_center.x, 0.5 * (stand_top - 1.0), data.pedestal_center.z + 0.04),
-			Vector3(data.pedestal_size.x * 0.85, stand_top + 1.0, data.pedestal_size.z * 0.8), panel_mat, "PedestalStand")
-	var plate: StandardMaterial3D = StandardMaterial3D.new()
-	plate.albedo_color = Color(0.2, 0.2, 0.2)
-	plate.metallic = 0.6
-	plate.roughness = 0.4
-	var top: float = data.pedestal_center.y + 0.5 * data.pedestal_size.y
-	for k: int in 5:
-		_add_box(self, Vector3(-0.1 + 0.05 * k, top + 0.004, data.pedestal_center.z), Vector3(0.01, 0.008, data.pedestal_size.z * 0.9), plate, "Gate%d" % k)
-	var placard: StandardMaterial3D = StandardMaterial3D.new()
-	placard.albedo_color = Color(0.25, 0.35, 0.6)
-	_add_box(self, Vector3(data.pedestal_center.x, data.pedestal_center.y - 0.02, data.pedestal_center.z + 0.5 * data.pedestal_size.z + 0.003),
-			Vector3(0.2, 0.05, 0.004), placard, "ThrottlePlacard")
-	_label(self, "CLOSED  THROTTLE  OPEN", Vector3(data.pedestal_center.x, data.pedestal_center.y - 0.02, data.pedestal_center.z + 0.5 * data.pedestal_size.z + 0.006), 0.007)
+	CockpitCabin.build(self, interior)
+	_build_pedestal()
 	# Ramki grup przyrządów (np. obroty i doładowanie 2 x 4).
 	for f: int in data.frames.size():
 		var fr: Vector4 = data.frames[f]
@@ -72,6 +55,51 @@ func build(p_data: CockpitData) -> void:
 		_control_nodes.append(_build_control(c))
 
 
+## Pulpit B-17G między pilotami: wyższy stopień (przepustnice) przy tablicy,
+## niższy (obroty, mieszanka, pokrętło turbo) bliżej pilotów, korpus do podłogi
+## przejścia. Wymiary górnego stopnia z CockpitData.pedestal_*.
+func _build_pedestal() -> void:
+	var body: StandardMaterial3D = StandardMaterial3D.new()
+	body.albedo_color = Color(0.07, 0.07, 0.065)
+	body.roughness = 0.55
+	body.metallic = 0.3
+	var plate: StandardMaterial3D = StandardMaterial3D.new()
+	plate.albedo_color = Color(0.16, 0.16, 0.15)
+	plate.metallic = 0.6
+	plate.roughness = 0.35
+	var c: Vector3 = data.pedestal_center
+	var sz: Vector3 = data.pedestal_size
+	var top: float = c.y + 0.5 * sz.y
+	var front: float = c.z - 0.5 * sz.z
+	var back: float = c.z + 0.5 * sz.z
+	# Górny stopień (przepustnice).
+	_add_box(self, c, sz, body, "Pedestal")
+	# Dolny stopień: szerszy, 0.1 m niżej, od tyłu górnego do 0.22 m za nim.
+	var low_top: float = top - 0.10
+	var low: Vector3 = Vector3(c.x, low_top - 0.06, back + 0.11)
+	_add_box(self, low, Vector3(sz.x + 0.1, 0.12, 0.22), body, "PedestalLow")
+	# Korpus do podłogi przejścia (między podestami).
+	var stand_top: float = minf(c.y - 0.5 * sz.y, low_top - 0.12)
+	_add_box(self, Vector3(c.x, 0.5 * (stand_top + CockpitCabin.FLOOR_Y), 0.5 * (front + back + 0.2)),
+			Vector3(sz.x + 0.06, stand_top - CockpitCabin.FLOOR_Y, back + 0.2 - front), body, "PedestalStand")
+	# Prowadnice dźwigni (szczeliny) na obu stopniach.
+	for k: int in 5:
+		_add_box(self, Vector3(-0.1 + 0.05 * k, top + 0.003, c.z), Vector3(0.012, 0.006, sz.z * 0.85), plate, "Gate%d" % k)
+	for k: int in 4:
+		for side: float in [-1.0, 1.0]:
+			var x: float = side * (0.045 + 0.04 * k)
+			_add_box(self, Vector3(x, low_top + 0.003, low.z - 0.01), Vector3(0.008, 0.006, 0.16), plate, "LowGate")
+	# Tabliczki jak na zdjęciu kokpitu: THROTTLE na tylnej ścianie górnego
+	# stopnia, PROP / MIXTURE na dolnym.
+	var placard: StandardMaterial3D = StandardMaterial3D.new()
+	placard.albedo_color = Color(0.22, 0.33, 0.58)
+	_add_box(self, Vector3(c.x, top - 0.035, back + 0.003), Vector3(0.22, 0.045, 0.004), placard, "ThrottlePlacard")
+	_label(self, "CLOSED  THROTTLE  OPEN", Vector3(c.x, top - 0.035, back + 0.006), 0.0075)
+	var lp: Vector3 = Vector3(c.x, low_top - 0.04, low.z + 0.111)
+	_add_box(self, lp, Vector3(0.36, 0.035, 0.004), plate, "LowPlacard")
+	_label(self, "HIGH RPM  PROP     MIXTURE  RICH", lp + Vector3(0, 0, 0.003), 0.0062)
+
+
 func update_view(instruments: FlightInstruments, controls: ControlInputs) -> void:
 	for i: int in data.instruments.size():
 		_update_instrument(data.instruments[i], _needles[i], instruments)
@@ -81,8 +109,8 @@ func update_view(instruments: FlightInstruments, controls: ControlInputs) -> voi
 		(y[0] as Node3D).rotation.x = clampf(controls.elevator, -1.0, 1.0) * COLUMN_TRAVEL_RAD
 		(y[1] as Node3D).rotation.z = -clampf(controls.aileron, -1.0, 1.0) * WHEEL_TRAVEL_RAD
 		var r: float = clampf(controls.rudder, -1.0, 1.0) * PEDAL_TRAVEL_M
-		(y[2] as Node3D).position.z = YOKE_BASE.z + 0.15 + r
-		(y[3] as Node3D).position.z = YOKE_BASE.z + 0.15 - r
+		(y[2] as Node3D).position.z = PEDAL_Z + r
+		(y[3] as Node3D).position.z = PEDAL_Z - r
 
 
 func _build_yoke(x: float) -> Array:
@@ -103,8 +131,8 @@ func _build_yoke(x: float) -> Array:
 	add_child(column)
 	# Kolumna: oliwkowa rura z osłoną u dołu (jak na zdjęciu).
 	var col_mesh: CylinderMesh = CylinderMesh.new()
-	col_mesh.top_radius = 0.035
-	col_mesh.bottom_radius = 0.042
+	col_mesh.top_radius = 0.038
+	col_mesh.bottom_radius = 0.045
 	col_mesh.height = YOKE_HEIGHT
 	_add_mesh(column, col_mesh, Vector3(0, 0.5 * YOKE_HEIGHT, 0), Vector3.ZERO, od, "Column")
 	var boot: CylinderMesh = CylinderMesh.new()
@@ -118,38 +146,44 @@ func _build_yoke(x: float) -> Array:
 	column.add_child(wheel)
 	# Wolant: okrągła piasta, poprzeczka i dolny łuk (pół koła) z uchwytami.
 	var hub: SphereMesh = SphereMesh.new()
-	hub.radius = 0.045
-	hub.height = 0.08
+	hub.radius = 0.055
+	hub.height = 0.09
 	_add_mesh(wheel, hub, Vector3(0, 0, 0.02), Vector3.ZERO, black, "Hub")
 	var bar: CylinderMesh = CylinderMesh.new()
-	bar.top_radius = 0.009
-	bar.bottom_radius = 0.009
-	bar.height = 0.34
+	bar.top_radius = 0.012
+	bar.bottom_radius = 0.012
+	bar.height = 0.44
 	_add_mesh(wheel, bar, Vector3(0, 0, 0.01), Vector3(0, 0, PI * 0.5), metal, "Bar")
-	var rim_r: float = 0.17
-	var segs: int = 10
+	var rim_r: float = 0.21
+	var segs: int = 14
 	for k: int in segs:
 		var a0: float = PI * float(k) / segs
 		var a1: float = PI * float(k + 1) / segs
 		var p0: Vector3 = Vector3(cos(a0) * rim_r, -sin(a0) * rim_r, 0.01)
 		var p1: Vector3 = Vector3(cos(a1) * rim_r, -sin(a1) * rim_r, 0.01)
 		var seg: CylinderMesh = CylinderMesh.new()
-		seg.top_radius = 0.011
-		seg.bottom_radius = 0.011
+		seg.top_radius = 0.014
+		seg.bottom_radius = 0.014
 		seg.height = p0.distance_to(p1) + 0.004
 		var mid: Vector3 = 0.5 * (p0 + p1)
 		var ang: float = atan2(p1.y - p0.y, p1.x - p0.x) - PI * 0.5
 		_add_mesh(wheel, seg, mid, Vector3(0, 0, ang), black, "Rim%d" % k)
 	for sx: float in [-1.0, 1.0]:
 		var grip: CylinderMesh = CylinderMesh.new()
-		grip.top_radius = 0.016
-		grip.bottom_radius = 0.016
-		grip.height = 0.07
-		_add_mesh(wheel, grip, Vector3(sx * rim_r, -0.035, 0.01), Vector3.ZERO, black, "Grip")
+		grip.top_radius = 0.019
+		grip.bottom_radius = 0.019
+		grip.height = 0.09
+		_add_mesh(wheel, grip, Vector3(sx * rim_r, -0.045, 0.01), Vector3.ZERO, black, "Grip")
+		# Ramiona od piasty do uchwytów (jak na zdjęciu).
+		var spoke: CylinderMesh = CylinderMesh.new()
+		spoke.top_radius = 0.01
+		spoke.bottom_radius = 0.01
+		spoke.height = rim_r * 1.05
+		_add_mesh(wheel, spoke, Vector3(sx * rim_r * 0.5, -0.05, 0.012), Vector3(0, 0, sx * (PI * 0.5 - 0.45)), metal, "Spoke")
 	var pedals: Array[Node3D] = []
 	for sx: float in [-1.0, 1.0]:
 		var pedal: Node3D = Node3D.new()
-		pedal.position = Vector3(x + sx * 0.13, -0.88, YOKE_BASE.z + 0.15)
+		pedal.position = Vector3(x + sx * 0.13, YOKE_BASE.y + 0.12, PEDAL_Z)
 		pedal.rotation.x = -0.5
 		add_child(pedal)
 		_add_box(pedal, Vector3.ZERO, Vector3(0.1, 0.22, 0.02), metal, "Pedal")
@@ -389,10 +423,19 @@ func _build_control(c: CockpitControlData) -> Node3D:
 			mi.mesh = bx
 		_:
 			# Dźwignia: kulka na trzonku wystającym z prowadnicy.
-			var knob: SphereMesh = SphereMesh.new()
-			knob.radius = 0.014
-			knob.height = 0.028
-			mi.mesh = knob
+			if c.binding.begins_with("throttle"):
+				# Przepustnica: poziomy uchwyt jak na pulpicie B-17.
+				var grip: CylinderMesh = CylinderMesh.new()
+				grip.top_radius = 0.013
+				grip.bottom_radius = 0.013
+				grip.height = 0.046
+				mi.mesh = grip
+				mi.rotation = Vector3(0.0, 0.0, PI * 0.5)
+			else:
+				var knob: SphereMesh = SphereMesh.new()
+				knob.radius = 0.012
+				knob.height = 0.024
+				mi.mesh = knob
 			if c.travel_axis.y == 0.0:
 				var stalk: MeshInstance3D = MeshInstance3D.new()
 				var sm: BoxMesh = BoxMesh.new()

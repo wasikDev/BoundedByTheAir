@@ -48,7 +48,7 @@ func _initialize() -> void:
 			c.look_pitch = -0.35],
 		[210, "03_cockpit_seated", func() -> void:
 			var c: CrewMember = _scene.get("crew")
-			c.position = Vector3(0.0, -0.1, -4.0)
+			c.position = Vector3(-0.45, -0.1, -4.5)
 			c.try_sit()],
 		[240, "03b_cockpit_panel", func() -> void:
 			var c: CrewMember = _scene.get("crew")
