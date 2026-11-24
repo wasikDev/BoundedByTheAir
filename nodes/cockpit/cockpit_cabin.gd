@@ -1,4 +1,4 @@
-## Kabina pilotów B-17G (grafika): zamknięta oliwkowa kabina z wiatrochronem
+## Kabina pilotów B-17F (grafika): zamknięta oliwkowa kabina z wiatrochronem
 ## w kształcie V (dwie przednie szyby, słupek środkowy, szyby narożne),
 ## oknami bocznymi w ramach, dachem, osłoną tablicy, tablicą z dolną osłoną,
 ## podestami i fotelami pilotów, panelami bocznymi z przełącznikami,

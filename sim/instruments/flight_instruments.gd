@@ -81,6 +81,15 @@ func step(dt: float, fm: FlightModel) -> void:
 			pump_rpm = maxf(pump_rpm, fm.engines[i].rpm)
 	_smooth(dt, &"suction_inhg", clampf(pump_rpm / 1000.0, 0.0, 1.0) * 4.0, NEEDLE_TAU_S)
 	_navigator(dt, fm, heading, turn)
+	# Hydraulika, napięcie instalacji, przepływ tlenu pilotów, gaźnik.
+	var gen_rpm: float = 0.0
+	for e: Powerplant in fm.engines:
+		gen_rpm = maxf(gen_rpm, e.rpm)
+	_smooth(dt, &"hyd_psi", 800.0 if gen_rpm > 600.0 else 0.0, NEEDLE_TAU_S * 3.0)
+	_smooth(dt, &"volts", 28.0 if gen_rpm > 1000.0 else 24.0, NEEDLE_TAU_S)
+	var on_oxygen: bool = values.get(&"alt_ft", 0.0) > 10000.0
+	_smooth(dt, &"oxy_flow", 1.0 if on_oxygen and oxygen_psi > 50.0 and fposmod(elapsed_s, 4.0) < 1.6 else 0.0, 0.15)
+	_smooth(dt, &"carb_air_c", values[&"fat_c"] + (15.0 if gen_rpm > 600.0 else 0.0), NEEDLE_TAU_S * 5.0)
 	values[&"boost"] = fm.controls.engines[0].boost if not fm.controls.engines.is_empty() else 0.0
 	_initialized = true
 
@@ -94,7 +103,7 @@ func _navigator(dt: float, fm: FlightModel, heading: float, turn: float) -> void
 	values[&"clock_h"] = fposmod(clock_start_h + elapsed_s / 3600.0, 12.0)
 	var p: DVec3 = fm.state.position
 	var to_beacon: float = rad_to_deg(atan2(beacon_x - p.x, -(beacon_z - p.z)))
-	values[&"adf_rel_deg"] = fposmod(to_beacon - heading, 360.0)
+	values[&"adf_rel_deg"] = wrapf(to_beacon - heading, -180.0, 180.0)
 	# Kompas magnetyczny: karta dogania kurs z opóźnieniem, w zakręcie
 	# wychyla się (błąd przechylenia) proporcjonalnie do prędkości zakrętu.
 	var mag_target: float = heading + clampf(turn, -2.0, 2.0) * 6.0

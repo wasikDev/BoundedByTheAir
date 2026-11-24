@@ -79,12 +79,12 @@ func test_radio_compass_points_to_beacon() -> void:
 	fi.beacon_x = p.x + 20000.0
 	fi.beacon_z = p.z
 	fi.step(DT, fm)
-	assert_float(wrapf(fi.get_value(&"adf_rel_deg"), -180.0, 180.0)).is_equal_approx(0.0, 0.5)
+	assert_float(fi.get_value(&"adf_rel_deg")).is_equal_approx(0.0, 0.5)
 	# Radiolatarnia na północy (-Z): przy kursie 90 namiar względny 270.
 	fi.beacon_x = p.x
 	fi.beacon_z = p.z - 20000.0
 	fi.step(DT, fm)
-	assert_float(fi.get_value(&"adf_rel_deg")).is_equal_approx(270.0, 0.5)
+	assert_float(fi.get_value(&"adf_rel_deg")).is_equal_approx(-90.0, 0.5)
 
 
 func test_navigator_clock_and_magnetic_compass() -> void:
