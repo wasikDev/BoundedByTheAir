@@ -43,12 +43,19 @@ enum BoxKind { STRUCTURE, CATWALK, HANDHOLD, SEAT, GLASS, HIDDEN, PADDING, WOOD,
 @export var shell_padding: PackedVector4Array = PackedVector4Array()
 ## Obszary malowane na oliwkowo (kokpit, nos), reszta: zielony podkład.
 @export var shell_olive: PackedVector4Array = PackedVector4Array()
+## Obszary bez poszycia (z0, z1, kąt0, kąt1): tam ściany buduje osobny
+## moduł (kabina pilotów w Cockpit), więc skóra, wręgi i okna są pomijane.
+@export var shell_hidden: PackedVector4Array = PackedVector4Array()
 ## Grodzie (grafika): (z, szerokość drzwi, górna krawędź drzwi, górna krawędź grodzi).
 @export var bulkheads: PackedVector4Array = PackedVector4Array()
 ## 1 = gródź obita pikowaniem.
 @export var bulkhead_padded: PackedInt32Array = PackedInt32Array()
 ## Gdzie pojawia się załogant gracza.
 @export var spawn_position: Vector3 = Vector3.ZERO
+## Model pomieszczenia radiooperatora (glTF, RadioRoom); pusty = brak.
+@export var radio_model_path: String = ""
+## Model komory bombowej (glTF w układzie samolotu, BombBay); pusty = brak.
+@export var bombbay_model_path: String = ""
 ## Obrys kadłuba z zewnątrz (do grafiki zewnętrznej): środek i rozmiar.
 @export var exterior_center: Vector3 = Vector3.ZERO
 @export var exterior_size: Vector3 = Vector3.ONE

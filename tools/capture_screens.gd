@@ -21,9 +21,9 @@ func _initialize() -> void:
 		[120, "01b_radio_room", func() -> void:
 			var c: CrewMember = _scene.get("crew")
 			c.stand_up()
-			c.position = Vector3(0.0, -0.1, 4.25)
-			c.look_yaw = 0.35
-			c.look_pitch = -0.15],
+			c.position = Vector3(-0.1, -0.1, 4.85)
+			c.look_yaw = -0.12
+			c.look_pitch = -0.12],
 		[130, "01c_tail_gunner", func() -> void:
 			var c: CrewMember = _scene.get("crew")
 			c.position = Vector3(0.0, -0.1, 9.6)
@@ -33,7 +33,7 @@ func _initialize() -> void:
 			c.stand_up()
 			c.position = Vector3(0.28, -0.1, -3.75)
 			c.try_sit()
-			c.look_pitch = -0.2],
+			c.look_pitch = -0.62],
 		[152, "01e_nose_navigator", func() -> void:
 			var c: CrewMember = _scene.get("crew")
 			c.stand_up()
@@ -48,7 +48,7 @@ func _initialize() -> void:
 			c.look_pitch = -0.35],
 		[210, "03_cockpit_seated", func() -> void:
 			var c: CrewMember = _scene.get("crew")
-			c.position = Vector3(0.0, -0.1, -4.0)
+			c.position = Vector3(-0.53, 0.6, -4.2)
 			c.try_sit()],
 		[240, "03b_cockpit_panel", func() -> void:
 			var c: CrewMember = _scene.get("crew")
@@ -59,12 +59,73 @@ func _initialize() -> void:
 			var c: CrewMember = _scene.get("crew")
 			c.look_yaw = -0.55
 			c.look_pitch = -0.95],
-		[270, "04_exterior", func() -> void:
+		[266, "03d_cockpit_overview", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.stand_up()
+			c.position = Vector3(0.0, 0.75, -4.0)
+			c.look_yaw = 0.0
+			c.look_pitch = -0.3],
+		[276, "03e_cockpit_zoom", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.position = Vector3(-0.53, 0.6, -4.2)
+			c.try_sit()
+			c.look_yaw = 0.0
+			c.look_pitch = -0.42
+			Input.action_press(&"zoom_view")],
+		[286, "03f_center_panel", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.stand_up()
+			c.position = Vector3(0.0, 0.62, -4.6)
+			c.look_yaw = 0.0
+			c.look_pitch = -0.62],
+		[296, "03g_pedestal_top", func() -> void:
+			# Kamera wolna (bez postaci): za pulpitem, patrzy w dół na tylną ścianę.
 			var p: PlayerCrewController = _scene.get("player")
+			p.set_process(false)
+			var cam: Camera3D = p.camera
+			cam.fov = 50.0
+			var local: Transform3D = Transform3D(Basis.from_euler(Vector3(-0.75, 0.0, 0.0)), Vector3(0.0, 0.85, -3.95))
+			cam.top_level = false
+			cam.reparent(p.aircraft, false)
+			cam.transform = local],
+		[306, "03h_pedestal_side", func() -> void:
+			var pl: PlayerCrewController = _scene.get("player")
+			pl.camera.reparent(_scene, false)
+			pl.camera.top_level = true
+			pl.set_process(true)
+			var c: CrewMember = _scene.get("crew")
+			c.stand_up()
+			c.position = Vector3(-0.53, 0.6, -4.2)
+			c.try_sit()
+			c.look_yaw = -0.75
+			c.look_pitch = -0.75],
+		[312, "03i_side_left", func() -> void:
+			Input.action_release(&"zoom_view")
+			var p: PlayerCrewController = _scene.get("player")
+			p.set_process(false)
+			p.camera.fov = 60.0
+			p.camera.top_level = false
+			p.camera.reparent(p.aircraft, false)
+			p.camera.transform = Transform3D(Basis.from_euler(Vector3(-0.6, PI * 0.5 + 0.35, 0.0)), Vector3(-0.38, 0.78, -4.68))],
+		[318, "03j_side_right", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.stand_up()
+			c.position = Vector3(0.53, 0.6, -4.2)
+			c.try_sit()
+			c.look_yaw = -1.15
+			c.look_pitch = -0.95
+			var pl: PlayerCrewController = _scene.get("player")
+			pl.camera.reparent(_scene, false)
+			pl.camera.top_level = true
+			pl.camera.fov = 75.0
+			pl.set_process(true)],
+		[330, "04_exterior", func() -> void:
+			var p: PlayerCrewController = _scene.get("player")
+			Input.action_release(&"zoom_view")
 			(_scene.get("overlay") as Label).visible = true
 			p.exterior_view = true
 			p.aircraft.set_interior_visible(false)],
-		[330, "05_exterior_front", func() -> void:
+		[345, "05_exterior_front", func() -> void:
 			var p: PlayerCrewController = _scene.get("player")
 			p.set("_orbit_yaw", 2.4)
 			p.set("_orbit_pitch", -0.25)],
@@ -75,6 +136,46 @@ func _initialize() -> void:
 			p.aircraft.set_interior_visible(false)
 			p.set("_orbit_yaw", 2.3)
 			p.set("_orbit_pitch", -0.12)],
+		# Radiooperator: radiostacja włączona, klucz wciśnięty (wskazówki).
+		[500, "07_radio_operator", func() -> void:
+			var p: PlayerCrewController = _scene.get("player")
+			(_scene.get("overlay") as Label).visible = false
+			p.exterior_view = false
+			p.aircraft.set_interior_visible(true)
+			var r: RadioSet = p.aircraft.radio_room.radio
+			for id: StringName in [&"sw_dynamotor", &"sw_receiver", &"sw_liaison", &"key"]:
+				r.set_value(id, 1.0)
+			r.set_value(&"tx_power", 0.8)
+			r.set_value(&"tx_channel", 1.0)
+			r.set_value(&"ant_tune", 0.25)
+			var c: CrewMember = _scene.get("crew")
+			c.stand_up()
+			c.position = Vector3(0.0, -0.1, 4.2)
+			c.try_sit()
+			c.look_yaw = 0.0
+			c.look_pitch = -0.2],
+		[530, "07b_radio_receiver", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.look_yaw = 0.12
+			c.look_pitch = -0.55],
+		[545, "07c_radio_tuning_units", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.stand_up()
+			c.position = Vector3(-0.05, -0.1, 3.95)
+			c.look_yaw = 0.3
+			c.look_pitch = -0.45],
+		[560, "07d_radio_transmitter", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.position = Vector3(0.69, -0.1, 3.9)
+			c.try_sit()
+			c.look_yaw = 0.05
+			c.look_pitch = 0.1],
+		[575, "07e_radio_room_aft", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.stand_up()
+			c.position = Vector3(0.0, -0.1, 3.3)
+			c.look_yaw = PI
+			c.look_pitch = -0.1],
 	]
 
 
@@ -87,4 +188,4 @@ func _process(_dt: float) -> bool:
 			var img: Image = root.get_viewport().get_texture().get_image()
 			img.save_png("res://reports/screens/%s.png" % s[1])
 			print("saved ", s[1])
-	return _frame > 470
+	return _frame > 590

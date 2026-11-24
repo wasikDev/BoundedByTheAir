@@ -25,7 +25,12 @@ var _cam_local: Transform3D = Transform3D.IDENTITY
 var _active: int = -1
 var _rocker_dir: float = 0.0
 var _hint: Label
+## Radiostacja: przeciągany element (indeks w RadioSet.controls).
+var _radio_active: int = -1
 const DRAG_SENS: float = 0.004
+## Przybliżenie (trzymany C): zawężone pole widzenia do czytania zegarów.
+const ZOOM_FOV: float = 32.0
+var _base_fov: float = 75.0
 
 
 func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> void:
@@ -34,6 +39,7 @@ func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> 
 	camera = p_camera
 	camera.top_level = true
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
+	_base_fov = camera.fov
 	pilot_controls.copy_from(aircraft.fm.controls)
 	var ui: CanvasLayer = CanvasLayer.new()
 	add_child(ui)
@@ -45,7 +51,7 @@ func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> 
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _cockpit_input(event):
+	if _cockpit_input(event) or _radio_input(event) or _bay_input(event):
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var mm: InputEventMouseMotion = event as InputEventMouseMotion
@@ -208,6 +214,8 @@ func _process(dt: float) -> void:
 		var orbit: Basis = plane.basis * Basis(Vector3.UP, _orbit_yaw) * Basis(Vector3.RIGHT, _orbit_pitch)
 		camera.global_transform = Transform3D(orbit, plane.origin + orbit * Vector3(0.0, 0.0, 32.0))
 		return
+	var zoom: bool = InputMap.has_action(&"zoom_view") and Input.is_action_pressed(&"zoom_view")
+	camera.fov = lerpf(camera.fov, ZOOM_FOV if zoom else _base_fov, minf(1.0, 12.0 * dt))
 	var eye: Transform3D = crew.get_global_transform_interpolated()
 	var local: Transform3D = crew.eye_transform()
 	local.origin = eye.origin + Vector3(0.0, CrewMember.EYE_HEIGHT, 0.0)
@@ -222,6 +230,8 @@ func _process(dt: float) -> void:
 
 
 func _update_hover() -> void:
+	if _update_radio_hover() or _update_bay_hover():
+		return
 	var cockpit: Cockpit = aircraft.cockpit
 	if cockpit == null:
 		return
@@ -247,6 +257,95 @@ static func _value_text(c: CockpitControlData, v: float) -> String:
 		return ["ODCIĘTA", "AUTO-LEAN", "AUTO-RICH"][clampi(roundi(v), 0, 2)]
 	if c.kind == CockpitControlData.Kind.TOGGLE or c.kind == CockpitControlData.Kind.BUTTON:
 		return "WŁ" if v > 0.5 else "WYŁ"
-	if c.binding == "boost":
+	if c.binding.begins_with("boost"):
 		return "%.1f" % v
 	return "%.0f%%" % (v * 100.0) if c.min_value >= 0.0 else "%+.2f" % v
+
+
+## Siedzi na stanowisku radiooperatora (tam działa radiostacja).
+func _at_radio() -> bool:
+	return crew.state == CrewMember.State.SEATED and crew.station_name() == "radio" \
+			and aircraft.radio_room != null and not exterior_view
+
+
+## Mysz przy radiostacji: klik przełącza (LPM/PPM: przełącznik
+## wielopozycyjny o położenie w prawo/w lewo), klucz nadaje, dopóki
+## trzymasz, przeciąganie w pionie i kółko kręcą pokrętłami.
+func _radio_input(event: InputEvent) -> bool:
+	if not _at_radio() or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return false
+	var radio: RadioRoom = aircraft.radio_room
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_WHEEL_UP or mb.button_index == MOUSE_BUTTON_WHEEL_DOWN:
+			if radio.hovered < 0 or not mb.pressed:
+				return radio.hovered >= 0
+			var c: RadioSet.Knob = radio.radio.controls[radio.hovered]
+			radio.radio.nudge(c.id, 1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+			return true
+		if mb.button_index != MOUSE_BUTTON_LEFT and mb.button_index != MOUSE_BUTTON_RIGHT:
+			return false
+		if mb.pressed:
+			if radio.hovered < 0:
+				return false
+			_radio_active = radio.hovered
+			radio.press(_radio_active, mb.button_index == MOUSE_BUTTON_LEFT)
+			return true
+		if _radio_active >= 0:
+			radio.release(_radio_active)
+			_radio_active = -1
+			return true
+		return false
+	if event is InputEventMouseMotion and _radio_active >= 0:
+		radio.drag(_radio_active, -(event as InputEventMouseMotion).relative.y * DRAG_SENS * 0.5)
+		return true
+	return false
+
+
+## Celownik i podpowiedź przy radiostacji; false = nie siedzi przy radiu.
+func _update_radio_hover() -> bool:
+	var radio: RadioRoom = aircraft.radio_room
+	if radio == null:
+		return false
+	if not _at_radio():
+		radio.hovered = -1
+		return false
+	radio.hovered = radio.pick(_cam_local.origin, -_cam_local.basis.z)
+	var shown: int = _radio_active if _radio_active >= 0 else radio.hovered
+	if shown >= 0:
+		var c: RadioSet.Knob = radio.radio.controls[shown]
+		_hint.text = "+\n%s  %s" % [c.title, radio.radio.value_text(c)]
+	else:
+		_hint.text = "+"
+	return true
+
+
+## Komora bombowa: stojąc (na kładce albo w drzwiach grodzi) celownikiem
+## na dźwignię, rączkę albo bombę; LPM obsługuje (drzwi, zrzut, salwa,
+## zawleczka bomby). Zwraca true, gdy zużyte.
+func _bay_input(event: InputEvent) -> bool:
+	var bay: BombBay = aircraft.bomb_bay
+	if bay == null or exterior_view or crew.state == CrewMember.State.SEATED \
+			or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or bay.hovered < 0:
+		return false
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			bay.activate(bay.hovered)
+			return true
+	return false
+
+
+## Celownik i podpowiedź w komorze bombowej; false = nic nie wskazane.
+func _update_bay_hover() -> bool:
+	var bay: BombBay = aircraft.bomb_bay
+	if bay == null:
+		return false
+	if exterior_view or crew.state == CrewMember.State.SEATED:
+		bay.hovered = -1
+		return false
+	bay.hovered = bay.pick(_cam_local.origin, -_cam_local.basis.z)
+	if bay.hovered < 0:
+		return false
+	_hint.text = "+\n%s" % bay.control_text(bay.hovered)
+	return true

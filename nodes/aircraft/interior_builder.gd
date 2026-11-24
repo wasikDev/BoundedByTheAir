@@ -59,7 +59,8 @@ static func build_visual(data: InteriorData, parent: Node3D) -> void:
 		materials[kind] = _material(kind)
 	for i: int in data.box_centers.size():
 		var kind: int = data.box_kinds[i]
-		if kind == K.HIDDEN:
+		# Liny komory bombowej rysuje model (BombBay); tu tylko uchwyty.
+		if kind == K.HIDDEN or (kind == K.HANDHOLD and data.box_names[i].begins_with("bombbay_")):
 			continue
 		var mi: MeshInstance3D = MeshInstance3D.new()
 		var size: Vector3 = data.box_sizes[i]
@@ -165,6 +166,8 @@ static func build_shell(data: InteriorData) -> Node3D:
 			var a1: float = -PI + TAU * (ia + 1) / na
 			var zc: float = 0.5 * (za + zb)
 			var dc: float = rad_to_deg(0.5 * (a0 + a1))
+			if _in_regions(data.shell_hidden, zc, dc):
+				continue
 			var target: SurfaceTool = skin
 			if _in_regions(data.shell_windows, zc, dc):
 				target = glass
@@ -244,7 +247,7 @@ static func _build_ribs(data: InteriorData, z0: float, z1: float) -> MeshInstanc
 			var a1: float = -PI + TAU * (ia + 1) / na
 			var dc: float = rad_to_deg(0.5 * (a0 + a1))
 			if _in_regions(data.shell_windows, z, dc) or _in_regions(data.shell_padding, z, dc) \
-					or _in_regions(data.shell_olive, z, dc):
+					or _in_regions(data.shell_olive, z, dc) or _in_regions(data.shell_hidden, z, dc):
 				continue
 			var o0: Vector3 = data.shell_point(z, a0)
 			var o1: Vector3 = data.shell_point(z, a1)
@@ -263,7 +266,7 @@ static func _build_ribs(data: InteriorData, z0: float, z1: float) -> MeshInstanc
 			var zb: float = lerpf(z0, z1, float(iz + 1) / nzs)
 			var zc: float = 0.5 * (za + zb)
 			if _in_regions(data.shell_windows, zc, deg) or _in_regions(data.shell_padding, zc, deg) \
-					or _in_regions(data.shell_olive, zc, deg):
+					or _in_regions(data.shell_olive, zc, deg) or _in_regions(data.shell_hidden, zc, deg):
 				continue
 			var pa: Vector3 = data.shell_point(za, a)
 			var pb: Vector3 = data.shell_point(zb, a)

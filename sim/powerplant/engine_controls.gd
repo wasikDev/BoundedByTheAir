@@ -9,7 +9,7 @@ enum Mixture { CUTOFF, AUTO_LEAN, AUTO_RICH }
 var throttle: float = 0.0
 ## Dźwignia obrotów (regulator śmigła) 0..1 = governor_rpm_min..max.
 var prop_lever: float = 1.0
-## Pokrętło turbo 0..10 (w B-17G jedno pokrętło dla czterech silników).
+## Turbo 0..10 (B-17F: osobna dźwignia na silnik; B-17G: jedno pokrętło dla czterech).
 var boost: float = 8.0
 var mixture: Mixture = Mixture.AUTO_RICH
 ## Osłony silnika (cowl flaps) 0 = zamknięte, 1 = otwarte.

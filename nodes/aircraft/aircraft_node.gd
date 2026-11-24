@@ -31,6 +31,9 @@ var _interior_visual: Node3D
 ## Przyrządy (odczyty) i kokpit (grafika + elementy sterujące).
 var instruments: FlightInstruments = FlightInstruments.new()
 var cockpit: Cockpit
+## Pomieszczenie radiooperatora z radiostacją (model użytkownika), jeśli jest.
+var radio_room: RadioRoom
+var bomb_bay: BombBay
 var _crew_keys: Array[int] = []
 
 
@@ -62,8 +65,24 @@ func _ready() -> void:
 			_interior_visual = visual.get_node("Interior") as Node3D
 			if aircraft_data.cockpit != null:
 				cockpit = Cockpit.new()
-				cockpit.build(aircraft_data.cockpit)
+				cockpit.build(aircraft_data.cockpit, aircraft_data.interior)
 				_interior_visual.add_child(cockpit)
+				var model: Node = visual.get_node_or_null("Exterior/Model")
+				if model != null:
+					CockpitCabin.apply_exterior_cutaway(model)
+			var radio_path: String = aircraft_data.interior.radio_model_path
+			if radio_path != "" and ResourceLoader.exists(radio_path):
+				radio_room = RadioRoom.new()
+				_interior_visual.add_child(radio_room)
+				radio_room.build(radio_path)
+			var bay_path: String = aircraft_data.interior.bombbay_model_path
+			if bay_path != "" and ResourceLoader.exists(bay_path):
+				# Pod "Visual", nie pod wnętrzem: drzwi widać też z zewnątrz.
+				bomb_bay = BombBay.new()
+				bomb_bay.aircraft = self
+				visual.add_child(bomb_bay)
+				bomb_bay.build(bay_path)
+				bomb_bay.set_exterior(visual.get_node_or_null("Exterior/Model"))
 	_apply_transform()
 	reset_physics_interpolation()
 
@@ -76,6 +95,8 @@ func _physics_process(dt: float) -> void:
 	elif pilot_input != null:
 		fm.controls.copy_from(pilot_input)
 	_update_crew_masses()
+	if bomb_bay != null:
+		bomb_bay.step(dt)
 	fm.step(dt)
 	_apply_transform()
 	if is_player_aircraft and world_origin != null:
@@ -87,6 +108,10 @@ func _process(dt: float) -> void:
 	instruments.step(dt, fm)
 	if cockpit != null and cockpit.is_visible_in_tree():
 		cockpit.update_view(instruments, pilot_input if pilot_input != null else fm.controls)
+	if radio_room != null and radio_room.is_visible_in_tree():
+		radio_room.update_view(dt)
+	if bomb_bay != null:
+		bomb_bay.update_view(dt)
 	for i: int in mini(propellers.size(), fm.engines.size()):
 		var e: Powerplant = fm.engines[i]
 		var prop_rpm: float = e.rpm * e.prop.gear_ratio
@@ -98,6 +123,22 @@ func _process(dt: float) -> void:
 func set_interior_visible(on: bool) -> void:
 	if _interior_visual != null:
 		_interior_visual.visible = on
+	if bomb_bay != null and bomb_bay.model != null:
+		bomb_bay.model.visible = on or not bomb_bay.state.doors_closed()
+
+
+func interior_visible() -> bool:
+	return _interior_visual == null or _interior_visual.visible
+
+
+## Zrzucona bomba: mniej ładunku BOMBS w modelu masy (środek ciężkości).
+func bomb_dropped(mass_kg: float) -> void:
+	var mm: MassModel = fm.mass_model
+	for i: int in mm.data.payload.size():
+		var p: PointMassData = mm.data.payload[i]
+		if p.kind == PointMassData.Kind.BOMBS and p.mass_kg > 0.0:
+			mm.payload_fill[i] = maxf(0.0, mm.payload_fill[i] - mass_kg / p.mass_kg)
+			return
 
 
 ## Postacie w kadłubie to ruchome masy; zastępują załogantów AI
