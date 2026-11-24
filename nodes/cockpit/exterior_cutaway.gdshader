@@ -27,6 +27,14 @@ uniform float nose_z0 = -5.65;
 uniform float nose_z1 = -6.4;
 uniform float nose_add = 2.6;
 
+// Komora bombowa (BombBay): przy otwartych drzwiach spód kadłuba między
+// zawiasami drzwi jest wycinany (drzwi rysuje BombBay).
+instance uniform float bay_open = 0.0;
+uniform float bay_half_x = 0.8;
+uniform float bay_y_max = -1.1;
+uniform float bay_z_front = -1.46;
+uniform float bay_z_rear = 2.45;
+
 varying vec3 local_pos;
 
 void vertex() {
@@ -55,6 +63,10 @@ void fragment() {
 	bool cam_nose = cam.z < -5.6 && cam.y < 0.4 && abs(cam.x) < 1.2;
 	bool in_nose = local_pos.z < -5.5 && local_pos.y < 0.75;
 	if (cam_inside && (in_cabin(local_pos) || (cam_nose && in_nose))) {
+		discard;
+	}
+	if (bay_open > 0.5 && abs(local_pos.x) < bay_half_x && local_pos.y < bay_y_max
+			&& local_pos.z > bay_z_front && local_pos.z < bay_z_rear) {
 		discard;
 	}
 	ALBEDO = albedo.rgb;

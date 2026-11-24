@@ -21,9 +21,9 @@ func _initialize() -> void:
 		[120, "01b_radio_room", func() -> void:
 			var c: CrewMember = _scene.get("crew")
 			c.stand_up()
-			c.position = Vector3(0.0, -0.1, 4.25)
-			c.look_yaw = 0.35
-			c.look_pitch = -0.15],
+			c.position = Vector3(-0.1, -0.1, 4.85)
+			c.look_yaw = -0.12
+			c.look_pitch = -0.12],
 		[130, "01c_tail_gunner", func() -> void:
 			var c: CrewMember = _scene.get("crew")
 			c.position = Vector3(0.0, -0.1, 9.6)
@@ -136,6 +136,46 @@ func _initialize() -> void:
 			p.aircraft.set_interior_visible(false)
 			p.set("_orbit_yaw", 2.3)
 			p.set("_orbit_pitch", -0.12)],
+		# Radiooperator: radiostacja włączona, klucz wciśnięty (wskazówki).
+		[500, "07_radio_operator", func() -> void:
+			var p: PlayerCrewController = _scene.get("player")
+			(_scene.get("overlay") as Label).visible = false
+			p.exterior_view = false
+			p.aircraft.set_interior_visible(true)
+			var r: RadioSet = p.aircraft.radio_room.radio
+			for id: StringName in [&"sw_dynamotor", &"sw_receiver", &"sw_liaison", &"key"]:
+				r.set_value(id, 1.0)
+			r.set_value(&"tx_power", 0.8)
+			r.set_value(&"tx_channel", 1.0)
+			r.set_value(&"ant_tune", 0.25)
+			var c: CrewMember = _scene.get("crew")
+			c.stand_up()
+			c.position = Vector3(0.0, -0.1, 4.2)
+			c.try_sit()
+			c.look_yaw = 0.0
+			c.look_pitch = -0.2],
+		[530, "07b_radio_receiver", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.look_yaw = 0.12
+			c.look_pitch = -0.55],
+		[545, "07c_radio_tuning_units", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.stand_up()
+			c.position = Vector3(-0.05, -0.1, 3.95)
+			c.look_yaw = 0.3
+			c.look_pitch = -0.45],
+		[560, "07d_radio_transmitter", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.position = Vector3(0.69, -0.1, 3.9)
+			c.try_sit()
+			c.look_yaw = 0.05
+			c.look_pitch = 0.1],
+		[575, "07e_radio_room_aft", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.stand_up()
+			c.position = Vector3(0.0, -0.1, 3.3)
+			c.look_yaw = PI
+			c.look_pitch = -0.1],
 	]
 
 
@@ -148,4 +188,4 @@ func _process(_dt: float) -> bool:
 			var img: Image = root.get_viewport().get_texture().get_image()
 			img.save_png("res://reports/screens/%s.png" % s[1])
 			print("saved ", s[1])
-	return _frame > 470
+	return _frame > 590

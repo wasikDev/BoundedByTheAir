@@ -58,6 +58,24 @@ po zrzucie (M4/M5). Do nosa i ogona nie da się przejść pieszo (właz
 przenosi na stanowisko), stanowiska nosa i ogona nie mają jeszcze
 obsługi broni (M5). Kokpit dopracowuje osobny wątek.
 
+### Komora bombowa (model użytkownika, B-17F Rev7)
+
+- Model: `assets/models/b17g/bombbay/b17f_bomb_bay.glb`, przygotowany
+  skryptem `tools/import_bombbay.py` z `B17_Bay_Game_Scenery.glb`:
+  poszycie przeniesione na przekrój kadłuba, kładka, liny i słupki bez
+  zmian szerokości (przejście 0,75 m między linami), 12 bomb AN-M64
+  (500 lb) jako osobne węzły, grodzie w z = -1,5 i 2,49.
+- `nodes/bombbay/bomb_bay.gd` (BombBay) dodaje stojaki z zaczepami, drzwi
+  komory (dwa skrzydła, ok. 7 s), pulpit na grodzi przedniej i zawleczki
+  bomb; logika w `sim/bombbay/bomb_bay_state.gd` (BombBayState).
+- **Obsługa** (stojąc w komorze, kursor złapany, LPM na wskazanym
+  elemencie): dźwignia drzwi (otwórz/zamknij), rączka BOMB RELEASE (zrzut
+  kolejno co 0,35 s, tylko przy w pełni otwartych drzwiach), czerwona
+  rączka SALVO (otwiera drzwi i zrzuca wszystko), bok bomby: wyjęcie
+  lub włożenie zawleczki (bez zawleczki bomba spada uzbrojona). Zrzucona
+  bomba spada w świecie i zmniejsza masę ładunku w modelu masy.
+- Zrzuty: `tools/capture_bombbay.gd` -> `reports/screens/bombbay/`.
+
 ### Co jest w M2d (kokpit)
 
 - **Przyrządy** (`sim/instruments/flight_instruments.gd`): wskazania

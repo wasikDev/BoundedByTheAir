@@ -52,6 +52,10 @@ enum BoxKind { STRUCTURE, CATWALK, HANDHOLD, SEAT, GLASS, HIDDEN, PADDING, WOOD,
 @export var bulkhead_padded: PackedInt32Array = PackedInt32Array()
 ## Gdzie pojawia się załogant gracza.
 @export var spawn_position: Vector3 = Vector3.ZERO
+## Model pomieszczenia radiooperatora (glTF, RadioRoom); pusty = brak.
+@export var radio_model_path: String = ""
+## Model komory bombowej (glTF w układzie samolotu, BombBay); pusty = brak.
+@export var bombbay_model_path: String = ""
 ## Obrys kadłuba z zewnątrz (do grafiki zewnętrznej): środek i rozmiar.
 @export var exterior_center: Vector3 = Vector3.ZERO
 @export var exterior_size: Vector3 = Vector3.ONE
