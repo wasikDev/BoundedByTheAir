@@ -119,13 +119,13 @@ func test_navigator_station_in_nose() -> void:
 
 func test_nose_model_only_visible_from_nose() -> void:
 	var nose: NoseModel = _aircraft.find_child("NoseModel", true, false) as NoseModel
-	assert_bool(NoseModel.camera_in_nose(Vector3(-0.25, 0.03, -6.0))).is_true()
+	assert_bool(NoseModel.camera_in_nose(Vector3(-0.25, 0.03, -7.2))).is_true()
 	# Oko pilota i nawigatora w przejściu za kokpitem: poza nosem.
 	assert_bool(NoseModel.camera_in_nose(Vector3(-0.53, 0.95, -4.42))).is_false()
 	assert_bool(NoseModel.camera_in_nose(Vector3(-0.28, 0.62, -3.75))).is_false()
 	_aircraft.view_local = Vector3(-0.53, 0.95, -4.42)
 	nose._process(0.0)
 	assert_bool(nose.model.visible).is_false()
-	_aircraft.view_local = Vector3(-0.25, 0.03, -6.0)
+	_aircraft.view_local = Vector3(-0.25, 0.03, -7.2)
 	nose._process(0.0)
 	assert_bool(nose.model.visible).is_true()

@@ -276,7 +276,7 @@ def interior_tres():
         add("waist_gun_sight_" + side, (sg * 0.6, 0.43, zm), (0.03, 0.08, 0.03), DET)
     # --- Nos: model użytkownika (nodes/nose/nose_model.gd, B-17F Rev29)
     # z fotelami, celownikiem, stołem i karabinami; tu tylko kolizja podłogi.
-    add("nose_floor", (0, -1.25, -6.3), (1.3, 0.1, 2.0), HID)
+    add("nose_floor", (0, -1.25, -7.2), (1.3, 0.1, 3.4), HID)
     # --- Ogon: strzelec ogonowy (klęczy), podwójne .50 -------------------
     add("tail_floor_1", (0, -0.8, 11.6), (1.2, 0.1, 3.1), S)
     add("tail_floor_2", (0, -0.67, 14.3), (0.9, 0.1, 2.2), S)
@@ -323,7 +323,7 @@ def interior_tres():
     NAN = float("nan")
     # Piloci w fotelach modelu kokpitu: oko ~0.95 m, ~0.2 m nad osłoną tablicy.
     st = [(-0.53, 0.23, -4.42), (0.53, 0.23, -4.42), (-0.42, -0.35, 3.35),
-          (0.0, -0.7, -6.88), (-0.25, -0.69, -6.0), (0.0, -0.49, 14.85)]
+          (0.0, -0.7, -8.08), (-0.25, -0.69, -7.2), (0.0, -0.49, 14.85)]
     st_names = ["pilot", "copilot", "radio", "bombardier", "navigator", "tail"]
     st_titles = ["fotel pilota", "fotel drugiego pilota", "radiooperator",
                  "bombardier (właz do nosa)", "nawigator (właz do nosa)", "strzelec ogonowy (przejście do ogona)"]

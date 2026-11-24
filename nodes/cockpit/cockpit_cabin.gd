@@ -94,7 +94,7 @@ static func apply_exterior_cutaway(model: Node) -> void:
 		if mi.mesh == null:
 			continue
 		# Shader wydłuża nos poza pierwotny obrys siatki.
-		mi.extra_cull_margin = 1.6
+		mi.extra_cull_margin = 2.8
 		for s: int in mi.mesh.get_surface_count():
 			var src: Material = mi.get_active_material(s)
 			var sm: ShaderMaterial = ShaderMaterial.new()

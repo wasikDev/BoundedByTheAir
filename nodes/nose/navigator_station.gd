@@ -45,8 +45,9 @@ static func build(parent: Node3D, interior: InteriorData, cockpit_data: CockpitD
 	if nose_model:
 		# Model nosa użytkownika ma stół, fotele, tablice i karabiny; tu tylko
 		# lampka nad stołem, podświetlenie tablicy i kompas podwieszony.
-		s._build_lamp(Vector3(-1.0, -0.12, -5.74), Vector3(-0.92, -0.02, -5.84), Vector3(-0.8, -0.3, -5.92))
-		s._build_panel_light(Vector3(-0.62, -0.38, -6.58))
+		var d: Vector3 = Vector3(0.0, 0.0, -NoseModel.SHIFT)
+		s._build_lamp(Vector3(-1.0, -0.12, -5.74) + d, Vector3(-0.92, -0.02, -5.84) + d, Vector3(-0.8, -0.3, -5.92) + d)
+		s._build_panel_light(Vector3(-0.62, -0.38, -6.58) + d)
 		if cockpit_data != null:
 			s._build_magnetic_compass(cockpit_data)
 		return s

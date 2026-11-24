@@ -117,12 +117,12 @@ G("suction", "SUCTION", "suction_inhg", 0.232, 2.74, 0.069, mz=-1.175, lo=0, hi=
 # --- Stanowisko nawigatora (nos, model użytkownika B-17F Rev29) --------
 # Żywe tarcze nakładane na namalowane tarcze tablic bocznych modelu nosa
 # (assets/models/b17g/nose/b17_nose.glb, NoseModel: skala 0.75, przesunięcie
-# (0, -1.35, -6.865)). Lewa tablica (przed stołem nawigatora): prędkość,
+# (0, -1.35, -8.065)). Lewa tablica (przed stołem nawigatora): prędkość,
 # wysokość, kompas fluxgate, radiokompas, zegar, temperatura powietrza;
 # prawa tablica: manometr tlenu i wskaźnik przepływu A-12.
 # HIST-TODO: układ tablicy nawigatora wg AN 01-20EG-1.
 import math
-NOSE_S, NOSE_OFF = 0.75, (0.0, -1.35, -6.865)
+NOSE_S, NOSE_OFF = 0.75, (0.0, -1.35, -8.065)  # NoseModel.OFFSET (z -6.865 - SHIFT 1.2)
 
 
 def NM(p):
@@ -169,8 +169,8 @@ NAV("nav_suction", "SUCTION", "suction_inhg", 1274, 874, 110, lo=0, hi=10, label
 NAV("nav_o2_psi", "O2 PSI", "oxygen_psi", 276, 230, 140, panel="R", lo=0, hi=500, labels=(0, 200, 400))
 NAV("nav_o2_flow", "O2 FLOW", "o2_flow_lamp", 511, 230, 24, panel="R", style=LAMP, color=(1.0, 0.85, 0.3))
 # Kompas magnetyczny podwieszony nad stołem nawigatora (obudowa w NavigatorStation).
-NAV_EYE = (-0.25, 0.03, -6.0)
-NAV_MAG = (-0.72, -0.3, -6.1)
+NAV_EYE = (-0.25, 0.03, -7.2)
+NAV_MAG = (-0.72, -0.3, -7.3)
 _mf = _n(tuple(e - p for e, p in zip(NAV_EYE, NAV_MAG)))
 inst("nav_magnetic", "MAG", "mag_heading_deg", NAV_MAG[0] + _mf[0] * 0.03, NAV_MAG[1] + _mf[1] * 0.03, style=WRAP,
      per_rev=(360,), r=0.036, z=NAV_MAG[2] + _mf[2] * 0.03, facing=_mf, texts=COMPASS_ROSE)
