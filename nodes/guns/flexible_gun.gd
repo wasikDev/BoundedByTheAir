@@ -100,17 +100,20 @@ static func build_all(interior: InteriorData, parent: Node3D) -> Array[FlexibleG
 ## Zastępuje karabiny-rekwizyty w modelu użytkownika (grupy węzłów
 ## "<prefiks>_steel", "_jacket", ... z modelu mg50.glb) ruchomymi
 ## karabinami w tym samym miejscu i kierunku. `parent` musi być w drzewie.
+## `names`: nazwy karabinów (domyślnie z prefiksu, np. "MG50_Port_Prop" -> "PortGun").
 static func replace_props(model_root: Node3D, parent: Node3D, prefixes: PackedStringArray,
-		limits_deg: Vector4 = Vector4(-30, 30, -25, 25)) -> Array[FlexibleGun]:
+		limits_deg: Vector4 = Vector4(-30, 30, -25, 25), names: PackedStringArray = PackedStringArray()) -> Array[FlexibleGun]:
 	var out: Array[FlexibleGun] = []
 	var to_parent: Transform3D = parent.global_transform.affine_inverse()
-	for pre: String in prefixes:
+	for k: int in prefixes.size():
+		var pre: String = prefixes[k]
 		var ref: Node3D = model_root.find_child(pre + "_steel", true, false) as Node3D
 		if ref == null:
 			continue
 		var t: Transform3D = to_parent * ref.global_transform
 		var dir: Vector3 = (t.basis * Vector3.FORWARD).normalized()
-		var g: FlexibleGun = create(pre.replace("MG50_", "").replace("_Prop", "") + "Gun", t * PIVOT_IN_MODEL, dir, limits_deg)
+		var gun_name: String = names[k] if k < names.size() else pre.replace("MG50_", "").replace("_Prop", "") + "Gun"
+		var g: FlexibleGun = create(gun_name, t * PIVOT_IN_MODEL, dir, limits_deg)
 		parent.add_child(g)
 		out.append(g)
 		for mi: Node in model_root.find_children(pre + "_*", "MeshInstance3D", true, false):

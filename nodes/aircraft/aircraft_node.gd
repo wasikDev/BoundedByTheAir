@@ -22,6 +22,7 @@ const NOSE_GUN_PROPS: PackedStringArray = ["MG50_Port_Prop", "MG50_Starboard_Pro
 ## Kadłub R75: rekwizyty karabinów nosa (R69) i policzka (R70) -> FlexibleGun
 ## w ich miejscu; burt i ogona -> karabiny z danych wnętrza (gun_*).
 const R75_NOSE_GUN_PROPS: PackedStringArray = ["Prop", "R70_Boczny_Prop"]
+const R75_NOSE_GUN_NAMES: PackedStringArray = ["NoseGun", "CheekGun"]
 const R75_DATA_GUN_PROPS: PackedStringArray = ["R73_Rekwizyt_L_Prop_", "R73_Rekwizyt_P_Prop_", "R71_Ogon_L_Prop_",
 		"R71_Ogon_P_Prop_"]
 
@@ -96,7 +97,8 @@ func _ready() -> void:
 				# rekwizytów. Pod kadłubem: widać je też z zewnątrz.
 				guns = FlexibleGun.build_all(interior, fuselage)
 				fuselage.hide_props(R75_DATA_GUN_PROPS)
-				for g: FlexibleGun in FlexibleGun.replace_props(fuselage.model, fuselage, R75_NOSE_GUN_PROPS):
+				for g: FlexibleGun in FlexibleGun.replace_props(fuselage.model, fuselage, R75_NOSE_GUN_PROPS,
+						Vector4(-30, 30, -25, 25), R75_NOSE_GUN_NAMES):
 					guns.append(g)
 			else:
 				guns = FlexibleGun.build_all(interior, _interior_visual)
@@ -118,6 +120,11 @@ func _ready() -> void:
 							nose.show_in_nose.append(g)
 					else:
 						NavigatorStation.build(_interior_visual, aircraft_data.interior, aircraft_data.cockpit)
+				elif in_fuselage:
+					# Tarcze nawigatora są ułożone pod model nosa z #10 (przed
+					# czubkiem nosa R75): do czasu przeniesienia na tablicę R75 ukryte.
+					for n: Node in cockpit.find_children("nav_*", "Node3D", true, false):
+						(n as Node3D).visible = false
 				var model: Node = visual.get_node_or_null("Exterior/Model")
 				if model != null and not in_fuselage:
 					CockpitCabin.apply_exterior_cutaway(model)
