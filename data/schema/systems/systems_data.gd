@@ -75,6 +75,8 @@ func control_ids() -> Dictionary:
 		for l: FluidLinkData in f.links:
 			if l.control != &"":
 				out[l.control] = true
+			if l.set_control != &"":
+				out[l.set_control] = true
 	for d: DcNetworkData in dc_networks:
 		if d == null:
 			continue

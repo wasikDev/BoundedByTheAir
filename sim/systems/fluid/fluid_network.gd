@@ -191,16 +191,19 @@ func step(dt: float, env: SystemEnv, controls: SystemControls) -> void:
 		if f == null or f.value <= 0.0:
 			continue
 		var p_leak: float = nd.leak_pressure(rho, g)
-		if p_leak <= 0.0:
+		var gas: bool = data.is_gas()
+		# Ciecz wycieka tylko pod nadciśnieniem; do przewodu gazu pod
+		# podciśnieniem (ssanie żyroskopów) dziurą wpada powietrze.
+		if p_leak <= 0.0 and not gas:
 			continue
 		var gl: float
-		if data.is_gas():
-			var rho_node: float = rho * (p_leak + env.ambient_kpa) / SystemEnv.P_STD_KPA
+		if gas:
+			var rho_node: float = rho * (maxf(p_leak, 0.0) + env.ambient_kpa) / SystemEnv.P_STD_KPA
 			gl = 0.62 * f.value * 1e-3 * sqrt(2.0 * rho_node) / rho
 		else:
 			gl = FluidLink.orifice_conductance(f.value, rho)
 		var qg: Vector2 = FluidLink.sqrt_law(gl, p_leak)
-		_add_branch(ni, -1, qg, -1, true)
+		_add_branch(ni, -1, qg, -1, not gas)
 	# Pobory (stały przepływ, bez zależności od ciśnienia).
 	for ni: int in n:
 		if demand[ni] != 0.0:
@@ -279,8 +282,9 @@ func step(dt: float, env: SystemEnv, controls: SystemControls) -> void:
 			if dst < 0:
 				lost_l += amount
 		elif kind == -1:
-			nodes[src].leak_l_s = signed
-			lost_l += amount
+			nodes[_br_a[k]].leak_l_s = signed
+			if dst < 0:
+				lost_l += amount
 		else:
 			# Pobór: liczony jako zużycie, nie upływ (cofnij korektę otoczenia).
 			if dst < 0:
