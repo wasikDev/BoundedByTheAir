@@ -473,7 +473,7 @@ def main():
 
     with open(os.path.join(ROOT, "data/aircraft/testbox/interior.tres"), "w") as f:
         f.write(interior_tres())
-    load_steps = 14 + len(subs)
+    load_steps = 17 + len(subs)
     out = [f'[gd_resource type="Resource" script_class="AircraftData" load_steps={load_steps} format=3]', "",
            '[ext_resource type="Script" path="res://data/schema/aircraft_data.gd" id="1_ad"]',
            '[ext_resource type="Script" path="res://data/schema/surface_data.gd" id="2_sd"]',
@@ -487,7 +487,10 @@ def main():
            '[ext_resource type="Script" path="res://data/schema/tank_data.gd" id="10_tank"]',
            '[ext_resource type="Script" path="res://data/schema/point_mass_data.gd" id="11_pm"]',
            '[ext_resource type="Script" path="res://data/schema/gear_data.gd" id="12_gear"]',
-           '[ext_resource type="Resource" path="res://data/aircraft/testbox/cockpit.tres" id="13_cockpit"]', ""]
+           '[ext_resource type="Resource" path="res://data/aircraft/testbox/cockpit.tres" id="13_cockpit"]',
+           '[ext_resource type="Resource" path="res://data/aircraft/testbox/systems.tres" id="14_systems"]',
+           '[ext_resource type="Resource" path="res://data/aircraft/testbox/airframe.tres" id="15_airframe"]',
+           '[ext_resource type="Resource" path="res://data/aircraft/testbox/avionics.tres" id="16_avionics"]', ""]
     out += [s + "\n" for s in subs]
     out += ['[resource]', 'script = ExtResource("1_ad")', 'id = &"testbox"',
             'display_name = "Samolot testowy M1 (prostopadłościan ze skrzydłami)"',
@@ -501,6 +504,9 @@ def main():
             'engines = Array[ExtResource("3_ei")]([' + ", ".join('SubResource("%s")' % i for i in thr) + '])',
             'interior = ExtResource("6_int")',
             'cockpit = ExtResource("13_cockpit")',
+            'systems = ExtResource("14_systems")',
+            'airframe = ExtResource("15_airframe")',
+            'avionics = ExtResource("16_avionics")',
             'exterior_model = ExtResource("7_model")',
             'propeller_nodes = PackedStringArray("prop_1", "prop_2", "prop_3", "prop_4")',
             'source = "Samolot testowy M1 w skali B-17 (rozpiętość, powierzchnia, masa bojowa ok. 25 t). Bezwładność szacowana z rozkładu mas (skrzydło, silniki, kadłub). Generowane przez tools/gen_m1_data.py."',
