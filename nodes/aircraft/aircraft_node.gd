@@ -188,6 +188,7 @@ func _ready() -> void:
 					bomb_bay.add_exterior_meshes(fuselage.bay_cut_meshes())
 				else:
 					bomb_bay.set_exterior(visual.get_node_or_null("Exterior/Model"))
+		_build_electric_lights(visual)
 		if fm.airframe != null:
 			damage_view = DamageView.new()
 			damage_view.name = "DamageView"
@@ -231,6 +232,7 @@ func _physics_process(dt: float) -> void:
 	elif pilot_input != null:
 		fm.controls.copy_from(pilot_input)
 	_update_crew_masses()
+	_couple_stations()
 	if bomb_bay != null:
 		bomb_bay.step(dt)
 	fm.step(dt)
@@ -253,6 +255,7 @@ func _process(dt: float) -> void:
 	if bomb_bay != null:
 		bomb_bay.update_view(dt)
 	_update_guns(dt)
+	_update_electric_lights()
 	for i: int in mini(propellers.size(), fm.engines.size()):
 		var e: Powerplant = fm.engines[i]
 		var prop_rpm: float = e.rpm * e.prop.gear_ratio
@@ -378,3 +381,116 @@ func _find_origin() -> WorldOrigin:
 			return n as WorldOrigin
 		n = n.get_parent()
 	return null
+
+
+# --- stanowiska i instalacja elektryczna ------------------------------------
+
+## Odbiorniki instalacji 24 V obsługiwane ze stanowisk poza kokpitem:
+## silnik drzwi komory bombowej, napęd wieżyczek (włączany przez strzelca na
+## stanowisku), radiostacja WE (dynamotor odbiornika i nadajnika). Bez prądu
+## drzwi i wieżyczki stoją, a radiostacja milknie.
+const TURRET_LOADS: Dictionary = {
+	&"top_turret": [&"turret/top_power", &"elec/top_turret"],
+	&"ball_turret": [&"turret/ball_power", &"elec/ball_turret"],
+}
+
+
+func _couple_stations() -> void:
+	var sys: AircraftSystems = fm.systems
+	if sys == null:
+		return
+	var sc: SystemControls = sys.controls
+	if bomb_bay != null:
+		sc.set_value(&"bombbay/door_motor", 1.0 if bomb_bay.state.door_motor != 0 else 0.0)
+		bomb_bay.state.door_drive = _motor_drive(&"elec/bomb_door_motor")
+	for g: CrewWeapon in guns:
+		var t: PoweredTurret = g as PoweredTurret
+		if t == null or not TURRET_LOADS.has(t.station):
+			continue
+		var ids: Array = TURRET_LOADS[t.station]
+		sc.set_value(ids[0], 1.0 if _station_manned(t.station) else 0.0)
+		t.drive = _motor_drive(ids[1])
+	if radio_room != null:
+		var r: RadioSet = radio_room.radio
+		var dyn: bool = r.is_on(&"sw_dynamotor")
+		sc.set_value(&"radio/liaison_rx", 1.0 if dyn and r.is_on(&"sw_receiver") else 0.0)
+		sc.set_value(&"radio/liaison_tx", 1.0 if dyn and r.is_on(&"sw_liaison") else 0.0)
+		var bus: DcBus = sys.element(&"elec/radio") as DcBus
+		r.bus_powered = bus == null or bus.voltage >= RADIO_MIN_V
+
+
+## Dynamotory radiostacji odpadają poniżej ok. 20 V (HIST-TODO: AN 01-20EF-1).
+const RADIO_MIN_V: float = 20.0
+
+
+## Obroty silnika odbiornika 0..1 (1, gdy go nie ma w danych instalacji).
+func _motor_drive(path: StringName) -> float:
+	var m: DcLoad = fm.systems.element(path) as DcLoad if fm.systems != null else null
+	if m == null:
+		return 1.0
+	return clampf(m.speed, 0.0, 1.0)
+
+
+func _station_manned(st: StringName) -> bool:
+	if hull == null:
+		return false
+	for c: Node in hull.get_children():
+		var cm: CrewMember = c as CrewMember
+		if cm != null and cm.state == CrewMember.State.SEATED and cm.station_name() == String(st):
+			return true
+	return false
+
+
+var _panel_light: OmniLight3D
+var _landing_lights: Array[SpotLight3D] = []
+
+
+## Oświetlenie tablicy (lampy UV nad tablicą) i reflektory lądowania
+## w krawędzi natarcia między gondolami (HIST-TODO: położenie wg
+## AN 01-20EF-1). Świecą, gdy ich obwód ma prąd (elec/panel_lights,
+## elec/landing_lights z przełączników kokpitu).
+func _build_electric_lights(visual: Node3D) -> void:
+	if aircraft_data.cockpit != null and _interior_visual != null:
+		_panel_light = OmniLight3D.new()
+		_panel_light.name = "PanelLight"
+		_panel_light.light_color = Color(0.75, 0.7, 1.0)
+		_panel_light.omni_range = 1.4
+		_panel_light.light_energy = 0.0
+		_panel_light.shadow_enabled = false
+		var pc: Vector3 = aircraft_data.cockpit.panel_center
+		_panel_light.position = pc + Vector3(0.0, 0.35, 0.45)
+		_interior_visual.add_child(_panel_light)
+	if aircraft_data.engines.size() >= 4:
+		for pair: Vector2i in [Vector2i(0, 1), Vector2i(2, 3)]:
+			var a: Vector3 = aircraft_data.engines[pair.x].position
+			var b: Vector3 = aircraft_data.engines[pair.y].position
+			var l: SpotLight3D = SpotLight3D.new()
+			l.name = "LandingLightL" if pair.x == 0 else "LandingLightR"
+			l.position = 0.5 * (a + b) + Vector3(0.0, -0.3, -1.2)
+			l.rotation = Vector3(deg_to_rad(-8.0), 0.0, 0.0)
+			l.spot_range = 300.0
+			l.spot_angle = 12.0
+			l.light_energy = 0.0
+			l.visible = false
+			visual.add_child(l)
+			_landing_lights.append(l)
+
+
+func _update_electric_lights() -> void:
+	if fm.systems == null:
+		return
+	if _panel_light != null:
+		_panel_light.light_energy = 0.35 * _load_power(&"elec/instrument_lights")
+	var ll: float = _load_power(&"elec/landing_lights")
+	for l: SpotLight3D in _landing_lights:
+		l.visible = ll > 0.05
+		l.light_energy = 6.0 * ll
+
+
+## Zasilenie odbiornika rezystancyjnego 0..1 (napięcie / 28 V, do kwadratu
+## jak moc); 0, gdy obwód wyłączony albo bezpiecznik przepalony.
+func _load_power(path: StringName) -> float:
+	var ld: DcLoad = fm.systems.element(path) as DcLoad
+	if ld == null or not ld.connected:
+		return 0.0
+	return clampf(ld.voltage / 28.0, 0.0, 1.0) ** 2

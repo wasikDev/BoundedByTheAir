@@ -547,7 +547,11 @@ def main():
         defaults["fuel/shutoff_%d" % n] = 1.0
         defaults["fuel/booster_%d" % n] = 0.0
     defaults.update({"fuel/tokyo_L": 1.0, "fuel/tokyo_R": 1.0, "fuel/gauge_select": 0.0, "fuel/transfer_pump": 0.0,
-                     "elec/inverter_main": 1.0, "elec/inverter_spare": 0.0, "elec/apu": 0.0})
+                     "elec/inverter_main": 1.0, "elec/inverter_spare": 0.0, "elec/apu": 0.0,
+                     # Obwody z przełącznikami w kokpicie: położenie przełącznika
+                     # = stan obwodu od startu (inaczej przełącznik pokazuje 0
+                     # przy włączonym obwodzie).
+                     "elec/pitot_heat": 0.0, "elec/panel_lights": 1.0, "elec/landing_lights": 0.0})
     for n in ("1", "2", "3", "4"):
         defaults["fuel/xfer_from_" + n] = 0.0
         defaults["fuel/xfer_to_" + n] = 0.0

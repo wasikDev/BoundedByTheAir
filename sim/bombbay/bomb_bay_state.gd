@@ -49,6 +49,9 @@ var bombs: Array[Bomb] = []
 var doors: float = 0.0
 ## Kierunek napędu drzwi: +1 otwieranie, -1 zamykanie, 0 stoi.
 var door_motor: int = 0
+## Obroty silnika drzwi 0..1 z instalacji elektrycznej (bez prądu drzwi
+## stoją); 1 = bez instalacji (testy, samolot bez systems).
+var door_drive: float = 1.0
 var salvo_armed: bool = false
 var train_active: bool = false
 var _train_timer: float = 0.0
@@ -143,7 +146,7 @@ func toggle_pin(index: int) -> void:
 
 func step(dt: float) -> void:
 	if door_motor != 0:
-		doors = clampf(doors + door_motor * dt / DOOR_TIME_S, 0.0, 1.0)
+		doors = clampf(doors + door_motor * door_drive * dt / DOOR_TIME_S, 0.0, 1.0)
 		if (door_motor > 0 and doors >= 1.0) or (door_motor < 0 and doors <= 0.0):
 			door_motor = 0
 	if salvo_armed and doors_open():

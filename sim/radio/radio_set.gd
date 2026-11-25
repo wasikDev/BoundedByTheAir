@@ -155,8 +155,13 @@ func nudge(id: StringName, direction: int, knob_step: float = 0.01) -> bool:
 	return false
 
 
+## Szyna radiowa 24 V pod napięciem (AircraftNode._couple_stations);
+## true bez instalacji pokładowej.
+var bus_powered: bool = true
+
+
 func powered() -> bool:
-	return is_on(&"sw_dynamotor")
+	return is_on(&"sw_dynamotor") and bus_powered
 
 
 func receiver_on() -> bool:
