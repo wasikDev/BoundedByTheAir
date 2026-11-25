@@ -282,10 +282,14 @@ func _build_instrument(inst: InstrumentData) -> Array:
 				_label(root, _num(v / div), Vector3(sin(a), cos(a), 0.0) * 0.6 * r + Vector3(0, 0, 0.004), 0.27 * r)
 			nodes.append(_needle(root, r * 0.85, 0.09 * r, NEEDLE_COLOR))
 		InstrumentData.Style.WRAP:
-			var n: int = 12 if is_equal_approx(inst.per_rev[0], 12.0) else 10
-			for k: int in n:
-				var a2: float = TAU * k / n
-				_label(root, str(12 if n == 12 and k == 0 else k), Vector3(sin(a2), cos(a2), 0.0) * 0.62 * r + Vector3(0, 0, 0.004), 0.27 * r)
+			var texts: PackedStringArray = inst.dial_texts
+			if texts.is_empty():
+				var n: int = 12 if is_equal_approx(inst.per_rev[0], 12.0) else 10
+				for k: int in n:
+					texts.append(str(12 if n == 12 and k == 0 else k))
+			for k: int in texts.size():
+				var a2: float = TAU * k / texts.size()
+				_label(root, texts[k], Vector3(sin(a2), cos(a2), 0.0) * 0.62 * r + Vector3(0, 0, 0.004), 0.27 * r)
 			for j: int in inst.per_rev.size():
 				nodes.append(_needle(root, r * (0.85 - 0.3 * j), (0.08 + 0.05 * j) * r, NEEDLE_COLOR))
 		InstrumentData.Style.ATTITUDE:
@@ -346,7 +350,7 @@ func _marks_mesh(inst: InstrumentData) -> MeshInstance3D:
 	var st: SurfaceTool = SurfaceTool.new()
 	st.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var r: float = inst.radius_m
-	var n: int = 10 if inst.style != InstrumentData.Style.WRAP else 50
+	var n: int = 10 if inst.style != InstrumentData.Style.WRAP else (5 * inst.dial_texts.size() if not inst.dial_texts.is_empty() else 50)
 	for k: int in n + 1:
 		var a: float
 		if inst.style == InstrumentData.Style.WRAP:

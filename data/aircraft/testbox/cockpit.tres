@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CockpitData" load_steps=86 format=3]
+[gd_resource type="Resource" script_class="CockpitData" load_steps=96 format=3]
 
 [ext_resource type="Script" path="res://data/schema/cockpit_data.gd" id="1_cd"]
 [ext_resource type="Script" path="res://data/schema/instrument_data.gd" id="2_in"]
@@ -763,6 +763,181 @@ source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 red_from = 5.5
 facing = Vector3(0, 0, 1)
 
+[sub_resource type="Resource" id="I_nav_ias"]
+script = ExtResource("2_in")
+name = &"nav_ias"
+title = "MPH"
+style = 0
+reading = &"ias_mph"
+position = Vector3(-0.9192, -0.5388, -7.6495)
+radius_m = 0.0349
+min_value = 0
+max_value = 400
+angle_min_deg = -150
+angle_max_deg = 180
+labels = PackedFloat32Array(100, 200, 300)
+per_rev = PackedFloat32Array()
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+facing = Vector3(0.9302, 0.3671, 0)
+
+[sub_resource type="Resource" id="I_nav_alt"]
+script = ExtResource("2_in")
+name = &"nav_alt"
+title = "ALT"
+style = 1
+reading = &"alt_ft"
+position = Vector3(-0.9192, -0.5388, -7.7482)
+radius_m = 0.0299
+min_value = 0
+max_value = 1
+angle_min_deg = -135
+angle_max_deg = 135
+labels = PackedFloat32Array()
+per_rev = PackedFloat32Array(1000, 10000)
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+facing = Vector3(0.9302, 0.3671, 0)
+
+[sub_resource type="Resource" id="I_nav_compass"]
+script = ExtResource("2_in")
+name = &"nav_compass"
+title = "FLUXGATE"
+style = 1
+reading = &"heading_deg"
+position = Vector3(-0.8846, -0.6265, -7.6495)
+radius_m = 0.0349
+min_value = 0
+max_value = 1
+angle_min_deg = -135
+angle_max_deg = 135
+labels = PackedFloat32Array()
+per_rev = PackedFloat32Array(360)
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+dial_texts = PackedStringArray("N", "3", "6", "E", "12", "15", "S", "21", "24", "W", "30", "33")
+facing = Vector3(0.9302, 0.3671, 0)
+
+[sub_resource type="Resource" id="I_nav_adf"]
+script = ExtResource("2_in")
+name = &"nav_adf"
+title = "RADIO COMP"
+style = 0
+reading = &"adf_rel_deg"
+position = Vector3(-0.8846, -0.6265, -7.7482)
+radius_m = 0.0299
+min_value = -180
+max_value = 180
+angle_min_deg = -180
+angle_max_deg = 180
+labels = PackedFloat32Array(-90, 0, 90)
+per_rev = PackedFloat32Array()
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+facing = Vector3(0.9302, 0.3671, 0)
+
+[sub_resource type="Resource" id="I_nav_clock"]
+script = ExtResource("2_in")
+name = &"nav_clock"
+title = "CLOCK"
+style = 1
+reading = &"clock_h"
+position = Vector3(-0.8499, -0.7144, -7.6495)
+radius_m = 0.0316
+min_value = 0
+max_value = 1
+angle_min_deg = -135
+angle_max_deg = 135
+labels = PackedFloat32Array()
+per_rev = PackedFloat32Array(1, 12)
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+dial_texts = PackedStringArray("12", "1", "2", "3", "4", "5", "6", "7", "8", "9", "10", "11")
+facing = Vector3(0.9302, 0.3671, 0)
+
+[sub_resource type="Resource" id="I_nav_fat"]
+script = ExtResource("2_in")
+name = &"nav_fat"
+title = "AIR °C"
+style = 0
+reading = &"fat_c"
+position = Vector3(-0.8451, -0.7266, -7.856)
+radius_m = 0.0334
+min_value = -60
+max_value = 40
+angle_min_deg = -135
+angle_max_deg = 135
+labels = PackedFloat32Array(-60, -20, 20)
+per_rev = PackedFloat32Array()
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+facing = Vector3(0.9302, 0.3671, 0)
+
+[sub_resource type="Resource" id="I_nav_suction"]
+script = ExtResource("2_in")
+name = &"nav_suction"
+title = "SUCTION"
+style = 0
+reading = &"suction_inhg"
+position = Vector3(-0.8451, -0.7266, -7.9597)
+radius_m = 0.0334
+min_value = 0
+max_value = 10
+angle_min_deg = -135
+angle_max_deg = 135
+labels = PackedFloat32Array(0, 5, 10)
+per_rev = PackedFloat32Array()
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+red_from = 5.5
+facing = Vector3(0.9302, 0.3671, 0)
+
+[sub_resource type="Resource" id="I_nav_o2_psi"]
+script = ExtResource("2_in")
+name = &"nav_o2_psi"
+title = "O2 PSI"
+style = 0
+reading = &"oxygen_psi"
+position = Vector3(0.8636, -0.512, -8.2809)
+radius_m = 0.0402
+min_value = 0
+max_value = 500
+angle_min_deg = -135
+angle_max_deg = 135
+labels = PackedFloat32Array(0, 200, 400)
+per_rev = PackedFloat32Array()
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+facing = Vector3(-0.898, 0.44, 0)
+
+[sub_resource type="Resource" id="I_nav_o2_flow"]
+script = ExtResource("2_in")
+name = &"nav_o2_flow"
+title = "O2 FLOW"
+style = 4
+reading = &"o2_flow_lamp"
+position = Vector3(0.8636, -0.512, -8.2153)
+radius_m = 0.0078
+min_value = 0
+max_value = 1
+angle_min_deg = -135
+angle_max_deg = 135
+labels = PackedFloat32Array()
+per_rev = PackedFloat32Array()
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+facing = Vector3(-0.898, 0.44, 0)
+color = Color(1, 0.85, 0.3, 1)
+
+[sub_resource type="Resource" id="I_nav_magnetic"]
+script = ExtResource("2_in")
+name = &"nav_magnetic"
+title = "MAG"
+style = 1
+reading = &"mag_heading_deg"
+position = Vector3(-0.6958, -0.283, -7.2949)
+radius_m = 0.036
+min_value = 0
+max_value = 1
+angle_min_deg = -135
+angle_max_deg = 135
+labels = PackedFloat32Array()
+per_rev = PackedFloat32Array(360)
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+dial_texts = PackedStringArray("N", "3", "6", "E", "12", "15", "S", "21", "24", "W", "30", "33")
+facing = Vector3(0.8063, 0.5661, 0.1715)
+
 [sub_resource type="Resource" id="C_throttle_0"]
 script = ExtResource("3_cc")
 name = &"throttle_0"
@@ -1394,7 +1569,7 @@ source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [resource]
 script = ExtResource("1_cd")
-instruments = Array[ExtResource("2_in")]([SubResource("I_ias"), SubResource("I_attitude"), SubResource("I_altimeter"), SubResource("I_turn"), SubResource("I_heading"), SubResource("I_vsi"), SubResource("I_fuel"), SubResource("I_flaps"), SubResource("I_map_0"), SubResource("I_rpm_0"), SubResource("I_cht_0"), SubResource("I_oil_0"), SubResource("I_oil_psi_0"), SubResource("I_map_1"), SubResource("I_rpm_1"), SubResource("I_cht_1"), SubResource("I_oil_1"), SubResource("I_oil_psi_1"), SubResource("I_map_2"), SubResource("I_rpm_2"), SubResource("I_cht_2"), SubResource("I_oil_2"), SubResource("I_oil_psi_2"), SubResource("I_map_3"), SubResource("I_rpm_3"), SubResource("I_cht_3"), SubResource("I_oil_3"), SubResource("I_oil_psi_3"), SubResource("I_adf"), SubResource("I_clock"), SubResource("I_hyd"), SubResource("I_pdi"), SubResource("I_deicer"), SubResource("I_volts"), SubResource("I_oxy_psi_l"), SubResource("I_oxy_flow_l"), SubResource("I_carb_l"), SubResource("I_oxy_psi_r"), SubResource("I_oxy_flow_r"), SubResource("I_brake_r"), SubResource("I_gear_down"), SubResource("I_gear_moving"), SubResource("I_gear_up"), SubResource("I_fat"), SubResource("I_suction")])
+instruments = Array[ExtResource("2_in")]([SubResource("I_ias"), SubResource("I_attitude"), SubResource("I_altimeter"), SubResource("I_turn"), SubResource("I_heading"), SubResource("I_vsi"), SubResource("I_fuel"), SubResource("I_flaps"), SubResource("I_map_0"), SubResource("I_rpm_0"), SubResource("I_cht_0"), SubResource("I_oil_0"), SubResource("I_oil_psi_0"), SubResource("I_map_1"), SubResource("I_rpm_1"), SubResource("I_cht_1"), SubResource("I_oil_1"), SubResource("I_oil_psi_1"), SubResource("I_map_2"), SubResource("I_rpm_2"), SubResource("I_cht_2"), SubResource("I_oil_2"), SubResource("I_oil_psi_2"), SubResource("I_map_3"), SubResource("I_rpm_3"), SubResource("I_cht_3"), SubResource("I_oil_3"), SubResource("I_oil_psi_3"), SubResource("I_adf"), SubResource("I_clock"), SubResource("I_hyd"), SubResource("I_pdi"), SubResource("I_deicer"), SubResource("I_volts"), SubResource("I_oxy_psi_l"), SubResource("I_oxy_flow_l"), SubResource("I_carb_l"), SubResource("I_oxy_psi_r"), SubResource("I_oxy_flow_r"), SubResource("I_brake_r"), SubResource("I_gear_down"), SubResource("I_gear_moving"), SubResource("I_gear_up"), SubResource("I_fat"), SubResource("I_suction"), SubResource("I_nav_ias"), SubResource("I_nav_alt"), SubResource("I_nav_compass"), SubResource("I_nav_adf"), SubResource("I_nav_clock"), SubResource("I_nav_fat"), SubResource("I_nav_suction"), SubResource("I_nav_o2_psi"), SubResource("I_nav_o2_flow"), SubResource("I_nav_magnetic")])
 controls = Array[ExtResource("3_cc")]([SubResource("C_throttle_0"), SubResource("C_turbo_0"), SubResource("C_prop_0"), SubResource("C_mixture_0"), SubResource("C_throttle_1"), SubResource("C_turbo_1"), SubResource("C_prop_1"), SubResource("C_mixture_1"), SubResource("C_throttle_2"), SubResource("C_turbo_2"), SubResource("C_prop_2"), SubResource("C_mixture_2"), SubResource("C_throttle_3"), SubResource("C_turbo_3"), SubResource("C_prop_3"), SubResource("C_mixture_3"), SubResource("C_ignition_0"), SubResource("C_starter_0"), SubResource("C_cowl_0"), SubResource("C_feather_0"), SubResource("C_ignition_1"), SubResource("C_starter_1"), SubResource("C_cowl_1"), SubResource("C_feather_1"), SubResource("C_ignition_2"), SubResource("C_starter_2"), SubResource("C_cowl_2"), SubResource("C_feather_2"), SubResource("C_ignition_3"), SubResource("C_starter_3"), SubResource("C_cowl_3"), SubResource("C_feather_3"), SubResource("C_gear"), SubResource("C_flaps"), SubResource("C_parking_brake"), SubResource("C_tailwheel_lock"), SubResource("C_elevator_trim")])
 panel_center = Vector3(0, 0.48, -5.445)
 panel_size = Vector3(1.74, 0.57, 0.05)

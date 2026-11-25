@@ -216,7 +216,7 @@ def interior_tres():
     for side, sx in (("L", -1), ("R", 1)):
         add("flight_deck_side_" + side, (sx * 0.93, -0.66, -4.45), (0.04, 0.72, 1.94), DET, (0.25, 0.26, 0.16))
     # Regulatory tlenu przy stanowiskach (pomarańczowe panele ze zdjęć).
-    for n, pos in (("pilot", (-0.86, 0.05, -4.4)), ("copilot", (0.86, 0.05, -4.4)), ("waist_R", (0.98, -0.05, 5.5)), ("waist_L", (-0.98, -0.05, 8.5)), ("nose", (-0.62, -0.35, -6.0)),
+    for n, pos in (("pilot", (-0.86, 0.05, -4.4)), ("copilot", (0.86, 0.05, -4.4)), ("waist_R", (0.98, -0.05, 5.5)), ("waist_L", (-0.98, -0.05, 8.5)),
                    ("tail", (0.42, -0.05, 14.4))):
         add("oxygen_regulator_" + n, pos, (0.04, 0.16, 0.13), DET, (0.85, 0.45, 0.1))
     # Wieżyczka górna za pilotami: pierścień i kolumna (bez kolizji, przejście obok).
@@ -272,28 +272,9 @@ def interior_tres():
                 (0.62, 0.52, 0.3), (25, 0, 0))
         add("waist_gun_grip_" + side, (sg * 0.32, 0.32, zm), (0.06, 0.12, 0.16), DET)
         add("waist_gun_sight_" + side, (sg * 0.6, 0.43, zm), (0.03, 0.08, 0.03), DET)
-    # --- Nos: bombardier z celownikiem Norden i nawigator ---------------
-    add("nose_floor", (0, -1.25, -6.15), (1.3, 0.1, 1.6), S)
-    add("bombardier_seat", (0, -0.98, -6.42), (0.3, 0.06, 0.3), SEAT)
-    add("bombardier_seat_post", (0, -1.1, -6.42), (0.05, 0.2, 0.05), METAL)
-    add("norden_body", (0, -0.6, -6.78), (0.14, 0.2, 0.2), DET, (0.15, 0.15, 0.15))
-    add("norden_head", (0, -0.45, -6.75), (0.08, 0.1, 0.12), DET, (0.55, 0.55, 0.55))
-    add("norden_eyepiece", (0, -0.38, -6.66), (0.03, 0.05, 0.06), DET)
-    add("norden_stand", (0, -0.92, -6.8), (0.08, 0.6, 0.08), DET)
-    add("chin_turret_arm", (0.3, 0.05, -6.78), (0.03, 0.4, 0.03), DET)
-    add("chin_turret_yoke", (0.3, -0.16, -6.76), (0.2, 0.03, 0.04), DET)
-    add("bombardier_panel", (-0.48, -0.55, -6.45), (0.04, 0.25, 0.3), EQ)
-    for c in range(4):
-        add(f"bombardier_sw_{c}", (-0.455, -0.5, -6.55 + 0.06 * c), (0.02, 0.01, 0.01), DET, (0.7, 0.7, 0.68), (0, 0, -70))
-    add("nav_table", (-0.6, -0.5, -5.6), (0.32, 0.04, 0.45), WOOD)
-    add("nav_table_map", (-0.6, -0.475, -5.6), (0.26, 0.005, 0.3), DET, (0.86, 0.83, 0.72))
-    add("nav_seat", (-0.3, -0.98, -5.6), (0.28, 0.06, 0.28), SEAT)
-    add("nav_instruments", (-0.78, 0.05, -5.55), (0.04, 0.16, 0.3), EQ)
-    for c in range(3):
-        add(f"nav_dial_{c}", (-0.758, 0.05, -5.65 + 0.1 * c), (0.004, 0.06, 0.06), DET, (0.82, 0.8, 0.72))
-    for side, sg in (("L", -1), ("R", 1)):
-        add("cheek_gun_" + side, (sg * 0.6, -0.3, -6.0), (0.45, 0.07, 0.07), DET)
-        add("cheek_gun_grip_" + side, (sg * 0.36, -0.3, -6.0), (0.05, 0.1, 0.1), DET)
+    # --- Nos: model użytkownika (nodes/nose/nose_model.gd, B-17F Rev29)
+    # z fotelami, celownikiem, stołem i karabinami; tu tylko kolizja podłogi.
+    add("nose_floor", (0, -1.25, -7.2), (1.3, 0.1, 3.4), HID)
     # --- Ogon: strzelec ogonowy (klęczy), podwójne .50 -------------------
     add("tail_floor_1", (0, -0.8, 11.6), (1.2, 0.1, 3.1), S)
     add("tail_floor_2", (0, -0.67, 14.3), (0.9, 0.1, 2.2), S)
@@ -310,7 +291,6 @@ def interior_tres():
     add("tail_gun_sight_post", (0, 0.12, 15.45), (0.012, 0.1, 0.012), DET)
     add("tail_gun_sight_ring", (0, 0.2, 15.45), (0.07, 0.07, 0.006), DET)
     add("tail_glass_end", (0, -0.1, 15.92), (0.9, 0.9, 0.02), G)
-    add("nose_glass_tip", (0, -0.3, -7.07), (0.8, 1.4, 0.02), G)
 
     for d in det:
         boxes.append(d[:4])
@@ -319,9 +299,7 @@ def interior_tres():
 
     windows = [
         # Wiatrochron i okna boczne kokpitu: nodes/cockpit/cockpit_cabin.gd.
-        # Oszklenie nosa (trzy tafle) i okna policzkowe nawigatora.
-        (-7.05, -6.4, -125.0, -44.0), (-7.05, -6.4, -40.0, 40.0), (-7.05, -6.4, 44.0, 125.0),
-        (-6.15, -5.7, -105.0, -70.0), (-6.15, -5.7, 70.0, 105.0),
+        # Nos: model użytkownika (oszklenie i okna w modelu).
         # Ogon: oszklenie strzelca i okienka boczne.
         (15.3, 15.9, -55.0, 55.0), (14.55, 15.05, -85.0, -50.0), (14.55, 15.05, 50.0, 85.0),
         (-4.1, -3.3, -28.0, 28.0),  # kopuła wieżyczki górnej
@@ -334,7 +312,7 @@ def interior_tres():
     # Kabina pilotów ma własne ściany, dach i wiatrochron (cockpit_cabin.gd).
     # Przed tablicą poszycie nosa wznosi się ponad parapet wiatrochronu, więc
     # wierzch nosa rysuje kabina (spłaszczony pod parapetem).
-    hidden = [(-5.95, -5.42, -62.0, 62.0), (-5.42, -3.48, -132.0, 132.0),
+    hidden = [(-7.05, -5.65, -180.0, 180.0), (-5.65, -5.42, -62.0, 62.0), (-5.42, -3.48, -132.0, 132.0),
               # Pomieszczenie radiooperatora: ściany, wręgi i właz z modelu.
               (zmap(1.5), RADIO_REAR, -180.0, 180.0),
               # Komora bombowa: poszycie, wręgi i grodzie z modelu.
@@ -348,8 +326,9 @@ def interior_tres():
     NAN = float("nan")
     # Piloci w fotelach modelu kokpitu: oko ~0.95 m, ~0.2 m nad osłoną tablicy.
     # Radiooperator na fotelu modelu przy pulpicie (prawa burta), przodem do odbiornika.
+    # Bombardier i nawigator w fotelach modelu nosa (NoseModel, wysunięty o 1,2 m).
     st = [(-0.53, 0.23, -4.42), (0.53, 0.23, -4.42), (0.69, -0.35, 3.52),
-          (0.0, -0.8, -6.42), (-0.3, -0.8, -5.6), (0.0, -0.49, 14.85)]
+          (0.0, -0.7, -8.08), (-0.25, -0.69, -7.2), (0.0, -0.49, 14.85)]
     st_names = ["pilot", "copilot", "radio", "bombardier", "navigator", "tail"]
     st_titles = ["fotel pilota", "fotel drugiego pilota", "radiooperator",
                  "bombardier (właz do nosa)", "nawigator (właz do nosa)", "strzelec ogonowy (przejście do ogona)"]

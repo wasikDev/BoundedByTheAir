@@ -14,15 +14,16 @@ const NEEDLE_TAU_S: float = 0.4
 
 ## Nastawa wysokościomierza [inHg].
 var kollsman_inhg: float = 29.92
+## Zegar pokładowy: godzina startu misji [h] i czas od startu [s].
+var clock_start_h: float = 9.5
+var elapsed_s: float = 0.0
+## Radiolatarnia dla radiokompasu (pozycja w świecie, x/z) [m].
+## HIST-TODO: radiolatarnie z mapy misji; na razie jedna przy lotnisku.
+var beacon_x: float = 0.0
+var beacon_z: float = 0.0
+## Instalacja tlenowa (niskociśnieniowa, ok. 400 psi pełna) [psi].
+var oxygen_psi: float = 400.0
 var values: Dictionary = {}
-## Zegar pokładowy: godzina startu misji i upływ czasu symulacji.
-var clock_h: float = 9.5
-## Radiokompas: namiar geograficzny na radiolatarnię (HIST-TODO: stacje z misji).
-var beacon_bearing_deg: float = 0.0
-## Tlen (system niskociśnieniowy): ciśnienie butli i mrugacz przepływu.
-## HIST-TODO: zużycie wg liczby załogi i wysokości.
-var oxygen_psi: float = 425.0
-var _breath_t: float = 0.0
 var _initialized: bool = false
 
 
@@ -79,25 +80,45 @@ func step(dt: float, fm: FlightModel) -> void:
 		if i < fm.engines.size():
 			pump_rpm = maxf(pump_rpm, fm.engines[i].rpm)
 	_smooth(dt, &"suction_inhg", clampf(pump_rpm / 1000.0, 0.0, 1.0) * 4.0, NEEDLE_TAU_S)
-	# Zegar, radiokompas (namiar względny), hydraulika i napięcie instalacji.
-	clock_h = fposmod(clock_h + dt / 3600.0, 12.0)
-	values[&"clock_h"] = clock_h
-	values[&"adf_rel_deg"] = wrapf(beacon_bearing_deg - heading, -180.0, 180.0)
+	_navigator(dt, fm, heading, turn)
+	# Hydraulika, napięcie instalacji, przepływ tlenu pilotów, gaźnik.
 	var gen_rpm: float = 0.0
 	for e: Powerplant in fm.engines:
 		gen_rpm = maxf(gen_rpm, e.rpm)
 	_smooth(dt, &"hyd_psi", 800.0 if gen_rpm > 600.0 else 0.0, NEEDLE_TAU_S * 3.0)
 	_smooth(dt, &"volts", 28.0 if gen_rpm > 1000.0 else 24.0, NEEDLE_TAU_S)
-	# Tlen od 10 000 ft: ciśnienie powoli spada, mrugacz otwiera się z oddechem.
-	var on_oxygen: bool = alt_ft > 10000.0
-	if on_oxygen:
-		oxygen_psi = maxf(oxygen_psi - 0.02 * dt, 0.0)
-	_breath_t = fposmod(_breath_t + dt, 4.0)
-	values[&"oxygen_psi"] = oxygen_psi
-	_smooth(dt, &"oxy_flow", 1.0 if on_oxygen and oxygen_psi > 50.0 and _breath_t < 1.6 else 0.0, 0.15)
+	var on_oxygen: bool = values.get(&"alt_ft", 0.0) > 10000.0
+	_smooth(dt, &"oxy_flow", 1.0 if on_oxygen and oxygen_psi > 50.0 and fposmod(elapsed_s, 4.0) < 1.6 else 0.0, 0.15)
 	_smooth(dt, &"carb_air_c", values[&"fat_c"] + (15.0 if gen_rpm > 600.0 else 0.0), NEEDLE_TAU_S * 5.0)
 	values[&"boost"] = fm.controls.engines[0].boost if not fm.controls.engines.is_empty() else 0.0
 	_initialized = true
+
+
+## Przyrządy nawigatora: zegar, radiokompas (namiar względny na
+## radiolatarnię), kompas magnetyczny z bezwładnością i wahaniem w zakręcie,
+## tlen (spadek ciśnienia przy oddychaniu powyżej 10 000 ft, wskaźnik
+## przepływu A-12 mruga przy każdym wdechu).
+func _navigator(dt: float, fm: FlightModel, heading: float, turn: float) -> void:
+	elapsed_s += dt
+	values[&"clock_h"] = fposmod(clock_start_h + elapsed_s / 3600.0, 12.0)
+	var p: DVec3 = fm.state.position
+	var to_beacon: float = rad_to_deg(atan2(beacon_x - p.x, -(beacon_z - p.z)))
+	values[&"adf_rel_deg"] = wrapf(to_beacon - heading, -180.0, 180.0)
+	# Kompas magnetyczny: karta dogania kurs z opóźnieniem, w zakręcie
+	# wychyla się (błąd przechylenia) proporcjonalnie do prędkości zakrętu.
+	var mag_target: float = heading + clampf(turn, -2.0, 2.0) * 6.0
+	if not values.has(&"mag_heading_deg"):
+		values[&"mag_heading_deg"] = mag_target
+	var cur: float = values[&"mag_heading_deg"]
+	cur += wrapf(mag_target - cur, -180.0, 180.0) * clampf(dt / 1.2, 0.0, 1.0)
+	values[&"mag_heading_deg"] = fposmod(cur, 360.0)
+	var alt_ft: float = values.get(&"alt_ft", 0.0)
+	var on_oxygen: bool = alt_ft > 10000.0
+	if on_oxygen:
+		oxygen_psi = maxf(oxygen_psi - dt * 0.02, 0.0)
+	values[&"oxygen_psi"] = oxygen_psi
+	# Wdech co ~4 s; przepływ (mrugnięcie) przez ok. 1/3 cyklu.
+	values[&"o2_flow_lamp"] = 1.0 if on_oxygen and oxygen_psi > 0.0 and fposmod(elapsed_s, 4.0) < 1.4 else 0.0
 
 
 func get_value(key: StringName) -> float:

@@ -35,6 +35,9 @@ var cockpit: Cockpit
 var radio_room: RadioRoom
 var bomb_bay: BombBay
 var _crew_keys: Array[int] = []
+## Oko kamery gracza w układzie samolotu (ustawia PlayerCrewController);
+## NAN = brak widoku z wnętrza (np. widok z zewnątrz).
+var view_local: Vector3 = Vector3(NAN, NAN, NAN)
 
 
 
@@ -67,6 +70,15 @@ func _ready() -> void:
 				cockpit = Cockpit.new()
 				cockpit.build(aircraft_data.cockpit, aircraft_data.interior)
 				_interior_visual.add_child(cockpit)
+				if aircraft_data.interior.station_index(&"navigator") >= 0:
+					if NoseModel.exists():
+						var nose: NoseModel = NoseModel.build(_interior_visual)
+						var top: Node3D = cockpit.find_child("NoseTop", true, false) as Node3D
+						if top != null:
+							nose.hide_in_nose.append(top)
+						nose.show_in_nose.append(NavigatorStation.build(_interior_visual, aircraft_data.interior, aircraft_data.cockpit, true))
+					else:
+						NavigatorStation.build(_interior_visual, aircraft_data.interior, aircraft_data.cockpit)
 				var model: Node = visual.get_node_or_null("Exterior/Model")
 				if model != null:
 					CockpitCabin.apply_exterior_cutaway(model)
