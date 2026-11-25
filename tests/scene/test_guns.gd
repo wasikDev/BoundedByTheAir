@@ -227,3 +227,31 @@ func test_interior_details_hidden_from_outside() -> void:
 	assert_bool(red.visible).is_false()
 	_aircraft.fuselage.set_detail_visible(true)
 	assert_bool(red.visible).is_true()
+
+
+## Żaden karabin nie wisi w powietrzu: każdy ma mocowanie. Nos i policzek
+## (B-17F) obracają się w gnieździe kulowym w pleksi: kula leży na osi lufy
+## w każdym położeniu, komora zamka zostaje za szybą, wylot przed nią.
+## Ogon: kołyska na poprzeczce między burtami.
+func test_every_flexible_gun_is_mounted() -> void:
+	for n: String in ["WaistGunR", "WaistGunL", "RadioGun"]:
+		assert_object(_gun(n).find_child("Pintle", true, false)).override_failure_message("czop " + n).is_not_null()
+	var tail: FlexibleGun = _gun("TailGuns")
+	assert_int(tail.mount_kind).is_equal(FlexibleGun.MOUNT_CROSSBAR)
+	var bar: MeshInstance3D = tail.find_child("Crossbar", true, false) as MeshInstance3D
+	assert_object(bar).is_not_null()
+	assert_float((bar.mesh as BoxMesh).size.x).is_greater(0.5)
+	for n: String in ["NoseGun", "CheekGun"]:
+		var g: FlexibleGun = _gun(n)
+		assert_int(g.mount_kind).override_failure_message("gniazdo " + n).is_equal(FlexibleGun.MOUNT_SOCKET)
+		assert_object(g.find_child("SocketBall", true, false)).is_not_null()
+		assert_object(g.find_child("Pintle", true, false)).is_null()
+		for dir: Vector3 in [g.barrel_direction(), g.barrel_direction() + Vector3(0.3, 0.2, 0.0)]:
+			g.aim_direction(dir)
+			g.snap()
+			var m: Vector3 = g.muzzle_positions()[0]
+			var axis: Vector3 = g.barrel_direction().normalized()
+			# Środek kuli (czop) na prostej lufy, wylot ok. 0.3-0.7 m przed kulą.
+			var to_pivot: Vector3 = g.position - m
+			assert_float(to_pivot.cross(axis).length()).override_failure_message(n + ": kula poza osią lufy").is_less(0.01)
+			assert_float(-to_pivot.dot(axis)).is_between(0.25, 0.75)

@@ -49,6 +49,11 @@ enum BoxKind { STRUCTURE, CATWALK, HANDHOLD, SEAT, GLASS, HIDDEN, PADDING, WOOD,
 @export var gun_feed_points: PackedVector3Array = PackedVector3Array()
 ## Długość karabinu [m] (1.45 = .50 AN/M2, 1.0 = .30); brak = 1.45.
 @export var gun_length_m: PackedFloat32Array = PackedFloat32Array()
+## Mocowanie karabinu: x = rodzaj (FlexibleGun.MOUNT_*: 0 czop z widełkami,
+## 1 gniazdo kulowe w oszkleniu, 2 poprzeczka od burty do burty), y = wymiar
+## (gniazdo: odległość od komory zamka do kuli wzdłuż lufy; poprzeczka:
+## połowa szerokości). Brak wpisu = czop.
+@export var gun_mounts: PackedVector2Array = PackedVector2Array()
 ## Przekrój poszycia (superelipsa) w punktach wzdłuż osi z: środek w pionie,
 ## półszerokość i półwysokość [m]; między punktami interpolacja liniowa.
 @export var shell_z: PackedFloat32Array = PackedFloat32Array()
@@ -117,6 +122,10 @@ func validate() -> PackedStringArray:
 
 func gun_feed(i: int) -> Vector3:
 	return gun_feed_points[i] if i < gun_feed_points.size() else Vector3(NAN, 0.0, 0.0)
+
+
+func gun_mount(i: int) -> Vector2:
+	return gun_mounts[i] if i < gun_mounts.size() else Vector2.ZERO
 
 
 func gun_length(i: int) -> float:
