@@ -188,14 +188,24 @@ def tail_skin():
 
 
 # Kadłub: sekcje (strefa, z0, z1, półszerokość, góra, dół, materiał boków).
+# Granice wg kadłuba użytkownika R75 (gen_m1_data.py: grodzie S4 -1.13,
+# S5 1.78, radio/burty 3.555, koniec części burtowej 8.8).
 FUSELAGE = [
     ("nose", -7.2, -5.9, 0.85, 0.55, -0.9, PLEXI),
-    ("cockpit", -5.9, -3.6, 1.05, 1.3, -1.25, DURAL),
-    ("bomb_bay", -3.6, 2.4, 1.1, 1.35, -1.35, DURAL),
-    ("radio_room", 2.4, 5.0, 1.1, 1.3, -1.3, DURAL),
-    ("waist", 5.0, 10.0, 1.05, 1.15, -1.15, DURAL),
-    ("tail", 10.0, 15.6, 0.6, 0.6, -0.75, DURAL),
+    ("cockpit", -5.9, -1.13, 1.15, 1.35, -1.25, DURAL),
+    ("bomb_bay", -1.13, 1.78, 1.25, 1.4, -1.35, DURAL),
+    ("radio_room", 1.78, 3.555, 1.2, 1.3, -1.3, DURAL),
+    ("waist", 3.555, 8.8, 1.1, 1.1, -1.1, DURAL),
+    ("tail", 8.8, 15.6, 0.6, 0.6, -0.75, DURAL),
 ]
+# Kokpit w kadłubie R75 przesunięty względem dawnego układu (CockpitModel
+# na tablicy R75): wiatrochron, pancerz foteli, kolumny sterów i przewody
+# pitota przesuwane o ten wektor.
+COCKPIT_SHIFT = (0.0, -0.045, 1.985)
+
+
+def cs(p):
+    return tuple(a + b for a, b in zip(p, COCKPIT_SHIFT))
 
 
 def fuselage_skin():
@@ -219,12 +229,12 @@ def fuselage_skin():
     out.append(Obj("SkinPanelData", id=SN("nose_front"), center=(0.0, -0.2, -7.25), normal=(0.0, 0.0, -1.0),
                    u_axis=(1.0, 0.0, 0.0), size=V2((1.5, 1.3)), material=PLEXI, thickness_mm=6.0, zone=SN("nose"), tear_n=5000.0))
     for sx, sname in ((-1.0, "L"), (1.0, "R")):
-        out.append(Obj("SkinPanelData", id=SN("windshield_%s" % sname), center=(sx * 0.45, 1.05, -5.85),
+        out.append(Obj("SkinPanelData", id=SN("windshield_%s" % sname), center=cs((sx * 0.45, 1.05, -5.85)),
                        normal=norm((0.0, 0.55, -1.0)), u_axis=(1.0, 0.0, 0.0), size=V2((0.85, 0.6)), material=GLASS,
                        thickness_mm=8.0, zone=SN("cockpit"), tear_n=8000.0))
     # Pancerz za fotelami pilotów (HIST-TODO: grubość, kształt B-17F).
     for sx, sname in ((-1.0, "L"), (1.0, "R")):
-        out.append(Obj("SkinPanelData", id=SN("armor_seat_%s" % sname), center=(sx * 0.45, 0.2, -4.55),
+        out.append(Obj("SkinPanelData", id=SN("armor_seat_%s" % sname), center=cs((sx * 0.45, 0.2, -4.55)),
                        normal=(0.0, 0.0, 1.0), u_axis=(1.0, 0.0, 0.0), size=V2((0.55, 0.85)), material=ARMOR,
                        thickness_mm=9.5, zone=SN("cockpit"), tear_n=1.0e9))
     return out
@@ -285,7 +295,7 @@ def tail_members():
 
 
 def cable_route(start, end_points, dx=0.0):
-    pts = [add(start, (dx, 0.0, 0.0)), add((0.0, -0.9, -4.6), (dx, 0.0, 0.0))]
+    pts = [add(start, (dx, 0.0, 0.0)), add(cs((0.0, -0.9, -4.6)), (dx, 0.0, 0.0))]
     pts += [add(p, (dx, 0.0, 0.0)) for p in end_points]
     return PV3(pts)
 
@@ -297,20 +307,20 @@ def channels():
     ail_r = [(1.1, -0.2, 2.0), (7.9, 0.45, 2.0), (12.5, 0.85, 1.4)]
     out.append(Obj("ControlChannelData", id=SN("aileron"), kind=AILERON,
                    surfaces=PSA(["wing_L3", "wing_L4", "wing_R3", "wing_R4"]),
-                   run_pos=cable_route((-0.45, -0.3, -5.25), ail_l, 0.03), run_neg=cable_route((-0.45, -0.3, -5.25), ail_r, -0.03),
+                   run_pos=cable_route(cs((-0.45, -0.3, -5.25)), ail_l, 0.03), run_neg=cable_route(cs((-0.45, -0.3, -5.25)), ail_r, -0.03),
                    tab=SN("aileron_tab"), ch_alpha=-0.0025, ch_delta=-0.0055, ch_tab=-0.0035, chord_m=0.85, area_m2=3.4,
                    hinge_points=PV3([(-10.0, 0.8, 2.1), (-13.5, 1.05, 1.6), (10.0, 0.8, 2.1), (13.5, 1.05, 1.6)]),
                    force_per_nm=0.03))
     tail_run = [(0.0, -0.95, 2.0), (0.0, -0.8, 8.0), (0.0, -0.3, 11.5)]
     out.append(Obj("ControlChannelData", id=SN("elevator"), kind=ELEVATOR, surfaces=PSA(["htail_L", "htail_R"]),
-                   run_pos=cable_route((-0.45, -0.3, -5.25), tail_run, 0.05),
-                   run_neg=cable_route((-0.45, -0.3, -5.25), tail_run, -0.05),
+                   run_pos=cable_route(cs((-0.45, -0.3, -5.25)), tail_run, 0.05),
+                   run_neg=cable_route(cs((-0.45, -0.3, -5.25)), tail_run, -0.05),
                    tab=SN("elevator_tab"), ch_alpha=-0.003, ch_delta=-0.006, ch_tab=-0.004, chord_m=0.95, area_m2=6.3,
                    hinge_points=PV3([(-2.5, 0.6, 11.9), (2.5, 0.6, 11.9)]), force_per_nm=0.015))
     rud_run = [(0.0, -0.95, 2.0), (0.0, -0.6, 8.0), (0.0, 1.0, 12.4)]
     out.append(Obj("ControlChannelData", id=SN("rudder"), kind=RUDDER, surfaces=PSA(["vtail"]),
-                   run_pos=cable_route((-0.45, -0.9, -5.3), rud_run, 0.08),
-                   run_neg=cable_route((-0.45, -0.9, -5.3), rud_run, -0.08),
+                   run_pos=cable_route(cs((-0.45, -0.9, -5.3)), rud_run, 0.08),
+                   run_neg=cable_route(cs((-0.45, -0.9, -5.3)), rud_run, -0.08),
                    tab=SN("rudder_tab"), ch_alpha=-0.003, ch_delta=-0.006, ch_tab=-0.004, chord_m=1.4, area_m2=5.6,
                    hinge_points=PV3([(0.0, 1.5, 12.5), (0.0, 3.5, 12.9)]), force_per_nm=0.02))
     # Klapki trymu: koła trymu przy postumencie, linki do sterów.
@@ -348,9 +358,9 @@ def avionics():
     return Obj("AvionicsData",
                pitot_position=(-0.95, -0.55, -6.9),
                static_positions=PV3([(-1.0, 0.05, -6.2), (1.0, 0.05, -6.2)]),
-               pitot_line_route=PV3([(-0.95, -0.55, -6.9), (-0.7, -0.3, -6.2), (-0.45, 0.25, -5.5)]),
-               static_line_route=PV3([(-1.0, 0.05, -6.2), (-0.6, 0.1, -5.8), (-0.45, 0.25, -5.5)]),
-               vacuum_line_route=PV3([(-3.16, -0.4, -3.0), (-0.6, 0.1, -4.9), (-0.4, 0.3, -5.45), (0.6, 0.1, -4.9), (3.16, -0.4, -3.0)]),
+               pitot_line_route=PV3([(-0.95, -0.55, -6.9), (-0.7, -0.3, -6.2), cs((-0.45, 0.25, -5.5))]),
+               static_line_route=PV3([(-1.0, 0.05, -6.2), (-0.6, 0.1, -5.8), cs((-0.45, 0.25, -5.5))]),
+               vacuum_line_route=PV3([(-3.16, -0.4, -3.0), cs((-0.6, 0.1, -4.9)), cs((-0.4, 0.3, -5.45)), cs((0.6, 0.1, -4.9)), (3.16, -0.4, -3.0)]),
                source="Awionika B-17F (docs/AIRFRAME.md), generowana przez tools/gen_airframe_data.py.",
                hist_todo=PSA(["położenie głowicy Pitota i portów statycznych B-17F", "które żyroskopy są pneumatyczne (zakrętomierz)",
                               "czasy rozpędzania/wybiegu żyroskopów AN 5735/5736", "granice wywrócenia horyzontu"]))

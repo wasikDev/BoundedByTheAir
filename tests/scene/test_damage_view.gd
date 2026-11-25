@@ -18,8 +18,10 @@ func before_test() -> void:
 
 func _hole_counts() -> int:
 	var total: int = 0
-	var model: Node = _aircraft.get_node("Visual/Exterior/Model")
-	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
+	var meshes: Array[Node] = _aircraft.get_node("Visual/Exterior/Model").find_children("*", "MeshInstance3D", true, false)
+	if _aircraft.fuselage != null:
+		meshes.append(_aircraft.fuselage.skin)
+	for n: Node in meshes:
 		var mi: MeshInstance3D = n as MeshInstance3D
 		for s: int in mi.mesh.get_surface_count():
 			var m: ShaderMaterial = mi.get_surface_override_material(s) as ShaderMaterial

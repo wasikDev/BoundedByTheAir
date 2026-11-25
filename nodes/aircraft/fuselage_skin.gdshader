@@ -23,10 +23,20 @@ uniform float bay_y_max = -1.0;
 uniform float bay_z_front = -1.05;
 uniform float bay_z_rear = 1.72;
 
+// Uszkodzenia poszycia (DamageView, docs/AIRFRAME.md §6), jak w
+// exterior_cutaway.gdshader: punkty w układzie TEJ siatki (VERTEX).
+const int MAX_HOLES = 48;
+uniform int hole_count = 0;
+uniform vec4 holes[MAX_HOLES];
+uniform vec4 hole_n[MAX_HOLES];
+uniform vec4 hole_s[MAX_HOLES];
+
 varying vec3 hull_pos;
+varying vec3 local_pos;
 varying vec3 radial_view;
 
 void vertex() {
+	local_pos = VERTEX;
 	hull_pos = VERTEX + offset;
 	vec3 radial = vec3(hull_pos.x, hull_pos.y - axis_y, 0.0);
 	radial_view = (MODELVIEW_MATRIX * vec4(radial, 0.0)).xyz;
@@ -45,13 +55,47 @@ void fragment() {
 		n = -n;
 	}
 	NORMAL = n;
-	if (outside) {
-		ALBEDO = outside_albedo.rgb;
-		METALLIC = outside_metallic;
-		ROUGHNESS = outside_roughness;
-	} else {
-		ALBEDO = inside_albedo.rgb;
-		METALLIC = 0.0;
-		ROUGHNESS = inside_roughness;
+	vec3 col = outside ? outside_albedo.rgb : inside_albedo.rgb;
+	float met = outside ? outside_metallic : 0.0;
+	float rough = outside ? outside_roughness : inside_roughness;
+	for (int i = 0; i < hole_count; i++) {
+		vec3 d = local_pos - holes[i].xyz;
+		vec3 hn = hole_n[i].xyz;
+		float dn = dot(d, hn);
+		float r = holes[i].w;
+		if (abs(dn) > max(r * 2.5, 0.06)) {
+			continue;
+		}
+		vec3 dp = d - dn * hn;
+		float len = length(dp);
+		if (len > r * 4.0) {
+			continue;
+		}
+		vec3 t1 = normalize(cross(hn, abs(hn.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+		vec3 t2 = cross(hn, t1);
+		float a = atan(dot(dp, t2), dot(dp, t1));
+		float sd = hole_s[i].x;
+		float jag = 0.75 + 0.15 * sin(5.0 * a + sd) + 0.1 * sin(11.0 * a + 2.3 * sd) + 0.06 * sin(23.0 * a + 4.1 * sd);
+		float rj = r * jag;
+		if (len < rj) {
+			discard;
+		}
+		// Goła krawędź blachy (z obu stron), na zewnątrz płatki i zdarta farba.
+		float petal = hole_s[i].y > 0.5 ? max(0.0, sin(7.0 * a + sd * 3.0)) * 0.6 : 0.0;
+		if (len < rj * (1.4 + petal)) {
+			col = mix(vec3(0.85, 0.85, 0.83), vec3(0.35, 0.35, 0.34), (len - rj) / (rj * (0.4 + petal)));
+			met = 0.95;
+			rough = 0.3;
+		} else if (outside && len < rj * 2.1) {
+			col = mix(col, vec3(0.75, 0.76, 0.74), 0.6 * (1.0 - (len - rj * 1.4) / (rj * 0.7)));
+		}
+		if (hole_n[i].w > 0.5) {
+			float k = 1.0 - smoothstep(rj, r * 4.0, len * (0.85 + 0.15 * sin(a * 6.0 + sd)));
+			col *= 1.0 - 0.85 * k;
+			rough = mix(rough, 0.95, k);
+		}
 	}
+	ALBEDO = col;
+	METALLIC = met;
+	ROUGHNESS = rough;
 }
