@@ -19,6 +19,11 @@ signal stepped
 ## Karabiny-rekwizyty w modelu nosa użytkownika (NoseModel), zastępowane
 ## ruchomymi FlexibleGun.
 const NOSE_GUN_PROPS: PackedStringArray = ["MG50_Port_Prop", "MG50_Starboard_Prop"]
+## Kadłub R75: rekwizyty karabinów nosa (R69) i policzka (R70) -> FlexibleGun
+## w ich miejscu; burt i ogona -> karabiny z danych wnętrza (gun_*).
+const R75_NOSE_GUN_PROPS: PackedStringArray = ["Prop", "R70_Boczny_Prop"]
+const R75_DATA_GUN_PROPS: PackedStringArray = ["R73_Rekwizyt_L_Prop_", "R73_Rekwizyt_P_Prop_", "R71_Ogon_L_Prop_",
+		"R71_Ogon_P_Prop_"]
 
 var fm: FlightModel
 var autopilot: TestAutopilot = TestAutopilot.new()
@@ -44,6 +49,8 @@ var guns: Array[FlexibleGun] = []
 var damage_view: DamageView
 ## Efekty: ogień, dym, wycieki, smugi, lufy (nodes/fx).
 var fx: AircraftFx
+## Kadłub ze stanowiskami (model użytkownika), jeśli jest w danych wnętrza.
+var fuselage: FuselageModel
 var _crew_keys: Array[int] = []
 ## Oko kamery gracza w układzie samolotu (ustawia PlayerCrewController);
 ## NAN = brak widoku z wnętrza (np. widok z zewnątrz).
@@ -74,14 +81,31 @@ func _ready() -> void:
 		add_child(visual)
 		propellers = ExteriorBuilder.build(aircraft_data, visual)
 		if aircraft_data.interior != null:
-			InteriorBuilder.build_visual(aircraft_data.interior, visual)
+			var interior: InteriorData = aircraft_data.interior
+			InteriorBuilder.build_visual(interior, visual)
 			_interior_visual = visual.get_node("Interior") as Node3D
-			guns = FlexibleGun.build_all(aircraft_data.interior, _interior_visual)
+			var in_fuselage: bool = FuselageModel.available(interior.fuselage_model_path)
+			if in_fuselage:
+				# Pod "Visual": bryła kadłuba widoczna też z zewnątrz.
+				fuselage = FuselageModel.new()
+				visual.add_child(fuselage)
+				fuselage.build(interior.fuselage_model_path, aircraft_data.cockpit != null,
+						ResourceLoader.exists(interior.radio_model_path))
+				# Karabiny-rekwizyty R75 zastępują ruchome FlexibleGun: burty i ogon
+				# z danych wnętrza (stanowiska strzelców), nos i policzek w miejscu
+				# rekwizytów. Pod kadłubem: widać je też z zewnątrz.
+				guns = FlexibleGun.build_all(interior, fuselage)
+				fuselage.hide_props(R75_DATA_GUN_PROPS)
+				for g: FlexibleGun in FlexibleGun.replace_props(fuselage.model, fuselage, R75_NOSE_GUN_PROPS):
+					guns.append(g)
+			else:
+				guns = FlexibleGun.build_all(interior, _interior_visual)
 			if aircraft_data.cockpit != null:
 				cockpit = Cockpit.new()
-				cockpit.build(aircraft_data.cockpit, aircraft_data.interior)
+				cockpit.build(aircraft_data.cockpit, interior)
 				_interior_visual.add_child(cockpit)
-				if aircraft_data.interior.station_index(&"navigator") >= 0:
+				# Kadłub R75 ma własny nos ze stanowiskami: bez modelu nosa z #10.
+				if not in_fuselage and aircraft_data.interior.station_index(&"navigator") >= 0:
 					if NoseModel.exists():
 						var nose: NoseModel = NoseModel.build(_interior_visual)
 						var top: Node3D = cockpit.find_child("NoseTop", true, false) as Node3D
@@ -95,25 +119,29 @@ func _ready() -> void:
 					else:
 						NavigatorStation.build(_interior_visual, aircraft_data.interior, aircraft_data.cockpit)
 				var model: Node = visual.get_node_or_null("Exterior/Model")
-				if model != null:
+				if model != null and not in_fuselage:
 					CockpitCabin.apply_exterior_cutaway(model)
-			var radio_path: String = aircraft_data.interior.radio_model_path
+			var radio_path: String = interior.radio_model_path
 			if radio_path != "" and ResourceLoader.exists(radio_path):
 				radio_room = RadioRoom.new()
 				_interior_visual.add_child(radio_room)
-				radio_room.build(radio_path)
+				radio_room.build(radio_path, in_fuselage)
 				# B-17F: właz w dachu radia otwarty, z karabinem .30 (bez szyby).
 				var hatch: Node = radio_room.find_child("HatchGlass", true, false)
 				if hatch != null and _has_gun(&"RadioGun"):
 					(hatch as Node3D).visible = false
-			var bay_path: String = aircraft_data.interior.bombbay_model_path
+			var bay_path: String = interior.bombbay_model_path
 			if bay_path != "" and ResourceLoader.exists(bay_path):
 				# Pod "Visual", nie pod wnętrzem: drzwi widać też z zewnątrz.
 				bomb_bay = BombBay.new()
 				bomb_bay.aircraft = self
 				visual.add_child(bomb_bay)
-				bomb_bay.build(bay_path)
-				bomb_bay.set_exterior(visual.get_node_or_null("Exterior/Model"))
+				bomb_bay.build(bay_path, in_fuselage)
+				if in_fuselage:
+					bomb_bay.set_exterior(null)
+					bomb_bay.add_exterior_meshes(fuselage.bay_cut_meshes())
+				else:
+					bomb_bay.set_exterior(visual.get_node_or_null("Exterior/Model"))
 		if fm.airframe != null:
 			damage_view = DamageView.new()
 			damage_view.name = "DamageView"
@@ -209,6 +237,8 @@ func point_velocity(global_pos: Vector3) -> Vector3:
 func set_interior_visible(on: bool) -> void:
 	if _interior_visual != null:
 		_interior_visual.visible = on
+	if fuselage != null:
+		fuselage.set_detail_visible(on)
 	if bomb_bay != null and bomb_bay.model != null:
 		bomb_bay.model.visible = on or not bomb_bay.state.doors_closed()
 

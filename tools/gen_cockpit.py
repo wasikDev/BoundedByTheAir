@@ -8,7 +8,7 @@ Uruchom z katalogu repo: python3 tools/gen_cockpit.py
 import os
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
-PANEL_Z = -5.44
+PANEL_Z = -3.455
 # Tablica podniesiona do wysokości oczu pilota (oko ~0.98 m, górna krawędź
 # tablicy ~0.72 m w układzie samolotu); współrzędne y poniżej są względem
 # dawnego środka tablicy, przesunięcie dodaje PANEL_DY.
@@ -67,9 +67,10 @@ LEVER, TOGGLE, BUTTON, KNOB, ROCKER = 0, 1, 2, 3, 4
 # Układ na modelu kokpitu użytkownika (assets/models/b17g/cockpit/b17g_cockpit.glb):
 # przyrządy w miejscach tarcz modelu, dźwignie w miejscach dźwigni modelu.
 # Współrzędne w jednostkach modelu, M() przelicza na układ samolotu
-# (jak CockpitModel.to_aircraft: skala 0.65, przesunięcie (0, -0.30, -4.4375)).
+# (jak CockpitModel.to_aircraft: skala 0.65, przesunięcie (0, -0.345, -2.4525):
+# tablica modelu na płycie tablicy kadłuba R75, z = -3.45).
 MODEL_PATH = "res://assets/models/b17g/cockpit/b17g_cockpit.glb"
-MS, MOFF = 0.65, (0.0, -0.30, -4.4375)
+MS, MOFF = 0.65, (0.0, -0.345, -2.4525)
 GAUGE_Z = -1.497   # tuż przed szkłem tarcz modelu (z = -1.503)
 
 
@@ -246,7 +247,7 @@ ctrl("flaps", "KLAPY", ROCKER, "flaps", M(0.85, ROW), rate=0.07, color=(0.6, 0.6
 ctrl("parking_brake", "POSTOJ.", TOGGLE, "parking_brake", M(-0.45, 1.50), color=(0.6, 0.1, 0.1))
 ctrl("tailwheel_lock", "KÓŁKO", TOGGLE, "tailwheel_lock", M(-0.38, 1.50))
 ctrl("elevator_trim", "TRYM SW", KNOB, "elevator_trim", M(-0.27, 0.62, -0.30), lo=-1, hi=1, color=(0.08, 0.08, 0.08), r=0.06)
-Q_TOP, Q_Z = 0.40, -5.26
+Q_TOP, Q_Z = 0.355, -3.275
 
 load_steps = 4 + len(subs)
 out = [f'[gd_resource type="Resource" script_class="CockpitData" load_steps={load_steps} format=3]', "",

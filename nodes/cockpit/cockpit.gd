@@ -40,9 +40,12 @@ func build(p_data: CockpitData, interior: InteriorData = null) -> void:
 	if data.model_path != "" and ResourceLoader.exists(data.model_path):
 		# Model użytkownika: kabina, tablica, pulpit i wolanty z modelu,
 		# szyby i dach domyka CockpitClosure; ruchome części z modelu.
+		# W kadłubie użytkownika (InteriorData.fuselage_model_path) kabinę,
+		# szyby i dach ma kadłub: z modelu i domknięcia tylko wyposażenie.
+		var in_fuselage: bool = interior != null and interior.fuselage_model_path != ""
 		model = CockpitModel.new()
-		model.build(self)
-		CockpitClosure.build(self, interior)
+		model.build(self, in_fuselage)
+		CockpitClosure.build(self, interior, in_fuselage)
 		for k: int in model.yokes.size():
 			_yokes.append([model.yokes[k][0], model.yokes[k][1], model.pedals[2 * k], model.pedals[2 * k + 1], 0.0])
 	else:

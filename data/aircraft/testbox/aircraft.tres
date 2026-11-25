@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="AircraftData" load_steps=75 format=3]
+[gd_resource type="Resource" script_class="AircraftData" load_steps=72 format=3]
 
 [ext_resource type="Script" path="res://data/schema/aircraft_data.gd" id="1_ad"]
 [ext_resource type="Script" path="res://data/schema/surface_data.gd" id="2_sd"]
@@ -6,16 +6,13 @@
 [ext_resource type="Resource" path="res://data/airfoils/generic_wing.tres" id="4_wing"]
 [ext_resource type="Resource" path="res://data/airfoils/generic_tail.tres" id="5_tail"]
 [ext_resource type="Resource" path="res://data/aircraft/testbox/interior.tres" id="6_int"]
-[ext_resource type="PackedScene" path="res://assets/models/b17g/b17g_exterior.glb" id="7_model"]
+[ext_resource type="PackedScene" path="res://assets/models/b17g/b17g_wings.glb" id="7_model"]
 [ext_resource type="Resource" path="res://data/engines/r1820_97.tres" id="8_eng"]
 [ext_resource type="Resource" path="res://data/propellers/hs_23e50.tres" id="9_prop"]
 [ext_resource type="Script" path="res://data/schema/tank_data.gd" id="10_tank"]
 [ext_resource type="Script" path="res://data/schema/point_mass_data.gd" id="11_pm"]
 [ext_resource type="Script" path="res://data/schema/gear_data.gd" id="12_gear"]
 [ext_resource type="Resource" path="res://data/aircraft/testbox/cockpit.tres" id="13_cockpit"]
-[ext_resource type="Resource" path="res://data/aircraft/testbox/systems.tres" id="14_systems"]
-[ext_resource type="Resource" path="res://data/aircraft/testbox/airframe.tres" id="15_airframe"]
-[ext_resource type="Resource" path="res://data/aircraft/testbox/avionics.tres" id="16_avionics"]
 
 [sub_resource type="Resource" id="Surface_wing_L1"]
 script = ExtResource("2_sd")
@@ -816,9 +813,6 @@ surfaces = Array[ExtResource("2_sd")]([SubResource("Surface_wing_L1"), SubResour
 engines = Array[ExtResource("3_ei")]([SubResource("Engine_1"), SubResource("Engine_2"), SubResource("Engine_3"), SubResource("Engine_4")])
 interior = ExtResource("6_int")
 cockpit = ExtResource("13_cockpit")
-systems = ExtResource("14_systems")
-airframe = ExtResource("15_airframe")
-avionics = ExtResource("16_avionics")
 exterior_model = ExtResource("7_model")
 propeller_nodes = PackedStringArray("prop_1", "prop_2", "prop_3", "prop_4")
 source = "Samolot testowy M1 w skali B-17 (rozpiętość, powierzchnia, masa bojowa ok. 25 t). Bezwładność szacowana z rozkładu mas (skrzydło, silniki, kadłub). Generowane przez tools/gen_m1_data.py."

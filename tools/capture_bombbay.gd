@@ -19,41 +19,41 @@ func _initialize() -> void:
 	_shots = [
 		[90, "b1_from_radio_forward", func() -> void:
 			(_scene.get("overlay") as Label).visible = false
-			_crew(Vector3(0.0, -0.1, 2.35), 0.0, -0.25)],
+			_crew(Vector3(0.0, 0.28, 2.1), 0.0, -0.25)],
 		[110, "b2_from_cockpit_aft", func() -> void:
-			_crew(Vector3(0.0, -0.1, -1.3), PI, -0.3)],
+			_crew(Vector3(0.0, 0.28, -1.35), PI, -0.3)],
 		[130, "b3_catwalk_left_bombs", func() -> void:
-			_crew(Vector3(0.0, -0.1, 0.5), PI * 0.5, -0.35)],
+			_crew(Vector3(0.0, 0.28, 0.3), PI * 0.5, -0.35)],
 		[150, "b4_catwalk_right_bombs", func() -> void:
-			_crew(Vector3(0.0, -0.1, 0.5), -PI * 0.5, -0.35)],
+			_crew(Vector3(0.0, 0.28, 0.3), -PI * 0.5, -0.35)],
 		[170, "b5_looking_down", func() -> void:
-			_crew(Vector3(0.0, -0.1, 1.6), 0.0, -1.1)],
+			_crew(Vector3(0.0, 0.28, 1.4), 0.0, -1.1)],
 		[190, "b6_front_controls", func() -> void:
-			_crew(Vector3(0.0, -0.1, -0.6), 0.0, -0.2)],
+			_crew(Vector3(0.0, 0.28, -0.8), 0.0, -0.2)],
 		[205, "b6b_panel_close", func() -> void:
-			_crew(Vector3(0.3, -0.1, -1.05), 0.3, -0.62)],
+			_crew(Vector3(0.15, 0.28, -0.85), 0.3, -0.62)],
 		[215, "b6c_bomb_closeup", func() -> void:
-			_crew(Vector3(0.0, -0.1, 0.95), PI * 0.62, -0.75)],
+			_crew(Vector3(0.0, 0.28, 0.75), PI * 0.62, -0.75)],
 		[225, "b7_doors_open_down", func() -> void:
 			_bay().state.doors = 1.0
 			_bay().state.toggle_pin(0)
-			_crew(Vector3(0.0, -0.1, 1.6), 0.0, -1.0)],
+			_crew(Vector3(0.0, 0.28, 1.4), 0.0, -1.0)],
 		[245, "b8_doors_open_aft", func() -> void:
-			_crew(Vector3(0.0, -0.1, -1.2), PI, -0.6)],
+			_crew(Vector3(0.0, 0.28, -0.9), PI, -0.6)],
 		[265, "b9_exterior_doors_open", func() -> void:
 			var p: PlayerCrewController = _scene.get("player")
 			p.exterior_view = true
 			(_scene.get("aircraft") as AircraftNode).set_interior_visible(false)
-			_spectate(Vector3(7.0, -5.0, 6.0), Vector3(0, -1.2, 0.5))],
+			_spectate(Vector3(7.0, -5.0, 6.0), Vector3(0, -1.0, 0.3))],
 		[285, "b9b_exterior_into_bay", func() -> void:
-			_spectate(Vector3(3.2, -3.6, -1.8), Vector3(0, -1.0, 0.6))],
+			_spectate(Vector3(3.2, -3.6, -1.8), Vector3(0, -0.9, 0.3))],
 		[300, "b10_salvo_falling", func() -> void:
 			_bay().state.salvo()
 			_spectate(Vector3(9.0, -6.0, 10.0), Vector3(0, -4.0, 1.0))],
 		[320, "b11_doors_closed_exterior", func() -> void:
 			_bay().state.doors = 0.0
 			_bay().state.door_motor = 0
-			_spectate(Vector3(7.0, -5.0, 6.0), Vector3(0, -1.2, 0.5))],
+			_spectate(Vector3(7.0, -5.0, 6.0), Vector3(0, -1.0, 0.3))],
 	]
 
 

@@ -20,20 +20,46 @@ const Z_REAR: float = 2.49
 ## w dolną krawędź ścian wnęki modelu komory.
 const DOOR_PROFILE: PackedVector2Array = [Vector2(0.0, -1.425), Vector2(0.2, -1.4), Vector2(0.4, -1.36),
 		Vector2(0.6, -1.3), Vector2(0.8, -1.228)]
-const DOOR_Z0: float = Z_FRONT + 0.04
-const DOOR_Z1: float = Z_REAR - 0.04
 const DOOR_OPEN_DEG: float = 84.0
 ## Prostokąt spodu modelu zewnętrznego wycinany, gdy drzwi nie są zamknięte
 ## (exterior_cutaway.gdshader, bay_open).
 const BOMB_RADIUS: float = 0.174
 const BOMB_LENGTH: float = 1.49
-## Zasięg ręki przy obsłudze z kładki [m].
-const REACH: float = 1.7
+## Zasięg ręki przy obsłudze z kładki [m], od oka stojącej postaci; w kadłubie
+## R75 kładka jest wysoko nad dolnymi bombami (do zawleczek się przykuca).
+const REACH: float = 2.1
 const G: float = 9.81
 ## Opór bomby: prędkość graniczna ok. 270 m/s.
 const DRAG_K: float = G / (270.0 * 270.0)
 
 enum Act { DOORS, TRAIN, SALVO, PIN }
+
+## Komora w kadłubie użytkownika R75 (FuselageModel): grodzie (lico tylne
+## grodzi za kokpitem i przednie grodzi radia), profil spodu poszycia R75
+## od stępki do zawiasu (z = 0.3), kolumny bomb skrócone do długości komory.
+const R75_Z_FRONT: float = -1.05
+const R75_Z_REAR: float = 1.72
+const R75_DOOR_PROFILE: PackedVector2Array = [Vector2(0.0, -1.28), Vector2(0.2, -1.27), Vector2(0.4, -1.241),
+		Vector2(0.6, -1.161), Vector2(0.8, -1.086)]
+## Komora R75 ma 2.77 m między grodziami, a dwie bomby 500 lb (1.49 m)
+## jedna za drugą potrzebują ~3.1 m: bomby skrócone do 0.85 długości.
+## HIST-TODO: długość komory B-17F wg rysunków (albo dłuższa komora w modelu).
+const R75_BOMB_SCALE: float = 0.85
+const R75_BOMB_Z: PackedFloat32Array = [-0.39, 1.06]
+## Kładka R75 jest 0.38 m wyżej niż w modelu Rev7 (-0.62 zamiast -1.0):
+## pulpit na grodzi tyle wyżej.
+const R75_CATWALK_Y: float = -0.62
+## Spód kadłuba R75 jest 0.145 m wyżej niż w Rev7: bomby i stojaki tyle wyżej.
+const R75_BOMB_DY: float = 0.145
+
+## Bieżąca geometria komory (domyślnie model Rev7, fit_to_fuselage: R75).
+var z_front: float = Z_FRONT
+var z_rear: float = Z_REAR
+var door_profile: PackedVector2Array = DOOR_PROFILE
+var bomb_length: float = BOMB_LENGTH
+## Wierzch kładki (pulpit i salwa stoją względem niego).
+var catwalk_y: float = -1.0
+var bomb_dy: float = 0.0
 
 var state: BombBayState
 var model: Node3D
@@ -66,11 +92,15 @@ static func available() -> bool:
 	return ResourceLoader.exists(MODEL_PATH)
 
 
-func build(path: String = MODEL_PATH) -> void:
+## `in_fuselage`: komora w kadłubie użytkownika R75 (FuselageModel): z modelu
+## Rev7 zostają tylko bomby (poszycie, kładka, liny i grodzie ma kadłub).
+func build(path: String = MODEL_PATH, in_fuselage: bool = false) -> void:
 	name = "BombBay"
 	model = (load(path) as PackedScene).instantiate() as Node3D
 	model.name = "Model"
 	add_child(model)
+	if in_fuselage:
+		_fit_to_fuselage()
 	var names: PackedStringArray = PackedStringArray()
 	for c: Node in model.find_children("Bomb_*", "Node3D", true, false):
 		if not String(c.name).contains("__"):
@@ -87,6 +117,34 @@ func build(path: String = MODEL_PATH) -> void:
 	_build_bomb_markings()
 	_build_lights()
 	update_view(0.0)
+
+
+func _fit_to_fuselage() -> void:
+	z_front = R75_Z_FRONT
+	z_rear = R75_Z_REAR
+	door_profile = R75_DOOR_PROFILE
+	bomb_length = BOMB_LENGTH * R75_BOMB_SCALE
+	catwalk_y = R75_CATWALK_Y
+	bomb_dy = R75_BOMB_DY
+	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var nm: String = String(n.name)
+		if not nm.begins_with("Bomb_"):
+			n.queue_free()
+		else:
+			# Siatki bomby (nie węzeł bomby): skrócone wzdłuż osi.
+			(n as Node3D).scale.z *= R75_BOMB_SCALE
+	for c: Node in model.find_children("Bomb_*", "Node3D", true, false):
+		var b: Node3D = c as Node3D
+		if String(b.name).contains("__"):
+			continue
+		var col: int = int(String(b.name).substr(7, 1))
+		b.position.z = R75_BOMB_Z[col]
+		b.position.y += R75_BOMB_DY
+
+
+## Dodatkowe siatki z wycięciem spodu przy otwartych drzwiach (poszycie R75).
+func add_exterior_meshes(list: Array[GeometryInstance3D]) -> void:
+	_exterior_meshes.append_array(list)
 
 
 ## Spód modelu zewnętrznego (siatki z exterior_cutaway.gdshader), wycinany
@@ -185,7 +243,7 @@ func _build_racks() -> void:
 			ytop = maxf(ytop, b.position.y)
 		var xr: float = sx * (xin - BOMB_RADIUS - 0.04)
 		for dz: float in [-0.26, 0.26]:
-			_box(self, "RackPost_%s_%d" % [key, int(signf(dz))], Vector3(xr, -0.5, zc + dz),
+			_box(self, "RackPost_%s_%d" % [key, int(signf(dz))], Vector3(xr, -0.5 + bomb_dy, zc + dz),
 					Vector3(0.035, 1.12, 0.05), steel)
 		_box(self, "RackHead_" + key, Vector3(xr, ytop + BOMB_RADIUS + 0.06, zc), Vector3(0.04, 0.04, 0.56), steel)
 	for i: int in _bombs.size():
@@ -212,13 +270,13 @@ func _build_doors() -> void:
 	var inside: StandardMaterial3D = _mat("door_in", Color(0.33, 0.39, 0.29), 0.0, 0.85)
 	var rib: StandardMaterial3D = _mat("door_rib", Color(0.28, 0.33, 0.25), 0.0, 0.8)
 	for sx: float in [-1.0, 1.0]:
-		var hinge: Vector2 = DOOR_PROFILE[DOOR_PROFILE.size() - 1]
+		var hinge: Vector2 = door_profile[door_profile.size() - 1]
 		var pivot: Node3D = Node3D.new()
 		pivot.name = "Door" + ("L" if sx < 0 else "R")
 		pivot.position = Vector3(sx * hinge.x, hinge.y, 0.0)
 		add_child(pivot)
 		var pts: PackedVector2Array = PackedVector2Array()
-		for p: Vector2 in DOOR_PROFILE:
+		for p: Vector2 in door_profile:
 			# Szczelina 4 mm na stępce.
 			pts.append(Vector2(sx * maxf(p.x, 0.004) - sx * hinge.x, p.y - hinge.y))
 		# Od środka blacha widoczna zawsze (dno komory), z zewnątrz tylko przy
@@ -235,8 +293,8 @@ func _build_doors() -> void:
 		pivot.add_child(outer)
 		_door_outers.append(outer)
 		# Usztywnienia od środka (co ok. 0.5 m) i zawiasy.
-		var z: float = DOOR_Z0 + 0.25
-		while z < DOOR_Z1 - 0.1:
+		var z: float = (z_front + 0.04) + 0.25
+		while z < (z_rear - 0.04) - 0.1:
 			for k: int in range(pts.size() - 1):
 				var a: Vector2 = pts[k]
 				var b: Vector2 = pts[k + 1]
@@ -247,7 +305,7 @@ func _build_doors() -> void:
 				mi.rotation.z = atan2(d.y, d.x)
 				_door_inners.append(mi)
 			z += 0.5
-		for zh: float in [DOOR_Z0 + 0.3, 0.5 * (DOOR_Z0 + DOOR_Z1), DOOR_Z1 - 0.3]:
+		for zh: float in [(z_front + 0.04) + 0.3, 0.5 * ((z_front + 0.04) + (z_rear - 0.04)), (z_rear - 0.04) - 0.3]:
 			var h: MeshInstance3D = _cyl(pivot, "Hinge", Vector3(0, 0.0, zh), 0.022, 0.16, _mat("shackle", Color()))
 			h.rotation.x = PI * 0.5
 		_doors.append(pivot)
@@ -260,8 +318,8 @@ func _door_mesh(pts: PackedVector2Array, lift: float, up: bool, mat: Material) -
 	for k: int in range(pts.size() - 1):
 		var a: Vector2 = pts[k] + Vector2(0, lift)
 		var b: Vector2 = pts[k + 1] + Vector2(0, lift)
-		var quad: Array[Vector3] = [Vector3(a.x, a.y, DOOR_Z0), Vector3(b.x, b.y, DOOR_Z0),
-				Vector3(b.x, b.y, DOOR_Z1), Vector3(a.x, a.y, DOOR_Z1)]
+		var quad: Array[Vector3] = [Vector3(a.x, a.y, (z_front + 0.04)), Vector3(b.x, b.y, (z_front + 0.04)),
+				Vector3(b.x, b.y, (z_rear - 0.04)), Vector3(a.x, a.y, (z_rear - 0.04))]
 		# Normalna ściany: prostopadła do odcinka profilu, w górę albo w dół.
 		var d: Vector2 = (b - a).normalized()
 		var n2: Vector2 = Vector2(-d.y, d.x)
@@ -286,13 +344,14 @@ func _door_mesh(pts: PackedVector2Array, lift: float, up: bool, mat: Material) -
 ## dźwignia drzwi (góra = zamknięte), rączka zrzutu kolejnego, czerwona
 ## rączka salwy awaryjnej za osłoną, lampki DOORS OPEN / CLOSED / READY.
 func _build_panel() -> void:
-	var z: float = Z_FRONT + 0.035
+	var z: float = z_front + 0.035
 	var plate: StandardMaterial3D = _mat("plate", Color(0.06, 0.06, 0.055), 0.3, 0.6)
 	var steel: StandardMaterial3D = _mat("lever", Color(0.55, 0.56, 0.52), 0.7, 0.35)
 	var red: StandardMaterial3D = _mat("red", Color(0.62, 0.06, 0.04), 0.1, 0.5)
 	var knob: StandardMaterial3D = _mat("knob", Color(0.08, 0.08, 0.08), 0.0, 0.4)
 	var ink: Color = Color(0.95, 0.93, 0.85)
-	var c: Vector3 = Vector3(0.62, -0.22, z)
+	var lift: float = catwalk_y + 1.0
+	var c: Vector3 = Vector3(0.62, -0.22 + lift, z)
 	var front: float = z + 0.0115
 	_box(self, "PanelPlate", Vector3(c.x, c.y - 0.02, z), Vector3(0.36, 0.56, 0.02), plate)
 	_label("BOMB BAY CONTROL", Vector3(c.x, c.y + 0.222, front), 0.024, ink)
@@ -326,7 +385,7 @@ func _build_panel() -> void:
 	_label("BOMB\nRELEASE", Vector3(c.x + 0.09, c.y - 0.02, front), 0.015, ink)
 	_label("PULL", Vector3(c.x + 0.09, c.y - 0.19, front), 0.015, ink)
 	# Salwa awaryjna: czerwona rączka po lewej od drzwi grodzi.
-	var s: Vector3 = Vector3(-0.6, -0.28, z)
+	var s: Vector3 = Vector3(-0.6, -0.28 + lift, z)
 	_box(self, "SalvoPlate", s, Vector3(0.2, 0.26, 0.02), plate)
 	_salvo_handle = Node3D.new()
 	_salvo_handle.name = "SalvoHandle"
@@ -365,7 +424,7 @@ func _build_bomb_markings() -> void:
 		l.rotation.y = -sx * PI * 0.5
 		var pin: Node3D = Node3D.new()
 		pin.name = "Pin"
-		pin.position = Vector3(-sx * 0.05, BOMB_RADIUS * 0.4, 0.5 * BOMB_LENGTH - 0.12)
+		pin.position = Vector3(-sx * 0.05, BOMB_RADIUS * 0.4, 0.5 * bomb_length - 0.12)
 		b.add_child(pin)
 		_box(pin, "Wire", Vector3(0, 0, 0), Vector3(0.004, 0.004, 0.08), wire)
 		var flag: MeshInstance3D = _box(pin, "Tag", Vector3(-sx * 0.03, -0.05, 0.02), Vector3(0.003, 0.08, 0.045), tag)
@@ -438,19 +497,23 @@ func _label(text: String, pos: Vector3, size: float, color: Color, parent: Node3
 
 ## Element pod celownikiem (punkt i kierunek w układzie samolotu) albo -1.
 func pick(origin: Vector3, dir: Vector3) -> int:
+	# Z trafionych wygrywa element najbliżej osi celownika (względem jego
+	# promienia): bomby wiszą w stosie, więc promień do dolnej przechodzi
+	# blisko boku wyższej.
 	var best: int = -1
-	var best_t: float = REACH
+	var best_score: float = INF
 	for i: int in controls.size():
 		var c: Dictionary = controls[i]
 		if c.act == Act.PIN and state.bombs[c.index].released:
 			continue
 		var p: Vector3 = c.pos
 		var t: float = (p - origin).dot(dir)
-		if t <= 0.0 or t > best_t:
+		if t <= 0.0 or t > REACH:
 			continue
-		if (origin + dir * t).distance_to(p) <= float(c.radius):
+		var score: float = (origin + dir * t).distance_to(p) / float(c.radius)
+		if score <= 1.0 and score < best_score:
 			best = i
-			best_t = t
+			best_score = score
 	return best
 
 
@@ -501,9 +564,9 @@ func update_view(dt: float) -> void:
 		_door_lever.rotation.x = lerp_angle(_door_lever.rotation.x, deg_to_rad(150.0) * cmd, minf(1.0, 10.0 * dt) if dt > 0.0 else 1.0)
 	_handle_timer = maxf(0.0, _handle_timer - dt)
 	if _release_handle != null:
-		_release_handle.position.z = Z_FRONT + 0.055 + (0.05 if _handle_timer > 0.0 or state.train_active else 0.0)
+		_release_handle.position.z = z_front + 0.055 + (0.05 if _handle_timer > 0.0 or state.train_active else 0.0)
 	if _salvo_handle != null:
-		_salvo_handle.position.z = Z_FRONT + 0.055 + (0.07 if state.salvo_armed else 0.0)
+		_salvo_handle.position.z = z_front + 0.055 + (0.07 if state.salvo_armed else 0.0)
 	_lamp_closed.emission_energy_multiplier = 2.0 if state.doors_closed() else 0.0
 	_lamp_open.emission_energy_multiplier = 2.0 if state.doors_open() else 0.0
 	_lamp_ready.emission_energy_multiplier = 2.0 if state.doors_open() and state.remaining() > 0 else 0.0

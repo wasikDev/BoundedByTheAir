@@ -22,10 +22,16 @@ const COWL: Array[Vector3] = [Vector3(0.0, 1.66, -1.56), Vector3(1.34, 1.62, -1.
 const OLIVE: Color = Color(0.25, 0.26, 0.16)
 
 
-static func build(parent: Node3D, interior: InteriorData) -> Node3D:
+static func build(parent: Node3D, interior: InteriorData, equipment_only: bool = false) -> Node3D:
 	var root: Node3D = Node3D.new()
 	root.name = "Closure"
 	parent.add_child(root)
+	if equipment_only:
+		# Kabina z kadłuba (FuselageModel): tylko panele i opisy.
+		_center_panel(root)
+		_pedestal(root)
+		_side_panels(root)
+		return root
 	var glass: SurfaceTool = _begin()
 	var walls: SurfaceTool = _begin()
 	var glare: SurfaceTool = _begin()
