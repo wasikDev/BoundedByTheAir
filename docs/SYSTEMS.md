@@ -403,6 +403,10 @@ konkretne awarie do testów co-op.
 
 ## 18. Stan wdrożenia
 
+Schematy i opis działania: [systems/RDZEN.md](systems/RDZEN.md) (jak liczą się instalacje),
+[systems/ELEKTRYKA.md](systems/ELEKTRYKA.md) i [systems/PALIWO.md](systems/PALIWO.md) (generowane z danych
+przez `tools/gen_systems_docs.py`; uruchom po każdej zmianie `tools/gen_systems_data.py`).
+
 ### S1 — rdzeń (`sim/systems/`, `data/schema/systems/`)
 
 - `FluidNetwork`: węzły TANK/LINE/ACCUMULATOR/GAS, połączenia PIPE/VALVE/CHECK/RELIEF/PUMP/REGULATOR. Krok niejawny po ciśnieniach (gęsta eliminacja Gaussa), połączenia jednokierunkowe metodą zbioru aktywnego (bez drgań przy otwieraniu zaworów zwrotnych i nadmiarowych), reduktor z czułością na ciśnienie wyjściowe, hydrostatyka z `g_eff`, odsłanianie wylotu zbiornika przy ujemnym g i ślizgu, wycieki przez kryzę (także z wysokością otworu w zbiorniku), pobory odbiorników, bilans masy zachowany co do 1e-6.

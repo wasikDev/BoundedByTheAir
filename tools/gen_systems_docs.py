@@ -1,0 +1,374 @@
+#!/usr/bin/env python3
+"""Schematy instalacji B-17F z tych samych danych, z których powstaje
+data/aircraft/testbox/systems.tres (tools/gen_systems_data.py).
+
+Zapisuje docs/systems/ELEKTRYKA.md i docs/systems/PALIWO.md (schematy
+Mermaid, które GitHub rysuje, i tabele elementów). Schemat zawsze zgadza
+się z symulacją, bo czyta tę samą topologię. Uruchom po każdej zmianie
+gen_systems_data.py:
+
+    python3 tools/gen_systems_docs.py
+"""
+import os
+import re
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import gen_systems_data as g  # noqa: E402
+
+ROOT = g.ROOT
+OUT_DIR = os.path.join(ROOT, "docs/systems")
+
+# --- Nazwy po polsku ---------------------------------------------------------
+
+BUS_NAMES = {
+    "main": "Szyna główna<br/>(skrzynka za pilotami)",
+    "bat_L": "Szyna akumulatora L", "bat_R": "Szyna akumulatora P",
+    "radio": "Szyna radiowa<br/>(przedział radiooperatora)",
+    "aft": "Szyna tylna<br/>(kadłub, wieżyczka kulowa)",
+}
+for _i in range(1, 5):
+    BUS_NAMES["nacelle_%d" % _i] = "Gondola %d" % _i
+
+# Odbiorniki powtarzane na każdy silnik łączymy w jeden blok schematu.
+LOAD_GROUPS = [
+    (r"starter_\d", "Rozruszniki inercyjne 1-4"),
+    (r"feather_pump_\d", "Pompy chorągiewkowania 1-4"),
+    (r"booster_\d", "Pompy pomocnicze paliwa (booster) 1-4"),
+    (r"fuel_shutoff_\d", "Napędy zaworów odcinających paliwo 1-4"),
+    (r"suit_.*", "Kombinezony grzewcze"),
+]
+LOAD_NAMES = {
+    "fuel_transfer_pump": "Pompa przelewu paliwa", "gear_motor": "Silnik podwozia",
+    "flap_motor": "Silnik klap", "bomb_door_motor": "Silnik drzwi bomb",
+    "top_turret": "Wieżyczka górna", "ball_turret": "Wieżyczka kulowa",
+    "inverter_main": "Przetwornica główna (AC 400 Hz)", "inverter_spare": "Przetwornica zapasowa",
+    "pitot_heat": "Grzanie rurki Pitota", "instrument_lights": "Oświetlenie przyrządów",
+    "landing_lights": "Reflektory lądowania", "command_radio": "Radio dowodzenia",
+    "radio_compass": "Radiokompas", "interphone": "Interkom",
+    "liaison_tx": "Nadajnik łącznikowy", "liaison_rx": "Odbiornik łącznikowy",
+}
+KIND_DC = {0: "rezystancyjny", 1: "stała moc (odpada przy niskim napięciu)", 2: "silnik"}
+SRC_KIND = {0: "prądnica", 1: "akumulator", 2: "zewnętrzne / APU"}
+STATION = {"pilot": "pilot", "copilot": "drugi pilot", "bombardier": "bombardier", "navigator": "nawigator",
+           "engineer": "mechanik", "radio": "radiooperator", "ball": "strzelec kulowy", "waist_L": "strzelec burtowy L",
+           "waist_R": "strzelec burtowy P", "tail": "strzelec ogonowy"}
+
+FL_KIND = {0: "przewód", 1: "zawór", 2: "zawór zwrotny", 3: "zawór nadmiarowy", 4: "pompa", 5: "reduktor"}
+NODE_KIND = {0: "zbiornik", 1: "przewód", 2: "akumulator", 3: "gaz"}
+
+
+def F(o, k, d=None):
+    return o.fields.get(k, d)
+
+
+def fuse_txt(p):
+    if p is None:
+        return ""
+    t = "wyłącznik" if F(p, "resettable") else "bezpiecznik"
+    return "%s %d A" % (t, round(F(p, "rating_a")))
+
+
+def gal(l):
+    return l / g.GAL
+
+
+# --- Elektryka -------------------------------------------------------------
+
+def electrical_md():
+    net = g.electrical()
+    buses, sources, links, loads = (F(net, k) for k in ("buses", "sources", "links", "loads"))
+    m = ["flowchart LR"]
+    m.append("  classDef src fill:#fde68a,stroke:#b45309,color:#111")
+    m.append("  classDef bus fill:#bfdbfe,stroke:#1d4ed8,color:#111,stroke-width:2px")
+    m.append("  classDef load fill:#e5e7eb,stroke:#374151,color:#111")
+    for b in buses:
+        bid = str(F(b, "id"))
+        m.append('  %s[["%s"]]:::bus' % (bid, BUS_NAMES.get(bid, bid)))
+    for s in sources:
+        sid = str(F(s, "id"))
+        k = F(s, "kind")
+        if k == 0:
+            lab = "Prądnica %s<br/>%d A, %.1f V" % (sid[-1], F(s, "rated_a"), F(s, "nominal_v"))
+        elif k == 1:
+            lab = "Akumulator %s<br/>24 V, %d Ah" % ("lewy" if sid.endswith("L") else "prawy", F(s, "capacity_ah"))
+        else:
+            lab = "APU (agregat)<br/>%d A" % F(s, "rated_a")
+        m.append('  %s(["%s"]):::src' % (sid, lab))
+        relay = "regulator + przekaźnik zwrotny" if k == 0 else "wyłącznik"
+        m.append('  %s -- "%s" --> %s' % (sid, relay, F(s, "bus")))
+    for k in links:
+        lab = "kabel"
+        if F(k, "protection") is not None:
+            lab = "kabel, " + fuse_txt(F(k, "protection"))
+        a, b = F(k, "from"), F(k, "to")
+        m.append('  %s == "%s" === %s' % (a, lab, b))
+    # Odbiorniki wg szyn, grupowane.
+    per_bus = {}
+    for l in loads:
+        lid = str(F(l, "id"))
+        name = None
+        for pat, gname in LOAD_GROUPS:
+            if re.fullmatch(pat, lid):
+                name = gname
+                break
+        key = (str(F(l, "bus")), name or LOAD_NAMES.get(lid, lid))
+        per_bus.setdefault(key, []).append(l)
+    for idx, ((bid, name), group) in enumerate(per_bus.items()):
+        l0 = group[0]
+        detail = fuse_txt(F(l0, "protection"))
+        if name == "Kombinezony grzewcze":
+            detail = ", ".join(STATION[str(F(x, "id"))[5:]] for x in group)
+        elif F(l0, "kind") != 2 and F(l0, "power_w"):
+            detail = "%d W, %s" % (F(l0, "power_w"), detail)
+        m.append('  L%d["%s<br/><small>%s</small>"]:::load' % (idx, name, detail))
+        m.append("  %s --> L%d" % (bid, idx))
+
+    rows = []
+    for l in loads:
+        lid = str(F(l, "id"))
+        k = F(l, "kind")
+        if k == 2:
+            val = "rozruch %d A, praca %d A, rozpęd %.1f s" % (F(l, "stall_a"), F(l, "run_a"), F(l, "spin_up_s"))
+        else:
+            val = "%d W" % F(l, "power_w")
+        rows.append("| `%s` | %s | %s | %s | %s | `%s` |" % (
+            lid, F(l, "bus"), KIND_DC[k], val, fuse_txt(F(l, "protection")) or "-", F(l, "control") or "zawsze"))
+    src_rows = []
+    for s in sources:
+        k = F(s, "kind")
+        extra = ("%d A, pełne napięcie od %d obr/min" % (F(s, "rated_a"), F(s, "drive_full"))) if k == 0 else \
+                ("%d Ah, %.1f V" % (F(s, "capacity_ah"), F(s, "nominal_v")) if k == 1 else "%d A" % F(s, "rated_a"))
+        src_rows.append("| `%s` | %s | %s | %s | `%s` |" % (F(s, "id"), SRC_KIND[k], F(s, "bus"), extra, F(s, "control")))
+
+    return "\n".join([
+        "# Instalacja elektryczna 24 V B-17F",
+        "",
+        "> Plik generowany przez `tools/gen_systems_docs.py` z tych samych danych co symulacja",
+        "> (`tools/gen_systems_data.py`). Nie edytuj ręcznie. Liczby to `HIST-TODO` wg AN 01-20EF-1.",
+        "",
+        "## Schemat",
+        "",
+        "Żółte: źródła prądu. Niebieskie: szyny (miejsca, gdzie łączą się kable). Szare: odbiorniki.",
+        "Podwójna linia to kabel między szynami; kabel ma opór, więc długi przewód do ogona daje",
+        "spadek napięcia przy dużym prądzie, a jego przecięcie odcina wszystko za nim.",
+        "",
+        "```mermaid",
+        "\n".join(m),
+        "```",
+        "",
+        "## Jak to działa",
+        "",
+        "1. **Prądnice** w gondolach dają prąd dopiero od ok. 1400 obr/min silnika. Każda ma regulator",
+        "   napięcia (utrzymuje 28,5 V) i przekaźnik zwrotny: łączy prądnicę z szyną, gdy jej napięcie",
+        "   jest wyższe niż szyny, i rozłącza, gdy prąd zaczyna płynąć wstecz (stojący silnik).",
+        "2. **Akumulatory** trzymają szynę, gdy silniki stoją, i dają prąd do rozruchu. Mają pojemność",
+        "   w Ah, na mrozie słabną, a ładowane przyjmują coraz mniej prądu, im są pełniejsze.",
+        "3. **Szyna główna** zbiera wszystko. Symulacja co krok liczy napięcia wszystkich szyn naraz",
+        "   (prawa Kirchhoffa), więc napięcie spada, gdy włączysz duży odbiornik, a prądnice same",
+        "   dzielą się obciążeniem.",
+        "4. **Odbiorniki**: silniki (rozruszniki, podwozie, klapy, pompy) pobierają duży prąd przy",
+        "   ruszaniu i mniejszy, gdy się rozkręcą; radia i przetwornice pobierają stałą moc i wyłączają",
+        "   się, gdy napięcie spadnie poniżej ok. 20 V; grzałki i światła to zwykłe oporniki.",
+        "5. **Bezpieczniki i wyłączniki** nagrzewają się od prądu ponad znamionowy (I²t). Bezpiecznik",
+        "   się przepala i trzeba go wymienić; wyłącznik można włączyć ponownie.",
+        "",
+        "## Co się dzieje przy uszkodzeniach",
+        "",
+        "| Usterka | Skutek w symulacji |",
+        "|---|---|",
+        "| Przecięty kabel do radia (komora bombowa) | szyna radiowa i tylna bez prądu: interkom, radio, wieżyczka kulowa, kombinezony z tyłu |",
+        "| Zwarcie odbiornika | duży prąd, bezpiecznik przepala się po chwili; do tego czasu napięcie szyny spada |",
+        "| Zwarcie szyny | prądnice dają prąd maksymalny, napięcie bliskie zera, wszystko na szynie gaśnie |",
+        "| Prądnica stoi (silnik zgaszony, chorągiewka) | przekaźnik zwrotny ją odłącza, pozostałe przejmują obciążenie |",
+        "| Wszystkie prądnice stoją | akumulatory tracą ok. 7% na minutę przy pełnym obciążeniu, po kilkunastu minutach napięcie < 20 V i radia gasną |",
+        "| Zatarty silnik elektryczny (np. podwozia) | stoi, pobiera prąd rozruchowy, aż przepali bezpiecznik |",
+        "",
+        "## Źródła",
+        "",
+        "| Element | Rodzaj | Szyna | Dane | Przełącznik |",
+        "|---|---|---|---|---|",
+    ] + src_rows + [
+        "",
+        "## Odbiorniki",
+        "",
+        "| Element | Szyna | Rodzaj | Dane | Zabezpieczenie | Przełącznik |",
+        "|---|---|---|---|---|---|",
+    ] + rows + [""]), "\n".join(m)
+
+
+# --- Paliwo ------------------------------------------------------------------
+
+def fuel_md():
+    net = g.fuel()
+    nodes, links = F(net, "nodes"), F(net, "links")
+    m = ["flowchart TB"]
+    m.append("  classDef tank fill:#fde68a,stroke:#b45309,color:#111,stroke-width:2px")
+    m.append("  classDef line fill:#e5e7eb,stroke:#374151,color:#111")
+    m.append("  classDef carb fill:#bbf7d0,stroke:#15803d,color:#111")
+    names = {}
+    for n in nodes:
+        nid = str(F(n, "id"))
+        if F(n, "kind") == 0:
+            if nid.startswith("tokyo"):
+                lab = "Tokyo %s<br/>%d gal, bez wskaźnika" % ("lewy" if nid.endswith("L") else "prawy", round(gal(F(n, "volume_l"))))
+            else:
+                lab = "Zbiornik %s<br/>%d gal, samouszczelniający" % (nid[-1], round(gal(F(n, "volume_l"))))
+            names[nid] = '[("%s")]:::tank' % lab
+        elif nid.startswith("carb"):
+            names[nid] = '(["Gaźnik %s"]):::carb' % nid[-1]
+        elif nid.startswith("outlet"):
+            names[nid] = '["przewód w skrzydle %s"]:::line' % nid[-1]
+        elif nid.startswith("pump_inlet"):
+            names[nid] = '["ssanie pompy %s"]:::line' % nid[-1]
+        else:
+            names[nid] = '["%s"]:::line' % ("kolektor ssący przelewu" if nid == "xfer_suction" else "kolektor tłoczący przelewu")
+    groups = [("Silnik %d" % n, (["tokyo_L"] if n == 1 else []) + ["main_%d" % n, "outlet_%d" % n, "pump_inlet_%d" % n,
+               "carb_%d" % n] + (["tokyo_R"] if n == 4 else [])) for n in range(1, 5)]
+    x = ["flowchart LR"] + m[1:]
+    # Mermaid układa w LR podgrafy od ostatniego, więc deklarujemy od silnika 4.
+    for gi, (title, ids) in reversed(list(enumerate(groups))):
+        m.append('  subgraph G%d["%s"]' % (gi, title))
+        m.append("    direction TB")
+        for nid in ids:
+            m.append("    %s%s" % (nid, names[nid]))
+        m.append("  end")
+    # Osobny schemat przelewu (mechanik): kolektory i zawory do zbiorników.
+    for nid in ["main_%d" % n for n in range(1, 5)] + ["xfer_suction", "xfer_discharge"]:
+        x.append("  %s%s" % (nid, names[nid]))
+    for l in links:
+        lid = str(F(l, "id"))
+        a, b = F(l, "from"), F(l, "to")
+        if lid.startswith("xfer_from"):
+            x.append('  %s -- "zawór Z %s" --> %s' % (a, lid[-1], b))
+        elif lid.startswith("xfer_to"):
+            x.append('  %s -- "zawór DO %s" --> %s' % (a, lid[-1], b))
+        elif lid == "xfer_pump":
+            x.append('  %s == "pompa przelewu (el.)" ==> %s' % (a, b))
+        elif lid == "xfer_hand_pump":
+            x.append('  %s == "pompa ręczna" ==> %s' % (a, b))
+        elif lid == "xfer_relief":
+            x.append('  %s -. "nadmiarowy %d kPa" .-> %s' % (a, F(l, "cracking_kpa"), b))
+    for l in links:
+        lid = str(F(l, "id"))
+        if lid.startswith("xfer"):
+            continue
+        k = F(l, "kind")
+        a, b = F(l, "from"), F(l, "to")
+        if lid.startswith("booster_pump"):
+            lab = "booster (el.)"
+        elif lid.startswith("shutoff"):
+            lab = "zawór odcinający (el., %d s)" % F(l, "travel_time_s")
+        elif lid.startswith("engine_pump"):
+            lab = "pompa silnikowa"
+        elif lid.startswith("pump_relief"):
+            m.append('  %s -. "nadmiarowy %d kPa" .-> %s' % (a, F(l, "cracking_kpa"), b))
+            continue
+        elif lid.endswith("_drain"):
+            lab = "zawór spływu Tokyo"
+        else:
+            lab = FL_KIND[k]
+        m.append('  %s -- "%s" --> %s' % (a, lab, b))
+
+    rows = []
+    for l in links:
+        k = F(l, "kind")
+        extra = []
+        if k == 4:
+            extra.append("ciśnienie %d kPa" % F(l, "head_kpa"))
+            if F(l, "bypass_conductance"):
+                extra.append("przepuszcza, gdy stoi")
+        if k == 3:
+            extra.append("otwiera przy %d kPa" % F(l, "cracking_kpa"))
+        if F(l, "travel_time_s"):
+            extra.append("przestawia się %d s" % F(l, "travel_time_s"))
+        if F(l, "normally_open") is False:
+            extra.append("normalnie zamknięty")
+        rows.append("| `%s` | %s | %s → %s | %s | `%s` | `%s` |" % (
+            F(l, "id"), FL_KIND[k], F(l, "from"), F(l, "to"), ", ".join(extra) or "-",
+            F(l, "control") or "-", F(l, "drive") or "-"))
+    node_rows = ["| `%s` | %s | %.1f L (%.0f gal) | %s |" % (F(n, "id"), NODE_KIND[F(n, "kind")], F(n, "volume_l"),
+                 gal(F(n, "volume_l")), F(n, "zone")) for n in nodes]
+    return "\n".join([
+        "# Instalacja paliwowa B-17F",
+        "",
+        "> Plik generowany przez `tools/gen_systems_docs.py` z tych samych danych co symulacja",
+        "> (`tools/gen_systems_data.py`). Nie edytuj ręcznie. Liczby to `HIST-TODO` wg AN 01-20EF-1.",
+        "",
+        "## Schemat",
+        "",
+        "### Zasilanie silników",
+        "",
+        "Żółte: zbiorniki. Szare: odcinki przewodów (mają małą objętość, więc mogą się opróżnić albo",
+        "zapowietrzyć). Zielone: gaźniki, z których silnik bierze paliwo. Linia przerywana: zawór",
+        "nadmiarowy, który zawraca nadmiar paliwa z powrotem na ssanie pompy.",
+        "",
+        "```mermaid",
+        "\n".join(m),
+        "```",
+        "",
+        "### Przelew paliwa (stanowisko mechanika)",
+        "",
+        "Wszystkie zawory przelewu są normalnie zamknięte. Żeby przelać paliwo, otwierasz zawór „Z”",
+        "zbiornika, z którego bierzesz, i zawór „DO” zbiornika, do którego lejesz, potem włączasz",
+        "pompę. Zawór nadmiarowy chroni przewody, gdy zawór „DO” zostanie zamknięty przy pracującej pompie.",
+        "",
+        "```mermaid",
+        "\n".join(x),
+        "```",
+        "",
+        "## Jak to działa",
+        "",
+        "Każdy silnik ma własną drogę: **zbiornik główny → booster → przewód w skrzydle → zawór",
+        "odcinający → pompa silnikowa → gaźnik**.",
+        "",
+        "1. **Booster** to elektryczna pompa w zbiorniku. Daje ok. 7 PSI ciśnienia na przewodzie, żeby",
+        "   paliwo nie wrzało w przewodach na dużej wysokości. Wyłączony przepuszcza paliwo obok siebie.",
+        "2. **Zawór odcinający** ma silnik elektryczny i przestawia się ok. 4 s. Bez prądu zostaje tam,",
+        "   gdzie był. Zamknięty odcina silnik: ten dopala paliwo z przewodów i gaśnie po kilku sekundach.",
+        "3. **Pompa silnikowa** jest napędzana przez silnik, więc przy niskich obrotach daje mało.",
+        "   Zawór nadmiarowy zawraca nadmiar na ssanie i trzyma ok. 14 PSI przed gaźnikiem.",
+        "4. **Zbiorniki Tokyo** w końcówkach skrzydeł spływają zaworem do zbiorników 1 i 4. Nie mają",
+        "   wskaźnika: ile w nich zostało, wie tylko mechanik z obliczeń.",
+        "5. **Przelew**: mechanik otwiera zawór „z” jednego zbiornika i „do” drugiego, potem włącza",
+        "   pompę elektryczną (ok. 14 gal/min) albo pompuje ręcznie (wolniej). Pełny zbiornik więcej nie przyjmie.",
+        "",
+        "## Fizyka, którą widać w grze",
+        "",
+        "- **Korek parowy**: ciśnienie wrzenia paliwa rośnie z temperaturą, a ciśnienie powietrza maleje",
+        "  z wysokością. Wysoko, z ciepłym paliwem i bez boostera przewód się zapowietrza, pompa łapie",
+        "  parę i silnik się dławi. Z boosterem pracuje normalnie.",
+        "- **Przeciążenie ujemne i ślizg** odsłaniają wylot zbiornika: silnik krztusi się na chwilę.",
+        "- **Przestrzelina**: zbiornik samouszczelniający zasklepia małą dziurę (do ok. 400-500 mm²)",
+        "  w ok. 20-35 s, na mrozie wolniej, a po kilku trafieniach gorzej. Większa dziura cieknie dalej.",
+        "  Wyciek to zdarzenie z miejscem i natężeniem, z którego korzystają efekty wizualne.",
+        "- **Wskaźniki**: manometry paliwa 1-4 i jeden paliwomierz z przełącznikiem zbiornika 1-4",
+        "  (działa tylko z prądem).",
+        "",
+        "## Zbiorniki i przewody",
+        "",
+        "| Element | Rodzaj | Objętość | Strefa |",
+        "|---|---|---|---|",
+    ] + node_rows + [
+        "",
+        "## Pompy i zawory",
+        "",
+        "| Element | Rodzaj | Skąd → dokąd | Dane | Przełącznik | Napęd |",
+        "|---|---|---|---|---|---|",
+    ] + rows + [""]), "\n".join(m) + "\n%%SPLIT%%\n" + "\n".join(x)
+
+
+def main():
+    os.makedirs(OUT_DIR, exist_ok=True)
+    out = {}
+    for name, fn in (("ELEKTRYKA.md", electrical_md), ("PALIWO.md", fuel_md)):
+        text, mer = fn()
+        out[name] = mer
+        with open(os.path.join(OUT_DIR, name), "w") as f:
+            f.write(text)
+        print("zapisano docs/systems/" + name)
+    return out
+
+
+if __name__ == "__main__":
+    main()
