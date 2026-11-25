@@ -1,0 +1,145 @@
+# Audyt: tekstury, mocowanie broni, przyciski (2026-11-25)
+
+Przegląd na gałęzi z PR #22 (stanowiska) i #24 (hydraulika S5).
+Zrzuty: `tools/capture_audit.gd` -> `reports/screens/audit/` (kamera
+swobodna: mocowania broni z boku i od spodu, przedziały, widok z zewnątrz).
+
+## 1. Mocowanie broni
+
+| Broń | Stan przed | Poprawka |
+|---|---|---|
+| Karabiny burtowe L/P | czop na wsporniku przy oknie (R75 `Nakladka/Osłona_przy_oknie`) | bez zmian |
+| .30 radiooperatora | czop na poprzeczce włazu w dachu | bez zmian |
+| Wieżyczka górna i kulowa | części modelu R75 obracane w całości | bez zmian |
+| Karabin nosa | **wisiał w powietrzu** 0,55 m za pleksi (nic w promieniu 0,4 m), lufa przy odchyleniu przechodziła przez szybę | gniazdo kulowe w przedniej szybie (B-17F): czop = środek kuli na osi lufy w pleksi, komora zamka bez zmian |
+| Karabin policzkowy | **wisiał w powietrzu** 0,15 m za oknem | gniazdo kulowe w lewym oknie nosa |
+| Ogon (2 × .50) | czop 17 cm nad czymkolwiek | kołyska na poprzeczce między burtami (0,6 m) |
+
+Kod: `FlexibleGun.MOUNT_PINTLE/SOCKET/CROSSBAR`, dane `InteriorData.gun_mounts`
+(`tools/gen_m1_data.py`), test `test_every_flexible_gun_is_mounted`.
+
+## 2. Przyciski, przełączniki i dźwignie
+
+`tests/unit/sim/test_cockpit_controls_effect.gd` przestawia każdy element
+kokpitu w scenariuszu, w którym działanie widać (na ziemi, w locie, przy
+zimnych silnikach, z różnym paliwem w zbiornikach, z zatrzymanym silnikiem 2),
+i sprawdza oczekiwany skutek. Wszystkie 69 elementów przechodzą:
+
+| element | rodzaj | wiązanie | skutek (przykład) |
+|---|---|---|---|
+| GAZ 1 | dźwignia | `throttle/0` | e0:rpm 1540.13→2499.99, e0:blade_angle_deg 20.00→22.71 |
+| TURBO 1 | dźwignia | `boost/0` | e0:map_inhg 33.45→27.07, e0:turbo_rpm 19056.13→15078.78 |
+| OBR 1 | dźwignia | `prop_lever/0` | e0:rpm 1540.13→1200.14, e0:blade_angle_deg 20.00→29.45 |
+| MIESZ 1 | dźwignia | `mixture/0` | e0:fuel_flow_kg_h 94.66→0.00 |
+| GAZ 2 | dźwignia | `throttle/1` | e1:rpm 1540.13→2499.99, e1:blade_angle_deg 20.00→22.71 |
+| TURBO 2 | dźwignia | `boost/1` | e1:map_inhg 33.45→27.08, e1:turbo_rpm 19056.13→15077.17 |
+| OBR 2 | dźwignia | `prop_lever/1` | e1:rpm 1540.13→1200.14, e1:blade_angle_deg 20.00→29.45 |
+| MIESZ 2 | dźwignia | `mixture/1` | e1:fuel_flow_kg_h 94.66→0.00 |
+| GAZ 3 | dźwignia | `throttle/2` | e2:rpm 1540.13→2499.99, e2:blade_angle_deg 20.00→22.71 |
+| TURBO 3 | dźwignia | `boost/2` | e2:map_inhg 33.45→27.07, e2:turbo_rpm 19056.12→15077.53 |
+| OBR 3 | dźwignia | `prop_lever/2` | e2:rpm 1540.13→1200.14, e2:blade_angle_deg 20.00→29.45 |
+| MIESZ 3 | dźwignia | `mixture/2` | e2:fuel_flow_kg_h 94.66→0.00 |
+| GAZ 4 | dźwignia | `throttle/3` | e3:rpm 1540.13→2499.99, e3:blade_angle_deg 20.00→22.71 |
+| TURBO 4 | dźwignia | `boost/3` | e3:map_inhg 33.45→27.07, e3:turbo_rpm 19056.11→15079.53 |
+| OBR 4 | dźwignia | `prop_lever/3` | e3:rpm 1540.13→1200.14, e3:blade_angle_deg 20.00→29.45 |
+| MIESZ 4 | dźwignia | `mixture/3` | e3:fuel_flow_kg_h 94.66→0.00 |
+| ISKR 1 | przełącznik | `ignition/0` | e0:rpm 1540.13→1.32 |
+| START 1 | przycisk | `starter/0` | e0:rpm 0.00→672.83 |
+| OSŁ 1 | przełącznik | `cowl_flaps/0` | e0:cowl_position 1.00→0.00 |
+| CHOR 1 | przełącznik | `feather/0` | e0:blade_angle_deg 31.37→82.39 |
+| ISKR 2 | przełącznik | `ignition/1` | e1:rpm 1540.13→1.32 |
+| START 2 | przycisk | `starter/1` | e1:rpm 0.00→672.83 |
+| OSŁ 2 | przełącznik | `cowl_flaps/1` | e1:cowl_position 1.00→0.00 |
+| CHOR 2 | przełącznik | `feather/1` | e1:blade_angle_deg 31.38→82.39 |
+| ISKR 3 | przełącznik | `ignition/2` | e2:rpm 1540.13→1.32 |
+| START 3 | przycisk | `starter/2` | e2:rpm 0.00→672.83 |
+| OSŁ 3 | przełącznik | `cowl_flaps/2` | e2:cowl_position 1.00→0.00 |
+| CHOR 3 | przełącznik | `feather/2` | e2:blade_angle_deg 31.39→82.39 |
+| ISKR 4 | przełącznik | `ignition/3` | e3:rpm 1540.13→1.32 |
+| START 4 | przycisk | `starter/3` | e3:rpm 0.00→672.83 |
+| OSŁ 4 | przełącznik | `cowl_flaps/3` | e3:cowl_position 1.00→0.00 |
+| CHOR 4 | przełącznik | `feather/3` | e3:blade_angle_deg 31.39→82.39 |
+| BOOST 1 | przełącznik | `fuel/booster_1` | l:booster_1 0.00→10.02 |
+| ZAW. PAL 1 | przełącznik | `fuel/shutoff_1` | i:fuel_psi/0 16.13→-11.19 |
+| PRĄDN 1 | przełącznik | `elec/gen_1` | src:gen_1 12.34→0.00 |
+| BOOST 2 | przełącznik | `fuel/booster_2` | l:booster_2 0.00→10.02 |
+| ZAW. PAL 2 | przełącznik | `fuel/shutoff_2` | i:fuel_psi/1 16.20→-11.19 |
+| PRĄDN 2 | przełącznik | `elec/gen_2` | src:gen_2 18.59→0.00 |
+| BOOST 3 | przełącznik | `fuel/booster_3` | l:booster_3 0.00→10.02 |
+| ZAW. PAL 3 | przełącznik | `fuel/shutoff_3` | i:fuel_psi/2 16.20→-11.19 |
+| PRĄDN 3 | przełącznik | `elec/gen_3` | src:gen_3 18.59→0.00 |
+| BOOST 4 | przełącznik | `fuel/booster_4` | l:booster_4 0.00→10.02 |
+| ZAW. PAL 4 | przełącznik | `fuel/shutoff_4` | i:fuel_psi/3 16.13→-11.19 |
+| PRĄDN 4 | przełącznik | `elec/gen_4` | src:gen_4 12.34→0.00 |
+| AKU L | przełącznik | `elec/battery_L` | src:battery_L -12.19→0.00 |
+| AKU P | przełącznik | `elec/battery_R` | src:battery_R -12.19→0.00 |
+| PRZETW. | przełącznik | `elec/inverter_main` | l:inverter_main 12.29→0.00 |
+| ROZCIEŃCZ 1 | przełącznik | `oil/dilute_1` | dil0 0.00→0.90 |
+| INTERC. 1 | przełącznik | `turbo/intercooler_1` | e0:intercooler_shutter 1.00→0.00 |
+| ROZCIEŃCZ 2 | przełącznik | `oil/dilute_2` | dil1 0.00→0.90 |
+| INTERC. 2 | przełącznik | `turbo/intercooler_2` | e1:intercooler_shutter 1.00→0.00 |
+| ROZCIEŃCZ 3 | przełącznik | `oil/dilute_3` | dil2 0.00→0.90 |
+| INTERC. 3 | przełącznik | `turbo/intercooler_3` | e2:intercooler_shutter 1.00→0.00 |
+| ROZCIEŃCZ 4 | przełącznik | `oil/dilute_4` | dil3 0.00→0.90 |
+| INTERC. 4 | przełącznik | `turbo/intercooler_4` | e3:intercooler_shutter 1.00→0.00 |
+| POMPA HYD | przełącznik | `hyd/pump` | i:hyd_psi 798.26→659.34 |
+| POMPA RĘCZ. | przycisk | `hyd/hand_pump` | i:hyd_psi 798.26→820.22 |
+| PODCIŚN. 2/3 | przełącznik | `vac/select` | i:suction_inhg 0.00→4.27 |
+| ODLADZ. | przełącznik | `deice/on` | i:deicer_psi -1.42→9.52 |
+| PRZETW. ZAP. | przełącznik | `elec/inverter_spare` | l:inverter_spare 0.00→12.29 |
+| GRZ. PITOTA | przełącznik | `elec/pitot_heat` | l:pitot_heat 0.00→7.96 |
+| OŚW. TABLICY | przełącznik | `elec/panel_lights` | l:instrument_lights 2.17→0.00 |
+| REFLEKTORY | przełącznik | `elec/landing_lights` | l:landing_lights 0.00→43.10 |
+| ZBIORNIK | pokrętło | `fuel/gauge_select` | i:fuel_qty_gal 423.12→169.96 |
+| PODWOZIE | przełącznik | `gear_down` | gear 1.00→0.56 |
+| KLAPY | kołyska | `flaps` | flaps 0.00→0.84 |
+| POSTOJ. | przełącznik | `parking_brake` | pos_z -26.71→-0.34 |
+| KÓŁKO | przełącznik | `tailwheel_lock` | yaw 3.11→-0.44 |
+| TRYM SW | pokrętło | `elevator_trim` | pitch -0.26→0.32 |
+
+Znalezione i poprawione:
+
+- **Obwody bez przełącznika** (były w instalacji, nie dało się ich włączyć):
+  przetwornica zapasowa, grzanie rurki Pitota (oblodzenie Pitota było już
+  w `Avionics`), oświetlenie tablicy, reflektory lądowania. Nowe przełączniki
+  w dolnym rzędzie po stronie drugiego pilota; oświetlenie tablicy zapala
+  `PanelLight`, reflektory `LandingLightL/R` pod skrzydłami.
+- Przełącznik oświetlenia tablicy pokazywał 0 przy włączonym obwodzie
+  (brak wpisu w `control_defaults`).
+- **Stanowiska bez prądu**: drzwi komory bombowej, napęd wieżyczek
+  i radiostacja WE działały bez instalacji 24 V. Teraz drzwi i wieżyczki
+  jeżdżą z prędkością silnika odbiornika (`elec/bomb_door_motor`,
+  `elec/top_turret`, `elec/ball_turret`; napęd wieżyczki włącza strzelec
+  na stanowisku), radiostacja milknie bez napięcia szyny `elec/radio`
+  (`tests/scene/test_station_power.gd`).
+
+Zostaje (nie podpięte, do decyzji albo zdjęć):
+
+- **Rekwizyty modelu bez funkcji**: rzędy przełączników narysowanych
+  w modelu kokpitu (lewy dolny róg, panel „ENGINE FIRE / EMERGENCY” po
+  prawej, czerwone przyciski pod tablicą) i tablica „ELECTRICAL EQUIPMENT”
+  nawigatora (CABIN, PANEL, LIGHT, AUX, FAN, POWER, SPARE). To bryły
+  modelu, nie elementy z danych; podpięcie wymaga ustalenia z AN 01-20EF-1,
+  co który z nich robi.
+- **Odbiorniki bez elementu**: APU („putt-putt”, `elec/apu`: brak modelu
+  silnika APU), przelewanie paliwa (`fuel/transfer_pump`, `fuel/xfer_*`,
+  `fuel/tokyo_*`: panel mechanika jest roboczy, czeka na zdjęcia),
+  kombinezony grzewcze `suit/*` (reostaty przy stanowiskach), radiostacja
+  dowodzenia i radiokompas (`radio/command`, `radio/compass`), przełączniki
+  odladzaczy ogona/skrzydeł osobno (`deice/boot_*`; teraz jeden ODLADZ.).
+- Ammetry prądnic: czujniki `amps/gen_*` są w instalacji, tablica nie ma
+  ich tarcz.
+
+## 3. Tekstury i materiały
+
+| Miejsce | Stan przed | Poprawka |
+|---|---|---|
+| Zewnątrz (kadłub, skrzydła, usterzenie) | goły metal (srebrny, metaliczny) — tak wyglądały B-17G od 1944, nie F | malowanie B-17F: Olive Drab 41 z góry i z boków, Neutral Gray 43 od spodu, falista granica, wyblaknięcie, łaty, styki blach, brud (`nodes/aircraft/b17f_paint.gdshaderinc`, bez UV) |
+| Śmigła | jak kadłub | czarne łopaty z żółtymi końcówkami |
+| Radiostacje (obudowy) | jasnoszare od tyłu i z boku (kolor sRGB brany jako liniowy) | czarne jak na zdjęciach, przeliczenie sRGB jak w `FuselageModel` |
+| Poszycie od środka | płaska zieleń | nierówna farba podkładowa, brudniej przy podłodze |
+| Kokpit, komora bombowa, nos | tekstury z modeli użytkownika | bez zmian (dobre) |
+
+Zostaje: model zewnętrzny AI ma szczeliny w skrzydłach (jasne i ciemne
+paski przy płatach) i jest bez UV; insygnia i numery wymagają UV albo
+kalkomanii (`HullDamage` ma już mechanizm kalkomanii).

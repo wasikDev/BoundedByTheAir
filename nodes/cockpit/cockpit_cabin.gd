@@ -109,7 +109,18 @@ static func apply_exterior_cutaway(model: Node, cabin: bool = true) -> void:
 				sm.set_shader_parameter("albedo", b.albedo_color)
 				sm.set_shader_parameter("metallic", b.metallic)
 				sm.set_shader_parameter("roughness", b.roughness)
+			# Śmigła (węzły prop_*): czarne łopaty z żółtymi końcówkami.
+			if _under_propeller(mi, model):
+				sm.set_shader_parameter("paint_scheme", 2)
 			mi.set_surface_override_material(s, sm)
+
+
+static func _under_propeller(n: Node, model: Node) -> bool:
+	while n != null and n != model:
+		if String(n.name).begins_with("prop_"):
+			return true
+		n = n.get_parent()
+	return false
 
 
 # --- powierzchnie -------------------------------------------------------------

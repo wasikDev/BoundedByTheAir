@@ -71,8 +71,16 @@ func _initialize() -> void:
 		["gun_top_turret", func() -> void: _hull_cam(Vector3(0.7, 0.9, -1.0), Vector3(0.0, 1.25, -1.76))],
 		["gun_ball_turret", func() -> void: _hull_cam(Vector3(0.8, 0.2, 5.0), Vector3(0.0, -0.5, 5.6))],
 		["mat_cockpit", func() -> void: _hull_cam(Vector3(0.0, 0.75, -2.55), Vector3(0.0, 0.45, -3.45), 70.0)],
+		["mat_cockpit_left", func() -> void: _hull_cam(Vector3(-0.4, 0.7, -2.95), Vector3(-0.45, 0.55, -3.45), 60.0)],
+		["mat_cockpit_right", func() -> void: _hull_cam(Vector3(0.45, 0.6, -2.95), Vector3(0.6, 0.38, -3.45), 60.0)],
 		["mat_cockpit_pedestal", func() -> void: _hull_cam(Vector3(0.25, 0.75, -2.75), Vector3(0.0, 0.25, -3.3), 60.0)],
 		["mat_radio", func() -> void: _hull_cam(Vector3(0.3, 0.6, 3.6), Vector3(-0.4, 0.0, 2.3), 70.0)],
+		["mat_radio_front", func() -> void: _hull_cam(Vector3(0.25, 0.5, 2.0), Vector3(-0.5, 0.0, 3.1), 70.0)],
+		["mat_radio_front_r", func() -> void: _hull_cam(Vector3(-0.25, 0.5, 2.0), Vector3(0.5, 0.0, 3.1), 70.0)],
+		["dbg_radio_hidden", func() -> void:
+			if _aircraft().radio_room != null:
+				_aircraft().radio_room.visible = false
+			_hull_cam(Vector3(0.3, 0.6, 3.6), Vector3(-0.4, 0.0, 2.3), 70.0)],
 		["mat_waist", func() -> void: _hull_cam(Vector3(0.0, 0.6, 9.0), Vector3(0.0, 0.1, 5.0), 70.0)],
 		["mat_bomb_bay", func() -> void: _hull_cam(Vector3(0.0, 0.3, 1.5), Vector3(0.0, -0.3, -0.5), 70.0)],
 		["mat_nose", func() -> void: _hull_cam(Vector3(0.0, 0.2, -4.1), Vector3(0.0, -0.3, -6.0), 75.0)],

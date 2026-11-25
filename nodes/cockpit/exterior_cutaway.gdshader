@@ -45,7 +45,10 @@ uniform vec4 holes[MAX_HOLES];
 uniform vec4 hole_n[MAX_HOLES];
 uniform vec4 hole_s[MAX_HOLES];
 
+#include "res://nodes/aircraft/b17f_paint.gdshaderinc"
+
 varying vec3 local_pos;
+varying vec3 local_n;
 
 void vertex() {
 	float k = 1.0 + nose_add / (nose_z0 - nose_z1);
@@ -56,6 +59,7 @@ void vertex() {
 		NORMAL = normalize(vec3(NORMAL.x, NORMAL.y, NORMAL.z / k));
 	}
 	local_pos = VERTEX;
+	local_n = NORMAL;
 }
 
 bool in_cabin(vec3 p) {
@@ -82,6 +86,12 @@ void fragment() {
 	vec3 col = albedo.rgb;
 	float met = metallic;
 	float rough = roughness;
+	// Model AI ma część ścian odwróconych: normalna w stronę patrzącego.
+	vec3 pn = normalize(local_n);
+	if (dot(NORMAL, VIEW) < 0.0) {
+		pn = -pn;
+	}
+	b17f_paint(local_pos, pn, col, met, rough);
 	for (int i = 0; i < hole_count; i++) {
 		vec3 d = local_pos - holes[i].xyz;
 		vec3 n = hole_n[i].xyz;
