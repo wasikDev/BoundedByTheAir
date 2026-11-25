@@ -42,6 +42,8 @@ var bomb_bay: BombBay
 var guns: Array[FlexibleGun] = []
 ## Grafika uszkodzeń płatowca i tarcz (docs/AIRFRAME.md §6).
 var damage_view: DamageView
+## Efekty: ogień, dym, wycieki, smugi, lufy (nodes/fx).
+var fx: AircraftFx
 var _crew_keys: Array[int] = []
 ## Oko kamery gracza w układzie samolotu (ustawia PlayerCrewController);
 ## NAN = brak widoku z wnętrza (np. widok z zewnątrz).
@@ -119,6 +121,11 @@ func _ready() -> void:
 			damage_view.setup(self, visual, _interior_visual)
 	_apply_transform()
 	reset_physics_interpolation()
+	if build_visuals:
+		fx = AircraftFx.new()
+		fx.name = "Fx"
+		add_child(fx)
+		fx.setup(self, get_node_or_null(^"Visual/Exterior/Model"))
 
 
 func _physics_process(dt: float) -> void:
@@ -140,6 +147,10 @@ func _physics_process(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	instruments.step(dt, fm)
+	if is_player_aircraft and fx != null:
+		var fw: FxWorld = FxWorld.of(self)
+		if fw != null:
+			fw.set_wind(fm.atmosphere.wind_at(fm.state.altitude()))
 	if cockpit != null and cockpit.is_visible_in_tree():
 		cockpit.update_view(instruments, pilot_input if pilot_input != null else fm.controls)
 	if radio_room != null and radio_room.is_visible_in_tree():
@@ -185,6 +196,13 @@ func manned_gun(cm: CrewMember) -> FlexibleGun:
 		if g.station != &"" and String(g.station) == st:
 			return g
 	return null
+
+
+## Prędkość punktu samolotu w świecie (pozycja globalna): v + ω × r.
+## Z tą prędkością startują pociski, łuski, dym i wycieki.
+func point_velocity(global_pos: Vector3) -> Vector3:
+	var r_body: Vector3 = global_transform.affine_inverse() * global_pos - fm.cg
+	return fm.state.velocity + global_basis.orthonormalized() * fm.state.angular_velocity.cross(r_body)
 
 
 ## Wnętrze widać tylko od środka (w widoku zewnętrznym wystawałoby z modelu).

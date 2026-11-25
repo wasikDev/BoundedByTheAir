@@ -50,6 +50,9 @@ extends SimData
 ## Ścieżki węzłów śmigieł w modelu, w kolejności `engines`. Śmigło
 ## obraca się wokół swojej lokalnej osi Z.
 @export var propeller_nodes: PackedStringArray = []
+## Punkty zaczepienia efektów (id -> pozycja w układzie samolotu), nadpisują
+## domyślne z FxAnchors; puste węzły `FX_<id>` w modelu mają pierwszeństwo.
+@export var fx_anchors: Dictionary[StringName, Vector3] = {}
 
 
 func validate() -> PackedStringArray:
