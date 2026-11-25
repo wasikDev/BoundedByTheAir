@@ -244,6 +244,20 @@ ctrl("inverter", "PRZETW.", TOGGLE, "elec/inverter_main", M(-0.17, 1.50), color=
 for i in range(4):
     ctrl(f"dilute_{i}", f"ROZCIEŃCZ {i + 1}", TOGGLE, f"oil/dilute_{i + 1}", M(-0.10 + 0.055 * i, 1.50), color=(0.45, 0.3, 0.1))
     ctrl(f"intercooler_{i}", f"INTERC. {i + 1}", TOGGLE, f"turbo/intercooler_{i + 1}", M(0.12 + 0.055 * i, 1.50), color=(0.2, 0.25, 0.35))
+# Hydraulika i podciśnienie (S5): pompa hydrauliczna (automat / wyłączona),
+# pompa ręczna, zawór wyboru pompy podciśnienia, odladzacze.
+ctrl("hyd_pump", "POMPA HYD", TOGGLE, "hyd/pump", M(-0.52, 1.50), color=(0.5, 0.1, 0.1))
+ctrl("hand_pump", "POMPA RĘCZ.", BUTTON, "hyd/hand_pump", M(-0.59, 1.50), color=(0.5, 0.1, 0.1))
+ctrl("vac_select", "PODCIŚN. 2/3", TOGGLE, "vac/select", M(-0.66, 1.50), color=(0.2, 0.2, 0.2))
+ctrl("deicer", "ODLADZ.", TOGGLE, "deice/on", M(-0.73, 1.50), color=(0.2, 0.25, 0.35))
+# Obwody bez przełącznika do tej pory (audyt przycisków): przetwornica
+# zapasowa, ogrzewanie rurki Pitota (oblodzenie Pitota w Avionics),
+# oświetlenie tablicy (lampy UV, PanelLight) i reflektory lądowania
+# (LandingLight pod skrzydłami). HIST-TODO: położenie wg AN 01-20EF-1.
+ctrl("inverter_spare", "PRZETW. ZAP.", TOGGLE, "elec/inverter_spare", M(0.95, ROW), color=(0.35, 0.3, 0.1))
+ctrl("pitot_heat", "GRZ. PITOTA", TOGGLE, "elec/pitot_heat", M(1.02, ROW), color=(0.35, 0.3, 0.1))
+ctrl("panel_lights", "OŚW. TABLICY", TOGGLE, "elec/panel_lights", M(1.09, ROW), color=(0.35, 0.3, 0.1))
+ctrl("landing_lights", "REFLEKTORY", TOGGLE, "elec/landing_lights", M(1.16, ROW), color=(0.35, 0.3, 0.1))
 ctrl("fuel_gauge_sel", "ZBIORNIK", KNOB, "fuel/gauge_select", M(-1.12, 1.42), lo=0, hi=3, steps=4, color=(0.08, 0.08, 0.08), r=0.03)
 ctrl("gear", "PODWOZIE", TOGGLE, "gear_down", M(0.75, ROW), color=(0.6, 0.6, 0.6))
 ctrl("flaps", "KLAPY", ROCKER, "flaps", M(0.85, ROW), rate=0.07, color=(0.6, 0.6, 0.6))

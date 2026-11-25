@@ -193,6 +193,8 @@ def electrical():
         loads.append(res("fuel_shutoff_%d" % n, "main", 40.0, (e[0] * 0.8, e[1], e[2] + 0.8),
                          "nacelle_%d" % n, "", True, fuse(5)))
     loads += [
+        # Pompa hydrauliczna z wyłącznikiem ciśnieniowym (HIST-TODO prąd).
+        motor("hyd_pump", "main", 120, 35, 0.6, (0.6, -0.6, -3.0), "cockpit", "hyd/pump_run", fuse(60, i2t=25.0), False),
         motor("fuel_transfer_pump", "main", 60, 15, 0.5, (0.0, -0.6, -2.0), "bomb_bay", "fuel/transfer_pump", fuse(25, i2t=20.0), False),
         motor("gear_motor", "main", 400, 110, 1.0, (0.0, -0.8, -3.0), "wing_center", "gear/motor", fuse(200, i2t=30.0), False),
         motor("flap_motor", "main", 250, 70, 0.8, (0.0, -0.5, -1.5), "wing_center", "flaps/motor", fuse(120, i2t=30.0), False),
@@ -258,15 +260,15 @@ def fnode(i, kind, vol, pos, zone, fill=1.0, **kw):
 
 
 def flink(i, kind, a, b, g, pos, zone, **kw):
-    for k in ("control", "drive"):
+    for k in ("control", "drive", "set_control"):
         if k in kw:
             kw[k] = SN(kw[k])
     return Obj("FluidLinkData", id=SN(i), kind=kind, **{"from": SN(a)}, to=SN(b), conductance=float(g),
                position=pos, zone=SN(zone), **kw)
 
 
-TANK, LINE = 0, 1
-PIPE, VALVE, CHECK, RELIEF, PUMP = 0, 1, 2, 3, 4
+TANK, LINE, ACCUMULATOR, GAS = 0, 1, 2, 3
+PIPE, VALVE, CHECK, RELIEF, PUMP, REGULATOR = 0, 1, 2, 3, 4, 5
 
 
 def fuel():
@@ -378,6 +380,139 @@ def oil(i):
                               "Kierunek awarii regulatora turbo bez oleju (otwarty upust?)"]))
 
 
+# --- Hydraulika B-17F (hamulce, osłony silników) -----------------------------
+# Zbiornik -> pompa elektryczna (wyłącznik ciśnieniowy 600/800 psi) albo ręczna
+# -> zawór zwrotny -> akumulator. Z akumulatora: zawory dozujące hamulców
+# (z pedałów; powrót do zbiornika po puszczeniu) i przewody do skrzydeł,
+# z których zawory osłon silników przepuszczają płyn przez siłowniki.
+# Wszystko HIST-TODO wg AN 01-20EF-1.
+
+PSI = 6.894757
+HYD_PRECHARGE_KPA = 400.0 * PSI
+HYD_ACC_L = 6.0
+BRAKE_SET_KPA = 5000.0
+COWL_STROKE_L = 0.3
+
+
+def _acc_fill(p_kpa, v=HYD_ACC_L, pre=HYD_PRECHARGE_KPA, amb=101.325):
+    dead = 0.02 * v
+    v_gas = (pre + amb) * v / (p_kpa + amb)
+    return (v - v_gas + dead) / v
+
+
+def hydraulic():
+    cz = "cockpit"
+    acc = (0.55, -0.6, -3.1)
+    nodes = [
+        fnode("reservoir", TANK, 9.5, (0.6, -0.2, -3.2), cz, 0.7, height_m=0.35),
+        fnode("pump_inlet", LINE, 0.3, (0.6, -0.6, -3.0), cz),
+        fnode("pump_out", LINE, 0.3, (0.6, -0.6, -2.9), cz),
+        fnode("accumulator", ACCUMULATOR, HYD_ACC_L, acc, cz, _acc_fill(5200.0), precharge_kpa=HYD_PRECHARGE_KPA),
+        fnode("brake_L", LINE, 0.15, (-3.3, -2.2, -2.6), "wing_L_inner", bulk_kpa=BRAKE_SET_KPA),
+        fnode("brake_R", LINE, 0.15, (3.3, -2.2, -2.6), "wing_R_inner", bulk_kpa=BRAKE_SET_KPA),
+        fnode("cowl_line_L", LINE, 0.4, (-4.8, -0.4, -2.8), "wing_L_inner"),
+        fnode("cowl_line_R", LINE, 0.4, (4.8, -0.4, -2.8), "wing_R_inner"),
+    ]
+    links = [
+        flink("supply", PIPE, "reservoir", "pump_inlet", 0.05, (0.6, -0.4, -3.1), cz),
+        flink("electric_pump", PUMP, "pump_inlet", "pump_out", 3.5e-5, (0.6, -0.6, -3.0), cz, head_kpa=7500.0,
+              drive="elec/hyd_pump"),
+        flink("hand_pump", PUMP, "reservoir", "pump_out", 1.2e-5, (0.35, -0.5, -3.6), cz, head_kpa=7500.0,
+              control="hyd/hand_pump", normally_open=False),
+        flink("pump_relief", RELIEF, "pump_out", "pump_inlet", 0.01, (0.6, -0.6, -2.9), cz, cracking_kpa=7000.0),
+        flink("check_valve", CHECK, "pump_out", "accumulator", 0.05, acc, cz, cracking_kpa=20.0),
+        flink("cowl_supply_L", PIPE, "accumulator", "cowl_line_L", 0.01, (-1.5, -0.5, -3.0), "wing_L_inner"),
+        flink("cowl_supply_R", PIPE, "accumulator", "cowl_line_R", 0.01, (1.5, -0.5, -3.0), "wing_R_inner"),
+    ]
+    for side, x in (("L", -1.0), ("R", 1.0)):
+        cyl = "brake_" + side
+        wz = "wing_%s_inner" % side
+        links += [
+            # Zawór dozujący: ciśnienie w cylindrze proporcjonalne do pedału.
+            flink("brake_valve_" + side, REGULATOR, "accumulator", cyl, 0.01, (x * 0.4, -0.6, -4.4), cz,
+                  set_kpa=BRAKE_SET_KPA, band_kpa=200.0, set_control="hyd/brake_" + side),
+            flink("brake_return_" + side, RELIEF, cyl, "reservoir", 0.01, (x * 0.4, -0.6, -4.4), cz,
+                  cracking_kpa=300.0, set_kpa=BRAKE_SET_KPA, set_control="hyd/brake_" + side),
+        ]
+    for i, e in enumerate(ENGINES):
+        n = i + 1
+        line = "cowl_line_" + ("L" if i < 2 else "R")
+        # Siłownik osłon: przepływ przez zawór = skok siłownika (ok. 10 s pełnego ruchu).
+        links.append(flink("cowl_%d" % n, VALVE, line, "reservoir", 4.2e-4, e, "nacelle_%d" % n,
+                           control="hyd/cowl_move_%d" % n, normally_open=False, travel_time_s=0.2))
+    return Obj("FluidNetworkData", id=SN("hyd"), fluid=2, density_kg_l=0.85, rate_hz=20, nodes=nodes, links=links,
+               source="Instalacja hydrauliczna B-17F: pompa elektryczna z wyłącznikiem ciśnieniowym, pompa ręczna, "
+                      "akumulator, hamulce kół głównych, siłowniki osłon silników (tools/gen_systems_data.py).",
+               hist_todo=PSA(["Ciśnienia wyłącznika, akumulatora i hamulców wg AN 01-20EF-1",
+                              "Czy osłony silników B-17F są hydrauliczne i jak działa zawór osłon",
+                              "Osobny awaryjny układ hamulców (zawór, butla)",
+                              "Pojemność zbiornika, wydatek pomp"]))
+
+
+# --- Podciśnienie i odladzanie B-17F ------------------------------------------
+# Pompy podciśnienia na silnikach 2 i 3 (HIST-TODO), zawór wyboru pompy,
+# zawór nadmiarowy ssania ok. 4 inHg. Powietrze wpada przez filtr i dysze
+# żyroskopów do kolektora. Strona tłocząca pomp: zawór odladzaczy (wyłączony
+# = za burtę), rozdzielacz cyklicznie pompuje gumowe odladzacze; po cyklu
+# odladzacze są wysysane do kolektora podciśnienia.
+
+INHG = 3.386389
+BOOTS = [("wing_L", 6.0, (-7.0, 0.2, -2.6), "wing_L_outer"), ("wing_R", 6.0, (7.0, 0.2, -2.6), "wing_R_outer"),
+         ("tail", 4.0, (0.0, 1.0, 12.5), "tail")]
+
+
+def vacuum():
+    cz = "cockpit"
+    panel = (0.0, 0.2, -4.6)
+    nodes = [
+        fnode("filter", GAS, 2.0, (0.0, -0.2, -4.4), cz),
+        fnode("manifold", GAS, 3.0, panel, cz),
+        fnode("line_2", GAS, 1.0, (-2.0, -0.4, -3.2), "wing_L_inner"),
+        fnode("line_3", GAS, 1.0, (2.0, -0.4, -3.2), "wing_R_inner"),
+        fnode("out_2", GAS, 0.3, ENGINES[1], "nacelle_2"),
+        fnode("out_3", GAS, 0.3, ENGINES[2], "nacelle_3"),
+        fnode("pressure", GAS, 1.0, (0.0, -0.4, -2.0), "wing_center"),
+    ] + [fnode("boots_" + g, GAS, v, pos, z) for g, v, pos, z in BOOTS]
+    links = [
+        flink("inlet", PIPE, "filter", "ambient", 5.0, (0.0, -0.2, -4.4), cz),
+        # Dysze żyroskopów: ok. 1 L/s powietrza przy 4 inHg (HIST-TODO).
+        flink("gyro_horizon", PIPE, "filter", "manifold", 0.25, panel, cz),
+        flink("gyro_directional", PIPE, "filter", "manifold", 0.25, panel, cz),
+        flink("suction_relief", RELIEF, "filter", "manifold", 6.0, panel, cz, cracking_kpa=4.0 * INHG),
+        flink("select_2", VALVE, "manifold", "line_2", 1.0, (-0.3, 0.0, -4.4), cz, control="vac/select",
+              invert_control=True, travel_time_s=0.5),
+        flink("select_3", VALVE, "manifold", "line_3", 1.0, (0.3, 0.0, -4.4), cz, control="vac/select",
+              normally_open=False, travel_time_s=0.5),
+    ]
+    for n, i in ((2, 1), (3, 2)):
+        e = ENGINES[i]
+        links += [
+            flink("pump_%d" % n, PUMP, "line_%d" % n, "out_%d" % n, 0.1, e, "nacelle_%d" % n, head_kpa=110.0,
+                  drive="rpm/%d" % i, drive_full=1000.0),
+            flink("separator_%d" % n, CHECK, "out_%d" % n, "pressure", 0.5, e, "nacelle_%d" % n, cracking_kpa=0.5),
+        ]
+    links += [
+        flink("overboard", VALVE, "pressure", "ambient", 1.0, (0.0, -0.6, -2.0), "wing_center", control="deice/on",
+              invert_control=True, travel_time_s=0.5),
+        flink("pressure_relief", RELIEF, "pressure", "ambient", 0.5, (0.0, -0.6, -2.0), "wing_center",
+              cracking_kpa=8.0 * PSI),
+    ]
+    for g, v, pos, z in BOOTS:
+        links += [
+            flink("inflate_" + g, VALVE, "pressure", "boots_" + g, 0.4, pos, z, control="deice/boot_" + g,
+                  normally_open=False, travel_time_s=0.2),
+            flink("deflate_" + g, VALVE, "boots_" + g, "manifold", 0.1, pos, z, control="deice/boot_" + g,
+                  invert_control=True, travel_time_s=0.2),
+        ]
+    return Obj("FluidNetworkData", id=SN("vac"), fluid=4, density_kg_l=0.001225, rate_hz=10, nodes=nodes, links=links,
+               source="Instalacja podciśnienia i odladzania B-17F: pompy na silnikach 2 i 3, zawór wyboru, "
+                      "żyroskopy, gumowe odladzacze z rozdzielaczem (tools/gen_systems_data.py).",
+               hist_todo=PSA(["Które silniki napędzają pompy podciśnienia i jak działa zawór wyboru",
+                              "Które żyroskopy są pneumatyczne (horyzont, kurs, zakrętomierz)",
+                              "Cykl rozdzielacza odladzaczy i ciśnienie pompowania",
+                              "Odladzanie śmigieł alkoholem w B-17F"]))
+
+
 def sensors():
     out = [Obj("SensorData", key=SN("volts"), element=SN("elec/main"), quantity=4, tau_s=0.4)]
     for i in range(4):
@@ -391,6 +526,12 @@ def sensors():
                        quantity=0, scale=0.145038, tau_s=0.3))
         out.append(Obj("SensorData", key=SN("oil_qty_gal/%d" % i), element=SN("oil_%d/tank" % (i + 1)),
                        quantity=1, scale=1.0 / GAL, tau_s=2.0))
+    out.append(Obj("SensorData", key=SN("hyd_psi"), element=SN("hyd/accumulator"), quantity=0, scale=1.0 / PSI,
+                   tau_s=0.5))
+    out.append(Obj("SensorData", key=SN("suction_inhg"), element=SN("vac/manifold"), quantity=0,
+                   scale=-1.0 / INHG, tau_s=0.5))
+    out.append(Obj("SensorData", key=SN("deicer_psi"), element=SN("vac/pressure"), quantity=0, scale=1.0 / PSI,
+                   tau_s=0.5))
     # Wskaźnik ilości paliwa (Liquidometer) z przełącznikiem zbiorników 1-4; elektryczny.
     out.append(Obj("SensorData", key=SN("fuel_qty_gal"), element=SN("fuel/main_1"), quantity=1,
                    scale=1.0 / GAL, tau_s=1.0, power_bus=SN("elec/main"),
@@ -406,7 +547,11 @@ def main():
         defaults["fuel/shutoff_%d" % n] = 1.0
         defaults["fuel/booster_%d" % n] = 0.0
     defaults.update({"fuel/tokyo_L": 1.0, "fuel/tokyo_R": 1.0, "fuel/gauge_select": 0.0, "fuel/transfer_pump": 0.0,
-                     "elec/inverter_main": 1.0, "elec/inverter_spare": 0.0, "elec/apu": 0.0})
+                     "elec/inverter_main": 1.0, "elec/inverter_spare": 0.0, "elec/apu": 0.0,
+                     # Obwody z przełącznikami w kokpicie: położenie przełącznika
+                     # = stan obwodu od startu (inaczej przełącznik pokazuje 0
+                     # przy włączonym obwodzie).
+                     "elec/pitot_heat": 0.0, "elec/panel_lights": 1.0, "elec/landing_lights": 0.0})
     for n in ("1", "2", "3", "4"):
         defaults["fuel/xfer_from_" + n] = 0.0
         defaults["fuel/xfer_to_" + n] = 0.0
@@ -424,7 +569,17 @@ def main():
         roles["oil_regulator/%d" % i] = "oil_%d/turbo_regulator" % (i + 1)
         defaults["oil/dilute_%d" % (i + 1)] = 0.0
         defaults["turbo/intercooler_%d" % (i + 1)] = 1.0
-    root = Obj("SystemsData", dc_networks=[electrical()], fluid_networks=[fuel()] + [oil(i) for i in range(4)], sensors=sensors(), control_defaults=defaults, roles=roles,
+    roles.update({"hyd_accumulator": "hyd/accumulator", "brake/0": "hyd/brake_L", "brake/1": "hyd/brake_R",
+                  "hyd_pump": "elec/hyd_pump", "vac_manifold": "vac/manifold"})
+    for g, _, _, _ in BOOTS:
+        roles["boots/" + g] = "vac/boots_" + g
+        defaults["deice/boot_" + g] = 0.0
+    for n in range(1, 5):
+        defaults["hyd/cowl_move_%d" % n] = 0.0
+    defaults.update({"hyd/pump": 1.0, "hyd/pump_run": 0.0, "hyd/hand_pump": 0.0, "hyd/brake_L": 0.0,
+                     "hyd/brake_R": 0.0, "vac/select": 0.0, "deice/on": 0.0})
+    root = Obj("SystemsData", dc_networks=[electrical()],
+               fluid_networks=[fuel()] + [oil(i) for i in range(4)] + [hydraulic(), vacuum()], sensors=sensors(), control_defaults=defaults, roles=roles,
                source="Instalacje pokładowe B-17F (docs/SYSTEMS.md), generowane przez tools/gen_systems_data.py.")
     write(root, OUT)
     print("zapisano", os.path.relpath(OUT, ROOT))

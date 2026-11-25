@@ -48,3 +48,9 @@ enum Kind {
 ## REGULATOR: ciśnienie wyjściowe i pasmo regulacji [kPa].
 @export var set_kpa: float = 0.0
 @export var band_kpa: float = 10.0
+## Nastawa sterowana (zawór dozujący, np. hamulca z pedału): wartość
+## sterowania 0..1 mnoży `set_kpa` (REGULATOR), a RELIEF otwiera się przy
+## `cracking_kpa + set_kpa · wartość` (powrót z cylindra po puszczeniu pedału).
+@export var set_control: StringName = &""
+## VALVE: zawór otwarty, gdy sterowanie = 0 (druga droga zaworu wyboru).
+@export var invert_control: bool = false

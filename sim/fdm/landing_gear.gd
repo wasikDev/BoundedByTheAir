@@ -18,6 +18,9 @@ var extension: float = 1.0
 ## Czas pełnego wysunięcia/schowania [s] (HIST-TODO).
 var cycle_time_s: float = 20.0
 var ground_elevation_m: float = 0.0
+## Hamowanie z instalacji hydraulicznej (ciśnienie w cylindrach L/P jako
+## ułamek pełnego hamowania); ujemne = wprost z pedałów (bez instalacji).
+var brake_from_systems: Vector2 = Vector2(-1.0, -1.0)
 
 # --- wyjścia ostatniego kroku ---
 var compression: PackedFloat32Array = PackedFloat32Array()
@@ -87,7 +90,7 @@ func compute(state: RigidState, cg: Vector3, c: ControlInputs) -> void:
 		if g.kind == GearData.Kind.SKID:
 			mu_long = g.side_mu
 		else:
-			mu_long += g.brake_mu * _brake(c, g.brake_side)
+			mu_long += g.brake_mu * _brake(c, g.brake_side, brake_from_systems)
 		if g.castering and not c.tailwheel_lock:
 			mu_lat = 0.03
 		var f_world: Vector3 = Vector3.UP * n \
@@ -112,7 +115,9 @@ func drag_body(v_air_body: Vector3, rho: float) -> Vector3:
 	return -v_air_body / speed * (0.5 * rho * speed * speed * area)
 
 
-static func _brake(c: ControlInputs, side: int) -> float:
+static func _brake(c: ControlInputs, side: int, hyd: Vector2) -> float:
+	if hyd.x >= 0.0 and side != 0:
+		return hyd.x if side < 0 else hyd.y
 	var pedal: float = 0.0
 	if side < 0:
 		pedal = c.brake_left

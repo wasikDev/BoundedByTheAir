@@ -27,6 +27,13 @@ const PIVOT_IN_MODEL: Vector3 = Vector3(0.0, -0.085, 0.0)
 const SLEW_RATE: float = 8.0
 ## Oko strzelca za celownikiem pierścieniowym (wzdłuż osi luf) [m].
 const EYE_BEHIND_RING: float = 0.3
+## Mocowania: czop z widełkami (burty, radio; opcjonalnie słupek), gniazdo
+## kulowe w oszkleniu (nos i policzki B-17F: lufa przechodzi przez kulę
+## osadzoną w pleksi, karabin obraca się wokół niej), poprzeczka od burty do
+## burty z czopem (ogon: kołyska na belce w otworze strzelnicy).
+const MOUNT_PINTLE: int = 0
+const MOUNT_SOCKET: int = 1
+const MOUNT_CROSSBAR: int = 2
 
 ## Ograniczenia: x = min, y = max [rad] (yaw + w lewo, pitch + w górę).
 var yaw_limits: Vector2 = Vector2(-0.8, 0.8)
@@ -44,6 +51,11 @@ var guns: Array[Node3D] = []
 var feed_anchor: Vector3 = Vector3(NAN, 0.0, 0.0)
 ## Długość karabinu [m]: 1.45 (.50) albo ok. 1.0 (.30).
 var length_m: float = REAL_LENGTH
+## Rodzaj mocowania (MOUNT_*) i jego wymiar: dla gniazda odległość czopu
+## (gniazda w szybie) od komory zamka wzdłuż lufy, dla poprzeczki połowa
+## jej szerokości (od burty do burty).
+var mount_kind: int = MOUNT_PINTLE
+var mount_size: float = 0.0
 
 var _swivel: Node3D
 var _cradle: Node3D
@@ -69,7 +81,7 @@ static func model_scale() -> float:
 ## post_len > 0: słupek mocowania w dół od czopa (np. do parapetu okna).
 static func create(gun_name: String, pivot: Vector3, rest_dir: Vector3, limits_deg: Vector4,
 		spacing: float = 0.0, post_len: float = 0.0, feed: Vector3 = Vector3(NAN, 0.0, 0.0),
-		length_m: float = REAL_LENGTH) -> FlexibleGun:
+		length_m: float = REAL_LENGTH, mount: Vector2 = Vector2.ZERO) -> FlexibleGun:
 	var g: FlexibleGun = FlexibleGun.new()
 	g.name = gun_name
 	g.transform = Transform3D(Basis.looking_at(rest_dir.normalized(), Vector3.UP), pivot)
@@ -78,6 +90,8 @@ static func create(gun_name: String, pivot: Vector3, rest_dir: Vector3, limits_d
 	g.twin_spacing = spacing
 	g.feed_anchor = feed
 	g.length_m = length_m
+	g.mount_kind = int(mount.x)
+	g.mount_size = mount.y
 	g._build(post_len)
 	g._apply()
 	return g
@@ -89,7 +103,7 @@ static func build_all(interior: InteriorData, parent: Node3D) -> Array[FlexibleG
 	for i: int in interior.gun_names.size():
 		var g: FlexibleGun = create(interior.gun_names[i], interior.gun_pivots[i], interior.gun_rest_dirs[i],
 				interior.gun_limits_deg[i], interior.gun_twin_spacing[i], interior.gun_post_len[i],
-				interior.gun_feed(i), interior.gun_length(i))
+				interior.gun_feed(i), interior.gun_length(i), interior.gun_mount(i))
 		g.station = StringName(interior.gun_stations[i])
 		g.caliber_30 = interior.gun_length(i) < 1.2
 		parent.add_child(g)
@@ -202,6 +216,12 @@ func _build(post_len: float) -> void:
 	_cradle.name = "Cradle"
 	_swivel.add_child(_cradle)
 	var s: float = model_scale_for(length_m)
+	# Położenie modelu w kołysce: zwykle czop pod komorą zamka; w gnieździe
+	# czop (początek układu) leży na osi lufy, a karabin jest cofnięty o tyle,
+	# ile jest od komory zamka do kuli.
+	var base: Vector3 = -PIVOT_IN_MODEL * s
+	if mount_kind == MOUNT_SOCKET:
+		base = Vector3(0.0, 0.0, mount_size)
 	var xs: Array[float] = [0.0]
 	if twin_spacing > 0.0:
 		xs = [-0.5 * twin_spacing, 0.5 * twin_spacing]
@@ -209,7 +229,7 @@ func _build(post_len: float) -> void:
 		var gm: Node3D = _instance_model()
 		gm.name = "MG50" + ("" if xs.size() == 1 else ("L" if k == 0 else "R"))
 		gm.scale = Vector3.ONE * s
-		gm.position = Vector3(xs[k], 0.0, 0.0) - PIVOT_IN_MODEL * s
+		gm.position = Vector3(xs[k], 0.0, 0.0) + base
 		_cradle.add_child(gm)
 		guns.append(gm)
 		var mz: Node3D = Node3D.new()
@@ -228,8 +248,14 @@ func _build(post_len: float) -> void:
 			anchor.x = absf(anchor.x) * signf((transform.basis * Vector3(xs[k], 0.0, 0.0)).x)
 		_build_belt(gm.position, feed_side, s, anchor)
 	_build_cradle(xs, s)
-	_build_sight(s)
-	_build_yoke(post_len)
+	_build_sight(s, base)
+	if mount_kind == MOUNT_SOCKET:
+		_build_socket()
+	else:
+		_build_yoke(post_len)
+	if mount_kind == MOUNT_CROSSBAR:
+		_build_crossbar()
+
 
 
 func _instance_model() -> Node3D:
@@ -247,6 +273,8 @@ func _instance_model() -> Node3D:
 ## Kołyska pod komorą zamka (podwójny: wspólna rama z uchwytami).
 func _build_cradle(xs: Array[float], s: float) -> void:
 	var w: float = 0.12 if xs.size() == 1 else twin_spacing + 0.14
+	if mount_kind == MOUNT_SOCKET:
+		return  # karabin niesie kula gniazda (_build_socket)
 	_box(Vector3(0.0, -0.012, 0.03), Vector3(w, 0.024, 0.16), "olive", "CradlePlate", _cradle)
 	_box(Vector3(0.0, -0.035, 0.03), Vector3(0.05, 0.03, 0.05), "steel", "Trunnion", _cradle)
 	if xs.size() > 1:
@@ -258,10 +286,11 @@ func _build_cradle(xs: Array[float], s: float) -> void:
 
 
 ## Celownik pierścieniowy z muszką (Mk 9 ring and post).
-func _build_sight(s: float) -> void:
-	var top: float = (COVER_TOP - PIVOT_IN_MODEL.y) * s
-	var ring_z: float = 0.32 * s
-	var post_z: float = -0.62 * s
+## `base`: położenie modelu karabinu w kołysce (oś lufy na wysokości base.y).
+func _build_sight(s: float, base: Vector3) -> void:
+	var top: float = COVER_TOP * s + base.y
+	var ring_z: float = 0.32 * s + base.z
+	var post_z: float = -0.62 * s + base.z
 	var ring_h: float = top + 0.09
 	_box(Vector3(0.0, top + 0.035, ring_z), Vector3(0.012, 0.07, 0.012), "steel", "RingStem", _cradle)
 	var ring: MeshInstance3D = MeshInstance3D.new()
@@ -279,7 +308,7 @@ func _build_sight(s: float) -> void:
 	for a: float in [0.0, PI * 0.5]:
 		_box(Vector3(0.0, ring_h, ring_z), Vector3(0.11, 0.004, 0.004), "steel", "RingCross", _cradle).rotate_object_local(Vector3.FORWARD, a)
 	# Muszka na osłonie lufy (na tej samej wysokości co środek pierścienia).
-	var jacket_top: float = (0.029 - PIVOT_IN_MODEL.y) * s
+	var jacket_top: float = 0.029 * s + base.y
 	_box(Vector3(0.0, 0.5 * (jacket_top + ring_h), post_z), Vector3(0.006, ring_h - jacket_top, 0.006), "steel", "FrontPost", _cradle)
 	_cyl(Vector3(0.0, ring_h, post_z), Vector3.UP, 0.008, 0.012, "brass", "Bead", _cradle)
 	_cyl(Vector3(0.0, jacket_top - 0.01, post_z), Vector3.FORWARD, 0.034, 0.03, "steel", "PostClamp", _cradle)
@@ -307,6 +336,40 @@ func _build_belt(gun_pos: Vector3, side: float, s: float, anchor: Vector3) -> vo
 		mi.name = "FeedChute"
 		add_child(mi)
 		_chutes.append([mi, end + Vector3(0.0, -0.01, 0.0), anchor])
+
+
+## Gniazdo kulowe w oszkleniu: nieruchomy kołnierz z pierścieniem
+## dociskowym (oś wzdłuż kierunku spoczynkowego) i kula obracająca się
+## z karabinem, przez którą przechodzi osłona lufy.
+func _build_socket() -> void:
+	var c: Vector3 = Vector3.ZERO
+	_cyl(c, Vector3.FORWARD, 0.085, 0.012, "olive", "SocketFlange", self)
+	_cyl(c + Vector3(0.0, 0.0, 0.012), Vector3.FORWARD, 0.068, 0.014, "steel", "SocketRetainer", self)
+	for k: int in 6:
+		var a: float = TAU * float(k) / 6.0
+		_cyl(c + Vector3(cos(a) * 0.076, sin(a) * 0.076, -0.008), Vector3.FORWARD, 0.006, 0.01, "steel", "SocketBolt%d" % k, self)
+	var ball: MeshInstance3D = MeshInstance3D.new()
+	var sm: SphereMesh = SphereMesh.new()
+	sm.radius = 0.055
+	sm.height = 0.11
+	sm.radial_segments = 16
+	sm.rings = 8
+	ball.mesh = sm
+	ball.material_override = _mat("steel")
+	ball.position = c
+	ball.name = "SocketBall"
+	_cradle.add_child(ball)
+	# Obejma osłony lufy za kulą.
+	_cyl(c + Vector3(0.0, 0.0, 0.07), Vector3.FORWARD, 0.036, 0.04, "gunmetal", "SocketCollar", _cradle)
+
+
+## Poprzeczka od burty do burty pod czopem (ogon): czop stoi na belce.
+func _build_crossbar() -> void:
+	var y: float = -0.05 - 0.07 - 0.012
+	_box(Vector3(0.0, y, 0.03), Vector3(2.0 * mount_size, 0.024, 0.06), "olive", "Crossbar", self)
+	_box(Vector3(0.0, y + 0.004, 0.03), Vector3(0.12, 0.03, 0.09), "steel", "CrossbarPad", self)
+	for sx: float in [-1.0, 1.0]:
+		_box(Vector3(sx * (mount_size - 0.02), y, 0.03), Vector3(0.04, 0.08, 0.08), "olive", "CrossbarFoot", self)
 
 
 ## Widełki obrotu (obracają się z karabinem w poziomie) i słupek mocowania.

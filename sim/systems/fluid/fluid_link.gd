@@ -24,6 +24,10 @@ var min_fill: float = 0.0
 var dz: Vector3 = Vector3.ZERO
 ## Pompa pracuje bez płynu na ssaniu (grzanie, zużycie — S3).
 var running_dry: bool = false
+## Bieżące ciśnienie otwarcia CHECK/RELIEF i nastawa reduktora [kPa]
+## (z `set_control`, inaczej jak w danych).
+var crack_kpa: float = 0.0
+var set_kpa: float = 0.0
 
 
 func _init(p_data: FluidLinkData) -> void:
@@ -34,6 +38,8 @@ func _init(p_data: FluidLinkData) -> void:
 	open = 1.0 if p_data.normally_open else 0.0
 	kind = p_data.kind
 	min_fill = p_data.min_source_fill
+	crack_kpa = p_data.cracking_kpa
+	set_kpa = p_data.set_kpa
 	one_way = p_data.kind == FluidLinkData.Kind.CHECK or p_data.kind == FluidLinkData.Kind.RELIEF \
 		or p_data.kind == FluidLinkData.Kind.PUMP
 
@@ -48,7 +54,9 @@ func update_state(dt: float, env: SystemEnv, controls: SystemControls, p_to: flo
 		FluidLinkData.Kind.VALVE:
 			var target: float = 1.0 if d.normally_open else 0.0
 			if d.control != &"":
-				target = clampf(controls.get_value(d.control, target), 0.0, 1.0)
+				target = clampf(controls.get_value(d.control, 1.0 - target if d.invert_control else target), 0.0, 1.0)
+				if d.invert_control:
+					target = 1.0 - target
 			var can_move: bool = d.drive == &"" or env.drive(d.drive) > 0.5
 			if not faults.is_empty() and has_fault(SystemFault.Kind.STUCK):
 				open = fault_value(SystemFault.Kind.STUCK, open)
@@ -65,11 +73,16 @@ func update_state(dt: float, env: SystemEnv, controls: SystemControls, p_to: flo
 				if has_fault(SystemFault.Kind.SEIZED):
 					speed = 0.0
 				speed *= fault_value(SystemFault.Kind.DEGRADED, 1.0)
+		FluidLinkData.Kind.RELIEF:
+			if d.set_control != &"":
+				crack_kpa = d.cracking_kpa + d.set_kpa * clampf(controls.get_value(d.set_control, 0.0), 0.0, 1.0)
 		FluidLinkData.Kind.REGULATOR:
+			if d.set_control != &"":
+				set_kpa = d.set_kpa * clampf(controls.get_value(d.set_control, 0.0), 0.0, 1.0)
 			if has_fault(SystemFault.Kind.STUCK):
 				open = fault_value(SystemFault.Kind.STUCK, open)
 			else:
-				open = clampf((d.set_kpa - p_to) / maxf(d.band_kpa, 0.01), 0.0, 1.0)
+				open = clampf((set_kpa - p_to) / maxf(d.band_kpa, 0.01), 0.0, 1.0)
 				if not controls.is_on(d.control, d.normally_open):
 					open = 0.0
 
@@ -88,7 +101,7 @@ func flow_law(dp: float) -> Vector2:
 		FluidLinkData.Kind.VALVE, FluidLinkData.Kind.REGULATOR:
 			return sqrt_law(g * open, dp)
 		FluidLinkData.Kind.CHECK, FluidLinkData.Kind.RELIEF:
-			return one_way_law(g, dp - d.cracking_kpa)
+			return one_way_law(g, dp - crack_kpa)
 		FluidLinkData.Kind.PUMP:
 			var out: Vector2 = Vector2.ZERO
 			var head: float = d.head_kpa * speed * speed

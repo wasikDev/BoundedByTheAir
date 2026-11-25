@@ -165,8 +165,8 @@ func build(path: String = MODEL_PATH, p_in_fuselage: bool = false) -> void:
 
 
 ## Materiały modelu w scenie z jasnym niebem wychodziły blado i niebiesko
-## (odbicia nieba na metalu, jasna farba): ciemniejsza farba wnętrza, mniej
-## metalu, matowiej. Kolory i tekstury zostają z modelu.
+## (odbicia nieba na metalu, jasna farba): kolory przeliczone z sRGB, mniej
+## metalu, matowiej. Tekstury zostają z modelu.
 static func _tame_materials(mi: MeshInstance3D, cache: Dictionary) -> void:
 	for s: int in mi.mesh.get_surface_count():
 		var src: StandardMaterial3D = mi.mesh.surface_get_material(s) as StandardMaterial3D
@@ -174,9 +174,11 @@ static func _tame_materials(mi: MeshInstance3D, cache: Dictionary) -> void:
 			continue
 		if not cache.has(src):
 			var m: StandardMaterial3D = src.duplicate() as StandardMaterial3D
-			var paint: bool = src.resource_name.begins_with("olive") or src.resource_name.begins_with("floor")
-			if paint:
-				m.albedo_color = m.albedo_color.darkened(0.3)
+			# Kolory bez tekstur autor dobierał jako sRGB, a glTF traktuje je jako
+			# liniowe: czarne obudowy radiostacji (radio_black) wychodziły
+			# jasnoszare od tyłu i z boku (audyt tekstur). Jak w FuselageModel.
+			if m.albedo_texture == null:
+				m.albedo_color = m.albedo_color.srgb_to_linear()
 			m.metallic = minf(m.metallic, 0.35) * 0.6
 			m.roughness = maxf(m.roughness, 0.65)
 			m.metallic_specular = 0.3

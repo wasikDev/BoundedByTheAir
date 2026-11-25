@@ -136,10 +136,18 @@ BULK_RADIO = (3.555, 0.06, 0.37, -0.64, 0.88)  # radio / część burtowa (R75_S
 WAIST_GUN_R = ((1.0, 0.133, 7.6), (0.993, 0.0, -0.122))
 WAIST_GUN_L = ((-1.0, 0.133, 7.25), (-0.993, 0.0, -0.122))
 TAIL_GUNS = ((0.0, 0.093, 15.34), (0.0, 0.0, 1.0))
-# Nos: gniazdo w przedniej szybie (R69), policzek: lewe okno nosa (R70),
-# .30 radia: czop we włazie dachu (RADIO_HATCH), lufa do tyłu i w górę.
-NOSE_GUN = ((0.0, 0.05, -6.5), (0.0, -0.08, -1.0))
-CHEEK_GUN = ((-0.72, -0.02, -5.7), (-0.96, 0.0, -0.28))
+# Nos: gniazdo kulowe w przedniej szybie (Nose_bubble), policzek: gniazdo
+# w lewym oknie nosa (Nose_port_mid). Czop = środek kuli na osi lufy, tam
+# gdzie oś lufy przechodzi przez pleksi (promień z dawnego czopu pod komorą
+# zamka, zmierzone na modelu R75); komora zamka zostaje w tym samym miejscu
+# (o SOCKET_* za kulą). .30 radia: czop we włazie dachu (RADIO_HATCH).
+NOSE_GUN = ((0.0, 0.09, -7.038), (0.0, -0.08, -1.0))
+NOSE_SOCKET = 0.533
+CHEEK_GUN = ((-0.867, 0.063, -5.743), (-0.96, 0.0, -0.28))
+CHEEK_SOCKET = 0.153
+# Ogon: kołyska na poprzeczce między burtami pod czopem (półszerokość
+# kadłuba na wysokości belki, y -0.03, z 15.37: 0.28-0.31 m).
+TAIL_CROSSBAR = 0.3
 RADIO_HATCH = (0.3, 2.47, 3.23)  # półszerokość, z przód, z tył
 RADIO_GUN = ((0.0, 1.1, 2.95), (0.0, 0.45, 1.0))
 # Środek kuli wieżyczki dolnej (R71_Dolna) i kopuły górnej (R71_Gorna).
@@ -346,9 +354,9 @@ def interior_tres():
     # na wsporniku we włazie dachu (R75 nie ma włazu: dorabia go AircraftNode).
     guns = [("WaistGunR",) + WAIST_GUN_R + ((-60, 60, -45, 55), "waist_right", 0.0, 0.0, (NAN, 0, 0), 1.45),
             ("WaistGunL",) + WAIST_GUN_L + ((-60, 60, -45, 55), "waist_left", 0.0, 0.0, (NAN, 0, 0), 1.45),
-            ("TailGuns", TAIL_GUNS[0], TAIL_GUNS[1], (-30, 30, -25, 30), "tail", 0.236, 0.0, (NAN, 0, 0), 1.45),
-            ("NoseGun",) + NOSE_GUN + ((-25, 25, -30, 20), "nose_gun", 0.0, 0.0, (NAN, 0, 0), 1.45),
-            ("CheekGun",) + CHEEK_GUN + ((-35, 35, -30, 30), "cheek_gun", 0.0, 0.0, (NAN, 0, 0), 1.45),
+            ("TailGuns", TAIL_GUNS[0], TAIL_GUNS[1], (-30, 30, -25, 30), "tail", 0.236, 0.0, (NAN, 0, 0), 1.45, (2, TAIL_CROSSBAR)),
+            ("NoseGun",) + NOSE_GUN + ((-25, 25, -30, 20), "nose_gun", 0.0, 0.0, (NAN, 0, 0), 1.45, (1, NOSE_SOCKET)),
+            ("CheekGun",) + CHEEK_GUN + ((-35, 35, -30, 30), "cheek_gun", 0.0, 0.0, (NAN, 0, 0), 1.45, (1, CHEEK_SOCKET)),
             ("RadioGun",) + RADIO_GUN + ((-45, 45, -25, 50), "radio_gun", 0.0, 0.0, (NAN, 0, 0), 1.0)]
     # Strefa wspinania: otwór w pokładzie pilotów nad tunelem do nosa.
     climbs = [((0.0, round(0.5 * (TUNNEL_Y - 0.1 + DECK_Y + 0.12), 3), round(0.5 * (hz0 + hz1), 3)),
@@ -393,6 +401,7 @@ gun_twin_spacing = {arr([g[5] for g in guns])}
 gun_post_len = {arr([g[6] for g in guns])}
 gun_feed_points = {pv3([g[7] for g in guns])}
 gun_length_m = {arr([g[8] for g in guns])}
+gun_mounts = PackedVector2Array({", ".join(", ".join(fmt(c) for c in (g[9] if len(g) > 9 else (0, 0))) for g in guns)})
 climb_centers = {pv3([c for c, _ in climbs])}
 climb_sizes = {pv3([sz for _, sz in climbs])}
 spawn_position = {v3(spawn)}

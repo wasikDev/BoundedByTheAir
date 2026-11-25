@@ -91,6 +91,14 @@ zastępuje proceduralne poszycie, grodzie i bryły z sekcji „Wnętrze wg zdję
   w skali 1), kompas magnetyczny na przyrządzie lewej burty.
 - Zrzuty: `tools/capture_stations.gd` -> `reports/screens/stations/`.
 
+### Audyt: broń, przyciski, tekstury
+
+Wyniki i to, co zostało: [docs/AUDYT.md](docs/AUDYT.md). W skrócie: karabin
+nosa i policzkowy w gniazdach kulowych w pleksi, ogon na poprzeczce; każdy
+element kokpitu ma sprawdzony skutek w symulacji (test); drzwi komory,
+wieżyczki i radiostacja zasilane z instalacji 24 V; z zewnątrz malowanie
+B-17F (oliwka/szary) zamiast gołego metalu. Zrzuty: `tools/capture_audit.gd`.
+
 ### Wnętrze wg zdjęć (M2)
 
 Na podstawie zdjęć muzealnego B-17 (`/mnt/project-files/reference/b17_interior/`

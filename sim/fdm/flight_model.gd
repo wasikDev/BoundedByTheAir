@@ -58,6 +58,8 @@ var _oil_regs: Array[FluidNode] = []
 var dilution_l: PackedFloat64Array = PackedFloat64Array()
 var _diluting: PackedByteArray = PackedByteArray()
 var _flap_motor: DcLoad
+## Hydraulika, podciśnienie i odladzanie (S5); null bez instalacji.
+var utility: UtilityCoupling
 ## Przycisk sekwencji rozrusznika: sprzęgnięcie zatrzaśnięte do puszczenia.
 var _auto_mesh: Array[bool] = []
 var mass: float
@@ -212,6 +214,8 @@ func step(dt: float) -> void:
 	ground_effect = h_rel * h_rel / (1.0 + h_rel * h_rel)
 	gear.compute(state, cg, controls)
 	force += gear.force_body + gear.drag_body(v_air_body, rho)
+	if utility != null:
+		force += utility.drag_body(v_air_body, rho)
 	moment += gear.moment_body
 	for pi: int in panels.size():
 		var p: AeroPanel = panels[pi]
@@ -269,6 +273,7 @@ func _init_systems(sd: SystemsData) -> void:
 		_oil_tanks.append(tank)
 		_oil_galleries.append(systems.role("oil_gallery/%d" % i) as FluidNode)
 		_oil_regs.append(systems.role("oil_regulator/%d" % i) as FluidNode)
+	utility = UtilityCoupling.new(self, systems)
 
 
 const RPM_DRIVES: Array[StringName] = [&"rpm/0", &"rpm/1", &"rpm/2", &"rpm/3"]
@@ -328,6 +333,7 @@ func _step_systems(dt: float, p_amb: float, t_amb_c: float) -> void:
 					l_s += DILUTE_L_S
 				_fuel_net.set_demand(cn.id, l_s)
 	_pre_oil(dt)
+	utility.pre_step(dt)
 	systems.step(dt)
 	for i: int in engines.size():
 		var fp: DcLoad = _feather_loads[i]
@@ -335,6 +341,7 @@ func _step_systems(dt: float, p_amb: float, t_amb_c: float) -> void:
 	if _fuel_net != null:
 		_couple_fuel(dt)
 	_couple_oil(dt)
+	utility.post_step(dt)
 
 
 ## Olej przed krokiem sieci: temperatura (lepkość) i rozcieńczenie z silnika.

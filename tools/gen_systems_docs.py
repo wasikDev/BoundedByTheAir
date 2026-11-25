@@ -479,10 +479,191 @@ def oil_md():
     ]), "\n".join(m) + "\n%%SPLIT%%\n" + "\n".join(t)
 
 
+HYD_LABELS = {
+    "reservoir": "Zbiornik płynu<br/>%.1f L",
+    "pump_inlet": "Ssanie pompy", "pump_out": "Tłoczenie pomp",
+    "accumulator": "AKUMULATOR<br/>%.0f L, gaz %.0f psi",
+    "brake_L": "Cylinder hamulca<br/>koła L", "brake_R": "Cylinder hamulca<br/>koła P",
+    "cowl_line_L": "Przewód osłon<br/>skrzydło L", "cowl_line_R": "Przewód osłon<br/>skrzydło P",
+}
+VAC_LABELS = {
+    "filter": "Filtr powietrza<br/>(kabina)", "manifold": "Kolektor ssania<br/>(za tablicą)",
+    "line_2": "Przewód do pompy 2<br/>(skrzydło L)", "line_3": "Przewód do pompy 3<br/>(skrzydło P)",
+    "out_2": "Wylot pompy 2<br/>(odolejacz)", "out_3": "Wylot pompy 3<br/>(odolejacz)",
+    "pressure": "Kolektor ciśnienia<br/>odladzaczy",
+    "boots_wing_L": "Odladzacze<br/>skrzydło L", "boots_wing_R": "Odladzacze<br/>skrzydło P",
+    "boots_tail": "Odladzacze<br/>usterzenie",
+}
+
+
+def _flow(net, labels, link_text, extra=()):
+    nodes, links = F(net, "nodes"), F(net, "links")
+    m = ["flowchart LR"]
+    m.append("  classDef tank fill:#fde68a,stroke:#b45309,color:#111,stroke-width:2px")
+    m.append("  classDef line fill:#e5e7eb,stroke:#374151,color:#111")
+    m.append("  classDef use fill:#bbf7d0,stroke:#15803d,color:#111")
+    m.append("  classDef amb fill:#bfdbfe,stroke:#1d4ed8,color:#111")
+    for n in nodes:
+        nid = str(F(n, "id"))
+        lab = labels[nid]
+        k = F(n, "kind")
+        if nid == "accumulator":
+            lab = lab % (F(n, "volume_l"), F(n, "precharge_kpa") / g.PSI)
+        elif "%" in lab:
+            lab = lab % F(n, "volume_l")
+        if k in (0, 2):
+            m.append('  %s[("%s")]:::tank' % (nid, lab))
+        elif nid.startswith("brake") or nid.startswith("boots"):
+            m.append('  %s(["%s"]):::use' % (nid, lab))
+        else:
+            m.append('  %s["%s"]:::line' % (nid, lab))
+    if any(F(l, "to") == "ambient" for l in links):
+        m.append('  ambient(["Otoczenie<br/>za burtą"]):::amb')
+    for l in links:
+        lid = str(F(l, "id"))
+        a, b = F(l, "from"), F(l, "to")
+        txt = link_text(lid, l)
+        if txt is None:
+            continue
+        dashed = F(l, "kind") in (2, 3)
+        if dashed:
+            m.append('  %s -. "%s" .-> %s' % (a, txt, b) if txt else "  %s -.-> %s" % (a, b))
+        else:
+            m.append('  %s -- "%s" --> %s' % (a, txt, b) if txt else "  %s --> %s" % (a, b))
+    m += list(extra)
+    return "\n".join(m)
+
+
+def hydraulics_md():
+    hyd = g.hydraulic()
+
+    def hl(lid, l):
+        if lid == "electric_pump":
+            return "pompa elektryczna<br/>wyłącznik 600/800 psi"
+        if lid == "hand_pump":
+            return "pompa ręczna"
+        if lid == "pump_relief":
+            return "nadmiarowy %.0f psi" % (F(l, "cracking_kpa") / g.PSI)
+        if lid == "check_valve":
+            return "zwrotny"
+        if lid.startswith("brake_valve"):
+            return "zawór dozujący<br/>(pedał, postojowy)"
+        if lid.startswith("brake_return"):
+            return "powrót po puszczeniu"
+        if lid.startswith("cowl_supply"):
+            return ""
+        if lid.startswith("cowl_"):
+            return "zawór i siłownik<br/>osłon %s" % lid[-1]
+        return ""
+    vac = g.vacuum()
+
+    def vl(lid, l):
+        if lid == "inlet":
+            return "otwarty do kabiny"
+        if lid.startswith("gyro"):
+            return "dysze żyroskopu<br/>%s" % ("horyzontu" if "horizon" in lid else "kursu")
+        if lid == "suction_relief":
+            return "regulator ssania %.0f inHg" % (F(l, "cracking_kpa") / g.INHG)
+        if lid == "select_2":
+            return "zawór wyboru: 2"
+        if lid == "select_3":
+            return "zawór wyboru: 3"
+        if lid.startswith("pump_"):
+            return "pompa silnika %s" % lid[-1]
+        if lid.startswith("separator"):
+            return ""
+        if lid == "overboard":
+            return "odladzanie wył.: za burtę"
+        if lid == "pressure_relief":
+            return "nadmiarowy %.0f psi" % (F(l, "cracking_kpa") / g.PSI)
+        if lid.startswith("inflate"):
+            return "rozdzielacz: pompuj"
+        if lid.startswith("deflate"):
+            return "wysysanie"
+        return ""
+    mh = _flow(hyd, HYD_LABELS, hl)
+    mv = _flow(vac, VAC_LABELS, vl)
+    return "\n".join([
+        "# Hydraulika, podciśnienie i odladzanie B-17F",
+        "",
+        "> Plik generowany przez `tools/gen_systems_docs.py` z tych samych danych co symulacja",
+        "> (`tools/gen_systems_data.py`). Nie edytuj ręcznie. Liczby to `HIST-TODO` wg AN 01-20EF-1.",
+        "",
+        "## Hydraulika: hamulce i osłony silników",
+        "",
+        "Żółte: zbiornik i akumulator. Szare: przewody. Zielone: cylindry hamulców. Linia przerywana:",
+        "zawory zwrotne i nadmiarowe.",
+        "",
+        "```mermaid",
+        mh,
+        "```",
+        "",
+        "## Jak działa hydraulika",
+        "",
+        "1. **Akumulator** to butla z poduszką gazu (azot ok. 400 psi) oddzieloną od płynu. Pompa",
+        "   wtłacza płyn i ściska gaz; potem gaz oddaje ciśnienie, nawet gdy pompa stoi.",
+        "2. **Pompa elektryczna** ma wyłącznik ciśnieniowy: włącza się poniżej ok. 600 psi i wyłącza",
+        "   powyżej 800 psi. Słychać ją i widać na amperomierzu (ok. 35 A). Przełącznik POMPA HYD:",
+        "   automat albo wyłączona. **Pompa ręczna** (POMPA RĘCZ.) tłoczy wolniej, bez prądu.",
+        "3. **Hamulce**: pedał ustawia zawór dozujący, który trzyma w cylindrze ciśnienie",
+        "   proporcjonalne do nacisku; puszczony pedał wypuszcza płyn z powrotem do zbiornika.",
+        "   Siła hamowania kół wynika z ciśnienia w cylindrze, nie z pedału. Każde hamowanie zużywa",
+        "   trochę płynu z akumulatora: z pompą to bez znaczenia, bez pompy zostaje kilka pełnych",
+        "   hamowań (w teście: 4), potem hamulce słabną. Hamulec postojowy też trzyma ciśnienie",
+        "   z akumulatora.",
+        "4. **Osłony silników** (cowl flaps): dźwignia OSŁ ustawia położenie zadane, a siłownik",
+        "   przesuwa osłony tylko wtedy, gdy przepływa przez niego płyn (pełny ruch ok. 11 s).",
+        "   Bez ciśnienia osłony stoją tam, gdzie były: przy zamkniętych na wznoszeniu silnik",
+        "   się przegrzewa.",
+        "5. **Wyciek** (przestrzelony przewód): czerwony płyn ucieka (zdarzenie dla efektów),",
+        "   akumulator traci ciśnienie, pompa pracuje bez przerwy, aż opróżni zbiornik.",
+        "",
+        "## Podciśnienie i odladzacze",
+        "",
+        "```mermaid",
+        mv,
+        "```",
+        "",
+        "## Jak działa podciśnienie i odladzanie",
+        "",
+        "1. **Pompy podciśnienia** są napędzane silnikami 2 i 3. Przełącznik PODCIŚN. 2/3 wybiera,",
+        "   która ssie z kolektora żyroskopów. Powietrze z kabiny wpada przez filtr i dysze żyroskopów",
+        "   (horyzont, żyrokompas) i kręci ich wirniki. Regulator trzyma ok. 4 inHg (SUCTION).",
+        "2. **Utrata ssania** (stojący silnik wybranej pompy, przestrzelony kolektor): wskaźnik spada,",
+        "   a żyroskopy powoli tracą obroty i zaczynają dryfować. Wtedy przełącza się pompę.",
+        "   W teście: przelot 4,3 inHg, po zatrzymaniu silnika 2 spada do zera, po przełączeniu",
+        "   na pompę 3 znowu 4,3 inHg. Dziura 400 mm² w kolektorze: ok. 0,1 inHg.",
+        "3. **Odladzacze** (ODLADZ.): wylot pomp zamiast za burtę idzie do kolektora ciśnienia,",
+        "   a rozdzielacz pompuje po kolei gumowe odladzacze skrzydła L, P i usterzenia (po 8 s",
+        "   w cyklu 40 s, ok. 8-11 psi na wskaźniku DE-ICER). Napompowana guma kruszy lód grubszy",
+        "   niż ok. 1,5 mm. Po pompowaniu odladzacze są wysysane do kolektora ssania (przylegają",
+        "   do skrzydła), więc wskaźnik SUCTION na chwilę opada.",
+        "4. **Lód** narasta z intensywnością oblodzenia (`UtilityCoupling.icing_rate_mm_min`, później",
+        "   z pogody) i zwiększa opór; napompowane odladzacze też trochę go zwiększają. W teście",
+        "   2 minuty oblodzenia to 4 mm lodu i ok. 1000 N oporu więcej (80 m/s, 4000 m);",
+        "   jeden cykl odladzaczy zostawia 0,3 mm.",
+        "",
+        "## Wskaźniki i przełączniki",
+        "",
+        "| Na tablicy | Skąd wartość |",
+        "|---|---|",
+        "| HYD PSI, BRAKE PSI | akumulator hydrauliczny |",
+        "| SUCTION | kolektor ssania żyroskopów |",
+        "| DE-ICER | kolektor ciśnienia odladzaczy |",
+        "| POMPA HYD, POMPA RĘCZ. | wyłącznik pompy elektrycznej, pompa ręczna |",
+        "| PODCIŚN. 2/3 | zawór wyboru pompy podciśnienia |",
+        "| ODLADZ. | zawór odladzaczy i rozdzielacz |",
+        "| OSŁ 1-4 | zadane położenie osłon (faktyczne z siłowników) |",
+        "| pedały hamulców, POSTOJ. | zawory dozujące hamulców |",
+        "",
+    ]), mh + "\n%%SPLIT%%\n" + mv
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     out = {}
-    for name, fn in (("ELEKTRYKA.md", electrical_md), ("PALIWO.md", fuel_md), ("OLEJ.md", oil_md)):
+    for name, fn in (("ELEKTRYKA.md", electrical_md), ("PALIWO.md", fuel_md), ("OLEJ.md", oil_md),
+                     ("HYDRAULIKA.md", hydraulics_md)):
         text, mer = fn()
         out[name] = mer
         with open(os.path.join(OUT_DIR, name), "w") as f:

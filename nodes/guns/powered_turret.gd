@@ -16,6 +16,9 @@ const AZIMUTH_RATE: float = 0.7
 const ELEVATION_RATE: float = 0.52
 
 var pitch_limits: Vector2 = Vector2(-0.1, 1.5)
+## Napęd elektryczny 0..1 (obroty silnika napędu z instalacji 24 V,
+## AircraftNode._couple_stations): bez prądu wieżyczka stoi.
+var drive: float = 1.0
 var yaw: float = 0.0
 var pitch: float = 0.0
 var target_yaw: float = 0.0
@@ -96,8 +99,9 @@ func snap() -> void:
 
 func update(dt: float) -> void:
 	var dy: float = angle_difference(yaw, target_yaw)
-	yaw = wrapf(yaw + clampf(dy, -AZIMUTH_RATE * dt, AZIMUTH_RATE * dt), -PI, PI)
-	pitch = move_toward(pitch, target_pitch, ELEVATION_RATE * dt)
+	var az: float = AZIMUTH_RATE * drive * dt
+	yaw = wrapf(yaw + clampf(dy, -az, az), -PI, PI)
+	pitch = move_toward(pitch, target_pitch, ELEVATION_RATE * drive * dt)
 	_apply()
 
 

@@ -35,13 +35,17 @@ uniform vec4 holes[MAX_HOLES];
 uniform vec4 hole_n[MAX_HOLES];
 uniform vec4 hole_s[MAX_HOLES];
 
+#include "res://nodes/aircraft/b17f_paint.gdshaderinc"
+
 varying vec3 hull_pos;
+varying vec3 hull_n;
 varying vec3 local_pos;
 varying vec3 radial_view;
 
 void vertex() {
 	local_pos = VERTEX;
 	hull_pos = VERTEX + offset;
+	hull_n = NORMAL;
 	vec3 radial = vec3(hull_pos.x, hull_pos.y - axis_y, 0.0);
 	radial_view = (MODELVIEW_MATRIX * vec4(radial, 0.0)).xyz;
 }
@@ -66,6 +70,19 @@ void fragment() {
 	vec3 col = outside ? outside_albedo.rgb : inside_albedo.rgb;
 	float met = outside ? outside_metallic : 0.0;
 	float rough = outside ? outside_roughness : inside_roughness;
+	if (outside) {
+		// Normalna od osi kadłuba (siatka nie ma spójnego nawinięcia).
+		vec3 rad = vec3(hull_pos.x, hull_pos.y - axis_y, 0.0);
+		vec3 hn = normalize(hull_n);
+		b17f_paint(hull_pos, dot(hn, rad) < 0.0 ? -hn : hn, col, met, rough);
+	} else {
+		// Wnętrze: farba podkładowa nierówna (plamy, przetarcia), niżej
+		// brudniejsza (buty, olej); bez UV, z położenia w kadłubie.
+		float g = b17p_fbm(hull_pos * 1.7 + 3.0);
+		col *= 0.86 + 0.24 * g;
+		col *= mix(0.8, 1.0, smoothstep(-0.9, -0.2, hull_pos.y - axis_y));
+		rough = clamp(rough + 0.1 * (g - 0.5), 0.0, 1.0);
+	}
 	for (int i = 0; i < hole_count; i++) {
 		vec3 d = local_pos - holes[i].xyz;
 		vec3 hn = hole_n[i].xyz;

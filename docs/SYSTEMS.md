@@ -1,7 +1,8 @@
 # Systemy pokładowe B-17F — plan projektowy
 
 Status: plan zaakceptowany 2026-11-24. Zrobione: **S1** (rdzeń), **S2**
-(elektryka), **S3** (paliwo) i **S4** (olej, turbo) — patrz §18. Reszta to plan. Wartości
+(elektryka), **S3** (paliwo), **S4** (olej, turbo) i **S5** (hydraulika, podciśnienie,
+odladzanie) — patrz §18. Reszta to plan. Wartości
 historyczne niepewne mają znacznik `HIST-TODO` i trafią do pól `hist_todo`
 danych, tak jak w reszcie projektu. Źródło nadrzędne: instrukcja pilota
 B-17F **AN 01-20EF-1**; przy rozbieżnościach z pamięcią/opracowaniami
@@ -404,7 +405,7 @@ konkretne awarie do testów co-op.
 ## 18. Stan wdrożenia
 
 Schematy i opis działania: [systems/RDZEN.md](systems/RDZEN.md) (jak liczą się instalacje),
-[systems/ELEKTRYKA.md](systems/ELEKTRYKA.md), [systems/PALIWO.md](systems/PALIWO.md) i [systems/OLEJ.md](systems/OLEJ.md) (generowane z danych
+[systems/ELEKTRYKA.md](systems/ELEKTRYKA.md), [systems/PALIWO.md](systems/PALIWO.md), [systems/OLEJ.md](systems/OLEJ.md) i [systems/HYDRAULIKA.md](systems/HYDRAULIKA.md) (generowane z danych
 przez `tools/gen_systems_docs.py`; uruchom po każdej zmianie `tools/gen_systems_data.py`).
 
 ### S1 — rdzeń (`sim/systems/`, `data/schema/systems/`)
@@ -445,3 +446,14 @@ przez `tools/gen_systems_docs.py`; uruchom po każdej zmianie `tools/gen_systems
 - Wyniki testów: 75 °C ok. 70 psi, 10 °C ok. 120 psi, 105 °C ok. 57 psi; pchnięcie przepustnicy na zimnym oleju na 6000 m: 59 zamiast 46 inHg; bez oleju na 7000 m: 42 → 12 inHg.
 - Wydajność: zgodnie z §14 instalacje mają własny budżet, `tests/perf/test_systems_perf.gd` (< 0,3 ms na samolot L0 na krok, mierzone ponad sam FDM; dziś ok. 0,22 ms), a `test_fdm_perf.gd` mierzy znowu sam model lotu. Olej 10 Hz; szybkie ścieżki: pominięte gałęzie bez przepływu, wyłączone odbiorniki DC, lepkość liczona raz na węzeł.
 
+### S5 — hydraulika, podciśnienie, odladzanie ([systems/HYDRAULIKA.md](systems/HYDRAULIKA.md), `tests/unit/systems/test_b17_hydraulics.gd`)
+
+- Rdzeń: nastawa sterowana (`FluidLinkData.set_control`: zawór dozujący hamulca = reduktor + zawór powrotny z nastawą z pedału), zawór odwrócony (`invert_control`: druga droga zaworu wyboru), dziura w przewodzie gazu pod podciśnieniem zasysa powietrze z otoczenia.
+- Sieć `hyd` (20 Hz): zbiornik, pompa elektryczna (odbiornik DC `hyd_pump`, ok. 35 A) z wyłącznikiem ciśnieniowym 600/800 psi, pompa ręczna, zawór nadmiarowy, zawór zwrotny, akumulator z poduszką gazu 400 psi, cylindry hamulców L/P, przewody osłon w skrzydłach i zawory siłowników osłon 1–4.
+- Sieć `vac` (10 Hz, powietrze): filtr, kolektor ssania z dyszami żyroskopów i regulatorem 4 inHg, zawór wyboru pompy 2/3, pompy na silnikach 2 i 3, kolektor ciśnienia (za burtę albo do odladzaczy), rozdzielacz i odladzacze skrzydła L, P i usterzenia (wysysane do kolektora ssania).
+- `UtilityCoupling` (`FlightModel.utility`): wyłącznik ciśnieniowy, pedały/postojowy → zawory hamulców, ciśnienie w cylindrach → siła hamowania (`LandingGear.brake_from_systems`), dźwignie osłon jako położenie zadane, faktyczne z przepływu przez siłownik (`Powerplant.cowl_position`), cykl rozdzielacza (40 s, po 8 s na grupę), lód na krawędziach (`icing_rate_mm_min`, później pogoda) i opór lodu oraz napompowanych odladzaczy.
+- Czujniki: `hyd_psi` (akumulator), `suction_inhg` (kolektor ssania, zastępuje przybliżenie z obrotów; awionika dalej liczy z niego obroty żyroskopów), `deicer_psi`.
+- Kokpit: POMPA HYD, POMPA RĘCZ. (przycisk), PODCIŚN. 2/3, ODLADZ.
+- Wyniki testów: pompa włącza się przy 600 psi, wyłącza przy 800; bez pompy 4 pełne hamowania; osłony zamykają się w ok. 11 s, a bez płynu stoją; ssanie 4,3 inHg, po zatrzymaniu silnika 2 zero, po przełączeniu na pompę 3 znowu 4,3; 2 min oblodzenia = 4 mm lodu i ok. 1000 N oporu, cykl odladzaczy zostawia 0,3 mm.
+- Wydajność: instalacje razem ok. 0,25 ms na samolot na krok (budżet 0,3 ms).
+- HIST-TODO: ciśnienia i wydatki wg AN 01-20EF-1, czy osłony F są hydrauliczne, awaryjny układ hamulców, które silniki mają pompy podciśnienia, cykl rozdzielacza, odladzanie śmigieł alkoholem.
