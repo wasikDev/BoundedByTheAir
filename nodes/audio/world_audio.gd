@@ -1,0 +1,121 @@
+## Wybuchy w świecie (FxWorld.explosion): flak, bomby na ziemi, eksplozje
+## samolotów. Dźwięk dochodzi z opóźnieniem odległość / prędkość dźwięku
+## (z temperatury na wysokości samolotu gracza), wariant wg odległości:
+## bliski (ostry trzask, świst odłamków), średni (głuche "łup"), daleki
+## (dudnienie). Odłamki bliskiego flaku (~700 m/s) bębnią o poszycie
+## PRZED hukiem, bo lecą szybciej niż dźwięk.
+## Jeden na scenę, dziecko FxWorld (`WorldAudio.attach`).
+class_name WorldAudio
+extends Node3D
+
+const POOL: int = 12
+## Odległości graniczne wariantów [m] (dla skali 1; rosną z kalibrem).
+const NEAR_M: float = 70.0
+const MID_M: float = 450.0
+## Odległość odniesienia głośności wariantów [m].
+const REF_M: Dictionary = {&"near": 35.0, &"mid": 180.0, &"far": 900.0}
+const FRAGMENT_SPEED_MS: float = 700.0
+const FRAGMENT_RADIUS_M: float = 45.0
+
+var aircraft: AircraftNode
+var fx_world: FxWorld
+## [czas do odtworzenia, pozycja lokalna, id prefiksu, głośność, magistrala]
+var _pending: Array = []
+var _pool: Array[AudioStreamPlayer3D] = []
+var _next: int = 0
+var _streams: Dictionary = {}
+
+
+static func attach(p_aircraft: AircraftNode) -> WorldAudio:
+	var fw: FxWorld = FxWorld.of(p_aircraft)
+	if fw == null:
+		return null
+	var wa: WorldAudio = fw.get_node_or_null(^"WorldAudio") as WorldAudio
+	if wa == null:
+		wa = WorldAudio.new()
+		wa.name = "WorldAudio"
+		fw.add_child(wa)
+	wa.aircraft = p_aircraft
+	wa.fx_world = fw
+	if not fw.explosion.is_connected(wa.on_explosion):
+		fw.explosion.connect(wa.on_explosion)
+	return wa
+
+
+func _ready() -> void:
+	for prefix: String in ["flak_near", "flak_mid", "flak_far", "bomb_far", "explosion_air", "shrapnel"]:
+		_streams[prefix] = AudioBank.randomizer(prefix, 1.07, 1.5)
+	for i: int in POOL:
+		var p: AudioStreamPlayer3D = AudioBank.player3d(self, _streams["flak_far"] as AudioStream, AudioBuses.EXTERIOR, 1.0)
+		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
+		p.max_db = 6.0
+		_pool.append(p)
+
+
+func _listener() -> Vector3:
+	var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+	if cam != null:
+		return cam.global_position
+	return aircraft.global_position if aircraft != null else Vector3.ZERO
+
+
+func _listener_inside() -> bool:
+	return aircraft != null and is_instance_valid(aircraft) and is_finite(aircraft.view_local.x)
+
+
+func on_explosion(global_pos: Vector3, kind: StringName, scale: float) -> void:
+	var d: float = _listener().distance_to(global_pos)
+	var c: float = ISA.speed_of_sound(aircraft.fm.state.altitude()) if aircraft != null else 340.0
+	var s: float = maxf(scale, 0.1)
+	var prefix: String
+	var ref: float
+	match kind:
+		&"bomb":
+			prefix = "bomb_far"
+			ref = 1500.0 * s
+		&"air":
+			prefix = "explosion_air" if d < MID_M * s else "flak_far"
+			ref = 120.0 * s if d < MID_M * s else 1600.0 * s
+		_:
+			if d < NEAR_M * s:
+				prefix = "flak_near"
+				ref = REF_M[&"near"] * s
+			elif d < MID_M * s:
+				prefix = "flak_mid"
+				ref = REF_M[&"mid"] * s
+			else:
+				prefix = "flak_far"
+				ref = REF_M[&"far"] * s
+	# Ciśnienie maleje ~1/r; powyżej odniesienia ograniczone (wariant już "bliski").
+	var gain: float = clampf(ref / maxf(d, 1.0), 0.0, 1.6)
+	if gain < 0.01:
+		return
+	var inside: bool = _listener_inside()
+	var bus: StringName = AudioBuses.INTERIOR if inside else AudioBuses.EXTERIOR
+	_pending.append([d / c, to_local(global_pos), prefix, gain, bus])
+	if kind == &"flak" and d < FRAGMENT_RADIUS_M * s and inside:
+		var rattle: float = clampf(1.0 - d / (FRAGMENT_RADIUS_M * s), 0.2, 1.0)
+		_pending.append([d / FRAGMENT_SPEED_MS, to_local(_listener().lerp(global_pos, 0.02)), "shrapnel", rattle, AudioBuses.CABIN])
+
+
+func _process(dt: float) -> void:
+	for i: int in range(_pending.size() - 1, -1, -1):
+		var p: Array = _pending[i]
+		p[0] = float(p[0]) - dt
+		if float(p[0]) <= 0.0:
+			_play(p[1] as Vector3, String(p[2]), float(p[3]), p[4] as StringName)
+			_pending.remove_at(i)
+
+
+func _play(local_pos: Vector3, prefix: String, gain: float, bus: StringName) -> void:
+	var pl: AudioStreamPlayer3D = _pool[_next]
+	_next = (_next + 1) % _pool.size()
+	pl.stream = _streams[prefix] as AudioStream
+	pl.position = local_pos
+	pl.bus = bus
+	pl.volume_db = linear_to_db(gain)
+	pl.play()
+
+
+func pending_count() -> int:
+	return _pending.size()

@@ -11,6 +11,9 @@
 class_name AircraftFx
 extends Node3D
 
+## Zdarzenie dla dźwięku (nodes/audio): &"hit" (siła = severity), &"co2".
+signal sound_event(kind: StringName, local_pos: Vector3, strength: float)
+
 enum Kind { FIRE, SMOKE_BLACK, SMOKE_GREY, LEAK_FUEL, LEAK_OIL, LEAK_HYDRAULIC, LEAK_OXYGEN, LEAK_ALCOHOL, CONTRAIL,
 		HAZE, FIRE_DRIPS, ARC, VORTEX, DUST }
 
@@ -182,6 +185,7 @@ func extinguisher_burst(anchor: StringName) -> FxEmitter:
 	a.add_child(em)
 	em.velocity_override = aircraft.point_velocity(a.global_position)
 	em.burst()
+	sound_event.emit(&"co2", aircraft.to_local(a.global_position), 1.0)
 	get_tree().create_timer(p.lifetime + 0.5).timeout.connect(em.queue_free)
 	return em
 
@@ -201,6 +205,7 @@ func on_spark(local_pos: Vector3, normal_local: Vector3 = Vector3.UP) -> void:
 ## przy silnym trafieniu (severity > 0.6) odrywające się kawałki blachy.
 ## severity 0..1: .30 ~0.1, .50 ~0.2, odłamek flak 0.2–0.7, 20 mm ~0.8.
 func on_hit(local_pos: Vector3, normal_local: Vector3, severity: float = 0.3) -> void:
+	sound_event.emit(&"hit", local_pos, severity)
 	on_spark(local_pos, normal_local)
 	if hull != null:
 		hull.add_hole(local_pos, normal_local, 0.04 + 0.22 * clampf(severity, 0.0, 1.0))
@@ -559,6 +564,14 @@ func intensity(anchor: StringName, kind: Kind) -> float:
 
 func active_effects() -> int:
 	return _effects.size()
+
+
+## Bieżące efekty: [[anchor, kind, intensywność 0..1], ...] (dźwięk pożarów, wycieków).
+func active_levels() -> Array:
+	var out: Array = []
+	for e: _Effect in _effects.values():
+		out.append([e.anchor, e.kind, e.current])
+	return out
 
 
 func _fx_world() -> FxWorld:

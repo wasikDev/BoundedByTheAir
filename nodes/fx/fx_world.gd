@@ -9,6 +9,8 @@ extends Node3D
 signal flak_detonated(global_pos: Vector3, scale: float)
 ## Wstrząs (kamera drży): siła u źródła, maleje z odległością (PlayerCrewController).
 signal shake(global_pos: Vector3, strength: float)
+## Wybuch dla dźwięku (nodes/audio/world_audio.gd): &"flak", &"bomb", &"air".
+signal explosion(global_pos: Vector3, kind: StringName, scale: float)
 
 ## Pożary na ziemi po bombach: szansa i czas palenia [s].
 var ground_fire_chance: float = 0.5
@@ -121,6 +123,7 @@ func flak_burst(global_pos: Vector3, scale: float = 1.0) -> Node3D:
 	_emit(root, frag)
 	_track(root, puff.lifetime + 1.0)
 	flak_detonated.emit(global_pos, scale)
+	explosion.emit(global_pos, &"flak", scale)
 	shake.emit(global_pos, 1.0 * scale)
 	return root
 
@@ -186,6 +189,7 @@ func bomb_explosion(global_pos: Vector3, scale: float = 1.0) -> Node3D:
 		ttl = maxf(ttl, ground_fire_time_s + 40.0)
 	_track(root, ttl)
 	shake.emit(global_pos, 2.5 * scale)
+	explosion.emit(global_pos, &"bomb", scale)
 	return root
 
 
@@ -255,6 +259,7 @@ func air_explosion(global_pos: Vector3, velocity: Vector3 = Vector3.ZERO, scale:
 	_emit(root, burning, velocity)
 	_track(root, smoke.lifetime + 1.0)
 	shake.emit(global_pos, 3.0 * scale)
+	explosion.emit(global_pos, &"air", scale)
 	debris(global_pos, velocity, Vector3.UP, 40)
 	return root
 

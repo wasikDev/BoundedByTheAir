@@ -1,0 +1,719 @@
+{
+ "arc_buzz": {
+  "length": 3.0,
+  "loop": true,
+  "path": "res://assets/audio/damage/arc_buzz.ogg"
+ },
+ "backfire_0": {
+  "length": 0.5033,
+  "loop": false,
+  "path": "res://assets/audio/engine/backfire_0.ogg"
+ },
+ "backfire_1": {
+  "length": 0.4656,
+  "loop": false,
+  "path": "res://assets/audio/engine/backfire_1.ogg"
+ },
+ "backfire_2": {
+  "length": 0.4627,
+  "loop": false,
+  "path": "res://assets/audio/engine/backfire_2.ogg"
+ },
+ "backfire_3": {
+  "length": 0.4885,
+  "loop": false,
+  "path": "res://assets/audio/engine/backfire_3.ogg"
+ },
+ "body_fall_0": {
+  "length": 0.6143,
+  "loop": false,
+  "path": "res://assets/audio/crew/body_fall_0.ogg"
+ },
+ "body_fall_1": {
+  "length": 0.6134,
+  "loop": false,
+  "path": "res://assets/audio/crew/body_fall_1.ogg"
+ },
+ "bomb_far_0": {
+  "length": 6.6845,
+  "loop": false,
+  "path": "res://assets/audio/explosion/bomb_far_0.ogg"
+ },
+ "bomb_far_1": {
+  "length": 7.2183,
+  "loop": false,
+  "path": "res://assets/audio/explosion/bomb_far_1.ogg"
+ },
+ "bomb_far_2": {
+  "length": 7.1237,
+  "loop": false,
+  "path": "res://assets/audio/explosion/bomb_far_2.ogg"
+ },
+ "bomb_release_0": {
+  "length": 0.4068,
+  "loop": false,
+  "path": "res://assets/audio/mech/bomb_release_0.ogg"
+ },
+ "bomb_release_1": {
+  "length": 0.401,
+  "loop": false,
+  "path": "res://assets/audio/mech/bomb_release_1.ogg"
+ },
+ "bomb_release_2": {
+  "length": 0.4248,
+  "loop": false,
+  "path": "res://assets/audio/mech/bomb_release_2.ogg"
+ },
+ "bomb_release_3": {
+  "length": 0.436,
+  "loop": false,
+  "path": "res://assets/audio/mech/bomb_release_3.ogg"
+ },
+ "brake_squeal": {
+  "length": 3.0,
+  "loop": true,
+  "path": "res://assets/audio/wind/brake_squeal.ogg"
+ },
+ "brass_0": {
+  "length": 0.296,
+  "loop": false,
+  "path": "res://assets/audio/gun/brass_0.ogg"
+ },
+ "brass_1": {
+  "length": 0.2684,
+  "loop": false,
+  "path": "res://assets/audio/gun/brass_1.ogg"
+ },
+ "brass_2": {
+  "length": 0.345,
+  "loop": false,
+  "path": "res://assets/audio/gun/brass_2.ogg"
+ },
+ "brass_3": {
+  "length": 0.3204,
+  "loop": false,
+  "path": "res://assets/audio/gun/brass_3.ogg"
+ },
+ "brass_4": {
+  "length": 0.2359,
+  "loop": false,
+  "path": "res://assets/audio/gun/brass_4.ogg"
+ },
+ "brass_5": {
+  "length": 0.3203,
+  "loop": false,
+  "path": "res://assets/audio/gun/brass_5.ogg"
+ },
+ "button_0": {
+  "length": 0.0361,
+  "loop": false,
+  "path": "res://assets/audio/mech/button_0.ogg"
+ },
+ "button_1": {
+  "length": 0.0375,
+  "loop": false,
+  "path": "res://assets/audio/mech/button_1.ogg"
+ },
+ "button_2": {
+  "length": 0.034,
+  "loop": false,
+  "path": "res://assets/audio/mech/button_2.ogg"
+ },
+ "co2_burst": {
+  "length": 2.5,
+  "loop": false,
+  "path": "res://assets/audio/damage/co2_burst.ogg"
+ },
+ "crawl": {
+  "length": 3.0,
+  "loop": true,
+  "path": "res://assets/audio/crew/crawl.ogg"
+ },
+ "creak_0": {
+  "length": 1.2276,
+  "loop": false,
+  "path": "res://assets/audio/damage/creak_0.ogg"
+ },
+ "creak_1": {
+  "length": 0.6997,
+  "loop": false,
+  "path": "res://assets/audio/damage/creak_1.ogg"
+ },
+ "creak_2": {
+  "length": 1.111,
+  "loop": false,
+  "path": "res://assets/audio/damage/creak_2.ogg"
+ },
+ "creak_3": {
+  "length": 0.9733,
+  "loop": false,
+  "path": "res://assets/audio/damage/creak_3.ogg"
+ },
+ "creak_4": {
+  "length": 0.8216,
+  "loop": false,
+  "path": "res://assets/audio/damage/creak_4.ogg"
+ },
+ "detent_0": {
+  "length": 0.0231,
+  "loop": false,
+  "path": "res://assets/audio/mech/detent_0.ogg"
+ },
+ "detent_1": {
+  "length": 0.0237,
+  "loop": false,
+  "path": "res://assets/audio/mech/detent_1.ogg"
+ },
+ "detent_2": {
+  "length": 0.0229,
+  "loop": false,
+  "path": "res://assets/audio/mech/detent_2.ogg"
+ },
+ "door_motor": {
+  "length": 2.0,
+  "loop": true,
+  "path": "res://assets/audio/mech/door_motor.ogg"
+ },
+ "door_stop": {
+  "length": 0.5006,
+  "loop": false,
+  "path": "res://assets/audio/mech/door_stop.ogg"
+ },
+ "dynamotor": {
+  "length": 3.0,
+  "loop": true,
+  "path": "res://assets/audio/mech/dynamotor.ogg"
+ },
+ "engine_1000_coast": {
+  "length": 3.84,
+  "load": 0.0,
+  "loop": true,
+  "path": "res://assets/audio/engine/engine_1000_coast.ogg",
+  "rpm": 1000.0
+ },
+ "engine_1000_load": {
+  "length": 3.84,
+  "load": 1.0,
+  "loop": true,
+  "path": "res://assets/audio/engine/engine_1000_load.ogg",
+  "rpm": 1000.0
+ },
+ "engine_1400_coast": {
+  "length": 4.1143,
+  "load": 0.0,
+  "loop": true,
+  "path": "res://assets/audio/engine/engine_1400_coast.ogg",
+  "rpm": 1400.0
+ },
+ "engine_1400_load": {
+  "length": 4.1143,
+  "load": 1.0,
+  "loop": true,
+  "path": "res://assets/audio/engine/engine_1400_load.ogg",
+  "rpm": 1400.0
+ },
+ "engine_1800_coast": {
+  "length": 4.2667,
+  "load": 0.0,
+  "loop": true,
+  "path": "res://assets/audio/engine/engine_1800_coast.ogg",
+  "rpm": 1800.0
+ },
+ "engine_1800_load": {
+  "length": 4.2667,
+  "load": 1.0,
+  "loop": true,
+  "path": "res://assets/audio/engine/engine_1800_load.ogg",
+  "rpm": 1800.0
+ },
+ "engine_2200_coast": {
+  "length": 4.3636,
+  "load": 0.0,
+  "loop": true,
+  "path": "res://assets/audio/engine/engine_2200_coast.ogg",
+  "rpm": 2200.004
+ },
+ "engine_2200_load": {
+  "length": 4.3636,
+  "load": 1.0,
+  "loop": true,
+  "path": "res://assets/audio/engine/engine_2200_load.ogg",
+  "rpm": 2200.004
+ },
+ "engine_2500_coast": {
+  "length": 4.224,
+  "load": 0.0,
+  "loop": true,
+  "path": "res://assets/audio/engine/engine_2500_coast.ogg",
+  "rpm": 2500.005
+ },
+ "engine_2500_load": {
+  "length": 4.224,
+  "load": 1.0,
+  "loop": true,
+  "path": "res://assets/audio/engine/engine_2500_load.ogg",
+  "rpm": 2500.005
+ },
+ "engine_600_coast": {
+  "length": 4.8,
+  "load": 0.0,
+  "loop": true,
+  "path": "res://assets/audio/engine/engine_600_coast.ogg",
+  "rpm": 600.0
+ },
+ "engine_600_load": {
+  "length": 4.8,
+  "load": 1.0,
+  "loop": true,
+  "path": "res://assets/audio/engine/engine_600_load.ogg",
+  "rpm": 600.0
+ },
+ "engine_catch_0": {
+  "length": 2.8,
+  "loop": false,
+  "path": "res://assets/audio/engine/engine_catch_0.ogg"
+ },
+ "engine_catch_1": {
+  "length": 2.8,
+  "loop": false,
+  "path": "res://assets/audio/engine/engine_catch_1.ogg"
+ },
+ "engine_catch_2": {
+  "length": 2.8,
+  "loop": false,
+  "path": "res://assets/audio/engine/engine_catch_2.ogg"
+ },
+ "engine_crank": {
+  "length": 6.0,
+  "loop": true,
+  "path": "res://assets/audio/engine/engine_crank.ogg",
+  "rpm": 160.0
+ },
+ "engine_windmill": {
+  "length": 3.84,
+  "loop": true,
+  "path": "res://assets/audio/engine/engine_windmill.ogg",
+  "rpm": 1000.0
+ },
+ "explosion_air_0": {
+  "length": 4.68,
+  "loop": false,
+  "path": "res://assets/audio/explosion/explosion_air_0.ogg"
+ },
+ "explosion_air_1": {
+  "length": 4.68,
+  "loop": false,
+  "path": "res://assets/audio/explosion/explosion_air_1.ogg"
+ },
+ "fire_crackle": {
+  "length": 5.0,
+  "loop": true,
+  "path": "res://assets/audio/damage/fire_crackle.ogg"
+ },
+ "fire_roar": {
+  "length": 5.0,
+  "loop": true,
+  "path": "res://assets/audio/damage/fire_roar.ogg"
+ },
+ "flak_far_0": {
+  "length": 4.8,
+  "loop": false,
+  "path": "res://assets/audio/explosion/flak_far_0.ogg"
+ },
+ "flak_far_1": {
+  "length": 4.8,
+  "loop": false,
+  "path": "res://assets/audio/explosion/flak_far_1.ogg"
+ },
+ "flak_far_2": {
+  "length": 4.8,
+  "loop": false,
+  "path": "res://assets/audio/explosion/flak_far_2.ogg"
+ },
+ "flak_far_3": {
+  "length": 4.8,
+  "loop": false,
+  "path": "res://assets/audio/explosion/flak_far_3.ogg"
+ },
+ "flak_mid_0": {
+  "length": 4.2,
+  "loop": false,
+  "path": "res://assets/audio/explosion/flak_mid_0.ogg"
+ },
+ "flak_mid_1": {
+  "length": 4.2,
+  "loop": false,
+  "path": "res://assets/audio/explosion/flak_mid_1.ogg"
+ },
+ "flak_mid_2": {
+  "length": 4.2,
+  "loop": false,
+  "path": "res://assets/audio/explosion/flak_mid_2.ogg"
+ },
+ "flak_mid_3": {
+  "length": 4.2,
+  "loop": false,
+  "path": "res://assets/audio/explosion/flak_mid_3.ogg"
+ },
+ "flak_near_0": {
+  "length": 3.5889,
+  "loop": false,
+  "path": "res://assets/audio/explosion/flak_near_0.ogg"
+ },
+ "flak_near_1": {
+  "length": 3.5972,
+  "loop": false,
+  "path": "res://assets/audio/explosion/flak_near_1.ogg"
+ },
+ "flak_near_2": {
+  "length": 3.5942,
+  "loop": false,
+  "path": "res://assets/audio/explosion/flak_near_2.ogg"
+ },
+ "flak_near_3": {
+  "length": 3.6,
+  "loop": false,
+  "path": "res://assets/audio/explosion/flak_near_3.ogg"
+ },
+ "flap_motor": {
+  "length": 2.0,
+  "loop": true,
+  "path": "res://assets/audio/mech/flap_motor.ogg"
+ },
+ "gear_lock": {
+  "length": 0.446,
+  "loop": false,
+  "path": "res://assets/audio/mech/gear_lock.ogg"
+ },
+ "gear_motor": {
+  "length": 2.0,
+  "loop": true,
+  "path": "res://assets/audio/mech/gear_motor.ogg"
+ },
+ "hiss_fuel": {
+  "length": 4.0,
+  "loop": true,
+  "path": "res://assets/audio/damage/hiss_fuel.ogg"
+ },
+ "hiss_hydraulic": {
+  "length": 4.0,
+  "loop": true,
+  "path": "res://assets/audio/damage/hiss_hydraulic.ogg"
+ },
+ "hiss_oxygen": {
+  "length": 4.0,
+  "loop": true,
+  "path": "res://assets/audio/damage/hiss_oxygen.ogg"
+ },
+ "hit_0": {
+  "length": 0.2266,
+  "loop": false,
+  "path": "res://assets/audio/damage/hit_0.ogg"
+ },
+ "hit_1": {
+  "length": 0.278,
+  "loop": false,
+  "path": "res://assets/audio/damage/hit_1.ogg"
+ },
+ "hit_2": {
+  "length": 0.2397,
+  "loop": false,
+  "path": "res://assets/audio/damage/hit_2.ogg"
+ },
+ "hit_3": {
+  "length": 0.2308,
+  "loop": false,
+  "path": "res://assets/audio/damage/hit_3.ogg"
+ },
+ "hit_4": {
+  "length": 0.2409,
+  "loop": false,
+  "path": "res://assets/audio/damage/hit_4.ogg"
+ },
+ "hit_5": {
+  "length": 0.2421,
+  "loop": false,
+  "path": "res://assets/audio/damage/hit_5.ogg"
+ },
+ "hit_heavy_0": {
+  "length": 0.9541,
+  "loop": false,
+  "path": "res://assets/audio/damage/hit_heavy_0.ogg"
+ },
+ "hit_heavy_1": {
+  "length": 1.0011,
+  "loop": false,
+  "path": "res://assets/audio/damage/hit_heavy_1.ogg"
+ },
+ "hit_heavy_2": {
+  "length": 0.9921,
+  "loop": false,
+  "path": "res://assets/audio/damage/hit_heavy_2.ogg"
+ },
+ "hole_whistle": {
+  "length": 6.0,
+  "loop": true,
+  "path": "res://assets/audio/wind/hole_whistle.ogg"
+ },
+ "lever_friction": {
+  "length": 2.0,
+  "loop": true,
+  "path": "res://assets/audio/mech/lever_friction.ogg"
+ },
+ "m1919_int_0": {
+  "length": 0.4425,
+  "loop": false,
+  "path": "res://assets/audio/gun/m1919_int_0.ogg"
+ },
+ "m1919_int_1": {
+  "length": 0.4526,
+  "loop": false,
+  "path": "res://assets/audio/gun/m1919_int_1.ogg"
+ },
+ "m1919_int_2": {
+  "length": 0.4431,
+  "loop": false,
+  "path": "res://assets/audio/gun/m1919_int_2.ogg"
+ },
+ "m2_charge": {
+  "length": 0.4171,
+  "loop": false,
+  "path": "res://assets/audio/gun/m2_charge.ogg"
+ },
+ "m2_ext_0": {
+  "length": 0.2232,
+  "loop": false,
+  "path": "res://assets/audio/gun/m2_ext_0.ogg"
+ },
+ "m2_ext_1": {
+  "length": 0.221,
+  "loop": false,
+  "path": "res://assets/audio/gun/m2_ext_1.ogg"
+ },
+ "m2_ext_2": {
+  "length": 0.2088,
+  "loop": false,
+  "path": "res://assets/audio/gun/m2_ext_2.ogg"
+ },
+ "m2_ext_3": {
+  "length": 0.2136,
+  "loop": false,
+  "path": "res://assets/audio/gun/m2_ext_3.ogg"
+ },
+ "m2_ext_4": {
+  "length": 0.2191,
+  "loop": false,
+  "path": "res://assets/audio/gun/m2_ext_4.ogg"
+ },
+ "m2_far_0": {
+  "length": 1.3752,
+  "loop": false,
+  "path": "res://assets/audio/gun/m2_far_0.ogg"
+ },
+ "m2_far_1": {
+  "length": 1.4129,
+  "loop": false,
+  "path": "res://assets/audio/gun/m2_far_1.ogg"
+ },
+ "m2_far_2": {
+  "length": 1.3521,
+  "loop": false,
+  "path": "res://assets/audio/gun/m2_far_2.ogg"
+ },
+ "m2_far_3": {
+  "length": 1.4001,
+  "loop": false,
+  "path": "res://assets/audio/gun/m2_far_3.ogg"
+ },
+ "m2_far_4": {
+  "length": 1.4008,
+  "loop": false,
+  "path": "res://assets/audio/gun/m2_far_4.ogg"
+ },
+ "m2_int_0": {
+  "length": 0.4337,
+  "loop": false,
+  "path": "res://assets/audio/gun/m2_int_0.ogg"
+ },
+ "m2_int_1": {
+  "length": 0.4454,
+  "loop": false,
+  "path": "res://assets/audio/gun/m2_int_1.ogg"
+ },
+ "m2_int_2": {
+  "length": 0.4579,
+  "loop": false,
+  "path": "res://assets/audio/gun/m2_int_2.ogg"
+ },
+ "m2_int_3": {
+  "length": 0.4385,
+  "loop": false,
+  "path": "res://assets/audio/gun/m2_int_3.ogg"
+ },
+ "m2_int_4": {
+  "length": 0.4397,
+  "loop": false,
+  "path": "res://assets/audio/gun/m2_int_4.ogg"
+ },
+ "radio_static": {
+  "length": 6.0,
+  "loop": true,
+  "path": "res://assets/audio/mech/radio_static.ogg"
+ },
+ "shrapnel_0": {
+  "length": 0.8215,
+  "loop": false,
+  "path": "res://assets/audio/explosion/shrapnel_0.ogg"
+ },
+ "shrapnel_1": {
+  "length": 0.7843,
+  "loop": false,
+  "path": "res://assets/audio/explosion/shrapnel_1.ogg"
+ },
+ "shrapnel_2": {
+  "length": 0.8284,
+  "loop": false,
+  "path": "res://assets/audio/explosion/shrapnel_2.ogg"
+ },
+ "shrapnel_3": {
+  "length": 0.5655,
+  "loop": false,
+  "path": "res://assets/audio/explosion/shrapnel_3.ogg"
+ },
+ "starter_mesh": {
+  "length": 0.2212,
+  "loop": false,
+  "path": "res://assets/audio/engine/starter_mesh.ogg"
+ },
+ "starter_whine": {
+  "length": 2.0,
+  "loop": true,
+  "path": "res://assets/audio/engine/starter_whine.ogg"
+ },
+ "step_0": {
+  "length": 0.2697,
+  "loop": false,
+  "path": "res://assets/audio/crew/step_0.ogg"
+ },
+ "step_1": {
+  "length": 0.254,
+  "loop": false,
+  "path": "res://assets/audio/crew/step_1.ogg"
+ },
+ "step_2": {
+  "length": 0.2533,
+  "loop": false,
+  "path": "res://assets/audio/crew/step_2.ogg"
+ },
+ "step_3": {
+  "length": 0.2561,
+  "loop": false,
+  "path": "res://assets/audio/crew/step_3.ogg"
+ },
+ "step_4": {
+  "length": 0.2626,
+  "loop": false,
+  "path": "res://assets/audio/crew/step_4.ogg"
+ },
+ "step_5": {
+  "length": 0.2232,
+  "loop": false,
+  "path": "res://assets/audio/crew/step_5.ogg"
+ },
+ "step_6": {
+  "length": 0.2528,
+  "loop": false,
+  "path": "res://assets/audio/crew/step_6.ogg"
+ },
+ "step_7": {
+  "length": 0.2764,
+  "loop": false,
+  "path": "res://assets/audio/crew/step_7.ogg"
+ },
+ "step_catwalk_0": {
+  "length": 0.318,
+  "loop": false,
+  "path": "res://assets/audio/crew/step_catwalk_0.ogg"
+ },
+ "step_catwalk_1": {
+  "length": 0.324,
+  "loop": false,
+  "path": "res://assets/audio/crew/step_catwalk_1.ogg"
+ },
+ "step_catwalk_2": {
+  "length": 0.3261,
+  "loop": false,
+  "path": "res://assets/audio/crew/step_catwalk_2.ogg"
+ },
+ "step_catwalk_3": {
+  "length": 0.3173,
+  "loop": false,
+  "path": "res://assets/audio/crew/step_catwalk_3.ogg"
+ },
+ "switch_0": {
+  "length": 0.0555,
+  "loop": false,
+  "path": "res://assets/audio/mech/switch_0.ogg"
+ },
+ "switch_1": {
+  "length": 0.0471,
+  "loop": false,
+  "path": "res://assets/audio/mech/switch_1.ogg"
+ },
+ "switch_2": {
+  "length": 0.052,
+  "loop": false,
+  "path": "res://assets/audio/mech/switch_2.ogg"
+ },
+ "switch_3": {
+  "length": 0.0489,
+  "loop": false,
+  "path": "res://assets/audio/mech/switch_3.ogg"
+ },
+ "tire_roll": {
+  "length": 4.0,
+  "loop": true,
+  "path": "res://assets/audio/wind/tire_roll.ogg"
+ },
+ "touchdown_0": {
+  "length": 1.1537,
+  "loop": false,
+  "path": "res://assets/audio/wind/touchdown_0.ogg"
+ },
+ "touchdown_1": {
+  "length": 1.1336,
+  "loop": false,
+  "path": "res://assets/audio/wind/touchdown_1.ogg"
+ },
+ "touchdown_2": {
+  "length": 1.1498,
+  "loop": false,
+  "path": "res://assets/audio/wind/touchdown_2.ogg"
+ },
+ "turbo_whine": {
+  "length": 3.0,
+  "loop": true,
+  "path": "res://assets/audio/engine/turbo_whine.ogg",
+  "rpm": 20000.0
+ },
+ "turret_motor": {
+  "length": 2.0,
+  "loop": true,
+  "path": "res://assets/audio/gun/turret_motor.ogg"
+ },
+ "wind_cabin": {
+  "length": 8.0,
+  "loop": true,
+  "path": "res://assets/audio/wind/wind_cabin.ogg"
+ },
+ "wind_ext": {
+  "length": 8.0,
+  "loop": true,
+  "path": "res://assets/audio/wind/wind_ext.ogg"
+ },
+ "wind_opening": {
+  "length": 8.0,
+  "loop": true,
+  "path": "res://assets/audio/wind/wind_opening.ogg"
+ }
+}

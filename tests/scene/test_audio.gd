@@ -1,0 +1,179 @@
+## Dźwięk: biblioteka z manifestu, magistrale, silniki (warstwy obrotów,
+## obciążenie, rozruch, turbo), strzały, wybuchy z opóźnieniem dźwięku,
+## pętle pożarów/wycieków, trafienia.
+extends GdUnitTestSuite
+
+const DT: float = 1.0 / 60.0
+
+var _origin: WorldOrigin
+var _aircraft: AircraftNode
+
+
+func before_test() -> void:
+	_origin = auto_free(WorldOrigin.new())
+	add_child(_origin)
+	_aircraft = AircraftNode.new()
+	_aircraft.aircraft_data = load("res://data/aircraft/testbox/aircraft.tres") as AircraftData
+	_aircraft.start_altitude_m = 7600.0
+	_aircraft.sim_frozen = true
+	_origin.add_child(_aircraft)
+
+
+func _run(seconds: float) -> void:
+	for i: int in int(seconds / DT):
+		_aircraft.audio._process(DT)
+
+
+func test_manifest_sounds_load() -> void:
+	assert_int(AudioManifest.SOUNDS.size()).is_greater(100)
+	for id: StringName in AudioManifest.SOUNDS:
+		var s: AudioStream = AudioBank.stream(id)
+		assert_object(s).override_failure_message("brak %s" % id).is_not_null()
+		assert_float(s.get_length()).is_greater(0.005)
+		if bool(AudioManifest.SOUNDS[id]["loop"]):
+			assert_bool((s as AudioStreamOggVorbis).loop).is_true()
+	# Warstwy silnika: rosnące obroty, każda w dwóch wersjach obciążenia.
+	var layers: Array = AudioBank.engine_layers()
+	assert_int(layers.size()).is_greater_equal(5)
+	for i: int in layers.size() - 1:
+		assert_float(float(layers[i + 1][0])).is_greater(float(layers[i][0]))
+	assert_int(AudioBank.randomizer("m2_int").streams_count).is_equal(5)
+
+
+func test_buses_and_listener_inside() -> void:
+	assert_object(_aircraft.audio).is_not_null()
+	for b: StringName in [AudioBuses.EXTERIOR, AudioBuses.INTERIOR, AudioBuses.CABIN, &"Engine1", &"Engine4"]:
+		assert_int(AudioServer.get_bus_index(b)).is_greater_equal(0)
+	var e1: int = AudioServer.get_bus_index(&"Engine1")
+	_aircraft.view_local = Vector3(0.0, 0.5, -4.5)
+	_run(DT)
+	assert_bool(_aircraft.audio.inside).is_true()
+	assert_str(String(AudioServer.get_bus_send(e1))).is_equal("Interior")
+	_aircraft.view_local = Vector3(NAN, NAN, NAN)
+	_run(DT)
+	assert_str(String(AudioServer.get_bus_send(e1))).is_equal("Exterior")
+
+
+func test_engine_layers_follow_rpm_and_load() -> void:
+	var e: Powerplant = _aircraft.fm.engines[0]
+	var ea: EngineAudio = _aircraft.audio.engines[0]
+	e.running = true
+	e.rpm = 2350.0
+	e.map_inhg = 40.0
+	_run(1.0)
+	var active: Array[AudioStreamPlayer3D] = ea.active_layers()
+	assert_int(active.size()).is_equal(2)
+	for p: AudioStreamPlayer3D in active:
+		var id: String = (p.stream as AudioStreamOggVorbis).resource_path.get_file()
+		assert_str(id).contains("_load")
+		var rpm_ref: float = float(AudioManifest.SOUNDS[StringName(id.get_basename())]["rpm"])
+		assert_float(p.pitch_scale).is_equal_approx(2350.0 / rpm_ref, 0.001)
+	# Mały gaz: warstwy bez obciążenia.
+	e.map_inhg = 14.0
+	_run(1.5)
+	for p: AudioStreamPlayer3D in ea.active_layers():
+		assert_str((p.stream as AudioStreamOggVorbis).resource_path).contains("_coast")
+
+
+func test_engine_start_sequence_sounds() -> void:
+	var e: Powerplant = _aircraft.fm.engines[1]
+	var ea: EngineAudio = _aircraft.audio.engines[1]
+	e.running = false
+	e.rpm = 0.0
+	e.starter_flywheel = 0.8
+	_run(0.5)
+	assert_bool(ea.starter_player().playing).is_true()
+	assert_float(ea.starter_player().pitch_scale).is_greater(0.8)
+	# Sprzęgnięcie: wał kręcony rozrusznikiem, bez warstw spalania.
+	e.starter_flywheel = 0.3
+	e.starter_mesh = true
+	e.rpm = 140.0
+	_run(0.5)
+	assert_bool(ea.crank_player().playing).is_true()
+	assert_int(ea.active_layers().size()).is_equal(0)
+	# Zapłon: silnik łapie, warstwy wracają, obracanie cichnie.
+	e.running = true
+	e.starter_mesh = false
+	e.rpm = 700.0
+	e.map_inhg = 20.0
+	_run(1.0)
+	assert_int(ea.active_layers().size()).is_greater(0)
+	assert_bool(ea.crank_player().playing).is_false()
+
+
+func test_turbo_whine_follows_turbo_rpm() -> void:
+	var e: Powerplant = _aircraft.fm.engines[2]
+	var ea: EngineAudio = _aircraft.audio.engines[2]
+	e.turbo_rpm = 18000.0
+	e.wastegate = 1.0
+	_run(0.2)
+	assert_bool(ea.turbo_player().playing).is_true()
+	assert_float(ea.turbo_player().pitch_scale).is_equal_approx(0.9, 0.001)
+	e.turbo_rpm = 0.0
+	_run(0.2)
+	assert_bool(ea.turbo_player().playing).is_false()
+
+
+func test_gun_shot_plays_and_variant_follows_listener() -> void:
+	var w: CrewWeapon = _aircraft.guns[0]
+	var g: GunFx = w.gun_fx[0]
+	var p: AudioStreamPlayer3D = _aircraft.audio.combat.gun_player(0)
+	_aircraft.view_local = Vector3(0.0, 0.5, 4.0)
+	_run(DT)
+	g.fire_round()
+	assert_bool(p.playing).is_true()
+	assert_str(String(p.bus)).is_equal("Cabin")
+	_aircraft.view_local = Vector3(NAN, NAN, NAN)
+	_run(DT)
+	assert_str(String(p.bus)).is_equal("Exterior")
+
+
+func test_explosion_heard_after_sound_travel_time() -> void:
+	var wa: WorldAudio = _aircraft.audio.world
+	assert_object(wa).is_not_null()
+	var fw: FxWorld = FxWorld.of(_aircraft)
+	var c: float = ISA.speed_of_sound(_aircraft.fm.state.altitude())
+	fw.explosion.emit(_aircraft.global_position + Vector3(0.0, 0.0, 300.0), &"flak", 1.0)
+	assert_int(wa.pending_count()).is_equal(1)
+	var t: float = 0.0
+	while wa.pending_count() > 0 and t < 5.0:
+		wa._process(DT)
+		t += DT
+	assert_float(t).is_equal_approx(300.0 / c, 0.05)
+
+
+func test_close_flak_fragments_arrive_before_bang() -> void:
+	var wa: WorldAudio = _aircraft.audio.world
+	_aircraft.view_local = Vector3(0.0, 0.5, 2.0)
+	FxWorld.of(_aircraft).explosion.emit(_aircraft.global_position + Vector3(25.0, 0.0, 0.0), &"flak", 1.0)
+	assert_int(wa.pending_count()).is_equal(2)
+	var first: Array = wa._pending[1] if float(wa._pending[1][0]) < float(wa._pending[0][0]) else wa._pending[0]
+	assert_str(String(first[2])).is_equal("shrapnel")
+
+
+func test_fire_and_leak_loops_follow_effects() -> void:
+	var fx: AircraftFx = _aircraft.fx
+	fx.set_effect(&"engine_2_turbo", AircraftFx.Kind.FIRE, 1.0)
+	fx.on_leak(&"oxy_radio", &"oxygen", 2.0, Vector3.ZERO, &"oxygen_radio" if fx.has_anchor(&"oxygen_radio") else &"engine_1_cowl")
+	for i: int in 120:
+		fx._process(DT)
+		_aircraft.audio._process(DT)
+	assert_int(_aircraft.audio.combat.active_loops()).is_equal(2)
+	fx.clear_manual()
+	fx.on_leak_stopped(&"oxy_radio")
+	for i: int in 400:
+		fx._process(DT)
+		_aircraft.audio._process(DT)
+	assert_int(_aircraft.audio.combat.active_loops()).is_equal(0)
+
+
+func test_hit_event_plays_at_hit_point() -> void:
+	var fx: AircraftFx = _aircraft.fx
+	fx.on_hit(Vector3(1.0, 0.3, 3.0), Vector3.RIGHT, 0.8)
+	var playing: int = 0
+	for p: Node in _aircraft.audio.combat.get_children():
+		var ap: AudioStreamPlayer3D = p as AudioStreamPlayer3D
+		if ap != null and ap.playing:
+			playing += 1
+			assert_vector(ap.position).is_equal(Vector3(1.0, 0.3, 3.0))
+	assert_int(playing).is_equal(1)

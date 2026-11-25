@@ -71,6 +71,8 @@ var guns: Array[CrewWeapon] = []
 var damage_view: DamageView
 ## Efekty: ogień, dym, wycieki, smugi, lufy (nodes/fx).
 var fx: AircraftFx
+## Dźwięk samolotu gracza (nodes/audio): silniki, opływ, broń, mechanizmy.
+var audio: AircraftAudio
 ## Kadłub ze stanowiskami (model użytkownika), jeśli jest w danych wnętrza.
 var fuselage: FuselageModel
 var _crew_keys: Array[int] = []
@@ -202,6 +204,10 @@ func _ready() -> void:
 		add_child(fx)
 		fx.setup(self, get_node_or_null(^"Visual/Exterior/Model"))
 		_attach_gun_fx()
+		if is_player_aircraft:
+			audio = AircraftAudio.new()
+			add_child(audio)
+			audio.setup(self)
 
 
 ## Efekty luf (błysk, dym, łuski, pociski ze smugaczami) na wylotach każdej
