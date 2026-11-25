@@ -85,7 +85,7 @@ func after_solve(v_bus: float, dt: float, env: SystemEnv, controls: SystemContro
 	match d.kind:
 		DcSourceData.Kind.GENERATOR:
 			if relay_closed:
-				regulator_emf = clampf(regulator_emf + (d.nominal_v - v_bus) * dt / REGULATOR_TAU_S, 0.0, maxf(emf_max, 0.0))
+				regulator_emf = clampf(regulator_emf + (d.nominal_v - v_bus) * dt / maxf(REGULATOR_TAU_S, 1.2 * dt), 0.0, maxf(emf_max, 0.0))
 			if not has_fault(SystemFault.Kind.STUCK):
 				var on: bool = controls.is_on(d.control, true) and not has_fault(SystemFault.Kind.OPEN)
 				if relay_closed and current < -d.relay_reverse_a:

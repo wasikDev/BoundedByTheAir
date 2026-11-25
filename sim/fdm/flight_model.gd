@@ -234,6 +234,9 @@ func _init_systems(sd: SystemsData) -> void:
 		_carb_nodes.append(systems.role("carburetor/%d" % i) as FluidNode)
 
 
+const RPM_DRIVES: Array[StringName] = [&"rpm/0", &"rpm/1", &"rpm/2", &"rpm/3"]
+
+
 ## Instalacje: otoczenie, napędy z silników, przełączniki z dźwigni
 ## (rozruszniki, chorągiewkowanie, silniki podwozia i klap), krok sieci,
 ## potem skutki dla silników (koło zamachowe, pompa chorągiewkowania).
@@ -246,7 +249,7 @@ func _step_systems(dt: float, p_amb: float, t_amb_c: float) -> void:
 	for i: int in engines.size():
 		var e: Powerplant = engines[i]
 		var c: EngineControls = controls.engines[i]
-		env.drives[StringName("rpm/%d" % i)] = e.rpm
+		env.drives[RPM_DRIVES[i] if i < RPM_DRIVES.size() else StringName("rpm/%d" % i)] = e.rpm
 		var st: DcLoad = _starter_loads[i]
 		if st != null:
 			# Przycisk sekwencji: rozpędź koło, sprzęgnij po osiągnięciu obrotów.

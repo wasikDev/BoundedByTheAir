@@ -223,7 +223,7 @@ def electrical():
                              ("tail", "aft", (0.0, -0.2, 14.8), "tail")):
         loads.append(res("suit_%s" % st, b, 250.0, pos, zone, "suit/%s" % st, False, fuse(15)))
 
-    return Obj("DcNetworkData", id=SN("elec"), rate_hz=60, buses=buses, sources=sources, loads=loads, links=links,
+    return Obj("DcNetworkData", id=SN("elec"), rate_hz=20, buses=buses, sources=sources, loads=loads, links=links,
                source="Instalacja 24 V B-17F: 4 prądnice 200 A z regulatorami i przekaźnikami zwrotnymi, "
                       "2 akumulatory 24 V, APU, szyna główna za pilotami, kable do radia i części tylnej "
                       "(tools/gen_systems_data.py).",
@@ -320,7 +320,7 @@ def fuel():
         flink("xfer_relief", RELIEF, "xfer_discharge", "xfer_suction", 0.3, (0.0, -0.6, -2.0), "bomb_bay",
               cracking_kpa=200.0),
     ]
-    return Obj("FluidNetworkData", id=SN("fuel"), fluid=0, density_kg_l=0.72, vapor_kpa_38c=48.0, rate_hz=60,
+    return Obj("FluidNetworkData", id=SN("fuel"), fluid=0, density_kg_l=0.72, vapor_kpa_38c=48.0, rate_hz=30,
                nodes=nodes, links=links,
                source="Instalacja paliwowa B-17F: 4 zbiorniki główne z boosterami, Tokyo tanks, zawory odcinające, "
                       "pompy silnikowe z zaworami nadmiarowymi, układ przelewowy (tools/gen_systems_data.py).",

@@ -15,6 +15,8 @@ var open: float = 1.0
 var speed: float = 0.0
 ## Przepływ w ostatnim kroku [L/s] (dodatni: from -> to).
 var flow_l_s: float = 0.0
+## Zawór zwrotny, nadmiarowy albo pompa (przepływ tylko w jedną stronę).
+var one_way: bool = false
 ## Pompa pracuje bez płynu na ssaniu (grzanie, zużycie — S3).
 var running_dry: bool = false
 
@@ -25,11 +27,12 @@ func _init(p_data: FluidLinkData) -> void:
 	position = p_data.position
 	zone = p_data.zone
 	open = 1.0 if p_data.normally_open else 0.0
+	one_way = p_data.kind == FluidLinkData.Kind.CHECK or p_data.kind == FluidLinkData.Kind.RELIEF \
+		or p_data.kind == FluidLinkData.Kind.PUMP
 
 
 func is_one_way() -> bool:
-	return d.kind == FluidLinkData.Kind.CHECK or d.kind == FluidLinkData.Kind.RELIEF \
-		or d.kind == FluidLinkData.Kind.PUMP
+	return one_way
 
 
 ## Aktualizacja sterowania: położenie zaworu, obroty pompy.
@@ -40,7 +43,7 @@ func update_state(dt: float, env: SystemEnv, controls: SystemControls, p_to: flo
 			if d.control != &"":
 				target = clampf(controls.get_value(d.control, target), 0.0, 1.0)
 			var can_move: bool = d.drive == &"" or env.drive(d.drive) > 0.5
-			if has_fault(SystemFault.Kind.STUCK):
+			if not faults.is_empty() and has_fault(SystemFault.Kind.STUCK):
 				open = fault_value(SystemFault.Kind.STUCK, open)
 			elif can_move:
 				if d.travel_time_s <= 0.0:
@@ -51,9 +54,10 @@ func update_state(dt: float, env: SystemEnv, controls: SystemControls, p_to: flo
 			var on: bool = controls.is_on(d.control, d.normally_open)
 			var drv: float = env.drive(d.drive) if d.drive != &"" else d.drive_full
 			speed = clampf(drv / d.drive_full, 0.0, 1.25) if on else 0.0
-			if has_fault(SystemFault.Kind.SEIZED):
-				speed = 0.0
-			speed *= fault_value(SystemFault.Kind.DEGRADED, 1.0)
+			if not faults.is_empty():
+				if has_fault(SystemFault.Kind.SEIZED):
+					speed = 0.0
+				speed *= fault_value(SystemFault.Kind.DEGRADED, 1.0)
 		FluidLinkData.Kind.REGULATOR:
 			if has_fault(SystemFault.Kind.STUCK):
 				open = fault_value(SystemFault.Kind.STUCK, open)
@@ -69,7 +73,8 @@ func update_state(dt: float, env: SystemEnv, controls: SystemControls, p_to: flo
 ## o tym, czy są otwarte, decyduje sieć (zbiór aktywny), więc przejście
 ## zamknięte/otwarte jest ciągłe i nie drga.
 func flow_law(dp: float) -> Vector2:
-	var g: float = d.conductance * fault_value(SystemFault.Kind.BLOCK, 1.0)
+	var block: float = 1.0 if faults.is_empty() else fault_value(SystemFault.Kind.BLOCK, 1.0)
+	var g: float = d.conductance * block
 	match d.kind:
 		FluidLinkData.Kind.PIPE:
 			return sqrt_law(g, dp)
@@ -84,7 +89,7 @@ func flow_law(dp: float) -> Vector2:
 				out = Vector2(g * (dp + head), g)
 			# Obejście (zawór zwrotny równoległy do pompy): tylko gdy ciśnienie
 			# przed pompą wyższe niż za nią; bez pompy działa jak zawór zwrotny.
-			var gb: float = d.bypass_conductance * fault_value(SystemFault.Kind.BLOCK, 1.0)
+			var gb: float = d.bypass_conductance * block
 			if gb > 0.0 and (dp > 0.0 or head <= 0.0):
 				out += one_way_law(gb, dp)
 			return out

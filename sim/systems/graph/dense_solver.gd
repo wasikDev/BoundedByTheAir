@@ -28,13 +28,22 @@ static func solve(a_in: PackedFloat64Array, b_in: PackedFloat64Array, n: int) ->
 			b[col] = b[piv]
 			b[piv] = tb
 		var inv: float = 1.0 / a[col * n + col]
+		# Macierze sieci są rzadkie: aktualizuj tylko niezerowe kolumny
+		# wiersza głównego (wypełnienie jest małe).
+		var nz: PackedInt32Array = PackedInt32Array()
+		var base: int = col * n
+		for c: int in range(col, n):
+			if a[base + c] != 0.0:
+				nz.append(c)
+		var bcol: float = b[col]
 		for r: int in range(col + 1, n):
-			var f: float = a[r * n + col] * inv
+			var rb: int = r * n
+			var f: float = a[rb + col] * inv
 			if f == 0.0:
 				continue
-			for c: int in range(col, n):
-				a[r * n + c] -= f * a[col * n + c]
-			b[r] -= f * b[col]
+			for c: int in nz:
+				a[rb + c] -= f * a[base + c]
+			b[r] -= f * bcol
 	var x: PackedFloat64Array = PackedFloat64Array()
 	x.resize(n)
 	for r: int in range(n - 1, -1, -1):

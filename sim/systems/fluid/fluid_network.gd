@@ -142,11 +142,11 @@ func step(dt: float, env: SystemEnv, controls: SystemControls) -> void:
 		if l.d.kind == FluidLinkData.Kind.PUMP and a.d.kind == FluidNodeData.Kind.LINE:
 			qg *= clampf((a.fill() - 0.6) / 0.4, 0.0, 1.0)
 		# Odsłonięty wylot zbiornika ogranicza wypływ z niego.
-		if qg.x > 0.0 or l.is_one_way():
+		if qg.x > 0.0 or l.one_way:
 			qg *= a.port
 		elif qg.x < 0.0 and l.to_i >= 0:
 			qg *= nodes[l.to_i].port
-		_add_branch(l.from_i, l.to_i, qg, li, l.is_one_way())
+		_add_branch(l.from_i, l.to_i, qg, li, l.one_way)
 		if l.d.kind == FluidLinkData.Kind.REGULATOR:
 			_br_gb[_br_gb.size() - 1] += l.regulator_sensitivity(dp) * (a.port if qg.x > 0.0 else 1.0)
 	# Wycieki węzłów do otoczenia.
