@@ -126,8 +126,10 @@ func _ready() -> void:
 					for n: Node in cockpit.find_children("nav_*", "Node3D", true, false):
 						(n as Node3D).visible = false
 				var model: Node = visual.get_node_or_null("Exterior/Model")
-				if model != null and not in_fuselage:
-					CockpitCabin.apply_exterior_cutaway(model)
+				if model != null:
+					# Z kadłubem R75 model zewnętrzny to skrzydła i usterzenie:
+					# bez wycinania kabiny, tylko otwory uszkodzeń (DamageView).
+					CockpitCabin.apply_exterior_cutaway(model, not in_fuselage)
 			var radio_path: String = interior.radio_model_path
 			if radio_path != "" and ResourceLoader.exists(radio_path):
 				radio_room = RadioRoom.new()
