@@ -17,6 +17,12 @@ const HEIGHT: float = 1.75
 ## drzwi grodzi i po kładce komory bombowej.
 const RADIUS: float = 0.22
 const EYE_HEIGHT: float = 0.72  # od środka kapsuły
+## Najniższa postawa (pochylony, ugięte kolana) pod niskim sufitem kadłuba:
+## w części burtowej B-17 jest ok. 1.5 m od podłogi do sufitu.
+const MIN_HEIGHT: float = 1.3
+const HEAD_CLEARANCE: float = 0.03
+## Jak daleko przed sobą [s ruchu] postać sprawdza sufit (schyla się zawczasu).
+const STOOP_LOOKAHEAD_S: float = 0.3
 const WALK_SPEED: float = 1.4
 const STUMBLE_TIME: float = 0.6
 const FALL_TIME: float = 1.6
@@ -40,6 +46,9 @@ var last_balance: CrewMotion.Balance
 
 var _slip_velocity: Vector3 = Vector3.ZERO
 var _state_timer: float = 0.0
+## Bieżąca wysokość postaci (pochylanie pod niskim sufitem); stopy w miejscu.
+var height: float = HEIGHT
+var _capsule: CapsuleShape3D
 
 
 func _init() -> void:
@@ -48,6 +57,7 @@ func _init() -> void:
 	cap.radius = RADIUS
 	cap.height = HEIGHT
 	shape.shape = cap
+	_capsule = cap
 	add_child(shape)
 	up_direction = Vector3.UP
 	floor_max_angle = deg_to_rad(50.0)
@@ -56,7 +66,12 @@ func _init() -> void:
 
 func eye_transform() -> Transform3D:
 	var b: Basis = Basis(Vector3.UP, look_yaw) * Basis(Vector3.RIGHT, look_pitch)
-	return Transform3D(b, position + Vector3(0.0, EYE_HEIGHT, 0.0))
+	return Transform3D(b, position + Vector3(0.0, eye_height(), 0.0))
+
+
+## Oko nad środkiem kapsuły: przy pochyleniu niżej (głowa pod sufitem).
+func eye_height() -> float:
+	return EYE_HEIGHT - 0.5 * (HEIGHT - height)
 
 
 func _physics_process(dt: float) -> void:
@@ -70,7 +85,9 @@ func _physics_process(dt: float) -> void:
 		_hold_seat()
 		return
 	var interior: InteriorData = aircraft.aircraft_data.interior
-	holding = grab_input and interior != null and InteriorBuilder.near_handhold(interior, position + Vector3(0, EYE_HEIGHT - 0.2, 0), GRAB_REACH)
+	if state != State.AIRBORNE and state != State.FALLEN:
+		_update_stoop()
+	holding = grab_input and interior != null and InteriorBuilder.near_handhold(interior, position + Vector3(0, eye_height() - 0.2, 0), GRAB_REACH)
 	var bal: CrewMotion.Balance = CrewMotion.evaluate_balance(g_eff, up_direction, holding)
 	last_balance = bal
 	_state_timer = maxf(_state_timer - dt, 0.0)
@@ -126,6 +143,45 @@ func _ground_move(dt: float, g_eff: Vector3, bal: CrewMotion.Balance) -> void:
 			dir = dir.normalized()
 		walk = dir * WALK_SPEED * factor
 	velocity = walk + _slip_velocity + up * minf(vertical, 0.0)
+
+
+## Pochylanie: wysokość kapsuły dopasowana do sufitu nad postacią i przed
+## nią (w kierunku ruchu, gęsto, żeby nie przegapić cienkiej górnej belki
+## drzwi grodzi), stopy zostają na podłodze. Promienie w górę od kolan.
+func _update_stoop() -> void:
+	var hull: HullSpace = get_parent() as HullSpace
+	if hull == null or not hull.space.is_valid():
+		return
+	var ds: PhysicsDirectSpaceState3D = PhysicsServer3D.space_get_direct_state(hull.space)
+	if ds == null:
+		return
+	var feet: float = position.y - 0.5 * height
+	var offsets: Array[Vector3] = [Vector3.ZERO, Vector3(RADIUS, 0, 0), Vector3(-RADIUS, 0, 0),
+			Vector3(0, 0, RADIUS), Vector3(0, 0, -RADIUS)]
+	var flat: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+	if flat.length() > 0.05:
+		var reach: float = RADIUS + flat.length() * STOOP_LOOKAHEAD_S
+		var d: float = 0.05
+		while d <= reach + 0.001:
+			offsets.append(flat.normalized() * d)
+			d += 0.05
+	var room: float = HEIGHT
+	for off: Vector3 in offsets:
+		var from: Vector3 = Vector3(position.x + off.x, feet + 0.5 * MIN_HEIGHT, position.z + off.z)
+		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from,
+				Vector3(from.x, feet + HEIGHT + HEAD_CLEARANCE, from.z), collision_mask, [get_rid()])
+		var hit: Dictionary = ds.intersect_ray(q)
+		if not hit.is_empty():
+			room = minf(room, (hit.position as Vector3).y - feet - HEAD_CLEARANCE)
+	var h: float = clampf(room, MIN_HEIGHT, HEIGHT)
+	if absf(h - height) > 0.005:
+		_set_height(h)
+
+
+func _set_height(h: float) -> void:
+	position.y += 0.5 * (h - height)
+	height = h
+	_capsule.height = h
 
 
 func _fall() -> void:
@@ -199,5 +255,8 @@ func station_name() -> String:
 
 func _hold_seat() -> void:
 	var interior: InteriorData = aircraft.aircraft_data.interior
+	if height != HEIGHT:
+		height = HEIGHT
+		_capsule.height = HEIGHT
 	position = interior.station_positions[seat_index]
 	velocity = Vector3.ZERO

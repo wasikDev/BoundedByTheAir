@@ -218,7 +218,7 @@ func _process(dt: float) -> void:
 	camera.fov = lerpf(camera.fov, ZOOM_FOV if zoom else _base_fov, minf(1.0, 12.0 * dt))
 	var eye: Transform3D = crew.get_global_transform_interpolated()
 	var local: Transform3D = crew.eye_transform()
-	local.origin = eye.origin + Vector3(0.0, CrewMember.EYE_HEIGHT, 0.0)
+	local.origin = eye.origin + Vector3(0.0, crew.eye_height(), 0.0)
 	_shake_time += dt
 	# Drgania od silników: małe, szybkie, proporcjonalne do gazu.
 	var thr: float = aircraft.fm.controls.throttle(0)

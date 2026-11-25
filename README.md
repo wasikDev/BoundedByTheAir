@@ -20,6 +20,36 @@ Architektura: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | M7 | świat, pogoda, pełna misja | |
 | M8 | kampania, optymalizacja, VOIP | |
 
+### Kadłub ze stanowiskami (model użytkownika, B-17F R75)
+
+Cały kadłub z wnętrzem i stanowiskami to model użytkownika (paczka R75);
+zastępuje proceduralne poszycie, grodzie i bryły z sekcji „Wnętrze wg zdjęć”
+(te zostają jako wariant zapasowy, gdy `fuselage_model_path` jest pusty).
+
+- Model: `assets/models/b17g/fuselage/b17f_fuselage.glb`, przygotowany
+  skryptem `tools/import_fuselage.py` z `B17F_R75_Przejscie.glb`: w układzie
+  samolotu (przesunięcie (0, -1, -4,95), skala 1, dopasowane do sylwetki
+  modelu zewnętrznego), bez postaci załogi i kamer podglądu.
+- `nodes/aircraft/fuselage_model.gd` (FuselageModel): stonowane materiały,
+  poszycie dwustronne (`fuselage_skin.gdshader`: od środka zielony podkład,
+  z zewnątrz farba jak skrzydła, wycięcie spodu przy otwartych drzwiach
+  komory), w widoku z zewnątrz zostaje sama bryła.
+- Model zewnętrzny bez kadłuba: `assets/models/b17g/b17g_wings.glb`
+  (`tools/strip_exterior_fuselage.py`), skrzydła, silniki i usterzenie.
+- Stanowiska z logiką zostają z modułów: kokpit (tablica z przyrządami,
+  pulpit, wolanty, pedały i fotele z modelu kokpitu przesunięte na tablicę
+  R75), radiostacja z gałkami (RadioRoom, zespoły na miejscu radiostacji
+  R75), komora bombowa (BombBay: bomby, drzwi, pulpit na grodzi).
+- Kolizje, uchwyty, stanowiska i wejścia: `tools/gen_m1_data.py`
+  (`interior_tres`, wymiary zmierzone na modelu). Rampy zamiast stopni
+  (pokład pilotów, wejście do części burtowej). Do nosa (tunel pod
+  pokładem pilotów) i ogona przechodzi się F z podestu przed grodzią
+  komory bombowej i z końca części burtowej.
+- Część burtowa ma ok. 1,5 m od podłogi do sufitu: postać sama się
+  pochyla pod niskim sufitem (`CrewMember.height`, oko niżej).
+- HIST-TODO: komora bombowa R75 ma 2,77 m między grodziami, a dwie bomby
+  500 lb jedna za drugą potrzebują ok. 3,1 m: bomby skrócone do 0,85.
+
 ### Wnętrze wg zdjęć (M2)
 
 Na podstawie zdjęć muzealnego B-17 (`/mnt/project-files/reference/b17_interior/`
@@ -198,7 +228,7 @@ AN 01-20EG-1); brak oświetlenia nocnego i przyrządów nawigatora.
 6. Usiądź na fotelu pilota (**F** przy fotelu), wyłącz autopilot (**Z**)
    i leć: W/S drążek, A/D lotki, Q/E pedały, PgUp/PgDn gaz. Pełny drążek do
    siebie bez gazu = przeciągnięcie; z pełnym pedałem = przewrót przez skrzydło.
-7. **F2**: widok z zewnątrz: model B-17 (`assets/models/b17g/`), śmigła kręcą się
+7. **F2**: widok z zewnątrz: kadłub R75 ze skrzydłami modelu zewnętrznego, śmigła kręcą się
    zależnie od przepustnicy; wnętrze jest wtedy ukryte.
 
 ## Uruchomienie
@@ -256,8 +286,8 @@ docs/       dokumentacja
   podwozie i klapy nie są osobne, więc się nie ruszają), brak tekstur i UV,
   wysokość +21% i długość +5% względem B-17G, w nosie wewnętrzne ścianki widoczne
   z kokpitu przez wiatrochron. Do wymiany na model docelowy (M5).
-- Wnętrze samolotu testowego dopasowane do kadłuba modelu tylko w przybliżeniu
-  (prostopadłościany); w nosie jest szersze niż kadłub modelu.
+- Kadłub z wnętrzem to model użytkownika (R75); kadłub modelu zewnętrznego
+  AI jest wycięty, zostają z niego skrzydła, silniki i usterzenie.
 - Zrzuty ekranu: `tools/capture_screens.gd` (wymaga renderera, np. Xvfb).
 - gdUnit4 6.2.3 oficjalnie deklaruje wsparcie do Godota 4.6.2; na 4.7.2
   wszystkie testy przechodzą, ale przy problemach to pierwszy podejrzany.

@@ -50,11 +50,28 @@ const TX_KNOB: PackedStringArray = ["11_Transmitter_Control_Collar", "11_Transmi
 const ANT_KNOB: PackedStringArray = ["11_Antenna_Control_Collar", "11_Antenna_Control_Knob", "11_Antenna_Control_Cap", "11_Antenna_Control_Pointer"]
 const TOGGLES: PackedStringArray = ["11_Controls_Toggle_Bank"]
 const PANEL_NORMAL: Vector3 = Vector3(0, 0, -1)
+## Kadłub użytkownika R75 (FuselageModel): radiostacja R33 to zespoły tego
+## modelu w skali 0.8, bez obrotu (zmierzone na siatkach: zespół 11 =
+## 0.8 * model + R75_OFFSET; zespół 10 różni się o kilka cm). Z modelu
+## zostają same zespoły radiostacji i klucz; pomieszczenie, fotele i stolik
+## ma kadłub. Klucz stoi na stoliku R75 (R75_KEY_POS).
+const R75_SCALE: float = 0.8
+const R75_OFFSET: Vector3 = Vector3(0.0, -0.828, 2.3568)
+const R75_KEEP: PackedStringArray = ["10_", "11_", "12_Telegraph_Key", "16_Right_Wooden_Equipment_Box_Control_Knob"]
+const R75_KEY_POS: Vector3 = Vector3(-0.5, 0.03, 2.66)
+## Gałka głośności interfonu: na boku stojaka nadajnika, od strony przejścia.
+const R75_VOLUME_POS: Vector3 = Vector3(-0.35, 0.2, 2.95)
 ## Oś przekroju poszycia modelu (wysokość największej szerokości).
 const SKIN_AXIS_Y: float = 1.0
 
 var radio: RadioSet = RadioSet.new()
 var model: Node3D
+## Model -> samolot (domyślnie: obrót o 180° i skala MODEL_SCALE).
+var xf: Transform3D = Transform3D(Basis(Vector3(-MODEL_SCALE.x, 0, 0), Vector3(0, MODEL_SCALE.y, 0),
+		Vector3(0, 0, -MODEL_SCALE.z)), OFFSET)
+## Jednorodna skala części ruchomych (gałki bez spłaszczenia).
+var piece_scale: float = MODEL_SCALE.y
+var in_fuselage: bool = false
 ## Wskazany celownikiem element (indeks w radio.controls) albo -1.
 var hovered: int = -1
 ## Dla elementu: węzeł obracany/przesuwany, rodzaj ruchu, punkt i promień wyboru.
@@ -84,12 +101,26 @@ static func dir_to_aircraft(d: Vector3) -> Vector3:
 	return Vector3(-d.x, d.y, -d.z)
 
 
-func build(path: String = MODEL_PATH) -> void:
+## Punkt modelu w układzie samolotu (bieżące `xf`).
+func to_air(p: Vector3) -> Vector3:
+	return xf * p
+
+
+## Kierunek z modelu do samolotu (bieżące `xf`).
+func dir_to_air(d: Vector3) -> Vector3:
+	return (xf.basis * d).normalized()
+
+
+## `p_in_fuselage`: radiostacja w kadłubie użytkownika R75 (FuselageModel).
+func build(path: String = MODEL_PATH, p_in_fuselage: bool = false) -> void:
 	name = "RadioRoom"
+	in_fuselage = p_in_fuselage
+	if in_fuselage:
+		xf = Transform3D(Basis.from_scale(Vector3.ONE * R75_SCALE), R75_OFFSET)
+		piece_scale = R75_SCALE
 	model = (load(path) as PackedScene).instantiate() as Node3D
 	model.name = "Model"
-	model.transform = Transform3D(Basis(Vector3(-MODEL_SCALE.x, 0, 0), Vector3(0, MODEL_SCALE.y, 0),
-			Vector3(0, 0, -MODEL_SCALE.z)), OFFSET)
+	model.transform = xf
 	add_child(model)
 	var panels: StandardMaterial3D = StandardMaterial3D.new()
 	panels.albedo_texture = load(PANELS_TEXTURE) as Texture2D
@@ -106,6 +137,11 @@ func build(path: String = MODEL_PATH) -> void:
 		var hide: bool = false
 		for prefix: String in HIDDEN_PREFIXES:
 			hide = hide or part.begins_with(prefix)
+		if in_fuselage:
+			var keep: bool = false
+			for prefix: String in R75_KEEP:
+				keep = keep or part.begins_with(prefix)
+			hide = not keep
 		if hide:
 			mi.queue_free()
 			continue
@@ -115,14 +151,15 @@ func build(path: String = MODEL_PATH) -> void:
 			if part.begins_with("01_Fuselage_Skin"):
 				mi.mesh = _inward_skin(mi.mesh)
 			_tame_materials(mi, mats)
-		if part.begins_with(OPERATOR_CHAIR):
+		if part.begins_with(OPERATOR_CHAIR) and not in_fuselage:
 			mi.transform = _chair_transform() * mi.transform
 		by_part[part] = mi
 	_setup_lamps(by_part)
 	_build_controls(by_part)
 	_build_needles()
-	_build_hatch_glass()
-	_build_shadow_blockers()
+	if not in_fuselage:
+		_build_hatch_glass()
+		_build_shadow_blockers()
 	_build_lights()
 	update_view(0.0)
 
@@ -207,6 +244,8 @@ static func _emissive_override(mi: MeshInstance3D, albedo: Color, glow: Color) -
 
 func _build_controls(by_part: Dictionary) -> void:
 	_parts.resize(radio.controls.size())
+	for i: int in _parts.size():
+		_parts[i] = []
 	for k: int in RadioSet.TUNING_UNITS.size():
 		var y: float = 0.3 * k
 		_add_part(by_part, TU_DIAL, Vector2(0.521, 0.392 + y), 0.06, StringName("tu_tune_%d" % k), Motion.ROTATE)
@@ -231,10 +270,24 @@ func _build_controls(by_part: Dictionary) -> void:
 	# Dolny rząd przełączników jest pod panelem zasilacza: napisy na obudowie.
 	for b: Array in bank.slice(4):
 		var title: String = {"sw_command": "COMMAND", "sw_iff": "IFF", "sw_compass": "COMPASS", "sw_lights": "LIGHTS"}[b[0]]
-		_add_label(title, to_aircraft(Vector3(b[1], 0.262, 0.70)), 0.010)
+		_add_label(title, to_air(Vector3(b[1], 0.262, 0.70)), 0.010)
 	_add_part(by_part, ["12_Telegraph_Key"], Vector2(-1.02, 0.39), 0.04, &"key", Motion.PRESS, Vector3(0, 1, 0))
 	_add_part(by_part, ["16_Right_Wooden_Equipment_Box_Control_Knob"], Vector2(1.1, -0.525), 0.04,
 			&"interphone_volume", Motion.ROTATE, Vector3(1, 0, 0))
+	if in_fuselage:
+		_move_part(&"key", R75_KEY_POS)
+		_move_part(&"interphone_volume", R75_VOLUME_POS)
+
+
+## Przenosi element (węzeł z siatką i punkt wyboru) w inne miejsce samolotu.
+func _move_part(id: StringName, target: Vector3) -> void:
+	var p: Array = _parts[radio.index_of(id)]
+	if p.is_empty():
+		return
+	var pivot: Node3D = (p[0] as Node3D).get_parent() as Node3D
+	var d: Vector3 = target - pivot.position
+	pivot.position = target
+	p[2] = (p[2] as Vector3) + d
 
 
 ## Wycina z części modelu trójkąty elementu (blisko `center` w płaszczyźnie
@@ -275,23 +328,23 @@ func _add_part(by_part: Dictionary, parts: Array, center: Vector2, radius: float
 	var back: Vector3 = pivot_model - normal * (0.5 * absf(bounds.size.dot(normal)))
 	var pivot: Node3D = Node3D.new()
 	pivot.name = "Ctl_" + String(id)
-	pivot.position = to_aircraft(back)
-	var n_air: Vector3 = dir_to_aircraft(normal)
+	pivot.position = to_air(back)
+	var n_air: Vector3 = dir_to_air(normal)
 	# Lokalna oś z węzła = normalna panelu w samolocie (do patrzącego).
 	pivot.basis = Basis.looking_at(-n_air, Vector3.UP if absf(n_air.y) < 0.9 else Vector3.FORWARD)
 	add_child(pivot)
 	var holder: Node3D = Node3D.new()
 	holder.name = "Rest"
 	pivot.add_child(holder)
-	# Siatka modelu -> węzeł: jednorodna skala SY (bez spłaszczenia gałek).
-	var flip: Basis = Basis(Vector3(-1, 0, 0), Vector3(0, 1, 0), Vector3(0, 0, -1)) * MODEL_SCALE.y
+	# Siatka modelu -> węzeł: jednorodna skala (bez spłaszczenia gałek).
+	var flip: Basis = Basis(xf.basis.x.normalized(), xf.basis.y.normalized(), xf.basis.z.normalized()) * piece_scale
 	var to_pivot: Transform3D = (Transform3D(pivot.basis, pivot.position)).affine_inverse() \
-			* Transform3D(flip, to_aircraft(back) - flip * back)
+			* Transform3D(flip, to_air(back) - flip * back)
 	for piece: MeshInstance3D in pieces:
 		holder.add_child(piece)
 		piece.transform = to_pivot
 	var idx: int = radio.index_of(id)
-	_parts[idx] = [holder, motion, to_aircraft(back) + n_air * 0.015, maxf(radius * 0.8, 0.018)]
+	_parts[idx] = [holder, motion, to_air(back) + n_air * 0.015, maxf(radius * 0.8, 0.018)]
 
 
 ## Obrys tylko użytych wierzchołków (filter_mesh zostawia wszystkie
@@ -322,14 +375,26 @@ func _add_label(text: String, pos: Vector3, size: float) -> Label3D:
 	l.font_size = 32
 	l.outline_size = 0
 	l.modulate = Color(0.93, 0.89, 0.8)
-	l.position = pos + Vector3(0, 0, 0.004)
+	l.basis = _face_basis()
+	l.position = pos + _face() * 0.004
 	l.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(l)
 	return l
 
 
+## Kierunek do patrzącego na panele radiostacji (normalna paneli w samolocie)
+## i obrót elementów płaskich (lokalne +Z do patrzącego).
+func _face() -> Vector3:
+	return dir_to_air(PANEL_NORMAL)
+
+
+func _face_basis() -> Basis:
+	return Basis.looking_at(-_face(), Vector3.UP)
+
+
 func _needle(pos: Vector3, length: float, width: float, col: Color, along_x: bool) -> Node3D:
 	var pivot: Node3D = Node3D.new()
+	pivot.basis = _face_basis()
 	pivot.position = pos
 	add_child(pivot)
 	var mi: MeshInstance3D = MeshInstance3D.new()
@@ -352,20 +417,21 @@ func _build_needles() -> void:
 		var y0: float = 0.27 + 0.3 * k
 		# Kreska na podziałce (prawa część okienka, u .48–.59), cyfry zostają odkryte.
 		var x_mid: float = 0.978 - 0.535 * 0.586
-		var n: Node3D = _needle(to_aircraft(Vector3(x_mid, y0, 0.527)), 0.11 * 0.586 * MODEL_SCALE.x, 0.0025,
+		var n: Node3D = _needle(to_air(Vector3(x_mid, y0, 0.527)), 0.11 * 0.586 * absf(xf.basis.x.x), 0.0025,
 				Color(0.75, 0.08, 0.05), true)
-		n.set_meta(&"y_low", y0 + (1.0 - 0.79) * 0.248 + 0.07 * 0.48 * 0.248 + OFFSET.y)
-		n.set_meta(&"y_high", y0 + (1.0 - 0.79) * 0.248 + 0.93 * 0.48 * 0.248 + OFFSET.y)
+		n.set_meta(&"y_low", to_air(Vector3(0, y0 + (1.0 - 0.79) * 0.248 + 0.07 * 0.48 * 0.248, 0)).y)
+		n.set_meta(&"y_high", to_air(Vector3(0, y0 + (1.0 - 0.79) * 0.248 + 0.93 * 0.48 * 0.248, 0)).y)
 		_tu_needles.append(n)
-	_tx_needle = _needle(to_aircraft(TX_METER) + Vector3(0, 0, 0.004), 0.033, 0.0022, Color(0.95, 0.95, 0.9), false)
-	_tu_meter_needle = _needle(to_aircraft(TU_METER) + Vector3(0, 0, 0.004), 0.026, 0.002, Color(0.95, 0.95, 0.9), false)
+	_tx_needle = _needle(to_air(TX_METER) + _face() * 0.004, 0.033 * piece_scale, 0.0022, Color(0.95, 0.95, 0.9), false)
+	_tu_meter_needle = _needle(to_air(TU_METER) + _face() * 0.004, 0.026 * piece_scale, 0.002, Color(0.95, 0.95, 0.9), false)
 	# Okienko odbiornika BC-348: podświetlany bęben z częstotliwością
 	# (czarne cyfry na kremowym tle, świeci, gdy odbiornik włączony).
 	var glow: MeshInstance3D = MeshInstance3D.new()
 	var q: QuadMesh = QuadMesh.new()
-	q.size = RX_WINDOW_SIZE
+	q.size = RX_WINDOW_SIZE * piece_scale
 	glow.mesh = q
-	glow.position = to_aircraft(RX_WINDOW) + Vector3(0, 0, 0.002)
+	glow.basis = _face_basis()
+	glow.position = to_air(RX_WINDOW) + _face() * 0.002
 	_rx_glow = StandardMaterial3D.new()
 	_rx_glow.albedo_color = Color(0.93, 0.88, 0.72)
 	_rx_glow.emission_enabled = true
@@ -374,11 +440,12 @@ func _build_needles() -> void:
 	add_child(glow)
 	_rx_label = Label3D.new()
 	_rx_label.font_size = 64
-	_rx_label.pixel_size = 0.026 / 64.0
+	_rx_label.pixel_size = 0.026 * piece_scale / 64.0
 	_rx_label.outline_size = 0
 	_rx_label.modulate = Color(0.12, 0.09, 0.06)
 	_rx_label.line_spacing = -6.0
-	_rx_label.position = to_aircraft(RX_WINDOW) + Vector3(0, 0, 0.004)
+	_rx_label.basis = _face_basis()
+	_rx_label.position = to_air(RX_WINDOW) + _face() * 0.004
 	_rx_label.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS
 	add_child(_rx_label)
 
@@ -407,8 +474,8 @@ func _build_hatch_glass() -> void:
 func _build_shadow_blockers() -> void:
 	var z0: float = OFFSET.z - MODEL_SCALE.z * 1.19
 	var z1: float = OFFSET.z + MODEL_SCALE.z * 2.05
-	var hz0: float = to_aircraft(Vector3(0, 0, -0.25)).z
-	var hz1: float = to_aircraft(Vector3(0, 0, -1.55)).z
+	var hz0: float = to_air(Vector3(0, 0, -0.25)).z
+	var hz1: float = to_air(Vector3(0, 0, -1.55)).z
 	var hx: float = 0.5 * MODEL_SCALE.x
 	var top: float = 1.3
 	var boxes: Array = [
@@ -439,6 +506,15 @@ func _build_lights() -> void:
 	probe.name = "InteriorAmbient"
 	var z0: float = OFFSET.z - MODEL_SCALE.z * 1.19
 	var z1: float = OFFSET.z + MODEL_SCALE.z * 2.05
+	# Zespoły radiostacji: przy grodzi przedniej (model) albo tylnej (R75),
+	# panele zwrócone do operatora; reflektorki od strony operatora.
+	var sets_z: float = 2.9
+	var spot_z: float = 3.55
+	if in_fuselage:
+		z0 = 1.84
+		z1 = 3.53
+		sets_z = 2.85
+		spot_z = 2.05
 	probe.position = Vector3(0.0, 0.1, 0.5 * (z0 + z1))
 	probe.size = Vector3(2.4, 2.6, z1 - z0)
 	probe.interior = true
@@ -451,7 +527,7 @@ func _build_lights() -> void:
 	add_child(probe)
 	# Lampa sufitowa (ciepła) i oświetlenie paneli radiostacji.
 	var lamp: OmniLight3D = OmniLight3D.new()
-	lamp.position = to_aircraft(Vector3(0.0, 1.9, -1.2))
+	lamp.position = Vector3(0.0, 0.75, 0.5 * (z0 + z1)) if in_fuselage else to_air(Vector3(0.0, 1.9, -1.2))
 	lamp.omni_range = 3.0
 	lamp.light_energy = 0.45
 	lamp.light_color = Color(1.0, 0.88, 0.7)
@@ -459,12 +535,12 @@ func _build_lights() -> void:
 	_lights.append(lamp)
 	for x: float in [-0.55, 0.6]:
 		var spot: SpotLight3D = SpotLight3D.new()
-		spot.position = Vector3(x, 0.75, 3.55)
+		spot.position = Vector3(x, 0.75, spot_z)
 		spot.spot_range = 2.2
 		spot.spot_angle = 38.0
 		spot.light_energy = 0.7
 		spot.light_color = Color(1.0, 0.9, 0.75)
-		spot.basis = Basis.looking_at(Vector3(x, -0.1, 2.9) - spot.position)
+		spot.basis = Basis.looking_at(Vector3(x, -0.1, sets_z) - spot.position)
 		add_child(spot)
 		_lights.append(spot)
 

@@ -34,6 +34,8 @@ var cockpit: Cockpit
 ## Pomieszczenie radiooperatora z radiostacją (model użytkownika), jeśli jest.
 var radio_room: RadioRoom
 var bomb_bay: BombBay
+## Kadłub ze stanowiskami (model użytkownika), jeśli jest w danych wnętrza.
+var fuselage: FuselageModel
 var _crew_keys: Array[int] = []
 
 
@@ -61,28 +63,40 @@ func _ready() -> void:
 		add_child(visual)
 		propellers = ExteriorBuilder.build(aircraft_data, visual)
 		if aircraft_data.interior != null:
-			InteriorBuilder.build_visual(aircraft_data.interior, visual)
+			var interior: InteriorData = aircraft_data.interior
+			InteriorBuilder.build_visual(interior, visual)
 			_interior_visual = visual.get_node("Interior") as Node3D
+			var in_fuselage: bool = FuselageModel.available(interior.fuselage_model_path)
+			if in_fuselage:
+				# Pod "Visual": bryła kadłuba widoczna też z zewnątrz.
+				fuselage = FuselageModel.new()
+				visual.add_child(fuselage)
+				fuselage.build(interior.fuselage_model_path, aircraft_data.cockpit != null,
+						ResourceLoader.exists(interior.radio_model_path))
 			if aircraft_data.cockpit != null:
 				cockpit = Cockpit.new()
-				cockpit.build(aircraft_data.cockpit, aircraft_data.interior)
+				cockpit.build(aircraft_data.cockpit, interior)
 				_interior_visual.add_child(cockpit)
 				var model: Node = visual.get_node_or_null("Exterior/Model")
-				if model != null:
+				if model != null and not in_fuselage:
 					CockpitCabin.apply_exterior_cutaway(model)
-			var radio_path: String = aircraft_data.interior.radio_model_path
+			var radio_path: String = interior.radio_model_path
 			if radio_path != "" and ResourceLoader.exists(radio_path):
 				radio_room = RadioRoom.new()
 				_interior_visual.add_child(radio_room)
-				radio_room.build(radio_path)
-			var bay_path: String = aircraft_data.interior.bombbay_model_path
+				radio_room.build(radio_path, in_fuselage)
+			var bay_path: String = interior.bombbay_model_path
 			if bay_path != "" and ResourceLoader.exists(bay_path):
 				# Pod "Visual", nie pod wnętrzem: drzwi widać też z zewnątrz.
 				bomb_bay = BombBay.new()
 				bomb_bay.aircraft = self
 				visual.add_child(bomb_bay)
-				bomb_bay.build(bay_path)
-				bomb_bay.set_exterior(visual.get_node_or_null("Exterior/Model"))
+				bomb_bay.build(bay_path, in_fuselage)
+				if in_fuselage:
+					bomb_bay.set_exterior(null)
+					bomb_bay.add_exterior_meshes(fuselage.bay_cut_meshes())
+				else:
+					bomb_bay.set_exterior(visual.get_node_or_null("Exterior/Model"))
 	_apply_transform()
 	reset_physics_interpolation()
 
@@ -123,6 +137,8 @@ func _process(dt: float) -> void:
 func set_interior_visible(on: bool) -> void:
 	if _interior_visual != null:
 		_interior_visual.visible = on
+	if fuselage != null:
+		fuselage.set_detail_visible(on)
 	if bomb_bay != null and bomb_bay.model != null:
 		bomb_bay.model.visible = on or not bomb_bay.state.doors_closed()
 

@@ -16,21 +16,19 @@ func before_test() -> void:
 	_origin.add_child(_aircraft)
 
 
-func test_model_fits_between_bulkheads() -> void:
+func test_radio_set_stands_in_fuselage_radio_room() -> void:
 	var rr: RadioRoom = _aircraft.radio_room
 	assert_object(rr).is_not_null()
-	# Gródź przednia modelu na grodzi komory bombowej, tył na grodzi tylnej radia.
-	assert_float(RadioRoom.to_aircraft(Vector3(0, 0, 1.19)).z).is_equal_approx(2.51, 0.01)
+	assert_bool(rr.in_fuselage).is_true()
+	# Zespoły radiostacji w pomieszczeniu radia kadłuba R75: między grodzią
+	# komory bombowej (z = 1.84) a ścianką części burtowej (z = 3.53), w burtach.
 	var interior: InteriorData = _aircraft.aircraft_data.interior
-	var rear: float = RadioRoom.to_aircraft(Vector3(0, 0, -2.05)).z
-	var found: bool = false
-	for b: Vector4 in interior.bulkheads:
-		found = found or absf(b.x - rear) < 0.02
-	assert_bool(found).is_true()
-	# Najszersze miejsce modelu mieści się w kadłubie.
-	assert_float(RadioRoom.MODEL_SCALE.x * 1.43).is_less_equal(interior.shell_section(3.8).y + 0.01)
-	# Podłoga modelu tuż nad podłogą kolizyjną (-1.0).
-	assert_float(RadioRoom.to_aircraft(Vector3(0, 0.17, 0)).y).is_between(-1.0, -0.99)
+	for i: int in rr.radio.controls.size():
+		var p: Vector3 = rr.control_position(i)
+		var id: StringName = rr.radio.controls[i].id
+		assert_float(p.z).override_failure_message("%s z=%.2f" % [id, p.z]).is_between(1.84, 3.53)
+		assert_float(absf(p.x)).override_failure_message("%s x=%.2f" % [id, p.x]).is_less(interior.shell_section(p.z).y)
+		assert_float(p.y).override_failure_message("%s y=%.2f" % [id, p.y]).is_between(-0.62, 1.1)
 
 
 func test_every_control_has_model_part() -> void:
@@ -67,8 +65,9 @@ func test_operator_eye_ray_picks_receiver_tuning() -> void:
 	var eye: Vector3 = interior.station_positions[st] + Vector3(0.0, CrewMember.EYE_HEIGHT, 0.0)
 	var idx: int = rr.radio.index_of(&"rx_tune")
 	var target: Vector3 = rr.control_position(idx)
-	# Odbiornik przed operatorem, w zasięgu ręki.
-	assert_float(eye.distance_to(target)).is_less(1.05)
+	# Odbiornik na stojaku po drugiej stronie przejścia (R75: operator przy
+	# stoliku z kluczem po lewej burcie), w zasięgu wyciągniętej ręki.
+	assert_float(eye.distance_to(target)).is_less(1.2)
 	assert_int(rr.pick(eye, (target - eye).normalized())).is_equal(idx)
 
 

@@ -1,5 +1,5 @@
-## Komora bombowa z modelu użytkownika: model między grodziami, kładka na
-## podłodze, przejście między linami, bomby w kadłubie, drzwi w spodzie;
+## Komora bombowa w kadłubie R75: bomby z modelu komory między grodziami
+## kadłuba, przejście między linami, drzwi w spodzie poszycia;
 ## zrzut zmniejsza masę ładunku, a bomba spada w świecie.
 extends GdUnitTestSuite
 
@@ -21,22 +21,23 @@ func _bounds(n: Node, part: String) -> AABB:
 	return mi.get_aabb()
 
 
-func test_model_fits_fuselage_and_catwalk_is_walkable() -> void:
+func test_bay_fits_fuselage_bulkheads_and_catwalk() -> void:
 	var bay: BombBay = _aircraft.bomb_bay
 	assert_object(bay).is_not_null()
 	var interior: InteriorData = _aircraft.aircraft_data.interior
-	var bulk: AABB = _bounds(bay.model, "08_End_Bulkheads__olive_skin")
-	assert_float(bulk.position.z).is_equal_approx(BombBay.Z_FRONT, 0.02)
-	assert_float(bulk.end.z).is_equal_approx(BombBay.Z_REAR, 0.02)
-	var walk: AABB = _bounds(bay.model, "06_Catwalk__walkway")
-	assert_float(walk.end.y).is_equal_approx(-1.0, 0.01)
-	assert_float(walk.size.x).is_greater(0.4)
-	# Liny po bokach przejścia: co najmniej 0.7 m (kapsuła załoganta 0.44 m).
-	var rope: AABB = _bounds(bay.model, "11_Safety_Ropes__rope_olive")
-	assert_float(rope.size.x).is_greater(0.7)
-	# Poszycie modelu nie wystaje poza przekrój kadłuba.
-	var skin: AABB = _bounds(bay.model, "01_Curved_Fuselage__olive_skin")
-	assert_float(skin.end.x).is_less_equal(interior.shell_section(0.5).y + 0.01)
+	# Kadłub R75: grodzie komory i kładka z modelu kadłuba, z modelu komory
+	# zostają bomby (konstrukcję Rev7 zastępuje kadłub).
+	assert_float(bay.z_front).is_equal_approx(BombBay.R75_Z_FRONT, 0.001)
+	assert_float(bay.z_rear).is_equal_approx(BombBay.R75_Z_REAR, 0.001)
+	var walk: Node = bay.model.find_child("06_Catwalk__walkway", true, false)
+	assert_bool(walk == null or walk.is_queued_for_deletion()).is_true()
+	var s4: int = interior.box_names.find("bulkhead_s4_R")
+	var s5: int = interior.box_names.find("bulkhead_s5_R")
+	assert_float(interior.box_centers[s4].z + 0.5 * interior.box_sizes[s4].z).is_equal_approx(bay.z_front, 0.01)
+	assert_float(interior.box_centers[s5].z - 0.5 * interior.box_sizes[s5].z).is_equal_approx(bay.z_rear, 0.01)
+	# Liny po bokach przejścia: odstęp większy niż kapsuła załoganta (0.44 m).
+	var rope: int = interior.box_names.find("bombbay_rope_R_low")
+	assert_float(2.0 * interior.box_centers[rope].x - interior.box_sizes[rope].x).is_greater(2.0 * CrewMember.RADIUS)
 
 
 func test_bombs_hang_beside_the_passage_inside_fuselage() -> void:
@@ -50,16 +51,20 @@ func test_bombs_hang_beside_the_passage_inside_fuselage() -> void:
 		assert_float(inner).override_failure_message("%s blisko kładki" % b.name).is_greater(0.42)
 		var sec: Vector3 = interior.shell_section(p.z)
 		assert_float(absf(p.x) + BombBay.BOMB_RADIUS).is_less(sec.y)
-		assert_float(p.y - BombBay.BOMB_RADIUS).is_greater(BombBay.DOOR_PROFILE[BombBay.DOOR_PROFILE.size() - 1].y)
+		# Nad drzwiami (spód kadłuba R75) i między grodziami komory
+		# (bomby skrócone do długości komory R75).
+		assert_float(p.y - BombBay.BOMB_RADIUS).is_greater(bay.door_profile[bay.door_profile.size() - 1].y)
+		assert_float(p.z - 0.5 * bay.bomb_length).is_greater(bay.z_front)
+		assert_float(p.z + 0.5 * bay.bomb_length).is_less(bay.z_rear)
 
 
 func test_crew_has_collision_on_catwalk_but_not_in_passage() -> void:
 	var interior: InteriorData = _aircraft.aircraft_data.interior
 	var catwalk: int = interior.box_names.find("catwalk")
-	assert_float(interior.box_centers[catwalk].y + 0.5 * interior.box_sizes[catwalk].y).is_equal_approx(-1.0, 0.001)
+	assert_float(interior.box_centers[catwalk].y + 0.5 * interior.box_sizes[catwalk].y).is_equal_approx(BombBay.R75_CATWALK_Y, 0.001)
 	var rack: int = interior.box_names.find("bomb_rack_R")
 	var inner: float = interior.box_centers[rack].x - 0.5 * interior.box_sizes[rack].x
-	assert_float(inner).is_greater(0.45)
+	assert_float(inner).is_greater(0.4)
 
 
 func test_release_drops_bomb_into_world_and_lightens_aircraft() -> void:
@@ -96,7 +101,7 @@ func test_doors_swing_open_and_belly_is_cut_out() -> void:
 
 func test_controls_are_reachable_from_the_catwalk() -> void:
 	var bay: BombBay = _aircraft.bomb_bay
-	var eye: Vector3 = Vector3(0.1, 0.62, -0.95)
+	var eye: Vector3 = Vector3(0.1, BombBay.R75_CATWALK_Y + 1.6, -0.95)
 	for i: int in bay.controls.size():
 		var c: Dictionary = bay.controls[i]
 		if c.act == BombBay.Act.PIN:
@@ -109,6 +114,6 @@ func test_controls_are_reachable_from_the_catwalk() -> void:
 		if c.act != BombBay.Act.PIN:
 			continue
 		var p: Vector3 = c.pos
-		var eye2: Vector3 = Vector3(0.0, 0.62, p.z)
+		var eye2: Vector3 = Vector3(0.0, BombBay.R75_CATWALK_Y + 1.6, p.z)
 		var hit: int = bay.pick(eye2, (p - eye2).normalized())
 		assert_int(hit).override_failure_message("bomba %d zasłonięta" % c.index).is_equal(i)

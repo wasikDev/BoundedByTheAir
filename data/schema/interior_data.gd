@@ -52,6 +52,12 @@ enum BoxKind { STRUCTURE, CATWALK, HANDHOLD, SEAT, GLASS, HIDDEN, PADDING, WOOD,
 @export var bulkhead_padded: PackedInt32Array = PackedInt32Array()
 ## Gdzie pojawia się załogant gracza.
 @export var spawn_position: Vector3 = Vector3.ZERO
+## Model całego kadłuba ze stanowiskami (glTF w układzie samolotu,
+## FuselageModel): zastępuje proceduralne poszycie, grodzie i bryły-detale
+## (zostają z nich tylko kolizje); pusty = wnętrze proceduralne.
+@export var fuselage_model_path: String = ""
+## Lampy wnętrza (z wzdłuż osi; y = 0.7 m).
+@export var light_z: PackedFloat32Array = PackedFloat32Array([-6.3, -5.0, 0.5, 3.5, 7.0, 12.5])
 ## Model pomieszczenia radiooperatora (glTF, RadioRoom); pusty = brak.
 @export var radio_model_path: String = ""
 ## Model komory bombowej (glTF w układzie samolotu, BombBay); pusty = brak.
