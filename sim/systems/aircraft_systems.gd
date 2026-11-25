@@ -41,7 +41,7 @@ func _init(p_data: SystemsData) -> void:
 		sensors.append(sensor)
 
 
-const SENSOR_DT: float = 1.0 / 60.0
+const SENSOR_DT: float = 1.0 / 30.0
 var _sensor_accum: float = 0.0
 
 
@@ -53,7 +53,7 @@ func step(dt: float) -> void:
 		if not net.events.is_empty():
 			events.append_array(net.events)
 			net.events.clear()
-	# Czujniki 60 Hz (wskazówki i tak mają bezwładność).
+	# Czujniki 30 Hz (wskazówki i tak mają bezwładność).
 	_sensor_accum += dt
 	if _sensor_accum + 1e-9 >= SENSOR_DT:
 		var sdt: float = _sensor_accum

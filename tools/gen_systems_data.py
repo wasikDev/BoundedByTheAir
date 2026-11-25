@@ -440,7 +440,7 @@ def hydraulic():
         # Siłownik osłon: przepływ przez zawór = skok siłownika (ok. 10 s pełnego ruchu).
         links.append(flink("cowl_%d" % n, VALVE, line, "reservoir", 4.2e-4, e, "nacelle_%d" % n,
                            control="hyd/cowl_move_%d" % n, normally_open=False, travel_time_s=0.2))
-    return Obj("FluidNetworkData", id=SN("hyd"), fluid=2, density_kg_l=0.85, rate_hz=20, nodes=nodes, links=links,
+    return Obj("FluidNetworkData", id=SN("hyd"), fluid=2, density_kg_l=0.85, rate_hz=10, nodes=nodes, links=links,
                source="Instalacja hydrauliczna B-17F: pompa elektryczna z wyłącznikiem ciśnieniowym, pompa ręczna, "
                       "akumulator, hamulce kół głównych, siłowniki osłon silników (tools/gen_systems_data.py).",
                hist_todo=PSA(["Ciśnienia wyłącznika, akumulatora i hamulców wg AN 01-20EF-1",
@@ -504,13 +504,57 @@ def vacuum():
             flink("deflate_" + g, VALVE, "boots_" + g, "manifold", 0.1, pos, z, control="deice/boot_" + g,
                   invert_control=True, travel_time_s=0.2),
         ]
-    return Obj("FluidNetworkData", id=SN("vac"), fluid=4, density_kg_l=0.001225, rate_hz=10, nodes=nodes, links=links,
+    return Obj("FluidNetworkData", id=SN("vac"), fluid=4, density_kg_l=0.001225, rate_hz=5, nodes=nodes, links=links,
                source="Instalacja podciśnienia i odladzania B-17F: pompy na silnikach 2 i 3, zawór wyboru, "
                       "żyroskopy, gumowe odladzacze z rozdzielaczem (tools/gen_systems_data.py).",
                hist_todo=PSA(["Które silniki napędzają pompy podciśnienia i jak działa zawór wyboru",
                               "Które żyroskopy są pneumatyczne (horyzont, kurs, zakrętomierz)",
                               "Cykl rozdzielacza odladzaczy i ciśnienie pompowania",
                               "Odladzanie śmigieł alkoholem w B-17F"]))
+
+
+# --- Tlen B-17F (instalacja niskociśnieniowa ok. 400 psi) ---------------------
+# Niezależne grupy butli (zawory zwrotne między butlami a wspólnym zaworem
+# napełniania): przestrzał jednej grupy nie odcina całego samolotu. Z grupy
+# przewody do regulatorów na stanowiskach. Pobór z oddechu załogi liczy
+# OxygenCoupling (sim/crew/crew_oxygen.gd). HIST-TODO: liczba butli,
+# przypisanie grup i położenie wg AN 01-20EF-1.
+
+O2_PSI_FULL = 400.0
+O2_L_PER_STATION = 20.0   # objętość wodna butli na stanowisko [L] (ok. 7 h w przelocie, HIST-TODO)
+STATIONS = [  # stanowisko, grupa, położenie, strefa
+    ("bombardier", "nose", (0.0, -0.4, -6.0), "nose"),
+    ("navigator", "nose", (0.5, -0.4, -5.3), "nose"),
+    ("pilot", "cockpit", (-0.45, -0.35, -4.7), "cockpit"),
+    ("copilot", "cockpit", (0.45, -0.35, -4.7), "cockpit"),
+    ("engineer", "cockpit", (0.0, 0.0, -3.4), "cockpit"),
+    ("radio", "radio", (0.4, -0.4, 3.2), "radio_room"),
+    ("ball", "radio", (0.0, -1.4, 5.8), "ball_turret"),
+    ("waist_L", "aft", (-0.6, -0.4, 7.4), "waist"),
+    ("waist_R", "aft", (0.6, -0.4, 7.9), "waist"),
+    ("tail", "aft", (0.0, -0.2, 14.8), "tail"),
+]
+O2_GROUPS = [("nose", (-0.6, -0.6, -5.6), "nose"), ("cockpit", (0.7, -0.7, -3.8), "cockpit"),
+             ("radio", (-0.7, -0.2, 3.6), "radio_room"), ("aft", (0.7, -0.4, 8.6), "waist")]
+
+
+def oxygen():
+    p_abs = O2_PSI_FULL * PSI + 101.325
+    nodes = [fnode("filler", GAS, 0.2, (0.9, -0.9, 0.5), "bomb_bay", 101.325 / 101.325)]
+    links = []
+    for gname, gpos, gz in O2_GROUPS:
+        n = sum(1 for st in STATIONS if st[1] == gname)
+        nodes.append(fnode("cylinders_" + gname, GAS, O2_L_PER_STATION * n, gpos, gz, p_abs / 101.325))
+        links.append(flink("fill_" + gname, CHECK, "filler", "cylinders_" + gname, 0.5, gpos, gz, cracking_kpa=5.0))
+    for st, gname, pos, z in STATIONS:
+        nodes.append(fnode("line_" + st, GAS, 0.5, pos, z, p_abs / 101.325))
+        links.append(flink("feed_" + st, PIPE, "cylinders_" + gname, "line_" + st, 0.6, pos, z))
+    return Obj("FluidNetworkData", id=SN("oxy"), fluid=3, density_kg_l=0.001429, rate_hz=2, nodes=nodes, links=links,
+               source="Instalacja tlenowa niskociśnieniowa B-17F: grupy butli z zaworami zwrotnymi, zawór "
+                      "napełniania, przewody do regulatorów stanowisk (tools/gen_systems_data.py).",
+               hist_todo=PSA(["Liczba i pojemność butli G-1/F-2, przypisanie grup do stanowisk w B-17F",
+                              "Typ regulatorów (A-8B ciągły przepływ, A-12, A-14) w okresie misji",
+                              "Położenie butli, zaworu napełniania i przewodów"]))
 
 
 def sensors():
@@ -532,6 +576,9 @@ def sensors():
                    scale=-1.0 / INHG, tau_s=0.5))
     out.append(Obj("SensorData", key=SN("deicer_psi"), element=SN("vac/pressure"), quantity=0, scale=1.0 / PSI,
                    tau_s=0.5))
+    for st, _, _, _ in STATIONS:
+        out.append(Obj("SensorData", key=SN("oxy_psi/" + st), element=SN("oxy/line_" + st), quantity=0,
+                       scale=1.0 / PSI, tau_s=1.0))
     # Wskaźnik ilości paliwa (Liquidometer) z przełącznikiem zbiorników 1-4; elektryczny.
     out.append(Obj("SensorData", key=SN("fuel_qty_gal"), element=SN("fuel/main_1"), quantity=1,
                    scale=1.0 / GAL, tau_s=1.0, power_bus=SN("elec/main"),
@@ -578,8 +625,13 @@ def main():
         defaults["hyd/cowl_move_%d" % n] = 0.0
     defaults.update({"hyd/pump": 1.0, "hyd/pump_run": 0.0, "hyd/hand_pump": 0.0, "hyd/brake_L": 0.0,
                      "hyd/brake_R": 0.0, "vac/select": 0.0, "deice/on": 0.0})
+    for st, _, _, _ in STATIONS:
+        roles["oxy_station/" + st] = "oxy/line_" + st
+        defaults.update({"oxy/%s/mask" % st: 1.0, "oxy/%s/automix" % st: 1.0, "oxy/%s/emergency" % st: 0.0,
+                         "oxy/%s/refill" % st: 0.0})
+    roles["oxy_filler"] = "oxy/filler"
     root = Obj("SystemsData", dc_networks=[electrical()],
-               fluid_networks=[fuel()] + [oil(i) for i in range(4)] + [hydraulic(), vacuum()], sensors=sensors(), control_defaults=defaults, roles=roles,
+               fluid_networks=[fuel()] + [oil(i) for i in range(4)] + [hydraulic(), vacuum(), oxygen()], sensors=sensors(), control_defaults=defaults, roles=roles,
                source="Instalacje pokładowe B-17F (docs/SYSTEMS.md), generowane przez tools/gen_systems_data.py.")
     write(root, OUT)
     print("zapisano", os.path.relpath(OUT, ROOT))
