@@ -146,18 +146,77 @@ func test_coordinated_turn_crew_feels_2g_and_keeps_standing() -> void:
 	assert_int(_crew.state).is_equal(CrewMember.State.STANDING)
 
 
-## Nos i ogon zajmuje się przez właz: stanowisko daleko, wejście blisko.
-func test_hatch_stations_nose_and_tail() -> void:
+## Nosa i ogona nie zajmuje się z daleka (bez teleportu): stanowisko jest
+## tylko przy siedzisku, wstaje się w miejscu.
+func test_nose_and_tail_stations_only_on_site() -> void:
 	_set_g_eff(Vector3(0, -G, 0))
 	var interior: InteriorData = _aircraft.aircraft_data.interior
 	var tail: int = interior.station_index(&"tail")
-	_crew.position = interior.access_point(tail) + Vector3(0, 0.25, 0)
-	await _run(0.2)
+	_crew.position = Vector3(0.0, 0.4, 8.45)  # koniec części burtowej
+	assert_bool(_crew.nearest_station() == tail).is_false()
+	var bomb: int = interior.station_index(&"bombardier")
+	_crew.position = Vector3(0.3, 0.3, -1.33)  # podest przed komorą bombową
+	assert_bool(_crew.nearest_station() == bomb).is_false()
+	_crew.position = interior.station_positions[tail] + Vector3(0.0, 0.0, -0.6)
 	assert_int(_crew.nearest_station()).is_equal(tail)
 	assert_bool(_crew.try_sit()).is_true()
 	assert_float(_crew.position.distance_to(interior.station_positions[tail])).is_less(0.01)
 	_crew.stand_up()
-	assert_float(_crew.position.z).is_equal_approx(interior.access_point(tail).z, 0.01)
-	var bomb: int = interior.station_index(&"bombardier")
-	_crew.position = interior.access_point(bomb) + Vector3(0, 0.25, 0)
-	assert_int(_crew.nearest_station()).is_equal(bomb)
+	assert_float(_crew.position.z).is_less(interior.station_positions[tail].z)
+
+
+## Z pokładu pilotów przez otwór z drabinką do tunelu (na czworakach)
+## i dalej do nosa, bez teleportu i bez upadku.
+func test_climbs_down_and_crawls_through_tunnel_to_nose() -> void:
+	_set_g_eff(Vector3(0, -G, 0))
+	_crew.position = Vector3(0.0, -0.6 + 0.9, -1.4)  # podest za pokładem pilotów
+	await _run(0.3)
+	var lowest: float = CrewMember.HEIGHT
+	var t: float = 0.0
+	while _crew.position.z > -4.6 and t < 25.0:
+		var feet: float = _crew.position.y - 0.5 * _crew.height
+		# Nad otworem patrz w dół (schodzenie po drabince), dalej przed siebie.
+		_crew.look_pitch = -0.8 if _crew.position.z > -2.6 and feet > -1.0 else 0.0
+		_crew.move_input = Vector2(clampf(-_crew.position.x * 5.0, -1.0, 1.0), 1.0)
+		await _run(1.0 / 30.0)
+		t += 1.0 / 30.0
+		lowest = minf(lowest, _crew.height)
+	print("tunnel to nose: z=%.2f after %.1f s, lowest height %.2f" % [_crew.position.z, t, lowest])
+	assert_float(_crew.position.z).is_less_equal(-4.6)
+	assert_float(lowest).is_less(0.8)  # tunel tylko na czworakach
+	assert_int(_crew.state).is_not_equal(CrewMember.State.FALLEN)
+	# W nosie da się wyprostować (pod oszkleniem).
+	await _run(0.5)
+	assert_float(_crew.height).is_greater(1.3)
+	# I z powrotem: w tunelu do tyłu, po drabince w górę na pokład.
+	t = 0.0
+	_crew.look_yaw = PI
+	while _crew.position.z < -1.6 and t < 25.0:
+		var feet2: float = _crew.position.y - 0.5 * _crew.height
+		_crew.look_pitch = 0.6 if _crew.position.z > -2.6 and feet2 < -0.45 else 0.0
+		_crew.move_input = Vector2(clampf(_crew.position.x * 5.0, -1.0, 1.0), 1.0)
+		await _run(1.0 / 30.0)
+		t += 1.0 / 30.0
+	print("nose back to deck: z=%.2f y=%.2f after %.1f s" % [_crew.position.z, _crew.position.y, t])
+	assert_float(_crew.position.z).is_greater_equal(-1.6)
+	assert_float(_crew.position.y - 0.5 * _crew.height).is_greater(-0.65)
+
+
+## Do ogona na czworakach: podłoga się wznosi, sufit obniża.
+func test_crawls_to_tail_gunner() -> void:
+	_set_g_eff(Vector3(0, -G, 0))
+	await _run(0.3)
+	var interior: InteriorData = _aircraft.aircraft_data.interior
+	var tail: int = interior.station_index(&"tail")
+	var lowest: float = CrewMember.HEIGHT
+	var t: float = 0.0
+	_crew.look_yaw = PI
+	while _crew.nearest_station() != tail and t < 30.0:
+		_crew.move_input = Vector2(clampf(_crew.position.x * 5.0, -1.0, 1.0), 1.0)
+		await _run(1.0 / 30.0)
+		t += 1.0 / 30.0
+		lowest = minf(lowest, _crew.height)
+	print("crawl to tail: z=%.2f after %.1f s, lowest %.2f" % [_crew.position.z, t, lowest])
+	assert_int(_crew.nearest_station()).is_equal(tail)
+	assert_float(lowest).is_less(1.0)
+	assert_int(_crew.state).is_not_equal(CrewMember.State.FALLEN)

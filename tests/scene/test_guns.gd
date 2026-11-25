@@ -17,19 +17,23 @@ func before_test() -> void:
 
 
 func _gun(n: String) -> FlexibleGun:
-	for g: FlexibleGun in _aircraft.guns:
+	return _weapon(n) as FlexibleGun
+
+
+func _weapon(n: String) -> CrewWeapon:
+	for g: CrewWeapon in _aircraft.guns:
 		if g.name == n:
 			return g
 	return null
 
 
 func test_all_gun_positions_built_from_user_model() -> void:
-	# Kadłub R75: karabiny w miejscu rekwizytów modelu (burty, ogon z danych
-	# wnętrza; nos i policzek przez replace_props). Radio bez .30: R75 nie ma
-	# włazu w dachu radia (HIST-TODO).
+	# Kadłub R75: karabiny z danych wnętrza w miejscu rekwizytów modelu
+	# (burty, ogon, nos, policzek), .30 we włazie dachu radia i dwie
+	# wieżyczki z napędem na częściach modelu (górna, kulowa).
 	assert_object(_aircraft.fuselage).is_not_null()
-	assert_int(_aircraft.guns.size()).is_equal(5)
-	for n: String in ["WaistGunR", "WaistGunL", "NoseGun", "CheekGun", "TailGuns"]:
+	assert_int(_aircraft.guns.size()).is_equal(8)
+	for n: String in ["WaistGunR", "WaistGunL", "NoseGun", "CheekGun", "TailGuns", "RadioGun"]:
 		var g: FlexibleGun = _gun(n)
 		assert_object(g).override_failure_message("brak " + n).is_not_null()
 		assert_object(g.find_child("RingSight", true, false)).is_not_null()
@@ -48,7 +52,9 @@ func test_all_gun_positions_built_from_user_model() -> void:
 	var gl: FlexibleGun = _gun("WaistGunL")
 	assert_float(gl.global_position.distance_to(lp.global_position)).is_less(0.2)
 	assert_float(_gun("NoseGun").position.z).is_less(-6.0)
-	assert_object(_gun("RadioGun")).is_null()
+	assert_bool(_gun("RadioGun").caliber_30).is_true()
+	assert_object(_weapon("TopTurret") as PoweredTurret).is_not_null()
+	assert_object(_weapon("BallTurret") as PoweredTurret).is_not_null()
 
 
 func test_gun_scaled_to_an_m2_length() -> void:
@@ -117,4 +123,72 @@ func test_seated_gunner_steers_waist_gun_with_view() -> void:
 	assert_float(g.barrel_direction().angle_to(look)).is_less(0.01)
 	# Nieobsadzony lewy stoi w spoczynku.
 	assert_float(_gun("WaistGunL").yaw).is_equal(0.0)
+	crew.free()
+
+
+## Każda broń stanowiska ma efekty luf (GunFx) na wylotach: spust strzela.
+func test_every_weapon_has_muzzle_fx_and_fires() -> void:
+	for w: CrewWeapon in _aircraft.guns:
+		assert_int(w.muzzle_nodes().size()).override_failure_message("wyloty " + w.name).is_greater(0)
+		assert_int(w.gun_fx.size()).is_equal(w.muzzle_nodes().size())
+		assert_str(String(w.station)).is_not_empty()
+	var tail: CrewWeapon = _weapon("TailGuns")
+	assert_int(tail.gun_fx.size()).is_equal(2)
+	tail.trigger = true
+	for i: int in 20:
+		await get_tree().process_frame
+	tail.trigger = false
+	assert_int(tail.gun_fx[0].rounds_fired).is_greater(0)
+	assert_str(String(_weapon("RadioGun").gun_fx[0].round_type.name)).is_equal(String(RoundBallistics.cal30().name))
+
+
+## Wieżyczki z napędem: obrót bez ograniczeń w poziomie z prędkością napędu,
+## podniesienie w zakresie (kulowa: od poziomu do pionu w dół), części
+## modelu obracają się razem z nią.
+func test_powered_turrets_slew_with_drive_rate() -> void:
+	var ball: PoweredTurret = _weapon("BallTurret") as PoweredTurret
+	var gun_mesh: Node3D = ball.find_child("R71_Dolna_L_Prop_steel", true, false) as Node3D
+	assert_object(gun_mesh).override_failure_message("karabin kuli nie pod wieżyczką").is_not_null()
+	ball.aim_direction(Vector3(0.0, 0.0, 1.0))  # do tyłu: 180°
+	ball.update(1.0)
+	assert_float(absf(ball.yaw)).is_equal_approx(PoweredTurret.AZIMUTH_RATE, 0.001)
+	for i: int in 10:
+		ball.update(1.0)
+	assert_float(ball.barrel_direction().angle_to(Vector3(0, 0, 1))).is_less(0.01)
+	ball.aim_direction(Vector3(0.0, 1.0, -0.2))  # w górę: kula tylko do poziomu
+	ball.snap()
+	assert_float(ball.pitch).is_less_equal(deg_to_rad(3.0) + 0.001)
+	ball.aim_direction(Vector3(0.0, -1.0, 0.0))
+	ball.snap()
+	assert_float(ball.barrel_direction().y).is_less(-0.99)
+	var muzzle: Vector3 = ball.muzzle_positions()[0]
+	assert_float(muzzle.y).is_less(-1.4)
+	var top: PoweredTurret = _weapon("TopTurret") as PoweredTurret
+	top.aim_direction(Vector3(0.0, -1.0, 0.0))
+	top.snap()
+	assert_float(top.pitch).is_greater_equal(deg_to_rad(-4.0) - 0.001)
+	# Oko strzelca w kopule górnej, w kuli (pod podłogą) w dolnej.
+	assert_float(top.sight_eye_point().y).is_between(1.3, 1.85)
+	assert_float(ball.sight_eye_point().y).is_less(-0.9)
+
+
+## Strzelec wieżyczki kulowej: wchodzi z góry przy obudowie (nie z drugiego
+## końca samolotu), wzrok prowadzi kulę, a wzrok nie wychodzi poza zakres.
+func test_ball_turret_manned_from_hatch() -> void:
+	var crew: CrewMember = CrewMember.new()
+	crew.aircraft = _aircraft
+	_aircraft.hull.add_child(crew)
+	var interior: InteriorData = _aircraft.aircraft_data.interior
+	var st: int = interior.station_index(&"ball_turret")
+	crew.position = Vector3(0.0, 0.4, 3.9)  # w drzwiach radia, daleko od kuli
+	assert_bool(crew.try_sit()).is_false()
+	crew.position = interior.access_point(st)
+	assert_bool(crew.try_sit()).is_true()
+	assert_str(crew.station_name()).is_equal("ball_turret")
+	assert_object(_aircraft.manned_gun(crew)).is_equal(_weapon("BallTurret"))
+	crew.look_pitch = 0.8  # w górę: poza zakresem kuli
+	_aircraft._update_guns(1.0 / 60.0)
+	assert_float(crew.look_pitch).is_less_equal(deg_to_rad(3.0) + 0.001)
+	crew.stand_up()
+	assert_float(crew.position.distance_to(interior.access_point(st))).is_less(0.3)
 	crew.free()

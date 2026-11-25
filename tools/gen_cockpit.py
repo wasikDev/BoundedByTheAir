@@ -153,7 +153,10 @@ G("suction", "SUCTION", "suction_inhg", 0.232, 2.74, 0.069, mz=-1.175, lo=0, hi=
 # prawa tablica: manometr tlenu i wskaźnik przepływu A-12.
 # HIST-TODO: układ tablicy nawigatora wg AN 01-20EG-1.
 import math
-NOSE_S, NOSE_OFF = 0.75, (0.0, -1.35, -8.065)  # NoseModel.OFFSET (z -6.865 - SHIFT 1.2)
+# Kadłub R75 ma tablice nawigatora z tą samą teksturą (R35_Nose_23_Side_Panel,
+# panel_left / panel_right) już w układzie samolotu i w skali 1: tarcze
+# kładzione na nie (wcześniej: model nosa z #10 w skali 0.75).
+NOSE_S, NOSE_OFF = 1.0, (0.0, 0.0, 0.0)
 
 
 def NM(p):
@@ -173,9 +176,9 @@ def _n(v):
 
 
 # Lewa tablica: róg (u=0.02, v=0), wektor u (0.02 -> 0.98) i v (0 -> 1).
-LP = dict(a=(-1.099, 0.75, 0.626), du=(0.0, 0.0, -0.576), dv=(-0.165, 0.418, 0.0), size=(1536, 1080))
+LP = dict(a=(-0.5891, -0.2496, -4.7475), du=(0.0, 0.0, -0.576), dv=(-0.165, 0.418, 0.0), size=(1536, 1080))
 LP_FACING = _n((0.93, 0.367, 0.0))
-RP = dict(a=(1.064, 0.93, -0.383), du=(0.0, 0.0, 0.366), dv=(0.13, 0.265, 0.0), size=(1024, 768))
+RP = dict(a=(0.6341, -0.0696, -5.4371), du=(0.0, 0.0, 0.366), dv=(0.13, 0.265, 0.0), size=(1024, 768))
 RP_FACING = _n((-0.898, 0.44, 0.0))
 PX_M = 0.576 / (0.96 * 1536)  # metry modelu na piksel lewej tablicy
 PX_M_R = 0.366 / (0.96 * 1024)
@@ -199,12 +202,12 @@ NAV("nav_fat", "AIR °C", "fat_c", 920, 874, 110, lo=-60, hi=40, a0=-135, a1=135
 NAV("nav_suction", "SUCTION", "suction_inhg", 1274, 874, 110, lo=0, hi=10, labels=(0, 5, 10), red=5.5)
 NAV("nav_o2_psi", "O2 PSI", "oxygen_psi", 276, 230, 140, panel="R", lo=0, hi=500, labels=(0, 200, 400))
 NAV("nav_o2_flow", "O2 FLOW", "o2_flow_lamp", 511, 230, 24, panel="R", style=LAMP, color=(1.0, 0.85, 0.3))
-# Kompas magnetyczny podwieszony nad stołem nawigatora (obudowa w NavigatorStation).
-NAV_EYE = (-0.25, 0.03, -7.2)
-NAV_MAG = (-0.72, -0.3, -7.3)
-_mf = _n(tuple(e - p for e, p in zip(NAV_EYE, NAV_MAG)))
+# Kompas magnetyczny: przyrząd na lewej burcie nad stołem nawigatora
+# (R35_Nose_27_Port_Wall_Gauge, szkło w x -0.675), tarcza tuż przed szkłem.
+NAV_MAG = (-0.665, 0.54, -4.045)
+_mf = (1.0, 0.0, 0.0)
 inst("nav_magnetic", "MAG", "mag_heading_deg", NAV_MAG[0] + _mf[0] * 0.03, NAV_MAG[1] + _mf[1] * 0.03, style=WRAP,
-     per_rev=(360,), r=0.036, z=NAV_MAG[2] + _mf[2] * 0.03, facing=_mf, texts=COMPASS_ROSE)
+     per_rev=(360,), r=0.058, z=NAV_MAG[2] + _mf[2] * 0.03, facing=_mf, texts=COMPASS_ROSE)
 
 # Dźwignie pulpitu w miejscach dźwigni modelu (nazwy jak w CockpitModel.LEVER_PARTS):
 # przepustnice na wierzchu pulpitu (do przodu = więcej), dźwignie turbo przy

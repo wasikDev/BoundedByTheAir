@@ -93,11 +93,24 @@ func test_navigator_station_in_nose() -> void:
 	# dokłada lampkę, podświetlenie i kompas podwieszony.
 	var nose: NoseModel = _aircraft.find_child("NoseModel", true, false) as NoseModel
 	if _aircraft.fuselage != null:
-		# Kadłub R75 ma własny nos ze stanowiskami: bez modelu nosa z #10,
-		# tarcze nawigatora (ułożone pod tamten model) ukryte.
+		# Kadłub R75 ma własny nos ze stanowiskami: bez modelu nosa z #10;
+		# tarcze nawigatora leżą na tablicach R75 (R35_Nose_23_Side_Panel),
+		# widoczne i zwrócone do oka nawigatora.
 		assert_object(nose).is_null()
+		var nav_i: int = interior.station_index(&"navigator")
+		var nav_eye: Vector3 = interior.station_positions[nav_i] + Vector3(0.0, CrewMember.EYE_HEIGHT, 0.0)
+		var count: int = 0
+		for inst: InstrumentData in _aircraft.cockpit.data.instruments:
+			if not String(inst.name).begins_with("nav_"):
+				continue
+			count += 1
+			assert_float(inst.position.z).is_between(-5.5, -3.8)
+			assert_float(absf(inst.position.x)).is_between(0.55, 0.8)
+			if not String(inst.name).begins_with("nav_o2"):
+				assert_float(inst.facing.normalized().dot((nav_eye - inst.position).normalized())).is_greater(0.3)
+		assert_int(count).is_greater_equal(9)
 		for n: Node in _aircraft.cockpit.find_children("nav_*", "Node3D", true, false):
-			assert_bool((n as Node3D).visible).is_false()
+			assert_bool((n as Node3D).visible).is_true()
 		return
 	assert_object(nose).is_not_null()
 	assert_object(nose.model.find_child("22_Navigator_Table*", true, false)).is_not_null()

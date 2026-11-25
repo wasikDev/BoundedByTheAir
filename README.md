@@ -43,12 +43,41 @@ zastępuje proceduralne poszycie, grodzie i bryły z sekcji „Wnętrze wg zdję
 - Kolizje, uchwyty, stanowiska i wejścia: `tools/gen_m1_data.py`
   (`interior_tres`, wymiary zmierzone na modelu). Rampy zamiast stopni
   (pokład pilotów, wejście do części burtowej). Do nosa (tunel pod
-  pokładem pilotów) i ogona przechodzi się F z podestu przed grodzią
-  komory bombowej i z końca części burtowej.
+  pokładem pilotów) i ogona dochodzi się samemu (bez teleportu, patrz
+  „Przejścia i stanowiska strzelców”).
 - Część burtowa ma ok. 1,5 m od podłogi do sufitu: postać sama się
   pochyla pod niskim sufitem (`CrewMember.height`, oko niżej).
 - HIST-TODO: komora bombowa R75 ma 2,77 m między grodziami, a dwie bomby
   500 lb jedna za drugą potrzebują ok. 3,1 m: bomby skrócone do 0,85.
+
+### Przejścia i stanowiska strzelców
+
+- **Celownik**: krzyżyk zawsze dokładnie na środku ekranu (tam działa
+  wskazywanie przełączników, gałek i dźwigni), podpowiedź pod nim; nad
+  elementem do obsługi krzyżyk świeci na żółto. Przy broni kropka, a kamera
+  patrzy wzdłuż luf przez celownik: środek ekranu = tor pocisków.
+- **Bez teleportu**: stanowisko zajmuje się F tylko przy nim. Do nosa:
+  otwór z drabinką w pokładzie pilotów między fotelami (patrząc w dół W
+  schodzi, patrząc przed siebie W wchodzi), tunel pod pokładem na czworakach
+  (ok. 0,66 m, zamknięty właz wejściowy), rampa do nosa przez drzwi grodzi.
+  Do ogona na czworakach (podłoga się wznosi, sufit obniża). Postać sama
+  się schyla i przechodzi na czworaki (`CrewMember.MIN_HEIGHT` 0,6 m),
+  wolniej (0,55 m/s). Strefy wspinania: `InteriorData.climb_*`.
+- **Broń** (`CrewWeapon`): karabiny ruchome `FlexibleGun` (burty, nos,
+  lewy policzek, ogon, .30 radiooperatora) i wieżyczki z napędem
+  `PoweredTurret` (górna Sperry A-1 za pilotami: głowa w kopule, F stojąc
+  na podeście; kulowa A-2: F przy obudowie w części burtowej). Wieżyczki
+  obracają części modelu R75 (kopuła, kula, karabiny), obrót w poziomie bez
+  ograniczeń, ok. 40°/s, podniesienie 30°/s (HIST-TODO: prędkości napędu).
+  Z wnętrza kuli schowana jest jej powłoka (widok przez wizjer).
+- **Strzelanie**: LPM (kursor złapany), efekty luf (`GunFx`: błysk, dym,
+  łuski, pociski ze smugaczami) na wylotach każdej broni.
+- **Właz w dachu radia** (B-17F): wycięcie poszycia (`hatch_cut` w
+  `fuselage_skin.gdshader`), rama, odchylona klapa, karabin .30 na
+  poprzeczce; wręga nad włazem schowana (zasłaniała celownik).
+- Tarcze nawigatora leżą na tablicach R75 (ta sama tekstura co w nosie z #10,
+  w skali 1), kompas magnetyczny na przyrządzie lewej burty.
+- Zrzuty: `tools/capture_stations.gd` -> `reports/screens/stations/`.
 
 ### Wnętrze wg zdjęć (M2)
 

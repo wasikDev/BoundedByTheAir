@@ -1,0 +1,130 @@
+## Narzędzie deweloperskie: zrzuty przejść i stanowisk (tunel do nosa, nos,
+## ogon na czworakach, wieżyczki, karabiny, właz radia) do reports/screens/stations/.
+##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -s "-screen 0 1280x720x24" \
+##     godot --path . --fixed-fps 60 -s res://tools/capture_stations.gd
+## Postać jest tu przestawiana ręcznie (ustawienie kadru), w grze dochodzi się
+## na stanowiska samemu.
+extends SceneTree
+
+const OUT: String = "res://reports/screens/stations"
+
+var _scene: Node
+var _frame: int = 0
+var _shots: Array = []
+
+
+func _crew() -> CrewMember:
+	return _scene.get("crew")
+
+
+func _player() -> PlayerCrewController:
+	return _scene.get("player")
+
+
+## Stoi (albo pełza) w punkcie: stopy na `floor_y`, wysokość postaci `h`.
+func _stand(p: Vector3, floor_y: float, yaw: float, pitch: float, h: float = CrewMember.HEIGHT) -> void:
+	var c: CrewMember = _crew()
+	if c.state == CrewMember.State.SEATED:
+		c.stand_up()
+		_player()._update_weapon()
+	c._set_height(h)
+	c.position = Vector3(p.x, floor_y + 0.5 * h + 0.01, p.z)
+	c.velocity = Vector3.ZERO
+	c.look_yaw = yaw
+	c.look_pitch = pitch
+
+
+func _sit(station: StringName, yaw: float, pitch: float) -> void:
+	var c: CrewMember = _crew()
+	if c.state == CrewMember.State.SEATED:
+		c.stand_up()
+	var interior: InteriorData = (_scene.get("aircraft") as AircraftNode).aircraft_data.interior
+	var i: int = interior.station_index(station)
+	c.position = interior.access_point(i)
+	c.try_sit(0.5)
+	c.look_yaw = yaw
+	c.look_pitch = pitch
+	_player()._update_weapon()
+	var w: CrewWeapon = _player()._weapon
+	if w != null:
+		w.aim_direction(-c.eye_transform().basis.z)
+		w.snap()
+
+
+func _initialize() -> void:
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT))
+	_scene = (load("res://scenes/flight_test/flight_test.tscn") as PackedScene).instantiate()
+	root.add_child(_scene)
+	# [klatka, nazwa, akcja przed zrzutem]
+	_shots = [
+		[90, "10_deck_hole", func() -> void:
+			(_scene.get("overlay") as Label).visible = false
+			_stand(Vector3(0.0, 0.0, -1.55), -0.6, 0.0, -0.75)],
+		[110, "11_tunnel_crawl", func() -> void:
+			_stand(Vector3(0.0, 0.0, -2.3), -1.05, 0.0, -0.05, 0.6)],
+		[130, "12_tunnel_to_nose", func() -> void:
+			_stand(Vector3(0.0, 0.0, -3.1), -1.05, 0.0, 0.05, 0.6)],
+		[150, "13_nose_interior", func() -> void:
+			_stand(Vector3(0.1, 0.0, -4.3), -0.78, 0.0, -0.15)],
+		[170, "13b_nose_aft", func() -> void:
+			_stand(Vector3(0.0, 0.0, -5.6), -0.78, PI, -0.3)],
+		[190, "14_nose_gun", func() -> void:
+			_sit(&"nose_gun", 0.15, -0.05)],
+		[210, "15_cheek_gun", func() -> void:
+			_sit(&"cheek_gun", 1.3, 0.05)],
+		[230, "16_navigator_panel", func() -> void:
+			_sit(&"navigator", 1.35, -0.3)],
+		[250, "17_top_turret", func() -> void:
+			_sit(&"top_turret", 0.0, 0.15)],
+		[330, "17b_top_turret_aft", func() -> void:
+			var c: CrewMember = _crew()
+			c.look_yaw = PI - 0.4
+			c.look_pitch = 0.1],
+		[350, "18_ball_turret", func() -> void:
+			_sit(&"ball_turret", 0.3, -0.25)],
+		[420, "18b_ball_turret_down", func() -> void:
+			var c: CrewMember = _crew()
+			c.look_yaw = 1.2
+			c.look_pitch = -1.0],
+		[440, "19_tail_crawl", func() -> void:
+			_stand(Vector3(0.0, 0.0, 11.0), -0.33, PI, -0.05, 0.9)],
+		[460, "20_tail_gunner", func() -> void:
+			_sit(&"tail", PI, 0.0)],
+		[480, "21_radio_gun", func() -> void:
+			_sit(&"radio_gun", PI, 0.45)],
+		[500, "22_radio_hatch_below", func() -> void:
+			_stand(Vector3(0.0, 0.0, 2.2), -0.62, PI, 0.9)],
+		[520, "23_waist_gun_firing", func() -> void:
+			_sit(&"waist_right", -1.6, 0.05)
+			_player()._weapon.trigger = true],
+		[540, "24_tail_firing", func() -> void:
+			_player()._weapon.trigger = false
+			_sit(&"tail", PI + 0.2, 0.1)
+			_player()._weapon.trigger = true],
+		[560, "25_cockpit_hint", func() -> void:
+			_player()._weapon.trigger = false
+			_sit(&"pilot", -0.15, -0.3)],
+		[580, "26_waist_walk", func() -> void:
+			_stand(Vector3(0.0, 0.0, 6.2), -0.5, 0.0, -0.1)],
+		[600, "27_radio_room", func() -> void:
+			_stand(Vector3(0.0, 0.0, 3.4), -0.62, 0.0, -0.1)],
+		[620, "28_exterior_turrets", func() -> void:
+			_sit(&"top_turret", 0.6, 0.3)
+			var p: PlayerCrewController = _player()
+			p.exterior_view = true
+			(_scene.get("aircraft") as AircraftNode).set_interior_visible(false)
+			p._orbit_yaw = 2.4
+			p._orbit_pitch = -0.15],
+	]
+
+
+func _process(_dt: float) -> bool:
+	_frame += 1
+	for s: Array in _shots:
+		if _frame == int(s[0]) - 8:
+			(s[2] as Callable).call()
+		if _frame == int(s[0]):
+			var img: Image = root.get_viewport().get_texture().get_image()
+			img.save_png("%s/%s.png" % [OUT, s[1]])
+			print("saved ", s[1])
+	return _frame > 630
