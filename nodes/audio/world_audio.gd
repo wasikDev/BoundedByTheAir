@@ -48,7 +48,7 @@ func _ready() -> void:
 	for i: int in POOL:
 		var p: AudioStreamPlayer3D = AudioBank.player3d(self, _streams["flak_far"] as AudioStream, AudioBuses.EXTERIOR, 1.0)
 		p.attenuation_model = AudioStreamPlayer3D.ATTENUATION_DISABLED
-		p.max_db = 6.0
+		p.max_db = 18.0
 		_pool.append(p)
 
 
@@ -113,7 +113,9 @@ func _play(local_pos: Vector3, prefix: String, gain: float, bus: StringName) -> 
 	pl.stream = _streams[prefix] as AudioStream
 	pl.position = local_pos
 	pl.bus = bus
-	pl.volume_db = linear_to_db(gain)
+	# Przez poszycie tłumione są tylko wysokie tony: wybuch zostaje głośny
+	# (magistrala Interior jest ściszona dla stałego ryku silników).
+	pl.volume_db = linear_to_db(gain) - (AudioBuses.INTERIOR_DB if bus == AudioBuses.INTERIOR else 0.0) * 0.8
 	pl.play()
 
 

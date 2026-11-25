@@ -40,7 +40,7 @@ func setup(p_aircraft: AircraftNode, p_owner: AircraftAudio) -> void:
 	for w: CrewWeapon in aircraft.guns:
 		var muzzles: Array[Node3D] = w.muzzle_nodes()
 		var at: Node3D = muzzles[0] if not muzzles.is_empty() else w as Node3D
-		var shots: AudioStreamPlayer3D = AudioBank.player3d(at, _streams["m2_int"] as AudioStream, AudioBuses.CABIN, 6.0, Vector3.ZERO, 6.0)
+		var shots: AudioStreamPlayer3D = AudioBank.player3d(at, _streams["m2_int"] as AudioStream, AudioBuses.CABIN, 6.0, Vector3.ZERO, 10.0)
 		shots.name = "ShotAudio"
 		shots.max_polyphony = 8 * maxi(1, muzzles.size())
 		var brass: AudioStreamPlayer3D = AudioBank.player3d(at, _streams["brass"] as AudioStream, AudioBuses.CABIN, 1.5,
@@ -93,8 +93,7 @@ func _apply_gun_space(e: Array) -> void:
 			p.stream = _streams["m1919_int" if w.caliber_30 else "m2_int"] as AudioStream
 			p.bus = AudioBuses.CABIN
 			p.unit_size = 6.0
-			if w.caliber_30:
-				p.volume_db = -3.0
+			p.volume_db = 4.0 if not w.caliber_30 else 1.0
 		1:
 			p.stream = _streams["m2_ext"] as AudioStream
 			p.bus = AudioBuses.EXTERIOR

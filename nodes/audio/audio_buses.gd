@@ -16,6 +16,10 @@ const EXTERIOR: StringName = &"Exterior"
 const INTERIOR: StringName = &"Interior"
 const CABIN: StringName = &"Cabin"
 const INTERIOR_CUTOFF_HZ: float = 1100.0
+## Poziom silników i opływu przez poszycie względem źródeł w kabinie: huk
+## karabinu i wybuchu musi wybijać się ponad stały ryk (ogranicznik na
+## Master nie może go "pompować").
+const INTERIOR_DB: float = -14.0
 
 
 static func ensure(engine_count: int = 4) -> void:
@@ -34,7 +38,8 @@ static func ensure(engine_count: int = 4) -> void:
 	eq.set_band_gain_db(0, 3.0)  # 32 Hz
 	eq.set_band_gain_db(1, 4.0)  # 100 Hz: dudnienie kadłuba
 	eq.set_band_gain_db(2, 1.0)
-	_bus(INTERIOR, MASTER, [eq, lp])
+	var ib: int = _bus(INTERIOR, MASTER, [eq, lp])
+	AudioServer.set_bus_volume_db(ib, INTERIOR_DB)
 	var rv: AudioEffectReverb = AudioEffectReverb.new()
 	rv.room_size = 0.22
 	rv.damping = 0.55

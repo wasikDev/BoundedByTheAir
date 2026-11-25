@@ -61,7 +61,7 @@ func setup(p_engine: Powerplant, p_index: int, exhaust_local: Vector3, turbo_loc
 
 
 func _player(id: StringName, pos: Vector3, p_bus: StringName) -> AudioStreamPlayer3D:
-	var p: AudioStreamPlayer3D = AudioBank.player3d(self, id, p_bus, 10.0, pos, 3.0)
+	var p: AudioStreamPlayer3D = AudioBank.player3d(self, id, p_bus, 16.0, pos, 3.0)
 	p.volume_db = SILENT_DB
 	return p
 
