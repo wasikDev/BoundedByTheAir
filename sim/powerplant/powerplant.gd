@@ -13,6 +13,10 @@ enum Failure { NONE, ENGINE, TURBO, TURBO_RUNAWAY, GOVERNOR }
 
 const RPM_TO_RAD: float = TAU / 60.0
 const MIN_PROP_RPS: float = 0.5
+## Stała czasowa siłownika regulatora turbo przy ciepłym oleju [s].
+const REGULATOR_TAU_S: float = 0.3
+## Poniżej tego ciśnienia oleju łożyska i regulator śmigła nie mają smarowania [kPa].
+const OIL_PRESSURE_MIN_KPA: float = 35.0
 
 var install: EngineInstallData
 var engine: EngineData
@@ -33,13 +37,39 @@ var turbo_fire: bool = false
 var failures: Dictionary = {}
 ## Dopływ paliwa (system paliwowy od M2b); bez paliwa silnik gaśnie.
 var fuel_available: bool = true
+## Jaka część potrzebnego paliwa dochodzi do gaźnika 0..1 (instalacja
+## paliwowa): niedobór zubaża mieszankę, silnik traci moc i przerywa.
+var fuel_supply: float = 1.0
 ## Wyciek oleju [l/s] (uszkodzenia, M4).
 var oil_leak_l_s: float = 0.0
+## Koło zamachowe rozrusznika inercyjnego 0..1 (obroty silnika rozrusznika
+## z instalacji elektrycznej). Ujemne = bez instalacji: rozrusznik kręci,
+## dopóki wciśnięty `starter` (model uproszczony z M2).
+var starter_flywheel: float = -1.0
+## Pompa chorągiewkowania ma prąd i pracuje (instalacja elektryczna).
+var feather_pump_ok: bool = true
+## Rozrusznik sprzęgnięty z wałem (z instalacją: przełącznik mesh albo sekwencja).
+var starter_mesh: bool = false
+## Ciśnienie oleju w magistrali silnika [kPa nadciśnienia] z instalacji
+## olejowej; ujemne = bez instalacji (model uproszczony: rezerwa i obroty).
+var oil_pressure_kpa: float = -1.0
+## Regulator turbo B-17F jest olejowy: szybkość jego siłownika (1 = ciepły
+## olej, mniej = ociężały na zimnym oleju) i czy ma ciśnienie oleju.
+var turbo_reg_response: float = 1.0
+var turbo_reg_pressure_ok: bool = true
+## Klapki chłodnicy międzystopniowej (intercooler) 0 = zamknięte, 1 = otwarte.
+var intercooler_shutter: float = 1.0
+## Klapka chłodnicy oleju 0..1 (termostat albo ręcznie); ujemne = automat.
+var oil_cooler_shutter: float = -1.0
 
 # --- wyjścia ostatniego kroku ---
 var map_inhg: float = 0.0
 var bhp: float = 0.0
 var turbo_rpm: float = 0.0
+## Zawór upustowy turbiny: 0 = otwarty (spaliny omijają turbinę), 1 = zamknięty.
+var wastegate: float = 0.0
+## Temperatura powietrza za sprężarką i chłodnicą międzystopniową, przed gaźnikiem [°C].
+var carb_air_c: float = 15.0
 var fuel_flow_kg_h: float = 0.0
 var thrust_n: float = 0.0
 var prop_torque_nm: float = 0.0
@@ -115,7 +145,7 @@ func step(dt: float, c: EngineControls, rho: float, p_amb_pa: float, t_amb_c: fl
 	var v_axial: float = maxf(v_air_hub.dot(axis), 0.0)
 	var p_amb_inhg: float = p_amb_pa / Units.INHG_TO_PA
 	var sigma: float = rho / ISA.RHO0
-	_step_turbo(dt, c, p_amb_inhg)
+	_step_turbo(dt, c, p_amb_inhg, t_amb_c)
 	_step_combustion(c, p_amb_inhg)
 	var q_engine: float = 0.0
 	var omega: float = rpm * RPM_TO_RAD
@@ -125,8 +155,12 @@ func step(dt: float, c: EngineControls, rho: float, p_amb_pa: float, t_amb_c: fl
 		# Silnik nie pracuje: tarcie i sprężanie hamują wał.
 		var friction_hp: float = engine.friction_bhp * pow(rpm / engine.takeoff_rpm, 2.0) * 1.3
 		q_engine = -(friction_hp * Units.HP_TO_W / maxf(omega, 20.0) + 60.0 * clampf(rpm / 50.0, 0.0, 1.0))
-	if c.starter and rpm < engine.starter_max_rpm and engine_health > 0.0:
-		q_engine += engine.starter_torque_nm * (1.0 - rpm / engine.starter_max_rpm)
+	if rpm < engine.starter_max_rpm and engine_health > 0.0:
+		if starter_flywheel < 0.0:
+			if c.starter:
+				q_engine += engine.starter_torque_nm * (1.0 - rpm / engine.starter_max_rpm)
+		elif c.mesh or starter_mesh:
+			q_engine += engine.starter_torque_nm * clampf(starter_flywheel, 0.0, 1.0) * (1.0 - rpm / engine.starter_max_rpm)
 	_step_propeller_aero(rho, v_axial)
 	var q_load: float = prop_torque_nm * prop.gear_ratio
 	omega = maxf(omega + (q_engine - q_load) / _inertia * dt, 0.0)
@@ -150,21 +184,45 @@ func step(dt: float, c: EngineControls, rho: float, p_amb_pa: float, t_amb_c: fl
 	thrust_point = install.position + Vector3(prop.rotation * prop.p_factor * r * a_up, prop.rotation * prop.p_factor * r * a_side, 0.0)
 
 
-func _step_turbo(dt: float, c: EngineControls, p_amb_inhg: float) -> void:
+func _step_turbo(dt: float, c: EngineControls, p_amb_inhg: float, t_amb_c: float) -> void:
 	var sc: float = 1.0 + engine.supercharger_gain * pow(rpm / engine.takeoff_rpm, 2.0)
-	var target_pr: float = 1.0
+	var pr_max: float = 1.0
+	var desired: float = 1.0
 	if turbo_health > 0.0 and running:
-		target_pr = maxf(boost_target_map(c.boost) / (sc * p_amb_inhg), 1.0)
-		if has_failure(Failure.TURBO_RUNAWAY):
-			target_pr = 99.0
+		desired = maxf(boost_target_map(c.boost) / (sc * p_amb_inhg), 1.0)
 		# Turbina napędzana spalinami: przy małej mocy nie da pełnego sprężu.
 		# Przepływ spalin ~ MAP * RPM (względem mocy nominalnej). Poniżej
 		# ~10% przepływu (bieg jałowy) turbina nie daje sprężu.
 		var exhaust: float = clampf(map_inhg * rpm / (engine.rated_map_inhg * engine.rated_rpm), 0.0, 1.3)
 		var limit: float = engine.turbo_pressure_ratio_at_max * engine.turbo_physical_limit
-		target_pr = minf(target_pr, 1.0 + (limit - 1.0) * maxf(exhaust - 0.1, 0.0) / 0.9)
+		pr_max = 1.0 + (limit - 1.0) * maxf(exhaust - 0.1, 0.0) / 0.9
+	# Regulator (B-17F: olejowy) ustawia zawór upustowy tak, żeby spręż był
+	# równy zadanemu z dźwigni. Siłownik ma bezwładność: na zimnym oleju
+	# (turbo_reg_response < 1) nie nadąża, więc gwałtowne otwarcie
+	# przepustnicy (więcej spalin) daje chwilowe przekroczenie doładowania.
+	var wg_ideal: float = 1.0
+	if pr_max > 1.0:
+		wg_ideal = clampf((desired - 1.0) / (pr_max - 1.0), 0.0, 1.0)
+	if has_failure(Failure.TURBO_RUNAWAY):
+		wastegate = 1.0
+	elif not turbo_reg_pressure_ok:
+		# Bez ciśnienia oleju sprężyna otwiera zawór upustowy: brak doładowania.
+		wastegate = move_toward(wastegate, 0.0, dt / 3.0)
+	else:
+		var tau_reg: float = REGULATOR_TAU_S / maxf(turbo_reg_response, 0.02)
+		wastegate += (wg_ideal - wastegate) * clampf(dt / tau_reg, 0.0, 1.0)
+	var target_pr: float = 1.0 + (pr_max - 1.0) * wastegate
+	if not running or turbo_health <= 0.0:
+		target_pr = 1.0
 	turbo_pressure_ratio += (target_pr - turbo_pressure_ratio) * clampf(dt / engine.turbo_time_constant_s, 0.0, 1.0)
 	turbo_rpm = engine.turbo_max_rpm * sqrt(maxf(turbo_pressure_ratio - 1.0, 0.0) / (engine.turbo_pressure_ratio_at_max - 1.0))
+	# Temperatura za sprężarką (adiabatycznie, sprawność ok. 70%) i po
+	# chłodnicy międzystopniowej; klapki zamknięte = cieplej (ochrona przed
+	# oblodzeniem gaźnika), otwarte = chłodniej (mniej detonacji).
+	var t_k: float = t_amb_c + 273.15
+	var t_out: float = t_amb_c + t_k * (pow(turbo_pressure_ratio, 0.2857) - 1.0) / 0.7
+	var eff: float = 0.55 + 0.25 * clampf(intercooler_shutter, 0.0, 1.0)
+	carb_air_c = t_out - eff * (t_out - t_amb_c)
 
 
 func _step_combustion(c: EngineControls, p_amb_inhg: float) -> void:
@@ -184,7 +242,10 @@ func _step_combustion(c: EngineControls, p_amb_inhg: float) -> void:
 	var health: float = minf(1.0, 0.4 + 0.6 * engine_health / 0.7)
 	var friction: float = engine.friction_bhp * pow(rpm / engine.takeoff_rpm, 2.0)
 	# Gęstość ładunku: MAP już uwzględnia ciśnienie; temperatura ładunku: HIST-TODO.
-	bhp = maxf(_k_power * (map_inhg - engine.pumping_map_inhg) * rpm * enrich * mix * health - friction, -friction)
+	# Niedobór paliwa: zubożona mieszanka, moc spada szybciej niż dopływ.
+	var starve: float = clampf(fuel_supply, 0.0, 1.0)
+	starve = starve * starve * (3.0 - 2.0 * starve)
+	bhp = maxf(_k_power * (map_inhg - engine.pumping_map_inhg) * rpm * enrich * mix * health * starve - friction, -friction)
 	var bsfc: float = engine.bsfc_rich if c.mixture == EngineControls.Mixture.AUTO_RICH else engine.bsfc_lean
 	fuel_flow_kg_h = maxf(bhp, 0.0) * bsfc * Units.LB_TO_KG + 20.0
 
@@ -211,13 +272,13 @@ func _step_propeller_aero(rho: float, v_axial: float) -> void:
 func _step_governor(dt: float, c: EngineControls) -> void:
 	var has_oil: bool = oil_l > 0.0 and not has_failure(Failure.GOVERNOR)
 	if c.feather:
-		# Pompa chorągiewkowania bierze olej z rezerwy w zbiorniku.
-		if oil_l > 0.0:
+		# Pompa chorągiewkowania (elektryczna) bierze olej z rezerwy w zbiorniku.
+		if oil_l > 0.0 and feather_pump_ok:
 			blade_angle_deg = move_toward(blade_angle_deg, prop.feather_angle_deg, prop.feather_rate_deg_s * dt)
 		return
 	if blade_angle_deg > prop.blade_angle_max_deg:
 		# Odchorągiewkowanie pompą do zakresu regulatora.
-		if oil_l > 0.0:
+		if oil_l > 0.0 and feather_pump_ok:
 			blade_angle_deg = move_toward(blade_angle_deg, prop.blade_angle_max_deg, prop.feather_rate_deg_s * dt)
 		return
 	if not has_oil or _oil_pressure_lost():
@@ -231,6 +292,8 @@ func _step_governor(dt: float, c: EngineControls) -> void:
 
 ## Olej poniżej rezerwy chorągiewkowania nie dochodzi do silnika ani regulatora.
 func _oil_pressure_lost() -> bool:
+	if oil_pressure_kpa >= 0.0:
+		return oil_pressure_kpa < OIL_PRESSURE_MIN_KPA or rpm < 300.0
 	return oil_l <= engine.feather_oil_reserve_l or rpm < 300.0
 
 
@@ -241,8 +304,14 @@ func _step_thermal(dt: float, c: EngineControls, sigma: float, t_amb_c: float, v
 	var target: float = t_amb_c + engine.heat_coeff * maxf(bhp, 0.0) * mixheat / cooling
 	if c.mixture == EngineControls.Mixture.AUTO_LEAN and map_inhg > 35.0:
 		target += 4.0 * (map_inhg - 35.0)  # detonacja przy ubogiej mieszance i dużej mocy
+	if carb_air_c > 38.0 and map_inhg > 40.0:
+		target += 2.0 * (carb_air_c - 38.0) * (map_inhg - 40.0) / 6.0  # gorący ładunek: detonacja
 	cht_c += (target - cht_c) * clampf(dt / engine.cht_time_constant_s, 0.0, 1.0)
-	var oil_target: float = t_amb_c + 0.45 * (cht_c - t_amb_c)
+	# Chłodnica oleju: klapka ręczna albo termostat (domyka się poniżej ok. 70 °C).
+	var shutter: float = oil_cooler_shutter
+	if shutter < 0.0:
+		shutter = clampf((oil_temp_c - 60.0) / 20.0, 0.1, 1.0)
+	var oil_target: float = t_amb_c + (0.6 - 0.25 * shutter) * (cht_c - t_amb_c)
 	oil_temp_c += (oil_target - oil_temp_c) * clampf(dt / engine.oil_time_constant_s, 0.0, 1.0)
 	oil_l = maxf(oil_l - oil_leak_l_s * dt, 0.0)
 

@@ -74,8 +74,16 @@ func test_engines_burn_fuel_and_stop_when_their_tank_is_empty() -> void:
 	print("burned in 60 s: %.1f kg" % burned)
 	# 4 silniki po ok. 150-300 kg/h przez minutę.
 	assert_float(burned).is_between(8.0, 25.0)
-	fm.mass_model.fuel_l[1] = 0.1
-	for i: int in 120 * 5:
+	# Z instalacją paliwową zbiornik to węzeł sieci, a silnik dopala jeszcze
+	# paliwo z przewodów, więc czeka dłużej.
+	var wait_s: int = 5
+	var tank: SystemElement = fm.systems.role("tank/1") if fm.systems != null else null
+	if tank != null:
+		(tank as FluidNode).fluid_l = 0.1
+		wait_s = 90
+	else:
+		fm.mass_model.fuel_l[1] = 0.1
+	for i: int in 120 * wait_s:
 		fm.step(DT)
 	assert_bool(fm.engines[1].running).is_false()
 	assert_bool(fm.engines[0].running).is_true()

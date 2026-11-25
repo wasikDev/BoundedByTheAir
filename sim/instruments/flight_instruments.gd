@@ -63,6 +63,7 @@ func step(dt: float, fm: FlightModel) -> void:
 		# Ciśnienie oleju: ok. 70 psi na obrotach, spada bez oleju.
 		var oil_psi: float = 0.0 if e._oil_pressure_lost() else clampf(e.rpm / 2300.0, 0.0, 1.0) * 75.0
 		_smooth(dt, StringName("oil_psi/%d" % i), oil_psi, NEEDLE_TAU_S)
+		_smooth(dt, StringName("carb_air_c/%d" % i), e.carb_air_c, NEEDLE_TAU_S * 5.0)
 	var fuel_gal: float = 0.0
 	for l: float in fm.mass_model.fuel_l:
 		fuel_gal += l / Units.USGAL_TO_L
@@ -89,8 +90,15 @@ func step(dt: float, fm: FlightModel) -> void:
 	_smooth(dt, &"volts", 28.0 if gen_rpm > 1000.0 else 24.0, NEEDLE_TAU_S)
 	var on_oxygen: bool = values.get(&"alt_ft", 0.0) > 10000.0
 	_smooth(dt, &"oxy_flow", 1.0 if on_oxygen and oxygen_psi > 50.0 and fposmod(elapsed_s, 4.0) < 1.6 else 0.0, 0.15)
-	_smooth(dt, &"carb_air_c", values[&"fat_c"] + (15.0 if gen_rpm > 600.0 else 0.0), NEEDLE_TAU_S * 5.0)
+	# Termometr powietrza gaźnika: przełączany na silniki (HIST-TODO), tu silnik 1.
+	var carb_c: float = fm.engines[0].carb_air_c if not fm.engines.is_empty() else values[&"fat_c"]
+	_smooth(dt, &"carb_air_c", carb_c, NEEDLE_TAU_S * 5.0)
 	values[&"boost"] = fm.controls.engines[0].boost if not fm.controls.engines.is_empty() else 0.0
+	# Instalacje pokładowe (docs/SYSTEMS.md): ich czujniki zastępują
+	# przybliżenia powyżej (np. "volts" z szyny głównej).
+	if fm.systems != null:
+		for k: Variant in fm.systems.values:
+			values[k] = fm.systems.values[k]
 	_initialized = true
 
 

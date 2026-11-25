@@ -14,9 +14,13 @@ var boost: float = 8.0
 var mixture: Mixture = Mixture.AUTO_RICH
 ## Osłony silnika (cowl flaps) 0 = zamknięte, 1 = otwarte.
 var cowl_flaps: float = 1.0
-## Iskrowniki (BOTH) i rozrusznik (energize + mesh jako jedno).
+## Iskrowniki (BOTH) i rozrusznik inercyjny. `starter` = przycisk
+## sekwencji (rozpędź koło, potem sprzęgnij); `energize`/`mesh` = osobne
+## przełączniki jak w B-17F (z instalacją elektryczną, docs/SYSTEMS.md §6.2).
 var ignition: bool = true
 var starter: bool = false
+var energize: bool = false
+var mesh: bool = false
 ## Przycisk chorągiewkowania: true = pompa ustawia łopaty w chorągiewkę.
 var feather: bool = false
 
@@ -29,6 +33,8 @@ func copy_from(o: EngineControls) -> void:
 	cowl_flaps = o.cowl_flaps
 	ignition = o.ignition
 	starter = o.starter
+	energize = o.energize
+	mesh = o.mesh
 	feather = o.feather
 
 

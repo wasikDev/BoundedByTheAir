@@ -36,6 +36,26 @@ var ground_effect: float = 1.0
 ## Udział strumienia każdego śmigła w prędkości panelu: _wash[panel][silnik].
 var _wash: Array[PackedFloat32Array] = []
 var mass_model: MassModel
+## Instalacje pokładowe (null, gdy dane ich nie mają).
+var systems: AircraftSystems
+var _starter_loads: Array[DcLoad] = []
+var _feather_loads: Array[DcLoad] = []
+var _gear_motor: DcLoad
+## Instalacja paliwowa: węzły zbiorników (indeksy jak MassModel.fuel_l) i gaźników.
+var _tank_nodes: Array[FluidNode] = []
+var _carb_nodes: Array[FluidNode] = []
+var _fuel_net: FluidNetwork
+## Instalacje olejowe silników (S4): sieć, zbiornik, magistrala, regulator turbo.
+var _oil_nets: Array[FluidNetwork] = []
+var _oil_tanks: Array[FluidNode] = []
+var _oil_galleries: Array[FluidNode] = []
+var _oil_regs: Array[FluidNode] = []
+## Paliwo w oleju po rozcieńczaniu [L] i czy w tym kroku rozcieńczamy.
+var dilution_l: PackedFloat64Array = PackedFloat64Array()
+var _diluting: PackedByteArray = PackedByteArray()
+var _flap_motor: DcLoad
+## Przycisk sekwencji rozrusznika: sprzęgnięcie zatrzaśnięte do puszczenia.
+var _auto_mesh: Array[bool] = []
 var mass: float
 var inertia: Vector3
 var cg: Vector3
@@ -62,6 +82,8 @@ func _init(p_data: AircraftData, p_atmosphere: Atmosphere = null) -> void:
 		engines.append(Powerplant.new(e))
 	controls.ensure_engines(engines.size())
 	controls.set_all_throttles(0.0)
+	if p_data.systems != null:
+		_init_systems(p_data.systems)
 	for p: AeroPanel in panels:
 		_wash.append(_slipstream_fractions(p))
 
@@ -132,9 +154,13 @@ func point_air_velocity_body(r_body: Vector3, wind_world: Vector3) -> Vector3:
 
 func step(dt: float) -> void:
 	controls.clamp_all()
-	gear.step_motor(dt, controls.gear_down)
-	flap_position = move_toward(flap_position, controls.flaps, dt / maxf(data.flap_cycle_time_s, 0.1))
-	mass_model.step_transfers(dt)
+	# Podwozie i klapy z silnikami elektrycznymi: tempo = obroty silnika.
+	var gear_rate: float = _gear_motor.speed if _gear_motor != null else 1.0
+	var flap_rate: float = _flap_motor.speed if _flap_motor != null else 1.0
+	gear.step_motor(dt * gear_rate, controls.gear_down)
+	flap_position = move_toward(flap_position, controls.flaps, dt * flap_rate / maxf(data.flap_cycle_time_s, 0.1))
+	if _fuel_net == null:
+		mass_model.step_transfers(dt)
 	mass_model.recompute()
 	_sync_mass()
 	var b: Basis = state.basis()
@@ -154,11 +180,13 @@ func step(dt: float) -> void:
 	var p_amb: float = ISA.pressure(alt)
 	var t_amb_c: float = ISA.temperature(alt) - Units.ZERO_C_IN_K
 	var h_props: Vector3 = Vector3.ZERO
+	if systems != null:
+		_step_systems(dt, p_amb, t_amb_c)
 	for i: int in engines.size():
 		var e: Powerplant = engines[i]
 		var r_e: Vector3 = e.install.position - cg
 		e.step(dt, controls.engines[i], rho, p_amb, t_amb_c, v_air_body + w.cross(r_e))
-		if not mass_model.data.tanks.is_empty():
+		if _fuel_net == null and not mass_model.data.tanks.is_empty():
 			e.fuel_available = mass_model.draw_fuel(i, e.fuel_flow_kg_h / 3600.0 * dt)
 		var axis: Vector3 = e.install.direction.normalized()
 		var tf: Vector3 = axis * e.thrust_n
@@ -193,6 +221,172 @@ func step(dt: float) -> void:
 	last_force_body = force
 	last_moment_body = moment
 	_integrate(dt, force, moment)
+
+
+func _init_systems(sd: SystemsData) -> void:
+	systems = AircraftSystems.new(sd)
+	controls.systems = systems.controls
+	for i: int in engines.size():
+		_starter_loads.append(systems.role("starter/%d" % i) as DcLoad)
+		_feather_loads.append(systems.role("feather_pump/%d" % i) as DcLoad)
+		_auto_mesh.append(false)
+	_gear_motor = systems.role("gear_motor") as DcLoad
+	_flap_motor = systems.role("flap_motor") as DcLoad
+	for i: int in mass_model.fuel_l.size():
+		var tn: FluidNode = systems.role("tank/%d" % i) as FluidNode
+		_tank_nodes.append(tn)
+		if tn != null:
+			tn.fluid_l = mass_model.fuel_l[i]
+			_fuel_net = systems.fluid(StringName(str(sd.roles["tank/%d" % i]).split("/")[0]))
+	for i: int in engines.size():
+		_carb_nodes.append(systems.role("carburetor/%d" % i) as FluidNode)
+	dilution_l.resize(engines.size())
+	_diluting.resize(engines.size())
+	for i: int in engines.size():
+		var tank: FluidNode = systems.role("oil_tank/%d" % i) as FluidNode
+		var net: FluidNetwork = null
+		if tank != null:
+			net = systems.fluid(StringName(str(sd.roles["oil_tank/%d" % i]).split("/")[0]))
+			# Olej silnika: to, czego nie ma w przewodach i karterze, jest w zbiorniku.
+			tank.fluid_l = maxf(engines[i].oil_l - (net.total_fluid() - tank.fluid_l), 0.0)
+		_oil_nets.append(net)
+		_oil_tanks.append(tank)
+		_oil_galleries.append(systems.role("oil_gallery/%d" % i) as FluidNode)
+		_oil_regs.append(systems.role("oil_regulator/%d" % i) as FluidNode)
+
+
+const RPM_DRIVES: Array[StringName] = [&"rpm/0", &"rpm/1", &"rpm/2", &"rpm/3"]
+const DILUTE_KEYS: Array[StringName] = [&"oil/dilute_1", &"oil/dilute_2", &"oil/dilute_3", &"oil/dilute_4"]
+const INTERCOOLER_KEYS: Array[StringName] = [&"turbo/intercooler_1", &"turbo/intercooler_2",
+	&"turbo/intercooler_3", &"turbo/intercooler_4"]
+## Zawór rozcieńczania oleju: wydatek paliwa do oleju [L/s] (HIST-TODO, ok. 1 gal/min).
+const DILUTE_L_S: float = 0.06
+## Ciśnienie oleju, poniżej którego regulator turbo nie trzyma zaworu upustowego [kPa].
+const TURBO_REG_MIN_KPA: float = 150.0
+
+
+## Instalacje: otoczenie, napędy z silników, przełączniki z dźwigni
+## (rozruszniki, chorągiewkowanie, silniki podwozia i klap), krok sieci,
+## potem skutki dla silników (koło zamachowe, pompa chorągiewkowania).
+func _step_systems(dt: float, p_amb: float, t_amb_c: float) -> void:
+	var env: SystemEnv = systems.env
+	var sc: SystemControls = systems.controls
+	env.g_eff = -load_factor_body() * G
+	env.ambient_kpa = p_amb / 1000.0
+	env.ambient_c = t_amb_c
+	for i: int in engines.size():
+		var e: Powerplant = engines[i]
+		var c: EngineControls = controls.engines[i]
+		env.drives[RPM_DRIVES[i] if i < RPM_DRIVES.size() else StringName("rpm/%d" % i)] = e.rpm
+		var st: DcLoad = _starter_loads[i]
+		if st != null:
+			# Przycisk sekwencji: rozpędź koło, sprzęgnij po osiągnięciu obrotów.
+			if not c.starter:
+				_auto_mesh[i] = false
+			elif st.speed >= 0.9:
+				_auto_mesh[i] = true
+			var meshed: bool = c.mesh or _auto_mesh[i]
+			sc.set_value(st.d.control, 1.0 if c.energize or (c.starter and not _auto_mesh[i]) else 0.0)
+			st.load_factor = 4.0 if meshed and e.rpm < e.engine.starter_max_rpm else 0.3
+			e.starter_flywheel = st.speed
+			e.starter_mesh = meshed
+		var fp: DcLoad = _feather_loads[i]
+		if fp != null:
+			var unfeather: bool = e.blade_angle_deg > e.prop.blade_angle_max_deg + 0.01
+			sc.set_value(fp.d.control, 1.0 if c.feather or unfeather else 0.0)
+	var gear_moving: bool = (controls.gear_down and gear.extension < 1.0) or (not controls.gear_down and gear.extension > 0.0)
+	if _gear_motor != null:
+		sc.set_value(_gear_motor.d.control, 1.0 if gear_moving else 0.0)
+	if _flap_motor != null:
+		sc.set_value(_flap_motor.d.control, 1.0 if absf(flap_position - controls.flaps) > 1e-4 else 0.0)
+	# Pobór paliwa przez gaźniki (z ostatniego kroku silnika).
+	if _fuel_net != null:
+		for i: int in engines.size():
+			var cn: FluidNode = _carb_nodes[i]
+			if cn != null:
+				var e: Powerplant = engines[i]
+				var l_s: float = e.fuel_flow_kg_h / 3600.0 / MassModel.FUEL_DENSITY_KG_L if e.running else 0.0
+				# Rozcieńczanie oleju: zawór z przewodu paliwa za pompą do oleju.
+				_diluting[i] = 1 if i < DILUTE_KEYS.size() and e.running and sc.is_on(DILUTE_KEYS[i], false) else 0
+				if _diluting[i] == 1:
+					l_s += DILUTE_L_S
+				_fuel_net.set_demand(cn.id, l_s)
+	_pre_oil(dt)
+	systems.step(dt)
+	for i: int in engines.size():
+		var fp: DcLoad = _feather_loads[i]
+		engines[i].feather_pump_ok = fp == null or fp.speed > 0.5
+	if _fuel_net != null:
+		_couple_fuel(dt)
+	_couple_oil(dt)
+
+
+## Olej przed krokiem sieci: temperatura (lepkość) i rozcieńczenie z silnika.
+func _pre_oil(dt: float) -> void:
+	for i: int in _oil_nets.size():
+		var net: FluidNetwork = _oil_nets[i]
+		if net == null:
+			continue
+		var e: Powerplant = engines[i]
+		if net.will_step(dt):
+			for nd: FluidNode in net.nodes:
+				nd.temperature_c = e.oil_temp_c
+		var tank: FluidNode = _oil_tanks[i]
+		# Wyciek z uszkodzeń modelu uproszczonego (M4) idzie ze zbiornika.
+		if e.oil_leak_l_s > 0.0:
+			tank.fluid_l = maxf(tank.fluid_l - e.oil_leak_l_s * dt, 0.0)
+		# Paliwo odparowuje z gorącego oleju (ok. pół godziny lotu).
+		if dilution_l[i] > 0.0 and e.oil_temp_c > 60.0:
+			var evap: float = minf(dilution_l[i] * dt / 1800.0 * clampf((e.oil_temp_c - 60.0) / 20.0, 0.0, 1.0), tank.fluid_l)
+			dilution_l[i] -= evap
+			tank.fluid_l -= evap
+		net.viscosity_shift_c = 300.0 * dilution_l[i] / maxf(e.oil_l, 1.0)
+
+
+## Olej po kroku sieci: ciśnienie dla łożysk i regulatora śmigła, ilość
+## (rezerwa chorągiewkowania), regulator turbo, klapki intercoolera.
+func _couple_oil(dt: float) -> void:
+	var sc: SystemControls = systems.controls
+	for i: int in _oil_nets.size():
+		var net: FluidNetwork = _oil_nets[i]
+		if net == null:
+			continue
+		var e: Powerplant = engines[i]
+		var tank: FluidNode = _oil_tanks[i]
+		if _diluting[i] == 1:
+			var add: float = DILUTE_L_S * dt * clampf(e.fuel_supply, 0.0, 1.0)
+			tank.fluid_l += add
+			dilution_l[i] += add
+		e.oil_pressure_kpa = maxf(_oil_galleries[i].pressure_kpa, 0.0)
+		e.oil_l = tank.fluid_l
+		var reg: FluidNode = _oil_regs[i]
+		if reg != null:
+			e.turbo_reg_response = minf(net.viscosity_factor(reg.temperature_c), 1.0)
+			e.turbo_reg_pressure_ok = reg.pressure_kpa > TURBO_REG_MIN_KPA
+		if i < INTERCOOLER_KEYS.size():
+			e.intercooler_shutter = sc.get_value(INTERCOOLER_KEYS[i], 1.0)
+
+
+## Paliwo z instalacji: dopływ do gaźników (moc, zgaśnięcie, rozruch tylko
+## z paliwem w gaźniku) i ilość w zbiornikach do masy.
+func _couple_fuel(dt: float) -> void:
+	for i: int in engines.size():
+		var cn: FluidNode = _carb_nodes[i]
+		if cn == null:
+			continue
+		var e: Powerplant = engines[i]
+		var ci: int = _fuel_net.nodes.find(cn)
+		var want: float = _fuel_net.demand[ci]
+		var ratio: float = 1.0
+		if want > 1e-6:
+			ratio = clampf(_fuel_net.delivered[ci] / want, 0.0, 1.0)
+		elif cn.fluid_l < cn.d.volume_l * 0.98:
+			ratio = 0.0  # pusty gaźnik: nie ma czym zapalić
+		e.fuel_supply += (ratio - e.fuel_supply) * clampf(dt / 0.3, 0.0, 1.0)
+		e.fuel_available = e.fuel_supply > 0.2
+	for i: int in _tank_nodes.size():
+		if _tank_nodes[i] != null:
+			mass_model.fuel_l[i] = _tank_nodes[i].fluid_l
 
 
 func _sync_mass() -> void:
