@@ -10,3 +10,4 @@ reports/*
 # gdUnit4
 addons/gdUnit4/.gdunit*
 .gdunit/
+build/
