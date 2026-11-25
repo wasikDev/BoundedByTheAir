@@ -27,6 +27,11 @@ var _cam_local: Transform3D = Transform3D.IDENTITY
 var _active: int = -1
 var _rocker_dir: float = 0.0
 var _hint: Label
+## Celownik dokładnie na środku ekranu (tam celuje wskazywanie elementów
+## i broń); podpowiedź pod nim.
+var _crosshair: Crosshair
+## Broń obsadzona przez gracza (spust, widok przez celownik).
+var _weapon: CrewWeapon
 ## Radiostacja: przeciągany element (indeks w RadioSet.controls).
 var _radio_active: int = -1
 const DRAG_SENS: float = 0.004
@@ -48,15 +53,53 @@ func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> 
 	pilot_controls.copy_from(aircraft.fm.controls)
 	var ui: CanvasLayer = CanvasLayer.new()
 	add_child(ui)
+	_crosshair = Crosshair.new()
+	_crosshair.set_anchors_preset(Control.PRESET_FULL_RECT)
+	_crosshair.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	ui.add_child(_crosshair)
 	_hint = Label.new()
 	_hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
-	_hint.set_anchors_and_offsets_preset(Control.PRESET_CENTER)
+	_hint.vertical_alignment = VERTICAL_ALIGNMENT_TOP
+	# Pełna szerokość, od 22 px pod środkiem ekranu: tekst nie przesuwa celownika.
+	_hint.anchor_left = 0.0
+	_hint.anchor_right = 1.0
+	_hint.anchor_top = 0.5
+	_hint.anchor_bottom = 0.5
+	_hint.offset_top = 22.0
+	_hint.offset_bottom = 120.0
+	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.9))
 	ui.add_child(_hint)
 
 
+## Celownik: krzyżyk z przerwą w środku (wskazywanie), przy broni kropka
+## (celuje się przez celownik karabinu / wieżyczki).
+class Crosshair:
+	extends Control
+	## 0 = brak, 1 = krzyżyk, 2 = kropka (przy broni), 3 = krzyżyk podświetlony.
+	var mode: int = 1:
+		set(v):
+			if v != mode:
+				mode = v
+				queue_redraw()
+
+	func _draw() -> void:
+		if mode == 0:
+			return
+		var c: Vector2 = size * 0.5
+		var col: Color = Color(1.0, 0.85, 0.3, 0.95) if mode == 3 else Color(1, 1, 1, 0.85)
+		var sh: Color = Color(0, 0, 0, 0.6)
+		if mode == 2:
+			draw_circle(c, 2.5, sh)
+			draw_circle(c, 1.5, col)
+			return
+		for d: Vector2 in [Vector2.RIGHT, Vector2.LEFT, Vector2.UP, Vector2.DOWN]:
+			draw_line(c + d * 3.0, c + d * 9.0, sh, 3.0)
+			draw_line(c + d * 3.0, c + d * 9.0, col, 1.5)
+
+
 func _unhandled_input(event: InputEvent) -> void:
-	if _cockpit_input(event) or _radio_input(event) or _bay_input(event):
+	if _cockpit_input(event) or _radio_input(event) or _bay_input(event) or _weapon_input(event):
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var mm: InputEventMouseMotion = event as InputEventMouseMotion
@@ -80,6 +123,7 @@ func _unhandled_input(event: InputEvent) -> void:
 		elif crew.try_sit():
 			_sync_controls_from_aircraft()
 			aircraft.pilot_input = pilot_controls
+		_update_weapon()
 	elif crew.state == CrewMember.State.SEATED and _pilot_toggle(event):
 		pass
 	elif event.is_action_pressed(&"autopilot_toggle") and crew.state == CrewMember.State.SEATED:
@@ -191,6 +235,33 @@ func _pilot_toggle(event: InputEvent) -> bool:
 	return true
 
 
+## Spust broni stanowiska: LPM strzela, dopóki trzymasz (kursor złapany).
+func _weapon_input(event: InputEvent) -> bool:
+	if _weapon == null or exterior_view or not (event is InputEventMouseButton):
+		return false
+	var mb: InputEventMouseButton = event as InputEventMouseButton
+	if mb.button_index != MOUSE_BUTTON_LEFT:
+		return false
+	if Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return false
+	_weapon.trigger = mb.pressed
+	return true
+
+
+## Po zajęciu / opuszczeniu stanowiska: broń gracza (spust puszczony przy
+## wstawaniu, wieżyczka kulowa chowa kulę zasłaniającą widok od środka).
+func _update_weapon() -> void:
+	var w: CrewWeapon = aircraft.manned_gun(crew)
+	if w == _weapon:
+		return
+	if _weapon != null:
+		_weapon.trigger = false
+		_weapon.set_manned_by_local(false)
+	_weapon = w
+	if _weapon != null:
+		_weapon.set_manned_by_local(true)
+
+
 ## Siedzi w fotelu pilota albo drugiego pilota (tylko tam działają stery).
 func _at_controls() -> bool:
 	if crew.state != CrewMember.State.SEATED:
@@ -225,10 +296,13 @@ func _process(dt: float) -> void:
 	var eye: Transform3D = crew.get_global_transform_interpolated()
 	var local: Transform3D = crew.eye_transform()
 	local.origin = eye.origin + Vector3(0.0, crew.eye_height(), 0.0)
-	# Przy karabinie oko jest za celownikiem pierścieniowym (linia celowania).
-	var gun: FlexibleGun = aircraft.manned_gun(crew)
-	if gun != null:
-		local.origin = gun.sight_eye_point()
+	# Przy broni oko jest za celownikiem (linia celowania), a kamera patrzy
+	# wzdłuż luf: środek ekranu = gdzie lecą pociski (wieżyczka z napędem
+	# nadąża za myszą z opóźnieniem, widok razem z nią).
+	_update_weapon()
+	if _weapon != null:
+		local.origin = _weapon.sight_eye_point()
+		local.basis = _weapon.sight_basis()
 	_shake_time += dt
 	# Drgania od silników: małe, szybkie, proporcjonalne do gazu.
 	var thr: float = aircraft.fm.controls.throttle(0)
@@ -245,26 +319,36 @@ func _process(dt: float) -> void:
 
 
 func _update_hover() -> void:
+	_crosshair.mode = 0 if exterior_view else (2 if _weapon != null else 1)
+	if _weapon != null and not exterior_view:
+		_hint.text = "LPM: ogień   F: wstań" if not _weapon.trigger else ""
+		return
 	if _update_radio_hover() or _update_bay_hover():
+		var rr: RadioRoom = aircraft.radio_room
+		var bb: BombBay = aircraft.bomb_bay
+		if (rr != null and rr.hovered >= 0) or (bb != null and bb.hovered >= 0):
+			_crosshair.mode = 3
 		return
 	var cockpit: Cockpit = aircraft.cockpit
-	if cockpit == null:
-		return
 	var seated: bool = crew.state == CrewMember.State.SEATED and not exterior_view
 	var at_controls: bool = seated and _at_controls()
-	cockpit.hovered = cockpit.pick(_cam_local.origin, -_cam_local.basis.z) if at_controls else -1
-	var shown: int = _active if _active >= 0 else cockpit.hovered
+	if cockpit != null:
+		cockpit.hovered = cockpit.pick(_cam_local.origin, -_cam_local.basis.z) if at_controls else -1
+	var shown: int = -1
+	if cockpit != null:
+		shown = _active if _active >= 0 else cockpit.hovered
 	if shown >= 0:
 		var c: CockpitControlData = cockpit.data.controls[shown]
 		var v: float = pilot_controls.get_value(c.binding)
-		_hint.text = "+\n%s  %s" % [c.title, _value_text(c, v)]
-	elif seated:
-		_hint.text = "+"
-	elif exterior_view:
+		_hint.text = "%s  %s" % [c.title, _value_text(c, v)]
+		_crosshair.mode = 3
+	elif seated or exterior_view:
 		_hint.text = ""
 	else:
 		var st: int = crew.nearest_station()
 		_hint.text = "F: %s" % aircraft.aircraft_data.interior.station_title(st) if st >= 0 else ""
+		if crew.climbing:
+			_hint.text = "W/S: w górę / w dół (patrząc w dół W schodzi)"
 
 
 static func _value_text(c: CockpitControlData, v: float) -> String:
@@ -329,9 +413,9 @@ func _update_radio_hover() -> bool:
 	var shown: int = _radio_active if _radio_active >= 0 else radio.hovered
 	if shown >= 0:
 		var c: RadioSet.Knob = radio.radio.controls[shown]
-		_hint.text = "+\n%s  %s" % [c.title, radio.radio.value_text(c)]
+		_hint.text = "%s  %s" % [c.title, radio.radio.value_text(c)]
 	else:
-		_hint.text = "+"
+		_hint.text = ""
 	return true
 
 
@@ -362,7 +446,7 @@ func _update_bay_hover() -> bool:
 	bay.hovered = bay.pick(_cam_local.origin, -_cam_local.basis.z)
 	if bay.hovered < 0:
 		return false
-	_hint.text = "+\n%s" % bay.control_text(bay.hovered)
+	_hint.text = bay.control_text(bay.hovered)
 	return true
 
 

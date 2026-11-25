@@ -19,12 +19,32 @@ signal stepped
 ## Karabiny-rekwizyty w modelu nosa użytkownika (NoseModel), zastępowane
 ## ruchomymi FlexibleGun.
 const NOSE_GUN_PROPS: PackedStringArray = ["MG50_Port_Prop", "MG50_Starboard_Prop"]
-## Kadłub R75: rekwizyty karabinów nosa (R69) i policzka (R70) -> FlexibleGun
-## w ich miejscu; burt i ogona -> karabiny z danych wnętrza (gun_*).
-const R75_NOSE_GUN_PROPS: PackedStringArray = ["Prop", "R70_Boczny_Prop"]
-const R75_NOSE_GUN_NAMES: PackedStringArray = ["NoseGun", "CheekGun"]
+## Kadłub R75: rekwizyty karabinów burt, ogona, nosa (R69) i policzka (R70)
+## chowane, w ich miejscu karabiny z danych wnętrza (gun_*).
 const R75_DATA_GUN_PROPS: PackedStringArray = ["R73_Rekwizyt_L_Prop_", "R73_Rekwizyt_P_Prop_", "R71_Ogon_L_Prop_",
-		"R71_Ogon_P_Prop_"]
+		"R71_Ogon_P_Prop_", "Prop_", "R70_Boczny_Prop_"]
+## Wieżyczki R75 z napędem (PoweredTurret na częściach modelu): górna
+## (kopuła obraca się cała, karabiny w spoczynku do tyłu) i kulowa.
+const R75_TOP_TURRET: Dictionary = {
+	"center": Vector3(0.0, 1.56, -1.76), "rest": Vector3(0.0, 0.0, 1.0), "pitch": Vector2(-4.0, 85.0),
+	"az": ["R71_Gorna_obwod", "R71_Gorna_szyby", "R72_Gorna_plaskie_ramy", "R72_Gorna_nity", "R71_Gorna_boki",
+			"R71_Gorna_szczyt", "R71_Gorna_Det_"],
+	"el": ["R71_Gorna_Celownik_", "R71_Gorna_L_Prop_", "R71_Gorna_P_Prop_"], "eye": Vector3(0.0, 0.16, 0.4),
+	"hide": []}
+## Węzły karabinów-rekwizytów w wieżyczkach (zastępowane mg50_detail).
+const R75_TURRET_GUN_NODES: PackedStringArray = ["R71_Gorna_L", "R71_Gorna_P", "R71_Dolna_L", "R71_Dolna_P"]
+const R75_BALL_TURRET: Dictionary = {
+	"center": Vector3(0.0, -1.19, 4.58), "rest": Vector3(0.0, 0.0, -1.0), "pitch": Vector2(-90.0, 3.0),
+	"az": ["R71_Dolna_tarcze", "R71_Dolna_piasty"],
+	"el": ["R71_Dolna_powloka", "R71_Dolna_obwody", "R71_Dolna_podzialy", "R72_Dolna_", "R71_Dolna_L_Prop_",
+			"R71_Dolna_P_Prop_"],
+	"eye": Vector3(0.0, -0.02, 0.12),
+	"hide": ["R71_Dolna_powloka", "R71_Dolna_obwody", "R71_Dolna_podzialy", "R72_Dolna_", "R71_Dolna_tarcze",
+			"R71_Dolna_piasty"]}
+## Otwór w pokładzie pilotów nad tunelem do nosa (jak InteriorData: strefa
+## wspinania) i właz w dachu radia: (półszerokość, z przód, z tył).
+const R75_TUNNEL_HOLE: Vector3 = Vector3(0.28, -2.58, -2.0)
+const R75_RADIO_HATCH: Vector3 = Vector3(0.3, 2.47, 3.23)
 
 var fm: FlightModel
 var autopilot: TestAutopilot = TestAutopilot.new()
@@ -44,8 +64,9 @@ var cockpit: Cockpit
 ## Pomieszczenie radiooperatora z radiostacją (model użytkownika), jeśli jest.
 var radio_room: RadioRoom
 var bomb_bay: BombBay
-## Karabiny ruchome .50 (burty, policzki, ogon) z danych wnętrza.
-var guns: Array[FlexibleGun] = []
+## Broń stanowisk: karabiny ruchome (burty, nos, policzek, ogon, radio)
+## z danych wnętrza i wieżyczki z napędem (górna, kulowa).
+var guns: Array[CrewWeapon] = []
 ## Grafika uszkodzeń płatowca i tarcz (docs/AIRFRAME.md §6).
 var damage_view: DamageView
 ## Efekty: ogień, dym, wycieki, smugi, lufy (nodes/fx).
@@ -95,13 +116,34 @@ func _ready() -> void:
 				# Karabiny-rekwizyty R75 zastępują ruchome FlexibleGun: burty i ogon
 				# z danych wnętrza (stanowiska strzelców), nos i policzek w miejscu
 				# rekwizytów. Pod kadłubem: widać je też z zewnątrz.
-				guns = FlexibleGun.build_all(interior, fuselage)
-				fuselage.hide_props(R75_DATA_GUN_PROPS)
-				for g: FlexibleGun in FlexibleGun.replace_props(fuselage.model, fuselage, R75_NOSE_GUN_PROPS,
-						Vector4(-30, 30, -25, 25), R75_NOSE_GUN_NAMES):
+				for g: FlexibleGun in FlexibleGun.build_all(interior, fuselage):
 					guns.append(g)
+				fuselage.hide_props(R75_DATA_GUN_PROPS)
+				# Detale wnętrza (wyposażenie, kable, wnętrze wieżyczki górnej)
+				# i szczegółowe AN/M2 w wieżyczkach: przed przepięciem części.
+				fuselage.add_details()
+				fuselage.detail_turret_guns(R75_TURRET_GUN_NODES)
+				for spec: Dictionary in [R75_TOP_TURRET, R75_BALL_TURRET]:
+					var st: StringName = &"top_turret" if spec == R75_TOP_TURRET else &"ball_turret"
+					if interior.station_index(st) < 0:
+						continue
+					var t: PoweredTurret = PoweredTurret.from_model("TopTurret" if st == &"top_turret" else "BallTurret",
+							fuselage.model, fuselage, spec["center"], spec["rest"], spec["pitch"],
+							PackedStringArray(spec["az"]), PackedStringArray(spec["el"]),
+							PackedStringArray(spec["el"]).slice(-2), PackedStringArray(spec["hide"]))
+					t.eye_local = spec["eye"]
+					t.station = st
+					guns.append(t)
+				# Przejścia: otwór w pokładzie pilotów (drabinka do tunelu nosa),
+				# zamknięty właz wejściowy w tunelu, właz w dachu radia z .30.
+				if interior.in_climb_zone(Vector3(0.0, -0.6, 0.5 * (R75_TUNNEL_HOLE.y + R75_TUNNEL_HOLE.z))):
+					fuselage.cut_flight_deck(R75_TUNNEL_HOLE)
+				fuselage.close_belly_hatch()
+				if _has_gun(&"RadioGun"):
+					fuselage.open_roof_hatch(R75_RADIO_HATCH, (_find_gun(&"RadioGun") as Node3D).position)
 			else:
-				guns = FlexibleGun.build_all(interior, _interior_visual)
+				for g: FlexibleGun in FlexibleGun.build_all(interior, _interior_visual):
+					guns.append(g)
 			if aircraft_data.cockpit != null:
 				cockpit = Cockpit.new()
 				cockpit.build(aircraft_data.cockpit, interior)
@@ -120,11 +162,6 @@ func _ready() -> void:
 							nose.show_in_nose.append(g)
 					else:
 						NavigatorStation.build(_interior_visual, aircraft_data.interior, aircraft_data.cockpit)
-				elif in_fuselage:
-					# Tarcze nawigatora są ułożone pod model nosa z #10 (przed
-					# czubkiem nosa R75): do czasu przeniesienia na tablicę R75 ukryte.
-					for n: Node in cockpit.find_children("nav_*", "Node3D", true, false):
-						(n as Node3D).visible = false
 				var model: Node = visual.get_node_or_null("Exterior/Model")
 				if model != null:
 					# Z kadłubem R75 model zewnętrzny to skrzydła i usterzenie:
@@ -163,6 +200,27 @@ func _ready() -> void:
 		fx.name = "Fx"
 		add_child(fx)
 		fx.setup(self, get_node_or_null(^"Visual/Exterior/Model"))
+		_attach_gun_fx()
+
+
+## Efekty luf (błysk, dym, łuski, pociski ze smugaczami) na wylotach każdej
+## broni stanowisk: GunFx porusza się z karabinem, strzela przy spuście.
+func _attach_gun_fx() -> void:
+	for w: CrewWeapon in guns:
+		var k: int = 0
+		for m: Node3D in w.muzzle_nodes():
+			var g: GunFx = GunFx.new()
+			g.name = "GunFx"
+			if w.caliber_30:
+				g.round_type = RoundBallistics.cal30()
+				g.flash_scale = 0.6
+			# Łuski w stronę zewnętrzną (podwójne: każdy karabin w swoją).
+			if m.position.x < -0.01:
+				g.eject_dir = Vector3(-1.0, -0.6, 0.2)
+			m.add_child(g)
+			fx.guns[StringName("gun_%s_%d" % [String(w.name).to_snake_case(), k])] = g
+			w.gun_fx.append(g)
+			k += 1
 
 
 func _physics_process(dt: float) -> void:
@@ -202,34 +260,42 @@ func _process(dt: float) -> void:
 		propellers[i].rotate_object_local(Vector3.FORWARD, prop_rpm / 60.0 * TAU * dt * e.prop.rotation)
 
 
-## Karabin obsadzony (załogant na jego stanowisku) idzie za wzrokiem strzelca.
+## Broń obsadzona (załogant na jej stanowisku) idzie za wzrokiem strzelca;
+## wzrok nie wychodzi poza zakres mocowania (patrzy tam, gdzie da się celować).
 func _update_guns(dt: float) -> void:
 	if guns.is_empty() or hull == null:
 		return
-	for g: FlexibleGun in guns:
+	for g: CrewWeapon in guns:
 		if g.station == &"":
 			continue
 		for c: Node in hull.get_children():
 			var cm: CrewMember = c as CrewMember
 			if cm != null and manned_gun(cm) == g:
 				g.aim_direction(-cm.eye_transform().basis.z)
+				var d: Vector3 = g.target_direction().normalized()
+				cm.look_yaw = atan2(-d.x, -d.z)
+				cm.look_pitch = asin(clampf(d.y, -1.0, 1.0))
 				break
 		g.update(dt)
 
 
 func _has_gun(gun_name: StringName) -> bool:
-	for g: FlexibleGun in guns:
+	return _find_gun(gun_name) != null
+
+
+func _find_gun(gun_name: StringName) -> CrewWeapon:
+	for g: CrewWeapon in guns:
 		if g.name == gun_name:
-			return true
-	return false
+			return g
+	return null
 
 
-## Karabin stanowiska, na którym siedzi załogant (albo null).
-func manned_gun(cm: CrewMember) -> FlexibleGun:
+## Broń stanowiska, na którym siedzi załogant (albo null).
+func manned_gun(cm: CrewMember) -> CrewWeapon:
 	if cm.state != CrewMember.State.SEATED:
 		return null
 	var st: String = cm.station_name()
-	for g: FlexibleGun in guns:
+	for g: CrewWeapon in guns:
 		if g.station != &"" and String(g.station) == st:
 			return g
 	return null

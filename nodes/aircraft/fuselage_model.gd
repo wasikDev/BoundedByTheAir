@@ -15,6 +15,8 @@ const MODEL_PATH: String = "res://assets/models/b17g/fuselage/b17f_fuselage.glb"
 const SKIN_SHADER: Shader = preload("res://nodes/aircraft/fuselage_skin.gdshader")
 ## Przesunięcie modelu w imporcie (tools/import_fuselage.py, OFFSET).
 const MODEL_OFFSET: Vector3 = Vector3(0.0, -1.0, -4.95)
+## Detale wnętrza (tools/build_interior_details.py), układ samolotu.
+const DETAILS_PATH: String = "res://assets/models/b17g/details/interior_details.glb"
 ## Kokpit: tablica R58, wolanty R59/Wolant, pedały R64, pulpit R62/R63/R65,
 ## resztki tablicy i panel sufitowy R32 oraz fotele pilotów zastępuje model
 ## kokpitu z ruchomymi częściami i przyrządami (Cockpit/CockpitModel).
@@ -90,6 +92,54 @@ func hide_props(prefixes: PackedStringArray) -> void:
 			(n as Node3D).visible = false
 
 
+## Detale wnętrza spoza modelu R75 (tools/build_interior_details.py:
+## wyposażenie, kable, panel mechanika, wnętrze wieżyczki górnej) pod
+## modelem, żeby wieżyczki mogły przepiąć swoje części po prefiksach.
+func add_details(path: String = DETAILS_PATH) -> void:
+	if model == null or not ResourceLoader.exists(path):
+		return
+	var det: Node3D = (load(path) as PackedScene).instantiate() as Node3D
+	det.name = "Details"
+	model.add_child(det)
+	for n: Node in det.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n as MeshInstance3D
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_interior_meshes.append(mi)
+
+
+## Karabiny-rekwizyty wieżyczek (węzły `prop_nodes` z częściami
+## "<węzeł>_Prop_<materiał>") zastępuje szczegółowy AN/M2 (mg50_detail.glb,
+## te same wymiary i układ co rekwizyt): nazwy części zostają, więc
+## PoweredTurret przepina je i bierze wylot z "_jacket" jak wcześniej.
+func detail_turret_guns(prop_nodes: PackedStringArray, gun_path: String = FlexibleGun.MODEL_PATH) -> void:
+	if model == null or not ResourceLoader.exists(gun_path):
+		return
+	var src: PackedScene = load(gun_path) as PackedScene
+	for pn: String in prop_nodes:
+		var holder: Node3D = model.find_child(pn, true, false) as Node3D
+		if holder == null:
+			continue
+		var old: Array[MeshInstance3D] = []
+		for c: Node in holder.get_children():
+			if c is MeshInstance3D and String(c.name).begins_with(pn + "_Prop_"):
+				old.append(c as MeshInstance3D)
+		if old.is_empty():
+			continue
+		for mi: MeshInstance3D in old:
+			mi.name = String(mi.name) + "_old"
+			_interior_meshes.erase(mi)
+			holder.remove_child(mi)
+			mi.free()
+		var gun: Node3D = src.instantiate() as Node3D
+		holder.add_child(gun)
+		for n: Node in gun.find_children("*", "MeshInstance3D", true, false):
+			var mi: MeshInstance3D = n as MeshInstance3D
+			var part: String = String(mi.name).trim_prefix("Prop_")
+			mi.reparent(holder, true)
+			mi.name = "%s_Prop_%s" % [pn, part]
+		gun.queue_free()
+
+
 ## Siatki poszycia, w których BombBay wycina spód przy otwartych drzwiach.
 func bay_cut_meshes() -> Array[GeometryInstance3D]:
 	var out: Array[GeometryInstance3D] = []
@@ -115,6 +165,11 @@ static func _paint(c: Color) -> Color:
 	return c.darkened(0.15)
 
 
+static func _weathered_wood(c: Color) -> Color:
+	var grey: float = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b
+	return Color(lerpf(c.r, grey, 0.45), lerpf(c.g, grey, 0.45), lerpf(c.b, grey, 0.45)) * 0.6
+
+
 ## Kolory bez tekstur autor dobierał jako sRGB, a glTF/Godot traktuje je
 ## jako liniowe (wychodziły blade): przeliczenie, mniej metalu, matowiej.
 static func _tame_materials(mi: MeshInstance3D, cache: Dictionary) -> void:
@@ -125,7 +180,14 @@ static func _tame_materials(mi: MeshInstance3D, cache: Dictionary) -> void:
 		if not cache.has(src):
 			var m: StandardMaterial3D = src.duplicate() as StandardMaterial3D
 			if m.albedo_texture == null:
-				m.albedo_color = m.albedo_color.srgb_to_linear()
+				# Ramy kopuły wieżyczki górnej autor dał już ciemne: po przeliczeniu
+				# wychodziły czarno-granatowe na tle nieba (zostaje oliwka jak farba).
+				if String(src.resource_name) != "R71_Oliwka":
+					m.albedo_color = m.albedo_color.srgb_to_linear()
+				if String(src.resource_name).contains("Drewno"):
+					# Drewno (skrzynie amunicji, pomosty) wychodziło jaskrawo
+					# pomarańczowe: ciemniejszy, mniej nasycony orzech jak na zdjęciach.
+					m.albedo_color = _weathered_wood(m.albedo_color)
 			if m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
 				m.metallic = minf(m.metallic, 0.5) * 0.7
 				m.roughness = maxf(m.roughness, 0.5)
@@ -139,3 +201,129 @@ static func _tame_materials(mi: MeshInstance3D, cache: Dictionary) -> void:
 		mi.set_surface_override_material(s, cache[src])
 		if (cache[src] as StandardMaterial3D).transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+
+
+# --- przejścia i włazy (R75 ich nie ma albo ma zamknięte inaczej) ----------
+
+## Pokład pilotów z otworem między fotelami do tunelu nosa (B-17F: wejście do
+## tunelu za fotelami pilotów). Płyta R75 jest jedną siatką bez otworu:
+## zastępują ją płyty w tym samym materiale, obramowanie otworu i drabinka.
+## `hole` = (półszerokość, z przód, z tył) w układzie samolotu.
+func cut_flight_deck(hole: Vector3) -> void:
+	var deck: MeshInstance3D = _find_mesh("R41_Raised_Flight_Deck")
+	if deck == null:
+		return
+	var mat: Material = deck.get_active_material(0)
+	_drop_mesh(deck)
+	var y1: float = -0.36
+	var y0: float = -0.39
+	var hx: float = hole.x
+	var plates: Array = [
+		[-1.08, -0.34, -3.83, -3.55], [0.34, 1.08, -3.83, -3.55], [-1.08, 1.08, -3.55, hole.y],
+		[-1.08, -hx, hole.y, -1.99], [hx, 1.08, hole.y, -1.99]]
+	for p: Array in plates:
+		_add_box("FlightDeckPlate", Vector3(0.5 * (p[0] + p[1]), 0.5 * (y0 + y1), 0.5 * (p[2] + p[3])),
+				Vector3(p[1] - p[0], y1 - y0, p[3] - p[2]), mat)
+	var steel: StandardMaterial3D = _plain_material(Color(0.32, 0.33, 0.3), 0.6, 0.45)
+	var olive: StandardMaterial3D = _plain_material(Color(0.2, 0.22, 0.15), 0.1, 0.8)
+	# Obramowanie otworu (kątownik) i ścianki szybu do tunelu.
+	var zc: float = 0.5 * (hole.y + hole.z)
+	var lz: float = hole.z - hole.y
+	for sx: float in [-1.0, 1.0]:
+		_add_box("HoleCoaming", Vector3(sx * (hx + 0.015), y1 + 0.012, zc), Vector3(0.03, 0.024, lz + 0.06), steel)
+		_add_box("HoleShaft", Vector3(sx * (hx + 0.005), -0.7, zc), Vector3(0.01, 0.62, lz), olive)
+	for z: float in [hole.y - 0.015, hole.z + 0.015]:
+		_add_box("HoleCoaming", Vector3(0.0, y1 + 0.012, z), Vector3(2.0 * hx + 0.06, 0.024, 0.03), steel)
+	# Drabinka na tylnej krawędzi (2 szczeble), po niej schodzi się do tunelu.
+	var lz0: float = hole.z - 0.05
+	for sx: float in [-1.0, 1.0]:
+		_add_box("LadderRail", Vector3(sx * 0.17, -0.71, lz0), Vector3(0.025, 0.68, 0.025), steel)
+	for y: float in [-0.86, -0.62]:
+		_add_box("LadderRung", Vector3(0.0, y, lz0), Vector3(0.36, 0.022, 0.03), steel)
+
+
+## Właz wejściowy pod tunelem (R42/R45: otwarty, z klapą w dół) zamknięty
+## płytą podłogi: w locie się po nim przechodzi do nosa.
+func close_belly_hatch() -> void:
+	var floor_mi: MeshInstance3D = _find_mesh("R42_Passage_Floor")
+	var mat: Material = floor_mi.get_active_material(0) if floor_mi != null else null
+	var any: bool = false
+	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
+		var nm: String = String(n.name)
+		if nm.begins_with("R42_Open_Hatch") or nm.begins_with("R45_Lid_") or nm.begins_with("R45_Hinge_Leaf") \
+				or nm.begins_with("R45_Hatch_Reveal"):
+			(n as Node3D).visible = false
+			_interior_meshes.erase(n)
+			any = true
+	if any:
+		_add_box("BellyHatchClosed", Vector3(0.0, -1.06, -2.87), Vector3(0.7, 0.025, 0.82), mat)
+		var steel: StandardMaterial3D = _plain_material(Color(0.32, 0.33, 0.3), 0.6, 0.45)
+		_add_box("BellyHatchHandle", Vector3(0.0, -1.04, -2.6), Vector3(0.14, 0.02, 0.025), steel)
+
+
+## Właz w dachu radia (B-17F: otwarty, karabin .30 na wsporniku): wycięcie
+## poszycia w shaderze, rama, odchylona klapa jako owiewka i poprzeczka,
+## na której wisi karabin (czop `pivot`). Wręga R36 nad włazem schowana
+## (zasłaniała celownik). `hatch` = (półszerokość, z przód, z tył).
+func open_roof_hatch(hatch: Vector3, pivot: Vector3) -> void:
+	if skin != null:
+		var sm: ShaderMaterial = skin.get_surface_override_material(0) as ShaderMaterial
+		if sm != null:
+			sm.set_shader_parameter("hatch_cut", Vector4(hatch.x, hatch.y, hatch.z, 0.85))
+	# Wręgi radia R36_Radio_Ring_* (nazwy z liczbą: kropka w imporcie
+	# zmienia się w "_"): po położeniu, ta nad otworem włazu.
+	for n: Node in model.find_children("R36_Radio_Ring*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n as MeshInstance3D
+		var zc_ring: float = (global_transform.affine_inverse() * mi.global_transform * mi.get_aabb().get_center()).z
+		if zc_ring > hatch.y and zc_ring < hatch.z:
+			_drop_mesh(mi)
+	var olive: StandardMaterial3D = _plain_material(Color(0.24, 0.26, 0.18), 0.2, 0.75)
+	var steel: StandardMaterial3D = _plain_material(Color(0.32, 0.33, 0.3), 0.6, 0.45)
+	var zc: float = 0.5 * (hatch.y + hatch.z)
+	var lz: float = hatch.z - hatch.y
+	var y: float = 1.1
+	for sx: float in [-1.0, 1.0]:
+		_add_box("RoofHatchFrame", Vector3(sx * (hatch.x + 0.025), y, zc), Vector3(0.05, 0.2, lz + 0.1), olive, true)
+	for z: float in [hatch.y - 0.025, hatch.z + 0.025]:
+		_add_box("RoofHatchFrame", Vector3(0.0, y, z), Vector3(2.0 * hatch.x + 0.1, 0.2, 0.05), olive, true)
+	# Klapa odchylona do góry na przedniej krawędzi (owiewka przed strzelcem).
+	var flap: MeshInstance3D = _add_box("RoofHatchFlap", Vector3.ZERO, Vector3(2.0 * hatch.x, 0.02, 0.45), olive, true)
+	flap.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(55.0)), Vector3(0.0, 1.21, hatch.y - 0.02)) \
+			* Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -0.225))
+	# Poprzeczka z gniazdem czopa karabinu.
+	_add_box("RoofGunBar", Vector3(0.0, pivot.y - 0.14, pivot.z), Vector3(2.0 * hatch.x + 0.05, 0.025, 0.03), steel)
+	_add_box("RoofGunSocket", Vector3(0.0, pivot.y - 0.115, pivot.z), Vector3(0.06, 0.03, 0.06), steel)
+
+
+func _find_mesh(nm: String) -> MeshInstance3D:
+	return model.find_child(nm, true, false) as MeshInstance3D
+
+
+func _drop_mesh(mi: MeshInstance3D) -> void:
+	_interior_meshes.erase(mi)
+	mi.queue_free()
+
+
+static func _plain_material(c: Color, metal: float, rough: float) -> StandardMaterial3D:
+	var m: StandardMaterial3D = StandardMaterial3D.new()
+	m.albedo_color = c
+	m.metallic = metal
+	m.roughness = rough
+	return m
+
+
+## Bryła dodana do kadłuba (układ samolotu). `exterior`: widoczna też
+## z zewnątrz (rama włazu), inaczej chowana z detalami wnętrza.
+func _add_box(nm: String, center: Vector3, size: Vector3, mat: Material, exterior: bool = false) -> MeshInstance3D:
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	var bm: BoxMesh = BoxMesh.new()
+	bm.size = size
+	mi.mesh = bm
+	mi.name = nm
+	mi.position = center
+	if mat != null:
+		mi.material_override = mat
+	add_child(mi)
+	if not exterior:
+		_interior_meshes.append(mi)
+	return mi

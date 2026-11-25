@@ -9,7 +9,7 @@
 ## punkt obrotu (czop kołyski) w początku układu.
 ## Źródła: AN 01-20EG-1, FM 23-65 (wymiary AN/M2: 1.45 m, lufa 0.91 m).
 class_name FlexibleGun
-extends Node3D
+extends CrewWeapon
 
 const MODEL_PATH: String = "res://assets/models/b17g/guns/mg50_detail.glb"
 ## Długość modelu od tłumika płomieni do rękojeści [m] (z pliku GLB).
@@ -28,8 +28,6 @@ const SLEW_RATE: float = 8.0
 ## Oko strzelca za celownikiem pierścieniowym (wzdłuż osi luf) [m].
 const EYE_BEHIND_RING: float = 0.3
 
-## Stanowisko załoganta, który prowadzi karabin ("" = nieobsadzany).
-var station: StringName = &""
 ## Ograniczenia: x = min, y = max [rad] (yaw + w lewo, pitch + w górę).
 var yaw_limits: Vector2 = Vector2(-0.8, 0.8)
 var pitch_limits: Vector2 = Vector2(-0.6, 0.6)
@@ -53,6 +51,7 @@ var _mats: Dictionary = {}
 ## Rynny taśmy: [MeshInstance3D, początek w kołysce, koniec w układzie rodzica].
 var _chutes: Array = []
 var _ring_pos: Vector3 = Vector3.ZERO
+var _muzzles: Array[Node3D] = []
 
 static var _scene: PackedScene
 
@@ -92,6 +91,7 @@ static func build_all(interior: InteriorData, parent: Node3D) -> Array[FlexibleG
 				interior.gun_limits_deg[i], interior.gun_twin_spacing[i], interior.gun_post_len[i],
 				interior.gun_feed(i), interior.gun_length(i))
 		g.station = StringName(interior.gun_stations[i])
+		g.caliber_30 = interior.gun_length(i) < 1.2
 		parent.add_child(g)
 		out.append(g)
 	return out
@@ -145,6 +145,14 @@ func update(dt: float) -> void:
 ## Kierunek luf w układzie rodzica.
 func barrel_direction() -> Vector3:
 	return transform.basis * (Basis(Vector3.UP, yaw) * Basis(Vector3.RIGHT, pitch) * Vector3.FORWARD)
+
+
+func target_direction() -> Vector3:
+	return transform.basis * (Basis(Vector3.UP, target_yaw) * Basis(Vector3.RIGHT, target_pitch) * Vector3.FORWARD)
+
+
+func muzzle_nodes() -> Array[Node3D]:
+	return _muzzles
 
 
 ## Wyloty luf w układzie rodzica.
@@ -204,6 +212,11 @@ func _build(post_len: float) -> void:
 		gm.position = Vector3(xs[k], 0.0, 0.0) - PIVOT_IN_MODEL * s
 		_cradle.add_child(gm)
 		guns.append(gm)
+		var mz: Node3D = Node3D.new()
+		mz.name = "Muzzle" + ("" if xs.size() == 1 else ("L" if k == 0 else "R"))
+		mz.position = gm.position + Vector3(0.0, 0.0, MUZZLE_Z) * s
+		_cradle.add_child(mz)
+		_muzzles.append(mz)
 		# Taśma wchodzi z boku komory: pojedynczy z lewej, podwójny z zewnątrz.
 		var feed_side: float = -1.0 if xs.size() == 1 else signf(xs[k])
 		if xs.size() == 1 and not is_nan(feed_anchor.x):

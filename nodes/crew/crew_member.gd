@@ -17,9 +17,14 @@ const HEIGHT: float = 1.75
 ## drzwi grodzi i po kładce komory bombowej.
 const RADIUS: float = 0.22
 const EYE_HEIGHT: float = 0.72  # od środka kapsuły
-## Najniższa postawa (pochylony, ugięte kolana) pod niskim sufitem kadłuba:
-## w części burtowej B-17 jest ok. 1.5 m od podłogi do sufitu.
-const MIN_HEIGHT: float = 1.3
+## Najniższa postawa na nogach (pochylony, ugięte kolana) pod niskim sufitem
+## kadłuba: w części burtowej B-17 jest ok. 1.5 m od podłogi do sufitu.
+const STOOP_HEIGHT: float = 1.3
+## Na czworakach: tunel pod pokładem pilotów do nosa (ok. 0.66 m) i ogon.
+const MIN_HEIGHT: float = 0.6
+## Prędkość na czworakach [m/s] i wspinania po drabince / stopniach.
+const CRAWL_SPEED: float = 0.55
+const CLIMB_SPEED: float = 0.7
 const HEAD_CLEARANCE: float = 0.03
 ## Jak daleko przed sobą [s ruchu] postać sprawdza sufit (schyla się zawczasu).
 const STOOP_LOOKAHEAD_S: float = 0.3
@@ -44,6 +49,8 @@ var seat_index: int = -1
 var last_g_eff: Vector3 = Vector3.DOWN * FlightModel.G
 var last_balance: CrewMotion.Balance
 
+## W strefie wspinania (InteriorData.climb_*).
+var climbing: bool = false
 var _slip_velocity: Vector3 = Vector3.ZERO
 var _state_timer: float = 0.0
 ## Bieżąca wysokość postaci (pochylanie pod niskim sufitem); stopy w miejscu.
@@ -87,6 +94,9 @@ func _physics_process(dt: float) -> void:
 	var interior: InteriorData = aircraft.aircraft_data.interior
 	if state != State.AIRBORNE and state != State.FALLEN:
 		_update_stoop()
+	climbing = false
+	if _climb_move(interior):
+		return
 	holding = grab_input and interior != null and InteriorBuilder.near_handhold(interior, position + Vector3(0, eye_height() - 0.2, 0), GRAB_REACH)
 	var bal: CrewMotion.Balance = CrewMotion.evaluate_balance(g_eff, up_direction, holding)
 	last_balance = bal
@@ -108,6 +118,39 @@ func _physics_process(dt: float) -> void:
 			_set_state(State.STANDING)
 	if is_on_ceiling() and up_speed_before > HARD_LANDING_SPEED:
 		_fall()
+
+
+## Wolniej pochylonym, najwolniej na czworakach.
+func crouch_speed_factor() -> float:
+	if height >= STOOP_HEIGHT:
+		return 1.0 if height > HEIGHT - 0.05 else 0.8
+	return lerpf(CRAWL_SPEED / WALK_SPEED, 0.8, (height - MIN_HEIGHT) / (STOOP_HEIGHT - MIN_HEIGHT))
+
+
+func is_crawling() -> bool:
+	return height < STOOP_HEIGHT - 0.05
+
+
+## Strefa wspinania (otwór w pokładzie, drabinka): bez grawitacji, W/S
+## w górę lub w dół (patrząc w dół W schodzi), w poziomie wolniej.
+func _climb_move(interior: InteriorData) -> bool:
+	if interior == null or state == State.FALLEN:
+		return false
+	var feet: Vector3 = position - Vector3(0.0, 0.5 * height, 0.0)
+	if not interior.in_climb_zone(feet + Vector3(0.0, 0.05, 0.0)):
+		return false
+	climbing = true
+	var basis_yaw: Basis = Basis(Vector3.UP, look_yaw)
+	var dir: Vector3 = basis_yaw * Vector3(move_input.x, 0.0, -move_input.y)
+	if dir.length() > 1.0:
+		dir = dir.normalized()
+	var up: float = move_input.y * (-1.0 if look_pitch < -0.3 else 1.0)
+	velocity = dir * WALK_SPEED * 0.45 * crouch_speed_factor() + Vector3.UP * up * CLIMB_SPEED
+	_slip_velocity = Vector3.ZERO
+	if state != State.STANDING:
+		_set_state(State.STANDING)
+	move_and_slide()
+	return true
 
 
 func _ground_move(dt: float, g_eff: Vector3, bal: CrewMotion.Balance) -> void:
@@ -135,6 +178,7 @@ func _ground_move(dt: float, g_eff: Vector3, bal: CrewMotion.Balance) -> void:
 	var walk: Vector3 = Vector3.ZERO
 	if state == State.STANDING or state == State.STUMBLING:
 		var factor: float = 1.0 if state == State.STANDING else 0.4
+		factor *= crouch_speed_factor()
 		if holding:
 			factor = minf(factor, 0.5)
 		var basis_yaw: Basis = Basis(Vector3.UP, look_yaw)
@@ -157,8 +201,15 @@ func _update_stoop() -> void:
 		return
 	var feet: float = position.y - 0.5 * height
 	var offsets: Array[Vector3] = [Vector3.ZERO, Vector3(RADIUS, 0, 0), Vector3(-RADIUS, 0, 0),
-			Vector3(0, 0, RADIUS), Vector3(0, 0, -RADIUS)]
+			Vector3(0, 0, RADIUS), Vector3(0, 0, -RADIUS), Vector3(0.7 * RADIUS, 0, 0.7 * RADIUS),
+			Vector3(-0.7 * RADIUS, 0, 0.7 * RADIUS), Vector3(0.7 * RADIUS, 0, -0.7 * RADIUS),
+			Vector3(-0.7 * RADIUS, 0, -0.7 * RADIUS)]
 	var flat: Vector3 = Vector3(velocity.x, 0.0, velocity.z)
+	# Zamierzony kierunek (W/S/A/D), gdy ruch stoi: przy krawędzi niskiego
+	# stropu (wejście do tunelu) postać najpierw się schyla, potem rusza.
+	if move_input.length() > 0.1:
+		var want: Vector3 = Basis(Vector3.UP, look_yaw) * Vector3(move_input.x, 0.0, -move_input.y)
+		flat = want.normalized() * maxf(flat.length(), WALK_SPEED * 0.5)
 	if flat.length() > 0.05:
 		var reach: float = RADIUS + flat.length() * STOOP_LOOKAHEAD_S
 		var d: float = 0.05
@@ -167,7 +218,10 @@ func _update_stoop() -> void:
 			d += 0.05
 	var room: float = HEIGHT
 	for off: Vector3 in offsets:
-		var from: Vector3 = Vector3(position.x + off.x, feet + 0.5 * MIN_HEIGHT, position.z + off.z)
+		# Promień startuje nisko (tunel ma 0.66 m), ale dalej od stóp wyżej,
+		# żeby rampa lub stopień przed postacią nie udawały sufitu.
+		var start: float = minf(0.5 * MIN_HEIGHT + Vector2(off.x, off.z).length(), 0.5 * STOOP_HEIGHT)
+		var from: Vector3 = Vector3(position.x + off.x, feet + start, position.z + off.z)
 		var q: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(from,
 				Vector3(from.x, feet + HEIGHT + HEAD_CLEARANCE, from.z), collision_mask, [get_rid()])
 		var hit: Dictionary = ds.intersect_ray(q)

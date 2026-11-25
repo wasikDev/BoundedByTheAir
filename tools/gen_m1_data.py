@@ -110,6 +110,12 @@ R75_PROFILE = [
 
 
 def profile(z):
+    if z > R75_PROFILE[-1][0]:
+        # Ogon (za tabelą pomiarów R75): z przekroju poszycia, szerokość
+        # tuż nad podłogą (tam jest postać na czworakach).
+        fy = tail_floor_y(min(z, 14.57))
+        w = shell_half_width_at(z, fy + 0.15)
+        return (shell_top(z), w, w, w)
     if z <= R75_PROFILE[0][0]:
         return R75_PROFILE[0][1:]
     for a, b in zip(R75_PROFILE, R75_PROFILE[1:]):
@@ -130,7 +136,46 @@ BULK_RADIO = (3.555, 0.06, 0.37, -0.64, 0.88)  # radio / część burtowa (R75_S
 WAIST_GUN_R = ((1.0, 0.133, 7.6), (0.993, 0.0, -0.122))
 WAIST_GUN_L = ((-1.0, 0.133, 7.25), (-0.993, 0.0, -0.122))
 TAIL_GUNS = ((0.0, 0.093, 15.34), (0.0, 0.0, 1.0))
-WAIST_REAR = 8.8  # dalej do ogona tylko na czworakach: przejście do stanowiska
+# Nos: gniazdo w przedniej szybie (R69), policzek: lewe okno nosa (R70),
+# .30 radia: czop we włazie dachu (RADIO_HATCH), lufa do tyłu i w górę.
+NOSE_GUN = ((0.0, 0.05, -6.5), (0.0, -0.08, -1.0))
+CHEEK_GUN = ((-0.72, -0.02, -5.7), (-0.96, 0.0, -0.28))
+RADIO_HATCH = (0.3, 2.47, 3.23)  # półszerokość, z przód, z tył
+RADIO_GUN = ((0.0, 1.1, 2.95), (0.0, 0.45, 1.0))
+# Środek kuli wieżyczki dolnej (R71_Dolna) i kopuły górnej (R71_Gorna).
+BALL_CENTER = (0.0, -1.19, 4.58)
+WAIST_REAR = 8.8  # dalej do ogona tylko na czworakach (podłoga się wznosi)
+TAIL_END = 15.2
+# Tunel do nosa pod pokładem pilotów (R42_Passage_Floor) i otwór w pokładzie
+# między fotelami pilotów (półszerokość, z przód, z tył), jak w B-17F.
+TUNNEL_Y = -1.05
+TUNNEL_HOLE = (0.28, -2.58, -2.0)
+
+
+def shell_section(z):
+    if z <= SHELL[0][0]:
+        return SHELL[0][1:]
+    for a, b in zip(SHELL, SHELL[1:]):
+        if z <= b[0]:
+            t = (z - a[0]) / (b[0] - a[0])
+            return tuple(a[i] + (b[i] - a[i]) * t for i in (1, 2, 3))
+    return SHELL[-1][1:]
+
+
+def shell_top(z):
+    cy, hw, hh = shell_section(z)
+    return cy + hh
+
+
+def shell_half_width_at(z, y):
+    # Superelipsa przekroju: |x| na wysokości y.
+    cy, hw, hh = shell_section(z)
+    t = min(abs(y - cy) / hh, 0.999)
+    return hw * (1.0 - t ** SHELL_N) ** (1.0 / SHELL_N)
+
+
+def tail_floor_y(z):
+    return WAIST_Y - 0.05 + (-0.09 - WAIST_Y + 0.05) * (z - WAIST_REAR) / (14.57 - WAIST_REAR)
 
 
 def floor_at(z):
@@ -138,7 +183,9 @@ def floor_at(z):
         return DECK_Y
     if z < 1.78:
         return LANDING_Y if z < -1.05 else CATWALK_Y
-    return RADIO_Y if z < BULK_RADIO[0] else WAIST_Y
+    if z < BULK_RADIO[0]:
+        return RADIO_Y
+    return WAIST_Y if z < WAIST_REAR else tail_floor_y(min(z, 14.57))
 
 
 def interior_tres():
@@ -161,24 +208,37 @@ def interior_tres():
         box(n, tuple(round(v, 4) for v in c), (2 * hx, 0.1, round(length, 4)), HID, (round(math.degrees(a), 3), 0, 0))
 
     # --- Podłogi i rampy -------------------------------------------------
-    span("nose_floor", -0.9, 0.9, -0.86, -0.76, -6.0, -3.93)
-    span("flight_deck", -1.15, 1.15, -1.3, DECK_Y, -3.45, -1.99)
+    span("nose_floor", -0.9, 0.9, -0.86, -0.76, -6.0, -4.0)
+    # Pokład pilotów (cienka płyta: pod nią tunel do nosa) z otworem między
+    # fotelami (TUNNEL_HOLE), przez który schodzi się do tunelu.
+    hx, hz0, hz1 = TUNNEL_HOLE
+    span("flight_deck", -1.15, 1.15, DECK_Y - 0.02, DECK_Y, -3.45, hz0)
+    span("flight_deck_L", -1.15, -hx, DECK_Y - 0.02, DECK_Y, hz0, -1.99)
+    span("flight_deck_R", hx, 1.15, DECK_Y - 0.02, DECK_Y, hz0, -1.99)
     # Z pokładu pilotów na podest: stopień 0.11 + 0.12 m w modelu, tu rampa.
     ramp("flight_deck_ramp", 0.6, -1.99, DECK_Y, -1.49, LANDING_Y)
     span("rear_landing", -1.2, 1.2, -1.3, LANDING_Y, -1.49, -1.05)
+    # Tunel pod pokładem (R42: podłoga y -1.05, ok. 0.66 m do spodu pokładu,
+    # na czworakach), stopień i rampa do nosa przez drzwi grodzi S3.
+    span("tunnel_floor", -0.38, 0.38, TUNNEL_Y - 0.1, TUNNEL_Y, -3.67, -1.99)
+    ramp("tunnel_nose_ramp", 0.32, -4.02, -0.76, -3.52, TUNNEL_Y)
+    for side, sx in (("L", -1), ("R", 1)):
+        span("tunnel_wall_" + side, min(sx * 0.38, sx * 0.5), max(sx * 0.38, sx * 0.5), TUNNEL_Y - 0.1, DECK_Y - 0.02, -3.67, -1.99)
+    span("tunnel_aft_wall", -0.6, 0.6, TUNNEL_Y - 0.1, DECK_Y - 0.13, -1.99, -1.9)
     span("catwalk", -0.16, 0.16, CATWALK_Y - 0.1, CATWALK_Y, -1.13, 1.8)
     span("bombbay_pit_floor", -1.2, 1.2, -1.45, -1.35, -1.05, 1.72)
     span("radio_floor", -1.2, 1.2, RADIO_Y - 0.1, RADIO_Y, 1.72, 3.53)
     # Podłoga części burtowej 0.12 m wyżej niż radia: rampa w drzwiach.
     ramp("radio_waist_ramp", 1.1, 3.53, RADIO_Y, 3.93, WAIST_Y)
     span("waist_floor", -1.1, 1.1, WAIST_Y - 0.1, WAIST_Y, 3.93, WAIST_REAR)
+    # Do ogona: podłoga R71_Tyl_podloga wznosi się do stanowiska (czworaki).
     ramp("tail_floor", 0.4, WAIST_REAR, WAIST_Y - 0.05, 14.57, -0.09)
     span("tail_floor_end", -0.4, 0.4, -0.19, -0.09, 14.57, 15.2)
 
     # --- Sufit i burty (pas, w którym chodzi postać), co 0.5 m ----------
     z = -3.5
-    while z < WAIST_REAR - 1e-6:
-        z1 = min(z + 0.5, WAIST_REAR)
+    while z < TAIL_END - 1e-6:
+        z1 = min(z + 0.5, TAIL_END)
         pa, pb = profile(z), profile(z1)
         top = min(pa[0], pb[0]) - 0.04
         wall = min(min(p[1], p[2], p[3] + 0.1) for p in (pa, pb)) - 0.02
@@ -189,6 +249,21 @@ def interior_tres():
             x0 = sx * wall
             span("wall_%s%s" % (side, tag), min(x0, x0 + sx * 0.1), max(x0, x0 + sx * 0.1), fy - 0.8, top + 0.1, z, z1)
         z = z1
+    # Nos: sufit i burty z przekroju poszycia, czoło przy oszkleniu.
+    z = -6.0
+    while z < -3.93 - 1e-6:
+        z1 = min(z + 0.5, -3.93)
+        top = min(shell_top(z), shell_top(z1)) - 0.04
+        wall = min(shell_half_width_at(z, -0.6), shell_half_width_at(z1, -0.6)) - 0.02
+        tag = ("%+.1f" % z).replace(".", "_")
+        span("nose_ceiling" + tag, -1.1, 1.1, top, top + 0.1, z, z1)
+        for side, sx in (("L", -1), ("R", 1)):
+            span("nose_wall_%s%s" % (side, tag), min(sx * wall, sx * (wall + 0.1)), max(sx * wall, sx * (wall + 0.1)), -0.9, top + 0.1, z, z1)
+        z = z1
+    span("nose_front_wall", -1.0, 1.0, -0.9, 1.0, -6.12, -6.02)
+    # Stół nawigatora (R75 Biurko) i skrzynka sprzętu na prawej burcie.
+    span("navigator_table", -1.07, -0.34, -0.78, -0.07, -4.61, -3.93)
+    span("nose_equipment_case", 0.32, 0.74, -0.78, -0.19, -4.99, -4.1)
 
     # --- Grodzie z drzwiami ---------------------------------------------
     def bulkhead(n, zc, t, door, y0, y1, top=True, sill=True):
@@ -198,11 +273,12 @@ def interior_tres():
             span(n + "_top", -door, door, y1, 1.45, zc - t / 2, zc + t / 2)
         if sill:
             span(n + "_sill", -door, door, -1.45, y0 - 0.02, zc - t / 2, zc + t / 2)
-    span("cockpit_front_wall", -1.2, 1.2, DECK_Y - 0.05, 1.5, -3.55, -3.45)
+    span("cockpit_front_wall", -1.2, 1.2, DECK_Y + 0.05, 1.5, -3.55, -3.45)
     bulkhead("bulkhead_s4", *BULK_S4)
     bulkhead("bulkhead_s5", *BULK_S5)
     bulkhead("bulkhead_radio", *BULK_RADIO, top=False, sill=False)
-    span("waist_rear_wall", -1.2, 1.2, WAIST_Y - 0.1, 1.0, WAIST_REAR, WAIST_REAR + 0.1)
+    # Gródź S3 (nos / tunel, R31_Bulkhead_S3) z niskimi drzwiami (R45_Portal).
+    bulkhead("bulkhead_s3", -3.895, 0.09, 0.34, TUNNEL_Y, -0.01)
 
     # --- Komora bombowa: stojaki z bombami po bokach kładki, słupki przy
     # kładce, liny (uchwyty) na dwóch wysokościach, jak w modelu.
@@ -236,7 +312,7 @@ def interior_tres():
           (0.0, -0.33, -5.42), (-0.4, -0.3, -4.65), (0.0, -0.27, 14.3)]
     st_names = ["pilot", "copilot", "radio", "bombardier", "navigator", "tail"]
     st_titles = ["fotel pilota", "fotel drugiego pilota", "radiooperator",
-                 "bombardier (przejście do nosa)", "nawigator (przejście do nosa)", "strzelec ogonowy (przejście do ogona)"]
+                 "bombardier", "nawigator", "strzelec ogonowy"]
     st_yaw = [0, 0, 180, 0, 140, 180]
     # Strzelcy burtowi (B-17F: okna naprzeciw siebie, plecami do siebie) przy
     # karabinach R75 (rekwizyty R73_Rekwizyt_L/P), schyleni pod niskim sufitem.
@@ -244,21 +320,39 @@ def interior_tres():
     st_names += ["waist_right", "waist_left"]
     st_titles += ["prawy strzelec burtowy", "lewy strzelec burtowy"]
     st_yaw += [-90, 90]
-    # Wejścia: do nosa tunelem pod pokładem pilotów (z podestu przed grodzią),
-    # do ogona z końca części burtowej; radiooperator wstaje w przejście.
+    # Wieżyczki z napędem (PoweredTurret na częściach R75): górna za fotelami
+    # pilotów (strzelec stoi na podeście, głowa w kopule), kulowa pod podłogą
+    # części burtowej (wchodzi się z góry, przy obudowie). Karabin nosowy
+    # i policzkowy (lewy) w nosie, .30 radiooperatora we włazie w dachu radia.
+    st += [(0.0, 0.55, -1.62), (0.0, -1.9, BALL_CENTER[2]), (0.0, round(-0.78 + 0.82, 3), -5.95),
+           (-0.3, round(-0.78 + 0.82, 3), -5.55), (0.0, round(RADIO_Y + 0.875, 3), 2.6)]
+    st_names += ["top_turret", "ball_turret", "nose_gun", "cheek_gun", "radio_gun"]
+    st_titles += ["wieżyczka górna", "wieżyczka kulowa (wejście z góry)", "karabin nosowy",
+                  "karabin policzkowy", "karabin .30 we włazie radia"]
+    st_yaw += [0, 0, 0, 60, 180]
+    # Wejścia: wszędzie dochodzi się samemu (tunel do nosa, czworaki do ogona);
+    # osobny punkt mają tylko stanowiska, z których się wstaje gdzie indziej:
+    # radiooperator (przejście), wieżyczka górna (podest) i kulowa (nad nią).
     stand = 0.875 - 0.25  # środek kapsuły nad podłogą minus podniesienie przy wstawaniu
     access = [(NAN, 0, 0), (NAN, 0, 0), (0.0, round(RADIO_Y + stand, 3), 2.17),
-              (0.3, round(LANDING_Y + stand + 0.02, 3), -1.33), (-0.3, round(LANDING_Y + stand + 0.02, 3), -1.33),
-              (0.0, round(WAIST_Y + stand + 0.03, 3), 8.45), (NAN, 0, 0), (NAN, 0, 0)]
+              (NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0),
+              (0.0, round(LANDING_Y + stand, 3), -1.3), (0.0, round(WAIST_Y + stand, 3), 5.15),
+              (NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0)]
     # Karabiny (FlexibleGun) w miejscu rekwizytów R75 (czop i kierunek
     # zmierzone na b17f_fuselage.glb; rekwizyty chowa AircraftNode):
     # nazwa, czop, kierunek spoczynkowy, (yaw-, yaw+, pitch-, pitch+),
     # stanowisko, odstęp luf, słupek, wylot skrzynki amunicji, długość [m].
-    # Nos i policzek (R69/R70) zastępuje FlexibleGun.replace_props. Karabin
-    # .30 radiooperatora: R75 nie ma włazu w dachu radia (HIST-TODO).
+    # Nos (R69 Prop) i policzek (R70) na gnieździe w oszkleniu; .30 radia
+    # na wsporniku we włazie dachu (R75 nie ma włazu: dorabia go AircraftNode).
     guns = [("WaistGunR",) + WAIST_GUN_R + ((-60, 60, -45, 55), "waist_right", 0.0, 0.0, (NAN, 0, 0), 1.45),
             ("WaistGunL",) + WAIST_GUN_L + ((-60, 60, -45, 55), "waist_left", 0.0, 0.0, (NAN, 0, 0), 1.45),
-            ("TailGuns", TAIL_GUNS[0], TAIL_GUNS[1], (-30, 30, -25, 30), "tail", 0.236, 0.0, (NAN, 0, 0), 1.45)]
+            ("TailGuns", TAIL_GUNS[0], TAIL_GUNS[1], (-30, 30, -25, 30), "tail", 0.236, 0.0, (NAN, 0, 0), 1.45),
+            ("NoseGun",) + NOSE_GUN + ((-25, 25, -30, 20), "nose_gun", 0.0, 0.0, (NAN, 0, 0), 1.45),
+            ("CheekGun",) + CHEEK_GUN + ((-35, 35, -30, 30), "cheek_gun", 0.0, 0.0, (NAN, 0, 0), 1.45),
+            ("RadioGun",) + RADIO_GUN + ((-45, 45, -25, 50), "radio_gun", 0.0, 0.0, (NAN, 0, 0), 1.0)]
+    # Strefa wspinania: otwór w pokładzie pilotów nad tunelem do nosa.
+    climbs = [((0.0, round(0.5 * (TUNNEL_Y - 0.1 + DECK_Y + 0.12), 3), round(0.5 * (hz0 + hz1), 3)),
+               (round(2 * hx, 3), round(DECK_Y + 0.12 - TUNNEL_Y + 0.1, 3), round(hz1 - hz0, 3)))]
     spawn = (0.0, 0.4, 6.0)
     lights = [-5.0, -2.8, 0.3, 5.0, 7.5, 12.0]
 
@@ -299,6 +393,8 @@ gun_twin_spacing = {arr([g[5] for g in guns])}
 gun_post_len = {arr([g[6] for g in guns])}
 gun_feed_points = {pv3([g[7] for g in guns])}
 gun_length_m = {arr([g[8] for g in guns])}
+climb_centers = {pv3([c for c, _ in climbs])}
+climb_sizes = {pv3([sz for _, sz in climbs])}
 spawn_position = {v3(spawn)}
 fuselage_model_path = "{FUSELAGE_MODEL}"
 radio_model_path = "{RADIO_MODEL}"
@@ -306,7 +402,7 @@ bombbay_model_path = "{BOMBBAY_MODEL}"
 light_z = PackedFloat32Array({", ".join(fmt(z) for z in lights)})
 exterior_center = Vector3(0, 0, 4.5)
 exterior_size = Vector3(2.5, 2.8, 23.2)
-source = "Wnętrze R75: kadłub ze stanowiskami z modelu użytkownika (FuselageModel); tu kolizje zmierzone na modelu, uchwyty, stanowiska i wejścia. Komora bombowa krótsza niż w modelu Rev7 (2.77 m między grodziami): bomby skrócone (HIST-TODO). Część burtowa ma ok. 1.5 m wysokości: postać się schyla."
+source = "Wnętrze R75: kadłub ze stanowiskami z modelu użytkownika (FuselageModel); tu kolizje zmierzone na modelu, uchwyty, stanowiska i wejścia. Komora bombowa krótsza niż w modelu Rev7 (2.77 m między grodziami): bomby skrócone (HIST-TODO). Część burtowa ma ok. 1.5 m wysokości: postać się schyla; do nosa tunelem pod pokładem pilotów i do ogona na czworakach."
 '''
 
 

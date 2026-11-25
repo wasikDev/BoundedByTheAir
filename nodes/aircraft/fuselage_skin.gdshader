@@ -23,6 +23,10 @@ uniform float bay_y_max = -1.0;
 uniform float bay_z_front = -1.05;
 uniform float bay_z_rear = 1.72;
 
+// Właz w dachu (radio B-17F, karabin .30): (półszerokość, z przód, z tył,
+// y od którego wycinać); x <= 0 = brak.
+uniform vec4 hatch_cut = vec4(0.0);
+
 // Uszkodzenia poszycia (DamageView, docs/AIRFRAME.md §6), jak w
 // exterior_cutaway.gdshader: punkty w układzie TEJ siatki (VERTEX).
 const int MAX_HOLES = 48;
@@ -45,6 +49,10 @@ void vertex() {
 void fragment() {
 	if (bay_open > 0.5 && abs(hull_pos.x) < bay_half_x && hull_pos.y < bay_y_max
 			&& hull_pos.z > bay_z_front && hull_pos.z < bay_z_rear) {
+		discard;
+	}
+	if (hatch_cut.x > 0.0 && abs(hull_pos.x) < hatch_cut.x && hull_pos.z > hatch_cut.y
+			&& hull_pos.z < hatch_cut.z && hull_pos.y > hatch_cut.w) {
 		discard;
 	}
 	// VIEW: od fragmentu do kamery. Kamera po stronie zewnętrznej = widok z zewnątrz.

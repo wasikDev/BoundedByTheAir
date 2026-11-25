@@ -30,6 +30,10 @@ enum BoxKind { STRUCTURE, CATWALK, HANDHOLD, SEAT, GLASS, HIDDEN, PADDING, WOOD,
 ## Gdzie trzeba stanąć, żeby zająć stanowisko (np. właz do nosa); pusta
 ## tablica albo NAN.x = sama pozycja stanowiska. Tam też się wstaje.
 @export var station_access: PackedVector3Array = PackedVector3Array()
+## Strefy wspinania (otwór w pokładzie z drabinką, stopnie): środek
+## i rozmiar prostopadłościanu. W środku postać nie spada, W/S = góra/dół.
+@export var climb_centers: PackedVector3Array = PackedVector3Array()
+@export var climb_sizes: PackedVector3Array = PackedVector3Array()
 ## Karabiny ruchome .50 (FlexibleGun): nazwa węzła, czop mocowania,
 ## kierunek spoczynkowy, ograniczenia (yaw min, yaw max, pitch min,
 ## pitch max w stopniach), stanowisko obsługi ("" = nieobsadzany), odstęp
@@ -157,6 +161,15 @@ func access_point(i: int) -> Vector3:
 	if i < station_access.size() and not is_nan(station_access[i].x):
 		return station_access[i]
 	return station_positions[i]
+
+
+func in_climb_zone(p: Vector3) -> bool:
+	for i: int in mini(climb_centers.size(), climb_sizes.size()):
+		var d: Vector3 = (p - climb_centers[i]).abs()
+		var h: Vector3 = 0.5 * climb_sizes[i]
+		if d.x <= h.x and d.y <= h.y and d.z <= h.z:
+			return true
+	return false
 
 
 func station_title(i: int) -> String:
