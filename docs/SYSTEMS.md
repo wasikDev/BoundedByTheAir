@@ -427,5 +427,6 @@ konkretne awarie do testów co-op.
 - Przelew: pompa elektryczna (~14 gal/min) i ręczna (wolniej), zawory „z”/„do” dla każdego zbiornika, zawór nadmiarowy. Zbiornik pełny nie przyjmuje więcej (odpowietrzenie przelewowe).
 - Sprzężenie z silnikiem: `FlightModel` odbiera paliwo z gaźnika według rzeczywistego zużycia; brak dostawy płynnie dławi moc (`fuel_supply`), pusty gaźnik gasi silnik. Stary model przelewu w `MassModel` jest pomijany, gdy samolot ma instalację paliwową.
 - Kokpit: 4 manometry paliwa (`fuel_psi/<i>`), paliwomierz z przełącznikiem zbiornika (`fuel_qty_gal`, działa tylko z zasilaniem), przełączniki boosterów, zaworów odcinających, prądnic, akumulatorów i przetwornicy. Rozmieszczenie poglądowe (HIST-TODO jak cała tablica).
+- Częstotliwości (budżet CPU z `tests/perf/test_fdm_perf.gd`): sieć paliwa 30 Hz, sieć DC 20 Hz (regulator napięcia ma wzmocnienie ograniczone tak, żeby był stabilny przy każdym kroku), czujniki co krok FDM. Instalacje kosztują ok. 40% kroku FDM samolotu.
 - Przełączniki kokpitu piszą wprost do `SystemControls` samolotu; replikacja tych wartości w sieci to zadanie na S8.
 - HIST-TODO: rozkład i pojemności zbiorników F, prawdziwy schemat crossfeed (w danych jest przelew przez wspólny kolektor), ciśnienia nominalne pomp.

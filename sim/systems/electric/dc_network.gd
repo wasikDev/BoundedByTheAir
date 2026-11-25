@@ -17,6 +17,7 @@ var loads: Array[DcLoad] = []
 var links: Array[DcLink] = []
 
 var _index: Dictionary = {}
+var _drive_keys: Array[StringName] = []
 var _accum: float = 0.0
 
 
@@ -38,6 +39,7 @@ func _init(p_data: DcNetworkData) -> void:
 		ld.bus_i = int(bus_index[l.bus])
 		loads.append(ld)
 		_index[l.id] = ld
+		_drive_keys.append(StringName("%s/%s" % [id, l.id]))
 	for k: DcLinkData in p_data.links:
 		var lk: DcLink = DcLink.new(k)
 		lk.from_i = int(bus_index[k.from])
@@ -89,8 +91,9 @@ func step(dt: float, env: SystemEnv, controls: SystemControls) -> void:
 			b[s.bus_i] += s.emf * g
 	for l: DcLoad in loads:
 		l.update_state(buses[l.bus_i].voltage, controls)
-		a[l.bus_i * n + l.bus_i] += l.conductance()
-		b[l.bus_i] += l.injection()
+		if l._g != 0.0:
+			a[l.bus_i * n + l.bus_i] += l._g
+			b[l.bus_i] += l._i_src
 	for k: DcLink in links:
 		k.update_state(controls)
 		var g: float = k.conductance()
@@ -104,12 +107,16 @@ func step(dt: float, env: SystemEnv, controls: SystemControls) -> void:
 		buses[i].voltage = v[i]
 	for s: DcSource in sources:
 		s.after_solve(v[s.bus_i], dt, env, controls)
-	for l: DcLoad in loads:
+	for li: int in loads.size():
+		var l: DcLoad = loads[li]
+		if l.is_idle():
+			env.drives[_drive_keys[li]] = 0.0
+			continue
 		l.after_solve(v[l.bus_i], dt)
 		if l.d.kind == DcLoadData.Kind.MOTOR:
-			env.drives[StringName("%s/%s" % [id, l.id])] = l.speed
+			env.drives[_drive_keys[li]] = l.speed
 		else:
-			env.drives[StringName("%s/%s" % [id, l.id])] = 1.0 if l.connected and l.current > 0.1 else 0.0
+			env.drives[_drive_keys[li]] = 1.0 if l.connected and l.current > 0.1 else 0.0
 	for k: DcLink in links:
 		k.after_solve(v[k.from_i], v[k.to_i], dt)
 

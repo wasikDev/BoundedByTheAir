@@ -35,7 +35,8 @@ func nominal_r() -> float:
 
 
 func update_state(v_prev: float, controls: SystemControls) -> void:
-	connected = controls.is_on(d.control, d.default_on) and not has_fault(SystemFault.Kind.OPEN) \
+	var faulty: bool = not faults.is_empty()
+	connected = controls.is_on(d.control, d.default_on) and not (faulty and has_fault(SystemFault.Kind.OPEN)) \
 		and (protection == null or not protection.blown)
 	_g = 0.0
 	_i_src = 0.0
@@ -54,13 +55,13 @@ func update_state(v_prev: float, controls: SystemControls) -> void:
 				r = v * v / maxf(d.power_w, 1e-3)
 		DcLoadData.Kind.MOTOR:
 			r = d.nominal_v / d.stall_a
-	if has_fault(SystemFault.Kind.SHORT):
+	if faulty and has_fault(SystemFault.Kind.SHORT):
 		r = fault_value(SystemFault.Kind.SHORT, 0.05)
 	if is_inf(r):
 		return
 	r += d.wire_r_ohm
 	_g = 1.0 / r
-	if d.kind == DcLoadData.Kind.MOTOR and not has_fault(SystemFault.Kind.SHORT):
+	if d.kind == DcLoadData.Kind.MOTOR and not (faulty and has_fault(SystemFault.Kind.SHORT)):
 		_i_src = back_emf() * _g
 
 
@@ -78,13 +79,23 @@ func injection() -> float:
 	return _i_src
 
 
+## Odłączony, nieruchomy i chłodny odbiornik: krok po rozwiązaniu nic nie
+## zmienia (szybka ścieżka dla wyłączonych obwodów).
+func is_idle() -> bool:
+	if connected or speed > 0.0 or (protection != null and protection.heat > 0.0):
+		return false
+	voltage = 0.0
+	current = 0.0
+	return true
+
+
 func after_solve(v_bus: float, dt: float) -> void:
 	voltage = v_bus if connected else 0.0
 	current = v_bus * _g - _i_src
 	if protection != null:
 		protection.step(current, dt)
 	if d.kind == DcLoadData.Kind.MOTOR:
-		if has_fault(SystemFault.Kind.SEIZED):
+		if not faults.is_empty() and has_fault(SystemFault.Kind.SEIZED):
 			speed = 0.0
 			return
 		# Moment ∝ prąd; obciążenie ∝ load_factor × prąd pracy.

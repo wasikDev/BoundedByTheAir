@@ -73,6 +73,7 @@ func test_shutoff_valve_does_not_move_without_power() -> void:
 	fm.reset_level(3000.0, 75.0)
 	run(fm, 1.0)
 	(fm.systems.element(&"elec/fuel_shutoff_1") as DcLoad).add_fault(SystemFault.make(SystemFault.Kind.OPEN))
+	run(fm, 0.2)  # instalacja elektryczna liczy się co 50 ms
 	fm.systems.controls.set_value(&"fuel/shutoff_1", 0.0)
 	run(fm, 6.0)
 	assert_float(fuel(fm).link(&"shutoff_1").open).is_equal(1.0)
