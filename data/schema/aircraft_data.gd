@@ -39,6 +39,11 @@ extends SimData
 ## Instalacje pokładowe (docs/SYSTEMS.md). Puste = model uproszczony
 ## (wskaźniki liczone wprost w FlightInstruments).
 @export var systems: SystemsData
+## Płatowiec do uszkodzeń: poszycie, dźwigary, linki sterów, klapy
+## (docs/AIRFRAME.md). Pusty = sterowanie sztywne, bez uszkodzeń.
+@export var airframe: AirframeData
+## Awionika: Pitot/statyka, żyroskopy, mechanizmy tarcz (docs/AIRFRAME.md).
+@export var avionics: AvionicsData
 @export_group("Grafika")
 ## Model zewnętrzny (glTF). Pusty = bryły zastępcze z danych FDM.
 @export var exterior_model: PackedScene
@@ -101,6 +106,10 @@ func validate() -> PackedStringArray:
 		errors.append_array(cockpit.validate())
 	if systems != null:
 		errors.append_array(systems.validate())
+	if airframe != null:
+		errors.append_array(airframe.validate())
+	if avionics != null:
+		errors.append_array(avionics.validate())
 	if cockpit != null:
 		var known: Dictionary = systems.control_ids() if systems != null else {}
 		for b: String in cockpit.system_bindings():

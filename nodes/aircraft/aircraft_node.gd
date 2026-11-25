@@ -40,6 +40,8 @@ var radio_room: RadioRoom
 var bomb_bay: BombBay
 ## Karabiny ruchome .50 (burty, policzki, ogon) z danych wnętrza.
 var guns: Array[FlexibleGun] = []
+## Grafika uszkodzeń płatowca i tarcz (docs/AIRFRAME.md §6).
+var damage_view: DamageView
 var _crew_keys: Array[int] = []
 ## Oko kamery gracza w układzie samolotu (ustawia PlayerCrewController);
 ## NAN = brak widoku z wnętrza (np. widok z zewnątrz).
@@ -110,6 +112,11 @@ func _ready() -> void:
 				visual.add_child(bomb_bay)
 				bomb_bay.build(bay_path)
 				bomb_bay.set_exterior(visual.get_node_or_null("Exterior/Model"))
+		if fm.airframe != null:
+			damage_view = DamageView.new()
+			damage_view.name = "DamageView"
+			visual.add_child(damage_view)
+			damage_view.setup(self, visual, _interior_visual)
 	_apply_transform()
 	reset_physics_interpolation()
 

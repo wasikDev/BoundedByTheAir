@@ -35,6 +35,16 @@ uniform float bay_y_max = -1.1;
 uniform float bay_z_front = -1.46;
 uniform float bay_z_rear = 2.45;
 
+// Uszkodzenia poszycia (nodes/damage/skin_damage_view.gd, docs/AIRFRAME.md §6):
+// punkty w układzie TEJ siatki. holes: xyz środek, w promień [m];
+// hole_n: xyz normalna, w rodzaj (0 pocisk, 1 HE/zapalający - osmalenie);
+// hole_s: x ziarno, y wylot (płatki na zewnątrz).
+const int MAX_HOLES = 48;
+uniform int hole_count = 0;
+uniform vec4 holes[MAX_HOLES];
+uniform vec4 hole_n[MAX_HOLES];
+uniform vec4 hole_s[MAX_HOLES];
+
 varying vec3 local_pos;
 
 void vertex() {
@@ -69,7 +79,48 @@ void fragment() {
 			&& local_pos.z > bay_z_front && local_pos.z < bay_z_rear) {
 		discard;
 	}
-	ALBEDO = albedo.rgb;
-	METALLIC = metallic;
-	ROUGHNESS = roughness;
+	vec3 col = albedo.rgb;
+	float met = metallic;
+	float rough = roughness;
+	for (int i = 0; i < hole_count; i++) {
+		vec3 d = local_pos - holes[i].xyz;
+		vec3 n = hole_n[i].xyz;
+		float dn = dot(d, n);
+		float r = holes[i].w;
+		if (abs(dn) > max(r * 2.5, 0.06)) {
+			continue;
+		}
+		vec3 dp = d - dn * n;
+		float len = length(dp);
+		if (len > r * 4.0) {
+			continue;
+		}
+		vec3 t1 = normalize(cross(n, abs(n.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+		vec3 t2 = cross(n, t1);
+		float a = atan(dot(dp, t2), dot(dp, t1));
+		float s = hole_s[i].x;
+		float jag = 0.75 + 0.15 * sin(5.0 * a + s) + 0.1 * sin(11.0 * a + 2.3 * s) + 0.06 * sin(23.0 * a + 4.1 * s);
+		float rj = r * jag;
+		if (len < rj) {
+			discard;
+		}
+		// Płatki (wylot) i goła krawędź blachy, dalej zdarta farba.
+		float petal = hole_s[i].y > 0.5 ? max(0.0, sin(7.0 * a + s * 3.0)) * 0.6 : 0.0;
+		if (len < rj * (1.4 + petal)) {
+			col = mix(vec3(0.85, 0.85, 0.83), vec3(0.35, 0.35, 0.34), (len - rj) / (rj * (0.4 + petal)));
+			met = 0.95;
+			rough = 0.3;
+		} else if (len < rj * 2.1) {
+			col = mix(col, vec3(0.75, 0.76, 0.74), 0.6 * (1.0 - (len - rj * 1.4) / (rj * 0.7)));
+		}
+		// Osmalenie od wybuchu / pocisku zapalającego.
+		if (hole_n[i].w > 0.5) {
+			float k = 1.0 - smoothstep(rj, r * 4.0, len * (0.85 + 0.15 * sin(a * 6.0 + s)));
+			col *= 1.0 - 0.85 * k;
+			rough = mix(rough, 0.95, k);
+		}
+	}
+	ALBEDO = col;
+	METALLIC = met;
+	ROUGHNESS = rough;
 }
