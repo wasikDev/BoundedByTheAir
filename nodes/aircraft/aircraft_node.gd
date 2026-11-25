@@ -29,7 +29,7 @@ const R75_TOP_TURRET: Dictionary = {
 	"center": Vector3(0.0, 1.56, -1.76), "rest": Vector3(0.0, 0.0, 1.0), "pitch": Vector2(-4.0, 85.0),
 	"az": ["R71_Gorna_obwod", "R71_Gorna_szyby", "R72_Gorna_plaskie_ramy", "R72_Gorna_nity", "R71_Gorna_boki",
 			"R71_Gorna_szczyt", "R71_Gorna_Det_"],
-	"el": ["R71_Gorna_Celownik_", "R71_Gorna_L_Prop_", "R71_Gorna_P_Prop_"], "eye": Vector3(0.0, 0.16, 0.4),
+	"el": ["R71_Gorna_Celownik_", "R71_Gorna_L_Prop_", "R71_Gorna_P_Prop_"], "eye": Vector3(0.0, 0.1, 0.12),
 	"hide": []}
 ## Węzły karabinów-rekwizytów w wieżyczkach (zastępowane mg50_detail).
 const R75_TURRET_GUN_NODES: PackedStringArray = ["R71_Gorna_L", "R71_Gorna_P", "R71_Dolna_L", "R71_Dolna_P"]

@@ -34,6 +34,8 @@ const EYE_BEHIND_RING: float = 0.3
 const MOUNT_PINTLE: int = 0
 const MOUNT_SOCKET: int = 1
 const MOUNT_CROSSBAR: int = 2
+## Ile głowa strzelca przesuwa się za celownikiem (x: bok, y: pion, z: wzdłuż).
+const HEAD_SHIFT: Vector3 = Vector3(0.06, 0.1, 0.08)
 
 ## Ograniczenia: x = min, y = max [rad] (yaw + w lewo, pitch + w górę).
 var yaw_limits: Vector2 = Vector2(-0.8, 0.8)
@@ -195,8 +197,14 @@ func muzzle_positions() -> PackedVector3Array:
 
 ## Gdzie jest oko strzelca, który celuje przez pierścień (układ rodzica):
 ## kamera obsadzonego stanowiska patrzy wzdłuż linii celownika.
+## Głowa strzelca nie jeździ z karabinem po całym łuku (przy ogonie i nosie
+## wychodziłaby przez oszklenie): oko idzie za celownikiem najwyżej o
+## HEAD_SHIFT (w bok, w pionie, wzdłuż) od położenia przy karabinie w spoczynku.
 func sight_eye_point() -> Vector3:
-	return _to_parent(_ring_pos + Vector3(0.0, 0.0, EYE_BEHIND_RING))
+	var rest: Vector3 = _ring_pos + Vector3(0.0, 0.0, EYE_BEHIND_RING)
+	var on_line: Vector3 = Basis(Vector3.UP, yaw) * (Basis(Vector3.RIGHT, pitch) * rest)
+	var d: Vector3 = (on_line - rest).clamp(-HEAD_SHIFT, HEAD_SHIFT)
+	return transform * (rest + d)
 
 
 func _to_parent(cradle_local: Vector3) -> Vector3:

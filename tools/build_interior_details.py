@@ -39,7 +39,7 @@ NOSE_Y, DECK_Y, LANDING_Y, RADIO_Y, WAIST_Y = -0.78, -0.37, -0.6, -0.62, -0.5
 WAIST_REAR = 8.8
 # Wieżyczka górna (AircraftNode.R75_TOP_TURRET): środek obrotu, lufy w spoczynku do tyłu.
 TOP_CENTER = np.array([0.0, 1.56, -1.76])
-TOP_EYE = np.array([0.0, 0.16, 0.4])
+TOP_EYE = np.array([0.0, 0.1, 0.12])
 
 # materiał: (kolor sRGB, metal, chropowatość, emisja); w glTF zapis liniowy.
 MATS = {
@@ -473,7 +473,6 @@ on_wall(jack_box, 13.5, floor_tail(13.5) + 0.45, -1, 0.02)
 for side in (-1, 1):
     cable_run(1.85, 14.2, side * 22, (-0.03, -0.01, 0.01, 0.03), 0.003, "wire", 0.05, clip_mat="black")
     cable_run(1.85, 12.5, side * 58, (-0.018, 0.0, 0.018), 0.008, "cable", 0.035, box_every=1.7)
-    cable_run(-1.95, -1.2, side * 40, (-0.012, 0.012), 0.008, "cable", 0.04, oy=0.4)
     # komora bombowa: wiązka i przewody hydrauliki/paliwa wysoko na burtach
     # (zdjęcie 02), nad wspornikami bomb
     cable_run(-1.0, 1.7, side * 52, (-0.018, 0.0, 0.018), 0.008, "cable", 0.035, box_every=1.3)
@@ -498,6 +497,54 @@ for z, y_reg, side in REGULATORS:
     y1 = y_reg - 0.08
     ys = np.linspace(y0, y1, max(2, int((y1 - y0) / 0.08) + 1))
     wall_path([(zb, y) for y in ys], side, 0.007, "alu", 0.035, bands="hose", band_every=10.0)
+
+
+# --- nos: celownik Norden M-9 i przegroda do kokpitu ---------------------------
+# Celownik przed fotelem bombardiera (fotel z -5.42), pod karabinem nosowym:
+# kolumna z podłogi, stabilizator (autopilot) i na nim głowica celownika
+# z okularem skierowanym ku bombardierowi, pokrętła prędkości i znoszenia
+# po prawej, dźwignie sprzęgła po lewej.
+NX, NZ = 0.05, -5.98
+nor = Kit("Det", np.eye(4))
+nor.box((NX, NOSE_Y + 0.01, NZ), (0.22, 0.02, 0.22), "od")                         # podstawa
+nor.cyl((NX, NOSE_Y + 0.02, NZ), (NX, -0.44, NZ), 0.045, "od")                     # kolumna
+nor.box((NX, -0.43, NZ), (0.2, 0.02, 0.2), "steel")                               # płyta montażowa
+nor.box((NX, -0.36, NZ + 0.01), (0.26, 0.12, 0.32), "black")                      # stabilizator
+nor.box((NX + 0.135, -0.36, NZ + 0.05), (0.01, 0.08, 0.16), "alu")                 # pokrywa serwa
+nor.cyl((NX - 0.1, -0.3, NZ + 0.12), (NX - 0.1, -0.3, NZ + 0.2), 0.03, "black")    # silnik żyroskopu
+nor.box((NX, -0.295, NZ), (0.12, 0.01, 0.12), "steel")                             # obrotnica
+nor.box((NX, -0.21, NZ - 0.01), (0.15, 0.16, 0.2), "black")                        # głowica
+nor.box((NX, -0.21, NZ - 0.112), (0.12, 0.12, 0.004), "alu")                       # przednia pokrywa
+nor.cyl((NX, -0.25, NZ - 0.12), (NX, -0.25, NZ - 0.15), 0.025, "steel")            # okno pryzmatu
+nor.disc((NX, -0.25, NZ - 0.15), 0.02, 0.002, "lens")
+eye0 = np.array((NX, -0.16, NZ + 0.07))
+eye1 = np.array((NX, -0.09, NZ + 0.16))
+nor.cyl(eye0, eye1, 0.017, "black")                                                # okular
+nor.cyl(eye1, eye1 + (0, 0.012, 0.016), 0.026, "black")                            # muszla gumowa
+for k, (dy, dz) in enumerate(((-0.17, -0.04), (-0.24, 0.02), (-0.36, -0.05))):
+    # pokrętła: prędkość, znoszenie, kurs (prawa strona)
+    nor.cyl((NX + 0.075, dy, NZ + dz), (NX + 0.11, dy, NZ + dz), 0.008, "steel")
+    nor.cyl((NX + 0.11, dy, NZ + dz), (NX + 0.135, dy, NZ + dz), 0.028 - 0.004 * k, "black")
+for k, dz in enumerate((-0.03, 0.05)):
+    # dźwignie sprzęgła i przełącznik celowania (lewa strona)
+    nor.cyl((NX - 0.075, -0.2, NZ + dz), (NX - 0.12, -0.14, NZ + dz + 0.02), 0.006, "steel")
+    nor.sphere((NX - 0.12, -0.14, NZ + dz + 0.02), 0.013, "red" if k == 0 else "black")
+nor.box((NX - 0.08, -0.25, NZ + 0.06), (0.008, 0.05, 0.07), "ivory")               # tabliczka
+nor.cyl((NX + 0.11, -0.38, NZ + 0.17), (NX + 0.2, -0.75, NZ + 0.25), 0.008, "cable")  # przewód do PDI
+
+
+# Przegroda nosa (z -3.96): domyka szczelinę między grodzią / osłoną tablicy
+# a dachem nosa, przez którą z nosa było widać kokpit.
+BZ = -3.965
+top = skin_hit((0.0, 0.3, BZ), (0.0, 1.0, 0.0))[0][1]
+ys = list(np.arange(0.55, top, 0.02)) + [top]
+cap = Kit("Det", np.eye(4))
+for y0, y1 in zip(ys[:-1], ys[1:]):
+    ws = [h[0][0] for h in (skin_hit((0.0, y, BZ), (1.0, 0.0, 0.0)) for y in (y0, y1)) if h is not None]
+    if not ws:
+        continue
+    w = max(ws) + 0.01
+    cap.box((0.0, 0.5 * (y0 + y1), BZ), (2.0 * w, y1 - y0 + 0.002, 0.012), "od")
 
 
 # --- wieżyczka górna (układ lokalny: -Z = lufy, środek obrotu w (0,0,0)) -------

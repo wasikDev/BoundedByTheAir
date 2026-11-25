@@ -142,8 +142,10 @@ for k, (n, t, src, col) in enumerate([("gear_down", "DOWN", "gear_down_lamp", (0
     inst(n, t, src, px, py, style=LAMP, r=0.01, color=col, z=pz)
 # Panel gaśnic pod dachem (tarcze modelu zwrócone do tyłu).
 OVER = dict(facing=(0, 0, 1))
-G("fat", "FREE AIR °C", "fat_c", -0.232, 2.74, 0.069, mz=-1.175, lo=-50, hi=50, labels=(-50, -25, 0, 25, 50), **OVER)
-G("suction", "SUCTION", "suction_inhg", 0.232, 2.74, 0.069, mz=-1.175, lo=0, hi=10, labels=(0, 5, 10), red=5.5, **OVER)
+# W kadłubie R75 panel jest obniżony pod dach (CockpitModel.OVERHEAD_DROP_M).
+OVER_Y = 2.74 - 0.27 / MS
+G("fat", "FREE AIR °C", "fat_c", -0.232, OVER_Y, 0.069, mz=-1.175, lo=-50, hi=50, labels=(-50, -25, 0, 25, 50), **OVER)
+G("suction", "SUCTION", "suction_inhg", 0.232, OVER_Y, 0.069, mz=-1.175, lo=0, hi=10, labels=(0, 5, 10), red=5.5, **OVER)
 
 # --- Stanowisko nawigatora (nos, model użytkownika B-17F Rev29) --------
 # Żywe tarcze nakładane na namalowane tarcze tablic bocznych modelu nosa

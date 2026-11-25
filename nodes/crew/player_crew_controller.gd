@@ -37,6 +37,8 @@ var _radio_active: int = -1
 const DRAG_SENS: float = 0.004
 ## Przybliżenie (trzymany C): zawężone pole widzenia do czytania zegarów.
 const ZOOM_FOV: float = 32.0
+## Odstęp oka od poszycia (płaszczyzna bliska kamery i grubość poszycia).
+const EYE_SKIN_MARGIN: float = 0.08
 var _base_fov: float = 75.0
 
 
@@ -282,6 +284,19 @@ func _sync_controls_from_aircraft() -> void:
 	pilot_controls.copy_from(c)
 
 
+## Oko przy zwężającej się burcie: zostaje w kadłubie (siatka szerokości
+## poszycia z danych wnętrza), nawet gdy kapsuła dosięga ściany kolizji.
+func _keep_in_hull(p: Vector3) -> Vector3:
+	var interior: InteriorData = aircraft.aircraft_data.interior if aircraft != null else null
+	if interior == null:
+		return p
+	var hw: float = interior.skin_half_width(p.z, p.y + 0.06)
+	if hw > 0.0:
+		var lim: float = maxf(hw - EYE_SKIN_MARGIN, 0.0)
+		p.x = clampf(p.x, -lim, lim)
+	return p
+
+
 func _process(dt: float) -> void:
 	if crew == null or camera == null:
 		return
@@ -295,7 +310,7 @@ func _process(dt: float) -> void:
 	camera.fov = lerpf(camera.fov, ZOOM_FOV if zoom else _base_fov, minf(1.0, 12.0 * dt))
 	var eye: Transform3D = crew.get_global_transform_interpolated()
 	var local: Transform3D = crew.eye_transform()
-	local.origin = eye.origin + Vector3(0.0, crew.eye_height(), 0.0)
+	local.origin = _keep_in_hull(eye.origin + Vector3(0.0, crew.eye_height(), 0.0))
 	# Przy broni oko jest za celownikiem (linia celowania), a kamera patrzy
 	# wzdłuż luf: środek ekranu = gdzie lecą pociski (wieżyczka z napędem
 	# nadąża za myszą z opóźnieniem, widok razem z nią).
