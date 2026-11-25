@@ -16,6 +16,10 @@ signal stepped
 @export var is_player_aircraft: bool = true
 @export var build_visuals: bool = true
 
+## Karabiny-rekwizyty w modelu nosa użytkownika (NoseModel), zastępowane
+## ruchomymi FlexibleGun.
+const NOSE_GUN_PROPS: PackedStringArray = ["MG50_Port_Prop", "MG50_Starboard_Prop"]
+
 var fm: FlightModel
 var autopilot: TestAutopilot = TestAutopilot.new()
 var autopilot_engaged: bool = true
@@ -34,6 +38,8 @@ var cockpit: Cockpit
 ## Pomieszczenie radiooperatora z radiostacją (model użytkownika), jeśli jest.
 var radio_room: RadioRoom
 var bomb_bay: BombBay
+## Karabiny ruchome .50 (burty, policzki, ogon) z danych wnętrza.
+var guns: Array[FlexibleGun] = []
 var _crew_keys: Array[int] = []
 ## Oko kamery gracza w układzie samolotu (ustawia PlayerCrewController);
 ## NAN = brak widoku z wnętrza (np. widok z zewnątrz).
@@ -66,6 +72,7 @@ func _ready() -> void:
 		if aircraft_data.interior != null:
 			InteriorBuilder.build_visual(aircraft_data.interior, visual)
 			_interior_visual = visual.get_node("Interior") as Node3D
+			guns = FlexibleGun.build_all(aircraft_data.interior, _interior_visual)
 			if aircraft_data.cockpit != null:
 				cockpit = Cockpit.new()
 				cockpit.build(aircraft_data.cockpit, aircraft_data.interior)
@@ -77,6 +84,10 @@ func _ready() -> void:
 						if top != null:
 							nose.hide_in_nose.append(top)
 						nose.show_in_nose.append(NavigatorStation.build(_interior_visual, aircraft_data.interior, aircraft_data.cockpit, true))
+						# Karabiny boczne nosa z modelu: ruchome FlexibleGun w tym samym miejscu.
+						for g: FlexibleGun in FlexibleGun.replace_props(nose.model, _interior_visual, NOSE_GUN_PROPS):
+							guns.append(g)
+							nose.show_in_nose.append(g)
 					else:
 						NavigatorStation.build(_interior_visual, aircraft_data.interior, aircraft_data.cockpit)
 				var model: Node = visual.get_node_or_null("Exterior/Model")
@@ -87,6 +98,10 @@ func _ready() -> void:
 				radio_room = RadioRoom.new()
 				_interior_visual.add_child(radio_room)
 				radio_room.build(radio_path)
+				# B-17F: właz w dachu radia otwarty, z karabinem .30 (bez szyby).
+				var hatch: Node = radio_room.find_child("HatchGlass", true, false)
+				if hatch != null and _has_gun(&"RadioGun"):
+					(hatch as Node3D).visible = false
 			var bay_path: String = aircraft_data.interior.bombbay_model_path
 			if bay_path != "" and ResourceLoader.exists(bay_path):
 				# Pod "Visual", nie pod wnętrzem: drzwi widać też z zewnątrz.
@@ -124,11 +139,45 @@ func _process(dt: float) -> void:
 		radio_room.update_view(dt)
 	if bomb_bay != null:
 		bomb_bay.update_view(dt)
+	_update_guns(dt)
 	for i: int in mini(propellers.size(), fm.engines.size()):
 		var e: Powerplant = fm.engines[i]
 		var prop_rpm: float = e.rpm * e.prop.gear_ratio
 		# Obrót zgodnie z zegarem patrząc od tyłu = wokół osi do przodu (-Z).
 		propellers[i].rotate_object_local(Vector3.FORWARD, prop_rpm / 60.0 * TAU * dt * e.prop.rotation)
+
+
+## Karabin obsadzony (załogant na jego stanowisku) idzie za wzrokiem strzelca.
+func _update_guns(dt: float) -> void:
+	if guns.is_empty() or hull == null:
+		return
+	for g: FlexibleGun in guns:
+		if g.station == &"":
+			continue
+		for c: Node in hull.get_children():
+			var cm: CrewMember = c as CrewMember
+			if cm != null and manned_gun(cm) == g:
+				g.aim_direction(-cm.eye_transform().basis.z)
+				break
+		g.update(dt)
+
+
+func _has_gun(gun_name: StringName) -> bool:
+	for g: FlexibleGun in guns:
+		if g.name == gun_name:
+			return true
+	return false
+
+
+## Karabin stanowiska, na którym siedzi załogant (albo null).
+func manned_gun(cm: CrewMember) -> FlexibleGun:
+	if cm.state != CrewMember.State.SEATED:
+		return null
+	var st: String = cm.station_name()
+	for g: FlexibleGun in guns:
+		if g.station != &"" and String(g.station) == st:
+			return g
+	return null
 
 
 ## Wnętrze widać tylko od środka (w widoku zewnętrznym wystawałoby z modelu).
