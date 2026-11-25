@@ -255,3 +255,27 @@ func test_every_flexible_gun_is_mounted() -> void:
 			var to_pivot: Vector3 = g.position - m
 			assert_float(to_pivot.cross(axis).length()).override_failure_message(n + ": kula poza osią lufy").is_less(0.01)
 			assert_float(-to_pivot.dot(axis)).is_between(0.25, 0.75)
+
+
+func test_trigger_fires_along_the_aimed_barrel_with_recoil() -> void:
+	var g: FlexibleGun = _gun("WaistGunR")
+	g.aim_direction(Vector3(1.0, 0.25, 0.3))
+	g.snap()
+	var f: GunFx = g.gun_fx[0]
+	var dirs: Array[Vector3] = []
+	f.shot.connect(func(_p: Vector3, v: Vector3, _t: bool) -> void: dirs.append(v.normalized()))
+	f.carrier_velocity = func(_p: Vector3) -> Vector3: return Vector3.ZERO
+	g.trigger = true
+	g.update(1.0 / 60.0)
+	assert_bool(f.trigger).is_true()
+	f._process(0.5)  # ~1/2 s ognia: 6–7 pocisków (750–850 strz./min)
+	assert_int(f.rounds_fired).is_between(5, 8)
+	assert_bool(g.is_firing()).is_true()
+	var want: Vector3 = (g.get_parent_node_3d().global_basis * g.barrel_direction()).normalized()
+	for d: Vector3 in dirs:
+		assert_float(d.angle_to(want)).is_less(0.03)
+	g.trigger = false
+	for i: int in 10:
+		g.update(1.0 / 60.0)
+	assert_bool(f.trigger).is_false()
+	assert_bool(g.is_firing()).is_false()

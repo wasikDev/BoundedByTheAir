@@ -64,6 +64,11 @@ var _mats: Dictionary = {}
 var _chutes: Array = []
 var _ring_pos: Vector3 = Vector3.ZERO
 var _muzzles: Array[Node3D] = []
+## Odrzut przy strzelaniu: drgania kołyski [rad] i cofnięcie [m].
+const RECOIL_JITTER_RAD: float = 0.006
+const RECOIL_KICK_M: float = 0.012
+var _recoil: float = 0.0
+var _recoil_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 static var _scene: PackedScene
 
@@ -153,7 +158,16 @@ func snap() -> void:
 func update(dt: float) -> void:
 	yaw = move_toward(yaw, target_yaw, SLEW_RATE * dt)
 	pitch = move_toward(pitch, target_pitch, SLEW_RATE * dt)
+	var firing: bool = false
+	for f: GunFx in gun_fx:
+		firing = firing or f.trigger
+	# Odrzut: przy ogniu ciągłym kołyska drży i cofa się na amortyzatorach.
+	_recoil = move_toward(_recoil, 1.0 if firing else 0.0, dt * 20.0)
 	_apply()
+
+
+func is_firing() -> bool:
+	return _recoil > 0.0
 
 
 ## Kierunek luf w układzie rodzica.
@@ -192,6 +206,11 @@ func _to_parent(cradle_local: Vector3) -> Vector3:
 func _apply() -> void:
 	_swivel.basis = Basis(Vector3.UP, yaw)
 	_cradle.basis = Basis(Vector3.RIGHT, pitch)
+	_cradle.position = Vector3.ZERO
+	if _recoil > 0.0:
+		var j: float = RECOIL_JITTER_RAD * _recoil
+		_cradle.basis = _cradle.basis * Basis.from_euler(Vector3(_recoil_rng.randf_range(-j, j), _recoil_rng.randf_range(-j, j), 0.0))
+		_cradle.position = _cradle.basis * Vector3(0.0, 0.0, RECOIL_KICK_M * _recoil * _recoil_rng.randf())
 	# Rynny taśmy są wiotkie: rozciągnięte między podajnikiem a skrzynką.
 	var inv: Transform3D = transform.affine_inverse()
 	for c: Array in _chutes:
