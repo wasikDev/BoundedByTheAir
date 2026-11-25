@@ -92,6 +92,13 @@ func test_navigator_station_in_nose() -> void:
 	# Model nosa użytkownika z fotelami, stołem i tablicami; stanowisko
 	# dokłada lampkę, podświetlenie i kompas podwieszony.
 	var nose: NoseModel = _aircraft.find_child("NoseModel", true, false) as NoseModel
+	if _aircraft.fuselage != null:
+		# Kadłub R75 ma własny nos ze stanowiskami: bez modelu nosa z #10,
+		# tarcze nawigatora (ułożone pod tamten model) ukryte.
+		assert_object(nose).is_null()
+		for n: Node in _aircraft.cockpit.find_children("nav_*", "Node3D", true, false):
+			assert_bool((n as Node3D).visible).is_false()
+		return
 	assert_object(nose).is_not_null()
 	assert_object(nose.model.find_child("22_Navigator_Table*", true, false)).is_not_null()
 	await get_tree().process_frame
@@ -119,6 +126,10 @@ func test_navigator_station_in_nose() -> void:
 
 func test_nose_model_only_visible_from_nose() -> void:
 	var nose: NoseModel = _aircraft.find_child("NoseModel", true, false) as NoseModel
+	if nose == null:
+		# Kadłub R75: nos z modelu kadłuba (test_navigator_station_in_nose).
+		assert_object(_aircraft.fuselage).is_not_null()
+		return
 	assert_bool(NoseModel.camera_in_nose(Vector3(-0.25, 0.03, -7.2))).is_true()
 	# Oko pilota i nawigatora w przejściu za kokpitem: poza nosem.
 	assert_bool(NoseModel.camera_in_nose(Vector3(-0.53, 0.95, -4.42))).is_false()

@@ -78,273 +78,196 @@ def v3(v):
     return "Vector3(" + ", ".join(fmt(x) for x in v) + ")"
 
 
-# Wnętrze projektowano w układzie "starym" (ściana przednia z=-9.55, grodzie
-# -2.5 i 1.5, tył 10.55); zmapowane odcinkami liniowo na kadłub modelu
-# zewnętrznego (assets/models/b17g): kabina zwęża się w nosie, komora bombowa
-# nad skrzydłem, część burtowa za krawędzią spływu.
-Z_MAP = [(-9.55, -6.2), (-2.5, -1.5), (1.5, 2.5), (10.55, 10.0)]
+# Kadłub użytkownika ze stanowiskami (paczka R75) po tools/import_fuselage.py,
+# już w układzie samolotu (nodes/aircraft/fuselage_model.gd). Grafika
+# wnętrza jest z modelu; tu kolizje (ukryte), uchwyty, stanowiska i wejścia.
+# Wymiary zmierzone na modelu (2026-11-25): podłogi, grodzie z drzwiami,
+# sufit (poszycie od środka) i burty w pasie, w którym chodzi postać.
+FUSELAGE_MODEL = "res://assets/models/b17g/fuselage/b17f_fuselage.glb"
+RADIO_MODEL = "res://assets/models/b17g/radio/b17g_radio_room.glb"
+BOMBBAY_MODEL = "res://assets/models/b17g/bombbay/b17f_bomb_bay.glb"
 
-
-def zmap(z):
-    for (a0, b0), (a1, b1) in zip(Z_MAP, Z_MAP[1:]):
-        if z <= a1 or (a1, b1) == Z_MAP[-1]:
-            return b0 + (b1 - b0) * (z - a0) / (a1 - a0)
-
-
-def place(center, size):
-    z0, z1 = zmap(center[2] - size[2] / 2), zmap(center[2] + size[2] / 2)
-    return (center[0], center[1], (z0 + z1) / 2), (size[0], size[1], max(z1 - z0, 0.04))
-
-
-# Przekrój poszycia (z, środek y, półszerokość, półwysokość) w układzie
-# zmapowanym; superelipsa n=2.4. Podłoga na y=-1.0 przecina kadłub poniżej
-# osi, jak na zdjęciach wnętrza (reference/b17_interior). HIST-TODO:
-# przekroje wg rysunków Boeinga (wręgi stacji).
-# Nos i ogon dopasowane do modelu zewnętrznego (przekroje zmierzone na
-# b17g_exterior.glb, 2026-11-24): czubek nosa z=-7.05, koniec ogona z=15.9.
-SHELL = [(-7.05, -0.3, 0.38, 0.68), (-6.5, -0.35, 0.64, 0.95), (-6.0, -0.4, 0.86, 1.12),
-         (-5.3, -0.27, 0.97, 1.3), (-3.0, -0.15, 1.1, 1.4), (2.5, -0.05, 1.12, 1.45),
-         (6.5, -0.05, 1.08, 1.4), (10.05, 0.0, 0.92, 1.05), (12.0, 0.05, 0.82, 0.86),
-         (14.0, 0.0, 0.68, 0.68), (15.3, -0.05, 0.57, 0.55), (15.9, -0.1, 0.42, 0.42)]
+# Przekrój poszycia (z, środek y, półszerokość, półwysokość) zmierzony na
+# R75; superelipsa n=2.4 (InteriorData.shell_section, dla kodu, który pyta
+# o przekrój; grafika poszycia jest z modelu).
+SHELL = [(-7.05, -0.3, 0.38, 0.68), (-6.5, -0.3, 0.64, 0.92), (-6.0, -0.25, 0.86, 1.0),
+         (-5.0, -0.12, 1.0, 1.05), (-4.0, -0.15, 1.1, 1.12), (-3.0, 0.03, 1.18, 1.33),
+         (-1.0, 0.05, 1.25, 1.35), (2.0, -0.03, 1.24, 1.18), (4.0, -0.02, 1.15, 1.11),
+         (6.0, 0.0, 1.08, 1.03), (8.0, 0.07, 0.97, 0.89), (10.0, 0.1, 0.82, 0.73),
+         (12.0, 0.15, 0.66, 0.5), (14.0, 0.25, 0.5, 0.33), (15.4, 0.3, 0.3, 0.25)]
 SHELL_N = 2.4
 
+# Sufit i burty: z, góra poszycia (od środka, |x| < 0.25), półszerokość
+# poszycia 0.3, 0.9 i 1.2 m nad podłogą. Nad pokładem pilotów za fotelami
+# jest otwór wieżyczki górnej: tam sufit to pierścień wieżyczki (1.26).
+R75_PROFILE = [
+    (-3.5, 1.25, 1.17, 1.04, 0.86), (-3.0, 1.36, 1.18, 1.13, 1.10), (-2.5, 1.41, 1.20, 1.10, 0.99),
+    (-2.25, 1.26, 1.22, 1.10, 0.98), (-1.25, 1.26, 1.24, 1.19, 1.04), (-1.0, 1.39, 1.24, 1.19, 1.05),
+    (0.0, 1.32, 1.25, 1.20, 1.05), (1.0, 1.23, 1.24, 1.20, 1.05), (2.0, 1.15, 1.23, 1.19, 1.05),
+    (3.0, 1.11, 1.19, 1.17, 1.05), (3.5, 1.10, 1.16, 1.15, 1.03), (4.0, 1.09, 1.14, 1.09, 0.93),
+    (5.0, 1.07, 1.09, 1.04, 0.89), (6.0, 1.04, 1.07, 1.02, 0.86), (7.0, 0.99, 1.00, 0.97, 0.80),
+    (8.0, 0.96, 0.94, 0.92, 0.75), (9.0, 0.91, 0.86, 0.87, 0.68)]
 
-def shell_sec(z):
-    if z <= SHELL[0][0]:
-        return SHELL[0][1:]
-    for a, b in zip(SHELL, SHELL[1:]):
+
+def profile(z):
+    if z <= R75_PROFILE[0][0]:
+        return R75_PROFILE[0][1:]
+    for a, b in zip(R75_PROFILE, R75_PROFILE[1:]):
         if z <= b[0]:
             t = (z - a[0]) / (b[0] - a[0])
-            return tuple(a[i] + (b[i] - a[i]) * t for i in (1, 2, 3))
-    return SHELL[-1][1:]
+            return tuple(a[i] + (b[i] - a[i]) * t for i in (1, 2, 3, 4))
+    return R75_PROFILE[-1][1:]
 
 
-def angle_at(z, y):
-    """Kąt od góry [deg] punktu poszycia na wysokości y (po prawej stronie)."""
-    import math
-    cy, a, b = shell_sec(z)
-    r = max(min((y - cy) / b, 1.0), -1.0)
-    c = math.copysign(abs(r) ** (SHELL_N / 2.0), r)
-    return math.degrees(math.acos(c))
+# Podłogi (wierzch y): pokład pilotów, podest za nim (przed grodzią komory
+# bombowej), kładka komory bombowej, pomieszczenie radia, część burtowa.
+DECK_Y, LANDING_Y, CATWALK_Y, RADIO_Y, WAIST_Y = -0.37, -0.6, -0.62, -0.62, -0.5
+# Grodzie: z (środek), grubość, półszerokość drzwi, dół i góra drzwi.
+BULK_S4 = (-1.13, 0.16, 0.38, -0.6, 1.09)      # kokpit / komora bombowa (R40)
+BULK_S5 = (1.78, 0.12, 0.35, -0.68, 1.0)       # komora bombowa / radio
+BULK_RADIO = (3.555, 0.06, 0.37, -0.64, 0.88)  # radio / część burtowa (R75_Scianka, otwarta u góry)
+# Rekwizyty karabinów R75: czop (pod komorą zamka) i kierunek luf.
+WAIST_GUN_R = ((1.0, 0.133, 7.6), (0.993, 0.0, -0.122))
+WAIST_GUN_L = ((-1.0, 0.133, 7.25), (-0.993, 0.0, -0.122))
+TAIL_GUNS = ((0.0, 0.093, 15.34), (0.0, 0.0, 1.0))
+WAIST_REAR = 8.8  # dalej do ogona tylko na czworakach: przejście do stanowiska
 
 
-def side_window(z0, z1, y0, y1, side):
-    zm = 0.5 * (z0 + z1)
-    a0, a1 = angle_at(zm, y1), angle_at(zm, y0)
-    return (z0, z1, a0, a1) if side > 0 else (z0, z1, -a1, -a0)
-
-
-# Model pomieszczenia radiooperatora (użytkownika) i tylna gródź radia: tył
-# modelu po skali (nodes/radio/radio_room.gd, RadioRoom.OFFSET/MODEL_SCALE).
-RADIO_MODEL = "res://assets/models/b17g/radio/b17g_radio_room.glb"
-RADIO_REAR = 5.04
-# Karabin .30 radiooperatora (B-17F): czop pod włazem w dachu, lufa przez właz
-# (właz modelu radia: z 2.2-3.27, dach y ~1.1).
-RADIO_GUN = (0.0, 0.98, 2.95)
-# Okna burtowe B-17F (naprzeciw siebie) i środek stanowisk strzelców burtowych.
-WAIST_Z0, WAIST_Z1 = 6.6, 7.7
-WAIST_ZM = 0.5 * (WAIST_Z0 + WAIST_Z1)
-# Model komory bombowej (użytkownika, B-17F Rev7) po tools/import_bombbay.py:
-# już w układzie samolotu, grodzie w z = -1.5 i 2.49. Słupki środkowe (V)
-# modelu stoją przy linach w tych z.
-BOMBBAY_MODEL = "res://assets/models/b17g/bombbay/b17f_bomb_bay.glb"
-BOMBBAY_POSTS = (-0.53, 1.54)
+def floor_at(z):
+    if z < -1.99:
+        return DECK_Y
+    if z < 1.78:
+        return LANDING_Y if z < -1.05 else CATWALK_Y
+    return RADIO_Y if z < BULK_RADIO[0] else WAIST_Y
 
 
 def interior_tres():
-    S, C, H, SEAT, G = 0, 1, 2, 3, 4
-    HID, PAD, WOOD, METAL, EQ, OX, BOMB, DET = 5, 6, 7, 8, 9, 10, 11, 12
-    boxes = [
-        ("floor_nose", (0, -1.05, -6.0), (2.0, 0.1, 7.0), S),
-        # Komora bombowa (grafika z modelu): dno pod drzwiami i kładka 0.46 m.
-        ("bombbay_pit_floor", (0, -1.5, -0.5), (2.0, 0.1, 4.0), HID),
-        ("floor_rear", (0, -1.05, 6.0), (2.0, 0.1, 9.0), S),
-        ("catwalk", (0, -1.05, -0.5), (0.46, 0.1, 4.0), HID),
-        ("ceiling", (0, 1.05, 0.5), (2.2, 0.1, 20.2), HID),
-        ("front_wall_low", (0, -0.5, -9.55), (2.2, 1.0, 0.1), HID),
-        ("windscreen", (0, 0.55, -9.55), (2.2, 1.1, 0.05), G),
-        ("rear_wall", (0, -0.5, 10.55), (2.2, 3.2, 0.1), HID),
-    ]
-    for side, x in (("L", -1.05), ("R", 1.05)):
-        boxes += [
-            ("wall_low_" + side, (x, -1.05, 0.5), (0.1, 2.1, 20.0), HID),
-            ("wall_high_front_" + side, (x, 0.55, -2.25), (0.1, 1.1, 14.5), HID),
-            ("wall_high_rear_" + side, (x, 0.55, 9.25), (0.1, 1.1, 2.5), HID),
-            ("waist_window_top_" + side, (x, 0.95, 6.5), (0.1, 0.3, 3.0), HID),
-        ]
-    # Drzwi grodzi: przednia jak w modelu komory bombowej (0.72 x 1.8 m,
-    # BOMBBAY_MODEL), tylna 0.6 m (model radia ma własną futrynę).
-    for name, z, door in (("bulkhead_front", -2.5, 0.72), ("bulkhead_rear", 1.5, 0.6)):
-        boxes += [
-            (name + "_L", (-0.35 - 0.5 * door, -0.5, z), (0.7, 3.2, 0.1), HID),
-            (name + "_R", (0.35 + 0.5 * door, -0.5, z), (0.7, 3.2, 0.1), HID),
-            (name + "_top", (0, 0.95, z), (door, 0.3, 0.1), HID),
-            (name + "_bottom", (0, -1.2, z), (door, 0.4, 0.1), HID),
-        ]
-    boxes += [
-        ("waist_rail_L", (-0.92, 0.9, 6.5), (0.04, 0.04, 5.0), H),
-        ("waist_rail_R", (0.92, 0.9, 6.5), (0.04, 0.04, 5.0), H),
-        ("cockpit_rail", (0, 1.5, -2.7), (0.04, 0.04, 1.4), H),
-        ("seat_pilot", (-0.45, -0.75, -7.3), (0.55, 0.5, 0.55), SEAT),
-        ("seat_copilot", (0.45, -0.75, -7.3), (0.55, 0.5, 0.55), SEAT),
-    ]
-    boxes = [(n,) + place(c, sz) + (k,) for n, c, sz, k in boxes]
-    # Podłoga kokpitu kończy się przed pedałami; dalej w dół jest nos.
-    boxes = [b for b in boxes if b[0] not in ("floor_nose", "front_wall_low", "windscreen", "seat_pilot", "seat_copilot")]
-    # Nad pokładem kokpitu i rampą sufit wyżej (dach kabiny ~1.6 m), żeby
-    # dało się wejść po rampie na pokład pilotów.
-    ceil = next(b for b in boxes if b[0] == "ceiling")
-    c_z0, c_z1 = ceil[1][2] - ceil[2][2] / 2, ceil[1][2] + ceil[2][2] / 2
-    boxes = [b for b in boxes if b[0] != "ceiling"]
-    boxes += [("ceiling_cockpit", (0, 1.7, 0.5 * (c_z0 - 2.2)), (2.2, 0.1, -2.2 - c_z0), HID),
-              ("ceiling", (0, ceil[1][1], 0.5 * (-2.2 + c_z1)), (2.2, 0.1, c_z1 + 2.2), HID)]
-    boxes += [
-        ("floor_cockpit", (0, -1.05, 0.5 * (-5.35 + zmap(-2.5))), (2.0, 0.1, zmap(-2.5) + 5.35), S),
-        # Gródź pod tablicą: do nosa przechodzi się włazem (F), nie przez tablicę.
-        ("nose_divider", (0, -0.1, -5.42), (2.2, 2.4, 0.06), HID),
-    ]
+    import math
+    H, HID = 2, 5
+    boxes = []
 
-    # Szczegóły wg zdjęć (współrzędne już w układzie kadłuba modelu).
-    det = []
+    def box(n, c, sz, k=HID, rot=None):
+        boxes.append((n, c, sz, k, rot))
 
-    def add(n, c, sz, k, color=None, rot=None):
-        det.append((n, c, sz, k, color, rot))
-    zs = zmap(-7.3)  # fotele pilotów
-    # Kokpit: model użytkownika (nodes/cockpit/cockpit_model.gd) stoi na
-    # pokładzie kokpitu y = -0.30 (jak w B-17: pokład pilotów wyżej niż
-    # podłoga nosa i komory bombowej); tu tylko kolizja pokładu i rampa
-    # w dół do przejścia nad komorą bombową.
-    add("flight_deck", (0, -0.67, -4.45), (1.9, 0.74, 1.94), HID)
-    add("flight_deck_ramp", (0, -0.706, -2.84), (1.9, 0.1, 1.46), HID, None, (28.7, 0, 0))
-    # Boki pokładu pilotów od podłogi do pokładu: poszycie jest tu ukryte
-    # (ściany ma model kokpitu, ale kończą się na pokładzie), więc z komory
-    # bombowej było widać ziemię przez szczelinę przy podłodze.
+    def span(n, x0, x1, y0, y1, z0, z1, k=HID):
+        box(n, (0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1)), (x1 - x0, y1 - y0, z1 - z0), k)
+
+    def ramp(n, hx, z0, y0, z1, y1):
+        # Wierzch od (z0, y0) do (z1, y1); obrót wokół X podnosi przód (-Z).
+        a = math.atan2(y0 - y1, z1 - z0)
+        length = math.hypot(z1 - z0, y1 - y0)
+        mid = (0.5 * (y0 + y1), 0.5 * (z0 + z1))
+        c = (0.0, mid[0] - 0.05 * math.cos(a), mid[1] - 0.05 * math.sin(a))
+        box(n, tuple(round(v, 4) for v in c), (2 * hx, 0.1, round(length, 4)), HID, (round(math.degrees(a), 3), 0, 0))
+
+    # --- Podłogi i rampy -------------------------------------------------
+    span("nose_floor", -0.9, 0.9, -0.86, -0.76, -6.0, -3.93)
+    span("flight_deck", -1.15, 1.15, -1.3, DECK_Y, -3.45, -1.99)
+    # Z pokładu pilotów na podest: stopień 0.11 + 0.12 m w modelu, tu rampa.
+    ramp("flight_deck_ramp", 0.6, -1.99, DECK_Y, -1.49, LANDING_Y)
+    span("rear_landing", -1.2, 1.2, -1.3, LANDING_Y, -1.49, -1.05)
+    span("catwalk", -0.16, 0.16, CATWALK_Y - 0.1, CATWALK_Y, -1.13, 1.8)
+    span("bombbay_pit_floor", -1.2, 1.2, -1.45, -1.35, -1.05, 1.72)
+    span("radio_floor", -1.2, 1.2, RADIO_Y - 0.1, RADIO_Y, 1.72, 3.53)
+    # Podłoga części burtowej 0.12 m wyżej niż radia: rampa w drzwiach.
+    ramp("radio_waist_ramp", 1.1, 3.53, RADIO_Y, 3.93, WAIST_Y)
+    span("waist_floor", -1.1, 1.1, WAIST_Y - 0.1, WAIST_Y, 3.93, WAIST_REAR)
+    ramp("tail_floor", 0.4, WAIST_REAR, WAIST_Y - 0.05, 14.57, -0.09)
+    span("tail_floor_end", -0.4, 0.4, -0.19, -0.09, 14.57, 15.2)
+
+    # --- Sufit i burty (pas, w którym chodzi postać), co 0.5 m ----------
+    z = -3.5
+    while z < WAIST_REAR - 1e-6:
+        z1 = min(z + 0.5, WAIST_REAR)
+        pa, pb = profile(z), profile(z1)
+        top = min(pa[0], pb[0]) - 0.04
+        wall = min(min(p[1], p[2], p[3] + 0.1) for p in (pa, pb)) - 0.02
+        fy = min(floor_at(z), floor_at(z1 - 0.01))
+        tag = ("%+.1f" % z).replace(".", "_")
+        span("ceiling" + tag, -1.3, 1.3, top, top + 0.1, z, z1)
+        for side, sx in (("L", -1), ("R", 1)):
+            x0 = sx * wall
+            span("wall_%s%s" % (side, tag), min(x0, x0 + sx * 0.1), max(x0, x0 + sx * 0.1), fy - 0.8, top + 0.1, z, z1)
+        z = z1
+
+    # --- Grodzie z drzwiami ---------------------------------------------
+    def bulkhead(n, zc, t, door, y0, y1, top=True, sill=True):
+        for side, sx in (("L", -1), ("R", 1)):
+            span("%s_%s" % (n, side), min(sx * door, sx * 1.3), max(sx * door, sx * 1.3), -1.45, 1.45 if top else y1, zc - t / 2, zc + t / 2)
+        if top:
+            span(n + "_top", -door, door, y1, 1.45, zc - t / 2, zc + t / 2)
+        if sill:
+            span(n + "_sill", -door, door, -1.45, y0 - 0.02, zc - t / 2, zc + t / 2)
+    span("cockpit_front_wall", -1.2, 1.2, DECK_Y - 0.05, 1.5, -3.55, -3.45)
+    bulkhead("bulkhead_s4", *BULK_S4)
+    bulkhead("bulkhead_s5", *BULK_S5)
+    bulkhead("bulkhead_radio", *BULK_RADIO, top=False, sill=False)
+    span("waist_rear_wall", -1.2, 1.2, WAIST_Y - 0.1, 1.0, WAIST_REAR, WAIST_REAR + 0.1)
+
+    # --- Komora bombowa: stojaki z bombami po bokach kładki, słupki przy
+    # kładce, liny (uchwyty) na dwóch wysokościach, jak w modelu.
     for side, sx in (("L", -1), ("R", 1)):
-        add("flight_deck_side_" + side, (sx * 0.93, -0.66, -4.45), (0.04, 0.72, 1.94), DET, (0.25, 0.26, 0.16))
-    # Regulatory tlenu przy stanowiskach (pomarańczowe panele ze zdjęć).
-    for n, pos in (("pilot", (-0.86, 0.05, -4.4)), ("copilot", (0.86, 0.05, -4.4)), ("waist_R", (0.98, -0.05, 5.5)), ("waist_L", (-0.98, -0.05, 8.5)),
-                   ("tail", (0.42, -0.05, 14.4))):
-        add("oxygen_regulator_" + n, pos, (0.04, 0.16, 0.13), DET, (0.85, 0.45, 0.1))
-    # Wieżyczka górna za pilotami: pierścień i kolumna (bez kolizji, przejście obok).
-    # (W B-17 wieżyczka jest w dachu pokładu pilotów, tuż za fotelami.)
-    add("top_turret_ring", (0, 1.52, -3.75), (0.9, 0.08, 0.9), DET)
-    add("top_turret_column", (0, 0.6, -3.75), (0.1, 1.8, 0.1), DET)
-    add("top_turret_platform", (0, -0.28, -3.75), (0.55, 0.04, 0.55), DET)
-    # Komora bombowa: model użytkownika (nodes/bombbay/bomb_bay.gd,
-    # BOMBBAY_MODEL; kładka, liny, słupki, 12 bomb 500 lb na stojakach przy
-    # burtach, drzwi). Tu kolizje: stojaki z bombami po bokach przejścia
-    # (bomby zrzucone, stojaki zostają), słupki środkowe i liny jako uchwyty
-    # (dwie wysokości, jak w modelu: 0.5 i 0.9 m nad kładką).
-    zb0, zb1 = zmap(-2.5) + 0.05, zmap(1.5) - 0.05
-    zbm, zbl = 0.5 * (zb0 + zb1), zb1 - zb0
-    for side, sx in (("L", -1), ("R", 1)):
-        add("bomb_rack_" + side, (sx * 0.79, -0.55, zbm), (0.56, 0.95, zbl), HID)
-        for y, h in (("low", -0.44), ("high", -0.02)):
-            add(f"bombbay_rope_{side}_{y}", (sx * 0.374, h, zbm), (0.03, 0.03, zbl), H)
-        for i, zp in enumerate(BOMBBAY_POSTS):
-            add(f"bombbay_post_{side}{i}", (sx * 0.39, 0.1, zp), (0.06, 2.2, 0.08), HID)
-    # Pomieszczenie radiooperatora: model użytkownika (nodes/radio/radio_room.gd,
-    # RADIO_MODEL) od grodzi komory bombowej (z=2.5) do grodzi tylnej radia
-    # (z=RADIO_REAR). Tu tylko kolizje stojaków radiostacji, pulpitu i stołu
-    # map (obrysy modelu po skali RadioRoom.MODEL_SCALE).
-    zr1 = RADIO_REAR
-    add("radio_rack_L", (-0.535, -0.2, 2.81), (0.5, 1.6, 0.5), HID)
-    add("radio_rack_R", (0.616, -0.15, 2.72), (0.53, 1.7, 0.46), HID)
-    add("radio_desk", (0.81, -0.72, 3.16), (0.45, 0.555, 0.36), HID)
-    add("radio_chart_table", (0.8, -0.42, 4.82), (0.49, 0.06, 0.42), HID)
-    for side, x in (("L", -0.7), ("R", 0.7)):
-        add("bulkhead_radio_" + side, (x, -0.5, zr1 + 0.05), (0.7, 3.2, 0.1), HID)
-    add("bulkhead_radio_top", (0, 0.95, zr1 + 0.05), (0.7, 0.3, 0.1), HID)
-    # Wieżyczka kulowa: pokrywa w podłodze i słup do sufitu (słup ma kolizję, obchodzi się go bokiem).
-    zt = 5.8  # za grodzią tylną radia, z miejscem na obejście słupa
-    add("ball_turret_cover", (0, -0.95, zt), (0.95, 0.1, 0.95), DET)
-    add("ball_turret_post", (0, 0.0, zt), (0.07, 1.9, 0.07), METAL)
-    add("ball_turret_skirt", (0, -0.98, zt), (1.05, 0.04, 1.05), DET, (0.45, 0.28, 0.13))
-    add("ball_turret_hub", (0, -0.88, zt), (0.3, 0.1, 0.3), DET, (0.55, 0.57, 0.57))
-    add("waist_walkway", (0, -0.995, 7.6), (0.55, 0.01, 4.4), DET, (0.38, 0.24, 0.12))
-    # Część burtowa B-17F: okna naprzeciw siebie (strzelcy plecami do siebie).
-    # Karabiny (FlexibleGun) stoją na słupkach w oknach; tu skrzynki amunicji
-    # obok okien, po stronie podajnika (prawa burta: z przodu, lewa: z tyłu).
-    for side, sg in (("R", 1), ("L", -1)):
-        add("waist_ammo_box_" + side, (sg * 0.85, 0.48, WAIST_ZM - sg * 0.8), (0.22, 0.32, 0.45), WOOD)
-    # --- Nos: model użytkownika (nodes/nose/nose_model.gd, B-17F Rev29)
-    # z fotelami, celownikiem, stołem i karabinami; tu tylko kolizja podłogi.
-    add("nose_floor", (0, -1.25, -7.2), (1.3, 0.1, 3.4), HID)
-    # --- Ogon: strzelec ogonowy (klęczy), podwójne .50 -------------------
-    add("tail_floor_1", (0, -0.8, 11.6), (1.2, 0.1, 3.1), S)
-    add("tail_floor_2", (0, -0.67, 14.3), (0.9, 0.1, 2.2), S)
-    add("tail_wheel_housing", (0, -0.55, 10.8), (0.55, 0.4, 0.6), METAL)
-    add("tail_kneel_pad_L", (-0.15, -0.6, 14.62), (0.22, 0.06, 0.3), SEAT)
-    add("tail_kneel_pad_R", (0.15, -0.6, 14.62), (0.22, 0.06, 0.3), SEAT)
-    add("tail_seat", (0, -0.4, 14.95), (0.2, 0.06, 0.24), SEAT)
-    add("tail_seat_post", (0, -0.52, 14.95), (0.04, 0.2, 0.04), METAL)
-    for side, sx in (("L", -1), ("R", 1)):
-        add("tail_ammo_box_" + side, (sx * 0.38, -0.35, 13.4), (0.16, 0.26, 0.9), WOOD)
-        add("tail_ammo_track_" + side, (sx * 0.25, -0.05, 14.4), (0.06, 0.05, 1.6), DET, (0.6, 0.52, 0.3))
-    add("tail_glass_end", (0, -0.1, 15.92), (0.9, 0.9, 0.02), G)
+        span("bomb_rack_" + side, min(sx * 0.42, sx * 1.2), max(sx * 0.42, sx * 1.2), -1.35, 0.7, -1.05, 1.72)
+        for i, zp in enumerate((-1.0, -0.135, 0.735, 1.6)):
+            box("bombbay_stanchion_%s%d" % (side, i), (sx * 0.26, -0.09, zp), (0.04, 1.08, 0.05))
+        for lvl, y in (("low", -0.125), ("high", 0.355)):
+            box("bombbay_rope_%s_%s" % (side, lvl), (sx * 0.26, y, 0.3), (0.03, 0.03, 2.6), H)
 
-    for d in det:
-        boxes.append(d[:4])
-    colors = [None] * (len(boxes) - len(det)) + [d[4] for d in det]
-    rots = [None] * (len(boxes) - len(det)) + [d[5] for d in det]
+    # --- Radio: fotele, stojaki radiostacji, pulpit -----------------------
+    span("radio_chair_R", 0.34, 1.02, RADIO_Y, 0.29, 1.8, 2.4)
+    span("radio_chair_L", -1.02, -0.26, RADIO_Y, 0.3, 1.81, 2.54)
+    span("radio_rack_R", 0.33, 0.95, RADIO_Y, 0.68, 2.78, 3.36)
+    span("radio_rack_L", -0.92, -0.36, RADIO_Y, 0.66, 2.53, 3.33)
 
-    windows = [
-        # Wiatrochron i okna boczne kokpitu: nodes/cockpit/cockpit_cabin.gd.
-        # Nos: model użytkownika (oszklenie i okna w modelu).
-        # Ogon: oszklenie strzelca i okienka boczne.
-        (15.3, 15.9, -55.0, 55.0), (14.55, 15.05, -85.0, -50.0), (14.55, 15.05, 50.0, 85.0),
-        (-4.1, -3.3, -28.0, 28.0),  # kopuła wieżyczki górnej
-        # Radio: właz w dachu ma model pomieszczenia (RadioRoom).
-        side_window(WAIST_Z0, WAIST_Z1, -0.05, 0.75, 1), side_window(WAIST_Z0, WAIST_Z1, -0.05, 0.75, -1),
-    ]
-    # Obicie tylko na burtach kokpitu pod oknami; reszta kokpitu i nos oliwkowe.
-    padding = [(-5.4, -3.3, 80.0, 135.0), (-5.4, -3.3, -135.0, -80.0)]
-    olive = [(-7.05, -3.3, -180.0, 180.0)]
-    # Kabina pilotów ma własne ściany, dach i wiatrochron (cockpit_cabin.gd).
-    # Przed tablicą poszycie nosa wznosi się ponad parapet wiatrochronu, więc
-    # wierzch nosa rysuje kabina (spłaszczony pod parapetem).
-    hidden = [(-7.05, -5.65, -180.0, 180.0), (-5.65, -5.42, -62.0, 62.0), (-5.42, -3.48, -132.0, 132.0),
-              # Pomieszczenie radiooperatora: ściany, wręgi i właz z modelu.
-              (zmap(1.5), RADIO_REAR, -180.0, 180.0),
-              # Komora bombowa: poszycie, wręgi i grodzie z modelu.
-              (zmap(-2.5), zmap(1.5), -180.0, 180.0)]
-    # Drzwi grodzi radia jak w modelu (0.68 x 1.9 m z przodu, 0.7 x 1.85 z tyłu).
-    # Gródź komora bombowa / kokpit: z modelu komory (BOMBBAY_MODEL).
-    bulk = [(-5.42, 0.6, -0.55, -0.15),
-            (zmap(1.5), 0.68, 0.9, 9.0), (RADIO_REAR, 0.7, 0.85, 9.0), (10.0, 0.5, -0.35, 9.0)]
-    bulk_pad = [1, 1, 1, 0]
+    # --- Część burtowa: obudowa i kolumna wieżyczki kulowej (obchodzi się
+    # je bokiem; skrzynie amunicji na burtach bez kolizji, bo przejście
+    # między nimi a obudową byłoby węższe niż postać), podłużnice jako uchwyty.
+    span("ball_turret_housing", -0.37, 0.37, WAIST_Y, -0.11, 4.29, 4.87)
+    span("ball_turret_column", -0.12, 0.12, WAIST_Y, 1.05, 4.46, 4.7)
+    for side, sx in (("L", -1), ("R", 1)):
+        box("waist_stringer_" + side, (sx * 0.95, 0.07, 6.3), (0.04, 0.04, 4.8), H)
 
     NAN = float("nan")
-    # Piloci w fotelach modelu kokpitu: oko ~0.95 m, ~0.2 m nad osłoną tablicy.
-    # Radiooperator na fotelu modelu przy pulpicie (prawa burta), przodem do odbiornika.
-    # Bombardier i nawigator w fotelach modelu nosa (NoseModel, wysunięty o 1,2 m).
-    st = [(-0.53, 0.23, -4.42), (0.53, 0.23, -4.42), (0.69, -0.35, 3.52),
-          (0.0, -0.7, -8.08), (-0.25, -0.69, -7.2), (0.0, -0.49, 14.85),
-          (0.2, -0.17, WAIST_ZM), (-0.2, -0.17, WAIST_ZM), (0.0, -0.05, RADIO_GUN[2] - 0.35)]
-    st_names = ["pilot", "copilot", "radio", "bombardier", "navigator", "tail", "waist_right", "waist_left", "radio_gun"]
+    # Postać siedząca: środek kapsuły = oko - CrewMember.EYE_HEIGHT (0.72).
+    # Piloci w fotelach modelu kokpitu (CockpitModel), radiooperator na lewym
+    # fotelu przodem do pulpitu i nadajnika (do tyłu), bombardier i nawigator
+    # w nosie, strzelec ogonowy na siodełku przodem do karabinów.
+    st = [(-0.53, 0.185, -2.435), (0.53, 0.185, -2.435), (-0.58, -0.07, 2.17),
+          (0.0, -0.33, -5.42), (-0.4, -0.3, -4.65), (0.0, -0.27, 14.3)]
+    st_names = ["pilot", "copilot", "radio", "bombardier", "navigator", "tail"]
     st_titles = ["fotel pilota", "fotel drugiego pilota", "radiooperator",
-                 "bombardier (właz do nosa)", "nawigator (właz do nosa)", "strzelec ogonowy (przejście do ogona)",
-                 "prawy strzelec burtowy", "lewy strzelec burtowy", "karabin radiooperatora (właz w dachu)"]
-    st_yaw = [0, 0, 0, 0, 90, 180, -90, 90, 180]
-    # Właz do nosa: przed wieżyczką górną, między fotelami (lewo: nawigator, prawo: bombardier).
-    access = [(NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0), (0.28, 0.35, -3.75), (-0.28, 0.35, -3.75), (0.0, -0.35, 9.6), (NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0)]
-    spawn = (0, -0.1, round(zmap(6.0), 2))
-    # Karabiny (FlexibleGun): nazwa, czop, kierunek spoczynkowy, (yaw-, yaw+, pitch-, pitch+),
-    # stanowisko, odstęp luf, słupek, wylot skrzynki amunicji (rynna taśmy), długość [m].
-    # B-17F (wg przekroju): burty .50 naprzeciw siebie na słupkach w oknach; radio: .30
-    # we włazie w dachu (lufa do tyłu i w górę); ogon: oryginalne stanowisko, podwójne .50.
-    # Nos: karabiny boczne stoją w modelu nosa użytkownika (NoseModel) i zastępuje je
-    # FlexibleGun.replace_props w miejscu, które wskazał model.
-    guns = [("WaistGunR", (0.9, 0.32, WAIST_ZM), (1, 0, 0), (-60, 60, -45, 55), "waist_right", 0.0, 0.3, (0.8, 0.32, WAIST_ZM - 0.6), 1.45),
-            ("WaistGunL", (-0.9, 0.32, WAIST_ZM), (-1, 0, 0), (-60, 60, -45, 55), "waist_left", 0.0, 0.3, (-0.8, 0.32, WAIST_ZM + 0.6), 1.45),
-            ("RadioGun", RADIO_GUN, (0, 0.75, 0.66), (-45, 45, -25, 35), "radio_gun", 0.0, 0.0, (NAN, 0, 0), 1.0),
-            ("TailGuns", (0.0, -0.08, 15.72), (0, 0, 1), (-30, 30, -25, 30), "tail", 0.2, 0.0, (0.25, -0.05, 15.2), 1.45)]
+                 "bombardier (przejście do nosa)", "nawigator (przejście do nosa)", "strzelec ogonowy (przejście do ogona)"]
+    st_yaw = [0, 0, 180, 0, 140, 180]
+    # Strzelcy burtowi (B-17F: okna naprzeciw siebie, plecami do siebie) przy
+    # karabinach R75 (rekwizyty R73_Rekwizyt_L/P), schyleni pod niskim sufitem.
+    st += [(0.2, round(WAIST_Y + 0.83, 3), WAIST_GUN_R[0][2]), (-0.2, round(WAIST_Y + 0.83, 3), WAIST_GUN_L[0][2])]
+    st_names += ["waist_right", "waist_left"]
+    st_titles += ["prawy strzelec burtowy", "lewy strzelec burtowy"]
+    st_yaw += [-90, 90]
+    # Wejścia: do nosa tunelem pod pokładem pilotów (z podestu przed grodzią),
+    # do ogona z końca części burtowej; radiooperator wstaje w przejście.
+    stand = 0.875 - 0.25  # środek kapsuły nad podłogą minus podniesienie przy wstawaniu
+    access = [(NAN, 0, 0), (NAN, 0, 0), (0.0, round(RADIO_Y + stand, 3), 2.17),
+              (0.3, round(LANDING_Y + stand + 0.02, 3), -1.33), (-0.3, round(LANDING_Y + stand + 0.02, 3), -1.33),
+              (0.0, round(WAIST_Y + stand + 0.03, 3), 8.45), (NAN, 0, 0), (NAN, 0, 0)]
+    # Karabiny (FlexibleGun) w miejscu rekwizytów R75 (czop i kierunek
+    # zmierzone na b17f_fuselage.glb; rekwizyty chowa AircraftNode):
+    # nazwa, czop, kierunek spoczynkowy, (yaw-, yaw+, pitch-, pitch+),
+    # stanowisko, odstęp luf, słupek, wylot skrzynki amunicji, długość [m].
+    # Nos i policzek (R69/R70) zastępuje FlexibleGun.replace_props. Karabin
+    # .30 radiooperatora: R75 nie ma włazu w dachu radia (HIST-TODO).
+    guns = [("WaistGunR",) + WAIST_GUN_R + ((-60, 60, -45, 55), "waist_right", 0.0, 0.0, (NAN, 0, 0), 1.45),
+            ("WaistGunL",) + WAIST_GUN_L + ((-60, 60, -45, 55), "waist_left", 0.0, 0.0, (NAN, 0, 0), 1.45),
+            ("TailGuns", TAIL_GUNS[0], TAIL_GUNS[1], (-30, 30, -25, 30), "tail", 0.236, 0.0, (NAN, 0, 0), 1.45)]
+    spawn = (0.0, 0.4, 6.0)
+    lights = [-5.0, -2.8, 0.3, 5.0, 7.5, 12.0]
 
     def pv3(vals):
         return "PackedVector3Array(" + ", ".join(", ".join(fmt(c) for c in v) for v in vals) + ")"
 
     def pv4(vals):
         return "PackedVector4Array(" + ", ".join(", ".join(fmt(round(c, 3)) for c in v) for v in vals) + ")"
+    rots = [b[4] for b in boxes]
     return f'''[gd_resource type="Resource" script_class="InteriorData" load_steps=2 format=3]
 
 [ext_resource type="Script" path="res://data/schema/interior_data.gd" id="1_in"]
@@ -355,7 +278,7 @@ box_names = PackedStringArray({", ".join('"%s"' % b[0] for b in boxes)})
 box_centers = {pv3([b[1] for b in boxes])}
 box_sizes = {pv3([b[2] for b in boxes])}
 box_kinds = PackedInt32Array({", ".join(str(b[3]) for b in boxes)})
-box_colors = PackedColorArray({", ".join(("%s, %s, %s, 1" % tuple(fmt(x) for x in c)) if c else "0, 0, 0, 0" for c in colors)})
+box_colors = PackedColorArray({", ".join("0, 0, 0, 0" for _ in boxes)})
 box_rotations_deg = {pv3([r if r else (0, 0, 0) for r in rots])}
 station_names = PackedStringArray({", ".join('"%s"' % n for n in st_names)})
 station_titles = PackedStringArray({", ".join('"%s"' % n for n in st_titles)})
@@ -367,12 +290,6 @@ shell_center_y = {arr([r[1] for r in SHELL])}
 shell_half_width = {arr([r[2] for r in SHELL])}
 shell_half_height = {arr([r[3] for r in SHELL])}
 shell_exponent = {fmt(SHELL_N)}
-shell_windows = {pv4(windows)}
-shell_padding = {pv4(padding)}
-shell_olive = {pv4(olive)}
-shell_hidden = {pv4(hidden)}
-bulkheads = {pv4(bulk)}
-bulkhead_padded = PackedInt32Array({", ".join(str(b) for b in bulk_pad)})
 gun_names = PackedStringArray({", ".join('"%s"' % g[0] for g in guns)})
 gun_pivots = {pv3([g[1] for g in guns])}
 gun_rest_dirs = {pv3([g[2] for g in guns])}
@@ -383,11 +300,13 @@ gun_post_len = {arr([g[6] for g in guns])}
 gun_feed_points = {pv3([g[7] for g in guns])}
 gun_length_m = {arr([g[8] for g in guns])}
 spawn_position = {v3(spawn)}
+fuselage_model_path = "{FUSELAGE_MODEL}"
 radio_model_path = "{RADIO_MODEL}"
 bombbay_model_path = "{BOMBBAY_MODEL}"
-exterior_center = Vector3(0, 0, 4.7)
-exterior_size = Vector3(2.2, 2.8, 23.8)
-source = "Wnętrze M2 wg zdjęć muzealnego B-17 (reference/b17_interior): kokpit z obiciem, wieżyczka górna, komora bombowa z kładką, stojakami i bombami, radiooperator, wieżyczka kulowa, przesunięte okna burtowe. Wymiary przybliżone (HIST-TODO: rysunki Boeinga)."
+light_z = PackedFloat32Array({", ".join(fmt(z) for z in lights)})
+exterior_center = Vector3(0, 0, 4.5)
+exterior_size = Vector3(2.5, 2.8, 23.2)
+source = "Wnętrze R75: kadłub ze stanowiskami z modelu użytkownika (FuselageModel); tu kolizje zmierzone na modelu, uchwyty, stanowiska i wejścia. Komora bombowa krótsza niż w modelu Rev7 (2.77 m między grodziami): bomby skrócone (HIST-TODO). Część burtowa ma ok. 1.5 m wysokości: postać się schyla."
 '''
 
 
@@ -562,7 +481,7 @@ def main():
            '[ext_resource type="Resource" path="res://data/airfoils/generic_wing.tres" id="4_wing"]',
            '[ext_resource type="Resource" path="res://data/airfoils/generic_tail.tres" id="5_tail"]',
            '[ext_resource type="Resource" path="res://data/aircraft/testbox/interior.tres" id="6_int"]',
-           '[ext_resource type="PackedScene" path="res://assets/models/b17g/b17g_exterior.glb" id="7_model"]',
+           '[ext_resource type="PackedScene" path="res://assets/models/b17g/b17g_wings.glb" id="7_model"]',
            '[ext_resource type="Resource" path="res://data/engines/r1820_97.tres" id="8_eng"]',
            '[ext_resource type="Resource" path="res://data/propellers/hs_23e50.tres" id="9_prop"]',
            '[ext_resource type="Script" path="res://data/schema/tank_data.gd" id="10_tank"]',

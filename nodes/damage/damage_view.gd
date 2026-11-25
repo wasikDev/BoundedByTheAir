@@ -41,6 +41,10 @@ func setup(p_aircraft: AircraftNode, visual: Node3D, interior: Node3D) -> void:
 			if mi.mesh == null or not _uses_cutaway(mi):
 				continue
 			_meshes.append({"mi": mi, "to_mesh": _relative(mi, aircraft).affine_inverse(), "tri": null, "holes": []})
+	# Kadłub użytkownika (R75): poszycie ma własny shader z otworami.
+	if aircraft.fuselage != null and aircraft.fuselage.skin != null:
+		var sk: MeshInstance3D = aircraft.fuselage.skin
+		_meshes.append({"mi": sk, "to_mesh": _relative(sk, aircraft).affine_inverse(), "tri": null, "holes": []})
 	if aircraft.cockpit != null and aircraft.fm.avionics != null:
 		_cockpit_view = CockpitDamageView.new()
 		_cockpit_view.name = "CockpitDamage"

@@ -18,8 +18,10 @@ func before_test() -> void:
 
 func _hole_counts() -> int:
 	var total: int = 0
-	var model: Node = _aircraft.get_node("Visual/Exterior/Model")
-	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
+	var meshes: Array[Node] = _aircraft.get_node("Visual/Exterior/Model").find_children("*", "MeshInstance3D", true, false)
+	if _aircraft.fuselage != null:
+		meshes.append(_aircraft.fuselage.skin)
+	for n: Node in meshes:
 		var mi: MeshInstance3D = n as MeshInstance3D
 		for s: int in mi.mesh.get_surface_count():
 			var m: ShaderMaterial = mi.get_surface_override_material(s) as ShaderMaterial
@@ -31,7 +33,7 @@ func _hole_counts() -> int:
 func test_fuselage_hit_cuts_model_and_lights_interior() -> void:
 	assert_object(_aircraft.damage_view).is_not_null()
 	var af: AirframeDamage = _aircraft.fm.airframe
-	af.apply_hit(HitEvent.mg131(Vector3(4.0, 0.2, 7.0), Vector3.LEFT, 3))
+	af.apply_hit(HitEvent.mg131(Vector3(4.0, 0.2, 5.5), Vector3.LEFT, 3))
 	assert_int(_hole_counts()).is_greater_equal(1)
 	var interior: Node = _aircraft.get_node("Visual/Interior")
 	assert_int(interior.find_children("HoleDecal", "Decal", true, false).size()).is_greater_equal(1)
@@ -40,7 +42,7 @@ func test_fuselage_hit_cuts_model_and_lights_interior() -> void:
 
 func test_windshield_hit_shows_cracks() -> void:
 	var af: AirframeDamage = _aircraft.fm.airframe
-	af.apply_hit(HitEvent.mg17(Vector3(-0.45, 1.6, -7.5), Vector3(0.0, -0.3, 1.0), 4))
+	af.apply_hit(HitEvent.mg17(Vector3(-0.45, 1.555, -5.515), Vector3(0.0, -0.3, 1.0), 4))
 	var visual: Node = _aircraft.get_node("Visual")
 	assert_int(visual.find_children("GlassCrack", "MeshInstance3D", true, false).size()).is_greater_equal(1)
 

@@ -24,21 +24,31 @@ func _gun(n: String) -> FlexibleGun:
 
 
 func test_all_gun_positions_built_from_user_model() -> void:
-	assert_int(_aircraft.guns.size()).is_equal(6)
-	for n: String in ["WaistGunR", "WaistGunL", "PortGun", "StarboardGun", "RadioGun", "TailGuns"]:
+	# Kadłub R75: karabiny w miejscu rekwizytów modelu (burty, ogon z danych
+	# wnętrza; nos i policzek przez replace_props). Radio bez .30: R75 nie ma
+	# włazu w dachu radia (HIST-TODO).
+	assert_object(_aircraft.fuselage).is_not_null()
+	assert_int(_aircraft.guns.size()).is_equal(5)
+	for n: String in ["WaistGunR", "WaistGunL", "NoseGun", "CheekGun", "TailGuns"]:
 		var g: FlexibleGun = _gun(n)
 		assert_object(g).override_failure_message("brak " + n).is_not_null()
 		assert_object(g.find_child("RingSight", true, false)).is_not_null()
 		# Model szczegółowy z pliku GLB (tools/build_mg50.py), nie zastępczy.
 		assert_object(g.guns[0].find_child("Prop_jacket", true, false)).is_not_null()
 	assert_int(_gun("TailGuns").guns.size()).is_equal(2)
-	# Karabiny boczne nosa zastępują rekwizyty modelu nosa (ukryte), w tym samym miejscu.
-	var nose: NoseModel = _aircraft.find_child("NoseModel", true, false) as NoseModel
-	if nose != null:
-		var prop: Node3D = nose.model.find_child("MG50_Port_Prop_steel", true, false) as Node3D
-		assert_bool(prop.visible).is_false()
-		assert_float(_gun("PortGun").position.z).is_less(-6.0)
 	assert_int(_gun("WaistGunR").guns.size()).is_equal(1)
+	# Rekwizyty R75 ukryte, karabiny w ich miejscu.
+	var model: Node3D = _aircraft.fuselage.model
+	for prop: String in ["R73_Rekwizyt_L_Prop_steel", "R73_Rekwizyt_P_Prop_steel", "R71_Ogon_L_Prop_steel",
+			"R71_Ogon_P_Prop_steel", "Prop_steel", "R70_Boczny_Prop_steel"]:
+		var mi: Node3D = model.find_child(prop, true, false) as Node3D
+		assert_object(mi).override_failure_message("brak " + prop).is_not_null()
+		assert_bool(mi.visible).override_failure_message(prop + " widoczny").is_false()
+	var lp: Node3D = model.find_child("R73_Rekwizyt_L", true, false) as Node3D
+	var gl: FlexibleGun = _gun("WaistGunL")
+	assert_float(gl.global_position.distance_to(lp.global_position)).is_less(0.2)
+	assert_float(_gun("NoseGun").position.z).is_less(-6.0)
+	assert_object(_gun("RadioGun")).is_null()
 
 
 func test_gun_scaled_to_an_m2_length() -> void:
@@ -56,16 +66,11 @@ func test_gun_scaled_to_an_m2_length() -> void:
 
 
 func test_b17f_waist_windows_opposite_each_other() -> void:
-	# B-17F: okna i karabiny burtowe naprzeciw siebie (bez przesunięcia jak w późnym G).
-	assert_float(_gun("WaistGunR").position.z).is_equal_approx(_gun("WaistGunL").position.z, 0.001)
+	# B-17F: okna i karabiny burtowe naprzeciw siebie (bez przesunięcia o całe
+	# okno jak w późnym G); w modelu R75 prawy jest 0.35 m przed lewym.
+	assert_float(_gun("WaistGunR").position.z).is_equal_approx(_gun("WaistGunL").position.z, 0.4)
 	var interior: InteriorData = _aircraft.aircraft_data.interior
 	assert_int(interior.box_names.find("chin_turret_arm")).is_equal(-1)
-	# Radio: .30 (krótszy, ok. 1.0 m) we właz w dachu, bez szyby włazu.
-	var rg: FlexibleGun = _gun("RadioGun")
-	assert_float(rg.length_m).is_equal_approx(1.0, 0.01)
-	assert_float(rg.barrel_direction().y).is_greater(0.3)
-	var hatch: Node3D = _aircraft.radio_room.find_child("HatchGlass", true, false) as Node3D
-	assert_bool(hatch == null or not hatch.visible).is_true()
 
 
 func test_waist_gun_points_out_of_window_and_sticks_out() -> void:

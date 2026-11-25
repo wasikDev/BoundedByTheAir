@@ -17,38 +17,38 @@ func _initialize() -> void:
 		[90, "01_waist_forward", func() -> void:
 			(_scene.get("overlay") as Label).visible = false
 			var c: CrewMember = _scene.get("crew")
-			c.position = Vector3(0.0, -0.1, 9.2)],
+			c.position = Vector3(0.0, 0.4, 8.4)],
 		[120, "01b_radio_room", func() -> void:
 			var c: CrewMember = _scene.get("crew")
 			c.stand_up()
-			c.position = Vector3(-0.1, -0.1, 4.85)
-			c.look_yaw = -0.12
+			c.position = Vector3(0.0, 0.4, 4.05)
+			c.look_yaw = 0.0
 			c.look_pitch = -0.12],
 		[130, "01c_tail_gunner", func() -> void:
 			var c: CrewMember = _scene.get("crew")
-			c.position = Vector3(0.0, -0.1, 9.6)
+			c.position = Vector3(0.0, 0.4, 8.45)
 			c.try_sit()],
 		[140, "01d_nose_bombardier", func() -> void:
 			var c: CrewMember = _scene.get("crew")
 			c.stand_up()
-			c.position = Vector3(0.28, -0.1, -3.75)
+			c.position = Vector3(0.3, 0.3, -1.33)
 			c.try_sit()
-			c.look_pitch = -0.62],
+			c.look_pitch = -0.5],
 		[152, "01e_nose_navigator", func() -> void:
 			var c: CrewMember = _scene.get("crew")
 			c.stand_up()
-			c.position = Vector3(-0.28, -0.1, -3.75)
+			c.position = Vector3(-0.3, 0.3, -1.33)
 			c.try_sit()
-			c.look_pitch = -0.25],
+			c.look_pitch = -0.35],
 		[165, "02_bombbay_catwalk", func() -> void:
 			var c: CrewMember = _scene.get("crew")
 			c.stand_up()
-			c.position = Vector3(0.0, -0.1, 2.3)
+			c.position = Vector3(0.0, 0.3, 1.45)
 			c.look_yaw = 0.0
 			c.look_pitch = -0.35],
 		[210, "03_cockpit_seated", func() -> void:
 			var c: CrewMember = _scene.get("crew")
-			c.position = Vector3(-0.53, 0.6, -4.2)
+			c.position = Vector3(-0.53, 0.5, -1.9)
 			c.try_sit()],
 		[240, "03b_cockpit_panel", func() -> void:
 			var c: CrewMember = _scene.get("crew")
@@ -62,12 +62,12 @@ func _initialize() -> void:
 		[266, "03d_cockpit_overview", func() -> void:
 			var c: CrewMember = _scene.get("crew")
 			c.stand_up()
-			c.position = Vector3(0.0, 0.75, -4.0)
+			c.position = Vector3(0.0, 0.55, -2.05)
 			c.look_yaw = 0.0
 			c.look_pitch = -0.3],
 		[276, "03e_cockpit_zoom", func() -> void:
 			var c: CrewMember = _scene.get("crew")
-			c.position = Vector3(-0.53, 0.6, -4.2)
+			c.position = Vector3(-0.53, 0.5, -1.9)
 			c.try_sit()
 			c.look_yaw = 0.0
 			c.look_pitch = -0.42
@@ -75,7 +75,7 @@ func _initialize() -> void:
 		[286, "03f_center_panel", func() -> void:
 			var c: CrewMember = _scene.get("crew")
 			c.stand_up()
-			c.position = Vector3(0.0, 0.62, -4.6)
+			c.position = Vector3(0.0, 0.55, -2.6)
 			c.look_yaw = 0.0
 			c.look_pitch = -0.62],
 		[296, "03g_pedestal_top", func() -> void:
@@ -84,7 +84,7 @@ func _initialize() -> void:
 			p.set_process(false)
 			var cam: Camera3D = p.camera
 			cam.fov = 50.0
-			var local: Transform3D = Transform3D(Basis.from_euler(Vector3(-0.75, 0.0, 0.0)), Vector3(0.0, 0.85, -3.95))
+			var local: Transform3D = Transform3D(Basis.from_euler(Vector3(-0.75, 0.0, 0.0)), Vector3(0.0, 0.805, -1.965))
 			cam.top_level = false
 			cam.reparent(p.aircraft, false)
 			cam.transform = local],
@@ -95,7 +95,7 @@ func _initialize() -> void:
 			pl.set_process(true)
 			var c: CrewMember = _scene.get("crew")
 			c.stand_up()
-			c.position = Vector3(-0.53, 0.6, -4.2)
+			c.position = Vector3(-0.53, 0.5, -1.9)
 			c.try_sit()
 			c.look_yaw = -0.75
 			c.look_pitch = -0.75],
@@ -106,11 +106,11 @@ func _initialize() -> void:
 			p.camera.fov = 60.0
 			p.camera.top_level = false
 			p.camera.reparent(p.aircraft, false)
-			p.camera.transform = Transform3D(Basis.from_euler(Vector3(-0.6, PI * 0.5 + 0.35, 0.0)), Vector3(-0.38, 0.78, -4.68))],
+			p.camera.transform = Transform3D(Basis.from_euler(Vector3(-0.6, PI * 0.5 + 0.35, 0.0)), Vector3(-0.38, 0.735, -2.695))],
 		[318, "03j_side_right", func() -> void:
 			var c: CrewMember = _scene.get("crew")
 			c.stand_up()
-			c.position = Vector3(0.53, 0.6, -4.2)
+			c.position = Vector3(0.53, 0.5, -1.9)
 			c.try_sit()
 			c.look_yaw = -1.15
 			c.look_pitch = -0.95
@@ -150,32 +150,40 @@ func _initialize() -> void:
 			r.set_value(&"ant_tune", 0.25)
 			var c: CrewMember = _scene.get("crew")
 			c.stand_up()
-			c.position = Vector3(0.0, -0.1, 4.2)
+			c.position = Vector3(0.0, 0.3, 2.17)
 			c.try_sit()
-			c.look_yaw = 0.0
+			c.look_yaw = PI
 			c.look_pitch = -0.2],
 		[530, "07b_radio_receiver", func() -> void:
 			var c: CrewMember = _scene.get("crew")
-			c.look_yaw = 0.12
-			c.look_pitch = -0.55],
+			c.look_yaw = PI - 0.6
+			c.look_pitch = -0.35],
 		[545, "07c_radio_tuning_units", func() -> void:
 			var c: CrewMember = _scene.get("crew")
 			c.stand_up()
-			c.position = Vector3(-0.05, -0.1, 3.95)
-			c.look_yaw = 0.3
+			c.position = Vector3(0.0, 0.3, 2.0)
+			c.look_yaw = PI - 0.4
 			c.look_pitch = -0.45],
 		[560, "07d_radio_transmitter", func() -> void:
 			var c: CrewMember = _scene.get("crew")
-			c.position = Vector3(0.69, -0.1, 3.9)
-			c.try_sit()
-			c.look_yaw = 0.05
-			c.look_pitch = 0.1],
+			c.position = Vector3(0.0, 0.3, 2.3)
+			c.look_yaw = PI + 0.5
+			c.look_pitch = -0.2],
 		[575, "07e_radio_room_aft", func() -> void:
 			var c: CrewMember = _scene.get("crew")
-			c.stand_up()
-			c.position = Vector3(0.0, -0.1, 3.3)
-			c.look_yaw = PI
+			c.position = Vector3(0.0, 0.4, 3.3)
+			c.look_yaw = 0.0
 			c.look_pitch = -0.1],
+		[585, "08_waist_window", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.position = Vector3(0.45, 0.4, 7.45)
+			c.look_yaw = -PI * 0.5
+			c.look_pitch = -0.05],
+		[595, "09_ball_turret", func() -> void:
+			var c: CrewMember = _scene.get("crew")
+			c.position = Vector3(0.0, 0.4, 6.2)
+			c.look_yaw = 0.0
+			c.look_pitch = -0.3],
 	]
 
 
@@ -188,4 +196,4 @@ func _process(_dt: float) -> bool:
 			var img: Image = root.get_viewport().get_texture().get_image()
 			img.save_png("res://reports/screens/%s.png" % s[1])
 			print("saved ", s[1])
-	return _frame > 590
+	return _frame > 600

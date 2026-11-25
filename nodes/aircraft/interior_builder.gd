@@ -60,7 +60,9 @@ static func build_visual(data: InteriorData, parent: Node3D) -> void:
 	for i: int in data.box_centers.size():
 		var kind: int = data.box_kinds[i]
 		# Liny komory bombowej rysuje model (BombBay); tu tylko uchwyty.
-		if kind == K.HIDDEN or (kind == K.HANDHOLD and data.box_names[i].begins_with("bombbay_")):
+		# Z kadłubem z modelu (FuselageModel) wszystko jest w modelu.
+		if kind == K.HIDDEN or (kind == K.HANDHOLD and data.box_names[i].begins_with("bombbay_")) \
+				or data.fuselage_model_path != "":
 			continue
 		var mi: MeshInstance3D = MeshInstance3D.new()
 		var size: Vector3 = data.box_sizes[i]
@@ -96,12 +98,14 @@ static func build_visual(data: InteriorData, parent: Node3D) -> void:
 			mi.rotation_degrees = data.box_rotation(i)
 		mi.name = data.box_names[i]
 		root.add_child(mi)
-	if data.shell_z.size() >= 2:
-		root.add_child(build_shell(data))
-	for b: int in data.bulkheads.size():
-		root.add_child(_build_bulkhead(data, data.bulkheads[b], data.bulkhead_padded[b] == 1, b))
+	# Kadłub z modelu (FuselageModel) ma własne poszycie i grodzie.
+	if data.fuselage_model_path == "":
+		if data.shell_z.size() >= 2:
+			root.add_child(build_shell(data))
+		for b: int in data.bulkheads.size():
+			root.add_child(_build_bulkhead(data, data.bulkheads[b], data.bulkhead_padded[b] == 1, b))
 	# Oświetlenie wnętrza: kadłub zasłania słońce poza oknami.
-	for z: float in [-6.3, -5.0, 0.5, 3.5, 7.0, 12.5]:
+	for z: float in data.light_z:
 		var light: OmniLight3D = OmniLight3D.new()
 		light.position = Vector3(0.0, 0.7, z)
 		light.omni_range = 5.0

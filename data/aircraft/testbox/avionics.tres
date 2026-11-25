@@ -7,8 +7,8 @@
 script = ExtResource("AvionicsData")
 pitot_position = Vector3(-0.95, -0.55, -6.9)
 static_positions = PackedVector3Array(-1, 0.05, -6.2, 1, 0.05, -6.2)
-pitot_line_route = PackedVector3Array(-0.95, -0.55, -6.9, -0.7, -0.3, -6.2, -0.45, 0.25, -5.5)
-static_line_route = PackedVector3Array(-1, 0.05, -6.2, -0.6, 0.1, -5.8, -0.45, 0.25, -5.5)
-vacuum_line_route = PackedVector3Array(-3.16, -0.4, -3, -0.6, 0.1, -4.9, -0.4, 0.3, -5.45, 0.6, 0.1, -4.9, 3.16, -0.4, -3)
+pitot_line_route = PackedVector3Array(-0.95, -0.55, -6.9, -0.7, -0.3, -6.2, -0.45, 0.205, -3.515)
+static_line_route = PackedVector3Array(-1, 0.05, -6.2, -0.6, 0.1, -5.8, -0.45, 0.205, -3.515)
+vacuum_line_route = PackedVector3Array(-3.16, -0.4, -3, -0.6, 0.055, -2.915, -0.4, 0.255, -3.465, 0.6, 0.055, -2.915, 3.16, -0.4, -3)
 source = "Awionika B-17F (docs/AIRFRAME.md), generowana przez tools/gen_airframe_data.py."
 hist_todo = PackedStringArray("położenie głowicy Pitota i portów statycznych B-17F", "które żyroskopy są pneumatyczne (zakrętomierz)", "czasy rozpędzania/wybiegu żyroskopów AN 5735/5736", "granice wywrócenia horyzontu")

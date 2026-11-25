@@ -19,8 +19,8 @@ func before_test() -> void:
 	_origin.add_child(_aircraft)
 	_crew = CrewMember.new()
 	_crew.aircraft = _aircraft
-	# Między oknami burtowymi, za słupem wieżyczki kulowej (z = 5.2).
-	_crew.position = Vector3(0.0, -0.1, 7.6)  # za wieżyczką kulową (z = 5.8)
+	# W części burtowej między oknami, za wieżyczką kulową (z = 4.6).
+	_crew.position = Vector3(0.0, 0.4, 7.2)
 	_aircraft.hull.add_child(_crew)
 
 
@@ -67,9 +67,9 @@ func test_walks_from_waist_to_cockpit_through_bulkheads() -> void:
 	var cockpit_z: float = interior.station_positions[0].z + 0.8
 	var t: float = 0.0
 	while _crew.position.z > cockpit_z and t < 15.0:
-		# Słup wieżyczki kulowej (oś kadłuba, z = 5.8) obchodzi się bokiem,
-		# przez drzwi grodzi idzie się środkiem.
-		var target_x: float = 0.32 if _crew.position.z > 5.48 and _crew.position.z < 6.15 else 0.0
+		# Obudowę i kolumnę wieżyczki kulowej (oś kadłuba, z = 4.3-4.9)
+		# obchodzi się bokiem, przez drzwi grodzi idzie się środkiem.
+		var target_x: float = 0.65 if _crew.position.z > 3.95 and _crew.position.z < 5.25 else 0.0
 		_crew.move_input = Vector2(clampf((target_x - _crew.position.x) * 5.0, -1.0, 1.0), 1.0)
 		await _run(1.0 / 30.0)
 		t += 1.0 / 30.0
@@ -92,7 +92,7 @@ func test_lateral_g_makes_crew_stumble_and_fall() -> void:
 
 
 func test_handhold_prevents_slip() -> void:
-	_crew.position = Vector3(-0.6, -0.1, 6.5)  # przy poręczy burtowej
+	_crew.position = Vector3(-0.6, 0.4, 6.5)  # przy podłużnicy burty (uchwyt)
 	_set_g_eff(Vector3(0, -G, 0))
 	await _run(0.5)
 	var p0: Vector3 = _crew.position
@@ -107,11 +107,30 @@ func test_handhold_prevents_slip() -> void:
 func test_negative_g_lifts_crew_to_ceiling() -> void:
 	_set_g_eff(Vector3(0, -G, 0))
 	await _run(0.5)
+	var y0: float = _crew.position.y
 	_set_g_eff(Vector3(0, 0.6 * G, 0))
 	await _run(1.0)
 	assert_int(_crew.state).is_not_equal(CrewMember.State.STANDING)
-	# Głowa przy suficie: środek kapsuły = 1.0 - promień... - pół wysokości
-	assert_float(_crew.position.y).is_greater(0.0)
+	# Oderwany od podłogi, głową przy suficie (pochylony pod niskim sufitem
+	# części burtowej, więc do sufitu było kilka centymetrów).
+	assert_float(_crew.position.y).is_greater(y0 + 0.01)
+	assert_bool(_crew.is_on_floor()).is_false()
+
+
+## Pod niskim sufitem części burtowej postać się pochyla (stopy na
+## podłodze), a w komorze bombowej prostuje.
+func test_crew_stoops_under_low_ceiling() -> void:
+	_set_g_eff(Vector3(0, -G, 0))
+	await _run(0.5)
+	assert_bool(_crew.is_on_floor()).is_true()
+	assert_float(_crew.height).is_less(CrewMember.HEIGHT - 0.2)
+	assert_float(_crew.height).is_greater_equal(CrewMember.MIN_HEIGHT)
+	var feet: float = _crew.position.y - 0.5 * _crew.height
+	assert_float(feet).is_equal_approx(-0.5, 0.03)
+	_crew.position = Vector3(0.0, 0.3, 0.3)  # kładka komory bombowej
+	await _run(0.5)
+	assert_float(_crew.height).is_equal_approx(CrewMember.HEIGHT, 0.01)
+	assert_float(_crew.eye_height()).is_equal_approx(CrewMember.EYE_HEIGHT, 0.01)
 
 
 ## Pełna symulacja: zakręt 60° autopilotem — załogant stoi (siła wzdłuż

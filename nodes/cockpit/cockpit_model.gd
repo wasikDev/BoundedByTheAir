@@ -9,10 +9,11 @@ class_name CockpitModel
 extends RefCounted
 
 const MODEL_PATH: String = "res://assets/models/b17g/cockpit/b17g_cockpit.glb"
-## Model -> samolot: podłoga modelu (y=0) na pokładzie kokpitu, lico tablicy
-## na z = -5.44. Rozpiętość tablicy 2.68 -> 1.74 m.
+## Model -> samolot: lico tablicy na płycie tablicy kadłuba R75 (z = -3.455,
+## FuselageModel), podłoga modelu (y=0) ~4 cm nad pokładem pilotów kadłuba.
+## Rozpiętość tablicy 2.68 -> 1.74 m.
 const SCALE: float = 0.65
-const OFFSET: Vector3 = Vector3(0.0, -0.30, -4.4375)
+const OFFSET: Vector3 = Vector3(0.0, -0.345, -2.4525)
 ## Fotele w modelu stoją za nisko i za daleko od tablicy (jednostki modelu).
 const SEAT_SHIFT: Vector3 = Vector3(0.0, 0.16, -0.55)
 ## Zdublowane zestawy dźwigni (pojedyncze dźwignie są osobno i się ruszają)
@@ -24,6 +25,17 @@ const HIDDEN_PARTS: PackedStringArray = ["Throttle_Levers", "Mixture_Control_Gri
 		"Radio_Stack", "Radio_Tuning_Knobs",
 		# Martwe tarcze na bocznych panelach -> przyrządy z gen_cockpit.py.
 		"Port_Starboard_Side_Gauge_Faces"]
+## Konstrukcja kabiny modelu (ściany, dach, ramy okien, podłoga): w kadłubie
+## użytkownika (FuselageModel, R75) kabinę ma kadłub, z modelu kokpitu
+## zostaje wyposażenie (tablica, pulpit, wolanty, pedały, fotele, konsole).
+const SHELL_PARTS: PackedStringArray = ["Center_Windshield_Post", "Floor", "Windshield_Frame", "Windshield_Gaskets",
+		"Window_Sill_Edge_Chips", "Windshield_Rivets", "Windscreen_Wipers", "Roof_Upper_Ribs", "Window_Rivets",
+		"Cabin_Window_Reinforcements", "Cabin_Window_Outer_Ribs", "Side_Walls", "Roof_Bent_Formers",
+		"Corner_Reinforcement", "Cabin_Longitudinal_Stringers", "Sidewall_Formers", "Sidewall_Rivets",
+		"Cabin_Window_Sills", "Windshield_Wear", "Roof_Header", "Floor_Tracks", "Roof_Front_Beam", "Roof_Rivet_Rows",
+		"Roof_Paint_Wear", "Floor_Corrugations", "Floor_Metal_Scuffs", "Central_Floor_Runners",
+		"Floor_Track_Edge_Chips", "Sliding_Window_Rails", "Window_Latches", "Side_Footwell_Stiffeners",
+		"Footwell_Rivets"]
 ## Obszar środka tablicy (jednostki modelu) czyszczony z tabliczek i tarcz modelu.
 const CENTER_CLEAR: AABB = AABB(Vector3(-0.27, 1.19, -1.515), Vector3(0.54, 0.33, 0.4))
 ## Tabliczki radiostacji modelu (wysunięte przed tablicę, wisiałyby w powietrzu).
@@ -74,7 +86,8 @@ static func available() -> bool:
 	return ResourceLoader.exists(MODEL_PATH)
 
 
-func build(parent: Node3D) -> void:
+## `in_fuselage`: kokpit w kadłubie użytkownika (bez konstrukcji kabiny modelu).
+func build(parent: Node3D, in_fuselage: bool = false) -> void:
 	var scene: Node3D = (load(MODEL_PATH) as PackedScene).instantiate() as Node3D
 	scene.name = "CockpitModel"
 	scene.transform = Transform3D(Basis.from_scale(Vector3.ONE * SCALE), OFFSET)
@@ -90,7 +103,7 @@ func build(parent: Node3D) -> void:
 		var parts: PackedStringArray = String(mi.name).split("__")
 		var part: String = parts[0]
 		var mat: String = parts[1] if parts.size() > 1 else ""
-		if part in HIDDEN_PARTS or mat == "worn":
+		if part in HIDDEN_PARTS or mat == "worn" or (in_fuselage and part in SHELL_PARTS):
 			mi.queue_free()
 			continue
 		# Środek tablicy oczyszczony pod płytę CockpitClosure._center_panel.
