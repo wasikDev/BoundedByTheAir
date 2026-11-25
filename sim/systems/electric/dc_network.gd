@@ -21,6 +21,7 @@ var _drive_keys: Array[StringName] = []
 var _accum: float = 0.0
 
 
+
 func _init(p_data: DcNetworkData) -> void:
 	data = p_data
 	id = p_data.id
@@ -90,6 +91,10 @@ func step(dt: float, env: SystemEnv, controls: SystemControls) -> void:
 			a[s.bus_i * n + s.bus_i] += g
 			b[s.bus_i] += s.emf * g
 	for l: DcLoad in loads:
+		# Wyłączony, stojący, sprawny odbiornik: nic nie pobiera (szybka ścieżka).
+		if not l.connected and l.speed == 0.0 and l.faults.is_empty() \
+				and not controls.is_on(l.d.control, l.d.default_on):
+			continue
 		l.update_state(buses[l.bus_i].voltage, controls)
 		if l._g != 0.0:
 			a[l.bus_i * n + l.bus_i] += l._g

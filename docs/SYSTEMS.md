@@ -1,7 +1,7 @@
 # Systemy pokładowe B-17F — plan projektowy
 
 Status: plan zaakceptowany 2026-11-24. Zrobione: **S1** (rdzeń), **S2**
-(elektryka) i **S3** (paliwo) — patrz §18. Reszta to plan. Wartości
+(elektryka), **S3** (paliwo) i **S4** (olej, turbo) — patrz §18. Reszta to plan. Wartości
 historyczne niepewne mają znacznik `HIST-TODO` i trafią do pól `hist_todo`
 danych, tak jak w reszcie projektu. Źródło nadrzędne: instrukcja pilota
 B-17F **AN 01-20EF-1**; przy rozbieżnościach z pamięcią/opracowaniami
@@ -404,7 +404,7 @@ konkretne awarie do testów co-op.
 ## 18. Stan wdrożenia
 
 Schematy i opis działania: [systems/RDZEN.md](systems/RDZEN.md) (jak liczą się instalacje),
-[systems/ELEKTRYKA.md](systems/ELEKTRYKA.md) i [systems/PALIWO.md](systems/PALIWO.md) (generowane z danych
+[systems/ELEKTRYKA.md](systems/ELEKTRYKA.md), [systems/PALIWO.md](systems/PALIWO.md) i [systems/OLEJ.md](systems/OLEJ.md) (generowane z danych
 przez `tools/gen_systems_docs.py`; uruchom po każdej zmianie `tools/gen_systems_data.py`).
 
 ### S1 — rdzeń (`sim/systems/`, `data/schema/systems/`)
@@ -431,6 +431,17 @@ przez `tools/gen_systems_docs.py`; uruchom po każdej zmianie `tools/gen_systems
 - Przelew: pompa elektryczna (~14 gal/min) i ręczna (wolniej), zawory „z”/„do” dla każdego zbiornika, zawór nadmiarowy. Zbiornik pełny nie przyjmuje więcej (odpowietrzenie przelewowe).
 - Sprzężenie z silnikiem: `FlightModel` odbiera paliwo z gaźnika według rzeczywistego zużycia; brak dostawy płynnie dławi moc (`fuel_supply`), pusty gaźnik gasi silnik. Stary model przelewu w `MassModel` jest pomijany, gdy samolot ma instalację paliwową.
 - Kokpit: 4 manometry paliwa (`fuel_psi/<i>`), paliwomierz z przełącznikiem zbiornika (`fuel_qty_gal`, działa tylko z zasilaniem), przełączniki boosterów, zaworów odcinających, prądnic, akumulatorów i przetwornicy. Rozmieszczenie poglądowe (HIST-TODO jak cała tablica).
-- Częstotliwości (budżet CPU z `tests/perf/test_fdm_perf.gd`): sieć paliwa 30 Hz, sieć DC 20 Hz (regulator napięcia ma wzmocnienie ograniczone tak, żeby był stabilny przy każdym kroku), czujniki co krok FDM. Instalacje kosztują ok. 40% kroku FDM samolotu.
+- Częstotliwości: sieć paliwa 30 Hz (niżej korek parowy liczy się już niedokładnie), sieć DC 20 Hz (regulator napięcia ma wzmocnienie ograniczone tak, żeby był stabilny przy każdym kroku), czujniki 60 Hz.
 - Przełączniki kokpitu piszą wprost do `SystemControls` samolotu; replikacja tych wartości w sieci to zadanie na S8.
 - HIST-TODO: rozkład i pojemności zbiorników F, prawdziwy schemat crossfeed (w danych jest przelew przez wspólny kolektor), ciśnienia nominalne pomp.
+
+### S4 — olej i turbosprężarki ([systems/OLEJ.md](systems/OLEJ.md), `tests/unit/systems/test_b17_oil.gd`)
+
+- Rdzeń: lepkość zależna od temperatury (`FluidNetworkData.viscosity_k`, `FluidNetwork.viscosity_shift_c` dla rozcieńczenia) i rura ssąca nad dnem zbiornika (`FluidLinkData.min_source_fill`).
+- Cztery osobne sieci `oil_1..4` (10 Hz, po 6 węzłów, tanie): zbiornik z rezerwą chorągiewkowania, pompa ciśnieniowa z zaworem nadmiarowym 500 kPa, magistrala, łożyska, regulator śmigła, regulator turbo, karter, pompa odsysająca, chłodnica z obejściem.
+- `Powerplant`: `oil_pressure_kpa` z magistrali zastępuje regułę „rezerwa i obroty” (zatarcie poniżej 35 kPa); zawór upustowy `wastegate` ustawiany regulatorem z bezwładnością zależną od lepkości oleju (przeregulowanie na zimnym oleju), bez ciśnienia oleju otwiera się; temperatura powietrza gaźnika za intercoolerem (`carb_air_c`), detonacja przy gorącym ładunku; termostatyczna klapka chłodnicy oleju.
+- `FlightModel`: temperatura oleju i rozcieńczenie do sieci, ciśnienie, ilość oleju i stan regulatora z sieci do silnika; rozcieńczanie pobiera paliwo z gaźnika (ok. 1 gal/min) i odparowuje z gorącego oleju.
+- Kokpit: przełączniki rozcieńczania i klapek intercoolerów 1–4; manometry oleju czytają magistralę, CARB AIR silnik 1.
+- Wyniki testów: 75 °C ok. 70 psi, 10 °C ok. 120 psi, 105 °C ok. 57 psi; pchnięcie przepustnicy na zimnym oleju na 6000 m: 59 zamiast 46 inHg; bez oleju na 7000 m: 42 → 12 inHg.
+- Wydajność: zgodnie z §14 instalacje mają własny budżet, `tests/perf/test_systems_perf.gd` (< 0,3 ms na samolot L0 na krok, mierzone ponad sam FDM; dziś ok. 0,22 ms), a `test_fdm_perf.gd` mierzy znowu sam model lotu. Olej 10 Hz; szybkie ścieżki: pominięte gałęzie bez przepływu, wyłączone odbiorniki DC, lepkość liczona raz na węzeł.
+

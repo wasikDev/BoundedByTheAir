@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SystemsData" load_steps=183 format=3]
+[gd_resource type="Resource" script_class="SystemsData" load_steps=259 format=3]
 
 [ext_resource type="Script" path="res://data/schema/systems/systems_data.gd" id="SystemsData"]
 [ext_resource type="Script" path="res://data/schema/systems/fluid_network_data.gd" id="FluidNetworkData"]
@@ -1679,42 +1679,754 @@ links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_131"), S
 source = "Instalacja paliwowa B-17F: 4 zbiorniki główne z boosterami, Tokyo tanks, zawory odcinające, pompy silnikowe z zaworami nadmiarowymi, układ przelewowy (tools/gen_systems_data.py)."
 hist_todo = PackedStringArray("Pojemności i podział zbiorników B-17F, czy jest zawór crossfeed", "Ciśnienie boostera i pompy silnikowej, nastawa zaworu nadmiarowego", "Tokyo tanks: grawitacyjnie czy pompą, do których zbiorników", "Wydatek pompy przelewowej i położenie panelu przelewu")
 
-[sub_resource type="Resource" id="SensorData_161"]
+[sub_resource type="Resource" id="FluidNodeData_161"]
+script = ExtResource("FluidNodeData")
+id = &"tank"
+kind = 0
+volume_l = 160
+position = Vector3(-6.6, 0.17, -1.9)
+zone = &"nacelle_1"
+initial_fill = 0.87
+height_m = 0.6
+
+[sub_resource type="Resource" id="FluidNodeData_162"]
+script = ExtResource("FluidNodeData")
+id = &"pump_inlet"
+kind = 1
+volume_l = 0.5
+position = Vector3(-6.6, -0.28, -2.9)
+zone = &"nacelle_1"
+initial_fill = 1
+
+[sub_resource type="Resource" id="FluidNodeData_163"]
+script = ExtResource("FluidNodeData")
+id = &"gallery"
+kind = 1
+volume_l = 1
+position = Vector3(-6.6, -0.18, -3.2)
+zone = &"nacelle_1"
+initial_fill = 1
+
+[sub_resource type="Resource" id="FluidNodeData_164"]
+script = ExtResource("FluidNodeData")
+id = &"turbo_regulator"
+kind = 1
+volume_l = 0.2
+position = Vector3(-6.6, -0.68, -1.1)
+zone = &"nacelle_1"
+initial_fill = 1
+
+[sub_resource type="Resource" id="FluidNodeData_165"]
+script = ExtResource("FluidNodeData")
+id = &"sump"
+kind = 0
+volume_l = 6
+position = Vector3(-6.6, -0.48, -3.2)
+zone = &"nacelle_1"
+initial_fill = 0.3
+height_m = 0.2
+
+[sub_resource type="Resource" id="FluidNodeData_166"]
+script = ExtResource("FluidNodeData")
+id = &"cooler"
+kind = 1
+volume_l = 3
+position = Vector3(-6.6, -0.58, -3.9)
+zone = &"nacelle_1"
+initial_fill = 1
+
+[sub_resource type="Resource" id="FluidLinkData_167"]
+script = ExtResource("FluidLinkData")
+id = &"supply"
+kind = 0
+from = &"tank"
+to = &"pump_inlet"
+conductance = 0.08
+position = Vector3(-6.6, 0.17, -1.9)
+zone = &"nacelle_1"
+min_source_fill = 0.0625
+
+[sub_resource type="Resource" id="FluidLinkData_168"]
+script = ExtResource("FluidLinkData")
+id = &"pressure_pump"
+kind = 4
+from = &"pump_inlet"
+to = &"gallery"
+conductance = 0.004
+position = Vector3(-6.6, -0.18, -3.5)
+zone = &"nacelle_1"
+head_kpa = 700
+drive = &"rpm/0"
+drive_full = 1500
+
+[sub_resource type="Resource" id="FluidLinkData_169"]
+script = ExtResource("FluidLinkData")
+id = &"relief"
+kind = 3
+from = &"gallery"
+to = &"pump_inlet"
+conductance = 0.4
+position = Vector3(-6.6, -0.18, -3.5)
+zone = &"nacelle_1"
+cracking_kpa = 500
+
+[sub_resource type="Resource" id="FluidLinkData_170"]
+script = ExtResource("FluidLinkData")
+id = &"bearings"
+kind = 0
+from = &"gallery"
+to = &"sump"
+conductance = 0.022
+position = Vector3(-6.6, -0.18, -3.5)
+zone = &"nacelle_1"
+
+[sub_resource type="Resource" id="FluidLinkData_171"]
+script = ExtResource("FluidLinkData")
+id = &"prop_governor"
+kind = 0
+from = &"gallery"
+to = &"sump"
+conductance = 0.004
+position = Vector3(-6.6, -0.18, -4.3)
+zone = &"nacelle_1"
+
+[sub_resource type="Resource" id="FluidLinkData_172"]
+script = ExtResource("FluidLinkData")
+id = &"turbo_regulator_line"
+kind = 0
+from = &"gallery"
+to = &"turbo_regulator"
+conductance = 0.004
+position = Vector3(-6.6, -0.58, -2.1)
+zone = &"nacelle_1"
+
+[sub_resource type="Resource" id="FluidLinkData_173"]
+script = ExtResource("FluidLinkData")
+id = &"turbo_regulator_bleed"
+kind = 0
+from = &"turbo_regulator"
+to = &"sump"
+conductance = 0.002
+position = Vector3(-6.6, -0.68, -1.1)
+zone = &"nacelle_1"
+
+[sub_resource type="Resource" id="FluidLinkData_174"]
+script = ExtResource("FluidLinkData")
+id = &"scavenge_pump"
+kind = 4
+from = &"sump"
+to = &"cooler"
+conductance = 0.01
+position = Vector3(-6.6, -0.18, -3.5)
+zone = &"nacelle_1"
+head_kpa = 350
+drive = &"rpm/0"
+drive_full = 1500
+
+[sub_resource type="Resource" id="FluidLinkData_175"]
+script = ExtResource("FluidLinkData")
+id = &"cooler_core"
+kind = 0
+from = &"cooler"
+to = &"tank"
+conductance = 0.06
+position = Vector3(-6.6, -0.58, -3.9)
+zone = &"nacelle_1"
+
+[sub_resource type="Resource" id="FluidLinkData_176"]
+script = ExtResource("FluidLinkData")
+id = &"cooler_bypass"
+kind = 3
+from = &"cooler"
+to = &"tank"
+conductance = 0.05
+position = Vector3(-6.6, -0.58, -3.9)
+zone = &"nacelle_1"
+cracking_kpa = 170
+
+[sub_resource type="Resource" id="FluidNetworkData_177"]
+script = ExtResource("FluidNetworkData")
+id = &"oil_1"
+fluid = 1
+density_kg_l = 0.88
+rate_hz = 10
+viscosity_k = 0.046
+viscosity_ref_c = 80
+nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_161"), SubResource("FluidNodeData_162"), SubResource("FluidNodeData_163"), SubResource("FluidNodeData_164"), SubResource("FluidNodeData_165"), SubResource("FluidNodeData_166")])
+links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_167"), SubResource("FluidLinkData_168"), SubResource("FluidLinkData_169"), SubResource("FluidLinkData_170"), SubResource("FluidLinkData_171"), SubResource("FluidLinkData_172"), SubResource("FluidLinkData_173"), SubResource("FluidLinkData_174"), SubResource("FluidLinkData_175"), SubResource("FluidLinkData_176")])
+source = "Instalacja olejowa silnika 1 B-17F (suchy karter, regulator turbo olejowy), tools/gen_systems_data.py."
+hist_todo = PackedStringArray("Pojemność zbiornika, rezerwa chorągiewkowania, ciśnienia pomp i zaworu nadmiarowego wg AN 01-20EF-1", "Klapki chłodnicy oleju: automat czy ręcznie w B-17F", "Kierunek awarii regulatora turbo bez oleju (otwarty upust?)")
+
+[sub_resource type="Resource" id="FluidNodeData_178"]
+script = ExtResource("FluidNodeData")
+id = &"tank"
+kind = 0
+volume_l = 160
+position = Vector3(-3.16, -0.26, -2.4)
+zone = &"nacelle_2"
+initial_fill = 0.87
+height_m = 0.6
+
+[sub_resource type="Resource" id="FluidNodeData_179"]
+script = ExtResource("FluidNodeData")
+id = &"pump_inlet"
+kind = 1
+volume_l = 0.5
+position = Vector3(-3.16, -0.71, -3.4)
+zone = &"nacelle_2"
+initial_fill = 1
+
+[sub_resource type="Resource" id="FluidNodeData_180"]
+script = ExtResource("FluidNodeData")
+id = &"gallery"
+kind = 1
+volume_l = 1
+position = Vector3(-3.16, -0.61, -3.7)
+zone = &"nacelle_2"
+initial_fill = 1
+
+[sub_resource type="Resource" id="FluidNodeData_181"]
+script = ExtResource("FluidNodeData")
+id = &"turbo_regulator"
+kind = 1
+volume_l = 0.2
+position = Vector3(-3.16, -1.11, -1.6)
+zone = &"nacelle_2"
+initial_fill = 1
+
+[sub_resource type="Resource" id="FluidNodeData_182"]
+script = ExtResource("FluidNodeData")
+id = &"sump"
+kind = 0
+volume_l = 6
+position = Vector3(-3.16, -0.91, -3.7)
+zone = &"nacelle_2"
+initial_fill = 0.3
+height_m = 0.2
+
+[sub_resource type="Resource" id="FluidNodeData_183"]
+script = ExtResource("FluidNodeData")
+id = &"cooler"
+kind = 1
+volume_l = 3
+position = Vector3(-3.16, -1.01, -4.4)
+zone = &"nacelle_2"
+initial_fill = 1
+
+[sub_resource type="Resource" id="FluidLinkData_184"]
+script = ExtResource("FluidLinkData")
+id = &"supply"
+kind = 0
+from = &"tank"
+to = &"pump_inlet"
+conductance = 0.08
+position = Vector3(-3.16, -0.26, -2.4)
+zone = &"nacelle_2"
+min_source_fill = 0.0625
+
+[sub_resource type="Resource" id="FluidLinkData_185"]
+script = ExtResource("FluidLinkData")
+id = &"pressure_pump"
+kind = 4
+from = &"pump_inlet"
+to = &"gallery"
+conductance = 0.004
+position = Vector3(-3.16, -0.61, -4)
+zone = &"nacelle_2"
+head_kpa = 700
+drive = &"rpm/1"
+drive_full = 1500
+
+[sub_resource type="Resource" id="FluidLinkData_186"]
+script = ExtResource("FluidLinkData")
+id = &"relief"
+kind = 3
+from = &"gallery"
+to = &"pump_inlet"
+conductance = 0.4
+position = Vector3(-3.16, -0.61, -4)
+zone = &"nacelle_2"
+cracking_kpa = 500
+
+[sub_resource type="Resource" id="FluidLinkData_187"]
+script = ExtResource("FluidLinkData")
+id = &"bearings"
+kind = 0
+from = &"gallery"
+to = &"sump"
+conductance = 0.022
+position = Vector3(-3.16, -0.61, -4)
+zone = &"nacelle_2"
+
+[sub_resource type="Resource" id="FluidLinkData_188"]
+script = ExtResource("FluidLinkData")
+id = &"prop_governor"
+kind = 0
+from = &"gallery"
+to = &"sump"
+conductance = 0.004
+position = Vector3(-3.16, -0.61, -4.8)
+zone = &"nacelle_2"
+
+[sub_resource type="Resource" id="FluidLinkData_189"]
+script = ExtResource("FluidLinkData")
+id = &"turbo_regulator_line"
+kind = 0
+from = &"gallery"
+to = &"turbo_regulator"
+conductance = 0.004
+position = Vector3(-3.16, -1.01, -2.6)
+zone = &"nacelle_2"
+
+[sub_resource type="Resource" id="FluidLinkData_190"]
+script = ExtResource("FluidLinkData")
+id = &"turbo_regulator_bleed"
+kind = 0
+from = &"turbo_regulator"
+to = &"sump"
+conductance = 0.002
+position = Vector3(-3.16, -1.11, -1.6)
+zone = &"nacelle_2"
+
+[sub_resource type="Resource" id="FluidLinkData_191"]
+script = ExtResource("FluidLinkData")
+id = &"scavenge_pump"
+kind = 4
+from = &"sump"
+to = &"cooler"
+conductance = 0.01
+position = Vector3(-3.16, -0.61, -4)
+zone = &"nacelle_2"
+head_kpa = 350
+drive = &"rpm/1"
+drive_full = 1500
+
+[sub_resource type="Resource" id="FluidLinkData_192"]
+script = ExtResource("FluidLinkData")
+id = &"cooler_core"
+kind = 0
+from = &"cooler"
+to = &"tank"
+conductance = 0.06
+position = Vector3(-3.16, -1.01, -4.4)
+zone = &"nacelle_2"
+
+[sub_resource type="Resource" id="FluidLinkData_193"]
+script = ExtResource("FluidLinkData")
+id = &"cooler_bypass"
+kind = 3
+from = &"cooler"
+to = &"tank"
+conductance = 0.05
+position = Vector3(-3.16, -1.01, -4.4)
+zone = &"nacelle_2"
+cracking_kpa = 170
+
+[sub_resource type="Resource" id="FluidNetworkData_194"]
+script = ExtResource("FluidNetworkData")
+id = &"oil_2"
+fluid = 1
+density_kg_l = 0.88
+rate_hz = 10
+viscosity_k = 0.046
+viscosity_ref_c = 80
+nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_178"), SubResource("FluidNodeData_179"), SubResource("FluidNodeData_180"), SubResource("FluidNodeData_181"), SubResource("FluidNodeData_182"), SubResource("FluidNodeData_183")])
+links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_184"), SubResource("FluidLinkData_185"), SubResource("FluidLinkData_186"), SubResource("FluidLinkData_187"), SubResource("FluidLinkData_188"), SubResource("FluidLinkData_189"), SubResource("FluidLinkData_190"), SubResource("FluidLinkData_191"), SubResource("FluidLinkData_192"), SubResource("FluidLinkData_193")])
+source = "Instalacja olejowa silnika 2 B-17F (suchy karter, regulator turbo olejowy), tools/gen_systems_data.py."
+hist_todo = PackedStringArray("Pojemność zbiornika, rezerwa chorągiewkowania, ciśnienia pomp i zaworu nadmiarowego wg AN 01-20EF-1", "Klapki chłodnicy oleju: automat czy ręcznie w B-17F", "Kierunek awarii regulatora turbo bez oleju (otwarty upust?)")
+
+[sub_resource type="Resource" id="FluidNodeData_195"]
+script = ExtResource("FluidNodeData")
+id = &"tank"
+kind = 0
+volume_l = 160
+position = Vector3(3.16, -0.26, -2.4)
+zone = &"nacelle_3"
+initial_fill = 0.87
+height_m = 0.6
+
+[sub_resource type="Resource" id="FluidNodeData_196"]
+script = ExtResource("FluidNodeData")
+id = &"pump_inlet"
+kind = 1
+volume_l = 0.5
+position = Vector3(3.16, -0.71, -3.4)
+zone = &"nacelle_3"
+initial_fill = 1
+
+[sub_resource type="Resource" id="FluidNodeData_197"]
+script = ExtResource("FluidNodeData")
+id = &"gallery"
+kind = 1
+volume_l = 1
+position = Vector3(3.16, -0.61, -3.7)
+zone = &"nacelle_3"
+initial_fill = 1
+
+[sub_resource type="Resource" id="FluidNodeData_198"]
+script = ExtResource("FluidNodeData")
+id = &"turbo_regulator"
+kind = 1
+volume_l = 0.2
+position = Vector3(3.16, -1.11, -1.6)
+zone = &"nacelle_3"
+initial_fill = 1
+
+[sub_resource type="Resource" id="FluidNodeData_199"]
+script = ExtResource("FluidNodeData")
+id = &"sump"
+kind = 0
+volume_l = 6
+position = Vector3(3.16, -0.91, -3.7)
+zone = &"nacelle_3"
+initial_fill = 0.3
+height_m = 0.2
+
+[sub_resource type="Resource" id="FluidNodeData_200"]
+script = ExtResource("FluidNodeData")
+id = &"cooler"
+kind = 1
+volume_l = 3
+position = Vector3(3.16, -1.01, -4.4)
+zone = &"nacelle_3"
+initial_fill = 1
+
+[sub_resource type="Resource" id="FluidLinkData_201"]
+script = ExtResource("FluidLinkData")
+id = &"supply"
+kind = 0
+from = &"tank"
+to = &"pump_inlet"
+conductance = 0.08
+position = Vector3(3.16, -0.26, -2.4)
+zone = &"nacelle_3"
+min_source_fill = 0.0625
+
+[sub_resource type="Resource" id="FluidLinkData_202"]
+script = ExtResource("FluidLinkData")
+id = &"pressure_pump"
+kind = 4
+from = &"pump_inlet"
+to = &"gallery"
+conductance = 0.004
+position = Vector3(3.16, -0.61, -4)
+zone = &"nacelle_3"
+head_kpa = 700
+drive = &"rpm/2"
+drive_full = 1500
+
+[sub_resource type="Resource" id="FluidLinkData_203"]
+script = ExtResource("FluidLinkData")
+id = &"relief"
+kind = 3
+from = &"gallery"
+to = &"pump_inlet"
+conductance = 0.4
+position = Vector3(3.16, -0.61, -4)
+zone = &"nacelle_3"
+cracking_kpa = 500
+
+[sub_resource type="Resource" id="FluidLinkData_204"]
+script = ExtResource("FluidLinkData")
+id = &"bearings"
+kind = 0
+from = &"gallery"
+to = &"sump"
+conductance = 0.022
+position = Vector3(3.16, -0.61, -4)
+zone = &"nacelle_3"
+
+[sub_resource type="Resource" id="FluidLinkData_205"]
+script = ExtResource("FluidLinkData")
+id = &"prop_governor"
+kind = 0
+from = &"gallery"
+to = &"sump"
+conductance = 0.004
+position = Vector3(3.16, -0.61, -4.8)
+zone = &"nacelle_3"
+
+[sub_resource type="Resource" id="FluidLinkData_206"]
+script = ExtResource("FluidLinkData")
+id = &"turbo_regulator_line"
+kind = 0
+from = &"gallery"
+to = &"turbo_regulator"
+conductance = 0.004
+position = Vector3(3.16, -1.01, -2.6)
+zone = &"nacelle_3"
+
+[sub_resource type="Resource" id="FluidLinkData_207"]
+script = ExtResource("FluidLinkData")
+id = &"turbo_regulator_bleed"
+kind = 0
+from = &"turbo_regulator"
+to = &"sump"
+conductance = 0.002
+position = Vector3(3.16, -1.11, -1.6)
+zone = &"nacelle_3"
+
+[sub_resource type="Resource" id="FluidLinkData_208"]
+script = ExtResource("FluidLinkData")
+id = &"scavenge_pump"
+kind = 4
+from = &"sump"
+to = &"cooler"
+conductance = 0.01
+position = Vector3(3.16, -0.61, -4)
+zone = &"nacelle_3"
+head_kpa = 350
+drive = &"rpm/2"
+drive_full = 1500
+
+[sub_resource type="Resource" id="FluidLinkData_209"]
+script = ExtResource("FluidLinkData")
+id = &"cooler_core"
+kind = 0
+from = &"cooler"
+to = &"tank"
+conductance = 0.06
+position = Vector3(3.16, -1.01, -4.4)
+zone = &"nacelle_3"
+
+[sub_resource type="Resource" id="FluidLinkData_210"]
+script = ExtResource("FluidLinkData")
+id = &"cooler_bypass"
+kind = 3
+from = &"cooler"
+to = &"tank"
+conductance = 0.05
+position = Vector3(3.16, -1.01, -4.4)
+zone = &"nacelle_3"
+cracking_kpa = 170
+
+[sub_resource type="Resource" id="FluidNetworkData_211"]
+script = ExtResource("FluidNetworkData")
+id = &"oil_3"
+fluid = 1
+density_kg_l = 0.88
+rate_hz = 10
+viscosity_k = 0.046
+viscosity_ref_c = 80
+nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_195"), SubResource("FluidNodeData_196"), SubResource("FluidNodeData_197"), SubResource("FluidNodeData_198"), SubResource("FluidNodeData_199"), SubResource("FluidNodeData_200")])
+links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_201"), SubResource("FluidLinkData_202"), SubResource("FluidLinkData_203"), SubResource("FluidLinkData_204"), SubResource("FluidLinkData_205"), SubResource("FluidLinkData_206"), SubResource("FluidLinkData_207"), SubResource("FluidLinkData_208"), SubResource("FluidLinkData_209"), SubResource("FluidLinkData_210")])
+source = "Instalacja olejowa silnika 3 B-17F (suchy karter, regulator turbo olejowy), tools/gen_systems_data.py."
+hist_todo = PackedStringArray("Pojemność zbiornika, rezerwa chorągiewkowania, ciśnienia pomp i zaworu nadmiarowego wg AN 01-20EF-1", "Klapki chłodnicy oleju: automat czy ręcznie w B-17F", "Kierunek awarii regulatora turbo bez oleju (otwarty upust?)")
+
+[sub_resource type="Resource" id="FluidNodeData_212"]
+script = ExtResource("FluidNodeData")
+id = &"tank"
+kind = 0
+volume_l = 160
+position = Vector3(6.6, 0.17, -1.9)
+zone = &"nacelle_4"
+initial_fill = 0.87
+height_m = 0.6
+
+[sub_resource type="Resource" id="FluidNodeData_213"]
+script = ExtResource("FluidNodeData")
+id = &"pump_inlet"
+kind = 1
+volume_l = 0.5
+position = Vector3(6.6, -0.28, -2.9)
+zone = &"nacelle_4"
+initial_fill = 1
+
+[sub_resource type="Resource" id="FluidNodeData_214"]
+script = ExtResource("FluidNodeData")
+id = &"gallery"
+kind = 1
+volume_l = 1
+position = Vector3(6.6, -0.18, -3.2)
+zone = &"nacelle_4"
+initial_fill = 1
+
+[sub_resource type="Resource" id="FluidNodeData_215"]
+script = ExtResource("FluidNodeData")
+id = &"turbo_regulator"
+kind = 1
+volume_l = 0.2
+position = Vector3(6.6, -0.68, -1.1)
+zone = &"nacelle_4"
+initial_fill = 1
+
+[sub_resource type="Resource" id="FluidNodeData_216"]
+script = ExtResource("FluidNodeData")
+id = &"sump"
+kind = 0
+volume_l = 6
+position = Vector3(6.6, -0.48, -3.2)
+zone = &"nacelle_4"
+initial_fill = 0.3
+height_m = 0.2
+
+[sub_resource type="Resource" id="FluidNodeData_217"]
+script = ExtResource("FluidNodeData")
+id = &"cooler"
+kind = 1
+volume_l = 3
+position = Vector3(6.6, -0.58, -3.9)
+zone = &"nacelle_4"
+initial_fill = 1
+
+[sub_resource type="Resource" id="FluidLinkData_218"]
+script = ExtResource("FluidLinkData")
+id = &"supply"
+kind = 0
+from = &"tank"
+to = &"pump_inlet"
+conductance = 0.08
+position = Vector3(6.6, 0.17, -1.9)
+zone = &"nacelle_4"
+min_source_fill = 0.0625
+
+[sub_resource type="Resource" id="FluidLinkData_219"]
+script = ExtResource("FluidLinkData")
+id = &"pressure_pump"
+kind = 4
+from = &"pump_inlet"
+to = &"gallery"
+conductance = 0.004
+position = Vector3(6.6, -0.18, -3.5)
+zone = &"nacelle_4"
+head_kpa = 700
+drive = &"rpm/3"
+drive_full = 1500
+
+[sub_resource type="Resource" id="FluidLinkData_220"]
+script = ExtResource("FluidLinkData")
+id = &"relief"
+kind = 3
+from = &"gallery"
+to = &"pump_inlet"
+conductance = 0.4
+position = Vector3(6.6, -0.18, -3.5)
+zone = &"nacelle_4"
+cracking_kpa = 500
+
+[sub_resource type="Resource" id="FluidLinkData_221"]
+script = ExtResource("FluidLinkData")
+id = &"bearings"
+kind = 0
+from = &"gallery"
+to = &"sump"
+conductance = 0.022
+position = Vector3(6.6, -0.18, -3.5)
+zone = &"nacelle_4"
+
+[sub_resource type="Resource" id="FluidLinkData_222"]
+script = ExtResource("FluidLinkData")
+id = &"prop_governor"
+kind = 0
+from = &"gallery"
+to = &"sump"
+conductance = 0.004
+position = Vector3(6.6, -0.18, -4.3)
+zone = &"nacelle_4"
+
+[sub_resource type="Resource" id="FluidLinkData_223"]
+script = ExtResource("FluidLinkData")
+id = &"turbo_regulator_line"
+kind = 0
+from = &"gallery"
+to = &"turbo_regulator"
+conductance = 0.004
+position = Vector3(6.6, -0.58, -2.1)
+zone = &"nacelle_4"
+
+[sub_resource type="Resource" id="FluidLinkData_224"]
+script = ExtResource("FluidLinkData")
+id = &"turbo_regulator_bleed"
+kind = 0
+from = &"turbo_regulator"
+to = &"sump"
+conductance = 0.002
+position = Vector3(6.6, -0.68, -1.1)
+zone = &"nacelle_4"
+
+[sub_resource type="Resource" id="FluidLinkData_225"]
+script = ExtResource("FluidLinkData")
+id = &"scavenge_pump"
+kind = 4
+from = &"sump"
+to = &"cooler"
+conductance = 0.01
+position = Vector3(6.6, -0.18, -3.5)
+zone = &"nacelle_4"
+head_kpa = 350
+drive = &"rpm/3"
+drive_full = 1500
+
+[sub_resource type="Resource" id="FluidLinkData_226"]
+script = ExtResource("FluidLinkData")
+id = &"cooler_core"
+kind = 0
+from = &"cooler"
+to = &"tank"
+conductance = 0.06
+position = Vector3(6.6, -0.58, -3.9)
+zone = &"nacelle_4"
+
+[sub_resource type="Resource" id="FluidLinkData_227"]
+script = ExtResource("FluidLinkData")
+id = &"cooler_bypass"
+kind = 3
+from = &"cooler"
+to = &"tank"
+conductance = 0.05
+position = Vector3(6.6, -0.58, -3.9)
+zone = &"nacelle_4"
+cracking_kpa = 170
+
+[sub_resource type="Resource" id="FluidNetworkData_228"]
+script = ExtResource("FluidNetworkData")
+id = &"oil_4"
+fluid = 1
+density_kg_l = 0.88
+rate_hz = 10
+viscosity_k = 0.046
+viscosity_ref_c = 80
+nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_212"), SubResource("FluidNodeData_213"), SubResource("FluidNodeData_214"), SubResource("FluidNodeData_215"), SubResource("FluidNodeData_216"), SubResource("FluidNodeData_217")])
+links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_218"), SubResource("FluidLinkData_219"), SubResource("FluidLinkData_220"), SubResource("FluidLinkData_221"), SubResource("FluidLinkData_222"), SubResource("FluidLinkData_223"), SubResource("FluidLinkData_224"), SubResource("FluidLinkData_225"), SubResource("FluidLinkData_226"), SubResource("FluidLinkData_227")])
+source = "Instalacja olejowa silnika 4 B-17F (suchy karter, regulator turbo olejowy), tools/gen_systems_data.py."
+hist_todo = PackedStringArray("Pojemność zbiornika, rezerwa chorągiewkowania, ciśnienia pomp i zaworu nadmiarowego wg AN 01-20EF-1", "Klapki chłodnicy oleju: automat czy ręcznie w B-17F", "Kierunek awarii regulatora turbo bez oleju (otwarty upust?)")
+
+[sub_resource type="Resource" id="SensorData_229"]
 script = ExtResource("SensorData")
 key = &"volts"
 element = &"elec/main"
 quantity = 4
 tau_s = 0.4
 
-[sub_resource type="Resource" id="SensorData_162"]
+[sub_resource type="Resource" id="SensorData_230"]
 script = ExtResource("SensorData")
 key = &"amps/gen_1"
 element = &"elec/gen_1"
 quantity = 5
 tau_s = 0.4
 
-[sub_resource type="Resource" id="SensorData_163"]
+[sub_resource type="Resource" id="SensorData_231"]
 script = ExtResource("SensorData")
 key = &"amps/gen_2"
 element = &"elec/gen_2"
 quantity = 5
 tau_s = 0.4
 
-[sub_resource type="Resource" id="SensorData_164"]
+[sub_resource type="Resource" id="SensorData_232"]
 script = ExtResource("SensorData")
 key = &"amps/gen_3"
 element = &"elec/gen_3"
 quantity = 5
 tau_s = 0.4
 
-[sub_resource type="Resource" id="SensorData_165"]
+[sub_resource type="Resource" id="SensorData_233"]
 script = ExtResource("SensorData")
 key = &"amps/gen_4"
 element = &"elec/gen_4"
 quantity = 5
 tau_s = 0.4
 
-[sub_resource type="Resource" id="SensorData_166"]
+[sub_resource type="Resource" id="SensorData_234"]
 script = ExtResource("SensorData")
 key = &"fuel_psi/0"
 element = &"fuel/carb_1"
@@ -1722,7 +2434,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.3
 
-[sub_resource type="Resource" id="SensorData_167"]
+[sub_resource type="Resource" id="SensorData_235"]
 script = ExtResource("SensorData")
 key = &"fuel_psi/1"
 element = &"fuel/carb_2"
@@ -1730,7 +2442,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.3
 
-[sub_resource type="Resource" id="SensorData_168"]
+[sub_resource type="Resource" id="SensorData_236"]
 script = ExtResource("SensorData")
 key = &"fuel_psi/2"
 element = &"fuel/carb_3"
@@ -1738,7 +2450,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.3
 
-[sub_resource type="Resource" id="SensorData_169"]
+[sub_resource type="Resource" id="SensorData_237"]
 script = ExtResource("SensorData")
 key = &"fuel_psi/3"
 element = &"fuel/carb_4"
@@ -1746,7 +2458,71 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.3
 
-[sub_resource type="Resource" id="SensorData_170"]
+[sub_resource type="Resource" id="SensorData_238"]
+script = ExtResource("SensorData")
+key = &"oil_psi/0"
+element = &"oil_1/gallery"
+quantity = 0
+scale = 0.145038
+tau_s = 0.3
+
+[sub_resource type="Resource" id="SensorData_239"]
+script = ExtResource("SensorData")
+key = &"oil_qty_gal/0"
+element = &"oil_1/tank"
+quantity = 1
+scale = 0.264172
+tau_s = 2
+
+[sub_resource type="Resource" id="SensorData_240"]
+script = ExtResource("SensorData")
+key = &"oil_psi/1"
+element = &"oil_2/gallery"
+quantity = 0
+scale = 0.145038
+tau_s = 0.3
+
+[sub_resource type="Resource" id="SensorData_241"]
+script = ExtResource("SensorData")
+key = &"oil_qty_gal/1"
+element = &"oil_2/tank"
+quantity = 1
+scale = 0.264172
+tau_s = 2
+
+[sub_resource type="Resource" id="SensorData_242"]
+script = ExtResource("SensorData")
+key = &"oil_psi/2"
+element = &"oil_3/gallery"
+quantity = 0
+scale = 0.145038
+tau_s = 0.3
+
+[sub_resource type="Resource" id="SensorData_243"]
+script = ExtResource("SensorData")
+key = &"oil_qty_gal/2"
+element = &"oil_3/tank"
+quantity = 1
+scale = 0.264172
+tau_s = 2
+
+[sub_resource type="Resource" id="SensorData_244"]
+script = ExtResource("SensorData")
+key = &"oil_psi/3"
+element = &"oil_4/gallery"
+quantity = 0
+scale = 0.145038
+tau_s = 0.3
+
+[sub_resource type="Resource" id="SensorData_245"]
+script = ExtResource("SensorData")
+key = &"oil_qty_gal/3"
+element = &"oil_4/tank"
+quantity = 1
+scale = 0.264172
+tau_s = 2
+
+[sub_resource type="Resource" id="SensorData_246"]
 script = ExtResource("SensorData")
 key = &"fuel_qty_gal"
 element = &"fuel/main_1"
@@ -1760,8 +2536,8 @@ select_control = &"fuel/gauge_select"
 [resource]
 script = ExtResource("SystemsData")
 dc_networks = Array[ExtResource("DcNetworkData")]([SubResource("DcNetworkData_110")])
-fluid_networks = Array[ExtResource("FluidNetworkData")]([SubResource("FluidNetworkData_160")])
-sensors = Array[ExtResource("SensorData")]([SubResource("SensorData_161"), SubResource("SensorData_162"), SubResource("SensorData_163"), SubResource("SensorData_164"), SubResource("SensorData_165"), SubResource("SensorData_166"), SubResource("SensorData_167"), SubResource("SensorData_168"), SubResource("SensorData_169"), SubResource("SensorData_170")])
+fluid_networks = Array[ExtResource("FluidNetworkData")]([SubResource("FluidNetworkData_160"), SubResource("FluidNetworkData_177"), SubResource("FluidNetworkData_194"), SubResource("FluidNetworkData_211"), SubResource("FluidNetworkData_228")])
+sensors = Array[ExtResource("SensorData")]([SubResource("SensorData_229"), SubResource("SensorData_230"), SubResource("SensorData_231"), SubResource("SensorData_232"), SubResource("SensorData_233"), SubResource("SensorData_234"), SubResource("SensorData_235"), SubResource("SensorData_236"), SubResource("SensorData_237"), SubResource("SensorData_238"), SubResource("SensorData_239"), SubResource("SensorData_240"), SubResource("SensorData_241"), SubResource("SensorData_242"), SubResource("SensorData_243"), SubResource("SensorData_244"), SubResource("SensorData_245"), SubResource("SensorData_246")])
 control_defaults = {
 "elec/battery_L": 1,
 "elec/battery_R": 1,
@@ -1791,7 +2567,15 @@ control_defaults = {
 "fuel/xfer_from_3": 0,
 "fuel/xfer_to_3": 0,
 "fuel/xfer_from_4": 0,
-"fuel/xfer_to_4": 0
+"fuel/xfer_to_4": 0,
+"oil/dilute_1": 0,
+"turbo/intercooler_1": 1,
+"oil/dilute_2": 0,
+"turbo/intercooler_2": 1,
+"oil/dilute_3": 0,
+"turbo/intercooler_3": 1,
+"oil/dilute_4": 0,
+"turbo/intercooler_4": 1
 }
 roles = {
 "gear_motor": "elec/gear_motor",
@@ -1813,6 +2597,18 @@ roles = {
 "starter/2": "elec/starter_3",
 "feather_pump/2": "elec/feather_pump_3",
 "starter/3": "elec/starter_4",
-"feather_pump/3": "elec/feather_pump_4"
+"feather_pump/3": "elec/feather_pump_4",
+"oil_tank/0": "oil_1/tank",
+"oil_gallery/0": "oil_1/gallery",
+"oil_regulator/0": "oil_1/turbo_regulator",
+"oil_tank/1": "oil_2/tank",
+"oil_gallery/1": "oil_2/gallery",
+"oil_regulator/1": "oil_2/turbo_regulator",
+"oil_tank/2": "oil_3/tank",
+"oil_gallery/2": "oil_3/gallery",
+"oil_regulator/2": "oil_3/turbo_regulator",
+"oil_tank/3": "oil_4/tank",
+"oil_gallery/3": "oil_4/gallery",
+"oil_regulator/3": "oil_4/turbo_regulator"
 }
 source = "Instalacje pokładowe B-17F (docs/SYSTEMS.md), generowane przez tools/gen_systems_data.py."

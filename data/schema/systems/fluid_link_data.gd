@@ -26,6 +26,10 @@ enum Kind {
 @export var zone: StringName = &""
 ## Przewodność [L/s / √kPa] (PUMP: [L/s / kPa], liniowa charakterystyka).
 @export var conductance: float = 1.0
+## Rura ssąca wystająca nad dno zbiornika źródłowego: poniżej tego
+## napełnienia (0..1) połączenie nie ciągnie płynu. Olej: zasilanie silnika
+## nad rezerwą, z której korzysta tylko pompa chorągiewkowania.
+@export_range(0.0, 1.0) var min_source_fill: float = 0.0
 ## Identyfikator sterowania (SystemControls). Pusty = `normally_open`.
 @export var control: StringName = &""
 @export var normally_open: bool = true

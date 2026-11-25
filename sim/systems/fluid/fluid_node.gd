@@ -22,6 +22,9 @@ var temperature_c: float = 15.0
 var seal_wear: float = 0.0
 ## Najniższe ciśnienie cieczy (prężność par − otoczenie) z ostatniego kroku.
 var floor_kpa: float = -101.325
+## Węzeł typu LINE (przewód) i mnożnik lepkości z bieżącego kroku sieci.
+var is_line: bool = false
+var visc: float = 1.0
 
 
 func _init(p_data: FluidNodeData) -> void:
@@ -31,6 +34,7 @@ func _init(p_data: FluidNodeData) -> void:
 	zone = p_data.zone
 	fluid_l = p_data.volume_l * p_data.initial_fill
 	temperature_c = p_data.initial_temp_c
+	is_line = p_data.kind == FluidNodeData.Kind.LINE
 
 
 func fill() -> float:

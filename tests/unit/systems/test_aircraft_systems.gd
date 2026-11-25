@@ -113,16 +113,16 @@ func test_electric_booster_drives_fuel_pump_through_env() -> void:
 
 func test_electric_gauge_drops_without_power_and_stuck_sensor_freezes() -> void:
 	var sys: AircraftSystems = AircraftSystems.new(make_data())
-	sys.step(DT)
+	_sensor_tick(sys)
 	assert_float(sys.get_value(&"fuel_qty")).is_equal_approx(720.0, 0.01)
 	sys.controls.set_value(&"bat_sw", 0.0)
-	sys.step(DT)
+	_sensor_tick(sys)
 	assert_float(sys.get_value(&"fuel_qty")).is_equal(0.0)
 	assert_float(sys.get_value(&"volts")).is_less(0.01)
 	sys.controls.set_value(&"bat_sw", 1.0)
-	sys.step(DT)
+	_sensor_tick(sys)
 	sys.sensor(&"fuel_qty").add_fault(SystemFault.make(SystemFault.Kind.STUCK, 300.0))
-	sys.step(DT)
+	_sensor_tick(sys)
 	assert_float(sys.get_value(&"fuel_qty")).is_equal(300.0)
 
 
@@ -134,3 +134,9 @@ func test_fault_injection_by_path() -> void:
 		sys.step(DT)
 	assert_float(sys.fluid(&"fuel").lost_l).is_greater(0.1)
 	assert_str(sys.debug_dump()).contains("[LEAK]")
+
+
+## Czujniki liczą się z częstotliwością 60 Hz: dwa kroki 120 Hz.
+static func _sensor_tick(sys: AircraftSystems) -> void:
+	sys.step(DT)
+	sys.step(DT)

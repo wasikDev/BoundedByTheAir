@@ -358,10 +358,131 @@ def fuel_md():
     ] + rows + [""]), "\n".join(m) + "\n%%SPLIT%%\n" + "\n".join(x)
 
 
+# --- Olej i turbo ---------------------------------------------------------
+
+OIL_LABELS = {
+    "tank": "Zbiornik oleju<br/>%d L, rezerwa chorągiewkowania na dnie",
+    "pump_inlet": "ssanie pompy", "gallery": "Magistrala silnika<br/>(manometr OIL PSI)",
+    "turbo_regulator": "Regulator turbo<br/>(siłownik zaworu upustowego)",
+    "sump": "Karter", "cooler": "Chłodnica oleju<br/>(klapka termostatyczna)",
+}
+
+
+def oil_md():
+    net = g.oil(0)
+    nodes, links = F(net, "nodes"), F(net, "links")
+    m = ["flowchart LR"]
+    m.append("  classDef tank fill:#fde68a,stroke:#b45309,color:#111,stroke-width:2px")
+    m.append("  classDef line fill:#e5e7eb,stroke:#374151,color:#111")
+    m.append("  classDef use fill:#bbf7d0,stroke:#15803d,color:#111")
+    for n in nodes:
+        nid = str(F(n, "id"))
+        lab = OIL_LABELS[nid] % F(n, "volume_l") if "%d" in OIL_LABELS[nid] else OIL_LABELS[nid]
+        if F(n, "kind") == 0:
+            m.append('  %s[("%s")]:::tank' % (nid, lab))
+        elif nid == "turbo_regulator":
+            m.append('  %s(["%s"]):::use' % (nid, lab))
+        else:
+            m.append('  %s["%s"]:::line' % (nid, lab))
+    m.append('  feather(["Pompa chorągiewkowania (el.)<br/>bierze olej z rezerwy"]):::use')
+    m.append('  tank -. "dno zbiornika" .-> feather')
+    m.append('  governor(["Regulator śmigła"]):::use')
+    labels = {"supply": "rura ssąca nad rezerwą", "pressure_pump": "pompa ciśnieniowa", "bearings": "łożyska",
+              "prop_governor": "", "turbo_regulator_line": "", "turbo_regulator_bleed": "spływ",
+              "scavenge_pump": "pompa odsysająca", "cooler_core": "rdzeń chłodnicy"}
+    for l in links:
+        lid = str(F(l, "id"))
+        a, b = F(l, "from"), F(l, "to")
+        if F(l, "kind") == 3:
+            m.append('  %s -. "%s %d kPa" .-> %s' % (a, "nadmiarowy" if lid == "relief" else "obejście zimnego oleju",
+                                                     F(l, "cracking_kpa"), b))
+        elif lid == "prop_governor":
+            m.append("  gallery --> governor")
+            m.append("  governor --> sump")
+        elif labels.get(lid):
+            m.append('  %s -- "%s" --> %s' % (a, labels[lid], b))
+        else:
+            m.append("  %s --> %s" % (a, b))
+    t = []
+    t.append("flowchart LR")
+    t.append("  classDef io fill:#fde68a,stroke:#b45309,color:#111")
+    t.append("  classDef part fill:#e5e7eb,stroke:#374151,color:#111")
+    t.append('  lever(["Dźwignia turbo<br/>na postumencie"]):::io --> reg["Regulator olejowy"]:::part')
+    t.append('  oil(["Olej z magistrali<br/>(lepkość = szybkość)"]):::io --> reg')
+    t.append('  reg -- "siłownik" --> wg["Zawór upustowy"]:::part')
+    t.append('  exh(["Spaliny<br/>(przepustnica × obroty)"]):::io --> turb["Turbina"]:::part')
+    t.append('  wg -- "ile spalin omija turbinę" --> turb')
+    t.append('  turb --> comp["Sprężarka"]:::part')
+    t.append('  comp --> ic["Intercooler<br/>(klapki el.)"]:::part')
+    t.append('  ic --> carb(["Gaźnik<br/>CARB AIR °C"]):::io')
+    t.append('  comp -. "spręż mierzony" .-> reg')
+    return "\n".join([
+        "# Instalacja olejowa i turbosprężarki B-17F",
+        "",
+        "> Plik generowany przez `tools/gen_systems_docs.py` z tych samych danych co symulacja",
+        "> (`tools/gen_systems_data.py`). Nie edytuj ręcznie. Liczby to `HIST-TODO` wg AN 01-20EF-1.",
+        "",
+        "## Olej (jedna instalacja na silnik, tu silnik 1)",
+        "",
+        "Żółte: zbiorniki (zbiornik w gondoli i karter). Szare: odcinki przewodów. Zielone: odbiorniki",
+        "ciśnienia. Linia przerywana: zawory nadmiarowe i pobór rezerwy przez pompę chorągiewkowania.",
+        "",
+        "```mermaid",
+        "\n".join(m),
+        "```",
+        "",
+        "## Jak to działa",
+        "",
+        "1. **Suchy karter**: olej jest w zbiorniku w gondoli, a nie w silniku. Pompa ciśnieniowa",
+        "   (napędzana silnikiem) tłoczy go do magistrali: łożyska, regulator śmigła, regulator turbo.",
+        "   Z karteru pompa odsysająca (większa) zwraca go przez chłodnicę do zbiornika.",
+        "2. **Zawór nadmiarowy** trzyma ok. 75 psi. **Lepkość** zależy od temperatury: zimny olej płynie",
+        "   słabo, więc ciśnienie jest wysokie (ok. 120 psi przy 10 °C), a gorący daje ciśnienie niższe",
+        "   (ok. 57 psi przy 105 °C). Zimny, gęsty olej omija rdzeń chłodnicy zaworem obejściowym.",
+        "3. **Rezerwa chorągiewkowania**: rura ssąca silnika wystaje nad dno zbiornika. Gdy olej wycieka,",
+        "   silnik traci ciśnienie (i po ok. minucie się zaciera), ale ok. 10 L na dnie zostaje dla",
+        "   elektrycznej pompy chorągiewkowania. Śmigło da się więc zachorągiewkować po utracie oleju.",
+        "4. **Rozcieńczanie** (przełączniki ROZCIEŃCZ na tablicy): przed wyłączeniem silnika na mrozie",
+        "   wpuszcza się paliwo do oleju, ok. 1 gal/min. Rzadszy olej ułatwia rozruch następnego dnia;",
+        "   paliwo odparowuje, gdy olej jest gorący (ok. pół godziny lotu). Za dużo paliwa = za rzadki olej.",
+        "5. **Klapka chłodnicy oleju** działa samoczynnie: domyka się, gdy olej jest zimny (poniżej ok. 70 °C).",
+        "",
+        "## Turbosprężarka i regulator olejowy",
+        "",
+        "```mermaid",
+        "\n".join(t),
+        "```",
+        "",
+        "- W B-17F regulator turbo jest **olejowy**: dźwignia ustala zadany spręż, a siłownik zasilany",
+        "  olejem z silnika przestawia zawór upustowy. Ciepły olej: siłownik nadąża w ułamku sekundy.",
+        "- **Zimny olej** (po długim locie w mrozie): siłownik jest ociężały. Gwałtowne pchnięcie",
+        "  przepustnicy daje więcej spalin, a zawór upustowy jeszcze jest przymknięty, więc doładowanie",
+        "  skacze ponad zadane (w teście: 59 zamiast 46 inHg na 6000 m) i opada przez kilkanaście sekund.",
+        "  Grozi to nadmiernymi obrotami turbiny. Dlatego na zimnym oleju przepustnicą rusza się łagodnie.",
+        "- **Bez ciśnienia oleju** sprężyna otwiera zawór upustowy: silnik traci doładowanie, na 7000 m",
+        "  spada z ok. 42 do ok. 12 inHg.",
+        "- **Intercooler** chłodzi powietrze za sprężarką. Klapki otwarte = chłodniej (mniej detonacji przy",
+        "  dużym doładowaniu), zamknięte = cieplej (ochrona przed oblodzeniem gaźnika). Gorące powietrze",
+        "  gaźnika (powyżej 38 °C) przy dużym doładowaniu podnosi temperaturę głowic (detonacja).",
+        "",
+        "## Wskaźniki i przełączniki",
+        "",
+        "| Na tablicy | Skąd wartość |",
+        "|---|---|",
+        "| OIL PSI 1-4 | ciśnienie w magistrali silnika |",
+        "| temperatura oleju 1-4 | olej w silniku (grzanie od głowic, chłodnica) |",
+        "| CARB AIR | powietrze za intercoolerem silnika 1 |",
+        "| ROZCIEŃCZ 1-4 | zawór paliwa do oleju |",
+        "| INTERC. 1-4 | klapki intercoolerów |",
+        "| (mechanik, później) ilość oleju `oil_qty_gal/<i>` | zbiornik oleju |",
+        "",
+    ]), "\n".join(m) + "\n%%SPLIT%%\n" + "\n".join(t)
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     out = {}
-    for name, fn in (("ELEKTRYKA.md", electrical_md), ("PALIWO.md", fuel_md)):
+    for name, fn in (("ELEKTRYKA.md", electrical_md), ("PALIWO.md", fuel_md), ("OLEJ.md", oil_md)):
         text, mer = fn()
         out[name] = mer
         with open(os.path.join(OUT_DIR, name), "w") as f:
