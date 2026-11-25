@@ -33,6 +33,36 @@ static func ring() -> Texture2D:
 	return _tex(&"ring")
 
 
+## Dziura po pocisku/odłamku (kalkomania): czarny środek, postrzępiona
+## jasna krawędź rozerwanej blachy, okopcenie dookoła.
+static func hole() -> Texture2D:
+	return _tex(&"hole")
+
+
+## Okopcenie po pożarze (kalkomania, czarne plamy z przejrzystym brzegiem).
+static func scorch() -> Texture2D:
+	return _tex(&"scorch")
+
+
+## Smuga oleju na poszyciu (wydłużona wzdłuż V: od wycieku do tyłu).
+static func streak() -> Texture2D:
+	return _tex(&"streak")
+
+
+## Szum bezszwowy (falowanie powietrza nad ogniem i wydechem).
+static func noise() -> Texture2D:
+	if not _cache.has(&"noise"):
+		var nt: NoiseTexture2D = NoiseTexture2D.new()
+		nt.width = 128
+		nt.height = 128
+		nt.seamless = true
+		var fn: FastNoiseLite = FastNoiseLite.new()
+		fn.frequency = 0.03
+		nt.noise = fn
+		_cache[&"noise"] = nt
+	return _cache[&"noise"] as Texture2D
+
+
 static func _tex(kind: StringName) -> Texture2D:
 	if not _cache.has(kind):
 		_cache[kind] = ImageTexture.create_from_image(make_image(kind))
@@ -47,22 +77,33 @@ static func make_image(kind: StringName) -> Image:
 	noise.seed = 1944
 	noise.frequency = 0.045
 	noise.fractal_octaves = 4
+	var warp: FastNoiseLite = FastNoiseLite.new()
+	warp.seed = 7
+	warp.frequency = 0.02
 	var half: float = 0.5 * SIZE
 	for y: int in SIZE:
 		for x: int in SIZE:
 			var u: float = (x + 0.5 - half) / half
 			var v: float = (y + 0.5 - half) / half
 			var r: float = sqrt(u * u + v * v)
-			var n: float = noise.get_noise_2d(x, y) * 0.5 + 0.5
+			# Szum z zawinięciem domeny: kłęby "kłębią się", a nie są plamami.
+			var wx: float = warp.get_noise_2d(x, y) * 18.0
+			var wy: float = warp.get_noise_2d(x + 300.0, y) * 18.0
+			var n: float = noise.get_noise_2d(x + wx, y + wy) * 0.5 + 0.5
 			var a: float = 0.0
 			var shade: float = 1.0
 			match kind:
 				&"puff":
 					# Kłąb: miękka kula z "kalafiorowym" brzegiem i ciemniejszym spodem.
-					var edge: float = 0.62 + 0.38 * n
+					var edge: float = 0.58 + 0.42 * n
 					a = clampf(1.0 - r / edge, 0.0, 1.0)
-					a = a * a * (3.0 - 2.0 * a) * (0.55 + 0.45 * n)
-					shade = 0.78 + 0.22 * clampf(-v * 0.8 + n * 0.6, 0.0, 1.0)
+					a = a * a * (3.0 - 2.0 * a) * (0.5 + 0.5 * n)
+					# Udawane oświetlenie kuli z góry (słońce): jaśniejsza góra kłębu,
+					# ciemniejszy spód i zagłębienia w szumie.
+					var h: float = sqrt(maxf(0.0, 1.0 - r * r))
+					var nrm: Vector3 = Vector3(u, -v, h + 0.3).normalized()
+					var lam: float = clampf(nrm.dot(Vector3(-0.35, 0.8, 0.5).normalized()), 0.0, 1.0)
+					shade = clampf(0.55 + 0.35 * lam + 0.25 * (n - 0.5), 0.3, 1.0)
 				&"flame":
 					# Język ognia: jasny rdzeń, poszarpany brzeg (szum).
 					var e: float = 0.55 + 0.45 * n
@@ -85,6 +126,30 @@ static func make_image(kind: StringName) -> Image:
 				&"ring":
 					# Fala uderzeniowa / pierścień kurzu: jasny brzeg, pusty środek.
 					a = clampf(1.0 - absf(r - 0.85) / 0.12, 0.0, 1.0) * (0.5 + 0.5 * n)
+				&"hole":
+					var jag: float = 0.16 + 0.1 * n
+					var soot: float = clampf(1.0 - (r - jag) / (0.75 - jag), 0.0, 1.0)
+					if r < jag:
+						img.set_pixel(x, y, Color(0.01, 0.01, 0.01, 1.0))
+					elif r < jag + 0.07 + 0.06 * n:
+						# Wywinięta, goła blacha (aluminium) na krawędzi.
+						img.set_pixel(x, y, Color(0.75, 0.75, 0.72, 1.0))
+					else:
+						img.set_pixel(x, y, Color(0.05, 0.045, 0.04, soot * soot * (0.4 + 0.6 * n)))
+					continue
+				&"scorch":
+					var e2: float = 0.5 + 0.5 * n
+					a = clampf(1.0 - r / e2, 0.0, 1.0)
+					img.set_pixel(x, y, Color(0.03, 0.025, 0.02, pow(a, 0.7) * 0.9))
+					continue
+				&"streak":
+					# u w poprzek (wąsko), v wzdłuż: gęsto przy wycieku (v=-1), rzednie do tyłu.
+					var along2: float = (v + 1.0) * 0.5
+					var w2: float = 0.25 + 0.5 * along2
+					var across2: float = absf(u + 0.15 * (n - 0.5)) / w2
+					a = clampf(1.0 - across2, 0.0, 1.0) * (1.0 - along2) * (0.5 + 0.5 * n)
+					img.set_pixel(x, y, Color(0.08, 0.05, 0.02, clampf(a * 1.4, 0.0, 0.95)))
+					continue
 				_:
 					a = clampf(1.0 - r, 0.0, 1.0)
 					a = a * a * a

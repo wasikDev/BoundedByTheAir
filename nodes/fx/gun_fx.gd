@@ -185,22 +185,5 @@ func _gun_smoke() -> FxPreset:
 ## Łuski (mosiądz) i ogniwa taśmy: wypadają z boku/spodu zamka i lecą
 ## do tyłu w strumieniu (w B-17 częściowo zostają na podłodze: HIST-TODO).
 func _casings() -> FxPreset:
-	var p: FxPreset = FxPreset.new()
-	p.id = &"casings"
-	p.rate = round_type.cyclic_rpm / 60.0 * 2.0
-	p.lifetime = 1.6
-	p.emit_dir = eject_dir
-	p.emit_speed = 3.0
-	p.emit_spread = 0.3
-	p.emit_radius = 0.02
-	p.drag = 0.6
-	p.gravity = 9.81
-	p.spin = 20.0
-	p.size_start = 0.035 * flash_scale
-	p.size_end = 0.035 * flash_scale
-	p.size_random = 0.2
-	p.life_random = 0.2
-	p.lit = true
-	p.texture = &"spark"
-	p.gradient = FxPreset._grad([[0.0, Color(1.2, 0.85, 0.35, 1)], [0.9, Color(1.0, 0.75, 0.3, 1)], [1.0, Color(1.0, 0.75, 0.3, 0)]])
-	return p
+	# Łuska .50: 99 mm x 20 mm (walec r=0.5, h=5 w siatce -> skala 0.02).
+	return FxPreset.brass_casings(round_type.cyclic_rpm / 60.0, eject_dir, 0.02 * flash_scale)

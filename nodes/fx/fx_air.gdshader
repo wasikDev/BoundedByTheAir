@@ -36,6 +36,11 @@ uniform float gravity = 0.0;
 uniform float buoyancy = 0.0;
 uniform float turbulence = 0.0;
 uniform float spin = 0.5;
+// > 0: cząstka-bryła (odłamek blachy, łuska, folia Window) koziołkuje
+// wokół losowej osi z prędkością kątową do `tumble` [rad/s].
+uniform float tumble = 0.0;
+// Wiotkie paski (folia Window, papier): losowe poziome "żeglowanie".
+uniform float flutter = 0.0;
 
 // --- wygląd w czasie życia ---
 uniform float size_start = 0.3;
@@ -106,9 +111,29 @@ void process() {
 	VELOCITY += rnd_dir(s) * turbulence * DELTA;
 	float sz_k = 1.0 + size_random * (CUSTOM.z * 2.0 - 1.0);
 	float sz = mix(size_start, size_end, pow(t, size_curve)) * sz_k;
-	TRANSFORM[0].xyz = vec3(sz, 0.0, 0.0);
-	TRANSFORM[1].xyz = vec3(0.0, sz, 0.0);
-	TRANSFORM[2].xyz = vec3(0.0, 0.0, sz);
+	if (tumble > 0.0) {
+		uint ts = hash_u(NUMBER * 2654435761u + 17u);
+		vec3 axis = rnd_dir(ts);
+		float ang = CUSTOM.y * tumble * (0.3 + 0.7 * rnd(ts)) + rnd(ts) * 6.2831853;
+		float c = cos(ang);
+		float sn = sin(ang);
+		float ic = 1.0 - c;
+		mat3 r = mat3(
+			vec3(c + axis.x * axis.x * ic, axis.y * axis.x * ic + axis.z * sn, axis.z * axis.x * ic - axis.y * sn),
+			vec3(axis.x * axis.y * ic - axis.z * sn, c + axis.y * axis.y * ic, axis.z * axis.y * ic + axis.x * sn),
+			vec3(axis.x * axis.z * ic + axis.y * sn, axis.y * axis.z * ic - axis.x * sn, c + axis.z * axis.z * ic));
+		TRANSFORM[0].xyz = r[0] * sz;
+		TRANSFORM[1].xyz = r[1] * sz;
+		TRANSFORM[2].xyz = r[2] * sz;
+	} else {
+		TRANSFORM[0].xyz = vec3(sz, 0.0, 0.0);
+		TRANSFORM[1].xyz = vec3(0.0, sz, 0.0);
+		TRANSFORM[2].xyz = vec3(0.0, 0.0, sz);
+	}
+	if (flutter > 0.0) {
+		float ph = CUSTOM.y * (2.0 + 3.0 * CUSTOM.z) + CUSTOM.x;
+		VELOCITY.xz += vec2(sin(ph), cos(ph * 1.3)) * flutter * DELTA;
+	}
 	CUSTOM.x += spin * (CUSTOM.z - 0.5) * DELTA;
 	COLOR = texture(color_ramp, vec2(t, 0.5)) * tint;
 }

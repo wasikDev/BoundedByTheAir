@@ -106,13 +106,26 @@ F2 widok z zewnątrz, F3 nakładka z klawiszami). Zrzuty:
   `AircraftData.fx_anchors` i **puste węzły `FX_<id>` w modelu** — po
   wymianie bryły wystarczy dodać je w Blenderze (np. `FX_engine_2_turbo`,
   `FX_tank_main_3`, `FX_gun_waist_left`).
+- **Ślady na poszyciu** (`HullDamage`, kalkomanie): dziury po pociskach i
+  odłamkach (wywinięta blacha, okopcenie), okopcenie rosnące przy pożarze,
+  smugi oleju za gondolą. Silne trafienia odrywają kawałki blachy.
+- **Więcej efektów**: falowanie gorącego powietrza nad ogniem i za
+  turbosprężarkami, żarzące się koła turbin przy dużym doładowaniu, płomień
+  z wydechu przy rozruchu, płonące krople paliwa spod skrzydła, iskrzenie
+  przebitej instalacji (`on_arc`), gaśnice CO2, kondensacja w wirach końcówek
+  skrzydeł przy przeciążeniu, kurz spod śmigieł i dym opon przy przyziemieniu,
+  folia Window, rakiety sygnałowe (pistolet Very), bomby dymne znacznikowe,
+  pożary i słupy dymu na ziemi po bombach, pył od pocisków w ziemi, wstrząs
+  kamery przy bliskich wybuchach. Dym ma miękkie krawędzie przy przecinaniu
+  brył, łuski i odłamki są bryłami (koziołkują).
 - **Wejście z systemów** (docs/SYSTEMS.md §11.3): `AircraftFx.on_leak(id,
   płyn, l/s, pozycja)`, `on_leak_stopped`, `on_fire_zone`, `on_spark`,
   `on_hit`. Ruchomy karabin podpina efekty przez `attach_gun(id, wylot)`.
 
 Klawisze w `fx_test`: J flak, K (trzymaj) strzelanie, N pożar turbo,
 M wyciek oleju, O paliwo, U hydraulika, I tlen, H pożar skrzydła, Y wybuch
-bomby na ziemi, X wyczyść.
+bomby na ziemi, 6 trafienia odłamków, 7 iskrzenie, 8 gaśnice, 9 Window,
+0 rakieta sygnałowa, R bomba dymna, 1/2 zakręt (wiry), X wyczyść.
 
 ### Co jest w M2d (kokpit)
 

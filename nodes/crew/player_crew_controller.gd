@@ -20,6 +20,8 @@ var pilot_controls: ControlInputs = ControlInputs.new()
 var _orbit_yaw: float = 0.6
 var _orbit_pitch: float = -0.25
 var _shake_time: float = 0.0
+## Wstrząs od wybuchów (FxWorld.shake): amplituda [m], wygasa.
+var _blast: float = 0.0
 ## Kokpit: kamera w układzie samolotu, wskazany element, przeciągany element.
 var _cam_local: Transform3D = Transform3D.IDENTITY
 var _active: int = -1
@@ -37,6 +39,9 @@ func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> 
 	aircraft = p_aircraft
 	crew = p_crew
 	camera = p_camera
+	var fw: FxWorld = FxWorld.of(p_aircraft)
+	if fw != null:
+		fw.shake.connect(_on_blast)
 	camera.top_level = true
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_base_fov = camera.fov
@@ -224,6 +229,10 @@ func _process(dt: float) -> void:
 	var thr: float = aircraft.fm.controls.throttle(0)
 	var amp: float = 0.0015 * (0.3 + thr)
 	local.origin += Vector3(sin(_shake_time * 61.0), sin(_shake_time * 47.0 + 1.0), 0.0) * amp
+	if _blast > 0.0005:
+		local.origin += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-0.5, 0.5)) * _blast
+		local.basis = local.basis * Basis.from_euler(Vector3(randf_range(-1, 1), randf_range(-1, 1), 0.0) * _blast * 0.4)
+	_blast *= exp(-6.0 * dt)
 	camera.global_transform = plane * local
 	_cam_local = local
 	_update_hover()
@@ -349,3 +358,13 @@ func _update_bay_hover() -> bool:
 		return false
 	_hint.text = "+\n%s" % bay.control_text(bay.hovered)
 	return true
+
+
+## Wstrząs od wybuchu: amplituda maleje z odległością (flak ~150 m, bomba ~1 km).
+func _on_blast(global_pos: Vector3, strength: float) -> void:
+	if camera == null:
+		return
+	var d: float = camera.global_position.distance_to(global_pos)
+	var reach: float = 150.0 * strength
+	var k: float = clampf(1.0 - d / reach, 0.0, 1.0)
+	_blast = maxf(_blast, 0.05 * strength * k * k)

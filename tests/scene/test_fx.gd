@@ -55,8 +55,9 @@ func test_turbo_fire_grows_with_light_and_smoke() -> void:
 	assert_float(early).is_between(0.05, 0.5)
 	_run(fx, 4.0)
 	assert_float(fx.intensity(&"engine_2_turbo", AircraftFx.Kind.FIRE)).is_equal(1.0)
-	var root: Node = fx.anchor_node(&"engine_2_turbo").get_child(0)
-	assert_int(root.find_children("*", "FxEmitter", true, false).size()).is_equal(2)
+	var root: Node = fx.anchor_node(&"engine_2_turbo").find_child("*_FIRE", false, false)
+	# Płomień, czarny dym i falowanie gorącego powietrza.
+	assert_int(root.find_children("*", "FxEmitter", true, false).size()).is_equal(3)
 	var light: OmniLight3D = root.find_children("*", "OmniLight3D", true, false)[0] as OmniLight3D
 	assert_float(light.light_energy).is_greater(2.0)
 	# Płomienie startują z prędkością samolotu (strumień niesie je do tyłu).
@@ -75,9 +76,11 @@ func test_engine_oil_leak_shows_spray_and_smoke_then_stops() -> void:
 	e.oil_leak_l_s = 0.0
 	_run(fx, 1.0)
 	assert_float(fx.intensity(&"engine_3_nacelle", AircraftFx.Kind.LEAK_OIL)).is_equal(0.0)
-	# Po wygaśnięciu cząstek efekt jest usuwany.
+	# Po wygaśnięciu cząstek efekt jest usuwany (zostaje falowanie za turbo).
 	_run(fx, 8.0)
-	assert_int(fx.active_effects()).is_equal(0)
+	for pair: Array in [[&"engine_3_nacelle", "*_LEAK_OIL"], [&"engine_3_cowl", "*_SMOKE_GREY"]]:
+		var n: Node = fx.anchor_node(pair[0]).find_child(pair[1], false, false)
+		assert_bool(n == null or n.is_queued_for_deletion()).is_true()
 
 
 func test_system_events_drive_leaks_and_fires() -> void:
@@ -169,11 +172,13 @@ func test_flak_burst_and_explosions_clean_up() -> void:
 	var fw: FxWorld = FxWorld.of(_aircraft)
 	var hits: Array = []
 	fw.flak_detonated.connect(func(p: Vector3, _s: float) -> void: hits.append(p))
+	fw.ground_fire_chance = 0.0
 	fw.flak_burst(Vector3(0, 0, -100))
 	fw.bomb_explosion(Vector3(0, -7600, -300))
 	fw.air_explosion(Vector3(200, 0, 0), Vector3(0, 0, -70))
 	fw.hit_sparks(Vector3(1, 0, 0), Vector3.RIGHT)
-	assert_int(fw.active_oneshots()).is_equal(4)
+	# Flak, bomba, eksplozja + jej szczątki, iskry.
+	assert_int(fw.active_oneshots()).is_equal(5)
 	assert_int(hits.size()).is_equal(1)
 	for i: int in 70 * 10:
 		fw._process(0.1)
@@ -210,3 +215,107 @@ func test_armed_bomb_explodes_on_ground() -> void:
 	var before: int = fw.active_oneshots()
 	bay._explosion(Vector3(0, -7600, 0))
 	assert_int(fw.active_oneshots()).is_equal(before + 1)
+
+
+func test_hits_leave_holes_debris_and_fires_scorch() -> void:
+	var fx: AircraftFx = _aircraft.fx
+	var fw: FxWorld = FxWorld.of(_aircraft)
+	var before: int = fw.active_oneshots()
+	fx.on_hit(Vector3(5, 0.3, 0), Vector3.UP, 0.2)
+	fx.on_hit(Vector3(1.2, 0.2, 6), Vector3.RIGHT, 0.9)
+	assert_int(fx.hull.holes).is_equal(2)
+	# Iskry x2 + odłamki blachy przy silnym trafieniu.
+	assert_int(fw.active_oneshots()).is_equal(before + 3)
+	_aircraft.fm.engines[0].turbo_fire = true
+	_run(fx, 6.0)
+	var decals: Array[Node] = fx.hull.find_children("*", "Decal", true, false)
+	assert_int(decals.size()).is_equal(3)
+	# Okopcenie narasta, gdy pali się dłużej.
+	var scorch: Decal = decals[2] as Decal
+	assert_float(scorch.modulate.a).is_greater(0.1)
+	for i: int in 400:
+		fx.hull.add_hole(Vector3.ZERO, Vector3.UP)
+	assert_int(fx.hull.count()).is_equal(HullDamage.MAX_DECALS)
+
+
+func test_wing_fire_drips_arcing_and_extinguisher() -> void:
+	var fx: AircraftFx = _aircraft.fx
+	fx.on_fire_zone(&"wing_l", 1.0, Vector3.ZERO, &"tank_tokyo_L")
+	fx.on_arc(&"wire_1", 1.0, Vector3(0.5, 0.0, 3.0))
+	_run(fx, 1.0)
+	assert_float(fx.intensity(&"tank_tokyo_L", AircraftFx.Kind.FIRE_DRIPS)).is_greater(0.5)
+	assert_float(fx.intensity(&"sys_wire_1", AircraftFx.Kind.ARC)).is_equal(1.0)
+	fx.on_arc_stopped(&"wire_1")
+	_run(fx, 1.0)
+	assert_float(fx.intensity(&"sys_wire_1", AircraftFx.Kind.ARC)).is_equal(0.0)
+	var em: FxEmitter = fx.extinguisher_burst(&"cabin_radio")
+	assert_bool(em.local_coords).is_true()
+	assert_bool(fx.extinguisher_burst(&"engine_2_cowl").local_coords).is_false()
+
+
+func test_engine_haze_glow_and_vortices() -> void:
+	var fx: AircraftFx = _aircraft.fx
+	var e: Powerplant = _aircraft.fm.engines[0]
+	e.turbo_rpm = e.engine.turbo_max_rpm
+	_run(fx, 0.5)
+	assert_float(fx.intensity(&"engine_1_turbo", AircraftFx.Kind.HAZE)).is_greater(0.3)
+	assert_float(fx.turbo_glow_energy(0)).is_greater(2.0)
+	e.turbo_rpm = 0.3 * e.engine.turbo_max_rpm
+	_run(fx, 0.1)
+	assert_float(fx.turbo_glow_energy(0)).is_less(0.1)
+	# 2.5 g w zakręcie: kondensacja w wirach końcówek skrzydeł.
+	_aircraft.fm.state.accel_body = Vector3(0, 1.5 * FlightModel.G, 0)
+	_run(fx, 0.5)
+	assert_float(fx.intensity(&"wing_tip_left", AircraftFx.Kind.VORTEX)).is_greater(0.5)
+
+
+func test_ground_dust_and_tire_smoke_on_runway() -> void:
+	var fx: AircraftFx = _aircraft.fx
+	var fm: FlightModel = _aircraft.fm
+	fm.reset_on_ground(0.0, true)
+	_aircraft._apply_transform()
+	for e: Powerplant in fm.engines:
+		e.rpm = 2300.0
+	_run(fx, 0.5)
+	assert_float(fx.intensity(&"engine_1_ground", AircraftFx.Kind.DUST)).is_greater(0.5)
+	# Kurz na ziemi pod piastą.
+	var a: Node3D = fx.anchor_node(&"engine_1_ground")
+	var alt: float = _origin.to_world(a.global_position).y
+	assert_float(alt).is_equal_approx(fm.gear.ground_elevation_m, 0.05)
+	# Przyziemienie z prędkością: dym opon z każdego koła głównego.
+	var fw: FxWorld = FxWorld.of(_aircraft)
+	var before: int = fw.active_oneshots()
+	fx._was_on_ground = false
+	fm.state.velocity = Vector3(0, -2, -45)
+	fm.gear.weight_on_wheels = true
+	fx._process(DT)
+	assert_int(fw.active_oneshots()).is_equal(before + 2)
+
+
+func test_chaff_flares_and_sky_markers() -> void:
+	var fx: AircraftFx = _aircraft.fx
+	var fw: FxWorld = FxWorld.of(_aircraft)
+	fx.drop_chaff()
+	var flare: Node3D = fx.fire_flare()
+	var marker: Node3D = fx.drop_sky_marker()
+	assert_int(fw.movers()).is_equal(2)
+	var y0: float = flare.global_position.y
+	for i: int in 60:
+		fw._process(DT)
+	# Rakieta wznosi się nad samolot, bomba dymna spada.
+	assert_float(flare.global_position.y).is_greater(y0 + 15.0)
+	assert_float(marker.global_position.y).is_less(_aircraft.global_position.y - 3.0)
+	for i: int in 40 * 60:
+		fw._process(DT)
+	assert_int(fw.movers()).is_equal(0)
+
+
+func test_flak_shakes_camera_and_bomb_may_start_ground_fire() -> void:
+	var fw: FxWorld = FxWorld.of(_aircraft)
+	var got: Array = []
+	fw.shake.connect(func(_p: Vector3, s: float) -> void: got.append(s))
+	fw.flak_burst(Vector3.ZERO, 1.0)
+	fw.ground_fire_chance = 1.0
+	var root: Node3D = fw.bomb_explosion(Vector3(0, -7600, 0))
+	assert_array(got).is_equal([1.0, 2.5])
+	assert_object(root.find_child("ground_fire", true, false)).is_not_null()

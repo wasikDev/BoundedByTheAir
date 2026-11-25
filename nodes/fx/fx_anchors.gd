@@ -35,6 +35,9 @@ const FIXED: Dictionary = {
 	&"hydraulic": Vector3(0.4, -0.5, -3.4),
 	&"oxygen_radio": Vector3(-0.7, -0.2, 3.6),
 	&"tail": Vector3(0.0, 0.6, 15.5),
+	## Rynna na folię Window w podłodze radia; otwór pistoletu Very w dachu kokpitu.
+	&"chaff_chute": Vector3(0.3, -1.25, 3.4),
+	&"flare_port": Vector3(0.0, 1.35, -3.9),
 	&"fin": Vector3(0.0, 4.0, 15.0),
 	&"cabin_cockpit": Vector3(0.0, 0.2, -4.0),
 	&"cabin_bomb_bay": Vector3(0.0, -0.6, 0.6),

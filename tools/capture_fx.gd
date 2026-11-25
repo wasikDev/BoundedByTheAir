@@ -75,7 +75,8 @@ func _initialize() -> void:
 			_spectate(Vector3(-10, 6, 40), Vector3(140, 10, -260))],
 		[1065, "fx5_air_explosion", Callable()],
 		[1067, "", func() -> void: _spectate(Vector3(35, 22, 110), Vector3(0, 0, 40))],
-		[1300, "fx6_contrails", Callable()],
+		[1300, "fx6_contrails", func() -> void:
+			print("contrail: ", _ac().fx.intensity(&"engine_1_turbo", AircraftFx.Kind.CONTRAIL), " alt ", _ac().fm.state.altitude())],
 		[1302, "", func() -> void:
 			var fw: FxWorld = FxWorld.of(_ac())
 			var p: Vector3 = _ac().global_position + Vector3(0, 0, -2000)
@@ -102,6 +103,60 @@ func _initialize() -> void:
 			c.look_pitch = -0.2
 			p.camera.make_current()],
 		[1880, "fx8_cabin_fire_radio", Callable()],
+		[1882, "", func() -> void:
+			_ac().fx.clear_sources()
+			var p: PlayerCrewController = _scene.get("player")
+			p.exterior_view = true
+			_ac().set_interior_visible(false)
+			var fx: AircraftFx = _ac().fx
+			for i: int in 8:
+				fx.on_hit(Vector3(randf_range(2.0, 8.0), 0.4, randf_range(-1.0, 2.0)), Vector3.UP, randf_range(0.3, 0.9))
+			_spectate(Vector3(7, 5, 6), Vector3(4.5, 0.2, 0.5))],
+		[1892, "fx9_flak_hits_debris", Callable()],
+		[1960, "fx9b_holes_in_wing", Callable()],
+		[1962, "", func() -> void:
+			_ac().fx.on_fire_zone(&"wing_l", 1.0, Vector3.ZERO, &"tank_tokyo_L")
+			_spectate(Vector3(-16, -5, 9), Vector3(-9, 0, 1))],
+		[2220, "fx10_wing_fire_drips_haze", Callable()],
+		[2222, "", func() -> void:
+			_ac().fx.clear_sources()
+			_ac().fx.drop_chaff()
+			_ac().fx.fire_flare(Color(1.0, 0.15, 0.1))
+			_ac().fx.drop_sky_marker(Color(0.95, 0.75, 0.1))
+			_spectate(Vector3(18, 8, 55), Vector3(0, -8, 15))],
+		[2330, "fx11_chaff_flare_marker", Callable()],
+		[2332, "", func() -> void:
+			_ac().fx.fire_flare(Color(0.2, 1.0, 0.3))
+			var ap: TestAutopilot = _ac().autopilot
+			ap.bank_override_deg = 60.0
+			_spectate(Vector3(-22, 4, 28), Vector3(-14, 1, 2))],
+		[2600, "fx12_turn_wingtip_vortices", Callable()],
+		[2602, "", func() -> void:
+			_ac().autopilot.bank_override_deg = NAN
+			var fx: AircraftFx = _ac().fx
+			fx.on_arc(&"wire", 1.0, Vector3.ZERO, &"cabin_radio")
+			var p: PlayerCrewController = _scene.get("player")
+			p.exterior_view = false
+			_ac().set_interior_visible(true)
+			_spec.current = false
+			var c: CrewMember = _scene.get("crew")
+			c.position = Vector3(0.0, -0.1, 1.9)
+			c.look_yaw = PI
+			c.look_pitch = -0.25
+			p.camera.make_current()],
+		[2700, "fx13_cabin_arcing", Callable()],
+		[2702, "", func() -> void: _ac().fx.extinguisher_burst(&"cabin_radio")],
+		[2740, "fx13b_cabin_co2", Callable()],
+		[2742, "", func() -> void:
+			_ac().fx.on_arc_stopped(&"wire")
+			_scene.call("start_on_runway")
+			var p: PlayerCrewController = _scene.get("player")
+			p.pilot_controls.set_all_throttles(1.0)
+			p.pilot_controls.parking_brake = true
+			p.exterior_view = true
+			_ac().set_interior_visible(false)
+			_spectate(Vector3(-30, 6, 32), Vector3(-5, -1, 4))],
+		[3000, "fx14_runup_prop_dust", Callable()],
 	]
 
 

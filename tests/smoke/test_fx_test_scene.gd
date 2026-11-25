@@ -8,7 +8,7 @@ func test_fx_scene_runs_with_all_effects() -> void:
 	await runner.simulate_frames(10)
 	var scene: Node = runner.scene()
 	var aircraft: AircraftNode = scene.get("aircraft") as AircraftNode
-	for k: Key in [KEY_J, KEY_N, KEY_M, KEY_O, KEY_U, KEY_I, KEY_H, KEY_Y]:
+	for k: Key in [KEY_J, KEY_N, KEY_M, KEY_O, KEY_U, KEY_I, KEY_H, KEY_Y, KEY_6, KEY_7, KEY_8, KEY_9, KEY_0, KEY_R]:
 		assert_bool(scene.call("_fx_key", k)).is_true()
 	aircraft.fx.set_all_triggers(true)
 	await runner.simulate_frames(240)

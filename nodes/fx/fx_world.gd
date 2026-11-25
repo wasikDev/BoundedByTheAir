@@ -7,6 +7,17 @@ class_name FxWorld
 extends Node3D
 
 signal flak_detonated(global_pos: Vector3, scale: float)
+## Wstrząs (kamera drży): siła u źródła, maleje z odległością (PlayerCrewController).
+signal shake(global_pos: Vector3, strength: float)
+
+## Pożary na ziemi po bombach: szansa i czas palenia [s].
+var ground_fire_chance: float = 0.5
+var ground_fire_time_s: float = 90.0
+## Ruchome efekty (rakiety sygnałowe, bomby dymne): [węzeł, prędkość, czas, czas palenia, emiter, opór].
+var _movers: Array = []
+## Pył od pocisków w ziemi: ostatni czas (ograniczenie liczby efektów).
+var _last_dust_t: float = -1.0
+var _time: float = 0.0
 
 var world_origin: WorldOrigin
 var tracers: TracerPool
@@ -43,6 +54,7 @@ func _ready() -> void:
 	tracers.name = "Tracers"
 	tracers.world_origin = world_origin
 	add_child(tracers)
+	tracers.round_impact.connect(_on_round_impact)
 	_set_global(&"fx_origin_epoch", 0.0)
 	_set_global(&"fx_origin_shift", Vector3.ZERO)
 
@@ -64,6 +76,8 @@ static func _set_global(n: StringName, v: Variant) -> void:
 
 
 func _process(dt: float) -> void:
+	_time += dt
+	_step_movers(dt)
 	for i: int in range(_oneshots.size() - 1, -1, -1):
 		var e: Array = _oneshots[i]
 		e[1] = float(e[1]) - dt
@@ -107,6 +121,7 @@ func flak_burst(global_pos: Vector3, scale: float = 1.0) -> Node3D:
 	_emit(root, frag)
 	_track(root, puff.lifetime + 1.0)
 	flak_detonated.emit(global_pos, scale)
+	shake.emit(global_pos, 1.0 * scale)
 	return root
 
 
@@ -164,8 +179,52 @@ func bomb_explosion(global_pos: Vector3, scale: float = 1.0) -> Node3D:
 	clods.gradient = FxPreset._grad([[0.0, Color(0.12, 0.1, 0.08, 1)], [0.85, Color(0.15, 0.12, 0.09, 1)], [1.0, Color(0.15, 0.12, 0.09, 0)]])
 	_emit(root, clods)
 	_add_ring(root, 140.0 * scale, 0.9)
-	_track(root, dust.lifetime + 1.0)
+	# Część trafień wznieca pożar: ogień przy ziemi i słup czarnego dymu.
+	var ttl: float = dust.lifetime + 1.0
+	if randf() < ground_fire_chance:
+		_ground_fire(root, scale)
+		ttl = maxf(ttl, ground_fire_time_s + 40.0)
+	_track(root, ttl)
+	shake.emit(global_pos, 2.5 * scale)
 	return root
+
+
+func _ground_fire(root: Node3D, scale: float) -> void:
+	var f: FxPreset = FxPreset.flame(3.0 * scale)
+	f.id = &"ground_fire"
+	f.emit_dir = Vector3.UP
+	f.emit_speed = 3.0
+	f.emit_radius = 6.0 * scale
+	f.drag = 2.0
+	f.buoyancy = 8.0
+	f.rate = 60.0
+	f.lifetime = 1.2
+	f.size_end = 9.0 * scale
+	var fire: FxEmitter = _emit(root, f)
+	var sm: FxPreset = FxPreset.black_smoke(4.0 * scale)
+	sm.id = &"ground_smoke"
+	sm.emit_dir = Vector3.UP
+	sm.emit_speed = 6.0
+	sm.emit_radius = 5.0 * scale
+	sm.rate = 25.0
+	sm.lifetime = 40.0
+	sm.drag = 0.6
+	sm.buoyancy = 2.5
+	sm.turbulence = 1.5
+	sm.size_start = 6.0 * scale
+	sm.size_end = 60.0 * scale
+	var smoke: FxEmitter = _emit(root, sm)
+	var l: OmniLight3D = OmniLight3D.new()
+	l.light_color = Color(1.0, 0.5, 0.2)
+	l.omni_range = 60.0 * scale
+	l.light_energy = 4.0
+	root.add_child(l)
+	var tw: Tween = root.create_tween()
+	tw.tween_interval(ground_fire_time_s * randf_range(0.5, 1.0))
+	tw.tween_callback(func() -> void:
+		fire.emitting = false
+		smoke.emitting = false
+		l.visible = false)
 
 
 ## Eksplozja samolotu w powietrzu (wybuch zbiorników, bomb): kula ognia,
@@ -195,6 +254,8 @@ func air_explosion(global_pos: Vector3, velocity: Vector3 = Vector3.ZERO, scale:
 	burning.gradient = FxPreset._grad([[0.0, Color(4, 2, 0.6, 1)], [0.7, Color(2, 0.6, 0.1, 0.8)], [1.0, Color(0.3, 0.1, 0.05, 0)]])
 	_emit(root, burning, velocity)
 	_track(root, smoke.lifetime + 1.0)
+	shake.emit(global_pos, 3.0 * scale)
+	debris(global_pos, velocity, Vector3.UP, 40)
 	return root
 
 
@@ -217,6 +278,134 @@ func hit_sparks(global_pos: Vector3, normal: Vector3, velocity: Vector3 = Vector
 	_emit(root, chips, velocity)
 	_track(root, 2.5)
 	return root
+
+
+## Kawałki poszycia odrywające się przy trafieniu (koziołkują, spadają).
+func debris(global_pos: Vector3, velocity: Vector3, normal: Vector3, count: int = 14) -> Node3D:
+	var root: Node3D = _root("Debris", global_pos)
+	if normal.length_squared() > 0.01:
+		var n: Vector3 = normal.normalized()
+		root.basis = Basis.looking_at(n, Vector3.UP if absf(n.y) < 0.95 else Vector3.RIGHT)
+	var p: FxPreset = FxPreset.skin_debris(count)
+	_emit(root, p, velocity)
+	_track(root, p.lifetime + 0.5)
+	return root
+
+
+## Paczka folii Window: chmura pasków (wiruje, błyska w słońcu, opada).
+func chaff(global_pos: Vector3, velocity: Vector3 = Vector3.ZERO) -> Node3D:
+	var root: Node3D = _root("Chaff", global_pos)
+	var p: FxPreset = FxPreset.chaff()
+	_emit(root, p, velocity)
+	_track(root, p.lifetime + 0.5)
+	return root
+
+
+## Dym opon przy przyziemieniu.
+func tire_smoke(global_pos: Vector3, velocity: Vector3 = Vector3.ZERO) -> Node3D:
+	var root: Node3D = _root("TireSmoke", global_pos)
+	var p: FxPreset = FxPreset.tire_smoke()
+	_emit(root, p, velocity)
+	_track(root, p.lifetime + 0.5)
+	return root
+
+
+## Rakieta sygnałowa (pistolet Very AN-M8): jasna gwiazda ~6 s, światło,
+## cienka smuga dymu; leci łukiem i spada.
+func signal_flare(global_pos: Vector3, velocity: Vector3, color: Color = Color(1.0, 0.15, 0.1)) -> Node3D:
+	var root: Node3D = _root("SignalFlare", global_pos)
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	var q: QuadMesh = QuadMesh.new()
+	q.size = Vector2.ONE * 1.6
+	mi.mesh = q
+	mi.material_override = flash_material(FxTextures.spark(), color.lerp(Color.WHITE, 0.25), 14.0, true)
+	root.add_child(mi)
+	var l: OmniLight3D = OmniLight3D.new()
+	l.light_color = color
+	l.omni_range = 40.0
+	l.light_energy = 3.0
+	root.add_child(l)
+	var tp: FxPreset = FxPreset.grey_smoke(0.25)
+	tp.id = &"flare_trail"
+	tp.rate = 60.0
+	tp.lifetime = 5.0
+	tp.emit_speed = 0.5
+	tp.size_start = 0.2
+	tp.size_end = 2.5
+	var trail: FxEmitter = _emit(root, tp, velocity)
+	_movers.append([root, velocity, 0.0, 6.5, trail, 0.08, [mi, l]])
+	_track(root, 13.0)
+	return root
+
+
+## Bomba dymna znacznikowa: spada i ciągnie gęstą, kolorową smugę dymu
+## (czerwoną, żółtą, zieloną), która długo wisi w powietrzu.
+func sky_marker(global_pos: Vector3, velocity: Vector3, color: Color = Color(0.9, 0.15, 0.1)) -> Node3D:
+	var root: Node3D = _root("SkyMarker", global_pos)
+	var p: FxPreset = FxPreset.grey_smoke(1.0)
+	p.id = &"marker_smoke"
+	p.lit = true
+	p.rate = 40.0
+	p.lifetime = 60.0
+	p.emit_speed = 2.0
+	p.drag = 1.5
+	p.buoyancy = 0.05
+	p.turbulence = 0.5
+	p.size_start = 1.0
+	p.size_end = 14.0
+	p.size_curve = 0.5
+	p.gradient = FxPreset._grad([[0.0, Color(color, 0.0)], [0.01, Color(color, 0.9)],
+		[0.5, Color(color.lerp(Color(0.8, 0.8, 0.8), 0.3), 0.55)], [1.0, Color(color.lerp(Color(0.85, 0.85, 0.85), 0.6), 0.0)]])
+	var trail: FxEmitter = _emit(root, p, velocity)
+	_movers.append([root, velocity, 0.0, 30.0, trail, 0.02, []])
+	_track(root, 95.0)
+	return root
+
+
+func movers() -> int:
+	return _movers.size()
+
+
+func _step_movers(dt: float) -> void:
+	for i: int in range(_movers.size() - 1, -1, -1):
+		var m: Array = _movers[i]
+		var node: Node3D = m[0]
+		if not is_instance_valid(node):
+			_movers.remove_at(i)
+			continue
+		var v: Vector3 = m[1]
+		v += (Vector3(0, -9.81, 0) - v * v.length() * float(m[5]) * 0.01) * dt
+		node.global_position += v * dt
+		m[1] = v
+		m[2] = float(m[2]) + dt
+		var trail: FxEmitter = m[4]
+		trail.velocity_override = v
+		var alt: float = world_origin.to_world(node.position).y if world_origin != null else 1.0
+		if float(m[2]) > float(m[3]) or alt <= 0.0:
+			trail.emitting = false
+			for n: Node in m[6]:
+				(n as Node3D).visible = false
+			_movers.remove_at(i)
+
+
+## Pył i iskry, gdzie pocisk uderzył w ziemię (ostrzał z małej wysokości, pas).
+func _on_round_impact(global_pos: Vector3, velocity: Vector3, _round: StringName) -> void:
+	if world_origin != null and world_origin.to_world(global_pos).y > tracers.ground_altitude_m + 1.0:
+		return
+	if _time - _last_dust_t < 0.04:
+		return
+	_last_dust_t = _time
+	var root: Node3D = _root("GroundHit", global_pos)
+	var p: FxPreset = FxPreset.grey_smoke(0.3)
+	p.id = &"ground_hit"
+	_explosive(p, 10, 2.0, 8.0, 0.5, 2.5)
+	p.emit_dir = Vector3.UP
+	p.emit_spread = 0.6
+	p.size_start = 0.3
+	p.size_end = 2.0
+	p.gradient = FxPreset._grad([[0.0, Color(0.45, 0.4, 0.33, 0.0)], [0.05, Color(0.45, 0.4, 0.33, 0.7)], [1.0, Color(0.5, 0.47, 0.42, 0.0)]])
+	_emit(root, p)
+	_track(root, 2.5)
 
 
 # ------------------------------------------------------------- pomocnicze

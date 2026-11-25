@@ -61,6 +61,22 @@ func _fx_key(code: Key) -> bool:
 			fx.on_fire_zone(&"wing_left", 1.0, Vector3.ZERO, &"tank_tokyo_L" if fx.has_anchor(&"tank_tokyo_L") else &"wing_tip_left")
 		KEY_Y:
 			_bomb_below()
+		KEY_6:
+			# Seria odłamków w prawe skrzydło i kadłub (dziury, iskry, blachy).
+			for i: int in 6:
+				fx.on_hit(Vector3(randf_range(1.5, 9.0), 0.35, randf_range(-1.0, 2.5)), Vector3.UP, randf_range(0.2, 0.9))
+			fx.on_hit(Vector3(1.2, 0.3, 6.5), Vector3.RIGHT, 0.5)
+		KEY_7:
+			fx.on_arc(&"wire_radio", 1.0, Vector3.ZERO, &"cabin_radio")
+		KEY_8:
+			fx.extinguisher_burst(&"cabin_radio")
+			fx.extinguisher_burst(&"engine_2_cowl")
+		KEY_9:
+			fx.drop_chaff()
+		KEY_0:
+			fx.fire_flare(Color(1.0, 0.15, 0.1) if randf() < 0.5 else Color(0.2, 1.0, 0.3))
+		KEY_R:
+			fx.drop_sky_marker(Color(0.95, 0.75, 0.1))
 		KEY_X:
 			_clear()
 		_:
@@ -81,6 +97,7 @@ func _bomb_below() -> void:
 func _clear() -> void:
 	var fx: AircraftFx = aircraft.fx
 	fx.clear_sources()
+	fx.on_arc_stopped(&"wire_radio")
 	for e: Powerplant in aircraft.fm.engines:
 		e.turbo_fire = false
 		e.oil_leak_l_s = 0.0
@@ -97,5 +114,6 @@ func _process(dt: float) -> void:
 			"",
 			"EFEKTY: J flak %s   K (trzymaj) strzelanie ze wszystkich stanowisk   N pożar turbo kolejnego silnika   M wyciek oleju" % ["WŁ" if flak.enabled else "wył"],
 			"O wyciek paliwa (kolejny zbiornik)   U płyn hydrauliczny   I tlen (radio)   H pożar skrzydła   Y wybuch bomby na ziemi   X wyczyść",
+			"6 trafienia odłamków (dziury, blachy)   7 iskrzenie instalacji   8 gaśnice CO2   9 folia Window   0 rakieta sygnałowa   R bomba dymna   1/2 zakręt 60° (wiry na końcówkach)",
 			"aktywne efekty samolotu: %d   pociski w powietrzu: %d (smugacze %d)   wybuchy: %d" % [aircraft.fx.active_effects(), FxWorld.of(aircraft).tracers.count(), FxWorld.of(aircraft).tracers.visible_tracers(), FxWorld.of(aircraft).active_oneshots()],
 		]))
