@@ -138,12 +138,14 @@ func test_guns_fire_at_cyclic_rate_with_tracers() -> void:
 	assert_int(pool.count()).is_equal(g.rounds_fired)
 	pool._draw()
 	assert_int(pool.visible_tracers()).is_between(2, 3)
-	# Pocisk z burty leci w prawo i do przodu z prędkością samolotu.
+	# Pocisk z burty leci w prawo, wzdłuż lufy, plus prędkość samolotu.
 	var v: Vector3 = pool._vel[0]
 	var right: Vector3 = _aircraft.global_basis.x
-	var fwd: Vector3 = -_aircraft.global_basis.z
-	assert_float(v.dot(right)).is_greater(800.0)
-	assert_float(v.dot(fwd)).is_equal_approx(_aircraft.fm.state.velocity.length(), 15.0)
+	assert_float(v.dot(right)).is_greater(700.0)
+	var barrel: Vector3 = -g.global_basis.z
+	var rel: Vector3 = v - _aircraft.point_velocity(g.global_position)
+	assert_float(rel.normalized().angle_to(barrel)).is_less(0.03)
+	assert_float(rel.length()).is_equal_approx(884.0, 30.0)
 	g.trigger = false
 	g._process(DT)
 	var n: int = g.rounds_fired
