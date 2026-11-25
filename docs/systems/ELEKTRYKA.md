@@ -53,44 +53,46 @@ flowchart LR
   main --> L2
   L3["Napędy zaworów odcinających paliwo 1-4<br/><small>40 W, bezpiecznik 5 A</small>"]:::load
   main --> L3
-  L4["Pompa przelewu paliwa<br/><small>bezpiecznik 25 A</small>"]:::load
+  L4["hyd_pump<br/><small>bezpiecznik 60 A</small>"]:::load
   main --> L4
-  L5["Silnik podwozia<br/><small>bezpiecznik 200 A</small>"]:::load
+  L5["Pompa przelewu paliwa<br/><small>bezpiecznik 25 A</small>"]:::load
   main --> L5
-  L6["Silnik klap<br/><small>bezpiecznik 120 A</small>"]:::load
+  L6["Silnik podwozia<br/><small>bezpiecznik 200 A</small>"]:::load
   main --> L6
-  L7["Silnik drzwi bomb<br/><small>bezpiecznik 100 A</small>"]:::load
+  L7["Silnik klap<br/><small>bezpiecznik 120 A</small>"]:::load
   main --> L7
-  L8["Wieżyczka górna<br/><small>wyłącznik 60 A</small>"]:::load
+  L8["Silnik drzwi bomb<br/><small>bezpiecznik 100 A</small>"]:::load
   main --> L8
-  L9["Wieżyczka kulowa<br/><small>wyłącznik 60 A</small>"]:::load
-  aft --> L9
-  L10["Przetwornica główna (AC 400 Hz)<br/><small>350 W, bezpiecznik 25 A</small>"]:::load
-  main --> L10
-  L11["Przetwornica zapasowa<br/><small>350 W, bezpiecznik 25 A</small>"]:::load
+  L9["Wieżyczka górna<br/><small>wyłącznik 60 A</small>"]:::load
+  main --> L9
+  L10["Wieżyczka kulowa<br/><small>wyłącznik 60 A</small>"]:::load
+  aft --> L10
+  L11["Przetwornica główna (AC 400 Hz)<br/><small>350 W, bezpiecznik 25 A</small>"]:::load
   main --> L11
-  L12["Grzanie rurki Pitota<br/><small>220 W, bezpiecznik 15 A</small>"]:::load
+  L12["Przetwornica zapasowa<br/><small>350 W, bezpiecznik 25 A</small>"]:::load
   main --> L12
-  L13["Oświetlenie przyrządów<br/><small>60 W, bezpiecznik 10 A</small>"]:::load
+  L13["Grzanie rurki Pitota<br/><small>220 W, bezpiecznik 15 A</small>"]:::load
   main --> L13
-  L14["Reflektory lądowania<br/><small>1200 W, bezpiecznik 60 A</small>"]:::load
+  L14["Oświetlenie przyrządów<br/><small>60 W, bezpiecznik 10 A</small>"]:::load
   main --> L14
-  L15["Radio dowodzenia<br/><small>250 W, bezpiecznik 20 A</small>"]:::load
+  L15["Reflektory lądowania<br/><small>1200 W, bezpiecznik 60 A</small>"]:::load
   main --> L15
-  L16["Radiokompas<br/><small>120 W, bezpiecznik 15 A</small>"]:::load
+  L16["Radio dowodzenia<br/><small>250 W, bezpiecznik 20 A</small>"]:::load
   main --> L16
-  L17["Interkom<br/><small>60 W, bezpiecznik 10 A</small>"]:::load
-  radio --> L17
-  L18["Nadajnik łącznikowy<br/><small>500 W, bezpiecznik 40 A</small>"]:::load
+  L17["Radiokompas<br/><small>120 W, bezpiecznik 15 A</small>"]:::load
+  main --> L17
+  L18["Interkom<br/><small>60 W, bezpiecznik 10 A</small>"]:::load
   radio --> L18
-  L19["Odbiornik łącznikowy<br/><small>60 W, bezpiecznik 10 A</small>"]:::load
+  L19["Nadajnik łącznikowy<br/><small>500 W, bezpiecznik 40 A</small>"]:::load
   radio --> L19
-  L20["Kombinezony grzewcze<br/><small>pilot, drugi pilot, bombardier, nawigator, mechanik</small>"]:::load
-  main --> L20
-  L21["Kombinezony grzewcze<br/><small>radiooperator</small>"]:::load
-  radio --> L21
-  L22["Kombinezony grzewcze<br/><small>strzelec kulowy, strzelec burtowy L, strzelec burtowy P, strzelec ogonowy</small>"]:::load
-  aft --> L22
+  L20["Odbiornik łącznikowy<br/><small>60 W, bezpiecznik 10 A</small>"]:::load
+  radio --> L20
+  L21["Kombinezony grzewcze<br/><small>pilot, drugi pilot, bombardier, nawigator, mechanik</small>"]:::load
+  main --> L21
+  L22["Kombinezony grzewcze<br/><small>radiooperator</small>"]:::load
+  radio --> L22
+  L23["Kombinezony grzewcze<br/><small>strzelec kulowy, strzelec burtowy L, strzelec burtowy P, strzelec ogonowy</small>"]:::load
+  aft --> L23
 ```
 
 ## Jak to działa
@@ -152,6 +154,7 @@ flowchart LR
 | `feather_pump_4` | main | silnik | rozruch 250 A, praca 80 A, rozpęd 0.4 s | bezpiecznik 150 A | `prop/feather_3` |
 | `booster_4` | main | silnik | rozruch 40 A, praca 10 A, rozpęd 0.5 s | bezpiecznik 20 A | `fuel/booster_4` |
 | `fuel_shutoff_4` | main | rezystancyjny | 40 W | bezpiecznik 5 A | `zawsze` |
+| `hyd_pump` | main | silnik | rozruch 120 A, praca 35 A, rozpęd 0.6 s | bezpiecznik 60 A | `hyd/pump_run` |
 | `fuel_transfer_pump` | main | silnik | rozruch 60 A, praca 15 A, rozpęd 0.5 s | bezpiecznik 25 A | `fuel/transfer_pump` |
 | `gear_motor` | main | silnik | rozruch 400 A, praca 110 A, rozpęd 1.0 s | bezpiecznik 200 A | `gear/motor` |
 | `flap_motor` | main | silnik | rozruch 250 A, praca 70 A, rozpęd 0.8 s | bezpiecznik 120 A | `flaps/motor` |

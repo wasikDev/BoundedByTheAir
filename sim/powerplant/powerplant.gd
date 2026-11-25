@@ -59,6 +59,9 @@ var turbo_reg_response: float = 1.0
 var turbo_reg_pressure_ok: bool = true
 ## Klapki chłodnicy międzystopniowej (intercooler) 0 = zamknięte, 1 = otwarte.
 var intercooler_shutter: float = 1.0
+## Faktyczne położenie osłon silnika 0..1 z siłowników hydraulicznych
+## (S5); ujemne = jak dźwignia (bez instalacji).
+var cowl_position: float = -1.0
 ## Klapka chłodnicy oleju 0..1 (termostat albo ręcznie); ujemne = automat.
 var oil_cooler_shutter: float = -1.0
 
@@ -300,7 +303,7 @@ func _oil_pressure_lost() -> bool:
 func _step_thermal(dt: float, c: EngineControls, sigma: float, t_amb_c: float, v_axial: float) -> void:
 	var mixheat: float = 0.85 if c.mixture == EngineControls.Mixture.AUTO_RICH else 1.0
 	var v_eff: float = v_axial + 0.5 * slipstream_ms + 5.0
-	var cooling: float = engine.cool_base + engine.cool_flow * sigma * v_eff * (0.55 + 0.45 * c.cowl_flaps)
+	var cooling: float = engine.cool_base + engine.cool_flow * sigma * v_eff * (0.55 + 0.45 * (cowl_position if cowl_position >= 0.0 else c.cowl_flaps))
 	var target: float = t_amb_c + engine.heat_coeff * maxf(bhp, 0.0) * mixheat / cooling
 	if c.mixture == EngineControls.Mixture.AUTO_LEAN and map_inhg > 35.0:
 		target += 4.0 * (map_inhg - 35.0)  # detonacja przy ubogiej mieszance i dużej mocy
