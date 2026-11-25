@@ -572,26 +572,6 @@ func _step_falling(dt: float) -> void:
 
 
 func _explosion(pos: Vector3) -> void:
-	var world: Node = aircraft.get_parent() if aircraft != null else null
-	if world == null:
-		return
-	var flash: MeshInstance3D = MeshInstance3D.new()
-	var sm: SphereMesh = SphereMesh.new()
-	sm.radius = 1.0
-	sm.height = 2.0
-	flash.mesh = sm
-	var m: StandardMaterial3D = StandardMaterial3D.new()
-	m.albedo_color = Color(0.35, 0.3, 0.25, 0.85)
-	m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	m.emission_enabled = true
-	m.emission = Color(1.0, 0.55, 0.15)
-	m.emission_energy_multiplier = 4.0
-	flash.material_override = m
-	world.add_child(flash)
-	flash.global_position = pos
-	var tw: Tween = flash.create_tween()
-	tw.set_parallel(true)
-	tw.tween_property(flash, "scale", Vector3.ONE * 22.0, 2.5)
-	tw.tween_property(m, "emission_energy_multiplier", 0.0, 0.8)
-	tw.tween_property(m, "albedo_color:a", 0.0, 4.0)
-	tw.chain().tween_callback(flash.queue_free)
+	var fw: FxWorld = FxWorld.of(aircraft) if aircraft != null else null
+	if fw != null:
+		fw.bomb_explosion(pos)

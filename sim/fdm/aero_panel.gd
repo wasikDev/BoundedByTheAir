@@ -31,6 +31,8 @@ var cd_extra: float = 0.0
 ## Efekt przyziemny (ustawia FlightModel): mnożnik oporu indukowanego
 ## phi = (16 h/b)^2 / (1 + (16 h/b)^2) (McCormick); 1 = brak ziemi.
 var ground_effect: float = 1.0
+## Panel oderwany od płatowca (pęknięty przekrój skrzydła/usterzenia).
+var detached: bool = false
 
 
 func _init(p_data: SurfaceData) -> void:
@@ -47,6 +49,10 @@ func _init(p_data: SurfaceData) -> void:
 ## Zwraca siłę w układzie samolotu; moment własny panelu (CM) w `out_moment`.
 func compute(v_panel: Vector3, rho: float, deflection_deg: float, downwash_alpha_deg: float, dt: float, out_moment: Array[Vector3]) -> Vector3:
 	out_moment[0] = Vector3.ZERO
+	if detached:
+		dynamic_pressure = 0.0
+		cl = 0.0
+		return Vector3.ZERO
 	if data.kind == SurfaceData.Kind.BODY_DRAG:
 		var speed: float = v_panel.length()
 		dynamic_pressure = 0.5 * rho * speed * speed

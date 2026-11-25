@@ -202,5 +202,6 @@ func test_gear_retraction_takes_time() -> void:
 	fm.controls.gear_down = false
 	_settle(fm, 10.0)
 	assert_float(fm.gear.extension).is_between(0.4, 0.6)
-	_settle(fm, 11.0)
+	# Silnik elektryczny podwozia rozpędza się ok. 1 s (instalacja 24 V, S2).
+	_settle(fm, 12.0)
 	assert_float(fm.gear.extension).is_equal(0.0)
