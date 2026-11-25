@@ -102,10 +102,23 @@ func step(dt: float, fm: FlightModel) -> void:
 	if fm.systems != null:
 		for k: Variant in fm.systems.values:
 			values[k] = fm.systems.values[k]
+	# Awionika (docs/AIRFRAME.md): to, co naprawdę pokazują przyrządy —
+	# przez Pitot/statykę, żyroskopy i mechanizmy tarcz (usterki, szybki).
+	if fm.avionics != null:
+		fm.avionics.step(dt, fm, values, kollsman_inhg)
 	_initialized = true
 
 
 func get_value(key: StringName) -> float:
+	return float(values.get(key, 0.0))
+
+
+## Wartość pokazywana przez konkretną tarczę (z jej usterkami), a gdy
+## awionika jej nie liczy — wspólna wartość klucza.
+func dial_value(dial: StringName, key: StringName) -> float:
+	var dk: StringName = StringName("%s@%s" % [dial, key])
+	if values.has(dk):
+		return float(values[dk])
 	return float(values.get(key, 0.0))
 
 

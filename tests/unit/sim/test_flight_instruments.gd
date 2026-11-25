@@ -47,9 +47,13 @@ func test_vertical_speed_indicator_lags() -> void:
 	var fi: FlightInstruments = FlightInstruments.new()
 	fi.step(DT, fm)
 	fm.state.velocity.y = 5.08  # 1000 ft/min
+	# Wariometr czuje zmianę ciśnienia statycznego (awionika), więc samolot
+	# musi naprawdę się wznosić.
+	fm.state.position.y += 5.08 * DT
 	fi.step(DT, fm)
 	assert_float(fi.get_value(&"vsi_fpm")).is_less(100.0)
 	for i: int in 1500:
+		fm.state.position.y += 5.08 * DT
 		fi.step(DT, fm)
 	assert_float(fi.get_value(&"vsi_fpm")).is_equal_approx(1000.0, 10.0)
 

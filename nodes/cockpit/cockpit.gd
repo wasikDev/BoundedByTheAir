@@ -316,7 +316,7 @@ func _build_instrument(inst: InstrumentData) -> Array:
 
 
 func _update_instrument(inst: InstrumentData, nodes: Array, fi: FlightInstruments) -> void:
-	var v: float = fi.get_value(inst.reading)
+	var v: float = fi.dial_value(inst.name, inst.reading)
 	match inst.style:
 		InstrumentData.Style.SWEEP:
 			(nodes[0] as Node3D).rotation.z = -deg_to_rad(_angle(inst, v))
@@ -325,13 +325,13 @@ func _update_instrument(inst: InstrumentData, nodes: Array, fi: FlightInstrument
 				(nodes[j] as Node3D).rotation.z = -TAU * fposmod(v, inst.per_rev[j]) / inst.per_rev[j]
 		InstrumentData.Style.ATTITUDE:
 			var h: Node3D = nodes[0]
-			var bank: float = fi.get_value(&"bank_deg")
-			var pitch: float = fi.get_value(&"pitch_deg")
+			var bank: float = fi.dial_value(inst.name, &"bank_deg")
+			var pitch: float = fi.dial_value(inst.name, &"pitch_deg")
 			h.rotation.z = deg_to_rad(bank)
 			h.position = Vector3(0.0, -clampf(pitch / 30.0, -0.6, 0.6) * inst.radius_m, 0.0).rotated(Vector3.BACK, deg_to_rad(bank))
 		InstrumentData.Style.TURN:
-			(nodes[0] as Node3D).rotation.z = -deg_to_rad(clampf(fi.get_value(&"turn_rate") * 20.0, -40.0, 40.0))
-			(nodes[1] as Node3D).position.x = clampf(fi.get_value(&"slip"), -1.0, 1.0) * 0.55 * inst.radius_m
+			(nodes[0] as Node3D).rotation.z = -deg_to_rad(clampf(fi.dial_value(inst.name, &"turn_rate") * 20.0, -40.0, 40.0))
+			(nodes[1] as Node3D).position.x = clampf(fi.dial_value(inst.name, &"slip"), -1.0, 1.0) * 0.55 * inst.radius_m
 		InstrumentData.Style.LAMP:
 			(nodes[0] as StandardMaterial3D).emission_enabled = v > 0.5
 

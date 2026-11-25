@@ -38,6 +38,10 @@ var _wash: Array[PackedFloat32Array] = []
 var mass_model: MassModel
 ## Instalacje pokładowe (null, gdy dane ich nie mają).
 var systems: AircraftSystems
+## Płatowiec z uszkodzeniami (poszycie, dźwigary, linki, klapy L/P) i
+## awionika (docs/AIRFRAME.md); null, gdy dane ich nie mają.
+var airframe: AirframeDamage
+var avionics: Avionics
 var _starter_loads: Array[DcLoad] = []
 var _feather_loads: Array[DcLoad] = []
 var _gear_motor: DcLoad
@@ -78,6 +82,11 @@ func _init(p_data: AircraftData, p_atmosphere: Atmosphere = null) -> void:
 		_init_systems(p_data.systems)
 	for p: AeroPanel in panels:
 		_wash.append(_slipstream_fractions(p))
+	if p_data.avionics != null:
+		avionics = Avionics.new(p_data.avionics, p_data.cockpit)
+	if p_data.airframe != null:
+		airframe = AirframeDamage.new(p_data.airframe, self)
+		airframe.attach_avionics(avionics)
 
 
 ## Ustawia lot poziomy na kursie -Z z prędkością `speed` na wysokości `altitude`.
@@ -151,6 +160,8 @@ func step(dt: float) -> void:
 	var flap_rate: float = _flap_motor.speed if _flap_motor != null else 1.0
 	gear.step_motor(dt * gear_rate, controls.gear_down)
 	flap_position = move_toward(flap_position, controls.flaps, dt * flap_rate / maxf(data.flap_cycle_time_s, 0.1))
+	if airframe != null:
+		airframe.pre_step(dt, dt * flap_rate / maxf(data.flap_cycle_time_s, 0.1))
 	if _fuel_net == null:
 		mass_model.step_transfers(dt)
 	mass_model.recompute()
@@ -205,9 +216,14 @@ func step(dt: float) -> void:
 			if wash[i] > 0.0:
 				v_panel.z -= wash[i] * engines[i].slipstream_ms
 		p.ground_effect = ground_effect if absf(p.normal.y) > 0.7 else 1.0
-		var f: Vector3 = p.compute(v_panel, rho, _deflection_for(s), alpha_deg * ground_effect, dt, _moment_out)
+		var defl: float = _deflection_for(s)
+		if airframe != null:
+			defl = airframe.actual_deflection(pi, defl)
+		var f: Vector3 = p.compute(v_panel, rho, defl, alpha_deg * ground_effect, dt, _moment_out)
 		force += f
 		moment += r.cross(f) + _moment_out[0]
+	if airframe != null:
+		airframe.post_step(dt)
 	# Efekt żyroskopowy: dL/dt = M dla L = I w + H  =>  dodatkowo -w x H.
 	moment -= w.cross(h_props)
 	last_force_body = force
