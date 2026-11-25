@@ -8,6 +8,10 @@ enum Fluid { FUEL, OIL, HYDRAULIC, OXYGEN, AIR, ALCOHOL }
 @export var fluid: Fluid = Fluid.FUEL
 ## Gęstość [kg/L]; gaz: w warunkach normalnych (O2 0,001429, powietrze 0,001225).
 @export var density_kg_l: float = 0.72
+## Prężność par w 38 °C [kPa] (benzyna 100/130: ok. 48 kPa = 7 psi RVP).
+## Ciecz w przewodzie nie zejdzie poniżej prężności par (kawitacja, korek
+## parowy); 0 = brak (olej, płyn hydrauliczny: granica = próżnia).
+@export var vapor_kpa_38c: float = 0.0
 ## Częstotliwość kroku [Hz] (dzielnik 120).
 @export var rate_hz: int = 120
 @export var nodes: Array[FluidNodeData] = []

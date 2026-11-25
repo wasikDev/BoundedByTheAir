@@ -41,6 +41,10 @@ var systems: AircraftSystems
 var _starter_loads: Array[DcLoad] = []
 var _feather_loads: Array[DcLoad] = []
 var _gear_motor: DcLoad
+## Instalacja paliwowa: węzły zbiorników (indeksy jak MassModel.fuel_l) i gaźników.
+var _tank_nodes: Array[FluidNode] = []
+var _carb_nodes: Array[FluidNode] = []
+var _fuel_net: FluidNetwork
 var _flap_motor: DcLoad
 ## Przycisk sekwencji rozrusznika: sprzęgnięcie zatrzaśnięte do puszczenia.
 var _auto_mesh: Array[bool] = []
@@ -147,7 +151,8 @@ func step(dt: float) -> void:
 	var flap_rate: float = _flap_motor.speed if _flap_motor != null else 1.0
 	gear.step_motor(dt * gear_rate, controls.gear_down)
 	flap_position = move_toward(flap_position, controls.flaps, dt * flap_rate / maxf(data.flap_cycle_time_s, 0.1))
-	mass_model.step_transfers(dt)
+	if _fuel_net == null:
+		mass_model.step_transfers(dt)
 	mass_model.recompute()
 	_sync_mass()
 	var b: Basis = state.basis()
@@ -173,7 +178,7 @@ func step(dt: float) -> void:
 		var e: Powerplant = engines[i]
 		var r_e: Vector3 = e.install.position - cg
 		e.step(dt, controls.engines[i], rho, p_amb, t_amb_c, v_air_body + w.cross(r_e))
-		if not mass_model.data.tanks.is_empty():
+		if _fuel_net == null and not mass_model.data.tanks.is_empty():
 			e.fuel_available = mass_model.draw_fuel(i, e.fuel_flow_kg_h / 3600.0 * dt)
 		var axis: Vector3 = e.install.direction.normalized()
 		var tf: Vector3 = axis * e.thrust_n
@@ -219,6 +224,14 @@ func _init_systems(sd: SystemsData) -> void:
 		_auto_mesh.append(false)
 	_gear_motor = systems.role("gear_motor") as DcLoad
 	_flap_motor = systems.role("flap_motor") as DcLoad
+	for i: int in mass_model.fuel_l.size():
+		var tn: FluidNode = systems.role("tank/%d" % i) as FluidNode
+		_tank_nodes.append(tn)
+		if tn != null:
+			tn.fluid_l = mass_model.fuel_l[i]
+			_fuel_net = systems.fluid(StringName(str(sd.roles["tank/%d" % i]).split("/")[0]))
+	for i: int in engines.size():
+		_carb_nodes.append(systems.role("carburetor/%d" % i) as FluidNode)
 
 
 ## Instalacje: otoczenie, napędy z silników, przełączniki z dźwigni
@@ -255,10 +268,42 @@ func _step_systems(dt: float, p_amb: float, t_amb_c: float) -> void:
 		sc.set_value(_gear_motor.d.control, 1.0 if gear_moving else 0.0)
 	if _flap_motor != null:
 		sc.set_value(_flap_motor.d.control, 1.0 if absf(flap_position - controls.flaps) > 1e-4 else 0.0)
+	# Pobór paliwa przez gaźniki (z ostatniego kroku silnika).
+	if _fuel_net != null:
+		for i: int in engines.size():
+			var cn: FluidNode = _carb_nodes[i]
+			if cn != null:
+				var e: Powerplant = engines[i]
+				var l_s: float = e.fuel_flow_kg_h / 3600.0 / MassModel.FUEL_DENSITY_KG_L if e.running else 0.0
+				_fuel_net.set_demand(cn.id, l_s)
 	systems.step(dt)
 	for i: int in engines.size():
 		var fp: DcLoad = _feather_loads[i]
 		engines[i].feather_pump_ok = fp == null or fp.speed > 0.5
+	if _fuel_net != null:
+		_couple_fuel(dt)
+
+
+## Paliwo z instalacji: dopływ do gaźników (moc, zgaśnięcie, rozruch tylko
+## z paliwem w gaźniku) i ilość w zbiornikach do masy.
+func _couple_fuel(dt: float) -> void:
+	for i: int in engines.size():
+		var cn: FluidNode = _carb_nodes[i]
+		if cn == null:
+			continue
+		var e: Powerplant = engines[i]
+		var ci: int = _fuel_net.nodes.find(cn)
+		var want: float = _fuel_net.demand[ci]
+		var ratio: float = 1.0
+		if want > 1e-6:
+			ratio = clampf(_fuel_net.delivered[ci] / want, 0.0, 1.0)
+		elif cn.fluid_l < cn.d.volume_l * 0.98:
+			ratio = 0.0  # pusty gaźnik: nie ma czym zapalić
+		e.fuel_supply += (ratio - e.fuel_supply) * clampf(dt / 0.3, 0.0, 1.0)
+		e.fuel_available = e.fuel_supply > 0.2
+	for i: int in _tank_nodes.size():
+		if _tank_nodes[i] != null:
+			mass_model.fuel_l[i] = _tank_nodes[i].fluid_l
 
 
 func _sync_mass() -> void:

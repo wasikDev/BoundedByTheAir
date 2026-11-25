@@ -8,6 +8,8 @@ extends SystemElement
 var d: SensorData
 var element: SystemElement
 var power: DcBus
+## Wskaźnik z przełącznikiem: elementy do wyboru (SensorData.alternatives).
+var alternatives: Array[SystemElement] = []
 var value: float = 0.0
 var _initialized: bool = false
 
@@ -22,7 +24,10 @@ func _init(p_data: SensorData, p_element: SystemElement, p_power: DcBus) -> void
 		zone = p_element.zone
 
 
-func step(dt: float) -> void:
+func step(dt: float, controls: SystemControls = null) -> void:
+	if not alternatives.is_empty() and controls != null:
+		var idx: int = clampi(roundi(controls.get_value(d.select_control)), 0, alternatives.size() - 1)
+		element = alternatives[idx]
 	var target: float
 	if has_fault(SystemFault.Kind.STUCK):
 		value = fault_value(SystemFault.Kind.STUCK, value)

@@ -55,6 +55,39 @@ func validate() -> PackedStringArray:
 			continue
 		if not elements.has(s.element):
 			errors.append("%s: czujnik %s wskazuje nieznany element %s" % [_label(), s.key, s.element])
+		for alt: String in s.alternatives:
+			if not elements.has(StringName(alt)):
+				errors.append("%s: czujnik %s: nieznany element %s" % [_label(), s.key, alt])
 		if s.power_bus != &"" and not elements.has(s.power_bus):
 			errors.append("%s: czujnik %s: nieznana szyna zasilania %s" % [_label(), s.key, s.power_bus])
 	return errors
+
+
+## Wszystkie identyfikatory przełączników, których używa instalacja
+## (domyślne położenia i pola `control` elementów).
+func control_ids() -> Dictionary:
+	var out: Dictionary = {}
+	for k: Variant in control_defaults:
+		out[StringName(str(k))] = true
+	for f: FluidNetworkData in fluid_networks:
+		if f == null:
+			continue
+		for l: FluidLinkData in f.links:
+			if l.control != &"":
+				out[l.control] = true
+	for d: DcNetworkData in dc_networks:
+		if d == null:
+			continue
+		for s: DcSourceData in d.sources:
+			if s.control != &"":
+				out[s.control] = true
+		for l: DcLoadData in d.loads:
+			if l.control != &"":
+				out[l.control] = true
+		for k: DcLinkData in d.links:
+			if k.control != &"":
+				out[k.control] = true
+	for s: SensorData in sensors:
+		if s != null and s.select_control != &"":
+			out[s.select_control] = true
+	return out

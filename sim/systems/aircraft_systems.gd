@@ -15,6 +15,9 @@ var dc: Array[DcNetwork] = []
 var sensors: Array[SystemSensor] = []
 ## Wskazania przyrządów: klucz czujnika -> wartość.
 var values: Dictionary = {}
+## Zdarzenia z ostatnich kroków (wycieki...), do odebrania przez
+## `take_events()` (efekty, dźwięk, sieć jako niezawodne RPC).
+var events: Array[Dictionary] = []
 
 var _nets: Dictionary = {}
 
@@ -32,7 +35,10 @@ func _init(p_data: SystemsData) -> void:
 		_nets[f.id] = net
 	for s: SensorData in p_data.sensors:
 		var power: DcBus = element(s.power_bus) as DcBus if s.power_bus != &"" else null
-		sensors.append(SystemSensor.new(s, element(s.element), power))
+		var sensor: SystemSensor = SystemSensor.new(s, element(s.element), power)
+		for alt: String in s.alternatives:
+			sensor.alternatives.append(element(StringName(alt)))
+		sensors.append(sensor)
 
 
 func step(dt: float) -> void:
@@ -40,9 +46,19 @@ func step(dt: float) -> void:
 		net.tick(dt, env, controls)
 	for net: FluidNetwork in fluids:
 		net.tick(dt, env, controls)
+		if not net.events.is_empty():
+			events.append_array(net.events)
+			net.events.clear()
 	for s: SystemSensor in sensors:
-		s.step(dt)
+		s.step(dt, controls)
 		values[s.d.key] = s.value
+
+
+## Zwraca i czyści zebrane zdarzenia.
+func take_events() -> Array[Dictionary]:
+	var out: Array[Dictionary] = events
+	events = []
+	return out
 
 
 func fluid(net_id: StringName) -> FluidNetwork:

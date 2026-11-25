@@ -30,3 +30,15 @@ enum Kind {
 @export var precharge_kpa: float = 0.0
 ## Napełnienie początkowe 0..1 (GAS: 1 = ciśnienie normalne w objętości).
 @export var initial_fill: float = 1.0
+@export_group("Temperatura")
+@export var initial_temp_c: float = 15.0
+## Stała czasowa wyrównania z otoczeniem [s] (0 = stała temperatura).
+@export var thermal_tau_s: float = 0.0
+@export_group("Zbiornik samouszczelniający")
+@export var self_sealing: bool = false
+## Czas, w którym guma pęczniejąca zamyka przestrzelinę [s].
+@export var seal_time_s: float = 20.0
+## Największy otwór, który ścianka jeszcze zamknie [mm²].
+@export var seal_max_mm2: float = 400.0
+## Nieszczelność resztkowa jako ułamek otworu (sączenie).
+@export var seal_residual: float = 0.03

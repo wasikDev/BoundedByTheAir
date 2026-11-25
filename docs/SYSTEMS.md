@@ -1,7 +1,7 @@
 # Systemy pokładowe B-17F — plan projektowy
 
-Status: plan zaakceptowany 2026-11-24. Zrobione: **S1** (rdzeń) i **S2**
-(elektryka) — patrz §18. Reszta to plan. Wartości
+Status: plan zaakceptowany 2026-11-24. Zrobione: **S1** (rdzeń), **S2**
+(elektryka) i **S3** (paliwo) — patrz §18. Reszta to plan. Wartości
 historyczne niepewne mają znacznik `HIST-TODO` i trafią do pól `hist_todo`
 danych, tak jak w reszcie projektu. Źródło nadrzędne: instrukcja pilota
 B-17F **AN 01-20EF-1**; przy rozbieżnościach z pamięcią/opracowaniami
@@ -418,3 +418,14 @@ konkretne awarie do testów co-op.
 - `ControlInputs` przekazuje nieznane ścieżki (np. `elec/gen_1`, `suit/tail`) do `SystemControls`, więc przełączniki kokpitu i stanowisk można wiązać z instalacją bez zmian kodu.
 - Wyniki z testów: pełne obciążenie bojowe ok. 210 A; bez prądnic akumulatory tracą ok. 7%/min (kilkanaście minut), napięcie spada poniżej 20 V i przetwornice odpadają; rozruch z akumulatorów: sprzęgnięcie po ok. 13 s.
 - Wszystkie wartości elektryczne to `HIST-TODO` (lista w danych).
+
+### S3 — paliwo B-17F (ta sama paczka danych, `tests/unit/systems/test_b17_fuel.gd`)
+
+- Zbiorniki: główne 1..4 (po 425 gal, samouszczelniające) i Tokyo L/P (po 540 gal, bez wskaźnika, spływ grawitacyjny zaworem do zbiorników 1 i 4). Na każdy silnik: wylot zbiornika → booster (elektryczny, odśrodkowy, przepływ obejściowy gdy stoi) → zawór odcinający z napędem elektrycznym (ok. 4 s przesterowania, bez prądu zostaje w miejscu) → wlot pompy → pompa silnikowa łopatkowa (obroty silnika) z zaworem nadmiarowym ~14 PSI → gaźnik.
+- Fizyka: prężność par paliwa zależna od temperatury (RVP przy 38 °C), dolne ciśnienie w przewodach = prężność par − otoczenie; kawitacja pompy, gdy wlot zaczyna się opróżniać. Efekt: na dużej wysokości z ciepłym paliwem bez boosterów ciśnienie spada i silnik się dławi (korek parowy), z boosterami pracuje. Ujemne g odsłania wyloty zbiorników.
+- Samouszczelnianie: przebicie do ok. 400 mm² zasklepia się w ~20 s (wolniej na zimno, gorzej przy kolejnych trafieniach), większe cieknie dalej; zdarzenia `leak_started/changed/stopped` z miejscem i natężeniem dla efektów wizualnych.
+- Przelew: pompa elektryczna (~14 gal/min) i ręczna (wolniej), zawory „z”/„do” dla każdego zbiornika, zawór nadmiarowy. Zbiornik pełny nie przyjmuje więcej (odpowietrzenie przelewowe).
+- Sprzężenie z silnikiem: `FlightModel` odbiera paliwo z gaźnika według rzeczywistego zużycia; brak dostawy płynnie dławi moc (`fuel_supply`), pusty gaźnik gasi silnik. Stary model przelewu w `MassModel` jest pomijany, gdy samolot ma instalację paliwową.
+- Kokpit: 4 manometry paliwa (`fuel_psi/<i>`), paliwomierz z przełącznikiem zbiornika (`fuel_qty_gal`, działa tylko z zasilaniem), przełączniki boosterów, zaworów odcinających, prądnic, akumulatorów i przetwornicy. Rozmieszczenie poglądowe (HIST-TODO jak cała tablica).
+- Przełączniki kokpitu piszą wprost do `SystemControls` samolotu; replikacja tych wartości w sieci to zadanie na S8.
+- HIST-TODO: rozkład i pojemności zbiorników F, prawdziwy schemat crossfeed (w danych jest przelew przez wspólny kolektor), ciśnienia nominalne pomp.

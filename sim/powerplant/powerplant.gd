@@ -33,6 +33,9 @@ var turbo_fire: bool = false
 var failures: Dictionary = {}
 ## Dopływ paliwa (system paliwowy od M2b); bez paliwa silnik gaśnie.
 var fuel_available: bool = true
+## Jaka część potrzebnego paliwa dochodzi do gaźnika 0..1 (instalacja
+## paliwowa): niedobór zubaża mieszankę, silnik traci moc i przerywa.
+var fuel_supply: float = 1.0
 ## Wyciek oleju [l/s] (uszkodzenia, M4).
 var oil_leak_l_s: float = 0.0
 ## Koło zamachowe rozrusznika inercyjnego 0..1 (obroty silnika rozrusznika
@@ -196,7 +199,10 @@ func _step_combustion(c: EngineControls, p_amb_inhg: float) -> void:
 	var health: float = minf(1.0, 0.4 + 0.6 * engine_health / 0.7)
 	var friction: float = engine.friction_bhp * pow(rpm / engine.takeoff_rpm, 2.0)
 	# Gęstość ładunku: MAP już uwzględnia ciśnienie; temperatura ładunku: HIST-TODO.
-	bhp = maxf(_k_power * (map_inhg - engine.pumping_map_inhg) * rpm * enrich * mix * health - friction, -friction)
+	# Niedobór paliwa: zubożona mieszanka, moc spada szybciej niż dopływ.
+	var starve: float = clampf(fuel_supply, 0.0, 1.0)
+	starve = starve * starve * (3.0 - 2.0 * starve)
+	bhp = maxf(_k_power * (map_inhg - engine.pumping_map_inhg) * rpm * enrich * mix * health * starve - friction, -friction)
 	var bsfc: float = engine.bsfc_rich if c.mixture == EngineControls.Mixture.AUTO_RICH else engine.bsfc_lean
 	fuel_flow_kg_h = maxf(bhp, 0.0) * bsfc * Units.LB_TO_KG + 20.0
 

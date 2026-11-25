@@ -88,7 +88,12 @@ G("altimeter", "FT", "alt_ft", -0.35, 1.28, 0.069, style=WRAP, per_rev=(1000, 10
 G("turn", "TURN", "turn_rate", -0.95, 1.12, 0.075, style=TURN)
 G("heading", "HDG", "heading_deg", -0.72, 1.12, 0.076, style=WRAP, per_rev=(360,))
 G("vsi", "100 FT/MIN", "vsi_fpm", -0.50, 1.14, 0.072, lo=-2000, hi=2000, a0=-170, a1=170, labels=(-2000, -1000, 0, 1000, 2000))
-G("fuel", "GAL", "fuel_gal", -1.07, 1.27, 0.08, lo=0, hi=3000, labels=(0, 1000, 2000, 3000))
+# Paliwomierz z przełącznikiem zbiornika (jak w B-17F: jeden wskaźnik, wybór
+# zbiornika głównego 1..4; zbiorniki Tokyo nie mają wskaźnika).
+G("fuel", "GAL", "fuel_qty_gal", -1.07, 1.27, 0.08, lo=0, hi=450, labels=(0, 150, 300, 450))
+# Ciśnienie paliwa przed gaźnikami 1..4 (PSI, czerwona kreska ~ 14 PSI).
+for i, fx in enumerate((-0.28, -0.17, -0.06, 0.05)):
+    G(f"fuel_psi/{i}", f"FUEL PSI {i + 1}", f"fuel_psi/{i}", fx, 0.90, 0.045, lo=0, hi=25, labels=(0, 10, 20))
 G("flaps", "FLAPS %", "flaps_pct", -1.14, 1.04, 0.076, lo=0, hi=100, a0=-90, a1=90, labels=(0, 50, 100))
 # Grupa silników (prawa część): doładowanie i obroty 2 x 4, temperatury i ciśnienia.
 MAP_XY = [(0.45, 1.50), (0.64, 1.50), (0.84, 1.49), (1.04, 1.46)]
@@ -158,6 +163,16 @@ for i in range(4):
     ctrl(f"starter_{i}", f"START {i + 1}", BUTTON, f"starter/{i}", M(-0.60 + 0.06 * i, ROW), color=(0.1, 0.1, 0.4))
     ctrl(f"cowl_{i}", f"OSŁ {i + 1}", TOGGLE, f"cowl_flaps/{i}", M(0.42 + 0.06 * i, ROW))
     ctrl(f"feather_{i}", f"CHOR {i + 1}", TOGGLE, f"feather/{i}", M(0.40 + 0.2 * i, 1.15), color=(0.7, 0.05, 0.05))
+# Paliwo i prąd: pompy pomocnicze (booster), zawory odcinające, prądnice,
+# akumulatory, przetwornica, przełącznik paliwomierza.
+for i in range(4):
+    ctrl(f"booster_{i}", f"BOOST {i + 1}", TOGGLE, f"fuel/booster_{i + 1}", M(-0.33 + 0.06 * i, ROW), color=(0.2, 0.2, 0.2))
+    ctrl(f"shutoff_{i}", f"ZAW. PAL {i + 1}", TOGGLE, f"fuel/shutoff_{i + 1}", M(-0.06 + 0.06 * i, ROW), color=(0.6, 0.08, 0.08))
+    ctrl(f"generator_{i}", f"PRĄDN {i + 1}", TOGGLE, f"elec/gen_{i + 1}", M(0.18 + 0.06 * i, ROW), color=(0.35, 0.3, 0.1))
+ctrl("battery_L", "AKU L", TOGGLE, "elec/battery_L", M(-0.31, 1.50), color=(0.35, 0.3, 0.1))
+ctrl("battery_R", "AKU P", TOGGLE, "elec/battery_R", M(-0.24, 1.50), color=(0.35, 0.3, 0.1))
+ctrl("inverter", "PRZETW.", TOGGLE, "elec/inverter_main", M(-0.17, 1.50), color=(0.35, 0.3, 0.1))
+ctrl("fuel_gauge_sel", "ZBIORNIK", KNOB, "fuel/gauge_select", M(-1.12, 1.42), lo=0, hi=3, steps=4, color=(0.08, 0.08, 0.08), r=0.03)
 ctrl("gear", "PODWOZIE", TOGGLE, "gear_down", M(0.75, ROW), color=(0.6, 0.6, 0.6))
 ctrl("flaps", "KLAPY", ROCKER, "flaps", M(0.85, ROW), rate=0.07, color=(0.6, 0.6, 0.6))
 ctrl("parking_brake", "POSTOJ.", TOGGLE, "parking_brake", M(-0.45, 1.50), color=(0.6, 0.1, 0.1))

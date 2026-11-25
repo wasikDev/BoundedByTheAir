@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="CockpitData" load_steps=86 format=3]
+[gd_resource type="Resource" script_class="CockpitData" load_steps=106 format=3]
 
 [ext_resource type="Script" path="res://data/schema/cockpit_data.gd" id="1_cd"]
 [ext_resource type="Script" path="res://data/schema/instrument_data.gd" id="2_in"]
@@ -105,14 +105,78 @@ script = ExtResource("2_in")
 name = &"fuel"
 title = "GAL"
 style = 0
-reading = &"fuel_gal"
+reading = &"fuel_qty_gal"
 position = Vector3(-0.6955, 0.5255, -5.4105)
 radius_m = 0.0504
 min_value = 0
-max_value = 3000
+max_value = 450
 angle_min_deg = -135
 angle_max_deg = 135
-labels = PackedFloat32Array(0, 1000, 2000, 3000)
+labels = PackedFloat32Array(0, 150, 300, 450)
+per_rev = PackedFloat32Array()
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+
+[sub_resource type="Resource" id="I_fuel_psi_0"]
+script = ExtResource("2_in")
+name = &"fuel_psi/0"
+title = "FUEL PSI 1"
+style = 0
+reading = &"fuel_psi/0"
+position = Vector3(-0.182, 0.285, -5.4105)
+radius_m = 0.0284
+min_value = 0
+max_value = 25
+angle_min_deg = -135
+angle_max_deg = 135
+labels = PackedFloat32Array(0, 10, 20)
+per_rev = PackedFloat32Array()
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+
+[sub_resource type="Resource" id="I_fuel_psi_1"]
+script = ExtResource("2_in")
+name = &"fuel_psi/1"
+title = "FUEL PSI 2"
+style = 0
+reading = &"fuel_psi/1"
+position = Vector3(-0.1105, 0.285, -5.4105)
+radius_m = 0.0284
+min_value = 0
+max_value = 25
+angle_min_deg = -135
+angle_max_deg = 135
+labels = PackedFloat32Array(0, 10, 20)
+per_rev = PackedFloat32Array()
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+
+[sub_resource type="Resource" id="I_fuel_psi_2"]
+script = ExtResource("2_in")
+name = &"fuel_psi/2"
+title = "FUEL PSI 3"
+style = 0
+reading = &"fuel_psi/2"
+position = Vector3(-0.039, 0.285, -5.4105)
+radius_m = 0.0284
+min_value = 0
+max_value = 25
+angle_min_deg = -135
+angle_max_deg = 135
+labels = PackedFloat32Array(0, 10, 20)
+per_rev = PackedFloat32Array()
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+
+[sub_resource type="Resource" id="I_fuel_psi_3"]
+script = ExtResource("2_in")
+name = &"fuel_psi/3"
+title = "FUEL PSI 4"
+style = 0
+reading = &"fuel_psi/3"
+position = Vector3(0.0325, 0.285, -5.4105)
+radius_m = 0.0284
+min_value = 0
+max_value = 25
+angle_min_deg = -135
+angle_max_deg = 135
+labels = PackedFloat32Array(0, 10, 20)
 per_rev = PackedFloat32Array()
 source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
@@ -1307,6 +1371,278 @@ pick_radius_m = 0.022
 color = Color(0.7, 0.05, 0.05, 1)
 source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
+[sub_resource type="Resource" id="C_booster_0"]
+script = ExtResource("3_cc")
+name = &"booster_0"
+title = "BOOST 1"
+kind = 1
+binding = "fuel/booster_1"
+position = Vector3(-0.2145, 0.2265, -5.4105)
+travel_axis = Vector3(0, 0, -1)
+travel_m = 0.12
+min_value = 0
+max_value = 1
+steps = 0
+rate = 0.25
+pick_radius_m = 0.022
+color = Color(0.2, 0.2, 0.2, 1)
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+
+[sub_resource type="Resource" id="C_shutoff_0"]
+script = ExtResource("3_cc")
+name = &"shutoff_0"
+title = "ZAW. PAL 1"
+kind = 1
+binding = "fuel/shutoff_1"
+position = Vector3(-0.039, 0.2265, -5.4105)
+travel_axis = Vector3(0, 0, -1)
+travel_m = 0.12
+min_value = 0
+max_value = 1
+steps = 0
+rate = 0.25
+pick_radius_m = 0.022
+color = Color(0.6, 0.08, 0.08, 1)
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+
+[sub_resource type="Resource" id="C_generator_0"]
+script = ExtResource("3_cc")
+name = &"generator_0"
+title = "PRĄDN 1"
+kind = 1
+binding = "elec/gen_1"
+position = Vector3(0.117, 0.2265, -5.4105)
+travel_axis = Vector3(0, 0, -1)
+travel_m = 0.12
+min_value = 0
+max_value = 1
+steps = 0
+rate = 0.25
+pick_radius_m = 0.022
+color = Color(0.35, 0.3, 0.1, 1)
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+
+[sub_resource type="Resource" id="C_booster_1"]
+script = ExtResource("3_cc")
+name = &"booster_1"
+title = "BOOST 2"
+kind = 1
+binding = "fuel/booster_2"
+position = Vector3(-0.1755, 0.2265, -5.4105)
+travel_axis = Vector3(0, 0, -1)
+travel_m = 0.12
+min_value = 0
+max_value = 1
+steps = 0
+rate = 0.25
+pick_radius_m = 0.022
+color = Color(0.2, 0.2, 0.2, 1)
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+
+[sub_resource type="Resource" id="C_shutoff_1"]
+script = ExtResource("3_cc")
+name = &"shutoff_1"
+title = "ZAW. PAL 2"
+kind = 1
+binding = "fuel/shutoff_2"
+position = Vector3(0, 0.2265, -5.4105)
+travel_axis = Vector3(0, 0, -1)
+travel_m = 0.12
+min_value = 0
+max_value = 1
+steps = 0
+rate = 0.25
+pick_radius_m = 0.022
+color = Color(0.6, 0.08, 0.08, 1)
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+
+[sub_resource type="Resource" id="C_generator_1"]
+script = ExtResource("3_cc")
+name = &"generator_1"
+title = "PRĄDN 2"
+kind = 1
+binding = "elec/gen_2"
+position = Vector3(0.156, 0.2265, -5.4105)
+travel_axis = Vector3(0, 0, -1)
+travel_m = 0.12
+min_value = 0
+max_value = 1
+steps = 0
+rate = 0.25
+pick_radius_m = 0.022
+color = Color(0.35, 0.3, 0.1, 1)
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+
+[sub_resource type="Resource" id="C_booster_2"]
+script = ExtResource("3_cc")
+name = &"booster_2"
+title = "BOOST 3"
+kind = 1
+binding = "fuel/booster_3"
+position = Vector3(-0.1365, 0.2265, -5.4105)
+travel_axis = Vector3(0, 0, -1)
+travel_m = 0.12
+min_value = 0
+max_value = 1
+steps = 0
+rate = 0.25
+pick_radius_m = 0.022
+color = Color(0.2, 0.2, 0.2, 1)
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+
+[sub_resource type="Resource" id="C_shutoff_2"]
+script = ExtResource("3_cc")
+name = &"shutoff_2"
+title = "ZAW. PAL 3"
+kind = 1
+binding = "fuel/shutoff_3"
+position = Vector3(0.039, 0.2265, -5.4105)
+travel_axis = Vector3(0, 0, -1)
+travel_m = 0.12
+min_value = 0
+max_value = 1
+steps = 0
+rate = 0.25
+pick_radius_m = 0.022
+color = Color(0.6, 0.08, 0.08, 1)
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+
+[sub_resource type="Resource" id="C_generator_2"]
+script = ExtResource("3_cc")
+name = &"generator_2"
+title = "PRĄDN 3"
+kind = 1
+binding = "elec/gen_3"
+position = Vector3(0.195, 0.2265, -5.4105)
+travel_axis = Vector3(0, 0, -1)
+travel_m = 0.12
+min_value = 0
+max_value = 1
+steps = 0
+rate = 0.25
+pick_radius_m = 0.022
+color = Color(0.35, 0.3, 0.1, 1)
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+
+[sub_resource type="Resource" id="C_booster_3"]
+script = ExtResource("3_cc")
+name = &"booster_3"
+title = "BOOST 4"
+kind = 1
+binding = "fuel/booster_4"
+position = Vector3(-0.0975, 0.2265, -5.4105)
+travel_axis = Vector3(0, 0, -1)
+travel_m = 0.12
+min_value = 0
+max_value = 1
+steps = 0
+rate = 0.25
+pick_radius_m = 0.022
+color = Color(0.2, 0.2, 0.2, 1)
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+
+[sub_resource type="Resource" id="C_shutoff_3"]
+script = ExtResource("3_cc")
+name = &"shutoff_3"
+title = "ZAW. PAL 4"
+kind = 1
+binding = "fuel/shutoff_4"
+position = Vector3(0.078, 0.2265, -5.4105)
+travel_axis = Vector3(0, 0, -1)
+travel_m = 0.12
+min_value = 0
+max_value = 1
+steps = 0
+rate = 0.25
+pick_radius_m = 0.022
+color = Color(0.6, 0.08, 0.08, 1)
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+
+[sub_resource type="Resource" id="C_generator_3"]
+script = ExtResource("3_cc")
+name = &"generator_3"
+title = "PRĄDN 4"
+kind = 1
+binding = "elec/gen_4"
+position = Vector3(0.234, 0.2265, -5.4105)
+travel_axis = Vector3(0, 0, -1)
+travel_m = 0.12
+min_value = 0
+max_value = 1
+steps = 0
+rate = 0.25
+pick_radius_m = 0.022
+color = Color(0.35, 0.3, 0.1, 1)
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+
+[sub_resource type="Resource" id="C_battery_L"]
+script = ExtResource("3_cc")
+name = &"battery_L"
+title = "AKU L"
+kind = 1
+binding = "elec/battery_L"
+position = Vector3(-0.2015, 0.675, -5.4105)
+travel_axis = Vector3(0, 0, -1)
+travel_m = 0.12
+min_value = 0
+max_value = 1
+steps = 0
+rate = 0.25
+pick_radius_m = 0.022
+color = Color(0.35, 0.3, 0.1, 1)
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+
+[sub_resource type="Resource" id="C_battery_R"]
+script = ExtResource("3_cc")
+name = &"battery_R"
+title = "AKU P"
+kind = 1
+binding = "elec/battery_R"
+position = Vector3(-0.156, 0.675, -5.4105)
+travel_axis = Vector3(0, 0, -1)
+travel_m = 0.12
+min_value = 0
+max_value = 1
+steps = 0
+rate = 0.25
+pick_radius_m = 0.022
+color = Color(0.35, 0.3, 0.1, 1)
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+
+[sub_resource type="Resource" id="C_inverter"]
+script = ExtResource("3_cc")
+name = &"inverter"
+title = "PRZETW."
+kind = 1
+binding = "elec/inverter_main"
+position = Vector3(-0.1105, 0.675, -5.4105)
+travel_axis = Vector3(0, 0, -1)
+travel_m = 0.12
+min_value = 0
+max_value = 1
+steps = 0
+rate = 0.25
+pick_radius_m = 0.022
+color = Color(0.35, 0.3, 0.1, 1)
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+
+[sub_resource type="Resource" id="C_fuel_gauge_sel"]
+script = ExtResource("3_cc")
+name = &"fuel_gauge_sel"
+title = "ZBIORNIK"
+kind = 3
+binding = "fuel/gauge_select"
+position = Vector3(-0.728, 0.623, -5.4105)
+travel_axis = Vector3(0, 0, -1)
+travel_m = 0.12
+min_value = 0
+max_value = 3
+steps = 4
+rate = 0.25
+pick_radius_m = 0.03
+color = Color(0.08, 0.08, 0.08, 1)
+source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
+
 [sub_resource type="Resource" id="C_gear"]
 script = ExtResource("3_cc")
 name = &"gear"
@@ -1394,8 +1730,8 @@ source = "Układ kokpitu M2d: uproszczony, grupy przyrządów jak w B-17F."
 
 [resource]
 script = ExtResource("1_cd")
-instruments = Array[ExtResource("2_in")]([SubResource("I_ias"), SubResource("I_attitude"), SubResource("I_altimeter"), SubResource("I_turn"), SubResource("I_heading"), SubResource("I_vsi"), SubResource("I_fuel"), SubResource("I_flaps"), SubResource("I_map_0"), SubResource("I_rpm_0"), SubResource("I_cht_0"), SubResource("I_oil_0"), SubResource("I_oil_psi_0"), SubResource("I_map_1"), SubResource("I_rpm_1"), SubResource("I_cht_1"), SubResource("I_oil_1"), SubResource("I_oil_psi_1"), SubResource("I_map_2"), SubResource("I_rpm_2"), SubResource("I_cht_2"), SubResource("I_oil_2"), SubResource("I_oil_psi_2"), SubResource("I_map_3"), SubResource("I_rpm_3"), SubResource("I_cht_3"), SubResource("I_oil_3"), SubResource("I_oil_psi_3"), SubResource("I_adf"), SubResource("I_clock"), SubResource("I_hyd"), SubResource("I_pdi"), SubResource("I_deicer"), SubResource("I_volts"), SubResource("I_oxy_psi_l"), SubResource("I_oxy_flow_l"), SubResource("I_carb_l"), SubResource("I_oxy_psi_r"), SubResource("I_oxy_flow_r"), SubResource("I_brake_r"), SubResource("I_gear_down"), SubResource("I_gear_moving"), SubResource("I_gear_up"), SubResource("I_fat"), SubResource("I_suction")])
-controls = Array[ExtResource("3_cc")]([SubResource("C_throttle_0"), SubResource("C_turbo_0"), SubResource("C_prop_0"), SubResource("C_mixture_0"), SubResource("C_throttle_1"), SubResource("C_turbo_1"), SubResource("C_prop_1"), SubResource("C_mixture_1"), SubResource("C_throttle_2"), SubResource("C_turbo_2"), SubResource("C_prop_2"), SubResource("C_mixture_2"), SubResource("C_throttle_3"), SubResource("C_turbo_3"), SubResource("C_prop_3"), SubResource("C_mixture_3"), SubResource("C_ignition_0"), SubResource("C_starter_0"), SubResource("C_cowl_0"), SubResource("C_feather_0"), SubResource("C_ignition_1"), SubResource("C_starter_1"), SubResource("C_cowl_1"), SubResource("C_feather_1"), SubResource("C_ignition_2"), SubResource("C_starter_2"), SubResource("C_cowl_2"), SubResource("C_feather_2"), SubResource("C_ignition_3"), SubResource("C_starter_3"), SubResource("C_cowl_3"), SubResource("C_feather_3"), SubResource("C_gear"), SubResource("C_flaps"), SubResource("C_parking_brake"), SubResource("C_tailwheel_lock"), SubResource("C_elevator_trim")])
+instruments = Array[ExtResource("2_in")]([SubResource("I_ias"), SubResource("I_attitude"), SubResource("I_altimeter"), SubResource("I_turn"), SubResource("I_heading"), SubResource("I_vsi"), SubResource("I_fuel"), SubResource("I_fuel_psi_0"), SubResource("I_fuel_psi_1"), SubResource("I_fuel_psi_2"), SubResource("I_fuel_psi_3"), SubResource("I_flaps"), SubResource("I_map_0"), SubResource("I_rpm_0"), SubResource("I_cht_0"), SubResource("I_oil_0"), SubResource("I_oil_psi_0"), SubResource("I_map_1"), SubResource("I_rpm_1"), SubResource("I_cht_1"), SubResource("I_oil_1"), SubResource("I_oil_psi_1"), SubResource("I_map_2"), SubResource("I_rpm_2"), SubResource("I_cht_2"), SubResource("I_oil_2"), SubResource("I_oil_psi_2"), SubResource("I_map_3"), SubResource("I_rpm_3"), SubResource("I_cht_3"), SubResource("I_oil_3"), SubResource("I_oil_psi_3"), SubResource("I_adf"), SubResource("I_clock"), SubResource("I_hyd"), SubResource("I_pdi"), SubResource("I_deicer"), SubResource("I_volts"), SubResource("I_oxy_psi_l"), SubResource("I_oxy_flow_l"), SubResource("I_carb_l"), SubResource("I_oxy_psi_r"), SubResource("I_oxy_flow_r"), SubResource("I_brake_r"), SubResource("I_gear_down"), SubResource("I_gear_moving"), SubResource("I_gear_up"), SubResource("I_fat"), SubResource("I_suction")])
+controls = Array[ExtResource("3_cc")]([SubResource("C_throttle_0"), SubResource("C_turbo_0"), SubResource("C_prop_0"), SubResource("C_mixture_0"), SubResource("C_throttle_1"), SubResource("C_turbo_1"), SubResource("C_prop_1"), SubResource("C_mixture_1"), SubResource("C_throttle_2"), SubResource("C_turbo_2"), SubResource("C_prop_2"), SubResource("C_mixture_2"), SubResource("C_throttle_3"), SubResource("C_turbo_3"), SubResource("C_prop_3"), SubResource("C_mixture_3"), SubResource("C_ignition_0"), SubResource("C_starter_0"), SubResource("C_cowl_0"), SubResource("C_feather_0"), SubResource("C_ignition_1"), SubResource("C_starter_1"), SubResource("C_cowl_1"), SubResource("C_feather_1"), SubResource("C_ignition_2"), SubResource("C_starter_2"), SubResource("C_cowl_2"), SubResource("C_feather_2"), SubResource("C_ignition_3"), SubResource("C_starter_3"), SubResource("C_cowl_3"), SubResource("C_feather_3"), SubResource("C_booster_0"), SubResource("C_shutoff_0"), SubResource("C_generator_0"), SubResource("C_booster_1"), SubResource("C_shutoff_1"), SubResource("C_generator_1"), SubResource("C_booster_2"), SubResource("C_shutoff_2"), SubResource("C_generator_2"), SubResource("C_booster_3"), SubResource("C_shutoff_3"), SubResource("C_generator_3"), SubResource("C_battery_L"), SubResource("C_battery_R"), SubResource("C_inverter"), SubResource("C_fuel_gauge_sel"), SubResource("C_gear"), SubResource("C_flaps"), SubResource("C_parking_brake"), SubResource("C_tailwheel_lock"), SubResource("C_elevator_trim")])
 panel_center = Vector3(0, 0.48, -5.445)
 panel_size = Vector3(1.74, 0.57, 0.05)
 model_path = "res://assets/models/b17g/cockpit/b17g_cockpit.glb"

@@ -14,6 +14,9 @@ OUT = os.path.join(ROOT, "data/aircraft/testbox/systems.tres")
 
 SCRIPTS = {
     "SystemsData": "systems_data",
+    "FluidNetworkData": "fluid_network_data",
+    "FluidNodeData": "fluid_node_data",
+    "FluidLinkData": "fluid_link_data",
     "DcNetworkData": "dc_network_data",
     "DcBusData": "dc_bus_data",
     "DcSourceData": "dc_source_data",
@@ -182,11 +185,15 @@ def electrical():
         # Pompa chorągiewkowania: HIST-TODO prąd (ok. 100 A).
         loads.append(motor("feather_pump_%d" % n, "main", 250, 80, 0.4, e, "nacelle_%d" % n,
                            "prop/feather_%d" % i, fuse(150, i2t=20.0), False))
-        # Pompa booster (S3 podepnie ją do sieci paliwa).
+        # Pompa booster w zbiorniku (sieć paliwa: fuel/booster_<n>).
         loads.append(motor("booster_%d" % n, "main", 40, 10, 0.5, (e[0], e[1] - 0.2, e[2] + 1.2),
                            "wing_%s_%s" % ("L" if i < 2 else "R", "outer" if i in (0, 3) else "inner"),
-                           "fuel/booster_%d" % i, fuse(20, i2t=20.0), False))
+                           "fuel/booster_%d" % n, fuse(20, i2t=20.0), False))
+        # Silnik zaworu odcinającego paliwo (zawór przestawia się tylko z prądem).
+        loads.append(res("fuel_shutoff_%d" % n, "main", 40.0, (e[0] * 0.8, e[1], e[2] + 0.8),
+                         "nacelle_%d" % n, "", True, fuse(5)))
     loads += [
+        motor("fuel_transfer_pump", "main", 60, 15, 0.5, (0.0, -0.6, -2.0), "bomb_bay", "fuel/transfer_pump", fuse(25, i2t=20.0), False),
         motor("gear_motor", "main", 400, 110, 1.0, (0.0, -0.8, -3.0), "wing_center", "gear/motor", fuse(200, i2t=30.0), False),
         motor("flap_motor", "main", 250, 70, 0.8, (0.0, -0.5, -1.5), "wing_center", "flaps/motor", fuse(120, i2t=30.0), False),
         motor("bomb_door_motor", "main", 200, 50, 0.8, (0.0, -1.0, -1.0), "bomb_bay", "bombbay/door_motor", fuse(100, i2t=30.0), False),
@@ -226,11 +233,115 @@ def electrical():
                           "Podział na szyny (czy są osobne szyny radia/wieżyczek)"]))
 
 
+# --- Instalacja paliwowa B-17F ----------------------------------------------
+# Na silnik: zbiornik główny -> booster (w zbiorniku, z obejściem) -> przewód
+# w skrzydle -> zawór odcinający (elektryczny) -> pompa silnikowa (wyporowa,
+# zawór nadmiarowy ok. 16 psi z powrotem na ssanie) -> gaźnik. Tokyo tanks
+# spływają do zbiorników zewnętrznych (#1, #4). Układ przelewowy: kolektor
+# ssący i tłoczący z zaworami do każdego zbiornika, pompa elektryczna
+# i ręczna. Wszystko HIST-TODO wg AN 01-20EF-1.
+
+GAL = 3.785411784
+TANKS = [  # jak w aircraft.tres (TankData): nazwa, pozycja, pojemność [gal], wysokość [m], strefa
+    ("main_1", (-6.4, 0.25, 0.4), 425, 0.5, "wing_L_outer"),
+    ("main_2", (-3.3, -0.1, 0.4), 425, 0.55, "wing_L_inner"),
+    ("main_3", (3.3, -0.1, 0.4), 425, 0.55, "wing_R_inner"),
+    ("main_4", (6.4, 0.25, 0.4), 425, 0.5, "wing_R_outer"),
+    ("tokyo_L", (-11.0, 0.6, 0.6), 540, 0.3, "wing_L_tip"),
+    ("tokyo_R", (11.0, 0.6, 0.6), 540, 0.3, "wing_R_tip"),
+]
+
+
+def fnode(i, kind, vol, pos, zone, fill=1.0, **kw):
+    return Obj("FluidNodeData", id=SN(i), kind=kind, volume_l=float(vol), position=pos, zone=SN(zone),
+               initial_fill=float(fill), **kw)
+
+
+def flink(i, kind, a, b, g, pos, zone, **kw):
+    for k in ("control", "drive"):
+        if k in kw:
+            kw[k] = SN(kw[k])
+    return Obj("FluidLinkData", id=SN(i), kind=kind, **{"from": SN(a)}, to=SN(b), conductance=float(g),
+               position=pos, zone=SN(zone), **kw)
+
+
+TANK, LINE = 0, 1
+PIPE, VALVE, CHECK, RELIEF, PUMP = 0, 1, 2, 3, 4
+
+
+def fuel():
+    nodes, links = [], []
+    for name, pos, gal, h, zone in TANKS:
+        # Napełnienie ustawia misja (MassModel); tu tylko geometria.
+        nodes.append(fnode(name, TANK, gal * GAL, pos, zone, 0.0, height_m=h, thermal_tau_s=5400.0,
+                           self_sealing=True, seal_time_s=25.0 if name.startswith("main") else 35.0,
+                           seal_max_mm2=500.0 if name.startswith("main") else 300.0))
+    for i, e in enumerate(ENGINES):
+        n = i + 1
+        tank, tpos, _, _, tzone = TANKS[i]
+        wing = "wing_%s_%s" % ("L" if i < 2 else "R", "outer" if i in (0, 3) else "inner")
+        out_pos = ((tpos[0] + e[0]) * 0.5, tpos[1] - 0.2, (tpos[2] + e[2]) * 0.5)
+        nodes += [
+            fnode("outlet_%d" % n, LINE, 1.5, out_pos, wing, thermal_tau_s=900.0),
+            fnode("pump_inlet_%d" % n, LINE, 0.5, (e[0], e[1] - 0.1, e[2] + 1.0), "nacelle_%d" % n, thermal_tau_s=900.0),
+            fnode("carb_%d" % n, LINE, 0.3, (e[0], e[1] - 0.25, e[2] + 0.7), "nacelle_%d" % n, thermal_tau_s=900.0),
+        ]
+        links += [
+            # Booster ok. 7 psi; wyłączony przepuszcza paliwo obejściem.
+            flink("booster_pump_%d" % n, PUMP, tank, "outlet_%d" % n, 0.01, tpos, tzone,
+                  head_kpa=50.0, drive="elec/booster_%d" % n, bypass_conductance=0.3),
+            flink("shutoff_%d" % n, VALVE, "outlet_%d" % n, "pump_inlet_%d" % n, 0.3, out_pos, wing,
+                  control="fuel/shutoff_%d" % n, drive="elec/fuel_shutoff_%d" % n, travel_time_s=4.0),
+            # Pompa wyporowa: wysokość podnoszenia rośnie z obrotami do ok. 1250 obr/min.
+            flink("engine_pump_%d" % n, PUMP, "pump_inlet_%d" % n, "carb_%d" % n, 0.002, e, "nacelle_%d" % n,
+                  head_kpa=400.0, drive="rpm/%d" % i, drive_full=1000.0, bypass_conductance=0.2),
+            flink("pump_relief_%d" % n, RELIEF, "carb_%d" % n, "pump_inlet_%d" % n, 0.3, e, "nacelle_%d" % n,
+                  cracking_kpa=95.0),
+        ]
+    # Tokyo tanks -> zbiorniki zewnętrzne (grawitacyjnie, zawór otwarty domyślnie).
+    links += [flink("tokyo_L_drain", VALVE, "tokyo_L", "main_1", 0.6, (-8.7, 0.4, 0.5), "wing_L_outer",
+                    control="fuel/tokyo_L"),
+              flink("tokyo_R_drain", VALVE, "tokyo_R", "main_4", 0.6, (8.7, 0.4, 0.5), "wing_R_outer",
+                    control="fuel/tokyo_R")]
+    # Układ przelewowy (mechanik).
+    nodes += [fnode("xfer_suction", LINE, 1.0, (0.0, -0.6, -2.0), "bomb_bay"),
+              fnode("xfer_discharge", LINE, 1.0, (0.1, -0.6, -2.0), "bomb_bay")]
+    for name, pos, _, _, zone in TANKS[:4]:
+        n = name.split("_")[1]
+        links.append(flink("xfer_from_%s" % n, VALVE, name, "xfer_suction", 0.2, pos, zone,
+                           control="fuel/xfer_from_%s" % n, normally_open=False, travel_time_s=2.0))
+        links.append(flink("xfer_to_%s" % n, VALVE, "xfer_discharge", name, 0.2, pos, zone,
+                           control="fuel/xfer_to_%s" % n, normally_open=False, travel_time_s=2.0))
+    links += [
+        flink("xfer_pump", PUMP, "xfer_suction", "xfer_discharge", 0.008, (0.0, -0.6, -2.0), "bomb_bay",
+              head_kpa=150.0, drive="elec/fuel_transfer_pump"),
+        flink("xfer_hand_pump", PUMP, "xfer_suction", "xfer_discharge", 0.004, (0.0, -0.5, -2.1), "bomb_bay",
+              head_kpa=80.0, drive="hand/fuel_transfer"),
+        flink("xfer_relief", RELIEF, "xfer_discharge", "xfer_suction", 0.3, (0.0, -0.6, -2.0), "bomb_bay",
+              cracking_kpa=200.0),
+    ]
+    return Obj("FluidNetworkData", id=SN("fuel"), fluid=0, density_kg_l=0.72, vapor_kpa_38c=48.0, rate_hz=60,
+               nodes=nodes, links=links,
+               source="Instalacja paliwowa B-17F: 4 zbiorniki główne z boosterami, Tokyo tanks, zawory odcinające, "
+                      "pompy silnikowe z zaworami nadmiarowymi, układ przelewowy (tools/gen_systems_data.py).",
+               hist_todo=PSA(["Pojemności i podział zbiorników B-17F, czy jest zawór crossfeed",
+                              "Ciśnienie boostera i pompy silnikowej, nastawa zaworu nadmiarowego",
+                              "Tokyo tanks: grawitacyjnie czy pompą, do których zbiorników",
+                              "Wydatek pompy przelewowej i położenie panelu przelewu"]))
+
+
 def sensors():
     out = [Obj("SensorData", key=SN("volts"), element=SN("elec/main"), quantity=4, tau_s=0.4)]
     for i in range(4):
         out.append(Obj("SensorData", key=SN("amps/gen_%d" % (i + 1)), element=SN("elec/gen_%d" % (i + 1)),
                        quantity=5, tau_s=0.4))
+    for i in range(4):
+        out.append(Obj("SensorData", key=SN("fuel_psi/%d" % i), element=SN("fuel/carb_%d" % (i + 1)),
+                       quantity=0, scale=0.145038, tau_s=0.3))
+    # Wskaźnik ilości paliwa (Liquidometer) z przełącznikiem zbiorników 1-4; elektryczny.
+    out.append(Obj("SensorData", key=SN("fuel_qty_gal"), element=SN("fuel/main_1"), quantity=1,
+                   scale=1.0 / GAL, tau_s=1.0, power_bus=SN("elec/main"),
+                   alternatives=PSA(["fuel/main_%d" % n for n in range(1, 5)]), select_control=SN("fuel/gauge_select")))
     return out
 
 
@@ -238,11 +349,23 @@ def main():
     defaults = {"elec/battery_L": 1.0, "elec/battery_R": 1.0}
     for i in range(4):
         defaults["elec/gen_%d" % (i + 1)] = 1.0
+    for n in range(1, 5):
+        defaults["fuel/shutoff_%d" % n] = 1.0
+        defaults["fuel/booster_%d" % n] = 0.0
+    defaults.update({"fuel/tokyo_L": 1.0, "fuel/tokyo_R": 1.0, "fuel/gauge_select": 0.0, "fuel/transfer_pump": 0.0,
+                     "elec/inverter_main": 1.0, "elec/inverter_spare": 0.0, "elec/apu": 0.0})
+    for n in ("1", "2", "3", "4"):
+        defaults["fuel/xfer_from_" + n] = 0.0
+        defaults["fuel/xfer_to_" + n] = 0.0
     roles = {"gear_motor": "elec/gear_motor", "flap_motor": "elec/flap_motor"}
+    for i, t in enumerate(TANKS):
+        roles["tank/%d" % i] = "fuel/" + t[0]
+    for i in range(4):
+        roles["carburetor/%d" % i] = "fuel/carb_%d" % (i + 1)
     for i in range(4):
         roles["starter/%d" % i] = "elec/starter_%d" % (i + 1)
         roles["feather_pump/%d" % i] = "elec/feather_pump_%d" % (i + 1)
-    root = Obj("SystemsData", dc_networks=[electrical()], sensors=sensors(), control_defaults=defaults, roles=roles,
+    root = Obj("SystemsData", dc_networks=[electrical()], fluid_networks=[fuel()], sensors=sensors(), control_defaults=defaults, roles=roles,
                source="Instalacje pokładowe B-17F (docs/SYSTEMS.md), generowane przez tools/gen_systems_data.py.")
     write(root, OUT)
     print("zapisano", os.path.relpath(OUT, ROOT))

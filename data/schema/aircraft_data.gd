@@ -101,6 +101,11 @@ func validate() -> PackedStringArray:
 		errors.append_array(cockpit.validate())
 	if systems != null:
 		errors.append_array(systems.validate())
+	if cockpit != null:
+		var known: Dictionary = systems.control_ids() if systems != null else {}
+		for b: String in cockpit.system_bindings():
+			if not known.has(StringName(b)):
+				errors.append("%s: kokpit: nieznane binding '%s'" % [label, b])
 	if not propeller_nodes.is_empty() and propeller_nodes.size() != engines.size():
 		errors.append("%s: propeller_nodes musi mieć tyle wpisów co engines" % label)
 	return errors

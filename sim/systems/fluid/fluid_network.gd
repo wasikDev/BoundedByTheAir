@@ -22,6 +22,15 @@ var delivered: PackedFloat64Array = PackedFloat64Array()
 ## i pobór odbiorników.
 var lost_l: float = 0.0
 var consumed_l: float = 0.0
+## Zdarzenia wycieków dla efektów i dźwięku (docs/SYSTEMS.md §11.3), zbierane
+## i opróżniane przez AircraftSystems: {type: &"leak_started"/&"leak_changed"/
+## &"leak_stopped", element: "sieć/węzeł", fluid, rate_l_s, position, zone}.
+var events: Array[Dictionary] = []
+
+const LEAK_START_L_S: float = 0.002
+const LEAK_STOP_L_S: float = 0.0008
+const FLUID_NAMES: Array[StringName] = [&"fuel", &"oil", &"hydraulic", &"oxygen", &"", &"alcohol"]
+var _leak_reported: PackedFloat64Array = PackedFloat64Array()
 
 var _index: Dictionary = {}
 var _accum: float = 0.0
@@ -53,6 +62,11 @@ func _init(p_data: FluidNetworkData) -> void:
 		links.append(l)
 	demand.resize(nodes.size())
 	delivered.resize(nodes.size())
+	_leak_reported.resize(nodes.size())
+
+
+func fluid_name() -> StringName:
+	return FLUID_NAMES[data.fluid]
 
 
 func node(node_id: StringName) -> FluidNode:
@@ -103,7 +117,9 @@ func step(dt: float, env: SystemEnv, controls: SystemControls) -> void:
 	var g: Vector3 = env.g_eff
 	var n: int = nodes.size()
 	for nd: FluidNode in nodes:
-		nd.update_pressure(rho, g, env.ambient_kpa)
+		nd.step_thermal(dt, env.ambient_c)
+		nd.step_sealing(dt)
+		nd.update_pressure(rho, g, env.ambient_kpa, data.vapor_kpa_38c)
 	_br_a.clear()
 	_br_b.clear()
 	_br_q0.clear()
@@ -121,6 +137,10 @@ func step(dt: float, env: SystemEnv, controls: SystemControls) -> void:
 		if l.to_i >= 0:
 			dp += rho * g.dot(nodes[l.to_i].position - a.position)
 		var qg: Vector2 = l.flow_law(dp)
+		# Pompa zasysająca parę (kawitacja, korek parowy): wydatek maleje
+		# z udziałem cieczy w przewodzie ssawnym.
+		if l.d.kind == FluidLinkData.Kind.PUMP and a.d.kind == FluidNodeData.Kind.LINE:
+			qg *= clampf((a.fill() - 0.6) / 0.4, 0.0, 1.0)
 		# Odsłonięty wylot zbiornika ogranicza wypływ z niego.
 		if qg.x > 0.0 or l.is_one_way():
 			qg *= a.port
@@ -237,12 +257,39 @@ func step(dt: float, env: SystemEnv, controls: SystemControls) -> void:
 			delivered[_br_a[k]] = signed
 	for l: FluidLink in links:
 		l.running_dry = l.d.kind == FluidLinkData.Kind.PUMP and l.speed > 0.1 and nodes[l.from_i].fluid_l <= 1e-6
+	_report_leaks()
 	# Przelew zbiorników ponad pojemność (odpowietrzenie).
 	for nd: FluidNode in nodes:
-		if nd.d.kind == FluidNodeData.Kind.TANK and nd.fluid_l > nd.d.volume_l:
-			lost_l += nd.fluid_l - nd.d.volume_l
-			nd.fluid_l = nd.d.volume_l
-		nd.update_pressure(rho, g, env.ambient_kpa)
+		# Pełny zbiornik jest sztywny (zawór pływakowy); przelew odpowietrzeniem
+		# dopiero przy nadciśnieniu ok. 40 kPa (0,2% ponad pojemność).
+		var vmax: float = nd.d.volume_l * 1.002
+		if nd.d.kind == FluidNodeData.Kind.TANK and nd.fluid_l > vmax:
+			lost_l += nd.fluid_l - vmax
+			nd.fluid_l = vmax
+		nd.update_pressure(rho, g, env.ambient_kpa, data.vapor_kpa_38c)
+
+
+func _report_leaks() -> void:
+	var fname: StringName = fluid_name()
+	if fname == &"":
+		return
+	for i: int in nodes.size():
+		var nd: FluidNode = nodes[i]
+		var rate: float = nd.leak_l_s
+		var rep: float = _leak_reported[i]
+		var kind: StringName = &""
+		if rep <= 0.0 and rate >= LEAK_START_L_S:
+			kind = &"leak_started"
+		elif rep > 0.0 and rate < LEAK_STOP_L_S:
+			kind = &"leak_stopped"
+			rate = 0.0
+		elif rep > 0.0 and absf(rate - rep) > 0.25 * rep:
+			kind = &"leak_changed"
+		if kind == &"":
+			continue
+		_leak_reported[i] = rate
+		events.append({"type": kind, "element": StringName("%s/%s" % [id, nd.id]), "fluid": fname,
+			"rate_l_s": rate, "position": nd.position, "zone": nd.zone})
 
 
 func _solve(dt: float, n: int, active: PackedByteArray) -> PackedFloat64Array:

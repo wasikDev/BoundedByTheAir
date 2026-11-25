@@ -25,6 +25,18 @@ func validate() -> PackedStringArray:
 	probe.ensure_engines(4)
 	for c: CockpitControlData in controls:
 		errors.append_array(c.validate())
-		if is_nan(probe.get_value(c.binding)):
+		if is_nan(probe.get_value(c.binding)) and not c.binding.contains("/"):
 			errors.append("%s/%s: nieznane binding '%s'" % [_label(), c.name, c.binding])
 	return errors
+
+
+## Wiązania, których nie zna ControlInputs, czyli przełączniki instalacji
+## (`elec/gen_1`, `fuel/booster_2`...). Sprawdza je AircraftData z SystemsData.
+func system_bindings() -> PackedStringArray:
+	var out: PackedStringArray = []
+	var probe: ControlInputs = ControlInputs.new()
+	probe.ensure_engines(4)
+	for c: CockpitControlData in controls:
+		if is_nan(probe.get_value(c.binding)):
+			out.append(c.binding)
+	return out

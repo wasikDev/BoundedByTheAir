@@ -82,8 +82,11 @@ func flow_law(dp: float) -> Vector2:
 			var head: float = d.head_kpa * speed * speed
 			if head > 0.0:
 				out = Vector2(g * (dp + head), g)
-			if d.bypass_conductance > 0.0:
-				out += one_way_law(d.bypass_conductance * fault_value(SystemFault.Kind.BLOCK, 1.0), dp)
+			# Obejście (zawór zwrotny równoległy do pompy): tylko gdy ciśnienie
+			# przed pompą wyższe niż za nią; bez pompy działa jak zawór zwrotny.
+			var gb: float = d.bypass_conductance * fault_value(SystemFault.Kind.BLOCK, 1.0)
+			if gb > 0.0 and (dp > 0.0 or head <= 0.0):
+				out += one_way_law(gb, dp)
 			return out
 	return Vector2.ZERO
 
@@ -106,6 +109,9 @@ static func one_way_law(g: float, x: float) -> Vector2:
 
 
 ## Q = G·√|Δp| ze znakiem; liniowo poniżej LAMINAR_KPA (ciągłe w progu).
+## Pochodna to sieczna Q/Δp, nie styczna: przy sztywnych węzłach (ciecz
+## w przewodach) krok niejawny z sieczną nie przestrzeliwuje wyrównania
+## ciśnień (styczna √ niedoszacowuje spadku przepływu przy Δp -> 0).
 static func sqrt_law(g: float, dp: float) -> Vector2:
 	if g <= 0.0:
 		return Vector2.ZERO
@@ -114,7 +120,7 @@ static func sqrt_law(g: float, dp: float) -> Vector2:
 		var k: float = g / sqrt(LAMINAR_KPA)
 		return Vector2(k * dp, k)
 	var s: float = sqrt(a)
-	return Vector2(g * signf(dp) * s, 0.5 * g / s)
+	return Vector2(g * signf(dp) * s, g / s)
 
 
 ## Przewodność kryzy (otwór o polu area_mm2) dla cieczy o gęstości rho [kg/L]:
