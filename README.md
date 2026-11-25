@@ -77,7 +77,9 @@ zastępuje proceduralne poszycie, grodzie i bryły z sekcji „Wnętrze wg zdję
   `assets/models/b17g/details/interior_details.glb`, `FuselageModel.add_details`):
   gaśnice CO2, apteczki, butle tlenu G-1 i przenośne A-4, regulatory tlenu
   z wężem, skrzynki interkomu, spadochrony, linki sterowe pod sufitem,
-  wiązki kabli na burtach, skrzynki amunicji w ogonie i roboczy panel
+  wiązki kabli z puszkami połączeniowymi na burtach, rura tlenowa nisko
+  wzdłuż burt (radio–ogon) z odgałęzieniami do regulatorów, przewody
+  w komorze bombowej, skrzynki amunicji w ogonie i roboczy panel
   mechanika (przelewanie paliwa) za fotelem drugiego pilota (HIST-TODO:
   układ wg zdjęć). Stawiane promieniem na poszyciu R75, tylko grafika.
 - **Strzelanie**: LPM (kursor złapany), efekty luf (`GunFx`: błysk, dym,

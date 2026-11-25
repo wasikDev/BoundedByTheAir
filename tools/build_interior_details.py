@@ -58,6 +58,8 @@ MATS = {
     "ivory": ((0.9, 0.87, 0.76), 0.0, 0.5, None),
     "reticle": ((1.0, 0.55, 0.15), 0.0, 0.4, (1.0, 0.45, 0.1)),
     "lens": ((0.7, 0.8, 0.75), 0.0, 0.05, None),
+    "alu": ((0.5, 0.51, 0.49), 0.4, 0.5, None),
+    "blue": ((0.12, 0.25, 0.55), 0.0, 0.6, None),
 }
 
 
@@ -308,7 +310,8 @@ def engineer_panel(m):
 
 
 # --- wiązki kabli i linki sterowe ---------------------------------------------
-def cable_run(z0, z1, angle_deg, offsets, r, mat, standoff, oy=0.05, clip_every=0.45, step=0.15, clip_mat="od"):
+def cable_run(z0, z1, angle_deg, offsets, r, mat, standoff, oy=0.05, clip_every=0.45, step=0.15, clip_mat="od",
+              box_every=0.0):
     """Przewody wzdłuż poszycia pod kątem od góry (+ w prawo); `offsets`:
     przesunięcia poprzeczne [m]. Tam, gdzie promień nie trafia poszycia
     (okna, otwory) albo poszycie skacze (ramy), przewód jest przerwany."""
@@ -320,6 +323,7 @@ def cable_run(z0, z1, angle_deg, offsets, r, mat, standoff, oy=0.05, clip_every=
         pts.append(None if h is None else (h[0], h[1], z))
     k = Kit("Det", np.eye(4))
     last_clip = -1e9
+    last_box = z0 - 0.5 * box_every if box_every > 0 else 1e9
     for a_, b_ in zip(pts, pts[1:]):
         if a_ is None or b_ is None:
             continue
@@ -341,13 +345,75 @@ def cable_run(z0, z1, angle_deg, offsets, r, mat, standoff, oy=0.05, clip_every=
             c = pa + na * (standoff * 0.5) + ta * (0.5 * (max(offsets) + min(offsets)))
             m = frame(c, na)
             Kit("Det", m).box((0, 0, 0), (span, 0.01, standoff + 2 * r + 0.004), clip_mat)
+        if box_every > 0 and za - last_box >= box_every:
+            # puszka połączeniowa na wiązce (jak na zdjęciach 03/05)
+            last_box = za
+            c = pa + ta * (0.5 * (max(offsets) + min(offsets)))
+            kb = Kit("Det", frame(c, na))
+            kb.box((0, 0, standoff + 0.005), (0.09, 0.1, 0.05), "od")
+            kb.box((0, 0, standoff + 0.031), (0.08, 0.09, 0.004), "black")
+            for x in (-0.03, 0.03):
+                kb.disc((x, 0.035, standoff + 0.033), 0.005, 0.003, "steel", seg=8)
+
+
+def wall_path(pts, side, r, mat, standoff, bands=None, band_every=0.9, clip_every=0.5):
+    """Rura po ścianie burty przez punkty (z, y): każdy punkt rzutowany
+    promieniem na poszycie (poziomo, `side`), odsunięta o `standoff`.
+    Opaski oznaczeniowe AN (tlen zielone, hydraulika niebieskie) co `band_every`."""
+    hits = []
+    for z, y in pts:
+        h = skin_hit((0.0, y, z), (side, 0.0, 0.0))
+        if h is None:
+            hits.append(None)
+            continue
+        p, n = h
+        n = np.array([n[0], 0.0, n[2]])
+        n /= np.linalg.norm(n)
+        hits.append((p + n * standoff, n))
+    k = Kit("Det", np.eye(4))
+    run = 0.0
+    last_band = -band_every * 0.5
+    last_clip = -1e9
+    for a_, b_ in zip(hits, hits[1:]):
+        if a_ is None or b_ is None:
+            continue
+        pa, na = a_
+        pb, nb = b_
+        seg = np.linalg.norm(pb - pa)
+        if seg < 1e-4 or seg > 0.5:
+            continue
+        k.cyl(pa, pb, r, mat, seg=10)
+        if bands and run - last_band >= band_every:
+            last_band = run
+            d = (pb - pa) / seg
+            c = pa + d * min(0.05, seg * 0.5)
+            k.cyl(c - d * 0.02, c + d * 0.02, r * 1.25, bands, seg=10)
+        if run - last_clip >= clip_every:
+            last_clip = run
+            Kit("Det", frame(pa - na * standoff, na)).box((0, 0, standoff * 0.5), (0.02, 0.02, standoff + r), "steel")
+        run += seg
+
+
+def floor_at(z):
+    if z < 3.53:
+        return RADIO_Y
+    if z < 3.93:
+        return RADIO_Y + (WAIST_Y - RADIO_Y) * (z - 3.53) / 0.4
+    if z < WAIST_REAR:
+        return WAIST_Y
+    return floor_tail(min(z, 14.57))
 
 
 def floor_tail(z):
     return WAIST_Y - 0.05 + (-0.09 - WAIST_Y + 0.05) * (z - WAIST_REAR) / (14.57 - WAIST_REAR)
 
 
+REGULATORS = []
+
+
 def on_wall(fn, z, y, side, standoff=0.0, **kw):
+    if fn is regulator:
+        REGULATORS.append((z, y, side))
     p, n = wall(z, y, side)
     fn(frame(p, n, standoff), **kw)
 
@@ -406,8 +472,32 @@ on_wall(jack_box, 13.5, floor_tail(13.5) + 0.45, -1, 0.02)
 # środka, od komory bombowej do ogona; wiązki elektryczne wyżej na burtach.
 for side in (-1, 1):
     cable_run(1.85, 14.2, side * 22, (-0.03, -0.01, 0.01, 0.03), 0.003, "wire", 0.05, clip_mat="black")
-    cable_run(1.85, 12.5, side * 58, (-0.018, 0.0, 0.018), 0.008, "cable", 0.035)
+    cable_run(1.85, 12.5, side * 58, (-0.018, 0.0, 0.018), 0.008, "cable", 0.035, box_every=1.7)
     cable_run(-1.95, -1.2, side * 40, (-0.012, 0.012), 0.008, "cable", 0.04, oy=0.4)
+    # komora bombowa: wiązka i przewody hydrauliki/paliwa wysoko na burtach
+    # (zdjęcie 02), nad wspornikami bomb
+    cable_run(-1.0, 1.7, side * 52, (-0.018, 0.0, 0.018), 0.008, "cable", 0.035, box_every=1.3)
+    cable_run(-1.0, 1.7, side * 44, (-0.02, 0.02), 0.009, "alu", 0.04, clip_mat="steel")
+
+
+# Instalacja tlenowa niskiego ciśnienia: rura wzdłuż obu burt nisko nad
+# podłogą od radia do ogona (zdjęcia 03/05), odgałęzienia w górę do
+# regulatorów; zielone opaski AN co ~1 m.
+def pipe_y(z):
+    return floor_at(z) + (0.22 if z < WAIST_REAR else 0.38)
+
+
+for side in (-1, 1):
+    zs = np.arange(1.95, 13.8, 0.12)
+    wall_path([(z, pipe_y(z)) for z in zs], side, 0.009, "alu", 0.035, bands="hose")
+for z, y_reg, side in REGULATORS:
+    if z < 1.8:
+        continue
+    zb = z + 0.1
+    y0 = pipe_y(zb)
+    y1 = y_reg - 0.08
+    ys = np.linspace(y0, y1, max(2, int((y1 - y0) / 0.08) + 1))
+    wall_path([(zb, y) for y in ys], side, 0.007, "alu", 0.035, bands="hose", band_every=10.0)
 
 
 # --- wieżyczka górna (układ lokalny: -Z = lufy, środek obrotu w (0,0,0)) -------

@@ -131,6 +131,10 @@ func _initialize() -> void:
 			_stand(Vector3(0.0, 0.0, 12.6), -0.2, 0.0, -0.1, 0.9)],
 		[740, "34_radio_room_fwd", func() -> void:
 			_stand(Vector3(0.0, 0.0, 3.2), -0.62, 0.0, -0.05)],
+		[780, "36_bomb_bay", func() -> void:
+			_stand(Vector3(0.0, 0.0, -0.6), -0.62, PI, 0.05)],
+		[800, "37_radio_left_low", func() -> void:
+			_stand(Vector3(0.0, 0.0, 2.9), -0.62, 1.9, -0.45)],
 		[760, "35_nose_right", func() -> void:
 			_stand(Vector3(0.1, 0.0, -4.9), -0.78, -2.1, -0.15)],
 	]
