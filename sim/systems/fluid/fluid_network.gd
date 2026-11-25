@@ -34,6 +34,9 @@ var _leak_reported: PackedFloat64Array = PackedFloat64Array()
 
 var _index: Dictionary = {}
 var _accum: float = 0.0
+## Przesunięcie temperatury do lepkości [°C] (np. olej rozcieńczony
+## paliwem jest rzadszy, jakby był cieplejszy). Ustawia sprzężenie z silnikiem.
+var viscosity_shift_c: float = 0.0
 # Gałęzie bieżącego kroku (połączenia, wycieki, pobory).
 var _br_a: PackedInt32Array = PackedInt32Array()
 var _br_b: PackedInt32Array = PackedInt32Array()
@@ -59,10 +62,19 @@ func _init(p_data: FluidNetworkData) -> void:
 		l.from_i = int(_index[ld.from])
 		l.to_i = -1 if ld.to == AMBIENT else int(_index[ld.to])
 		_index[ld.id] = -1 - links.size()  # połączenia: ujemne indeksy
+		if l.to_i >= 0:
+			l.dz = nodes[l.to_i].position - nodes[l.from_i].position
 		links.append(l)
 	demand.resize(nodes.size())
 	delivered.resize(nodes.size())
 	_leak_reported.resize(nodes.size())
+
+
+## Mnożnik przewodności od lepkości w temperaturze t_c (1 = jak w danych).
+func viscosity_factor(t_c: float) -> float:
+	if data.viscosity_k == 0.0:
+		return 1.0
+	return clampf(exp(data.viscosity_k * (t_c + viscosity_shift_c - data.viscosity_ref_c)), 0.01, 4.0)
 
 
 func fluid_name() -> StringName:
@@ -104,6 +116,12 @@ func total_fluid() -> float:
 	return s
 
 
+## Czy najbliższe tick(dt) wykona krok sieci (żeby sprzężenia mogły
+## przygotować dane tylko wtedy, gdy będą użyte).
+func will_step(dt: float) -> bool:
+	return _accum + dt + 1e-9 >= 1.0 / float(data.rate_hz)
+
+
 ## Krok o częstotliwości sieci (wołany co krok 120 Hz).
 func tick(dt: float, env: SystemEnv, controls: SystemControls) -> void:
 	_accum += dt
@@ -120,6 +138,8 @@ func step(dt: float, env: SystemEnv, controls: SystemControls) -> void:
 		nd.step_thermal(dt, env.ambient_c)
 		nd.step_sealing(dt)
 		nd.update_pressure(rho, g, env.ambient_kpa, data.vapor_kpa_38c)
+		if data.viscosity_k != 0.0:
+			nd.visc = viscosity_factor(nd.temperature_c)
 	_br_a.clear()
 	_br_b.clear()
 	_br_q0.clear()
@@ -135,19 +155,33 @@ func step(dt: float, env: SystemEnv, controls: SystemControls) -> void:
 		var a: FluidNode = nodes[l.from_i]
 		var dp: float = a.pressure_kpa - p_to
 		if l.to_i >= 0:
-			dp += rho * g.dot(nodes[l.to_i].position - a.position)
+			dp += rho * g.dot(l.dz)
 		var qg: Vector2 = l.flow_law(dp)
+		if qg.y == 0.0 and qg.x == 0.0:
+			continue  # zamknięty zawór, stojąca pompa bez obejścia: brak gałęzi
+		var is_pump: bool = l.kind == FluidLinkData.Kind.PUMP
+		if a.visc != 1.0 and not is_pump:
+			qg *= a.visc
+		# Rura ssąca nad dnem zbiornika: poniżej niej nic nie wypływa.
+		if l.min_fill > 0.0 and qg.x > 0.0:
+			qg *= clampf((a.fluid_l / a.d.volume_l - l.min_fill) / 0.01, 0.0, 1.0)
 		# Pompa zasysająca parę (kawitacja, korek parowy): wydatek maleje
 		# z udziałem cieczy w przewodzie ssawnym.
-		if l.d.kind == FluidLinkData.Kind.PUMP and a.d.kind == FluidNodeData.Kind.LINE:
-			qg *= clampf((a.fill() - 0.6) / 0.4, 0.0, 1.0)
+		if is_pump and a.is_line:
+			qg *= clampf((a.fluid_l / a.d.volume_l - 0.6) / 0.4, 0.0, 1.0)
 		# Odsłonięty wylot zbiornika ogranicza wypływ z niego.
 		if qg.x > 0.0 or l.one_way:
 			qg *= a.port
 		elif qg.x < 0.0 and l.to_i >= 0:
 			qg *= nodes[l.to_i].port
-		_add_branch(l.from_i, l.to_i, qg, li, l.one_way)
-		if l.d.kind == FluidLinkData.Kind.REGULATOR:
+		_br_a.append(l.from_i)
+		_br_b.append(l.to_i)
+		_br_q0.append(qg.x)
+		_br_g.append(qg.y)
+		_br_gb.append(qg.y)
+		_br_kind.append(li)
+		_br_one_way.append(1 if l.one_way else 0)
+		if l.kind == FluidLinkData.Kind.REGULATOR:
 			_br_gb[_br_gb.size() - 1] += l.regulator_sensitivity(dp) * (a.port if qg.x > 0.0 else 1.0)
 	# Wycieki węzłów do otoczenia.
 	for ni: int in n:
@@ -259,14 +293,17 @@ func step(dt: float, env: SystemEnv, controls: SystemControls) -> void:
 		l.running_dry = l.d.kind == FluidLinkData.Kind.PUMP and l.speed > 0.1 and nodes[l.from_i].fluid_l <= 1e-6
 	_report_leaks()
 	# Przelew zbiorników ponad pojemność (odpowietrzenie).
+	# Ciśnienia po kroku liczy dopiero następny krok (z tych samych ilości
+	# płynu); czujniki widzą stan sprzed ostatniego przepływu (1 krok sieci).
 	for nd: FluidNode in nodes:
+		if nd.is_line:
+			continue
 		# Pełny zbiornik jest sztywny (zawór pływakowy); przelew odpowietrzeniem
 		# dopiero przy nadciśnieniu ok. 40 kPa (0,2% ponad pojemność).
 		var vmax: float = nd.d.volume_l * 1.002
 		if nd.d.kind == FluidNodeData.Kind.TANK and nd.fluid_l > vmax:
 			lost_l += nd.fluid_l - vmax
 			nd.fluid_l = vmax
-		nd.update_pressure(rho, g, env.ambient_kpa, data.vapor_kpa_38c)
 
 
 func _report_leaks() -> void:

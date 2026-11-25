@@ -41,6 +41,10 @@ func _init(p_data: SystemsData) -> void:
 		sensors.append(sensor)
 
 
+const SENSOR_DT: float = 1.0 / 60.0
+var _sensor_accum: float = 0.0
+
+
 func step(dt: float) -> void:
 	for net: DcNetwork in dc:
 		net.tick(dt, env, controls)
@@ -49,9 +53,14 @@ func step(dt: float) -> void:
 		if not net.events.is_empty():
 			events.append_array(net.events)
 			net.events.clear()
-	for s: SystemSensor in sensors:
-		s.step(dt, controls)
-		values[s.d.key] = s.value
+	# Czujniki 60 Hz (wskazówki i tak mają bezwładność).
+	_sensor_accum += dt
+	if _sensor_accum + 1e-9 >= SENSOR_DT:
+		var sdt: float = _sensor_accum
+		_sensor_accum = 0.0
+		for s: SystemSensor in sensors:
+			s.step(sdt, controls)
+			values[s.d.key] = s.value
 
 
 ## Zwraca i czyści zebrane zdarzenia.

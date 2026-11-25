@@ -330,6 +330,54 @@ def fuel():
                               "Wydatek pompy przelewowej i położenie panelu przelewu"]))
 
 
+# --- Instalacja olejowa B-17F (jedna sieć na silnik) -------------------------
+# Suchy karter: zbiornik w gondoli -> rura ssąca nad rezerwą chorągiewkowania
+# -> pompa ciśnieniowa (zawór nadmiarowy ok. 75 psi na ssanie) -> magistrala
+# -> łożyska, regulator śmigła i regulator turbo (olejowy w F) -> karter
+# -> pompa odsysająca -> chłodnica (obejście przy zimnym, gęstym oleju)
+# -> zbiornik. Lepkość zależy od temperatury oleju. Wszystko HIST-TODO.
+
+OIL_TANK_L = 160.0      # HIST-TODO: 37 gal zbiornika + przestrzeń na pianę
+OIL_RESERVE_L = 10.0    # = EngineData.feather_oil_reserve_l
+
+
+def oil(i):
+    n = i + 1
+    e = ENGINES[i]
+    nz = "nacelle_%d" % n
+    ex, ey, ez = e
+    tank_pos = (ex, ey + 0.35, ez + 1.6)
+    nodes = [
+        fnode("tank", TANK, OIL_TANK_L, tank_pos, nz, 0.87, height_m=0.6),
+        fnode("pump_inlet", LINE, 0.5, (ex, ey - 0.1, ez + 0.6), nz),
+        fnode("gallery", LINE, 1.0, (ex, ey, ez + 0.3), nz),
+        fnode("turbo_regulator", LINE, 0.2, (ex, ey - 0.5, ez + 2.4), nz),
+        fnode("sump", TANK, 6.0, (ex, ey - 0.3, ez + 0.3), nz, 0.3, height_m=0.2),
+        fnode("cooler", LINE, 3.0, (ex, ey - 0.4, ez - 0.4), nz),
+    ]
+    links = [
+        flink("supply", PIPE, "tank", "pump_inlet", 0.08, tank_pos, nz, min_source_fill=OIL_RESERVE_L / OIL_TANK_L),
+        flink("pressure_pump", PUMP, "pump_inlet", "gallery", 0.004, e, nz, head_kpa=700.0, drive="rpm/%d" % i,
+              drive_full=1500.0),
+        flink("relief", RELIEF, "gallery", "pump_inlet", 0.4, e, nz, cracking_kpa=500.0),
+        flink("bearings", PIPE, "gallery", "sump", 0.022, e, nz),
+        flink("prop_governor", PIPE, "gallery", "sump", 0.004, (ex, ey, ez - 0.8), nz),
+        flink("turbo_regulator_line", PIPE, "gallery", "turbo_regulator", 0.004, (ex, ey - 0.4, ez + 1.4), nz),
+        flink("turbo_regulator_bleed", PIPE, "turbo_regulator", "sump", 0.002, (ex, ey - 0.5, ez + 2.4), nz),
+        flink("scavenge_pump", PUMP, "sump", "cooler", 0.01, e, nz, head_kpa=350.0, drive="rpm/%d" % i,
+              drive_full=1500.0),
+        flink("cooler_core", PIPE, "cooler", "tank", 0.06, (ex, ey - 0.4, ez - 0.4), nz),
+        flink("cooler_bypass", RELIEF, "cooler", "tank", 0.05, (ex, ey - 0.4, ez - 0.4), nz, cracking_kpa=170.0),
+    ]
+    return Obj("FluidNetworkData", id=SN("oil_%d" % n), fluid=1, density_kg_l=0.88, rate_hz=10,
+               viscosity_k=0.046, viscosity_ref_c=80.0, nodes=nodes, links=links,
+               source="Instalacja olejowa silnika %d B-17F (suchy karter, regulator turbo olejowy), "
+                      "tools/gen_systems_data.py." % n,
+               hist_todo=PSA(["Pojemność zbiornika, rezerwa chorągiewkowania, ciśnienia pomp i zaworu nadmiarowego "
+                              "wg AN 01-20EF-1", "Klapki chłodnicy oleju: automat czy ręcznie w B-17F",
+                              "Kierunek awarii regulatora turbo bez oleju (otwarty upust?)"]))
+
+
 def sensors():
     out = [Obj("SensorData", key=SN("volts"), element=SN("elec/main"), quantity=4, tau_s=0.4)]
     for i in range(4):
@@ -338,6 +386,11 @@ def sensors():
     for i in range(4):
         out.append(Obj("SensorData", key=SN("fuel_psi/%d" % i), element=SN("fuel/carb_%d" % (i + 1)),
                        quantity=0, scale=0.145038, tau_s=0.3))
+    for i in range(4):
+        out.append(Obj("SensorData", key=SN("oil_psi/%d" % i), element=SN("oil_%d/gallery" % (i + 1)),
+                       quantity=0, scale=0.145038, tau_s=0.3))
+        out.append(Obj("SensorData", key=SN("oil_qty_gal/%d" % i), element=SN("oil_%d/tank" % (i + 1)),
+                       quantity=1, scale=1.0 / GAL, tau_s=2.0))
     # Wskaźnik ilości paliwa (Liquidometer) z przełącznikiem zbiorników 1-4; elektryczny.
     out.append(Obj("SensorData", key=SN("fuel_qty_gal"), element=SN("fuel/main_1"), quantity=1,
                    scale=1.0 / GAL, tau_s=1.0, power_bus=SN("elec/main"),
@@ -365,7 +418,13 @@ def main():
     for i in range(4):
         roles["starter/%d" % i] = "elec/starter_%d" % (i + 1)
         roles["feather_pump/%d" % i] = "elec/feather_pump_%d" % (i + 1)
-    root = Obj("SystemsData", dc_networks=[electrical()], fluid_networks=[fuel()], sensors=sensors(), control_defaults=defaults, roles=roles,
+    for i in range(4):
+        roles["oil_tank/%d" % i] = "oil_%d/tank" % (i + 1)
+        roles["oil_gallery/%d" % i] = "oil_%d/gallery" % (i + 1)
+        roles["oil_regulator/%d" % i] = "oil_%d/turbo_regulator" % (i + 1)
+        defaults["oil/dilute_%d" % (i + 1)] = 0.0
+        defaults["turbo/intercooler_%d" % (i + 1)] = 1.0
+    root = Obj("SystemsData", dc_networks=[electrical()], fluid_networks=[fuel()] + [oil(i) for i in range(4)], sensors=sensors(), control_defaults=defaults, roles=roles,
                source="Instalacje pokładowe B-17F (docs/SYSTEMS.md), generowane przez tools/gen_systems_data.py.")
     write(root, OUT)
     print("zapisano", os.path.relpath(OUT, ROOT))

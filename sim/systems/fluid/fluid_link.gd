@@ -17,6 +17,11 @@ var speed: float = 0.0
 var flow_l_s: float = 0.0
 ## Zawór zwrotny, nadmiarowy albo pompa (przepływ tylko w jedną stronę).
 var one_way: bool = false
+## Skróty z danych (bez sięgania do zasobu w pętli kroku).
+var kind: int = 0
+var min_fill: float = 0.0
+## Różnica położeń do - od (hydrostatyka).
+var dz: Vector3 = Vector3.ZERO
 ## Pompa pracuje bez płynu na ssaniu (grzanie, zużycie — S3).
 var running_dry: bool = false
 
@@ -27,6 +32,8 @@ func _init(p_data: FluidLinkData) -> void:
 	position = p_data.position
 	zone = p_data.zone
 	open = 1.0 if p_data.normally_open else 0.0
+	kind = p_data.kind
+	min_fill = p_data.min_source_fill
 	one_way = p_data.kind == FluidLinkData.Kind.CHECK or p_data.kind == FluidLinkData.Kind.RELIEF \
 		or p_data.kind == FluidLinkData.Kind.PUMP
 

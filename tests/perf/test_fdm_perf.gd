@@ -1,10 +1,12 @@
 ## Budżet CPU modelu lotu: 4 samoloty w pełnym FDM (L0) przy 120 Hz.
 ## Cel: < 25% ramki 60 FPS (4.2 ms na 2 kroki fizyki na klatkę).
+## Instalacje pokładowe mają osobny budżet (test_systems_perf.gd, SYSTEMS.md §14).
 extends GdUnitTestSuite
 
 
 func test_four_full_fdm_aircraft_fit_budget() -> void:
-	var data: AircraftData = load("res://data/aircraft/testbox/aircraft.tres") as AircraftData
+	var data: AircraftData = (load("res://data/aircraft/testbox/aircraft.tres") as AircraftData).duplicate() as AircraftData
+	data.systems = null
 	var fms: Array[FlightModel] = []
 	for i: int in 4:
 		var fm: FlightModel = FlightModel.new(data, Atmosphere.new(i + 1))

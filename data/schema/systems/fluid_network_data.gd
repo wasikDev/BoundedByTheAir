@@ -12,6 +12,12 @@ enum Fluid { FUEL, OIL, HYDRAULIC, OXYGEN, AIR, ALCOHOL }
 ## Ciecz w przewodzie nie zejdzie poniżej prężności par (kawitacja, korek
 ## parowy); 0 = brak (olej, płyn hydrauliczny: granica = próżnia).
 @export var vapor_kpa_38c: float = 0.0
+## Lepkość zależna od temperatury (olej): przewodność przewodów, zaworów
+## i reduktorów mnoży się przez exp(viscosity_k * (T - viscosity_ref_c)),
+## T = temperatura węzła źródłowego. Zimny olej płynie słabo (wysokie
+## ciśnienie przed łożyskami, ociężały regulator turbo). 0 = bez zmian.
+@export var viscosity_k: float = 0.0
+@export var viscosity_ref_c: float = 80.0
 ## Częstotliwość kroku [Hz] (dzielnik 120).
 @export var rate_hz: int = 120
 @export var nodes: Array[FluidNodeData] = []

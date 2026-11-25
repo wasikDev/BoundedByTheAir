@@ -107,7 +107,8 @@ func test_vapor_lock_at_altitude_with_warm_fuel_needs_boosters() -> void:
 	for i: int in int(40.0 / DT):
 		fm.step(DT)
 		fm.state.position.y = 9000.0
-		supply_on = minf(supply_on, fm.engines[1].fuel_supply)
+		if i * DT > 3.0:  # po rozpędzeniu boosterów
+			supply_on = minf(supply_on, fm.engines[1].fuel_supply)
 	assert_float(supply_on).is_greater(0.9)
 	print("z boosterem: %.1f psi, dopływ %.2f" % [fm.systems.get_value(&"fuel_psi/1"), fm.engines[1].fuel_supply])
 	assert_float(fm.engines[1].fuel_supply).is_greater(0.98)
