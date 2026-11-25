@@ -192,3 +192,38 @@ func test_ball_turret_manned_from_hatch() -> void:
 	crew.stand_up()
 	assert_float(crew.position.distance_to(interior.access_point(st))).is_less(0.3)
 	crew.free()
+
+
+func test_top_turret_has_reflector_sight_and_detailed_guns() -> void:
+	# Wieżyczka górna: celownik odblaskowy w kołysce (na linii oka strzelca),
+	# szczegółowe AN/M2 zamiast rekwizytów i wnętrze pierścienia (azymut).
+	var t: PoweredTurret = _weapon("TopTurret") as PoweredTurret
+	assert_object(t).is_not_null()
+	var el: Node3D = t.find_child("Elevation", true, false) as Node3D
+	var az: Node3D = t.find_child("Azimuth", true, false) as Node3D
+	var reticle: MeshInstance3D = el.find_child("R71_Gorna_Celownik_reticle", true, false) as MeshInstance3D
+	assert_object(reticle).is_not_null()
+	var eye: Vector3 = t.sight_eye_point()
+	var c: Vector3 = (t.get_parent() as Node3D).global_transform.affine_inverse() \
+			* reticle.global_transform * reticle.get_aabb().get_center()
+	var to_reticle: Vector3 = (c - eye).normalized()
+	assert_float(to_reticle.dot(t.barrel_direction().normalized())).is_greater(0.99)
+	assert_object(az.find_child("R71_Gorna_Det_od", true, false)).is_not_null()
+	# Ten sam szczegółowy AN/M2 co w karabinach ruchomych (mg50_detail).
+	var steel: MeshInstance3D = el.find_child("R71_Gorna_L_Prop_steel", true, false) as MeshInstance3D
+	var ref: MeshInstance3D = _gun("WaistGunR").find_child("Prop_steel", true, false) as MeshInstance3D
+	assert_object(steel).is_not_null()
+	assert_object(ref).is_not_null()
+	assert_int(steel.mesh.get_faces().size()).is_equal(ref.mesh.get_faces().size())
+	assert_int(t.muzzle_nodes().size()).is_equal(2)
+
+
+func test_interior_details_hidden_from_outside() -> void:
+	var det: Node3D = _aircraft.fuselage.model.find_child("Details", true, false) as Node3D
+	assert_object(det).is_not_null()
+	var red: MeshInstance3D = det.find_child("Det_red", true, false) as MeshInstance3D
+	assert_object(red).is_not_null()
+	_aircraft.fuselage.set_detail_visible(false)
+	assert_bool(red.visible).is_false()
+	_aircraft.fuselage.set_detail_visible(true)
+	assert_bool(red.visible).is_true()

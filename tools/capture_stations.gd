@@ -1,7 +1,8 @@
 ## Narzędzie deweloperskie: zrzuty przejść i stanowisk (tunel do nosa, nos,
 ## ogon na czworakach, wieżyczki, karabiny, właz radia) do reports/screens/stations/.
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -s "-screen 0 1280x720x24" \
-##     godot --path . --fixed-fps 60 -s res://tools/capture_stations.gd
+##     godot --path . --fixed-fps 60 -s res://tools/capture_stations.gd [-- 17 2]
+## Argumenty po "--": tylko zrzuty, których nazwa zaczyna się od któregoś z nich.
 ## Postać jest tu przestawiana ręcznie (ustawienie kadru), w grze dochodzi się
 ## na stanowiska samemu.
 extends SceneTree
@@ -115,11 +116,42 @@ func _initialize() -> void:
 			(_scene.get("aircraft") as AircraftNode).set_interior_visible(false)
 			p._orbit_yaw = 2.4
 			p._orbit_pitch = -0.15],
+		[640, "29_engineer_panel", func() -> void:
+			var p: PlayerCrewController = _player()
+			p.exterior_view = false
+			(_scene.get("aircraft") as AircraftNode).set_interior_visible(true)
+			_stand(Vector3(0.0, 0.0, -1.55), -0.6, -1.25, -0.05)],
+		[660, "30_top_turret_below", func() -> void:
+			_stand(Vector3(0.0, 0.0, -1.3), -0.6, 0.0, 1.0)],
+		[680, "31_waist_aft", func() -> void:
+			_stand(Vector3(0.0, 0.0, 4.4), -0.5, PI, -0.05)],
+		[700, "32_waist_forward", func() -> void:
+			_stand(Vector3(0.0, 0.0, 8.3), -0.5, 0.0, 0.0)],
+		[720, "33_tail_forward", func() -> void:
+			_stand(Vector3(0.0, 0.0, 12.6), -0.2, 0.0, -0.1, 0.9)],
+		[740, "34_radio_room_fwd", func() -> void:
+			_stand(Vector3(0.0, 0.0, 3.2), -0.62, 0.0, -0.05)],
+		[760, "35_nose_right", func() -> void:
+			_stand(Vector3(0.1, 0.0, -4.9), -0.78, -2.1, -0.15)],
 	]
+	var only: PackedStringArray = OS.get_cmdline_user_args()
+	if not only.is_empty():
+		var keep: Array = []
+		var t: int = 90
+		for s: Array in _shots:
+			for o: String in only:
+				if String(s[1]).begins_with(o):
+					# Klatki co 60 (wieżyczki potrzebują czasu na obrót).
+					keep.append([t, s[1], s[2]])
+					t += 60
+					break
+		_shots = keep
 
 
 func _process(_dt: float) -> bool:
 	_frame += 1
+	if _frame == 2:
+		(_scene.get("overlay") as Label).visible = false
 	for s: Array in _shots:
 		if _frame == int(s[0]) - 8:
 			(s[2] as Callable).call()
@@ -127,4 +159,4 @@ func _process(_dt: float) -> bool:
 			var img: Image = root.get_viewport().get_texture().get_image()
 			img.save_png("%s/%s.png" % [OUT, s[1]])
 			print("saved ", s[1])
-	return _frame > 630
+	return _frame > int(_shots[-1][0]) + 2 if not _shots.is_empty() else true

@@ -28,8 +28,11 @@ const R75_DATA_GUN_PROPS: PackedStringArray = ["R73_Rekwizyt_L_Prop_", "R73_Rekw
 const R75_TOP_TURRET: Dictionary = {
 	"center": Vector3(0.0, 1.56, -1.76), "rest": Vector3(0.0, 0.0, 1.0), "pitch": Vector2(-4.0, 85.0),
 	"az": ["R71_Gorna_obwod", "R71_Gorna_szyby", "R72_Gorna_plaskie_ramy", "R72_Gorna_nity", "R71_Gorna_boki",
-			"R71_Gorna_szczyt"],
-	"el": ["R71_Gorna_L_Prop_", "R71_Gorna_P_Prop_"], "eye": Vector3(0.0, 0.16, 0.4), "hide": []}
+			"R71_Gorna_szczyt", "R71_Gorna_Det_"],
+	"el": ["R71_Gorna_Celownik_", "R71_Gorna_L_Prop_", "R71_Gorna_P_Prop_"], "eye": Vector3(0.0, 0.16, 0.4),
+	"hide": []}
+## Węzły karabinów-rekwizytów w wieżyczkach (zastępowane mg50_detail).
+const R75_TURRET_GUN_NODES: PackedStringArray = ["R71_Gorna_L", "R71_Gorna_P", "R71_Dolna_L", "R71_Dolna_P"]
 const R75_BALL_TURRET: Dictionary = {
 	"center": Vector3(0.0, -1.19, 4.58), "rest": Vector3(0.0, 0.0, -1.0), "pitch": Vector2(-90.0, 3.0),
 	"az": ["R71_Dolna_tarcze", "R71_Dolna_piasty"],
@@ -116,6 +119,10 @@ func _ready() -> void:
 				for g: FlexibleGun in FlexibleGun.build_all(interior, fuselage):
 					guns.append(g)
 				fuselage.hide_props(R75_DATA_GUN_PROPS)
+				# Detale wnętrza (wyposażenie, kable, wnętrze wieżyczki górnej)
+				# i szczegółowe AN/M2 w wieżyczkach: przed przepięciem części.
+				fuselage.add_details()
+				fuselage.detail_turret_guns(R75_TURRET_GUN_NODES)
 				for spec: Dictionary in [R75_TOP_TURRET, R75_BALL_TURRET]:
 					var st: StringName = &"top_turret" if spec == R75_TOP_TURRET else &"ball_turret"
 					if interior.station_index(st) < 0:

@@ -70,6 +70,16 @@ zastępuje proceduralne poszycie, grodzie i bryły z sekcji „Wnętrze wg zdję
   obracają części modelu R75 (kopuła, kula, karabiny), obrót w poziomie bez
   ograniczeń, ok. 40°/s, podniesienie 30°/s (HIST-TODO: prędkości napędu).
   Z wnętrza kuli schowana jest jej powłoka (widok przez wizjer).
+  Wieżyczka górna ma celownik odblaskowy z pomarańczową siatką na linii
+  oka, rękojeści sterownicze, skrzynki amunicji i silnik napędu nad
+  pierścieniem; w obu wieżyczkach szczegółowe AN/M2 (`mg50_detail.glb`).
+- **Detale wnętrza** (`tools/build_interior_details.py` →
+  `assets/models/b17g/details/interior_details.glb`, `FuselageModel.add_details`):
+  gaśnice CO2, apteczki, butle tlenu G-1 i przenośne A-4, regulatory tlenu
+  z wężem, skrzynki interkomu, spadochrony, linki sterowe pod sufitem,
+  wiązki kabli na burtach, skrzynki amunicji w ogonie i roboczy panel
+  mechanika (przelewanie paliwa) za fotelem drugiego pilota (HIST-TODO:
+  układ wg zdjęć). Stawiane promieniem na poszyciu R75, tylko grafika.
 - **Strzelanie**: LPM (kursor złapany), efekty luf (`GunFx`: błysk, dym,
   łuski, pociski ze smugaczami) na wylotach każdej broni.
 - **Właz w dachu radia** (B-17F): wycięcie poszycia (`hatch_cut` w

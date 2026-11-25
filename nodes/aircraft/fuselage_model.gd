@@ -15,6 +15,8 @@ const MODEL_PATH: String = "res://assets/models/b17g/fuselage/b17f_fuselage.glb"
 const SKIN_SHADER: Shader = preload("res://nodes/aircraft/fuselage_skin.gdshader")
 ## Przesunięcie modelu w imporcie (tools/import_fuselage.py, OFFSET).
 const MODEL_OFFSET: Vector3 = Vector3(0.0, -1.0, -4.95)
+## Detale wnętrza (tools/build_interior_details.py), układ samolotu.
+const DETAILS_PATH: String = "res://assets/models/b17g/details/interior_details.glb"
 ## Kokpit: tablica R58, wolanty R59/Wolant, pedały R64, pulpit R62/R63/R65,
 ## resztki tablicy i panel sufitowy R32 oraz fotele pilotów zastępuje model
 ## kokpitu z ruchomymi częściami i przyrządami (Cockpit/CockpitModel).
@@ -90,6 +92,54 @@ func hide_props(prefixes: PackedStringArray) -> void:
 			(n as Node3D).visible = false
 
 
+## Detale wnętrza spoza modelu R75 (tools/build_interior_details.py:
+## wyposażenie, kable, panel mechanika, wnętrze wieżyczki górnej) pod
+## modelem, żeby wieżyczki mogły przepiąć swoje części po prefiksach.
+func add_details(path: String = DETAILS_PATH) -> void:
+	if model == null or not ResourceLoader.exists(path):
+		return
+	var det: Node3D = (load(path) as PackedScene).instantiate() as Node3D
+	det.name = "Details"
+	model.add_child(det)
+	for n: Node in det.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n as MeshInstance3D
+		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		_interior_meshes.append(mi)
+
+
+## Karabiny-rekwizyty wieżyczek (węzły `prop_nodes` z częściami
+## "<węzeł>_Prop_<materiał>") zastępuje szczegółowy AN/M2 (mg50_detail.glb,
+## te same wymiary i układ co rekwizyt): nazwy części zostają, więc
+## PoweredTurret przepina je i bierze wylot z "_jacket" jak wcześniej.
+func detail_turret_guns(prop_nodes: PackedStringArray, gun_path: String = FlexibleGun.MODEL_PATH) -> void:
+	if model == null or not ResourceLoader.exists(gun_path):
+		return
+	var src: PackedScene = load(gun_path) as PackedScene
+	for pn: String in prop_nodes:
+		var holder: Node3D = model.find_child(pn, true, false) as Node3D
+		if holder == null:
+			continue
+		var old: Array[MeshInstance3D] = []
+		for c: Node in holder.get_children():
+			if c is MeshInstance3D and String(c.name).begins_with(pn + "_Prop_"):
+				old.append(c as MeshInstance3D)
+		if old.is_empty():
+			continue
+		for mi: MeshInstance3D in old:
+			mi.name = String(mi.name) + "_old"
+			_interior_meshes.erase(mi)
+			holder.remove_child(mi)
+			mi.free()
+		var gun: Node3D = src.instantiate() as Node3D
+		holder.add_child(gun)
+		for n: Node in gun.find_children("*", "MeshInstance3D", true, false):
+			var mi: MeshInstance3D = n as MeshInstance3D
+			var part: String = String(mi.name).trim_prefix("Prop_")
+			mi.reparent(holder, true)
+			mi.name = "%s_Prop_%s" % [pn, part]
+		gun.queue_free()
+
+
 ## Siatki poszycia, w których BombBay wycina spód przy otwartych drzwiach.
 func bay_cut_meshes() -> Array[GeometryInstance3D]:
 	var out: Array[GeometryInstance3D] = []
@@ -130,7 +180,10 @@ static func _tame_materials(mi: MeshInstance3D, cache: Dictionary) -> void:
 		if not cache.has(src):
 			var m: StandardMaterial3D = src.duplicate() as StandardMaterial3D
 			if m.albedo_texture == null:
-				m.albedo_color = m.albedo_color.srgb_to_linear()
+				# Ramy kopuły wieżyczki górnej autor dał już ciemne: po przeliczeniu
+				# wychodziły czarno-granatowe na tle nieba (zostaje oliwka jak farba).
+				if String(src.resource_name) != "R71_Oliwka":
+					m.albedo_color = m.albedo_color.srgb_to_linear()
 				if String(src.resource_name).contains("Drewno"):
 					# Drewno (skrzynie amunicji, pomosty) wychodziło jaskrawo
 					# pomarańczowe: ciemniejszy, mniej nasycony orzech jak na zdjęciach.
