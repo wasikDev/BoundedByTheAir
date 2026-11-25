@@ -24,7 +24,17 @@ const HIDDEN_PARTS: PackedStringArray = ["Throttle_Levers", "Mixture_Control_Gri
 		"Radio_Dials", "Radio_Frequency_Graticule", "Radio_Punched_Grille", "Radio_Rack_Screws",
 		"Radio_Stack", "Radio_Tuning_Knobs",
 		# Martwe tarcze na bocznych panelach -> przyrządy z gen_cockpit.py.
-		"Port_Starboard_Side_Gauge_Faces"]
+		"Port_Starboard_Side_Gauge_Faces",
+		# Martwe przełączniki, bezpieczniki i dźwignie paneli bocznych: w ich
+		# miejscu działające przełączniki z gen_cockpit.py (SIDE_*).
+		"Side_Switches", "Side_Circuit_Breakers", "Side_Bank_Toggle_Switches",
+		"Side_Engine_Control_Box", "Side_Engine_Switches"]
+## Pionowa płyta panelu bocznego (przy burcie, obok fotela): fotele są
+## przesunięte do przodu (SEAT_SHIFT), więc płyta też, żeby oparcie nie
+## zasłaniało jej tylnej części (jednostki modelu; -0.3 = 0.195 m).
+const SIDE_PANEL_SHIFT: Vector3 = Vector3(0.0, 0.0, -0.3)
+const SIDE_PANEL_PARTS: PackedStringArray = ["Side_Control_Boards", "Side_Aux_Instruments_Plate",
+		"Side_Gauge_Metal_Bezels", "Side_Control_Screws"]
 ## Konstrukcja kabiny modelu (ściany, dach, ramy okien, podłoga): w kadłubie
 ## użytkownika (FuselageModel, R75) kabinę ma kadłub, z modelu kokpitu
 ## zostaje wyposażenie (tablica, pulpit, wolanty, pedały, fotele, konsole).
@@ -119,6 +129,8 @@ func build(parent: Node3D, in_fuselage: bool = false) -> void:
 			mi.material_override = mats[mat]
 		if part.begins_with("Seat_"):
 			mi.position += SEAT_SHIFT
+		if part in SIDE_PANEL_PARTS:
+			mi.position += SIDE_PANEL_SHIFT
 		if part in YOKE_PARTS:
 			yoke_meshes.append(mi)
 		elif part in PEDAL_PARTS:

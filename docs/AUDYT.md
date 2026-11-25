@@ -101,9 +101,21 @@ Znalezione i poprawione:
 
 - **Obwody bez przełącznika** (były w instalacji, nie dało się ich włączyć):
   przetwornica zapasowa, grzanie rurki Pitota (oblodzenie Pitota było już
-  w `Avionics`), oświetlenie tablicy, reflektory lądowania. Nowe przełączniki
-  w dolnym rzędzie po stronie drugiego pilota; oświetlenie tablicy zapala
+  w `Avionics`), oświetlenie tablicy, reflektory lądowania. Przełączniki
+  są na panelach bocznych (niżej); oświetlenie tablicy zapala
   `PanelLight`, reflektory `LandingLightL/R` pod skrzydłami.
+- **Panele boczne przy burtach** (zgłoszenie: rozjechane, niefunkcjonalne).
+  Fotele modelu są przesunięte do przodu (`SEAT_SHIFT`), więc oparcie
+  zasłaniało tylną część płyty z tarczą CARB AIR, a skrzynka interkomu
+  i regulator tlenu wisiały za oparciem. Płyta jedzie do przodu
+  (`CockpitModel.SIDE_PANEL_SHIFT`, 0.195 m), martwe przełączniki,
+  bezpieczniki i dźwignie modelu są schowane, a w ich miejscu dwa rzędy
+  działających przełączników: pilot BOOST 1–4, PRĄDN 1–4, GRZ. PITOTA,
+  REFLEKTORY, KOMBINEZON (`suit/pilot`); drugi pilot PRZETW., PRZETW. ZAP.,
+  RADIO (`radio/command`), OŚW. TABLICY, KOMBINEZON (`suit/copilot`).
+  Interkom i regulator tlenu na płycie przed panelem. Linię wzroku
+  i celownik z obu foteli sprawdza `tests/scene/test_cockpit_side_panels.gd`,
+  zrzuty: `tools/capture_cockpit.gd`.
 - Przełącznik oświetlenia tablicy pokazywał 0 przy włączonym obwodzie
   (brak wpisu w `control_defaults`).
 - **Stanowiska bez prądu**: drzwi komory bombowej, napęd wieżyczek
@@ -115,8 +127,8 @@ Znalezione i poprawione:
 
 Zostaje (nie podpięte, do decyzji albo zdjęć):
 
-- **Rekwizyty modelu bez funkcji**: rzędy przełączników narysowanych
-  w modelu kokpitu (lewy dolny róg, panel „ENGINE FIRE / EMERGENCY” po
+- **Rekwizyty modelu bez funkcji**: przełączniki narysowane w modelu
+  kokpitu (lewy dolny róg tablicy, panel „ENGINE FIRE / EMERGENCY” po
   prawej, czerwone przyciski pod tablicą) i tablica „ELECTRICAL EQUIPMENT”
   nawigatora (CABIN, PANEL, LIGHT, AUX, FAN, POWER, SPARE). To bryły
   modelu, nie elementy z danych; podpięcie wymaga ustalenia z AN 01-20EF-1,
@@ -124,8 +136,8 @@ Zostaje (nie podpięte, do decyzji albo zdjęć):
 - **Odbiorniki bez elementu**: APU („putt-putt”, `elec/apu`: brak modelu
   silnika APU), przelewanie paliwa (`fuel/transfer_pump`, `fuel/xfer_*`,
   `fuel/tokyo_*`: panel mechanika jest roboczy, czeka na zdjęcia),
-  kombinezony grzewcze `suit/*` (reostaty przy stanowiskach), radiostacja
-  dowodzenia i radiokompas (`radio/command`, `radio/compass`), przełączniki
+  kombinezony grzewcze `suit/*` poza pilotami (reostaty przy stanowiskach),
+  radiokompas (`radio/compass`), przełączniki
   odladzaczy ogona/skrzydeł osobno (`deice/boot_*`; teraz jeden ODLADZ.).
 - Ammetry prądnic: czujniki `amps/gen_*` są w instalacji, tablica nie ma
   ich tarcz.

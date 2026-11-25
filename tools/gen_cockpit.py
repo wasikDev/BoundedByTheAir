@@ -125,13 +125,16 @@ G("volts", "VOLTS", "volts", 0.165, 1.245, 0.045, lo=0, hi=40, labels=(0, 20, 40
 # powietrza gaźnika (pilot) i ciśnienie hamulców (drugi pilot).
 # HIST-TODO: dokładny układ paneli bocznych wg AN 01-20EF-1 (B-17F).
 SIDE_X, SIDE_Y, SIDE_R = 1.241, 1.151, 0.0437
+# Płyta panelu bocznego przesunięta do przodu razem z fotelami
+# (CockpitModel.SIDE_PANEL_SHIFT, jednostki modelu).
+SIDE_DZ = -0.3
 for sx, side, third in [(-1, "l", ("carb", "CARB °C", "carb_air_c", dict(lo=-50, hi=150, labels=(-50, 0, 50, 100, 150), red=38))),
                         (1, "r", ("brake", "BRAKE PSI", "hyd_psi", dict(lo=0, hi=1200, labels=(0, 400, 800, 1200))))]:
     face = dict(mz=0.0, facing=(-sx, 0, 0))
     for name, title, src, z, kw in [(f"oxy_psi_{side}", "OXYGEN PSI", "oxygen_psi", -0.115, dict(lo=0, hi=500, labels=(0, 100, 200, 300, 400, 500), red=450)),
                                     (f"oxy_flow_{side}", "FLOW", "oxy_flow", 0.067, dict(lo=0, hi=1, a0=-40, a1=40)),
                                     (third[0] + "_" + side, third[1], third[2], 0.249, third[3])]:
-        mx, my, mz = M(sx * SIDE_X, SIDE_Y, z)
+        mx, my, mz = M(sx * SIDE_X, SIDE_Y, z + SIDE_DZ)
         inst(name, title, src, mx, my, r=round(SIDE_R * MS * 0.97, 4), z=mz, facing=(-sx, 0, 0), **kw)
 frames = []
 # Lampki podwozia nad czerwoną dźwignią podwozia drugiego pilota.
@@ -233,12 +236,9 @@ for i in range(4):
 # Paliwo i prąd: pompy pomocnicze (booster), zawory odcinające, prądnice,
 # akumulatory, przetwornica, przełącznik paliwomierza.
 for i in range(4):
-    ctrl(f"booster_{i}", f"BOOST {i + 1}", TOGGLE, f"fuel/booster_{i + 1}", M(-0.33 + 0.06 * i, ROW), color=(0.2, 0.2, 0.2))
     ctrl(f"shutoff_{i}", f"ZAW. PAL {i + 1}", TOGGLE, f"fuel/shutoff_{i + 1}", M(-0.06 + 0.06 * i, ROW), color=(0.6, 0.08, 0.08))
-    ctrl(f"generator_{i}", f"PRĄDN {i + 1}", TOGGLE, f"elec/gen_{i + 1}", M(0.18 + 0.06 * i, ROW), color=(0.35, 0.3, 0.1))
 ctrl("battery_L", "AKU L", TOGGLE, "elec/battery_L", M(-0.31, 1.50), color=(0.35, 0.3, 0.1))
 ctrl("battery_R", "AKU P", TOGGLE, "elec/battery_R", M(-0.24, 1.50), color=(0.35, 0.3, 0.1))
-ctrl("inverter", "PRZETW.", TOGGLE, "elec/inverter_main", M(-0.17, 1.50), color=(0.35, 0.3, 0.1))
 # Olej i turbo: rozcieńczanie oleju (przed wyłączeniem na mrozie) i klapki
 # intercoolerów, rząd obok przełączników akumulatorów.
 for i in range(4):
@@ -250,14 +250,35 @@ ctrl("hyd_pump", "POMPA HYD", TOGGLE, "hyd/pump", M(-0.52, 1.50), color=(0.5, 0.
 ctrl("hand_pump", "POMPA RĘCZ.", BUTTON, "hyd/hand_pump", M(-0.59, 1.50), color=(0.5, 0.1, 0.1))
 ctrl("vac_select", "PODCIŚN. 2/3", TOGGLE, "vac/select", M(-0.66, 1.50), color=(0.2, 0.2, 0.2))
 ctrl("deicer", "ODLADZ.", TOGGLE, "deice/on", M(-0.73, 1.50), color=(0.2, 0.25, 0.35))
-# Obwody bez przełącznika do tej pory (audyt przycisków): przetwornica
-# zapasowa, ogrzewanie rurki Pitota (oblodzenie Pitota w Avionics),
-# oświetlenie tablicy (lampy UV, PanelLight) i reflektory lądowania
-# (LandingLight pod skrzydłami). HIST-TODO: położenie wg AN 01-20EF-1.
-ctrl("inverter_spare", "PRZETW. ZAP.", TOGGLE, "elec/inverter_spare", M(0.95, ROW), color=(0.35, 0.3, 0.1))
-ctrl("pitot_heat", "GRZ. PITOTA", TOGGLE, "elec/pitot_heat", M(1.02, ROW), color=(0.35, 0.3, 0.1))
-ctrl("panel_lights", "OŚW. TABLICY", TOGGLE, "elec/panel_lights", M(1.09, ROW), color=(0.35, 0.3, 0.1))
-ctrl("landing_lights", "REFLEKTORY", TOGGLE, "elec/landing_lights", M(1.16, ROW), color=(0.35, 0.3, 0.1))
+# Panele boczne przy burtach (pionowa płyta obok fotela, w miejscu martwych
+# przełączników modelu, CockpitModel.HIDDEN_PARTS). Układ samolotu wprost:
+# lico płyty x = 0.847, górny rząd pod tarczami, dolny nad półką.
+# Pilot: pompy booster i prądnice, ogrzewanie Pitota, reflektory, kombinezon.
+# Drugi pilot: przetwornice, radiostacja dowodzenia, oświetlenie tablicy,
+# kombinezon. HIST-TODO: rozmieszczenie wg AN 01-20EF-1 (B-17F).
+SIDE_FACE_X = 0.835
+SIDE_ROW_Y = (0.29, 0.20)
+SIDE_R = 0.018
+ELEC = (0.35, 0.3, 0.1)
+
+
+def side(sx, row, z):
+    return (sx * SIDE_FACE_X, SIDE_ROW_Y[row], z)
+
+
+# Pilot patrzy w lewo: przód jest po prawej, więc numery rosną ku przodowi
+# (czytane od lewej: BOOST 1..4, PRĄDN 1..4).
+for i in range(4):
+    ctrl(f"booster_{i}", f"BOOST {i + 1}", TOGGLE, f"fuel/booster_{i + 1}", side(-1, 0, -2.455 - 0.045 * i), color=(0.2, 0.2, 0.2), r=SIDE_R)
+    ctrl(f"generator_{i}", f"PRĄDN {i + 1}", TOGGLE, f"elec/gen_{i + 1}", side(-1, 0, -2.665 - 0.045 * i), color=ELEC, r=SIDE_R)
+ctrl("pitot_heat", "GRZ. PITOTA", TOGGLE, "elec/pitot_heat", side(-1, 1, -2.56), color=ELEC, r=SIDE_R)
+ctrl("landing_lights", "REFLEKTORY", TOGGLE, "elec/landing_lights", side(-1, 1, -2.68), color=ELEC, r=SIDE_R)
+ctrl("suit_pilot", "KOMBINEZON", TOGGLE, "suit/pilot", side(-1, 1, -2.78), color=(0.5, 0.2, 0.1), r=SIDE_R)
+ctrl("inverter", "PRZETW.", TOGGLE, "elec/inverter_main", side(1, 0, -2.80), color=ELEC, r=SIDE_R)
+ctrl("inverter_spare", "PRZETW. ZAP.", TOGGLE, "elec/inverter_spare", side(1, 0, -2.72), color=ELEC, r=SIDE_R)
+ctrl("command_radio", "RADIO", TOGGLE, "radio/command", side(1, 0, -2.62), color=(0.2, 0.25, 0.35), r=SIDE_R)
+ctrl("panel_lights", "OŚW. TABLICY", TOGGLE, "elec/panel_lights", side(1, 0, -2.52), color=ELEC, r=SIDE_R)
+ctrl("suit_copilot", "KOMBINEZON", TOGGLE, "suit/copilot", side(1, 1, -2.56), color=(0.5, 0.2, 0.1), r=SIDE_R)
 ctrl("fuel_gauge_sel", "ZBIORNIK", KNOB, "fuel/gauge_select", M(-1.12, 1.42), lo=0, hi=3, steps=4, color=(0.08, 0.08, 0.08), r=0.03)
 ctrl("gear", "PODWOZIE", TOGGLE, "gear_down", M(0.75, ROW), color=(0.6, 0.6, 0.6))
 ctrl("flaps", "KLAPY", ROCKER, "flaps", M(0.85, ROW), rate=0.07, color=(0.6, 0.6, 0.6))
