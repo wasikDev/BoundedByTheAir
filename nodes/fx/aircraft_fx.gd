@@ -604,6 +604,52 @@ func attach_gun(id: StringName, muzzle: Node3D) -> GunFx:
 	return g
 
 
+## Nazwy ruchomych karabinów (FlexibleGun) -> punkty luf w FxAnchors.
+## Podwójny karabin: [lewa, prawa] lufa. Nieznane nazwy: strona z położenia.
+const FLEXIBLE_GUN_IDS: Dictionary = {
+	&"WaistGunL": [&"gun_waist_left"],
+	&"WaistGunR": [&"gun_waist_right"],
+	&"TailGuns": [&"gun_tail_left", &"gun_tail_right"],
+	&"NoseGun": [&"gun_nose"],
+	&"RadioGun": [&"gun_radio"],
+	&"PortGun": [&"gun_cheek_left"],
+	&"StarboardGun": [&"gun_cheek_right"],
+}
+
+
+## Punkty luf dla ruchomego karabinu (po jednym na lufę).
+static func flexible_gun_ids(g: FlexibleGun) -> Array[StringName]:
+	var out: Array[StringName] = []
+	var known: Array = FLEXIBLE_GUN_IDS.get(StringName(g.name), [])
+	if known.is_empty() and String(g.name).begins_with("Cheek"):
+		known = [&"gun_cheek_left" if g.position.x < 0.0 else &"gun_cheek_right"]
+	for k: int in g.muzzles.size():
+		if k < known.size():
+			out.append(known[k] as StringName)
+		else:
+			out.append(StringName("gun_%s_%d" % [String(g.name).to_snake_case(), k]))
+	return out
+
+
+## Podpina efekty luf (błysk, dym, łuski, pociski) pod wyloty ruchomego
+## karabinu; spust ustawia `FlexibleGun.trigger`.
+func attach_flexible_gun(g: FlexibleGun) -> Array[GunFx]:
+	var out: Array[GunFx] = []
+	var ids: Array[StringName] = flexible_gun_ids(g)
+	g.muzzle_fx.clear()
+	for k: int in g.muzzles.size():
+		var f: GunFx = attach_gun(ids[k], g.muzzles[k])
+		if g.length_m < 1.2:
+			# Karabin .30 (radio B-17F).
+			f.round_type = RoundBallistics.cal30()
+			f.flash_scale = 0.6
+		# Łuski wypadają na zewnątrz (podwójny) albo w prawo.
+		f.eject_dir = Vector3(-1.0 if (g.muzzles.size() > 1 and k == 0) else 1.0, -0.6, 0.2)
+		out.append(f)
+		g.muzzle_fx.append(f)
+	return out
+
+
 func gun_ids() -> Array[StringName]:
 	var out: Array[StringName] = []
 	for id: StringName in anchors:

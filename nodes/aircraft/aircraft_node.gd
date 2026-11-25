@@ -163,6 +163,9 @@ func _ready() -> void:
 		fx.name = "Fx"
 		add_child(fx)
 		fx.setup(self, get_node_or_null(^"Visual/Exterior/Model"))
+		# Efekty luf jadą z ruchomymi karabinami (wyloty w kołysce).
+		for g: FlexibleGun in guns:
+			fx.attach_flexible_gun(g)
 
 
 func _physics_process(dt: float) -> void:
@@ -208,6 +211,7 @@ func _update_guns(dt: float) -> void:
 		return
 	for g: FlexibleGun in guns:
 		if g.station == &"":
+			g.update(dt)
 			continue
 		for c: Node in hull.get_children():
 			var cm: CrewMember = c as CrewMember

@@ -22,6 +22,8 @@ var _orbit_pitch: float = -0.25
 var _shake_time: float = 0.0
 ## Wstrząs od wybuchów (FxWorld.shake): amplituda [m], wygasa.
 var _blast: float = 0.0
+## Karabin, którego spust trzyma gracz (puszczany przy wstaniu).
+var _trigger_gun: FlexibleGun
 ## Kokpit: kamera w układzie samolotu, wskazany element, przeciągany element.
 var _cam_local: Transform3D = Transform3D.IDENTITY
 var _active: int = -1
@@ -214,6 +216,7 @@ func _sync_controls_from_aircraft() -> void:
 func _process(dt: float) -> void:
 	if crew == null or camera == null:
 		return
+	_update_trigger()
 	var plane: Transform3D = aircraft.get_global_transform_interpolated()
 	if exterior_view:
 		var orbit: Basis = plane.basis * Basis(Vector3.UP, _orbit_yaw) * Basis(Vector3.RIGHT, _orbit_pitch)
@@ -242,6 +245,18 @@ func _process(dt: float) -> void:
 	_cam_local = local
 	aircraft.view_local = local.origin
 	_update_hover()
+
+
+## Spust karabinu: lewy przycisk myszy (przy złapanym kursorze) na
+## obsadzonym stanowisku strzeleckim.
+func _update_trigger() -> void:
+	var gun: FlexibleGun = aircraft.manned_gun(crew)
+	if _trigger_gun != null and _trigger_gun != gun and is_instance_valid(_trigger_gun):
+		_trigger_gun.trigger = false
+	_trigger_gun = gun
+	if gun != null:
+		gun.trigger = not exterior_view and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED \
+				and Input.is_mouse_button_pressed(MOUSE_BUTTON_LEFT)
 
 
 func _update_hover() -> void:

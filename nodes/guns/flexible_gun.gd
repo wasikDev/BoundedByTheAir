@@ -53,6 +53,18 @@ var _mats: Dictionary = {}
 ## Rynny taśmy: [MeshInstance3D, początek w kołysce, koniec w układzie rodzica].
 var _chutes: Array = []
 var _ring_pos: Vector3 = Vector3.ZERO
+## Wyloty luf (węzły w kołysce, -Z = kierunek strzału): tu wiszą efekty GunFx.
+var muzzles: Array[Node3D] = []
+## Spust (ustawia go strzelec na stanowisku); przekazywany do `muzzle_fx`.
+var trigger: bool = false
+## Efekty luf (GunFx, po jednym na lufę) podpięte przez AircraftFx.
+var muzzle_fx: Array[Node] = []
+## Odrzut przy strzelaniu: drgania kołyski [rad] i cofnięcie [m].
+const RECOIL_JITTER_RAD: float = 0.006
+const RECOIL_KICK_M: float = 0.012
+var _recoil: float = 0.0
+var _last_trigger: bool = false
+var _recoil_rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 static var _scene: PackedScene
 
@@ -139,7 +151,22 @@ func snap() -> void:
 func update(dt: float) -> void:
 	yaw = move_toward(yaw, target_yaw, SLEW_RATE * dt)
 	pitch = move_toward(pitch, target_pitch, SLEW_RATE * dt)
+	# Spust przekazywany tylko przy zmianie: efekty można też włączyć z boku
+	# (AircraftFx.set_all_triggers w scenie testowej).
+	if trigger != _last_trigger:
+		_last_trigger = trigger
+		for f: Node in muzzle_fx:
+			f.set(&"trigger", trigger)
+	var firing: bool = false
+	for f: Node in muzzle_fx:
+		firing = firing or bool(f.get(&"trigger"))
+	# Odrzut: przy ogniu ciągłym kołyska drży i cofa się na amortyzatorach.
+	_recoil = move_toward(_recoil, 1.0 if firing else 0.0, dt * 20.0)
 	_apply()
+
+
+func is_firing() -> bool:
+	return _recoil > 0.0
 
 
 ## Kierunek luf w układzie rodzica.
@@ -170,6 +197,11 @@ func _to_parent(cradle_local: Vector3) -> Vector3:
 func _apply() -> void:
 	_swivel.basis = Basis(Vector3.UP, yaw)
 	_cradle.basis = Basis(Vector3.RIGHT, pitch)
+	_cradle.position = Vector3.ZERO
+	if _recoil > 0.0:
+		var j: float = RECOIL_JITTER_RAD * _recoil
+		_cradle.basis = _cradle.basis * Basis.from_euler(Vector3(_recoil_rng.randf_range(-j, j), _recoil_rng.randf_range(-j, j), 0.0))
+		_cradle.position = _cradle.basis * Vector3(0.0, 0.0, RECOIL_KICK_M * _recoil * _recoil_rng.randf())
 	# Rynny taśmy są wiotkie: rozciągnięte między podajnikiem a skrzynką.
 	var inv: Transform3D = transform.affine_inverse()
 	for c: Array in _chutes:
@@ -204,6 +236,11 @@ func _build(post_len: float) -> void:
 		gm.position = Vector3(xs[k], 0.0, 0.0) - PIVOT_IN_MODEL * s
 		_cradle.add_child(gm)
 		guns.append(gm)
+		var mz: Node3D = Node3D.new()
+		mz.name = "Muzzle" + ("" if xs.size() == 1 else ("L" if k == 0 else "R"))
+		mz.position = gm.position + Vector3(0.0, 0.0, MUZZLE_Z) * s
+		_cradle.add_child(mz)
+		muzzles.append(mz)
 		# Taśma wchodzi z boku komory: pojedynczy z lewej, podwójny z zewnątrz.
 		var feed_side: float = -1.0 if xs.size() == 1 else signf(xs[k])
 		if xs.size() == 1 and not is_nan(feed_anchor.x):

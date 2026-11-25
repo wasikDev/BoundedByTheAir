@@ -118,3 +118,45 @@ func test_seated_gunner_steers_waist_gun_with_view() -> void:
 	# Nieobsadzony lewy stoi w spoczynku.
 	assert_float(_gun("WaistGunL").yaw).is_equal(0.0)
 	crew.free()
+
+
+func test_muzzle_effects_ride_on_flexible_guns() -> void:
+	# Każda lufa ma GunFx w wylocie (podwójny ogon: dwa), z punktami FxAnchors.
+	for g: FlexibleGun in _aircraft.guns:
+		assert_int(g.muzzles.size()).is_equal(g.guns.size())
+		assert_int(g.muzzle_fx.size()).is_equal(g.guns.size())
+		var mp: PackedVector3Array = g.muzzle_positions()
+		for k: int in g.muzzles.size():
+			var f: GunFx = g.muzzle_fx[k] as GunFx
+			assert_object(f.get_parent()).is_equal(g.muzzles[k])
+			var local: Vector3 = g.get_parent_node_3d().global_transform.affine_inverse() * f.global_position
+			assert_float(local.distance_to(mp[k])).is_less(0.01)
+	assert_array(AircraftFx.flexible_gun_ids(_gun("TailGuns"))).contains_exactly([&"gun_tail_left", &"gun_tail_right"])
+	assert_array(AircraftFx.flexible_gun_ids(_gun("WaistGunL"))).contains_exactly([&"gun_waist_left"])
+	var cheek: StringName = AircraftFx.flexible_gun_ids(_gun("CheekGun"))[0]
+	assert_bool(cheek == &"gun_cheek_left" or cheek == &"gun_cheek_right").is_true()
+	assert_object(_aircraft.fx.gun(&"gun_waist_right")).is_equal(_gun("WaistGunR").muzzle_fx[0])
+
+
+func test_trigger_fires_along_the_aimed_barrel_with_recoil() -> void:
+	var g: FlexibleGun = _gun("WaistGunR")
+	g.aim_direction(Vector3(1.0, 0.25, 0.3))
+	g.snap()
+	var f: GunFx = g.muzzle_fx[0] as GunFx
+	var dirs: Array[Vector3] = []
+	f.shot.connect(func(_p: Vector3, v: Vector3, _t: bool) -> void: dirs.append(v.normalized()))
+	f.carrier_velocity = func(_p: Vector3) -> Vector3: return Vector3.ZERO
+	g.trigger = true
+	g.update(1.0 / 60.0)
+	assert_bool(f.trigger).is_true()
+	f._process(0.5)  # ~1/2 s ognia: 6–7 pocisków (750–850 strz./min)
+	assert_int(f.rounds_fired).is_between(5, 8)
+	assert_bool(g.is_firing()).is_true()
+	var want: Vector3 = (g.get_parent_node_3d().global_basis * g.barrel_direction()).normalized()
+	for d: Vector3 in dirs:
+		assert_float(d.angle_to(want)).is_less(0.03)
+	g.trigger = false
+	for i: int in 10:
+		g.update(1.0 / 60.0)
+	assert_bool(f.trigger).is_false()
+	assert_bool(g.is_firing()).is_false()
