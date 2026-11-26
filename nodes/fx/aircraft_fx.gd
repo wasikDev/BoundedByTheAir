@@ -11,7 +11,8 @@
 class_name AircraftFx
 extends Node3D
 
-## Zdarzenie dla dźwięku (nodes/audio): &"hit" (siła = severity), &"co2".
+## Zdarzenie dla dźwięku (nodes/audio): &"hit" (siła = severity), &"co2",
+## &"chaff", &"flare".
 signal sound_event(kind: StringName, local_pos: Vector3, strength: float)
 
 enum Kind { FIRE, SMOKE_BLACK, SMOKE_GREY, LEAK_FUEL, LEAK_OIL, LEAK_HYDRAULIC, LEAK_OXYGEN, LEAK_ALCOHOL, CONTRAIL,
@@ -222,6 +223,7 @@ func drop_chaff() -> void:
 	var a: Node3D = anchor_node(&"chaff_chute")
 	if w != null and a != null:
 		w.chaff(a.global_position, aircraft.point_velocity(a.global_position))
+		sound_event.emit(&"chaff", aircraft.to_local(a.global_position), 1.0)
 
 
 ## Rakieta sygnałowa z pistoletu Very (otwór w dachu kokpitu).
@@ -231,6 +233,7 @@ func fire_flare(color: Color = Color(1.0, 0.15, 0.1)) -> Node3D:
 	if w == null or a == null:
 		return null
 	var dir: Vector3 = (aircraft.global_basis * Vector3(0.25, 1.0, -0.2)).normalized()
+	sound_event.emit(&"flare", aircraft.to_local(a.global_position), 1.0)
 	return w.signal_flare(a.global_position, aircraft.point_velocity(a.global_position) + dir * 45.0, color)
 
 

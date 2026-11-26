@@ -4,7 +4,8 @@
 ##     --resolution 640x360 --fixed-fps 30 --write-movie /tmp/audio.avi -s res://tools/capture_audio.gd
 ##   ffmpeg -i /tmp/audio.avi -vn audio.wav
 ## Odcinki (s): 0–8 kokpit w przelocie, 8–16 z zewnątrz, 16–23 strzelec
-## burtowy, 23–34 flak z radia, 34–50 wyłączenie i rozruch silnika 3 z kokpitu.
+## burtowy, 23–34 flak, trafienia, rakietnica i Window z radia, 34–50 wyłączenie
+## i rozruch silnika 3 z kokpitu (w środku dzwonek alarmowy, oddech w masce cały czas).
 ## Rozruch jest odgrywany ręcznie (symulacja zamrożona), żeby był powtarzalny.
 extends SceneTree
 
@@ -60,7 +61,16 @@ func _initialize() -> void:
 			flak.shell_spread_m = 25.0
 			flak.lead_time_s = 0.0
 			flak.salvo()],
+		[760, func() -> void:
+			_ac().fx.on_hit(Vector3(0.9, 0.4, 3.0), Vector3.RIGHT, 0.3)
+			_ac().fx.on_hit(Vector3(-0.8, 0.9, 4.2), Vector3.LEFT, 0.1)],
+		[775, func() -> void: _ac().fx.on_hit(Vector3(6.0, 0.4, 0.0), Vector3.UP, 0.5)],
 		[800, func() -> void: (_scene.get("flak") as FlakField).salvo()],
+		[850, func() -> void: _ac().fx.on_hit(Vector3(1.0, 0.2, 2.6), Vector3.RIGHT, 0.85)],
+		[960, func() -> void: _ac().fx.fire_flare()],
+		[990, func() -> void: _ac().fx.drop_chaff()],
+		[1300, func() -> void: _ac().audio.cabin.alarm_bell = true],
+		[1360, func() -> void: _ac().audio.cabin.alarm_bell = false],
 		[900, func() -> void: (_scene.get("flak") as FlakField).salvo()],
 		[1020, func() -> void:
 			_sit(&"pilot", 0.4, -0.05)

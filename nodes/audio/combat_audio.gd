@@ -2,7 +2,12 @@
 ##  - strzały ze stanowisk (GunFx.shot): w kadłubie huk z dzwonieniem blach
 ##    i pogłosem, z zewnątrz suchy trzask podmuchu; .30 w radiu jaśniejszy,
 ##  - łuski na podłodze, napęd wieżyczek (wycie zależne od prędkości),
-##  - trafienia w poszycie (AircraftFx.sound_event &"hit"), gaśnica CO2,
+##  - taśma amunicyjna grzechocze w rynnach, pusty zamek klika,
+##  - trafienia w poszycie (AircraftFx.sound_event &"hit") wg siły: odłamek
+##    odbity od blachy, przebicie z rozdarciem, pocisk 20 mm; czasem rykoszet
+##    albo trzask przelatującego obok pocisku; trafienia w skrzydło słychać
+##    z kadłuba przytłumione,
+##  - gaśnica CO2, rakietnica, wyrzucanie folii Window,
 ##  - pętle w punktach efektów: pożar (ryk w strumieniu / trzask w kabinie),
 ##    syk tlenu, hydrauliki, paliwa, łuk elektryczny.
 class_name CombatAudio
@@ -14,7 +19,10 @@ const FAR_M: float = 150.0
 
 var aircraft: AircraftNode
 var owner_audio: AircraftAudio
-## [broń, odtwarzacz strzałów, odtwarzacz łusek]
+## Kadłub ma ~1,2 m promienia: trafienie dalej od osi to skrzydło/usterzenie.
+const FUSELAGE_HALF_WIDTH_M: float = 1.4
+
+## [broń, odtwarzacz strzałów, odtwarzacz łusek, taśma, poprzedni spust]
 var _guns: Array = []
 ## [wieżyczka, odtwarzacz silnika, poprzedni yaw, poprzedni pitch]
 var _turrets: Array = []
@@ -35,8 +43,8 @@ func setup(p_aircraft: AircraftNode, p_owner: AircraftAudio) -> void:
 	for prefix: String in ["m2_int", "m2_ext", "m2_far", "m1919_int"]:
 		_streams[prefix] = AudioBank.randomizer(prefix, 1.04, 1.2)
 	_streams["brass"] = AudioBank.randomizer("brass", 1.1, 4.0)
-	_streams["hit"] = AudioBank.randomizer("hit", 1.08, 2.0)
-	_streams["hit_heavy"] = AudioBank.randomizer("hit_heavy", 1.08, 2.0)
+	for prefix: String in ["hit_light", "hit", "hit_heavy", "ricochet", "bullet_crack", "dry_fire"]:
+		_streams[prefix] = AudioBank.randomizer(prefix, 1.08, 2.0)
 	for w: CrewWeapon in aircraft.guns:
 		var muzzles: Array[Node3D] = w.muzzle_nodes()
 		var at: Node3D = muzzles[0] if not muzzles.is_empty() else w as Node3D
@@ -46,7 +54,9 @@ func setup(p_aircraft: AircraftNode, p_owner: AircraftAudio) -> void:
 		var brass: AudioStreamPlayer3D = AudioBank.player3d(at, _streams["brass"] as AudioStream, AudioBuses.CABIN, 1.5,
 				Vector3(0.0, -0.6, 0.6), 0.0)
 		brass.max_polyphony = 6
-		_guns.append([w, shots, brass])
+		var belt: AudioStreamPlayer3D = AudioBank.player3d(at, &"belt_rattle", AudioBuses.CABIN, 1.2, Vector3(0.0, -0.2, 0.7), 0.0)
+		belt.volume_db = SILENT_DB
+		_guns.append([w, shots, brass, belt, false])
 		for g: GunFx in w.gun_fx:
 			g.shot.connect(_on_shot.bind(_guns.size() - 1))
 		var t: PoweredTurret = w as PoweredTurret
@@ -54,7 +64,7 @@ func setup(p_aircraft: AircraftNode, p_owner: AircraftAudio) -> void:
 			var m: AudioStreamPlayer3D = AudioBank.player3d(t, &"turret_motor", AudioBuses.CABIN, 1.5)
 			m.volume_db = SILENT_DB
 			_turrets.append([t, m, t.yaw, t.pitch])
-	for i: int in 4:
+	for i: int in 6:
 		var h: AudioStreamPlayer3D = AudioBank.player3d(self, _streams["hit"] as AudioStream, AudioBuses.CABIN, 4.0)
 		h.max_polyphony = 2
 		_hits.append(h)
@@ -70,7 +80,33 @@ func update(dt: float) -> void:
 			_apply_gun_space(e)
 	for t: Array in _turrets:
 		_update_turret(t, dt)
+	for e: Array in _guns:
+		_update_feed(e)
 	_update_loops()
+
+
+## Taśma w rynnach podczas ognia; spust na pustej taśmie = suchy szczęk.
+func _update_feed(e: Array) -> void:
+	var w: CrewWeapon = e[0] as CrewWeapon
+	var firing: bool = false
+	var empty: bool = false
+	for g: GunFx in w.gun_fx:
+		if g.trigger and g.rounds_left != 0:
+			firing = true
+		elif g.trigger:
+			empty = true
+	var belt: AudioStreamPlayer3D = e[3] as AudioStreamPlayer3D
+	if firing and _space == 0:
+		belt.volume_db = -4.0
+		if not belt.playing:
+			belt.play(_rng.randf() * 1.8)
+	elif belt.playing:
+		belt.stop()
+	var trig: bool = w.trigger
+	if trig and not bool(e[4]) and empty and not firing:
+		var at: Vector3 = aircraft.to_local((e[1] as Node3D).global_position)
+		_play_at(_next_hit(), _streams["dry_fire"] as AudioStream, at, -2.0)
+	e[4] = trig
 
 
 ## 0 = w kadłubie, 1 = na zewnątrz blisko, 2 = daleko.
@@ -136,22 +172,53 @@ func _update_turret(t: Array, dt: float) -> void:
 func _on_fx_event(kind: StringName, local_pos: Vector3, strength: float) -> void:
 	match kind:
 		&"hit":
-			var h: AudioStreamPlayer3D = _hits[_hit_next]
-			_hit_next = (_hit_next + 1) % _hits.size()
-			var heavy: bool = strength > 0.6
-			h.stream = _streams["hit_heavy" if heavy else "hit"] as AudioStream
-			h.position = local_pos
-			h.bus = AudioBuses.CABIN if owner_audio.inside else AudioBuses.EXTERIOR
-			h.volume_db = linear_to_db(clampf(0.35 + strength, 0.2, 1.4))
-			h.play()
+			_play_hit(local_pos, strength)
 		&"co2":
 			var c: AudioStreamPlayer3D = _hits[_hit_next]
 			_hit_next = (_hit_next + 1) % _hits.size()
-			c.stream = AudioBank.stream(&"co2_burst")
-			c.position = local_pos
-			c.bus = AudioBuses.CABIN if owner_audio.inside else AudioBuses.EXTERIOR
-			c.volume_db = 0.0
-			c.play()
+			_play_at(c, AudioBank.stream(&"co2_burst"), local_pos, 0.0)
+		&"flare":
+			_play_at(_next_hit(), AudioBank.stream(&"flare_pistol"), local_pos, 0.0)
+		&"chaff":
+			_play_at(_next_hit(), AudioBank.stream(&"chaff_drop"), local_pos, -2.0)
+
+
+func _next_hit() -> AudioStreamPlayer3D:
+	var h: AudioStreamPlayer3D = _hits[_hit_next]
+	_hit_next = (_hit_next + 1) % _hits.size()
+	return h
+
+
+func _play_at(p: AudioStreamPlayer3D, stream: AudioStream, local_pos: Vector3, db: float) -> void:
+	p.stream = stream
+	p.position = local_pos
+	p.bus = AudioBuses.CABIN if owner_audio.inside else AudioBuses.EXTERIOR
+	p.volume_db = db
+	p.play()
+
+
+## Trafienie: rodzaj z siły (severity .30 ~0,1, .50 ~0,2, odłamek 0,2-0,7,
+## 20 mm ~0,8). W kadłubie trafienie w skrzydło/usterzenie słychać przez
+## konstrukcję (magistrala Interior), w kadłubie wprost (Cabin).
+func _play_hit(local_pos: Vector3, severity: float) -> void:
+	var kind: String = "hit_light" if severity < 0.15 else ("hit" if severity <= 0.6 else "hit_heavy")
+	var h: AudioStreamPlayer3D = _next_hit()
+	var gain: float = clampf(0.45 + severity, 0.3, 1.4)
+	_play_at(h, _streams[kind] as AudioStream, local_pos, linear_to_db(gain))
+	var in_hull: bool = absf(local_pos.x) < FUSELAGE_HALF_WIDTH_M and absf(local_pos.y) < 2.0
+	if owner_audio.inside and not in_hull:
+		h.bus = AudioBuses.INTERIOR
+		h.volume_db -= AudioBuses.INTERIOR_DB * 0.7
+	# Pocisk/odłamek przelatujący przez kadłub obok słuchacza: trzask albo rykoszet.
+	if owner_audio.inside and in_hull and kind != "hit_light" and _rng.randf() < 0.35:
+		var extra: String = "ricochet" if _rng.randf() < 0.5 else "bullet_crack"
+		var off: Vector3 = Vector3(_rng.randf_range(-0.6, 0.6), _rng.randf_range(-0.4, 0.6), _rng.randf_range(-1.5, 1.5))
+		_play_at(_next_hit(), _streams[extra] as AudioStream, local_pos + off, -3.0)
+
+
+## Pocisk przelatujący blisko (bez trafienia): trzask fali naddźwiękowej.
+func on_near_miss(local_pos: Vector3) -> void:
+	_play_at(_next_hit(), _streams["bullet_crack"] as AudioStream, local_pos, 0.0)
 
 
 ## Pętle w punktach efektów (pożar, wycieki, łuk): dźwięk rośnie i gaśnie

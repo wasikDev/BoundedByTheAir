@@ -7,6 +7,7 @@
 ##  - ziemia: toczenie kół, przyziemienie, pisk hamulców,
 ##  - konstrukcja: trzeszczenie pod przeciążeniem, silniki podwozia i klap,
 ##  - walka i uszkodzenia (CombatAudio), mechanizmy i załoga (FoleyAudio),
+##    oddech, ostrzeżenia, drżenie, instalacje (CabinAudio),
 ##    wybuchy w świecie z opóźnieniem dźwięku (WorldAudio).
 ##
 ## Słuchacz = bieżąca kamera. W kadłubie (widok z wnętrza) źródła
@@ -22,6 +23,7 @@ var aircraft: AircraftNode
 var engines: Array[EngineAudio] = []
 var combat: CombatAudio
 var foley: FoleyAudio
+var cabin: CabinAudio
 var world: WorldAudio
 var inside: bool = false
 
@@ -86,6 +88,9 @@ func setup(p_aircraft: AircraftNode) -> void:
 	foley = FoleyAudio.new()
 	add_child(foley)
 	foley.setup(aircraft, self)
+	cabin = CabinAudio.new()
+	add_child(cabin)
+	cabin.setup(aircraft, self)
 	world = WorldAudio.attach(aircraft)
 	_was_on_ground = fm.gear != null and fm.gear.weight_on_wheels
 	if fm.gear != null:
@@ -157,6 +162,7 @@ func _process(dt: float) -> void:
 	_update_structure(dt)
 	combat.update(dt)
 	foley.update(dt)
+	cabin.update(dt)
 
 
 func _update_airflow(_dt: float) -> void:

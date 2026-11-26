@@ -566,71 +566,181 @@ def gen_guns() -> None:
 
 
 # ================================================================ FLAK, WYBUCHY
+#
+# Wybuch w powietrzu na wysokości to "suche niebo": brak ścian i ziemi w
+# pobliżu, więc bez pogłosu pomieszczenia. Składowe:
+#  - fala podmuchu Friedlandera p(t) = (1 - t/T+) exp(-b t/T+): faza
+#    nadciśnienia T+ (rośnie z ładunkiem i odległością) i dłuższe podciśnienie;
+#    z daleka czoło fali łagodnieje (pochłanianie i turbulencja powietrza),
+#  - uderzenie (punch): niski ton opadający 70 -> 30 Hz, czuć go "w brzuchu",
+#  - ciało: krótki szum kuli ognia, trzaski spalania materiału wybuchowego,
+#  - rumor: rozpraszanie na turbulencji i niejednorodnościach atmosfery,
+#    nieregularne, wolno gasnące dudnienie,
+#  - blisko: świst odłamków (szybkie przeloty z efektem Dopplera).
+# Granat 88 mm Flak 18/36: ~0,87 kg materiału wybuchowego, zapalnik czasowy.
+
+
+def friedlander(n: int, t_pos: float, b: float, rise_s: float = 0.0) -> np.ndarray:
+    t = t_axis(n)
+    p = (1.0 - t / t_pos) * np.exp(-b * t / t_pos)
+    p[0] = 0.0
+    if rise_s > 0.0:
+        k = int(max(2, rise_s * SR))
+        w = np.hanning(2 * k)[k:]  # jednostronne wygładzenie czoła
+        w = np.concatenate([np.hanning(2 * k)[:k], w])
+        p = lin_conv(p, w / np.sum(w))
+    return p
+
+
+def punch(n: int, rng: np.random.Generator, f0: float, f1: float, tau: float, sweep_tau: float) -> np.ndarray:
+    t = t_axis(n)
+    f = f1 + (f0 - f1) * np.exp(-t / sweep_tau)
+    ph = 2 * np.pi * np.cumsum(f) / SR
+    return np.sin(ph + rng.uniform(0, 0.3)) * np.exp(-t / tau) * (1 - np.exp(-t / 0.0015))
+
+
+def rumble(n: int, rng: np.random.Generator, start_s: float, tau: float, lo: float, hi: float, mod_hz: float = 5.0) -> np.ndarray:
+    t = t_axis(n)
+    x = filt(rng.standard_normal(n), sos_bp(lo, hi, 2))
+    m = filt(rng.standard_normal(n), sos_lp(mod_hz))
+    m = 0.35 + np.abs(m) / (np.std(m) + 1e-9)
+    e = np.where(t < start_s, 0.0, np.exp(-(t - start_s) / tau)) * (1 - np.exp(-np.maximum(t - start_s, 0) / 0.04))
+    return x / (np.std(x) + 1e-9) * m * e
+
+
+def crackle(n: int, rng: np.random.Generator, dur: float, count: int, lo: float = 1500.0) -> np.ndarray:
+    x = np.zeros(n)
+    for k in range(count):
+        put_impulse(x, rng.exponential(dur / 3) % dur, rng.uniform(0.2, 1.0) ** 2, wrap=False)
+    k = filt(rng.standard_normal(int(0.006 * SR)), sos_hp(lo)) * env_exp(int(0.006 * SR), 0.0012)
+    return lin_conv(x, k)
+
+
+def whizz(rng: np.random.Generator, dur: float, f_hi: float, f_lo: float) -> np.ndarray:
+    """Przelot odłamka/pocisku: szum wąskopasmowy z opadającą częstotliwością
+    (Doppler) i obwiednią narastającą do chwili minięcia."""
+    n = int(dur * SR)
+    t = t_axis(n)
+    tc = rng.uniform(0.35, 0.6) * dur
+    f = f_lo + (f_hi - f_lo) / (1 + np.exp((t - tc) / (0.04 * dur)))
+    car = np.sin(2 * np.pi * np.cumsum(f) / SR)
+    nz = filt(rng.standard_normal(n), sos_bp(1500, 9000))
+    e = np.exp(-((t - tc) / (0.22 * dur)) ** 2)
+    return (0.6 * car * (1 + 0.5 * nz / (np.std(nz) + 1e-9)) + 0.5 * nz / (np.std(nz) + 1e-9)) * e
 
 
 def explosion(rng: np.random.Generator, dist: str, size: float = 1.0) -> np.ndarray:
-    dur = {"near": 3.0, "mid": 3.5, "far": 4.0}[dist] * (0.8 + 0.4 * size)
-    n = int(dur * SR)
-    t = t_axis(n)
-    # Fala uderzeniowa: N-fala o długości rosnącej z ładunkiem i odległością.
-    w = {"near": 0.006, "mid": 0.011, "far": 0.02}[dist] * size
-    nw = np.where(t < w, 1.0 - 2.0 * t / w, 0.0)
-    nw[0] = 0
-    nz = rng.standard_normal(n)
-    crack = filt(nz, sos_bp(800, 12000)) * env_exp(n, 0.015 * size)
-    boom = filt(nz, sos_bp(25, 300)) * env_exp(n, 0.35 * size, 0.004)
-    # Toczące się echo/rumor (odbicia od chmur, ziemi): długi, ciemny ogon.
-    roll = filt(rng.standard_normal(n), sos_bp(30, 180)) * env_exp(n, 1.0 * size, 0.15)
-    roll *= 1 + 0.5 * filt(rng.standard_normal(n), sos_lp(6))
+    s3 = size ** (1.0 / 3.0)
     if dist == "near":
-        x = 3.0 * nw + 1.2 * crack + 1.6 * boom + 0.6 * roll
-        # Odłamki świszczą obok (krótkie, szybkie przeloty).
-        for k in range(rng.integers(5, 10)):
-            i = int(rng.uniform(0.01, 0.25) * SR)
-            m = int(0.06 * SR)
-            whz = filt(rng.standard_normal(m), sos_bp(rng.uniform(1500, 3000), rng.uniform(5000, 9000))) * np.hanning(m)
-            x[i:i + m] += 0.25 * whz
+        n = int(2.8 * SR)
+        blast = friedlander(n, 0.0028 * s3 * rng.uniform(0.85, 1.15), 1.4)
+        pn = punch(n, rng, rng.uniform(75, 95), rng.uniform(30, 38), 0.16 * s3, 0.05)
+        body = filt(rng.standard_normal(n), sos_bp(120, 4500)) * env_exp(n, 0.06 * s3, 0.0005)
+        body2 = filt(rng.standard_normal(n), sos_bp(60, 900)) * env_exp(n, 0.22 * s3, 0.004)
+        cr = crackle(n, rng, 0.35 * s3, int(40 * s3))
+        rb = rumble(n, rng, 0.03, 0.9 * s3, 25, 260)
+        x = 4.0 * blast + 0.7 * pn + 0.45 * body + 0.55 * body2 + 0.5 * cr / (np.max(np.abs(cr)) + 1e-9) + 0.22 * rb
+        for k in range(int(rng.integers(4, 9))):
+            w = whizz(rng, rng.uniform(0.08, 0.2), rng.uniform(3500, 6000), rng.uniform(1200, 2500))
+            i = int(rng.uniform(0.004, 0.12) * SR)  # odłamki szybsze niż dźwięk: blisko czoła
+            x[i:i + len(w)] += rng.uniform(0.08, 0.22) * w[: n - i]
+        x = softclip(norm_peak(x, 1.0) * 1.15, 1.5)
+        x = filt(x, sos_hp(18))
     elif dist == "mid":
-        x = 1.6 * filt(nw, sos_lp(4000)) + 0.4 * filt(crack, sos_lp(3000)) + 1.8 * boom + 0.9 * roll
+        n = int(3.2 * SR)
+        blast = filt(friedlander(n, 0.006 * s3 * rng.uniform(0.85, 1.15), 1.2, 0.0008), sos_lp(3500))
+        pn = punch(n, rng, rng.uniform(60, 75), rng.uniform(28, 34), 0.22 * s3, 0.07)
+        body = filt(rng.standard_normal(n), sos_bp(60, 1400)) * env_exp(n, 0.16 * s3, 0.006)
+        rb = rumble(n, rng, 0.05, 1.3 * s3, 22, 200, 4.0)
+        cr = filt(crackle(n, rng, 0.4, int(15 * s3), 900), sos_lp(3000))
+        x = 2.6 * blast + 1.0 * pn + 0.5 * body + 0.35 * rb + 0.25 * cr / (np.max(np.abs(cr)) + 1e-9)
+        x = softclip(norm_peak(x, 1.0) * 1.3, 1.8)
+        x = filt(x, sos_hp(18))
     else:
-        x = 0.5 * filt(nw, sos_lp(600)) + 1.6 * filt(boom, sos_lp(160)) + 1.4 * roll
-    x = decorrelated_reverb(x, rng, 2.5, 0.35 if dist == "near" else 0.6, 30, 3000, 0.02)[:n]
-    x = softclip(norm_peak(x, 1.0), 2.5 if dist == "near" else 1.6)
+        n = int(3.8 * SR)
+        blast = filt(friedlander(n, 0.014 * s3 * rng.uniform(0.85, 1.15), 1.0, 0.004), sos_lp(500))
+        pn = punch(n, rng, rng.uniform(48, 58), rng.uniform(26, 30), 0.3 * s3, 0.1)
+        rb = rumble(n, rng, 0.08, 1.6 * s3, 20, 140, 3.0)
+        x = 2.0 * blast + 0.8 * pn + 0.55 * rb
+        x = softclip(norm_peak(x, 1.0) * 1.1, 1.4)
+        x = filt(x, sos_hp(16))
     return trim_tail(norm_peak(x, 0.9), -55)
+
+
+def hull_shock(rng: np.random.Generator) -> np.ndarray:
+    """Bliski wybuch słyszany w kadłubie: fala uderza w poszycie, blachy
+    i wręgi dudnią (gęste mody 60-400 Hz), luźne wyposażenie podskakuje."""
+    n = int(1.6 * SR)
+    t = t_axis(n)
+    boom = modal(n, rng, plate_modes(rng, rng.uniform(55, 75), 45, 0.18, 0.55)) * env_exp(n, 0.3, 0.002)
+    boom /= np.std(boom) + 1e-9
+    thump = punch(n, rng, 60, 32, 0.12, 0.04)
+    rattle = np.zeros(n)
+    for k in range(int(rng.integers(25, 50))):
+        i = int(rng.gamma(2.0, 0.09) * SR)
+        if i >= n - 2000:
+            continue
+        m = int(0.05 * SR)
+        r = modal(m, rng, plate_modes(rng, rng.uniform(600, 2200), 6, 0.015, 1.4)) * env_exp(m, 0.01, 0.0001)
+        rattle[i:i + m] += rng.uniform(0.1, 1.0) * r
+    rattle /= np.max(np.abs(rattle)) + 1e-9
+    x = 0.6 * boom + 1.2 * thump + 0.5 * rattle
+    return trim_tail(norm_peak(softclip(norm_peak(x, 1) * 1.4, 1.8), 0.85), -55)
 
 
 def gen_explosions() -> None:
     print("flak i wybuchy")
     for dist in ("near", "mid", "far"):
-        for v in range(4):
+        for v in range(5):
             nm = "flak_%s_%d" % (dist, v)
             save("explosion", nm, explosion(rng_for(nm), dist, 1.0))
+    for v in range(4):
+        nm = "hull_shock_%d" % v
+        save("explosion", nm, hull_shock(rng_for(nm)))
     for v in range(3):
+        # Wiązka bomb na ziemi z wysokości: seria głuchych uderzeń, coraz
+        # bliżej siebie w czasie ("dywan"), tylko niskie tony.
         nm = "bomb_far_%d" % v
         rng = rng_for(nm)
-        x = explosion(rng, "far", 1.8)
-        # Seria bomb: kilka głuchych uderzeń w odstępach.
-        y = np.zeros(len(x) + int(1.5 * SR))
-        for k in range(rng.integers(2, 4)):
-            i = int(rng.uniform(0, 1.2) * SR)
-            y[i:i + len(x)] += x * rng.uniform(0.5, 1.0)
+        one = explosion(rng, "far", 3.0)
+        y = np.zeros(len(one) + int(3.0 * SR))
+        tb = 0.0
+        for k in range(int(rng.integers(6, 12))):
+            i = int(tb * SR)
+            y[i:i + len(one)] += one * rng.uniform(0.4, 1.0)
+            tb += rng.uniform(0.15, 0.35)
+        y = filt(y, sos_lp(220))
         save("explosion", nm, trim_tail(norm_peak(y, 0.9)))
-    for v in range(2):
+    for v in range(3):
+        # Eksplozja samolotu obok: wielki ładunek (paliwo, bomby), długie
+        # dopalanie i spadające części.
         nm = "explosion_air_%d" % v
-        save("explosion", nm, explosion(rng_for(nm), "near", 1.9))
-    # Odłamki bębniące o poszycie (po bliskim wybuchu).
-    for v in range(4):
+        rng = rng_for(nm)
+        x = explosion(rng, "near", 6.0)
+        tail = int(4.0 * SR)
+        y = np.concatenate([x, np.zeros(tail)])
+        n = len(y)
+        y += 0.35 * rumble(n, rng, 0.2, 2.5, 30, 500, 2.0) * np.max(np.abs(x))
+        y += 0.15 * filt(crackle(n, rng, 3.5, 120, 800), sos_lp(5000))
+        save("explosion", nm, trim_tail(norm_peak(softclip(norm_peak(y, 1), 1.5), 0.9)))
+    # Odłamki bębniące o poszycie ("żwir rzucony na blaszany dach").
+    for v in range(5):
         rng = rng_for("shrapnel_%d" % v)
-        n = int(1.2 * SR)
+        n = int(1.4 * SR)
         x = np.zeros(n)
-        count = rng.integers(12, 30)
-        for k in range(count):
-            i = int(rng.exponential(0.18) * SR) % int(0.9 * SR)
-            m = int(0.06 * SR)
-            p = modal(m, rng, plate_modes(rng, rng.uniform(900, 1800), 6, 0.02, 1.5)) * env_exp(m, 0.012, 0.0001)
-            p += 0.6 * filt(rng.standard_normal(m), sos_hp(2500)) * env_exp(m, 0.003)
-            x[i:i + m] += rng.uniform(0.2, 1.0) * p
-        save("explosion", "shrapnel_%d" % v, trim_tail(norm_peak(x, 0.8)))
+        for k in range(int(rng.integers(15, 40))):
+            i = int(rng.gamma(1.6, 0.1) * SR)
+            if i >= n - 3000:
+                continue
+            m = int(0.08 * SR)
+            big = rng.random() < 0.15
+            p = modal(m, rng, plate_modes(rng, rng.uniform(500, 900) if big else rng.uniform(1000, 2200), 8, 0.03 if big else 0.015, 1.4))
+            p *= env_exp(m, 0.03 if big else 0.012, 0.0001)
+            p += (0.9 if big else 0.5) * filt(rng.standard_normal(m), sos_hp(2000)) * env_exp(m, 0.002)
+            if big:
+                p += 0.6 * modal(m, rng, [(rng.uniform(90, 140), 0.02, 1.0)])
+            x[i:i + m] += rng.uniform(0.25, 1.0) * (1.6 if big else 1.0) * p
+        save("explosion", "shrapnel_%d" % v, trim_tail(norm_peak(x, 0.85)))
 
 
 # ================================================================ TRAFIENIA, KONSTRUKCJA
@@ -638,28 +748,81 @@ def gen_explosions() -> None:
 
 def gen_damage() -> None:
     print("trafienia, uszkodzenia, konstrukcja")
+    # Trafienia w poszycie (dural 0,8-1 mm na wręgach):
+    #  - hit_light: mały odłamek odbija się od blachy ("tink"/"pank"),
+    #  - hit: przebicie: uderzenie, rozdarcie (seria mikropęknięć przez
+    #    wysokie mody blachy), "oil-can" poszycia, puknięcie ciśnienia,
+    #  - hit_heavy: pocisk 20 mm z materiałem wybuchowym: mały wybuch na
+    #    poszyciu, długie rozdarcie, dzwonienie wręgi, sypiące się odłamki
+    #    i nity, syk powietrza przez dziurę,
+    #  - ricochet: rykoszet z gwizdem, bullet_crack: trzask naddźwiękowego
+    #    pocisku przelatującego obok (fala N ~0,3 ms).
+    def tear(n: int, rng: np.random.Generator, dur: float, count: int, f0: float) -> np.ndarray:
+        imp = np.zeros(n)
+        tt = 0.0
+        for k in range(count):
+            put_impulse(imp, tt, rng.uniform(0.3, 1.0), wrap=False)
+            tt += rng.exponential(dur / count) * (0.6 + 0.8 * k / count)
+        res = modal(int(0.02 * SR), rng, plate_modes(rng, f0, 10, 0.004, 1.6))
+        return lin_conv(imp, res)
+
     for v in range(6):
-        # Pocisk/odłamek przebija blachę duralową 0,8-1 mm: trzask rozdarcia,
-        # krótkie dzwonienie poszycia, szum przelotu.
+        rng = rng_for("hit_light_%d" % v)
+        n = int(0.35 * SR)
+        x = 0.8 * filt(rng.standard_normal(n), sos_hp(3000)) * env_exp(n, 0.0012)
+        ring = modal(n, rng, plate_modes(rng, rng.uniform(700, 1300), 14, 0.035, 1.2)) * env_exp(n, 0.045, 0.0001)
+        x += 0.55 * ring / (np.max(np.abs(ring)) + 1e-9)
+        x += 0.3 * modal(n, rng, [(rng.uniform(160, 260), 0.012, 1.0)])
+        save("damage", "hit_light_%d" % v, trim_tail(norm_peak(x, 0.75)))
+    for v in range(8):
         rng = rng_for("hit_%d" % v)
-        n = int(0.6 * SR)
-        t = t_axis(n)
-        punch = filt(rng.standard_normal(n), sos_bp(1500, 12000)) * env_exp(n, 0.004)
-        ring = modal(n, rng, plate_modes(rng, rng.uniform(350, 700), 18, 0.06, 1.1)) * env_exp(n, 0.07, 0.0003)
-        thud = modal(n, rng, [(rng.uniform(90, 160), 0.03, 1.0)])
-        x = 1.4 * punch + 0.7 * ring / (np.std(ring) + 1e-9) * 0.25 + 0.6 * thud
-        save("damage", "hit_%d" % v, trim_tail(norm_peak(softclip(norm_peak(x, 1), 1.8), 0.85)))
-    for v in range(3):
-        # Ciężkie trafienie (20 mm, duży odłamek): zgniecenie, rozerwanie, grzechot.
+        n = int(0.7 * SR)
+        impact = filt(rng.standard_normal(n), sos_bp(2000, 14000)) * env_exp(n, 0.0015)
+        tr = tear(n, rng, rng.uniform(0.015, 0.045), int(rng.integers(8, 20)), rng.uniform(1800, 3200))
+        ring = modal(n, rng, plate_modes(rng, rng.uniform(280, 520), 26, 0.07, 0.9)) * env_exp(n, 0.09, 0.0003)
+        pop = filt(rng.standard_normal(n), sos_lp(500)) * env_exp(n, 0.012, 0.0005)
+        thud = modal(n, rng, [(rng.uniform(110, 170), 0.025, 1.0)])
+        x = (1.3 * impact + 0.8 * tr / (np.max(np.abs(tr)) + 1e-9) + 0.45 * ring / (np.max(np.abs(ring)) + 1e-9)
+             + 0.6 * pop / (np.max(np.abs(pop)) + 1e-9) + 0.5 * thud)
+        save("damage", "hit_%d" % v, trim_tail(norm_peak(softclip(norm_peak(x, 1) * 1.3, 1.6), 0.88)))
+    for v in range(4):
         rng = rng_for("hit_heavy_%d" % v)
-        n = int(1.5 * SR)
-        crash = filt(rng.standard_normal(n), sos_bp(200, 9000)) * env_exp(n, 0.05, 0.0005)
-        crash *= 1 + 0.8 * np.abs(filt(rng.standard_normal(n), sos_lp(60)))
-        ring = modal(n, rng, plate_modes(rng, 220, 30, 0.2, 0.9)) * env_exp(n, 0.25, 0.001)
-        boom = modal(n, rng, [(rng.uniform(55, 80), 0.12, 1.0)])
-        x = crash + 0.4 * ring / (np.std(ring) + 1e-9) * 0.3 + 1.2 * boom
-        x = decorrelated_reverb(x, rng, 0.6, 0.4, 100, 6000)[:n]
-        save("damage", "hit_heavy_%d" % v, trim_tail(norm_peak(softclip(norm_peak(x, 1), 2.0), 0.9)))
+        n = int(2.2 * SR)
+        blast = friedlander(n, 0.0009, 1.6)
+        pn = punch(n, rng, 120, 45, 0.07, 0.02)
+        tr = tear(n, rng, rng.uniform(0.08, 0.15), int(rng.integers(30, 60)), rng.uniform(1200, 2200))
+        ring = modal(n, rng, plate_modes(rng, rng.uniform(150, 260), 40, 0.25, 0.8)) * env_exp(n, 0.35, 0.001)
+        debris = np.zeros(n)
+        for k in range(int(rng.integers(15, 30))):
+            i = int((0.06 + rng.gamma(1.8, 0.18)) * SR)
+            if i >= n - 3000:
+                continue
+            m = int(0.06 * SR)
+            d = modal(m, rng, plate_modes(rng, rng.uniform(1500, 4500), 5, 0.01, 1.5)) * env_exp(m, 0.008, 0.0001)
+            debris[i:i + m] += rng.uniform(0.1, 1.0) * d
+        hiss = filt(rng.standard_normal(n), sos_bp(1500, 8000)) * np.minimum(1, t_axis(n) / 0.05) * env_exp(n, 0.45)
+        x = (2.4 * blast + 0.9 * pn + 0.7 * tr / (np.max(np.abs(tr)) + 1e-9) + 0.45 * ring / (np.max(np.abs(ring)) + 1e-9)
+             + 0.35 * debris / (np.max(np.abs(debris)) + 1e-9) + 0.012 * hiss / (np.std(hiss) + 1e-9))
+        save("damage", "hit_heavy_%d" % v, trim_tail(norm_peak(softclip(norm_peak(x, 1) * 1.5, 2.0), 0.9)))
+    for v in range(4):
+        rng = rng_for("ricochet_%d" % v)
+        n = int(0.6 * SR)
+        x = np.zeros(n)
+        x[: int(0.05 * SR)] += 0.8 * modal(int(0.05 * SR), rng, plate_modes(rng, 1200, 8, 0.012, 1.3))
+        w = whizz(rng, rng.uniform(0.3, 0.5), rng.uniform(3500, 5000), rng.uniform(900, 1600))
+        i = int(0.008 * SR)
+        x[i:i + len(w)] += 0.7 * w[: n - i]
+        save("damage", "ricochet_%d" % v, trim_tail(norm_peak(x, 0.7)))
+    for v in range(4):
+        rng = rng_for("bullet_crack_%d" % v)
+        n = int(0.4 * SR)
+        t = t_axis(n)
+        w = rng.uniform(0.00025, 0.0004)
+        nw = np.where(t < w, 1.0 - 2.0 * t / w, 0.0)
+        nw[0] = 0
+        x = 2.0 * nw + 0.25 * whizz(rng, 0.4, 5000, 2500)
+        x = decorrelated_reverb(x, rng, 0.15, 0.05, 500, 9000)[:n]
+        save("damage", "bullet_crack_%d" % v, trim_tail(norm_peak(x, 0.8)))
     for v in range(5):
         # Trzeszczenie konstrukcji pod przeciążeniem: tarcie stick-slip nitów
         # i wręg (szereg impulsów o zmiennym tempie przez rezonanse blach).
@@ -903,6 +1066,129 @@ def gen_mech() -> None:
         save("crew", "body_fall_%d" % v, trim_tail(norm_peak(x, 0.8)))
 
 
+# ================================================================ ZAŁOGA, INSTALACJE, OSTRZEŻENIA
+
+
+def gen_extra() -> None:
+    print("oddech, ostrzeżenia, instalacje, drżenie, broń (dodatki)")
+    # Oddech w masce A-14 przez regulator na żądanie (powyżej 10 000 ft):
+    # wdech = klik zaworu + syk przepływu tlenu, wydech = stłumiony oddech
+    # przez gumowe zawory maski (łopotanie). Cykl ~4 s, każdy trochę inny.
+    rng = rng_for("oxygen_breath")
+    cyc = []
+    for k in range(4):
+        tin = rng.uniform(1.1, 1.5)
+        tout = rng.uniform(1.4, 1.9)
+        gap = rng.uniform(0.4, 0.9)
+        n = int((tin + tout + gap) * SR)
+        t = t_axis(n)
+        x = np.zeros(n)
+        ni = int(tin * SR)
+        ti = t_axis(ni)
+        flow = np.sin(np.pi * ti / tin) ** 1.5
+        hiss = filt(rng.standard_normal(ni), sos_bp(1800, 7000)) * flow
+        hiss += 0.5 * filt(rng.standard_normal(ni), sos_bp(500, 1500)) * flow
+        x[:ni] += 0.5 * hiss
+        x[: int(0.02 * SR)] += 0.6 * click(rng, 2600, 0.004, 0.5, 0.02)
+        no = int(tout * SR)
+        to = t_axis(no)
+        ex = np.sin(np.pi * to / tout) ** 2
+        flap = 1 + 0.7 * np.sign(np.sin(2 * np.pi * rng.uniform(18, 28) * to)) * (to < 0.6 * tout)
+        br = filt(rng.standard_normal(no), sos_bp(250, 1600)) * ex * flap
+        x[ni:ni + no] += 0.55 * br
+        x[ni + no - int(0.03 * SR): ni + no] += 0.2 * click(rng, 1500, 0.006, 0.2, 0.03)
+        cyc.append(x)
+    x = np.concatenate(cyc)
+    x = filt_loop(x, sos_lp(9000))
+    save("crew", "oxygen_breath", norm_rms(x, -26.0), loop=True)
+    # Klakson ostrzegawczy podwozia (elektryczny brzęczyk z membraną ~300 Hz).
+    n = 2 * SR
+    t = t_axis(n)
+    f0 = 300.0
+    saw = sum(np.sin(2 * np.pi * f0 * h * t) / h ** 0.9 for h in range(1, 25))
+    mem = filt_loop(saw, sos_bp(700, 3500))
+    x = softclip(norm_peak(saw * 0.4 + mem, 1), 3.0)
+    save("mech", "gear_horn", norm_rms(x, -18.0), loop=True)
+    # Dzwonek alarmowy (skok/opuścić samolot): młoteczek ~18 Hz na czaszy.
+    rng = rng_for("alarm_bell")
+    n = 2 * SR
+    x = np.zeros(n)
+    for k in range(int(2 * 18)):
+        put_impulse(x, k / 18.0 + rng.normal(0, 0.0008), rng.uniform(0.85, 1.0))
+    bell = modal(int(0.5 * SR), rng, [(1180, 0.4, 1.0), (2830, 0.25, 0.6), (4950, 0.12, 0.4), (7300, 0.06, 0.25), (590, 0.3, 0.3)])
+    x = circ_conv(x, bell)
+    save("mech", "alarm_bell", norm_rms(x, -18.0), loop=True)
+    # Drżenie przy przeciągnięciu (buffeting): oderwany strumień uderza w
+    # usterzenie i kadłub, niskie dudnienie 4-20 Hz moduluje rumor konstrukcji.
+    rng = rng_for("buffet")
+    n = 6 * SR
+    mod = filt_loop(rng.standard_normal(n), sos_bp(4, 20))
+    mod = np.abs(mod) / np.std(mod)
+    x = periodic_noise(n, rng, lambda f: band(20, 400, 2)(f) * pink(f)) * mod
+    x += 0.4 * periodic_noise(n, rng, band(30, 90, 2)) * mod
+    save("damage", "buffet", norm_rms(x, -18.0), loop=True)
+    # Grzechot luźnego wyposażenia (pudełka amunicji, butle, sprzączki) w
+    # turbulencji: losowe drobne uderzenia o metal.
+    rng = rng_for("rattle")
+    n = 5 * SR
+    imp = np.zeros(n)
+    for k in range(400):
+        put_impulse(imp, rng.uniform(0, 5), rng.uniform(0.1, 1.0) ** 2)
+    rk = modal(int(0.04 * SR), rng, plate_modes(rng, 900, 8, 0.008, 1.5))
+    x = circ_conv(imp, rk) * (0.3 + np.abs(filt_loop(rng.standard_normal(n), sos_lp(3))) * 12)
+    save("damage", "rattle", norm_rms(x, -22.0), loop=True)
+    # Pompy i przetwornice instalacji: pompa paliwa (zanurzona, buczenie),
+    # pompa hydrauliczna (tłoczki), pompa chorągiewkowania (wysokie wycie),
+    # przetwornica 400 Hz (wirująca, ostre wycie).
+    dc_motor("pump_boost", 50.0, 10, 0.5)
+    rng = rng_for("pump_hydraulic")
+    n = 2 * SR
+    t = t_axis(n)
+    pist = np.zeros(n)
+    for k in range(int(2 * 7 * 25)):
+        put_impulse(pist, k / (7 * 25.0), 1.0)
+    pk = modal(int(0.02 * SR), rng, [(420, 0.006, 1.0), (1300, 0.003, 0.5)])
+    x = circ_conv(pist, pk) + 0.6 * sum(np.sin(2 * np.pi * 50 * h * t) / h for h in (1, 2, 3))
+    x += 0.3 * periodic_noise(n, rng, band(800, 5000))
+    save("mech", "pump_hydraulic", norm_rms(x, -20.0), loop=True)
+    dc_motor("pump_feather", 110.0, 14, 0.4)
+    rng = rng_for("inverter")
+    n = 2 * SR
+    t = t_axis(n)
+    x = sum(a * np.sin(2 * np.pi * 400 * h * t + rng.uniform(0, 6)) for h, a in ((1, 1.0), (2, 0.3), (3, 0.5), (5, 0.2)))
+    x += 0.4 * sum(np.sin(2 * np.pi * 200 * h * t) / h for h in (1, 2))
+    x += 0.2 * periodic_noise(n, rng, band(2000, 8000))
+    save("mech", "inverter", norm_rms(x, -22.0), loop=True)
+    # Taśma amunicyjna w rynnach podczas strzelania: grzechot ogniw i nabojów.
+    rng = rng_for("belt_rattle")
+    n = 2 * SR
+    imp = np.zeros(n)
+    for k in range(int(2 * 13 * 3)):
+        put_impulse(imp, k / 39.0 + rng.normal(0, 0.004), rng.uniform(0.3, 1.0))
+    bk = modal(int(0.03 * SR), rng, plate_modes(rng, 1600, 10, 0.006, 1.4))
+    x = circ_conv(imp, bk) + 0.2 * periodic_noise(n, rng, band(1500, 7000))
+    save("gun", "belt_rattle", norm_rms(x, -20.0), loop=True)
+    # Pusty zamek (koniec taśmy): suchy szczęk iglicy.
+    for v in range(2):
+        rng = rng_for("dry_fire_%d" % v)
+        save("gun", "dry_fire_%d" % v, trim_tail(norm_peak(click(rng, 1900, 0.012, 1.0, 0.12), 0.5)))
+    # Rakietnica M2 (rakiety sygnałowe przez otwór w dachu): huk, syk rakiety.
+    rng = rng_for("flare_pistol")
+    n = int(2.0 * SR)
+    t = t_axis(n)
+    x = 1.5 * friedlander(n, 0.0012, 1.5) + 0.5 * punch(n, rng, 140, 60, 0.05, 0.02)
+    fz = filt(rng.standard_normal(n), sos_bp(1500, 7000)) * np.where(t > 0.02, np.exp(-(t - 0.02) / 0.5), 0)
+    x += 0.35 * fz / (np.std(fz) + 1e-9) * 0.3
+    save("gun", "flare_pistol", trim_tail(norm_peak(softclip(norm_peak(x, 1), 1.6), 0.8)))
+    # Wyrzucanie folii Window: szelest papieru i aluminium, łopot w strumieniu.
+    rng = rng_for("chaff_drop")
+    n = int(1.5 * SR)
+    t = t_axis(n)
+    cr = crackle(n, rng, 1.2, 160, 2500)
+    x = cr / (np.max(np.abs(cr)) + 1e-9) * 0.6 + 0.5 * filt(rng.standard_normal(n), sos_bp(200, 3000)) * np.exp(-t / 0.5)
+    save("mech", "chaff_drop", trim_tail(norm_peak(x, 0.6)))
+
+
 # ================================================================ manifest
 
 
@@ -939,7 +1225,7 @@ def write_manifest() -> None:
 
 
 GROUPS = {"engine": gen_engine, "gun": gen_guns, "explosion": gen_explosions, "damage": gen_damage,
-          "wind": gen_wind, "mech": gen_mech}
+          "wind": gen_wind, "mech": gen_mech, "extra": gen_extra}
 
 if __name__ == "__main__":
     args = sys.argv[1:]

@@ -3,7 +3,8 @@
 ## (z temperatury na wysokości samolotu gracza), wariant wg odległości:
 ## bliski (ostry trzask, świst odłamków), średni (głuche "łup"), daleki
 ## (dudnienie). Odłamki bliskiego flaku (~700 m/s) bębnią o poszycie
-## PRZED hukiem, bo lecą szybciej niż dźwięk.
+## PRZED hukiem, bo lecą szybciej niż dźwięk. W kadłubie bliski wybuch
+## dodatkowo uderza w poszycie: dudnienie blach i podskakujące wyposażenie.
 ## Jeden na scenę, dziecko FxWorld (`WorldAudio.attach`).
 class_name WorldAudio
 extends Node3D
@@ -16,6 +17,8 @@ const MID_M: float = 450.0
 const REF_M: Dictionary = {&"near": 35.0, &"mid": 180.0, &"far": 900.0}
 const FRAGMENT_SPEED_MS: float = 700.0
 const FRAGMENT_RADIUS_M: float = 45.0
+## Do tej odległości [m] (skala 1) wybuch wstrząsa poszyciem.
+const HULL_SHOCK_M: float = 110.0
 
 var aircraft: AircraftNode
 var fx_world: FxWorld
@@ -43,7 +46,7 @@ static func attach(p_aircraft: AircraftNode) -> WorldAudio:
 
 
 func _ready() -> void:
-	for prefix: String in ["flak_near", "flak_mid", "flak_far", "bomb_far", "explosion_air", "shrapnel"]:
+	for prefix: String in ["flak_near", "flak_mid", "flak_far", "bomb_far", "explosion_air", "shrapnel", "hull_shock"]:
 		_streams[prefix] = AudioBank.randomizer(prefix, 1.07, 1.5)
 	for i: int in POOL:
 		var p: AudioStreamPlayer3D = AudioBank.player3d(self, _streams["flak_far"] as AudioStream, AudioBuses.EXTERIOR, 1.0)
@@ -93,6 +96,10 @@ func on_explosion(global_pos: Vector3, kind: StringName, scale: float) -> void:
 	var inside: bool = _listener_inside()
 	var bus: StringName = AudioBuses.INTERIOR if inside else AudioBuses.EXTERIOR
 	_pending.append([d / c, to_local(global_pos), prefix, gain, bus])
+	# Fala uderza w poszycie: kadłub dudni razem z hukiem (słyszany wprost, Cabin).
+	if inside and (kind == &"flak" or kind == &"air") and d < HULL_SHOCK_M * s:
+		var shock: float = clampf(1.2 * (1.0 - d / (HULL_SHOCK_M * s)) + 0.2, 0.2, 1.4)
+		_pending.append([d / c, to_local(_listener()), "hull_shock", shock, AudioBuses.CABIN])
 	if kind == &"flak" and d < FRAGMENT_RADIUS_M * s and inside:
 		var rattle: float = clampf(1.0 - d / (FRAGMENT_RADIUS_M * s), 0.2, 1.0)
 		_pending.append([d / FRAGMENT_SPEED_MS, to_local(_listener().lerp(global_pos, 0.02)), "shrapnel", rattle, AudioBuses.CABIN])

@@ -1,4 +1,9 @@
 {
+ "alarm_bell": {
+  "length": 2.0,
+  "loop": true,
+  "path": "res://assets/audio/mech/alarm_bell.ogg"
+ },
  "arc_buzz": {
   "length": 3.0,
   "loop": true,
@@ -24,6 +29,11 @@
   "loop": false,
   "path": "res://assets/audio/engine/backfire_3.ogg"
  },
+ "belt_rattle": {
+  "length": 2.0,
+  "loop": true,
+  "path": "res://assets/audio/gun/belt_rattle.ogg"
+ },
  "body_fall_0": {
   "length": 0.6143,
   "loop": false,
@@ -35,17 +45,17 @@
   "path": "res://assets/audio/crew/body_fall_1.ogg"
  },
  "bomb_far_0": {
-  "length": 6.6845,
+  "length": 5.3728,
   "loop": false,
   "path": "res://assets/audio/explosion/bomb_far_0.ogg"
  },
  "bomb_far_1": {
-  "length": 7.2183,
+  "length": 5.235,
   "loop": false,
   "path": "res://assets/audio/explosion/bomb_far_1.ogg"
  },
  "bomb_far_2": {
-  "length": 7.1237,
+  "length": 6.235,
   "loop": false,
   "path": "res://assets/audio/explosion/bomb_far_2.ogg"
  },
@@ -104,6 +114,31 @@
   "loop": false,
   "path": "res://assets/audio/gun/brass_5.ogg"
  },
+ "buffet": {
+  "length": 6.0,
+  "loop": true,
+  "path": "res://assets/audio/damage/buffet.ogg"
+ },
+ "bullet_crack_0": {
+  "length": 0.4,
+  "loop": false,
+  "path": "res://assets/audio/damage/bullet_crack_0.ogg"
+ },
+ "bullet_crack_1": {
+  "length": 0.4,
+  "loop": false,
+  "path": "res://assets/audio/damage/bullet_crack_1.ogg"
+ },
+ "bullet_crack_2": {
+  "length": 0.389,
+  "loop": false,
+  "path": "res://assets/audio/damage/bullet_crack_2.ogg"
+ },
+ "bullet_crack_3": {
+  "length": 0.4,
+  "loop": false,
+  "path": "res://assets/audio/damage/bullet_crack_3.ogg"
+ },
  "button_0": {
   "length": 0.0361,
   "loop": false,
@@ -118,6 +153,11 @@
   "length": 0.034,
   "loop": false,
   "path": "res://assets/audio/mech/button_2.ogg"
+ },
+ "chaff_drop": {
+  "length": 1.5,
+  "loop": false,
+  "path": "res://assets/audio/mech/chaff_drop.ogg"
  },
  "co2_burst": {
   "length": 2.5,
@@ -178,6 +218,16 @@
   "length": 0.5006,
   "loop": false,
   "path": "res://assets/audio/mech/door_stop.ogg"
+ },
+ "dry_fire_0": {
+  "length": 0.051,
+  "loop": false,
+  "path": "res://assets/audio/gun/dry_fire_0.ogg"
+ },
+ "dry_fire_1": {
+  "length": 0.0495,
+  "loop": false,
+  "path": "res://assets/audio/gun/dry_fire_1.ogg"
  },
  "dynamotor": {
   "length": 3.0,
@@ -296,14 +346,19 @@
   "rpm": 1000.0
  },
  "explosion_air_0": {
-  "length": 4.68,
+  "length": 6.8,
   "loop": false,
   "path": "res://assets/audio/explosion/explosion_air_0.ogg"
  },
  "explosion_air_1": {
-  "length": 4.68,
+  "length": 6.8,
   "loop": false,
   "path": "res://assets/audio/explosion/explosion_air_1.ogg"
+ },
+ "explosion_air_2": {
+  "length": 6.8,
+  "loop": false,
+  "path": "res://assets/audio/explosion/explosion_air_2.ogg"
  },
  "fire_crackle": {
   "length": 5.0,
@@ -316,69 +371,94 @@
   "path": "res://assets/audio/damage/fire_roar.ogg"
  },
  "flak_far_0": {
-  "length": 4.8,
+  "length": 3.8,
   "loop": false,
   "path": "res://assets/audio/explosion/flak_far_0.ogg"
  },
  "flak_far_1": {
-  "length": 4.8,
+  "length": 3.8,
   "loop": false,
   "path": "res://assets/audio/explosion/flak_far_1.ogg"
  },
  "flak_far_2": {
-  "length": 4.8,
+  "length": 3.8,
   "loop": false,
   "path": "res://assets/audio/explosion/flak_far_2.ogg"
  },
  "flak_far_3": {
-  "length": 4.8,
+  "length": 3.8,
   "loop": false,
   "path": "res://assets/audio/explosion/flak_far_3.ogg"
  },
+ "flak_far_4": {
+  "length": 3.8,
+  "loop": false,
+  "path": "res://assets/audio/explosion/flak_far_4.ogg"
+ },
  "flak_mid_0": {
-  "length": 4.2,
+  "length": 3.2,
   "loop": false,
   "path": "res://assets/audio/explosion/flak_mid_0.ogg"
  },
  "flak_mid_1": {
-  "length": 4.2,
+  "length": 3.2,
   "loop": false,
   "path": "res://assets/audio/explosion/flak_mid_1.ogg"
  },
  "flak_mid_2": {
-  "length": 4.2,
+  "length": 3.2,
   "loop": false,
   "path": "res://assets/audio/explosion/flak_mid_2.ogg"
  },
  "flak_mid_3": {
-  "length": 4.2,
+  "length": 3.2,
   "loop": false,
   "path": "res://assets/audio/explosion/flak_mid_3.ogg"
  },
+ "flak_mid_4": {
+  "length": 3.2,
+  "loop": false,
+  "path": "res://assets/audio/explosion/flak_mid_4.ogg"
+ },
  "flak_near_0": {
-  "length": 3.5889,
+  "length": 2.8,
   "loop": false,
   "path": "res://assets/audio/explosion/flak_near_0.ogg"
  },
  "flak_near_1": {
-  "length": 3.5972,
+  "length": 2.8,
   "loop": false,
   "path": "res://assets/audio/explosion/flak_near_1.ogg"
  },
  "flak_near_2": {
-  "length": 3.5942,
+  "length": 2.8,
   "loop": false,
   "path": "res://assets/audio/explosion/flak_near_2.ogg"
  },
  "flak_near_3": {
-  "length": 3.6,
+  "length": 2.8,
   "loop": false,
   "path": "res://assets/audio/explosion/flak_near_3.ogg"
+ },
+ "flak_near_4": {
+  "length": 2.8,
+  "loop": false,
+  "path": "res://assets/audio/explosion/flak_near_4.ogg"
  },
  "flap_motor": {
   "length": 2.0,
   "loop": true,
   "path": "res://assets/audio/mech/flap_motor.ogg"
+ },
+ "flare_pistol": {
+  "length": 2.0,
+  "loop": false,
+  "path": "res://assets/audio/gun/flare_pistol.ogg"
+ },
+ "gear_horn": {
+  "length": 2.0,
+  "loop": true,
+  "path": "res://assets/audio/mech/gear_horn.ogg"
  },
  "gear_lock": {
   "length": 0.446,
@@ -406,54 +486,124 @@
   "path": "res://assets/audio/damage/hiss_oxygen.ogg"
  },
  "hit_0": {
-  "length": 0.2266,
+  "length": 0.2199,
   "loop": false,
   "path": "res://assets/audio/damage/hit_0.ogg"
  },
  "hit_1": {
-  "length": 0.278,
+  "length": 0.302,
   "loop": false,
   "path": "res://assets/audio/damage/hit_1.ogg"
  },
  "hit_2": {
-  "length": 0.2397,
+  "length": 0.2622,
   "loop": false,
   "path": "res://assets/audio/damage/hit_2.ogg"
  },
  "hit_3": {
-  "length": 0.2308,
+  "length": 0.2282,
   "loop": false,
   "path": "res://assets/audio/damage/hit_3.ogg"
  },
  "hit_4": {
-  "length": 0.2409,
+  "length": 0.2526,
   "loop": false,
   "path": "res://assets/audio/damage/hit_4.ogg"
  },
  "hit_5": {
-  "length": 0.2421,
+  "length": 0.2646,
   "loop": false,
   "path": "res://assets/audio/damage/hit_5.ogg"
  },
+ "hit_6": {
+  "length": 0.2337,
+  "loop": false,
+  "path": "res://assets/audio/damage/hit_6.ogg"
+ },
+ "hit_7": {
+  "length": 0.2286,
+  "loop": false,
+  "path": "res://assets/audio/damage/hit_7.ogg"
+ },
  "hit_heavy_0": {
-  "length": 0.9541,
+  "length": 2.2,
   "loop": false,
   "path": "res://assets/audio/damage/hit_heavy_0.ogg"
  },
  "hit_heavy_1": {
-  "length": 1.0011,
+  "length": 2.2,
   "loop": false,
   "path": "res://assets/audio/damage/hit_heavy_1.ogg"
  },
  "hit_heavy_2": {
-  "length": 0.9921,
+  "length": 2.2,
   "loop": false,
   "path": "res://assets/audio/damage/hit_heavy_2.ogg"
+ },
+ "hit_heavy_3": {
+  "length": 2.2,
+  "loop": false,
+  "path": "res://assets/audio/damage/hit_heavy_3.ogg"
+ },
+ "hit_light_0": {
+  "length": 0.1357,
+  "loop": false,
+  "path": "res://assets/audio/damage/hit_light_0.ogg"
+ },
+ "hit_light_1": {
+  "length": 0.1252,
+  "loop": false,
+  "path": "res://assets/audio/damage/hit_light_1.ogg"
+ },
+ "hit_light_2": {
+  "length": 0.1125,
+  "loop": false,
+  "path": "res://assets/audio/damage/hit_light_2.ogg"
+ },
+ "hit_light_3": {
+  "length": 0.1154,
+  "loop": false,
+  "path": "res://assets/audio/damage/hit_light_3.ogg"
+ },
+ "hit_light_4": {
+  "length": 0.1351,
+  "loop": false,
+  "path": "res://assets/audio/damage/hit_light_4.ogg"
+ },
+ "hit_light_5": {
+  "length": 0.1206,
+  "loop": false,
+  "path": "res://assets/audio/damage/hit_light_5.ogg"
  },
  "hole_whistle": {
   "length": 6.0,
   "loop": true,
   "path": "res://assets/audio/wind/hole_whistle.ogg"
+ },
+ "hull_shock_0": {
+  "length": 0.6555,
+  "loop": false,
+  "path": "res://assets/audio/explosion/hull_shock_0.ogg"
+ },
+ "hull_shock_1": {
+  "length": 0.7941,
+  "loop": false,
+  "path": "res://assets/audio/explosion/hull_shock_1.ogg"
+ },
+ "hull_shock_2": {
+  "length": 0.6802,
+  "loop": false,
+  "path": "res://assets/audio/explosion/hull_shock_2.ogg"
+ },
+ "hull_shock_3": {
+  "length": 0.7004,
+  "loop": false,
+  "path": "res://assets/audio/explosion/hull_shock_3.ogg"
+ },
+ "inverter": {
+  "length": 2.0,
+  "loop": true,
+  "path": "res://assets/audio/mech/inverter.ogg"
  },
  "lever_friction": {
   "length": 2.0,
@@ -555,30 +705,80 @@
   "loop": false,
   "path": "res://assets/audio/gun/m2_int_4.ogg"
  },
+ "oxygen_breath": {
+  "length": 14.3373,
+  "loop": true,
+  "path": "res://assets/audio/crew/oxygen_breath.ogg"
+ },
+ "pump_boost": {
+  "length": 2.0,
+  "loop": true,
+  "path": "res://assets/audio/mech/pump_boost.ogg"
+ },
+ "pump_feather": {
+  "length": 2.0,
+  "loop": true,
+  "path": "res://assets/audio/mech/pump_feather.ogg"
+ },
+ "pump_hydraulic": {
+  "length": 2.0,
+  "loop": true,
+  "path": "res://assets/audio/mech/pump_hydraulic.ogg"
+ },
  "radio_static": {
   "length": 6.0,
   "loop": true,
   "path": "res://assets/audio/mech/radio_static.ogg"
  },
+ "rattle": {
+  "length": 5.0,
+  "loop": true,
+  "path": "res://assets/audio/damage/rattle.ogg"
+ },
+ "ricochet_0": {
+  "length": 0.4852,
+  "loop": false,
+  "path": "res://assets/audio/damage/ricochet_0.ogg"
+ },
+ "ricochet_1": {
+  "length": 0.324,
+  "loop": false,
+  "path": "res://assets/audio/damage/ricochet_1.ogg"
+ },
+ "ricochet_2": {
+  "length": 0.3387,
+  "loop": false,
+  "path": "res://assets/audio/damage/ricochet_2.ogg"
+ },
+ "ricochet_3": {
+  "length": 0.3746,
+  "loop": false,
+  "path": "res://assets/audio/damage/ricochet_3.ogg"
+ },
  "shrapnel_0": {
-  "length": 0.8215,
+  "length": 0.7175,
   "loop": false,
   "path": "res://assets/audio/explosion/shrapnel_0.ogg"
  },
  "shrapnel_1": {
-  "length": 0.7843,
+  "length": 0.6238,
   "loop": false,
   "path": "res://assets/audio/explosion/shrapnel_1.ogg"
  },
  "shrapnel_2": {
-  "length": 0.8284,
+  "length": 0.3648,
   "loop": false,
   "path": "res://assets/audio/explosion/shrapnel_2.ogg"
  },
  "shrapnel_3": {
-  "length": 0.5655,
+  "length": 0.405,
   "loop": false,
   "path": "res://assets/audio/explosion/shrapnel_3.ogg"
+ },
+ "shrapnel_4": {
+  "length": 0.3578,
+  "loop": false,
+  "path": "res://assets/audio/explosion/shrapnel_4.ogg"
  },
  "starter_mesh": {
   "length": 0.2212,

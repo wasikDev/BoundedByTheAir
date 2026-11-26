@@ -146,9 +146,15 @@ func test_close_flak_fragments_arrive_before_bang() -> void:
 	var wa: WorldAudio = _aircraft.audio.world
 	_aircraft.view_local = Vector3(0.0, 0.5, 2.0)
 	FxWorld.of(_aircraft).explosion.emit(_aircraft.global_position + Vector3(25.0, 0.0, 0.0), &"flak", 1.0)
-	assert_int(wa.pending_count()).is_equal(2)
-	var first: Array = wa._pending[1] if float(wa._pending[1][0]) < float(wa._pending[0][0]) else wa._pending[0]
+	# Huk, wstrząs poszycia i odłamki; odłamki pierwsze.
+	assert_int(wa.pending_count()).is_equal(3)
+	var first: Array = wa._pending[0]
+	for p: Array in wa._pending:
+		if float(p[0]) < float(first[0]):
+			first = p
 	assert_str(String(first[2])).is_equal("shrapnel")
+	var kinds: Array = wa._pending.map(func(p: Array) -> String: return String(p[2]))
+	assert_array(kinds).contains(["hull_shock", "flak_near"])
 
 
 func test_fire_and_leak_loops_follow_effects() -> void:
@@ -170,10 +176,63 @@ func test_fire_and_leak_loops_follow_effects() -> void:
 func test_hit_event_plays_at_hit_point() -> void:
 	var fx: AircraftFx = _aircraft.fx
 	fx.on_hit(Vector3(1.0, 0.3, 3.0), Vector3.RIGHT, 0.8)
+	_assert_one_hit_at(Vector3(1.0, 0.3, 3.0))
+
+
+func test_hit_kind_follows_severity_and_wing_hits_are_muffled_inside() -> void:
+	var c: CombatAudio = _aircraft.audio.combat
+	_aircraft.view_local = Vector3(0.0, 0.5, 4.0)
+	_run(DT)
+	c._play_hit(Vector3(0.9, 0.2, 2.0), 0.05)
+	var h: AudioStreamPlayer3D = c._hits[(c._hit_next + c._hits.size() - 1) % c._hits.size()]
+	assert_object(h.stream).is_same(c._streams["hit_light"])
+	assert_str(String(h.bus)).is_equal("Cabin")
+	c._play_hit(Vector3(8.0, 0.3, 0.0), 0.9)
+	var w: AudioStreamPlayer3D = c._hits[(c._hit_next + c._hits.size() - 1) % c._hits.size()]
+	assert_object(w.stream).is_same(c._streams["hit_heavy"])
+	assert_str(String(w.bus)).is_equal("Interior")
+
+
+func test_cabin_breathing_horn_and_system_motors() -> void:
+	var cab: CabinAudio = _aircraft.audio.cabin
+	_aircraft.view_local = Vector3(0.0, 0.5, -4.5)
+	# 7600 m: maska tlenowa.
+	_run(0.1)
+	assert_bool(cab.breath_playing()).is_true()
+	# Podwozie schowane, gaz cofnięty: klakson.
+	_aircraft.fm.gear.extension = 0.0
+	_aircraft.fm.controls.set_all_throttles(0.05)
+	_run(0.1)
+	assert_bool(cab.horn_playing()).is_true()
+	_aircraft.fm.controls.set_all_throttles(0.7)
+	_run(0.1)
+	assert_bool(cab.horn_playing()).is_false()
+	# Pompy paliwa, hydrauliki i chorągiewkowania, przetwornice z instalacji.
+	assert_int(cab.motor_count()).is_greater_equal(4)
+
+
+func test_flare_and_chaff_sound() -> void:
+	var fx: AircraftFx = _aircraft.fx
+	var before: int = _playing_in(_aircraft.audio.combat)
+	fx.sound_event.emit(&"flare", Vector3(0.0, 1.0, -3.0), 1.0)
+	fx.sound_event.emit(&"chaff", Vector3(0.0, -1.0, 3.0), 1.0)
+	assert_int(_playing_in(_aircraft.audio.combat)).is_equal(before + 2)
+
+
+func _playing_in(n: Node) -> int:
+	var k: int = 0
+	for p: Node in n.get_children():
+		var ap: AudioStreamPlayer3D = p as AudioStreamPlayer3D
+		if ap != null and ap.playing:
+			k += 1
+	return k
+
+
+func _assert_one_hit_at(pos: Vector3) -> void:
 	var playing: int = 0
 	for p: Node in _aircraft.audio.combat.get_children():
 		var ap: AudioStreamPlayer3D = p as AudioStreamPlayer3D
 		if ap != null and ap.playing:
 			playing += 1
-			assert_vector(ap.position).is_equal(Vector3(1.0, 0.3, 3.0))
+			assert_vector(ap.position).is_equal(pos)
 	assert_int(playing).is_equal(1)
