@@ -34,6 +34,11 @@ enum Style { SWEEP, WRAP, ATTITUDE, TURN, LAMP }
 @export var color: Color = Color(0.1, 0.9, 0.2)
 ## Własna obudowa (pierścień i śruby), gdy model kokpitu nie ma tu tarczy.
 @export var bezel: bool = false
+## Model przyrządu (GLB z kompletu detali R75: obudowa, tarcza z nadrukiem,
+## szkło i ruchome węzły "<id>__main_hand", "__short_hand", "__pointer",
+## "__bearing_pointer", "__compass_card", "__horizon_card"). Pusty = tarcza
+## rysowana z `labels`. Zakres min/max i kąty muszą odpowiadać nadrukowi.
+@export var model_path: String = ""
 
 
 func validate() -> PackedStringArray:

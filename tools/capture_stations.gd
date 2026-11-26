@@ -149,6 +149,20 @@ func _initialize() -> void:
 			_sit(&"bombardier", 0.0, -0.35)],
 		[1000, "43_waist_wall_head", func() -> void:
 			_stand(Vector3(0.4, 0.0, 6.0), -0.5, -1.2, 0.5)],
+		[1020, "44_panel_pilot", func() -> void:
+			_stand(Vector3(-0.45, 0.0, -3.05), -0.37, 0.0, -0.35)],
+		[1040, "45_panel_engines", func() -> void:
+			_stand(Vector3(0.45, 0.0, -3.05), -0.37, 0.0, -0.35)],
+		[1060, "46_nav_panel_close", func() -> void:
+			_stand(Vector3(-0.3, 0.0, -4.85), -0.78, 1.57, -0.45)],
+		[1080, "47_engineer_close", func() -> void:
+			_stand(Vector3(0.35, 0.0, -1.8), -0.6, -1.57, -0.2)],
+		[1100, "48_nav_table", func() -> void:
+			_stand(Vector3(-0.25, 0.0, -4.25), -0.78, 1.4, -0.9)],
+		[1120, "49_radio_table", func() -> void:
+			_stand(Vector3(-0.55, 0.0, 2.15), -0.62, PI, -0.7)],
+		[1140, "50_waist_intercom", func() -> void:
+			_stand(Vector3(0.2, 0.0, 6.0), -0.5, -1.4, -0.05)],
 	]
 	var only: PackedStringArray = OS.get_cmdline_user_args()
 	if not only.is_empty():

@@ -79,9 +79,20 @@ zastępuje proceduralne poszycie, grodzie i bryły z sekcji „Wnętrze wg zdję
   z wężem, skrzynki interkomu, spadochrony, linki sterowe pod sufitem,
   wiązki kabli z puszkami połączeniowymi na burtach, rura tlenowa nisko
   wzdłuż burt (radio–ogon) z odgałęzieniami do regulatorów, przewody
-  w komorze bombowej, skrzynki amunicji w ogonie i roboczy panel
-  mechanika (przelewanie paliwa) za fotelem drugiego pilota (HIST-TODO:
-  układ wg zdjęć). Stawiane promieniem na poszyciu R75, tylko grafika.
+  w komorze bombowej, skrzynki amunicji w ogonie, panel mechanika za
+  fotelem drugiego pilota, celownik Norden w nosie. Stawiane promieniem na
+  poszyciu R75, tylko grafika.
+- **Komplet detali R75** (paczka użytkownika `B17F_Detale_wnetrza_R75`,
+  modele w `assets/models/b17g/details/kit/`): przyrządy tablicy pilotów,
+  nawigatora i mechanika to modele z kompletu (`InstrumentData.model_path`)
+  z żywymi wskazówkami (`Cockpit._build_model_instrument`); nadruk tarczy
+  wyznacza zakres w `tools/gen_cockpit.py`. Skrzynki interkomu ze
+  słuchawkami na wieszakach, bezpieczniki i skrzynka rozdzielcza pod
+  panelem mechanika, panel oświetlenia, przyrządy nawigatora na stole,
+  słuchawki i mikrofon u radiooperatora: `kit()` w
+  `tools/build_interior_details.py` (siatki łączone wg materiału).
+  Wkłady do tablicy R58 z paczki (`R75_wklady`) nie są użyte: w grze
+  tablicę pilotów daje model kokpitu, tarcze R58 są schowane.
 - **Strzelanie**: LPM (kursor złapany), efekty luf (`GunFx`: błysk, dym,
   łuski, pociski ze smugaczami) na wylotach każdej broni.
 - **Właz w dachu radia** (B-17F): wycięcie poszycia (`hatch_cut` w
