@@ -20,6 +20,8 @@ var values: Dictionary = {}
 var events: Array[Dictionary] = []
 
 var _nets: Dictionary = {}
+## Ogień w strefach (S7).
+var fire: FireZones
 
 
 func _init(p_data: SystemsData) -> void:
@@ -39,6 +41,7 @@ func _init(p_data: SystemsData) -> void:
 		for alt: String in s.alternatives:
 			sensor.alternatives.append(element(StringName(alt)))
 		sensors.append(sensor)
+	fire = FireZones.new(self)
 
 
 const SENSOR_DT: float = 1.0 / 30.0
@@ -53,6 +56,7 @@ func step(dt: float) -> void:
 		if not net.events.is_empty():
 			events.append_array(net.events)
 			net.events.clear()
+	fire.step(dt)
 	# Czujniki 30 Hz (wskazówki i tak mają bezwładność).
 	_sensor_accum += dt
 	if _sensor_accum + 1e-9 >= SENSOR_DT:

@@ -46,6 +46,13 @@ func setup(p_aircraft: AircraftNode, p_owner: AircraftAudio) -> void:
 	_streams["brass"] = AudioBank.randomizer("brass", 1.1, 4.0)
 	for prefix: String in ["hit_light", "hit", "hit_heavy", "ricochet", "bullet_crack", "dry_fire"]:
 		_streams[prefix] = AudioBank.randomizer(prefix, 1.08, 2.0)
+	# Paczka GPT 2: lekkie i ciężkie trafienie z paczki, do tego rozdarcie
+	# blachy, puszczające nity i gięcie panelu przy ciężkich.
+	_streams["hit_light"] = AudioBank.randomizer(AudioBank.pick("dmg_ping", "hit_light"), 1.08, 2.0)
+	_streams["hit_heavy"] = AudioBank.randomizer(AudioBank.pick("dmg_heavy", "hit_heavy"), 1.06, 2.0)
+	for k: String in ["tear", "rivets", "bend"]:
+		if AudioManifest.SOUNDS.has(StringName("ext_dmg_%s_0" % k)):
+			_streams[k] = AudioBank.randomizer("ext_dmg_" + k, 1.05, 2.0)
 	for w: CrewWeapon in aircraft.guns:
 		var muzzles: Array[Node3D] = w.muzzle_nodes()
 		var at: Node3D = muzzles[0] if not muzzles.is_empty() else w as Node3D
@@ -262,6 +269,21 @@ func _play_hit(local_pos: Vector3, severity: float) -> void:
 		var extra: String = "ricochet" if _rng.randf() < 0.5 else "bullet_crack"
 		var off: Vector3 = Vector3(_rng.randf_range(-0.6, 0.6), _rng.randf_range(-0.4, 0.6), _rng.randf_range(-1.5, 1.5))
 		_play_at(_next_hit(), _streams[extra] as AudioStream, local_pos + off, -3.0)
+	# Uszkodzenie poszycia: ciężkie trafienie rozdziera blachę (i zostawia
+	# wyrwę ze świstem powietrza), średnie czasem gnie panel albo zrywa nity.
+	var dmg: String = ""
+	if severity > 0.6:
+		dmg = "tear" if _rng.randf() < 0.6 else "rivets"
+	elif severity > 0.3 and _rng.randf() < 0.35:
+		dmg = "bend" if _rng.randf() < 0.5 else "rivets"
+	if dmg != "" and _streams.has(dmg):
+		var d: AudioStreamPlayer3D = _next_hit()
+		_play_at(d, _streams[dmg] as AudioStream, local_pos, linear_to_db(clampf(0.4 + severity * 0.6, 0.3, 1.0)))
+		d.bus = h.bus
+		if h.bus == AudioBuses.INTERIOR:
+			d.volume_db -= AudioBuses.INTERIOR_DB * 0.7
+	if in_hull and severity > 0.3:
+		owner_audio.add_breach(local_pos, severity)
 
 
 ## Pocisk przelatujący blisko (bez trafienia): trzask fali naddźwiękowej.

@@ -109,10 +109,34 @@ static func apply_exterior_cutaway(model: Node, cabin: bool = true) -> void:
 				sm.set_shader_parameter("albedo", b.albedo_color)
 				sm.set_shader_parameter("metallic", b.metallic)
 				sm.set_shader_parameter("roughness", b.roughness)
+				_user_material(sm, b)
 			# Śmigła (węzły prop_*): czarne łopaty z żółtymi końcówkami.
 			if _under_propeller(mi, model):
 				sm.set_shader_parameter("paint_scheme", 2)
 			mi.set_surface_override_material(s, sm)
+
+
+## Materiały modelu użytkownika (R76: skrzydła, gondole, usterzenie, po
+## nazwach materiałów): poszycie malowane jak kadłub R75 (b17f_paint OD/NG,
+## bez rysowanych styków blach, bo model ma własne listwy), listwy i pokrywy
+## ciemniej; reszta (okucia, silniki, śmigła, opony, światła) w kolorach autora
+## przestrojonych jak FuselageModel._tame_materials (sRGB -> liniowe, mniej
+## metalu, matowiej). Model AI bez nazw materiałów zostaje bez zmian.
+const USER_PAINT_TONE: Dictionary = {"Kamuflaz": 1.0, "Dol": 1.0, "Panel": 0.92, "Listwa": 0.72}
+
+
+static func _user_material(sm: ShaderMaterial, b: BaseMaterial3D) -> void:
+	var nm: String = String(b.resource_name)
+	if nm == "":
+		return
+	sm.set_shader_parameter("paint_seams", 0.0)
+	if USER_PAINT_TONE.has(nm):
+		sm.set_shader_parameter("paint_tone", USER_PAINT_TONE[nm])
+		return
+	sm.set_shader_parameter("paint_scheme", 0)
+	sm.set_shader_parameter("albedo", b.albedo_color.srgb_to_linear())
+	sm.set_shader_parameter("metallic", minf(b.metallic, 0.5) * 0.7)
+	sm.set_shader_parameter("roughness", maxf(b.roughness, 0.5))
 
 
 static func _under_propeller(n: Node, model: Node) -> bool:

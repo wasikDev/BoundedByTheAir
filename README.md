@@ -50,6 +50,26 @@ zastępuje proceduralne poszycie, grodzie i bryły z sekcji „Wnętrze wg zdję
 - HIST-TODO: komora bombowa R75 ma 2,77 m między grodziami, a dwie bomby
   500 lb jedna za drugą potrzebują ok. 3,1 m: bomby skrócone do 0,85.
 
+### Skrzydła, gondole i usterzenie (model użytkownika, B-17F R76)
+
+Paczka R76 (wspólny początek sceny z R75) zastępuje skrzydła, silniki i usterzenie modelu AI.
+`tools/import_r76_exterior.py KATALOG_PACZKI assets/models/b17g/exterior` robi dwa pliki:
+`b17f_wings_r76.glb` (skrzydła z klapami i lotkami, 4 gondole ze śmigłami `Smiglo_1..4`) i
+`b17f_tail_r76.glb` (usterzenie, obecnie z paczki R80: `Usterzenie_R80.glb`). Scena `b17f_exterior_r76.tscn` składa oba (to `exterior_model`
+w danych). Nowe usterzenie: `python3 tools/import_r76_exterior.py --tail Usterzenie.glb assets/models/b17g/exterior`,
+reszta bez zmian.
+
+- Narzędzie zmienia tylko JSON glTF: przesunięcie jak kadłub (0, -1, -4,95), węzły zawiasów
+  `Zawias_<Lotka|Klapa|Ster_wysokosci>_<L|P>` i `Zawias_Ster_kierunku` (oś zawiasu z przekrojów siatki,
+  lokalne X wzdłuż zawiasu) oraz puste węzły `FX_<id>` (osłony, spód gondoli, turbosprężarki, zbiorniki,
+  końcówki skrzydeł, statecznik) z bryły.
+- `ExteriorControls` (nodes/aircraft) obraca zawiasy wg `FlightModel.panel_deflection` (rzeczywiste
+  wychylenie z uszkodzeniami). Import bez LOD i kompresji siatek, tekstury pominięte.
+- Materiały: poszycie (Kamuflaz/Dol/Panel/Listwa) malowane jak kadłub R75 (`b17f_paint`, OD41/NG43,
+  bez rysowanych styków: model ma listwy), reszta w kolorach autora strojonych jak `_tame_materials`.
+- Osie silników FDM = piasty R76 (`gen_m1_data.py`), poszycie do trafień w obrysie R76 (`gen_airframe_data.py`).
+- Zrzuty: `tools/capture_r76.gd` (Forward+ przez lavapipe, patrz nagłówek).
+
 ### Przejścia i stanowiska strzelców
 
 - **Celownik**: krzyżyk zawsze dokładnie na środku ekranu (tam działa
@@ -89,8 +109,10 @@ zastępuje proceduralne poszycie, grodzie i bryły z sekcji „Wnętrze wg zdję
   wiązki kabli z puszkami połączeniowymi na burtach, rura tlenowa nisko
   wzdłuż burt (radio–ogon) z odgałęzieniami do regulatorów, przewody
   w komorze bombowej, skrzynki amunicji w ogonie, panel mechanika za
-  fotelem drugiego pilota (wzór: panel mechanika B-29, zdjęcie użytkownika;
-  B-17F takiego stanowiska nie miał), celownik Norden w nosie. Stawiane promieniem na
+  fotelem drugiego pilota przed wręgami kokpitu i butlami tlenu (wzór: panel
+  mechanika B-29, zdjęcie użytkownika; B-17F takiego stanowiska nie miał).
+  Celownik Norden to model z paczki użytkownika `B17F_R75_Norden`
+  (`FuselageModel.NORDEN_NODE`, statyczny, widoczny też z zewnątrz). Stawiane promieniem na
   poszyciu R75, tylko grafika.
 - **Komplet detali R75** (paczka użytkownika `B17F_Detale_wnetrza_R75`,
   modele w `assets/models/b17g/details/kit/`): przyrządy tablicy pilotów,
@@ -148,10 +170,20 @@ w projekcie):
   tafli, bombardier z celownikiem Norden i sterowaniem wieżyczki podbródkowej,
   nawigator ze stołem i mapą, karabiny policzkowe. Wejście włazem z pokładu
   za fotelami pilotów (F; lewo nawigator, prawo bombardier).
-- **Ogon**: strzelec ogonowy na klęczkach, podwójne .50 z celownikiem
-  pierścieniowym, skrzynki i prowadnice amunicji, obudowa kółka ogonowego.
+- **Ogon**: komora strzelca z blachy z paczki użytkownika `B17F_R80_Ogon`
+  (kadłub `b17f_fuselage.glb` z pełnego `B17F_R80.glb` przez `tools/import_fuselage.py`,
+  bez `Platowiec_R75`; `FuselageModel.STINGER_NODE`: burty i dach malowane jak poszycie,
+  dwa okna na burtę, okienko w tylnej blasze, siodło, klęczniki, płyta z podparciem
+  piersi; atrapy luf usunięte).
+  Podwójne .50 AN/M2 wychodzą przez płócienny fartuch, strzelec patrzy nad
+  płytą przez tylne okienko (`InteriorData.gun_eyes`).
   Wejście przez drzwi w tylnej grodzi części burtowej (F).
-- Stanowisko tylko się zajmuje (F: usiądź). Przyciski, przełączniki, dźwignie,
+- Stanowisko tylko się zajmuje (F: usiądź). Zasięg ręki 1,9 m od oka
+  z małą tolerancją celownika (`Cockpit.PICK_REACH_M`, `PICK_CONE`); element
+  pod celownikiem wygrywa z fotelem. Mechanik ma stołek przy panelu
+  (stanowisko `engineer`); jego zawory paliwa, generatory, pompy, selektor
+  wskaźnika paliwa i dźwignie klap osłon działają na instalacje
+  (`tools/eng_panel_layout.py` CONTROLS). Przyciski, przełączniki, dźwignie,
   radiostacja i komora bombowa działają celownikiem także na stojąco obok.
   Fotel pilota wiąże stery, stanowisko bojowe swoją broń i napęd wieżyczki.
 - Podpowiedź „F: usiądź: …” na środku ekranu przy stanowisku; po
@@ -376,8 +408,17 @@ AN 01-20EG-1); brak oświetlenia nocnego i przyrządów nawigatora.
 6. Usiądź na fotelu pilota (**F** przy fotelu), wyłącz autopilot (**Z**)
    i leć: W/S drążek, A/D lotki, Q/E pedały, PgUp/PgDn gaz. Pełny drążek do
    siebie bez gazu = przeciągnięcie; z pełnym pedałem = przewrót przez skrzydło.
-7. **F2**: widok z zewnątrz: kadłub R75 ze skrzydłami modelu zewnętrznego, śmigła kręcą się
+7. **H**: karta pomocy stanowiska, przy którym stoisz albo siedzisz (klawisze,
+   przełączniki, zegary, krótkie listy kontrolne); ← → przełączają karty,
+   Esc/H zamykają. Przy każdym stanowisku stoi też notatnik (podkładka):
+   LPM celownikiem otwiera tę samą kartę. Teksty: `nodes/help/station_help.gd`.
+8. **F2**: widok z zewnątrz: kadłub R75 ze skrzydłami modelu zewnętrznego, śmigła kręcą się
    zależnie od przepustnicy; wnętrze jest wtedy ukryte.
+8. **Swobodne rozglądanie**: trzymaj **Alt** (albo środkowy przycisk myszy)
+   i ruszaj myszą: obraca się sama głowa (do 150° w bok, 75° w górę,
+   80° w dół, z lekkim wychyleniem w stronę wzroku). Stery, broń i kierunek
+   ciała zostają na miejscu; przy karabinie lufy celują dalej tam, gdzie
+   przed rozglądaniem. Po puszczeniu wzrok wraca na wprost (na celownik).
 
 ## Uruchomienie
 

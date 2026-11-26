@@ -7,6 +7,10 @@
 ## "przyspieszonej taśmy", bo przesunięcie nie przekracza ~20%).
 ## Dodatkowo: obracanie rozrusznikiem, wiatrakowanie bez zapłonu, wycie
 ## turbosprężarki, rozrusznik inercyjny, zapalenie, strzały w kolektorze.
+## Paczka GPT 2 (gpt_b17f_02), gdy jest: nierówna praca, przerywanie
+## i dogasanie chorego silnika (pary zewn./kabina z tą samą pozycją
+## odtwarzania, przenikanie ~0,3 s), kaszel przy wypadnięciu zapłonu
+## i spadek obrotów przy zgaśnięciu w locie.
 class_name EngineAudio
 extends Node3D
 
@@ -38,6 +42,13 @@ var _was_mesh: bool = false
 var _misfire_t: float = 0.0
 var _misfire_gate: float = 1.0
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+## Słuchacz w kadłubie (ustawia AircraftAudio): wybór perspektywy par.
+var inside: bool = false
+## Stany chorego silnika: [nazwa, odtwarzacz zewn., odtwarzacz kabina, waga 0..1].
+var _sick: Array = []
+var _rough: float = 0.0
+var _has_cough: bool = false
+var _has_stop: bool = false
 
 
 func setup(p_engine: Powerplant, p_index: int, exhaust_local: Vector3, turbo_local: Vector3) -> void:
@@ -58,6 +69,16 @@ func setup(p_engine: Powerplant, p_index: int, exhaust_local: Vector3, turbo_loc
 	_oneshot = _player(&"engine_catch_0", exhaust_local, bus)
 	_oneshot.max_polyphony = 3
 	_was_running = engine.running
+	for st: String in ["rough", "cutting", "dying"]:
+		var ide: StringName = StringName("ext_eng_%s_ext" % st)
+		var idc: StringName = StringName("ext_eng_%s_cab" % st)
+		if AudioManifest.SOUNDS.has(ide) and AudioManifest.SOUNDS.has(idc):
+			var pe: AudioStreamPlayer3D = _player(ide, exhaust_local, bus)
+			var pc: AudioStreamPlayer3D = _player(idc, exhaust_local, AudioBuses.CABIN)
+			pc.unit_size = 10.0
+			_sick.append([st, pe, pc, 0.0])
+	_has_cough = AudioManifest.SOUNDS.has(&"ext_eng_cough_0")
+	_has_stop = AudioManifest.SOUNDS.has(&"ext_eng_stop_0")
 
 
 func _player(id: StringName, pos: Vector3, p_bus: StringName) -> AudioStreamPlayer3D:
@@ -79,6 +100,7 @@ func update(dt: float) -> void:
 	var map_load: float = clampf((e.map_inhg - MAP_COAST) / (MAP_LOAD - MAP_COAST), 0.0, 1.0)
 	_load = lerpf(_load, map_load, 1.0 - exp(-6.0 * dt))
 	var comb: float = _combustion * _misfire_gate
+	_update_sick(dt, rpm)
 	# Ogólna głośność: rośnie z obrotami i mocą (jak poziom ciśnienia akustycznego).
 	var level: float = pow(clampf(rpm / 2300.0, 0.0, 1.2), 0.8) * lerpf(0.6, 1.0, _load)
 	_mix_layers(rpm, comb * level)
@@ -99,8 +121,11 @@ func update(dt: float) -> void:
 	_was_mesh = e.starter_mesh
 	if e.running and not _was_running:
 		_play_oneshot(StringName("engine_catch_%d" % _rng.randi_range(0, 2)), 0.0)
-	elif not e.running and _was_running and rpm > 400.0 and _rng.randf() < 0.6:
-		_play_oneshot(StringName("backfire_%d" % _rng.randi_range(0, 3)), -2.0)
+	elif not e.running and _was_running and rpm > 400.0:
+		if _has_stop:
+			_play_oneshot(StringName("ext_eng_stop_%d" % _rng.randi_range(0, AudioBank.variant_ids("ext_eng_stop").size() - 1)), -2.0)
+		elif _rng.randf() < 0.6:
+			_play_oneshot(StringName("backfire_%d" % _rng.randi_range(0, 3)), -2.0)
 	_was_running = e.running
 	# Spaliny przez turbinę (upust zamknięty) brzmią głucho; uszkodzony
 	# silnik ma ostrzejszy, "rozbity" dźwięk (pełne pasmo).
@@ -151,15 +176,65 @@ func _update_misfire(dt: float, e: Powerplant) -> void:
 	var rough: float = 0.0
 	if e.running:
 		rough = maxf(clampf((0.9 - e.fuel_supply) * 2.0, 0.0, 1.0), clampf((0.7 - e.engine_health) * 1.6, 0.0, 1.0))
+	_rough = rough
 	_misfire_t -= dt
 	if _misfire_t <= 0.0:
 		_misfire_t = _rng.randf_range(0.08, 0.5)
 		var miss: bool = rough > 0.0 and _rng.randf() < rough * 0.7
 		_misfire_gate = _rng.randf_range(0.05, 0.45) if miss else 1.0
 		if miss and _rng.randf() < 0.35:
-			_play_oneshot(StringName("backfire_%d" % _rng.randi_range(0, 3)), -6.0)
+			if _has_cough and _rng.randf() < 0.7:
+				_play_oneshot(StringName("ext_eng_cough_%d" % _rng.randi_range(0, AudioBank.variant_ids("ext_eng_cough").size() - 1)), -4.0)
+			else:
+				_play_oneshot(StringName("backfire_%d" % _rng.randi_range(0, 3)), -6.0)
 	elif _misfire_gate < 1.0:
 		_misfire_gate = move_toward(_misfire_gate, 1.0, dt * 3.0)
+
+
+## Chory silnik: wagi stanów z nasilenia przerw (nierówna praca -> przerywanie
+## -> dogasanie), przenikane w ~0,3 s. Obie perspektywy grają razem od tej
+## samej pozycji, słychać tę właściwą dla słuchacza.
+func _update_sick(dt: float, rpm: float) -> void:
+	if _sick.is_empty():
+		return
+	var want: Dictionary = {"rough": 0.0, "cutting": 0.0, "dying": 0.0}
+	if _rough > 0.02:
+		if _rough < 0.4:
+			want["rough"] = 1.0
+		elif _rough < 0.75:
+			want["rough"] = clampf((0.55 - _rough) / 0.15, 0.0, 1.0)
+			want["cutting"] = 1.0 - float(want["rough"])
+		else:
+			want["cutting"] = clampf((0.9 - _rough) / 0.15, 0.0, 1.0)
+			want["dying"] = 1.0 - float(want["cutting"])
+	var level: float = pow(clampf(rpm / 2300.0, 0.0, 1.2), 0.8) * clampf(rpm / 500.0, 0.0, 1.0) * clampf(_rough * 3.0, 0.0, 1.0)
+	var pitch: float = clampf(rpm / 1900.0, 0.6, 1.3)
+	for s: Array in _sick:
+		s[3] = move_toward(float(s[3]), float(want[s[0]]), dt / 0.3)
+		var g: float = float(s[3]) * level * 0.9
+		var pe: AudioStreamPlayer3D = s[1] as AudioStreamPlayer3D
+		var pc: AudioStreamPlayer3D = s[2] as AudioStreamPlayer3D
+		if g < 0.003:
+			if pe.playing:
+				pe.stop()
+				pc.stop()
+			continue
+		if not pe.playing:
+			var at: float = _rng.randf() * pe.stream.get_length() * 0.9
+			pe.play(at)
+			pc.play(at)
+		pe.volume_db = linear_to_db(maxf(g if not inside else g * 0.15, 1e-4))
+		pc.volume_db = linear_to_db(maxf(g if inside else 0.0, 1e-4))
+		pe.pitch_scale = pitch
+		pc.pitch_scale = pitch
+
+
+## Waga stanu chorego silnika ("rough", "cutting", "dying"), do testów.
+func sick_weight(state: String) -> float:
+	for s: Array in _sick:
+		if s[0] == state:
+			return float(s[3])
+	return 0.0
 
 
 func _play_oneshot(id: StringName, db: float) -> void:

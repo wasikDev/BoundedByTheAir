@@ -52,6 +52,8 @@ func test_oil_leak_stops_at_feather_reserve_engine_loses_pressure_but_can_feathe
 	throttle(fm, 0.6)
 	run(fm, 5.0, 75.0)
 	var net: FluidNetwork = fm.systems.fluid(&"oil_2")
+	# Sam olej, bez pożaru gondoli (ogień od wycieku: test_b17_fire).
+	fm.systems.fire.enabled = false
 	# Przestrzelona chłodnica: olej wraca za burtę, zbiornik pustoszeje do rury ssącej.
 	fm.systems.inject_fault(&"oil_2/cooler", SystemFault.make(SystemFault.Kind.LEAK, 150.0))
 	var e: Powerplant = fm.engines[1]

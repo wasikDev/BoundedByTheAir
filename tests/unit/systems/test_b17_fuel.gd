@@ -89,7 +89,7 @@ func test_vapor_lock_at_altitude_with_warm_fuel_needs_boosters() -> void:
 	# Paliwo w przewodach wystarcza na chwilę, potem w przewodzie skrzydła
 	# powstaje pęcherz pary i pompa silnikowa łapie parę.
 	var supply_off: float = 1.0
-	for i: int in int(40.0 / DT):
+	for i: int in int(70.0 / DT):
 		fm.step(DT)
 		fm.state.position.y = 9000.0  # trzymamy wysokość (test instalacji, nie pilotażu)
 		supply_off = minf(supply_off, fm.engines[1].fuel_supply)

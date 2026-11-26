@@ -3635,7 +3635,11 @@ control_defaults = {
 "oxy/tail/mask": 1,
 "oxy/tail/automix": 1,
 "oxy/tail/emergency": 0,
-"oxy/tail/refill": 0
+"oxy/tail/refill": 0,
+"fire/co2_1": 0,
+"fire/co2_2": 0,
+"fire/co2_3": 0,
+"fire/co2_4": 0
 }
 roles = {
 "gear_motor": "elec/gear_motor",

@@ -116,7 +116,7 @@ func _fire_one(cv: Vector3) -> void:
 	var v: Vector3 = RoundBallistics.launch_velocity(round_type, dir, cv)
 	var tracer: bool = round_type.tracer_every <= 1 or rounds_fired % round_type.tracer_every == 0
 	if pool != null:
-		pool.fire(global_position, v, round_type, tracer)
+		pool.fire(global_position, v, round_type, tracer, cv)
 	rounds_fired += 1
 	if rounds_left > 0:
 		rounds_left -= 1

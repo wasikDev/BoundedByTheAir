@@ -1,0 +1,74 @@
+﻿plik,sekundy,kanaly,tryb,szczyt_dBFS,opis
+Flak/zewn_bliski_01.wav,1.96908,1,one_shot,-1.83,Flak / na zewnątrz / bliski
+Flak/kabina_bliski_01.wav,1.96908,1,one_shot,-6.59,Flak / w kabinie / bliski
+Flak/zewn_bliski_02.wav,2.67402,1,one_shot,-1.83,Flak / na zewnątrz / bliski
+Flak/kabina_bliski_02.wav,2.67402,1,one_shot,-6.8,Flak / w kabinie / bliski
+Flak/zewn_bliski_03.wav,2.59858,1,one_shot,-1.83,Flak / na zewnątrz / bliski
+Flak/kabina_bliski_03.wav,2.59858,1,one_shot,-8.47,Flak / w kabinie / bliski
+Flak/zewn_bliski_04.wav,2.53421,1,one_shot,-1.83,Flak / na zewnątrz / bliski
+Flak/kabina_bliski_04.wav,2.53421,1,one_shot,-5.58,Flak / w kabinie / bliski
+Flak/zewn_bliski_05.wav,2.63479,1,one_shot,-1.83,Flak / na zewnątrz / bliski
+Flak/kabina_bliski_05.wav,2.63479,1,one_shot,-6.61,Flak / w kabinie / bliski
+Flak/zewn_bliski_06.wav,2.41671,1,one_shot,-1.83,Flak / na zewnątrz / bliski
+Flak/kabina_bliski_06.wav,2.41671,1,one_shot,-6.35,Flak / w kabinie / bliski
+Flak/zewn_daleki_01.wav,3.56771,1,one_shot,-7.13,Flak / na zewnątrz / daleki
+Flak/kabina_daleki_01.wav,3.56771,1,one_shot,-8.98,Flak / w kabinie / daleki
+Flak/zewn_daleki_02.wav,4.23854,1,one_shot,-7.13,Flak / na zewnątrz / daleki
+Flak/kabina_daleki_02.wav,4.23854,1,one_shot,-10.34,Flak / w kabinie / daleki
+Flak/zewn_daleki_03.wav,4.36208,1,one_shot,-7.13,Flak / na zewnątrz / daleki
+Flak/kabina_daleki_03.wav,4.36208,1,one_shot,-9.81,Flak / w kabinie / daleki
+Flak/zewn_daleki_04.wav,3.81742,1,one_shot,-7.13,Flak / na zewnątrz / daleki
+Flak/kabina_daleki_04.wav,3.81742,1,one_shot,-9.84,Flak / w kabinie / daleki
+Flak/zewn_daleki_05.wav,3.40404,1,one_shot,-7.13,Flak / na zewnątrz / daleki
+Flak/kabina_daleki_05.wav,3.40404,1,one_shot,-10.43,Flak / w kabinie / daleki
+Flak/zewn_daleki_06.wav,3.85306,1,one_shot,-7.13,Flak / na zewnątrz / daleki
+Flak/kabina_daleki_06.wav,3.85306,1,one_shot,-10.07,Flak / w kabinie / daleki
+Uszkodzenia/lekki_ping_01.wav,0.77896,1,one_shot,-7.1,lekki_ping
+Uszkodzenia/lekki_ping_02.wav,0.79754,1,one_shot,-7.4,lekki_ping
+Uszkodzenia/lekki_ping_03.wav,0.80185,1,one_shot,-8.12,lekki_ping
+Uszkodzenia/lekki_ping_04.wav,0.78902,1,one_shot,-8.06,lekki_ping
+Uszkodzenia/ciezki_lomot_01.wav,1.37338,1,one_shot,-4.63,ciezki_lomot
+Uszkodzenia/ciezki_lomot_02.wav,1.31867,1,one_shot,-3.77,ciezki_lomot
+Uszkodzenia/ciezki_lomot_03.wav,1.25081,1,one_shot,-4.11,ciezki_lomot
+Uszkodzenia/ciezki_lomot_04.wav,1.37685,1,one_shot,-4.26,ciezki_lomot
+Uszkodzenia/seria_odpryskow_01.wav,0.95235,1,one_shot,-4.18,seria_odpryskow
+Uszkodzenia/seria_odpryskow_02.wav,1.07406,1,one_shot,-3.9,seria_odpryskow
+Uszkodzenia/seria_odpryskow_03.wav,1.06094,1,one_shot,-4.01,seria_odpryskow
+Uszkodzenia/seria_odpryskow_04.wav,1.01404,1,one_shot,-4.69,seria_odpryskow
+Uszkodzenia/pekanie_nitow_01.wav,1.41329,1,one_shot,-4.53,pekanie_nitow
+Uszkodzenia/pekanie_nitow_02.wav,1.45917,1,one_shot,-4.61,pekanie_nitow
+Uszkodzenia/pekanie_nitow_03.wav,1.24017,1,one_shot,-4.41,pekanie_nitow
+Uszkodzenia/pekanie_nitow_04.wav,1.3959,1,one_shot,-4.06,pekanie_nitow
+Uszkodzenia/rozdarcie_blachy_01.wav,2.17565,1,one_shot,-4.71,rozdarcie_blachy
+Uszkodzenia/rozdarcie_blachy_02.wav,1.74923,1,one_shot,-4.09,rozdarcie_blachy
+Uszkodzenia/rozdarcie_blachy_03.wav,1.9836,1,one_shot,-3.72,rozdarcie_blachy
+Uszkodzenia/rozdarcie_blachy_04.wav,2.05167,1,one_shot,-3.84,rozdarcie_blachy
+Uszkodzenia/zgiecie_panelu_01.wav,1.48983,1,one_shot,-4.6,zgiecie_panelu
+Uszkodzenia/zgiecie_panelu_02.wav,1.42013,1,one_shot,-4.02,zgiecie_panelu
+Uszkodzenia/zgiecie_panelu_03.wav,1.66517,1,one_shot,-4.86,zgiecie_panelu
+Uszkodzenia/zgiecie_panelu_04.wav,1.72798,1,one_shot,-3.96,zgiecie_panelu
+Uszkodzenia/luzny_przedmiot_01.wav,1.33856,1,one_shot,-8.11,luzny_przedmiot
+Uszkodzenia/luzny_przedmiot_02.wav,1.34577,1,one_shot,-8.57,luzny_przedmiot
+Uszkodzenia/luzny_przedmiot_03.wav,1.23479,1,one_shot,-7.85,luzny_przedmiot
+Uszkodzenia/luzny_przedmiot_04.wav,1.57737,1,one_shot,-8.85,luzny_przedmiot
+Wiatr/oplyw_spokojny_petla.wav,8.0,2,loop,-7.74,oplyw_spokojny
+Wiatr/zawierucha_petla.wav,8.0,2,loop,-7.74,zawierucha
+Wiatr/wiatr_przez_wyrwe_petla.wav,8.0,1,loop,-7.74,wiatr_przez_wyrwe
+Wiatr/gwizd_szczeliny_petla.wav,8.0,1,loop,-7.74,gwizd_szczeliny
+Wiatr/trzepot_blachy_petla.wav,8.0,1,loop,-7.74,trzepot_blachy
+Wiatr/podmuch_01.wav,4.496,1,one_shot,-5.35,Pojedynczy podmuch
+Wiatr/podmuch_02.wav,3.53567,1,one_shot,-5.35,Pojedynczy podmuch
+Wiatr/podmuch_03.wav,3.59935,1,one_shot,-5.35,Pojedynczy podmuch
+Wiatr/podmuch_04.wav,4.35373,1,one_shot,-5.35,Pojedynczy podmuch
+Silnik/zewn_nierowna_praca_petla.wav,8.0,1,loop,-3.35,nierowna_praca
+Silnik/kabina_nierowna_praca_petla.wav,8.0,1,loop,-8.35,nierowna_praca / z kabiny
+Silnik/zewn_przerywanie_petla.wav,8.0,1,loop,-3.35,przerywanie
+Silnik/kabina_przerywanie_petla.wav,8.0,1,loop,-8.19,przerywanie / z kabiny
+Silnik/zewn_dogasanie_petla.wav,8.0,1,loop,-3.35,dogasanie
+Silnik/kabina_dogasanie_petla.wav,8.0,1,loop,-6.88,dogasanie / z kabiny
+Silnik/kaszel_01.wav,0.85821,1,one_shot,-4.58,Kaszel silnika
+Silnik/kaszel_02.wav,0.657,1,one_shot,-4.58,Kaszel silnika
+Silnik/kaszel_03.wav,0.67992,1,one_shot,-4.58,Kaszel silnika
+Silnik/kaszel_04.wav,0.69969,1,one_shot,-4.58,Kaszel silnika
+Silnik/zgasniecie_01.wav,3.57083,1,one_shot,-4.58,Spadek obrotów i zatrzymanie
+Silnik/zgasniecie_02.wav,3.67329,1,one_shot,-4.58,Spadek obrotów i zatrzymanie

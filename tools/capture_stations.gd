@@ -13,6 +13,7 @@ var _scene: Node
 ## Katalog zrzutów (narzędzia pochodne podmieniają).
 var OUT_DIR: String = OUT
 var _frame: int = 0
+var _follow: Callable = Callable()
 var _shots: Array = []
 
 
@@ -158,7 +159,7 @@ func _initialize() -> void:
 		[1060, "46_nav_panel_close", func() -> void:
 			_stand(Vector3(-0.3, 0.0, -4.85), -0.78, 1.57, -0.45)],
 		[1080, "47_engineer_close", func() -> void:
-			_stand(Vector3(0.6, 0.0, -1.82), -0.6, -1.57, -0.62)],
+			_stand(Vector3(0.25, 0.0, -1.92), -0.4, -1.57, -0.45)],
 		[1090, "47b_engineer_wide", func() -> void:
 			_stand(Vector3(0.45, 0.0, -2.6), -0.6, -2.2, -0.3)],
 		[1100, "48_nav_table", func() -> void:
@@ -167,6 +168,39 @@ func _initialize() -> void:
 			_stand(Vector3(-0.55, 0.0, 2.15), -0.62, PI, -0.7)],
 		[1140, "50_waist_intercom", func() -> void:
 			_stand(Vector3(0.2, 0.0, 6.0), -0.5, -1.4, -0.05)],
+		[1160, "51_engineer_seated", func() -> void:
+			_sit(&"engineer", -1.57, -0.35)],
+		[1180, "52_pedestal_behind", func() -> void:
+			_stand(Vector3(0.0, 0.0, -2.3), -0.37, 0.0, -0.75)],
+		[1200, "53_engineer_stool", func() -> void:
+			_stand(Vector3(-0.1, 0.0, -2.55), -0.37, -2.5, -0.6)],
+		[1220, "54_pedestal_side", func() -> void:
+			_stand(Vector3(-0.55, 0.0, -2.6), -0.37, -1.0, -0.6)],
+		[1240, "55_exterior_tail", func() -> void:
+			_sit(&"tail", PI, 0.0)
+			var p: PlayerCrewController = _player()
+			p.set_process(false)
+			var ac: Node3D = _scene.get("aircraft") as Node3D
+			var eye: Vector3 = Vector3(2.2, 1.1, 18.6)
+			var cam_t: Transform3D = Transform3D(Basis.looking_at(Vector3(0.0, 0.25, 15.3) - eye, Vector3.UP), eye)
+			_follow = func() -> void: p.camera.global_transform = ac.global_transform * cam_t
+			process_frame.connect(_follow)],
+		[1260, "56_tail_gunner_aim", func() -> void:
+			var p: PlayerCrewController = _player()
+			p.set_process(true)
+			if _follow.is_valid():
+				process_frame.disconnect(_follow)
+			_sit(&"tail", PI - 0.45, 0.25)],
+		[1280, "57_norden_side", func() -> void:
+			_stand(Vector3(0.45, 0.0, -5.55), -0.78, 0.75, -0.45)],
+		[1300, "58_exterior_nose", func() -> void:
+			var p: PlayerCrewController = _player()
+			p.set_process(false)
+			var ac: Node3D = _scene.get("aircraft") as Node3D
+			var eye: Vector3 = Vector3(1.6, 0.3, -8.6)
+			var cam_t: Transform3D = Transform3D(Basis.looking_at(Vector3(0.0, -0.2, -6.0) - eye, Vector3.UP), eye)
+			_follow = func() -> void: p.camera.global_transform = ac.global_transform * cam_t
+			process_frame.connect(_follow)],
 	]
 	var only: PackedStringArray = OS.get_cmdline_user_args()
 	if not only.is_empty():

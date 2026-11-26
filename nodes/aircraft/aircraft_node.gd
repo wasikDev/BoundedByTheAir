@@ -5,6 +5,8 @@ class_name AircraftNode
 extends Node3D
 
 signal stepped
+## Nawigator podał pilotowi nowy kurs (N4).
+signal nav_order_changed(order: Dictionary)
 
 @export var aircraft_data: AircraftData
 @export var start_altitude_m: float = 3000.0
@@ -15,6 +17,8 @@ signal stepped
 ## Samolot graczy: przesuwa floating origin i ma pełne wnętrze.
 @export var is_player_aircraft: bool = true
 @export var build_visuals: bool = true
+## Misja z odprawy (trasa, wiatr, flak): z niej plan lotu nawigatora.
+@export var mission: MissionData
 
 ## Karabiny-rekwizyty w modelu nosa użytkownika (NoseModel), zastępowane
 ## ruchomymi FlexibleGun.
@@ -56,7 +60,11 @@ var world_origin: WorldOrigin
 var pilot_input: ControlInputs = null
 ## Węzły śmigieł modelu zewnętrznego (obracane wg przepustnicy).
 var propellers: Array[Node3D] = []
+## Ruchome stery, lotki i klapy modelu zewnętrznego (węzły Zawias_*).
+var exterior_controls: ExteriorControls
 var _interior_visual: Node3D
+## Podkładki z kartami pomocy przy stanowiskach (HelpBoard).
+var help_boards: Array[HelpBoard] = []
 ## Przyrządy (odczyty) i kokpit (grafika + elementy sterujące).
 var instruments: FlightInstruments = FlightInstruments.new()
 var cockpit: Cockpit
@@ -76,6 +84,25 @@ var audio: AircraftAudio
 var fuselage: FuselageModel
 ## Postacie załogi AI na stanowiskach (paczka R79; tylko z kadłubem R75).
 var crew_figures: CrewFigures
+## Plan lotu nawigatora (z misji) i mapa na jego stole (docs/NAVIGATION.md).
+var flight_plan: FlightPlan
+var nav_chart: NavChart
+var drift_meter: DriftMeter
+## Pozycja zliczeniowa nawigatora (z przyrządów i wiatru z planu).
+var dead_reckoning: DeadReckoning
+## Wynik misji: zrzut, czas nad celem, prawdziwy ślad (N5).
+var mission_result: MissionResult
+var _dr_acc: float = 0.0
+var _chart_acc: float = 0.0
+## Ostatnie polecenie nawigatora dla pilota (N4): heading, alt_ft, to, to_title,
+## dist_mi, ete_min, time_min. Puste = brak.
+var nav_order: Dictionary = {}
+## Prowadzenie ciągłe: nawigator podaje kurs co NAV_AUTO_S (z pozycji DR).
+var nav_auto: bool = false
+const NAV_AUTO_S: float = 30.0
+## Najniższa wysokość z polecenia (odcinek do bazy ma 0 ft = lądowanie).
+const NAV_MIN_ALT_FT: float = 3000.0
+var _nav_auto_acc: float = 0.0
 var _crew_keys: Array[int] = []
 ## Oko kamery gracza w układzie samolotu (ustawia PlayerCrewController);
 ## NAN = brak widoku z wnętrza (np. widok z zewnątrz).
@@ -92,6 +119,17 @@ func _ready() -> void:
 	autopilot.target_altitude = start_altitude_m
 	autopilot.target_airspeed = start_speed_ms
 	autopilot.target_heading_deg = start_heading_deg
+	if mission != null:
+		flight_plan = FlightPlan.new(mission)
+		# Wiatr prawdziwy misji wieje w symulacji (prognoza bywa inna).
+		mission.apply_true_wind(fm.atmosphere)
+		# Start w locie: samolot już płynie z wiatrem (bez szarpnięcia bokiem).
+		fm.state.velocity += fm.atmosphere.wind_at(fm.state.altitude())
+		# Pozycja odlotu jest znana: zliczanie startuje z prawdziwej.
+		dead_reckoning = DeadReckoning.new()
+		dead_reckoning.start(true_map_position())
+		flight_plan.set_fuel_on_board(fuel_gal())
+		mission_result = MissionResult.new(flight_plan)
 	world_origin = _find_origin()
 	if world_origin != null and is_player_aircraft:
 		world_origin.shift_to(fm.state.position)
@@ -105,6 +143,7 @@ func _ready() -> void:
 		visual.name = "Visual"
 		add_child(visual)
 		propellers = ExteriorBuilder.build(aircraft_data, visual)
+		exterior_controls = ExteriorControls.build(visual.get_node_or_null("Exterior/Model"), fm)
 		if aircraft_data.interior != null:
 			var interior: InteriorData = aircraft_data.interior
 			InteriorBuilder.build_visual(interior, visual)
@@ -125,6 +164,13 @@ func _ready() -> void:
 				# Detale wnętrza (wyposażenie, kable, wnętrze wieżyczki górnej)
 				# i szczegółowe AN/M2 w wieżyczkach: przed przepięciem części.
 				fuselage.add_details()
+				# Stół nawigatora: żywa mapa z planem lotu zamiast papieru modelu.
+				if flight_plan != null and interior.station_index(&"navigator") >= 0:
+					nav_chart = NavChart.build(_interior_visual, flight_plan)
+					nav_chart.dr = dead_reckoning
+					nav_chart.ship = self
+					NavChart.hide_props(fuselage)
+					drift_meter = DriftMeter.build(_interior_visual, self)
 				fuselage.add_ball_turret()
 				fuselage.detail_turret_guns(R75_TURRET_GUN_NODES)
 				for spec: Dictionary in [R75_TOP_TURRET, R75_BALL_TURRET]:
@@ -197,6 +243,12 @@ func _ready() -> void:
 					bomb_bay.add_exterior_meshes(fuselage.bay_cut_meshes())
 				else:
 					bomb_bay.set_exterior(visual.get_node_or_null("Exterior/Model"))
+			help_boards = HelpBoard.build_all(_interior_visual, interior)
+			if bomb_bay != null and not bomb_bay.controls.is_empty():
+				# Przy grodzi z dźwigniami drzwi i zrzutu (sterowanie komorą).
+				help_boards.append(HelpBoard.build_bay(_interior_visual, (bomb_bay.controls[0].pos as Vector3) + Vector3(-0.2, 0.2, 0.08)))
+		if bomb_bay != null and mission_result != null:
+			bomb_bay.state.bomb_released.connect(_on_bomb_released)
 		_build_electric_lights(visual)
 		if fm.airframe != null:
 			damage_view = DamageView.new()
@@ -215,6 +267,109 @@ func _ready() -> void:
 			audio = AircraftAudio.new()
 			add_child(audio)
 			audio.setup(self)
+
+
+## Prawdziwe położenie samolotu na mapie misji [mi] (do pozycji startowej,
+## porównań i rozliczenia misji; nawigator go nie widzi).
+func true_map_position() -> Vector2:
+	return NavMath.world_to_map(fm.state.position.x, fm.state.position.z)
+
+
+## Paliwo zamawia się na ziemi (samolot stoi): zbiorniki napełnione
+## równo do tej samej części pojemności. false = w ruchu / w powietrzu.
+func order_fuel(gal: float) -> bool:
+	if fm.state.velocity.length() > 3.0 or fm.mass_model.data.tanks.is_empty():
+		return false
+	var cap_l: float = 0.0
+	for t: TankData in fm.mass_model.data.tanks:
+		cap_l += t.capacity_l
+	var frac: float = clampf(gal * Units.USGAL_TO_L / cap_l, 0.05, 1.0)
+	for i: int in fm.mass_model.data.tanks.size():
+		fm.mass_model.fuel_l[i] = fm.mass_model.data.tanks[i].capacity_l * frac
+	fm.mass_model.recompute()
+	if flight_plan != null:
+		flight_plan.set_fuel_on_board(fuel_gal())
+	return true
+
+
+func can_order_fuel() -> bool:
+	return fm.state.velocity.length() <= 3.0
+
+
+func fuel_gal() -> float:
+	return fm.mass_model.fuel_kg() / MassModel.FUEL_DENSITY_KG_L / Units.USGAL_TO_L
+
+
+## Prędkość względem ziemi na mapie [mph] (wschód, północ).
+func true_ground_mph() -> Vector2:
+	var v: Vector3 = fm.state.velocity
+	return Vector2(v.x, -v.z) * MissionResult.MPS_TO_MPH
+
+
+func _on_bomb_released(_index: int, _armed: bool) -> void:
+	if mission_result == null or mission_result.bombed:
+		return
+	mission_result.record_release(true_map_position(), dead_reckoning.position, true_ground_mph(),
+		fm.state.altitude() / 0.3048, dead_reckoning.elapsed_s)
+	if nav_chart != null:
+		nav_chart.redraw()
+
+
+## Zliczanie drogi nawigatora (4 Hz) i odświeżanie mapy (co 5 s).
+func _step_navigation(dt: float) -> void:
+	if dead_reckoning == null or sim_frozen:
+		return
+	_dr_acc += dt
+	if _dr_acc < 0.25:
+		return
+	var alt: float = instruments.get_value(&"alt_ft")
+	var tas: float = NavMath.tas_mph(instruments.get_value(&"ias_mph"), alt)
+	dead_reckoning.step(_dr_acc, instruments.get_value(&"heading_deg"), tas, flight_plan.wind_at(alt))
+	flight_plan.update_progress(dead_reckoning.position)
+	_chart_acc += _dr_acc
+	if mission_result != null and mission_result.track(_dr_acc, true_map_position(), dead_reckoning.elapsed_s, fuel_gal()):
+		_chart_acc = 5.0
+	if nav_auto:
+		_nav_auto_acc += _dr_acc
+		if _nav_auto_acc >= NAV_AUTO_S:
+			_nav_auto_acc = 0.0
+			give_nav_order()
+	_dr_acc = 0.0
+	if nav_chart != null and _chart_acc >= 5.0:
+		_chart_acc = 0.0
+		nav_chart.redraw()
+
+
+## Nawigator podaje pilotowi kurs i wysokość do aktywnego punktu (z pozycji
+## zliczeniowej i wiatru z dziennika). Autopilot, jeśli włączony, od razu
+## je przejmuje; pilot-gracz widzi polecenie w kabinie.
+func give_nav_order() -> Dictionary:
+	if flight_plan == null or dead_reckoning == null:
+		return {}
+	var to: int = mini(flight_plan.active_leg + 1, flight_plan.waypoints.size() - 1)
+	var alt_ft: float = maxf(flight_plan.waypoints[to].altitude_ft, NAV_MIN_ALT_FT)
+	var g: Dictionary = flight_plan.guidance(dead_reckoning.position, alt_ft, flight_plan.mission.cruise_ias_mph)
+	nav_order = {
+		"heading": g["heading"],
+		"alt_ft": alt_ft,
+		"to": g["to"],
+		"to_title": flight_plan.label(g["to"]),
+		"dist_mi": g["dist_mi"],
+		"ete_min": g["ete_min"],
+		"time_min": dead_reckoning.elapsed_s / 60.0,
+	}
+	if autopilot_engaged:
+		autopilot.target_heading_deg = g["heading"]
+		autopilot.target_altitude = alt_ft * 0.3048
+	nav_order_changed.emit(nav_order)
+	return nav_order
+
+
+func set_nav_auto(on: bool) -> void:
+	nav_auto = on
+	_nav_auto_acc = 0.0
+	if on:
+		give_nav_order()
 
 
 ## Efekty luf (błysk, dym, łuski, pociski ze smugaczami) na wylotach każdej
@@ -249,6 +404,7 @@ func _physics_process(dt: float) -> void:
 	if bomb_bay != null:
 		bomb_bay.step(dt)
 	fm.step(dt)
+	_dispatch_system_fx()
 	_apply_transform()
 	if is_player_aircraft and world_origin != null:
 		world_origin.update_focus(fm.state.position)
@@ -257,6 +413,7 @@ func _physics_process(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	instruments.step(dt, fm)
+	_step_navigation(dt)
 	if is_player_aircraft and fx != null:
 		var fw: FxWorld = FxWorld.of(self)
 		if fw != null:
@@ -269,6 +426,8 @@ func _process(dt: float) -> void:
 		bomb_bay.update_view(dt)
 	_update_guns(dt)
 	_update_electric_lights()
+	if exterior_controls != null:
+		exterior_controls.update(fm)
 	for i: int in mini(propellers.size(), fm.engines.size()):
 		var e: Powerplant = fm.engines[i]
 		var prop_rpm: float = e.rpm * e.prop.gear_ratio
@@ -507,3 +666,31 @@ func _load_power(path: StringName) -> float:
 	if ld == null or not ld.connected:
 		return 0.0
 	return clampf(ld.voltage / 28.0, 0.0, 1.0) ** 2
+
+
+## Zdarzenia instalacji (docs/SYSTEMS.md §11.3) -> efekty: wycieki, ogień
+## w strefach, łuki ze zwarć, gaśnice, wybuch zbiornika.
+func _dispatch_system_fx() -> void:
+	if fm.systems == null or fm.systems.events.is_empty():
+		return
+	var evs: Array[Dictionary] = fm.systems.take_events()
+	if fx == null:
+		return
+	for ev: Dictionary in evs:
+		var pos: Vector3 = ev.get("position", Vector3.ZERO)
+		match ev.get("type", &""):
+			&"leak_started", &"leak_changed":
+				fx.on_leak(ev["element"], ev["fluid"], ev["rate_l_s"], pos)
+			&"leak_stopped":
+				fx.on_leak_stopped(ev["element"])
+			&"fire_zone_changed":
+				fx.on_fire_zone(ev["zone"], ev["intensity"], pos)
+			&"arc_started":
+				fx.on_arc(ev["element"], 1.0, pos)
+			&"arc_stopped":
+				fx.on_arc_stopped(ev["element"])
+			&"extinguisher":
+				fx.extinguisher_burst(fx.ensure_anchor(StringName("sys_%s" % ev["zone"]), pos))
+			&"tank_explosion":
+				fx.on_hit(pos, Vector3.UP, 1.0)
+
