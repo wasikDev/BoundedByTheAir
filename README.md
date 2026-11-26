@@ -78,6 +78,10 @@ zastępuje proceduralne poszycie, grodzie i bryły z sekcji „Wnętrze wg zdję
   (w ich miejscu szczegółowe AN/M2, `mg50_detail.glb`). Kula zostaje
   widoczna od środka (strzelec patrzy przez jej okna). Wieżyczka górna ma
   celownik odblaskowy z pomarańczową siatką na linii oka.
+  Geometria modeli użytkownika jest jak w plikach (import bez automatycznych
+  LOD-ów i kompresji siatek, normalne detali kompletu z pliku); materiały są
+  lekko strojone (`_tame_materials`, przygaszone szkło przyrządów), co
+  użytkownik wybrał po porównaniu z oryginałem.
 - **Detale wnętrza** (`tools/build_interior_details.py` →
   `assets/models/b17g/details/interior_details.glb`, `FuselageModel.add_details`):
   gaśnice CO2, apteczki, butle tlenu G-1 i przenośne A-4, regulatory tlenu
