@@ -113,7 +113,7 @@ def profile(z):
     if z > R75_PROFILE[-1][0]:
         # Ogon (za tabelą pomiarów R75): z przekroju poszycia, szerokość
         # tuż nad podłogą (tam jest postać na czworakach).
-        fy = tail_floor_y(min(z, 14.57))
+        fy = tail_floor_y(min(z, TAIL_DECK_Z))
         w = shell_half_width_at(z, fy + 0.15)
         return (shell_top(z), w, w, w)
     if z <= R75_PROFILE[0][0]:
@@ -137,11 +137,13 @@ BULK_RADIO = (3.555, 0.06, 0.37, -0.64, 0.88)  # radio / część burtowa (R75_S
 # Rekwizyty karabinów R75: czop (pod komorą zamka) i kierunek luf.
 WAIST_GUN_R = ((1.0, 0.133, 7.6), (0.993, 0.0, -0.122))
 WAIST_GUN_L = ((-1.0, 0.133, 7.25), (-0.993, 0.0, -0.122))
-# Ogon (pakiet Stinger R75): lufy przez płócienny fartuch w miejscu atrap
-# (oś luf y 0.146), komory zamków za płytą pancerną (z 14.85). Strzelec
-# patrzy nad płytą przez tylne okienko (TAIL_EYE).
-TAIL_GUNS = ((0.0, 0.061, 15.47), (0.0, 0.0, 1.0))
-TAIL_EYE = (0.0, 0.47, 14.86)
+# Ogon (komora z blachy z paczki B17F_R80_Ogon): lufy przez płócienny
+# fartuch w miejscu atrap (oś luf y 0.023, fartuch z 15.76-15.91), czop
+# 0.085 m pod osią i 0.14 m przed atrapami jak w R75. Strzelec patrzy nad
+# płytą pancerną (z 14.70-14.76, góra y 0.454) przez tylne okienko w blasze
+# (y 0.40-0.57, z 15.57).
+TAIL_GUNS = ((0.0, -0.062, 15.64), (0.0, 0.0, 1.0))
+TAIL_EYE = (0.0, 0.5, 14.77)
 # Nos: gniazdo kulowe w przedniej szybie (Nose_bubble), policzek: gniazdo
 # w lewym oknie nosa (Nose_port_mid). Czop = środek kuli na osi lufy, tam
 # gdzie oś lufy przechodzi przez pleksi (promień z dawnego czopu pod komorą
@@ -152,13 +154,14 @@ NOSE_SOCKET = 0.533
 CHEEK_GUN = ((-0.867, 0.063, -5.743), (-0.96, 0.0, -0.28))
 CHEEK_SOCKET = 0.153
 # Ogon: kołyska na poprzeczce między burtami pod czopem (półszerokość
-# kadłuba na wysokości belki, y -0.03, z 15.37: 0.28-0.31 m).
-TAIL_CROSSBAR = 0.3
+# kadłuba R80 pod czopem, y -0.15, z 15.64: ~0.56 m).
+TAIL_CROSSBAR = 0.55
 RADIO_HATCH = (0.3, 2.47, 3.23)  # półszerokość, z przód, z tył
 RADIO_GUN = ((0.0, 1.1, 2.95), (0.0, 0.45, 1.0))
 # Środek kuli wieżyczki dolnej (R71_Dolna) i kopuły górnej (R71_Gorna).
 BALL_CENTER = (0.0, -1.19, 4.58)
-TAIL_DECK_Y = -0.143
+TAIL_DECK_Z = 14.475  # tu rampa podłogi dochodzi do pomostu
+TAIL_DECK_Y = -0.078  # płyty podestu R80 (y -0.078, z 13.61-14.53)
 WAIST_REAR = 8.8  # dalej do ogona tylko na czworakach (podłoga się wznosi)
 TAIL_END = 15.2
 # Tunel do nosa pod pokładem pilotów (R42_Passage_Floor) i otwór w pokładzie
@@ -258,7 +261,7 @@ def _skin_ray(z, y):
 
 
 def tail_floor_y(z):
-    return WAIST_Y - 0.05 + (TAIL_DECK_Y - WAIST_Y + 0.05) * (z - WAIST_REAR) / (14.57 - WAIST_REAR)
+    return WAIST_Y - 0.05 + (TAIL_DECK_Y - WAIST_Y + 0.05) * (z - WAIST_REAR) / (TAIL_DECK_Z - WAIST_REAR)
 
 
 def floor_at(z):
@@ -268,7 +271,7 @@ def floor_at(z):
         return LANDING_Y if z < -1.05 else CATWALK_Y
     if z < BULK_RADIO[0]:
         return RADIO_Y
-    return WAIST_Y if z < WAIST_REAR else tail_floor_y(min(z, 14.57))
+    return WAIST_Y if z < WAIST_REAR else tail_floor_y(min(z, TAIL_DECK_Z))
 
 
 def interior_tres():
@@ -322,9 +325,9 @@ def interior_tres():
     span("waist_floor", -1.1, 1.1, WAIST_Y - 0.1, WAIST_Y, 3.93, WAIST_REAR)
     # Do ogona: podłoga R71_Tyl_podloga wznosi się do stanowiska (czworaki).
     # Koniec podłogi na wysokości pomostu stanowiska ogonowego (paczka
-    # B17F_R75_Stanowisko_ogonowe_v2: płyty podestu y -0.143, z 13.7-14.63).
-    ramp("tail_floor", 0.4, WAIST_REAR, WAIST_Y - 0.05, 14.57, TAIL_DECK_Y)
-    span("tail_floor_end", -0.4, 0.4, TAIL_DECK_Y - 0.1, TAIL_DECK_Y, 14.57, 15.2)
+    # B17F_R80_Ogon: płyty podestu y -0.078, z 13.61-14.53).
+    ramp("tail_floor", 0.4, WAIST_REAR, WAIST_Y - 0.05, TAIL_DECK_Z, TAIL_DECK_Y)
+    span("tail_floor_end", -0.4, 0.4, TAIL_DECK_Y - 0.1, TAIL_DECK_Y, TAIL_DECK_Z, TAIL_END)
 
     # --- Sufit i burty (pas, w którym chodzi postać), co 0.5 m ----------
     z = -3.5
