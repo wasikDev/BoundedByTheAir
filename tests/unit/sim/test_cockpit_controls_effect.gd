@@ -170,6 +170,10 @@ func _expected(binding: String) -> PackedStringArray:
 		return ["src:" + last]
 	if binding.begins_with("elec/"):
 		return ["l:" + last]
+	if binding.begins_with("suit/"):
+		return ["l:suit_" + last]
+	if binding == "radio/command":
+		return ["l:command_radio"]
 	if binding.begins_with("oil/dilute_"):
 		return ["dil%d" % tail_n]
 	if binding.begins_with("turbo/intercooler_"):

@@ -81,28 +81,31 @@ static func build(parent: Node3D, interior: InteriorData, equipment_only: bool =
 
 
 ## Boczne panele przy burtach (jednostki modelu): tabliczki nad tarczami
-## i nad bezpiecznikami, skrzynka interkomu z przełącznikiem i regulator
-## tlenu za tablicą przyrządów bocznych. Tarcze dokłada Cockpit.
+## płyty przesuniętej do przodu (CockpitModel.SIDE_PANEL_SHIFT), przed nią
+## płyta montażowa ze skrzynką interkomu i regulatorem tlenu (za oparciem
+## fotela nie byłoby ich widać). Tarcze i przełączniki dokłada Cockpit.
 ## HIST-TODO: rozmieszczenie wg AN 01-20EF-1 (B-17F).
 static func _side_panels(root: Node3D) -> void:
 	var cream: Color = Color(0.86, 0.83, 0.7)
 	var box_mat: StandardMaterial3D = _paint(Color(0.035, 0.035, 0.033), 0.85)
 	var knob_mat: StandardMaterial3D = _paint(Color(0.06, 0.06, 0.06), 0.45, 0.2)
 	var steel: StandardMaterial3D = _paint(Color(0.5, 0.5, 0.48), 0.4, 0.75)
+	var dz: float = CockpitModel.SIDE_PANEL_SHIFT.z
 	for sx: float in [-1.0, 1.0]:
 		var face: Basis = Basis(Vector3.UP, -sx * PI * 0.5)
 		var wall: float = sx * 1.252
-		# Tabliczki na płycie przyrządów i na tablicy bezpieczników.
-		_text(root, "OXYGEN", _a(Vector3(wall - sx * 0.002, 1.232, -0.024)), face, 0.022, cream)
-		_text(root, "CARB AIR" if sx < 0 else "BRAKES", _a(Vector3(wall - sx * 0.002, 1.232, 0.249)), face, 0.018, cream)
-		_text(root, "CIRCUIT BREAKERS", _a(Vector3(sx * 1.262, 0.775, 0.02)), face, 0.02, cream)
-		var names: Array = ["LDG LTS", "PITOT", "GEN", "BOOST PUMPS"] if sx < 0 else ["INVERTERS", "RADIO", "TURRETS", "HEATERS"]
-		for k: int in 4:
-			_text(root, names[k], _a(Vector3(sx * 1.262, 0.8, -0.16 + 0.12 * k)), face, 0.011, cream)
-		# Skrzynka interkomu (jack box) za płytą: przełącznik i gniazdo.
+		# Tabliczki na płycie przyrządów.
+		_text(root, "OXYGEN", _a(Vector3(wall - sx * 0.002, 1.232, -0.024 + dz)), face, 0.022, cream)
+		_text(root, "CARB AIR" if sx < 0 else "BRAKES", _a(Vector3(wall - sx * 0.002, 1.232, 0.249 + dz)), face, 0.018, cream)
+		# Płyta montażowa przed panelem (w miejscu skrzynki dźwigni modelu),
+		# od półki do wysokości płyty panelu.
+		var plate: MeshInstance3D = _part(root, _box(Vector3(0.03, 0.27, 0.3)),
+				_a(Vector3(sx * 1.325, 0.97, -0.845)), box_mat)
+		plate.name = "SidePlate" + ("L" if sx < 0 else "R")
+		# Skrzynka interkomu (jack box) na płycie: przełącznik i gniazdo.
 		var jb: Node3D = Node3D.new()
 		jb.name = "JackBox" + ("L" if sx < 0 else "R")
-		jb.transform = Transform3D(face, _a(Vector3(sx * 1.25, 1.14, 0.52)))
+		jb.transform = Transform3D(face, _a(Vector3(sx * 1.275, 1.08, -0.77)))
 		root.add_child(jb)
 		_part(jb, _box(Vector3(0.075, 0.1, 0.035)), Vector3.ZERO, box_mat)
 		var sel: MeshInstance3D = _part(jb, _cyl(0.014, 0.012), Vector3(0, 0.012, 0.022), knob_mat)
@@ -118,7 +121,7 @@ static func _side_panels(root: Node3D) -> void:
 		# Regulator tlenu (typ A-12): skrzynka z czerwoną dźwignią awaryjną i tarczą.
 		var reg: Node3D = Node3D.new()
 		reg.name = "OxygenRegulator" + ("L" if sx < 0 else "R")
-		reg.transform = Transform3D(face, _a(Vector3(sx * 1.25, 0.98, 0.52)))
+		reg.transform = Transform3D(face, _a(Vector3(sx * 1.27, 1.06, -0.93)))
 		root.add_child(reg)
 		_part(reg, _box(Vector3(0.09, 0.075, 0.04)), Vector3.ZERO, _paint(Color(0.12, 0.13, 0.09), 0.8))
 		var dial: MeshInstance3D = _part(reg, _cyl(0.016, 0.004), Vector3(-0.018, 0.008, 0.021), _paint(Color(0.9, 0.88, 0.8), 0.6))

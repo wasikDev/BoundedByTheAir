@@ -598,7 +598,8 @@ def main():
                      # Obwody z przełącznikami w kokpicie: położenie przełącznika
                      # = stan obwodu od startu (inaczej przełącznik pokazuje 0
                      # przy włączonym obwodzie).
-                     "elec/pitot_heat": 0.0, "elec/panel_lights": 1.0, "elec/landing_lights": 0.0})
+                     "elec/pitot_heat": 0.0, "elec/panel_lights": 1.0, "elec/landing_lights": 0.0,
+                     "radio/command": 1.0, "suit/pilot": 0.0, "suit/copilot": 0.0})
     for n in ("1", "2", "3", "4"):
         defaults["fuel/xfer_from_" + n] = 0.0
         defaults["fuel/xfer_to_" + n] = 0.0
