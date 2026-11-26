@@ -631,6 +631,8 @@ def main():
         defaults.update({"oxy/%s/mask" % st: 1.0, "oxy/%s/automix" % st: 1.0, "oxy/%s/emergency" % st: 0.0,
                          "oxy/%s/refill" % st: 0.0})
     roles["oxy_filler"] = "oxy/filler"
+    for n in range(1, 5):
+        defaults["fire/co2_%d" % n] = 0.0   # butle CO2 silników (HIST-TODO, czy F je miał)
     root = Obj("SystemsData", dc_networks=[electrical()],
                fluid_networks=[fuel()] + [oil(i) for i in range(4)] + [hydraulic(), vacuum(), oxygen()], sensors=sensors(), control_defaults=defaults, roles=roles,
                source="Instalacje pokładowe B-17F (docs/SYSTEMS.md), generowane przez tools/gen_systems_data.py.")

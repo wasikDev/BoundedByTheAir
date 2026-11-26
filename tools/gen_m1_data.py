@@ -128,6 +128,8 @@ def profile(z):
 # Podłogi (wierzch y): pokład pilotów, podest za nim (przed grodzią komory
 # bombowej), kładka komory bombowej, pomieszczenie radia, część burtowa.
 DECK_Y, LANDING_Y, CATWALK_Y, RADIO_Y, WAIST_Y = -0.37, -0.6, -0.62, -0.62, -0.5
+# Stołek mechanika (środek kapsuły siedzącego): tools/eng_panel_layout.py.
+from eng_panel_layout import SEAT as ENGINEER_SEAT
 # Grodzie: z (środek), grubość, półszerokość drzwi, dół i góra drzwi.
 BULK_S4 = (-1.13, 0.16, 0.38, -0.6, 1.09)      # kokpit / komora bombowa (R40)
 BULK_S5 = (1.78, 0.12, 0.35, -0.68, 1.0)       # komora bombowa / radio
@@ -135,7 +137,11 @@ BULK_RADIO = (3.555, 0.06, 0.37, -0.64, 0.88)  # radio / część burtowa (R75_S
 # Rekwizyty karabinów R75: czop (pod komorą zamka) i kierunek luf.
 WAIST_GUN_R = ((1.0, 0.133, 7.6), (0.993, 0.0, -0.122))
 WAIST_GUN_L = ((-1.0, 0.133, 7.25), (-0.993, 0.0, -0.122))
-TAIL_GUNS = ((0.0, 0.093, 15.34), (0.0, 0.0, 1.0))
+# Ogon (pakiet Stinger R75): lufy przez płócienny fartuch w miejscu atrap
+# (oś luf y 0.146), komory zamków za płytą pancerną (z 14.85). Strzelec
+# patrzy nad płytą przez tylne okienko (TAIL_EYE).
+TAIL_GUNS = ((0.0, 0.061, 15.47), (0.0, 0.0, 1.0))
+TAIL_EYE = (0.0, 0.47, 14.86)
 # Nos: gniazdo kulowe w przedniej szybie (Nose_bubble), policzek: gniazdo
 # w lewym oknie nosa (Nose_port_mid). Czop = środek kuli na osi lufy, tam
 # gdzie oś lufy przechodzi przez pleksi (promień z dawnego czopu pod komorą
@@ -152,6 +158,7 @@ RADIO_HATCH = (0.3, 2.47, 3.23)  # półszerokość, z przód, z tył
 RADIO_GUN = ((0.0, 1.1, 2.95), (0.0, 0.45, 1.0))
 # Środek kuli wieżyczki dolnej (R71_Dolna) i kopuły górnej (R71_Gorna).
 BALL_CENTER = (0.0, -1.19, 4.58)
+TAIL_DECK_Y = -0.143
 WAIST_REAR = 8.8  # dalej do ogona tylko na czworakach (podłoga się wznosi)
 TAIL_END = 15.2
 # Tunel do nosa pod pokładem pilotów (R42_Passage_Floor) i otwór w pokładzie
@@ -251,7 +258,7 @@ def _skin_ray(z, y):
 
 
 def tail_floor_y(z):
-    return WAIST_Y - 0.05 + (-0.09 - WAIST_Y + 0.05) * (z - WAIST_REAR) / (14.57 - WAIST_REAR)
+    return WAIST_Y - 0.05 + (TAIL_DECK_Y - WAIST_Y + 0.05) * (z - WAIST_REAR) / (14.57 - WAIST_REAR)
 
 
 def floor_at(z):
@@ -292,11 +299,17 @@ def interior_tres():
     span("flight_deck_L", -1.15, -hx, DECK_Y - 0.02, DECK_Y, hz0, -1.99)
     span("flight_deck_R", hx, 1.15, DECK_Y - 0.02, DECK_Y, hz0, -1.99)
     # Z pokładu pilotów na podest: stopień 0.11 + 0.12 m w modelu, tu rampa.
-    ramp("flight_deck_ramp", 0.6, -1.99, DECK_Y, -1.49, LANDING_Y)
+    # Rampa na całą szerokość (wcześniej |x| < 0.6: obok niej, przy panelu
+    # mechanika, była dziura w podłodze aż pod kadłub).
+    ramp("flight_deck_ramp", 1.15, -1.99, DECK_Y, -1.49, LANDING_Y)
     span("rear_landing", -1.2, 1.2, -1.3, LANDING_Y, -1.49, -1.05)
     # Tunel pod pokładem (R42: podłoga y -1.05, ok. 0.66 m do spodu pokładu,
     # na czworakach), stopień i rampa do nosa przez drzwi grodzi S3.
     span("tunnel_floor", -0.38, 0.38, TUNNEL_Y - 0.1, TUNNEL_Y, -3.67, -1.99)
+    # Pełne bloki pod pokładem pilotów na zewnątrz ścian tunelu i pod tablicą
+    # (przed pokładem): przez pustkę obok tunelu wypadało się z kadłuba.
+    for side, sx in (("L", -1.0), ("R", 1.0)):
+        span("under_deck_" + side, min(sx * 0.5, sx * 1.2), max(sx * 0.5, sx * 1.2), -1.4, DECK_Y - 0.02, -4.0, -1.99)
     ramp("tunnel_nose_ramp", 0.32, -4.02, -0.76, -3.52, TUNNEL_Y)
     for side, sx in (("L", -1), ("R", 1)):
         span("tunnel_wall_" + side, min(sx * 0.38, sx * 0.5), max(sx * 0.38, sx * 0.5), TUNNEL_Y - 0.1, DECK_Y - 0.02, -3.67, -1.99)
@@ -308,8 +321,10 @@ def interior_tres():
     ramp("radio_waist_ramp", 1.1, 3.53, RADIO_Y, 3.93, WAIST_Y)
     span("waist_floor", -1.1, 1.1, WAIST_Y - 0.1, WAIST_Y, 3.93, WAIST_REAR)
     # Do ogona: podłoga R71_Tyl_podloga wznosi się do stanowiska (czworaki).
-    ramp("tail_floor", 0.4, WAIST_REAR, WAIST_Y - 0.05, 14.57, -0.09)
-    span("tail_floor_end", -0.4, 0.4, -0.19, -0.09, 14.57, 15.2)
+    # Koniec podłogi na wysokości pomostu stanowiska ogonowego (paczka
+    # B17F_R75_Stanowisko_ogonowe_v2: płyty podestu y -0.143, z 13.7-14.63).
+    ramp("tail_floor", 0.4, WAIST_REAR, WAIST_Y - 0.05, 14.57, TAIL_DECK_Y)
+    span("tail_floor_end", -0.4, 0.4, TAIL_DECK_Y - 0.1, TAIL_DECK_Y, 14.57, 15.2)
 
     # --- Sufit i burty (pas, w którym chodzi postać), co 0.5 m ----------
     z = -3.5
@@ -421,6 +436,13 @@ def interior_tres():
     st_titles += ["wieżyczka górna", "wieżyczka kulowa (wejście z góry)", "karabin nosowy",
                   "karabin policzkowy", "karabin .30 we włazie radia"]
     st_yaw += [0, 0, 0, 60, 180]
+    # Mechanik na stołku przy panelu (tools/eng_panel_layout.py, prawa burta
+    # za fotelem drugiego pilota), przodem do burty; stołek przy szafce, nie
+    # w przejściu do wieżyczki górnej (x 0.5, przejście |x| < 0.3).
+    st += [ENGINEER_SEAT]
+    st_names += ["engineer"]
+    st_titles += ["mechanik"]
+    st_yaw += [-90]
     # Wejścia: wszędzie dochodzi się samemu (tunel do nosa, czworaki do ogona);
     # osobny punkt mają tylko stanowiska, z których się wstaje gdzie indziej:
     # radiooperator (przejście), wieżyczka górna (podest) i kulowa (nad nią).
@@ -428,7 +450,7 @@ def interior_tres():
     access = [(NAN, 0, 0), (NAN, 0, 0), (0.0, round(RADIO_Y + stand, 3), 2.17),
               (NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0),
               (0.0, round(LANDING_Y + stand, 3), -1.3), (0.0, round(WAIST_Y + stand, 3), 5.15),
-              (NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0)]
+              (NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0)]
     # Karabiny (FlexibleGun) w miejscu rekwizytów R75 (czop i kierunek
     # zmierzone na b17f_fuselage.glb; rekwizyty chowa AircraftNode):
     # nazwa, czop, kierunek spoczynkowy, (yaw-, yaw+, pitch-, pitch+),
@@ -484,6 +506,7 @@ gun_twin_spacing = {arr([g[5] for g in guns])}
 gun_post_len = {arr([g[6] for g in guns])}
 gun_feed_points = {pv3([g[7] for g in guns])}
 gun_length_m = {arr([g[8] for g in guns])}
+gun_eyes = {pv3([TAIL_EYE if g[0] == "TailGuns" else (NAN, 0, 0) for g in guns])}
 gun_mounts = PackedVector2Array({", ".join(", ".join(fmt(c) for c in (g[9] if len(g) > 9 else (0, 0))) for g in guns)})
 climb_centers = {pv3([c for c, _ in climbs])}
 climb_sizes = {pv3([sz for _, sz in climbs])}
@@ -562,8 +585,9 @@ def main():
                 "ELEVATOR", 20.0, 0.5, 4.5, 0.45, sgn)
     surface("vtail", (0, 2.9, 12.2), 4.0, 3.4, (1, 0, 0), 0.0, "5_tail", "RUDDER", 25.0, 0.5, 2.0, 0.0, 0)
     surface("fuselage", (0, 0, 1.0), 0, 0, (0, 1, 0), 0, "", kind="BODY_DRAG", drag_area=1.2)
-    # Silniki jak w modelu zewnętrznym (piasty śmigieł, tools/import_b17_model.py).
-    engines = [(-6.6, -0.18, -3.5), (-3.16, -0.61, -4.0), (3.16, -0.61, -4.0), (6.6, -0.18, -3.5)]
+    # Silniki jak w modelu zewnętrznym: piasty śmigieł gondoli R76 użytkownika
+    # (węzły Smiglo_1..4, tools/import_r76_exterior.py, układ samolotu).
+    engines = [(-7.51, 0.33, -2.39), (-3.63, 0.09, -3.14), (3.63, 0.09, -3.14), (7.51, 0.33, -2.39)]
     for i, (x, y, z) in enumerate(engines):
         surface("nacelle_%d" % (i + 1), (x, y, z + 1.0), 0, 0, (0, 1, 0), 0, "", kind="BODY_DRAG", drag_area=0.2)
 
@@ -575,7 +599,7 @@ def main():
                                f'name = &"engine_{i + 1}"', f'position = {v3((x, y, z))}',
                                'direction = Vector3(0, 0, -1)', 'engine = ExtResource("8_eng")',
                                'propeller = ExtResource("9_prop")',
-                               'source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (tools/import_b17_model.py)."']))
+                               'source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (gondole R76, tools/import_r76_exterior.py)."']))
 
     # --- Masy (M2b). Zbiorniki: 4 główne (po jednym na silnik) i Tokyo tanks
     # przelewane do zbiorników zewnętrznych; ładunek: załoga, bomby, amunicja.
@@ -675,7 +699,7 @@ def main():
            '[ext_resource type="Resource" path="res://data/airfoils/generic_wing.tres" id="4_wing"]',
            '[ext_resource type="Resource" path="res://data/airfoils/generic_tail.tres" id="5_tail"]',
            '[ext_resource type="Resource" path="res://data/aircraft/testbox/interior.tres" id="6_int"]',
-           '[ext_resource type="PackedScene" path="res://assets/models/b17g/b17g_wings.glb" id="7_model"]',
+           '[ext_resource type="PackedScene" path="res://assets/models/b17g/exterior/b17f_exterior_r76.tscn" id="7_model"]',
            '[ext_resource type="Resource" path="res://data/engines/r1820_97.tres" id="8_eng"]',
            '[ext_resource type="Resource" path="res://data/propellers/hs_23e50.tres" id="9_prop"]',
            '[ext_resource type="Script" path="res://data/schema/tank_data.gd" id="10_tank"]',
@@ -702,7 +726,7 @@ def main():
             'airframe = ExtResource("15_airframe")',
             'avionics = ExtResource("16_avionics")',
             'exterior_model = ExtResource("7_model")',
-            'propeller_nodes = PackedStringArray("prop_1", "prop_2", "prop_3", "prop_4")',
+            'propeller_nodes = PackedStringArray("Wings/Skrzydla_R76/Smiglo_1", "Wings/Skrzydla_R76/Smiglo_2", "Wings/Skrzydla_R76/Smiglo_3", "Wings/Skrzydla_R76/Smiglo_4")',
             'source = "Samolot testowy M1 w skali B-17 (rozpiętość, powierzchnia, masa bojowa ok. 25 t). Bezwładność szacowana z rozkładu mas (skrzydło, silniki, kadłub). Generowane przez tools/gen_m1_data.py."',
             'hist_todo = PackedStringArray("Bezwładność pustego płatowca i jego CG to szacunki")', ""]
     with open(os.path.join(ROOT, "data/aircraft/testbox/aircraft.tres"), "w") as f:

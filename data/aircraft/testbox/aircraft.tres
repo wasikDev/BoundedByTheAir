@@ -6,7 +6,7 @@
 [ext_resource type="Resource" path="res://data/airfoils/generic_wing.tres" id="4_wing"]
 [ext_resource type="Resource" path="res://data/airfoils/generic_tail.tres" id="5_tail"]
 [ext_resource type="Resource" path="res://data/aircraft/testbox/interior.tres" id="6_int"]
-[ext_resource type="PackedScene" path="res://assets/models/b17g/b17g_wings.glb" id="7_model"]
+[ext_resource type="PackedScene" path="res://assets/models/b17g/exterior/b17f_exterior_r76.tscn" id="7_model"]
 [ext_resource type="Resource" path="res://data/engines/r1820_97.tres" id="8_eng"]
 [ext_resource type="Resource" path="res://data/propellers/hs_23e50.tres" id="9_prop"]
 [ext_resource type="Script" path="res://data/schema/tank_data.gd" id="10_tank"]
@@ -231,65 +231,65 @@ drag_area_m2 = 1.2
 script = ExtResource("2_sd")
 name = &"nacelle_1"
 kind = 1
-position = Vector3(-6.6, -0.18, -2.5)
+position = Vector3(-7.51, 0.33, -1.39)
 drag_area_m2 = 0.2
 
 [sub_resource type="Resource" id="Surface_nacelle_2"]
 script = ExtResource("2_sd")
 name = &"nacelle_2"
 kind = 1
-position = Vector3(-3.16, -0.61, -3)
+position = Vector3(-3.63, 0.09, -2.14)
 drag_area_m2 = 0.2
 
 [sub_resource type="Resource" id="Surface_nacelle_3"]
 script = ExtResource("2_sd")
 name = &"nacelle_3"
 kind = 1
-position = Vector3(3.16, -0.61, -3)
+position = Vector3(3.63, 0.09, -2.14)
 drag_area_m2 = 0.2
 
 [sub_resource type="Resource" id="Surface_nacelle_4"]
 script = ExtResource("2_sd")
 name = &"nacelle_4"
 kind = 1
-position = Vector3(6.6, -0.18, -2.5)
+position = Vector3(7.51, 0.33, -1.39)
 drag_area_m2 = 0.2
 
 [sub_resource type="Resource" id="Engine_1"]
 script = ExtResource("3_ei")
 name = &"engine_1"
-position = Vector3(-6.6, -0.18, -3.5)
+position = Vector3(-7.51, 0.33, -2.39)
 direction = Vector3(0, 0, -1)
 engine = ExtResource("8_eng")
 propeller = ExtResource("9_prop")
-source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (tools/import_b17_model.py)."
+source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (gondole R76, tools/import_r76_exterior.py)."
 
 [sub_resource type="Resource" id="Engine_2"]
 script = ExtResource("3_ei")
 name = &"engine_2"
-position = Vector3(-3.16, -0.61, -4)
+position = Vector3(-3.63, 0.09, -3.14)
 direction = Vector3(0, 0, -1)
 engine = ExtResource("8_eng")
 propeller = ExtResource("9_prop")
-source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (tools/import_b17_model.py)."
+source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (gondole R76, tools/import_r76_exterior.py)."
 
 [sub_resource type="Resource" id="Engine_3"]
 script = ExtResource("3_ei")
 name = &"engine_3"
-position = Vector3(3.16, -0.61, -4)
+position = Vector3(3.63, 0.09, -3.14)
 direction = Vector3(0, 0, -1)
 engine = ExtResource("8_eng")
 propeller = ExtResource("9_prop")
-source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (tools/import_b17_model.py)."
+source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (gondole R76, tools/import_r76_exterior.py)."
 
 [sub_resource type="Resource" id="Engine_4"]
 script = ExtResource("3_ei")
 name = &"engine_4"
-position = Vector3(6.6, -0.18, -3.5)
+position = Vector3(7.51, 0.33, -2.39)
 direction = Vector3(0, 0, -1)
 engine = ExtResource("8_eng")
 propeller = ExtResource("9_prop")
-source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (tools/import_b17_model.py)."
+source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (gondole R76, tools/import_r76_exterior.py)."
 
 [sub_resource type="Resource" id="Tank_main_1"]
 script = ExtResource("10_tank")
@@ -820,6 +820,6 @@ systems = ExtResource("14_systems")
 airframe = ExtResource("15_airframe")
 avionics = ExtResource("16_avionics")
 exterior_model = ExtResource("7_model")
-propeller_nodes = PackedStringArray("prop_1", "prop_2", "prop_3", "prop_4")
+propeller_nodes = PackedStringArray("Wings/Skrzydla_R76/Smiglo_1", "Wings/Skrzydla_R76/Smiglo_2", "Wings/Skrzydla_R76/Smiglo_3", "Wings/Skrzydla_R76/Smiglo_4")
 source = "Samolot testowy M1 w skali B-17 (rozpiętość, powierzchnia, masa bojowa ok. 25 t). Bezwładność szacowana z rozkładu mas (skrzydło, silniki, kadłub). Generowane przez tools/gen_m1_data.py."
 hist_todo = PackedStringArray("Bezwładność pustego płatowca i jego CG to szacunki")

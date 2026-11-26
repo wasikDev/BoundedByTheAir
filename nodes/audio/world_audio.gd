@@ -6,6 +6,10 @@
 ## PRZED hukiem, bo lecą szybciej niż dźwięk. W kadłubie bliski wybuch
 ## dodatkowo uderza w poszycie: dudnienie blach i podskakujące wyposażenie.
 ## Jeden na scenę, dziecko FxWorld (`WorldAudio.attach`).
+## Paczka GPT 2 (assets/audio/gpt_b17f_02), gdy jest: flak bliski i daleki
+## w parach zewn./kabina z tego samego przebiegu (numer losowany przy
+## wybuchu, perspektywa wg słuchacza w chwili dojścia huku), odpryski
+## (seria uderzeń) zamiast własnych odłamków, luźny przedmiot po wstrząsie.
 class_name WorldAudio
 extends Node3D
 
@@ -27,6 +31,9 @@ var _pending: Array = []
 var _pool: Array[AudioStreamPlayer3D] = []
 var _next: int = 0
 var _streams: Dictionary = {}
+## Paczka 2: liczba par [bliski, daleki] (0 = brak, własna synteza).
+var _ext_pairs: Dictionary = {}
+var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 
 
 static func attach(p_aircraft: AircraftNode) -> WorldAudio:
@@ -46,6 +53,13 @@ static func attach(p_aircraft: AircraftNode) -> WorldAudio:
 
 
 func _ready() -> void:
+	_rng.seed = 1947
+	for k: String in ["near", "far"]:
+		_ext_pairs[k] = mini(AudioBank.variant_ids("ext_flak_%s_ext" % k).size(), AudioBank.variant_ids("ext_flak_%s_cab" % k).size())
+	if AudioManifest.SOUNDS.has(&"ext_dmg_spall_0"):
+		_streams["spall"] = AudioBank.randomizer("ext_dmg_spall", 1.06, 1.5)
+	if AudioManifest.SOUNDS.has(&"ext_dmg_loose_0"):
+		_streams["loose"] = AudioBank.randomizer("ext_dmg_loose", 1.06, 2.0)
 	for prefix: String in ["flak_near", "flak_mid", "flak_far", "bomb_far", "explosion_air", "shrapnel", "hull_shock"]:
 		_streams[prefix] = AudioBank.randomizer(prefix, 1.07, 1.5)
 	for i: int in POOL:
@@ -95,14 +109,26 @@ func on_explosion(global_pos: Vector3, kind: StringName, scale: float) -> void:
 		return
 	var inside: bool = _listener_inside()
 	var bus: StringName = AudioBuses.INTERIOR if inside else AudioBuses.EXTERIOR
+	if kind != &"bomb" and prefix.begins_with("flak"):
+		# Paczka 2: bliski = "near", średni i daleki = "far" (z dalekim poziomem niższym w pliku).
+		var k: String = "near" if prefix == "flak_near" else "far"
+		var n: int = int(_ext_pairs.get(k, 0))
+		if n > 0:
+			prefix = "ext:%s:%d" % [k, _rng.randi_range(0, n - 1)]
+			if k == "far":
+				gain = clampf(gain * 1.6, 0.0, 1.6)
 	_pending.append([d / c, to_local(global_pos), prefix, gain, bus])
 	# Fala uderza w poszycie: kadłub dudni razem z hukiem (słyszany wprost, Cabin).
 	if inside and (kind == &"flak" or kind == &"air") and d < HULL_SHOCK_M * s:
 		var shock: float = clampf(1.2 * (1.0 - d / (HULL_SHOCK_M * s)) + 0.2, 0.2, 1.4)
 		_pending.append([d / c, to_local(_listener()), "hull_shock", shock, AudioBuses.CABIN])
+		if _streams.has("loose") and _rng.randf() < 0.5:
+			var off: Vector3 = Vector3(_rng.randf_range(-0.8, 0.8), _rng.randf_range(-0.6, 0.3), _rng.randf_range(-2.0, 2.0))
+			_pending.append([d / c + 0.08, to_local(_listener()) + off, "loose", shock * 0.6, AudioBuses.CABIN])
 	if kind == &"flak" and d < FRAGMENT_RADIUS_M * s and inside:
 		var rattle: float = clampf(1.0 - d / (FRAGMENT_RADIUS_M * s), 0.2, 1.0)
-		_pending.append([d / FRAGMENT_SPEED_MS, to_local(_listener().lerp(global_pos, 0.02)), "shrapnel", rattle, AudioBuses.CABIN])
+		_pending.append([d / FRAGMENT_SPEED_MS, to_local(_listener().lerp(global_pos, 0.02)),
+				"spall" if _streams.has("spall") else "shrapnel", rattle, AudioBuses.CABIN])
 
 
 func _process(dt: float) -> void:
@@ -117,6 +143,17 @@ func _process(dt: float) -> void:
 func _play(local_pos: Vector3, prefix: String, gain: float, bus: StringName) -> void:
 	var pl: AudioStreamPlayer3D = _pool[_next]
 	_next = (_next + 1) % _pool.size()
+	if prefix.begins_with("ext:"):
+		# Para z paczki: w kadłubie wersja "kabina" (już stłumiona przez poszycie,
+		# więc bez magistrali Interior), na zewnątrz wersja "zewn".
+		var part: PackedStringArray = prefix.split(":")
+		var inside: bool = _listener_inside()
+		pl.stream = AudioBank.stream(StringName("ext_flak_%s_%s_%s" % [part[1], "cab" if inside else "ext", part[2]]))
+		pl.position = local_pos
+		pl.bus = AudioBuses.CABIN if inside else AudioBuses.EXTERIOR
+		pl.volume_db = linear_to_db(gain)
+		pl.play()
+		return
 	pl.stream = _streams[prefix] as AudioStream
 	pl.position = local_pos
 	pl.bus = bus

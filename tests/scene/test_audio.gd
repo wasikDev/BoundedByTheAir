@@ -149,15 +149,15 @@ func test_close_flak_fragments_arrive_before_bang() -> void:
 	var wa: WorldAudio = _aircraft.audio.world
 	_aircraft.view_local = Vector3(0.0, 0.5, 2.0)
 	FxWorld.of(_aircraft).explosion.emit(_aircraft.global_position + Vector3(25.0, 0.0, 0.0), &"flak", 1.0)
-	# Huk, wstrząs poszycia i odłamki; odłamki pierwsze.
-	assert_int(wa.pending_count()).is_equal(3)
+	# Huk, wstrząs poszycia i odłamki (czasem luźny przedmiot); odłamki pierwsze.
+	assert_int(wa.pending_count()).is_between(3, 4)
 	var first: Array = wa._pending[0]
 	for p: Array in wa._pending:
 		if float(p[0]) < float(first[0]):
 			first = p
-	assert_str(String(first[2])).is_equal("shrapnel")
-	var kinds: Array = wa._pending.map(func(p: Array) -> String: return String(p[2]))
-	assert_array(kinds).contains(["hull_shock", "flak_near"])
+	assert_str(String(first[2])).is_equal("spall")
+	var kinds: Array = wa._pending.map(func(p: Array) -> String: return String(p[2]).get_slice(":", 0) + ":" + String(p[2]).get_slice(":", 1))
+	assert_array(kinds).contains(["hull_shock:hull_shock", "ext:near"])
 
 
 func test_fire_and_leak_loops_follow_effects() -> void:
@@ -190,8 +190,9 @@ func test_hit_kind_follows_severity_and_wing_hits_are_muffled_inside() -> void:
 	var h: AudioStreamPlayer3D = c._hits[(c._hit_next + c._hits.size() - 1) % c._hits.size()]
 	assert_object(h.stream).is_same(c._streams["hit_light"])
 	assert_str(String(h.bus)).is_equal("Cabin")
+	var first: int = c._hit_next
 	c._play_hit(Vector3(8.0, 0.3, 0.0), 0.9)
-	var w: AudioStreamPlayer3D = c._hits[(c._hit_next + c._hits.size() - 1) % c._hits.size()]
+	var w: AudioStreamPlayer3D = c._hits[first]
 	assert_object(w.stream).is_same(c._streams["hit_heavy"])
 	assert_str(String(w.bus)).is_equal("Interior")
 
@@ -232,13 +233,14 @@ func _playing_in(n: Node) -> int:
 
 
 func _assert_one_hit_at(pos: Vector3) -> void:
+	# Trafienie plus ewentualne uszkodzenie blachy (rozdarcie, nity) w tym samym punkcie.
 	var playing: int = 0
 	for p: Node in _aircraft.audio.combat.get_children():
 		var ap: AudioStreamPlayer3D = p as AudioStreamPlayer3D
 		if ap != null and ap.playing:
 			playing += 1
 			assert_vector(ap.position).is_equal(pos)
-	assert_int(playing).is_equal(1)
+	assert_int(playing).is_between(1, 2)
 
 
 func test_gpt_pack_loaded_and_preferred() -> void:
@@ -286,3 +288,51 @@ func test_turret_motor_start_loop_stop() -> void:
 	assert_bool(c.turret_running(0)).is_false()
 	if String(t[5]) != "":
 		assert_str((t[4] as AudioStreamPlayer3D).stream.resource_path).contains("stop")
+
+
+func test_flak_pack_pair_follows_listener() -> void:
+	var wa: WorldAudio = _aircraft.audio.world
+	var fw: FxWorld = FxWorld.of(_aircraft)
+	_aircraft.view_local = Vector3(0.0, 0.5, 2.0)
+	fw.explosion.emit(_aircraft.global_position + Vector3(0.0, 0.0, 40.0), &"flak", 1.0)
+	fw.explosion.emit(_aircraft.global_position + Vector3(0.0, 0.0, 600.0), &"flak", 1.0)
+	var ext: Array = wa._pending.filter(func(p: Array) -> bool: return String(p[2]).begins_with("ext:"))
+	assert_int(ext.size()).is_equal(2)
+	for i: int in 300:
+		wa._process(DT)
+	var cab: int = 0
+	for pl: AudioStreamPlayer3D in wa._pool:
+		if pl.playing and pl.stream.resource_path.contains("kabina_"):
+			cab += 1
+			assert_str(String(pl.bus)).is_equal("Cabin")
+	assert_int(cab).is_equal(2)
+
+
+func test_heavy_hull_hit_opens_breach_with_airflow() -> void:
+	_aircraft.view_local = Vector3(0.0, 0.5, 4.0)
+	_aircraft.fm.airspeed_true = 120.0
+	_run(DT)
+	_aircraft.audio.combat._play_hit(Vector3(0.6, 0.4, 3.0), 0.9)
+	_aircraft.audio.combat._play_hit(Vector3(0.7, 0.3, 3.2), 0.9)
+	assert_int(_aircraft.audio.breach_count()).is_equal(1)
+	_run(2.0)
+	var flow: AudioStreamPlayer3D = _aircraft.audio._breaches[0][0]
+	assert_bool(flow.playing).is_true()
+
+
+func test_sick_engine_states_crossfade() -> void:
+	var e: Powerplant = _aircraft.fm.engines[0]
+	var ea: EngineAudio = _aircraft.audio.engines[0]
+	e.running = true
+	e.rpm = 1900.0
+	e.fuel_supply = 1.0
+	e.engine_health = 0.55
+	_run(1.0)
+	assert_float(ea.sick_weight("rough")).is_greater(0.9)
+	e.engine_health = 0.05
+	_run(1.0)
+	assert_float(ea.sick_weight("dying")).is_greater(0.9)
+	assert_float(ea.sick_weight("rough")).is_less(0.05)
+	e.engine_health = 1.0
+	_run(1.0)
+	assert_float(ea.sick_weight("dying")).is_less(0.05)

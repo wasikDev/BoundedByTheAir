@@ -2,7 +2,7 @@
 
 Status: plan zaakceptowany 2026-11-24. Zrobione: **S1** (rdzeń), **S2**
 (elektryka), **S3** (paliwo), **S4** (olej, turbo) i **S5** (hydraulika, podciśnienie,
-odladzanie) i **S6** (tlen) — patrz §18. Reszta to plan. Wartości
+odladzanie), **S6** (tlen) i **S7** (ogień, gaszenie, zdarzenia dla efektów) — patrz §18. Reszta to plan. Wartości
 historyczne niepewne mają znacznik `HIST-TODO` i trafią do pól `hist_todo`
 danych, tak jak w reszcie projektu. Źródło nadrzędne: instrukcja pilota
 B-17F **AN 01-20EF-1**; przy rozbieżnościach z pamięcią/opracowaniami
@@ -405,7 +405,7 @@ konkretne awarie do testów co-op.
 ## 18. Stan wdrożenia
 
 Schematy i opis działania: [systems/RDZEN.md](systems/RDZEN.md) (jak liczą się instalacje),
-[systems/ELEKTRYKA.md](systems/ELEKTRYKA.md), [systems/PALIWO.md](systems/PALIWO.md), [systems/OLEJ.md](systems/OLEJ.md), [systems/HYDRAULIKA.md](systems/HYDRAULIKA.md) i [systems/TLEN.md](systems/TLEN.md) (generowane z danych
+[systems/ELEKTRYKA.md](systems/ELEKTRYKA.md), [systems/PALIWO.md](systems/PALIWO.md), [systems/OLEJ.md](systems/OLEJ.md), [systems/HYDRAULIKA.md](systems/HYDRAULIKA.md), [systems/TLEN.md](systems/TLEN.md) i [systems/OGIEN.md](systems/OGIEN.md) (generowane z danych
 przez `tools/gen_systems_docs.py`; uruchom po każdej zmianie `tools/gen_systems_data.py`).
 
 ### S1 — rdzeń (`sim/systems/`, `data/schema/systems/`)
@@ -467,3 +467,11 @@ przez `tools/gen_systems_docs.py`; uruchom po każdej zmianie `tools/gen_systems
 - Do zrobienia później: wysiłek i zajętość stanowisk z gry (S8 / postacie), tlen wzbogacający pożar (S7), „oxygen check” przez interkom (S8).
 - Wydajność: żeby zmieścić tlen w budżecie 0,3 ms, wolne instalacje liczą się rzadziej (tlen 2 Hz, podciśnienie 5 Hz, hydraulika 10 Hz), a czujniki 30 Hz (wskazówki i tak mają bezwładność). Dziś ok. 0,27 ms na samolot. Przy S7 trzeba będzie przyspieszyć sam solver (np. stały wzór macierzy zamiast budowania co krok).
 - HIST-TODO: liczba i pojemność butli, przypisanie grup, typy regulatorów w F.
+
+### S7 — ogień, gaszenie, zdarzenia dla efektów ([systems/OGIEN.md](systems/OGIEN.md), `tests/unit/systems/test_b17_fire.gd`)
+
+- Trafienia → usterki instalacji robi już `AirframeDamage._damage_system` (wątek płatowca, PR #18); S7 dokłada pocisk zapalający → zapłon w strefie trafionego elementu.
+- `FireZones` (`sim/systems/fire/fire_zones.gd`, `AircraftSystems.fire`, 10 Hz): strefy z pól `zone` elementów; palna mgiełka z wycieków (rozwiewana pędem powietrza), zapłon (gorąca gondola pracującego silnika, łuk ze zwarcia pod napięciem, pocisk zapalający, sąsiednia strefa), ogień karmiony mgiełką i wyposażeniem kabin, tlen przyspiesza, zdmuchiwanie powyżej 105 m/s, dawka ciepła → przepalenia kabli (OPEN) i przewodów (LEAK, które karmią ogień), wybuch zbiornika z parami > 50%, gaśnice CO2 (stałe butle silników `fire/co2_<n>`, HIST-TODO; ręczne `extinguish`).
+- Zdarzenia: `fire_zone_changed`, `arc_started/stopped`, `fire_burn_through`, `tank_explosion`, `extinguisher` + wycieki; `AircraftNode._dispatch_system_fx` przekazuje je do `AircraftFx`.
+- Wyniki testów: wyciek przy gaźniku silnika 3 zapala się po 2,5 s, gaśnie ok. 9 s po odcięciu paliwa; mały wyciek: ogień 0,75 przy 75 m/s, 0,10 przy 125 m/s; 2 min pożaru przepala 4 elementy; CO2 zbija ogień, ale wraca, póki paliwo cieknie; pocisk zapalający rozrywa pustawy zbiornik Tokyo, pełnego nie; łuk w skrzydle zapala wyciek; tlen skraca rozwój pożaru kabiny z 3,5 do 1,5 s.
+- Do zrobienia: przyciski CO2 i gaśnice ręczne jako przedmioty (S8), ogień → wytrzymałość dźwigarów (wątek płatowca), trujące opary Pyrene, cook-off amunicji.

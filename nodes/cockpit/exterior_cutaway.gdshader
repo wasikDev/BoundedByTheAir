@@ -3,10 +3,15 @@
 // są odrzucane, bo siatka AI ma tam ściany i jest węższa niż wnętrze
 // (CockpitCabin). Z zewnątrz model wygląda bez zmian.
 shader_type spatial;
+// Dwustronnie: model AI ma odwrócone ściany, a osłony silników i owiewki
+// modelu użytkownika (R76) są cienkimi powłokami widocznymi też od środka.
+render_mode cull_disabled;
 
 uniform vec4 albedo : source_color = vec4(0.63, 0.64, 0.62, 1.0);
 uniform float metallic = 0.7;
 uniform float roughness = 0.45;
+// Mnożnik farby (b17f_paint): listwy i pokrywy modelu użytkownika ciemniej.
+uniform float paint_tone = 1.0;
 // Bryła kabiny w układzie modelu: |x| < half_x, y od y_min do y_max,
 // z od z_front do z_rear; przed tablicą (z < z_panel) tylko nad linią
 // parapetu wiatrochronu: y > sill_y + (z - z_panel) * sill_slope.
@@ -87,11 +92,20 @@ void fragment() {
 	float met = metallic;
 	float rough = roughness;
 	// Model AI ma część ścian odwróconych: normalna w stronę patrzącego.
+	// Normalna z siatki, nie wbudowana: przy cull_disabled Godot odwraca
+	// NORMAL tylnych ścian, a w siatkach bywają normalne niezgodne z kolejnością
+	// wierzchołków (nakładki trymerów R76 wychodziły szare jak spód).
 	vec3 pn = normalize(local_n);
-	if (dot(NORMAL, VIEW) < 0.0) {
+	vec3 nv = normalize(mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX) * pn);
+	if (dot(nv, VIEW) < 0.0) {
 		pn = -pn;
+		nv = -nv;
 	}
+	NORMAL = nv;
 	b17f_paint(local_pos, pn, col, met, rough);
+	if (paint_scheme == 1) {
+		col *= paint_tone;
+	}
 	for (int i = 0; i < hole_count; i++) {
 		vec3 d = local_pos - holes[i].xyz;
 		vec3 n = hole_n[i].xyz;

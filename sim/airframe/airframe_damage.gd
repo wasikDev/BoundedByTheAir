@@ -568,6 +568,7 @@ func _damage_system(t: DamageTarget, p: Vector3, e: float, caliber: float, kind:
 		if fault != null:
 			el.add_fault(fault)
 			_event({"type": "system_fault", "id": t.id, "fault": SystemFault.Kind.keys()[fault.kind], "pos": p, "fluid": net.fluid_name()})
+		_incendiary(kind, el)
 		return minf(e, t.hardness_j_per_m * 0.3)
 	el = pl as SystemElement
 	if el == null:
@@ -589,7 +590,14 @@ func _damage_system(t: DamageTarget, p: Vector3, e: float, caliber: float, kind:
 	if fault != null:
 		el.add_fault(fault)
 		_event({"type": "system_fault", "id": t.id, "fault": SystemFault.Kind.keys()[fault.kind], "pos": p})
+	_incendiary(kind, el)
 	return minf(e, t.hardness_j_per_m * 0.3)
+
+
+## Pocisk zapalający w elemencie instalacji: zapłon w jego strefie (S7).
+func _incendiary(kind: HitEvent.Kind, el: SystemElement) -> void:
+	if kind == HitEvent.Kind.INCENDIARY and el != null and fm.systems != null and fm.systems.fire != null:
+		fm.systems.fire.ignite(el.zone)
 
 
 func _hole_event(h: Dictionary) -> void:

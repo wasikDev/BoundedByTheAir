@@ -1194,7 +1194,7 @@ def gen_extra() -> None:
 
 # Paczka WAV z zewnątrz (assets/audio/gpt_b17f, od użytkownika, z ChatGPT):
 # folder/plik_NN.wav -> id "ext_<nazwa>_<NN-1>", pętle "*_petla.wav" -> "ext_<nazwa>".
-EXT_DIR = os.path.join(OUT, "gpt_b17f")
+EXT_DIRS = [os.path.join(OUT, "gpt_b17f"), os.path.join(OUT, "gpt_b17f_02")]
 EXT_NAMES = {
     "hebel": "switch", "przycisk": "button_press", "puszczenie": "button_release", "pokretlo": "knob",
     "dzwignia": "lever", "zatrzask": "latch", "krok": "step", "fotel": "seat", "blacha": "panel",
@@ -1202,6 +1202,18 @@ EXT_NAMES = {
     "silniki_kabina": "cabin_engines", "oplyw_powietrza": "cabin_airflow",
     "gorna_start": "turret_top_start", "gorna_petla": "turret_top_loop", "gorna_stop": "turret_top_stop",
     "dolna_start": "turret_ball_start", "dolna_petla": "turret_ball_loop", "dolna_stop": "turret_ball_stop",
+    # Paczka 2 (gpt_b17f_02): flak, wiatr, uszkodzenia, silnik. Klucz "folder/nazwa" ma pierwszeństwo.
+    "flak/zewn_bliski": "flak_near_ext", "flak/kabina_bliski": "flak_near_cab",
+    "flak/zewn_daleki": "flak_far_ext", "flak/kabina_daleki": "flak_far_cab",
+    "lekki_ping": "dmg_ping", "ciezki_lomot": "dmg_heavy", "seria_odpryskow": "dmg_spall",
+    "pekanie_nitow": "dmg_rivets", "rozdarcie_blachy": "dmg_tear", "zgiecie_panelu": "dmg_bend",
+    "luzny_przedmiot": "dmg_loose",
+    "oplyw_spokojny": "wind_calm", "zawierucha": "wind_gale", "wiatr_przez_wyrwe": "wind_breach",
+    "gwizd_szczeliny": "wind_whistle", "trzepot_blachy": "wind_flutter", "podmuch": "wind_gust",
+    "silnik/zewn_nierowna_praca": "eng_rough_ext", "silnik/kabina_nierowna_praca": "eng_rough_cab",
+    "silnik/zewn_przerywanie": "eng_cutting_ext", "silnik/kabina_przerywanie": "eng_cutting_cab",
+    "silnik/zewn_dogasanie": "eng_dying_ext", "silnik/kabina_dogasanie": "eng_dying_cab",
+    "kaszel": "eng_cough", "zgasniecie": "eng_stop",
 }
 
 
@@ -1209,26 +1221,29 @@ def external_entries() -> dict:
     import re
     import wave
     out = {}
-    for root, _dirs, files in os.walk(EXT_DIR):
-        for fn in sorted(files):
-            if not fn.endswith(".wav"):
-                continue
-            stem = fn[:-4]
-            loop = stem.endswith("_petla") and not stem.startswith(("gorna", "dolna"))
-            base = stem[:-6] if loop else stem
-            idx = None
-            m = re.match(r"(.+)_(\d\d)$", base)
-            if m and m.group(1) in EXT_NAMES:
-                base, idx = m.group(1), int(m.group(2)) - 1
-            if base not in EXT_NAMES:
-                continue
-            ident = "ext_" + EXT_NAMES[base] + ("_%d" % idx if idx is not None else "")
-            if stem.endswith("_petla"):
-                loop = True
-            with wave.open(os.path.join(root, fn)) as w:
-                length = w.getnframes() / w.getframerate()
-            rel = os.path.relpath(os.path.join(root, fn), ROOT).replace(os.sep, "/")
-            out[ident] = {"path": "res://" + rel, "loop": loop, "length": round(length, 4)}
+    for ext_dir in EXT_DIRS:
+        for root, _dirs, files in os.walk(ext_dir):
+            folder = os.path.basename(root)
+            for fn in sorted(files):
+                if not fn.endswith(".wav"):
+                    continue
+                stem = fn[:-4]
+                loop = stem.endswith("_petla") and not stem.startswith(("gorna", "dolna"))
+                base = stem[:-6] if loop else stem
+                idx = None
+                m = re.match(r"(.+)_(\d\d)$", base)
+                if m and (m.group(1) in EXT_NAMES or folder + "/" + m.group(1) in EXT_NAMES):
+                    base, idx = m.group(1), int(m.group(2)) - 1
+                key = folder + "/" + base if folder + "/" + base in EXT_NAMES else base
+                if key not in EXT_NAMES:
+                    continue
+                ident = "ext_" + EXT_NAMES[key] + ("_%d" % idx if idx is not None else "")
+                if stem.endswith("_petla"):
+                    loop = True
+                with wave.open(os.path.join(root, fn)) as w:
+                    length = w.getnframes() / w.getframerate()
+                rel = os.path.relpath(os.path.join(root, fn), ROOT).replace(os.sep, "/")
+                out[ident] = {"path": "res://" + rel, "loop": loop, "length": round(length, 4)}
     return out
 
 
@@ -1266,7 +1281,8 @@ def write_manifest() -> None:
 
 
 GROUPS = {"engine": gen_engine, "gun": gen_guns, "explosion": gen_explosions, "damage": gen_damage,
-          "wind": gen_wind, "mech": gen_mech, "extra": gen_extra}
+          "wind": gen_wind, "mech": gen_mech, "extra": gen_extra,
+          "manifest": lambda: None}  # sam manifest (np. po dodaniu paczki WAV)
 
 if __name__ == "__main__":
     args = sys.argv[1:]

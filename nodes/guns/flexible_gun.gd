@@ -65,6 +65,8 @@ var _mats: Dictionary = {}
 ## Rynny taśmy: [MeshInstance3D, początek w kołysce, koniec w układzie rodzica].
 var _chutes: Array = []
 var _ring_pos: Vector3 = Vector3.ZERO
+## Oko strzelca w spoczynku (układ rodzica); NAN.x = za pierścieniem.
+var eye_point: Vector3 = Vector3(NAN, 0.0, 0.0)
 var _muzzles: Array[Node3D] = []
 ## Odrzut przy strzelaniu: drgania kołyski [rad] i cofnięcie [m].
 const RECOIL_JITTER_RAD: float = 0.006
@@ -112,6 +114,7 @@ static func build_all(interior: InteriorData, parent: Node3D) -> Array[FlexibleG
 				interior.gun_limits_deg[i], interior.gun_twin_spacing[i], interior.gun_post_len[i],
 				interior.gun_feed(i), interior.gun_length(i), interior.gun_mount(i))
 		g.station = StringName(interior.gun_stations[i])
+		g.eye_point = interior.gun_eye(i)
 		g.caliber_30 = interior.gun_length(i) < 1.2
 		parent.add_child(g)
 		out.append(g)
@@ -202,6 +205,8 @@ func muzzle_positions() -> PackedVector3Array:
 ## HEAD_SHIFT (w bok, w pionie, wzdłuż) od położenia przy karabinie w spoczynku.
 func sight_eye_point() -> Vector3:
 	var rest: Vector3 = _ring_pos + Vector3(0.0, 0.0, EYE_BEHIND_RING)
+	if not is_nan(eye_point.x):
+		rest = transform.affine_inverse() * eye_point
 	var on_line: Vector3 = Basis(Vector3.UP, yaw) * (Basis(Vector3.RIGHT, pitch) * rest)
 	var d: Vector3 = (on_line - rest).clamp(-HEAD_SHIFT, HEAD_SHIFT)
 	return transform * (rest + d)

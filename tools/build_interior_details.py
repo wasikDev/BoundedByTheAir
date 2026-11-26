@@ -374,15 +374,18 @@ def engineer_panel():
     # z prawej rzędu prądnic: ściemniacze i selektor przelewania paliwa
     for x in (0.04, 0.1):
         kit("07_fittings/B17F_dimmer", at(x, EP.GEN_Y))
-    kit("02_controls/B17F_selector", at(0.29, EP.GEN_Y - 0.01))
+    # selektor zbiornika: żywy (EP.CONTROLS), tu tylko tarcza z podziałką
+    k.disc((0.29, EP.GEN_Y - 0.01, 0.0), 0.03, 0.004, "black", seg=24)
     kit("02_controls/B17F_lamp_green", at(0.17, EP.GEN_Y + 0.01))
     kit("02_controls/B17F_lamp_red", at(0.21, EP.GEN_Y + 0.01))
-    # dolny rząd: przełączniki z czerwonymi osłonami i długie przełączniki
-    yb = -0.215
-    for i in range(5):
-        kit("07_fittings/B17F_guard_lid", at(-0.33 + 0.042 * i, yb))
-    for i in range(8):
-        kit("02_controls/B17F_toggle_long", at(-0.08 + 0.04 * i, yb))
+    # dolny rząd: żywe przełączniki (EP.CONTROLS); tu podkładki i tabliczki
+    yb = EP.SWITCH_Y
+    for name, _t, kind, _b, x, y, _z, _kw in EP.CONTROLS:
+        if kind == "TOGGLE":
+            col = "red" if name.startswith("eng_shutoff") else "steel"
+            k.box((x, y, 0.002), (0.022, 0.034, 0.004), col)
+    for x0, x1 in ((-0.35, -0.19), (-0.15, -0.0), (0.03, 0.18)):
+        k.box(((x0 + x1) / 2, yb - 0.032, 0.001), (x1 - x0, 0.004, 0.002), "white")
     kit("02_controls/B17F_lamp_amber", at(0.3, yb))
     # lampka nad tablicą (jak na zdjęciu), z ramieniem z daszka
     kit("05_equipment/B17F_maplamp", at(-0.05, h / 2 + 0.02, 0.05) @ rot((1, 0, 0), -60))
@@ -401,11 +404,12 @@ def engineer_panel():
         # leży na blacie: góra nadruku w stronę tablicy (do burty)
         kit(asset, flat(p, (1.0, 0.0, 0.0)))
 
-    on_desk("07_fittings/B17F_mixture", -0.24, 0.1)
-    on_desk("07_fittings/B17F_prop_pitch", -0.1, 0.1)
-    on_desk("03_levers/B17F_lever", 0.04, 0.1)
-    on_desk("03_levers/B17F_lever", 0.1, 0.1)
-    on_desk("07_fittings/B17F_penlight", 0.26, 0.12)
+    # prowadnice żywych dźwigni klap osłon silników (EP.CONTROLS)
+    for name, _t, kind, _b, x, _y, z, _kw in EP.CONTROLS:
+        if kind == "LEVER":
+            k.box((x, dy + 0.001, z), (0.016, 0.004, 0.075), "black")
+    k.box((-0.12, dy + 0.002, 0.025), (0.26, 0.003, 0.012), "white")
+    on_desk("07_fittings/B17F_penlight", 0.24, 0.07)
     # front szafki: bezpieczniki i skrzynka rozdzielcza
     front = np.eye(4)
     front[:3, 0], front[:3, 1], front[:3, 2] = EP.X, EP.Y, EP.Z
@@ -540,7 +544,26 @@ on_wall(jack_box, -4.0, NOSE_Y + 1.2, 1, 0.02)
 on_wall(extinguisher, -3.98, NOSE_Y + 0.42, -1, 0.02)
 # Pokład pilotów, podest za fotelami (wieżyczka górna, mechanik): panel
 # mechanika na prawej burcie, regulator i gniazdo nad nim, gaśnica po lewej.
+
+def engineer_stool():
+    """Stołek mechanika przed panelem (stanowisko "engineer" w gen_m1_data.py):
+    obrotowe siedzisko z poduszką na słupku, trójnóg na podłodze."""
+    k = Kit("Det", np.eye(4))
+    x, _, z = EP.SEAT
+    top, fl = EP.SEAT_TOP, EP.SEAT_FLOOR
+    k.cyl((x, top - 0.05, z), (x, top, z), 0.17, "canvas", seg=28)        # poduszka
+    k.cyl((x, top - 0.075, z), (x, top - 0.05, z), 0.155, "od", seg=28)    # miska
+    k.cyl((x, fl + 0.03, z), (x, top - 0.075, z), 0.022, "steel")        # słupek
+    k.cyl((x, top - 0.16, z), (x, top - 0.14, z), 0.035, "black")        # zacisk regulacji
+    for a in (0.0, 2.094, 4.189):
+        dx, dz = 0.2 * math.cos(a), 0.2 * math.sin(a)
+        k.cyl((x, fl + 0.05, z), (x + dx, fl + 0.012, z + dz), 0.012, "steel")
+        k.cyl((x + dx, fl, z + dz), (x + dx, fl + 0.015, z + dz), 0.03, "black")   # stopka
+    k.ring((x, top - 0.3, z), 0.13, 0.008, "y", "steel")                   # podnóżek
+
+
 engineer_panel()
+engineer_stool()
 on_wall(regulator, -1.25, LANDING_Y + 1.55, 1, 0.12)
 on_wall(jack_box, -2.1, LANDING_Y + 1.55, 1, 0.12, headset=False)
 on_wall(extinguisher, -1.75, LANDING_Y + 0.45, -1, 0.12)
@@ -634,38 +657,9 @@ for z, y_reg, side in REGULATORS:
     wall_path([(zb, y) for y in ys], side, 0.007, "alu", 0.035, bands="hose", band_every=10.0)
 
 
-# --- nos: celownik Norden M-9 i przegroda do kokpitu ---------------------------
-# Celownik przed fotelem bombardiera (fotel z -5.42), pod karabinem nosowym:
-# kolumna z podłogi, stabilizator (autopilot) i na nim głowica celownika
-# z okularem skierowanym ku bombardierowi, pokrętła prędkości i znoszenia
-# po prawej, dźwignie sprzęgła po lewej.
-NX, NZ = 0.05, -5.98
-nor = Kit("Det", np.eye(4))
-nor.box((NX, NOSE_Y + 0.01, NZ), (0.22, 0.02, 0.22), "od")                         # podstawa
-nor.cyl((NX, NOSE_Y + 0.02, NZ), (NX, -0.44, NZ), 0.045, "od")                     # kolumna
-nor.box((NX, -0.43, NZ), (0.2, 0.02, 0.2), "steel")                               # płyta montażowa
-nor.box((NX, -0.36, NZ + 0.01), (0.26, 0.12, 0.32), "black")                      # stabilizator
-nor.box((NX + 0.135, -0.36, NZ + 0.05), (0.01, 0.08, 0.16), "alu")                 # pokrywa serwa
-nor.cyl((NX - 0.1, -0.3, NZ + 0.12), (NX - 0.1, -0.3, NZ + 0.2), 0.03, "black")    # silnik żyroskopu
-nor.box((NX, -0.295, NZ), (0.12, 0.01, 0.12), "steel")                             # obrotnica
-nor.box((NX, -0.21, NZ - 0.01), (0.15, 0.16, 0.2), "black")                        # głowica
-nor.box((NX, -0.21, NZ - 0.112), (0.12, 0.12, 0.004), "alu")                       # przednia pokrywa
-nor.cyl((NX, -0.25, NZ - 0.12), (NX, -0.25, NZ - 0.15), 0.025, "steel")            # okno pryzmatu
-nor.disc((NX, -0.25, NZ - 0.15), 0.02, 0.002, "lens")
-eye0 = np.array((NX, -0.16, NZ + 0.07))
-eye1 = np.array((NX, -0.09, NZ + 0.16))
-nor.cyl(eye0, eye1, 0.017, "black")                                                # okular
-nor.cyl(eye1, eye1 + (0, 0.012, 0.016), 0.026, "black")                            # muszla gumowa
-for k, (dy, dz) in enumerate(((-0.17, -0.04), (-0.24, 0.02), (-0.36, -0.05))):
-    # pokrętła: prędkość, znoszenie, kurs (prawa strona)
-    nor.cyl((NX + 0.075, dy, NZ + dz), (NX + 0.11, dy, NZ + dz), 0.008, "steel")
-    nor.cyl((NX + 0.11, dy, NZ + dz), (NX + 0.135, dy, NZ + dz), 0.028 - 0.004 * k, "black")
-for k, dz in enumerate((-0.03, 0.05)):
-    # dźwignie sprzęgła i przełącznik celowania (lewa strona)
-    nor.cyl((NX - 0.075, -0.2, NZ + dz), (NX - 0.12, -0.14, NZ + dz + 0.02), 0.006, "steel")
-    nor.sphere((NX - 0.12, -0.14, NZ + dz + 0.02), 0.013, "red" if k == 0 else "black")
-nor.box((NX - 0.08, -0.25, NZ + 0.06), (0.008, 0.05, 0.07), "ivory")               # tabliczka
-nor.cyl((NX + 0.11, -0.38, NZ + 0.17), (NX + 0.2, -0.75, NZ + 0.25), 0.008, "cable")  # przewód do PDI
+# --- nos: przegroda do kokpitu --------------------------------------------------
+# Celownik Norden ma model z paczki użytkownika (b17f_fuselage.glb,
+# FuselageModel.NORDEN_NODE) przed fotelem bombardiera.
 
 
 # Przegroda nosa (z -3.96): domyka szczelinę między grodzią / osłoną tablicy

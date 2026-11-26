@@ -41,6 +41,28 @@ są; bez katalogu gra wraca do dźwięków własnych.
 | silniki_kabina | stały pomruk wnętrza pod warstwami silników (głośność z liczby pracujących, wysokość = średnie obroty / 2100) |
 | drzenie_poszycia | drżenie paneli: z prędkości i szarpnięć przeciążenia |
 
+### Paczka 2: `assets/audio/gpt_b17f_02` (2026-11-26)
+
+73 WAV (`B17F_Audio_02_Flak_Wiatr_Uszkodzenia.zip`, ten sam sposób
+powstania co paczka 1; opis w `gpt_b17f_02/README.md`). Klucze
+`EXT_NAMES` mogą mieć folder (`flak/zewn_bliski`), bo nazwy się powtarzają.
+
+| Z paczki | Zastępuje / gdzie |
+|---|---|
+| flak zewn_/kabina_ bliski | flak < 70 m; numer losowany przy wybuchu, wersja wg słuchacza w chwili dojścia huku (kabina: magistrala Cabin, bez filtra Interior) |
+| flak zewn_/kabina_ daleki | flak średni i daleki (głośność ×1,6, bo pliki są cichsze) |
+| seria_odpryskow | odłamki bębniące o poszycie przed hukiem (`shrapnel`) |
+| luzny_przedmiot | po wstrząsie poszycia (50%) |
+| lekki_ping, ciezki_lomot | `hit_light`, `hit_heavy` (średnie `hit` własne) |
+| rozdarcie_blachy, pekanie_nitow, zgiecie_panelu | dodatkowo przy trafieniach > 0,6 (rozdarcie/nity) i > 0,3 (35%: gięcie/nity) |
+| wiatr_przez_wyrwe, trzepot_blachy | wyrwa w kadłubie po trafieniu > 0,3: przepływ w miejscu trafienia, narasta 1,5 s, trzepot przy dużej; najwyżej 3 (`AircraftAudio.add_breach`) |
+| gwizd_szczeliny | świst dziur (`hole_whistle`) |
+| oplyw_spokojny, zawierucha | wiatr z zewnątrz (`wind_ext`) + wichura od ~0,8 prędkości odniesienia i w turbulencji |
+| podmuch | pojedyncze podmuchy w oknach strzelców i włazie co 6–18 s i przy szarpnięciu |
+| silnik nierowna_praca, przerywanie, dogasanie | chory silnik wg nasilenia przerw (paliwo, stan silnika), pary zewn./kabina od tej samej pozycji, przenikanie 0,3 s |
+| kaszel | 70% wypadnięć zapłonu (reszta: własne strzały w kolektorze) |
+| zgasniecie | zgaśnięcie w locie powyżej 400 obr/min (zamiast strzału) |
+
 Pętle WAV mają znacznik `smpl`; gdy import go pominie, `AudioBank`
 ustawia `LOOP_FORWARD` w kodzie.
 
@@ -97,7 +119,9 @@ skończone (widok z wnętrza).
 `tests/scene/test_audio.gd`: manifest i pętle, magistrale, warstwy wg
 obrotów i obciążenia, rozruch, turbo, strzały, opóźnienie wybuchów, odłamki
 przed hukiem, pętle pożarów/wycieków, trafienia, paczka GPT (pętle WAV,
-wybór ext_*), tło kabiny tylko z wnętrza, wieżyczka start → pętla → stop.
+wybór ext_*), tło kabiny tylko z wnętrza, wieżyczka start → pętla → stop,
+flak z paczki 2 w perspektywie słuchacza, wyrwa z przepływem, stany
+chorego silnika.
 
 ## Dalej
 

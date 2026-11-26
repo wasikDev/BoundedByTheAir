@@ -29,6 +29,9 @@ var _cam_local: Transform3D = Transform3D.IDENTITY
 var _active: int = -1
 var _rocker_dir: float = 0.0
 var _hint: Label
+## Polecenie nawigatora w kabinie pilota (N4), u góry ekranu.
+var _nav_label: Label
+var _nav_fresh_s: float = 0.0
 ## Celownik dokładnie na środku ekranu (tam celuje wskazywanie elementów
 ## i broń); podpowiedź pod nim.
 var _crosshair: Crosshair
@@ -41,7 +44,26 @@ const DRAG_SENS: float = 0.004
 const ZOOM_FOV: float = 32.0
 ## Odstęp oka od poszycia (płaszczyzna bliska kamery i grubość poszycia).
 const EYE_SKIN_MARGIN: float = 0.08
+## Amplituda drgań kamery od silników przy pełnym gazie [m].
+const SHAKE_M: float = 0.00015
 var _base_fov: float = 75.0
+## Pomoc: karta stanowiska (H albo klik podkładki) i wskazana podkładka.
+var help: HelpOverlay
+var _board_hover: HelpBoard
+var _mouse_before_help: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
+## Swobodne rozglądanie (trzymany Alt / środkowy przycisk myszy): mysz obraca
+## samą głowę, a kierunek ciała, broń i stery zostają tam, gdzie były. Po
+## puszczeniu wzrok płynnie wraca na wprost (na celownik broni).
+const FREE_LOOK_YAW_MAX: float = deg_to_rad(150.0)
+const FREE_LOOK_PITCH_MIN: float = deg_to_rad(-80.0)
+const FREE_LOOK_PITCH_MAX: float = deg_to_rad(75.0)
+## Szybkość powrotu głowy na wprost [1/s] (ok. 0.3 s do środka).
+const FREE_LOOK_RETURN: float = 10.0
+## Przechylenie głowy przy patrzeniu w bok [m]: wychyla się w stronę wzroku
+## (jak przy śledzeniu głowy), żeby zajrzeć za ramę / słupek okna.
+const FREE_LOOK_LEAN_M: float = 0.07
+var free_look_yaw: float = 0.0
+var free_look_pitch: float = 0.0
 
 
 func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> void:
@@ -74,6 +96,20 @@ func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> 
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.9))
 	ui.add_child(_hint)
+	help = HelpOverlay.new()
+	help.name = "HelpOverlay"
+	add_child(help)
+	_nav_label = Label.new()
+	_nav_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_nav_label.anchor_left = 0.0
+	_nav_label.anchor_right = 1.0
+	_nav_label.offset_top = 14.0
+	_nav_label.offset_bottom = 70.0
+	_nav_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_nav_label.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.9))
+	_nav_label.visible = false
+	ui.add_child(_nav_label)
+	aircraft.nav_order_changed.connect(func(_o: Dictionary) -> void: _nav_fresh_s = 6.0)
 
 
 ## Celownik: krzyżyk z przerwą w środku (wskazywanie), przy broni kropka
@@ -103,16 +139,14 @@ class Crosshair:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _cockpit_input(event) or _radio_input(event) or _bay_input(event) or _weapon_input(event):
+	if _help_input(event):
+		return
+	if _drift_input(event):
+		return
+	if _chart_input(event) or _cockpit_input(event) or _radio_input(event) or _bay_input(event) or _weapon_input(event):
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var mm: InputEventMouseMotion = event as InputEventMouseMotion
-		if exterior_view:
-			_orbit_yaw -= mm.relative.x * MOUSE_SENS
-			_orbit_pitch = clampf(_orbit_pitch - mm.relative.y * MOUSE_SENS, -1.4, 1.4)
-		else:
-			crew.look_yaw -= mm.relative.x * MOUSE_SENS
-			crew.look_pitch = clampf(crew.look_pitch - mm.relative.y * MOUSE_SENS, -1.45, 1.45)
+		look((event as InputEventMouseMotion).relative)
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and mouse_look:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed(&"release_mouse"):
@@ -141,6 +175,10 @@ func _physics_process(dt: float) -> void:
 		return
 	var seated: bool = crew.state == CrewMember.State.SEATED
 	_update_rocker(dt)
+	if help != null and help.is_open():
+		crew.move_input = Vector2.ZERO
+		crew.grab_input = false
+		return
 	if seated:
 		crew.move_input = Vector2.ZERO
 		crew.grab_input = false
@@ -179,6 +217,12 @@ func _update_pilot_controls(dt: float) -> void:
 	var e_target: float = Input.get_axis(&"pitch_down", &"pitch_up")
 	var a_target: float = Input.get_axis(&"roll_left", &"roll_right")
 	var r_target: float = Input.get_axis(&"yaw_left", &"yaw_right")
+	# Ruch drążkiem albo pedałami przejmuje stery od autopilota (scena
+	# testowa startuje w locie na autopilocie; bez tego gracz w fotelu
+	# pilota nie mógł sterować, dopóki nie wcisnął Z).
+	if aircraft.autopilot_engaged and absf(e_target) + absf(a_target) + absf(r_target) > 0.3:
+		_sync_controls_from_aircraft()
+		aircraft.engage_autopilot(false)
 	pc.elevator = move_toward(pc.elevator, e_target, CONTROL_RATE * dt)
 	pc.aileron = move_toward(pc.aileron, a_target, CONTROL_RATE * dt)
 	pc.rudder = move_toward(pc.rudder, r_target, CONTROL_RATE * dt)
@@ -191,6 +235,22 @@ func _update_pilot_controls(dt: float) -> void:
 	var trim: float = Input.get_axis(&"trim_nose_down", &"trim_nose_up")
 	pc.elevator_trim = clampf(pc.elevator_trim + trim * 0.1 * dt, -1.0, 1.0)
 
+
+
+## Naciśnięcie elementu kokpitu `idx` (przełącznik: przestaw, przycisk:
+## wciśnij, przełącznik chwilowy: kierunek z przycisku myszy).
+func _press_control(idx: int, button: MouseButton) -> void:
+	var pc: ControlInputs = _panel_controls()
+	_active = idx
+	var c: CockpitControlData = aircraft.cockpit.data.controls[idx]
+	var v: float = pc.get_value(c.binding)
+	match c.kind:
+		CockpitControlData.Kind.TOGGLE:
+			pc.set_value(c.binding, c.max_value if v < 0.5 * (c.min_value + c.max_value) else c.min_value)
+		CockpitControlData.Kind.BUTTON:
+			pc.set_value(c.binding, c.max_value)
+		CockpitControlData.Kind.ROCKER:
+			_rocker_dir = 1.0 if button == MOUSE_BUTTON_LEFT else -1.0
 
 ## Mysz w kokpicie (kursor złapany, na stojąco albo siedząc): klik przełącza, trzymanie
 ## wciska przycisk, przeciąganie przesuwa dźwignię/pokrętło, LPM/PPM na
@@ -208,16 +268,7 @@ func _cockpit_input(event: InputEvent) -> bool:
 		if mb.pressed:
 			if cockpit.hovered < 0:
 				return false
-			_active = cockpit.hovered
-			var c: CockpitControlData = cockpit.data.controls[_active]
-			var v: float = pc.get_value(c.binding)
-			match c.kind:
-				CockpitControlData.Kind.TOGGLE:
-					pc.set_value(c.binding, c.max_value if v < 0.5 * (c.min_value + c.max_value) else c.min_value)
-				CockpitControlData.Kind.BUTTON:
-					pc.set_value(c.binding, c.max_value)
-				CockpitControlData.Kind.ROCKER:
-					_rocker_dir = 1.0 if mb.button_index == MOUSE_BUTTON_LEFT else -1.0
+			_press_control(cockpit.hovered, mb.button_index)
 			return true
 		if _active >= 0:
 			var c2: CockpitControlData = cockpit.data.controls[_active]
@@ -301,6 +352,52 @@ func sit_at_controls() -> void:
 		aircraft.pilot_input = pilot_controls
 
 
+## Ruch myszy [px]: orbita z zewnątrz, głowa przy swobodnym rozglądaniu,
+## inaczej wzrok (i za nim kierunek ciała / broń stanowiska).
+func look(rel: Vector2) -> void:
+	if exterior_view:
+		_orbit_yaw -= rel.x * MOUSE_SENS
+		_orbit_pitch = clampf(_orbit_pitch - rel.y * MOUSE_SENS, -1.4, 1.4)
+	elif free_looking():
+		free_look_yaw = clampf(free_look_yaw - rel.x * MOUSE_SENS,
+				-FREE_LOOK_YAW_MAX, FREE_LOOK_YAW_MAX)
+		free_look_pitch = clampf(free_look_pitch - rel.y * MOUSE_SENS,
+				FREE_LOOK_PITCH_MIN, FREE_LOOK_PITCH_MAX)
+	else:
+		crew.look_yaw -= rel.x * MOUSE_SENS
+		crew.look_pitch = clampf(crew.look_pitch - rel.y * MOUSE_SENS, -1.45, 1.45)
+
+
+## Trzymany klawisz swobodnego rozglądania (we wnętrzu, nie w widoku z zewnątrz).
+func free_looking() -> bool:
+	return not exterior_view and InputMap.has_action(&"free_look") \
+			and Input.is_action_pressed(&"free_look")
+
+
+## Głowa obrócona względem kierunku ciała / broni o przesunięcie swobodnego
+## rozglądania: odchylenie wokół pionu kadłuba, pochylenie wokół osi głowy.
+## Pochylenie razem z bazowym nie przekracza pionu (bez przewrotki).
+static func free_look_basis(base: Basis, d_yaw: float, d_pitch: float) -> Basis:
+	if absf(d_yaw) < 1e-5 and absf(d_pitch) < 1e-5:
+		return base
+	var f: Vector3 = -base.z.normalized()
+	var yaw: float = atan2(-f.x, -f.z)
+	var pitch: float = asin(clampf(f.y, -1.0, 1.0))
+	pitch = clampf(pitch + d_pitch, -1.5, 1.5)
+	return Basis(Vector3.UP, yaw + d_yaw) * Basis(Vector3.RIGHT, pitch)
+
+
+func _update_free_look(dt: float) -> void:
+	if free_looking():
+		return
+	var k: float = exp(-FREE_LOOK_RETURN * dt)
+	free_look_yaw *= k
+	free_look_pitch *= k
+	if absf(free_look_yaw) < 1e-4 and absf(free_look_pitch) < 1e-4:
+		free_look_yaw = 0.0
+		free_look_pitch = 0.0
+
+
 func _sync_controls_from_aircraft() -> void:
 	var c: ControlInputs = aircraft.fm.controls
 	pilot_controls.copy_from(c)
@@ -327,6 +424,7 @@ func _process(dt: float) -> void:
 		var orbit: Basis = plane.basis * Basis(Vector3.UP, _orbit_yaw) * Basis(Vector3.RIGHT, _orbit_pitch)
 		camera.global_transform = Transform3D(orbit, plane.origin + orbit * Vector3(0.0, 0.0, 32.0))
 		aircraft.view_local = Vector3(NAN, NAN, NAN)
+		_nav_label.visible = false
 		return
 	var zoom: bool = InputMap.has_action(&"zoom_view") and Input.is_action_pressed(&"zoom_view")
 	camera.fov = lerpf(camera.fov, ZOOM_FOV if zoom else _base_fov, minf(1.0, 12.0 * dt))
@@ -340,11 +438,24 @@ func _process(dt: float) -> void:
 	if _weapon != null:
 		local.origin = _weapon.sight_eye_point()
 		local.basis = _weapon.sight_basis()
+	_update_free_look(dt)
+	if free_look_yaw != 0.0 or free_look_pitch != 0.0:
+		var body: Basis = local.basis
+		local.basis = free_look_basis(body, free_look_yaw, free_look_pitch)
+		# W wieżyczce z napędem oko siedzi w ciasnej kopule / kuli: bez wychylania.
+		if not (_weapon is PoweredTurret):
+			var f: Vector3 = -body.z
+			var left: Vector3 = Vector3(f.z, 0.0, -f.x).normalized() if absf(f.y) < 0.98 else Vector3.RIGHT
+			var lean: Vector3 = left * (sin(free_look_yaw) * FREE_LOOK_LEAN_M)
+			local.origin = _keep_in_hull(local.origin + lean)
 	_shake_time += dt
-	# Drgania od silników: małe, szybkie, proporcjonalne do gazu.
+	# Drgania od silników: ledwie wyczuwalne, proporcjonalne do gazu.
+	# Wcześniej 1.5 mm przy 61/47 rad/s: przy 60 kl./s faza skakała o ok.
+	# 1 rad na klatkę (szum zamiast drgań), a tablica 0.5 m od oka trzęsła
+	# się o kilka pikseli. Teraz wolniejsze (ok. 2-3 Hz) i dziesięć razy mniejsze.
 	var thr: float = aircraft.fm.controls.throttle(0)
-	var amp: float = 0.0015 * (0.3 + thr)
-	local.origin += Vector3(sin(_shake_time * 61.0), sin(_shake_time * 47.0 + 1.0), 0.0) * amp
+	var amp: float = SHAKE_M * (0.3 + thr)
+	local.origin += Vector3(sin(_shake_time * 17.0), sin(_shake_time * 13.0 + 1.0), 0.0) * amp
 	if _blast > 0.0005:
 		local.origin += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-0.5, 0.5)) * _blast
 		local.basis = local.basis * Basis.from_euler(Vector3(randf_range(-1, 1), randf_range(-1, 1), 0.0) * _blast * 0.4)
@@ -353,12 +464,36 @@ func _process(dt: float) -> void:
 	_cam_local = local
 	aircraft.view_local = local.origin
 	_update_hover()
+	_update_nav_label(dt)
+
+
+## Pilot w fotelu widzi ostatnie polecenie nawigatora (interkom); świeże
+## przez kilka sekund na żółto.
+func _update_nav_label(dt: float) -> void:
+	_nav_fresh_s = maxf(0.0, _nav_fresh_s - dt)
+	var o: Dictionary = aircraft.nav_order
+	_nav_label.visible = _at_controls() and not exterior_view and not o.is_empty()
+	if not _nav_label.visible:
+		return
+	_nav_label.text = "Nawigator: kurs %03.0f°, %s ft — do: %s, %.0f mi, %s%s" % [
+		o["heading"], NavChart._ft(o["alt_ft"]), o["to_title"], o["dist_mi"], NavMath.hm(o["ete_min"]),
+		"   (autopilot prowadzi)" if aircraft.autopilot_engaged else ""]
+	_nav_label.modulate = Color(1.0, 0.9, 0.35) if _nav_fresh_s > 0.0 else Color(1, 1, 1, 0.9)
 
 
 func _update_hover() -> void:
 	_crosshair.mode = 0 if exterior_view else (2 if _weapon != null else 1)
 	if _weapon != null and not exterior_view:
-		_hint.text = "LPM: ogień   F: wstań" if not _weapon.trigger else ""
+		# Rozglądając się, strzelec nie patrzy przez celownik: bez kropki.
+		if free_look_yaw != 0.0 or free_look_pitch != 0.0:
+			_crosshair.mode = 0
+		_hint.text = "LPM: ogień   F: wstań   Alt: rozglądaj się" if not _weapon.trigger else ""
+		if aircraft.cockpit != null:
+			aircraft.cockpit.hovered = -1
+		return
+	if _update_drift_hover():
+		return
+	if _update_chart_hover():
 		if aircraft.cockpit != null:
 			aircraft.cockpit.hovered = -1
 		return
@@ -375,16 +510,22 @@ func _update_hover() -> void:
 	var shown: int = -1
 	if cockpit != null:
 		shown = _active if _active >= 0 else cockpit.hovered
-	if shown >= 0:
+	_board_hover = _pick_board() if shown < 0 and _can_use_controls() else null
+	if _board_hover != null:
+		_hint.text = "Notatnik stanowiska  [LPM: pomoc]"
+		_crosshair.mode = 3
+	elif shown >= 0:
 		var c: CockpitControlData = cockpit.data.controls[shown]
 		var v: float = _panel_controls().get_value(c.binding)
 		_hint.text = "%s  %s" % [c.title, _value_text(c, v)]
 		_crosshair.mode = 3
+	elif seated and _at_controls() and aircraft.autopilot_engaged:
+		_hint.text = "Autopilot WŁ: drążek (WSAD) albo Z przejmuje stery"
 	elif seated or exterior_view:
 		_hint.text = ""
 	else:
 		var st: int = crew.nearest_station()
-		_hint.text = "F: usiądź: %s" % aircraft.aircraft_data.interior.station_title(st) if st >= 0 else ""
+		_hint.text = "F: usiądź: %s   H: pomoc" % aircraft.aircraft_data.interior.station_title(st) if st >= 0 else ""
 		if crew.climbing:
 			_hint.text = "W/S: w górę / w dół (patrząc w dół W schodzi)"
 
@@ -487,6 +628,83 @@ func _update_bay_hover() -> bool:
 	return true
 
 
+## Dryfomierz: LPM na okularze otwiera widok; przy otwartym całe wejście
+## idzie do przyrządu (DriftMeter.handle_input), Esc / F zamyka.
+func _drift_input(event: InputEvent) -> bool:
+	var dm: DriftMeter = aircraft.drift_meter
+	if dm == null:
+		return false
+	if dm.is_open():
+		return dm.handle_input(event)
+	if _drift_hovered and event is InputEventMouseButton and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			dm.open()
+			return true
+	return false
+
+
+var _drift_hovered: bool = false
+
+
+func _update_drift_hover() -> bool:
+	var dm: DriftMeter = aircraft.drift_meter
+	_drift_hovered = false
+	if dm == null:
+		return false
+	if dm.is_open():
+		_crosshair.mode = 0
+		_hint.text = ""
+		return true
+	if not _can_use_controls() or dm.pick_distance(_cam_local.origin, -_cam_local.basis.z) < 0.0:
+		return false
+	_drift_hovered = true
+	_hint.text = "Dryfomierz B-3  [LPM: patrz przez okular]"
+	_crosshair.mode = 3
+	if aircraft.cockpit != null:
+		aircraft.cockpit.hovered = -1
+	return true
+
+
+## Mapa nawigatora (NavChart): celownikiem na stole, na stojąco albo
+## siedząc. LPM chwyta punkt zwrotny (przesuwa się wzrokiem), PPM dodaje
+## punkt na odcinku lub usuwa punkt, kółko zmienia wysokość punktu.
+func _chart_input(event: InputEvent) -> bool:
+	var ch: NavChart = aircraft.nav_chart
+	if ch == null or not _can_use_controls() or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return false
+	if not (event is InputEventMouseButton):
+		return false
+	var mb: InputEventMouseButton = event as InputEventMouseButton
+	match mb.button_index:
+		MOUSE_BUTTON_LEFT:
+			return ch.press_primary() if mb.pressed else ch.release_primary()
+		MOUSE_BUTTON_RIGHT:
+			return ch.press_secondary() if mb.pressed else ch.hit != NavChart.Hit.NONE
+		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+			if not mb.pressed:
+				return ch.hit != NavChart.Hit.NONE
+			return ch.wheel(1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+	return false
+
+
+## Celownik i podpowiedź nad mapą nawigatora; false = celownik poza mapą.
+func _update_chart_hover() -> bool:
+	var ch: NavChart = aircraft.nav_chart
+	if ch == null:
+		return false
+	if not _can_use_controls():
+		ch.release_primary()
+		ch.set_hover(Vector2(-1.0, -1.0))
+		return false
+	ch.set_hover(ch.pick(_cam_local.origin, -_cam_local.basis.z))
+	if ch.hit == NavChart.Hit.NONE:
+		return false
+	_hint.text = ch.hint_text()
+	_crosshair.mode = 3 if ch.is_interactive() else 1
+	return true
+
+
 ## Wstrząs od wybuchu: amplituda maleje z odległością (flak ~150 m, bomba ~1 km).
 func _on_blast(global_pos: Vector3, strength: float) -> void:
 	if camera == null:
@@ -495,3 +713,68 @@ func _on_blast(global_pos: Vector3, strength: float) -> void:
 	var reach: float = 150.0 * strength
 	var k: float = clampf(1.0 - d / reach, 0.0, 1.0)
 	_blast = maxf(_blast, 0.05 * strength * k * k)
+
+
+## Karta pomocy: H otwiera kartę stanowiska (siedzącego albo najbliższego),
+## przy otwartej: ← → przełączają karty, H / Esc zamykają. Przy otwartej
+## karcie reszta wejścia (chodzenie, klik) jest zablokowana.
+func _help_input(event: InputEvent) -> bool:
+	if help == null:
+		return false
+	if help.is_open():
+		if event.is_action_pressed(&"help_toggle") or event.is_action_pressed(&"release_mouse"):
+			_close_help()
+		elif event is InputEventKey and (event as InputEventKey).pressed:
+			var k: Key = (event as InputEventKey).physical_keycode
+			if k == KEY_LEFT:
+				help.step(-1)
+			elif k == KEY_RIGHT:
+				help.step(1)
+		return true
+	if event.is_action_pressed(&"help_toggle"):
+		_open_help(_help_key())
+		return true
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
+			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT \
+			and _board_hover != null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_open_help(_board_hover.card_key)
+		return true
+	return false
+
+
+func _open_help(key: String) -> void:
+	_mouse_before_help = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if _weapon != null:
+		_weapon.trigger = false
+	help.open(key)
+
+
+func _close_help() -> void:
+	help.close()
+	if _mouse_before_help == Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## Klucz karty dla bieżącego miejsca: stanowisko, przy którym siedzisz,
+## najbliższe w zasięgu 2,5 m albo karta ogólna.
+func _help_key() -> String:
+	var interior: InteriorData = aircraft.aircraft_data.interior
+	if crew.state == CrewMember.State.SEATED:
+		return crew.station_name()
+	var st: int = crew.nearest_station(2.5)
+	if st >= 0 and interior != null:
+		return interior.station_names[st]
+	return "general"
+
+
+func _pick_board() -> HelpBoard:
+	var best: HelpBoard = null
+	var best_t: float = INF
+	var dir: Vector3 = -_cam_local.basis.z
+	for b: HelpBoard in aircraft.help_boards:
+		var t: float = b.pick_distance(_cam_local.origin, dir)
+		if t >= 0.0 and t < best_t:
+			best_t = t
+			best = b
+	return best

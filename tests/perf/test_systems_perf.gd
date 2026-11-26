@@ -20,19 +20,18 @@ func test_aircraft_systems_fit_budget() -> void:
 	bare.systems = null
 	var with_sys: FlightModel = _fm(data)
 	var without: FlightModel = _fm(bare)
-	var t_with: int = 0
-	var t_without: int = 0
-	var steps: int = 0
-	for rep: int in 10:
+	# Najkrótszy z powtórzonych przebiegów (szum maszyny wirtualnej tylko wydłuża czas).
+	var t_with: int = 1 << 62
+	var t_without: int = 1 << 62
+	for rep: int in 20:
 		var t0: int = Time.get_ticks_usec()
 		for k: int in 240:
 			with_sys.step(1.0 / 120.0)
-		t_with += Time.get_ticks_usec() - t0
+		t_with = mini(t_with, Time.get_ticks_usec() - t0)
 		t0 = Time.get_ticks_usec()
 		for k: int in 240:
 			without.step(1.0 / 120.0)
-		t_without += Time.get_ticks_usec() - t0
-		steps += 240
-	var per_step_ms: float = float(t_with - t_without) / 1000.0 / steps
-	print("PERF: instalacje %.3f ms na samolot na krok (FDM bez instalacji %.3f ms)" % [per_step_ms, float(t_without) / 1000.0 / steps])
+		t_without = mini(t_without, Time.get_ticks_usec() - t0)
+	var per_step_ms: float = float(t_with - t_without) / 1000.0 / 240.0
+	print("PERF: instalacje %.3f ms na samolot na krok (FDM bez instalacji %.3f ms)" % [per_step_ms, float(t_without) / 1000.0 / 240.0])
 	assert_float(per_step_ms).is_less(BUDGET_MS)

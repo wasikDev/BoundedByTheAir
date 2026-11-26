@@ -56,9 +56,17 @@ extends SimData
 @export var cht_time_constant_s: float = 40.0
 @export var oil_time_constant_s: float = 120.0
 @export_group("Paliwo i olej")
-## Jednostkowe zużycie paliwa [lb/KM/h]: auto-rich i auto-lean.
-@export var bsfc_rich: float = 0.65
-@export var bsfc_lean: float = 0.5
+## Jednostkowe zużycie paliwa na moc WSKAZANĄ (moc na wale + tarcie)
+## [lb/KM/h]: auto-rich i auto-lean. Dobrane do karty R-1820-97 (HIST-TODO,
+## AN 01-20EF-1): przelot 2000 obr./min ok. 600 KM ok. 0,46 lb/KM/h na wale,
+## moc ciągła 2300 obr./min 1000 KM ok. 0,60, start 1200 KM ok. 0,75.
+@export var isfc_rich: float = 0.545
+@export var isfc_lean: float = 0.41
+## Wzbogacenie przy starcie: dodatkowe paliwo przy MAP startowym (od
+## enrichment_map_inhg w górę rośnie liniowo) — chłodzi cylindry.
+@export var enrichment_fuel_extra: float = 0.25
+## Najmniejszy przepływ pracującego silnika (bieg jałowy) [kg/h].
+@export var idle_fuel_kg_h: float = 14.0
 @export var oil_capacity_l: float = 139.7
 ## Olej zostawiony na chorągiewkowanie (rezerwa poniżej wylotu do silnika).
 @export var feather_oil_reserve_l: float = 10.0

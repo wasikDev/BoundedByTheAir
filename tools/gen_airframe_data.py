@@ -139,16 +139,27 @@ G = 9.80665
 ULTIMATE_G = 3.67 * 1.5
 
 
+# Obrys skrzydła modelu R76 użytkownika (tools/import_r76_exterior.py) w środku
+# każdego panelu: krawędź natarcia, spływu i (dół, góra) w pasach przód/środek/tył.
+# Poszycie do trafień idzie za bryłą (dziury DamageView trafiają w siatkę),
+# aerodynamika (panele FDM w gen_m1_data.py) bez zmian.
+VIS_WING = {1: (-1.35, 4.10, ((-0.39, 0.44), (-0.30, 0.42), (-0.11, 0.14))),
+            2: (-0.90, 4.05, ((-0.10, 0.59), (-0.02, 0.57), (0.13, 0.33))),
+            3: (-0.20, 4.05, ((0.21, 0.75), (0.28, 0.74), (0.39, 0.55))),
+            4: (0.65, 4.05, ((0.53, 0.89), (0.57, 0.88), (0.64, 0.76)))}
+
+
 def wing_skin(side):
     """Panele poszycia skrzydła: góra/dół × przód/środek/tył cięciwy."""
     sx = -1.0 if side == "L" else 1.0
     out = []
     nrm_up = norm((0.07846 * -sx, 0.99692, 0.0))
-    for k, x, y, c in WING:
+    for k, x, y, _ in WING:
         name = "wing_%s%d" % (side, k)
-        le = Z_QC - 0.25 * c
+        le, te, ys = VIS_WING[k]
+        c = te - le
         bands = [("front", 0.0, 0.4, True), ("mid", 0.4, 0.75, False), ("rear", 0.75, 1.0, False)]
-        for band, f0, f1, is_le in bands:
+        for bi, (band, f0, f1, is_le) in enumerate(bands):
             zc = le + c * 0.5 * (f0 + f1)
             length = c * (f1 - f0)
             mat = DURAL
@@ -156,8 +167,7 @@ def wing_skin(side):
             if band == "rear" and k in AILERON_PANELS:
                 mat = FABRIC  # lotki kryte płótnem
             for upper in (True, False):
-                thick = 0.09 * c * (1.0 if band == "front" else 0.6 if band == "mid" else 0.25)
-                yy = y + (thick * 0.55 if upper else -thick * 0.45)
+                yy = ys[bi][1] if upper else ys[bi][0]
                 n = nrm_up if upper else scale(nrm_up, -1.0)
                 out.append(Obj("SkinPanelData", id=SN("%s_%s_%s" % (name, "up" if upper else "lo", band)),
                                center=(sx * x, yy, zc), normal=n, u_axis=(1.0, 0.0, 0.0), size=V2((SEMI, length)),
@@ -170,18 +180,18 @@ def tail_skin():
     out = []
     for side, sx in (("L", -1.0), ("R", 1.0)):
         for upper in (True, False):
-            for band, z0, z1, mat in (("fixed", 10.55, 11.9, DURAL), ("elevator", 11.9, 12.85, FABRIC)):
+            for band, z0, z1, mat in (("fixed", 11.0, 12.75, DURAL), ("elevator", 12.75, 13.95, FABRIC)):
                 out.append(Obj("SkinPanelData", id=SN("htail_%s_%s_%s" % (side, "up" if upper else "lo", band)),
-                               center=(sx * 3.35, 0.6 + (0.08 if upper else -0.08), 0.5 * (z0 + z1)),
+                               center=(sx * 3.2, 0.33 + (0.1 if upper else -0.1), 0.5 * (z0 + z1)),
                                normal=(0.0, 1.0 if upper else -1.0, 0.0), u_axis=(1.0, 0.0, 0.0),
-                               size=V2((6.7, z1 - z0)), material=mat, thickness_mm=0.6 if mat == DURAL else 0.4,
+                               size=V2((5.4, z1 - z0)), material=mat, thickness_mm=0.6 if mat == DURAL else 0.4,
                                aero_panel=SN("htail_" + side), upper=upper, zone=SN("tail"),
                                tear_n=7000.0 if mat == DURAL else 2000.0))
     for side, sx in (("L", -1.0), ("R", 1.0)):
-        for band, z0, z1, mat in (("fin", 10.5, 12.5, DURAL), ("rudder", 12.5, 13.9, FABRIC)):
+        for band, z0, z1, mat in (("fin", 11.0, 13.85, DURAL), ("rudder", 13.85, 14.95, FABRIC)):
             out.append(Obj("SkinPanelData", id=SN("vtail_%s_%s" % (side, band)),
-                           center=(sx * 0.12, 2.9, 0.5 * (z0 + z1)), normal=(sx, 0.0, 0.0), u_axis=(0.0, 0.0, 1.0),
-                           size=V2((z1 - z0, 4.0)), material=mat, thickness_mm=0.6 if mat == DURAL else 0.4,
+                           center=(sx * 0.12, 2.5, 0.5 * (z0 + z1)), normal=(sx, 0.0, 0.0), u_axis=(0.0, 0.0, 1.0),
+                           size=V2((z1 - z0, 3.2)), material=mat, thickness_mm=0.6 if mat == DURAL else 0.4,
                            aero_panel=SN("vtail"), upper=sx > 0, zone=SN("tail"),
                            tear_n=7000.0 if mat == DURAL else 2000.0))
     return out
@@ -262,7 +272,8 @@ def wing_members(side):
         y0 = 0.15544 + (st - 1.975) * 0.0787
         y1 = 0.15544 + (x_end - 1.975) * 0.0787
         for kind, frac, share, nm in ((SPAR_FRONT, 0.2, 0.6, "front"), (SPAR_REAR, 0.6, 0.4, "rear")):
-            z = Z_QC - 0.25 * c + frac * c
+            le, te, _ = VIS_WING[k]
+            z = le + frac * (te - le)  # dźwigary w obrysie skrzydła R76
             out.append(Obj("StructureMemberData", id=SN("spar_%s_%s%d" % (nm, side, k)), kind=kind,
                            section=SN("wing_%s%d" % (side, k)), **{"from": (sx * st, y0, z)}, to=(sx * x_end, y1, z),
                            radius_m=0.1 if k <= 2 else 0.07, share=share, station=(sx * st, y0, Z_QC),
@@ -278,11 +289,11 @@ def tail_members():
     for side, sx in (("L", -1.0), ("R", 1.0)):
         m = 15.4 * 1.0 * q_max * 3.0 * 1.5
         out.append(Obj("StructureMemberData", id=SN("stab_spar_%s" % side), kind=STAB_SPAR, section=SN("htail_%s" % side),
-                       **{"from": (sx * 0.4, 0.6, 11.4)}, to=(sx * 6.5, 0.6, 11.4), radius_m=0.06, share=1.0,
+                       **{"from": (sx * 0.5, 0.33, 12.2)}, to=(sx * 5.9, 0.4, 12.9), radius_m=0.06, share=1.0,
                        station=(sx * 0.4, 0.6, 11.7), bending_axis=(0.0, 0.0, -1.0 if sx > 0 else 1.0),
                        allowable_nm=m, outboard_panels=PSA(["htail_" + side]), toughness_j=40000.0))
     out.append(Obj("StructureMemberData", id=SN("fin_spar"), kind=FIN_SPAR, section=SN("vtail"),
-                   **{"from": (0.0, 1.0, 12.0)}, to=(0.0, 4.8, 12.6), radius_m=0.06, share=1.0,
+                   **{"from": (0.0, 1.0, 13.0)}, to=(0.0, 3.9, 13.9), radius_m=0.06, share=1.0,
                    station=(0.0, 0.9, 12.2), bending_axis=(0.0, 0.0, 1.0), allowable_nm=13.6 * q_max * 2.0 * 1.5,
                    outboard_panels=PSA(["vtail"]), toughness_j=40000.0))
     # Podłużnice kadłuba za stanowiskami burtowymi: przekrój przed ogonem.
