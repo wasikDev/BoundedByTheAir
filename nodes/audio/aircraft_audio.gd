@@ -20,6 +20,8 @@ const SILENT_DB: float = -80.0
 const WIND_REF_MS: float = 90.0
 ## Obroty, przy których pomruk z paczki GPT gra z wysokością 1 (przelot).
 const BED_RPM: float = 2100.0
+## Wyrwy w poszyciu z własnym przepływem (paczka GPT 2): najwyżej tyle naraz.
+const MAX_BREACHES: int = 3
 
 var aircraft: AircraftNode
 var engines: Array[EngineAudio] = []
@@ -48,6 +50,12 @@ var _hull_vib: AudioStreamPlayer
 var _engine_bed: AudioStreamPlayer
 var _vib_shake: float = 0.0
 var _creak_stream: AudioStream
+## Paczka GPT 2: wichura na zewnątrz przy dużej prędkości, podmuchy w otworach.
+var _wind_gale: AudioStreamPlayer
+var _gust: AudioStreamPlayer3D
+var _gust_cd: float = 4.0
+## [przepływ przez wyrwę, trzepot blachy, wielkość 0..1, narastanie 0..1]
+var _breaches: Array = []
 var _was_on_ground: bool = false
 var _prev_gear: float = -1.0
 var _prev_flaps: float = -1.0
@@ -75,7 +83,12 @@ func setup(p_aircraft: AircraftNode) -> void:
 		var turbo: Vector3 = _anchor(fx, "engine_%d_turbo" % (i + 1), hub + Vector3(0.0, -0.6, 3.0))
 		ea.setup(fm.engines[i], i, cowl, turbo)
 		engines.append(ea)
-	_wind_ext = _flat(&"wind_ext", AudioBuses.EXTERIOR)
+	_wind_ext = _flat(AudioBank.pick_one(&"ext_wind_calm", &"wind_ext"), AudioBuses.EXTERIOR)
+	if AudioManifest.SOUNDS.has(&"ext_wind_gale"):
+		_wind_gale = _flat(&"ext_wind_gale", AudioBuses.EXTERIOR)
+		_wind_gale.volume_db = SILENT_DB
+	if AudioManifest.SOUNDS.has(&"ext_wind_gust_0"):
+		_gust = AudioBank.player3d(self, AudioBank.randomizer("ext_wind_gust", 1.08, 3.0), AudioBuses.CABIN, 2.0)
 	_wind_cabin = _flat(AudioBank.pick_one(&"ext_cabin_airflow", &"wind_cabin"), AudioBuses.CABIN)
 	if AudioManifest.SOUNDS.has(&"ext_hull_vibration"):
 		_hull_vib = _flat(&"ext_hull_vibration", AudioBuses.CABIN)
@@ -83,7 +96,7 @@ func setup(p_aircraft: AircraftNode) -> void:
 		_engine_bed = _flat(&"ext_cabin_engines", AudioBuses.CABIN)
 	if AudioManifest.SOUNDS.has(&"ext_panel_0"):
 		_panel = AudioBank.randomizer("ext_panel", 1.1, 3.0)
-	_holes = _flat(&"hole_whistle", AudioBuses.CABIN)
+	_holes = _flat(AudioBank.pick_one(&"ext_wind_whistle", &"hole_whistle"), AudioBuses.CABIN)
 	_build_openings()
 	var gear_pos: Vector3 = Vector3(0.0, -2.0, -1.0)
 	if fm.gear != null and fm.gear.gears.size() > 0:
@@ -166,6 +179,7 @@ func _process(dt: float) -> void:
 		AudioBuses.set_listener_inside(now_inside, engines.size())
 		for e: EngineAudio in engines:
 			e.aux_bus = AudioBuses.INTERIOR if now_inside else AudioBuses.EXTERIOR
+			e.inside = now_inside
 			e.turbo_player().bus = e.aux_bus
 			e.starter_player().bus = e.aux_bus
 		var ext_bus: StringName = AudioBuses.INTERIOR if now_inside else AudioBuses.EXTERIOR
@@ -182,13 +196,19 @@ func _process(dt: float) -> void:
 	cabin.update(dt)
 
 
-func _update_airflow(_dt: float) -> void:
+func _update_airflow(dt: float) -> void:
 	var fm: FlightModel = aircraft.fm
 	var v: float = fm.indicated_airspeed()
 	var r: float = maxf(v, 0.0) / WIND_REF_MS
 	# Szum aerodynamiczny: moc ~ v^5..6 (50 dB na dekadę), wyżej się jaśniej.
 	var lvl: float = clampf(pow(r, 2.5), 0.0, 2.0)
 	_drive_flat(_wind_ext, 0.0 if inside else lvl * 0.7, lerpf(0.75, 1.15, clampf(r, 0.0, 1.5)))
+	if _wind_gale != null:
+		# Wichura dochodzi przy prędkości przelotowej i wyżej oraz w turbulencji.
+		var gale: float = clampf((r - 0.8) / 0.6, 0.0, 1.0) * lvl + _vib_shake * 0.5
+		_drive_flat(_wind_gale, 0.0 if inside else gale * 0.5, lerpf(0.9, 1.1, clampf(r, 0.0, 1.5)))
+	_update_breaches(dt, lvl, r)
+	_update_gusts(dt, lvl)
 	_drive_flat(_wind_cabin, lvl * 0.55 if inside else 0.0, lerpf(0.8, 1.1, clampf(r, 0.0, 1.5)))
 	# Drżenie poszycia: opływ plus szarpnięcia (turbulencja, bliskie wybuchy).
 	if _hull_vib != null:
@@ -273,6 +293,71 @@ func _update_structure(dt: float) -> void:
 		if _panel != null:
 			_creak.stream = _panel if _rng.randf() < 0.5 else _creak_stream
 		_creak.play()
+
+
+## Wyrwa w poszyciu po ciężkim trafieniu (CombatAudio): przepływ powietrza
+## w miejscu uszkodzenia narasta w ~1,5 s, przy dużej wyrwie trzepocze blacha.
+## Trafienie obok istniejącej wyrwy powiększa ją.
+func add_breach(local_pos: Vector3, severity: float) -> void:
+	if not AudioManifest.SOUNDS.has(&"ext_wind_breach"):
+		return
+	var size: float = clampf((severity - 0.3) * 1.4, 0.15, 1.0)
+	for b: Array in _breaches:
+		if (b[0] as AudioStreamPlayer3D).position.distance_to(local_pos) < 1.0:
+			b[2] = minf(1.0, float(b[2]) + size * 0.5)
+			return
+	if _breaches.size() >= MAX_BREACHES:
+		var smallest: int = 0
+		for i: int in _breaches.size():
+			if float(_breaches[i][2]) < float(_breaches[smallest][2]):
+				smallest = i
+		if float(_breaches[smallest][2]) >= size:
+			return
+		var old: Array = _breaches[smallest]
+		(old[0] as Node).queue_free()
+		if old[1] != null:
+			(old[1] as Node).queue_free()
+		_breaches.remove_at(smallest)
+	var flow: AudioStreamPlayer3D = AudioBank.player3d(self, &"ext_wind_breach", AudioBuses.CABIN, 2.5, local_pos, 0.0)
+	flow.volume_db = SILENT_DB
+	var flutter: AudioStreamPlayer3D = null
+	if AudioManifest.SOUNDS.has(&"ext_wind_flutter"):
+		flutter = AudioBank.player3d(self, &"ext_wind_flutter", AudioBuses.CABIN, 1.5, local_pos, 0.0)
+		flutter.volume_db = SILENT_DB
+	_breaches.append([flow, flutter, size, 0.0])
+
+
+func breach_count() -> int:
+	return _breaches.size()
+
+
+func _update_breaches(dt: float, lvl: float, r: float) -> void:
+	for b: Array in _breaches:
+		b[3] = minf(1.0, float(b[3]) + dt / 1.5)
+		var g: float = float(b[2]) * float(b[3]) * clampf(lvl, 0.0, 1.4)
+		var pitch: float = lerpf(0.85, 1.12, clampf(r, 0.0, 1.5))
+		_drive3d(b[0] as AudioStreamPlayer3D, g * 0.9 if inside else 0.0, pitch)
+		if b[1] != null:
+			var fl: float = clampf((float(b[2]) - 0.4) / 0.4, 0.0, 1.0) * g
+			_drive3d(b[1] as AudioStreamPlayer3D, fl * 0.7 if inside else 0.0, pitch)
+
+
+## Pojedyncze podmuchy w otworach (okna strzelców, właz): co kilka do
+## kilkunastu sekund przy dużej prędkości i od razu przy szarpnięciu.
+func _update_gusts(dt: float, lvl: float) -> void:
+	if _gust == null or _openings.is_empty():
+		return
+	_gust_cd -= dt
+	if not inside or lvl < 0.25:
+		return
+	if _gust_cd <= 0.0 or (_vib_shake > 0.45 and _gust_cd < 3.0):
+		_gust_cd = _rng.randf_range(6.0, 18.0)
+		var o: Array = _openings[_rng.randi_range(0, _openings.size() - 1)]
+		if o[1] == &"bay" and aircraft.bomb_bay.state.doors < 0.3:
+			return
+		_gust.position = (o[0] as AudioStreamPlayer3D).position
+		_gust.volume_db = linear_to_db(clampf(0.25 + lvl * 0.25, 0.2, 0.7))
+		_gust.play()
 
 
 func _drive_flat(p: AudioStreamPlayer, gain: float, pitch: float) -> void:

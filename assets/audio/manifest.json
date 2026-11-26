@@ -410,6 +410,326 @@
   "loop": true,
   "path": "res://assets/audio/gpt_b17f/tlo/silniki_kabina_petla.wav"
  },
+ "ext_dmg_bend_0": {
+  "length": 1.4898,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/zgiecie_panelu_01.wav"
+ },
+ "ext_dmg_bend_1": {
+  "length": 1.4201,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/zgiecie_panelu_02.wav"
+ },
+ "ext_dmg_bend_2": {
+  "length": 1.6652,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/zgiecie_panelu_03.wav"
+ },
+ "ext_dmg_bend_3": {
+  "length": 1.728,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/zgiecie_panelu_04.wav"
+ },
+ "ext_dmg_heavy_0": {
+  "length": 1.3734,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/ciezki_lomot_01.wav"
+ },
+ "ext_dmg_heavy_1": {
+  "length": 1.3187,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/ciezki_lomot_02.wav"
+ },
+ "ext_dmg_heavy_2": {
+  "length": 1.2508,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/ciezki_lomot_03.wav"
+ },
+ "ext_dmg_heavy_3": {
+  "length": 1.3769,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/ciezki_lomot_04.wav"
+ },
+ "ext_dmg_loose_0": {
+  "length": 1.3386,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/luzny_przedmiot_01.wav"
+ },
+ "ext_dmg_loose_1": {
+  "length": 1.3458,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/luzny_przedmiot_02.wav"
+ },
+ "ext_dmg_loose_2": {
+  "length": 1.2348,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/luzny_przedmiot_03.wav"
+ },
+ "ext_dmg_loose_3": {
+  "length": 1.5774,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/luzny_przedmiot_04.wav"
+ },
+ "ext_dmg_ping_0": {
+  "length": 0.779,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/lekki_ping_01.wav"
+ },
+ "ext_dmg_ping_1": {
+  "length": 0.7975,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/lekki_ping_02.wav"
+ },
+ "ext_dmg_ping_2": {
+  "length": 0.8019,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/lekki_ping_03.wav"
+ },
+ "ext_dmg_ping_3": {
+  "length": 0.789,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/lekki_ping_04.wav"
+ },
+ "ext_dmg_rivets_0": {
+  "length": 1.4133,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/pekanie_nitow_01.wav"
+ },
+ "ext_dmg_rivets_1": {
+  "length": 1.4592,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/pekanie_nitow_02.wav"
+ },
+ "ext_dmg_rivets_2": {
+  "length": 1.2402,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/pekanie_nitow_03.wav"
+ },
+ "ext_dmg_rivets_3": {
+  "length": 1.3959,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/pekanie_nitow_04.wav"
+ },
+ "ext_dmg_spall_0": {
+  "length": 0.9524,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/seria_odpryskow_01.wav"
+ },
+ "ext_dmg_spall_1": {
+  "length": 1.0741,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/seria_odpryskow_02.wav"
+ },
+ "ext_dmg_spall_2": {
+  "length": 1.0609,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/seria_odpryskow_03.wav"
+ },
+ "ext_dmg_spall_3": {
+  "length": 1.014,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/seria_odpryskow_04.wav"
+ },
+ "ext_dmg_tear_0": {
+  "length": 2.1756,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/rozdarcie_blachy_01.wav"
+ },
+ "ext_dmg_tear_1": {
+  "length": 1.7492,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/rozdarcie_blachy_02.wav"
+ },
+ "ext_dmg_tear_2": {
+  "length": 1.9836,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/rozdarcie_blachy_03.wav"
+ },
+ "ext_dmg_tear_3": {
+  "length": 2.0517,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/uszkodzenia/rozdarcie_blachy_04.wav"
+ },
+ "ext_eng_cough_0": {
+  "length": 0.8582,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/silnik/kaszel_01.wav"
+ },
+ "ext_eng_cough_1": {
+  "length": 0.657,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/silnik/kaszel_02.wav"
+ },
+ "ext_eng_cough_2": {
+  "length": 0.6799,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/silnik/kaszel_03.wav"
+ },
+ "ext_eng_cough_3": {
+  "length": 0.6997,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/silnik/kaszel_04.wav"
+ },
+ "ext_eng_cutting_cab": {
+  "length": 8.0,
+  "loop": true,
+  "path": "res://assets/audio/gpt_b17f_02/silnik/kabina_przerywanie_petla.wav"
+ },
+ "ext_eng_cutting_ext": {
+  "length": 8.0,
+  "loop": true,
+  "path": "res://assets/audio/gpt_b17f_02/silnik/zewn_przerywanie_petla.wav"
+ },
+ "ext_eng_dying_cab": {
+  "length": 8.0,
+  "loop": true,
+  "path": "res://assets/audio/gpt_b17f_02/silnik/kabina_dogasanie_petla.wav"
+ },
+ "ext_eng_dying_ext": {
+  "length": 8.0,
+  "loop": true,
+  "path": "res://assets/audio/gpt_b17f_02/silnik/zewn_dogasanie_petla.wav"
+ },
+ "ext_eng_rough_cab": {
+  "length": 8.0,
+  "loop": true,
+  "path": "res://assets/audio/gpt_b17f_02/silnik/kabina_nierowna_praca_petla.wav"
+ },
+ "ext_eng_rough_ext": {
+  "length": 8.0,
+  "loop": true,
+  "path": "res://assets/audio/gpt_b17f_02/silnik/zewn_nierowna_praca_petla.wav"
+ },
+ "ext_eng_stop_0": {
+  "length": 3.5708,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/silnik/zgasniecie_01.wav"
+ },
+ "ext_eng_stop_1": {
+  "length": 3.6733,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/silnik/zgasniecie_02.wav"
+ },
+ "ext_flak_far_cab_0": {
+  "length": 3.5677,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/kabina_daleki_01.wav"
+ },
+ "ext_flak_far_cab_1": {
+  "length": 4.2385,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/kabina_daleki_02.wav"
+ },
+ "ext_flak_far_cab_2": {
+  "length": 4.3621,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/kabina_daleki_03.wav"
+ },
+ "ext_flak_far_cab_3": {
+  "length": 3.8174,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/kabina_daleki_04.wav"
+ },
+ "ext_flak_far_cab_4": {
+  "length": 3.404,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/kabina_daleki_05.wav"
+ },
+ "ext_flak_far_cab_5": {
+  "length": 3.8531,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/kabina_daleki_06.wav"
+ },
+ "ext_flak_far_ext_0": {
+  "length": 3.5677,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/zewn_daleki_01.wav"
+ },
+ "ext_flak_far_ext_1": {
+  "length": 4.2385,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/zewn_daleki_02.wav"
+ },
+ "ext_flak_far_ext_2": {
+  "length": 4.3621,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/zewn_daleki_03.wav"
+ },
+ "ext_flak_far_ext_3": {
+  "length": 3.8174,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/zewn_daleki_04.wav"
+ },
+ "ext_flak_far_ext_4": {
+  "length": 3.404,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/zewn_daleki_05.wav"
+ },
+ "ext_flak_far_ext_5": {
+  "length": 3.8531,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/zewn_daleki_06.wav"
+ },
+ "ext_flak_near_cab_0": {
+  "length": 1.9691,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/kabina_bliski_01.wav"
+ },
+ "ext_flak_near_cab_1": {
+  "length": 2.674,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/kabina_bliski_02.wav"
+ },
+ "ext_flak_near_cab_2": {
+  "length": 2.5986,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/kabina_bliski_03.wav"
+ },
+ "ext_flak_near_cab_3": {
+  "length": 2.5342,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/kabina_bliski_04.wav"
+ },
+ "ext_flak_near_cab_4": {
+  "length": 2.6348,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/kabina_bliski_05.wav"
+ },
+ "ext_flak_near_cab_5": {
+  "length": 2.4167,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/kabina_bliski_06.wav"
+ },
+ "ext_flak_near_ext_0": {
+  "length": 1.9691,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/zewn_bliski_01.wav"
+ },
+ "ext_flak_near_ext_1": {
+  "length": 2.674,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/zewn_bliski_02.wav"
+ },
+ "ext_flak_near_ext_2": {
+  "length": 2.5986,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/zewn_bliski_03.wav"
+ },
+ "ext_flak_near_ext_3": {
+  "length": 2.5342,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/zewn_bliski_04.wav"
+ },
+ "ext_flak_near_ext_4": {
+  "length": 2.6348,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/zewn_bliski_05.wav"
+ },
+ "ext_flak_near_ext_5": {
+  "length": 2.4167,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/flak/zewn_bliski_06.wav"
+ },
  "ext_hull_vibration": {
   "length": 8.0,
   "loop": true,
@@ -609,6 +929,51 @@
   "length": 0.74,
   "loop": false,
   "path": "res://assets/audio/gpt_b17f/wiezyczki/gorna_stop.wav"
+ },
+ "ext_wind_breach": {
+  "length": 8.0,
+  "loop": true,
+  "path": "res://assets/audio/gpt_b17f_02/wiatr/wiatr_przez_wyrwe_petla.wav"
+ },
+ "ext_wind_calm": {
+  "length": 8.0,
+  "loop": true,
+  "path": "res://assets/audio/gpt_b17f_02/wiatr/oplyw_spokojny_petla.wav"
+ },
+ "ext_wind_flutter": {
+  "length": 8.0,
+  "loop": true,
+  "path": "res://assets/audio/gpt_b17f_02/wiatr/trzepot_blachy_petla.wav"
+ },
+ "ext_wind_gale": {
+  "length": 8.0,
+  "loop": true,
+  "path": "res://assets/audio/gpt_b17f_02/wiatr/zawierucha_petla.wav"
+ },
+ "ext_wind_gust_0": {
+  "length": 4.496,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/wiatr/podmuch_01.wav"
+ },
+ "ext_wind_gust_1": {
+  "length": 3.5357,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/wiatr/podmuch_02.wav"
+ },
+ "ext_wind_gust_2": {
+  "length": 3.5994,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/wiatr/podmuch_03.wav"
+ },
+ "ext_wind_gust_3": {
+  "length": 4.3537,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f_02/wiatr/podmuch_04.wav"
+ },
+ "ext_wind_whistle": {
+  "length": 8.0,
+  "loop": true,
+  "path": "res://assets/audio/gpt_b17f_02/wiatr/gwizd_szczeliny_petla.wav"
  },
  "fire_crackle": {
   "length": 5.0,
