@@ -38,6 +38,9 @@ OFFSET = np.array([0.0, -1.0, -4.95])
 WINGS_OUT = "b17f_wings_r76.glb"
 TAIL_OUT = "b17f_tail_r76.glb"
 TAIL_PREFIX = "Statecznik"
+# Części ruchome zapisane w grupie stałej (R78: poszycie steru kierunku leży
+# w Statecznik_pionowy, a grupa steru jest pusta): przepinane do grupy steru.
+MOVE_TO_GROUP = {"Ster_kierunku": "Statecznik_pionowy__Ster_kierunku"}
 
 # Zbiorniki z danych samolotu (tools/gen_m1_data.py, układ samolotu).
 TANKS = {"main_1": (-6.4, 0.4), "main_2": (-3.3, 0.4), "main_3": (3.3, 0.4), "main_4": (6.4, 0.4),
@@ -79,6 +82,9 @@ def group_meshes(path):
             chain.append(par[chain[-1]])
         root = chain[-1]
         top = chain[-2] if len(chain) > 1 else chain[-1]
+        for pre, grp in MOVE_TO_GROUP.items():
+            if name.startswith(pre) and top != grp:
+                top = grp
         T, g = s.graph[name]
         m = s.geometry[g].copy()
         m.apply_transform(T)
@@ -218,6 +224,23 @@ def tail_fx(groups):
     return {"fin": np.array([0.0, y, 0.5 * (v[:, 2].min() + v[:, 2].max())])}
 
 
+def move_parts(nodes, root):
+    by_name = {nodes[c]["name"]: c for c in root["children"]}
+    for pre, grp in MOVE_TO_GROUP.items():
+        if grp not in by_name:
+            continue
+        g = nodes[by_name[grp]]
+        for c in root["children"]:
+            n = nodes[c]
+            if c == by_name[grp]:
+                continue
+            moving = [k for k in n.get("children", []) if nodes[k].get("name", "").startswith(pre)]
+            for k in moving:
+                n["children"].remove(k)
+                g.setdefault("children", []).append(k)
+                print("moved", nodes[k]["name"], "->", grp)
+
+
 def build(src, dst, keep_tail, fx_fn):
     j, rest = read_glb(src)
     groups, root_name = group_meshes(src)
@@ -230,6 +253,7 @@ def build(src, dst, keep_tail, fx_fn):
     root["children"] = [c for c in root["children"]
                         if nodes[c].get("name", "").startswith(TAIL_PREFIX) == keep_tail]
     kept = {nodes[c]["name"] for c in root["children"]}
+    move_parts(nodes, root)
     groups = {k: v for k, v in groups.items() if k in kept}
     fx = fx_fn(groups, j) if fx_fn is wing_fx else fx_fn(groups)
     add_hinges(j, groups, root_i)

@@ -188,7 +188,7 @@ def tail_skin():
                                aero_panel=SN("htail_" + side), upper=upper, zone=SN("tail"),
                                tear_n=7000.0 if mat == DURAL else 2000.0))
     for side, sx in (("L", -1.0), ("R", 1.0)):
-        for band, z0, z1, mat in (("fin", 10.6, 13.4, DURAL), ("rudder", 13.4, 14.55, FABRIC)):
+        for band, z0, z1, mat in (("fin", 11.0, 13.85, DURAL), ("rudder", 13.85, 14.95, FABRIC)):
             out.append(Obj("SkinPanelData", id=SN("vtail_%s_%s" % (side, band)),
                            center=(sx * 0.12, 2.5, 0.5 * (z0 + z1)), normal=(sx, 0.0, 0.0), u_axis=(0.0, 0.0, 1.0),
                            size=V2((z1 - z0, 3.2)), material=mat, thickness_mm=0.6 if mat == DURAL else 0.4,
@@ -293,7 +293,7 @@ def tail_members():
                        station=(sx * 0.4, 0.6, 11.7), bending_axis=(0.0, 0.0, -1.0 if sx > 0 else 1.0),
                        allowable_nm=m, outboard_panels=PSA(["htail_" + side]), toughness_j=40000.0))
     out.append(Obj("StructureMemberData", id=SN("fin_spar"), kind=FIN_SPAR, section=SN("vtail"),
-                   **{"from": (0.0, 1.0, 12.6)}, to=(0.0, 4.0, 13.2), radius_m=0.06, share=1.0,
+                   **{"from": (0.0, 1.0, 13.0)}, to=(0.0, 3.9, 13.9), radius_m=0.06, share=1.0,
                    station=(0.0, 0.9, 12.2), bending_axis=(0.0, 0.0, 1.0), allowable_nm=13.6 * q_max * 2.0 * 1.5,
                    outboard_panels=PSA(["vtail"]), toughness_j=40000.0))
     # Podłużnice kadłuba za stanowiskami burtowymi: przekrój przed ogonem.

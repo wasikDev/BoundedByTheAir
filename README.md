@@ -55,7 +55,7 @@ zastępuje proceduralne poszycie, grodzie i bryły z sekcji „Wnętrze wg zdję
 Paczka R76 (wspólny początek sceny z R75) zastępuje skrzydła, silniki i usterzenie modelu AI.
 `tools/import_r76_exterior.py KATALOG_PACZKI assets/models/b17g/exterior` robi dwa pliki:
 `b17f_wings_r76.glb` (skrzydła z klapami i lotkami, 4 gondole ze śmigłami `Smiglo_1..4`) i
-`b17f_tail_r76.glb` (usterzenie). Scena `b17f_exterior_r76.tscn` składa oba (to `exterior_model`
+`b17f_tail_r76.glb` (usterzenie, obecnie z paczki R78: `Usterzenie_R78.glb`). Scena `b17f_exterior_r76.tscn` składa oba (to `exterior_model`
 w danych). Nowe usterzenie: `python3 tools/import_r76_exterior.py --tail Usterzenie.glb assets/models/b17g/exterior`,
 reszta bez zmian.
 
