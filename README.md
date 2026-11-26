@@ -89,8 +89,10 @@ zastępuje proceduralne poszycie, grodzie i bryły z sekcji „Wnętrze wg zdję
   wiązki kabli z puszkami połączeniowymi na burtach, rura tlenowa nisko
   wzdłuż burt (radio–ogon) z odgałęzieniami do regulatorów, przewody
   w komorze bombowej, skrzynki amunicji w ogonie, panel mechanika za
-  fotelem drugiego pilota (wzór: panel mechanika B-29, zdjęcie użytkownika;
-  B-17F takiego stanowiska nie miał), celownik Norden w nosie. Stawiane promieniem na
+  fotelem drugiego pilota przed wręgami kokpitu i butlami tlenu (wzór: panel
+  mechanika B-29, zdjęcie użytkownika; B-17F takiego stanowiska nie miał).
+  Celownik Norden to model z paczki użytkownika `B17F_R75_Norden`
+  (`FuselageModel.NORDEN_NODE`, statyczny, widoczny też z zewnątrz). Stawiane promieniem na
   poszyciu R75, tylko grafika.
 - **Komplet detali R75** (paczka użytkownika `B17F_Detale_wnetrza_R75`,
   modele w `assets/models/b17g/details/kit/`): przyrządy tablicy pilotów,
@@ -148,13 +150,18 @@ w projekcie):
   tafli, bombardier z celownikiem Norden i sterowaniem wieżyczki podbródkowej,
   nawigator ze stołem i mapą, karabiny policzkowe. Wejście włazem z pokładu
   za fotelami pilotów (F; lewo nawigator, prawo bombardier).
-- **Ogon**: strzelec ogonowy na klęczkach, podwójne .50 z celownikiem
-  pierścieniowym, skrzynki i prowadnice amunicji, obudowa kółka ogonowego.
+- **Ogon**: stanowisko „stinger” z paczki użytkownika
+  `B17F_R75_Stanowisko_ogonowe_v2` (`FuselageModel.STINGER_NODE`: oszklenie,
+  siodło, klęczniki, płyta z podparciem piersi; atrapy luf usunięte).
+  Podwójne .50 AN/M2 wychodzą przez płócienny fartuch, strzelec patrzy nad
+  płytą przez tylne okienko (`InteriorData.gun_eyes`).
   Wejście przez drzwi w tylnej grodzi części burtowej (F).
 - Stanowisko tylko się zajmuje (F: usiądź). Zasięg ręki 1,9 m od oka
   z małą tolerancją celownika (`Cockpit.PICK_REACH_M`, `PICK_CONE`); element
   pod celownikiem wygrywa z fotelem. Mechanik ma stołek przy panelu
-  (stanowisko `engineer`). Przyciski, przełączniki, dźwignie,
+  (stanowisko `engineer`); jego zawory paliwa, generatory, pompy, selektor
+  wskaźnika paliwa i dźwignie klap osłon działają na instalacje
+  (`tools/eng_panel_layout.py` CONTROLS). Przyciski, przełączniki, dźwignie,
   radiostacja i komora bombowa działają celownikiem także na stojąco obok.
   Fotel pilota wiąże stery, stanowisko bojowe swoją broń i napęd wieżyczki.
 - Podpowiedź „F: usiądź: …” na środku ekranu przy stanowisku; po

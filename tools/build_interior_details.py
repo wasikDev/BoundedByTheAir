@@ -657,38 +657,9 @@ for z, y_reg, side in REGULATORS:
     wall_path([(zb, y) for y in ys], side, 0.007, "alu", 0.035, bands="hose", band_every=10.0)
 
 
-# --- nos: celownik Norden M-9 i przegroda do kokpitu ---------------------------
-# Celownik przed fotelem bombardiera (fotel z -5.42), pod karabinem nosowym:
-# kolumna z podłogi, stabilizator (autopilot) i na nim głowica celownika
-# z okularem skierowanym ku bombardierowi, pokrętła prędkości i znoszenia
-# po prawej, dźwignie sprzęgła po lewej.
-NX, NZ = 0.05, -5.98
-nor = Kit("Det", np.eye(4))
-nor.box((NX, NOSE_Y + 0.01, NZ), (0.22, 0.02, 0.22), "od")                         # podstawa
-nor.cyl((NX, NOSE_Y + 0.02, NZ), (NX, -0.44, NZ), 0.045, "od")                     # kolumna
-nor.box((NX, -0.43, NZ), (0.2, 0.02, 0.2), "steel")                               # płyta montażowa
-nor.box((NX, -0.36, NZ + 0.01), (0.26, 0.12, 0.32), "black")                      # stabilizator
-nor.box((NX + 0.135, -0.36, NZ + 0.05), (0.01, 0.08, 0.16), "alu")                 # pokrywa serwa
-nor.cyl((NX - 0.1, -0.3, NZ + 0.12), (NX - 0.1, -0.3, NZ + 0.2), 0.03, "black")    # silnik żyroskopu
-nor.box((NX, -0.295, NZ), (0.12, 0.01, 0.12), "steel")                             # obrotnica
-nor.box((NX, -0.21, NZ - 0.01), (0.15, 0.16, 0.2), "black")                        # głowica
-nor.box((NX, -0.21, NZ - 0.112), (0.12, 0.12, 0.004), "alu")                       # przednia pokrywa
-nor.cyl((NX, -0.25, NZ - 0.12), (NX, -0.25, NZ - 0.15), 0.025, "steel")            # okno pryzmatu
-nor.disc((NX, -0.25, NZ - 0.15), 0.02, 0.002, "lens")
-eye0 = np.array((NX, -0.16, NZ + 0.07))
-eye1 = np.array((NX, -0.09, NZ + 0.16))
-nor.cyl(eye0, eye1, 0.017, "black")                                                # okular
-nor.cyl(eye1, eye1 + (0, 0.012, 0.016), 0.026, "black")                            # muszla gumowa
-for k, (dy, dz) in enumerate(((-0.17, -0.04), (-0.24, 0.02), (-0.36, -0.05))):
-    # pokrętła: prędkość, znoszenie, kurs (prawa strona)
-    nor.cyl((NX + 0.075, dy, NZ + dz), (NX + 0.11, dy, NZ + dz), 0.008, "steel")
-    nor.cyl((NX + 0.11, dy, NZ + dz), (NX + 0.135, dy, NZ + dz), 0.028 - 0.004 * k, "black")
-for k, dz in enumerate((-0.03, 0.05)):
-    # dźwignie sprzęgła i przełącznik celowania (lewa strona)
-    nor.cyl((NX - 0.075, -0.2, NZ + dz), (NX - 0.12, -0.14, NZ + dz + 0.02), 0.006, "steel")
-    nor.sphere((NX - 0.12, -0.14, NZ + dz + 0.02), 0.013, "red" if k == 0 else "black")
-nor.box((NX - 0.08, -0.25, NZ + 0.06), (0.008, 0.05, 0.07), "ivory")               # tabliczka
-nor.cyl((NX + 0.11, -0.38, NZ + 0.17), (NX + 0.2, -0.75, NZ + 0.25), 0.008, "cable")  # przewód do PDI
+# --- nos: przegroda do kokpitu --------------------------------------------------
+# Celownik Norden ma model z paczki użytkownika (b17f_fuselage.glb,
+# FuselageModel.NORDEN_NODE) przed fotelem bombardiera.
 
 
 # Przegroda nosa (z -3.96): domyka szczelinę między grodzią / osłoną tablicy

@@ -28,7 +28,7 @@ const RADIO_PARTS: PackedStringArray = ["R33_Radio_"]
 ## Bryła widoczna z zewnątrz: poszycie, szyby z ramami, wieżyczki, karabiny.
 const EXTERIOR_PARTS: PackedStringArray = ["Skin", "Windshield_", "Side_front_", "Side_rear_", "Roof_", "Nose_",
 		"R69_", "R70_", "R71_Gorna", "R71_Dolna", "R71_Ogon", "R72_Gorna", "R72_Dolna", "R72_Ogon", "R73_Rekwizyt",
-		"Prop_", "R73_Rama", "R73_Uszczelka", "SperryTop_", "SperryBall_", "Stinger_ext_"]
+		"Prop_", "R73_Rama", "R73_Uszczelka", "SperryTop_", "SperryBall_", "Stinger_ext_", "Norden_"]
 ## Wieżyczka górna Sperry A-1 (paczka użytkownika, wbudowana w b17f_fuselage.glb
 ## jako węzeł SPERRY_TOP_NODE) i kulowa Sperry (osobny model, środek kuli
 ## w BALL_CENTER). Części dostają nazwy "<prefiks><grupa>_<część>", np.
@@ -46,6 +46,12 @@ const STINGER_NODE: String = "B17F_Stinger_R75"
 const STINGER_GROUPS: Dictionary = {"01_Oslenie": "ext", "02_Ramy_i_fartuch": "ext", "03_Koncowka_ogona": "ext",
 		"04_Siodlo": "int", "05_Kleczniki": "int", "06_Pomost": "int", "07_Wyposazenie": "int"}
 const STINGER_DROP: PackedStringArray = ["Atrapy_pelne"]
+## Celownik Norden przed fotelem bombardiera (paczka B17F_R75_Norden, węzeł
+## w b17f_fuselage.glb, stopa na podłodze nosa): statyczny przyrząd ze
+## stojakiem; widać go też z zewnątrz przez oszklenie nosa.
+const NORDEN_NODE: String = "Norden_R75"
+const NORDEN_GROUPS: Dictionary = {"01_Podstawa": "fix", "02_Glowica": "fix", "03_Okular": "fix",
+		"04_Boczne_detale": "fix", "05_Stojak_R75": "fix"}
 const SPERRY_BALL_PATH: String = "res://assets/models/b17g/turrets/sperry_ball_r75.glb"
 const SPERRY_BALL_CENTER: Vector3 = Vector3(0.0, -1.19, 4.58)
 const SPERRY_BALL_GROUPS: Dictionary = {"01_Poszycie": "el", "02_Wlaz": "el", "03_Kopula": "el", "04_Pierscien": "az",
@@ -80,6 +86,9 @@ func build(path: String = MODEL_PATH, hide_cockpit: bool = true, hide_radio: boo
 	var top: Node = model.find_child(SPERRY_TOP_NODE, true, false)
 	if top != null:
 		_name_sperry_parts(top, "SperryTop_", SPERRY_TOP_GROUPS)
+	var norden: Node = model.find_child(NORDEN_NODE, true, false)
+	if norden != null:
+		_name_sperry_parts(norden, "Norden_", NORDEN_GROUPS)
 	var stinger: Node = model.find_child(STINGER_NODE, true, false)
 	if stinger != null:
 		_name_sperry_parts(stinger, "Stinger_", STINGER_GROUPS)
