@@ -134,7 +134,9 @@ func test_cut_cable_to_radio_room_kills_aft_buses() -> void:
 	assert_float((fm.systems.element(&"elec/aft") as DcBus).voltage).is_less(0.1)
 	assert_bool(load_of(fm, "interphone").current < 0.01).is_true()
 	# APU w przedziale radiowym zasila tył samolotu niezależnie.
+	# Przełącznik uruchamia silniczek APU, prądnica daje napięcie po ok. 8 s.
 	fm.systems.controls.set_value(&"elec/apu", 1.0)
-	fm.systems.env.drives[&"apu/running"] = 1.0
-	run(fm, 1.0)
+	run(fm, 4.0)
+	assert_float(radio.voltage).is_less(0.1)
+	run(fm, 5.0)
 	assert_float(radio.voltage).is_greater(26.0)
