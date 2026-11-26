@@ -45,6 +45,7 @@ var time_in_state: float = 0.0
 var _aim_offset: Vector3 = Vector3.ZERO
 var _break_dir: Vector3 = Vector3.DOWN
 var _prev_range: float = INF
+var _prev_aim_dir: Vector3 = Vector3.ZERO
 
 
 func _init(p_flight: FighterFlight, seed: int = 1) -> void:
@@ -86,7 +87,14 @@ func step(dt: float, target_pos: Vector3, target_vel: Vector3, target_alive: boo
 			flight.throttle = 1.0 if attack != Attack.TAIL else _tail_throttle(to_t, target_vel)
 			var aim: Vector3 = aim_point(target_pos, target_vel) + _aim_offset
 			var to_aim: Vector3 = aim - flight.position
-			_steer_to(to_aim, 3.0)
+			# Pościg z wyprzedzeniem: blisko celu duże wzmocnienie + prędkość
+			# obrotu linii celowania (inaczej tor wlecze się za celem).
+			var los_rate: Vector3 = Vector3.ZERO
+			if _prev_aim_dir != Vector3.ZERO and dt > 0.0:
+				los_rate = (to_aim.normalized() - _prev_aim_dir) / dt
+			_prev_aim_dir = to_aim.normalized()
+			_steer_to(to_aim, 6.0)
+			flight.cmd_accel += los_rate * flight.speed()
 			var err: float = flight.gun_line().angle_to(to_aim)
 			var fr: float = head_on_fire_range_m if attack == Attack.HEAD_ON else fire_range_m
 			trigger = rng_m < fr and err < fire_cone_rad * (1.0 + rng_m / 600.0)
@@ -121,6 +129,7 @@ func _set_state(s: State) -> void:
 	state = s
 	time_in_state = 0.0
 	_prev_range = INF
+	_prev_aim_dir = Vector3.ZERO
 
 
 ## Uszkodzony samolot wraca do bazy.

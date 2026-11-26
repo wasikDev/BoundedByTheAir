@@ -68,6 +68,7 @@ func launch(count: int) -> Array[FighterNode]:
 			# Nadlatuje już z przodu: od razu podejście (punkt jest za nim).
 			f.pilot.state = FighterPilot.State.ATTACK
 		f.destroyed.connect(_on_destroyed)
+		f.tree_exiting.connect(func() -> void: fighters.erase(f))
 		fighters.append(f)
 		out.append(f)
 	return out
@@ -83,6 +84,9 @@ func _physics_process(_dt: float) -> void:
 	if target == null or not is_instance_valid(target):
 		return
 	for f: FighterNode in fighters.duplicate():
+		if not is_instance_valid(f):
+			fighters.erase(f)
+			continue
 		if f.out_of_fight and f.position.distance_to(target.position) > DESPAWN_M:
 			fighters.erase(f)
 			retreated += 1
