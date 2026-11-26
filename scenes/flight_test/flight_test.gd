@@ -16,6 +16,9 @@ var aircraft: AircraftNode
 var crew: CrewMember
 var player: PlayerCrewController
 var overlay: Label
+## Lotniska myśliwców z misji (scenografia z paczki Bf 109) i ataki myśliwców.
+var airfields: Array[FieldAirfield] = []
+var fighter_groups: Array[FighterGroup] = []
 var _overlay_visible: bool = true
 
 
@@ -96,6 +99,7 @@ func _build_ground() -> void:
 	var mission: MissionData = load(MISSION_PATH) as MissionData
 	if mission != null:
 		MissionGround.attach(self, mission, mat)
+		airfields = FieldAirfield.attach_mission(world_origin, mission)
 	var runway: MeshInstance3D = MeshInstance3D.new()
 	var rw: BoxMesh = BoxMesh.new()
 	rw.size = Vector3(45.0, 0.1, RUNWAY_LENGTH)
@@ -149,9 +153,53 @@ func _unhandled_input(event: InputEvent) -> void:
 		aircraft.engage_autopilot(true)
 	elif event.is_action_pressed(&"debug_runway"):
 		start_on_runway()
+	elif event.is_action_pressed(&"debug_fighters"):
+		launch_fighters(4)
+	elif event.is_action_pressed(&"debug_airfield"):
+		fly_over_airfield()
 	elif event.is_action_pressed(&"debug_turbulence"):
 		var a: Atmosphere = aircraft.fm.atmosphere
 		a.turbulence_sigma = 3.0 if a.turbulence_sigma < 1.0 else 0.5
+
+
+## Atak `count` Bf 109 na samolot gracza (z przodu, od ogona, z boku).
+## Uszkodzone wracają w stronę najbliższego lotniska myśliwców.
+func launch_fighters(count: int) -> FighterGroup:
+	var g: FighterGroup = FighterGroup.create(aircraft, fighter_groups.size() + 1)
+	var home: FieldAirfield = _nearest_airfield()
+	if home != null:
+		var d: Vector3 = home.position - aircraft.position
+		g.home_dir = Vector3(d.x, 0.0, d.z).normalized()
+	g.launch(count)
+	fighter_groups.append(g)
+	return g
+
+
+func _nearest_airfield() -> FieldAirfield:
+	var best: FieldAirfield = null
+	for a: FieldAirfield in airfields:
+		if best == null or a.position.distance_to(aircraft.position) < best.position.distance_to(aircraft.position):
+			best = a
+	return best
+
+
+## Przelot nisko (300 m) nad najbliższym lotniskiem myśliwców, autopilot.
+func fly_over_airfield() -> void:
+	var a: FieldAirfield = _nearest_airfield()
+	if a == null:
+		return
+	var fm: FlightModel = aircraft.fm
+	var target: DVec3 = world_origin.to_world(a.position)
+	# 2,5 km przed lotniskiem na obecnym kursie: nadlatuje prosto nad pas.
+	var v: Vector3 = fm.state.velocity
+	var fwd: Vector3 = Vector3(v.x, 0.0, v.z).normalized() if Vector2(v.x, v.z).length() > 1.0 else Vector3.FORWARD
+	fm.state.position = DVec3.new(target.x - fwd.x * 2500.0, 300.0, target.z - fwd.z * 2500.0)
+	world_origin.shift_to(fm.state.position)
+	aircraft._apply_transform()
+	aircraft.reset_physics_interpolation()
+	aircraft.engage_autopilot(false)
+	aircraft.engage_autopilot(true)
+	aircraft.autopilot.target_altitude = 300.0
 
 
 ## Samolot na progu pasa, silniki na biegu jałowym, hamulec postojowy,
@@ -188,6 +236,7 @@ func _process(_dt: float) -> void:
 		"autopilot: %s   gaz %.0f%%   turbulencja σ=%.1f m/s" % ["WŁ" if aircraft.autopilot_engaged else "wył", fm.controls.throttle(0) * 100.0, fm.atmosphere.turbulence_sigma],
 		"załogant: %s %s   odczuwane g (bok %.2f, pion %.2f, wzdł. %.2f)%s" % [CrewMember.State.keys()[crew.state], crew.station_name(), g_feel.x, g_feel.y, g_feel.z, "  [trzyma uchwyt]" if crew.holding else ""],
 		"floating origin: przesunięć %d%s" % [world_origin.shift_count, _nav_debug()],
+		_fighters_debug(),
 		"masa %.0f kg   paliwo %.0f l   CG %+.2f m (wzdł.)   trymer SW %+.2f" % [fm.mass, fm.mass_model.fuel_kg() / MassModel.FUEL_DENSITY_KG_L, fm.cg.z, fm.controls.elevator_trim],
 		"podwozie %.0f%%%s   klapy %.0f%%   hamulce %s%s   kółko %s   przyziemny %.2f" % [fm.gear.extension * 100.0, " (na kołach)" if fm.gear.weight_on_wheels else "", fm.flap_position * 100.0,
 			"POSTOJOWY" if fm.controls.parking_brake else "%.0f%%" % (maxf(fm.controls.brake_left, fm.controls.brake_right) * 100.0),
@@ -197,8 +246,22 @@ func _process(_dt: float) -> void:
 		"Mysz: rozglądanie (klik łapie kursor, Esc puszcza)   WASD: chodzenie   Shift: trzymaj uchwyt   F: zajmij/opuść stanowisko (przy nim)   LPM: ogień przy broni   Alt / środkowy przycisk (trzymaj): swobodne rozglądanie",
 		"Pilot: W/S drążek, A/D lotki, Q/E pedały, PgUp/PgDn gaz, Home/End trymer, Z autopilot   C: przybliżenie   F2: widok z zewnątrz",
 		"Ziemia: B hamulce, P postojowy, L blokada kółka, G podwozie, [ ] klapy   5: start z pasa",
+		"Walka: 6 atak 4 × Bf 109   7: przelot nad lotniskiem myśliwców (300 m)",
 		"Manewry (autopilot): 1/2 zakręt 60° w lewo/prawo, 3 nurkowanie (mniej g), 4 poziom, T silna turbulencja",
 	])))
+
+
+func _fighters_debug() -> String:
+	var alive: int = 0
+	var down: int = 0
+	var gone: int = 0
+	for g: FighterGroup in fighter_groups:
+		alive += g.alive()
+		down += g.shot_down
+		gone += g.retreated
+	var ch: CombatHits = CombatHits.of(aircraft)
+	var hits: String = "" if ch == null else "   trafienia: w Bf 109 %d, w nas %d" % [ch.hits_on_fighters, ch.hits_on_bombers]
+	return "myśliwce: w walce %d, zestrzelone %d, wycofane %d%s" % [alive, down, gone, hits]
 
 
 ## Debug nawigacji: błąd pozycji zliczeniowej i prawdziwy znos.

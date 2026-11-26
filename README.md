@@ -16,7 +16,7 @@ Architektura: [docs/ARCHITECTURE.md](docs/ARCHITECTURE.md).
 | M3 | co-op | |
 | M4 | zniszczenia, balistyka, ogień, ranni | |
 | M5 | wszystkie stanowiska i systemy | |
-| M6 | formacja AI, myśliwce, eskorta, flak | |
+| M6 | formacja AI, myśliwce, eskorta, flak | myśliwce Bf 109 (etap 1, docs/FIGHTERS.md) |
 | M7 | świat, pogoda, pełna misja | |
 | M8 | kampania, optymalizacja, VOIP | |
 
@@ -399,6 +399,24 @@ AN 01-20EG-1); brak oświetlenia nocnego i przyrządów nawigatora.
    80° w dół, z lekkim wychyleniem w stronę wzroku). Stery, broń i kierunek
    ciała zostają na miejscu; przy karabinie lufy celują dalej tam, gdzie
    przed rozglądaniem. Po puszczeniu wzrok wraca na wprost (na celownik).
+
+### Myśliwce wroga: Bf 109 G-6 i lotnisko polowe (docs/FIGHTERS.md)
+
+Model **Bf 109 G-6** i **lotnisko polowe** z paczki użytkownika
+(`assets/models/bf109g6`, `assets/models/airfield`).
+
+- **6**: atak czterech Bf 109 na samolot gracza (dwa z przodu wyżej, jeden
+  od ogona, jeden z boku). Pilot AI: ustawienie, pościg z wyprzedzeniem,
+  ogień z MG 151/20 i 2 × MG 131 w zasięgu, odejście pod bombowiec,
+  oddalenie i kolejne podejście. Uszkodzone wracają do bazy.
+- Pociski obu stron trafiają naprawdę (`CombatHits`): .50 B-17 w strefy
+  Bf 109 (silnik, chłodnice, chłodnica oleju, zbiornik, pilot za pancerzem,
+  skrzydła, usterzenie) → dym, biała smuga glikolu, pożar, korkociąg,
+  wybuch; 20 mm i 13 mm myśliwców w model uszkodzeń B-17 (dziury, linki,
+  instalacje), z iskrami i odłamkami.
+- **7**: przelot na 300 m nad najbliższym lotniskiem myśliwców z mapy misji
+  (Erlen, Vossberg): pas trawiasty, hangar, barak, rękaw wiatrowy, sprzęt
+  obsługi i zaparkowane Bf 109.
 
 ## Uruchomienie
 

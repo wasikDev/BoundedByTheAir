@@ -23,6 +23,8 @@ var flash_scale: float = 1.0
 ## z najbliższego AircraftNode (FDM), inaczej z ruchu węzła.
 var carrier_velocity: Callable
 var pool: TracerPool
+## Kto strzela (instance id samolotu): pociski nie trafiają strzelającego.
+var owner_id: int = 0
 var rounds_fired: int = 0
 var rounds_left: int = -1
 
@@ -64,6 +66,10 @@ func _ready() -> void:
 		var a: AircraftNode = _find_aircraft()
 		if a != null:
 			carrier_velocity = a.point_velocity
+	if owner_id == 0:
+		var own: AircraftNode = _find_aircraft()
+		if own != null:
+			owner_id = own.get_instance_id()
 
 
 func _find_aircraft() -> AircraftNode:
@@ -116,7 +122,7 @@ func _fire_one(cv: Vector3) -> void:
 	var v: Vector3 = RoundBallistics.launch_velocity(round_type, dir, cv)
 	var tracer: bool = round_type.tracer_every <= 1 or rounds_fired % round_type.tracer_every == 0
 	if pool != null:
-		pool.fire(global_position, v, round_type, tracer, cv)
+		pool.fire(global_position, v, round_type, tracer, cv, owner_id)
 	rounds_fired += 1
 	if rounds_left > 0:
 		rounds_left -= 1
