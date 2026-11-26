@@ -22,6 +22,15 @@
 ##
 ## Figury nie mają kolizji (gracz przechodzi przez nie): figura chowa się,
 ## gdy gracz stanie w jej obrysie, żeby kamera nie była w środku postaci.
+##
+## Ruch bez szkieletu (CrewFigures.Life): głowa (hełm, gogle, maska) jest
+## osobnym węzłem obracanym na karku: rozgląda się, zerka na przyrządy
+## i drugiego pilota, odwraca się do gracza, który podejdzie, i do błysków
+## flaku. Ciało (węzeł "Body") przechyla się na sprężynie z przeciążeniem
+## z FDM (zakręt, przechył, turbulencja), drga od wstrząsów (FxWorld.shake)
+## i lekko oddycha. Strzelcy AI przeszukują niebo swoim karabinem albo
+## wieżyczką i odwracają się razem z bronią; po wybuchu flaku kierują ją
+## w jego stronę. Gdy na stanowisku siedzi gracz, broń prowadzi gracz.
 class_name CrewFigures
 extends Node3D
 
@@ -67,8 +76,16 @@ var observer: CrewMember
 var observer_outside: bool = false
 ## Stanowisko -> korzeń figury.
 var figures: Dictionary = {}
+## Strzelcy AI poruszają bronią (przeszukiwanie nieba, reakcja na flak).
+## Tylko gdy jest gracz (observer), żeby testy broni miały ją w spoczynku.
+var ai_guns: bool = true
 var _hull: HullSpace
 var _to_floor: Array[Node3D] = []
+## Stanowisko -> Life (stan ruchu figury).
+var _life: Dictionary = {}
+var _aircraft: AircraftNode
+var _t: float = 0.0
+var _fx_connected: bool = false
 
 
 static func available() -> bool:
@@ -131,6 +148,12 @@ func build(interior: InteriorData, weapons: Array[CrewWeapon], hull: HullSpace =
 		fig.transform = place
 		parent.add_child(fig)
 		figures[st] = fig
+		var life: Life = Life.new(fig, st, String(spec["file"]).contains("pilot") and not String(spec["file"]).contains("strzelec"))
+		if turret != null:
+			life.weapon = turret
+		else:
+			life.weapon = by_station.get(st, null) as FlexibleGun
+		_life[st] = life
 		if spec.get("on_floor", false) and parent == self:
 			_to_floor.append(fig)
 
@@ -192,7 +215,9 @@ static func _local_box(root: Node3D, mi: MeshInstance3D) -> AABB:
 	return t * mi.get_aabb()
 
 
-func _process(_dt: float) -> void:
+func _process(dt: float) -> void:
+	_t += dt
+	_animate(dt)
 	if observer == null:
 		return
 	var seated: StringName = &""
@@ -239,3 +264,258 @@ static func _tame(fig: Node3D, cache: Dictionary) -> void:
 					c.roughness = maxf(c.roughness, 0.75)
 				cache[key] = c
 			mi.set_surface_override_material(s, cache[key])
+
+
+# --- Ruch figur ---------------------------------------------------------
+
+func _animate(dt: float) -> void:
+	if _aircraft == null:
+		var p: Node = get_parent()
+		while p != null and not (p is AircraftNode):
+			p = p.get_parent()
+		_aircraft = p as AircraftNode
+	if not _fx_connected:
+		_connect_fx()
+	var player_station: StringName = &""
+	var player_eye: Vector3 = Vector3(NAN, NAN, NAN)
+	if observer != null:
+		if observer.state == CrewMember.State.SEATED:
+			player_station = observer.station_name()
+		elif not observer_outside:
+			player_eye = observer.position + Vector3(0.0, observer.eye_height(), 0.0)
+	for st: StringName in _life:
+		var life: Life = _life[st]
+		if not life.fig.is_inside_tree():
+			continue
+		var to_air: Transform3D = _in_aircraft(life.fig)
+		var g_eff: Vector3 = Vector3.DOWN * FlightModel.G
+		if _aircraft != null and _aircraft.fm != null:
+			g_eff = CrewMotion.effective_gravity(_aircraft.fm.state, to_air.origin - _aircraft.fm.cg)
+		var gun_ai: bool = ai_guns and observer != null and st != player_station
+		life.update(dt, _t, to_air, g_eff, player_eye, gun_ai)
+
+
+func _connect_fx() -> void:
+	var fw: FxWorld = FxWorld.of(self)
+	if fw == null:
+		return
+	fw.flak_detonated.connect(func(pos: Vector3, scale: float) -> void: _on_blast(pos, scale, true))
+	fw.explosion.connect(func(pos: Vector3, _kind: StringName, scale: float) -> void: _on_blast(pos, scale, true))
+	fw.shake.connect(func(pos: Vector3, strength: float) -> void: _on_blast(pos, strength, false))
+	_fx_connected = true
+
+
+## Wybuch (świat): każda figura dostaje wstrząs, a przy błysku też powód,
+## żeby spojrzeć (i wycelować) w jego stronę.
+func _on_blast(global_pos: Vector3, strength: float, visible_flash: bool) -> void:
+	var root: Node3D = get_parent() as Node3D
+	if root == null or not root.is_inside_tree():
+		return
+	var local: Vector3 = root.global_transform.affine_inverse() * global_pos
+	for st: StringName in _life:
+		(_life[st] as Life).blast(local, strength, visible_flash, _t)
+
+
+## Ruch jednej figury. Węzły: fig (położenie na stanowisku) -> Body
+## (przechył na sprężynie wokół miednicy albo stóp) -> Head (kark).
+class Life:
+	extends RefCounted
+
+	## Części głowy (obracają się na karku); wąż tlenowy zostaje na ciele.
+	const HEAD_PARTS: PackedStringArray = ["Glowa", "Nos", "Pilotka", "Szwy_pilotki", "Muszle_sluchawek",
+			"Sluchawki", "Ramki_gogli", "Obwodki", "Szkla", "Pasek_gogli", "Uprzaz_maski", "Mostek_gogli",
+			"Maska_tlenowa", "Gniazdo_weza"]
+	const YAW_MAX: float = 1.0       # ±57°
+	const PITCH_UP: float = 0.45
+	const PITCH_DOWN: float = 0.6
+	## Sprężyna przechyłu ciała: częstość [rad/s] i tłumienie (ułamek krytycznego).
+	const LEAN_W: float = 7.0
+	const LEAN_ZETA: float = 0.55
+	const LEAN_MAX: float = 0.22
+	## Ile g bocznego daje przechyłu [rad na 1 g].
+	const LEAN_PER_G: float = 0.35
+
+	var fig: Node3D
+	var station: StringName
+	var weapon: CrewWeapon
+	var body: Node3D
+	var head: Node3D
+	var _pivot: Vector3
+	var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+	var _pilot: bool
+	## Głowa: bieżące i docelowe kąty (yaw, pitch) względem twarzy figury.
+	var _look: Vector2 = Vector2.ZERO
+	var _look_target: Vector2 = Vector2.ZERO
+	var _next_glance: float = 0.0
+	## Cel w układzie samolotu (wybuch), ważny do _focus_until.
+	var _focus: Vector3 = Vector3(NAN, NAN, NAN)
+	var _focus_from: float = 0.0
+	var _focus_until: float = -1.0
+	var _player_until: float = -1.0
+	var _player_cool: float = 0.0
+	## Przechył ciała (x = w bok, y = w przód) i jego prędkość.
+	var _lean: Vector2 = Vector2.ZERO
+	var _lean_v: Vector2 = Vector2.ZERO
+	var _breath_phase: float = 0.0
+	## Broń: kierunek spoczynkowy (układ rodzica broni) i faza przeszukiwania.
+	var _rest_dir: Vector3 = Vector3.ZERO
+	var _scan_phase: float = 0.0
+	var _base_y: float = NAN
+
+	func _init(p_fig: Node3D, p_station: StringName, pilot: bool) -> void:
+		fig = p_fig
+		station = p_station
+		_pilot = pilot
+		_rng.seed = hash(String(station))
+		_breath_phase = _rng.randf() * TAU
+		_scan_phase = _rng.randf() * TAU
+		_next_glance = _rng.randf_range(0.5, 3.0)
+		body = Node3D.new()
+		body.name = "Body"
+		var parts: Array[Node] = fig.get_children()
+		fig.add_child(body)
+		for n: Node in parts:
+			n.reparent(body, false)
+		# Kark: pod tyłem czaszki, na dole siatki głowy.
+		var g: MeshInstance3D = fig.find_child("Glowa", true, false) as MeshInstance3D
+		var box: AABB = CrewFigures._local_box(fig, g) if g != null else AABB(Vector3(-0.1, 1.1, -0.1), Vector3(0.2, 0.2, 0.2))
+		head = Node3D.new()
+		head.name = "Head"
+		head.position = Vector3(box.get_center().x, box.position.y + 0.03, box.get_center().z - 0.03)
+		body.add_child(head)
+		for nm: String in HEAD_PARTS:
+			for mi: Node in body.find_children(nm, "MeshInstance3D", true, false):
+				mi.reparent(head, true)
+		# Przechył ciała: siedzący wokół miednicy, stojący i klęczący wokół stóp.
+		var top: float = float(fig.get_meta(&"top", 1.7))
+		_pivot = Vector3(0.0, 0.45 if top < 1.5 else 0.0, 0.0)
+
+	func update(dt: float, t: float, to_air: Transform3D, g_eff: Vector3, player_eye: Vector3, gun_ai: bool) -> void:
+		if weapon != null and gun_ai:
+			_drive_weapon(t)
+		if weapon is FlexibleGun:
+			_follow_gun(weapon as FlexibleGun)
+			to_air = _to_air_after_follow(to_air)
+		var inv: Basis = to_air.basis.orthonormalized().inverse()
+		_update_head(dt, t, to_air, inv, player_eye)
+		_update_body(dt, t, inv * g_eff)
+
+	# Głowa --------------------------------------------------------------
+
+	func _update_head(dt: float, t: float, to_air: Transform3D, inv: Basis, player_eye: Vector3) -> void:
+		var neck: Vector3 = to_air * (body.transform * head.position)
+		var target: Vector2 = _look_target
+		if t < _focus_until and t >= _focus_from:
+			target = _angles(inv * (_focus - neck))
+		elif t < _player_until and not is_nan(player_eye.x):
+			target = _angles(inv * (player_eye - neck))
+		else:
+			if not is_nan(player_eye.x) and t > _player_cool and neck.distance_to(player_eye) < 2.4:
+				var a: Vector2 = _angles(inv * (player_eye - neck))
+				if absf(a.x) < 1.7 and _rng.randf() < 0.6:
+					_player_until = t + _rng.randf_range(1.2, 3.5)
+				_player_cool = t + _rng.randf_range(4.0, 9.0)
+			if t >= _next_glance:
+				_pick_glance()
+				_next_glance = t + _rng.randf_range(1.2, 4.5)
+			target = _look_target
+		target = Vector2(clampf(target.x, -YAW_MAX, YAW_MAX), clampf(target.y, -PITCH_DOWN, PITCH_UP))
+		# Szybki obrót oczu i głowy (sakkada), potem dociąganie.
+		_look = _look.lerp(target, 1.0 - exp(-9.0 * dt))
+		var breath: float = 0.012 * sin(t * 1.4 + _breath_phase)
+		head.basis = Basis(Vector3.UP, _look.x) * Basis(Vector3.RIGHT, -(_look.y + breath))
+
+	## Kąty (yaw, pitch) kierunku w układzie figury (twarz +Z).
+	static func _angles(d: Vector3) -> Vector2:
+		if d.length_squared() < 1e-6:
+			return Vector2.ZERO
+		return Vector2(atan2(d.x, d.z), atan2(d.y, Vector2(d.x, d.z).length()))
+
+	## Zerknięcie: piloci na tablicę, do przodu i na drugiego pilota,
+	## strzelcy po niebie wzdłuż broni, reszta po stanowisku.
+	func _pick_glance() -> void:
+		var r: float = _rng.randf()
+		if _pilot:
+			if r < 0.45:
+				_look_target = Vector2(_rng.randf_range(-0.15, 0.15), _rng.randf_range(-0.05, 0.08))
+			elif r < 0.75:
+				_look_target = Vector2(_rng.randf_range(-0.35, 0.35), -_rng.randf_range(0.3, 0.5))
+			else:
+				var side: float = -1.0 if station == &"pilot" else 1.0
+				_look_target = Vector2(side * _rng.randf_range(0.6, 1.0), _rng.randf_range(-0.15, 0.1))
+		elif weapon != null:
+			_look_target = Vector2(_rng.randf_range(-0.5, 0.5), _rng.randf_range(-0.15, 0.3))
+		else:
+			_look_target = Vector2(_rng.randf_range(-0.8, 0.8), _rng.randf_range(-0.45, 0.2))
+
+	## Błysk lub wstrząs w układzie samolotu.
+	func blast(local: Vector3, strength: float, flash: bool, t: float) -> void:
+		var here: Vector3 = fig.position
+		var dist: float = maxf(here.distance_to(local), 5.0)
+		var k: float = clampf(strength * 60.0 / dist, 0.0, 1.0)
+		var dir: Vector2 = Vector2(_rng.randf_range(-1.0, 1.0), _rng.randf_range(-1.0, 1.0)).normalized()
+		_lean_v += dir * k * 1.6
+		if flash and dist < 900.0:
+			_focus = local
+			_focus_from = t + _rng.randf_range(0.12, 0.35)
+			_focus_until = _focus_from + _rng.randf_range(1.5, 3.0)
+
+	# Ciało --------------------------------------------------------------
+
+	func _update_body(dt: float, t: float, g_local: Vector3) -> void:
+		var down: float = maxf(-g_local.y, 1.0)
+		var target: Vector2 = Vector2(g_local.x, g_local.z) / down * LEAN_PER_G
+		target += Vector2(0.0, 0.01 * sin(t * 1.4 + _breath_phase))
+		target = target.limit_length(LEAN_MAX)
+		# Sprężyna-tłumik, kroki po 1/120 s (stabilnie przy niskim FPS).
+		var left: float = dt
+		while left > 0.0:
+			var h: float = minf(left, 1.0 / 120.0)
+			var acc: Vector2 = (target - _lean) * LEAN_W * LEAN_W - _lean_v * 2.0 * LEAN_ZETA * LEAN_W
+			_lean_v += acc * h
+			_lean += _lean_v * h
+			left -= h
+		_lean = _lean.limit_length(LEAN_MAX * 1.5)
+		var up: Vector3 = Vector3(_lean.x, 1.0, _lean.y).normalized()
+		var rot: Basis = Basis(Quaternion(Vector3.UP, up))
+		body.transform = Transform3D(rot, _pivot - rot * _pivot)
+
+	# Broń ---------------------------------------------------------------
+
+	## Strzelec AI: powolne przeszukiwanie sektora (ósemka), po błysku
+	## flaku broń w jego stronę.
+	func _drive_weapon(t: float) -> void:
+		if _rest_dir == Vector3.ZERO:
+			_rest_dir = weapon.barrel_direction().normalized()
+		if t < _focus_until and t >= _focus_from and not is_nan(_focus.x):
+			# _focus i broń w układzie kadłuba (rodzic karabinów i wieżyczek).
+			weapon.aim_direction(_focus - weapon.position)
+			return
+		var yaw: float
+		var pitch: float
+		if weapon is PoweredTurret and station == &"top_turret":
+			yaw = t * 0.12 + _scan_phase
+			pitch = 0.25 + 0.2 * sin(t * 0.21 + _scan_phase)
+		else:
+			yaw = 0.45 * sin(t * 0.17 + _scan_phase)
+			pitch = 0.18 * sin(t * 0.29 + 2.0 * _scan_phase) + (-0.35 if station == &"ball_turret" else 0.05)
+		var flat: Vector3 = Vector3(_rest_dir.x, 0.0, _rest_dir.z)
+		if flat.length_squared() < 1e-4:
+			flat = Vector3.FORWARD
+		var d: Vector3 = Basis(Vector3.UP, yaw) * flat.normalized()
+		weapon.aim_direction(d * cos(pitch) + Vector3.UP * sin(pitch))
+
+	## Strzelec karabinu ruchomego obraca się z bronią: oko przy celowniku,
+	## twarz wzdłuż lufy (w poziomie); wysokość i skala jak po ustawieniu.
+	func _follow_gun(g: FlexibleGun) -> void:
+		var d: Vector3 = g.barrel_direction()
+		var yaw: float = atan2(-d.x, -d.z)
+		var k: float = fig.basis.get_scale().x
+		var b: Basis = Basis(Vector3.UP, yaw + PI).scaled(Vector3.ONE * k)
+		var eye: Vector3 = fig.get_meta(&"eye")
+		var sight: Vector3 = g.sight_eye_point()
+		var o: Vector3 = sight - b * eye
+		fig.transform = Transform3D(b, Vector3(o.x, fig.position.y, o.z))
+
+	func _to_air_after_follow(_old: Transform3D) -> Transform3D:
+		return fig.transform

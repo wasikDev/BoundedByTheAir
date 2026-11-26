@@ -210,6 +210,15 @@ wiąże stery albo broń jak dotąd; po wstaniu wraca. Figura chowa się też, g
 gracz wejdzie w jej obrys (figury nie mają kolizji). Widać je z zewnątrz
 przez okna.
 
+Ruch bez szkieletu (`CrewFigures.Life`): głowa (hełm, gogle, maska) obraca
+się na karku: rozglądanie, zerkanie pilotów na tablicę i na siebie, odwracanie
+się do gracza, który podejdzie, i do błysków flaku. Ciało przechyla się na
+sprężynie z przeciążeniem z FDM, drga od wstrząsów i lekko oddycha. Strzelcy
+AI przeszukują niebo karabinem lub wieżyczką (figura obraca się z bronią),
+po flaku celują w jego stronę; na stanowisku gracza broń prowadzi gracz.
+Docelowo modele ze szkieletem (ten sam kod sterowałby kośćmi głowy i tułowia).
+Nagrania: `tools/capture_crew_motion.gd`.
+
 Kompromisy z wnętrzem R75 (do decyzji): burty mają ok. 1.43 m od podłogi do
 stropu, więc burtowi są zmniejszeni do 0.82; kula Sperry ma ok. 0.49 m
 promienia, strzelec kuli jest w skali 0.82; w kabinie ogonowej R80 oko przy celowniku jest

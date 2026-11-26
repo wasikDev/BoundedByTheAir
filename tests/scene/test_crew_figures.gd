@@ -62,3 +62,45 @@ func test_seated_player_hides_own_station_figure() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_bool((f.figures[&"copilot"] as Node3D).visible).is_true()
+
+
+## Głowa jest osobnym węzłem i obraca się w stronę błysku flaku.
+func test_head_turns_toward_flak() -> void:
+	var f: CrewFigures = _aircraft.crew_figures
+	var fig: Node3D = f.figures[&"radio"]
+	var head: Node3D = fig.find_child("Head", true, false) as Node3D
+	assert_object(head).is_not_null()
+	assert_object(head.find_child("Glowa", true, false)).is_not_null()
+	var b0: Basis = head.basis
+	f._on_blast(_aircraft.fuselage.global_transform * Vector3(80.0, 10.0, 2.0), 1.0, true)
+	for i: int in 90:
+		await get_tree().process_frame
+	assert_float(head.basis.z.angle_to(b0.z)).is_greater(0.2)
+
+
+## Ciało przechyla się przy bocznym przeciążeniu (zakręt bez ślizgu: nie,
+## ślizg/turbulencja: tak).
+func test_body_leans_with_side_g() -> void:
+	var s: RigidState = _aircraft.fm.state
+	s.orientation = Quaternion.IDENTITY
+	s.angular_velocity = Vector3.ZERO
+	s.angular_accel = Vector3.ZERO
+	s.accel_body = Vector3(-4.0, 0.0, 0.0)
+	var body: Node3D = (_aircraft.crew_figures.figures[&"navigator"] as Node3D).get_node("Body") as Node3D
+	for i: int in 60:
+		await get_tree().process_frame
+	assert_float(body.basis.y.angle_to(Vector3.UP)).is_greater(0.05)
+
+
+## Strzelec AI (jest gracz) porusza karabinem, a figura idzie za lufą.
+func test_ai_gunner_scans_and_figure_follows_gun() -> void:
+	var f: CrewFigures = _aircraft.crew_figures
+	f.observer = _crew
+	var g: FlexibleGun = _aircraft.find_child("WaistGunR", true, false) as FlexibleGun
+	var fig: Node3D = f.figures[&"waist_right"]
+	var y0: float = g.yaw
+	var b0: Basis = fig.basis
+	for i: int in 240:
+		await get_tree().process_frame
+	assert_float(absf(g.yaw - y0)).is_greater(0.02)
+	assert_float(fig.basis.z.angle_to(b0.z)).is_greater(0.02)
