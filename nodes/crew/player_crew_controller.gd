@@ -42,6 +42,10 @@ const ZOOM_FOV: float = 32.0
 ## Odstęp oka od poszycia (płaszczyzna bliska kamery i grubość poszycia).
 const EYE_SKIN_MARGIN: float = 0.08
 var _base_fov: float = 75.0
+## Pomoc: karta stanowiska (H albo klik podkładki) i wskazana podkładka.
+var help: HelpOverlay
+var _board_hover: HelpBoard
+var _mouse_before_help: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 
 
 func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> void:
@@ -74,6 +78,9 @@ func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> 
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.9))
 	ui.add_child(_hint)
+	help = HelpOverlay.new()
+	help.name = "HelpOverlay"
+	add_child(help)
 
 
 ## Celownik: krzyżyk z przerwą w środku (wskazywanie), przy broni kropka
@@ -103,6 +110,8 @@ class Crosshair:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _help_input(event):
+		return
 	if _cockpit_input(event) or _radio_input(event) or _bay_input(event) or _weapon_input(event):
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -141,6 +150,10 @@ func _physics_process(dt: float) -> void:
 		return
 	var seated: bool = crew.state == CrewMember.State.SEATED
 	_update_rocker(dt)
+	if help != null and help.is_open():
+		crew.move_input = Vector2.ZERO
+		crew.grab_input = false
+		return
 	if seated:
 		crew.move_input = Vector2.ZERO
 		crew.grab_input = false
@@ -375,7 +388,11 @@ func _update_hover() -> void:
 	var shown: int = -1
 	if cockpit != null:
 		shown = _active if _active >= 0 else cockpit.hovered
-	if shown >= 0:
+	_board_hover = _pick_board() if shown < 0 and _can_use_controls() else null
+	if _board_hover != null:
+		_hint.text = "Notatnik stanowiska  [LPM: pomoc]"
+		_crosshair.mode = 3
+	elif shown >= 0:
 		var c: CockpitControlData = cockpit.data.controls[shown]
 		var v: float = _panel_controls().get_value(c.binding)
 		_hint.text = "%s  %s" % [c.title, _value_text(c, v)]
@@ -384,7 +401,7 @@ func _update_hover() -> void:
 		_hint.text = ""
 	else:
 		var st: int = crew.nearest_station()
-		_hint.text = "F: usiądź: %s" % aircraft.aircraft_data.interior.station_title(st) if st >= 0 else ""
+		_hint.text = "F: usiądź: %s   H: pomoc" % aircraft.aircraft_data.interior.station_title(st) if st >= 0 else ""
 		if crew.climbing:
 			_hint.text = "W/S: w górę / w dół (patrząc w dół W schodzi)"
 
@@ -495,3 +512,68 @@ func _on_blast(global_pos: Vector3, strength: float) -> void:
 	var reach: float = 150.0 * strength
 	var k: float = clampf(1.0 - d / reach, 0.0, 1.0)
 	_blast = maxf(_blast, 0.05 * strength * k * k)
+
+
+## Karta pomocy: H otwiera kartę stanowiska (siedzącego albo najbliższego),
+## przy otwartej: ← → przełączają karty, H / Esc zamykają. Przy otwartej
+## karcie reszta wejścia (chodzenie, klik) jest zablokowana.
+func _help_input(event: InputEvent) -> bool:
+	if help == null:
+		return false
+	if help.is_open():
+		if event.is_action_pressed(&"help_toggle") or event.is_action_pressed(&"release_mouse"):
+			_close_help()
+		elif event is InputEventKey and (event as InputEventKey).pressed:
+			var k: Key = (event as InputEventKey).physical_keycode
+			if k == KEY_LEFT:
+				help.step(-1)
+			elif k == KEY_RIGHT:
+				help.step(1)
+		return true
+	if event.is_action_pressed(&"help_toggle"):
+		_open_help(_help_key())
+		return true
+	if event is InputEventMouseButton and (event as InputEventMouseButton).pressed \
+			and (event as InputEventMouseButton).button_index == MOUSE_BUTTON_LEFT \
+			and _board_hover != null and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		_open_help(_board_hover.card_key)
+		return true
+	return false
+
+
+func _open_help(key: String) -> void:
+	_mouse_before_help = Input.mouse_mode
+	Input.mouse_mode = Input.MOUSE_MODE_VISIBLE
+	if _weapon != null:
+		_weapon.trigger = false
+	help.open(key)
+
+
+func _close_help() -> void:
+	help.close()
+	if _mouse_before_help == Input.MOUSE_MODE_CAPTURED:
+		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
+
+
+## Klucz karty dla bieżącego miejsca: stanowisko, przy którym siedzisz,
+## najbliższe w zasięgu 2,5 m albo karta ogólna.
+func _help_key() -> String:
+	var interior: InteriorData = aircraft.aircraft_data.interior
+	if crew.state == CrewMember.State.SEATED:
+		return crew.station_name()
+	var st: int = crew.nearest_station(2.5)
+	if st >= 0 and interior != null:
+		return interior.station_names[st]
+	return "general"
+
+
+func _pick_board() -> HelpBoard:
+	var best: HelpBoard = null
+	var best_t: float = INF
+	var dir: Vector3 = -_cam_local.basis.z
+	for b: HelpBoard in aircraft.help_boards:
+		var t: float = b.pick_distance(_cam_local.origin, dir)
+		if t >= 0.0 and t < best_t:
+			best_t = t
+			best = b
+	return best

@@ -22,7 +22,7 @@ const KEYS: Dictionary = {
 	&"view_exterior": [KEY_F2], &"zoom_view": [KEY_C], &"debug_overlay": [KEY_F3],
 	&"debug_turn_left": [KEY_1], &"debug_turn_right": [KEY_2],
 	&"debug_pushover": [KEY_3], &"debug_level": [KEY_4], &"debug_runway": [KEY_5],
-	&"debug_turbulence": [KEY_T], &"release_mouse": [KEY_ESCAPE],
+	&"debug_turbulence": [KEY_T], &"release_mouse": [KEY_ESCAPE], &"help_toggle": [KEY_H],
 }
 
 
