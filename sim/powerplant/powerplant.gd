@@ -249,8 +249,12 @@ func _step_combustion(c: EngineControls, p_amb_inhg: float) -> void:
 	var starve: float = clampf(fuel_supply, 0.0, 1.0)
 	starve = starve * starve * (3.0 - 2.0 * starve)
 	bhp = maxf(_k_power * (map_inhg - engine.pumping_map_inhg) * rpm * enrich * mix * health * starve - friction, -friction)
-	var bsfc: float = engine.bsfc_rich if c.mixture == EngineControls.Mixture.AUTO_RICH else engine.bsfc_lean
-	fuel_flow_kg_h = maxf(bhp, 0.0) * bsfc * Units.LB_TO_KG + 20.0
+	# Paliwo idzie na moc wskazaną (wał + tarcie); powyżej MAP wzbogacenia
+	# gaźnik dolewa paliwa do chłodzenia.
+	var isfc: float = engine.isfc_rich if c.mixture == EngineControls.Mixture.AUTO_RICH else engine.isfc_lean
+	var rich_extra: float = engine.enrichment_fuel_extra * clampf((map_inhg - engine.enrichment_map_inhg)
+			/ maxf(engine.takeoff_map_inhg - engine.enrichment_map_inhg, 1.0), 0.0, 1.0)
+	fuel_flow_kg_h = maxf((bhp + friction) * isfc * (1.0 + rich_extra) * Units.LB_TO_KG * starve, engine.idle_fuel_kg_h)
 
 
 func _step_propeller_aero(rho: float, v_axial: float) -> void:
