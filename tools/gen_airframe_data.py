@@ -188,7 +188,7 @@ def tail_skin():
                                aero_panel=SN("htail_" + side), upper=upper, zone=SN("tail"),
                                tear_n=7000.0 if mat == DURAL else 2000.0))
     for side, sx in (("L", -1.0), ("R", 1.0)):
-        for band, z0, z1, mat in (("fin", 11.0, 13.85, DURAL), ("rudder", 13.85, 14.95, FABRIC)):
+        for band, z0, z1, mat in (("fin", 11.0, 14.0, DURAL), ("rudder", 14.0, 15.2, FABRIC)):  # R80
             out.append(Obj("SkinPanelData", id=SN("vtail_%s_%s" % (side, band)),
                            center=(sx * 0.12, 2.5, 0.5 * (z0 + z1)), normal=(sx, 0.0, 0.0), u_axis=(0.0, 0.0, 1.0),
                            size=V2((z1 - z0, 3.2)), material=mat, thickness_mm=0.6 if mat == DURAL else 0.4,

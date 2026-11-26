@@ -11,14 +11,19 @@ Zmienia tylko JSON pliku glTF (siatki, materiały i tekstury bez zmian):
 - usuwa kamery podglądu; nazwy węzłów zostają jak w modelu (FuselageModel
   szuka części po prefiksach).
 
-Użycie: python3 tools/import_fuselage.py B17F_R75_Przejscie.glb assets/models/b17g/fuselage/b17f_fuselage.glb
+Od paczki R80 źródłem jest pełny model użytkownika (B17F_R80.glb: komora
+ogonowa z blachy z oknami); jego płatowiec (Platowiec_R75) jest pomijany.
+
+Użycie: python3 tools/import_fuselage.py B17F_R80.glb assets/models/b17g/fuselage/b17f_fuselage.glb
 """
 import json
 import struct
 import sys
 
 OFFSET = [0.0, -1.0, -4.95]
-DROP_PREFIXES = ("R73_Postac",)
+# Platowiec_R75: skrzydła, gondole i usterzenie z pełnego modelu (B17F_R80.glb)
+# wstawia osobno tools/import_r76_exterior.py.
+DROP_PREFIXES = ("R73_Postac", "Platowiec_R75")
 
 
 def main(src, dst):
