@@ -103,3 +103,28 @@ func test_controls_usable_standing_and_seat_binds_its_station() -> void:
 	assert_object(aircraft.pilot_input).is_null()
 	assert_bool(player._at_controls()).is_false()
 	assert_bool(player._can_use_controls()).is_false()
+
+
+## Pilot w locie na autopilocie: wychylenie drążka przejmuje stery
+## i samolot reaguje (przechyla się).
+func test_pilot_takes_over_from_autopilot() -> void:
+	var runner: GdUnitSceneRunner = scene_runner("res://scenes/flight_test/flight_test.tscn")
+	await runner.simulate_frames(30)
+	var scene: Node = runner.scene()
+	var aircraft: AircraftNode = scene.get("aircraft") as AircraftNode
+	var crew: CrewMember = scene.get("crew") as CrewMember
+	var player: PlayerCrewController = scene.get("player") as PlayerCrewController
+	var interior: InteriorData = aircraft.aircraft_data.interior
+	crew.position = interior.station_positions[interior.station_index(&"pilot")]
+	player.sit_at_controls()
+	assert_bool(player._at_controls()).is_true()
+	assert_object(aircraft.pilot_input).is_same(player.pilot_controls)
+	assert_bool(aircraft.autopilot_engaged).is_true()
+	var roll0: float = Basis(aircraft.fm.state.orientation).get_euler().z
+	Input.action_press(&"roll_right")
+	await runner.simulate_frames(120)
+	Input.action_release(&"roll_right")
+	assert_bool(aircraft.autopilot_engaged).is_false()
+	assert_float(aircraft.fm.controls.aileron).is_greater(0.5)
+	var roll1: float = Basis(aircraft.fm.state.orientation).get_euler().z
+	assert_float(absf(roll1 - roll0)).is_greater(0.05)

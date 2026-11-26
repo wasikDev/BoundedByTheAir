@@ -181,6 +181,12 @@ func _update_pilot_controls(dt: float) -> void:
 	var e_target: float = Input.get_axis(&"pitch_down", &"pitch_up")
 	var a_target: float = Input.get_axis(&"roll_left", &"roll_right")
 	var r_target: float = Input.get_axis(&"yaw_left", &"yaw_right")
+	# Ruch drążkiem albo pedałami przejmuje stery od autopilota (scena
+	# testowa startuje w locie na autopilocie; bez tego gracz w fotelu
+	# pilota nie mógł sterować, dopóki nie wcisnął Z).
+	if aircraft.autopilot_engaged and absf(e_target) + absf(a_target) + absf(r_target) > 0.3:
+		_sync_controls_from_aircraft()
+		aircraft.engage_autopilot(false)
 	pc.elevator = move_toward(pc.elevator, e_target, CONTROL_RATE * dt)
 	pc.aileron = move_toward(pc.aileron, a_target, CONTROL_RATE * dt)
 	pc.rudder = move_toward(pc.rudder, r_target, CONTROL_RATE * dt)
@@ -385,6 +391,8 @@ func _update_hover() -> void:
 		var v: float = _panel_controls().get_value(c.binding)
 		_hint.text = "%s  %s" % [c.title, _value_text(c, v)]
 		_crosshair.mode = 3
+	elif seated and _at_controls() and aircraft.autopilot_engaged:
+		_hint.text = "Autopilot WŁ: drążek (WSAD) albo Z przejmuje stery"
 	elif seated or exterior_view:
 		_hint.text = ""
 	else:
