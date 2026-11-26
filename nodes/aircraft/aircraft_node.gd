@@ -15,6 +15,8 @@ signal stepped
 ## Samolot graczy: przesuwa floating origin i ma pełne wnętrze.
 @export var is_player_aircraft: bool = true
 @export var build_visuals: bool = true
+## Misja z odprawy (trasa, wiatr, flak): z niej plan lotu nawigatora.
+@export var mission: MissionData
 
 ## Karabiny-rekwizyty w modelu nosa użytkownika (NoseModel), zastępowane
 ## ruchomymi FlexibleGun.
@@ -74,6 +76,9 @@ var fx: AircraftFx
 var audio: AircraftAudio
 ## Kadłub ze stanowiskami (model użytkownika), jeśli jest w danych wnętrza.
 var fuselage: FuselageModel
+## Plan lotu nawigatora (z misji) i mapa na jego stole (docs/NAVIGATION.md).
+var flight_plan: FlightPlan
+var nav_chart: NavChart
 var _crew_keys: Array[int] = []
 ## Oko kamery gracza w układzie samolotu (ustawia PlayerCrewController);
 ## NAN = brak widoku z wnętrza (np. widok z zewnątrz).
@@ -90,6 +95,9 @@ func _ready() -> void:
 	autopilot.target_altitude = start_altitude_m
 	autopilot.target_airspeed = start_speed_ms
 	autopilot.target_heading_deg = start_heading_deg
+	if mission != null:
+		flight_plan = FlightPlan.new(mission)
+		flight_plan.set_fuel_on_board(fm.mass_model.fuel_kg() / MassModel.FUEL_DENSITY_KG_L / Units.USGAL_TO_L)
 	world_origin = _find_origin()
 	if world_origin != null and is_player_aircraft:
 		world_origin.shift_to(fm.state.position)
@@ -123,6 +131,10 @@ func _ready() -> void:
 				# Detale wnętrza (wyposażenie, kable, wnętrze wieżyczki górnej)
 				# i szczegółowe AN/M2 w wieżyczkach: przed przepięciem części.
 				fuselage.add_details()
+				# Stół nawigatora: żywa mapa z planem lotu zamiast papieru modelu.
+				if flight_plan != null and interior.station_index(&"navigator") >= 0:
+					nav_chart = NavChart.build(_interior_visual, flight_plan)
+					NavChart.hide_props(fuselage)
 				fuselage.add_ball_turret()
 				fuselage.detail_turret_guns(R75_TURRET_GUN_NODES)
 				for spec: Dictionary in [R75_TOP_TURRET, R75_BALL_TURRET]:

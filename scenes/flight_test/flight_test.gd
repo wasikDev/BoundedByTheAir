@@ -3,6 +3,7 @@
 extends Node3D
 
 const AIRCRAFT_PATH: String = "res://data/aircraft/testbox/aircraft.tres"
+const MISSION_PATH: String = "res://data/missions/m01_kessen.tres"
 ## Pas startowy (beton, 2000 x 45 m) między wieżami, kierunek 360°.
 const RUNWAY_X: float = 1000.0
 const RUNWAY_LENGTH: float = 2000.0
@@ -28,6 +29,7 @@ func _ready() -> void:
 	aircraft = AircraftNode.new()
 	aircraft.name = "PlayerAircraft"
 	aircraft.aircraft_data = load(AIRCRAFT_PATH) as AircraftData
+	aircraft.mission = load(MISSION_PATH) as MissionData
 	aircraft.start_altitude_m = start_altitude_m
 	aircraft.start_speed_ms = start_speed_ms
 	aircraft.turbulence_sigma = 0.5

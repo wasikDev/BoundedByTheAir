@@ -103,7 +103,7 @@ class Crosshair:
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if _cockpit_input(event) or _radio_input(event) or _bay_input(event) or _weapon_input(event):
+	if _chart_input(event) or _cockpit_input(event) or _radio_input(event) or _bay_input(event) or _weapon_input(event):
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var mm: InputEventMouseMotion = event as InputEventMouseMotion
@@ -362,6 +362,10 @@ func _update_hover() -> void:
 		if aircraft.cockpit != null:
 			aircraft.cockpit.hovered = -1
 		return
+	if _update_chart_hover():
+		if aircraft.cockpit != null:
+			aircraft.cockpit.hovered = -1
+		return
 	if _update_radio_hover() or _update_bay_hover():
 		var rr: RadioRoom = aircraft.radio_room
 		var bb: BombBay = aircraft.bomb_bay
@@ -484,6 +488,45 @@ func _update_bay_hover() -> bool:
 	if bay.hovered < 0:
 		return false
 	_hint.text = bay.control_text(bay.hovered)
+	return true
+
+
+## Mapa nawigatora (NavChart): celownikiem na stole, na stojąco albo
+## siedząc. LPM chwyta punkt zwrotny (przesuwa się wzrokiem), PPM dodaje
+## punkt na odcinku lub usuwa punkt, kółko zmienia wysokość punktu.
+func _chart_input(event: InputEvent) -> bool:
+	var ch: NavChart = aircraft.nav_chart
+	if ch == null or not _can_use_controls() or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return false
+	if not (event is InputEventMouseButton):
+		return false
+	var mb: InputEventMouseButton = event as InputEventMouseButton
+	match mb.button_index:
+		MOUSE_BUTTON_LEFT:
+			return ch.press_primary() if mb.pressed else ch.release_primary()
+		MOUSE_BUTTON_RIGHT:
+			return ch.press_secondary() if mb.pressed else ch.hit != NavChart.Hit.NONE
+		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+			if not mb.pressed:
+				return ch.hit != NavChart.Hit.NONE
+			return ch.wheel(1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+	return false
+
+
+## Celownik i podpowiedź nad mapą nawigatora; false = celownik poza mapą.
+func _update_chart_hover() -> bool:
+	var ch: NavChart = aircraft.nav_chart
+	if ch == null:
+		return false
+	if not _can_use_controls():
+		ch.release_primary()
+		ch.set_hover(Vector2(-1.0, -1.0))
+		return false
+	ch.set_hover(ch.pick(_cam_local.origin, -_cam_local.basis.z))
+	if ch.hit == NavChart.Hit.NONE:
+		return false
+	_hint.text = ch.hint_text()
+	_crosshair.mode = 3 if ch.is_interactive() else 1
 	return true
 
 
