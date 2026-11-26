@@ -103,7 +103,7 @@ static func _pilot(station: String) -> Dictionary:
 			"Home / End | trymer wysokości: nos w dół / w górę",
 			"B | hamulce (trzymany); P hamulec postojowy; L blokada kółka ogonowego",
 			"G | podwozie; ] / [ klapy w dół / w górę (co 25%)",
-			"Z | autopilot wł./wył.; stery z klawiatury działają dopiero po jego wyłączeniu",
+			"Z | autopilot wł./wył.; ruch drążkiem lub pedałami (W/S, A/D, Q/E) sam go wyłącza",
 		]],
 		["Dźwignie i przełączniki (celownikiem, także na stojąco)", [
 			"Pulpit środkowy | GAZ, TURBO, OBR (obroty), MIESZ (mieszanka) osobno dla silników 1-4",
@@ -127,7 +127,7 @@ static func _pilot(station: String) -> Dictionary:
 			"5 | OSŁ N otwarte na ziemi; po zgaszeniu silnika CHOR N ustawia łopaty w chorągiewkę",
 		]],
 		["Lista: lot na ręcznym sterowaniu", [
-			"1 | usiądź (F), wyłącz autopilot (Z): od tej chwili słuchają stery z klawiatury",
+			"1 | usiądź (F) i ruszaj drążkiem lub pedałami: autopilot wyłącza się sam (albo wciśnij Z)",
 			"2 | na pasie: zwolnij P, gaz PgUp; po starcie G schowa podwozie",
 			"3 | zakręty: A/D z lekkim Q/E; Home/End odciąża drążek",
 			"4 | Z włącza autopilot, który przejmuje bieżący kurs, wysokość i prędkość",
@@ -182,7 +182,7 @@ static func _navigator() -> Dictionary:
 static func _bombardier() -> Dictionary:
 	return {"title": "Bombardier (nos)", "blocks": [
 		["Stan w grze", [
-			"Fotel bombardiera jest miejscem w nosie; nie ma tu jeszcze celownika bombowego ani zrzutu",
+			"Przed fotelem stoi model celownika Norden, na razie tylko rekwizyt: nie celuje i nie zrzuca",
 			"Zrzut bomb obsługuje się z kładki komory bombowej (karta: Komora bombowa)",
 		]],
 		["Obok", [
