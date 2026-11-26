@@ -65,7 +65,7 @@ func _build_shots() -> void:
 		if _aircraft().aircraft_data.interior.station_index(StringName(st)) < 0:
 			continue
 		_shots.append(["board_" + st, func() -> void: _look_at_board(st)])
-	for key: String in ["general", "pilot", "engineer", "radio", "bomb_bay", "top_turret", "tail"]:
+	for key: String in ["general", "pilot", "engineer", "navigator", "radio", "bomb_bay", "top_turret", "tail"]:
 		_shots.append(["card_" + key, func() -> void: _card(key)])
 	var only: PackedStringArray = OS.get_cmdline_user_args()
 	if not only.is_empty():
