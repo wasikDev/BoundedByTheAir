@@ -5,6 +5,8 @@
 // paint_scheme: 0 = goły metal (stary wygląd, B-17G od 1944), 1 = OD/NG,
 // 2 = łopaty śmigła (czarne, żółte końcówki; p w układzie piasty).
 uniform int paint_scheme = 1;
+// Rysowane styki blach (0 = bez: model ma własne listwy, np. skrzydła R76).
+uniform float paint_seams = 1.0;
 
 float b17p_hash(vec3 p) {
 	return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453);
@@ -62,7 +64,7 @@ void b17f_paint(vec3 p, vec3 n, inout vec3 col, inout float met, inout float rou
 	// wzdłuż rozpiętości; ciemniejsza farba w szczelinie.
 	float seam = b17p_seam(p.z, 0.6) * (1.0 - abs(n.z));
 	seam = max(seam, b17p_seam(p.x, 0.9) * smoothstep(0.5, 0.8, abs(n.y)) * step(1.5, abs(p.x)));
-	c *= 1.0 - 0.28 * seam;
+	c *= 1.0 - 0.28 * seam * paint_seams;
 	// Brud: spód i tył ciemniejszy, drobne ziarno.
 	float grime = b17p_fbm(p * 3.1 + 7.0);
 	c *= 0.9 + 0.12 * grime;
