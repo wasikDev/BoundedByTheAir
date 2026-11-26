@@ -12,6 +12,9 @@ extends SimData
 ## z danych): rola -> "sieć/element". Role: "starter/<silnik>",
 ## "feather_pump/<silnik>", "gear_motor", "flap_motor".
 @export var roles: Dictionary = {}
+## Procedury załogi (checklisty, S8): nazwa -> lista kroków (słowniki
+## "do", "t", ...; opis w tools/gen_systems_data.py procedures()).
+@export var procedures: Dictionary = {}
 
 
 func validate() -> PackedStringArray:

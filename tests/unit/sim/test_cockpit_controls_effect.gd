@@ -24,6 +24,14 @@ func _scenario(binding: String) -> String:
 		return "tanks"
 	if binding.begins_with("starter/"):
 		return "cold"
+	if binding.begins_with("fuel/xfer_from_"):
+		return "xfer_from"
+	if binding in ["fuel/xfer_to_2", "fuel/xfer_to_3"]:
+		return "xfer_to_inner"
+	if binding.begins_with("fuel/xfer_to_") or binding == "fuel/transfer_pump":
+		return "xfer_to"
+	if binding.begins_with("fuel/tokyo_"):
+		return "tokyo"
 	if binding in ["elevator_trim", "gear_down"] or binding.begins_with("feather/") \
 			or binding.begins_with("turbo/") or binding.begins_with("boost/") or binding == "deice/on":
 		return "air"
@@ -59,6 +67,25 @@ func _setup(sc: String) -> FlightModel:
 			if sc == "vac":
 				# Silnik 2 (pompa podciśnienia wybrana domyślnie) stoi.
 				fm.controls.engines[1].ignition = false
+			elif sc.begins_with("xfer_"):
+				# Przelew: pompa włączona i otwarte zawory „do” (albo „z”) innych
+				# zbiorników; przestawiany zawór otwiera drogę jednemu zbiornikowi.
+				var other: String = "to" if sc == "xfer_from" else "from"
+				var open: Array = [1, 2, 3, 4]
+				if sc == "xfer_to":
+					open = [2, 3]
+				elif sc == "xfer_to_inner":
+					open = [1, 4]
+				for n: int in open:
+					fm.systems.controls.set_value(StringName("fuel/xfer_%s_%d" % [other, n]), 1.0)
+				fm.systems.controls.set_value(&"fuel/transfer_pump", 1.0)
+			elif sc == "tokyo":
+				for side: String in ["L", "R"]:
+					var tk: FluidNode = fm.systems.element(StringName("fuel/tokyo_" + side)) as FluidNode
+					tk.fluid_l = tk.d.volume_l * 0.5
+				for n: int in [1, 4]:
+					var mt: FluidNode = fm.systems.element(StringName("fuel/main_%d" % n)) as FluidNode
+					mt.fluid_l = mt.d.volume_l * 0.5
 			elif sc == "tanks":
 				# Zbiorniki z różną ilością paliwa (przełącznik paliwomierza).
 				for n: int in 4:
@@ -79,6 +106,10 @@ func _snapshot(fm: FlightModel, inst: FlightInstruments) -> Dictionary:
 		for f: String in ["rpm", "blade_angle_deg", "cht_c", "oil_temp_c", "map_inhg", "bhp", "turbo_rpm",
 				"carb_air_c", "fuel_flow_kg_h", "cowl_position", "intercooler_shutter", "oil_l", "starter_flywheel"]:
 			s["e%d:%s" % [i, f]] = float(e.get(f))
+	if fm.systems != null:
+		for nd: FluidNode in fm.systems.fluid(&"fuel").nodes:
+			if nd.d.kind == FluidNodeData.Kind.TANK:
+				s["t:" + String(nd.d.id)] = nd.fluid_l
 	s["gear"] = fm.gear.extension
 	s["flaps"] = fm.flap_position
 	var p: Vector3 = Vector3(fm.state.position.x, fm.state.position.y, fm.state.position.z)
@@ -162,6 +193,14 @@ func _expected(binding: String) -> PackedStringArray:
 		"deice/on": return ["i:deicer_psi"]
 		"fuel/gauge_select": return ["i:fuel_qty_gal"]
 		"elec/panel_lights": return ["l:instrument_lights"]
+	if binding.begins_with("fire/co2_"):
+		return ["s:fire/co2_left"]
+	if binding == "fuel/transfer_pump":
+		return ["l:fuel_transfer_pump", "t:main_2"]
+	if binding.begins_with("fuel/xfer_") or binding.begins_with("fuel/tokyo_"):
+		return ["t:" + ("tokyo_" + last.right(1) if last.begins_with("tokyo") else "main_%d" % (tail_n + 1))]
+	if binding == "elec/apu":
+		return ["src:apu"]
 	if binding.begins_with("fuel/booster_"):
 		return ["l:booster_%d" % (tail_n + 1)]
 	if binding.begins_with("fuel/shutoff_"):

@@ -41,6 +41,10 @@ const ENGINE_CO2_BOTTLES: int = 2
 const ENGINE_CO2_KG: float = 2.0
 const _CO2_KEYS: Array[StringName] = [&"fire/co2_1", &"fire/co2_2", &"fire/co2_3", &"fire/co2_4"]
 const _NACELLES: Array[StringName] = [&"nacelle_1", &"nacelle_2", &"nacelle_3", &"nacelle_4"]
+## Lampki pożaru gondoli (czujnik termiczny, panel mechanika): "fire_warn/<n>".
+const _WARN_KEYS: Array[StringName] = [&"fire_warn/1", &"fire_warn/2", &"fire_warn/3", &"fire_warn/4"]
+## Próg intensywności, od którego czujnik w gondoli zapala lampkę.
+const WARN_INTENSITY: float = 0.05
 
 class Zone:
 	var id: StringName = &""
@@ -223,6 +227,9 @@ func step(dt: float) -> void:
 			z.reported = z.intensity
 			systems.events.append({"type": &"fire_zone_changed", "zone": z.id, "intensity": z.intensity,
 				"position": z.position})
+	for n: int in 4:
+		systems.values[_WARN_KEYS[n]] = 1.0 if intensity(_NACELLES[n]) >= WARN_INTENSITY else 0.0
+	systems.values[&"fire/co2_left"] = float(engine_co2_left)
 
 
 func _burn(z: Zone, sdt: float) -> void:

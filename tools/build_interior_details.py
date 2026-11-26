@@ -382,8 +382,11 @@ def engineer_panel():
     yb = EP.SWITCH_Y
     for name, _t, kind, _b, x, y, _z, _kw in EP.CONTROLS:
         if kind == "TOGGLE":
-            col = "red" if name.startswith("eng_shutoff") else "steel"
+            col = "red" if name.startswith(("eng_shutoff", "eng_tokyo")) else "steel"
             k.box((x, y, 0.002), (0.022, 0.034, 0.004), col)
+        elif kind == "BUTTON":
+            # osłona przycisku CO2: czerwona ramka wokół płaskiego przycisku
+            k.box((x, y, 0.002), (0.026, 0.026, 0.004), "red")
     for x0, x1 in ((-0.35, -0.19), (-0.15, -0.0), (0.03, 0.18)):
         k.box(((x0 + x1) / 2, yb - 0.032, 0.001), (x1 - x0, 0.004, 0.002), "white")
     kit("02_controls/B17F_lamp_amber", at(0.3, yb))

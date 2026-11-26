@@ -167,7 +167,7 @@ for name, title, src, model, kw, x, y, r in EP.GAUGES:
 # Przełączniki, selektor i dźwignie panelu mechanika działają (te same
 # wiązania co u pilotów: oba przełączniki pokazują ten sam stan).
 for name, title, kind, binding, x, y, z, kw in EP.CONTROLS:
-    ctrl(name, title, {"TOGGLE": TOGGLE, "KNOB": KNOB, "LEVER": LEVER}[kind], binding, EP.to_aircraft(x, y, z), **kw)
+    ctrl(name, title, {"TOGGLE": TOGGLE, "KNOB": KNOB, "LEVER": LEVER, "BUTTON": BUTTON}[kind], binding, EP.to_aircraft(x, y, z), **kw)
 
 # --- Stanowisko nawigatora (nos, model użytkownika B-17F Rev29) --------
 # Żywe tarcze nakładane na namalowane tarcze tablic bocznych modelu nosa

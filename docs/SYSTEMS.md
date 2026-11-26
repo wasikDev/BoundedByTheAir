@@ -2,7 +2,7 @@
 
 Status: plan zaakceptowany 2026-11-24. Zrobione: **S1** (rdzeń), **S2**
 (elektryka), **S3** (paliwo), **S4** (olej, turbo) i **S5** (hydraulika, podciśnienie,
-odladzanie), **S6** (tlen) i **S7** (ogień, gaszenie, zdarzenia dla efektów) — patrz §18. Reszta to plan. Wartości
+odladzanie), **S6** (tlen), **S7** (ogień, gaszenie, zdarzenia dla efektów) i **S8** (panel mechanika, procedury, mechanik AI) — patrz §18. Reszta to plan. Wartości
 historyczne niepewne mają znacznik `HIST-TODO` i trafią do pól `hist_todo`
 danych, tak jak w reszcie projektu. Źródło nadrzędne: instrukcja pilota
 B-17F **AN 01-20EF-1**; przy rozbieżnościach z pamięcią/opracowaniami
@@ -475,3 +475,12 @@ przez `tools/gen_systems_docs.py`; uruchom po każdej zmianie `tools/gen_systems
 - Zdarzenia: `fire_zone_changed`, `arc_started/stopped`, `fire_burn_through`, `tank_explosion`, `extinguisher` + wycieki; `AircraftNode._dispatch_system_fx` przekazuje je do `AircraftFx`.
 - Wyniki testów: wyciek przy gaźniku silnika 3 zapala się po 2,5 s, gaśnie ok. 9 s po odcięciu paliwa; mały wyciek: ogień 0,75 przy 75 m/s, 0,10 przy 125 m/s; 2 min pożaru przepala 4 elementy; CO2 zbija ogień, ale wraca, póki paliwo cieknie; pocisk zapalający rozrywa pustawy zbiornik Tokyo, pełnego nie; łuk w skrzydle zapala wyciek; tlen skraca rozwój pożaru kabiny z 3,5 do 1,5 s.
 - Do zrobienia: przyciski CO2 i gaśnice ręczne jako przedmioty (S8), ogień → wytrzymałość dźwigarów (wątek płatowca), trujące opary Pyrene, cook-off amunicji.
+
+### S8 — panel mechanika, procedury, mechanik AI ([systems/MECHANIK.md](systems/MECHANIK.md), `tests/unit/systems/test_b17_engineer.gd`)
+
+- Panel mechanika (`tools/eng_panel_layout.py`, górny rząd): przyciski CO2 silników pod czerwoną osłoną z lampkami pożaru gondoli `fire_warn/<n>` (próg intensywności 0,05), przelew paliwa (pompa, zawory „z” i „do” każdego zbiornika), zawory Tokyo, APU. `FireZones` wystawia też `fire/co2_left`.
+- Procedury jako dane: `SystemsData.procedures` z `procedures()` w `tools/gen_systems_data.py` (kroki say / set / press / engine / wait / stop_if / read / oxy_check, każdy z czasem wykonania). Te same dane czyta mechanik AI i generator opisu.
+- `FlightEngineer` (`sim/crew/flight_engineer.gd`, `FlightModel.engineer`, 4 Hz, domyślnie wyłączony): pożar silnika (pierwszeństwo), pompy paliwa powyżej 10 000 ft, reset prądnicy, obchód wskaźnika paliwa i przelew, kontrola tlenu przez interkom. Bez rąk na dźwigniach silników melduje pilotowi. Nieprzytomny nic nie robi. Meldunki: zdarzenia `crew_report`.
+- Sieć: `SystemControls.revision`, `take_changes()`, `snapshot()`, `apply()`.
+- Wyniki testów: pożar silnika 3 od wycieku: lampka po 2,5 s, zgaszony po ok. 30 s (jedna butla); przelew 4 → 2 rusza po obchodzie (ok. 24 gal w minutę); martwa prądnica 2: reset, potem wyłączona; kontrola tlenu wskazuje stanowiska grupy tylnej po przestrzale butli.
+- Do zrobienia (inne wątki): ręczne gaśnice jako przedmioty, wysiłek i zajętość stanowisk z gry (`CrewOxygen.exertion`, `OxygenCoupling.occupied`), włączanie mechanika AI, gdy stanowisko nie jest grane, meldunki na interkomie (dźwięk/napisy), wysyłanie zmian przełączników po sieci.

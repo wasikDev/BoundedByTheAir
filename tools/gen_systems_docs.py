@@ -825,11 +825,123 @@ def fire_md():
     ]), m
 
 
+STEP_TXT = {"say": "meldunek", "set": "przełącznik", "press": "przycisk", "engine": "dźwignia silnika",
+            "wait": "czekaj", "stop_if": "sprawdź", "read": "odczyt", "oxy_check": "kontrola tlenu"}
+ENGINE_FIELD = {"throttle": "gaz", "feather": "chorągiewka", "mixture": "mieszanka (odcięcie)",
+                "ignition": "zapłon"}
+
+
+def _step_label(st):
+    do = st["do"]
+    if do == "set":
+        return "%s = %s" % (st["key"], "wł." if st["value"] >= 0.5 else "wył.") if st["key"] != "fuel/gauge_select" \
+            else "selektor wskaźnika na %d" % (int(st["value"]) + 1)
+    if do == "press":
+        return "naciśnij %s" % st["key"]
+    if do == "engine":
+        return "%s silnika: %s" % (ENGINE_FIELD[st["field"]], "wł." if st["value"] >= 0.5 else "zamknij / wył.")
+    if do == "wait":
+        return "czekaj %.0f s" % st["t"]
+    if do == "stop_if":
+        return "%s %s %g?" % (st["key"], st["op"], st["value"])
+    if do == "read":
+        return "odczytaj %s -> %s" % (st["key"], st["into"])
+    if do == "say":
+        return "„%s”" % st["text"]
+    return STEP_TXT.get(do, do)
+
+
+def engineer_md():
+    procs = g.procedures()
+    fire = procs["engine_fire"]
+    lines = ["flowchart TD",
+             "  classDef io fill:#fde68a,stroke:#b45309,color:#111",
+             "  classDef st fill:#fecaca,stroke:#b91c1c,color:#111",
+             "  classDef out fill:#bbf7d0,stroke:#15803d,color:#111",
+             '  warn(["Lampka FIRE n na panelu mechanika<br/>(czujnik w gondoli)"]):::io --> s0']
+    for i, st in enumerate(fire):
+        lab = _step_label(st).replace('"', "'").replace("{n}", "n")
+        if st["do"] == "stop_if":
+            lines.append('  s%d{"%s"}' % (i, "Lampka FIRE n zgasła?"))
+            lines.append('  s%d -- "tak" --> ok(["%s"]):::out' % (i, "Meldunek: zgaszony, koniec") if i == 9 else
+                         '  s%d -- "tak" --> ok' % i)
+            if i + 1 < len(fire):
+                lines.append('  s%d -- "nie" --> s%d' % (i, i + 1))
+        else:
+            cls = ":::st" if st["do"] in ("press", "engine") else ""
+            lines.append('  s%d["%s"]%s' % (i, lab, cls))
+            if i + 1 < len(fire):
+                lines.append("  s%d --> s%d" % (i, i + 1))
+    lines.append('  s%d --> bail(["Przygotować się do skoku"]):::st' % (len(fire) - 1))
+    m = "\n".join(lines)
+    out = ["# Mechanik pokładowy i procedury B-17F",
+           "",
+           "> Plik generowany przez `tools/gen_systems_docs.py` z `procedures()` w `tools/gen_systems_data.py`",
+           "> (te same dane czyta mechanik AI `sim/crew/flight_engineer.gd`). Kolejność kroków: HIST-TODO",
+           "> wg AN 01-20EF-1.",
+           "",
+           "## Pożar silnika",
+           "",
+           "```mermaid",
+           m,
+           "```",
+           "",
+           "Każdy krok zajmuje człowiekowi swój czas (kolumna „s” niżej), więc od lampki do pierwszej butli",
+           "mija ok. 13 s. W teście przestrzelony przewód gaźnika silnika 3: lampka po 2,5 s, mechanik",
+           "zamyka paliwo, chorągiewkuje, daje CO2 i melduje „Silnik 3 zgaszony” po ok. 30 s.",
+           "Gdy za sterami siedzi człowiek (`hands_on_engine_controls = false`), mechanik nie rusza",
+           "dźwigni silnika, tylko melduje pilotowi: „Pilot: chorągiewkować 3”.",
+           "",
+           "## Co mechanik AI obserwuje",
+           "",
+           "| Co | Kiedy | Procedura |",
+           "|---|---|---|",
+           "| Lampka pożaru gondoli `fire_warn/<n>` | od razu, ma pierwszeństwo przed wszystkim | `engine_fire` |",
+           "| Wysokość | powyżej 10 000 ft włącza pompy paliwa, poniżej 9 000 ft wyłącza | `boosters_on` / `boosters_off` |",
+           "| Prądnica | silnik > 1500 obr./min, a prądnica nie daje prądu przez 10 s | `generator_reset` |",
+           "| Paliwo | obchód wskaźnika co 5 min; różnica > 80 gal: przelew z najpełniejszego do najuboższego, koniec przy < 30 gal | `fuel_scan`, `fuel_transfer`, `fuel_transfer_stop` |",
+           "| Tlen | powyżej 10 000 ft co 10 min wywołuje załogę przez interkom i melduje, kto nie odpowiada (SpO2 < 80%) | `oxygen_check` |",
+           "",
+           "Nieprzytomny mechanik (niedotlenienie) nic nie robi. Meldunki to zdarzenia `crew_report`",
+           "(interkom, napisy); kontrola tlenu daje też `oxygen_check` z listą stanowisk.",
+           "",
+           "## Procedury (checklisty)",
+           ""]
+    for name, steps in procs.items():
+        out += ["### `%s`" % name, "", "| # | Krok | s |", "|---|---|---|"]
+        for i, st in enumerate(steps):
+            txt = _step_label(st)
+            if st.get("text") and st["do"] not in ("say", "stop_if"):
+                txt += " („%s”)" % st["text"]
+            if st["do"] == "stop_if":
+                txt = "jeśli %s: „%s”, koniec" % (_step_label(st).rstrip("?"), st.get("text", ""))
+            out.append("| %d | %s | %.1f |" % (i + 1, txt.replace("|", "/"), st["t"]))
+        out.append("")
+    out += ["## Panel mechanika (górny rząd, S8)",
+            "",
+            "Nad blokami zegarów silników: przyciski stałej instalacji CO2 (`fire/co2_<n>`, pod czerwoną",
+            "osłoną) i czerwone lampki pożaru gondoli (`fire_warn/<n>`). Nad blokami FUEL i SYSTEMS: pompa",
+            "przelewu (`fuel/transfer_pump`), zawory „z” (`fuel/xfer_from_<n>`) i „do” (`fuel/xfer_to_<n>`),",
+            "zawory Tokyo (`fuel/tokyo_L`, `fuel/tokyo_R`) i APU (`elec/apu`).",
+            "",
+            "## Sieć",
+            "",
+            "`SystemControls` liczy rewizje i zbiera zmienione klucze: host wysyła `take_changes()`, nowy",
+            "gracz dostaje `snapshot()`, klient stosuje `apply()`. Mechanik AI liczy tylko na hoście; jego",
+            "ruchy dochodzą do klientów jak każdy przełącznik.",
+            ""]
+    text = "\n".join(out)
+    for k, v in (("{n}", "n"), ("{a}", "A"), ("{b}", "B")):
+        text = text.replace(k, v)
+    return text, m
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     out = {}
     for name, fn in (("ELEKTRYKA.md", electrical_md), ("PALIWO.md", fuel_md), ("OLEJ.md", oil_md),
-                     ("HYDRAULIKA.md", hydraulics_md), ("TLEN.md", oxygen_md), ("OGIEN.md", fire_md)):
+                     ("HYDRAULIKA.md", hydraulics_md), ("TLEN.md", oxygen_md), ("OGIEN.md", fire_md),
+                     ("MECHANIK.md", engineer_md)):
         text, mer = fn()
         out[name] = mer
         with open(os.path.join(OUT_DIR, name), "w") as f:
