@@ -30,6 +30,11 @@ var _vel: PackedVector3Array = PackedVector3Array()
 var _age: PackedFloat32Array = PackedFloat32Array()
 var _burn: PackedFloat32Array = PackedFloat32Array()
 var _type: Array[RoundBallistics.RoundType] = []
+## Prędkość strzelającego w chwili strzału: smugę rysuje się względem niego
+## (tak ją widzi strzelec w lecącym samolocie). Bez tego ogon smugi sięgał
+## do punktu strzału w powietrzu, który samolot już minął: przy karabinach
+## w przód smuga zaczynała się przy kamerze gracza, nie przy lufie.
+var _carrier: PackedVector3Array = PackedVector3Array()
 var _mm: MultiMesh
 var _mmi: MultiMeshInstance3D
 var fired_total: int = 0
@@ -65,11 +70,14 @@ func count() -> int:
 
 
 ## Wystrzał: pozycja i prędkość w świecie sceny (global).
-func fire(global_pos: Vector3, velocity: Vector3, t: RoundBallistics.RoundType, tracer: bool) -> void:
+## `carrier`: prędkość strzelającego (samolotu) w świecie.
+func fire(global_pos: Vector3, velocity: Vector3, t: RoundBallistics.RoundType, tracer: bool,
+		carrier: Vector3 = Vector3.ZERO) -> void:
 	if _pos.size() >= MAX_ROUNDS:
 		_remove(0)
 	_pos.append(to_local(global_pos))
 	_vel.append(velocity)
+	_carrier.append(carrier)
 	_age.append(0.0)
 	_burn.append(t.tracer_burn_s if tracer else 0.0)
 	_type.append(t)
@@ -121,7 +129,7 @@ func _draw() -> void:
 		var age: float = _age[i]
 		if burn <= 0.0 or age > burn or n >= MAX_TRACERS:
 			continue
-		var v: Vector3 = _vel[i]
+		var v: Vector3 = _relative_velocity(i)
 		var speed: float = v.length()
 		if speed < 1.0:
 			continue
@@ -136,6 +144,21 @@ func _draw() -> void:
 	_mm.visible_instance_count = n
 
 
+## Prędkość pocisku względem strzelającego (kierunek i długość smugi).
+func _relative_velocity(i: int) -> Vector3:
+	return _vel[i] - _carrier[i]
+
+
+## Ogon smugi pocisku `i` (układ globalny): tam rysunek się zaczyna.
+func streak_tail(i: int) -> Vector3:
+	var v: Vector3 = _relative_velocity(i)
+	var speed: float = v.length()
+	if speed < 1.0:
+		return to_global(_pos[i])
+	var streak: float = minf(speed * STREAK_TIME_S, speed * _age[i])
+	return to_global(_pos[i] - v / speed * streak)
+
+
 func _remove(i: int) -> void:
 	var last: int = _pos.size() - 1
 	if i != last:
@@ -144,7 +167,9 @@ func _remove(i: int) -> void:
 		_age[i] = _age[last]
 		_burn[i] = _burn[last]
 		_type[i] = _type[last]
+		_carrier[i] = _carrier[last]
 	_pos.resize(last)
+	_carrier.resize(last)
 	_vel.resize(last)
 	_age.resize(last)
 	_burn.resize(last)

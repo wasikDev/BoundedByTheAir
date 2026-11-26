@@ -44,6 +44,8 @@ const DRAG_SENS: float = 0.004
 const ZOOM_FOV: float = 32.0
 ## Odstęp oka od poszycia (płaszczyzna bliska kamery i grubość poszycia).
 const EYE_SKIN_MARGIN: float = 0.08
+## Amplituda drgań kamery od silników przy pełnym gazie [m].
+const SHAKE_M: float = 0.00015
 var _base_fov: float = 75.0
 ## Pomoc: karta stanowiska (H albo klik podkładki) i wskazana podkładka.
 var help: HelpOverlay
@@ -215,6 +217,12 @@ func _update_pilot_controls(dt: float) -> void:
 	var e_target: float = Input.get_axis(&"pitch_down", &"pitch_up")
 	var a_target: float = Input.get_axis(&"roll_left", &"roll_right")
 	var r_target: float = Input.get_axis(&"yaw_left", &"yaw_right")
+	# Ruch drążkiem albo pedałami przejmuje stery od autopilota (scena
+	# testowa startuje w locie na autopilocie; bez tego gracz w fotelu
+	# pilota nie mógł sterować, dopóki nie wcisnął Z).
+	if aircraft.autopilot_engaged and absf(e_target) + absf(a_target) + absf(r_target) > 0.3:
+		_sync_controls_from_aircraft()
+		aircraft.engage_autopilot(false)
 	pc.elevator = move_toward(pc.elevator, e_target, CONTROL_RATE * dt)
 	pc.aileron = move_toward(pc.aileron, a_target, CONTROL_RATE * dt)
 	pc.rudder = move_toward(pc.rudder, r_target, CONTROL_RATE * dt)
@@ -227,6 +235,22 @@ func _update_pilot_controls(dt: float) -> void:
 	var trim: float = Input.get_axis(&"trim_nose_down", &"trim_nose_up")
 	pc.elevator_trim = clampf(pc.elevator_trim + trim * 0.1 * dt, -1.0, 1.0)
 
+
+
+## Naciśnięcie elementu kokpitu `idx` (przełącznik: przestaw, przycisk:
+## wciśnij, przełącznik chwilowy: kierunek z przycisku myszy).
+func _press_control(idx: int, button: MouseButton) -> void:
+	var pc: ControlInputs = _panel_controls()
+	_active = idx
+	var c: CockpitControlData = aircraft.cockpit.data.controls[idx]
+	var v: float = pc.get_value(c.binding)
+	match c.kind:
+		CockpitControlData.Kind.TOGGLE:
+			pc.set_value(c.binding, c.max_value if v < 0.5 * (c.min_value + c.max_value) else c.min_value)
+		CockpitControlData.Kind.BUTTON:
+			pc.set_value(c.binding, c.max_value)
+		CockpitControlData.Kind.ROCKER:
+			_rocker_dir = 1.0 if button == MOUSE_BUTTON_LEFT else -1.0
 
 ## Mysz w kokpicie (kursor złapany, na stojąco albo siedząc): klik przełącza, trzymanie
 ## wciska przycisk, przeciąganie przesuwa dźwignię/pokrętło, LPM/PPM na
@@ -244,16 +268,7 @@ func _cockpit_input(event: InputEvent) -> bool:
 		if mb.pressed:
 			if cockpit.hovered < 0:
 				return false
-			_active = cockpit.hovered
-			var c: CockpitControlData = cockpit.data.controls[_active]
-			var v: float = pc.get_value(c.binding)
-			match c.kind:
-				CockpitControlData.Kind.TOGGLE:
-					pc.set_value(c.binding, c.max_value if v < 0.5 * (c.min_value + c.max_value) else c.min_value)
-				CockpitControlData.Kind.BUTTON:
-					pc.set_value(c.binding, c.max_value)
-				CockpitControlData.Kind.ROCKER:
-					_rocker_dir = 1.0 if mb.button_index == MOUSE_BUTTON_LEFT else -1.0
+			_press_control(cockpit.hovered, mb.button_index)
 			return true
 		if _active >= 0:
 			var c2: CockpitControlData = cockpit.data.controls[_active]
@@ -434,10 +449,13 @@ func _process(dt: float) -> void:
 			var lean: Vector3 = left * (sin(free_look_yaw) * FREE_LOOK_LEAN_M)
 			local.origin = _keep_in_hull(local.origin + lean)
 	_shake_time += dt
-	# Drgania od silników: małe, szybkie, proporcjonalne do gazu.
+	# Drgania od silników: ledwie wyczuwalne, proporcjonalne do gazu.
+	# Wcześniej 1.5 mm przy 61/47 rad/s: przy 60 kl./s faza skakała o ok.
+	# 1 rad na klatkę (szum zamiast drgań), a tablica 0.5 m od oka trzęsła
+	# się o kilka pikseli. Teraz wolniejsze (ok. 2-3 Hz) i dziesięć razy mniejsze.
 	var thr: float = aircraft.fm.controls.throttle(0)
-	var amp: float = 0.0015 * (0.3 + thr)
-	local.origin += Vector3(sin(_shake_time * 61.0), sin(_shake_time * 47.0 + 1.0), 0.0) * amp
+	var amp: float = SHAKE_M * (0.3 + thr)
+	local.origin += Vector3(sin(_shake_time * 17.0), sin(_shake_time * 13.0 + 1.0), 0.0) * amp
 	if _blast > 0.0005:
 		local.origin += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-0.5, 0.5)) * _blast
 		local.basis = local.basis * Basis.from_euler(Vector3(randf_range(-1, 1), randf_range(-1, 1), 0.0) * _blast * 0.4)
@@ -501,6 +519,8 @@ func _update_hover() -> void:
 		var v: float = _panel_controls().get_value(c.binding)
 		_hint.text = "%s  %s" % [c.title, _value_text(c, v)]
 		_crosshair.mode = 3
+	elif seated and _at_controls() and aircraft.autopilot_engaged:
+		_hint.text = "Autopilot WŁ: drążek (WSAD) albo Z przejmuje stery"
 	elif seated or exterior_view:
 		_hint.text = ""
 	else:

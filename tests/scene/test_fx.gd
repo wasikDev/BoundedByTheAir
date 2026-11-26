@@ -170,6 +170,27 @@ func test_rounds_follow_floating_origin_shift() -> void:
 	assert_int(pool.count()).is_equal(0)
 
 
+func test_tracer_streak_starts_at_muzzle_of_moving_aircraft() -> void:
+	# Samolot leci 90 m/s, karabin strzela w przód. Ogon smugi ma być przy
+	# lufie (która poleciała z samolotem), nie w punkcie strzału w powietrzu
+	# (tam, gdzie po chwili jest kamera gracza za lufą).
+	var pool: TracerPool = FxWorld.of(_aircraft).tracers
+	pool.set_physics_process(false)
+	pool.set_process(false)
+	pool.wind = Vector3.ZERO
+	var t: RoundBallistics.RoundType = RoundBallistics.cal50()
+	var carrier: Vector3 = Vector3(0, 0, -90)
+	var muzzle: Vector3 = Vector3(0, 0, -20)
+	pool.fire(muzzle, Vector3(0, 0, -880) + carrier, t, true, carrier)
+	var age: float = 0.0
+	for i: int in 4:
+		pool.step(1.0 / 120.0)
+		age += 1.0 / 120.0
+	var tail: Vector3 = pool.streak_tail(pool.count() - 1)
+	var muzzle_now: Vector3 = muzzle + carrier * age
+	assert_float(tail.distance_to(muzzle_now)).is_less(0.6)
+
+
 func test_flak_burst_and_explosions_clean_up() -> void:
 	var fw: FxWorld = FxWorld.of(_aircraft)
 	var hits: Array = []

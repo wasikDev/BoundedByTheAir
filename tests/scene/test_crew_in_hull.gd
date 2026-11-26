@@ -263,3 +263,27 @@ func test_head_stays_inside_skin_when_pushing_against_walls() -> void:
 			var hw: float = interior.skin_half_width(eye.z, eye.y)
 			assert_float(hw).override_failure_message("oko nad poszyciem: z %.1f %s" % [z, eye]).is_greater(0.0)
 			assert_float(absf(eye.x)).override_failure_message("oko poza burtą: z %.1f %s (poszycie %.2f)" % [z, eye, hw]).is_less(hw - 0.03)
+
+
+func test_cannot_fall_off_flight_deck_ramp_or_under_deck() -> void:
+	# Dawne dziury: obok rampy z pokładu pilotów na podest (|x| > 0.6,
+	# z -1.99..-1.49) i pustka pod pokładem obok ścian tunelu do nosa.
+	# Postać pchana w bok i ukośnie zostaje na podłodze w kadłubie.
+	_set_g_eff(Vector3(0, -G, 0))
+	var interior: InteriorData = _aircraft.aircraft_data.interior
+	for z: float in [-1.75, -2.4, -3.2]:
+		for side: float in [-1.0, 1.0]:
+			for fwd: float in [-0.6, 0.0, 0.6]:
+				_crew.position = Vector3(0.0, 0.3, z)
+				_crew.velocity = Vector3.ZERO
+				_crew.look_yaw = 0.0
+				await _run(0.3)
+				_crew.move_input = Vector2(side, fwd).normalized()
+				await _run(2.0)
+				_crew.move_input = Vector2.ZERO
+				await _run(0.5)
+				var p: Vector3 = _crew.position
+				var feet: float = p.y - 0.5 * _crew.height
+				var tag: String = "z %.2f bok %d przód %.1f -> %s" % [z, int(side), fwd, p]
+				assert_float(feet).override_failure_message("spadł pod pokład: " + tag).is_greater(-0.7)
+				assert_float(absf(p.x)).override_failure_message("poza burtą: " + tag).is_less(interior.shell_section(p.z).y)

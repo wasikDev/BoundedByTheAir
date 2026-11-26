@@ -54,6 +54,10 @@ enum BoxKind { STRUCTURE, CATWALK, HANDHOLD, SEAT, GLASS, HIDDEN, PADDING, WOOD,
 ## (gniazdo: odległość od komory zamka do kuli wzdłuż lufy; poprzeczka:
 ## połowa szerokości). Brak wpisu = czop.
 @export var gun_mounts: PackedVector2Array = PackedVector2Array()
+## Oko strzelca przy karabinie w spoczynku (układ kadłuba), gdy nie patrzy
+## przez pierścień na karabinie (ogon: nad płytą pancerną przez okienko).
+## NAN.x lub brak wpisu = za pierścieniem celownika.
+@export var gun_eyes: PackedVector3Array = PackedVector3Array()
 ## Przekrój poszycia (superelipsa) w punktach wzdłuż osi z: środek w pionie,
 ## półszerokość i półwysokość [m]; między punktami interpolacja liniowa.
 @export var shell_z: PackedFloat32Array = PackedFloat32Array()
@@ -130,6 +134,10 @@ func validate() -> PackedStringArray:
 
 func gun_feed(i: int) -> Vector3:
 	return gun_feed_points[i] if i < gun_feed_points.size() else Vector3(NAN, 0.0, 0.0)
+
+
+func gun_eye(i: int) -> Vector3:
+	return gun_eyes[i] if i < gun_eyes.size() else Vector3(NAN, 0.0, 0.0)
 
 
 func gun_mount(i: int) -> Vector2:
