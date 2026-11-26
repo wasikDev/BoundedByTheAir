@@ -13,26 +13,28 @@ Współrzędne lokalne tablicy: x w prawo patrzącego (do tyłu samolotu),
 y w górę, lico tablicy w z = 0, +z do kabiny.
 """
 
-# Środek lica tablicy i osie (układ samolotu).
-O = (0.95, 0.4, -1.82)
+# Środek lica tablicy i osie (układ samolotu). Lico przed wręgami kabiny
+# (R36 Aft Ring, wewnętrzna krawędź x ok. 0.8) i przed butlami tlenu
+# (z > -1.52): wcześniej wręgi i butle przechodziły przez szafkę.
+O = (0.78, 0.4, -1.92)
 X = (0.0, 0.0, 1.0)
 Y = (0.0, 1.0, 0.0)
 Z = (-1.0, 0.0, 0.0)
-W, H = 0.8, 0.56
+W, H = 0.74, 0.56
 # Tylna ściana szafki: do poszycia (x ok. 1.2 na dole, 1.0 u góry).
-DEPTH = 0.26
+DEPTH = 0.3
 R = 0.03          # zegary w blokach
 R_SMALL = 0.021   # mierniki obciążenia prądnic, woltomierz
 DESK_TOP = -0.27  # wierzch pulpitu względem środka tablicy
-DESK_D = 0.22     # głębokość pulpitu (do kabiny)
+DESK_D = 0.13     # głębokość pulpitu (do kabiny): płytki, więcej miejsca
 
 # Stołek mechanika (układ samolotu): środek kapsuły siedzącego (oko 0.72
 # wyżej, ok. 0.6: górna część panelu), wierzch siedziska i podłoga pod nim
 # (rampa z pokładu pilotów na podest). Przy szafce, poza przejściem do
 # wieżyczki górnej (|x| < 0.3).
-SEAT = (0.5, -0.12, -1.82)
+SEAT = (0.4, -0.12, -1.92)
 SEAT_TOP = -0.17
-SEAT_FLOOR = -0.47
+SEAT_FLOOR = -0.42
 
 # Bloki: (środek x, kolor ramki, napis).
 BLOCKS = [(-0.27, "yellow", "ENGINES 1-2"), (-0.09, "blue", "ENGINES 3-4"),
@@ -75,6 +77,25 @@ GAUGES = (
     + [(f"eng_amps_{i + 1}", f"GEN {i + 1} LOAD", f"amps/gen_{i + 1}", "amp", dict(lo=-100, hi=100), x, GEN_Y, R_SMALL)
        for i, x in enumerate(GEN_X)]
     + [("eng_volts", "VOLTS", "volts", "volt", dict(lo=0, hi=40), -0.06, GEN_Y, R_SMALL)]
+)
+
+# Żywe elementy panelu (Cockpit, wiązania jak przełączniki pilotów):
+# (nazwa, tytuł, rodzaj, wiązanie, x, y, z lokalnie, dodatkowe).
+# Dolny rząd: zawory odcinające paliwa pod czerwonymi osłonami, prądnice
+# i pompy paliwa; selektor zbiornika wskaźnika ilości paliwa; na pulpicie
+# klapy osłon silników (do kabiny = otwarte).
+SWITCH_Y = -0.215
+CONTROLS = (
+    [(f"eng_shutoff_{i + 1}", f"ZAWÓR PALIWA {i + 1}", "TOGGLE", f"fuel/shutoff_{i + 1}", -0.33 + 0.042 * i, SWITCH_Y, 0.012,
+      dict(color=(0.6, 0.08, 0.06), r=0.016)) for i in range(4)]
+    + [(f"eng_gen_{i + 1}", f"PRĄDNICA {i + 1}", "TOGGLE", f"elec/gen_{i + 1}", -0.13 + 0.04 * i, SWITCH_Y, 0.012,
+        dict(color=(0.75, 0.75, 0.72), r=0.016)) for i in range(4)]
+    + [(f"eng_booster_{i + 1}", f"POMPA PALIWA {i + 1}", "TOGGLE", f"fuel/booster_{i + 1}", 0.05 + 0.04 * i, SWITCH_Y, 0.012,
+        dict(color=(0.75, 0.75, 0.72), r=0.016)) for i in range(4)]
+    + [("eng_fuel_sel", "ZBIORNIK (WSKAŹNIK)", "KNOB", "fuel/gauge_select", 0.29, GEN_Y - 0.01, 0.012,
+        dict(lo=0, hi=3, steps=4, color=(0.08, 0.08, 0.08), r=0.022))]
+    + [(f"eng_cowl_{i + 1}", f"KLAPY OSŁON {i + 1}", "LEVER", f"cowl_flaps/{i}", -0.21 + 0.06 * i, DESK_TOP + 0.04, 0.07,
+        dict(axis=(-1.0, 0.0, 0.0), travel=0.05, r=0.018)) for i in range(4)]
 )
 
 

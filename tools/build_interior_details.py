@@ -374,15 +374,18 @@ def engineer_panel():
     # z prawej rzędu prądnic: ściemniacze i selektor przelewania paliwa
     for x in (0.04, 0.1):
         kit("07_fittings/B17F_dimmer", at(x, EP.GEN_Y))
-    kit("02_controls/B17F_selector", at(0.29, EP.GEN_Y - 0.01))
+    # selektor zbiornika: żywy (EP.CONTROLS), tu tylko tarcza z podziałką
+    k.disc((0.29, EP.GEN_Y - 0.01, 0.0), 0.03, 0.004, "black", seg=24)
     kit("02_controls/B17F_lamp_green", at(0.17, EP.GEN_Y + 0.01))
     kit("02_controls/B17F_lamp_red", at(0.21, EP.GEN_Y + 0.01))
-    # dolny rząd: przełączniki z czerwonymi osłonami i długie przełączniki
-    yb = -0.215
-    for i in range(5):
-        kit("07_fittings/B17F_guard_lid", at(-0.33 + 0.042 * i, yb))
-    for i in range(8):
-        kit("02_controls/B17F_toggle_long", at(-0.08 + 0.04 * i, yb))
+    # dolny rząd: żywe przełączniki (EP.CONTROLS); tu podkładki i tabliczki
+    yb = EP.SWITCH_Y
+    for name, _t, kind, _b, x, y, _z, _kw in EP.CONTROLS:
+        if kind == "TOGGLE":
+            col = "red" if name.startswith("eng_shutoff") else "steel"
+            k.box((x, y, 0.002), (0.022, 0.034, 0.004), col)
+    for x0, x1 in ((-0.35, -0.19), (-0.15, -0.0), (0.03, 0.18)):
+        k.box(((x0 + x1) / 2, yb - 0.032, 0.001), (x1 - x0, 0.004, 0.002), "white")
     kit("02_controls/B17F_lamp_amber", at(0.3, yb))
     # lampka nad tablicą (jak na zdjęciu), z ramieniem z daszka
     kit("05_equipment/B17F_maplamp", at(-0.05, h / 2 + 0.02, 0.05) @ rot((1, 0, 0), -60))
@@ -401,11 +404,12 @@ def engineer_panel():
         # leży na blacie: góra nadruku w stronę tablicy (do burty)
         kit(asset, flat(p, (1.0, 0.0, 0.0)))
 
-    on_desk("07_fittings/B17F_mixture", -0.24, 0.1)
-    on_desk("07_fittings/B17F_prop_pitch", -0.1, 0.1)
-    on_desk("03_levers/B17F_lever", 0.04, 0.1)
-    on_desk("03_levers/B17F_lever", 0.1, 0.1)
-    on_desk("07_fittings/B17F_penlight", 0.26, 0.12)
+    # prowadnice żywych dźwigni klap osłon silników (EP.CONTROLS)
+    for name, _t, kind, _b, x, _y, z, _kw in EP.CONTROLS:
+        if kind == "LEVER":
+            k.box((x, dy + 0.001, z), (0.016, 0.004, 0.075), "black")
+    k.box((-0.12, dy + 0.002, 0.025), (0.26, 0.003, 0.012), "white")
+    on_desk("07_fittings/B17F_penlight", 0.24, 0.07)
     # front szafki: bezpieczniki i skrzynka rozdzielcza
     front = np.eye(4)
     front[:3, 0], front[:3, 1], front[:3, 2] = EP.X, EP.Y, EP.Z

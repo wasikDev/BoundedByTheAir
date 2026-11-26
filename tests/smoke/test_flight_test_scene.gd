@@ -105,6 +105,44 @@ func test_controls_usable_standing_and_seat_binds_its_station() -> void:
 	assert_bool(player._can_use_controls()).is_false()
 
 
+## Panel mechanika: z siedzenia na stołku sięga się do przełączników
+## generatorów, pomp, zaworów i dźwigni klap osłon; kliknięcie zmienia
+## stan instalacji (ControlInputs -> AircraftSystems).
+func test_engineer_panel_switches_drive_systems() -> void:
+	var runner: GdUnitSceneRunner = scene_runner("res://scenes/flight_test/flight_test.tscn")
+	await runner.simulate_frames(10)
+	var scene: Node = runner.scene()
+	var aircraft: AircraftNode = scene.get("aircraft") as AircraftNode
+	var crew: CrewMember = scene.get("crew") as CrewMember
+	var player: PlayerCrewController = scene.get("player") as PlayerCrewController
+	var interior: InteriorData = aircraft.aircraft_data.interior
+	crew.position = interior.access_point(interior.station_index(&"engineer"))
+	assert_bool(crew.try_sit(0.5)).is_true()
+	await runner.simulate_frames(10)
+	var controls: Array[CockpitControlData] = aircraft.cockpit.data.controls
+	for binding: String in ["elec/gen_1", "fuel/booster_4", "fuel/shutoff_2", "fuel/gauge_select"]:
+		var idx: int = -1
+		for i: int in controls.size():
+			if controls[i].binding == binding and controls[i].position.x > 0.5 and controls[i].position.z > -2.4:
+				idx = i
+		assert_int(idx).override_failure_message("brak na panelu mechanika: " + binding).is_greater_equal(0)
+		for pass_i: int in 2:
+			var to: Vector3 = (aircraft.cockpit._control_nodes[idx].position - player._cam_local.origin).normalized()
+			crew.look_yaw = atan2(-to.x, -to.z)
+			crew.look_pitch = asin(to.y)
+			await runner.simulate_frames(3)
+		assert_int(aircraft.cockpit.hovered).override_failure_message("nie wskazuje " + binding).is_equal(idx)
+		if controls[idx].kind != CockpitControlData.Kind.TOGGLE:
+			continue
+		# Kliknięcie (bez przechwyconej myszy w teście: wprost naciśnięcie).
+		var before: float = aircraft.fm.controls.get_value(binding)
+		player._press_control(idx, MOUSE_BUTTON_LEFT)
+		player._active = -1
+		assert_float(aircraft.fm.controls.get_value(binding)).override_failure_message(binding + " bez zmiany").is_not_equal(before)
+	# Generator 1 wyłączony: instalacja to widzi.
+	assert_float(aircraft.fm.controls.systems.get_value(&"elec/gen_1", -1.0)).is_less(0.5)
+
+
 ## Pilot w locie na autopilocie: wychylenie drążka przejmuje stery
 ## i samolot reaguje (przechyla się).
 func test_pilot_takes_over_from_autopilot() -> void:

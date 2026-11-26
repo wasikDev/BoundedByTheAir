@@ -200,6 +200,22 @@ func _update_pilot_controls(dt: float) -> void:
 	pc.elevator_trim = clampf(pc.elevator_trim + trim * 0.1 * dt, -1.0, 1.0)
 
 
+
+## Naciśnięcie elementu kokpitu `idx` (przełącznik: przestaw, przycisk:
+## wciśnij, przełącznik chwilowy: kierunek z przycisku myszy).
+func _press_control(idx: int, button: MouseButton) -> void:
+	var pc: ControlInputs = _panel_controls()
+	_active = idx
+	var c: CockpitControlData = aircraft.cockpit.data.controls[idx]
+	var v: float = pc.get_value(c.binding)
+	match c.kind:
+		CockpitControlData.Kind.TOGGLE:
+			pc.set_value(c.binding, c.max_value if v < 0.5 * (c.min_value + c.max_value) else c.min_value)
+		CockpitControlData.Kind.BUTTON:
+			pc.set_value(c.binding, c.max_value)
+		CockpitControlData.Kind.ROCKER:
+			_rocker_dir = 1.0 if button == MOUSE_BUTTON_LEFT else -1.0
+
 ## Mysz w kokpicie (kursor złapany, na stojąco albo siedząc): klik przełącza, trzymanie
 ## wciska przycisk, przeciąganie przesuwa dźwignię/pokrętło, LPM/PPM na
 ## przełączniku chwilowym (klapy) = w górę/w dół. Zwraca true, gdy zużyte.
@@ -216,16 +232,7 @@ func _cockpit_input(event: InputEvent) -> bool:
 		if mb.pressed:
 			if cockpit.hovered < 0:
 				return false
-			_active = cockpit.hovered
-			var c: CockpitControlData = cockpit.data.controls[_active]
-			var v: float = pc.get_value(c.binding)
-			match c.kind:
-				CockpitControlData.Kind.TOGGLE:
-					pc.set_value(c.binding, c.max_value if v < 0.5 * (c.min_value + c.max_value) else c.min_value)
-				CockpitControlData.Kind.BUTTON:
-					pc.set_value(c.binding, c.max_value)
-				CockpitControlData.Kind.ROCKER:
-					_rocker_dir = 1.0 if mb.button_index == MOUSE_BUTTON_LEFT else -1.0
+			_press_control(cockpit.hovered, mb.button_index)
 			return true
 		if _active >= 0:
 			var c2: CockpitControlData = cockpit.data.controls[_active]

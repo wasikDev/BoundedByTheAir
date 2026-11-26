@@ -137,7 +137,11 @@ BULK_RADIO = (3.555, 0.06, 0.37, -0.64, 0.88)  # radio / część burtowa (R75_S
 # Rekwizyty karabinów R75: czop (pod komorą zamka) i kierunek luf.
 WAIST_GUN_R = ((1.0, 0.133, 7.6), (0.993, 0.0, -0.122))
 WAIST_GUN_L = ((-1.0, 0.133, 7.25), (-0.993, 0.0, -0.122))
-TAIL_GUNS = ((0.0, 0.093, 15.34), (0.0, 0.0, 1.0))
+# Ogon (pakiet Stinger R75): lufy przez płócienny fartuch w miejscu atrap
+# (oś luf y 0.146), komory zamków za płytą pancerną (z 14.85). Strzelec
+# patrzy nad płytą przez tylne okienko (TAIL_EYE).
+TAIL_GUNS = ((0.0, 0.061, 15.47), (0.0, 0.0, 1.0))
+TAIL_EYE = (0.0, 0.47, 14.86)
 # Nos: gniazdo kulowe w przedniej szybie (Nose_bubble), policzek: gniazdo
 # w lewym oknie nosa (Nose_port_mid). Czop = środek kuli na osi lufy, tam
 # gdzie oś lufy przechodzi przez pleksi (promień z dawnego czopu pod komorą
@@ -154,6 +158,7 @@ RADIO_HATCH = (0.3, 2.47, 3.23)  # półszerokość, z przód, z tył
 RADIO_GUN = ((0.0, 1.1, 2.95), (0.0, 0.45, 1.0))
 # Środek kuli wieżyczki dolnej (R71_Dolna) i kopuły górnej (R71_Gorna).
 BALL_CENTER = (0.0, -1.19, 4.58)
+TAIL_DECK_Y = -0.143
 WAIST_REAR = 8.8  # dalej do ogona tylko na czworakach (podłoga się wznosi)
 TAIL_END = 15.2
 # Tunel do nosa pod pokładem pilotów (R42_Passage_Floor) i otwór w pokładzie
@@ -253,7 +258,7 @@ def _skin_ray(z, y):
 
 
 def tail_floor_y(z):
-    return WAIST_Y - 0.05 + (-0.09 - WAIST_Y + 0.05) * (z - WAIST_REAR) / (14.57 - WAIST_REAR)
+    return WAIST_Y - 0.05 + (TAIL_DECK_Y - WAIST_Y + 0.05) * (z - WAIST_REAR) / (14.57 - WAIST_REAR)
 
 
 def floor_at(z):
@@ -294,11 +299,17 @@ def interior_tres():
     span("flight_deck_L", -1.15, -hx, DECK_Y - 0.02, DECK_Y, hz0, -1.99)
     span("flight_deck_R", hx, 1.15, DECK_Y - 0.02, DECK_Y, hz0, -1.99)
     # Z pokładu pilotów na podest: stopień 0.11 + 0.12 m w modelu, tu rampa.
-    ramp("flight_deck_ramp", 0.6, -1.99, DECK_Y, -1.49, LANDING_Y)
+    # Rampa na całą szerokość (wcześniej |x| < 0.6: obok niej, przy panelu
+    # mechanika, była dziura w podłodze aż pod kadłub).
+    ramp("flight_deck_ramp", 1.15, -1.99, DECK_Y, -1.49, LANDING_Y)
     span("rear_landing", -1.2, 1.2, -1.3, LANDING_Y, -1.49, -1.05)
     # Tunel pod pokładem (R42: podłoga y -1.05, ok. 0.66 m do spodu pokładu,
     # na czworakach), stopień i rampa do nosa przez drzwi grodzi S3.
     span("tunnel_floor", -0.38, 0.38, TUNNEL_Y - 0.1, TUNNEL_Y, -3.67, -1.99)
+    # Pełne bloki pod pokładem pilotów na zewnątrz ścian tunelu i pod tablicą
+    # (przed pokładem): przez pustkę obok tunelu wypadało się z kadłuba.
+    for side, sx in (("L", -1.0), ("R", 1.0)):
+        span("under_deck_" + side, min(sx * 0.5, sx * 1.2), max(sx * 0.5, sx * 1.2), -1.4, DECK_Y - 0.02, -4.0, -1.99)
     ramp("tunnel_nose_ramp", 0.32, -4.02, -0.76, -3.52, TUNNEL_Y)
     for side, sx in (("L", -1), ("R", 1)):
         span("tunnel_wall_" + side, min(sx * 0.38, sx * 0.5), max(sx * 0.38, sx * 0.5), TUNNEL_Y - 0.1, DECK_Y - 0.02, -3.67, -1.99)
@@ -310,8 +321,10 @@ def interior_tres():
     ramp("radio_waist_ramp", 1.1, 3.53, RADIO_Y, 3.93, WAIST_Y)
     span("waist_floor", -1.1, 1.1, WAIST_Y - 0.1, WAIST_Y, 3.93, WAIST_REAR)
     # Do ogona: podłoga R71_Tyl_podloga wznosi się do stanowiska (czworaki).
-    ramp("tail_floor", 0.4, WAIST_REAR, WAIST_Y - 0.05, 14.57, -0.09)
-    span("tail_floor_end", -0.4, 0.4, -0.19, -0.09, 14.57, 15.2)
+    # Koniec podłogi na wysokości pomostu stanowiska ogonowego (paczka
+    # B17F_R75_Stanowisko_ogonowe_v2: płyty podestu y -0.143, z 13.7-14.63).
+    ramp("tail_floor", 0.4, WAIST_REAR, WAIST_Y - 0.05, 14.57, TAIL_DECK_Y)
+    span("tail_floor_end", -0.4, 0.4, TAIL_DECK_Y - 0.1, TAIL_DECK_Y, 14.57, 15.2)
 
     # --- Sufit i burty (pas, w którym chodzi postać), co 0.5 m ----------
     z = -3.5
@@ -493,6 +506,7 @@ gun_twin_spacing = {arr([g[5] for g in guns])}
 gun_post_len = {arr([g[6] for g in guns])}
 gun_feed_points = {pv3([g[7] for g in guns])}
 gun_length_m = {arr([g[8] for g in guns])}
+gun_eyes = {pv3([TAIL_EYE if g[0] == "TailGuns" else (NAN, 0, 0) for g in guns])}
 gun_mounts = PackedVector2Array({", ".join(", ".join(fmt(c) for c in (g[9] if len(g) > 9 else (0, 0))) for g in guns)})
 climb_centers = {pv3([c for c, _ in climbs])}
 climb_sizes = {pv3([sz for _, sz in climbs])}

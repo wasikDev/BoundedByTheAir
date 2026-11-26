@@ -164,6 +164,10 @@ import eng_panel_layout as EP
 for name, title, src, model, kw, x, y, r in EP.GAUGES:
     p = EP.to_aircraft(x, y, 0.004 * r / 0.0367)
     inst(name, title, src, p[0], p[1], r=r, z=p[2], facing=EP.Z, model=model, **kw)
+# Przełączniki, selektor i dźwignie panelu mechanika działają (te same
+# wiązania co u pilotów: oba przełączniki pokazują ten sam stan).
+for name, title, kind, binding, x, y, z, kw in EP.CONTROLS:
+    ctrl(name, title, {"TOGGLE": TOGGLE, "KNOB": KNOB, "LEVER": LEVER}[kind], binding, EP.to_aircraft(x, y, z), **kw)
 
 # --- Stanowisko nawigatora (nos, model użytkownika B-17F Rev29) --------
 # Żywe tarcze nakładane na namalowane tarcze tablic bocznych modelu nosa
