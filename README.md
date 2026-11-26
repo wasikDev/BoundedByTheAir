@@ -212,9 +212,10 @@ przez okna.
 
 Kompromisy z wnętrzem R75 (do decyzji): burty mają ok. 1.43 m od podłogi do
 stropu, więc burtowi są zmniejszeni do 0.82; kula Sperry ma ok. 0.49 m
-promienia, strzelec kuli jest w skali 0.82; w ogonie R75 (ok. 0.6 m wysokości)
-klęczący strzelec ma oko przy celowniku, a nogi wystają pod stożkiem ogona
-(do poprawy z komorą ogonową R78). Zrzuty: `tools/capture_crew.gd` →
+promienia, strzelec kuli jest w skali 0.82; w kabinie ogonowej R80 oko przy celowniku jest
+tylko 0.5 m nad klęcznikami, a figura ma 1.17 m od kolan do oka: strzelec ma
+oko przy celowniku, a kolana schodzą pod pomost (w stożku, z zewnątrz
+niewidoczne); na klęcznikach głowa przebiłaby dach kabiny. Zrzuty: `tools/capture_crew.gd` →
 `reports/screens/crew/`.
 
 ### Komora bombowa (model użytkownika, B-17F Rev7)

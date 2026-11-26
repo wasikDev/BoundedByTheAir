@@ -47,10 +47,11 @@ const FIGURES: Dictionary = {
 			"fit_center": Vector3(0.0, 0.794, 0.063), "scale": 0.82},
 	&"waist_left": {"file": "r79_strzelec_lewa_burta.glb", "on_floor": true, "fit": true},
 	&"waist_right": {"file": "r79_strzelec_prawa_burta.glb", "on_floor": true, "fit": true},
-	# Ogon R75 ma ok. 0.6 m od pomostu do stropu: klęcząca postać (1.39 m)
-	# się nie mieści, więc oko jak u gracza przy celowniku, a nogi schodzą
-	# pod pomost (z zewnątrz widać je pod stożkiem ogona). Do poprawy
-	# z nową komorą ogonową R78 (siodło i klęczniki).
+	# Ogon (komora R80): oko przy celowniku (gun_eyes, 0.5 m nad
+	# klęcznikami), a klęcząca postać ma 1.17 m od kolan do oka, więc nie
+	# klęczy na poduszkach: kolana i stopy schodzą pod pomost, w stożku
+	# ogona (z zewnątrz ich nie widać). Na klęcznikach głowa przebija dach
+	# kabiny ogonowej.
 	&"tail": {"file": "r79_strzelec_ogonowy.glb"},
 }
 ## Gracz bliżej niż to (w poziomie) od oka figury: figura schowana.
