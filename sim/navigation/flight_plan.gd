@@ -127,6 +127,50 @@ func change_altitude(i: int, steps: int) -> bool:
 	return true
 
 
+## Krążenie nad zbiórką [min] (kółko na punkcie zbiórki): nim się
+## ustawia czas nad celem.
+const HOLD_STEP_MIN: float = 5.0
+const MIN_HOLD_MIN: float = 15.0
+const MAX_HOLD_MIN: float = 90.0
+
+
+func change_hold(i: int, steps: int) -> bool:
+	if i < 0 or i >= waypoints.size() or waypoints[i].kind != WaypointData.Kind.ASSEMBLY:
+		return false
+	var w: WaypointData = waypoints[i]
+	w.hold_min = clampf(w.hold_min + steps * HOLD_STEP_MIN, MIN_HOLD_MIN, MAX_HOLD_MIN)
+	recompute()
+	return true
+
+
+func target_index() -> int:
+	for i: int in waypoints.size():
+		if waypoints[i].kind == WaypointData.Kind.TARGET:
+			return i
+	return -1
+
+
+## Planowany czas nad celem [min od startu] (ETA odcinka kończącego się na celu).
+func target_eta_min() -> float:
+	var t: int = target_index()
+	return legs[t - 1].eta_min if t > 0 and t - 1 < legs.size() else NAN
+
+
+## Plan minus wyznaczony czas nad celem [min]; + = spóźnienie.
+func tot_delta_min() -> float:
+	return target_eta_min() - mission.target_time_min
+
+
+func tot_text() -> String:
+	var d: float = tot_delta_min()
+	if is_nan(d):
+		return ""
+	var s: String = "Nad celem: wyznaczony %s, plan %s" % [clock(mission.target_time_min), clock(target_eta_min())]
+	if absf(d) <= mission.target_window_min:
+		return s + " (w oknie)"
+	return s + " (%.0f min %s)" % [absf(d), "za późno" if d > 0.0 else "za wcześnie"]
+
+
 func set_fuel_on_board(gal: float) -> void:
 	if absf(gal - fuel_on_board_gal) < 0.5:
 		return

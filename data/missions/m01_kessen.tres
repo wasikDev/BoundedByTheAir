@@ -242,4 +242,5 @@ wind_from_deg = PackedFloat32Array(240, 255, 265, 270, 275)
 wind_mph = PackedFloat32Array(15, 35, 55, 70, 80)
 true_wind_from_deg = PackedFloat32Array(240, 265, 295, 305, 310)
 true_wind_mph = PackedFloat32Array(25, 50, 80, 100, 110)
+target_time_min = 155.0
 fuel_chart = SubResource("Resource_r1flw")

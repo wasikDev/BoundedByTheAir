@@ -23,6 +23,9 @@ extends Resource
 @export var reserve_gal: float = 150.0
 ## Godzina startu (zegar pokładowy, godziny od północy).
 @export var takeoff_h: float = 7.5
+## Wyznaczony czas nad celem [min od startu] i tolerancja (szyk dywizji).
+@export var target_time_min: float = 150.0
+@export var target_window_min: float = 5.0
 ## Mapa: zakres w milach (lewy dolny i prawy górny róg) i ziarno terenu.
 @export var map_min: Vector2 = Vector2(-80.0, -155.0)
 @export var map_max: Vector2 = Vector2(460.0, 155.0)

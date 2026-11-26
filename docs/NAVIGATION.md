@@ -11,7 +11,7 @@ Stanowisko nawigatora jako rola w grze: nawigator planuje trasę z odprawy tak,
 | N2 | Prawdziwy wiatr inny niż prognoza (`MissionData.true_wind_*` → `Atmosphere`), dryfomierz B-3 (`DriftMeter`) mierzy znos i prędkość względem ziemi, wiatr do dziennika (`FlightPlan.measured_winds`) | PR #35 |
 | N3 | Pozycja zliczeniowa (`DeadReckoning`) na mapie vs pozycja prawdziwa, namiary z obserwacji, teren misji na ziemi (`MissionTerrain`, `MissionGround`) | PR #35 |
 | N4 | Prowadzenie: aktywny odcinek (`FlightPlan.active_leg`), kurs i wysokość dla pilota i autopilota (`AircraftNode.give_nav_order`, prowadzenie ciągłe) | PR #35 |
-| N5 | Cel misji: czas nad celem, kurs bombowy z IP, wynik misji; paliwo zamawiane przed startem | do zrobienia |
+| N5 | Cel misji: wyznaczony czas nad celem, krążenie nad zbiórką, zamawianie paliwa na ziemi, wynik zrzutu i prawdziwy ślad (`MissionResult`) | PR #35 |
 | R | Radio: namiary radiokompasu, naprowadzanie na radiolatarnie z mapy (`MapFeatureData.Kind.BEACON`) | osobne zlecenie |
 
 ## N1: co jest w grze
@@ -91,6 +91,29 @@ Stanowisko nawigatora jako rola w grze: nawigator planuje trasę z odprawy tak,
 - Kurs jest tak dobry jak pozycja zliczeniowa i wiatr: bez pomiaru
   dryfomierzem i namiarów samolot posłusznie leci tam, gdzie nawigator
   myśli, że jest trasa.
+
+## N5: cel misji
+
+- Odprawa wyznacza **czas nad celem** (misja 1: 10:05, okno ±5 min). Mapa
+  pisze pod prognozą wiatru czas wyznaczony i planowany; poza oknem na
+  czerwono. Plan domyślny jest 10 min za wcześnie.
+- **Kółko na punkcie zbiórki** zmienia krążenie (co 5 min, 15–90 min): tym
+  nawigator ustawia czas nad celem. Każde 5 min krążenia kosztuje paliwo,
+  więc czas i paliwo trzeba wyważyć. Wydłużenie trasy punktami zwrotnymi też
+  przesuwa czas.
+- **Paliwo zamawia się** kółkiem na nagłówku dziennika (±50 gal), tylko gdy
+  samolot stoi na ziemi (np. po „5: start z pasa”); zbiorniki napełniają się
+  równo. W locie nagłówek tylko pokazuje paliwo.
+- **Wynik misji** (`MissionResult`): pierwsza bomba z komory zapisuje
+  prawdziwą pozycję zrzutu, punkt trafienia (odrzut bomby z wysokości i
+  prędkości względem ziemi), odległość od celu (do 0,5 mi w celu, do 1,5 mi
+  blisko), czas względem wyznaczonego i błąd pozycji zliczeniowej. Mapa
+  rysuje punkt zrzutu i krzyżyk trafienia.
+- Po powrocie nad bazę (prawdziwa pozycja do 5 mi) mapa odsłania **prawdziwy
+  ślad lotu** na czerwono obok śladu DR, z paliwem na końcu: odprawa po misji.
+- Odrzut bomby liczy się prosto (czas spadania z oporem ~8%), nie z balistyki
+  komory; celownika bombowego jeszcze nie ma, więc zrzuca bombardier wtedy,
+  gdy uzna, że jest nad punktem zrzutu.
 
 ## Rachunek
 

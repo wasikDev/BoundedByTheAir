@@ -134,3 +134,17 @@ func test_true_wind_differs_from_forecast_and_falls_back() -> void:
 	var m2: MissionData = m.duplicate() as MissionData
 	m2.true_wind_mph = PackedFloat32Array()
 	assert_vector(m2.true_wind_at(25000.0)).is_equal(m2.wind_at(25000.0))
+
+
+## N5: krążenie nad zbiórką przesuwa czas nad celem i kosztuje paliwo.
+func test_assembly_hold_sets_time_over_target() -> void:
+	var p: FlightPlan = _plan()
+	var a: int = _index(p, &"assembly")
+	var eta0: float = p.target_eta_min()
+	var fuel0: float = p.landing_fuel_gal
+	assert_float(p.tot_delta_min()).is_less(-p.mission.target_window_min)
+	assert_bool(p.change_hold(a, 2)).is_true()
+	assert_float(p.target_eta_min()).is_equal_approx(eta0 + 2.0 * FlightPlan.HOLD_STEP_MIN, 0.01)
+	assert_float(p.landing_fuel_gal).is_less(fuel0)
+	assert_float(absf(p.tot_delta_min())).is_less_equal(p.mission.target_window_min)
+	assert_bool(p.change_hold(_index(p, &"turn_n"), 1)).is_false()

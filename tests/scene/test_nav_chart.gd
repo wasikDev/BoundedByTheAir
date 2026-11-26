@@ -144,3 +144,29 @@ func test_auto_button_toggles_continuous_guidance() -> void:
 	assert_bool(ac.nav_order.is_empty()).is_false()
 	ch.press_primary()
 	assert_bool(ac.nav_auto).is_false()
+
+
+## N5: pierwsza bomba zapisuje wynik misji z prawdziwej pozycji.
+func test_bomb_release_records_mission_result() -> void:
+	var ac: AircraftNode = _aircraft()
+	assert_object(ac.mission_result).is_not_null()
+	ac._on_bomb_released(0, true)
+	assert_bool(ac.mission_result.bombed).is_true()
+	assert_vector(ac.mission_result.release_true).is_equal_approx(ac.true_map_position(), Vector2(0.01, 0.01))
+	ac.nav_chart.redraw()
+
+
+## N5: paliwo zamawia się kółkiem na nagłówku dziennika, tylko na ziemi.
+func test_fuel_order_only_when_stopped() -> void:
+	var ac: AircraftNode = _aircraft()
+	var ch: NavChart = ac.nav_chart
+	_aim(ch, Vector2(600.0, NavChart.MAP_H + 30.0))
+	assert_int(ch.hit).is_equal(NavChart.Hit.FUEL)
+	var before: float = ac.fuel_gal()
+	ac.fm.state.velocity = Vector3(0.0, 0.0, -100.0)
+	ch.wheel(-2)
+	assert_float(ac.fuel_gal()).is_equal_approx(before, 0.5)
+	ac.fm.state.velocity = Vector3.ZERO
+	ch.wheel(-2)
+	assert_float(ac.fuel_gal()).is_equal_approx(before - 2.0 * NavChart.FUEL_STEP_GAL, 1.0)
+	assert_float(ac.flight_plan.fuel_on_board_gal).is_equal_approx(ac.fuel_gal(), 0.5)

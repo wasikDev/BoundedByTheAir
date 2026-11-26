@@ -84,6 +84,8 @@ var nav_chart: NavChart
 var drift_meter: DriftMeter
 ## Pozycja zliczeniowa nawigatora (z przyrządów i wiatru z planu).
 var dead_reckoning: DeadReckoning
+## Wynik misji: zrzut, czas nad celem, prawdziwy ślad (N5).
+var mission_result: MissionResult
 var _dr_acc: float = 0.0
 var _chart_acc: float = 0.0
 ## Ostatnie polecenie nawigatora dla pilota (N4): heading, alt_ft, to, to_title,
@@ -120,7 +122,8 @@ func _ready() -> void:
 		# Pozycja odlotu jest znana: zliczanie startuje z prawdziwej.
 		dead_reckoning = DeadReckoning.new()
 		dead_reckoning.start(true_map_position())
-		flight_plan.set_fuel_on_board(fm.mass_model.fuel_kg() / MassModel.FUEL_DENSITY_KG_L / Units.USGAL_TO_L)
+		flight_plan.set_fuel_on_board(fuel_gal())
+		mission_result = MissionResult.new(flight_plan)
 	world_origin = _find_origin()
 	if world_origin != null and is_player_aircraft:
 		world_origin.shift_to(fm.state.position)
@@ -228,6 +231,8 @@ func _ready() -> void:
 					bomb_bay.add_exterior_meshes(fuselage.bay_cut_meshes())
 				else:
 					bomb_bay.set_exterior(visual.get_node_or_null("Exterior/Model"))
+		if bomb_bay != null and mission_result != null:
+			bomb_bay.state.bomb_released.connect(_on_bomb_released)
 		_build_electric_lights(visual)
 		if fm.airframe != null:
 			damage_view = DamageView.new()
@@ -254,6 +259,46 @@ func true_map_position() -> Vector2:
 	return NavMath.world_to_map(fm.state.position.x, fm.state.position.z)
 
 
+## Paliwo zamawia się na ziemi (samolot stoi): zbiorniki napełnione
+## równo do tej samej części pojemności. false = w ruchu / w powietrzu.
+func order_fuel(gal: float) -> bool:
+	if fm.state.velocity.length() > 3.0 or fm.mass_model.data.tanks.is_empty():
+		return false
+	var cap_l: float = 0.0
+	for t: TankData in fm.mass_model.data.tanks:
+		cap_l += t.capacity_l
+	var frac: float = clampf(gal * Units.USGAL_TO_L / cap_l, 0.05, 1.0)
+	for i: int in fm.mass_model.data.tanks.size():
+		fm.mass_model.fuel_l[i] = fm.mass_model.data.tanks[i].capacity_l * frac
+	fm.mass_model.recompute()
+	if flight_plan != null:
+		flight_plan.set_fuel_on_board(fuel_gal())
+	return true
+
+
+func can_order_fuel() -> bool:
+	return fm.state.velocity.length() <= 3.0
+
+
+func fuel_gal() -> float:
+	return fm.mass_model.fuel_kg() / MassModel.FUEL_DENSITY_KG_L / Units.USGAL_TO_L
+
+
+## Prędkość względem ziemi na mapie [mph] (wschód, północ).
+func true_ground_mph() -> Vector2:
+	var v: Vector3 = fm.state.velocity
+	return Vector2(v.x, -v.z) * MissionResult.MPS_TO_MPH
+
+
+func _on_bomb_released(_index: int, _armed: bool) -> void:
+	if mission_result == null or mission_result.bombed:
+		return
+	mission_result.record_release(true_map_position(), dead_reckoning.position, true_ground_mph(),
+		fm.state.altitude() / 0.3048, dead_reckoning.elapsed_s)
+	if nav_chart != null:
+		nav_chart.redraw()
+
+
 ## Zliczanie drogi nawigatora (4 Hz) i odświeżanie mapy (co 5 s).
 func _step_navigation(dt: float) -> void:
 	if dead_reckoning == null or sim_frozen:
@@ -266,6 +311,8 @@ func _step_navigation(dt: float) -> void:
 	dead_reckoning.step(_dr_acc, instruments.get_value(&"heading_deg"), tas, flight_plan.wind_at(alt))
 	flight_plan.update_progress(dead_reckoning.position)
 	_chart_acc += _dr_acc
+	if mission_result != null and mission_result.track(_dr_acc, true_map_position(), dead_reckoning.elapsed_s, fuel_gal()):
+		_chart_acc = 5.0
 	if nav_auto:
 		_nav_auto_acc += _dr_acc
 		if _nav_auto_acc >= NAV_AUTO_S:

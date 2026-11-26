@@ -67,6 +67,7 @@ func _initialize() -> void:
 	m.cruise_ias_mph = 155.0
 	m.reserve_gal = 150.0
 	m.takeoff_h = 7.5
+	m.target_time_min = 155.0
 	m.fuel_chart = FuelChart.new()
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path("res://data/missions"))
 	var err: int = ResourceSaver.save(m, "res://data/missions/m01_kessen.tres")

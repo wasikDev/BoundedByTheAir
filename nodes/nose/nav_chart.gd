@@ -25,7 +25,9 @@ const HIT_LEG_PX: float = 14.0
 ## Rekwizyty z modelu, które leżałyby na mapie (zastępuje je rysunek).
 const HIDDEN_PROPS: PackedStringArray = ["B17F_plotter", "R46_Cyrkiel", "R46_Linijka", "R46_Olowek"]
 
-enum Hit { NONE, MAP, WAYPOINT, LEG, LOG_ROW, ORDER, AUTO }
+enum Hit { NONE, MAP, WAYPOINT, LEG, LOG_ROW, ORDER, AUTO, FUEL }
+## Zamówienie paliwa kółkiem na nagłówku dziennika [gal na ząbek].
+const FUEL_STEP_GAL: float = 50.0
 ## Ramka prowadzenia (prawy dolny róg mapy) i jej przyciski (N4).
 const GUIDE_BOX: Rect2 = Rect2(TEX.x - 600, MAP_H - 380, 580, 300)
 const ORDER_BTN: Rect2 = Rect2(TEX.x - 588, MAP_H - 140, 270, 50)
@@ -176,6 +178,8 @@ func set_hover(px: Vector2) -> void:
 					hit = Hit.LEG
 					hit_index = i
 					break
+	elif px.y < MAP_H + 64.0:
+		hit = Hit.FUEL
 	else:
 		var row: int = canvas.log_row_at(px)
 		if row >= 0 and row < plan.legs.size():
@@ -235,6 +239,12 @@ func press_secondary() -> bool:
 
 ## Kółko: wysokość punktu zwrotnego (±1000 ft).
 func wheel(steps: int) -> bool:
+	if hit == Hit.FUEL:
+		if ship != null:
+			ship.order_fuel(plan.fuel_on_board_gal + steps * FUEL_STEP_GAL)
+		return true
+	if hit == Hit.WAYPOINT and dragging < 0 and plan.change_hold(hit_index, steps):
+		return true
 	var i: int = dragging if dragging >= 0 else (hit_index if hit == Hit.WAYPOINT else -1)
 	if i < 0:
 		return hit != Hit.NONE
@@ -243,7 +253,7 @@ func wheel(steps: int) -> bool:
 
 
 func is_interactive() -> bool:
-	return hit == Hit.WAYPOINT or hit == Hit.LEG or hit == Hit.LOG_ROW or hit == Hit.ORDER or hit == Hit.AUTO
+	return hit == Hit.WAYPOINT or hit == Hit.LEG or hit == Hit.LOG_ROW or hit == Hit.ORDER or hit == Hit.AUTO or (hit == Hit.FUEL and ship != null and ship.can_order_fuel())
 
 
 ## Podpowiedź pod celownikiem.
@@ -254,9 +264,17 @@ func hint_text() -> String:
 		Hit.AUTO:
 			return "LPM: prowadzenie ciągłe %s (kurs co %.0f s z pozycji zliczeniowej)" % [
 				"wyłącz" if ship.nav_auto else "włącz", AircraftNode.NAV_AUTO_S]
+		Hit.FUEL:
+			var f: String = "Paliwo na pokładzie %.0f gal" % plan.fuel_on_board_gal
+			if ship != null and ship.can_order_fuel():
+				return f + "\nkółko: zamów paliwo (±%.0f gal)" % FUEL_STEP_GAL
+			return f + "\npaliwo zamawia się przed startem, na ziemi"
 		Hit.WAYPOINT:
 			var w: WaypointData = plan.waypoints[hit_index]
 			var s: String = "%s   %s ft" % [plan.label(hit_index), _ft(w.altitude_ft)]
+			if w.kind == WaypointData.Kind.ASSEMBLY:
+				return s + "   krążenie %.0f min\nkółko: krążenie ±%.0f min (ustawia czas nad celem)\n%s" % [
+					w.hold_min, FlightPlan.HOLD_STEP_MIN, plan.tot_text()]
 			if hit_index > 0:
 				var l: FlightPlan.Leg = plan.legs[hit_index - 1]
 				s += "   nad punktem %s, zostaje %.0f gal" % [plan.clock(l.eta_min), l.fuel_left_gal]
@@ -355,6 +373,7 @@ class ChartCanvas:
 		_draw_features(plan)
 		_draw_route(plan)
 		_draw_dr(plan)
+		_draw_result()
 		_draw_legend(plan)
 		draw_rect(Rect2(4, 4, w - 8, MAP_H - 4), INK, false, 4.0)
 		_draw_log(plan)
@@ -541,11 +560,35 @@ class ChartCanvas:
 		draw_rect(r, col, false, 3.0 if hover else 2.0)
 		draw_string(_font, r.position + Vector2(0, r.size.y * 0.5 + 9), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 24, PAPER if on else col)
 
+	## Po zrzucie: punkt zrzutu i trafienia; po powrocie nad bazę także
+	## prawdziwy ślad lotu (odprawa po misji).
+	func _draw_result() -> void:
+		if chart.ship == null or chart.ship.mission_result == null:
+			return
+		var r: MissionResult = chart.ship.mission_result
+		if not r.bombed:
+			return
+		if r.returned:
+			var pts: PackedVector2Array = PackedVector2Array()
+			for p: Vector2 in r.truth_track:
+				pts.append(chart.map_to_px(p))
+			if pts.size() > 1:
+				draw_polyline(pts, Color(RED, 0.8), 3.0, true)
+			draw_string(_font, pts[-1] + Vector2(16, 40), "prawdziwy ślad", HORIZONTAL_ALIGNMENT_LEFT, -1, 20, RED)
+		var rp: Vector2 = chart.map_to_px(r.release_true)
+		var ip: Vector2 = chart.map_to_px(r.impact)
+		draw_line(rp, ip, RED, 2.0)
+		draw_circle(rp, 6.0, RED)
+		draw_line(ip + Vector2(-12, -12), ip + Vector2(12, 12), RED, 4.0)
+		draw_line(ip + Vector2(-12, 12), ip + Vector2(12, -12), RED, 4.0)
+
 	func _draw_legend(plan: FlightPlan) -> void:
 		var m: MissionData = plan.mission
 		# Tytuł i prognoza wiatru w lewym górnym rogu (morze/ląd własny).
 		var nm: int = plan.measured_winds.size()
-		var box: Rect2 = Rect2(20, 20, 520, 250 + (40 + 26 * nm if nm > 0 else 0))
+		var res: PackedStringArray = chart.ship.mission_result.lines() if chart.ship != null and chart.ship.mission_result != null else PackedStringArray()
+		var extra: float = (40 + 26 * nm if nm > 0 else 0) + 70.0 + (30.0 * res.size() + 20.0 if res.size() > 0 else 0.0)
+		var box: Rect2 = Rect2(20, 20, 640, 250 + extra)
 		draw_rect(box, Color(PAPER, 0.92))
 		draw_rect(box, INK, false, 2.0)
 		draw_string(_font, Vector2(34, 56), m.title, HORIZONTAL_ALIGNMENT_LEFT, 490, 26, INK)
@@ -561,6 +604,16 @@ class ChartCanvas:
 				var mw: Vector3 = plan.measured_winds[k]
 				draw_string(_font, Vector2(46, y0 + 26.0 * (k + 1)), "%s ft" % NavChart._ft(mw.x), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, BLUE)
 				draw_string(_font, Vector2(220, y0 + 26.0 * (k + 1)), "%03.0f° / %.0f" % [mw.y, mw.z], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, BLUE)
+		# Czas nad celem z odprawy i z planu (krążenie nad zbiórką go ustawia).
+		var yt: float = box.end.y - 50.0 - (30.0 * res.size() + 20.0 if res.size() > 0 else 0.0)
+		var d: float = plan.tot_delta_min()
+		var tcol: Color = INK if is_nan(d) or absf(d) <= m.target_window_min else RED
+		draw_string(_font, Vector2(34, yt), plan.tot_text(), HORIZONTAL_ALIGNMENT_LEFT, 610, 22, tcol)
+		if res.size() > 0:
+			var r: MissionResult = chart.ship.mission_result
+			var rcol: Color = Color(0.1, 0.45, 0.15) if r.miss_mi <= MissionResult.HIT_MI else (HILITE.darkened(0.3) if r.miss_mi <= MissionResult.NEAR_MI else RED)
+			for k: int in res.size():
+				draw_string(_font, Vector2(34, yt + 40.0 + 30.0 * k), res[k], HORIZONTAL_ALIGNMENT_LEFT, 610, 24 if k == 0 else 21, rcol if k == 0 else INK)
 		# Róża: strzałka północy i podziałka 100 mil.
 		var rc: Vector2 = Vector2(TEX.x - 110, 120)
 		draw_arc(rc, 60.0, 0.0, TAU, 40, INK, 2.0)
