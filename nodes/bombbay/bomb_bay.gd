@@ -185,8 +185,35 @@ func _tame_materials() -> void:
 	var cache: Dictionary = {}
 	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n as MeshInstance3D
-		# Materiały jak w pliku użytkownika (FuselageModel._tame_materials).
-		FuselageModel._tame_materials(mi, cache)
+		for s: int in mi.mesh.get_surface_count():
+			var src: StandardMaterial3D = mi.mesh.surface_get_material(s) as StandardMaterial3D
+			if src == null:
+				continue
+			if not cache.has(src):
+				var m: StandardMaterial3D = src.duplicate() as StandardMaterial3D
+				var rn: String = src.resource_name
+				# Kolory bez tekstur autor dobierał jako sRGB (podgląd VTK),
+				# a glTF/Godot traktuje je jako liniowe: wychodziły blade.
+				if m.albedo_texture == null:
+					m.albedo_color = m.albedo_color.srgb_to_linear()
+				if rn.begins_with("olive") or rn.begins_with("dark_green") or rn.begins_with("Join_Olive"):
+					m.albedo_color = m.albedo_color.darkened(0.12)
+					m.metallic = 0.0
+					m.roughness = 0.85
+				elif rn.begins_with("prop_"):
+					# Bomby: oliwkowe z żółtym pasem, matowe (w jasnej scenie
+					# nawet kolor autora wychodził szarawo, więc nieco ciemniej).
+					m.albedo_color = m.albedo_color.darkened(0.25)
+					m.metallic = 0.0
+					m.roughness = 0.7
+				else:
+					m.metallic = minf(m.metallic, 0.5)
+					m.roughness = maxf(m.roughness, 0.45)
+				# Siatki AI bywają odwrócone (radio, kokpit): dwustronnie.
+				m.cull_mode = BaseMaterial3D.CULL_DISABLED
+				m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
+				cache[src] = m
+			mi.set_surface_override_material(s, cache[src])
 		# Bomby bez normalnych w glTF wychodziły kanciaste: gładkie normalne.
 		if String(mi.name).begins_with("Bomb_"):
 			mi.mesh = _smooth(mi.mesh)

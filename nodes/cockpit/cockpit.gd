@@ -22,8 +22,8 @@ var _control_nodes: Array[Node3D] = []
 var _lamp_mats: Array[StandardMaterial3D] = []
 var _model_glass: StandardMaterial3D = null
 ## Szkło przyrządów z kompletu: false = materiał z pliku (decyzja użytkownika
-## 2026-11-26: materiały jeden do jednego), true = przygaszone szkło.
-const TAME_MODEL_GLASS: bool = false
+## 2026-11-26: przygaszone szkło lepsze niż z pliku), true = przygaszone szkło.
+const TAME_MODEL_GLASS: bool = true
 var hovered: int = -1
 ## Wolanty (kolumna wychyla się sterem wysokości, koło obraca lotkami)
 ## i pedały steru kierunku: [kolumna, koło, pedał L, pedał P] na pilota.
