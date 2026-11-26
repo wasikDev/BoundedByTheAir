@@ -10,15 +10,24 @@ class_name FieldAirfield
 extends Node3D
 
 const SCENE_PATH: String = "res://assets/models/airfield/lotnisko_przykladowe.glb"
+## Stanowisko obsługi naziemnej (zestaw 02): podest mechanika, przyczepa
+## paliwowa, stół, kozły, kanistry, skrzynie. W glTF stoi przy samolocie
+## (nos +Z) — samolot i płytę ze sceny usuwamy, zostaje sam sprzęt.
+const GROUND_CREW_PATH: String = "res://assets/models/airfield/obsluga/postoj_i_obsluga.glb"
+const GROUND_CREW_STRIP: PackedStringArray = ["Plyta_postojowa", "Stateczniki", "Statecznik_pionowy", "Smiglo",
+		"Skrzydlo", "Podwozie", "Oznaczenia_kadluba", "Oslony_i_wydechy", "Kadlub", "Kabina", "Antena"]
 ## Podłoże sceny leży na Y = -0,055 (trawa pod płytami): podnosimy nad ziemię
 ## misji, żeby nie migotało.
 const LIFT_M: float = 0.08
 
 var title: String = ""
 var extra_parked: int = 4
+## Które z zaparkowanych 109 mają przy sobie obsługę naziemną.
+var serviced: PackedInt32Array = PackedInt32Array([0, 2])
 var visibility_m: float = 9000.0
 
 static var _scene: PackedScene
+static var _crew_scene: PackedScene
 
 
 ## Lotniska myśliwców z misji pod WorldOrigin (pozycje świata → sceny).
@@ -56,7 +65,28 @@ func _ready() -> void:
 		m.position = Vector3(8.0, LIFT_M, 32.0 + 14.0 * i)
 		m.rotation.y = deg_to_rad(90.0)
 		add_child(m)
+		if serviced.has(i):
+			var gc: Node3D = ground_crew()
+			# Ten sam układ co model postojowy (Bf109Model obraca glTF o 180°).
+			gc.rotation.y = PI
+			m.add_child(gc)
 	_set_visibility.call_deferred()
+
+
+## Sprzęt obsługi naziemnej bez samolotu i płyty (układ glTF: samolot
+## w (0,0,0), nos +Z, sprzęt przy prawym skrzydle).
+static func ground_crew() -> Node3D:
+	if _crew_scene == null:
+		_crew_scene = load(GROUND_CREW_PATH) as PackedScene
+	var gc: Node3D = _crew_scene.instantiate() as Node3D
+	gc.name = "GroundCrew"
+	for n: Node in gc.find_children("*", "MeshInstance3D", true, false):
+		for pre: String in GROUND_CREW_STRIP:
+			if String(n.name).begins_with(pre):
+				n.get_parent().remove_child(n)
+				n.free()
+				break
+	return gc
 
 
 func _set_visibility() -> void:

@@ -61,7 +61,10 @@ nie z osią kadłuba, żeby pilot AI nie musiał sterować kątem natarcia.
 
 `FieldAirfield.attach_mission` stawia scenę przykładową z paczki
 (`lotnisko_przykladowe.glb`, 120 × 200 m) w każdym lotnisku myśliwców
-z mapy misji i dodaje szereg czterech Bf 109 w pozycji postojowej. Siatki
+z mapy misji i dodaje szereg czterech Bf 109 w pozycji postojowej. Przy dwóch z nich
+stoi stanowisko obsługi naziemnej z zestawu 02 (`assets/models/airfield/obsluga`:
+podest mechanika, przyczepa paliwowa, stół z narzędziami, kozły, kanistry,
+skrzynie; samolot i płyta ze sceny przykładowej są usuwane). Siatki
 znikają powyżej 9 km od kamery. Moduły (pas, płyty, droga kołowania, łuk,
 hangar, barak, sprzęt) są osobno w `assets/models/airfield/` do budowy
 większych lotnisk (siatka 40 × 40 m, zasady w `CZYTAJ.txt`).
