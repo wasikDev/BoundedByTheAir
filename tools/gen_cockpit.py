@@ -154,25 +154,13 @@ G("fat", "FREE AIR °C", "fat_c", -0.232, OVER_Y, 0.069, mz=-1.175, lo=-50, hi=5
 G("suction", "SUCTION", "suction_inhg", 0.232, OVER_Y, 0.069, mz=-1.175, model="vacuum", lo=0, hi=10, labels=(0, 5, 10), **OVER)
 
 # --- Panel mechanika (prawa burta za fotelem drugiego pilota) -----------
-# Płyta panelu: tools/build_interior_details.py, on_wall(engineer_panel,
-# z -1.82, y 0.4, prawa burta, odstęp 0.12): środek ENG_O, osie płyty
-# ENG_X (w prawo patrzącego, do tyłu samolotu) i ENG_Z (od płyty do kabiny),
-# lico płyty 0.065 przed środkiem. Przyrządy z kompletu R75: cztery
-# amperomierze prądnic, woltomierz i woltomierz prądu przemiennego (inwertery).
-ENG_O, ENG_X, ENG_Z = (0.9934, 0.4, -1.8216), (-0.0137, 0.0, 0.9999), (-0.9999, 0.0, -0.0137)
-ENG_R = 0.045
+# Układ wg panelu mechanika B-29 (zdjęcie użytkownika): tools/eng_panel_layout.py
+# (wspólny z build_interior_details.py). Zegary z kompletu R75, żywe.
+import eng_panel_layout as EP
 
-
-def ENG(name, title, source, x, y, **kw):
-    d = 0.065 + 0.004 * ENG_R / 0.0367
-    p = tuple(ENG_O[i] + x * ENG_X[i] + y * (1.0 if i == 1 else 0.0) + d * ENG_Z[i] for i in range(3))
-    inst(name, title, source, p[0], p[1], r=ENG_R, z=p[2], facing=ENG_Z, **kw)
-
-
-for i, x in enumerate((-0.18, -0.06, 0.06, 0.18)):
-    ENG(f"eng_amps_{i + 1}", f"GEN {i + 1} AMP", f"amps/gen_{i + 1}", x, 0.075, model="amp", lo=-100, hi=100, labels=(-100, 0, 100))
-ENG("eng_volts", "VOLTS", "volts", -0.18, -0.07, model="volt", lo=0, hi=40, labels=(0, 20, 40))
-ENG("eng_ac_volts", "AC VOLTS", "ac_volts", -0.06, -0.07, model="acvolt", lo=0, hi=150, labels=(0, 50, 100, 150))
+for name, title, src, model, kw, x, y, r in EP.GAUGES:
+    p = EP.to_aircraft(x, y, 0.004 * r / 0.0367)
+    inst(name, title, src, p[0], p[1], r=r, z=p[2], facing=EP.Z, model=model, **kw)
 
 # --- Stanowisko nawigatora (nos, model użytkownika B-17F Rev29) --------
 # Żywe tarcze nakładane na namalowane tarcze tablic bocznych modelu nosa

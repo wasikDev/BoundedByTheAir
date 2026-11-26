@@ -30,6 +30,8 @@ import os
 import numpy as np
 import trimesh
 
+import eng_panel_layout as EP
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FUSELAGE = os.path.join(ROOT, "assets/models/b17g/fuselage/b17f_fuselage.glb")
 OUT = os.path.join(ROOT, "assets/models/b17g/details/interior_details.glb")
@@ -326,35 +328,90 @@ def ammo_box(m, w=0.26, h=0.3, d=0.5):
         k.box((0, h / 2, z), (w + 0.006, 0.02, 0.02), "steel")
 
 
-ENG_W, ENG_H = 0.5, 0.36
-
-
-def engineer_panel(m):
-    """Panel mechanika (B-17F, za fotelem drugiego pilota): u góry cztery
-    amperomierze prądnic, niżej woltomierz i woltomierz prądu przemiennego
-    (przyrządy żywe: tools/gen_cockpit.py, "eng_*"), z prawej przelewanie
-    paliwa: zawór (selektor), pompa i zasilanie (przełączniki z osłoną),
-    lampki. Płyta na amortyzatorach. HIST-TODO: dokładny układ wg zdjęć."""
+def engineer_panel():
+    """Panel mechanika wg panelu mechanika B-29 (tools/eng_panel_layout.py):
+    szafka przy prawej burcie z pionową czarną tablicą, zegary silników
+    w blokach obwiedzionych kolorem (żywe przyrządy "eng_*" z gen_cockpit.py),
+    rząd mierników obciążenia prądnic, przełączniki z osłonami, lampka
+    nad tablicą, pod nią pulpit z dźwigniami, bezpieczniki na froncie szafki.
+    B-17F nie miał takiego panelu: dodatek na życzenie użytkownika."""
+    m = np.eye(4)
+    m[:3, 0], m[:3, 1], m[:3, 2], m[:3, 3] = EP.X, EP.Y, EP.Z, EP.O
     k = Kit("Det", m)
-    w, h = ENG_W, ENG_H
-    k.box((0, 0, 0.03), (w, h, 0.06), "od")
-    k.box((0, 0, 0.061), (w - 0.02, h - 0.02, 0.004), "black")
-    for x in (-w / 2 + 0.015, w / 2 - 0.015):
-        for y in (-h / 2 + 0.015, h / 2 - 0.015):
-            k.disc((x, y, 0.062), 0.006, 0.004, "steel", seg=10)
-    face = 0.065
+    w, h = EP.W, EP.H
 
-    def at(x, y, z=face):
+    def at(x, y, z=0.0):
         return m @ trimesh.transformations.translation_matrix((x, y, z))
 
-    kit("06_hardware/B17F_plate", at(-0.12, 0.155))
-    kit("06_hardware/B17F_plate", at(0.12, 0.155))
-    kit("02_controls/B17F_selector", at(0.08, -0.05))
-    kit("06_hardware/B17F_plate", at(0.08, -0.105), scale=0.8)
-    for x in (0.16, 0.21):
-        kit("07_fittings/B17F_guard_lid", at(x, -0.04))
-    kit("02_controls/B17F_lamp_green", at(0.16, -0.12))
-    kit("02_controls/B17F_lamp_amber", at(0.21, -0.12))
+    # szafka: tablica, boki i daszek do poszycia
+    k.box((0, 0, -0.012), (w, h, 0.024), "black")
+    k.box((0, 0, -EP.DEPTH / 2 - 0.024), (w + 0.03, h + 0.03, EP.DEPTH), "od")
+    k.box((0, h / 2 + 0.02, 0.02), (w + 0.04, 0.012, 0.07), "od")              # daszek
+    for x in (-w / 2 - 0.01, w / 2 + 0.01):
+        k.box((x, 0, 0.0), (0.012, h + 0.03, 0.03), "od")
+    for x in (-w / 2 + 0.012, w / 2 - 0.012):
+        for y in (-h / 2 + 0.012, h / 2 - 0.012):
+            k.disc((x, y, 0.0), 0.005, 0.003, "steel", seg=10)
+    # ramki bloków (kolorowe obwódki jak na tablicy B-29) i tabliczki
+    t = 0.004
+    for cx, col, _title in EP.BLOCKS:
+        y0, y1 = EP.BLOCK_Y
+        x0, x1 = cx - 0.078, cx + 0.078
+        k.box((cx, y0, 0.001), (x1 - x0, t, 0.002), col)
+        k.box((cx, y1, 0.001), (x1 - x0, t, 0.002), col)
+        k.box((x0, (y0 + y1) / 2, 0.001), (t, y1 - y0, 0.002), col)
+        k.box((x1, (y0 + y1) / 2, 0.001), (t, y1 - y0, 0.002), col)
+        kit("06_hardware/B17F_plate", at(cx, y1 + 0.022), scale=0.9)
+    # mierniki obciążenia prądnic: ramka i tabliczka "GENERATOR LOAD"
+    gx0, gx1 = EP.GEN_X[0] - 0.03, -0.03
+    k.box(((gx0 + gx1) / 2, EP.GEN_Y + 0.03, 0.001), (gx1 - gx0, t, 0.002), "white")
+    kit("06_hardware/B17F_plate", at((gx0 + gx1) / 2, EP.GEN_Y - 0.042), scale=0.9)
+    # z prawej rzędu prądnic: ściemniacze i selektor przelewania paliwa
+    for x in (0.04, 0.1):
+        kit("07_fittings/B17F_dimmer", at(x, EP.GEN_Y))
+    kit("02_controls/B17F_selector", at(0.29, EP.GEN_Y - 0.01))
+    kit("02_controls/B17F_lamp_green", at(0.17, EP.GEN_Y + 0.01))
+    kit("02_controls/B17F_lamp_red", at(0.21, EP.GEN_Y + 0.01))
+    # dolny rząd: przełączniki z czerwonymi osłonami i długie przełączniki
+    yb = -0.215
+    for i in range(5):
+        kit("07_fittings/B17F_guard_lid", at(-0.33 + 0.042 * i, yb))
+    for i in range(8):
+        kit("02_controls/B17F_toggle_long", at(-0.08 + 0.04 * i, yb))
+    kit("02_controls/B17F_lamp_amber", at(0.3, yb))
+    # lampka nad tablicą (jak na zdjęciu), z ramieniem z daszka
+    kit("05_equipment/B17F_maplamp", at(-0.05, h / 2 + 0.02, 0.05) @ rot((1, 0, 0), -60))
+    # pulpit pod tablicą: blat, front szafki do podłogi, dźwignie
+    dy = EP.DESK_TOP
+    d = EP.DESK_D
+    floor = LANDING_Y - EP.O[1]
+    k.box((0, dy - 0.015, d / 2 - 0.02), (w + 0.03, 0.03, d + 0.04), "od")
+    k.box((0, dy - 0.031, d - 0.02), (w + 0.03, 0.006, 0.02), "steel")         # listwa
+    k.box((0, (dy + floor) / 2, -0.06), (w + 0.03, dy - floor, 0.3), "od")      # szafka pod blatem
+    deck = m.copy()
+    deck[:3, 3] = to_ac(0.0, dy, 0.0)
+
+    def on_desk(asset, x, z):
+        p = np.array(to_ac(x, dy, z))
+        # leży na blacie: góra nadruku w stronę tablicy (do burty)
+        kit(asset, flat(p, (1.0, 0.0, 0.0)))
+
+    on_desk("07_fittings/B17F_mixture", -0.24, 0.1)
+    on_desk("07_fittings/B17F_prop_pitch", -0.1, 0.1)
+    on_desk("03_levers/B17F_lever", 0.04, 0.1)
+    on_desk("03_levers/B17F_lever", 0.1, 0.1)
+    on_desk("07_fittings/B17F_penlight", 0.26, 0.12)
+    # front szafki: bezpieczniki i skrzynka rozdzielcza
+    front = np.eye(4)
+    front[:3, 0], front[:3, 1], front[:3, 2] = EP.X, EP.Y, EP.Z
+    for asset, x, y in (("04_panels/B17F_fuses", -0.18, dy - 0.2), ("04_panels/B17F_distribution", 0.15, dy - 0.2)):
+        f = front.copy()
+        f[:3, 3] = to_ac(x, y, 0.09)
+        kit(asset, f)
+
+
+def to_ac(x, y, z):
+    return np.array(EP.to_aircraft(x, y, z))
 
 
 # --- wiązki kabli i linki sterowe ---------------------------------------------
@@ -478,9 +535,9 @@ on_wall(jack_box, -4.0, NOSE_Y + 1.2, 1, 0.02)
 on_wall(extinguisher, -3.98, NOSE_Y + 0.42, -1, 0.02)
 # Pokład pilotów, podest za fotelami (wieżyczka górna, mechanik): panel
 # mechanika na prawej burcie, regulator i gniazdo nad nim, gaśnica po lewej.
-on_wall(engineer_panel, -1.82, LANDING_Y + 1.0, 1, 0.12)
-on_wall(regulator, -1.6, LANDING_Y + 1.55, 1, 0.12)
-on_wall(jack_box, -1.95, LANDING_Y + 1.5, 1, 0.12)
+engineer_panel()
+on_wall(regulator, -1.25, LANDING_Y + 1.55, 1, 0.12)
+on_wall(jack_box, -2.1, LANDING_Y + 1.55, 1, 0.12, headset=False)
 on_wall(extinguisher, -1.75, LANDING_Y + 0.45, -1, 0.12)
 on_wall(first_aid, -1.85, LANDING_Y + 1.2, -1, 0.12)
 # Radio (podłoga -0.62): gaśnica na przedniej grodzi nad fotelem, butla
@@ -517,9 +574,6 @@ on_wall(regulator, 13.4, floor_tail(13.4) + 0.42, 1, 0.02)
 on_wall(jack_box, 13.5, floor_tail(13.5) + 0.45, -1, 0.02)
 
 # Modele kompletu R75 poza skrzynkami interkomu:
-# - pod panelem mechanika: tablica bezpieczników i skrzynka rozdzielcza;
-on_wall(lambda m: kit("04_panels/B17F_fuses", m), -1.88, LANDING_Y + 0.62, 1, 0.03)
-on_wall(lambda m: kit("04_panels/B17F_distribution", m), -1.62, LANDING_Y + 0.6, 1, 0.03)
 # - za fotelami pilotów, przy tablicy elektrycznej R39 (lewa strona grodzi):
 #   panel oświetlenia kabiny i skrzynka przyłączeniowa;
 on_bulkhead(lambda m: kit("04_panels/B17F_lighting", m), (-0.67, 0.72, -1.245), (0, 0, 1))
@@ -652,35 +706,8 @@ for a in (0, 90, 180, 270):
     R = rot((0, 0, 1), a)
     ret.box((0, 0.0105, 0), (0.0012, 0.006, 0.0015), "reticle", R=R @ np.eye(4))
 
-# Wnętrze pierścienia (azymut): wszystko nad pierścieniem (pod nim
-# przechodzi się z kokpitu do komory bombowej): niski fartuch, skrzynki
-# amunicji po bokach z rynnami do karabinów, rękojeści sterownicze na
-# wysokości piersi strzelca, silnik napędu i skrzynka przekaźników.
-tur = Kit("R71_Gorna_Det", turret_m())
-ring_y = 1.26 - TOP_CENTER[1]
-skirt = trimesh.creation.annulus(r_min=0.5, r_max=0.53, height=0.06, sections=40)
-skirt.apply_transform(rot((1, 0, 0), 90))
-skirt.apply_translation((0, ring_y - 0.03, 0))
-tur._put("od", skirt)
-tur.ring((0, ring_y - 0.06, 0), 0.515, 0.01, "y", "steel", seg=40)
-for sx in (-1, 1):
-    # skrzynki amunicji (A-1: przy burtach kopuły, taśmy do podajników)
-    tur.box((sx * 0.42, ring_y + 0.11, 0.08), (0.09, 0.2, 0.34), "od")
-    tur.box((sx * 0.42, ring_y + 0.215, 0.08), (0.095, 0.01, 0.35), "steel")
-    tur.cyl((sx * 0.4, ring_y + 0.21, -0.06), (sx * 0.34, ring_y + 0.29, -0.14), 0.022, "steel", seg=10)
-# kolumna rękojeści przed strzelcem i obie rękojeści (na wysokości piersi)
-cz, cy = 0.12, ring_y + 0.08
-tur.cyl((0, cy - 0.06, cz - 0.02), (0, cy, cz), 0.02, "black")
-tur.box((0, cy, cz + 0.02), (0.1, 0.06, 0.08), "black")
-for sx in (-1, 1):
-    tur.cyl((sx * 0.05, cy, cz + 0.04), (sx * 0.15, cy - 0.02, cz + 0.1), 0.01, "steel")
-    tur.cyl((sx * 0.15, cy - 0.08, cz + 0.1), (sx * 0.15, cy + 0.04, cz + 0.1), 0.017, "black")
-    tur.box((sx * 0.15, cy + 0.025, cz + 0.08), (0.01, 0.022, 0.01), "red")       # spust
-# silnik napędu azymutu z przekładnią i skrzynka przekaźników (za strzelcem)
-tur.cyl((0.3, ring_y + 0.0, 0.36), (0.3, ring_y + 0.14, 0.36), 0.06, "black")
-tur.cyl((0.3, ring_y - 0.05, 0.36), (0.3, ring_y + 0.0, 0.36), 0.045, "steel")
-tur.box((-0.28, ring_y + 0.07, 0.36), (0.12, 0.1, 0.07), "od")
-tur.disc((-0.28, ring_y + 0.08, 0.325), 0.02, 0.006, "gauge")
+# Wnętrze wieżyczki (kosz, siedzisko, podnóżki, rękojeści) ma model Sperry A-1
+# z paczki użytkownika (b17f_fuselage.glb, FuselageModel.SPERRY_TOP_NODE).
 
 
 # --- zapis -----------------------------------------------------------------------

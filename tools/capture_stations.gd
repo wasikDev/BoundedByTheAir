@@ -156,7 +156,9 @@ func _initialize() -> void:
 		[1060, "46_nav_panel_close", func() -> void:
 			_stand(Vector3(-0.3, 0.0, -4.85), -0.78, 1.57, -0.45)],
 		[1080, "47_engineer_close", func() -> void:
-			_stand(Vector3(0.35, 0.0, -1.8), -0.6, -1.57, -0.2)],
+			_stand(Vector3(0.6, 0.0, -1.82), -0.6, -1.57, -0.62)],
+		[1090, "47b_engineer_wide", func() -> void:
+			_stand(Vector3(0.45, 0.0, -2.6), -0.6, -2.2, -0.3)],
 		[1100, "48_nav_table", func() -> void:
 			_stand(Vector3(-0.25, 0.0, -4.25), -0.78, 1.4, -0.9)],
 		[1120, "49_radio_table", func() -> void:
