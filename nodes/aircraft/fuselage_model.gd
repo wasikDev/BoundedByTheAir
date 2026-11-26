@@ -52,6 +52,9 @@ const STINGER_DROP: PackedStringArray = ["Atrapy_pelne"]
 const NORDEN_NODE: String = "Norden_R75"
 const NORDEN_GROUPS: Dictionary = {"01_Podstawa": "fix", "02_Glowica": "fix", "03_Okular": "fix",
 		"04_Boczne_detale": "fix", "05_Stojak_R75": "fix"}
+## Komora bombowa R81: osiem atrap bomb 500 lb (AN-M64, 1.502 m) na stojakach
+## przy burtach; BombBay zabiera je jako bomby do zrzutu (take_bombs).
+const BOMB_PREFIX: String = "Atrapa500_"
 const SPERRY_BALL_PATH: String = "res://assets/models/b17g/turrets/sperry_ball_r75.glb"
 const SPERRY_BALL_CENTER: Vector3 = Vector3(0.0, -1.19, 4.58)
 const SPERRY_BALL_GROUPS: Dictionary = {"01_Poszycie": "el", "02_Wlaz": "el", "03_Kopula": "el", "04_Pierscien": "az",
@@ -224,6 +227,27 @@ static func _name_sperry_parts(root: Node, prefix: String, groups: Dictionary) -
 			n.name = "%s%s_%s_%s" % [prefix, groups[gn], gn, String(n.name)]
 
 
+## Atrapy bomb z komory (BOMB_PREFIX) odpięte od modelu, z transformacją
+## w układzie rodzica kadłuba (samolotu): BombBay wiesza je na zaczepach
+## i zrzuca. Znikają z listy siatek wnętrza (spadająca bomba ma być widoczna
+## także z zewnątrz).
+func take_bombs() -> Array[MeshInstance3D]:
+	var out: Array[MeshInstance3D] = []
+	for n: Node in model.find_children(BOMB_PREFIX + "*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n as MeshInstance3D
+		var xf: Transform3D = Transform3D.IDENTITY
+		var cur: Node = mi
+		while cur != null and cur != self:
+			if cur is Node3D:
+				xf = (cur as Node3D).transform * xf
+			cur = cur.get_parent()
+		_interior_meshes.erase(mi)
+		mi.get_parent().remove_child(mi)
+		mi.transform = transform * xf
+		out.append(mi)
+	return out
+
+
 ## Siatki poszycia, w których BombBay wycina spód przy otwartych drzwiach.
 func bay_cut_meshes() -> Array[GeometryInstance3D]:
 	var out: Array[GeometryInstance3D] = []
@@ -288,7 +312,8 @@ static func _tame_materials(mi: MeshInstance3D, cache: Dictionary) -> void:
 			if m.albedo_texture == null:
 				# Ramy kopuły wieżyczki górnej autor dał już ciemne: po przeliczeniu
 				# wychodziły czarno-granatowe na tle nieba (zostaje oliwka jak farba).
-				if String(src.resource_name) != "R71_Oliwka":
+				# Komorę R81 (bomby, stojaki) autor dał już w kolorach liniowych.
+				if String(src.resource_name) != "R71_Oliwka" and not String(src.resource_name).begins_with("R81_"):
 					m.albedo_color = m.albedo_color.srgb_to_linear()
 				if String(src.resource_name).contains("Drewno"):
 					# Drewno (skrzynie amunicji, pomosty) wychodziło jaskrawo

@@ -14,7 +14,11 @@ Zmienia tylko JSON pliku glTF (siatki, materiały i tekstury bez zmian):
 Od paczki R80 źródłem jest pełny model użytkownika (B17F_R80.glb: komora
 ogonowa z blachy z oknami); jego płatowiec (Platowiec_R75) jest pomijany.
 
-Użycie: python3 tools/import_fuselage.py B17F_R80.glb assets/models/b17g/fuselage/b17f_fuselage.glb
+Od paczki R81 komora bombowa jest o 0.5 m dłuższa (gródź S5 i radio dalej
+do tyłu) i ma osiem atrap bomb 500 lb (Atrapa500_*, BombBay je zrzuca); R82
+to R81 z mniejszym otworem ogona i jest bieżącym źródłem.
+
+Użycie: python3 tools/import_fuselage.py B17F_R82.glb assets/models/b17g/fuselage/b17f_fuselage.glb
 """
 import json
 import struct

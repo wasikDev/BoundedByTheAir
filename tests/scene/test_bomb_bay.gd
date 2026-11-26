@@ -43,17 +43,22 @@ func test_bay_fits_fuselage_bulkheads_and_catwalk() -> void:
 func test_bombs_hang_beside_the_passage_inside_fuselage() -> void:
 	var bay: BombBay = _aircraft.bomb_bay
 	var interior: InteriorData = _aircraft.aircraft_data.interior
-	assert_int(bay.state.bombs.size()).is_equal(12)
+	# Komora R81: 8 atrap 500 lb z modelu kadłuba w pełnej długości (AN-M64,
+	# 1.502 m, nie skrócone jak w R75), po dwie jedna za drugą na dwóch poziomach.
+	assert_int(bay.state.bombs.size()).is_equal(8)
+	assert_bool(bay.bombs_from_fuselage).is_true()
+	assert_float(bay.bomb_length).is_equal_approx(1.502, 0.01)
+	assert_object(_aircraft.fuselage.model.find_child(FuselageModel.BOMB_PREFIX + "*", true, false)).is_null()
 	for i: int in bay.state.bombs.size():
 		var b: Node3D = bay._bombs[i]
 		var p: Vector3 = b.position
-		var inner: float = absf(p.x) - BombBay.BOMB_RADIUS
+		var inner: float = absf(p.x) - bay.bomb_radius
 		assert_float(inner).override_failure_message("%s blisko kładki" % b.name).is_greater(0.42)
 		var sec: Vector3 = interior.shell_section(p.z)
-		assert_float(absf(p.x) + BombBay.BOMB_RADIUS).is_less(sec.y)
+		assert_float(absf(p.x) + bay.bomb_radius).is_less(sec.y)
 		# Nad drzwiami (spód kadłuba R75) i między grodziami komory
-		# (bomby skrócone do długości komory R75).
-		assert_float(p.y - BombBay.BOMB_RADIUS).is_greater(bay.door_profile[bay.door_profile.size() - 1].y)
+		# (komora R81 o 0.5 m dłuższa niż R75).
+		assert_float(p.y - bay.bomb_radius).is_greater(bay.door_profile[bay.door_profile.size() - 1].y)
 		assert_float(p.z - 0.5 * bay.bomb_length).is_greater(bay.z_front)
 		assert_float(p.z + 0.5 * bay.bomb_length).is_less(bay.z_rear)
 

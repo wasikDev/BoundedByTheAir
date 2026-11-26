@@ -54,13 +54,14 @@ const PANEL_NORMAL: Vector3 = Vector3(0, 0, -1)
 ## modelu w skali 0.8, bez obrotu (zmierzone na siatkach: zespół 11 =
 ## 0.8 * model + R75_OFFSET; zespół 10 różni się o kilka cm). Z modelu
 ## zostają same zespoły radiostacji i klucz; pomieszczenie, fotele i stolik
-## ma kadłub. Klucz stoi na stoliku R75 (R75_KEY_POS).
+## ma kadłub. Klucz stoi na stoliku R75 (R75_KEY_POS). Od paczki R81 (dłuższa
+## komora bombowa) radiostacja, fotele i stolik są 0.5 m dalej do tyłu.
 const R75_SCALE: float = 0.8
-const R75_OFFSET: Vector3 = Vector3(0.0, -0.828, 2.3568)
+const R75_OFFSET: Vector3 = Vector3(0.0, -0.828, 2.8568)
 const R75_KEEP: PackedStringArray = ["10_", "11_", "12_Telegraph_Key", "16_Right_Wooden_Equipment_Box_Control_Knob"]
-const R75_KEY_POS: Vector3 = Vector3(-0.5, 0.03, 2.66)
+const R75_KEY_POS: Vector3 = Vector3(-0.5, 0.03, 3.16)
 ## Gałka głośności interfonu: na boku stojaka nadajnika, od strony przejścia.
-const R75_VOLUME_POS: Vector3 = Vector3(-0.35, 0.2, 2.95)
+const R75_VOLUME_POS: Vector3 = Vector3(-0.35, 0.2, 3.45)
 ## Oś przekroju poszycia modelu (wysokość największej szerokości).
 const SKIN_AXIS_Y: float = 1.0
 
@@ -513,10 +514,10 @@ func _build_lights() -> void:
 	var sets_z: float = 2.9
 	var spot_z: float = 3.55
 	if in_fuselage:
-		z0 = 1.84
-		z1 = 3.53
-		sets_z = 2.85
-		spot_z = 2.05
+		z0 = 2.34
+		z1 = 3.91
+		sets_z = 3.35
+		spot_z = 2.55
 	probe.position = Vector3(0.0, 0.1, 0.5 * (z0 + z1))
 	probe.size = Vector3(2.4, 2.6, z1 - z0)
 	probe.interior = true

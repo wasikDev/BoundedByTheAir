@@ -67,9 +67,10 @@ func test_walks_from_waist_to_cockpit_through_bulkheads() -> void:
 	var cockpit_z: float = interior.station_positions[0].z + 0.8
 	var t: float = 0.0
 	while _crew.position.z > cockpit_z and t < 15.0:
-		# Obudowę i kolumnę wieżyczki kulowej (oś kadłuba, z = 4.3-4.9)
-		# obchodzi się bokiem, przez drzwi grodzi idzie się środkiem.
-		var target_x: float = 0.65 if _crew.position.z > 3.95 and _crew.position.z < 5.25 else 0.0
+		# Obudowę i kolumnę wieżyczki kulowej (oś kadłuba, z = 4.4-4.9)
+		# obchodzi się bokiem, przez drzwi grodzi radia (z 3.93, tuż przed
+		# kulą od komory R81) idzie się środkiem.
+		var target_x: float = 0.65 if _crew.position.z > 4.3 and _crew.position.z < 5.25 else 0.0
 		_crew.move_input = Vector2(clampf((target_x - _crew.position.x) * 5.0, -1.0, 1.0), 1.0)
 		await _run(1.0 / 30.0)
 		t += 1.0 / 30.0

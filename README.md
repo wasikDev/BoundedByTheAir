@@ -47,8 +47,13 @@ zastępuje proceduralne poszycie, grodzie i bryły z sekcji „Wnętrze wg zdję
   „Przejścia i stanowiska strzelców”).
 - Część burtowa ma ok. 1,5 m od podłogi do sufitu: postać sama się
   pochyla pod niskim sufitem (`CrewMember.height`, oko niżej).
-- HIST-TODO: komora bombowa R75 ma 2,77 m między grodziami, a dwie bomby
-  500 lb jedna za drugą potrzebują ok. 3,1 m: bomby skrócone do 0,85.
+- Komora bombowa R81 (źródło kadłuba od tej paczki: `B17F_R82.glb` z paczki
+  R82, czyli R81 z mniejszym otworem ogona): 3,27 m między grodziami, gródź
+  S5 i radio o 0,5 m dalej do tyłu niż w R75. Bomby to 8 atrap 500 lb
+  (AN-M64, 1,502 m, pełna skala) z modelu (`Atrapa500_*`):
+  `FuselageModel.take_bombs()` oddaje je do BombBay (zaczepy, zawleczki,
+  zrzut). Stojaki, liny i kładka z modelu. Drzwi radia są ok. 0,2 m przed
+  ramą kuli Sperry: kolizja obudowy kuli węższa niż rama (przeciskanie się).
 
 ### Skrzydła, gondole i usterzenie (model użytkownika, B-17F R76)
 
@@ -343,7 +348,7 @@ AN 01-20EG-1); brak oświetlenia nocnego i przyrządów nawigatora.
   2 × 540 gal przelewane do zbiorników zewnętrznych; domyślnie puste
   (ustawienie misji). Zużycie z przepływu paliwa każdego silnika.
 - **Ładunek** (`data/schema/point_mass_data.gd`): 10 załogantów po 100 kg,
-  6000 lb bomb, amunicja .50 na stanowiskach. Postać gracza w kadłubie
+  8 × 500 lb bomb (komora R81), amunicja .50 na stanowiskach. Postać gracza w kadłubie
   jest ruchomą masą (zastępuje załoganta AI) i przesuwa CG, gdy chodzi.
 - **Trymery** steru wysokości, lotek i kierunku (Home/End: trymer SW).
 

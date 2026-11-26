@@ -237,7 +237,8 @@ func _ready() -> void:
 				bomb_bay = BombBay.new()
 				bomb_bay.aircraft = self
 				visual.add_child(bomb_bay)
-				bomb_bay.build(bay_path, in_fuselage)
+				# Kadłub R81: bomby to atrapy 500 lb z modelu komory.
+				bomb_bay.build(bay_path, in_fuselage, fuselage.take_bombs() if in_fuselage else [] as Array[MeshInstance3D])
 				if in_fuselage:
 					bomb_bay.set_exterior(null)
 					bomb_bay.add_exterior_meshes(fuselage.bay_cut_meshes())

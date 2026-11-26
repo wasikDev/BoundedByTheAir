@@ -48,7 +48,8 @@ func test_dropping_bombs_and_crew_walking_aft_move_cg() -> void:
 		if mm.data.payload[i].kind == PointMassData.Kind.BOMBS:
 			mm.payload_fill[i] = 0.0
 	mm.recompute()
-	assert_float(m_loaded - mm.mass).is_equal_approx(6000.0 * Units.LB_TO_KG, 0.5)
+	# Komora R81: 8 bomb 500 lb.
+	assert_float(m_loaded - mm.mass).is_equal_approx(4000.0 * Units.LB_TO_KG, 0.5)
 	assert_float(mm.cg.y).is_greater(cg0.y)  # bomby wisiały poniżej CG
 
 

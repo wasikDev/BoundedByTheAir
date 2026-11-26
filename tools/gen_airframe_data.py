@@ -199,13 +199,13 @@ def tail_skin():
 
 # Kadłub: sekcje (strefa, z0, z1, półszerokość, góra, dół, materiał boków).
 # Granice wg kadłuba użytkownika R75 (gen_m1_data.py: grodzie S4 -1.13,
-# S5 1.78, radio/burty 3.555, koniec części burtowej 8.8).
+# S5 2.28 (komora R81), radio/burty 3.93, koniec części burtowej 8.8).
 FUSELAGE = [
     ("nose", -7.2, -5.9, 0.85, 0.55, -0.9, PLEXI),
     ("cockpit", -5.9, -1.13, 1.15, 1.35, -1.25, DURAL),
-    ("bomb_bay", -1.13, 1.78, 1.25, 1.4, -1.35, DURAL),
-    ("radio_room", 1.78, 3.555, 1.2, 1.3, -1.3, DURAL),
-    ("waist", 3.555, 8.8, 1.1, 1.1, -1.1, DURAL),
+    ("bomb_bay", -1.13, 2.28, 1.25, 1.4, -1.35, DURAL),
+    ("radio_room", 2.28, 3.93, 1.2, 1.3, -1.3, DURAL),
+    ("waist", 3.93, 8.8, 1.1, 1.1, -1.1, DURAL),
     ("tail", 8.8, 15.6, 0.6, 0.6, -0.75, DURAL),
 ]
 # Kokpit w kadłubie R75 przesunięty względem dawnego układu (CockpitModel

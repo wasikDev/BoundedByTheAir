@@ -511,11 +511,16 @@ def wall_path(pts, side, r, mat, standoff, bands=None, band_every=0.9, clip_ever
         run += seg
 
 
+# Komora bombowa R81 (o 0.5 m dłuższa niż w R75): gródź S5 i radio przesunięte
+# do tyłu o RADIO_DZ; rampa radio -> pomost części burtowej jak w gen_m1_data.
+RADIO_DZ = 0.5
+
+
 def floor_at(z):
-    if z < 3.53:
-        return RADIO_Y
     if z < 3.93:
-        return RADIO_Y + (WAIST_Y - RADIO_Y) * (z - 3.53) / 0.4
+        return RADIO_Y
+    if z < 4.29:
+        return RADIO_Y + (WAIST_Y - RADIO_Y) * (z - 3.93) / 0.36
     if z < WAIST_REAR:
         return WAIST_Y
     return floor_tail(min(z, 14.57))
@@ -573,15 +578,15 @@ on_wall(extinguisher, -1.75, LANDING_Y + 0.45, -1, 0.12)
 on_wall(first_aid, -1.85, LANDING_Y + 1.2, -1, 0.12)
 # Radio (podłoga -0.62): gaśnica na przedniej grodzi nad fotelem, butla
 # przenośna nad lewym zestawem, apteczka i regulator na burtach.
-on_bulkhead(extinguisher, (0.65, 0.55, 1.85), (0, 0, 1))
-on_wall(walkaround, 3.4, RADIO_Y + 1.42, -1, 0.03)
-on_wall(first_aid, 2.05, RADIO_Y + 1.2, 1, 0.03)
-on_wall(regulator, 2.35, RADIO_Y + 1.05, -1, 0.03)
-on_wall(jack_box, 2.15, RADIO_Y + 1.15, -1, 0.03)
+on_bulkhead(extinguisher, (0.65, 0.55, 1.85 + RADIO_DZ), (0, 0, 1))
+on_wall(walkaround, 3.75, RADIO_Y + 1.42, -1, 0.03)
+on_wall(first_aid, 2.05 + RADIO_DZ, RADIO_Y + 1.2, 1, 0.03)
+on_wall(regulator, 2.35 + RADIO_DZ, RADIO_Y + 1.05, -1, 0.03)
+on_wall(jack_box, 2.15 + RADIO_DZ, RADIO_Y + 1.15, -1, 0.03)
 # Część burtowa (podłoga -0.5): butle przy kuli (zdjęcie 06/07), regulatory
 # i gniazda przy oknach strzelców, spadochrony, apteczka, gaśnica.
-on_wall(oxygen_pair, 3.95, WAIST_Y + 0.55, -1, 0.03)
-on_wall(walkaround, 4.15, WAIST_Y + 0.5, 1, 0.03)
+on_wall(oxygen_pair, 4.05, WAIST_Y + 0.55, -1, 0.03)
+on_wall(walkaround, 4.2, WAIST_Y + 0.5, 1, 0.03)
 for side in (-1, 1):
     on_wall(regulator, 6.4, WAIST_Y + 0.9, side, 0.03)
     on_wall(jack_box, 6.12, WAIST_Y + 1.05, side, 0.03, hook_z=-1.0)
@@ -619,9 +624,9 @@ on_wall(lambda m: kit("05_equipment/B17F_pocket", m), -4.3, NOSE_Y + 0.95, -1, 0
 # - stolik radiooperatora (blat y 0.018): słuchawki, mikrofon ręczny,
 #   latarka; odbiornik dowodzenia na półce nad stolikiem przy burcie;
 RADIO_TOP = 0.02
-kit("05_equipment/B17F_headset", flat((-0.55, RADIO_TOP, 2.62), (0, 0, 1)))
-kit("05_equipment/B17F_mic", flat((-0.78, RADIO_TOP, 2.6), (0.4, 0, 1)))
-on_wall(lambda m: kit("05_equipment/B17F_pocket", m), 2.45, RADIO_Y + 0.8, 1, 0.03)
+kit("05_equipment/B17F_headset", flat((-0.55, RADIO_TOP, 2.62 + RADIO_DZ), (0, 0, 1)))
+kit("05_equipment/B17F_mic", flat((-0.78, RADIO_TOP, 2.6 + RADIO_DZ), (0.4, 0, 1)))
+on_wall(lambda m: kit("05_equipment/B17F_pocket", m), 2.45 + RADIO_DZ, RADIO_Y + 0.8, 1, 0.03)
 # - gniazdo słuchawek strzelca kulowego (wtyk w gnieździe) przy wejściu do kuli.
 for z, side in ((4.9, 1),):
     p, n = wall(z, WAIST_Y + 0.8, side)
@@ -632,12 +637,12 @@ for z, side in ((4.9, 1),):
 # Linki sterowe (steru wysokości i kierunku) pod sufitem, po obu stronach
 # środka, od komory bombowej do ogona; wiązki elektryczne wyżej na burtach.
 for side in (-1, 1):
-    cable_run(1.85, 14.2, side * 22, (-0.03, -0.01, 0.01, 0.03), 0.003, "wire", 0.05, clip_mat="black")
-    cable_run(1.85, 12.5, side * 58, (-0.018, 0.0, 0.018), 0.008, "cable", 0.035, box_every=1.7)
+    cable_run(1.85 + RADIO_DZ, 14.2, side * 22, (-0.03, -0.01, 0.01, 0.03), 0.003, "wire", 0.05, clip_mat="black")
+    cable_run(1.85 + RADIO_DZ, 12.5, side * 58, (-0.018, 0.0, 0.018), 0.008, "cable", 0.035, box_every=1.7)
     # komora bombowa: wiązka i przewody hydrauliki/paliwa wysoko na burtach
     # (zdjęcie 02), nad wspornikami bomb
-    cable_run(-1.0, 1.7, side * 52, (-0.018, 0.0, 0.018), 0.008, "cable", 0.035, box_every=1.3)
-    cable_run(-1.0, 1.7, side * 44, (-0.02, 0.02), 0.009, "alu", 0.04, clip_mat="steel")
+    cable_run(-1.0, 1.7 + RADIO_DZ, side * 52, (-0.018, 0.0, 0.018), 0.008, "cable", 0.035, box_every=1.3)
+    cable_run(-1.0, 1.7 + RADIO_DZ, side * 44, (-0.02, 0.02), 0.009, "alu", 0.04, clip_mat="steel")
 
 
 # Instalacja tlenowa niskiego ciśnienia: rura wzdłuż obu burt nisko nad
@@ -648,10 +653,10 @@ def pipe_y(z):
 
 
 for side in (-1, 1):
-    zs = np.arange(1.95, 13.8, 0.12)
+    zs = np.arange(1.95 + RADIO_DZ, 13.8, 0.12)
     wall_path([(z, pipe_y(z)) for z in zs], side, 0.009, "alu", 0.035, bands="hose")
 for z, y_reg, side in REGULATORS:
-    if z < 1.8:
+    if z < 1.8 + RADIO_DZ:
         continue
     zb = z + 0.1
     y0 = pipe_y(zb)
