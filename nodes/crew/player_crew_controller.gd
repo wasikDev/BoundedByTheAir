@@ -29,6 +29,9 @@ var _cam_local: Transform3D = Transform3D.IDENTITY
 var _active: int = -1
 var _rocker_dir: float = 0.0
 var _hint: Label
+## Polecenie nawigatora w kabinie pilota (N4), u góry ekranu.
+var _nav_label: Label
+var _nav_fresh_s: float = 0.0
 ## Celownik dokładnie na środku ekranu (tam celuje wskazywanie elementów
 ## i broń); podpowiedź pod nim.
 var _crosshair: Crosshair
@@ -81,6 +84,17 @@ func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> 
 	help = HelpOverlay.new()
 	help.name = "HelpOverlay"
 	add_child(help)
+	_nav_label = Label.new()
+	_nav_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_nav_label.anchor_left = 0.0
+	_nav_label.anchor_right = 1.0
+	_nav_label.offset_top = 14.0
+	_nav_label.offset_bottom = 70.0
+	_nav_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_nav_label.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.9))
+	_nav_label.visible = false
+	ui.add_child(_nav_label)
+	aircraft.nav_order_changed.connect(func(_o: Dictionary) -> void: _nav_fresh_s = 6.0)
 
 
 ## Celownik: krzyżyk z przerwą w środku (wskazywanie), przy broni kropka
@@ -112,7 +126,9 @@ class Crosshair:
 func _unhandled_input(event: InputEvent) -> void:
 	if _help_input(event):
 		return
-	if _cockpit_input(event) or _radio_input(event) or _bay_input(event) or _weapon_input(event):
+	if _drift_input(event):
+		return
+	if _chart_input(event) or _cockpit_input(event) or _radio_input(event) or _bay_input(event) or _weapon_input(event):
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		var mm: InputEventMouseMotion = event as InputEventMouseMotion
@@ -340,6 +356,7 @@ func _process(dt: float) -> void:
 		var orbit: Basis = plane.basis * Basis(Vector3.UP, _orbit_yaw) * Basis(Vector3.RIGHT, _orbit_pitch)
 		camera.global_transform = Transform3D(orbit, plane.origin + orbit * Vector3(0.0, 0.0, 32.0))
 		aircraft.view_local = Vector3(NAN, NAN, NAN)
+		_nav_label.visible = false
 		return
 	var zoom: bool = InputMap.has_action(&"zoom_view") and Input.is_action_pressed(&"zoom_view")
 	camera.fov = lerpf(camera.fov, ZOOM_FOV if zoom else _base_fov, minf(1.0, 12.0 * dt))
@@ -366,12 +383,33 @@ func _process(dt: float) -> void:
 	_cam_local = local
 	aircraft.view_local = local.origin
 	_update_hover()
+	_update_nav_label(dt)
+
+
+## Pilot w fotelu widzi ostatnie polecenie nawigatora (interkom); świeże
+## przez kilka sekund na żółto.
+func _update_nav_label(dt: float) -> void:
+	_nav_fresh_s = maxf(0.0, _nav_fresh_s - dt)
+	var o: Dictionary = aircraft.nav_order
+	_nav_label.visible = _at_controls() and not exterior_view and not o.is_empty()
+	if not _nav_label.visible:
+		return
+	_nav_label.text = "Nawigator: kurs %03.0f°, %s ft — do: %s, %.0f mi, %s%s" % [
+		o["heading"], NavChart._ft(o["alt_ft"]), o["to_title"], o["dist_mi"], NavMath.hm(o["ete_min"]),
+		"   (autopilot prowadzi)" if aircraft.autopilot_engaged else ""]
+	_nav_label.modulate = Color(1.0, 0.9, 0.35) if _nav_fresh_s > 0.0 else Color(1, 1, 1, 0.9)
 
 
 func _update_hover() -> void:
 	_crosshair.mode = 0 if exterior_view else (2 if _weapon != null else 1)
 	if _weapon != null and not exterior_view:
 		_hint.text = "LPM: ogień   F: wstań" if not _weapon.trigger else ""
+		if aircraft.cockpit != null:
+			aircraft.cockpit.hovered = -1
+		return
+	if _update_drift_hover():
+		return
+	if _update_chart_hover():
 		if aircraft.cockpit != null:
 			aircraft.cockpit.hovered = -1
 		return
@@ -501,6 +539,83 @@ func _update_bay_hover() -> bool:
 	if bay.hovered < 0:
 		return false
 	_hint.text = bay.control_text(bay.hovered)
+	return true
+
+
+## Dryfomierz: LPM na okularze otwiera widok; przy otwartym całe wejście
+## idzie do przyrządu (DriftMeter.handle_input), Esc / F zamyka.
+func _drift_input(event: InputEvent) -> bool:
+	var dm: DriftMeter = aircraft.drift_meter
+	if dm == null:
+		return false
+	if dm.is_open():
+		return dm.handle_input(event)
+	if _drift_hovered and event is InputEventMouseButton and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			dm.open()
+			return true
+	return false
+
+
+var _drift_hovered: bool = false
+
+
+func _update_drift_hover() -> bool:
+	var dm: DriftMeter = aircraft.drift_meter
+	_drift_hovered = false
+	if dm == null:
+		return false
+	if dm.is_open():
+		_crosshair.mode = 0
+		_hint.text = ""
+		return true
+	if not _can_use_controls() or dm.pick_distance(_cam_local.origin, -_cam_local.basis.z) < 0.0:
+		return false
+	_drift_hovered = true
+	_hint.text = "Dryfomierz B-3  [LPM: patrz przez okular]"
+	_crosshair.mode = 3
+	if aircraft.cockpit != null:
+		aircraft.cockpit.hovered = -1
+	return true
+
+
+## Mapa nawigatora (NavChart): celownikiem na stole, na stojąco albo
+## siedząc. LPM chwyta punkt zwrotny (przesuwa się wzrokiem), PPM dodaje
+## punkt na odcinku lub usuwa punkt, kółko zmienia wysokość punktu.
+func _chart_input(event: InputEvent) -> bool:
+	var ch: NavChart = aircraft.nav_chart
+	if ch == null or not _can_use_controls() or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
+		return false
+	if not (event is InputEventMouseButton):
+		return false
+	var mb: InputEventMouseButton = event as InputEventMouseButton
+	match mb.button_index:
+		MOUSE_BUTTON_LEFT:
+			return ch.press_primary() if mb.pressed else ch.release_primary()
+		MOUSE_BUTTON_RIGHT:
+			return ch.press_secondary() if mb.pressed else ch.hit != NavChart.Hit.NONE
+		MOUSE_BUTTON_WHEEL_UP, MOUSE_BUTTON_WHEEL_DOWN:
+			if not mb.pressed:
+				return ch.hit != NavChart.Hit.NONE
+			return ch.wheel(1 if mb.button_index == MOUSE_BUTTON_WHEEL_UP else -1)
+	return false
+
+
+## Celownik i podpowiedź nad mapą nawigatora; false = celownik poza mapą.
+func _update_chart_hover() -> bool:
+	var ch: NavChart = aircraft.nav_chart
+	if ch == null:
+		return false
+	if not _can_use_controls():
+		ch.release_primary()
+		ch.set_hover(Vector2(-1.0, -1.0))
+		return false
+	ch.set_hover(ch.pick(_cam_local.origin, -_cam_local.basis.z))
+	if ch.hit == NavChart.Hit.NONE:
+		return false
+	_hint.text = ch.hint_text()
+	_crosshair.mode = 3 if ch.is_interactive() else 1
 	return true
 
 
