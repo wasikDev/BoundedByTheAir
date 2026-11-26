@@ -45,7 +45,7 @@ func test_controls_usable_standing_and_seat_binds_its_station() -> void:
 	crew.position = Vector3(0.0, -0.37 + 0.5 * CrewMember.HEIGHT + 0.01, -2.85)
 	crew.velocity = Vector3.ZERO
 	await runner.simulate_frames(30)
-	var eye: Vector3 = crew.eye_transform().origin
+	var eye: Vector3 = player._cam_local.origin
 	var best: int = -1
 	var best_d: float = 1.3
 	var controls: Array[CockpitControlData] = aircraft.cockpit.data.controls
@@ -55,10 +55,14 @@ func test_controls_usable_standing_and_seat_binds_its_station() -> void:
 			best_d = d
 			best = i
 	assert_int(best).override_failure_message("brak przełącznika w zasięgu ręki").is_greater_equal(0)
-	var to: Vector3 = (controls[best].position - eye).normalized()
-	crew.look_yaw = atan2(-to.x, -to.z)
-	crew.look_pitch = asin(to.y)
-	await runner.simulate_frames(3)
+	# Celuje w aktualne położenie uchwytu (dźwignie stoją wg wartości),
+	# z oka kamery; drugi raz po przeliczeniu oka (głowa w kadłubie).
+	for pass_i: int in 2:
+		var target: Vector3 = aircraft.cockpit._control_nodes[best].position
+		var to: Vector3 = (target - player._cam_local.origin).normalized()
+		crew.look_yaw = atan2(-to.x, -to.z)
+		crew.look_pitch = asin(to.y)
+		await runner.simulate_frames(3)
 	assert_int(crew.state).is_not_equal(CrewMember.State.SEATED)
 	assert_int(aircraft.cockpit.hovered).is_equal(best)
 	# Bez pilota przełączniki działają wprost na stery samolotu.
@@ -74,11 +78,11 @@ func test_controls_usable_standing_and_seat_binds_its_station() -> void:
 		if rr.radio.controls[j].title == "Zespół strojenia nadajnika":
 			k = j
 	assert_int(k).is_greater_equal(0)
-	var eye2: Vector3 = crew.eye_transform().origin
-	var to2: Vector3 = (rr.control_position(k) - eye2).normalized()
-	crew.look_yaw = atan2(-to2.x, -to2.z)
-	crew.look_pitch = asin(to2.y)
-	await runner.simulate_frames(3)
+	for pass_i: int in 2:
+		var to2: Vector3 = (rr.control_position(k) - player._cam_local.origin).normalized()
+		crew.look_yaw = atan2(-to2.x, -to2.z)
+		crew.look_pitch = asin(to2.y)
+		await runner.simulate_frames(3)
 	assert_int(rr.hovered).is_equal(k)
 	assert_bool(player._hint.text.begins_with("F:")).is_false()
 	# Mechanik siedzi na stołku przy panelu, bez broni i bez sterów.
