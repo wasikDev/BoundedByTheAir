@@ -30,3 +30,45 @@ func test_runway_start() -> void:
 	assert_int(crew.state).is_equal(CrewMember.State.SEATED)
 	assert_object(aircraft.pilot_input).is_not_null()
 	assert_bool(aircraft.autopilot_engaged).is_false()
+
+
+## Stanowiska: przyciski i dźwignie działają celownikiem na stojąco (bez
+## siadania), siadanie przy broni nie przejmuje sterów, fotel pilota tak.
+func test_controls_usable_standing_and_seat_binds_its_station() -> void:
+	var runner: GdUnitSceneRunner = scene_runner("res://scenes/flight_test/flight_test.tscn")
+	await runner.simulate_frames(10)
+	var scene: Node = runner.scene()
+	var aircraft: AircraftNode = scene.get("aircraft") as AircraftNode
+	var crew: CrewMember = scene.get("crew") as CrewMember
+	var player: PlayerCrewController = scene.get("player") as PlayerCrewController
+	assert_int(crew.state).is_equal(CrewMember.State.STANDING)
+	crew.position = Vector3(0.0, -0.37 + 0.5 * CrewMember.HEIGHT + 0.01, -2.85)
+	crew.velocity = Vector3.ZERO
+	await runner.simulate_frames(30)
+	var eye: Vector3 = crew.eye_transform().origin
+	var best: int = -1
+	var best_d: float = 1.3
+	var controls: Array[CockpitControlData] = aircraft.cockpit.data.controls
+	for i: int in controls.size():
+		var d: float = controls[i].position.distance_to(eye)
+		if d < best_d:
+			best_d = d
+			best = i
+	assert_int(best).override_failure_message("brak przełącznika w zasięgu ręki").is_greater_equal(0)
+	var to: Vector3 = (controls[best].position - eye).normalized()
+	crew.look_yaw = atan2(-to.x, -to.z)
+	crew.look_pitch = asin(to.y)
+	await runner.simulate_frames(3)
+	assert_int(crew.state).is_not_equal(CrewMember.State.SEATED)
+	assert_int(aircraft.cockpit.hovered).is_equal(best)
+	# Bez pilota przełączniki działają wprost na stery samolotu.
+	assert_object(player._panel_controls()).is_same(aircraft.fm.controls)
+	# Siadanie przy karabinie burtowym: broń tak, stery nie.
+	var interior: InteriorData = aircraft.aircraft_data.interior
+	crew.position = interior.access_point(interior.station_index(&"waist_right"))
+	assert_bool(crew.try_sit(0.5)).is_true()
+	player._update_weapon()
+	assert_object(aircraft.manned_gun(crew)).is_not_null()
+	assert_object(aircraft.pilot_input).is_null()
+	assert_bool(player._at_controls()).is_false()
+	assert_bool(player._can_use_controls()).is_false()

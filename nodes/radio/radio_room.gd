@@ -164,26 +164,9 @@ func build(path: String = MODEL_PATH, p_in_fuselage: bool = false) -> void:
 	update_view(0.0)
 
 
-## Materiały modelu w scenie z jasnym niebem wychodziły blado i niebiesko
-## (odbicia nieba na metalu, jasna farba): kolory przeliczone z sRGB, mniej
-## metalu, matowiej. Tekstury zostają z modelu.
+## Materiały jak w pliku użytkownika (wspólne z kadłubem).
 static func _tame_materials(mi: MeshInstance3D, cache: Dictionary) -> void:
-	for s: int in mi.mesh.get_surface_count():
-		var src: StandardMaterial3D = mi.mesh.surface_get_material(s) as StandardMaterial3D
-		if src == null:
-			continue
-		if not cache.has(src):
-			var m: StandardMaterial3D = src.duplicate() as StandardMaterial3D
-			# Kolory bez tekstur autor dobierał jako sRGB, a glTF traktuje je jako
-			# liniowe: czarne obudowy radiostacji (radio_black) wychodziły
-			# jasnoszare od tyłu i z boku (audyt tekstur). Jak w FuselageModel.
-			if m.albedo_texture == null:
-				m.albedo_color = m.albedo_color.srgb_to_linear()
-			m.metallic = minf(m.metallic, 0.35) * 0.6
-			m.roughness = maxf(m.roughness, 0.65)
-			m.metallic_specular = 0.3
-			cache[src] = m
-		mi.set_surface_override_material(s, cache[src])
+	FuselageModel._tame_materials(mi, cache)
 
 
 ## Poszycie modelu ma trójkąty skierowane na przemian do środka i na

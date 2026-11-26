@@ -100,8 +100,13 @@ def kit(asset, m, scale=1.0, group="Det"):
         _kit_cache[asset] = parts
     S = np.diag([scale, scale, scale, 1.0])
     for name, geo in _kit_cache[asset]:
-        g = trimesh.Trimesh(vertices=geo.vertices.copy(), faces=geo.faces.copy(), process=False)
-        g.apply_transform(m @ S)
+        # Normalne z pliku (krawędzie jak u autora), obracane razem z modelem.
+        g = trimesh.Trimesh(vertices=geo.vertices.copy(), faces=geo.faces.copy(),
+                            vertex_normals=geo.vertex_normals.copy(), process=False)
+        T = m @ S
+        g.vertices = trimesh.transform_points(g.vertices, T)
+        n = geo.vertex_normals @ T[:3, :3].T
+        g.vertex_normals = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
         add(group, ("kit", name), g)
 
 

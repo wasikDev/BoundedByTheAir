@@ -21,6 +21,9 @@ var _needles: Array = []
 var _control_nodes: Array[Node3D] = []
 var _lamp_mats: Array[StandardMaterial3D] = []
 var _model_glass: StandardMaterial3D = null
+## Szkło przyrządów z kompletu: false = materiał z pliku (decyzja użytkownika
+## 2026-11-26: materiały jeden do jednego), true = przygaszone szkło.
+const TAME_MODEL_GLASS: bool = false
 var hovered: int = -1
 ## Wolanty (kolumna wychyla się sterem wysokości, koło obraca lotkami)
 ## i pedały steru kierunku: [kolumna, koło, pedał L, pedał P] na pilota.
@@ -372,7 +375,7 @@ func _build_model_instrument(root: Node3D, inst: InstrumentData) -> Array:
 	root.add_child(m)
 	for g: Node in m.find_children("*", "GeometryInstance3D", true, false):
 		(g as GeometryInstance3D).visibility_range_end = MODEL_VISIBLE_M
-		if g is MeshInstance3D:
+		if g is MeshInstance3D and TAME_MODEL_GLASS:
 			_tame_glass(g)
 	var nodes: Array = []
 	match inst.style:

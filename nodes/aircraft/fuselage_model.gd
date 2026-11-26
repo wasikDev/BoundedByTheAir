@@ -209,25 +209,17 @@ func _skin_material(mi: MeshInstance3D) -> void:
 	sm.shader = SKIN_SHADER
 	var src: StandardMaterial3D = mi.get_active_material(0) as StandardMaterial3D
 	if src != null:
-		sm.set_shader_parameter("inside_albedo", _paint(src.albedo_color.srgb_to_linear()))
+		# Wnętrze poszycia w kolorze i szorstkości z pliku (jak reszta modelu).
+		sm.set_shader_parameter("inside_albedo", src.albedo_color)
+		sm.set_shader_parameter("inside_roughness", src.roughness)
 	sm.set_shader_parameter("offset", MODEL_OFFSET)
 	for s: int in mi.mesh.get_surface_count():
 		mi.set_surface_override_material(s, sm)
 
 
-## Farba wnętrza ciemniejsza i matowa (jak w RadioRoom: w jasnej scenie
-## kolory autora wychodziły blado).
-static func _paint(c: Color) -> Color:
-	return c.darkened(0.15)
-
-
-static func _weathered_wood(c: Color) -> Color:
-	var grey: float = 0.3 * c.r + 0.59 * c.g + 0.11 * c.b
-	return Color(lerpf(c.r, grey, 0.45), lerpf(c.g, grey, 0.45), lerpf(c.b, grey, 0.45)) * 0.6
-
-
-## Kolory bez tekstur autor dobierał jako sRGB, a glTF/Godot traktuje je
-## jako liniowe (wychodziły blade): przeliczenie, mniej metalu, matowiej.
+## Materiały modeli użytkownika jeden do jednego (kolor, metal, szorstkość,
+## szyby jak w pliku). Zmienia się tylko renderowanie: obie strony ścian
+## (wnętrze ogląda się od środka), filtr anizotropowy tekstur, szyby bez cieni.
 static func _tame_materials(mi: MeshInstance3D, cache: Dictionary) -> void:
 	for s: int in mi.mesh.get_surface_count():
 		var src: StandardMaterial3D = mi.mesh.surface_get_material(s) as StandardMaterial3D
@@ -235,22 +227,6 @@ static func _tame_materials(mi: MeshInstance3D, cache: Dictionary) -> void:
 			continue
 		if not cache.has(src):
 			var m: StandardMaterial3D = src.duplicate() as StandardMaterial3D
-			if m.albedo_texture == null:
-				# Ramy kopuły wieżyczki górnej autor dał już ciemne: po przeliczeniu
-				# wychodziły czarno-granatowe na tle nieba (zostaje oliwka jak farba).
-				if String(src.resource_name) != "R71_Oliwka":
-					m.albedo_color = m.albedo_color.srgb_to_linear()
-				if String(src.resource_name).contains("Drewno"):
-					# Drewno (skrzynie amunicji, pomosty) wychodziło jaskrawo
-					# pomarańczowe: ciemniejszy, mniej nasycony orzech jak na zdjęciach.
-					m.albedo_color = _weathered_wood(m.albedo_color)
-			if m.transparency == BaseMaterial3D.TRANSPARENCY_DISABLED:
-				m.metallic = minf(m.metallic, 0.5) * 0.7
-				m.roughness = maxf(m.roughness, 0.5)
-			else:
-				# Szyby: prawie przezroczyste, bez cieni na wnętrzu.
-				m.albedo_color.a = minf(m.albedo_color.a, 0.18)
-				m.roughness = 0.05
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 			cache[src] = m

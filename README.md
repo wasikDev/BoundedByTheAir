@@ -147,7 +147,10 @@ w projekcie):
 - **Ogon**: strzelec ogonowy na klęczkach, podwójne .50 z celownikiem
   pierścieniowym, skrzynki i prowadnice amunicji, obudowa kółka ogonowego.
   Wejście przez drzwi w tylnej grodzi części burtowej (F).
-- Podpowiedź „F: …” na środku ekranu przy wejściu na stanowisko; po
+- Stanowisko tylko się zajmuje (F: usiądź). Przyciski, przełączniki, dźwignie,
+  radiostacja i komora bombowa działają celownikiem także na stojąco obok.
+  Fotel pilota wiąże stery, stanowisko bojowe swoją broń i napęd wieżyczki.
+- Podpowiedź „F: usiądź: …” na środku ekranu przy stanowisku; po
   wstaniu wraca się do włazu.
 - Regulatory tlenu przy stanowiskach, tarcze radiostacji, taśmy amunicji,
   drewniana kładka w części burtowej, osłona wieżyczki kulowej.
