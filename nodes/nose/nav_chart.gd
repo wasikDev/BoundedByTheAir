@@ -25,11 +25,17 @@ const HIT_LEG_PX: float = 14.0
 ## Rekwizyty z modelu, które leżałyby na mapie (zastępuje je rysunek).
 const HIDDEN_PROPS: PackedStringArray = ["B17F_plotter", "R46_Cyrkiel", "R46_Linijka", "R46_Olowek"]
 
-enum Hit { NONE, MAP, WAYPOINT, LEG, LOG_ROW }
+enum Hit { NONE, MAP, WAYPOINT, LEG, LOG_ROW, ORDER, AUTO }
+## Ramka prowadzenia (prawy dolny róg mapy) i jej przyciski (N4).
+const GUIDE_BOX: Rect2 = Rect2(TEX.x - 600, MAP_H - 380, 580, 300)
+const ORDER_BTN: Rect2 = Rect2(TEX.x - 588, MAP_H - 140, 270, 50)
+const AUTO_BTN: Rect2 = Rect2(TEX.x - 304, MAP_H - 140, 272, 50)
 
 var plan: FlightPlan
 ## Pozycja zliczeniowa nawigatora (rysowana na mapie, namiar PPM).
 var dr: DeadReckoning
+## Samolot (polecenia dla pilota); null w testach samej mapy.
+var ship: AircraftNode
 var viewport: SubViewport
 var canvas: ChartCanvas
 var sheet: MeshInstance3D
@@ -148,6 +154,10 @@ func set_hover(px: Vector2) -> void:
 	hit_index = -1
 	if px.x < 0.0:
 		pass
+	elif ship != null and dr != null and ORDER_BTN.has_point(px):
+		hit = Hit.ORDER
+	elif ship != null and dr != null and AUTO_BTN.has_point(px):
+		hit = Hit.AUTO
 	elif on_map(px):
 		hit = Hit.MAP
 		var best: float = HIT_WP_PX
@@ -177,6 +187,14 @@ func set_hover(px: Vector2) -> void:
 
 ## LPM wciśnięty: chwyta punkt zwrotny. true = obsłużone przez mapę.
 func press_primary() -> bool:
+	if hit == Hit.ORDER:
+		ship.give_nav_order()
+		redraw()
+		return true
+	if hit == Hit.AUTO:
+		ship.set_nav_auto(not ship.nav_auto)
+		redraw()
+		return true
 	if hit == Hit.WAYPOINT and plan.can_move(hit_index):
 		dragging = hit_index
 		redraw()
@@ -225,12 +243,17 @@ func wheel(steps: int) -> bool:
 
 
 func is_interactive() -> bool:
-	return hit == Hit.WAYPOINT or hit == Hit.LEG or hit == Hit.LOG_ROW
+	return hit == Hit.WAYPOINT or hit == Hit.LEG or hit == Hit.LOG_ROW or hit == Hit.ORDER or hit == Hit.AUTO
 
 
 ## Podpowiedź pod celownikiem.
 func hint_text() -> String:
 	match hit:
+		Hit.ORDER:
+			return "LPM: podaj pilotowi kurs i wysokość do punktu (autopilot przejmie)"
+		Hit.AUTO:
+			return "LPM: prowadzenie ciągłe %s (kurs co %.0f s z pozycji zliczeniowej)" % [
+				"wyłącz" if ship.nav_auto else "włącz", AircraftNode.NAV_AUTO_S]
 		Hit.WAYPOINT:
 			var w: WaypointData = plan.waypoints[hit_index]
 			var s: String = "%s   %s ft" % [plan.label(hit_index), _ft(w.altitude_ft)]
@@ -487,7 +510,7 @@ class ChartCanvas:
 		# Ramka prowadzenia (prawy górny róg, pod różą).
 		var alt: float = plan.waypoints[plan.active_leg + 1].altitude_ft if plan.active_leg + 1 < plan.waypoints.size() else 0.0
 		var g: Dictionary = plan.guidance(dr.position, maxf(alt, 1000.0), plan.mission.cruise_ias_mph)
-		var box: Rect2 = Rect2(TEX.x - 600, MAP_H - 320, 580, 230)
+		var box: Rect2 = GUIDE_BOX
 		draw_rect(box, Color(PAPER, 0.92))
 		draw_rect(box, col, false, 2.0)
 		var x: float = box.position.x + 16
@@ -503,6 +526,20 @@ class ChartCanvas:
 		]
 		for k: int in lines.size():
 			draw_string(_font, Vector2(x, y + 32.0 * k), lines[k], HORIZONTAL_ALIGNMENT_LEFT, 560, 24 if k > 0 else 26, col if k == 0 else INK)
+		if chart.ship == null:
+			return
+		var ord: Dictionary = chart.ship.nav_order
+		if not ord.is_empty():
+			draw_string(_font, Vector2(x, ORDER_BTN.position.y - 12), "pilot ma (%s): %03.0f°, %s ft" % [
+				plan.clock(ord["time_min"]), ord["heading"], NavChart._ft(ord["alt_ft"])], HORIZONTAL_ALIGNMENT_LEFT, 560, 22, Color(0.55, 0.15, 0.1))
+		_button(ORDER_BTN, "PODAJ KURS PILOTOWI", chart.hit == Hit.ORDER, false, col)
+		_button(AUTO_BTN, "CIĄGLE: " + ("WŁ" if chart.ship.nav_auto else "WYŁ"), chart.hit == Hit.AUTO, chart.ship.nav_auto, col)
+
+
+	func _button(r: Rect2, text: String, hover: bool, on: bool, col: Color) -> void:
+		draw_rect(r, Color(col, 0.85) if on else (Color(col, 0.18) if hover else Color(PAPER, 1.0)))
+		draw_rect(r, col, false, 3.0 if hover else 2.0)
+		draw_string(_font, r.position + Vector2(0, r.size.y * 0.5 + 9), text, HORIZONTAL_ALIGNMENT_CENTER, r.size.x, 24, PAPER if on else col)
 
 	func _draw_legend(plan: FlightPlan) -> void:
 		var m: MissionData = plan.mission

@@ -5,6 +5,8 @@ class_name AircraftNode
 extends Node3D
 
 signal stepped
+## Nawigator podał pilotowi nowy kurs (N4).
+signal nav_order_changed(order: Dictionary)
 
 @export var aircraft_data: AircraftData
 @export var start_altitude_m: float = 3000.0
@@ -84,6 +86,15 @@ var drift_meter: DriftMeter
 var dead_reckoning: DeadReckoning
 var _dr_acc: float = 0.0
 var _chart_acc: float = 0.0
+## Ostatnie polecenie nawigatora dla pilota (N4): heading, alt_ft, to, to_title,
+## dist_mi, ete_min, time_min. Puste = brak.
+var nav_order: Dictionary = {}
+## Prowadzenie ciągłe: nawigator podaje kurs co NAV_AUTO_S (z pozycji DR).
+var nav_auto: bool = false
+const NAV_AUTO_S: float = 30.0
+## Najniższa wysokość z polecenia (odcinek do bazy ma 0 ft = lądowanie).
+const NAV_MIN_ALT_FT: float = 3000.0
+var _nav_auto_acc: float = 0.0
 var _crew_keys: Array[int] = []
 ## Oko kamery gracza w układzie samolotu (ustawia PlayerCrewController);
 ## NAN = brak widoku z wnętrza (np. widok z zewnątrz).
@@ -147,6 +158,7 @@ func _ready() -> void:
 				if flight_plan != null and interior.station_index(&"navigator") >= 0:
 					nav_chart = NavChart.build(_interior_visual, flight_plan)
 					nav_chart.dr = dead_reckoning
+					nav_chart.ship = self
 					NavChart.hide_props(fuselage)
 					drift_meter = DriftMeter.build(_interior_visual, self)
 				fuselage.add_ball_turret()
@@ -254,10 +266,47 @@ func _step_navigation(dt: float) -> void:
 	dead_reckoning.step(_dr_acc, instruments.get_value(&"heading_deg"), tas, flight_plan.wind_at(alt))
 	flight_plan.update_progress(dead_reckoning.position)
 	_chart_acc += _dr_acc
+	if nav_auto:
+		_nav_auto_acc += _dr_acc
+		if _nav_auto_acc >= NAV_AUTO_S:
+			_nav_auto_acc = 0.0
+			give_nav_order()
 	_dr_acc = 0.0
 	if nav_chart != null and _chart_acc >= 5.0:
 		_chart_acc = 0.0
 		nav_chart.redraw()
+
+
+## Nawigator podaje pilotowi kurs i wysokość do aktywnego punktu (z pozycji
+## zliczeniowej i wiatru z dziennika). Autopilot, jeśli włączony, od razu
+## je przejmuje; pilot-gracz widzi polecenie w kabinie.
+func give_nav_order() -> Dictionary:
+	if flight_plan == null or dead_reckoning == null:
+		return {}
+	var to: int = mini(flight_plan.active_leg + 1, flight_plan.waypoints.size() - 1)
+	var alt_ft: float = maxf(flight_plan.waypoints[to].altitude_ft, NAV_MIN_ALT_FT)
+	var g: Dictionary = flight_plan.guidance(dead_reckoning.position, alt_ft, flight_plan.mission.cruise_ias_mph)
+	nav_order = {
+		"heading": g["heading"],
+		"alt_ft": alt_ft,
+		"to": g["to"],
+		"to_title": flight_plan.label(g["to"]),
+		"dist_mi": g["dist_mi"],
+		"ete_min": g["ete_min"],
+		"time_min": dead_reckoning.elapsed_s / 60.0,
+	}
+	if autopilot_engaged:
+		autopilot.target_heading_deg = g["heading"]
+		autopilot.target_altitude = alt_ft * 0.3048
+	nav_order_changed.emit(nav_order)
+	return nav_order
+
+
+func set_nav_auto(on: bool) -> void:
+	nav_auto = on
+	_nav_auto_acc = 0.0
+	if on:
+		give_nav_order()
 
 
 ## Efekty luf (błysk, dym, łuski, pociski ze smugaczami) na wylotach każdej

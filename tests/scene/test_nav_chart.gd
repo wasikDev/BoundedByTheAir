@@ -111,3 +111,36 @@ func test_dead_reckoning_drifts_off_truth_with_forecast_wind() -> void:
 	var err: float = dr.position.distance_to(ac.true_map_position())
 	# Prognoza na ~5000 ft różni się od wiatru prawdziwego o kilkanaście mph.
 	assert_float(err).is_between(0.3, 6.0)
+
+
+## N4: przycisk w ramce prowadzenia podaje pilotowi kurs; autopilot go
+## przejmuje (kurs z poprawką na wiatr do aktywnego punktu, wysokość punktu).
+func test_order_button_gives_heading_to_autopilot() -> void:
+	var ac: AircraftNode = _aircraft()
+	var ch: NavChart = ac.nav_chart
+	var plan: FlightPlan = ac.flight_plan
+	ac.autopilot_engaged = true
+	ac.dead_reckoning.fix(Vector2(120.0, 40.0))
+	plan.active_leg = _index(plan, &"coast_out")
+	plan.update_progress(ac.dead_reckoning.position)
+	_aim(ch, NavChart.ORDER_BTN.get_center())
+	assert_int(ch.hit).is_equal(NavChart.Hit.ORDER)
+	assert_bool(ch.press_primary()).is_true()
+	var o: Dictionary = ac.nav_order
+	assert_bool(o.is_empty()).is_false()
+	var g: Dictionary = plan.guidance(ac.dead_reckoning.position, o["alt_ft"], plan.mission.cruise_ias_mph)
+	assert_float(ac.autopilot.target_heading_deg).is_equal_approx(g["heading"], 0.01)
+	assert_float(ac.autopilot.target_altitude).is_equal_approx(25000.0 * 0.3048, 1.0)
+	assert_str(String(o["to_title"])).is_not_empty()
+
+
+func test_auto_button_toggles_continuous_guidance() -> void:
+	var ac: AircraftNode = _aircraft()
+	var ch: NavChart = ac.nav_chart
+	_aim(ch, NavChart.AUTO_BTN.get_center())
+	assert_int(ch.hit).is_equal(NavChart.Hit.AUTO)
+	ch.press_primary()
+	assert_bool(ac.nav_auto).is_true()
+	assert_bool(ac.nav_order.is_empty()).is_false()
+	ch.press_primary()
+	assert_bool(ac.nav_auto).is_false()

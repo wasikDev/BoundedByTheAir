@@ -10,7 +10,7 @@ Stanowisko nawigatora jako rola w grze: nawigator planuje trasę z odprawy tak,
 | N1 | Misja z odprawy (`MissionData`), plan lotu (`FlightPlan`), żywa mapa na stole i dziennik nawigatora (`NavChart`) | PR #35 |
 | N2 | Prawdziwy wiatr inny niż prognoza (`MissionData.true_wind_*` → `Atmosphere`), dryfomierz B-3 (`DriftMeter`) mierzy znos i prędkość względem ziemi, wiatr do dziennika (`FlightPlan.measured_winds`) | PR #35 |
 | N3 | Pozycja zliczeniowa (`DeadReckoning`) na mapie vs pozycja prawdziwa, namiary z obserwacji, teren misji na ziemi (`MissionTerrain`, `MissionGround`) | PR #35 |
-| N4 | Prowadzenie: aktywny odcinek (`FlightPlan.active_leg`), kurs i czas do zwrotu dla pilota i autopilota | do zrobienia |
+| N4 | Prowadzenie: aktywny odcinek (`FlightPlan.active_leg`), kurs i wysokość dla pilota i autopilota (`AircraftNode.give_nav_order`, prowadzenie ciągłe) | PR #35 |
 | N5 | Cel misji: czas nad celem, kurs bombowy z IP, wynik misji; paliwo zamawiane przed startem | do zrobienia |
 | R | Radio: namiary radiokompasu, naprowadzanie na radiolatarnie z mapy (`MapFeatureData.Kind.BEACON`) | osobne zlecenie |
 
@@ -77,6 +77,20 @@ Stanowisko nawigatora jako rola w grze: nawigator planuje trasę z odprawy tak,
   rozpoznał wybrzeże, miasto, rzekę). Od niego DR liczy dalej.
 - `FlightPlan.update_progress` przełącza aktywny odcinek, gdy DR jest 3 mi od
   punktu albo go minął; `guidance()` daje dane do ramki i do N4.
+
+## N4: kurs dla pilota
+
+- W ramce prowadzenia na mapie są dwa przyciski (celownik + LPM):
+  - **PODAJ KURS PILOTOWI**: nawigator podaje kurs do utrzymania (z
+    poprawką na wiatr z dziennika, z pozycji zliczeniowej do aktywnego
+    punktu) i wysokość punktu (najmniej 3000 ft),
+  - **CIĄGLE**: prowadzenie ciągłe, kurs podawany co 30 s.
+- Włączony autopilot od razu przejmuje kurs i wysokość. Pilot w fotelu
+  widzi polecenie u góry ekranu („Nawigator: kurs 259°, 24 000 ft — do: …”),
+  przez kilka sekund po nowym poleceniu na żółto.
+- Kurs jest tak dobry jak pozycja zliczeniowa i wiatr: bez pomiaru
+  dryfomierzem i namiarów samolot posłusznie leci tam, gdzie nawigator
+  myśli, że jest trasa.
 
 ## Rachunek
 

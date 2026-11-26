@@ -29,6 +29,9 @@ var _cam_local: Transform3D = Transform3D.IDENTITY
 var _active: int = -1
 var _rocker_dir: float = 0.0
 var _hint: Label
+## Polecenie nawigatora w kabinie pilota (N4), u góry ekranu.
+var _nav_label: Label
+var _nav_fresh_s: float = 0.0
 ## Celownik dokładnie na środku ekranu (tam celuje wskazywanie elementów
 ## i broń); podpowiedź pod nim.
 var _crosshair: Crosshair
@@ -74,6 +77,17 @@ func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> 
 	_hint.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	_hint.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.9))
 	ui.add_child(_hint)
+	_nav_label = Label.new()
+	_nav_label.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	_nav_label.anchor_left = 0.0
+	_nav_label.anchor_right = 1.0
+	_nav_label.offset_top = 14.0
+	_nav_label.offset_bottom = 70.0
+	_nav_label.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_nav_label.add_theme_color_override(&"font_shadow_color", Color(0, 0, 0, 0.9))
+	_nav_label.visible = false
+	ui.add_child(_nav_label)
+	aircraft.nav_order_changed.connect(func(_o: Dictionary) -> void: _nav_fresh_s = 6.0)
 
 
 ## Celownik: krzyżyk z przerwą w środku (wskazywanie), przy broni kropka
@@ -329,6 +343,7 @@ func _process(dt: float) -> void:
 		var orbit: Basis = plane.basis * Basis(Vector3.UP, _orbit_yaw) * Basis(Vector3.RIGHT, _orbit_pitch)
 		camera.global_transform = Transform3D(orbit, plane.origin + orbit * Vector3(0.0, 0.0, 32.0))
 		aircraft.view_local = Vector3(NAN, NAN, NAN)
+		_nav_label.visible = false
 		return
 	var zoom: bool = InputMap.has_action(&"zoom_view") and Input.is_action_pressed(&"zoom_view")
 	camera.fov = lerpf(camera.fov, ZOOM_FOV if zoom else _base_fov, minf(1.0, 12.0 * dt))
@@ -355,6 +370,21 @@ func _process(dt: float) -> void:
 	_cam_local = local
 	aircraft.view_local = local.origin
 	_update_hover()
+	_update_nav_label(dt)
+
+
+## Pilot w fotelu widzi ostatnie polecenie nawigatora (interkom); świeże
+## przez kilka sekund na żółto.
+func _update_nav_label(dt: float) -> void:
+	_nav_fresh_s = maxf(0.0, _nav_fresh_s - dt)
+	var o: Dictionary = aircraft.nav_order
+	_nav_label.visible = _at_controls() and not exterior_view and not o.is_empty()
+	if not _nav_label.visible:
+		return
+	_nav_label.text = "Nawigator: kurs %03.0f°, %s ft — do: %s, %.0f mi, %s%s" % [
+		o["heading"], NavChart._ft(o["alt_ft"]), o["to_title"], o["dist_mi"], NavMath.hm(o["ete_min"]),
+		"   (autopilot prowadzi)" if aircraft.autopilot_engaged else ""]
+	_nav_label.modulate = Color(1.0, 0.9, 0.35) if _nav_fresh_s > 0.0 else Color(1, 1, 1, 0.9)
 
 
 func _update_hover() -> void:
