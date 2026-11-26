@@ -60,6 +60,8 @@ var _diluting: PackedByteArray = PackedByteArray()
 var _flap_motor: DcLoad
 ## Hydraulika, podciśnienie i odladzanie (S5); null bez instalacji.
 var utility: UtilityCoupling
+## Tlen i oddech załogi (S6); null bez instalacji.
+var oxygen: OxygenCoupling
 ## Przycisk sekwencji rozrusznika: sprzęgnięcie zatrzaśnięte do puszczenia.
 var _auto_mesh: Array[bool] = []
 var mass: float
@@ -274,6 +276,7 @@ func _init_systems(sd: SystemsData) -> void:
 		_oil_galleries.append(systems.role("oil_gallery/%d" % i) as FluidNode)
 		_oil_regs.append(systems.role("oil_regulator/%d" % i) as FluidNode)
 	utility = UtilityCoupling.new(self, systems)
+	oxygen = OxygenCoupling.new(systems)
 
 
 const RPM_DRIVES: Array[StringName] = [&"rpm/0", &"rpm/1", &"rpm/2", &"rpm/3"]
@@ -334,6 +337,7 @@ func _step_systems(dt: float, p_amb: float, t_amb_c: float) -> void:
 				_fuel_net.set_demand(cn.id, l_s)
 	_pre_oil(dt)
 	utility.pre_step(dt)
+	oxygen.pre_step(dt)
 	systems.step(dt)
 	for i: int in engines.size():
 		var fp: DcLoad = _feather_loads[i]

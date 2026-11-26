@@ -2,7 +2,7 @@
 
 Status: plan zaakceptowany 2026-11-24. Zrobione: **S1** (rdzeń), **S2**
 (elektryka), **S3** (paliwo), **S4** (olej, turbo) i **S5** (hydraulika, podciśnienie,
-odladzanie) — patrz §18. Reszta to plan. Wartości
+odladzanie) i **S6** (tlen) — patrz §18. Reszta to plan. Wartości
 historyczne niepewne mają znacznik `HIST-TODO` i trafią do pól `hist_todo`
 danych, tak jak w reszcie projektu. Źródło nadrzędne: instrukcja pilota
 B-17F **AN 01-20EF-1**; przy rozbieżnościach z pamięcią/opracowaniami
@@ -405,7 +405,7 @@ konkretne awarie do testów co-op.
 ## 18. Stan wdrożenia
 
 Schematy i opis działania: [systems/RDZEN.md](systems/RDZEN.md) (jak liczą się instalacje),
-[systems/ELEKTRYKA.md](systems/ELEKTRYKA.md), [systems/PALIWO.md](systems/PALIWO.md), [systems/OLEJ.md](systems/OLEJ.md) i [systems/HYDRAULIKA.md](systems/HYDRAULIKA.md) (generowane z danych
+[systems/ELEKTRYKA.md](systems/ELEKTRYKA.md), [systems/PALIWO.md](systems/PALIWO.md), [systems/OLEJ.md](systems/OLEJ.md), [systems/HYDRAULIKA.md](systems/HYDRAULIKA.md) i [systems/TLEN.md](systems/TLEN.md) (generowane z danych
 przez `tools/gen_systems_docs.py`; uruchom po każdej zmianie `tools/gen_systems_data.py`).
 
 ### S1 — rdzeń (`sim/systems/`, `data/schema/systems/`)
@@ -432,7 +432,7 @@ przez `tools/gen_systems_docs.py`; uruchom po każdej zmianie `tools/gen_systems
 - Przelew: pompa elektryczna (~14 gal/min) i ręczna (wolniej), zawory „z”/„do” dla każdego zbiornika, zawór nadmiarowy. Zbiornik pełny nie przyjmuje więcej (odpowietrzenie przelewowe).
 - Sprzężenie z silnikiem: `FlightModel` odbiera paliwo z gaźnika według rzeczywistego zużycia; brak dostawy płynnie dławi moc (`fuel_supply`), pusty gaźnik gasi silnik. Stary model przelewu w `MassModel` jest pomijany, gdy samolot ma instalację paliwową.
 - Kokpit: 4 manometry paliwa (`fuel_psi/<i>`), paliwomierz z przełącznikiem zbiornika (`fuel_qty_gal`, działa tylko z zasilaniem), przełączniki boosterów, zaworów odcinających, prądnic, akumulatorów i przetwornicy. Rozmieszczenie poglądowe (HIST-TODO jak cała tablica).
-- Częstotliwości: sieć paliwa 30 Hz (niżej korek parowy liczy się już niedokładnie), sieć DC 20 Hz (regulator napięcia ma wzmocnienie ograniczone tak, żeby był stabilny przy każdym kroku), czujniki 60 Hz.
+- Częstotliwości: sieć paliwa 30 Hz (niżej korek parowy liczy się już niedokładnie), sieć DC 20 Hz (regulator napięcia ma wzmocnienie ograniczone tak, żeby był stabilny przy każdym kroku), czujniki 60 Hz (od S6: 30 Hz).
 - Przełączniki kokpitu piszą wprost do `SystemControls` samolotu; replikacja tych wartości w sieci to zadanie na S8.
 - HIST-TODO: rozkład i pojemności zbiorników F, prawdziwy schemat crossfeed (w danych jest przelew przez wspólny kolektor), ciśnienia nominalne pomp.
 
@@ -449,11 +449,21 @@ przez `tools/gen_systems_docs.py`; uruchom po każdej zmianie `tools/gen_systems
 ### S5 — hydraulika, podciśnienie, odladzanie ([systems/HYDRAULIKA.md](systems/HYDRAULIKA.md), `tests/unit/systems/test_b17_hydraulics.gd`)
 
 - Rdzeń: nastawa sterowana (`FluidLinkData.set_control`: zawór dozujący hamulca = reduktor + zawór powrotny z nastawą z pedału), zawór odwrócony (`invert_control`: druga droga zaworu wyboru), dziura w przewodzie gazu pod podciśnieniem zasysa powietrze z otoczenia.
-- Sieć `hyd` (20 Hz): zbiornik, pompa elektryczna (odbiornik DC `hyd_pump`, ok. 35 A) z wyłącznikiem ciśnieniowym 600/800 psi, pompa ręczna, zawór nadmiarowy, zawór zwrotny, akumulator z poduszką gazu 400 psi, cylindry hamulców L/P, przewody osłon w skrzydłach i zawory siłowników osłon 1–4.
-- Sieć `vac` (10 Hz, powietrze): filtr, kolektor ssania z dyszami żyroskopów i regulatorem 4 inHg, zawór wyboru pompy 2/3, pompy na silnikach 2 i 3, kolektor ciśnienia (za burtę albo do odladzaczy), rozdzielacz i odladzacze skrzydła L, P i usterzenia (wysysane do kolektora ssania).
+- Sieć `hyd` (10 Hz od S6): zbiornik, pompa elektryczna (odbiornik DC `hyd_pump`, ok. 35 A) z wyłącznikiem ciśnieniowym 600/800 psi, pompa ręczna, zawór nadmiarowy, zawór zwrotny, akumulator z poduszką gazu 400 psi, cylindry hamulców L/P, przewody osłon w skrzydłach i zawory siłowników osłon 1–4.
+- Sieć `vac` (5 Hz od S6, powietrze): filtr, kolektor ssania z dyszami żyroskopów i regulatorem 4 inHg, zawór wyboru pompy 2/3, pompy na silnikach 2 i 3, kolektor ciśnienia (za burtę albo do odladzaczy), rozdzielacz i odladzacze skrzydła L, P i usterzenia (wysysane do kolektora ssania).
 - `UtilityCoupling` (`FlightModel.utility`): wyłącznik ciśnieniowy, pedały/postojowy → zawory hamulców, ciśnienie w cylindrach → siła hamowania (`LandingGear.brake_from_systems`), dźwignie osłon jako położenie zadane, faktyczne z przepływu przez siłownik (`Powerplant.cowl_position`), cykl rozdzielacza (40 s, po 8 s na grupę), lód na krawędziach (`icing_rate_mm_min`, później pogoda) i opór lodu oraz napompowanych odladzaczy.
 - Czujniki: `hyd_psi` (akumulator), `suction_inhg` (kolektor ssania, zastępuje przybliżenie z obrotów; awionika dalej liczy z niego obroty żyroskopów), `deicer_psi`.
 - Kokpit: POMPA HYD, POMPA RĘCZ. (przycisk), PODCIŚN. 2/3, ODLADZ.
 - Wyniki testów: pompa włącza się przy 600 psi, wyłącza przy 800; bez pompy 4 pełne hamowania; osłony zamykają się w ok. 11 s, a bez płynu stoją; ssanie 4,3 inHg, po zatrzymaniu silnika 2 zero, po przełączeniu na pompę 3 znowu 4,3; 2 min oblodzenia = 4 mm lodu i ok. 1000 N oporu, cykl odladzaczy zostawia 0,3 mm.
 - Wydajność: instalacje razem ok. 0,25 ms na samolot na krok (budżet 0,3 ms).
 - HIST-TODO: ciśnienia i wydatki wg AN 01-20EF-1, czy osłony F są hydrauliczne, awaryjny układ hamulców, które silniki mają pompy podciśnienia, cykl rozdzielacza, odladzanie śmigieł alkoholem.
+
+### S6 — tlen ([systems/TLEN.md](systems/TLEN.md), `tests/unit/systems/test_b17_oxygen.gd`)
+
+- Sieć `oxy` (2 Hz, tlen): zawór napełniania, 4 niezależne grupy butli (nos, kabina pilotów, przedział radiowy, kadłub tylny) za zaworami zwrotnymi, przewód do regulatora każdego z 10 stanowisk.
+- `CrewOxygen` (`sim/crew/crew_oxygen.gd`): oddech (wentylacja z wysiłku), regulator na żądanie z AUTO-MIX i EMERGENCY albo ciągłego przepływu (A-8B), tlen we wdechu → pęcherzyki → SpO2 (krzywa dysocjacji, bezwładność), upośledzenie, utrata przytomności, uszkodzenie mózgu i śmierć, zamarzanie maski i jej kruszenie, butla przenośna A-4.
+- `OxygenCoupling` (`FlightModel.oxygen`): pobór z oddechu jako pobór węzła przewodu, ciśnienie przewodu do regulatora; `oxy/<st>/mask|automix|emergency|refill`; wartości `oxy_psi/<st>`, `oxy_flow/<st>`, `spo2/<st>`. Kokpit i nawigator czytają swoje stanowiska.
+- Wyniki testów: bez tlenu 25 000 ft ok. 3 min (z wysiłkiem ok. 1 min), 35 000 ft ok. 50 s; 10 osób na 25 000 ft ok. 13 L/min, zapas ok. 7,5 h; przestrzał grupy tylnej nie rusza pozostałych; maska zamarza po ok. 30 min przy −40 °C; butla przenośna ok. 7 min przy wysiłku.
+- Do zrobienia później: wysiłek i zajętość stanowisk z gry (S8 / postacie), tlen wzbogacający pożar (S7), „oxygen check” przez interkom (S8).
+- Wydajność: żeby zmieścić tlen w budżecie 0,3 ms, wolne instalacje liczą się rzadziej (tlen 2 Hz, podciśnienie 5 Hz, hydraulika 10 Hz), a czujniki 30 Hz (wskazówki i tak mają bezwładność). Dziś ok. 0,27 ms na samolot. Przy S7 trzeba będzie przyspieszyć sam solver (np. stały wzór macierzy zamiast budowania co krok).
+- HIST-TODO: liczba i pojemność butli, przypisanie grup, typy regulatorów w F.

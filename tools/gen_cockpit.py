@@ -125,11 +125,11 @@ G("volts", "VOLTS", "volts", 0.165, 1.245, 0.045, lo=0, hi=40, labels=(0, 20, 40
 # powietrza gaźnika (pilot) i ciśnienie hamulców (drugi pilot).
 # HIST-TODO: dokładny układ paneli bocznych wg AN 01-20EF-1 (B-17F).
 SIDE_X, SIDE_Y, SIDE_R = 1.241, 1.151, 0.0437
-for sx, side, third in [(-1, "l", ("carb", "CARB °C", "carb_air_c", dict(lo=-50, hi=150, labels=(-50, 0, 50, 100, 150), red=38))),
-                        (1, "r", ("brake", "BRAKE PSI", "hyd_psi", dict(lo=0, hi=1200, labels=(0, 400, 800, 1200))))]:
+for sx, side, st, third in [(-1, "l", "pilot", ("carb", "CARB °C", "carb_air_c", dict(lo=-50, hi=150, labels=(-50, 0, 50, 100, 150), red=38))),
+                        (1, "r", "copilot", ("brake", "BRAKE PSI", "hyd_psi", dict(lo=0, hi=1200, labels=(0, 400, 800, 1200))))]:
     face = dict(mz=0.0, facing=(-sx, 0, 0))
-    for name, title, src, z, kw in [(f"oxy_psi_{side}", "OXYGEN PSI", "oxygen_psi", -0.115, dict(lo=0, hi=500, labels=(0, 100, 200, 300, 400, 500), red=450)),
-                                    (f"oxy_flow_{side}", "FLOW", "oxy_flow", 0.067, dict(lo=0, hi=1, a0=-40, a1=40)),
+    for name, title, src, z, kw in [(f"oxy_psi_{side}", "OXYGEN PSI", "oxy_psi/" + st, -0.115, dict(lo=0, hi=500, labels=(0, 100, 200, 300, 400, 500), red=450)),
+                                    (f"oxy_flow_{side}", "FLOW", "oxy_flow/" + st, 0.067, dict(lo=0, hi=1, a0=-40, a1=40)),
                                     (third[0] + "_" + side, third[1], third[2], 0.249, third[3])]:
         mx, my, mz = M(sx * SIDE_X, SIDE_Y, z)
         inst(name, title, src, mx, my, r=round(SIDE_R * MS * 0.97, 4), z=mz, facing=(-sx, 0, 0), **kw)
@@ -200,8 +200,8 @@ NAV("nav_adf", "RADIO COMP", "adf_rel_deg", 552, 529, 98, lo=-180, hi=180, a0=-1
 NAV("nav_clock", "CLOCK", "clock_h", 215, 832, 104, style=WRAP, per_rev=(1, 12), texts=("12",) + tuple(str(h) for h in range(1, 12)))
 NAV("nav_fat", "AIR °C", "fat_c", 920, 874, 110, lo=-60, hi=40, a0=-135, a1=135, labels=(-60, -20, 20))
 NAV("nav_suction", "SUCTION", "suction_inhg", 1274, 874, 110, lo=0, hi=10, labels=(0, 5, 10), red=5.5)
-NAV("nav_o2_psi", "O2 PSI", "oxygen_psi", 276, 230, 140, panel="R", lo=0, hi=500, labels=(0, 200, 400))
-NAV("nav_o2_flow", "O2 FLOW", "o2_flow_lamp", 511, 230, 24, panel="R", style=LAMP, color=(1.0, 0.85, 0.3))
+NAV("nav_o2_psi", "O2 PSI", "oxy_psi/navigator", 276, 230, 140, panel="R", lo=0, hi=500, labels=(0, 200, 400))
+NAV("nav_o2_flow", "O2 FLOW", "oxy_flow/navigator", 511, 230, 24, panel="R", style=LAMP, color=(1.0, 0.85, 0.3))
 # Kompas magnetyczny: przyrząd na lewej burcie nad stołem nawigatora
 # (R35_Nose_27_Port_Wall_Gauge, szkło w x -0.675), tarcza tuż przed szkłem.
 NAV_MAG = (-0.665, 0.54, -4.045)

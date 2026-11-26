@@ -496,7 +496,7 @@ VAC_LABELS = {
 }
 
 
-def _flow(net, labels, link_text, extra=()):
+def _flow(net, labels, link_text, extra=(), tanks=(), uses=("brake", "boots")):
     nodes, links = F(net, "nodes"), F(net, "links")
     m = ["flowchart LR"]
     m.append("  classDef tank fill:#fde68a,stroke:#b45309,color:#111,stroke-width:2px")
@@ -511,9 +511,9 @@ def _flow(net, labels, link_text, extra=()):
             lab = lab % (F(n, "volume_l"), F(n, "precharge_kpa") / g.PSI)
         elif "%" in lab:
             lab = lab % F(n, "volume_l")
-        if k in (0, 2):
+        if k in (0, 2) or nid.startswith(tuple(tanks) or ("\0",)):
             m.append('  %s[("%s")]:::tank' % (nid, lab))
-        elif nid.startswith("brake") or nid.startswith("boots"):
+        elif nid.startswith(tuple(uses)):
             m.append('  %s(["%s"]):::use' % (nid, lab))
         else:
             m.append('  %s["%s"]:::line' % (nid, lab))
@@ -659,11 +659,77 @@ def hydraulics_md():
     ]), mh + "\n%%SPLIT%%\n" + mv
 
 
+O2_GROUP_NAMES = {"nose": "nos", "cockpit": "kabina pilotów", "radio": "przedział radiowy", "aft": "kadłub tylny"}
+
+
+def oxygen_md():
+    net = g.oxygen()
+    labels = {"filler": "Zawór napełniania<br/>(z ziemi)"}
+    for gname, _, _ in g.O2_GROUPS:
+        n = sum(1 for st in g.STATIONS if st[1] == gname)
+        labels["cylinders_" + gname] = "Butle: %s<br/>%.0f L, %.0f psi" % (O2_GROUP_NAMES[gname], g.O2_L_PER_STATION * n,
+                                                                         g.O2_PSI_FULL)
+    for st, _, _, _ in g.STATIONS:
+        labels["line_" + st] = "Regulator: %s" % STATION[st]
+
+    def ol(lid, l):
+        return "zwrotny" if lid.startswith("fill_") else ""
+    m = _flow(net, labels, ol, tanks=("cylinders",), uses=("line_",))
+    return "\n".join([
+        "# Instalacja tlenowa B-17F",
+        "",
+        "> Plik generowany przez `tools/gen_systems_docs.py` z tych samych danych co symulacja",
+        "> (`tools/gen_systems_data.py`). Nie edytuj ręcznie. Liczby to `HIST-TODO` wg AN 01-20EF-1.",
+        "",
+        "## Schemat",
+        "",
+        "Żółte: grupy butli niskociśnieniowych (ok. 400 psi). Zielone: regulatory na stanowiskach.",
+        "Szare: zawór napełniania. Linia przerywana: zawory zwrotne od wspólnego zaworu napełniania.",
+        "",
+        "```mermaid",
+        m,
+        "```",
+        "",
+        "## Jak to działa",
+        "",
+        "1. **Niezależne grupy**: każda grupa butli zasila swoje stanowiska. Zawory zwrotne łączą je",
+        "   tylko z zaworem napełniania, więc przestrzał jednej grupy nie opróżnia pozostałych.",
+        "   W teście dziura 30 mm² w butlach kadłuba tylnego opróżnia je w ok. 24 s, strzelec ogonowy",
+        "   traci przytomność po kilku minutach, a pilot dalej ma 405 psi.",
+        "2. **Regulator na żądanie (A-12/A-14)** daje tlen tylko przy wdechu. AUTO-MIX dodaje",
+        "   powietrze, tym mniej, im wyżej (na 25 000 ft ok. połowa wdechu to tlen); wyłączony daje",
+        "   100% tlenu i zużywa ok. 2,3 razy więcej. EMERGENCY: lekkie nadciśnienie w masce.",
+        "3. **Ciągły przepływ (A-8B)**: przepływ ustawia się gałką wysokości i płynie także między",
+        "   wdechami. W spoczynku marnuje tlen (3,0 zamiast 1,3 L/min na 25 000 ft), przy wysiłku",
+        "   nie nadąża za oddechem.",
+        "4. **Oddech**: wentylacja rośnie z wysiłkiem (8 -> 30 L/min). 10 osób w spoczynku na",
+        "   25 000 ft zużywa ok. 13 L/min tlenu, co daje zapas na ok. 7,5 h.",
+        "5. **Niedotlenienie**: tlen we wdechu -> tlen w pęcherzykach -> wysycenie krwi (SpO2)",
+        "   z bezwładnością. Poniżej 90% postać jest upośledzona, poniżej 70% traci przytomność,",
+        "   po kilku minutach poniżej 55% umiera. Bez tlenu: 25 000 ft ok. 3 min (z wysiłkiem",
+        "   ok. 1 min), 35 000 ft ok. 50 s. Na 10 000 ft SpO2 ok. 94%.",
+        "6. **Zamarzanie maski**: wilgoć oddechu zamarza poniżej ok. −20 °C; przy −40 °C po ok.",
+        "   pół godzinie lód dławi przepływ. Zgniecenie maski dłonią kruszy lód.",
+        "7. **Butla przenośna A-4** przy chodzeniu po samolocie: przy wysiłku na 25 000 ft",
+        "   starcza na ok. 7 min. Napełnia się z gniazda dowolnego stanowiska.",
+        "",
+        "## Wskaźniki i sterowanie",
+        "",
+        "| Wartość | Skąd |",
+        "|---|---|",
+        "| OXYGEN PSI (piloci), O2 PSI (nawigator), `oxy_psi/<stanowisko>` | przewód stanowiska |",
+        "| FLOW / O2 FLOW, `oxy_flow/<stanowisko>` | mrugacz regulatora (wdech) |",
+        "| `spo2/<stanowisko>` | wysycenie krwi członka załogi |",
+        "| `oxy/<st>/mask`, `automix`, `emergency`, `refill` | maska, AUTO-MIX, EMERGENCY, napełnianie butli |",
+        "",
+    ]), m
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     out = {}
     for name, fn in (("ELEKTRYKA.md", electrical_md), ("PALIWO.md", fuel_md), ("OLEJ.md", oil_md),
-                     ("HYDRAULIKA.md", hydraulics_md)):
+                     ("HYDRAULIKA.md", hydraulics_md), ("TLEN.md", oxygen_md)):
         text, mer = fn()
         out[name] = mer
         with open(os.path.join(OUT_DIR, name), "w") as f:

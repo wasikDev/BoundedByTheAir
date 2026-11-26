@@ -11,3 +11,4 @@ reports/*
 addons/gdUnit4/.gdunit*
 .gdunit/
 build/
+__pycache__/

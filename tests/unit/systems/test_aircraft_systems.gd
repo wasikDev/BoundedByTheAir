@@ -136,7 +136,7 @@ func test_fault_injection_by_path() -> void:
 	assert_str(sys.debug_dump()).contains("[LEAK]")
 
 
-## Czujniki liczą się z częstotliwością 60 Hz: dwa kroki 120 Hz.
+## Czujniki liczą się z częstotliwością 30 Hz: cztery kroki 120 Hz.
 static func _sensor_tick(sys: AircraftSystems) -> void:
-	sys.step(DT)
-	sys.step(DT)
+	for i: int in 4:
+		sys.step(DT)

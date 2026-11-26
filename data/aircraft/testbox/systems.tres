@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SystemsData" load_steps=317 format=3]
+[gd_resource type="Resource" script_class="SystemsData" load_steps=357 format=3]
 
 [ext_resource type="Script" path="res://data/schema/systems/systems_data.gd" id="SystemsData"]
 [ext_resource type="Script" path="res://data/schema/systems/fluid_network_data.gd" id="FluidNetworkData"]
@@ -2673,7 +2673,7 @@ script = ExtResource("FluidNetworkData")
 id = &"hyd"
 fluid = 2
 density_kg_l = 0.85
-rate_hz = 20
+rate_hz = 10
 nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_231"), SubResource("FluidNodeData_232"), SubResource("FluidNodeData_233"), SubResource("FluidNodeData_234"), SubResource("FluidNodeData_235"), SubResource("FluidNodeData_236"), SubResource("FluidNodeData_237"), SubResource("FluidNodeData_238")])
 links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_239"), SubResource("FluidLinkData_240"), SubResource("FluidLinkData_241"), SubResource("FluidLinkData_242"), SubResource("FluidLinkData_243"), SubResource("FluidLinkData_244"), SubResource("FluidLinkData_245"), SubResource("FluidLinkData_246"), SubResource("FluidLinkData_247"), SubResource("FluidLinkData_248"), SubResource("FluidLinkData_249"), SubResource("FluidLinkData_250"), SubResource("FluidLinkData_251"), SubResource("FluidLinkData_252"), SubResource("FluidLinkData_253")])
 source = "Instalacja hydrauliczna B-17F: pompa elektryczna z wyłącznikiem ciśnieniowym, pompa ręczna, akumulator, hamulce kół głównych, siłowniki osłon silników (tools/gen_systems_data.py)."
@@ -2991,48 +2991,338 @@ script = ExtResource("FluidNetworkData")
 id = &"vac"
 fluid = 4
 density_kg_l = 0.001225
-rate_hz = 10
+rate_hz = 5
 nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_255"), SubResource("FluidNodeData_256"), SubResource("FluidNodeData_257"), SubResource("FluidNodeData_258"), SubResource("FluidNodeData_259"), SubResource("FluidNodeData_260"), SubResource("FluidNodeData_261"), SubResource("FluidNodeData_262"), SubResource("FluidNodeData_263"), SubResource("FluidNodeData_264")])
 links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_265"), SubResource("FluidLinkData_266"), SubResource("FluidLinkData_267"), SubResource("FluidLinkData_268"), SubResource("FluidLinkData_269"), SubResource("FluidLinkData_270"), SubResource("FluidLinkData_271"), SubResource("FluidLinkData_272"), SubResource("FluidLinkData_273"), SubResource("FluidLinkData_274"), SubResource("FluidLinkData_275"), SubResource("FluidLinkData_276"), SubResource("FluidLinkData_277"), SubResource("FluidLinkData_278"), SubResource("FluidLinkData_279"), SubResource("FluidLinkData_280"), SubResource("FluidLinkData_281"), SubResource("FluidLinkData_282")])
 source = "Instalacja podciśnienia i odladzania B-17F: pompy na silnikach 2 i 3, zawór wyboru, żyroskopy, gumowe odladzacze z rozdzielaczem (tools/gen_systems_data.py)."
 hist_todo = PackedStringArray("Które silniki napędzają pompy podciśnienia i jak działa zawór wyboru", "Które żyroskopy są pneumatyczne (horyzont, kurs, zakrętomierz)", "Cykl rozdzielacza odladzaczy i ciśnienie pompowania", "Odladzanie śmigieł alkoholem w B-17F")
 
-[sub_resource type="Resource" id="SensorData_284"]
+[sub_resource type="Resource" id="FluidNodeData_284"]
+script = ExtResource("FluidNodeData")
+id = &"filler"
+kind = 3
+volume_l = 0.2
+position = Vector3(0.9, -0.9, 0.5)
+zone = &"bomb_bay"
+initial_fill = 1
+
+[sub_resource type="Resource" id="FluidNodeData_285"]
+script = ExtResource("FluidNodeData")
+id = &"cylinders_nose"
+kind = 3
+volume_l = 40
+position = Vector3(-0.6, -0.6, -5.6)
+zone = &"nose"
+initial_fill = 28.2184
+
+[sub_resource type="Resource" id="FluidNodeData_286"]
+script = ExtResource("FluidNodeData")
+id = &"cylinders_cockpit"
+kind = 3
+volume_l = 60
+position = Vector3(0.7, -0.7, -3.8)
+zone = &"cockpit"
+initial_fill = 28.2184
+
+[sub_resource type="Resource" id="FluidNodeData_287"]
+script = ExtResource("FluidNodeData")
+id = &"cylinders_radio"
+kind = 3
+volume_l = 40
+position = Vector3(-0.7, -0.2, 3.6)
+zone = &"radio_room"
+initial_fill = 28.2184
+
+[sub_resource type="Resource" id="FluidNodeData_288"]
+script = ExtResource("FluidNodeData")
+id = &"cylinders_aft"
+kind = 3
+volume_l = 60
+position = Vector3(0.7, -0.4, 8.6)
+zone = &"waist"
+initial_fill = 28.2184
+
+[sub_resource type="Resource" id="FluidNodeData_289"]
+script = ExtResource("FluidNodeData")
+id = &"line_bombardier"
+kind = 3
+volume_l = 0.5
+position = Vector3(0, -0.4, -6)
+zone = &"nose"
+initial_fill = 28.2184
+
+[sub_resource type="Resource" id="FluidNodeData_290"]
+script = ExtResource("FluidNodeData")
+id = &"line_navigator"
+kind = 3
+volume_l = 0.5
+position = Vector3(0.5, -0.4, -5.3)
+zone = &"nose"
+initial_fill = 28.2184
+
+[sub_resource type="Resource" id="FluidNodeData_291"]
+script = ExtResource("FluidNodeData")
+id = &"line_pilot"
+kind = 3
+volume_l = 0.5
+position = Vector3(-0.45, -0.35, -4.7)
+zone = &"cockpit"
+initial_fill = 28.2184
+
+[sub_resource type="Resource" id="FluidNodeData_292"]
+script = ExtResource("FluidNodeData")
+id = &"line_copilot"
+kind = 3
+volume_l = 0.5
+position = Vector3(0.45, -0.35, -4.7)
+zone = &"cockpit"
+initial_fill = 28.2184
+
+[sub_resource type="Resource" id="FluidNodeData_293"]
+script = ExtResource("FluidNodeData")
+id = &"line_engineer"
+kind = 3
+volume_l = 0.5
+position = Vector3(0, 0, -3.4)
+zone = &"cockpit"
+initial_fill = 28.2184
+
+[sub_resource type="Resource" id="FluidNodeData_294"]
+script = ExtResource("FluidNodeData")
+id = &"line_radio"
+kind = 3
+volume_l = 0.5
+position = Vector3(0.4, -0.4, 3.2)
+zone = &"radio_room"
+initial_fill = 28.2184
+
+[sub_resource type="Resource" id="FluidNodeData_295"]
+script = ExtResource("FluidNodeData")
+id = &"line_ball"
+kind = 3
+volume_l = 0.5
+position = Vector3(0, -1.4, 5.8)
+zone = &"ball_turret"
+initial_fill = 28.2184
+
+[sub_resource type="Resource" id="FluidNodeData_296"]
+script = ExtResource("FluidNodeData")
+id = &"line_waist_L"
+kind = 3
+volume_l = 0.5
+position = Vector3(-0.6, -0.4, 7.4)
+zone = &"waist"
+initial_fill = 28.2184
+
+[sub_resource type="Resource" id="FluidNodeData_297"]
+script = ExtResource("FluidNodeData")
+id = &"line_waist_R"
+kind = 3
+volume_l = 0.5
+position = Vector3(0.6, -0.4, 7.9)
+zone = &"waist"
+initial_fill = 28.2184
+
+[sub_resource type="Resource" id="FluidNodeData_298"]
+script = ExtResource("FluidNodeData")
+id = &"line_tail"
+kind = 3
+volume_l = 0.5
+position = Vector3(0, -0.2, 14.8)
+zone = &"tail"
+initial_fill = 28.2184
+
+[sub_resource type="Resource" id="FluidLinkData_299"]
+script = ExtResource("FluidLinkData")
+id = &"fill_nose"
+kind = 2
+from = &"filler"
+to = &"cylinders_nose"
+conductance = 0.5
+position = Vector3(-0.6, -0.6, -5.6)
+zone = &"nose"
+cracking_kpa = 5
+
+[sub_resource type="Resource" id="FluidLinkData_300"]
+script = ExtResource("FluidLinkData")
+id = &"fill_cockpit"
+kind = 2
+from = &"filler"
+to = &"cylinders_cockpit"
+conductance = 0.5
+position = Vector3(0.7, -0.7, -3.8)
+zone = &"cockpit"
+cracking_kpa = 5
+
+[sub_resource type="Resource" id="FluidLinkData_301"]
+script = ExtResource("FluidLinkData")
+id = &"fill_radio"
+kind = 2
+from = &"filler"
+to = &"cylinders_radio"
+conductance = 0.5
+position = Vector3(-0.7, -0.2, 3.6)
+zone = &"radio_room"
+cracking_kpa = 5
+
+[sub_resource type="Resource" id="FluidLinkData_302"]
+script = ExtResource("FluidLinkData")
+id = &"fill_aft"
+kind = 2
+from = &"filler"
+to = &"cylinders_aft"
+conductance = 0.5
+position = Vector3(0.7, -0.4, 8.6)
+zone = &"waist"
+cracking_kpa = 5
+
+[sub_resource type="Resource" id="FluidLinkData_303"]
+script = ExtResource("FluidLinkData")
+id = &"feed_bombardier"
+kind = 0
+from = &"cylinders_nose"
+to = &"line_bombardier"
+conductance = 0.6
+position = Vector3(0, -0.4, -6)
+zone = &"nose"
+
+[sub_resource type="Resource" id="FluidLinkData_304"]
+script = ExtResource("FluidLinkData")
+id = &"feed_navigator"
+kind = 0
+from = &"cylinders_nose"
+to = &"line_navigator"
+conductance = 0.6
+position = Vector3(0.5, -0.4, -5.3)
+zone = &"nose"
+
+[sub_resource type="Resource" id="FluidLinkData_305"]
+script = ExtResource("FluidLinkData")
+id = &"feed_pilot"
+kind = 0
+from = &"cylinders_cockpit"
+to = &"line_pilot"
+conductance = 0.6
+position = Vector3(-0.45, -0.35, -4.7)
+zone = &"cockpit"
+
+[sub_resource type="Resource" id="FluidLinkData_306"]
+script = ExtResource("FluidLinkData")
+id = &"feed_copilot"
+kind = 0
+from = &"cylinders_cockpit"
+to = &"line_copilot"
+conductance = 0.6
+position = Vector3(0.45, -0.35, -4.7)
+zone = &"cockpit"
+
+[sub_resource type="Resource" id="FluidLinkData_307"]
+script = ExtResource("FluidLinkData")
+id = &"feed_engineer"
+kind = 0
+from = &"cylinders_cockpit"
+to = &"line_engineer"
+conductance = 0.6
+position = Vector3(0, 0, -3.4)
+zone = &"cockpit"
+
+[sub_resource type="Resource" id="FluidLinkData_308"]
+script = ExtResource("FluidLinkData")
+id = &"feed_radio"
+kind = 0
+from = &"cylinders_radio"
+to = &"line_radio"
+conductance = 0.6
+position = Vector3(0.4, -0.4, 3.2)
+zone = &"radio_room"
+
+[sub_resource type="Resource" id="FluidLinkData_309"]
+script = ExtResource("FluidLinkData")
+id = &"feed_ball"
+kind = 0
+from = &"cylinders_radio"
+to = &"line_ball"
+conductance = 0.6
+position = Vector3(0, -1.4, 5.8)
+zone = &"ball_turret"
+
+[sub_resource type="Resource" id="FluidLinkData_310"]
+script = ExtResource("FluidLinkData")
+id = &"feed_waist_L"
+kind = 0
+from = &"cylinders_aft"
+to = &"line_waist_L"
+conductance = 0.6
+position = Vector3(-0.6, -0.4, 7.4)
+zone = &"waist"
+
+[sub_resource type="Resource" id="FluidLinkData_311"]
+script = ExtResource("FluidLinkData")
+id = &"feed_waist_R"
+kind = 0
+from = &"cylinders_aft"
+to = &"line_waist_R"
+conductance = 0.6
+position = Vector3(0.6, -0.4, 7.9)
+zone = &"waist"
+
+[sub_resource type="Resource" id="FluidLinkData_312"]
+script = ExtResource("FluidLinkData")
+id = &"feed_tail"
+kind = 0
+from = &"cylinders_aft"
+to = &"line_tail"
+conductance = 0.6
+position = Vector3(0, -0.2, 14.8)
+zone = &"tail"
+
+[sub_resource type="Resource" id="FluidNetworkData_313"]
+script = ExtResource("FluidNetworkData")
+id = &"oxy"
+fluid = 3
+density_kg_l = 0.001429
+rate_hz = 2
+nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_284"), SubResource("FluidNodeData_285"), SubResource("FluidNodeData_286"), SubResource("FluidNodeData_287"), SubResource("FluidNodeData_288"), SubResource("FluidNodeData_289"), SubResource("FluidNodeData_290"), SubResource("FluidNodeData_291"), SubResource("FluidNodeData_292"), SubResource("FluidNodeData_293"), SubResource("FluidNodeData_294"), SubResource("FluidNodeData_295"), SubResource("FluidNodeData_296"), SubResource("FluidNodeData_297"), SubResource("FluidNodeData_298")])
+links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_299"), SubResource("FluidLinkData_300"), SubResource("FluidLinkData_301"), SubResource("FluidLinkData_302"), SubResource("FluidLinkData_303"), SubResource("FluidLinkData_304"), SubResource("FluidLinkData_305"), SubResource("FluidLinkData_306"), SubResource("FluidLinkData_307"), SubResource("FluidLinkData_308"), SubResource("FluidLinkData_309"), SubResource("FluidLinkData_310"), SubResource("FluidLinkData_311"), SubResource("FluidLinkData_312")])
+source = "Instalacja tlenowa niskociśnieniowa B-17F: grupy butli z zaworami zwrotnymi, zawór napełniania, przewody do regulatorów stanowisk (tools/gen_systems_data.py)."
+hist_todo = PackedStringArray("Liczba i pojemność butli G-1/F-2, przypisanie grup do stanowisk w B-17F", "Typ regulatorów (A-8B ciągły przepływ, A-12, A-14) w okresie misji", "Położenie butli, zaworu napełniania i przewodów")
+
+[sub_resource type="Resource" id="SensorData_314"]
 script = ExtResource("SensorData")
 key = &"volts"
 element = &"elec/main"
 quantity = 4
 tau_s = 0.4
 
-[sub_resource type="Resource" id="SensorData_285"]
+[sub_resource type="Resource" id="SensorData_315"]
 script = ExtResource("SensorData")
 key = &"amps/gen_1"
 element = &"elec/gen_1"
 quantity = 5
 tau_s = 0.4
 
-[sub_resource type="Resource" id="SensorData_286"]
+[sub_resource type="Resource" id="SensorData_316"]
 script = ExtResource("SensorData")
 key = &"amps/gen_2"
 element = &"elec/gen_2"
 quantity = 5
 tau_s = 0.4
 
-[sub_resource type="Resource" id="SensorData_287"]
+[sub_resource type="Resource" id="SensorData_317"]
 script = ExtResource("SensorData")
 key = &"amps/gen_3"
 element = &"elec/gen_3"
 quantity = 5
 tau_s = 0.4
 
-[sub_resource type="Resource" id="SensorData_288"]
+[sub_resource type="Resource" id="SensorData_318"]
 script = ExtResource("SensorData")
 key = &"amps/gen_4"
 element = &"elec/gen_4"
 quantity = 5
 tau_s = 0.4
 
-[sub_resource type="Resource" id="SensorData_289"]
+[sub_resource type="Resource" id="SensorData_319"]
 script = ExtResource("SensorData")
 key = &"fuel_psi/0"
 element = &"fuel/carb_1"
@@ -3040,7 +3330,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.3
 
-[sub_resource type="Resource" id="SensorData_290"]
+[sub_resource type="Resource" id="SensorData_320"]
 script = ExtResource("SensorData")
 key = &"fuel_psi/1"
 element = &"fuel/carb_2"
@@ -3048,7 +3338,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.3
 
-[sub_resource type="Resource" id="SensorData_291"]
+[sub_resource type="Resource" id="SensorData_321"]
 script = ExtResource("SensorData")
 key = &"fuel_psi/2"
 element = &"fuel/carb_3"
@@ -3056,7 +3346,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.3
 
-[sub_resource type="Resource" id="SensorData_292"]
+[sub_resource type="Resource" id="SensorData_322"]
 script = ExtResource("SensorData")
 key = &"fuel_psi/3"
 element = &"fuel/carb_4"
@@ -3064,7 +3354,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.3
 
-[sub_resource type="Resource" id="SensorData_293"]
+[sub_resource type="Resource" id="SensorData_323"]
 script = ExtResource("SensorData")
 key = &"oil_psi/0"
 element = &"oil_1/gallery"
@@ -3072,7 +3362,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.3
 
-[sub_resource type="Resource" id="SensorData_294"]
+[sub_resource type="Resource" id="SensorData_324"]
 script = ExtResource("SensorData")
 key = &"oil_qty_gal/0"
 element = &"oil_1/tank"
@@ -3080,7 +3370,7 @@ quantity = 1
 scale = 0.264172
 tau_s = 2
 
-[sub_resource type="Resource" id="SensorData_295"]
+[sub_resource type="Resource" id="SensorData_325"]
 script = ExtResource("SensorData")
 key = &"oil_psi/1"
 element = &"oil_2/gallery"
@@ -3088,7 +3378,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.3
 
-[sub_resource type="Resource" id="SensorData_296"]
+[sub_resource type="Resource" id="SensorData_326"]
 script = ExtResource("SensorData")
 key = &"oil_qty_gal/1"
 element = &"oil_2/tank"
@@ -3096,7 +3386,7 @@ quantity = 1
 scale = 0.264172
 tau_s = 2
 
-[sub_resource type="Resource" id="SensorData_297"]
+[sub_resource type="Resource" id="SensorData_327"]
 script = ExtResource("SensorData")
 key = &"oil_psi/2"
 element = &"oil_3/gallery"
@@ -3104,7 +3394,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.3
 
-[sub_resource type="Resource" id="SensorData_298"]
+[sub_resource type="Resource" id="SensorData_328"]
 script = ExtResource("SensorData")
 key = &"oil_qty_gal/2"
 element = &"oil_3/tank"
@@ -3112,7 +3402,7 @@ quantity = 1
 scale = 0.264172
 tau_s = 2
 
-[sub_resource type="Resource" id="SensorData_299"]
+[sub_resource type="Resource" id="SensorData_329"]
 script = ExtResource("SensorData")
 key = &"oil_psi/3"
 element = &"oil_4/gallery"
@@ -3120,7 +3410,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.3
 
-[sub_resource type="Resource" id="SensorData_300"]
+[sub_resource type="Resource" id="SensorData_330"]
 script = ExtResource("SensorData")
 key = &"oil_qty_gal/3"
 element = &"oil_4/tank"
@@ -3128,7 +3418,7 @@ quantity = 1
 scale = 0.264172
 tau_s = 2
 
-[sub_resource type="Resource" id="SensorData_301"]
+[sub_resource type="Resource" id="SensorData_331"]
 script = ExtResource("SensorData")
 key = &"hyd_psi"
 element = &"hyd/accumulator"
@@ -3136,7 +3426,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.5
 
-[sub_resource type="Resource" id="SensorData_302"]
+[sub_resource type="Resource" id="SensorData_332"]
 script = ExtResource("SensorData")
 key = &"suction_inhg"
 element = &"vac/manifold"
@@ -3144,7 +3434,7 @@ quantity = 0
 scale = -0.2953
 tau_s = 0.5
 
-[sub_resource type="Resource" id="SensorData_303"]
+[sub_resource type="Resource" id="SensorData_333"]
 script = ExtResource("SensorData")
 key = &"deicer_psi"
 element = &"vac/pressure"
@@ -3152,7 +3442,87 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.5
 
-[sub_resource type="Resource" id="SensorData_304"]
+[sub_resource type="Resource" id="SensorData_334"]
+script = ExtResource("SensorData")
+key = &"oxy_psi/bombardier"
+element = &"oxy/line_bombardier"
+quantity = 0
+scale = 0.145038
+tau_s = 1
+
+[sub_resource type="Resource" id="SensorData_335"]
+script = ExtResource("SensorData")
+key = &"oxy_psi/navigator"
+element = &"oxy/line_navigator"
+quantity = 0
+scale = 0.145038
+tau_s = 1
+
+[sub_resource type="Resource" id="SensorData_336"]
+script = ExtResource("SensorData")
+key = &"oxy_psi/pilot"
+element = &"oxy/line_pilot"
+quantity = 0
+scale = 0.145038
+tau_s = 1
+
+[sub_resource type="Resource" id="SensorData_337"]
+script = ExtResource("SensorData")
+key = &"oxy_psi/copilot"
+element = &"oxy/line_copilot"
+quantity = 0
+scale = 0.145038
+tau_s = 1
+
+[sub_resource type="Resource" id="SensorData_338"]
+script = ExtResource("SensorData")
+key = &"oxy_psi/engineer"
+element = &"oxy/line_engineer"
+quantity = 0
+scale = 0.145038
+tau_s = 1
+
+[sub_resource type="Resource" id="SensorData_339"]
+script = ExtResource("SensorData")
+key = &"oxy_psi/radio"
+element = &"oxy/line_radio"
+quantity = 0
+scale = 0.145038
+tau_s = 1
+
+[sub_resource type="Resource" id="SensorData_340"]
+script = ExtResource("SensorData")
+key = &"oxy_psi/ball"
+element = &"oxy/line_ball"
+quantity = 0
+scale = 0.145038
+tau_s = 1
+
+[sub_resource type="Resource" id="SensorData_341"]
+script = ExtResource("SensorData")
+key = &"oxy_psi/waist_L"
+element = &"oxy/line_waist_L"
+quantity = 0
+scale = 0.145038
+tau_s = 1
+
+[sub_resource type="Resource" id="SensorData_342"]
+script = ExtResource("SensorData")
+key = &"oxy_psi/waist_R"
+element = &"oxy/line_waist_R"
+quantity = 0
+scale = 0.145038
+tau_s = 1
+
+[sub_resource type="Resource" id="SensorData_343"]
+script = ExtResource("SensorData")
+key = &"oxy_psi/tail"
+element = &"oxy/line_tail"
+quantity = 0
+scale = 0.145038
+tau_s = 1
+
+[sub_resource type="Resource" id="SensorData_344"]
 script = ExtResource("SensorData")
 key = &"fuel_qty_gal"
 element = &"fuel/main_1"
@@ -3166,8 +3536,8 @@ select_control = &"fuel/gauge_select"
 [resource]
 script = ExtResource("SystemsData")
 dc_networks = Array[ExtResource("DcNetworkData")]([SubResource("DcNetworkData_112")])
-fluid_networks = Array[ExtResource("FluidNetworkData")]([SubResource("FluidNetworkData_162"), SubResource("FluidNetworkData_179"), SubResource("FluidNetworkData_196"), SubResource("FluidNetworkData_213"), SubResource("FluidNetworkData_230"), SubResource("FluidNetworkData_254"), SubResource("FluidNetworkData_283")])
-sensors = Array[ExtResource("SensorData")]([SubResource("SensorData_284"), SubResource("SensorData_285"), SubResource("SensorData_286"), SubResource("SensorData_287"), SubResource("SensorData_288"), SubResource("SensorData_289"), SubResource("SensorData_290"), SubResource("SensorData_291"), SubResource("SensorData_292"), SubResource("SensorData_293"), SubResource("SensorData_294"), SubResource("SensorData_295"), SubResource("SensorData_296"), SubResource("SensorData_297"), SubResource("SensorData_298"), SubResource("SensorData_299"), SubResource("SensorData_300"), SubResource("SensorData_301"), SubResource("SensorData_302"), SubResource("SensorData_303"), SubResource("SensorData_304")])
+fluid_networks = Array[ExtResource("FluidNetworkData")]([SubResource("FluidNetworkData_162"), SubResource("FluidNetworkData_179"), SubResource("FluidNetworkData_196"), SubResource("FluidNetworkData_213"), SubResource("FluidNetworkData_230"), SubResource("FluidNetworkData_254"), SubResource("FluidNetworkData_283"), SubResource("FluidNetworkData_313")])
+sensors = Array[ExtResource("SensorData")]([SubResource("SensorData_314"), SubResource("SensorData_315"), SubResource("SensorData_316"), SubResource("SensorData_317"), SubResource("SensorData_318"), SubResource("SensorData_319"), SubResource("SensorData_320"), SubResource("SensorData_321"), SubResource("SensorData_322"), SubResource("SensorData_323"), SubResource("SensorData_324"), SubResource("SensorData_325"), SubResource("SensorData_326"), SubResource("SensorData_327"), SubResource("SensorData_328"), SubResource("SensorData_329"), SubResource("SensorData_330"), SubResource("SensorData_331"), SubResource("SensorData_332"), SubResource("SensorData_333"), SubResource("SensorData_334"), SubResource("SensorData_335"), SubResource("SensorData_336"), SubResource("SensorData_337"), SubResource("SensorData_338"), SubResource("SensorData_339"), SubResource("SensorData_340"), SubResource("SensorData_341"), SubResource("SensorData_342"), SubResource("SensorData_343"), SubResource("SensorData_344")])
 control_defaults = {
 "elec/battery_L": 1,
 "elec/battery_R": 1,
@@ -3222,7 +3592,47 @@ control_defaults = {
 "hyd/brake_L": 0,
 "hyd/brake_R": 0,
 "vac/select": 0,
-"deice/on": 0
+"deice/on": 0,
+"oxy/bombardier/mask": 1,
+"oxy/bombardier/automix": 1,
+"oxy/bombardier/emergency": 0,
+"oxy/bombardier/refill": 0,
+"oxy/navigator/mask": 1,
+"oxy/navigator/automix": 1,
+"oxy/navigator/emergency": 0,
+"oxy/navigator/refill": 0,
+"oxy/pilot/mask": 1,
+"oxy/pilot/automix": 1,
+"oxy/pilot/emergency": 0,
+"oxy/pilot/refill": 0,
+"oxy/copilot/mask": 1,
+"oxy/copilot/automix": 1,
+"oxy/copilot/emergency": 0,
+"oxy/copilot/refill": 0,
+"oxy/engineer/mask": 1,
+"oxy/engineer/automix": 1,
+"oxy/engineer/emergency": 0,
+"oxy/engineer/refill": 0,
+"oxy/radio/mask": 1,
+"oxy/radio/automix": 1,
+"oxy/radio/emergency": 0,
+"oxy/radio/refill": 0,
+"oxy/ball/mask": 1,
+"oxy/ball/automix": 1,
+"oxy/ball/emergency": 0,
+"oxy/ball/refill": 0,
+"oxy/waist_L/mask": 1,
+"oxy/waist_L/automix": 1,
+"oxy/waist_L/emergency": 0,
+"oxy/waist_L/refill": 0,
+"oxy/waist_R/mask": 1,
+"oxy/waist_R/automix": 1,
+"oxy/waist_R/emergency": 0,
+"oxy/waist_R/refill": 0,
+"oxy/tail/mask": 1,
+"oxy/tail/automix": 1,
+"oxy/tail/emergency": 0,
+"oxy/tail/refill": 0
 }
 roles = {
 "gear_motor": "elec/gear_motor",
@@ -3264,6 +3674,17 @@ roles = {
 "vac_manifold": "vac/manifold",
 "boots/wing_L": "vac/boots_wing_L",
 "boots/wing_R": "vac/boots_wing_R",
-"boots/tail": "vac/boots_tail"
+"boots/tail": "vac/boots_tail",
+"oxy_station/bombardier": "oxy/line_bombardier",
+"oxy_station/navigator": "oxy/line_navigator",
+"oxy_station/pilot": "oxy/line_pilot",
+"oxy_station/copilot": "oxy/line_copilot",
+"oxy_station/engineer": "oxy/line_engineer",
+"oxy_station/radio": "oxy/line_radio",
+"oxy_station/ball": "oxy/line_ball",
+"oxy_station/waist_L": "oxy/line_waist_L",
+"oxy_station/waist_R": "oxy/line_waist_R",
+"oxy_station/tail": "oxy/line_tail",
+"oxy_filler": "oxy/filler"
 }
 source = "Instalacje pokładowe B-17F (docs/SYSTEMS.md), generowane przez tools/gen_systems_data.py."
