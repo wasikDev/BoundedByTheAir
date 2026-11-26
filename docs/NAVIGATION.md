@@ -7,9 +7,9 @@ Stanowisko nawigatora jako rola w grze: nawigator planuje trasę z odprawy tak,
 
 | Etap | Zakres | Stan |
 |---|---|---|
-| N1 | Misja z odprawy (`MissionData`), plan lotu (`FlightPlan`), żywa mapa na stole i dziennik nawigatora (`NavChart`) | ten PR |
-| N2 | Prawdziwy wiatr inny niż prognoza (`MissionData.true_wind_*` → `Atmosphere`), dryfomierz B-3 (`DriftMeter`) mierzy znos i prędkość względem ziemi, wiatr do dziennika (`FlightPlan.measured_winds`) | PR N2 |
-| N3 | Pozycja zliczeniowa (DR) na mapie vs pozycja prawdziwa, poprawki z obserwacji (wybrzeże, miasta, astrodome) | do zrobienia |
+| N1 | Misja z odprawy (`MissionData`), plan lotu (`FlightPlan`), żywa mapa na stole i dziennik nawigatora (`NavChart`) | PR #35 |
+| N2 | Prawdziwy wiatr inny niż prognoza (`MissionData.true_wind_*` → `Atmosphere`), dryfomierz B-3 (`DriftMeter`) mierzy znos i prędkość względem ziemi, wiatr do dziennika (`FlightPlan.measured_winds`) | PR #35 |
+| N3 | Pozycja zliczeniowa (`DeadReckoning`) na mapie vs pozycja prawdziwa, namiary z obserwacji, teren misji na ziemi (`MissionTerrain`, `MissionGround`) | PR #35 |
 | N4 | Prowadzenie: aktywny odcinek (`FlightPlan.active_leg`), kurs i czas do zwrotu dla pilota i autopilota | do zrobienia |
 | N5 | Cel misji: czas nad celem, kurs bombowy z IP, wynik misji; paliwo zamawiane przed startem | do zrobienia |
 | R | Radio: namiary radiokompasu, naprowadzanie na radiolatarnie z mapy (`MapFeatureData.Kind.BEACON`) | osobne zlecenie |
@@ -57,6 +57,26 @@ Stanowisko nawigatora jako rola w grze: nawigator planuje trasę z odprawy tak,
   pomiaru; dziennik oznacza go gwiazdką, mapa wypisuje pod prognozą.
 - Na paliwo w obie strony wiatr wpływa mało (tam z wiatrem, z powrotem pod
   wiatr), ale znos jest duży: bez pomiaru samolot zjeżdża z trasy (N3).
+
+## N3: pozycja zliczeniowa i teren
+
+- Teren misji (`MissionTerrain`) jest liczony raz z ziarna misji: linia
+  własnego wybrzeża i wybrzeża wroga (szum), rzeki, lasy, miasta i lotniska z
+  odprawy. Ta sama geometria rysuje się na arkuszu mapy i na ziemi w świecie
+  (`MissionGround` piecze ją do tekstury 4096 px, shader ziemi czyta ją po
+  współrzędnych świata w milach). Z samolotu widać więc to samo wybrzeże,
+  rzeki i miasta co na mapie, i z nich bierze się namiar.
+- Pozycja zliczeniowa (`DeadReckoning`) idzie 4 razy na sekundę z kursu
+  (FLUXGATE), TAS z IAS i wysokości oraz wiatru z dziennika (prognoza albo
+  zmierzony). Prawdziwy wiatr jest inny, więc DR odjeżdża od pozycji
+  prawdziwej: na domyślnym planie bez poprawek ok. 40 mi po dwóch godzinach.
+- Na mapie: przerywany ślad DR (punkt co 30 s), krzyżyk „DR hh:mm”, trójkąty
+  namiarów z godziną i ramka z odcinkiem, odejściem od trasy, odległością i
+  czasem do punktu oraz kursem (już z poprawką na wiatr).
+- Namiar: PPM na pustej mapie stawia pozycję w tym miejscu (nawigator
+  rozpoznał wybrzeże, miasto, rzekę). Od niego DR liczy dalej.
+- `FlightPlan.update_progress` przełącza aktywny odcinek, gdy DR jest 3 mi od
+  punktu albo go minął; `guidance()` daje dane do ramki i do N4.
 
 ## Rachunek
 

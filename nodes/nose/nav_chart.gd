@@ -3,7 +3,8 @@
 ## Obsługa celownikiem jak przyciski (na stojąco albo siedząc):
 ##   LPM na punkcie zwrotnym — chwyć i przesuń wzrokiem, LPM puszcza,
 ##   PPM na odcinku — nowy punkt zwrotny, PPM na punkcie zwrotnym — usuń,
-##   kółko na punkcie zwrotnym — wysokość ±1000 ft.
+##   kółko na punkcie zwrotnym — wysokość ±1000 ft,
+##   PPM na pustej mapie — namiar: samolot jest tutaj (pozycja zliczeniowa od nowa).
 ## Punkty z odprawy (baza, zbiórka, IP, cel, punkt zborny) są stałe.
 ## Układ samolotu: -Z do przodu, +X w prawo. Nawigator w R75 siedzi przed
 ## stołem twarzą do tyłu, więc górna krawędź arkusza (północ) jest od strony
@@ -27,6 +28,8 @@ const HIDDEN_PROPS: PackedStringArray = ["B17F_plotter", "R46_Cyrkiel", "R46_Lin
 enum Hit { NONE, MAP, WAYPOINT, LEG, LOG_ROW }
 
 var plan: FlightPlan
+## Pozycja zliczeniowa nawigatora (rysowana na mapie, namiar PPM).
+var dr: DeadReckoning
 var viewport: SubViewport
 var canvas: ChartCanvas
 var sheet: MeshInstance3D
@@ -204,6 +207,11 @@ func press_secondary() -> bool:
 			hit = Hit.MAP
 			hit_index = -1
 		return true
+	if hit == Hit.MAP and dr != null:
+		dr.fix(px_to_map(hover_px))
+		plan.update_progress(dr.position)
+		redraw()
+		return true
 	return hit != Hit.NONE
 
 
@@ -250,7 +258,13 @@ func hint_text() -> String:
 			for f: MapFeatureData in plan.mission.features:
 				if f.kind == MapFeatureData.Kind.FLAK and p.distance_to(f.position) < f.radius_mi:
 					return "Flak: %s" % f.title
-			return "Mapa: %s" % plan.mission.title
+			var t: String = "Mapa: %s" % plan.mission.title
+			for f2: MapFeatureData in plan.mission.features:
+				if f2.kind == MapFeatureData.Kind.TOWN and p.distance_to(f2.position) < 4.0:
+					t = "Mapa: %s" % f2.title
+			if dr != null:
+				t += "\nPPM: namiar — samolot jest tutaj"
+			return t
 	return ""
 
 
@@ -295,46 +309,19 @@ class ChartCanvas:
 		_build_terrain()
 
 	func _build_terrain() -> void:
-		var m: MissionData = chart.plan.mission
-		var noise: FastNoiseLite = FastNoiseLite.new()
-		noise.seed = m.terrain_seed
-		noise.frequency = 0.012
-		noise.fractal_octaves = 4
-		_coast_home = PackedVector2Array()
-		_coast_enemy = PackedVector2Array()
-		var n0: float = m.map_min.y - 5.0
-		var n1: float = m.map_max.y + 5.0
-		var steps: int = 260
-		for k: int in steps + 1:
-			var n: float = lerpf(n1, n0, float(k) / steps)
-			_coast_home.append(chart.map_to_px(Vector2(m.home_coast_mi + 22.0 * noise.get_noise_1d(n), n)))
-			_coast_enemy.append(chart.map_to_px(Vector2(m.enemy_coast_mi + 16.0 * sin(n / 47.0) + 20.0 * noise.get_noise_1d(n + 900.0), n)))
-		var rng: RandomNumberGenerator = RandomNumberGenerator.new()
-		rng.seed = m.terrain_seed
-		# Rzeki: od głębi lądu wroga ku morzu, meandry z szumu.
-		for r: int in 4:
-			var pts: PackedVector2Array = PackedVector2Array()
-			var p: Vector2 = Vector2(rng.randf_range(300.0, m.map_max.x), rng.randf_range(m.map_min.y + 20.0, m.map_max.y - 20.0))
-			var heading: float = rng.randf_range(250.0, 290.0)
-			while p.x > m.enemy_coast_mi + 10.0 and pts.size() < 200:
-				pts.append(chart.map_to_px(p))
-				heading += 18.0 * noise.get_noise_2d(p.x * 3.0, p.y * 3.0 + r * 100.0)
-				heading = clampf(heading, 220.0, 320.0)
-				p += NavMath.dir(heading) * 3.0
-			pts.append(chart.map_to_px(p))
-			_rivers.append(pts)
-		# Lasy: nieregularne plamy.
-		for f: int in 22:
-			var c: Vector2 = Vector2(rng.randf_range(m.map_min.x, m.map_max.x), rng.randf_range(m.map_min.y, m.map_max.y))
-			if c.x > m.home_coast_mi - 15.0 and c.x < m.enemy_coast_mi + 15.0:
-				continue
-			var poly: PackedVector2Array = PackedVector2Array()
-			var rad: float = rng.randf_range(5.0, 13.0)
-			for a: int in 14:
-				var ang: float = TAU * a / 14.0
-				var rr: float = rad * (0.7 + 0.5 * absf(noise.get_noise_2d(c.x + a * 13.0, c.y)))
-				poly.append(chart.map_to_px(c + Vector2(cos(ang), sin(ang)) * rr))
-			_forests.append(poly)
+		var t: MissionTerrain = MissionTerrain.of(chart.plan.mission)
+		_coast_home = _px_line(t.coast_home)
+		_coast_enemy = _px_line(t.coast_enemy)
+		for r: PackedVector2Array in t.rivers:
+			_rivers.append(_px_line(r))
+		for f: PackedVector2Array in t.forests:
+			_forests.append(_px_line(f))
+
+	func _px_line(pts: PackedVector2Array) -> PackedVector2Array:
+		var out: PackedVector2Array = PackedVector2Array()
+		for p: Vector2 in pts:
+			out.append(chart.map_to_px(p))
+		return out
 
 	func _draw() -> void:
 		var plan: FlightPlan = chart.plan
@@ -344,6 +331,7 @@ class ChartCanvas:
 		_draw_grid(w)
 		_draw_features(plan)
 		_draw_route(plan)
+		_draw_dr(plan)
 		_draw_legend(plan)
 		draw_rect(Rect2(4, 4, w - 8, MAP_H - 4), INK, false, 4.0)
 		_draw_log(plan)
@@ -472,6 +460,49 @@ class ChartCanvas:
 			draw_string(_font, p + Vector2(24, -14), name, HORIZONTAL_ALIGNMENT_LEFT, -1, 24, col2)
 			if w.altitude_ft > 0.0:
 				draw_string(_font, p + Vector2(24, 12), "%s ft" % NavChart._ft(w.altitude_ft), HORIZONTAL_ALIGNMENT_LEFT, -1, 20, col2)
+
+	## Pozycja zliczeniowa: ślad ołówkiem, namiary (trójkąty z godziną),
+	## bieżąca pozycja i ramka prowadzenia na aktywny odcinek.
+	func _draw_dr(plan: FlightPlan) -> void:
+		var dr: DeadReckoning = chart.dr
+		if dr == null:
+			return
+		var col: Color = Color(0.15, 0.3, 0.75)
+		var pts: PackedVector2Array = PackedVector2Array()
+		for p: Vector2 in dr.track:
+			pts.append(chart.map_to_px(p))
+		pts.append(chart.map_to_px(dr.position))
+		for k: int in pts.size() - 1:
+			if k % 2 == 0:
+				draw_line(pts[k], pts[k + 1], col, 3.0, true)
+		for f: Vector3 in dr.fixes:
+			var fp: Vector2 = chart.map_to_px(Vector2(f.x, f.y))
+			draw_polyline(PackedVector2Array([fp + Vector2(0, -14), fp + Vector2(12, 8), fp + Vector2(-12, 8), fp + Vector2(0, -14)]), col, 3.0)
+			draw_string(_font, fp + Vector2(14, 22), plan.clock(f.z / 60.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 18, col)
+		var c: Vector2 = chart.map_to_px(dr.position)
+		draw_arc(c, 14.0, 0.0, TAU, 24, col, 4.0)
+		draw_line(c + Vector2(-22, 0), c + Vector2(22, 0), col, 3.0)
+		draw_line(c + Vector2(0, -22), c + Vector2(0, 22), col, 3.0)
+		draw_string(_font, c + Vector2(18, -18), "DR " + plan.clock(dr.elapsed_s / 60.0), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, col)
+		# Ramka prowadzenia (prawy górny róg, pod różą).
+		var alt: float = plan.waypoints[plan.active_leg + 1].altitude_ft if plan.active_leg + 1 < plan.waypoints.size() else 0.0
+		var g: Dictionary = plan.guidance(dr.position, maxf(alt, 1000.0), plan.mission.cruise_ias_mph)
+		var box: Rect2 = Rect2(TEX.x - 600, MAP_H - 320, 580, 230)
+		draw_rect(box, Color(PAPER, 0.92))
+		draw_rect(box, col, false, 2.0)
+		var x: float = box.position.x + 16
+		var y: float = box.position.y + 36
+		var xtk: float = g["xtk_mi"]
+		var lines: Array = [
+			"POZYCJA ZLICZENIOWA %s" % plan.clock(dr.elapsed_s / 60.0),
+			"odcinek: %s → %s" % [_short(plan, g["from"]), _short(plan, g["to"])],
+			"od trasy: %.0f mi %s" % [absf(xtk), "w prawo" if xtk > 0.5 else ("w lewo" if xtk < -0.5 else "(na trasie)")],
+			"do punktu: %.0f mi, %s (GS %.0f mph)" % [g["dist_mi"], NavMath.hm(g["ete_min"]), g["gs"]],
+			"kurs do punktu: %03.0f° (geogr. %03.0f°)" % [g["heading"], g["course"]],
+			"ostatni namiar: %s" % plan.clock(dr.fix_time_s / 60.0),
+		]
+		for k: int in lines.size():
+			draw_string(_font, Vector2(x, y + 32.0 * k), lines[k], HORIZONTAL_ALIGNMENT_LEFT, 560, 24 if k > 0 else 26, col if k == 0 else INK)
 
 	func _draw_legend(plan: FlightPlan) -> void:
 		var m: MissionData = plan.mission

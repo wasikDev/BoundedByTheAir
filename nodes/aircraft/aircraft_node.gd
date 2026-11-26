@@ -80,6 +80,10 @@ var fuselage: FuselageModel
 var flight_plan: FlightPlan
 var nav_chart: NavChart
 var drift_meter: DriftMeter
+## Pozycja zliczeniowa nawigatora (z przyrządów i wiatru z planu).
+var dead_reckoning: DeadReckoning
+var _dr_acc: float = 0.0
+var _chart_acc: float = 0.0
 var _crew_keys: Array[int] = []
 ## Oko kamery gracza w układzie samolotu (ustawia PlayerCrewController);
 ## NAN = brak widoku z wnętrza (np. widok z zewnątrz).
@@ -102,6 +106,9 @@ func _ready() -> void:
 		mission.apply_true_wind(fm.atmosphere)
 		# Start w locie: samolot już płynie z wiatrem (bez szarpnięcia bokiem).
 		fm.state.velocity += fm.atmosphere.wind_at(fm.state.altitude())
+		# Pozycja odlotu jest znana: zliczanie startuje z prawdziwej.
+		dead_reckoning = DeadReckoning.new()
+		dead_reckoning.start(true_map_position())
 		flight_plan.set_fuel_on_board(fm.mass_model.fuel_kg() / MassModel.FUEL_DENSITY_KG_L / Units.USGAL_TO_L)
 	world_origin = _find_origin()
 	if world_origin != null and is_player_aircraft:
@@ -139,6 +146,7 @@ func _ready() -> void:
 				# Stół nawigatora: żywa mapa z planem lotu zamiast papieru modelu.
 				if flight_plan != null and interior.station_index(&"navigator") >= 0:
 					nav_chart = NavChart.build(_interior_visual, flight_plan)
+					nav_chart.dr = dead_reckoning
 					NavChart.hide_props(fuselage)
 					drift_meter = DriftMeter.build(_interior_visual, self)
 				fuselage.add_ball_turret()
@@ -228,6 +236,30 @@ func _ready() -> void:
 			audio.setup(self)
 
 
+## Prawdziwe położenie samolotu na mapie misji [mi] (do pozycji startowej,
+## porównań i rozliczenia misji; nawigator go nie widzi).
+func true_map_position() -> Vector2:
+	return NavMath.world_to_map(fm.state.position.x, fm.state.position.z)
+
+
+## Zliczanie drogi nawigatora (4 Hz) i odświeżanie mapy (co 5 s).
+func _step_navigation(dt: float) -> void:
+	if dead_reckoning == null or sim_frozen:
+		return
+	_dr_acc += dt
+	if _dr_acc < 0.25:
+		return
+	var alt: float = instruments.get_value(&"alt_ft")
+	var tas: float = NavMath.tas_mph(instruments.get_value(&"ias_mph"), alt)
+	dead_reckoning.step(_dr_acc, instruments.get_value(&"heading_deg"), tas, flight_plan.wind_at(alt))
+	flight_plan.update_progress(dead_reckoning.position)
+	_chart_acc += _dr_acc
+	_dr_acc = 0.0
+	if nav_chart != null and _chart_acc >= 5.0:
+		_chart_acc = 0.0
+		nav_chart.redraw()
+
+
 ## Efekty luf (błysk, dym, łuski, pociski ze smugaczami) na wylotach każdej
 ## broni stanowisk: GunFx porusza się z karabinem, strzela przy spuście.
 func _attach_gun_fx() -> void:
@@ -268,6 +300,7 @@ func _physics_process(dt: float) -> void:
 
 func _process(dt: float) -> void:
 	instruments.step(dt, fm)
+	_step_navigation(dt)
 	if is_player_aircraft and fx != null:
 		var fw: FxWorld = FxWorld.of(self)
 		if fw != null:

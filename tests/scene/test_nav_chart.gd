@@ -84,3 +84,30 @@ func test_right_click_inserts_and_removes_turn_point() -> void:
 	assert_float(plan.waypoints[ch.hit_index].altitude_ft).is_equal(21000.0)
 	ch.press_secondary()
 	assert_int(plan.waypoints.size()).is_equal(n)
+
+
+func test_right_click_on_empty_map_is_a_fix() -> void:
+	var ac: AircraftNode = _aircraft()
+	var ch: NavChart = ac.nav_chart
+	assert_object(ch.dr).is_same(ac.dead_reckoning)
+	var spot: Vector2 = Vector2(60.0, -110.0)
+	_aim(ch, ch.map_to_px(spot))
+	assert_int(ch.hit).is_equal(NavChart.Hit.MAP)
+	ch.press_secondary()
+	assert_vector(ac.dead_reckoning.position).is_equal_approx(spot, Vector2(0.5, 0.5))
+
+
+func test_dead_reckoning_drifts_off_truth_with_forecast_wind() -> void:
+	var ac: AircraftNode = _aircraft()
+	ac.sim_frozen = false
+	var dr: DeadReckoning = ac.dead_reckoning
+	assert_float(dr.position.distance_to(ac.true_map_position())).is_less(0.01)
+	# 10 minut lotu (przyrządy i zliczanie krokami jak w grze).
+	for k: int in 120 * 600:
+		ac.autopilot.update(ac.fm, 1.0 / 120.0)
+		ac.fm.step(1.0 / 120.0)
+		if k % 30 == 0:
+			ac._process(0.25)
+	var err: float = dr.position.distance_to(ac.true_map_position())
+	# Prognoza na ~5000 ft różni się od wiatru prawdziwego o kilkanaście mph.
+	assert_float(err).is_between(0.3, 6.0)

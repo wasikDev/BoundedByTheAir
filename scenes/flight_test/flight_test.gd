@@ -29,7 +29,7 @@ func _ready() -> void:
 	aircraft = AircraftNode.new()
 	aircraft.name = "PlayerAircraft"
 	aircraft.aircraft_data = load(AIRCRAFT_PATH) as AircraftData
-	aircraft.mission = load(MISSION_PATH) as MissionData
+	aircraft.mission = load(MISSION_PATH) as MissionData  # ten sam zasób co ziemia (cache)
 	aircraft.start_altitude_m = start_altitude_m
 	aircraft.start_speed_ms = start_speed_ms
 	aircraft.turbulence_sigma = 0.5
@@ -71,7 +71,7 @@ func _build_environment() -> void:
 	env.tonemap_mode = Environment.TONE_MAPPER_FILMIC
 	env.fog_enabled = true
 	env.fog_light_color = Color(0.7, 0.78, 0.88)
-	env.fog_density = 0.00003
+	env.fog_density = 0.000015
 	var we: WorldEnvironment = WorldEnvironment.new()
 	we.environment = env
 	add_child(we)
@@ -85,13 +85,17 @@ func _build_environment() -> void:
 func _build_ground() -> void:
 	var ground: MeshInstance3D = MeshInstance3D.new()
 	var plane: PlaneMesh = PlaneMesh.new()
-	plane.size = Vector2(400000.0, 400000.0)
+	# Cały obszar mapy misji (ok. 870 x 500 km) z zapasem.
+	plane.size = Vector2(2000000.0, 2000000.0)
 	ground.mesh = plane
 	var mat: ShaderMaterial = ShaderMaterial.new()
 	mat.shader = load("res://scenes/flight_test/ground.gdshader") as Shader
 	ground.material_override = mat
 	ground.name = "Ground"
 	world_origin.add_child(ground)
+	var mission: MissionData = load(MISSION_PATH) as MissionData
+	if mission != null:
+		MissionGround.attach(self, mission, mat)
 	var runway: MeshInstance3D = MeshInstance3D.new()
 	var rw: BoxMesh = BoxMesh.new()
 	rw.size = Vector3(45.0, 0.1, RUNWAY_LENGTH)
@@ -183,7 +187,7 @@ func _process(_dt: float) -> void:
 		"przeciążenie %.2f g   alfa %.1f°   przeciągnięte panele: %d" % [n.y, fm.alpha_deg, stalled],
 		"autopilot: %s   gaz %.0f%%   turbulencja σ=%.1f m/s" % ["WŁ" if aircraft.autopilot_engaged else "wył", fm.controls.throttle(0) * 100.0, fm.atmosphere.turbulence_sigma],
 		"załogant: %s %s   odczuwane g (bok %.2f, pion %.2f, wzdł. %.2f)%s" % [CrewMember.State.keys()[crew.state], crew.station_name(), g_feel.x, g_feel.y, g_feel.z, "  [trzyma uchwyt]" if crew.holding else ""],
-		"floating origin: przesunięć %d" % world_origin.shift_count,
+		"floating origin: przesunięć %d%s" % [world_origin.shift_count, _nav_debug()],
 		"masa %.0f kg   paliwo %.0f l   CG %+.2f m (wzdł.)   trymer SW %+.2f" % [fm.mass, fm.mass_model.fuel_kg() / MassModel.FUEL_DENSITY_KG_L, fm.cg.z, fm.controls.elevator_trim],
 		"podwozie %.0f%%%s   klapy %.0f%%   hamulce %s%s   kółko %s   przyziemny %.2f" % [fm.gear.extension * 100.0, " (na kołach)" if fm.gear.weight_on_wheels else "", fm.flap_position * 100.0,
 			"POSTOJOWY" if fm.controls.parking_brake else "%.0f%%" % (maxf(fm.controls.brake_left, fm.controls.brake_right) * 100.0),
@@ -195,6 +199,15 @@ func _process(_dt: float) -> void:
 		"Ziemia: B hamulce, P postojowy, L blokada kółka, G podwozie, [ ] klapy   5: start z pasa",
 		"Manewry (autopilot): 1/2 zakręt 60° w lewo/prawo, 3 nurkowanie (mniej g), 4 poziom, T silna turbulencja",
 	])))
+
+
+## Debug nawigacji: błąd pozycji zliczeniowej i prawdziwy znos.
+func _nav_debug() -> String:
+	var dr: DeadReckoning = aircraft.dead_reckoning
+	if dr == null:
+		return ""
+	var truth: Vector2 = aircraft.true_map_position()
+	return "   DR: błąd %.1f mi   pozycja prawdziwa (%.0f, %.0f) mi" % [dr.position.distance_to(truth), truth.x, truth.y]
 
 
 func _engine_lines(fm: FlightModel) -> Array:

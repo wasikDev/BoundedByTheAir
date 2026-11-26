@@ -269,6 +269,43 @@ func recompute() -> void:
 	changed.emit()
 
 
+# --- prowadzenie (z pozycji zliczeniowej) ----------------------------------------
+
+## Odległość od punktu docelowego, przy której odcinek uznaje się za przeleciany.
+const ARRIVE_MI: float = 3.0
+
+
+## Przesuwa aktywny odcinek, gdy pozycja doszła do jego końca (albo go minęła).
+func update_progress(pos: Vector2) -> void:
+	while active_leg < waypoints.size() - 2:
+		var a: Vector2 = waypoints[active_leg].position
+		var b: Vector2 = waypoints[active_leg + 1].position
+		var d: Vector2 = b - a
+		var past: bool = d.length_squared() > 1e-6 and (pos - a).dot(d) / d.length_squared() > 1.0
+		if pos.distance_to(b) < ARRIVE_MI or past:
+			active_leg += 1
+		else:
+			break
+
+
+## Wskazówki na aktywny odcinek z pozycji `pos`: odejście od trasy [mi, + w
+## prawo], odległość i czas do punktu, kurs drogi i kurs do utrzymania (z wiatrem).
+func guidance(pos: Vector2, alt_ft: float, ias_mph: float) -> Dictionary:
+	var i: int = clampi(active_leg, 0, maxi(waypoints.size() - 2, 0))
+	var a: Vector2 = waypoints[i].position
+	var b: Vector2 = waypoints[i + 1].position
+	var d: Vector2 = (b - a).normalized() if a.distance_to(b) > 1e-6 else Vector2.UP
+	var rel: Vector2 = pos - a
+	var course: float = NavMath.course_deg(pos, b)
+	var tas: float = NavMath.tas_mph(maxf(ias_mph, 80.0), alt_ft)
+	var w: Vector2 = wind_at(alt_ft)
+	var tri: Dictionary = NavMath.wind_triangle(course, tas, w.x, w.y)
+	var dist: float = pos.distance_to(b)
+	return {"leg": i, "from": i, "to": i + 1, "xtk_mi": d.y * rel.x - d.x * rel.y, "dist_mi": dist,
+			"course": course, "heading": tri["heading"], "gs": tri["gs"],
+			"ete_min": 60.0 * dist / maxf(tri["gs"], 30.0)}
+
+
 ## Godzina zegarowa po `minutes` od startu, "hh:mm".
 func clock(minutes: float) -> String:
 	var m: int = roundi(mission.takeoff_h * 60.0 + minutes)
