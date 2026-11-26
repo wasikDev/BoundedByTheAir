@@ -82,6 +82,8 @@ var fx: AircraftFx
 var audio: AircraftAudio
 ## Kadłub ze stanowiskami (model użytkownika), jeśli jest w danych wnętrza.
 var fuselage: FuselageModel
+## Postacie załogi AI na stanowiskach (paczka R79; tylko z kadłubem R75).
+var crew_figures: CrewFigures
 ## Plan lotu nawigatora (z misji) i mapa na jego stole (docs/NAVIGATION.md).
 var flight_plan: FlightPlan
 var nav_chart: NavChart
@@ -182,6 +184,11 @@ func _ready() -> void:
 					t.eye_local = spec["eye"]
 					t.station = st
 					guns.append(t)
+				# Załoga AI (postacie R79): pod kadłubem, widać ją też przez okna.
+				if CrewFigures.available():
+					crew_figures = CrewFigures.new()
+					fuselage.add_child(crew_figures)
+					crew_figures.build(interior, guns, hull)
 				# Przejścia: otwór w pokładzie pilotów (drabinka do tunelu nosa),
 				# zamknięty właz wejściowy w tunelu, właz w dachu radia z .30.
 				if interior.in_climb_zone(Vector3(0.0, -0.6, 0.5 * (R75_TUNNEL_HOLE.y + R75_TUNNEL_HOLE.z))):

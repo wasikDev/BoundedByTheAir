@@ -120,6 +120,13 @@ func muzzle_nodes() -> Array[Node3D]:
 	return _muzzles
 
 
+## Węzeł dla figury strzelca (CrewFigures): kula obraca się z nim w obu
+## osiach (`with_elevation`), górna tylko w azymucie (strzelec stoi na
+## podeście kosza). Układ jak eye_local.
+func figure_mount(with_elevation: bool) -> Node3D:
+	return _el if with_elevation else _az
+
+
 func sight_eye_point() -> Vector3:
 	return _to_parent(eye_local)
 
