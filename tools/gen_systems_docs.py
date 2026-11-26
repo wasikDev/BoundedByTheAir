@@ -725,11 +725,111 @@ def oxygen_md():
     ]), m
 
 
+ZONE_NAMES = {
+    "cockpit": "kabina pilotów", "nose": "nos", "radio_room": "przedział radiowy", "waist": "kadłub (strzelcy burtowi)",
+    "tail": "ogon", "bomb_bay": "komora bombowa", "ball_turret": "wieżyczka kulowa", "top_turret": "wieżyczka górna",
+    "wing_center": "centropłat", "wing_L_inner": "skrzydło L wewn.", "wing_R_inner": "skrzydło P wewn.",
+    "wing_L_outer": "skrzydło L zewn.", "wing_R_outer": "skrzydło P zewn.", "wing_L_tip": "końcówka L (Tokyo)",
+    "wing_R_tip": "końcówka P (Tokyo)",
+}
+for _i in range(1, 5):
+    ZONE_NAMES["nacelle_%d" % _i] = "gondola %d" % _i
+INTERIOR = {"cockpit", "nose", "radio_room", "waist", "tail", "bomb_bay", "ball_turret", "top_turret"}
+
+
+def fire_md():
+    zones = {}
+
+    def add(z, what):
+        zones.setdefault(str(z), set()).add(what)
+    for net in [g.fuel()] + [g.oil(i) for i in range(4)] + [g.hydraulic(), g.vacuum(), g.oxygen()]:
+        fl = {0: "paliwo", 1: "olej", 2: "płyn hydr.", 3: "tlen", 4: "", 5: "alkohol"}[F(net, "fluid")]
+        for n in F(net, "nodes"):
+            if fl:
+                add(F(n, "zone"), ("zbiornik paliwa" if fl == "paliwo" and F(n, "kind") == 0 else fl))
+    el = g.electrical()
+    for k in ("buses", "links", "loads", "sources"):
+        for e in F(el, k):
+            add(F(e, "zone"), "kable/odbiorniki")
+    rows = []
+    for z in sorted(zones, key=lambda x: (x in INTERIOR, x)):
+        src = "gorące kolektory i turbo (pracujący silnik), łuki" if z.startswith("nacelle") else "łuki, pocisk zapalający"
+        rows.append("| %s | %s | %s | %s |" % (ZONE_NAMES.get(z, z), "wnętrze" if z in INTERIOR else "zewnątrz",
+                                            ", ".join(sorted(zones[z])), src))
+    m = "\n".join([
+        "flowchart LR",
+        "  classDef io fill:#fde68a,stroke:#b45309,color:#111",
+        "  classDef st fill:#fecaca,stroke:#b91c1c,color:#111",
+        "  classDef out fill:#bbf7d0,stroke:#15803d,color:#111",
+        '  leak(["Wycieki w strefie<br/>paliwo > alkohol > hydr. > olej"]):::io --> mist["Palna mgiełka<br/>(rozwiewana pędem powietrza)"]:::st',
+        '  hot(["Gorąca gondola<br/>pracujący silnik"]):::io --> ign["Zapłon<br/>(ok. 1,5 s źródła)"]:::st',
+        '  arc(["Łuk ze zwarcia"]):::io --> ign',
+        '  inc(["Pocisk zapalający"]):::io --> ign',
+        '  nb(["Ogień w sąsiedniej strefie"]):::io --> ign',
+        "  mist --> ign",
+        '  ign --> fire["OGIEŃ<br/>intensywność 0..1"]:::st',
+        "  mist -- \"karmi\" --> fire",
+        '  o2(["Wyciek tlenu"]):::io -- "szybciej" --> fire',
+        '  speed(["Prędkość > 105 m/s"]):::io -. "zdmuchuje słaby" .-> fire',
+        '  co2(["Gaśnica CO2"]):::io -. "gasi, 20 s bez zapłonu" .-> fire',
+        '  fire -- "dawka ciepła" --> burn["Przepalenia<br/>kable OPEN, przewody LEAK"]:::out',
+        '  burn -- "nowe wycieki" --> leak',
+        '  inc -- "pary > 50% zbiornika" --> boom["Wybuch zbiornika"]:::out',
+        '  fire -- "pary w zbiorniku strefy" --> boom',
+        '  fire --> fx(["Efekty: płomień, dym,<br/>kapiące krople, iskry"]):::out',
+    ])
+    return "\n".join([
+        "# Ogień i gaszenie B-17F",
+        "",
+        "> Plik generowany przez `tools/gen_systems_docs.py`. Tabela stref pochodzi z tych samych danych",
+        "> co symulacja; liczby to `HIST-TODO`.",
+        "",
+        "## Jak powstaje i gaśnie ogień",
+        "",
+        "```mermaid",
+        m,
+        "```",
+        "",
+        "1. **Mgiełka**: wycieki z instalacji w strefie dają palną mgiełkę (paliwo pali się najłatwiej,",
+        "   olej silnikowy najtrudniej). Na zewnątrz pęd powietrza rozwiewa ją w kilka sekund, w kabinie",
+        "   zostaje dłużej. Mały wyciek przy dużej prędkości może się nie utrzymać.",
+        "2. **Zapłon** wymaga mgiełki i źródła przez ok. 1,5 s: gorące kolektory i turbo pracującego",
+        "   silnika (stygną ok. minuty po wyłączeniu), łuk ze zwarcia pod napięciem, pocisk zapalający,",
+        "   ogień w sąsiedniej strefie. W kabinie pali się też wyposażenie (obicia, smar).",
+        "3. **Ogień** rośnie, dopóki ma czym się karmić; wyciek tlenu przyspiesza go ok. 2-3 razy.",
+        "   Bez paliwa gaśnie w kilka sekund. W teście: przestrzelony przewód gaźnika silnika 3 zapala się",
+        "   po 2,5 s; po odcięciu paliwa (zawór, booster, chorągiewka) ogień gaśnie po ok. 9 s.",
+        "4. **Nurkowanie**: powyżej ok. 105 m/s słaby ogień na zewnątrz zostaje zdmuchnięty (w teście",
+        "   mały wyciek: 0,75 przy 75 m/s, 0,10 przy 125 m/s).",
+        "5. **Przepalenia**: ogień zbiera dawkę ciepła i co kilkadziesiąt sekund przepala kolejny element",
+        "   strefy: kabel (przerwa) albo przewód (nowy wyciek, który karmi ogień). Tak powstaje",
+        "   „odliczanie” przy pożarze. W teście 2 minuty pożaru gondoli przepalają 4 elementy.",
+        "6. **Wybuch par**: pocisk zapalający albo ogień przy zbiorniku, w którym pary zajmują ponad",
+        "   połowę objętości, rozrywa go. Pusty zbiornik jest groźniejszy od pełnego.",
+        "7. **Gaśnice**: stałe butle CO2 silników (2 butle, przyciski `fire/co2_<n>`, HIST-TODO czy F je",
+        "   miał) i ręczne (`FireZones.extinguish`). CO2 zbija płomień i przez 20 s nie pozwala na zapłon;",
+        "   jeśli paliwo dalej cieknie na gorący silnik, ogień wraca. Najpierw odciąć paliwo.",
+        "",
+        "## Strefy",
+        "",
+        "| Strefa | Gdzie | Co może się palić / przepalić | Źródła zapłonu |",
+        "|---|---|---|---|",
+    ] + rows + [
+        "",
+        "## Zdarzenia dla efektów",
+        "",
+        "`fire_zone_changed` (strefa, intensywność, położenie), `arc_started` / `arc_stopped`,",
+        "`fire_burn_through`, `tank_explosion`, `extinguisher` oraz wycieki `leak_*`. `AircraftNode`",
+        "przekazuje je do `AircraftFx` (płomień, dym, kapiące krople, łuk, wybuch CO2).",
+        "",
+    ]), m
+
+
 def main():
     os.makedirs(OUT_DIR, exist_ok=True)
     out = {}
     for name, fn in (("ELEKTRYKA.md", electrical_md), ("PALIWO.md", fuel_md), ("OLEJ.md", oil_md),
-                     ("HYDRAULIKA.md", hydraulics_md), ("TLEN.md", oxygen_md)):
+                     ("HYDRAULIKA.md", hydraulics_md), ("TLEN.md", oxygen_md), ("OGIEN.md", fire_md)):
         text, mer = fn()
         out[name] = mer
         with open(os.path.join(OUT_DIR, name), "w") as f:

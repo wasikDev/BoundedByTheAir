@@ -242,6 +242,7 @@ func _physics_process(dt: float) -> void:
 	if bomb_bay != null:
 		bomb_bay.step(dt)
 	fm.step(dt)
+	_dispatch_system_fx()
 	_apply_transform()
 	if is_player_aircraft and world_origin != null:
 		world_origin.update_focus(fm.state.position)
@@ -500,3 +501,31 @@ func _load_power(path: StringName) -> float:
 	if ld == null or not ld.connected:
 		return 0.0
 	return clampf(ld.voltage / 28.0, 0.0, 1.0) ** 2
+
+
+## Zdarzenia instalacji (docs/SYSTEMS.md §11.3) -> efekty: wycieki, ogień
+## w strefach, łuki ze zwarć, gaśnice, wybuch zbiornika.
+func _dispatch_system_fx() -> void:
+	if fm.systems == null or fm.systems.events.is_empty():
+		return
+	var evs: Array[Dictionary] = fm.systems.take_events()
+	if fx == null:
+		return
+	for ev: Dictionary in evs:
+		var pos: Vector3 = ev.get("position", Vector3.ZERO)
+		match ev.get("type", &""):
+			&"leak_started", &"leak_changed":
+				fx.on_leak(ev["element"], ev["fluid"], ev["rate_l_s"], pos)
+			&"leak_stopped":
+				fx.on_leak_stopped(ev["element"])
+			&"fire_zone_changed":
+				fx.on_fire_zone(ev["zone"], ev["intensity"], pos)
+			&"arc_started":
+				fx.on_arc(ev["element"], 1.0, pos)
+			&"arc_stopped":
+				fx.on_arc_stopped(ev["element"])
+			&"extinguisher":
+				fx.extinguisher_burst(fx.ensure_anchor(StringName("sys_%s" % ev["zone"]), pos))
+			&"tank_explosion":
+				fx.on_hit(pos, Vector3.UP, 1.0)
+

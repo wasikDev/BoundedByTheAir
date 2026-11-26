@@ -279,6 +279,7 @@ func _init_systems(sd: SystemsData) -> void:
 	oxygen = OxygenCoupling.new(systems)
 
 
+const NACELLE_ZONES: Array[StringName] = [&"nacelle_1", &"nacelle_2", &"nacelle_3", &"nacelle_4"]
 const RPM_DRIVES: Array[StringName] = [&"rpm/0", &"rpm/1", &"rpm/2", &"rpm/3"]
 const DILUTE_KEYS: Array[StringName] = [&"oil/dilute_1", &"oil/dilute_2", &"oil/dilute_3", &"oil/dilute_4"]
 const INTERCOOLER_KEYS: Array[StringName] = [&"turbo/intercooler_1", &"turbo/intercooler_2",
@@ -336,6 +337,7 @@ func _step_systems(dt: float, p_amb: float, t_amb_c: float) -> void:
 					l_s += DILUTE_L_S
 				_fuel_net.set_demand(cn.id, l_s)
 	_pre_oil(dt)
+	_pre_fire(dt)
 	utility.pre_step(dt)
 	oxygen.pre_step(dt)
 	systems.step(dt)
@@ -346,6 +348,17 @@ func _step_systems(dt: float, p_amb: float, t_amb_c: float) -> void:
 		_couple_fuel(dt)
 	_couple_oil(dt)
 	utility.post_step(dt)
+
+
+## Ogień: prędkość (rozwiewanie, zdmuchiwanie) i gorące gondole pracujących
+## silników (kolektory, turbo), które stygną ok. minuty po wyłączeniu.
+func _pre_fire(dt: float) -> void:
+	var f: FireZones = systems.fire
+	f.airspeed_ms = airspeed_true
+	for i: int in engines.size():
+		var key: StringName = NACELLE_ZONES[i] if i < NACELLE_ZONES.size() else StringName("nacelle_%d" % (i + 1))
+		var heat: float = float(f.zone_heat.get(key, 0.0))
+		f.zone_heat[key] = 1.0 if engines[i].running else maxf(heat - dt / 60.0, 0.0)
 
 
 ## Olej przed krokiem sieci: temperatura (lepkość) i rozcieńczenie z silnika.
