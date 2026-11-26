@@ -174,7 +174,10 @@ w projekcie):
   (kadłub `b17f_fuselage.glb` z pełnego `B17F_R80.glb` przez `tools/import_fuselage.py`,
   bez `Platowiec_R75`; `FuselageModel.STINGER_NODE`: burty i dach malowane jak poszycie,
   dwa okna na burtę, okienko w tylnej blasze, siodło, klęczniki, płyta z podparciem
-  piersi; atrapy luf usunięte).
+  piersi; atrapy luf usunięte). Moduł stanowiska podmieniony na `Stanowisko_R82.glb`
+  (paczka `B17F_R82_Otwor_ogona`: mniejszy otwór, szeroki kołnierz blachy wokół
+  fartucha) przez `tools/swap_stinger.py` — reszta kadłuba bez zmian (pełny
+  `B17F_R82.glb` ma też komorę bombową R81, nie wpiętą).
   Podwójne .50 AN/M2 wychodzą przez płócienny fartuch, strzelec patrzy nad
   płytą przez tylne okienko (`InteriorData.gun_eyes`).
   Wejście przez drzwi w tylnej grodzi części burtowej (F).
