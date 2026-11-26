@@ -10,6 +10,8 @@ extends SceneTree
 const OUT: String = "res://reports/screens/stations"
 
 var _scene: Node
+## Katalog zrzutów (narzędzia pochodne podmieniają).
+var OUT_DIR: String = OUT
 var _frame: int = 0
 var _shots: Array = []
 
@@ -189,6 +191,6 @@ func _process(_dt: float) -> bool:
 			(s[2] as Callable).call()
 		if _frame == int(s[0]):
 			var img: Image = root.get_viewport().get_texture().get_image()
-			img.save_png("%s/%s.png" % [OUT, s[1]])
+			img.save_png("%s/%s.png" % [OUT_DIR, s[1]])
 			print("saved ", s[1])
 	return _frame > int(_shots[-1][0]) + 2 if not _shots.is_empty() else true

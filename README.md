@@ -165,6 +165,26 @@ po zrzucie (M4/M5). Do nosa i ogona nie da się przejść pieszo (właz
 przenosi na stanowisko), stanowiska nosa i ogona nie mają jeszcze
 obsługi broni (M5). Kokpit dopracowuje osobny wątek.
 
+### Załoga AI (postacie użytkownika, B-17F R79)
+
+Dziesięć figur z paczki `B17F_R79_Zaloga` (`assets/models/b17g/crew/r79_*.glb`,
+skala 1:1, pozy w geometrii, bez szkieletu) stoi na stanowiskach obsadzonych
+przez AI: piloci, nawigator, bombardier, radiooperator, mechanik w wieżyczce
+górnej, strzelec kuli, dwaj burtowi i ogonowy (`nodes/crew/crew_figures.gd`).
+Oko figury trafia w punkt oka gracza na stanowisku (przy karabinach: oko przy
+celowniku), twarz w kierunku stanowiska lub lufy; figury wieżyczek obracają
+się z nimi. Gdy gracz siada na stanowisku (F), jego figura znika i stanowisko
+wiąże stery albo broń jak dotąd; po wstaniu wraca. Figura chowa się też, gdy
+gracz wejdzie w jej obrys (figury nie mają kolizji). Widać je z zewnątrz
+przez okna.
+
+Kompromisy z wnętrzem R75 (do decyzji): burty mają ok. 1.43 m od podłogi do
+stropu, więc burtowi są zmniejszeni do 0.82; kula Sperry ma ok. 0.49 m
+promienia, strzelec kuli jest w skali 0.82; w ogonie R75 (ok. 0.6 m wysokości)
+klęczący strzelec ma oko przy celowniku, a nogi wystają pod stożkiem ogona
+(do poprawy z komorą ogonową R78). Zrzuty: `tools/capture_crew.gd` →
+`reports/screens/crew/`.
+
 ### Komora bombowa (model użytkownika, B-17F Rev7)
 
 - Model: `assets/models/b17g/bombbay/b17f_bomb_bay.glb`, przygotowany

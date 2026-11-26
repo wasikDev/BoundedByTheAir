@@ -18,6 +18,10 @@ var crew: CrewMember
 var aircraft: AircraftNode
 var camera: Camera3D
 var exterior_view: bool = false
+## Odległość kamery widoku z zewnątrz od samolotu [m].
+var orbit_distance: float = 32.0
+## Punkt, wokół którego krąży kamera z zewnątrz (układ samolotu).
+var orbit_target: Vector3 = Vector3.ZERO
 var pilot_controls: ControlInputs = ControlInputs.new()
 var _orbit_yaw: float = 0.6
 var _orbit_pitch: float = -0.25
@@ -54,6 +58,8 @@ func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> 
 	camera.top_level = true
 	camera.physics_interpolation_mode = Node.PHYSICS_INTERPOLATION_MODE_OFF
 	_base_fov = camera.fov
+	if aircraft.crew_figures != null:
+		aircraft.crew_figures.observer = crew
 	pilot_controls.copy_from(aircraft.fm.controls)
 	var ui: CanvasLayer = CanvasLayer.new()
 	add_child(ui)
@@ -323,9 +329,11 @@ func _process(dt: float) -> void:
 	if crew == null or camera == null:
 		return
 	var plane: Transform3D = aircraft.get_global_transform_interpolated()
+	if aircraft.crew_figures != null:
+		aircraft.crew_figures.observer_outside = exterior_view
 	if exterior_view:
 		var orbit: Basis = plane.basis * Basis(Vector3.UP, _orbit_yaw) * Basis(Vector3.RIGHT, _orbit_pitch)
-		camera.global_transform = Transform3D(orbit, plane.origin + orbit * Vector3(0.0, 0.0, 32.0))
+		camera.global_transform = Transform3D(orbit, plane * orbit_target + orbit * Vector3(0.0, 0.0, orbit_distance))
 		aircraft.view_local = Vector3(NAN, NAN, NAN)
 		return
 	var zoom: bool = InputMap.has_action(&"zoom_view") and Input.is_action_pressed(&"zoom_view")
