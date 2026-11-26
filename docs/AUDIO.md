@@ -16,6 +16,34 @@ Wymaga `numpy`, `scipy`, `ffmpeg` (libvorbis). Pętle mają całkowitą liczbę
 okresów wszystkich składowych i są filtrowane cyklicznie, więc sklejenie
 jest bezszwowe.
 
+## Paczka zewnętrzna: `assets/audio/gpt_b17f` (2026-11-26)
+
+50 WAV (48 kHz, 16 bit) z paczki `B17F_Dzwieki_Godot.zip`, którą
+użytkownik wygenerował w ChatGPT i przekazał do projektu. Dźwięki są
+syntetyczne (opis w `assets/audio/gpt_b17f/README.md`, lista w
+`manifest.csv.txt`), bez nagrań osób trzecich. Generator wpisuje je do
+manifestu jako `ext_<nazwa>[_N]` (`EXT_NAMES` w `tools/gen_audio.py`), a
+`AudioBank.pick()` / `pick_one()` wybiera je zamiast własnej syntezy, gdy
+są; bez katalogu gra wraca do dźwięków własnych.
+
+| Z paczki | Zastępuje / gdzie |
+|---|---|
+| hebel, przycisk, puszczenie | przełączniki; wciśnięcie i zwolnienie przycisku osobno |
+| pokretlo (3 zapadki) | obrót o ≥2 pozycje naraz (pojedyncza zapadka: własna) |
+| dzwignia | jednorazowy przesuw dźwigni zamiast pętli tarcia |
+| krok | kroki po podłodze (kładka komory: własne) |
+| fotel | siadanie i wstawanie załogi |
+| zatrzask | drzwi komory ruszające z położenia krańcowego |
+| blacha | co drugie trzeszczenie konstrukcji |
+| styk, szum | interkom: styk przy zajęciu/opuszczeniu stanowiska, szum toru, gdy gracz siedzi |
+| gorna/dolna start, pętla, stop | silnik wieżyczek (zamiast `turret_motor`), przenikanie ~40 ms |
+| oplyw_powietrza | wiatr w kabinie (`wind_cabin`) |
+| silniki_kabina | stały pomruk wnętrza pod warstwami silników (głośność z liczby pracujących, wysokość = średnie obroty / 2100) |
+| drzenie_poszycia | drżenie paneli: z prędkości i szarpnięć przeciążenia |
+
+Pętle WAV mają znacznik `smpl`; gdy import go pominie, `AudioBank`
+ustawia `LOOP_FORWARD` w kodzie.
+
 ## Modele źródeł
 
 | Grupa | Co | Model |
@@ -68,11 +96,14 @@ skończone (widok z wnętrza).
 
 `tests/scene/test_audio.gd`: manifest i pętle, magistrale, warstwy wg
 obrotów i obciążenia, rozruch, turbo, strzały, opóźnienie wybuchów, odłamki
-przed hukiem, pętle pożarów/wycieków, trafienia.
+przed hukiem, pętle pożarów/wycieków, trafienia, paczka GPT (pętle WAV,
+wybór ext_*), tło kabiny tylko z wnętrza, wieżyczka start → pętla → stop.
 
 ## Dalej
 
-- Interkom (głosy załogi, przez filtr pasmowy i przester), alarmy.
+- Interkom: głosy załogi (filtr pasmowy i przester); styk i szum są z paczki GPT.
 - Inne samoloty (formacja, myśliwce: Doppler, wariant „daleko”).
 - Podmiana pojedynczych dźwięków na nagrania CC0 (wtedy wpis źródła i
   licencji w tej tabeli i plik `assets/audio/CREDITS.md`).
+- Gdy paczka GPT ma pierwszeństwo, a pomruk wnętrza okaże się za mocny
+  przy warstwach dynamicznych: gałka `0.45` w `AircraftAudio._update_airflow`.

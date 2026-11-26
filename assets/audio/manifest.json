@@ -360,6 +360,256 @@
   "loop": false,
   "path": "res://assets/audio/explosion/explosion_air_2.ogg"
  },
+ "ext_button_press_0": {
+  "length": 0.1247,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kokpit/przycisk_01.wav"
+ },
+ "ext_button_press_1": {
+  "length": 0.1318,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kokpit/przycisk_02.wav"
+ },
+ "ext_button_press_2": {
+  "length": 0.1278,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kokpit/przycisk_03.wav"
+ },
+ "ext_button_press_3": {
+  "length": 0.1402,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kokpit/przycisk_04.wav"
+ },
+ "ext_button_release_0": {
+  "length": 0.1161,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kokpit/puszczenie_01.wav"
+ },
+ "ext_button_release_1": {
+  "length": 0.1098,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kokpit/puszczenie_02.wav"
+ },
+ "ext_button_release_2": {
+  "length": 0.1034,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kokpit/puszczenie_03.wav"
+ },
+ "ext_button_release_3": {
+  "length": 0.1178,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kokpit/puszczenie_04.wav"
+ },
+ "ext_cabin_airflow": {
+  "length": 10.0,
+  "loop": true,
+  "path": "res://assets/audio/gpt_b17f/tlo/oplyw_powietrza_petla.wav"
+ },
+ "ext_cabin_engines": {
+  "length": 12.0,
+  "loop": true,
+  "path": "res://assets/audio/gpt_b17f/tlo/silniki_kabina_petla.wav"
+ },
+ "ext_hull_vibration": {
+  "length": 8.0,
+  "loop": true,
+  "path": "res://assets/audio/gpt_b17f/kadlub/drzenie_poszycia_petla.wav"
+ },
+ "ext_intercom_click_0": {
+  "length": 0.3611,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/interkom/styk_01.wav"
+ },
+ "ext_intercom_click_1": {
+  "length": 0.3932,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/interkom/styk_02.wav"
+ },
+ "ext_intercom_click_2": {
+  "length": 0.3472,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/interkom/styk_03.wav"
+ },
+ "ext_intercom_click_3": {
+  "length": 0.381,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/interkom/styk_04.wav"
+ },
+ "ext_intercom_hiss": {
+  "length": 6.0,
+  "loop": true,
+  "path": "res://assets/audio/gpt_b17f/interkom/szum_petla.wav"
+ },
+ "ext_knob_0": {
+  "length": 0.3678,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kokpit/pokretlo_01.wav"
+ },
+ "ext_knob_1": {
+  "length": 0.3919,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kokpit/pokretlo_02.wav"
+ },
+ "ext_knob_2": {
+  "length": 0.3533,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kokpit/pokretlo_03.wav"
+ },
+ "ext_knob_3": {
+  "length": 0.371,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kokpit/pokretlo_04.wav"
+ },
+ "ext_latch_0": {
+  "length": 0.5522,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kadlub/zatrzask_01.wav"
+ },
+ "ext_latch_1": {
+  "length": 0.5221,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kadlub/zatrzask_02.wav"
+ },
+ "ext_latch_2": {
+  "length": 0.5906,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kadlub/zatrzask_03.wav"
+ },
+ "ext_latch_3": {
+  "length": 0.5551,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kadlub/zatrzask_04.wav"
+ },
+ "ext_lever_0": {
+  "length": 0.7087,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kokpit/dzwignia_01.wav"
+ },
+ "ext_lever_1": {
+  "length": 0.7373,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kokpit/dzwignia_02.wav"
+ },
+ "ext_lever_2": {
+  "length": 0.6669,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kokpit/dzwignia_03.wav"
+ },
+ "ext_lever_3": {
+  "length": 0.6684,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kokpit/dzwignia_04.wav"
+ },
+ "ext_panel_0": {
+  "length": 0.8276,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kadlub/blacha_01.wav"
+ },
+ "ext_panel_1": {
+  "length": 0.8896,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kadlub/blacha_02.wav"
+ },
+ "ext_panel_2": {
+  "length": 0.8569,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kadlub/blacha_03.wav"
+ },
+ "ext_panel_3": {
+  "length": 0.7879,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kadlub/blacha_04.wav"
+ },
+ "ext_seat_0": {
+  "length": 0.8219,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kadlub/fotel_01.wav"
+ },
+ "ext_seat_1": {
+  "length": 0.7853,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kadlub/fotel_02.wav"
+ },
+ "ext_seat_2": {
+  "length": 0.7218,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kadlub/fotel_03.wav"
+ },
+ "ext_seat_3": {
+  "length": 0.7603,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kadlub/fotel_04.wav"
+ },
+ "ext_step_0": {
+  "length": 0.4774,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kadlub/krok_01.wav"
+ },
+ "ext_step_1": {
+  "length": 0.5541,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kadlub/krok_02.wav"
+ },
+ "ext_step_2": {
+  "length": 0.5528,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kadlub/krok_03.wav"
+ },
+ "ext_step_3": {
+  "length": 0.4846,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kadlub/krok_04.wav"
+ },
+ "ext_switch_0": {
+  "length": 0.1917,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kokpit/hebel_01.wav"
+ },
+ "ext_switch_1": {
+  "length": 0.1921,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kokpit/hebel_02.wav"
+ },
+ "ext_switch_2": {
+  "length": 0.2003,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kokpit/hebel_03.wav"
+ },
+ "ext_switch_3": {
+  "length": 0.2056,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/kokpit/hebel_04.wav"
+ },
+ "ext_turret_ball_loop": {
+  "length": 4.0,
+  "loop": true,
+  "path": "res://assets/audio/gpt_b17f/wiezyczki/dolna_petla.wav"
+ },
+ "ext_turret_ball_start": {
+  "length": 0.53,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/wiezyczki/dolna_start.wav"
+ },
+ "ext_turret_ball_stop": {
+  "length": 0.74,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/wiezyczki/dolna_stop.wav"
+ },
+ "ext_turret_top_loop": {
+  "length": 4.0,
+  "loop": true,
+  "path": "res://assets/audio/gpt_b17f/wiezyczki/gorna_petla.wav"
+ },
+ "ext_turret_top_start": {
+  "length": 0.53,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/wiezyczki/gorna_start.wav"
+ },
+ "ext_turret_top_stop": {
+  "length": 0.74,
+  "loop": false,
+  "path": "res://assets/audio/gpt_b17f/wiezyczki/gorna_stop.wav"
+ },
  "fire_crackle": {
   "length": 5.0,
   "loop": true,

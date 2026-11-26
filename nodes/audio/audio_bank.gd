@@ -1,7 +1,8 @@
 ## Biblioteka dźwięków z manifestu (tools/gen_audio.py): wczytanie z
 ## pamięcią podręczną, pętle, warianty losowe (AudioStreamRandomizer)
 ## i fabryka odtwarzaczy. Wszystkie dźwięki są syntezowane w projekcie
-## (docs/AUDIO.md), bez nagrań z zewnątrz.
+## (docs/AUDIO.md); paczka WAV "ext_*" (assets/audio/gpt_b17f) jest od
+## użytkownika i ma pierwszeństwo tam, gdzie się pokrywa (`pick`).
 class_name AudioBank
 extends RefCounted
 
@@ -23,6 +24,12 @@ static func stream(id: StringName) -> AudioStream:
 	var ogg: AudioStreamOggVorbis = s as AudioStreamOggVorbis
 	if ogg != null:
 		ogg.loop = bool(e["loop"])
+	var wav: AudioStreamWAV = s as AudioStreamWAV
+	if wav != null and bool(e["loop"]) and wav.loop_mode == AudioStreamWAV.LOOP_DISABLED:
+		# Pętla na całym pliku (znacznik smpl), także gdy import go pominął.
+		wav.loop_mode = AudioStreamWAV.LOOP_FORWARD
+		wav.loop_begin = 0
+		wav.loop_end = int(wav.get_length() * wav.mix_rate)
 	_cache[id] = s
 	return s
 
@@ -38,6 +45,8 @@ static func variant_ids(prefix: String) -> Array[StringName]:
 	while AudioManifest.SOUNDS.has(StringName("%s_%d" % [prefix, i])):
 		out.append(StringName("%s_%d" % [prefix, i]))
 		i += 1
+	if out.is_empty() and AudioManifest.SOUNDS.has(StringName(prefix)):
+		out.append(StringName(prefix))
 	return out
 
 
@@ -51,6 +60,16 @@ static func randomizer(prefix: String, pitch_rand: float = 1.05, volume_rand_db:
 	for id: StringName in variant_ids(prefix):
 		r.add_stream(-1, stream(id))
 	return r
+
+
+## Prefiks wariantów: paczka zewnętrzna "ext_<nazwa>", gdy jest, inaczej własny.
+static func pick(ext_name: String, own_prefix: String) -> String:
+	return "ext_" + ext_name if AudioManifest.SOUNDS.has(StringName("ext_%s_0" % ext_name)) else own_prefix
+
+
+## Pojedynczy dźwięk: zewnętrzny, gdy jest, inaczej własny.
+static func pick_one(ext_id: StringName, own_id: StringName) -> StringName:
+	return ext_id if AudioManifest.SOUNDS.has(ext_id) else own_id
 
 
 ## Warstwy silnika: [[obroty odniesienia, id pod obciążeniem, id bez obciążenia], ...] rosnąco.

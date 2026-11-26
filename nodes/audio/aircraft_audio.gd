@@ -18,6 +18,8 @@ extends Node3D
 const SILENT_DB: float = -80.0
 ## Prędkość [m/s IAS], przy której opływ ma poziom odniesienia (0 dB).
 const WIND_REF_MS: float = 90.0
+## Obroty, przy których pomruk z paczki GPT gra z wysokością 1 (przelot).
+const BED_RPM: float = 2100.0
 
 var aircraft: AircraftNode
 var engines: Array[EngineAudio] = []
@@ -39,6 +41,13 @@ var _gear_motor: AudioStreamPlayer3D
 var _flap_motor: AudioStreamPlayer3D
 var _clunk: AudioStreamPlayer3D
 var _creak: AudioStreamPlayer3D
+## Paczka GPT: krótki rezonans blachy (na zmianę z trzeszczeniem).
+var _panel: AudioStream
+## Paczka GPT: drżenie paneli kadłuba i pomruk silników nagrany "we wnętrzu".
+var _hull_vib: AudioStreamPlayer
+var _engine_bed: AudioStreamPlayer
+var _vib_shake: float = 0.0
+var _creak_stream: AudioStream
 var _was_on_ground: bool = false
 var _prev_gear: float = -1.0
 var _prev_flaps: float = -1.0
@@ -67,7 +76,13 @@ func setup(p_aircraft: AircraftNode) -> void:
 		ea.setup(fm.engines[i], i, cowl, turbo)
 		engines.append(ea)
 	_wind_ext = _flat(&"wind_ext", AudioBuses.EXTERIOR)
-	_wind_cabin = _flat(&"wind_cabin", AudioBuses.CABIN)
+	_wind_cabin = _flat(AudioBank.pick_one(&"ext_cabin_airflow", &"wind_cabin"), AudioBuses.CABIN)
+	if AudioManifest.SOUNDS.has(&"ext_hull_vibration"):
+		_hull_vib = _flat(&"ext_hull_vibration", AudioBuses.CABIN)
+	if AudioManifest.SOUNDS.has(&"ext_cabin_engines"):
+		_engine_bed = _flat(&"ext_cabin_engines", AudioBuses.CABIN)
+	if AudioManifest.SOUNDS.has(&"ext_panel_0"):
+		_panel = AudioBank.randomizer("ext_panel", 1.1, 3.0)
 	_holes = _flat(&"hole_whistle", AudioBuses.CABIN)
 	_build_openings()
 	var gear_pos: Vector3 = Vector3(0.0, -2.0, -1.0)
@@ -79,9 +94,11 @@ func setup(p_aircraft: AircraftNode) -> void:
 	_gear_motor = AudioBank.player3d(self, &"gear_motor", AudioBuses.CABIN, 2.0, Vector3(0.0, -0.3, -1.4))
 	_flap_motor = AudioBank.player3d(self, &"flap_motor", AudioBuses.CABIN, 2.0, Vector3(0.0, -0.6, 1.0))
 	_clunk = AudioBank.player3d(self, &"gear_lock", AudioBuses.CABIN, 3.0, gear_pos)
-	_creak = AudioBank.player3d(self, AudioBank.randomizer("creak", 1.15, 3.0), AudioBuses.CABIN, 2.5)
-	for p: Node in [_wind_ext, _wind_cabin, _holes, _tires, _brakes, _gear_motor, _flap_motor]:
-		(p as Node).set(&"volume_db", SILENT_DB)
+	_creak_stream = AudioBank.randomizer("creak", 1.15, 3.0)
+	_creak = AudioBank.player3d(self, _creak_stream, AudioBuses.CABIN, 2.5)
+	for p: Node in [_wind_ext, _wind_cabin, _holes, _tires, _brakes, _gear_motor, _flap_motor, _hull_vib, _engine_bed]:
+		if p != null:
+			p.set(&"volume_db", SILENT_DB)
 	combat = CombatAudio.new()
 	add_child(combat)
 	combat.setup(aircraft, self)
@@ -173,6 +190,23 @@ func _update_airflow(_dt: float) -> void:
 	var lvl: float = clampf(pow(r, 2.5), 0.0, 2.0)
 	_drive_flat(_wind_ext, 0.0 if inside else lvl * 0.7, lerpf(0.75, 1.15, clampf(r, 0.0, 1.5)))
 	_drive_flat(_wind_cabin, lvl * 0.55 if inside else 0.0, lerpf(0.8, 1.1, clampf(r, 0.0, 1.5)))
+	# Drżenie poszycia: opływ plus szarpnięcia (turbulencja, bliskie wybuchy).
+	if _hull_vib != null:
+		var vib: float = clampf(0.35 * clampf(r, 0.0, 1.4) + _vib_shake, 0.0, 1.2)
+		_drive_flat(_hull_vib, vib * 0.6 if inside else 0.0, lerpf(0.9, 1.08, clampf(r, 0.0, 1.5)))
+	# Stały pomruk czterech silników we wnętrzu pod warstwami dynamicznymi:
+	# głośność z liczby pracujących silników, wysokość ze średnich obrotów.
+	if _engine_bed != null:
+		var sum_rpm: float = 0.0
+		var lit: int = 0
+		for e: Powerplant in fm.engines:
+			if e.running:
+				sum_rpm += e.rpm
+				lit += 1
+		var share: float = float(lit) / maxf(1.0, float(fm.engines.size()))
+		var avg: float = sum_rpm / maxf(1.0, float(lit))
+		_drive_flat(_engine_bed, share * 0.45 * clampf(avg / 1200.0, 0.0, 1.0) if inside else 0.0,
+				clampf(avg / BED_RPM, 0.5, 1.25))
 	var holes: int = aircraft.fx.hull.count() if aircraft.fx != null and aircraft.fx.hull != null else 0
 	_drive_flat(_holes, (clampf(holes / 25.0, 0.0, 1.0) * lvl * 0.6) if inside else 0.0, lerpf(0.85, 1.15, clampf(r, 0.0, 1.5)))
 	for o: Array in _openings:
@@ -230,11 +264,14 @@ func _update_structure(dt: float) -> void:
 	var dn: float = absf(n - _prev_n) / maxf(dt, 1e-4)
 	_prev_n = n
 	_creak_cd -= dt
+	_vib_shake = lerpf(_vib_shake, clampf((dn - 0.5) / 5.0, 0.0, 0.8), 1.0 - exp(-4.0 * dt))
 	var stress: float = clampf((absf(n - 1.0) - 0.4) / 1.5, 0.0, 1.0) + clampf((dn - 1.5) / 6.0, 0.0, 1.0)
 	if inside and _creak_cd <= 0.0 and stress > 0.0 and _rng.randf() < stress * dt * 4.0:
 		_creak_cd = _rng.randf_range(0.5, 2.0)
 		_creak.position = Vector3(_rng.randf_range(-0.9, 0.9), _rng.randf_range(-0.5, 1.0), _rng.randf_range(-4.0, 8.0))
 		_creak.volume_db = linear_to_db(clampf(0.3 + stress * 0.7, 0.0, 1.0))
+		if _panel != null:
+			_creak.stream = _panel if _rng.randf() < 0.5 else _creak_stream
 		_creak.play()
 
 

@@ -1192,6 +1192,46 @@ def gen_extra() -> None:
 # ================================================================ manifest
 
 
+# Paczka WAV z zewnątrz (assets/audio/gpt_b17f, od użytkownika, z ChatGPT):
+# folder/plik_NN.wav -> id "ext_<nazwa>_<NN-1>", pętle "*_petla.wav" -> "ext_<nazwa>".
+EXT_DIR = os.path.join(OUT, "gpt_b17f")
+EXT_NAMES = {
+    "hebel": "switch", "przycisk": "button_press", "puszczenie": "button_release", "pokretlo": "knob",
+    "dzwignia": "lever", "zatrzask": "latch", "krok": "step", "fotel": "seat", "blacha": "panel",
+    "styk": "intercom_click", "drzenie_poszycia": "hull_vibration", "szum": "intercom_hiss",
+    "silniki_kabina": "cabin_engines", "oplyw_powietrza": "cabin_airflow",
+    "gorna_start": "turret_top_start", "gorna_petla": "turret_top_loop", "gorna_stop": "turret_top_stop",
+    "dolna_start": "turret_ball_start", "dolna_petla": "turret_ball_loop", "dolna_stop": "turret_ball_stop",
+}
+
+
+def external_entries() -> dict:
+    import re
+    import wave
+    out = {}
+    for root, _dirs, files in os.walk(EXT_DIR):
+        for fn in sorted(files):
+            if not fn.endswith(".wav"):
+                continue
+            stem = fn[:-4]
+            loop = stem.endswith("_petla") and not stem.startswith(("gorna", "dolna"))
+            base = stem[:-6] if loop else stem
+            idx = None
+            m = re.match(r"(.+)_(\d\d)$", base)
+            if m and m.group(1) in EXT_NAMES:
+                base, idx = m.group(1), int(m.group(2)) - 1
+            if base not in EXT_NAMES:
+                continue
+            ident = "ext_" + EXT_NAMES[base] + ("_%d" % idx if idx is not None else "")
+            if stem.endswith("_petla"):
+                loop = True
+            with wave.open(os.path.join(root, fn)) as w:
+                length = w.getnframes() / w.getframerate()
+            rel = os.path.relpath(os.path.join(root, fn), ROOT).replace(os.sep, "/")
+            out[ident] = {"path": "res://" + rel, "loop": loop, "length": round(length, 4)}
+    return out
+
+
 def write_manifest() -> None:
     # Dokleja wpisy z istniejących plików (generowanie tylko części grup).
     import json
@@ -1201,6 +1241,7 @@ def write_manifest() -> None:
         with open(cache) as f:
             old = json.load(f)
     old.update(_written)
+    old.update(external_entries())
     with open(cache, "w") as f:
         json.dump(old, f, indent=1, sort_keys=True)
     lines = [

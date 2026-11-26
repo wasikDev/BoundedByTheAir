@@ -24,7 +24,8 @@ const FUSELAGE_HALF_WIDTH_M: float = 1.4
 
 ## [broń, odtwarzacz strzałów, odtwarzacz łusek, taśma, poprzedni spust]
 var _guns: Array = []
-## [wieżyczka, odtwarzacz silnika, poprzedni yaw, poprzedni pitch]
+## [wieżyczka, pętla silnika, poprzedni yaw, poprzedni pitch,
+##  odtwarzacz rozruchu/hamowania, id paczki ("" = własny turret_motor), czy pracuje, czas postoju]
 var _turrets: Array = []
 var _hits: Array[AudioStreamPlayer3D] = []
 var _hit_next: int = 0
@@ -61,9 +62,16 @@ func setup(p_aircraft: AircraftNode, p_owner: AircraftAudio) -> void:
 			g.shot.connect(_on_shot.bind(_guns.size() - 1))
 		var t: PoweredTurret = w as PoweredTurret
 		if t != null:
-			var m: AudioStreamPlayer3D = AudioBank.player3d(t, &"turret_motor", AudioBuses.CABIN, 1.5)
+			# Paczka GPT: rozruch -> pętla -> hamowanie, osobno górna i kulowa.
+			var kind: String = "turret_ball" if t.station == &"ball_turret" else "turret_top"
+			var ext: String = kind if AudioManifest.SOUNDS.has(StringName("ext_%s_loop" % kind)) else ""
+			var loop_id: StringName = StringName("ext_%s_loop" % ext) if ext != "" else &"turret_motor"
+			var m: AudioStreamPlayer3D = AudioBank.player3d(t, loop_id, AudioBuses.CABIN, 1.5)
 			m.volume_db = SILENT_DB
-			_turrets.append([t, m, t.yaw, t.pitch])
+			var edge: AudioStreamPlayer3D = null
+			if ext != "":
+				edge = AudioBank.player3d(t, StringName("ext_%s_start" % ext), AudioBuses.CABIN, 1.5)
+			_turrets.append([t, m, t.yaw, t.pitch, edge, ext, false, 0.0])
 	for i: int in 6:
 		var h: AudioStreamPlayer3D = AudioBank.player3d(self, _streams["hit"] as AudioStream, AudioBuses.CABIN, 4.0)
 		h.max_polyphony = 2
@@ -156,17 +164,57 @@ func _update_turret(t: Array, dt: float) -> void:
 	var rate: float = (absf(angle_difference(float(t[2]), tur.yaw)) + absf(tur.pitch - float(t[3]))) / maxf(dt, 1e-4)
 	t[2] = tur.yaw
 	t[3] = tur.pitch
+	var r: float = clampf(rate / 0.8, 0.0, 1.0)
 	var gain: float = 0.0
 	if tur.drive > 0.05 and owner_audio.inside:
-		gain = clampf(rate / 0.8, 0.0, 1.0) * 0.8 * tur.drive
+		gain = r * 0.8 * tur.drive
+	var ext: String = String(t[5])
+	if ext == "":
+		_drive_loop(p, gain, lerpf(0.6, 1.2, r) * lerpf(0.6, 1.0, tur.drive))
+		return
+	# Histereza: krótkie postoje przy celowaniu nie przerywają pracy silnika.
+	var edge: AudioStreamPlayer3D = t[4] as AudioStreamPlayer3D
+	var running: bool = bool(t[6])
+	t[7] = 0.0 if gain > 0.05 else float(t[7]) + dt
+	if not running and gain > 0.05:
+		t[6] = true
+		edge.stream = AudioBank.stream(StringName("ext_%s_start" % ext))
+		edge.volume_db = linear_to_db(0.9 * tur.drive)
+		edge.play()
+		# Pętla wchodzi pod końcówkę rozruchu (~40 ms przenikania).
+		p.volume_db = SILENT_DB
+		p.play(_rng.randf() * p.stream.get_length() * 0.9)
+	elif running and (float(t[7]) > 0.25 or not owner_audio.inside or tur.drive <= 0.05):
+		t[6] = false
+		p.stop()
+		if owner_audio.inside:
+			edge.stream = AudioBank.stream(StringName("ext_%s_stop" % ext))
+			edge.volume_db = linear_to_db(0.9 * maxf(tur.drive, 0.3))
+			edge.play()
+	if bool(t[6]):
+		var into: float = 1.0
+		if edge.playing:
+			var start_len: float = edge.stream.get_length()
+			into = clampf((edge.get_playback_position() - (start_len - 0.04)) / 0.04, 0.0, 1.0)
+		var g: float = maxf(gain, 0.35 * tur.drive) * into
+		p.volume_db = linear_to_db(maxf(g, 1e-4))
+		p.pitch_scale = lerpf(0.85, 1.1, r) * lerpf(0.7, 1.0, tur.drive)
+
+
+func _drive_loop(p: AudioStreamPlayer3D, gain: float, pitch: float) -> void:
 	if gain < 0.01:
 		if p.playing:
 			p.stop()
 		return
 	p.volume_db = linear_to_db(gain)
-	p.pitch_scale = lerpf(0.6, 1.2, clampf(rate / 0.8, 0.0, 1.0)) * lerpf(0.6, 1.0, tur.drive)
+	p.pitch_scale = pitch
 	if not p.playing:
 		p.play()
+
+
+## Czy silnik wieżyczki `i` pracuje (do testów).
+func turret_running(i: int) -> bool:
+	return (_turrets[i][1] as AudioStreamPlayer3D).playing
 
 
 func _on_fx_event(kind: StringName, local_pos: Vector3, strength: float) -> void:

@@ -31,7 +31,10 @@ func test_manifest_sounds_load() -> void:
 		assert_object(s).override_failure_message("brak %s" % id).is_not_null()
 		assert_float(s.get_length()).is_greater(0.005)
 		if bool(AudioManifest.SOUNDS[id]["loop"]):
-			assert_bool((s as AudioStreamOggVorbis).loop).is_true()
+			if s is AudioStreamOggVorbis:
+				assert_bool((s as AudioStreamOggVorbis).loop).is_true()
+			else:
+				assert_int((s as AudioStreamWAV).loop_mode).is_not_equal(AudioStreamWAV.LOOP_DISABLED)
 	# Warstwy silnika: rosnące obroty, każda w dwóch wersjach obciążenia.
 	var layers: Array = AudioBank.engine_layers()
 	assert_int(layers.size()).is_greater_equal(5)
@@ -236,3 +239,50 @@ func _assert_one_hit_at(pos: Vector3) -> void:
 			playing += 1
 			assert_vector(ap.position).is_equal(pos)
 	assert_int(playing).is_equal(1)
+
+
+func test_gpt_pack_loaded_and_preferred() -> void:
+	# Pętle WAV z paczki: zapętlone (smpl albo ustawione w kodzie).
+	for id: StringName in [&"ext_cabin_engines", &"ext_cabin_airflow", &"ext_hull_vibration", &"ext_intercom_hiss", &"ext_turret_top_loop"]:
+		var w: AudioStreamWAV = AudioBank.stream(id) as AudioStreamWAV
+		assert_object(w).override_failure_message("brak %s" % id).is_not_null()
+		assert_int(w.loop_mode).is_not_equal(AudioStreamWAV.LOOP_DISABLED)
+	assert_int(AudioBank.variant_ids("ext_switch").size()).is_equal(4)
+	assert_str(AudioBank.pick("switch", "switch")).is_equal("ext_switch")
+	assert_str(AudioBank.pick("nie_ma", "switch")).is_equal("switch")
+	# Pojedynczy dźwięk jako "warianty" (zapas dla brakujących w paczce).
+	assert_int(AudioBank.variant_ids("door_stop").size()).is_equal(1)
+
+
+func test_cabin_beds_from_gpt_pack_inside_only() -> void:
+	_aircraft.view_local = Vector3(0.0, 0.5, -4.5)
+	for e: Powerplant in _aircraft.fm.engines:
+		e.running = true
+		e.rpm = 2100.0
+	_run(0.2)
+	var engine_bed: AudioStreamPlayer = _aircraft.audio._engine_bed
+	assert_bool(engine_bed.playing).is_true()
+	assert_float(engine_bed.pitch_scale).is_equal_approx(1.0, 0.01)
+	_aircraft.view_local = Vector3(NAN, NAN, NAN)
+	_run(0.2)
+	assert_bool(engine_bed.playing).is_false()
+
+
+func test_turret_motor_start_loop_stop() -> void:
+	var c: CombatAudio = _aircraft.audio.combat
+	assert_int(c._turrets.size()).is_equal(2)
+	_aircraft.view_local = Vector3(0.0, 0.5, 0.0)
+	var t: Array = c._turrets[0]
+	var tur: PoweredTurret = t[0] as PoweredTurret
+	tur.drive = 1.0
+	for i: int in 30:
+		tur.yaw += 0.6 * DT
+		_aircraft.audio._process(DT)
+	assert_bool(c.turret_running(0)).is_true()
+	if String(t[5]) != "":
+		assert_bool(bool(t[6])).is_true()
+	for i: int in 30:
+		_aircraft.audio._process(DT)
+	assert_bool(c.turret_running(0)).is_false()
+	if String(t[5]) != "":
+		assert_str((t[4] as AudioStreamPlayer3D).stream.resource_path).contains("stop")

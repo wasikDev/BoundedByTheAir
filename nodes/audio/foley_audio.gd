@@ -1,9 +1,12 @@
 ## Mechanizmy i załoga w kadłubie (słychać tylko z wnętrza):
-##  - kokpit: przełączniki, przyciski, zapadki pokręteł, tarcie dźwigni
-##    (każda zmiana wartości wiązania, z myszy, klawiatury czy sieci),
+##  - kokpit: przełączniki, wciśnięcie i zwolnienie przycisków, zapadki
+##    pokręteł, przesuw dźwigni (każda zmiana wartości wiązania, z myszy,
+##    klawiatury czy sieci); próbki z paczki GPT (assets/audio/gpt_b17f),
+##    gdy ją mamy, inaczej własna synteza,
 ##  - radiostacja: przełączniki, przetwornica (dynamotor), szum w słuchawkach,
 ##  - komora bombowa: silnik drzwi, uderzenie w ogranicznik, zwolnienie bomby,
-##  - załoga: kroki po podłodze i kładce, czołganie, upadek.
+##  - komora: zatrzask drzwi przy ruszeniu z położenia krańcowego,
+##  - załoga: kroki po podłodze i kładce, czołganie, upadek, fotel.
 class_name FoleyAudio
 extends Node3D
 
@@ -17,6 +20,11 @@ var _clicks: Array[AudioStreamPlayer3D] = []
 var _click_next: int = 0
 var _lever: AudioStreamPlayer3D
 var _lever_gain: float = 0.0
+## Dźwignie bez zapadek: jednorazowy "klak" przy ruszeniu (z paczki GPT)
+## zamiast pętli tarcia; czas do kolejnego.
+var _lever_oneshot: bool = false
+var _lever_cooldown: float = 0.0
+var _lever_was_moving: bool = false
 var _prev_ctrl: PackedFloat32Array = PackedFloat32Array()
 var _prev_radio: PackedFloat32Array = PackedFloat32Array()
 var _dynamotor: AudioStreamPlayer3D
@@ -40,12 +48,28 @@ func setup(p_aircraft: AircraftNode, p_owner: AircraftAudio) -> void:
 	owner_audio = p_owner
 	name = "Foley"
 	_rng.seed = 1945
-	for prefix: String in ["switch", "button", "detent", "bomb_release", "step", "step_catwalk", "body_fall"]:
-		_streams[prefix] = AudioBank.randomizer(prefix, 1.06, 1.5)
+	# Paczka GPT (assets/audio/gpt_b17f) ma pierwszeństwo, gdy ma dany dźwięk.
+	var src: Dictionary = {
+		"switch": AudioBank.pick("switch", "switch"),
+		"button": AudioBank.pick("button_press", "button"),
+		"button_up": AudioBank.pick("button_release", "button"),
+		"detent": "detent",
+		"knob": AudioBank.pick("knob", "detent"),
+		"lever": AudioBank.pick("lever", "detent"),
+		"latch": AudioBank.pick("latch", "door_stop"),
+		"seat": AudioBank.pick("seat", "body_fall"),
+		"bomb_release": "bomb_release",
+		"step": AudioBank.pick("step", "step"),
+		"step_catwalk": "step_catwalk",
+		"body_fall": "body_fall",
+	}
+	for k: String in src:
+		_streams[k] = AudioBank.randomizer(String(src[k]), 1.06, 1.5)
 	for i: int in 3:
 		var c: AudioStreamPlayer3D = AudioBank.player3d(self, _streams["switch"] as AudioStream, AudioBuses.CABIN, 0.6, Vector3.ZERO, 0.0)
 		c.max_polyphony = 2
 		_clicks.append(c)
+	_lever_oneshot = AudioManifest.SOUNDS.has(&"ext_lever_0")
 	_lever = AudioBank.player3d(self, &"lever_friction", AudioBuses.CABIN, 0.5)
 	_lever.volume_db = SILENT_DB
 	if aircraft.cockpit != null:
@@ -113,6 +137,14 @@ func _update_cockpit(dt: float, inside: bool) -> void:
 					if rate > friction:
 						friction = rate
 						_lever.position = c.position
+	if _lever_oneshot:
+		_lever_cooldown = maxf(0.0, _lever_cooldown - dt)
+		var moving: bool = friction > 0.05
+		if moving and not _lever_was_moving and _lever_cooldown <= 0.0 and inside:
+			_click(&"lever", _lever.position, linear_to_db(clampf(0.5 + friction * 0.3, 0.5, 1.0)))
+			_lever_cooldown = 0.35
+		_lever_was_moving = moving
+		return
 	_lever_gain = move_toward(_lever_gain, clampf(friction * 0.8, 0.0, 1.0), dt * 8.0)
 	_drive3d(_lever, _lever_gain if inside else 0.0, lerpf(0.8, 1.2, _lever_gain))
 
@@ -187,6 +219,9 @@ func _update_bay(inside: bool) -> void:
 	var d: float = bb.state.doors
 	var moving: bool = absf(d - _prev_doors) > 1e-6
 	_drive3d(_door_motor, 0.8 if moving and inside else 0.0, lerpf(0.5, 1.0, clampf(bb.state.door_drive, 0.0, 1.0)))
+	# Zwolnienie zatrzasku drzwi, gdy ruszają z położenia krańcowego.
+	if moving and not _door_moving and inside and (_prev_doors <= 0.001 or _prev_doors >= 0.999):
+		_click(&"latch", _bay_pos + Vector3(0.0, -0.3, 0.0), 0.0)
 	if _door_moving and not moving and (d <= 0.001 or d >= 0.999):
 		_bay_oneshot.stream = AudioBank.stream(&"door_stop")
 		_bay_oneshot.bus = AudioBuses.CABIN if inside else AudioBuses.EXTERIOR
@@ -251,6 +286,12 @@ func _update_crew(dt: float, inside: bool) -> void:
 				step.stream = _streams["body_fall"] as AudioStream
 				step.position = feet
 				step.volume_db = 0.0
+				step.play()
+			elif inside and (cm.state == CrewMember.State.SEATED or e[4] == CrewMember.State.SEATED):
+				# Siadanie i wstawanie: skrzypnięcie fotela.
+				step.stream = _streams["seat"] as AudioStream
+				step.position = cm.position + Vector3(0.0, -0.2, 0.0)
+				step.volume_db = -2.0
 				step.play()
 			e[4] = cm.state
 

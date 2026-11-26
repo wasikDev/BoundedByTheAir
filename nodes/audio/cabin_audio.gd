@@ -6,6 +6,8 @@
 ##  - dzwonek alarmowy (`alarm_bell`, przełącznik pilota w B-17: skok),
 ##  - drżenie przy przeciągnięciu (kąt natarcia blisko krytycznego),
 ##  - grzechot luźnego wyposażenia w turbulencji i przy szarpnięciach,
+##  - interkom (paczka GPT): styk przy zajęciu/opuszczeniu stanowiska
+##    (podpięcie laryngofonu), cichy szum toru, gdy gracz siedzi,
 ##  - silniki instalacji 24 V z symulacji (DcLoad.speed): pompy paliwa,
 ##    pompa hydrauliczna, pompy chorągiewkowania, przetwornice 400 Hz.
 class_name CabinAudio
@@ -35,6 +37,9 @@ var _horn: AudioStreamPlayer3D
 var _bell: AudioStreamPlayer3D
 var _buffet: AudioStreamPlayer
 var _rattle: AudioStreamPlayer
+var _ic_click: AudioStreamPlayer
+var _ic_hiss: AudioStreamPlayer
+var _was_seated: bool = false
 ## [DcLoad, odtwarzacz, głośność]
 var _motors: Array = []
 var _shake: float = 0.0
@@ -55,6 +60,14 @@ func setup(p_aircraft: AircraftNode, p_owner: AircraftAudio) -> void:
 	_horn.volume_db = SILENT_DB
 	_bell = AudioBank.player3d(self, &"alarm_bell", AudioBuses.CABIN, 3.0, Vector3(0.0, 0.8, 1.5), 3.0)
 	_bell.volume_db = SILENT_DB
+	if AudioManifest.SOUNDS.has(&"ext_intercom_click_0"):
+		_ic_click = AudioStreamPlayer.new()
+		_ic_click.stream = AudioBank.randomizer("ext_intercom_click", 1.03, 1.0)
+		_ic_click.bus = AudioBuses.MASTER
+		_ic_click.volume_db = -8.0
+		add_child(_ic_click)
+	if AudioManifest.SOUNDS.has(&"ext_intercom_hiss"):
+		_ic_hiss = _flat(&"ext_intercom_hiss", AudioBuses.MASTER)
 	_build_motors()
 
 
@@ -97,6 +110,13 @@ func update(dt: float) -> void:
 		moving = clampf(Vector2(crew.velocity.x, crew.velocity.z).length() / CrewMember.WALK_SPEED, 0.0, 1.0)
 	var breathe: bool = inside and fm.state.altitude() > OXYGEN_ALT_M
 	_drive(_breath, 0.5 if breathe else 0.0, lerpf(1.0, 1.35, moving))
+	# Interkom: słuchawki podpięte tylko na stanowisku.
+	var seated: bool = inside and crew != null and crew.state == CrewMember.State.SEATED
+	if seated != _was_seated and _ic_click != null and inside:
+		_ic_click.play()
+	_was_seated = seated
+	if _ic_hiss != null:
+		_drive(_ic_hiss, 0.12 if seated else 0.0, 1.0)
 	# Klakson podwozia.
 	var airborne: bool = fm.gear == null or not fm.gear.weight_on_wheels
 	var gear_up: bool = fm.gear != null and fm.gear.extension < 0.99
@@ -132,6 +152,10 @@ func motor_count() -> int:
 
 func breath_playing() -> bool:
 	return _breath.playing
+
+
+func intercom_hiss_playing() -> bool:
+	return _ic_hiss != null and _ic_hiss.playing
 
 
 func horn_playing() -> bool:
