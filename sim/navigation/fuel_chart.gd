@@ -1,15 +1,16 @@
 ## Karta zużycia paliwa do planowania (jak tabele „Flight Operation
 ## Instruction Chart” z AN 01-20EF-1): zużycie całego samolotu w galonach
 ## USA na godzinę dla przelotu w szyku, wznoszenia i zniżania.
-## HIST-TODO: wartości przybliżone (B-17F, 4x R-1820-97, masa bojowa);
-## sprawdzić z kartą z instrukcji. Symulacja silników spala dziś więcej
-## (docs/NAVIGATION.md §Paliwo) — karta jest danymi, da się ją skalibrować.
+## Przelot: 2000 obr./min, AUTO-LEAN, 155 mph IAS, ok. 55 900 lb; 10 000 i
+## 20 000 ft zgodne z pomiarem symulacji po kalibracji spalania (PR #31),
+## 25 000 i 30 000 ft oszacowane (tam symulacja wymaga pełnego gazu).
+## HIST-TODO: sprawdzić z kartą z AN 01-20EF-1.
 class_name FuelChart
 extends Resource
 
 ## Wysokości [ft] i zużycie w przelocie [gal/h] przy `cruise_ias_mph`.
 @export var cruise_alt_ft: PackedFloat32Array = PackedFloat32Array([0.0, 10000.0, 20000.0, 25000.0, 30000.0])
-@export var cruise_gph: PackedFloat32Array = PackedFloat32Array([185.0, 195.0, 210.0, 225.0, 250.0])
+@export var cruise_gph: PackedFloat32Array = PackedFloat32Array([185.0, 200.0, 229.0, 245.0, 265.0])
 @export var cruise_ias_mph: float = 155.0
 ## Wykładnik zależności zużycia od prędkości (gph ~ (IAS/ref)^k).
 @export var speed_exponent: float = 2.0

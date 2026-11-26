@@ -103,6 +103,8 @@ class Crosshair:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	if _drift_input(event):
+		return
 	if _chart_input(event) or _cockpit_input(event) or _radio_input(event) or _bay_input(event) or _weapon_input(event):
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
@@ -362,6 +364,8 @@ func _update_hover() -> void:
 		if aircraft.cockpit != null:
 			aircraft.cockpit.hovered = -1
 		return
+	if _update_drift_hover():
+		return
 	if _update_chart_hover():
 		if aircraft.cockpit != null:
 			aircraft.cockpit.hovered = -1
@@ -488,6 +492,44 @@ func _update_bay_hover() -> bool:
 	if bay.hovered < 0:
 		return false
 	_hint.text = bay.control_text(bay.hovered)
+	return true
+
+
+## Dryfomierz: LPM na okularze otwiera widok; przy otwartym całe wejście
+## idzie do przyrządu (DriftMeter.handle_input), Esc / F zamyka.
+func _drift_input(event: InputEvent) -> bool:
+	var dm: DriftMeter = aircraft.drift_meter
+	if dm == null:
+		return false
+	if dm.is_open():
+		return dm.handle_input(event)
+	if _drift_hovered and event is InputEventMouseButton and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			dm.open()
+			return true
+	return false
+
+
+var _drift_hovered: bool = false
+
+
+func _update_drift_hover() -> bool:
+	var dm: DriftMeter = aircraft.drift_meter
+	_drift_hovered = false
+	if dm == null:
+		return false
+	if dm.is_open():
+		_crosshair.mode = 0
+		_hint.text = ""
+		return true
+	if not _can_use_controls() or dm.pick_distance(_cam_local.origin, -_cam_local.basis.z) < 0.0:
+		return false
+	_drift_hovered = true
+	_hint.text = "Dryfomierz B-3  [LPM: patrz przez okular]"
+	_crosshair.mode = 3
+	if aircraft.cockpit != null:
+		aircraft.cockpit.hovered = -1
 	return true
 
 

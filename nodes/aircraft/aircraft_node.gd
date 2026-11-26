@@ -79,6 +79,7 @@ var fuselage: FuselageModel
 ## Plan lotu nawigatora (z misji) i mapa na jego stole (docs/NAVIGATION.md).
 var flight_plan: FlightPlan
 var nav_chart: NavChart
+var drift_meter: DriftMeter
 var _crew_keys: Array[int] = []
 ## Oko kamery gracza w układzie samolotu (ustawia PlayerCrewController);
 ## NAN = brak widoku z wnętrza (np. widok z zewnątrz).
@@ -97,6 +98,10 @@ func _ready() -> void:
 	autopilot.target_heading_deg = start_heading_deg
 	if mission != null:
 		flight_plan = FlightPlan.new(mission)
+		# Wiatr prawdziwy misji wieje w symulacji (prognoza bywa inna).
+		mission.apply_true_wind(fm.atmosphere)
+		# Start w locie: samolot już płynie z wiatrem (bez szarpnięcia bokiem).
+		fm.state.velocity += fm.atmosphere.wind_at(fm.state.altitude())
 		flight_plan.set_fuel_on_board(fm.mass_model.fuel_kg() / MassModel.FUEL_DENSITY_KG_L / Units.USGAL_TO_L)
 	world_origin = _find_origin()
 	if world_origin != null and is_player_aircraft:
@@ -135,6 +140,7 @@ func _ready() -> void:
 				if flight_plan != null and interior.station_index(&"navigator") >= 0:
 					nav_chart = NavChart.build(_interior_visual, flight_plan)
 					NavChart.hide_props(fuselage)
+					drift_meter = DriftMeter.build(_interior_visual, self)
 				fuselage.add_ball_turret()
 				fuselage.detail_turret_guns(R75_TURRET_GUN_NODES)
 				for spec: Dictionary in [R75_TOP_TURRET, R75_BALL_TURRET]:

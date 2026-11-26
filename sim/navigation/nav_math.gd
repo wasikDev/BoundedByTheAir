@@ -52,6 +52,18 @@ static func wind_triangle(course: float, tas: float, wind_from: float, wind_spee
 	return {"wca": wca, "heading": fposmod(course + wca, 360.0), "gs": gs}
 
 
+## Wiatr z obserwacji (jak na E-6B, odwrotnie): kurs samolotu i TAS,
+## znos (kąt drogi względem kursu, + = w prawo) i prędkość względem ziemi.
+## Zwraca Vector2(kierunek z którego wieje, mph).
+static func wind_from_drift(heading: float, tas: float, drift: float, gs: float) -> Vector2:
+	var air: Vector2 = dir(heading) * tas
+	var ground: Vector2 = dir(heading + drift) * gs
+	var to: Vector2 = ground - air
+	if to.length() < 0.5:
+		return Vector2(0.0, 0.0)
+	return Vector2(fposmod(rad_to_deg(atan2(to.x, to.y)) + 180.0, 360.0), to.length())
+
+
 ## Wektor wiatru świata (m/s, kierunek DOKĄD wieje) dla Atmosphere.
 static func wind_vector_world(wind_from: float, speed_mph: float) -> Vector3:
 	var to: Vector2 = dir(wind_from + 180.0) * speed_mph * Units.MPH_TO_MS

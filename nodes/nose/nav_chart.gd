@@ -476,7 +476,8 @@ class ChartCanvas:
 	func _draw_legend(plan: FlightPlan) -> void:
 		var m: MissionData = plan.mission
 		# Tytuł i prognoza wiatru w lewym górnym rogu (morze/ląd własny).
-		var box: Rect2 = Rect2(20, 20, 520, 250)
+		var nm: int = plan.measured_winds.size()
+		var box: Rect2 = Rect2(20, 20, 520, 250 + (40 + 26 * nm if nm > 0 else 0))
 		draw_rect(box, Color(PAPER, 0.92))
 		draw_rect(box, INK, false, 2.0)
 		draw_string(_font, Vector2(34, 56), m.title, HORIZONTAL_ALIGNMENT_LEFT, 490, 26, INK)
@@ -485,6 +486,13 @@ class ChartCanvas:
 			var y: float = 124.0 + 26.0 * k
 			draw_string(_font, Vector2(46, y), "%s ft" % NavChart._ft(m.wind_alt_ft[k]), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK)
 			draw_string(_font, Vector2(220, y), "%03.0f° / %.0f" % [m.wind_from_deg[k], m.wind_mph[k]], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK)
+		if nm > 0:
+			var y0: float = 124.0 + 26.0 * m.wind_alt_ft.size() + 14.0
+			draw_string(_font, Vector2(34, y0), "Zmierzony dryfomierzem:", HORIZONTAL_ALIGNMENT_LEFT, -1, 22, BLUE)
+			for k: int in nm:
+				var mw: Vector3 = plan.measured_winds[k]
+				draw_string(_font, Vector2(46, y0 + 26.0 * (k + 1)), "%s ft" % NavChart._ft(mw.x), HORIZONTAL_ALIGNMENT_LEFT, -1, 22, BLUE)
+				draw_string(_font, Vector2(220, y0 + 26.0 * (k + 1)), "%03.0f° / %.0f" % [mw.y, mw.z], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, BLUE)
 		# Róża: strzałka północy i podziałka 100 mil.
 		var rc: Vector2 = Vector2(TEX.x - 110, 120)
 		draw_arc(rc, 60.0, 0.0, TAU, 40, INK, 2.0)
@@ -513,7 +521,7 @@ class ChartCanvas:
 
 	func _draw_log(plan: FlightPlan) -> void:
 		var top: float = LOG_TOP
-		draw_string(_font, Vector2(30, MAP_H + 48), "DZIENNIK NAWIGATORA — start %s, paliwo na pokładzie %.0f gal (rozruch i kołowanie %.0f gal)" % [
+		draw_string(_font, Vector2(30, MAP_H + 48), "DZIENNIK NAWIGATORA — start %s, paliwo na pokładzie %.0f gal (rozruch i kołowanie %.0f gal); * wiatr zmierzony" % [
 			plan.clock(0.0), plan.fuel_on_board_gal, plan.mission.chart().start_taxi_gal], HORIZONTAL_ALIGNMENT_LEFT, -1, 28, INK)
 		for c: Array in COLS:
 			draw_string(_font, Vector2(c[1], top + 34), c[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 22, INK)
@@ -531,7 +539,7 @@ class ChartCanvas:
 			var ty: float = y + rh * 0.72
 			var col: Color = RED if l.fuel_left_gal < plan.mission.reserve_gal else INK
 			var name: String = "%s → %s" % [_short(plan, l.from), _short(plan, l.to)]
-			var cells: Array = [name, "%03.0f°" % l.course, "%03.0f/%.0f" % [l.wind_from, l.wind_mph], "%+.0f°" % l.wca,
+			var cells: Array = [name, "%03.0f°" % l.course, ("%03.0f/%.0f" % [l.wind_from, l.wind_mph]) + ("*" if plan.is_measured(l.alt_ft) else ""), "%+.0f°" % l.wca,
 					"%03.0f°" % l.heading, NavChart._ft(l.alt_ft), "%.0f" % l.tas_mph, "%.0f" % l.gs_mph, "%.0f" % l.distance_mi,
 					NavMath.hm(l.minutes), plan.clock(l.eta_min), "%.0f" % l.fuel_gal, "%.0f" % l.fuel_left_gal,
 					"%.0f" % l.flak_mi if l.flak_mi > 0.5 else "—"]

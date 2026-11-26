@@ -110,3 +110,27 @@ func test_mission_wind_interpolates_between_layers() -> void:
 	var w: Vector2 = m.wind_at(22500.0)
 	assert_float(w.y).is_between(m.wind_mph[2], m.wind_mph[3])
 	assert_float(m.wind_at(40000.0).y).is_equal(m.wind_mph[-1])
+
+
+func test_measured_wind_replaces_forecast_near_its_altitude() -> void:
+	var p: FlightPlan = _plan()
+	var i: int = _index(p, &"turn_n")
+	var leg: FlightPlan.Leg = p.legs[i - 1]
+	var gs0: float = leg.gs_mph
+	p.add_measured_wind(24500.0, 305.0, 100.0)
+	leg = p.legs[i - 1]
+	assert_float(leg.wind_from).is_equal(305.0)
+	assert_float(absf(leg.gs_mph - gs0)).is_greater(1.0)
+	assert_bool(p.is_measured(25000.0)).is_true()
+	assert_bool(p.is_measured(12000.0)).is_false()
+	# Nowy pomiar z bliskiej wysokości zastępuje stary.
+	p.add_measured_wind(25000.0, 300.0, 95.0)
+	assert_int(p.measured_winds.size()).is_equal(1)
+
+
+func test_true_wind_differs_from_forecast_and_falls_back() -> void:
+	var m: MissionData = load(MISSION) as MissionData
+	assert_float(m.true_wind_at(25000.0).y).is_greater(m.wind_at(25000.0).y)
+	var m2: MissionData = m.duplicate() as MissionData
+	m2.true_wind_mph = PackedFloat32Array()
+	assert_vector(m2.true_wind_at(25000.0)).is_equal(m2.wind_at(25000.0))

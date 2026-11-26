@@ -58,6 +58,12 @@ func _initialize() -> void:
 	m.wind_alt_ft = PackedFloat32Array([0.0, 10000.0, 20000.0, 25000.0, 30000.0])
 	m.wind_from_deg = PackedFloat32Array([240.0, 255.0, 265.0, 270.0, 275.0])
 	m.wind_mph = PackedFloat32Array([15.0, 35.0, 55.0, 70.0, 80.0])
+	# Wiatr prawdziwy: na wysokości silniejszy i bardziej z północnego zachodu
+	# niż w prognozie. Na paliwo w obie strony wpływa mało (tam i z powrotem
+	# się znosi), ale znos jest dużo większy: bez pomiaru dryfomierzem
+	# samolot zjeżdża z trasy (etap N3).
+	m.true_wind_from_deg = PackedFloat32Array([240.0, 265.0, 295.0, 305.0, 310.0])
+	m.true_wind_mph = PackedFloat32Array([25.0, 50.0, 80.0, 100.0, 110.0])
 	m.cruise_ias_mph = 155.0
 	m.reserve_gal = 150.0
 	m.takeoff_h = 7.5
@@ -71,5 +77,11 @@ func _initialize() -> void:
 		print("%-22s -> %-22s TC %03.0f  %5.0f mi  %5.0f ft TAS %3.0f W %03.0f/%2.0f WCA %+3.0f TH %03.0f GS %3.0f  %s  %4.0f gal  zostaje %4.0f  flak %.0f %s" % [
 			plan.label(l.from), plan.label(l.to), l.course, l.distance_mi, l.alt_ft, l.tas_mph, l.wind_from, l.wind_mph, l.wca, l.heading, l.gs_mph,
 			NavMath.hm(l.minutes), l.fuel_gal, l.fuel_left_gal, l.flak_mi, ", ".join(l.notes)])
+	for a: float in m.wind_alt_ft:
+		var tw: Vector2 = m.true_wind_at(a)
+		plan.add_measured_wind(a, tw.x, tw.y)
+	print("z prawdziwym wiatrem: ", NavMath.hm(plan.total_min), " ląduje z ", plan.landing_fuel_gal, " ", plan.verdict_text())
+	plan.measured_winds.clear()
+	plan.recompute()
 	print("razem ", NavMath.hm(plan.total_min), " ", plan.total_fuel_gal, " gal, ląduje z ", plan.landing_fuel_gal, " flak ", plan.flak_mi, " ", plan.verdict_text())
 	quit()

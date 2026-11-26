@@ -13,6 +13,10 @@ extends Resource
 @export var wind_alt_ft: PackedFloat32Array = PackedFloat32Array([0.0])
 @export var wind_from_deg: PackedFloat32Array = PackedFloat32Array([0.0])
 @export var wind_mph: PackedFloat32Array = PackedFloat32Array([0.0])
+## Wiatr prawdziwy (jak wieje w symulacji): te same wysokości co prognoza.
+## Puste = prognoza się sprawdza. Nawigator poznaje go dryfomierzem.
+@export var true_wind_from_deg: PackedFloat32Array = PackedFloat32Array()
+@export var true_wind_mph: PackedFloat32Array = PackedFloat32Array()
 ## Prędkość przyrządowa szyku w przelocie i na kursie bombowym [mph].
 @export var cruise_ias_mph: float = 155.0
 ## Rezerwa paliwa po wylądowaniu [gal] (minimum z odprawy).
@@ -31,6 +35,32 @@ extends Resource
 
 ## Prognoza wiatru na wysokości: Vector2(kierunek z którego wieje, mph).
 func wind_at(alt_ft: float) -> Vector2:
+	return _layer_wind(alt_ft, wind_from_deg, wind_mph)
+
+
+## Wiatr prawdziwy na wysokości (bez prawdziwego: prognoza).
+func true_wind_at(alt_ft: float) -> Vector2:
+	if true_wind_mph.size() != wind_alt_ft.size():
+		return wind_at(alt_ft)
+	return _layer_wind(alt_ft, true_wind_from_deg, true_wind_mph)
+
+
+## Ustawia wiatr prawdziwy w atmosferze symulacji (warstwy jak prognoza).
+func apply_true_wind(atmo: Atmosphere) -> void:
+	if wind_alt_ft.is_empty():
+		return
+	var alts: PackedFloat32Array = PackedFloat32Array()
+	var vecs: PackedVector3Array = PackedVector3Array()
+	for i: int in wind_alt_ft.size():
+		var w: Vector2 = true_wind_at(wind_alt_ft[i])
+		alts.append(Units.ft_to_m(wind_alt_ft[i]))
+		vecs.append(NavMath.wind_vector_world(w.x, w.y))
+	atmo.set_wind_layers(alts, vecs)
+
+
+func _layer_wind(alt_ft: float, from_deg: PackedFloat32Array, mph: PackedFloat32Array) -> Vector2:
+	var wind_from_deg: PackedFloat32Array = from_deg
+	var wind_mph: PackedFloat32Array = mph
 	var n: int = wind_alt_ft.size()
 	if n == 0:
 		return Vector2.ZERO

@@ -55,3 +55,12 @@ func test_segment_in_circle() -> void:
 	assert_float(NavMath.segment_in_circle(Vector2(-10, 0), Vector2(10, 0), Vector2.ZERO, 5.0)).is_equal_approx(10.0, 1e-4)
 	assert_float(NavMath.segment_in_circle(Vector2(-10, 6), Vector2(10, 6), Vector2.ZERO, 5.0)).is_equal(0.0)
 	assert_float(NavMath.segment_in_circle(Vector2(0, 0), Vector2(10, 0), Vector2.ZERO, 5.0)).is_equal_approx(5.0, 1e-4)
+
+
+func test_wind_from_drift_inverts_wind_triangle() -> void:
+	var tri: Dictionary = NavMath.wind_triangle(70.0, 230.0, 305.0, 100.0)
+	# Znos = droga - kurs samolotu.
+	var drift: float = wrapf(70.0 - tri["heading"], -180.0, 180.0)
+	var w: Vector2 = NavMath.wind_from_drift(tri["heading"], 230.0, drift, tri["gs"])
+	assert_float(w.x).is_equal_approx(305.0, 0.01)
+	assert_float(w.y).is_equal_approx(100.0, 0.01)

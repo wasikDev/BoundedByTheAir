@@ -130,7 +130,7 @@ position = Vector2(0.6213712, 0.5592341)
 [sub_resource type="Resource" id="Resource_r1flw"]
 script = ExtResource("2_7ah6q")
 cruise_alt_ft = PackedFloat32Array(0, 10000, 20000, 25000, 30000)
-cruise_gph = PackedFloat32Array(185, 195, 210, 225, 250)
+cruise_gph = PackedFloat32Array(185, 200, 229, 245, 265)
 
 [sub_resource type="Resource" id="Resource_tscrr"]
 script = ExtResource("4_73lld")
@@ -240,4 +240,6 @@ features = Array[ExtResource("1_yrwgj")]([SubResource("Resource_oll5b"), SubReso
 wind_alt_ft = PackedFloat32Array(0, 10000, 20000, 25000, 30000)
 wind_from_deg = PackedFloat32Array(240, 255, 265, 270, 275)
 wind_mph = PackedFloat32Array(15, 35, 55, 70, 80)
+true_wind_from_deg = PackedFloat32Array(240, 265, 295, 305, 310)
+true_wind_mph = PackedFloat32Array(25, 50, 80, 100, 110)
 fuel_chart = SubResource("Resource_r1flw")

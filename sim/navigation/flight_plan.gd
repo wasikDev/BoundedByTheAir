@@ -4,7 +4,7 @@
 ## poprawka na wiatr, kurs do utrzymania, prędkość względem ziemi, czas,
 ## paliwo i to, co zostaje w zbiornikach po każdym odcinku.
 ## Ślady na przyszłe etapy (docs/NAVIGATION.md): active_leg (prowadzenie,
-## kurs dla pilota i autopilota), wind_override (wiatr zmierzony dryfomierzem).
+## kurs dla pilota i autopilota). Wiatr: prognoza albo measured_winds (dryfomierz).
 class_name FlightPlan
 extends RefCounted
 
@@ -56,8 +56,11 @@ var flak_mi: float = 0.0
 var verdict: Verdict = Verdict.OK
 ## Prowadzenie po trasie (etap 4): indeks odcinka, którym lecimy.
 var active_leg: int = 0
-## Wiatr zmierzony w locie (etap 2): gdy ustawiony, zastępuje prognozę.
-var wind_override: Vector2 = Vector2(NAN, NAN)
+## Wiatry zmierzone w locie (dryfomierz): Vector3(wysokość ft, z kierunku, mph).
+## Na odcinkach w pobliżu tej wysokości zastępują prognozę.
+var measured_winds: Array[Vector3] = []
+## Do jakiej odległości w pionie [ft] pomiar zastępuje prognozę.
+const MEASURED_RANGE_FT: float = 3000.0
 
 
 func _init(p_mission: MissionData = null) -> void:
@@ -160,9 +163,30 @@ func _new_id() -> StringName:
 # --- rachunek -----------------------------------------------------------------
 
 func wind_at(alt_ft: float) -> Vector2:
-	if not is_nan(wind_override.x):
-		return wind_override
-	return mission.wind_at(alt_ft)
+	var best: float = MEASURED_RANGE_FT
+	var out: Vector2 = mission.wind_at(alt_ft)
+	for m: Vector3 in measured_winds:
+		var d: float = absf(m.x - alt_ft)
+		if d <= best:
+			best = d
+			out = Vector2(m.y, m.z)
+	return out
+
+
+## Wpis wiatru zmierzonego: zastępuje wcześniejszy pomiar z bliskiej wysokości.
+func add_measured_wind(alt_ft: float, wind_from: float, mph: float) -> void:
+	for i: int in range(measured_winds.size() - 1, -1, -1):
+		if absf(measured_winds[i].x - alt_ft) < 1000.0:
+			measured_winds.remove_at(i)
+	measured_winds.append(Vector3(alt_ft, fposmod(wind_from, 360.0), mph))
+	recompute()
+
+
+func is_measured(alt_ft: float) -> bool:
+	for m: Vector3 in measured_winds:
+		if absf(m.x - alt_ft) <= MEASURED_RANGE_FT:
+			return true
+	return false
 
 
 func recompute() -> void:

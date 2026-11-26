@@ -8,7 +8,7 @@ Stanowisko nawigatora jako rola w grze: nawigator planuje trasę z odprawy tak,
 | Etap | Zakres | Stan |
 |---|---|---|
 | N1 | Misja z odprawy (`MissionData`), plan lotu (`FlightPlan`), żywa mapa na stole i dziennik nawigatora (`NavChart`) | ten PR |
-| N2 | Prawdziwy wiatr inny niż prognoza (`Atmosphere.set_wind_layers`), dryfomierz B-3 mierzy znos, `FlightPlan.wind_override` | do zrobienia |
+| N2 | Prawdziwy wiatr inny niż prognoza (`MissionData.true_wind_*` → `Atmosphere`), dryfomierz B-3 (`DriftMeter`) mierzy znos i prędkość względem ziemi, wiatr do dziennika (`FlightPlan.measured_winds`) | PR N2 |
 | N3 | Pozycja zliczeniowa (DR) na mapie vs pozycja prawdziwa, poprawki z obserwacji (wybrzeże, miasta, astrodome) | do zrobienia |
 | N4 | Prowadzenie: aktywny odcinek (`FlightPlan.active_leg`), kurs i czas do zwrotu dla pilota i autopilota | do zrobienia |
 | N5 | Cel misji: czas nad celem, kurs bombowy z IP, wynik misji; paliwo zamawiane przed startem | do zrobienia |
@@ -38,6 +38,26 @@ Stanowisko nawigatora jako rola w grze: nawigator planuje trasę z odprawy tak,
   Na dole: czas lotu, zużycie, zostaje po wylądowaniu i werdykt:
   PALIWO OK / NA STYK (mniej niż 100 gal ponad rezerwę) / ZA MAŁO.
 
+## N2: wiatr i dryfomierz
+
+- Misja ma wiatr prawdziwy (`true_wind_from_deg`, `true_wind_mph`), inny niż
+  prognoza: na wysokości silniejszy (100 mph na 25 000 ft) i z 305°. Wieje w
+  symulacji od startu sceny (samolot startuje w locie już z wiatrem).
+- Dryfomierz B-3 stoi przy fotelu nawigatora (z prawej). Celownik na okularze,
+  LPM: widok w dół przez przyrząd (przykręcony do kadłuba, góra = przód).
+  - kółko albo mysz w poziomie: obrót siatki, aż ziemia płynie wzdłuż linii;
+    kąt siatki = znos (P/L),
+  - LPM, gdy punkt ziemi jest na przednim drucie poprzecznym, i LPM, gdy dojdzie
+    do tylnego: z wysokości (wysokościomierz) i czasu wychodzi prędkość względem
+    ziemi (druty ±8°, odległość 2·h·tan 8°),
+  - przyrząd liczy wiatr jak E-6B z kursu (FLUXGATE), TAS (z IAS i wysokości),
+    znosu i GS; PPM wpisuje go do dziennika,
+  - Esc lub F: odejście od okularu.
+- Wiatr zmierzony zastępuje prognozę na odcinkach do ±3000 ft od wysokości
+  pomiaru; dziennik oznacza go gwiazdką, mapa wypisuje pod prognozą.
+- Na paliwo w obie strony wiatr wpływa mało (tam z wiatrem, z powrotem pod
+  wiatr), ale znos jest duży: bez pomiaru samolot zjeżdża z trasy (N3).
+
 ## Rachunek
 
 - Trójkąt wiatru jak na E-6B (`NavMath.wind_triangle`), TAS z IAS w ISA.
@@ -53,13 +73,11 @@ Stanowisko nawigatora jako rola w grze: nawigator planuje trasę z odprawy tak,
 
 ## Paliwo: karta a symulacja
 
-Karta planowania ma wartości zbliżone do B-17F (ok. 200–225 gal/h w szyku,
-400 gal/h we wznoszeniu). Pomiar symulacji (2026-11-26, autopilot testowy,
-mieszanka bogata, pełne obroty) dał ok. 380–510 gal/h, a z obrotami
-ok. 1900/min i mieszanką ubogą ok. 300–340 gal/h przy pełnym gazie; na
-25 000 ft samolot nie utrzymywał prędkości. Plan liczony z karty będzie się
-więc rozjeżdżał z rzeczywistym zużyciem, dopóki silniki/opór nie zostaną
-skalibrowane albo karta nie zostanie dopasowana do symulacji (etap N3/N5:
-porównanie planu z faktycznym stanem zbiorników w locie).
+Karta planowania (`FuelChart`): przelot 2000 obr./min, AUTO-LEAN, 155 mph IAS,
+ok. 55 900 lb: 0 ft 185, 10 000 ft 200, 20 000 ft 229, 25 000 ft 245,
+30 000 ft 265 gal/h (razem). 10 000 i 20 000 ft zgadzają się z pomiarem
+symulacji po kalibracji spalania (PR #31: 200 i 229 gal/h). Na 25 000 ft
+symulacja wymaga pełnego gazu, a przy doładowaniu 8 turbo przekracza obroty:
+tam plan i rzeczywistość się rozjadą, dopóki ktoś nie obejrzy oporu lub turbo.
 
 HIST-TODO: wartości karty z „Flight Operation Instruction Chart” AN 01-20EF-1.
