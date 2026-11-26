@@ -38,8 +38,8 @@ const EXTERIOR_PARTS: PackedStringArray = ["Skin", "Windshield_", "Side_front_",
 const SPERRY_TOP_NODE: String = "Sperry_A1_Gorna_R75"
 const SPERRY_TOP_GROUPS: Dictionary = {"01_Kolnierz": "fix", "02_Oszklenie": "az", "03_Ramy_kopuly": "az",
 		"05_Kosz": "az", "06_Podesty": "az", "07_Pas_i_kabina": "az", "08_Instalacja_wizualna": "az"}
-## Stanowisko tylnego strzelca (paczka B17F_R75_Stanowisko_ogonowe_v2, węzeł
-## w b17f_fuselage.glb): oszklenie, ramy i końcówka widoczne z zewnątrz
+## Stanowisko tylnego strzelca (komora z blachy z paczki B17F_R80_Ogon, węzeł
+## w b17f_fuselage.glb; 02 to burty, dach, okna i fartuch): widoczne z zewnątrz
 ## ("ext"), siodło, klęczniki, pomost i osprzęt tylko wewnątrz ("int").
 ## Statyczne atrapy luf usuwane: strzela TailGuns (AN/M2 z danych).
 const STINGER_NODE: String = "B17F_Stinger_R75"
@@ -108,6 +108,8 @@ func build(path: String = MODEL_PATH, hide_cockpit: bool = true, hide_radio: boo
 		if nm == "Skin":
 			skin = mi
 			_skin_material(mi)
+		elif _is_stinger_skin(mi):
+			_skin_material(mi, _offset_in_model(mi))
 		else:
 			_tame_materials(mi, cache)
 		if not _matches(nm, EXTERIOR_PARTS):
@@ -230,13 +232,35 @@ func bay_cut_meshes() -> Array[GeometryInstance3D]:
 	return out
 
 
-func _skin_material(mi: MeshInstance3D) -> void:
+## Blacha komory ogonowej R80 (burty, dach, tylna ściana): farba jak poszycie
+## kadłuba (z zewnątrz OD/NG, w środku podkład), nie jednolita oliwka.
+const STINGER_SKIN_MATERIAL: String = "Poszycie_komory"
+
+
+func _is_stinger_skin(mi: MeshInstance3D) -> bool:
+	var m: Material = mi.mesh.surface_get_material(0) if mi.mesh.get_surface_count() > 0 else null
+	return m != null and String(m.resource_name) == STINGER_SKIN_MATERIAL
+
+
+## Przesunięcie siatki względem węzła "Fuselage" modelu (węzły paczek mają
+## same przesunięcia, np. B17F_Stinger_R75 (0, 1, 19)) + MODEL_OFFSET.
+func _offset_in_model(n: Node3D) -> Vector3:
+	var o: Vector3 = Vector3.ZERO
+	var cur: Node = n
+	while cur != null and cur != model:
+		if cur is Node3D and String(cur.name) != "Fuselage":
+			o += (cur as Node3D).position
+		cur = cur.get_parent()
+	return o + MODEL_OFFSET
+
+
+func _skin_material(mi: MeshInstance3D, offset: Vector3 = MODEL_OFFSET) -> void:
 	var sm: ShaderMaterial = ShaderMaterial.new()
 	sm.shader = SKIN_SHADER
 	var src: StandardMaterial3D = mi.get_active_material(0) as StandardMaterial3D
 	if src != null:
 		sm.set_shader_parameter("inside_albedo", _paint(src.albedo_color.srgb_to_linear()))
-	sm.set_shader_parameter("offset", MODEL_OFFSET)
+	sm.set_shader_parameter("offset", offset)
 	for s: int in mi.mesh.get_surface_count():
 		mi.set_surface_override_material(s, sm)
 

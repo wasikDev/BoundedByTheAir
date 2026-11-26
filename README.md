@@ -55,7 +55,7 @@ zastępuje proceduralne poszycie, grodzie i bryły z sekcji „Wnętrze wg zdję
 Paczka R76 (wspólny początek sceny z R75) zastępuje skrzydła, silniki i usterzenie modelu AI.
 `tools/import_r76_exterior.py KATALOG_PACZKI assets/models/b17g/exterior` robi dwa pliki:
 `b17f_wings_r76.glb` (skrzydła z klapami i lotkami, 4 gondole ze śmigłami `Smiglo_1..4`) i
-`b17f_tail_r76.glb` (usterzenie, obecnie z paczki R78: `Usterzenie_R78.glb`). Scena `b17f_exterior_r76.tscn` składa oba (to `exterior_model`
+`b17f_tail_r76.glb` (usterzenie, obecnie z paczki R80: `Usterzenie_R80.glb`). Scena `b17f_exterior_r76.tscn` składa oba (to `exterior_model`
 w danych). Nowe usterzenie: `python3 tools/import_r76_exterior.py --tail Usterzenie.glb assets/models/b17g/exterior`,
 reszta bez zmian.
 
@@ -170,9 +170,11 @@ w projekcie):
   tafli, bombardier z celownikiem Norden i sterowaniem wieżyczki podbródkowej,
   nawigator ze stołem i mapą, karabiny policzkowe. Wejście włazem z pokładu
   za fotelami pilotów (F; lewo nawigator, prawo bombardier).
-- **Ogon**: stanowisko „stinger” z paczki użytkownika
-  `B17F_R75_Stanowisko_ogonowe_v2` (`FuselageModel.STINGER_NODE`: oszklenie,
-  siodło, klęczniki, płyta z podparciem piersi; atrapy luf usunięte).
+- **Ogon**: komora strzelca z blachy z paczki użytkownika `B17F_R80_Ogon`
+  (kadłub `b17f_fuselage.glb` z pełnego `B17F_R80.glb` przez `tools/import_fuselage.py`,
+  bez `Platowiec_R75`; `FuselageModel.STINGER_NODE`: burty i dach malowane jak poszycie,
+  dwa okna na burtę, okienko w tylnej blasze, siodło, klęczniki, płyta z podparciem
+  piersi; atrapy luf usunięte).
   Podwójne .50 AN/M2 wychodzą przez płócienny fartuch, strzelec patrzy nad
   płytą przez tylne okienko (`InteriorData.gun_eyes`).
   Wejście przez drzwi w tylnej grodzi części burtowej (F).
