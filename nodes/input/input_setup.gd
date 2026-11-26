@@ -19,7 +19,7 @@ const KEYS: Dictionary = {
 	&"brakes": [KEY_B], &"parking_brake": [KEY_P], &"tailwheel_lock": [KEY_L],
 	&"gear_toggle": [KEY_G], &"flaps_down": [KEY_BRACKETRIGHT], &"flaps_up": [KEY_BRACKETLEFT],
 	# Widoki i debug
-	&"view_exterior": [KEY_F2], &"zoom_view": [KEY_C], &"debug_overlay": [KEY_F3],
+	&"view_exterior": [KEY_F2], &"zoom_view": [KEY_C], &"free_look": [KEY_ALT], &"debug_overlay": [KEY_F3],
 	&"debug_turn_left": [KEY_1], &"debug_turn_right": [KEY_2],
 	&"debug_pushover": [KEY_3], &"debug_level": [KEY_4], &"debug_runway": [KEY_5],
 	&"debug_turbulence": [KEY_T], &"release_mouse": [KEY_ESCAPE],
@@ -35,6 +35,11 @@ static func ensure_actions() -> void:
 			ev.physical_keycode = key as Key
 			if not InputMap.action_has_event(action, ev):
 				InputMap.action_add_event(action, ev)
+	# Swobodne rozglądanie także spod kółka myszy (trzymany środkowy przycisk).
+	var mmb: InputEventMouseButton = InputEventMouseButton.new()
+	mmb.button_index = MOUSE_BUTTON_MIDDLE
+	if not InputMap.action_has_event(&"free_look", mmb):
+		InputMap.action_add_event(&"free_look", mmb)
 	_add_axis(&"pitch_down", JOY_AXIS_LEFT_Y, 1.0)
 	_add_axis(&"pitch_up", JOY_AXIS_LEFT_Y, -1.0)
 	_add_axis(&"roll_left", JOY_AXIS_LEFT_X, -1.0)

@@ -358,6 +358,11 @@ AN 01-20EG-1); brak oświetlenia nocnego i przyrządów nawigatora.
    siebie bez gazu = przeciągnięcie; z pełnym pedałem = przewrót przez skrzydło.
 7. **F2**: widok z zewnątrz: kadłub R75 ze skrzydłami modelu zewnętrznego, śmigła kręcą się
    zależnie od przepustnicy; wnętrze jest wtedy ukryte.
+8. **Swobodne rozglądanie**: trzymaj **Alt** (albo środkowy przycisk myszy)
+   i ruszaj myszą: obraca się sama głowa (do 150° w bok, 75° w górę,
+   80° w dół, z lekkim wychyleniem w stronę wzroku). Stery, broń i kierunek
+   ciała zostają na miejscu; przy karabinie lufy celują dalej tam, gdzie
+   przed rozglądaniem. Po puszczeniu wzrok wraca na wprost (na celownik).
 
 ## Uruchomienie
 

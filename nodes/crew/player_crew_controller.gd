@@ -42,6 +42,19 @@ const ZOOM_FOV: float = 32.0
 ## Odstęp oka od poszycia (płaszczyzna bliska kamery i grubość poszycia).
 const EYE_SKIN_MARGIN: float = 0.08
 var _base_fov: float = 75.0
+## Swobodne rozglądanie (trzymany Alt / środkowy przycisk myszy): mysz obraca
+## samą głowę, a kierunek ciała, broń i stery zostają tam, gdzie były. Po
+## puszczeniu wzrok płynnie wraca na wprost (na celownik broni).
+const FREE_LOOK_YAW_MAX: float = deg_to_rad(150.0)
+const FREE_LOOK_PITCH_MIN: float = deg_to_rad(-80.0)
+const FREE_LOOK_PITCH_MAX: float = deg_to_rad(75.0)
+## Szybkość powrotu głowy na wprost [1/s] (ok. 0.3 s do środka).
+const FREE_LOOK_RETURN: float = 10.0
+## Przechylenie głowy przy patrzeniu w bok [m]: wychyla się w stronę wzroku
+## (jak przy śledzeniu głowy), żeby zajrzeć za ramę / słupek okna.
+const FREE_LOOK_LEAN_M: float = 0.07
+var free_look_yaw: float = 0.0
+var free_look_pitch: float = 0.0
 
 
 func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> void:
@@ -106,13 +119,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if _cockpit_input(event) or _radio_input(event) or _bay_input(event) or _weapon_input(event):
 		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
-		var mm: InputEventMouseMotion = event as InputEventMouseMotion
-		if exterior_view:
-			_orbit_yaw -= mm.relative.x * MOUSE_SENS
-			_orbit_pitch = clampf(_orbit_pitch - mm.relative.y * MOUSE_SENS, -1.4, 1.4)
-		else:
-			crew.look_yaw -= mm.relative.x * MOUSE_SENS
-			crew.look_pitch = clampf(crew.look_pitch - mm.relative.y * MOUSE_SENS, -1.45, 1.45)
+		look((event as InputEventMouseMotion).relative)
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and mouse_look:
 		Input.mouse_mode = Input.MOUSE_MODE_CAPTURED
 	elif event.is_action_pressed(&"release_mouse"):
@@ -301,6 +308,52 @@ func sit_at_controls() -> void:
 		aircraft.pilot_input = pilot_controls
 
 
+## Ruch myszy [px]: orbita z zewnątrz, głowa przy swobodnym rozglądaniu,
+## inaczej wzrok (i za nim kierunek ciała / broń stanowiska).
+func look(rel: Vector2) -> void:
+	if exterior_view:
+		_orbit_yaw -= rel.x * MOUSE_SENS
+		_orbit_pitch = clampf(_orbit_pitch - rel.y * MOUSE_SENS, -1.4, 1.4)
+	elif free_looking():
+		free_look_yaw = clampf(free_look_yaw - rel.x * MOUSE_SENS,
+				-FREE_LOOK_YAW_MAX, FREE_LOOK_YAW_MAX)
+		free_look_pitch = clampf(free_look_pitch - rel.y * MOUSE_SENS,
+				FREE_LOOK_PITCH_MIN, FREE_LOOK_PITCH_MAX)
+	else:
+		crew.look_yaw -= rel.x * MOUSE_SENS
+		crew.look_pitch = clampf(crew.look_pitch - rel.y * MOUSE_SENS, -1.45, 1.45)
+
+
+## Trzymany klawisz swobodnego rozglądania (we wnętrzu, nie w widoku z zewnątrz).
+func free_looking() -> bool:
+	return not exterior_view and InputMap.has_action(&"free_look") \
+			and Input.is_action_pressed(&"free_look")
+
+
+## Głowa obrócona względem kierunku ciała / broni o przesunięcie swobodnego
+## rozglądania: odchylenie wokół pionu kadłuba, pochylenie wokół osi głowy.
+## Pochylenie razem z bazowym nie przekracza pionu (bez przewrotki).
+static func free_look_basis(base: Basis, d_yaw: float, d_pitch: float) -> Basis:
+	if absf(d_yaw) < 1e-5 and absf(d_pitch) < 1e-5:
+		return base
+	var f: Vector3 = -base.z.normalized()
+	var yaw: float = atan2(-f.x, -f.z)
+	var pitch: float = asin(clampf(f.y, -1.0, 1.0))
+	pitch = clampf(pitch + d_pitch, -1.5, 1.5)
+	return Basis(Vector3.UP, yaw + d_yaw) * Basis(Vector3.RIGHT, pitch)
+
+
+func _update_free_look(dt: float) -> void:
+	if free_looking():
+		return
+	var k: float = exp(-FREE_LOOK_RETURN * dt)
+	free_look_yaw *= k
+	free_look_pitch *= k
+	if absf(free_look_yaw) < 1e-4 and absf(free_look_pitch) < 1e-4:
+		free_look_yaw = 0.0
+		free_look_pitch = 0.0
+
+
 func _sync_controls_from_aircraft() -> void:
 	var c: ControlInputs = aircraft.fm.controls
 	pilot_controls.copy_from(c)
@@ -340,6 +393,16 @@ func _process(dt: float) -> void:
 	if _weapon != null:
 		local.origin = _weapon.sight_eye_point()
 		local.basis = _weapon.sight_basis()
+	_update_free_look(dt)
+	if free_look_yaw != 0.0 or free_look_pitch != 0.0:
+		var body: Basis = local.basis
+		local.basis = free_look_basis(body, free_look_yaw, free_look_pitch)
+		# W wieżyczce z napędem oko siedzi w ciasnej kopule / kuli: bez wychylania.
+		if not (_weapon is PoweredTurret):
+			var f: Vector3 = -body.z
+			var left: Vector3 = Vector3(f.z, 0.0, -f.x).normalized() if absf(f.y) < 0.98 else Vector3.RIGHT
+			var lean: Vector3 = left * (sin(free_look_yaw) * FREE_LOOK_LEAN_M)
+			local.origin = _keep_in_hull(local.origin + lean)
 	_shake_time += dt
 	# Drgania od silników: małe, szybkie, proporcjonalne do gazu.
 	var thr: float = aircraft.fm.controls.throttle(0)
@@ -358,7 +421,10 @@ func _process(dt: float) -> void:
 func _update_hover() -> void:
 	_crosshair.mode = 0 if exterior_view else (2 if _weapon != null else 1)
 	if _weapon != null and not exterior_view:
-		_hint.text = "LPM: ogień   F: wstań" if not _weapon.trigger else ""
+		# Rozglądając się, strzelec nie patrzy przez celownik: bez kropki.
+		if free_look_yaw != 0.0 or free_look_pitch != 0.0:
+			_crosshair.mode = 0
+		_hint.text = "LPM: ogień   F: wstań   Alt: rozglądaj się" if not _weapon.trigger else ""
 		if aircraft.cockpit != null:
 			aircraft.cockpit.hovered = -1
 		return

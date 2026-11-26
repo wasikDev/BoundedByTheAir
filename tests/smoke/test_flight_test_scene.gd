@@ -72,3 +72,46 @@ func test_controls_usable_standing_and_seat_binds_its_station() -> void:
 	assert_object(aircraft.pilot_input).is_null()
 	assert_bool(player._at_controls()).is_false()
 	assert_bool(player._can_use_controls()).is_false()
+
+
+## Swobodne rozglądanie (trzymany Alt): mysz obraca samą głowę, lufy karabinu
+## zostają, a po puszczeniu wzrok wraca na celownik.
+func test_free_look_turns_head_not_gun_and_recenters() -> void:
+	var runner: GdUnitSceneRunner = scene_runner("res://scenes/flight_test/flight_test.tscn")
+	await runner.simulate_frames(10)
+	var scene: Node = runner.scene()
+	var aircraft: AircraftNode = scene.get("aircraft") as AircraftNode
+	var crew: CrewMember = scene.get("crew") as CrewMember
+	var player: PlayerCrewController = scene.get("player") as PlayerCrewController
+	var interior: InteriorData = aircraft.aircraft_data.interior
+	crew.position = interior.access_point(interior.station_index(&"waist_right"))
+	assert_bool(crew.try_sit(0.5)).is_true()
+	await runner.simulate_frames(20)
+	var gun: CrewWeapon = aircraft.manned_gun(crew)
+	assert_object(gun).is_not_null()
+	var barrel: Vector3 = gun.barrel_direction().normalized()
+	var aim_fwd: Vector3 = -player._cam_local.basis.z
+	Input.action_press(&"free_look")
+	player.look(Vector2(-600.0, 0.0))  # mysz w lewo: ok. 86°
+	await runner.simulate_frames(20)
+	assert_float(player.free_look_yaw).is_greater(1.0)
+	var look_fwd: Vector3 = -player._cam_local.basis.z
+	assert_float(rad_to_deg(look_fwd.angle_to(aim_fwd))).is_greater(60.0)
+	assert_float(rad_to_deg(gun.barrel_direction().normalized().angle_to(barrel))).is_less(2.0)
+	assert_int(player._crosshair.mode).is_equal(0)
+	Input.action_release(&"free_look")
+	await runner.simulate_frames(200)
+	assert_float(absf(player.free_look_yaw)).is_less(0.01)
+	assert_float(rad_to_deg((-player._cam_local.basis.z).angle_to(aim_fwd))).is_less(2.0)
+	# Bez Alt ruch myszy znowu kieruje bronią.
+	player.look(Vector2(-200.0, 0.0))
+	assert_float(player.free_look_yaw).is_equal(0.0)
+
+
+func test_free_look_basis_keeps_pitch_in_range() -> void:
+	var base: Basis = Basis(Vector3.UP, 0.3) * Basis(Vector3.RIGHT, 1.2)
+	var b: Basis = PlayerCrewController.free_look_basis(base, 0.5, 1.0)
+	var f: Vector3 = -b.z
+	assert_float(asin(f.y)).is_less_equal(1.5 + 1e-4)
+	assert_float(atan2(-f.x, -f.z)).is_equal_approx(0.8, 1e-3)
+	assert_bool(PlayerCrewController.free_look_basis(base, 0.0, 0.0).is_equal_approx(base)).is_true()
