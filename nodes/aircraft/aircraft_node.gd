@@ -57,6 +57,8 @@ var pilot_input: ControlInputs = null
 ## Węzły śmigieł modelu zewnętrznego (obracane wg przepustnicy).
 var propellers: Array[Node3D] = []
 var _interior_visual: Node3D
+## Podkładki z kartami pomocy przy stanowiskach (HelpBoard).
+var help_boards: Array[HelpBoard] = []
 ## Przyrządy (odczyty) i kokpit (grafika + elementy sterujące).
 var instruments: FlightInstruments = FlightInstruments.new()
 var cockpit: Cockpit
@@ -190,6 +192,10 @@ func _ready() -> void:
 					bomb_bay.add_exterior_meshes(fuselage.bay_cut_meshes())
 				else:
 					bomb_bay.set_exterior(visual.get_node_or_null("Exterior/Model"))
+			help_boards = HelpBoard.build_all(_interior_visual, interior)
+			if bomb_bay != null and not bomb_bay.controls.is_empty():
+				# Przy grodzi z dźwigniami drzwi i zrzutu (sterowanie komorą).
+				help_boards.append(HelpBoard.build_bay(_interior_visual, (bomb_bay.controls[0].pos as Vector3) + Vector3(-0.2, 0.2, 0.08)))
 		_build_electric_lights(visual)
 		if fm.airframe != null:
 			damage_view = DamageView.new()

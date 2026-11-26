@@ -356,7 +356,11 @@ AN 01-20EG-1); brak oświetlenia nocnego i przyrządów nawigatora.
 6. Usiądź na fotelu pilota (**F** przy fotelu), wyłącz autopilot (**Z**)
    i leć: W/S drążek, A/D lotki, Q/E pedały, PgUp/PgDn gaz. Pełny drążek do
    siebie bez gazu = przeciągnięcie; z pełnym pedałem = przewrót przez skrzydło.
-7. **F2**: widok z zewnątrz: kadłub R75 ze skrzydłami modelu zewnętrznego, śmigła kręcą się
+7. **H**: karta pomocy stanowiska, przy którym stoisz albo siedzisz (klawisze,
+   przełączniki, zegary, krótkie listy kontrolne); ← → przełączają karty,
+   Esc/H zamykają. Przy każdym stanowisku stoi też notatnik (podkładka):
+   LPM celownikiem otwiera tę samą kartę. Teksty: `nodes/help/station_help.gd`.
+8. **F2**: widok z zewnątrz: kadłub R75 ze skrzydłami modelu zewnętrznego, śmigła kręcą się
    zależnie od przepustnicy; wnętrze jest wtedy ukryte.
 
 ## Uruchomienie
