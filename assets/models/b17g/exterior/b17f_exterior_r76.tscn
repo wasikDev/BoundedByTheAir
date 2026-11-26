@@ -1,0 +1,10 @@
+[gd_scene load_steps=3 format=3]
+
+[ext_resource type="PackedScene" path="res://assets/models/b17g/exterior/b17f_wings_r76.glb" id="1_wings"]
+[ext_resource type="PackedScene" path="res://assets/models/b17g/exterior/b17f_tail_r76.glb" id="2_tail"]
+
+[node name="ExteriorR76" type="Node3D"]
+
+[node name="Wings" parent="." instance=ExtResource("1_wings")]
+
+[node name="Tail" parent="." instance=ExtResource("2_tail")]

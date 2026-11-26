@@ -585,8 +585,9 @@ def main():
                 "ELEVATOR", 20.0, 0.5, 4.5, 0.45, sgn)
     surface("vtail", (0, 2.9, 12.2), 4.0, 3.4, (1, 0, 0), 0.0, "5_tail", "RUDDER", 25.0, 0.5, 2.0, 0.0, 0)
     surface("fuselage", (0, 0, 1.0), 0, 0, (0, 1, 0), 0, "", kind="BODY_DRAG", drag_area=1.2)
-    # Silniki jak w modelu zewnętrznym (piasty śmigieł, tools/import_b17_model.py).
-    engines = [(-6.6, -0.18, -3.5), (-3.16, -0.61, -4.0), (3.16, -0.61, -4.0), (6.6, -0.18, -3.5)]
+    # Silniki jak w modelu zewnętrznym: piasty śmigieł gondoli R76 użytkownika
+    # (węzły Smiglo_1..4, tools/import_r76_exterior.py, układ samolotu).
+    engines = [(-7.51, 0.33, -2.39), (-3.63, 0.09, -3.14), (3.63, 0.09, -3.14), (7.51, 0.33, -2.39)]
     for i, (x, y, z) in enumerate(engines):
         surface("nacelle_%d" % (i + 1), (x, y, z + 1.0), 0, 0, (0, 1, 0), 0, "", kind="BODY_DRAG", drag_area=0.2)
 
@@ -598,7 +599,7 @@ def main():
                                f'name = &"engine_{i + 1}"', f'position = {v3((x, y, z))}',
                                'direction = Vector3(0, 0, -1)', 'engine = ExtResource("8_eng")',
                                'propeller = ExtResource("9_prop")',
-                               'source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (tools/import_b17_model.py)."']))
+                               'source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (gondole R76, tools/import_r76_exterior.py)."']))
 
     # --- Masy (M2b). Zbiorniki: 4 główne (po jednym na silnik) i Tokyo tanks
     # przelewane do zbiorników zewnętrznych; ładunek: załoga, bomby, amunicja.
@@ -698,7 +699,7 @@ def main():
            '[ext_resource type="Resource" path="res://data/airfoils/generic_wing.tres" id="4_wing"]',
            '[ext_resource type="Resource" path="res://data/airfoils/generic_tail.tres" id="5_tail"]',
            '[ext_resource type="Resource" path="res://data/aircraft/testbox/interior.tres" id="6_int"]',
-           '[ext_resource type="PackedScene" path="res://assets/models/b17g/b17g_wings.glb" id="7_model"]',
+           '[ext_resource type="PackedScene" path="res://assets/models/b17g/exterior/b17f_exterior_r76.tscn" id="7_model"]',
            '[ext_resource type="Resource" path="res://data/engines/r1820_97.tres" id="8_eng"]',
            '[ext_resource type="Resource" path="res://data/propellers/hs_23e50.tres" id="9_prop"]',
            '[ext_resource type="Script" path="res://data/schema/tank_data.gd" id="10_tank"]',
@@ -725,7 +726,7 @@ def main():
             'airframe = ExtResource("15_airframe")',
             'avionics = ExtResource("16_avionics")',
             'exterior_model = ExtResource("7_model")',
-            'propeller_nodes = PackedStringArray("prop_1", "prop_2", "prop_3", "prop_4")',
+            'propeller_nodes = PackedStringArray("Wings/Skrzydla_R76/Smiglo_1", "Wings/Skrzydla_R76/Smiglo_2", "Wings/Skrzydla_R76/Smiglo_3", "Wings/Skrzydla_R76/Smiglo_4")',
             'source = "Samolot testowy M1 w skali B-17 (rozpiętość, powierzchnia, masa bojowa ok. 25 t). Bezwładność szacowana z rozkładu mas (skrzydło, silniki, kadłub). Generowane przez tools/gen_m1_data.py."',
             'hist_todo = PackedStringArray("Bezwładność pustego płatowca i jego CG to szacunki")', ""]
     with open(os.path.join(ROOT, "data/aircraft/testbox/aircraft.tres"), "w") as f:

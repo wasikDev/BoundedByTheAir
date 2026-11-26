@@ -60,6 +60,8 @@ var world_origin: WorldOrigin
 var pilot_input: ControlInputs = null
 ## Węzły śmigieł modelu zewnętrznego (obracane wg przepustnicy).
 var propellers: Array[Node3D] = []
+## Ruchome stery, lotki i klapy modelu zewnętrznego (węzły Zawias_*).
+var exterior_controls: ExteriorControls
 var _interior_visual: Node3D
 ## Podkładki z kartami pomocy przy stanowiskach (HelpBoard).
 var help_boards: Array[HelpBoard] = []
@@ -139,6 +141,7 @@ func _ready() -> void:
 		visual.name = "Visual"
 		add_child(visual)
 		propellers = ExteriorBuilder.build(aircraft_data, visual)
+		exterior_controls = ExteriorControls.build(visual.get_node_or_null("Exterior/Model"), fm)
 		if aircraft_data.interior != null:
 			var interior: InteriorData = aircraft_data.interior
 			InteriorBuilder.build_visual(interior, visual)
@@ -416,6 +419,8 @@ func _process(dt: float) -> void:
 		bomb_bay.update_view(dt)
 	_update_guns(dt)
 	_update_electric_lights()
+	if exterior_controls != null:
+		exterior_controls.update(fm)
 	for i: int in mini(propellers.size(), fm.engines.size()):
 		var e: Powerplant = fm.engines[i]
 		var prop_rpm: float = e.rpm * e.prop.gear_ratio

@@ -95,6 +95,8 @@ func _add_hole(h: Dictionary) -> void:
 	var best_d: float = 1e9
 	for i: int in _meshes.size():
 		var m: Dictionary = _meshes[i]
+		# Bieżące położenie siatki: stery i klapy się ruszają (ExteriorControls).
+		m["to_mesh"] = _relative(m["mi"], aircraft).affine_inverse()
 		var to_mesh: Transform3D = m["to_mesh"]
 		var tri: TriangleMesh = _tri(m)
 		if tri == null:
