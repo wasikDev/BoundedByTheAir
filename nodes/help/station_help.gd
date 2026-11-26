@@ -105,6 +105,10 @@ static func _pilot(station: String) -> Dictionary:
 			"G | podwozie; ] / [ klapy w dół / w górę (co 25%)",
 			"Z | autopilot wł./wył.; stery z klawiatury działają dopiero po jego wyłączeniu",
 		]],
+		["Od nawigatora", [
+			"Napis u góry ekranu | kurs, wysokość i następny punkt podane z mapy nawigatora (świeże na żółto)",
+			"Przy włączonym autopilocie kurs i wysokość przejmuje on sam; ręcznie trzymaj podany kurs na FLUXGATE",
+		]],
 		["Dźwignie i przełączniki (celownikiem, także na stojąco)", [
 			"Pulpit środkowy | GAZ, TURBO, OBR (obroty), MIESZ (mieszanka) osobno dla silników 1-4",
 			"ISKR, START | zapłon; rozrusznik (START trzymaj); OSŁ osłony chłodzące; CHOR chorągiewka",
@@ -159,18 +163,43 @@ static func _engineer() -> Dictionary:
 
 static func _navigator() -> Dictionary:
 	return {"title": "Nawigator (nos, lewa burta)", "blocks": [
-		["Do czego służy to stanowisko w grze", [
-			"Stół z mapą, lampka i tablica nawigatora: tarcze żywe, te same dane co w kokpicie",
-			"Siedząc nie wiążesz niczego: nie ma sterów ani broni (F wstaje)",
+		["Zadanie", [
+			"Poprowadzić samolot trasą z odprawy nad cel w wyznaczonym czasie i z powrotem, tak żeby paliwa starczyło z rezerwą",
+			"Mapa na stole jest żywa: trasa, strefy flaku, dziennik paliwa i pozycja zliczeniowa liczą się na bieżąco",
+			"Wszystko celownikiem, na stojąco albo siedząc (F siada / wstaje)",
+		]],
+		["Mapa: trasa", [
+			"LPM na punkcie zwrotnym | chwyć i przesuń (puść LPM); punkty z odprawy są stałe",
+			"PPM na odcinku | nowy punkt zwrotny (nie na odcinku IP → cel)",
+			"PPM na punkcie zwrotnym | usuń punkt",
+			"Kółko na punkcie | wysokość ±1000 ft (5000–30 000 ft)",
+			"Kółko na zbiórce | krążenie ±5 min: tym ustawiasz czas nad celem",
+		]],
+		["Dziennik i paliwo", [
+			"Wiersz odcinka | kurs geogr., wiatr, poprawka, kurs do utrzymania, GS, czas, galony, ile zostaje",
+			"Werdykt na dole | PALIWO OK / NA STYK / ZA MAŁO wobec rezerwy",
+			"Kółko na nagłówku dziennika | zamów paliwo ±50 gal (tylko na ziemi, przed startem)",
+			"Nad celem (ramka w lewym górnym rogu) | wyznaczony czas i plan; na czerwono poza oknem ±5 min",
+		]],
+		["Wiatr: dryfomierz B-3 (z prawej, przy fotelu)", [
+			"LPM na okularze | widok w dół; Esc lub F odchodzi",
+			"Mysz w poziomie / kółko | obróć siatkę, aż ziemia płynie wzdłuż linii: kąt = znos",
+			"LPM, LPM | punkt ziemi na przednim, potem na tylnym drucie: prędkość względem ziemi",
+			"PPM | wpisz zmierzony wiatr do dziennika (gwiazdka *)",
+			"Prognoza z odprawy bywa zła: bez pomiaru samolot zjeżdża z trasy",
+		]],
+		["Pozycja i prowadzenie", [
+			"Niebieski krzyżyk DR | pozycja zliczeniowa z kursu, prędkości i wiatru z dziennika",
+			"PPM na pustej mapie | namiar: rozpoznałeś wybrzeże, miasto, rzekę, więc samolot jest tu",
+			"PODAJ KURS PILOTOWI | kurs i wysokość do aktywnego punktu; autopilot je przejmuje",
+			"CIĄGLE | prowadzenie ciągłe, kurs podawany co 30 s",
+			"Po zrzucie mapa pisze, jak daleko od celu spadły bomby; po powrocie pokazuje prawdziwy ślad",
 		]],
 		["Zegary (odczyt)", [
 			"MPH, ALT | prędkość przyrządowa; wysokość [ft]",
 			"FLUXGATE, RADIO COMP | kurs z kompasu; namiar względny radiokompasu",
 			"CLOCK, O2 PSI, O2 FLOW | zegar; tlen na tym stanowisku",
-		]],
-		["Obserwacje", [
-			"C (trzymany) | przybliża tarcze, żeby odczytać wskazówki",
-			"Sprawdzaj kurs FLUXGATE i wysokość, gdy pilot lub autopilot zmienia lot",
+			"C (trzymany) | przybliża tarcze",
 		]],
 		["Obok", [
 			"Karabin policzkowy w lewym oknie nosa to osobne stanowisko (F przy nim)",
