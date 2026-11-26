@@ -99,5 +99,31 @@ CONTROLS = (
 )
 
 
+# Górny rząd (S8, docs/systems/OGIEN.md, PALIWO.md): nad blokami silników
+# przyciski stałej instalacji CO2 (płaskie, pod czerwoną osłoną) z lampką
+# pożaru gondoli obok; nad blokami FUEL/SYSTEMS przelew paliwa (pompa,
+# zawory "z" i "do" zbiornika każdego silnika), zawory Tokyo i APU.
+TOP_Y = 0.245
+FIRE_X = [BLOCKS[0][0] - COL, BLOCKS[0][0] + COL, BLOCKS[1][0] - COL, BLOCKS[1][0] + COL]
+GAUGES = GAUGES + [
+    (f"eng_fire_{i + 1}", f"FIRE {i + 1}", f"fire_warn/{i + 1}", None, dict(style=4, color=(1.0, 0.12, 0.08)),
+     x + 0.012, TOP_Y, 0.008) for i, x in enumerate(FIRE_X)]
+XFER_X0 = 0.035
+XFER_DX = 0.028
+CONTROLS = CONTROLS + (
+    [(f"eng_co2_{i + 1}", f"CO2 {i + 1}", "BUTTON", f"fire/co2_{i + 1}", x - 0.01, TOP_Y, 0.004,
+      dict(color=(0.7, 0.06, 0.05), r=0.011, axis=(1.0, 0.0, 0.0), travel=0.006)) for i, x in enumerate(FIRE_X)]
+    + [("eng_xfer_pump", "PRZELEW", "TOGGLE", "fuel/transfer_pump", XFER_X0, TOP_Y, 0.012,
+        dict(color=(0.75, 0.75, 0.72), r=0.013))]
+    + [(f"eng_xfer_from_{i + 1}", f"Z {i + 1}", "TOGGLE", f"fuel/xfer_from_{i + 1}",
+        XFER_X0 + XFER_DX * (i + 1), TOP_Y, 0.012, dict(color=(0.75, 0.75, 0.72), r=0.012)) for i in range(4)]
+    + [(f"eng_xfer_to_{i + 1}", f"DO {i + 1}", "TOGGLE", f"fuel/xfer_to_{i + 1}",
+        XFER_X0 + XFER_DX * (i + 5), TOP_Y, 0.012, dict(color=(0.75, 0.75, 0.72), r=0.012)) for i in range(4)]
+    + [("eng_tokyo_L", "TOKYO L", "TOGGLE", "fuel/tokyo_L", 0.30, TOP_Y, 0.012, dict(color=(0.6, 0.08, 0.06), r=0.012)),
+       ("eng_tokyo_R", "TOKYO P", "TOGGLE", "fuel/tokyo_R", 0.328, TOP_Y, 0.012, dict(color=(0.6, 0.08, 0.06), r=0.012)),
+       ("eng_apu", "APU", "TOGGLE", "elec/apu", 0.356, TOP_Y - 0.04, 0.012, dict(color=(0.75, 0.75, 0.72), r=0.012))]
+)
+
+
 def to_aircraft(x, y, z=0.0):
     return tuple(O[i] + x * X[i] + y * Y[i] + z * Z[i] for i in range(3))

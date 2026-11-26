@@ -3694,4 +3694,281 @@ roles = {
 "oxy_station/tail": "oxy/line_tail",
 "oxy_filler": "oxy/filler"
 }
+procedures = {
+"engine_fire": [{
+"do": "say",
+"t": 1.5,
+"text": "Pożar silnika {n}!"
+}, {
+"do": "engine",
+"t": 1,
+"field": "throttle",
+"value": 0,
+"text": "Gaz {n} zamknięty"
+}, {
+"do": "engine",
+"t": 1,
+"field": "feather",
+"value": 1,
+"text": "Chorągiewkowanie {n}"
+}, {
+"do": "set",
+"t": 1.5,
+"key": "fuel/shutoff_{n}",
+"value": 0,
+"text": "Zawór paliwa {n} zamknięty"
+}, {
+"do": "set",
+"t": 1,
+"key": "fuel/booster_{n}",
+"value": 0
+}, {
+"do": "engine",
+"t": 1,
+"field": "mixture",
+"value": 0
+}, {
+"do": "engine",
+"t": 1,
+"field": "ignition",
+"value": 0
+}, {
+"do": "set",
+"t": 1,
+"key": "elec/gen_{n}",
+"value": 0
+}, {
+"do": "wait",
+"t": 3
+}, {
+"do": "stop_if",
+"t": 0.5,
+"text": "Ogień silnika {n} zgasł",
+"key": "fire_warn/{n}",
+"op": "<",
+"value": 0.5
+}, {
+"do": "press",
+"t": 1.5,
+"key": "fire/co2_{n}",
+"text": "Butla CO2 na silnik {n}"
+}, {
+"do": "wait",
+"t": 15
+}, {
+"do": "stop_if",
+"t": 0.5,
+"text": "Silnik {n} zgaszony",
+"key": "fire_warn/{n}",
+"op": "<",
+"value": 0.5
+}, {
+"do": "press",
+"t": 1.5,
+"key": "fire/co2_{n}",
+"text": "Druga butla CO2 na silnik {n}"
+}, {
+"do": "wait",
+"t": 15
+}, {
+"do": "stop_if",
+"t": 0.5,
+"text": "Silnik {n} zgaszony",
+"key": "fire_warn/{n}",
+"op": "<",
+"value": 0.5
+}, {
+"do": "say",
+"t": 1,
+"text": "Silnik {n} wciąż się pali! Przygotować się do skoku"
+}],
+"boosters_on": [{
+"do": "set",
+"t": 0.8,
+"key": "fuel/booster_1",
+"value": 1
+}, {
+"do": "set",
+"t": 0.8,
+"key": "fuel/booster_2",
+"value": 1
+}, {
+"do": "set",
+"t": 0.8,
+"key": "fuel/booster_3",
+"value": 1
+}, {
+"do": "set",
+"t": 0.8,
+"key": "fuel/booster_4",
+"value": 1
+}, {
+"do": "say",
+"t": 1,
+"text": "Pompy paliwa włączone"
+}],
+"boosters_off": [{
+"do": "set",
+"t": 0.8,
+"key": "fuel/booster_1",
+"value": 0
+}, {
+"do": "set",
+"t": 0.8,
+"key": "fuel/booster_2",
+"value": 0
+}, {
+"do": "set",
+"t": 0.8,
+"key": "fuel/booster_3",
+"value": 0
+}, {
+"do": "set",
+"t": 0.8,
+"key": "fuel/booster_4",
+"value": 0
+}, {
+"do": "say",
+"t": 1,
+"text": "Pompy paliwa wyłączone"
+}],
+"fuel_scan": [{
+"do": "set",
+"t": 1,
+"key": "fuel/gauge_select",
+"value": 0
+}, {
+"do": "wait",
+"t": 2
+}, {
+"do": "read",
+"t": 0.5,
+"key": "fuel_qty_gal",
+"into": "tank_1"
+}, {
+"do": "set",
+"t": 1,
+"key": "fuel/gauge_select",
+"value": 1
+}, {
+"do": "wait",
+"t": 2
+}, {
+"do": "read",
+"t": 0.5,
+"key": "fuel_qty_gal",
+"into": "tank_2"
+}, {
+"do": "set",
+"t": 1,
+"key": "fuel/gauge_select",
+"value": 2
+}, {
+"do": "wait",
+"t": 2
+}, {
+"do": "read",
+"t": 0.5,
+"key": "fuel_qty_gal",
+"into": "tank_3"
+}, {
+"do": "set",
+"t": 1,
+"key": "fuel/gauge_select",
+"value": 3
+}, {
+"do": "wait",
+"t": 2
+}, {
+"do": "read",
+"t": 0.5,
+"key": "fuel_qty_gal",
+"into": "tank_4"
+}],
+"fuel_transfer": [{
+"do": "say",
+"t": 1.5,
+"text": "Przelewam paliwo z {a} do {b}"
+}, {
+"do": "set",
+"t": 1,
+"key": "fuel/xfer_from_{a}",
+"value": 1
+}, {
+"do": "set",
+"t": 1,
+"key": "fuel/xfer_to_{b}",
+"value": 1
+}, {
+"do": "set",
+"t": 1,
+"key": "fuel/transfer_pump",
+"value": 1
+}],
+"fuel_transfer_stop": [{
+"do": "set",
+"t": 1,
+"key": "fuel/transfer_pump",
+"value": 0
+}, {
+"do": "set",
+"t": 1,
+"key": "fuel/xfer_from_{a}",
+"value": 0
+}, {
+"do": "set",
+"t": 1,
+"key": "fuel/xfer_to_{b}",
+"value": 0
+}, {
+"do": "say",
+"t": 1,
+"text": "Przelew zakończony"
+}],
+"generator_reset": [{
+"do": "say",
+"t": 1.5,
+"text": "Prądnica {n} nie ładuje"
+}, {
+"do": "set",
+"t": 1,
+"key": "elec/gen_{n}",
+"value": 0
+}, {
+"do": "wait",
+"t": 2
+}, {
+"do": "set",
+"t": 1,
+"key": "elec/gen_{n}",
+"value": 1
+}, {
+"do": "wait",
+"t": 5
+}, {
+"do": "stop_if",
+"t": 0.5,
+"key": "amps/gen_{n}",
+"op": ">",
+"value": 2,
+"text": "Prądnica {n} znów ładuje"
+}, {
+"do": "set",
+"t": 1,
+"key": "elec/gen_{n}",
+"value": 0
+}, {
+"do": "say",
+"t": 1,
+"text": "Prądnica {n} wyłączona, zostają trzy"
+}],
+"oxygen_check": [{
+"do": "say",
+"t": 1,
+"text": "Kontrola tlenu, zgłaszać się"
+}, {
+"do": "oxy_check",
+"t": 8
+}]
+}
 source = "Instalacje pokładowe B-17F (docs/SYSTEMS.md), generowane przez tools/gen_systems_data.py."

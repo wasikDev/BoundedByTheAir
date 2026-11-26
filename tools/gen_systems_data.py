@@ -586,6 +586,74 @@ def sensors():
     return out
 
 
+# --- Procedury załogi (checklisty, S8) ---------------------------------------
+# Kroki dla mechanika AI (sim/crew/flight_engineer.gd) i opis w
+# docs/systems/MECHANIK.md. Krok: "do" = say / set / press / engine / wait /
+# stop_if / read / oxy_check; "t" = czas wykonania kroku przez człowieka [s];
+# w tekstach {n} = numer silnika, {a}/{b} = zbiornik z/do.
+# Kolejność pożaru silnika wg ogólnej procedury AAF (HIST-TODO: AN 01-20EF-1).
+
+
+def step(do, t=1.0, **kw):
+    d = {"do": do, "t": float(t)}
+    d.update(kw)
+    return d
+
+
+def procedures():
+    fire_out = dict(key="fire_warn/{n}", op="<", value=0.5)
+    return {
+        "engine_fire": [
+            step("say", 1.5, text="Pożar silnika {n}!"),
+            step("engine", 1.0, field="throttle", value=0.0, text="Gaz {n} zamknięty"),
+            step("engine", 1.0, field="feather", value=1.0, text="Chorągiewkowanie {n}"),
+            step("set", 1.5, key="fuel/shutoff_{n}", value=0.0, text="Zawór paliwa {n} zamknięty"),
+            step("set", 1.0, key="fuel/booster_{n}", value=0.0),
+            step("engine", 1.0, field="mixture", value=0.0),
+            step("engine", 1.0, field="ignition", value=0.0),
+            step("set", 1.0, key="elec/gen_{n}", value=0.0),
+            step("wait", 3.0),
+            step("stop_if", 0.5, text="Ogień silnika {n} zgasł", **fire_out),
+            step("press", 1.5, key="fire/co2_{n}", text="Butla CO2 na silnik {n}"),
+            step("wait", 15.0),
+            step("stop_if", 0.5, text="Silnik {n} zgaszony", **fire_out),
+            step("press", 1.5, key="fire/co2_{n}", text="Druga butla CO2 na silnik {n}"),
+            step("wait", 15.0),
+            step("stop_if", 0.5, text="Silnik {n} zgaszony", **fire_out),
+            step("say", 1.0, text="Silnik {n} wciąż się pali! Przygotować się do skoku"),
+        ],
+        "boosters_on": [step("set", 0.8, key="fuel/booster_%d" % n, value=1.0) for n in range(1, 5)]
+        + [step("say", 1.0, text="Pompy paliwa włączone")],
+        "boosters_off": [step("set", 0.8, key="fuel/booster_%d" % n, value=0.0) for n in range(1, 5)]
+        + [step("say", 1.0, text="Pompy paliwa wyłączone")],
+        "fuel_scan": sum([[step("set", 1.0, key="fuel/gauge_select", value=float(n)), step("wait", 2.0),
+                           step("read", 0.5, key="fuel_qty_gal", into="tank_%d" % (n + 1))] for n in range(4)], []),
+        "fuel_transfer": [
+            step("say", 1.5, text="Przelewam paliwo z {a} do {b}"),
+            step("set", 1.0, key="fuel/xfer_from_{a}", value=1.0),
+            step("set", 1.0, key="fuel/xfer_to_{b}", value=1.0),
+            step("set", 1.0, key="fuel/transfer_pump", value=1.0),
+        ],
+        "fuel_transfer_stop": [
+            step("set", 1.0, key="fuel/transfer_pump", value=0.0),
+            step("set", 1.0, key="fuel/xfer_from_{a}", value=0.0),
+            step("set", 1.0, key="fuel/xfer_to_{b}", value=0.0),
+            step("say", 1.0, text="Przelew zakończony"),
+        ],
+        "generator_reset": [
+            step("say", 1.5, text="Prądnica {n} nie ładuje"),
+            step("set", 1.0, key="elec/gen_{n}", value=0.0),
+            step("wait", 2.0),
+            step("set", 1.0, key="elec/gen_{n}", value=1.0),
+            step("wait", 5.0),
+            step("stop_if", 0.5, key="amps/gen_{n}", op=">", value=2.0, text="Prądnica {n} znów ładuje"),
+            step("set", 1.0, key="elec/gen_{n}", value=0.0),
+            step("say", 1.0, text="Prądnica {n} wyłączona, zostają trzy"),
+        ],
+        "oxygen_check": [step("say", 1.0, text="Kontrola tlenu, zgłaszać się"), step("oxy_check", 8.0)],
+    }
+
+
 def main():
     defaults = {"elec/battery_L": 1.0, "elec/battery_R": 1.0}
     for i in range(4):
@@ -634,7 +702,7 @@ def main():
     for n in range(1, 5):
         defaults["fire/co2_%d" % n] = 0.0   # butle CO2 silników (HIST-TODO, czy F je miał)
     root = Obj("SystemsData", dc_networks=[electrical()],
-               fluid_networks=[fuel()] + [oil(i) for i in range(4)] + [hydraulic(), vacuum(), oxygen()], sensors=sensors(), control_defaults=defaults, roles=roles,
+               fluid_networks=[fuel()] + [oil(i) for i in range(4)] + [hydraulic(), vacuum(), oxygen()], sensors=sensors(), control_defaults=defaults, roles=roles, procedures=procedures(),
                source="Instalacje pokładowe B-17F (docs/SYSTEMS.md), generowane przez tools/gen_systems_data.py.")
     write(root, OUT)
     print("zapisano", os.path.relpath(OUT, ROOT))

@@ -65,6 +65,8 @@ var _flap_motor: DcLoad
 var utility: UtilityCoupling
 ## Tlen i oddech załogi (S6); null bez instalacji.
 var oxygen: OxygenCoupling
+## Mechanik AI (S8): domyślnie wyłączony, włącza gra, gdy stanowisko nie jest grane.
+var engineer: FlightEngineer
 ## Przycisk sekwencji rozrusznika: sprzęgnięcie zatrzaśnięte do puszczenia.
 var _auto_mesh: Array[bool] = []
 var mass: float
@@ -282,6 +284,7 @@ func _init_systems(sd: SystemsData) -> void:
 		_oil_regs.append(systems.role("oil_regulator/%d" % i) as FluidNode)
 	utility = UtilityCoupling.new(self, systems)
 	oxygen = OxygenCoupling.new(systems)
+	engineer = FlightEngineer.new(self)
 
 
 const NACELLE_ZONES: Array[StringName] = [&"nacelle_1", &"nacelle_2", &"nacelle_3", &"nacelle_4"]
@@ -289,6 +292,8 @@ const RPM_DRIVES: Array[StringName] = [&"rpm/0", &"rpm/1", &"rpm/2", &"rpm/3"]
 const DILUTE_KEYS: Array[StringName] = [&"oil/dilute_1", &"oil/dilute_2", &"oil/dilute_3", &"oil/dilute_4"]
 const INTERCOOLER_KEYS: Array[StringName] = [&"turbo/intercooler_1", &"turbo/intercooler_2",
 	&"turbo/intercooler_3", &"turbo/intercooler_4"]
+const APU_START_S: float = 8.0
+var _apu_s: float = 0.0
 ## Zawór rozcieńczania oleju: wydatek paliwa do oleju [L/s] (HIST-TODO, ok. 1 gal/min).
 const DILUTE_L_S: float = 0.06
 ## Ciśnienie oleju, poniżej którego regulator turbo nie trzyma zaworu upustowego [kPa].
@@ -324,6 +329,10 @@ func _step_systems(dt: float, p_amb: float, t_amb_c: float) -> void:
 		if fp != null:
 			var unfeather: bool = e.blade_angle_deg > e.prop.blade_angle_max_deg + 0.01
 			sc.set_value(fp.d.control, 1.0 if c.feather or unfeather else 0.0)
+	# APU („putt-putt” w przedziale radiowym): przełącznik uruchamia silniczek,
+	# po ok. 8 s prądnica daje napięcie (HIST-TODO: rozruch ręczny linką).
+	_apu_s = clampf(_apu_s + (dt if sc.is_on(&"elec/apu", false) else -dt * 4.0), 0.0, APU_START_S)
+	env.drives[&"apu/running"] = 1.0 if _apu_s >= APU_START_S else 0.0
 	var gear_moving: bool = (controls.gear_down and gear.extension < 1.0) or (not controls.gear_down and gear.extension > 0.0)
 	if _gear_motor != null:
 		sc.set_value(_gear_motor.d.control, 1.0 if gear_moving else 0.0)
@@ -345,6 +354,7 @@ func _step_systems(dt: float, p_amb: float, t_amb_c: float) -> void:
 	_pre_fire(dt)
 	utility.pre_step(dt)
 	oxygen.pre_step(dt)
+	engineer.step(dt)
 	systems.step(dt)
 	for i: int in engines.size():
 		var fp: DcLoad = _feather_loads[i]
