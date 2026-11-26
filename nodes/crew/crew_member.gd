@@ -288,17 +288,51 @@ func stand_up() -> void:
 	var interior: InteriorData = aircraft.aircraft_data.interior
 	var seat: Vector3 = interior.station_positions[seat_index]
 	var access: Vector3 = interior.access_point(seat_index)
+	var target: Vector3
 	if access != seat:
 		# Wyjście włazem: stoi się tam, skąd się weszło.
-		position = access + Vector3(0.0, 0.25, 0.0)
+		target = access + Vector3(0.0, 0.25, 0.0)
 	else:
 		# Wstań w przejściu: obok fotela w stronę osi kadłuba (fotele pilotów:
 		# do tyłu, między fotele; radio: w prawo, na środek).
 		var yaw: float = deg_to_rad(interior.station_yaw_deg[seat_index])
 		var back: Vector3 = Basis(Vector3.UP, yaw) * Vector3(0.0, 0.0, 0.6)
-		position = Vector3(0.0 if absf(back.x) < 0.1 else seat.x + back.x, seat.y + 0.25, seat.z + back.z)
+		target = Vector3(0.0 if absf(back.x) < 0.1 else seat.x + back.x, seat.y + 0.25, seat.z + back.z)
+	_place_standing(target)
 	seat_index = -1
 	_set_state(State.STANDING)
+
+
+## Stawia postać na podłodze pod `p` z wysokością, która mieści się pod
+## stropem (w ogonie i tunelu na czworakach): kapsuła nie może zacząć
+## w podłodze ani w suficie, bo fizyka wypchnęłaby ją poza kadłub.
+func _place_standing(p: Vector3) -> void:
+	var hull: HullSpace = get_parent() as HullSpace
+	var ds: PhysicsDirectSpaceState3D = null
+	if hull != null and hull.space.is_valid():
+		ds = PhysicsServer3D.space_get_direct_state(hull.space)
+	if ds == null:
+		position = p
+		return
+	var down: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(p + Vector3(0.0, 0.3, 0.0),
+			p - Vector3(0.0, 2.5, 0.0), collision_mask, [get_rid()])
+	var hit: Dictionary = ds.intersect_ray(down)
+	if hit.is_empty():
+		position = p
+		return
+	var floor_y: float = (hit.position as Vector3).y
+	var up: PhysicsRayQueryParameters3D = PhysicsRayQueryParameters3D.create(
+			Vector3(p.x, floor_y + 0.05, p.z), Vector3(p.x, floor_y + HEIGHT + HEAD_CLEARANCE, p.z),
+			collision_mask, [get_rid()])
+	var top: Dictionary = ds.intersect_ray(up)
+	var room: float = HEIGHT
+	if not top.is_empty():
+		room = (top.position as Vector3).y - floor_y - HEAD_CLEARANCE
+	var h: float = clampf(room, MIN_HEIGHT, HEIGHT)
+	height = h
+	_capsule.height = h
+	position = Vector3(p.x, floor_y + 0.5 * h + 0.02, p.z)
+	velocity = Vector3.ZERO
 
 
 func station_name() -> String:

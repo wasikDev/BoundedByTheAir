@@ -182,6 +182,74 @@ def shell_half_width_at(z, y):
     return hw * (1.0 - t ** SHELL_N) ** (1.0 / SHELL_N)
 
 
+_SKIN = None
+
+
+def skin_half_width(z, y):
+    """|x| poszycia R75 na wysokości y (promień od osi do siatki "Skin");
+    bez trimesh albo w oknie/otworze: z przekroju SHELL minus zapas."""
+    global _SKIN
+    if _SKIN is None:
+        try:
+            import trimesh
+            sc = trimesh.load(os.path.join(ROOT, FUSELAGE_MODEL.replace("res://", "")))
+            tr, g = sc.graph["Skin"]
+            m = sc.geometry[g].copy()
+            m.apply_transform(tr)
+            _SKIN = trimesh.ray.ray_triangle.RayMeshIntersector(m)
+        except Exception:
+            _SKIN = False
+    if _SKIN:
+        best = None
+        for side in (-1.0, 1.0):
+            loc, _, _ = _SKIN.intersects_location([[0.0, y, z]], [[side, 0.0, 0.0]])
+            if len(loc):
+                w = min(abs(q[0]) for q in loc)
+                best = w if best is None else min(best, w)
+        if best is not None:
+            return best
+    return shell_half_width_at(z, y) - 0.1
+
+
+# Siatka szerokości poszycia (InteriorData.skin_half_width): kamera i testy
+# sprawdzają, czy oko jest w kadłubie. W oknach/otworach: najbliższy pomiar
+# wzdłuż z (do 0.75 m), dalej -1 (brak danych).
+SKIN_Z0, SKIN_DZ, SKIN_NZ = -6.0, 0.25, 86
+SKIN_Y0, SKIN_DY, SKIN_NY = -1.3, 0.1, 29
+
+
+def skin_grid():
+    raw = [[None] * SKIN_NY for _ in range(SKIN_NZ)]
+    for i in range(SKIN_NZ):
+        for j in range(SKIN_NY):
+            raw[i][j] = _skin_ray(SKIN_Z0 + i * SKIN_DZ, SKIN_Y0 + j * SKIN_DY)
+    out = []
+    for i in range(SKIN_NZ):
+        for j in range(SKIN_NY):
+            v = raw[i][j]
+            if v is None:
+                for d in (1, 2, 3):
+                    c = [raw[k][j] for k in (i - d, i + d) if 0 <= k < SKIN_NZ and raw[k][j] is not None]
+                    if c:
+                        v = min(c)
+                        break
+            out.append(round(v, 3) if v is not None else -1.0)
+    return out
+
+
+def _skin_ray(z, y):
+    skin_half_width(z, y)  # ładuje siatkę
+    if not _SKIN:
+        return None
+    best = None
+    for side in (-1.0, 1.0):
+        loc, _, _ = _SKIN.intersects_location([[0.0, y, z]], [[side, 0.0, 0.0]])
+        if len(loc):
+            w = min(abs(q[0]) for q in loc)
+            best = w if best is None else min(best, w)
+    return best
+
+
 def tail_floor_y(z):
     return WAIST_Y - 0.05 + (-0.09 - WAIST_Y + 0.05) * (z - WAIST_REAR) / (14.57 - WAIST_REAR)
 
@@ -256,6 +324,21 @@ def interior_tres():
         for side, sx in (("L", -1), ("R", 1)):
             x0 = sx * wall
             span("wall_%s%s" % (side, tag), min(x0, x0 + sx * 0.1), max(x0, x0 + sx * 0.1), fy - 0.8, top + 0.1, z, z1)
+        # Burty nad głową idą do środka (przekrój się zwęża): stopnie ścian co
+        # 0.15 m, każdy na szerokości poszycia tuż nad swoim dołem. Kapsuła
+        # stojąca przy burcie opiera się o nie głową, a postać schyla się, gdy
+        # podchodzi bliżej (kamera zostaje w kadłubie, nie wychodzi przez dach).
+        yb = fy + 0.8
+        k = 0
+        while yb < top - 0.05:
+            ys = min(yb + 0.12, top - 0.02)
+            face = min(skin_half_width(zz, ys) for zz in (z + 0.02, 0.5 * (z + z1), z1 - 0.02)) - 0.01
+            if 0.25 <= face < wall - 0.03:
+                for side, sx in (("L", -1), ("R", 1)):
+                    span("wall_%s%s_t%d" % (side, tag, k), min(sx * face, sx * (wall + 0.1)),
+                         max(sx * face, sx * (wall + 0.1)), round(yb, 3), top + 0.1, z, z1)
+            yb += 0.15
+            k += 1
         z = z1
     # Nos: sufit i burty z przekroju poszycia, czoło przy oszkleniu.
     z = -6.0
@@ -404,6 +487,12 @@ gun_length_m = {arr([g[8] for g in guns])}
 gun_mounts = PackedVector2Array({", ".join(", ".join(fmt(c) for c in (g[9] if len(g) > 9 else (0, 0))) for g in guns)})
 climb_centers = {pv3([c for c, _ in climbs])}
 climb_sizes = {pv3([sz for _, sz in climbs])}
+skin_z0 = {fmt(SKIN_Z0)}
+skin_dz = {fmt(SKIN_DZ)}
+skin_y0 = {fmt(SKIN_Y0)}
+skin_dy = {fmt(SKIN_DY)}
+skin_ny = {SKIN_NY}
+skin_half_widths = {arr(skin_grid())}
 spawn_position = {v3(spawn)}
 fuselage_model_path = "{FUSELAGE_MODEL}"
 radio_model_path = "{RADIO_MODEL}"

@@ -80,6 +80,14 @@ enum BoxKind { STRUCTURE, CATWALK, HANDHOLD, SEAT, GLASS, HIDDEN, PADDING, WOOD,
 ## FuselageModel): zastępuje proceduralne poszycie, grodzie i bryły-detale
 ## (zostają z nich tylko kolizje); pusty = wnętrze proceduralne.
 @export var fuselage_model_path: String = ""
+## Szerokość poszycia (|x| od osi do skóry) na siatce z/y: z = skin_z0 +
+## i*skin_dz, y = skin_y0 + j*skin_dy, wartości [i*skin_ny + j]; -1 = brak.
+@export var skin_z0: float = 0.0
+@export var skin_dz: float = 0.25
+@export var skin_y0: float = 0.0
+@export var skin_dy: float = 0.1
+@export var skin_ny: int = 0
+@export var skin_half_widths: PackedFloat32Array = PackedFloat32Array()
 ## Lampy wnętrza (z wzdłuż osi; y = 0.7 m).
 @export var light_z: PackedFloat32Array = PackedFloat32Array([-6.3, -5.0, 0.5, 3.5, 7.0, 12.5])
 ## Model pomieszczenia radiooperatora (glTF, RadioRoom); pusty = brak.
@@ -170,6 +178,30 @@ func access_point(i: int) -> Vector3:
 	if i < station_access.size() and not is_nan(station_access[i].x):
 		return station_access[i]
 	return station_positions[i]
+
+
+## |x| poszycia w (z, y), interpolowane z siatki; -1 = brak danych
+## (poza siatką, nad sufitem lub pod dnem).
+func skin_half_width(z: float, y: float) -> float:
+	if skin_ny <= 0 or skin_half_widths.is_empty():
+		return -1.0
+	var nz: int = skin_half_widths.size() / skin_ny
+	var fi: float = (z - skin_z0) / skin_dz
+	var fj: float = (y - skin_y0) / skin_dy
+	if fi < 0.0 or fj < 0.0 or fi > nz - 1 or fj > skin_ny - 1:
+		return -1.0
+	var i0: int = mini(int(fi), nz - 2)
+	var j0: int = mini(int(fj), skin_ny - 2)
+	var ti: float = fi - i0
+	var tj: float = fj - j0
+	var out: float = 0.0
+	for di: int in 2:
+		for dj: int in 2:
+			var v: float = skin_half_widths[(i0 + di) * skin_ny + j0 + dj]
+			if v < 0.0:
+				return -1.0
+			out += v * (ti if di == 1 else 1.0 - ti) * (tj if dj == 1 else 1.0 - tj)
+	return out
 
 
 func in_climb_zone(p: Vector3) -> bool:

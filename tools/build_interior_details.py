@@ -30,6 +30,8 @@ import os
 import numpy as np
 import trimesh
 
+import eng_panel_layout as EP
+
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 FUSELAGE = os.path.join(ROOT, "assets/models/b17g/fuselage/b17f_fuselage.glb")
 OUT = os.path.join(ROOT, "assets/models/b17g/details/interior_details.glb")
@@ -39,7 +41,7 @@ NOSE_Y, DECK_Y, LANDING_Y, RADIO_Y, WAIST_Y = -0.78, -0.37, -0.6, -0.62, -0.5
 WAIST_REAR = 8.8
 # Wieżyczka górna (AircraftNode.R75_TOP_TURRET): środek obrotu, lufy w spoczynku do tyłu.
 TOP_CENTER = np.array([0.0, 1.56, -1.76])
-TOP_EYE = np.array([0.0, 0.16, 0.4])
+TOP_EYE = np.array([0.0, 0.1, 0.12])
 
 # materiał: (kolor sRGB, metal, chropowatość, emisja); w glTF zapis liniowy.
 MATS = {
@@ -72,6 +74,52 @@ groups = {}
 
 def add(group, mat, mesh):
     groups.setdefault(group, {}).setdefault(mat, []).append(mesh)
+
+
+# --- komplet detali R75 (paczka użytkownika: B17F_Detale_wnetrza_R75) ----------
+# Modele w metrach, oś +Z od płyty montażowej ku patrzącemu, +Y w górę nadruku,
+# początek = punkt montażu: macierz frame() (lokalne +Z = normalna ściany)
+# stawia je wprost na ścianie. Siatki łączone wg materiału modelu (Kit_<mat>).
+KIT_DIR = os.path.join(ROOT, "assets/models/b17g/details/kit")
+_kit_cache = {}
+KIT_PBR = {}
+
+
+def kit(asset, m, scale=1.0, group="Det"):
+    """Wstawia model kompletu (np. "04_panels/B17F_intercom") w układzie `m`."""
+    if asset not in _kit_cache:
+        sc = trimesh.load(os.path.join(KIT_DIR, asset + ".glb"))
+        parts = []
+        for node in sc.graph.nodes_geometry:
+            T, g = sc.graph[node]
+            geo = sc.geometry[g].copy()
+            geo.apply_transform(T)
+            name = geo.visual.material.name
+            KIT_PBR.setdefault(name, geo.visual.material)
+            parts.append((name, geo))
+        _kit_cache[asset] = parts
+    S = np.diag([scale, scale, scale, 1.0])
+    for name, geo in _kit_cache[asset]:
+        # Normalne z pliku (krawędzie jak u autora), obracane razem z modelem.
+        g = trimesh.Trimesh(vertices=geo.vertices.copy(), faces=geo.faces.copy(),
+                            vertex_normals=geo.vertex_normals.copy(), process=False)
+        T = m @ S
+        g.vertices = trimesh.transform_points(g.vertices, T)
+        n = geo.vertex_normals @ T[:3, :3].T
+        g.vertex_normals = n / np.maximum(np.linalg.norm(n, axis=1, keepdims=True), 1e-12)
+        add(group, ("kit", name), g)
+
+
+def flat(p, up_dir):
+    """Macierz dla modelu leżącego na blacie w punkcie p: +Z modelu w górę,
+    góra nadruku (+Y) w kierunku `up_dir` (poziomym)."""
+    y = np.asarray(up_dir, dtype=float)
+    y /= np.linalg.norm(y)
+    z = np.array([0.0, 1.0, 0.0])
+    x = np.cross(y, z)
+    m = np.eye(4)
+    m[:3, 0], m[:3, 1], m[:3, 2], m[:3, 3] = x, y, z, p
+    return m
 
 
 # --- poszycie: punkty na ścianie ---------------------------------------------
@@ -252,14 +300,15 @@ def regulator(m):
     k.box((0.02, -0.48, 0.09), (0.03, 0.03, 0.03), "black")               # złącze maski
 
 
-def jack_box(m):
-    """Skrzynka interkomu: przełącznik stanowisk i gniazda słuchawek."""
-    k = Kit("Det", m)
-    k.box((0, 0, 0.025), (0.09, 0.12, 0.05), "black")
-    k.disc((0, 0.02, 0.05), 0.02, 0.006, "steel")
-    k.box((0, 0.02, 0.06), (0.006, 0.025, 0.006), "ivory")
-    for x in (-0.022, 0.022):
-        k.disc((x, -0.035, 0.05), 0.008, 0.006, "brass")
+def jack_box(m, headset=True, hook_z=1.0):
+    """Skrzynka interkomu (model kompletu: przełącznik stanowisk, gniazda),
+    obok wieszak ze słuchawkami (hook_z: +1 za skrzynką, -1 przed nią)."""
+    kit("04_panels/B17F_intercom", m)
+    if headset:
+        dx = 0.13 * hook_z * (1.0 if m[2, 0] >= 0.0 else -1.0)
+        hook = m @ trimesh.transformations.translation_matrix((dx, 0.03, 0.0))
+        kit("07_fittings/B17F_phonehook", hook)
+        kit("05_equipment/B17F_headset", hook @ trimesh.transformations.translation_matrix((0.0, -0.1, 0.03)))
 
 
 def parachute(m):
@@ -284,29 +333,90 @@ def ammo_box(m, w=0.26, h=0.3, d=0.5):
         k.box((0, h / 2, z), (w + 0.006, 0.02, 0.02), "steel")
 
 
-def engineer_panel(m):
-    """Panel mechanika (ROBOCZY, HIST-TODO wg zdjęć): przelewanie paliwa,
-    zegary ciśnienia i ilości paliwa, przełączniki pomp, dźwignie zaworów."""
+def engineer_panel():
+    """Panel mechanika wg panelu mechanika B-29 (tools/eng_panel_layout.py):
+    szafka przy prawej burcie z pionową czarną tablicą, zegary silników
+    w blokach obwiedzionych kolorem (żywe przyrządy "eng_*" z gen_cockpit.py),
+    rząd mierników obciążenia prądnic, przełączniki z osłonami, lampka
+    nad tablicą, pod nią pulpit z dźwigniami, bezpieczniki na froncie szafki.
+    B-17F nie miał takiego panelu: dodatek na życzenie użytkownika."""
+    m = np.eye(4)
+    m[:3, 0], m[:3, 1], m[:3, 2], m[:3, 3] = EP.X, EP.Y, EP.Z, EP.O
     k = Kit("Det", m)
-    w, h = 0.46, 0.34
-    k.box((0, 0, 0.03), (w, h, 0.06), "od")
-    k.box((0, 0, 0.061), (w - 0.02, h - 0.02, 0.004), "black")
-    k.box((0, h / 2 - 0.03, 0.065), (0.2, 0.025, 0.004), "ivory")          # tabliczka
-    for i, x in enumerate((-0.15, -0.05, 0.05, 0.15)):
-        y = 0.06
-        k.disc((x, y, 0.062), 0.038, 0.008, "steel")
-        k.disc((x, y, 0.063), 0.033, 0.008, "gauge")
-        k.box((x, y + 0.012, 0.072), (0.003, 0.028, 0.002), "ivory", R=rot((0, 0, 1), 30 - 25 * i))
-    for i, x in enumerate((-0.16, -0.08, 0.0, 0.08)):
-        k.disc((x, -0.05, 0.062), 0.011, 0.006, "steel")
-        k.cyl((x, -0.05, 0.068), (x, -0.035 if i % 2 else -0.065, 0.09), 0.004, "steel", seg=8)
-    for x in (0.12, 0.17):
-        k.box((x, -0.06, 0.08), (0.02, 0.06, 0.03), "red")                 # zawory przelewu
-        k.cyl((x, -0.03, 0.08), (x, 0.0, 0.12), 0.006, "black", seg=8)
-    k.box((0, -h / 2 + 0.035, 0.068), (0.3, 0.02, 0.008), "ivory")
-    for x in (-w / 2 + 0.015, w / 2 - 0.015):
-        for y in (-h / 2 + 0.015, h / 2 - 0.015):
-            k.disc((x, y, 0.062), 0.006, 0.004, "steel", seg=10)
+    w, h = EP.W, EP.H
+
+    def at(x, y, z=0.0):
+        return m @ trimesh.transformations.translation_matrix((x, y, z))
+
+    # szafka: tablica, boki i daszek do poszycia
+    k.box((0, 0, -0.012), (w, h, 0.024), "black")
+    k.box((0, 0, -EP.DEPTH / 2 - 0.024), (w + 0.03, h + 0.03, EP.DEPTH), "od")
+    k.box((0, h / 2 + 0.02, 0.02), (w + 0.04, 0.012, 0.07), "od")              # daszek
+    for x in (-w / 2 - 0.01, w / 2 + 0.01):
+        k.box((x, 0, 0.0), (0.012, h + 0.03, 0.03), "od")
+    for x in (-w / 2 + 0.012, w / 2 - 0.012):
+        for y in (-h / 2 + 0.012, h / 2 - 0.012):
+            k.disc((x, y, 0.0), 0.005, 0.003, "steel", seg=10)
+    # ramki bloków (kolorowe obwódki jak na tablicy B-29) i tabliczki
+    t = 0.004
+    for cx, col, _title in EP.BLOCKS:
+        y0, y1 = EP.BLOCK_Y
+        x0, x1 = cx - 0.078, cx + 0.078
+        k.box((cx, y0, 0.001), (x1 - x0, t, 0.002), col)
+        k.box((cx, y1, 0.001), (x1 - x0, t, 0.002), col)
+        k.box((x0, (y0 + y1) / 2, 0.001), (t, y1 - y0, 0.002), col)
+        k.box((x1, (y0 + y1) / 2, 0.001), (t, y1 - y0, 0.002), col)
+        kit("06_hardware/B17F_plate", at(cx, y1 + 0.022), scale=0.9)
+    # mierniki obciążenia prądnic: ramka i tabliczka "GENERATOR LOAD"
+    gx0, gx1 = EP.GEN_X[0] - 0.03, -0.03
+    k.box(((gx0 + gx1) / 2, EP.GEN_Y + 0.03, 0.001), (gx1 - gx0, t, 0.002), "white")
+    kit("06_hardware/B17F_plate", at((gx0 + gx1) / 2, EP.GEN_Y - 0.042), scale=0.9)
+    # z prawej rzędu prądnic: ściemniacze i selektor przelewania paliwa
+    for x in (0.04, 0.1):
+        kit("07_fittings/B17F_dimmer", at(x, EP.GEN_Y))
+    kit("02_controls/B17F_selector", at(0.29, EP.GEN_Y - 0.01))
+    kit("02_controls/B17F_lamp_green", at(0.17, EP.GEN_Y + 0.01))
+    kit("02_controls/B17F_lamp_red", at(0.21, EP.GEN_Y + 0.01))
+    # dolny rząd: przełączniki z czerwonymi osłonami i długie przełączniki
+    yb = -0.215
+    for i in range(5):
+        kit("07_fittings/B17F_guard_lid", at(-0.33 + 0.042 * i, yb))
+    for i in range(8):
+        kit("02_controls/B17F_toggle_long", at(-0.08 + 0.04 * i, yb))
+    kit("02_controls/B17F_lamp_amber", at(0.3, yb))
+    # lampka nad tablicą (jak na zdjęciu), z ramieniem z daszka
+    kit("05_equipment/B17F_maplamp", at(-0.05, h / 2 + 0.02, 0.05) @ rot((1, 0, 0), -60))
+    # pulpit pod tablicą: blat, front szafki do podłogi, dźwignie
+    dy = EP.DESK_TOP
+    d = EP.DESK_D
+    floor = LANDING_Y - EP.O[1]
+    k.box((0, dy - 0.015, d / 2 - 0.02), (w + 0.03, 0.03, d + 0.04), "od")
+    k.box((0, dy - 0.031, d - 0.02), (w + 0.03, 0.006, 0.02), "steel")         # listwa
+    k.box((0, (dy + floor) / 2, -0.06), (w + 0.03, dy - floor, 0.3), "od")      # szafka pod blatem
+    deck = m.copy()
+    deck[:3, 3] = to_ac(0.0, dy, 0.0)
+
+    def on_desk(asset, x, z):
+        p = np.array(to_ac(x, dy, z))
+        # leży na blacie: góra nadruku w stronę tablicy (do burty)
+        kit(asset, flat(p, (1.0, 0.0, 0.0)))
+
+    on_desk("07_fittings/B17F_mixture", -0.24, 0.1)
+    on_desk("07_fittings/B17F_prop_pitch", -0.1, 0.1)
+    on_desk("03_levers/B17F_lever", 0.04, 0.1)
+    on_desk("03_levers/B17F_lever", 0.1, 0.1)
+    on_desk("07_fittings/B17F_penlight", 0.26, 0.12)
+    # front szafki: bezpieczniki i skrzynka rozdzielcza
+    front = np.eye(4)
+    front[:3, 0], front[:3, 1], front[:3, 2] = EP.X, EP.Y, EP.Z
+    for asset, x, y in (("04_panels/B17F_fuses", -0.18, dy - 0.2), ("04_panels/B17F_distribution", 0.15, dy - 0.2)):
+        f = front.copy()
+        f[:3, 3] = to_ac(x, y, 0.09)
+        kit(asset, f)
+
+
+def to_ac(x, y, z):
+    return np.array(EP.to_aircraft(x, y, z))
 
 
 # --- wiązki kabli i linki sterowe ---------------------------------------------
@@ -430,9 +540,9 @@ on_wall(jack_box, -4.0, NOSE_Y + 1.2, 1, 0.02)
 on_wall(extinguisher, -3.98, NOSE_Y + 0.42, -1, 0.02)
 # Pokład pilotów, podest za fotelami (wieżyczka górna, mechanik): panel
 # mechanika na prawej burcie, regulator i gniazdo nad nim, gaśnica po lewej.
-on_wall(engineer_panel, -1.82, LANDING_Y + 1.0, 1, 0.12)
-on_wall(regulator, -1.6, LANDING_Y + 1.55, 1, 0.12)
-on_wall(jack_box, -1.95, LANDING_Y + 1.5, 1, 0.12)
+engineer_panel()
+on_wall(regulator, -1.25, LANDING_Y + 1.55, 1, 0.12)
+on_wall(jack_box, -2.1, LANDING_Y + 1.55, 1, 0.12, headset=False)
 on_wall(extinguisher, -1.75, LANDING_Y + 0.45, -1, 0.12)
 on_wall(first_aid, -1.85, LANDING_Y + 1.2, -1, 0.12)
 # Radio (podłoga -0.62): gaśnica na przedniej grodzi nad fotelem, butla
@@ -448,7 +558,7 @@ on_wall(oxygen_pair, 3.95, WAIST_Y + 0.55, -1, 0.03)
 on_wall(walkaround, 4.15, WAIST_Y + 0.5, 1, 0.03)
 for side in (-1, 1):
     on_wall(regulator, 6.4, WAIST_Y + 0.9, side, 0.03)
-    on_wall(jack_box, 6.25, WAIST_Y + 1.05, side, 0.03)
+    on_wall(jack_box, 6.12, WAIST_Y + 1.05, side, 0.03, hook_z=-1.0)
     on_wall(walkaround, 8.05, WAIST_Y + 0.6, side, 0.03)
 on_wall(parachute, 6.0, WAIST_Y + 0.4, 1, 0.03)
 on_wall(parachute, 8.45, WAIST_Y + 0.45, -1, 0.03)
@@ -468,12 +578,36 @@ on_wall(first_aid, 10.6, floor_tail(10.6) + 0.55, -1, 0.02)
 on_wall(regulator, 13.4, floor_tail(13.4) + 0.42, 1, 0.02)
 on_wall(jack_box, 13.5, floor_tail(13.5) + 0.45, -1, 0.02)
 
+# Modele kompletu R75 poza skrzynkami interkomu:
+# - za fotelami pilotów, przy tablicy elektrycznej R39 (lewa strona grodzi):
+#   panel oświetlenia kabiny i skrzynka przyłączeniowa;
+on_bulkhead(lambda m: kit("04_panels/B17F_lighting", m), (-0.67, 0.72, -1.245), (0, 0, 1))
+on_wall(lambda m: kit("04_panels/B17F_junction", m), -1.45, LANDING_Y + 1.25, -1, 0.12)
+# - stół nawigatora (blat y -0.073): linijka, klips z mapą, latarka; kieszeń
+#   z notatkami na burcie nad stołem;
+NAV_TOP = -0.066
+kit("05_equipment/B17F_plotter", flat((-0.62, NAV_TOP, -4.22), (-1, 0, 0.25)))
+kit("07_fittings/B17F_mapclip", flat((-0.9, NAV_TOP, -4.45), (-1, 0, 0)))
+kit("07_fittings/B17F_penlight", flat((-0.5, NAV_TOP + 0.013, -4.52), (0.3, 0, -1)) @ rot((1, 0, 0), -90))
+on_wall(lambda m: kit("05_equipment/B17F_pocket", m), -4.3, NOSE_Y + 0.95, -1, 0.02)
+# - stolik radiooperatora (blat y 0.018): słuchawki, mikrofon ręczny,
+#   latarka; odbiornik dowodzenia na półce nad stolikiem przy burcie;
+RADIO_TOP = 0.02
+kit("05_equipment/B17F_headset", flat((-0.55, RADIO_TOP, 2.62), (0, 0, 1)))
+kit("05_equipment/B17F_mic", flat((-0.78, RADIO_TOP, 2.6), (0.4, 0, 1)))
+on_wall(lambda m: kit("05_equipment/B17F_pocket", m), 2.45, RADIO_Y + 0.8, 1, 0.03)
+# - gniazdo słuchawek strzelca kulowego (wtyk w gnieździe) przy wejściu do kuli.
+for z, side in ((4.9, 1),):
+    p, n = wall(z, WAIST_Y + 0.8, side)
+    jm = frame(p, n, 0.03)
+    kit("05_equipment/B17F_jack", jm)
+    kit("05_equipment/B17F_plug", jm @ trimesh.transformations.translation_matrix((0.0, -0.012, 0.006)))
+
 # Linki sterowe (steru wysokości i kierunku) pod sufitem, po obu stronach
 # środka, od komory bombowej do ogona; wiązki elektryczne wyżej na burtach.
 for side in (-1, 1):
     cable_run(1.85, 14.2, side * 22, (-0.03, -0.01, 0.01, 0.03), 0.003, "wire", 0.05, clip_mat="black")
     cable_run(1.85, 12.5, side * 58, (-0.018, 0.0, 0.018), 0.008, "cable", 0.035, box_every=1.7)
-    cable_run(-1.95, -1.2, side * 40, (-0.012, 0.012), 0.008, "cable", 0.04, oy=0.4)
     # komora bombowa: wiązka i przewody hydrauliki/paliwa wysoko na burtach
     # (zdjęcie 02), nad wspornikami bomb
     cable_run(-1.0, 1.7, side * 52, (-0.018, 0.0, 0.018), 0.008, "cable", 0.035, box_every=1.3)
@@ -498,6 +632,54 @@ for z, y_reg, side in REGULATORS:
     y1 = y_reg - 0.08
     ys = np.linspace(y0, y1, max(2, int((y1 - y0) / 0.08) + 1))
     wall_path([(zb, y) for y in ys], side, 0.007, "alu", 0.035, bands="hose", band_every=10.0)
+
+
+# --- nos: celownik Norden M-9 i przegroda do kokpitu ---------------------------
+# Celownik przed fotelem bombardiera (fotel z -5.42), pod karabinem nosowym:
+# kolumna z podłogi, stabilizator (autopilot) i na nim głowica celownika
+# z okularem skierowanym ku bombardierowi, pokrętła prędkości i znoszenia
+# po prawej, dźwignie sprzęgła po lewej.
+NX, NZ = 0.05, -5.98
+nor = Kit("Det", np.eye(4))
+nor.box((NX, NOSE_Y + 0.01, NZ), (0.22, 0.02, 0.22), "od")                         # podstawa
+nor.cyl((NX, NOSE_Y + 0.02, NZ), (NX, -0.44, NZ), 0.045, "od")                     # kolumna
+nor.box((NX, -0.43, NZ), (0.2, 0.02, 0.2), "steel")                               # płyta montażowa
+nor.box((NX, -0.36, NZ + 0.01), (0.26, 0.12, 0.32), "black")                      # stabilizator
+nor.box((NX + 0.135, -0.36, NZ + 0.05), (0.01, 0.08, 0.16), "alu")                 # pokrywa serwa
+nor.cyl((NX - 0.1, -0.3, NZ + 0.12), (NX - 0.1, -0.3, NZ + 0.2), 0.03, "black")    # silnik żyroskopu
+nor.box((NX, -0.295, NZ), (0.12, 0.01, 0.12), "steel")                             # obrotnica
+nor.box((NX, -0.21, NZ - 0.01), (0.15, 0.16, 0.2), "black")                        # głowica
+nor.box((NX, -0.21, NZ - 0.112), (0.12, 0.12, 0.004), "alu")                       # przednia pokrywa
+nor.cyl((NX, -0.25, NZ - 0.12), (NX, -0.25, NZ - 0.15), 0.025, "steel")            # okno pryzmatu
+nor.disc((NX, -0.25, NZ - 0.15), 0.02, 0.002, "lens")
+eye0 = np.array((NX, -0.16, NZ + 0.07))
+eye1 = np.array((NX, -0.09, NZ + 0.16))
+nor.cyl(eye0, eye1, 0.017, "black")                                                # okular
+nor.cyl(eye1, eye1 + (0, 0.012, 0.016), 0.026, "black")                            # muszla gumowa
+for k, (dy, dz) in enumerate(((-0.17, -0.04), (-0.24, 0.02), (-0.36, -0.05))):
+    # pokrętła: prędkość, znoszenie, kurs (prawa strona)
+    nor.cyl((NX + 0.075, dy, NZ + dz), (NX + 0.11, dy, NZ + dz), 0.008, "steel")
+    nor.cyl((NX + 0.11, dy, NZ + dz), (NX + 0.135, dy, NZ + dz), 0.028 - 0.004 * k, "black")
+for k, dz in enumerate((-0.03, 0.05)):
+    # dźwignie sprzęgła i przełącznik celowania (lewa strona)
+    nor.cyl((NX - 0.075, -0.2, NZ + dz), (NX - 0.12, -0.14, NZ + dz + 0.02), 0.006, "steel")
+    nor.sphere((NX - 0.12, -0.14, NZ + dz + 0.02), 0.013, "red" if k == 0 else "black")
+nor.box((NX - 0.08, -0.25, NZ + 0.06), (0.008, 0.05, 0.07), "ivory")               # tabliczka
+nor.cyl((NX + 0.11, -0.38, NZ + 0.17), (NX + 0.2, -0.75, NZ + 0.25), 0.008, "cable")  # przewód do PDI
+
+
+# Przegroda nosa (z -3.96): domyka szczelinę między grodzią / osłoną tablicy
+# a dachem nosa, przez którą z nosa było widać kokpit.
+BZ = -3.965
+top = skin_hit((0.0, 0.3, BZ), (0.0, 1.0, 0.0))[0][1]
+ys = list(np.arange(0.55, top, 0.02)) + [top]
+cap = Kit("Det", np.eye(4))
+for y0, y1 in zip(ys[:-1], ys[1:]):
+    ws = [h[0][0] for h in (skin_hit((0.0, y, BZ), (1.0, 0.0, 0.0)) for y in (y0, y1)) if h is not None]
+    if not ws:
+        continue
+    w = max(ws) + 0.01
+    cap.box((0.0, 0.5 * (y0 + y1), BZ), (2.0 * w, y1 - y0 + 0.002, 0.012), "od")
 
 
 # --- wieżyczka górna (układ lokalny: -Z = lufy, środek obrotu w (0,0,0)) -------
@@ -529,35 +711,8 @@ for a in (0, 90, 180, 270):
     R = rot((0, 0, 1), a)
     ret.box((0, 0.0105, 0), (0.0012, 0.006, 0.0015), "reticle", R=R @ np.eye(4))
 
-# Wnętrze pierścienia (azymut): wszystko nad pierścieniem (pod nim
-# przechodzi się z kokpitu do komory bombowej): niski fartuch, skrzynki
-# amunicji po bokach z rynnami do karabinów, rękojeści sterownicze na
-# wysokości piersi strzelca, silnik napędu i skrzynka przekaźników.
-tur = Kit("R71_Gorna_Det", turret_m())
-ring_y = 1.26 - TOP_CENTER[1]
-skirt = trimesh.creation.annulus(r_min=0.5, r_max=0.53, height=0.06, sections=40)
-skirt.apply_transform(rot((1, 0, 0), 90))
-skirt.apply_translation((0, ring_y - 0.03, 0))
-tur._put("od", skirt)
-tur.ring((0, ring_y - 0.06, 0), 0.515, 0.01, "y", "steel", seg=40)
-for sx in (-1, 1):
-    # skrzynki amunicji (A-1: przy burtach kopuły, taśmy do podajników)
-    tur.box((sx * 0.42, ring_y + 0.11, 0.08), (0.09, 0.2, 0.34), "od")
-    tur.box((sx * 0.42, ring_y + 0.215, 0.08), (0.095, 0.01, 0.35), "steel")
-    tur.cyl((sx * 0.4, ring_y + 0.21, -0.06), (sx * 0.34, ring_y + 0.29, -0.14), 0.022, "steel", seg=10)
-# kolumna rękojeści przed strzelcem i obie rękojeści (na wysokości piersi)
-cz, cy = 0.12, ring_y + 0.08
-tur.cyl((0, cy - 0.06, cz - 0.02), (0, cy, cz), 0.02, "black")
-tur.box((0, cy, cz + 0.02), (0.1, 0.06, 0.08), "black")
-for sx in (-1, 1):
-    tur.cyl((sx * 0.05, cy, cz + 0.04), (sx * 0.15, cy - 0.02, cz + 0.1), 0.01, "steel")
-    tur.cyl((sx * 0.15, cy - 0.08, cz + 0.1), (sx * 0.15, cy + 0.04, cz + 0.1), 0.017, "black")
-    tur.box((sx * 0.15, cy + 0.025, cz + 0.08), (0.01, 0.022, 0.01), "red")       # spust
-# silnik napędu azymutu z przekładnią i skrzynka przekaźników (za strzelcem)
-tur.cyl((0.3, ring_y + 0.0, 0.36), (0.3, ring_y + 0.14, 0.36), 0.06, "black")
-tur.cyl((0.3, ring_y - 0.05, 0.36), (0.3, ring_y + 0.0, 0.36), 0.045, "steel")
-tur.box((-0.28, ring_y + 0.07, 0.36), (0.12, 0.1, 0.07), "od")
-tur.disc((-0.28, ring_y + 0.08, 0.325), 0.02, 0.006, "gauge")
+# Wnętrze wieżyczki (kosz, siedzisko, podnóżki, rękojeści) ma model Sperry A-1
+# z paczki użytkownika (b17f_fuselage.glb, FuselageModel.SPERRY_TOP_NODE).
 
 
 # --- zapis -----------------------------------------------------------------------
@@ -565,6 +720,19 @@ scene = trimesh.Scene()
 total = 0
 for group, mats in groups.items():
     for mat, meshes in mats.items():
+        if isinstance(mat, tuple):
+            # model kompletu: materiał z pliku, normalne z modelu
+            m = trimesh.util.concatenate(meshes)
+            src = KIT_PBR[mat[1]]
+            pbr = trimesh.visual.material.PBRMaterial(
+                name="Kit_" + mat[1], baseColorFactor=src.baseColorFactor, metallicFactor=src.metallicFactor,
+                roughnessFactor=src.roughnessFactor, emissiveFactor=src.emissiveFactor, alphaMode=src.alphaMode,
+                doubleSided=src.doubleSided)
+            m.visual = trimesh.visual.TextureVisuals(material=pbr)
+            total += len(m.faces)
+            nm = f"{group}_Kit_{mat[1]}"
+            scene.add_geometry(m, node_name=nm, geom_name=nm)
+            continue
         m = trimesh.util.concatenate(meshes)
         m.merge_vertices()
         m = trimesh.graph.smooth_shade(m, angle=math.radians(35))

@@ -99,6 +99,9 @@ func step(dt: float, fm: FlightModel) -> void:
 	if fm.systems != null:
 		for k: Variant in fm.systems.values:
 			values[k] = fm.systems.values[k]
+	# Woltomierz prądu przemiennego (panel mechanika): inwertery 115 V
+	# zasilane z szyny 24 V. HIST-TODO: przełącznik inwerterów.
+	_smooth(dt, &"ac_volts", 115.0 if values.get(&"volts", 0.0) > 20.0 else 0.0, NEEDLE_TAU_S)
 	# Awionika (docs/AIRFRAME.md): to, co naprawdę pokazują przyrządy —
 	# przez Pitot/statykę, żyroskopy i mechanizmy tarcz (usterki, szybki).
 	if fm.avionics != null:

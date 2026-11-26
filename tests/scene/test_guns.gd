@@ -149,6 +149,7 @@ func test_powered_turrets_slew_with_drive_rate() -> void:
 	var ball: PoweredTurret = _weapon("BallTurret") as PoweredTurret
 	var gun_mesh: Node3D = ball.find_child("R71_Dolna_L_Prop_steel", true, false) as Node3D
 	assert_object(gun_mesh).override_failure_message("karabin kuli nie pod wieżyczką").is_not_null()
+	assert_int(ball.find_children("SperryBall_el_*", "MeshInstance3D", true, false).size()).is_greater(0)
 	ball.aim_direction(Vector3(0.0, 0.0, 1.0))  # do tyłu: 180°
 	ball.update(1.0)
 	assert_float(absf(ball.yaw)).is_equal_approx(PoweredTurret.AZIMUTH_RATE, 0.001)
@@ -208,7 +209,10 @@ func test_top_turret_has_reflector_sight_and_detailed_guns() -> void:
 			* reticle.global_transform * reticle.get_aabb().get_center()
 	var to_reticle: Vector3 = (c - eye).normalized()
 	assert_float(to_reticle.dot(t.barrel_direction().normalized())).is_greater(0.99)
-	assert_object(az.find_child("R71_Gorna_Det_od", true, false)).is_not_null()
+	# Bryła Sperry A-1 (paczka użytkownika): kopuła i wnętrze obracają się w azymucie.
+	var az_parts: Array[Node] = az.find_children("SperryTop_az_*", "MeshInstance3D", true, false)
+	assert_int(az_parts.size()).is_greater(0)
+	assert_int(az.find_children("SperryTop_fix_*", "MeshInstance3D", true, false).size()).is_equal(0)
 	# Ten sam szczegółowy AN/M2 co w karabinach ruchomych (mg50_detail).
 	var steel: MeshInstance3D = el.find_child("R71_Gorna_L_Prop_steel", true, false) as MeshInstance3D
 	var ref: MeshInstance3D = _gun("WaistGunR").find_child("Prop_steel", true, false) as MeshInstance3D

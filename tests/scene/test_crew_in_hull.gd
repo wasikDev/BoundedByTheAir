@@ -220,3 +220,46 @@ func test_crawls_to_tail_gunner() -> void:
 	assert_int(_crew.nearest_station()).is_equal(tail)
 	assert_float(lowest).is_less(1.0)
 	assert_int(_crew.state).is_not_equal(CrewMember.State.FALLEN)
+
+
+func test_standing_up_from_every_station_stays_inside_hull() -> void:
+	# F przy każdym stanowisku: po wstaniu postać stoi (albo klęczy/pełza
+	# w ciasnym miejscu) na podłodze w kadłubie, nie wypada przez poszycie.
+	_set_g_eff(Vector3(0, -G, 0))
+	var interior: InteriorData = _aircraft.aircraft_data.interior
+	for i: int in interior.station_names.size():
+		var nm: String = interior.station_names[i]
+		_crew.position = interior.access_point(i)
+		_crew.velocity = Vector3.ZERO
+		assert_bool(_crew.try_sit(0.5)).override_failure_message("nie siada: " + nm).is_true()
+		await _run(0.2)
+		_crew.stand_up()
+		await _run(1.5)
+		var p: Vector3 = _crew.position
+		var sec: Vector3 = interior.shell_section(p.z)
+		var feet: float = p.y - 0.5 * _crew.height
+		assert_bool(_crew.is_on_floor()).override_failure_message("nie stoi na podłodze po wstaniu: %s %s" % [nm, p]).is_true()
+		assert_float(absf(p.x)).override_failure_message("poza burtą: %s %s" % [nm, p]).is_less(sec.y)
+		assert_float(feet).override_failure_message("pod podłogą/poza kadłubem: %s %s" % [nm, p]).is_greater(sec.x - sec.z - 0.1)
+		assert_float(_crew.velocity.length()).override_failure_message("spada: %s" % nm).is_less(0.3)
+
+
+func test_head_stays_inside_skin_when_pushing_against_walls() -> void:
+	# Burty nad głową zwężają się: postać przy burcie opiera się głową
+	# o stopnie ścian i schyla, oko zostaje w poszyciu (radio, burty, kokpit).
+	_set_g_eff(Vector3(0, -G, 0))
+	var interior: InteriorData = _aircraft.aircraft_data.interior
+	for z: float in [-1.5, 2.3, 4.6, 6.0, 8.3]:
+		for side: float in [-1.0, 1.0]:
+			_crew.position = Vector3(0.0, 0.6, z)
+			_crew.velocity = Vector3.ZERO
+			_crew.look_yaw = 0.0
+			await _run(0.3)
+			_crew.move_input = Vector2(side, 0.0)
+			await _run(2.0)
+			_crew.move_input = Vector2.ZERO
+			await _run(0.3)
+			var eye: Vector3 = _crew.eye_transform().origin
+			var hw: float = interior.skin_half_width(eye.z, eye.y)
+			assert_float(hw).override_failure_message("oko nad poszyciem: z %.1f %s" % [z, eye]).is_greater(0.0)
+			assert_float(absf(eye.x)).override_failure_message("oko poza burtą: z %.1f %s (poszycie %.2f)" % [z, eye, hw]).is_less(hw - 0.03)

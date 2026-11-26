@@ -28,7 +28,25 @@ const RADIO_PARTS: PackedStringArray = ["R33_Radio_"]
 ## Bryła widoczna z zewnątrz: poszycie, szyby z ramami, wieżyczki, karabiny.
 const EXTERIOR_PARTS: PackedStringArray = ["Skin", "Windshield_", "Side_front_", "Side_rear_", "Roof_", "Nose_",
 		"R69_", "R70_", "R71_Gorna", "R71_Dolna", "R71_Ogon", "R72_Gorna", "R72_Dolna", "R72_Ogon", "R73_Rekwizyt",
-		"Prop_", "R73_Rama", "R73_Uszczelka"]
+		"Prop_", "R73_Rama", "R73_Uszczelka", "SperryTop_", "SperryBall_"]
+## Wieżyczka górna Sperry A-1 (paczka użytkownika, wbudowana w b17f_fuselage.glb
+## jako węzeł SPERRY_TOP_NODE) i kulowa Sperry (osobny model, środek kuli
+## w BALL_CENTER). Części dostają nazwy "<prefiks><grupa>_<część>", np.
+## "SperryTop_az_02_Oszklenie_Szyba_01_1__Plexi": "az" obraca się w poziomie
+## z wieżyczką, "el" (kula) także w pionie, "fix" stoi (kołnierz górnej).
+## Atrapy luf z paczek są usuwane: strzelają karabiny AN/M2 (mg50_detail).
+const SPERRY_TOP_NODE: String = "Sperry_A1_Gorna_R75"
+const SPERRY_TOP_GROUPS: Dictionary = {"01_Kolnierz": "fix", "02_Oszklenie": "az", "03_Ramy_kopuly": "az",
+		"05_Kosz": "az", "06_Podesty": "az", "07_Pas_i_kabina": "az", "08_Instalacja_wizualna": "az"}
+const SPERRY_BALL_PATH: String = "res://assets/models/b17g/turrets/sperry_ball_r75.glb"
+const SPERRY_BALL_CENTER: Vector3 = Vector3(0.0, -1.19, 4.58)
+const SPERRY_BALL_GROUPS: Dictionary = {"01_Poszycie": "el", "02_Wlaz": "el", "03_Kopula": "el", "04_Pierscien": "az",
+		"05_Zawieszenie": "az", "06_Osprzet": "az", "08_Wnetrze": "el"}
+## Stara kula R75 (zastąpiona Sperry): części wg instrukcji paczki; karabiny
+## R71_Dolna_L / R71_Dolna_P zostają (detail_turret_guns).
+const OLD_BALL_PARTS: PackedStringArray = ["R72_Dolna_", "R71_Dolna_tarcze", "R71_Dolna_piasty", "R71_Dolna_podzialy",
+		"R71_Dolna_obwody", "R71_Dolna_powloka", "R75_Dolna_oslona_", "R75_Kolumna_oslona_", "R75_Kolumna_pasy_",
+		"R75_Boczne_puszki_", "R75_Pokrywy_", "R75_Pasy_pokryw_"]
 
 var model: Node3D
 var skin: MeshInstance3D
@@ -51,6 +69,9 @@ func build(path: String = MODEL_PATH, hide_cockpit: bool = true, hide_radio: boo
 		hidden.append_array(COCKPIT_PARTS)
 	if hide_radio:
 		hidden.append_array(RADIO_PARTS)
+	var top: Node = model.find_child(SPERRY_TOP_NODE, true, false)
+	if top != null:
+		_name_sperry_parts(top, "SperryTop_", SPERRY_TOP_GROUPS)
 	var cache: Dictionary = {}
 	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n as MeshInstance3D
@@ -119,17 +140,17 @@ func detail_turret_guns(prop_nodes: PackedStringArray, gun_path: String = Flexib
 		var holder: Node3D = model.find_child(pn, true, false) as Node3D
 		if holder == null:
 			continue
-		var old: Array[MeshInstance3D] = []
+		# Stare części rekwizytu (w R75 z wieżyczką Sperry węzły bez siatek).
+		var old: Array[Node] = []
 		for c: Node in holder.get_children():
-			if c is MeshInstance3D and String(c.name).begins_with(pn + "_Prop_"):
-				old.append(c as MeshInstance3D)
-		if old.is_empty():
-			continue
-		for mi: MeshInstance3D in old:
-			mi.name = String(mi.name) + "_old"
-			_interior_meshes.erase(mi)
-			holder.remove_child(mi)
-			mi.free()
+			if String(c.name).begins_with(pn + "_Prop_"):
+				old.append(c)
+		for c: Node in old:
+			c.name = String(c.name) + "_old"
+			if c is MeshInstance3D:
+				_interior_meshes.erase(c as MeshInstance3D)
+			holder.remove_child(c)
+			c.free()
 		var gun: Node3D = src.instantiate() as Node3D
 		holder.add_child(gun)
 		for n: Node in gun.find_children("*", "MeshInstance3D", true, false):
@@ -138,6 +159,41 @@ func detail_turret_guns(prop_nodes: PackedStringArray, gun_path: String = Flexib
 			mi.reparent(holder, true)
 			mi.name = "%s_Prop_%s" % [pn, part]
 		gun.queue_free()
+
+
+## Kula Sperry z paczki użytkownika w miejsce kuli R75 (stare części
+## usuwane, karabiny zostają). Wywołać przed budową wieżyczki kulowej.
+func add_ball_turret(path: String = SPERRY_BALL_PATH, center: Vector3 = SPERRY_BALL_CENTER) -> void:
+	if model == null or not ResourceLoader.exists(path):
+		return
+	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
+		if _matches(String(n.name), OLD_BALL_PARTS):
+			_interior_meshes.erase(n as MeshInstance3D)
+			n.get_parent().remove_child(n)
+			n.free()
+	var ball: Node3D = (load(path) as PackedScene).instantiate() as Node3D
+	ball.name = "SperryBall"
+	ball.position = center
+	model.add_child(ball)
+	# Plik ma węzeł-opakowanie (Sperry_R75) nad grupami 01..08.
+	var groups_root: Node = ball.get_child(0) if ball.get_child_count() == 1 else ball
+	_name_sperry_parts(groups_root, "SperryBall_", SPERRY_BALL_GROUPS)
+	var cache: Dictionary = {}
+	for n: Node in ball.find_children("*", "MeshInstance3D", true, false):
+		_tame_materials(n as MeshInstance3D, cache)
+
+
+## Nazwy części wieżyczki Sperry wg grup paczki; grupy spoza `groups`
+## (atrapy luf) są usuwane.
+static func _name_sperry_parts(root: Node, prefix: String, groups: Dictionary) -> void:
+	for g: Node in root.get_children():
+		var gn: String = String(g.name)
+		if not groups.has(gn):
+			g.get_parent().remove_child(g)
+			g.free()
+			continue
+		for n: Node in g.find_children("*", "MeshInstance3D", true, false):
+			n.name = "%s%s_%s_%s" % [prefix, groups[gn], gn, String(n.name)]
 
 
 ## Siatki poszycia, w których BombBay wycina spód przy otwartych drzwiach.

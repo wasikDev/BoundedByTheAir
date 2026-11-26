@@ -137,6 +137,34 @@ func _initialize() -> void:
 			_stand(Vector3(0.0, 0.0, 2.9), -0.62, 1.9, -0.45)],
 		[760, "35_nose_right", func() -> void:
 			_stand(Vector3(0.1, 0.0, -4.9), -0.78, -2.1, -0.15)],
+		[820, "38_tail_up_side", func() -> void:
+			_sit(&"tail", PI + 0.5, 0.45)],
+		[880, "39_top_turret_up", func() -> void:
+			_sit(&"top_turret", 0.3, 0.6)],
+		[940, "40_cockpit_roof", func() -> void:
+			_sit(&"pilot", 0.3, 0.7)],
+		[960, "41_nose_aft_gap", func() -> void:
+			_stand(Vector3(-0.2, 0.0, -4.6), -0.78, PI, 0.15)],
+		[980, "42_bombardier", func() -> void:
+			_sit(&"bombardier", 0.0, -0.35)],
+		[1000, "43_waist_wall_head", func() -> void:
+			_stand(Vector3(0.4, 0.0, 6.0), -0.5, -1.2, 0.5)],
+		[1020, "44_panel_pilot", func() -> void:
+			_stand(Vector3(-0.45, 0.0, -3.05), -0.37, 0.0, -0.35)],
+		[1040, "45_panel_engines", func() -> void:
+			_stand(Vector3(0.45, 0.0, -3.05), -0.37, 0.0, -0.35)],
+		[1060, "46_nav_panel_close", func() -> void:
+			_stand(Vector3(-0.3, 0.0, -4.85), -0.78, 1.57, -0.45)],
+		[1080, "47_engineer_close", func() -> void:
+			_stand(Vector3(0.6, 0.0, -1.82), -0.6, -1.57, -0.62)],
+		[1090, "47b_engineer_wide", func() -> void:
+			_stand(Vector3(0.45, 0.0, -2.6), -0.6, -2.2, -0.3)],
+		[1100, "48_nav_table", func() -> void:
+			_stand(Vector3(-0.25, 0.0, -4.25), -0.78, 1.4, -0.9)],
+		[1120, "49_radio_table", func() -> void:
+			_stand(Vector3(-0.55, 0.0, 2.15), -0.62, PI, -0.7)],
+		[1140, "50_waist_intercom", func() -> void:
+			_stand(Vector3(0.2, 0.0, 6.0), -0.5, -1.4, -0.05)],
 	]
 	var only: PackedStringArray = OS.get_cmdline_user_args()
 	if not only.is_empty():

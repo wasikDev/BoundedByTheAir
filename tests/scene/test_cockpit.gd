@@ -153,3 +153,38 @@ func test_nose_model_only_visible_from_nose() -> void:
 	_aircraft.view_local = Vector3(-0.25, 0.03, -7.2)
 	nose._process(0.0)
 	assert_bool(nose.model.visible).is_true()
+
+
+## Przyrządy z kompletu detali R75: model w miejscu tarczy, wskazówka
+## w uchwycie stoi pionowo przy kącie 0 (cofnięty kąt z modelu) i idzie
+## za wskazaniem jak wskazówka rysowana; panel mechanika ma amperomierze.
+func test_kit_instruments_replace_drawn_dials() -> void:
+	var cp: Cockpit = _aircraft.cockpit
+	var with_model: int = 0
+	var ias: int = -1
+	for i: int in cp.data.instruments.size():
+		var inst: InstrumentData = cp.data.instruments[i]
+		if inst.model_path != "":
+			with_model += 1
+			assert_bool(ResourceLoader.exists(inst.model_path)).is_true()
+			var root: Node = cp.get_node_or_null(String(inst.name).validate_node_name())
+			if root != null:
+				assert_object(root.get_node_or_null("Model")).is_not_null()
+		if inst.name == &"ias":
+			ias = i
+	assert_int(with_model).is_greater_equal(40)
+	assert_int(ias).is_not_equal(-1)
+	var pivot: Node3D = cp._needles[ias][0]
+	# Wskazówka w uchwycie: przy obrocie uchwytu 0 koniec wskazuje górę.
+	var saved: float = pivot.rotation.z
+	pivot.rotation.z = 0.0
+	assert_float(rad_to_deg(Cockpit._hand_angle(pivot))).is_equal_approx(0.0, 1.0)
+	pivot.rotation.z = saved
+	var fi: FlightInstruments = FlightInstruments.new()
+	fi.values[&"ias_mph"] = 150.0
+	fi._initialized = true
+	cp._update_instrument(cp.data.instruments[ias], cp._needles[ias], fi)
+	# 150 mph to środek nadruku 0..300: wskazówka w pionie.
+	assert_float(rad_to_deg(pivot.rotation.z)).is_equal_approx(0.0, 0.5)
+	for n: String in ["eng_amps_1", "eng_amps_4", "eng_volts", "eng_ac_volts"]:
+		assert_object(cp.get_node_or_null(n)).is_not_null()

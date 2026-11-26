@@ -1,0 +1,74 @@
+"""Układ panelu mechanika (prawa burta za fotelem drugiego pilota), wzorowany
+na panelu mechanika B-29 (zdjęcie użytkownika, 2026-11-26): pionowa czarna
+tablica w szafce przy burcie, zegary silników w obwiedzionych kolorem
+blokach, rząd mierników obciążenia prądnic ("GENERATOR LOAD"), niżej
+przełączniki z osłonami, pod tablicą pulpit z dźwigniami.
+Uwaga historyczna: B-17F nie miał osobnego panelu mechanika (mechanik
+czytał tablicę pilotów zza ich foteli); to stanowisko jest świadomym
+dodatkiem na życzenie użytkownika.
+
+Wspólne dla tools/build_interior_details.py (tablica, ramki bloków,
+przełączniki, pulpit) i tools/gen_cockpit.py (żywe przyrządy "eng_*").
+Współrzędne lokalne tablicy: x w prawo patrzącego (do tyłu samolotu),
+y w górę, lico tablicy w z = 0, +z do kabiny.
+"""
+
+# Środek lica tablicy i osie (układ samolotu).
+O = (0.95, 0.4, -1.82)
+X = (0.0, 0.0, 1.0)
+Y = (0.0, 1.0, 0.0)
+Z = (-1.0, 0.0, 0.0)
+W, H = 0.8, 0.56
+# Tylna ściana szafki: do poszycia (x ok. 1.2 na dole, 1.0 u góry).
+DEPTH = 0.26
+R = 0.03          # zegary w blokach
+R_SMALL = 0.021   # mierniki obciążenia prądnic, woltomierz
+DESK_TOP = -0.27  # wierzch pulpitu względem środka tablicy
+DESK_D = 0.22     # głębokość pulpitu (do kabiny)
+
+# Bloki: (środek x, kolor ramki, napis).
+BLOCKS = [(-0.27, "yellow", "ENGINES 1-2"), (-0.09, "blue", "ENGINES 3-4"),
+          (0.09, "red", "FUEL"), (0.27, "white", "SYSTEMS")]
+ROWS = (0.13, 0.055, -0.02)
+COL = 0.0375
+BLOCK_Y = (-0.06, 0.175)  # dół i góra ramki bloku
+GEN_Y = -0.115
+GEN_X = (-0.3, -0.245, -0.19, -0.135)
+
+
+def _engine_block(cx, e0):
+    out = []
+    for c, e in ((-COL, e0), (COL, e0 + 1)):
+        n = e + 1
+        out += [
+            (f"eng_oil_psi_{n}", f"OIL PSI {n}", f"oil_psi/{e}", "oilp", dict(lo=0, hi=100), cx + c, ROWS[0], R),
+            (f"eng_oil_t_{n}", f"OIL °C {n}", f"oil/{e}", "oilt", dict(lo=0, hi=100), cx + c, ROWS[1], R),
+            (f"eng_cht_{n}", f"CHT {n}", f"cht/{e}", "temp", dict(lo=0, hi=300), cx + c, ROWS[2], R),
+        ]
+    return out
+
+
+# (nazwa, tytuł, odczyt, model, zakres, x, y, promień)
+GAUGES = (
+    _engine_block(BLOCKS[0][0], 0) + _engine_block(BLOCKS[1][0], 2) + [
+        ("eng_fuel_psi_1", "FUEL PSI 1", "fuel_psi/0", "fuel", dict(lo=0, hi=25), 0.09 - COL, ROWS[0], R),
+        ("eng_fuel_psi_2", "FUEL PSI 2", "fuel_psi/1", "fuel", dict(lo=0, hi=25), 0.09 + COL, ROWS[0], R),
+        ("eng_fuel_psi_3", "FUEL PSI 3", "fuel_psi/2", "fuel", dict(lo=0, hi=25), 0.09 - COL, ROWS[1], R),
+        ("eng_fuel_psi_4", "FUEL PSI 4", "fuel_psi/3", "fuel", dict(lo=0, hi=25), 0.09 + COL, ROWS[1], R),
+        ("eng_carb_1", "CARB AIR 1", "carb_air_c/0", "carbtemp", dict(lo=-50, hi=50), 0.09 - COL, ROWS[2], R),
+        ("eng_carb_4", "CARB AIR 4", "carb_air_c/3", "carbtemp", dict(lo=-50, hi=50), 0.09 + COL, ROWS[2], R),
+        ("eng_oxygen", "OXYGEN", "oxy_psi/engineer", "oxygen", dict(lo=0, hi=500), 0.27 - COL, ROWS[0], R),
+        ("eng_hyd", "HYD PSI", "hyd_psi", "hydraulic", dict(lo=0, hi=2000), 0.27 + COL, ROWS[0], R),
+        ("eng_suction", "SUCTION", "suction_inhg", "vacuum", dict(lo=0, hi=10), 0.27 - COL, ROWS[1], R),
+        ("eng_fuel_qty", "FUEL QTY", "fuel_qty_gal", "fuelqty", dict(lo=0, hi=450), 0.27 + COL, ROWS[1], R),
+        ("eng_clock", "CLOCK", "clock_h", "clock", dict(style=1, per_rev=(1, 12)), 0.27 - COL, ROWS[2], R),
+        ("eng_ac_volts", "AC VOLTS", "ac_volts", "acvolt", dict(lo=0, hi=150), 0.27 + COL, ROWS[2], R),
+    ]
+    + [(f"eng_amps_{i + 1}", f"GEN {i + 1} LOAD", f"amps/gen_{i + 1}", "amp", dict(lo=-100, hi=100), x, GEN_Y, R_SMALL)
+       for i, x in enumerate(GEN_X)]
+    + [("eng_volts", "VOLTS", "volts", "volt", dict(lo=0, hi=40), -0.06, GEN_Y, R_SMALL)]
+)
+
+
+def to_aircraft(x, y, z=0.0):
+    return tuple(O[i] + x * X[i] + y * Y[i] + z * Z[i] for i in range(3))

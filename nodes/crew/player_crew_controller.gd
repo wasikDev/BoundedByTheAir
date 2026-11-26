@@ -1,5 +1,7 @@
-## Gracz sterujący załogantem: wejście chodzenia i patrzenia, interakcja
-## ze stanowiskiem, a na stanowisku pilota — drążek, pedały, gaz.
+## Gracz sterujący załogantem: wejście chodzenia i patrzenia, przyciski,
+## przełączniki i dźwignie (celownikiem, także na stojąco obok stanowiska).
+## Jedyną czynnością stanowiska jest siadanie (F): fotel pilota wiąże stery
+## (drążek, pedały, gaz), stanowisko bojowe — swoją broń i jej mechanizmy.
 ## Kamera pierwszoosobowa jest w układzie kadłuba (bez drgań od
 ## floating origin), plus drgania od silników i efekty przeciążeń.
 class_name PlayerCrewController
@@ -37,6 +39,8 @@ var _radio_active: int = -1
 const DRAG_SENS: float = 0.004
 ## Przybliżenie (trzymany C): zawężone pole widzenia do czytania zegarów.
 const ZOOM_FOV: float = 32.0
+## Odstęp oka od poszycia (płaszczyzna bliska kamery i grubość poszycia).
+const EYE_SKIN_MARGIN: float = 0.08
 var _base_fov: float = 75.0
 
 
@@ -118,15 +122,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		aircraft.set_interior_visible(not exterior_view)
 	elif event.is_action_pressed(&"interact"):
 		if crew.state == CrewMember.State.SEATED:
+			if _at_controls():
+				aircraft.pilot_input = null
 			crew.stand_up()
-			aircraft.pilot_input = null
-		elif crew.try_sit():
+		elif crew.try_sit() and _at_controls():
 			_sync_controls_from_aircraft()
 			aircraft.pilot_input = pilot_controls
 		_update_weapon()
-	elif crew.state == CrewMember.State.SEATED and _pilot_toggle(event):
+	elif _at_controls() and _pilot_toggle(event):
 		pass
-	elif event.is_action_pressed(&"autopilot_toggle") and crew.state == CrewMember.State.SEATED:
+	elif event.is_action_pressed(&"autopilot_toggle") and _at_controls():
 		_sync_controls_from_aircraft()
 		aircraft.engage_autopilot(not aircraft.autopilot_engaged)
 
@@ -135,6 +140,7 @@ func _physics_process(dt: float) -> void:
 	if crew == null:
 		return
 	var seated: bool = crew.state == CrewMember.State.SEATED
+	_update_rocker(dt)
 	if seated:
 		crew.move_input = Vector2.ZERO
 		crew.grab_input = false
@@ -145,6 +151,27 @@ func _physics_process(dt: float) -> void:
 				Input.get_axis(&"move_left", &"move_right"),
 				Input.get_axis(&"move_back", &"move_forward"))
 		crew.grab_input = Input.is_action_pressed(&"crew_grab")
+
+
+## Trymer steru wysokości: kółko kręci się powoli (pełny zakres ok. 10 s),
+## dopóki trzymasz przycisk (także na stojąco).
+func _update_rocker(dt: float) -> void:
+	if _active >= 0 and _rocker_dir != 0.0 and aircraft.cockpit != null:
+		var rc: CockpitControlData = aircraft.cockpit.data.controls[_active]
+		var pc: ControlInputs = _panel_controls()
+		pc.set_value(rc.binding, pc.get_value(rc.binding) + _rocker_dir * rc.rate * dt)
+
+
+## Wejścia, na które działają przełączniki i dźwignie kokpitu: kopia pilota,
+## gdy ktoś siedzi za sterami gracza, inaczej wprost stery samolotu.
+func _panel_controls() -> ControlInputs:
+	return pilot_controls if aircraft.pilot_input == pilot_controls else aircraft.fm.controls
+
+
+## Przyciski i dźwignie obsługuje się celownikiem: na stojąco obok
+## stanowiska albo siedząc, ale nie przy broni (tam mysz celuje).
+func _can_use_controls() -> bool:
+	return not exterior_view and _weapon == null
 
 
 func _update_pilot_controls(dt: float) -> void:
@@ -158,10 +185,6 @@ func _update_pilot_controls(dt: float) -> void:
 	var thr: float = Input.get_axis(&"throttle_down", &"throttle_up")
 	for e: EngineControls in pc.engines:
 		e.throttle = clampf(e.throttle + thr * THROTTLE_RATE * dt, 0.0, 1.0)
-	# Trymer steru wysokości: kółko kręci się powoli (pełny zakres ok. 10 s).
-	if _active >= 0 and _rocker_dir != 0.0 and aircraft.cockpit != null:
-		var rc: CockpitControlData = aircraft.cockpit.data.controls[_active]
-		pilot_controls.set_value(rc.binding, pilot_controls.get_value(rc.binding) + _rocker_dir * rc.rate * dt)
 	var brake: float = 1.0 if Input.is_action_pressed(&"brakes") else 0.0
 	pc.brake_left = brake
 	pc.brake_right = brake
@@ -169,14 +192,15 @@ func _update_pilot_controls(dt: float) -> void:
 	pc.elevator_trim = clampf(pc.elevator_trim + trim * 0.1 * dt, -1.0, 1.0)
 
 
-## Mysz w kokpicie (siedząc, kursor złapany): klik przełącza, trzymanie
+## Mysz w kokpicie (kursor złapany, na stojąco albo siedząc): klik przełącza, trzymanie
 ## wciska przycisk, przeciąganie przesuwa dźwignię/pokrętło, LPM/PPM na
 ## przełączniku chwilowym (klapy) = w górę/w dół. Zwraca true, gdy zużyte.
 func _cockpit_input(event: InputEvent) -> bool:
 	var cockpit: Cockpit = aircraft.cockpit
-	if cockpit == null or exterior_view or not _at_controls() \
+	if cockpit == null or not _can_use_controls() \
 			or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED:
 		return false
+	var pc: ControlInputs = _panel_controls()
 	if event is InputEventMouseButton:
 		var mb: InputEventMouseButton = event as InputEventMouseButton
 		if mb.button_index != MOUSE_BUTTON_LEFT and mb.button_index != MOUSE_BUTTON_RIGHT:
@@ -186,19 +210,19 @@ func _cockpit_input(event: InputEvent) -> bool:
 				return false
 			_active = cockpit.hovered
 			var c: CockpitControlData = cockpit.data.controls[_active]
-			var v: float = pilot_controls.get_value(c.binding)
+			var v: float = pc.get_value(c.binding)
 			match c.kind:
 				CockpitControlData.Kind.TOGGLE:
-					pilot_controls.set_value(c.binding, c.max_value if v < 0.5 * (c.min_value + c.max_value) else c.min_value)
+					pc.set_value(c.binding, c.max_value if v < 0.5 * (c.min_value + c.max_value) else c.min_value)
 				CockpitControlData.Kind.BUTTON:
-					pilot_controls.set_value(c.binding, c.max_value)
+					pc.set_value(c.binding, c.max_value)
 				CockpitControlData.Kind.ROCKER:
 					_rocker_dir = 1.0 if mb.button_index == MOUSE_BUTTON_LEFT else -1.0
 			return true
 		if _active >= 0:
 			var c2: CockpitControlData = cockpit.data.controls[_active]
 			if c2.kind == CockpitControlData.Kind.BUTTON:
-				pilot_controls.set_value(c2.binding, c2.min_value)
+				pc.set_value(c2.binding, c2.min_value)
 			_active = -1
 			_rocker_dir = 0.0
 			return true
@@ -208,11 +232,11 @@ func _cockpit_input(event: InputEvent) -> bool:
 		if c3.kind == CockpitControlData.Kind.LEVER or c3.kind == CockpitControlData.Kind.KNOB:
 			var mm: InputEventMouseMotion = event as InputEventMouseMotion
 			var span: float = c3.max_value - c3.min_value
-			var nv: float = pilot_controls.get_value(c3.binding) - mm.relative.y * DRAG_SENS * span
+			var nv: float = pc.get_value(c3.binding) - mm.relative.y * DRAG_SENS * span
 			if c3.steps > 1:
 				nv = c3.min_value + roundf((nv - c3.min_value) / span * (c3.steps - 1)) / (c3.steps - 1) * span \
-						if absf(mm.relative.y) > 6.0 else pilot_controls.get_value(c3.binding)
-			pilot_controls.set_value(c3.binding, clampf(nv, c3.min_value, c3.max_value))
+						if absf(mm.relative.y) > 6.0 else pc.get_value(c3.binding)
+			pc.set_value(c3.binding, clampf(nv, c3.min_value, c3.max_value))
 			return true
 	return false
 
@@ -282,6 +306,19 @@ func _sync_controls_from_aircraft() -> void:
 	pilot_controls.copy_from(c)
 
 
+## Oko przy zwężającej się burcie: zostaje w kadłubie (siatka szerokości
+## poszycia z danych wnętrza), nawet gdy kapsuła dosięga ściany kolizji.
+func _keep_in_hull(p: Vector3) -> Vector3:
+	var interior: InteriorData = aircraft.aircraft_data.interior if aircraft != null else null
+	if interior == null:
+		return p
+	var hw: float = interior.skin_half_width(p.z, p.y + 0.06)
+	if hw > 0.0:
+		var lim: float = maxf(hw - EYE_SKIN_MARGIN, 0.0)
+		p.x = clampf(p.x, -lim, lim)
+	return p
+
+
 func _process(dt: float) -> void:
 	if crew == null or camera == null:
 		return
@@ -295,7 +332,7 @@ func _process(dt: float) -> void:
 	camera.fov = lerpf(camera.fov, ZOOM_FOV if zoom else _base_fov, minf(1.0, 12.0 * dt))
 	var eye: Transform3D = crew.get_global_transform_interpolated()
 	var local: Transform3D = crew.eye_transform()
-	local.origin = eye.origin + Vector3(0.0, crew.eye_height(), 0.0)
+	local.origin = _keep_in_hull(eye.origin + Vector3(0.0, crew.eye_height(), 0.0))
 	# Przy broni oko jest za celownikiem (linia celowania), a kamera patrzy
 	# wzdłuż luf: środek ekranu = gdzie lecą pociski (wieżyczka z napędem
 	# nadąża za myszą z opóźnieniem, widok razem z nią).
@@ -322,6 +359,8 @@ func _update_hover() -> void:
 	_crosshair.mode = 0 if exterior_view else (2 if _weapon != null else 1)
 	if _weapon != null and not exterior_view:
 		_hint.text = "LPM: ogień   F: wstań" if not _weapon.trigger else ""
+		if aircraft.cockpit != null:
+			aircraft.cockpit.hovered = -1
 		return
 	if _update_radio_hover() or _update_bay_hover():
 		var rr: RadioRoom = aircraft.radio_room
@@ -331,22 +370,21 @@ func _update_hover() -> void:
 		return
 	var cockpit: Cockpit = aircraft.cockpit
 	var seated: bool = crew.state == CrewMember.State.SEATED and not exterior_view
-	var at_controls: bool = seated and _at_controls()
 	if cockpit != null:
-		cockpit.hovered = cockpit.pick(_cam_local.origin, -_cam_local.basis.z) if at_controls else -1
+		cockpit.hovered = cockpit.pick(_cam_local.origin, -_cam_local.basis.z) if _can_use_controls() else -1
 	var shown: int = -1
 	if cockpit != null:
 		shown = _active if _active >= 0 else cockpit.hovered
 	if shown >= 0:
 		var c: CockpitControlData = cockpit.data.controls[shown]
-		var v: float = pilot_controls.get_value(c.binding)
+		var v: float = _panel_controls().get_value(c.binding)
 		_hint.text = "%s  %s" % [c.title, _value_text(c, v)]
 		_crosshair.mode = 3
 	elif seated or exterior_view:
 		_hint.text = ""
 	else:
 		var st: int = crew.nearest_station()
-		_hint.text = "F: %s" % aircraft.aircraft_data.interior.station_title(st) if st >= 0 else ""
+		_hint.text = "F: usiądź: %s" % aircraft.aircraft_data.interior.station_title(st) if st >= 0 else ""
 		if crew.climbing:
 			_hint.text = "W/S: w górę / w dół (patrząc w dół W schodzi)"
 
@@ -361,10 +399,10 @@ static func _value_text(c: CockpitControlData, v: float) -> String:
 	return "%.0f%%" % (v * 100.0) if c.min_value >= 0.0 else "%+.2f" % v
 
 
-## Siedzi na stanowisku radiooperatora (tam działa radiostacja).
+## Radiostacją kręci się celownikiem z zasięgu ręki (RadioRoom.pick),
+## siedząc przy niej albo stojąc obok.
 func _at_radio() -> bool:
-	return crew.state == CrewMember.State.SEATED and crew.station_name() == "radio" \
-			and aircraft.radio_room != null and not exterior_view
+	return aircraft.radio_room != null and _can_use_controls()
 
 
 ## Mysz przy radiostacji: klik przełącza (LPM/PPM: przełącznik
@@ -401,7 +439,7 @@ func _radio_input(event: InputEvent) -> bool:
 	return false
 
 
-## Celownik i podpowiedź przy radiostacji; false = nie siedzi przy radiu.
+## Celownik i podpowiedź przy radiostacji; false = nic nie wskazane.
 func _update_radio_hover() -> bool:
 	var radio: RadioRoom = aircraft.radio_room
 	if radio == null:
@@ -411,20 +449,19 @@ func _update_radio_hover() -> bool:
 		return false
 	radio.hovered = radio.pick(_cam_local.origin, -_cam_local.basis.z)
 	var shown: int = _radio_active if _radio_active >= 0 else radio.hovered
-	if shown >= 0:
-		var c: RadioSet.Knob = radio.radio.controls[shown]
-		_hint.text = "%s  %s" % [c.title, radio.radio.value_text(c)]
-	else:
-		_hint.text = ""
+	if shown < 0:
+		return false
+	var c: RadioSet.Knob = radio.radio.controls[shown]
+	_hint.text = "%s  %s" % [c.title, radio.radio.value_text(c)]
 	return true
 
 
-## Komora bombowa: stojąc (na kładce albo w drzwiach grodzi) celownikiem
+## Komora bombowa: z kładki albo z drzwi grodzi celownikiem
 ## na dźwignię, rączkę albo bombę; LPM obsługuje (drzwi, zrzut, salwa,
 ## zawleczka bomby). Zwraca true, gdy zużyte.
 func _bay_input(event: InputEvent) -> bool:
 	var bay: BombBay = aircraft.bomb_bay
-	if bay == null or exterior_view or crew.state == CrewMember.State.SEATED \
+	if bay == null or not _can_use_controls() \
 			or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or bay.hovered < 0:
 		return false
 	if event is InputEventMouseButton:
@@ -440,7 +477,7 @@ func _update_bay_hover() -> bool:
 	var bay: BombBay = aircraft.bomb_bay
 	if bay == null:
 		return false
-	if exterior_view or crew.state == CrewMember.State.SEATED:
+	if not _can_use_controls():
 		bay.hovered = -1
 		return false
 	bay.hovered = bay.pick(_cam_local.origin, -_cam_local.basis.z)

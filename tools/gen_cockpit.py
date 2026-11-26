@@ -31,7 +31,7 @@ def arr(vals):
 subs, inst_ids, ctrl_ids = [], [], []
 
 
-def inst(name, title, source, x, y, style=0, r=0.045, lo=0.0, hi=1.0, a0=-135, a1=135, labels=(), per_rev=(), red=None, color=None, z=None, facing=None, texts=(), bezel=False):
+def inst(name, title, source, x, y, style=0, r=0.045, lo=0.0, hi=1.0, a0=-135, a1=135, labels=(), per_rev=(), red=None, color=None, z=None, facing=None, texts=(), bezel=False, model=None):
     iid = "I_" + name.replace("/", "_")
     inst_ids.append(iid)
     lines = [f'[sub_resource type="Resource" id="{iid}"]', 'script = ExtResource("2_in")', f'name = &"{name}"',
@@ -46,6 +46,8 @@ def inst(name, title, source, x, y, style=0, r=0.045, lo=0.0, hi=1.0, a0=-135, a
         lines.append(f'facing = {v3(facing)}')
     if bezel:
         lines.append('bezel = true')
+    if model is not None:
+        lines.append(f'model_path = "{KIT % model}"')
     if color is not None:
         lines.append(f'color = Color({", ".join(fmt(c) for c in color)}, 1)')
     subs.append("\n".join(lines))
@@ -62,6 +64,10 @@ def ctrl(name, title, kind, binding, pos, axis=(0, 0, -1), travel=0.12, lo=0.0, 
 
 
 SWEEP, WRAP, ATT, TURN, LAMP = 0, 1, 2, 3, 4
+# Modele przyrządów z kompletu detali R75 (paczka użytkownika, AN 01-20EF-1
+# rys. 20): nadruk tarczy ustala zakres, opisy od -135° do +135° (wariometr:
+# 0 na 9:00, 1000 ft/min co 40°).
+KIT = "res://assets/models/b17g/details/kit/01_instruments/B17F_%s.glb"
 LEVER, TOGGLE, BUTTON, KNOB, ROCKER = 0, 1, 2, 3, 4
 
 # Układ na modelu kokpitu użytkownika (assets/models/b17g/cockpit/b17g_cockpit.glb):
@@ -85,18 +91,18 @@ def G(name, title, source, x, y, r, **kw):
 
 
 # Pilot: przyrządy lotu (lewa część tablicy)
-G("ias", "MPH", "ias_mph", -0.85, 1.37, 0.076, lo=0, hi=400, a0=-150, a1=180, labels=(50, 100, 150, 200, 250, 300, 350))
-G("attitude", "", "pitch_deg", -0.63, 1.35, 0.075, style=ATT)
-G("altimeter", "FT", "alt_ft", -0.35, 1.28, 0.069, style=WRAP, per_rev=(1000, 10000))
-G("turn", "TURN", "turn_rate", -0.95, 1.12, 0.075, style=TURN)
-G("heading", "HDG", "heading_deg", -0.72, 1.12, 0.076, style=WRAP, per_rev=(360,))
-G("vsi", "100 FT/MIN", "vsi_fpm", -0.50, 1.14, 0.072, lo=-2000, hi=2000, a0=-170, a1=170, labels=(-2000, -1000, 0, 1000, 2000))
+G("ias", "MPH", "ias_mph", -0.85, 1.37, 0.076, model="speed", lo=0, hi=300, a0=-135, a1=135, labels=(50, 100, 150, 200, 250, 300, 350))
+G("attitude", "", "pitch_deg", -0.63, 1.35, 0.075, style=ATT, model="attitude")
+G("altimeter", "FT", "alt_ft", -0.35, 1.28, 0.069, style=WRAP, per_rev=(1000, 10000), model="height")
+G("turn", "TURN", "turn_rate", -0.95, 1.12, 0.075, style=TURN, model="turn")
+G("heading", "HDG", "heading_deg", -0.72, 1.12, 0.076, style=WRAP, per_rev=(360,), model="heading")
+G("vsi", "100 FT/MIN", "vsi_fpm", -0.50, 1.14, 0.072, model="climb", lo=-4000, hi=4000, a0=-250, a1=70, labels=(-2000, -1000, 0, 1000, 2000))
 # Paliwomierz z przełącznikiem zbiornika (jak w B-17F: jeden wskaźnik, wybór
 # zbiornika głównego 1..4; zbiorniki Tokyo nie mają wskaźnika).
-G("fuel", "GAL", "fuel_qty_gal", -1.07, 1.27, 0.08, lo=0, hi=450, labels=(0, 150, 300, 450))
+G("fuel", "GAL", "fuel_qty_gal", -1.07, 1.27, 0.08, model="fuelqty", lo=0, hi=450, labels=(0, 150, 300, 450))
 # Ciśnienie paliwa przed gaźnikami 1..4 (PSI, czerwona kreska ~ 14 PSI).
 for i, fx in enumerate((-0.28, -0.17, -0.06, 0.05)):
-    G(f"fuel_psi/{i}", f"FUEL PSI {i + 1}", f"fuel_psi/{i}", fx, 0.90, 0.045, lo=0, hi=25, labels=(0, 10, 20))
+    G(f"fuel_psi/{i}", f"FUEL PSI {i + 1}", f"fuel_psi/{i}", fx, 0.90, 0.045, model="fuel", lo=0, hi=25, labels=(0, 10, 20))
 G("flaps", "FLAPS %", "flaps_pct", -1.14, 1.04, 0.076, lo=0, hi=100, a0=-90, a1=90, labels=(0, 50, 100))
 # Grupa silników (prawa część): doładowanie i obroty 2 x 4, temperatury i ciśnienia.
 MAP_XY = [(0.45, 1.50), (0.64, 1.50), (0.84, 1.49), (1.04, 1.46)]
@@ -105,21 +111,21 @@ CHT_XY = [(-0.30, 1.06, 0.064), (-0.13, 1.10, 0.066), (0.08, 1.11, 0.069), (0.24
 OIL_XY = [(0.51, 1.02, 0.069), (0.76, 1.02, 0.069), (1.05, 0.99, 0.066), (1.17, 1.105, 0.049)]
 PSI_XY = [(-0.98, 0.90, 0.065), (-0.73, 0.90, 0.066), (-0.47, 0.90, 0.057), (0.18, 0.91, 0.057)]
 for i in range(4):
-    G(f"map/{i}", f"IN HG {i + 1}", f"map/{i}", *MAP_XY[i], 0.08, lo=10, hi=75, labels=(10, 30, 50, 70), red=46)
-    G(f"rpm/{i}", f"RPM {i + 1}", f"rpm/{i}", *RPM_XY[i], 0.08, lo=0, hi=3500, labels=(0, 1000, 2000, 3000), red=2500)
-    G(f"cht/{i}", f"CHT {i + 1}", f"cht/{i}", *CHT_XY[i], lo=0, hi=350, labels=(0, 100, 200, 300), red=260)
-    G(f"oil/{i}", f"OIL {i + 1}", f"oil/{i}", *OIL_XY[i], lo=-50, hi=150, labels=(-50, 0, 50, 100, 150), red=95)
-    G(f"oil_psi/{i}", f"PSI {i + 1}", f"oil_psi/{i}", *PSI_XY[i], lo=0, hi=200, labels=(0, 100, 200))
+    G(f"map/{i}", f"IN HG {i + 1}", f"map/{i}", *MAP_XY[i], 0.08, model="map", lo=10, hi=60, labels=(10, 30, 50, 70), red=46)
+    G(f"rpm/{i}", f"RPM {i + 1}", f"rpm/{i}", *RPM_XY[i], 0.08, model="rpm", lo=0, hi=3500, labels=(0, 1000, 2000, 3000), red=2500)
+    G(f"cht/{i}", f"CHT {i + 1}", f"cht/{i}", *CHT_XY[i], model="temp", lo=0, hi=300, labels=(0, 100, 200, 300), red=260)
+    G(f"oil/{i}", f"OIL {i + 1}", f"oil/{i}", *OIL_XY[i], model="oilt", lo=0, hi=100, labels=(-50, 0, 50, 100, 150), red=95)
+    G(f"oil_psi/{i}", f"PSI {i + 1}", f"oil_psi/{i}", *PSI_XY[i], model="oilp", lo=0, hi=100, labels=(0, 50, 100))
 # Środkowa część tablicy (zamiast radiostacji modelu): radiokompas, zegar,
 # hydraulika, wskaźnik kursu bombardiera (PDI), odladzanie, woltomierz.
 # HIST-TODO: dokładny układ wg AN 01-20EF-1 (B-17F).
 CENTER = dict(bezel=True)
-G("adf", "RADIO COMPASS", "adf_rel_deg", 0.0, 1.40, 0.075, lo=-180, hi=180, a0=-180, a1=180, labels=(-90, 0, 90), **CENTER)
-G("clock", "", "clock_h", -0.175, 1.41, 0.05, style=WRAP, per_rev=(12,), **CENTER)
-G("hyd", "HYD PSI", "hyd_psi", 0.175, 1.41, 0.05, lo=0, hi=1200, labels=(0, 400, 800, 1200), red=1000, **CENTER)
+G("adf", "RADIO COMPASS", "adf_rel_deg", 0.0, 1.40, 0.075, model="adf", lo=-180, hi=180, a0=-180, a1=180, labels=(-90, 0, 90), **CENTER)
+G("clock", "", "clock_h", -0.175, 1.41, 0.05, style=WRAP, per_rev=(1, 12), model="clock", **CENTER)
+G("hyd", "HYD PSI", "hyd_psi", 0.175, 1.41, 0.05, model="hydraulic", lo=0, hi=2000, labels=(0, 1000, 2000), **CENTER)
 G("pdi", "PDI", "turn_rate", 0.0, 1.245, 0.05, lo=-2, hi=2, a0=-60, a1=60, labels=(), **CENTER)
 G("deicer", "DE-ICER", "deicer_psi", -0.165, 1.245, 0.045, lo=0, hi=20, labels=(0, 10, 20), **CENTER)
-G("volts", "VOLTS", "volts", 0.165, 1.245, 0.045, lo=0, hi=40, labels=(0, 20, 40), red=30, **CENTER)
+G("volts", "VOLTS", "volts", 0.165, 1.245, 0.045, model="volt", lo=0, hi=40, labels=(0, 20, 40), **CENTER)
 # Boczne panele przy burtach (pionowa płyta, tarcze zwrócone do środka):
 # tlen (ciśnienie i mrugacz przepływu) dla każdego pilota, temperatura
 # powietrza gaźnika (pilot) i ciśnienie hamulców (drugi pilot).
@@ -128,10 +134,10 @@ SIDE_X, SIDE_Y, SIDE_R = 1.241, 1.151, 0.0437
 # Płyta panelu bocznego przesunięta do przodu razem z fotelami
 # (CockpitModel.SIDE_PANEL_SHIFT, jednostki modelu).
 SIDE_DZ = -0.3
-for sx, side, st, third in [(-1, "l", "pilot", ("carb", "CARB °C", "carb_air_c", dict(lo=-50, hi=150, labels=(-50, 0, 50, 100, 150), red=38))),
-                        (1, "r", "copilot", ("brake", "BRAKE PSI", "hyd_psi", dict(lo=0, hi=1200, labels=(0, 400, 800, 1200))))]:
+for sx, side, st, third in [(-1, "l", "pilot", ("carb", "CARB °C", "carb_air_c", dict(model="carbtemp", lo=-50, hi=50, labels=(-50, 0, 50)))),
+                        (1, "r", "copilot", ("brake", "BRAKE PSI", "hyd_psi", dict(model="hydraulic", lo=0, hi=2000, labels=(0, 1000, 2000))))]:
     face = dict(mz=0.0, facing=(-sx, 0, 0))
-    for name, title, src, z, kw in [(f"oxy_psi_{side}", "OXYGEN PSI", "oxy_psi/" + st, -0.115, dict(lo=0, hi=500, labels=(0, 100, 200, 300, 400, 500), red=450)),
+    for name, title, src, z, kw in [(f"oxy_psi_{side}", "OXYGEN PSI", "oxy_psi/" + st, -0.115, dict(model="oxygen", lo=0, hi=500, labels=(0, 100, 200, 300, 400, 500), red=450)),
                                     (f"oxy_flow_{side}", "FLOW", "oxy_flow/" + st, 0.067, dict(lo=0, hi=1, a0=-40, a1=40)),
                                     (third[0] + "_" + side, third[1], third[2], 0.249, third[3])]:
         mx, my, mz = M(sx * SIDE_X, SIDE_Y, z + SIDE_DZ)
@@ -145,8 +151,19 @@ for k, (n, t, src, col) in enumerate([("gear_down", "DOWN", "gear_down_lamp", (0
     inst(n, t, src, px, py, style=LAMP, r=0.01, color=col, z=pz)
 # Panel gaśnic pod dachem (tarcze modelu zwrócone do tyłu).
 OVER = dict(facing=(0, 0, 1))
-G("fat", "FREE AIR °C", "fat_c", -0.232, 2.74, 0.069, mz=-1.175, lo=-50, hi=50, labels=(-50, -25, 0, 25, 50), **OVER)
-G("suction", "SUCTION", "suction_inhg", 0.232, 2.74, 0.069, mz=-1.175, lo=0, hi=10, labels=(0, 5, 10), red=5.5, **OVER)
+# W kadłubie R75 panel jest obniżony pod dach (CockpitModel.OVERHEAD_DROP_M).
+OVER_Y = 2.74 - 0.27 / MS
+G("fat", "FREE AIR °C", "fat_c", -0.232, OVER_Y, 0.069, mz=-1.175, lo=-50, hi=50, labels=(-50, -25, 0, 25, 50), **OVER)
+G("suction", "SUCTION", "suction_inhg", 0.232, OVER_Y, 0.069, mz=-1.175, model="vacuum", lo=0, hi=10, labels=(0, 5, 10), **OVER)
+
+# --- Panel mechanika (prawa burta za fotelem drugiego pilota) -----------
+# Układ wg panelu mechanika B-29 (zdjęcie użytkownika): tools/eng_panel_layout.py
+# (wspólny z build_interior_details.py). Zegary z kompletu R75, żywe.
+import eng_panel_layout as EP
+
+for name, title, src, model, kw, x, y, r in EP.GAUGES:
+    p = EP.to_aircraft(x, y, 0.004 * r / 0.0367)
+    inst(name, title, src, p[0], p[1], r=r, z=p[2], facing=EP.Z, model=model, **kw)
 
 # --- Stanowisko nawigatora (nos, model użytkownika B-17F Rev29) --------
 # Żywe tarcze nakładane na namalowane tarcze tablic bocznych modelu nosa
@@ -196,14 +213,14 @@ def NAV(name, title, source, px, py, rpx, panel="L", **kw):
 
 
 COMPASS_ROSE = ("N", "3", "6", "E", "12", "15", "S", "21", "24", "W", "30", "33")
-NAV("nav_ias", "MPH", "ias_mph", 215, 227, 115, lo=0, hi=400, a0=-150, a1=180, labels=(100, 200, 300))
-NAV("nav_alt", "ALT", "alt_ft", 552, 227, 98, style=WRAP, per_rev=(1000, 10000))
-NAV("nav_compass", "FLUXGATE", "heading_deg", 215, 529, 115, style=WRAP, per_rev=(360,), texts=COMPASS_ROSE)
-NAV("nav_adf", "RADIO COMP", "adf_rel_deg", 552, 529, 98, lo=-180, hi=180, a0=-180, a1=180, labels=(-90, 0, 90))
-NAV("nav_clock", "CLOCK", "clock_h", 215, 832, 104, style=WRAP, per_rev=(1, 12), texts=("12",) + tuple(str(h) for h in range(1, 12)))
+NAV("nav_ias", "MPH", "ias_mph", 215, 227, 115, model="speed", lo=0, hi=300, a0=-135, a1=135, labels=(100, 200, 300))
+NAV("nav_alt", "ALT", "alt_ft", 552, 227, 98, style=WRAP, per_rev=(1000, 10000), model="height")
+NAV("nav_compass", "FLUXGATE", "heading_deg", 215, 529, 115, style=WRAP, per_rev=(360,), texts=COMPASS_ROSE, model="heading")
+NAV("nav_adf", "RADIO COMP", "adf_rel_deg", 552, 529, 98, model="adf", lo=-180, hi=180, a0=-180, a1=180, labels=(-90, 0, 90))
+NAV("nav_clock", "CLOCK", "clock_h", 215, 832, 104, style=WRAP, per_rev=(1, 12), texts=("12",) + tuple(str(h) for h in range(1, 12)), model="clock")
 NAV("nav_fat", "AIR °C", "fat_c", 920, 874, 110, lo=-60, hi=40, a0=-135, a1=135, labels=(-60, -20, 20))
-NAV("nav_suction", "SUCTION", "suction_inhg", 1274, 874, 110, lo=0, hi=10, labels=(0, 5, 10), red=5.5)
-NAV("nav_o2_psi", "O2 PSI", "oxy_psi/navigator", 276, 230, 140, panel="R", lo=0, hi=500, labels=(0, 200, 400))
+NAV("nav_suction", "SUCTION", "suction_inhg", 1274, 874, 110, model="vacuum", lo=0, hi=10, labels=(0, 5, 10))
+NAV("nav_o2_psi", "O2 PSI", "oxy_psi/navigator", 276, 230, 140, panel="R", model="oxygen", lo=0, hi=500, labels=(0, 200, 400))
 NAV("nav_o2_flow", "O2 FLOW", "oxy_flow/navigator", 511, 230, 24, panel="R", style=LAMP, color=(1.0, 0.85, 0.3))
 # Kompas magnetyczny: przyrząd na lewej burcie nad stołem nawigatora
 # (R35_Nose_27_Port_Wall_Gauge, szkło w x -0.675), tarcza tuż przed szkłem.

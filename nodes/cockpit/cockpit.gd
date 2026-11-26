@@ -9,12 +9,21 @@ extends Node3D
 const FACE_COLOR: Color = Color(0.06, 0.06, 0.06)
 const MARK_COLOR: Color = Color(0.97, 0.96, 0.9)
 const NEEDLE_COLOR: Color = Color(1.0, 1.0, 0.95)
+## Modele przyrządów z kompletu R75: promień tarczy i płaszczyzna płyty
+## obudowy (przód emaliowanej płyty) w jednostkach modelu; zasięg widoczności.
+const MODEL_DIAL_R: float = 0.0367
+const MODEL_PANEL_Z: float = 0.004
+const MODEL_VISIBLE_M: float = 8.0
 
 var data: CockpitData
 ## Dla każdego przyrządu: lista węzłów obracanych (wskazówki) itd.
 var _needles: Array = []
 var _control_nodes: Array[Node3D] = []
 var _lamp_mats: Array[StandardMaterial3D] = []
+var _model_glass: StandardMaterial3D = null
+## Szkło przyrządów z kompletu: false = materiał z pliku (decyzja użytkownika
+## 2026-11-26: przygaszone szkło lepsze niż z pliku), true = przygaszone szkło.
+const TAME_MODEL_GLASS: bool = true
 var hovered: int = -1
 ## Wolanty (kolumna wychyla się sterem wysokości, koło obraca lotkami)
 ## i pedały steru kierunku: [kolumna, koło, pedał L, pedał P] na pilota.
@@ -252,6 +261,8 @@ func _build_instrument(inst: InstrumentData) -> Array:
 		_lamp_mats.append(lm)
 		_label(root, inst.title, Vector3(0.0, -r - 0.012, 0.002), 0.012)
 		return [lm]
+	if inst.model_path != "" and ResourceLoader.exists(inst.model_path):
+		return _build_model_instrument(root, inst)
 	var face: MeshInstance3D = MeshInstance3D.new()
 	var cyl: CylinderMesh = CylinderMesh.new()
 	cyl.top_radius = r
@@ -328,19 +339,131 @@ func _update_instrument(inst: InstrumentData, nodes: Array, fi: FlightInstrument
 		InstrumentData.Style.SWEEP:
 			(nodes[0] as Node3D).rotation.z = -deg_to_rad(_angle(inst, v))
 		InstrumentData.Style.WRAP:
-			for j: int in inst.per_rev.size():
-				(nodes[j] as Node3D).rotation.z = -TAU * fposmod(v, inst.per_rev[j]) / inst.per_rev[j]
+			for j: int in mini(inst.per_rev.size(), nodes.size()):
+				var turn: float = TAU * fposmod(v, inst.per_rev[j]) / inst.per_rev[j]
+				# Róża kompasu obraca się w drugą stronę niż wskazówka.
+				(nodes[j] as Node3D).rotation.z = turn if (nodes[j] as Node3D).has_meta(&"card") else -turn
 		InstrumentData.Style.ATTITUDE:
 			var h: Node3D = nodes[0]
 			var bank: float = fi.dial_value(inst.name, &"bank_deg")
 			var pitch: float = fi.dial_value(inst.name, &"pitch_deg")
 			h.rotation.z = deg_to_rad(bank)
-			h.position = Vector3(0.0, -clampf(pitch / 30.0, -0.6, 0.6) * inst.radius_m, 0.0).rotated(Vector3.BACK, deg_to_rad(bank))
+			if h.has_meta(&"base"):
+				# Karta modelu: przesunięcie w jednostkach modelu (przed skalą).
+				var off: Vector3 = Vector3(0.0, -clampf(pitch / 30.0, -0.6, 0.6) * 0.5 * MODEL_DIAL_R, 0.0)
+				h.position = (h.get_meta(&"base") as Vector3) + off.rotated(Vector3.BACK, deg_to_rad(bank))
+			else:
+				h.position = Vector3(0.0, -clampf(pitch / 30.0, -0.6, 0.6) * inst.radius_m, 0.0).rotated(Vector3.BACK, deg_to_rad(bank))
 		InstrumentData.Style.TURN:
 			(nodes[0] as Node3D).rotation.z = -deg_to_rad(clampf(fi.dial_value(inst.name, &"turn_rate") * 20.0, -40.0, 40.0))
 			(nodes[1] as Node3D).position.x = clampf(fi.dial_value(inst.name, &"slip"), -1.0, 1.0) * 0.55 * inst.radius_m
 		InstrumentData.Style.LAMP:
 			(nodes[0] as StandardMaterial3D).emission_enabled = v > 0.5
+
+
+## Przyrząd z modelu GLB: skala tak, by tarcza modelu (promień MODEL_DIAL_R)
+## miała promień przyrządu; płyta obudowy na płaszczyźnie tablicy. Ruchome
+## węzły dostają uchwyt (Node3D w osi obrotu), który obraca _update_instrument
+## tak jak wskazówki rysowane; wskazówka w uchwycie jest cofnięta do pionu
+## (w modelu jest wymodelowana pod przykładowym wskazaniem).
+func _build_model_instrument(root: Node3D, inst: InstrumentData) -> Array:
+	var m: Node3D = (load(inst.model_path) as PackedScene).instantiate()
+	var s: float = inst.radius_m / MODEL_DIAL_R
+	m.scale = Vector3.ONE * s
+	m.position = Vector3(0.0, 0.0, -MODEL_PANEL_Z * s)
+	m.name = "Model"
+	root.add_child(m)
+	for g: Node in m.find_children("*", "GeometryInstance3D", true, false):
+		(g as GeometryInstance3D).visibility_range_end = MODEL_VISIBLE_M
+		if g is MeshInstance3D and TAME_MODEL_GLASS:
+			_tame_glass(g)
+	var nodes: Array = []
+	match inst.style:
+		InstrumentData.Style.SWEEP:
+			nodes.append(_model_hand(m, ["main_hand", "bearing_pointer"], true))
+		InstrumentData.Style.WRAP:
+			var card: Node3D = _model_hand(m, ["compass_card"], false)
+			if card != null:
+				card.set_meta(&"card", true)
+				nodes.append(card)
+			else:
+				nodes.append(_model_hand(m, ["main_hand"], true))
+				if inst.per_rev.size() > 1:
+					nodes.append(_model_hand(m, ["short_hand"], true))
+		InstrumentData.Style.ATTITUDE:
+			var h: Node3D = _model_hand(m, ["horizon_card"], false)
+			h.set_meta(&"base", h.position)
+			nodes.append(h)
+		InstrumentData.Style.TURN:
+			nodes.append(_model_hand(m, ["pointer"], true))
+			var ball: Node3D = Node3D.new()  # kulka jest w nieruchomej części modelu
+			ball.name = "BallStub"
+			root.add_child(ball)
+			nodes.append(ball)
+	for k: int in nodes.size():
+		if nodes[k] == null:
+			push_warning("%s: model bez ruchomego węzła" % inst.name)
+			var stub: Node3D = Node3D.new()
+			root.add_child(stub)
+			nodes[k] = stub
+	return nodes
+
+
+## Szkło przyrządu: model ma mocno odbijające szkło, które pod jasnym niebem
+## zasłania tarczę; tu ledwie widoczne, z delikatnym połyskiem.
+func _tame_glass(mi: MeshInstance3D) -> void:
+	for si: int in mi.mesh.get_surface_count():
+		var mat: Material = mi.mesh.surface_get_material(si)
+		if mat != null and mat.resource_name == "glass":
+			if _model_glass == null:
+				_model_glass = StandardMaterial3D.new()
+				_model_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+				_model_glass.albedo_color = Color(0.6, 0.7, 0.7, 0.04)
+				_model_glass.roughness = 0.08
+				_model_glass.metallic_specular = 0.12
+			mi.set_surface_override_material(si, _model_glass)
+
+
+## Uchwyt ruchomego węzła "<id>__<nazwa>" w jego osi obrotu.
+func _model_hand(m: Node3D, names: Array, upright: bool) -> Node3D:
+	var hand: Node3D = null
+	for n: String in names:
+		hand = m.find_child("*__" + n, true, false) as Node3D
+		if hand != null:
+			break
+	if hand == null:
+		return null
+	var holder: Node3D = Node3D.new()
+	holder.name = String(hand.name) + "_pivot"
+	hand.get_parent().add_child(holder)
+	holder.transform = hand.transform
+	hand.owner = null
+	hand.get_parent().remove_child(hand)
+	holder.add_child(hand)
+	hand.transform = Transform3D.IDENTITY
+	if upright:
+		hand.rotation.z = _hand_angle(hand)
+	return holder
+
+
+## Kąt, pod którym wymodelowano wskazówkę (od pionu, + zgodnie z zegarem):
+## kierunek najdalszego wierzchołka od osi.
+static func _hand_angle(hand: Node3D) -> float:
+	var best: Vector2 = Vector2.ZERO
+	for g: Node in hand.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = g
+		var xf: Transform3D = Transform3D.IDENTITY
+		var n: Node = mi
+		while n != hand:
+			xf = (n as Node3D).transform * xf
+			n = n.get_parent()
+		for si: int in mi.mesh.get_surface_count():
+			var verts: PackedVector3Array = mi.mesh.surface_get_arrays(si)[Mesh.ARRAY_VERTEX]
+			for v: Vector3 in verts:
+				var p: Vector3 = xf * v
+				if Vector2(p.x, p.y).length_squared() > best.length_squared():
+					best = Vector2(p.x, p.y)
+	return atan2(best.x, best.y)
 
 
 static func _angle(inst: InstrumentData, v: float) -> float:

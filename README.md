@@ -69,19 +69,44 @@ zastępuje proceduralne poszycie, grodzie i bryły z sekcji „Wnętrze wg zdję
   na podeście; kulowa A-2: F przy obudowie w części burtowej). Wieżyczki
   obracają części modelu R75 (kopuła, kula, karabiny), obrót w poziomie bez
   ograniczeń, ok. 40°/s, podniesienie 30°/s (HIST-TODO: prędkości napędu).
-  Z wnętrza kuli schowana jest jej powłoka (widok przez wizjer).
-  Wieżyczka górna ma celownik odblaskowy z pomarańczową siatką na linii
-  oka, rękojeści sterownicze, skrzynki amunicji i silnik napędu nad
-  pierścieniem; w obu wieżyczkach szczegółowe AN/M2 (`mg50_detail.glb`).
+  Bryły wieżyczek to paczki użytkownika: górna `B17F_R75_Gorna_wiezyczka_Sperry`
+  (w `b17f_fuselage.glb`, węzeł `Sperry_A1_Gorna_R75`) i kulowa
+  `Sperry_B17F_R75_v3` (`assets/models/b17g/turrets/sperry_ball_r75.glb`,
+  `FuselageModel.add_ball_turret` zastępuje starą kulę R75). Części dzielone
+  wg grup paczki na stałe / azymut / podniesienie (`SPERRY_*_GROUPS`,
+  nazwy `SperryTop_az_*`, `SperryBall_el_*`), atrapy luf z paczek usunięte
+  (w ich miejscu szczegółowe AN/M2, `mg50_detail.glb`). Kula zostaje
+  widoczna od środka (strzelec patrzy przez jej okna). Wieżyczka górna ma
+  celownik odblaskowy z pomarańczową siatką na linii oka.
+  Geometria modeli użytkownika jest jak w plikach (import bez automatycznych
+  LOD-ów i kompresji siatek, normalne detali kompletu z pliku); materiały są
+  lekko strojone (`_tame_materials`, przygaszone szkło przyrządów), co
+  użytkownik wybrał po porównaniu z oryginałem.
 - **Detale wnętrza** (`tools/build_interior_details.py` →
   `assets/models/b17g/details/interior_details.glb`, `FuselageModel.add_details`):
   gaśnice CO2, apteczki, butle tlenu G-1 i przenośne A-4, regulatory tlenu
   z wężem, skrzynki interkomu, spadochrony, linki sterowe pod sufitem,
   wiązki kabli z puszkami połączeniowymi na burtach, rura tlenowa nisko
   wzdłuż burt (radio–ogon) z odgałęzieniami do regulatorów, przewody
-  w komorze bombowej, skrzynki amunicji w ogonie i roboczy panel
-  mechanika (przelewanie paliwa) za fotelem drugiego pilota (HIST-TODO:
-  układ wg zdjęć). Stawiane promieniem na poszyciu R75, tylko grafika.
+  w komorze bombowej, skrzynki amunicji w ogonie, panel mechanika za
+  fotelem drugiego pilota (wzór: panel mechanika B-29, zdjęcie użytkownika;
+  B-17F takiego stanowiska nie miał), celownik Norden w nosie. Stawiane promieniem na
+  poszyciu R75, tylko grafika.
+- **Komplet detali R75** (paczka użytkownika `B17F_Detale_wnetrza_R75`,
+  modele w `assets/models/b17g/details/kit/`): przyrządy tablicy pilotów,
+  nawigatora i mechanika to modele z kompletu (`InstrumentData.model_path`)
+  z żywymi wskazówkami (`Cockpit._build_model_instrument`); nadruk tarczy
+  wyznacza zakres w `tools/gen_cockpit.py`. Panel mechanika
+  (`tools/eng_panel_layout.py`, wspólny układ dla gen_cockpit i detali):
+  bloki zegarów w kolorowych ramkach (silniki 1-2, 3-4, paliwo, instalacje),
+  rząd obciążenia prądnic z woltomierzem, przełączniki z osłonami, pulpit
+  z dźwigniami mieszanki i skoku śmigieł, wszystkie zegary żywe. Skrzynki interkomu ze
+  słuchawkami na wieszakach, bezpieczniki i skrzynka rozdzielcza pod
+  panelem mechanika, panel oświetlenia, przyrządy nawigatora na stole,
+  słuchawki i mikrofon u radiooperatora: `kit()` w
+  `tools/build_interior_details.py` (siatki łączone wg materiału).
+  Wkłady do tablicy R58 z paczki (`R75_wklady`) nie są użyte: w grze
+  tablicę pilotów daje model kokpitu, tarcze R58 są schowane.
 - **Strzelanie**: LPM (kursor złapany), efekty luf (`GunFx`: błysk, dym,
   łuski, pociski ze smugaczami) na wylotach każdej broni.
 - **Właz w dachu radia** (B-17F): wycięcie poszycia (`hatch_cut` w
@@ -126,7 +151,10 @@ w projekcie):
 - **Ogon**: strzelec ogonowy na klęczkach, podwójne .50 z celownikiem
   pierścieniowym, skrzynki i prowadnice amunicji, obudowa kółka ogonowego.
   Wejście przez drzwi w tylnej grodzi części burtowej (F).
-- Podpowiedź „F: …” na środku ekranu przy wejściu na stanowisko; po
+- Stanowisko tylko się zajmuje (F: usiądź). Przyciski, przełączniki, dźwignie,
+  radiostacja i komora bombowa działają celownikiem także na stojąco obok.
+  Fotel pilota wiąże stery, stanowisko bojowe swoją broń i napęd wieżyczki.
+- Podpowiedź „F: usiądź: …” na środku ekranu przy stanowisku; po
   wstaniu wraca się do włazu.
 - Regulatory tlenu przy stanowiskach, tarcze radiostacji, taśmy amunicji,
   drewniana kładka w części burtowej, osłona wieżyczki kulowej.

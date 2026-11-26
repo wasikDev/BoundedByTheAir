@@ -46,6 +46,14 @@ const SHELL_PARTS: PackedStringArray = ["Center_Windshield_Post", "Floor", "Wind
 		"Roof_Paint_Wear", "Floor_Corrugations", "Floor_Metal_Scuffs", "Central_Floor_Runners",
 		"Floor_Track_Edge_Chips", "Sliding_Window_Rails", "Window_Latches", "Side_Footwell_Stiffeners",
 		"Footwell_Rivets"]
+## Panel nad wiatrochronem (bezpieczniki, tarcze FAT/SUCTION) obniżony
+## o OVERHEAD_DROP_M [m samolotu] pod dach kadłuba R75 (dach 1.26 m, panel
+## modelu sięgał 1.51 m). Wierzchołki powyżej OVERHEAD_MIN_Y (model) we
+## wspólnych siatkach należą do panelu (tablica główna kończy się niżej).
+const OVERHEAD_DROP_M: float = 0.27
+const OVERHEAD_MIN_Y: float = 2.38
+const OVERHEAD_SHARED_PARTS: PackedStringArray = ["Instruments_Rims", "Instruments_Fasteners", "Placards",
+		"Instrument_Glass_and_Dials", "Detailed_Panel_Lettering"]
 ## Obszar środka tablicy (jednostki modelu) czyszczony z tabliczek i tarcz modelu.
 const CENTER_CLEAR: AABB = AABB(Vector3(-0.27, 1.19, -1.515), Vector3(0.54, 0.33, 0.4))
 ## Tabliczki radiostacji modelu (wysunięte przed tablicę, wisiałyby w powietrzu).
@@ -131,6 +139,14 @@ func build(parent: Node3D, in_fuselage: bool = false) -> void:
 			mi.position += SEAT_SHIFT
 		if part in SIDE_PANEL_PARTS:
 			mi.position += SIDE_PANEL_SHIFT
+		# Panel nad wiatrochronem: w kadłubie R75 dach jest niżej niż w modelu
+		# kokpitu (panel sterczał nad dachem); całe bryły "Overhead_" i część
+		# wspólnych siatek (ramy, tabliczki, szkła tarcz) nad OVERHEAD_MIN_Y.
+		if in_fuselage:
+			if part.begins_with("Overhead_"):
+				mi.position.y -= OVERHEAD_DROP_M / SCALE
+			elif part in OVERHEAD_SHARED_PARTS and mi.get_aabb().end.y > OVERHEAD_MIN_Y:
+				mi.mesh = _drop_above(mi.mesh, OVERHEAD_MIN_Y, OVERHEAD_DROP_M / SCALE)
 		if part in YOKE_PARTS:
 			yoke_meshes.append(mi)
 		elif part in PEDAL_PARTS:
@@ -147,6 +163,22 @@ func build(parent: Node3D, in_fuselage: bool = false) -> void:
 			levers[key % i] = list
 	_build_yokes(parent, yoke_meshes)
 	_build_pedals(parent, pedal_meshes)
+
+
+## Kopia siatki z wierzchołkami powyżej `min_y` obniżonymi o `dy`.
+static func _drop_above(mesh: Mesh, min_y: float, dy: float) -> ArrayMesh:
+	var out: ArrayMesh = ArrayMesh.new()
+	for si: int in mesh.get_surface_count():
+		var arrays: Array = mesh.surface_get_arrays(si)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for k: int in verts.size():
+			if verts[k].y > min_y:
+				verts[k].y -= dy
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		# Bez LOD/wiązań: zwykła siatka trójkątów z tymi samymi danymi.
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.surface_set_material(si, mesh.surface_get_material(si))
+	return out
 
 
 ## Przenosi siatkę pod nowego rodzica, zachowując jej położenie w kokpicie.
