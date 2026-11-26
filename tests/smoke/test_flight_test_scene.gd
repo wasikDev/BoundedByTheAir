@@ -63,6 +63,33 @@ func test_controls_usable_standing_and_seat_binds_its_station() -> void:
 	assert_int(aircraft.cockpit.hovered).is_equal(best)
 	# Bez pilota przełączniki działają wprost na stery samolotu.
 	assert_object(player._panel_controls()).is_same(aircraft.fm.controls)
+	# Radiostacja z przejścia (na stojąco, ok. 1.3 m od oka): gałka zespołu
+	# strojenia nadajnika wygrywa z fotelem radiooperatora.
+	var rr: RadioRoom = aircraft.radio_room
+	crew.position = Vector3(0.0, -0.62 + 0.5 * CrewMember.HEIGHT + 0.01, 2.2)
+	crew.velocity = Vector3.ZERO
+	await runner.simulate_frames(30)
+	var k: int = -1
+	for j: int in rr.radio.controls.size():
+		if rr.radio.controls[j].title == "Zespół strojenia nadajnika":
+			k = j
+	assert_int(k).is_greater_equal(0)
+	var eye2: Vector3 = crew.eye_transform().origin
+	var to2: Vector3 = (rr.control_position(k) - eye2).normalized()
+	crew.look_yaw = atan2(-to2.x, -to2.z)
+	crew.look_pitch = asin(to2.y)
+	await runner.simulate_frames(3)
+	assert_int(rr.hovered).is_equal(k)
+	assert_bool(player._hint.text.begins_with("F:")).is_false()
+	# Mechanik siedzi na stołku przy panelu, bez broni i bez sterów.
+	var ei: int = aircraft.aircraft_data.interior.station_index(&"engineer")
+	assert_int(ei).is_greater_equal(0)
+	crew.position = aircraft.aircraft_data.interior.access_point(ei)
+	assert_bool(crew.try_sit(0.5)).is_true()
+	player._update_weapon()
+	assert_object(aircraft.manned_gun(crew)).is_null()
+	assert_bool(player._at_controls()).is_false()
+	crew.stand_up()
 	# Siadanie przy karabinie burtowym: broń tak, stery nie.
 	var interior: InteriorData = aircraft.aircraft_data.interior
 	crew.position = interior.access_point(interior.station_index(&"waist_right"))

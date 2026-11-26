@@ -233,14 +233,16 @@ inst("nav_magnetic", "MAG", "mag_heading_deg", NAV_MAG[0] + _mf[0] * 0.03, NAV_M
 # przepustnice na wierzchu pulpitu (do przodu = więcej), dźwignie turbo przy
 # tablicy (B-17F: osobna dźwignia turbo dla każdego silnika; B-17G miał jedno pokrętło),
 # obroty i mieszanka na tylnej ścianie pulpitu (do góry = więcej / bogata).
+# Pulpit przesunięty do przodu (CockpitModel.PEDESTAL_SHIFT_Z, jednostki modelu).
+PED_DZ = -0.4
 THR_X = [-0.135, -0.045, 0.045, 0.135]
 TURBO_X = [-0.163, -0.055, 0.055, 0.165]
 PROP_X = [-0.147, -0.045, 0.045, 0.147]
 for i in range(4):
-    ctrl(f"throttle_{i}", f"GAZ {i + 1}", LEVER, f"throttle/{i}", M(THR_X[i], 1.12, -0.45), travel=0.1, r=0.02)
-    ctrl(f"turbo_{i}", f"TURBO {i + 1}", LEVER, f"boost/{i}", M(TURBO_X[i], 1.27, -0.65), travel=0.05, lo=0, hi=10, rate=2.5, r=0.018)
-    ctrl(f"prop_{i}", f"OBR {i + 1}", LEVER, f"prop_lever/{i}", M(PROP_X[i], 0.78, 0.145), axis=(0, 1, 0), travel=0.06, r=0.018)
-    ctrl(f"mixture_{i}", f"MIESZ {i + 1}", LEVER, f"mixture/{i}", M(PROP_X[i], 0.54, 0.31), axis=(0, 1, 0), travel=0.05, lo=0, hi=2, steps=3, r=0.018)
+    ctrl(f"throttle_{i}", f"GAZ {i + 1}", LEVER, f"throttle/{i}", M(THR_X[i], 1.12, -0.45 + PED_DZ), travel=0.1, r=0.02)
+    ctrl(f"turbo_{i}", f"TURBO {i + 1}", LEVER, f"boost/{i}", M(TURBO_X[i], 1.27, -0.65 + PED_DZ), travel=0.05, lo=0, hi=10, rate=2.5, r=0.018)
+    ctrl(f"prop_{i}", f"OBR {i + 1}", LEVER, f"prop_lever/{i}", M(PROP_X[i], 0.78, 0.145 + PED_DZ), axis=(0, 1, 0), travel=0.06, r=0.018)
+    ctrl(f"mixture_{i}", f"MIESZ {i + 1}", LEVER, f"mixture/{i}", M(PROP_X[i], 0.54, 0.31 + PED_DZ), axis=(0, 1, 0), travel=0.05, lo=0, hi=2, steps=3, r=0.018)
 # Przełączniki na tablicy: dolny rząd (iskrowniki, rozruszniki, osłony
 # silników, podwozie, klapy), chorągiewkowanie pod obrotomierzami,
 # hamulec postojowy i blokada kółka nad przyrządami pilota.

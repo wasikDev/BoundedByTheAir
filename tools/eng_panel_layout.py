@@ -26,6 +26,14 @@ R_SMALL = 0.021   # mierniki obciążenia prądnic, woltomierz
 DESK_TOP = -0.27  # wierzch pulpitu względem środka tablicy
 DESK_D = 0.22     # głębokość pulpitu (do kabiny)
 
+# Stołek mechanika (układ samolotu): środek kapsuły siedzącego (oko 0.72
+# wyżej, ok. 0.6: górna część panelu), wierzch siedziska i podłoga pod nim
+# (rampa z pokładu pilotów na podest). Przy szafce, poza przejściem do
+# wieżyczki górnej (|x| < 0.3).
+SEAT = (0.5, -0.12, -1.82)
+SEAT_TOP = -0.17
+SEAT_FLOOR = -0.47
+
 # Bloki: (środek x, kolor ramki, napis).
 BLOCKS = [(-0.27, "yellow", "ENGINES 1-2"), (-0.09, "blue", "ENGINES 3-4"),
           (0.09, "red", "FUEL"), (0.27, "white", "SYSTEMS")]

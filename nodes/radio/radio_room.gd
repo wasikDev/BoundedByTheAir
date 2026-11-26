@@ -548,7 +548,7 @@ func _build_lights() -> void:
 
 
 ## Element pod celownikiem: promień (układ samolotu) i kule wokół elementów.
-func pick(origin: Vector3, dir: Vector3, max_distance: float = 1.2) -> int:
+func pick(origin: Vector3, dir: Vector3, max_distance: float = Cockpit.PICK_REACH_M) -> int:
 	var best: int = -1
 	var best_t: float = max_distance
 	for i: int in _parts.size():
@@ -559,7 +559,7 @@ func pick(origin: Vector3, dir: Vector3, max_distance: float = 1.2) -> int:
 		var t: float = to.dot(dir)
 		if t <= 0.0 or t >= best_t:
 			continue
-		if (to - dir * t).length() <= float(p[3]):
+		if (to - dir * t).length() <= float(p[3]) + Cockpit.PICK_CONE * t:
 			best = i
 			best_t = t
 	return best

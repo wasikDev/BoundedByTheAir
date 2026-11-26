@@ -41,6 +41,8 @@ const DRAG_SENS: float = 0.004
 const ZOOM_FOV: float = 32.0
 ## Odstęp oka od poszycia (płaszczyzna bliska kamery i grubość poszycia).
 const EYE_SKIN_MARGIN: float = 0.08
+## Amplituda drgań kamery od silników przy pełnym gazie [m].
+const SHAKE_M: float = 0.00015
 var _base_fov: float = 75.0
 
 
@@ -341,10 +343,13 @@ func _process(dt: float) -> void:
 		local.origin = _weapon.sight_eye_point()
 		local.basis = _weapon.sight_basis()
 	_shake_time += dt
-	# Drgania od silników: małe, szybkie, proporcjonalne do gazu.
+	# Drgania od silników: ledwie wyczuwalne, proporcjonalne do gazu.
+	# Wcześniej 1.5 mm przy 61/47 rad/s: przy 60 kl./s faza skakała o ok.
+	# 1 rad na klatkę (szum zamiast drgań), a tablica 0.5 m od oka trzęsła
+	# się o kilka pikseli. Teraz wolniejsze (ok. 2-3 Hz) i dziesięć razy mniejsze.
 	var thr: float = aircraft.fm.controls.throttle(0)
-	var amp: float = 0.0015 * (0.3 + thr)
-	local.origin += Vector3(sin(_shake_time * 61.0), sin(_shake_time * 47.0 + 1.0), 0.0) * amp
+	var amp: float = SHAKE_M * (0.3 + thr)
+	local.origin += Vector3(sin(_shake_time * 17.0), sin(_shake_time * 13.0 + 1.0), 0.0) * amp
 	if _blast > 0.0005:
 		local.origin += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-0.5, 0.5)) * _blast
 		local.basis = local.basis * Basis.from_euler(Vector3(randf_range(-1, 1), randf_range(-1, 1), 0.0) * _blast * 0.4)

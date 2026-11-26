@@ -216,7 +216,13 @@ func _build_yoke(x: float) -> Array:
 
 
 ## Indeks elementu trafionego promieniem (układ samolotu) albo -1.
-func pick(origin: Vector3, dir: Vector3, max_distance: float = 1.5) -> int:
+## Zasięg ręki z oka (także na stojąco za fotelami) i stożek tolerancji
+## celownika (małe gałki i dźwignie łapie się bez celowania co do piksela).
+const PICK_REACH_M: float = 1.9
+const PICK_CONE: float = 0.012
+
+
+func pick(origin: Vector3, dir: Vector3, max_distance: float = PICK_REACH_M) -> int:
 	var best: int = -1
 	var best_t: float = max_distance
 	for i: int in data.controls.size():
@@ -227,7 +233,7 @@ func pick(origin: Vector3, dir: Vector3, max_distance: float = 1.5) -> int:
 		var t: float = to.dot(dir)
 		if t <= 0.0 or t > best_t:
 			continue
-		if (to - dir * t).length() <= c.pick_radius_m:
+		if (to - dir * t).length() <= c.pick_radius_m + PICK_CONE * t:
 			best = i
 			best_t = t
 	return best

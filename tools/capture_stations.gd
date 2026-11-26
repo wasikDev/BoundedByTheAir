@@ -165,6 +165,14 @@ func _initialize() -> void:
 			_stand(Vector3(-0.55, 0.0, 2.15), -0.62, PI, -0.7)],
 		[1140, "50_waist_intercom", func() -> void:
 			_stand(Vector3(0.2, 0.0, 6.0), -0.5, -1.4, -0.05)],
+		[1160, "51_engineer_seated", func() -> void:
+			_sit(&"engineer", -1.57, -0.35)],
+		[1180, "52_pedestal_behind", func() -> void:
+			_stand(Vector3(0.0, 0.0, -2.3), -0.37, 0.0, -0.75)],
+		[1200, "53_engineer_stool", func() -> void:
+			_stand(Vector3(-0.1, 0.0, -2.55), -0.37, -2.5, -0.6)],
+		[1220, "54_pedestal_side", func() -> void:
+			_stand(Vector3(-0.55, 0.0, -2.6), -0.37, -1.0, -0.6)],
 	]
 	var only: PackedStringArray = OS.get_cmdline_user_args()
 	if not only.is_empty():

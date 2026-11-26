@@ -151,7 +151,10 @@ w projekcie):
 - **Ogon**: strzelec ogonowy na klęczkach, podwójne .50 z celownikiem
   pierścieniowym, skrzynki i prowadnice amunicji, obudowa kółka ogonowego.
   Wejście przez drzwi w tylnej grodzi części burtowej (F).
-- Stanowisko tylko się zajmuje (F: usiądź). Przyciski, przełączniki, dźwignie,
+- Stanowisko tylko się zajmuje (F: usiądź). Zasięg ręki 1,9 m od oka
+  z małą tolerancją celownika (`Cockpit.PICK_REACH_M`, `PICK_CONE`); element
+  pod celownikiem wygrywa z fotelem. Mechanik ma stołek przy panelu
+  (stanowisko `engineer`). Przyciski, przełączniki, dźwignie,
   radiostacja i komora bombowa działają celownikiem także na stojąco obok.
   Fotel pilota wiąże stery, stanowisko bojowe swoją broń i napęd wieżyczki.
 - Podpowiedź „F: usiądź: …” na środku ekranu przy stanowisku; po

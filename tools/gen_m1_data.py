@@ -128,6 +128,8 @@ def profile(z):
 # Podłogi (wierzch y): pokład pilotów, podest za nim (przed grodzią komory
 # bombowej), kładka komory bombowej, pomieszczenie radia, część burtowa.
 DECK_Y, LANDING_Y, CATWALK_Y, RADIO_Y, WAIST_Y = -0.37, -0.6, -0.62, -0.62, -0.5
+# Stołek mechanika (środek kapsuły siedzącego): tools/eng_panel_layout.py.
+from eng_panel_layout import SEAT as ENGINEER_SEAT
 # Grodzie: z (środek), grubość, półszerokość drzwi, dół i góra drzwi.
 BULK_S4 = (-1.13, 0.16, 0.38, -0.6, 1.09)      # kokpit / komora bombowa (R40)
 BULK_S5 = (1.78, 0.12, 0.35, -0.68, 1.0)       # komora bombowa / radio
@@ -421,6 +423,13 @@ def interior_tres():
     st_titles += ["wieżyczka górna", "wieżyczka kulowa (wejście z góry)", "karabin nosowy",
                   "karabin policzkowy", "karabin .30 we włazie radia"]
     st_yaw += [0, 0, 0, 60, 180]
+    # Mechanik na stołku przy panelu (tools/eng_panel_layout.py, prawa burta
+    # za fotelem drugiego pilota), przodem do burty; stołek przy szafce, nie
+    # w przejściu do wieżyczki górnej (x 0.5, przejście |x| < 0.3).
+    st += [ENGINEER_SEAT]
+    st_names += ["engineer"]
+    st_titles += ["mechanik"]
+    st_yaw += [-90]
     # Wejścia: wszędzie dochodzi się samemu (tunel do nosa, czworaki do ogona);
     # osobny punkt mają tylko stanowiska, z których się wstaje gdzie indziej:
     # radiooperator (przejście), wieżyczka górna (podest) i kulowa (nad nią).
@@ -428,7 +437,7 @@ def interior_tres():
     access = [(NAN, 0, 0), (NAN, 0, 0), (0.0, round(RADIO_Y + stand, 3), 2.17),
               (NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0),
               (0.0, round(LANDING_Y + stand, 3), -1.3), (0.0, round(WAIST_Y + stand, 3), 5.15),
-              (NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0)]
+              (NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0), (NAN, 0, 0)]
     # Karabiny (FlexibleGun) w miejscu rekwizytów R75 (czop i kierunek
     # zmierzone na b17f_fuselage.glb; rekwizyty chowa AircraftNode):
     # nazwa, czop, kierunek spoczynkowy, (yaw-, yaw+, pitch-, pitch+),

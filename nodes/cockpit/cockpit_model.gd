@@ -29,6 +29,15 @@ const HIDDEN_PARTS: PackedStringArray = ["Throttle_Levers", "Mixture_Control_Gri
 		# miejscu działające przełączniki z gen_cockpit.py (SIDE_*).
 		"Side_Switches", "Side_Circuit_Breakers", "Side_Bank_Toggle_Switches",
 		"Side_Engine_Control_Box", "Side_Engine_Switches"]
+## Pulpit między pilotami (przepustnice, turbo, obroty, mieszanka, autopilot)
+## przesunięty do przodu, pod tablicę jak w B-17F: w modelu stał za daleko
+## w tyle, za fotelami (przesuniętymi SEAT_SHIFT). Jednostki modelu
+## (-0.4 = 0.26 m). Ta sama wartość w tools/gen_cockpit.py (PED_DZ).
+const PEDESTAL_SHIFT_Z: float = -0.4
+const PEDESTAL_PREFIXES: PackedStringArray = ["Center_Pedestal", "Center_Throttle_Console", "Console_Pillars",
+		"Engine_Secondary_Controls", "Four_Throttle_Gates", "Mixture_", "Pedestal_", "Prop_Shifter_",
+		"Propeller_", "Quadrant_", "Throttle_", "Turbo_"]
+
 ## Pionowa płyta panelu bocznego (przy burcie, obok fotela): fotele są
 ## przesunięte do przodu (SEAT_SHIFT), więc płyta też, żeby oparcie nie
 ## zasłaniało jej tylnej części (jednostki modelu; -0.3 = 0.195 m).
@@ -139,6 +148,8 @@ func build(parent: Node3D, in_fuselage: bool = false) -> void:
 			mi.position += SEAT_SHIFT
 		if part in SIDE_PANEL_PARTS:
 			mi.position += SIDE_PANEL_SHIFT
+		if _starts_with_any(part, PEDESTAL_PREFIXES):
+			mi.position.z += PEDESTAL_SHIFT_Z
 		# Panel nad wiatrochronem: w kadłubie R75 dach jest niżej niż w modelu
 		# kokpitu (panel sterczał nad dachem); całe bryły "Overhead_" i część
 		# wspólnych siatek (ramy, tabliczki, szkła tarcz) nad OVERHEAD_MIN_Y.
@@ -163,6 +174,13 @@ func build(parent: Node3D, in_fuselage: bool = false) -> void:
 			levers[key % i] = list
 	_build_yokes(parent, yoke_meshes)
 	_build_pedals(parent, pedal_meshes)
+
+
+static func _starts_with_any(s: String, prefixes: PackedStringArray) -> bool:
+	for p: String in prefixes:
+		if s.begins_with(p):
+			return true
+	return false
 
 
 ## Kopia siatki z wierzchołkami powyżej `min_y` obniżonymi o `dy`.

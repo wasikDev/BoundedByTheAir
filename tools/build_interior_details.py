@@ -540,7 +540,26 @@ on_wall(jack_box, -4.0, NOSE_Y + 1.2, 1, 0.02)
 on_wall(extinguisher, -3.98, NOSE_Y + 0.42, -1, 0.02)
 # Pokład pilotów, podest za fotelami (wieżyczka górna, mechanik): panel
 # mechanika na prawej burcie, regulator i gniazdo nad nim, gaśnica po lewej.
+
+def engineer_stool():
+    """Stołek mechanika przed panelem (stanowisko "engineer" w gen_m1_data.py):
+    obrotowe siedzisko z poduszką na słupku, trójnóg na podłodze."""
+    k = Kit("Det", np.eye(4))
+    x, _, z = EP.SEAT
+    top, fl = EP.SEAT_TOP, EP.SEAT_FLOOR
+    k.cyl((x, top - 0.05, z), (x, top, z), 0.17, "canvas", seg=28)        # poduszka
+    k.cyl((x, top - 0.075, z), (x, top - 0.05, z), 0.155, "od", seg=28)    # miska
+    k.cyl((x, fl + 0.03, z), (x, top - 0.075, z), 0.022, "steel")        # słupek
+    k.cyl((x, top - 0.16, z), (x, top - 0.14, z), 0.035, "black")        # zacisk regulacji
+    for a in (0.0, 2.094, 4.189):
+        dx, dz = 0.2 * math.cos(a), 0.2 * math.sin(a)
+        k.cyl((x, fl + 0.05, z), (x + dx, fl + 0.012, z + dz), 0.012, "steel")
+        k.cyl((x + dx, fl, z + dz), (x + dx, fl + 0.015, z + dz), 0.03, "black")   # stopka
+    k.ring((x, top - 0.3, z), 0.13, 0.008, "y", "steel")                   # podnóżek
+
+
 engineer_panel()
+engineer_stool()
 on_wall(regulator, -1.25, LANDING_Y + 1.55, 1, 0.12)
 on_wall(jack_box, -2.1, LANDING_Y + 1.55, 1, 0.12, headset=False)
 on_wall(extinguisher, -1.75, LANDING_Y + 0.45, -1, 0.12)
