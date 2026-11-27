@@ -35,7 +35,10 @@ var _streams: Dictionary = {}
 var _ext_pairs: Dictionary = {}
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 ## Amunicja myśliwców wroga (RoundType.name) -> rodzaj dźwięku.
-const ENEMY_GUNS: Dictionary = {&"mg151_20": &"mg151", &"mg131": &"mg131"}
+const ENEMY_GUNS: Dictionary = {&"mg151_20": &"mg151", &"mg131": &"mg131", &"mg17": &"mg17"}
+## Rodzaje bez własnych nagrań: [dźwięk zastępczy, wysokość, głośność].
+## MG 17 (7,92 mm, Fw 190 A-6): 13 mm wyżej i ciszej.
+const GUN_STANDIN: Dictionary = {&"mg17": [&"mg131", 1.3, 0.55]}
 ## Przelot słychać, gdy myśliwiec minie słuchacza bliżej niż tyle [m].
 const FLYBY_M: float = 150.0
 ## [weakref myśliwca, czas do kolejnego przelotu]
@@ -149,15 +152,22 @@ func on_explosion(global_pos: Vector3, kind: StringName, scale: float) -> void:
 func gunfire(global_pos: Vector3, kind: StringName) -> void:
 	var d: float = _listener().distance_to(global_pos)
 	var near: bool = d < 250.0
+	var pitch: float = 1.0
+	var vol: float = 1.0
+	if GUN_STANDIN.has(kind):
+		var st: Array = GUN_STANDIN[kind]
+		kind = st[0]
+		pitch = float(st[1])
+		vol = float(st[2])
 	var prefix: String = "%s_%s" % [kind, "near" if near else "far"]
 	if not _streams.has(prefix):
 		return
-	var gain: float = clampf((60.0 if near else 400.0) / maxf(d, 1.0), 0.0, 1.4)
+	var gain: float = clampf((60.0 if near else 400.0) / maxf(d, 1.0), 0.0, 1.4) * vol
 	if gain < 0.01:
 		return
 	var c: float = ISA.speed_of_sound(aircraft.fm.state.altitude()) if aircraft != null else 340.0
 	var inside: bool = _listener_inside()
-	_pending.append([d / c, to_local(global_pos), prefix, gain, AudioBuses.INTERIOR if inside else AudioBuses.EXTERIOR])
+	_pending.append([d / c, to_local(global_pos), prefix, gain, AudioBuses.INTERIOR if inside else AudioBuses.EXTERIOR, pitch])
 
 
 ## Myśliwce wroga (FighterNode z wątku Bf 109/Fw 190) bez zależności od ich
@@ -237,11 +247,11 @@ func _process(dt: float) -> void:
 		var p: Array = _pending[i]
 		p[0] = float(p[0]) - dt
 		if float(p[0]) <= 0.0:
-			_play(p[1] as Vector3, String(p[2]), float(p[3]), p[4] as StringName)
+			_play(p[1] as Vector3, String(p[2]), float(p[3]), p[4] as StringName, float(p[5]) if p.size() > 5 else 1.0)
 			_pending.remove_at(i)
 
 
-func _play(local_pos: Vector3, prefix: String, gain: float, bus: StringName) -> void:
+func _play(local_pos: Vector3, prefix: String, gain: float, bus: StringName, pitch: float = 1.0) -> void:
 	var pl: AudioStreamPlayer3D = _pool[_next]
 	_next = (_next + 1) % _pool.size()
 	if prefix.begins_with("ext:"):
@@ -250,6 +260,7 @@ func _play(local_pos: Vector3, prefix: String, gain: float, bus: StringName) -> 
 		var part: PackedStringArray = prefix.split(":")
 		var inside: bool = _listener_inside()
 		pl.stream = AudioBank.stream(StringName("ext_flak_%s_%s_%s" % [part[1], "cab" if inside else "ext", part[2]]))
+		pl.pitch_scale = 1.0
 		pl.position = local_pos
 		pl.bus = AudioBuses.CABIN if inside else AudioBuses.EXTERIOR
 		pl.volume_db = linear_to_db(gain)
@@ -261,6 +272,7 @@ func _play(local_pos: Vector3, prefix: String, gain: float, bus: StringName) -> 
 	# Przez poszycie tłumione są tylko wysokie tony: wybuch zostaje głośny
 	# (magistrala Interior jest ściszona dla stałego ryku silników).
 	pl.volume_db = linear_to_db(gain) - (AudioBuses.INTERIOR_DB if bus == AudioBuses.INTERIOR else 0.0) * 0.8
+	pl.pitch_scale = pitch
 	pl.play()
 
 

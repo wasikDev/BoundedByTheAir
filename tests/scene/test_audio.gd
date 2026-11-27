@@ -370,6 +370,11 @@ func test_fighter_gunfire_delayed_by_distance() -> void:
 	assert_int(wa.pending_count()).is_equal(2)
 	var kinds: Array = wa._pending.map(func(p: Array) -> String: return String(p[2]))
 	assert_array(kinds).contains_exactly(["mg151_near", "mg131_far"])
+	# MG 17 (Fw 190 A-6): zastępczo 13 mm, wyżej.
+	wa.gunfire(_aircraft.global_position + Vector3(0.0, 0.0, 100.0), &"mg17")
+	var last: Array = wa._pending[wa._pending.size() - 1]
+	assert_str(String(last[2])).is_equal("mg131_near")
+	assert_float(float(last[5])).is_equal(1.3)
 
 
 class FakeFlight:
