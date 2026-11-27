@@ -55,6 +55,18 @@ static func mg151_20() -> RoundType:
 	return RoundType.new(&"mg151_20", 800.0, 0.092, 0.35, 0.020, 2.0, 3, 700.0)
 
 
+## 13 mm MG 131 (Bf 109 G-6, nad silnikiem): pocisk ~34 g, ~750 m/s,
+## ok. 900 strz/min (synchronizowany przez śmigło: mniej, HIST-TODO).
+static func mg131() -> RoundType:
+	return RoundType.new(&"mg131", 750.0, 0.034, 0.30, 0.013, 1.8, 3, 900.0)
+
+
+## 7,92 mm MG 17 (Fw 190 A-6, nad silnikiem): pocisk ok. 11,5 g, ~760 m/s,
+## ok. 1 100 strz/min (synchronizowany, HIST-TODO).
+static func mg17() -> RoundType:
+	return RoundType.new(&"mg17", 760.0, 0.0115, 0.30, 0.0079, 1.5, 3, 1100.0)
+
+
 ## Jeden krok całkowania prędkości (Euler półniejawny: potem p += v * dt).
 static func step_velocity(v: Vector3, wind: Vector3, rho: float, k: float, dt: float) -> Vector3:
 	var rel: Vector3 = v - wind

@@ -3,8 +3,10 @@
 ## dopóki świeci). Węzeł jest dzieckiem WorldOrigin, więc pozycje
 ## w jego układzie same przesuwają się z floating origin.
 ##
-## Hak na trafienia (M4): `hit_test(from, to, round) -> bool` wołany dla
-## każdego odcinka lotu; true = pocisk zatrzymany (trafił).
+## Hak na trafienia: `hit_test(from, to, round, owner_id) -> bool` wołany dla
+## każdego odcinka lotu; true = pocisk zatrzymany (trafił). `owner_id` =
+## kto strzelał (instance id samolotu), żeby własne pociski nie trafiały
+## strzelającego tuż przy lufie (CombatHits).
 class_name TracerPool
 extends Node3D
 
@@ -35,6 +37,7 @@ var _type: Array[RoundBallistics.RoundType] = []
 ## do punktu strzału w powietrzu, który samolot już minął: przy karabinach
 ## w przód smuga zaczynała się przy kamerze gracza, nie przy lufie.
 var _carrier: PackedVector3Array = PackedVector3Array()
+var _owner: PackedInt64Array = PackedInt64Array()
 var _mm: MultiMesh
 var _mmi: MultiMeshInstance3D
 var fired_total: int = 0
@@ -72,9 +75,10 @@ func count() -> int:
 ## Wystrzał: pozycja i prędkość w świecie sceny (global).
 ## `carrier`: prędkość strzelającego (samolotu) w świecie.
 func fire(global_pos: Vector3, velocity: Vector3, t: RoundBallistics.RoundType, tracer: bool,
-		carrier: Vector3 = Vector3.ZERO) -> void:
+		carrier: Vector3 = Vector3.ZERO, owner_id: int = 0) -> void:
 	if _pos.size() >= MAX_ROUNDS:
 		_remove(0)
+	_owner.append(owner_id)
 	_pos.append(to_local(global_pos))
 	_vel.append(velocity)
 	_carrier.append(carrier)
@@ -106,7 +110,7 @@ func step(dt: float) -> void:
 		if not stop and base_alt + np.y <= ground_altitude_m:
 			round_impact.emit(to_global(np), v, t.name)
 			stop = true
-		if not stop and hit_test.is_valid() and bool(hit_test.call(to_global(p), to_global(np), t)):
+		if not stop and hit_test.is_valid() and bool(hit_test.call(to_global(p), to_global(np), t, _owner[i])):
 			round_impact.emit(to_global(np), v, t.name)
 			stop = true
 		if stop:
@@ -168,7 +172,9 @@ func _remove(i: int) -> void:
 		_burn[i] = _burn[last]
 		_type[i] = _type[last]
 		_carrier[i] = _carrier[last]
+		_owner[i] = _owner[last]
 	_pos.resize(last)
+	_owner.resize(last)
 	_carrier.resize(last)
 	_vel.resize(last)
 	_age.resize(last)

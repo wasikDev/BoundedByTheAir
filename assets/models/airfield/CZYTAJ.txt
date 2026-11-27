@@ -1,0 +1,11 @@
+Bf 109 G-6 i europejskie lotnisko polowe • pakiet scenograficzny
+
+Lotnisko_przykladowe.glb otwiera gotową scenę. Folder Samolot zawiera pojedynczy Bf 109 G-6 w pozycji postojowej. Folder Lotnisko zawiera 18 niezależnych modeli. Wszystkie pliki są w skali metrycznej, mają osadzone materiały i można je importować bezpośrednio do Blendera lub Godota.
+
+Budowa lotniska
+• Teren trawiasty układaj na siatce 40 × 40 m. Jeden trawiasty odcinek pasa ma 24 × 40 m. Odcinek drogi kołowania ma 8 × 20 m. Łuk ma 90 stopni, 8 m szerokości i promień 12 m mierzony po osi. Jego punkt początkowy układu współrzędnych leży w środku krzywizny.
+• Płyta postojowa ma 12 × 12 m. Przy dostawianiu segmentów zetknij ich krawędzie. W scenie demonstracyjnej podłoże trawiaste leży 5,5 cm poniżej płyt, a pas 2,7 cm powyżej podłoża, aby warstwy nawierzchni były rozróżnialne w renderze.
+• W glTF osią pionową jest +Y. Samolot jest skierowany nosem w stronę +Z, koła opierają się na Y=0. Model jest statyczny. Oddzielne siatki obejmują m.in. kabinę, śmigło, podwozie i płaty. Przy animowaniu śmigła trzeba ustawić punkt obrotu w osi piasty.
+• Droga, płyty i pas są modułami scenografii. Scena przykładowa pokazuje fragment lotniska, postój i obsługę dwóch samolotów.
+• Proporcje myśliwca opracowano z odniesieniem do muzealnych wymiarów G-6 (rozpiętość 9,92 m, długość 9,02 m). Położenie postojowe zmienia długość rzutu na ziemię. Malowanie i biały numer taktyczny są interpretacją na potrzeby projektu. Lotnisko jest fikcyjne.
+Źródło wymiarów — Finnish Air Force Museum, Messerschmitt Bf 109 G-6 (MT-507).
