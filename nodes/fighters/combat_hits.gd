@@ -142,6 +142,8 @@ func _hit_bomber(ac: AircraftNode, from: Vector3, to: Vector3, rt: RoundBallisti
 				h = HitEvent.mg151_he(a, dir, _seed)
 			&"mg131":
 				h = HitEvent.mg131(a, dir, _seed)
+			&"mg17":
+				h = HitEvent.mg17(a, dir, _seed)
 			_:
 				h = HitEvent.make(HitEvent.Kind.BALL, a, dir, cal, 1.0, _seed)
 		h.energy_j = 0.5 * rt.mass_kg * v_rel * v_rel
@@ -173,6 +175,6 @@ static func _caliber(rt: RoundBallistics.RoundType) -> float:
 			return 0.020
 		&"mg131":
 			return 0.013
-		&"cal30":
-			return 0.0078
+		&"cal30", &"mg17":
+			return 0.0079
 	return 0.0127

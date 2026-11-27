@@ -1,6 +1,6 @@
 # Myśliwce wroga (M6, etap 1)
 
-Pierwszy etap walki powietrznej: Bf 109 G-6 i Fw 190 A-8 (paczka R83)
+Pierwszy etap walki powietrznej: Bf 109 G-6 i Fw 190 A-6
 z paczek użytkownika atakują B-17F (rój pod klawiszem 6 jest mieszany:
 co drugi to Fw 190), strzelcy B-17 mogą go zestrzelić. Formacja, eskorta i misyjne
 przechwycenia — kolejne etapy.
@@ -9,7 +9,7 @@ przechwycenia — kolejne etapy.
 
 | Plik | Warstwa | Co robi |
 | --- | --- | --- |
-| `sim/fighters/fighter_data.gd` | sim | dane typów (`bf109g6()`, `fw190a8()`): masa, skrzydło, Cd0, moc z wysokością krytyczną, g, przechylanie, uzbrojenie, strefy trafień, punkty efektów |
+| `sim/fighters/fighter_data.gd` | sim | dane typów (`bf109g6()`, `fw190a6()`): masa, skrzydło, Cd0, moc z wysokością krytyczną, g, przechylanie, uzbrojenie, strefy trafień, punkty efektów |
 | `sim/fighters/fighter_flight.gd` | sim | model L1 (docs/ARCHITECTURE.md „LOD”): punkt masowy, siła nośna ograniczona CLmax i g, najpierw przechył (100°/s), potem ściągnięcie; opór Cd0 + indukowany; ciąg P·η/V |
 | `sim/fighters/fighter_pilot.gd` | sim | pilot AI: SETUP → ATTACK → BREAK → EXTEND → kolejne podejście; RTB po uszkodzeniu |
 | `sim/fighters/fighter_damage.gd` | sim | strefy trafień (DamageTarget) i skutki w czasie |
@@ -70,11 +70,14 @@ znikają powyżej 9 km od kamery. Moduły (pas, płyty, droga kołowania, łuk,
 hangar, barak, sprzęt) są osobno w `assets/models/airfield/` do budowy
 większych lotnisk (siatka 40 × 40 m, zasady w `CZYTAJ.txt`).
 
-## Fw 190 A-8
+## Fw 190 A-6
 
-`FighterData.fw190a8()`: 4 400 kg, S = 18,3 m², BMW 801 D-2 (1,17 MW do
-5,8 km), 7 g, przechylanie 160°/s. Uzbrojenie: 2 × MG 131 nad silnikiem
-(475 naboi), 2 × MG 151/20 w nasadach (250), 2 × MG 151/20 zewnętrzne (140).
+`FighterData.fw190a6()`: 4 000 kg, S = 18,3 m², BMW 801 D-2 (1,12 MW do
+5,8 km), 7 g, przechylanie 160°/s. Uzbrojenie: 2 × MG 17 (7,92 mm) nad
+silnikiem (900 naboi), 2 × MG 151/20 w nasadach (250), 2 × MG 151/20
+zewnętrzne (125). Model `assets/models/fw190a6` (zastąpił wcześniejszy A-8
+z paczki R83: dwa razy więcej detali, klapy i lotki, szwy poszycia, ściany
+kabiny); oś kadłuba w pozycji postojowej 13°.
 Silnik gwiazdowy: brak chłodnic glikolu (tylko pierścień chłodnicy oleju
 z przodu osłony), więc trafienia w silnik dają dym olejowy i pożar, nie
 białą smugę. Ten sam pilot AI i ten sam model uszkodzeń co Bf 109.

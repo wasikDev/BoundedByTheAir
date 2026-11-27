@@ -6,7 +6,7 @@ class_name FighterData
 extends RefCounted
 
 var name: String = ""
-## Typ (FighterModel.SPECS): &"bf109g6", &"fw190a8".
+## Typ (FighterModel.SPECS): &"bf109g6", &"fw190a6".
 var type_id: StringName = &"bf109g6"
 var mass_kg: float = 3000.0
 var wing_area_m2: float = 16.0
@@ -102,54 +102,55 @@ static func bf109g6() -> FighterData:
 	return d
 
 
-## Focke-Wulf Fw 190 A-8 (BMW 801 D-2, gwiazdowy, chłodzony powietrzem).
-## Masa ~4 400 kg, S = 18,3 m², rozpiętość 10,5 m. Moc ~1 700 KM startowa,
-## ~1 440 KM na 5,7 km (HIST-TODO). Vmax ok. 570 km/h przy ziemi,
-## ~650 km/h na 6 km. Bardzo szybkie przechylanie (~160°/s), ciężki
-## i mocno uzbrojony „niszczyciel bombowców”: 2 × MG 131 nad silnikiem,
-## 2 × MG 151/20 w nasadach skrzydeł, 2 × MG 151/20 zewnętrzne.
-## Pancerz: pierścień przed chłodnicą oleju, za pilotem i przednia szyba.
-static func fw190a8() -> FighterData:
+## Focke-Wulf Fw 190 A-6 (BMW 801 D-2, gwiazdowy, chłodzony powietrzem).
+## Masa startowa ~4 000 kg, S = 18,3 m², rozpiętość 10,5 m. Moc ~1 700 KM
+## startowa, ~1 440 KM na 5,7 km (HIST-TODO: krzywa mocy). Vmax ok. 560 km/h
+## przy ziemi, ~650 km/h na 6,3 km. Bardzo szybkie przechylanie (~160°/s).
+## Uzbrojenie A-6: 2 × MG 17 (7,92 mm) nad silnikiem, 2 × MG 151/20
+## w nasadach skrzydeł, 2 × MG 151/20 zewnętrzne (lżejsze niż w A-8).
+## Pancerz: pierścień przed chłodnicą oleju i płyta za pilotem.
+## Położenia w układzie lotu z modelu glTF (oś 13°, CG (0; 1,7; 1,6)).
+static func fw190a6() -> FighterData:
 	var d: FighterData = FighterData.new()
-	d.name = "Fw 190 A-8"
-	d.type_id = &"fw190a8"
-	d.mass_kg = 4400.0
+	d.name = "Fw 190 A-6"
+	d.type_id = &"fw190a6"
+	d.mass_kg = 4000.0
 	d.wing_area_m2 = 18.3
 	d.span_m = 10.5
 	d.cd0 = 0.0245
 	d.oswald_e = 0.8
 	d.cl_max = 1.5
-	d.power_w = 1.17e6
+	d.power_w = 1.12e6
 	d.critical_alt_m = 5800.0
 	d.prop_eta = 0.82
-	d.static_thrust_n = 18000.0
+	d.static_thrust_n = 17500.0
 	d.g_limit = 7.0
 	d.roll_rate_deg_s = 160.0
 	d.vne_ias_ms = 215.0
 	d.liquid_cooled = false
 	d.guns = [
-		["mg131_l", Vector3(-0.15, 1.02, -1.82), &"mg131", 475],
-		["mg131_r", Vector3(0.15, 1.02, -1.82), &"mg131", 475],
-		["mg151_root_l", Vector3(-0.85, -0.24, -0.72), &"mg151_20", 250],
-		["mg151_root_r", Vector3(0.85, -0.24, -0.72), &"mg151_20", 250],
-		["mg151_outer_l", Vector3(-2.25, -0.15, -0.53), &"mg151_20", 140],
-		["mg151_outer_r", Vector3(2.25, -0.15, -0.53), &"mg151_20", 140],
+		["mg17_l", Vector3(-0.12, 0.83, -1.63), &"mg17", 900],
+		["mg17_r", Vector3(0.12, 0.83, -1.63), &"mg17", 900],
+		["mg151_root_l", Vector3(-0.8, -0.27, -0.71), &"mg151_20", 250],
+		["mg151_root_r", Vector3(0.8, -0.27, -0.71), &"mg151_20", 250],
+		["mg151_outer_l", Vector3(-2.3, -0.09, -0.6), &"mg151_20", 125],
+		["mg151_outer_r", Vector3(2.3, -0.09, -0.6), &"mg151_20", 125],
 	]
 	d.zones = [
-		[&"engine", Vector3(0.0, 0.46, -1.92), Vector3(0.62, 0.62, 0.6), 14000.0, false],
+		[&"engine", Vector3(0.0, 0.41, -1.02), Vector3(0.62, 0.62, 0.6), 14000.0, false],
 		# Pierścień chłodnicy oleju z przodu osłony (pancerz 6 mm, HIST-TODO).
-		[&"oil_cooler", Vector3(0.0, 0.34, -2.5), Vector3(0.66, 0.66, 0.08), 900.0, false],
-		[&"armor", Vector3(0.0, 0.82, 1.68), Vector3(0.3, 0.36, 0.006), 999999.0, true],
-		[&"pilot", Vector3(0.0, 0.74, 1.24), 0.32, 2500.0, false],
-		[&"fuel_tank", Vector3(0.0, 0.09, 1.61), Vector3(0.38, 0.32, 0.6), 4500.0, false],
-		[&"wing_l", Vector3(-2.9, 0.0, 0.7), Vector3(2.3, 0.13, 1.1), 55000.0, false],
-		[&"wing_r", Vector3(2.9, 0.0, 0.7), Vector3(2.3, 0.13, 1.1), 55000.0, false],
-		[&"fuselage", Vector3(0.0, 0.31, 3.3), Vector3(0.45, 0.45, 1.4), 45000.0, false],
-		[&"tail", Vector3(0.0, 0.76, 4.94), Vector3(1.5, 0.75, 0.6), 24000.0, false],
+		[&"oil_cooler", Vector3(0.0, 0.23, -1.8), Vector3(0.66, 0.66, 0.08), 900.0, false],
+		[&"armor", Vector3(0.0, 0.98, 2.24), Vector3(0.3, 0.36, 0.006), 999999.0, true],
+		[&"pilot", Vector3(0.0, 0.88, 1.8), 0.32, 2500.0, false],
+		[&"fuel_tank", Vector3(0.0, 0.15, 2.0), Vector3(0.38, 0.32, 0.6), 4500.0, false],
+		[&"wing_l", Vector3(-2.9, -0.06, 0.42), Vector3(2.3, 0.13, 1.1), 55000.0, false],
+		[&"wing_r", Vector3(2.9, -0.06, 0.42), Vector3(2.3, 0.13, 1.1), 55000.0, false],
+		[&"fuselage", Vector3(0.0, 0.29, 3.94), Vector3(0.45, 0.45, 1.4), 45000.0, false],
+		[&"tail", Vector3(0.0, 0.63, 5.6), Vector3(1.5, 0.75, 0.6), 24000.0, false],
 	]
 	d.fx_points = {
-		&"engine": Vector3(0.0, 0.46, -1.92), &"exhaust": Vector3(-0.6, 0.4, -0.89),
-		&"oil": Vector3(0.0, 0.0, -1.6), &"coolant": Vector3(0.0, 0.0, -1.6),
-		&"tank": Vector3(0.0, 0.0, 1.9),
+		&"engine": Vector3(0.0, 0.41, -1.02), &"exhaust": Vector3(-0.6, 0.36, -0.24),
+		&"oil": Vector3(0.0, -0.03, -0.81), &"coolant": Vector3(0.0, -0.03, -0.81),
+		&"tank": Vector3(0.0, 0.12, 2.51),
 	}
 	return d

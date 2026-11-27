@@ -25,11 +25,11 @@ func test_launch_spawns_fighters_with_guns_and_model() -> void:
 	# Myśliwiec leci (nie stoi) i jest dzieckiem WorldOrigin jak bombowiec.
 	assert_float(f.flight.speed()).is_greater(100.0)
 	assert_object(f.get_parent()).is_same((scene.get("aircraft") as Node).get_parent())
-	# Rój mieszany: drugi to Fw 190 A-8 z sześcioma lufami i własnym modelem.
+	# Rój mieszany: drugi to Fw 190 A-6 z sześcioma lufami i własnym modelem.
 	var fw: FighterNode = g.fighters[1]
-	assert_str(String(fw.data.type_id)).is_equal("fw190a8")
+	assert_str(String(fw.data.type_id)).is_equal("fw190a6")
 	assert_int(fw.guns.size()).is_equal(6)
-	assert_str(String(fw.model.type_id)).is_equal("fw190a8")
+	assert_str(String(fw.model.type_id)).is_equal("fw190a6")
 	assert_object(fw.model.prop_hub).is_not_null()
 	assert_int(fw.model.prop_hub.get_child_count()).is_greater(0)
 

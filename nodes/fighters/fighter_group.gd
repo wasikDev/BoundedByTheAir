@@ -59,8 +59,8 @@ func launch(count: int) -> Array[FighterNode]:
 			_:
 				pos = target.position + fwd * 900.0 + right * side * 2200.0 + Vector3.UP * 500.0
 				vel = -right * side * 150.0
-		# Mieszany rój: co drugi to Fw 190 A-8 (ten sam pilot AI i uszkodzenia).
-		var fd: FighterData = FighterData.fw190a8() if i % 2 == 1 else FighterData.bf109g6()
+		# Mieszany rój: co drugi to Fw 190 A-6 (ten sam pilot AI i uszkodzenia).
+		var fd: FighterData = FighterData.fw190a6() if i % 2 == 1 else FighterData.bf109g6()
 		var f: FighterNode = FighterNode.spawn(target.get_parent() as Node3D, target, pos, vel, _next_seed, fd)
 		_next_seed += 1
 		f.pilot.side = side

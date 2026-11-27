@@ -60,8 +60,8 @@ func _ready() -> void:
 	# Dodatkowe myśliwce w szeregu na trawie za płytą (pas: x -36..-12 m
 	# wzdłuż Z, płyta x -2..34 m), nosem ku pasowi (-X).
 	for i: int in extra_parked:
-		# Ostatni w szeregu to Fw 190 A-8 (wspólne lotnisko jednostki mieszanej).
-		var m: FighterModel = FighterModel.create(true, &"fw190a8" if i == extra_parked - 1 else &"bf109g6")
+		# Ostatni w szeregu to Fw 190 A-6 (wspólne lotnisko jednostki mieszanej).
+		var m: FighterModel = FighterModel.create(true, &"fw190a6" if i == extra_parked - 1 else &"bf109g6")
 		m.name = "Parked_%d" % i
 		m.position = Vector3(8.0, LIFT_M, 32.0 + 14.0 * i)
 		m.rotation.y = deg_to_rad(90.0)

@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b1f5tqgng3hm7"
-path="res://.godot/imported/fw190_a8_Malowanie_platow_malowanie.png-5f93a075bacb31f4f6ebcf57ffa8d0a8.ctex"
+uid="uid://cd7yj6rtwccbl"
+path="res://.godot/imported/fw190_a6_Malowanie_kadluba_malowanie.png-792b7062d597718d1caf0fae52a33ff2.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "e7a22ab36fff06fdc00887064bd1736f"
+"md5": "fd9c735eab467dd578d4e0a1f587fc3a"
 }
 
 [deps]
 
-source_file="res://assets/models/fw190a8/fw190_a8_Malowanie_platow_malowanie.png"
-dest_files=["res://.godot/imported/fw190_a8_Malowanie_platow_malowanie.png-5f93a075bacb31f4f6ebcf57ffa8d0a8.ctex"]
+source_file="res://assets/models/fw190a6/fw190_a6_Malowanie_kadluba_malowanie.png"
+dest_files=["res://.godot/imported/fw190_a6_Malowanie_kadluba_malowanie.png-792b7062d597718d1caf0fae52a33ff2.ctex"]
 
 [params]
 

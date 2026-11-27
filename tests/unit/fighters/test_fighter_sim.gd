@@ -25,9 +25,9 @@ func test_max_speed_matches_bf109g6_envelope() -> void:
 	assert_float(v66).is_greater(v0)
 
 
-func test_fw190a8_envelope_and_zones() -> void:
+func test_fw190a6_envelope_and_zones() -> void:
 	# Historycznie ~570 km/h przy ziemi, ~650 km/h na ~6 km (HIST-TODO: ±5%).
-	var d: FighterData = FighterData.fw190a8()
+	var d: FighterData = FighterData.fw190a6()
 	var v0: float = _level_speed(0.0, d) * 3.6
 	var v6: float = _level_speed(5800.0, d) * 3.6
 	assert_float(v0).is_between(520.0, 610.0)

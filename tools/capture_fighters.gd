@@ -4,8 +4,8 @@
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -s "-screen 0 1600x900x24" \
 ##     godot --path . --resolution 1600x900 --fixed-fps 60 -s res://tools/capture_fighters.gd
 ## --fixed-fps: każda klatka = 1/60 s symulacji (powtarzalne ujęcia walki).
-## FIGHTER_TYPE=fw190a8 w środowisku: tylko ujęcia modelu w locie (01–04)
-## dla Fw 190 A-8, z przedrostkiem „fw190_”.
+## FIGHTER_TYPE=fw190a6 w środowisku: tylko ujęcia modelu w locie (01–04)
+## dla Fw 190 A-6, z przedrostkiem „fw190_”.
 extends SceneTree
 
 const OUT: String = "res://reports/screens/fighters"
@@ -33,7 +33,7 @@ func _initialize() -> void:
 
 
 func _fw190() -> bool:
-	return OS.get_environment("FIGHTER_TYPE") == "fw190a8"
+	return OS.get_environment("FIGHTER_TYPE") == "fw190a6"
 
 
 func _shot(n: String) -> void:
@@ -57,7 +57,7 @@ func _look(eye: Vector3, target: Vector3, fov: float, world: bool = false) -> vo
 
 
 func _spawn_formation(offset: Vector3) -> FighterNode:
-	var d: FighterData = FighterData.fw190a8() if _fw190() else FighterData.bf109g6()
+	var d: FighterData = FighterData.fw190a6() if _fw190() else FighterData.bf109g6()
 	var f: FighterNode = FighterNode.spawn(_a.get_parent() as Node3D, _a, _a.to_global(offset), _a.fm.state.velocity, 900 + _phase, d)
 	f.set_physics_process(false)
 	_formation = offset

@@ -1,6 +1,6 @@
 ## Model myśliwca z paczek użytkownika (glTF: nos w +Z, koła na Y=0,
 ## pozycja postojowa z ogonem na ziemi): Bf 109 G-6 (assets/models/bf109g6)
-## i Fw 190 A-8 (assets/models/fw190a8, z paczki R83). Oba mają te same
+## i Fw 190 A-6 (assets/models/fw190a6). Oba mają te same
 ## nazwy węzłów (Smiglo*, Podwozie*, Skrzydlo_±1*, Statecznik*).
 ##
 ## Dwa ustawienia:
@@ -15,7 +15,8 @@ extends Node3D
 ## Typ -> [plik, kąt postojowy osi kadłuba [°], CG w glTF, piasta śmigła w glTF].
 const SPECS: Dictionary = {
 	&"bf109g6": ["res://assets/models/bf109g6/bf109_g6.glb", 10.5, Vector3(0.0, 0.95, 0.9), Vector3(0.0, 1.715, 3.8)],
-	&"fw190a8": ["res://assets/models/fw190a8/fw190_a8.glb", 10.5, Vector3(0.0, 1.05, 1.0), Vector3(0.0, 1.875, 3.7)],
+	# Fw 190 A-6: wyższe podwozie, oś kadłuba (piasta → usterzenie) ok. 13°.
+	&"fw190a6": ["res://assets/models/fw190a6/fw190_a6.glb", 13.0, Vector3(0.0, 1.7, 1.6), Vector3(0.0, 2.46, 3.6)],
 }
 
 static var _scenes: Dictionary = {}

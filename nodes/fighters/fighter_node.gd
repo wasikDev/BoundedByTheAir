@@ -32,11 +32,11 @@ var _dead: bool = false
 
 
 ## Nowy myśliwiec w punkcie `pos` (układ sceny) lecący z prędkością `vel`.
-## `p_data` = typ (FighterData.bf109g6() / fw190a8()), domyślnie Bf 109.
+## `p_data` = typ (FighterData.bf109g6() / fw190a6()), domyślnie Bf 109.
 static func spawn(parent: Node3D, p_target: AircraftNode, pos: Vector3, vel: Vector3, p_seed: int, p_data: FighterData = null) -> FighterNode:
 	var f: FighterNode = FighterNode.new()
 	f.data = p_data if p_data != null else FighterData.bf109g6()
-	f.name = ("Fw190_%d" if f.data.type_id == &"fw190a8" else "Bf109_%d") % p_seed
+	f.name = ("Fw190_%d" if f.data.type_id == &"fw190a6" else "Bf109_%d") % p_seed
 	f.target = p_target
 	f.seed_value = p_seed
 	f.flight = FighterFlight.new(f.data)
@@ -61,8 +61,16 @@ func _ready() -> void:
 		gf.name = "Gun_" + String(g[0])
 		gf.position = g[1]
 		var rt: StringName = g[2]
-		gf.round_type = RoundBallistics.mg151_20() if rt == &"mg151_20" else RoundBallistics.mg131()
-		gf.flash_scale = 1.8 if rt == &"mg151_20" else 1.3
+		match rt:
+			&"mg151_20":
+				gf.round_type = RoundBallistics.mg151_20()
+				gf.flash_scale = 1.8
+			&"mg17":
+				gf.round_type = RoundBallistics.mg17()
+				gf.flash_scale = 0.9
+			_:
+				gf.round_type = RoundBallistics.mg131()
+				gf.flash_scale = 1.3
 		gf.dispersion_rad = 0.0015
 		gf.rounds_left = int(g[3])
 		gf.owner_id = get_instance_id()

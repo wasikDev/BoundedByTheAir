@@ -44,6 +44,9 @@ func _init(p_data: FighterData = null) -> void:
 	_build(p_data if p_data != null else FighterData.bf109g6())
 
 
+var _bound_r: float = 0.0
+
+
 ## Strefy z FighterData (układ modelu lotu: CG w (0,0,0), -Z do przodu,
 ## oś kadłuba pozioma, więc strefy bez obrotu).
 func _build(d: FighterData) -> void:
@@ -53,6 +56,9 @@ func _build(d: FighterData) -> void:
 			_sphere(z[0], z[1], float(z[2]), float(z[3]))
 		else:
 			_box(z[0], z[1], z[2], float(z[3]), kind)
+	for z: Array in d.zones:
+		var ext: float = float(z[2]) if z[2] is float else (z[2] as Vector3).length()
+		_bound_r = maxf(_bound_r, (z[1] as Vector3).length() + ext)
 
 
 func _box(id: StringName, c: Vector3, half: Vector3, hp_j: float, kind: DamageTarget.Kind = DamageTarget.Kind.STRUCTURE) -> void:
@@ -67,7 +73,7 @@ func _sphere(id: StringName, c: Vector3, r: float, hp_j: float) -> void:
 
 ## Promień kuli obejmującej wszystkie strefy (szybkie odrzucanie toru).
 func bounding_radius() -> float:
-	return 5.6
+	return _bound_r
 
 
 ## Pierwsze wejście toru w samolot w odległości ≤ max_t (lub -1).
