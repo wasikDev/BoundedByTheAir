@@ -1,4 +1,4 @@
-## Narzędzie deweloperskie: zrzuty postaci załogi R79 na stanowiskach
+## Narzędzie deweloperskie: zrzuty postaci załogi (R83, ze szkieletem) na stanowiskach
 ## (CrewFigures) do reports/screens/crew/.
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -s "-screen 0 1280x720x24" \
 ##     godot --path . --fixed-fps 60 -s res://tools/capture_crew.gd [-- 01 02]

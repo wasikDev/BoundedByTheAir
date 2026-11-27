@@ -62,3 +62,79 @@ func test_seated_player_hides_own_station_figure() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	assert_bool((f.figures[&"copilot"] as Node3D).visible).is_true()
+
+
+## Figury mają szkielet, a kość głowy obraca się w stronę błysku flaku.
+func test_head_turns_toward_flak() -> void:
+	var f: CrewFigures = _aircraft.crew_figures
+	var life: CrewFigures.Life = f._life[&"radio"]
+	assert_object(life.skeleton).is_not_null()
+	assert_int(life.skeleton.find_bone("Head")).is_greater_equal(0)
+	var d0: Vector3 = life.face_dir()
+	f._on_blast(_aircraft.fuselage.global_transform * Vector3(80.0, 10.0, 2.0), 1.0, true)
+	for i: int in 90:
+		await get_tree().process_frame
+	assert_float(life.face_dir().angle_to(d0)).is_greater(0.2)
+
+
+## Tułów przechyla się przy bocznym przeciążeniu (zakręt bez ślizgu: nie,
+## ślizg/turbulencja: tak). Nawigator siedzi: przechyla się kość Spine,
+## a nogi (Body) zostają.
+func test_body_leans_with_side_g() -> void:
+	var s: RigidState = _aircraft.fm.state
+	s.orientation = Quaternion.IDENTITY
+	s.angular_velocity = Vector3.ZERO
+	s.angular_accel = Vector3.ZERO
+	s.accel_body = Vector3(-4.0, 0.0, 0.0)
+	var life: CrewFigures.Life = _aircraft.crew_figures._life[&"navigator"]
+	for i: int in 60:
+		await get_tree().process_frame
+	assert_float(life.torso_up().angle_to(Vector3.UP)).is_greater(0.05)
+	assert_float(life.body.basis.y.angle_to(Vector3.UP)).is_less(0.001)
+
+
+## Strzelec AI (jest gracz) porusza karabinem, a figura idzie za lufą.
+func test_ai_gunner_scans_and_figure_follows_gun() -> void:
+	var f: CrewFigures = _aircraft.crew_figures
+	f.observer = _crew
+	var g: FlexibleGun = _aircraft.find_child("WaistGunR", true, false) as FlexibleGun
+	var fig: Node3D = f.figures[&"waist_right"]
+	var y0: float = g.yaw
+	var b0: Basis = fig.basis
+	for i: int in 240:
+		await get_tree().process_frame
+	assert_float(absf(g.yaw - y0)).is_greater(0.02)
+	assert_float(fig.basis.z.angle_to(b0.z)).is_greater(0.02)
+
+
+## Burtowi pochylają się do nisko zawieszonego karabinu: oko bliżej
+## celownika, głowa pod stropem, stopy na podłodze, dłonie przy uchwytach.
+func test_waist_gunners_crouch_to_sight() -> void:
+	for i: int in 3:
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var f: CrewFigures = _aircraft.crew_figures
+	for st: StringName in [&"waist_left", &"waist_right"]:
+		var fig: Node3D = f.figures[st]
+		var life: CrewFigures.Life = f._life[st]
+		var g: FlexibleGun = life.weapon as FlexibleGun
+		var eye: Vector3 = fig.transform * (fig.get_meta(&"eye") as Vector3)
+		# Oko zeszło w stronę celownika (najwyżej MAX_CROUCH_DROP), a figura
+		# ma skalę 1:1 (pochylona mieści się pod stropem burt R75).
+		var eye_rest: Vector3 = fig.get_meta(&"eye_rest")
+		assert_float(eye.y).is_between(g.sight_eye_point().y - 0.05, fig.position.y + eye_rest.y - CrewFigures.MAX_CROUCH_DROP + 0.02)
+		assert_float(fig.basis.get_scale().y).is_equal_approx(1.0, 0.001)
+		var sk: Skeleton3D = life.skeleton
+		sk.force_update_all_bone_transforms()
+		var to_fig: Transform3D = life.body.transform * life._skeleton_in_body()
+		for side: String in [".L", ".R"]:
+			var foot: Vector3 = to_fig * sk.get_bone_global_pose(sk.find_bone("Foot" + side)).origin
+			var rest: Vector3 = to_fig * sk.get_bone_global_rest(sk.find_bone("Foot" + side)).origin
+			assert_float(foot.y).is_equal_approx(rest.y, 0.03)
+		# Dłonie przy uchwytach (w promieniu 15 cm od środka uchwytów).
+		var d: Vector3 = g.barrel_direction().normalized()
+		var grip: Vector3 = g.sight_eye_point() + d * CrewFigures.Life.GRIP_AHEAD + Vector3.DOWN * CrewFigures.Life.GRIP_DOWN
+		for side: String in [".L", ".R"]:
+			var h: Vector3 = fig.transform * (to_fig * sk.get_bone_global_pose(sk.find_bone("Hand" + side)).origin)
+			assert_float(h.distance_to(grip)).is_less(0.2)

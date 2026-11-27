@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://q28pcc1hcdvf"
-path="res://.godot/imported/r79_nawigator.glb-6dfdaee528d75afaba689357349e6242.scn"
+uid="uid://bgn8h67y4267t"
+path="res://.godot/imported/r83_drugi_pilot.glb-b0911da7f324b6480bcadc37fe87bc14.scn"
 
 [deps]
 
-source_file="res://assets/models/b17g/crew/r79_nawigator.glb"
-dest_files=["res://.godot/imported/r79_nawigator.glb-6dfdaee528d75afaba689357349e6242.scn"]
+source_file="res://assets/models/b17g/crew/r83_drugi_pilot.glb"
+dest_files=["res://.godot/imported/r83_drugi_pilot.glb-b0911da7f324b6480bcadc37fe87bc14.scn"]
 
 [params]
 
@@ -30,7 +30,7 @@ meshes/light_baking=1
 meshes/lightmap_texel_size=0.2
 meshes/force_disable_compression=true
 skins/use_named_skins=true
-animation/import=true
+animation/import=false
 animation/fps=30
 animation/trimming=false
 animation/remove_immutable_tracks=true

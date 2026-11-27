@@ -219,10 +219,11 @@ po zrzucie (M4/M5). Do nosa i ogona nie da się przejść pieszo (właz
 przenosi na stanowisko), stanowiska nosa i ogona nie mają jeszcze
 obsługi broni (M5). Kokpit dopracowuje osobny wątek.
 
-### Załoga AI (postacie użytkownika, B-17F R79)
+### Załoga AI (postacie użytkownika, B-17F R83)
 
-Dziesięć figur z paczki `B17F_R79_Zaloga` (`assets/models/b17g/crew/r79_*.glb`,
-skala 1:1, pozy w geometrii, bez szkieletu) stoi na stanowiskach obsadzonych
+Dziesięć figur z paczki `B17F_R83` (folder `Rigi`,
+`assets/models/b17g/crew/r83_*.glb`, skala 1:1, szkielet FK z 18 kośćmi,
+poza stanowiska jako spoczynek szkieletu; geometria jak w R79) stoi na stanowiskach obsadzonych
 przez AI: piloci, nawigator, bombardier, radiooperator, mechanik w wieżyczce
 górnej, strzelec kuli, dwaj burtowi i ogonowy (`nodes/crew/crew_figures.gd`).
 Oko figury trafia w punkt oka gracza na stanowisku (przy karabinach: oko przy
@@ -232,8 +233,22 @@ wiąże stery albo broń jak dotąd; po wstaniu wraca. Figura chowa się też, g
 gracz wejdzie w jej obrys (figury nie mają kolizji). Widać je z zewnątrz
 przez okna.
 
-Kompromisy z wnętrzem R75 (do decyzji): burty mają ok. 1.43 m od podłogi do
-stropu, więc burtowi są zmniejszeni do 0.82; kula Sperry ma ok. 0.49 m
+Ruch (`CrewFigures.Life`) na kościach: spojrzenie rozkłada się na kości
+Neck i Head, a tułów (Spine) skręca się trochę za wzrokiem: rozglądanie, zerkanie pilotów na tablicę i na siebie, odwracanie
+się do gracza, który podejdzie, i do błysków flaku. Ciało przechyla się na
+sprężynie z przeciążeniem z FDM (siedzący: tylko tułów na kości Spine, nogi
+zostają; stojący: cała postać wokół stóp), drga od wstrząsów i lekko oddycha. Strzelcy
+AI przeszukują niebo karabinem lub wieżyczką (figura obraca się z bronią),
+po flaku celują w jego stronę; na stanowisku gracza broń prowadzi gracz.
+Ręce i nogi stoją w pozie stanowiska (kości są, kod ich jeszcze nie rusza).
+Nagrania: `tools/capture_crew_motion.gd`.
+
+Burtowi są w skali 1:1 i pochylają się nad karabinem: kolana i biodra
+ugięte na kościach, oko zniża się w stronę celownika (najwyżej o 0.35 m,
+`CrewFigures.MAX_CROUCH_DROP`), a dłonie trzymają uchwyty i idą za bronią.
+Karabiny burt wiszą nisko (celownik ok. 0.9 m nad podłogą, w R75 i R83),
+więc pełny przysiad do celownika wyglądałby nienaturalnie.
+Kompromisy z wnętrzem (do decyzji): kula Sperry ma ok. 0.49 m
 promienia, strzelec kuli jest w skali 0.82; w kabinie ogonowej R80 oko przy celowniku jest
 tylko 0.5 m nad klęcznikami, a figura ma 1.17 m od kolan do oka: strzelec ma
 oko przy celowniku, a kolana schodzą pod pomost (w stożku, z zewnątrz
