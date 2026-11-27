@@ -30,7 +30,7 @@ const R75_DATA_GUN_PROPS: PackedStringArray = ["R73_Rekwizyt_L_Prop_", "R73_Rekw
 ## Wieżyczki R75 z napędem (PoweredTurret na częściach modelu): górna
 ## (kopuła obraca się cała, karabiny w spoczynku do tyłu) i kulowa.
 const R75_TOP_TURRET: Dictionary = {
-	"center": Vector3(0.0, 1.56, -1.76), "rest": Vector3(0.0, 0.0, 1.0), "pitch": Vector2(-4.0, 85.0),
+	"center": Vector3(0.0, 1.92, -1.76), "rest": Vector3(0.0, 0.0, 1.0), "pitch": Vector2(-4.0, 85.0),
 	"az": ["SperryTop_az_", "R71_Gorna_Det_"],
 	"el": ["R71_Gorna_Celownik_", "R71_Gorna_L_Prop_", "R71_Gorna_P_Prop_"], "eye": Vector3(0.0, 0.1, 0.12),
 	"hide": []}
@@ -237,7 +237,8 @@ func _ready() -> void:
 				bomb_bay = BombBay.new()
 				bomb_bay.aircraft = self
 				visual.add_child(bomb_bay)
-				bomb_bay.build(bay_path, in_fuselage)
+				# Kadłub R81: bomby to atrapy 500 lb z modelu komory.
+				bomb_bay.build(bay_path, in_fuselage, fuselage.take_bombs() if in_fuselage else [] as Array[MeshInstance3D])
 				if in_fuselage:
 					bomb_bay.set_exterior(null)
 					bomb_bay.add_exterior_meshes(fuselage.bay_cut_meshes())

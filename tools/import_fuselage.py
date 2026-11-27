@@ -14,7 +14,16 @@ Zmienia tylko JSON pliku glTF (siatki, materiały i tekstury bez zmian):
 Od paczki R80 źródłem jest pełny model użytkownika (B17F_R80.glb: komora
 ogonowa z blachy z oknami); jego płatowiec (Platowiec_R75) jest pomijany.
 
-Użycie: python3 tools/import_fuselage.py B17F_R80.glb assets/models/b17g/fuselage/b17f_fuselage.glb
+Od paczki R81 komora bombowa jest o 0.5 m dłuższa (gródź S5 i radio dalej
+do tyłu) i ma osiem atrap bomb 500 lb (Atrapa500_*, BombBay je zrzuca); R82
+to R81 z mniejszym otworem ogona. R83 (B17F_R83_Zaloga_Audio_Fw190.zip,
+Modele/B17F_R83.glb): wyższy dach nad burtami (1.83 m nad podłogą), wyższa
+komora strzelca ogonowego (klęczy), figury, podwozie i animacje (usuwane).
+R87 (B17F_R87.zip): kadłub według schematów, wyższy o ok. 0.35 m (kokpit,
+wieżyczka górna, radio i komora wyżej), skrzydła o 0.45 m bliżej nosa,
+wyższy statecznik; ta sama struktura węzłów (podwozie pod Os_*).
+
+Użycie: python3 tools/import_fuselage.py B17F_R87.glb assets/models/b17g/fuselage/b17f_fuselage.glb
 """
 import json
 import struct
@@ -23,7 +32,9 @@ import sys
 OFFSET = [0.0, -1.0, -4.95]
 # Platowiec_R75: skrzydła, gondole i usterzenie z pełnego modelu (B17F_R80.glb)
 # wstawia osobno tools/import_r76_exterior.py.
-DROP_PREFIXES = ("R73_Postac", "Platowiec_R75")
+# R83_Mechanizmy: figury strzelców (CrewFigures stawia własne), podwozie
+# z animacją i krawędzie wnęk (podwozia w grze jeszcze nie ma).
+DROP_PREFIXES = ("R73_Postac", "Platowiec_R75", "Stanowisko_Strzelec", "Golen_", "Zastrzal_", "Wneka_krawedz", "Os_podwozia", "Os_kolka")
 
 
 def main(src, dst):
@@ -47,6 +58,11 @@ def main(src, dst):
         s["nodes"] = [c for c in s["nodes"] if c not in drop]
     for n in nodes:
         n.pop("camera", None)  # kamery podglądu z Blendera
+        n.pop("skin", None)
+    # R83: animacje sterów i podwozia oraz szkielety figur dotyczą usuniętych
+    # węzłów (stery ma model zewnętrzny).
+    j.pop("animations", None)
+    j.pop("skins", None)
     for i in drop:
         nodes[i].pop("mesh", None)
         nodes[i]["name"] = "unused_%d" % i

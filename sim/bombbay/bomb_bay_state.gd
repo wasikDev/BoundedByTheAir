@@ -23,10 +23,12 @@ const BOMB_MASS_KG: float = 500.0 * 0.45359237
 class Bomb:
 	extends RefCounted
 	var name: StringName
-	## "L"/"R", poziom od dołu 0..2, kolumna 0 = przód, 1 = tył.
+	## "L"/"R", poziom od dołu (0..levels-1), kolumna 0 = przód, 1 = tył.
 	var side: String
 	var level: int
 	var column: int
+	## Liczba poziomów na stojaku (Rev7: 3, komora R81: 2).
+	var levels: int = 3
 	var safety_pin: bool = true
 	var released: bool = false
 
@@ -40,7 +42,7 @@ class Bomb:
 	func title() -> String:
 		return "Bomba 500 lb, stojak %s, %s, %s" % [
 			"lewy" if side == "L" else "prawy",
-			["dół", "środek", "góra"][clampi(level, 0, 2)],
+			(["dół", "góra"] if levels == 2 else ["dół", "środek", "góra"])[clampi(level, 0, levels - 1)],
 			"przód" if column == 0 else "tył"]
 
 
@@ -58,8 +60,12 @@ var _train_timer: float = 0.0
 
 
 func _init(names: PackedStringArray = PackedStringArray()) -> void:
+	var top: int = 0
 	for n: String in names:
 		bombs.append(Bomb.new(StringName(n)))
+		top = maxi(top, bombs[-1].level)
+	for b: Bomb in bombs:
+		b.levels = clampi(top + 1, 1, 3)
 
 
 func doors_open() -> bool:

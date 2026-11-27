@@ -45,10 +45,32 @@ zastępuje proceduralne poszycie, grodzie i bryły z sekcji „Wnętrze wg zdję
   (pokład pilotów, wejście do części burtowej). Do nosa (tunel pod
   pokładem pilotów) i ogona dochodzi się samemu (bez teleportu, patrz
   „Przejścia i stanowiska strzelców”).
-- Część burtowa ma ok. 1,5 m od podłogi do sufitu: postać sama się
-  pochyla pod niskim sufitem (`CrewMember.height`, oko niżej).
-- HIST-TODO: komora bombowa R75 ma 2,77 m między grodziami, a dwie bomby
-  500 lb jedna za drugą potrzebują ok. 3,1 m: bomby skrócone do 0,85.
+- Część burtowa (od R83) ma ok. 1,83 m od podłogi do sufitu: strzelcy
+  burtowi stoją prosto. Postać nadal sama się pochyla pod niskim sufitem
+  (`CrewMember.height`, oko niżej), np. przy radiu i w przejściu do ogona.
+- Komora bombowa R81 (źródło kadłuba od tej paczki: `B17F_R82.glb` z paczki
+  R82, czyli R81 z mniejszym otworem ogona): 3,27 m między grodziami, gródź
+  S5 i radio o 0,5 m dalej do tyłu niż w R75. Bomby to 8 atrap 500 lb
+  (AN-M64, 1,502 m, pełna skala) z modelu (`Atrapa500_*`):
+  `FuselageModel.take_bombs()` oddaje je do BombBay (zaczepy, zawleczki,
+  zrzut). Stojaki, liny i kładka z modelu. Drzwi radia są ok. 0,2 m przed
+  ramą kuli Sperry: kolizja obudowy kuli węższa niż rama (przeciskanie się).
+- Kadłub R83 (`B17F_R83.glb` z paczki R83, obecne źródło
+  `tools/import_fuselage.py`): wyższa część burtowa i podniesiony przedział
+  ogonowy (strzelec klęczy, pokład y −0,233, oko 0,65 przy tylnej szybie).
+  Import pomija 3 osadzone figury strzelców (`Stanowisko_Strzelec*`, postacie
+  stawia CrewFigures), podwozie (`Golen_`, `Zastrzal_`, `Wneka_krawedz`),
+  animacje i skóry. Usterzenie R83 (ster wysokości 13,1 m) bierze
+  `tools/import_r76_exterior.py --tail-full B17F_R83.glb KATALOG`.
+- Kadłub R87 (`B17F_R87.zip`, „według schematów”, obecne źródło obu
+  importów): kadłub wyższy o ok. 0,35 m od nosa do części burtowej, pokład
+  pilotów 0,12 m wyżej (model kokpitu `CockpitModel.OFFSET` y −0,235),
+  wieżyczka górna 0,36 m wyżej (środek y 1,92), fotel i stolik radia
+  wyżej, skrzydła i gondole bliżej nosa (piasty śmigieł x ±3,03 i ±6,54),
+  wyższy statecznik. Skrzydła, gondole i usterzenie:
+  `tools/import_r76_exterior.py --full B17F_R87.glb KATALOG` (z pełnego
+  modelu, z przycięciem nieużywanych siatek). Ogon, komora bombowa R81,
+  nos z oszkleniem i karabiny burt bez zmian.
 
 ### Skrzydła, gondole i usterzenie (model użytkownika, B-17F R76)
 
@@ -343,7 +365,7 @@ AN 01-20EG-1); brak oświetlenia nocnego i przyrządów nawigatora.
   2 × 540 gal przelewane do zbiorników zewnętrznych; domyślnie puste
   (ustawienie misji). Zużycie z przepływu paliwa każdego silnika.
 - **Ładunek** (`data/schema/point_mass_data.gd`): 10 załogantów po 100 kg,
-  6000 lb bomb, amunicja .50 na stanowiskach. Postać gracza w kadłubie
+  8 × 500 lb bomb (komora R81), amunicja .50 na stanowiskach. Postać gracza w kadłubie
   jest ruchomą masą (zastępuje załoganta AI) i przesuwa CG, gdy chodzi.
 - **Trymery** steru wysokości, lotek i kierunku (Home/End: trymer SW).
 

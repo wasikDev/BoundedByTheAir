@@ -34,29 +34,30 @@ const DRAG_K: float = G / (270.0 * 270.0)
 
 enum Act { DOORS, TRAIN, SALVO, PIN }
 
-## Komora w kadłubie użytkownika R75 (FuselageModel): grodzie (lico tylne
-## grodzi za kokpitem i przednie grodzi radia), profil spodu poszycia R75
-## od stępki do zawiasu (z = 0.3), kolumny bomb skrócone do długości komory.
+## Komora w kadłubie użytkownika (FuselageModel, od paczki R81 o 0.5 m
+## dłuższa niż w R75): grodzie (lico tylne grodzi za kokpitem i przednie
+## grodzi radia), profil spodu poszycia od stępki do zawiasu (z = 0.3).
 const R75_Z_FRONT: float = -1.05
-const R75_Z_REAR: float = 1.72
+const R75_Z_REAR: float = 2.22
 const R75_DOOR_PROFILE: PackedVector2Array = [Vector2(0.0, -1.28), Vector2(0.2, -1.27), Vector2(0.4, -1.241),
 		Vector2(0.6, -1.161), Vector2(0.8, -1.086)]
-## Komora R75 ma 2.77 m między grodziami, a dwie bomby 500 lb (1.49 m)
-## jedna za drugą potrzebują ~3.1 m: bomby skrócone do 0.85 długości.
-## HIST-TODO: długość komory B-17F wg rysunków (albo dłuższa komora w modelu).
-const R75_BOMB_SCALE: float = 0.85
-const R75_BOMB_Z: PackedFloat32Array = [-0.39, 1.06]
 ## Kładka R75 jest 0.38 m wyżej niż w modelu Rev7 (-0.62 zamiast -1.0):
 ## pulpit na grodzi tyle wyżej.
-const R75_CATWALK_Y: float = -0.62
-## Spód kadłuba R75 jest 0.145 m wyżej niż w Rev7: bomby i stojaki tyle wyżej.
-const R75_BOMB_DY: float = 0.145
+const R75_CATWALK_Y: float = -0.575
+## Komora R81 (3.27 m między grodziami): bomby to atrapy 500 lb z modelu
+## kadłuba (FuselageModel.take_bombs), w pełnej długości (1.502 m), po dwie
+## jedna za drugą na dwóch poziomach przy każdej burcie. Stojaki (panele
+## burtowe) są przy poszyciu, na zewnątrz bomb: zaczepy mają ramię na zewnątrz.
+const R81_RACK_X: float = 0.89
 
 ## Bieżąca geometria komory (domyślnie model Rev7, fit_to_fuselage: R75).
 var z_front: float = Z_FRONT
 var z_rear: float = Z_REAR
 var door_profile: PackedVector2Array = DOOR_PROFILE
 var bomb_length: float = BOMB_LENGTH
+var bomb_radius: float = BOMB_RADIUS
+## Bomby z modelu kadłuba (R81): stojaki ma model, napisy szablonowe też.
+var bombs_from_fuselage: bool = false
 ## Wierzch kładki (pulpit i salwa stoją względem niego).
 var catwalk_y: float = -1.0
 var bomb_dy: float = 0.0
@@ -92,15 +93,21 @@ static func available() -> bool:
 	return ResourceLoader.exists(MODEL_PATH)
 
 
-## `in_fuselage`: komora w kadłubie użytkownika R75 (FuselageModel): z modelu
-## Rev7 zostają tylko bomby (poszycie, kładka, liny i grodzie ma kadłub).
-func build(path: String = MODEL_PATH, in_fuselage: bool = false) -> void:
+## `in_fuselage`: komora w kadłubie użytkownika (FuselageModel): poszycie,
+## kładka, liny, stojaki i grodzie ma kadłub, bomby to jego atrapy 500 lb
+## (`fuselage_bombs`, FuselageModel.take_bombs); modelu Rev7 nie ładuje.
+func build(path: String = MODEL_PATH, in_fuselage: bool = false,
+		fuselage_bombs: Array[MeshInstance3D] = []) -> void:
 	name = "BombBay"
-	model = (load(path) as PackedScene).instantiate() as Node3D
-	model.name = "Model"
-	add_child(model)
 	if in_fuselage:
-		_fit_to_fuselage()
+		model = Node3D.new()
+		model.name = "Model"
+		add_child(model)
+		_fit_to_fuselage(fuselage_bombs)
+	else:
+		model = (load(path) as PackedScene).instantiate() as Node3D
+		model.name = "Model"
+		add_child(model)
 	var names: PackedStringArray = PackedStringArray()
 	for c: Node in model.find_children("Bomb_*", "Node3D", true, false):
 		if not String(c.name).contains("__"):
@@ -110,7 +117,9 @@ func build(path: String = MODEL_PATH, in_fuselage: bool = false) -> void:
 	state.bomb_released.connect(_on_bomb_released)
 	for n: String in names:
 		_bombs.append(model.find_child(n, true, false) as Node3D)
-	_tame_materials()
+	if not bombs_from_fuselage:
+		# Atrapy z kadłuba mają już materiały FuselageModel.
+		_tame_materials()
 	_build_racks()
 	_build_doors()
 	_build_panel()
@@ -119,27 +128,36 @@ func build(path: String = MODEL_PATH, in_fuselage: bool = false) -> void:
 	update_view(0.0)
 
 
-func _fit_to_fuselage() -> void:
+func _fit_to_fuselage(src: Array[MeshInstance3D]) -> void:
 	z_front = R75_Z_FRONT
 	z_rear = R75_Z_REAR
 	door_profile = R75_DOOR_PROFILE
-	bomb_length = BOMB_LENGTH * R75_BOMB_SCALE
 	catwalk_y = R75_CATWALK_Y
-	bomb_dy = R75_BOMB_DY
-	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
-		var nm: String = String(n.name)
-		if not nm.begins_with("Bomb_"):
-			n.queue_free()
-		else:
-			# Siatki bomby (nie węzeł bomby): skrócone wzdłuż osi.
-			(n as Node3D).scale.z *= R75_BOMB_SCALE
-	for c: Node in model.find_children("Bomb_*", "Node3D", true, false):
-		var b: Node3D = c as Node3D
-		if String(b.name).contains("__"):
-			continue
-		var col: int = int(String(b.name).substr(7, 1))
-		b.position.z = R75_BOMB_Z[col]
-		b.position.y += R75_BOMB_DY
+	bombs_from_fuselage = true
+	# Poziom (od dołu) i kolumna (od przodu) z położenia atrapy: nazwy węzłów
+	# z modelu ("Atrapa500_-1_0.62_0") Godot zmienia przy imporcie.
+	var ys: Array[float] = []
+	var zs: Array[float] = []
+	for mi: MeshInstance3D in src:
+		var p: Vector3 = mi.transform.origin
+		if not ys.has(snappedf(p.y, 0.01)):
+			ys.append(snappedf(p.y, 0.01))
+		if not zs.has(snappedf(p.z, 0.01)):
+			zs.append(snappedf(p.z, 0.01))
+	ys.sort()
+	zs.sort()
+	for mi: MeshInstance3D in src:
+		var p: Vector3 = mi.transform.origin
+		var b: Node3D = Node3D.new()
+		b.name = "Bomb_%s%d%d" % ["L" if p.x < 0.0 else "R", ys.find(snappedf(p.y, 0.01)), zs.find(snappedf(p.z, 0.01))]
+		b.transform = mi.transform
+		model.add_child(b)
+		mi.transform = Transform3D.IDENTITY
+		mi.name = "Body"
+		b.add_child(mi)
+		var box: AABB = mi.get_aabb()
+		bomb_length = box.size.z
+		bomb_radius = 0.5 * minf(box.size.x, box.size.y)
 
 
 ## Dodatkowe siatki z wycięciem spodu przy otwartych drzwiach (poszycie R75).
@@ -232,6 +250,8 @@ func _build_racks() -> void:
 			cols[key] = []
 		(cols[key] as Array).append(b)
 	for key: String in cols:
+		if bombs_from_fuselage:
+			break  # stojaki ma model kadłuba (panele burtowe R81)
 		var col: Array = cols[key]
 		var sx: float = -1.0 if key.begins_with("L") else 1.0
 		var xin: float = 0.0
@@ -241,24 +261,29 @@ func _build_racks() -> void:
 			xin = maxf(xin, absf(b.position.x))
 			zc = b.position.z
 			ytop = maxf(ytop, b.position.y)
-		var xr: float = sx * (xin - BOMB_RADIUS - 0.04)
+		var xr: float = sx * (xin - bomb_radius - 0.04)
 		for dz: float in [-0.26, 0.26]:
 			_box(self, "RackPost_%s_%d" % [key, int(signf(dz))], Vector3(xr, -0.5 + bomb_dy, zc + dz),
 					Vector3(0.035, 1.12, 0.05), steel)
-		_box(self, "RackHead_" + key, Vector3(xr, ytop + BOMB_RADIUS + 0.06, zc), Vector3(0.04, 0.04, 0.56), steel)
+		_box(self, "RackHead_" + key, Vector3(xr, ytop + bomb_radius + 0.06, zc), Vector3(0.04, 0.04, 0.56), steel)
 	for i: int in _bombs.size():
 		var b: Node3D = _bombs[i]
 		var sx: float = signf(b.position.x)
-		var top: float = b.position.y + BOMB_RADIUS
+		var top: float = b.position.y + bomb_radius
 		var sh: Node3D = Node3D.new()
 		sh.name = "Shackle_" + String(b.name)
-		sh.position = Vector3(b.position.x - sx * 0.04, top + 0.03, b.position.z)
+		sh.position = Vector3(b.position.x - (0.0 if bombs_from_fuselage else sx * 0.04), top + 0.03, b.position.z)
 		add_child(sh)
 		_box(sh, "Body", Vector3.ZERO, Vector3(0.045, 0.04, 0.3), dark)
 		for dz: float in [-0.18, 0.18]:
 			_box(sh, "Hook%d" % int(signf(dz)), Vector3(0, -0.035, dz), Vector3(0.025, 0.04, 0.025), dark)
-		# Ramię do stojaka (stojak po stronie kładki, o promień bomby bliżej).
-		_box(sh, "Arm", Vector3(-sx * BOMB_RADIUS * 0.5, 0.0, 0), Vector3(BOMB_RADIUS, 0.03, 0.05), dark)
+		# Ramię do stojaka: Rev7 po stronie kładki (o promień bomby bliżej),
+		# R81 przy burcie (panel burtowy R81_RACK_X).
+		if bombs_from_fuselage:
+			var arm: float = R81_RACK_X - absf(sh.position.x)
+			_box(sh, "Arm", Vector3(sx * arm * 0.5, 0.0, 0), Vector3(arm, 0.03, 0.05), dark)
+		else:
+			_box(sh, "Arm", Vector3(-sx * bomb_radius * 0.5, 0.0, 0), Vector3(bomb_radius, 0.03, 0.05), dark)
 		_shackles.append(sh)
 
 
@@ -418,13 +443,19 @@ func _build_bomb_markings() -> void:
 	for i: int in _bombs.size():
 		var b: Node3D = _bombs[i]
 		var sx: float = signf(b.position.x)
-		# Napis na boku bomby zwróconym do kładki.
-		var l: Label3D = _label("BOMB, G.P.\n500 LB. AN-M64\nTNT", Vector3(-sx * (BOMB_RADIUS + 0.002), 0.02, -0.15),
-				0.03, Color(0.92, 0.82, 0.25), b)
-		l.rotation.y = -sx * PI * 0.5
+		# Napis na boku bomby zwróconym do kładki (atrapy R81 mają własny szablon).
+		if not bombs_from_fuselage:
+			var l: Label3D = _label("BOMB, G.P.\n500 LB. AN-M64\nTNT", Vector3(-sx * (bomb_radius + 0.002), 0.02, -0.15),
+					0.03, Color(0.92, 0.82, 0.25), b)
+			l.rotation.y = -sx * PI * 0.5
 		var pin: Node3D = Node3D.new()
 		pin.name = "Pin"
-		pin.position = Vector3(-sx * 0.05, BOMB_RADIUS * 0.4, 0.5 * bomb_length - 0.12)
+		# Zapalnik tylny: Rev7 na końcu bomby, R81 przed brzechwami (skrzynka
+		# brzechw zasłaniałaby zawleczkę), na boku od strony kładki.
+		if bombs_from_fuselage:
+			pin.position = Vector3(-sx * bomb_radius * 0.75, bomb_radius * 0.5, 0.5 * bomb_length - 0.45)
+		else:
+			pin.position = Vector3(-sx * 0.05, bomb_radius * 0.4, 0.5 * bomb_length - 0.12)
 		b.add_child(pin)
 		_box(pin, "Wire", Vector3(0, 0, 0), Vector3(0.004, 0.004, 0.08), wire)
 		var flag: MeshInstance3D = _box(pin, "Tag", Vector3(-sx * 0.03, -0.05, 0.02), Vector3(0.003, 0.08, 0.045), tag)
@@ -435,11 +466,11 @@ func _build_bomb_markings() -> void:
 		# Wskazuje się bok bomby od strony kładki (bomby wiszą w stosie, więc
 		# celownik na środek dolnej trafiałby w wyższą).
 		controls.append({act = Act.PIN, index = i, title = state.bombs[i].title(),
-				pos = b.position - Vector3(sx * BOMB_RADIUS * 0.8, 0, 0), radius = 0.13})
+				pos = b.position - Vector3(sx * bomb_radius * 0.8, 0, 0), radius = 0.13})
 
 
 func _build_lights() -> void:
-	for z: float in [-0.6, 1.6]:
+	for z: float in ([-0.55, 1.75] if bombs_from_fuselage else [-0.6, 1.6]):
 		var light: OmniLight3D = OmniLight3D.new()
 		light.name = "BayLight"
 		light.position = Vector3(0.0, 1.0, z)

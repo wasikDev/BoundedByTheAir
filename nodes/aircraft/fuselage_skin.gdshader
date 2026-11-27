@@ -21,7 +21,7 @@ instance uniform float bay_open = 0.0;
 uniform float bay_half_x = 0.8;
 uniform float bay_y_max = -1.0;
 uniform float bay_z_front = -1.05;
-uniform float bay_z_rear = 1.72;
+uniform float bay_z_rear = 2.22;
 
 // Właz w dachu (radio B-17F, karabin .30): (półszerokość, z przód, z tył,
 // y od którego wycinać); x <= 0 = brak.

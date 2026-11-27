@@ -150,7 +150,7 @@ func _initialize() -> void:
 			r.set_value(&"ant_tune", 0.25)
 			var c: CrewMember = _scene.get("crew")
 			c.stand_up()
-			c.position = Vector3(0.0, 0.3, 2.17)
+			c.position = Vector3(0.0, 0.3, 2.67)
 			c.try_sit()
 			c.look_yaw = PI
 			c.look_pitch = -0.2],

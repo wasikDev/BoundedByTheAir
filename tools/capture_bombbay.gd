@@ -7,6 +7,7 @@ var _frame: int = 0
 var _shots: Array = []
 ## Kamera obserwatora w układzie samolotu (pozycja, punkt, na który patrzy).
 var _spec: Camera3D
+var _crew_cam: Camera3D
 var _spec_pos: Vector3
 var _spec_at: Vector3
 
@@ -19,25 +20,25 @@ func _initialize() -> void:
 	_shots = [
 		[90, "b1_from_radio_forward", func() -> void:
 			(_scene.get("overlay") as Label).visible = false
-			_crew(Vector3(0.0, 0.28, 2.1), 0.0, -0.25)],
+			_crew(Vector3(0.0, 0.28, 2.6), 0.0, -0.25)],
 		[110, "b2_from_cockpit_aft", func() -> void:
 			_crew(Vector3(0.0, 0.28, -1.35), PI, -0.3)],
 		[130, "b3_catwalk_left_bombs", func() -> void:
-			_crew(Vector3(0.0, 0.28, 0.3), PI * 0.5, -0.35)],
+			_crew(Vector3(0.0, 0.28, 0.55), PI * 0.5, -0.35)],
 		[150, "b4_catwalk_right_bombs", func() -> void:
-			_crew(Vector3(0.0, 0.28, 0.3), -PI * 0.5, -0.35)],
+			_crew(Vector3(0.0, 0.28, 0.55), -PI * 0.5, -0.35)],
 		[170, "b5_looking_down", func() -> void:
-			_crew(Vector3(0.0, 0.28, 1.4), 0.0, -1.1)],
+			_crew(Vector3(0.0, 0.28, 1.7), 0.0, -1.1)],
 		[190, "b6_front_controls", func() -> void:
 			_crew(Vector3(0.0, 0.28, -0.8), 0.0, -0.2)],
 		[205, "b6b_panel_close", func() -> void:
 			_crew(Vector3(0.15, 0.28, -0.85), 0.3, -0.62)],
 		[215, "b6c_bomb_closeup", func() -> void:
-			_crew(Vector3(0.0, 0.28, 0.75), PI * 0.62, -0.75)],
+			_crew(Vector3(0.0, 0.28, 1.1), PI * 0.62, -0.75)],
 		[225, "b7_doors_open_down", func() -> void:
 			_bay().state.doors = 1.0
 			_bay().state.toggle_pin(0)
-			_crew(Vector3(0.0, 0.28, 1.4), 0.0, -1.0)],
+			_crew(Vector3(0.0, 0.28, 1.7), 0.0, -1.0)],
 		[245, "b8_doors_open_aft", func() -> void:
 			_crew(Vector3(0.0, 0.28, -0.9), PI, -0.6)],
 		[265, "b9_exterior_doors_open", func() -> void:
@@ -54,11 +55,23 @@ func _initialize() -> void:
 			_bay().state.doors = 0.0
 			_bay().state.door_motor = 0
 			_spectate(Vector3(7.0, -5.0, 6.0), Vector3(0, -1.0, 0.3))],
+		# Radio przesunięte z grodzią S5 (komora R81): do tyłu i od burt do przodu.
+		[340, "b12_radio_aft", func() -> void:
+			var p: PlayerCrewController = _scene.get("player")
+			p.exterior_view = false
+			(_scene.get("aircraft") as AircraftNode).set_interior_visible(true)
+			_spec.queue_free()
+			_spec = null
+			_crew_cam.current = true
+			_crew(Vector3(0.0, 0.28, 2.55), PI, -0.3)],
+		[360, "b13_waist_to_radio", func() -> void:
+			_crew(Vector3(0.0, 0.4, 5.3), 0.0, -0.15)],
 	]
 
 
 func _spectate(pos: Vector3, at: Vector3) -> void:
 	if _spec == null:
+		_crew_cam = root.get_viewport().get_camera_3d()
 		_spec = Camera3D.new()
 		_spec.fov = 60.0
 		root.add_child(_spec)
@@ -92,4 +105,4 @@ func _process(_dt: float) -> bool:
 			var img: Image = root.get_viewport().get_texture().get_image()
 			img.save_png("res://reports/screens/bombbay/%s.png" % s[1])
 			print("saved ", s[1])
-	return _frame > 330
+	return _frame > 370

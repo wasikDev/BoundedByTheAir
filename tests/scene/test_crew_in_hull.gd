@@ -67,9 +67,10 @@ func test_walks_from_waist_to_cockpit_through_bulkheads() -> void:
 	var cockpit_z: float = interior.station_positions[0].z + 0.8
 	var t: float = 0.0
 	while _crew.position.z > cockpit_z and t < 15.0:
-		# Obudowę i kolumnę wieżyczki kulowej (oś kadłuba, z = 4.3-4.9)
-		# obchodzi się bokiem, przez drzwi grodzi idzie się środkiem.
-		var target_x: float = 0.65 if _crew.position.z > 3.95 and _crew.position.z < 5.25 else 0.0
+		# Obudowę i kolumnę wieżyczki kulowej (oś kadłuba, z = 4.4-4.9)
+		# obchodzi się bokiem, przez drzwi grodzi radia (z 3.93, tuż przed
+		# kulą od komory R81) idzie się środkiem.
+		var target_x: float = 0.65 if _crew.position.z > 4.3 and _crew.position.z < 5.25 else 0.0
 		_crew.move_input = Vector2(clampf((target_x - _crew.position.x) * 5.0, -1.0, 1.0), 1.0)
 		await _run(1.0 / 30.0)
 		t += 1.0 / 30.0
@@ -122,8 +123,14 @@ func test_negative_g_lifts_crew_to_ceiling() -> void:
 func test_crew_stoops_under_low_ceiling() -> void:
 	_set_g_eff(Vector3(0, -G, 0))
 	await _run(0.5)
+	# R83: nad stanowiskami burtowymi dach podniesiony (1.83 m), stoi się prosto
+	# (najwyżej o kilka cm niżej przy stopniach burt).
+	assert_float(_crew.height).is_greater(CrewMember.HEIGHT - 0.05)
+	# Przed nimi, za kulą, sufit niski (ok. 1.57 m): postać się schyla.
+	_crew.position = Vector3(0.0, 0.3, 5.3)
+	await _run(0.5)
 	assert_bool(_crew.is_on_floor()).is_true()
-	assert_float(_crew.height).is_less(CrewMember.HEIGHT - 0.2)
+	assert_float(_crew.height).is_less(CrewMember.HEIGHT - 0.1)
 	assert_float(_crew.height).is_greater_equal(CrewMember.MIN_HEIGHT)
 	var feet: float = _crew.position.y - 0.5 * _crew.height
 	assert_float(feet).is_equal_approx(-0.5, 0.03)
