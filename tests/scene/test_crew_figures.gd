@@ -64,32 +64,33 @@ func test_seated_player_hides_own_station_figure() -> void:
 	assert_bool((f.figures[&"copilot"] as Node3D).visible).is_true()
 
 
-## Głowa jest osobnym węzłem i obraca się w stronę błysku flaku.
+## Figury mają szkielet, a kość głowy obraca się w stronę błysku flaku.
 func test_head_turns_toward_flak() -> void:
 	var f: CrewFigures = _aircraft.crew_figures
-	var fig: Node3D = f.figures[&"radio"]
-	var head: Node3D = fig.find_child("Head", true, false) as Node3D
-	assert_object(head).is_not_null()
-	assert_object(head.find_child("Glowa", true, false)).is_not_null()
-	var b0: Basis = head.basis
+	var life: CrewFigures.Life = f._life[&"radio"]
+	assert_object(life.skeleton).is_not_null()
+	assert_int(life.skeleton.find_bone("Head")).is_greater_equal(0)
+	var d0: Vector3 = life.face_dir()
 	f._on_blast(_aircraft.fuselage.global_transform * Vector3(80.0, 10.0, 2.0), 1.0, true)
 	for i: int in 90:
 		await get_tree().process_frame
-	assert_float(head.basis.z.angle_to(b0.z)).is_greater(0.2)
+	assert_float(life.face_dir().angle_to(d0)).is_greater(0.2)
 
 
-## Ciało przechyla się przy bocznym przeciążeniu (zakręt bez ślizgu: nie,
-## ślizg/turbulencja: tak).
+## Tułów przechyla się przy bocznym przeciążeniu (zakręt bez ślizgu: nie,
+## ślizg/turbulencja: tak). Nawigator siedzi: przechyla się kość Spine,
+## a nogi (Body) zostają.
 func test_body_leans_with_side_g() -> void:
 	var s: RigidState = _aircraft.fm.state
 	s.orientation = Quaternion.IDENTITY
 	s.angular_velocity = Vector3.ZERO
 	s.angular_accel = Vector3.ZERO
 	s.accel_body = Vector3(-4.0, 0.0, 0.0)
-	var body: Node3D = (_aircraft.crew_figures.figures[&"navigator"] as Node3D).get_node("Body") as Node3D
+	var life: CrewFigures.Life = _aircraft.crew_figures._life[&"navigator"]
 	for i: int in 60:
 		await get_tree().process_frame
-	assert_float(body.basis.y.angle_to(Vector3.UP)).is_greater(0.05)
+	assert_float(life.torso_up().angle_to(Vector3.UP)).is_greater(0.05)
+	assert_float(life.body.basis.y.angle_to(Vector3.UP)).is_less(0.001)
 
 
 ## Strzelec AI (jest gracz) porusza karabinem, a figura idzie za lufą.

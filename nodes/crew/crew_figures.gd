@@ -1,5 +1,6 @@
-## Postacie załogi (paczka użytkownika B17F_R79_Zaloga): dziesięć figur
-## w ustalonych pozach (bez szkieletu i animacji) na stanowiskach
+## Postacie załogi (paczka użytkownika B17F_R83, folder Rigi; ta sama
+## geometria co R79): dziesięć figur ze szkieletem FK (18 kości, poza
+## stanowiska jako spoczynek szkieletu) na stanowiskach
 ## obsadzonych przez załogę AI. Figura stoi na stanowisku, dopóki nie
 ## zajmie go gracz: kiedy gracz siada (F), figura znika, a stanowisko
 ## wiąże stery albo broń jak dotąd. Po wstaniu figura wraca.
@@ -23,10 +24,11 @@
 ## Figury nie mają kolizji (gracz przechodzi przez nie): figura chowa się,
 ## gdy gracz stanie w jej obrysie, żeby kamera nie była w środku postaci.
 ##
-## Ruch bez szkieletu (CrewFigures.Life): głowa (hełm, gogle, maska) jest
-## osobnym węzłem obracanym na karku: rozgląda się, zerka na przyrządy
+## Ruch (CrewFigures.Life): kości Neck i Head (spojrzenie, tułów Spine
+## skręca się trochę za wzrokiem): postać rozgląda się, zerka na przyrządy
 ## i drugiego pilota, odwraca się do gracza, który podejdzie, i do błysków
-## flaku. Ciało (węzeł "Body") przechyla się na sprężynie z przeciążeniem
+## flaku. Ciało (stojący: węzeł "Body" wokół stóp, siedzący: kość Spine,
+## nogi zostają) przechyla się na sprężynie z przeciążeniem
 ## z FDM (zakręt, przechył, turbulencja), drga od wstrząsów (FxWorld.shake)
 ## i lekko oddycha. Strzelcy AI przeszukują niebo swoim karabinem albo
 ## wieżyczką i odwracają się razem z bronią; po wybuchu flaku kierują ją
@@ -40,28 +42,28 @@ const DIR: String = "res://assets/models/b17g/crew/"
 ## Stanowiska bez figury (nos, policzek, .30 radia) obsadzają w tej
 ## samej chwili bombardier, nawigator i radiooperator.
 const FIGURES: Dictionary = {
-	&"pilot": {"file": "r79_pilot.glb"},
-	&"copilot": {"file": "r79_drugi_pilot.glb"},
-	&"navigator": {"file": "r79_nawigator.glb"},
-	&"bombardier": {"file": "r79_bombardier.glb", "on_floor": true, "fit": true},
-	&"radio": {"file": "r79_radiotelegrafista.glb"},
-	&"top_turret": {"file": "r79_mechanik.glb", "turret": &"TopTurret"},
+	&"pilot": {"file": "r83_pilot.glb"},
+	&"copilot": {"file": "r83_drugi_pilot.glb"},
+	&"navigator": {"file": "r83_nawigator.glb"},
+	&"bombardier": {"file": "r83_bombardier.glb", "on_floor": true, "fit": true},
+	&"radio": {"file": "r83_radiotelegrafista.glb"},
+	&"top_turret": {"file": "r83_mechanik.glb", "turret": &"TopTurret"},
 	# Kula: zwinięta postać odchylona o 20° do tyłu i wpisana w kulę
 	# (fit_center: środek najmniejszej kuli obejmującej figurę po odchyleniu,
 	# w jej układzie; promień 0.59 m). Wnętrze kuli Sperry ma ok. 0.49 m
 	# promienia, więc figura jest tu w skali 0.82 (HIST-TODO: strzelcy kuli
 	# byli najniżsi w załodze, ale 1:1 postać wystaje przez poszycie).
 	# Obraca się z kulą w obu osiach.
-	&"ball_turret": {"file": "r79_strzelec_dolny.glb", "turret": &"BallTurret", "tilt_deg": -20.0,
+	&"ball_turret": {"file": "r83_strzelec_dolny.glb", "turret": &"BallTurret", "tilt_deg": -20.0,
 			"fit_center": Vector3(0.0, 0.794, 0.063), "scale": 0.82},
-	&"waist_left": {"file": "r79_strzelec_lewa_burta.glb", "on_floor": true, "fit": true},
-	&"waist_right": {"file": "r79_strzelec_prawa_burta.glb", "on_floor": true, "fit": true},
+	&"waist_left": {"file": "r83_strzelec_lewa_burta.glb", "on_floor": true, "fit": true},
+	&"waist_right": {"file": "r83_strzelec_prawa_burta.glb", "on_floor": true, "fit": true},
 	# Ogon (komora R80): oko przy celowniku (gun_eyes, 0.5 m nad
 	# klęcznikami), a klęcząca postać ma 1.17 m od kolan do oka, więc nie
 	# klęczy na poduszkach: kolana i stopy schodzą pod pomost, w stożku
 	# ogona (z zewnątrz ich nie widać). Na klęcznikach głowa przebija dach
 	# kabiny ogonowej.
-	&"tail": {"file": "r79_strzelec_ogonowy.glb"},
+	&"tail": {"file": "r83_strzelec_ogonowy.glb"},
 }
 ## Gracz bliżej niż to (w poziomie) od oka figury: figura schowana.
 const HIDE_RADIUS: float = 0.42
@@ -317,11 +319,15 @@ func _on_blast(global_pos: Vector3, strength: float, visible_flash: bool) -> voi
 
 
 ## Ruch jednej figury. Węzły: fig (położenie na stanowisku) -> Body
-## (przechył na sprężynie wokół miednicy albo stóp) -> Head (kark).
+## (przechył stojących na sprężynie wokół stóp) -> szkielet R83 (kości
+## Neck/Head: spojrzenie, Spine: przechył siedzących, skręt tułowia za
+## wzrokiem i oddech). Figura bez szkieletu (stare R79): głowa jako osobny
+## węzeł Head z siatkami głowy, przechył całego Body.
 class Life:
 	extends RefCounted
 
 	## Części głowy (obracają się na karku); wąż tlenowy zostaje na ciele.
+	## Tylko dla figur bez szkieletu.
 	const HEAD_PARTS: PackedStringArray = ["Glowa", "Nos", "Pilotka", "Szwy_pilotki", "Muszle_sluchawek",
 			"Sluchawki", "Ramki_gogli", "Obwodki", "Szkla", "Pasek_gogli", "Uprzaz_maski", "Mostek_gogli",
 			"Maska_tlenowa", "Gniazdo_weza"]
@@ -334,12 +340,25 @@ class Life:
 	const LEAN_MAX: float = 0.22
 	## Ile g bocznego daje przechyłu [rad na 1 g].
 	const LEAN_PER_G: float = 0.35
+	## Szkielet: podział spojrzenia między tułów, kark i głowę (suma 1).
+	const LOOK_SPINE: float = 0.2
+	const LOOK_NECK: float = 0.3
+	const LOOK_HEAD: float = 0.5
 
 	var fig: Node3D
 	var station: StringName
 	var weapon: CrewWeapon
 	var body: Node3D
+	## Bez szkieletu: węzeł z siatkami głowy. Ze szkieletem: znacznik karku
+	## (pusty węzeł w położeniu kości Head) do kierowania wzroku.
 	var head: Node3D
+	var skeleton: Skeleton3D
+	var _bone_head: int = -1
+	var _bone_neck: int = -1
+	var _bone_spine: int = -1
+	## Siedzący (kula, piloci, stoliki): przechył samego tułowia (Spine),
+	## nogi zostają na miejscu; stojący: całe ciało wokół stóp.
+	var _seated: bool = false
 	var _pivot: Vector3
 	var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	var _pilot: bool
@@ -370,25 +389,70 @@ class Life:
 		_breath_phase = _rng.randf() * TAU
 		_scan_phase = _rng.randf() * TAU
 		_next_glance = _rng.randf_range(0.5, 3.0)
+		var top: float = float(fig.get_meta(&"top", 1.7))
+		_seated = top < 1.5
 		body = Node3D.new()
 		body.name = "Body"
 		var parts: Array[Node] = fig.get_children()
 		fig.add_child(body)
 		for n: Node in parts:
 			n.reparent(body, false)
+		var found: Array[Node] = fig.find_children("*", "Skeleton3D", true, false)
+		if not found.is_empty():
+			skeleton = found[0] as Skeleton3D
+		head = Node3D.new()
+		head.name = "Head"
+		body.add_child(head)
+		if skeleton != null:
+			_bone_head = skeleton.find_bone("Head")
+			_bone_neck = skeleton.find_bone("Neck")
+			_bone_spine = skeleton.find_bone("Spine")
+		if _bone_head >= 0:
+			# Znacznik karku w układzie Body (szkielet w spoczynku = poza stanowiska).
+			var rest: Transform3D = _skeleton_in_body() * skeleton.get_bone_global_rest(_bone_head)
+			head.position = rest.origin
+			_pivot = Vector3.ZERO
+			return
+		skeleton = null
 		# Kark: pod tyłem czaszki, na dole siatki głowy.
 		var g: MeshInstance3D = fig.find_child("Glowa", true, false) as MeshInstance3D
 		var box: AABB = CrewFigures._local_box(fig, g) if g != null else AABB(Vector3(-0.1, 1.1, -0.1), Vector3(0.2, 0.2, 0.2))
-		head = Node3D.new()
-		head.name = "Head"
 		head.position = Vector3(box.get_center().x, box.position.y + 0.03, box.get_center().z - 0.03)
-		body.add_child(head)
 		for nm: String in HEAD_PARTS:
 			for mi: Node in body.find_children(nm, "MeshInstance3D", true, false):
 				mi.reparent(head, true)
 		# Przechył ciała: siedzący wokół miednicy, stojący i klęczący wokół stóp.
-		var top: float = float(fig.get_meta(&"top", 1.7))
-		_pivot = Vector3(0.0, 0.45 if top < 1.5 else 0.0, 0.0)
+		_pivot = Vector3(0.0, 0.45 if _seated else 0.0, 0.0)
+
+	func _skeleton_in_body() -> Transform3D:
+		var t: Transform3D = Transform3D.IDENTITY
+		var n: Node = skeleton
+		while n != null and n != body:
+			t = (n as Node3D).transform * t
+			n = n.get_parent()
+		return t
+
+	## Obrót kości względem jej spoczynku (spoczynek = poza ze stanowiska).
+	func _pose_bone(bone: int, rot: Basis) -> void:
+		if bone < 0:
+			return
+		var rest: Basis = skeleton.get_bone_rest(bone).basis
+		skeleton.set_bone_pose_rotation(bone, (rest * rot).get_rotation_quaternion())
+
+	## Kierunek twarzy (+Z figury) głowy w układzie figury: do testów i FX.
+	func face_dir() -> Vector3:
+		if skeleton != null:
+			var g: Transform3D = body.transform * _skeleton_in_body() * skeleton.get_bone_global_pose(_bone_head)
+			return g.basis.z.normalized()
+		return (body.transform.basis * head.basis.z).normalized()
+
+	## Kierunek "w górę" tułowia w układzie figury (przechył).
+	func torso_up() -> Vector3:
+		if skeleton != null and _bone_spine >= 0:
+			var g: Transform3D = body.transform * _skeleton_in_body() * skeleton.get_bone_global_pose(_bone_spine)
+			var r: Transform3D = _skeleton_in_body() * skeleton.get_bone_global_rest(_bone_spine)
+			return (g.basis * (r.basis.inverse() * Vector3.UP)).normalized()
+		return body.basis.y.normalized()
 
 	func update(dt: float, t: float, to_air: Transform3D, g_eff: Vector3, player_eye: Vector3, gun_ai: bool) -> void:
 		if weapon != null and gun_ai:
@@ -423,7 +487,12 @@ class Life:
 		# Szybki obrót oczu i głowy (sakkada), potem dociąganie.
 		_look = _look.lerp(target, 1.0 - exp(-9.0 * dt))
 		var breath: float = 0.012 * sin(t * 1.4 + _breath_phase)
-		head.basis = Basis(Vector3.UP, _look.x) * Basis(Vector3.RIGHT, -(_look.y + breath))
+		if skeleton == null:
+			head.basis = Basis(Vector3.UP, _look.x) * Basis(Vector3.RIGHT, -(_look.y + breath))
+			return
+		# Spojrzenie rozłożone na kark i głowę; tułów dokłada skręt (w _update_body).
+		_pose_bone(_bone_neck, Basis(Vector3.UP, _look.x * LOOK_NECK) * Basis(Vector3.RIGHT, -_look.y * LOOK_NECK))
+		_pose_bone(_bone_head, Basis(Vector3.UP, _look.x * LOOK_HEAD) * Basis(Vector3.RIGHT, -(_look.y + breath) * LOOK_HEAD))
 
 	## Kąty (yaw, pitch) kierunku w układzie figury (twarz +Z).
 	static func _angles(d: Vector3) -> Vector2:
@@ -478,7 +547,17 @@ class Life:
 		_lean = _lean.limit_length(LEAN_MAX * 1.5)
 		var up: Vector3 = Vector3(_lean.x, 1.0, _lean.y).normalized()
 		var rot: Basis = Basis(Quaternion(Vector3.UP, up))
-		body.transform = Transform3D(rot, _pivot - rot * _pivot)
+		if skeleton == null:
+			body.transform = Transform3D(rot, _pivot - rot * _pivot)
+			return
+		# Tułów: skręt za wzrokiem, oddech (klatka), u siedzących cały przechył.
+		var breath: float = 0.015 * sin(t * 1.4 + _breath_phase)
+		var turn: Basis = Basis(Vector3.UP, _look.x * LOOK_SPINE) * Basis(Vector3.RIGHT, -(_look.y * LOOK_SPINE + breath))
+		if _seated:
+			_pose_bone(_bone_spine, rot * turn)
+		else:
+			body.transform = Transform3D(rot, _pivot - rot * _pivot)
+			_pose_bone(_bone_spine, turn)
 
 	# Broń ---------------------------------------------------------------
 

@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://deu1d2kd58t3b"
-path="res://.godot/imported/r79_strzelec_lewa_burta.glb-55a5f434cbcad132e6fcf7c7f617b533.scn"
+uid="uid://cibrppgre627i"
+path="res://.godot/imported/r83_strzelec_lewa_burta.glb-11d702c14c0e34104851be1a6ad9fb71.scn"
 
 [deps]
 
-source_file="res://assets/models/b17g/crew/r79_strzelec_lewa_burta.glb"
-dest_files=["res://.godot/imported/r79_strzelec_lewa_burta.glb-55a5f434cbcad132e6fcf7c7f617b533.scn"]
+source_file="res://assets/models/b17g/crew/r83_strzelec_lewa_burta.glb"
+dest_files=["res://.godot/imported/r83_strzelec_lewa_burta.glb-11d702c14c0e34104851be1a6ad9fb71.scn"]
 
 [params]
 
@@ -30,7 +30,7 @@ meshes/light_baking=1
 meshes/lightmap_texel_size=0.2
 meshes/force_disable_compression=true
 skins/use_named_skins=true
-animation/import=true
+animation/import=false
 animation/fps=30
 animation/trimming=false
 animation/remove_immutable_tracks=true

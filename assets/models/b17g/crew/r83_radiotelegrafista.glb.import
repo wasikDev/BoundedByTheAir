@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://b4jxxp6jetdmi"
-path="res://.godot/imported/r79_mechanik.glb-b1e497ac42534ea472d543fc01296fc9.scn"
+uid="uid://dh5iwt4lodf14"
+path="res://.godot/imported/r83_radiotelegrafista.glb-d99311ed4af0353efb689a5c2603ae51.scn"
 
 [deps]
 
-source_file="res://assets/models/b17g/crew/r79_mechanik.glb"
-dest_files=["res://.godot/imported/r79_mechanik.glb-b1e497ac42534ea472d543fc01296fc9.scn"]
+source_file="res://assets/models/b17g/crew/r83_radiotelegrafista.glb"
+dest_files=["res://.godot/imported/r83_radiotelegrafista.glb-d99311ed4af0353efb689a5c2603ae51.scn"]
 
 [params]
 
@@ -30,7 +30,7 @@ meshes/light_baking=1
 meshes/lightmap_texel_size=0.2
 meshes/force_disable_compression=true
 skins/use_named_skins=true
-animation/import=true
+animation/import=false
 animation/fps=30
 animation/trimming=false
 animation/remove_immutable_tracks=true

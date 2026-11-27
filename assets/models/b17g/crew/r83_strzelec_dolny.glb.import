@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://bbwvgyg5xi4k8"
-path="res://.godot/imported/r79_radiotelegrafista.glb-6e7739b5e0568ecb599d93f0c8f41a1c.scn"
+uid="uid://owy1f38lerkv"
+path="res://.godot/imported/r83_strzelec_dolny.glb-8435794b740af90d63f5369249b6b388.scn"
 
 [deps]
 
-source_file="res://assets/models/b17g/crew/r79_radiotelegrafista.glb"
-dest_files=["res://.godot/imported/r79_radiotelegrafista.glb-6e7739b5e0568ecb599d93f0c8f41a1c.scn"]
+source_file="res://assets/models/b17g/crew/r83_strzelec_dolny.glb"
+dest_files=["res://.godot/imported/r83_strzelec_dolny.glb-8435794b740af90d63f5369249b6b388.scn"]
 
 [params]
 
@@ -30,7 +30,7 @@ meshes/light_baking=1
 meshes/lightmap_texel_size=0.2
 meshes/force_disable_compression=true
 skins/use_named_skins=true
-animation/import=true
+animation/import=false
 animation/fps=30
 animation/trimming=false
 animation/remove_immutable_tracks=true

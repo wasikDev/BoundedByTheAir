@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://cqb2hhqb0lq03"
-path="res://.godot/imported/r79_bombardier.glb-6773822e9d145be0f879628be597fa7c.scn"
+uid="uid://subdkbfgdemn"
+path="res://.godot/imported/r83_nawigator.glb-4bafb590e6ff9f3119feb93f2a84cf0c.scn"
 
 [deps]
 
-source_file="res://assets/models/b17g/crew/r79_bombardier.glb"
-dest_files=["res://.godot/imported/r79_bombardier.glb-6773822e9d145be0f879628be597fa7c.scn"]
+source_file="res://assets/models/b17g/crew/r83_nawigator.glb"
+dest_files=["res://.godot/imported/r83_nawigator.glb-4bafb590e6ff9f3119feb93f2a84cf0c.scn"]
 
 [params]
 
@@ -30,7 +30,7 @@ meshes/light_baking=1
 meshes/lightmap_texel_size=0.2
 meshes/force_disable_compression=true
 skins/use_named_skins=true
-animation/import=true
+animation/import=false
 animation/fps=30
 animation/trimming=false
 animation/remove_immutable_tracks=true
