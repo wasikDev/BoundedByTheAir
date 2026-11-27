@@ -1244,6 +1244,19 @@ def external_entries() -> dict:
                     length = w.getnframes() / w.getframerate()
                 rel = os.path.relpath(os.path.join(root, fn), ROOT).replace(os.sep, "/")
                 out[ident] = {"path": "res://" + rel, "loop": loop, "length": round(length, 4)}
+    # Paczka 3 (gpt_r83): strzały pocięte z serii przez tools/slice_bursts.py,
+    # gotowe nazwy "<id>_<N>.ogg" -> "ext_<id>_<N>".
+    import subprocess
+    r83 = os.path.join(OUT, "gpt_r83")
+    if os.path.isdir(r83):
+        for fn in sorted(os.listdir(r83)):
+            if not fn.endswith(".ogg"):
+                continue
+            path = os.path.join(r83, fn)
+            dur = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
+                                 capture_output=True, text=True, check=True).stdout.strip()
+            rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
+            out["ext_" + fn[:-4]] = {"path": "res://" + rel, "loop": False, "length": round(float(dur), 4)}
     return out
 
 

@@ -56,6 +56,10 @@ func _ready() -> void:
 	_rng.seed = 1947
 	for k: String in ["near", "far"]:
 		_ext_pairs[k] = mini(AudioBank.variant_ids("ext_flak_%s_ext" % k).size(), AudioBank.variant_ids("ext_flak_%s_cab" % k).size())
+	# Paczka GPT 3: broń myśliwców (MG 131 13 mm, MG 151/20) i przelot.
+	for k: String in ["mg131_near", "mg131_far", "mg151_near", "mg151_far", "flyby_bf109"]:
+		if AudioManifest.SOUNDS.has(StringName("ext_%s_0" % k)):
+			_streams[k] = AudioBank.randomizer("ext_" + k, 1.03, 1.0)
 	if AudioManifest.SOUNDS.has(&"ext_dmg_spall_0"):
 		_streams["spall"] = AudioBank.randomizer("ext_dmg_spall", 1.06, 1.5)
 	if AudioManifest.SOUNDS.has(&"ext_dmg_loose_0"):
@@ -129,6 +133,31 @@ func on_explosion(global_pos: Vector3, kind: StringName, scale: float) -> void:
 		var rattle: float = clampf(1.0 - d / (FRAGMENT_RADIUS_M * s), 0.2, 1.0)
 		_pending.append([d / FRAGMENT_SPEED_MS, to_local(_listener().lerp(global_pos, 0.02)),
 				"spall" if _streams.has("spall") else "shrapnel", rattle, AudioBuses.CABIN])
+
+
+## Pojedynczy strzał broni myśliwca (wołany co pocisk, jak GunFx.shot):
+## `kind` = &"mg131" albo &"mg151". Bliski wariant do 250 m, dalej daleki;
+## dochodzi z opóźnieniem dźwięku. Na razie bez myśliwców w grze (wątek Fw 190).
+func gunfire(global_pos: Vector3, kind: StringName) -> void:
+	var d: float = _listener().distance_to(global_pos)
+	var near: bool = d < 250.0
+	var prefix: String = "%s_%s" % [kind, "near" if near else "far"]
+	if not _streams.has(prefix):
+		return
+	var gain: float = clampf((60.0 if near else 400.0) / maxf(d, 1.0), 0.0, 1.4)
+	if gain < 0.01:
+		return
+	var c: float = ISA.speed_of_sound(aircraft.fm.state.altitude()) if aircraft != null else 340.0
+	var inside: bool = _listener_inside()
+	_pending.append([d / c, to_local(global_pos), prefix, gain, AudioBuses.INTERIOR if inside else AudioBuses.EXTERIOR])
+
+
+## Przelot myśliwca obok (nagranie z panoramą, ~7 s, najgłośniej w połowie):
+## wołać ~3,5 s przed największym zbliżeniem.
+func flyby(global_pos: Vector3, gain: float = 1.0) -> void:
+	if not _streams.has("flyby_bf109"):
+		return
+	_play(to_local(global_pos), "flyby_bf109", gain, AudioBuses.INTERIOR if _listener_inside() else AudioBuses.EXTERIOR)
 
 
 func _process(dt: float) -> void:

@@ -63,6 +63,26 @@ powstania co paczka 1; opis w `gpt_b17f_02/README.md`). Klucze
 | kaszel | 70% wypadnięć zapłonu (reszta: własne strzały w kolektorze) |
 | zgasniecie | zgaśnięcie w locie powyżej 400 obr/min (zamiast strzału) |
 
+### Paczka 3: `assets/audio/gpt_r83` (2026-11-27)
+
+Część audio z `B17F_R83_Zaloga_Audio_Fw190.zip` (21 WAV, 24 bit stereo,
+syntetyczne, od użytkownika z ChatGPT). Strzały są w paczce seriami
+(~0,6–1 s), a gra gra dźwięk co pocisk, więc `tools/slice_bursts.py`
+tnie serie na pojedyncze strzały (od początku jednego do początku
+następnego, 12 na wariant, mono ogg, poziomy jak w paczce) i zapisuje
+ostatni strzał z wybrzmieniem jako ogon (`*_tail_N`). Surowych serii nie
+trzymamy w repozytorium.
+
+| Z paczki | Gdzie |
+|---|---|
+| B17_50 kabina blisko / daleko | strzały .50 w kadłubie; „daleko”, gdy broń > 5 m od kamery (np. ogon słyszany z kokpitu) |
+| B17_50 zew blisko / daleko | strzały .50 z zewnątrz blisko / dalej niż 150 m |
+| ogony serii | po puszczeniu spustu (`CombatAudio._update_feed`) |
+| .30 w radiu | ta sama .50, wyżej (×1,22) i ciszej (−5 dB) |
+| Luska_metal | łuski o metal (zamiast `brass`) |
+| Bf109 13 mm / 20 mm blisko, daleko | `WorldAudio.gunfire(pos, &"mg131"/&"mg151")`, co pocisk, z opóźnieniem dźwięku (do podpięcia z myśliwcami) |
+| Przelot_Bf109 | `WorldAudio.flyby(pos)` (do podpięcia z myśliwcami) |
+
 Pętle WAV mają znacznik `smpl`; gdy import go pominie, `AudioBank`
 ustawia `LOOP_FORWARD` w kodzie.
 

@@ -22,7 +22,18 @@ var owner_audio: AircraftAudio
 ## Kadłub ma ~1,2 m promienia: trafienie dalej od osi to skrzydło/usterzenie.
 const FUSELAGE_HALF_WIDTH_M: float = 1.4
 
-## [broń, odtwarzacz strzałów, odtwarzacz łusek, taśma, poprzedni spust]
+## Strzały z paczki GPT 3: klucz przestrzeni -> prefiks wariantów.
+const GUN_EXT: Dictionary = {
+	"m2_int": "ext_m2_cab_near", "m2_int_far": "ext_m2_cab_far",
+	"m2_ext": "ext_m2_ext_near", "m2_far": "ext_m2_ext_far",
+}
+## W kadłubie: dalej od słuchacza niż tyle [m] = wersja "kabina daleko".
+const CABIN_FAR_M: float = 5.0
+
+var _ext_guns: bool = false
+var _space_check: float = 0.0
+## [broń, odtwarzacz strzałów, odtwarzacz łusek, taśma, poprzedni spust,
+##  odtwarzacz ogona serii, czy strzelała, klucz bieżącej przestrzeni]
 var _guns: Array = []
 ## [wieżyczka, pętla silnika, poprzedni yaw, poprzedni pitch,
 ##  odtwarzacz rozruchu/hamowania, id paczki ("" = własny turret_motor), czy pracuje, czas postoju]
@@ -43,7 +54,15 @@ func setup(p_aircraft: AircraftNode, p_owner: AircraftAudio) -> void:
 	_rng.seed = 1944
 	for prefix: String in ["m2_int", "m2_ext", "m2_far", "m1919_int"]:
 		_streams[prefix] = AudioBank.randomizer(prefix, 1.04, 1.2)
-	_streams["brass"] = AudioBank.randomizer("brass", 1.1, 4.0)
+	_streams["m2_int_far"] = _streams["m2_int"]
+	_streams["brass"] = AudioBank.randomizer(AudioBank.pick("brass_metal", "brass"), 1.1, 4.0)
+	# Paczka GPT 3 (gpt_r83): pojedyncze strzały pocięte z serii .50
+	# (tools/slice_bursts.py) w czterech perspektywach i ogony serii.
+	_ext_guns = AudioManifest.SOUNDS.has(&"ext_m2_cab_near_0")
+	if _ext_guns:
+		for k: String in GUN_EXT:
+			_streams[k] = AudioBank.randomizer(String(GUN_EXT[k]), 1.025, 1.0)
+			_streams[k + "_tail"] = AudioBank.randomizer(String(GUN_EXT[k]) + "_tail", 1.02, 0.5)
 	for prefix: String in ["hit_light", "hit", "hit_heavy", "ricochet", "bullet_crack", "dry_fire"]:
 		_streams[prefix] = AudioBank.randomizer(prefix, 1.08, 2.0)
 	# Paczka GPT 2: lekkie i ciężkie trafienie z paczki, do tego rozdarcie
@@ -64,7 +83,9 @@ func setup(p_aircraft: AircraftNode, p_owner: AircraftAudio) -> void:
 		brass.max_polyphony = 6
 		var belt: AudioStreamPlayer3D = AudioBank.player3d(at, &"belt_rattle", AudioBuses.CABIN, 1.2, Vector3(0.0, -0.2, 0.7), 0.0)
 		belt.volume_db = SILENT_DB
-		_guns.append([w, shots, brass, belt, false])
+		var tail: AudioStreamPlayer3D = AudioBank.player3d(at, _streams["m2_int"] as AudioStream, AudioBuses.CABIN, 6.0, Vector3.ZERO, 10.0)
+		tail.name = "BurstTail"
+		_guns.append([w, shots, brass, belt, false, tail, false, "m2_int"])
 		for g: GunFx in w.gun_fx:
 			g.shot.connect(_on_shot.bind(_guns.size() - 1))
 		var t: PoweredTurret = w as PoweredTurret
@@ -89,10 +110,17 @@ func setup(p_aircraft: AircraftNode, p_owner: AircraftAudio) -> void:
 
 func update(dt: float) -> void:
 	var space: int = _listener_space()
+	_space_check -= dt
 	if space != _space:
 		_space = space
 		for e: Array in _guns:
 			_apply_gun_space(e)
+	elif space == 0 and _ext_guns and _space_check <= 0.0:
+		# Zmiana strumienia zatrzymuje odtwarzanie: tylko gdy klucz się zmienił.
+		_space_check = 0.25
+		for e: Array in _guns:
+			if _gun_key(e) != String(e[7]):
+				_apply_gun_space(e)
 	for t: Array in _turrets:
 		_update_turret(t, dt)
 	for e: Array in _guns:
@@ -110,6 +138,10 @@ func _update_feed(e: Array) -> void:
 			firing = true
 		elif g.trigger:
 			empty = true
+	# Koniec serii: wybrzmienie ostatniego strzału (echo, opadające ciśnienie).
+	if _ext_guns and bool(e[6]) and not firing:
+		(e[5] as AudioStreamPlayer3D).play()
+	e[6] = firing
 	var belt: AudioStreamPlayer3D = e[3] as AudioStreamPlayer3D
 	if firing and _space == 0:
 		belt.volume_db = -4.0
@@ -137,6 +169,23 @@ func _listener_space() -> int:
 func _apply_gun_space(e: Array) -> void:
 	var w: CrewWeapon = e[0] as CrewWeapon
 	var p: AudioStreamPlayer3D = e[1] as AudioStreamPlayer3D
+	var key: String = _gun_key(e)
+	e[7] = key
+	if _ext_guns:
+		# Paczka: perspektywa i odległość są w nagraniu; .30 (radio) jako
+		# wyższa i cichsza .50.
+		p.stream = _streams[key] as AudioStream
+		p.bus = AudioBuses.CABIN if _space == 0 else AudioBuses.EXTERIOR
+		p.unit_size = [8.0, 14.0, 40.0][_space]
+		p.pitch_scale = 1.22 if w.caliber_30 else 1.0
+		p.volume_db = [3.0, 0.0, 0.0][_space] - (5.0 if w.caliber_30 else 0.0)
+		var t: AudioStreamPlayer3D = e[5] as AudioStreamPlayer3D
+		t.stream = _streams[key + "_tail"] as AudioStream
+		t.bus = p.bus
+		t.unit_size = p.unit_size
+		t.pitch_scale = p.pitch_scale
+		t.volume_db = p.volume_db
+		return
 	p.pitch_scale = 1.0
 	p.volume_db = 0.0
 	match _space:
@@ -156,6 +205,19 @@ func _apply_gun_space(e: Array) -> void:
 			p.stream = _streams["m2_far"] as AudioStream
 			p.bus = AudioBuses.EXTERIOR
 			p.unit_size = 40.0
+
+
+## Klucz strumienia strzałów dla przestrzeni słuchacza (i odległości w kadłubie).
+func _gun_key(e: Array) -> String:
+	match _space:
+		0:
+			var cam: Camera3D = get_viewport().get_camera_3d() if is_inside_tree() else null
+			if cam != null and (e[1] as Node3D).is_inside_tree() and cam.global_position.distance_to((e[1] as Node3D).global_position) > CABIN_FAR_M:
+				return "m2_int_far"
+			return "m2_int"
+		1:
+			return "m2_ext"
+	return "m2_far"
 
 
 func _on_shot(_pos: Vector3, _vel: Vector3, _tracer: bool, gun_index: int) -> void:

@@ -336,3 +336,37 @@ func test_sick_engine_states_crossfade() -> void:
 	e.engine_health = 1.0
 	_run(1.0)
 	assert_float(ea.sick_weight("dying")).is_less(0.05)
+
+
+func test_pack_gun_shots_by_perspective_and_burst_tail() -> void:
+	var c: CombatAudio = _aircraft.audio.combat
+	var w: CrewWeapon = _aircraft.guns[0]
+	var g: GunFx = w.gun_fx[0]
+	var p: AudioStreamPlayer3D = c.gun_player(0)
+	assert_int(AudioBank.variant_ids("ext_m2_cab_near").size()).is_equal(12)
+	_aircraft.view_local = Vector3(0.0, 0.5, 4.0)
+	_run(DT)
+	assert_object(p.stream).is_same(c._streams[String(c._guns[0][7])])
+	assert_str(String(c._guns[0][7])).starts_with("m2_int")
+	_aircraft.view_local = Vector3(NAN, NAN, NAN)
+	_run(DT)
+	assert_object(p.stream).is_same(c._streams["m2_ext"])
+	# Seria i puszczenie spustu: ogon ostatniego strzału.
+	g.trigger = true
+	w.trigger = true
+	_run(0.3)
+	var tail: AudioStreamPlayer3D = c._guns[0][5]
+	assert_bool(tail.playing).is_false()
+	g.trigger = false
+	w.trigger = false
+	_run(DT * 2)
+	assert_bool(tail.playing).is_true()
+
+
+func test_fighter_gunfire_delayed_by_distance() -> void:
+	var wa: WorldAudio = _aircraft.audio.world
+	wa.gunfire(_aircraft.global_position + Vector3(0.0, 0.0, 150.0), &"mg151")
+	wa.gunfire(_aircraft.global_position + Vector3(0.0, 0.0, 600.0), &"mg131")
+	assert_int(wa.pending_count()).is_equal(2)
+	var kinds: Array = wa._pending.map(func(p: Array) -> String: return String(p[2]))
+	assert_array(kinds).contains_exactly(["mg151_near", "mg131_far"])
