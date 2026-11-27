@@ -527,7 +527,8 @@ def floor_at(z):
 
 
 def floor_tail(z):
-    return WAIST_Y - 0.05 + (-0.09 - WAIST_Y + 0.05) * (z - WAIST_REAR) / (14.57 - WAIST_REAR)
+    # Do pomostu stanowiska ogonowego (R83: y -0.233, wcześniej -0.09).
+    return WAIST_Y - 0.05 + (-0.233 - WAIST_Y + 0.05) * (z - WAIST_REAR) / (14.57 - WAIST_REAR)
 
 
 REGULATORS = []

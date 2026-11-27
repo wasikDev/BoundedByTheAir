@@ -23,6 +23,7 @@ Zmienia tylko JSON pliku glTF (siatki, materiały i tekstury bez zmian):
 Użycie (po rozpakowaniu paczki do KATALOG):
   python3 tools/import_r76_exterior.py KATALOG assets/models/b17g/exterior
   python3 tools/import_r76_exterior.py --tail NOWE_USTERZENIE.glb assets/models/b17g/exterior
+  python3 tools/import_r76_exterior.py --tail-full B17F_R83.glb assets/models/b17g/exterior
 Wymaga: pip install trimesh numpy
 """
 import json
@@ -40,7 +41,10 @@ TAIL_OUT = "b17f_tail_r76.glb"
 TAIL_PREFIX = "Statecznik"
 # Części ruchome zapisane w grupie stałej (R78: poszycie steru kierunku leży
 # w Statecznik_pionowy, a grupa steru jest pusta): przepinane do grupy steru.
-MOVE_TO_GROUP = {"Ster_kierunku": "Statecznik_pionowy__Ster_kierunku"}
+# R83: ster kierunku pod własnym węzłem zawiasu "Zawias_kierunku" w grupie
+# statecznika (z animacją modelu): cały węzeł idzie do grupy steru.
+MOVE_TO_GROUP = {"Ster_kierunku": "Statecznik_pionowy__Ster_kierunku",
+                 "Zawias_kierunku": "Statecznik_pionowy__Ster_kierunku"}
 
 # Zbiorniki z danych samolotu (tools/gen_m1_data.py, układ samolotu).
 TANKS = {"main_1": (-6.4, 0.4), "main_2": (-3.3, 0.4), "main_3": (3.3, 0.4), "main_4": (6.4, 0.4),
@@ -169,7 +173,23 @@ def add_hinges(j, groups, root_i):
         M[:3, :3] = np.array([x, y, z]).T
         M[:3, 3] = a
         inv = np.linalg.inv(M)
-        nodes[ci]["matrix"] = [float(v) for v in inv.T.flatten()]
+        # Grupa może mieć własne przesunięcie (R83: ster wysokości w punkcie
+        # zawiasu modelu): składane z odwrotnością zawiasu.
+        L = np.eye(4)
+        g = nodes[ci]
+        if "matrix" in g:
+            L = np.array(g["matrix"]).reshape(4, 4).T
+        else:
+            if "rotation" in g:
+                qx, qy, qz, qw = g["rotation"]
+                L[:3, :3] = trimesh.transformations.quaternion_matrix([qw, qx, qy, qz])[:3, :3]
+            if "scale" in g:
+                L[:3, :3] = L[:3, :3] @ np.diag(g["scale"])
+            if "translation" in g:
+                L[:3, 3] = g["translation"]
+        for k in ("translation", "rotation", "scale"):
+            g.pop(k, None)
+        nodes[ci]["matrix"] = [float(v) for v in (inv @ L).T.flatten()]
         nodes.append({"name": "Zawias_%s%s" % (kind, side), "translation": [float(v) for v in a],
                       "rotation": [float(v) for v in q], "children": [ci]})
         root["children"][root["children"].index(ci)] = len(nodes) - 1
@@ -266,7 +286,30 @@ def build(src, dst, keep_tail, fx_fn):
     print("->", dst)
 
 
+def extract_airframe(full, dst):
+    """Z pełnego modelu (R83: B17F_R83.glb) sam węzeł Platowiec_R75 jako
+    jedyny korzeń sceny, bez animacji i szkieletów (figury, podwozie)."""
+    j, rest = read_glb(full)
+    idx = next(i for i, n in enumerate(j["nodes"]) if n.get("name") == "Platowiec_R75")
+    j["scenes"] = [{"nodes": [idx]}]
+    j["scene"] = 0
+    j.pop("animations", None)
+    j.pop("skins", None)
+    for n in j["nodes"]:
+        n.pop("skin", None)
+    write_glb(dst, j, rest)
+
+
 def main(argv):
+    if argv[0] == "--tail-full":
+        # Usterzenie z pełnego modelu (R83): python3 ... --tail-full B17F_R83.glb KATALOG
+        tmp = os.path.join(argv[2], "_tail_src.glb")
+        extract_airframe(argv[1], tmp)
+        try:
+            build(tmp, os.path.join(argv[2], TAIL_OUT), True, tail_fx)
+        finally:
+            os.remove(tmp)
+        return
     if argv[0] == "--tail":
         build(argv[1], os.path.join(argv[2], TAIL_OUT), True, tail_fx)
         return

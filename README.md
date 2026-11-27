@@ -45,8 +45,9 @@ zastępuje proceduralne poszycie, grodzie i bryły z sekcji „Wnętrze wg zdję
   (pokład pilotów, wejście do części burtowej). Do nosa (tunel pod
   pokładem pilotów) i ogona dochodzi się samemu (bez teleportu, patrz
   „Przejścia i stanowiska strzelców”).
-- Część burtowa ma ok. 1,5 m od podłogi do sufitu: postać sama się
-  pochyla pod niskim sufitem (`CrewMember.height`, oko niżej).
+- Część burtowa (od R83) ma ok. 1,83 m od podłogi do sufitu: strzelcy
+  burtowi stoją prosto. Postać nadal sama się pochyla pod niskim sufitem
+  (`CrewMember.height`, oko niżej), np. przy radiu i w przejściu do ogona.
 - Komora bombowa R81 (źródło kadłuba od tej paczki: `B17F_R82.glb` z paczki
   R82, czyli R81 z mniejszym otworem ogona): 3,27 m między grodziami, gródź
   S5 i radio o 0,5 m dalej do tyłu niż w R75. Bomby to 8 atrap 500 lb
@@ -54,6 +55,13 @@ zastępuje proceduralne poszycie, grodzie i bryły z sekcji „Wnętrze wg zdję
   `FuselageModel.take_bombs()` oddaje je do BombBay (zaczepy, zawleczki,
   zrzut). Stojaki, liny i kładka z modelu. Drzwi radia są ok. 0,2 m przed
   ramą kuli Sperry: kolizja obudowy kuli węższa niż rama (przeciskanie się).
+- Kadłub R83 (`B17F_R83.glb` z paczki R83, obecne źródło
+  `tools/import_fuselage.py`): wyższa część burtowa i podniesiony przedział
+  ogonowy (strzelec klęczy, pokład y −0,233, oko 0,65 przy tylnej szybie).
+  Import pomija 3 osadzone figury strzelców (`Stanowisko_Strzelec*`, postacie
+  stawia CrewFigures), podwozie (`Golen_`, `Zastrzal_`, `Wneka_krawedz`),
+  animacje i skóry. Usterzenie R83 (ster wysokości 13,1 m) bierze
+  `tools/import_r76_exterior.py --tail-full B17F_R83.glb KATALOG`.
 
 ### Skrzydła, gondole i usterzenie (model użytkownika, B-17F R76)
 

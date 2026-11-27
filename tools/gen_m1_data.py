@@ -94,7 +94,10 @@ SHELL = [(-7.05, -0.3, 0.38, 0.68), (-6.5, -0.3, 0.64, 0.92), (-6.0, -0.25, 0.86
          (-5.0, -0.12, 1.0, 1.05), (-4.0, -0.15, 1.1, 1.12), (-3.0, 0.03, 1.18, 1.33),
          (-1.0, 0.05, 1.25, 1.35), (2.0, -0.03, 1.24, 1.18), (4.0, -0.02, 1.15, 1.11),
          (6.0, 0.0, 1.08, 1.03), (8.0, 0.07, 0.97, 0.89), (10.0, 0.1, 0.82, 0.73),
-         (12.0, 0.15, 0.66, 0.5), (14.0, 0.25, 0.5, 0.33), (15.4, 0.3, 0.3, 0.25)]
+         (12.0, 0.1, 0.66, 0.55), (13.0, 0.07, 0.6, 0.54), (13.45, 0.08, 0.6, 0.55),
+         # R83: komora strzelca ogonowego wyższa (dach blaszany y ~1.4 od z 13.5)
+         # i pomost niżej (y -0.233); spód poszycia ok. -0.5.
+         (13.55, 0.45, 0.58, 0.94), (14.0, 0.45, 0.58, 0.94), (15.4, 0.3, 0.42, 0.8)]
 SHELL_N = 2.4
 
 # Sufit i burty: z, góra poszycia (od środka, |x| < 0.25), półszerokość
@@ -105,8 +108,12 @@ R75_PROFILE = [
     (-2.25, 1.26, 1.22, 1.10, 0.98), (-1.25, 1.26, 1.24, 1.19, 1.04), (-1.0, 1.39, 1.24, 1.19, 1.05),
     (0.0, 1.32, 1.25, 1.20, 1.05), (1.0, 1.23, 1.24, 1.20, 1.05), (2.0, 1.15, 1.23, 1.19, 1.05),
     (3.0, 1.11, 1.19, 1.17, 1.05), (3.5, 1.10, 1.16, 1.15, 1.03), (4.0, 1.09, 1.14, 1.09, 0.93),
-    (5.0, 1.07, 1.09, 1.04, 0.89), (6.0, 1.04, 1.07, 1.02, 0.86), (7.0, 0.99, 1.00, 0.97, 0.80),
-    (8.0, 0.96, 0.94, 0.92, 0.75), (9.0, 0.91, 0.86, 0.87, 0.68)]
+    (5.0, 1.07, 1.09, 1.04, 0.89), (5.5, 1.06, 1.08, 1.02, 0.85),
+    # R83: dach nad stanowiskami burtowymi podniesiony (ok. 1.83 m nad podłogą).
+    (5.75, 1.10, 1.07, 1.03, 0.88), (6.0, 1.22, 1.06, 1.04, 0.95), (6.25, 1.33, 1.05, 1.04, 0.98),
+    (6.5, 1.35, 1.04, 1.03, 0.98), (7.0, 1.33, 0.99, 0.99, 0.94), (7.5, 1.31, 0.95, 0.96, 0.91),
+    (8.0, 1.30, 0.92, 0.94, 0.89), (8.5, 1.25, 0.89, 0.92, 0.86), (8.75, 1.14, 0.87, 0.90, 0.82),
+    (9.0, 0.98, 0.85, 0.87, 0.72)]
 
 
 def profile(z):
@@ -115,6 +122,10 @@ def profile(z):
         # tuż nad podłogą (tam jest postać na czworakach).
         fy = tail_floor_y(min(z, TAIL_DECK_Z))
         w = shell_half_width_at(z, fy + 0.15)
+        # R83: pomost ogona niżej, a superelipsa przekroju przy dnie jest
+        # węższa niż poszycie (wychodziło przejście 0.3 m): z siatki poszycia,
+        # nie szerzej niż pomost podłogi (0.4) z zapasem.
+        w = max(w, min(skin_half_width(z, fy + 0.15) - 0.08, 0.44))
         return (shell_top(z), w, w, w)
     if z <= R75_PROFILE[0][0]:
         return R75_PROFILE[0][1:]
@@ -147,7 +158,9 @@ WAIST_GUN_L = ((-1.0, 0.133, 7.25), (-0.993, 0.0, -0.122))
 # płytą pancerną (z 14.70-14.76, góra y 0.454) przez tylne okienko w blasze
 # (y 0.40-0.57, z 15.57).
 TAIL_GUNS = ((0.0, -0.062, 15.64), (0.0, 0.0, 1.0))
-TAIL_EYE = (0.0, 0.5, 14.77)
+# R83: wyższa komora i niższy pomost (y -0.233), tylne okienko y 0.51-0.87:
+# oko klęczącego strzelca w dolnej części okienka.
+TAIL_EYE = (0.0, 0.65, 14.77)
 # Nos: gniazdo kulowe w przedniej szybie (Nose_bubble), policzek: gniazdo
 # w lewym oknie nosa (Nose_port_mid). Czop = środek kuli na osi lufy, tam
 # gdzie oś lufy przechodzi przez pleksi (promień z dawnego czopu pod komorą
@@ -165,7 +178,7 @@ RADIO_GUN = ((0.0, 1.1, 2.95), (0.0, 0.45, 1.0))
 # Środek kuli wieżyczki dolnej (R71_Dolna) i kopuły górnej (R71_Gorna).
 BALL_CENTER = (0.0, -1.19, 4.58)
 TAIL_DECK_Z = 14.475  # tu rampa podłogi dochodzi do pomostu
-TAIL_DECK_Y = -0.078  # płyty podestu R80 (y -0.078, z 13.61-14.53)
+TAIL_DECK_Y = -0.233  # płyty podestu R83 (y -0.233, z 13.61-14.53; R80: -0.078)
 WAIST_REAR = 8.8  # dalej do ogona tylko na czworakach (podłoga się wznosi)
 TAIL_END = 15.2
 # Tunel do nosa pod pokładem pilotów (R42_Passage_Floor) i otwór w pokładzie
@@ -426,7 +439,7 @@ def interior_tres():
     # fotelu przodem do pulpitu i nadajnika (do tyłu), bombardier i nawigator
     # w nosie, strzelec ogonowy na siodełku przodem do karabinów.
     st = [(-0.53, 0.185, -2.435), (0.53, 0.185, -2.435), (-0.58, -0.07, 2.67),
-          (0.0, -0.33, -5.42), (-0.4, -0.3, -4.65), (0.0, -0.27, 14.3)]
+          (0.0, -0.33, -5.42), (-0.4, -0.3, -4.65), (0.0, -0.12, 14.3)]
     st_names = ["pilot", "copilot", "radio", "bombardier", "navigator", "tail"]
     st_titles = ["fotel pilota", "fotel drugiego pilota", "radiooperator",
                  "bombardier", "nawigator", "strzelec ogonowy"]

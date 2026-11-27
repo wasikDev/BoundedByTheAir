@@ -123,8 +123,14 @@ func test_negative_g_lifts_crew_to_ceiling() -> void:
 func test_crew_stoops_under_low_ceiling() -> void:
 	_set_g_eff(Vector3(0, -G, 0))
 	await _run(0.5)
+	# R83: nad stanowiskami burtowymi dach podniesiony (1.83 m), stoi się prosto
+	# (najwyżej o kilka cm niżej przy stopniach burt).
+	assert_float(_crew.height).is_greater(CrewMember.HEIGHT - 0.05)
+	# Przed nimi, za kulą, sufit niski (ok. 1.57 m): postać się schyla.
+	_crew.position = Vector3(0.0, 0.3, 5.3)
+	await _run(0.5)
 	assert_bool(_crew.is_on_floor()).is_true()
-	assert_float(_crew.height).is_less(CrewMember.HEIGHT - 0.2)
+	assert_float(_crew.height).is_less(CrewMember.HEIGHT - 0.1)
 	assert_float(_crew.height).is_greater_equal(CrewMember.MIN_HEIGHT)
 	var feet: float = _crew.position.y - 0.5 * _crew.height
 	assert_float(feet).is_equal_approx(-0.5, 0.03)
