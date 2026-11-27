@@ -18,6 +18,8 @@ const FIELDS: Array = [
 	["ambient_occlusion", "Cienie kontaktowe (SSAO)", "bool"],
 	["eye_adaptation", "Adaptacja oka (ekspozycja)", "bool"],
 	["grime", "Brud, olej i zużycie", 1.0],
+	["material_tone", "Matowe, wyblakłe farby (jak R88)", "bool"],
+	["fill_light", "Światło odbite w kabinie", "bool"],
 	["camera_shake", "Drgania kamery", 2.0],
 	["head_inertia", "Bezwładność głowy (przeciążenia)", 2.0],
 	["vignette", "Winieta", 1.0],
@@ -34,11 +36,13 @@ var fog: float = 1.0
 var ambient_occlusion: bool = true
 var eye_adaptation: bool = true
 var grime: float = 1.0
+var material_tone: bool = true
+var fill_light: bool = true
 var camera_shake: float = 1.0
 var head_inertia: float = 1.0
 var vignette: float = 0.6
 var film_grain: float = 0.35
-var chromatic_aberration: float = 0.3
+var chromatic_aberration: float = 0.15
 var motion_blur: float = 0.5
 var frost: float = 1.0
 var newsreel: float = 0.0

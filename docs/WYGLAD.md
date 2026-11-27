@@ -45,3 +45,15 @@ Pliki w `reports/screens/look/*_off.png` i `*_on.png`.
   na brzegach widoku.
 - Teren testowy (siatka z wieżami) psuje wrażenie z wysokości; mapa misji z teksturą
   terenu dałaby najwięcej.
+
+## Klimat sceny R88 („Pochmurny poranek”)
+
+Na wzór `Stanowisko.blend` z paczki R88 (parametry: `screens/r88/R88_parametry_wygladu.md` w plikach projektu):
+niskie (20,6°), ciepłe słońce (1.0, 0.87, 0.71 liniowo) z miękkimi cieniami (8°), niebo fizyczne
+(`PhysicalSkyMaterial`, ciepły horyzont, przyciemnione), poranna mgła przy ziemi zanikająca z wysokością,
+AgX +0,29 EV, cienie w stronę szarozielonej, światła brzoskwiniowe. Dwa nowe przełączniki w F10:
+„Matowe, wyblakłe farby” (nasycenie ×0,68, szorstkość ≥ 0,55) i „Światło odbite w kabinie”
+(chłodne od przodu i ciepłe od tyłu, przy oczach, bez cieni).
+
+Zostaje: tablica i pulpit w modelu kokpitu są prawie czarne, a w R88 szaroniebieskie, i to jest
+dziś największa różnica we wnętrzu. Zrzuty do porównania: `capture_look.gd -- r88 [off]`.

@@ -7,6 +7,7 @@
 extends "res://tools/capture_crew.gd"
 
 var _suffix: String = "_on"
+var _r88: bool = false
 
 
 func _initialize() -> void:
@@ -49,6 +50,23 @@ func _initialize() -> void:
 		[460, "12_exterior_nose", func() -> void:
 			_ext(PI - 0.6, -0.08, 16.0, Vector3(0.0, 0.0, -2.0))],
 	]
+	if args.has("r88"):
+		# Porównanie z renderami R88: postój na pasie, silniki na biegu
+		# jałowym, fotel drugiego pilota, pole widzenia jak 18,5 mm (57° pion).
+		_shots = [
+			[150, "r88_tablica", func() -> void:
+				(_scene.get("overlay") as Label).visible = false
+				_scene.call("start_on_runway")
+				_player().camera.fov = 57.0
+				_player()._base_fov = 57.0
+				_sit(&"copilot", 0.4, -0.55)],
+			[190, "r88_boczna_szyba", func() -> void:
+				_sit(&"copilot", -1.1, -0.3)],
+			[230, "r88_kokpit_przod", func() -> void:
+				_sit(&"copilot", 0.15, -0.12)],
+		]
+		_r88 = true
+		args.remove_at(args.find("r88"))
 	var keep: Array = []
 	var t: int = 120
 	var names: Array = []
@@ -70,7 +88,7 @@ func _process(_dt: float) -> bool:
 	_frame += 1
 	if _frame == 2:
 		(_scene.get("overlay") as Label).visible = false
-	if _frame == 60:
+	if _frame == 60 and not _r88:
 		# Lot poziomy zamrożony: te same kadry w obu wariantach.
 		(_scene.get("aircraft") as AircraftNode).sim_frozen = true
 	for s: Array in _shots:

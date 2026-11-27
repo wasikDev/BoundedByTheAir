@@ -15,22 +15,27 @@ extends Node
 const POST_SHADER: Shader = preload("res://nodes/visual/post_film.gdshader")
 const GRIME_SHADER: Shader = preload("res://nodes/visual/grime.gdshader")
 
-## Niebo i mgła na poziomie morza i na 8 km (wyżej ciemniejszy błękit,
-## mniej zamglenia, chłodniejsze światło).
-const SKY_TOP_LOW: Color = Color(0.28, 0.42, 0.62)
-const SKY_TOP_HIGH: Color = Color(0.09, 0.2, 0.5)
-const SKY_HORIZON_LOW: Color = Color(0.66, 0.68, 0.68)
-const SKY_HORIZON_HIGH: Color = Color(0.58, 0.64, 0.71)
-## Pod horyzontem niebo ma kolor zamglonej ziemi (bez ciemnego pasa).
-const GROUND_HORIZON: Color = Color(0.56, 0.60, 0.62)
-const GROUND_BOTTOM: Color = Color(0.36, 0.39, 0.38)
-## Gęstość mgły [1/m] przy ziemi i na 8 km (ziemia z 7 km za warstwą zamglenia).
-const FOG_LOW: float = 0.00008
-const FOG_HIGH: float = 0.000022
+## Klimat wg sceny R88 (Stanowisko.blend, „Pochmurny poranek”): niskie
+## (ok. 20°), ciepłe i słabe słońce z miękkimi cieniami, przyciemnione niebo
+## z ciepłym horyzontem, poranna mgła przy ziemi, AgX +0,29 EV.
+const SUN_ELEVATION_DEG: float = 20.6
+const SUN_AZIMUTH_DEG: float = 142.0
+## Kolor słońca R88 (1.0, 0.87, 0.71) liniowo, tu w sRGB.
+const SUN_COLOR: Color = Color(1.0, 0.94, 0.86)
+const SUN_ENERGY: float = 1.35
+## Kąt tarczy 0,14 rad (8°): miękkie brzegi cieni.
+const SUN_ANGULAR_DEG: float = 8.0
+const EXPOSURE: float = 1.3
+## Mgła [1/m]: poranna przy ziemi (zanika do ok. 1,5 km) i rzadka na wysokości.
+const FOG_GROUND: float = 0.0011
+const FOG_GROUND_SCALE_M: float = 600.0
+const FOG_HIGH: float = 0.00002
+const FOG_COLOR_LOW: Color = Color(0.58, 0.63, 0.64)
+const FOG_COLOR_HIGH: Color = Color(0.56, 0.63, 0.70)
 ## Wnętrze kadłuba: mniej światła rozproszonego (blacha zasłania niebo),
 ## światło dzienne wpada oknami (słońce z cieniami).
 const AMBIENT_OUTSIDE: float = 1.0
-const AMBIENT_INSIDE: float = 0.45
+const AMBIENT_INSIDE: float = 0.85
 ## Drgania od silników [rad] przy pełnym gazie (bardzo małe: tablica 0,5 m od
 ## oka nie może skakać o piksele) i od turbulencji na jednostkę Δn [rad/g].
 const ENGINE_SHAKE_RAD: float = 0.00045
@@ -47,7 +52,7 @@ var player: PlayerCrewController
 var _we: WorldEnvironment
 var _env_base: Environment
 var _env: Environment
-var _sky_mat: ProceduralSkyMaterial
+var _sky_mat: PhysicalSkyMaterial
 var _sun: DirectionalLight3D
 var _sun_base: Dictionary = {}
 var _attrs: CameraAttributesPractical
@@ -59,6 +64,13 @@ var _grime_mat_2s: ShaderMaterial
 ## Materiały, którym dodano brud (do zdjęcia po wyłączeniu).
 var _grimed: Array[Material] = []
 var _grime_on: bool = false
+## Matowe farby: oryginalne [albedo, szorstkość] zmienionych materiałów.
+var _toned: Dictionary = {}
+var _tone_on: bool = false
+## Światło odbite (R88: chłodne od szyb, ciepłe od tylnej przegrody),
+## przy oczach, bez cieni: miękko doświetla to, na co się patrzy.
+var _fill_cool: OmniLight3D
+var _fill_warm: OmniLight3D
 var _grime_scan_s: float = 0.5
 var _noise: FastNoiseLite
 var _t: float = 0.0
@@ -107,6 +119,7 @@ func _ready() -> void:
 	var fw: FxWorld = FxWorld.of(aircraft) if aircraft != null else null
 	if fw != null:
 		fw.shake.connect(_on_blast)
+	_build_fill_lights()
 	panel = VisualSettingsPanel.new()
 	panel.name = "VisualSettingsPanel"
 	add_child(panel)
@@ -127,24 +140,25 @@ func _find_environment() -> void:
 	_env_base = _we.environment
 	_env = _env_base.duplicate(true) as Environment
 	var sky: Sky = Sky.new()
-	_sky_mat = ProceduralSkyMaterial.new()
-	_sky_mat.ground_horizon_color = GROUND_HORIZON
-	_sky_mat.ground_bottom_color = GROUND_BOTTOM
-	_sky_mat.sun_angle_max = 20.0
-	_sky_mat.sun_curve = 0.08
+	# Niebo fizyczne (jak Single Scattering w R88): ciepły horyzont od
+	# niskiego słońca, zamglone i przyciemnione.
+	_sky_mat = PhysicalSkyMaterial.new()
+	_sky_mat.sun_disk_scale = 0.0
+	_sky_mat.ground_color = Color(0.32, 0.33, 0.30)
+	_sky_mat.energy_multiplier = 0.5
 	sky.sky_material = _sky_mat
 	_env.background_mode = Environment.BG_SKY
 	_env.sky = sky
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	_env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	_env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	_env.tonemap_exposure = 1.0
+	_env.tonemap_exposure = EXPOSURE
 	_env.tonemap_white = 12.0
 	_env.fog_enabled = true
 	_env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	_env.fog_aerial_perspective = 0.25
-	_env.fog_sky_affect = 0.35
-	_env.fog_sun_scatter = 0.12
+	_env.fog_aerial_perspective = 0.1
+	_env.fog_sky_affect = 0.12
+	_env.fog_sun_scatter = 0.1
 	_env.glow_enabled = true
 	_env.glow_intensity = 0.35
 	_env.glow_strength = 0.9
@@ -158,7 +172,8 @@ func _find_environment() -> void:
 	_env.ssao_detail = 0.6
 	_env.ssao_light_affect = 0.15
 	if _sun != null:
-		_sun_base = {"color": _sun.light_color, "energy": _sun.light_energy, "angular": _sun.light_angular_distance}
+		_sun_base = {"color": _sun.light_color, "energy": _sun.light_energy,
+				"angular": _sun.light_angular_distance, "rotation": _sun.rotation_degrees}
 	_attrs = CameraAttributesPractical.new()
 	_attrs.auto_exposure_enabled = true
 	# Wąski zakres: w ciemnym kadłubie oko tylko trochę się dostosowuje
@@ -167,6 +182,29 @@ func _find_environment() -> void:
 	_attrs.auto_exposure_speed = 1.2
 	_attrs.auto_exposure_min_sensitivity = 70.0
 	_attrs.auto_exposure_max_sensitivity = 115.0
+
+
+func _build_fill_lights() -> void:
+	if camera == null:
+		return
+	_fill_cool = OmniLight3D.new()
+	_fill_cool.name = "FillCool"
+	_fill_cool.light_color = Color(0.92, 0.95, 1.0)
+	_fill_cool.omni_range = 2.6
+	_fill_cool.omni_attenuation = 1.4
+	_fill_cool.light_specular = 0.1
+	_fill_cool.shadow_enabled = false
+	_fill_cool.position = Vector3(0.15, 0.35, -0.7)
+	camera.add_child(_fill_cool)
+	_fill_warm = OmniLight3D.new()
+	_fill_warm.name = "FillWarm"
+	_fill_warm.light_color = Color(1.0, 0.94, 0.85)
+	_fill_warm.omni_range = 2.2
+	_fill_warm.omni_attenuation = 1.6
+	_fill_warm.light_specular = 0.05
+	_fill_warm.shadow_enabled = false
+	_fill_warm.position = Vector3(-0.1, 0.1, 0.8)
+	camera.add_child(_fill_warm)
 
 
 func _build_post() -> void:
@@ -200,17 +238,21 @@ func _apply_settings() -> void:
 	if _we != null:
 		_we.environment = _env if on else _env_base
 	if _sun != null and not _sun_base.is_empty():
-		_sun.light_color = Color(1.0, 0.96, 0.9) if on else _sun_base["color"]
-		_sun.light_energy = 1.25 if on else _sun_base["energy"]
-		# Słońce nie jest punktem: miększe brzegi cieni.
-		_sun.light_angular_distance = 0.53 if on else _sun_base["angular"]
+		_sun.light_color = SUN_COLOR if on else _sun_base["color"]
+		_sun.light_energy = SUN_ENERGY if on else _sun_base["energy"]
+		_sun.light_angular_distance = SUN_ANGULAR_DEG if on else _sun_base["angular"]
+		_sun.rotation_degrees = Vector3(-SUN_ELEVATION_DEG, SUN_AZIMUTH_DEG, 0.0) if on else _sun_base["rotation"]
 	_env.ssao_enabled = on and settings.ambient_occlusion
-	_env.adjustment_saturation = lerpf(1.0, 0.86, settings.grading)
-	_env.adjustment_contrast = lerpf(1.0, 1.16, settings.grading)
+	_env.adjustment_saturation = lerpf(1.0, 0.88, settings.grading)
+	_env.adjustment_contrast = lerpf(1.0, 1.05, settings.grading)
 	if camera != null:
 		camera.attributes = _attrs if on and settings.eye_adaptation else null
 	_post_layer.visible = on
+	if _fill_cool != null and not on:
+		_fill_cool.visible = false
+		_fill_warm.visible = false
 	_set_grime(on and settings.grime > 0.0)
+	_set_tone(on and settings.material_tone)
 	var g: float = clampf(settings.grime, 0.0, 1.0)
 	_grime_mat.set_shader_parameter(&"strength", g)
 	_grime_mat_2s.set_shader_parameter(&"strength", g)
@@ -229,11 +271,42 @@ func _set_grime(on: bool) -> void:
 		_grimed.clear()
 
 
+func _set_tone(on: bool) -> void:
+	if on == _tone_on:
+		return
+	_tone_on = on
+	if on:
+		_scan_grime()
+	else:
+		for m: BaseMaterial3D in _toned:
+			var o: Array = _toned[m]
+			m.albedo_color = o[0]
+			m.roughness = o[1]
+		_toned.clear()
+
+
+## Farby jak w R88: mocno nienasycone (oliwka zbita w szarozieloną) i matowe
+## (szorstkość co najmniej 0,5). Szkło, emisja i przezroczyste bez zmian.
+func _tone_material(m: Material) -> void:
+	if not (m is BaseMaterial3D) or _toned.has(m):
+		return
+	var b: BaseMaterial3D = m
+	if b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or b.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED \
+			or b.emission_enabled:
+		return
+	_toned[b] = [b.albedo_color, b.roughness]
+	var c: Color = b.albedo_color
+	var grey: float = c.r * 0.3 + c.g * 0.59 + c.b * 0.11
+	var d: Color = Color(grey, grey, grey, c.a).lerp(c, 0.68)
+	b.albedo_color = d
+	b.roughness = maxf(b.roughness, 0.55)
+
+
 ## Dokłada brud do nieprzezroczystych materiałów samolotu (współdzielone
 ## materiały raz). Pomija szkło, efekty, materiały z wycięciami (discard)
 ## i te, które już mają drugie przejście.
 func _scan_grime() -> void:
-	if aircraft == null:
+	if aircraft == null or not (_grime_on or _tone_on):
 		return
 	var fx_root: Node = aircraft.fx
 	var stack: Array[Node] = [aircraft]
@@ -248,13 +321,22 @@ func _scan_grime() -> void:
 			if mi.mesh == null or mi.transparency > 0.0 or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 				continue
 			if mi.material_override != null:
-				_grime_material(mi.material_override)
+				_visit_material(mi.material_override)
 				continue
 			for i: int in mi.mesh.get_surface_count():
 				var m: Material = mi.get_surface_override_material(i)
 				if m == null:
 					m = mi.mesh.surface_get_material(i)
-				_grime_material(m)
+				_visit_material(m)
+
+
+func _visit_material(m: Material) -> void:
+	if m == null:
+		return
+	if _tone_on:
+		_tone_material(m)
+	if _grime_on:
+		_grime_material(m)
 
 
 func _grime_material(m: Material) -> void:
@@ -296,7 +378,7 @@ func _process(dt: float) -> void:
 	if aircraft == null or camera == null or aircraft.fm == null:
 		return
 	_t += dt
-	if _grime_on:
+	if _grime_on or _tone_on:
 		# Modele i części dołączane później (bomby, uszkodzenia) — co kilka sekund.
 		_grime_scan_s -= dt
 		if _grime_scan_s <= 0.0:
@@ -307,6 +389,12 @@ func _process(dt: float) -> void:
 	var alt: float = aircraft.fm.state.altitude()
 	var exterior: bool = player != null and player.exterior_view
 	_update_environment(alt, exterior, dt)
+	if _fill_cool != null:
+		var f: float = _inside if settings.fill_light else 0.0
+		_fill_cool.visible = f > 0.01
+		_fill_warm.visible = f > 0.01
+		_fill_cool.light_energy = 1.6 * f
+		_fill_warm.light_energy = 0.6 * f
 	var oat_c: float = ISA.temperature(alt) - 273.15
 	if not exterior:
 		_camera_motion(dt)
@@ -315,16 +403,14 @@ func _process(dt: float) -> void:
 
 func _update_environment(alt: float, exterior: bool, dt: float) -> void:
 	var h: float = clampf(alt / 8000.0, 0.0, 1.0)
-	_sky_mat.sky_top_color = SKY_TOP_LOW.lerp(SKY_TOP_HIGH, h)
-	_sky_mat.sky_horizon_color = SKY_HORIZON_LOW.lerp(SKY_HORIZON_HIGH, h)
-	_sky_mat.sky_energy_multiplier = 1.0
+	# Wyżej czystsze powietrze: mniej zamglenia, ciemniejszy błękit.
+	_sky_mat.turbidity = lerpf(9.0, 5.0, h)
+	_sky_mat.mie_coefficient = lerpf(0.007, 0.004, h)
+	_sky_mat.rayleigh_coefficient = lerpf(2.6, 2.8, h)
 	var fog_k: float = settings.fog
 	_env.fog_enabled = fog_k > 0.0
-	_env.fog_density = lerpf(FOG_LOW, FOG_HIGH, h) * fog_k
-	_env.fog_light_color = _sky_mat.sky_horizon_color
-	# Pod horyzontem (za krawędzią terenu) ten sam kolor co zamglona ziemia.
-	_sky_mat.ground_horizon_color = _sky_mat.sky_horizon_color
-	_sky_mat.ground_bottom_color = _sky_mat.sky_horizon_color * 0.8
+	_env.fog_density = (FOG_HIGH + FOG_GROUND * exp(-maxf(alt, 0.0) / FOG_GROUND_SCALE_M)) * fog_k
+	_env.fog_light_color = FOG_COLOR_LOW.lerp(FOG_COLOR_HIGH, h)
 	# Wnętrze: oko w kadłubie widzi mniej nieba (płynnie, żeby nie skakało).
 	_inside = lerpf(_inside, 0.0 if exterior else 1.0, 1.0 - exp(-6.0 * dt))
 	_env.ambient_light_energy = lerpf(AMBIENT_OUTSIDE, AMBIENT_INSIDE, _inside)
