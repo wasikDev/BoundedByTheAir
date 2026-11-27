@@ -336,3 +336,78 @@ func test_sick_engine_states_crossfade() -> void:
 	e.engine_health = 1.0
 	_run(1.0)
 	assert_float(ea.sick_weight("dying")).is_less(0.05)
+
+
+func test_pack_gun_shots_by_perspective_and_burst_tail() -> void:
+	var c: CombatAudio = _aircraft.audio.combat
+	var w: CrewWeapon = _aircraft.guns[0]
+	var g: GunFx = w.gun_fx[0]
+	var p: AudioStreamPlayer3D = c.gun_player(0)
+	assert_int(AudioBank.variant_ids("ext_m2_cab_near").size()).is_equal(12)
+	_aircraft.view_local = Vector3(0.0, 0.5, 4.0)
+	_run(DT)
+	assert_object(p.stream).is_same(c._streams[String(c._guns[0][7])])
+	assert_str(String(c._guns[0][7])).starts_with("m2_int")
+	_aircraft.view_local = Vector3(NAN, NAN, NAN)
+	_run(DT)
+	assert_object(p.stream).is_same(c._streams["m2_ext"])
+	# Seria i puszczenie spustu: ogon ostatniego strzału.
+	g.trigger = true
+	w.trigger = true
+	_run(0.3)
+	var tail: AudioStreamPlayer3D = c._guns[0][5]
+	assert_bool(tail.playing).is_false()
+	g.trigger = false
+	w.trigger = false
+	_run(DT * 2)
+	assert_bool(tail.playing).is_true()
+
+
+func test_fighter_gunfire_delayed_by_distance() -> void:
+	var wa: WorldAudio = _aircraft.audio.world
+	wa.gunfire(_aircraft.global_position + Vector3(0.0, 0.0, 150.0), &"mg151")
+	wa.gunfire(_aircraft.global_position + Vector3(0.0, 0.0, 600.0), &"mg131")
+	assert_int(wa.pending_count()).is_equal(2)
+	var kinds: Array = wa._pending.map(func(p: Array) -> String: return String(p[2]))
+	assert_array(kinds).contains_exactly(["mg151_near", "mg131_far"])
+	# MG 17 (Fw 190 A-6): zastępczo 13 mm, wyżej.
+	wa.gunfire(_aircraft.global_position + Vector3(0.0, 0.0, 100.0), &"mg17")
+	var last: Array = wa._pending[wa._pending.size() - 1]
+	assert_str(String(last[2])).is_equal("mg131_near")
+	assert_float(float(last[5])).is_equal(1.3)
+
+
+class FakeFlight:
+	extends RefCounted
+	var velocity: Vector3 = Vector3.ZERO
+
+
+class FakeFighter:
+	extends Node3D
+	var flight: FakeFlight = FakeFlight.new()
+	var pilot: int = 1
+
+
+func test_enemy_gunfx_hooked_by_round_type() -> void:
+	var wa: WorldAudio = _aircraft.audio.world
+	var g: GunFx = GunFx.new()
+	g.round_type = RoundBallistics.mg151_20()
+	g.position = _aircraft.position + Vector3(0.0, 0.0, 200.0)
+	_origin.add_child(g)
+	g.shot.emit(g.global_position, Vector3.ZERO, false)
+	assert_int(wa.pending_count()).is_equal(1)
+	assert_str(String(wa._pending[0][2])).is_equal("mg151_near")
+	g.queue_free()
+
+
+func test_fighter_passing_close_plays_flyby() -> void:
+	var wa: WorldAudio = _aircraft.audio.world
+	var f: FakeFighter = FakeFighter.new()
+	# 700 m przed, leci na nas 200 m/s, minie o 40 m: zbliżenie za 3,5 s.
+	f.position = _aircraft.position + Vector3(40.0, 0.0, -700.0)
+	f.flight.velocity = Vector3(0.0, 0.0, 200.0) + _aircraft.fm.state.velocity
+	_origin.add_child(f)
+	wa._process(DT)
+	assert_int(wa.flybys_played).is_equal(1)
+	assert_bool((f.get_node("FlybyAudio") as AudioStreamPlayer3D).playing).is_true()
+	f.queue_free()
