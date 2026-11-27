@@ -5,8 +5,8 @@ extends GdUnitTestSuite
 const DT: float = 1.0 / 120.0
 
 
-func _level_speed(alt_m: float) -> float:
-	var f: FighterFlight = FighterFlight.new(FighterData.bf109g6())
+func _level_speed(alt_m: float, d: FighterData = null) -> float:
+	var f: FighterFlight = FighterFlight.new(d if d != null else FighterData.bf109g6())
 	f.base_alt_m = alt_m
 	f.velocity = Vector3(0, 0, -120)
 	for i: int in 120 * 240:
@@ -23,6 +23,20 @@ func test_max_speed_matches_bf109g6_envelope() -> void:
 	assert_float(v0).is_between(490.0, 575.0)
 	assert_float(v66).is_between(580.0, 680.0)
 	assert_float(v66).is_greater(v0)
+
+
+func test_fw190a8_envelope_and_zones() -> void:
+	# Historycznie ~570 km/h przy ziemi, ~650 km/h na ~6 km (HIST-TODO: ±5%).
+	var d: FighterData = FighterData.fw190a8()
+	var v0: float = _level_speed(0.0, d) * 3.6
+	var v6: float = _level_speed(5800.0, d) * 3.6
+	assert_float(v0).is_between(520.0, 610.0)
+	assert_float(v6).is_between(600.0, 700.0)
+	assert_int(d.guns.size()).is_equal(6)
+	# Silnik gwiazdowy: brak chłodnic glikolu.
+	var dmg: FighterDamage = FighterDamage.new(d)
+	assert_bool(dmg.hp.has(&"radiator_l")).is_false()
+	assert_bool(dmg.hp.has(&"oil_cooler")).is_true()
 
 
 func test_turn_is_limited_by_g_and_roll_rate() -> void:

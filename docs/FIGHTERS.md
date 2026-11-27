@@ -1,18 +1,19 @@
 # Myśliwce wroga (M6, etap 1)
 
-Pierwszy etap walki powietrznej: Bf 109 G-6 z paczki użytkownika atakuje
-B-17F, strzelcy B-17 mogą go zestrzelić. Formacja, eskorta i misyjne
+Pierwszy etap walki powietrznej: Bf 109 G-6 i Fw 190 A-8 (paczka R83)
+z paczek użytkownika atakują B-17F (rój pod klawiszem 6 jest mieszany:
+co drugi to Fw 190), strzelcy B-17 mogą go zestrzelić. Formacja, eskorta i misyjne
 przechwycenia — kolejne etapy.
 
 ## Warstwy
 
 | Plik | Warstwa | Co robi |
 | --- | --- | --- |
-| `sim/fighters/fighter_data.gd` | sim | dane Bf 109 G-6: masa, skrzydło, Cd0, moc DB 605 z wysokością krytyczną, g, przechylanie, uzbrojenie |
+| `sim/fighters/fighter_data.gd` | sim | dane typów (`bf109g6()`, `fw190a8()`): masa, skrzydło, Cd0, moc z wysokością krytyczną, g, przechylanie, uzbrojenie, strefy trafień, punkty efektów |
 | `sim/fighters/fighter_flight.gd` | sim | model L1 (docs/ARCHITECTURE.md „LOD”): punkt masowy, siła nośna ograniczona CLmax i g, najpierw przechył (100°/s), potem ściągnięcie; opór Cd0 + indukowany; ciąg P·η/V |
 | `sim/fighters/fighter_pilot.gd` | sim | pilot AI: SETUP → ATTACK → BREAK → EXTEND → kolejne podejście; RTB po uszkodzeniu |
 | `sim/fighters/fighter_damage.gd` | sim | strefy trafień (DamageTarget) i skutki w czasie |
-| `nodes/fighters/bf109_model.gd` | scena | model glTF w układzie lotu (CG w 0, oś kadłuba pozioma, podwozie schowane, śmigło na piaście) albo postojowym |
+| `nodes/fighters/fighter_model.gd` | scena | model glTF danego typu (`SPECS`) w układzie lotu (CG w 0, oś kadłuba pozioma, podwozie schowane, śmigło na piaście) albo postojowym |
 | `nodes/fighters/fighter_node.gd` | scena | myśliwiec: sim + model + GunFx + dym/pożar + dźwięk silnika + upadek/wybuch |
 | `nodes/fighters/fighter_group.gd` | scena | rój atakujący jeden bombowiec: rozstawienie, rodzaje ataków, straty |
 | `nodes/fighters/combat_hits.gd` | scena | hak `TracerPool.hit_test`: trafienia pocisków w myśliwce i bombowce |
@@ -61,13 +62,23 @@ nie z osią kadłuba, żeby pilot AI nie musiał sterować kątem natarcia.
 
 `FieldAirfield.attach_mission` stawia scenę przykładową z paczki
 (`lotnisko_przykladowe.glb`, 120 × 200 m) w każdym lotnisku myśliwców
-z mapy misji i dodaje szereg czterech Bf 109 w pozycji postojowej. Przy dwóch z nich
+z mapy misji i dodaje szereg trzech Bf 109 i jednego Fw 190 w pozycji postojowej. Przy dwóch z nich
 stoi stanowisko obsługi naziemnej z zestawu 02 (`assets/models/airfield/obsluga`:
 podest mechanika, przyczepa paliwowa, stół z narzędziami, kozły, kanistry,
 skrzynie; samolot i płyta ze sceny przykładowej są usuwane). Siatki
 znikają powyżej 9 km od kamery. Moduły (pas, płyty, droga kołowania, łuk,
 hangar, barak, sprzęt) są osobno w `assets/models/airfield/` do budowy
 większych lotnisk (siatka 40 × 40 m, zasady w `CZYTAJ.txt`).
+
+## Fw 190 A-8
+
+`FighterData.fw190a8()`: 4 400 kg, S = 18,3 m², BMW 801 D-2 (1,17 MW do
+5,8 km), 7 g, przechylanie 160°/s. Uzbrojenie: 2 × MG 131 nad silnikiem
+(475 naboi), 2 × MG 151/20 w nasadach (250), 2 × MG 151/20 zewnętrzne (140).
+Silnik gwiazdowy: brak chłodnic glikolu (tylko pierścień chłodnicy oleju
+z przodu osłony), więc trafienia w silnik dają dym olejowy i pożar, nie
+białą smugę. Ten sam pilot AI i ten sam model uszkodzeń co Bf 109.
+HIST-TODO: krzywa mocy, pancerz osłony silnika.
 
 ## Zrzuty
 

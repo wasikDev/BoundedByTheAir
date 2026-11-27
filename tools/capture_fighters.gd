@@ -4,6 +4,8 @@
 ##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -s "-screen 0 1600x900x24" \
 ##     godot --path . --resolution 1600x900 --fixed-fps 60 -s res://tools/capture_fighters.gd
 ## --fixed-fps: każda klatka = 1/60 s symulacji (powtarzalne ujęcia walki).
+## FIGHTER_TYPE=fw190a8 w środowisku: tylko ujęcia modelu w locie (01–04)
+## dla Fw 190 A-8, z przedrostkiem „fw190_”.
 extends SceneTree
 
 const OUT: String = "res://reports/screens/fighters"
@@ -30,7 +32,13 @@ func _initialize() -> void:
 	root.add_child(_scene)
 
 
+func _fw190() -> bool:
+	return OS.get_environment("FIGHTER_TYPE") == "fw190a8"
+
+
 func _shot(n: String) -> void:
+	if _fw190():
+		n = n.replace("bf109", "fw190")
 	root.get_viewport().get_texture().get_image().save_png("%s/%s.png" % [OUT, n])
 	print("zrzut ", n)
 	_shots.append(n)
@@ -49,7 +57,8 @@ func _look(eye: Vector3, target: Vector3, fov: float, world: bool = false) -> vo
 
 
 func _spawn_formation(offset: Vector3) -> FighterNode:
-	var f: FighterNode = FighterNode.spawn(_a.get_parent() as Node3D, _a, _a.to_global(offset), _a.fm.state.velocity, 900 + _phase)
+	var d: FighterData = FighterData.fw190a8() if _fw190() else FighterData.bf109g6()
+	var f: FighterNode = FighterNode.spawn(_a.get_parent() as Node3D, _a, _a.to_global(offset), _a.fm.state.velocity, 900 + _phase, d)
 	f.set_physics_process(false)
 	_formation = offset
 	return f
@@ -113,6 +122,9 @@ func _process(_dt: float) -> bool:
 				_look(Vector3(-0.53, 1.0, -2.6), fp, 55.0)
 			if _phase_frame == 27:
 				_shot("04_bf109_from_cockpit_window")
+				if _fw190():
+					quit()
+					return true
 			if _phase_frame == 28:
 				# Uszkodzenia: chłodnica i silnik (biała smuga glikolu, dym).
 				_f.damage.coolant_leak = 0.8

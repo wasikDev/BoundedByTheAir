@@ -6,6 +6,8 @@ class_name FighterData
 extends RefCounted
 
 var name: String = ""
+## Typ (FighterModel.SPECS): &"bf109g6", &"fw190a8".
+var type_id: StringName = &"bf109g6"
 var mass_kg: float = 3000.0
 var wing_area_m2: float = 16.0
 var span_m: float = 10.0
@@ -29,6 +31,13 @@ var roll_rate_deg_s: float = 110.0
 var vne_ias_ms: float = 210.0
 ## Uzbrojenie: [nazwa, pozycja wylotu (układ samolotu), typ amunicji, zapas].
 var guns: Array = []
+## Strefy trafień (układ lotu): [id, środek, półwymiary (Vector3) albo
+## promień (float), wytrzymałość [J], pancerz (bool)]. FighterDamage.
+var zones: Array = []
+## Punkty efektów (układ lotu): engine, exhaust, oil, coolant, tank.
+var fx_points: Dictionary = {}
+## Silnik chłodzony cieczą (chłodnice, glikol) czy powietrzem (gwiazdowy).
+var liquid_cooled: bool = true
 
 
 func aspect_ratio() -> float:
@@ -65,11 +74,82 @@ static func bf109g6() -> FighterData:
 	d.g_limit = 6.5
 	d.roll_rate_deg_s = 100.0
 	d.vne_ias_ms = 208.0
-	# Wyloty w układzie modelu lotu (Bf109Model.FLIGHT_FRAME): MG 151/20
+	# Wyloty w układzie modelu lotu (FighterModel.FLIGHT_FRAME): MG 151/20
 	# w kołpaku śmigła, MG 131 pod osłonami nad silnikiem.
 	d.guns = [
 		["mg151", Vector3(0.0, 0.12, -3.6), &"mg151_20", 150],
 		["mg131_l", Vector3(-0.16, 0.6, -2.0), &"mg131", 300],
 		["mg131_r", Vector3(0.16, 0.6, -2.0), &"mg131", 300],
 	]
+	d.zones = [
+		[&"engine", Vector3(0.0, 0.24, -1.47), Vector3(0.33, 0.4, 0.9), 9000.0, false],
+		[&"oil_cooler", Vector3(0.0, -0.31, -1.67), 0.22, 600.0, false],
+		[&"radiator_l", Vector3(-1.45, -0.19, 0.54), Vector3(0.32, 0.09, 0.32), 900.0, false],
+		[&"radiator_r", Vector3(1.45, -0.19, 0.54), Vector3(0.32, 0.09, 0.32), 900.0, false],
+		[&"armor", Vector3(0.0, 0.69, 1.52), Vector3(0.3, 0.33, 0.006), 999999.0, true],
+		[&"pilot", Vector3(0.0, 0.6, 1.1), 0.32, 2500.0, false],
+		[&"fuel_tank", Vector3(0.0, 0.1, 1.66), Vector3(0.36, 0.3, 0.36), 3500.0, false],
+		[&"wing_l", Vector3(-2.7, 0.01, 0.6), Vector3(2.2, 0.12, 0.95), 45000.0, false],
+		[&"wing_r", Vector3(2.7, 0.01, 0.6), Vector3(2.2, 0.12, 0.95), 45000.0, false],
+		[&"fuselage", Vector3(0.0, 0.22, 3.1), Vector3(0.38, 0.4, 1.3), 40000.0, false],
+		[&"tail", Vector3(0.0, 0.59, 4.6), Vector3(1.5, 0.65, 0.6), 22000.0, false],
+	]
+	d.fx_points = {
+		&"engine": Vector3(0.0, 0.24, -1.47), &"exhaust": Vector3(-0.57, 0.25, -1.57),
+		&"oil": Vector3(0.0, -0.35, -1.5), &"coolant": Vector3(-1.45, -0.25, 0.75),
+		&"tank": Vector3(0.0, 0.0, 1.8),
+	}
+	return d
+
+
+## Focke-Wulf Fw 190 A-8 (BMW 801 D-2, gwiazdowy, chłodzony powietrzem).
+## Masa ~4 400 kg, S = 18,3 m², rozpiętość 10,5 m. Moc ~1 700 KM startowa,
+## ~1 440 KM na 5,7 km (HIST-TODO). Vmax ok. 570 km/h przy ziemi,
+## ~650 km/h na 6 km. Bardzo szybkie przechylanie (~160°/s), ciężki
+## i mocno uzbrojony „niszczyciel bombowców”: 2 × MG 131 nad silnikiem,
+## 2 × MG 151/20 w nasadach skrzydeł, 2 × MG 151/20 zewnętrzne.
+## Pancerz: pierścień przed chłodnicą oleju, za pilotem i przednia szyba.
+static func fw190a8() -> FighterData:
+	var d: FighterData = FighterData.new()
+	d.name = "Fw 190 A-8"
+	d.type_id = &"fw190a8"
+	d.mass_kg = 4400.0
+	d.wing_area_m2 = 18.3
+	d.span_m = 10.5
+	d.cd0 = 0.0245
+	d.oswald_e = 0.8
+	d.cl_max = 1.5
+	d.power_w = 1.17e6
+	d.critical_alt_m = 5800.0
+	d.prop_eta = 0.82
+	d.static_thrust_n = 18000.0
+	d.g_limit = 7.0
+	d.roll_rate_deg_s = 160.0
+	d.vne_ias_ms = 215.0
+	d.liquid_cooled = false
+	d.guns = [
+		["mg131_l", Vector3(-0.15, 1.02, -1.82), &"mg131", 475],
+		["mg131_r", Vector3(0.15, 1.02, -1.82), &"mg131", 475],
+		["mg151_root_l", Vector3(-0.85, -0.24, -0.72), &"mg151_20", 250],
+		["mg151_root_r", Vector3(0.85, -0.24, -0.72), &"mg151_20", 250],
+		["mg151_outer_l", Vector3(-2.25, -0.15, -0.53), &"mg151_20", 140],
+		["mg151_outer_r", Vector3(2.25, -0.15, -0.53), &"mg151_20", 140],
+	]
+	d.zones = [
+		[&"engine", Vector3(0.0, 0.46, -1.92), Vector3(0.62, 0.62, 0.6), 14000.0, false],
+		# Pierścień chłodnicy oleju z przodu osłony (pancerz 6 mm, HIST-TODO).
+		[&"oil_cooler", Vector3(0.0, 0.34, -2.5), Vector3(0.66, 0.66, 0.08), 900.0, false],
+		[&"armor", Vector3(0.0, 0.82, 1.68), Vector3(0.3, 0.36, 0.006), 999999.0, true],
+		[&"pilot", Vector3(0.0, 0.74, 1.24), 0.32, 2500.0, false],
+		[&"fuel_tank", Vector3(0.0, 0.09, 1.61), Vector3(0.38, 0.32, 0.6), 4500.0, false],
+		[&"wing_l", Vector3(-2.9, 0.0, 0.7), Vector3(2.3, 0.13, 1.1), 55000.0, false],
+		[&"wing_r", Vector3(2.9, 0.0, 0.7), Vector3(2.3, 0.13, 1.1), 55000.0, false],
+		[&"fuselage", Vector3(0.0, 0.31, 3.3), Vector3(0.45, 0.45, 1.4), 45000.0, false],
+		[&"tail", Vector3(0.0, 0.76, 4.94), Vector3(1.5, 0.75, 0.6), 24000.0, false],
+	]
+	d.fx_points = {
+		&"engine": Vector3(0.0, 0.46, -1.92), &"exhaust": Vector3(-0.6, 0.4, -0.89),
+		&"oil": Vector3(0.0, 0.0, -1.6), &"coolant": Vector3(0.0, 0.0, -1.6),
+		&"tank": Vector3(0.0, 0.0, 1.9),
+	}
 	return d

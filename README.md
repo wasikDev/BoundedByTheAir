@@ -400,13 +400,15 @@ AN 01-20EG-1); brak oświetlenia nocnego i przyrządów nawigatora.
    ciała zostają na miejscu; przy karabinie lufy celują dalej tam, gdzie
    przed rozglądaniem. Po puszczeniu wzrok wraca na wprost (na celownik).
 
-### Myśliwce wroga: Bf 109 G-6 i lotnisko polowe (docs/FIGHTERS.md)
+### Myśliwce wroga: Bf 109 G-6, Fw 190 A-8 i lotnisko polowe (docs/FIGHTERS.md)
 
 Model **Bf 109 G-6** i **lotnisko polowe** z paczki użytkownika
-(`assets/models/bf109g6`, `assets/models/airfield`).
+(`assets/models/bf109g6`, `assets/models/airfield`) oraz **Fw 190 A-8**
+z paczki R83 (`assets/models/fw190a8`).
 
-- **6**: atak czterech Bf 109 na samolot gracza (dwa z przodu wyżej, jeden
-  od ogona, jeden z boku). Pilot AI: ustawienie, pościg z wyprzedzeniem,
+- **6**: atak mieszanego roju (dwa Bf 109, dwa Fw 190) na samolot gracza
+  (dwa z przodu wyżej, jeden od ogona, jeden z boku). Fw 190 jest cięższy,
+  szybciej się przechyla (160°/s) i ma 4 × MG 151/20 + 2 × MG 131. Pilot AI: ustawienie, pościg z wyprzedzeniem,
   ogień z MG 151/20 i 2 × MG 131 w zasięgu, odejście pod bombowiec,
   oddalenie i kolejne podejście. Uszkodzone wracają do bazy.
 - Pociski obu stron trafiają naprawdę (`CombatHits`): .50 B-17 w strefy
@@ -416,7 +418,7 @@ Model **Bf 109 G-6** i **lotnisko polowe** z paczki użytkownika
   instalacje), z iskrami i odłamkami.
 - **7**: przelot na 300 m nad najbliższym lotniskiem myśliwców z mapy misji
   (Erlen, Vossberg): pas trawiasty, hangar, barak, rękaw wiatrowy, sprzęt
-  obsługi i zaparkowane Bf 109.
+  obsługi i zaparkowane Bf 109 oraz jeden Fw 190.
 
 ## Uruchomienie
 

@@ -40,24 +40,19 @@ var _fuel_fire_t: float = -1.0
 var events: Array[Dictionary] = []
 
 
-func _init() -> void:
-	_build()
+func _init(p_data: FighterData = null) -> void:
+	_build(p_data if p_data != null else FighterData.bf109g6())
 
 
-## Strefy w układzie modelu lotu Bf 109 (Bf109Model: CG w (0,0,0),
-## -Z do przodu, oś kadłuba pozioma, więc strefy bez obrotu).
-func _build() -> void:
-	_box(&"engine", Vector3(0.0, 0.24, -1.47), Vector3(0.33, 0.4, 0.9), 9000.0)
-	_sphere(&"oil_cooler", Vector3(0.0, -0.31, -1.67), 0.22, 600.0)
-	_box(&"radiator_l", Vector3(-1.45, -0.19, 0.54), Vector3(0.32, 0.09, 0.32), 900.0)
-	_box(&"radiator_r", Vector3(1.45, -0.19, 0.54), Vector3(0.32, 0.09, 0.32), 900.0)
-	_box(&"armor", Vector3(0.0, 0.69, 1.52), Vector3(0.3, 0.33, 0.006), 999999.0, DamageTarget.Kind.ARMOR)
-	_sphere(&"pilot", Vector3(0.0, 0.6, 1.1), 0.32, 2500.0)
-	_box(&"fuel_tank", Vector3(0.0, 0.1, 1.66), Vector3(0.36, 0.3, 0.36), 3500.0)
-	_box(&"wing_l", Vector3(-2.7, 0.01, 0.6), Vector3(2.2, 0.12, 0.95), 45000.0)
-	_box(&"wing_r", Vector3(2.7, 0.01, 0.6), Vector3(2.2, 0.12, 0.95), 45000.0)
-	_box(&"fuselage", Vector3(0.0, 0.22, 3.1), Vector3(0.38, 0.4, 1.3), 40000.0)
-	_box(&"tail", Vector3(0.0, 0.59, 4.6), Vector3(1.5, 0.65, 0.6), 22000.0)
+## Strefy z FighterData (układ modelu lotu: CG w (0,0,0), -Z do przodu,
+## oś kadłuba pozioma, więc strefy bez obrotu).
+func _build(d: FighterData) -> void:
+	for z: Array in d.zones:
+		var kind: DamageTarget.Kind = DamageTarget.Kind.ARMOR if bool(z[4]) else DamageTarget.Kind.STRUCTURE
+		if z[2] is float:
+			_sphere(z[0], z[1], float(z[2]), float(z[3]))
+		else:
+			_box(z[0], z[1], z[2], float(z[3]), kind)
 
 
 func _box(id: StringName, c: Vector3, half: Vector3, hp_j: float, kind: DamageTarget.Kind = DamageTarget.Kind.STRUCTURE) -> void:

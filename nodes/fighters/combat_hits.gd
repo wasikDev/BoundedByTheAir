@@ -50,8 +50,11 @@ func register_bomber(a: AircraftNode) -> void:
 
 
 func unregister(n: Node) -> void:
-	fighters.erase(n)
-	bombers.erase(n)
+	# Tablice typowane: erase obcego typu zgłasza błąd silnika.
+	if n is FighterNode:
+		fighters.erase(n)
+	elif n is AircraftNode:
+		bombers.erase(n)
 
 
 func _hit_test(from: Vector3, to: Vector3, rt: RoundBallistics.RoundType, owner_id: int) -> bool:

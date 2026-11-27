@@ -1,34 +1,26 @@
-## Model Bf 109 G-6 z paczki użytkownika (assets/models/bf109g6, glTF:
-## nos w +Z, koła na Y=0, pozycja postojowa z ogonem na ziemi).
+## Model myśliwca z paczek użytkownika (glTF: nos w +Z, koła na Y=0,
+## pozycja postojowa z ogonem na ziemi): Bf 109 G-6 (assets/models/bf109g6)
+## i Fw 190 A-8 (assets/models/fw190a8, z paczki R83). Oba mają te same
+## nazwy węzłów (Smiglo*, Podwozie*, Skrzydlo_±1*, Statecznik*).
 ##
 ## Dwa ustawienia:
 ##   FLIGHT — układ lotu: środek ciężkości w (0,0,0), -Z do przodu, oś
-##            kadłuba pozioma (model obrócony o kąt postojowy 10,5°),
+##            kadłuba pozioma (model obrócony o kąt postojowy),
 ##            podwozie schowane, śmigło kręci się wokół osi piasty;
 ##   PARKED — na ziemi: koła na Y=0, nos w -Z (scenografia lotniska).
-## Wyloty luf i punkty efektów w układzie FLIGHT (FighterData.guns).
-class_name Bf109Model
+## Wyloty luf, strefy trafień i punkty efektów w układzie FLIGHT (FighterData).
+class_name FighterModel
 extends Node3D
 
-const MODEL_PATH: String = "res://assets/models/bf109g6/bf109_g6.glb"
-## Kąt postojowy (oś kadłuba względem ziemi) i środek ciężkości w glTF.
-const PARKED_PITCH_DEG: float = 10.5
-const CG_GLTF: Vector3 = Vector3(0.0, 0.95, 0.9)
-## Piasta śmigła w glTF (środek kołpaka).
-const HUB_GLTF: Vector3 = Vector3(0.0, 1.715, 3.8)
+## Typ -> [plik, kąt postojowy osi kadłuba [°], CG w glTF, piasta śmigła w glTF].
+const SPECS: Dictionary = {
+	&"bf109g6": ["res://assets/models/bf109g6/bf109_g6.glb", 10.5, Vector3(0.0, 0.95, 0.9), Vector3(0.0, 1.715, 3.8)],
+	&"fw190a8": ["res://assets/models/fw190a8/fw190_a8.glb", 10.5, Vector3(0.0, 1.05, 1.0), Vector3(0.0, 1.875, 3.7)],
+}
 
-## Punkty efektów (układ FLIGHT).
-const P_ENGINE: Vector3 = Vector3(0.0, 0.24, -1.47)
-const P_EXHAUST_L: Vector3 = Vector3(-0.57, 0.25, -1.57)
-const P_EXHAUST_R: Vector3 = Vector3(0.57, 0.25, -1.57)
-const P_RADIATOR_L: Vector3 = Vector3(-1.45, -0.25, 0.75)
-const P_RADIATOR_R: Vector3 = Vector3(1.45, -0.25, 0.75)
-const P_OIL: Vector3 = Vector3(0.0, -0.35, -1.5)
-const P_TANK: Vector3 = Vector3(0.0, 0.0, 1.8)
-const P_PILOT_EYE: Vector3 = Vector3(0.0, 0.87, 1.11)
+static var _scenes: Dictionary = {}
 
-static var _scene: PackedScene
-
+var type_id: StringName = &"bf109g6"
 var model: Node3D
 var prop_hub: Node3D
 var gear: Array[Node3D] = []
@@ -37,29 +29,31 @@ var parked: bool = false
 var prop_rps: float = 0.0
 
 
-static func flight_transform() -> Transform3D:
-	var b: Basis = Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, deg_to_rad(PARKED_PITCH_DEG))
-	return Transform3D(b, -(b * CG_GLTF))
+static func flight_transform(p_type: StringName = &"bf109g6") -> Transform3D:
+	var sp: Array = SPECS[p_type]
+	var b: Basis = Basis(Vector3.UP, PI) * Basis(Vector3.RIGHT, deg_to_rad(float(sp[1])))
+	return Transform3D(b, -(b * (sp[2] as Vector3)))
 
 
-static func create(p_parked: bool = false) -> Bf109Model:
-	var m: Bf109Model = Bf109Model.new()
-	m.name = "Bf109"
+static func create(p_parked: bool = false, p_type: StringName = &"bf109g6") -> FighterModel:
+	var m: FighterModel = FighterModel.new()
+	m.name = "Bf109" if p_type == &"bf109g6" else "Fw190"
+	m.type_id = p_type
 	m.parked = p_parked
 	return m
 
 
 func _ready() -> void:
-	if _scene == null:
-		_scene = load(MODEL_PATH) as PackedScene
-	model = _scene.instantiate() as Node3D
+	if not _scenes.has(type_id):
+		_scenes[type_id] = load(String(SPECS[type_id][0])) as PackedScene
+	model = (_scenes[type_id] as PackedScene).instantiate() as Node3D
 	model.name = "Model"
 	add_child(model)
 	if parked:
 		# Nos w -Z jak reszta gry; koła zostają na Y=0.
 		model.transform = Transform3D(Basis(Vector3.UP, PI), Vector3.ZERO)
 	else:
-		model.transform = flight_transform()
+		model.transform = flight_transform(type_id)
 	_collect_parts()
 	if not parked:
 		for g: Node3D in gear:
@@ -81,9 +75,10 @@ func _build_prop_hub() -> void:
 	prop_hub.name = "PropHub"
 	inner.add_child(prop_hub)
 	# Oś obrotu = oś kadłuba (w glTF uniesiona o kąt postojowy): lokalne +Z huba.
-	var ax: Vector3 = Vector3(0.0, sin(deg_to_rad(PARKED_PITCH_DEG)), cos(deg_to_rad(PARKED_PITCH_DEG)))
+	var pitch: float = deg_to_rad(float(SPECS[type_id][1]))
+	var ax: Vector3 = Vector3(0.0, sin(pitch), cos(pitch))
 	var b: Basis = Basis.looking_at(-ax, Vector3.UP)
-	prop_hub.transform = Transform3D(b, HUB_GLTF)
+	prop_hub.transform = Transform3D(b, SPECS[type_id][3] as Vector3)
 	for n: Node in model.find_children("Smiglo*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n as MeshInstance3D
 		# Siatki leżą w węźle `inner` (glTF): przenieś pod piastę, ten sam wygląd.

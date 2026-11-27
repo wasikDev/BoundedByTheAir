@@ -11,7 +11,7 @@ var data: FighterData
 var flight: FighterFlight
 var pilot: FighterPilot
 var damage: FighterDamage
-var model: Bf109Model
+var model: FighterModel
 var target: AircraftNode
 var world_origin: WorldOrigin
 var guns: Array[GunFx] = []
@@ -32,16 +32,17 @@ var _dead: bool = false
 
 
 ## Nowy myśliwiec w punkcie `pos` (układ sceny) lecący z prędkością `vel`.
-static func spawn(parent: Node3D, p_target: AircraftNode, pos: Vector3, vel: Vector3, p_seed: int) -> FighterNode:
+## `p_data` = typ (FighterData.bf109g6() / fw190a8()), domyślnie Bf 109.
+static func spawn(parent: Node3D, p_target: AircraftNode, pos: Vector3, vel: Vector3, p_seed: int, p_data: FighterData = null) -> FighterNode:
 	var f: FighterNode = FighterNode.new()
-	f.name = "Bf109_%d" % p_seed
+	f.data = p_data if p_data != null else FighterData.bf109g6()
+	f.name = ("Fw190_%d" if f.data.type_id == &"fw190a8" else "Bf109_%d") % p_seed
 	f.target = p_target
 	f.seed_value = p_seed
-	f.data = FighterData.bf109g6()
 	f.flight = FighterFlight.new(f.data)
 	f.flight.position = pos
 	f.flight.velocity = vel
-	f.damage = FighterDamage.new()
+	f.damage = FighterDamage.new(f.data)
 	f.pilot = FighterPilot.new(f.flight, p_seed)
 	parent.add_child(f)
 	return f
@@ -53,7 +54,7 @@ func _ready() -> void:
 	if world_origin != null:
 		world_origin.origin_shifted.connect(_on_origin_shifted)
 		flight.base_alt_m = world_origin.origin.y
-	model = Bf109Model.create(false)
+	model = FighterModel.create(false, data.type_id)
 	add_child(model)
 	for g: Array in data.guns:
 		var gf: GunFx = GunFx.new()
@@ -68,11 +69,12 @@ func _ready() -> void:
 		gf.carrier_velocity = func(_p: Vector3) -> Vector3: return flight.velocity
 		add_child(gf)
 		guns.append(gf)
-	_smoke = _emitter(FxPreset.grey_smoke(0.7), Bf109Model.P_EXHAUST_L)
-	_oil = _emitter(FxPreset.black_smoke(0.6), Bf109Model.P_OIL)
-	_coolant = _emitter(FxPreset.fuel_vapor(0.8), Bf109Model.P_RADIATOR_L)
-	_fuel = _emitter(FxPreset.fuel_vapor(0.6), Bf109Model.P_TANK)
-	_fire = _emitter(FxPreset.flame(0.9), Bf109Model.P_ENGINE)
+	var fp: Dictionary = data.fx_points
+	_smoke = _emitter(FxPreset.grey_smoke(0.7), fp[&"exhaust"])
+	_oil = _emitter(FxPreset.black_smoke(0.6), fp[&"oil"])
+	_coolant = _emitter(FxPreset.fuel_vapor(0.8), fp[&"coolant"])
+	_fuel = _emitter(FxPreset.fuel_vapor(0.6), fp[&"tank"])
+	_fire = _emitter(FxPreset.flame(0.9), fp[&"engine"])
 	if AudioBank.has(&"engine_2500_load"):
 		_engine_sound = AudioBank.player3d(self, &"engine_2500_load", AudioBuses.EXTERIOR, 40.0, Vector3(0, 0, -1.5), 4.0)
 		_engine_sound.doppler_tracking = AudioStreamPlayer3D.DOPPLER_TRACKING_PHYSICS_STEP
@@ -160,7 +162,7 @@ func _apply_damage_state() -> void:
 	_fuel.intensity = damage.fuel_leak if not damage.fuel_fire else 0.0
 	_fire.intensity = 1.0 if damage.engine_fire or damage.fuel_fire else 0.0
 	if damage.fuel_fire:
-		_fire.position = Bf109Model.P_TANK
+		_fire.position = data.fx_points[&"tank"]
 	for e: Dictionary in damage.take_events():
 		_on_damage_event(e)
 	if not out_of_fight and (damage.fate == FighterDamage.Fate.DOOMED or damage.engine_power < 0.5 or damage.coolant_leak > 0.3 or damage.pilot_wounded):
