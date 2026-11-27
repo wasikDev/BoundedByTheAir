@@ -17,16 +17,16 @@ const GRIME_SHADER: Shader = preload("res://nodes/visual/grime.gdshader")
 
 ## Niebo i mgła na poziomie morza i na 8 km (wyżej ciemniejszy błękit,
 ## mniej zamglenia, chłodniejsze światło).
-const SKY_TOP_LOW: Color = Color(0.32, 0.43, 0.58)
-const SKY_TOP_HIGH: Color = Color(0.13, 0.23, 0.42)
+const SKY_TOP_LOW: Color = Color(0.28, 0.42, 0.62)
+const SKY_TOP_HIGH: Color = Color(0.09, 0.2, 0.5)
 const SKY_HORIZON_LOW: Color = Color(0.66, 0.68, 0.68)
 const SKY_HORIZON_HIGH: Color = Color(0.58, 0.64, 0.71)
 ## Pod horyzontem niebo ma kolor zamglonej ziemi (bez ciemnego pasa).
 const GROUND_HORIZON: Color = Color(0.56, 0.60, 0.62)
 const GROUND_BOTTOM: Color = Color(0.36, 0.39, 0.38)
 ## Gęstość mgły [1/m] przy ziemi i na 8 km (ziemia z 7 km za warstwą zamglenia).
-const FOG_LOW: float = 0.0001
-const FOG_HIGH: float = 0.00004
+const FOG_LOW: float = 0.00008
+const FOG_HIGH: float = 0.000022
 ## Wnętrze kadłuba: mniej światła rozproszonego (blacha zasłania niebo),
 ## światło dzienne wpada oknami (słońce z cieniami).
 const AMBIENT_OUTSIDE: float = 1.0
@@ -142,7 +142,7 @@ func _find_environment() -> void:
 	_env.tonemap_white = 12.0
 	_env.fog_enabled = true
 	_env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	_env.fog_aerial_perspective = 0.45
+	_env.fog_aerial_perspective = 0.25
 	_env.fog_sky_affect = 0.35
 	_env.fog_sun_scatter = 0.12
 	_env.glow_enabled = true
