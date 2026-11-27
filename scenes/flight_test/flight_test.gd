@@ -49,6 +49,8 @@ func _ready() -> void:
 	player.name = "PlayerController"
 	add_child(player)
 	player.setup(aircraft, crew, cam)
+	# Wygląd filmowy, brud i efekty kamery (F10: ustawienia).
+	CinematicLook.attach(self, aircraft, cam, player)
 	var ui: CanvasLayer = CanvasLayer.new()
 	add_child(ui)
 	overlay = Label.new()
