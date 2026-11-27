@@ -231,34 +231,34 @@ drag_area_m2 = 1.2
 script = ExtResource("2_sd")
 name = &"nacelle_1"
 kind = 1
-position = Vector3(-7.51, 0.33, -1.39)
+position = Vector3(-6.543, 0.33, -2.392)
 drag_area_m2 = 0.2
 
 [sub_resource type="Resource" id="Surface_nacelle_2"]
 script = ExtResource("2_sd")
 name = &"nacelle_2"
 kind = 1
-position = Vector3(-3.63, 0.09, -2.14)
+position = Vector3(-3.025, 0.09, -2.955)
 drag_area_m2 = 0.2
 
 [sub_resource type="Resource" id="Surface_nacelle_3"]
 script = ExtResource("2_sd")
 name = &"nacelle_3"
 kind = 1
-position = Vector3(3.63, 0.09, -2.14)
+position = Vector3(3.025, 0.09, -2.955)
 drag_area_m2 = 0.2
 
 [sub_resource type="Resource" id="Surface_nacelle_4"]
 script = ExtResource("2_sd")
 name = &"nacelle_4"
 kind = 1
-position = Vector3(7.51, 0.33, -1.39)
+position = Vector3(6.543, 0.33, -2.392)
 drag_area_m2 = 0.2
 
 [sub_resource type="Resource" id="Engine_1"]
 script = ExtResource("3_ei")
 name = &"engine_1"
-position = Vector3(-7.51, 0.33, -2.39)
+position = Vector3(-6.543, 0.33, -3.392)
 direction = Vector3(0, 0, -1)
 engine = ExtResource("8_eng")
 propeller = ExtResource("9_prop")
@@ -267,7 +267,7 @@ source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (gondole R76,
 [sub_resource type="Resource" id="Engine_2"]
 script = ExtResource("3_ei")
 name = &"engine_2"
-position = Vector3(-3.63, 0.09, -3.14)
+position = Vector3(-3.025, 0.09, -3.955)
 direction = Vector3(0, 0, -1)
 engine = ExtResource("8_eng")
 propeller = ExtResource("9_prop")
@@ -276,7 +276,7 @@ source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (gondole R76,
 [sub_resource type="Resource" id="Engine_3"]
 script = ExtResource("3_ei")
 name = &"engine_3"
-position = Vector3(3.63, 0.09, -3.14)
+position = Vector3(3.025, 0.09, -3.955)
 direction = Vector3(0, 0, -1)
 engine = ExtResource("8_eng")
 propeller = ExtResource("9_prop")
@@ -285,7 +285,7 @@ source = "Zabudowa silnika: piasta śmigła z modelu zewnętrznego (gondole R76,
 [sub_resource type="Resource" id="Engine_4"]
 script = ExtResource("3_ei")
 name = &"engine_4"
-position = Vector3(7.51, 0.33, -2.39)
+position = Vector3(6.543, 0.33, -3.392)
 direction = Vector3(0, 0, -1)
 engine = ExtResource("8_eng")
 propeller = ExtResource("9_prop")
@@ -729,7 +729,7 @@ hist_todo = PackedStringArray("Skok amortyzatorów i kąt postoju potwierdzić")
 script = ExtResource("12_gear")
 name = &"skid_prop_1"
 kind = 2
-position = Vector3(-6.6, -1.95, -3.6)
+position = Vector3(-5.63, -1.95, -4.6)
 travel_m = 0.2
 spring_n_m = 2000000
 damper_n_s_m = 200000
@@ -747,7 +747,7 @@ hist_todo = PackedStringArray("Skok amortyzatorów i kąt postoju potwierdzić")
 script = ExtResource("12_gear")
 name = &"skid_prop_2"
 kind = 2
-position = Vector3(-3.16, -2.38, -4.1)
+position = Vector3(-2.55, -2.38, -4.92)
 travel_m = 0.2
 spring_n_m = 2000000
 damper_n_s_m = 200000
@@ -765,7 +765,7 @@ hist_todo = PackedStringArray("Skok amortyzatorów i kąt postoju potwierdzić")
 script = ExtResource("12_gear")
 name = &"skid_prop_3"
 kind = 2
-position = Vector3(3.16, -2.38, -4.1)
+position = Vector3(2.55, -2.38, -4.92)
 travel_m = 0.2
 spring_n_m = 2000000
 damper_n_s_m = 200000
@@ -783,7 +783,7 @@ hist_todo = PackedStringArray("Skok amortyzatorów i kąt postoju potwierdzić")
 script = ExtResource("12_gear")
 name = &"skid_prop_4"
 kind = 2
-position = Vector3(6.6, -1.95, -3.6)
+position = Vector3(5.63, -1.95, -4.6)
 travel_m = 0.2
 spring_n_m = 2000000
 damper_n_s_m = 200000

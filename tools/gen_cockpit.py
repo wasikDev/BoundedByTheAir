@@ -73,10 +73,10 @@ LEVER, TOGGLE, BUTTON, KNOB, ROCKER = 0, 1, 2, 3, 4
 # Układ na modelu kokpitu użytkownika (assets/models/b17g/cockpit/b17g_cockpit.glb):
 # przyrządy w miejscach tarcz modelu, dźwignie w miejscach dźwigni modelu.
 # Współrzędne w jednostkach modelu, M() przelicza na układ samolotu
-# (jak CockpitModel.to_aircraft: skala 0.65, przesunięcie (0, -0.345, -2.4525):
+# (jak CockpitModel.to_aircraft: skala 0.65, przesunięcie (0, -0.235, -2.4525):
 # tablica modelu na płycie tablicy kadłuba R75, z = -3.45).
 MODEL_PATH = "res://assets/models/b17g/cockpit/b17g_cockpit.glb"
-MS, MOFF = 0.65, (0.0, -0.345, -2.4525)
+MS, MOFF = 0.65, (0.0, -0.235, -2.4525)
 GAUGE_Z = -1.497   # tuż przed szkłem tarcz modelu (z = -1.503)
 
 
@@ -151,8 +151,8 @@ for k, (n, t, src, col) in enumerate([("gear_down", "DOWN", "gear_down_lamp", (0
     inst(n, t, src, px, py, style=LAMP, r=0.01, color=col, z=pz)
 # Panel gaśnic pod dachem (tarcze modelu zwrócone do tyłu).
 OVER = dict(facing=(0, 0, 1))
-# W kadłubie R75 panel jest obniżony pod dach (CockpitModel.OVERHEAD_DROP_M).
-OVER_Y = 2.74 - 0.27 / MS
+# W kadłubie panel jest obniżony pod dach (CockpitModel.OVERHEAD_DROP_M, R87: 0.04).
+OVER_Y = 2.74 - 0.04 / MS
 G("fat", "FREE AIR °C", "fat_c", -0.232, OVER_Y, 0.069, mz=-1.175, lo=-50, hi=50, labels=(-50, -25, 0, 25, 50), **OVER)
 G("suction", "SUCTION", "suction_inhg", 0.232, OVER_Y, 0.069, mz=-1.175, model="vacuum", lo=0, hi=10, labels=(0, 5, 10), **OVER)
 

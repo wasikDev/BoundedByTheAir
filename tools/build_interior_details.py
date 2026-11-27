@@ -37,10 +37,10 @@ FUSELAGE = os.path.join(ROOT, "assets/models/b17g/fuselage/b17f_fuselage.glb")
 OUT = os.path.join(ROOT, "assets/models/b17g/details/interior_details.glb")
 
 # Podłogi (wierzch y, jak tools/gen_m1_data.py).
-NOSE_Y, DECK_Y, LANDING_Y, RADIO_Y, WAIST_Y = -0.78, -0.37, -0.6, -0.62, -0.5
+NOSE_Y, DECK_Y, LANDING_Y, RADIO_Y, WAIST_Y = -0.78, -0.25, -0.555, -0.58, -0.5
 WAIST_REAR = 8.8
 # Wieżyczka górna (AircraftNode.R75_TOP_TURRET): środek obrotu, lufy w spoczynku do tyłu.
-TOP_CENTER = np.array([0.0, 1.56, -1.76])
+TOP_CENTER = np.array([0.0, 1.92, -1.76])  # R87: 0.36 m wyżej
 TOP_EYE = np.array([0.0, 0.1, 0.12])
 
 # materiał: (kolor sRGB, metal, chropowatość, emisja); w glTF zapis liniowy.
@@ -577,7 +577,7 @@ on_wall(regulator, -1.25, LANDING_Y + 1.55, 1, 0.12)
 on_wall(jack_box, -2.1, LANDING_Y + 1.55, 1, 0.12, headset=False)
 on_wall(extinguisher, -1.75, LANDING_Y + 0.45, -1, 0.12)
 on_wall(first_aid, -1.85, LANDING_Y + 1.2, -1, 0.12)
-# Radio (podłoga -0.62): gaśnica na przedniej grodzi nad fotelem, butla
+# Radio (podłoga -0.58): gaśnica na przedniej grodzi nad fotelem, butla
 # przenośna nad lewym zestawem, apteczka i regulator na burtach.
 on_bulkhead(extinguisher, (0.65, 0.55, 1.85 + RADIO_DZ), (0, 0, 1))
 on_wall(walkaround, 3.75, RADIO_Y + 1.42, -1, 0.03)
@@ -615,16 +615,16 @@ on_wall(jack_box, 13.5, floor_tail(13.5) + 0.45, -1, 0.02)
 #   panel oświetlenia kabiny i skrzynka przyłączeniowa;
 on_bulkhead(lambda m: kit("04_panels/B17F_lighting", m), (-0.67, 0.72, -1.245), (0, 0, 1))
 on_wall(lambda m: kit("04_panels/B17F_junction", m), -1.45, LANDING_Y + 1.25, -1, 0.12)
-# - stół nawigatora (blat y -0.073): linijka, klips z mapą, latarka; kieszeń
+# - stół nawigatora (blat y 0.071 w R87): linijka, klips z mapą, latarka; kieszeń
 #   z notatkami na burcie nad stołem;
-NAV_TOP = -0.066
+NAV_TOP = 0.078
 kit("05_equipment/B17F_plotter", flat((-0.62, NAV_TOP, -4.22), (-1, 0, 0.25)))
 kit("07_fittings/B17F_mapclip", flat((-0.9, NAV_TOP, -4.45), (-1, 0, 0)))
 kit("07_fittings/B17F_penlight", flat((-0.5, NAV_TOP + 0.013, -4.52), (0.3, 0, -1)) @ rot((1, 0, 0), -90))
 on_wall(lambda m: kit("05_equipment/B17F_pocket", m), -4.3, NOSE_Y + 0.95, -1, 0.02)
-# - stolik radiooperatora (blat y 0.018): słuchawki, mikrofon ręczny,
+# - stolik radiooperatora (blat y 0.2 w R87): słuchawki, mikrofon ręczny,
 #   latarka; odbiornik dowodzenia na półce nad stolikiem przy burcie;
-RADIO_TOP = 0.02
+RADIO_TOP = 0.202
 kit("05_equipment/B17F_headset", flat((-0.55, RADIO_TOP, 2.62 + RADIO_DZ), (0, 0, 1)))
 kit("05_equipment/B17F_mic", flat((-0.78, RADIO_TOP, 2.6 + RADIO_DZ), (0.4, 0, 1)))
 on_wall(lambda m: kit("05_equipment/B17F_pocket", m), 2.45 + RADIO_DZ, RADIO_Y + 0.8, 1, 0.03)

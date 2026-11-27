@@ -88,12 +88,12 @@ RADIO_MODEL = "res://assets/models/b17g/radio/b17g_radio_room.glb"
 BOMBBAY_MODEL = "res://assets/models/b17g/bombbay/b17f_bomb_bay.glb"
 
 # Przekrój poszycia (z, środek y, półszerokość, półwysokość) zmierzony na
-# R75; superelipsa n=2.4 (InteriorData.shell_section, dla kodu, który pyta
+# R75 (R87: góra poszycia do z 8 wyżej o zmierzony przyrost); superelipsa n=2.4 (InteriorData.shell_section, dla kodu, który pyta
 # o przekrój; grafika poszycia jest z modelu).
-SHELL = [(-7.05, -0.3, 0.38, 0.68), (-6.5, -0.3, 0.64, 0.92), (-6.0, -0.25, 0.86, 1.0),
-         (-5.0, -0.12, 1.0, 1.05), (-4.0, -0.15, 1.1, 1.12), (-3.0, 0.03, 1.18, 1.33),
-         (-1.0, 0.05, 1.25, 1.35), (2.0, -0.03, 1.24, 1.18), (4.0, -0.02, 1.15, 1.11),
-         (6.0, 0.0, 1.08, 1.03), (8.0, 0.07, 0.97, 0.89), (10.0, 0.1, 0.82, 0.73),
+SHELL = [(-7.05, -0.25, 0.38, 0.73), (-6.5, -0.24, 0.64, 0.98), (-6.0, -0.175, 0.86, 1.075),
+         (-5.0, -0.027, 1.0, 1.143), (-4.0, -0.019, 1.1, 1.251), (-3.0, 0.194, 1.18, 1.494),
+         (-1.0, 0.208, 1.25, 1.508), (2.0, 0.14, 1.24, 1.35), (4.0, 0.095, 1.15, 1.225),
+         (6.0, 0.026, 1.08, 1.056), (8.0, 0.079, 0.97, 0.898), (10.0, 0.1, 0.82, 0.73),
          (12.0, 0.1, 0.66, 0.55), (13.0, 0.07, 0.6, 0.54), (13.45, 0.08, 0.6, 0.55),
          # R83: komora strzelca ogonowego wyższa (dach blaszany y ~1.4 od z 13.5)
          # i pomost niżej (y -0.233); spód poszycia ok. -0.5.
@@ -102,18 +102,20 @@ SHELL_N = 2.4
 
 # Sufit i burty: z, góra poszycia (od środka, |x| < 0.25), półszerokość
 # poszycia 0.3, 0.9 i 1.2 m nad podłogą. Nad pokładem pilotów za fotelami
-# jest otwór wieżyczki górnej: tam sufit to pierścień wieżyczki (1.26).
+# jest otwór wieżyczki górnej: tam sufit to pierścień wieżyczki (R87: 1.62).
+# R87: kadłub według schematów wyższy (do 0.36 m nad kokpitem i komorą),
+# przyrosty zmierzone tą samą metodą na R83 i R87 i dodane do tabeli.
 R75_PROFILE = [
-    (-3.5, 1.25, 1.17, 1.04, 0.86), (-3.0, 1.36, 1.18, 1.13, 1.10), (-2.5, 1.41, 1.20, 1.10, 0.99),
-    (-2.25, 1.26, 1.22, 1.10, 0.98), (-1.25, 1.26, 1.24, 1.19, 1.04), (-1.0, 1.39, 1.24, 1.19, 1.05),
-    (0.0, 1.32, 1.25, 1.20, 1.05), (1.0, 1.23, 1.24, 1.20, 1.05), (2.0, 1.15, 1.23, 1.19, 1.05),
-    (3.0, 1.11, 1.19, 1.17, 1.05), (3.5, 1.10, 1.16, 1.15, 1.03), (4.0, 1.09, 1.14, 1.09, 0.93),
-    (5.0, 1.07, 1.09, 1.04, 0.89), (5.5, 1.06, 1.08, 1.02, 0.85),
+    (-3.5, 1.60, 1.17, 1.15, 0.99), (-3.0, 1.71, 1.18, 1.15, 1.23), (-2.5, 1.76, 1.20, 1.17, 1.12),
+    (-2.25, 1.62, 1.22, 1.18, 1.11), (-1.25, 1.62, 1.22, 1.25, 1.17), (-1.0, 1.71, 1.22, 1.25, 1.18),
+    (0.0, 1.65, 1.23, 1.26, 1.19), (1.0, 1.57, 1.22, 1.26, 1.19), (2.0, 1.49, 1.21, 1.24, 1.19),
+    (3.0, 1.41, 1.17, 1.21, 1.18), (3.5, 1.38, 1.14, 1.18, 1.14), (4.0, 1.32, 1.12, 1.14, 1.07),
+    (5.0, 1.19, 1.08, 1.07, 0.97), (5.5, 1.15, 1.07, 1.04, 0.91),
     # R83: dach nad stanowiskami burtowymi podniesiony (ok. 1.83 m nad podłogą).
-    (5.75, 1.10, 1.07, 1.03, 0.88), (6.0, 1.22, 1.06, 1.04, 0.95), (6.25, 1.33, 1.05, 1.04, 0.98),
-    (6.5, 1.35, 1.04, 1.03, 0.98), (7.0, 1.33, 0.99, 0.99, 0.94), (7.5, 1.31, 0.95, 0.96, 0.91),
-    (8.0, 1.30, 0.92, 0.94, 0.89), (8.5, 1.25, 0.89, 0.92, 0.86), (8.75, 1.14, 0.87, 0.90, 0.82),
-    (9.0, 0.98, 0.85, 0.87, 0.72)]
+    (5.75, 1.17, 1.06, 1.05, 0.93), (6.0, 1.27, 1.06, 1.05, 0.97), (6.25, 1.37, 1.05, 1.04, 0.99),
+    (6.5, 1.38, 1.04, 1.03, 0.99), (7.0, 1.35, 0.99, 0.99, 0.94), (7.5, 1.33, 0.95, 0.96, 0.91),
+    (8.0, 1.32, 0.91, 0.94, 0.89), (8.5, 1.26, 0.86, 0.92, 0.86), (8.75, 1.15, 0.82, 0.90, 0.82),
+    (9.0, 0.99, 0.79, 0.87, 0.73)]
 
 
 def profile(z):
@@ -138,13 +140,14 @@ def profile(z):
 
 # Podłogi (wierzch y): pokład pilotów, podest za nim (przed grodzią komory
 # bombowej), kładka komory bombowej, pomieszczenie radia, część burtowa.
-DECK_Y, LANDING_Y, CATWALK_Y, RADIO_Y, WAIST_Y = -0.37, -0.6, -0.62, -0.62, -0.5
+# R87: pokład pilotów 0.12 m wyżej, podest, kładka i radio ok. 0.045 m.
+DECK_Y, LANDING_Y, CATWALK_Y, RADIO_Y, WAIST_Y = -0.25, -0.555, -0.575, -0.58, -0.5
 # Stołek mechanika (środek kapsuły siedzącego): tools/eng_panel_layout.py.
 from eng_panel_layout import SEAT as ENGINEER_SEAT
 # Grodzie: z (środek), grubość, półszerokość drzwi, dół i góra drzwi.
-BULK_S4 = (-1.13, 0.16, 0.38, -0.6, 1.09)      # kokpit / komora bombowa (R40)
-BULK_S5 = (2.28, 0.12, 0.35, -0.68, 1.0)       # komora bombowa / radio (R81: 0.5 m dalej)
-BULK_RADIO = (3.93, 0.06, 0.37, -0.64, 0.88)   # radio / część burtowa (R75_Scianka, otwarta u góry)
+BULK_S4 = (-1.13, 0.16, 0.38, -0.555, 1.4)      # kokpit / komora bombowa (R40)
+BULK_S5 = (2.28, 0.12, 0.35, -0.64, 1.3)       # komora bombowa / radio (R81: 0.5 m dalej)
+BULK_RADIO = (3.93, 0.06, 0.37, -0.61, 1.12)   # radio / część burtowa (R75_Scianka, otwarta u góry)
 # Komora bombowa R81: lico grodzi S5 od strony komory (BombBay.R75_Z_REAR);
 # za drzwiami radia rampa na pomost części burtowej (0.12 m wyżej).
 BAY_Z_REAR = round(BULK_S5[0] - 0.5 * BULK_S5[1], 3)
@@ -174,7 +177,7 @@ CHEEK_SOCKET = 0.153
 # kadłuba R80 pod czopem, y -0.15, z 15.64: ~0.56 m).
 TAIL_CROSSBAR = 0.55
 RADIO_HATCH = (0.3, 2.47, 3.23)  # półszerokość, z przód, z tył
-RADIO_GUN = ((0.0, 1.1, 2.95), (0.0, 0.45, 1.0))
+RADIO_GUN = ((0.0, 1.4, 2.95), (0.0, 0.45, 1.0))  # R87: dach radia 0.3 m wyżej
 # Środek kuli wieżyczki dolnej (R71_Dolna) i kopuły górnej (R71_Gorna).
 BALL_CENTER = (0.0, -1.19, 4.58)
 TAIL_DECK_Z = 14.475  # tu rampa podłogi dochodzi do pomostu
@@ -388,8 +391,8 @@ def interior_tres():
         z = z1
     span("nose_front_wall", -1.0, 1.0, -0.9, 1.0, -6.12, -6.02)
     # Stół nawigatora (R75 Biurko) i skrzynka sprzętu na prawej burcie.
-    span("navigator_table", -1.07, -0.34, -0.78, -0.07, -4.61, -3.93)
-    span("nose_equipment_case", 0.32, 0.74, -0.78, -0.19, -4.99, -4.1)
+    span("navigator_table", -1.07, -0.34, -0.78, 0.07, -4.61, -3.93)
+    span("nose_equipment_case", 0.32, 0.74, -0.78, -0.07, -4.99, -4.1)
 
     # --- Grodzie z drzwiami ---------------------------------------------
     def bulkhead(n, zc, t, door, y0, y1, top=True, sill=True):
@@ -399,7 +402,7 @@ def interior_tres():
             span(n + "_top", -door, door, y1, 1.45, zc - t / 2, zc + t / 2)
         if sill:
             span(n + "_sill", -door, door, -1.45, y0 - 0.02, zc - t / 2, zc + t / 2)
-    span("cockpit_front_wall", -1.2, 1.2, DECK_Y + 0.05, 1.5, -3.55, -3.45)
+    span("cockpit_front_wall", -1.2, 1.2, DECK_Y + 0.05, 1.8, -3.55, -3.45)
     bulkhead("bulkhead_s4", *BULK_S4)
     bulkhead("bulkhead_s5", *BULK_S5)
     bulkhead("bulkhead_radio", *BULK_RADIO, top=False, sill=False)
@@ -411,15 +414,15 @@ def interior_tres():
     for side, sx in (("L", -1), ("R", 1)):
         span("bomb_rack_" + side, min(sx * 0.42, sx * 1.2), max(sx * 0.42, sx * 1.2), -1.35, 0.7, -1.05, BAY_Z_REAR)
         for i, zp in enumerate((-0.974, 0.042, 1.058, 2.074)):
-            box("bombbay_stanchion_%s%d" % (side, i), (sx * 0.26, -0.09, zp), (0.04, 1.08, 0.05))
-        for lvl, y in (("low", -0.125), ("high", 0.355)):
+            box("bombbay_stanchion_%s%d" % (side, i), (sx * 0.26, 0.088, zp), (0.04, 1.355, 0.05))
+        for lvl, y in (("low", 0.045), ("high", 0.643)):
             box("bombbay_rope_%s_%s" % (side, lvl), (sx * 0.26, y, 0.55), (0.03, 0.03, 3.05), H)
 
     # --- Radio: fotele, stojaki radiostacji, pulpit -----------------------
-    span("radio_chair_R", 0.34, 1.02, RADIO_Y, 0.29, 2.3, 2.9)
-    span("radio_chair_L", -1.02, -0.26, RADIO_Y, 0.3, 2.31, 3.04)
-    span("radio_rack_R", 0.33, 0.95, RADIO_Y, 0.68, 3.28, 3.86)
-    span("radio_rack_L", -0.92, -0.36, RADIO_Y, 0.66, 3.03, 3.83)
+    span("radio_chair_R", 0.34, 1.02, RADIO_Y, 0.55, 2.3, 2.9)
+    span("radio_chair_L", -1.02, -0.26, RADIO_Y, 0.57, 2.31, 3.04)
+    span("radio_rack_R", 0.33, 0.95, RADIO_Y, 0.94, 3.28, 3.86)
+    span("radio_rack_L", -0.92, -0.36, RADIO_Y, 0.95, 3.03, 3.83)
 
     # --- Część burtowa: obudowa i kolumna wieżyczki kulowej (obchodzi się
     # je bokiem; skrzynie amunicji na burtach bez kolizji, bo przejście
@@ -428,8 +431,8 @@ def interior_tres():
     # Sperry (pierścień r 0.41 wokół z 4.58): obudowa węższa i krótsza niż
     # rama, inaczej postać (r 0.22) nie przeszłaby z radia na burty. Kompromis:
     # przy przeciskaniu się obok kuli postać wchodzi kilka cm w ramę.
-    span("ball_turret_housing", -0.3, 0.3, WAIST_Y, -0.11, 4.42, 4.87)
-    span("ball_turret_column", -0.12, 0.12, WAIST_Y, 1.05, 4.46, 4.7)
+    span("ball_turret_housing", -0.3, 0.3, WAIST_Y, 0.0, 4.42, 4.87)
+    span("ball_turret_column", -0.12, 0.12, WAIST_Y, 1.22, 4.46, 4.7)
     for side, sx in (("L", -1), ("R", 1)):
         box("waist_stringer_" + side, (sx * 0.95, 0.07, 6.3), (0.04, 0.04, 4.8), H)
 
@@ -438,8 +441,10 @@ def interior_tres():
     # Piloci w fotelach modelu kokpitu (CockpitModel), radiooperator na lewym
     # fotelu przodem do pulpitu i nadajnika (do tyłu), bombardier i nawigator
     # w nosie, strzelec ogonowy na siodełku przodem do karabinów.
-    st = [(-0.53, 0.185, -2.435), (0.53, 0.185, -2.435), (-0.58, -0.07, 2.67),
-          (0.0, -0.33, -5.42), (-0.4, -0.3, -4.65), (0.0, -0.12, 14.3)]
+    # R87: kokpit (CockpitModel) 0.11 m wyżej, fotel radia 0.16 m, fotele
+    # w nosie 0.06 m (siedziska wyżej nad podłogą).
+    st = [(-0.53, 0.295, -2.435), (0.53, 0.295, -2.435), (-0.58, 0.09, 2.67),
+          (0.0, -0.27, -5.42), (-0.4, -0.24, -4.65), (0.0, -0.12, 14.3)]
     st_names = ["pilot", "copilot", "radio", "bombardier", "navigator", "tail"]
     st_titles = ["fotel pilota", "fotel drugiego pilota", "radiooperator",
                  "bombardier", "nawigator", "strzelec ogonowy"]
@@ -454,8 +459,8 @@ def interior_tres():
     # pilotów (strzelec stoi na podeście, głowa w kopule), kulowa pod podłogą
     # części burtowej (wchodzi się z góry, przy obudowie). Karabin nosowy
     # i policzkowy (lewy) w nosie, .30 radiooperatora we włazie w dachu radia.
-    st += [(0.0, 0.55, -1.62), (0.0, -1.9, BALL_CENTER[2]), (0.0, round(-0.78 + 0.82, 3), -5.95),
-           (-0.3, round(-0.78 + 0.82, 3), -5.55), (0.0, round(RADIO_Y + 0.875, 3), 2.6)]
+    st += [(0.0, 0.91, -1.62), (0.0, -1.9, BALL_CENTER[2]), (0.0, round(-0.78 + 0.82, 3), -5.95),
+           (-0.3, round(-0.78 + 0.82, 3), -5.55), (0.0, round(RADIO_Y + 0.875 + 0.3, 3), 2.6)]
     st_names += ["top_turret", "ball_turret", "nose_gun", "cheek_gun", "radio_gun"]
     st_titles += ["wieżyczka górna", "wieżyczka kulowa (wejście z góry)", "karabin nosowy",
                   "karabin policzkowy", "karabin .30 we włazie radia"]
@@ -611,7 +616,7 @@ def main():
     surface("fuselage", (0, 0, 1.0), 0, 0, (0, 1, 0), 0, "", kind="BODY_DRAG", drag_area=1.2)
     # Silniki jak w modelu zewnętrznym: piasty śmigieł gondoli R76 użytkownika
     # (węzły Smiglo_1..4, tools/import_r76_exterior.py, układ samolotu).
-    engines = [(-7.51, 0.33, -2.39), (-3.63, 0.09, -3.14), (3.63, 0.09, -3.14), (7.51, 0.33, -2.39)]
+    engines = [(-6.543, 0.33, -3.392), (-3.025, 0.09, -3.955), (3.025, 0.09, -3.955), (6.543, 0.33, -3.392)]
     for i, (x, y, z) in enumerate(engines):
         surface("nacelle_%d" % (i + 1), (x, y, z + 1.0), 0, 0, (0, 1, 0), 0, "", kind="BODY_DRAG", drag_area=0.2)
 
@@ -695,10 +700,10 @@ def main():
         ("skid_tail", 2, (0.0, -0.35, 15.5), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
         ("skid_tip_L", 2, (-15.6, 1.2, 1.4), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
         ("skid_tip_R", 2, (15.6, 1.2, 1.4), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
-        ("skid_prop_1", 2, (-6.6, -1.95, -3.6), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
-        ("skid_prop_2", 2, (-3.16, -2.38, -4.1), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
-        ("skid_prop_3", 2, (3.16, -2.38, -4.1), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
-        ("skid_prop_4", 2, (6.6, -1.95, -3.6), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
+        ("skid_prop_1", 2, (-5.63, -1.95, -4.6), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
+        ("skid_prop_2", 2, (-2.55, -2.38, -4.92), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
+        ("skid_prop_3", 2, (2.55, -2.38, -4.92), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
+        ("skid_prop_4", 2, (5.63, -1.95, -4.6), 0.2, 2e6, 2e5, 0.5, 0, 0.5, 0, False, False, 0),
     ]
     gear_ids = []
     for (name, kind, pos, travel, k, c, mu_r, mu_b, mu_s, side, caster, retract, drag) in gear:

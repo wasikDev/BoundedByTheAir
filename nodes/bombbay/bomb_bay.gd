@@ -43,7 +43,7 @@ const R75_DOOR_PROFILE: PackedVector2Array = [Vector2(0.0, -1.28), Vector2(0.2, 
 		Vector2(0.6, -1.161), Vector2(0.8, -1.086)]
 ## Kładka R75 jest 0.38 m wyżej niż w modelu Rev7 (-0.62 zamiast -1.0):
 ## pulpit na grodzi tyle wyżej.
-const R75_CATWALK_Y: float = -0.62
+const R75_CATWALK_Y: float = -0.575
 ## Komora R81 (3.27 m między grodziami): bomby to atrapy 500 lb z modelu
 ## kadłuba (FuselageModel.take_bombs), w pełnej długości (1.502 m), po dwie
 ## jedna za drugą na dwóch poziomach przy każdej burcie. Stojaki (panele

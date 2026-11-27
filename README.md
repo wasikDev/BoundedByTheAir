@@ -62,6 +62,15 @@ zastępuje proceduralne poszycie, grodzie i bryły z sekcji „Wnętrze wg zdję
   stawia CrewFigures), podwozie (`Golen_`, `Zastrzal_`, `Wneka_krawedz`),
   animacje i skóry. Usterzenie R83 (ster wysokości 13,1 m) bierze
   `tools/import_r76_exterior.py --tail-full B17F_R83.glb KATALOG`.
+- Kadłub R87 (`B17F_R87.zip`, „według schematów”, obecne źródło obu
+  importów): kadłub wyższy o ok. 0,35 m od nosa do części burtowej, pokład
+  pilotów 0,12 m wyżej (model kokpitu `CockpitModel.OFFSET` y −0,235),
+  wieżyczka górna 0,36 m wyżej (środek y 1,92), fotel i stolik radia
+  wyżej, skrzydła i gondole bliżej nosa (piasty śmigieł x ±3,03 i ±6,54),
+  wyższy statecznik. Skrzydła, gondole i usterzenie:
+  `tools/import_r76_exterior.py --full B17F_R87.glb KATALOG` (z pełnego
+  modelu, z przycięciem nieużywanych siatek). Ogon, komora bombowa R81,
+  nos z oszkleniem i karabiny burt bez zmian.
 
 ### Skrzydła, gondole i usterzenie (model użytkownika, B-17F R76)
 

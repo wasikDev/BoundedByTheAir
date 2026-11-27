@@ -30,7 +30,7 @@ const R75_DATA_GUN_PROPS: PackedStringArray = ["R73_Rekwizyt_L_Prop_", "R73_Rekw
 ## Wieżyczki R75 z napędem (PoweredTurret na częściach modelu): górna
 ## (kopuła obraca się cała, karabiny w spoczynku do tyłu) i kulowa.
 const R75_TOP_TURRET: Dictionary = {
-	"center": Vector3(0.0, 1.56, -1.76), "rest": Vector3(0.0, 0.0, 1.0), "pitch": Vector2(-4.0, 85.0),
+	"center": Vector3(0.0, 1.92, -1.76), "rest": Vector3(0.0, 0.0, 1.0), "pitch": Vector2(-4.0, 85.0),
 	"az": ["SperryTop_az_", "R71_Gorna_Det_"],
 	"el": ["R71_Gorna_Celownik_", "R71_Gorna_L_Prop_", "R71_Gorna_P_Prop_"], "eye": Vector3(0.0, 0.1, 0.12),
 	"hide": []}

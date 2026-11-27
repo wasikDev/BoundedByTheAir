@@ -57,11 +57,13 @@ const PANEL_NORMAL: Vector3 = Vector3(0, 0, -1)
 ## ma kadłub. Klucz stoi na stoliku R75 (R75_KEY_POS). Od paczki R81 (dłuższa
 ## komora bombowa) radiostacja, fotele i stolik są 0.5 m dalej do tyłu.
 const R75_SCALE: float = 0.8
-const R75_OFFSET: Vector3 = Vector3(0.0, -0.828, 2.8568)
+## R87: stojaki radia wyższe (zespoły R33 rozciągnięte w pionie), zespoły
+## stoją na podłodze (0.034 m wyżej niż w R83); stolik z kluczem 0.18 m wyżej.
+const R75_OFFSET: Vector3 = Vector3(0.0, -0.794, 2.8568)
 const R75_KEEP: PackedStringArray = ["10_", "11_", "12_Telegraph_Key", "16_Right_Wooden_Equipment_Box_Control_Knob"]
-const R75_KEY_POS: Vector3 = Vector3(-0.5, 0.03, 3.16)
+const R75_KEY_POS: Vector3 = Vector3(-0.5, 0.21, 3.16)
 ## Gałka głośności interfonu: na boku stojaka nadajnika, od strony przejścia.
-const R75_VOLUME_POS: Vector3 = Vector3(-0.35, 0.2, 3.45)
+const R75_VOLUME_POS: Vector3 = Vector3(-0.35, 0.234, 3.45)
 ## Oś przekroju poszycia modelu (wysokość największej szerokości).
 const SKIN_AXIS_Y: float = 1.0
 

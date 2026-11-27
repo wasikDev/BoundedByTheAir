@@ -10,10 +10,11 @@ extends RefCounted
 
 const MODEL_PATH: String = "res://assets/models/b17g/cockpit/b17g_cockpit.glb"
 ## Model -> samolot: lico tablicy na płycie tablicy kadłuba R75 (z = -3.455,
-## FuselageModel), podłoga modelu (y=0) ~4 cm nad pokładem pilotów kadłuba.
+## FuselageModel), podłoga modelu (y=0) ~4 cm nad pokładem pilotów kadłuba
+## (R87: pokład 0.11 m wyżej niż w R75/R83).
 ## Rozpiętość tablicy 2.68 -> 1.74 m.
 const SCALE: float = 0.65
-const OFFSET: Vector3 = Vector3(0.0, -0.345, -2.4525)
+const OFFSET: Vector3 = Vector3(0.0, -0.235, -2.4525)
 ## Fotele w modelu stoją za nisko i za daleko od tablicy (jednostki modelu).
 const SEAT_SHIFT: Vector3 = Vector3(0.0, 0.16, -0.55)
 ## Zdublowane zestawy dźwigni (pojedyncze dźwignie są osobno i się ruszają)
@@ -56,10 +57,10 @@ const SHELL_PARTS: PackedStringArray = ["Center_Windshield_Post", "Floor", "Wind
 		"Floor_Track_Edge_Chips", "Sliding_Window_Rails", "Window_Latches", "Side_Footwell_Stiffeners",
 		"Footwell_Rivets"]
 ## Panel nad wiatrochronem (bezpieczniki, tarcze FAT/SUCTION) obniżony
-## o OVERHEAD_DROP_M [m samolotu] pod dach kadłuba R75 (dach 1.26 m, panel
-## modelu sięgał 1.51 m). Wierzchołki powyżej OVERHEAD_MIN_Y (model) we
+## o OVERHEAD_DROP_M [m samolotu] pod dach kadłuba (R75: dach 1.26 m, panel
+## modelu sięgał 1.51 m; R87: dach 1.62 m, panel z OFFSET 1.62 m). Wierzchołki powyżej OVERHEAD_MIN_Y (model) we
 ## wspólnych siatkach należą do panelu (tablica główna kończy się niżej).
-const OVERHEAD_DROP_M: float = 0.27
+const OVERHEAD_DROP_M: float = 0.04
 const OVERHEAD_MIN_Y: float = 2.38
 const OVERHEAD_SHARED_PARTS: PackedStringArray = ["Instruments_Rims", "Instruments_Fasteners", "Placards",
 		"Instrument_Glass_and_Dials", "Detailed_Panel_Lettering"]

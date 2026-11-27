@@ -16,7 +16,7 @@ y w górę, lico tablicy w z = 0, +z do kabiny.
 # Środek lica tablicy i osie (układ samolotu). Lico przed wręgami kabiny
 # (R36 Aft Ring, wewnętrzna krawędź x ok. 0.8) i przed butlami tlenu
 # (z > -1.52): wcześniej wręgi i butle przechodziły przez szafkę.
-O = (0.78, 0.4, -1.92)
+O = (0.78, 0.49, -1.92)  # R87: kabina 0.09 m wyżej
 X = (0.0, 0.0, 1.0)
 Y = (0.0, 1.0, 0.0)
 Z = (-1.0, 0.0, 0.0)
@@ -32,9 +32,9 @@ DESK_D = 0.13     # głębokość pulpitu (do kabiny): płytki, więcej miejsca
 # wyżej, ok. 0.6: górna część panelu), wierzch siedziska i podłoga pod nim
 # (rampa z pokładu pilotów na podest). Przy szafce, poza przejściem do
 # wieżyczki górnej (|x| < 0.3).
-SEAT = (0.4, -0.12, -1.92)
-SEAT_TOP = -0.17
-SEAT_FLOOR = -0.42
+SEAT = (0.4, -0.03, -1.92)
+SEAT_TOP = -0.08
+SEAT_FLOOR = -0.33
 
 # Bloki: (środek x, kolor ramki, napis).
 BLOCKS = [(-0.27, "yellow", "ENGINES 1-2"), (-0.09, "blue", "ENGINES 3-4"),

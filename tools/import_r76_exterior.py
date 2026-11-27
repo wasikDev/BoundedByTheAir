@@ -24,6 +24,7 @@ Użycie (po rozpakowaniu paczki do KATALOG):
   python3 tools/import_r76_exterior.py KATALOG assets/models/b17g/exterior
   python3 tools/import_r76_exterior.py --tail NOWE_USTERZENIE.glb assets/models/b17g/exterior
   python3 tools/import_r76_exterior.py --tail-full B17F_R83.glb assets/models/b17g/exterior
+  python3 tools/import_r76_exterior.py --full B17F_R87.glb assets/models/b17g/exterior
 Wymaga: pip install trimesh numpy
 """
 import json
@@ -72,6 +73,115 @@ def write_glb(path, j, rest):
         f.write(struct.pack("<I4s", len(out), b"JSON"))
         f.write(out)
         f.write(rest)
+
+
+def prune(j, rest):
+    """Tylko to, czego używają węzły sceny: siatki, akcesory, materiały,
+    tekstury, obrazy i ich dane (pełny model R87 ma ~70 MB, a zespół to
+    jego część). Węzły spoza sceny tracą siatkę."""
+    nodes = j["nodes"]
+    scene = j["scenes"][j.get("scene", 0)]
+    live = set()
+    stack = list(scene["nodes"])
+    while stack:
+        i = stack.pop()
+        if i in live:
+            continue
+        live.add(i)
+        stack += nodes[i].get("children", [])
+    used_mesh = sorted({nodes[i]["mesh"] for i in live if "mesh" in nodes[i]})
+    mesh_map = {o: n for n, o in enumerate(used_mesh)}
+    for i, n in enumerate(nodes):
+        if "mesh" in n:
+            if i in live:
+                n["mesh"] = mesh_map[n["mesh"]]
+            else:
+                n.pop("mesh")
+    meshes = [j["meshes"][o] for o in used_mesh]
+    acc, mats = set(), set()
+    for m in meshes:
+        for pr in m["primitives"]:
+            acc.update(pr["attributes"].values())
+            if "indices" in pr:
+                acc.add(pr["indices"])
+            for t in pr.get("targets", []):
+                acc.update(t.values())
+            if "material" in pr:
+                mats.add(pr["material"])
+    acc_map = {o: n for n, o in enumerate(sorted(acc))}
+    mat_list = sorted(mats)
+    mat_map = {o: n for n, o in enumerate(mat_list)}
+    materials = [j["materials"][o] for o in mat_list]
+    tex = set()
+
+    def walk_tex(o):
+        if isinstance(o, dict):
+            if "index" in o and set(o) <= {"index", "texCoord", "scale", "strength", "extensions", "extras"}:
+                tex.add(o["index"])
+            for v in o.values():
+                walk_tex(v)
+        elif isinstance(o, list):
+            for v in o:
+                walk_tex(v)
+    walk_tex(materials)
+    tex_list = sorted(tex)
+    tex_map = {o: n for n, o in enumerate(tex_list)}
+    textures = [dict(j["textures"][o]) for o in tex_list]
+    img_list = sorted({t["source"] for t in textures if "source" in t})
+    img_map = {o: n for n, o in enumerate(img_list)}
+    images = [dict(j["images"][o]) for o in img_list]
+    for t in textures:
+        if "source" in t:
+            t["source"] = img_map[t["source"]]
+
+    def remap_tex(o):
+        if isinstance(o, dict):
+            if "index" in o and set(o) <= {"index", "texCoord", "scale", "strength", "extensions", "extras"}:
+                o["index"] = tex_map[o["index"]]
+            for v in o.values():
+                remap_tex(v)
+        elif isinstance(o, list):
+            for v in o:
+                remap_tex(v)
+    remap_tex(materials)
+    for m in meshes:
+        for pr in m["primitives"]:
+            pr["attributes"] = {k: acc_map[v] for k, v in pr["attributes"].items()}
+            if "indices" in pr:
+                pr["indices"] = acc_map[pr["indices"]]
+            if "targets" in pr:
+                pr["targets"] = [{k: acc_map[v] for k, v in t.items()} for t in pr["targets"]]
+            if "material" in pr:
+                pr["material"] = mat_map[pr["material"]]
+    accessors = [dict(j["accessors"][o]) for o in sorted(acc)]
+    bv_used = sorted({a["bufferView"] for a in accessors if "bufferView" in a}
+                     | {im["bufferView"] for im in images if "bufferView" in im})
+    blen = struct.unpack("<I", rest[:4])[0]
+    blob = rest[8:8 + blen]
+    out = bytearray()
+    bv_map, views = {}, []
+    for n, o in enumerate(bv_used):
+        v = dict(j["bufferViews"][o])
+        data = blob[v.get("byteOffset", 0):v.get("byteOffset", 0) + v["byteLength"]]
+        out += b"\0" * ((4 - len(out) % 4) % 4)
+        v["byteOffset"] = len(out)
+        v["buffer"] = 0
+        out += data
+        bv_map[o] = n
+        views.append(v)
+    out += b"\0" * ((4 - len(out) % 4) % 4)
+    for a in accessors:
+        if "bufferView" in a:
+            a["bufferView"] = bv_map[a["bufferView"]]
+    for im in images:
+        if "bufferView" in im:
+            im["bufferView"] = bv_map[im["bufferView"]]
+    j.update(meshes=meshes, accessors=accessors, materials=materials, textures=textures,
+             images=images, bufferViews=views, buffers=[{"byteLength": len(out)}])
+    for k in ("meshes", "materials", "textures", "images", "accessors"):
+        if not j[k]:
+            j.pop(k)
+    return j, struct.pack("<I4s", len(out), b"BIN\0") + bytes(out)
 
 
 def group_meshes(path):
@@ -282,6 +392,7 @@ def build(src, dst, keep_tail, fx_fn):
         root.pop(k, None)
     root["translation"] = [float(v) for v in OFFSET]
     root["name"] = "Usterzenie_R76" if keep_tail else "Skrzydla_R76"
+    j, rest = prune(j, rest)
     write_glb(dst, j, rest)
     print("->", dst)
 
@@ -306,6 +417,17 @@ def main(argv):
         tmp = os.path.join(argv[2], "_tail_src.glb")
         extract_airframe(argv[1], tmp)
         try:
+            build(tmp, os.path.join(argv[2], TAIL_OUT), True, tail_fx)
+        finally:
+            os.remove(tmp)
+        return
+    if argv[0] == "--full":
+        # Skrzydła, gondole i usterzenie z pełnego modelu (R87):
+        # python3 ... --full B17F_R87.glb KATALOG
+        tmp = os.path.join(argv[2], "_airframe_src.glb")
+        extract_airframe(argv[1], tmp)
+        try:
+            build(tmp, os.path.join(argv[2], WINGS_OUT), False, wing_fx)
             build(tmp, os.path.join(argv[2], TAIL_OUT), True, tail_fx)
         finally:
             os.remove(tmp)
