@@ -370,3 +370,39 @@ func test_fighter_gunfire_delayed_by_distance() -> void:
 	assert_int(wa.pending_count()).is_equal(2)
 	var kinds: Array = wa._pending.map(func(p: Array) -> String: return String(p[2]))
 	assert_array(kinds).contains_exactly(["mg151_near", "mg131_far"])
+
+
+class FakeFlight:
+	extends RefCounted
+	var velocity: Vector3 = Vector3.ZERO
+
+
+class FakeFighter:
+	extends Node3D
+	var flight: FakeFlight = FakeFlight.new()
+	var pilot: int = 1
+
+
+func test_enemy_gunfx_hooked_by_round_type() -> void:
+	var wa: WorldAudio = _aircraft.audio.world
+	var g: GunFx = GunFx.new()
+	g.round_type = RoundBallistics.mg151_20()
+	g.position = _aircraft.position + Vector3(0.0, 0.0, 200.0)
+	_origin.add_child(g)
+	g.shot.emit(g.global_position, Vector3.ZERO, false)
+	assert_int(wa.pending_count()).is_equal(1)
+	assert_str(String(wa._pending[0][2])).is_equal("mg151_near")
+	g.queue_free()
+
+
+func test_fighter_passing_close_plays_flyby() -> void:
+	var wa: WorldAudio = _aircraft.audio.world
+	var f: FakeFighter = FakeFighter.new()
+	# 700 m przed, leci na nas 200 m/s, minie o 40 m: zbliżenie za 3,5 s.
+	f.position = _aircraft.position + Vector3(40.0, 0.0, -700.0)
+	f.flight.velocity = Vector3(0.0, 0.0, 200.0) + _aircraft.fm.state.velocity
+	_origin.add_child(f)
+	wa._process(DT)
+	assert_int(wa.flybys_played).is_equal(1)
+	assert_bool((f.get_node("FlybyAudio") as AudioStreamPlayer3D).playing).is_true()
+	f.queue_free()

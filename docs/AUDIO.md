@@ -80,8 +80,8 @@ trzymamy w repozytorium.
 | ogony serii | po puszczeniu spustu (`CombatAudio._update_feed`) |
 | .30 w radiu | ta sama .50, wyżej (×1,22) i ciszej (−5 dB) |
 | Luska_metal | łuski o metal (zamiast `brass`) |
-| Bf109 13 mm / 20 mm blisko, daleko | `WorldAudio.gunfire(pos, &"mg131"/&"mg151")`, co pocisk, z opóźnieniem dźwięku (do podpięcia z myśliwcami) |
-| Przelot_Bf109 | `WorldAudio.flyby(pos)` (do podpięcia z myśliwcami) |
+| Bf109 13 mm / 20 mm blisko, daleko | broń myśliwców co pocisk, z opóźnieniem dźwięku: `WorldAudio` wpina każdy `GunFx` z amunicją `mg151_20` / `mg131` (sygnał `node_added`), bez zależności od klas myśliwców |
+| Przelot_Bf109 | myśliwiec (węzeł z polami `flight` i `pilot`), który minie słuchacza bliżej niż 150 m: nagranie startuje 3,5 s przed zbliżeniem, przypięte do myśliwca, najwyżej raz na 12 s |
 
 Pętle WAV mają znacznik `smpl`; gdy import go pominie, `AudioBank`
 ustawia `LOOP_FORWARD` w kodzie.
