@@ -105,3 +105,36 @@ func test_ai_gunner_scans_and_figure_follows_gun() -> void:
 		await get_tree().process_frame
 	assert_float(absf(g.yaw - y0)).is_greater(0.02)
 	assert_float(fig.basis.z.angle_to(b0.z)).is_greater(0.02)
+
+
+## Burtowi pochylają się do nisko zawieszonego karabinu: oko bliżej
+## celownika, głowa pod stropem, stopy na podłodze, dłonie przy uchwytach.
+func test_waist_gunners_crouch_to_sight() -> void:
+	for i: int in 3:
+		await get_tree().physics_frame
+	await get_tree().process_frame
+	await get_tree().process_frame
+	var f: CrewFigures = _aircraft.crew_figures
+	for st: StringName in [&"waist_left", &"waist_right"]:
+		var fig: Node3D = f.figures[st]
+		var life: CrewFigures.Life = f._life[st]
+		var g: FlexibleGun = life.weapon as FlexibleGun
+		var eye: Vector3 = fig.transform * (fig.get_meta(&"eye") as Vector3)
+		# Oko zeszło w stronę celownika (najwyżej MAX_CROUCH_DROP), a figura
+		# ma skalę 1:1 (pochylona mieści się pod stropem burt R75).
+		var eye_rest: Vector3 = fig.get_meta(&"eye_rest")
+		assert_float(eye.y).is_between(g.sight_eye_point().y - 0.05, fig.position.y + eye_rest.y - CrewFigures.MAX_CROUCH_DROP + 0.02)
+		assert_float(fig.basis.get_scale().y).is_equal_approx(1.0, 0.001)
+		var sk: Skeleton3D = life.skeleton
+		sk.force_update_all_bone_transforms()
+		var to_fig: Transform3D = life.body.transform * life._skeleton_in_body()
+		for side: String in [".L", ".R"]:
+			var foot: Vector3 = to_fig * sk.get_bone_global_pose(sk.find_bone("Foot" + side)).origin
+			var rest: Vector3 = to_fig * sk.get_bone_global_rest(sk.find_bone("Foot" + side)).origin
+			assert_float(foot.y).is_equal_approx(rest.y, 0.03)
+		# Dłonie przy uchwytach (w promieniu 15 cm od środka uchwytów).
+		var d: Vector3 = g.barrel_direction().normalized()
+		var grip: Vector3 = g.sight_eye_point() + d * CrewFigures.Life.GRIP_AHEAD + Vector3.DOWN * CrewFigures.Life.GRIP_DOWN
+		for side: String in [".L", ".R"]:
+			var h: Vector3 = fig.transform * (to_fig * sk.get_bone_global_pose(sk.find_bone("Hand" + side)).origin)
+			assert_float(h.distance_to(grip)).is_less(0.2)

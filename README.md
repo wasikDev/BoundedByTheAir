@@ -221,8 +221,12 @@ po flaku celują w jego stronę; na stanowisku gracza broń prowadzi gracz.
 Ręce i nogi stoją w pozie stanowiska (kości są, kod ich jeszcze nie rusza).
 Nagrania: `tools/capture_crew_motion.gd`.
 
-Kompromisy z wnętrzem R75 (do decyzji): burty mają ok. 1.43 m od podłogi do
-stropu, więc burtowi są zmniejszeni do 0.82; kula Sperry ma ok. 0.49 m
+Burtowi są w skali 1:1 i pochylają się nad karabinem: kolana i biodra
+ugięte na kościach, oko zniża się w stronę celownika (najwyżej o 0.35 m,
+`CrewFigures.MAX_CROUCH_DROP`), a dłonie trzymają uchwyty i idą za bronią.
+Karabiny burt wiszą nisko (celownik ok. 0.9 m nad podłogą, w R75 i R83),
+więc pełny przysiad do celownika wyglądałby nienaturalnie.
+Kompromisy z wnętrzem (do decyzji): kula Sperry ma ok. 0.49 m
 promienia, strzelec kuli jest w skali 0.82; w kabinie ogonowej R80 oko przy celowniku jest
 tylko 0.5 m nad klęcznikami, a figura ma 1.17 m od kolan do oka: strzelec ma
 oko przy celowniku, a kolana schodzą pod pomost (w stożku, z zewnątrz

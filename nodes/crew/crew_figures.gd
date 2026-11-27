@@ -56,8 +56,9 @@ const FIGURES: Dictionary = {
 	# Obraca się z kulą w obu osiach.
 	&"ball_turret": {"file": "r83_strzelec_dolny.glb", "turret": &"BallTurret", "tilt_deg": -20.0,
 			"fit_center": Vector3(0.0, 0.794, 0.063), "scale": 0.82},
-	&"waist_left": {"file": "r83_strzelec_lewa_burta.glb", "on_floor": true, "fit": true},
-	&"waist_right": {"file": "r83_strzelec_prawa_burta.glb", "on_floor": true, "fit": true},
+	# Burty: pochyleni do celownika (crouch), skala tylko gdy i tak strop za nisko.
+	&"waist_left": {"file": "r83_strzelec_lewa_burta.glb", "on_floor": true, "crouch": true, "fit": true},
+	&"waist_right": {"file": "r83_strzelec_prawa_burta.glb", "on_floor": true, "crouch": true, "fit": true},
 	# Ogon (komora R80): oko przy celowniku (gun_eyes, 0.5 m nad
 	# klęcznikami), a klęcząca postać ma 1.17 m od kolan do oka, więc nie
 	# klęczy na poduszkach: kolana i stopy schodzą pod pomost, w stożku
@@ -69,6 +70,8 @@ const FIGURES: Dictionary = {
 const HIDE_RADIUS: float = 0.42
 ## Najmniejsza skala figury dopasowanej do stropu ("fit").
 const MIN_FIT_SCALE: float = 0.8
+## Najgłębsze pochylenie strzelca przy karabinie (spadek oka) [m].
+const MAX_CROUCH_DROP: float = 0.35
 ## Odstęp czubka głowy od stropu [m].
 const HEAD_ROOM: float = 0.03
 
@@ -119,6 +122,7 @@ func build(interior: InteriorData, weapons: Array[CrewWeapon], hull: HullSpace =
 		var eye: Vector3 = figure_eye(fig)
 		fig.set_meta(&"eye", eye)
 		fig.set_meta(&"fit", spec.get("fit", false))
+		fig.set_meta(&"crouch", spec.get("crouch", false))
 		fig.set_meta(&"top", _figure_top(fig))
 		var tilt: float = deg_to_rad(float(spec.get("tilt_deg", 0.0)))
 		var fix: Vector3 = spec.get("eye_fix", Vector3.ZERO)
@@ -175,6 +179,8 @@ func _physics_process(_dt: float) -> void:
 			continue
 		var floor_y: float = (hit.position as Vector3).y
 		fig.position.y = floor_y
+		if fig.get_meta(&"crouch", false):
+			_crouch_to_gun(fig, floor_y)
 		if not fig.get_meta(&"fit", false):
 			continue
 		var head: Vector3 = fig.transform * (fig.get_meta(&"eye") as Vector3)
@@ -188,6 +194,36 @@ func _physics_process(_dt: float) -> void:
 			fig.basis = fig.basis.orthonormalized().scaled_local(Vector3.ONE * k)
 	_to_floor.clear()
 	set_physics_process(false)
+
+
+## Strzelec przy karabinie ruchomym pochyla się (kolana, biodra) w stronę
+## celownika, zamiast stać wyprostowany nad bronią: karabiny burt wiszą
+## nisko (celownik ok. 0.9 m nad podłogą), więc oko schodzi najwyżej o
+## MAX_CROUCH_DROP (głębszy przysiad wygląda nienaturalnie i wypycha
+## postać na środek przejścia). Ręce na uchwytach.
+func _crouch_to_gun(fig: Node3D, floor_y: float) -> void:
+	var st: StringName = figures.find_key(fig)
+	var life: Life = _life.get(st, null) as Life
+	if life == null or life.skeleton == null or not (life.weapon is FlexibleGun):
+		return
+	var eye_rest: Vector3 = fig.get_meta(&"eye_rest", fig.get_meta(&"eye"))
+	var want: float = maxf((life.weapon as FlexibleGun).sight_eye_point().y - floor_y, eye_rest.y - MAX_CROUCH_DROP)
+	var lo: float = 0.0
+	var hi: float = 1.0
+	if life.set_crouch(1.0).y < want:
+		for i: int in 18:
+			var mid: float = 0.5 * (lo + hi)
+			if life.set_crouch(mid).y > want:
+				lo = mid
+			else:
+				hi = mid
+	var before: Vector3 = fig.transform * (fig.get_meta(&"eye") as Vector3)
+	var eye: Vector3 = life.set_crouch(hi)
+	fig.set_meta(&"eye", eye)
+	# Oko zostaje nad tym samym miejscem (przy celowniku), ciało cofa się.
+	var after: Vector3 = fig.transform * eye
+	fig.position += Vector3(before.x - after.x, 0.0, before.z - after.z)
+	life.hands_on_gun = true
 
 
 ## Oko figury w jej układzie: nad nasadą nosa, ok. 7 cm za jego czubkiem.
@@ -344,6 +380,14 @@ class Life:
 	const LOOK_SPINE: float = 0.2
 	const LOOK_NECK: float = 0.3
 	const LOOK_HEAD: float = 0.5
+	## Pochylenie przy karabinie (set_crouch, s = 1) [rad].
+	const CROUCH_HIP: float = 1.0      # 57°
+	const CROUCH_KNEE: float = 0.9     # 52°
+	## Uchwyty karabinu względem oka przy celowniku [m]: przed okiem, niżej,
+	## w bok co pół rozstawu.
+	const GRIP_AHEAD: float = 0.3
+	const GRIP_DOWN: float = 0.17
+	const GRIP_HALF: float = 0.1
 
 	var fig: Node3D
 	var station: StringName
@@ -356,6 +400,10 @@ class Life:
 	var _bone_head: int = -1
 	var _bone_neck: int = -1
 	var _bone_spine: int = -1
+	## Kość -> stała poza stanowiska (Basis względem spoczynku), z set_crouch.
+	var _base: Dictionary = {}
+	## Ręce na uchwytach karabinu ruchomego (po set_crouch).
+	var hands_on_gun: bool = false
 	## Siedzący (kula, piloci, stoliki): przechył samego tułowia (Spine),
 	## nogi zostają na miejscu; stojący: całe ciało wokół stóp.
 	var _seated: bool = false
@@ -432,12 +480,82 @@ class Life:
 			n = n.get_parent()
 		return t
 
-	## Obrót kości względem jej spoczynku (spoczynek = poza ze stanowiska).
+	## Obrót kości względem jej spoczynku (spoczynek = poza ze stanowiska)
+	## i stałej pozy stanowiska (_base, np. pochylenie przy karabinie).
 	func _pose_bone(bone: int, rot: Basis) -> void:
 		if bone < 0:
 			return
 		var rest: Basis = skeleton.get_bone_rest(bone).basis
-		skeleton.set_bone_pose_rotation(bone, (rest * rot).get_rotation_quaternion())
+		var base: Basis = _base.get(bone, Basis.IDENTITY)
+		skeleton.set_bone_pose_rotation(bone, (rest * base * rot).get_rotation_quaternion())
+
+	## Pochylenie przy nisko zawieszonym karabinie: s = 0 (poza z pliku) ..
+	## 1 (CROUCH_HIP w biodrach, CROUCH_KNEE w kolanach). Głowa wraca prawie
+	## do poziomu (patrzy przez celownik), stopy zostają płasko na podłodze.
+	## Zwraca oko figury (układ figury) po pochyleniu.
+	func set_crouch(s: float) -> Vector3:
+		var eye_rest: Vector3 = fig.get_meta(&"eye_rest", fig.get_meta(&"eye"))
+		fig.set_meta(&"eye_rest", eye_rest)
+		if skeleton == null:
+			return eye_rest
+		var a: float = CROUCH_KNEE * s
+		var b: float = CROUCH_HIP * s
+		_base.clear()
+		_base[skeleton.find_bone("Hips")] = Basis(Vector3.RIGHT, b)
+		for side: String in [".L", ".R"]:
+			_base[skeleton.find_bone("Thigh" + side)] = Basis(Vector3.RIGHT, -(b + a))
+			_base[skeleton.find_bone("Shin" + side)] = Basis(Vector3.RIGHT, 2.0 * a)
+			_base[skeleton.find_bone("Foot" + side)] = Basis(Vector3.RIGHT, -a)
+		_base[_bone_neck] = Basis(Vector3.RIGHT, -b * 0.85)
+		var hips: int = skeleton.find_bone("Hips")
+		skeleton.set_bone_pose_position(hips, skeleton.get_bone_rest(hips).origin)
+		for bone: int in _base:
+			_pose_bone(bone, Basis.IDENTITY)
+		for bone: int in [_bone_head, _bone_spine]:
+			_pose_bone(bone, Basis.IDENTITY)
+		skeleton.force_update_all_bone_transforms()
+		# Stopy z powrotem na podłogę: miednica w dół o tyle, o ile uniosły się stopy.
+		var rise: float = INF
+		for side: String in [".L", ".R"]:
+			var f: int = skeleton.find_bone("Foot" + side)
+			rise = minf(rise, skeleton.get_bone_global_pose(f).origin.y - skeleton.get_bone_global_rest(f).origin.y)
+		skeleton.set_bone_pose_position(hips, skeleton.get_bone_rest(hips).origin - Vector3(0.0, rise, 0.0))
+		skeleton.force_update_all_bone_transforms()
+		var sk: Transform3D = _skeleton_in_body()
+		var h: Transform3D = skeleton.get_bone_global_pose(_bone_head) * skeleton.get_bone_global_rest(_bone_head).affine_inverse()
+		var eye: Vector3 = sk * (h * (sk.affine_inverse() * eye_rest))
+		head.position = sk * skeleton.get_bone_global_pose(_bone_head).origin
+		var top_rest: float = fig.get_meta(&"top_rest", fig.get_meta(&"top"))
+		fig.set_meta(&"top_rest", top_rest)
+		fig.set_meta(&"top", top_rest + (eye.y - eye_rest.y))
+		return eye
+
+	## Ręce na uchwytach karabinu: ramię obrócone tak, żeby dłoń trafiła
+	## w uchwyt (łokieć jak w pozie z pliku). `grip`: środek uchwytów,
+	## `side`: wektor w prawo karabinu, oba w układzie samolotu (rodzica figur).
+	func _hands_on_gun(grip: Vector3, side: Vector3) -> void:
+		if skeleton == null:
+			return
+		skeleton.force_update_all_bone_transforms()
+		var to_sk: Transform3D = (fig.transform * body.transform * _skeleton_in_body()).affine_inverse()
+		for k: int in 2:
+			var sfx: String = ".L" if k == 0 else ".R"
+			var upper: int = skeleton.find_bone("UpperArm" + sfx)
+			var hand: int = skeleton.find_bone("Hand" + sfx)
+			if upper < 0 or hand < 0:
+				continue
+			var target: Vector3 = to_sk * (grip + side * (-GRIP_HALF if k == 0 else GRIP_HALF))
+			skeleton.set_bone_pose_rotation(upper, skeleton.get_bone_rest(upper).basis.get_rotation_quaternion())
+			skeleton.force_update_all_bone_transforms()
+			var sh: Vector3 = skeleton.get_bone_global_pose(upper).origin
+			var cur: Vector3 = skeleton.get_bone_global_pose(hand).origin - sh
+			var want: Vector3 = target - sh
+			if cur.length_squared() < 1e-6 or want.length_squared() < 1e-6:
+				continue
+			var q: Basis = Basis(Quaternion(cur.normalized(), want.normalized()))
+			var parent_b: Basis = skeleton.get_bone_global_pose(skeleton.get_bone_parent(upper)).basis.orthonormalized()
+			var local: Basis = parent_b.inverse() * q * parent_b * skeleton.get_bone_rest(upper).basis
+			skeleton.set_bone_pose_rotation(upper, local.get_rotation_quaternion())
 
 	## Kierunek twarzy (+Z figury) głowy w układzie figury: do testów i FX.
 	func face_dir() -> Vector3:
@@ -463,6 +581,11 @@ class Life:
 		var inv: Basis = to_air.basis.orthonormalized().inverse()
 		_update_head(dt, t, to_air, inv, player_eye)
 		_update_body(dt, t, inv * g_eff)
+		if hands_on_gun and weapon is FlexibleGun:
+			var g: FlexibleGun = weapon as FlexibleGun
+			var d: Vector3 = g.barrel_direction().normalized()
+			var right: Vector3 = d.cross(Vector3.UP).normalized()
+			_hands_on_gun(g.sight_eye_point() + d * GRIP_AHEAD + Vector3.DOWN * GRIP_DOWN, right)
 
 	# Głowa --------------------------------------------------------------
 
