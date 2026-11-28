@@ -37,6 +37,8 @@ const HARD_LANDING_SPEED: float = 3.0
 const GRAB_REACH: float = 0.75
 ## Zasięg celowania w pole siadania od oka [m] (ball: właz pod nogami ok. 1.65).
 const SEAT_PICK_REACH_M: float = 1.8
+## Najdalej, jak (w poziomie) można stać od pola siadania [m].
+const SEAT_PICK_NEAR_M: float = 0.9
 
 var aircraft: AircraftNode
 var state: State = State.STANDING
@@ -282,7 +284,13 @@ func aimed_station(origin: Vector3, dir: Vector3, reach: float = SEAT_PICK_REACH
 	for i: int in interior.station_positions.size():
 		if interior.access_point(i).distance_to(position) > max_distance:
 			continue
-		var to: Vector3 = interior.pick_point(i) - origin
+		var pp: Vector3 = interior.pick_point(i)
+		# Trzeba stać tuż przy polu, a nie tylko na nie patrzeć: fotel górnej
+		# wieżyczki jest na wysokości oczu na końcu przejścia przez komorę
+		# bombową i łapał się z pomostu.
+		if Vector2(pp.x - position.x, pp.z - position.z).length() > SEAT_PICK_NEAR_M:
+			continue
+		var to: Vector3 = pp - origin
 		var t: float = to.dot(dir)
 		if t <= 0.0 or t > best_t:
 			continue

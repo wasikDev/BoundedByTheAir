@@ -76,3 +76,15 @@ func test_far_from_station_cannot_sit() -> void:
 	_crew.position = _interior.access_point(i)
 	assert_bool(_crew.sit_at(i)).is_true()
 	assert_int(_crew.state).is_equal(CrewMember.State.SEATED)
+
+
+func test_top_turret_not_from_bomb_bay_catwalk() -> void:
+	# Zgłoszenie: na pomoście komory bombowej, patrząc wzdłuż kadłuba,
+	# pokazywało się „F: usiądź: wieżyczka górna”.
+	var i: int = _interior.station_index(&"top_turret")
+	var p: Vector3 = _interior.pick_point(i)
+	for dz: float in [1.0, 1.2, 1.5, 2.0]:
+		_crew.position = _interior.access_point(i) + Vector3(0.0, 0.0, dz)
+		var eye: Vector3 = _eye()
+		assert_int(_crew.aimed_station(eye, Vector3.FORWARD)).override_failure_message("łapie z %.1f m" % dz).is_equal(-1)
+		assert_int(_crew.aimed_station(eye, (p - eye).normalized())).override_failure_message("łapie celując z %.1f m" % dz).is_equal(-1)
