@@ -120,3 +120,17 @@ func test_shader_material_colors_toned_and_restored() -> void:
 	v = sm.get_shader_parameter(&"base_color")
 	c = Color(v.x, v.y, v.z) if v is Vector3 else v
 	assert_float(c.g).is_equal_approx(0.6, 0.001)
+
+
+func test_surface_detail_on_flat_materials_and_off() -> void:
+	var n: int = _look._detailed.size()
+	assert_int(n).is_greater(0)
+	var some: BaseMaterial3D = _look._detailed.keys()[0]
+	assert_bool(SurfaceDetail.is_detail_texture(some.albedo_texture)).is_true()
+	assert_bool(some.uv1_triplanar).is_true()
+	assert_int(SurfaceDetail.kind_for("Seat_Belt__canvas")).is_equal(SurfaceDetail.Kind.FABRIC)
+	assert_int(SurfaceDetail.kind_for("Det_Kit_steel")).is_equal(SurfaceDetail.Kind.METAL)
+	VisualSettings.current().set_value("surface_detail", false)
+	assert_int(_look._detailed.size()).is_equal(0)
+	assert_object(some.albedo_texture).is_null()
+	assert_bool(some.uv1_triplanar).is_false()

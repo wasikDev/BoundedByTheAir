@@ -70,6 +70,8 @@ var _grime_on: bool = false
 var _toned: Dictionary = {}
 var _toned_sh: Dictionary = {}  # ShaderMaterial -> {uniform: oryginalny kolor}
 var _tone_on: bool = false
+var _detail_on: bool = false
+var _detailed: Dictionary = {}  # material -> [triplanar, uv1_scale, normal_enabled, normal_texture, normal_scale]
 ## Wypłowiałe kopie tekstur (oryginał -> kopia), robione raz.
 var _tex_cache: Dictionary = {}
 const TEXTURE_SATURATION: float = 0.45
@@ -260,6 +262,7 @@ func _apply_settings() -> void:
 		_fill_warm.visible = false
 	_set_grime(on and settings.grime > 0.0)
 	_set_tone(on and settings.material_tone)
+	_set_detail(on and settings.surface_detail)
 	var g: float = clampf(settings.grime, 0.0, 1.0)
 	_grime_mat.set_shader_parameter(&"strength", g)
 	_grime_mat_2s.set_shader_parameter(&"strength", g)
@@ -278,6 +281,43 @@ func _set_grime(on: bool) -> void:
 		_grimed.clear()
 
 
+func _set_detail(on: bool) -> void:
+	if on == _detail_on:
+		return
+	_detail_on = on
+	if on:
+		_scan_grime()
+	else:
+		for m: BaseMaterial3D in _detailed:
+			var o: Array = _detailed[m]
+			if SurfaceDetail.is_detail_texture(m.albedo_texture):
+				m.albedo_texture = null
+			m.uv1_triplanar = o[0]
+			m.uv1_scale = o[1]
+			m.normal_enabled = o[2]
+			m.normal_texture = o[3]
+			m.normal_scale = o[4]
+		_detailed.clear()
+
+
+## Gładki kolor bez tekstury -> farba / metal / płótno z detalem (SurfaceDetail).
+func _detail_material(m: Material, names: String) -> void:
+	if not (m is BaseMaterial3D) or _detailed.has(m):
+		return
+	var b: BaseMaterial3D = m
+	if b.albedo_texture != null or b.normal_enabled or b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED \
+			or b.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED or b.emission_enabled:
+		return
+	_detailed[b] = [b.uv1_triplanar, b.uv1_scale, b.normal_enabled, b.normal_texture, b.normal_scale]
+	var kind: SurfaceDetail.Kind = SurfaceDetail.kind_for(names + " " + b.resource_name)
+	b.albedo_texture = SurfaceDetail.albedo(kind)
+	b.normal_enabled = true
+	b.normal_texture = SurfaceDetail.normal(kind)
+	b.normal_scale = 0.6
+	b.uv1_triplanar = true
+	b.uv1_scale = Vector3.ONE * SurfaceDetail.UV_SCALE
+
+
 func _set_tone(on: bool) -> void:
 	if on == _tone_on:
 		return
@@ -289,7 +329,8 @@ func _set_tone(on: bool) -> void:
 			var o: Array = _toned[m]
 			m.albedo_color = o[0]
 			m.roughness = o[1]
-			m.albedo_texture = o[2]
+			if not SurfaceDetail.is_detail_texture(m.albedo_texture):
+				m.albedo_texture = o[2]
 		_toned.clear()
 		for sm: ShaderMaterial in _toned_sh:
 			var orig: Dictionary = _toned_sh[sm]
@@ -356,7 +397,7 @@ func _tone_material(m: Material) -> void:
 	_toned[b] = [b.albedo_color, b.roughness, b.albedo_texture]
 	b.albedo_color = tone_color(b.albedo_color)
 	b.roughness = maxf(b.roughness, 0.55)
-	if b.albedo_texture != null:
+	if b.albedo_texture != null and not SurfaceDetail.is_detail_texture(b.albedo_texture):
 		b.albedo_texture = _toned_texture(b.albedo_texture)
 
 
@@ -390,11 +431,11 @@ func _tone_shader_material(sm: ShaderMaterial) -> void:
 ## materiały raz). Pomija szkło, efekty, materiały z wycięciami (discard)
 ## i te, które już mają drugie przejście.
 func _scan_grime() -> void:
-	if aircraft == null or not (_grime_on or _tone_on):
+	if aircraft == null or not (_grime_on or _tone_on or _detail_on):
 		return
 	var fx_root: Node = aircraft.fx
 	# Farby: cała scena (samolot, myśliwce, lotnisko); brud: tylko samolot.
-	var start: Node = get_parent() if _tone_on else aircraft
+	var start: Node = get_parent() if (_tone_on or _detail_on) else aircraft
 	var stack: Array[Node] = [start]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
@@ -408,18 +449,20 @@ func _scan_grime() -> void:
 				continue
 			var own: bool = n == aircraft or aircraft.is_ancestor_of(n)
 			if mi.material_override != null:
-				_visit_material(mi.material_override, own)
+				_visit_material(mi.material_override, own, String(mi.name))
 				continue
 			for i: int in mi.mesh.get_surface_count():
 				var m: Material = mi.get_surface_override_material(i)
 				if m == null:
 					m = mi.mesh.surface_get_material(i)
-				_visit_material(m, own)
+				_visit_material(m, own, String(mi.name))
 
 
-func _visit_material(m: Material, own: bool) -> void:
+func _visit_material(m: Material, own: bool, names: String = "") -> void:
 	if m == null:
 		return
+	if _detail_on:
+		_detail_material(m, names)
 	if _tone_on:
 		_tone_material(m)
 	if _grime_on and own:
@@ -465,7 +508,7 @@ func _process(dt: float) -> void:
 	if aircraft == null or camera == null or aircraft.fm == null:
 		return
 	_t += dt
-	if _grime_on or _tone_on:
+	if _grime_on or _tone_on or _detail_on:
 		# Modele i części dołączane później (bomby, uszkodzenia) — co kilka sekund.
 		_grime_scan_s -= dt
 		if _grime_scan_s <= 0.0:

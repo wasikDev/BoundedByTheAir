@@ -77,3 +77,12 @@ Poprawka po pierwszych zrzutach (różnica była prawie niewidoczna, bo najwięk
 - mgła ciemniejsza i szarozielona: ziemia z wysokości nie bieleje jak śnieg.
 
 Otwarte: samolot z zewnątrz nadal piaskowy (zmiana koloru OD w `b17f_paint.gdshaderinc` nic nie dała, przyczyna gdzie indziej).
+
+## Detal powierzchni (2026-11-28)
+
+Ok. 2800 z 3100 powierzchni samolotu to gładki kolor bez tekstury i często bez UV, stąd „plastikowy” wygląd. `SurfaceDetail` (nodes/visual/surface_detail.gd) generuje raz na CPU trzy bezszwowe tekstury 512 px (na 0,5 m) z mapami normalnych:
+- farba: plamy wyblaknięcia, „skórka pomarańczy”, pionowe zacieki, rysy;
+- metal (steel/alum/brass/okucie...): szczotkowanie, utlenienie, gęste rysy;
+- płótno (canvas/quilt/obszycie/pasy...): splot ok. 5 mm, przetarcia, brud.
+
+Rodzaj wybierany po nazwie węzła i materiału. Nakładane trójplanarnie w układzie obiektu (bez UV, nie pływa), tylko na materiały bez własnej tekstury i bez mapy normalnych. Przełącznik F10 „Detal powierzchni”. Koszt GPU: kilka próbek tekstury więcej na piksel tych materiałów, bez dodatkowych przejść.

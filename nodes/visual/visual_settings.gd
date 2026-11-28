@@ -19,6 +19,7 @@ const FIELDS: Array = [
 	["eye_adaptation", "Adaptacja oka (ekspozycja)", "bool"],
 	["grime", "Brud, olej i zużycie", 1.0],
 	["material_tone", "Matowe, wyblakłe farby (jak R88)", "bool"],
+	["surface_detail", "Detal powierzchni (farba, metal, płótno)", "bool"],
 	["fill_light", "Światło odbite w kabinie", "bool"],
 	["camera_shake", "Drgania kamery", 2.0],
 	["head_inertia", "Bezwładność głowy (przeciążenia)", 2.0],
@@ -37,6 +38,7 @@ var ambient_occlusion: bool = true
 var eye_adaptation: bool = true
 var grime: float = 1.0
 var material_tone: bool = true
+var surface_detail: bool = true
 var fill_light: bool = true
 var camera_shake: float = 1.0
 var head_inertia: float = 1.0
