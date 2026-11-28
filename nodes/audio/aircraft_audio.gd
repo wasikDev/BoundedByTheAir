@@ -65,6 +65,10 @@ var _creak_cd: float = 0.0
 var _prev_n: float = 1.0
 var _inside_set: int = -1
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
+## Płynne narastanie dźwięku po starcie gry (s); 0 = od razu pełna głośność.
+var fade_in_s: float = 4.0
+var _fade_t: float = 0.0
+var _settings: VisualSettings
 
 
 func setup(p_aircraft: AircraftNode) -> void:
@@ -73,6 +77,9 @@ func setup(p_aircraft: AircraftNode) -> void:
 	_rng.seed = 1943
 	var fm: FlightModel = aircraft.fm
 	AudioBuses.ensure(fm.engines.size())
+	_settings = VisualSettings.current()
+	if aircraft.is_player_aircraft:
+		AudioBuses.set_master_gain(0.0 if fade_in_s > 0.0 else _settings.volume)
 	var fx: AircraftFx = aircraft.fx
 	for i: int in fm.engines.size():
 		var ea: EngineAudio = EngineAudio.new()
@@ -172,6 +179,8 @@ func _build_openings() -> void:
 func _process(dt: float) -> void:
 	if aircraft == null:
 		return
+	if aircraft.is_player_aircraft:
+		_step_master(dt)
 	var now_inside: bool = aircraft.is_player_aircraft and is_finite(aircraft.view_local.x)
 	inside = now_inside
 	if _inside_set != int(now_inside):
@@ -380,3 +389,14 @@ func _drive3d(p: AudioStreamPlayer3D, gain: float, pitch: float) -> void:
 	p.pitch_scale = pitch
 	if not p.playing:
 		p.play(_rng.randf() * p.stream.get_length() * 0.9)
+
+
+## Głośność z ustawień (F10 „Głośność gry”), narastająca od ciszy przez
+## `fade_in_s` po starcie (krzywa kwadratowa: ucho słyszy w decybelach).
+func _step_master(dt: float) -> void:
+	var k: float = 1.0
+	if fade_in_s > 0.0 and _fade_t < fade_in_s:
+		_fade_t = minf(_fade_t + dt, fade_in_s)
+		k = _fade_t / fade_in_s
+		k *= k
+	AudioBuses.set_master_gain(_settings.volume * k)

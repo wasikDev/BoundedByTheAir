@@ -60,6 +60,8 @@ var world_origin: WorldOrigin
 var pilot_input: ControlInputs = null
 ## Węzły śmigieł modelu zewnętrznego (obracane wg przepustnicy).
 var propellers: Array[Node3D] = []
+## Rozmyte tarcze śmigeł (PropDisc), kolejność jak `propellers`.
+var prop_discs: Array[PropDisc] = []
 ## Ruchome stery, lotki i klapy modelu zewnętrznego (węzły Zawias_*).
 var exterior_controls: ExteriorControls
 var _interior_visual: Node3D
@@ -143,6 +145,8 @@ func _ready() -> void:
 		visual.name = "Visual"
 		add_child(visual)
 		propellers = ExteriorBuilder.build(aircraft_data, visual)
+		for p: Node3D in propellers:
+			prop_discs.append(PropDisc.attach(p))
 		exterior_controls = ExteriorControls.build(visual.get_node_or_null("Exterior/Model"), fm)
 		if aircraft_data.interior != null:
 			var interior: InteriorData = aircraft_data.interior
@@ -434,6 +438,8 @@ func _process(dt: float) -> void:
 		var prop_rpm: float = e.rpm * e.prop.gear_ratio
 		# Obrót zgodnie z zegarem patrząc od tyłu = wokół osi do przodu (-Z).
 		propellers[i].rotate_object_local(Vector3.FORWARD, prop_rpm / 60.0 * TAU * dt * e.prop.rotation)
+		if i < prop_discs.size() and prop_discs[i] != null:
+			prop_discs[i].update_rpm(prop_rpm)
 
 
 ## Broń obsadzona (załogant na jej stanowisku) idzie za wzrokiem strzelca;

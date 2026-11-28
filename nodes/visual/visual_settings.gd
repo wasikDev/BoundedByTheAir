@@ -26,6 +26,7 @@ const FIELDS: Array = [
 	["motion_blur", "Rozmycie ruchu", 1.0],
 	["frost", "Szron na brzegach (mróz)", 1.0],
 	["newsreel", "Filtr kroniki filmowej", 1.0],
+	["volume", "Głośność gry", 1.0],
 ]
 
 var cinematic: bool = true
@@ -42,6 +43,8 @@ var chromatic_aberration: float = 0.3
 var motion_blur: float = 0.5
 var frost: float = 1.0
 var newsreel: float = 0.0
+## Głośność całej gry (magistrala Master); 1 = pełna, jak przed zmianą.
+var volume: float = 0.5
 
 static var _current: VisualSettings
 

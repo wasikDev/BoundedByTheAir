@@ -57,6 +57,13 @@ static func ensure(engine_count: int = 4) -> void:
 		_bus(engine_bus(i), EXTERIOR, [elp])
 
 
+## Głośność całej gry: 0..1 liniowo (0 = wyciszenie).
+static func set_master_gain(gain: float) -> void:
+	var m: int = AudioServer.get_bus_index(MASTER)
+	AudioServer.set_bus_mute(m, gain <= 0.001)
+	AudioServer.set_bus_volume_db(m, linear_to_db(maxf(gain, 0.001)))
+
+
 static func engine_bus(i: int) -> StringName:
 	return StringName("Engine%d" % (i + 1))
 

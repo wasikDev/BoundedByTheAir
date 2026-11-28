@@ -156,7 +156,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"debug_runway"):
 		start_on_runway()
 	elif event.is_action_pressed(&"debug_fighters"):
-		launch_fighters(4)
+		launch_fighters(1, FighterData.fw190a6())
 	elif event.is_action_pressed(&"debug_airfield"):
 		fly_over_airfield()
 	elif event.is_action_pressed(&"debug_turbulence"):
@@ -164,15 +164,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		a.turbulence_sigma = 3.0 if a.turbulence_sigma < 1.0 else 0.5
 
 
-## Atak `count` Bf 109 na samolot gracza (z przodu, od ogona, z boku).
+## Atak `count` myśliwców na samolot gracza (z przodu, od ogona, z boku).
+## `data` = typ wszystkich (null: mieszany rój Bf 109 / Fw 190).
 ## Uszkodzone wracają w stronę najbliższego lotniska myśliwców.
-func launch_fighters(count: int) -> FighterGroup:
+func launch_fighters(count: int, data: FighterData = null) -> FighterGroup:
 	var g: FighterGroup = FighterGroup.create(aircraft, fighter_groups.size() + 1)
 	var home: FieldAirfield = _nearest_airfield()
 	if home != null:
 		var d: Vector3 = home.position - aircraft.position
 		g.home_dir = Vector3(d.x, 0.0, d.z).normalized()
-	g.launch(count)
+	g.launch(count, data)
 	fighter_groups.append(g)
 	return g
 
@@ -248,7 +249,7 @@ func _process(_dt: float) -> void:
 		"Mysz: rozglądanie (klik łapie kursor, Esc puszcza)   WASD: chodzenie   Shift: trzymaj uchwyt   F: zajmij/opuść stanowisko (przy nim)   LPM: ogień przy broni   Alt / środkowy przycisk (trzymaj): swobodne rozglądanie",
 		"Pilot: W/S drążek, A/D lotki, Q/E pedały, PgUp/PgDn gaz, Home/End trymer, Z autopilot   C: przybliżenie   F2: widok z zewnątrz",
 		"Ziemia: B hamulce, P postojowy, L blokada kółka, G podwozie, [ ] klapy   5: start z pasa",
-		"Walka: 6 atak 4 × Bf 109   7: przelot nad lotniskiem myśliwców (300 m)",
+		"Walka: 6 atak Fw 190   7: przelot nad lotniskiem myśliwców (300 m)",
 		"Manewry (autopilot): 1/2 zakręt 60° w lewo/prawo, 3 nurkowanie (mniej g), 4 poziom, T silna turbulencja",
 	])))
 
@@ -262,7 +263,7 @@ func _fighters_debug() -> String:
 		down += g.shot_down
 		gone += g.retreated
 	var ch: CombatHits = CombatHits.of(aircraft)
-	var hits: String = "" if ch == null else "   trafienia: w Bf 109 %d, w nas %d" % [ch.hits_on_fighters, ch.hits_on_bombers]
+	var hits: String = "" if ch == null else "   trafienia: w myśliwce %d, w nas %d" % [ch.hits_on_fighters, ch.hits_on_bombers]
 	return "myśliwce: w walce %d, zestrzelone %d, wycofane %d%s" % [alive, down, gone, hits]
 
 
