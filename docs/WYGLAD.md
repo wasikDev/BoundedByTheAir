@@ -71,4 +71,9 @@ Ustawienie „Matowe, wyblakłe farby” (F10) obejmuje teraz całą scenę, nie
 
 Koszt GPU: tonowanie nic nie kosztuje. Brud na poszyciu (`grime`) to dodatkowe przejście (next_pass) po każdym materiale samolotu. Przy problemach z wydajnością można go wyłączyć w F10 (ustawić 0).
 
-Otwarte: teren testowy z góry wychodzi biały i płaski, a samolot z zewnątrz piaskowy. Oba mają własne shadery, których tonowanie nie zmienia.
+Poprawka po pierwszych zrzutach (różnica była prawie niewidoczna, bo największe powierzchnie to shadery, nie tekstury):
+- odbarwiane są też parametry-kolory (`source_color`) materiałów shaderowych: ściany kabiny (`fuselage_skin`), obicia (`quilted`), ziemia (`ground`); świecące pominięte;
+- mocniejsze odbarwienie (`tone_color` ×0,6 do ×0,35, tekstury 0,45), korekcja nasycenia całego obrazu 0,8;
+- mgła ciemniejsza i szarozielona: ziemia z wysokości nie bieleje jak śnieg.
+
+Otwarte: samolot z zewnątrz nadal piaskowy (zmiana koloru OD w `b17f_paint.gdshaderinc` nic nie dała, przyczyna gdzie indziej).

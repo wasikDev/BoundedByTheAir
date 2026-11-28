@@ -30,8 +30,10 @@ const EXPOSURE: float = 1.3
 const FOG_GROUND: float = 0.0011
 const FOG_GROUND_SCALE_M: float = 600.0
 const FOG_HIGH: float = 0.00002
-const FOG_COLOR_LOW: Color = Color(0.58, 0.63, 0.64)
-const FOG_COLOR_HIGH: Color = Color(0.56, 0.63, 0.70)
+# Ciemniejsza, szarozielona mgła: ziemia z wysokości ginie w zamgleniu,
+# ale nie bieleje jak śnieg.
+const FOG_COLOR_LOW: Color = Color(0.44, 0.48, 0.47)
+const FOG_COLOR_HIGH: Color = Color(0.40, 0.45, 0.50)
 ## Wnętrze kadłuba: mniej światła rozproszonego (blacha zasłania niebo),
 ## światło dzienne wpada oknami (słońce z cieniami).
 const AMBIENT_OUTSIDE: float = 1.0
@@ -66,10 +68,11 @@ var _grimed: Array[Material] = []
 var _grime_on: bool = false
 ## Matowe farby: oryginalne [albedo, szorstkość] zmienionych materiałów.
 var _toned: Dictionary = {}
+var _toned_sh: Dictionary = {}  # ShaderMaterial -> {uniform: oryginalny kolor}
 var _tone_on: bool = false
 ## Wypłowiałe kopie tekstur (oryginał -> kopia), robione raz.
 var _tex_cache: Dictionary = {}
-const TEXTURE_SATURATION: float = 0.55
+const TEXTURE_SATURATION: float = 0.45
 ## Światło odbite (R88: chłodne od szyb, ciepłe od tylnej przegrody),
 ## przy oczach, bez cieni: miękko doświetla to, na co się patrzy.
 var _fill_cool: OmniLight3D
@@ -247,7 +250,7 @@ func _apply_settings() -> void:
 		_sun.light_angular_distance = SUN_ANGULAR_DEG if on else _sun_base["angular"]
 		_sun.rotation_degrees = Vector3(-SUN_ELEVATION_DEG, SUN_AZIMUTH_DEG, 0.0) if on else _sun_base["rotation"]
 	_env.ssao_enabled = on and settings.ambient_occlusion
-	_env.adjustment_saturation = lerpf(1.0, 0.88, settings.grading)
+	_env.adjustment_saturation = lerpf(1.0, 0.8, settings.grading)
 	_env.adjustment_contrast = lerpf(1.0, 1.05, settings.grading)
 	if camera != null:
 		camera.attributes = _attrs if on and settings.eye_adaptation else null
@@ -288,6 +291,11 @@ func _set_tone(on: bool) -> void:
 			m.roughness = o[1]
 			m.albedo_texture = o[2]
 		_toned.clear()
+		for sm: ShaderMaterial in _toned_sh:
+			var orig: Dictionary = _toned_sh[sm]
+			for u: StringName in orig:
+				sm.set_shader_parameter(u, orig[u])
+		_toned_sh.clear()
 
 
 ## Kolor jak stara, wypłowiała farba: im bardziej nasycony, tym mocniej
@@ -295,11 +303,11 @@ func _set_tone(on: bool) -> void:
 ## a jaskrawe barwy trochę ciemniejsze. Szarości i oliwki prawie bez zmian.
 static func tone_color(c: Color) -> Color:
 	var s: float = c.s
-	var k: float = lerpf(0.72, 0.42, smoothstep(0.25, 0.85, s))
+	var k: float = lerpf(0.6, 0.35, smoothstep(0.25, 0.85, s))
 	# Odbarwiona farba ciemnieje (brud, utlenienie), zamiast blednąć do pasteli:
 	# czerwień gaśnicy -> ceglasta, nie różowa.
 	var lost: float = s * (1.0 - k)
-	var v: float = c.v * (1.0 - 0.55 * lost)
+	var v: float = c.v * (1.0 - 0.9 * lost)
 	var d: Color = Color.from_hsv(c.h, s * k, v, c.a)
 	# Odrobina ciepłej szarości (kurz, zażółcony lakier).
 	var warm: Color = Color(v, v * 0.96, v * 0.88, c.a)
@@ -336,6 +344,9 @@ func _toned_texture(t: Texture2D) -> Texture2D:
 ## (szorstkość co najmniej 0,55), łącznie z teksturami. Szkło, emisja
 ## (podświetlane tarcze) i przezroczyste bez zmian.
 func _tone_material(m: Material) -> void:
+	if m is ShaderMaterial:
+		_tone_shader_material(m)
+		return
 	if not (m is BaseMaterial3D) or _toned.has(m):
 		return
 	var b: BaseMaterial3D = m
@@ -347,6 +358,32 @@ func _tone_material(m: Material) -> void:
 	b.roughness = maxf(b.roughness, 0.55)
 	if b.albedo_texture != null:
 		b.albedo_texture = _toned_texture(b.albedo_texture)
+
+
+## Materiały shaderowe (ziemia, wnętrze kadłuba, pikowane obicia): te same
+## odbarwienie dla parametrów-kolorów (source_color), oprócz świecących.
+func _tone_shader_material(sm: ShaderMaterial) -> void:
+	if _toned_sh.has(sm) or sm.shader == null:
+		return
+	var orig: Dictionary = {}
+	for u: Dictionary in sm.shader.get_shader_uniform_list():
+		if int(u.get("type", 0)) != TYPE_COLOR:
+			continue
+		var name: StringName = StringName(u["name"])
+		var low: String = String(name).to_lower()
+		if low.contains("emission") or low.contains("glow") or low.contains("light"):
+			continue
+		var v: Variant = sm.get_shader_parameter(name)
+		if v == null:
+			v = RenderingServer.shader_get_parameter_default(sm.shader.get_rid(), name)
+		if v is Vector3:
+			var c3: Color = tone_color(Color(v.x, v.y, v.z))
+			orig[name] = v
+			sm.set_shader_parameter(name, Vector3(c3.r, c3.g, c3.b))
+		elif v is Color:
+			orig[name] = v
+			sm.set_shader_parameter(name, tone_color(v))
+	_toned_sh[sm] = orig
 
 
 ## Dokłada brud do nieprzezroczystych materiałów samolotu (współdzielone
