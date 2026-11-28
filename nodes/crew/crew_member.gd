@@ -35,6 +35,8 @@ const FALL_TIME: float = 1.6
 const FALL_SLIP_SPEED: float = 1.2
 const HARD_LANDING_SPEED: float = 3.0
 const GRAB_REACH: float = 0.75
+## Zasięg celowania w pole siadania od oka [m] (ball: właz pod nogami ok. 1.65).
+const SEAT_PICK_REACH_M: float = 1.8
 
 var aircraft: AircraftNode
 var state: State = State.STANDING
@@ -265,12 +267,53 @@ func nearest_station(max_distance: float = 1.2) -> int:
 	return best
 
 
+## Stanowisko, w którego pole siadania (mała kula na siedzisku, patrz
+## InteriorData.pick_point) celuje promień z oka, o ile postać stoi przy jego
+## wejściu (max_distance) i pole jest w zasięgu ręki; -1 = żadne. Przy kilku
+## trafieniach wygrywa najbliższe oka.
+func aimed_station(origin: Vector3, dir: Vector3, reach: float = SEAT_PICK_REACH_M,
+		max_distance: float = 1.2) -> int:
+	var interior: InteriorData = aircraft.aircraft_data.interior
+	if interior == null:
+		return -1
+	var best: int = -1
+	var best_t: float = reach
+	var r: float = InteriorData.SEAT_PICK_RADIUS_M
+	for i: int in interior.station_positions.size():
+		if interior.access_point(i).distance_to(position) > max_distance:
+			continue
+		var to: Vector3 = interior.pick_point(i) - origin
+		var t: float = to.dot(dir)
+		if t <= 0.0 or t > best_t:
+			continue
+		if (to - dir * t).length() <= r:
+			best = i
+			best_t = t
+	return best
+
+
+## Siada na wskazanym stanowisku, jeśli jego wejście jest w zasięgu.
+func sit_at(i: int, max_distance: float = 1.2) -> bool:
+	var interior: InteriorData = aircraft.aircraft_data.interior
+	if interior == null or i < 0 or i >= interior.station_positions.size():
+		return false
+	if interior.access_point(i).distance_to(position) > max_distance:
+		return false
+	_sit(i)
+	return true
+
+
 ## Siada na stanowisku (indeks w InteriorData), jeśli jego wejście jest w zasięgu.
 ## Stanowiska z osobnym wejściem (nos, ogon) zajmuje się przez właz.
 func try_sit(max_distance: float = 1.2) -> bool:
 	var best: int = nearest_station(max_distance)
 	if best < 0:
 		return false
+	_sit(best)
+	return true
+
+
+func _sit(best: int) -> void:
 	var interior: InteriorData = aircraft.aircraft_data.interior
 	seat_index = best
 	look_yaw = deg_to_rad(interior.station_yaw_deg[best])
@@ -279,7 +322,6 @@ func try_sit(max_distance: float = 1.2) -> bool:
 	velocity = Vector3.ZERO
 	_set_state(State.SEATED)
 	_hold_seat()
-	return true
 
 
 func stand_up() -> void:

@@ -54,6 +54,8 @@ var _base_fov: float = 75.0
 ## Pomoc: karta stanowiska (H albo klik podkładki) i wskazana podkładka.
 var help: HelpOverlay
 var _board_hover: HelpBoard
+## Stanowisko, w którego pole siadania celuje gracz (F siada tylko tam), albo -1.
+var _seat_hover: int = -1
 var _mouse_before_help: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 ## Swobodne rozglądanie (trzymany Alt / środkowy przycisk myszy): mysz obraca
 ## samą głowę, a kierunek ciała, broń i stery zostają tam, gdzie były. Po
@@ -165,7 +167,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _at_controls():
 				aircraft.pilot_input = null
 			crew.stand_up()
-		elif crew.try_sit() and _at_controls():
+		elif crew.sit_at(_seat_hover) and _at_controls():
 			_sync_controls_from_aircraft()
 			aircraft.pilot_input = pilot_controls
 		_update_weapon()
@@ -490,6 +492,7 @@ func _update_nav_label(dt: float) -> void:
 
 
 func _update_hover() -> void:
+	_seat_hover = -1
 	_crosshair.mode = 0 if exterior_view else (2 if _weapon != null else 1)
 	if _weapon != null and not exterior_view:
 		# Rozglądając się, strzelec nie patrzy przez celownik: bez kropki.
@@ -532,8 +535,12 @@ func _update_hover() -> void:
 	elif seated or exterior_view:
 		_hint.text = ""
 	else:
-		var st: int = crew.nearest_station()
-		_hint.text = "F: usiądź: %s   H: pomoc" % aircraft.aircraft_data.interior.station_title(st) if st >= 0 else ""
+		# Siada się tylko celując w małe pole na siedzisku (przyciski i stery
+		# obok mają pierwszeństwo, bo są sprawdzane wyżej).
+		_seat_hover = crew.aimed_station(_cam_local.origin, -_cam_local.basis.z)
+		_hint.text = "F: usiądź: %s   H: pomoc" % aircraft.aircraft_data.interior.station_title(_seat_hover) if _seat_hover >= 0 else ""
+		if _seat_hover >= 0:
+			_crosshair.mode = 3
 		if crew.climbing:
 			_hint.text = "W/S: w górę / w dół (patrząc w dół W schodzi)"
 

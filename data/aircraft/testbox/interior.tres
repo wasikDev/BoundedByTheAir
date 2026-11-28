@@ -14,6 +14,7 @@ station_names = PackedStringArray("pilot", "copilot", "radio", "bombardier", "na
 station_titles = PackedStringArray("fotel pilota", "fotel drugiego pilota", "radiooperator", "bombardier", "nawigator", "strzelec ogonowy", "prawy strzelec burtowy", "lewy strzelec burtowy", "wieżyczka górna", "wieżyczka kulowa (wejście z góry)", "karabin nosowy", "karabin policzkowy", "karabin .30 we włazie radia", "mechanik")
 station_positions = PackedVector3Array(-0.53, 0.295, -2.435, 0.53, 0.295, -2.435, -0.58, 0.09, 2.67, 0, -0.27, -5.42, -0.4, -0.24, -4.65, 0, -0.12, 14.3, 0.2, 0.33, 7.6, -0.2, 0.33, 7.25, 0, 0.91, -1.62, 0, -1.9, 4.58, 0, 0.04, -5.95, -0.3, 0.04, -5.55, 0, 0.595, 2.6, 0.4, -0.03, -1.92)
 station_access = PackedVector3Array(nan, 0, 0, nan, 0, 0, 0, 0.045, 2.67, nan, 0, 0, nan, 0, 0, nan, 0, 0, nan, 0, 0, nan, 0, 0, 0, 0.07, -1.3, 0, 0.125, 5.15, nan, 0, 0, nan, 0, 0, nan, 0, 0, nan, 0, 0)
+station_pick = PackedVector3Array(nan, 0, 0, nan, 0, 0, nan, 0, 0, nan, 0, 0, nan, 0, 0, nan, 0, 0, 0.553, 0.133, 7.655, -0.553, 0.133, 7.305, nan, 0, 0, 0, -0.45, 4.58, 0, 0.126, -6.589, -0.435, 0.063, -5.617, 0, 1.256, 2.631, nan, 0, 0)
 station_yaw_deg = PackedFloat32Array(0, 0, 180, 0, 140, 180, -90, 90, 0, 0, 0, 60, 180, -90)
 shell_z = PackedFloat32Array(-7.05, -6.5, -6, -5, -4, -3, -1, 2, 4, 6, 8, 10, 12, 13, 13.45, 13.55, 14, 15.4)
 shell_center_y = PackedFloat32Array(-0.25, -0.24, -0.175, -0.027, -0.019, 0.194, 0.208, 0.14, 0.095, 0.026, 0.079, 0.1, 0.1, 0.07, 0.08, 0.45, 0.45, 0.3)
