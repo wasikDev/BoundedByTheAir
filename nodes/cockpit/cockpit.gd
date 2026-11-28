@@ -79,6 +79,34 @@ func build(p_data: CockpitData, interior: InteriorData = null) -> void:
 		_control_nodes.append(_build_control(c))
 
 
+## Łączy nieruchome siatki kokpitu (obudowy i tarcze przyrządów, tablica,
+## pulpit) w paczki na materiał (StaticBatcher, te same farby z różnych
+## plików przyrządów jako jeden materiał). Zostają osobno: wskazówki
+## i ich osie, elementy sterujące, wolanty, pedały, lampki.
+func batch_static() -> int:
+	var exclude: Array = []
+	for list: Array in _needles:
+		for v: Variant in list:
+			if v is Node3D or v is Material:
+				exclude.append(v)
+	for n: Node3D in _control_nodes:
+		exclude.append(n)
+	for y: Array in _yokes:
+		for v: Variant in y:
+			if v is Node3D:
+				exclude.append(v)
+	for m: StandardMaterial3D in _lamp_mats:
+		exclude.append(m)
+	if model != null:
+		for y: Array in model.yokes:
+			exclude.append_array(y)
+		for p: Node3D in model.pedals:
+			exclude.append(p)
+		for parts: Array in model.levers.values():
+			exclude.append_array(parts)
+	return StaticBatcher.merge(self, exclude, Callable(), true, true).size()
+
+
 ## Pulpit B-17F między pilotami: wyższy stopień (przepustnice) przy tablicy,
 ## niższy (obroty, mieszanka, pokrętło turbo) bliżej pilotów, korpus do podłogi
 ## przejścia. Wymiary górnego stopnia z CockpitData.pedestal_*.

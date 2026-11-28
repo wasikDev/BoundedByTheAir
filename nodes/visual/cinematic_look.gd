@@ -38,6 +38,10 @@ const BUFFET_RAD_PER_G: float = 0.006
 ## Bezwładność głowy: przesunięcie oka na 1 g ponad / poniżej 1 g [m].
 const HEAD_DROP_M_PER_G: float = 0.018
 const HEAD_MAX_M: float = 0.05
+## Krok wysokości (część 8 km, ok. 40 m) między przeliczeniami nieba.
+const SKY_STEP: float = 0.005
+## Najmniejsza przekątna siatki z brudem [m].
+const GRIME_MIN_M: float = 0.3
 
 var settings: VisualSettings
 var aircraft: AircraftNode
@@ -56,10 +60,9 @@ var _post: ColorRect
 var _post_mat: ShaderMaterial
 var _grime_mat: ShaderMaterial
 var _grime_mat_2s: ShaderMaterial
-## Materiały, którym dodano brud (do zdjęcia po wyłączeniu).
-var _grimed: Array[Material] = []
+## Siatki, którym dodano brud (do zdjęcia po wyłączeniu).
+var _grimed: Array[MeshInstance3D] = []
 var _grime_on: bool = false
-var _grime_scan_s: float = 0.5
 var _noise: FastNoiseLite
 var _t: float = 0.0
 ## Sprężyna głowy: przesunięcie [m] i prędkość, wygładzone przeciążenie.
@@ -74,6 +77,8 @@ var _shock: float = 0.0
 var _prev_basis: Basis = Basis.IDENTITY
 var _has_prev: bool = false
 var _inside: float = 1.0
+## Wysokość (0..1 z 8 km), dla której ostatnio liczono niebo.
+var _sky_h: float = -1.0
 var panel: VisualSettingsPanel
 
 
@@ -107,6 +112,7 @@ func _ready() -> void:
 	var fw: FxWorld = FxWorld.of(aircraft) if aircraft != null else null
 	if fw != null:
 		fw.shake.connect(_on_blast)
+	get_tree().node_added.connect(_on_node_added)
 	panel = VisualSettingsPanel.new()
 	panel.name = "VisualSettingsPanel"
 	add_child(panel)
@@ -223,15 +229,17 @@ func _set_grime(on: bool) -> void:
 	if on:
 		_scan_grime()
 	else:
-		for m: Material in _grimed:
-			if m != null and (m.next_pass == _grime_mat or m.next_pass == _grime_mat_2s):
-				m.next_pass = null
+		for mi: MeshInstance3D in _grimed:
+			if is_instance_valid(mi) and (mi.material_overlay == _grime_mat or mi.material_overlay == _grime_mat_2s):
+				mi.material_overlay = null
 		_grimed.clear()
 
 
-## Dokłada brud do nieprzezroczystych materiałów samolotu (współdzielone
-## materiały raz). Pomija szkło, efekty, materiały z wycięciami (discard)
-## i te, które już mają drugie przejście.
+## Dokłada brud jako nakładkę (material_overlay) na nieprzezroczyste siatki
+## samolotu o przekątnej od GRIME_MIN_M: drobiazgi (śruby, tarcze, kable)
+## pod plamą o skali metra i tak tylko jednolicie ciemnieją, a każda
+## nakładka to drugie rysowanie siatki. Pomija szkło, efekty, materiały
+## z wycięciami (discard) i z własnym drugim przejściem.
 func _scan_grime() -> void:
 	if aircraft == null:
 		return
@@ -244,41 +252,52 @@ func _scan_grime() -> void:
 		for c: Node in n.get_children():
 			stack.append(c)
 		if n is MeshInstance3D:
-			var mi: MeshInstance3D = n
-			if mi.mesh == null or mi.transparency > 0.0 or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
-				continue
-			if mi.material_override != null:
-				_grime_material(mi.material_override)
-				continue
-			for i: int in mi.mesh.get_surface_count():
-				var m: Material = mi.get_surface_override_material(i)
-				if m == null:
-					m = mi.mesh.surface_get_material(i)
-				_grime_material(m)
+			_grime_mesh(n as MeshInstance3D)
 
 
-func _grime_material(m: Material) -> void:
-	if m == null or m.next_pass != null or _grimed.has(m):
+func _grime_mesh(mi: MeshInstance3D) -> void:
+	if mi.mesh == null or mi.material_overlay != null or mi.transparency > 0.0 \
+			or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+		return
+	if not mi.is_inside_tree() or (mi.global_transform * mi.get_aabb()).size.length() < GRIME_MIN_M:
 		return
 	var two_sided: bool = false
+	for i: int in mi.mesh.get_surface_count():
+		var m: Material = mi.get_active_material(i)
+		var k: int = _grime_kind(m)
+		if k < 0:
+			return
+		two_sided = two_sided or k == 1
+	mi.material_overlay = _grime_mat_2s if two_sided else _grime_mat
+	_grimed.append(mi)
+
+
+## -1 = bez brudu, 0 = jednostronny, 1 = dwustronny.
+static func _grime_kind(m: Material) -> int:
+	if m == null or m.next_pass != null:
+		return -1
 	if m is BaseMaterial3D:
 		var b: BaseMaterial3D = m
 		if b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or b.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED \
 				or b.emission_enabled and b.emission_energy_multiplier > 1.5:
-			return
-		two_sided = b.cull_mode == BaseMaterial3D.CULL_DISABLED
-	elif m is ShaderMaterial:
+			return -1
+		return 1 if b.cull_mode == BaseMaterial3D.CULL_DISABLED else 0
+	if m is ShaderMaterial:
 		var sh: Shader = (m as ShaderMaterial).shader
 		if sh == null:
-			return
+			return -1
 		var code: String = sh.code
 		if code.contains("discard") or code.contains("blend_") or code.contains("unshaded") or code.contains("ALPHA"):
-			return
-		two_sided = code.contains("cull_disabled")
-	else:
-		return
-	m.next_pass = _grime_mat_2s if two_sided else _grime_mat
-	_grimed.append(m)
+			return -1
+		return 1 if code.contains("cull_disabled") else 0
+	return -1
+
+
+## Części dołączane później (bomby, uszkodzenia, wymienione siatki): brud
+## od razu po wejściu do drzewa, bez przeglądania całego samolotu.
+func _on_node_added(n: Node) -> void:
+	if _grime_on and n is MeshInstance3D and aircraft != null and aircraft.is_ancestor_of(n):
+		_grime_mesh.call_deferred(n)
 
 
 func _on_blast(global_pos: Vector3, strength: float) -> void:
@@ -296,12 +315,6 @@ func _process(dt: float) -> void:
 	if aircraft == null or camera == null or aircraft.fm == null:
 		return
 	_t += dt
-	if _grime_on:
-		# Modele i części dołączane później (bomby, uszkodzenia) — co kilka sekund.
-		_grime_scan_s -= dt
-		if _grime_scan_s <= 0.0:
-			_grime_scan_s = 4.0
-			_scan_grime()
 	if not settings.cinematic:
 		return
 	var alt: float = aircraft.fm.state.altitude()
@@ -315,16 +328,20 @@ func _process(dt: float) -> void:
 
 func _update_environment(alt: float, exterior: bool, dt: float) -> void:
 	var h: float = clampf(alt / 8000.0, 0.0, 1.0)
-	_sky_mat.sky_top_color = SKY_TOP_LOW.lerp(SKY_TOP_HIGH, h)
-	_sky_mat.sky_horizon_color = SKY_HORIZON_LOW.lerp(SKY_HORIZON_HIGH, h)
-	_sky_mat.sky_energy_multiplier = 1.0
+	# Każda zmiana parametru nieba to ponowne liczenie mapy odbić i światła
+	# otoczenia (cubemapa z filtrowaniem): tylko co SKY_STEP wysokości.
+	if absf(h - _sky_h) >= SKY_STEP:
+		_sky_h = h
+		_sky_mat.sky_top_color = SKY_TOP_LOW.lerp(SKY_TOP_HIGH, h)
+		_sky_mat.sky_horizon_color = SKY_HORIZON_LOW.lerp(SKY_HORIZON_HIGH, h)
+		_sky_mat.sky_energy_multiplier = 1.0
+		# Pod horyzontem (za krawędzią terenu) ten sam kolor co zamglona ziemia.
+		_sky_mat.ground_horizon_color = _sky_mat.sky_horizon_color
+		_sky_mat.ground_bottom_color = _sky_mat.sky_horizon_color * 0.8
 	var fog_k: float = settings.fog
 	_env.fog_enabled = fog_k > 0.0
 	_env.fog_density = lerpf(FOG_LOW, FOG_HIGH, h) * fog_k
 	_env.fog_light_color = _sky_mat.sky_horizon_color
-	# Pod horyzontem (za krawędzią terenu) ten sam kolor co zamglona ziemia.
-	_sky_mat.ground_horizon_color = _sky_mat.sky_horizon_color
-	_sky_mat.ground_bottom_color = _sky_mat.sky_horizon_color * 0.8
 	# Wnętrze: oko w kadłubie widzi mniej nieba (płynnie, żeby nie skakało).
 	_inside = lerpf(_inside, 0.0 if exterior else 1.0, 1.0 - exp(-6.0 * dt))
 	_env.ambient_light_energy = lerpf(AMBIENT_OUTSIDE, AMBIENT_INSIDE, _inside)

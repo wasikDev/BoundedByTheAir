@@ -251,6 +251,12 @@ func _ready() -> void:
 		if bomb_bay != null and mission_result != null:
 			bomb_bay.state.bomb_released.connect(_on_bomb_released)
 		_build_electric_lights(visual)
+		# Nieruchome siatki kadłuba w większe paczki (wydajność): na końcu,
+		# gdy wszystkie moduły już przepięły i schowały swoje części.
+		if fuselage != null:
+			fuselage.batch_static()
+		if cockpit != null:
+			cockpit.batch_static()
 		if fm.airframe != null:
 			damage_view = DamageView.new()
 			damage_view.name = "DamageView"

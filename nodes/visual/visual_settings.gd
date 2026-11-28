@@ -26,6 +26,10 @@ const FIELDS: Array = [
 	["motion_blur", "Rozmycie ruchu", 1.0],
 	["frost", "Szron na brzegach (mróz)", 1.0],
 	["newsreel", "Filtr kroniki filmowej", 1.0],
+	["mesh_lod", "Wydajność: uproszczone siatki z daleka (LOD)", "bool"],
+	["small_shadows", "Wydajność: cienie drobnych detali", "bool"],
+	["render_scale", "Wydajność: rozdzielczość 3D (FSR)", 1.0],
+	["fps_counter", "Licznik klatek", "bool"],
 ]
 
 var cinematic: bool = true
@@ -42,6 +46,12 @@ var chromatic_aberration: float = 0.3
 var motion_blur: float = 0.5
 var frost: float = 1.0
 var newsreel: float = 0.0
+## Wydajność (PerformanceTuning): LOD siatek (wył. = geometria zawsze 1:1),
+## cienie obiektów mniejszych niż 15 cm, skala renderowania 3D (50–100%).
+var mesh_lod: bool = true
+var small_shadows: bool = false
+var render_scale: float = 1.0
+var fps_counter: bool = false
 
 static var _current: VisualSettings
 
