@@ -406,9 +406,13 @@ func _physics_process(dt: float) -> void:
 		bomb_bay.step(dt)
 	fm.step(dt)
 	_dispatch_system_fx()
-	_apply_transform()
+	# Przesunięcie originu przed ustawieniem nowej pozycji: reset interpolacji
+	# zapisuje poprzednią (przesuniętą) pozycję, a nowa jest ustawiana zaraz
+	# potem, więc samolot i kamera interpolują płynnie przez przesunięcie
+	# (wcześniej klatka bez interpolacji = szarpnięcie co kilka kilometrów).
 	if is_player_aircraft and world_origin != null:
 		world_origin.update_focus(fm.state.position)
+	_apply_transform()
 	stepped.emit()
 
 

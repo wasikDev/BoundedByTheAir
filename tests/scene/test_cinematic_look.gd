@@ -88,3 +88,29 @@ func test_frost_at_altitude_and_small_camera_offset() -> void:
 	# Kamera po efektach: najwyżej kilka cm i ułamek stopnia od ustawienia kontrolera.
 	assert_float(_cam.global_position.distance_to(Vector3(0.0, 1.0, 0.0))).is_less(0.07)
 	assert_float(_cam.global_basis.get_euler().length()).is_less(0.02)
+
+
+## Lot ustalony z pracującymi silnikami: kamera stoi w miejscu (bez drgań
+## od silników), także przy kilku klatkach na sekundę.
+func test_no_constant_shake_in_steady_flight() -> void:
+	for dt: float in [DT, 1.0 / 12.0, 0.25]:
+		var first: Transform3D = Transform3D()
+		for i: int in 40:
+			_cam.global_transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 1.0, 0.0))
+			_look._process(dt)
+			if i == 20:
+				first = _cam.global_transform
+		var last: Transform3D = _cam.global_transform
+		assert_float(last.origin.distance_to(first.origin)).is_less(1e-4)
+		assert_float((last.basis.get_euler() - first.basis.get_euler()).length()).is_less(1e-5)
+
+
+## Wstrząs od wybuchu przy niskim fps wygasa (sprężyna nie rozkołysuje się
+## od dużego kroku czasu).
+func test_blast_kick_settles_at_low_fps() -> void:
+	_look._kick_v = Vector3(0.6, 0.6, 0.6)
+	for i: int in 20:
+		_cam.global_transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 1.0, 0.0))
+		_look._process(0.3)
+	assert_float(_look._kick.length()).is_less(1e-3)
+	assert_float(_look._kick_v.length()).is_less(1e-2)

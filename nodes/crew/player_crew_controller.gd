@@ -48,8 +48,6 @@ const DRAG_SENS: float = 0.004
 const ZOOM_FOV: float = 32.0
 ## Odstęp oka od poszycia (płaszczyzna bliska kamery i grubość poszycia).
 const EYE_SKIN_MARGIN: float = 0.08
-## Amplituda drgań kamery od silników przy pełnym gazie [m].
-const SHAKE_M: float = 0.00015
 var _base_fov: float = 75.0
 ## Pomoc: karta stanowiska (H albo klik podkładki) i wskazana podkładka.
 var help: HelpOverlay
@@ -456,17 +454,14 @@ func _process(dt: float) -> void:
 			var left: Vector3 = Vector3(f.z, 0.0, -f.x).normalized() if absf(f.y) < 0.98 else Vector3.RIGHT
 			var lean: Vector3 = left * (sin(free_look_yaw) * FREE_LOOK_LEAN_M)
 			local.origin = _keep_in_hull(local.origin + lean)
+	# Bez stałych drgań od silników: przy niskim fps każda klatka trafiała
+	# w inną fazę i obraz skakał (trzęsienie). Zostaje tylko wstrząs od
+	# wybuchu, gładki w czasie (sinusy, nie losowanie na klatkę).
 	_shake_time += dt
-	# Drgania od silników: ledwie wyczuwalne, proporcjonalne do gazu.
-	# Wcześniej 1.5 mm przy 61/47 rad/s: przy 60 kl./s faza skakała o ok.
-	# 1 rad na klatkę (szum zamiast drgań), a tablica 0.5 m od oka trzęsła
-	# się o kilka pikseli. Teraz wolniejsze (ok. 2-3 Hz) i dziesięć razy mniejsze.
-	var thr: float = aircraft.fm.controls.throttle(0)
-	var amp: float = SHAKE_M * (0.3 + thr)
-	local.origin += Vector3(sin(_shake_time * 17.0), sin(_shake_time * 13.0 + 1.0), 0.0) * amp
 	if _blast > 0.0005:
-		local.origin += Vector3(randf_range(-1, 1), randf_range(-1, 1), randf_range(-0.5, 0.5)) * _blast
-		local.basis = local.basis * Basis.from_euler(Vector3(randf_range(-1, 1), randf_range(-1, 1), 0.0) * _blast * 0.4)
+		var st: float = _shake_time
+		local.origin += Vector3(sin(st * 23.0), sin(st * 29.0 + 1.3), 0.5 * sin(st * 19.0 + 2.1)) * _blast
+		local.basis = local.basis * Basis.from_euler(Vector3(sin(st * 21.0 + 0.7), sin(st * 17.0 + 2.9), 0.0) * _blast * 0.4)
 	_blast *= exp(-6.0 * dt)
 	camera.global_transform = plane * local
 	_cam_local = local
