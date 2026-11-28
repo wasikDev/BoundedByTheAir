@@ -88,3 +88,16 @@ func test_top_turret_not_from_bomb_bay_catwalk() -> void:
 		var eye: Vector3 = _eye()
 		assert_int(_crew.aimed_station(eye, Vector3.FORWARD)).override_failure_message("łapie z %.1f m" % dz).is_equal(-1)
 		assert_int(_crew.aimed_station(eye, (p - eye).normalized())).override_failure_message("łapie celując z %.1f m" % dz).is_equal(-1)
+
+
+func test_every_seat_pickable_after_standing_up_from_it() -> void:
+	# Tam, gdzie się wstaje z fotela, stoi się też, żeby na nim usiąść:
+	# stamtąd każde pole musi dać się wskazać.
+	for i: int in _interior.station_names.size():
+		var nm: String = _interior.station_names[i]
+		_crew.position = _interior.access_point(i)
+		assert_bool(_crew.try_sit(0.5)).is_true()
+		_crew.stand_up()
+		var eye: Vector3 = _eye()
+		var d: Vector3 = (_interior.pick_point(i) - eye).normalized()
+		assert_int(_crew.aimed_station(eye, d)).override_failure_message("po wstaniu nie celuje w: %s (stoi %s)" % [nm, _crew.position]).is_equal(i)

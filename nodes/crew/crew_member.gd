@@ -38,7 +38,7 @@ const GRAB_REACH: float = 0.75
 ## Zasięg celowania w pole siadania od oka [m] (ball: właz pod nogami ok. 1.65).
 const SEAT_PICK_REACH_M: float = 1.8
 ## Najdalej, jak (w poziomie) można stać od pola siadania [m].
-const SEAT_PICK_NEAR_M: float = 0.9
+const SEAT_PICK_NEAR_M: float = 1.0
 
 var aircraft: AircraftNode
 var state: State = State.STANDING

@@ -501,8 +501,10 @@ def interior_tres():
         n = math.sqrt(sum(c * c for c in d))
         return tuple(round(p[k] - d[k] / n * back, 3) for k in range(3))
     pick = [(NAN, 0, 0)] * len(st_names)
-    for nm, gun, back in [("waist_right", "WaistGunR", 0.45), ("waist_left", "WaistGunL", 0.45),
-                          ("nose_gun", "NoseGun", 0.45), ("cheek_gun", "CheekGun", 0.45),
+    # Burtowe i nosowy bliżej przejścia: stąd się do nich podchodzi
+    # (nosowy: zza fotela bombardiera).
+    for nm, gun, back in [("waist_right", "WaistGunR", 0.6), ("waist_left", "WaistGunL", 0.6),
+                          ("nose_gun", "NoseGun", 0.75), ("cheek_gun", "CheekGun", 0.45),
                           ("radio_gun", "RadioGun", 0.35)]:
         pick[st_names.index(nm)] = grip(gun, back)
     pick[st_names.index("ball_turret")] = (0.0, round(WAIST_Y + 0.05, 3), BALL_CENTER[2])
