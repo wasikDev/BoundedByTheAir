@@ -67,6 +67,9 @@ var _grime_on: bool = false
 ## Matowe farby: oryginalne [albedo, szorstkość] zmienionych materiałów.
 var _toned: Dictionary = {}
 var _tone_on: bool = false
+## Wypłowiałe kopie tekstur (oryginał -> kopia), robione raz.
+var _tex_cache: Dictionary = {}
+const TEXTURE_SATURATION: float = 0.55
 ## Światło odbite (R88: chłodne od szyb, ciepłe od tylnej przegrody),
 ## przy oczach, bez cieni: miękko doświetla to, na co się patrzy.
 var _fill_cool: OmniLight3D
@@ -145,7 +148,8 @@ func _find_environment() -> void:
 	_sky_mat = PhysicalSkyMaterial.new()
 	_sky_mat.sun_disk_scale = 0.0
 	_sky_mat.ground_color = Color(0.32, 0.33, 0.30)
-	_sky_mat.energy_multiplier = 0.5
+	# R88: tło nieba z siłą 0,27; jaśniejsze rozjaśniało ziemię i poszycie do bieli.
+	_sky_mat.energy_multiplier = 0.28
 	sky.sky_material = _sky_mat
 	_env.background_mode = Environment.BG_SKY
 	_env.sky = sky
@@ -282,11 +286,55 @@ func _set_tone(on: bool) -> void:
 			var o: Array = _toned[m]
 			m.albedo_color = o[0]
 			m.roughness = o[1]
+			m.albedo_texture = o[2]
 		_toned.clear()
 
 
-## Farby jak w R88: mocno nienasycone (oliwka zbita w szarozieloną) i matowe
-## (szorstkość co najmniej 0,5). Szkło, emisja i przezroczyste bez zmian.
+## Kolor jak stara, wypłowiała farba: im bardziej nasycony, tym mocniej
+## odbarwiony (żółć -> ochra, czerwień -> ceglasta, niebieski -> szarostalowy),
+## a jaskrawe barwy trochę ciemniejsze. Szarości i oliwki prawie bez zmian.
+static func tone_color(c: Color) -> Color:
+	var s: float = c.s
+	var k: float = lerpf(0.72, 0.42, smoothstep(0.25, 0.85, s))
+	# Odbarwiona farba ciemnieje (brud, utlenienie), zamiast blednąć do pasteli:
+	# czerwień gaśnicy -> ceglasta, nie różowa.
+	var lost: float = s * (1.0 - k)
+	var v: float = c.v * (1.0 - 0.55 * lost)
+	var d: Color = Color.from_hsv(c.h, s * k, v, c.a)
+	# Odrobina ciepłej szarości (kurz, zażółcony lakier).
+	var warm: Color = Color(v, v * 0.96, v * 0.88, c.a)
+	return d.lerp(warm, 0.06 * smoothstep(0.1, 0.6, s))
+
+
+## Wypłowiała kopia tekstury (raz na teksturę, przy wczytaniu, na CPU:
+## bez dodatkowego kosztu na GPU). Nasycenie ×0,55, trochę ciemniej.
+func _toned_texture(t: Texture2D) -> Texture2D:
+	if t == null:
+		return null
+	if _tex_cache.has(t):
+		return _tex_cache[t]
+	var img: Image = t.get_image()
+	if img == null or img.is_empty():
+		_tex_cache[t] = t
+		return t
+	img = img.duplicate() as Image
+	if img.is_compressed():
+		if img.decompress() != OK:
+			_tex_cache[t] = t
+			return t
+	if img.get_format() != Image.FORMAT_RGBA8 and img.get_format() != Image.FORMAT_RGB8:
+		img.convert(Image.FORMAT_RGBA8)
+	img.clear_mipmaps()
+	img.adjust_bcs(0.9, 1.0, TEXTURE_SATURATION)
+	img.generate_mipmaps()
+	var out: ImageTexture = ImageTexture.create_from_image(img)
+	_tex_cache[t] = out
+	return out
+
+
+## Farby jak w R88: nienasycone (oliwka zbita w szarozieloną) i matowe
+## (szorstkość co najmniej 0,55), łącznie z teksturami. Szkło, emisja
+## (podświetlane tarcze) i przezroczyste bez zmian.
 func _tone_material(m: Material) -> void:
 	if not (m is BaseMaterial3D) or _toned.has(m):
 		return
@@ -294,12 +342,11 @@ func _tone_material(m: Material) -> void:
 	if b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or b.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED \
 			or b.emission_enabled:
 		return
-	_toned[b] = [b.albedo_color, b.roughness]
-	var c: Color = b.albedo_color
-	var grey: float = c.r * 0.3 + c.g * 0.59 + c.b * 0.11
-	var d: Color = Color(grey, grey, grey, c.a).lerp(c, 0.68)
-	b.albedo_color = d
+	_toned[b] = [b.albedo_color, b.roughness, b.albedo_texture]
+	b.albedo_color = tone_color(b.albedo_color)
 	b.roughness = maxf(b.roughness, 0.55)
+	if b.albedo_texture != null:
+		b.albedo_texture = _toned_texture(b.albedo_texture)
 
 
 ## Dokłada brud do nieprzezroczystych materiałów samolotu (współdzielone
@@ -309,10 +356,12 @@ func _scan_grime() -> void:
 	if aircraft == null or not (_grime_on or _tone_on):
 		return
 	var fx_root: Node = aircraft.fx
-	var stack: Array[Node] = [aircraft]
+	# Farby: cała scena (samolot, myśliwce, lotnisko); brud: tylko samolot.
+	var start: Node = get_parent() if _tone_on else aircraft
+	var stack: Array[Node] = [start]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
-		if n == fx_root or n is GPUParticles3D or n is CPUParticles3D or n is Decal:
+		if n == fx_root or n == self or n is GPUParticles3D or n is CPUParticles3D or n is Decal or n is CanvasItem:
 			continue
 		for c: Node in n.get_children():
 			stack.append(c)
@@ -320,22 +369,23 @@ func _scan_grime() -> void:
 			var mi: MeshInstance3D = n
 			if mi.mesh == null or mi.transparency > 0.0 or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 				continue
+			var own: bool = n == aircraft or aircraft.is_ancestor_of(n)
 			if mi.material_override != null:
-				_visit_material(mi.material_override)
+				_visit_material(mi.material_override, own)
 				continue
 			for i: int in mi.mesh.get_surface_count():
 				var m: Material = mi.get_surface_override_material(i)
 				if m == null:
 					m = mi.mesh.surface_get_material(i)
-				_visit_material(m)
+				_visit_material(m, own)
 
 
-func _visit_material(m: Material) -> void:
+func _visit_material(m: Material, own: bool) -> void:
 	if m == null:
 		return
 	if _tone_on:
 		_tone_material(m)
-	if _grime_on:
+	if _grime_on and own:
 		_grime_material(m)
 
 

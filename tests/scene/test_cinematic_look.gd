@@ -88,3 +88,16 @@ func test_frost_at_altitude_and_small_camera_offset() -> void:
 	# Kamera po efektach: najwyżej kilka cm i ułamek stopnia od ustawienia kontrolera.
 	assert_float(_cam.global_position.distance_to(Vector3(0.0, 1.0, 0.0))).is_less(0.07)
 	assert_float(_cam.global_basis.get_euler().length()).is_less(0.02)
+
+
+func test_tone_color_fades_bright_colors_more() -> void:
+	var yellow: Color = CinematicLook.tone_color(Color(1.0, 0.9, 0.0))
+	assert_float(yellow.s).is_less(0.5)
+	assert_float(yellow.v).is_less(0.95)
+	var olive: Color = Color(0.3, 0.32, 0.2)
+	var o2: Color = CinematicLook.tone_color(olive)
+	# Mało nasycone kolory zmieniają się mniej (względnie) niż jaskrawe.
+	assert_float(o2.s / olive.s).is_greater(yellow.s / 1.0)
+	var grey: Color = CinematicLook.tone_color(Color(0.4, 0.4, 0.4))
+	assert_float(grey.r).is_equal_approx(0.4, 0.01)
+	assert_float(grey.b).is_equal_approx(0.4, 0.01)

@@ -57,3 +57,18 @@ AgX +0,29 EV, cienie w stronę szarozielonej, światła brzoskwiniowe. Dwa nowe 
 
 Zostaje: tablica i pulpit w modelu kokpitu są prawie czarne, a w R88 szaroniebieskie, i to jest
 dziś największa różnica we wnętrzu. Zrzuty do porównania: `capture_look.gd -- r88 [off]`.
+
+## Stonowane farby i tekstury (2026-11-28)
+
+Ustawienie „Matowe, wyblakłe farby” (F10) obejmuje teraz całą scenę, nie tylko samolot:
+
+- Kolor materiału (`albedo_color`) traci nasycenie zależnie od tego, jak był jaskrawy: kolory mocno nasycone (żółcie, czerwienie, błękity) tracą do 58% nasycenia, a stonowane (oliwka, szarości) około 28%. Utracone nasycenie przyciemnia kolor, więc czerwień gaśnicy schodzi w ceglastą, a nie różową (`CinematicLook.tone_color`).
+- Tekstury albedo dostają kopię z nasyceniem 0,55 i jasnością 0,9 (`Image.adjust_bcs`). Kopia jest liczona raz na procesorze przy wczytaniu i trzymana w pamięci podręcznej, więc karta graficzna nie robi żadnej dodatkowej pracy.
+- Szorstkość materiału jest co najmniej 0,55, żeby było mniej plastikowego połysku.
+- Po wyłączeniu wracają oryginalne kolory, tekstury i szorstkość.
+- Pominięte są materiały przezroczyste, nieoświetlone i świecące oraz materiały shaderowe: teren, farba samolotu z `b17f_paint.gdshaderinc` i niebo.
+- Jasność nieba (`energy_multiplier`) obniżona do 0,28.
+
+Koszt GPU: tonowanie nic nie kosztuje. Brud na poszyciu (`grime`) to dodatkowe przejście (next_pass) po każdym materiale samolotu. Przy problemach z wydajnością można go wyłączyć w F10 (ustawić 0).
+
+Otwarte: teren testowy z góry wychodzi biały i płaski, a samolot z zewnątrz piaskowy. Oba mają własne shadery, których tonowanie nie zmienia.
