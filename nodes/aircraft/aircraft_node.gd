@@ -250,6 +250,12 @@ func _ready() -> void:
 				help_boards.append(HelpBoard.build_bay(_interior_visual, (bomb_bay.controls[0].pos as Vector3) + Vector3(-0.2, 0.2, 0.08)))
 		if bomb_bay != null and mission_result != null:
 			bomb_bay.state.bomb_released.connect(_on_bomb_released)
+		# Nasady usterzenia i przejścia skrzydeł z modelu zewnętrznego sięgają
+		# w głąb kadłuba (od środka wisiały w suficie burt i w tunelu ogona).
+		if fuselage != null and fuselage.skin != null:
+			var ext: Node = visual.get_node_or_null("Exterior/Model")
+			if ext != null:
+				HullClip.clip(ext, self, HullClip.profile(fuselage.skin, self))
 		_build_electric_lights(visual)
 		# Nieruchome siatki kadłuba w większe paczki (wydajność): na końcu,
 		# gdy wszystkie moduły już przepięły i schowały swoje części.
