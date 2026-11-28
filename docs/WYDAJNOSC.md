@@ -72,6 +72,26 @@ Zrzuty przed/po: `/mnt/project-files/screens/wydajnosc/`.
 
 Scena: siatek 4424 → 3839, węzłów 6942 → 6373, rzucających cień 2467 → 1959.
 
+## Pod ostrzałem
+
+Gra spadała do kilku klatek, gdy myśliwiec trafiał samolot:
+
+- trafienie 20 mm daje do ~25 otworów (odłamki), a każdy otwór dokładał
+  kalkomanię od środka (czasem dwie) bez limitu: po kilkuset trafieniach
+  ~10 000 kalkomanii; teraz najwyżej 96 od środka i 32 pęknięcia szyb
+  (starsze znikają), dziury w poszyciu jak dotąd do 48 na siatkę;
+- otwory czekają w kolejce i są dokładane po 6 na klatkę (seria nie zatrzymuje
+  klatki), rzut otworu sprawdza tylko siatki w pobliżu toru;
+- tory odłamków sprawdzają najpierw kulę otaczającą cel
+  (`DamageTarget.intersect`): CPU na trafienie ok. 3× mniej.
+
+Utrata panowania po krótkiej serii: podmuch 20 mm liczył odległość od
+środka linki sterów (środek długiej linki leży gdzieś w połowie kadłuba),
+więc wybuch pół metra od podłogi przecinał naraz linki steru wysokości,
+kierunku i klapek. Teraz odległość od przebiegu linki, podmuch tnie linkę
+tylko z bliska (15 cm), linka ma przekrój 1,2 cm zamiast 3 cm, a odłamek
+częściej ją strzępi niż przecina.
+
 ## Czego jeszcze nie ruszano
 
 - Skrypty i fizyka: ok. 12 ms na klatkę na CPU kontenera bez renderowania
