@@ -110,6 +110,43 @@ def kit(asset, m, scale=1.0, group="Det"):
         add(group, ("kit", name), g)
 
 
+# --- modele z Rodin (tools/import_rodin_props.py) -----------------------------
+# Ten sam układ co komplet R75. Gdy plik jest, zastępuje bryłę danego
+# przedmiotu; wszystkie egzemplarze jednego modelu idą do jednej siatki
+# Det_Rodin_<nazwa> z jedną teksturą (jedno wywołanie rysowania).
+RODIN_DIR = os.path.join(ROOT, "assets/models/b17g/details/rodin")
+_rodin_cache = {}
+RODIN = {}
+
+
+def rodin(name, m, scale=1.0):
+    """Wstawia model Rodin `name` w układzie `m`; False, gdy go nie ma."""
+    path = os.path.join(RODIN_DIR, name + ".glb")
+    if not os.path.exists(path):
+        return False
+    if name not in _rodin_cache:
+        sc = trimesh.load(path)
+        geo = list(sc.geometry.values())[0] if isinstance(sc, trimesh.Scene) else sc
+        _rodin_cache[name] = geo
+    RODIN.setdefault(name, []).append(m @ np.diag([scale, scale, scale, 1.0]))
+    return True
+
+
+def rodin_mesh(name):
+    """Wszystkie egzemplarze modelu Rodin w jednej siatce (uv i materiał z pliku)."""
+    geo = _rodin_cache[name]
+    v, n, f, uv = [], [], [], []
+    for i, T in enumerate(RODIN[name]):
+        v.append(trimesh.transform_points(geo.vertices, T))
+        nn = geo.vertex_normals @ T[:3, :3].T
+        n.append(nn / np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-12))
+        f.append(geo.faces + i * len(geo.vertices))
+        uv.append(geo.visual.uv)
+    m = trimesh.Trimesh(np.vstack(v), np.vstack(f), vertex_normals=np.vstack(n), process=False)
+    m.visual = trimesh.visual.TextureVisuals(uv=np.vstack(uv), material=geo.visual.material)
+    return m
+
+
 def flat(p, up_dir):
     """Macierz dla modelu leżącego na blacie w punkcie p: +Z modelu w górę,
     góra nadruku (+Y) w kierunku `up_dir` (poziomym)."""
@@ -222,6 +259,8 @@ def rot(axis, deg):
 # --- wyposażenie (układ lokalny: +Z od ściany, +Y w górę) ----------------------
 def extinguisher(m):
     """Gaśnica CO2: czerwona butla w dwóch obejmach, zawór, wąż i tuba."""
+    if rodin("gasnica", m):
+        return
     k = Kit("Det", m)
     r, h = 0.055, 0.42
     k.box((0, 0.0, 0.012), (0.06, 0.3, 0.024), "od")                     # wspornik
@@ -239,6 +278,8 @@ def extinguisher(m):
 
 def first_aid(m):
     """Apteczka lotnicza: oliwkowa skrzynka z krzyżem na białym polu."""
+    if rodin("apteczka", m, 1.0):
+        return
     k = Kit("Det", m)
     w, h, d = 0.24, 0.17, 0.075
     k.box((0, 0, d / 2 + 0.01), (w, h, d), "od")
@@ -252,8 +293,13 @@ def first_aid(m):
 
 def oxygen_pair(m, n=2, r=0.075, h=0.55):
     """Butle tlenu G-1 (żółte) w obejmach, ze złączem i przewodem."""
-    k = Kit("Det", m)
     xs = [(i - (n - 1) / 2) * (2 * r + 0.02) for i in range(n)]
+    if os.path.exists(os.path.join(RODIN_DIR, "butla_g1.glb")):
+        # model Rodin ma obejmy; wysokość modelu 0.70 m = h + 2r dla (0.075, 0.55)
+        for x in xs:
+            rodin("butla_g1", m @ trimesh.transformations.translation_matrix((x, 0.0, 0.0)), (h + 2 * r) / 0.70)
+        return
+    k = Kit("Det", m)
     for x in xs:
         k.cyl((x, -h / 2, r + 0.02), (x, h / 2, r + 0.02), r, "yellow")
         k.sphere((x, h / 2, r + 0.02), r * 0.97, "yellow")
@@ -270,6 +316,8 @@ def oxygen_pair(m, n=2, r=0.075, h=0.55):
 
 def walkaround(m):
     """Przenośna butla tlenu A-4 (mała, żółta) w uchwycie, z regulatorem."""
+    if rodin("butla_a4", m):
+        return
     k = Kit("Det", m)
     k.box((0, 0, 0.01), (0.1, 0.22, 0.02), "od")
     k.cyl((0, -0.14, 0.07), (0, 0.12, 0.07), 0.05, "yellow")
@@ -313,6 +361,8 @@ def jack_box(m, headset=True, hook_z=1.0):
 
 def parachute(m):
     """Spadochron naramienny (pakunek) na wieszaku, z czerwonym uchwytem."""
+    if rodin("spadochron", m):
+        return
     k = Kit("Det", m)
     k.box((0, 0, 0.065), (0.32, 0.22, 0.12), "canvas")
     k.box((0, 0, 0.127), (0.3, 0.2, 0.006), "od")
@@ -325,6 +375,8 @@ def parachute(m):
 
 def ammo_box(m, w=0.26, h=0.3, d=0.5):
     """Skrzynka amunicji .50 przy podłodze (oliwkowa, z pokrywą i rączką)."""
+    if rodin("skrzynka_amunicji", m, h / 0.28):
+        return
     k = Kit("Det", m)
     k.box((0, h / 2, d / 2 + 0.02), (w, h, d), "od")
     k.box((0, h + 0.008, d / 2 + 0.02), (w + 0.01, 0.016, d + 0.01), "od")
@@ -749,6 +801,11 @@ for group, mats in groups.items():
         total += len(m.faces)
         nm = f"{group}_{mat}"
         scene.add_geometry(m, node_name=nm, geom_name=nm)
+for name in RODIN:
+    m = rodin_mesh(name)
+    total += len(m.faces)
+    nm = f"Det_Rodin_{name}"
+    scene.add_geometry(m, node_name=nm, geom_name=nm)
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 scene.export(OUT, include_normals=True)
 print(f"{OUT}: {total} trójkątów, {len(scene.geometry)} siatek")
