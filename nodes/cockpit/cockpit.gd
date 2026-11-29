@@ -21,6 +21,15 @@ var _needles: Array = []
 var _control_nodes: Array[Node3D] = []
 var _lamp_mats: Array[StandardMaterial3D] = []
 var _model_glass: StandardMaterial3D = null
+## Tarcze z kompletu: matowa czerń i farba fluorescencyjna (podziałki, cyfry,
+## wskazówki) świecąca zielonkawo w świetle lamp UV nad tablicą (B-17F:
+## „black light”). Wspólne dla wszystkich przyrządów, jasność w set_panel_glow.
+var _dial_mats: Dictionary = {}
+## Świecenie farby bez lamp (dzienne światło na białej farbie) i z lampami.
+var _glow: float = -1.0
+const LUME_BASE: float = 0.35
+const LUME_UV: float = 1.6
+const LUME_COLOR: Color = Color(0.62, 1.0, 0.68)
 ## Szkło przyrządów z kompletu: false = materiał z pliku (decyzja użytkownika
 ## 2026-11-26: przygaszone szkło lepsze niż z pliku), true = przygaszone szkło.
 const TAME_MODEL_GLASS: bool = true
@@ -30,6 +39,8 @@ var hovered: int = -1
 var _yokes: Array = []
 ## Model kokpitu użytkownika (CockpitData.model_path), jeśli jest.
 var model: CockpitModel
+## Panele R94 (tablica, pulpit, sufit), gdy kokpit stoi w kadłubie użytkownika.
+var r94: CockpitR94 = null
 
 ## Kolumny wolantów (podstawa na podeście pilota) i pedałów, układ samolotu.
 ## Piasta wolantu ~0.48 m pod okiem pilota i ~0.5 m przed nim.
@@ -46,15 +57,28 @@ const PEDAL_TRAVEL_M: float = 0.07
 func build(p_data: CockpitData, interior: InteriorData = null) -> void:
 	data = p_data
 	name = "Cockpit"
+	var in_fuselage_model: bool = interior != null and interior.fuselage_model_path != "" \
+			and data.model_path != "" and ResourceLoader.exists(data.model_path)
+	if in_fuselage_model:
+		# Tablica podniesiona do kadłuba R87 (CockpitModel.panel_lift): tarcze,
+		# przełączniki i ramki razem z nią. Na kopii danych (zasób jest wspólny).
+		data = _lifted_data(p_data)
 	if data.model_path != "" and ResourceLoader.exists(data.model_path):
 		# Model użytkownika: kabina, tablica, pulpit i wolanty z modelu,
 		# szyby i dach domyka CockpitClosure; ruchome części z modelu.
 		# W kadłubie użytkownika (InteriorData.fuselage_model_path) kabinę,
 		# szyby i dach ma kadłub: z modelu i domknięcia tylko wyposażenie.
 		var in_fuselage: bool = interior != null and interior.fuselage_model_path != ""
+		var use_r94: bool = in_fuselage and CockpitR94.available()
+		var use_r96: bool = in_fuselage and CockpitR94.r96_available()
+		var use_r95: bool = use_r94 and (use_r96 or CockpitR94.floor_available())
 		model = CockpitModel.new()
-		model.build(self, in_fuselage)
-		CockpitClosure.build(self, interior, in_fuselage)
+		model.build(self, in_fuselage, use_r94, use_r95, use_r96)
+		CockpitClosure.build(self, interior, in_fuselage, use_r94, use_r95)
+		if use_r94:
+			r94 = CockpitR94.new()
+			r94.build(self, data.panel_center.y)
+			_r94_data()
 		for k: int in model.yokes.size():
 			_yokes.append([model.yokes[k][0], model.yokes[k][1], model.pedals[2 * k], model.pedals[2 * k + 1], 0.0])
 	else:
@@ -77,6 +101,111 @@ func build(p_data: CockpitData, interior: InteriorData = null) -> void:
 		_needles.append(_build_instrument(inst))
 	for c: CockpitControlData in data.controls:
 		_control_nodes.append(_build_control(c))
+
+
+## Dane kokpitu pod tablicę R94 (na kopii z _lifted_data): tarcze lica tablicy
+## mają wskazówki w modelu R94 (CockpitR94.update), więc ich przyrządy znikają;
+## horyzont i żyrokompas z kompletu przechodzą na tarcze ATT i GYRO. Przełączniki
+## z uchwytem w R94 stają w jego miejscu; pozostałe z lica tablicy (iskrowniki,
+## akumulatory, chłodnice, podwozie, klapy...) przechodzą na listwy pod tablicą,
+## po obu stronach pulpitu, w kolejności jak na starej tablicy.
+func _r94_data() -> void:
+	if CockpitR94.r96_available():
+		# Tablica R96 stoi tam, gdzie ustawił ją autor (o ~1 cm wyżej).
+		data.panel_center.y = r94.panel_center().y
+	var keep: Array[InstrumentData] = []
+	for inst: InstrumentData in data.instruments:
+		if CockpitR94.r96_available() and inst.position.y > R96_OVERHEAD_MIN_Y:
+			# Panel nad wiatrochronem (FAT, SUCTION) zastępuje sufit R96
+			# z mostkiem VOLTS / SUCTION / AMPS (CockpitR94.OVERHEAD_NEEDLES).
+			continue
+		if CockpitR94.KIT_SLOTS.has(inst.name):
+			var slot: String = CockpitR94.KIT_SLOTS[inst.name]
+			inst.position = r94.dial_position(slot) + Vector3(0.0, 0.0, 0.002)
+			inst.radius_m = r94.dial_radius(slot) * 0.97
+			keep.append(inst)
+		elif not _on_main_panel(inst.position):
+			keep.append(inst)
+	data.instruments = keep
+	var sides: Array = [[], []]
+	for c: CockpitControlData in data.controls:
+		var h: MeshInstance3D = r94.control_node(String(c.name))
+		var lv: Array = r94.lever(String(c.name))
+		if not lv.is_empty():
+			c.position = _r95_grip_position(lv, 0.5)
+		elif String(c.name).begins_with("turbo_") and r94.floor_pedestal != null:
+			# Dźwignie turbo (R95 ich nie ma): rząd przed przednią krawędzią
+			# płyty pulpitu, pod tablicą.
+			c.position = Vector3(c.position.x, R95_TURBO_Y, R95_TURBO_Z)
+		elif c.name == &"elevator_trim" and r94.floor_pedestal != null:
+			# Koło trymera przy lewym boku pulpitu R95 (szerszego niż model).
+			c.position.x = -R95_TRIM_X
+		elif h != null:
+			c.position = CockpitModel._in_cockpit(h, self).origin
+		elif _on_main_panel(c.position):
+			(sides[0 if c.position.x < 0.0 else 1] as Array).append(c)
+	var y: float = data.panel_center.y - 0.5 * CockpitR94.PANEL_SIZE.y - R94_STRIP_DROP_M
+	var strip: StandardMaterial3D = StandardMaterial3D.new()
+	strip.albedo_color = Color(0.03, 0.03, 0.028)
+	strip.roughness = 0.6
+	for k: int in 2:
+		var list: Array = sides[k]
+		list.sort_custom(func(a: CockpitControlData, b: CockpitControlData) -> bool: return a.position.x < b.position.x)
+		var sgn: float = -1.0 if k == 0 else 1.0
+		var pitch: float = minf(R94_STRIP_PITCH_M, (R94_STRIP_X.y - R94_STRIP_X.x) / maxf(list.size() - 1, 1))
+		# Od pulpitu na zewnątrz: lewa listwa od prawej, prawa od lewej.
+		for i: int in list.size():
+			var c: CockpitControlData = list[i]
+			var j: int = list.size() - 1 - i if k == 0 else i
+			c.position = Vector3(sgn * (R94_STRIP_X.x + j * pitch), y, CockpitR94.PANEL_FACE_Z + 0.008)
+		if not list.is_empty():
+			var x1: float = R94_STRIP_X.x + (list.size() - 1) * pitch
+			_add_box(self, Vector3(sgn * 0.5 * (R94_STRIP_X.x + x1), y - 0.012, CockpitR94.PANEL_FACE_Z - 0.002),
+					Vector3(x1 - R94_STRIP_X.x + 0.04, 0.07, 0.008), strip, "R94SwitchStrip%d" % k)
+
+
+## Przyrządy powyżej tej wysokości (panel nad wiatrochronem) znikają w R96.
+const R96_OVERHEAD_MIN_Y: float = 1.3
+## Koło trymera steru wysokości: odległość od osi przy pulpicie R95.
+const R95_TRIM_X: float = 0.23
+## Rząd dźwigni turbo przed pulpitem R95 (wysokość gałki, z).
+const R95_TURBO_Y: float = 0.41
+const R95_TURBO_Z: float = -3.37
+
+
+## Rękojeść dźwigni R95 (układ kokpitu) przy położeniu t = 0..1.
+func _r95_grip_position(lv: Array, t: float) -> Vector3:
+	var pivot: Node3D = lv[0]
+	var grip: Node3D = lv[1]
+	var a: float = deg_to_rad(lerpf(float(lv[2]), float(lv[3]), t))
+	var px: Transform3D = CockpitModel._in_cockpit(pivot.get_parent(), self) * Transform3D(Basis(Vector3.RIGHT, a), pivot.position)
+	return px * grip.position
+
+
+## Listwy przełączników pod tablicą R94: odległość pod dolną krawędzią
+## tablicy, zakres |x| (od pulpitu do burty) i największy odstęp.
+const R94_STRIP_DROP_M: float = 0.03
+const R94_STRIP_X: Vector2 = Vector2(0.24, 0.84)
+const R94_STRIP_PITCH_M: float = 0.034
+
+
+func _on_main_panel(p: Vector3) -> bool:
+	return absf(p.z - CockpitR94.PANEL_FACE_Z) < 0.03 and absf(p.x) < 0.88 \
+			and absf(p.y - data.panel_center.y) < 0.5 * CockpitR94.PANEL_SIZE.y + 0.12
+
+
+static func _lifted_data(src: CockpitData) -> CockpitData:
+	var d: CockpitData = src.duplicate(true) as CockpitData
+	for inst: InstrumentData in d.instruments:
+		inst.position.y += CockpitModel.panel_lift(inst.position)
+	for c: CockpitControlData in d.controls:
+		c.position.y += CockpitModel.panel_lift(c.position)
+	for f: int in d.frames.size():
+		var fr: Vector4 = d.frames[f]
+		fr.y += CockpitModel.panel_lift(Vector3(fr.x, fr.y, d.panel_center.z))
+		d.frames[f] = fr
+	d.panel_center.y += CockpitModel.panel_lift(d.panel_center)
+	return d
 
 
 ## Pulpit B-17F między pilotami: wyższy stopień (przepustnice) przy tablicy,
@@ -125,6 +254,8 @@ func _build_pedestal() -> void:
 
 
 func update_view(instruments: FlightInstruments, controls: ControlInputs) -> void:
+	if r94 != null:
+		r94.update(instruments)
 	for i: int in data.instruments.size():
 		_update_instrument(data.instruments[i], _needles[i], instruments)
 	for i: int in data.controls.size():
@@ -383,6 +514,8 @@ func _build_model_instrument(root: Node3D, inst: InstrumentData) -> Array:
 		(g as GeometryInstance3D).visibility_range_end = MODEL_VISIBLE_M
 		if g is MeshInstance3D and TAME_MODEL_GLASS:
 			_tame_glass(g)
+		if g is MeshInstance3D:
+			_dial_paint(g)
 	var nodes: Array = []
 	match inst.style:
 		InstrumentData.Style.SWEEP:
@@ -424,10 +557,57 @@ func _tame_glass(mi: MeshInstance3D) -> void:
 			if _model_glass == null:
 				_model_glass = StandardMaterial3D.new()
 				_model_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				_model_glass.albedo_color = Color(0.6, 0.7, 0.7, 0.04)
-				_model_glass.roughness = 0.08
-				_model_glass.metallic_specular = 0.12
+				# Ciemne i słabo odbijające: jasne szkło dawało szarobłękitne
+				# tarcze zamiast czarnych (zrzuty referencyjne 2026-11-28).
+				_model_glass.albedo_color = Color(0.05, 0.06, 0.06, 0.04)
+				_model_glass.roughness = 0.12
+				_model_glass.metallic_specular = 0.05
 			mi.set_surface_override_material(si, _model_glass)
+
+
+## Tarcza matowa i czarna (bez odbić nieba, które dawały szarobłękitne
+## tarcze), podziałki i wskazówki fluorescencyjne.
+func _dial_paint(mi: MeshInstance3D) -> void:
+	for si: int in mi.mesh.get_surface_count():
+		var mat: Material = mi.mesh.surface_get_material(si)
+		if mat == null:
+			continue
+		var key: String = mat.resource_name
+		if not key in ["dial", "lume", "ivory", "enamel"]:
+			continue
+		if not _dial_mats.has(key):
+			var m: StandardMaterial3D = StandardMaterial3D.new()
+			m.resource_name = "dial_" + key
+			match key:
+				"dial":
+					m.albedo_color = Color(0.012, 0.013, 0.012)
+					m.roughness = 0.92
+					m.metallic_specular = 0.2
+				"enamel":
+					m.albedo_color = Color(0.035, 0.038, 0.036)
+					m.roughness = 0.7
+					m.metallic_specular = 0.3
+				_:
+					m.albedo_color = Color(0.78, 0.84, 0.72) if key == "lume" else Color(0.8, 0.82, 0.74)
+					m.roughness = 0.6
+					m.emission_enabled = true
+					m.emission = LUME_COLOR
+					m.emission_energy_multiplier = LUME_BASE
+			_dial_mats[key] = m
+		mi.set_surface_override_material(si, _dial_mats[key])
+
+
+## Jasność farby fluorescencyjnej: k = zasilenie lamp UV tablicy 0..1.
+func set_panel_glow(k: float) -> void:
+	var e: float = LUME_BASE + LUME_UV * clampf(k, 0.0, 1.0)
+	if absf(e - _glow) < 0.01:
+		return
+	_glow = e
+	if r94 != null:
+		r94.set_glow(k)
+	for key: String in ["lume", "ivory"]:
+		if _dial_mats.has(key):
+			(_dial_mats[key] as StandardMaterial3D).emission_energy_multiplier = e
 
 
 ## Uchwyt ruchomego węzła "<id>__<nazwa>" w jego osi obrotu.
@@ -605,6 +785,10 @@ func _build_control(c: CockpitControlData) -> Node3D:
 	add_child(root)
 	if model != null and model.levers.has(String(c.name)) and not (model.levers[String(c.name)] as Array).is_empty():
 		return _attach_model_lever(c, root, model.levers[String(c.name)])
+	if r94 != null and not r94.lever(String(c.name)).is_empty():
+		return _attach_r95_lever(c, root, r94.lever(String(c.name)))
+	if r94 != null and r94.control_node(String(c.name)) != null:
+		return _attach_r94_handle(c, root, r94.control_node(String(c.name)))
 	var m: StandardMaterial3D = StandardMaterial3D.new()
 	m.albedo_color = c.color
 	m.roughness = 0.5
@@ -697,10 +881,53 @@ func _attach_model_lever(c: CockpitControlData, root: Node3D, parts: Array) -> N
 	return root
 
 
+## Uchwyt z panelu R94 (przycisk albo dźwignia przełącznika) jako element
+## CockpitData; ruch wg CockpitR94.CONTROL_NODES.
+func _attach_r94_handle(c: CockpitControlData, root: Node3D, h: MeshInstance3D) -> Node3D:
+	root.position = c.position
+	CockpitModel.reparent_keep(h, self, root)
+	var mat: Material = h.get_active_material(0)
+	var own: StandardMaterial3D = (mat as StandardMaterial3D).duplicate() as StandardMaterial3D if mat is StandardMaterial3D else StandardMaterial3D.new()
+	own.emission = Color(0.9, 0.8, 0.3)
+	h.material_override = own
+	h.name = "Handle"
+	root.set_meta(&"r94_motion", CockpitR94.control_motion(String(c.name)))
+	root.set_meta(&"r94_base", h.transform)
+	return root
+
+
+## Dźwignia pulpitu R95: oś zostaje w modelu (obrót wokół lokalnego X), węzeł
+## elementu stoi w rękojeści (celownik), rękojeść podświetlana własnym materiałem.
+func _attach_r95_lever(c: CockpitControlData, root: Node3D, lv: Array) -> Node3D:
+	root.position = c.position
+	var grip: MeshInstance3D = lv[1]
+	var mat: Material = grip.get_active_material(0)
+	var own: StandardMaterial3D = (mat as StandardMaterial3D).duplicate() as StandardMaterial3D if mat is StandardMaterial3D else StandardMaterial3D.new()
+	own.emission = Color(0.9, 0.8, 0.3)
+	grip.material_override = own
+	root.set_meta(&"r95_lever", lv)
+	return root
+
+
 func _update_control(c: CockpitControlData, node: Node3D, v: float, is_hovered: bool) -> void:
+	if node.has_meta(&"r95_lever"):
+		var lv: Array = node.get_meta(&"r95_lever")
+		var k: float = clampf(inverse_lerp(c.min_value, c.max_value, v), 0.0, 1.0) if c.max_value != c.min_value else 0.0
+		(lv[0] as Node3D).rotation = Vector3(deg_to_rad(lerpf(float(lv[2]), float(lv[3]), k)), 0.0, 0.0)
+		((lv[1] as MeshInstance3D).material_override as StandardMaterial3D).emission_enabled = is_hovered
+		node.position = _r95_grip_position(lv, k)
+		return
 	var handle: MeshInstance3D = node.get_node("Handle") as MeshInstance3D
 	(handle.material_override as StandardMaterial3D).emission_enabled = is_hovered or (c.kind == CockpitControlData.Kind.BUTTON and v > 0.5)
 	var t: float = inverse_lerp(c.min_value, c.max_value, v) if c.max_value != c.min_value else 0.0
+	if node.has_meta(&"r94_motion"):
+		var base: Transform3D = node.get_meta(&"r94_base")
+		var k: float = clampf(t, 0.0, 1.0)
+		if node.get_meta(&"r94_motion") == "push":
+			handle.transform = base.translated_local(Vector3(0.0, 0.0, -0.25 * k))
+		else:
+			handle.transform = base * Transform3D(Basis(Vector3.RIGHT, lerpf(0.45, -0.45, k)), Vector3.ZERO)
+		return
 	match c.kind:
 		CockpitControlData.Kind.LEVER:
 			node.position = c.position + c.travel_axis.normalized() * (t - 0.5) * c.travel_m

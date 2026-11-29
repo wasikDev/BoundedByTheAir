@@ -14,23 +14,35 @@ extends Node
 
 const POST_SHADER: Shader = preload("res://nodes/visual/post_film.gdshader")
 const GRIME_SHADER: Shader = preload("res://nodes/visual/grime.gdshader")
+const SKY_SHADER: Shader = preload("res://nodes/visual/sky_dusk.gdshader")
+const CLOUD_SHADER: Shader = preload("res://nodes/visual/cloud_deck.gdshader")
 
-## Niebo i mgła na poziomie morza i na 8 km (wyżej ciemniejszy błękit,
-## mniej zamglenia, chłodniejsze światło).
-const SKY_TOP_LOW: Color = Color(0.28, 0.42, 0.62)
-const SKY_TOP_HIGH: Color = Color(0.09, 0.2, 0.5)
-const SKY_HORIZON_LOW: Color = Color(0.66, 0.68, 0.68)
-const SKY_HORIZON_HIGH: Color = Color(0.58, 0.64, 0.71)
-## Pod horyzontem niebo ma kolor zamglonej ziemi (bez ciemnego pasa).
-const GROUND_HORIZON: Color = Color(0.56, 0.60, 0.62)
-const GROUND_BOTTOM: Color = Color(0.36, 0.39, 0.38)
-## Gęstość mgły [1/m] przy ziemi i na 8 km (ziemia z 7 km za warstwą zamglenia).
-const FOG_LOW: float = 0.00008
-const FOG_HIGH: float = 0.000022
+## Klimat „złotej godziny” nad chmurami (zrzuty referencyjne użytkownika
+## z 2026-11-28, wcześniej R88 „Pochmurny poranek”): nisko stojące (ok. 9°),
+## ciepłe słońce rzuca ostre plamy światła do ciemnej kabiny, niebo głęboko
+## szaroniebieskie z ciepłym horyzontem i pierzastymi chmurami, pod
+## samolotem warstwa chmur kłębiastych.
+const SUN_ELEVATION_DEG: float = 9.0
+const SUN_AZIMUTH_DEG: float = 142.0
+const SUN_COLOR: Color = Color(1.0, 0.84, 0.66)
+const SUN_ENERGY: float = 2.1
+## Kąt tarczy: ostrzejsze cienie ram okien niż w R88 (8°).
+const SUN_ANGULAR_DEG: float = 2.0
+## Górna granica warstwy chmur pod samolotem [m n.p.m.].
+const CLOUD_TOP_M: float = 3200.0
+const EXPOSURE: float = 1.15
+## Mgła [1/m]: poranna przy ziemi (zanika do ok. 1,5 km) i rzadka na wysokości.
+const FOG_GROUND: float = 0.0011
+const FOG_GROUND_SCALE_M: float = 600.0
+const FOG_HIGH: float = 0.00002
+# Ciemniejsza, szarozielona mgła: ziemia z wysokości ginie w zamgleniu,
+# ale nie bieleje jak śnieg.
+const FOG_COLOR_LOW: Color = Color(0.44, 0.48, 0.47)
+const FOG_COLOR_HIGH: Color = Color(0.40, 0.45, 0.50)
 ## Wnętrze kadłuba: mniej światła rozproszonego (blacha zasłania niebo),
 ## światło dzienne wpada oknami (słońce z cieniami).
 const AMBIENT_OUTSIDE: float = 1.0
-const AMBIENT_INSIDE: float = 0.45
+const AMBIENT_INSIDE: float = 0.4
 ## Drgania od silników [rad] przy pełnym gazie (bardzo małe: tablica 0,5 m od
 ## oka nie może skakać o piksele) i od turbulencji na jednostkę Δn [rad/g].
 const ENGINE_SHAKE_RAD: float = 0.00045
@@ -47,7 +59,12 @@ var player: PlayerCrewController
 var _we: WorldEnvironment
 var _env_base: Environment
 var _env: Environment
-var _sky_mat: ProceduralSkyMaterial
+var _sky_mat: PhysicalSkyMaterial
+var _sky_dusk: ShaderMaterial
+var _sky_dusk_obj: Sky
+var _sky_phys_obj: Sky
+var _clouds: MeshInstance3D
+var _cloud_mat: ShaderMaterial
 var _sun: DirectionalLight3D
 var _sun_base: Dictionary = {}
 var _attrs: CameraAttributesPractical
@@ -59,6 +76,19 @@ var _grime_mat_2s: ShaderMaterial
 ## Materiały, którym dodano brud (do zdjęcia po wyłączeniu).
 var _grimed: Array[Material] = []
 var _grime_on: bool = false
+## Matowe farby: oryginalne [albedo, szorstkość] zmienionych materiałów.
+var _toned: Dictionary = {}
+var _toned_sh: Dictionary = {}  # ShaderMaterial -> {uniform: oryginalny kolor}
+var _tone_on: bool = false
+var _detail_on: bool = false
+var _detailed: Dictionary = {}  # material -> [triplanar, uv1_scale, normal_enabled, normal_texture, normal_scale]
+## Wypłowiałe kopie tekstur (oryginał -> kopia), robione raz.
+var _tex_cache: Dictionary = {}
+const TEXTURE_SATURATION: float = 0.45
+## Światło odbite (R88: chłodne od szyb, ciepłe od tylnej przegrody),
+## przy oczach, bez cieni: miękko doświetla to, na co się patrzy.
+var _fill_cool: OmniLight3D
+var _fill_warm: OmniLight3D
 var _grime_scan_s: float = 0.5
 var _noise: FastNoiseLite
 var _t: float = 0.0
@@ -107,6 +137,9 @@ func _ready() -> void:
 	var fw: FxWorld = FxWorld.of(aircraft) if aircraft != null else null
 	if fw != null:
 		fw.shake.connect(_on_blast)
+	_build_fill_lights()
+	_build_clouds()
+	_build_interior_probes()
 	panel = VisualSettingsPanel.new()
 	panel.name = "VisualSettingsPanel"
 	add_child(panel)
@@ -127,24 +160,34 @@ func _find_environment() -> void:
 	_env_base = _we.environment
 	_env = _env_base.duplicate(true) as Environment
 	var sky: Sky = Sky.new()
-	_sky_mat = ProceduralSkyMaterial.new()
-	_sky_mat.ground_horizon_color = GROUND_HORIZON
-	_sky_mat.ground_bottom_color = GROUND_BOTTOM
-	_sky_mat.sun_angle_max = 20.0
-	_sky_mat.sun_curve = 0.08
+	# Niebo fizyczne (jak Single Scattering w R88): ciepły horyzont od
+	# niskiego słońca, zamglone i przyciemnione.
+	_sky_mat = PhysicalSkyMaterial.new()
+	_sky_mat.sun_disk_scale = 0.0
+	_sky_mat.ground_color = Color(0.32, 0.33, 0.30)
+	# R88: tło nieba z siłą 0,27; jaśniejsze rozjaśniało ziemię i poszycie do bieli.
+	_sky_mat.energy_multiplier = 0.28
 	sky.sky_material = _sky_mat
+	_sky_phys_obj = sky
+	# Niebo złotej godziny (sky_dusk.gdshader): zastępuje fizyczne, gdy
+	# włączone „Chmury i niebo zachodu” (F10).
+	_sky_dusk = ShaderMaterial.new()
+	_sky_dusk.shader = SKY_SHADER
+	_sky_dusk_obj = Sky.new()
+	_sky_dusk_obj.sky_material = _sky_dusk
+	_sky_dusk_obj.radiance_size = Sky.RADIANCE_SIZE_128
 	_env.background_mode = Environment.BG_SKY
 	_env.sky = sky
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
 	_env.reflected_light_source = Environment.REFLECTION_SOURCE_SKY
 	_env.tonemap_mode = Environment.TONE_MAPPER_AGX
-	_env.tonemap_exposure = 1.0
+	_env.tonemap_exposure = EXPOSURE
 	_env.tonemap_white = 12.0
 	_env.fog_enabled = true
 	_env.fog_mode = Environment.FOG_MODE_EXPONENTIAL
-	_env.fog_aerial_perspective = 0.25
-	_env.fog_sky_affect = 0.35
-	_env.fog_sun_scatter = 0.12
+	_env.fog_aerial_perspective = 0.1
+	_env.fog_sky_affect = 0.12
+	_env.fog_sun_scatter = 0.1
 	_env.glow_enabled = true
 	_env.glow_intensity = 0.35
 	_env.glow_strength = 0.9
@@ -158,15 +201,117 @@ func _find_environment() -> void:
 	_env.ssao_detail = 0.6
 	_env.ssao_light_affect = 0.15
 	if _sun != null:
-		_sun_base = {"color": _sun.light_color, "energy": _sun.light_energy, "angular": _sun.light_angular_distance}
+		_sun_base = {"color": _sun.light_color, "energy": _sun.light_energy,
+				"angular": _sun.light_angular_distance, "rotation": _sun.rotation_degrees}
 	_attrs = CameraAttributesPractical.new()
 	_attrs.auto_exposure_enabled = true
 	# Wąski zakres: w ciemnym kadłubie oko tylko trochę się dostosowuje
 	# (wnętrze zostaje mroczne), po spojrzeniu w okno obraz lekko ciemnieje.
 	_attrs.auto_exposure_scale = 0.3
 	_attrs.auto_exposure_speed = 1.2
-	_attrs.auto_exposure_min_sensitivity = 70.0
-	_attrs.auto_exposure_max_sensitivity = 115.0
+	# Oko tylko przyciemnia (spojrzenie w okno, słońce), nigdy nie rozjaśnia
+	# ciemnej kabiny ponad ekspozycję bazową (ISO 100): wcześniej wnętrze
+	# wychodziło mleczne, szare (zrzuty referencyjne 2026-11-28).
+	_attrs.auto_exposure_min_sensitivity = 55.0
+	_attrs.auto_exposure_max_sensitivity = 100.0
+
+
+func _build_fill_lights() -> void:
+	if camera == null:
+		return
+	_fill_cool = OmniLight3D.new()
+	_fill_cool.name = "FillCool"
+	_fill_cool.light_color = Color(0.92, 0.95, 1.0)
+	_fill_cool.omni_range = 2.6
+	_fill_cool.omni_attenuation = 1.4
+	_fill_cool.light_specular = 0.1
+	_fill_cool.shadow_enabled = false
+	_fill_cool.position = Vector3(0.15, 0.35, -0.7)
+	camera.add_child(_fill_cool)
+	_fill_warm = OmniLight3D.new()
+	_fill_warm.name = "FillWarm"
+	_fill_warm.light_color = Color(1.0, 0.94, 0.85)
+	_fill_warm.omni_range = 2.2
+	_fill_warm.omni_attenuation = 1.6
+	_fill_warm.light_specular = 0.05
+	_fill_warm.shadow_enabled = false
+	_fill_warm.position = Vector3(-0.1, 0.1, 0.8)
+	camera.add_child(_fill_warm)
+
+
+## Sondy odbić we wnętrzu kadłuba (tryb „wnętrze”: bez nieba): blacha,
+## tarcze i szkło przyrządów nie odbijają już jasnego nieba, a światło
+## rozproszone w środku jest ciemne i chłodne. Bez tego cała kabina
+## wychodziła mleczna, szaroblada. Pudła trochę węższe niż kadłub, żeby
+## poszycie z zewnątrz zostało oświetlone niebem. Renderowane raz.
+const PROBES: Array = [
+	# [środek, rozmiar] w układzie samolotu [m]
+	[Vector3(0.0, 0.25, -3.6), Vector3(2.0, 2.6, 6.0)],    # nos i kabina pilotów
+	[Vector3(0.0, 0.2, 2.2), Vector3(1.9, 2.6, 5.6)],      # komora bombowa i radio
+	[Vector3(0.0, 0.15, 7.6), Vector3(1.7, 2.2, 5.2)],     # burty
+	[Vector3(0.0, 0.3, 12.4), Vector3(1.0, 1.4, 4.4)],     # ogon
+]
+const PROBE_AMBIENT: Color = Color(0.11, 0.125, 0.14)
+var _probes: Array[ReflectionProbe] = []
+
+
+func _build_interior_probes() -> void:
+	if aircraft == null:
+		return
+	for pr: Array in PROBES:
+		var p: ReflectionProbe = ReflectionProbe.new()
+		p.name = "InteriorProbe"
+		p.position = pr[0]
+		p.size = pr[1]
+		p.interior = true
+		p.box_projection = true
+		p.update_mode = ReflectionProbe.UPDATE_ONCE
+		p.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+		p.ambient_color = PROBE_AMBIENT
+		p.ambient_color_energy = 1.0
+		p.blend_distance = 0.25
+		p.intensity = 0.6
+		p.max_distance = 30.0
+		aircraft.add_child(p)
+		_probes.append(p)
+
+
+func _build_clouds() -> void:
+	_clouds = MeshInstance3D.new()
+	_clouds.name = "CloudDeck"
+	var pm: PlaneMesh = PlaneMesh.new()
+	pm.size = Vector2(120000.0, 120000.0)
+	_clouds.mesh = pm
+	_clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_clouds.extra_cull_margin = 16384.0
+	_cloud_mat = ShaderMaterial.new()
+	_cloud_mat.shader = CLOUD_SHADER
+	_clouds.material_override = _cloud_mat
+	_clouds.visible = false
+	get_parent().add_child.call_deferred(_clouds)
+
+
+## Warstwa chmur pod kamerą: na stałej wysokości n.p.m., wzór w układzie
+## świata (floating origin: pozycja świata = origin + scena).
+func _update_clouds() -> void:
+	if _clouds == null or not _clouds.is_inside_tree():
+		return
+	var on: bool = settings.cinematic and settings.clouds
+	_clouds.visible = on
+	if not on:
+		return
+	var cam: Vector3 = camera.global_position
+	var alt: float = aircraft.fm.state.altitude()
+	var y: float = aircraft.global_position.y - (alt - CLOUD_TOP_M)
+	_clouds.global_position = Vector3(cam.x, y, cam.z)
+	var wx: float = cam.x
+	var wz: float = cam.z
+	if aircraft.world_origin != null:
+		wx += aircraft.world_origin.origin.x
+		wz += aircraft.world_origin.origin.z
+	_cloud_mat.set_shader_parameter(&"scroll", Vector2(fposmod(wx, 2.0e6), fposmod(wz, 2.0e6)))
+	if _sun != null:
+		_cloud_mat.set_shader_parameter(&"sun_dir", _sun.global_basis.z)
 
 
 func _build_post() -> void:
@@ -199,18 +344,26 @@ func _apply_settings() -> void:
 	var on: bool = settings.cinematic
 	if _we != null:
 		_we.environment = _env if on else _env_base
+	_env.sky = _sky_dusk_obj if settings.clouds else _sky_phys_obj
+	for p: ReflectionProbe in _probes:
+		p.visible = on
 	if _sun != null and not _sun_base.is_empty():
-		_sun.light_color = Color(1.0, 0.96, 0.9) if on else _sun_base["color"]
-		_sun.light_energy = 1.25 if on else _sun_base["energy"]
-		# Słońce nie jest punktem: miększe brzegi cieni.
-		_sun.light_angular_distance = 0.53 if on else _sun_base["angular"]
+		_sun.light_color = SUN_COLOR if on else _sun_base["color"]
+		_sun.light_energy = SUN_ENERGY if on else _sun_base["energy"]
+		_sun.light_angular_distance = SUN_ANGULAR_DEG if on else _sun_base["angular"]
+		_sun.rotation_degrees = Vector3(-SUN_ELEVATION_DEG, SUN_AZIMUTH_DEG, 0.0) if on else _sun_base["rotation"]
 	_env.ssao_enabled = on and settings.ambient_occlusion
-	_env.adjustment_saturation = lerpf(1.0, 0.86, settings.grading)
-	_env.adjustment_contrast = lerpf(1.0, 1.16, settings.grading)
+	_env.adjustment_saturation = lerpf(1.0, 0.8, settings.grading)
+	_env.adjustment_contrast = lerpf(1.0, 1.05, settings.grading)
 	if camera != null:
 		camera.attributes = _attrs if on and settings.eye_adaptation else null
 	_post_layer.visible = on
+	if _fill_cool != null and not on:
+		_fill_cool.visible = false
+		_fill_warm.visible = false
 	_set_grime(on and settings.grime > 0.0)
+	_set_tone(on and settings.material_tone)
+	_set_detail(on and settings.surface_detail)
 	var g: float = clampf(settings.grime, 0.0, 1.0)
 	_grime_mat.set_shader_parameter(&"strength", g)
 	_grime_mat_2s.set_shader_parameter(&"strength", g)
@@ -229,17 +382,166 @@ func _set_grime(on: bool) -> void:
 		_grimed.clear()
 
 
+func _set_detail(on: bool) -> void:
+	if on == _detail_on:
+		return
+	_detail_on = on
+	if on:
+		_scan_grime()
+	else:
+		for m: BaseMaterial3D in _detailed:
+			var o: Array = _detailed[m]
+			if SurfaceDetail.is_detail_texture(m.albedo_texture):
+				m.albedo_texture = null
+			m.uv1_triplanar = o[0]
+			m.uv1_scale = o[1]
+			m.normal_enabled = o[2]
+			m.normal_texture = o[3]
+			m.normal_scale = o[4]
+		_detailed.clear()
+
+
+## Gładki kolor bez tekstury -> farba / metal / płótno z detalem (SurfaceDetail).
+func _detail_material(m: Material, names: String) -> void:
+	if not (m is BaseMaterial3D) or _detailed.has(m):
+		return
+	var b: BaseMaterial3D = m
+	if b.albedo_texture != null or b.normal_enabled or b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED \
+			or b.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED or b.emission_enabled:
+		return
+	_detailed[b] = [b.uv1_triplanar, b.uv1_scale, b.normal_enabled, b.normal_texture, b.normal_scale]
+	var kind: SurfaceDetail.Kind = SurfaceDetail.kind_for(names + " " + b.resource_name)
+	b.albedo_texture = SurfaceDetail.albedo(kind)
+	b.normal_enabled = true
+	b.normal_texture = SurfaceDetail.normal(kind)
+	# Słabiej: „skórka pomarańczy” dawała grube plamy na osłonie tablicy.
+	b.normal_scale = 0.3
+	b.uv1_triplanar = true
+	b.uv1_scale = Vector3.ONE * SurfaceDetail.UV_SCALE
+
+
+func _set_tone(on: bool) -> void:
+	if on == _tone_on:
+		return
+	_tone_on = on
+	if on:
+		_scan_grime()
+	else:
+		for m: BaseMaterial3D in _toned:
+			var o: Array = _toned[m]
+			m.albedo_color = o[0]
+			m.roughness = o[1]
+			if not SurfaceDetail.is_detail_texture(m.albedo_texture):
+				m.albedo_texture = o[2]
+		_toned.clear()
+		for sm: ShaderMaterial in _toned_sh:
+			var orig: Dictionary = _toned_sh[sm]
+			for u: StringName in orig:
+				sm.set_shader_parameter(u, orig[u])
+		_toned_sh.clear()
+
+
+## Kolor jak stara, wypłowiała farba: im bardziej nasycony, tym mocniej
+## odbarwiony (żółć -> ochra, czerwień -> ceglasta, niebieski -> szarostalowy),
+## a jaskrawe barwy trochę ciemniejsze. Szarości i oliwki prawie bez zmian.
+static func tone_color(c: Color) -> Color:
+	var s: float = c.s
+	var k: float = lerpf(0.6, 0.35, smoothstep(0.25, 0.85, s))
+	# Odbarwiona farba ciemnieje (brud, utlenienie), zamiast blednąć do pasteli:
+	# czerwień gaśnicy -> ceglasta, nie różowa.
+	var lost: float = s * (1.0 - k)
+	var v: float = c.v * (1.0 - 0.9 * lost)
+	var d: Color = Color.from_hsv(c.h, s * k, v, c.a)
+	# Odrobina ciepłej szarości (kurz, zażółcony lakier).
+	var warm: Color = Color(v, v * 0.96, v * 0.88, c.a)
+	return d.lerp(warm, 0.06 * smoothstep(0.1, 0.6, s))
+
+
+## Wypłowiała kopia tekstury (raz na teksturę, przy wczytaniu, na CPU:
+## bez dodatkowego kosztu na GPU). Nasycenie ×0,55, trochę ciemniej.
+func _toned_texture(t: Texture2D) -> Texture2D:
+	if t == null:
+		return null
+	if _tex_cache.has(t):
+		return _tex_cache[t]
+	var img: Image = t.get_image()
+	if img == null or img.is_empty():
+		_tex_cache[t] = t
+		return t
+	img = img.duplicate() as Image
+	if img.is_compressed():
+		if img.decompress() != OK:
+			_tex_cache[t] = t
+			return t
+	if img.get_format() != Image.FORMAT_RGBA8 and img.get_format() != Image.FORMAT_RGB8:
+		img.convert(Image.FORMAT_RGBA8)
+	img.clear_mipmaps()
+	img.adjust_bcs(0.9, 1.0, TEXTURE_SATURATION)
+	img.generate_mipmaps()
+	var out: ImageTexture = ImageTexture.create_from_image(img)
+	_tex_cache[t] = out
+	return out
+
+
+## Farby jak w R88: nienasycone (oliwka zbita w szarozieloną) i matowe
+## (szorstkość co najmniej 0,55), łącznie z teksturami. Szkło, emisja
+## (podświetlane tarcze) i przezroczyste bez zmian.
+func _tone_material(m: Material) -> void:
+	if m is ShaderMaterial:
+		_tone_shader_material(m)
+		return
+	if not (m is BaseMaterial3D) or _toned.has(m):
+		return
+	var b: BaseMaterial3D = m
+	if b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or b.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED \
+			or b.emission_enabled:
+		return
+	_toned[b] = [b.albedo_color, b.roughness, b.albedo_texture]
+	b.albedo_color = tone_color(b.albedo_color)
+	b.roughness = maxf(b.roughness, 0.55)
+	if b.albedo_texture != null and not SurfaceDetail.is_detail_texture(b.albedo_texture):
+		b.albedo_texture = _toned_texture(b.albedo_texture)
+
+
+## Materiały shaderowe (ziemia, wnętrze kadłuba, pikowane obicia): te same
+## odbarwienie dla parametrów-kolorów (source_color), oprócz świecących.
+func _tone_shader_material(sm: ShaderMaterial) -> void:
+	if _toned_sh.has(sm) or sm.shader == null:
+		return
+	var orig: Dictionary = {}
+	for u: Dictionary in sm.shader.get_shader_uniform_list():
+		if int(u.get("type", 0)) != TYPE_COLOR:
+			continue
+		var name: StringName = StringName(u["name"])
+		var low: String = String(name).to_lower()
+		if low.contains("emission") or low.contains("glow") or low.contains("light"):
+			continue
+		var v: Variant = sm.get_shader_parameter(name)
+		if v == null:
+			v = RenderingServer.shader_get_parameter_default(sm.shader.get_rid(), name)
+		if v is Vector3:
+			var c3: Color = tone_color(Color(v.x, v.y, v.z))
+			orig[name] = v
+			sm.set_shader_parameter(name, Vector3(c3.r, c3.g, c3.b))
+		elif v is Color:
+			orig[name] = v
+			sm.set_shader_parameter(name, tone_color(v))
+	_toned_sh[sm] = orig
+
+
 ## Dokłada brud do nieprzezroczystych materiałów samolotu (współdzielone
 ## materiały raz). Pomija szkło, efekty, materiały z wycięciami (discard)
 ## i te, które już mają drugie przejście.
 func _scan_grime() -> void:
-	if aircraft == null:
+	if aircraft == null or not (_grime_on or _tone_on or _detail_on):
 		return
 	var fx_root: Node = aircraft.fx
-	var stack: Array[Node] = [aircraft]
+	# Farby: cała scena (samolot, myśliwce, lotnisko); brud: tylko samolot.
+	var start: Node = get_parent() if (_tone_on or _detail_on) else aircraft
+	var stack: Array[Node] = [start]
 	while not stack.is_empty():
 		var n: Node = stack.pop_back()
-		if n == fx_root or n is GPUParticles3D or n is CPUParticles3D or n is Decal:
+		if n == fx_root or n == self or n is GPUParticles3D or n is CPUParticles3D or n is Decal or n is CanvasItem:
 			continue
 		for c: Node in n.get_children():
 			stack.append(c)
@@ -247,14 +549,26 @@ func _scan_grime() -> void:
 			var mi: MeshInstance3D = n
 			if mi.mesh == null or mi.transparency > 0.0 or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 				continue
+			var own: bool = n == aircraft or aircraft.is_ancestor_of(n)
 			if mi.material_override != null:
-				_grime_material(mi.material_override)
+				_visit_material(mi.material_override, own, String(mi.name))
 				continue
 			for i: int in mi.mesh.get_surface_count():
 				var m: Material = mi.get_surface_override_material(i)
 				if m == null:
 					m = mi.mesh.surface_get_material(i)
-				_grime_material(m)
+				_visit_material(m, own, String(mi.name))
+
+
+func _visit_material(m: Material, own: bool, names: String = "") -> void:
+	if m == null:
+		return
+	if _detail_on:
+		_detail_material(m, names)
+	if _tone_on:
+		_tone_material(m)
+	if _grime_on and own:
+		_grime_material(m)
 
 
 func _grime_material(m: Material) -> void:
@@ -296,7 +610,7 @@ func _process(dt: float) -> void:
 	if aircraft == null or camera == null or aircraft.fm == null:
 		return
 	_t += dt
-	if _grime_on:
+	if _grime_on or _tone_on or _detail_on:
 		# Modele i części dołączane później (bomby, uszkodzenia) — co kilka sekund.
 		_grime_scan_s -= dt
 		if _grime_scan_s <= 0.0:
@@ -307,6 +621,14 @@ func _process(dt: float) -> void:
 	var alt: float = aircraft.fm.state.altitude()
 	var exterior: bool = player != null and player.exterior_view
 	_update_environment(alt, exterior, dt)
+	_update_clouds()
+	if _fill_cool != null:
+		var f: float = _inside if settings.fill_light else 0.0
+		_fill_cool.visible = f > 0.01
+		_fill_warm.visible = f > 0.01
+		# Słabo: kabina ma zostać mroczna, światło daje słońce przez szyby.
+		_fill_cool.light_energy = 0.55 * f
+		_fill_warm.light_energy = 0.3 * f
 	var oat_c: float = ISA.temperature(alt) - 273.15
 	if not exterior:
 		_camera_motion(dt)
@@ -315,16 +637,14 @@ func _process(dt: float) -> void:
 
 func _update_environment(alt: float, exterior: bool, dt: float) -> void:
 	var h: float = clampf(alt / 8000.0, 0.0, 1.0)
-	_sky_mat.sky_top_color = SKY_TOP_LOW.lerp(SKY_TOP_HIGH, h)
-	_sky_mat.sky_horizon_color = SKY_HORIZON_LOW.lerp(SKY_HORIZON_HIGH, h)
-	_sky_mat.sky_energy_multiplier = 1.0
+	# Wyżej czystsze powietrze: mniej zamglenia, ciemniejszy błękit.
+	_sky_mat.turbidity = lerpf(9.0, 5.0, h)
+	_sky_mat.mie_coefficient = lerpf(0.007, 0.004, h)
+	_sky_mat.rayleigh_coefficient = lerpf(2.6, 2.8, h)
 	var fog_k: float = settings.fog
 	_env.fog_enabled = fog_k > 0.0
-	_env.fog_density = lerpf(FOG_LOW, FOG_HIGH, h) * fog_k
-	_env.fog_light_color = _sky_mat.sky_horizon_color
-	# Pod horyzontem (za krawędzią terenu) ten sam kolor co zamglona ziemia.
-	_sky_mat.ground_horizon_color = _sky_mat.sky_horizon_color
-	_sky_mat.ground_bottom_color = _sky_mat.sky_horizon_color * 0.8
+	_env.fog_density = (FOG_HIGH + FOG_GROUND * exp(-maxf(alt, 0.0) / FOG_GROUND_SCALE_M)) * fog_k
+	_env.fog_light_color = FOG_COLOR_LOW.lerp(FOG_COLOR_HIGH, h)
 	# Wnętrze: oko w kadłubie widzi mniej nieba (płynnie, żeby nie skakało).
 	_inside = lerpf(_inside, 0.0 if exterior else 1.0, 1.0 - exp(-6.0 * dt))
 	_env.ambient_light_energy = lerpf(AMBIENT_OUTSIDE, AMBIENT_INSIDE, _inside)

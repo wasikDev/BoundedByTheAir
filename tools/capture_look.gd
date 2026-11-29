@@ -7,6 +7,7 @@
 extends "res://tools/capture_crew.gd"
 
 var _suffix: String = "_on"
+var _r88: bool = false
 
 
 func _initialize() -> void:
@@ -49,6 +50,60 @@ func _initialize() -> void:
 		[460, "12_exterior_nose", func() -> void:
 			_ext(PI - 0.6, -0.08, 16.0, Vector3(0.0, 0.0, -2.0))],
 	]
+	if args.has("r88"):
+		# Porównanie z renderami R88: postój na pasie, silniki na biegu
+		# jałowym, fotel drugiego pilota, pole widzenia jak 18,5 mm (57° pion).
+		_shots = [
+			[150, "r88_tablica", func() -> void:
+				(_scene.get("overlay") as Label).visible = false
+				_scene.call("start_on_runway")
+				_player().camera.fov = 57.0
+				_player()._base_fov = 57.0
+				_sit(&"copilot", 0.4, -0.55)],
+			[190, "r88_boczna_szyba", func() -> void:
+				_sit(&"copilot", -1.1, -0.3)],
+			[230, "r88_kokpit_przod", func() -> void:
+				_sit(&"copilot", 0.15, -0.12)],
+		]
+		_r88 = true
+		args.remove_at(args.find("r88"))
+	if args.has("pilot"):
+		# Porównanie z referencją widoku pilota (lewy fotel, 7 km, nisko
+		# słońce): sufit z radiami, tablica, widok w tył na inżyniera.
+		_shots = [
+			[150, "p1_sufit", func() -> void:
+				(_scene.get("overlay") as Label).visible = false
+				_player().camera.fov = 70.0
+				_player()._base_fov = 70.0
+				_sit(&"pilot", -0.55, 0.75)],
+			[190, "p2_tablica", func() -> void:
+				_sit(&"pilot", -0.12, -0.28)],
+			[230, "p3_w_tyl", func() -> void:
+				_sit(&"pilot", -2.5, -0.1)],
+			[270, "p4_bok", func() -> void:
+				_sit(&"pilot", 1.2, -0.1)],
+			[310, "p5_chmury", func() -> void:
+				_sit(&"pilot", 1.45, -0.5)],
+		]
+		args.remove_at(args.find("pilot"))
+	if args.has("r94"):
+		# Panele R94 z bliska: tablica, pulpit, sufit (fotel pilota, wąskie pole).
+		_shots = [
+			[150, "q1_tablica_lewa", func() -> void:
+				(_scene.get("overlay") as Label).visible = false
+				_player().camera.fov = 42.0
+				_player()._base_fov = 42.0
+				_sit(&"pilot", -0.05, -0.3)],
+			[190, "q2_tablica_prawa", func() -> void:
+				_sit(&"pilot", -0.42, -0.3)],
+			[230, "q3_pulpit", func() -> void:
+				_sit(&"pilot", -0.45, -0.75)],
+			[270, "q4_sufit", func() -> void:
+				_sit(&"pilot", -0.4, 0.95)],
+			[310, "q5_pulpit_z_prawego", func() -> void:
+				_sit(&"copilot", 0.55, -0.7)],
+		]
+		args.remove_at(args.find("r94"))
 	var keep: Array = []
 	var t: int = 120
 	var names: Array = []
@@ -70,7 +125,7 @@ func _process(_dt: float) -> bool:
 	_frame += 1
 	if _frame == 2:
 		(_scene.get("overlay") as Label).visible = false
-	if _frame == 60:
+	if _frame == 60 and not _r88:
 		# Lot poziomy zamrożony: te same kadry w obu wariantach.
 		(_scene.get("aircraft") as AircraftNode).sim_frozen = true
 	for s: Array in _shots:

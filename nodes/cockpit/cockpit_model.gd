@@ -86,9 +86,72 @@ const PEDAL_PARTS: PackedStringArray = ["Rudder_Pedals", "Rudder_Pedal_Grip_Ribs
 ## Środki pedałów w x (model): pilot (-0.97 lewy, -0.63 prawy), drugi pilot.
 const PEDAL_X: Array[float] = [-0.97, -0.63, 0.63, 0.97]
 
+## Lico tablicy z tarczami i przełącznikami zastępuje tablica R94 (CockpitR94):
+## te części znikają w całości, a wspólne siatki (obręcze, szkła, tabliczki,
+## opisy) tracą trójkąty leżące na płaszczyźnie tablicy (R94_CLEAR, układ
+## samolotu przed podniesieniem). Osłona tablicy i jej skórzana krawędź zostają.
+const R94_PANEL_PARTS: PackedStringArray = ["Main_Instruments_Panel", "Engine_Gauge_Black_Panel",
+		"Engine_Gauge_Group_Trim", "Instrument_Mounting_Squares", "Instrument_Screw_Slots", "Panel_Chrome_Trim",
+		"Panel_Fine_Scratches", "Panel_Micro_Fasteners", "Panel_Plate_Screws", "Panel_Seams",
+		"Aircraft_System_Control_Panel", "Annunciator_Grommets", "Red_Annunciator_Lamps", "Switch_Panels",
+		"System_Toggle_Holders", "System_Toggle_Shafts", "Side_Indicator_Boxes", "Gear_Control_Backing",
+		"Gear_Control_Handle", "Engine_Secondary_Controls"]
+const R94_SHARED_PARTS: PackedStringArray = ["Instrument_Glass_and_Dials", "Instruments_Rims", "Instruments_Fasteners",
+		"Placards", "Detailed_Panel_Lettering"]
+## Lewy policzek kwadrantu przepustnic zastępuje pulpit R94.
+const R94_LEFT_CHEEK_PARTS: PackedStringArray = ["Quadrant_Cheek_Plates", "Quadrant_Cheek_Fasteners"]
+const R94_CLEAR: AABB = AABB(Vector3(-0.9, 0.24, -3.50), Vector3(1.8, 0.62, 0.17))
+
+## Kokpit R96 (CockpitR94._build_r96): z modelu zostaje tylko wyposażenie,
+## które R96 zawiera w węźle Wyposazenie_Rev2 (te same siatki w tych samych
+## miejscach: SCALE, OFFSET, SEAT_SHIFT, SIDE_PANEL_SHIFT). Tablica, pulpit,
+## panel sufitowy i osłony są w R96, kabina w kadłubie.
+const R96_EQUIPMENT: PackedStringArray = ["Pilot_Yoke", "Copilot_Yoke", "Rudder_Pedal", "Seat_", "Side_"]
+
+## Tablica przyrządów podniesiona do kadłuba R87 (2026-11-29): w R87 tablica
+## (R58) sięga 1.04 m, a tablica modelu kończyła się na 0.83 m, więc nad nią
+## było widać ok. 20 cm grodzi R54 pod wiatrochronem, a tablica wyglądała na
+## „rozjechaną” względem kabiny. Podnoszona jest tylko tablica z osłoną,
+## tarczami, przełącznikami i opisami (układ samolotu, płynnie na brzegach);
+## pulpit, wolanty, pedały, fotele i panel sufitowy zostają.
+const PANEL_LIFT_M: float = 0.21
+## Części, których podniesienie nie dotyczy (stoją na podłodze albo w suficie).
+const NO_LIFT_PREFIXES: PackedStringArray = ["Seat_", "Overhead_", "Rudder_Pedal", "Pilot_Yoke", "Copilot_Yoke"]
+
+
+## Podniesienie [m] punktu (układ samolotu): pełne na płaszczyźnie tablicy,
+## zero przy podłodze, w kabinie za tablicą i przy burtach.
+static func panel_lift(p: Vector3) -> float:
+	var w: float = smoothstep(0.12, 0.26, p.y) * (1.0 - smoothstep(1.12, 1.22, p.y))
+	w *= smoothstep(-3.62, -3.56, p.z) * (1.0 - smoothstep(-3.36, -3.30, p.z))
+	w *= 1.0 - smoothstep(0.90, 0.98, absf(p.x))
+	return PANEL_LIFT_M * w
+
+
+## Kopia siatki z wierzchołkami podniesionymi wg panel_lift (położenie siatki
+## w modelu `pos`, jednostki modelu); null, gdy nic się nie zmienia.
+static func _lift_mesh(mesh: Mesh, pos: Vector3) -> ArrayMesh:
+	var out: ArrayMesh = ArrayMesh.new()
+	var moved: bool = false
+	for si: int in mesh.get_surface_count():
+		var arrays: Array = mesh.surface_get_arrays(si)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for k: int in verts.size():
+			var dy: float = panel_lift(to_aircraft(verts[k] + pos))
+			if dy > 0.0005:
+				verts[k].y += dy / SCALE
+				moved = true
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.surface_set_material(si, mesh.surface_get_material(si))
+	return out if moved else null
+
+
 const COLORS: Dictionary = {
-	"olive": Color(0.25, 0.26, 0.16), "olive_dark": Color(0.16, 0.17, 0.11), "olive_light": Color(0.27, 0.28, 0.18),
-	"frame_blue": Color(0.12, 0.125, 0.1), "edge_blue": Color(0.1, 0.105, 0.09), "frame_shadow": Color(0.07, 0.07, 0.065),
+	# Kabina pilotów B-17F: Dull Dark Green (ciemna, szarozielona z nutą
+	# błękitu), nie oliwkowy khaki; ramy jeszcze ciemniejsze.
+	"olive": Color(0.16, 0.19, 0.175), "olive_dark": Color(0.105, 0.125, 0.115), "olive_light": Color(0.19, 0.22, 0.205),
+	"frame_blue": Color(0.095, 0.11, 0.105), "edge_blue": Color(0.085, 0.095, 0.09), "frame_shadow": Color(0.06, 0.065, 0.062),
 	"panel": Color(0.09, 0.09, 0.085), "panel_dark": Color(0.07, 0.07, 0.065), "dash": Color(0.08, 0.08, 0.075),
 	"black": Color(0.04, 0.04, 0.04), "rubber": Color(0.03, 0.03, 0.03), "red": Color(0.75, 0.07, 0.05),
 	"steel": Color(0.6, 0.6, 0.58), "steel_dark": Color(0.22, 0.22, 0.21), "aluminium": Color(0.7, 0.71, 0.7),
@@ -115,7 +178,11 @@ static func available() -> bool:
 
 
 ## `in_fuselage`: kokpit w kadłubie użytkownika (bez konstrukcji kabiny modelu).
-func build(parent: Node3D, in_fuselage: bool = false) -> void:
+## `r94`: lico tablicy zastępują panele R94 (CockpitR94).
+## `r95`: pulpit między fotelami zastępuje pulpit podłogowy R95 (części
+## PEDESTAL_PREFIXES z dźwigniami znikają, dźwignie są w R95).
+## `r96`: tablicę, pulpit i sufit ma kokpit R96, zostaje R96_EQUIPMENT.
+func build(parent: Node3D, in_fuselage: bool = false, r94: bool = false, r95: bool = false, r96: bool = false) -> void:
 	var scene: Node3D = (load(MODEL_PATH) as PackedScene).instantiate() as Node3D
 	scene.name = "CockpitModel"
 	scene.transform = Transform3D(Basis.from_scale(Vector3.ONE * SCALE), OFFSET)
@@ -131,9 +198,15 @@ func build(parent: Node3D, in_fuselage: bool = false) -> void:
 		var parts: PackedStringArray = String(mi.name).split("__")
 		var part: String = parts[0]
 		var mat: String = parts[1] if parts.size() > 1 else ""
-		if part in HIDDEN_PARTS or mat == "worn" or (in_fuselage and part in SHELL_PARTS):
+		if part in HIDDEN_PARTS or mat == "worn" or (r96 and not _starts_with_any(part, R96_EQUIPMENT)) or (in_fuselage and part in SHELL_PARTS) \
+				or (r94 and part in R94_PANEL_PARTS) or (r95 and _starts_with_any(part, PEDESTAL_PREFIXES)):
 			mi.queue_free()
 			continue
+		if r94 and part in R94_LEFT_CHEEK_PARTS:
+			mi.mesh = filter_mesh(mi, func(c: Vector3) -> bool: return c.x > 0.0)
+		if r94 and part in R94_SHARED_PARTS:
+			var at: Vector3 = mi.position
+			mi.mesh = filter_mesh(mi, func(c: Vector3) -> bool: return not R94_CLEAR.has_point(to_aircraft(c + at)))
 		# Środek tablicy oczyszczony pod płytę CockpitClosure._center_panel.
 		var clear: AABB = CENTER_LETTERING if part.begins_with("Detailed_Panel_Lettering") or part == "Placards" else CENTER_CLEAR
 		if mi.get_aabb().intersects(clear):
@@ -159,6 +232,11 @@ func build(parent: Node3D, in_fuselage: bool = false) -> void:
 				mi.position.y -= OVERHEAD_DROP_M / SCALE
 			elif part in OVERHEAD_SHARED_PARTS and mi.get_aabb().end.y > OVERHEAD_MIN_Y:
 				mi.mesh = _drop_above(mi.mesh, OVERHEAD_MIN_Y, OVERHEAD_DROP_M / SCALE)
+		if in_fuselage and not _starts_with_any(part, NO_LIFT_PREFIXES) and not _starts_with_any(part, PEDESTAL_PREFIXES) \
+				and not part in PEDAL_PARTS:
+			var lifted: ArrayMesh = _lift_mesh(mi.mesh, mi.position)
+			if lifted != null:
+				mi.mesh = lifted
 		if part in YOKE_PARTS:
 			yoke_meshes.append(mi)
 		elif part in PEDAL_PARTS:

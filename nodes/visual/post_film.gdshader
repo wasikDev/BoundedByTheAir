@@ -97,12 +97,14 @@ void fragment() {
 	// (negatyw z epoki nie daje czystej czerni), przytłumiona nasycenie.
 	float lum = dot(col, vec3(0.2126, 0.7152, 0.0722));
 	vec3 graded = col;
-	vec3 shadow_tint = vec3(0.95, 0.99, 1.05);
-	vec3 high_tint = vec3(1.02, 1.0, 0.96);
+	// Jak R88: cienie w stronę szarozielonej / turkusowej, światła brzoskwiniowe.
+	vec3 shadow_tint = vec3(0.94, 1.0, 0.99);
+	vec3 high_tint = vec3(1.04, 0.99, 0.92);
 	graded *= mix(shadow_tint, high_tint, smoothstep(0.05, 0.6, lum));
 	graded = mix(vec3(lum), graded, 0.94);
-	graded = graded * 0.96 + 0.018;
-	graded = mix(graded, graded * graded * (3.0 - 2.0 * graded), 0.18);  // łagodna krzywa S
+	// Czerń prawie czysta (ciemna kabina jak na zrzutach referencyjnych).
+	graded = graded * 0.99 + 0.004;
+	graded = mix(graded, graded * graded * (3.0 - 2.0 * graded), 0.3);  // łagodna krzywa S
 	col = mix(col, graded, grade);
 
 	// Szron nad obrazem: mleczna biel z niebieskawym połyskiem żyłek.

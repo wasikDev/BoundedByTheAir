@@ -51,7 +51,9 @@ func test_tachometer_needle_follows_rpm() -> void:
 	_aircraft.instruments = FlightInstruments.new()
 	_aircraft.instruments.step(0.016, _aircraft.fm)
 	cp.update_view(_aircraft.instruments, _aircraft.fm.controls)
-	var needle: Node3D = cp._needles[idx][0]
+	# Tablica R94: obroty silnika 1 na lewej wskazówce tarczy RPM_12.
+	var needle: Node3D = cp.r94.panel.find_child("RPM_12_Wskazowka_1", true, false) as Node3D \
+			if cp.r94 != null else cp._needles[idx][0]
 	var a0: float = needle.rotation.z
 	_aircraft.fm.engines[0].rpm = 2500.0
 	for i: int in 400:
@@ -162,6 +164,9 @@ func test_kit_instruments_replace_drawn_dials() -> void:
 	var cp: Cockpit = _aircraft.cockpit
 	var with_model: int = 0
 	var ias: int = -1
+	# Z tablicą R94 prędkościomierz tablicy ma wskazówkę R94; z kompletu
+	# zostaje ten sam przyrząd u nawigatora.
+	var ias_name: StringName = &"nav_ias" if cp.r94 != null else &"ias"
 	for i: int in cp.data.instruments.size():
 		var inst: InstrumentData = cp.data.instruments[i]
 		if inst.model_path != "":
@@ -170,9 +175,9 @@ func test_kit_instruments_replace_drawn_dials() -> void:
 			var root: Node = cp.get_node_or_null(String(inst.name).validate_node_name())
 			if root != null:
 				assert_object(root.get_node_or_null("Model")).is_not_null()
-		if inst.name == &"ias":
+		if inst.name == ias_name:
 			ias = i
-	assert_int(with_model).is_greater_equal(40)
+	assert_int(with_model).is_greater_equal(30 if cp.r94 != null else 40)
 	assert_int(ias).is_not_equal(-1)
 	var pivot: Node3D = cp._needles[ias][0]
 	# Wskazówka w uchwycie: przy obrocie uchwytu 0 koniec wskazuje górę.
@@ -188,3 +193,72 @@ func test_kit_instruments_replace_drawn_dials() -> void:
 	assert_float(rad_to_deg(pivot.rotation.z)).is_equal_approx(0.0, 0.5)
 	for n: String in ["eng_amps_1", "eng_amps_4", "eng_volts", "eng_ac_volts"]:
 		assert_object(cp.get_node_or_null(n)).is_not_null()
+
+
+## Tablica R94 (assets/models/b17g/cockpit/r94): stoi w miejscu lica tablicy,
+## wskazówki idą za odczytami wg nadruku, horyzont i żyrokompas z kompletu
+## w tarczach ATT/GYRO, przyciski chorągiewkowania są uchwytami elementów.
+func test_r94_panel_replaces_panel_face() -> void:
+	var cp: Cockpit = _aircraft.cockpit
+	if not CockpitR94.available():
+		return
+	assert_object(cp.r94).is_not_null()
+	assert_object(cp.r94.pedestal).is_not_null()
+	assert_object(cp.r94.overhead).is_not_null()
+	# Górna krawędź tablicy na wysokości tablicy kadłuba R87 (1.04 m).
+	assert_float(cp.r94.panel.position.y + 0.5 * CockpitR94.PANEL_SIZE.y).is_equal_approx(1.04, 0.02)
+	var n_needles: int = CockpitR94.NEEDLES.size()
+	if CockpitR94.r96_available():
+		n_needles += CockpitR94.OVERHEAD_NEEDLES.size()
+	assert_int(cp.r94._needles.size()).is_equal(n_needles)
+	var fi: FlightInstruments = FlightInstruments.new()
+	fi.values[&"ias_mph"] = 150.0
+	fi.values[&"alt_ft"] = 2500.0
+	fi.values[&"volts"] = 15.0
+	fi._initialized = true
+	cp.r94.update(fi)
+	if CockpitR94.r96_available():
+		# Kokpit R96: woltomierz mostka w suficie, 15 V w połowie łuku ±125°.
+		var volts: Node3D = cp.r94.overhead.find_child("Wskazowka_VOLTS", true, false) as Node3D
+		assert_float(rad_to_deg(volts.rotation.z)).is_equal_approx(0.0, 0.5)
+	var ias: Node3D = cp.r94.panel.find_child("IAS_Wskazowka_1", true, false) as Node3D
+	assert_float(rad_to_deg(ias.rotation.z)).is_equal_approx(-160.0, 0.5)
+	# Wysokościomierz: duża wskazówka 1000 ft na obrót, mała 10000 ft.
+	var alt1: Node3D = cp.r94.panel.find_child("ALT_Wskazowka_1", true, false) as Node3D
+	var alt2: Node3D = cp.r94.panel.find_child("ALT_Wskazowka_2", true, false) as Node3D
+	assert_float(absf(rad_to_deg(alt1.rotation.z))).is_equal_approx(180.0, 0.5)
+	assert_float(rad_to_deg(alt2.rotation.z)).is_equal_approx(-90.0, 0.5)
+	var att: InstrumentData = null
+	for inst: InstrumentData in cp.data.instruments:
+		assert_bool(cp._on_main_panel(inst.position) and not CockpitR94.KIT_SLOTS.has(inst.name)).is_false()
+		if inst.name == &"attitude":
+			att = inst
+	assert_object(att).is_not_null()
+	assert_vector(att.position).is_equal_approx(cp.r94.dial_position("ATT") + Vector3(0, 0, 0.002), Vector3.ONE * 0.001)
+	for i: int in cp.data.controls.size():
+		var c: CockpitControlData = cp.data.controls[i]
+		if c.name == &"feather_0":
+			assert_object(cp._control_nodes[i].get_node_or_null("Handle")).is_not_null()
+			assert_vector(c.position).is_equal_approx(cp.r94.dial_position("PDI") + Vector3(0.155, -0.149, 0.0), Vector3.ONE * 0.01)
+
+
+## Pulpit podłogowy R95: przepustnica 1 to dźwignia R95, obraca się z wartością
+## (pełny gaz = rękojeść do przodu), węzeł elementu stoi w rękojeści.
+func test_r95_throttle_lever_follows_control() -> void:
+	var cp: Cockpit = _aircraft.cockpit
+	if cp.r94 == null or not CockpitR94.floor_available():
+		return
+	assert_object(cp.r94.floor_pedestal).is_not_null()
+	var idx: int = -1
+	for i: int in cp.data.controls.size():
+		if cp.data.controls[i].name == &"throttle_0":
+			idx = i
+	var node: Node3D = cp._control_nodes[idx]
+	assert_bool(node.has_meta(&"r95_lever")).is_true()
+	var c: CockpitControlData = cp.data.controls[idx]
+	cp._update_control(c, node, c.min_value, false)
+	var idle: Vector3 = node.position
+	cp._update_control(c, node, c.max_value, false)
+	assert_float(node.position.z).is_less(idle.z - 0.05)
+	var pivot: Node3D = (node.get_meta(&"r95_lever") as Array)[0]
+	assert_float(rad_to_deg(pivot.rotation.x)).is_equal_approx(-30.0, 0.5)

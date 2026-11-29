@@ -79,12 +79,62 @@ func test_grime_added_and_removed() -> void:
 
 
 func test_frost_at_altitude_and_small_camera_offset() -> void:
+	# Szron jest domyślnie wyłączony (2026-11-29), tu włączony suwakiem.
+	var old_frost: float = _look.settings.frost
+	_look.settings.frost = 1.0
 	_cam.global_transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 1.0, 0.0))
 	for i: int in 30:
 		_cam.global_transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 1.0, 0.0))
 		_look._process(DT)
 	var frost: float = float(_look._post_mat.get_shader_parameter(&"frost"))
+	_look.settings.frost = old_frost
 	assert_float(frost).is_greater(0.3)
 	# Kamera po efektach: najwyżej kilka cm i ułamek stopnia od ustawienia kontrolera.
 	assert_float(_cam.global_position.distance_to(Vector3(0.0, 1.0, 0.0))).is_less(0.07)
 	assert_float(_cam.global_basis.get_euler().length()).is_less(0.02)
+
+
+func test_tone_color_fades_bright_colors_more() -> void:
+	var yellow: Color = CinematicLook.tone_color(Color(1.0, 0.9, 0.0))
+	assert_float(yellow.s).is_less(0.5)
+	assert_float(yellow.v).is_less(0.95)
+	var olive: Color = Color(0.3, 0.32, 0.2)
+	var o2: Color = CinematicLook.tone_color(olive)
+	# Mało nasycone kolory zmieniają się mniej (względnie) niż jaskrawe.
+	assert_float(o2.s / olive.s).is_greater(yellow.s / 1.0)
+	var grey: Color = CinematicLook.tone_color(Color(0.4, 0.4, 0.4))
+	assert_float(grey.r).is_equal_approx(0.4, 0.01)
+	assert_float(grey.b).is_equal_approx(0.4, 0.01)
+
+
+func test_shader_material_colors_toned_and_restored() -> void:
+	var sh: Shader = Shader.new()
+	sh.code = "shader_type spatial;\nuniform vec3 base_color : source_color = vec3(0.2, 0.6, 0.1);\nvoid fragment() { ALBEDO = base_color; }"
+	var sm: ShaderMaterial = ShaderMaterial.new()
+	sm.shader = sh
+	# Bez renderera (headless) domyślne wartości uniformów są niedostępne.
+	sm.set_shader_parameter(&"base_color", Vector3(0.2, 0.6, 0.1))
+	VisualSettings.current().set_value("material_tone", false)
+	_look._tone_shader_material(sm)
+	var v: Variant = sm.get_shader_parameter(&"base_color")
+	var c: Color = Color(v.x, v.y, v.z) if v is Vector3 else v
+	assert_float(c.s).is_less(Color(0.2, 0.6, 0.1).s * 0.8)
+	_look._tone_on = true
+	_look._set_tone(false)
+	v = sm.get_shader_parameter(&"base_color")
+	c = Color(v.x, v.y, v.z) if v is Vector3 else v
+	assert_float(c.g).is_equal_approx(0.6, 0.001)
+
+
+func test_surface_detail_on_flat_materials_and_off() -> void:
+	var n: int = _look._detailed.size()
+	assert_int(n).is_greater(0)
+	var some: BaseMaterial3D = _look._detailed.keys()[0]
+	assert_bool(SurfaceDetail.is_detail_texture(some.albedo_texture)).is_true()
+	assert_bool(some.uv1_triplanar).is_true()
+	assert_int(SurfaceDetail.kind_for("Seat_Belt__canvas")).is_equal(SurfaceDetail.Kind.FABRIC)
+	assert_int(SurfaceDetail.kind_for("Det_Kit_steel")).is_equal(SurfaceDetail.Kind.METAL)
+	VisualSettings.current().set_value("surface_detail", false)
+	assert_int(_look._detailed.size()).is_equal(0)
+	assert_object(some.albedo_texture).is_null()
+	assert_bool(some.uv1_triplanar).is_false()

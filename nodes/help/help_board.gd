@@ -17,6 +17,8 @@ var pick_center: Vector3 = Vector3.ZERO
 const OFFSETS: Dictionary = {
 	"waist_left": Vector3(0.45, 0.15, 0.62),
 	"waist_right": Vector3(0.45, 0.15, 0.62),
+	# Pilot: przy lewej burcie (bok pulpitu przepustnic zajmuje pulpit R94).
+	"pilot": Vector3(-0.3, 0.1, 0.3),
 }
 
 
