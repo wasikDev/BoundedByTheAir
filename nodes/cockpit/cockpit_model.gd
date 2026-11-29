@@ -173,7 +173,9 @@ static func available() -> bool:
 
 ## `in_fuselage`: kokpit w kadłubie użytkownika (bez konstrukcji kabiny modelu).
 ## `r94`: lico tablicy zastępują panele R94 (CockpitR94).
-func build(parent: Node3D, in_fuselage: bool = false, r94: bool = false) -> void:
+## `r95`: pulpit między fotelami zastępuje pulpit podłogowy R95 (części
+## PEDESTAL_PREFIXES z dźwigniami znikają, dźwignie są w R95).
+func build(parent: Node3D, in_fuselage: bool = false, r94: bool = false, r95: bool = false) -> void:
 	var scene: Node3D = (load(MODEL_PATH) as PackedScene).instantiate() as Node3D
 	scene.name = "CockpitModel"
 	scene.transform = Transform3D(Basis.from_scale(Vector3.ONE * SCALE), OFFSET)
@@ -190,7 +192,7 @@ func build(parent: Node3D, in_fuselage: bool = false, r94: bool = false) -> void
 		var part: String = parts[0]
 		var mat: String = parts[1] if parts.size() > 1 else ""
 		if part in HIDDEN_PARTS or mat == "worn" or (in_fuselage and part in SHELL_PARTS) \
-				or (r94 and part in R94_PANEL_PARTS):
+				or (r94 and part in R94_PANEL_PARTS) or (r95 and _starts_with_any(part, PEDESTAL_PREFIXES)):
 			mi.queue_free()
 			continue
 		if r94 and part in R94_LEFT_CHEEK_PARTS:

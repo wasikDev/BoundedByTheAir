@@ -26,6 +26,7 @@ Cel wizualny: zrzuty referencyjne użytkownika z 2026-11-28/29 (widok lewego pil
 ## Stan (2026-11-29, R94)
 
 - Punkty 2, 3 i 4 dostarczone jako panele R94 (tablica, panel radiowy w suficie, pulpit) i wstawione w grze (`docs/WYGLAD.md`, „Panele R94”).
+- Pulpit między fotelami dostarczony jako R95 (podstawa z dźwigniami i płytą R94), wstawiony. Brakuje w nim dźwigni turbo (4 sztuki): dziś stoją jako proste dźwignie przed płytą.
 - Do dorobienia w tablicy R94: ruchome części sztucznego horyzontu (karta z horyzontem, osobny węzeł z osią) i żyrokompasu (bęben kursu); dziś w tych tarczach stoją przyrządy z kompletu.
 - Na tablicy R94 brak miejsca dla przełączników iskrowników, akumulatorów, chłodnic, rozcieńczania oleju, podwozia, klap, hamulca postojowego i blokady kółka ogonowego. Stoją na listwach pod tablicą. Jeśli mają być na tablicy, potrzebne gniazda `_Ruchomy` jak przy START.
 - Osłona przeciwodblaskowa nad tablicą w kadłubie R87 (`R54_Oslona_Matowa`) ma kształt namiotu ze szczytem pod środkowym słupkiem. W B-17F jest niska i prawie płaska, z gumową krawędzią.

@@ -70,9 +70,10 @@ func build(p_data: CockpitData, interior: InteriorData = null) -> void:
 		# szyby i dach ma kadłub: z modelu i domknięcia tylko wyposażenie.
 		var in_fuselage: bool = interior != null and interior.fuselage_model_path != ""
 		var use_r94: bool = in_fuselage and CockpitR94.available()
+		var use_r95: bool = use_r94 and CockpitR94.floor_available()
 		model = CockpitModel.new()
-		model.build(self, in_fuselage, use_r94)
-		CockpitClosure.build(self, interior, in_fuselage, use_r94)
+		model.build(self, in_fuselage, use_r94, use_r95)
+		CockpitClosure.build(self, interior, in_fuselage, use_r94, use_r95)
 		if use_r94:
 			r94 = CockpitR94.new()
 			r94.build(self, data.panel_center.y)
@@ -121,7 +122,17 @@ func _r94_data() -> void:
 	var sides: Array = [[], []]
 	for c: CockpitControlData in data.controls:
 		var h: MeshInstance3D = r94.control_node(String(c.name))
-		if h != null:
+		var lv: Array = r94.lever(String(c.name))
+		if not lv.is_empty():
+			c.position = _r95_grip_position(lv, 0.5)
+		elif String(c.name).begins_with("turbo_") and r94.floor_pedestal != null:
+			# Dźwignie turbo (R95 ich nie ma): rząd przed przednią krawędzią
+			# płyty pulpitu, pod tablicą.
+			c.position = Vector3(c.position.x, R95_TURBO_Y, R95_TURBO_Z)
+		elif c.name == &"elevator_trim" and r94.floor_pedestal != null:
+			# Koło trymera przy lewym boku pulpitu R95 (szerszego niż model).
+			c.position.x = -R95_TRIM_X
+		elif h != null:
 			c.position = CockpitModel._in_cockpit(h, self).origin
 		elif _on_main_panel(c.position):
 			(sides[0 if c.position.x < 0.0 else 1] as Array).append(c)
@@ -143,6 +154,22 @@ func _r94_data() -> void:
 			var x1: float = R94_STRIP_X.x + (list.size() - 1) * pitch
 			_add_box(self, Vector3(sgn * 0.5 * (R94_STRIP_X.x + x1), y - 0.012, CockpitR94.PANEL_FACE_Z - 0.002),
 					Vector3(x1 - R94_STRIP_X.x + 0.04, 0.07, 0.008), strip, "R94SwitchStrip%d" % k)
+
+
+## Koło trymera steru wysokości: odległość od osi przy pulpicie R95.
+const R95_TRIM_X: float = 0.23
+## Rząd dźwigni turbo przed pulpitem R95 (wysokość gałki, z).
+const R95_TURBO_Y: float = 0.41
+const R95_TURBO_Z: float = -3.37
+
+
+## Rękojeść dźwigni R95 (układ kokpitu) przy położeniu t = 0..1.
+func _r95_grip_position(lv: Array, t: float) -> Vector3:
+	var pivot: Node3D = lv[0]
+	var grip: Node3D = lv[1]
+	var a: float = deg_to_rad(lerpf(float(lv[2]), float(lv[3]), t))
+	var px: Transform3D = CockpitModel._in_cockpit(pivot.get_parent(), self) * Transform3D(Basis(Vector3.RIGHT, a), pivot.position)
+	return px * grip.position
 
 
 ## Listwy przełączników pod tablicą R94: odległość pod dolną krawędzią
@@ -748,6 +775,8 @@ func _build_control(c: CockpitControlData) -> Node3D:
 	add_child(root)
 	if model != null and model.levers.has(String(c.name)) and not (model.levers[String(c.name)] as Array).is_empty():
 		return _attach_model_lever(c, root, model.levers[String(c.name)])
+	if r94 != null and not r94.lever(String(c.name)).is_empty():
+		return _attach_r95_lever(c, root, r94.lever(String(c.name)))
 	if r94 != null and r94.control_node(String(c.name)) != null:
 		return _attach_r94_handle(c, root, r94.control_node(String(c.name)))
 	var m: StandardMaterial3D = StandardMaterial3D.new()
@@ -857,7 +886,27 @@ func _attach_r94_handle(c: CockpitControlData, root: Node3D, h: MeshInstance3D) 
 	return root
 
 
+## Dźwignia pulpitu R95: oś zostaje w modelu (obrót wokół lokalnego X), węzeł
+## elementu stoi w rękojeści (celownik), rękojeść podświetlana własnym materiałem.
+func _attach_r95_lever(c: CockpitControlData, root: Node3D, lv: Array) -> Node3D:
+	root.position = c.position
+	var grip: MeshInstance3D = lv[1]
+	var mat: Material = grip.get_active_material(0)
+	var own: StandardMaterial3D = (mat as StandardMaterial3D).duplicate() as StandardMaterial3D if mat is StandardMaterial3D else StandardMaterial3D.new()
+	own.emission = Color(0.9, 0.8, 0.3)
+	grip.material_override = own
+	root.set_meta(&"r95_lever", lv)
+	return root
+
+
 func _update_control(c: CockpitControlData, node: Node3D, v: float, is_hovered: bool) -> void:
+	if node.has_meta(&"r95_lever"):
+		var lv: Array = node.get_meta(&"r95_lever")
+		var k: float = clampf(inverse_lerp(c.min_value, c.max_value, v), 0.0, 1.0) if c.max_value != c.min_value else 0.0
+		(lv[0] as Node3D).rotation = Vector3(deg_to_rad(lerpf(float(lv[2]), float(lv[3]), k)), 0.0, 0.0)
+		((lv[1] as MeshInstance3D).material_override as StandardMaterial3D).emission_enabled = is_hovered
+		node.position = _r95_grip_position(lv, k)
+		return
 	var handle: MeshInstance3D = node.get_node("Handle") as MeshInstance3D
 	(handle.material_override as StandardMaterial3D).emission_enabled = is_hovered or (c.kind == CockpitControlData.Kind.BUTTON and v > 0.5)
 	var t: float = inverse_lerp(c.min_value, c.max_value, v) if c.max_value != c.min_value else 0.0

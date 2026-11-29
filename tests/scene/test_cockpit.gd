@@ -232,3 +232,25 @@ func test_r94_panel_replaces_panel_face() -> void:
 		if c.name == &"feather_0":
 			assert_object(cp._control_nodes[i].get_node_or_null("Handle")).is_not_null()
 			assert_vector(c.position).is_equal_approx(cp.r94.dial_position("PDI") + Vector3(0.155, -0.149, 0.0), Vector3.ONE * 0.01)
+
+
+## Pulpit podłogowy R95: przepustnica 1 to dźwignia R95, obraca się z wartością
+## (pełny gaz = rękojeść do przodu), węzeł elementu stoi w rękojeści.
+func test_r95_throttle_lever_follows_control() -> void:
+	var cp: Cockpit = _aircraft.cockpit
+	if cp.r94 == null or not CockpitR94.floor_available():
+		return
+	assert_object(cp.r94.floor_pedestal).is_not_null()
+	var idx: int = -1
+	for i: int in cp.data.controls.size():
+		if cp.data.controls[i].name == &"throttle_0":
+			idx = i
+	var node: Node3D = cp._control_nodes[idx]
+	assert_bool(node.has_meta(&"r95_lever")).is_true()
+	var c: CockpitControlData = cp.data.controls[idx]
+	cp._update_control(c, node, c.min_value, false)
+	var idle: Vector3 = node.position
+	cp._update_control(c, node, c.max_value, false)
+	assert_float(node.position.z).is_less(idle.z - 0.05)
+	var pivot: Node3D = (node.get_meta(&"r95_lever") as Array)[0]
+	assert_float(rad_to_deg(pivot.rotation.x)).is_equal_approx(-30.0, 0.5)

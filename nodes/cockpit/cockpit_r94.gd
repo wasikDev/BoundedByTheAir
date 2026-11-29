@@ -23,6 +23,20 @@ const PANEL_SIZE: Vector2 = Vector2(1.74, 0.565)
 ## kwadrantem turbo zasłaniał go z fotela), pochylony licem w górę.
 const PEDESTAL_CENTER: Vector3 = Vector3(-0.27, 0.25, -2.85)
 const PEDESTAL_TILT_DEG: float = 30.0
+## Pulpit podłogowy R95 między fotelami (assets/models/b17g/cockpit/r95):
+## podstawa, sektory przepustnic, obrotów i mieszanki, na wierzchu płyta
+## pulpitu R94 (węzeł "Pulpit" pod Gniazdo_Pulpit_R94). Początek na podłodze
+## w środku stopy; miejsce wg autora (środek podstawy Center_Pedestal).
+const FLOOR_PEDESTAL_PATH: String = "res://assets/models/b17g/cockpit/r95/B17F_R95_Pulpit_podlogowy.glb"
+const FLOOR_PEDESTAL_ORIGIN: Vector3 = Vector3(0.0, -0.209, -2.960)
+## Dźwignie R95: element CockpitData -> [węzeł osi, kąt przy min i max [°]
+## wokół lokalnego X; + = rękojeść w tył, ku pilotom]. Pełny gaz, wysokie
+## obroty i bogata mieszanka do przodu (jak nadruk sektorów, ok. ±30°).
+const LEVERS: Dictionary = {
+	"throttle_%d": ["Throttle_%d", 30.0, -30.0],
+	"prop_%d": ["Prop_%d", 24.0, -24.0],
+	"mixture_%d": ["Mixture_%d", 24.0, -24.0],
+}
 ## Panel radiowy pod podsufitką kabiny przed głowami pilotów, licem w dół,
 ## górną krawędzią napisów w tył (czytelny, gdy pilot patrzy w górę).
 const OVERHEAD_CENTER: Vector3 = Vector3(0.0, 1.615, -2.98)
@@ -115,6 +129,8 @@ const GEAR_LAMP_MATERIAL: String = "Lampka zielona"
 var panel: Node3D
 var pedestal: Node3D
 var overhead: Node3D
+## Pulpit podłogowy R95 (null = płyta R94 na boku kwadrantu modelu kokpitu).
+var floor_pedestal: Node3D = null
 ## [węzeł, nazwa przyrządu, odczyt, skala]
 var _needles: Array = []
 var _glow_mats: Array = []  # [materiał, bazowa energia emisji]
@@ -134,7 +150,10 @@ static func panel_origin(panel_center_y: float) -> Vector3:
 ## Wstawia panele pod `parent` (Cockpit); tablica na wysokości `panel_center_y`.
 func build(parent: Node3D, panel_center_y: float) -> void:
 	panel = _place(parent, PANEL_PATH, "R94Panel", Transform3D(Basis.IDENTITY, panel_origin(panel_center_y)))
-	if ResourceLoader.exists(PEDESTAL_PATH):
+	if floor_available():
+		floor_pedestal = _place(parent, FLOOR_PEDESTAL_PATH, "R95Pedestal", Transform3D(Basis.IDENTITY, FLOOR_PEDESTAL_ORIGIN))
+		pedestal = floor_pedestal.find_child("Pulpit", true, false) as Node3D
+	elif ResourceLoader.exists(PEDESTAL_PATH):
 		# Lico (+Z) ku burcie pilota (-X), prawa krawędź (+X) w tył (+Z).
 		var b: Basis = Basis(Vector3.BACK, Vector3.UP, Vector3.LEFT)
 		b = Basis(Vector3.BACK, deg_to_rad(-PEDESTAL_TILT_DEG)) * b
@@ -222,6 +241,31 @@ func control_node(control_name: String) -> MeshInstance3D:
 	if host == null:
 		return null
 	return _find_safe(host, e[1]) as MeshInstance3D
+
+
+static func floor_available() -> bool:
+	return ResourceLoader.exists(FLOOR_PEDESTAL_PATH)
+
+
+## Oś dźwigni R95 dla elementu CockpitData (np. "throttle_0"), null = brak.
+## Zwraca [oś (Node3D), rękojeść (MeshInstance3D), kąt min, kąt max].
+func lever(control_name: String) -> Array:
+	if floor_pedestal == null:
+		return []
+	for key: String in LEVERS:
+		for i: int in 4:
+			if key % i != control_name:
+				continue
+			var e: Array = LEVERS[key]
+			var pivot: Node3D = floor_pedestal.find_child(String(e[0]) % (i + 1), true, false) as Node3D
+			if pivot == null:
+				return []
+			var grip: MeshInstance3D = null
+			for c: Node in pivot.get_children():
+				if String(c.name).begins_with("Rekojesc") and c is MeshInstance3D:
+					grip = c
+			return [pivot, grip, e[1], e[2]] if grip != null else []
+	return []
 
 
 ## Nazwy z kropką ("INSTR._Ruchomy") Godot zmienia przy imporcie; szukamy

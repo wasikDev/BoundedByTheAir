@@ -26,7 +26,9 @@ static var _lift_on: bool = false
 
 
 ## `r94`: środek tablicy ma tablica R94 (bez płyty _center_panel).
-static func build(parent: Node3D, interior: InteriorData, equipment_only: bool = false, r94: bool = false) -> Node3D:
+## `r95`: pulpit z opisami ma model R95 (bez _pedestal).
+static func build(parent: Node3D, interior: InteriorData, equipment_only: bool = false, r94: bool = false,
+		r95: bool = false) -> Node3D:
 	_lift_on = equipment_only
 	var root: Node3D = Node3D.new()
 	root.name = "Closure"
@@ -35,7 +37,8 @@ static func build(parent: Node3D, interior: InteriorData, equipment_only: bool =
 		# Kabina z kadłuba (FuselageModel): tylko panele i opisy.
 		if not r94:
 			_center_panel(root)
-		_pedestal(root)
+		if not r95:
+			_pedestal(root)
 		_side_panels(root)
 		return root
 	var glass: SurfaceTool = _begin()

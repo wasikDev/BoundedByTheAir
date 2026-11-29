@@ -100,6 +100,8 @@ func _initialize() -> void:
 				_sit(&"pilot", -0.45, -0.75)],
 			[270, "q4_sufit", func() -> void:
 				_sit(&"pilot", -0.4, 0.95)],
+			[310, "q5_pulpit_z_prawego", func() -> void:
+				_sit(&"copilot", 0.55, -0.7)],
 		]
 		args.remove_at(args.find("r94"))
 	var keep: Array = []
