@@ -70,12 +70,12 @@ func test_environment_swap_and_restore() -> void:
 func test_grime_added_and_removed() -> void:
 	var n: int = _look._grimed.size()
 	assert_int(n).is_greater(0)
-	for m: Material in _look._grimed:
-		assert_object(m.next_pass).is_not_null()
-	var some: Material = _look._grimed[0]
+	for mi: MeshInstance3D in _look._grimed:
+		assert_object(mi.material_overlay).is_not_null()
+	var some: MeshInstance3D = _look._grimed[0]
 	VisualSettings.current().set_value("grime", 0.0)
 	assert_int(_look._grimed.size()).is_equal(0)
-	assert_object(some.next_pass).is_null()
+	assert_object(some.material_overlay).is_null()
 
 
 func test_frost_at_altitude_and_small_camera_offset() -> void:

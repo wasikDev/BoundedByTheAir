@@ -56,6 +56,10 @@ const SPRING_STEP_S: float = 1.0 / 120.0
 ## Bezwładność głowy: przesunięcie oka na 1 g ponad / poniżej 1 g [m].
 const HEAD_DROP_M_PER_G: float = 0.018
 const HEAD_MAX_M: float = 0.05
+## Krok wysokości (część 8 km, ok. 40 m) między przeliczeniami nieba.
+const SKY_STEP: float = 0.005
+## Najmniejsza przekątna siatki z brudem [m].
+const GRIME_MIN_M: float = 0.3
 
 var settings: VisualSettings
 var aircraft: AircraftNode
@@ -79,8 +83,8 @@ var _post: ColorRect
 var _post_mat: ShaderMaterial
 var _grime_mat: ShaderMaterial
 var _grime_mat_2s: ShaderMaterial
-## Materiały, którym dodano brud (do zdjęcia po wyłączeniu).
-var _grimed: Array[Material] = []
+## Siatki, którym dodano brud (do zdjęcia po wyłączeniu).
+var _grimed: Array[MeshInstance3D] = []
 var _grime_on: bool = false
 ## Matowe farby: oryginalne [albedo, szorstkość] zmienionych materiałów.
 var _toned: Dictionary = {}
@@ -109,6 +113,8 @@ var _shock: float = 0.0
 var _prev_basis: Basis = Basis.IDENTITY
 var _has_prev: bool = false
 var _inside: float = 1.0
+## Wysokość (0..1 z 8 km), dla której ostatnio liczono niebo.
+var _sky_h: float = -1.0
 var panel: VisualSettingsPanel
 
 
@@ -141,6 +147,7 @@ func _ready() -> void:
 	_build_fill_lights()
 	_build_clouds()
 	_build_interior_probes()
+	get_tree().node_added.connect(_on_node_added)
 	panel = VisualSettingsPanel.new()
 	panel.name = "VisualSettingsPanel"
 	add_child(panel)
@@ -377,9 +384,9 @@ func _set_grime(on: bool) -> void:
 	if on:
 		_scan_grime()
 	else:
-		for m: Material in _grimed:
-			if m != null and (m.next_pass == _grime_mat or m.next_pass == _grime_mat_2s):
-				m.next_pass = null
+		for mi: MeshInstance3D in _grimed:
+			if is_instance_valid(mi) and (mi.material_overlay == _grime_mat or mi.material_overlay == _grime_mat_2s):
+				mi.material_overlay = null
 		_grimed.clear()
 
 
@@ -530,9 +537,11 @@ func _tone_shader_material(sm: ShaderMaterial) -> void:
 	_toned_sh[sm] = orig
 
 
-## Dokłada brud do nieprzezroczystych materiałów samolotu (współdzielone
-## materiały raz). Pomija szkło, efekty, materiały z wycięciami (discard)
-## i te, które już mają drugie przejście.
+## Dokłada brud jako nakładkę (material_overlay) na nieprzezroczyste siatki
+## samolotu o przekątnej od GRIME_MIN_M: drobiazgi (śruby, tarcze, kable)
+## pod plamą o skali metra i tak tylko jednolicie ciemnieją, a każda
+## nakładka to drugie rysowanie siatki. Pomija szkło, efekty, materiały
+## z wycięciami (discard) i z własnym drugim przejściem.
 func _scan_grime() -> void:
 	if aircraft == null or not (_grime_on or _tone_on or _detail_on):
 		return
@@ -551,6 +560,10 @@ func _scan_grime() -> void:
 			if mi.mesh == null or mi.transparency > 0.0 or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 				continue
 			var own: bool = n == aircraft or aircraft.is_ancestor_of(n)
+			if own and _grime_on:
+				_grime_mesh(mi)
+			if not (_tone_on or _detail_on):
+				continue
 			if mi.material_override != null:
 				_visit_material(mi.material_override, own, String(mi.name))
 				continue
@@ -568,32 +581,51 @@ func _visit_material(m: Material, own: bool, names: String = "") -> void:
 		_detail_material(m, names)
 	if _tone_on:
 		_tone_material(m)
-	if _grime_on and own:
-		_grime_material(m)
 
 
-func _grime_material(m: Material) -> void:
-	if m == null or m.next_pass != null or _grimed.has(m):
+func _grime_mesh(mi: MeshInstance3D) -> void:
+	if mi.mesh == null or mi.material_overlay != null or mi.transparency > 0.0 \
+			or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+		return
+	if not mi.is_inside_tree() or (mi.global_transform * mi.get_aabb()).size.length() < GRIME_MIN_M:
 		return
 	var two_sided: bool = false
+	for i: int in mi.mesh.get_surface_count():
+		var m: Material = mi.get_active_material(i)
+		var k: int = _grime_kind(m)
+		if k < 0:
+			return
+		two_sided = two_sided or k == 1
+	mi.material_overlay = _grime_mat_2s if two_sided else _grime_mat
+	_grimed.append(mi)
+
+
+## -1 = bez brudu, 0 = jednostronny, 1 = dwustronny.
+static func _grime_kind(m: Material) -> int:
+	if m == null or m.next_pass != null:
+		return -1
 	if m is BaseMaterial3D:
 		var b: BaseMaterial3D = m
 		if b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or b.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED \
 				or b.emission_enabled and b.emission_energy_multiplier > 1.5:
-			return
-		two_sided = b.cull_mode == BaseMaterial3D.CULL_DISABLED
-	elif m is ShaderMaterial:
+			return -1
+		return 1 if b.cull_mode == BaseMaterial3D.CULL_DISABLED else 0
+	if m is ShaderMaterial:
 		var sh: Shader = (m as ShaderMaterial).shader
 		if sh == null:
-			return
+			return -1
 		var code: String = sh.code
 		if code.contains("discard") or code.contains("blend_") or code.contains("unshaded") or code.contains("ALPHA"):
-			return
-		two_sided = code.contains("cull_disabled")
-	else:
-		return
-	m.next_pass = _grime_mat_2s if two_sided else _grime_mat
-	_grimed.append(m)
+			return -1
+		return 1 if code.contains("cull_disabled") else 0
+	return -1
+
+
+## Części dołączane później (bomby, uszkodzenia, wymienione siatki): brud
+## od razu po wejściu do drzewa, bez przeglądania całego samolotu.
+func _on_node_added(n: Node) -> void:
+	if _grime_on and n is MeshInstance3D and aircraft != null and aircraft.is_ancestor_of(n):
+		_grime_mesh.call_deferred(n)
 
 
 func _on_blast(global_pos: Vector3, strength: float) -> void:
@@ -638,10 +670,14 @@ func _process(dt: float) -> void:
 
 func _update_environment(alt: float, exterior: bool, dt: float) -> void:
 	var h: float = clampf(alt / 8000.0, 0.0, 1.0)
-	# Wyżej czystsze powietrze: mniej zamglenia, ciemniejszy błękit.
-	_sky_mat.turbidity = lerpf(9.0, 5.0, h)
-	_sky_mat.mie_coefficient = lerpf(0.007, 0.004, h)
-	_sky_mat.rayleigh_coefficient = lerpf(2.6, 2.8, h)
+	# Każda zmiana parametru nieba to ponowne liczenie mapy odbić i światła
+	# otoczenia (cubemapa z filtrowaniem): tylko co SKY_STEP wysokości.
+	if absf(h - _sky_h) >= SKY_STEP:
+		_sky_h = h
+		# Wyżej czystsze powietrze: mniej zamglenia, ciemniejszy błękit.
+		_sky_mat.turbidity = lerpf(9.0, 5.0, h)
+		_sky_mat.mie_coefficient = lerpf(0.007, 0.004, h)
+		_sky_mat.rayleigh_coefficient = lerpf(2.6, 2.8, h)
 	var fog_k: float = settings.fog
 	_env.fog_enabled = fog_k > 0.0
 	_env.fog_density = (FOG_HIGH + FOG_GROUND * exp(-maxf(alt, 0.0) / FOG_GROUND_SCALE_M)) * fog_k

@@ -227,6 +227,33 @@ static func _name_sperry_parts(root: Node, prefix: String, groups: Dictionary) -
 			n.name = "%s%s_%s_%s" % [prefix, groups[gn], gn, String(n.name)]
 
 
+## Łączy nieruchome siatki modelu (po zbudowaniu wszystkiego: przepięte
+## wieżyczki, schowane rekwizyty, zabrane bomby) w kilkadziesiąt siatek na
+## materiał i odcinek kadłuba (StaticBatcher). Skóra z shaderem uszkodzeń,
+## siatki komory bombowej i `extra_exclude` zostają osobno. Wnętrze i
+## zewnętrze łączą się osobno (widok z zewnątrz chowa wnętrze).
+func batch_static(extra_exclude: Array = []) -> int:
+	if model == null:
+		return 0
+	var interior: Dictionary = {}
+	for mi: MeshInstance3D in _interior_meshes:
+		if is_instance_valid(mi):
+			interior[mi] = true
+	var exclude: Array = extra_exclude.duplicate()
+	exclude.append_array(bay_cut_meshes())
+	if skin != null:
+		exclude.append(skin)
+	var before: int = _interior_meshes.size()
+	var merged: Array[MeshInstance3D] = StaticBatcher.merge(model, exclude,
+			func(mi: MeshInstance3D) -> String: return "int" if interior.has(mi) else "ext")
+	for mi: MeshInstance3D in merged:
+		if String(mi.get_meta(&"batch_group", "")) == "int":
+			_interior_meshes.append(mi)
+	_interior_meshes = _interior_meshes.filter(func(m: MeshInstance3D) -> bool:
+		return is_instance_valid(m) and not m.is_queued_for_deletion())
+	return before - _interior_meshes.size()
+
+
 ## Atrapy bomb z komory (BOMB_PREFIX) odpięte od modelu, z transformacją
 ## w układzie rodzica kadłuba (samolotu): BombBay wiesza je na zaczepach
 ## i zrzuca. Znikają z listy siatek wnętrza (spadająca bomba ma być widoczna

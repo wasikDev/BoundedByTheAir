@@ -80,7 +80,7 @@ func _build() -> void:
 	box.add_theme_constant_override(&"separation", 6)
 	pc.add_child(box)
 	var title: Label = Label.new()
-	title.text = "Wygląd i efekty kamery"
+	title.text = "Wygląd, efekty kamery i wydajność"
 	title.add_theme_font_size_override(&"font_size", 20)
 	box.add_child(title)
 	for f: Array in VisualSettings.FIELDS:

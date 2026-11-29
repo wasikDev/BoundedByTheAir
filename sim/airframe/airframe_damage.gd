@@ -21,6 +21,12 @@ const SKIN_J_PER_MM: Dictionary = {
 	SkinPanelData.Mat.ARMOR: 1100.0,
 }
 const FRAGMENTS_HE: int = 24
+## Promień trafienia linki sterów [m] (linka ~5 mm z prowadnicami). Było
+## 0,03 m: seria od ogona wzdłuż kadłuba (14 trafień) przecinała obie gałęzie
+## linek lotek i samolotu nie dało się utrzymać.
+const CABLE_HIT_R: float = 0.012
+## Podmuch HE uszkadza linkę tylko z bliska [m].
+const BLAST_CABLE_M: float = 0.15
 
 var d: AirframeData
 var fm: FlightModel
@@ -373,7 +379,7 @@ func _build_targets() -> void:
 	for ch: ControlChannel in channels:
 		for c: ControlCable in ch.cables():
 			if c.route.size() >= 2:
-				targets.append(DamageTarget.polyline(StringName("cable/%s" % c.id), c.route, 0.03, DamageTarget.Kind.CABLE, 50.0, self, [ch, c]))
+				targets.append(DamageTarget.polyline(StringName("cable/%s" % c.id), c.route, CABLE_HIT_R, DamageTarget.Kind.CABLE, 50.0, self, [ch, c]))
 		for hp: Vector3 in ch.d.hinge_points:
 			targets.append(DamageTarget.sphere(StringName("hinge/%s" % ch.d.id), hp, 0.08, DamageTarget.Kind.STRUCTURE, 500.0, self, [ch, null]))
 	if flaps != null:
@@ -467,7 +473,13 @@ func _detonate(hit: HitEvent, p: Vector3, dir: Vector3, first: DamageTarget, rng
 	for t: DamageTarget in targets:
 		if t == first:
 			continue
-		var dist: float = maxf(t.center.distance_to(p) - t.radius, 0.0)
+		if t.center.distance_to(p) - t.bounding_radius() > r_blast:
+			continue
+		var dist: float = t.distance_to(p)
+		# Linkę stalową przecina odłamek (tory poniżej), nie fala podmuchu
+		# z pół metra (seria 20 mm przecinała naraz linki steru i klapek).
+		if t.kind == DamageTarget.Kind.CABLE and dist > BLAST_CABLE_M:
+			continue
 		if dist < r_blast:
 			var e_blast: float = 4000.0 * scale * scale * scale / (1.0 + 25.0 * dist * dist)
 			touched.append(String(t.id))

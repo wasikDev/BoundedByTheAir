@@ -54,6 +54,8 @@ func _ready() -> void:
 	player.setup(aircraft, crew, cam)
 	# Wygląd filmowy, brud i efekty kamery (F10: ustawienia).
 	CinematicLook.attach(self, aircraft, cam, player)
+	# LOD, cienie drobnych detali, zasięg obiektów świata, skala 3D (F10).
+	PerformanceTuning.attach(self, aircraft, world_origin)
 	var ui: CanvasLayer = CanvasLayer.new()
 	add_child(ui)
 	overlay = Label.new()
@@ -83,7 +85,12 @@ func _build_environment() -> void:
 	var sun: DirectionalLight3D = DirectionalLight3D.new()
 	sun.rotation_degrees = Vector3(-40.0, 30.0, 0.0)
 	sun.shadow_enabled = true
-	sun.directional_shadow_max_distance = 200.0
+	# 2 kaskady do 120 m: pierwsza (do ok. 14 m) ostra w kabinie, druga na
+	# cały samolot z widoku z zewnątrz. Dalej cieni nie widać (z 7 km ziemia
+	# ich nie dostaje), a każda kaskada to ponowne rysowanie całego samolotu.
+	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS
+	sun.directional_shadow_max_distance = 120.0
+	sun.directional_shadow_split_1 = 0.12
 	add_child(sun)
 
 

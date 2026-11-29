@@ -19,6 +19,8 @@ var basis: Basis = Basis.IDENTITY
 var half: Vector3 = Vector3.ZERO
 var points: PackedVector3Array = PackedVector3Array()
 var hardness_j_per_m: float = 100.0
+## Promień kuli otaczającej cały kształt (szybkie odrzucenie w `intersect`).
+var bound_r: float = -1.0
 var handler: Object
 var payload: Variant
 
@@ -68,10 +70,42 @@ static func polyline(p_id: StringName, p_points: PackedVector3Array, p_radius: f
 	return t
 
 
+## Odległość punktu od powierzchni celu [m] (0 wewnątrz). Łamana: od
+## najbliższego odcinka (środek długiej linki leży daleko od jej przebiegu),
+## prostopadłościan: w jego osiach.
+func distance_to(p: Vector3) -> float:
+	match shape:
+		Shape.POLYLINE:
+			var best: float = INF
+			for i: int in points.size() - 1:
+				var q: Vector3 = Geometry3D.get_closest_point_to_segment(p, points[i], points[i + 1])
+				best = minf(best, q.distance_to(p))
+			return maxf(best - radius, 0.0)
+		Shape.BOX:
+			var l: Vector3 = basis.transposed() * (p - center)
+			var o: Vector3 = (l.abs() - half).max(Vector3.ZERO)
+			return o.length()
+	return maxf(center.distance_to(p) - radius, 0.0)
+
+
 ## Przecięcie z promieniem o (kierunek jednostkowy dir) w zakresie [0, max_t]:
 ## Vector2(t_wejścia, t_wyjścia), albo Vector2(-1, -1), gdy brak.
 ## `extra_r`: poszerzenie (promień pocisku/odłamka, kula podmuchu).
+## Promień kuli (środek `center`) obejmującej cały kształt.
+func bounding_radius() -> float:
+	if bound_r < 0.0:
+		bound_r = radius
+		for p: Vector3 in points:
+			bound_r = maxf(bound_r, p.distance_to(center) + radius)
+	return bound_r
+
+
 func intersect(o: Vector3, dir: Vector3, max_t: float, extra_r: float = 0.0) -> Vector2:
+	if shape != Shape.SPHERE:
+		# Najpierw kula otaczająca: odłamki HE (24 tory na trafienie 20 mm)
+		# sprawdzają wszystkie cele, a większość leży daleko od toru.
+		if _ray_sphere(o, dir, center, bounding_radius() + extra_r, max_t).x < 0.0:
+			return Vector2(-1.0, -1.0)
 	match shape:
 		Shape.SPHERE:
 			return _ray_sphere(o, dir, center, radius + extra_r, max_t)
