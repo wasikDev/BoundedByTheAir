@@ -71,6 +71,21 @@ zastępuje proceduralne poszycie, grodzie i bryły z sekcji „Wnętrze wg zdję
   `tools/import_r76_exterior.py --full B17F_R87.glb KATALOG` (z pełnego
   modelu, z przycięciem nieużywanych siatek). Ogon, komora bombowa R81,
   nos z oszkleniem i karabiny burt bez zmian.
+- Płatowiec R101 (`B17F_R101_dla_Claude.zip`): jedno poszycie `Skin` od
+  nosa do ogona z dopracowanym, zwężającym się nosem, kabina pilotów R97
+  (wewnętrzne poszycie kabiny i nosa, żebra, fotele pilotów, gródź S4)
+  i 14 przeszkleń nosa i kabiny. Model jest w układzie samolotu i stoi
+  tak, jak ustawił go autor: `tools/import_r101.py B17F_R101.glb
+  assets/models/b17g/r101/b17f_r101.glb` (bez skrzydeł, wieżyczek i ogona,
+  identycznych z R87, bez tablicy i pulpitów R96, sylwetek pilotów i kamer).
+  `FuselageModel` dokłada R101 pod model kadłuba i usuwa z R87 części
+  o tych samych nazwach oraz stary szkielet nosa i okładziny ram
+  (`R101_DROP_R87`); podłogę nosa i gródź S3 przycina do węższego obrysu,
+  a wyposażenie przy ścianach nosa przesuwa do środka (`R101_FIT_MESHES`,
+  `R101_PUSH_GROUPS`). Szyby R101: shader `plexi.gdshader` (Fresnel: z
+  wnętrza przejrzyste, z zewnątrz kopuła nosa widoczna). Fotele pilotów
+  Rev2 znikają (fotele ma R97).
+  Zrzuty: `tools/capture_r101.gd`.
 
 ### Skrzydła, gondole i usterzenie (model użytkownika, B-17F R76)
 

@@ -107,6 +107,9 @@ const R94_CLEAR: AABB = AABB(Vector3(-0.9, 0.24, -3.50), Vector3(1.8, 0.62, 0.17
 ## miejscach: SCALE, OFFSET, SEAT_SHIFT, SIDE_PANEL_SHIFT). Tablica, pulpit,
 ## panel sufitowy i osłony są w R96, kabina w kadłubie.
 const R96_EQUIPMENT: PackedStringArray = ["Pilot_Yoke", "Copilot_Yoke", "Rudder_Pedal", "Seat_", "Side_"]
+## Z płatowcem R101 (FuselageModel.R101_PATH) fotele pilotów ma kabina R97
+## autora: fotele Rev2 znikają.
+const R101_SEATS: PackedStringArray = ["Seat_"]
 
 ## Tablica przyrządów podniesiona do kadłuba R87 (2026-11-29): w R87 tablica
 ## (R58) sięga 1.04 m, a tablica modelu kończyła się na 0.83 m, więc nad nią
@@ -193,12 +196,14 @@ func build(parent: Node3D, in_fuselage: bool = false, r94: bool = false, r95: bo
 	var yoke_meshes: Array[MeshInstance3D] = []
 	var pedal_meshes: Array[MeshInstance3D] = []
 	var by_part: Dictionary = {}
+	var r101_seats: bool = in_fuselage and FuselageModel.r101_available()
 	for n: Node in meshes:
 		var mi: MeshInstance3D = n as MeshInstance3D
 		var parts: PackedStringArray = String(mi.name).split("__")
 		var part: String = parts[0]
 		var mat: String = parts[1] if parts.size() > 1 else ""
 		if part in HIDDEN_PARTS or mat == "worn" or (r96 and not _starts_with_any(part, R96_EQUIPMENT)) or (in_fuselage and part in SHELL_PARTS) \
+				or (r101_seats and _starts_with_any(part, R101_SEATS)) \
 				or (r94 and part in R94_PANEL_PARTS) or (r95 and _starts_with_any(part, PEDESTAL_PREFIXES)):
 			mi.queue_free()
 			continue

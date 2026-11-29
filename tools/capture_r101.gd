@@ -1,0 +1,64 @@
+## Narzędzie deweloperskie: zrzuty płatowca R101 (FuselageModel.R101_PATH):
+## nos i kabina ze stanowisk w środku oraz z zewnątrz (bok, 3/4 przód, spód,
+## przód, góra, całość) do reports/screens/r101/<prefiks>_*.png.
+##   VK_ICD_FILENAMES=/opt/lavapipe/lvp_icd.json xvfb-run -s "-screen 0 1600x900x24" \
+##     godot --path . --resolution 1600x900 --fixed-fps 60 -s res://tools/capture_r101.gd [-- prefiks [i|e]]
+## "i" / "e": tylko zrzuty ze środka / z zewnątrz.
+extends "res://tools/capture_crew.gd"
+
+
+func _initialize() -> void:
+	super._initialize()
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	var prefix: String = args[0] if args.size() > 0 else "r101"
+	OUT_DIR = "res://reports/screens/r101"
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT_DIR))
+	var inside: Array = [
+		["i1_pilot", func() -> void:
+			(_scene.get("overlay") as Label).visible = false
+			_sit(&"pilot", -0.25, -0.12)],
+		["i2_pilot_window", func() -> void:
+			_sit(&"pilot", 1.1, -0.05)],
+		["i3_copilot_from_pilot", func() -> void:
+			_sit(&"pilot", -1.1, -0.2)],
+		["i4_bombardier", func() -> void:
+			_sit(&"bombardier", 0.0, -0.2)],
+		["i5_bombardier_down", func() -> void:
+			_sit(&"bombardier", 0.5, -0.9)],
+		["i6_navigator_fwd", func() -> void:
+			_stand(Vector3(-0.3, 0.0, -4.3), -0.78, 0.0, -0.25)],
+		["i7_nose_aft", func() -> void:
+			_stand(Vector3(0.1, 0.0, -5.7), -0.78, PI - 0.3, -0.3)],
+		["i8_nose_from_tunnel", func() -> void:
+			_stand(Vector3(0.0, 0.0, -3.4), -0.78, 0.0, -0.2)],
+		["i9_cockpit_from_engineer", func() -> void:
+			_stand(Vector3(0.0, 0.0, -1.7), -0.6, 0.0, -0.15)],
+	]
+	var outside: Array = [
+		["e1_nose_side", func() -> void:
+			_ext(-1.57, -0.32, 6.0, Vector3(0.0, 0.1, -4.2))],
+		["e2_nose_34_front", func() -> void:
+			_ext(PI - 0.75, -0.18, 6.5, Vector3(0.0, 0.1, -4.6))],
+		["e3_nose_below", func() -> void:
+			_ext(PI - 1.0, 0.45, 6.0, Vector3(0.0, -0.3, -4.4))],
+		["e4_nose_front", func() -> void:
+			_ext(PI, -0.08, 6.0, Vector3(0.0, 0.1, -5.0))],
+		["e5_nose_top", func() -> void:
+			_ext(PI - 0.5, -0.75, 7.5, Vector3(0.0, 0.2, -3.8))],
+		["e6_nose_34_rear", func() -> void:
+			_ext(-0.9, -0.35, 7.0, Vector3(0.0, 0.3, -4.0))],
+		["e7_full_34", func() -> void:
+			_ext(PI - 0.8, -0.2, 30.0)],
+		["e8_full_side", func() -> void:
+			_ext(-1.57, -0.04, 30.0)],
+	]
+	var list: Array = []
+	if not args.has("e"):
+		list.append_array(inside)
+	if not args.has("i"):
+		list.append_array(outside)
+	_shots = []
+	var frame: int = 90
+	for s: Array in list:
+		_shots.append([frame, "%s_%s" % [prefix, s[0]], s[1]])
+		frame += 20
