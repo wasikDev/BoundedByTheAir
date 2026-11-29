@@ -41,6 +41,21 @@ const LEVERS: Dictionary = {
 ## górną krawędzią napisów w tył (czytelny, gdy pilot patrzy w górę).
 const OVERHEAD_CENTER: Vector3 = Vector3(0.0, 1.615, -2.98)
 const OVERHEAD_TILT_DEG: float = 13.0
+## Złożony kokpit R96 (assets/models/b17g/cockpit/r96, Dla_Claude.md): tablica
+## R94, pulpit podłogowy R95 i panel sufitowy R96 ustawione przez autora
+## w układzie samolotu (= układ kokpitu). Zostają tylko te trzy węzły:
+## poszycie R87, ramy i szyby ma kadłub, a wyposażenie Rev2 (wolanty,
+## pedały, fotele, panele boczne) ten sam model kokpitu (CockpitModel,
+## tryb r96: tylko części z listy R96_EQUIPMENT, w tych samych miejscach).
+const R96_PATH: String = "res://assets/models/b17g/cockpit/r96/B17F_Kokpit_R96.glb"
+const R96_KEEP: PackedStringArray = ["Tablica_glowna", "Pulpit_podlogowy", "Pulpit_nad_pilotami"]
+## Trzy tarcze mostka nad kasetami radiowymi panelu sufitowego R96:
+## [węzeł, nazwa przyrządu, odczyt, skala]. Skale: 7 cyfr na łuku ±125°.
+const OVERHEAD_NEEDLES: Array = [
+	["Wskazowka_VOLTS", &"volts", &"volts", "VOLTS96"],
+	["Wskazowka_SUCTION", &"suction", &"suction_inhg", "SUCTION96"],
+	["Wskazowka_AMPS", &"amps", &"amps/gen_1", "AMPS96"],
+]
 ## Przyrządy z kompletu w miejscu tarcz R94 bez ruchomych części.
 const KIT_SLOTS: Dictionary = {&"attitude": "ATT", &"heading": "GYRO"}
 
@@ -65,6 +80,9 @@ const CAL: Dictionary = {
 	"VAC": [[0.0, -135.0], [10.0, 135.0]],
 	"HYD": [[0.0, -135.0], [2000.0, 135.0]],
 	"DEICE": [[0.0, -135.0], [20.0, 135.0]],
+	"VOLTS96": [[0.0, -125.0], [30.0, 125.0]],
+	"SUCTION96": [[0.0, -125.0], [6.0, 125.0]],
+	"AMPS96": [[0.0, -125.0], [300.0, 125.0]],
 }
 ## Wskazówki: [węzeł R94, nazwa przyrządu (usterki), odczyt, skala].
 ## Skala "ALT1"/"ALT2": wysokościomierz, obrót co 1000 / 10000 ft.
@@ -136,10 +154,16 @@ var _needles: Array = []
 var _glow_mats: Array = []  # [materiał, bazowa energia emisji]
 var _gear_lamp: StandardMaterial3D = null
 var _glass: StandardMaterial3D = null
+## Węzeł, pod który trafiły modele (Cockpit).
+var _host: Node3D = null
 
 
 static func available() -> bool:
-	return ResourceLoader.exists(PANEL_PATH)
+	return ResourceLoader.exists(PANEL_PATH) or r96_available()
+
+
+static func r96_available() -> bool:
+	return ResourceLoader.exists(R96_PATH)
 
 
 ## Środek lica tablicy (układ kokpitu) dla danej wysokości środka tablicy.
@@ -149,6 +173,9 @@ static func panel_origin(panel_center_y: float) -> Vector3:
 
 ## Wstawia panele pod `parent` (Cockpit); tablica na wysokości `panel_center_y`.
 func build(parent: Node3D, panel_center_y: float) -> void:
+	if r96_available():
+		_build_r96(parent)
+		return
 	panel = _place(parent, PANEL_PATH, "R94Panel", Transform3D(Basis.IDENTITY, panel_origin(panel_center_y)))
 	if floor_available():
 		floor_pedestal = _place(parent, FLOOR_PEDESTAL_PATH, "R95Pedestal", Transform3D(Basis.IDENTITY, FLOOR_PEDESTAL_ORIGIN))
@@ -163,6 +190,32 @@ func build(parent: Node3D, panel_center_y: float) -> void:
 		var ob: Basis = Basis(Vector3.RIGHT, Vector3.BACK, Vector3.DOWN)
 		ob = Basis(Vector3.RIGHT, deg_to_rad(-OVERHEAD_TILT_DEG)) * ob
 		overhead = _place(parent, OVERHEAD_PATH, "R94Overhead", Transform3D(ob, OVERHEAD_CENTER))
+	_collect_needles()
+
+
+## Kokpit R96: jeden model z tablicą, pulpitem podłogowym i sufitem.
+func _build_r96(parent: Node3D) -> void:
+	var m: Node3D = (load(R96_PATH) as PackedScene).instantiate() as Node3D
+	m.name = "R96Cockpit"
+	# Korzeń importu ma pod sobą węzeł złożenia (B17F_R96_Zlozony_kokpit).
+	var asm: Node = m.find_child("Tablica_glowna", true, false).get_parent()
+	for c: Node in asm.get_children():
+		if not String(c.name) in R96_KEEP:
+			asm.remove_child(c)
+			c.free()
+	_prepare(parent, m, Transform3D.IDENTITY)
+	panel = asm.get_node("Tablica_glowna") as Node3D
+	floor_pedestal = asm.get_node("Pulpit_podlogowy") as Node3D
+	pedestal = floor_pedestal.find_child("Pulpit", true, false) as Node3D
+	overhead = asm.get_node("Pulpit_nad_pilotami") as Node3D
+	_collect_needles()
+	for n: Array in OVERHEAD_NEEDLES:
+		var node: Node3D = overhead.find_child(n[0], true, false) as Node3D
+		if node != null:
+			_needles.append([node, n[1], n[2], n[3]])
+
+
+func _collect_needles() -> void:
 	for n: Array in NEEDLES:
 		var node: Node3D = panel.find_child(n[0], true, false) as Node3D
 		if node != null:
@@ -178,6 +231,11 @@ func build(parent: Node3D, panel_center_y: float) -> void:
 func _place(parent: Node3D, path: String, n: String, xf: Transform3D) -> Node3D:
 	var m: Node3D = (load(path) as PackedScene).instantiate() as Node3D
 	m.name = n
+	return _prepare(parent, m, xf)
+
+
+func _prepare(parent: Node3D, m: Node3D, xf: Transform3D) -> Node3D:
+	_host = parent
 	m.transform = xf
 	parent.add_child(m)
 	for g: Node in m.find_children("*", "MeshInstance3D", true, false):
@@ -218,12 +276,27 @@ func _has_mat(mat: Material) -> bool:
 	return false
 
 
-## Położenie tarczy R94 `slot` (np. "ATT") w układzie rodzica tablicy.
+## Położenie tarczy R94 `slot` (np. "ATT") w układzie kokpitu.
 func dial_position(slot: String) -> Vector3:
 	var n: Node3D = panel.find_child(slot + "_Obrecz", true, false) as Node3D
 	if n == null:
 		n = panel.find_child(slot + "_Szklo", true, false) as Node3D
-	return panel.transform * n.position if n != null else panel.position
+	return _to_cockpit(n).origin if n != null else _to_cockpit(panel).origin
+
+
+## Środek lica tablicy w układzie kokpitu.
+func panel_center() -> Vector3:
+	return _to_cockpit(panel).origin
+
+
+## Transformacja węzła modelu w układzie kokpitu (rodzica modelu).
+func _to_cockpit(n: Node3D) -> Transform3D:
+	var xf: Transform3D = n.transform
+	var cur: Node = n.get_parent()
+	while cur != null and cur != _host:
+		xf = (cur as Node3D).transform * xf
+		cur = cur.get_parent()
+	return xf
 
 
 ## Promień tarczy R94 (skala węzła obręczy = promień w metrach).

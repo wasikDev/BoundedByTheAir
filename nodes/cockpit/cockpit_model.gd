@@ -102,6 +102,12 @@ const R94_SHARED_PARTS: PackedStringArray = ["Instrument_Glass_and_Dials", "Inst
 const R94_LEFT_CHEEK_PARTS: PackedStringArray = ["Quadrant_Cheek_Plates", "Quadrant_Cheek_Fasteners"]
 const R94_CLEAR: AABB = AABB(Vector3(-0.9, 0.24, -3.50), Vector3(1.8, 0.62, 0.17))
 
+## Kokpit R96 (CockpitR94._build_r96): z modelu zostaje tylko wyposażenie,
+## które R96 zawiera w węźle Wyposazenie_Rev2 (te same siatki w tych samych
+## miejscach: SCALE, OFFSET, SEAT_SHIFT, SIDE_PANEL_SHIFT). Tablica, pulpit,
+## panel sufitowy i osłony są w R96, kabina w kadłubie.
+const R96_EQUIPMENT: PackedStringArray = ["Pilot_Yoke", "Copilot_Yoke", "Rudder_Pedal", "Seat_", "Side_"]
+
 ## Tablica przyrządów podniesiona do kadłuba R87 (2026-11-29): w R87 tablica
 ## (R58) sięga 1.04 m, a tablica modelu kończyła się na 0.83 m, więc nad nią
 ## było widać ok. 20 cm grodzi R54 pod wiatrochronem, a tablica wyglądała na
@@ -175,7 +181,8 @@ static func available() -> bool:
 ## `r94`: lico tablicy zastępują panele R94 (CockpitR94).
 ## `r95`: pulpit między fotelami zastępuje pulpit podłogowy R95 (części
 ## PEDESTAL_PREFIXES z dźwigniami znikają, dźwignie są w R95).
-func build(parent: Node3D, in_fuselage: bool = false, r94: bool = false, r95: bool = false) -> void:
+## `r96`: tablicę, pulpit i sufit ma kokpit R96, zostaje R96_EQUIPMENT.
+func build(parent: Node3D, in_fuselage: bool = false, r94: bool = false, r95: bool = false, r96: bool = false) -> void:
 	var scene: Node3D = (load(MODEL_PATH) as PackedScene).instantiate() as Node3D
 	scene.name = "CockpitModel"
 	scene.transform = Transform3D(Basis.from_scale(Vector3.ONE * SCALE), OFFSET)
@@ -191,7 +198,7 @@ func build(parent: Node3D, in_fuselage: bool = false, r94: bool = false, r95: bo
 		var parts: PackedStringArray = String(mi.name).split("__")
 		var part: String = parts[0]
 		var mat: String = parts[1] if parts.size() > 1 else ""
-		if part in HIDDEN_PARTS or mat == "worn" or (in_fuselage and part in SHELL_PARTS) \
+		if part in HIDDEN_PARTS or mat == "worn" or (r96 and not _starts_with_any(part, R96_EQUIPMENT)) or (in_fuselage and part in SHELL_PARTS) \
 				or (r94 and part in R94_PANEL_PARTS) or (r95 and _starts_with_any(part, PEDESTAL_PREFIXES)):
 			mi.queue_free()
 			continue

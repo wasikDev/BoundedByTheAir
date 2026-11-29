@@ -31,6 +31,8 @@ Cel wizualny: zrzuty referencyjne użytkownika z 2026-11-28/29 (widok lewego pil
 - Na tablicy R94 brak miejsca dla przełączników iskrowników, akumulatorów, chłodnic, rozcieńczania oleju, podwozia, klap, hamulca postojowego i blokady kółka ogonowego. Stoją na listwach pod tablicą. Jeśli mają być na tablicy, potrzebne gniazda `_Ruchomy` jak przy START.
 - Osłona przeciwodblaskowa nad tablicą w kadłubie R87 (`R54_Oslona_Matowa`) ma kształt namiotu ze szczytem pod środkowym słupkiem. W B-17F jest niska i prawie płaska, z gumową krawędzią.
 
+- R96 (2026-11-29): złożony kokpit (tablica R94, pulpit R95, panel sufitowy R96) wstawiony w całości, w miejscach autora. Nadal brak dźwigni turbo i ruchomych części ATT/GYRO.
+
 ## Do potwierdzenia przez użytkownika
 
 - Kolorowe ramki wokół grup przyrządów silnikowych: są w tablicy R94 (białe, czerwona, żółta), sprawa zamknięta.

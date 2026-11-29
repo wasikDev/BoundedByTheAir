@@ -122,3 +122,10 @@ Modele użytkownika `assets/models/b17g/cockpit/r94/` (opis autora `Dla_Claude.m
 - Szkło tarcz R94 zastąpione ciemnym szkłem kokpitu, płyty z nadrukiem przyciemnione (×0,5), farba fluorescencyjna (mapa emisji) świeci mocniej przy lampach UV tablicy, zielona kontrolka podwozia świeci przy wypuszczonym podwoziu.
 
 Zrzuty z bliska: `capture_look.gd -- r94` (q1–q5, q5 = pulpit z fotela drugiego pilota).
+
+### Kokpit R96 w całości (2026-11-29)
+
+`assets/models/b17g/cockpit/r96/B17F_Kokpit_R96.glb` to złożony kokpit autora w układzie samolotu: tablica R94 (`Tablica_glowna`, środek lica 0,769 m), pulpit podłogowy R95 (`Pulpit_podlogowy`) i panel sufitowy R96 (`Pulpit_nad_pilotami`, 73° wokół X). Gdy plik jest w projekcie, `CockpitR94._build_r96` wstawia te trzy węzły w miejscach autora zamiast osobnych modeli R94/R95. Pozostałe węzły pliku (poszycie R87, ramy, szyby, pokład) są wyrzucane, bo ma je kadłub. Wyposażenie Rev2 z pliku (`Wyposazenie_Rev2`) to te same siatki co model kokpitu w tych samych miejscach, więc `CockpitModel` w trybie `r96` zostawia z siebie tylko te części (`R96_EQUIPMENT`: wolanty, pedały, fotele, panele boczne) i dalej nimi porusza.
+
+- Sufit R96 zastępuje panel nad wiatrochronem modelu kokpitu (tarcze FAT i SUCTION). Trzy tarcze mostka obraca `CockpitR94.OVERHEAD_NEEDLES`: VOLTS 0–30 V, SUCTION 0–6 inHg, AMPS 0–300 A (prądnica 1), łuk ±125°. Skale odczytane z podglądu autora, do sprawdzenia.
+- Wskazówki tablicy, przełączniki R94, dźwignie R95, dźwignie turbo i listwy przełączników działają jak wcześniej.

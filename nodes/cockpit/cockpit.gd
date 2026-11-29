@@ -70,9 +70,10 @@ func build(p_data: CockpitData, interior: InteriorData = null) -> void:
 		# szyby i dach ma kadłub: z modelu i domknięcia tylko wyposażenie.
 		var in_fuselage: bool = interior != null and interior.fuselage_model_path != ""
 		var use_r94: bool = in_fuselage and CockpitR94.available()
-		var use_r95: bool = use_r94 and CockpitR94.floor_available()
+		var use_r96: bool = in_fuselage and CockpitR94.r96_available()
+		var use_r95: bool = use_r94 and (use_r96 or CockpitR94.floor_available())
 		model = CockpitModel.new()
-		model.build(self, in_fuselage, use_r94, use_r95)
+		model.build(self, in_fuselage, use_r94, use_r95, use_r96)
 		CockpitClosure.build(self, interior, in_fuselage, use_r94, use_r95)
 		if use_r94:
 			r94 = CockpitR94.new()
@@ -109,8 +110,15 @@ func build(p_data: CockpitData, interior: InteriorData = null) -> void:
 ## akumulatory, chłodnice, podwozie, klapy...) przechodzą na listwy pod tablicą,
 ## po obu stronach pulpitu, w kolejności jak na starej tablicy.
 func _r94_data() -> void:
+	if CockpitR94.r96_available():
+		# Tablica R96 stoi tam, gdzie ustawił ją autor (o ~1 cm wyżej).
+		data.panel_center.y = r94.panel_center().y
 	var keep: Array[InstrumentData] = []
 	for inst: InstrumentData in data.instruments:
+		if CockpitR94.r96_available() and inst.position.y > R96_OVERHEAD_MIN_Y:
+			# Panel nad wiatrochronem (FAT, SUCTION) zastępuje sufit R96
+			# z mostkiem VOLTS / SUCTION / AMPS (CockpitR94.OVERHEAD_NEEDLES).
+			continue
 		if CockpitR94.KIT_SLOTS.has(inst.name):
 			var slot: String = CockpitR94.KIT_SLOTS[inst.name]
 			inst.position = r94.dial_position(slot) + Vector3(0.0, 0.0, 0.002)
@@ -156,6 +164,8 @@ func _r94_data() -> void:
 					Vector3(x1 - R94_STRIP_X.x + 0.04, 0.07, 0.008), strip, "R94SwitchStrip%d" % k)
 
 
+## Przyrządy powyżej tej wysokości (panel nad wiatrochronem) znikają w R96.
+const R96_OVERHEAD_MIN_Y: float = 1.3
 ## Koło trymera steru wysokości: odległość od osi przy pulpicie R95.
 const R95_TRIM_X: float = 0.23
 ## Rząd dźwigni turbo przed pulpitem R95 (wysokość gałki, z).

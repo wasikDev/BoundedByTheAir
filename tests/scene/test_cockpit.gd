@@ -207,12 +207,20 @@ func test_r94_panel_replaces_panel_face() -> void:
 	assert_object(cp.r94.overhead).is_not_null()
 	# Górna krawędź tablicy na wysokości tablicy kadłuba R87 (1.04 m).
 	assert_float(cp.r94.panel.position.y + 0.5 * CockpitR94.PANEL_SIZE.y).is_equal_approx(1.04, 0.02)
-	assert_int(cp.r94._needles.size()).is_equal(CockpitR94.NEEDLES.size())
+	var n_needles: int = CockpitR94.NEEDLES.size()
+	if CockpitR94.r96_available():
+		n_needles += CockpitR94.OVERHEAD_NEEDLES.size()
+	assert_int(cp.r94._needles.size()).is_equal(n_needles)
 	var fi: FlightInstruments = FlightInstruments.new()
 	fi.values[&"ias_mph"] = 150.0
 	fi.values[&"alt_ft"] = 2500.0
+	fi.values[&"volts"] = 15.0
 	fi._initialized = true
 	cp.r94.update(fi)
+	if CockpitR94.r96_available():
+		# Kokpit R96: woltomierz mostka w suficie, 15 V w połowie łuku ±125°.
+		var volts: Node3D = cp.r94.overhead.find_child("Wskazowka_VOLTS", true, false) as Node3D
+		assert_float(rad_to_deg(volts.rotation.z)).is_equal_approx(0.0, 0.5)
 	var ias: Node3D = cp.r94.panel.find_child("IAS_Wskazowka_1", true, false) as Node3D
 	assert_float(rad_to_deg(ias.rotation.z)).is_equal_approx(-160.0, 0.5)
 	# Wysokościomierz: duża wskazówka 1000 ft na obrót, mała 10000 ft.
