@@ -35,7 +35,7 @@ func _set_g_eff(g_eff: Vector3) -> void:
 
 
 func _run(seconds: float) -> void:
-	for i: int in int(seconds * 120.0):
+	for i: int in int(seconds * Engine.physics_ticks_per_second):
 		await get_tree().physics_frame
 
 

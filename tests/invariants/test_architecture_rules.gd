@@ -20,7 +20,9 @@ func test_pure_layers_do_not_reference_scene_or_net() -> void:
 
 
 func test_project_settings_match_architecture() -> void:
-	assert_int(ProjectSettings.get_setting("physics/common/physics_ticks_per_second")).is_equal(120)
+	# Krok fizyki 60 Hz, model lotu 120 Hz (pod-kroki w AircraftNode).
+	assert_int(ProjectSettings.get_setting("physics/common/physics_ticks_per_second")).is_equal(60)
+	assert_float(AircraftNode.FM_RATE_HZ).is_equal(120.0)
 	assert_bool(ProjectSettings.get_setting("physics/common/physics_interpolation")).is_true()
 	assert_str(ProjectSettings.get_setting("physics/3d/physics_engine")).is_equal("Jolt Physics")
 	# 2 = błąd: każda deklaracja musi mieć typ.
