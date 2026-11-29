@@ -43,13 +43,23 @@ const FOG_COLOR_HIGH: Color = Color(0.40, 0.45, 0.50)
 ## światło dzienne wpada oknami (słońce z cieniami).
 const AMBIENT_OUTSIDE: float = 1.0
 const AMBIENT_INSIDE: float = 0.4
-## Drgania od silników [rad] przy pełnym gazie (bardzo małe: tablica 0,5 m od
-## oka nie może skakać o piksele) i od turbulencji na jednostkę Δn [rad/g].
-const ENGINE_SHAKE_RAD: float = 0.00045
+## Wstrząsy od turbulencji na jednostkę Δn [rad/g]. Stałych drgań od
+## silników nie ma: przy kilkunastu kl./s szum kilku Hz był próbkowany
+## rzadziej niż się zmieniał i obraz skakał co klatkę (trzęsienie).
 const BUFFET_RAD_PER_G: float = 0.006
+## Turbulencja poniżej tego Δn [g] nie rusza kamerą (szum modelu lotu,
+## lekkie bujanie autopilota).
+const BUFFET_DEADBAND_G: float = 0.04
+## Krok całkowania sprężyn głowy i wstrząsu [s]: przy niskim fps dzielony
+## na kilka kroków, żeby sprężyna nie rozkołysała się od dużego dt.
+const SPRING_STEP_S: float = 1.0 / 120.0
 ## Bezwładność głowy: przesunięcie oka na 1 g ponad / poniżej 1 g [m].
 const HEAD_DROP_M_PER_G: float = 0.018
 const HEAD_MAX_M: float = 0.05
+## Krok wysokości (część 8 km, ok. 40 m) między przeliczeniami nieba.
+const SKY_STEP: float = 0.005
+## Najmniejsza przekątna siatki z brudem [m].
+const GRIME_MIN_M: float = 0.3
 
 var settings: VisualSettings
 var aircraft: AircraftNode
@@ -73,8 +83,8 @@ var _post: ColorRect
 var _post_mat: ShaderMaterial
 var _grime_mat: ShaderMaterial
 var _grime_mat_2s: ShaderMaterial
-## Materiały, którym dodano brud (do zdjęcia po wyłączeniu).
-var _grimed: Array[Material] = []
+## Siatki, którym dodano brud (do zdjęcia po wyłączeniu).
+var _grimed: Array[MeshInstance3D] = []
 var _grime_on: bool = false
 ## Matowe farby: oryginalne [albedo, szorstkość] zmienionych materiałów.
 var _toned: Dictionary = {}
@@ -90,7 +100,6 @@ const TEXTURE_SATURATION: float = 0.45
 var _fill_cool: OmniLight3D
 var _fill_warm: OmniLight3D
 var _grime_scan_s: float = 0.5
-var _noise: FastNoiseLite
 var _t: float = 0.0
 ## Sprężyna głowy: przesunięcie [m] i prędkość, wygładzone przeciążenie.
 var _head: Vector3 = Vector3.ZERO
@@ -104,6 +113,8 @@ var _shock: float = 0.0
 var _prev_basis: Basis = Basis.IDENTITY
 var _has_prev: bool = false
 var _inside: float = 1.0
+## Wysokość (0..1 z 8 km), dla której ostatnio liczono niebo.
+var _sky_h: float = -1.0
 var panel: VisualSettingsPanel
 
 
@@ -126,10 +137,6 @@ func _init() -> void:
 func _ready() -> void:
 	settings = VisualSettings.current()
 	settings.changed_setting.connect(_apply_settings)
-	_noise = FastNoiseLite.new()
-	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	_noise.frequency = 1.0
-	_noise.seed = 1944
 	_find_environment()
 	_build_post()
 	_grime_mat = _make_grime(false)
@@ -140,6 +147,7 @@ func _ready() -> void:
 	_build_fill_lights()
 	_build_clouds()
 	_build_interior_probes()
+	get_tree().node_added.connect(_on_node_added)
 	panel = VisualSettingsPanel.new()
 	panel.name = "VisualSettingsPanel"
 	add_child(panel)
@@ -376,9 +384,9 @@ func _set_grime(on: bool) -> void:
 	if on:
 		_scan_grime()
 	else:
-		for m: Material in _grimed:
-			if m != null and (m.next_pass == _grime_mat or m.next_pass == _grime_mat_2s):
-				m.next_pass = null
+		for mi: MeshInstance3D in _grimed:
+			if is_instance_valid(mi) and (mi.material_overlay == _grime_mat or mi.material_overlay == _grime_mat_2s):
+				mi.material_overlay = null
 		_grimed.clear()
 
 
@@ -529,9 +537,11 @@ func _tone_shader_material(sm: ShaderMaterial) -> void:
 	_toned_sh[sm] = orig
 
 
-## Dokłada brud do nieprzezroczystych materiałów samolotu (współdzielone
-## materiały raz). Pomija szkło, efekty, materiały z wycięciami (discard)
-## i te, które już mają drugie przejście.
+## Dokłada brud jako nakładkę (material_overlay) na nieprzezroczyste siatki
+## samolotu o przekątnej od GRIME_MIN_M: drobiazgi (śruby, tarcze, kable)
+## pod plamą o skali metra i tak tylko jednolicie ciemnieją, a każda
+## nakładka to drugie rysowanie siatki. Pomija szkło, efekty, materiały
+## z wycięciami (discard) i z własnym drugim przejściem.
 func _scan_grime() -> void:
 	if aircraft == null or not (_grime_on or _tone_on or _detail_on):
 		return
@@ -550,6 +560,10 @@ func _scan_grime() -> void:
 			if mi.mesh == null or mi.transparency > 0.0 or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
 				continue
 			var own: bool = n == aircraft or aircraft.is_ancestor_of(n)
+			if own and _grime_on:
+				_grime_mesh(mi)
+			if not (_tone_on or _detail_on):
+				continue
 			if mi.material_override != null:
 				_visit_material(mi.material_override, own, String(mi.name))
 				continue
@@ -567,32 +581,51 @@ func _visit_material(m: Material, own: bool, names: String = "") -> void:
 		_detail_material(m, names)
 	if _tone_on:
 		_tone_material(m)
-	if _grime_on and own:
-		_grime_material(m)
 
 
-func _grime_material(m: Material) -> void:
-	if m == null or m.next_pass != null or _grimed.has(m):
+func _grime_mesh(mi: MeshInstance3D) -> void:
+	if mi.mesh == null or mi.material_overlay != null or mi.transparency > 0.0 \
+			or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+		return
+	if not mi.is_inside_tree() or (mi.global_transform * mi.get_aabb()).size.length() < GRIME_MIN_M:
 		return
 	var two_sided: bool = false
+	for i: int in mi.mesh.get_surface_count():
+		var m: Material = mi.get_active_material(i)
+		var k: int = _grime_kind(m)
+		if k < 0:
+			return
+		two_sided = two_sided or k == 1
+	mi.material_overlay = _grime_mat_2s if two_sided else _grime_mat
+	_grimed.append(mi)
+
+
+## -1 = bez brudu, 0 = jednostronny, 1 = dwustronny.
+static func _grime_kind(m: Material) -> int:
+	if m == null or m.next_pass != null:
+		return -1
 	if m is BaseMaterial3D:
 		var b: BaseMaterial3D = m
 		if b.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED or b.shading_mode == BaseMaterial3D.SHADING_MODE_UNSHADED \
 				or b.emission_enabled and b.emission_energy_multiplier > 1.5:
-			return
-		two_sided = b.cull_mode == BaseMaterial3D.CULL_DISABLED
-	elif m is ShaderMaterial:
+			return -1
+		return 1 if b.cull_mode == BaseMaterial3D.CULL_DISABLED else 0
+	if m is ShaderMaterial:
 		var sh: Shader = (m as ShaderMaterial).shader
 		if sh == null:
-			return
+			return -1
 		var code: String = sh.code
 		if code.contains("discard") or code.contains("blend_") or code.contains("unshaded") or code.contains("ALPHA"):
-			return
-		two_sided = code.contains("cull_disabled")
-	else:
-		return
-	m.next_pass = _grime_mat_2s if two_sided else _grime_mat
-	_grimed.append(m)
+			return -1
+		return 1 if code.contains("cull_disabled") else 0
+	return -1
+
+
+## Części dołączane później (bomby, uszkodzenia, wymienione siatki): brud
+## od razu po wejściu do drzewa, bez przeglądania całego samolotu.
+func _on_node_added(n: Node) -> void:
+	if _grime_on and n is MeshInstance3D and aircraft != null and aircraft.is_ancestor_of(n):
+		_grime_mesh.call_deferred(n)
 
 
 func _on_blast(global_pos: Vector3, strength: float) -> void:
@@ -637,10 +670,14 @@ func _process(dt: float) -> void:
 
 func _update_environment(alt: float, exterior: bool, dt: float) -> void:
 	var h: float = clampf(alt / 8000.0, 0.0, 1.0)
-	# Wyżej czystsze powietrze: mniej zamglenia, ciemniejszy błękit.
-	_sky_mat.turbidity = lerpf(9.0, 5.0, h)
-	_sky_mat.mie_coefficient = lerpf(0.007, 0.004, h)
-	_sky_mat.rayleigh_coefficient = lerpf(2.6, 2.8, h)
+	# Każda zmiana parametru nieba to ponowne liczenie mapy odbić i światła
+	# otoczenia (cubemapa z filtrowaniem): tylko co SKY_STEP wysokości.
+	if absf(h - _sky_h) >= SKY_STEP:
+		_sky_h = h
+		# Wyżej czystsze powietrze: mniej zamglenia, ciemniejszy błękit.
+		_sky_mat.turbidity = lerpf(9.0, 5.0, h)
+		_sky_mat.mie_coefficient = lerpf(0.007, 0.004, h)
+		_sky_mat.rayleigh_coefficient = lerpf(2.6, 2.8, h)
 	var fog_k: float = settings.fog
 	_env.fog_enabled = fog_k > 0.0
 	_env.fog_density = (FOG_HIGH + FOG_GROUND * exp(-maxf(alt, 0.0) / FOG_GROUND_SCALE_M)) * fog_k
@@ -651,47 +688,47 @@ func _update_environment(alt: float, exterior: bool, dt: float) -> void:
 	_env.ambient_light_sky_contribution = lerpf(1.0, 0.8, _inside)
 
 
-## Drgania i bezwładność głowy nałożone na kamerę ustawioną przez kontroler.
+## Wstrząsy i bezwładność głowy nałożone na kamerę ustawioną przez kontroler.
+## Wszystko jest gładkie w czasie (sprężyny z tłumieniem, bez szumu na
+## klatkę), więc przy niskim i nierównym fps nie ma skoków obrazu.
 func _camera_motion(dt: float) -> void:
 	var fm: FlightModel = aircraft.fm
 	var shake_k: float = settings.camera_shake
 	var head_k: float = settings.head_inertia
 	var rot: Vector3 = Vector3.ZERO
-	# Silniki: szum o kilku Hz, siła wg gazu i obrotów.
-	var power: float = 0.0
-	for e: Powerplant in fm.engines:
-		if e.running:
-			power += 0.25 * clampf(e.rpm / 2500.0, 0.0, 1.2)
-	var thr: float = fm.controls.throttle(0)
-	var eng: float = ENGINE_SHAKE_RAD * power * (0.4 + 0.6 * thr) * shake_k
-	rot.x += _noise.get_noise_2d(_t * 9.0, 0.0) * eng
-	rot.y += _noise.get_noise_2d(_t * 9.0, 50.0) * eng
-	rot.z += _noise.get_noise_2d(_t * 6.0, 100.0) * eng * 0.5
 	# Turbulencja i manewry: szybkie zmiany przeciążenia trzęsą głową.
 	var n: Vector3 = fm.load_factor_body()
 	if not n.is_finite():
 		n = Vector3(0.0, 1.0, 0.0)
 	_n_slow = _n_slow.lerp(n, 1.0 - exp(-2.5 * dt))
 	var dn: Vector3 = (n - _n_slow).clamp(Vector3(-3, -3, -3), Vector3(3, 3, 3))
-	_buffet = _buffet.lerp(dn, 1.0 - exp(-18.0 * dt))
+	dn = Vector3(_deadband(dn.x), _deadband(dn.y), _deadband(dn.z))
+	_buffet = _buffet.lerp(dn, 1.0 - exp(-8.0 * dt))
 	rot.x += _buffet.y * BUFFET_RAD_PER_G * shake_k
 	rot.z += _buffet.x * BUFFET_RAD_PER_G * 0.7 * shake_k
 	# Głowa na sprężynie: przy 2 g opada, przy 0,5 g unosi się (ciało w kadłubie).
 	var target: Vector3 = Vector3(-n.x, -(n.y - 1.0), n.z * 0.5) * HEAD_DROP_M_PER_G * head_k
 	target = target.limit_length(HEAD_MAX_M)
-	var acc: Vector3 = (target - _head) * 90.0 - _head_v * 13.0
-	_head_v += acc * dt
-	_head += _head_v * dt
+	var steps: int = clampi(ceili(dt / SPRING_STEP_S), 1, 60)
+	var h: float = dt / steps
+	for _i: int in steps:
+		var acc: Vector3 = (target - _head) * 90.0 - _head_v * 13.0
+		_head_v += acc * h
+		_head += _head_v * h
+		# Wstrząs od wybuchu: tłumiona sprężyna obrotu.
+		var kacc: Vector3 = -_kick * 160.0 - _kick_v * 12.0
+		_kick_v += kacc * h
+		_kick += _kick_v * h
 	_head = _head.limit_length(HEAD_MAX_M * 1.3)
-	# Wstrząs od wybuchu: tłumiona sprężyna obrotu.
-	var kacc: Vector3 = -_kick * 160.0 - _kick_v * 12.0
-	_kick_v += kacc * dt
-	_kick += _kick_v * dt
 	rot += _kick * shake_k
 	var t: Transform3D = camera.global_transform
 	var b: Basis = t.basis * Basis.from_euler(rot)
 	var plane_basis: Basis = aircraft.get_global_transform_interpolated().basis.orthonormalized()
 	camera.global_transform = Transform3D(b, t.origin + plane_basis * _head)
+
+
+static func _deadband(v: float) -> float:
+	return signf(v) * maxf(absf(v) - BUFFET_DEADBAND_G, 0.0)
 
 
 func _update_post(dt: float, exterior: bool, oat_c: float) -> void:

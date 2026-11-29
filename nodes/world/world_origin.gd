@@ -10,7 +10,10 @@ extends Node3D
 
 signal origin_shifted(offset: DVec3)
 
-@export var shift_threshold_m: float = 2000.0
+## 500 m: pozycje w scenie w float32 mają wtedy rozdzielczość ok. 0,06 mm.
+## Przy 2 km było to 0,24 mm, a oko 0,5 m od tablicy widziało drżenie
+## kamery względem kabiny (zaokrąglenia transformacji co klatkę).
+@export var shift_threshold_m: float = 500.0
 @export var enabled: bool = true
 
 var origin: DVec3 = DVec3.new()

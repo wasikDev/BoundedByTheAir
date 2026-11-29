@@ -18,11 +18,13 @@ func _init(p_id: StringName, p_route: PackedVector3Array) -> void:
 
 ## Trafienie: odłamek/pocisk przecina linkę lub ją strzępi.
 func take_hit(energy_j: float, rng: RandomNumberGenerator) -> void:
-	if energy_j > 400.0 or rng.randf() < 0.5:
+	# Pocisk (kilka kJ) zwykle przecina, ale bywa trafienie z boku (strzępi);
+	# odłamek HE (80–500 J) zwykle tylko strzępi.
+	if (energy_j > 600.0 and rng.randf() < 0.7) or rng.randf() < 0.15:
 		cut = true
 		health = 0.0
 	else:
-		health = maxf(health - rng.randf_range(0.3, 0.7), 0.05)
+		health = maxf(health - rng.randf_range(0.1, 0.35), 0.2)
 		slack_deg += rng.randf_range(0.5, 2.0)
 
 

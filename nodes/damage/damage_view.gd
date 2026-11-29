@@ -19,6 +19,14 @@ const MAX_HOLES: int = 48
 ## Najmniejszy promień otworu na modelu [m] (przestrzelina 7,9 mm byłaby niewidoczna).
 const MIN_VISUAL_R: float = 0.014
 const MAX_BEAMS: int = 24
+## Wydajność pod ostrzałem: trafienie 20 mm to do ~25 otworów (odłamki),
+## seria kilkadziesiąt. Otwory czekają w kolejce i są dokładane po kilka na
+## klatkę; przestrzelin od środka i pęknięć szyb jest najwyżej tyle (starsze
+## znikają), a dziury w poszyciu i tak mają limit MAX_HOLES na siatkę.
+const HOLES_PER_FRAME: int = 6
+const MAX_QUEUE: int = 256
+const MAX_INTERIOR_DECALS: int = 96
+const MAX_CRACKS: int = 32
 
 var aircraft: AircraftNode
 var _visual: Node3D
@@ -28,6 +36,9 @@ var _cockpit_view: CockpitDamageView
 var _meshes: Array[Dictionary] = []
 var _beams: Array[Dictionary] = []
 var _sun: DirectionalLight3D
+var _queue: Array[Dictionary] = []
+var _decals: Array[Decal] = []
+var _cracks: Array[MeshInstance3D] = []
 
 
 func setup(p_aircraft: AircraftNode, visual: Node3D, interior: Node3D) -> void:
@@ -40,11 +51,11 @@ func setup(p_aircraft: AircraftNode, visual: Node3D, interior: Node3D) -> void:
 			var mi: MeshInstance3D = n as MeshInstance3D
 			if mi.mesh == null or not _uses_cutaway(mi):
 				continue
-			_meshes.append({"mi": mi, "to_mesh": _relative(mi, aircraft).affine_inverse(), "tri": null, "holes": []})
+			_meshes.append(_entry(mi))
 	# Kadłub użytkownika (R75): poszycie ma własny shader z otworami.
 	if aircraft.fuselage != null and aircraft.fuselage.skin != null:
 		var sk: MeshInstance3D = aircraft.fuselage.skin
-		_meshes.append({"mi": sk, "to_mesh": _relative(sk, aircraft).affine_inverse(), "tri": null, "holes": []})
+		_meshes.append(_entry(sk))
 	if aircraft.cockpit != null and aircraft.fm.avionics != null:
 		_cockpit_view = CockpitDamageView.new()
 		_cockpit_view.name = "CockpitDamage"
@@ -54,7 +65,19 @@ func setup(p_aircraft: AircraftNode, visual: Node3D, interior: Node3D) -> void:
 		aircraft.fm.airframe.damage_event.connect(_on_event)
 
 
+## Siatka z obrysem w układzie samolotu (z zapasem na wychylenie sterów),
+## żeby rzut otworu sprawdzał tylko siatki w pobliżu toru.
+func _entry(mi: MeshInstance3D) -> Dictionary:
+	var rel: Transform3D = _relative(mi, aircraft)
+	return {"mi": mi, "to_mesh": rel.affine_inverse(), "tri": null, "holes": [], "box": (rel * mi.get_aabb()).grow(0.5)}
+
+
 func _process(_dt: float) -> void:
+	var n: int = mini(_queue.size(), HOLES_PER_FRAME)
+	for i: int in n:
+		_add_hole(_queue[i])
+	if n > 0:
+		_queue = _queue.slice(n)
 	if _beams.is_empty():
 		return
 	if _sun == null or not is_instance_valid(_sun):
@@ -75,7 +98,9 @@ func _process(_dt: float) -> void:
 
 func _on_event(e: Dictionary) -> void:
 	if e.get("type", "") == "hole":
-		_add_hole(e)
+		if _queue.size() >= MAX_QUEUE:
+			_queue.pop_front()
+		_queue.append(e)
 
 
 func _add_hole(h: Dictionary) -> void:
@@ -93,8 +118,13 @@ func _add_hole(h: Dictionary) -> void:
 	var best: Vector3 = Vector3.ZERO
 	var best_n: Vector3 = Vector3.ZERO
 	var best_d: float = 1e9
+	var seg_a: Vector3 = pos - dir * 1.2
+	var seg_b: Vector3 = pos + dir * 1.2
 	for i: int in _meshes.size():
 		var m: Dictionary = _meshes[i]
+		var box: AABB = m["box"]
+		if not box.has_point(seg_a) and not box.has_point(seg_b) and box.intersects_segment(seg_a, seg_b) == null:
+			continue
 		# Bieżące położenie siatki: stery i klapy się ruszają (ExteriorControls).
 		m["to_mesh"] = _relative(m["mi"], aircraft).affine_inverse()
 		var to_mesh: Transform3D = m["to_mesh"]
@@ -166,12 +196,14 @@ func _add_interior(pos: Vector3, normal: Vector3, r: float, seed: int, scorch: b
 	# Decal rzutuje wzdłuż -Y: z wnętrza na ścianę (oś Y do środka kadłuba).
 	dec.transform = Transform3D(_basis_y(-normal), pos)
 	_interior.add_child(dec)
+	_keep_decal(dec)
 	if scorch:
 		var sc: Decal = Decal.new()
 		sc.size = Vector3(side * 2.2, 0.5, side * 2.2)
 		sc.texture_albedo = DamageTextures.scorch(seed)
 		sc.transform = dec.transform
 		_interior.add_child(sc)
+		_keep_decal(sc)
 	# Snop światła: stożek z addytywnym shaderem (widoczny, gdy słońce świeci
 	# w otwór); najwyżej MAX_BEAMS (największe otwory), drobne odłamki bez snopa.
 	if _beams.size() >= MAX_BEAMS:
@@ -212,6 +244,26 @@ func _add_crack(pos: Vector3, normal: Vector3, d: float, seed: int) -> void:
 	q.material_override = mat
 	q.transform = Transform3D(_basis_z(normal), pos + normal * 0.004)
 	_visual.add_child(q)
+	_cracks.append(q)
+	if _cracks.size() > MAX_CRACKS:
+		_cracks.pop_front().queue_free()
+
+
+func _keep_decal(d: Decal) -> void:
+	_decals.append(d)
+	if _decals.size() > MAX_INTERIOR_DECALS:
+		_decals.pop_front().queue_free()
+
+
+## Dokłada od razu wszystkie czekające otwory (testy, zrzuty).
+func flush() -> void:
+	while not _queue.is_empty():
+		_add_hole(_queue.pop_front())
+
+
+## Otwory czekające na dołożenie (kolejka, HOLES_PER_FRAME na klatkę).
+func pending_holes() -> int:
+	return _queue.size()
 
 
 func _tri(m: Dictionary) -> TriangleMesh:

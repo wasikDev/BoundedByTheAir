@@ -14,8 +14,8 @@ i nie zmienia innych modułów. Wszystko da się wyłączyć albo osłabić w pa
 | Mgła i perspektywa powietrzna | gęstość zależna od wysokości (przy ziemi gęsto, na 7–8 km rzadziej), kolor mgły = horyzont, niebo wyżej ciemnieje |
 | Cienie kontaktowe (SSAO) | przyciemnienie zakamarków, wręg i styków w kadłubie |
 | Adaptacja oka | automatyczna ekspozycja w wąskim zakresie: wnętrze zostaje mroczne, po spojrzeniu w okno obraz lekko ciemnieje. Uogólnienie propozycji z paczki „Próba wizualna R83” (tam: przyciemnianie o 0,85 EV przy patrzeniu w okno burtowe) na wszystkie stanowiska. |
-| Brud, olej i zużycie | drugie przejście (`grime.gdshader`, `next_pass`) na nieprzezroczystych materiałach samolotu: plamy, zacieki w dół, kurz na poziomych powierzchniach. Pomija szkło, efekty i materiały z wycięciami (`discard`, np. poszycie z otworem komory). |
-| Drgania kamery | silniki (siła wg obrotów i gazu), turbulencja i manewry (szybkie zmiany przeciążenia), wstrząsy od wybuchów (`FxWorld.shake`) z chwilowym odbarwieniem obrazu |
+| Brud, olej i zużycie | nakładka (`grime.gdshader`, `material_overlay`) na nieprzezroczystych siatkach samolotu od 30 cm przekątnej (drobiazgi pod metrową plamą i tak tylko jednolicie ciemniały, a każda nakładka to drugie rysowanie siatki; docs/WYDAJNOSC.md): plamy, zacieki w dół, kurz na poziomych powierzchniach. Pomija szkło, efekty i materiały z wycięciami (`discard`, np. poszycie z otworem komory). |
+| Drgania kamery | turbulencja i manewry (szybkie zmiany przeciążenia ponad ok. 0,04 g, gładko), wstrząsy od wybuchów (`FxWorld.shake`) z chwilowym odbarwieniem obrazu. Stałych drgań od silników nie ma: przy niskim fps obraz skakał co klatkę. Sprężyny liczone krokami 1/120 s, więc stabilne przy każdym fps |
 | Bezwładność głowy | oko na sprężynie: przy 2 g opada, przy ujemnym przeciążeniu unosi się (do 5 cm) |
 | Winieta, ziarno, aberracja | jak obiektyw / gogle; ziarno 24 kl./s, najmocniejsze w półcieniach |
 | Rozmycie ruchu | przy szybkim obrocie głowy lub samolotu (kierunkowe, z obrotu kamery) |

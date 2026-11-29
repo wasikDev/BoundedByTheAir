@@ -227,6 +227,33 @@ static func _name_sperry_parts(root: Node, prefix: String, groups: Dictionary) -
 			n.name = "%s%s_%s_%s" % [prefix, groups[gn], gn, String(n.name)]
 
 
+## Łączy nieruchome siatki modelu (po zbudowaniu wszystkiego: przepięte
+## wieżyczki, schowane rekwizyty, zabrane bomby) w kilkadziesiąt siatek na
+## materiał i odcinek kadłuba (StaticBatcher). Skóra z shaderem uszkodzeń,
+## siatki komory bombowej i `extra_exclude` zostają osobno. Wnętrze i
+## zewnętrze łączą się osobno (widok z zewnątrz chowa wnętrze).
+func batch_static(extra_exclude: Array = []) -> int:
+	if model == null:
+		return 0
+	var interior: Dictionary = {}
+	for mi: MeshInstance3D in _interior_meshes:
+		if is_instance_valid(mi):
+			interior[mi] = true
+	var exclude: Array = extra_exclude.duplicate()
+	exclude.append_array(bay_cut_meshes())
+	if skin != null:
+		exclude.append(skin)
+	var before: int = _interior_meshes.size()
+	var merged: Array[MeshInstance3D] = StaticBatcher.merge(model, exclude,
+			func(mi: MeshInstance3D) -> String: return "int" if interior.has(mi) else "ext")
+	for mi: MeshInstance3D in merged:
+		if String(mi.get_meta(&"batch_group", "")) == "int":
+			_interior_meshes.append(mi)
+	_interior_meshes = _interior_meshes.filter(func(m: MeshInstance3D) -> bool:
+		return is_instance_valid(m) and not m.is_queued_for_deletion())
+	return before - _interior_meshes.size()
+
+
 ## Atrapy bomb z komory (BOMB_PREFIX) odpięte od modelu, z transformacją
 ## w układzie rodzica kadłuba (samolotu): BombBay wiesza je na zaczepach
 ## i zrzuca. Znikają z listy siatek wnętrza (spadająca bomba ma być widoczna
@@ -344,14 +371,22 @@ static func _tame_materials(mi: MeshInstance3D, cache: Dictionary) -> void:
 ## tunelu za fotelami pilotów). Płyta R75 jest jedną siatką bez otworu:
 ## zastępują ją płyty w tym samym materiale, obramowanie otworu i drabinka.
 ## `hole` = (półszerokość, z przód, z tył) w układzie samolotu.
+const TUNNEL_FLOOR_Y: float = -1.05
+## Spód szybu (ścianki od pokładu w dół do stropu tunelu).
+const TUNNEL_TOP_Y: float = -1.01
+
+
 func cut_flight_deck(hole: Vector3) -> void:
 	var deck: MeshInstance3D = _find_mesh("R41_Raised_Flight_Deck")
 	if deck == null:
 		return
 	var mat: Material = deck.get_active_material(0)
+	# Wysokość płyty z modelu (R75: -0.39..-0.36, R87: -0.31..-0.25): płyty
+	# zastępcze muszą leżeć tam, gdzie pokład i jego kolizja (DECK_Y).
+	var bb: AABB = global_transform.affine_inverse() * deck.global_transform * deck.get_aabb()
 	_drop_mesh(deck)
-	var y1: float = -0.36
-	var y0: float = -0.39
+	var y1: float = bb.end.y
+	var y0: float = maxf(bb.position.y, y1 - 0.03)
 	var hx: float = hole.x
 	var plates: Array = [
 		[-1.08, -0.34, -3.83, -3.55], [0.34, 1.08, -3.83, -3.55], [-1.08, 1.08, -3.55, hole.y],
@@ -366,14 +401,18 @@ func cut_flight_deck(hole: Vector3) -> void:
 	var lz: float = hole.z - hole.y
 	for sx: float in [-1.0, 1.0]:
 		_add_box("HoleCoaming", Vector3(sx * (hx + 0.015), y1 + 0.012, zc), Vector3(0.03, 0.024, lz + 0.06), steel)
-		_add_box("HoleShaft", Vector3(sx * (hx + 0.005), -0.7, zc), Vector3(0.01, 0.62, lz), olive)
+		_add_box("HoleShaft", Vector3(sx * (hx + 0.005), 0.5 * (y0 + TUNNEL_TOP_Y), zc), Vector3(0.01, y0 - TUNNEL_TOP_Y, lz), olive)
 	for z: float in [hole.y - 0.015, hole.z + 0.015]:
 		_add_box("HoleCoaming", Vector3(0.0, y1 + 0.012, z), Vector3(2.0 * hx + 0.06, 0.024, 0.03), steel)
 	# Drabinka na tylnej krawędzi (2 szczeble), po niej schodzi się do tunelu.
 	var lz0: float = hole.z - 0.05
+	var rail_h: float = y1 - TUNNEL_FLOOR_Y
 	for sx: float in [-1.0, 1.0]:
-		_add_box("LadderRail", Vector3(sx * 0.17, -0.71, lz0), Vector3(0.025, 0.68, 0.025), steel)
-	for y: float in [-0.86, -0.62]:
+		_add_box("LadderRail", Vector3(sx * 0.17, TUNNEL_FLOOR_Y + 0.5 * rail_h, lz0), Vector3(0.025, rail_h, 0.025), steel)
+	# Szczeble co ok. 25 cm od podłogi tunelu do pokładu.
+	var rungs: int = maxi(2, int(round(rail_h / 0.25)) - 1)
+	for k: int in rungs:
+		var y: float = TUNNEL_FLOOR_Y + rail_h * float(k + 1) / float(rungs + 1)
 		_add_box("LadderRung", Vector3(0.0, y, lz0), Vector3(0.36, 0.022, 0.03), steel)
 
 
@@ -407,27 +446,58 @@ func open_roof_hatch(hatch: Vector3, pivot: Vector3) -> void:
 			sm.set_shader_parameter("hatch_cut", Vector4(hatch.x, hatch.y, hatch.z, 0.85))
 	# Wręgi radia R36_Radio_Ring_* (nazwy z liczbą: kropka w imporcie
 	# zmienia się w "_"): po położeniu, ta nad otworem włazu.
+	# Wysokość dachu nad włazem z wierzchołków tych wręg (R75 ok. 1.1 m,
+	# R87 ok. 1.35 m): rama i klapa muszą leżeć w poszyciu, nie pod nim.
+	var zc: float = 0.5 * (hatch.y + hatch.z)
+	var ring_z: Array[float] = []
+	var ring_top: Array[float] = []
 	for n: Node in model.find_children("R36_Radio_Ring*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n as MeshInstance3D
-		var zc_ring: float = (global_transform.affine_inverse() * mi.global_transform * mi.get_aabb().get_center()).z
+		var bb: AABB = global_transform.affine_inverse() * mi.global_transform * mi.get_aabb()
+		var zc_ring: float = bb.get_center().z
+		ring_z.append(zc_ring)
+		ring_top.append(bb.end.y)
 		if zc_ring > hatch.y and zc_ring < hatch.z:
 			_drop_mesh(mi)
+	var roof: float = _interp_at(ring_z, ring_top, zc, ROOF_Y_R75)
 	var olive: StandardMaterial3D = _plain_material(Color(0.24, 0.26, 0.18), 0.2, 0.75)
 	var steel: StandardMaterial3D = _plain_material(Color(0.32, 0.33, 0.3), 0.6, 0.45)
-	var zc: float = 0.5 * (hatch.y + hatch.z)
 	var lz: float = hatch.z - hatch.y
-	var y: float = 1.1
+	var y: float = roof - 0.02
 	for sx: float in [-1.0, 1.0]:
 		_add_box("RoofHatchFrame", Vector3(sx * (hatch.x + 0.025), y, zc), Vector3(0.05, 0.2, lz + 0.1), olive, true)
 	for z: float in [hatch.y - 0.025, hatch.z + 0.025]:
 		_add_box("RoofHatchFrame", Vector3(0.0, y, z), Vector3(2.0 * hatch.x + 0.1, 0.2, 0.05), olive, true)
 	# Klapa odchylona do góry na przedniej krawędzi (owiewka przed strzelcem).
 	var flap: MeshInstance3D = _add_box("RoofHatchFlap", Vector3.ZERO, Vector3(2.0 * hatch.x, 0.02, 0.45), olive, true)
-	flap.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(55.0)), Vector3(0.0, 1.21, hatch.y - 0.02)) \
+	flap.transform = Transform3D(Basis(Vector3.RIGHT, deg_to_rad(55.0)), Vector3(0.0, y + 0.11, hatch.y - 0.02)) \
 			* Transform3D(Basis.IDENTITY, Vector3(0.0, 0.0, -0.225))
 	# Poprzeczka z gniazdem czopa karabinu.
 	_add_box("RoofGunBar", Vector3(0.0, pivot.y - 0.14, pivot.z), Vector3(2.0 * hatch.x + 0.05, 0.025, 0.03), steel)
 	_add_box("RoofGunSocket", Vector3(0.0, pivot.y - 0.115, pivot.z), Vector3(0.06, 0.03, 0.06), steel)
+
+
+## Dach radia w R75 (gdy w modelu brak wręg R36_Radio_Ring*).
+const ROOF_Y_R75: float = 1.12
+
+
+## Liniowo między najbliższymi punktami (xs nieposortowane); poza zakresem
+## najbliższy punkt, bez punktów `fallback`.
+static func _interp_at(xs: Array[float], ys: Array[float], x: float, fallback: float) -> float:
+	var lo: int = -1
+	var hi: int = -1
+	for i: int in xs.size():
+		if xs[i] <= x and (lo < 0 or xs[i] > xs[lo]):
+			lo = i
+		if xs[i] >= x and (hi < 0 or xs[i] < xs[hi]):
+			hi = i
+	if lo < 0 and hi < 0:
+		return fallback
+	if lo < 0:
+		return ys[hi]
+	if hi < 0 or xs[hi] == xs[lo]:
+		return ys[lo]
+	return lerpf(ys[lo], ys[hi], (x - xs[lo]) / (xs[hi] - xs[lo]))
 
 
 func _find_mesh(nm: String) -> MeshInstance3D:

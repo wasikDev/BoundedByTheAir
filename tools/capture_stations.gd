@@ -33,6 +33,10 @@ func _stand(p: Vector3, floor_y: float, yaw: float, pitch: float, h: float = Cre
 		_player()._update_weapon()
 	c._set_height(h)
 	c.position = Vector3(p.x, floor_y + 0.5 * h + 0.01, p.z)
+	# Na stojąco: podłoga z kolizji (wysokości pokładów zmieniają się z modelem,
+	# np. R87 podniósł pokład pilotów o 12 cm; stałe floor_y są przybliżone).
+	if h == CrewMember.HEIGHT:
+		c._place_standing(Vector3(p.x, floor_y + 0.9, p.z))
 	c.velocity = Vector3.ZERO
 	c.look_yaw = yaw
 	c.look_pitch = pitch
