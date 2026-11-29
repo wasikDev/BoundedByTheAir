@@ -470,20 +470,31 @@ func _detonate(hit: HitEvent, p: Vector3, dir: Vector3, first: DamageTarget, rng
 		h["dir"] = dir
 		_hole_event(h)
 	# Podmuch: wszystko w promieniu dostaje energię ∝ 1/r².
+	# Linkę stalową przecina odłamek (tory poniżej), nie fala podmuchu
+	# z pół metra: podmuch sięga tylko najbliższej linki w BLAST_CABLE_M
+	# (linki steru wysokości i kierunku biegną obok siebie w podłodze, jeden
+	# pocisk 20 mm przecinał naraz cztery i samolot spadał po krótkiej serii).
+	var cable_t: DamageTarget = null
+	var cable_d: float = BLAST_CABLE_M
 	for t: DamageTarget in targets:
 		if t == first:
 			continue
 		if t.center.distance_to(p) - t.bounding_radius() > r_blast:
 			continue
 		var dist: float = t.distance_to(p)
-		# Linkę stalową przecina odłamek (tory poniżej), nie fala podmuchu
-		# z pół metra (seria 20 mm przecinała naraz linki steru i klapek).
-		if t.kind == DamageTarget.Kind.CABLE and dist > BLAST_CABLE_M:
+		if t.kind == DamageTarget.Kind.CABLE:
+			if dist < cable_d:
+				cable_d = dist
+				cable_t = t
 			continue
 		if dist < r_blast:
 			var e_blast: float = 4000.0 * scale * scale * scale / (1.0 + 25.0 * dist * dist)
 			touched.append(String(t.id))
 			_damage(t, p, (t.center - p).normalized(), e_blast, 0.02, HitEvent.Kind.HE, 0.0, true, rng)
+	if cable_t != null:
+		touched.append(String(cable_t.id))
+		_damage(cable_t, p, (cable_t.center - p).normalized(), 4000.0 * scale * scale * scale / (1.0 + 25.0 * cable_d * cable_d),
+				0.02, HitEvent.Kind.HE, 0.0, true, rng)
 	# Odłamki: stożek do przodu (pocisk leciał dalej), energia ~300 J.
 	if depth > 0:
 		return
@@ -529,8 +540,11 @@ func _damage(t: DamageTarget, p: Vector3, dir: Vector3, e: float, caliber: float
 		var ch: ControlChannel = (pl as Array)[0]
 		var c: ControlCable = (pl as Array)[1]
 		if c == null:
-			ch.jam(rng)
-			_event({"type": "control_jammed", "id": ch.d.id, "pos": p})
+			# Zawias / popychacz: pocisk z kilku kJ czasem klinuje ster,
+			# odłamek rzadko (kula trafienia 8 cm obejmuje też okucia obok).
+			if rng.randf() < (0.3 if e > 2000.0 else 0.08):
+				ch.jam(rng)
+				_event({"type": "control_jammed", "id": ch.d.id, "pos": p})
 			return minf(e, 500.0)
 		var was_cut: bool = c.cut
 		c.take_hit(e, rng)

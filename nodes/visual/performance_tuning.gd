@@ -19,7 +19,8 @@ const SMALL_SHADOW_M: float = 0.15
 const RANGE_PER_M: float = 470.0
 ## Obiektów świata większych niż to nie ograniczamy (pas, teren).
 const WORLD_RANGE_MAX_M: float = 60.0
-const WORLD_SCAN_S: float = 5.0
+## Pełny przegląd świata raz, po tylu sekundach; potem tylko dodane węzły.
+const WORLD_SCAN_S: float = 0.5
 
 var settings: VisualSettings
 var aircraft: AircraftNode
@@ -29,7 +30,8 @@ var _fps: Label
 var _fps_acc: float = 0.0
 var _fps_frames: int = 0
 var _fps_worst: float = 0.0
-var _world_scan: float = 0.0
+var _world_scan: float = WORLD_SCAN_S
+var _world_added: Array = []
 var _tuned_world: Dictionary = {}
 ## Ostatnio zastosowane: drobne detale rzucają cień.
 var _small_shadows: bool = false
@@ -108,7 +110,26 @@ static func _diag(g: GeometryInstance3D) -> float:
 func _tune_world() -> void:
 	if world_root == null:
 		return
-	for n: Node in world_root.find_children("*", "GeometryInstance3D", true, false):
+	_tune_list(world_root.find_children("*", "GeometryInstance3D", true, false))
+
+
+## Dodane do świata po starcie (lotnisko, obsługa): tylko te węzły zamiast
+## przeglądu całego świata co 5 s (szarpnięcie).
+func _on_node_added(n: Node) -> void:
+	if n is GeometryInstance3D and world_root != null and world_root.is_ancestor_of(n):
+		if _world_added.is_empty():
+			_tune_added.call_deferred()
+		_world_added.append(n)
+
+
+func _tune_added() -> void:
+	var list: Array = _world_added.filter(func(n: Variant) -> bool: return is_instance_valid(n) and (n as Node).is_inside_tree())
+	_world_added = []
+	_tune_list(list)
+
+
+func _tune_list(list: Array) -> void:
+	for n: Node in list:
 		var id: int = n.get_instance_id()
 		if _tuned_world.has(id):
 			continue
@@ -136,10 +157,11 @@ func _skip_world(n: Node) -> bool:
 
 
 func _process(dt: float) -> void:
-	_world_scan -= dt
-	if _world_scan <= 0.0:
-		_world_scan = WORLD_SCAN_S
-		_tune_world()
+	if _world_scan >= 0.0:
+		_world_scan -= dt
+		if _world_scan < 0.0:
+			_tune_world()
+			get_tree().node_added.connect(_on_node_added)
 	if not _fps_layer.visible:
 		return
 	_fps_acc += dt

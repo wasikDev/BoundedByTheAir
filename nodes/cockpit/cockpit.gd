@@ -233,9 +233,14 @@ func batch_static() -> int:
 		for part: Node3D in [r94.panel, r94.pedestal, r94.overhead, r94.floor_pedestal]:
 			if part != null:
 				exclude.append(part)
-		var r96: Node = get_node_or_null(^"R96Cockpit")
+		var r96: Node3D = get_node_or_null(^"R96Cockpit") as Node3D
 		if r96 != null:
 			exclude.append(r96)
+			# Złożony kokpit R96 (~950 osobnych siatek): łączy się osobno, bez
+			# nowych LOD-ów (podziałki tarcz), z wyjątkiem wskazówek i osi
+			# dźwigni. Materiały świecące zmienia się w miejscu (set_glow,
+			# lampka podwozia), więc paczki z nimi świecą tak samo.
+			StaticBatcher.merge(r96, r94.moving_nodes(), Callable(), false, false)
 	if model != null:
 		for y: Array in model.yokes:
 			exclude.append_array(y)

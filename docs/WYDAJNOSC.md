@@ -92,13 +92,41 @@ kierunku i klapek. Teraz odległość od przebiegu linki, podmuch tnie linkę
 tylko z bliska (15 cm), linka ma przekrój 1,2 cm zamiast 3 cm, a odłamek
 częściej ją strzępi niż przecina.
 
+## Fizyka, szarpnięcia i spadanie po serii (po #57)
+
+Pomiar CPU bez renderowania (`--headless`, scena testowa, 4 myśliwce):
+
+| | przed | po |
+|---|---|---|
+| krok fizyki | 2,7 ms × 120/s = 324 ms/s | 3,7 ms × 60/s = 222 ms/s |
+| pod ostrzałem | 3,5 ms × 120/s = 420 ms/s | ok. 5 ms × 60/s = 300 ms/s |
+| szarpnięcia | ok. 30 ms co 4 s i co 5 s | brak okresowych |
+
+- Fizyka silnika 60 Hz (`physics_ticks_per_second`), `max_physics_steps_per_frame = 4`.
+  Model lotu, systemy i komora bombowa robią w `AircraftNode._physics_process`
+  pod-kroki po 1/120 s (`FM_RATE_HZ`), myśliwce tak samo (`FighterFlight`):
+  wyniki jak wcześniej. Przy 120 Hz i 16 krokach słabsza klatka ciągnęła za sobą
+  więcej kroków fizyki (spirala). Ok. 1,2 ms kroku to przesuwanie ~3500 węzłów
+  grafiki samolotu, nie Jolt (sprawdzone bez kolizji wnętrza).
+- Kokpit R96 był w całości wyłączony z łączenia siatek (948 osobnych siatek);
+  teraz łączy się bez nowych LOD-ów, osobno zostają tylko wskazówki i osie
+  dźwigni (`CockpitR94.moving_nodes`): 275 siatek.
+- `CinematicLook` przeglądał całą scenę co 4 s, `PerformanceTuning` cały świat
+  co 5 s. Teraz pełny przegląd raz po starcie, potem tylko siatki dodane
+  (`node_added`).
+- Spadanie po krótkiej serii: myśliwce strzelały z celnością ~100% (ponad 100
+  trafień w jednym przejściu). Teraz rozrzut 4 mrad, błąd celowania pilota
+  rosnący z odległością i serie 0,5–1,3 s z przerwami. Jeden wybuch 20 mm tnie
+  najwyżej jedną (najbliższą) linkę; wcześniej przecinał naraz cztery linki
+  steru wysokości i kierunku, które biegną obok siebie w podłodze. Trafienie
+  zawiasu klinuje ster z prawdopodobieństwem, nie zawsze. Autopilot po
+  przecięciu linki steru wysokości leci trymerem (klapka ma osobne linki).
+  Sonda: 3 przebiegi po 95 s; samolot trzyma lot po pierwszym przejściu
+  (25–45 trafień), spada dopiero po 100+ trafieniach i kilku awariach naraz.
+
 ## Czego jeszcze nie ruszano
 
-- Skrypty i fizyka: ok. 12 ms na klatkę na CPU kontenera bez renderowania
-  (model lotu 120 Hz, `AircraftNode._process` z ok. 70 przyrządami,
-  dźwięk). Przy niskim kl/s fizyka robi do 8 kroków na klatkę, co jeszcze
-  obniża kl/s; po poprawkach renderowania powinno to zniknąć.
-- Figury załogi (10 × 46 powierzchni ze szkieletem) i wieżyczki (ruchome)
-  nie są łączone.
+- Figury załogi (10 × 46 powierzchni ze szkieletem) i wieżyczki (ruchome,
+  ~700 siatek) nie są łączone; każda przesuwa się z samolotem w każdym kroku.
 - Okluzja (zasłanianie przez grodzie) nie jest włączona: samolot się rusza,
   a ruchome okludery w Godot są drogie.

@@ -20,7 +20,7 @@ func _init(p_id: StringName, p_route: PackedVector3Array) -> void:
 func take_hit(energy_j: float, rng: RandomNumberGenerator) -> void:
 	# Pocisk (kilka kJ) zwykle przecina, ale bywa trafienie z boku (strzępi);
 	# odłamek HE (80–500 J) zwykle tylko strzępi.
-	if (energy_j > 600.0 and rng.randf() < 0.7) or rng.randf() < 0.15:
+	if (energy_j > 600.0 and rng.randf() < 0.7) or rng.randf() < 0.05:
 		cut = true
 		health = 0.0
 	else:

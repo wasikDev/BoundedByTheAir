@@ -100,6 +100,8 @@ const TEXTURE_SATURATION: float = 0.45
 var _fill_cool: OmniLight3D
 var _fill_warm: OmniLight3D
 var _grime_scan_s: float = 0.5
+## Siatki dodane od ostatniej klatki (do przejrzenia).
+var _added: Array = []
 var _t: float = 0.0
 ## Sprężyna głowy: przesunięcie [m] i prędkość, wygładzone przeciążenie.
 var _head: Vector3 = Vector3.ZERO
@@ -556,22 +558,48 @@ func _scan_grime() -> void:
 		for c: Node in n.get_children():
 			stack.append(c)
 		if n is MeshInstance3D:
-			var mi: MeshInstance3D = n
-			if mi.mesh == null or mi.transparency > 0.0 or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
-				continue
-			var own: bool = n == aircraft or aircraft.is_ancestor_of(n)
-			if own and _grime_on:
-				_grime_mesh(mi)
-			if not (_tone_on or _detail_on):
-				continue
-			if mi.material_override != null:
-				_visit_material(mi.material_override, own, String(mi.name))
-				continue
-			for i: int in mi.mesh.get_surface_count():
-				var m: Material = mi.get_surface_override_material(i)
-				if m == null:
-					m = mi.mesh.surface_get_material(i)
-				_visit_material(m, own, String(mi.name))
+			_scan_mesh(n as MeshInstance3D)
+
+
+func _scan_mesh(mi: MeshInstance3D) -> void:
+	if mi.mesh == null or mi.transparency > 0.0 or mi.cast_shadow == GeometryInstance3D.SHADOW_CASTING_SETTING_SHADOWS_ONLY:
+		return
+	var own: bool = mi == aircraft or aircraft.is_ancestor_of(mi)
+	if own and _grime_on:
+		_grime_mesh(mi)
+	if not (_tone_on or _detail_on):
+		return
+	if mi.material_override != null:
+		_visit_material(mi.material_override, own, String(mi.name))
+		return
+	for i: int in mi.mesh.get_surface_count():
+		var m: Material = mi.get_surface_override_material(i)
+		if m == null:
+			m = mi.mesh.surface_get_material(i)
+		_visit_material(m, own, String(mi.name))
+
+
+## Siatki dołączone po starcie (bomby, myśliwce, uszkodzenia): tylko one,
+## w następnej klatce. Pełny przegląd sceny co kilka sekund kosztował
+## dziesiątki ms (szarpnięcie co 4 s).
+func _scan_added() -> void:
+	var list: Array = _added
+	_added = []
+	if aircraft == null:
+		return
+	var fx_root: Node = aircraft.fx
+	for n: Variant in list:
+		if not is_instance_valid(n):
+			continue
+		var mi: MeshInstance3D = n
+		if not mi.is_inside_tree() or mi.is_queued_for_deletion():
+			continue
+		if fx_root != null and fx_root.is_ancestor_of(mi):
+			continue
+		var p: Node = mi.get_parent()
+		if p is GPUParticles3D or p is CPUParticles3D:
+			continue
+		_scan_mesh(mi)
 
 
 func _visit_material(m: Material, own: bool, names: String = "") -> void:
@@ -624,8 +652,10 @@ static func _grime_kind(m: Material) -> int:
 ## Części dołączane później (bomby, uszkodzenia, wymienione siatki): brud
 ## od razu po wejściu do drzewa, bez przeglądania całego samolotu.
 func _on_node_added(n: Node) -> void:
-	if _grime_on and n is MeshInstance3D and aircraft != null and aircraft.is_ancestor_of(n):
-		_grime_mesh.call_deferred(n)
+	if n is MeshInstance3D and (_grime_on or _tone_on or _detail_on):
+		if _added.is_empty():
+			_scan_added.call_deferred()
+		_added.append(n)
 
 
 func _on_blast(global_pos: Vector3, strength: float) -> void:
@@ -644,11 +674,12 @@ func _process(dt: float) -> void:
 		return
 	_t += dt
 	if _grime_on or _tone_on or _detail_on:
-		# Modele i części dołączane później (bomby, uszkodzenia) — co kilka sekund.
-		_grime_scan_s -= dt
-		if _grime_scan_s <= 0.0:
-			_grime_scan_s = 4.0
-			_scan_grime()
+		# Pełny przegląd raz po starcie (części przebudowane w pierwszych
+		# klatkach); później tylko siatki dodane (_on_node_added).
+		if _grime_scan_s > 0.0:
+			_grime_scan_s -= dt
+			if _grime_scan_s <= 0.0:
+				_scan_grime()
 	if not settings.cinematic:
 		return
 	var alt: float = aircraft.fm.state.altitude()

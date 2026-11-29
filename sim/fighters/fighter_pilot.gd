@@ -35,6 +35,14 @@ var head_on_break_range_m: float = 500.0
 ## Dopuszczalny błąd celowania przy strzale [rad] (~1,5°) i rozrzut pilota.
 var fire_cone_rad: float = 0.026
 var aim_error_m: float = 6.0
+## Drżenie celowania w trakcie strzelania [rad] (pilot, turbulencja,
+## odrzut): błądzący kierunek, który zmienia się w ok. 0,7 s.
+var aim_wander_rad: float = 0.006
+const AIM_WANDER_TAU_S: float = 0.7
+## Serie: długość i przerwa [s]. Pilot nie trzyma spustu przez cały
+## podlot (amunicja MG 151 na ok. 15 s ognia).
+var burst_s: Vector2 = Vector2(0.5, 1.3)
+var pause_s: Vector2 = Vector2(0.4, 1.1)
 ## Kierunek domu (ucieczka po uszkodzeniu), w świecie.
 var home_dir: Vector3 = Vector3(1.0, 0.0, 0.0)
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -46,6 +54,9 @@ var _aim_offset: Vector3 = Vector3.ZERO
 var _break_dir: Vector3 = Vector3.DOWN
 var _prev_range: float = INF
 var _prev_aim_dir: Vector3 = Vector3.ZERO
+var _wander: Vector2 = Vector2.ZERO
+var _burst_t: float = 0.0
+var _in_burst: bool = false
 
 
 func _init(p_flight: FighterFlight, seed: int = 1) -> void:
@@ -85,7 +96,14 @@ func step(dt: float, target_pos: Vector3, target_vel: Vector3, target_alive: boo
 				_aim_offset = Vector3(rng.randfn(0.0, aim_error_m), rng.randfn(0.0, aim_error_m), rng.randfn(0.0, aim_error_m))
 		State.ATTACK:
 			flight.throttle = 1.0 if attack != Attack.TAIL else _tail_throttle(to_t, target_vel)
-			var aim: Vector3 = aim_point(target_pos, target_vel) + _aim_offset
+			# Błądzący błąd celowania (proces Ornsteina-Uhlenbecka), w radianach
+			# prostopadle do linii celowania: im dalej, tym więcej metrów.
+			var a: float = clampf(dt / AIM_WANDER_TAU_S, 0.0, 1.0)
+			_wander += -_wander * a + Vector2(rng.randfn(0.0, 1.0), rng.randfn(0.0, 1.0)) * aim_wander_rad * sqrt(2.0 * a)
+			var los: Vector3 = to_t.normalized() if rng_m > 1.0 else Vector3.FORWARD
+			var px: Vector3 = los.cross(Vector3.UP).normalized() if absf(los.y) < 0.99 else Vector3.RIGHT
+			var py: Vector3 = px.cross(los).normalized()
+			var aim: Vector3 = aim_point(target_pos, target_vel) + _aim_offset + (px * _wander.x + py * _wander.y) * rng_m
 			var to_aim: Vector3 = aim - flight.position
 			# Pościg z wyprzedzeniem: blisko celu duże wzmocnienie + prędkość
 			# obrotu linii celowania (inaczej tor wlecze się za celem).
@@ -97,7 +115,16 @@ func step(dt: float, target_pos: Vector3, target_vel: Vector3, target_alive: boo
 			flight.cmd_accel += los_rate * flight.speed()
 			var err: float = flight.gun_line().angle_to(to_aim)
 			var fr: float = head_on_fire_range_m if attack == Attack.HEAD_ON else fire_range_m
-			trigger = rng_m < fr and err < fire_cone_rad * (1.0 + rng_m / 600.0)
+			var can_fire: bool = rng_m < fr and err < fire_cone_rad * (1.0 + rng_m / 600.0)
+			_burst_t -= dt
+			if not can_fire:
+				_in_burst = false
+				_burst_t = 0.0
+			elif _burst_t <= 0.0:
+				_in_burst = not _in_burst
+				var r: Vector2 = burst_s if _in_burst else pause_s
+				_burst_t = rng.randf_range(r.x, r.y)
+			trigger = can_fire and _in_burst
 			var closing: bool = rng_m < _prev_range
 			var passed: bool = not closing and rng_m < 400.0
 			var br: float = head_on_break_range_m if attack == Attack.HEAD_ON else break_range_m

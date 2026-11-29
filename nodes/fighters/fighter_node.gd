@@ -71,7 +71,8 @@ func _ready() -> void:
 			_:
 				gf.round_type = RoundBallistics.mg131()
 				gf.flash_scale = 1.3
-		gf.dispersion_rad = 0.0015
+		# Rozrzut uzbrojenia z drganiami płatowca (~4 mils, MG 131 i MG 151).
+		gf.dispersion_rad = 0.004
 		gf.rounds_left = int(g[3])
 		gf.owner_id = get_instance_id()
 		gf.carrier_velocity = func(_p: Vector3) -> Vector3: return flight.velocity
@@ -132,7 +133,9 @@ func _physics_process(dt: float) -> void:
 	damage.step(dt)
 	_apply_damage_state()
 	pilot.step(dt, tp, tv, has_target)
-	flight.step(dt)
+	var n: int = maxi(1, ceili(dt * 120.0 - 0.01))
+	for _i: int in n:
+		flight.step(dt / float(n))
 	for g: GunFx in guns:
 		g.trigger = pilot.trigger and not out_of_fight
 		# Lufy wzdłuż toru lotu (FighterFlight.gun_line), nie osi kadłuba.

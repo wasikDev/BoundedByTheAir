@@ -341,6 +341,21 @@ func lever(control_name: String) -> Array:
 	return []
 
 
+## Węzły modelu, które się ruszają (wskazówki, osie dźwigni R95): poza
+## łączeniem siatek (Cockpit.batch_static).
+func moving_nodes() -> Array:
+	var out: Array = []
+	for n: Array in _needles:
+		out.append(n[0])
+	if floor_pedestal != null:
+		for key: String in LEVERS:
+			for i: int in 4:
+				var pivot: Node = floor_pedestal.find_child(String((LEVERS[key] as Array)[0]) % (i + 1), true, false)
+				if pivot != null:
+					out.append(pivot)
+	return out
+
+
 ## Nazwy z kropką ("INSTR._Ruchomy") Godot zmienia przy imporcie; szukamy
 ## po nazwie z kropką zamienioną na podkreślnik.
 static func _find_safe(host: Node, n: String) -> Node:

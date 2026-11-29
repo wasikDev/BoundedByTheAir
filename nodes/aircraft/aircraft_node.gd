@@ -5,6 +5,9 @@ class_name AircraftNode
 extends Node3D
 
 signal stepped
+
+## Krok modelu lotu i systemów (pod-kroki w jednym kroku fizyki).
+const FM_RATE_HZ: float = 120.0
 ## Nawigator podał pilotowi nowy kurs (N4).
 signal nav_order_changed(order: Dictionary)
 
@@ -412,15 +415,21 @@ func _attach_gun_fx() -> void:
 func _physics_process(dt: float) -> void:
 	if sim_frozen:
 		return
-	if autopilot_engaged:
-		autopilot.update(fm, dt)
-	elif pilot_input != null:
-		fm.controls.copy_from(pilot_input)
 	_update_crew_masses()
 	_couple_stations()
-	if bomb_bay != null:
-		bomb_bay.step(dt)
-	fm.step(dt)
+	# Fizyka silnika chodzi 60 Hz (koszt Jolt, załogi i skryptów o połowę),
+	# a model lotu i systemy dalej krokiem 1/120 s: te same wyniki co przed
+	# zmianą, bez spirali klatek przy słabszym CPU.
+	var n: int = maxi(1, ceili(dt * FM_RATE_HZ - 0.01))
+	var h: float = dt / float(n)
+	for _i: int in n:
+		if autopilot_engaged:
+			autopilot.update(fm, h)
+		elif pilot_input != null:
+			fm.controls.copy_from(pilot_input)
+		if bomb_bay != null:
+			bomb_bay.step(h)
+		fm.step(h)
 	_dispatch_system_fx()
 	# Przesunięcie originu przed ustawieniem nowej pozycji: reset interpolacji
 	# zapisuje poprzednią (przesuniętą) pozycję, a nowa jest ustawiana zaraz

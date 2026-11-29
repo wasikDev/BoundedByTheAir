@@ -10,7 +10,7 @@ skrótem w repozytorium; przy rozbieżności aktualizujemy oba.
 | --- | --- | --- |
 | Silnik | Godot 4.7.2-stable (`.godot-version`), Forward+, Jolt | Wbudowany Jolt, wersja przypięta lokalnie i w CI |
 | Język | GDScript, pełne typowanie (`untyped_declaration` = błąd) | Jeden język; `core/` i `sim/` bez zależności od scen, gotowe do portu na C#/GDExtension |
-| Krok symulacji | 120 Hz (`physics_ticks_per_second`), wbudowana interpolacja fizyki | Substepping niezależny od FPS, `max_physics_steps_per_frame = 8` |
+| Krok symulacji | Model lotu 120 Hz (2 pod-kroki w kroku fizyki 60 Hz), wbudowana interpolacja fizyki | `max_physics_steps_per_frame = 4` (bez spirali klatek) |
 | Integrator | Własny (semi-implicit Euler, RK4 jako przełącznik); samolot nie jest `RigidBody3D` | Pełna kontrola sił, deterministyczne testy headless |
 | Duży świat | Floating origin + `DVec3` (64-bit) dla pozycji w świecie | Działa na standardowym silniku i szablonach eksportu |
 | Postacie | Osobna przestrzeń fizyki kadłuba + grawitacja efektywna z FDM | Stabilne chodzenie, przeciążenia jako pseudo-siły |

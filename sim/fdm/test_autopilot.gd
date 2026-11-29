@@ -17,6 +17,9 @@ var _pitch_i: float = 0.0
 var _speed_i: float = 0.0
 
 
+var _trim_i: float = 0.0
+
+
 func update(fm: FlightModel, dt: float) -> void:
 	var b: Basis = fm.state.basis()
 	var fwd: Vector3 = -b.z
@@ -39,6 +42,15 @@ func update(fm: FlightModel, dt: float) -> void:
 	_pitch_i = clampf(_pitch_i + n_err * dt * 0.6, -1.0, 1.0)
 	var q: float = fm.state.angular_velocity.x
 	fm.controls.elevator = clampf(_pitch_i + n_err * 0.25 - q * 0.8, -1.0, 1.0)
+	# Przecięta linka steru wysokości: ster pływa, ale klapka trymu (osobne
+	# linki) ustawia jego położenie swobodne - jak załoga B-17, autopilot
+	# leci wtedy trymerem (wcześniej samolot nurkował po jednej linii).
+	var ch: ControlChannel = fm.airframe.channel(&"elevator") if fm.airframe != null else null
+	if ch != null and (ch.run_pos.cut or ch.run_neg.cut):
+		_trim_i = clampf(_trim_i + (n_err * 0.5 - q * 0.6) * dt, -1.0, 1.0)
+		fm.controls.elevator_trim = _trim_i
+	else:
+		_trim_i = fm.controls.elevator_trim
 	var p: float = rad_to_deg(fm.state.angular_velocity.z)
 	fm.controls.aileron = clampf((bank_cmd - bank) * 0.04 + p * 0.03, -1.0, 1.0)
 	fm.controls.rudder = clampf(fm.beta_deg * 0.15 - rad_to_deg(fm.state.angular_velocity.y) * 0.0, -1.0, 1.0)
