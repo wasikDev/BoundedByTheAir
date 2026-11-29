@@ -106,3 +106,5 @@ Największe różnice, które były do poprawienia w kodzie:
 Koszt GPU: niebo nie zależy od czasu (mapa odbić liczona tylko przy zmianie słońca), chmury to jedna płaszczyzna z jednym szumem na piksel (dalej mniej oktaw), sondy odbić renderowane raz. Bez nowych przejść po geometrii.
 
 Czego nie da się zrobić kodem (nowe modele i tekstury z UV): `docs/ZLECENIE_KOKPIT.md`.
+
+Tablica podniesiona do kadłuba R87 (`CockpitModel.panel_lift`, 0,21 m): tablica R87 sięga 1,04 m, tablica modelu kokpitu 0,83 m, więc nad nią było widać grodź pod wiatrochronem. Podnoszone są siatki tablicy i osłony, tarcze, przełączniki, ramki i środkowa płyta (płynnie na brzegach); pulpit, wolanty, pedały, fotele i panel sufitowy zostają. Porównanie: `docs/screens/kokpit-ref/p2_tablica_podniesiona.jpg`.

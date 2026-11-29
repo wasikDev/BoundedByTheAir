@@ -55,6 +55,12 @@ const PEDAL_TRAVEL_M: float = 0.07
 func build(p_data: CockpitData, interior: InteriorData = null) -> void:
 	data = p_data
 	name = "Cockpit"
+	var in_fuselage_model: bool = interior != null and interior.fuselage_model_path != "" \
+			and data.model_path != "" and ResourceLoader.exists(data.model_path)
+	if in_fuselage_model:
+		# Tablica podniesiona do kadłuba R87 (CockpitModel.panel_lift): tarcze,
+		# przełączniki i ramki razem z nią. Na kopii danych (zasób jest wspólny).
+		data = _lifted_data(p_data)
 	if data.model_path != "" and ResourceLoader.exists(data.model_path):
 		# Model użytkownika: kabina, tablica, pulpit i wolanty z modelu,
 		# szyby i dach domyka CockpitClosure; ruchome części z modelu.
@@ -86,6 +92,20 @@ func build(p_data: CockpitData, interior: InteriorData = null) -> void:
 		_needles.append(_build_instrument(inst))
 	for c: CockpitControlData in data.controls:
 		_control_nodes.append(_build_control(c))
+
+
+static func _lifted_data(src: CockpitData) -> CockpitData:
+	var d: CockpitData = src.duplicate(true) as CockpitData
+	for inst: InstrumentData in d.instruments:
+		inst.position.y += CockpitModel.panel_lift(inst.position)
+	for c: CockpitControlData in d.controls:
+		c.position.y += CockpitModel.panel_lift(c.position)
+	for f: int in d.frames.size():
+		var fr: Vector4 = d.frames[f]
+		fr.y += CockpitModel.panel_lift(Vector3(fr.x, fr.y, d.panel_center.z))
+		d.frames[f] = fr
+	d.panel_center.y += CockpitModel.panel_lift(d.panel_center)
+	return d
 
 
 ## Pulpit B-17F między pilotami: wyższy stopień (przepustnice) przy tablicy,

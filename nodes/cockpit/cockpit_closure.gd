@@ -22,7 +22,11 @@ const COWL: Array[Vector3] = [Vector3(0.0, 1.66, -1.56), Vector3(1.34, 1.62, -1.
 const OLIVE: Color = Color(0.16, 0.19, 0.175)
 
 
+static var _lift_on: bool = false
+
+
 static func build(parent: Node3D, interior: InteriorData, equipment_only: bool = false) -> Node3D:
+	_lift_on = equipment_only
 	var root: Node3D = Node3D.new()
 	root.name = "Closure"
 	parent.add_child(root)
@@ -278,14 +282,14 @@ static func _center_panel(root: Node3D) -> void:
 	var y0: float = 1.17
 	var y1: float = 1.52
 	var plate: SurfaceTool = _begin()
-	_quad(plate, _a(Vector3(x0, y0, z)), _a(Vector3(x1, y0, z)), _a(Vector3(x1, y1, z)), _a(Vector3(x0, y1, z)))
+	_quad(plate, _al(Vector3(x0, y0, z)), _al(Vector3(x1, y0, z)), _al(Vector3(x1, y1, z)), _al(Vector3(x0, y1, z)))
 	_commit(root, plate, _paint(Color(0.045, 0.045, 0.042), 0.6), "CenterPlate")
 	# Obramowanie płyty i poziomy podział między rzędami tarcz.
 	var trim: SurfaceTool = _begin()
 	var t: float = 0.008
 	for e: Array in [[x0, y0, x1, y0 + t], [x0, y1 - t, x1, y1], [x0, y0, x0 + t, y1], [x1 - t, y0, x1, y1], [x0, 1.318, x1, 1.318 + t * 0.6]]:
-		_quad(trim, _a(Vector3(e[0], e[1], z + 0.004)), _a(Vector3(e[2], e[1], z + 0.004)),
-				_a(Vector3(e[2], e[3], z + 0.004)), _a(Vector3(e[0], e[3], z + 0.004)))
+		_quad(trim, _al(Vector3(e[0], e[1], z + 0.004)), _al(Vector3(e[2], e[1], z + 0.004)),
+				_al(Vector3(e[2], e[3], z + 0.004)), _al(Vector3(e[0], e[3], z + 0.004)))
 	_commit(root, trim, _paint(Color(0.18, 0.18, 0.17), 0.4, 0.6), "CenterTrim")
 	var screw: StandardMaterial3D = _paint(Color(0.3, 0.3, 0.28), 0.4, 0.7)
 	for p: Vector2 in [Vector2(x0 + 0.016, y0 + 0.016), Vector2(x1 - 0.016, y0 + 0.016), Vector2(x0 + 0.016, y1 - 0.016),
@@ -299,12 +303,12 @@ static func _center_panel(root: Node3D) -> void:
 		cm.radial_segments = 8
 		s.mesh = cm
 		s.material_override = screw
-		s.position = _a(Vector3(p.x, p.y, z + 0.004))
+		s.position = _al(Vector3(p.x, p.y, z + 0.004))
 		s.rotation.x = PI * 0.5
 		root.add_child(s)
 	# Tabliczki: kremowy napis na czarnej blaszce.
 	for pl: Array in [["RADIO COMPASS", Vector2(0.0, 1.497), 0.16]]:
-		_placard(root, pl[0], _a(Vector3(pl[1].x, pl[1].y, z + 0.005)), pl[2] * CockpitModel.SCALE)
+		_placard(root, pl[0], _al(Vector3(pl[1].x, pl[1].y, z + 0.005)), pl[2] * CockpitModel.SCALE)
 
 
 static func _placard(root: Node3D, text: String, pos: Vector3, width: float) -> void:
@@ -372,6 +376,12 @@ static func _lift(interior: InteriorData, z: float, a: float, cap: float) -> Vec
 
 static func _a(p: Vector3) -> Vector3:
 	return CockpitModel.to_aircraft(p)
+
+
+## Jak _a, z podniesieniem tablicy do kadłuba R87 (CockpitModel.panel_lift).
+static func _al(p: Vector3) -> Vector3:
+	var q: Vector3 = CockpitModel.to_aircraft(p)
+	return q + Vector3(0.0, CockpitModel.panel_lift(q) if _lift_on else 0.0, 0.0)
 
 
 static func _m(p: Vector3, sx: float) -> Vector3:

@@ -632,7 +632,7 @@ func _build_electric_lights(visual: Node3D) -> void:
 		_panel_light.omni_range = 1.6
 		_panel_light.light_energy = 0.0
 		_panel_light.shadow_enabled = false
-		var pc: Vector3 = aircraft_data.cockpit.panel_center
+		var pc: Vector3 = cockpit.data.panel_center if cockpit != null else aircraft_data.cockpit.panel_center
 		_panel_light.position = pc + Vector3(0.0, 0.35, 0.45)
 		_interior_visual.add_child(_panel_light)
 	if aircraft_data.engines.size() >= 4:

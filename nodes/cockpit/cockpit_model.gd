@@ -86,6 +86,45 @@ const PEDAL_PARTS: PackedStringArray = ["Rudder_Pedals", "Rudder_Pedal_Grip_Ribs
 ## Środki pedałów w x (model): pilot (-0.97 lewy, -0.63 prawy), drugi pilot.
 const PEDAL_X: Array[float] = [-0.97, -0.63, 0.63, 0.97]
 
+## Tablica przyrządów podniesiona do kadłuba R87 (2026-11-29): w R87 tablica
+## (R58) sięga 1.04 m, a tablica modelu kończyła się na 0.83 m, więc nad nią
+## było widać ok. 20 cm grodzi R54 pod wiatrochronem, a tablica wyglądała na
+## „rozjechaną” względem kabiny. Podnoszona jest tylko tablica z osłoną,
+## tarczami, przełącznikami i opisami (układ samolotu, płynnie na brzegach);
+## pulpit, wolanty, pedały, fotele i panel sufitowy zostają.
+const PANEL_LIFT_M: float = 0.21
+## Części, których podniesienie nie dotyczy (stoją na podłodze albo w suficie).
+const NO_LIFT_PREFIXES: PackedStringArray = ["Seat_", "Overhead_", "Rudder_Pedal", "Pilot_Yoke", "Copilot_Yoke"]
+
+
+## Podniesienie [m] punktu (układ samolotu): pełne na płaszczyźnie tablicy,
+## zero przy podłodze, w kabinie za tablicą i przy burtach.
+static func panel_lift(p: Vector3) -> float:
+	var w: float = smoothstep(0.12, 0.26, p.y) * (1.0 - smoothstep(1.12, 1.22, p.y))
+	w *= smoothstep(-3.62, -3.56, p.z) * (1.0 - smoothstep(-3.36, -3.30, p.z))
+	w *= 1.0 - smoothstep(0.90, 0.98, absf(p.x))
+	return PANEL_LIFT_M * w
+
+
+## Kopia siatki z wierzchołkami podniesionymi wg panel_lift (położenie siatki
+## w modelu `pos`, jednostki modelu); null, gdy nic się nie zmienia.
+static func _lift_mesh(mesh: Mesh, pos: Vector3) -> ArrayMesh:
+	var out: ArrayMesh = ArrayMesh.new()
+	var moved: bool = false
+	for si: int in mesh.get_surface_count():
+		var arrays: Array = mesh.surface_get_arrays(si)
+		var verts: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+		for k: int in verts.size():
+			var dy: float = panel_lift(to_aircraft(verts[k] + pos))
+			if dy > 0.0005:
+				verts[k].y += dy / SCALE
+				moved = true
+		arrays[Mesh.ARRAY_VERTEX] = verts
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arrays)
+		out.surface_set_material(si, mesh.surface_get_material(si))
+	return out if moved else null
+
+
 const COLORS: Dictionary = {
 	# Kabina pilotów B-17F: Dull Dark Green (ciemna, szarozielona z nutą
 	# błękitu), nie oliwkowy khaki; ramy jeszcze ciemniejsze.
@@ -161,6 +200,11 @@ func build(parent: Node3D, in_fuselage: bool = false) -> void:
 				mi.position.y -= OVERHEAD_DROP_M / SCALE
 			elif part in OVERHEAD_SHARED_PARTS and mi.get_aabb().end.y > OVERHEAD_MIN_Y:
 				mi.mesh = _drop_above(mi.mesh, OVERHEAD_MIN_Y, OVERHEAD_DROP_M / SCALE)
+		if in_fuselage and not _starts_with_any(part, NO_LIFT_PREFIXES) and not _starts_with_any(part, PEDESTAL_PREFIXES) \
+				and not part in PEDAL_PARTS:
+			var lifted: ArrayMesh = _lift_mesh(mi.mesh, mi.position)
+			if lifted != null:
+				mi.mesh = lifted
 		if part in YOKE_PARTS:
 			yoke_meshes.append(mi)
 		elif part in PEDAL_PARTS:
