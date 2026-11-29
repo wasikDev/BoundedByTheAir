@@ -108,3 +108,17 @@ Koszt GPU: niebo nie zależy od czasu (mapa odbić liczona tylko przy zmianie s�
 Czego nie da się zrobić kodem (nowe modele i tekstury z UV): `docs/ZLECENIE_KOKPIT.md`.
 
 Tablica podniesiona do kadłuba R87 (`CockpitModel.panel_lift`, 0,21 m): tablica R87 sięga 1,04 m, tablica modelu kokpitu 0,83 m, więc nad nią było widać grodź pod wiatrochronem. Podnoszone są siatki tablicy i osłony, tarcze, przełączniki, ramki i środkowa płyta (płynnie na brzegach); pulpit, wolanty, pedały, fotele i panel sufitowy zostają. Porównanie: `docs/screens/kokpit-ref/p2_tablica_podniesiona.jpg`.
+
+## Panele R94: tablica, pulpit, sufit (2026-11-29)
+
+Modele użytkownika `assets/models/b17g/cockpit/r94/` (opis autora `Dla_Claude.md`, rozmieszczenie `layout.json`), wstawiane przez `nodes/cockpit/cockpit_r94.gd`, gdy kokpit stoi w kadłubie użytkownika.
+
+- **Tablica** (1,74 × 0,565 m) stoi w miejscu lica tablicy modelu kokpitu, górą na 1,04 m (tablica R87). Z modelu kokpitu znikają płyta tablicy, jej tarcze, nakładki i przełączniki (`CockpitModel.R94_PANEL_PARTS`, trójkąty wspólnych siatek w `R94_CLEAR`) i środkowa płyta `CockpitClosure`; osłona tablicy zostaje.
+- **Wskazówki** `<TARCZA>_Wskazowka_<n>` obraca `CockpitR94.update` według odczytów FlightInstruments i skal odczytanych z nadruku (`CAL`): prędkość i wznoszenie nieliniowo, wysokościomierz 1000 / 10 000 ft na obrót, podwójne tarcze silnikowe (lewa wskazówka = silnik 1 albo 3). Przepływ paliwa (FLOW) stoi, bo symulacja go nie liczy.
+- **Horyzont i żyrokompas** nie mają w R94 ruchomych części: w tarczach ATT i GYRO stoją działające przyrządy z kompletu.
+- **Przełączniki R94** są uchwytami elementów kokpitu: chorągiewkowanie (FEATHER), rozruch (START), na pulpicie zawory paliwa (FUEL), pompy (BOOST), klapy osłon (COWL) i oświetlenie tablicy (PANEL). Pozostałe przełączniki ze starej tablicy (iskrowniki, akumulatory, chłodnice, rozcieńczanie oleju, podwozie, klapy, hamulec postojowy...) są na dwóch listwach pod tablicą, po obu stronach pulpitu.
+- **Pulpit** na lewym boku kwadrantu przepustnic (przed kwadrantem turbo był z fotela zasłonięty), licem do pilota, pochylony o 30°. Podkładka pomocy pilota przeszła na lewą stronę fotela.
+- **Panel radiowy** pod podsufitką przed głowami pilotów, licem w dół (pokrętła na razie bez działania).
+- Szkło tarcz R94 zastąpione ciemnym szkłem kokpitu, płyty z nadrukiem przyciemnione (×0,5), farba fluorescencyjna (mapa emisji) świeci mocniej przy lampach UV tablicy, zielona kontrolka podwozia świeci przy wypuszczonym podwoziu.
+
+Zrzuty z bliska: `capture_look.gd -- r94` (q1–q4).

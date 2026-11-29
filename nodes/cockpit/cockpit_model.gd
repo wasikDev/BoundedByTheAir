@@ -86,6 +86,22 @@ const PEDAL_PARTS: PackedStringArray = ["Rudder_Pedals", "Rudder_Pedal_Grip_Ribs
 ## Środki pedałów w x (model): pilot (-0.97 lewy, -0.63 prawy), drugi pilot.
 const PEDAL_X: Array[float] = [-0.97, -0.63, 0.63, 0.97]
 
+## Lico tablicy z tarczami i przełącznikami zastępuje tablica R94 (CockpitR94):
+## te części znikają w całości, a wspólne siatki (obręcze, szkła, tabliczki,
+## opisy) tracą trójkąty leżące na płaszczyźnie tablicy (R94_CLEAR, układ
+## samolotu przed podniesieniem). Osłona tablicy i jej skórzana krawędź zostają.
+const R94_PANEL_PARTS: PackedStringArray = ["Main_Instruments_Panel", "Engine_Gauge_Black_Panel",
+		"Engine_Gauge_Group_Trim", "Instrument_Mounting_Squares", "Instrument_Screw_Slots", "Panel_Chrome_Trim",
+		"Panel_Fine_Scratches", "Panel_Micro_Fasteners", "Panel_Plate_Screws", "Panel_Seams",
+		"Aircraft_System_Control_Panel", "Annunciator_Grommets", "Red_Annunciator_Lamps", "Switch_Panels",
+		"System_Toggle_Holders", "System_Toggle_Shafts", "Side_Indicator_Boxes", "Gear_Control_Backing",
+		"Gear_Control_Handle", "Engine_Secondary_Controls"]
+const R94_SHARED_PARTS: PackedStringArray = ["Instrument_Glass_and_Dials", "Instruments_Rims", "Instruments_Fasteners",
+		"Placards", "Detailed_Panel_Lettering"]
+## Lewy policzek kwadrantu przepustnic zastępuje pulpit R94.
+const R94_LEFT_CHEEK_PARTS: PackedStringArray = ["Quadrant_Cheek_Plates", "Quadrant_Cheek_Fasteners"]
+const R94_CLEAR: AABB = AABB(Vector3(-0.9, 0.24, -3.50), Vector3(1.8, 0.62, 0.17))
+
 ## Tablica przyrządów podniesiona do kadłuba R87 (2026-11-29): w R87 tablica
 ## (R58) sięga 1.04 m, a tablica modelu kończyła się na 0.83 m, więc nad nią
 ## było widać ok. 20 cm grodzi R54 pod wiatrochronem, a tablica wyglądała na
@@ -156,7 +172,8 @@ static func available() -> bool:
 
 
 ## `in_fuselage`: kokpit w kadłubie użytkownika (bez konstrukcji kabiny modelu).
-func build(parent: Node3D, in_fuselage: bool = false) -> void:
+## `r94`: lico tablicy zastępują panele R94 (CockpitR94).
+func build(parent: Node3D, in_fuselage: bool = false, r94: bool = false) -> void:
 	var scene: Node3D = (load(MODEL_PATH) as PackedScene).instantiate() as Node3D
 	scene.name = "CockpitModel"
 	scene.transform = Transform3D(Basis.from_scale(Vector3.ONE * SCALE), OFFSET)
@@ -172,9 +189,15 @@ func build(parent: Node3D, in_fuselage: bool = false) -> void:
 		var parts: PackedStringArray = String(mi.name).split("__")
 		var part: String = parts[0]
 		var mat: String = parts[1] if parts.size() > 1 else ""
-		if part in HIDDEN_PARTS or mat == "worn" or (in_fuselage and part in SHELL_PARTS):
+		if part in HIDDEN_PARTS or mat == "worn" or (in_fuselage and part in SHELL_PARTS) \
+				or (r94 and part in R94_PANEL_PARTS):
 			mi.queue_free()
 			continue
+		if r94 and part in R94_LEFT_CHEEK_PARTS:
+			mi.mesh = filter_mesh(mi, func(c: Vector3) -> bool: return c.x > 0.0)
+		if r94 and part in R94_SHARED_PARTS:
+			var at: Vector3 = mi.position
+			mi.mesh = filter_mesh(mi, func(c: Vector3) -> bool: return not R94_CLEAR.has_point(to_aircraft(c + at)))
 		# Środek tablicy oczyszczony pod płytę CockpitClosure._center_panel.
 		var clear: AABB = CENTER_LETTERING if part.begins_with("Detailed_Panel_Lettering") or part == "Placards" else CENTER_CLEAR
 		if mi.get_aabb().intersects(clear):

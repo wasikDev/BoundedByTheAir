@@ -25,14 +25,16 @@ const OLIVE: Color = Color(0.16, 0.19, 0.175)
 static var _lift_on: bool = false
 
 
-static func build(parent: Node3D, interior: InteriorData, equipment_only: bool = false) -> Node3D:
+## `r94`: środek tablicy ma tablica R94 (bez płyty _center_panel).
+static func build(parent: Node3D, interior: InteriorData, equipment_only: bool = false, r94: bool = false) -> Node3D:
 	_lift_on = equipment_only
 	var root: Node3D = Node3D.new()
 	root.name = "Closure"
 	parent.add_child(root)
 	if equipment_only:
 		# Kabina z kadłuba (FuselageModel): tylko panele i opisy.
-		_center_panel(root)
+		if not r94:
+			_center_panel(root)
 		_pedestal(root)
 		_side_panels(root)
 		return root

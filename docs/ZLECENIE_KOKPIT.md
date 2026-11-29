@@ -23,6 +23,13 @@ Cel wizualny: zrzuty referencyjne użytkownika z 2026-11-28/29 (widok lewego pil
 8. **Tył kabiny**: stanowisko mechanika i spód wieżyczki górnej (pierścień, obecny ząbkowany pierścień jest za duży i widać go z fotela pilota jako „zęby” w suficie), skrzynie amunicji (napis USE M2 LINKS), żółte butle tlenowe, skrzynki bezpieczników, przewody.
 9. **Postacie załogi z teksturami**: kurtki skórzane B-3, hełmofony, gogle, maski tlenowe, z UV (dziś jednolite kolory, z bliska wyglądają jak beżowe bryły).
 
+## Stan (2026-11-29, R94)
+
+- Punkty 2, 3 i 4 dostarczone jako panele R94 (tablica, panel radiowy w suficie, pulpit) i wstawione w grze (`docs/WYGLAD.md`, „Panele R94”).
+- Do dorobienia w tablicy R94: ruchome części sztucznego horyzontu (karta z horyzontem, osobny węzeł z osią) i żyrokompasu (bęben kursu); dziś w tych tarczach stoją przyrządy z kompletu.
+- Na tablicy R94 brak miejsca dla przełączników iskrowników, akumulatorów, chłodnic, rozcieńczania oleju, podwozia, klap, hamulca postojowego i blokady kółka ogonowego. Stoją na listwach pod tablicą. Jeśli mają być na tablicy, potrzebne gniazda `_Ruchomy` jak przy START.
+- Osłona przeciwodblaskowa nad tablicą w kadłubie R87 (`R54_Oslona_Matowa`) ma kształt namiotu ze szczytem pod środkowym słupkiem. W B-17F jest niska i prawie płaska, z gumową krawędzią.
+
 ## Do potwierdzenia przez użytkownika
 
-- Kolorowe ramki wokół grup przyrządów silnikowych na zrzutach (białe, czerwona, żółtozielona): nie mam pewności, że były w B-17F. Jeśli mają być, można je dodać w kodzie jako paski farby.
+- Kolorowe ramki wokół grup przyrządów silnikowych: są w tablicy R94 (białe, czerwona, żółta), sprawa zamknięta.

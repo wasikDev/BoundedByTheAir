@@ -86,6 +86,22 @@ func _initialize() -> void:
 				_sit(&"pilot", 1.45, -0.5)],
 		]
 		args.remove_at(args.find("pilot"))
+	if args.has("r94"):
+		# Panele R94 z bliska: tablica, pulpit, sufit (fotel pilota, wąskie pole).
+		_shots = [
+			[150, "q1_tablica_lewa", func() -> void:
+				(_scene.get("overlay") as Label).visible = false
+				_player().camera.fov = 42.0
+				_player()._base_fov = 42.0
+				_sit(&"pilot", -0.05, -0.3)],
+			[190, "q2_tablica_prawa", func() -> void:
+				_sit(&"pilot", -0.42, -0.3)],
+			[230, "q3_pulpit", func() -> void:
+				_sit(&"pilot", -0.45, -0.75)],
+			[270, "q4_sufit", func() -> void:
+				_sit(&"pilot", -0.4, 0.95)],
+		]
+		args.remove_at(args.find("r94"))
 	var keep: Array = []
 	var t: int = 120
 	var names: Array = []
