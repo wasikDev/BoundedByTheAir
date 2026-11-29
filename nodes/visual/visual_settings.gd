@@ -34,6 +34,7 @@ const FIELDS: Array = [
 	["small_shadows", "Wydajność: cienie drobnych detali", "bool"],
 	["render_scale", "Wydajność: rozdzielczość 3D (FSR)", 1.0],
 	["fps_counter", "Licznik klatek", "bool"],
+	["volume", "Głośność gry", 1.0],
 ]
 
 var cinematic: bool = true
@@ -62,6 +63,8 @@ var mesh_lod: bool = true
 var small_shadows: bool = false
 var render_scale: float = 1.0
 var fps_counter: bool = false
+## Głośność całej gry (magistrala Master); 1 = pełna, jak przed zmianą.
+var volume: float = 0.5
 
 static var _current: VisualSettings
 

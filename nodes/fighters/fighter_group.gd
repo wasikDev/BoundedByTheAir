@@ -33,7 +33,8 @@ static func create(p_target: AircraftNode, seed: int = 1) -> FighterGroup:
 
 
 ## Nowy atak `count` myśliwców; połowa od czoła, reszta od ogona i z boku.
-func launch(count: int) -> Array[FighterNode]:
+## `data` = wszystkie tego typu (null: mieszany rój, co drugi Fw 190).
+func launch(count: int, data: FighterData = null) -> Array[FighterNode]:
 	var out: Array[FighterNode] = []
 	var tv: Vector3 = target.fm.state.velocity
 	var fwd: Vector3 = Vector3(tv.x, 0.0, tv.z)
@@ -60,7 +61,9 @@ func launch(count: int) -> Array[FighterNode]:
 				pos = target.position + fwd * 900.0 + right * side * 2200.0 + Vector3.UP * 500.0
 				vel = -right * side * 150.0
 		# Mieszany rój: co drugi to Fw 190 A-6 (ten sam pilot AI i uszkodzenia).
-		var fd: FighterData = FighterData.fw190a6() if i % 2 == 1 else FighterData.bf109g6()
+		var fd: FighterData = data
+		if fd == null:
+			fd = FighterData.fw190a6() if i % 2 == 1 else FighterData.bf109g6()
 		var f: FighterNode = FighterNode.spawn(target.get_parent() as Node3D, target, pos, vel, _next_seed, fd)
 		_next_seed += 1
 		f.pilot.side = side

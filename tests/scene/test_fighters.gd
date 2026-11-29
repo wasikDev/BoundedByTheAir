@@ -34,6 +34,32 @@ func test_launch_spawns_fighters_with_guns_and_model() -> void:
 	assert_int(fw.model.prop_hub.get_child_count()).is_greater(0)
 
 
+func test_key_6_launches_single_fw190() -> void:
+	var r: Array = await _scene()
+	var runner: GdUnitSceneRunner = r[0]
+	var scene: Node = r[1]
+	runner.simulate_key_pressed(KEY_6)
+	await runner.simulate_frames(2)
+	var groups: Array = scene.get("fighter_groups")
+	assert_int(groups.size()).is_equal(1)
+	var g: FighterGroup = groups[0]
+	assert_int(g.alive()).is_equal(1)
+	assert_str(String(g.fighters[0].data.type_id)).is_equal("fw190a6")
+
+
+func test_prop_discs_blur_running_engines() -> void:
+	var r: Array = await _scene()
+	var a: AircraftNode = (r[1] as Node).get("aircraft")
+	await (r[0] as GdUnitSceneRunner).simulate_frames(5)
+	assert_int(a.prop_discs.size()).is_equal(4)
+	for d: PropDisc in a.prop_discs:
+		assert_object(d).is_not_null()
+		assert_bool(d.visible).is_true()
+	# Silnik stoi: ostre łopaty, bez tarczy.
+	a.prop_discs[0].update_rpm(0.0)
+	assert_bool(a.prop_discs[0].visible).is_false()
+
+
 func test_bomber_rounds_hit_fighter_zones() -> void:
 	var r: Array = await _scene()
 	var scene: Node = r[1]
