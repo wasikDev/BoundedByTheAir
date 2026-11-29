@@ -421,7 +421,8 @@ AN 01-20EG-1); brak oświetlenia nocnego i przyrządów nawigatora.
   turbulencja z długościami skali Drydena (MIL-F-8785C) i gradientem między
   skrzydłami.
 - **Floating origin** (`nodes/world/world_origin.gd`): origin przeskakuje co
-  2 km za samolotem graczy; tor lotu jest identyczny z przesunięciami i bez.
+  500 m za samolotem graczy (dokładność float32 ok. 0,06 mm, kamera nie drży
+  względem kabiny), płynnie dzięki interpolacji fizyki; tor lotu jest identyczny z przesunięciami i bez.
 - **Załoga w kadłubie** (`nodes/crew/`, `sim/crew/`): osobna przestrzeń
   fizyki wnętrza, grawitacja efektywna z FDM (z członami od obrotu
   i przyspieszenia kątowego). Potknięcia, upadki, rzucanie przy ujemnym g,

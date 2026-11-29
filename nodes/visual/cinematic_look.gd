@@ -43,10 +43,16 @@ const FOG_COLOR_HIGH: Color = Color(0.40, 0.45, 0.50)
 ## światło dzienne wpada oknami (słońce z cieniami).
 const AMBIENT_OUTSIDE: float = 1.0
 const AMBIENT_INSIDE: float = 0.4
-## Drgania od silników [rad] przy pełnym gazie (bardzo małe: tablica 0,5 m od
-## oka nie może skakać o piksele) i od turbulencji na jednostkę Δn [rad/g].
-const ENGINE_SHAKE_RAD: float = 0.00045
+## Wstrząsy od turbulencji na jednostkę Δn [rad/g]. Stałych drgań od
+## silników nie ma: przy kilkunastu kl./s szum kilku Hz był próbkowany
+## rzadziej niż się zmieniał i obraz skakał co klatkę (trzęsienie).
 const BUFFET_RAD_PER_G: float = 0.006
+## Turbulencja poniżej tego Δn [g] nie rusza kamerą (szum modelu lotu,
+## lekkie bujanie autopilota).
+const BUFFET_DEADBAND_G: float = 0.04
+## Krok całkowania sprężyn głowy i wstrząsu [s]: przy niskim fps dzielony
+## na kilka kroków, żeby sprężyna nie rozkołysała się od dużego dt.
+const SPRING_STEP_S: float = 1.0 / 120.0
 ## Bezwładność głowy: przesunięcie oka na 1 g ponad / poniżej 1 g [m].
 const HEAD_DROP_M_PER_G: float = 0.018
 const HEAD_MAX_M: float = 0.05
@@ -90,7 +96,6 @@ const TEXTURE_SATURATION: float = 0.45
 var _fill_cool: OmniLight3D
 var _fill_warm: OmniLight3D
 var _grime_scan_s: float = 0.5
-var _noise: FastNoiseLite
 var _t: float = 0.0
 ## Sprężyna głowy: przesunięcie [m] i prędkość, wygładzone przeciążenie.
 var _head: Vector3 = Vector3.ZERO
@@ -126,10 +131,6 @@ func _init() -> void:
 func _ready() -> void:
 	settings = VisualSettings.current()
 	settings.changed_setting.connect(_apply_settings)
-	_noise = FastNoiseLite.new()
-	_noise.noise_type = FastNoiseLite.TYPE_SIMPLEX_SMOOTH
-	_noise.frequency = 1.0
-	_noise.seed = 1944
 	_find_environment()
 	_build_post()
 	_grime_mat = _make_grime(false)
@@ -651,47 +652,47 @@ func _update_environment(alt: float, exterior: bool, dt: float) -> void:
 	_env.ambient_light_sky_contribution = lerpf(1.0, 0.8, _inside)
 
 
-## Drgania i bezwładność głowy nałożone na kamerę ustawioną przez kontroler.
+## Wstrząsy i bezwładność głowy nałożone na kamerę ustawioną przez kontroler.
+## Wszystko jest gładkie w czasie (sprężyny z tłumieniem, bez szumu na
+## klatkę), więc przy niskim i nierównym fps nie ma skoków obrazu.
 func _camera_motion(dt: float) -> void:
 	var fm: FlightModel = aircraft.fm
 	var shake_k: float = settings.camera_shake
 	var head_k: float = settings.head_inertia
 	var rot: Vector3 = Vector3.ZERO
-	# Silniki: szum o kilku Hz, siła wg gazu i obrotów.
-	var power: float = 0.0
-	for e: Powerplant in fm.engines:
-		if e.running:
-			power += 0.25 * clampf(e.rpm / 2500.0, 0.0, 1.2)
-	var thr: float = fm.controls.throttle(0)
-	var eng: float = ENGINE_SHAKE_RAD * power * (0.4 + 0.6 * thr) * shake_k
-	rot.x += _noise.get_noise_2d(_t * 9.0, 0.0) * eng
-	rot.y += _noise.get_noise_2d(_t * 9.0, 50.0) * eng
-	rot.z += _noise.get_noise_2d(_t * 6.0, 100.0) * eng * 0.5
 	# Turbulencja i manewry: szybkie zmiany przeciążenia trzęsą głową.
 	var n: Vector3 = fm.load_factor_body()
 	if not n.is_finite():
 		n = Vector3(0.0, 1.0, 0.0)
 	_n_slow = _n_slow.lerp(n, 1.0 - exp(-2.5 * dt))
 	var dn: Vector3 = (n - _n_slow).clamp(Vector3(-3, -3, -3), Vector3(3, 3, 3))
-	_buffet = _buffet.lerp(dn, 1.0 - exp(-18.0 * dt))
+	dn = Vector3(_deadband(dn.x), _deadband(dn.y), _deadband(dn.z))
+	_buffet = _buffet.lerp(dn, 1.0 - exp(-8.0 * dt))
 	rot.x += _buffet.y * BUFFET_RAD_PER_G * shake_k
 	rot.z += _buffet.x * BUFFET_RAD_PER_G * 0.7 * shake_k
 	# Głowa na sprężynie: przy 2 g opada, przy 0,5 g unosi się (ciało w kadłubie).
 	var target: Vector3 = Vector3(-n.x, -(n.y - 1.0), n.z * 0.5) * HEAD_DROP_M_PER_G * head_k
 	target = target.limit_length(HEAD_MAX_M)
-	var acc: Vector3 = (target - _head) * 90.0 - _head_v * 13.0
-	_head_v += acc * dt
-	_head += _head_v * dt
+	var steps: int = clampi(ceili(dt / SPRING_STEP_S), 1, 60)
+	var h: float = dt / steps
+	for _i: int in steps:
+		var acc: Vector3 = (target - _head) * 90.0 - _head_v * 13.0
+		_head_v += acc * h
+		_head += _head_v * h
+		# Wstrząs od wybuchu: tłumiona sprężyna obrotu.
+		var kacc: Vector3 = -_kick * 160.0 - _kick_v * 12.0
+		_kick_v += kacc * h
+		_kick += _kick_v * h
 	_head = _head.limit_length(HEAD_MAX_M * 1.3)
-	# Wstrząs od wybuchu: tłumiona sprężyna obrotu.
-	var kacc: Vector3 = -_kick * 160.0 - _kick_v * 12.0
-	_kick_v += kacc * dt
-	_kick += _kick_v * dt
 	rot += _kick * shake_k
 	var t: Transform3D = camera.global_transform
 	var b: Basis = t.basis * Basis.from_euler(rot)
 	var plane_basis: Basis = aircraft.get_global_transform_interpolated().basis.orthonormalized()
 	camera.global_transform = Transform3D(b, t.origin + plane_basis * _head)
+
+
+static func _deadband(v: float) -> float:
+	return signf(v) * maxf(absf(v) - BUFFET_DEADBAND_G, 0.0)
 
 
 func _update_post(dt: float, exterior: bool, oat_c: float) -> void:
