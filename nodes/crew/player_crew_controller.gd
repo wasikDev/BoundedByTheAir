@@ -54,6 +54,11 @@ var _base_fov: float = 75.0
 ## Pomoc: karta stanowiska (H albo klik podkładki) i wskazana podkładka.
 var help: HelpOverlay
 var _board_hover: HelpBoard
+## Stanowisko, w którego pole siadania celuje gracz (F siada tylko tam), albo -1.
+var _seat_hover: int = -1
+## Podświetlenie wskazanego pola siadania (jak świecący przycisk): pierścień
+## wielkości pola, zwrócony do oka, widoczny przez fotel.
+var _seat_marker: MeshInstance3D
 var _mouse_before_help: Input.MouseMode = Input.MOUSE_MODE_VISIBLE
 ## Swobodne rozglądanie (trzymany Alt / środkowy przycisk myszy): mysz obraca
 ## samą głowę, a kierunek ciała, broń i stery zostają tam, gdzie były. Po
@@ -165,7 +170,7 @@ func _unhandled_input(event: InputEvent) -> void:
 			if _at_controls():
 				aircraft.pilot_input = null
 			crew.stand_up()
-		elif crew.try_sit() and _at_controls():
+		elif crew.sit_at(_seat_hover) and _at_controls():
 			_sync_controls_from_aircraft()
 			aircraft.pilot_input = pilot_controls
 		_update_weapon()
@@ -472,6 +477,7 @@ func _process(dt: float) -> void:
 	_cam_local = local
 	aircraft.view_local = local.origin
 	_update_hover()
+	_update_seat_marker()
 	_update_nav_label(dt)
 
 
@@ -490,6 +496,7 @@ func _update_nav_label(dt: float) -> void:
 
 
 func _update_hover() -> void:
+	_seat_hover = -1
 	_crosshair.mode = 0 if exterior_view else (2 if _weapon != null else 1)
 	if _weapon != null and not exterior_view:
 		# Rozglądając się, strzelec nie patrzy przez celownik: bez kropki.
@@ -532,10 +539,50 @@ func _update_hover() -> void:
 	elif seated or exterior_view:
 		_hint.text = ""
 	else:
-		var st: int = crew.nearest_station()
-		_hint.text = "F: usiądź: %s   H: pomoc" % aircraft.aircraft_data.interior.station_title(st) if st >= 0 else ""
+		# Siada się tylko celując w małe pole na siedzisku (przyciski i stery
+		# obok mają pierwszeństwo, bo są sprawdzane wyżej).
+		_seat_hover = crew.aimed_station(_cam_local.origin, -_cam_local.basis.z)
+		_hint.text = "F: usiądź: %s   H: pomoc" % aircraft.aircraft_data.interior.station_title(_seat_hover) if _seat_hover >= 0 else ""
+		if _seat_hover >= 0:
+			_crosshair.mode = 3
 		if crew.climbing:
 			_hint.text = "W/S: w górę / w dół (patrząc w dół W schodzi)"
+
+
+func _update_seat_marker() -> void:
+	if _seat_hover < 0 or camera == null:
+		if _seat_marker != null:
+			_seat_marker.visible = false
+		return
+	if _seat_marker == null:
+		var ring: TorusMesh = TorusMesh.new()
+		var r: float = InteriorData.SEAT_PICK_RADIUS_M
+		ring.inner_radius = r - 0.025
+		ring.outer_radius = r
+		ring.rings = 32
+		ring.ring_segments = 6
+		var m: StandardMaterial3D = StandardMaterial3D.new()
+		m.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
+		m.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
+		m.no_depth_test = true
+		m.albedo_color = Color(1.0, 0.82, 0.35, 0.55)
+		ring.material = m
+		_seat_marker = MeshInstance3D.new()
+		_seat_marker.name = "SeatPickMarker"
+		_seat_marker.mesh = ring
+		_seat_marker.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+		# W węźle wnętrza (układ kadłuba, jak przyciski kokpitu): leci razem
+		# z samolotem, więc nie zostaje w tyle między klatkami fizyki.
+		var host: Node = aircraft.interior_visual_node()
+		(host if host != null else aircraft).add_child(_seat_marker)
+	var p: Vector3 = aircraft.aircraft_data.interior.pick_point(_seat_hover)
+	var y: Vector3 = (_cam_local.origin - p).normalized()
+	var x: Vector3 = y.cross(Vector3.UP)
+	if x.length() < 0.1:
+		x = y.cross(Vector3.FORWARD)
+	x = x.normalized()
+	_seat_marker.transform = Transform3D(Basis(x, y, x.cross(y)), p)
+	_seat_marker.visible = true
 
 
 static func _value_text(c: CockpitControlData, v: float) -> String:

@@ -492,6 +492,22 @@ def interior_tres():
             ("NoseGun",) + NOSE_GUN + ((-25, 25, -30, 20), "nose_gun", 0.0, 0.0, (NAN, 0, 0), 1.45, (1, NOSE_SOCKET)),
             ("CheekGun",) + CHEEK_GUN + ((-35, 35, -30, 30), "cheek_gun", 0.0, 0.0, (NAN, 0, 0), 1.45, (1, CHEEK_SOCKET)),
             ("RadioGun",) + RADIO_GUN + ((-45, 45, -25, 50), "radio_gun", 0.0, 0.0, (NAN, 0, 0), 1.0)]
+    # Pola siadania (F tylko celując w nie, kula InteriorData.SEAT_PICK_RADIUS_M):
+    # NAN = siedzisko (pozycja stanowiska). Stanowiska stojące: uchwyty
+    # karabinu (za czopem wzdłuż lufy); kulowa: właz w podłodze nad kulą.
+    def grip(name, back):
+        g = next(g for g in guns if g[0] == name)
+        p, d = g[1], g[2]
+        n = math.sqrt(sum(c * c for c in d))
+        return tuple(round(p[k] - d[k] / n * back, 3) for k in range(3))
+    pick = [(NAN, 0, 0)] * len(st_names)
+    # Burtowe i nosowy bliżej przejścia: stąd się do nich podchodzi
+    # (nosowy: zza fotela bombardiera).
+    for nm, gun, back in [("waist_right", "WaistGunR", 0.6), ("waist_left", "WaistGunL", 0.6),
+                          ("nose_gun", "NoseGun", 0.75), ("cheek_gun", "CheekGun", 0.45),
+                          ("radio_gun", "RadioGun", 0.35)]:
+        pick[st_names.index(nm)] = grip(gun, back)
+    pick[st_names.index("ball_turret")] = (0.0, round(WAIST_Y + 0.05, 3), BALL_CENTER[2])
     # Strefa wspinania: otwór w pokładzie pilotów nad tunelem do nosa.
     climbs = [((0.0, round(0.5 * (TUNNEL_Y - 0.1 + DECK_Y + 0.12), 3), round(0.5 * (hz0 + hz1), 3)),
                (round(2 * hx, 3), round(DECK_Y + 0.12 - TUNNEL_Y + 0.1, 3), round(hz1 - hz0, 3)))]
@@ -520,6 +536,7 @@ station_names = PackedStringArray({", ".join('"%s"' % n for n in st_names)})
 station_titles = PackedStringArray({", ".join('"%s"' % n for n in st_titles)})
 station_positions = {pv3(st)}
 station_access = {pv3(access)}
+station_pick = {pv3(pick)}
 station_yaw_deg = {arr(st_yaw)}
 shell_z = {arr([r[0] for r in SHELL])}
 shell_center_y = {arr([r[1] for r in SHELL])}

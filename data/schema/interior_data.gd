@@ -30,6 +30,10 @@ enum BoxKind { STRUCTURE, CATWALK, HANDHOLD, SEAT, GLASS, HIDDEN, PADDING, WOOD,
 ## Gdzie trzeba stanąć, żeby zająć stanowisko (np. właz do nosa); pusta
 ## tablica albo NAN.x = sama pozycja stanowiska. Tam też się wstaje.
 @export var station_access: PackedVector3Array = PackedVector3Array()
+## Punkt, w który trzeba wycelować, żeby usiąść (F): małe pole na siedzisku,
+## a przy stanowiskach stojących na uchwytach karabinu; NAN.x lub brak
+## wpisu = pozycja stanowiska (siedzisko). Pole to kula SEAT_PICK_RADIUS_M.
+@export var station_pick: PackedVector3Array = PackedVector3Array()
 ## Strefy wspinania (otwór w pokładzie z drabinką, stopnie): środek
 ## i rozmiar prostopadłościanu. W środku postać nie spada, W/S = góra/dół.
 @export var climb_centers: PackedVector3Array = PackedVector3Array()
@@ -179,6 +183,18 @@ func box_rotation(i: int) -> Vector3:
 
 func box_color(i: int) -> Color:
 	return box_colors[i] if i < box_colors.size() else Color(0, 0, 0, 0)
+
+
+## Promień pola siadania [m]: tyle, co siedzisko. Pola różnych stanowisk
+## nie nachodzą na siebie (test_station_pick).
+const SEAT_PICK_RADIUS_M: float = 0.2
+
+
+## Środek pola siadania (patrz station_pick).
+func pick_point(i: int) -> Vector3:
+	if i < station_pick.size() and not is_nan(station_pick[i].x):
+		return station_pick[i]
+	return station_positions[i]
 
 
 ## Punkt, w którym stoi się przy stanowisku (wejście / wyjście).

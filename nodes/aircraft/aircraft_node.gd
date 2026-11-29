@@ -700,3 +700,7 @@ func _dispatch_system_fx() -> void:
 			&"tank_explosion":
 				fx.on_hit(pos, Vector3.UP, 1.0)
 
+
+## Węzeł grafiki wnętrza (układ kadłuba = InteriorData); null bez grafiki.
+func interior_visual_node() -> Node3D:
+	return _interior_visual
