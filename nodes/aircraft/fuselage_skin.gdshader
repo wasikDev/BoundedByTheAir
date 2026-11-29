@@ -7,6 +7,13 @@ render_mode cull_disabled;
 
 uniform vec4 inside_albedo : source_color = vec4(0.36, 0.42, 0.33, 1.0);
 uniform float inside_roughness = 0.85;
+// Kabina pilotów (od tablicy do przedniej grodzi komory bombowej): Dull Dark
+// Green jak w B-17F, reszta wnętrza w kolorze podkładu.
+uniform vec4 cockpit_albedo : source_color = vec4(0.16, 0.19, 0.175, 1.0);
+uniform vec2 cockpit_z = vec2(-3.9, -1.05);
+// Nity wnętrza: rzędy na wręgach (co frame_pitch) i podłużnicach.
+uniform float rivet_strength = 1.0;
+uniform float frame_pitch = 0.5;
 // Liniowo, jak baseColorFactor materiału modelu zewnętrznego (glTF).
 uniform vec4 outside_albedo = vec4(0.627, 0.639, 0.62, 1.0);
 uniform float outside_metallic = 0.7;
@@ -41,6 +48,21 @@ varying vec3 hull_pos;
 varying vec3 hull_n;
 varying vec3 local_pos;
 varying vec3 radial_view;
+
+// Nit: 1 na łebku, 0 poza nim; zanika z odległością (bez migotania).
+float b17_rivets(vec3 hp, float ay) {
+	vec2 rad = vec2(hp.x, hp.y - ay);
+	float rr = max(length(rad), 0.3);
+	float arc = atan(rad.y, rad.x) * rr;
+	float dz = abs(fract(hp.z / frame_pitch + 0.5) - 0.5) * frame_pitch;
+	float da = abs(fract(arc / 0.032) - 0.5) * 0.032;
+	float ds = abs(fract(arc / 0.2) - 0.5) * 0.2;
+	float dzz = abs(fract(hp.z / 0.04) - 0.5) * 0.04;
+	float d = min(length(vec2(dz, da)), length(vec2(ds, dzz)));
+	float w = length(fwidth(hp));
+	float fade = 1.0 - smoothstep(0.0015, 0.005, w);
+	return (1.0 - smoothstep(0.0022, 0.0034 + w, d)) * fade;
+}
 
 void vertex() {
 	local_pos = VERTEX;
@@ -79,7 +101,14 @@ void fragment() {
 		// Wnętrze: farba podkładowa nierówna (plamy, przetarcia), niżej
 		// brudniejsza (buty, olej); bez UV, z położenia w kadłubie.
 		float g = b17p_fbm(hull_pos * 1.7 + 3.0);
+		float ck = smoothstep(cockpit_z.x - 0.05, cockpit_z.x + 0.05, hull_pos.z)
+				* (1.0 - smoothstep(cockpit_z.y - 0.05, cockpit_z.y + 0.05, hull_pos.z));
+		col = mix(col, cockpit_albedo.rgb, ck);
 		col *= 0.86 + 0.24 * g;
+		// Łebki nitów: farba starta do metalu, jaśniejsze i gładsze.
+		float rv = b17_rivets(hull_pos, axis_y) * rivet_strength;
+		col = mix(col, col * 1.6 + vec3(0.02), rv * 0.7);
+		rough = mix(rough, 0.45, rv);
 		col *= mix(0.8, 1.0, smoothstep(-0.9, -0.2, hull_pos.y - axis_y));
 		rough = clamp(rough + 0.1 * (g - 0.5), 0.0, 1.0);
 	}

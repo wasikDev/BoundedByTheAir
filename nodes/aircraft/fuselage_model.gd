@@ -324,8 +324,12 @@ static func _tame_materials(mi: MeshInstance3D, cache: Dictionary) -> void:
 				m.roughness = maxf(m.roughness, 0.5)
 			else:
 				# Szyby: prawie przezroczyste, bez cieni na wnętrzu.
-				m.albedo_color.a = minf(m.albedo_color.a, 0.18)
+				# Ciemniejsze i rzadsze niż w pliku: jasne, mleczne szkło
+				# zasłaniało niebo białym welonem (zrzuty referencyjne 2026-11-28).
+				m.albedo_color = Color(m.albedo_color.r * 0.5, m.albedo_color.g * 0.55, m.albedo_color.b * 0.55,
+						minf(m.albedo_color.a, 0.07))
 				m.roughness = 0.05
+				m.metallic_specular = 0.3
 			m.cull_mode = BaseMaterial3D.CULL_DISABLED
 			m.texture_filter = BaseMaterial3D.TEXTURE_FILTER_LINEAR_WITH_MIPMAPS_ANISOTROPIC
 			cache[src] = m

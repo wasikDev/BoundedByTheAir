@@ -19,7 +19,7 @@ const WALL_FRONT_Z: float = -1.54
 ## Osłona tablicy: górna krawędź tablicy (z, y) przy środku i przy burcie.
 const COWL: Array[Vector3] = [Vector3(0.0, 1.66, -1.56), Vector3(1.34, 1.62, -1.52)]
 
-const OLIVE: Color = Color(0.25, 0.26, 0.16)
+const OLIVE: Color = Color(0.16, 0.19, 0.175)
 
 
 static func build(parent: Node3D, interior: InteriorData, equipment_only: bool = false) -> Node3D:

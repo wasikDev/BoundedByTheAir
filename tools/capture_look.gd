@@ -67,6 +67,25 @@ func _initialize() -> void:
 		]
 		_r88 = true
 		args.remove_at(args.find("r88"))
+	if args.has("pilot"):
+		# Porównanie z referencją widoku pilota (lewy fotel, 7 km, nisko
+		# słońce): sufit z radiami, tablica, widok w tył na inżyniera.
+		_shots = [
+			[150, "p1_sufit", func() -> void:
+				(_scene.get("overlay") as Label).visible = false
+				_player().camera.fov = 70.0
+				_player()._base_fov = 70.0
+				_sit(&"pilot", -0.55, 0.75)],
+			[190, "p2_tablica", func() -> void:
+				_sit(&"pilot", -0.12, -0.28)],
+			[230, "p3_w_tyl", func() -> void:
+				_sit(&"pilot", -2.5, -0.1)],
+			[270, "p4_bok", func() -> void:
+				_sit(&"pilot", 1.2, -0.1)],
+			[310, "p5_chmury", func() -> void:
+				_sit(&"pilot", 1.45, -0.5)],
+		]
+		args.remove_at(args.find("pilot"))
 	var keep: Array = []
 	var t: int = 120
 	var names: Array = []

@@ -626,8 +626,10 @@ func _build_electric_lights(visual: Node3D) -> void:
 	if aircraft_data.cockpit != null and _interior_visual != null:
 		_panel_light = OmniLight3D.new()
 		_panel_light.name = "PanelLight"
-		_panel_light.light_color = Color(0.75, 0.7, 1.0)
-		_panel_light.omni_range = 1.4
+		# Lampy UV: widać głównie zielonkawą poświatę farby fluorescencyjnej
+		# odbitą od tablicy (Cockpit.set_panel_glow), stąd zielony odcień.
+		_panel_light.light_color = Color(0.55, 0.85, 0.62)
+		_panel_light.omni_range = 1.6
 		_panel_light.light_energy = 0.0
 		_panel_light.shadow_enabled = false
 		var pc: Vector3 = aircraft_data.cockpit.panel_center
@@ -653,7 +655,10 @@ func _update_electric_lights() -> void:
 	if fm.systems == null:
 		return
 	if _panel_light != null:
-		_panel_light.light_energy = 0.35 * _load_power(&"elec/instrument_lights")
+		var uv: float = _load_power(&"elec/instrument_lights")
+		_panel_light.light_energy = 0.5 * uv
+		if cockpit != null:
+			cockpit.set_panel_glow(uv)
 	var ll: float = _load_power(&"elec/landing_lights")
 	for l: SpotLight3D in _landing_lights:
 		l.visible = ll > 0.05

@@ -87,8 +87,10 @@ const PEDAL_PARTS: PackedStringArray = ["Rudder_Pedals", "Rudder_Pedal_Grip_Ribs
 const PEDAL_X: Array[float] = [-0.97, -0.63, 0.63, 0.97]
 
 const COLORS: Dictionary = {
-	"olive": Color(0.25, 0.26, 0.16), "olive_dark": Color(0.16, 0.17, 0.11), "olive_light": Color(0.27, 0.28, 0.18),
-	"frame_blue": Color(0.12, 0.125, 0.1), "edge_blue": Color(0.1, 0.105, 0.09), "frame_shadow": Color(0.07, 0.07, 0.065),
+	# Kabina pilotów B-17F: Dull Dark Green (ciemna, szarozielona z nutą
+	# błękitu), nie oliwkowy khaki; ramy jeszcze ciemniejsze.
+	"olive": Color(0.16, 0.19, 0.175), "olive_dark": Color(0.105, 0.125, 0.115), "olive_light": Color(0.19, 0.22, 0.205),
+	"frame_blue": Color(0.095, 0.11, 0.105), "edge_blue": Color(0.085, 0.095, 0.09), "frame_shadow": Color(0.06, 0.065, 0.062),
 	"panel": Color(0.09, 0.09, 0.085), "panel_dark": Color(0.07, 0.07, 0.065), "dash": Color(0.08, 0.08, 0.075),
 	"black": Color(0.04, 0.04, 0.04), "rubber": Color(0.03, 0.03, 0.03), "red": Color(0.75, 0.07, 0.05),
 	"steel": Color(0.6, 0.6, 0.58), "steel_dark": Color(0.22, 0.22, 0.21), "aluminium": Color(0.7, 0.71, 0.7),

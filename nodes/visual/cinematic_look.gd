@@ -14,18 +14,23 @@ extends Node
 
 const POST_SHADER: Shader = preload("res://nodes/visual/post_film.gdshader")
 const GRIME_SHADER: Shader = preload("res://nodes/visual/grime.gdshader")
+const SKY_SHADER: Shader = preload("res://nodes/visual/sky_dusk.gdshader")
+const CLOUD_SHADER: Shader = preload("res://nodes/visual/cloud_deck.gdshader")
 
-## Klimat wg sceny R88 (Stanowisko.blend, „Pochmurny poranek”): niskie
-## (ok. 20°), ciepłe i słabe słońce z miękkimi cieniami, przyciemnione niebo
-## z ciepłym horyzontem, poranna mgła przy ziemi, AgX +0,29 EV.
-const SUN_ELEVATION_DEG: float = 20.6
+## Klimat „złotej godziny” nad chmurami (zrzuty referencyjne użytkownika
+## z 2026-11-28, wcześniej R88 „Pochmurny poranek”): nisko stojące (ok. 9°),
+## ciepłe słońce rzuca ostre plamy światła do ciemnej kabiny, niebo głęboko
+## szaroniebieskie z ciepłym horyzontem i pierzastymi chmurami, pod
+## samolotem warstwa chmur kłębiastych.
+const SUN_ELEVATION_DEG: float = 9.0
 const SUN_AZIMUTH_DEG: float = 142.0
-## Kolor słońca R88 (1.0, 0.87, 0.71) liniowo, tu w sRGB.
-const SUN_COLOR: Color = Color(1.0, 0.94, 0.86)
-const SUN_ENERGY: float = 1.35
-## Kąt tarczy 0,14 rad (8°): miękkie brzegi cieni.
-const SUN_ANGULAR_DEG: float = 8.0
-const EXPOSURE: float = 1.3
+const SUN_COLOR: Color = Color(1.0, 0.84, 0.66)
+const SUN_ENERGY: float = 2.1
+## Kąt tarczy: ostrzejsze cienie ram okien niż w R88 (8°).
+const SUN_ANGULAR_DEG: float = 2.0
+## Górna granica warstwy chmur pod samolotem [m n.p.m.].
+const CLOUD_TOP_M: float = 3200.0
+const EXPOSURE: float = 1.15
 ## Mgła [1/m]: poranna przy ziemi (zanika do ok. 1,5 km) i rzadka na wysokości.
 const FOG_GROUND: float = 0.0011
 const FOG_GROUND_SCALE_M: float = 600.0
@@ -37,7 +42,7 @@ const FOG_COLOR_HIGH: Color = Color(0.40, 0.45, 0.50)
 ## Wnętrze kadłuba: mniej światła rozproszonego (blacha zasłania niebo),
 ## światło dzienne wpada oknami (słońce z cieniami).
 const AMBIENT_OUTSIDE: float = 1.0
-const AMBIENT_INSIDE: float = 0.85
+const AMBIENT_INSIDE: float = 0.4
 ## Drgania od silników [rad] przy pełnym gazie (bardzo małe: tablica 0,5 m od
 ## oka nie może skakać o piksele) i od turbulencji na jednostkę Δn [rad/g].
 const ENGINE_SHAKE_RAD: float = 0.00045
@@ -55,6 +60,11 @@ var _we: WorldEnvironment
 var _env_base: Environment
 var _env: Environment
 var _sky_mat: PhysicalSkyMaterial
+var _sky_dusk: ShaderMaterial
+var _sky_dusk_obj: Sky
+var _sky_phys_obj: Sky
+var _clouds: MeshInstance3D
+var _cloud_mat: ShaderMaterial
 var _sun: DirectionalLight3D
 var _sun_base: Dictionary = {}
 var _attrs: CameraAttributesPractical
@@ -128,6 +138,8 @@ func _ready() -> void:
 	if fw != null:
 		fw.shake.connect(_on_blast)
 	_build_fill_lights()
+	_build_clouds()
+	_build_interior_probes()
 	panel = VisualSettingsPanel.new()
 	panel.name = "VisualSettingsPanel"
 	add_child(panel)
@@ -156,6 +168,14 @@ func _find_environment() -> void:
 	# R88: tło nieba z siłą 0,27; jaśniejsze rozjaśniało ziemię i poszycie do bieli.
 	_sky_mat.energy_multiplier = 0.28
 	sky.sky_material = _sky_mat
+	_sky_phys_obj = sky
+	# Niebo złotej godziny (sky_dusk.gdshader): zastępuje fizyczne, gdy
+	# włączone „Chmury i niebo zachodu” (F10).
+	_sky_dusk = ShaderMaterial.new()
+	_sky_dusk.shader = SKY_SHADER
+	_sky_dusk_obj = Sky.new()
+	_sky_dusk_obj.sky_material = _sky_dusk
+	_sky_dusk_obj.radiance_size = Sky.RADIANCE_SIZE_128
 	_env.background_mode = Environment.BG_SKY
 	_env.sky = sky
 	_env.ambient_light_source = Environment.AMBIENT_SOURCE_SKY
@@ -189,8 +209,11 @@ func _find_environment() -> void:
 	# (wnętrze zostaje mroczne), po spojrzeniu w okno obraz lekko ciemnieje.
 	_attrs.auto_exposure_scale = 0.3
 	_attrs.auto_exposure_speed = 1.2
-	_attrs.auto_exposure_min_sensitivity = 70.0
-	_attrs.auto_exposure_max_sensitivity = 115.0
+	# Oko tylko przyciemnia (spojrzenie w okno, słońce), nigdy nie rozjaśnia
+	# ciemnej kabiny ponad ekspozycję bazową (ISO 100): wcześniej wnętrze
+	# wychodziło mleczne, szare (zrzuty referencyjne 2026-11-28).
+	_attrs.auto_exposure_min_sensitivity = 55.0
+	_attrs.auto_exposure_max_sensitivity = 100.0
 
 
 func _build_fill_lights() -> void:
@@ -214,6 +237,81 @@ func _build_fill_lights() -> void:
 	_fill_warm.shadow_enabled = false
 	_fill_warm.position = Vector3(-0.1, 0.1, 0.8)
 	camera.add_child(_fill_warm)
+
+
+## Sondy odbić we wnętrzu kadłuba (tryb „wnętrze”: bez nieba): blacha,
+## tarcze i szkło przyrządów nie odbijają już jasnego nieba, a światło
+## rozproszone w środku jest ciemne i chłodne. Bez tego cała kabina
+## wychodziła mleczna, szaroblada. Pudła trochę węższe niż kadłub, żeby
+## poszycie z zewnątrz zostało oświetlone niebem. Renderowane raz.
+const PROBES: Array = [
+	# [środek, rozmiar] w układzie samolotu [m]
+	[Vector3(0.0, 0.25, -3.6), Vector3(2.0, 2.6, 6.0)],    # nos i kabina pilotów
+	[Vector3(0.0, 0.2, 2.2), Vector3(1.9, 2.6, 5.6)],      # komora bombowa i radio
+	[Vector3(0.0, 0.15, 7.6), Vector3(1.7, 2.2, 5.2)],     # burty
+	[Vector3(0.0, 0.3, 12.4), Vector3(1.0, 1.4, 4.4)],     # ogon
+]
+const PROBE_AMBIENT: Color = Color(0.11, 0.125, 0.14)
+var _probes: Array[ReflectionProbe] = []
+
+
+func _build_interior_probes() -> void:
+	if aircraft == null:
+		return
+	for pr: Array in PROBES:
+		var p: ReflectionProbe = ReflectionProbe.new()
+		p.name = "InteriorProbe"
+		p.position = pr[0]
+		p.size = pr[1]
+		p.interior = true
+		p.box_projection = true
+		p.update_mode = ReflectionProbe.UPDATE_ONCE
+		p.ambient_mode = ReflectionProbe.AMBIENT_COLOR
+		p.ambient_color = PROBE_AMBIENT
+		p.ambient_color_energy = 1.0
+		p.blend_distance = 0.25
+		p.intensity = 0.6
+		p.max_distance = 30.0
+		aircraft.add_child(p)
+		_probes.append(p)
+
+
+func _build_clouds() -> void:
+	_clouds = MeshInstance3D.new()
+	_clouds.name = "CloudDeck"
+	var pm: PlaneMesh = PlaneMesh.new()
+	pm.size = Vector2(120000.0, 120000.0)
+	_clouds.mesh = pm
+	_clouds.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	_clouds.extra_cull_margin = 16384.0
+	_cloud_mat = ShaderMaterial.new()
+	_cloud_mat.shader = CLOUD_SHADER
+	_clouds.material_override = _cloud_mat
+	_clouds.visible = false
+	get_parent().add_child.call_deferred(_clouds)
+
+
+## Warstwa chmur pod kamerą: na stałej wysokości n.p.m., wzór w układzie
+## świata (floating origin: pozycja świata = origin + scena).
+func _update_clouds() -> void:
+	if _clouds == null or not _clouds.is_inside_tree():
+		return
+	var on: bool = settings.cinematic and settings.clouds
+	_clouds.visible = on
+	if not on:
+		return
+	var cam: Vector3 = camera.global_position
+	var alt: float = aircraft.fm.state.altitude()
+	var y: float = aircraft.global_position.y - (alt - CLOUD_TOP_M)
+	_clouds.global_position = Vector3(cam.x, y, cam.z)
+	var wx: float = cam.x
+	var wz: float = cam.z
+	if aircraft.world_origin != null:
+		wx += aircraft.world_origin.origin.x
+		wz += aircraft.world_origin.origin.z
+	_cloud_mat.set_shader_parameter(&"scroll", Vector2(fposmod(wx, 2.0e6), fposmod(wz, 2.0e6)))
+	if _sun != null:
+		_cloud_mat.set_shader_parameter(&"sun_dir", _sun.global_basis.z)
 
 
 func _build_post() -> void:
@@ -246,6 +344,9 @@ func _apply_settings() -> void:
 	var on: bool = settings.cinematic
 	if _we != null:
 		_we.environment = _env if on else _env_base
+	_env.sky = _sky_dusk_obj if settings.clouds else _sky_phys_obj
+	for p: ReflectionProbe in _probes:
+		p.visible = on
 	if _sun != null and not _sun_base.is_empty():
 		_sun.light_color = SUN_COLOR if on else _sun_base["color"]
 		_sun.light_energy = SUN_ENERGY if on else _sun_base["energy"]
@@ -313,7 +414,8 @@ func _detail_material(m: Material, names: String) -> void:
 	b.albedo_texture = SurfaceDetail.albedo(kind)
 	b.normal_enabled = true
 	b.normal_texture = SurfaceDetail.normal(kind)
-	b.normal_scale = 0.6
+	# Słabiej: „skórka pomarańczy” dawała grube plamy na osłonie tablicy.
+	b.normal_scale = 0.3
 	b.uv1_triplanar = true
 	b.uv1_scale = Vector3.ONE * SurfaceDetail.UV_SCALE
 
@@ -519,12 +621,14 @@ func _process(dt: float) -> void:
 	var alt: float = aircraft.fm.state.altitude()
 	var exterior: bool = player != null and player.exterior_view
 	_update_environment(alt, exterior, dt)
+	_update_clouds()
 	if _fill_cool != null:
 		var f: float = _inside if settings.fill_light else 0.0
 		_fill_cool.visible = f > 0.01
 		_fill_warm.visible = f > 0.01
-		_fill_cool.light_energy = 1.6 * f
-		_fill_warm.light_energy = 0.6 * f
+		# Słabo: kabina ma zostać mroczna, światło daje słońce przez szyby.
+		_fill_cool.light_energy = 0.55 * f
+		_fill_warm.light_energy = 0.3 * f
 	var oat_c: float = ISA.temperature(alt) - 273.15
 	if not exterior:
 		_camera_motion(dt)

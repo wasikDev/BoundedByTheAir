@@ -21,6 +21,15 @@ var _needles: Array = []
 var _control_nodes: Array[Node3D] = []
 var _lamp_mats: Array[StandardMaterial3D] = []
 var _model_glass: StandardMaterial3D = null
+## Tarcze z kompletu: matowa czerń i farba fluorescencyjna (podziałki, cyfry,
+## wskazówki) świecąca zielonkawo w świetle lamp UV nad tablicą (B-17F:
+## „black light”). Wspólne dla wszystkich przyrządów, jasność w set_panel_glow.
+var _dial_mats: Dictionary = {}
+## Świecenie farby bez lamp (dzienne światło na białej farbie) i z lampami.
+var _glow: float = -1.0
+const LUME_BASE: float = 0.35
+const LUME_UV: float = 1.6
+const LUME_COLOR: Color = Color(0.62, 1.0, 0.68)
 ## Szkło przyrządów z kompletu: false = materiał z pliku (decyzja użytkownika
 ## 2026-11-26: przygaszone szkło lepsze niż z pliku), true = przygaszone szkło.
 const TAME_MODEL_GLASS: bool = true
@@ -383,6 +392,8 @@ func _build_model_instrument(root: Node3D, inst: InstrumentData) -> Array:
 		(g as GeometryInstance3D).visibility_range_end = MODEL_VISIBLE_M
 		if g is MeshInstance3D and TAME_MODEL_GLASS:
 			_tame_glass(g)
+		if g is MeshInstance3D:
+			_dial_paint(g)
 	var nodes: Array = []
 	match inst.style:
 		InstrumentData.Style.SWEEP:
@@ -424,10 +435,55 @@ func _tame_glass(mi: MeshInstance3D) -> void:
 			if _model_glass == null:
 				_model_glass = StandardMaterial3D.new()
 				_model_glass.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-				_model_glass.albedo_color = Color(0.6, 0.7, 0.7, 0.04)
-				_model_glass.roughness = 0.08
-				_model_glass.metallic_specular = 0.12
+				# Ciemne i słabo odbijające: jasne szkło dawało szarobłękitne
+				# tarcze zamiast czarnych (zrzuty referencyjne 2026-11-28).
+				_model_glass.albedo_color = Color(0.05, 0.06, 0.06, 0.04)
+				_model_glass.roughness = 0.12
+				_model_glass.metallic_specular = 0.05
 			mi.set_surface_override_material(si, _model_glass)
+
+
+## Tarcza matowa i czarna (bez odbić nieba, które dawały szarobłękitne
+## tarcze), podziałki i wskazówki fluorescencyjne.
+func _dial_paint(mi: MeshInstance3D) -> void:
+	for si: int in mi.mesh.get_surface_count():
+		var mat: Material = mi.mesh.surface_get_material(si)
+		if mat == null:
+			continue
+		var key: String = mat.resource_name
+		if not key in ["dial", "lume", "ivory", "enamel"]:
+			continue
+		if not _dial_mats.has(key):
+			var m: StandardMaterial3D = StandardMaterial3D.new()
+			m.resource_name = "dial_" + key
+			match key:
+				"dial":
+					m.albedo_color = Color(0.012, 0.013, 0.012)
+					m.roughness = 0.92
+					m.metallic_specular = 0.2
+				"enamel":
+					m.albedo_color = Color(0.035, 0.038, 0.036)
+					m.roughness = 0.7
+					m.metallic_specular = 0.3
+				_:
+					m.albedo_color = Color(0.78, 0.84, 0.72) if key == "lume" else Color(0.8, 0.82, 0.74)
+					m.roughness = 0.6
+					m.emission_enabled = true
+					m.emission = LUME_COLOR
+					m.emission_energy_multiplier = LUME_BASE
+			_dial_mats[key] = m
+		mi.set_surface_override_material(si, _dial_mats[key])
+
+
+## Jasność farby fluorescencyjnej: k = zasilenie lamp UV tablicy 0..1.
+func set_panel_glow(k: float) -> void:
+	var e: float = LUME_BASE + LUME_UV * clampf(k, 0.0, 1.0)
+	if absf(e - _glow) < 0.01:
+		return
+	_glow = e
+	for key: String in ["lume", "ivory"]:
+		if _dial_mats.has(key):
+			(_dial_mats[key] as StandardMaterial3D).emission_energy_multiplier = e
 
 
 ## Uchwyt ruchomego węzła "<id>__<nazwa>" w jego osi obrotu.

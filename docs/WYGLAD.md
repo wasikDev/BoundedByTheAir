@@ -86,3 +86,23 @@ Ok. 2800 z 3100 powierzchni samolotu to gładki kolor bez tekstury i często bez
 - płótno (canvas/quilt/obszycie/pasy...): splot ok. 5 mm, przetarcia, brud.
 
 Rodzaj wybierany po nazwie węzła i materiału. Nakładane trójplanarnie w układzie obiektu (bez UV, nie pływa), tylko na materiały bez własnej tekstury i bez mapy normalnych. Przełącznik F10 „Detal powierzchni”. Koszt GPU: kilka próbek tekstury więcej na piksel tych materiałów, bez dodatkowych przejść.
+
+## Kokpit jak na zrzutach referencyjnych (2026-11-29)
+
+Cel: widok z fotela pilota jak na zrzutach użytkownika (zachód słońca nad chmurami, ciemna kabina, czarne tarcze ze świecącą farbą). Porównanie referencja / przed / po: `docs/screens/kokpit-ref/`, zrzuty `capture_look.gd -- pilot`.
+
+Największe różnice, które były do poprawienia w kodzie:
+
+| Różnica | Przyczyna | Zmiana |
+| --- | --- | --- |
+| Cała kabina mleczna, szarobłękitna | auto-ekspozycja rozjaśniała ciemne wnętrze; wnętrze odbijało jasne niebo | oko tylko przyciemnia (czułość 55–100), sondy odbić we wnętrzu (tryb wnętrze, ciemne światło otoczenia), mniej światła otoczenia i doświetlenia przy kamerze |
+| Tarcze szarobłękitne | szkło przyrządów odbijało niebo, tarcza z połyskiem | ciemne, prawie nieodbijające szkło, matowa czarna tarcza, podziałki i wskazówki fluorescencyjne (świecą zielonkawo, mocniej przy włączonych lampach UV tablicy) |
+| Białe niebo bez chmur | niebo fizyczne z niskim kontrastem, brak chmur | niebo złotej godziny (`sky_dusk.gdshader`, smugi cirrus) i warstwa chmur kłębiastych na 3,2 km (`cloud_deck.gdshader`), przełącznik F10 „Chmury i niebo zachodu” |
+| Mleczne szyby | szkło kadłuba jasne, alfa do 0,18 | ciemniejsze, alfa do 0,07 |
+| Kabina khaki | kolory „olive” | Dull Dark Green (szarozielony), nity na poszyciu wnętrza (shader, zanikają z odległością) |
+| Szron i podniesiona czerń | efekty filmowe | szron domyślnie 0, czerń prawie czysta, mocniejsza krzywa S |
+| Słońce wysoko, miękkie cienie | klimat R88 | słońce 9°, cieplejsze, ostrzejsze cienie ram okien |
+
+Koszt GPU: niebo nie zależy od czasu (mapa odbić liczona tylko przy zmianie słońca), chmury to jedna płaszczyzna z jednym szumem na piksel (dalej mniej oktaw), sondy odbić renderowane raz. Bez nowych przejść po geometrii.
+
+Czego nie da się zrobić kodem (nowe modele i tekstury z UV): `docs/ZLECENIE_KOKPIT.md`.

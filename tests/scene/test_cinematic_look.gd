@@ -79,11 +79,15 @@ func test_grime_added_and_removed() -> void:
 
 
 func test_frost_at_altitude_and_small_camera_offset() -> void:
+	# Szron jest domyślnie wyłączony (2026-11-29), tu włączony suwakiem.
+	var old_frost: float = _look.settings.frost
+	_look.settings.frost = 1.0
 	_cam.global_transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 1.0, 0.0))
 	for i: int in 30:
 		_cam.global_transform = Transform3D(Basis.IDENTITY, Vector3(0.0, 1.0, 0.0))
 		_look._process(DT)
 	var frost: float = float(_look._post_mat.get_shader_parameter(&"frost"))
+	_look.settings.frost = old_frost
 	assert_float(frost).is_greater(0.3)
 	# Kamera po efektach: najwyżej kilka cm i ułamek stopnia od ustawienia kontrolera.
 	assert_float(_cam.global_position.distance_to(Vector3(0.0, 1.0, 0.0))).is_less(0.07)

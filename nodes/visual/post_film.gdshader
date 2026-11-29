@@ -102,8 +102,9 @@ void fragment() {
 	vec3 high_tint = vec3(1.04, 0.99, 0.92);
 	graded *= mix(shadow_tint, high_tint, smoothstep(0.05, 0.6, lum));
 	graded = mix(vec3(lum), graded, 0.94);
-	graded = graded * 0.96 + 0.018;
-	graded = mix(graded, graded * graded * (3.0 - 2.0 * graded), 0.18);  // łagodna krzywa S
+	// Czerń prawie czysta (ciemna kabina jak na zrzutach referencyjnych).
+	graded = graded * 0.99 + 0.004;
+	graded = mix(graded, graded * graded * (3.0 - 2.0 * graded), 0.3);  // łagodna krzywa S
 	col = mix(col, graded, grade);
 
 	// Szron nad obrazem: mleczna biel z niebieskawym połyskiem żyłek.

@@ -33,8 +33,8 @@ const SIDE_PANES: Array[Vector2] = [Vector2(-99.0, -4.97), Vector2(-4.93, -4.36)
 const SEAT_X: float = 0.45
 const SEAT_Z: float = -4.70
 
-const OLIVE: Color = Color(0.25, 0.26, 0.16)
-const OLIVE_DARK: Color = Color(0.15, 0.16, 0.11)
+const OLIVE: Color = Color(0.16, 0.19, 0.175)
+const OLIVE_DARK: Color = Color(0.105, 0.125, 0.115)
 const FRAME: Color = Color(0.10, 0.105, 0.09)
 const PANEL_BLACK: Color = Color(0.075, 0.075, 0.07)
 const DECK: Color = Color(0.2, 0.21, 0.19)
