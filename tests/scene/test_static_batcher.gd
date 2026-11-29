@@ -105,7 +105,16 @@ func test_aircraft_keeps_moving_parts() -> void:
 				assert_bool((v as Node3D).is_inside_tree()).is_true()
 	for n: Node3D in ac.cockpit._control_nodes:
 		assert_bool(n.is_inside_tree()).is_true()
-		assert_object(n.get_node_or_null("Handle")).is_not_null()
+		if n.has_meta(&"r95_lever"):
+			# Dźwignia pulpitu R95: oś i rękojeść zostają w modelu.
+			for part: Variant in (n.get_meta(&"r95_lever") as Array).slice(0, 2):
+				assert_bool(is_instance_valid(part) and (part as Node3D).is_inside_tree()).is_true()
+		else:
+			assert_object(n.get_node_or_null("Handle")).is_not_null()
+	# Wskazówki tablicy R94–R96 nie trafiają do paczek.
+	if ac.cockpit.r94 != null:
+		for nd: Array in ac.cockpit.r94._needles:
+			assert_bool(is_instance_valid(nd[0]) and (nd[0] as Node3D).is_inside_tree()).is_true()
 	# Widok z zewnątrz chowa też połączone wnętrze.
 	ac.fuselage.set_detail_visible(false)
 	for b: Node in ac.fuselage.model.find_children("Batch_*", "MeshInstance3D", false, false):
