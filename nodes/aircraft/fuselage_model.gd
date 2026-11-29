@@ -66,7 +66,7 @@ const R101_PATH: String = "res://assets/models/b17g/r101/b17f_r101.glb"
 ## (R72_Nos_), okładziny ram okien kabiny (R56_) i osłona przeciwodblaskowa
 ## z grodzią pod szybą (R54_, „trójkąt”): pod stary, wyższy nos i stare szyby.
 ## W R101 zastępuje je wewnętrzne poszycie, uszczelki i osłona tablicy.
-const R101_DROP_R87: PackedStringArray = ["R36_Nose_", "R72_Nos_", "R56_", "R54_"]
+const R101_DROP_R87: PackedStringArray = ["R36_Nose_", "R72_Nos_", "R56_", "R54_", "R69_Obrys_przedniej_szyby"]
 ## Części R101 widoczne z zewnątrz (oprócz EXTERIOR_PARTS).
 const R101_EXTERIOR: PackedStringArray = ["Zakladka_dolnej_ramy"]
 ## Szyby R101 (materiały przezroczyste autora): pleksi z efektem Fresnela.
@@ -161,6 +161,8 @@ func build(path: String = MODEL_PATH, hide_cockpit: bool = true, hide_radio: boo
 		c.queue_free()
 	if r101 != null and skin != null:
 		_fit_r87_to_r101()
+	if r101 != null:
+		_taper_nose_cone()
 
 
 ## Części R87 w nosie dopasowane do węższego nosa R101 (R87 miał wyższy
@@ -202,6 +204,95 @@ func _fit_r87_to_r101() -> void:
 			for mi: MeshInstance3D in parts:
 				var pb: Basis = _xf_to_self(mi.get_parent()).basis
 				mi.position += pb.inverse() * Vector3(dir.x, dir.y, 0.0) * worst
+
+
+## Kopuła nosa R101 (Nose_bubble) była prawie walcem zakończonym półkulą
+## (z boku i z góry „bańka”, górą wyżej niż rama). Rzut trzech widoków B-17F
+## (nałożony przez tools/capture_ortho.gd) ma stożek zwężający się od ramy
+## do zaokrąglonego czubka. Wierzchołki przed ramą (z < R101_NOSE_FRAME_Z)
+## przeskalowane w przekroju (długość i czubek z gniazdem karabinu bez zmian)
+## do profilu z rysunku, oś schodzi do R101_NOSE_TIP_Y (środek gniazda):
+## R101_NOSE_PROFILE[i] = połowa szerokości/wysokości przy u = i / (n-1)
+## (u = 0 rama, 1 czubek) jako ułamek przekroju ramy.
+const R101_NOSE_CONE: String = "Nose_bubble"
+const R101_NOSE_FRAME_Z: float = -5.95
+const R101_NOSE_TIP_Y: float = 0.05
+const R101_NOSE_PROFILE: PackedFloat32Array = [1.0, 1.0, 0.99, 0.98, 0.96, 0.94, 0.9, 0.85, 0.8, 0.75, 0.69,
+		0.64, 0.59, 0.53, 0.48, 0.43, 0.38, 0.33, 0.28, 0.22, 0.0]
+
+
+func _taper_nose_cone() -> void:
+	var mi: MeshInstance3D = _find_mesh(R101_NOSE_CONE)
+	if mi == null:
+		return
+	var xf: Transform3D = _xf_to_self(mi)
+	# Obrys oryginału co 2 cm: max |x|, min/max y.
+	var bins: int = 64
+	var z0: float = R101_NOSE_FRAME_Z
+	var ztip: float = z0
+	var faces: PackedVector3Array = mi.mesh.get_faces()
+	for v: Vector3 in faces:
+		ztip = minf(ztip, (xf * v).z)
+	var len0: float = z0 - ztip
+	if len0 < 0.2:
+		return
+	var hx: PackedFloat32Array = PackedFloat32Array()
+	var y0: PackedFloat32Array = PackedFloat32Array()
+	var y1: PackedFloat32Array = PackedFloat32Array()
+	hx.resize(bins + 1)
+	y0.resize(bins + 1)
+	y1.resize(bins + 1)
+	hx.fill(0.0)
+	y0.fill(INF)
+	y1.fill(-INF)
+	for v: Vector3 in faces:
+		var p: Vector3 = xf * v
+		var k: int = clampi(int(roundf((z0 - p.z) / len0 * bins)), 0, bins)
+		hx[k] = maxf(hx[k], absf(p.x))
+		y0[k] = minf(y0[k], p.y)
+		y1[k] = maxf(y1[k], p.y)
+	for k: int in range(1, bins + 1):
+		if y0[k] == INF:
+			hx[k] = hx[k - 1]
+			y0[k] = y0[k - 1]
+			y1[k] = y1[k - 1]
+	var hx_f: float = hx[0]
+	var hy_f: float = 0.5 * (y1[0] - y0[0])
+	var yc_f: float = 0.5 * (y1[0] + y0[0])
+	var fn: Callable = func(p: Vector3) -> Vector3:
+		if p.z >= z0:
+			return p
+		var u: float = clampf((z0 - p.z) / len0, 0.0, 1.0)
+		var k: int = clampi(int(roundf(u * bins)), 0, bins)
+		var f: float = _profile_at(u)
+		var yc_o: float = 0.5 * (y0[k] + y1[k])
+		var hy_o: float = maxf(0.5 * (y1[k] - y0[k]), 0.05)
+		var yc_t: float = lerpf(yc_f, R101_NOSE_TIP_Y, u)
+		return Vector3(p.x * hx_f * f / maxf(hx[k], 0.05),
+				yc_t + (p.y - yc_o) * hy_f * f / hy_o, p.z)
+	_remap_vertices(mi, xf, fn)
+	# Normalne od nowa (Fresnel szyby zależy od nich).
+	var src: ArrayMesh = mi.mesh as ArrayMesh
+	var out: ArrayMesh = ArrayMesh.new()
+	for s: int in src.get_surface_count():
+		var st: SurfaceTool = SurfaceTool.new()
+		st.create_from(src, s)
+		st.generate_normals()
+		st.commit(out)
+		out.surface_set_material(s, src.surface_get_material(s))
+	var overrides: Array[Material] = []
+	for s: int in src.get_surface_count():
+		overrides.append(mi.get_surface_override_material(s))
+	mi.mesh = out
+	for s: int in overrides.size():
+		mi.set_surface_override_material(s, overrides[s])
+
+
+static func _profile_at(u: float) -> float:
+	var n: int = R101_NOSE_PROFILE.size() - 1
+	var x: float = clampf(u, 0.0, 1.0) * n
+	var i: int = mini(int(x), n - 1)
+	return lerpf(R101_NOSE_PROFILE[i], R101_NOSE_PROFILE[i + 1], x - i)
 
 
 ## Punkt `p` (układ samolotu) wciągnięty promieniowo do przekroju poszycia
