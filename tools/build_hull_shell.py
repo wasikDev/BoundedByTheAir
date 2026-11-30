@@ -72,6 +72,11 @@ OPENINGS = [
     # Kabina pilotów: wiatrochron (pochylony), okna boczne, okna dachu.
     ("Windshield_L", "top", 0, ("box", -3.99, -3.53, -0.74, -0.035), True),
     ("Windshield_R", "top", 0, ("box", -3.99, -3.53, 0.035, 0.74), True),
+    # Boczne szyby wiatrochronu: od dołu poziomo, od góry wzdłuż krawędzi
+    # szyby przedniej (rzut boczny, "edge": z0, z1, y dołu, x krawędzi
+    # szyby przedniej, odstęp słupka).
+    ("Windshield_side_L", "side", -1, ("edge", -3.93, -3.46, 1.12, 0.79, 0.03), True),
+    ("Windshield_side_R", "side", 1, ("edge", -3.93, -3.46, 1.12, 0.79, 0.03), True),
     ("Side_front_L", "side", -1, ("box", -3.40, -2.90, 1.08, 1.52), True),
     ("Side_front_R", "side", 1, ("box", -3.40, -2.90, 1.08, 1.52), True),
     ("Side_rear_L", "side", -1, ("box", -2.84, -2.27, 1.08, 1.52), True),
@@ -274,6 +279,26 @@ def outline(shape, step=0.004):
     return np.column_stack([zc + r * np.cos(u), ac + r * np.sin(u)])
 
 
+def _densify(cs, step=0.004):
+    pts = []
+    for (za, aa), (zb, ab) in zip(cs[:-1], cs[1:]):
+        n = max(2, int(np.ceil(np.hypot(zb - za, ab - aa) / step)))
+        u = np.linspace(0, 1, n, endpoint=False)
+        pts.append(np.column_stack([za + (zb - za) * u, aa + (ab - aa) * u]))
+    return np.vstack(pts)
+
+
+def edge_outline(hull, shape):
+    """Szyba boczna wiatrochronu w rzucie bocznym: góra o `gap` pod linią
+    poszycia na |x| = xe (krawędź szyby przedniej)."""
+    _, z0, z1, yb, xe, gap = shape
+    zz = np.linspace(z1, z0, 40)
+    t = solve_t(hull, ("edge", "top", 0), zz, np.full(len(zz), xe))
+    ye = hull.point(zz, t)[:, 1] - gap
+    cs = [(z0, yb), (z1, yb)] + list(zip(zz, ye)) + [(z0, yb)]
+    return _densify(cs)
+
+
 def solve_t(hull, op, z, a):
     """Kąt t na obwodzie przekroju z, dla którego rzut otworu ma współrzędną a
     (y na burcie, x na górnej/dolnej połowie): bisekcja, rzut monotoniczny."""
@@ -302,7 +327,7 @@ def opening_polygons(hull):
     from shapely.geometry import Polygon
     out = []
     for op in OPENINGS:
-        q = outline(op[3])
+        q = edge_outline(hull, op[3]) if op[3][0] == "edge" else outline(op[3])
         t = solve_t(hull, op, q[:, 0], q[:, 1])
         poly = Polygon(np.column_stack([q[:, 0], t])).buffer(0)
         out.append((op, poly))
