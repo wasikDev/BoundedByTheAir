@@ -18,7 +18,7 @@ import uuid
 
 API = "https://hyperhuman.deemos.com/api/v2"
 TIER = "Gen-2.5-Low"
-FACES = int(os.environ.get("RODIN_FACES", "2000"))  # drobiazgi: kilkanaście egzemplarzy w samolocie
+FACES = int(os.environ.get("RODIN_FACES", "20000"))  # wybór użytkownika 2026-11-30 (wersja C)
 
 PROMPTS = {
     "gasnica": "WWII US aircraft CO2 fire extinguisher, red painted steel cylinder standing upright with brass "

@@ -31,7 +31,7 @@ from PIL import Image, ImageEnhance
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = sys.argv[1] if len(sys.argv) > 1 else "/mnt/project-files/rodin"
 OUT = os.path.join(ROOT, "assets/models/b17g/details/rodin")
-TEX = 512
+TEX = 1024
 # Rodin daje lśniące powierzchnie (chropowatość ~0.4): w jasnym wnętrzu odbijają
 # niebo i kolor płowieje (czerwień gaśnicy wychodziła różowa). Farba matowa.
 MIN_ROUGHNESS = 0.6
@@ -39,7 +39,7 @@ MIN_ROUGHNESS = 0.6
 # ×0,55): jasne barwy Rodin wychodziły pastelowe (różowa gaśnica, kremowe
 # butle), więc kolor bazowy jest tu ciemniejszy i nasycony mocniej.
 BASE_SATURATION, BASE_BRIGHTNESS = 1.35, 0.8
-MAX_TRIS = 12000  # więcej: wygeneruj w Rodin z mniejszą liczbą ścian
+MAX_TRIS = 25000  # więcej: wygeneruj w Rodin z mniejszą liczbą ścian
 
 # nazwa: wysokość (m, po obrocie wzdłuż +Y), zakotwiczenie, obroty [(oś, stopnie)]
 # i opcjonalnie fit=(szer., wys., głęb.): skala osobno w osiach (dla skrzynek,
@@ -47,7 +47,7 @@ MAX_TRIS = 12000  # więcej: wygeneruj w Rodin z mniejszą liczbą ścian
 # stosowane po kolei do modelu Rodin (Y w górę). Obroty poprawia się po
 # obejrzeniu modelu, jeśli Rodin położył go inaczej.
 PROPS = {
-    "gasnica": dict(height=0.50, anchor="center", rot=[]),
+    "gasnica": dict(height=0.50, anchor="center", rot=[("y", 90)]),  # wspornik z boku (+X) -> do ściany
     "butla_g1": dict(height=0.70, anchor="center", rot=[]),
     "butla_a4": dict(height=0.36, anchor="center", rot=[]),
     "skrzynka_amunicji": dict(height=0.28, anchor="floor", rot=[], fit=(0.3, 0.28, 0.24)),
