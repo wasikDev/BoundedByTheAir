@@ -7,6 +7,8 @@ sprawdzone 2026-11-30); quality_override ogranicza liczbę ścian.
 
 Uruchom: RODIN_API_KEY=... python3 tools/rodin_generate.py [katalog] [nazwa ...]
   (domyślnie /mnt/project-files/rodin, wszystkie z PROMPTS)
+  RODIN_IMAGE=zdjęcie.png: generowanie ze zdjęcia (prompt jako opis pomocniczy),
+  potrzebne gdy tekst zawodzi (np. silnik gwiazdowy wychodził rzędowy).
 Wynik: <katalog>/<nazwa>.glb i <nazwa>_podglad.webp; dalej tools/import_rodin_props.py.
 """
 import json
@@ -106,12 +108,18 @@ PROMPTS = {
 }
 
 
-def call(path, key, fields=None, payload=None):
+def call(path, key, fields=None, payload=None, image=None):
     if fields is not None:  # multipart/form-data
         b = uuid.uuid4().hex
         body = b"".join(
             f'--{b}\r\nContent-Disposition: form-data; name="{k}"\r\n\r\n{v}\r\n'.encode() for k, v in fields.items()
-        ) + f"--{b}--\r\n".encode()
+        )
+        if image:  # zdjęcie wzorcowe (zdjęcie -> 3D), pole "images"
+            ext = os.path.splitext(image)[1].lstrip(".").lower() or "png"
+            with open(image, "rb") as fh:
+                body += (f'--{b}\r\nContent-Disposition: form-data; name="images"; filename="ref.{ext}"\r\n'
+                         f"Content-Type: image/{'jpeg' if ext == 'jpg' else ext}\r\n\r\n").encode() + fh.read() + b"\r\n"
+        body += f"--{b}--\r\n".encode()
         ctype = f"multipart/form-data; boundary={b}"
     else:
         body, ctype = json.dumps(payload).encode(), "application/json"
@@ -131,7 +139,8 @@ def main():
     jobs = {}
     for name in names:
         r = call("/rodin", key, fields=dict(prompt=PROMPTS[name], tier=TIER, geometry_file_format="glb",
-                                           material="PBR", mesh_mode="Raw", quality_override=FACES))
+                                           material="PBR", mesh_mode="Raw", quality_override=FACES),
+                 image=os.environ.get("RODIN_IMAGE"))
         if "uuid" not in r:
             raise SystemExit(f"{name}: {r}")
         jobs[name] = r

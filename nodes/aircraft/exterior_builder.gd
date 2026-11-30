@@ -24,6 +24,7 @@ static func build(data: AircraftData, parent: Node3D, debug_panels: bool = false
 				push_error("ExteriorBuilder: brak węzła śmigła '%s' w modelu" % path)
 				continue
 			props.append(p)
+		EngineDetail.build(model)  # silniki R-1820 i otwierane osłony (Model/EngineDetail)
 		if not debug_panels:
 			return props
 	_build_panels(data, root, data.exterior_model == null)
