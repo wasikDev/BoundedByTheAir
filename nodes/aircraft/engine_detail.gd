@@ -12,6 +12,12 @@ const ENGINE_SCENE: String = "res://assets/models/b17g/exterior/r1820/silnik_r18
 ## Uproszczona gwiazda z modelu skrzydeł: chowana pod nowym silnikiem.
 const HIDE: PackedStringArray = ["Cylindry_gwiazdy__Czern", "Zebra_chlodzace__Okucie", "Osprzet_frontowy__Stal"]
 const COWL_UPPER: String = "Oslona_silnika__Kamuflaz"
+## Łopata Hamilton Standard z Rodin (tools/prep_rodin_max.py lopata): +Y od
+## nasady, cięciwa X; trzy na piaście w miejsce łopat i końcówek R76.
+const BLADE_SCENE: String = "res://assets/models/b17g/exterior/r1820/lopata_hs.glb"
+const OLD_BLADES: PackedStringArray = ["Lopaty__Grafit", "Zolte_koncowki__Zolty"]
+const BLADE_ROOT_R: float = 0.14
+const BLADE_PITCH_DEG: float = 28.0
 ## Model silnika (układ Rodin po obróbce): oś wału w (0, AXIS_Y), płaszczyzna
 ## cylindrów z = RING_Z, przód +Z, średnica gwiazdy MODEL_DIAMETER.
 const MODEL_DIAMETER: float = 1.674
@@ -51,6 +57,7 @@ static func build(model: Node) -> EngineDetail:
 		if gondola == null or prop == null:
 			continue
 		ed._fit(scene, wings, gondola, prop)
+		_blades(prop)
 	ed.set_process(false)
 	return ed
 
@@ -94,6 +101,27 @@ func _fit(scene: PackedScene, wings: Node3D, gondola: Node3D, prop: Node3D) -> v
 	_side.append(side)
 	_open.append(0.0)
 	_target.append(0.0)
+
+
+## Trzy łopaty z Rodin na piaście `prop` (przed PropDisc.attach, który zbiera
+## siatki łopat do rozmycia), stare łopaty i końcówki R76 usunięte.
+static func _blades(prop: Node3D) -> void:
+	if not ResourceLoader.exists(BLADE_SCENE):
+		return
+	for base: String in OLD_BLADES:
+		var old: MeshInstance3D = _child(prop, base)
+		if old != null:
+			prop.remove_child(old)
+			old.free()
+	var scene: PackedScene = load(BLADE_SCENE) as PackedScene
+	for k: int in 3:
+		var b: Node3D = scene.instantiate() as Node3D
+		b.name = "Lopata_%d" % k
+		var spin: Basis = Basis(Vector3.BACK, TAU * k / 3.0)
+		b.transform = Transform3D(spin * Basis(Vector3.UP, deg_to_rad(BLADE_PITCH_DEG)), spin * Vector3(0.0, BLADE_ROOT_R, 0.0))
+		prop.add_child(b)
+		for mi: Node in b.find_children("*", "MeshInstance3D", true, false):
+			mi.set_meta(&"own_material", true)
 
 
 ## Siatka gondoli po nazwie z modelu; import Godota dokleja numer do

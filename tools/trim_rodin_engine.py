@@ -2,7 +2,7 @@
 """Obróbka silnika R-1820 z Rodin Gen-2.5-Max (wygenerowanego ze zdjęcia muzealnego):
 wycina stojak, tabliczkę i zmyślony lustrzany tył, muzealny niebieski -> stal,
 tekstury 2048 px JPEG. Odchudzanie (TARGET < liczby trójkątów) psuje UV na
-szwach, więc gra bierze pełną siatkę, a LOD robi import Godota.
+szwach; plik gry odchudza potem rodin_max_prep.Rodin.simplify (meshoptimizer, 79k).
 Uruchom z katalogu tools/:
   python3 trim_rodin_engine.py ../assets/models/b17g/exterior/r1820/silnik_r1820.glb 9999999 2048 [źródło.glb]
 """

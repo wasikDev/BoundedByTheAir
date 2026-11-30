@@ -55,6 +55,10 @@ const NORDEN_GROUPS: Dictionary = {"01_Podstawa": "fix", "02_Glowica": "fix", "0
 ## Komora bombowa R81: osiem atrap bomb 500 lb (AN-M64, 1.502 m) na stojakach
 ## przy burtach; BombBay zabiera je jako bomby do zrzutu (take_bombs).
 const BOMB_PREFIX: String = "Atrapa500_"
+## Norden z Rodin Gen-2.5-Max ze zdjęć (tools/prep_rodin_max.py norden) zamiast
+## głowicy i stabilizatora R75 (stojak R75 zostaje); dopasowany do ich obrysu.
+const NORDEN_RODIN_PATH: String = "res://assets/models/b17g/details/norden_rodin.glb"
+const NORDEN_RODIN_REPLACES: PackedStringArray = ["Norden_fix_01_", "Norden_fix_02_", "Norden_fix_03_", "Norden_fix_04_"]
 const SPERRY_BALL_PATH: String = "res://assets/models/b17g/turrets/sperry_ball_r75.glb"
 const SPERRY_BALL_CENTER: Vector3 = Vector3(0.0, -1.19, 4.58)
 const SPERRY_BALL_GROUPS: Dictionary = {"01_Poszycie": "el", "02_Wlaz": "el", "03_Kopula": "el", "04_Pierscien": "az",
@@ -92,6 +96,7 @@ func build(path: String = MODEL_PATH, hide_cockpit: bool = true, hide_radio: boo
 	var norden: Node = model.find_child(NORDEN_NODE, true, false)
 	if norden != null:
 		_name_sperry_parts(norden, "Norden_", NORDEN_GROUPS)
+		_rodin_norden(norden as Node3D)
 	var stinger: Node = model.find_child(STINGER_NODE, true, false)
 	if stinger != null:
 		_name_sperry_parts(stinger, "Stinger_", STINGER_GROUPS)
@@ -212,6 +217,52 @@ func add_ball_turret(path: String = SPERRY_BALL_PATH, center: Vector3 = SPERRY_B
 	var cache: Dictionary = {}
 	for n: Node in ball.find_children("*", "MeshInstance3D", true, false):
 		_tame_materials(n as MeshInstance3D, cache)
+
+
+## Celownik z Rodin w miejscu głowicy i stabilizatora R75: ta sama długość
+## (oś Z samolotu), środek i spód; części R75 usuwane.
+func _rodin_norden(norden: Node3D) -> void:
+	if norden == null or not ResourceLoader.exists(NORDEN_RODIN_PATH):
+		return
+	var box: AABB = AABB()
+	var first: bool = true
+	var old: Array[MeshInstance3D] = []
+	for n: Node in norden.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n as MeshInstance3D
+		if not _matches(String(mi.name), NORDEN_RODIN_REPLACES):
+			continue
+		var b: AABB = _relative(mi, norden) * mi.get_aabb()
+		box = b if first else box.merge(b)
+		first = false
+		old.append(mi)
+	if first:
+		return
+	var src: Node3D = (load(NORDEN_RODIN_PATH) as PackedScene).instantiate() as Node3D
+	var own: AABB = AABB()
+	var f2: bool = true
+	for n: Node in src.find_children("*", "MeshInstance3D", true, false):
+		var b2: AABB = _relative(n as Node3D, src) * (n as MeshInstance3D).get_aabb()
+		own = b2 if f2 else own.merge(b2)
+		f2 = false
+	var s: float = box.size.z / own.size.z
+	src.name = "Norden_fix_rodin"
+	src.scale = Vector3.ONE * s
+	src.position = Vector3(box.get_center().x, box.position.y, box.get_center().z) - Vector3(own.get_center().x, own.position.y, own.get_center().z) * s
+	norden.add_child(src)
+	for mi: MeshInstance3D in old:
+		mi.get_parent().remove_child(mi)
+		mi.free()
+
+
+## Przekształcenie węzła względem przodka (bez drzewa sceny).
+static func _relative(n: Node3D, ancestor: Node) -> Transform3D:
+	var t: Transform3D = Transform3D.IDENTITY
+	var c: Node = n
+	while c != null and c != ancestor:
+		if c is Node3D:
+			t = (c as Node3D).transform * t
+		c = c.get_parent()
+	return t
 
 
 ## Nazwy części wieżyczki Sperry wg grup paczki; grupy spoza `groups`
