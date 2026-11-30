@@ -53,6 +53,12 @@ PROPS = {
     "skrzynka_amunicji": dict(height=0.28, anchor="floor", rot=[], fit=(0.3, 0.28, 0.24)),
     "apteczka": dict(height=0.26, anchor="center", rot=[]),
     "spadochron": dict(height=0.30, anchor="center", rot=[]),
+    "regulator_a12": dict(height=0.50, anchor="center", rot=[]),
+    "stolek_mechanika": dict(height=0.55, anchor="floor", rot=[]),
+    "maska_a14": dict(height=0.30, anchor="center", rot=[]),
+    "helm_m4": dict(height=0.20, anchor="floor", rot=[]),
+    "kamizelka_m1": dict(height=0.55, anchor="center", rot=[]),
+    "skrzynka_burtowa": dict(height=0.55, anchor="center", rot=[]),
     "odbiornik_bc348": dict(height=0.27, anchor="floor", rot=[]),
     "nadajnik_bc375": dict(height=0.58, anchor="floor", rot=[]),
 }

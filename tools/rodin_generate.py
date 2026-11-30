@@ -35,6 +35,22 @@ PROMPTS = {
                 "standing upright, white circle with red cross on the front, two snap fasteners, single object",
     "spadochron": "WWII USAAF QAC chest parachute pack, rectangular olive drab canvas pack with webbing straps, "
                   "two metal D-ring snap hooks, red ripcord handle on the front, single object",
+    "regulator_a12": "WWII USAAF type A-12 demand oxygen regulator, olive drab rectangular metal box mounted on a "
+                     "flat back plate, round pressure gauge and round flow indicator blinker on the front, red emergency "
+                     "lever, corrugated green rubber hose hanging down from the bottom, single object",
+    "stolek_mechanika": "WWII bomber flight engineer swivel stool, round padded olive drab canvas cushion on a steel "
+                        "post, three splayed steel legs with rubber feet, small circular foot ring, single object",
+    "maska_a14": "WWII USAAF A-14 demand oxygen mask, half face mask covering only nose and mouth, no eye "
+                 "openings, smooth green rubber, short corrugated green hose hanging down from the chin, thin "
+                 "head straps with metal buckles, single object",
+    "helm_m4": "WWII USAAF M4 flak helmet worn by bomber crews, low rounded olive drab steel bowl built from "
+               "overlapping riveted steel plates, short hinged steel ear guards covered in olive drab cloth on both "
+               "sides, leather chin strap, no brim, single object",
+    "kamizelka_m1": "WWII USAAF M1 flak vest, olive drab canvas body armor with quick release red pull tab and "
+                    "webbing straps, lying flat, single object",
+    "skrzynka_burtowa": "WWII B-17 waist gunner .50 caliber ammunition box, tall olive drab sheet metal box mounted "
+                        "on the fuselage wall, flexible ammunition feed chute coming out of the top, latches, worn "
+                        "paint, single object",
     "odbiornik_bc348": "WWII US BC-348 aircraft radio receiver, black wrinkle finish metal box, large tuning dial "
                        "window, several black knobs and toggle switches, chrome handles on the front panel, "
                        "single object",
