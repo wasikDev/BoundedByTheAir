@@ -70,13 +70,13 @@ OPENINGS = [
     ("Nose_starboard_aft", "side", 1, ("box", -5.02, -4.46, -0.14, 0.50), True),
     ("Nose_top", "top", 0, ("box", -5.62, -5.15, -0.26, 0.26), True),
     # Kabina pilotów: wiatrochron (pochylony), okna boczne, okna dachu.
-    ("Windshield_L", "top", 0, ("box", -3.99, -3.53, -0.74, -0.035), True),
-    ("Windshield_R", "top", 0, ("box", -3.99, -3.53, 0.035, 0.74), True),
+    ("Windshield_L", "top", 0, ("box", -3.99, -3.50, -0.92, -0.035), True),
+    ("Windshield_R", "top", 0, ("box", -3.99, -3.50, 0.035, 0.92), True),
     # Boczne szyby wiatrochronu: od dołu poziomo, od góry wzdłuż krawędzi
     # szyby przedniej (rzut boczny, "edge": z0, z1, y dołu, x krawędzi
     # szyby przedniej, odstęp słupka).
-    ("Windshield_side_L", "side", -1, ("edge", -3.93, -3.46, 1.12, 0.79, 0.03), True),
-    ("Windshield_side_R", "side", 1, ("edge", -3.93, -3.46, 1.12, 0.79, 0.03), True),
+    ("Windshield_side_L", "side", -1, ("edge", -3.86, -3.44, 1.08, 0.98, 0.03), True),
+    ("Windshield_side_R", "side", 1, ("edge", -3.86, -3.44, 1.08, 0.98, 0.03), True),
     ("Side_front_L", "side", -1, ("box", -3.40, -2.90, 1.08, 1.52), True),
     ("Side_front_R", "side", 1, ("box", -3.40, -2.90, 1.08, 1.52), True),
     ("Side_rear_L", "side", -1, ("box", -2.84, -2.27, 1.08, 1.52), True),
