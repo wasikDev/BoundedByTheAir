@@ -58,6 +58,14 @@ RIDGE = [(-5.95, 0.95), (-5.8, 1.03), (-5.6, 1.10), (-5.3, 1.17), (-4.8, 1.23),
          (-4.3, 1.28), (-4.03, 1.31), (-3.95, 1.36), (-3.50, 1.68), (-3.30, 1.73),
          (-3.00, 1.73)]
 
+# Płaskie szyby wiatrochronu: strefa z (pełna między FACET_Z, płynnie na
+# FACET_FADE), narożnik przednich szyb |x| i próg szyb bocznych y.
+FACET_Z = (-4.03, -3.40)
+FACET_FADE = 0.06
+FACET_XC = 0.90
+FACET_SILL = 1.08
+FACET_DROP = 0.16        # narożnik szyb przednich niżej od słupka środkowego
+
 # Otwory: (nazwa, rodzaj, rzut, strona, środek/zakres, szyba?)
 #  rzut "side": (z, y) na burcie `strona` (+1 prawa, -1 lewa),
 #  "top"/"bottom": (z, x) na górnej / dolnej połowie.
@@ -70,19 +78,19 @@ OPENINGS = [
     ("Nose_starboard_aft", "side", 1, ("box", -5.02, -4.46, -0.14, 0.50), True),
     ("Nose_top", "top", 0, ("box", -5.62, -5.15, -0.26, 0.26), True),
     # Kabina pilotów: wiatrochron (pochylony), okna boczne, okna dachu.
-    ("Windshield_L", "top", 0, ("box", -3.99, -3.50, -0.92, -0.035), True),
-    ("Windshield_R", "top", 0, ("box", -3.99, -3.50, 0.035, 0.92), True),
+    ("Windshield_L", "top", 0, ("box", -3.98, -3.52, -0.875, -0.05), True),
+    ("Windshield_R", "top", 0, ("box", -3.98, -3.52, 0.05, 0.875), True),
     # Boczne szyby wiatrochronu: od dołu poziomo, od góry wzdłuż krawędzi
     # szyby przedniej (rzut boczny, "edge": z0, z1, y dołu, x krawędzi
     # szyby przedniej, odstęp słupka).
-    ("Windshield_side_L", "side", -1, ("edge", -3.86, -3.44, 1.08, 0.98, 0.03), True),
-    ("Windshield_side_R", "side", 1, ("edge", -3.86, -3.44, 1.08, 0.98, 0.03), True),
+    ("Windshield_side_L", "side", -1, ("edge", -3.97, -3.45, 1.11, 0.915, 0.02), True),
+    ("Windshield_side_R", "side", 1, ("edge", -3.97, -3.45, 1.11, 0.915, 0.02), True),
     ("Side_front_L", "side", -1, ("box", -3.40, -2.90, 1.08, 1.52), True),
     ("Side_front_R", "side", 1, ("box", -3.40, -2.90, 1.08, 1.52), True),
     ("Side_rear_L", "side", -1, ("box", -2.84, -2.27, 1.08, 1.52), True),
     ("Side_rear_R", "side", 1, ("box", -2.84, -2.27, 1.08, 1.52), True),
-    ("Roof_L", "top", 0, ("box", -3.44, -2.84, -0.80, -0.25), True),
-    ("Roof_R", "top", 0, ("box", -3.44, -2.84, 0.25, 0.80), True),
+    ("Roof_L", "top", 0, ("box", -3.40, -2.84, -0.80, -0.25), True),
+    ("Roof_R", "top", 0, ("box", -3.40, -2.84, 0.25, 0.80), True),
     # Luki i wieżyczki (bez szyb).
     ("Belly_hatch", "bottom", 0, ("box", -3.28, -2.41, -0.36, 0.36), False),
     ("Top_turret", "top", 0, ("circle", -1.765, 0.0, 0.585), False),
@@ -241,7 +249,39 @@ class Hull:
         h = np.where(up, hu, hl)
         x = w * np.sign(c) * np.abs(c) ** (2.0 / n)
         y = yw + h * np.sign(s) * np.abs(s) ** (2.0 / n)
+        x, y = self._facets(z, x, y, w, yw, hu, nu, up)
         return np.column_stack([x, y, z])
+
+    @staticmethod
+    def _facets(z, x, y, w, yw, hu, nu, up):
+        """Wiatrochron z płaskich szyb (zdjęcia kabiny B-17): górna połowa
+        przekroju w strefie FACET_Z to dwie płaszczyzny od słupka środkowego
+        do narożnika |x| = FACET_XC i płaskie burty od narożnika do progu
+        okien FACET_SILL, zamiast łuku superelipsy."""
+        f = smooth01((z - FACET_Z[0]) / FACET_FADE) * smooth01((FACET_Z[1] - z) / FACET_FADE)
+        m = up & (f > 0)
+        if not m.any():
+            return x, y
+        x, y = x.copy(), y.copy()
+        wm, ywm, hm, nm, fm = w[m], yw[m], hu[m], nu[m], f[m]
+        xm, ym = x[m], y[m]
+        top = ywm + hm
+        xc = np.minimum(FACET_XC, 0.98 * wm)
+        # Narożnik równoległy do grzbietu: prosty słupek narożny.
+        yc = np.maximum(top - FACET_DROP, ywm + 0.5 * hm)
+        ys = np.minimum(FACET_SILL, yc - 0.02)
+        xs = wm * np.clip(1 - np.clip((ys - ywm) / hm, 0, 1) ** nm, 0, 1) ** (1 / nm)
+        ax = np.abs(xm)
+        # Szyby przednie: płaszczyzna od grzbietu do narożnika.
+        front = ax <= xc
+        y_new = np.where(front, top - (top - yc) * ax / xc, ym)
+        # Burty: od narożnika prosto do progu okien.
+        side = (~front) & (ym > ys)
+        k = np.clip((yc - ym) / np.maximum(yc - ys, 1e-6), 0, 1)
+        x_new = np.where(side, np.sign(xm) * (xc + (xs - xc) * k), xm)
+        x[m] = xm + fm * (x_new - xm)
+        y[m] = ym + fm * (y_new - ym)
+        return x, y
 
     def normal(self, z, phi):
         e = 1e-4
