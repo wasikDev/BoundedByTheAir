@@ -58,6 +58,9 @@ const YOKE_BASE: Vector3 = Vector3(0.0, CockpitCabin.DECK_Y, -5.25)
 ## nawigatora z danych kokpitu (w nosie, przed NOSE_DATA_Z) zostają na miejscu.
 const SHIFT: Vector3 = Vector3(0.0, 0.30, -0.30)
 const NOSE_DATA_Z: float = -3.95
+## Fotele pilotów (R97) i stanowiska pilot/copilot w interior.tres wyżej
+## od pokładu o tyle: oczy ok. 15 cm nad osłoną tablicy.
+const SEAT_LIFT: float = 0.15
 const YOKE_HEIGHT: float = 0.80
 const PEDAL_Z: float = -5.30
 const COLUMN_TRAVEL_RAD: float = 0.17
@@ -120,6 +123,8 @@ func build(p_data: CockpitData, interior: InteriorData = null) -> void:
 ## SHIFT.y: dach skorupy został na miejscu.
 const ROOF_PARTS: PackedStringArray = ["Pulpit_nad_pilotami"]
 const ROOF_DATA_Y: float = 1.4
+## Panel sufitowy dosunięty do dachu (między okna dachowe, jak na zdjęciach).
+const ROOF_RAISE: float = 0.05
 
 
 func _keep_under_roof() -> void:
@@ -134,7 +139,7 @@ func _keep_under_roof() -> void:
 				up = (cur as Node3D).transform * up
 			cur = cur.get_parent()
 		var own: Transform3D = up * n.transform
-		own.origin.y -= SHIFT.y
+		own.origin.y += ROOF_RAISE - SHIFT.y
 		n.transform = up.affine_inverse() * own
 
 
@@ -430,19 +435,23 @@ func pick(origin: Vector3, dir: Vector3, max_distance: float = PICK_REACH_M) -> 
 	# Promień w układzie kokpitu (węzeł przesunięty o SHIFT).
 	origin = transform.affine_inverse() * origin
 	dir = transform.basis.inverse() * dir
+	# Z trafionych (sfera uchwytu + stożek) ten najbliżej osi celownika
+	# (kąt), nie najbliższy oku: z wysokiego fotela sfery sąsiadów na
+	# panelach bocznych leżą na linii wzroku przed celem.
 	var best: int = -1
-	var best_t: float = max_distance
+	var best_a: float = INF
 	for i: int in data.controls.size():
 		var c: CockpitControlData = data.controls[i]
 		# Aktualne położenie uchwytu (dźwignie przesuwają się z wartością).
 		var pos: Vector3 = _control_nodes[i].position if i < _control_nodes.size() else c.position
 		var to: Vector3 = pos - origin
 		var t: float = to.dot(dir)
-		if t <= 0.0 or t > best_t:
+		if t <= 0.0 or t > max_distance:
 			continue
-		if (to - dir * t).length() <= c.pick_radius_m + PICK_CONE * t:
+		var off: float = (to - dir * t).length()
+		if off <= c.pick_radius_m + PICK_CONE * t and off / t < best_a:
 			best = i
-			best_t = t
+			best_a = off / t
 	return best
 
 
@@ -462,7 +471,7 @@ func _build_instrument(inst: InstrumentData) -> Array:
 		root.position -= SHIFT
 	elif inst.position.y > ROOF_DATA_Y:
 		# Na panelu sufitowym (_keep_under_roof).
-		root.position.y -= SHIFT.y
+		root.position.y += ROOF_RAISE - SHIFT.y
 	add_child(root)
 	var r: float = inst.radius_m
 	if inst.style == InstrumentData.Style.LAMP:

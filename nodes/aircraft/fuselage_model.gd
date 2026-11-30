@@ -86,6 +86,11 @@ const R97_COCKPIT_PARTS: PackedStringArray = ["Zawiniety_rant", "Zamek_pasa", "W
 		"Pas_biodrowy", "Miska_siedziska", "Lamowka_siedziska", "Klamra_pasow", "Wkret_wneki", "Wkret_oslony",
 		"Przetloczenie_wneki", "Oslona_tablicy_do_podszybia", "Obszycie_oslony", "Dolny_rant_tablicy",
 		"Blacha_wneki_pedalow"]
+## Z nich części fotela: wyżej o Cockpit.SEAT_LIFT (oczy pilota ok. 15 cm nad
+## osłoną tablicy, jak na zdjęciach kabiny B-17).
+const R97_SEAT_PARTS: PackedStringArray = ["Zawiniety_rant", "Zamek_pasa", "Wspornik", "Tloczone_oparcie",
+		"Przetloczenie_oparcia", "Prowadnica", "Poduszka_siedziska", "Poduszka_ledzwiowa", "Pas_tylnego_mocowania",
+		"Pas_biodrowy", "Miska_siedziska", "Lamowka_siedziska", "Klamra_pasow"]
 ## Szyby R101 (materiały przezroczyste autora): pleksi z efektem Fresnela.
 const PLEXI_SHADER: Shader = preload("res://nodes/aircraft/plexi.gdshader")
 const SPERRY_BALL_PATH: String = "res://assets/models/b17g/turrets/sperry_ball_r75.glb"
@@ -160,6 +165,8 @@ func build(path: String = MODEL_PATH, hide_cockpit: bool = true, hide_radio: boo
 		for n: Node in r101.find_children("*", "MeshInstance3D", true, false):
 			if _matches(String(n.name), R97_COCKPIT_PARTS):
 				(n as Node3D).position += Cockpit.SHIFT
+				if _matches(String(n.name), R97_SEAT_PARTS):
+					(n as Node3D).position.y += Cockpit.SEAT_LIFT
 		model.add_child(r101)
 	var cache: Dictionary = {}
 	for n: Node in model.find_children("*", "MeshInstance3D", true, false):

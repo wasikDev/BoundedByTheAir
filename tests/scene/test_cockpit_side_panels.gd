@@ -81,7 +81,9 @@ func _check_side(station: StringName, names: PackedStringArray) -> void:
 		assert_int(i).override_failure_message("brak elementu " + n).is_greater_equal(0)
 		var target: Vector3 = cp.transform * cp._control_nodes[i].position
 		var dist: float = eye.distance_to(target)
-		assert_float(dist).override_failure_message("%s za daleko: %.2f m" % [n, dist]).is_less(1.2)
+		# Fotele pilotów wyżej o Cockpit.SEAT_LIFT (oczy nad osłoną tablicy):
+		# pompy na lewej konsoli ok. 1.25 m od oczu, w zasięgu z pochyleniem.
+		assert_float(dist).override_failure_message("%s za daleko: %.2f m" % [n, dist]).is_less(1.2 + Cockpit.SEAT_LIFT)
 		assert_int(cp.pick(eye, (target - eye).normalized())).override_failure_message(
 				"celownik na %s wskazuje inny element" % n).is_equal(i)
 		# Linia wzroku do uchwytu (bez ostatnich 2 cm: płyta tuż za nim).
