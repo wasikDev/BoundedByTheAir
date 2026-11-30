@@ -23,7 +23,7 @@ const KEYS: Dictionary = {
 	&"debug_turn_left": [KEY_1], &"debug_turn_right": [KEY_2],
 	&"debug_pushover": [KEY_3], &"debug_level": [KEY_4], &"debug_runway": [KEY_5],
 	&"debug_fighters": [KEY_6], &"debug_airfield": [KEY_7],
-	&"debug_turbulence": [KEY_T], &"release_mouse": [KEY_ESCAPE], &"help_toggle": [KEY_H],
+	&"debug_turbulence": [KEY_T], &"debug_cabin_fire": [KEY_8], &"release_mouse": [KEY_ESCAPE], &"help_toggle": [KEY_H],
 }
 
 

@@ -275,6 +275,33 @@ func take_bombs() -> Array[MeshInstance3D]:
 	return out
 
 
+## Wyposażenie do wzięcia do ręki (gaśnice, butle A-4: węzły detali
+## `Det_Rodin_<nazwa>_<i>`) odpięte od modelu przed łączeniem siatek, z
+## transformacją w układzie rodzica kadłuba (samolotu). Klucz: nazwa modelu.
+func take_equipment(names: PackedStringArray) -> Dictionary:
+	var out: Dictionary = {}
+	if model == null:
+		return out
+	for nm: String in names:
+		var list: Array[MeshInstance3D] = []
+		var found: Array[Node] = model.find_children("Det_Rodin_%s_*" % nm, "MeshInstance3D", true, false)
+		found.sort_custom(func(a: Node, b: Node) -> bool: return String(a.name).naturalnocasecmp_to(String(b.name)) < 0)
+		for n: Node in found:
+			var mi: MeshInstance3D = n as MeshInstance3D
+			var xf: Transform3D = Transform3D.IDENTITY
+			var cur: Node = mi
+			while cur != null and cur != self:
+				if cur is Node3D:
+					xf = (cur as Node3D).transform * xf
+				cur = cur.get_parent()
+			_interior_meshes.erase(mi)
+			mi.get_parent().remove_child(mi)
+			mi.transform = transform * xf
+			list.append(mi)
+		out[nm] = list
+	return out
+
+
 ## Siatki poszycia, w których BombBay wycina spód przy otwartych drzwiach.
 func bay_cut_meshes() -> Array[GeometryInstance3D]:
 	var out: Array[GeometryInstance3D] = []

@@ -459,6 +459,28 @@ AN 01-20EG-1); brak oświetlenia nocnego i przyrządów nawigatora.
    ciała zostają na miejscu; przy karabinie lufy celują dalej tam, gdzie
    przed rozglądaniem. Po puszczeniu wzrok wraca na wprost (na celownik).
 
+### Gaśnice CO2 i przenośne butle tlenu A-4
+
+Gaśnice (nos, pokład pilotów, radio, burty, ogon) i butle A-4 (radio, burty)
+wiszą na uchwytach i można je wziąć (`nodes/crew/cabin_equipment.gd`,
+`nodes/crew/player_equipment.gd`):
+
+- **F** celując w gaśnicę: zdejmuje ją ze ściany (widać ją w prawej ręce).
+  **LPM trzymany** gasi strefę ognia, w którą celuje wylot (2 kg CO2, ok.
+  12 s wyładowania; `FireZones.extinguish` porcjami co 0,25 s). Strumień
+  dusi płomień (nie rośnie, przygasa): pożar radia 80% gaśnie w ok. 4–5 s
+  i ok. 0,7 kg CO2; przerwany za wcześnie ogień znowu rośnie. Po ugaszeniu
+  CO2 przez 20 s nie pozwala na ponowny zapłon. **F** na wolnym uchwycie odkłada ją
+  (każdy wolny uchwyt gaśnicy). Z gaśnicą w ręce się nie siada.
+- **F** celując w butlę A-4: przypina ją do uprzęży, maska przechodzi na
+  butlę (`CrewOxygen.on_portable`, 25 L: na 25 000 ft ok. 9 min chodząc,
+  ok. 20 min w spoczynku). Siadając na stanowisku z gniazdem tlenu maska wraca do instalacji,
+  a butla dopełnia się z przewodu. **F** na wolnym uchwycie odkłada butlę.
+- Gracz oddycha własnym `CrewOxygen`: na stojąco bez butli powietrzem
+  kabiny. Niedotlenienie ściemnia brzegi obrazu, utrata przytomności
+  zatrzymuje ruch. Stan butli i gaśnicy jest w lewym dolnym rogu ekranu.
+- **8** (scena testowa): pożar w strefie wnętrza najbliższej postaci.
+
 ### Myśliwce wroga: Bf 109 G-6, Fw 190 A-6 i lotnisko polowe (docs/FIGHTERS.md)
 
 Model **Bf 109 G-6** i **lotnisko polowe** z paczki użytkownika
