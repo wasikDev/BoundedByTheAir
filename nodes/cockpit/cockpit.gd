@@ -47,6 +47,13 @@ var r94: CockpitR94 = null
 ## HIST-TODO: wymiary wolantu i skoki sterów wg instrukcji B-17F.
 const YOKE_X: Array[float] = [-0.45, 0.45]
 const YOKE_BASE: Vector3 = Vector3(0.0, CockpitCabin.DECK_Y, -5.25)
+## Cały kokpit (tablica, pulpit, wolanty, pedały, panele, przyrządy)
+## przesunięty do przodu pod wiatrochron skorupy (tools/build_hull_shell.py:
+## dolna krawędź szyby przy z -4.06, osłona tablicy kończyła się 0.37 m za
+## nią). Dane (cockpit.tres) zostają w starym układzie; stanowiska pilotów,
+## kolizje kabiny (interior.tres) i fotele R97 (FuselageModel) przesunięte
+## o to samo.
+const SHIFT: Vector3 = Vector3(0.0, 0.0, -0.30)
 const YOKE_HEIGHT: float = 0.80
 const PEDAL_Z: float = -5.30
 const COLUMN_TRAVEL_RAD: float = 0.17
@@ -57,6 +64,7 @@ const PEDAL_TRAVEL_M: float = 0.07
 func build(p_data: CockpitData, interior: InteriorData = null) -> void:
 	data = p_data
 	name = "Cockpit"
+	position = SHIFT
 	var in_fuselage_model: bool = interior != null and interior.fuselage_model_path != "" \
 			and data.model_path != "" and ResourceLoader.exists(data.model_path)
 	if in_fuselage_model:
@@ -392,6 +400,9 @@ const PICK_CONE: float = 0.012
 
 
 func pick(origin: Vector3, dir: Vector3, max_distance: float = PICK_REACH_M) -> int:
+	# Promień w układzie kokpitu (węzeł przesunięty o SHIFT).
+	origin = transform.affine_inverse() * origin
+	dir = transform.basis.inverse() * dir
 	var best: int = -1
 	var best_t: float = max_distance
 	for i: int in data.controls.size():

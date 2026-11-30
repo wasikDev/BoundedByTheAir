@@ -34,7 +34,8 @@ func test_pilot_eye_ray_picks_throttle() -> void:
 	# Dźwignia stoi w położeniu zależnym od wartości: celuj w jej uchwyt.
 	_aircraft.instruments.step(0.016, _aircraft.fm)
 	cp.update_view(_aircraft.instruments, _aircraft.fm.controls)
-	target = cp._control_nodes[idx].position
+	# Węzeł kokpitu przesunięty (Cockpit.SHIFT): uchwyt w układzie wnętrza.
+	target = cp.transform * cp._control_nodes[idx].position
 	var dir: Vector3 = (target - eye).normalized()
 	assert_int(cp.pick(eye, dir)).is_equal(idx)
 	# Obok (10 cm w bok) nic nie jest wskazane albo inny element.

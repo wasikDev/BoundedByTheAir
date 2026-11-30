@@ -348,6 +348,13 @@ func stand_up() -> void:
 		var yaw: float = deg_to_rad(interior.station_yaw_deg[seat_index])
 		var back: Vector3 = Basis(Vector3.UP, yaw) * Vector3(0.0, 0.0, 0.6)
 		target = Vector3(0.0 if absf(back.x) < 0.1 else seat.x + back.x, seat.y + 0.25, seat.z + back.z)
+		# Nie nad otworem z drabinką (za fotelami pilotów): po stronie fotela,
+		# między fotelami (stamtąd też się siada).
+		for i: int in mini(interior.climb_centers.size(), interior.climb_sizes.size()):
+			var c: Vector3 = interior.climb_centers[i]
+			var h: Vector3 = 0.5 * interior.climb_sizes[i]
+			if absf(target.x - c.x) <= h.x + 0.2 and absf(target.z - c.z) <= h.z + 0.2:
+				target.z = c.z + signf(seat.z - c.z) * (h.z + 0.2)
 	_place_standing(target)
 	seat_index = -1
 	_set_state(State.STANDING)

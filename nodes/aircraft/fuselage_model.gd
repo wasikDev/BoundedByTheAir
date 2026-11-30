@@ -79,6 +79,13 @@ const HULL_REPLACES: PackedStringArray = ["Skin", "Nose_", "Windshield_", "Side_
 		# Wewnętrzne poszycie R97 ma otwory pod stare pionowe szyby; skorupa
 		# ma własną stronę wewnętrzną.
 		"Wewnetrzne_poszycie"]
+## Części kabiny R97 przesuwane z kokpitem o Cockpit.SHIFT: fotele pilotów
+## i osłona tablicy pod szybą (żebra, pikowanie i szyby zostają na kadłubie).
+const R97_COCKPIT_PARTS: PackedStringArray = ["Zawiniety_rant", "Zamek_pasa", "Wspornik", "Tloczone_oparcie",
+		"Przetloczenie_oparcia", "Prowadnica", "Poduszka_siedziska", "Poduszka_ledzwiowa", "Pas_tylnego_mocowania",
+		"Pas_biodrowy", "Miska_siedziska", "Lamowka_siedziska", "Klamra_pasow", "Wkret_wneki", "Wkret_oslony",
+		"Przetloczenie_wneki", "Oslona_tablicy_do_podszybia", "Obszycie_oslony", "Dolny_rant_tablicy",
+		"Blacha_wneki_pedalow"]
 ## Szyby R101 (materiały przezroczyste autora): pleksi z efektem Fresnela.
 const PLEXI_SHADER: Shader = preload("res://nodes/aircraft/plexi.gdshader")
 const SPERRY_BALL_PATH: String = "res://assets/models/b17g/turrets/sperry_ball_r75.glb"
@@ -149,6 +156,10 @@ func build(path: String = MODEL_PATH, hide_cockpit: bool = true, hide_radio: boo
 		# Po usunięciu części R87 o nazwach z R101 (szyby nosa i kabiny).
 		if ResourceLoader.exists(HULL_PATH):
 			_use_hull_shell()
+		# Fotele i osłona tablicy R97 razem z kokpitem (Cockpit.SHIFT).
+		for n: Node in r101.find_children("*", "MeshInstance3D", true, false):
+			if _matches(String(n.name), R97_COCKPIT_PARTS):
+				(n as Node3D).position += Cockpit.SHIFT
 		model.add_child(r101)
 	var cache: Dictionary = {}
 	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
