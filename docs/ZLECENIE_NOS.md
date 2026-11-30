@@ -16,3 +16,5 @@ Podstawa: rzut trzech widoków B-17F od użytkownika (2026-11-29), nałożony na
 4. Te same wymagania co w `docs/ZLECENIE_KOKPIT.md` (GLB, metry, +Y w górę, przód −Z, układ R101 bez przesunięć, szkło jako osobna siatka z ramkami osobno).
 
 Po dostarczeniu modelu z punktami 1–2 zwężenie w kodzie (`_taper_nose_cone`) trzeba wyłączyć.
+
+**Stan 2026-11-30:** punkty 1–2 (oraz pochylony wiatrochron) gra ma już we własnej skorupie `tools/build_hull_shell.py` (szyby w linii poszycia, bez ram w zagłębieniach). Model od autora jest potrzebny tylko, jeśli ma zastąpić skorupę (np. z nitami, ramkami szyb i wnętrzem nosa pod nowy kształt).

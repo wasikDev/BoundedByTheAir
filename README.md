@@ -86,6 +86,14 @@ zastępuje proceduralne poszycie, grodzie i bryły z sekcji „Wnętrze wg zdję
   wnętrza przejrzyste, z zewnątrz kopuła nosa widoczna). Fotele pilotów
   Rev2 znikają (fotele ma R97).
   Zrzuty: `tools/capture_r101.gd`.
+- Skorupa kadłuba (`tools/build_hull_shell.py`, wymaga `shapely` >= 2.1):
+  poszycie liczone z przekrojów R101 (superelipsy co 5 cm) z poprawkami
+  według rzutu trzech widoków (prosty spód nosa, pochylony wiatrochron,
+  kopuła nosa jako stożek). Szyby leżą w linii poszycia i wyginają się z
+  kadłubem, krawędzie otworów są przycięte dokładnie po konturze okna.
+  `FuselageModel._use_hull_shell` zastępuje nią `Skin`, szyby z ramami i
+  wewnętrzne poszycie R97 (`HULL_REPLACES`); bez pliku
+  `assets/models/b17g/hull/b17f_hull.glb` zostaje poszycie R101.
 
 ### Skrzydła, gondole i usterzenie (model użytkownika, B-17F R76)
 

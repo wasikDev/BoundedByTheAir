@@ -68,7 +68,17 @@ const R101_PATH: String = "res://assets/models/b17g/r101/b17f_r101.glb"
 ## W R101 zastępuje je wewnętrzne poszycie, uszczelki i osłona tablicy.
 const R101_DROP_R87: PackedStringArray = ["R36_Nose_", "R72_Nos_", "R56_", "R54_", "R69_Obrys_przedniej_szyby"]
 ## Części R101 widoczne z zewnątrz (oprócz EXTERIOR_PARTS).
-const R101_EXTERIOR: PackedStringArray = ["Zakladka_dolnej_ramy"]
+const R101_EXTERIOR: PackedStringArray = ["Zakladka_dolnej_ramy", "Hull_"]
+## Nowa skorupa kadłuba (tools/build_hull_shell.py): poszycie "Skin" z
+## otworami i szyby "Hull_Glass" w linii poszycia (zakrzywione z kadłubem,
+## pochylony wiatrochron, kopuła nosa jako stożek). Zastępuje poszycie R101
+## i jego szyby z ramami (płaskie, pionowe płyty w zagłębieniach).
+const HULL_PATH: String = "res://assets/models/b17g/hull/b17f_hull.glb"
+const HULL_REPLACES: PackedStringArray = ["Skin", "Nose_", "Windshield_", "Side_front_", "Side_rear_", "Roof_",
+		"Uszczelka_", "Leb_wkretu_ramy", "Zakladka_dolnej_ramy",
+		# Wewnętrzne poszycie R97 ma otwory pod stare pionowe szyby; skorupa
+		# ma własną stronę wewnętrzną.
+		"Wewnetrzne_poszycie"]
 ## Szyby R101 (materiały przezroczyste autora): pleksi z efektem Fresnela.
 const PLEXI_SHADER: Shader = preload("res://nodes/aircraft/plexi.gdshader")
 const SPERRY_BALL_PATH: String = "res://assets/models/b17g/turrets/sperry_ball_r75.glb"
@@ -136,6 +146,9 @@ func build(path: String = MODEL_PATH, hide_cockpit: bool = true, hide_radio: boo
 			if replaced.has(nm) or _matches(nm, R101_DROP_R87):
 				n.get_parent().remove_child(n)
 				n.free()
+		# Po usunięciu części R87 o nazwach z R101 (szyby nosa i kabiny).
+		if ResourceLoader.exists(HULL_PATH):
+			_use_hull_shell()
 		model.add_child(r101)
 	var cache: Dictionary = {}
 	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
@@ -179,6 +192,8 @@ const R101_PUSH_GROUPS: PackedStringArray = ["R35_Nose_27_Port_Wall_Gauge", "R35
 const R101_WALL_INSET: float = 0.04
 
 var _sections: Dictionary = {}
+## Czy poszycie to skorupa z build_hull_shell.py (_use_hull_shell).
+var _hull_used: bool = false
 
 
 func _fit_r87_to_r101() -> void:
@@ -293,6 +308,34 @@ static func _profile_at(u: float) -> float:
 	var x: float = clampf(u, 0.0, 1.0) * n
 	var i: int = mini(int(x), n - 1)
 	return lerpf(R101_NOSE_PROFILE[i], R101_NOSE_PROFILE[i + 1], x - i)
+
+
+## Skorupa z tools/build_hull_shell.py zamiast poszycia i szyb R101 (pod
+## węzłem R101: te same materiały i układ).
+func _use_hull_shell() -> void:
+	_hull_used = true
+	for n: Node in r101.find_children("*", "MeshInstance3D", true, false):
+		if _matches(String(n.name), HULL_REPLACES):
+			n.get_parent().remove_child(n)
+			n.free()
+	var hull: Node3D = (load(HULL_PATH) as PackedScene).instantiate() as Node3D
+	for n: Node in hull.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n as MeshInstance3D
+		var xf: Transform3D = mi.global_transform if mi.is_inside_tree() else _chain_xf(mi, hull)
+		mi.get_parent().remove_child(mi)
+		mi.transform = xf
+		r101.add_child(mi)
+	hull.free()
+
+
+static func _chain_xf(n: Node, top: Node) -> Transform3D:
+	var xf: Transform3D = Transform3D.IDENTITY
+	var cur: Node = n
+	while cur != null and cur != top:
+		if cur is Node3D:
+			xf = (cur as Node3D).transform * xf
+		cur = cur.get_parent()
+	return xf
 
 
 ## Punkt `p` (układ samolotu) wciągnięty promieniowo do przekroju poszycia
@@ -440,6 +483,10 @@ func _fit_nose_partition(mi: MeshInstance3D) -> void:
 	_remap_vertices(mi, xf, func(p: Vector3) -> Vector3:
 		if p.z < NOSE_PARTITION_Z.x or p.z > NOSE_PARTITION_Z.y:
 			return p
+		# Skorupa (build_hull_shell.py): nad przegrodą jest już pochylony
+		# wiatrochron, paski stałyby schodkami za szybą: zwinięte w punkt.
+		if _hull_used and p.y > 0.54:
+			return Vector3(0.0, 0.55, NOSE_PARTITION_Z.x)
 		return _clamp_into_skin(p, 0.01))
 
 

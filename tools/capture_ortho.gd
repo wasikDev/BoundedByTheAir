@@ -45,6 +45,11 @@ func _process(_delta: float) -> bool:
 		var p: PlayerCrewController = _scene.get("player")
 		p.exterior_view = true
 		ac.set_interior_visible(false)
+		# ORTHO_HIDE=nazwa1,nazwa2: schowane siatki (szukanie, co zasłania).
+		for nm: String in OS.get_environment("ORTHO_HIDE").split(",", false):
+			for n: Node in ac.find_children(nm, "Node3D", true, false):
+				(n as Node3D).visible = false
+				print("ukryte ", ac.get_path_to(n))
 		_report(ac)
 		_cam = Camera3D.new()
 		_cam.projection = Camera3D.PROJECTION_ORTHOGONAL

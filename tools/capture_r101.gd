@@ -57,8 +57,25 @@ func _initialize() -> void:
 		list.append_array(inside)
 	if not args.has("i"):
 		list.append_array(outside)
+	# CAPTURE_ONLY=i1,i8: tylko te zrzuty; CAPTURE_HIDE=Skin,Det_: schowane
+	# siatki (szukanie, co widać); CAPTURE_NOSHADOW=1: światła bez cieni.
+	var only: PackedStringArray = OS.get_environment("CAPTURE_ONLY").split(",", false)
 	_shots = []
 	var frame: int = 90
 	for s: Array in list:
-		_shots.append([frame, "%s_%s" % [prefix, s[0]], s[1]])
+		if not only.is_empty() and not Array(only).any(func(o: String) -> bool: return String(s[0]).begins_with(o)):
+			continue
+		var cb: Callable = s[1]
+		_shots.append([frame, "%s_%s" % [prefix, s[0]], func() -> void:
+			cb.call()
+			_debug_hide()])
 		frame += 20
+
+
+func _debug_hide() -> void:
+	for nm: String in OS.get_environment("CAPTURE_HIDE").split(",", false):
+		for n: Node in _scene.find_children(nm, "Node3D", true, false):
+			(n as Node3D).visible = false
+	if OS.get_environment("CAPTURE_NOSHADOW") == "1":
+		for n: Node in root.find_children("*", "Light3D", true, false):
+			(n as Light3D).shadow_enabled = false
