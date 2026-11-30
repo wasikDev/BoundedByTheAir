@@ -83,6 +83,21 @@ PROMPTS = {
                          "handle, rolled maps sticking out of the top, single object",
     "racje_k": "WWII US Army K-ration box, small rectangular waxed cardboard box with printed olive and black "
                "label, single object",
+    "kurtka_a2": "WWII USAAF A-2 leather flight jacket hanging on a metal wall hook, brown horsehide leather, "
+                 "knit wool cuffs and waistband, shirt collar, two patch pockets with flaps, single object",
+    "gogle_b8": "WWII USAAF B-8 flying goggles, rubber frame with two tinted lenses, elastic olive head strap, "
+                "hanging on a small hook, single object",
+    "skrzynka_narzedzi": "WWII US Army Air Forces mechanic's tool box, olive drab painted steel box with cantilever "
+                         "trays opened showing wrenches and screwdrivers, handle on top, single object",
+    "lufa_zapasowa": "WWII spare .50 caliber Browning M2 machine gun barrel in an olive drab canvas carrying "
+                     "case with leather straps, barrel end with perforated cooling jacket sticking out, single object",
+    "rekawice": "pair of WWII USAAF A-11 brown leather flight gauntlets lying on top of each other, fleece lined "
+                "cuffs, single object",
+    "silnik_r1820": "Wright R-1820-97 Cyclone 9 cylinder air cooled radial aircraft engine from a B-17 bomber, "
+                    "uncowled, highly detailed: nine finned steel cylinders with black painted cylinder heads, "
+                    "pushrod tubes, curved exhaust collector ring and stacks, ignition harness wires to each "
+                    "spark plug, magnetos, propeller reduction gear nose case with propeller shaft, intake pipes, "
+                    "oil lines, engine mount tube frame at the back, single object",
     "odbiornik_bc348": "WWII US BC-348 aircraft radio receiver, black wrinkle finish metal box, large tuning dial "
                        "window, several black knobs and toggle switches, chrome handles on the front panel, "
                        "single object",

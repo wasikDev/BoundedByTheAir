@@ -112,8 +112,8 @@ def kit(asset, m, scale=1.0, group="Det"):
 
 # --- modele z Rodin (tools/import_rodin_props.py) -----------------------------
 # Ten sam układ co komplet R75. Gdy plik jest, zastępuje bryłę danego
-# przedmiotu; wszystkie egzemplarze jednego modelu idą do jednej siatki
-# Det_Rodin_<nazwa> z jedną teksturą (jedno wywołanie rysowania).
+# przedmiotu; egzemplarze to węzły Det_Rodin_<nazwa>_<i> dzielące jedną
+# siatkę i teksturę (StaticBatcher w grze łączy je jak inne detale).
 RODIN_DIR = os.path.join(ROOT, "assets/models/b17g/details/rodin")
 _rodin_cache = {}
 RODIN = {}
@@ -131,20 +131,6 @@ def rodin(name, m, scale=1.0):
     RODIN.setdefault(name, []).append(m @ np.diag([scale, scale, scale, 1.0]))
     return True
 
-
-def rodin_mesh(name):
-    """Wszystkie egzemplarze modelu Rodin w jednej siatce (uv i materiał z pliku)."""
-    geo = _rodin_cache[name]
-    v, n, f, uv = [], [], [], []
-    for i, T in enumerate(RODIN[name]):
-        v.append(trimesh.transform_points(geo.vertices, T))
-        nn = geo.vertex_normals @ np.linalg.inv(T[:3, :3])  # odwrotność transpozycji (skala niejednorodna)
-        n.append(nn / np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-12))
-        f.append(geo.faces + i * len(geo.vertices))
-        uv.append(geo.visual.uv)
-    m = trimesh.Trimesh(np.vstack(v), np.vstack(f), vertex_normals=np.vstack(n), process=False)
-    m.visual = trimesh.visual.TextureVisuals(uv=np.vstack(uv), material=geo.visual.material)
-    return m
 
 
 def standing(p, facing, yaw_deg=0.0):
@@ -690,6 +676,10 @@ for side in (-1, 1):
         hp = p + n * 0.14
         hp[1] = fy + 0.28
         rodin("helm_m4_material", standing(hp, n, -40))
+    else:  # racja K na drugiej skrzynce
+        kp = p + n * 0.12
+        kp[1] = fy + 0.28
+        rodin("racje_k", standing(kp, n, 20))
 on_wall(oxygen_pair, 10.2, floor_tail(10.2) + 0.45, 1, 0.02, n=2, r=0.065, h=0.42)
 on_wall(extinguisher, 9.6, floor_tail(9.6) + 0.35, -1, 0.02)
 on_wall(first_aid, 10.6, floor_tail(10.6) + 0.55, -1, 0.02)
@@ -728,6 +718,15 @@ rodin("termos", standing((-0.62, RADIO_Y, 3.82), (1, 0, -0.3)))
 rodin("oktant_a10", standing((-0.72, NAV_TOP, -4.0), (1, 0, 0.3)))
 rodin("pistolet_an_m8", standing((-0.45, NAV_TOP, -4.05), (0.2, 0, 1)))
 on_wall(lambda m: rodin("mae_west", m), 8.8, WAIST_Y + 0.6, -1, 0.02)
+# Partia 4 (2026-11-30): siekiera awaryjna na lewej burcie pokładu pilotów,
+# skrzynka nabojów sygnałowych na stole nawigatora, łuski .50 pod karabinami
+# burtowymi, teczka nawigatora na podłodze nosa przy stole.
+on_wall(lambda m: rodin("siekiera", m), -1.45, LANDING_Y + 0.65, -1, 0.12)
+rodin("skrzynka_rac", standing((-0.88, NAV_TOP, -3.95), (1, 0, 0.2)))
+rodin("luski_50", standing((-0.42, WAIST_Y, 7.3), (1, 0, 0)))
+rodin("luski_50", standing((0.42, WAIST_Y, 7.7), (-1, 0, 0.4), 70))
+rodin("teczka_nawigatora", standing((-0.62, NOSE_Y, -4.75), (1, 0, 0)))
+rodin("torba_b4", standing((0.38, WAIST_Y, 9.0), (-1, 0, -0.3)))  # torba lotnicza przy wejściu do ogona
 _p, _n = wall(7.9, WAIST_Y + 0.15, 1)
 _p = _p + _n * 0.16
 _p[1] = WAIST_Y
@@ -853,11 +852,15 @@ for group, mats in groups.items():
         total += len(m.faces)
         nm = f"{group}_{mat}"
         scene.add_geometry(m, node_name=nm, geom_name=nm)
+# Modele Rodin: jedna siatka na model, egzemplarze jako węzły z transformacją
+# (glTF dzieli siatkę), żeby plik nie rósł z liczbą egzemplarzy (limit GitHuba).
 for name in RODIN:
-    m = rodin_mesh(name)
-    total += len(m.faces)
-    nm = f"Det_Rodin_{name}"
-    scene.add_geometry(m, node_name=nm, geom_name=nm)
+    geo = _rodin_cache[name]
+    scene.geometry[f"Rodin_{name}"] = geo
+    for i, T in enumerate(RODIN[name]):
+        total += len(geo.faces)
+        scene.graph.update(frame_from=scene.graph.base_frame, frame_to=f"Det_Rodin_{name}_{i}",
+                           matrix=T, geometry=f"Rodin_{name}")
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 scene.export(OUT, include_normals=True)
 print(f"{OUT}: {total} trójkątów, {len(scene.geometry)} siatek")

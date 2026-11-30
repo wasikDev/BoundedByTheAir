@@ -20,6 +20,7 @@ Wymaga: pip install trimesh pillow
 Wynik: assets/models/b17g/details/rodin/<nazwa>.glb (+ wypisane wymiary i liczba trójkątów).
 Potem: python3 tools/build_interior_details.py (wstawia je w miejsca brył).
 """
+import io
 import math
 import os
 import sys
@@ -66,6 +67,11 @@ PROPS = {
     "oktant_a10": dict(height=0.22, anchor="floor", rot=[]),
     "pistolet_an_m8": dict(height=0.041, anchor="floor", rot=[("z", 90)]),  # leży na boku (lufa wzdłuż Z, dł. 28 cm)
     "siekiera": dict(height=0.40, anchor="center", rot=[]),
+    "skrzynka_rac": dict(height=0.17, anchor="floor", rot=[]),
+    "luski_50": dict(height=0.06, anchor="floor", rot=[]),
+    "teczka_nawigatora": dict(height=0.42, anchor="floor", rot=[]),
+    "torba_b4": dict(height=0.30, anchor="floor", rot=[]),
+    "racje_k": dict(height=0.07, anchor="floor", rot=[]),
     "odbiornik_bc348": dict(height=0.27, anchor="floor", rot=[]),
     "nadajnik_bc375": dict(height=0.58, anchor="floor", rot=[]),
 }
@@ -110,20 +116,31 @@ def small(img, mode=None):
     return img
 
 
+def as_jpeg(img):
+    """JPEG zamiast PNG (trimesh nie przekodowuje JPEG przy zapisie glTF):
+    plik interior_details.glb był za duży dla GitHuba (>50 MB)."""
+    if img is None:
+        return None
+    buf = io.BytesIO()
+    img.save(buf, format="JPEG", quality=90)
+    buf.seek(0)
+    return Image.open(buf)
+
+
 def material(src, name):
     pbr = trimesh.visual.material.PBRMaterial(name="Rodin_" + name)
     if isinstance(src, trimesh.visual.material.PBRMaterial):
         bc = small(src.baseColorTexture, "RGB")
         if bc is not None:
             bc = ImageEnhance.Brightness(ImageEnhance.Color(bc).enhance(BASE_SATURATION)).enhance(BASE_BRIGHTNESS)
-        pbr.baseColorTexture = bc
+        pbr.baseColorTexture = as_jpeg(bc)
         mr = small(src.metallicRoughnessTexture, "RGB")
         if mr is not None:
             a = np.asarray(mr).copy()
             a[..., 1] = np.maximum(a[..., 1], int(MIN_ROUGHNESS * 255))
             mr = Image.fromarray(a)
-        pbr.metallicRoughnessTexture = mr
-        pbr.normalTexture = small(src.normalTexture, "RGB")
+        pbr.metallicRoughnessTexture = as_jpeg(mr)
+        pbr.normalTexture = as_jpeg(small(src.normalTexture, "RGB"))
         pbr.baseColorFactor = src.baseColorFactor
         pbr.metallicFactor = 1.0 if src.metallicRoughnessTexture is not None else (src.metallicFactor or 0.0)
         pbr.roughnessFactor = 1.0 if src.metallicRoughnessTexture is not None else (src.roughnessFactor or 0.7)
