@@ -33,6 +33,7 @@ import sys
 
 import numpy as np
 import trimesh
+from scipy.interpolate import LSQUnivariateSpline
 from scipy.ndimage import gaussian_filter1d
 from scipy.optimize import least_squares
 
@@ -110,18 +111,52 @@ def se_fit(pts):
     return least_squares(res, p0, bounds=(lo, hi)).x
 
 
+# Przedziały z (otwory), w których przekrój R101 nie daje linii kadłuba:
+# wieżyczka górna (góra), luki, kula i kółko ogonowe (spód), okna burtowe.
+MASK_TOP = [(-2.40, -1.10)]
+MASK_BOT = [(-3.33, -2.36), (4.0, 5.2), (10.25, 11.75)]
+MASK_SHAPE = [(-4.3, -2.2), (-2.40, -1.10), (4.0, 5.2), (6.45, 7.85)]
+# Węzły splajnów: linie kadłuba (szerokość, góra, spód) co 1.6 m (w nosie
+# gęściej), kształt przekroju (wysokość największej szerokości, wykładniki)
+# co 2.8 m: kadłub B-17 nie ma fal krótszych niż kilka metrów.
+KNOTS_LINES = np.concatenate([np.arange(-5.4, -3.0, 0.6), np.arange(-3.0, 15.5, 1.6)])
+KNOTS_SHAPE = np.concatenate([[-5.2, -4.5], np.arange(-1.5, 15.0, 2.8)])
+
+
+def _spline(zs, y, masks, knots):
+    m = np.ones(len(zs), bool)
+    for a, b in masks:
+        m &= ~((zs > a) & (zs < b))
+    zm = zs[m]
+    k = [t for t in knots if zm.min() + 0.05 < t < zm.max() - 0.05 and np.sum(np.abs(zm - t) < 0.5) >= 3]
+    return LSQUnivariateSpline(zm, y[m], k, k=3)(zs)
+
+
 def profiles(skin):
+    """Przekroje R101 co 5 cm -> gładkie linie kadłuba (splajny).
+
+    Wcześniej parametry superelipsy z każdego przekroju osobno, tylko lekko
+    wygładzone: przy otworach (wieżyczki, okna, luki) dopasowanie skakało
+    (wysokość największej szerokości ±0.3 m, wykładnik 2..5) i kadłub był
+    pofalowany, z wybrzuszeniami. Teraz: szerokość, góra i spód wprost
+    z przekroju (max |x|, max y, min y), z pominięciem otworów; kształt
+    przekroju z dopasowania, bardzo gładko."""
     zs = np.arange(Z_FRAME, Z_TAIL + 1e-6, 0.05)
     zs[0] += 0.02
     zs[-1] -= 0.02
-    out = []
+    fit, feat = [], []
     for z in zs:
-        s = skin.section(plane_origin=[0, 0, z], plane_normal=[0, 0, 1])
-        out.append(se_fit(s.vertices[:, :2]))
-    p = np.array(out)
-    # Wygładzenie wzdłuż kadłuba (otwory i szwy dają szum).
-    ps = np.column_stack([gaussian_filter1d(p[:, i], 2.5, mode="nearest") for i in range(6)])
-    return zs, ps
+        v = skin.section(plane_origin=[0, 0, z], plane_normal=[0, 0, 1]).vertices[:, :2]
+        fit.append(se_fit(v))
+        feat.append([np.abs(v[:, 0]).max(), v[:, 1].max(), v[:, 1].min()])
+    fit, feat = np.array(fit), np.array(feat)
+    w = _spline(zs, feat[:, 0], [], KNOTS_LINES)
+    top = _spline(zs, feat[:, 1], MASK_TOP, KNOTS_LINES)
+    bot = _spline(zs, feat[:, 2], MASK_BOT, KNOTS_LINES)
+    yw = _spline(zs, fit[:, 1], MASK_SHAPE, KNOTS_SHAPE)
+    nu = _spline(zs, fit[:, 4], MASK_SHAPE, KNOTS_SHAPE)
+    nl = _spline(zs, fit[:, 5], MASK_SHAPE, KNOTS_SHAPE)
+    return zs, np.column_stack([w, yw, top - yw, yw - bot, nu, nl])
 
 
 def smooth01(t):
@@ -149,10 +184,11 @@ def corrected(zs, ps):
     m = (zs > za) & (zs < zc + 0.15)
     tt = (zs[m] - za) / (zc - za)
     yt[m] = ya + (yc - ya) * np.clip(tt, 0, 1) ** 0.85
-    # Wykładnik górnej połowy: kabina (bardziej „pudełkowa”) od wiatrochronu.
-    nu_c = np.interp(-3.0, zs, nu)
-    m = (zs > za) & (zs < -3.0)
-    nu[m] = np.interp(zs[m], [za, -3.6, -3.0], [np.interp(za, zs, nu), nu_c, nu_c])
+    # Wykładnik górnej połowy: kabina pilotów bardziej „pudełkowa” (R101:
+    # do ok. 5 przy oknach bocznych), płynnie od wiatrochronu do wieżyczki.
+    nu_cab = 4.6
+    f = np.where(zs < -3.3, smooth01((zs + 4.4) / 0.8), smooth01((-2.0 - zs) / 0.9))
+    nu = nu + f * (nu_cab - nu)
     hu = yt - yw
     hl = yw - yb
     return np.column_stack([w, yw, hu, hl, nu, nl])
