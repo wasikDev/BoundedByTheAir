@@ -58,6 +58,9 @@ func _initialize() -> void:
 	var ext_at: Vector3 = Vector3(0.65, 0.55, 2.35)
 	var fire_at: Vector3 = Vector3(-0.7, -0.2, 3.6)
 	var a4_at: Vector3 = Vector3(-0.97, 0.84, 3.75)
+	if OS.get_cmdline_user_args().has("niedotlenienie"):
+		_hypoxia_steps()
+		return
 	# [klatka, nazwa zrzutu albo "", akcja przed zrzutem]
 	_steps = [
 		[40, "", func() -> void:
@@ -103,6 +106,25 @@ func _initialize() -> void:
 			_pl().equip.me.spo2 = 0.8
 			_look(Vector3(0.0, 0.2, 6.0))],
 		[430, "07_bez_butli_niedotlenienie", func() -> void: pass],
+	]
+
+
+## Tylko zrzuty niedotlenienia (argument "-- niedotlenienie"): szybko.
+func _hypoxia_steps() -> void:
+	var look: Vector3 = Vector3(0.0, 0.2, 6.0)
+	_steps = [
+		[40, "", func() -> void:
+			var ov: Label = _scene.get("overlay") as Label
+			if ov != null:
+				ov.visible = false
+			_stand_look(0.0, 3.3, look)
+			_ac().sim_frozen = true],
+		[80, "", func() -> void: _pl().equip.me.spo2 = 0.84],
+		[90, "07a_niedotlenienie_lekkie", func() -> void: _pl().equip.me.spo2 = 0.84],
+		[92, "", func() -> void: _pl().equip.me.spo2 = 0.78],
+		[102, "07b_niedotlenienie_mocne", func() -> void: _pl().equip.me.spo2 = 0.78],
+		[104, "", func() -> void: _pl().equip.me.spo2 = 0.73],
+		[114, "07c_na_granicy_przytomnosci", func() -> void: _pl().equip.me.spo2 = 0.73],
 	]
 
 

@@ -61,13 +61,22 @@ var _vignette_mat: ShaderMaterial
 var _status: Label
 var _prev_pos: Vector3 = Vector3.INF
 
+## Niedotlenienie: widzenie tunelowe (ciemne brzegi), szarość, rozmycie
+## i powolne „falowanie” jasności; amount 1 = prawie czarno (utrata przytomności).
 const VIGNETTE_SHADER: String = """
 shader_type canvas_item;
 uniform float amount = 0.0;
+uniform sampler2D screen_tex : hint_screen_texture, filter_linear_mipmap;
 void fragment() {
-	float r = length((UV - 0.5) * vec2(1.6, 1.2));
-	float edge = smoothstep(1.05 - amount, 1.35 - 0.7 * amount, r);
-	COLOR = vec4(0.0, 0.0, 0.0, clamp(edge + amount * amount * 0.55, 0.0, 1.0));
+	float a = clamp(amount, 0.0, 1.0);
+	float r = length((SCREEN_UV - 0.5) * vec2(1.6, 1.2));
+	vec3 c = textureLod(screen_tex, SCREEN_UV, a * 3.0).rgb;
+	float g = dot(c, vec3(0.299, 0.587, 0.114));
+	c = mix(c, vec3(g), a * 0.85);
+	float pulse = 1.0 - 0.15 * a * (0.5 + 0.5 * sin(TIME * 1.7));
+	float edge = smoothstep(0.95 - 0.75 * a, 1.25 - 0.85 * a, r);
+	c *= (1.0 - edge) * pulse * (1.0 - 0.6 * a * a);
+	COLOR = vec4(c, 1.0);
 }
 """
 
@@ -203,7 +212,7 @@ func update_view(cam_local: Transform3D, exterior: bool) -> void:
 	if extinguisher >= 0:
 		equipment.items[extinguisher].mesh.visible = not exterior
 	var amount: float = 0.0 if me.conscious else 1.0
-	amount = maxf(amount, me.impairment * 0.75)
+	amount = maxf(amount, me.impairment)
 	_vignette.visible = amount > 0.01 and not exterior
 	_vignette_mat.set_shader_parameter(&"amount", amount)
 	_status.text = status_text()
