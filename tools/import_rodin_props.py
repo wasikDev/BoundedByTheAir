@@ -26,24 +26,33 @@ import sys
 
 import numpy as np
 import trimesh
-from PIL import Image
+from PIL import Image, ImageEnhance
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SRC = sys.argv[1] if len(sys.argv) > 1 else "/mnt/project-files/rodin"
 OUT = os.path.join(ROOT, "assets/models/b17g/details/rodin")
 TEX = 512
+# Rodin daje lśniące powierzchnie (chropowatość ~0.4): w jasnym wnętrzu odbijają
+# niebo i kolor płowieje (czerwień gaśnicy wychodziła różowa). Farba matowa.
+MIN_ROUGHNESS = 0.6
+# CinematicLook (nodes/visual/cinematic_look.gd) płowi tekstury (nasycenie
+# ×0,55): jasne barwy Rodin wychodziły pastelowe (różowa gaśnica, kremowe
+# butle), więc kolor bazowy jest tu ciemniejszy i nasycony mocniej.
+BASE_SATURATION, BASE_BRIGHTNESS = 1.35, 0.8
 MAX_TRIS = 12000  # więcej: wygeneruj w Rodin z mniejszą liczbą ścian
 
 # nazwa: wysokość (m, po obrocie wzdłuż +Y), zakotwiczenie, obroty [(oś, stopnie)]
+# i opcjonalnie fit=(szer., wys., głęb.): skala osobno w osiach (dla skrzynek,
+# gdy proporcje z Rodin nie mieszczą się w miejscu przy burcie).
 # stosowane po kolei do modelu Rodin (Y w górę). Obroty poprawia się po
 # obejrzeniu modelu, jeśli Rodin położył go inaczej.
 PROPS = {
     "gasnica": dict(height=0.50, anchor="center", rot=[]),
     "butla_g1": dict(height=0.70, anchor="center", rot=[]),
     "butla_a4": dict(height=0.36, anchor="center", rot=[]),
-    "skrzynka_amunicji": dict(height=0.28, anchor="floor", rot=[]),
-    "apteczka": dict(height=0.17, anchor="center", rot=[]),
-    "spadochron": dict(height=0.22, anchor="center", rot=[]),
+    "skrzynka_amunicji": dict(height=0.28, anchor="floor", rot=[], fit=(0.3, 0.28, 0.24)),
+    "apteczka": dict(height=0.26, anchor="center", rot=[]),
+    "spadochron": dict(height=0.30, anchor="center", rot=[]),
     "odbiornik_bc348": dict(height=0.27, anchor="floor", rot=[]),
     "nadajnik_bc375": dict(height=0.58, anchor="floor", rot=[]),
 }
@@ -91,8 +100,16 @@ def small(img, mode=None):
 def material(src, name):
     pbr = trimesh.visual.material.PBRMaterial(name="Rodin_" + name)
     if isinstance(src, trimesh.visual.material.PBRMaterial):
-        pbr.baseColorTexture = small(src.baseColorTexture, "RGB")
-        pbr.metallicRoughnessTexture = small(src.metallicRoughnessTexture, "RGB")
+        bc = small(src.baseColorTexture, "RGB")
+        if bc is not None:
+            bc = ImageEnhance.Brightness(ImageEnhance.Color(bc).enhance(BASE_SATURATION)).enhance(BASE_BRIGHTNESS)
+        pbr.baseColorTexture = bc
+        mr = small(src.metallicRoughnessTexture, "RGB")
+        if mr is not None:
+            a = np.asarray(mr).copy()
+            a[..., 1] = np.maximum(a[..., 1], int(MIN_ROUGHNESS * 255))
+            mr = Image.fromarray(a)
+        pbr.metallicRoughnessTexture = mr
         pbr.normalTexture = small(src.normalTexture, "RGB")
         pbr.baseColorFactor = src.baseColorFactor
         pbr.metallicFactor = 1.0 if src.metallicRoughnessTexture is not None else (src.metallicFactor or 0.0)
@@ -112,8 +129,14 @@ def convert(name, path, spec):
     for axis, deg in spec["rot"]:
         mesh.apply_transform(trimesh.transformations.rotation_matrix(math.radians(deg), AXES[axis]))
     lo, hi = mesh.bounds
-    s = spec["height"] / (hi[1] - lo[1])
-    mesh.apply_scale(s)
+    if "fit" in spec:
+        S = np.diag([*(np.asarray(spec["fit"]) / (hi - lo)), 1.0])
+        mesh.apply_transform(S)
+        # normalne po skali niejednorodnej: odwrotność transpozycji
+        n = mesh.vertex_normals @ np.linalg.inv(S[:3, :3]).T
+        mesh.vertex_normals = n / np.linalg.norm(n, axis=1, keepdims=True)
+    else:
+        mesh.apply_scale(spec["height"] / (hi[1] - lo[1]))
     lo, hi = mesh.bounds
     y0 = lo[1] if spec["anchor"] == "floor" else (lo[1] + hi[1]) / 2
     mesh.apply_translation((-(lo[0] + hi[0]) / 2, -y0, -lo[2]))

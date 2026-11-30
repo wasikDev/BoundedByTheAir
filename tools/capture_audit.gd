@@ -5,7 +5,7 @@
 ## Argumenty po "--": tylko zrzuty, których nazwa zaczyna się od któregoś z nich.
 extends SceneTree
 
-const OUT: String = "res://reports/screens/audit"
+var OUT: String = "res://reports/screens/audit"
 
 var _scene: Node
 var _frame: int = 0

@@ -296,8 +296,13 @@ def oxygen_pair(m, n=2, r=0.075, h=0.55):
     xs = [(i - (n - 1) / 2) * (2 * r + 0.02) for i in range(n)]
     if os.path.exists(os.path.join(RODIN_DIR, "butla_g1.glb")):
         # model Rodin ma obejmy; wysokość modelu 0.70 m = h + 2r dla (0.075, 0.55)
-        for x in xs:
-            rodin("butla_g1", m @ trimesh.transformations.translation_matrix((x, 0.0, 0.0)), (h + 2 * r) / 0.70)
+        s = (h + 2 * r) / 0.70
+        rodin("butla_g1", m, s)
+        step = (_rodin_cache["butla_g1"].extents[0] * s + 0.01)
+        RODIN["butla_g1"].pop()
+        for i in range(n):
+            x = (i - (n - 1) / 2) * step
+            rodin("butla_g1", m @ trimesh.transformations.translation_matrix((x, 0.0, 0.0)), s)
         return
     k = Kit("Det", m)
     for x in xs:
