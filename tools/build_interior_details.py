@@ -138,13 +138,23 @@ def rodin_mesh(name):
     v, n, f, uv = [], [], [], []
     for i, T in enumerate(RODIN[name]):
         v.append(trimesh.transform_points(geo.vertices, T))
-        nn = geo.vertex_normals @ T[:3, :3].T
+        nn = geo.vertex_normals @ np.linalg.inv(T[:3, :3])  # odwrotność transpozycji (skala niejednorodna)
         n.append(nn / np.maximum(np.linalg.norm(nn, axis=1, keepdims=True), 1e-12))
         f.append(geo.faces + i * len(geo.vertices))
         uv.append(geo.visual.uv)
     m = trimesh.Trimesh(np.vstack(v), np.vstack(f), vertex_normals=np.vstack(n), process=False)
     m.visual = trimesh.visual.TextureVisuals(uv=np.vstack(uv), material=geo.visual.material)
     return m
+
+
+def standing(p, facing, yaw_deg=0.0):
+    """Macierz dla modelu Rodin stojącego na blacie/podłodze w punkcie p:
+    +Y w górę, przód modelu (+Z) w poziomym kierunku `facing`."""
+    f = np.array([facing[0], 0.0, facing[2]], dtype=float)
+    f /= np.linalg.norm(f)
+    m = np.eye(4)
+    m[:3, 0], m[:3, 1], m[:3, 2], m[:3, 3] = np.cross((0.0, 1.0, 0.0), f), (0.0, 1.0, 0.0), f, p
+    return m @ rot((0, 1, 0), yaw_deg)
 
 
 def flat(p, up_dir):
@@ -336,6 +346,10 @@ def walkaround(m):
 def regulator(m):
     """Regulator tlenu A-12: skrzynka z manometrem, wskaźnikiem przepływu
     i dźwignią, wąż karbowany w pętli do maski."""
+    # Model Rodin: 0.5 m razem z wężem, skrzynka w górnej części; środek
+    # skrzynki tam, gdzie środek bryły (rury tlenu dochodzą do tego punktu).
+    if rodin("regulator_a12", m @ trimesh.transformations.translation_matrix((0.0, -0.12, 0.0))):
+        return
     k = Kit("Det", m)
     k.box((0, 0, 0.035), (0.15, 0.22, 0.07), "od")
     for y, r in ((0.05, 0.03), (-0.035, 0.022)):
@@ -376,6 +390,11 @@ def parachute(m):
         k.box((x, 0.08, 0.135), (0.035, 0.025, 0.01), "steel")
     k.box((0.07, -0.03, 0.14), (0.06, 0.03, 0.015), "red")                # uchwyt
     k.cyl((0, 0.11, 0.06), (0, 0.17, 0.02), 0.006, "steel")
+
+
+def flak_vest(m):
+    """Kamizelka przeciwodłamkowa M1 na haku przy burcie (tylko model Rodin)."""
+    rodin("kamizelka_m1", m)
 
 
 def ammo_box(m, w=0.26, h=0.3, d=0.5):
@@ -614,9 +633,15 @@ on_wall(extinguisher, -3.98, NOSE_Y + 0.42, -1, 0.02)
 def engineer_stool():
     """Stołek mechanika przed panelem (stanowisko "engineer" w gen_m1_data.py):
     obrotowe siedzisko z poduszką na słupku, trójnóg na podłodze."""
-    k = Kit("Det", np.eye(4))
     x, _, z = EP.SEAT
     top, fl = EP.SEAT_TOP, EP.SEAT_FLOOR
+    # Stołek niski (siedzisko 25 cm nad podestem): model Rodin spłaszczony,
+    # średnica poduszki jak w bryle (34 cm).
+    sy = (top - fl) / 0.55
+    sxz = 0.34 / 0.358
+    if rodin("stolek_mechanika", trimesh.transformations.translation_matrix((x, fl, z)) @ np.diag([sxz, sy, sxz, 1.0])):
+        return
+    k = Kit("Det", np.eye(4))
     k.cyl((x, top - 0.05, z), (x, top, z), 0.17, "canvas", seg=28)        # poduszka
     k.cyl((x, top - 0.075, z), (x, top - 0.05, z), 0.155, "od", seg=28)    # miska
     k.cyl((x, fl + 0.03, z), (x, top - 0.075, z), 0.022, "steel")        # słupek
@@ -661,10 +686,18 @@ for side in (-1, 1):
     p, n = wall(z, fy + 0.2, side)
     p[1] = fy
     ammo_box(frame(p, n, 0.02), w=0.24, h=0.28, d=0.22)
+    if side == -1:  # hełm M4A2 (Rodin) odłożony na skrzynkę
+        hp = p + n * 0.14
+        hp[1] = fy + 0.28
+        rodin("helm_m4_material", standing(hp, n, -40))
 on_wall(oxygen_pair, 10.2, floor_tail(10.2) + 0.45, 1, 0.02, n=2, r=0.065, h=0.42)
 on_wall(extinguisher, 9.6, floor_tail(9.6) + 0.35, -1, 0.02)
 on_wall(first_aid, 10.6, floor_tail(10.6) + 0.55, -1, 0.02)
 on_wall(regulator, 13.4, floor_tail(13.4) + 0.42, 1, 0.02)
+# Kamizelki przeciwodłamkowe M1 (Rodin): na lewej burcie za skrzyniami
+# amunicji R75 i w ogonie (w radiu prawą burtę zasłania radiostacja).
+on_wall(flak_vest, 5.95, WAIST_Y + 0.45, -1, 0.02)
+on_wall(flak_vest, 10.9, floor_tail(10.9) + 0.5, 1, 0.02)
 on_wall(jack_box, 13.5, floor_tail(13.5) + 0.45, -1, 0.02)
 
 # Modele kompletu R75 poza skrzynkami interkomu:
@@ -685,6 +718,20 @@ RADIO_TOP = 0.202
 kit("05_equipment/B17F_headset", flat((-0.55, RADIO_TOP, 2.62 + RADIO_DZ), (0, 0, 1)))
 kit("05_equipment/B17F_mic", flat((-0.78, RADIO_TOP, 2.6 + RADIO_DZ), (0.4, 0, 1)))
 on_wall(lambda m: kit("05_equipment/B17F_pocket", m), 2.45 + RADIO_DZ, RADIO_Y + 0.8, 1, 0.03)
+# Modele Rodin (partia 3, wybór użytkownika 2026-11-30): miernik BC-221 na
+# podłodze radia przy tylnej grodzi za fotelem radiooperatora, obok termos;
+# oktant A-10 i pistolet
+# sygnałowy AN-M8 na stole nawigatora, kamizelka ratunkowa Mae West na burcie,
+# hełmy M4A2 przy strzelcach (na skrzynce amunicji w ogonie, na podłodze burt).
+rodin("miernik_bc221", standing((-0.36, RADIO_Y, 3.8), (1, 0, -0.5)))  # za fotelem radiooperatora
+rodin("termos", standing((-0.62, RADIO_Y, 3.82), (1, 0, -0.3)))
+rodin("oktant_a10", standing((-0.72, NAV_TOP, -4.0), (1, 0, 0.3)))
+rodin("pistolet_an_m8", standing((-0.45, NAV_TOP, -4.05), (0.2, 0, 1)))
+on_wall(lambda m: rodin("mae_west", m), 8.8, WAIST_Y + 0.6, -1, 0.02)
+_p, _n = wall(7.9, WAIST_Y + 0.15, 1)
+_p = _p + _n * 0.16
+_p[1] = WAIST_Y
+rodin("helm_m4_material", standing(_p, -_n, 30))
 # - gniazdo słuchawek strzelca kulowego (wtyk w gnieździe) przy wejściu do kuli.
 for z, side in ((4.9, 1),):
     p, n = wall(z, WAIST_Y + 0.8, side)

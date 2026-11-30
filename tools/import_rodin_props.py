@@ -57,8 +57,15 @@ PROPS = {
     "stolek_mechanika": dict(height=0.55, anchor="floor", rot=[]),
     "maska_a14": dict(height=0.30, anchor="center", rot=[]),
     "helm_m4": dict(height=0.20, anchor="floor", rot=[]),
-    "kamizelka_m1": dict(height=0.55, anchor="center", rot=[]),
+    "kamizelka_m1": dict(height=0.45, anchor="center", rot=[]),
     "skrzynka_burtowa": dict(height=0.55, anchor="center", rot=[]),
+    "helm_m4_material": dict(height=0.20, anchor="floor", rot=[]),
+    "miernik_bc221": dict(height=0.36, anchor="floor", rot=[]),
+    "mae_west": dict(height=0.50, anchor="center", rot=[]),
+    "termos": dict(height=0.35, anchor="floor", rot=[]),
+    "oktant_a10": dict(height=0.22, anchor="floor", rot=[]),
+    "pistolet_an_m8": dict(height=0.041, anchor="floor", rot=[("z", 90)]),  # leży na boku (lufa wzdłuż Z, dł. 28 cm)
+    "siekiera": dict(height=0.40, anchor="center", rot=[]),
     "odbiornik_bc348": dict(height=0.27, anchor="floor", rot=[]),
     "nadajnik_bc375": dict(height=0.58, anchor="floor", rot=[]),
 }

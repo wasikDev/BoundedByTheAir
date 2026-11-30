@@ -21,10 +21,23 @@ func _initialize() -> void:
 		["burty_przod", func() -> void: _hull_cam(Vector3(0.0, 0.5, 5.6), Vector3(0.0, -0.15, 4.1), 75.0)],
 		["burty_lewa_butle", func() -> void: _hull_cam(Vector3(0.35, 0.3, 4.9), Vector3(-0.9, 0.0, 4.05), 60.0)],
 		["burty_tyl", func() -> void: _hull_cam(Vector3(0.0, 0.4, 6.6), Vector3(0.0, -0.05, 8.4), 75.0)],
+		["mechanik_stolek", func() -> void: _hull_cam(Vector3(-0.3, 0.3, -1.2), Vector3(0.4, -0.3, -1.92), 65.0)],
+		["burty_kamizelka", func() -> void: _hull_cam(Vector3(0.3, 0.3, 6.8), Vector3(-0.9, -0.1, 5.95), 65.0)],
+		["burty_regulator", func() -> void: _hull_cam(Vector3(0.0, 0.4, 5.7), Vector3(-0.8, 0.35, 6.4), 60.0)],
+		["ogon_kamizelka", func() -> void: _hull_cam(Vector3(0.0, 0.2, 9.7), Vector3(0.5, -0.1, 10.9), 65.0)],
+		["radio_bc221_termos", func() -> void: _hull_cam(Vector3(0.35, 0.45, 3.0), Vector3(-0.6, 0.0, 3.5), 65.0)],
+		["nawigator_stol", func() -> void: _hull_cam(Vector3(-0.1, 0.5, -4.9), Vector3(-0.6, 0.08, -4.1), 65.0)],
+		["burty_mae_west", func() -> void: _hull_cam(Vector3(0.25, 0.35, 9.6), Vector3(-0.8, 0.0, 8.6), 70.0)],
+		["burty_helm", func() -> void: _hull_cam(Vector3(-0.3, 0.3, 8.6), Vector3(0.7, -0.45, 7.9), 65.0)],
+		["radio_stolik", func() -> void: _hull_cam(Vector3(0.3, 0.5, 2.9), Vector3(-0.45, -0.45, 3.8), 65.0)],
+		["ogon_helm", func() -> void: _hull_cam(Vector3(0.0, 0.3, 10.8), Vector3(-0.3, -0.2, 11.6), 65.0)],
 		["ogon", func() -> void: _hull_cam(Vector3(0.0, 0.25, 9.0), Vector3(0.0, -0.15, 11.2), 70.0)],
 	]
 	var t: int = 90
 	_shots = []
+	var only: PackedStringArray = OS.get_cmdline_user_args().slice(1)
 	for s: Array in shots:
+		if not only.is_empty() and not only.has(String(s[0])):
+			continue
 		_shots.append([t, pre + String(s[0]), s[1]])
 		t += 12

@@ -51,6 +51,38 @@ PROMPTS = {
     "skrzynka_burtowa": "WWII B-17 waist gunner .50 caliber ammunition box, tall olive drab sheet metal box mounted "
                         "on the fuselage wall, flexible ammunition feed chute coming out of the top, latches, worn "
                         "paint, single object",
+    "helm_m3": "WWII USAAF M3 flak helmet, standard US M1 style round steel helmet with short brim, olive drab "
+               "matte paint, two hinged steel ear flaps on the sides, khaki canvas chin strap, single object",
+    "helm_m4_material": "WWII USAAF M4A2 flak helmet, low rounded dome completely covered with olive drab cloth "
+                        "fabric with stitched seams, hinged ear guards covered with brown leather on both sides, "
+                        "leather chin strap, no brim, single object",
+    "oktant_a10": "WWII USAAF A-10A bubble octant, compact boxy black crackle finish metal housing about 25 cm "
+                  "long, small eyepiece on the side, prism window on top, small round averaging clock dial, pistol "
+                  "grip handle underneath, no telescope tube, single object",
+    "miernik_bc221": "WWII US Army BC-221 frequency meter, wooden box with hinged lid open, black front panel "
+                     "with large calibrated tuning dial and knobs, single object",
+    "mae_west": "WWII USAAF B-4 Mae West inflatable life preserver vest, bright yellow rubberized fabric, deflated, "
+                "with webbing straps and CO2 inflation cartridges, hanging, single object",
+    "termos": "WWII US military large thermos food jug, olive drab painted metal insulated jug with screw lid "
+              "and carrying handle, single object",
+    "pistolet_an_m8": "WWII US AN-M8 flare pistol, single shot break action signal pistol, short fat smooth bore "
+                      "barrel about 23 cm long and 4 cm wide, black painted steel frame, plain dark grip, no "
+                      "revolver cylinder, single object",
+    "siekiera": "WWII aircraft crash axe, single bit hatchet with one flat steel blade and a short pick spike on "
+                "the back, blade painted red, short straight wooden handle wrapped with black rubber insulation, "
+                "single object",
+    "torba_b4": "WWII USAAF B-4 flyer's bag, olive drab canvas garment bag folded in half with leather handles, "
+                "brass zippers and side pockets, single object",
+    "skrzynka_rac": "WWII US signal flare cartridge box, small olive drab metal case with hinged lid open, row of "
+                    "short fat red and green paper flare cartridges with brass bases inside, single object",
+    "luski_50": "small pile of spent WWII .50 caliber brass machine gun cartridge cases and a few loose steel "
+                "ammunition belt links lying on the floor, single object",
+    "lampa_aldis": "WWII US aircraft Aldis signal lamp, black metal handheld lamp with pistol grip trigger, round "
+                   "front lens with colored filter, sighting tube on top, coiled cable, single object",
+    "teczka_nawigatora": "WWII USAAF navigator's map case, flat brown leather briefcase with flap, buckles and "
+                         "handle, rolled maps sticking out of the top, single object",
+    "racje_k": "WWII US Army K-ration box, small rectangular waxed cardboard box with printed olive and black "
+               "label, single object",
     "odbiornik_bc348": "WWII US BC-348 aircraft radio receiver, black wrinkle finish metal box, large tuning dial "
                        "window, several black knobs and toggle switches, chrome handles on the front panel, "
                        "single object",
