@@ -739,6 +739,8 @@ static func _r101_materials(mi: MeshInstance3D, cache: Dictionary) -> void:
 const TUNNEL_FLOOR_Y: float = -1.05
 ## Spód szybu (ścianki od pokładu w dół do stropu tunelu).
 const TUNNEL_TOP_Y: float = -1.01
+var _deck_top: float = NAN
+var _deck_mat: Material = null
 
 
 func cut_flight_deck(hole: Vector3) -> void:
@@ -752,6 +754,8 @@ func cut_flight_deck(hole: Vector3) -> void:
 	_drop_mesh(deck)
 	var y1: float = bb.end.y
 	var y0: float = maxf(bb.position.y, y1 - 0.03)
+	_deck_top = y1
+	_deck_mat = mat
 	var hx: float = hole.x
 	var plates: Array = [
 		[-1.08, -0.34, -3.83, -3.55], [0.34, 1.08, -3.83, -3.55], [-1.08, 1.08, -3.55, hole.y],
@@ -779,6 +783,101 @@ func cut_flight_deck(hole: Vector3) -> void:
 	for k: int in rungs:
 		var y: float = TUNNEL_FLOOR_Y + rail_h * float(k + 1) / float(rungs + 1)
 		_add_box("LadderRung", Vector3(0.0, y, lz0), Vector3(0.36, 0.022, 0.03), steel)
+
+
+## Pokład pilotów w górę o `dy` (Cockpit.SHIFT.y; skorupa: dolna krawędź
+## wiatrochronu na ok. 1.3 m według planu 1:72). Wierzchołki wnętrza
+## kadłuba w kabinie przesunięte w górę: pełne od grodzi nosa do końca
+## pokładu (LIFT_Z.y..z), przed grodzią tylko osłona tablicy (nad
+## LIFT_GLARE_Y), za pokładem malejąco do zejścia do komory bomb (LIFT_Z.w).
+## W pionie pełne od stropu tunelu (LIFT_Y.y) do LIFT_Y.z: ścianki tunelu
+## pod pokładem się wydłużają, sufit i wręgi przy poszyciu zostają (punkt
+## nie wychodzi poza skorupę, _lift_point). Fotele i osłona tablicy R97
+## przesunięte w całości (R97_COCKPIT_PARTS), wieżyczki, karabiny i załoga
+## mają własne położenia. Za pokładem rampa do komory bomb (jak kolizja
+## flight_deck_ramp w interior.tres).
+const LIFT_Z: Vector4 = Vector4(-4.12, -3.97, -1.99, -1.05)
+const LIFT_Y: Vector4 = Vector4(-0.95, -0.32, 1.15, 1.70)
+const LIFT_GLARE_Y: float = 0.45
+const LIFT_INSET: float = 0.025
+## Koniec rampy za pokładem: (z, y góry) podestu przed komorą bomb.
+const RAMP_END: Vector2 = Vector2(-1.05, -0.555)
+
+
+func lift_cockpit(dy: float) -> int:
+	if not _hull_used or is_zero_approx(dy) or skin == null:
+		return 0
+	var count: int = 0
+	for n: Node in find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n as MeshInstance3D
+		if mi == skin or mi.mesh == null or String(mi.name) == "Hull_Glass" or _lift_skipped(mi):
+			continue
+		if r101 != null and r101.is_ancestor_of(mi) and _matches(String(mi.name), R97_COCKPIT_PARTS):
+			continue
+		var xf: Transform3D = _xf_to_self(mi)
+		var bb: AABB = xf * mi.get_aabb()
+		if bb.end.z < LIFT_Z.x or bb.position.z > LIFT_Z.w or bb.end.y < LIFT_Y.x or bb.position.y > LIFT_Y.w:
+			continue
+		_remap_vertices(mi, xf, _lift_point.bind(dy))
+		count += 1
+	if not is_nan(_deck_top):
+		# Rampa od tylnej krawędzi pokładu w dół do podestu przed komorą.
+		var a: Vector3 = Vector3(0.0, _deck_top + dy, LIFT_Z.z)
+		var b: Vector3 = Vector3(0.0, RAMP_END.y, RAMP_END.x)
+		var d: Vector3 = b - a
+		var ramp: MeshInstance3D = _add_box("FlightDeckRamp", 0.5 * (a + b) + Vector3(0.0, -0.015, 0.0),
+				Vector3(1.6, 0.03, d.length()), _deck_mat)
+		ramp.rotation.x = atan2(-d.y, d.z)
+	return count
+
+
+func _lift_skipped(mi: Node) -> bool:
+	var cur: Node = mi.get_parent()
+	while cur != null and cur != self:
+		if cur is PoweredTurret or cur is FlexibleGun or cur is CrewFigures:
+			return true
+		cur = cur.get_parent()
+	return false
+
+
+static func lift_factor(p: Vector3) -> float:
+	var fz: float = 0.0
+	if p.z >= LIFT_Z.y and p.z <= LIFT_Z.z:
+		fz = 1.0
+	elif p.z >= LIFT_Z.x and p.z < LIFT_Z.y:
+		fz = 1.0 if p.y > LIFT_GLARE_Y else 0.0
+	elif p.z > LIFT_Z.z and p.z < LIFT_Z.w:
+		fz = 1.0 - (p.z - LIFT_Z.z) / (LIFT_Z.w - LIFT_Z.z)
+	if fz <= 0.0:
+		return 0.0
+	var fy: float = 1.0
+	if p.y < LIFT_Y.y:
+		fy = smoothstep(LIFT_Y.x, LIFT_Y.y, p.y)
+	elif p.y > LIFT_Y.z:
+		fy = 1.0 - smoothstep(LIFT_Y.z, LIFT_Y.w, p.y)
+	return fz * fy
+
+
+func _lift_point(p: Vector3, dy: float) -> Vector3:
+	var h: float = dy * lift_factor(p)
+	if h <= 0.0:
+		return p
+	if _inside_skin(p + Vector3(0.0, h, 0.0)):
+		return p + Vector3(0.0, h, 0.0)
+	if not _inside_skin(p):
+		return p
+	var lo: float = 0.0
+	for i: int in 6:
+		var mid: float = 0.5 * (lo + h)
+		if _inside_skin(p + Vector3(0.0, mid, 0.0)):
+			lo = mid
+		else:
+			h = mid
+	return p + Vector3(0.0, lo, 0.0)
+
+
+func _inside_skin(p: Vector3) -> bool:
+	return _clamp_into_skin(p, LIFT_INSET).is_equal_approx(p)
 
 
 ## Właz wejściowy pod tunelem (R42/R45: otwarty, z klapą w dół) zamknięty

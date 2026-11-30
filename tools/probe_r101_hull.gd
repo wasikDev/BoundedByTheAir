@@ -1,4 +1,4 @@
-## Narzędzie deweloperskie: siatki wnętrza (nos i kabina, z -6..-3), które
+## Narzędzie deweloperskie: siatki wnętrza (nos i kabina, z -6..-1), które
 ## wystają poza poszycie R101 (przekrój FuselageModel._skin_section_at):
 ##   godot --headless --path . -s res://tools/probe_r101_hull.gd
 ## Wypisuje „OUT <ile m> <ścieżka> <punkt>” (szyby i karabiny wystają celowo).
@@ -22,7 +22,7 @@ func _process(_dt: float) -> bool:
 			continue
 		var xf: Transform3D = a.global_transform.affine_inverse() * mi.global_transform
 		var bb: AABB = xf * mi.get_aabb()
-		if bb.end.z < -6.0 or bb.position.z > -3.0 or bb.size.length() > 6.0:
+		if bb.end.z < -6.0 or bb.position.z > -1.0 or bb.size.length() > 6.0:
 			continue
 		var worst: float = 0.0
 		var wp: Vector3
@@ -30,7 +30,7 @@ func _process(_dt: float) -> bool:
 		var step: int = maxi(1, faces.size() / 3000)
 		for i: int in range(0, faces.size(), step):
 			var p: Vector3 = xf * faces[i]
-			if p.z < -5.94 or p.z > -3.0:
+			if p.z < -5.94 or p.z > -1.0:
 				continue
 			var zk: float = snappedf(p.z, 0.05)
 			if not secs.has(zk):

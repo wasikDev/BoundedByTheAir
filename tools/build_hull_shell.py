@@ -52,6 +52,12 @@ GLASS_INSET = 0.003      # szyba tuż pod powierzchnią zewnętrzną
 NOSE_PROFILE = [1.0, 1.0, 0.99, 0.98, 0.96, 0.94, 0.9, 0.85, 0.8, 0.75, 0.69,
                 0.64, 0.59, 0.53, 0.48, 0.43, 0.38, 0.33, 0.28, 0.22, 0.0]
 
+# Grzbiet kadłuba (z, y) od ramy kopuły do dachu kabiny (plan 1:72 po
+# dopasowaniu wieżyczek, wiatrochronu i ogona; nos bez wieżyczki G).
+RIDGE = [(-5.95, 0.95), (-5.8, 1.03), (-5.6, 1.10), (-5.3, 1.17), (-4.8, 1.23),
+         (-4.3, 1.28), (-4.03, 1.31), (-3.95, 1.36), (-3.50, 1.68), (-3.30, 1.73),
+         (-3.00, 1.73)]
+
 # Otwory: (nazwa, rodzaj, rzut, strona, środek/zakres, szyba?)
 #  rzut "side": (z, y) na burcie `strona` (+1 prawa, -1 lewa),
 #  "top"/"bottom": (z, x) na górnej / dolnej połowie.
@@ -64,12 +70,12 @@ OPENINGS = [
     ("Nose_starboard_aft", "side", 1, ("box", -5.02, -4.46, -0.14, 0.50), True),
     ("Nose_top", "top", 0, ("box", -5.62, -5.15, -0.26, 0.26), True),
     # Kabina pilotów: wiatrochron (pochylony), okna boczne, okna dachu.
-    ("Windshield_L", "top", 0, ("box", -4.06, -3.60, -0.78, -0.035), True),
-    ("Windshield_R", "top", 0, ("box", -4.06, -3.60, 0.035, 0.78), True),
-    ("Side_front_L", "side", -1, ("box", -3.52, -2.90, 0.80, 1.40), True),
-    ("Side_front_R", "side", 1, ("box", -3.52, -2.90, 0.80, 1.40), True),
-    ("Side_rear_L", "side", -1, ("box", -2.84, -2.27, 0.82, 1.40), True),
-    ("Side_rear_R", "side", 1, ("box", -2.84, -2.27, 0.82, 1.40), True),
+    ("Windshield_L", "top", 0, ("box", -3.99, -3.53, -0.74, -0.035), True),
+    ("Windshield_R", "top", 0, ("box", -3.99, -3.53, 0.035, 0.74), True),
+    ("Side_front_L", "side", -1, ("box", -3.40, -2.90, 1.08, 1.52), True),
+    ("Side_front_R", "side", 1, ("box", -3.40, -2.90, 1.08, 1.52), True),
+    ("Side_rear_L", "side", -1, ("box", -2.84, -2.27, 1.08, 1.52), True),
+    ("Side_rear_R", "side", 1, ("box", -2.84, -2.27, 1.08, 1.52), True),
     ("Roof_L", "top", 0, ("box", -3.44, -2.84, -0.80, -0.25), True),
     ("Roof_R", "top", 0, ("box", -3.44, -2.84, 0.25, 0.80), True),
     # Luki i wieżyczki (bez szyb).
@@ -178,12 +184,15 @@ def corrected(zs, ps):
     # Szerokość nosa bez zmian: rzut z góry daje 0-10 cm węziej (1-2 px
     # rysunku), a gniazdo karabinu policzkowego i ściany nosa R97 stoją
     # przy obecnej burcie.
-    # Wiatrochron pochylony: góra od z -4.15 (nos) do -3.55 (dach kabiny).
-    za, zc = -4.15, -3.55
-    ya, yc = np.interp(za, zs, yt), np.interp(zc + 0.15, zs, yt)
-    m = (zs > za) & (zs < zc + 0.15)
-    tt = (zs[m] - za) / (zc - za)
-    yt[m] = ya + (yc - ya) * np.clip(tt, 0, 1) ** 0.85
+    # Grzbiet nosa i wiatrochron według planu 1:72 (B-17G-70-BO, arkusz 1)
+    # i rysunku fabrycznego Boeinga: dolna krawędź wiatrochronu ok. 1,3 m
+    # (R101: 0,93), grzbiet nosa łagodnie do ramy kopuły, szyba pochylona
+    # ok. 34° do dachu kabiny. Kokpit podniesiony o Cockpit.SHIFT.y.
+    m = (zs >= Z_FRAME) & (zs <= RIDGE[-1][0])
+    yt[m] = np.interp(zs[m], [p[0] for p in RIDGE], [p[1] for p in RIDGE])
+    j = zs > RIDGE[-1][0]
+    blend = smooth01((zs - RIDGE[-1][0]) / 0.4)
+    yt[j] = (1 - blend[j]) * RIDGE[-1][1] + blend[j] * yt[j]
     # Wykładnik górnej połowy: kabina pilotów bardziej „pudełkowa” (R101:
     # do ok. 5 przy oknach bocznych), płynnie od wiatrochronu do wieżyczki.
     nu_cab = 4.6
