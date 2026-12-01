@@ -208,6 +208,10 @@ def electrical():
         res("landing_lights", "main", 1200.0, (0.0, -0.5, -5.0), "wing_center", "elec/landing_lights", False, fuse(60)),
         cp("command_radio", "main", 250.0, (0.3, -0.3, -3.0), "cockpit", "radio/command", True, fuse(20)),
         cp("radio_compass", "main", 120.0, (0.4, -0.3, 2.6), "radio_room", "radio/compass", True, fuse(15)),
+        # Nadajniki radiostacji dowódczej (stojak w radiu, włącznik COMMAND
+        # radiooperatora) i IFF SCR-535 (włącznik IFF). HIST-TODO: moce.
+        cp("command_tx", "radio", 200.0, (0.45, -0.2, 3.0), "radio_room", "radio/command_tx", False, fuse(20)),
+        cp("iff", "radio", 80.0, (0.35, -0.2, 3.3), "radio_room", "radio/iff", False, fuse(10)),
         cp("interphone", "radio", 60.0, (0.4, -0.3, 3.2), "radio_room", "radio/interphone", True, fuse(10)),
         cp("liaison_tx", "radio", 500.0, (0.5, -0.3, 3.4), "radio_room", "radio/liaison_tx", False, fuse(40)),
         cp("liaison_rx", "radio", 60.0, (0.5, -0.1, 3.4), "radio_room", "radio/liaison_rx", True, fuse(10)),
@@ -690,6 +694,11 @@ def main():
     for g, _, _, _ in BOOTS:
         roles["boots/" + g] = "vac/boots_" + g
         defaults["deice/boot_" + g] = 0.0
+        # Przełącznik grupy odladzaczy (rozdzielacz pomija wyłączone grupy).
+        defaults["deice/group_" + g] = 1.0
+    defaults.update({"radio/command_tx": 0.0, "radio/iff": 0.0, "radio/compass": 1.0, "radio/interphone": 1.0})
+    for st in ("bombardier", "navigator", "engineer", "radio", "ball", "waist_L", "waist_R", "tail"):
+        defaults["suit/" + st] = 0.0
     for n in range(1, 5):
         defaults["hyd/cowl_move_%d" % n] = 0.0
     defaults.update({"hyd/pump": 1.0, "hyd/pump_run": 0.0, "hyd/hand_pump": 0.0, "hyd/brake_L": 0.0,

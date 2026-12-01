@@ -112,11 +112,13 @@ func update(dt: float) -> void:
 	_drive(_breath, 0.5 if breathe else 0.0, lerpf(1.0, 1.35, moving))
 	# Interkom: słuchawki podpięte tylko na stanowisku.
 	var seated: bool = inside and crew != null and crew.state == CrewMember.State.SEATED
-	if seated != _was_seated and _ic_click != null and inside:
+	# Interkom: bez prądu albo wyłączony w radiu milknie (AircraftNode.intercom_level).
+	var ic: float = aircraft.intercom_level()
+	if seated != _was_seated and _ic_click != null and inside and ic > 0.0:
 		_ic_click.play()
 	_was_seated = seated
 	if _ic_hiss != null:
-		_drive(_ic_hiss, 0.12 if seated else 0.0, 1.0)
+		_drive(_ic_hiss, 0.12 * ic if seated else 0.0, 1.0)
 	# Klakson podwozia.
 	var airborne: bool = fm.gear == null or not fm.gear.weight_on_wheels
 	var gear_up: bool = fm.gear != null and fm.gear.extension < 0.99

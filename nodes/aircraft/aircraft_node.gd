@@ -67,6 +67,8 @@ var exterior_controls: ExteriorControls
 var _interior_visual: Node3D
 ## Podkładki z kartami pomocy przy stanowiskach (HelpBoard).
 var help_boards: Array[HelpBoard] = []
+## Skrzynki regulatorów tlenu i kombinezonów przy stanowiskach.
+var station_panels: StationPanels
 ## Przyrządy (odczyty) i kokpit (grafika + elementy sterujące).
 var instruments: FlightInstruments = FlightInstruments.new()
 var cockpit: Cockpit
@@ -257,6 +259,8 @@ func _ready() -> void:
 				else:
 					bomb_bay.set_exterior(visual.get_node_or_null("Exterior/Model"))
 			help_boards = HelpBoard.build_all(_interior_visual, interior)
+			if fm.systems != null:
+				station_panels = StationPanels.build_all(_interior_visual, interior, fm.systems.controls)
 			if bomb_bay != null and not bomb_bay.controls.is_empty():
 				# Przy grodzi z dźwigniami drzwi i zrzutu (sterowanie komorą).
 				help_boards.append(HelpBoard.build_bay(_interior_visual, (bomb_bay.controls[0].pos as Vector3) + Vector3(-0.2, 0.2, 0.08)))
@@ -453,6 +457,8 @@ func _process(dt: float) -> void:
 		radio_room.update_view(dt)
 	if bomb_bay != null:
 		bomb_bay.update_view(dt)
+	if station_panels != null and station_panels.is_visible_in_tree():
+		station_panels.update_view()
 	_update_guns(dt)
 	_update_electric_lights()
 	if exterior_controls != null:
@@ -620,8 +626,32 @@ func _couple_stations() -> void:
 		var dyn: bool = r.is_on(&"sw_dynamotor")
 		sc.set_value(&"radio/liaison_rx", 1.0 if dyn and r.is_on(&"sw_receiver") else 0.0)
 		sc.set_value(&"radio/liaison_tx", 1.0 if dyn and r.is_on(&"sw_liaison") else 0.0)
+		# Pulpit przełączników radiooperatora: interkom, radiokompas, IFF
+		# i nadajniki radiostacji dowódczej (te tylko przy włączonym RADIO
+		# w kokpicie, które zasila całą radiostację dowódczą).
+		sc.set_value(&"radio/interphone", 1.0 if r.is_on(&"sw_interphone") else 0.0)
+		sc.set_value(&"radio/compass", 1.0 if r.is_on(&"sw_compass") else 0.0)
+		sc.set_value(&"radio/iff", 1.0 if r.is_on(&"sw_iff") else 0.0)
+		sc.set_value(&"radio/command_tx", 1.0 if r.is_on(&"sw_command") and sc.is_on(&"radio/command", true) else 0.0)
 		var bus: DcBus = sys.element(&"elec/radio") as DcBus
 		r.bus_powered = bus == null or bus.voltage >= RADIO_MIN_V
+
+
+## Głośność interkomu w słuchawkach 0..1: 0, gdy wzmacniacz interkomu nie
+## ma prądu albo radiooperator wyłączył go na pulpicie (INTERKOM);
+## pokrętło głośności interkomu w radiu. 1 bez radia i instalacji.
+func intercom_level() -> float:
+	var lvl: float = 1.0
+	if radio_room != null:
+		var r: RadioSet = radio_room.radio
+		if not r.is_on(&"sw_interphone"):
+			return 0.0
+		lvl = r.value(&"interphone_volume") / 0.7
+	if fm != null and fm.systems != null:
+		var ld: DcLoad = fm.systems.element(&"elec/interphone") as DcLoad
+		if ld != null and ld.current < 0.2:
+			return 0.0
+	return lvl
 
 
 ## Dynamotory radiostacji odpadają poniżej ok. 20 V (HIST-TODO: AN 01-20EF-1).

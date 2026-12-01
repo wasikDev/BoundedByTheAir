@@ -32,6 +32,8 @@ func _scenario(binding: String) -> String:
 		return "xfer_to"
 	if binding.begins_with("fuel/tokyo_"):
 		return "tokyo"
+	if binding.begins_with("deice/group_"):
+		return "deice"
 	if binding in ["elevator_trim", "gear_down"] or binding.begins_with("feather/") \
 			or binding.begins_with("turbo/") or binding.begins_with("boost/") or binding == "deice/on":
 		return "air"
@@ -43,8 +45,10 @@ func _scenario(binding: String) -> String:
 func _setup(sc: String) -> FlightModel:
 	var fm: FlightModel = _make()
 	match sc:
-		"air":
+		"air", "deice":
 			fm.reset_level(4000.0, 75.0)
+			if sc == "deice":
+				fm.systems.controls.set_value(&"deice/on", 1.0)
 			for e: EngineControls in fm.controls.engines:
 				e.throttle = 0.75
 				e.prop_lever = 0.85
@@ -153,13 +157,22 @@ func _run(c: CockpitControlData, flip: bool, seconds: float) -> Dictionary:
 	if is_nan(cur):
 		cur = c.min_value
 	var target: float = _flipped(c, cur)
+	# Największe ciśnienie w gumach odladzaczy w czasie przebiegu (rozdzielacz
+	# pompuje grupy po kolei, więc chwila końcowa nie wystarcza).
+	var boots_max: Dictionary = {}
 	for i: int in int(seconds / DT):
 		if flip:
 			# Przycisk trzymany cały czas (rozrusznik, pompa ręczna).
 			fm.controls.set_value(c.binding, target)
 		fm.step(DT)
 		inst.step(DT, fm)
+		if fm.systems != null and fm.systems.fluid(&"vac") != null:
+			for nd: FluidNode in fm.systems.fluid(&"vac").nodes:
+				if String(nd.d.id).begins_with("boots_"):
+					boots_max[String(nd.d.id)] = maxf(float(boots_max.get(String(nd.d.id), 0.0)), nd.pressure_kpa)
 	var snap: Dictionary = _snapshot(fm, inst)
+	for k: String in boots_max:
+		snap["vmax:" + k] = boots_max[k]
 	snap["_known"] = not is_nan(fm.controls.get_value(c.binding))
 	return snap
 
@@ -193,6 +206,8 @@ func _expected(binding: String) -> PackedStringArray:
 		"deice/on": return ["i:deicer_psi"]
 		"fuel/gauge_select": return ["i:fuel_qty_gal"]
 		"elec/panel_lights": return ["l:instrument_lights"]
+	if binding.begins_with("deice/group_"):
+		return ["vmax:boots_" + binding.trim_prefix("deice/group_")]
 	if binding.begins_with("fire/co2_"):
 		return ["s:fire/co2_left"]
 	if binding == "fuel/transfer_pump":
@@ -246,7 +261,7 @@ func test_every_cockpit_control_changes_the_simulation() -> void:
 	var bases: Dictionary = {}
 	for c: CockpitControlData in cd.controls:
 		# Rozrusznik inercyjny: rozpędzanie koła ok. 10-15 s, potem sprzęgnięcie.
-		var secs: float = {"ground": 15.0, "cold": 25.0}.get(_scenario(c.binding), 10.0)
+		var secs: float = {"ground": 15.0, "cold": 25.0, "deice": 40.0}.get(_scenario(c.binding), 10.0)
 		# Przebieg bez zmiany jest ten sam dla całego scenariusza.
 		var sc: String = _scenario(c.binding)
 		if not bases.has(sc):
