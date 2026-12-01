@@ -1088,15 +1088,18 @@ func _add_box(nm: String, center: Vector3, size: Vector3, mat: Material, exterio
 ## pokładem pilotów). Z nosa widać było czołową blachę wnęki pedałów kabiny
 ## R97 (Blacha_wneki_pedalow, po Cockpit.SHIFT z ok. -4.03, czarny prostokąt
 ## ok. 1.6 × 0.85 m), nad nią tył tablicy przyrządów, z boków poszycie
-## i szczeliny na zewnątrz. Blacha tuż przed wnęką ją zasłania. Blacha na całym przekroju poszycia przy
-## NOSE_BULKHEAD_Z, otwór tunelu jak w kolizji (bulkhead_s3_* w interior.tres:
-## |x| < 0.34, do y -0.01), od strony nosa wzmocnienia (ceowniki pionowe,
-## poprzeczka) i obramowanie otworu. Kolizja zostaje (bulkhead_s3_*, lico
-## z -3.94, kapsuła postaci trzyma kamerę dalej niż ta blacha).
+## i szczeliny na zewnątrz. Blacha na całym przekroju poszycia tuż przed
+## wnęką (NOSE_BULKHEAD_Z), u dołu otwór tunelu (|x| < 0.34 jak kolizja
+## bulkhead_s3_* w interior.tres), od strony nosa wzmocnienia (ceowniki
+## pionowe, poprzeczka) i obramowanie otworu. Góra otworu (-0.15) niżej niż
+## kolizja (-0.01): przy -0.01 było przez otwór widać kabinę pilotów, a niższa
+## kolizja nie przepuszcza postaci z rampy tunelu na podłogę nosa (podłoga
+## -0.76 + MIN_HEIGHT 0.6). Na czworakach głowa i tak zostaje pod -0.16.
+## Kolizja grodzi: lico z -3.94, kapsuła trzyma kamerę dalej niż ta blacha.
 const NOSE_BULKHEAD_Z: float = -4.045
 const NOSE_BULKHEAD_THICK: float = 0.015
 ## Otwór tunelu: połowa szerokości, góra, promień zaokrąglenia narożników.
-const NOSE_BULKHEAD_OPENING: Vector3 = Vector3(0.34, -0.01, 0.07)
+const NOSE_BULKHEAD_OPENING: Vector3 = Vector3(0.34, -0.15, 0.07)
 ## Góra grodzi: pod osłoną tablicy i wiatrochronem (sekcja poszycia w oknach
 ## jest dopełniana z sąsiadów, więc wyżej zasłaniałaby szyby kabiny).
 const NOSE_BULKHEAD_TOP_Y: float = 1.3

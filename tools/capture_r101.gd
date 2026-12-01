@@ -37,6 +37,10 @@ func _initialize() -> void:
 			_stand(Vector3(0.0, 0.0, -4.9), -0.78, PI, -0.45)],
 		["ib3_bulkhead_from_tunnel", func() -> void:
 			_stand(Vector3(0.0, 0.0, -3.1), -1.05, 0.0, -0.1, 0.9)],
+		["ib4_opening_low", func() -> void:
+			_stand(Vector3(0.0, 0.0, -4.7), -0.78, PI, -0.15, 1.1)],
+		["ib5_opening_crouch", func() -> void:
+			_stand(Vector3(0.0, 0.0, -4.5), -0.78, PI, 0.0, 0.8)],
 		["i9_cockpit_from_engineer", func() -> void:
 			_stand(Vector3(0.0, 0.0, -1.7), -0.6, 0.0, -0.15)],
 	]

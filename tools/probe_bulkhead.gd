@@ -8,7 +8,7 @@ extends SceneTree
 
 const OUT: String = "res://reports/bulkhead_probe.txt"
 const Z_FROM: float = -4.6
-const Z_TO: float = -2.8
+const Z_TO: float = -1.5
 
 var _scene: Node
 var _frame: int = 0
@@ -53,6 +53,39 @@ func _process(_dt: float) -> bool:
 					tris.append([a, b, c, "%s [%s]" % [path, mname]])
 	var lines: PackedStringArray = ["trójkątów: %d" % tris.size()]
 	var names: Dictionary = {}
+	# Tryb "-- ox oy oz": promienie z oka (ox, oy, oz) przez otwór tunelu
+	# (płaszczyzna z = -4.0); dla trafień: (y, z) punktu i siatka.
+	var args: PackedStringArray = OS.get_cmdline_user_args()
+	if args.size() >= 3:
+		var eye: Vector3 = Vector3(args[0].to_float(), args[1].to_float(), args[2].to_float())
+		var ty: float = 0.0
+		while ty >= -0.8:
+			var row: String = "%5.2f " % ty
+			var tx: float = -0.3
+			while tx <= 0.301:
+				var dir: Vector3 = (Vector3(tx, ty, -4.0) - eye).normalized()
+				var best: float = INF
+				var who: String = ""
+				var hp: Vector3 = Vector3.ZERO
+				for tr: Array in tris:
+					var h: Variant = Geometry3D.ray_intersects_triangle(eye, dir, tr[0], tr[1], tr[2])
+					if h != null and eye.distance_to(h) < best and (h as Vector3).z > -4.0:
+						best = eye.distance_to(h)
+						who = tr[3]
+						hp = h
+				if who == "":
+					row += "   .        "
+				else:
+					if not names.has(who):
+						names[who] = names.size()
+					row += "%+.2f/%+.2f%s " % [hp.y, hp.z, char(65 + int(names[who]) % 26)]
+				tx += 0.15
+			lines.append(row)
+			ty -= 0.1
+		for k: String in names:
+			lines.append("%s  %s" % [char(65 + int(names[k]) % 26), k])
+		print("\n".join(lines))
+		return true
 	var y: float = 1.4
 	while y >= -1.25:
 		var row: String = "%5.2f " % y
