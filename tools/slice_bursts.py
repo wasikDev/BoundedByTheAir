@@ -21,11 +21,8 @@ import scipy.io.wavfile as wavfile
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 OUT = os.path.join(ROOT, "assets", "audio", "gpt_r83")
 # prefiks pliku -> (id, min. odstęp strzałów [s])
+# Strzały .50 (m2_*) zastąpione 2026-12-01 przez tools/slice_m2_pack.py.
 BURSTS = {
-    "B17_50_kabina_blisko": ("m2_cab_near", 0.06),
-    "B17_50_kabina_daleko": ("m2_cab_far", 0.06),
-    "B17_50_zew_blisko": ("m2_ext_near", 0.06),
-    "B17_50_zew_daleko": ("m2_ext_far", 0.06),
     "Bf109_13mm_zew_blisko": ("mg131_near", 0.055),
     "Bf109_13mm_zew_daleko": ("mg131_far", 0.055),
     "Bf109_20mm_zew_blisko": ("mg151_near", 0.075),
