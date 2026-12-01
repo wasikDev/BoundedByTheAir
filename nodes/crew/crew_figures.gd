@@ -66,6 +66,11 @@ const FIGURES: Dictionary = {
 	# kabiny ogonowej.
 	&"tail": {"file": "r83_strzelec_ogonowy.glb"},
 }
+## Karabiny bez własnej postaci i kto z nich strzela w walce (B-17F):
+## bombardier — nos, nawigator — policzkowe, radiooperator — .30 w dachu.
+## Strzelec AI prowadzi je, gdy ta osoba jest przytomna i nie gra nią
+## gracz (postać zostaje przy stole — HIST-TODO: przejście do karabinu).
+const GUN_CREW: Dictionary = {&"nose_gun": &"bombardier", &"cheek_gun": &"navigator", &"radio_gun": &"radio"}
 ## Przechył tułowia osuniętej postaci [rad, do przodu].
 const SLUMP_UNCONSCIOUS: float = 0.5
 const SLUMP_DEAD: float = 0.75
@@ -334,7 +339,59 @@ func _animate(dt: float) -> void:
 			g_eff = CrewMotion.effective_gravity(_aircraft.fm.state, to_air.origin - _aircraft.fm.cg)
 		life.slump = _slump_for(st)
 		var gun_ai: bool = ai_guns and observer != null and st != player_station and life.slump <= 0.0
+		if life.weapon != null and st != player_station:
+			# Strzelec AI: cel z CombatHits, spust tylko na nieobsadzonym
+			# przez gracza stanowisku (gracz sam naciska swój).
+			var shooting: bool = false
+			life.engaged = false
+			if gun_ai and _aircraft != null:
+				var ch: CombatHits = CombatHits.of(self)
+				if ch != null and not ch.fighters.is_empty():
+					if life.gunner == null:
+						life.gunner = GunnerAI.new(hash(String(st)) + 17)
+					life.engaged = life.gunner.step(dt, life.weapon, _aircraft, ch.fighters)
+					shooting = life.gunner.firing
+			if life.weapon.trigger != shooting:
+				life.weapon.trigger = shooting
 		life.update(dt, _t, to_air, g_eff, player_eye, gun_ai)
+	_drive_desk_guns(dt, player_station)
+
+
+## Karabiny bez postaci (GUN_CREW): strzelec AI tej osoby, jeśli przytomna.
+var _desk_guns: Dictionary = {}
+var _desk_gunners: Dictionary = {}
+
+
+func _drive_desk_guns(dt: float, player_station: StringName) -> void:
+	if _aircraft == null:
+		return
+	if _desk_guns.is_empty():
+		for n: Node in _aircraft.find_children("*", "CrewWeapon", true, false):
+			var w: CrewWeapon = n as CrewWeapon
+			if GUN_CREW.has(w.station):
+				_desk_guns[w.station] = w
+	var player_person: StringName = PlayerEquipment.OXY_STATION.get(String(player_station), &"")
+	var ch: CombatHits = null
+	for gst: Variant in _desk_guns:
+		var w: CrewWeapon = _desk_guns[gst]
+		var person: StringName = GUN_CREW[gst]
+		var shooting: bool = false
+		if gst == player_station:
+			continue
+		if person != player_person:
+			var c: CrewOxygen = _aircraft.fm.oxygen.member(PlayerEquipment.OXY_STATION.get(String(person), &"")) if _aircraft.fm.oxygen != null else null
+			if ai_guns and observer != null and (c == null or c.conscious):
+				if ch == null:
+					ch = CombatHits.of(self)
+				if ch != null and not ch.fighters.is_empty():
+					var gu: GunnerAI = _desk_gunners.get(gst, null) as GunnerAI
+					if gu == null:
+						gu = GunnerAI.new(hash(String(gst)) + 29)
+						_desk_gunners[gst] = gu
+					gu.step(dt, w, _aircraft, ch.fighters)
+					shooting = gu.firing
+		if w.trigger != shooting:
+			w.trigger = shooting
 
 
 ## Osunięcie postaci: nieprzytomny (rana, niedotlenienie) albo zabity
@@ -445,6 +502,9 @@ class Life:
 	var _base_y: float = NAN
 	## Osunięcie (CrewFigures._slump_for): 0 = sprawny.
 	var slump: float = 0.0
+	## Strzelec AI do myśliwców (GunnerAI); engaged = broń prowadzi on.
+	var gunner: GunnerAI
+	var engaged: bool = false
 
 	func _init(p_fig: Node3D, p_station: StringName, pilot: bool) -> void:
 		fig = p_fig
@@ -590,7 +650,7 @@ class Life:
 		return body.basis.y.normalized()
 
 	func update(dt: float, t: float, to_air: Transform3D, g_eff: Vector3, player_eye: Vector3, gun_ai: bool) -> void:
-		if weapon != null and gun_ai:
+		if weapon != null and gun_ai and not engaged:
 			_drive_weapon(t)
 		if weapon is FlexibleGun:
 			_follow_gun(weapon as FlexibleGun)

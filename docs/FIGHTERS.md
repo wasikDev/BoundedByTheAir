@@ -94,8 +94,16 @@ pocisków (79%), a każdy pocisk 20 mm dziurawił ~20 paneli.
   (`CrewFigures.Life.slump`), gracz na trafionym stanowisku dostaje tę samą
   ranę (`PlayerEquipment`), meldunek `crew_report` („waist_L ranny”).
   W serii przelotów: na zestrzelony samolot średnio ~1 ranny i ~0,8 zabity.
-- Dalej: strzelcy AI strzelający do myśliwców (kilka % trafień), opatrunki
-  i apteczka. Odpadanie części płatowca — osobny temat na później.
+- **Strzelcy AI B-17** (`nodes/crew/gunner_ai.gd`, wołane z
+  `CrewFigures`): na stanowiskach z postacią, których nie zajmuje gracz,
+  najbliższy myśliwiec w zasięgu 1100 m i w polu ostrzału, wyprzedzenie
+  z prędkości względnej i spadku, błąd celowania (stały 21 mrad, chwiejny
+  17 mrad), ogień od 750 m seriami 1,6 s. Nieprzytomny lub zabity strzelec
+  nie strzela. Karabiny bez postaci (`CrewFigures.GUN_CREW`): nos —
+  bombardier, policzkowe — nawigator, .30 w dachu — radiooperator, o ile
+  przytomni i nie gra nimi gracz (postać zostaje przy stole). Sonda
+  `tools/probe_gunners.gd` (3 × Fw 190, 4 min): ok. 3–4% trafień.
+- Dalej: opatrunki i apteczka. Odpadanie części płatowca — osobny temat na później.
 
 ## Lotnisko polowe
 
