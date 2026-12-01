@@ -113,3 +113,22 @@ func test_fighter_airfields_placed_at_mission_fighter_bases() -> void:
 		if f.kind == MapFeatureData.Kind.FIGHTERS:
 			nearest = minf(nearest, f.position.distance_to(m))
 	assert_float(nearest).is_less(0.01)
+
+
+func test_key_9_toggles_flak_and_fragments_hit_airframe() -> void:
+	var r: Array = await _scene()
+	var runner: GdUnitSceneRunner = r[0]
+	var scene: Node = r[1]
+	runner.simulate_key_pressed(KEY_9)
+	await runner.simulate_frames(2)
+	var flak: FlakField = scene.get("flak")
+	assert_object(flak).is_not_null()
+	assert_bool(flak.enabled).is_true()
+	var a: AircraftNode = scene.get("aircraft")
+	flak.rng.seed = 3
+	for i: int in 6:
+		flak._detonate(a.get_parent() as Node3D, a.position + Vector3(0.0, 8.0, 2.0 * i))
+	assert_int(flak.fragment_hits).is_greater(0)
+	runner.simulate_key_pressed(KEY_9)
+	await runner.simulate_frames(2)
+	assert_bool(flak.enabled).is_false()
