@@ -1081,3 +1081,197 @@ func _add_box(nm: String, center: Vector3, size: Vector3, mat: Material, exterio
 	if not exterior:
 		_interior_meshes.append(mi)
 	return mi
+
+
+## Gródź nosa za plecami nawigatora (B-17F: ściana między przedziałem
+## nawigatora i bombardiera a kabiną pilotów, przejście tylko tunelem pod
+## pokładem pilotów). Z nosa widać było czołową blachę wnęki pedałów kabiny
+## R97 (Blacha_wneki_pedalow, po Cockpit.SHIFT z ok. -4.03, czarny prostokąt
+## ok. 1.6 × 0.85 m), nad nią tył tablicy przyrządów, z boków poszycie
+## i szczeliny na zewnątrz. Blacha tuż przed wnęką ją zasłania. Blacha na całym przekroju poszycia przy
+## NOSE_BULKHEAD_Z, otwór tunelu jak w kolizji (bulkhead_s3_* w interior.tres:
+## |x| < 0.34, do y -0.01), od strony nosa wzmocnienia (ceowniki pionowe,
+## poprzeczka) i obramowanie otworu. Kolizja zostaje (bulkhead_s3_*, lico
+## z -3.94, kapsuła postaci trzyma kamerę dalej niż ta blacha).
+const NOSE_BULKHEAD_Z: float = -4.045
+const NOSE_BULKHEAD_THICK: float = 0.015
+## Otwór tunelu: połowa szerokości, góra, promień zaokrąglenia narożników.
+const NOSE_BULKHEAD_OPENING: Vector3 = Vector3(0.34, -0.01, 0.07)
+## Góra grodzi: pod osłoną tablicy i wiatrochronem (sekcja poszycia w oknach
+## jest dopełniana z sąsiadów, więc wyżej zasłaniałaby szyby kabiny).
+const NOSE_BULKHEAD_TOP_Y: float = 1.3
+## Wzmocnienia od strony nosa: x ceowników pionowych, y poprzeczki.
+const NOSE_BULKHEAD_STIFF_X: PackedFloat32Array = [-0.72, -0.5, 0.5, 0.72]
+const NOSE_BULKHEAD_STIFF_Y: float = 0.55
+## Stare płyty w tym miejscu (zasłonięte nową grodzią albo z niej wystające).
+const NOSE_BULKHEAD_REPLACES: PackedStringArray = ["R31_Bulkhead_S3"]
+const NOSE_BULKHEAD_COLOR: Color = Color(0.36, 0.42, 0.33)
+
+
+func add_nose_bulkhead() -> MeshInstance3D:
+	if model == null or skin == null:
+		return null
+	for nm: String in NOSE_BULKHEAD_REPLACES:
+		var old: MeshInstance3D = _find_mesh(nm)
+		if old != null:
+			old.get_parent().remove_child(old)
+			_interior_meshes.erase(old)
+			old.free()
+	var z0: float = NOSE_BULKHEAD_Z
+	var sec: Dictionary = _skin_section_at(z0, 240)
+	var r: PackedFloat32Array = sec["r"]
+	var yc: float = float(sec["yc"])
+	var outline: PackedVector2Array = PackedVector2Array()
+	for k: int in r.size():
+		var a: float = -PI + (k + 0.5) / r.size() * TAU
+		# Najmniejszy z sąsiednich przedziałów: brzeg bez ząbków, w poszyciu.
+		var rk: float = minf(r[k], minf(r[(k + 1) % r.size()], r[(k - 1 + r.size()) % r.size()]))
+		var p: Vector2 = Vector2(0.0, yc) + Vector2.from_angle(a) * maxf(0.0, rk - 0.012)
+		p.y = minf(p.y, NOSE_BULKHEAD_TOP_Y)
+		outline.append(p)
+	var hole: PackedVector2Array = _rounded_opening(NOSE_BULKHEAD_OPENING, yc - 3.0)
+	var parts: Array[PackedVector2Array] = Geometry2D.clip_polygons(outline, hole)
+	var st: SurfaceTool = SurfaceTool.new()
+	st.begin(Mesh.PRIMITIVE_TRIANGLES)
+	var zf: float = z0
+	var zb: float = z0 + NOSE_BULKHEAD_THICK
+	for poly: PackedVector2Array in parts:
+		if Geometry2D.is_polygon_clockwise(poly):
+			continue  # dziura (przy otworze sięgającym spodu nie powstaje)
+		var tri: PackedInt32Array = Geometry2D.triangulate_polygon(poly)
+		for t: int in range(0, tri.size(), 3):
+			var a: Vector2 = poly[tri[t]]
+			var b: Vector2 = poly[tri[t + 1]]
+			var c: Vector2 = poly[tri[t + 2]]
+			# Lico od strony nosa (normalna -Z) i od kabiny (+Z).
+			_bh_tri(st, Vector3(a.x, a.y, zf), Vector3(b.x, b.y, zf), Vector3(c.x, c.y, zf), Vector3.FORWARD)
+			_bh_tri(st, Vector3(a.x, a.y, zb), Vector3(c.x, c.y, zb), Vector3(b.x, b.y, zb), Vector3.BACK)
+	# Krawędź otworu (grubość blachy) i obramowanie z obu stron.
+	# Od spodu poszycia przy brzegu obramowania (niżej wystawałoby na zewnątrz).
+	var rim_x: float = NOSE_BULKHEAD_OPENING.x + 0.035
+	var rim_bottom: float = maxf(_outline_bottom(outline, rim_x), _outline_bottom(outline, -rim_x)) + 0.01
+	var rim: PackedVector2Array = _rounded_opening(NOSE_BULKHEAD_OPENING, rim_bottom)
+	var rim_out: PackedVector2Array = _rounded_opening(NOSE_BULKHEAD_OPENING + Vector3(0.035, 0.035, 0.035), rim_bottom)
+	for i: int in rim.size() - 1:
+		var a: Vector2 = rim[i]
+		var b: Vector2 = rim[i + 1]
+		var n: Vector3 = Vector3(b.y - a.y, a.x - b.x, 0.0).normalized() * -1.0
+		_bh_quad(st, Vector3(a.x, a.y, zf - 0.008), Vector3(b.x, b.y, zf - 0.008),
+				Vector3(b.x, b.y, zb + 0.008), Vector3(a.x, a.y, zb + 0.008), n)
+		for side: float in [-1.0, 1.0]:
+			var zz: float = (zf - 0.008) if side < 0.0 else (zb + 0.008)
+			var c: Vector2 = rim_out[i]
+			var d: Vector2 = rim_out[i + 1]
+			var nn: Vector3 = Vector3(0.0, 0.0, side)
+			if side < 0.0:
+				_bh_quad(st, Vector3(a.x, a.y, zz), Vector3(c.x, c.y, zz), Vector3(d.x, d.y, zz), Vector3(b.x, b.y, zz), nn)
+			else:
+				_bh_quad(st, Vector3(a.x, a.y, zz), Vector3(b.x, b.y, zz), Vector3(d.x, d.y, zz), Vector3(c.x, c.y, zz), nn)
+			# Zewnętrzny brzeg obramowania do blachy.
+			var zp: float = zf if side < 0.0 else zb
+			var no: Vector3 = Vector3(d.y - c.y, c.x - d.x, 0.0).normalized()
+			if side < 0.0:
+				_bh_quad(st, Vector3(c.x, c.y, zz), Vector3(c.x, c.y, zp), Vector3(d.x, d.y, zp), Vector3(d.x, d.y, zz), no)
+			else:
+				_bh_quad(st, Vector3(c.x, c.y, zp), Vector3(c.x, c.y, zz), Vector3(d.x, d.y, zz), Vector3(d.x, d.y, zp), no)
+	# Ceowniki pionowe od podłogi nosa do poszycia i poprzeczka (od strony nosa).
+	var floor_y: float = -0.78
+	for x: float in NOSE_BULKHEAD_STIFF_X:
+		var top: float = _outline_top(outline, x) - 0.01
+		if top > floor_y + 0.2:
+			_bh_box(st, Vector3(x, 0.5 * (top + floor_y), zf - 0.0125), Vector3(0.045, top - floor_y, 0.025))
+	var half: float = _outline_half_width(outline, NOSE_BULKHEAD_STIFF_Y) - 0.01
+	if half > 0.1:
+		_bh_box(st, Vector3(0.0, NOSE_BULKHEAD_STIFF_Y, zf - 0.035), Vector3(2.0 * half, 0.04, 0.02))
+	st.generate_tangents()
+	var mi: MeshInstance3D = MeshInstance3D.new()
+	mi.name = "NoseBulkhead"
+	mi.mesh = st.commit()
+	mi.material_override = _nose_bulkhead_material()
+	mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_ON
+	model.add_child(mi)
+	mi.transform = _xf_to_self(model).affine_inverse()
+	_interior_meshes.append(mi)
+	return mi
+
+
+## Farba wnętrza jak strona wewnętrzna poszycia (fuselage_skin.gdshader,
+## inside_albedo). Lakier R97 z tekstury wychodził prawie czarny.
+func _nose_bulkhead_material() -> Material:
+	var p: StandardMaterial3D = _plain_material(NOSE_BULKHEAD_COLOR, 0.1, 0.8)
+	p.cull_mode = BaseMaterial3D.CULL_DISABLED
+	return p
+
+
+## Obrys otworu tunelu (połowa szerokości x, góra y, promień narożników z),
+## od `bottom` w górę, przeciwnie do wskazówek zegara.
+static func _rounded_opening(o: Vector3, bottom: float) -> PackedVector2Array:
+	var pts: PackedVector2Array = PackedVector2Array()
+	pts.append(Vector2(o.x, bottom))
+	for i: int in 9:
+		var a: float = i / 8.0 * PI * 0.5
+		pts.append(Vector2(o.x - o.z, o.y - o.z) + Vector2(cos(a), sin(a)) * o.z)
+	for i: int in 9:
+		var a: float = PI * 0.5 + i / 8.0 * PI * 0.5
+		pts.append(Vector2(-o.x + o.z, o.y - o.z) + Vector2(cos(a), sin(a)) * o.z)
+	pts.append(Vector2(-o.x, bottom))
+	return pts
+
+
+static func _outline_top(outline: PackedVector2Array, x: float) -> float:
+	var best: float = -INF
+	for i: int in outline.size():
+		var a: Vector2 = outline[i]
+		var b: Vector2 = outline[(i + 1) % outline.size()]
+		if (a.x - x) * (b.x - x) <= 0.0 and absf(a.x - b.x) > 1e-6:
+			best = maxf(best, lerpf(a.y, b.y, (x - a.x) / (b.x - a.x)))
+	return best
+
+
+static func _outline_bottom(outline: PackedVector2Array, x: float) -> float:
+	var best: float = INF
+	for i: int in outline.size():
+		var a: Vector2 = outline[i]
+		var b: Vector2 = outline[(i + 1) % outline.size()]
+		if (a.x - x) * (b.x - x) <= 0.0 and absf(a.x - b.x) > 1e-6:
+			best = minf(best, lerpf(a.y, b.y, (x - a.x) / (b.x - a.x)))
+	return best
+
+
+static func _outline_half_width(outline: PackedVector2Array, y: float) -> float:
+	var best: float = 0.0
+	for i: int in outline.size():
+		var a: Vector2 = outline[i]
+		var b: Vector2 = outline[(i + 1) % outline.size()]
+		if (a.y - y) * (b.y - y) <= 0.0 and absf(a.y - b.y) > 1e-6:
+			best = maxf(best, absf(lerpf(a.x, b.x, (y - a.y) / (b.y - a.y))))
+	return best
+
+
+static func _bh_tri(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, n: Vector3) -> void:
+	for p: Vector3 in [a, b, c]:
+		st.set_normal(n)
+		st.set_uv(Vector2(p.x, -p.y) * 0.6)
+		st.add_vertex(p)
+
+
+static func _bh_quad(st: SurfaceTool, a: Vector3, b: Vector3, c: Vector3, d: Vector3, n: Vector3) -> void:
+	_bh_tri(st, a, b, c, n)
+	_bh_tri(st, a, c, d, n)
+
+
+static func _bh_box(st: SurfaceTool, c: Vector3, s: Vector3) -> void:
+	var h: Vector3 = 0.5 * s
+	for ax: int in 3:
+		for sgn: float in [-1.0, 1.0]:
+			var n: Vector3 = Vector3.ZERO
+			n[ax] = sgn
+			var u: Vector3 = Vector3.ZERO
+			var v: Vector3 = Vector3.ZERO
+			u[(ax + 1) % 3] = h[(ax + 1) % 3]
+			v[(ax + 2) % 3] = h[(ax + 2) % 3]
+			var o: Vector3 = c + n * h[ax]
+			if sgn > 0.0:
+				_bh_quad(st, o - u - v, o + u - v, o + u + v, o - u + v, n)
+			else:
+				_bh_quad(st, o - u - v, o - u + v, o + u + v, o + u - v, n)

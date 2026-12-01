@@ -58,3 +58,34 @@ func test_radio_hatch_frame_sits_in_roof() -> void:
 		var top: float = f.position.y + 0.5 * (f.mesh as BoxMesh).size.y
 		# Rama przechodzi przez poszycie: góra nad dachem, nie wisi pod nim.
 		assert_float(top).is_greater(roof_low - 0.02)
+
+
+## Gródź nosa za nawigatorem: zamyka przekrój poszycia (bez prześwitu na
+## boki i nad tablicę), zostawia otwór tunelu jak w kolizji i nie wystaje
+## poza poszycie.
+func test_nose_bulkhead_closes_section_and_keeps_tunnel_open() -> void:
+	if _fm == null or _fm.skin == null:
+		return
+	var bh: MeshInstance3D = _fm.add_nose_bulkhead()
+	assert_object(bh).is_not_null()
+	var xf: Transform3D = _fm.global_transform.affine_inverse() * bh.global_transform
+	var faces: PackedVector3Array = bh.mesh.get_faces()
+	for i: int in faces.size():
+		faces[i] = xf * faces[i]
+	var hits: Callable = func(x: float, y: float) -> bool:
+		var o: Vector3 = Vector3(x, y, FuselageModel.NOSE_BULKHEAD_Z - 0.3)
+		for t: int in range(0, faces.size(), 3):
+			if Geometry3D.ray_intersects_triangle(o, Vector3.BACK, faces[t], faces[t + 1], faces[t + 2]) != null:
+				return true
+		return false
+	# Zakryte: boki przy poszyciu, środek nad otworem, pod tablicą.
+	for p: Vector2 in [Vector2(-0.8, 0.3), Vector2(0.8, 0.3), Vector2(0.0, 0.5), Vector2(0.0, 1.1),
+			Vector2(-0.6, -0.5), Vector2(0.6, -0.5)]:
+		assert_bool(hits.call(p.x, p.y)).override_failure_message("prześwit w (%.2f, %.2f)" % [p.x, p.y]).is_true()
+	# Otwór tunelu: od podłogi nosa do góry otworu w kolizji.
+	var o: Vector3 = FuselageModel.NOSE_BULKHEAD_OPENING
+	for p: Vector2 in [Vector2(0.0, -0.9), Vector2(-o.x + 0.05, -0.6), Vector2(o.x - 0.05, -0.6), Vector2(0.0, o.y - 0.03)]:
+		assert_bool(hits.call(p.x, p.y)).override_failure_message("zasłonięty tunel w (%.2f, %.2f)" % [p.x, p.y]).is_false()
+	# W obrysie poszycia.
+	for v: Vector3 in faces:
+		assert_float(v.distance_to(_fm._clamp_into_skin(v, 0.0))).is_less(0.01)
