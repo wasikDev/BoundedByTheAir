@@ -17,6 +17,11 @@ const SCALE: float = 0.65
 const OFFSET: Vector3 = Vector3(0.0, -0.235, -2.4525)
 ## Fotele w modelu stoją za nisko i za daleko od tablicy (jednostki modelu).
 const SEAT_SHIFT: Vector3 = Vector3(0.0, 0.16, -0.55)
+## Fotel z Rodin Gen-2.5-Max (tools/prep_rodin_max.py fotel, wersja robocza):
+## kubełek z poduszką zamiast poduszek, oparcia i pasów modelu; rama zostaje.
+const RODIN_SEAT_PATH: String = "res://assets/models/b17g/details/fotel_rodin.glb"
+const RODIN_SEAT_REPLACES: PackedStringArray = ["Seat_Cushions", "Seat_Back_Ribs", "Seat_Belts", "Seat_Belt_Buckles",
+		"Seat_Back_Frame_Screws", "Seat_Piping"]
 ## Zdublowane zestawy dźwigni (pojedyncze dźwignie są osobno i się ruszają)
 ## i nakładki "zużycia" z błędnymi UV.
 const HIDDEN_PARTS: PackedStringArray = ["Throttle_Levers", "Mixture_Control_Grips", "Mixture_Control_Shafts",
@@ -253,6 +258,43 @@ func build(parent: Node3D, in_fuselage: bool = false, r94: bool = false, r95: bo
 			levers[key % i] = list
 	_build_yokes(parent, yoke_meshes)
 	_build_pedals(parent, pedal_meshes)
+	_rodin_seats(scene, by_part)
+
+
+## Dwa fotele z Rodin w obrysie zastępowanych części (osobno lewy i prawy:
+## siatki modelu mają oba fotele naraz). Przód fotela Rodin (+Z) do przodu (-Z).
+static func _rodin_seats(scene: Node3D, by_part: Dictionary) -> void:
+	if not ResourceLoader.exists(RODIN_SEAT_PATH):
+		return
+	var boxes: Array = [null, null]  # x < 0, x > 0
+	var old: Array[MeshInstance3D] = []
+	for part: String in by_part:
+		if not _starts_with_any(part, RODIN_SEAT_REPLACES):
+			continue
+		for mi: MeshInstance3D in by_part[part]:
+			old.append(mi)
+			var xf: Transform3D = _in_cockpit(mi, scene)
+			for v: Vector3 in mi.mesh.get_faces():
+				var p: Vector3 = xf * v
+				var k: int = 0 if p.x < 0.0 else 1
+				if boxes[k] == null:
+					boxes[k] = AABB(p, Vector3.ZERO)
+				else:
+					boxes[k] = (boxes[k] as AABB).expand(p)
+	if boxes[0] == null or boxes[1] == null:
+		return
+	var scene_seat: PackedScene = load(RODIN_SEAT_PATH) as PackedScene
+	for k: int in 2:
+		var box: AABB = boxes[k]
+		var seat: Node3D = scene_seat.instantiate() as Node3D
+		seat.name = "Seat_Rodin_%s" % ("L" if k == 0 else "R")
+		# Fotel Rodin: 1.063 wysokości, początek w środku spodu.
+		var s: float = box.size.y / 1.063
+		seat.transform = Transform3D(Basis(Vector3.UP, PI).scaled(Vector3.ONE * s),
+				Vector3(box.get_center().x, box.position.y, box.get_center().z))
+		scene.add_child(seat)
+	for mi: MeshInstance3D in old:
+		mi.visible = false
 
 
 static func _starts_with_any(s: String, prefixes: PackedStringArray) -> bool:
