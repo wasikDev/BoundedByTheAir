@@ -11,7 +11,9 @@
 class_name FlexibleGun
 extends CrewWeapon
 
-const MODEL_PATH: String = "res://assets/models/b17g/guns/mg50_detail.glb"
+## Model z Rodin Gen-2.5-Max ze zdjęć (tools/prep_rodin_max.py m2), w układzie
+## i wymiarach mg50_detail.glb (poprzedni model, zostaje jako zapas).
+const MODEL_PATH: String = "res://assets/models/b17g/guns/mg50_rodin.glb"
 ## Długość modelu od tłumika płomieni do rękojeści [m] (z pliku GLB).
 const MODEL_LENGTH: float = 1.487
 ## Wylot lufy, góra pokrywy i bok komory w układzie modelu.

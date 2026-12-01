@@ -93,8 +93,8 @@ func _build(parent: Node3D, interior: InteriorData) -> Node3D:
 static func apply_exterior_cutaway(model: Node, cabin: bool = true) -> void:
 	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n as MeshInstance3D
-		if mi.mesh == null:
-			continue
+		if mi.mesh == null or mi.has_meta(&"own_material"):
+			continue  # own_material: model z własnymi teksturami PBR (EngineDetail)
 		# Shader wydłuża nos poza pierwotny obrys siatki.
 		mi.extra_cull_margin = 2.8
 		for s: int in mi.mesh.get_surface_count():

@@ -71,6 +71,8 @@ const FREE_LOOK_RETURN: float = 10.0
 const FREE_LOOK_LEAN_M: float = 0.07
 var free_look_yaw: float = 0.0
 var free_look_pitch: float = 0.0
+## Gaśnice i butle A-4 w rękach gracza i jego oddech (PlayerEquipment).
+var equip: PlayerEquipment
 
 
 func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> void:
@@ -119,6 +121,10 @@ func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D) -> 
 	_nav_label.visible = false
 	ui.add_child(_nav_label)
 	aircraft.nav_order_changed.connect(func(_o: Dictionary) -> void: _nav_fresh_s = 6.0)
+	equip = PlayerEquipment.new()
+	equip.name = "PlayerEquipment"
+	add_child(equip)
+	equip.setup(aircraft, crew, camera, ui)
 
 
 ## Celownik: krzyżyk z przerwą w środku (wskazywanie), przy broni kropka
@@ -154,6 +160,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _chart_input(event) or _cockpit_input(event) or _radio_input(event) or _bay_input(event) or _weapon_input(event):
 		return
+	if not exterior_view and equip.spray_input(event):
+		return
 	if event is InputEventMouseMotion and Input.mouse_mode == Input.MOUSE_MODE_CAPTURED:
 		look((event as InputEventMouseMotion).relative)
 	elif event is InputEventMouseButton and (event as InputEventMouseButton).pressed and mouse_look:
@@ -164,10 +172,16 @@ func _unhandled_input(event: InputEvent) -> void:
 		exterior_view = not exterior_view
 		aircraft.set_interior_visible(not exterior_view)
 	elif event.is_action_pressed(&"interact"):
-		if crew.state == CrewMember.State.SEATED:
+		if not equip.conscious():
+			pass
+		elif crew.state == CrewMember.State.SEATED:
 			if _at_controls():
 				aircraft.pilot_input = null
 			crew.stand_up()
+		elif equip.interact():
+			pass
+		elif _seat_hover >= 0 and equip.holding_extinguisher():
+			pass  # z gaśnicą w ręce się nie siada (podpowiedź w _update_hover)
 		elif crew.sit_at(_seat_hover) and _at_controls():
 			_sync_controls_from_aircraft()
 			aircraft.pilot_input = pilot_controls
@@ -184,6 +198,12 @@ func _physics_process(dt: float) -> void:
 		return
 	var seated: bool = crew.state == CrewMember.State.SEATED
 	_update_rocker(dt)
+	equip.physics(dt)
+	if not equip.conscious():
+		# Bez przytomności: bez ruchu (stoi / siedzi tam, gdzie był).
+		crew.move_input = Vector2.ZERO
+		crew.grab_input = false
+		return
 	if help != null and help.is_open():
 		crew.move_input = Vector2.ZERO
 		crew.grab_input = false
@@ -472,6 +492,7 @@ func _process(dt: float) -> void:
 	_cam_local = local
 	aircraft.view_local = local.origin
 	_update_hover()
+	equip.update_view(_cam_local, exterior_view)
 	_update_seat_marker()
 	_update_nav_label(dt)
 
@@ -492,6 +513,7 @@ func _update_nav_label(dt: float) -> void:
 
 func _update_hover() -> void:
 	_seat_hover = -1
+	equip.hovered = -1
 	_crosshair.mode = 0 if exterior_view else (2 if _weapon != null else 1)
 	if _weapon != null and not exterior_view:
 		# Rozglądając się, strzelec nie patrzy przez celownik: bez kropki.
@@ -534,12 +556,25 @@ func _update_hover() -> void:
 	elif seated or exterior_view:
 		_hint.text = ""
 	else:
+		# Gaśnice i butle tlenu na uchwytach (zdjąć / odłożyć).
+		var eq_text: String = equip.hover(_cam_local.origin, -_cam_local.basis.z)
+		if eq_text != "":
+			_hint.text = eq_text
+			_crosshair.mode = 3
+			return
 		# Siada się tylko celując w małe pole na siedzisku (przyciski i stery
 		# obok mają pierwszeństwo, bo są sprawdzane wyżej).
 		_seat_hover = crew.aimed_station(_cam_local.origin, -_cam_local.basis.z)
 		_hint.text = "F: usiądź: %s   H: pomoc" % aircraft.aircraft_data.interior.station_title(_seat_hover) if _seat_hover >= 0 else ""
 		if _seat_hover >= 0:
 			_crosshair.mode = 3
+			if equip.holding_extinguisher():
+				_hint.text = "Odłóż gaśnicę na uchwyt, zanim usiądziesz"
+		elif equip.holding_extinguisher():
+			if equip.extinguisher_empty():
+				_hint.text = "Gaśnica pusta: odłóż ją na uchwyt (F)"
+			else:
+				_hint.text = "LPM: gaś (trzymaj)" if not equip.spraying else ""
 		if crew.climbing:
 			_hint.text = "W/S: w górę / w dół (patrząc w dół W schodzi)"
 

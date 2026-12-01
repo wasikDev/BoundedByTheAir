@@ -110,6 +110,39 @@ def kit(asset, m, scale=1.0, group="Det"):
         add(group, ("kit", name), g)
 
 
+# --- modele z Rodin (tools/import_rodin_props.py) -----------------------------
+# Ten sam układ co komplet R75. Gdy plik jest, zastępuje bryłę danego
+# przedmiotu; egzemplarze to węzły Det_Rodin_<nazwa>_<i> dzielące jedną
+# siatkę i teksturę (StaticBatcher w grze łączy je jak inne detale).
+RODIN_DIR = os.path.join(ROOT, "assets/models/b17g/details/rodin")
+_rodin_cache = {}
+RODIN = {}
+
+
+def rodin(name, m, scale=1.0):
+    """Wstawia model Rodin `name` w układzie `m`; False, gdy go nie ma."""
+    path = os.path.join(RODIN_DIR, name + ".glb")
+    if not os.path.exists(path):
+        return False
+    if name not in _rodin_cache:
+        sc = trimesh.load(path)
+        geo = list(sc.geometry.values())[0] if isinstance(sc, trimesh.Scene) else sc
+        _rodin_cache[name] = geo
+    RODIN.setdefault(name, []).append(m @ np.diag([scale, scale, scale, 1.0]))
+    return True
+
+
+
+def standing(p, facing, yaw_deg=0.0):
+    """Macierz dla modelu Rodin stojącego na blacie/podłodze w punkcie p:
+    +Y w górę, przód modelu (+Z) w poziomym kierunku `facing`."""
+    f = np.array([facing[0], 0.0, facing[2]], dtype=float)
+    f /= np.linalg.norm(f)
+    m = np.eye(4)
+    m[:3, 0], m[:3, 1], m[:3, 2], m[:3, 3] = np.cross((0.0, 1.0, 0.0), f), (0.0, 1.0, 0.0), f, p
+    return m @ rot((0, 1, 0), yaw_deg)
+
+
 def flat(p, up_dir):
     """Macierz dla modelu leżącego na blacie w punkcie p: +Z modelu w górę,
     góra nadruku (+Y) w kierunku `up_dir` (poziomym)."""
@@ -222,6 +255,8 @@ def rot(axis, deg):
 # --- wyposażenie (układ lokalny: +Z od ściany, +Y w górę) ----------------------
 def extinguisher(m):
     """Gaśnica CO2: czerwona butla w dwóch obejmach, zawór, wąż i tuba."""
+    if rodin("gasnica", m):
+        return
     k = Kit("Det", m)
     r, h = 0.055, 0.42
     k.box((0, 0.0, 0.012), (0.06, 0.3, 0.024), "od")                     # wspornik
@@ -239,6 +274,8 @@ def extinguisher(m):
 
 def first_aid(m):
     """Apteczka lotnicza: oliwkowa skrzynka z krzyżem na białym polu."""
+    if rodin("apteczka", m, 1.0):
+        return
     k = Kit("Det", m)
     w, h, d = 0.24, 0.17, 0.075
     k.box((0, 0, d / 2 + 0.01), (w, h, d), "od")
@@ -252,8 +289,18 @@ def first_aid(m):
 
 def oxygen_pair(m, n=2, r=0.075, h=0.55):
     """Butle tlenu G-1 (żółte) w obejmach, ze złączem i przewodem."""
-    k = Kit("Det", m)
     xs = [(i - (n - 1) / 2) * (2 * r + 0.02) for i in range(n)]
+    if os.path.exists(os.path.join(RODIN_DIR, "butla_g1.glb")):
+        # model Rodin ma obejmy; wysokość modelu 0.70 m = h + 2r dla (0.075, 0.55)
+        s = (h + 2 * r) / 0.70
+        rodin("butla_g1", m, s)
+        step = (_rodin_cache["butla_g1"].extents[0] * s + 0.01)
+        RODIN["butla_g1"].pop()
+        for i in range(n):
+            x = (i - (n - 1) / 2) * step
+            rodin("butla_g1", m @ trimesh.transformations.translation_matrix((x, 0.0, 0.0)), s)
+        return
+    k = Kit("Det", m)
     for x in xs:
         k.cyl((x, -h / 2, r + 0.02), (x, h / 2, r + 0.02), r, "yellow")
         k.sphere((x, h / 2, r + 0.02), r * 0.97, "yellow")
@@ -270,6 +317,8 @@ def oxygen_pair(m, n=2, r=0.075, h=0.55):
 
 def walkaround(m):
     """Przenośna butla tlenu A-4 (mała, żółta) w uchwycie, z regulatorem."""
+    if rodin("butla_a4", m):
+        return
     k = Kit("Det", m)
     k.box((0, 0, 0.01), (0.1, 0.22, 0.02), "od")
     k.cyl((0, -0.14, 0.07), (0, 0.12, 0.07), 0.05, "yellow")
@@ -283,6 +332,10 @@ def walkaround(m):
 def regulator(m):
     """Regulator tlenu A-12: skrzynka z manometrem, wskaźnikiem przepływu
     i dźwignią, wąż karbowany w pętli do maski."""
+    # Model Rodin: 0.5 m razem z wężem, skrzynka w górnej części; środek
+    # skrzynki tam, gdzie środek bryły (rury tlenu dochodzą do tego punktu).
+    if rodin("regulator_a12", m @ trimesh.transformations.translation_matrix((0.0, -0.12, 0.0))):
+        return
     k = Kit("Det", m)
     k.box((0, 0, 0.035), (0.15, 0.22, 0.07), "od")
     for y, r in ((0.05, 0.03), (-0.035, 0.022)):
@@ -313,6 +366,8 @@ def jack_box(m, headset=True, hook_z=1.0):
 
 def parachute(m):
     """Spadochron naramienny (pakunek) na wieszaku, z czerwonym uchwytem."""
+    if rodin("spadochron", m):
+        return
     k = Kit("Det", m)
     k.box((0, 0, 0.065), (0.32, 0.22, 0.12), "canvas")
     k.box((0, 0, 0.127), (0.3, 0.2, 0.006), "od")
@@ -323,8 +378,15 @@ def parachute(m):
     k.cyl((0, 0.11, 0.06), (0, 0.17, 0.02), 0.006, "steel")
 
 
+def flak_vest(m):
+    """Kamizelka przeciwodłamkowa M1 na haku przy burcie (tylko model Rodin)."""
+    rodin("kamizelka_m1", m)
+
+
 def ammo_box(m, w=0.26, h=0.3, d=0.5):
     """Skrzynka amunicji .50 przy podłodze (oliwkowa, z pokrywą i rączką)."""
+    if rodin("skrzynka_amunicji", m, h / 0.28):
+        return
     k = Kit("Det", m)
     k.box((0, h / 2, d / 2 + 0.02), (w, h, d), "od")
     k.box((0, h + 0.008, d / 2 + 0.02), (w + 0.01, 0.016, d + 0.01), "od")
@@ -557,9 +619,15 @@ on_wall(extinguisher, -3.98, NOSE_Y + 0.42, -1, 0.02)
 def engineer_stool():
     """Stołek mechanika przed panelem (stanowisko "engineer" w gen_m1_data.py):
     obrotowe siedzisko z poduszką na słupku, trójnóg na podłodze."""
-    k = Kit("Det", np.eye(4))
     x, _, z = EP.SEAT
     top, fl = EP.SEAT_TOP, EP.SEAT_FLOOR
+    # Stołek niski (siedzisko 25 cm nad podestem): model Rodin spłaszczony,
+    # średnica poduszki jak w bryle (34 cm).
+    sy = (top - fl) / 0.55
+    sxz = 0.34 / 0.358
+    if rodin("stolek_mechanika", trimesh.transformations.translation_matrix((x, fl, z)) @ np.diag([sxz, sy, sxz, 1.0])):
+        return
+    k = Kit("Det", np.eye(4))
     k.cyl((x, top - 0.05, z), (x, top, z), 0.17, "canvas", seg=28)        # poduszka
     k.cyl((x, top - 0.075, z), (x, top - 0.05, z), 0.155, "od", seg=28)    # miska
     k.cyl((x, fl + 0.03, z), (x, top - 0.075, z), 0.022, "steel")        # słupek
@@ -604,10 +672,22 @@ for side in (-1, 1):
     p, n = wall(z, fy + 0.2, side)
     p[1] = fy
     ammo_box(frame(p, n, 0.02), w=0.24, h=0.28, d=0.22)
+    if side == -1:  # hełm M4A2 (Rodin) odłożony na skrzynkę
+        hp = p + n * 0.14
+        hp[1] = fy + 0.28
+        rodin("helm_m4_material", standing(hp, n, -40))
+    else:  # racja K na drugiej skrzynce
+        kp = p + n * 0.12
+        kp[1] = fy + 0.28
+        rodin("racje_k", standing(kp, n, 20))
 on_wall(oxygen_pair, 10.2, floor_tail(10.2) + 0.45, 1, 0.02, n=2, r=0.065, h=0.42)
 on_wall(extinguisher, 9.6, floor_tail(9.6) + 0.35, -1, 0.02)
 on_wall(first_aid, 10.6, floor_tail(10.6) + 0.55, -1, 0.02)
 on_wall(regulator, 13.4, floor_tail(13.4) + 0.42, 1, 0.02)
+# Kamizelki przeciwodłamkowe M1 (Rodin): na lewej burcie za skrzyniami
+# amunicji R75 i w ogonie (w radiu prawą burtę zasłania radiostacja).
+on_wall(flak_vest, 5.95, WAIST_Y + 0.45, -1, 0.02)
+on_wall(flak_vest, 10.9, floor_tail(10.9) + 0.5, 1, 0.02)
 on_wall(jack_box, 13.5, floor_tail(13.5) + 0.45, -1, 0.02)
 
 # Modele kompletu R75 poza skrzynkami interkomu:
@@ -628,6 +708,29 @@ RADIO_TOP = 0.202
 kit("05_equipment/B17F_headset", flat((-0.55, RADIO_TOP, 2.62 + RADIO_DZ), (0, 0, 1)))
 kit("05_equipment/B17F_mic", flat((-0.78, RADIO_TOP, 2.6 + RADIO_DZ), (0.4, 0, 1)))
 on_wall(lambda m: kit("05_equipment/B17F_pocket", m), 2.45 + RADIO_DZ, RADIO_Y + 0.8, 1, 0.03)
+# Modele Rodin (partia 3, wybór użytkownika 2026-11-30): miernik BC-221 na
+# podłodze radia przy tylnej grodzi za fotelem radiooperatora, obok termos;
+# oktant A-10 i pistolet
+# sygnałowy AN-M8 na stole nawigatora, kamizelka ratunkowa Mae West na burcie,
+# hełmy M4A2 przy strzelcach (na skrzynce amunicji w ogonie, na podłodze burt).
+rodin("miernik_bc221", standing((-0.36, RADIO_Y, 3.8), (1, 0, -0.5)))  # za fotelem radiooperatora
+rodin("termos", standing((-0.62, RADIO_Y, 3.82), (1, 0, -0.3)))
+rodin("oktant_a10", standing((-0.72, NAV_TOP, -4.0), (1, 0, 0.3)))
+rodin("pistolet_an_m8", standing((-0.45, NAV_TOP, -4.05), (0.2, 0, 1)))
+on_wall(lambda m: rodin("mae_west", m), 8.8, WAIST_Y + 0.6, -1, 0.02)
+# Partia 4 (2026-11-30): siekiera awaryjna na lewej burcie pokładu pilotów,
+# skrzynka nabojów sygnałowych na stole nawigatora, łuski .50 pod karabinami
+# burtowymi, teczka nawigatora na podłodze nosa przy stole.
+on_wall(lambda m: rodin("siekiera", m), -1.45, LANDING_Y + 0.65, -1, 0.12)
+rodin("skrzynka_rac", standing((-0.88, NAV_TOP, -3.95), (1, 0, 0.2)))
+rodin("luski_50", standing((-0.42, WAIST_Y, 7.3), (1, 0, 0)))
+rodin("luski_50", standing((0.42, WAIST_Y, 7.7), (-1, 0, 0.4), 70))
+rodin("teczka_nawigatora", standing((-0.62, NOSE_Y, -4.75), (1, 0, 0)))
+rodin("torba_b4", standing((0.38, WAIST_Y, 9.0), (-1, 0, -0.3)))  # torba lotnicza przy wejściu do ogona
+_p, _n = wall(7.9, WAIST_Y + 0.15, 1)
+_p = _p + _n * 0.16
+_p[1] = WAIST_Y
+rodin("helm_m4_material", standing(_p, -_n, 30))
 # - gniazdo słuchawek strzelca kulowego (wtyk w gnieździe) przy wejściu do kuli.
 for z, side in ((4.9, 1),):
     p, n = wall(z, WAIST_Y + 0.8, side)
@@ -749,6 +852,15 @@ for group, mats in groups.items():
         total += len(m.faces)
         nm = f"{group}_{mat}"
         scene.add_geometry(m, node_name=nm, geom_name=nm)
+# Modele Rodin: jedna siatka na model, egzemplarze jako węzły z transformacją
+# (glTF dzieli siatkę), żeby plik nie rósł z liczbą egzemplarzy (limit GitHuba).
+for name in RODIN:
+    geo = _rodin_cache[name]
+    scene.geometry[f"Rodin_{name}"] = geo
+    for i, T in enumerate(RODIN[name]):
+        total += len(geo.faces)
+        scene.graph.update(frame_from=scene.graph.base_frame, frame_to=f"Det_Rodin_{name}_{i}",
+                           matrix=T, geometry=f"Rodin_{name}")
 os.makedirs(os.path.dirname(OUT), exist_ok=True)
 scene.export(OUT, include_normals=True)
 print(f"{OUT}: {total} trójkątów, {len(scene.geometry)} siatek")

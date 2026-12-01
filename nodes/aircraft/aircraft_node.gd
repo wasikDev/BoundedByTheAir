@@ -86,6 +86,8 @@ var audio: AircraftAudio
 var fuselage: FuselageModel
 ## Postacie załogi AI na stanowiskach (paczka R79; tylko z kadłubem R75).
 var crew_figures: CrewFigures
+## Gaśnice CO2 i przenośne butle tlenu A-4 do wzięcia (CabinEquipment).
+var equipment: CabinEquipment
 ## Plan lotu nawigatora (z misji) i mapa na jego stole (docs/NAVIGATION.md).
 var flight_plan: FlightPlan
 var nav_chart: NavChart
@@ -168,6 +170,8 @@ func _ready() -> void:
 				# Detale wnętrza (wyposażenie, kable, wnętrze wieżyczki górnej)
 				# i szczegółowe AN/M2 w wieżyczkach: przed przepięciem części.
 				fuselage.add_details()
+				# Gaśnice i butle A-4 do wzięcia (przed łączeniem siatek detali).
+				equipment = CabinEquipment.build(visual, fuselage.take_equipment(CabinEquipment.MODEL_NAMES))
 				# Stół nawigatora: żywa mapa z planem lotu zamiast papieru modelu.
 				if flight_plan != null and interior.station_index(&"navigator") >= 0:
 					nav_chart = NavChart.build(_interior_visual, flight_plan)
@@ -514,6 +518,8 @@ func set_interior_visible(on: bool) -> void:
 		_interior_visual.visible = on
 	if fuselage != null:
 		fuselage.set_detail_visible(on)
+	if equipment != null:
+		equipment.visible = on
 	if bomb_bay != null and bomb_bay.model != null:
 		bomb_bay.model.visible = on or not bomb_bay.state.doors_closed()
 

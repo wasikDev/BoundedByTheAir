@@ -169,6 +169,23 @@ func _unhandled_input(event: InputEvent) -> void:
 	elif event.is_action_pressed(&"debug_turbulence"):
 		var a: Atmosphere = aircraft.fm.atmosphere
 		a.turbulence_sigma = 3.0 if a.turbulence_sigma < 1.0 else 0.5
+	elif event.is_action_pressed(&"debug_cabin_fire"):
+		ignite_cabin_near(crew.position)
+
+
+## Ogień w strefie wnętrza najbliższej punktowi (układ samolotu): test gaśnic.
+func ignite_cabin_near(p: Vector3) -> StringName:
+	var fire: FireZones = aircraft.fm.systems.fire
+	var best: StringName = &""
+	var best_d: float = INF
+	for z: FireZones.Zone in fire.zones:
+		var d: float = z.position.distance_to(p)
+		if z.interior and d < best_d:
+			best_d = d
+			best = z.id
+	if best != &"":
+		fire.ignite(best, 2.0)
+	return best
 
 
 ## Atak `count` myśliwców na samolot gracza (z przodu, od ogona, z boku).
