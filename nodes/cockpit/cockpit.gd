@@ -74,6 +74,7 @@ func build(p_data: CockpitData, interior: InteriorData = null) -> void:
 	position = SHIFT
 	var in_fuselage_model: bool = interior != null and interior.fuselage_model_path != "" \
 			and data.model_path != "" and ResourceLoader.exists(data.model_path)
+	data = _engineer_data(data)
 	if in_fuselage_model:
 		# Tablica podniesiona do kadłuba R87 (CockpitModel.panel_lift): tarcze,
 		# przełączniki i ramki razem z nią. Na kopii danych (zasób jest wspólny).
@@ -232,6 +233,25 @@ const R94_STRIP_PITCH_M: float = 0.034
 func _on_main_panel(p: Vector3) -> bool:
 	return absf(p.z - CockpitR94.PANEL_FACE_Z) < 0.03 and absf(p.x) < 0.88 \
 			and absf(p.y - data.panel_center.y) < 0.5 * CockpitR94.PANEL_SIZE.y + 0.12
+
+
+## Panel mechanika (przyrządy i przełączniki "eng_" w danych, tablica
+## w szczegółach wnętrza) stoi za pokładem pilotów: idzie w górę razem
+## z pokładem (FuselageModel.ENGINEER_BOX), ale nie do przodu z kokpitem.
+## Bez tego żywe tarcze wisiały 0.30 m przed tablicą.
+const ENGINEER_PREFIX: String = "eng_"
+
+
+static func _engineer_data(src: CockpitData) -> CockpitData:
+	var d: CockpitData = src.duplicate(true) as CockpitData
+	var back: Vector3 = Vector3(0.0, 0.0, -SHIFT.z)
+	for inst: InstrumentData in d.instruments:
+		if String(inst.name).begins_with(ENGINEER_PREFIX):
+			inst.position += back
+	for c: CockpitControlData in d.controls:
+		if String(c.name).begins_with(ENGINEER_PREFIX):
+			c.position += back
+	return d
 
 
 static func _lifted_data(src: CockpitData) -> CockpitData:

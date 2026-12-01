@@ -891,6 +891,14 @@ const LIFT_NOSE_REACH: float = 0.2
 const LIFT_INSET: float = 0.025
 ## Koniec rampy za pokładem: (z, y góry) podestu przed komorą bomb.
 const RAMP_END: Vector2 = Vector2(-1.05, -0.555)
+## Panel mechanika i jego stołek (build_interior_details.py, eng_panel_layout:
+## tablica przy prawej burcie z -2.29..-1.55, stołek x 0.4 z -1.92) leżą na
+## granicy pokładu i rampy (LIFT_Z.z): podnoszone malejąco rozjeżdżały się
+## (przód tablicy +0.30, tył +0.16, żywe tarcze z kokpitem). W tym prostopadłościanie
+## (min x, y, z | max x, y, z) wierzchołki idą w górę sztywno o pełne `dy`,
+## jak pokład pilotów i stanowisko "engineer" w interior.tres. Tylko siatki
+## szczegółów (Details), ściany i wręgi kadłuba zostają płynne.
+const ENGINEER_BOX: AABB = AABB(Vector3(0.15, -0.40, -2.36), Vector3(1.0, 1.25, 0.86))
 
 
 func lift_cockpit(dy: float) -> int:
@@ -911,7 +919,9 @@ func lift_cockpit(dy: float) -> int:
 		# skrzynki na ścianie, podłoga nosa): wyginało się końcówką w górę.
 		if bb.get_center().z < LIFT_NOSE_Z and bb.end.z < LIFT_Z.y + LIFT_NOSE_REACH:
 			continue
-		_remap_vertices(mi, xf, _lift_point.bind(dy))
+		var det: Node = model.get_node_or_null("Details") if model != null else null
+		var rigid: bool = det != null and det.is_ancestor_of(mi) and bb.intersects(ENGINEER_BOX)
+		_remap_vertices(mi, xf, _lift_point.bind(dy, rigid))
 		count += 1
 	if not is_nan(_deck_top):
 		# Rampa od tylnej krawędzi pokładu w dół do podestu przed komorą.
@@ -951,7 +961,9 @@ static func lift_factor(p: Vector3) -> float:
 	return fz * fy
 
 
-func _lift_point(p: Vector3, dy: float) -> Vector3:
+func _lift_point(p: Vector3, dy: float, engineer: bool = false) -> Vector3:
+	if engineer and ENGINEER_BOX.has_point(p):
+		return p + Vector3(0.0, dy, 0.0)
 	var h: float = dy * lift_factor(p)
 	if h <= 0.0:
 		return p
