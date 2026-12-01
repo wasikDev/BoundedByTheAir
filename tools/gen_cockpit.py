@@ -273,6 +273,10 @@ ctrl("hyd_pump", "POMPA HYD", TOGGLE, "hyd/pump", M(-0.52, 1.50), color=(0.5, 0.
 ctrl("hand_pump", "POMPA RĘCZ.", BUTTON, "hyd/hand_pump", M(-0.59, 1.50), color=(0.5, 0.1, 0.1))
 ctrl("vac_select", "PODCIŚN. 2/3", TOGGLE, "vac/select", M(-0.66, 1.50), color=(0.2, 0.2, 0.2))
 ctrl("deicer", "ODLADZ.", TOGGLE, "deice/on", M(-0.73, 1.50), color=(0.2, 0.25, 0.35))
+# Grupy odladzaczy: rozdzielacz pompuje tylko włączone grupy (np. po
+# przestrzeleniu gumy jednego skrzydła zostaje reszta).
+for g, t, x in (("wing_L", "ODL. L SKRZ.", -0.80), ("wing_R", "ODL. P SKRZ.", -0.87), ("tail", "ODL. OGON", -0.94)):
+    ctrl(f"deice_{g}", t, TOGGLE, f"deice/group_{g}", M(x, 1.50), color=(0.2, 0.25, 0.35))
 # Panele boczne przy burtach (pionowa płyta obok fotela, w miejscu martwych
 # przełączników modelu, CockpitModel.HIDDEN_PARTS). Układ samolotu wprost:
 # lico płyty x = 0.847, górny rząd pod tarczami, dolny nad półką.
@@ -280,7 +284,9 @@ ctrl("deicer", "ODLADZ.", TOGGLE, "deice/on", M(-0.73, 1.50), color=(0.2, 0.25, 
 # Drugi pilot: przetwornice, radiostacja dowodzenia, oświetlenie tablicy,
 # kombinezon. HIST-TODO: rozmieszczenie wg AN 01-20EF-1 (B-17F).
 SIDE_FACE_X = 0.835
-SIDE_ROW_Y = (0.29, 0.20)
+# Rzędy 0.38 / 0.29: po podniesieniu foteli (Cockpit.SEAT_LIFT) dolny rząd
+# 0.20 chował się w konsoli bocznej (test_cockpit_side_panels).
+SIDE_ROW_Y = (0.38, 0.29)
 SIDE_R = 0.018
 ELEC = (0.35, 0.3, 0.1)
 

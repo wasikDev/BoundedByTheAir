@@ -109,6 +109,14 @@ func step(dt: float, fm: FlightModel) -> void:
 	_initialized = true
 
 
+## Czy radiokompas ma prąd (true bez instalacji pokładowej).
+static func adf_powered(fm: FlightModel) -> bool:
+	if fm.systems == null:
+		return true
+	var ld: DcLoad = fm.systems.element(&"elec/radio_compass") as DcLoad
+	return ld == null or ld.current > 0.5
+
+
 ## Przyrządy nawigatora: zegar, radiokompas (namiar względny na
 ## radiolatarnię), kompas magnetyczny z bezwładnością i wahaniem w zakręcie,
 ## tlen (spadek ciśnienia przy oddychaniu powyżej 10 000 ft, wskaźnik
@@ -118,7 +126,13 @@ func _navigator(dt: float, fm: FlightModel, heading: float, turn: float) -> void
 	values[&"clock_h"] = fposmod(clock_start_h + elapsed_s / 3600.0, 12.0)
 	var p: DVec3 = fm.state.position
 	var to_beacon: float = rad_to_deg(atan2(beacon_x - p.x, -(beacon_z - p.z)))
-	values[&"adf_rel_deg"] = wrapf(to_beacon - heading, -180.0, 180.0)
+	# Radiokompas SCR-269 działa tylko zasilony (włącznik COMPASS
+	# radiooperatora, odbiornik "radio_compass" w instalacji 24 V); bez
+	# prądu wskazówka zostaje tam, gdzie stanęła.
+	if adf_powered(fm):
+		values[&"adf_rel_deg"] = wrapf(to_beacon - heading, -180.0, 180.0)
+	elif not values.has(&"adf_rel_deg"):
+		values[&"adf_rel_deg"] = 0.0
 	# Kompas magnetyczny: karta dogania kurs z opóźnieniem, w zakręcie
 	# wychyla się (błąd przechylenia) proporcjonalnie do prędkości zakrętu.
 	var mag_target: float = heading + clampf(turn, -2.0, 2.0) * 6.0

@@ -17,9 +17,14 @@ var pick_center: Vector3 = Vector3.ZERO
 const OFFSETS: Dictionary = {
 	"waist_left": Vector3(0.45, 0.15, 0.62),
 	"waist_right": Vector3(0.45, 0.15, 0.62),
-	# Pilot: przy lewej burcie (bok pulpitu przepustnic zajmuje pulpit R94).
-	"pilot": Vector3(-0.3, 0.1, 0.3),
+	# Piloci: na burcie między fotelem a panelem bocznym, obrócone o 60° do
+	# fotela (YAWS). Dobrane sondą: widoczne z oczu siedzącego, nie zasłaniają
+	# elementów kokpitu ani skrzynki tlenu (StationPanels), bez kolizji.
+	"pilot": Vector3(-0.40, 0.30, 0.15),
+	"copilot": Vector3(0.40, 0.30, 0.15),
 }
+## Dodatkowy obrót podkładki wokół pionu [°] (lico ku środkowi kabiny).
+const YAWS: Dictionary = {"pilot": 60.0, "copilot": -60.0}
 
 
 static func build_all(parent: Node3D, interior: InteriorData) -> Array[HelpBoard]:
@@ -37,7 +42,7 @@ static func build_all(parent: Node3D, interior: InteriorData) -> Array[HelpBoard
 		board.card_key = nm
 		parent.add_child(board)
 		board.position = pos
-		board.rotation.y = yaw
+		board.rotation.y = yaw + deg_to_rad(float(YAWS.get(nm, 0.0)))
 		board._build()
 		out.append(board)
 	return out

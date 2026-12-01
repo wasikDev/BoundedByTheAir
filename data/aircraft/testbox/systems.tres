@@ -1,4 +1,4 @@
-[gd_resource type="Resource" script_class="SystemsData" load_steps=357 format=3]
+[gd_resource type="Resource" script_class="SystemsData" load_steps=361 format=3]
 
 [ext_resource type="Script" path="res://data/schema/systems/systems_data.gd" id="SystemsData"]
 [ext_resource type="Script" path="res://data/schema/systems/fluid_network_data.gd" id="FluidNetworkData"]
@@ -758,40 +758,40 @@ protection = SubResource("DcProtectionData_74")
 
 [sub_resource type="Resource" id="DcProtectionData_76"]
 script = ExtResource("DcProtectionData")
-rating_a = 10
+rating_a = 20
 resettable = false
 i2t_factor = 3
 
 [sub_resource type="Resource" id="DcLoadData_77"]
 script = ExtResource("DcLoadData")
-id = &"interphone"
+id = &"command_tx"
 kind = 1
 bus = &"radio"
-power_w = 60
-position = Vector3(0.4, -0.3, 3.2)
+power_w = 200
+position = Vector3(0.45, -0.2, 3)
 zone = &"radio_room"
-default_on = true
+default_on = false
 dropout_v = 20
-control = &"radio/interphone"
+control = &"radio/command_tx"
 protection = SubResource("DcProtectionData_76")
 
 [sub_resource type="Resource" id="DcProtectionData_78"]
 script = ExtResource("DcProtectionData")
-rating_a = 40
+rating_a = 10
 resettable = false
 i2t_factor = 3
 
 [sub_resource type="Resource" id="DcLoadData_79"]
 script = ExtResource("DcLoadData")
-id = &"liaison_tx"
+id = &"iff"
 kind = 1
 bus = &"radio"
-power_w = 500
-position = Vector3(0.5, -0.3, 3.4)
+power_w = 80
+position = Vector3(0.35, -0.2, 3.3)
 zone = &"radio_room"
 default_on = false
 dropout_v = 20
-control = &"radio/liaison_tx"
+control = &"radio/iff"
 protection = SubResource("DcProtectionData_78")
 
 [sub_resource type="Resource" id="DcProtectionData_80"]
@@ -802,6 +802,44 @@ i2t_factor = 3
 
 [sub_resource type="Resource" id="DcLoadData_81"]
 script = ExtResource("DcLoadData")
+id = &"interphone"
+kind = 1
+bus = &"radio"
+power_w = 60
+position = Vector3(0.4, -0.3, 3.2)
+zone = &"radio_room"
+default_on = true
+dropout_v = 20
+control = &"radio/interphone"
+protection = SubResource("DcProtectionData_80")
+
+[sub_resource type="Resource" id="DcProtectionData_82"]
+script = ExtResource("DcProtectionData")
+rating_a = 40
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_83"]
+script = ExtResource("DcLoadData")
+id = &"liaison_tx"
+kind = 1
+bus = &"radio"
+power_w = 500
+position = Vector3(0.5, -0.3, 3.4)
+zone = &"radio_room"
+default_on = false
+dropout_v = 20
+control = &"radio/liaison_tx"
+protection = SubResource("DcProtectionData_82")
+
+[sub_resource type="Resource" id="DcProtectionData_84"]
+script = ExtResource("DcProtectionData")
+rating_a = 10
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_85"]
+script = ExtResource("DcLoadData")
 id = &"liaison_rx"
 kind = 1
 bus = &"radio"
@@ -811,44 +849,6 @@ zone = &"radio_room"
 default_on = true
 dropout_v = 20
 control = &"radio/liaison_rx"
-protection = SubResource("DcProtectionData_80")
-
-[sub_resource type="Resource" id="DcProtectionData_82"]
-script = ExtResource("DcProtectionData")
-rating_a = 15
-resettable = false
-i2t_factor = 3
-
-[sub_resource type="Resource" id="DcLoadData_83"]
-script = ExtResource("DcLoadData")
-id = &"suit_pilot"
-kind = 0
-bus = &"main"
-power_w = 250
-position = Vector3(-0.45, -0.35, -4.7)
-zone = &"cockpit"
-default_on = false
-dropout_v = 18
-control = &"suit/pilot"
-protection = SubResource("DcProtectionData_82")
-
-[sub_resource type="Resource" id="DcProtectionData_84"]
-script = ExtResource("DcProtectionData")
-rating_a = 15
-resettable = false
-i2t_factor = 3
-
-[sub_resource type="Resource" id="DcLoadData_85"]
-script = ExtResource("DcLoadData")
-id = &"suit_copilot"
-kind = 0
-bus = &"main"
-power_w = 250
-position = Vector3(0.45, -0.35, -4.7)
-zone = &"cockpit"
-default_on = false
-dropout_v = 18
-control = &"suit/copilot"
 protection = SubResource("DcProtectionData_84")
 
 [sub_resource type="Resource" id="DcProtectionData_86"]
@@ -859,15 +859,15 @@ i2t_factor = 3
 
 [sub_resource type="Resource" id="DcLoadData_87"]
 script = ExtResource("DcLoadData")
-id = &"suit_bombardier"
+id = &"suit_pilot"
 kind = 0
 bus = &"main"
 power_w = 250
-position = Vector3(0, -0.4, -6)
-zone = &"nose"
+position = Vector3(-0.45, -0.35, -4.7)
+zone = &"cockpit"
 default_on = false
 dropout_v = 18
-control = &"suit/bombardier"
+control = &"suit/pilot"
 protection = SubResource("DcProtectionData_86")
 
 [sub_resource type="Resource" id="DcProtectionData_88"]
@@ -878,15 +878,15 @@ i2t_factor = 3
 
 [sub_resource type="Resource" id="DcLoadData_89"]
 script = ExtResource("DcLoadData")
-id = &"suit_navigator"
+id = &"suit_copilot"
 kind = 0
 bus = &"main"
 power_w = 250
-position = Vector3(0.5, -0.4, -5.3)
-zone = &"nose"
+position = Vector3(0.45, -0.35, -4.7)
+zone = &"cockpit"
 default_on = false
 dropout_v = 18
-control = &"suit/navigator"
+control = &"suit/copilot"
 protection = SubResource("DcProtectionData_88")
 
 [sub_resource type="Resource" id="DcProtectionData_90"]
@@ -897,15 +897,15 @@ i2t_factor = 3
 
 [sub_resource type="Resource" id="DcLoadData_91"]
 script = ExtResource("DcLoadData")
-id = &"suit_engineer"
+id = &"suit_bombardier"
 kind = 0
 bus = &"main"
 power_w = 250
-position = Vector3(0, 0, -3.4)
-zone = &"cockpit"
+position = Vector3(0, -0.4, -6)
+zone = &"nose"
 default_on = false
 dropout_v = 18
-control = &"suit/engineer"
+control = &"suit/bombardier"
 protection = SubResource("DcProtectionData_90")
 
 [sub_resource type="Resource" id="DcProtectionData_92"]
@@ -916,15 +916,15 @@ i2t_factor = 3
 
 [sub_resource type="Resource" id="DcLoadData_93"]
 script = ExtResource("DcLoadData")
-id = &"suit_radio"
+id = &"suit_navigator"
 kind = 0
-bus = &"radio"
+bus = &"main"
 power_w = 250
-position = Vector3(0.4, -0.4, 3.2)
-zone = &"radio_room"
+position = Vector3(0.5, -0.4, -5.3)
+zone = &"nose"
 default_on = false
 dropout_v = 18
-control = &"suit/radio"
+control = &"suit/navigator"
 protection = SubResource("DcProtectionData_92")
 
 [sub_resource type="Resource" id="DcProtectionData_94"]
@@ -935,15 +935,15 @@ i2t_factor = 3
 
 [sub_resource type="Resource" id="DcLoadData_95"]
 script = ExtResource("DcLoadData")
-id = &"suit_ball"
+id = &"suit_engineer"
 kind = 0
-bus = &"aft"
+bus = &"main"
 power_w = 250
-position = Vector3(0, -1.4, 5.8)
-zone = &"ball_turret"
+position = Vector3(0, 0, -3.4)
+zone = &"cockpit"
 default_on = false
 dropout_v = 18
-control = &"suit/ball"
+control = &"suit/engineer"
 protection = SubResource("DcProtectionData_94")
 
 [sub_resource type="Resource" id="DcProtectionData_96"]
@@ -954,15 +954,15 @@ i2t_factor = 3
 
 [sub_resource type="Resource" id="DcLoadData_97"]
 script = ExtResource("DcLoadData")
-id = &"suit_waist_L"
+id = &"suit_radio"
 kind = 0
-bus = &"aft"
+bus = &"radio"
 power_w = 250
-position = Vector3(-0.6, -0.4, 7.4)
-zone = &"waist"
+position = Vector3(0.4, -0.4, 3.2)
+zone = &"radio_room"
 default_on = false
 dropout_v = 18
-control = &"suit/waist_L"
+control = &"suit/radio"
 protection = SubResource("DcProtectionData_96")
 
 [sub_resource type="Resource" id="DcProtectionData_98"]
@@ -973,15 +973,15 @@ i2t_factor = 3
 
 [sub_resource type="Resource" id="DcLoadData_99"]
 script = ExtResource("DcLoadData")
-id = &"suit_waist_R"
+id = &"suit_ball"
 kind = 0
 bus = &"aft"
 power_w = 250
-position = Vector3(0.6, -0.4, 7.9)
-zone = &"waist"
+position = Vector3(0, -1.4, 5.8)
+zone = &"ball_turret"
 default_on = false
 dropout_v = 18
-control = &"suit/waist_R"
+control = &"suit/ball"
 protection = SubResource("DcProtectionData_98")
 
 [sub_resource type="Resource" id="DcProtectionData_100"]
@@ -992,6 +992,44 @@ i2t_factor = 3
 
 [sub_resource type="Resource" id="DcLoadData_101"]
 script = ExtResource("DcLoadData")
+id = &"suit_waist_L"
+kind = 0
+bus = &"aft"
+power_w = 250
+position = Vector3(-0.6, -0.4, 7.4)
+zone = &"waist"
+default_on = false
+dropout_v = 18
+control = &"suit/waist_L"
+protection = SubResource("DcProtectionData_100")
+
+[sub_resource type="Resource" id="DcProtectionData_102"]
+script = ExtResource("DcProtectionData")
+rating_a = 15
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_103"]
+script = ExtResource("DcLoadData")
+id = &"suit_waist_R"
+kind = 0
+bus = &"aft"
+power_w = 250
+position = Vector3(0.6, -0.4, 7.9)
+zone = &"waist"
+default_on = false
+dropout_v = 18
+control = &"suit/waist_R"
+protection = SubResource("DcProtectionData_102")
+
+[sub_resource type="Resource" id="DcProtectionData_104"]
+script = ExtResource("DcProtectionData")
+rating_a = 15
+resettable = false
+i2t_factor = 3
+
+[sub_resource type="Resource" id="DcLoadData_105"]
+script = ExtResource("DcLoadData")
 id = &"suit_tail"
 kind = 0
 bus = &"aft"
@@ -1001,9 +1039,9 @@ zone = &"tail"
 default_on = false
 dropout_v = 18
 control = &"suit/tail"
-protection = SubResource("DcProtectionData_100")
+protection = SubResource("DcProtectionData_104")
 
-[sub_resource type="Resource" id="DcLinkData_102"]
+[sub_resource type="Resource" id="DcLinkData_106"]
 script = ExtResource("DcLinkData")
 id = &"feeder_gen_1"
 from = &"nacelle_1"
@@ -1012,7 +1050,7 @@ r_ohm = 0.006
 position = Vector3(-3.3, -0.3, -3.6)
 zone = &"wing_L_outer"
 
-[sub_resource type="Resource" id="DcLinkData_103"]
+[sub_resource type="Resource" id="DcLinkData_107"]
 script = ExtResource("DcLinkData")
 id = &"feeder_gen_2"
 from = &"nacelle_2"
@@ -1021,7 +1059,7 @@ r_ohm = 0.004
 position = Vector3(-1.58, -0.3, -3.6)
 zone = &"wing_L_inner"
 
-[sub_resource type="Resource" id="DcLinkData_104"]
+[sub_resource type="Resource" id="DcLinkData_108"]
 script = ExtResource("DcLinkData")
 id = &"feeder_gen_3"
 from = &"nacelle_3"
@@ -1030,7 +1068,7 @@ r_ohm = 0.004
 position = Vector3(1.58, -0.3, -3.6)
 zone = &"wing_R_inner"
 
-[sub_resource type="Resource" id="DcLinkData_105"]
+[sub_resource type="Resource" id="DcLinkData_109"]
 script = ExtResource("DcLinkData")
 id = &"feeder_gen_4"
 from = &"nacelle_4"
@@ -1039,7 +1077,7 @@ r_ohm = 0.006
 position = Vector3(3.3, -0.3, -3.6)
 zone = &"wing_R_outer"
 
-[sub_resource type="Resource" id="DcLinkData_106"]
+[sub_resource type="Resource" id="DcLinkData_110"]
 script = ExtResource("DcLinkData")
 id = &"feeder_bat_L"
 from = &"bat_L"
@@ -1048,7 +1086,7 @@ r_ohm = 0.003
 position = Vector3(-1, -0.3, -3)
 zone = &"wing_L_inner"
 
-[sub_resource type="Resource" id="DcLinkData_107"]
+[sub_resource type="Resource" id="DcLinkData_111"]
 script = ExtResource("DcLinkData")
 id = &"feeder_bat_R"
 from = &"bat_R"
@@ -1057,13 +1095,13 @@ r_ohm = 0.003
 position = Vector3(1, -0.3, -3)
 zone = &"wing_R_inner"
 
-[sub_resource type="Resource" id="DcProtectionData_108"]
+[sub_resource type="Resource" id="DcProtectionData_112"]
 script = ExtResource("DcProtectionData")
 rating_a = 250
 resettable = true
 i2t_factor = 3
 
-[sub_resource type="Resource" id="DcLinkData_109"]
+[sub_resource type="Resource" id="DcLinkData_113"]
 script = ExtResource("DcLinkData")
 id = &"feeder_radio"
 from = &"main"
@@ -1071,15 +1109,15 @@ to = &"radio"
 r_ohm = 0.006
 position = Vector3(0.6, 0.2, 0)
 zone = &"bomb_bay"
-protection = SubResource("DcProtectionData_108")
+protection = SubResource("DcProtectionData_112")
 
-[sub_resource type="Resource" id="DcProtectionData_110"]
+[sub_resource type="Resource" id="DcProtectionData_114"]
 script = ExtResource("DcProtectionData")
 rating_a = 200
 resettable = true
 i2t_factor = 3
 
-[sub_resource type="Resource" id="DcLinkData_111"]
+[sub_resource type="Resource" id="DcLinkData_115"]
 script = ExtResource("DcLinkData")
 id = &"feeder_aft"
 from = &"radio"
@@ -1087,20 +1125,20 @@ to = &"aft"
 r_ohm = 0.006
 position = Vector3(0.4, 0.2, 5.5)
 zone = &"waist"
-protection = SubResource("DcProtectionData_110")
+protection = SubResource("DcProtectionData_114")
 
-[sub_resource type="Resource" id="DcNetworkData_112"]
+[sub_resource type="Resource" id="DcNetworkData_116"]
 script = ExtResource("DcNetworkData")
 id = &"elec"
 rate_hz = 20
 buses = Array[ExtResource("DcBusData")]([SubResource("DcBusData_0"), SubResource("DcBusData_1"), SubResource("DcBusData_2"), SubResource("DcBusData_3"), SubResource("DcBusData_4"), SubResource("DcBusData_5"), SubResource("DcBusData_6"), SubResource("DcBusData_7"), SubResource("DcBusData_8")])
 sources = Array[ExtResource("DcSourceData")]([SubResource("DcSourceData_9"), SubResource("DcSourceData_10"), SubResource("DcSourceData_11"), SubResource("DcSourceData_12"), SubResource("DcSourceData_13"), SubResource("DcSourceData_14"), SubResource("DcSourceData_15")])
-loads = Array[ExtResource("DcLoadData")]([SubResource("DcLoadData_17"), SubResource("DcLoadData_19"), SubResource("DcLoadData_21"), SubResource("DcLoadData_23"), SubResource("DcLoadData_25"), SubResource("DcLoadData_27"), SubResource("DcLoadData_29"), SubResource("DcLoadData_31"), SubResource("DcLoadData_33"), SubResource("DcLoadData_35"), SubResource("DcLoadData_37"), SubResource("DcLoadData_39"), SubResource("DcLoadData_41"), SubResource("DcLoadData_43"), SubResource("DcLoadData_45"), SubResource("DcLoadData_47"), SubResource("DcLoadData_49"), SubResource("DcLoadData_51"), SubResource("DcLoadData_53"), SubResource("DcLoadData_55"), SubResource("DcLoadData_57"), SubResource("DcLoadData_59"), SubResource("DcLoadData_61"), SubResource("DcLoadData_63"), SubResource("DcLoadData_65"), SubResource("DcLoadData_67"), SubResource("DcLoadData_69"), SubResource("DcLoadData_71"), SubResource("DcLoadData_73"), SubResource("DcLoadData_75"), SubResource("DcLoadData_77"), SubResource("DcLoadData_79"), SubResource("DcLoadData_81"), SubResource("DcLoadData_83"), SubResource("DcLoadData_85"), SubResource("DcLoadData_87"), SubResource("DcLoadData_89"), SubResource("DcLoadData_91"), SubResource("DcLoadData_93"), SubResource("DcLoadData_95"), SubResource("DcLoadData_97"), SubResource("DcLoadData_99"), SubResource("DcLoadData_101")])
-links = Array[ExtResource("DcLinkData")]([SubResource("DcLinkData_102"), SubResource("DcLinkData_103"), SubResource("DcLinkData_104"), SubResource("DcLinkData_105"), SubResource("DcLinkData_106"), SubResource("DcLinkData_107"), SubResource("DcLinkData_109"), SubResource("DcLinkData_111")])
+loads = Array[ExtResource("DcLoadData")]([SubResource("DcLoadData_17"), SubResource("DcLoadData_19"), SubResource("DcLoadData_21"), SubResource("DcLoadData_23"), SubResource("DcLoadData_25"), SubResource("DcLoadData_27"), SubResource("DcLoadData_29"), SubResource("DcLoadData_31"), SubResource("DcLoadData_33"), SubResource("DcLoadData_35"), SubResource("DcLoadData_37"), SubResource("DcLoadData_39"), SubResource("DcLoadData_41"), SubResource("DcLoadData_43"), SubResource("DcLoadData_45"), SubResource("DcLoadData_47"), SubResource("DcLoadData_49"), SubResource("DcLoadData_51"), SubResource("DcLoadData_53"), SubResource("DcLoadData_55"), SubResource("DcLoadData_57"), SubResource("DcLoadData_59"), SubResource("DcLoadData_61"), SubResource("DcLoadData_63"), SubResource("DcLoadData_65"), SubResource("DcLoadData_67"), SubResource("DcLoadData_69"), SubResource("DcLoadData_71"), SubResource("DcLoadData_73"), SubResource("DcLoadData_75"), SubResource("DcLoadData_77"), SubResource("DcLoadData_79"), SubResource("DcLoadData_81"), SubResource("DcLoadData_83"), SubResource("DcLoadData_85"), SubResource("DcLoadData_87"), SubResource("DcLoadData_89"), SubResource("DcLoadData_91"), SubResource("DcLoadData_93"), SubResource("DcLoadData_95"), SubResource("DcLoadData_97"), SubResource("DcLoadData_99"), SubResource("DcLoadData_101"), SubResource("DcLoadData_103"), SubResource("DcLoadData_105")])
+links = Array[ExtResource("DcLinkData")]([SubResource("DcLinkData_106"), SubResource("DcLinkData_107"), SubResource("DcLinkData_108"), SubResource("DcLinkData_109"), SubResource("DcLinkData_110"), SubResource("DcLinkData_111"), SubResource("DcLinkData_113"), SubResource("DcLinkData_115")])
 source = "Instalacja 24 V B-17F: 4 prądnice 200 A z regulatorami i przekaźnikami zwrotnymi, 2 akumulatory 24 V, APU, szyna główna za pilotami, kable do radia i części tylnej (tools/gen_systems_data.py)."
 hist_todo = PackedStringArray("Prądy, moce i bezpieczniki odbiorników wg AN 01-20EF-1", "Położenie akumulatorów, APU i paneli bezpieczników", "Obroty, od których prądnica daje pełne napięcie", "Podział na szyny (czy są osobne szyny radia/wieżyczek)")
 
-[sub_resource type="Resource" id="FluidNodeData_113"]
+[sub_resource type="Resource" id="FluidNodeData_117"]
 script = ExtResource("FluidNodeData")
 id = &"main_1"
 kind = 0
@@ -1114,7 +1152,7 @@ self_sealing = true
 seal_time_s = 25
 seal_max_mm2 = 500
 
-[sub_resource type="Resource" id="FluidNodeData_114"]
+[sub_resource type="Resource" id="FluidNodeData_118"]
 script = ExtResource("FluidNodeData")
 id = &"main_2"
 kind = 0
@@ -1128,7 +1166,7 @@ self_sealing = true
 seal_time_s = 25
 seal_max_mm2 = 500
 
-[sub_resource type="Resource" id="FluidNodeData_115"]
+[sub_resource type="Resource" id="FluidNodeData_119"]
 script = ExtResource("FluidNodeData")
 id = &"main_3"
 kind = 0
@@ -1142,7 +1180,7 @@ self_sealing = true
 seal_time_s = 25
 seal_max_mm2 = 500
 
-[sub_resource type="Resource" id="FluidNodeData_116"]
+[sub_resource type="Resource" id="FluidNodeData_120"]
 script = ExtResource("FluidNodeData")
 id = &"main_4"
 kind = 0
@@ -1156,7 +1194,7 @@ self_sealing = true
 seal_time_s = 25
 seal_max_mm2 = 500
 
-[sub_resource type="Resource" id="FluidNodeData_117"]
+[sub_resource type="Resource" id="FluidNodeData_121"]
 script = ExtResource("FluidNodeData")
 id = &"tokyo_L"
 kind = 0
@@ -1170,7 +1208,7 @@ self_sealing = true
 seal_time_s = 35
 seal_max_mm2 = 300
 
-[sub_resource type="Resource" id="FluidNodeData_118"]
+[sub_resource type="Resource" id="FluidNodeData_122"]
 script = ExtResource("FluidNodeData")
 id = &"tokyo_R"
 kind = 0
@@ -1184,7 +1222,7 @@ self_sealing = true
 seal_time_s = 35
 seal_max_mm2 = 300
 
-[sub_resource type="Resource" id="FluidNodeData_119"]
+[sub_resource type="Resource" id="FluidNodeData_123"]
 script = ExtResource("FluidNodeData")
 id = &"outlet_1"
 kind = 1
@@ -1194,7 +1232,7 @@ zone = &"wing_L_outer"
 initial_fill = 1
 thermal_tau_s = 900
 
-[sub_resource type="Resource" id="FluidNodeData_120"]
+[sub_resource type="Resource" id="FluidNodeData_124"]
 script = ExtResource("FluidNodeData")
 id = &"pump_inlet_1"
 kind = 1
@@ -1204,7 +1242,7 @@ zone = &"nacelle_1"
 initial_fill = 1
 thermal_tau_s = 900
 
-[sub_resource type="Resource" id="FluidNodeData_121"]
+[sub_resource type="Resource" id="FluidNodeData_125"]
 script = ExtResource("FluidNodeData")
 id = &"carb_1"
 kind = 1
@@ -1214,7 +1252,7 @@ zone = &"nacelle_1"
 initial_fill = 1
 thermal_tau_s = 900
 
-[sub_resource type="Resource" id="FluidNodeData_122"]
+[sub_resource type="Resource" id="FluidNodeData_126"]
 script = ExtResource("FluidNodeData")
 id = &"outlet_2"
 kind = 1
@@ -1224,7 +1262,7 @@ zone = &"wing_L_inner"
 initial_fill = 1
 thermal_tau_s = 900
 
-[sub_resource type="Resource" id="FluidNodeData_123"]
+[sub_resource type="Resource" id="FluidNodeData_127"]
 script = ExtResource("FluidNodeData")
 id = &"pump_inlet_2"
 kind = 1
@@ -1234,7 +1272,7 @@ zone = &"nacelle_2"
 initial_fill = 1
 thermal_tau_s = 900
 
-[sub_resource type="Resource" id="FluidNodeData_124"]
+[sub_resource type="Resource" id="FluidNodeData_128"]
 script = ExtResource("FluidNodeData")
 id = &"carb_2"
 kind = 1
@@ -1244,7 +1282,7 @@ zone = &"nacelle_2"
 initial_fill = 1
 thermal_tau_s = 900
 
-[sub_resource type="Resource" id="FluidNodeData_125"]
+[sub_resource type="Resource" id="FluidNodeData_129"]
 script = ExtResource("FluidNodeData")
 id = &"outlet_3"
 kind = 1
@@ -1254,7 +1292,7 @@ zone = &"wing_R_inner"
 initial_fill = 1
 thermal_tau_s = 900
 
-[sub_resource type="Resource" id="FluidNodeData_126"]
+[sub_resource type="Resource" id="FluidNodeData_130"]
 script = ExtResource("FluidNodeData")
 id = &"pump_inlet_3"
 kind = 1
@@ -1264,7 +1302,7 @@ zone = &"nacelle_3"
 initial_fill = 1
 thermal_tau_s = 900
 
-[sub_resource type="Resource" id="FluidNodeData_127"]
+[sub_resource type="Resource" id="FluidNodeData_131"]
 script = ExtResource("FluidNodeData")
 id = &"carb_3"
 kind = 1
@@ -1274,7 +1312,7 @@ zone = &"nacelle_3"
 initial_fill = 1
 thermal_tau_s = 900
 
-[sub_resource type="Resource" id="FluidNodeData_128"]
+[sub_resource type="Resource" id="FluidNodeData_132"]
 script = ExtResource("FluidNodeData")
 id = &"outlet_4"
 kind = 1
@@ -1284,7 +1322,7 @@ zone = &"wing_R_outer"
 initial_fill = 1
 thermal_tau_s = 900
 
-[sub_resource type="Resource" id="FluidNodeData_129"]
+[sub_resource type="Resource" id="FluidNodeData_133"]
 script = ExtResource("FluidNodeData")
 id = &"pump_inlet_4"
 kind = 1
@@ -1294,7 +1332,7 @@ zone = &"nacelle_4"
 initial_fill = 1
 thermal_tau_s = 900
 
-[sub_resource type="Resource" id="FluidNodeData_130"]
+[sub_resource type="Resource" id="FluidNodeData_134"]
 script = ExtResource("FluidNodeData")
 id = &"carb_4"
 kind = 1
@@ -1304,7 +1342,7 @@ zone = &"nacelle_4"
 initial_fill = 1
 thermal_tau_s = 900
 
-[sub_resource type="Resource" id="FluidNodeData_131"]
+[sub_resource type="Resource" id="FluidNodeData_135"]
 script = ExtResource("FluidNodeData")
 id = &"xfer_suction"
 kind = 1
@@ -1313,7 +1351,7 @@ position = Vector3(0, -0.6, -2)
 zone = &"bomb_bay"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_132"]
+[sub_resource type="Resource" id="FluidNodeData_136"]
 script = ExtResource("FluidNodeData")
 id = &"xfer_discharge"
 kind = 1
@@ -1322,7 +1360,7 @@ position = Vector3(0.1, -0.6, -2)
 zone = &"bomb_bay"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidLinkData_133"]
+[sub_resource type="Resource" id="FluidLinkData_137"]
 script = ExtResource("FluidLinkData")
 id = &"booster_pump_1"
 kind = 4
@@ -1335,7 +1373,7 @@ head_kpa = 50
 drive = &"elec/booster_1"
 bypass_conductance = 0.3
 
-[sub_resource type="Resource" id="FluidLinkData_134"]
+[sub_resource type="Resource" id="FluidLinkData_138"]
 script = ExtResource("FluidLinkData")
 id = &"shutoff_1"
 kind = 1
@@ -1348,7 +1386,7 @@ control = &"fuel/shutoff_1"
 drive = &"elec/fuel_shutoff_1"
 travel_time_s = 4
 
-[sub_resource type="Resource" id="FluidLinkData_135"]
+[sub_resource type="Resource" id="FluidLinkData_139"]
 script = ExtResource("FluidLinkData")
 id = &"engine_pump_1"
 kind = 4
@@ -1362,7 +1400,7 @@ drive = &"rpm/0"
 drive_full = 1000
 bypass_conductance = 0.2
 
-[sub_resource type="Resource" id="FluidLinkData_136"]
+[sub_resource type="Resource" id="FluidLinkData_140"]
 script = ExtResource("FluidLinkData")
 id = &"pump_relief_1"
 kind = 3
@@ -1373,7 +1411,7 @@ position = Vector3(-6.6, -0.18, -3.5)
 zone = &"nacelle_1"
 cracking_kpa = 95
 
-[sub_resource type="Resource" id="FluidLinkData_137"]
+[sub_resource type="Resource" id="FluidLinkData_141"]
 script = ExtResource("FluidLinkData")
 id = &"booster_pump_2"
 kind = 4
@@ -1386,7 +1424,7 @@ head_kpa = 50
 drive = &"elec/booster_2"
 bypass_conductance = 0.3
 
-[sub_resource type="Resource" id="FluidLinkData_138"]
+[sub_resource type="Resource" id="FluidLinkData_142"]
 script = ExtResource("FluidLinkData")
 id = &"shutoff_2"
 kind = 1
@@ -1399,7 +1437,7 @@ control = &"fuel/shutoff_2"
 drive = &"elec/fuel_shutoff_2"
 travel_time_s = 4
 
-[sub_resource type="Resource" id="FluidLinkData_139"]
+[sub_resource type="Resource" id="FluidLinkData_143"]
 script = ExtResource("FluidLinkData")
 id = &"engine_pump_2"
 kind = 4
@@ -1413,7 +1451,7 @@ drive = &"rpm/1"
 drive_full = 1000
 bypass_conductance = 0.2
 
-[sub_resource type="Resource" id="FluidLinkData_140"]
+[sub_resource type="Resource" id="FluidLinkData_144"]
 script = ExtResource("FluidLinkData")
 id = &"pump_relief_2"
 kind = 3
@@ -1424,7 +1462,7 @@ position = Vector3(-3.16, -0.61, -4)
 zone = &"nacelle_2"
 cracking_kpa = 95
 
-[sub_resource type="Resource" id="FluidLinkData_141"]
+[sub_resource type="Resource" id="FluidLinkData_145"]
 script = ExtResource("FluidLinkData")
 id = &"booster_pump_3"
 kind = 4
@@ -1437,7 +1475,7 @@ head_kpa = 50
 drive = &"elec/booster_3"
 bypass_conductance = 0.3
 
-[sub_resource type="Resource" id="FluidLinkData_142"]
+[sub_resource type="Resource" id="FluidLinkData_146"]
 script = ExtResource("FluidLinkData")
 id = &"shutoff_3"
 kind = 1
@@ -1450,7 +1488,7 @@ control = &"fuel/shutoff_3"
 drive = &"elec/fuel_shutoff_3"
 travel_time_s = 4
 
-[sub_resource type="Resource" id="FluidLinkData_143"]
+[sub_resource type="Resource" id="FluidLinkData_147"]
 script = ExtResource("FluidLinkData")
 id = &"engine_pump_3"
 kind = 4
@@ -1464,7 +1502,7 @@ drive = &"rpm/2"
 drive_full = 1000
 bypass_conductance = 0.2
 
-[sub_resource type="Resource" id="FluidLinkData_144"]
+[sub_resource type="Resource" id="FluidLinkData_148"]
 script = ExtResource("FluidLinkData")
 id = &"pump_relief_3"
 kind = 3
@@ -1475,7 +1513,7 @@ position = Vector3(3.16, -0.61, -4)
 zone = &"nacelle_3"
 cracking_kpa = 95
 
-[sub_resource type="Resource" id="FluidLinkData_145"]
+[sub_resource type="Resource" id="FluidLinkData_149"]
 script = ExtResource("FluidLinkData")
 id = &"booster_pump_4"
 kind = 4
@@ -1488,7 +1526,7 @@ head_kpa = 50
 drive = &"elec/booster_4"
 bypass_conductance = 0.3
 
-[sub_resource type="Resource" id="FluidLinkData_146"]
+[sub_resource type="Resource" id="FluidLinkData_150"]
 script = ExtResource("FluidLinkData")
 id = &"shutoff_4"
 kind = 1
@@ -1501,7 +1539,7 @@ control = &"fuel/shutoff_4"
 drive = &"elec/fuel_shutoff_4"
 travel_time_s = 4
 
-[sub_resource type="Resource" id="FluidLinkData_147"]
+[sub_resource type="Resource" id="FluidLinkData_151"]
 script = ExtResource("FluidLinkData")
 id = &"engine_pump_4"
 kind = 4
@@ -1515,7 +1553,7 @@ drive = &"rpm/3"
 drive_full = 1000
 bypass_conductance = 0.2
 
-[sub_resource type="Resource" id="FluidLinkData_148"]
+[sub_resource type="Resource" id="FluidLinkData_152"]
 script = ExtResource("FluidLinkData")
 id = &"pump_relief_4"
 kind = 3
@@ -1526,7 +1564,7 @@ position = Vector3(6.6, -0.18, -3.5)
 zone = &"nacelle_4"
 cracking_kpa = 95
 
-[sub_resource type="Resource" id="FluidLinkData_149"]
+[sub_resource type="Resource" id="FluidLinkData_153"]
 script = ExtResource("FluidLinkData")
 id = &"tokyo_L_drain"
 kind = 1
@@ -1537,7 +1575,7 @@ position = Vector3(-8.7, 0.4, 0.5)
 zone = &"wing_L_outer"
 control = &"fuel/tokyo_L"
 
-[sub_resource type="Resource" id="FluidLinkData_150"]
+[sub_resource type="Resource" id="FluidLinkData_154"]
 script = ExtResource("FluidLinkData")
 id = &"tokyo_R_drain"
 kind = 1
@@ -1548,7 +1586,7 @@ position = Vector3(8.7, 0.4, 0.5)
 zone = &"wing_R_outer"
 control = &"fuel/tokyo_R"
 
-[sub_resource type="Resource" id="FluidLinkData_151"]
+[sub_resource type="Resource" id="FluidLinkData_155"]
 script = ExtResource("FluidLinkData")
 id = &"xfer_from_1"
 kind = 1
@@ -1561,7 +1599,7 @@ control = &"fuel/xfer_from_1"
 normally_open = false
 travel_time_s = 2
 
-[sub_resource type="Resource" id="FluidLinkData_152"]
+[sub_resource type="Resource" id="FluidLinkData_156"]
 script = ExtResource("FluidLinkData")
 id = &"xfer_to_1"
 kind = 1
@@ -1574,7 +1612,7 @@ control = &"fuel/xfer_to_1"
 normally_open = false
 travel_time_s = 2
 
-[sub_resource type="Resource" id="FluidLinkData_153"]
+[sub_resource type="Resource" id="FluidLinkData_157"]
 script = ExtResource("FluidLinkData")
 id = &"xfer_from_2"
 kind = 1
@@ -1587,7 +1625,7 @@ control = &"fuel/xfer_from_2"
 normally_open = false
 travel_time_s = 2
 
-[sub_resource type="Resource" id="FluidLinkData_154"]
+[sub_resource type="Resource" id="FluidLinkData_158"]
 script = ExtResource("FluidLinkData")
 id = &"xfer_to_2"
 kind = 1
@@ -1600,7 +1638,7 @@ control = &"fuel/xfer_to_2"
 normally_open = false
 travel_time_s = 2
 
-[sub_resource type="Resource" id="FluidLinkData_155"]
+[sub_resource type="Resource" id="FluidLinkData_159"]
 script = ExtResource("FluidLinkData")
 id = &"xfer_from_3"
 kind = 1
@@ -1613,7 +1651,7 @@ control = &"fuel/xfer_from_3"
 normally_open = false
 travel_time_s = 2
 
-[sub_resource type="Resource" id="FluidLinkData_156"]
+[sub_resource type="Resource" id="FluidLinkData_160"]
 script = ExtResource("FluidLinkData")
 id = &"xfer_to_3"
 kind = 1
@@ -1626,7 +1664,7 @@ control = &"fuel/xfer_to_3"
 normally_open = false
 travel_time_s = 2
 
-[sub_resource type="Resource" id="FluidLinkData_157"]
+[sub_resource type="Resource" id="FluidLinkData_161"]
 script = ExtResource("FluidLinkData")
 id = &"xfer_from_4"
 kind = 1
@@ -1639,7 +1677,7 @@ control = &"fuel/xfer_from_4"
 normally_open = false
 travel_time_s = 2
 
-[sub_resource type="Resource" id="FluidLinkData_158"]
+[sub_resource type="Resource" id="FluidLinkData_162"]
 script = ExtResource("FluidLinkData")
 id = &"xfer_to_4"
 kind = 1
@@ -1652,7 +1690,7 @@ control = &"fuel/xfer_to_4"
 normally_open = false
 travel_time_s = 2
 
-[sub_resource type="Resource" id="FluidLinkData_159"]
+[sub_resource type="Resource" id="FluidLinkData_163"]
 script = ExtResource("FluidLinkData")
 id = &"xfer_pump"
 kind = 4
@@ -1664,7 +1702,7 @@ zone = &"bomb_bay"
 head_kpa = 150
 drive = &"elec/fuel_transfer_pump"
 
-[sub_resource type="Resource" id="FluidLinkData_160"]
+[sub_resource type="Resource" id="FluidLinkData_164"]
 script = ExtResource("FluidLinkData")
 id = &"xfer_hand_pump"
 kind = 4
@@ -1676,7 +1714,7 @@ zone = &"bomb_bay"
 head_kpa = 80
 drive = &"hand/fuel_transfer"
 
-[sub_resource type="Resource" id="FluidLinkData_161"]
+[sub_resource type="Resource" id="FluidLinkData_165"]
 script = ExtResource("FluidLinkData")
 id = &"xfer_relief"
 kind = 3
@@ -1687,19 +1725,19 @@ position = Vector3(0, -0.6, -2)
 zone = &"bomb_bay"
 cracking_kpa = 200
 
-[sub_resource type="Resource" id="FluidNetworkData_162"]
+[sub_resource type="Resource" id="FluidNetworkData_166"]
 script = ExtResource("FluidNetworkData")
 id = &"fuel"
 fluid = 0
 density_kg_l = 0.72
 vapor_kpa_38c = 48
 rate_hz = 30
-nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_113"), SubResource("FluidNodeData_114"), SubResource("FluidNodeData_115"), SubResource("FluidNodeData_116"), SubResource("FluidNodeData_117"), SubResource("FluidNodeData_118"), SubResource("FluidNodeData_119"), SubResource("FluidNodeData_120"), SubResource("FluidNodeData_121"), SubResource("FluidNodeData_122"), SubResource("FluidNodeData_123"), SubResource("FluidNodeData_124"), SubResource("FluidNodeData_125"), SubResource("FluidNodeData_126"), SubResource("FluidNodeData_127"), SubResource("FluidNodeData_128"), SubResource("FluidNodeData_129"), SubResource("FluidNodeData_130"), SubResource("FluidNodeData_131"), SubResource("FluidNodeData_132")])
-links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_133"), SubResource("FluidLinkData_134"), SubResource("FluidLinkData_135"), SubResource("FluidLinkData_136"), SubResource("FluidLinkData_137"), SubResource("FluidLinkData_138"), SubResource("FluidLinkData_139"), SubResource("FluidLinkData_140"), SubResource("FluidLinkData_141"), SubResource("FluidLinkData_142"), SubResource("FluidLinkData_143"), SubResource("FluidLinkData_144"), SubResource("FluidLinkData_145"), SubResource("FluidLinkData_146"), SubResource("FluidLinkData_147"), SubResource("FluidLinkData_148"), SubResource("FluidLinkData_149"), SubResource("FluidLinkData_150"), SubResource("FluidLinkData_151"), SubResource("FluidLinkData_152"), SubResource("FluidLinkData_153"), SubResource("FluidLinkData_154"), SubResource("FluidLinkData_155"), SubResource("FluidLinkData_156"), SubResource("FluidLinkData_157"), SubResource("FluidLinkData_158"), SubResource("FluidLinkData_159"), SubResource("FluidLinkData_160"), SubResource("FluidLinkData_161")])
+nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_117"), SubResource("FluidNodeData_118"), SubResource("FluidNodeData_119"), SubResource("FluidNodeData_120"), SubResource("FluidNodeData_121"), SubResource("FluidNodeData_122"), SubResource("FluidNodeData_123"), SubResource("FluidNodeData_124"), SubResource("FluidNodeData_125"), SubResource("FluidNodeData_126"), SubResource("FluidNodeData_127"), SubResource("FluidNodeData_128"), SubResource("FluidNodeData_129"), SubResource("FluidNodeData_130"), SubResource("FluidNodeData_131"), SubResource("FluidNodeData_132"), SubResource("FluidNodeData_133"), SubResource("FluidNodeData_134"), SubResource("FluidNodeData_135"), SubResource("FluidNodeData_136")])
+links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_137"), SubResource("FluidLinkData_138"), SubResource("FluidLinkData_139"), SubResource("FluidLinkData_140"), SubResource("FluidLinkData_141"), SubResource("FluidLinkData_142"), SubResource("FluidLinkData_143"), SubResource("FluidLinkData_144"), SubResource("FluidLinkData_145"), SubResource("FluidLinkData_146"), SubResource("FluidLinkData_147"), SubResource("FluidLinkData_148"), SubResource("FluidLinkData_149"), SubResource("FluidLinkData_150"), SubResource("FluidLinkData_151"), SubResource("FluidLinkData_152"), SubResource("FluidLinkData_153"), SubResource("FluidLinkData_154"), SubResource("FluidLinkData_155"), SubResource("FluidLinkData_156"), SubResource("FluidLinkData_157"), SubResource("FluidLinkData_158"), SubResource("FluidLinkData_159"), SubResource("FluidLinkData_160"), SubResource("FluidLinkData_161"), SubResource("FluidLinkData_162"), SubResource("FluidLinkData_163"), SubResource("FluidLinkData_164"), SubResource("FluidLinkData_165")])
 source = "Instalacja paliwowa B-17F: 4 zbiorniki główne z boosterami, Tokyo tanks, zawory odcinające, pompy silnikowe z zaworami nadmiarowymi, układ przelewowy (tools/gen_systems_data.py)."
 hist_todo = PackedStringArray("Pojemności i podział zbiorników B-17F, czy jest zawór crossfeed", "Ciśnienie boostera i pompy silnikowej, nastawa zaworu nadmiarowego", "Tokyo tanks: grawitacyjnie czy pompą, do których zbiorników", "Wydatek pompy przelewowej i położenie panelu przelewu")
 
-[sub_resource type="Resource" id="FluidNodeData_163"]
+[sub_resource type="Resource" id="FluidNodeData_167"]
 script = ExtResource("FluidNodeData")
 id = &"tank"
 kind = 0
@@ -1709,7 +1747,7 @@ zone = &"nacelle_1"
 initial_fill = 0.87
 height_m = 0.6
 
-[sub_resource type="Resource" id="FluidNodeData_164"]
+[sub_resource type="Resource" id="FluidNodeData_168"]
 script = ExtResource("FluidNodeData")
 id = &"pump_inlet"
 kind = 1
@@ -1718,7 +1756,7 @@ position = Vector3(-6.6, -0.28, -2.9)
 zone = &"nacelle_1"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_165"]
+[sub_resource type="Resource" id="FluidNodeData_169"]
 script = ExtResource("FluidNodeData")
 id = &"gallery"
 kind = 1
@@ -1727,7 +1765,7 @@ position = Vector3(-6.6, -0.18, -3.2)
 zone = &"nacelle_1"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_166"]
+[sub_resource type="Resource" id="FluidNodeData_170"]
 script = ExtResource("FluidNodeData")
 id = &"turbo_regulator"
 kind = 1
@@ -1736,7 +1774,7 @@ position = Vector3(-6.6, -0.68, -1.1)
 zone = &"nacelle_1"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_167"]
+[sub_resource type="Resource" id="FluidNodeData_171"]
 script = ExtResource("FluidNodeData")
 id = &"sump"
 kind = 0
@@ -1746,7 +1784,7 @@ zone = &"nacelle_1"
 initial_fill = 0.3
 height_m = 0.2
 
-[sub_resource type="Resource" id="FluidNodeData_168"]
+[sub_resource type="Resource" id="FluidNodeData_172"]
 script = ExtResource("FluidNodeData")
 id = &"cooler"
 kind = 1
@@ -1755,7 +1793,7 @@ position = Vector3(-6.6, -0.58, -3.9)
 zone = &"nacelle_1"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidLinkData_169"]
+[sub_resource type="Resource" id="FluidLinkData_173"]
 script = ExtResource("FluidLinkData")
 id = &"supply"
 kind = 0
@@ -1766,7 +1804,7 @@ position = Vector3(-6.6, 0.17, -1.9)
 zone = &"nacelle_1"
 min_source_fill = 0.0625
 
-[sub_resource type="Resource" id="FluidLinkData_170"]
+[sub_resource type="Resource" id="FluidLinkData_174"]
 script = ExtResource("FluidLinkData")
 id = &"pressure_pump"
 kind = 4
@@ -1779,7 +1817,7 @@ head_kpa = 700
 drive = &"rpm/0"
 drive_full = 1500
 
-[sub_resource type="Resource" id="FluidLinkData_171"]
+[sub_resource type="Resource" id="FluidLinkData_175"]
 script = ExtResource("FluidLinkData")
 id = &"relief"
 kind = 3
@@ -1790,7 +1828,7 @@ position = Vector3(-6.6, -0.18, -3.5)
 zone = &"nacelle_1"
 cracking_kpa = 500
 
-[sub_resource type="Resource" id="FluidLinkData_172"]
+[sub_resource type="Resource" id="FluidLinkData_176"]
 script = ExtResource("FluidLinkData")
 id = &"bearings"
 kind = 0
@@ -1800,7 +1838,7 @@ conductance = 0.022
 position = Vector3(-6.6, -0.18, -3.5)
 zone = &"nacelle_1"
 
-[sub_resource type="Resource" id="FluidLinkData_173"]
+[sub_resource type="Resource" id="FluidLinkData_177"]
 script = ExtResource("FluidLinkData")
 id = &"prop_governor"
 kind = 0
@@ -1810,7 +1848,7 @@ conductance = 0.004
 position = Vector3(-6.6, -0.18, -4.3)
 zone = &"nacelle_1"
 
-[sub_resource type="Resource" id="FluidLinkData_174"]
+[sub_resource type="Resource" id="FluidLinkData_178"]
 script = ExtResource("FluidLinkData")
 id = &"turbo_regulator_line"
 kind = 0
@@ -1820,7 +1858,7 @@ conductance = 0.004
 position = Vector3(-6.6, -0.58, -2.1)
 zone = &"nacelle_1"
 
-[sub_resource type="Resource" id="FluidLinkData_175"]
+[sub_resource type="Resource" id="FluidLinkData_179"]
 script = ExtResource("FluidLinkData")
 id = &"turbo_regulator_bleed"
 kind = 0
@@ -1830,7 +1868,7 @@ conductance = 0.002
 position = Vector3(-6.6, -0.68, -1.1)
 zone = &"nacelle_1"
 
-[sub_resource type="Resource" id="FluidLinkData_176"]
+[sub_resource type="Resource" id="FluidLinkData_180"]
 script = ExtResource("FluidLinkData")
 id = &"scavenge_pump"
 kind = 4
@@ -1843,7 +1881,7 @@ head_kpa = 350
 drive = &"rpm/0"
 drive_full = 1500
 
-[sub_resource type="Resource" id="FluidLinkData_177"]
+[sub_resource type="Resource" id="FluidLinkData_181"]
 script = ExtResource("FluidLinkData")
 id = &"cooler_core"
 kind = 0
@@ -1853,7 +1891,7 @@ conductance = 0.06
 position = Vector3(-6.6, -0.58, -3.9)
 zone = &"nacelle_1"
 
-[sub_resource type="Resource" id="FluidLinkData_178"]
+[sub_resource type="Resource" id="FluidLinkData_182"]
 script = ExtResource("FluidLinkData")
 id = &"cooler_bypass"
 kind = 3
@@ -1864,7 +1902,7 @@ position = Vector3(-6.6, -0.58, -3.9)
 zone = &"nacelle_1"
 cracking_kpa = 170
 
-[sub_resource type="Resource" id="FluidNetworkData_179"]
+[sub_resource type="Resource" id="FluidNetworkData_183"]
 script = ExtResource("FluidNetworkData")
 id = &"oil_1"
 fluid = 1
@@ -1872,12 +1910,12 @@ density_kg_l = 0.88
 rate_hz = 10
 viscosity_k = 0.046
 viscosity_ref_c = 80
-nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_163"), SubResource("FluidNodeData_164"), SubResource("FluidNodeData_165"), SubResource("FluidNodeData_166"), SubResource("FluidNodeData_167"), SubResource("FluidNodeData_168")])
-links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_169"), SubResource("FluidLinkData_170"), SubResource("FluidLinkData_171"), SubResource("FluidLinkData_172"), SubResource("FluidLinkData_173"), SubResource("FluidLinkData_174"), SubResource("FluidLinkData_175"), SubResource("FluidLinkData_176"), SubResource("FluidLinkData_177"), SubResource("FluidLinkData_178")])
+nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_167"), SubResource("FluidNodeData_168"), SubResource("FluidNodeData_169"), SubResource("FluidNodeData_170"), SubResource("FluidNodeData_171"), SubResource("FluidNodeData_172")])
+links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_173"), SubResource("FluidLinkData_174"), SubResource("FluidLinkData_175"), SubResource("FluidLinkData_176"), SubResource("FluidLinkData_177"), SubResource("FluidLinkData_178"), SubResource("FluidLinkData_179"), SubResource("FluidLinkData_180"), SubResource("FluidLinkData_181"), SubResource("FluidLinkData_182")])
 source = "Instalacja olejowa silnika 1 B-17F (suchy karter, regulator turbo olejowy), tools/gen_systems_data.py."
 hist_todo = PackedStringArray("Pojemność zbiornika, rezerwa chorągiewkowania, ciśnienia pomp i zaworu nadmiarowego wg AN 01-20EF-1", "Klapki chłodnicy oleju: automat czy ręcznie w B-17F", "Kierunek awarii regulatora turbo bez oleju (otwarty upust?)")
 
-[sub_resource type="Resource" id="FluidNodeData_180"]
+[sub_resource type="Resource" id="FluidNodeData_184"]
 script = ExtResource("FluidNodeData")
 id = &"tank"
 kind = 0
@@ -1887,7 +1925,7 @@ zone = &"nacelle_2"
 initial_fill = 0.87
 height_m = 0.6
 
-[sub_resource type="Resource" id="FluidNodeData_181"]
+[sub_resource type="Resource" id="FluidNodeData_185"]
 script = ExtResource("FluidNodeData")
 id = &"pump_inlet"
 kind = 1
@@ -1896,7 +1934,7 @@ position = Vector3(-3.16, -0.71, -3.4)
 zone = &"nacelle_2"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_182"]
+[sub_resource type="Resource" id="FluidNodeData_186"]
 script = ExtResource("FluidNodeData")
 id = &"gallery"
 kind = 1
@@ -1905,7 +1943,7 @@ position = Vector3(-3.16, -0.61, -3.7)
 zone = &"nacelle_2"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_183"]
+[sub_resource type="Resource" id="FluidNodeData_187"]
 script = ExtResource("FluidNodeData")
 id = &"turbo_regulator"
 kind = 1
@@ -1914,7 +1952,7 @@ position = Vector3(-3.16, -1.11, -1.6)
 zone = &"nacelle_2"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_184"]
+[sub_resource type="Resource" id="FluidNodeData_188"]
 script = ExtResource("FluidNodeData")
 id = &"sump"
 kind = 0
@@ -1924,7 +1962,7 @@ zone = &"nacelle_2"
 initial_fill = 0.3
 height_m = 0.2
 
-[sub_resource type="Resource" id="FluidNodeData_185"]
+[sub_resource type="Resource" id="FluidNodeData_189"]
 script = ExtResource("FluidNodeData")
 id = &"cooler"
 kind = 1
@@ -1933,7 +1971,7 @@ position = Vector3(-3.16, -1.01, -4.4)
 zone = &"nacelle_2"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidLinkData_186"]
+[sub_resource type="Resource" id="FluidLinkData_190"]
 script = ExtResource("FluidLinkData")
 id = &"supply"
 kind = 0
@@ -1944,7 +1982,7 @@ position = Vector3(-3.16, -0.26, -2.4)
 zone = &"nacelle_2"
 min_source_fill = 0.0625
 
-[sub_resource type="Resource" id="FluidLinkData_187"]
+[sub_resource type="Resource" id="FluidLinkData_191"]
 script = ExtResource("FluidLinkData")
 id = &"pressure_pump"
 kind = 4
@@ -1957,7 +1995,7 @@ head_kpa = 700
 drive = &"rpm/1"
 drive_full = 1500
 
-[sub_resource type="Resource" id="FluidLinkData_188"]
+[sub_resource type="Resource" id="FluidLinkData_192"]
 script = ExtResource("FluidLinkData")
 id = &"relief"
 kind = 3
@@ -1968,7 +2006,7 @@ position = Vector3(-3.16, -0.61, -4)
 zone = &"nacelle_2"
 cracking_kpa = 500
 
-[sub_resource type="Resource" id="FluidLinkData_189"]
+[sub_resource type="Resource" id="FluidLinkData_193"]
 script = ExtResource("FluidLinkData")
 id = &"bearings"
 kind = 0
@@ -1978,7 +2016,7 @@ conductance = 0.022
 position = Vector3(-3.16, -0.61, -4)
 zone = &"nacelle_2"
 
-[sub_resource type="Resource" id="FluidLinkData_190"]
+[sub_resource type="Resource" id="FluidLinkData_194"]
 script = ExtResource("FluidLinkData")
 id = &"prop_governor"
 kind = 0
@@ -1988,7 +2026,7 @@ conductance = 0.004
 position = Vector3(-3.16, -0.61, -4.8)
 zone = &"nacelle_2"
 
-[sub_resource type="Resource" id="FluidLinkData_191"]
+[sub_resource type="Resource" id="FluidLinkData_195"]
 script = ExtResource("FluidLinkData")
 id = &"turbo_regulator_line"
 kind = 0
@@ -1998,7 +2036,7 @@ conductance = 0.004
 position = Vector3(-3.16, -1.01, -2.6)
 zone = &"nacelle_2"
 
-[sub_resource type="Resource" id="FluidLinkData_192"]
+[sub_resource type="Resource" id="FluidLinkData_196"]
 script = ExtResource("FluidLinkData")
 id = &"turbo_regulator_bleed"
 kind = 0
@@ -2008,7 +2046,7 @@ conductance = 0.002
 position = Vector3(-3.16, -1.11, -1.6)
 zone = &"nacelle_2"
 
-[sub_resource type="Resource" id="FluidLinkData_193"]
+[sub_resource type="Resource" id="FluidLinkData_197"]
 script = ExtResource("FluidLinkData")
 id = &"scavenge_pump"
 kind = 4
@@ -2021,7 +2059,7 @@ head_kpa = 350
 drive = &"rpm/1"
 drive_full = 1500
 
-[sub_resource type="Resource" id="FluidLinkData_194"]
+[sub_resource type="Resource" id="FluidLinkData_198"]
 script = ExtResource("FluidLinkData")
 id = &"cooler_core"
 kind = 0
@@ -2031,7 +2069,7 @@ conductance = 0.06
 position = Vector3(-3.16, -1.01, -4.4)
 zone = &"nacelle_2"
 
-[sub_resource type="Resource" id="FluidLinkData_195"]
+[sub_resource type="Resource" id="FluidLinkData_199"]
 script = ExtResource("FluidLinkData")
 id = &"cooler_bypass"
 kind = 3
@@ -2042,7 +2080,7 @@ position = Vector3(-3.16, -1.01, -4.4)
 zone = &"nacelle_2"
 cracking_kpa = 170
 
-[sub_resource type="Resource" id="FluidNetworkData_196"]
+[sub_resource type="Resource" id="FluidNetworkData_200"]
 script = ExtResource("FluidNetworkData")
 id = &"oil_2"
 fluid = 1
@@ -2050,12 +2088,12 @@ density_kg_l = 0.88
 rate_hz = 10
 viscosity_k = 0.046
 viscosity_ref_c = 80
-nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_180"), SubResource("FluidNodeData_181"), SubResource("FluidNodeData_182"), SubResource("FluidNodeData_183"), SubResource("FluidNodeData_184"), SubResource("FluidNodeData_185")])
-links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_186"), SubResource("FluidLinkData_187"), SubResource("FluidLinkData_188"), SubResource("FluidLinkData_189"), SubResource("FluidLinkData_190"), SubResource("FluidLinkData_191"), SubResource("FluidLinkData_192"), SubResource("FluidLinkData_193"), SubResource("FluidLinkData_194"), SubResource("FluidLinkData_195")])
+nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_184"), SubResource("FluidNodeData_185"), SubResource("FluidNodeData_186"), SubResource("FluidNodeData_187"), SubResource("FluidNodeData_188"), SubResource("FluidNodeData_189")])
+links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_190"), SubResource("FluidLinkData_191"), SubResource("FluidLinkData_192"), SubResource("FluidLinkData_193"), SubResource("FluidLinkData_194"), SubResource("FluidLinkData_195"), SubResource("FluidLinkData_196"), SubResource("FluidLinkData_197"), SubResource("FluidLinkData_198"), SubResource("FluidLinkData_199")])
 source = "Instalacja olejowa silnika 2 B-17F (suchy karter, regulator turbo olejowy), tools/gen_systems_data.py."
 hist_todo = PackedStringArray("Pojemność zbiornika, rezerwa chorągiewkowania, ciśnienia pomp i zaworu nadmiarowego wg AN 01-20EF-1", "Klapki chłodnicy oleju: automat czy ręcznie w B-17F", "Kierunek awarii regulatora turbo bez oleju (otwarty upust?)")
 
-[sub_resource type="Resource" id="FluidNodeData_197"]
+[sub_resource type="Resource" id="FluidNodeData_201"]
 script = ExtResource("FluidNodeData")
 id = &"tank"
 kind = 0
@@ -2065,7 +2103,7 @@ zone = &"nacelle_3"
 initial_fill = 0.87
 height_m = 0.6
 
-[sub_resource type="Resource" id="FluidNodeData_198"]
+[sub_resource type="Resource" id="FluidNodeData_202"]
 script = ExtResource("FluidNodeData")
 id = &"pump_inlet"
 kind = 1
@@ -2074,7 +2112,7 @@ position = Vector3(3.16, -0.71, -3.4)
 zone = &"nacelle_3"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_199"]
+[sub_resource type="Resource" id="FluidNodeData_203"]
 script = ExtResource("FluidNodeData")
 id = &"gallery"
 kind = 1
@@ -2083,7 +2121,7 @@ position = Vector3(3.16, -0.61, -3.7)
 zone = &"nacelle_3"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_200"]
+[sub_resource type="Resource" id="FluidNodeData_204"]
 script = ExtResource("FluidNodeData")
 id = &"turbo_regulator"
 kind = 1
@@ -2092,7 +2130,7 @@ position = Vector3(3.16, -1.11, -1.6)
 zone = &"nacelle_3"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_201"]
+[sub_resource type="Resource" id="FluidNodeData_205"]
 script = ExtResource("FluidNodeData")
 id = &"sump"
 kind = 0
@@ -2102,7 +2140,7 @@ zone = &"nacelle_3"
 initial_fill = 0.3
 height_m = 0.2
 
-[sub_resource type="Resource" id="FluidNodeData_202"]
+[sub_resource type="Resource" id="FluidNodeData_206"]
 script = ExtResource("FluidNodeData")
 id = &"cooler"
 kind = 1
@@ -2111,7 +2149,7 @@ position = Vector3(3.16, -1.01, -4.4)
 zone = &"nacelle_3"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidLinkData_203"]
+[sub_resource type="Resource" id="FluidLinkData_207"]
 script = ExtResource("FluidLinkData")
 id = &"supply"
 kind = 0
@@ -2122,7 +2160,7 @@ position = Vector3(3.16, -0.26, -2.4)
 zone = &"nacelle_3"
 min_source_fill = 0.0625
 
-[sub_resource type="Resource" id="FluidLinkData_204"]
+[sub_resource type="Resource" id="FluidLinkData_208"]
 script = ExtResource("FluidLinkData")
 id = &"pressure_pump"
 kind = 4
@@ -2135,7 +2173,7 @@ head_kpa = 700
 drive = &"rpm/2"
 drive_full = 1500
 
-[sub_resource type="Resource" id="FluidLinkData_205"]
+[sub_resource type="Resource" id="FluidLinkData_209"]
 script = ExtResource("FluidLinkData")
 id = &"relief"
 kind = 3
@@ -2146,7 +2184,7 @@ position = Vector3(3.16, -0.61, -4)
 zone = &"nacelle_3"
 cracking_kpa = 500
 
-[sub_resource type="Resource" id="FluidLinkData_206"]
+[sub_resource type="Resource" id="FluidLinkData_210"]
 script = ExtResource("FluidLinkData")
 id = &"bearings"
 kind = 0
@@ -2156,7 +2194,7 @@ conductance = 0.022
 position = Vector3(3.16, -0.61, -4)
 zone = &"nacelle_3"
 
-[sub_resource type="Resource" id="FluidLinkData_207"]
+[sub_resource type="Resource" id="FluidLinkData_211"]
 script = ExtResource("FluidLinkData")
 id = &"prop_governor"
 kind = 0
@@ -2166,7 +2204,7 @@ conductance = 0.004
 position = Vector3(3.16, -0.61, -4.8)
 zone = &"nacelle_3"
 
-[sub_resource type="Resource" id="FluidLinkData_208"]
+[sub_resource type="Resource" id="FluidLinkData_212"]
 script = ExtResource("FluidLinkData")
 id = &"turbo_regulator_line"
 kind = 0
@@ -2176,7 +2214,7 @@ conductance = 0.004
 position = Vector3(3.16, -1.01, -2.6)
 zone = &"nacelle_3"
 
-[sub_resource type="Resource" id="FluidLinkData_209"]
+[sub_resource type="Resource" id="FluidLinkData_213"]
 script = ExtResource("FluidLinkData")
 id = &"turbo_regulator_bleed"
 kind = 0
@@ -2186,7 +2224,7 @@ conductance = 0.002
 position = Vector3(3.16, -1.11, -1.6)
 zone = &"nacelle_3"
 
-[sub_resource type="Resource" id="FluidLinkData_210"]
+[sub_resource type="Resource" id="FluidLinkData_214"]
 script = ExtResource("FluidLinkData")
 id = &"scavenge_pump"
 kind = 4
@@ -2199,7 +2237,7 @@ head_kpa = 350
 drive = &"rpm/2"
 drive_full = 1500
 
-[sub_resource type="Resource" id="FluidLinkData_211"]
+[sub_resource type="Resource" id="FluidLinkData_215"]
 script = ExtResource("FluidLinkData")
 id = &"cooler_core"
 kind = 0
@@ -2209,7 +2247,7 @@ conductance = 0.06
 position = Vector3(3.16, -1.01, -4.4)
 zone = &"nacelle_3"
 
-[sub_resource type="Resource" id="FluidLinkData_212"]
+[sub_resource type="Resource" id="FluidLinkData_216"]
 script = ExtResource("FluidLinkData")
 id = &"cooler_bypass"
 kind = 3
@@ -2220,7 +2258,7 @@ position = Vector3(3.16, -1.01, -4.4)
 zone = &"nacelle_3"
 cracking_kpa = 170
 
-[sub_resource type="Resource" id="FluidNetworkData_213"]
+[sub_resource type="Resource" id="FluidNetworkData_217"]
 script = ExtResource("FluidNetworkData")
 id = &"oil_3"
 fluid = 1
@@ -2228,12 +2266,12 @@ density_kg_l = 0.88
 rate_hz = 10
 viscosity_k = 0.046
 viscosity_ref_c = 80
-nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_197"), SubResource("FluidNodeData_198"), SubResource("FluidNodeData_199"), SubResource("FluidNodeData_200"), SubResource("FluidNodeData_201"), SubResource("FluidNodeData_202")])
-links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_203"), SubResource("FluidLinkData_204"), SubResource("FluidLinkData_205"), SubResource("FluidLinkData_206"), SubResource("FluidLinkData_207"), SubResource("FluidLinkData_208"), SubResource("FluidLinkData_209"), SubResource("FluidLinkData_210"), SubResource("FluidLinkData_211"), SubResource("FluidLinkData_212")])
+nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_201"), SubResource("FluidNodeData_202"), SubResource("FluidNodeData_203"), SubResource("FluidNodeData_204"), SubResource("FluidNodeData_205"), SubResource("FluidNodeData_206")])
+links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_207"), SubResource("FluidLinkData_208"), SubResource("FluidLinkData_209"), SubResource("FluidLinkData_210"), SubResource("FluidLinkData_211"), SubResource("FluidLinkData_212"), SubResource("FluidLinkData_213"), SubResource("FluidLinkData_214"), SubResource("FluidLinkData_215"), SubResource("FluidLinkData_216")])
 source = "Instalacja olejowa silnika 3 B-17F (suchy karter, regulator turbo olejowy), tools/gen_systems_data.py."
 hist_todo = PackedStringArray("Pojemność zbiornika, rezerwa chorągiewkowania, ciśnienia pomp i zaworu nadmiarowego wg AN 01-20EF-1", "Klapki chłodnicy oleju: automat czy ręcznie w B-17F", "Kierunek awarii regulatora turbo bez oleju (otwarty upust?)")
 
-[sub_resource type="Resource" id="FluidNodeData_214"]
+[sub_resource type="Resource" id="FluidNodeData_218"]
 script = ExtResource("FluidNodeData")
 id = &"tank"
 kind = 0
@@ -2243,7 +2281,7 @@ zone = &"nacelle_4"
 initial_fill = 0.87
 height_m = 0.6
 
-[sub_resource type="Resource" id="FluidNodeData_215"]
+[sub_resource type="Resource" id="FluidNodeData_219"]
 script = ExtResource("FluidNodeData")
 id = &"pump_inlet"
 kind = 1
@@ -2252,7 +2290,7 @@ position = Vector3(6.6, -0.28, -2.9)
 zone = &"nacelle_4"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_216"]
+[sub_resource type="Resource" id="FluidNodeData_220"]
 script = ExtResource("FluidNodeData")
 id = &"gallery"
 kind = 1
@@ -2261,7 +2299,7 @@ position = Vector3(6.6, -0.18, -3.2)
 zone = &"nacelle_4"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_217"]
+[sub_resource type="Resource" id="FluidNodeData_221"]
 script = ExtResource("FluidNodeData")
 id = &"turbo_regulator"
 kind = 1
@@ -2270,7 +2308,7 @@ position = Vector3(6.6, -0.68, -1.1)
 zone = &"nacelle_4"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_218"]
+[sub_resource type="Resource" id="FluidNodeData_222"]
 script = ExtResource("FluidNodeData")
 id = &"sump"
 kind = 0
@@ -2280,7 +2318,7 @@ zone = &"nacelle_4"
 initial_fill = 0.3
 height_m = 0.2
 
-[sub_resource type="Resource" id="FluidNodeData_219"]
+[sub_resource type="Resource" id="FluidNodeData_223"]
 script = ExtResource("FluidNodeData")
 id = &"cooler"
 kind = 1
@@ -2289,7 +2327,7 @@ position = Vector3(6.6, -0.58, -3.9)
 zone = &"nacelle_4"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidLinkData_220"]
+[sub_resource type="Resource" id="FluidLinkData_224"]
 script = ExtResource("FluidLinkData")
 id = &"supply"
 kind = 0
@@ -2300,7 +2338,7 @@ position = Vector3(6.6, 0.17, -1.9)
 zone = &"nacelle_4"
 min_source_fill = 0.0625
 
-[sub_resource type="Resource" id="FluidLinkData_221"]
+[sub_resource type="Resource" id="FluidLinkData_225"]
 script = ExtResource("FluidLinkData")
 id = &"pressure_pump"
 kind = 4
@@ -2313,7 +2351,7 @@ head_kpa = 700
 drive = &"rpm/3"
 drive_full = 1500
 
-[sub_resource type="Resource" id="FluidLinkData_222"]
+[sub_resource type="Resource" id="FluidLinkData_226"]
 script = ExtResource("FluidLinkData")
 id = &"relief"
 kind = 3
@@ -2324,7 +2362,7 @@ position = Vector3(6.6, -0.18, -3.5)
 zone = &"nacelle_4"
 cracking_kpa = 500
 
-[sub_resource type="Resource" id="FluidLinkData_223"]
+[sub_resource type="Resource" id="FluidLinkData_227"]
 script = ExtResource("FluidLinkData")
 id = &"bearings"
 kind = 0
@@ -2334,7 +2372,7 @@ conductance = 0.022
 position = Vector3(6.6, -0.18, -3.5)
 zone = &"nacelle_4"
 
-[sub_resource type="Resource" id="FluidLinkData_224"]
+[sub_resource type="Resource" id="FluidLinkData_228"]
 script = ExtResource("FluidLinkData")
 id = &"prop_governor"
 kind = 0
@@ -2344,7 +2382,7 @@ conductance = 0.004
 position = Vector3(6.6, -0.18, -4.3)
 zone = &"nacelle_4"
 
-[sub_resource type="Resource" id="FluidLinkData_225"]
+[sub_resource type="Resource" id="FluidLinkData_229"]
 script = ExtResource("FluidLinkData")
 id = &"turbo_regulator_line"
 kind = 0
@@ -2354,7 +2392,7 @@ conductance = 0.004
 position = Vector3(6.6, -0.58, -2.1)
 zone = &"nacelle_4"
 
-[sub_resource type="Resource" id="FluidLinkData_226"]
+[sub_resource type="Resource" id="FluidLinkData_230"]
 script = ExtResource("FluidLinkData")
 id = &"turbo_regulator_bleed"
 kind = 0
@@ -2364,7 +2402,7 @@ conductance = 0.002
 position = Vector3(6.6, -0.68, -1.1)
 zone = &"nacelle_4"
 
-[sub_resource type="Resource" id="FluidLinkData_227"]
+[sub_resource type="Resource" id="FluidLinkData_231"]
 script = ExtResource("FluidLinkData")
 id = &"scavenge_pump"
 kind = 4
@@ -2377,7 +2415,7 @@ head_kpa = 350
 drive = &"rpm/3"
 drive_full = 1500
 
-[sub_resource type="Resource" id="FluidLinkData_228"]
+[sub_resource type="Resource" id="FluidLinkData_232"]
 script = ExtResource("FluidLinkData")
 id = &"cooler_core"
 kind = 0
@@ -2387,7 +2425,7 @@ conductance = 0.06
 position = Vector3(6.6, -0.58, -3.9)
 zone = &"nacelle_4"
 
-[sub_resource type="Resource" id="FluidLinkData_229"]
+[sub_resource type="Resource" id="FluidLinkData_233"]
 script = ExtResource("FluidLinkData")
 id = &"cooler_bypass"
 kind = 3
@@ -2398,7 +2436,7 @@ position = Vector3(6.6, -0.58, -3.9)
 zone = &"nacelle_4"
 cracking_kpa = 170
 
-[sub_resource type="Resource" id="FluidNetworkData_230"]
+[sub_resource type="Resource" id="FluidNetworkData_234"]
 script = ExtResource("FluidNetworkData")
 id = &"oil_4"
 fluid = 1
@@ -2406,12 +2444,12 @@ density_kg_l = 0.88
 rate_hz = 10
 viscosity_k = 0.046
 viscosity_ref_c = 80
-nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_214"), SubResource("FluidNodeData_215"), SubResource("FluidNodeData_216"), SubResource("FluidNodeData_217"), SubResource("FluidNodeData_218"), SubResource("FluidNodeData_219")])
-links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_220"), SubResource("FluidLinkData_221"), SubResource("FluidLinkData_222"), SubResource("FluidLinkData_223"), SubResource("FluidLinkData_224"), SubResource("FluidLinkData_225"), SubResource("FluidLinkData_226"), SubResource("FluidLinkData_227"), SubResource("FluidLinkData_228"), SubResource("FluidLinkData_229")])
+nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_218"), SubResource("FluidNodeData_219"), SubResource("FluidNodeData_220"), SubResource("FluidNodeData_221"), SubResource("FluidNodeData_222"), SubResource("FluidNodeData_223")])
+links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_224"), SubResource("FluidLinkData_225"), SubResource("FluidLinkData_226"), SubResource("FluidLinkData_227"), SubResource("FluidLinkData_228"), SubResource("FluidLinkData_229"), SubResource("FluidLinkData_230"), SubResource("FluidLinkData_231"), SubResource("FluidLinkData_232"), SubResource("FluidLinkData_233")])
 source = "Instalacja olejowa silnika 4 B-17F (suchy karter, regulator turbo olejowy), tools/gen_systems_data.py."
 hist_todo = PackedStringArray("Pojemność zbiornika, rezerwa chorągiewkowania, ciśnienia pomp i zaworu nadmiarowego wg AN 01-20EF-1", "Klapki chłodnicy oleju: automat czy ręcznie w B-17F", "Kierunek awarii regulatora turbo bez oleju (otwarty upust?)")
 
-[sub_resource type="Resource" id="FluidNodeData_231"]
+[sub_resource type="Resource" id="FluidNodeData_235"]
 script = ExtResource("FluidNodeData")
 id = &"reservoir"
 kind = 0
@@ -2421,7 +2459,7 @@ zone = &"cockpit"
 initial_fill = 0.7
 height_m = 0.35
 
-[sub_resource type="Resource" id="FluidNodeData_232"]
+[sub_resource type="Resource" id="FluidNodeData_236"]
 script = ExtResource("FluidNodeData")
 id = &"pump_inlet"
 kind = 1
@@ -2430,7 +2468,7 @@ position = Vector3(0.6, -0.6, -3)
 zone = &"cockpit"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_233"]
+[sub_resource type="Resource" id="FluidNodeData_237"]
 script = ExtResource("FluidNodeData")
 id = &"pump_out"
 kind = 1
@@ -2439,7 +2477,7 @@ position = Vector3(0.6, -0.6, -2.9)
 zone = &"cockpit"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_234"]
+[sub_resource type="Resource" id="FluidNodeData_238"]
 script = ExtResource("FluidNodeData")
 id = &"accumulator"
 kind = 2
@@ -2449,7 +2487,7 @@ zone = &"cockpit"
 initial_fill = 0.480658
 precharge_kpa = 2757.9
 
-[sub_resource type="Resource" id="FluidNodeData_235"]
+[sub_resource type="Resource" id="FluidNodeData_239"]
 script = ExtResource("FluidNodeData")
 id = &"brake_L"
 kind = 1
@@ -2459,7 +2497,7 @@ zone = &"wing_L_inner"
 initial_fill = 1
 bulk_kpa = 5000
 
-[sub_resource type="Resource" id="FluidNodeData_236"]
+[sub_resource type="Resource" id="FluidNodeData_240"]
 script = ExtResource("FluidNodeData")
 id = &"brake_R"
 kind = 1
@@ -2469,7 +2507,7 @@ zone = &"wing_R_inner"
 initial_fill = 1
 bulk_kpa = 5000
 
-[sub_resource type="Resource" id="FluidNodeData_237"]
+[sub_resource type="Resource" id="FluidNodeData_241"]
 script = ExtResource("FluidNodeData")
 id = &"cowl_line_L"
 kind = 1
@@ -2478,7 +2516,7 @@ position = Vector3(-4.8, -0.4, -2.8)
 zone = &"wing_L_inner"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_238"]
+[sub_resource type="Resource" id="FluidNodeData_242"]
 script = ExtResource("FluidNodeData")
 id = &"cowl_line_R"
 kind = 1
@@ -2487,7 +2525,7 @@ position = Vector3(4.8, -0.4, -2.8)
 zone = &"wing_R_inner"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidLinkData_239"]
+[sub_resource type="Resource" id="FluidLinkData_243"]
 script = ExtResource("FluidLinkData")
 id = &"supply"
 kind = 0
@@ -2497,7 +2535,7 @@ conductance = 0.05
 position = Vector3(0.6, -0.4, -3.1)
 zone = &"cockpit"
 
-[sub_resource type="Resource" id="FluidLinkData_240"]
+[sub_resource type="Resource" id="FluidLinkData_244"]
 script = ExtResource("FluidLinkData")
 id = &"electric_pump"
 kind = 4
@@ -2509,7 +2547,7 @@ zone = &"cockpit"
 head_kpa = 7500
 drive = &"elec/hyd_pump"
 
-[sub_resource type="Resource" id="FluidLinkData_241"]
+[sub_resource type="Resource" id="FluidLinkData_245"]
 script = ExtResource("FluidLinkData")
 id = &"hand_pump"
 kind = 4
@@ -2522,7 +2560,7 @@ head_kpa = 7500
 control = &"hyd/hand_pump"
 normally_open = false
 
-[sub_resource type="Resource" id="FluidLinkData_242"]
+[sub_resource type="Resource" id="FluidLinkData_246"]
 script = ExtResource("FluidLinkData")
 id = &"pump_relief"
 kind = 3
@@ -2533,7 +2571,7 @@ position = Vector3(0.6, -0.6, -2.9)
 zone = &"cockpit"
 cracking_kpa = 7000
 
-[sub_resource type="Resource" id="FluidLinkData_243"]
+[sub_resource type="Resource" id="FluidLinkData_247"]
 script = ExtResource("FluidLinkData")
 id = &"check_valve"
 kind = 2
@@ -2544,7 +2582,7 @@ position = Vector3(0.55, -0.6, -3.1)
 zone = &"cockpit"
 cracking_kpa = 20
 
-[sub_resource type="Resource" id="FluidLinkData_244"]
+[sub_resource type="Resource" id="FluidLinkData_248"]
 script = ExtResource("FluidLinkData")
 id = &"cowl_supply_L"
 kind = 0
@@ -2554,7 +2592,7 @@ conductance = 0.01
 position = Vector3(-1.5, -0.5, -3)
 zone = &"wing_L_inner"
 
-[sub_resource type="Resource" id="FluidLinkData_245"]
+[sub_resource type="Resource" id="FluidLinkData_249"]
 script = ExtResource("FluidLinkData")
 id = &"cowl_supply_R"
 kind = 0
@@ -2564,7 +2602,7 @@ conductance = 0.01
 position = Vector3(1.5, -0.5, -3)
 zone = &"wing_R_inner"
 
-[sub_resource type="Resource" id="FluidLinkData_246"]
+[sub_resource type="Resource" id="FluidLinkData_250"]
 script = ExtResource("FluidLinkData")
 id = &"brake_valve_L"
 kind = 5
@@ -2577,7 +2615,7 @@ set_kpa = 5000
 band_kpa = 200
 set_control = &"hyd/brake_L"
 
-[sub_resource type="Resource" id="FluidLinkData_247"]
+[sub_resource type="Resource" id="FluidLinkData_251"]
 script = ExtResource("FluidLinkData")
 id = &"brake_return_L"
 kind = 3
@@ -2590,7 +2628,7 @@ cracking_kpa = 300
 set_kpa = 5000
 set_control = &"hyd/brake_L"
 
-[sub_resource type="Resource" id="FluidLinkData_248"]
+[sub_resource type="Resource" id="FluidLinkData_252"]
 script = ExtResource("FluidLinkData")
 id = &"brake_valve_R"
 kind = 5
@@ -2603,7 +2641,7 @@ set_kpa = 5000
 band_kpa = 200
 set_control = &"hyd/brake_R"
 
-[sub_resource type="Resource" id="FluidLinkData_249"]
+[sub_resource type="Resource" id="FluidLinkData_253"]
 script = ExtResource("FluidLinkData")
 id = &"brake_return_R"
 kind = 3
@@ -2616,7 +2654,7 @@ cracking_kpa = 300
 set_kpa = 5000
 set_control = &"hyd/brake_R"
 
-[sub_resource type="Resource" id="FluidLinkData_250"]
+[sub_resource type="Resource" id="FluidLinkData_254"]
 script = ExtResource("FluidLinkData")
 id = &"cowl_1"
 kind = 1
@@ -2629,7 +2667,7 @@ control = &"hyd/cowl_move_1"
 normally_open = false
 travel_time_s = 0.2
 
-[sub_resource type="Resource" id="FluidLinkData_251"]
+[sub_resource type="Resource" id="FluidLinkData_255"]
 script = ExtResource("FluidLinkData")
 id = &"cowl_2"
 kind = 1
@@ -2642,7 +2680,7 @@ control = &"hyd/cowl_move_2"
 normally_open = false
 travel_time_s = 0.2
 
-[sub_resource type="Resource" id="FluidLinkData_252"]
+[sub_resource type="Resource" id="FluidLinkData_256"]
 script = ExtResource("FluidLinkData")
 id = &"cowl_3"
 kind = 1
@@ -2655,7 +2693,7 @@ control = &"hyd/cowl_move_3"
 normally_open = false
 travel_time_s = 0.2
 
-[sub_resource type="Resource" id="FluidLinkData_253"]
+[sub_resource type="Resource" id="FluidLinkData_257"]
 script = ExtResource("FluidLinkData")
 id = &"cowl_4"
 kind = 1
@@ -2668,18 +2706,18 @@ control = &"hyd/cowl_move_4"
 normally_open = false
 travel_time_s = 0.2
 
-[sub_resource type="Resource" id="FluidNetworkData_254"]
+[sub_resource type="Resource" id="FluidNetworkData_258"]
 script = ExtResource("FluidNetworkData")
 id = &"hyd"
 fluid = 2
 density_kg_l = 0.85
 rate_hz = 10
-nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_231"), SubResource("FluidNodeData_232"), SubResource("FluidNodeData_233"), SubResource("FluidNodeData_234"), SubResource("FluidNodeData_235"), SubResource("FluidNodeData_236"), SubResource("FluidNodeData_237"), SubResource("FluidNodeData_238")])
-links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_239"), SubResource("FluidLinkData_240"), SubResource("FluidLinkData_241"), SubResource("FluidLinkData_242"), SubResource("FluidLinkData_243"), SubResource("FluidLinkData_244"), SubResource("FluidLinkData_245"), SubResource("FluidLinkData_246"), SubResource("FluidLinkData_247"), SubResource("FluidLinkData_248"), SubResource("FluidLinkData_249"), SubResource("FluidLinkData_250"), SubResource("FluidLinkData_251"), SubResource("FluidLinkData_252"), SubResource("FluidLinkData_253")])
+nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_235"), SubResource("FluidNodeData_236"), SubResource("FluidNodeData_237"), SubResource("FluidNodeData_238"), SubResource("FluidNodeData_239"), SubResource("FluidNodeData_240"), SubResource("FluidNodeData_241"), SubResource("FluidNodeData_242")])
+links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_243"), SubResource("FluidLinkData_244"), SubResource("FluidLinkData_245"), SubResource("FluidLinkData_246"), SubResource("FluidLinkData_247"), SubResource("FluidLinkData_248"), SubResource("FluidLinkData_249"), SubResource("FluidLinkData_250"), SubResource("FluidLinkData_251"), SubResource("FluidLinkData_252"), SubResource("FluidLinkData_253"), SubResource("FluidLinkData_254"), SubResource("FluidLinkData_255"), SubResource("FluidLinkData_256"), SubResource("FluidLinkData_257")])
 source = "Instalacja hydrauliczna B-17F: pompa elektryczna z wyłącznikiem ciśnieniowym, pompa ręczna, akumulator, hamulce kół głównych, siłowniki osłon silników (tools/gen_systems_data.py)."
 hist_todo = PackedStringArray("Ciśnienia wyłącznika, akumulatora i hamulców wg AN 01-20EF-1", "Czy osłony silników B-17F są hydrauliczne i jak działa zawór osłon", "Osobny awaryjny układ hamulców (zawór, butla)", "Pojemność zbiornika, wydatek pomp")
 
-[sub_resource type="Resource" id="FluidNodeData_255"]
+[sub_resource type="Resource" id="FluidNodeData_259"]
 script = ExtResource("FluidNodeData")
 id = &"filter"
 kind = 3
@@ -2688,7 +2726,7 @@ position = Vector3(0, -0.2, -4.4)
 zone = &"cockpit"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_256"]
+[sub_resource type="Resource" id="FluidNodeData_260"]
 script = ExtResource("FluidNodeData")
 id = &"manifold"
 kind = 3
@@ -2697,7 +2735,7 @@ position = Vector3(0, 0.2, -4.6)
 zone = &"cockpit"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_257"]
+[sub_resource type="Resource" id="FluidNodeData_261"]
 script = ExtResource("FluidNodeData")
 id = &"line_2"
 kind = 3
@@ -2706,7 +2744,7 @@ position = Vector3(-2, -0.4, -3.2)
 zone = &"wing_L_inner"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_258"]
+[sub_resource type="Resource" id="FluidNodeData_262"]
 script = ExtResource("FluidNodeData")
 id = &"line_3"
 kind = 3
@@ -2715,7 +2753,7 @@ position = Vector3(2, -0.4, -3.2)
 zone = &"wing_R_inner"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_259"]
+[sub_resource type="Resource" id="FluidNodeData_263"]
 script = ExtResource("FluidNodeData")
 id = &"out_2"
 kind = 3
@@ -2724,7 +2762,7 @@ position = Vector3(-3.16, -0.61, -4)
 zone = &"nacelle_2"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_260"]
+[sub_resource type="Resource" id="FluidNodeData_264"]
 script = ExtResource("FluidNodeData")
 id = &"out_3"
 kind = 3
@@ -2733,7 +2771,7 @@ position = Vector3(3.16, -0.61, -4)
 zone = &"nacelle_3"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_261"]
+[sub_resource type="Resource" id="FluidNodeData_265"]
 script = ExtResource("FluidNodeData")
 id = &"pressure"
 kind = 3
@@ -2742,7 +2780,7 @@ position = Vector3(0, -0.4, -2)
 zone = &"wing_center"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_262"]
+[sub_resource type="Resource" id="FluidNodeData_266"]
 script = ExtResource("FluidNodeData")
 id = &"boots_wing_L"
 kind = 3
@@ -2751,7 +2789,7 @@ position = Vector3(-7, 0.2, -2.6)
 zone = &"wing_L_outer"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_263"]
+[sub_resource type="Resource" id="FluidNodeData_267"]
 script = ExtResource("FluidNodeData")
 id = &"boots_wing_R"
 kind = 3
@@ -2760,7 +2798,7 @@ position = Vector3(7, 0.2, -2.6)
 zone = &"wing_R_outer"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_264"]
+[sub_resource type="Resource" id="FluidNodeData_268"]
 script = ExtResource("FluidNodeData")
 id = &"boots_tail"
 kind = 3
@@ -2769,7 +2807,7 @@ position = Vector3(0, 1, 12.5)
 zone = &"tail"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidLinkData_265"]
+[sub_resource type="Resource" id="FluidLinkData_269"]
 script = ExtResource("FluidLinkData")
 id = &"inlet"
 kind = 0
@@ -2779,7 +2817,7 @@ conductance = 5
 position = Vector3(0, -0.2, -4.4)
 zone = &"cockpit"
 
-[sub_resource type="Resource" id="FluidLinkData_266"]
+[sub_resource type="Resource" id="FluidLinkData_270"]
 script = ExtResource("FluidLinkData")
 id = &"gyro_horizon"
 kind = 0
@@ -2789,7 +2827,7 @@ conductance = 0.25
 position = Vector3(0, 0.2, -4.6)
 zone = &"cockpit"
 
-[sub_resource type="Resource" id="FluidLinkData_267"]
+[sub_resource type="Resource" id="FluidLinkData_271"]
 script = ExtResource("FluidLinkData")
 id = &"gyro_directional"
 kind = 0
@@ -2799,7 +2837,7 @@ conductance = 0.25
 position = Vector3(0, 0.2, -4.6)
 zone = &"cockpit"
 
-[sub_resource type="Resource" id="FluidLinkData_268"]
+[sub_resource type="Resource" id="FluidLinkData_272"]
 script = ExtResource("FluidLinkData")
 id = &"suction_relief"
 kind = 3
@@ -2810,7 +2848,7 @@ position = Vector3(0, 0.2, -4.6)
 zone = &"cockpit"
 cracking_kpa = 13.5456
 
-[sub_resource type="Resource" id="FluidLinkData_269"]
+[sub_resource type="Resource" id="FluidLinkData_273"]
 script = ExtResource("FluidLinkData")
 id = &"select_2"
 kind = 1
@@ -2823,7 +2861,7 @@ control = &"vac/select"
 invert_control = true
 travel_time_s = 0.5
 
-[sub_resource type="Resource" id="FluidLinkData_270"]
+[sub_resource type="Resource" id="FluidLinkData_274"]
 script = ExtResource("FluidLinkData")
 id = &"select_3"
 kind = 1
@@ -2836,7 +2874,7 @@ control = &"vac/select"
 normally_open = false
 travel_time_s = 0.5
 
-[sub_resource type="Resource" id="FluidLinkData_271"]
+[sub_resource type="Resource" id="FluidLinkData_275"]
 script = ExtResource("FluidLinkData")
 id = &"pump_2"
 kind = 4
@@ -2849,7 +2887,7 @@ head_kpa = 110
 drive = &"rpm/1"
 drive_full = 1000
 
-[sub_resource type="Resource" id="FluidLinkData_272"]
+[sub_resource type="Resource" id="FluidLinkData_276"]
 script = ExtResource("FluidLinkData")
 id = &"separator_2"
 kind = 2
@@ -2860,7 +2898,7 @@ position = Vector3(-3.16, -0.61, -4)
 zone = &"nacelle_2"
 cracking_kpa = 0.5
 
-[sub_resource type="Resource" id="FluidLinkData_273"]
+[sub_resource type="Resource" id="FluidLinkData_277"]
 script = ExtResource("FluidLinkData")
 id = &"pump_3"
 kind = 4
@@ -2873,7 +2911,7 @@ head_kpa = 110
 drive = &"rpm/2"
 drive_full = 1000
 
-[sub_resource type="Resource" id="FluidLinkData_274"]
+[sub_resource type="Resource" id="FluidLinkData_278"]
 script = ExtResource("FluidLinkData")
 id = &"separator_3"
 kind = 2
@@ -2884,7 +2922,7 @@ position = Vector3(3.16, -0.61, -4)
 zone = &"nacelle_3"
 cracking_kpa = 0.5
 
-[sub_resource type="Resource" id="FluidLinkData_275"]
+[sub_resource type="Resource" id="FluidLinkData_279"]
 script = ExtResource("FluidLinkData")
 id = &"overboard"
 kind = 1
@@ -2897,7 +2935,7 @@ control = &"deice/on"
 invert_control = true
 travel_time_s = 0.5
 
-[sub_resource type="Resource" id="FluidLinkData_276"]
+[sub_resource type="Resource" id="FluidLinkData_280"]
 script = ExtResource("FluidLinkData")
 id = &"pressure_relief"
 kind = 3
@@ -2908,7 +2946,7 @@ position = Vector3(0, -0.6, -2)
 zone = &"wing_center"
 cracking_kpa = 55.1581
 
-[sub_resource type="Resource" id="FluidLinkData_277"]
+[sub_resource type="Resource" id="FluidLinkData_281"]
 script = ExtResource("FluidLinkData")
 id = &"inflate_wing_L"
 kind = 1
@@ -2921,7 +2959,7 @@ control = &"deice/boot_wing_L"
 normally_open = false
 travel_time_s = 0.2
 
-[sub_resource type="Resource" id="FluidLinkData_278"]
+[sub_resource type="Resource" id="FluidLinkData_282"]
 script = ExtResource("FluidLinkData")
 id = &"deflate_wing_L"
 kind = 1
@@ -2934,7 +2972,7 @@ control = &"deice/boot_wing_L"
 invert_control = true
 travel_time_s = 0.2
 
-[sub_resource type="Resource" id="FluidLinkData_279"]
+[sub_resource type="Resource" id="FluidLinkData_283"]
 script = ExtResource("FluidLinkData")
 id = &"inflate_wing_R"
 kind = 1
@@ -2947,7 +2985,7 @@ control = &"deice/boot_wing_R"
 normally_open = false
 travel_time_s = 0.2
 
-[sub_resource type="Resource" id="FluidLinkData_280"]
+[sub_resource type="Resource" id="FluidLinkData_284"]
 script = ExtResource("FluidLinkData")
 id = &"deflate_wing_R"
 kind = 1
@@ -2960,7 +2998,7 @@ control = &"deice/boot_wing_R"
 invert_control = true
 travel_time_s = 0.2
 
-[sub_resource type="Resource" id="FluidLinkData_281"]
+[sub_resource type="Resource" id="FluidLinkData_285"]
 script = ExtResource("FluidLinkData")
 id = &"inflate_tail"
 kind = 1
@@ -2973,7 +3011,7 @@ control = &"deice/boot_tail"
 normally_open = false
 travel_time_s = 0.2
 
-[sub_resource type="Resource" id="FluidLinkData_282"]
+[sub_resource type="Resource" id="FluidLinkData_286"]
 script = ExtResource("FluidLinkData")
 id = &"deflate_tail"
 kind = 1
@@ -2986,18 +3024,18 @@ control = &"deice/boot_tail"
 invert_control = true
 travel_time_s = 0.2
 
-[sub_resource type="Resource" id="FluidNetworkData_283"]
+[sub_resource type="Resource" id="FluidNetworkData_287"]
 script = ExtResource("FluidNetworkData")
 id = &"vac"
 fluid = 4
 density_kg_l = 0.001225
 rate_hz = 5
-nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_255"), SubResource("FluidNodeData_256"), SubResource("FluidNodeData_257"), SubResource("FluidNodeData_258"), SubResource("FluidNodeData_259"), SubResource("FluidNodeData_260"), SubResource("FluidNodeData_261"), SubResource("FluidNodeData_262"), SubResource("FluidNodeData_263"), SubResource("FluidNodeData_264")])
-links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_265"), SubResource("FluidLinkData_266"), SubResource("FluidLinkData_267"), SubResource("FluidLinkData_268"), SubResource("FluidLinkData_269"), SubResource("FluidLinkData_270"), SubResource("FluidLinkData_271"), SubResource("FluidLinkData_272"), SubResource("FluidLinkData_273"), SubResource("FluidLinkData_274"), SubResource("FluidLinkData_275"), SubResource("FluidLinkData_276"), SubResource("FluidLinkData_277"), SubResource("FluidLinkData_278"), SubResource("FluidLinkData_279"), SubResource("FluidLinkData_280"), SubResource("FluidLinkData_281"), SubResource("FluidLinkData_282")])
+nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_259"), SubResource("FluidNodeData_260"), SubResource("FluidNodeData_261"), SubResource("FluidNodeData_262"), SubResource("FluidNodeData_263"), SubResource("FluidNodeData_264"), SubResource("FluidNodeData_265"), SubResource("FluidNodeData_266"), SubResource("FluidNodeData_267"), SubResource("FluidNodeData_268")])
+links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_269"), SubResource("FluidLinkData_270"), SubResource("FluidLinkData_271"), SubResource("FluidLinkData_272"), SubResource("FluidLinkData_273"), SubResource("FluidLinkData_274"), SubResource("FluidLinkData_275"), SubResource("FluidLinkData_276"), SubResource("FluidLinkData_277"), SubResource("FluidLinkData_278"), SubResource("FluidLinkData_279"), SubResource("FluidLinkData_280"), SubResource("FluidLinkData_281"), SubResource("FluidLinkData_282"), SubResource("FluidLinkData_283"), SubResource("FluidLinkData_284"), SubResource("FluidLinkData_285"), SubResource("FluidLinkData_286")])
 source = "Instalacja podciśnienia i odladzania B-17F: pompy na silnikach 2 i 3, zawór wyboru, żyroskopy, gumowe odladzacze z rozdzielaczem (tools/gen_systems_data.py)."
 hist_todo = PackedStringArray("Które silniki napędzają pompy podciśnienia i jak działa zawór wyboru", "Które żyroskopy są pneumatyczne (horyzont, kurs, zakrętomierz)", "Cykl rozdzielacza odladzaczy i ciśnienie pompowania", "Odladzanie śmigieł alkoholem w B-17F")
 
-[sub_resource type="Resource" id="FluidNodeData_284"]
+[sub_resource type="Resource" id="FluidNodeData_288"]
 script = ExtResource("FluidNodeData")
 id = &"filler"
 kind = 3
@@ -3006,7 +3044,7 @@ position = Vector3(0.9, -0.9, 0.5)
 zone = &"bomb_bay"
 initial_fill = 1
 
-[sub_resource type="Resource" id="FluidNodeData_285"]
+[sub_resource type="Resource" id="FluidNodeData_289"]
 script = ExtResource("FluidNodeData")
 id = &"cylinders_nose"
 kind = 3
@@ -3015,7 +3053,7 @@ position = Vector3(-0.6, -0.6, -5.6)
 zone = &"nose"
 initial_fill = 28.2184
 
-[sub_resource type="Resource" id="FluidNodeData_286"]
+[sub_resource type="Resource" id="FluidNodeData_290"]
 script = ExtResource("FluidNodeData")
 id = &"cylinders_cockpit"
 kind = 3
@@ -3024,7 +3062,7 @@ position = Vector3(0.7, -0.7, -3.8)
 zone = &"cockpit"
 initial_fill = 28.2184
 
-[sub_resource type="Resource" id="FluidNodeData_287"]
+[sub_resource type="Resource" id="FluidNodeData_291"]
 script = ExtResource("FluidNodeData")
 id = &"cylinders_radio"
 kind = 3
@@ -3033,7 +3071,7 @@ position = Vector3(-0.7, -0.2, 3.6)
 zone = &"radio_room"
 initial_fill = 28.2184
 
-[sub_resource type="Resource" id="FluidNodeData_288"]
+[sub_resource type="Resource" id="FluidNodeData_292"]
 script = ExtResource("FluidNodeData")
 id = &"cylinders_aft"
 kind = 3
@@ -3042,7 +3080,7 @@ position = Vector3(0.7, -0.4, 8.6)
 zone = &"waist"
 initial_fill = 28.2184
 
-[sub_resource type="Resource" id="FluidNodeData_289"]
+[sub_resource type="Resource" id="FluidNodeData_293"]
 script = ExtResource("FluidNodeData")
 id = &"line_bombardier"
 kind = 3
@@ -3051,7 +3089,7 @@ position = Vector3(0, -0.4, -6)
 zone = &"nose"
 initial_fill = 28.2184
 
-[sub_resource type="Resource" id="FluidNodeData_290"]
+[sub_resource type="Resource" id="FluidNodeData_294"]
 script = ExtResource("FluidNodeData")
 id = &"line_navigator"
 kind = 3
@@ -3060,7 +3098,7 @@ position = Vector3(0.5, -0.4, -5.3)
 zone = &"nose"
 initial_fill = 28.2184
 
-[sub_resource type="Resource" id="FluidNodeData_291"]
+[sub_resource type="Resource" id="FluidNodeData_295"]
 script = ExtResource("FluidNodeData")
 id = &"line_pilot"
 kind = 3
@@ -3069,7 +3107,7 @@ position = Vector3(-0.45, -0.35, -4.7)
 zone = &"cockpit"
 initial_fill = 28.2184
 
-[sub_resource type="Resource" id="FluidNodeData_292"]
+[sub_resource type="Resource" id="FluidNodeData_296"]
 script = ExtResource("FluidNodeData")
 id = &"line_copilot"
 kind = 3
@@ -3078,7 +3116,7 @@ position = Vector3(0.45, -0.35, -4.7)
 zone = &"cockpit"
 initial_fill = 28.2184
 
-[sub_resource type="Resource" id="FluidNodeData_293"]
+[sub_resource type="Resource" id="FluidNodeData_297"]
 script = ExtResource("FluidNodeData")
 id = &"line_engineer"
 kind = 3
@@ -3087,7 +3125,7 @@ position = Vector3(0, 0, -3.4)
 zone = &"cockpit"
 initial_fill = 28.2184
 
-[sub_resource type="Resource" id="FluidNodeData_294"]
+[sub_resource type="Resource" id="FluidNodeData_298"]
 script = ExtResource("FluidNodeData")
 id = &"line_radio"
 kind = 3
@@ -3096,7 +3134,7 @@ position = Vector3(0.4, -0.4, 3.2)
 zone = &"radio_room"
 initial_fill = 28.2184
 
-[sub_resource type="Resource" id="FluidNodeData_295"]
+[sub_resource type="Resource" id="FluidNodeData_299"]
 script = ExtResource("FluidNodeData")
 id = &"line_ball"
 kind = 3
@@ -3105,7 +3143,7 @@ position = Vector3(0, -1.4, 5.8)
 zone = &"ball_turret"
 initial_fill = 28.2184
 
-[sub_resource type="Resource" id="FluidNodeData_296"]
+[sub_resource type="Resource" id="FluidNodeData_300"]
 script = ExtResource("FluidNodeData")
 id = &"line_waist_L"
 kind = 3
@@ -3114,7 +3152,7 @@ position = Vector3(-0.6, -0.4, 7.4)
 zone = &"waist"
 initial_fill = 28.2184
 
-[sub_resource type="Resource" id="FluidNodeData_297"]
+[sub_resource type="Resource" id="FluidNodeData_301"]
 script = ExtResource("FluidNodeData")
 id = &"line_waist_R"
 kind = 3
@@ -3123,7 +3161,7 @@ position = Vector3(0.6, -0.4, 7.9)
 zone = &"waist"
 initial_fill = 28.2184
 
-[sub_resource type="Resource" id="FluidNodeData_298"]
+[sub_resource type="Resource" id="FluidNodeData_302"]
 script = ExtResource("FluidNodeData")
 id = &"line_tail"
 kind = 3
@@ -3132,7 +3170,7 @@ position = Vector3(0, -0.2, 14.8)
 zone = &"tail"
 initial_fill = 28.2184
 
-[sub_resource type="Resource" id="FluidLinkData_299"]
+[sub_resource type="Resource" id="FluidLinkData_303"]
 script = ExtResource("FluidLinkData")
 id = &"fill_nose"
 kind = 2
@@ -3143,7 +3181,7 @@ position = Vector3(-0.6, -0.6, -5.6)
 zone = &"nose"
 cracking_kpa = 5
 
-[sub_resource type="Resource" id="FluidLinkData_300"]
+[sub_resource type="Resource" id="FluidLinkData_304"]
 script = ExtResource("FluidLinkData")
 id = &"fill_cockpit"
 kind = 2
@@ -3154,7 +3192,7 @@ position = Vector3(0.7, -0.7, -3.8)
 zone = &"cockpit"
 cracking_kpa = 5
 
-[sub_resource type="Resource" id="FluidLinkData_301"]
+[sub_resource type="Resource" id="FluidLinkData_305"]
 script = ExtResource("FluidLinkData")
 id = &"fill_radio"
 kind = 2
@@ -3165,7 +3203,7 @@ position = Vector3(-0.7, -0.2, 3.6)
 zone = &"radio_room"
 cracking_kpa = 5
 
-[sub_resource type="Resource" id="FluidLinkData_302"]
+[sub_resource type="Resource" id="FluidLinkData_306"]
 script = ExtResource("FluidLinkData")
 id = &"fill_aft"
 kind = 2
@@ -3176,7 +3214,7 @@ position = Vector3(0.7, -0.4, 8.6)
 zone = &"waist"
 cracking_kpa = 5
 
-[sub_resource type="Resource" id="FluidLinkData_303"]
+[sub_resource type="Resource" id="FluidLinkData_307"]
 script = ExtResource("FluidLinkData")
 id = &"feed_bombardier"
 kind = 0
@@ -3186,7 +3224,7 @@ conductance = 0.6
 position = Vector3(0, -0.4, -6)
 zone = &"nose"
 
-[sub_resource type="Resource" id="FluidLinkData_304"]
+[sub_resource type="Resource" id="FluidLinkData_308"]
 script = ExtResource("FluidLinkData")
 id = &"feed_navigator"
 kind = 0
@@ -3196,7 +3234,7 @@ conductance = 0.6
 position = Vector3(0.5, -0.4, -5.3)
 zone = &"nose"
 
-[sub_resource type="Resource" id="FluidLinkData_305"]
+[sub_resource type="Resource" id="FluidLinkData_309"]
 script = ExtResource("FluidLinkData")
 id = &"feed_pilot"
 kind = 0
@@ -3206,7 +3244,7 @@ conductance = 0.6
 position = Vector3(-0.45, -0.35, -4.7)
 zone = &"cockpit"
 
-[sub_resource type="Resource" id="FluidLinkData_306"]
+[sub_resource type="Resource" id="FluidLinkData_310"]
 script = ExtResource("FluidLinkData")
 id = &"feed_copilot"
 kind = 0
@@ -3216,7 +3254,7 @@ conductance = 0.6
 position = Vector3(0.45, -0.35, -4.7)
 zone = &"cockpit"
 
-[sub_resource type="Resource" id="FluidLinkData_307"]
+[sub_resource type="Resource" id="FluidLinkData_311"]
 script = ExtResource("FluidLinkData")
 id = &"feed_engineer"
 kind = 0
@@ -3226,7 +3264,7 @@ conductance = 0.6
 position = Vector3(0, 0, -3.4)
 zone = &"cockpit"
 
-[sub_resource type="Resource" id="FluidLinkData_308"]
+[sub_resource type="Resource" id="FluidLinkData_312"]
 script = ExtResource("FluidLinkData")
 id = &"feed_radio"
 kind = 0
@@ -3236,7 +3274,7 @@ conductance = 0.6
 position = Vector3(0.4, -0.4, 3.2)
 zone = &"radio_room"
 
-[sub_resource type="Resource" id="FluidLinkData_309"]
+[sub_resource type="Resource" id="FluidLinkData_313"]
 script = ExtResource("FluidLinkData")
 id = &"feed_ball"
 kind = 0
@@ -3246,7 +3284,7 @@ conductance = 0.6
 position = Vector3(0, -1.4, 5.8)
 zone = &"ball_turret"
 
-[sub_resource type="Resource" id="FluidLinkData_310"]
+[sub_resource type="Resource" id="FluidLinkData_314"]
 script = ExtResource("FluidLinkData")
 id = &"feed_waist_L"
 kind = 0
@@ -3256,7 +3294,7 @@ conductance = 0.6
 position = Vector3(-0.6, -0.4, 7.4)
 zone = &"waist"
 
-[sub_resource type="Resource" id="FluidLinkData_311"]
+[sub_resource type="Resource" id="FluidLinkData_315"]
 script = ExtResource("FluidLinkData")
 id = &"feed_waist_R"
 kind = 0
@@ -3266,7 +3304,7 @@ conductance = 0.6
 position = Vector3(0.6, -0.4, 7.9)
 zone = &"waist"
 
-[sub_resource type="Resource" id="FluidLinkData_312"]
+[sub_resource type="Resource" id="FluidLinkData_316"]
 script = ExtResource("FluidLinkData")
 id = &"feed_tail"
 kind = 0
@@ -3276,53 +3314,53 @@ conductance = 0.6
 position = Vector3(0, -0.2, 14.8)
 zone = &"tail"
 
-[sub_resource type="Resource" id="FluidNetworkData_313"]
+[sub_resource type="Resource" id="FluidNetworkData_317"]
 script = ExtResource("FluidNetworkData")
 id = &"oxy"
 fluid = 3
 density_kg_l = 0.001429
 rate_hz = 2
-nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_284"), SubResource("FluidNodeData_285"), SubResource("FluidNodeData_286"), SubResource("FluidNodeData_287"), SubResource("FluidNodeData_288"), SubResource("FluidNodeData_289"), SubResource("FluidNodeData_290"), SubResource("FluidNodeData_291"), SubResource("FluidNodeData_292"), SubResource("FluidNodeData_293"), SubResource("FluidNodeData_294"), SubResource("FluidNodeData_295"), SubResource("FluidNodeData_296"), SubResource("FluidNodeData_297"), SubResource("FluidNodeData_298")])
-links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_299"), SubResource("FluidLinkData_300"), SubResource("FluidLinkData_301"), SubResource("FluidLinkData_302"), SubResource("FluidLinkData_303"), SubResource("FluidLinkData_304"), SubResource("FluidLinkData_305"), SubResource("FluidLinkData_306"), SubResource("FluidLinkData_307"), SubResource("FluidLinkData_308"), SubResource("FluidLinkData_309"), SubResource("FluidLinkData_310"), SubResource("FluidLinkData_311"), SubResource("FluidLinkData_312")])
+nodes = Array[ExtResource("FluidNodeData")]([SubResource("FluidNodeData_288"), SubResource("FluidNodeData_289"), SubResource("FluidNodeData_290"), SubResource("FluidNodeData_291"), SubResource("FluidNodeData_292"), SubResource("FluidNodeData_293"), SubResource("FluidNodeData_294"), SubResource("FluidNodeData_295"), SubResource("FluidNodeData_296"), SubResource("FluidNodeData_297"), SubResource("FluidNodeData_298"), SubResource("FluidNodeData_299"), SubResource("FluidNodeData_300"), SubResource("FluidNodeData_301"), SubResource("FluidNodeData_302")])
+links = Array[ExtResource("FluidLinkData")]([SubResource("FluidLinkData_303"), SubResource("FluidLinkData_304"), SubResource("FluidLinkData_305"), SubResource("FluidLinkData_306"), SubResource("FluidLinkData_307"), SubResource("FluidLinkData_308"), SubResource("FluidLinkData_309"), SubResource("FluidLinkData_310"), SubResource("FluidLinkData_311"), SubResource("FluidLinkData_312"), SubResource("FluidLinkData_313"), SubResource("FluidLinkData_314"), SubResource("FluidLinkData_315"), SubResource("FluidLinkData_316")])
 source = "Instalacja tlenowa niskociśnieniowa B-17F: grupy butli z zaworami zwrotnymi, zawór napełniania, przewody do regulatorów stanowisk (tools/gen_systems_data.py)."
 hist_todo = PackedStringArray("Liczba i pojemność butli G-1/F-2, przypisanie grup do stanowisk w B-17F", "Typ regulatorów (A-8B ciągły przepływ, A-12, A-14) w okresie misji", "Położenie butli, zaworu napełniania i przewodów")
 
-[sub_resource type="Resource" id="SensorData_314"]
+[sub_resource type="Resource" id="SensorData_318"]
 script = ExtResource("SensorData")
 key = &"volts"
 element = &"elec/main"
 quantity = 4
 tau_s = 0.4
 
-[sub_resource type="Resource" id="SensorData_315"]
+[sub_resource type="Resource" id="SensorData_319"]
 script = ExtResource("SensorData")
 key = &"amps/gen_1"
 element = &"elec/gen_1"
 quantity = 5
 tau_s = 0.4
 
-[sub_resource type="Resource" id="SensorData_316"]
+[sub_resource type="Resource" id="SensorData_320"]
 script = ExtResource("SensorData")
 key = &"amps/gen_2"
 element = &"elec/gen_2"
 quantity = 5
 tau_s = 0.4
 
-[sub_resource type="Resource" id="SensorData_317"]
+[sub_resource type="Resource" id="SensorData_321"]
 script = ExtResource("SensorData")
 key = &"amps/gen_3"
 element = &"elec/gen_3"
 quantity = 5
 tau_s = 0.4
 
-[sub_resource type="Resource" id="SensorData_318"]
+[sub_resource type="Resource" id="SensorData_322"]
 script = ExtResource("SensorData")
 key = &"amps/gen_4"
 element = &"elec/gen_4"
 quantity = 5
 tau_s = 0.4
 
-[sub_resource type="Resource" id="SensorData_319"]
+[sub_resource type="Resource" id="SensorData_323"]
 script = ExtResource("SensorData")
 key = &"fuel_psi/0"
 element = &"fuel/carb_1"
@@ -3330,7 +3368,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.3
 
-[sub_resource type="Resource" id="SensorData_320"]
+[sub_resource type="Resource" id="SensorData_324"]
 script = ExtResource("SensorData")
 key = &"fuel_psi/1"
 element = &"fuel/carb_2"
@@ -3338,7 +3376,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.3
 
-[sub_resource type="Resource" id="SensorData_321"]
+[sub_resource type="Resource" id="SensorData_325"]
 script = ExtResource("SensorData")
 key = &"fuel_psi/2"
 element = &"fuel/carb_3"
@@ -3346,7 +3384,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.3
 
-[sub_resource type="Resource" id="SensorData_322"]
+[sub_resource type="Resource" id="SensorData_326"]
 script = ExtResource("SensorData")
 key = &"fuel_psi/3"
 element = &"fuel/carb_4"
@@ -3354,7 +3392,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.3
 
-[sub_resource type="Resource" id="SensorData_323"]
+[sub_resource type="Resource" id="SensorData_327"]
 script = ExtResource("SensorData")
 key = &"oil_psi/0"
 element = &"oil_1/gallery"
@@ -3362,7 +3400,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.3
 
-[sub_resource type="Resource" id="SensorData_324"]
+[sub_resource type="Resource" id="SensorData_328"]
 script = ExtResource("SensorData")
 key = &"oil_qty_gal/0"
 element = &"oil_1/tank"
@@ -3370,7 +3408,7 @@ quantity = 1
 scale = 0.264172
 tau_s = 2
 
-[sub_resource type="Resource" id="SensorData_325"]
+[sub_resource type="Resource" id="SensorData_329"]
 script = ExtResource("SensorData")
 key = &"oil_psi/1"
 element = &"oil_2/gallery"
@@ -3378,7 +3416,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.3
 
-[sub_resource type="Resource" id="SensorData_326"]
+[sub_resource type="Resource" id="SensorData_330"]
 script = ExtResource("SensorData")
 key = &"oil_qty_gal/1"
 element = &"oil_2/tank"
@@ -3386,7 +3424,7 @@ quantity = 1
 scale = 0.264172
 tau_s = 2
 
-[sub_resource type="Resource" id="SensorData_327"]
+[sub_resource type="Resource" id="SensorData_331"]
 script = ExtResource("SensorData")
 key = &"oil_psi/2"
 element = &"oil_3/gallery"
@@ -3394,7 +3432,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.3
 
-[sub_resource type="Resource" id="SensorData_328"]
+[sub_resource type="Resource" id="SensorData_332"]
 script = ExtResource("SensorData")
 key = &"oil_qty_gal/2"
 element = &"oil_3/tank"
@@ -3402,7 +3440,7 @@ quantity = 1
 scale = 0.264172
 tau_s = 2
 
-[sub_resource type="Resource" id="SensorData_329"]
+[sub_resource type="Resource" id="SensorData_333"]
 script = ExtResource("SensorData")
 key = &"oil_psi/3"
 element = &"oil_4/gallery"
@@ -3410,7 +3448,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.3
 
-[sub_resource type="Resource" id="SensorData_330"]
+[sub_resource type="Resource" id="SensorData_334"]
 script = ExtResource("SensorData")
 key = &"oil_qty_gal/3"
 element = &"oil_4/tank"
@@ -3418,7 +3456,7 @@ quantity = 1
 scale = 0.264172
 tau_s = 2
 
-[sub_resource type="Resource" id="SensorData_331"]
+[sub_resource type="Resource" id="SensorData_335"]
 script = ExtResource("SensorData")
 key = &"hyd_psi"
 element = &"hyd/accumulator"
@@ -3426,7 +3464,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.5
 
-[sub_resource type="Resource" id="SensorData_332"]
+[sub_resource type="Resource" id="SensorData_336"]
 script = ExtResource("SensorData")
 key = &"suction_inhg"
 element = &"vac/manifold"
@@ -3434,7 +3472,7 @@ quantity = 0
 scale = -0.2953
 tau_s = 0.5
 
-[sub_resource type="Resource" id="SensorData_333"]
+[sub_resource type="Resource" id="SensorData_337"]
 script = ExtResource("SensorData")
 key = &"deicer_psi"
 element = &"vac/pressure"
@@ -3442,7 +3480,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 0.5
 
-[sub_resource type="Resource" id="SensorData_334"]
+[sub_resource type="Resource" id="SensorData_338"]
 script = ExtResource("SensorData")
 key = &"oxy_psi/bombardier"
 element = &"oxy/line_bombardier"
@@ -3450,7 +3488,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 1
 
-[sub_resource type="Resource" id="SensorData_335"]
+[sub_resource type="Resource" id="SensorData_339"]
 script = ExtResource("SensorData")
 key = &"oxy_psi/navigator"
 element = &"oxy/line_navigator"
@@ -3458,7 +3496,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 1
 
-[sub_resource type="Resource" id="SensorData_336"]
+[sub_resource type="Resource" id="SensorData_340"]
 script = ExtResource("SensorData")
 key = &"oxy_psi/pilot"
 element = &"oxy/line_pilot"
@@ -3466,7 +3504,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 1
 
-[sub_resource type="Resource" id="SensorData_337"]
+[sub_resource type="Resource" id="SensorData_341"]
 script = ExtResource("SensorData")
 key = &"oxy_psi/copilot"
 element = &"oxy/line_copilot"
@@ -3474,7 +3512,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 1
 
-[sub_resource type="Resource" id="SensorData_338"]
+[sub_resource type="Resource" id="SensorData_342"]
 script = ExtResource("SensorData")
 key = &"oxy_psi/engineer"
 element = &"oxy/line_engineer"
@@ -3482,7 +3520,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 1
 
-[sub_resource type="Resource" id="SensorData_339"]
+[sub_resource type="Resource" id="SensorData_343"]
 script = ExtResource("SensorData")
 key = &"oxy_psi/radio"
 element = &"oxy/line_radio"
@@ -3490,7 +3528,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 1
 
-[sub_resource type="Resource" id="SensorData_340"]
+[sub_resource type="Resource" id="SensorData_344"]
 script = ExtResource("SensorData")
 key = &"oxy_psi/ball"
 element = &"oxy/line_ball"
@@ -3498,7 +3536,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 1
 
-[sub_resource type="Resource" id="SensorData_341"]
+[sub_resource type="Resource" id="SensorData_345"]
 script = ExtResource("SensorData")
 key = &"oxy_psi/waist_L"
 element = &"oxy/line_waist_L"
@@ -3506,7 +3544,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 1
 
-[sub_resource type="Resource" id="SensorData_342"]
+[sub_resource type="Resource" id="SensorData_346"]
 script = ExtResource("SensorData")
 key = &"oxy_psi/waist_R"
 element = &"oxy/line_waist_R"
@@ -3514,7 +3552,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 1
 
-[sub_resource type="Resource" id="SensorData_343"]
+[sub_resource type="Resource" id="SensorData_347"]
 script = ExtResource("SensorData")
 key = &"oxy_psi/tail"
 element = &"oxy/line_tail"
@@ -3522,7 +3560,7 @@ quantity = 0
 scale = 0.145038
 tau_s = 1
 
-[sub_resource type="Resource" id="SensorData_344"]
+[sub_resource type="Resource" id="SensorData_348"]
 script = ExtResource("SensorData")
 key = &"fuel_qty_gal"
 element = &"fuel/main_1"
@@ -3535,9 +3573,9 @@ select_control = &"fuel/gauge_select"
 
 [resource]
 script = ExtResource("SystemsData")
-dc_networks = Array[ExtResource("DcNetworkData")]([SubResource("DcNetworkData_112")])
-fluid_networks = Array[ExtResource("FluidNetworkData")]([SubResource("FluidNetworkData_162"), SubResource("FluidNetworkData_179"), SubResource("FluidNetworkData_196"), SubResource("FluidNetworkData_213"), SubResource("FluidNetworkData_230"), SubResource("FluidNetworkData_254"), SubResource("FluidNetworkData_283"), SubResource("FluidNetworkData_313")])
-sensors = Array[ExtResource("SensorData")]([SubResource("SensorData_314"), SubResource("SensorData_315"), SubResource("SensorData_316"), SubResource("SensorData_317"), SubResource("SensorData_318"), SubResource("SensorData_319"), SubResource("SensorData_320"), SubResource("SensorData_321"), SubResource("SensorData_322"), SubResource("SensorData_323"), SubResource("SensorData_324"), SubResource("SensorData_325"), SubResource("SensorData_326"), SubResource("SensorData_327"), SubResource("SensorData_328"), SubResource("SensorData_329"), SubResource("SensorData_330"), SubResource("SensorData_331"), SubResource("SensorData_332"), SubResource("SensorData_333"), SubResource("SensorData_334"), SubResource("SensorData_335"), SubResource("SensorData_336"), SubResource("SensorData_337"), SubResource("SensorData_338"), SubResource("SensorData_339"), SubResource("SensorData_340"), SubResource("SensorData_341"), SubResource("SensorData_342"), SubResource("SensorData_343"), SubResource("SensorData_344")])
+dc_networks = Array[ExtResource("DcNetworkData")]([SubResource("DcNetworkData_116")])
+fluid_networks = Array[ExtResource("FluidNetworkData")]([SubResource("FluidNetworkData_166"), SubResource("FluidNetworkData_183"), SubResource("FluidNetworkData_200"), SubResource("FluidNetworkData_217"), SubResource("FluidNetworkData_234"), SubResource("FluidNetworkData_258"), SubResource("FluidNetworkData_287"), SubResource("FluidNetworkData_317")])
+sensors = Array[ExtResource("SensorData")]([SubResource("SensorData_318"), SubResource("SensorData_319"), SubResource("SensorData_320"), SubResource("SensorData_321"), SubResource("SensorData_322"), SubResource("SensorData_323"), SubResource("SensorData_324"), SubResource("SensorData_325"), SubResource("SensorData_326"), SubResource("SensorData_327"), SubResource("SensorData_328"), SubResource("SensorData_329"), SubResource("SensorData_330"), SubResource("SensorData_331"), SubResource("SensorData_332"), SubResource("SensorData_333"), SubResource("SensorData_334"), SubResource("SensorData_335"), SubResource("SensorData_336"), SubResource("SensorData_337"), SubResource("SensorData_338"), SubResource("SensorData_339"), SubResource("SensorData_340"), SubResource("SensorData_341"), SubResource("SensorData_342"), SubResource("SensorData_343"), SubResource("SensorData_344"), SubResource("SensorData_345"), SubResource("SensorData_346"), SubResource("SensorData_347"), SubResource("SensorData_348")])
 control_defaults = {
 "elec/battery_L": 1,
 "elec/battery_R": 1,
@@ -3583,8 +3621,23 @@ control_defaults = {
 "oil/dilute_4": 0,
 "turbo/intercooler_4": 1,
 "deice/boot_wing_L": 0,
+"deice/group_wing_L": 1,
 "deice/boot_wing_R": 0,
+"deice/group_wing_R": 1,
 "deice/boot_tail": 0,
+"deice/group_tail": 1,
+"radio/command_tx": 0,
+"radio/iff": 0,
+"radio/compass": 1,
+"radio/interphone": 1,
+"suit/bombardier": 0,
+"suit/navigator": 0,
+"suit/engineer": 0,
+"suit/radio": 0,
+"suit/ball": 0,
+"suit/waist_L": 0,
+"suit/waist_R": 0,
+"suit/tail": 0,
 "hyd/cowl_move_1": 0,
 "hyd/cowl_move_2": 0,
 "hyd/cowl_move_3": 0,

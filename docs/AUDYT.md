@@ -155,3 +155,42 @@ Zostaje (nie podpięte, do decyzji albo zdjęć):
 Zostaje: model zewnętrzny AI ma szczeliny w skrzydłach (jasne i ciemne
 paski przy płatach) i jest bez UV; insygnia i numery wymagają UV albo
 kalkomanii (`HullDamage` ma już mechanizm kalkomanii).
+
+## 4. Ponowny audyt po podniesieniu kabiny (2026-12-01)
+
+Na main po #59 (kabina +0,30 m, fotele +0,15 m) wszystkie elementy z danych
+kokpitu nadal sterują symulacją (`test_cockpit_controls_effect`), ale część
+była zasłonięta albo martwa. Co zmienione:
+
+- **Panele boczne kokpitu**: dolny rząd (GRZ. PITOTA, REFLEKTORY,
+  KOMBINEZON) chował się w konsoli, a podkładki pomocy pilotów zasłaniały
+  PRĄDN 2–4 i PRZETW. Rzędy podniesione (`SIDE_ROW_Y` 0,38 / 0,29 w
+  `tools/gen_cockpit.py`), podkładki pilota i drugiego pilota za oparciami
+  foteli (`HelpBoard.OFFSETS`). `test_cockpit_side_panels` znowu przechodzi.
+- **Radio** (wcześniej 12 martwych elementów):
+  - sprzężenie anteny TU-5..TU-8 (`RadioSet.coupling_factor`): najlepsze
+    położenie rośnie z częstotliwością zespołu, każde obok osłabia prąd anteny;
+  - odbiornik słychać (stacje `RadioSet.RX_STATIONS`, `rx_audio`): głośność,
+    BFO (telegrafia słyszalna tylko z BFO, ton zależy od odstrojenia), AVC
+    (wyrównuje poziom, ścisza szum); synteza tonu i fonii w `FoleyAudio`;
+  - pulpit: INTERKOM (`radio/interphone`, bez niego milknie interkom całej
+    załogi, `AircraftNode.intercom_level`), głośność interkomu, COMPASS
+    (`radio/compass`: bez prądu wskazówka radiokompasu stoi), IFF
+    (`radio/iff`, nowy odbiornik SCR-535 80 W), COMMAND (`radio/command_tx`,
+    nadajniki dowódcze 200 W, tylko z RADIO w kokpicie).
+- **Regulatory tlenu i kombinezony** (były tylko w instalacji): skrzynki
+  `StationPanels` na ścianach przy 10 stanowiskach (AUTO-MIX, AWARYJNY,
+  KOMBINEZON; piloci mają kombinezony na panelach bocznych). Miejsca
+  dobrane sondą (promień do ściany, bez kolizji, lico widoczne z oczu
+  siedzącego), zrzuty `tools/capture_station_panels.gd`. Gracz oddycha wg
+  dźwigni swojego stanowiska (`PlayerEquipment`).
+- **Odladzacze**: przełączniki grup ODL. L SKRZ., ODL. P SKRZ., ODL. OGON
+  (`deice/group_*`); rozdzielacz (`UtilityCoupling`) pomija wyłączone grupy.
+
+Testy: `tests/scene/test_station_panels.gd`, nowe przypadki w
+`tests/unit/sim/test_radio_set.gd`, grupy odladzaczy w
+`test_cockpit_controls_effect` (108 elementów).
+
+Zostaje: celownik Norden (rekwizyt, osobna funkcja), gałki panelu
+radiowego pod sufitem kokpitu R96 (model bez części ruchomych) i tablica
+ELECTRICAL EQUIPMENT nawigatora.

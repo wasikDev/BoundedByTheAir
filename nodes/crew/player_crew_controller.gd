@@ -158,7 +158,8 @@ func _unhandled_input(event: InputEvent) -> void:
 		return
 	if _drift_input(event):
 		return
-	if _chart_input(event) or _cockpit_input(event) or _radio_input(event) or _bay_input(event) or _weapon_input(event):
+	if _chart_input(event) or _cockpit_input(event) or _radio_input(event) or _bay_input(event) \
+			or _panels_input(event) or _weapon_input(event):
 		return
 	if not exterior_view and equip.spray_input(event):
 		return
@@ -529,10 +530,11 @@ func _update_hover() -> void:
 		if aircraft.cockpit != null:
 			aircraft.cockpit.hovered = -1
 		return
-	if _update_radio_hover() or _update_bay_hover():
+	if _update_radio_hover() or _update_bay_hover() or _update_panels_hover():
 		var rr: RadioRoom = aircraft.radio_room
 		var bb: BombBay = aircraft.bomb_bay
-		if (rr != null and rr.hovered >= 0) or (bb != null and bb.hovered >= 0):
+		var sp: StationPanels = aircraft.station_panels
+		if (rr != null and rr.hovered >= 0) or (bb != null and bb.hovered >= 0) or (sp != null and sp.hovered >= 0):
 			_crosshair.mode = 3
 		return
 	var cockpit: Cockpit = aircraft.cockpit
@@ -710,6 +712,34 @@ func _update_bay_hover() -> bool:
 	if bay.hovered < 0:
 		return false
 	_hint.text = bay.control_text(bay.hovered)
+	return true
+
+
+## Skrzynki przy stanowiskach (regulator tlenu, kombinezon): LPM przełącza.
+func _panels_input(event: InputEvent) -> bool:
+	var sp: StationPanels = aircraft.station_panels
+	if sp == null or not _can_use_controls() \
+			or Input.mouse_mode != Input.MOUSE_MODE_CAPTURED or sp.hovered < 0:
+		return false
+	if event is InputEventMouseButton:
+		var mb: InputEventMouseButton = event as InputEventMouseButton
+		if mb.button_index == MOUSE_BUTTON_LEFT and mb.pressed:
+			sp.activate(sp.hovered)
+			return true
+	return false
+
+
+func _update_panels_hover() -> bool:
+	var sp: StationPanels = aircraft.station_panels
+	if sp == null:
+		return false
+	if not _can_use_controls():
+		sp.hovered = -1
+		return false
+	sp.hovered = sp.pick(_cam_local.origin, -_cam_local.basis.z)
+	if sp.hovered < 0:
+		return false
+	_hint.text = sp.control_text(sp.hovered)
 	return true
 
 

@@ -30,6 +30,16 @@ var _prev_radio: PackedFloat32Array = PackedFloat32Array()
 var _dynamotor: AudioStreamPlayer3D
 var _static: AudioStreamPlayer
 var _radio_pos: Vector3 = Vector3.ZERO
+## Dźwięk odbiornika BC-348 w słuchawkach (ton telegrafii przez BFO, fonia)
+## syntezowany na bieżąco; szum to nagranie `radio_static`.
+const RX_MIX_HZ: float = 22050.0
+var _rx_gen: AudioStreamPlayer
+var _rx_play: AudioStreamGeneratorPlayback
+var _rx_phase: float = 0.0
+var _rx_t: float = 0.0
+var _rx_env: float = 0.0
+var _rx_levels: Dictionary = {}
+var _rx_noise: float = 0.0
 var _door_motor: AudioStreamPlayer3D
 var _bay_oneshot: AudioStreamPlayer3D
 var _bay_pos: Vector3 = Vector3.ZERO
@@ -84,6 +94,14 @@ func setup(p_aircraft: AircraftNode, p_owner: AircraftAudio) -> void:
 		_static.bus = AudioBuses.MASTER
 		_static.volume_db = SILENT_DB
 		add_child(_static)
+		var gen: AudioStreamGenerator = AudioStreamGenerator.new()
+		gen.mix_rate = RX_MIX_HZ
+		gen.buffer_length = 0.15
+		_rx_gen = AudioStreamPlayer.new()
+		_rx_gen.stream = gen
+		_rx_gen.bus = AudioBuses.MASTER
+		_rx_gen.volume_db = -10.0
+		add_child(_rx_gen)
 		_prev_radio.resize(aircraft.radio_room.radio.controls.size())
 		_prev_radio.fill(NAN)
 	if aircraft.bomb_bay != null:
@@ -181,13 +199,55 @@ func _update_radio(inside: bool) -> void:
 	var dyn: bool = r.powered()
 	_drive3d(_dynamotor, 0.6 if dyn and inside else 0.0, 1.0)
 	# Szum w słuchawkach tylko radiooperatora (siedzi przy radiostacji).
+	# Poziomy z odbiornika: głośność, AVC i BFO (RadioSet.rx_audio).
 	var listening: bool = inside and r.receiver_on() and _player_station() == "radio"
-	if listening:
-		_static.volume_db = -14.0
+	_rx_levels = r.rx_audio() if listening else {}
+	var noise: float = float(_rx_levels.get("noise", 0.0))
+	if listening and noise > 0.005:
+		_static.volume_db = linear_to_db(noise) - 6.0
 		if not _static.playing:
 			_static.play()
 	elif _static.playing:
 		_static.stop()
+	_fill_receiver(r, listening)
+
+
+## Synteza: ton BFO kluczowany znakiem stacji (Morse) i „fonia” (szum
+## pasmowy modulowany sylabami), w kolejce generatora.
+func _fill_receiver(r: RadioSet, listening: bool) -> void:
+	if _rx_gen == null:
+		return
+	var tone: float = float(_rx_levels.get("tone", 0.0))
+	var voice: float = float(_rx_levels.get("voice", 0.0))
+	if not listening or (tone < 0.005 and voice < 0.005):
+		if _rx_gen.playing:
+			_rx_gen.stop()
+			_rx_play = null
+		return
+	if not _rx_gen.playing:
+		_rx_gen.play()
+		_rx_play = _rx_gen.get_stream_playback() as AudioStreamGeneratorPlayback
+	if _rx_play == null:
+		return
+	var st: int = int(_rx_levels.get("station", -1))
+	var text: String = String(RadioSet.RX_STATIONS[st][4]) if st >= 0 else ""
+	var hz: float = float(_rx_levels.get("tone_hz", RadioSet.BFO_TONE_HZ))
+	var n: int = _rx_play.get_frames_available()
+	var dt: float = 1.0 / RX_MIX_HZ
+	for i: int in n:
+		_rx_t += dt
+		var keyed: bool = text != "" and RadioSet.morse_keyed(text, _rx_t)
+		# Miękkie zbocza klucza (bez trzasków), ok. 5 ms.
+		_rx_env = move_toward(_rx_env, 1.0 if keyed else 0.0, dt / 0.005)
+		_rx_phase = fmod(_rx_phase + TAU * hz * dt, TAU)
+		var v: float = tone * _rx_env * sin(_rx_phase)
+		if voice > 0.0:
+			# Sylaby 3-5 Hz, szum ograniczony do „pasma mowy” przez wygładzenie.
+			var syl: float = maxf(0.0, sin(TAU * 4.2 * _rx_t) * sin(TAU * 0.37 * _rx_t + 1.0))
+			_rx_noise = lerpf(_rx_noise, _rng.randf_range(-1.0, 1.0), 0.35)
+			v += voice * syl * _rx_noise * 1.6
+		v = clampf(v, -1.0, 1.0)
+		_rx_play.push_frame(Vector2(v, v))
 
 
 func _player_station() -> String:

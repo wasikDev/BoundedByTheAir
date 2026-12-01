@@ -72,6 +72,7 @@ static func _general() -> Dictionary:
 			"LPM | przełącznik: zmień położenie; przycisk: trzymaj; dźwignia i pokrętło: przeciągaj w pionie",
 			"PPM / LPM | kołyska (klapy) i wielopozycyjne gałki radia: w prawo / w lewo",
 			"Kółko myszy | kręci gałką radiostacji pod celownikiem",
+			"Skrzynka przy stanowisku | regulator tlenu A-12: AUTO-MIX (wył. = czysty tlen), AWAR. (ciągły wypływ); KOMB. kombinezon grzewczy",
 		]],
 		["Siadanie", [
 			"F | usiądź przy stanowisku (podpowiedź pod celownikiem) albo wstań",
@@ -115,6 +116,7 @@ static func _pilot(station: String) -> Dictionary:
 			"Panel boczny pilota | BOOST (pompy paliwa), PRĄDN (prądnice), GRZ. PITOTA, REFLEKTORY, KOMBINEZON",
 			"Panel boczny drugiego pilota | PRZETW. i PRZETW. ZAP., RADIO, OŚW. TABLICY, KOMBINEZON",
 			"Tablica | AKU L/P, ZAW. PAL 1-4, ROZCIEŃCZ i INTERC. 1-4, POMPA HYD, POMPA RĘCZ., ODLADZ., PODCIŚN. 2/3",
+			"ODL. L SKRZ., ODL. P SKRZ., ODL. OGON | grupy odladzaczy: rozdzielacz (ODLADZ.) pompuje tylko włączone",
 			"ZBIORNIK | pokrętło: który zbiornik pokazuje wskaźnik ilości paliwa",
 		]],
 		["Zegary", [
@@ -239,6 +241,10 @@ static func _radio() -> Dictionary:
 			"Nadajnik | zespół strojenia TU-5..TU-9 (każdy ma swój zakres), rodzaj emisji CW / TONE / VOICE, moc",
 			"Antena | strojenie anteny, wybór: stała lub wypuszczana",
 			"Pulpit przełączników | interkom, nadajnik łącznikowy, odbiornik, przetwornica, radio dowódcze, IFF, radiokompas, oświetlenie paneli",
+			"INTERKOM | wyłączony: cała załoga traci interkom; głośność interkomu na skrzynce po prawej",
+			"COMPASS | zasila radiokompas: bez niego wskazówka RADIO COMP u nawigatora i pilota stoi",
+			"COMMAND, IFF | nadajniki radiostacji dowódczej (działają z RADIO w kokpicie) i IFF: pobierają prąd z instalacji",
+			"Sprzężenie anteny TU | przełącznik 1-4 przy zespołach TU-5..TU-8: najlepsze położenie rośnie z częstotliwością",
 			"Mierniki | prąd anteny i prąd anodowy nadajnika",
 		]],
 		["Lista: nadawanie", [
@@ -249,8 +255,11 @@ static func _radio() -> Dictionary:
 			"5 | moc w górę i trzymaj klucz",
 		]],
 		["Lista: odbiór", [
-			"1 | włącz odbiornik, ustaw zakres i głośność",
-			"2 | strojenie odbiornika; BFO pomaga słyszeć telegrafię (CW)",
+			"1 | włącz odbiornik, ustaw zakres i głośność (słychać na słuchawkach, siedząc przy stoliku)",
+			"2 | strojenie odbiornika: przy stacji podpowiedź pokazuje jej nazwę",
+			"3 | telegrafię (CW) słychać dopiero z BFO; fonię słuchaj z BFO wyłączonym",
+			"4 | AVC wyrównuje głośność stacji i ścisza szum; bez AVC słabe stacje giną w szumie",
+			"Stacje | radiolatarnia 330 kc, baza 4595 kc (CW), stacja meteo 2790 kc (CW), fonia 6440 kc",
 		]],
 		["Obok", [
 			"Karabin .30 we włazie w dachu radia: osobne stanowisko (karta: Karabin .30)",

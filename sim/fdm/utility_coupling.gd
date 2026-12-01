@@ -28,6 +28,8 @@ const ICE_DRAG_M2_PER_MM: Array[float] = [0.04, 0.04, 0.02]
 const BOOT_DRAG_M2: Array[float] = [0.15, 0.15, 0.06]
 const BOOT_GROUPS: Array[StringName] = [&"wing_L", &"wing_R", &"tail"]
 const BOOT_KEYS: Array[StringName] = [&"deice/boot_wing_L", &"deice/boot_wing_R", &"deice/boot_tail"]
+## Przełączniki grup odladzaczy w kokpicie (rozdzielacz pomija wyłączone).
+const GROUP_KEYS: Array[StringName] = [&"deice/group_wing_L", &"deice/group_wing_R", &"deice/group_tail"]
 const COWL_KEYS: Array[StringName] = [&"hyd/cowl_move_1", &"hyd/cowl_move_2", &"hyd/cowl_move_3", &"hyd/cowl_move_4"]
 
 var fm: FlightModel
@@ -105,7 +107,8 @@ func pre_step(dt: float) -> void:
 		deice_timer_s = fposmod(deice_timer_s + dt, DEICE_CYCLE_S) if on else 0.0
 		for gi: int in BOOT_KEYS.size():
 			var t0: float = gi * DEICE_INFLATE_S
-			sc.set_value(BOOT_KEYS[gi], 1.0 if on and deice_timer_s >= t0 and deice_timer_s < t0 + DEICE_INFLATE_S else 0.0)
+			var group_on: bool = sc.is_on(GROUP_KEYS[gi], true)
+			sc.set_value(BOOT_KEYS[gi], 1.0 if on and group_on and deice_timer_s >= t0 and deice_timer_s < t0 + DEICE_INFLATE_S else 0.0)
 
 
 ## Po kroku instalacji: hamulce, osłony, odladzacze i lód.

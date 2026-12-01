@@ -59,6 +59,26 @@ const ANT_MIN_KC: float = 1500.0
 const ANT_MAX_KC: float = 10000.0
 const ANT_RESONANCE_KC: float = 250.0
 const MAX_ANT_AMPS: float = 4.0
+## Sprzężenie anteny zespołu TU (przełącznik 1..4): najlepsze położenie
+## rośnie z częstotliwością w zakresie zespołu; każde położenie obok
+## osłabia przekazanie mocy do anteny. TU-9 nie ma przełącznika.
+## HIST-TODO: tabele sprzężenia z TM 11-227.
+const COUPLING_LOSS: Array[float] = [1.0, 0.7, 0.4, 0.2]
+
+## Stacje słyszalne w odbiorniku BC-348: nazwa, częstotliwość [kc], siła
+## sygnału 0..1, emisja (CW telegrafia / VOICE fonia), znak wywoławczy
+## nadawany kluczem. HIST-TODO: częstotliwości z rozkazów łączności 8 AF.
+const RX_STATIONS: Array = [
+	["Radiolatarnia lotniska", 330.0, 0.8, "CW", "QBM"],
+	["Baza skrzydła (łącznikowa)", 4595.0, 0.7, "CW", "V V V DE KQN QRK"],
+	["Kontrola lotów VHF przez przekaźnik", 6440.0, 0.5, "VOICE", ""],
+	["Stacja meteo (broadcast)", 2790.0, 0.4, "CW", "WX WX DE GFA"],
+]
+## Szerokość pasma odbiornika: stała [kc] + część częstotliwości.
+const RX_BANDWIDTH_KC: float = 1.2
+const RX_BANDWIDTH_FRAC: float = 0.0015
+## Ton dudnień BFO przy dokładnym dostrojeniu [Hz] (CW słychać tylko z BFO).
+const BFO_TONE_HZ: float = 800.0
 
 var controls: Array[Knob] = []
 var _by_id: Dictionary = {}
@@ -89,7 +109,7 @@ func _init() -> void:
 			["sw_receiver", "Odbiornik"], ["sw_dynamotor", "Przetwornica (zasilanie)"],
 			["sw_command", "Radiostacja dowódcza"], ["sw_iff", "IFF"], ["sw_compass", "Radiokompas"],
 			["sw_lights", "Oświetlenie paneli"]]:
-		_add(Knob.new(StringName(sw[0]), sw[1], Kind.TOGGLE, 1.0 if sw[0] in ["sw_interphone", "sw_lights"] else 0.0))
+		_add(Knob.new(StringName(sw[0]), sw[1], Kind.TOGGLE, 1.0 if sw[0] in ["sw_interphone", "sw_lights", "sw_compass"] else 0.0))
 	_add(Knob.new(&"key", "Klucz telegraficzny", Kind.BUTTON, 0.0))
 	_add(Knob.new(&"interphone_volume", "Głośność interkomu", Kind.KNOB, 0.7))
 
@@ -198,7 +218,94 @@ func antenna_match() -> float:
 	var d: float = (antenna_frequency_kc() - f) / ANT_RESONANCE_KC
 	var trailing: bool = value(&"ant_select") > 0.5
 	var eff: float = (1.0 if f < 5000.0 else 0.7) if trailing else (0.7 if f < 5000.0 else 1.0)
-	return exp(-d * d) * eff
+	return exp(-d * d) * eff * coupling_factor()
+
+
+## Położenie sprzężenia anteny najlepsze dla częstotliwości zespołu `unit`
+## (0..3), -1 dla zespołu bez przełącznika (TU-9).
+func best_coupling(unit: int) -> int:
+	if control(StringName("tu_coupling_%d" % unit)) == null:
+		return -1
+	var tu: Array = TUNING_UNITS[unit]
+	var frac: float = inverse_lerp(float(tu[1]), float(tu[2]), tu_frequency_kc(unit))
+	return clampi(int(frac * 4.0), 0, 3)
+
+
+## Strata przez sprzężenie anteny wybranego zespołu nadajnika (1 = najlepsze).
+func coupling_factor() -> float:
+	var unit: int = int(value(&"tx_channel"))
+	var best: int = best_coupling(unit)
+	if best < 0:
+		return 1.0
+	var off: int = absi(int(value(StringName("tu_coupling_%d" % unit))) - best)
+	return COUPLING_LOSS[off]
+
+
+# --- odbiornik -------------------------------------------------------------
+
+## Siła sygnału na wejściu odbiornika 0..1 i stacja, którą słychać
+## najmocniej (indeks w RX_STATIONS albo -1). Zero przy wyłączonym odbiorniku.
+func rx_signal() -> float:
+	return _rx_best()[0]
+
+
+func rx_station() -> int:
+	return _rx_best()[1]
+
+
+## Odstrojenie od najmocniejszej stacji [kc] (ton dudnień BFO zależy od niego).
+func rx_offset_kc() -> float:
+	var i: int = rx_station()
+	return rx_frequency_kc() - float(RX_STATIONS[i][1]) if i >= 0 else 0.0
+
+
+func _rx_best() -> Array:
+	if not receiver_on():
+		return [0.0, -1]
+	var f: float = rx_frequency_kc()
+	var best: float = 0.0
+	var best_i: int = -1
+	for i: int in RX_STATIONS.size():
+		var st: Array = RX_STATIONS[i]
+		var bw: float = RX_BANDWIDTH_KC + RX_BANDWIDTH_FRAC * float(st[1])
+		var d: float = (f - float(st[1])) / bw
+		var sgl: float = float(st[2]) * exp(-d * d)
+		# Wypuszczana antena lepiej słyszy niskie częstotliwości.
+		if float(st[1]) < 1500.0:
+			sgl *= 1.0 if value(&"ant_select") > 0.5 else 0.6
+		if sgl > best:
+			best = sgl
+			best_i = i
+	return [best, best_i if best > 0.02 else -1]
+
+
+## Poziomy w słuchawkach odbiornika 0..1: szum, ton telegrafii (CW przez
+## BFO), fonia, oraz wysokość tonu BFO [Hz].
+## AVC trzyma stały poziom sygnału i ścisza szum przy mocnej stacji; bez AVC
+## słabe stacje są ciche, a szum głośny. Bez BFO fala ciągła (CW) jest
+## niesłyszalna (słychać tylko przycichnięcie szumu), z BFO daje ton.
+func rx_audio() -> Dictionary:
+	var out: Dictionary = {"noise": 0.0, "tone": 0.0, "voice": 0.0, "tone_hz": BFO_TONE_HZ, "station": -1}
+	if not receiver_on():
+		return out
+	var vol: float = value(&"rx_volume")
+	var sgl: float = rx_signal()
+	var st: int = rx_station()
+	var avc: bool = is_on(&"rx_avc")
+	var bfo: bool = is_on(&"rx_bfo")
+	var level: float = (0.85 * smoothstep(0.02, 0.25, sgl)) if avc else clampf(1.6 * sgl, 0.0, 1.0)
+	out.noise = vol * (0.35 * (1.0 - 0.75 * smoothstep(0.05, 0.6, sgl)) if avc else 0.6)
+	out.station = st
+	if st >= 0:
+		if String(RX_STATIONS[st][3]) == "CW":
+			out.tone = vol * level if bfo else 0.0
+			out.tone_hz = clampf(BFO_TONE_HZ + rx_offset_kc() * 1000.0, 200.0, 3000.0)
+		else:
+			# Fonia z BFO włączonym jest zniekształcona (gwizd dudnień).
+			out.voice = vol * level * (0.4 if bfo else 1.0)
+			if bfo:
+				out.tone = 0.3 * vol * level
+	return out
 
 
 ## Nośna: telegrafia i ton tylko przy wciśniętym kluczu, fonia stale (nośna
@@ -236,10 +343,48 @@ func value_text(c: Knob) -> String:
 			return "NADAJE" if c.value > 0.5 else ""
 	var id: String = String(c.id)
 	if id == "rx_tune":
-		return "%.0f kc" % rx_frequency_kc()
+		var tuned: int = rx_station()
+		return "%.0f kc" % rx_frequency_kc() + ("  (%s)" % RX_STATIONS[tuned][0] if tuned >= 0 else "")
 	if id.begins_with("tu_tune_"):
 		var s: String = "%.0f kc" % tu_frequency_kc(id.trim_prefix("tu_tune_").to_int())
 		return s + ("  (zablokowane)" if is_on(StringName("tu_lock_" + id.trim_prefix("tu_tune_"))) else "")
 	if id == "ant_tune":
 		return "%.0f kc" % antenna_frequency_kc()
 	return "%.0f%%" % (c.value * 100.0)
+
+
+const MORSE: Dictionary = {
+	"A": ".-", "B": "-...", "C": "-.-.", "D": "-..", "E": ".", "F": "..-.", "G": "--.", "H": "....", "I": "..",
+	"J": ".---", "K": "-.-", "L": ".-..", "M": "--", "N": "-.", "O": "---", "P": ".--.", "Q": "--.-", "R": ".-.",
+	"S": "...", "T": "-", "U": "..-", "V": "...-", "W": ".--", "X": "-..-", "Y": "-.--", "Z": "--..",
+	"0": "-----", "1": ".----", "2": "..---", "3": "...--", "4": "....-", "5": ".....", "6": "-....",
+	"7": "--...", "8": "---..", "9": "----.",
+}
+
+
+## Czy klucz stacji jest wciśnięty w chwili `t` [s]: tekst nadawany w kółko
+## alfabetem Morse'a z prędkością `wpm` (słowo PARIS = 50 kropek), z przerwą
+## 7 kropek po każdym powtórzeniu.
+static func morse_keyed(text: String, t: float, wpm: float = 15.0) -> bool:
+	var dot: float = 1.2 / wpm
+	var seq: Array[int] = []  # długości w kropkach: dodatnie = ton, ujemne = cisza
+	for w: String in text.to_upper().split(" ", false):
+		for ch: int in w.length():
+			var code: String = MORSE.get(w[ch], "")
+			for k: int in code.length():
+				seq.append(1 if code[k] == "." else 3)
+				seq.append(-1)
+			seq[seq.size() - 1] = -3
+		seq[seq.size() - 1] = -7
+	if seq.is_empty():
+		return false
+	var total: int = 0
+	for x: int in seq:
+		total += absi(x)
+	var u: float = fposmod(t / dot, float(total))
+	for x: int in seq:
+		var n: int = absi(x)
+		if u < n:
+			return x > 0
+		u -= n
+	return false

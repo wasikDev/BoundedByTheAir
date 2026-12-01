@@ -81,18 +81,22 @@ flowchart LR
   main --> L16
   L17["Radiokompas<br/><small>120 W, bezpiecznik 15 A</small>"]:::load
   main --> L17
-  L18["Interkom<br/><small>60 W, bezpiecznik 10 A</small>"]:::load
+  L18["command_tx<br/><small>200 W, bezpiecznik 20 A</small>"]:::load
   radio --> L18
-  L19["Nadajnik łącznikowy<br/><small>500 W, bezpiecznik 40 A</small>"]:::load
+  L19["iff<br/><small>80 W, bezpiecznik 10 A</small>"]:::load
   radio --> L19
-  L20["Odbiornik łącznikowy<br/><small>60 W, bezpiecznik 10 A</small>"]:::load
+  L20["Interkom<br/><small>60 W, bezpiecznik 10 A</small>"]:::load
   radio --> L20
-  L21["Kombinezony grzewcze<br/><small>pilot, drugi pilot, bombardier, nawigator, mechanik</small>"]:::load
-  main --> L21
-  L22["Kombinezony grzewcze<br/><small>radiooperator</small>"]:::load
+  L21["Nadajnik łącznikowy<br/><small>500 W, bezpiecznik 40 A</small>"]:::load
+  radio --> L21
+  L22["Odbiornik łącznikowy<br/><small>60 W, bezpiecznik 10 A</small>"]:::load
   radio --> L22
-  L23["Kombinezony grzewcze<br/><small>strzelec kulowy, strzelec burtowy L, strzelec burtowy P, strzelec ogonowy</small>"]:::load
-  aft --> L23
+  L23["Kombinezony grzewcze<br/><small>pilot, drugi pilot, bombardier, nawigator, mechanik</small>"]:::load
+  main --> L23
+  L24["Kombinezony grzewcze<br/><small>radiooperator</small>"]:::load
+  radio --> L24
+  L25["Kombinezony grzewcze<br/><small>strzelec kulowy, strzelec burtowy L, strzelec burtowy P, strzelec ogonowy</small>"]:::load
+  aft --> L25
 ```
 
 ## Jak to działa
@@ -168,6 +172,8 @@ flowchart LR
 | `landing_lights` | main | rezystancyjny | 1200 W | bezpiecznik 60 A | `elec/landing_lights` |
 | `command_radio` | main | stała moc (odpada przy niskim napięciu) | 250 W | bezpiecznik 20 A | `radio/command` |
 | `radio_compass` | main | stała moc (odpada przy niskim napięciu) | 120 W | bezpiecznik 15 A | `radio/compass` |
+| `command_tx` | radio | stała moc (odpada przy niskim napięciu) | 200 W | bezpiecznik 20 A | `radio/command_tx` |
+| `iff` | radio | stała moc (odpada przy niskim napięciu) | 80 W | bezpiecznik 10 A | `radio/iff` |
 | `interphone` | radio | stała moc (odpada przy niskim napięciu) | 60 W | bezpiecznik 10 A | `radio/interphone` |
 | `liaison_tx` | radio | stała moc (odpada przy niskim napięciu) | 500 W | bezpiecznik 40 A | `radio/liaison_tx` |
 | `liaison_rx` | radio | stała moc (odpada przy niskim napięciu) | 60 W | bezpiecznik 10 A | `radio/liaison_rx` |

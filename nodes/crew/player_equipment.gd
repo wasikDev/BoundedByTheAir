@@ -332,6 +332,13 @@ func _step_oxygen(dt: float) -> void:
 	var psi: float = maxf(line.pressure_kpa, 0.0) / OxygenCoupling.PSI_KPA if line != null else 0.0
 	var it: CabinEquipment.Item = equipment.items[bottle] if bottle >= 0 else null
 	var mask: bool = true
+	# Regulator stanowiska (StationPanels): AUTO-MIX i AWARYJNY z instalacji.
+	var automix: bool = true
+	var emergency: bool = false
+	if line != null:
+		var st: String = String(OXY_STATION.get(crew.station_name(), &""))
+		automix = sys.controls.is_on(StringName("oxy/%s/automix" % st), true)
+		emergency = sys.controls.is_on(StringName("oxy/%s/emergency" % st), false)
 	if line != null:
 		me.on_portable = false
 		if it != null:
@@ -343,7 +350,7 @@ func _step_oxygen(dt: float) -> void:
 	else:
 		me.on_portable = false
 		mask = false
-	me.step(dt, env.ambient_kpa, env.ambient_c, psi, mask, true, false)
+	me.step(dt, env.ambient_kpa, env.ambient_c, psi, mask, automix, emergency)
 	if it != null and me.on_portable:
 		it.o2_l = me.portable_l
 	if not me.conscious:
