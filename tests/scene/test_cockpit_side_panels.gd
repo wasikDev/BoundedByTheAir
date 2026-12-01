@@ -36,7 +36,8 @@ func _eye(station: StringName) -> Vector3:
 	_crew.position = interior.access_point(interior.station_index(station))
 	assert_bool(_crew.try_sit(0.5)).is_true()
 	var g: Vector3 = _aircraft.hull.global_transform * _crew.eye_transform().origin
-	return _aircraft.cockpit.global_transform.affine_inverse() * g
+	# W układzie wnętrza (rodzic kokpitu), jak Cockpit.pick.
+	return _aircraft.cockpit.get_parent_node_3d().global_transform.affine_inverse() * g
 
 
 func _index(cp: Cockpit, n: String) -> int:
@@ -49,7 +50,8 @@ func _index(cp: Cockpit, n: String) -> int:
 ## Pierwsza siatka kokpitu (poza samym elementem) przecięta odcinkiem a-b.
 func _blocker(cp: Cockpit, a: Vector3, b: Vector3, own: Node) -> String:
 	var seg: AABB = AABB(a, Vector3.ZERO).expand(b)
-	var inv: Transform3D = cp.global_transform.affine_inverse()
+	# Odcinek w układzie wnętrza (rodzic kokpitu; kokpit przesunięty o Cockpit.SHIFT).
+	var inv: Transform3D = cp.get_parent_node_3d().global_transform.affine_inverse()
 	for n: Node in cp.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n
 		if not mi.is_visible_in_tree() or mi.is_queued_for_deletion() or own.is_ancestor_of(mi) or mi.mesh == null:
@@ -77,9 +79,11 @@ func _check_side(station: StringName, names: PackedStringArray) -> void:
 	for n: String in names:
 		var i: int = _index(cp, n)
 		assert_int(i).override_failure_message("brak elementu " + n).is_greater_equal(0)
-		var target: Vector3 = cp._control_nodes[i].position
+		var target: Vector3 = cp.transform * cp._control_nodes[i].position
 		var dist: float = eye.distance_to(target)
-		assert_float(dist).override_failure_message("%s za daleko: %.2f m" % [n, dist]).is_less(1.2)
+		# Fotele pilotów wyżej o Cockpit.SEAT_LIFT (oczy nad osłoną tablicy):
+		# pompy na lewej konsoli ok. 1.25 m od oczu, w zasięgu z pochyleniem.
+		assert_float(dist).override_failure_message("%s za daleko: %.2f m" % [n, dist]).is_less(1.2 + Cockpit.SEAT_LIFT)
 		assert_int(cp.pick(eye, (target - eye).normalized())).override_failure_message(
 				"celownik na %s wskazuje inny element" % n).is_equal(i)
 		# Linia wzroku do uchwytu (bez ostatnich 2 cm: płyta tuż za nim).

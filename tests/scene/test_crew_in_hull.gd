@@ -281,7 +281,8 @@ func test_cannot_fall_off_flight_deck_ramp_or_under_deck() -> void:
 	for z: float in [-1.75, -2.4, -3.2]:
 		for side: float in [-1.0, 1.0]:
 			for fwd: float in [-0.6, 0.0, 0.6]:
-				_crew.position = Vector3(0.0, 0.3, z)
+				# Pokład pilotów podniesiony o Cockpit.SHIFT.y (skorupa wg planu).
+				_crew.position = Vector3(0.0, 0.3 + Cockpit.SHIFT.y, z)
 				_crew.velocity = Vector3.ZERO
 				_crew.look_yaw = 0.0
 				await _run(0.3)
@@ -292,5 +293,5 @@ func test_cannot_fall_off_flight_deck_ramp_or_under_deck() -> void:
 				var p: Vector3 = _crew.position
 				var feet: float = p.y - 0.5 * _crew.height
 				var tag: String = "z %.2f bok %d przód %.1f -> %s" % [z, int(side), fwd, p]
-				assert_float(feet).override_failure_message("spadł pod pokład: " + tag).is_greater(-0.7)
+				assert_float(feet).override_failure_message("spadł pod pokład: " + tag).is_greater(-0.7 + Cockpit.SHIFT.y)
 				assert_float(absf(p.x)).override_failure_message("poza burtą: " + tag).is_less(interior.shell_section(p.z).y)

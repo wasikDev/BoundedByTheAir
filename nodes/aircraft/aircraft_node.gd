@@ -204,6 +204,8 @@ func _ready() -> void:
 				fuselage.close_belly_hatch()
 				if _has_gun(&"RadioGun"):
 					fuselage.open_roof_hatch(R75_RADIO_HATCH, (_find_gun(&"RadioGun") as Node3D).position)
+				# Pokład pilotów pod wiatrochronem skorupy (razem z węzłem Cockpit).
+				fuselage.lift_cockpit(Cockpit.SHIFT.y)
 			else:
 				for g: FlexibleGun in FlexibleGun.build_all(interior, _interior_visual):
 					guns.append(g)

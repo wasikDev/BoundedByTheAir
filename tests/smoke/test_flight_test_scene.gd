@@ -50,7 +50,7 @@ func test_controls_usable_standing_and_seat_binds_its_station() -> void:
 	var best_d: float = 1.3
 	var controls: Array[CockpitControlData] = aircraft.cockpit.data.controls
 	for i: int in controls.size():
-		var d: float = controls[i].position.distance_to(eye)
+		var d: float = (aircraft.cockpit.transform * controls[i].position).distance_to(eye)
 		if d < best_d:
 			best_d = d
 			best = i
@@ -58,7 +58,7 @@ func test_controls_usable_standing_and_seat_binds_its_station() -> void:
 	# Celuje w aktualne położenie uchwytu (dźwignie stoją wg wartości),
 	# z oka kamery; drugi raz po przeliczeniu oka (głowa w kadłubie).
 	for pass_i: int in 2:
-		var target: Vector3 = aircraft.cockpit._control_nodes[best].position
+		var target: Vector3 = aircraft.cockpit.transform * aircraft.cockpit._control_nodes[best].position
 		var to: Vector3 = (target - player._cam_local.origin).normalized()
 		crew.look_yaw = atan2(-to.x, -to.z)
 		crew.look_pitch = asin(to.y)
@@ -170,7 +170,7 @@ func test_engineer_panel_switches_drive_systems() -> void:
 				idx = i
 		assert_int(idx).override_failure_message("brak na panelu mechanika: " + binding).is_greater_equal(0)
 		for pass_i: int in 2:
-			var to: Vector3 = (aircraft.cockpit._control_nodes[idx].position - player._cam_local.origin).normalized()
+			var to: Vector3 = (aircraft.cockpit.transform * aircraft.cockpit._control_nodes[idx].position - player._cam_local.origin).normalized()
 			crew.look_yaw = atan2(-to.x, -to.z)
 			crew.look_pitch = asin(to.y)
 			await runner.simulate_frames(3)

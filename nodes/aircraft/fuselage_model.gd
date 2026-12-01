@@ -59,6 +59,44 @@ const BOMB_PREFIX: String = "Atrapa500_"
 ## głowicy i stabilizatora R75 (stojak R75 zostaje); dopasowany do ich obrysu.
 const NORDEN_RODIN_PATH: String = "res://assets/models/b17g/details/norden_rodin.glb"
 const NORDEN_RODIN_REPLACES: PackedStringArray = ["Norden_fix_01_", "Norden_fix_02_", "Norden_fix_03_", "Norden_fix_04_"]
+## Płatowiec R101 użytkownika (tools/import_r101.py): jedno poszycie "Skin"
+## od nosa do ogona z dopracowanym nosem, kabina pilotów R97 (wewnętrzne
+## poszycie kabiny i nosa, żebra, fotele, gródź S4) i 14 przeszkleń nosa
+## i kabiny z ramami. Stoi tak, jak ustawił go autor (układ samolotu, bez
+## przesunięć). Części R87 o tych samych nazwach (poszycie, szyby, żebra
+## kabiny, podest) i stary szkielet nosa R87 (R101_DROP_R87) znikają.
+const R101_PATH: String = "res://assets/models/b17g/r101/b17f_r101.glb"
+## R87: żebra, podłużnice i pierścień nosa (R36_Nose_), listwy okna nosa
+## (R72_Nos_), okładziny ram okien kabiny (R56_) i osłona przeciwodblaskowa
+## z grodzią pod szybą (R54_, „trójkąt”): pod stary, wyższy nos i stare szyby.
+## W R101 zastępuje je wewnętrzne poszycie, uszczelki i osłona tablicy.
+const R101_DROP_R87: PackedStringArray = ["R36_Nose_", "R72_Nos_", "R56_", "R54_", "R69_Obrys_przedniej_szyby"]
+## Części R101 widoczne z zewnątrz (oprócz EXTERIOR_PARTS).
+const R101_EXTERIOR: PackedStringArray = ["Zakladka_dolnej_ramy", "Hull_"]
+## Nowa skorupa kadłuba (tools/build_hull_shell.py): poszycie "Skin" z
+## otworami i szyby "Hull_Glass" w linii poszycia (zakrzywione z kadłubem,
+## pochylony wiatrochron, kopuła nosa jako stożek). Zastępuje poszycie R101
+## i jego szyby z ramami (płaskie, pionowe płyty w zagłębieniach).
+const HULL_PATH: String = "res://assets/models/b17g/hull/b17f_hull.glb"
+const HULL_REPLACES: PackedStringArray = ["Skin", "Nose_", "Windshield_", "Side_front_", "Side_rear_", "Roof_",
+		"Uszczelka_", "Leb_wkretu_ramy", "Zakladka_dolnej_ramy",
+		# Wewnętrzne poszycie R97 ma otwory pod stare pionowe szyby; skorupa
+		# ma własną stronę wewnętrzną.
+		"Wewnetrzne_poszycie"]
+## Części kabiny R97 przesuwane z kokpitem o Cockpit.SHIFT: fotele pilotów
+## i osłona tablicy pod szybą (żebra, pikowanie i szyby zostają na kadłubie).
+const R97_COCKPIT_PARTS: PackedStringArray = ["Zawiniety_rant", "Zamek_pasa", "Wspornik", "Tloczone_oparcie",
+		"Przetloczenie_oparcia", "Prowadnica", "Poduszka_siedziska", "Poduszka_ledzwiowa", "Pas_tylnego_mocowania",
+		"Pas_biodrowy", "Miska_siedziska", "Lamowka_siedziska", "Klamra_pasow", "Wkret_wneki", "Wkret_oslony",
+		"Przetloczenie_wneki", "Oslona_tablicy_do_podszybia", "Obszycie_oslony", "Dolny_rant_tablicy",
+		"Blacha_wneki_pedalow"]
+## Z nich części fotela: wyżej o Cockpit.SEAT_LIFT (oczy pilota ok. 15 cm nad
+## osłoną tablicy, jak na zdjęciach kabiny B-17).
+const R97_SEAT_PARTS: PackedStringArray = ["Zawiniety_rant", "Zamek_pasa", "Wspornik", "Tloczone_oparcie",
+		"Przetloczenie_oparcia", "Prowadnica", "Poduszka_siedziska", "Poduszka_ledzwiowa", "Pas_tylnego_mocowania",
+		"Pas_biodrowy", "Miska_siedziska", "Lamowka_siedziska", "Klamra_pasow"]
+## Szyby R101 (materiały przezroczyste autora): pleksi z efektem Fresnela.
+const PLEXI_SHADER: Shader = preload("res://nodes/aircraft/plexi.gdshader")
 const SPERRY_BALL_PATH: String = "res://assets/models/b17g/turrets/sperry_ball_r75.glb"
 const SPERRY_BALL_CENTER: Vector3 = Vector3(0.0, -1.19, 4.58)
 const SPERRY_BALL_GROUPS: Dictionary = {"01_Poszycie": "el", "02_Wlaz": "el", "03_Kopula": "el", "04_Pierscien": "az",
@@ -71,12 +109,18 @@ const OLD_BALL_PARTS: PackedStringArray = ["R72_Dolna_", "R71_Dolna_tarcze", "R7
 
 var model: Node3D
 var skin: MeshInstance3D
+## Płatowiec R101 (pod `model`, układ samolotu) albo null.
+var r101: Node3D = null
 ## Siatki tylko do wnętrza (chowane w widoku z zewnątrz).
 var _interior_meshes: Array[MeshInstance3D] = []
 
 
 static func available(path: String = MODEL_PATH) -> bool:
 	return path != "" and ResourceLoader.exists(path)
+
+
+static func r101_available() -> bool:
+	return ResourceLoader.exists(R101_PATH)
 
 
 ## `hide_cockpit` / `hide_radio`: części zastępowane przez moduły stanowisk.
@@ -106,25 +150,307 @@ func build(path: String = MODEL_PATH, hide_cockpit: bool = true, hide_radio: boo
 					n.get_parent().remove_child(n)
 					n.free()
 					break
+	var replaced: Dictionary = {}
+	if r101_available():
+		r101 = (load(R101_PATH) as PackedScene).instantiate() as Node3D
+		r101.name = "R101"
+		for n: Node in r101.find_children("*", "MeshInstance3D", true, false):
+			replaced[String(n.name)] = true
+		# Części R87 zastąpione przez R101 znikają od razu (find_child w
+		# cut_flight_deck i innych ma znaleźć wersję R101).
+		for n: Node in model.find_children("*", "MeshInstance3D", true, false):
+			var nm: String = String(n.name)
+			if replaced.has(nm) or _matches(nm, R101_DROP_R87):
+				n.get_parent().remove_child(n)
+				n.free()
+		# Po usunięciu części R87 o nazwach z R101 (szyby nosa i kabiny).
+		if ResourceLoader.exists(HULL_PATH):
+			_use_hull_shell()
+		# Fotele i osłona tablicy R97 razem z kokpitem (Cockpit.SHIFT).
+		for n: Node in r101.find_children("*", "MeshInstance3D", true, false):
+			if _matches(String(n.name), R97_COCKPIT_PARTS):
+				(n as Node3D).position += Cockpit.SHIFT
+				if _matches(String(n.name), R97_SEAT_PARTS):
+					(n as Node3D).position.y += Cockpit.SEAT_LIFT
+		model.add_child(r101)
 	var cache: Dictionary = {}
 	for n: Node in model.find_children("*", "MeshInstance3D", true, false):
 		var mi: MeshInstance3D = n as MeshInstance3D
 		var nm: String = String(mi.name)
-		if _matches(nm, hidden):
+		var from_r101: bool = r101 != null and r101.is_ancestor_of(mi)
+		if not from_r101 and _matches(nm, hidden):
 			mi.queue_free()
 			continue
 		if nm == "Skin":
 			skin = mi
-			_skin_material(mi)
+			_skin_material(mi, Vector3.ZERO if from_r101 else MODEL_OFFSET)
 		elif _is_stinger_skin(mi):
 			_skin_material(mi, _offset_in_model(mi))
+		elif from_r101:
+			_r101_materials(mi, cache)
 		else:
 			_tame_materials(mi, cache)
-		if not _matches(nm, EXTERIOR_PARTS):
+		if not _matches(nm, EXTERIOR_PARTS) and not (from_r101 and _matches(nm, R101_EXTERIOR)):
 			_interior_meshes.append(mi)
 	# Kamery i inne puste węzły podglądu z Blendera nie są potrzebne.
 	for c: Node in model.find_children("*", "Camera3D", true, false):
 		c.queue_free()
+	if r101 != null and skin != null:
+		_fit_r87_to_r101()
+	if r101 != null:
+		_taper_nose_cone()
+
+
+## Części R87 w nosie dopasowane do węższego nosa R101 (R87 miał wyższy
+## i szerszy nos): podłoga nosa wystawała bokami i czubkiem pod szyby, gródź
+## S3 między kabiną a nosem schodkami nad nos przed wiatrochronem.
+## Wierzchołki poza przekrojem poszycia R101 (minus R101_WALL_INSET)
+## przesuwa się promieniowo do środka (cienkie płyty: kształt zostaje).
+const R101_FIT_MESHES: PackedStringArray = ["R31_Nose_Wood_Floor", "R31_Bulkhead_S3"]
+## Wyposażenie nosa R87 przy ścianach (zegary, butle tlenu, skrzynka):
+## cała grupa przesuwana do środka o tyle, o ile wystawała.
+const R101_PUSH_GROUPS: PackedStringArray = ["R35_Nose_27_Port_Wall_Gauge", "R35_Nose_R26_",
+		"Skrzynka_kabiny__Nose_20"]
+## Odstęp od zewnętrznej powierzchni poszycia [m].
+const R101_WALL_INSET: float = 0.04
+
+var _sections: Dictionary = {}
+## Czy poszycie to skorupa z build_hull_shell.py (_use_hull_shell).
+var _hull_used: bool = false
+
+
+func _fit_r87_to_r101() -> void:
+	for nm: String in R101_FIT_MESHES:
+		var f: MeshInstance3D = _find_mesh(nm)
+		if f != null:
+			_remap_vertices(f, _xf_to_self(f), func(p: Vector3) -> Vector3: return _clamp_into_skin(p, R101_WALL_INSET))
+	for g: String in R101_PUSH_GROUPS:
+		var parts: Array[MeshInstance3D] = []
+		var worst: float = 0.0
+		var dir: Vector2 = Vector2.ZERO
+		for n: Node in model.find_children(g + "*", "MeshInstance3D", true, false):
+			var mi: MeshInstance3D = n as MeshInstance3D
+			parts.append(mi)
+			var xf: Transform3D = _xf_to_self(mi)
+			for v: Vector3 in mi.mesh.get_faces():
+				var p: Vector3 = xf * v
+				var q: Vector3 = _clamp_into_skin(p, R101_WALL_INSET)
+				if p.distance_to(q) > worst:
+					worst = p.distance_to(q)
+					dir = Vector2(q.x - p.x, q.y - p.y).normalized()
+		if worst > 0.0:
+			for mi: MeshInstance3D in parts:
+				var pb: Basis = _xf_to_self(mi.get_parent()).basis
+				mi.position += pb.inverse() * Vector3(dir.x, dir.y, 0.0) * worst
+
+
+## Kopuła nosa R101 (Nose_bubble) była prawie walcem zakończonym półkulą
+## (z boku i z góry „bańka”, górą wyżej niż rama). Rzut trzech widoków B-17F
+## (nałożony przez tools/capture_ortho.gd) ma stożek zwężający się od ramy
+## do zaokrąglonego czubka. Wierzchołki przed ramą (z < R101_NOSE_FRAME_Z)
+## przeskalowane w przekroju (długość i czubek z gniazdem karabinu bez zmian)
+## do profilu z rysunku, oś schodzi do R101_NOSE_TIP_Y (środek gniazda):
+## R101_NOSE_PROFILE[i] = połowa szerokości/wysokości przy u = i / (n-1)
+## (u = 0 rama, 1 czubek) jako ułamek przekroju ramy.
+const R101_NOSE_CONE: String = "Nose_bubble"
+const R101_NOSE_FRAME_Z: float = -5.95
+const R101_NOSE_TIP_Y: float = 0.05
+const R101_NOSE_PROFILE: PackedFloat32Array = [1.0, 1.0, 0.99, 0.98, 0.96, 0.94, 0.9, 0.85, 0.8, 0.75, 0.69,
+		0.64, 0.59, 0.53, 0.48, 0.43, 0.38, 0.33, 0.28, 0.22, 0.0]
+
+
+func _taper_nose_cone() -> void:
+	var mi: MeshInstance3D = _find_mesh(R101_NOSE_CONE)
+	if mi == null:
+		return
+	var xf: Transform3D = _xf_to_self(mi)
+	# Obrys oryginału co 2 cm: max |x|, min/max y.
+	var bins: int = 64
+	var z0: float = R101_NOSE_FRAME_Z
+	var ztip: float = z0
+	var faces: PackedVector3Array = mi.mesh.get_faces()
+	for v: Vector3 in faces:
+		ztip = minf(ztip, (xf * v).z)
+	var len0: float = z0 - ztip
+	if len0 < 0.2:
+		return
+	var hx: PackedFloat32Array = PackedFloat32Array()
+	var y0: PackedFloat32Array = PackedFloat32Array()
+	var y1: PackedFloat32Array = PackedFloat32Array()
+	hx.resize(bins + 1)
+	y0.resize(bins + 1)
+	y1.resize(bins + 1)
+	hx.fill(0.0)
+	y0.fill(INF)
+	y1.fill(-INF)
+	for v: Vector3 in faces:
+		var p: Vector3 = xf * v
+		var k: int = clampi(int(roundf((z0 - p.z) / len0 * bins)), 0, bins)
+		hx[k] = maxf(hx[k], absf(p.x))
+		y0[k] = minf(y0[k], p.y)
+		y1[k] = maxf(y1[k], p.y)
+	for k: int in range(1, bins + 1):
+		if y0[k] == INF:
+			hx[k] = hx[k - 1]
+			y0[k] = y0[k - 1]
+			y1[k] = y1[k - 1]
+	var hx_f: float = hx[0]
+	var hy_f: float = 0.5 * (y1[0] - y0[0])
+	var yc_f: float = 0.5 * (y1[0] + y0[0])
+	var fn: Callable = func(p: Vector3) -> Vector3:
+		if p.z >= z0:
+			return p
+		var u: float = clampf((z0 - p.z) / len0, 0.0, 1.0)
+		var k: int = clampi(int(roundf(u * bins)), 0, bins)
+		var f: float = _profile_at(u)
+		var yc_o: float = 0.5 * (y0[k] + y1[k])
+		var hy_o: float = maxf(0.5 * (y1[k] - y0[k]), 0.05)
+		var yc_t: float = lerpf(yc_f, R101_NOSE_TIP_Y, u)
+		return Vector3(p.x * hx_f * f / maxf(hx[k], 0.05),
+				yc_t + (p.y - yc_o) * hy_f * f / hy_o, p.z)
+	_remap_vertices(mi, xf, fn)
+	# Normalne od nowa (Fresnel szyby zależy od nich).
+	var src: ArrayMesh = mi.mesh as ArrayMesh
+	var out: ArrayMesh = ArrayMesh.new()
+	for s: int in src.get_surface_count():
+		var st: SurfaceTool = SurfaceTool.new()
+		st.create_from(src, s)
+		st.generate_normals()
+		st.commit(out)
+		out.surface_set_material(s, src.surface_get_material(s))
+	var overrides: Array[Material] = []
+	for s: int in src.get_surface_count():
+		overrides.append(mi.get_surface_override_material(s))
+	mi.mesh = out
+	for s: int in overrides.size():
+		mi.set_surface_override_material(s, overrides[s])
+
+
+static func _profile_at(u: float) -> float:
+	var n: int = R101_NOSE_PROFILE.size() - 1
+	var x: float = clampf(u, 0.0, 1.0) * n
+	var i: int = mini(int(x), n - 1)
+	return lerpf(R101_NOSE_PROFILE[i], R101_NOSE_PROFILE[i + 1], x - i)
+
+
+## Skorupa z tools/build_hull_shell.py zamiast poszycia i szyb R101 (pod
+## węzłem R101: te same materiały i układ).
+func _use_hull_shell() -> void:
+	_hull_used = true
+	for n: Node in r101.find_children("*", "MeshInstance3D", true, false):
+		if _matches(String(n.name), HULL_REPLACES):
+			n.get_parent().remove_child(n)
+			n.free()
+	var hull: Node3D = (load(HULL_PATH) as PackedScene).instantiate() as Node3D
+	for n: Node in hull.find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n as MeshInstance3D
+		var xf: Transform3D = mi.global_transform if mi.is_inside_tree() else _chain_xf(mi, hull)
+		mi.get_parent().remove_child(mi)
+		mi.transform = xf
+		r101.add_child(mi)
+	hull.free()
+
+
+static func _chain_xf(n: Node, top: Node) -> Transform3D:
+	var xf: Transform3D = Transform3D.IDENTITY
+	var cur: Node = n
+	while cur != null and cur != top:
+		if cur is Node3D:
+			xf = (cur as Node3D).transform * xf
+		cur = cur.get_parent()
+	return xf
+
+
+## Punkt `p` (układ samolotu) wciągnięty promieniowo do przekroju poszycia
+## na jego z, z odstępem `inset` od powierzchni.
+func _clamp_into_skin(p: Vector3, inset: float) -> Vector3:
+	var zk: float = snappedf(p.z, 0.05)
+	if not _sections.has(zk):
+		_sections[zk] = _skin_section_at(zk)
+	var sec: Dictionary = _sections[zk]
+	var r: PackedFloat32Array = sec["r"]
+	var c: Vector2 = Vector2(0.0, float(sec["yc"]))
+	var d: Vector2 = Vector2(p.x, p.y) - c
+	var k: int = int(floorf((d.angle() + PI) / TAU * r.size())) % r.size()
+	var lim: float = maxf(0.0, r[k] - inset)
+	if d.length() <= lim:
+		return p
+	d = d.normalized() * lim
+	return Vector3(c.x + d.x, c.y + d.y, p.z)
+
+
+## Przekształcenie węzła `n` do układu tego węzła (działa też przed
+## dodaniem do drzewa sceny).
+func _xf_to_self(n: Node) -> Transform3D:
+	var xf: Transform3D = Transform3D.IDENTITY
+	var cur: Node = n
+	while cur != null and cur != self:
+		if cur is Node3D:
+			xf = (cur as Node3D).transform * xf
+		cur = cur.get_parent()
+	return xf
+
+
+## Przekrój poszycia płaszczyzną z = `z`: promień obrysu wokół (0, yc) w
+## przedziałach kąta (co 360/`bins` stopni).
+func _skin_section_at(z: float, bins: int = 180) -> Dictionary:
+	var xf: Transform3D = _xf_to_self(skin)
+	var f: PackedVector3Array = skin.mesh.get_faces()
+	var pts: PackedVector2Array = PackedVector2Array()
+	for i: int in range(0, f.size(), 3):
+		var a: Vector3 = xf * f[i]
+		var b: Vector3 = xf * f[i + 1]
+		var c: Vector3 = xf * f[i + 2]
+		for e: Array in [[a, b], [b, c], [c, a]]:
+			var p: Vector3 = e[0]
+			var q: Vector3 = e[1]
+			if (p.z - z) * (q.z - z) <= 0.0 and absf(p.z - q.z) > 1e-6:
+				var x: Vector3 = p.lerp(q, (z - p.z) / (q.z - p.z))
+				pts.append(Vector2(x.x, x.y))
+	var y0: float = INF
+	var y1: float = -INF
+	for v: Vector2 in pts:
+		y0 = minf(y0, v.y)
+		y1 = maxf(y1, v.y)
+	var yc: float = 0.5 * (y0 + y1)
+	var r: PackedFloat32Array = PackedFloat32Array()
+	r.resize(bins)
+	r.fill(-1.0)
+	for v: Vector2 in pts:
+		var d: Vector2 = v - Vector2(0.0, yc)
+		var k: int = int(floorf((d.angle() + PI) / TAU * bins)) % bins
+		r[k] = maxf(r[k], d.length())
+	# Puste przedziały (okna, rzadkie krawędzie): z sąsiadów.
+	for k: int in bins:
+		if r[k] < 0.0:
+			for d: int in range(1, bins / 2):
+				var m: float = maxf(r[(k + d) % bins], r[(k - d + bins) % bins])
+				if m >= 0.0:
+					r[k] = m
+					break
+	return {"yc": yc, "r": r}
+
+
+## Siatka z wierzchołkami przekształconymi przez `fn` (układ tego węzła;
+## `xf`: siatka -> ten węzeł); materiały i nadpisania zostają.
+func _remap_vertices(mi: MeshInstance3D, xf: Transform3D, fn: Callable) -> void:
+	var src: Mesh = mi.mesh
+	var out: ArrayMesh = ArrayMesh.new()
+	var inv: Transform3D = xf.affine_inverse()
+	for s: int in src.get_surface_count():
+		var arr: Array = src.surface_get_arrays(s)
+		var v: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		for i: int in v.size():
+			v[i] = inv * (fn.call(xf * v[i]) as Vector3)
+		arr[Mesh.ARRAY_VERTEX] = v
+		out.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, arr)
+		out.surface_set_material(s, src.surface_get_material(s))
+	var overrides: Array[Material] = []
+	for s: int in src.get_surface_count():
+		overrides.append(mi.get_surface_override_material(s))
+	mi.mesh = out
+	for s: int in overrides.size():
+		mi.set_surface_override_material(s, overrides[s])
 
 
 static func _matches(nm: String, prefixes: PackedStringArray) -> bool:
@@ -162,6 +488,29 @@ func add_details(path: String = DETAILS_PATH) -> void:
 		var mi: MeshInstance3D = n as MeshInstance3D
 		mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 		_interior_meshes.append(mi)
+		if r101 != null and skin != null:
+			_fit_nose_partition(mi)
+
+
+## Przegroda nosa ze szczegółów (build_interior_details.py, z = -3.965,
+## schodki z pasków pod stary obrys) przycięta do przekroju poszycia R101:
+## wystawała schodkami nad nos przed wiatrochronem.
+const NOSE_PARTITION_Z: Vector2 = Vector2(-3.985, -3.945)
+
+
+func _fit_nose_partition(mi: MeshInstance3D) -> void:
+	var xf: Transform3D = _xf_to_self(mi)
+	var bb: AABB = xf * mi.get_aabb()
+	if bb.position.z > NOSE_PARTITION_Z.y or bb.end.z < NOSE_PARTITION_Z.x:
+		return
+	_remap_vertices(mi, xf, func(p: Vector3) -> Vector3:
+		if p.z < NOSE_PARTITION_Z.x or p.z > NOSE_PARTITION_Z.y:
+			return p
+		# Skorupa (build_hull_shell.py): nad przegrodą jest już pochylony
+		# wiatrochron, paski stałyby schodkami za szybą: zwinięte w punkt.
+		if _hull_used and p.y > 0.54:
+			return Vector3(0.0, 0.55, NOSE_PARTITION_Z.x)
+		return _clamp_into_skin(p, 0.01))
 
 
 ## Karabiny-rekwizyty wieżyczek (węzły `prop_nodes` z częściami
@@ -443,6 +792,29 @@ static func _tame_materials(mi: MeshInstance3D, cache: Dictionary) -> void:
 			mi.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 
 
+## Materiały R101: jak _tame_materials, ale strony jak u autora (wewnętrzne
+## poszycie kabiny i nosa jest jednostronne: dwustronne wychodziło schodkami
+## przez poszycie przed wiatrochronem), a szyby z shaderem pleksi.
+static func _r101_materials(mi: MeshInstance3D, cache: Dictionary) -> void:
+	_tame_materials(mi, cache)
+	for s: int in mi.mesh.get_surface_count():
+		var src: StandardMaterial3D = mi.mesh.surface_get_material(s) as StandardMaterial3D
+		if src == null:
+			continue
+		var key: String = "r101:%d" % src.get_instance_id()
+		if not cache.has(key):
+			if src.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+				var sm: ShaderMaterial = ShaderMaterial.new()
+				sm.shader = PLEXI_SHADER
+				sm.set_shader_parameter("tint", Color(src.albedo_color.r, src.albedo_color.g, src.albedo_color.b, 1.0))
+				cache[key] = sm
+			else:
+				var m: StandardMaterial3D = (cache[src] as StandardMaterial3D).duplicate() as StandardMaterial3D
+				m.cull_mode = src.cull_mode
+				cache[key] = m
+		mi.set_surface_override_material(s, cache[key])
+
+
 # --- przejścia i włazy (R75 ich nie ma albo ma zamknięte inaczej) ----------
 
 ## Pokład pilotów z otworem między fotelami do tunelu nosa (B-17F: wejście do
@@ -452,6 +824,8 @@ static func _tame_materials(mi: MeshInstance3D, cache: Dictionary) -> void:
 const TUNNEL_FLOOR_Y: float = -1.05
 ## Spód szybu (ścianki od pokładu w dół do stropu tunelu).
 const TUNNEL_TOP_Y: float = -1.01
+var _deck_top: float = NAN
+var _deck_mat: Material = null
 
 
 func cut_flight_deck(hole: Vector3) -> void:
@@ -465,6 +839,8 @@ func cut_flight_deck(hole: Vector3) -> void:
 	_drop_mesh(deck)
 	var y1: float = bb.end.y
 	var y0: float = maxf(bb.position.y, y1 - 0.03)
+	_deck_top = y1
+	_deck_mat = mat
 	var hx: float = hole.x
 	var plates: Array = [
 		[-1.08, -0.34, -3.83, -3.55], [0.34, 1.08, -3.83, -3.55], [-1.08, 1.08, -3.55, hole.y],
@@ -492,6 +868,101 @@ func cut_flight_deck(hole: Vector3) -> void:
 	for k: int in rungs:
 		var y: float = TUNNEL_FLOOR_Y + rail_h * float(k + 1) / float(rungs + 1)
 		_add_box("LadderRung", Vector3(0.0, y, lz0), Vector3(0.36, 0.022, 0.03), steel)
+
+
+## Pokład pilotów w górę o `dy` (Cockpit.SHIFT.y; skorupa: dolna krawędź
+## wiatrochronu na ok. 1.3 m według planu 1:72). Wierzchołki wnętrza
+## kadłuba w kabinie przesunięte w górę: pełne od grodzi nosa do końca
+## pokładu (LIFT_Z.y..z), przed grodzią tylko osłona tablicy (nad
+## LIFT_GLARE_Y), za pokładem malejąco do zejścia do komory bomb (LIFT_Z.w).
+## W pionie pełne od stropu tunelu (LIFT_Y.y) do LIFT_Y.z: ścianki tunelu
+## pod pokładem się wydłużają, sufit i wręgi przy poszyciu zostają (punkt
+## nie wychodzi poza skorupę, _lift_point). Fotele i osłona tablicy R97
+## przesunięte w całości (R97_COCKPIT_PARTS), wieżyczki, karabiny i załoga
+## mają własne położenia. Za pokładem rampa do komory bomb (jak kolizja
+## flight_deck_ramp w interior.tres).
+const LIFT_Z: Vector4 = Vector4(-4.12, -3.97, -1.99, -1.05)
+const LIFT_Y: Vector4 = Vector4(-0.95, -0.32, 1.15, 1.70)
+const LIFT_GLARE_Y: float = 0.45
+const LIFT_INSET: float = 0.025
+## Koniec rampy za pokładem: (z, y góry) podestu przed komorą bomb.
+const RAMP_END: Vector2 = Vector2(-1.05, -0.555)
+
+
+func lift_cockpit(dy: float) -> int:
+	if not _hull_used or is_zero_approx(dy) or skin == null:
+		return 0
+	var count: int = 0
+	for n: Node in find_children("*", "MeshInstance3D", true, false):
+		var mi: MeshInstance3D = n as MeshInstance3D
+		if mi == skin or mi.mesh == null or String(mi.name) == "Hull_Glass" or _lift_skipped(mi):
+			continue
+		if r101 != null and r101.is_ancestor_of(mi) and _matches(String(mi.name), R97_COCKPIT_PARTS):
+			continue
+		var xf: Transform3D = _xf_to_self(mi)
+		var bb: AABB = xf * mi.get_aabb()
+		if bb.end.z < LIFT_Z.x or bb.position.z > LIFT_Z.w or bb.end.y < LIFT_Y.x or bb.position.y > LIFT_Y.w:
+			continue
+		_remap_vertices(mi, xf, _lift_point.bind(dy))
+		count += 1
+	if not is_nan(_deck_top):
+		# Rampa od tylnej krawędzi pokładu w dół do podestu przed komorą.
+		var a: Vector3 = Vector3(0.0, _deck_top + dy, LIFT_Z.z)
+		var b: Vector3 = Vector3(0.0, RAMP_END.y, RAMP_END.x)
+		var d: Vector3 = b - a
+		var ramp: MeshInstance3D = _add_box("FlightDeckRamp", 0.5 * (a + b) + Vector3(0.0, -0.015, 0.0),
+				Vector3(1.6, 0.03, d.length()), _deck_mat)
+		ramp.rotation.x = atan2(-d.y, d.z)
+	return count
+
+
+func _lift_skipped(mi: Node) -> bool:
+	var cur: Node = mi.get_parent()
+	while cur != null and cur != self:
+		if cur is PoweredTurret or cur is FlexibleGun or cur is CrewFigures:
+			return true
+		cur = cur.get_parent()
+	return false
+
+
+static func lift_factor(p: Vector3) -> float:
+	var fz: float = 0.0
+	if p.z >= LIFT_Z.y and p.z <= LIFT_Z.z:
+		fz = 1.0
+	elif p.z >= LIFT_Z.x and p.z < LIFT_Z.y:
+		fz = 1.0 if p.y > LIFT_GLARE_Y else 0.0
+	elif p.z > LIFT_Z.z and p.z < LIFT_Z.w:
+		fz = 1.0 - (p.z - LIFT_Z.z) / (LIFT_Z.w - LIFT_Z.z)
+	if fz <= 0.0:
+		return 0.0
+	var fy: float = 1.0
+	if p.y < LIFT_Y.y:
+		fy = smoothstep(LIFT_Y.x, LIFT_Y.y, p.y)
+	elif p.y > LIFT_Y.z:
+		fy = 1.0 - smoothstep(LIFT_Y.z, LIFT_Y.w, p.y)
+	return fz * fy
+
+
+func _lift_point(p: Vector3, dy: float) -> Vector3:
+	var h: float = dy * lift_factor(p)
+	if h <= 0.0:
+		return p
+	if _inside_skin(p + Vector3(0.0, h, 0.0)):
+		return p + Vector3(0.0, h, 0.0)
+	if not _inside_skin(p):
+		return p
+	var lo: float = 0.0
+	for i: int in 6:
+		var mid: float = 0.5 * (lo + h)
+		if _inside_skin(p + Vector3(0.0, mid, 0.0)):
+			lo = mid
+		else:
+			h = mid
+	return p + Vector3(0.0, lo, 0.0)
+
+
+func _inside_skin(p: Vector3) -> bool:
+	return _clamp_into_skin(p, LIFT_INSET).is_equal_approx(p)
 
 
 ## Właz wejściowy pod tunelem (R42/R45: otwarty, z klapą w dół) zamknięty

@@ -47,6 +47,20 @@ var r94: CockpitR94 = null
 ## HIST-TODO: wymiary wolantu i skoki sterów wg instrukcji B-17F.
 const YOKE_X: Array[float] = [-0.45, 0.45]
 const YOKE_BASE: Vector3 = Vector3(0.0, CockpitCabin.DECK_Y, -5.25)
+## Cały kokpit (tablica, pulpit, wolanty, pedały, panele, przyrządy)
+## przesunięty do przodu pod wiatrochron skorupy (tools/build_hull_shell.py:
+## dolna krawędź szyby przy z -4.06, osłona tablicy kończyła się 0.37 m za
+## nią). Dane (cockpit.tres) zostają w starym układzie; stanowiska pilotów,
+## kolizje kabiny (interior.tres) i fotele R97 (FuselageModel) przesunięte
+## o to samo. W górę o 0.30 m: dolna krawędź wiatrochronu według planu 1:72
+## i rysunku Boeinga leży na ok. 1.3 m (skorupa), pokład pilotów, fotele,
+## tablica i stery razem z nią (FuselageModel.lift_cockpit). Przyrządy
+## nawigatora z danych kokpitu (w nosie, przed NOSE_DATA_Z) zostają na miejscu.
+const SHIFT: Vector3 = Vector3(0.0, 0.30, -0.30)
+const NOSE_DATA_Z: float = -3.95
+## Fotele pilotów (R97) i stanowiska pilot/copilot w interior.tres wyżej
+## od pokładu o tyle: oczy ok. 15 cm nad osłoną tablicy.
+const SEAT_LIFT: float = 0.15
 const YOKE_HEIGHT: float = 0.80
 const PEDAL_Z: float = -5.30
 const COLUMN_TRAVEL_RAD: float = 0.17
@@ -57,6 +71,7 @@ const PEDAL_TRAVEL_M: float = 0.07
 func build(p_data: CockpitData, interior: InteriorData = null) -> void:
 	data = p_data
 	name = "Cockpit"
+	position = SHIFT
 	var in_fuselage_model: bool = interior != null and interior.fuselage_model_path != "" \
 			and data.model_path != "" and ResourceLoader.exists(data.model_path)
 	if in_fuselage_model:
@@ -101,6 +116,31 @@ func build(p_data: CockpitData, interior: InteriorData = null) -> void:
 		_needles.append(_build_instrument(inst))
 	for c: CockpitControlData in data.controls:
 		_control_nodes.append(_build_control(c))
+	_keep_under_roof()
+
+
+## Części kokpitu przy dachu kabiny (panel sufitowy R96) nie idą w górę z
+## SHIFT.y: dach skorupy został na miejscu.
+const ROOF_PARTS: PackedStringArray = ["Pulpit_nad_pilotami"]
+const ROOF_DATA_Y: float = 1.4
+## Panel sufitowy dosunięty do dachu (między okna dachowe, jak na zdjęciach).
+const ROOF_RAISE: float = 0.05
+
+
+func _keep_under_roof() -> void:
+	for nm: String in ROOF_PARTS:
+		var n: Node3D = find_child(nm, true, false) as Node3D
+		if n == null:
+			continue
+		var up: Transform3D = Transform3D.IDENTITY
+		var cur: Node = n.get_parent()
+		while cur != null and cur != self:
+			if cur is Node3D:
+				up = (cur as Node3D).transform * up
+			cur = cur.get_parent()
+		var own: Transform3D = up * n.transform
+		own.origin.y += ROOF_RAISE - SHIFT.y
+		n.transform = up.affine_inverse() * own
 
 
 ## Dane kokpitu pod tablicę R94 (na kopii z _lifted_data): tarcze lica tablicy
@@ -392,19 +432,26 @@ const PICK_CONE: float = 0.012
 
 
 func pick(origin: Vector3, dir: Vector3, max_distance: float = PICK_REACH_M) -> int:
+	# Promień w układzie kokpitu (węzeł przesunięty o SHIFT).
+	origin = transform.affine_inverse() * origin
+	dir = transform.basis.inverse() * dir
+	# Z trafionych (sfera uchwytu + stożek) ten najbliżej osi celownika
+	# (kąt), nie najbliższy oku: z wysokiego fotela sfery sąsiadów na
+	# panelach bocznych leżą na linii wzroku przed celem.
 	var best: int = -1
-	var best_t: float = max_distance
+	var best_a: float = INF
 	for i: int in data.controls.size():
 		var c: CockpitControlData = data.controls[i]
 		# Aktualne położenie uchwytu (dźwignie przesuwają się z wartością).
 		var pos: Vector3 = _control_nodes[i].position if i < _control_nodes.size() else c.position
 		var to: Vector3 = pos - origin
 		var t: float = to.dot(dir)
-		if t <= 0.0 or t > best_t:
+		if t <= 0.0 or t > max_distance:
 			continue
-		if (to - dir * t).length() <= c.pick_radius_m + PICK_CONE * t:
+		var off: float = (to - dir * t).length()
+		if off <= c.pick_radius_m + PICK_CONE * t and off / t < best_a:
 			best = i
-			best_t = t
+			best_a = off / t
 	return best
 
 
@@ -420,6 +467,11 @@ func _build_instrument(inst: InstrumentData) -> Array:
 	var root: Node3D = Node3D.new()
 	root.name = String(inst.name)
 	root.transform = Transform3D(dial_basis(inst.facing), inst.position)
+	if inst.position.z < NOSE_DATA_Z:
+		root.position -= SHIFT
+	elif inst.position.y > ROOF_DATA_Y:
+		# Na panelu sufitowym (_keep_under_roof).
+		root.position.y += ROOF_RAISE - SHIFT.y
 	add_child(root)
 	var r: float = inst.radius_m
 	if inst.style == InstrumentData.Style.LAMP:
