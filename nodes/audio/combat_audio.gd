@@ -3,6 +3,7 @@
 ##    i pogłosem, z zewnątrz suchy trzask podmuchu; .30 w radiu jaśniejszy,
 ##  - łuski na podłodze, napęd wieżyczek (wycie zależne od prędkości),
 ##  - taśma amunicyjna grzechocze w rynnach, pusty zamek klika,
+##  - przeładowanie (rękojeść napinania) przy pierwszym zajęciu broni,
 ##  - trafienia w poszycie (AircraftFx.sound_event &"hit") wg siły: odłamek
 ##    odbity od blachy, przebicie z rozdarciem, pocisk 20 mm; czasem rykoszet
 ##    albo trzask przelatującego obok pocisku; trafienia w skrzydło słychać
@@ -22,7 +23,9 @@ var owner_audio: AircraftAudio
 ## Kadłub ma ~1,2 m promienia: trafienie dalej od osi to skrzydło/usterzenie.
 const FUSELAGE_HALF_WIDTH_M: float = 1.4
 
-## Strzały z paczki GPT 3: klucz przestrzeni -> prefiks wariantów.
+## Strzały .50 (assets/audio/m2, tools/slice_m2_pack.py): przy własnej broni
+## i z zewnątrz z bliska nagranie M2HB (CC0), przez kadłub i z daleka paczka
+## GPT. Klucz przestrzeni -> prefiks wariantów.
 const GUN_EXT: Dictionary = {
 	"m2_int": "ext_m2_cab_near", "m2_int_far": "ext_m2_cab_far",
 	"m2_ext": "ext_m2_ext_near", "m2_far": "ext_m2_ext_far",
@@ -45,6 +48,9 @@ var _loops: Dictionary = {}
 var _space: int = -1
 var _rng: RandomNumberGenerator = RandomNumberGenerator.new()
 var _streams: Dictionary = {}
+## Broń, przy której siedzi gracz, i bronie już przeładowane.
+var _manned: CrewWeapon = null
+var _charged: Dictionary = {}
 
 
 func setup(p_aircraft: AircraftNode, p_owner: AircraftAudio) -> void:
@@ -55,7 +61,9 @@ func setup(p_aircraft: AircraftNode, p_owner: AircraftAudio) -> void:
 	for prefix: String in ["m2_int", "m2_ext", "m2_far", "m1919_int"]:
 		_streams[prefix] = AudioBank.randomizer(prefix, 1.04, 1.2)
 	_streams["m2_int_far"] = _streams["m2_int"]
-	_streams["brass"] = AudioBank.randomizer(AudioBank.pick("brass_metal", "brass"), 1.1, 4.0)
+	_streams["brass"] = AudioBank.randomizer(AudioBank.pick("brass_m2", AudioBank.pick("brass_metal", "brass")), 1.1, 4.0)
+	if AudioManifest.SOUNDS.has(&"ext_m2_charge_0"):
+		_streams["charge"] = AudioBank.randomizer("ext_m2_charge", 1.03, 1.0)
 	# Paczka GPT 3 (gpt_r83): pojedyncze strzały pocięte z serii .50
 	# (tools/slice_bursts.py) w czterech perspektywach i ogony serii.
 	_ext_guns = AudioManifest.SOUNDS.has(&"ext_m2_cab_near_0")
@@ -125,7 +133,37 @@ func update(dt: float) -> void:
 		_update_turret(t, dt)
 	for e: Array in _guns:
 		_update_feed(e)
+	_update_charge()
 	_update_loops()
+
+
+## Gracz siada przy broni pierwszy raz: przeładowanie rękojeścią napinania
+## (w B-17 strzelcy przeładowywali na stanowisku przed strzelaniem próbnym).
+func _update_charge() -> void:
+	var cm: CrewMember = owner_audio.foley.player_crew() if owner_audio.foley != null else null
+	var w: CrewWeapon = aircraft.manned_gun(cm) if cm != null else null
+	if w == _manned:
+		return
+	_manned = w
+	if w == null or _charged.has(w) or not _streams.has("charge"):
+		return
+	_charged[w] = true
+	if not owner_audio.inside:
+		return
+	var at: Vector3 = aircraft.to_local((_guns[_gun_index(w)][1] as Node3D).global_position)
+	_play_at(_next_hit(), _streams["charge"] as AudioStream, at, -1.0 if not w.caliber_30 else -4.0)
+
+
+func _gun_index(w: CrewWeapon) -> int:
+	for i: int in _guns.size():
+		if _guns[i][0] == w:
+			return i
+	return 0
+
+
+## Czy broń `w` została już przeładowana (testy).
+func charged(w: CrewWeapon) -> bool:
+	return _charged.has(w)
 
 
 ## Taśma w rynnach podczas ognia; spust na pustej taśmie = suchy szczęk.

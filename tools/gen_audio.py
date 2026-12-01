@@ -1247,14 +1247,16 @@ def external_entries() -> dict:
     # Paczka 3 (gpt_r83): strzały pocięte z serii przez tools/slice_bursts.py,
     # gotowe nazwy "<id>_<N>.ogg" -> "ext_<id>_<N>".
     import subprocess
-    r83 = os.path.join(OUT, "gpt_r83")
-    if os.path.isdir(r83):
-        for fn in sorted(os.listdir(r83)):
+    # Tak samo assets/audio/m2 (tools/slice_m2_pack.py: nagranie CC0 + paczka GPT).
+    for sliced in (os.path.join(OUT, "gpt_r83"), os.path.join(OUT, "m2")):
+        if not os.path.isdir(sliced):
+            continue
+        for fn in sorted(os.listdir(sliced)):
             if not fn.endswith(".ogg"):
                 continue
-            path = os.path.join(r83, fn)
+            path = os.path.join(sliced, fn)
             dur = subprocess.run(["ffprobe", "-v", "error", "-show_entries", "format=duration", "-of", "csv=p=0", path],
-                                 capture_output=True, text=True, check=True).stdout.strip()
+                                     capture_output=True, text=True, check=True).stdout.strip()
             rel = os.path.relpath(path, ROOT).replace(os.sep, "/")
             out["ext_" + fn[:-4]] = {"path": "res://" + rel, "loop": False, "length": round(float(dur), 4)}
     return out
@@ -1268,6 +1270,8 @@ def write_manifest() -> None:
     if os.path.exists(cache):
         with open(cache) as f:
             old = json.load(f)
+    # Wpisy plików, których już nie ma (np. zastąpione strzały), wypadają.
+    old = {k: e for k, e in old.items() if os.path.exists(os.path.join(ROOT, e["path"][len("res://"):]))}
     old.update(_written)
     old.update(external_entries())
     with open(cache, "w") as f:

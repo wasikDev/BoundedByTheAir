@@ -363,6 +363,16 @@ func test_pack_gun_shots_by_perspective_and_burst_tail() -> void:
 	assert_bool(tail.playing).is_true()
 
 
+func test_new_m2_pack_and_charging_handle() -> void:
+	var c: CombatAudio = _aircraft.audio.combat
+	assert_str(AudioManifest.SOUNDS[&"ext_m2_cab_near_0"]["path"]).contains("/m2/")
+	assert_int(AudioBank.variant_ids("ext_brass_m2").size()).is_greater(1)
+	assert_bool(c._streams.has("charge")).is_true()
+	# Przeładowanie raz na broń: nikt nie siedzi przy broni -> nic.
+	c._update_charge()
+	assert_bool(c.charged(_aircraft.guns[0])).is_false()
+
+
 func test_fighter_gunfire_delayed_by_distance() -> void:
 	var wa: WorldAudio = _aircraft.audio.world
 	wa.gunfire(_aircraft.global_position + Vector3(0.0, 0.0, 150.0), &"mg151")
