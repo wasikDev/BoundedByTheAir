@@ -45,7 +45,29 @@ const DEFAULT_OFFSET: Vector3 = Vector3(-0.32, 0.12, 0.35)
 ## (wejściu), skąd ustawia się regulator przed zejściem do kuli.
 const ACCESS_STATIONS: PackedStringArray = ["ball_turret"]
 
-enum Act { AUTOMIX, EMERGENCY, SUIT }
+enum Act { AUTOMIX, EMERGENCY, SUIT, SWITCH }
+
+## Tablica „ELECTRICAL EQUIPMENT” nawigatora: nadruk na płycie nosa R35
+## w kadłubie (tekstura 1536 × 1080 px), przełączniki w miejscach
+## narysowanych gniazd. [klucz SystemControls, opis, x px, y px].
+## Działanie (AircraftNode._update_nav_lights, FlightInstruments): POWER
+## zasila całą tablicę, CABIN lampa kabiny nosa, PANEL podświetlenie tablicy
+## (DIM przyciemnia), LIGHT lampka stołu, RADIO powtarzacz radiokompasu.
+## AUX, FAN i SPARE nie mają w modelu odbiorników (gniazdo pomocnicze,
+## wentylator szyb, zapas). HIST-TODO: rzeczywisty układ tablicy nawigatora.
+const NAV_PANEL_MESH: String = "R35_Nose_23_Side_Panel_-1__panel_left"
+const NAV_PANEL_TEX: Vector2 = Vector2(1536.0, 1080.0)
+const NAV_SWITCHES: Array = [
+	["nav/cabin", "CABIN: lampa kabiny nosa", 875, 270], ["nav/panel", "PANEL: podświetlenie tablicy", 1121, 270],
+	["nav/light", "LIGHT: lampka stołu", 1351, 270], ["nav/radio", "RADIO: radiokompas nawigatora", 875, 464],
+	["nav/aux", "AUX: gniazdo pomocnicze (bez odbiornika)", 1121, 464], ["nav/fan", "FAN: wentylator szyb (bez modelu)", 1351, 464],
+	["nav/dim", "DIM: przyciemnienie tablicy", 875, 658], ["nav/power", "POWER: zasilanie tablicy", 1121, 658],
+	["nav/spare", "SPARE: zapasowy", 1351, 658],
+]
+## Domyślne położenia (jak control_defaults w systems.tres).
+const NAV_DEFAULTS: Dictionary = {
+	"nav/power": true, "nav/cabin": true, "nav/panel": true, "nav/light": true, "nav/radio": true,
+}
 
 var controls_ref: SystemControls
 ## Elementy: {act, station, key, title, pos, node}
@@ -119,10 +141,93 @@ func _add_lever(box: Node3D, act: Act, station: String, key: String, title: Stri
 	var m: StandardMaterial3D = _mat(col, 0.2, 0.5)
 	m.emission = Color(0.9, 0.8, 0.3)
 	_box(pivot, Vector3(0.0, 0.012, 0.008), Vector3(0.012, 0.03, 0.012), m)
-	_label(box, short, local + Vector3(0.0, -0.03, 0.002), 0.008, Color(0.95, 0.93, 0.85))
+	if short != "":
+		_label(box, short, local + Vector3(0.0, -0.03, 0.002), 0.008, Color(0.95, 0.93, 0.85))
 	controls.append({act = act, station = station, key = StringName(key), title = title, node = pivot})
 	_levers.append(pivot)
 	_mats.append(m)
+
+
+## Przełączniki tablicy ELECTRICAL EQUIPMENT nawigatora na płycie `mi`
+## (siatka z nadrukiem, NAV_PANEL_MESH) w miejscach gniazd z tekstury.
+## Zwraca liczbę dodanych przełączników (0, gdy płyty nie ma).
+func add_nav_electrical(mi: MeshInstance3D) -> int:
+	if mi == null or mi.mesh == null:
+		return 0
+	var xf: Transform3D = _xf_to(mi, get_parent())
+	var pts: Array = []
+	for sw: Array in NAV_SWITCHES:
+		var hit: Array = uv_point(mi.mesh, Vector2(float(sw[2]), float(sw[3])) / NAV_PANEL_TEX)
+		if hit.is_empty():
+			return 0
+		pts.append([xf * (hit[0] as Vector3), (xf.basis * (hit[1] as Vector3)).normalized()])
+	# Lico (+z) wzdłuż normalnej płyty, oś y w górę po płycie.
+	var n: Vector3 = pts[0][1]
+	var p0: Vector3 = pts[0][0]
+	# Lico do wnętrza (ku osi kadłuba), niezależnie od kolejności wierzchołków.
+	if n.dot(Vector3(-p0.x, 0.0, 0.0)) < 0.0:
+		n = -n
+	var up: Vector3 = (Vector3.UP - n * Vector3.UP.dot(n)).normalized()
+	var box: Node3D = Node3D.new()
+	box.name = "Panel_nav_electrical"
+	add_child(box)
+	box.transform = Transform3D(Basis(up.cross(n), up, n), pts[0][0])
+	var inv: Transform3D = box.transform.affine_inverse()
+	for i: int in NAV_SWITCHES.size():
+		var sw: Array = NAV_SWITCHES[i]
+		_add_lever(box, Act.SWITCH, "navigator", String(sw[0]), String(sw[1]), inv * (pts[i][0] as Vector3) + Vector3(0.0, 0.0, 0.002),
+				Color(0.12, 0.12, 0.11), "")
+	return NAV_SWITCHES.size()
+
+
+## Punkt siatki o współrzędnych tekstury `uv`: [położenie, normalna] w układzie
+## siatki; z kilku trójkątów (lico i krawędzie) ten o największym polu.
+static func uv_point(mesh: Mesh, uv: Vector2) -> Array:
+	var best: Array = []
+	var best_area: float = 0.0
+	for si: int in mesh.get_surface_count():
+		var arr: Array = mesh.surface_get_arrays(si)
+		var vs: PackedVector3Array = arr[Mesh.ARRAY_VERTEX]
+		var uvs: PackedVector2Array = arr[Mesh.ARRAY_TEX_UV] if arr[Mesh.ARRAY_TEX_UV] != null else PackedVector2Array()
+		if uvs.is_empty():
+			continue
+		var idx: PackedInt32Array = arr[Mesh.ARRAY_INDEX] if arr[Mesh.ARRAY_INDEX] != null else PackedInt32Array()
+		var n_tri: int = (idx.size() if not idx.is_empty() else vs.size()) / 3
+		for t: int in n_tri:
+			var i0: int = idx[3 * t] if not idx.is_empty() else 3 * t
+			var i1: int = idx[3 * t + 1] if not idx.is_empty() else 3 * t + 1
+			var i2: int = idx[3 * t + 2] if not idx.is_empty() else 3 * t + 2
+			var bc: Vector3 = Geometry3D.get_triangle_barycentric_coords(
+					Vector3(uv.x, uv.y, 0.0), Vector3(uvs[i0].x, uvs[i0].y, 0.0),
+					Vector3(uvs[i1].x, uvs[i1].y, 0.0), Vector3(uvs[i2].x, uvs[i2].y, 0.0))
+			if bc.x < -1e-4 or bc.y < -1e-4 or bc.z < -1e-4 or is_nan(bc.x):
+				continue
+			var nrm: Vector3 = (vs[i1] - vs[i0]).cross(vs[i2] - vs[i0])
+			if nrm.length() <= best_area:
+				continue
+			best_area = nrm.length()
+			best = [vs[i0] * bc.x + vs[i1] * bc.y + vs[i2] * bc.z, nrm.normalized()]
+	return best
+
+
+## Transformacja z węzła `n` do przodka `to` (działa też poza drzewem).
+static func _xf_to(n: Node3D, to: Node) -> Transform3D:
+	var xf: Transform3D = n.transform
+	var cur: Node = n.get_parent()
+	while cur != null and cur != to:
+		if cur is Node3D:
+			xf = (cur as Node3D).transform * xf
+		cur = cur.get_parent()
+	if cur == to:
+		return xf
+	# `to` nie jest przodkiem (np. kadłub obok wnętrza): przez wspólny korzeń.
+	var up: Transform3D = (to as Node3D).transform if to is Node3D else Transform3D.IDENTITY
+	cur = to.get_parent()
+	while cur != null:
+		if cur is Node3D:
+			up = (cur as Node3D).transform * up
+		cur = cur.get_parent()
+	return up.affine_inverse() * xf
 
 
 ## Położenie uchwytu elementu w układzie rodzica (wnętrza).
@@ -148,7 +253,7 @@ func pick(origin: Vector3, dir: Vector3) -> int:
 
 func value(i: int) -> bool:
 	var c: Dictionary = controls[i]
-	var default_on: bool = c.act == Act.AUTOMIX
+	var default_on: bool = c.act == Act.AUTOMIX or (c.act == Act.SWITCH and NAV_DEFAULTS.has(String(c.key)))
 	return controls_ref.is_on(c.key, default_on) if controls_ref != null else default_on
 
 

@@ -41,6 +41,20 @@ func _initialize() -> void:
 			_stand(Vector3(0.0, 0.0, -4.7), -0.78, PI, -0.15, 1.1)],
 		["ib5_opening_crouch", func() -> void:
 			_stand(Vector3(0.0, 0.0, -4.5), -0.78, PI, 0.0, 0.8)],
+		["ic1_radio_ceiling", func() -> void:
+			_sit(&"pilot", 0.0, 0.0)
+			_look_at_ceiling_radio()],
+		["ic2_radio_ceiling_copilot", func() -> void:
+			_sit(&"copilot", 0.0, 0.0)
+			_look_at_ceiling_radio()],
+		["in1_nav_electrical", func() -> void:
+			var box: Node3D = _scene.find_child("Panel_nav_electrical", true, false) as Node3D
+			var at: Vector3 = box.position if box != null else Vector3(-0.8, -0.2, -5.0)
+			_stand(Vector3(at.x + 0.75, 0.0, at.z), -0.78, 0.0, 0.0)
+			var c: CrewMember = _crew()
+			var d: Vector3 = (at - (c.position + Vector3(0.0, c.eye_height(), 0.0))).normalized()
+			c.look_yaw = atan2(-d.x, -d.z)
+			c.look_pitch = asin(d.y)],
 		["i9_cockpit_from_engineer", func() -> void:
 			_stand(Vector3(0.0, 0.0, -1.7), -0.6, 0.0, -0.15)],
 	]
@@ -80,6 +94,18 @@ func _initialize() -> void:
 			cb.call()
 			_debug_hide()])
 		frame += 20
+
+
+## Patrz na pulpit radiowy pod sufitem kokpitu (gałka CONTROL radiokompasu).
+func _look_at_ceiling_radio() -> void:
+	var ck: Cockpit = (_scene.get("aircraft") as AircraftNode).cockpit
+	for c: CockpitControlData in ck.data.controls:
+		if c.name == &"cmd_cw":
+			var at: Vector3 = ck.transform * c.position
+			var cm: CrewMember = _crew()
+			var d: Vector3 = (at - (cm.position + Vector3(0.0, cm.eye_height(), 0.0))).normalized()
+			cm.look_yaw = atan2(-d.x, -d.z)
+			cm.look_pitch = asin(d.y)
 
 
 func _debug_hide() -> void:

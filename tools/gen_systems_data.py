@@ -697,6 +697,14 @@ def main():
         # Przełącznik grupy odladzaczy (rozdzielacz pomija wyłączone grupy).
         defaults["deice/group_" + g] = 1.0
     defaults.update({"radio/command_tx": 0.0, "radio/iff": 0.0, "radio/compass": 1.0, "radio/interphone": 1.0})
+    # Pulpit radiowy pilotów (sufit kokpitu R96, PilotRadio.DEFAULTS) i tablica
+    # ELECTRICAL EQUIPMENT nawigatora (StationPanels.NAV_SWITCHES).
+    defaults.update({"radio/adf_mode": 1.0, "radio/adf_band": 1.0, "radio/adf_audio": 0.5, "radio/cmd_rx": 1.0,
+                     "radio/cmd_cw": 0.0, "radio/cmd_mcw": 1.0, "radio/cmd_tel": 1.0, "radio/cmd_volume": 0.6,
+                     "radio/cmd_tune_1": 0.3889, "radio/cmd_tune_2": 0.5317, "radio/cmd_tune_3": 0.1419})
+    for k, v in (("power", 1), ("cabin", 1), ("panel", 1), ("light", 1), ("radio", 1), ("aux", 0), ("fan", 0),
+                 ("dim", 0), ("spare", 0)):
+        defaults["nav/" + k] = float(v)
     for st in ("bombardier", "navigator", "engineer", "radio", "ball", "waist_L", "waist_R", "tail"):
         defaults["suit/" + st] = 0.0
     for n in range(1, 5):

@@ -228,6 +228,12 @@ func _expected(binding: String) -> PackedStringArray:
 		return ["l:suit_" + last]
 	if binding == "radio/command":
 		return ["l:command_radio"]
+	# Pulpit radiowy pilotów (PilotRadio): sygnał radiokompasu, tarcze
+	# odbiorników i poziomy w słuchawkach pilotów.
+	if binding.begins_with("radio/cmd_tune_"):
+		return ["i:cmd_tune_" + last.right(1)]
+	if binding.begins_with("radio/adf_") or binding.begins_with("radio/cmd_"):
+		return ["i:adf_signal", "i:pilot_rx_tone", "i:pilot_rx_voice", "i:pilot_rx_noise", "i:pilot_rx_tone_hz"]
 	if binding.begins_with("oil/dilute_"):
 		return ["dil%d" % tail_n]
 	if binding.begins_with("turbo/intercooler_"):

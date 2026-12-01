@@ -259,6 +259,15 @@ func rx_offset_kc() -> float:
 	return rx_frequency_kc() - float(RX_STATIONS[i][1]) if i >= 0 else 0.0
 
 
+## Sygnał stacji `i` na wejściu odbiornika nastrojonego na `f_kc` (krzywa
+## rezonansowa o szerokości RX_BANDWIDTH_*), bez anteny i włączników.
+static func station_signal(f_kc: float, i: int) -> float:
+	var st: Array = RX_STATIONS[i]
+	var bw: float = RX_BANDWIDTH_KC + RX_BANDWIDTH_FRAC * float(st[1])
+	var d: float = (f_kc - float(st[1])) / bw
+	return float(st[2]) * exp(-d * d)
+
+
 func _rx_best() -> Array:
 	if not receiver_on():
 		return [0.0, -1]
@@ -267,9 +276,7 @@ func _rx_best() -> Array:
 	var best_i: int = -1
 	for i: int in RX_STATIONS.size():
 		var st: Array = RX_STATIONS[i]
-		var bw: float = RX_BANDWIDTH_KC + RX_BANDWIDTH_FRAC * float(st[1])
-		var d: float = (f - float(st[1])) / bw
-		var sgl: float = float(st[2]) * exp(-d * d)
+		var sgl: float = station_signal(f, i)
 		# Wypuszczana antena lepiej słyszy niskie częstotliwości.
 		if float(st[1]) < 1500.0:
 			sgl *= 1.0 if value(&"ant_select") > 0.5 else 0.6

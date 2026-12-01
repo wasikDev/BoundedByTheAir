@@ -202,6 +202,14 @@ func _update_radio(inside: bool) -> void:
 	# Poziomy z odbiornika: głośność, AVC i BFO (RadioSet.rx_audio).
 	var listening: bool = inside and r.receiver_on() and _player_station() == "radio"
 	_rx_levels = r.rx_audio() if listening else {}
+	# Piloci: radiokompas i odbiorniki dowódcze z pulpitu pod sufitem (PilotRadio).
+	if inside and _player_station() in ["pilot", "copilot"]:
+		var v: Dictionary = aircraft.instruments.values
+		_rx_levels = {}
+		for k: String in ["noise", "tone", "voice", "tone_hz"]:
+			_rx_levels[k] = float(v.get(StringName("pilot_rx_" + k), 0.0))
+		_rx_levels["station"] = int(v.get(&"pilot_rx_station", -1.0))
+		listening = float(_rx_levels.get("noise", 0.0)) + float(_rx_levels.get("tone", 0.0)) + float(_rx_levels.get("voice", 0.0)) > 0.0
 	var noise: float = float(_rx_levels.get("noise", 0.0))
 	if listening and noise > 0.005:
 		_static.volume_db = linear_to_db(noise) - 6.0

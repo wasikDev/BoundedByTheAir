@@ -1015,6 +1015,9 @@ func _update_control(c: CockpitControlData, node: Node3D, v: float, is_hovered: 
 		var k: float = clampf(t, 0.0, 1.0)
 		if node.get_meta(&"r94_motion") == "push":
 			handle.transform = base.translated_local(Vector3(0.0, 0.0, -0.25 * k))
+		elif node.get_meta(&"r94_motion") == "knob":
+			# Gałka pulpitu radiowego R96: obrót wokół osi lica (lokalne Z).
+			handle.transform = base * Transform3D(Basis(Vector3.BACK, lerpf(2.4, -2.4, k)), Vector3.ZERO)
 		else:
 			handle.transform = base * Transform3D(Basis(Vector3.RIGHT, lerpf(0.45, -0.45, k)), Vector3.ZERO)
 		return

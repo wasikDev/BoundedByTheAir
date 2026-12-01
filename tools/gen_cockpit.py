@@ -220,7 +220,7 @@ COMPASS_ROSE = ("N", "3", "6", "E", "12", "15", "S", "21", "24", "W", "30", "33"
 NAV("nav_ias", "MPH", "ias_mph", 215, 227, 115, model="speed", lo=0, hi=300, a0=-135, a1=135, labels=(100, 200, 300))
 NAV("nav_alt", "ALT", "alt_ft", 552, 227, 98, style=WRAP, per_rev=(1000, 10000), model="height")
 NAV("nav_compass", "FLUXGATE", "heading_deg", 215, 529, 115, style=WRAP, per_rev=(360,), texts=COMPASS_ROSE, model="heading")
-NAV("nav_adf", "RADIO COMP", "adf_rel_deg", 552, 529, 98, model="adf", lo=-180, hi=180, a0=-180, a1=180, labels=(-90, 0, 90))
+NAV("nav_adf", "RADIO COMP", "nav_adf_rel_deg", 552, 529, 98, model="adf", lo=-180, hi=180, a0=-180, a1=180, labels=(-90, 0, 90))
 NAV("nav_clock", "CLOCK", "clock_h", 215, 832, 104, style=WRAP, per_rev=(1, 12), texts=("12",) + tuple(str(h) for h in range(1, 12)), model="clock")
 NAV("nav_fat", "AIR °C", "fat_c", 920, 874, 110, lo=-60, hi=40, a0=-135, a1=135, labels=(-60, -20, 20))
 NAV("nav_suction", "SUCTION", "suction_inhg", 1274, 874, 110, model="vacuum", lo=0, hi=10, labels=(0, 5, 10))
@@ -314,6 +314,20 @@ ctrl("flaps", "KLAPY", ROCKER, "flaps", M(0.85, ROW), rate=0.07, color=(0.6, 0.6
 ctrl("parking_brake", "POSTOJ.", TOGGLE, "parking_brake", M(-0.45, 1.50), color=(0.6, 0.1, 0.1))
 ctrl("tailwheel_lock", "KÓŁKO", TOGGLE, "tailwheel_lock", M(-0.38, 1.50))
 ctrl("elevator_trim", "TRYM SW", KNOB, "elevator_trim", M(-0.27, 0.62, -0.30), lo=-1, hi=1, color=(0.08, 0.08, 0.08), r=0.06)
+# Pulpit radiowy pod sufitem (R96 "Sufit", PilotRadio): położenie z węzła
+# "<NAZWA>_Ruchomy" modelu (CockpitR94.CONTROL_NODES), tu tylko zapasowe.
+OVH = (0.0, 1.5, -2.9)
+RADIO_C = (0.08, 0.08, 0.08)
+ctrl("adf_control", "RADIOKOMPAS: WYŁ/KOMP/ANT/RAMA", KNOB, "radio/adf_mode", OVH, lo=0, hi=3, steps=4, color=RADIO_C, r=0.012)
+ctrl("adf_band", "RADIOKOMPAS: ZAKRES", KNOB, "radio/adf_band", OVH, lo=0, hi=2, steps=3, color=RADIO_C, r=0.012)
+ctrl("adf_audio", "RADIOKOMPAS: GŁOŚNOŚĆ", KNOB, "radio/adf_audio", OVH, color=RADIO_C, r=0.012)
+for i in range(3):
+    ctrl(f"cmd_tune_{i + 1}", f"ODBIORNIK {i + 1}: STROJENIE", KNOB, f"radio/cmd_tune_{i + 1}", OVH, color=RADIO_C, r=0.012)
+ctrl("cmd_cw", "ODBIORNIKI: CW (dudnienia)", KNOB, "radio/cmd_cw", OVH, steps=2, color=RADIO_C, r=0.012)
+ctrl("cmd_mcw", "ODBIORNIKI: MCW (modulowane)", KNOB, "radio/cmd_mcw", OVH, steps=2, color=RADIO_C, r=0.012)
+ctrl("cmd_receiver", "ODBIORNIKI DOWÓDCZE", KNOB, "radio/cmd_rx", OVH, steps=2, color=RADIO_C, r=0.012)
+ctrl("cmd_volume", "ODBIORNIKI: GŁOŚNOŚĆ", KNOB, "radio/cmd_volume", OVH, color=RADIO_C, r=0.012)
+ctrl("cmd_tel", "ODBIORNIKI: TEL. (słuchawki)", KNOB, "radio/cmd_tel", OVH, steps=2, color=RADIO_C, r=0.012)
 Q_TOP, Q_Z = 0.355, -3.275
 
 load_steps = 4 + len(subs)

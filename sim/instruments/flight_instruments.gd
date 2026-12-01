@@ -129,10 +129,30 @@ func _navigator(dt: float, fm: FlightModel, heading: float, turn: float) -> void
 	# Radiokompas SCR-269 działa tylko zasilony (włącznik COMPASS
 	# radiooperatora, odbiornik "radio_compass" w instalacji 24 V); bez
 	# prądu wskazówka zostaje tam, gdzie stanęła.
-	if adf_powered(fm):
+	# Pulpit radiowy pilotów (PilotRadio): tryb CONTROL i zakres BAND
+	# radiokompasu, sygnał radiolatarni (miernik LOOP), tarcze odbiorników.
+	var sc: SystemControls = fm.controls.systems
+	var mode: int = PilotRadio.adf_mode(sc)
+	var band: int = PilotRadio.adf_band(sc)
+	var dist: float = Vector2(beacon_x - p.x, beacon_z - p.z).length()
+	var sgl: float = PilotRadio.adf_signal(mode, band, adf_powered(fm), dist)
+	_smooth(dt, &"adf_signal", sgl, 0.6)
+	values[&"adf_tuner_frac"] = PilotRadio.adf_tuner_fraction(band)
+	for u: int in 3:
+		values[StringName("cmd_tune_%d" % (u + 1))] = PilotRadio.get_value(sc, "radio/cmd_tune_%d" % (u + 1))
+	# Słuchawki pilotów (FoleyAudio): radiokompas i odbiorniki dowódcze.
+	var cmd: DcLoad = fm.systems.element(&"elec/command_radio") as DcLoad if fm.systems != null else null
+	var hs: Dictionary = PilotRadio.headset(sc, sgl, cmd == null or cmd.current > 0.5)
+	for k: String in ["noise", "tone", "voice", "tone_hz", "station"]:
+		values[StringName("pilot_rx_" + k)] = float(hs[k])
+	if PilotRadio.adf_points(mode, sgl):
 		values[&"adf_rel_deg"] = wrapf(to_beacon - heading, -180.0, 180.0)
 	elif not values.has(&"adf_rel_deg"):
 		values[&"adf_rel_deg"] = 0.0
+	# Powtarzacz radiokompasu nawigatora: zasilany z tablicy ELECTRICAL
+	# EQUIPMENT (POWER i RADIO), bez prądu wskazówka stoi.
+	if sc == null or (sc.is_on(&"nav/power") and sc.is_on(&"nav/radio")) or not values.has(&"nav_adf_rel_deg"):
+		values[&"nav_adf_rel_deg"] = values[&"adf_rel_deg"]
 	# Kompas magnetyczny: karta dogania kurs z opóźnieniem, w zakręcie
 	# wychyla się (błąd przechylenia) proporcjonalnie do prędkości zakrętu.
 	var mag_target: float = heading + clampf(turn, -2.0, 2.0) * 6.0
