@@ -27,6 +27,9 @@ var _oil: FxEmitter
 var _coolant: FxEmitter
 var _fuel: FxEmitter
 var _fire: FxEmitter
+## Rozrzut serii luf [rad, σ na oś] (FighterPassSim używa tych samych).
+const DISP_20MM_RAD: float = 0.004
+const DISP_MG_RAD: float = 0.003
 var _engine_sound: AudioStreamPlayer3D
 var _dead: bool = false
 
@@ -71,7 +74,9 @@ func _ready() -> void:
 			_:
 				gf.round_type = RoundBallistics.mg131()
 				gf.flash_scale = 1.3
-		gf.dispersion_rad = 0.0015
+		# Rozrzut serii (σ na oś): skrzydłowe MG 151 na giętkim skrzydle
+		# i w gondolach podskrzydłowych szerzej, kadłubowe ciaśniej.
+		gf.dispersion_rad = DISP_20MM_RAD if rt == &"mg151_20" else DISP_MG_RAD
 		gf.rounds_left = int(g[3])
 		gf.owner_id = get_instance_id()
 		gf.carrier_velocity = func(_p: Vector3) -> Vector3: return flight.velocity
@@ -133,10 +138,13 @@ func _physics_process(dt: float) -> void:
 	_apply_damage_state()
 	pilot.step(dt, tp, tv, has_target)
 	flight.step(dt)
+	# Lufy wzdłuż toru lotu (FighterFlight.gun_line), nie osi kadłuba,
+	# z chwianiem celowania pilota (FighterPilot.gun_jitter).
+	var j: Vector2 = pilot.gun_jitter(dt)
+	var gb: Basis = Basis(Vector3.RIGHT, -flight.alpha_rad + j.y) * Basis(Vector3.UP, j.x)
 	for g: GunFx in guns:
 		g.trigger = pilot.trigger and not out_of_fight
-		# Lufy wzdłuż toru lotu (FighterFlight.gun_line), nie osi kadłuba.
-		g.basis = Basis(Vector3.RIGHT, -flight.alpha_rad)
+		g.basis = gb
 	_apply_transform()
 	if damage.fate == FighterDamage.Fate.EXPLODED:
 		_explode()

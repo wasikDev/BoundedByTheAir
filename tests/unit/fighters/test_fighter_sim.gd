@@ -98,6 +98,8 @@ func test_tail_attack_fires_then_breaks() -> void:
 	var r: Dictionary = _attack(FighterPilot.Attack.TAIL, Vector3(300, 400, 2600), Vector3(0, 0, -150))
 	assert_bool(r["broke"]).is_true()
 	assert_float(r["fire_s"]).is_greater(1.0)
+	# Seria nie dłuższa niż MAX_BURST_S (dawniej ogień przez całe podejście).
+	assert_float(r["fire_s"]).is_less_equal(FighterPilot.MAX_BURST_S + 0.05)
 	assert_float(r["alt"]).is_greater(5000.0)
 
 

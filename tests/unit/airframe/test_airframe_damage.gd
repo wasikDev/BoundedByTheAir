@@ -80,9 +80,10 @@ func test_cannon_shell_explodes_with_large_hole_and_fragments() -> void:
 			big = maxf(big, float(e["d"]))
 	assert_int(explosions).is_equal(1)
 	assert_float(big).is_greater(0.2)
-	# Odłamki wychodzą drugą burtą.
-	assert_int(holes).is_greater(5)
-	assert_bool(touched.size() > 5).is_true()
+	# Kilka drobnych odłamków dziurawi poszycie przy wybuchu (zasięg
+	# ~1,5 m, nie przez cały kadłub — AirframeDamage.FRAGMENT_RANGE_M).
+	assert_int(holes).is_greater(2)
+	assert_bool(touched.size() > 3).is_true()
 
 
 func test_hits_are_deterministic_for_same_seed() -> void:
