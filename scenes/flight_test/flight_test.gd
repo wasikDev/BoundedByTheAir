@@ -19,6 +19,8 @@ var overlay: Label
 ## Lotniska myśliwców z misji (scenografia z paczki Bf 109) i ataki myśliwców.
 var airfields: Array[FieldAirfield] = []
 var fighter_groups: Array[FighterGroup] = []
+## Ostrzał flak (klawisz 9): null = wyłączony.
+var flak: FlakField
 var _overlay_visible: bool = true
 
 
@@ -171,6 +173,22 @@ func _unhandled_input(event: InputEvent) -> void:
 		a.turbulence_sigma = 3.0 if a.turbulence_sigma < 1.0 else 0.5
 	elif event.is_action_pressed(&"debug_cabin_fire"):
 		ignite_cabin_near(crew.position)
+	elif event.is_action_pressed(&"debug_flak"):
+		toggle_flak()
+
+
+## Włącza / wyłącza ostrzał przeciwlotniczy samolotu gracza (FlakField z
+## odłamkami w modelu uszkodzeń). Zwraca nowy stan.
+func toggle_flak() -> bool:
+	if flak == null:
+		flak = FlakField.new()
+		flak.name = "Flak"
+		flak.target = aircraft
+		flak.real_damage = true
+		add_child(flak)
+		return true
+	flak.enabled = not flak.enabled
+	return flak.enabled
 
 
 ## Ogień w strefie wnętrza najbliższej punktowi (układ samolotu): test gaśnic.
@@ -273,7 +291,7 @@ func _process(_dt: float) -> void:
 		"Mysz: rozglądanie (klik łapie kursor, Esc puszcza)   WASD: chodzenie   Shift: trzymaj uchwyt   F: zajmij/opuść stanowisko (przy nim)   LPM: ogień przy broni   Alt / środkowy przycisk (trzymaj): swobodne rozglądanie",
 		"Pilot: W/S drążek, A/D lotki, Q/E pedały, PgUp/PgDn gaz, Home/End trymer, Z autopilot   C: przybliżenie   F2: widok z zewnątrz",
 		"Ziemia: B hamulce, P postojowy, L blokada kółka, G podwozie, [ ] klapy   5: start z pasa",
-		"Walka: 6 atak Fw 190   7: przelot nad lotniskiem myśliwców (300 m)",
+		"Walka: 6 atak Fw 190   7: przelot nad lotniskiem myśliwców (300 m)   9: flak wł./wył.",
 		"Manewry (autopilot): 1/2 zakręt 60° w lewo/prawo, 3 nurkowanie (mniej g), 4 poziom, T silna turbulencja",
 	])))
 

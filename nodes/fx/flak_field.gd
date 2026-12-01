@@ -1,7 +1,8 @@
 ## Ogień przeciwlotniczy na samolot `target`: salwy baterii (4–8 pocisków
 ## naraz) w punkt przewidywanego położenia celu z błędem celowania baterii
 ## i rozrzutem pocisków ("predicted concentration" opisywany w raportach
-## 8. AF). Tylko efekt i zdarzenie `burst`; uszkodzenia liczy M4/S7.
+## 8. AF). Efekt i zdarzenie `burst`; z `real_damage` odłamki idą przez
+## model uszkodzeń płatowca (AirframeDamage.apply_hit, też trafienia w załogę).
 ## `demo_damage` = uproszczone trafienia odłamkami do sceny testowej.
 class_name FlakField
 extends Node
@@ -22,6 +23,13 @@ var lead_time_s: float = 2.0
 var fuse_jitter_s: float = 0.6
 var calibre_scale: float = 1.0
 var demo_damage: bool = false
+## Odłamki jako HitEvent.FRAGMENT w AirframeDamage (gdy samolot go ma).
+var real_damage: bool = false
+## Odłamki, które dolatują do płatowca z wybuchu na 0 m (maleje ~1/d).
+var fragments_point_blank: int = 14
+## Energia odłamka [J] przy wybuchu tuż obok (kilka g przy ~700 m/s).
+var fragment_energy_j: Vector2 = Vector2(400.0, 2200.0)
+var fragment_hits: int = 0
 ## Odłamki groźne do tej odległości [m] (88 mm: ~30 m, HIST-TODO).
 var fragment_radius_m: float = 35.0
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -64,8 +72,32 @@ func _detonate(space: Node3D, local_pos: Vector3) -> void:
 		fw.flak_burst(gp, calibre_scale * rng.randf_range(0.85, 1.15))
 	var d: float = gp.distance_to(target.global_position)
 	burst.emit(gp, d)
-	if demo_damage and d < fragment_radius_m:
+	if d >= fragment_radius_m:
+		return
+	if real_damage and target.fm.airframe != null:
+		_fragment_hits(gp, d)
+	elif demo_damage:
 		_demo_hits(gp, d)
+
+
+## Odłamki z punktu wybuchu w losowe punkty płatowca: tor w układzie samolotu
+## przez AirframeDamage (dziury, systemy, silniki, załoga) + iskry FX.
+func _fragment_hits(gp: Vector3, d: float) -> void:
+	var o: Vector3 = target.to_local(gp)
+	var falloff: float = clampf(1.0 - d / fragment_radius_m, 0.0, 1.0)
+	var n: int = int(round(fragments_point_blank * falloff * rng.randf_range(0.6, 1.2)))
+	for i: int in n:
+		var p: Vector3 = _random_hull_point(o)
+		var dir: Vector3 = (p - o).normalized()
+		var h: HitEvent = HitEvent.make(HitEvent.Kind.FRAGMENT, o, dir, rng.randf_range(0.006, 0.015),
+				rng.randf_range(fragment_energy_j.x, fragment_energy_j.y) * (0.4 + 0.6 * falloff), rng.randi())
+		h.max_range_m = o.distance_to(p) + 6.0
+		var zones: PackedStringArray = target.fm.airframe.apply_hit(h)
+		if zones.is_empty():
+			continue
+		fragment_hits += 1
+		if target.fx != null:
+			target.fx.on_hit(p, -dir, rng.randf_range(0.2, 0.7))
 
 
 ## Uproszczone odłamki: iskry na poszyciu od strony wybuchu, czasem wyciek
