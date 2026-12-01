@@ -185,3 +185,26 @@ func test_ai_tail_gunner_fires_at_fighter_behind() -> void:
 	for i: int in 5:
 		await get_tree().process_frame
 	assert_bool(tail.trigger).is_false()
+
+
+## Karabin nosa bez postaci: strzela bombardier (AI) do myśliwca z przodu.
+func test_bombardier_fires_nose_gun_at_fighter_ahead() -> void:
+	var f: CrewFigures = _aircraft.crew_figures
+	f.observer = _crew
+	var ahead: Vector3 = _aircraft.global_transform * Vector3(5.0, 5.0, -450.0)
+	var fighter: FighterNode = FighterNode.spawn(_origin, _aircraft, ahead, Vector3.ZERO, 6, FighterData.fw190a6())
+	fighter.set_physics_process(false)
+	var nose: CrewWeapon = null
+	for w: Node in _aircraft.find_children("*", "CrewWeapon", true, false):
+		if (w as CrewWeapon).station == &"nose_gun":
+			nose = w as CrewWeapon
+	assert_object(nose).is_not_null()
+	var fired: bool = false
+	for i: int in 180:
+		await get_tree().process_frame
+		fired = fired or nose.trigger
+	assert_bool(fired).is_true()
+	_aircraft.fm.oxygen.member(&"bombardier").take_wound(1.0, 0.0)
+	for i: int in 5:
+		await get_tree().process_frame
+	assert_bool(nose.trigger).is_false()

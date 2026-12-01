@@ -99,8 +99,10 @@ pocisków (79%), a każdy pocisk 20 mm dziurawił ~20 paneli.
   najbliższy myśliwiec w zasięgu 1100 m i w polu ostrzału, wyprzedzenie
   z prędkości względnej i spadku, błąd celowania (stały 21 mrad, chwiejny
   17 mrad), ogień od 750 m seriami 1,6 s. Nieprzytomny lub zabity strzelec
-  nie strzela. Sonda `tools/probe_gunners.gd` (3 × Fw 190, 4 min): ok. 4%
-  trafień. Nos, policzek i .30 radia (bez postaci) nie strzelają.
+  nie strzela. Karabiny bez postaci (`CrewFigures.GUN_CREW`): nos —
+  bombardier, policzkowe — nawigator, .30 w dachu — radiooperator, o ile
+  przytomni i nie gra nimi gracz (postać zostaje przy stole). Sonda
+  `tools/probe_gunners.gd` (3 × Fw 190, 4 min): ok. 3–4% trafień.
 - Dalej: opatrunki i apteczka. Odpadanie części płatowca — osobny temat na później.
 
 ## Lotnisko polowe
