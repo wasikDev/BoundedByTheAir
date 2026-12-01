@@ -7,7 +7,7 @@ class_name DamageTarget
 extends RefCounted
 
 enum Shape { SPHERE, BOX, POLYLINE }
-enum Kind { SKIN, STRUCTURE, CABLE, INSTRUMENT, SYSTEM, ARMOR }
+enum Kind { SKIN, STRUCTURE, CABLE, INSTRUMENT, SYSTEM, ARMOR, CREW }
 
 var id: StringName
 var kind: Kind

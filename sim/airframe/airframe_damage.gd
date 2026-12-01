@@ -38,6 +38,23 @@ const ENGINE_HALF: Vector3 = Vector3(0.6, 0.6, 0.55)
 const ENGINE_AFT_M: float = 0.75
 const ENGINE_HEALTH_PER_KJ: float = 0.012
 const ENGINE_HEALTH_HE: float = 0.22
+## Załoga jako cele (osoba = CrewOxygen stanowiska tlenu): gdzie siedzi
+## w walce (stanowisko wnętrza), tułów jako kapsuła od bioder w górę,
+## głowa jako kula. Kula: zwinięta postać jako jedna kula.
+const CREW_POSTS: Dictionary = {
+	&"pilot": &"pilot", &"copilot": &"copilot", &"bombardier": &"bombardier", &"navigator": &"navigator",
+	&"engineer": &"top_turret", &"radio": &"radio", &"ball": &"ball_turret", &"waist_L": &"waist_left",
+	&"waist_R": &"waist_right", &"tail": &"tail",
+}
+const CREW_TORSO_R: float = 0.17
+const CREW_TORSO_H: float = 0.55
+const CREW_HEAD_R: float = 0.11
+const CREW_HEAD_Y: float = 0.75
+## Ciało pochłania [J/m] toru (pocisk karabinowy przechodzi, odłamek zostaje).
+const CREW_J_PER_M: float = 6000.0
+## Kamizelka przeciwodłamkowa M1 (8. AF od jesieni 1943): odłamek tułowia
+## do tylu J bez rany (HIST-TODO: na F-ach w połowie 1943 nie wszyscy).
+const FLAK_VEST_J: float = 150.0
 ## Promień trafienia linki sterów [m] (linka ~5 mm z prowadnicami). Było
 ## 0,03 m: seria od ogona wzdłuż kadłuba (14 trafień) przecinała obie gałęzie
 ## linek lotek i samolotu nie dało się utrzymać.
@@ -406,6 +423,7 @@ func _build_targets() -> void:
 			if tube.size() >= 2:
 				targets.append(DamageTarget.polyline(StringName("flaps/tube_%d" % s), tube, 0.04, DamageTarget.Kind.STRUCTURE, 300.0, self, ["tube", s]))
 			targets.append(DamageTarget.sphere(StringName("flaps/jack_%d" % s), fd.jack_left if s == 0 else fd.jack_right, 0.08, DamageTarget.Kind.STRUCTURE, 400.0, self, ["jack", s]))
+	_add_crew_targets()
 	for i: int in fm.engines.size():
 		# Blok silnika (R-1820 ~1,2 m średnicy) za śmigłem: zatrzymuje
 		# pociski i odłamki, które wcześniej leciały dalej przez gondolę.
@@ -414,6 +432,64 @@ func _build_targets() -> void:
 				DamageTarget.Kind.SYSTEM, 15000.0, self, ["engine", i]))
 	if fm.systems != null:
 		_add_system_targets(fm.systems)
+
+
+## Załoga: tułów (kapsuła) i głowa (kula) na stanowisku bojowym każdej
+## osoby; trafienie idzie do CrewOxygen tej osoby (rana, krwotok).
+func _add_crew_targets() -> void:
+	if fm.oxygen == null or fm.data.interior == null:
+		return
+	var it: InteriorData = fm.data.interior
+	for i: int in fm.oxygen.stations.size():
+		var st: StringName = fm.oxygen.stations[i]
+		var post: StringName = CREW_POSTS.get(st, &"")
+		var k: int = it.station_names.find(String(post))
+		if k < 0:
+			continue
+		var hip: Vector3 = it.station_positions[k]
+		if st == &"ball":
+			targets.append(DamageTarget.sphere(StringName("crew/%s" % st), hip + Vector3(0.0, 0.1, 0.0), 0.33,
+					DamageTarget.Kind.CREW, CREW_J_PER_M, self, ["crew", i, "torso"]))
+			continue
+		targets.append(DamageTarget.polyline(StringName("crew/%s" % st), PackedVector3Array([hip, hip + Vector3(0.0, CREW_TORSO_H, 0.0)]),
+				CREW_TORSO_R, DamageTarget.Kind.CREW, CREW_J_PER_M, self, ["crew", i, "torso"]))
+		targets.append(DamageTarget.sphere(StringName("crew/%s/head" % st), hip + Vector3(0.0, CREW_HEAD_Y, 0.0), CREW_HEAD_R,
+				DamageTarget.Kind.CREW, CREW_J_PER_M, self, ["crew", i, "head"]))
+
+
+## Rana od trafienia: ciężkość z energii oddanej w ciele, głowa groźniejsza;
+## podmuch HE z bliska — ciężkie rany; odłamek tułowia zatrzymuje kamizelka.
+func _damage_crew(i: int, part: String, t: DamageTarget, p: Vector3, e: float, kind: HitEvent.Kind, path_m: float, rng: RandomNumberGenerator) -> float:
+	var c: CrewOxygen = fm.oxygen.crew[i]
+	var absorbed: float = minf(e, CREW_J_PER_M * maxf(path_m, 0.15))
+	if c.dead:
+		return absorbed
+	var dep: float = absorbed
+	if kind == HitEvent.Kind.FRAGMENT and part == "torso":
+		dep = maxf(dep - FLAK_VEST_J, 0.0)
+	if dep <= 0.0:
+		_event({"type": "crew_hit", "id": t.id, "station": fm.oxygen.stations[i], "pos": p, "severity": 0.0, "stopped": true})
+		return absorbed
+	var sev: float
+	match kind:
+		HitEvent.Kind.HE:
+			sev = clampf(e / 4000.0, 0.15, 1.0) * rng.randf_range(0.6, 1.2)
+		HitEvent.Kind.FRAGMENT:
+			sev = clampf(dep / 400.0, 0.05, 0.5) * rng.randf_range(0.5, 1.2)
+		_:
+			sev = rng.randf_range(0.15, 0.6) * clampf(dep / 1500.0, 0.4, 1.3)
+	if part == "head":
+		sev *= 2.2
+	sev = clampf(sev, 0.0, 1.0)
+	# Krwotok: rana 0,3 dokłada ok. 0,1 w 5 min (bez opatrunku).
+	var bleed: float = sev * rng.randf_range(0.0002, 0.0015)
+	c.take_wound(sev, bleed)
+	var st: StringName = fm.oxygen.stations[i]
+	_event({"type": "crew_hit", "id": t.id, "station": st, "pos": p, "severity": sev, "bleed": bleed, "dead": c.dead, "conscious": c.conscious})
+	if fm.systems != null:
+		var text: String = "%s zabity" % st if c.dead else ("%s ciężko ranny" % st if not c.conscious else "%s ranny" % st)
+		fm.systems.events.append({"type": &"crew_report", "station": st, "text": text, "wound": c.wound})
+	return absorbed
 
 
 ## Elementy instalacji: kula w położeniu elementu; połączenia DC i przewody
@@ -585,6 +661,8 @@ func _damage(t: DamageTarget, p: Vector3, dir: Vector3, e: float, caliber: float
 			flaps.damage_jack(side, rng)
 		_event({"type": "flap_damaged", "side": side, "part": what, "pos": p})
 		return minf(e, 400.0)
+	if pl is Array and (pl as Array).size() == 3 and (pl as Array)[0] is String and String((pl as Array)[0]) == "crew":
+		return _damage_crew(int((pl as Array)[1]), String((pl as Array)[2]), t, p, e, kind, path_m, rng)
 	if pl is Array and (pl as Array).size() == 2 and (pl as Array)[0] is String and String((pl as Array)[0]) == "engine":
 		return _damage_engine(int((pl as Array)[1]), t, p, e, kind, path_m, rng)
 	return _damage_system(t, p, e, caliber, kind, rng, path_m)

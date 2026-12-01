@@ -138,3 +138,22 @@ func test_waist_gunners_crouch_to_sight() -> void:
 		for side: String in [".L", ".R"]:
 			var h: Vector3 = fig.transform * (to_fig * sk.get_bone_global_pose(sk.find_bone("Hand" + side)).origin)
 			assert_float(h.distance_to(grip)).is_less(0.2)
+
+
+## Zabity (trafienie) członek załogi: jego postać osuwa się do przodu,
+## pozostali siedzą prosto.
+func test_killed_crew_member_slumps() -> void:
+	var s: RigidState = _aircraft.fm.state
+	s.orientation = Quaternion.IDENTITY
+	s.angular_velocity = Vector3.ZERO
+	s.angular_accel = Vector3.ZERO
+	s.accel_body = Vector3.ZERO
+	_aircraft.fm.oxygen.member(&"navigator").take_wound(1.0, 0.0)
+	var dead: CrewFigures.Life = _aircraft.crew_figures._life[&"navigator"]
+	var alive: CrewFigures.Life = _aircraft.crew_figures._life[&"radio"]
+	for i: int in 60:
+		await get_tree().process_frame
+	assert_float(dead.slump).is_equal(CrewFigures.SLUMP_DEAD)
+	assert_float(dead.torso_up().angle_to(Vector3.UP)).is_greater(0.4)
+	assert_float(alive.slump).is_equal(0.0)
+	assert_float(alive.torso_up().angle_to(Vector3.UP)).is_less(0.15)

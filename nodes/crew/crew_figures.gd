@@ -66,6 +66,9 @@ const FIGURES: Dictionary = {
 	# kabiny ogonowej.
 	&"tail": {"file": "r83_strzelec_ogonowy.glb"},
 }
+## Przechył tułowia osuniętej postaci [rad, do przodu].
+const SLUMP_UNCONSCIOUS: float = 0.5
+const SLUMP_DEAD: float = 0.75
 ## Gracz bliżej niż to (w poziomie) od oka figury: figura schowana.
 const HIDE_RADIUS: float = 0.42
 ## Najmniejsza skala figury dopasowanej do stropu ("fit").
@@ -329,8 +332,20 @@ func _animate(dt: float) -> void:
 		var g_eff: Vector3 = Vector3.DOWN * FlightModel.G
 		if _aircraft != null and _aircraft.fm != null:
 			g_eff = CrewMotion.effective_gravity(_aircraft.fm.state, to_air.origin - _aircraft.fm.cg)
-		var gun_ai: bool = ai_guns and observer != null and st != player_station
+		life.slump = _slump_for(st)
+		var gun_ai: bool = ai_guns and observer != null and st != player_station and life.slump <= 0.0
 		life.update(dt, _t, to_air, g_eff, player_eye, gun_ai)
+
+
+## Osunięcie postaci: nieprzytomny (rana, niedotlenienie) albo zabity
+## członek załogi tego stanowiska (CrewOxygen) pochyla się bezwładnie.
+func _slump_for(st: StringName) -> float:
+	if _aircraft == null or _aircraft.fm == null or _aircraft.fm.oxygen == null:
+		return 0.0
+	var c: CrewOxygen = _aircraft.fm.oxygen.member(PlayerEquipment.OXY_STATION.get(String(st), &""))
+	if c == null or c.conscious:
+		return 0.0
+	return SLUMP_DEAD if c.dead else SLUMP_UNCONSCIOUS
 
 
 func _connect_fx() -> void:
@@ -428,6 +443,8 @@ class Life:
 	var _rest_dir: Vector3 = Vector3.ZERO
 	var _scan_phase: float = 0.0
 	var _base_y: float = NAN
+	## Osunięcie (CrewFigures._slump_for): 0 = sprawny.
+	var slump: float = 0.0
 
 	func _init(p_fig: Node3D, p_station: StringName, pilot: bool) -> void:
 		fig = p_fig
@@ -606,6 +623,8 @@ class Life:
 				_pick_glance()
 				_next_glance = t + _rng.randf_range(1.2, 4.5)
 			target = _look_target
+		if slump > 0.0:
+			target = Vector2(0.0, -PITCH_DOWN)
 		target = Vector2(clampf(target.x, -YAW_MAX, YAW_MAX), clampf(target.y, -PITCH_DOWN, PITCH_UP))
 		# Szybki obrót oczu i głowy (sakkada), potem dociąganie.
 		_look = _look.lerp(target, 1.0 - exp(-9.0 * dt))
@@ -659,6 +678,9 @@ class Life:
 		var target: Vector2 = Vector2(g_local.x, g_local.z) / down * LEAN_PER_G
 		target += Vector2(0.0, 0.01 * sin(t * 1.4 + _breath_phase))
 		target = target.limit_length(LEAN_MAX)
+		if slump > 0.0:
+			# Bezwładny tułów do przodu (twarz +Z figury), bez oddechu.
+			target = Vector2(0.05, slump)
 		# Sprężyna-tłumik, kroki po 1/120 s (stabilnie przy niskim FPS).
 		var left: float = dt
 		while left > 0.0:
@@ -667,7 +689,7 @@ class Life:
 			_lean_v += acc * h
 			_lean += _lean_v * h
 			left -= h
-		_lean = _lean.limit_length(LEAN_MAX * 1.5)
+		_lean = _lean.limit_length(maxf(LEAN_MAX * 1.5, slump))
 		var up: Vector3 = Vector3(_lean.x, 1.0, _lean.y).normalized()
 		var rot: Basis = Basis(Quaternion(Vector3.UP, up))
 		if skeleton == null:

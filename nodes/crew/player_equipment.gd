@@ -86,6 +86,10 @@ func setup(p_aircraft: AircraftNode, p_crew: CrewMember, p_camera: Camera3D, ui:
 	crew = p_crew
 	camera = p_camera
 	equipment = aircraft.equipment
+	# Trafienie w stanowisko, na którym siedzi gracz: rana gracza (ta sama
+	# ciężkość i krwotok co dla postaci AI na tym stanowisku).
+	if aircraft.fm != null and aircraft.fm.airframe != null:
+		aircraft.fm.airframe.damage_event.connect(_on_damage_event)
 	_vignette = ColorRect.new()
 	_vignette.set_anchors_preset(Control.PRESET_FULL_RECT)
 	_vignette.mouse_filter = Control.MOUSE_FILTER_IGNORE
@@ -304,6 +308,14 @@ func _puff(p: Vector3, dir: Vector3) -> void:
 	if _co2_sound_s <= 0.0 and aircraft.fx != null:
 		aircraft.fx.sound_event.emit(&"co2", p, 0.7)
 		_co2_sound_s = 2.3
+
+
+func _on_damage_event(e: Dictionary) -> void:
+	if e.get("type", "") != "crew_hit" or crew == null or crew.state != CrewMember.State.SEATED:
+		return
+	if OXY_STATION.get(crew.station_name(), &"") != e.get("station", &""):
+		return
+	me.take_wound(float(e.get("severity", 0.0)), float(e.get("bleed", 0.0)))
 
 
 ## Gniazdo tlenu stanowiska, na którym siedzi gracz, albo null.

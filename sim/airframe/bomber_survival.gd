@@ -7,6 +7,7 @@
 ##   - pożar skrzydła/gondoli o dużej intensywności przez `WING_FIRE_S`
 ##     (ogień przepalający dźwigar — A5 — jeszcze nie jest modelowany,
 ##     a historycznie taki pożar kończył lot),
+##   - obaj piloci nieprzytomni albo zabici (nikt nie prowadzi samolotu),
 ##   - utrata panowania: przechylenie > 80° albo spadek > 1500 m od startu.
 class_name BomberSurvival
 extends RefCounted
@@ -45,6 +46,8 @@ func downed_reason() -> String:
 			var n: String = String(p.data.name)
 			if n.begins_with("wing") or n.begins_with("htail") or n.begins_with("vtail"):
 				return "oderwane: %s" % n
+	if not pilots_able(fm):
+		return "piloci niezdolni"
 	var dead: int = 0
 	for e: Powerplant in fm.engines:
 		if e.engine_health <= 0.0 or not e.running:
@@ -67,3 +70,14 @@ func downed_reason() -> String:
 	if fm.state.altitude() < start_alt_m - MAX_ALT_LOSS_M:
 		return "utrata wysokości"
 	return ""
+
+
+## Czy któryś z pilotów jest przytomny (bez modelu załogi: tak).
+static func pilots_able(p_fm: FlightModel) -> bool:
+	if p_fm.oxygen == null:
+		return true
+	for st: StringName in [&"pilot", &"copilot"]:
+		var c: CrewOxygen = p_fm.oxygen.member(st)
+		if c == null or c.conscious:
+			return true
+	return false
