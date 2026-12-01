@@ -55,6 +55,13 @@ const OVERHEAD_NEEDLES: Array = [
 	["Wskazowka_VOLTS", &"volts", &"volts", "VOLTS96"],
 	["Wskazowka_SUCTION", &"suction", &"suction_inhg", "SUCTION96"],
 	["Wskazowka_AMPS", &"amps", &"amps/gen_1", "AMPS96"],
+	# Skrzynki radiowe (PilotRadio): wskaźnik strojenia i miernik sygnału
+	# radiokompasu, tarcze trzech odbiorników dowódczych.
+	["TUNER_Wskazowka_1", &"adf", &"adf_tuner_frac", "FRAC96"],
+	["LOOP_Wskazowka_1", &"adf", &"adf_signal", "FRAC96"],
+	["RADIO_1_Wskazowka_1", &"", &"cmd_tune_1", "FRAC96"],
+	["RADIO_2_Wskazowka_1", &"", &"cmd_tune_2", "FRAC96"],
+	["RADIO_3_Wskazowka_1", &"", &"cmd_tune_3", "FRAC96"],
 ]
 ## Przyrządy z kompletu w miejscu tarcz R94 bez ruchomych części.
 const KIT_SLOTS: Dictionary = {&"attitude": "ATT", &"heading": "GYRO"}
@@ -83,6 +90,7 @@ const CAL: Dictionary = {
 	"VOLTS96": [[0.0, -125.0], [30.0, 125.0]],
 	"SUCTION96": [[0.0, -125.0], [6.0, 125.0]],
 	"AMPS96": [[0.0, -125.0], [300.0, 125.0]],
+	"FRAC96": [[0.0, -120.0], [1.0, 120.0]],
 }
 ## Wskazówki: [węzeł R94, nazwa przyrządu (usterki), odczyt, skala].
 ## Skala "ALT1"/"ALT2": wysokościomierz, obrót co 1000 / 10000 ft.
@@ -138,6 +146,13 @@ const CONTROL_NODES: Dictionary = {
 	"cowl_0": ["pedestal", "COWL_1_Ruchomy", "toggle"], "cowl_1": ["pedestal", "COWL_2_Ruchomy", "toggle"],
 	"cowl_2": ["pedestal", "COWL_3_Ruchomy", "toggle"], "cowl_3": ["pedestal", "COWL_4_Ruchomy", "toggle"],
 	"panel_lights": ["pedestal", "PANEL_Ruchomy", "toggle"],
+	# Pulpit radiowy pod sufitem R96 (PilotRadio): same pokrętła.
+	"adf_control": ["overhead", "CONTROL_Ruchomy", "knob"], "adf_band": ["overhead", "BAND_Ruchomy", "knob"],
+	"adf_audio": ["overhead", "AUDIO_Ruchomy", "knob"], "cmd_tune_1": ["overhead", "TUNING_1_Ruchomy", "knob"],
+	"cmd_tune_2": ["overhead", "TUNING_2_Ruchomy", "knob"], "cmd_tune_3": ["overhead", "TUNING_3_Ruchomy", "knob"],
+	"cmd_cw": ["overhead", "CW_Ruchomy", "knob"], "cmd_mcw": ["overhead", "MCW_Ruchomy", "knob"],
+	"cmd_receiver": ["overhead", "RECEIVER_Ruchomy", "knob"], "cmd_volume": ["overhead", "VOLUME_Ruchomy", "knob"],
+	"cmd_tel": ["overhead", "TEL._Ruchomy", "knob"],
 }
 ## Mnożnik koloru płyt z nadrukiem (tekstura R94 jest jasna jak na render).
 const PLATE_DARKEN: float = 0.5
@@ -310,7 +325,7 @@ func control_node(control_name: String) -> MeshInstance3D:
 	if not CONTROL_NODES.has(control_name):
 		return null
 	var e: Array = CONTROL_NODES[control_name]
-	var host: Node3D = panel if e[0] == "panel" else pedestal
+	var host: Node3D = panel if e[0] == "panel" else (overhead if e[0] == "overhead" else pedestal)
 	if host == null:
 		return null
 	return _find_safe(host, e[1]) as MeshInstance3D

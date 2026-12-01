@@ -1129,6 +1129,48 @@ const NOSE_BULKHEAD_STIFF_Y: float = 0.55
 ## Stare płyty w tym miejscu (zasłonięte nową grodzią albo z niej wystające).
 const NOSE_BULKHEAD_REPLACES: PackedStringArray = ["R31_Bulkhead_S3"]
 const NOSE_BULKHEAD_COLOR: Color = Color(0.36, 0.42, 0.33)
+## Promień mediany promieni przekroju (przedziały po 1,5°).
+const NOSE_BULKHEAD_SMOOTH: int = 4
+
+
+## Przekroje przed grodzią (od strony nosa) [m], z których najniższy sufit
+## wyznacza górny brzeg lica.
+const NOSE_BULKHEAD_FRONT_DZ: PackedFloat32Array = [0.04, 0.08, 0.12]
+## Wręga przed grodzią: szerokość do wnętrza od poszycia, odstęp od
+## poszycia, odległość przed licem grodzi [m].
+const NOSE_BULKHEAD_RING: Vector3 = Vector3(0.06, 0.002, 0.08)
+
+
+## Obrys grodzi z promieni przekroju: mediana (pojedyncze krawędzie ram okien
+## i szczeliny dawały ząbki), odstęp `inset` od poszycia, góra przycięta prosto
+## na NOSE_BULKHEAD_TOP_Y (przycięcie wielokąta, bez schodków przy brzegu).
+static func _bulkhead_outline(r: PackedFloat32Array, yc: float, inset: float) -> PackedVector2Array:
+	var rs: PackedFloat32Array = _smooth_radii(r, NOSE_BULKHEAD_SMOOTH)
+	var outline: PackedVector2Array = PackedVector2Array()
+	for k: int in r.size():
+		var a: float = -PI + (k + 0.5) / r.size() * TAU
+		outline.append(Vector2(0.0, yc) + Vector2.from_angle(a) * maxf(0.0, rs[k] - inset))
+	var cut: PackedVector2Array = PackedVector2Array([Vector2(-5.0, yc - 5.0), Vector2(5.0, yc - 5.0),
+			Vector2(5.0, NOSE_BULKHEAD_TOP_Y), Vector2(-5.0, NOSE_BULKHEAD_TOP_Y)])
+	var clipped: Array[PackedVector2Array] = Geometry2D.intersect_polygons(outline, cut)
+	if clipped.size() == 1:
+		outline = clipped[0]
+		if Geometry2D.is_polygon_clockwise(outline):
+			outline.reverse()
+	return outline
+
+
+## Mediana kołowa promieni przekroju w oknie ±`half` przedziałów.
+static func _smooth_radii(r: PackedFloat32Array, half: int) -> PackedFloat32Array:
+	var out: PackedFloat32Array = PackedFloat32Array()
+	out.resize(r.size())
+	for k: int in r.size():
+		var w: Array[float] = []
+		for d: int in range(-half, half + 1):
+			w.append(r[(k + d + r.size()) % r.size()])
+		w.sort()
+		out[k] = w[half]
+	return out
 
 
 func add_nose_bulkhead() -> MeshInstance3D:
@@ -1144,14 +1186,20 @@ func add_nose_bulkhead() -> MeshInstance3D:
 	var sec: Dictionary = _skin_section_at(z0, 240)
 	var r: PackedFloat32Array = sec["r"]
 	var yc: float = float(sec["yc"])
-	var outline: PackedVector2Array = PackedVector2Array()
-	for k: int in r.size():
-		var a: float = -PI + (k + 0.5) / r.size() * TAU
-		# Najmniejszy z sąsiednich przedziałów: brzeg bez ząbków, w poszyciu.
-		var rk: float = minf(r[k], minf(r[(k + 1) % r.size()], r[(k - 1 + r.size()) % r.size()]))
-		var p: Vector2 = Vector2(0.0, yc) + Vector2.from_angle(a) * maxf(0.0, rk - 0.012)
-		p.y = minf(p.y, NOSE_BULKHEAD_TOP_Y)
-		outline.append(p)
+	# Górny brzeg: sufit skorupy tuż przed grodzią (od strony nosa) leży niżej
+	# niż w samym przekroju i ma nierówne trójkąty; gródź sięgająca wyżej
+	# chowała się za nim, a widoczny brzeg był postrzępionym obrysem sufitu.
+	# Lico grodzi kończy się pod najniższym z przekrojów przed nią (gładko,
+	# mediana); styk z sufitem zakrywa wręga przed grodzią.
+	var r_front: PackedFloat32Array = r.duplicate()
+	for dz: float in NOSE_BULKHEAD_FRONT_DZ:
+		var s2: Dictionary = _skin_section_at(z0 - dz, r.size())
+		var r2: PackedFloat32Array = s2["r"]
+		for k: int in r.size():
+			var a: float = -PI + (k + 0.5) / r.size() * TAU
+			if sin(a) > 0.3:
+				r_front[k] = minf(r_front[k], r2[k] + (float(s2["yc"]) - yc) * sin(a))
+	var outline: PackedVector2Array = _bulkhead_outline(r_front, yc, 0.016)
 	var hole: PackedVector2Array = _rounded_opening(NOSE_BULKHEAD_OPENING, yc - 3.0)
 	var parts: Array[PackedVector2Array] = Geometry2D.clip_polygons(outline, hole)
 	var st: SurfaceTool = SurfaceTool.new()
@@ -1169,6 +1217,33 @@ func add_nose_bulkhead() -> MeshInstance3D:
 			# Lico od strony nosa (normalna -Z) i od kabiny (+Z).
 			_bh_tri(st, Vector3(a.x, a.y, zf), Vector3(b.x, b.y, zf), Vector3(c.x, c.y, zf), Vector3.FORWARD)
 			_bh_tri(st, Vector3(a.x, a.y, zb), Vector3(c.x, c.y, zb), Vector3(b.x, b.y, zb), Vector3.BACK)
+	# Wręga przed grodzią pod sufitem: postrzępiony brzeg skorupy przy
+	# grodzi (nierówne trójkąty sufitu na styku z kabiną) zakrywa pierścień
+	# NOSE_BULKHEAD_RING przed nim, od wnętrza do poszycia; widać
+	# gładki wewnętrzny brzeg wręgi i jej przekrój z gładkim sufitem.
+	var zr: float = z0 - NOSE_BULKHEAD_RING.z
+	var sr: Dictionary = _skin_section_at(zr, r.size())
+	var rr: PackedFloat32Array = _smooth_radii(sr["r"], NOSE_BULKHEAD_SMOOTH)
+	var ycr: float = float(sr["yc"])
+	var inner: PackedVector2Array = PackedVector2Array()
+	var outer: PackedVector2Array = PackedVector2Array()
+	for k: int in rr.size():
+		var a: float = -PI + (k + 0.5) / rr.size() * TAU
+		if sin(a) < 0.15:
+			continue
+		var d: Vector2 = Vector2.from_angle(a)
+		inner.append(Vector2(0.0, ycr) + d * (rr[k] - NOSE_BULKHEAD_RING.x))
+		# Do poszycia (bez wystawania na zewnątrz w miejscach niższych niż mediana).
+		outer.append(Vector2(0.0, ycr) + d * (minf(rr[k], (sr["r"] as PackedFloat32Array)[k]) - NOSE_BULKHEAD_RING.y))
+	for i: int in inner.size() - 1:
+		var a: Vector2 = inner[i]
+		var b: Vector2 = inner[i + 1]
+		var c: Vector2 = outer[i + 1]
+		var d2: Vector2 = outer[i]
+		_bh_quad(st, Vector3(a.x, a.y, zr), Vector3(b.x, b.y, zr), Vector3(c.x, c.y, zr), Vector3(d2.x, d2.y, zr), Vector3.FORWARD)
+		# Wewnętrzny brzeg (grubość wręgi do lica grodzi).
+		var n: Vector3 = Vector3(-(a.x + b.x), -(a.y + b.y) + 2.0 * ycr, 0.0).normalized()
+		_bh_quad(st, Vector3(a.x, a.y, zr), Vector3(b.x, b.y, zr), Vector3(b.x, b.y, zf), Vector3(a.x, a.y, zf), n)
 	# Krawędź otworu (grubość blachy) i obramowanie z obu stron.
 	# Od spodu poszycia przy brzegu obramowania (niżej wystawałoby na zewnątrz).
 	var rim_x: float = NOSE_BULKHEAD_OPENING.x + 0.035

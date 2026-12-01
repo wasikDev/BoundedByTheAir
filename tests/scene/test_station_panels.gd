@@ -140,3 +140,35 @@ func test_radio_compass_needle_needs_power() -> void:
 		fm.step(DT)
 		inst.step(DT, fm)
 	assert_float(absf(float(inst.values[&"adf_rel_deg"]) - frozen)).is_greater(1.0)
+
+
+## Tablica ELECTRICAL EQUIPMENT nawigatora (nadruk na płycie nosa R35):
+## przełączniki w miejscach gniazd, POWER i PANEL sterują podświetleniem.
+func test_navigator_electrical_panel_switches_lights() -> void:
+	var sp: StationPanels = _aircraft.station_panels
+	var box: Node3D = sp.get_node_or_null("Panel_nav_electrical") as Node3D
+	assert_object(box).override_failure_message("brak przełączników tablicy nawigatora").is_not_null()
+	var keys: Array = []
+	for c: Dictionary in sp.controls:
+		if c.act == StationPanels.Act.SWITCH:
+			keys.append(String(c.key))
+	assert_int(keys.size()).is_equal(StationPanels.NAV_SWITCHES.size())
+	# Przełączniki na płycie z nadrukiem: przy lewej burcie nosa, lico do środka.
+	assert_float(box.position.x).is_less(-0.4)
+	assert_float(box.position.y).is_between(-1.0, 1.0)
+	assert_float(box.position.z).is_between(-6.5, -4.0)
+	assert_float(box.basis.z.x).is_greater(0.3)
+	var sc: SystemControls = _aircraft.fm.systems.controls
+	_run(0.5)
+	_aircraft._update_electric_lights()
+	var lamp: Light3D = _aircraft._interior_visual.find_child("NavPanelLight", true, false) as Light3D
+	assert_object(lamp).is_not_null()
+	assert_float(lamp.light_energy).is_greater(0.1)
+	sc.set_value(&"nav/dim", 1.0)
+	_aircraft._update_electric_lights()
+	var dimmed: float = lamp.light_energy
+	assert_float(dimmed).is_greater(0.0)
+	sc.set_value(&"nav/power", 0.0)
+	_aircraft._update_electric_lights()
+	assert_float(lamp.light_energy).is_equal(0.0)
+	assert_bool(lamp.visible).is_false()

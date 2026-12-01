@@ -194,3 +194,27 @@ Testy: `tests/scene/test_station_panels.gd`, nowe przypadki w
 Zostaje: celownik Norden (rekwizyt, osobna funkcja), gałki panelu
 radiowego pod sufitem kokpitu R96 (model bez części ruchomych) i tablica
 ELECTRICAL EQUIPMENT nawigatora.
+
+## 5. Pulpit radiowy pilotów i tablica nawigatora (2026-12-01)
+
+- **Pulpit pod sufitem kokpitu R96** (`Sufit`, węzły `<NAZWA>_Ruchomy`, to
+  pokrętła, nie dźwignie): elementy kokpitu z `tools/gen_cockpit.py`
+  (`adf_*`, `cmd_*`, ruch "knob" w `CockpitR94.CONTROL_NODES`), obliczenia
+  w `sim/radio/pilot_radio.gd`:
+  - radiokompas: CONTROL (WYŁ / KOMP / ANT / RAMA; WYŁ odcina odbiornik
+    `radio/compass`, wskazówka nadąża za radiolatarnią tylko w KOMP), BAND
+    (radiolatarnia 330 kc tylko w zakresie 200–410 kc), AUDIO (znak
+    radiolatarni w słuchawkach pilotów), wskaźnik TUNER i miernik sygnału LOOP;
+  - odbiorniki dowódcze: TUNING 1–3 z tarczami RADIO 1–3 (190–550 kc,
+    3–6 Mc, 6–9,1 Mc; domyślnie na stacjach z `RadioSet.RX_STATIONS`),
+    RECEIVER, VOLUME, CW (dudnienia do telegrafii), MCW (fonia i znak
+    radiolatarni), TEL. (słuchawki pilotów); wymagają RADIO na panelu bocznym.
+- **Tablica ELECTRICAL EQUIPMENT nawigatora** (nadruk na płycie
+  `R35_Nose_23_Side_Panel_-1__panel_left`): przełączniki w miejscach gniazd
+  z tekstury (`StationPanels.add_nav_electrical`, punkt z UV). POWER zasila
+  tablicę, CABIN lampa kabiny nosa, PANEL podświetlenie (DIM przyciemnia),
+  LIGHT lampka stołu, RADIO powtarzacz radiokompasu (`nav_adf_rel_deg`).
+  AUX, FAN i SPARE przełączają się, ale nie mają odbiorników.
+
+Testy: `tests/unit/sim/test_pilot_radio.gd`,
+`test_navigator_electrical_panel_switches_lights` w `test_station_panels`.

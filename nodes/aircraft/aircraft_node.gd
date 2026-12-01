@@ -261,6 +261,10 @@ func _ready() -> void:
 			help_boards = HelpBoard.build_all(_interior_visual, interior)
 			if fm.systems != null:
 				station_panels = StationPanels.build_all(_interior_visual, interior, fm.systems.controls)
+				if fuselage != null and fuselage.model != null:
+					var nav_plate: MeshInstance3D = fuselage.model.find_child(StationPanels.NAV_PANEL_MESH, true, false) as MeshInstance3D
+					if station_panels.add_nav_electrical(nav_plate) > 0:
+						_build_nav_lights(interior)
 			if bomb_bay != null and not bomb_bay.controls.is_empty():
 				# Przy grodzi z dźwigniami drzwi i zrzutu (sterowanie komorą).
 				help_boards.append(HelpBoard.build_bay(_interior_visual, (bomb_bay.controls[0].pos as Vector3) + Vector3(-0.2, 0.2, 0.08)))
@@ -630,7 +634,9 @@ func _couple_stations() -> void:
 		# i nadajniki radiostacji dowódczej (te tylko przy włączonym RADIO
 		# w kokpicie, które zasila całą radiostację dowódczą).
 		sc.set_value(&"radio/interphone", 1.0 if r.is_on(&"sw_interphone") else 0.0)
-		sc.set_value(&"radio/compass", 1.0 if r.is_on(&"sw_compass") else 0.0)
+		# Radiokompas: włącznik COMPASS radiooperatora i pokrętło CONTROL
+		# pilotów (OFF wyłącza odbiornik, PilotRadio).
+		sc.set_value(&"radio/compass", 1.0 if r.is_on(&"sw_compass") and PilotRadio.adf_mode(sc) != PilotRadio.AdfMode.OFF else 0.0)
 		sc.set_value(&"radio/iff", 1.0 if r.is_on(&"sw_iff") else 0.0)
 		sc.set_value(&"radio/command_tx", 1.0 if r.is_on(&"sw_command") and sc.is_on(&"radio/command", true) else 0.0)
 		var bus: DcBus = sys.element(&"elec/radio") as DcBus
@@ -713,9 +719,63 @@ func _build_electric_lights(visual: Node3D) -> void:
 			_landing_lights.append(l)
 
 
+## Oświetlenie nosa z tablicy ELECTRICAL EQUIPMENT nawigatora
+## (StationPanels.NAV_SWITCHES): podświetlenie tablicy, lampa kabiny, lampka stołu.
+var _nav_lights: Dictionary = {}
+
+
+func _build_nav_lights(interior: InteriorData) -> void:
+	var box: Node3D = station_panels.get_node_or_null("Panel_nav_electrical") as Node3D
+	var si: int = interior.station_index(&"navigator")
+	if box == null or si < 0:
+		return
+	var seat: Vector3 = interior.station_positions[si]
+	var fwd: Vector3 = Basis(Vector3.UP, deg_to_rad(interior.station_yaw_deg[si])) * Vector3.FORWARD
+	var panel: OmniLight3D = OmniLight3D.new()
+	panel.name = "NavPanelLight"
+	panel.position = box.position + box.basis.z * 0.2 + box.basis.y * 0.1
+	panel.omni_range = 0.6
+	panel.light_color = Color(1.0, 0.93, 0.8)
+	var cabin: OmniLight3D = OmniLight3D.new()
+	cabin.name = "NavCabinLight"
+	cabin.position = seat + Vector3(0.0, 0.9, 0.0)
+	cabin.omni_range = 2.2
+	cabin.light_color = Color(1.0, 0.9, 0.75)
+	var table: SpotLight3D = SpotLight3D.new()
+	table.name = "NavTableLight"
+	table.position = seat + Vector3(0.0, 0.7, 0.0) + fwd * 0.3
+	table.basis = Basis.looking_at((fwd * 0.3 + Vector3.DOWN).normalized(), fwd)
+	table.spot_range = 1.2
+	table.spot_angle = 45.0
+	table.light_color = Color(1.0, 0.88, 0.65)
+	for l: Light3D in [panel, cabin, table]:
+		l.light_energy = 0.0
+		l.shadow_enabled = false
+		_interior_visual.add_child(l)
+	_nav_lights = {&"nav/panel": [panel, 0.9], &"nav/cabin": [cabin, 0.5], &"nav/light": [table, 2.5]}
+
+
+func _update_nav_lights() -> void:
+	if _nav_lights.is_empty():
+		return
+	var sc: SystemControls = fm.systems.controls
+	var bus: DcBus = fm.systems.element(&"elec/main") as DcBus
+	var k: float = clampf(bus.voltage / 28.0, 0.0, 1.0) ** 2 if bus != null else 1.0
+	if not sc.is_on(&"nav/power"):
+		k = 0.0
+	for key: StringName in _nav_lights:
+		var e: Array = _nav_lights[key]
+		var e_k: float = k if sc.is_on(key) else 0.0
+		if key == &"nav/panel" and sc.is_on(&"nav/dim", false):
+			e_k *= 0.3
+		(e[0] as Light3D).light_energy = float(e[1]) * e_k
+		(e[0] as Light3D).visible = e_k > 0.01
+
+
 func _update_electric_lights() -> void:
 	if fm.systems == null:
 		return
+	_update_nav_lights()
 	if _panel_light != null:
 		var uv: float = _load_power(&"elec/instrument_lights")
 		_panel_light.light_energy = 0.5 * uv
