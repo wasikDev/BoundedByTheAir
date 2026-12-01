@@ -28,13 +28,34 @@ var trigger: bool = false
 ## Prędkość wylotowa do wyprzedzenia (średnia uzbrojenia) [m/s].
 var muzzle_velocity_ms: float = 780.0
 ## Odległość otwarcia ognia i przerwania ataku [m].
-var fire_range_m: float = 650.0
-var head_on_fire_range_m: float = 850.0
+## Od ogona i z boku ogień z ~450 m (strzelcy B-17 sięgają dalej, ale
+## pociski 20 mm tracą celność); czołowo z daleka, bo zbliżanie ~240 m/s.
+var fire_range_m: float = FIRE_RANGE_M
+var head_on_fire_range_m: float = HEAD_ON_FIRE_RANGE_M
 var break_range_m: float = 180.0
 var head_on_break_range_m: float = 500.0
-## Dopuszczalny błąd celowania przy strzale [rad] (~1,5°) i rozrzut pilota.
+## Dopuszczalny błąd celowania przy strzale [rad] (~1,5°).
 var fire_cone_rad: float = 0.026
-var aim_error_m: float = 6.0
+## Błąd celowania pilota (kątowy, ∝ odległości): stały w podejściu (ocena
+## odległości i wyprzedzenia przez Revi) [rad, σ na oś] i chwiejny (ślizg,
+## turbulencja, śmigło bombowca, odrzut) — proces Ornsteina-Uhlenbecka
+## o odchyleniu `aim_wobble_rad` i czasie korelacji `aim_wobble_tau_s`.
+## Raporty 8. AF i Luftwaffe: w ataku na szyk B-17 trafiało kilka procent
+## wystrzelonych pocisków; średnio ~20 trafień 20 mm na zestrzelenie.
+## Najdłuższa seria w jednym podejściu [s]; potem odejście (raporty:
+## serie 1–3 s, dłuższe przegrzewają lufy i wystawiają na ogień strzelców).
+const MAX_BURST_S: float = 2.5
+const FIRE_RANGE_M: float = 450.0
+const HEAD_ON_FIRE_RANGE_M: float = 850.0
+const AIM_BIAS_RAD: float = 0.022
+const AIM_WOBBLE_RAD: float = 0.018
+const AIM_WOBBLE_TAU_S: float = 0.35
+var aim_bias_rad: float = AIM_BIAS_RAD
+var aim_wobble_rad: float = AIM_WOBBLE_RAD
+var aim_wobble_tau_s: float = AIM_WOBBLE_TAU_S
+## Dodatkowy błąd w metrach (stały w podejściu) — używany przez narzędzia
+## zrzutów do pewnych trafień (0 = tylko błąd kątowy).
+var aim_error_m: float = 0.0
 ## Kierunek domu (ucieczka po uszkodzeniu), w świecie.
 var home_dir: Vector3 = Vector3(1.0, 0.0, 0.0)
 var rng: RandomNumberGenerator = RandomNumberGenerator.new()
@@ -43,6 +64,9 @@ var passes: int = 0
 var time_in_state: float = 0.0
 
 var _aim_offset: Vector3 = Vector3.ZERO
+var _aim_bias: Vector2 = Vector2.ZERO
+var _aim_wobble: Vector2 = Vector2.ZERO
+var _burst_s: float = 0.0
 var _break_dir: Vector3 = Vector3.DOWN
 var _prev_range: float = INF
 var _prev_aim_dir: Vector3 = Vector3.ZERO
@@ -82,10 +106,13 @@ func step(dt: float, target_pos: Vector3, target_vel: Vector3, target_alive: boo
 			var d_sp: float = flight.position.distance_to(sp)
 			if d_sp < 450.0 or (time_in_state > 45.0 and rng_m < 3500.0):
 				_set_state(State.ATTACK)
+				_burst_s = 0.0
 				_aim_offset = Vector3(rng.randfn(0.0, aim_error_m), rng.randfn(0.0, aim_error_m), rng.randfn(0.0, aim_error_m))
+				_aim_bias = Vector2(rng.randfn(0.0, aim_bias_rad), rng.randfn(0.0, aim_bias_rad))
+				_aim_wobble = Vector2(rng.randfn(0.0, aim_wobble_rad), rng.randfn(0.0, aim_wobble_rad))
 		State.ATTACK:
 			flight.throttle = 1.0 if attack != Attack.TAIL else _tail_throttle(to_t, target_vel)
-			var aim: Vector3 = aim_point(target_pos, target_vel) + _aim_offset
+			var aim: Vector3 = aim_point(target_pos, target_vel) + _aim_offset + _bias_m(rng_m)
 			var to_aim: Vector3 = aim - flight.position
 			# Pościg z wyprzedzeniem: blisko celu duże wzmocnienie + prędkość
 			# obrotu linii celowania (inaczej tor wlecze się za celem).
@@ -98,10 +125,12 @@ func step(dt: float, target_pos: Vector3, target_vel: Vector3, target_alive: boo
 			var err: float = flight.gun_line().angle_to(to_aim)
 			var fr: float = head_on_fire_range_m if attack == Attack.HEAD_ON else fire_range_m
 			trigger = rng_m < fr and err < fire_cone_rad * (1.0 + rng_m / 600.0)
+			if trigger:
+				_burst_s += dt
 			var closing: bool = rng_m < _prev_range
 			var passed: bool = not closing and rng_m < 400.0
 			var br: float = head_on_break_range_m if attack == Attack.HEAD_ON else break_range_m
-			if rng_m < br or passed or time_in_state > 25.0 or _collision_risk(to_t, target_vel):
+			if rng_m < br or passed or time_in_state > 25.0 or _burst_s >= MAX_BURST_S or _collision_risk(to_t, target_vel):
 				_start_break()
 		State.BREAK:
 			flight.throttle = 1.0
@@ -123,6 +152,25 @@ func step(dt: float, target_pos: Vector3, target_vel: Vector3, target_alive: boo
 			_steer_to(home_dir + Vector3(0.0, -0.08, 0.0), 0.8)
 			_avoid_ground()
 	_prev_range = rng_m
+
+
+## Stały błąd podejścia w punkcie celu [m] (prostopadle do linii celowania).
+func _bias_m(range_m: float) -> Vector3:
+	var f: Vector3 = flight.forward()
+	var right: Vector3 = f.cross(Vector3.UP)
+	right = right.normalized() if right.length_squared() > 1e-6 else Vector3.RIGHT
+	var up: Vector3 = right.cross(f).normalized()
+	return (right * _aim_bias.x + up * _aim_bias.y) * range_m
+
+
+## Chwianie luf względem toru lotu [rad] (odchylenie, pochylenie): krok
+## procesu O-U. Nie wchodzi do sterowania (pilot go nie widzi), tylko
+## obraca lufy (FighterNode).
+func gun_jitter(dt: float) -> Vector2:
+	var a: float = exp(-dt / maxf(aim_wobble_tau_s, 1e-3))
+	var k: float = aim_wobble_rad * sqrt(maxf(1.0 - a * a, 0.0))
+	_aim_wobble = _aim_wobble * a + Vector2(rng.randfn(0.0, k), rng.randfn(0.0, k))
+	return _aim_wobble
 
 
 func _set_state(s: State) -> void:

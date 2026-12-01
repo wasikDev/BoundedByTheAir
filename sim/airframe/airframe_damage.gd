@@ -20,7 +20,24 @@ const SKIN_J_PER_MM: Dictionary = {
 	SkinPanelData.Mat.GLASS: 40.0, SkinPanelData.Mat.PLEXI: 15.0,
 	SkinPanelData.Mat.ARMOR: 1100.0,
 }
-const FRAGMENTS_HE: int = 24
+## Odłamki pocisku minowego 20 mm (M-Geschoss): cienka ścianka, dużo
+## materiału wybuchowego — działa głównie podmuch, odłamków jest kilka,
+## są drobne i gubią energię na pierwszej blasze. Było 24 tory po 40 m
+## (jeden pocisk dotykał ~20 paneli i kilku instalacji naraz).
+const FRAGMENTS_HE: int = 8
+const FRAGMENT_RANGE_M: float = 1.6
+const FRAGMENT_J: Vector2 = Vector2(40.0, 260.0)
+## Mnożnik energii podmuchu HE dla dźwigarów (było 3,0).
+const HE_STRUCTURE_K: float = 1.6
+## Energia pochłaniana przez płyn w zbiorniku na metr toru [J/m] (pocisk
+## w pełnym zbiorniku traci prędkość jak w wodzie).
+const LIQUID_J_PER_M: float = 12000.0
+## Blok silnika jako cel: połowy wymiarów [m], przesunięcie za śmigło,
+## ubytek zdrowia na kJ energii pocisku i za wybuch HE na bloku.
+const ENGINE_HALF: Vector3 = Vector3(0.6, 0.6, 0.55)
+const ENGINE_AFT_M: float = 0.75
+const ENGINE_HEALTH_PER_KJ: float = 0.012
+const ENGINE_HEALTH_HE: float = 0.22
 ## Promień trafienia linki sterów [m] (linka ~5 mm z prowadnicami). Było
 ## 0,03 m: seria od ogona wzdłuż kadłuba (14 trafień) przecinała obie gałęzie
 ## linek lotek i samolotu nie dało się utrzymać.
@@ -389,6 +406,12 @@ func _build_targets() -> void:
 			if tube.size() >= 2:
 				targets.append(DamageTarget.polyline(StringName("flaps/tube_%d" % s), tube, 0.04, DamageTarget.Kind.STRUCTURE, 300.0, self, ["tube", s]))
 			targets.append(DamageTarget.sphere(StringName("flaps/jack_%d" % s), fd.jack_left if s == 0 else fd.jack_right, 0.08, DamageTarget.Kind.STRUCTURE, 400.0, self, ["jack", s]))
+	for i: int in fm.engines.size():
+		# Blok silnika (R-1820 ~1,2 m średnicy) za śmigłem: zatrzymuje
+		# pociski i odłamki, które wcześniej leciały dalej przez gondolę.
+		var ep: Vector3 = fm.engines[i].install.position + Vector3(0.0, 0.0, ENGINE_AFT_M)
+		targets.append(DamageTarget.box(StringName("engine/%d" % (i + 1)), ep, Basis.IDENTITY, ENGINE_HALF,
+				DamageTarget.Kind.SYSTEM, 15000.0, self, ["engine", i]))
 	if fm.systems != null:
 		_add_system_targets(fm.systems)
 
@@ -412,10 +435,20 @@ func _add_system_targets(sys: AircraftSystems) -> void:
 				targets.append(DamageTarget.polyline(StringName("%s/%s" % [net.id, lk.id]), pts, 0.03, DamageTarget.Kind.SYSTEM, 30.0, self, lk))
 	for net: FluidNetwork in sys.fluids:
 		for n: FluidNode in net.nodes:
+			var tid: StringName = StringName("%s/%s" % [net.id, n.id])
+			if n.d.kind == FluidNodeData.Kind.TANK and n.d.volume_l >= 100.0:
+				# Zbiornik w skrzydle/gondoli: płaska skrzynia (nie kula, która
+				# wystawała ponad i pod profil), wysokość wg grubości skrzydła.
+				var vol_m3: float = n.d.volume_l / 1000.0
+				var hh: float = 0.25 if vol_m3 > 0.5 else 0.2
+				var side: float = sqrt(vol_m3 / (2.0 * hh))
+				var half: Vector3 = Vector3(0.5 * side * 1.25, hh, 0.5 * side / 1.25)
+				targets.append(DamageTarget.box(tid, n.position, Basis.IDENTITY, half, DamageTarget.Kind.SYSTEM, 200.0, self, [net, n]))
+				continue
 			var rr: float = r
 			if n.d.kind == FluidNodeData.Kind.TANK:
-				rr = clampf(pow(n.d.volume_l / 1000.0, 1.0 / 3.0) * 0.55, 0.15, 1.2)
-			targets.append(DamageTarget.sphere(StringName("%s/%s" % [net.id, n.id]), n.position, rr, DamageTarget.Kind.SYSTEM, 200.0, self, [net, n]))
+				rr = clampf(pow(n.d.volume_l / 1000.0, 1.0 / 3.0) * 0.55, 0.12, 0.4)
+			targets.append(DamageTarget.sphere(tid, n.position, rr, DamageTarget.Kind.SYSTEM, 200.0, self, [net, n]))
 		for l: FluidLink in net.links:
 			targets.append(DamageTarget.sphere(StringName("%s/%s" % [net.id, l.id]), l.position, r * 0.6, DamageTarget.Kind.SYSTEM, 150.0, self, [net, l]))
 
@@ -425,16 +458,16 @@ func apply_hit(hit: HitEvent) -> PackedStringArray:
 	var rng: RandomNumberGenerator = RandomNumberGenerator.new()
 	rng.seed = hit.seed
 	var touched: PackedStringArray = PackedStringArray()
-	_trace(hit, hit.origin, hit.direction, hit.energy_j, hit.caliber_m, hit.kind, rng, touched, 0)
+	_trace(hit, hit.origin, hit.direction, hit.energy_j, hit.caliber_m, hit.kind, rng, touched, 0, hit.max_range_m)
 	_refresh_holed()
 	_aero_dirty = true
 	return touched
 
 
-func _trace(hit: HitEvent, o: Vector3, dir: Vector3, energy: float, caliber: float, kind: HitEvent.Kind, rng: RandomNumberGenerator, touched: PackedStringArray, depth: int) -> void:
+func _trace(hit: HitEvent, o: Vector3, dir: Vector3, energy: float, caliber: float, kind: HitEvent.Kind, rng: RandomNumberGenerator, touched: PackedStringArray, depth: int, max_range: float) -> void:
 	var hits: Array = []
 	for t: DamageTarget in targets:
-		var iv: Vector2 = t.intersect(o, dir, hit.max_range_m, caliber * 0.5)
+		var iv: Vector2 = t.intersect(o, dir, max_range, caliber * 0.5)
 		if iv.x >= 0.0:
 			hits.append([iv.x, iv.y, t])
 	hits.sort_custom(func(a: Array, b: Array) -> bool: return float(a[0]) < float(b[0]))
@@ -472,6 +505,10 @@ func _detonate(hit: HitEvent, p: Vector3, dir: Vector3, first: DamageTarget, rng
 	# Podmuch: wszystko w promieniu dostaje energię ∝ 1/r².
 	for t: DamageTarget in targets:
 		if t == first:
+			# Wybuch na zbiorniku, bloku silnika, dźwigarze: pełny podmuch
+			# (dotąd pierwszy cel inny niż poszycie nie dostawał nic).
+			if not (t.payload is SkinPanel):
+				_damage(t, p, dir, 4000.0 * scale * scale * scale, 0.02, HitEvent.Kind.HE, 0.0, true, rng)
 			continue
 		if t.center.distance_to(p) - t.bounding_radius() > r_blast:
 			continue
@@ -484,13 +521,15 @@ func _detonate(hit: HitEvent, p: Vector3, dir: Vector3, first: DamageTarget, rng
 			var e_blast: float = 4000.0 * scale * scale * scale / (1.0 + 25.0 * dist * dist)
 			touched.append(String(t.id))
 			_damage(t, p, (t.center - p).normalized(), e_blast, 0.02, HitEvent.Kind.HE, 0.0, true, rng)
-	# Odłamki: stożek do przodu (pocisk leciał dalej), energia ~300 J.
+	# Odłamki: stożek do przodu (pocisk leciał dalej), kilka drobnych,
+	# zasięg w samolocie ~1,5 m (gubią energię na blachach po drodze).
 	if depth > 0:
 		return
 	for k: int in FRAGMENTS_HE:
 		var spread: Vector3 = Vector3(rng.randfn(0.0, 0.6), rng.randfn(0.0, 0.6), rng.randfn(0.0, 0.6))
 		var fdir: Vector3 = (dir + spread).normalized()
-		_trace(hit, p + fdir * 0.02, fdir, rng.randf_range(80.0, 500.0), rng.randf_range(0.004, 0.012), HitEvent.Kind.FRAGMENT, rng, touched, depth + 1)
+		_trace(hit, p + fdir * 0.02, fdir, rng.randf_range(FRAGMENT_J.x, FRAGMENT_J.y), rng.randf_range(0.003, 0.008),
+				HitEvent.Kind.FRAGMENT, rng, touched, depth + 1, FRAGMENT_RANGE_M)
 
 
 ## Skutek dla jednego celu; zwraca pochłoniętą energię [J].
@@ -519,7 +558,7 @@ func _damage(t: DamageTarget, p: Vector3, dir: Vector3, e: float, caliber: float
 		var m: StructureMember = pl as StructureMember
 		var absorbed2: float = minf(e, 1500.0 + e * 0.4)
 		var was_failed: bool = m.failed
-		m.take_energy(absorbed2 * (3.0 if kind == HitEvent.Kind.HE else 1.0))
+		m.take_energy(absorbed2 * (HE_STRUCTURE_K if kind == HitEvent.Kind.HE else 1.0))
 		_event({"type": "structure_hit", "id": m.id, "pos": p, "health": m.health})
 		if m.failed and not was_failed:
 			_event({"type": "member_failed", "id": m.id, "pos": p, "load_ratio": 0.0})
@@ -537,7 +576,7 @@ func _damage(t: DamageTarget, p: Vector3, dir: Vector3, e: float, caliber: float
 		if c.cut and not was_cut:
 			_event({"type": "cable_cut", "id": c.id, "pos": p})
 		return minf(e, 50.0)
-	if pl is Array and (pl as Array).size() == 2 and (pl as Array)[0] is String:
+	if pl is Array and (pl as Array).size() == 2 and (pl as Array)[0] is String and String((pl as Array)[0]) != "engine":
 		var what: String = (pl as Array)[0]
 		var side: int = (pl as Array)[1]
 		if what == "tube":
@@ -546,11 +585,28 @@ func _damage(t: DamageTarget, p: Vector3, dir: Vector3, e: float, caliber: float
 			flaps.damage_jack(side, rng)
 		_event({"type": "flap_damaged", "side": side, "part": what, "pos": p})
 		return minf(e, 400.0)
-	return _damage_system(t, p, e, caliber, kind, rng)
+	if pl is Array and (pl as Array).size() == 2 and (pl as Array)[0] is String and String((pl as Array)[0]) == "engine":
+		return _damage_engine(int((pl as Array)[1]), t, p, e, kind, path_m, rng)
+	return _damage_system(t, p, e, caliber, kind, rng, path_m)
+
+
+## Blok silnika: ubytek `engine_health` (moc spada od 0,7, zatarcie przy 0)
+## proporcjonalny do energii; pocisk HE na bloku — duży ubytek. Blok
+## zatrzymuje pocisk (pochłania do `hardness` × droga).
+func _damage_engine(i: int, t: DamageTarget, p: Vector3, e: float, kind: HitEvent.Kind, path_m: float, rng: RandomNumberGenerator) -> float:
+	var eng: Powerplant = fm.engines[i]
+	var absorbed: float = minf(e, t.hardness_j_per_m * maxf(path_m, 0.3))
+	var loss: float = absorbed / 1000.0 * ENGINE_HEALTH_PER_KJ
+	if kind == HitEvent.Kind.HE:
+		loss = ENGINE_HEALTH_HE * rng.randf_range(0.6, 1.4)
+	var was: float = eng.engine_health
+	eng.engine_health = maxf(eng.engine_health - loss, 0.0)
+	_event({"type": "engine_hit", "id": t.id, "pos": p, "health": eng.engine_health, "was": was})
+	return absorbed
 
 
 ## Element instalacji (docs/SYSTEMS.md §11.1) -> SystemFault.
-func _damage_system(t: DamageTarget, p: Vector3, e: float, caliber: float, kind: HitEvent.Kind, rng: RandomNumberGenerator) -> float:
+func _damage_system(t: DamageTarget, p: Vector3, e: float, caliber: float, kind: HitEvent.Kind, rng: RandomNumberGenerator, path_m: float = 0.0) -> float:
 	var pl: Variant = t.payload
 	var area_mm2: float = PI * 0.25 * pow(caliber * 1000.0 * (1.5 if kind == HitEvent.Kind.HE else 1.1), 2.0)
 	var fault: SystemFault = null
@@ -558,10 +614,14 @@ func _damage_system(t: DamageTarget, p: Vector3, e: float, caliber: float, kind:
 	if pl is Array and (pl as Array).size() == 2 and (pl as Array)[0] is FluidNetwork:
 		var net: FluidNetwork = (pl as Array)[0]
 		el = (pl as Array)[1]
+		var absorbed_liquid: float = 0.0
 		if el is FluidNode:
 			var prev: float = el.fault_value(SystemFault.Kind.LEAK, 0.0)
 			var n: FluidNode = el as FluidNode
-			var where: float = clampf(0.5 + (p.y - n.position.y) / maxf(t.radius * 2.0, 0.1), 0.0, 1.0)
+			var h_t: float = t.half.y if t.shape == DamageTarget.Shape.BOX else t.radius
+			var where: float = clampf(0.5 + (p.y - n.position.y) / maxf(h_t * 2.0, 0.1), 0.0, 1.0)
+			if n.d.kind == FluidNodeData.Kind.TANK:
+				absorbed_liquid = LIQUID_J_PER_M * path_m * clampf(n.fill(), 0.0, 1.0)
 			fault = SystemFault.make(SystemFault.Kind.LEAK, prev + area_mm2, where)
 		elif el is FluidLink:
 			var l: FluidLink = el as FluidLink
@@ -581,7 +641,7 @@ func _damage_system(t: DamageTarget, p: Vector3, e: float, caliber: float, kind:
 			el.add_fault(fault)
 			_event({"type": "system_fault", "id": t.id, "fault": SystemFault.Kind.keys()[fault.kind], "pos": p, "fluid": net.fluid_name()})
 		_incendiary(kind, el)
-		return minf(e, t.hardness_j_per_m * 0.3)
+		return minf(e, t.hardness_j_per_m * 0.3 + absorbed_liquid)
 	el = pl as SystemElement
 	if el == null:
 		return 0.0

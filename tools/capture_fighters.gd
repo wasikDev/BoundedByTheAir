@@ -165,6 +165,8 @@ func _process(_dt: float) -> bool:
 				_f.pilot.choose_attack(FighterPilot.Attack.HEAD_ON)
 				_f.pilot.state = FighterPilot.State.ATTACK
 				_f.pilot.aim_error_m = 2.0
+				_f.pilot.aim_bias_rad = 0.0
+				_f.pilot.aim_wobble_rad = 0.0
 				_group.fighters.append(_f)
 			if _f != null and is_instance_valid(_f):
 				var d: float = _f.position.distance_to(_a.position)

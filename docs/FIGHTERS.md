@@ -58,6 +58,35 @@ nie z osią kadłuba, żeby pilot AI nie musiał sterować kątem natarcia.
   pocisk minowy (HE), MG 131 jako pocisk zwykły — plus `AircraftFx.on_hit`
   (iskry, dziury, odłamki poszycia).
 
+## Wytrzymałość B-17 na ostrzał (2026-12-01)
+
+Cel: B-17 nie ginie w jednym przelocie. Historycznie trafiało kilka procent
+pocisków wystrzelonych w szyk, a pilot Fw 190 potrzebował średnio ~20
+trafień 20 mm. Przed zmianą jeden przelot Fw 190 dawał 95 trafień ze 120
+pocisków (79%), a każdy pocisk 20 mm dziurawił ~20 paneli.
+
+- **Celowanie AI** (`FighterPilot`): stały błąd podejścia `AIM_BIAS_RAD`
+  (ocena odległości i wyprzedzenia) i chwianie luf `AIM_WOBBLE_RAD`
+  (proces O-U, nie wchodzi do sterowania, obraca lufy w `FighterNode`).
+  Seria najwyżej `MAX_BURST_S` = 2,5 s, potem odejście. Ogień od ogona
+  i z boku z 450 m. Rozrzut luf: 4 mrad (MG 151/20), 3 mrad (karabiny).
+- **Pocisk minowy 20 mm** (`AirframeDamage`): 8 odłamków o zasięgu 1,6 m
+  (było 24 po 40 m), podmuch na dźwigarach ×1,6 (było ×3), wybuch na
+  pierwszym celu innym niż poszycie (zbiornik, blok silnika) też go uszkadza.
+- **Bryły**: zbiorniki ≥ 100 L jako płaskie skrzynie w profilu (były kule
+  do 1,2 m), bloki silników `engine/<n>` (ubytek `engine_health`),
+  paliwo w zbiorniku hamuje pocisk (12 kJ/m przy pełnym).
+- **Zestrzelenie** (`BomberSurvival`): oderwane skrzydło lub usterzenie,
+  3 silniki stoją, ster wysokości bez linek i klapki, pożar skrzydła lub
+  gondoli o dużej intensywności przez 45 s, utrata panowania lub 1500 m.
+- **Seria przelotów** (`FighterPassSim`, test
+  `tests/unit/airframe/test_fighter_passes.gd`, narzędzie
+  `tools/sim_fighter_passes.gd`, `RUNS=<n>`): 16 przebiegów — średnio
+  7,6 przelotu do zestrzelenia (mediana 7, min 2, max 14), żaden po
+  pierwszym; celność 6,3%, ~9 trafień na przelot (5 × 20 mm).
+- Następnie: załoga jako cele (ranni i zabici na stanowiskach). Odpadanie
+  części płatowca — osobny temat na później.
+
 ## Lotnisko polowe
 
 `FieldAirfield.attach_mission` stawia scenę przykładową z paczki
