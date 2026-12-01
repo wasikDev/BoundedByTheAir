@@ -36,6 +36,10 @@ const VAPOR_EXPLODE_ULLAGE: float = 0.5
 ## Gaśnica: spadek intensywności na kg CO2 i czas bez ponownego zapłonu [s].
 const CO2_KNOCKDOWN_PER_KG: float = 0.6
 const CO2_INERT_S: float = 20.0
+## Strumień CO2 dusi płomień: przez tyle sekund po porcji ogień nie rośnie,
+## tylko przygasa (połowa zwykłego wygasania) — gaśnica ręczna wygrywa
+## z płonącą strefą, dopóki strumień trwa; przerwany za wcześnie ogień wraca.
+const CO2_SMOTHER_S: float = 0.5
 ## Stałe butle CO2 silników (HIST-TODO: czy B-17F miał tę instalację).
 const ENGINE_CO2_BOTTLES: int = 2
 const ENGINE_CO2_KG: float = 2.0
@@ -59,6 +63,7 @@ class Zone:
 	var oxygen_l_s: float = 0.0
 	var heat_dose: float = 0.0
 	var inert_s: float = 0.0
+	var smother_s: float = 0.0
 	var reported: float = 0.0
 	var neighbors: Array[int] = []
 	## Elementy w strefie do przepalenia (kolejno) i zbiorniki.
@@ -162,15 +167,20 @@ func ignite(id: StringName, strength: float = 1.0) -> void:
 
 
 ## Gaśnica (ręczna w kabinie albo butla silnika) w strefie: `kg` CO2.
-func extinguish(id: StringName, kg: float) -> void:
+## Gaśnica ręczna podaje CO2 porcjami (kilka razy na sekundę); mgiełkę
+## dusi proporcjonalnie do dawki (2 kg = jak butla silnika: zostaje 30%).
+## `event` false: efekt rysuje sam wylot gaśnicy (PlayerEquipment).
+func extinguish(id: StringName, kg: float, event: bool = true) -> void:
 	var z: Zone = zone(id)
-	if z == null:
+	if z == null or kg <= 0.0:
 		return
 	z.intensity = maxf(z.intensity - kg * CO2_KNOCKDOWN_PER_KG, 0.0)
-	z.fuel_l *= 0.3
+	z.fuel_l *= pow(0.3, kg / ENGINE_CO2_KG)
 	z.ignition = 0.0
 	z.inert_s = CO2_INERT_S
-	systems.events.append({"type": &"extinguisher", "zone": z.id, "position": z.position, "kg": kg})
+	z.smother_s = CO2_SMOTHER_S
+	if event:
+		systems.events.append({"type": &"extinguisher", "zone": z.id, "position": z.position, "kg": kg})
 
 
 func _explode(z: Zone, t: FluidNode) -> void:
@@ -211,6 +221,8 @@ func step(dt: float) -> void:
 		for nj: int in z.neighbors:
 			source += 0.3 * zones[nj].intensity
 		z.inert_s = maxf(z.inert_s - sdt, 0.0)
+		var smothered: bool = z.smother_s > 0.0
+		z.smother_s = maxf(z.smother_s - sdt, 0.0)
 		if z.intensity <= 0.0:
 			if z.inert_s > 0.0:
 				z.ignition = 0.0
@@ -222,7 +234,7 @@ func step(dt: float) -> void:
 			else:
 				z.ignition = maxf(z.ignition - sdt, 0.0) if source <= 0.0 else z.ignition
 		else:
-			_burn(z, sdt)
+			_burn(z, sdt, smothered)
 		if absf(z.intensity - z.reported) >= 0.1 or (z.intensity == 0.0) != (z.reported == 0.0):
 			z.reported = z.intensity
 			systems.events.append({"type": &"fire_zone_changed", "zone": z.id, "intensity": z.intensity,
@@ -232,7 +244,7 @@ func step(dt: float) -> void:
 	systems.values[&"fire/co2_left"] = float(engine_co2_left)
 
 
-func _burn(z: Zone, sdt: float) -> void:
+func _burn(z: Zone, sdt: float, smothered: bool = false) -> void:
 	var o2: float = clampf(z.oxygen_l_s / 5.0, 0.0, 1.0)
 	var need: float = BURN_L_S * z.intensity * sdt
 	var fed: bool = false
@@ -242,7 +254,9 @@ func _burn(z: Zone, sdt: float) -> void:
 	elif z.furnishings_l > 0.0:
 		z.furnishings_l = maxf(z.furnishings_l - need * 0.5, 0.0)
 		fed = true
-	if fed:
+	if smothered:
+		z.intensity = maxf(z.intensity - 0.5 * DECAY_PER_S * sdt, 0.0)
+	elif fed:
 		z.intensity = minf(z.intensity + GROW_PER_S * (1.0 + 2.0 * o2) * sdt, 1.0)
 	else:
 		z.intensity = maxf(z.intensity - DECAY_PER_S * sdt, 0.0)
