@@ -105,6 +105,14 @@ PROMPTS = {
                        "single object",
     "nadajnik_bc375": "WWII US BC-375 aircraft radio transmitter, black wrinkle finish metal cabinet, front panel "
                       "with large tuning knobs, round meters and a tuning unit drawer, single object",
+    "tasma_50": "WWII .50 caliber Browning machine gun ammunition belt, short coiled length of linked brass "
+                "cartridges with silver steel links, lying loosely curved, single object",
+    "wiadro_lusek": "WWII bomber gunner's olive drab canvas spent shell case bag hanging under a machine gun, open "
+                    "top filled with brass .50 caliber shell casings, metal frame rim, single object",
+    "teczka_map": "WWII USAAF navigator's flat map case, olive drab canvas folder with leather corners and strap, "
+                  "folded aeronautical charts sticking out, single object",
+    "radiokompas": "WWII US Army Air Forces BC-433 radio compass receiver, black wrinkle finish metal box with "
+                   "front panel, round tuning dial, knobs and switches, mounting rack with shock absorbers, single object",
 }
 
 

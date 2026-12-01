@@ -74,6 +74,13 @@ PROPS = {
     "racje_k": dict(height=0.07, anchor="floor", rot=[]),
     "odbiornik_bc348": dict(height=0.27, anchor="floor", rot=[]),
     "nadajnik_bc375": dict(height=0.58, anchor="floor", rot=[]),
+    # Partia 6 (2026-12-01, /mnt/project-files/rodin/partia_6): taśma zwinięta
+    # w krąg (płaszczyzna XY, kładziona przez flat()), worek na łuski wycięty
+    # spod karabinu (tools/prep_rodin_max.py worek), teczka map, BC-433.
+    "tasma_50": dict(height=0.36, anchor="center", rot=[]),
+    "worek_lusek": dict(height=0.36, anchor="floor", rot=[]),
+    "teczka_map": dict(height=0.38, anchor="floor", rot=[]),
+    "radiokompas": dict(height=0.33, anchor="floor", rot=[]),
 }
 AXES = {"x": (1, 0, 0), "y": (0, 1, 0), "z": (0, 0, 1)}
 

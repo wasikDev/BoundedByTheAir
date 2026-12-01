@@ -731,6 +731,13 @@ _p, _n = wall(7.9, WAIST_Y + 0.15, 1)
 _p = _p + _n * 0.16
 _p[1] = WAIST_Y
 rodin("helm_m4_material", standing(_p, -_n, 30))
+# Partia 6 (2026-12-01): zapasowa taśma .50 zwinięta na podłodze przy lewym
+# karabinie burtowym, worek na łuski przy prawym, teczka map na podłodze nosa
+# przed teczką nawigatora, radiokompas BC-433 na podłodze radia po prawej przy tylnej grodzi.
+rodin("tasma_50", flat((-0.3, WAIST_Y, 6.85), (0, 0, 1)))
+rodin("worek_lusek", standing((0.42, WAIST_Y, 7.05), (-1, 0, 0)))
+rodin("teczka_map", standing((-0.6, NOSE_Y, -5.1), (1, 0, -0.2)))
+rodin("radiokompas", standing((0.45, RADIO_Y, 3.72), (-1, 0, -0.3)))
 # - gniazdo słuchawek strzelca kulowego (wtyk w gnieździe) przy wejściu do kuli.
 for z, side in ((4.9, 1),):
     p, n = wall(z, WAIST_Y + 0.8, side)
