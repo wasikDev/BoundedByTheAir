@@ -334,6 +334,20 @@ func _animate(dt: float) -> void:
 			g_eff = CrewMotion.effective_gravity(_aircraft.fm.state, to_air.origin - _aircraft.fm.cg)
 		life.slump = _slump_for(st)
 		var gun_ai: bool = ai_guns and observer != null and st != player_station and life.slump <= 0.0
+		if life.weapon != null and st != player_station:
+			# Strzelec AI: cel z CombatHits, spust tylko na nieobsadzonym
+			# przez gracza stanowisku (gracz sam naciska swój).
+			var shooting: bool = false
+			life.engaged = false
+			if gun_ai and _aircraft != null:
+				var ch: CombatHits = CombatHits.of(self)
+				if ch != null and not ch.fighters.is_empty():
+					if life.gunner == null:
+						life.gunner = GunnerAI.new(hash(String(st)) + 17)
+					life.engaged = life.gunner.step(dt, life.weapon, _aircraft, ch.fighters)
+					shooting = life.gunner.firing
+			if life.weapon.trigger != shooting:
+				life.weapon.trigger = shooting
 		life.update(dt, _t, to_air, g_eff, player_eye, gun_ai)
 
 
@@ -445,6 +459,9 @@ class Life:
 	var _base_y: float = NAN
 	## Osunięcie (CrewFigures._slump_for): 0 = sprawny.
 	var slump: float = 0.0
+	## Strzelec AI do myśliwców (GunnerAI); engaged = broń prowadzi on.
+	var gunner: GunnerAI
+	var engaged: bool = false
 
 	func _init(p_fig: Node3D, p_station: StringName, pilot: bool) -> void:
 		fig = p_fig
@@ -590,7 +607,7 @@ class Life:
 		return body.basis.y.normalized()
 
 	func update(dt: float, t: float, to_air: Transform3D, g_eff: Vector3, player_eye: Vector3, gun_ai: bool) -> void:
-		if weapon != null and gun_ai:
+		if weapon != null and gun_ai and not engaged:
 			_drive_weapon(t)
 		if weapon is FlexibleGun:
 			_follow_gun(weapon as FlexibleGun)

@@ -162,3 +162,12 @@ func test_doomed_aircraft_spirals_down() -> void:
 	for i: int in 120 * 20:
 		f.step(DT)
 	assert_float(f.altitude()).is_less(4000.0)
+
+
+## Strzelec B-17: wyprzedzenie przed myśliwcem przecinającym tor i nad nim
+## (spadek pocisku).
+func test_gunner_leads_crossing_fighter() -> void:
+	var d: Vector3 = GunnerAI.lead_direction(Vector3.ZERO, Vector3(0.0, 0.0, -500.0), Vector3(100.0, 0.0, 0.0), 884.0)
+	var p: Vector3 = d * 500.0
+	assert_float(p.x).is_between(40.0, 80.0)
+	assert_float(p.y).is_greater(0.5)
