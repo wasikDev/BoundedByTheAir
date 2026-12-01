@@ -884,6 +884,10 @@ func cut_flight_deck(hole: Vector3) -> void:
 const LIFT_Z: Vector4 = Vector4(-4.12, -3.97, -1.99, -1.05)
 const LIFT_Y: Vector4 = Vector4(-0.95, -0.32, 1.15, 1.70)
 const LIFT_GLARE_Y: float = 0.45
+## Siatki nosa (środek przed LIFT_NOSE_Z, koniec najwyżej LIFT_NOSE_REACH
+## za LIFT_Z.y) zostają: to wyposażenie nosa, nie kabiny.
+const LIFT_NOSE_Z: float = -4.0
+const LIFT_NOSE_REACH: float = 0.2
 const LIFT_INSET: float = 0.025
 ## Koniec rampy za pokładem: (z, y góry) podestu przed komorą bomb.
 const RAMP_END: Vector2 = Vector2(-1.05, -0.555)
@@ -902,6 +906,10 @@ func lift_cockpit(dy: float) -> int:
 		var xf: Transform3D = _xf_to_self(mi)
 		var bb: AABB = xf * mi.get_aabb()
 		if bb.end.z < LIFT_Z.x or bb.position.z > LIFT_Z.w or bb.end.y < LIFT_Y.x or bb.position.y > LIFT_Y.w:
+			continue
+		# Wyposażenie nosa sięgające końcem za gródź (stół nawigatora,
+		# skrzynki na ścianie, podłoga nosa): wyginało się końcówką w górę.
+		if bb.get_center().z < LIFT_NOSE_Z and bb.end.z < LIFT_Z.y + LIFT_NOSE_REACH:
 			continue
 		_remap_vertices(mi, xf, _lift_point.bind(dy))
 		count += 1
