@@ -157,7 +157,8 @@ func _fire_round(u: Vector3, right: Vector3, up: Vector3, rng_m: float, aim_err:
 
 func _fly(seconds: float) -> void:
 	for i: int in int(seconds / DT):
-		ap.update(fm, DT)
+		if BomberSurvival.pilots_able(fm):
+			ap.update(fm, DT)
 		fm.step(DT)
 		survival.step(DT)
 		_engineer(DT)
@@ -172,3 +173,16 @@ func _engineer(dt: float) -> void:
 		var lit: bool = fm.systems.get_value(StringName("fire_warn/%d" % (n + 1))) > 0.5
 		_co2_warn_s[n] = _co2_warn_s[n] + dt if lit else 0.0
 		fm.systems.controls.set_value(key, 1.0 if _co2_warn_s[n] > 4.0 and _co2_warn_s[n] < 4.5 else 0.0)
+
+
+## Załoga po walce: [ranni żywi, zabici].
+func crew_casualties() -> Vector2i:
+	var r: Vector2i = Vector2i.ZERO
+	if fm.oxygen == null:
+		return r
+	for c: CrewOxygen in fm.oxygen.crew:
+		if c.dead:
+			r.y += 1
+		elif c.wound > 0.0:
+			r.x += 1
+	return r

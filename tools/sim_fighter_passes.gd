@@ -14,6 +14,8 @@ func _initialize() -> void:
 	var hit: int = 0
 	var hit20: int = 0
 	var passes_total: int = 0
+	var wounded: int = 0
+	var killed: int = 0
 	var t0: int = Time.get_ticks_msec()
 	for i: int in runs:
 		var s: FighterPassSim = FighterPassSim.new(1000 + i * 7919)
@@ -26,7 +28,10 @@ func _initialize() -> void:
 		hit += s.rounds_hit
 		hit20 += s.hits_20mm
 		passes_total += s.passes_done
-		print("przebieg %2d: przeloty=%2d trafienia=%3d (20 mm %3d) przyczyna=%s" % [i, n, s.rounds_hit, s.hits_20mm, s.survival.downed_reason()])
+		var cas: Vector2i = s.crew_casualties()
+		wounded += cas.x
+		killed += cas.y
+		print("przebieg %2d: przeloty=%2d trafienia=%3d (20 mm %3d) ranni=%d zabici=%d przyczyna=%s" % [i, n, s.rounds_hit, s.hits_20mm, cas.x, cas.y, s.survival.downed_reason()])
 	results.sort()
 	var sum: float = 0.0
 	for n: int in results:
@@ -36,5 +41,6 @@ func _initialize() -> void:
 	print("celność: %.1f%% (%d / %d), trafień na przelot %.1f, w tym 20 mm %.1f; 20 mm na zestrzelenie %.1f" % [
 		100.0 * hit / maxf(fired, 1), hit, fired, float(hit) / passes_total, float(hit20) / passes_total, float(hit20) / runs])
 	print("przyczyny: ", reasons)
+	print("załoga na walkę: ranni %.1f, zabici %.1f (z 10)" % [float(wounded) / runs, float(killed) / runs])
 	print("czas: %d ms" % (Time.get_ticks_msec() - t0))
 	quit()

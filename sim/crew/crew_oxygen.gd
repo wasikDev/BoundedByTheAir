@@ -40,6 +40,13 @@ const TAU_FALL_S: float = 120.0
 const TAU_RISE_S: float = 20.0
 ## Uszkodzenie mózgu: czas do śmierci przy SpO2 = 0 [s].
 const DAMAGE_TIME_S: float = 300.0
+## Rany (trafienie pociskiem lub odłamkiem, AirframeDamage): `wound` 0..1
+## (0 sprawny, 1 śmierć), krwotok dokłada ranę z czasem. Od WOUND_IMPAIRED
+## słabnie (upośledzenie jak przy niedotlenieniu), od WOUND_SHOCK traci
+## przytomność (wstrząs), przy 1 umiera. Opatrunek (opaska, apteczka)
+## zmniejsza krwotok — na razie bez czynności gracza.
+const WOUND_IMPAIRED: float = 0.15
+const WOUND_SHOCK: float = 0.6
 ## Butla przenośna A-4 [L w warunkach normalnych] (HIST-TODO).
 const PORTABLE_L: float = 25.0
 ## Regulator działa od tego ciśnienia w przewodzie [psi] (pełnia od +40 psi).
@@ -56,6 +63,9 @@ var conscious: bool = true
 var impairment: float = 0.0
 var brain_damage: float = 0.0
 var dead: bool = false
+## Rana 0..1 i krwotok [rany/s].
+var wound: float = 0.0
+var bleeding: float = 0.0
 ## Lód z wilgoci oddechu w masce 0..1 (powyżej 0,7 dławi przepływ).
 var mask_ice: float = 0.0
 var on_portable: bool = false
@@ -136,18 +146,55 @@ func target_spo2(p_amb_kpa: float, p_fio2: float) -> float:
 	return 1.0 / (23400.0 / maxf(pao2 * pao2 * pao2 + 150.0 * pao2, 1e-6) + 1.0)
 
 
+## Trafienie: rana dokładana do dotychczasowej, krwotok sumuje się.
+func take_wound(severity: float, bleed_per_s: float) -> void:
+	if dead:
+		return
+	wound = minf(wound + maxf(severity, 0.0), 1.0)
+	bleeding += maxf(bleed_per_s, 0.0)
+	if wound >= 1.0:
+		_die()
+	elif wound >= WOUND_SHOCK:
+		conscious = false
+
+
+## Opatrunek: krwotok spada do ułamka `keep`.
+func bandage(keep: float = 0.1) -> void:
+	bleeding *= clampf(keep, 0.0, 1.0)
+
+
+## Ranny (lekko lub ciężej), ale żywy.
+func wounded() -> bool:
+	return wound > 0.0 and not dead
+
+
+func _die() -> void:
+	wound = 1.0
+	dead = true
+	conscious = false
+	bleeding = 0.0
+
+
 func _step_blood(dt: float, p_amb_kpa: float) -> void:
 	if dead:
 		spo2 = 0.0
 		return
+	if bleeding > 0.0:
+		wound = minf(wound + bleeding * dt, 1.0)
+		if wound >= 1.0:
+			_die()
+			spo2 = 0.0
+			return
 	var target: float = target_spo2(p_amb_kpa, fio2)
 	var tau: float = TAU_RISE_S if target > spo2 else TAU_FALL_S / (1.0 + 2.0 * clampf(exertion, 0.0, 1.0))
 	spo2 += (target - spo2) * clampf(dt / tau, 0.0, 1.0)
-	if conscious and spo2 < SPO2_UNCONSCIOUS:
+	var shock: bool = wound >= WOUND_SHOCK
+	if conscious and (spo2 < SPO2_UNCONSCIOUS or shock):
 		conscious = false
-	elif not conscious and spo2 > SPO2_WAKE:
+	elif not conscious and spo2 > SPO2_WAKE and not shock:
 		conscious = true
-	impairment = clampf((SPO2_IMPAIRED - spo2) / (SPO2_IMPAIRED - SPO2_UNCONSCIOUS), 0.0, 1.0)
+	impairment = maxf(clampf((SPO2_IMPAIRED - spo2) / (SPO2_IMPAIRED - SPO2_UNCONSCIOUS), 0.0, 1.0),
+			clampf((wound - WOUND_IMPAIRED) / (WOUND_SHOCK - WOUND_IMPAIRED), 0.0, 1.0))
 	if spo2 < SPO2_DAMAGE:
 		brain_damage += dt * (SPO2_DAMAGE - spo2) / SPO2_DAMAGE / DAMAGE_TIME_S * 2.0
 		if brain_damage >= 1.0:

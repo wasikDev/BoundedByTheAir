@@ -84,8 +84,18 @@ pocisków (79%), a każdy pocisk 20 mm dziurawił ~20 paneli.
   `tools/sim_fighter_passes.gd`, `RUNS=<n>`): 16 przebiegów — średnio
   7,6 przelotu do zestrzelenia (mediana 7, min 2, max 14), żaden po
   pierwszym; celność 6,3%, ~9 trafień na przelot (5 × 20 mm).
-- Następnie: załoga jako cele (ranni i zabici na stanowiskach). Odpadanie
-  części płatowca — osobny temat na później.
+- **Załoga jako cele** (`AirframeDamage._add_crew_targets`): każda z 10
+  osób (CrewOxygen stanowiska tlenu) ma tułów (kapsuła 0,17 m od bioder
+  w górę) i głowę (kula 0,11 m) na stanowisku bojowym; kula — jedna kula.
+  Rana 0..1 z energii (głowa ×2,2), krwotok, wstrząs od 0,6 (nieprzytomny),
+  śmierć przy 1. Kamizelka M1 zatrzymuje słaby odłamek tułowia (150 J).
+  Skutki: nieprzytomny mechanik nic nie robi (FlightEngineer), obaj
+  piloci niezdolni = zestrzelony (`BomberSurvival`), postać osuwa się
+  (`CrewFigures.Life.slump`), gracz na trafionym stanowisku dostaje tę samą
+  ranę (`PlayerEquipment`), meldunek `crew_report` („waist_L ranny”).
+  W serii przelotów: na zestrzelony samolot średnio ~1 ranny i ~0,8 zabity.
+- Dalej: strzelcy AI strzelający do myśliwców (kilka % trafień), opatrunki
+  i apteczka. Odpadanie części płatowca — osobny temat na później.
 
 ## Lotnisko polowe
 
