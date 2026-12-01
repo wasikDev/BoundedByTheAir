@@ -36,6 +36,10 @@ func _initialize() -> void:
 		["burty_luski", func() -> void: _hull_cam(Vector3(0.0, 0.5, 6.4), Vector3(0.0, -0.5, 7.6), 70.0)],
 		["burty_torba", func() -> void: _hull_cam(Vector3(-0.2, 0.3, 8.1), Vector3(0.4, -0.45, 9.0), 65.0)],
 		["ogon", func() -> void: _hull_cam(Vector3(0.0, 0.25, 9.0), Vector3(0.0, -0.15, 11.2), 70.0)],
+		["burty_tasma", func() -> void: _hull_cam(Vector3(0.2, 0.2, 6.2), Vector3(-0.3, -0.5, 6.85), 60.0)],
+		["burty_worek", func() -> void: _hull_cam(Vector3(-0.2, 0.2, 6.4), Vector3(0.42, -0.35, 7.05), 60.0)],
+		["nos_teczka_map", func() -> void: _hull_cam(Vector3(0.3, -0.35, -4.4), Vector3(-0.6, -0.6, -5.0), 70.0)],
+		["radio_radiokompas", func() -> void: _hull_cam(Vector3(-0.3, 0.4, 3.0), Vector3(0.45, -0.4, 3.72), 65.0)],
 	]
 	var t: int = 90
 	_shots = []

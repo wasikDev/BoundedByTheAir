@@ -129,6 +129,21 @@ def _back_plate(r):
 JOBS["fotel"] = fotel
 
 
+def worek():
+    """Worek na łuski (Rodin Low, partia 6) wisiał pod karabinem, który Rodin
+    dorobił: zostaje część pod lufą (oliwkowe płótno i łuski w środku)."""
+    src = "/mnt/project-files/rodin/partia_6/"
+    r = Rodin(src + "wiadro_lusek.glb")
+    h = r.face_hsv(); c = r.V[r.F].mean(1)
+    bag = (h[:, 0] >= 35) & (h[:, 0] < 70) & (h[:, 1] > 50) & (c[:, 1] < -0.15)
+    z0, z1 = c[bag, 2].min(), c[bag, 2].max()
+    r.keep((c[:, 1] < -0.10) & (c[:, 2] > z0 - 0.03) & (c[:, 2] < z1 + 0.03))
+    r.export(src + "worek_lusek.glb", "worek_lusek", tex=2048)
+
+
+JOBS["worek"] = worek
+
+
 if __name__ == "__main__":
     for n in sys.argv[1:] or JOBS:
         JOBS[n]()
