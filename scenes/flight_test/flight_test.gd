@@ -56,6 +56,11 @@ func _ready() -> void:
 	CinematicLook.attach(self, aircraft, cam, player)
 	# LOD, cienie drobnych detali, zasięg obiektów świata, skala 3D (F10).
 	PerformanceTuning.attach(self, aircraft, world_origin)
+	# Panel losowych awarii (F9).
+	var fp: FailurePanel = FailurePanel.new()
+	fp.name = "FailurePanel"
+	fp.aircraft = aircraft
+	add_child(fp)
 	var ui: CanvasLayer = CanvasLayer.new()
 	add_child(ui)
 	overlay = Label.new()
