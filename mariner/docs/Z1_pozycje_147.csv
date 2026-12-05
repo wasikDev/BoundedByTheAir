@@ -1,0 +1,148 @@
+nr;nazwa_EN;nazwa_PL;przedzial;z_m;strona;poziom;pewnosc;uwagi
+1;Deck turret, power operated;Wieżyczka grzbietowa z napędem (2×.50);P4;14.3;C;SUF;A;s85 plan+profil, AN s.7
+2;Bow turret, power operated;Wieżyczka dziobowa z napędem (2×.50);P1;1.0;C;DZ;A;s85, s84
+3;Mooring hatch;Właz cumowniczy (góra dziobu);P1;0.5;C;SUF;B;
+4;Emergency water breakers;Awaryjne beczułki wody;P3;11.0;LP;PG;B;przy kojach
+5;Towing ring;Pierścień holowniczy (stewa);P1;0.1;C;ZEW;A;
+6;Bombardier's pick-up window;Okno bombardiera w dnie;P1;1.5;C;DZ;A;s84 BOMBARDIER WINDOW COVER
+7;Anchor;Kotwica;P1;0.8;L;DZ;B;przy włazie kotwicznym L (AN)
+8;Bombsight;Celownik bombowy;P1;1.5;C;DZ;B;
+9;Bombardier;Bombardier (klęczy);P1;1.6;C;DZ;A;s85 postać
+10;ASG-1 housing;Obudowa radaru ASG-1 (garb za kokpitem);P3;6.8;C;ZEW;B;opcja dla PBM-3D
+11;Gyro flux gate compass amplifier;Wzmacniacz kompasu żyroindukcyjnego;P2;5.4;L;PL;C;
+12;Main entrance hatch;Główny właz wejściowy (prawa burta);P2;2.6;P;BUR;A;AN: entrance hatch right side
+13;Anchor davit;Żuraw kotwiczny;P1;0.7;L;DZ;B;
+14;Signal hatch, LH hinged;Właz sygnałowy (zawias z lewej);P2;3.0;C;SUF;B;
+15;Engine ignition switch;Wyłącznik zapłonu silników;P2;3.1;C;PL;A;tablica pilotów
+16;Engine throttle and propeller control;Przepustnice i dźwignie śmigieł;P2;3.4;C;PL;A;pulpit pilotów + kwadrant mechanika (s84 tekst)
+17;Stowage for navigation equipment;Schowek sprzętu nawigacyjnego;P2;5.6;L;PL;B;
+18;Parachute stowage;Schowki spadochronów (11 szt.);*;0;*;*;A;AN: gr.5, sufit PL przed wr.9, pod stołem nawig., 3 przy mechaniku, P4 za wr.24 i 31, wr.33 ×2, przed wieżyczką ogonową
+19;Navigator's station box;Skrzynka interkomu nawigatora;P2;5.6;L;PL;B;
+20;Radio mast;Maszt radiowy;P2;5.0;C;ZEW;A;
+21;Radio direction finder loop;Antena ramowa radionamiernika;P2;4.6;C;ZEW;B;
+22;Radio operator's chair;Fotel radiooperatora;P2;4.8;P;PL;A;s85 plan RADIO
+23;Radio antenna reel;Bęben anteny wleczonej;P2;5.2;P;PL;B;pod stolikiem radia
+24;Navigator's astro compass stool;Stołek nawigatora pod astrokopułą;P3;11.7;C;PG;B;pod astrokopułą
+25;Flight engineer instrument panel;Tablica przyrządów mechanika;P3;6.9;P;PL;A;koniec pokładu lotniczego (AN)
+26;Boat hook;Bosak;P3;10.0;P;BUR;B;
+27;Wing access hatch;Właz na skrzydło;P3;9.5;C;SUF;B;
+28;Water breaker;Zbiornik wody pitnej;P2;4.0;L;KU;B;kuchnia
+29;Fire extinguisher;Gaśnice;*;0;*;*;B;s85: przy pokładzie lotniczym (~7,2) i w P4 (~13,0)
+30;Breathing oxygen tanks;Butle tlenowe;P3;6.4;P;PL;B;
+31;Wash basin;Umywalka;P3;7.5;P;PG;B;przy toalecie
+32;Aircrew chemical toilet;Toaleta chemiczna;P3;7.9;P;PG;A;s85 plan LAVATORY
+33;Removable port light;Wyjmowane okna burtowe;*;0;LP;BUR;B;P2–P4
+34;Clothing stowage;Schowki ubrań;P3;10.2;LP;PG;B;
+35;Beaching gear stowage;Schowek wózków plażowych;P3;7.2;LP;KU;B;
+36;Flight engineer data case;Skrzynka dokumentów mechanika;P3;6.9;P;PL;B;
+37;Waist gun hatch;Właz burtowy strzelca (L i P);P4;15.6;LP;BUR;A;AN: 5 ft przed tylną stępką
+38;Waist gun mount;Łoże km burtowego (hydrauliczne);P4;15.6;LP;BUR;A;AN s.7
+39;Waist gunner's step;Stopień strzelca burtowego;P4;15.4;LP;PG;A;
+40;Cal .50 ammo box;Skrzynki amunicji .50;P4;15.0;LP;PG;B;
+41;Navigator's exit hatch;Właz wyjściowy nawigatora (dach);P3;11.6;C;SUF;A;AN: nad kabiną oficerską
+42;Exit hatch;Właz wyjściowy (dach);P4;13.0;C;SUF;B;
+43;Aft main electrical distribution box;Tylna rozdzielnica elektryczna;P4;12.6;L;BUR;B;
+44;Water distiller;Destylator wody;P4;12.9;L;PG;B;
+45;Dome light;Lampy sufitowe;*;0;C;SUF;C;w każdym przedziale
+46;Power operated tail turret;Wieżyczka ogonowa z napędem (2×.50);P5;23.6;C;ZEW;A;
+47;M-8 signal pistol;Pistolet sygnałowy M-8 (gniazdo w dachu);P3;6.6;C;SUF;B;
+48;Life raft stowage;Tratwy ratunkowe (3);P3;11.8;C;SUF;A;AN: przedział APU
+49;Gyro fluxgate compass;Kompas żyroindukcyjny (czujnik);P5;20.0;C;SUF;C;
+50;H.C. smoke grenades;Granaty dymne HC;P4;16.8;L;BUR;B;
+51;H.C. smoke grenade handle;Uchwyt zrzutu granatów;P4;16.5;L;BUR;B;
+52;Storage battery;Akumulator;P2;3.8;L;KU;B;
+53;Steps;"Schodki (kuchnia → pokład lotniczy; P4)";*;0;*;*;A;AN: schodki do drzwi po prawej stronie przejścia, przed mechanikiem
+54;Float light storage;Pławy świetlne;P4;17.5;LP;BUR;B;
+55;Pilot's interphone station box;Skrzynki interkomu pilotów;P2;3.3;LP;PL;A;
+56;Instrument panel;Tablica przyrządów pilotów;P2;3.0;C;PL;A;
+57;Cal .50 machine gun;Km .50 (wieżyczki 3×2, burty 2×1);*;0;*;*;A;AN s.7: 8 km
+58;ATA/ARA pilot's control;Sterownik ATA/ARA (łączność eskadry);P2;3.4;C;SUF;B;panel sufitowy
+59;'ZA' pilot's control;Sterownik ZA (lądowanie wg przyrządów);P2;3.4;C;SUF;B;
+60;'ZB' pilot's control;Sterownik ZB (naprowadzanie);P2;3.4;C;SUF;B;
+61;Electronic adaptor unit;Zespół adaptera elektronicznego;P2;5.0;P;PL;B;
+62;Hatch;Właz ewakuacyjny kabiny pilotów;P2;3.5;C;SUF;A;s84 ESCAPE HATCH
+63;Control pedestal;Pulpit środkowy pilotów;P2;3.3;C;PL;A;
+64;Parachute flare tubes;Wyrzutnie flar spadochronowych;P4;16.6;P;PG;B;
+65;Upper bunk;Koje górne (składane w siedzisko);P3;8.7;LP;PG;A;s84 UPPER BUNK FOLDS DOWN
+66;Fuel tank pump (manual);Ręczna pompa paliwa;P3;8.0;C;POD;B;
+67;Cable and torque tube duct;Kanał linek i wałków sterowania;*;0;C;POD;B;pod podłogą wzdłuż kadłuba
+68;Snubbing post;Słupek cumowniczy (polery);P1;0.9;LP;DZ;B;
+69;Navigator's indicator box;Skrzynka wskaźników nawigatora;P2;5.6;L;PL;B;
+70;Bunk;Koje (2 przedziały × 2 strony × góra/dół = 8);P3;10.5;LP;PG;A;s85 plan BUNK×4, AN: 4 koje kabiny oficerskiej
+71;Berth curtains;Zasłony koi;P3;10.5;LP;PG;B;
+72;Parachute flares (stowed);Flary spadochronowe;P4;17.6;L;PG;B;
+73;Radar operator's seat;Fotel operatora radaru;P2;4.9;L;PL;A;s85 plan RADAR OP
+74;Auxiliary power plant;Agregat prądotwórczy (APU);P3;12.2;C;SUF;A;AN: nad kabiną oficerską
+75;Bombsight door (movable);Ruchoma klapa celownika;P1;1.5;C;DZ;B;
+76;Walkway;Pomost do ogona;P5;20.5;C;PG;A;s85 WALKWAY
+77;Refueling station;Stanowisko tankowania;P3;7.8;L;PG;B;
+78;Hatch;Właz (dach P1);P1;2.0;C;SUF;B;
+79;Radio altimeter;Wysokościomierz radiowy;P2;3.5;C;POD;B;
+80;Sperry auto-pilot;Autopilot Sperry;P2;3.6;C;POD;B;
+81;Gunner's windshield or spoiler;Osłona przed wiatrem strzelca burtowego;P4;15.4;LP;BUR;B;
+82;Navigator's stool;Stołek nawigatora;P2;5.6;L;PL;A;
+83;Berth light;Lampki koi;P3;10.5;LP;PG;B;
+84;Emergency wing flap controls (manual);Awaryjne ręczne sterowanie klapami;P3;10.8;C;PG;B;
+85;Wing access ladder;Drabinka do włazu skrzydła;P3;9.5;C;PG;B;
+86;Tail gunner;Strzelec ogonowy;P5;23.4;C;PG;A;
+87;Radio table;Stolik radiooperatora;P2;4.9;P;PL;A;
+88;Portlight;Iluminatory;*;0;LP;BUR;B;
+89;Navigator's chart table;Stół nawigacyjny;P2;5.6;L;PL;A;
+90;Flight engineer's chair;Fotel mechanika;P3;6.9;P;PL;A;s85 plan FLT ENGR
+91;Bombardier's kneeling pad;Podkładka bombardiera do klęczenia;P1;1.7;C;DZ;A;
+92;Bow compartment heater;Grzejnik przedziału dziobowego;P1;1.9;P;DZ;B;
+93;Gunner's seat;Siedziska strzelców;*;0;*;*;A;wieżyczki + burty
+94;Intervalometer;Interwałometr;P1;1.4;L;DZ;B;
+95;Bombardier's instrument panel;Tablica przyrządów bombardiera;P1;1.2;L;DZ;A;
+96;Bombardier's switch panel;Panel przełączników bombardiera;P1;1.3;P;DZ;B;
+97;Side waist hatch door (armored);Drzwi włazu burtowego (pancerne);P4;15.6;LP;BUR;A;AN: pancerz w tylnej części drzwi
+98;Bombardier's notebook;Notatnik bombardiera;P1;1.4;L;DZ;C;
+99;Torpedo director;Przelicznik torpedowy;P2;3.0;L;PL;B;
+100;Radio antenna standpipe;Przepust anteny;P2;5.0;C;SUF;B;
+101;Dynamotors;Przetwornice;P2;4.8;P;KU;B;pod radiem
+102;Radio cabinet;Szafa radiowa;P2;5.1;P;PL;B;
+103;R.A.X. receiver;Odbiornik RAX;P2;4.9;P;PL;B;
+104;Radio output meter;Miernik wyjścia radia;P2;4.9;P;PL;B;
+105;ABA control unit;Sterownik ABA (rozpoznanie);P2;4.9;P;PL;B;
+106;ABA control unit;Sterownik ABA (drugi);P2;3.4;C;PL;C;
+107;Radio frequency meter;Miernik częstotliwości;P2;5.0;P;PL;B;
+108;DZ receiver;Odbiornik DZ (radionamiernik);P2;5.0;P;PL;B;
+109;Fuel jettison pump;Pompa zrzutu paliwa;P3;8.5;C;POD;B;
+110;Pelorus adaptor;Gniazdo pelorusa;P4;15.5;LP;BUR;C;
+111;Clock;Zegar;P2;3.0;C;PL;A;
+112;100 lb bomb;Bomba 100 lb;GON;0;LP;ZEW;A;komory w gondolach
+113;500 lb bomb;Bomba 500 lb;GON;0;LP;ZEW;A;
+114;1000 lb bomb;Bomba 1000 lb;GON;0;LP;ZEW;A;
+115;Aerial torpedo;Torpeda Mk 13 (pod skrzydłem);SKR;0;LP;ZEW;A;s84
+116;Spotlight case;Futerał reflektora;P2;4.6;L;PL;B;
+117;Pilot's map case;Teczka map pilota;P2;3.4;L;PL;B;
+118;Navigator's watch case;Futerał chronometru nawigatora;P2;5.6;L;PL;B;
+119;Flight engineer's locker;Szafka mechanika;P3;7.0;P;PL;B;
+120;Engine control panel;Panel sterowania silnikami;P3;6.9;P;PL;A;
+121;Inclinometer;Inklinometr;P2;3.0;C;PL;B;
+122;Navigator's instrument panel;Tablica przyrządów nawigatora;P2;5.6;L;PL;A;
+123;Octant shelf;Półka oktantu;P2;5.8;L;PL;B;
+124;Navigator's book shelf;Półka książek nawigatora;P2;5.8;L;PL;B;
+125;Access hole to auxiliary spar;Otwór do dźwigara pomocniczego;P3;9.8;C;PG;B;
+126;Working platform stowage;Schowek platformy obsługi silników;P4;15.8;P;PG;B;s84: platforma składana w kadłubie
+127;Clothing sling;Temblak na ubrania;P3;10.5;LP;PG;C;
+128;Locker;Szafki;P3;9.0;LP;PG;B;
+129;First aid kit;Apteczka;P3;6.9;P;PL;A;AN: prawa strona PL przy mechaniku
+130;Auto-pilot unit;Zespół autopilota;P3;7.5;C;POD;B;
+131;Stowage space aft of aux. spar;Schowek za dźwigarem pomocniczym;P3;12.0;C;PG;B;
+132;Passage way;Przejście środkowe;P3;8.0;C;PG;A;AN: od grodzi pod przednim dźwigarem do ogona
+133;Ammo stowage and track;Skrzynie i bieżnia amunicji do wieżyczki ogonowej;P5;19.6;C;PG;A;
+134;Coat hanger;Wieszak;P4;15.9;P;BUR;C;
+135;Astro compass;Astrokompas;P4;16.2;C;SUF;B;
+136;Engine crank stowage;Schowek korb rozruchowych;P3;11.3;P;PG;B;
+137;Astro compass;Astrokompas (astrokopuła);P3;11.7;C;SUF;B;
+138;I.F.F. equipment;Urządzenie IFF;P5;19.1;L;PG;B;
+139;Flight deck heater;Grzejnik pokładu lotniczego;P3;6.7;C;POD;B;
+140;Radio operator switch box;Panel przełączników radiooperatora;P2;4.9;P;PL;B;
+141;Bombsight cover stowage;Schowek pokrowca celownika;P1;0.4;C;DZ;B;
+142;Smoke screen equipment;Wytwornica zasłony dymnej;P4;13.0;L;PG;B;
+143;Fire extinguisher;Gaśnica (P4);P4;13.4;L;BUR;B;
+144;Radar receiver;Odbiornik radaru;P2;4.5;L;PL;B;przy operatorze radaru
+145;Radio transmitter;Nadajnik radiowy;P2;5.3;P;KU;B;
+146;I.F.F. control unit;Sterownik IFF;P2;4.7;P;PL;B;
+147;Water and de-icer fluid tanks;Zbiorniki wody i płynu odladzającego;P3;9.3;C;SUF;B;

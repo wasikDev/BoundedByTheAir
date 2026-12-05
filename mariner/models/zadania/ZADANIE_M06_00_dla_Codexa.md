@@ -1,6 +1,6 @@
 # Zadanie dla Codexa: M06.00 — kadłub i skrzydło PBM-3D (szkic)
 
-Plan: `pbm3d/z1/Z1_PLAN_WNETRZA.md` + `Z1_plan_wnetrza.png` + `Z1_tabela_przekrojow.csv` (dostaniesz od użytkownika). Kontrakt: mariner/docs/KONTRAKT_MODELU.md.
+Plan: `pbm3d/z1/Z1_PLAN_WNETRZA.md` (wersja 2) z rysunkami Z1-A…D, `Z1_tabela_przekrojow.csv` i `Z1_pozycje_147.csv` (dostaniesz od użytkownika). Kontrakt: mariner/docs/KONTRAKT_MODELU.md.
 Baza: M05.03. Wynik: NOWY folder `outputs\M06.00\`. Zasady jak dotąd (skrypt `build_m06_00.py` z PARAMS, nic nie nadpisujesz, bez generatorów).
 Referencje: rysunki PBM-3C s. 84 i s. 85 (PNG od użytkownika) — wstaw je jako tła w skali (kalibracja: rozpiętość 118' w widoku z przodu,
 gondola 25'-0" i podziałka 0–17 ft w widoku z boku). **Wymiary opisane na rysunku i w tabeli niżej mają pierwszeństwo przed kreską.**
@@ -12,7 +12,9 @@ Zrób kadłub od nowa jako jedną zamkniętą siatkę `SKIN_kadlub` (loft z prze
 - Półszerokość = PBM-1 × 1,20 (szer. maks. ≈ 2,95 m), dopasuj do rzutu z góry s. 85 i widoku z przodu s. 84; podaj w README różnice > 0,1 m.
 - Dno: redan, obrzeża (chine) ostre, kil; listwy przeciwbryzgowe jak na s. 84 (PAD). Przekroje wg „typical hull cross sections” s. 84.
 - **Dziób PBM-3D:** zamiast oszklonego nosa PBM-1 — gniazdo wieżyczki dziobowej (osobny obiekt `TURRET_BOW`, prosta bryła, `PIV_TURRET_BOW`) i okno bombardiera pod nią.
-- Kabina pilotów: przenieś osłonę z M05.03 na nowy kadłub (dopasowanie do dachu 4,27).
+- Kabina pilotów: przenieś osłonę z M05.03 na nowy kadłub (dach osłony 4,27; pokład lotniczy będzie na 2,25 — sprawdź, że pod osłoną jest ≥ 2,0 m).
+- Wnętrze kadłuba musi pomieścić podłogi z Z1 §4 (0,75 / 0,9 / 1,05 / 2,25) i przejścia z §6; zgłoś miejsca, gdzie skorupa zabiera prześwit.
+- Otwory z Z1 §3 na razie tylko jako puste obiekty `HATCH_<nr>` / `DOOR_WT_<wręga>` w środku otworu (bez wycinania), żeby etap wnętrza miał punkty odniesienia.
 - Pętle krawędzi (linie złączy) na z = 2,85 / 5,65 / 12,45 / 17,00 (grodzie), na brzegach wstawek i co ~1,2 m w P3–P5. Nic więcej z rigiem teraz.
 - Budżet: `SKIN_kadlub` ≤ 60 tys. trójkątów.
 
