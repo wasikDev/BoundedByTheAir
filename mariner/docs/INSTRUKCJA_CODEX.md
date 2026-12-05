@@ -1,18 +1,14 @@
-# Codex (opcjonalnie, tylko lokalnie)
+# Codex: modelowanie w Blenderze użytkownika
 
-Konto OpenAI jest współdzielone ze znajomymi, więc **Codex nie łączy się z GitHubem i nie zapisuje do repo** (decyzja 2026-12-05).
-Repo jest publiczne, więc Codex może je **czytać** z linków (np. przegląd PR-a Claude).
-Przyjmowanie paczek, walidację i PR-y robi Claude (patrz [WSPOLPRACA.md](WSPOLPRACA.md)).
+Codex pracuje na komputerze użytkownika, w Blenderze 5.3 przez serwer MCP `blender` (`uvx mcp-for-blender` + dodatek na 127.0.0.1:9876).
+Konto OpenAI jest współdzielone ze znajomymi, więc **Codex nie zapisuje do repo** (decyzja 2026-12-05). Repo jest publiczne: czyta je z linków.
 
-Codex może się przydać tylko lokalnie, na komputerze użytkownika, na plikach z paczki ChatGPT:
-- drugi przegląd `build.py`/`render.py` przed wysłaniem paczki do Claude (czy skrypt odtwarza GLB od zera, czy nie ma ścieżek z dysku ChatGPT);
-- pomoc ChatGPT w poprawce skryptu.
+Zadania pisze Claude (`ZADANIE_<wersja>_dla_Codexa.md`), użytkownik wkleja je Codexowi. Zasady stałe:
 
-Polecenie do wklejenia (lokalnie, w folderze z rozpakowaną paczką):
-```
-Przeczytaj README.md tej paczki i mariner/docs/KONTRAKT_MODELU.md (dołączony). Sprawdź, czy build.py odtwarza GLB od zera
-bez ścieżek spoza paczki i bazy, czy render.py renderuje z prawdziwego GLB, i czy nazwy obiektów spełniają prefiksy kontraktu.
-Nie zmieniaj kształtu modelu. Wypisz listę problemów; poprawki tylko techniczne i opisane.
-```
-
-Plik [/AGENTS.md](../../AGENTS.md) zostaje w repo na wypadek, gdyby Codex dostał kiedyś osobny dostęp.
+1. **Nigdy nie nadpisuj** poprzedniej wersji. Każda wersja to nowy folder `outputs\<wersja>\`.
+2. **Wszystko skryptem**: `build_<wersja>.py` odtwarza wersję od zera (`blender -b --python`), wymiary w słowniku `PARAMS` na górze.
+3. Kształt i wymiary według zadania i [KONTRAKT_MODELU.md](KONTRAKT_MODELU.md). Wymiar niepewny = wpis w `README.md` wersji, nie zgadywanie po cichu.
+4. Bez generatorów 3D i bibliotek zasobów; tylko geometria z Pythona.
+5. Nazwy obiektów i punkty obrotu według prefiksów kontraktu (`COL_`, `HYD_`, `PIV_`, `FX_`, `DOOR_`/`HATCH_`, `LOD1_`…).
+6. Oddajesz: `.blend`, `.glb`, skrypt, rendery (przód, bok, góra ortho; 3/4 przód; 3/4 tył-dół), `validation.json`, `README.md`.
+7. Uwagi Claude (`UWAGI_<wersja>.md`): odpowiedz na każdą — przyjęta / odrzucona z powodem.

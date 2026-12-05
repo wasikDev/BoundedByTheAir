@@ -1,10 +1,11 @@
 # Dziennik decyzji użytkownika
 
-Każdy wpis: data, decyzja, powód. Nikt (ChatGPT, Codex, Claude) nie cofa wpisu bez nowej decyzji użytkownika zapisanej poniżej.
+Każdy wpis: data, decyzja, powód. Nikt (Codex, Claude) nie cofa wpisu bez nowej decyzji użytkownika zapisanej poniżej.
 Najnowsze na górze.
 
 | Data | Decyzja | Powód / uwagi |
 | --- | --- | --- |
+| 2026-12-05 | **Bez ChatGPT.** Claude: research, plany 2D, wymiary, zadania i ocena modeli, gra; Codex: modelowanie w Blenderze użytkownika według zadań Claude; użytkownik zatwierdza i scala | mniej przekazywania paczek i rozjazdów; Claude ma te same źródła i dostęp do Blendera użytkownika |
 | 2026-12-05 | ChatGPT i Codex **czytają** publiczne repo z linków, ale **nie zapisują**; do repo zapisuje tylko Claude (przyjmuje paczki, waliduje, otwiera PR), pliki przenosi użytkownik; Codex opcjonalnie lokalnie | wspólne konto OpenAI ze znajomymi |
 | 2026-12-05 | Współpraca: repo jako jedyne źródło prawdy; ChatGPT = research i projekt modelu, Codex = budowa i walidacja modeli w repo, Claude = gra i ocena modeli, użytkownik scala PR-y | spójna praca trzech narzędzi |
 | 2026-12-05 | Samolot **PBM-3D**, teatr **Pacyfik 1944**, kampania **VP-202** | PBM-1 nigdy nie walczył z Japonią; pierwszy bojowy dywizjon Marinera na Pacyfiku to VP-202 (PBM-3D, I 1944) |
