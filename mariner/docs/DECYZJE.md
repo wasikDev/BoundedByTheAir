@@ -5,6 +5,7 @@ Najnowsze na górze.
 
 | Data | Decyzja | Powód / uwagi |
 | --- | --- | --- |
+| 2026-12-05 | ChatGPT i Codex **bez dostępu do GitHuba**; do repo zapisuje tylko Claude (przyjmuje paczki, waliduje, otwiera PR), pliki przenosi użytkownik; Codex opcjonalnie lokalnie | wspólne konto OpenAI ze znajomymi |
 | 2026-12-05 | Współpraca: repo jako jedyne źródło prawdy; ChatGPT = research i projekt modelu, Codex = budowa i walidacja modeli w repo, Claude = gra i ocena modeli, użytkownik scala PR-y | spójna praca trzech narzędzi |
 | 2026-12-05 | Samolot **PBM-3D**, teatr **Pacyfik 1944**, kampania **VP-202** | PBM-1 nigdy nie walczył z Japonią; pierwszy bojowy dywizjon Marinera na Pacyfiku to VP-202 (PBM-3D, I 1944) |
 | 2026-12-05 | Front japoński | wybór użytkownika |

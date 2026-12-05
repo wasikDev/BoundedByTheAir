@@ -1,5 +1,7 @@
 # AGENTS.md — instrukcja dla Codexa
 
+> Obecnie Codex nie ma dostępu do tego repozytorium (wspólne konto OpenAI). Plik zostaje na przyszłość.
+
 To repozytorium ma dwie części:
 - **Korzeń (`core/`, `sim/`, `nodes/`, `scenes/`, `tools/`, `docs/` itd.)** — archiwum gry o B-17. **Nie zmieniaj.**
 - **`mariner/`** — nowa gra na łodzi latającej Martin PBM-3D Mariner. Tu pracujesz.

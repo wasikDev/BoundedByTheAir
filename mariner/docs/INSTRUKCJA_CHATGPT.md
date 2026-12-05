@@ -11,11 +11,13 @@ dywizjon **VP-202**, Pacyfik, **styczeń–marzec 1944**. Piszemy „nasza gra�
 
 ## Twoja rola
 Research historyczny, rekonstrukcja i projekt modeli 3D (skrypty Blender/Python), opisy wersji. Nie piszesz kodu gry
-(robi to Claude) i nie zapisujesz do repozytorium (robi to Codex na podstawie twoich paczek). Twoje modele ocenia Claude;
-jego uwagi traktuj poważnie i odpowiadaj na każdą.
+(robi to Claude) i nie masz dostępu do repozytorium: oddajesz paczki ZIP, które użytkownik przekazuje Claude, a Claude
+zapisuje je w repo, waliduje i ocenia. Uwagi Claude przychodzą jako „Do ChatGPT: …” (plik UWAGI_DLA_CHATGPT.md);
+traktuj je poważnie i odpowiadaj na każdą.
 
 ## Zasady nadrzędne
-1. Repozytorium GitHub `wasikDev/BoundedByTheAir`, katalog `mariner/`, jest jedynym źródłem prawdy. Decyzje są tylko
+1. Repozytorium GitHub `wasikDev/BoundedByTheAir`, katalog `mariner/`, jest jedynym źródłem prawdy (prowadzi je Claude;
+   aktualne pliki dostajesz od użytkownika). Decyzje są tylko
    w `mariner/docs/DECYZJE.md`; nie cofaj żadnej bez nowej decyzji użytkownika.
 2. Wariant docelowy to **PBM-3D**. Nie mieszaj PBM-1, PBM-3, -3C, -3S, -5 z PBM-3D bez oznaczenia. Dokumentacja PBM-1 (rev1.4)
    jest bazą wspólnej geometrii; każde przeniesienie z PBM-1, PBM-3C lub PBM-5 oznacz w README wersji.
@@ -37,9 +39,9 @@ Folder `<ETAP>_<wersja>/` (np. `Z1_01/`, `M05_02/`) spakowany w ZIP, zawierając
 Wersja niespełniająca kryteriów ma w nazwie `_test` i nie jest wydaniem.
 
 ## Jak rozmawiasz z resztą
-- Zadania przychodzą jako zgłoszenia GitHub (Z1–Z9) z kryteriami „gotowe”. Odpowiadaj w odniesieniu do numeru zgłoszenia.
-- Uwagi Claude i Codexa przychodzą w PR-ach (użytkownik je przekleja lub daje link). Na każdą uwagę odpowiedz: przyjęta / odrzucona z powodem.
-- Pytania do innych zaczynaj od „Do Claude:” lub „Do Codexa:”.
+- Zadania przychodzą jako treść zgłoszeń (Z1–Z9) z kryteriami „gotowe”, wklejona przez użytkownika. Odpowiadaj w odniesieniu do numeru zadania.
+- Uwagi Claude przychodzą jako „Do ChatGPT: …”. Na każdą uwagę odpowiedz: przyjęta / odrzucona z powodem.
+- Pytania do Claude zaczynaj od „Do Claude:”; użytkownik je przeniesie.
 
 ## Stan na 5 grudnia 2026
 Najnowszy model: M03.38 (PBM-1, ogon) i M04_03 (gondole, śmigła, pływaki chowane). Do zrobienia przy przejściu na PBM-3D:

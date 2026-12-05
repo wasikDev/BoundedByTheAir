@@ -1,7 +1,7 @@
 # Kontrakt modelu
 
-Warunki, które musi spełnić każdy plik modelu, zanim wejdzie do gry. Claude sprawdza je w przeglądzie PR; Codex sprawdza je
-automatycznie narzędziem w `tools/models/` przed otwarciem PR. Zmiana kontraktu = decyzja użytkownika w [DECYZJE.md](DECYZJE.md).
+Warunki, które musi spełnić każdy plik modelu, zanim wejdzie do gry. Claude sprawdza je automatycznie
+narzędziem w `tools/models/` przed otwarciem PR i ocenia w przeglądzie. Zmiana kontraktu = decyzja użytkownika w [DECYZJE.md](DECYZJE.md).
 
 ## 1. Układ i jednostki
 - Metry (1 jednostka = 1 m), format glTF 2.0 binarny (`.glb`).
@@ -40,4 +40,4 @@ Nazwy bez spacji i polskich znaków. Każda ruchoma część osobnym obiektem.
 rendery z prawdziwego GLB (nie obrazy AI), numer wersji w nazwie pliku. Wersje testowe nie trafiają do gry.
 
 ## 6. Odbiór
-Wersja wchodzi do gry, gdy: walidacja Codexa przechodzi, Claude zatwierdza w przeglądzie PR, użytkownik scala.
+Wersja wchodzi do gry, gdy: walidacja przechodzi, Claude zatwierdza w przeglądzie PR, użytkownik scala.

@@ -12,7 +12,7 @@ labels: model, mariner
 ## Źródła (ID z mariner/docs/historia/ZRODLA.md)
 
 ## Kryteria „gotowe”
-- [ ] spełnia mariner/docs/KONTRAKT_MODELU.md (walidacja Codexa przechodzi)
+- [ ] spełnia mariner/docs/KONTRAKT_MODELU.md (walidacja przechodzi)
 - [ ] 
 
 ## Zależy od
