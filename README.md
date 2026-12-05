@@ -8,7 +8,8 @@ Projekt jest pisany od nowa w katalogu [`mariner/`](mariner/).
 Wcześniejsza wersja projektu, symulator załogi bombowca B-17F w Godot 4
 (kod, modele, testy, dokumentacja), jest zamrożona i nie jest rozwijana:
 
-- tag [`archive/b17`](../../tree/archive/b17) i gałąź [`b17-archiwum`](../../tree/b17-archiwum): stan `main` po PR #72,
-- tagi `archive/b17-<gałąź>`: niescalone gałęzie robocze z tamtego okresu.
+- pełny stan po PR #72: commit [`3c577b9`](../../tree/3c577b93696ab8f72f9f9086e4adae4f364f5734)
+  (tag `archive/b17`), cała historia B-17 zostaje w historii tego repozytorium,
+- niescalone gałęzie robocze z tamtego okresu: tagi `archive/b17-*`.
 
 Kod B-17 służy tylko jako źródło wiedzy. Nic z niego nie jest przenoszone do `mariner/`.
