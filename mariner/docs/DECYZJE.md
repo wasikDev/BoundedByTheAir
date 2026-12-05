@@ -5,6 +5,8 @@ Najnowsze na górze.
 
 | Data | Decyzja | Powód / uwagi |
 | --- | --- | --- |
+| 2026-12-05 | **Model lotu i uszkodzeń** (odpowiedzi na sekcję 9 [dokumentu fizyki](https://claude.ai/artifact/6HVUATMWRfwZgdbt3k67HQ)): pilot może urwać skrzydło sterowaniem (>1,5× limitu obciążeń); oderwane części jako fizyczne bryły, limit 20 naraz; uszkodzenia zostają między misjami; woda w kadłubie na razie uproszczona (jeden zbiornik, `CMP_` zostają w modelu na później); kolizja z myśliwcem na razie uproszczona; uginanie skrzydła przez obrót w złączach — tak; 12 pasów na skrzydło; predykcja lotu u pilota-klienta dopiero, gdy opóźnienie zacznie przeszkadzać | decyzje użytkownika z wątku o modelu lotu |
+| 2026-12-05 | **Segmenty płatowca mają być niewidoczne** (bez sztucznych, sztywnych podziałów) — osobne siatki `SEG_` odpadają; sposób (ciągła siatka na szkielecie `RIG_`) czeka na akceptację dokumentu fizyki | wymaganie użytkownika |
 | 2026-12-05 | **Bez ChatGPT.** Claude: research, plany 2D, wymiary, zadania i ocena modeli, gra; Codex: modelowanie w Blenderze użytkownika według zadań Claude; użytkownik zatwierdza i scala | mniej przekazywania paczek i rozjazdów; Claude ma te same źródła i dostęp do Blendera użytkownika |
 | 2026-12-05 | ChatGPT i Codex **czytają** publiczne repo z linków, ale **nie zapisują**; do repo zapisuje tylko Claude (przyjmuje paczki, waliduje, otwiera PR), pliki przenosi użytkownik; Codex opcjonalnie lokalnie | wspólne konto OpenAI ze znajomymi |
 | 2026-12-05 | Współpraca: repo jako jedyne źródło prawdy; ChatGPT = research i projekt modelu, Codex = budowa i walidacja modeli w repo, Claude = gra i ocena modeli, użytkownik scala PR-y | spójna praca trzech narzędzi |
