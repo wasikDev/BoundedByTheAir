@@ -1,0 +1,6 @@
+# Git LFS tylko dla nowej części (mariner/); archiwum B-17 bez zmian
+mariner/**/*.glb filter=lfs diff=lfs merge=lfs -text
+mariner/**/*.blend filter=lfs diff=lfs merge=lfs -text
+mariner/**/*.png filter=lfs diff=lfs merge=lfs -text
+mariner/**/*.jpg filter=lfs diff=lfs merge=lfs -text
+mariner/**/*.zip filter=lfs diff=lfs merge=lfs -text
