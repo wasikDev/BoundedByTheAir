@@ -1,7 +1,7 @@
 # Mariner — nasza gra na Martin PBM-3D (Pacyfik 1944)
 
 Kooperacyjny symulator załogi łodzi latającej Martin PBM-3D Mariner, dywizjon VP-202, styczeń–marzec 1944.
-Kod B-17 w korzeniu repozytorium to **archiwum**: nie przenosimy go, służy tylko jako źródło lekcji.
+Kod B-17 to **archiwum** w historii repo (tag `archive/b17`, commit `3c577b9`; po PR 84 usunięty z gałęzi głównej): nie przenosimy go, służy tylko jako źródło lekcji.
 
 **Stan: koncepcja (etap E−1). Kodu gry jeszcze nie ma i nie powstaje przed zatwierdzeniem koncepcji przez użytkownika.**
 

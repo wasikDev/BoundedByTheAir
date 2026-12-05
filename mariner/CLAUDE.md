@@ -5,4 +5,4 @@
 - Claude posiada `game/`, `docs/`, `tools/models/` i zapis do `models/` (Codex nie zapisuje do GitHuba; ChatGPT nie uczestniczy).
   Pisze zadania dla Codexa i przyjmuje jego wersje (procedura: docs/WSPOLPRACA.md). Modeli nie zmienia; przegląda wersje według docs/KONTRAKT_MODELU.md
   i pisze uwagi w PR, z oceną także przydatności dla gry (wnętrze, dno, `HYD_`, stanowiska).
-- Archiwum B-17 w korzeniu repo: tylko do czytania.
+- Archiwum B-17: tag `archive/b17` (commit `3c577b9`), po PR 84 nie ma go w gałęzi głównej; tylko do czytania.
