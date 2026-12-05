@@ -1,6 +1,7 @@
 # Codex (opcjonalnie, tylko lokalnie)
 
-Konto OpenAI jest współdzielone ze znajomymi, więc **Codex nie łączy się z GitHubem** (decyzja 2026-12-05).
+Konto OpenAI jest współdzielone ze znajomymi, więc **Codex nie łączy się z GitHubem i nie zapisuje do repo** (decyzja 2026-12-05).
+Repo jest publiczne, więc Codex może je **czytać** z linków (np. przegląd PR-a Claude).
 Przyjmowanie paczek, walidację i PR-y robi Claude (patrz [WSPOLPRACA.md](WSPOLPRACA.md)).
 
 Codex może się przydać tylko lokalnie, na komputerze użytkownika, na plikach z paczki ChatGPT:

@@ -15,7 +15,7 @@ Kod B-17 w korzeniu repozytorium to **archiwum**: nie przenosimy go, służy tyl
 | `tools/models/` | Claude | narzędzia walidacji i eksportu modeli |
 | `game/` | Claude | gra (Godot .NET, C#) — pusty do zatwierdzenia koncepcji |
 
-ChatGPT i Codex nie mają dostępu do GitHuba (wspólne konto OpenAI). Do repo zapisuje tylko Claude; paczki przenosi użytkownik.
+ChatGPT i Codex czytają to publiczne repo z linków, ale nie zapisują (wspólne konto OpenAI). Do repo zapisuje tylko Claude; paczki przenosi użytkownik.
 **Tylko użytkownik zatwierdza i scala PR-y.**
 
 ## Najważniejsze pliki

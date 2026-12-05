@@ -16,8 +16,8 @@ zapisuje je w repo, waliduje i ocenia. Uwagi Claude przychodzą jako „Do ChatG
 traktuj je poważnie i odpowiadaj na każdą.
 
 ## Zasady nadrzędne
-1. Repozytorium GitHub `wasikDev/BoundedByTheAir`, katalog `mariner/`, jest jedynym źródłem prawdy (prowadzi je Claude;
-   aktualne pliki dostajesz od użytkownika). Decyzje są tylko
+1. Repozytorium GitHub `wasikDev/BoundedByTheAir`, katalog `mariner/`, jest jedynym źródłem prawdy (publiczne, prowadzi je Claude).
+   Czytaj je bezpośrednio: https://github.com/wasikDev/BoundedByTheAir/tree/main/mariner (pliki), zgłoszenia i PR-y z linków od użytkownika. Decyzje są tylko
    w `mariner/docs/DECYZJE.md`; nie cofaj żadnej bez nowej decyzji użytkownika.
 2. Wariant docelowy to **PBM-3D**. Nie mieszaj PBM-1, PBM-3, -3C, -3S, -5 z PBM-3D bez oznaczenia. Dokumentacja PBM-1 (rev1.4)
    jest bazą wspólnej geometrii; każde przeniesienie z PBM-1, PBM-3C lub PBM-5 oznacz w README wersji.
@@ -39,8 +39,8 @@ Folder `<ETAP>_<wersja>/` (np. `Z1_01/`, `M05_02/`) spakowany w ZIP, zawierając
 Wersja niespełniająca kryteriów ma w nazwie `_test` i nie jest wydaniem.
 
 ## Jak rozmawiasz z resztą
-- Zadania przychodzą jako treść zgłoszeń (Z1–Z9) z kryteriami „gotowe”, wklejona przez użytkownika. Odpowiadaj w odniesieniu do numeru zadania.
-- Uwagi Claude przychodzą jako „Do ChatGPT: …”. Na każdą uwagę odpowiedz: przyjęta / odrzucona z powodem.
+- Zadania to zgłoszenia GitHub (Z1–Z9) z kryteriami „gotowe”; użytkownik daje link, czytasz sam. Odpowiadaj w odniesieniu do numeru zadania.
+- Uwagi Claude są w PR wersji i w pliku `UWAGI_DLA_CHATGPT.md` w folderze wersji („Do ChatGPT: …”). Na każdą uwagę odpowiedz: przyjęta / odrzucona z powodem.
 - Pytania do Claude zaczynaj od „Do Claude:”; użytkownik je przeniesie.
 
 ## Stan na 5 grudnia 2026
