@@ -18,6 +18,17 @@ Zapisz poprawki jako NOWY folder `outputs\M05.02\` (nie nadpisuj M05.01). Odpowi
 7. **Klapy chłodzenia (COWL_FLAP_*)**: dodaj `PIV_COWL_FLAP_*` na przedniej krawędzi każdej klapy (otwierają się w grze).
 8. Usuń zdublowany korzeń `world_1` w GLB (ma być jeden).
 
+## Silniki i gondole — dopisane po pytaniu użytkownika (najważniejsze w M05.02)
+Porównanie: `ocena_M05_01/07_gondola_rysunek_vs_model.png` (lewo rysunek PBM-3C, prawo M05.01, ten sam widok z boku).
+9. **Gondola jest za chuda i źle osadzona względem skrzydła.** Teraz to walec Ø1,53 m przechodzący przez środek grubego płata, więc z boku prawie go nie widać.
+   Na rysunku gondola ma ok. 1,95 m wysokości (owal wyższy niż szeroki), skrzydło leży w jej **górnej** części, a dolna połowa (komora bombowa) **wystaje wyraźnie pod płat**.
+   Dolny obrys: od klap chłodzenia prawie poziomo do tyłu, potem łagodnie w górę do ostrza ok. 1,2 m za krawędzią spływu. Górny obrys za skrzydłem schodzi w dół do tego samego ostrza.
+   Parametry: `nacelle_depth` 1,95, `nacelle_width` ~1,6, `nacelle_drop` (o ile spód gondoli jest niżej od spodu skrzydła) — odczytaj z rysunku i opisz w README.
+10. **Osłona silnika (NACA)**: krótki walec z wyraźną wargą wlotu; za nią widoczny przód silnika R-2600 (dwie gwiazdy po 7 cylindrów, przekładnia w środku) — prosta geometria, ciemny materiał. Pkt 4 dotyczy tego samego.
+11. **Wlot gaźnika** (CARBURETOR AIR SCOOP) na górze osłony, tuż za wargą — wydłużony czerpak (pkt 5).
+12. **Wydechy z tłumikami płomienia**: według opisu rysunku 7 zespołów wydechowych z tłumikami (flame suppressors) na silnik, wyloty po bokach gondoli tuż za klapami chłodzenia. Ważne dla gry: misje VP-202 to naloty nocne. Dodaj `FX_EXHAUST_L_01..` (pusty obiekt na wylocie, kierunek wylotu = oś -Z obiektu).
+13. **Panel osprzętu** (REMOVABLE ENGINE ACCESSORY PANEL) między klapami chłodzenia a skrzydłem: linie podziału paneli jako płytkie rowki albo osobne obiekty `HATCH_ACCESSORY_*`.
+
 ## NIE poprawiaj teraz (to zadania Claude / kolejne etapy)
 - **Kadłub jest za mały względem PBM-3C**: szerokość METAL 2,46 m wobec ok. 3,2 m przy krawędzi burty na rysunku; spód pływaka 2,55 m nad kilem wobec 7'-0" (2,13 m)
   i oś śmigła 4,78 m wobec ok. 4,29 m. Wszystko względem skrzydła się zgadza, więc winny jest odziedziczony kadłub PBM-1. Claude wyznaczy nowy przekrój i miejsce wydłużenia w Z1/Z3.
