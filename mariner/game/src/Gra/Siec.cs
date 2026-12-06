@@ -13,7 +13,7 @@ public class InfoGracza
 {
     public long Id;
     public string Nazwa = "";
-    public int Fotel = -1;           // −1 stoi, 0 pilot, 1 drugi pilot
+    public int Fotel = -1;           // −1 stoi, 0 pilot, 1 drugi pilot, 2+ pozostałe stanowiska (bez sterów lotu)
     public Vector3 Poz;              // układ modelu
     public float Yaw, Pitch;
 }
@@ -185,7 +185,7 @@ public partial class Siec : Node
     {
         if (!Gracze.TryGetValue(id, out var g)) return;
         if (fotel >= 0) foreach (var x in Gracze.Values) if (x.Fotel == fotel && x.Id != id) return; // zajęty
-        if (g.Fotel >= 0) SteryAktywne[g.Fotel] = false;
+        if (g.Fotel is 0 or 1) SteryAktywne[g.Fotel] = false;
         g.Fotel = fotel;
         WyslijListe();
     }
@@ -201,7 +201,7 @@ public partial class Siec : Node
     void Stery(byte[] dane)
     {
         if (!JestHostem) return;
-        if (!Gracze.TryGetValue(Multiplayer.GetRemoteSenderId(), out var g) || g.Fotel < 0) return;
+        if (!Gracze.TryGetValue(Multiplayer.GetRemoteSenderId(), out var g) || g.Fotel is < 0 or > 1) return;
         var s = new Sterowanie();
         Rozpakuj(dane, s);
         PrzyjmijStery(g.Fotel, s);

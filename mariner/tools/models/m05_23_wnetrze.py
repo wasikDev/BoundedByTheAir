@@ -229,8 +229,8 @@ def grodz_gorna(nazwa, s, h_min, material, opis):
 grodz_gorna("BHD_DZWIGAR_GORA", S_DZW, 3.10, M_IG,
             "ściana przedniego dźwigara nad sufitem P3 (h 3,10 – dach); z pokładu lotniczego zostaje przejście 0,85 m nad pokładem głównym (B/C)")
 grodz("BHD_24", S_W24, 9.0,
-      [(-0.40, 0.55, H_GLOWNY + 0.05, 1.40)], M_IG,
-      "gródź wodoszczelna wr. 24, drzwi po lewej 0,55×1,40 (A istnienie, C wymiar)")
+      [(-0.25, 0.55, H_GLOWNY + 0.05, 1.40)], M_IG,
+      "gródź wodoszczelna wr. 24, drzwi na lewo od osi (x −0,25) 0,55×1,40 — między kojami (A istnienie, C wymiar)")
 grodz("BHD_33", S_W33, 9.0,
       [(0.0, 0.55, H_GLOWNY + 0.05, 0.90)], M_IG,
       "gródź wodoszczelna wr. 33, drzwi do tunelu ogonowego 0,55×0,90 (A istnienie, C wymiar)")

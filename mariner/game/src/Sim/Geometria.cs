@@ -79,6 +79,7 @@ public class Geometria
     [JsonPropertyName("usterzenie_pionowe")] public GeoUsterzenie UsterzeniePionowe { get; set; } = new();
     [JsonPropertyName("plywaki")] public Dictionary<string, GeoObrys> Plywaki { get; set; } = new();
     [JsonPropertyName("smigla")] public Dictionary<string, GeoSmiglo> Smigla { get; set; } = new();
+    [JsonPropertyName("siedziska")] public Dictionary<string, double[]> Siedziska { get; set; } = new();   // SEAT_*: punkt biodra x,y,z + kierunek [°] (od M05.24)
     [JsonPropertyName("stanowiska")] public Dictionary<string, double[]> Stanowiska { get; set; } = new();   // punkty oczu ST_* (od M05.17)
     [JsonPropertyName("wezly")] public Dictionary<string, GeoWezel> Wezly { get; set; } = new();
     [JsonPropertyName("wnetrze")] public GeoWnetrze Wnetrze { get; set; } = new();   // podłogi, grodzie, szerokość wnętrza (od M05.23)

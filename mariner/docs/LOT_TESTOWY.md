@@ -126,3 +126,12 @@ M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owi
   kolumny z wolantami, pedały, kwadrant sufitowy, panele ścian, gaśnica; puste `SEAT_pilot/copilot` (SRP). Wszystko w węźle `WNETRZE`.
 - Pozostałe stanowiska w bryłach (M05.25, `tools/models/m05_25_stanowiska.py`): radio, radar, nawigator, mechanik, kuchnia, toaleta, 8 koi,
   bombardier, stanowiska burtowe, amunicja, IFF; puste `SEAT_*` (też punkty stania `SEAT_waist_L/P`). Meble jeszcze nie blokują chodzenia.
+
+## Siadanie na stanowiskach i kolizje z meblami (od M05.26)
+
+- `F` przy dowolnym stanowisku (do 0,9 m) = usiądź, drugi raz = wstań. Miejsca z pustych `SEAT_*` w modelu (12):
+  piloci, radio, radar, nawigator, mechanik, bombardier, strzelcy burtowi L/P, wieżyczki dziobowa, grzbietowa, ogonowa.
+  Lotem steruje się tylko z foteli pilotów (także w sieci).
+- Flaga `--stanowisko=nazwa` sadza gracza na starcie (np. `--stanowisko=turret_tail`).
+- Meble są przeszkodami (prostopadłościany w `geometria.wnetrze.przeszkody`); meble piętro wyżej nie blokują idącego pod spodem.
+- Wieżyczki to na razie same siedziska: kopuły, mechanizmy i km w kolejnych etapach.

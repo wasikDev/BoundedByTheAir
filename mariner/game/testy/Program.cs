@@ -47,23 +47,35 @@ static class Program
         Sprawdz("podest pilotów (s 3,5)", w.Podloga(0, 3.5, 2.3) ?? -1, 2.54, 2.56, "m");
         Sprawdz("otwór schodków → stopień (s 6,0)", w.Podloga(0.45, 6.0, 2.25) ?? -1, 1.2, 1.7, "m");
         Sprawdz("gródź 24 w osi zamknięta (1 = przejście)", w.Przejscie(0, 11.9, 12.2, 1.05) ? 1 : 0, 0, 0);
-        Sprawdz("gródź 24 przez drzwi po lewej", w.Przejscie(-0.4, 11.9, 12.2, 1.05) ? 1 : 0, 1, 1);
+        Sprawdz("gródź 24 przez drzwi na lewo od osi", w.Przejscie(-0.25, 11.9, 12.2, 1.05) ? 1 : 0, 1, 1);
         (double x, double h, double s) Idz((double x, double h, double s) p, double dx, double ds, int n)
         { for (int i = 0; i < n; i++) p = w.Ruch(p.x, p.h, p.s, dx, ds); return p; }
-        var a = Idz((-0.4, 1.05, 9.0), 0, 0.02, 200);   // do s 13 przez drzwi 24 po lewej
-        a = Idz(a, 0.02, 0, 20);                          // na oś (drzwi 33 są w osi)
+        var a = Idz((0, 1.05, 9.0), 0, 0.02, 125);       // między kojami do s 11,5
+        a = Idz(a, -0.02, 0, 13);                         // do drzwi 24 (x −0,25)
+        a = Idz(a, 0, 0.02, 75);                          // przez gródź 24 do s 13
+        a = Idz(a, 0.02, 0, 13);                          // na oś (drzwi 33 są w osi)
         a = Idz(a, 0, 0.02, 500);
         Sprawdz("pokład główny → drzwi 24 i 33 → tunel ogonowy, stacja", a.s, 19, 24, "m");
         var b = Idz((0, 1.05, 9.0), 0, 0.02, 300);
         Sprawdz("w osi zatrzymuje gródź 24, stacja", b.s, 11, 12.03, "m");
-        var c = Idz((0.45, 0.75, 5.7), 0, 0.01, 125);
+        var c = Idz((0.45, 0.75, 5.7), 0, 0.01, 55);      // w górę stromej drabinki
+        c = Idz(c, -0.02, 0, 20);                         // w lewo na pokład lotniczy
         Sprawdz("schodki z kuchni na pokład lotniczy, wysokość", c.h, 2.2, 2.3, "m");
-        var d = Idz((-0.4, 0.75, 6.5), 0, -0.02, 300);
-        Sprawdz("kuchnia: drzwi 11 tak, drzwi 5 (w osi) nie, stacja", d.s, 2.86, 3.2, "m");
+        var d = Idz((-0.4, 0.75, 6.5), 0, -0.02, 60);      // przez drzwi 11 (po lewej) do s 5,3
+        var d1 = Idz(d, 0, -0.02, 150);                    // dalej po lewej: drzwi 5 są w osi → zatrzymuje gródź
+        Sprawdz("kuchnia: drzwi 11 po lewej tak, gródź 5 poza osią nie, stacja", d1.s, 2.86, 3.2, "m");
+        d = Idz(d, 0.02, 0, 20);                           // na oś
+        d = Idz(d, 0, -0.02, 200);
+        Sprawdz("kuchnia → drzwi 5 w osi → dno dziobu, stacja", d.s, 0.9, 2.6, "m");
         Sprawdz("kuchnia pod pokładem lotniczym: oczy nad podłogą", w.Oczy(-0.4, 5.3, 0.75, 1.62), 1.2, 1.45, "m");
         Sprawdz("pokład główny: oczy nad podłogą", w.Oczy(0, 9.0, 1.05, 1.62), 1.62, 1.62, "m");
-        var e = Idz((0, 2.25, 4.6), 0.02, 0, 100);
-        Sprawdz("burta na pokładzie lotniczym, |x|", Math.Abs(e.x), 0.8, 1.15, "m");
+        var f = Idz((-0.5, 2.25, 4.6), 0, -0.01, 150);
+        Sprawdz("fotel pilota zatrzymuje idącego do przodu, stacja", f.s, 3.95, 4.3, "m");
+        var k = Idz((0, 1.05, 8.5), 0.02, 0, 60);
+        Sprawdz("koja zatrzymuje w poprzek przejścia, |x|", Math.Abs(k.x), 0.15, 0.4, "m");
+        Sprawdz("stanowisk do siadania w modelu", geo.Siedziska.Count, 12, 20);
+        var e = Idz((0, 1.05, 13.0), 0.02, 0, 100);
+        Sprawdz("burta na pokładzie głównym, |x|", Math.Abs(e.x), 0.8, 1.15, "m");
     }
 
     static void Geom()

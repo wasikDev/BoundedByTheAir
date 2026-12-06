@@ -45,8 +45,17 @@ public partial class Gra : Node3D
     // gracz lokalny (układ modelu: X w prawo, Y od stępki, Z od nosa do tyłu)
     readonly InfoGracza ja = new() { Poz = new Vector3(0, 2.3f, 4.6f), Yaw = 0 };
     // punkty oczu w fotelach; nadpisywane z modelu (ST_pilot, ST_copilot), jeśli je ma
-    public static readonly Vector3[] Fotele = { new(-0.45f, 3.55f, 3.35f), new(0.45f, 3.55f, 3.35f) };
-    public static readonly string[] NazwyFoteli = { "pilot", "drugi pilot" };
+    // 0 i 1 = piloci (stery lotu); dalej pozostałe stanowiska z modelu (SEAT_*, od M05.24): na razie tylko siadanie i widok
+    public static readonly List<Vector3> Fotele = new() { new(-0.45f, 3.55f, 3.35f), new(0.45f, 3.55f, 3.35f) };
+    public static readonly List<string> NazwyFoteli = new() { "pilot", "drugi pilot" };
+    public static readonly List<float> KierFoteli = new() { 0, 0 };   // yaw kamery przy siadaniu (rad)
+    static readonly Dictionary<string, string> NazwyStanowisk = new()
+    {
+        ["radio"] = "radiooperator", ["radar"] = "operator radaru", ["navigator"] = "nawigator", ["engineer"] = "mechanik",
+        ["bombardier"] = "bombardier", ["waist_L"] = "strzelec burtowy L", ["waist_P"] = "strzelec burtowy P",
+        ["turret_bow"] = "wieżyczka dziobowa", ["turret_dorsal"] = "wieżyczka grzbietowa", ["turret_tail"] = "wieżyczka ogonowa",
+    };
+    string startStanowisko = "";
     const float Podloga = 2.3f, Oczy = 1.62f;
     Wnetrze wn = null!;   // podłogi i grodzie z modelu (od M05.23); bez nich stary korytarz na stałej wysokości
 
@@ -59,6 +68,14 @@ public partial class Gra : Node3D
         string[] st = { "pilot", "copilot" };
         for (int i = 0; i < 2; i++)
             if (geo.Stanowiska.TryGetValue(st[i], out var p)) Fotele[i] = new Vector3((float)p[0], (float)p[1], (float)p[2]);
+        foreach (var (n, p) in geo.Siedziska)
+        {
+            if (n is "pilot" or "copilot" || p.Length < 3 || NazwyFoteli.Contains(NazwyStanowisk.GetValueOrDefault(n, n))) continue;
+            float oczyNad = n.StartsWith("waist") ? Oczy : 0.78f;   // strzelcy burtowi stoją (punkt na podłodze)
+            Fotele.Add(new Vector3((float)p[0], (float)p[1] + oczyNad, (float)p[2]));
+            NazwyFoteli.Add(NazwyStanowisk.GetValueOrDefault(n, n));
+            KierFoteli.Add(p.Length > 3 ? -Mathf.DegToRad((float)p[3]) : 0);
+        }
         sim.SkrzydloUrwane += s => siec.WyslijZdarzenie(Siec.ZdUrwanie, s);
         sim.PlywakOderwany += s => siec.WyslijZdarzenie(Siec.ZdPlywak, s);
 
@@ -112,6 +129,7 @@ public partial class Gra : Node3D
             }
             else if (a.StartsWith("--patrz=")) { var p = a[8..].Split(','); ja.Yaw = float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture); ja.Pitch = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture); }
             else if (a == "--fotel") startFotel = true;
+            else if (a.StartsWith("--stanowisko=")) { startStanowisko = a[13..]; startFotel = true; }   // np. turret_dorsal (zrzuty)
             else if (a.StartsWith("--poz=")) { var p = a[6..].Split(','); ja.Poz = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // gracz: x, wysokość stóp, stacja (zrzuty wnętrza)
             else if (a.StartsWith("--wychyl=")) wychylPokaz = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a.StartsWith("--zniszcz=")) zniszcz = a[10..];   // pokaz destrukcji: skrzydlo, plywak, pogiecie (do zrzutów)
@@ -142,7 +160,7 @@ public partial class Gra : Node3D
     {
         if (!gra) return;
         licznik++;
-        bool siedze = MojFotel() >= 0;
+        bool siedze = MojFotel() is 0 or 1;   // stery lotu tylko z foteli pilotów
         if (siedze)
         {
             if (!mojeSteryZainicjowane) { mojeStery.Kopiuj(siec.JestHostem ? sim.Ster : SteryZTelemetrii()); mojeSteryZainicjowane = true; }
@@ -222,7 +240,12 @@ public partial class Gra : Node3D
         if (gra)
         {
             czasGry += delta;
-            if (startFotel && czasGry > 0.2 && siec.Gracze.ContainsKey(siec.MojeId)) { siec.ProsbaOFotel(0); startFotel = false; }
+            if (startFotel && czasGry > 0.2 && siec.Gracze.ContainsKey(siec.MojeId))
+            {
+                int f = startStanowisko == "" ? 0 : NazwyFoteli.IndexOf(NazwyStanowisk.GetValueOrDefault(startStanowisko, startStanowisko));
+                if (f >= 0) { siec.ProsbaOFotel(f); ja.Yaw = KierFoteli[f] + ja.Yaw; }
+                startFotel = false;
+            }
             if (zniszcz != "" && czasGry > 0.5 && siec.JestHostem)
             {
                 if (zniszcz.Contains("pogiecie")) { sim.Pogiecie[1] = 0.25; sim.Pogiecie[0] = 0.15; }
@@ -321,12 +344,14 @@ public partial class Gra : Node3D
     int BliskiFotel()
     {
         if (MojFotel() >= 0) return -1;
-        for (int i = 0; i < Fotele.Length; i++)
+        int best = -1; float bd = 0.9f;
+        for (int i = 0; i < Fotele.Count; i++)
         {
             var dd = Fotele[i] - (ja.Poz + new Vector3(0, Oczy, 0));
-            if (new Vector2(dd.X, dd.Z).Length() < 0.9f) return i;
+            float d = new Vector2(dd.X, dd.Z).Length();
+            if (d < bd && Math.Abs(dd.Y) < 2.2f) { bd = d; best = i; }   // najbliższe stanowisko, nie z innego piętra
         }
-        return -1;
+        return best;
     }
 
     void RuchGracza(double dt)
@@ -337,15 +362,15 @@ public partial class Gra : Node3D
         {
             if (fotel >= 0)
             {
-                float zw = Fotele[fotel].Z + 0.9f, xw = Fotele[fotel].X * 0.4f;
-                float hw = wn.Jest && wn.Podloga(xw, zw, 2.6) is double hh ? (float)hh : Podloga;
-                ja.Poz = new Vector3(xw, hw, zw);
+                // wstajesz tam, skąd usiadłeś (pozycja stojąca nie zmienia się na stanowisku); model bez wnętrza: za fotelem
+                if (!wn.Jest) ja.Poz = new Vector3(Fotele[fotel].X * 0.4f, Podloga, Fotele[fotel].Z + 0.9f);
+                ja.Yaw = KierFoteli[fotel];
                 siec.ProsbaOFotel(-1);
             }
             else
             {
                 int b = BliskiFotel();
-                if (b >= 0) { siec.ProsbaOFotel(b); ja.Yaw = 0; ja.Pitch = 0; }
+                if (b >= 0) { siec.ProsbaOFotel(b); ja.Yaw = KierFoteli[b]; ja.Pitch = 0; }
             }
         }
         if (fotel < 0 && !kameraZewn && !hud.MenuWidoczne)
@@ -383,7 +408,8 @@ public partial class Gra : Node3D
             {
                 ja.Yaw -= mm.Relative.X * 0.003f;
                 ja.Pitch = Mathf.Clamp(ja.Pitch - mm.Relative.Y * 0.003f, -1.4f, 1.4f);
-                if (MojFotel() >= 0) ja.Yaw = Mathf.Clamp(Mathf.Wrap(ja.Yaw, -Mathf.Pi, Mathf.Pi), -2.6f, 2.6f);
+                if (MojFotel() is int f && f >= 0)
+                    ja.Yaw = KierFoteli[f] + Mathf.Clamp(Mathf.Wrap(ja.Yaw - KierFoteli[f], -Mathf.Pi, Mathf.Pi), -2.6f, 2.6f);
             }
         }
         if (e is InputEventMouseButton mb && mb.Pressed && kameraZewn)

@@ -59,9 +59,14 @@ def W(x, s, h):
     return Vector((x, -s, h))
 
 
-def skrzynka(bm, x0, x1, s0, s1, h0, h1, mi=0):
+PRZ = []   # przeszkody dla chodzenia w grze: [x0, x1, s0, s1, h0, h1]
+
+
+def skrzynka(bm, x0, x1, s0, s1, h0, h1, mi=0, p=False):
     if x0 > x1:
         x0, x1 = x1, x0
+    if p:
+        PRZ.append([round(v, 3) for v in (x0, x1, s0, s1, h0, h1)])
     r = bmesh.ops.create_cube(bm, size=1.0)
     vs = r["verts"]
     bmesh.ops.scale(bm, vec=(x1 - x0, s1 - s0, h1 - h0), verts=vs)
@@ -83,10 +88,10 @@ def rura(bm, a, b, r, seg=8, mi=0):
     return vs
 
 
-def przy_scianie(bm, strona, s0, s1, h0, h1, glebokosc, mi=0, odstep=0.01):
+def przy_scianie(bm, strona, s0, s1, h0, h1, glebokosc, mi=0, odstep=0.01, p=True):
     """Skrzynka dosunięta do burty (strona −1 lewa, +1 prawa); szerokość burty liczona na środku wysokości."""
     w = min(sciana(s0, (h0 + h1) / 2), sciana(s1, (h0 + h1) / 2), sciana(s0, h0 + 0.02), sciana(s1, h0 + 0.02)) - odstep
-    return skrzynka(bm, strona * w, strona * (w - glebokosc), s0, s1, h0, h1, mi)
+    return skrzynka(bm, strona * w, strona * (w - glebokosc), s0, s1, h0, h1, mi, p=p)
 
 
 def dodaj(nazwa, bm, material, opis):
@@ -115,10 +120,12 @@ def punkt(nazwa, x, s, h, kier):
     e.location = W(x, s, h)
     e.rotation_euler = (0, 0, -math.radians(kier))
     e["stanowiska"] = 1
+    e["kier"] = kier
 
 
 def stolek(bm, x, s, h0, h_siedz=0.45, r=0.19):
     """Fotel/stołek obrotowy: kolumna + siedzisko + niskie oparcie (C)."""
+    PRZ.append([round(v, 3) for v in (x - 0.2, x + 0.2, s - 0.2, s + 0.2, h0, h0 + h_siedz)])
     rura(bm, (x, -s, h0), (x, -s, h0 + h_siedz - 0.06), 0.03, seg=10)
     rura(bm, (x, -s, h0 + h_siedz - 0.06), (x, -s, h0 + h_siedz), r, seg=16, mi=1)
 
@@ -162,28 +169,28 @@ punkt("SEAT_navigator", -0.36, 5.60, H_LOTN + 0.45, -90)
 
 # Mechanik (90, 25, 120, 36, 119, 129, 30): koniec pokładu lotniczego, prawa strona, twarzą do tyłu [A AN]
 bm = bmesh.new()
-skrzynka(bm, 0.05, 1.05, 6.92, 7.06, H_LOTN, H_LOTN + 0.70, mi=0)            # szafka 119 pod tablicą
+skrzynka(bm, 0.05, 1.05, 6.92, 7.06, H_LOTN, H_LOTN + 0.70, mi=0, p=True)            # szafka 119 pod tablicą
 skrzynka(bm, 0.05, 1.00, 6.96, 7.06, H_LOTN + 0.70, H_LOTN + 1.55, mi=1)     # tablica przyrządów 25 i panel silników 120
-skrzynka(bm, 0.10, 0.95, 6.80, 6.96, H_LOTN + 0.70, H_LOTN + 0.82, mi=1)     # kwadrant przepustnic mechanika (16) — pulpit
+skrzynka(bm, 0.10, 0.95, 6.80, 6.96, H_LOTN + 0.70, H_LOTN + 0.82, mi=1, p=True)     # kwadrant przepustnic mechanika (16) — pulpit
 przy_scianie(bm, +1, 6.40, 6.85, H_LOTN, H_LOTN + 0.55, 0.22)                # butle tlenowe 30 / apteczka 129
 dodaj("STATION_engineer", bm, [M_IG, M_CZARNY], "90/25/120/119 tablica mechanika na końcu pokładu lotniczego, pulpit, szafki (A miejsce, C bryły)")
 bm = bmesh.new()
-stolek(bm, 0.52, 6.55, H_LOTN)
+stolek(bm, 0.52, 6.62, H_LOTN)
 dodaj("CHAIR_engineer", bm, [M_IG, M_KHAKI], "90 fotel mechanika, twarzą do tyłu (A)")
-punkt("SEAT_engineer", 0.52, 6.55, H_LOTN + 0.45, 180)
+punkt("SEAT_engineer", 0.52, 6.62, H_LOTN + 0.45, 180)
 
 # ============ kuchnia (h 0,75, pod pokładem lotniczym) ======================================
 bm = bmesh.new()
-przy_scianie(bm, -1, 3.55, 4.55, H_KUCH, H_KUCH + 0.80, 0.50)                # blat kuchenny z kuchenką, zbiornik wody 28
-przy_scianie(bm, -1, 3.60, 4.50, H_KUCH + 0.80, H_KUCH + 0.83, 0.50, mi=1)
-przy_scianie(bm, -1, 3.10, 3.50, H_KUCH, H_KUCH + 0.40, 0.40, mi=1)          # akumulator 52
-przy_scianie(bm, +1, 4.55, 5.55, H_KUCH, H_KUCH + 0.95, 0.42, mi=1)          # przetwornice 101, nadajnik 145
+przy_scianie(bm, -1, 3.55, 4.55, H_KUCH + 0.35, H_KUCH + 0.80, 0.35)         # szafka-blat na burcie (dno V za wąskie na szafkę od podłogi), zbiornik wody 28
+przy_scianie(bm, -1, 3.60, 4.50, H_KUCH + 0.80, H_KUCH + 0.83, 0.35, mi=1)
+przy_scianie(bm, -1, 3.10, 3.50, H_KUCH + 0.60, H_KUCH + 0.95, 0.30, mi=1)   # akumulator 52 (na półce, poza przejściem)
+przy_scianie(bm, +1, 4.55, 5.55, H_KUCH + 0.35, H_KUCH + 1.05, 0.32, mi=1)   # przetwornice 101, nadajnik 145 na burcie
 dodaj("GALLEY", bm, [M_IG, M_AL], "kuchnia: blat z kuchenką i zbiornikiem wody 28 (L), akumulator 52, przetwornice 101 i nadajnik 145 (P) (B miejsce, C bryły)")
 
 # ============ P3: toaleta, umywalka, koje ===================================================
 bm = bmesh.new()
-skrzynka(bm, 0.45, 0.47, 7.20, 8.00, H_GLOWNY, H_GLOWNY + 1.80)              # ścianka kabiny toalety
-skrzynka(bm, 0.47, sciana(7.6, 1.5) - 0.02, 7.98, 8.00, H_GLOWNY, H_GLOWNY + 1.80)
+skrzynka(bm, 0.45, 0.47, 7.20, 8.00, H_GLOWNY, H_GLOWNY + 1.80, p=True)              # ścianka kabiny toalety
+skrzynka(bm, 0.47, sciana(7.6, 1.5) - 0.02, 7.98, 8.00, H_GLOWNY, H_GLOWNY + 1.80, p=True)
 dodaj("LAV_WALL", bm, M_IG, "ścianka kabiny toalety, prawa strona st. 7,20–8,00 (C)")
 bm = bmesh.new()
 skrzynka(bm, 0.70, 1.05, 7.50, 7.90, H_GLOWNY, H_GLOWNY + 0.42)               # toaleta chemiczna 32
@@ -198,7 +205,7 @@ for s0 in (8.05, 10.05):                         # 2 przedziały koi (s85 BUNK �
         for h in (1.30, 2.20):                  # dolna / górna (górna składa się w oparcie — 65)
             w = min(sciana(s0, h + 0.05), sciana(s0 + KOJ_DL, h + 0.05)) - 0.02
             x_w = zn * (w - KOJ_SZ)
-            skrzynka(bm, zn * w, x_w, s0, s0 + KOJ_DL, h - 0.04, h)                       # dno koi
+            skrzynka(bm, zn * w, x_w, s0, s0 + KOJ_DL, h - 0.04, h, p=True)               # dno koi
             skrzynka(bm2, zn * (w - 0.02), zn * (w - KOJ_SZ + 0.02), s0 + 0.02, s0 + KOJ_DL - 0.02, h, h + 0.12)   # materac
             rura(bm, (x_w, -(s0 + KOJ_DL), H_GLOWNY), (x_w, -(s0 + KOJ_DL), 2.45), 0.017)  # słupki przy przejściu
             rura(bm, (x_w, -s0, H_GLOWNY), (x_w, -s0, 2.45), 0.017)
@@ -223,8 +230,9 @@ for zn, nz in ((-1, "L"), (1, "P")):
     xs = zn * (w - 0.22)
     rura(bm, (xs, -S_WAIST, H_GLOWNY), (xs, -S_WAIST, 2.15), 0.035, seg=10)       # łoże km 38 (słupek)
     skrzynka(bm, xs - 0.06, xs + 0.06, S_WAIST - 0.10, S_WAIST + 0.10, 2.15, 2.25)  # kołyska
+    PRZ.append([round(v, 3) for v in (xs - 0.05, xs + 0.05, S_WAIST - 0.05, S_WAIST + 0.05, H_GLOWNY, 2.25)])
     skrzynka(bm, zn * (w - 0.10), zn * (w - 0.75), S_WAIST + 0.25, S_WAIST + 0.75, H_GLOWNY, H_GLOWNY + 0.18)   # stopień 39
-    przy_scianie(bm2, zn, S_WAIST + 0.80, S_WAIST + 1.25, H_GLOWNY, H_GLOWNY + 0.38, 0.30)  # skrzynki amunicji 40
+    przy_scianie(bm2, zn, S_WAIST + 0.50, S_WAIST + 0.95, H_GLOWNY + 0.55, H_GLOWNY + 0.93, 0.28)  # skrzynki amunicji 40 na półce przy burcie (dno wąskie)
     punkt(f"SEAT_waist_{nz}", zn * (w - 0.55), S_WAIST + 0.15, H_GLOWNY, 90 * zn)          # punkt stania strzelca
 dodaj("STATION_waist", bm, M_IG, "38/39 łoża km burtowych i stopnie strzelców przy włazach 37 (A)")
 dodaj("AMMO_waist", bm2, M_OLIWKA, "40 skrzynki amunicji .50 przy stanowiskach burtowych (B)")
@@ -248,7 +256,7 @@ for (s0, h0), (s1, h1) in zip(prof[:-1], prof[1:]):
     skrzynka(bm, 0.26, 0.38, s0, s1, min(h0, h1), min(h0, h1) + 0.10)             # rynna z taśmą amunicyjną 133
 dodaj("AMMO_TRACK_133", bm, M_AL, "133 bieżnia amunicji do wieżyczki ogonowej wzdłuż pomostu, prawa strona (A istnienie, C kształt)")
 bm = bmesh.new()
-przy_scianie(bm, -1, 18.10, 18.45, 2.10, 2.40, 0.25)
+przy_scianie(bm, -1, 18.10, 18.45, 2.10, 2.40, 0.20, p=False)  # nad głową w tunelu, nie blokuje
 dodaj("IFF_138", bm, M_SZARY, "138 urządzenie IFF, lewa burta P5 (B)")
 
 # ============ P1: bombardier ================================================================
@@ -261,6 +269,12 @@ przy_scianie(bm, -1, 1.10, 1.45, H_P1 + 0.45, H_P1 + 0.90, 0.12)                
 przy_scianie(bm, +1, 1.15, 1.45, H_P1 + 0.45, H_P1 + 0.80, 0.10)                 # panel przełączników 96
 dodaj("STATION_bombardier", bm, [M_CZARNY, M_SZARY], "8/94/95/96 celownik nad klapą 75, tablica i panel bombardiera (A miejsce, C bryły)")
 punkt("SEAT_bombardier", 0.0, 1.70, H_P1 + 0.06, 0)
+
+e = bpy.data.objects["NAV_WNETRZE"]
+d = json.loads(e["nav"])
+d["przeszkody_stanowiska"] = PRZ
+e["nav"] = json.dumps(d, separators=(",", ":"))
+print("przeszkody", len(PRZ))
 
 tr = 0
 for ob in kol.objects:

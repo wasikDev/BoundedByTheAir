@@ -233,7 +233,13 @@ if wn:
                          for o in sc.objects if o.name.startswith("CMP_") and "s_od" in o}
 nav = next((o for o in sc.objects if o.name.startswith("NAV_WNETRZE") and "nav" in o), None)
 if nav is not None:   # podłogi, grodzie z drzwiami, półszerokość wnętrza: chodzenie w grze (s = Z gry, h = Y gry)
-    geo["wnetrze"] = json.loads(nav["nav"])
+    d = json.loads(nav["nav"])
+    d["przeszkody"] = [p for k in sorted(d) if k.startswith("przeszkody_") for p in d[k]]   # meble (od M05.26)
+    geo["wnetrze"] = {k: v for k, v in d.items() if not k.startswith("przeszkody_")}
+# punkty siadania SEAT_* (od M05.24): punkt biodra (strzelcy burtowi: punkt stania na podłodze) i kierunek patrzenia
+# w stopniach od przodu (+ w prawo)
+geo["siedziska"] = {o.name[5:]: g(o.matrix_world.translation) + [float(o.get("kier", 0))]
+                    for o in sc.objects if o.type == "EMPTY" and o.name.startswith("SEAT_")}
 reszta = [o for o in siatki if o.name not in uzyte]
 scal([o.name for o in reszta if czy_szyba(o)], "SZYBY")
 # osprzęt całkowicie za stacją złomu (pływak, zastrzały, światła): osobny węzeł na stronę,

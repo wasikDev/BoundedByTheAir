@@ -45,6 +45,7 @@ public class GeoWnetrze
     [JsonPropertyName("grodzie")] public List<GeoGrodz> Grodzie { get; set; } = new();
     [JsonPropertyName("otwory_podlog")] public List<GeoOtworPodlogi> OtworyPodlog { get; set; } = new();
     [JsonPropertyName("polszer")] public GeoPolszer Polszer { get; set; } = new();
+    [JsonPropertyName("przeszkody")] public double[][] Przeszkody { get; set; } = Array.Empty<double[]>();   // meble: [x0, x1, s0, s1, h0, h1]
 }
 
 public class Wnetrze
@@ -141,19 +142,35 @@ public class Wnetrze
         return true;
     }
 
+    /// <summary>Czy ciało (walec o promieniu Promien, od stóp h + 0,3 do h + 1,7) w (x, s) wchodzi w mebel.</summary>
+    public bool Kolizja(double x, double s, double h)
+    {
+        double glowa = Math.Min(h + 1.7, Strop(x, s, h) ?? double.MaxValue);   // meble piętro wyżej nie przeszkadzają
+        foreach (var p in d.Przeszkody)
+        {
+            if (p[5] < h + 0.3 || p[4] > glowa) continue;
+            // mebel stoi piętro wyżej (nad stropem w swoim miejscu) — nie dotyczy idącego pod spodem
+            if (Strop((p[0] + p[1]) / 2, (p[2] + p[3]) / 2, h) is double st && p[4] >= st - 0.01) continue;
+            double dx = Math.Max(Math.Max(p[0] - x, x - p[1]), 0), ds = Math.Max(Math.Max(p[2] - s, s - p[3]), 0);
+            if (dx * dx + ds * ds < Promien * Promien) return true;
+        }
+        return false;
+    }
+
     /// <summary>Jeden krok gracza: zwraca nowe (x, h, s). Ruch wzdłuż kadłuba i w poprzek osobno, żeby ślizgać się po ścianach.</summary>
     public (double x, double h, double s) Ruch(double x, double h, double s, double dx, double ds)
     {
         // wzdłuż
         double s1 = s + ds;
         var hp = Podloga(x, s1, h);
-        if (hp != null && Przejscie(x, s, s1, h) && Math.Abs(x) < PolSzer(s1, hp.Value + Biodro) - Promien + 0.05) { s = s1; h = hp.Value; }
+        if (hp != null && Przejscie(x, s, s1, h) && Math.Abs(x) < PolSzer(s1, hp.Value + Biodro) - Promien + 0.05
+            && (!Kolizja(x, s1, hp.Value) || Kolizja(x, s, h))) { s = s1; h = hp.Value; }
         // w poprzek
         double x1 = x + dx;
         double lim = PolSzer(s, h + Biodro) - Promien;
         if (Math.Abs(x1) > lim) x1 = Math.Sign(x1) * Math.Max(Math.Min(Math.Abs(x), lim), 0);
         hp = Podloga(x1, s, h);
-        if (hp != null) { x = x1; h = hp.Value; }
+        if (hp != null && (!Kolizja(x1, s, hp.Value) || Kolizja(x, s, h))) { x = x1; h = hp.Value; }
         else if (Podloga(x, s, h) is double h0) h = h0;
         return (x, h, s);
     }

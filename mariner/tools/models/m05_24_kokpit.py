@@ -222,6 +222,12 @@ xg = -pol_szer(4.05, 2.8) + 0.09
 rura(bm, (xg, -4.05, H_PODEST + 0.02), (xg, -4.05, H_PODEST + 0.47), 0.055, seg=14)
 dodaj("EXTINGUISHER_kokpit", bm, M_CZERW, "K32 gaśnica CO2 Ø11×45 za fotelem pilota (C)")
 
+# przeszkody dla chodzenia: pulpit z trymerami, fotele (siedzisko+rama), tablica nad nogami nie przeszkadza
+d = json.loads(bpy.data.objects["NAV_WNETRZE"]["nav"])
+d["przeszkody_kokpit"] = [[-PED_W / 2, PED_W / 2, PED_Z0, 3.88, H_PODEST, PED_TOP]] + \
+    [[xc - 0.25, xc + 0.25, Z_SRP - 0.36, Z_SRP + 0.20, H_PODEST, H_SRP + 0.78] for xc in (-Y_SEAT, Y_SEAT)]
+bpy.data.objects["NAV_WNETRZE"]["nav"] = json.dumps(d, separators=(",", ":"))
+
 # punkty siadania (SRP) — nazwy z kontraktu K-0 (SEAT_<stanowisko>)
 for nazwa, xc in (("pilot", -Y_SEAT), ("copilot", Y_SEAT)):
     e = bpy.data.objects.get("SEAT_" + nazwa) or bpy.data.objects.new("SEAT_" + nazwa, None)
@@ -229,6 +235,7 @@ for nazwa, xc in (("pilot", -Y_SEAT), ("copilot", Y_SEAT)):
         kol.objects.link(e)
     e.location = W(xc, Z_SRP, H_SRP)
     e["kokpit"] = 1
+    e["kier"] = 0
 
 tr = 0
 for ob in kol.objects:
