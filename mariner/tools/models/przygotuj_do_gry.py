@@ -2,7 +2,7 @@
 
 Uzycie:
   blender -b -P przygotuj_do_gry.py -- <wejscie.glb> <katalog_wyjsciowy>
-  python -I przygotuj_do_gry.py -- <wejscie.glb> <katalog_wyjsciowy>   (pip install bpy==5.3.0)
+  python -I przygotuj_do_gry.py -- <wejscie.glb> <katalog_wyjsciowy> [uszkodzenia_DAMAGE.glb]   (pip install bpy==5.3.0)
 
 Wynik:
   PBM3D_gra.glb          - statyka scalona w kilka siatek (malo wywolan rysowania),
@@ -20,6 +20,7 @@ from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 WEJ, WYJ = argv[0], argv[1]
+USZK = argv[2] if len(argv) > 2 else ""   # opcjonalnie *_DAMAGE.glb: zaślepki złomu BRK_WING_L/R
 
 # Ruchome grupy: nazwa w grze -> (obiekty zrodlowe, rodzaj osi)
 GRUPY = {
@@ -158,6 +159,10 @@ for s in ("L", "R"):
     r = np.sqrt((P[:, 0] - c[0]) ** 2 + (P[:, 2] - c[2]) ** 2).max()   # promień końcówek (łopaty mogą stać ukośnie)
     sm[s] = {"srodek": g(c), "srednica": round(float(2 * r), 3)}
 geo["smigla"] = sm
+# punkty oczu stanowisk (puste obiekty ST_*, od M05.17): gra stawia tam kamerę po zajęciu fotela
+st = {o.name[3:]: g(o.matrix_world.translation) for o in sc.objects if o.name.startswith("ST_") and o.type == "EMPTY"}
+if st:
+    geo["stanowiska"] = st
 
 # ---------- scalanie ----------
 uzyte = set()
@@ -205,6 +210,15 @@ for nowa, (nazwy, rodzaj) in GRUPY.items():
 reszta = [o for o in siatki if o.name not in uzyte]
 scal([o.name for o in reszta if czy_szyba(o)], "SZYBY")
 scal([o.name for o in reszta if not czy_szyba(o)], "STATYKA")
+
+# zaślepki złomu z osobnego pliku: osobne węzły (gra pokazuje je dopiero po urwaniu skrzydła)
+if USZK:
+    przed = set(sc.objects)
+    bpy.ops.import_scene.gltf(filepath=USZK)
+    for o in [o for o in sc.objects if o not in przed]:
+        if o.type == "MESH" and o.name.startswith("BRK_WING_"):
+            o.parent = None
+            wynik.append(o)
 
 for o in list(sc.objects):
     if o not in wynik:

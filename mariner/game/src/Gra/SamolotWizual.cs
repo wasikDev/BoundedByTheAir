@@ -12,6 +12,8 @@ public partial class SamolotWizual : Node3D
 {
     public const string SciezkaModelu = "res://assets/samolot/PBM3D_gra.glb";
     Node3D model = null!;
+    MeshInstance3D? zaslepkaL, zaslepkaR;   // BRK_WING_L/R: zamknięcie przekroju po urwaniu (od M05.17)
+    static StandardMaterial3D? matZlomu;
     Node3D? smigloL, smigloR, wysL, wysR, kierL, kierR, lotkaL, lotkaR, klapaL, klapaR;
     // wszystkie nieprzezroczyste siatki z położeniem w układzie modelu (statyka + ruchome części):
     // shader dostaje ich początek, więc maski urwania i ugięcie działają też na lotkach i klapach
@@ -39,9 +41,15 @@ public partial class SamolotWizual : Node3D
         lotkaR = model.FindChild("PIV_LOTKA_R") as Node3D;
         klapaL = model.FindChild("PIV_KLAPA_L") as Node3D;
         klapaR = model.FindChild("PIV_KLAPA_R") as Node3D;
+        matZlomu ??= new StandardMaterial3D { AlbedoColor = new Color(0.09f, 0.085f, 0.08f), Roughness = 0.9f, Metallic = 0.3f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
+        zaslepkaL = model.FindChild("BRK_WING_L") as MeshInstance3D;
+        zaslepkaR = model.FindChild("BRK_WING_R") as MeshInstance3D;
+        foreach (var z in new[] { zaslepkaL, zaslepkaR })
+            if (z != null) { z.MaterialOverride = matZlomu; z.Visible = false; }
         var odwr = model.GlobalTransform.AffineInverse();
         foreach (var mi in Siatki(model))
         {
+            if (mi == zaslepkaL || mi == zaslepkaR) continue;
             bool szyba = mi.Name.ToString().StartsWith("SZYBY");
             if (szyba) { ZrobSzybe(mi); continue; }
             ZamienMaterialy(mi);
@@ -115,6 +123,11 @@ public partial class SamolotWizual : Node3D
         var klap = new Basis(Vector3.Right, (float)(s.Klapy * 40 * Math.PI / 180));   // klapy w dół, pełne 40°
         if (klapaL != null) klapaL.Basis = klap;
         if (klapaR != null) klapaR.Basis = klap;
+        // zaślepka idzie za ugięciem kikuta (kształt belki jak w shaderze, przy stacji złomu)
+        const float xn = 1.25f, xk = 17.98f, xz = 9.6f;
+        float t = (xz - xn) / (xk - xn), ks = (6 * t * t - 4 * t * t * t + t * t * t * t) / 3;
+        if (zaslepkaL != null) { zaslepkaL.Visible = s.UrwaneL; zaslepkaL.Position = new Vector3(0, (float)s.UgiecieL * ks, 0); }
+        if (zaslepkaR != null) { zaslepkaR.Visible = s.UrwaneR; zaslepkaR.Position = new Vector3(0, (float)s.UgiecieR * ks, 0); }
         foreach (var (g, _) in czesci)
         {
             g.SetInstanceShaderParameter("ugiecie_l", (float)s.UgiecieL);
@@ -147,6 +160,10 @@ public partial class SamolotWizual : Node3D
             mi.SetInstanceShaderParameter("plywak_r", stan.PlywakR ? 1f : 0f);
             n.AddChild(mi);
         }
+        // zaślepka po stronie kawałka: przesunięta na zewnątrz, pod najgłębsze zęby złomu
+        var zs = strona == 0 ? zaslepkaL : zaslepkaR;
+        if (rodzaj == 0 && zs != null)
+            n.AddChild(new MeshInstance3D { Mesh = zs.Mesh, MaterialOverride = matZlomu, Position = new Vector3(strona == 0 ? -0.5f : 0.5f, 0, 0) });
         return n;
     }
 

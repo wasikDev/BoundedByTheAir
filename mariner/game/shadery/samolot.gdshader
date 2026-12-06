@@ -35,9 +35,10 @@ float szum(vec2 p) {
 	vec2 u = f * f * (3.0 - 2.0 * f);
 	return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
 }
-// linia złomu: poszarpana wzdłuż cięciwy i grubości (do 0,5 m), taka sama dla samolotu i kawałka, więc brzegi pasują
+// linia złomu: poszarpana wzdłuż cięciwy i grubości (0–0,55 m), taka sama dla samolotu i kawałka, więc brzegi pasują
 float zlom(vec3 p) {
-	return x_zlomu + 0.55 * (szum(vec2(p.z * 1.3, p.y * 2.0)) - 0.5) + 0.18 * (szum(vec2(p.z * 5.0, p.y * 7.0)) - 0.5);
+	// tylko na zewnątrz od stacji złomu: zaślepka BRK_ z modelu leży dokładnie na x_zlomu i zamyka przekrój
+	return x_zlomu + 0.40 * szum(vec2(p.z * 1.3, p.y * 2.0)) + 0.15 * szum(vec2(p.z * 5.0, p.y * 7.0));
 }
 bool w_plywaku(vec3 p) {
 	float ax = abs(p.x);

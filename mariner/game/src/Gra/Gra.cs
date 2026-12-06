@@ -43,6 +43,7 @@ public partial class Gra : Node3D
 
     // gracz lokalny (układ modelu: X w prawo, Y od stępki, Z od nosa do tyłu)
     readonly InfoGracza ja = new() { Poz = new Vector3(0, 2.3f, 4.6f), Yaw = 0 };
+    // punkty oczu w fotelach; nadpisywane z modelu (ST_pilot, ST_copilot), jeśli je ma
     public static readonly Vector3[] Fotele = { new(-0.45f, 3.55f, 3.35f), new(0.45f, 3.55f, 3.35f) };
     public static readonly string[] NazwyFoteli = { "pilot", "drugi pilot" };
     const float Podloga = 2.3f, Oczy = 1.62f;
@@ -52,6 +53,9 @@ public partial class Gra : Node3D
         Wejscie.Zarejestruj();
         geo = Geometria.Wczytaj(FileAccess.GetFileAsString("res://assets/samolot/PBM3D_geometria.json"));
         sim = new Samolot(geo, masy[indMasy]);
+        string[] st = { "pilot", "copilot" };
+        for (int i = 0; i < 2; i++)
+            if (geo.Stanowiska.TryGetValue(st[i], out var p)) Fotele[i] = new Vector3((float)p[0], (float)p[1], (float)p[2]);
         sim.SkrzydloUrwane += s => siec.WyslijZdarzenie(Siec.ZdUrwanie, s);
         sim.PlywakOderwany += s => siec.WyslijZdarzenie(Siec.ZdPlywak, s);
 
