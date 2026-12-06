@@ -110,3 +110,15 @@ Osłony silników są podzielone na 6 paneli `COWL_<L|R>_P1…P6` (na razie w st
 Skrypty: M05.20 z M05.19 `tools/models/m05_20_zawiasy_oslony.py`, M05.21 z M05.20 `tools/models/m05_21_ster_kierunku.py`
 (statecznik pionowy i ster od nowa wg PBM-3C: zawias pionowy na st. 22,03 m, czapka, klapka wyważająca `TAB_RUDDER_*`),
 M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owiewek i skóry skrzydła; uruchamiany też na `_RIG.glb`).
+
+## Puste przedziały i chodzenie (od M05.23)
+- Model: `tools/models/m05_23_wnetrze.py` dokłada do .blend osobne obiekty (kolekcja `WNETRZE`) liczone z przekrojów `METAL`:
+  grodzie `BHD_5` (pod podestem), `BHD_11`, `BHD_DZWIGAR` (+`_GORA`), `BHD_24`, `BHD_33` z drzwiami; podłogi `FLOOR_P1_dziob` (0,90),
+  `FLOOR_kuchnia` (0,75), `FLOOR_podest` (2,55), `FLOOR_lotniczy` (2,25, z otworem schodków), `FLOOR_glowny` (1,05), pomost `FLOOR_pomost_76`;
+  schodki `LADDER_53`, stopień `STEP_podest`, sufit `CEIL_P3` (3,10) pod centropłatem; puste `CMP_P1…P5` (przedziały) i `NAV_WNETRZE` (dane chodzenia).
+  Stacje z Z1 v2 przeliczone na kadłub M05 bez wstawek (st. < 6,40 bez zmian, potem −0,42, za 15,32 −0,84). Ponowne uruchomienie po zmianie kadłuba przelicza wszystko.
+- Narzędzie: obiekty wnętrza → węzeł `WNETRZE`; `geometria.wnetrze` (podłogi, otwory, grodzie z drzwiami, półszerokość wnętrza s×h), `geometria.przedzialy`.
+- Gra: shader rysuje obie strony poszycia, strona wewnętrzna w Interior Green (ANA 611); lampy kabinowe bez cieni.
+  `src/Sim/Wnetrze.cs`: najwyższa podłoga w zasięgu stopnia 0,40 m, przez grodzie tylko drzwiami, ściany z półszerokości, pod niskim stropem schylanie (kuchnia).
+  Model bez danych wnętrza = stary korytarz. Test: `dotnet run -c Release -- wnetrze` w `testy/`.
+- Zrzuty: `--poz=x,h,s` (stopy gracza) i `--patrz=yaw,pitch` (0 = do przodu, 3,14 = do tyłu).

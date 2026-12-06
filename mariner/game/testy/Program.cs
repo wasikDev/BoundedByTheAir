@@ -22,7 +22,7 @@ static class Program
         {
             ["geometria"] = Geom, ["silnik"] = SilnikStat, ["poziomy"] = LotPoziomy, ["vmax"] = Vmax, ["wznoszenie"] = Wznoszenie,
             ["przeciagniecie"] = Przeciagniecie, ["woda"] = Plywanie, ["start"] = StartZWody, ["wodowanie"] = Wodowanie,
-            ["zlom"] = Zlom, ["plywak"] = PlywakTest, ["odsluch"] = Odsluch, ["debug"] = () => Debug.Swobodny(geo), ["wydajnosc"] = Wydajnosc,
+            ["zlom"] = Zlom, ["plywak"] = PlywakTest, ["odsluch"] = Odsluch, ["debug"] = () => Debug.Swobodny(geo), ["wydajnosc"] = Wydajnosc, ["wnetrze"] = WnetrzeTest,
         };
         foreach (var kv in t)
             if ((co == "wszystko" && kv.Key != "odsluch") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
@@ -38,6 +38,33 @@ static class Program
     }
 
     static Samolot Nowy(double lb = 50000) { var s = new Samolot(geo, lb); s.Wiatr.Turbulencja = 0; s.Wiatr.PredkoscKt = 0; return s; }
+
+    static void WnetrzeTest()
+    {
+        var w = new Wnetrze(geo.Wnetrze);
+        if (!w.Jest) { Console.WriteLine("  model bez wnętrza — pomijam"); return; }
+        Sprawdz("pokład lotniczy pod nogami (s 4,6)", w.Podloga(0, 4.6, 2.3) ?? -1, 2.24, 2.26, "m");
+        Sprawdz("podest pilotów (s 3,5)", w.Podloga(0, 3.5, 2.3) ?? -1, 2.54, 2.56, "m");
+        Sprawdz("otwór schodków → stopień (s 6,3)", w.Podloga(0.45, 6.3, 2.25) ?? -1, 1.2, 1.7, "m");
+        Sprawdz("gródź 24 w osi zamknięta (1 = przejście)", w.Przejscie(0, 11.9, 12.2, 1.05) ? 1 : 0, 0, 0);
+        Sprawdz("gródź 24 przez drzwi po lewej", w.Przejscie(-0.4, 11.9, 12.2, 1.05) ? 1 : 0, 1, 1);
+        (double x, double h, double s) Idz((double x, double h, double s) p, double dx, double ds, int n)
+        { for (int i = 0; i < n; i++) p = w.Ruch(p.x, p.h, p.s, dx, ds); return p; }
+        var a = Idz((-0.4, 1.05, 9.0), 0, 0.02, 200);   // do s 13 przez drzwi 24 po lewej
+        a = Idz(a, 0.02, 0, 20);                          // na oś (drzwi 33 są w osi)
+        a = Idz(a, 0, 0.02, 500);
+        Sprawdz("pokład główny → drzwi 24 i 33 → tunel ogonowy, stacja", a.s, 19, 24, "m");
+        var b = Idz((0, 1.05, 9.0), 0, 0.02, 300);
+        Sprawdz("w osi zatrzymuje gródź 24, stacja", b.s, 11, 12.03, "m");
+        var c = Idz((0.45, 0.75, 5.7), 0, 0.01, 125);
+        Sprawdz("schodki z kuchni na pokład lotniczy, wysokość", c.h, 2.2, 2.3, "m");
+        var d = Idz((-0.4, 0.75, 6.5), 0, -0.02, 300);
+        Sprawdz("kuchnia: drzwi 11 tak, drzwi 5 (w osi) nie, stacja", d.s, 2.86, 3.2, "m");
+        Sprawdz("kuchnia pod pokładem lotniczym: oczy nad podłogą", w.Oczy(-0.4, 5.3, 0.75, 1.62), 1.2, 1.45, "m");
+        Sprawdz("pokład główny: oczy nad podłogą", w.Oczy(0, 9.0, 1.05, 1.62), 1.62, 1.62, "m");
+        var e = Idz((0, 2.25, 4.6), 0.02, 0, 100);
+        Sprawdz("burta na pokładzie lotniczym, |x|", Math.Abs(e.x), 0.8, 1.15, "m");
+    }
 
     static void Geom()
     {

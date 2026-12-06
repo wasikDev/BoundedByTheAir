@@ -223,6 +223,17 @@ for nowa, (nazwy, rodzaj, *piv_zaw) in GRUPY.items():
 # skrzydło na szkielecie zastępuje statyczne poszycie
 if RIG:
     uzyte.add(SKRZYDLO)
+# od M05.23: puste przedziały (kolekcja WNETRZE: grodzie BHD_, podłogi FLOOR_, schodki) jako osobny węzeł;
+# objętości przedziałów CMP_P1..P5 idą do geometrii (woda w kadłubie)
+PREF_WNETRZA = ("BHD_", "FLOOR_", "CEIL_", "STEP_", "LADDER_")
+wn = [o.name for o in siatki if o.name.startswith(PREF_WNETRZA) or "wnetrze" in o]
+if wn:
+    scal(wn, "WNETRZE")
+    geo["przedzialy"] = {o.name: [round(float(o["s_od"]), 3), round(float(o["s_do"]), 3)]
+                         for o in sc.objects if o.name.startswith("CMP_") and "s_od" in o}
+nav = next((o for o in sc.objects if o.name.startswith("NAV_WNETRZE") and "nav" in o), None)
+if nav is not None:   # podłogi, grodzie z drzwiami, półszerokość wnętrza: chodzenie w grze (s = Z gry, h = Y gry)
+    geo["wnetrze"] = json.loads(nav["nav"])
 reszta = [o for o in siatki if o.name not in uzyte]
 scal([o.name for o in reszta if czy_szyba(o)], "SZYBY")
 # osprzęt całkowicie za stacją złomu (pływak, zastrzały, światła): osobny węzeł na stronę,

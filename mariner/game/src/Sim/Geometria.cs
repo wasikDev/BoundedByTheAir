@@ -81,6 +81,8 @@ public class Geometria
     [JsonPropertyName("smigla")] public Dictionary<string, GeoSmiglo> Smigla { get; set; } = new();
     [JsonPropertyName("stanowiska")] public Dictionary<string, double[]> Stanowiska { get; set; } = new();   // punkty oczu ST_* (od M05.17)
     [JsonPropertyName("wezly")] public Dictionary<string, GeoWezel> Wezly { get; set; } = new();
+    [JsonPropertyName("wnetrze")] public GeoWnetrze Wnetrze { get; set; } = new();   // podłogi, grodzie, szerokość wnętrza (od M05.23)
+    [JsonPropertyName("przedzialy")] public Dictionary<string, double[]> Przedzialy { get; set; } = new();   // CMP_P1..P5: stacje od–do, m od nosa (od M05.23)
 
     public static Geometria Wczytaj(string json) => JsonSerializer.Deserialize<Geometria>(json)!;
 

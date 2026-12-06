@@ -48,12 +48,14 @@ public partial class Gra : Node3D
     public static readonly Vector3[] Fotele = { new(-0.45f, 3.55f, 3.35f), new(0.45f, 3.55f, 3.35f) };
     public static readonly string[] NazwyFoteli = { "pilot", "drugi pilot" };
     const float Podloga = 2.3f, Oczy = 1.62f;
+    Wnetrze wn = null!;   // podłogi i grodzie z modelu (od M05.23); bez nich stary korytarz na stałej wysokości
 
     public override void _Ready()
     {
         Wejscie.Zarejestruj();
         geo = Geometria.Wczytaj(FileAccess.GetFileAsString("res://assets/samolot/PBM3D_geometria.json"));
         sim = new Samolot(geo, masy[indMasy]);
+        wn = new Wnetrze(geo.Wnetrze);
         string[] st = { "pilot", "copilot" };
         for (int i = 0; i < 2; i++)
             if (geo.Stanowiska.TryGetValue(st[i], out var p)) Fotele[i] = new Vector3((float)p[0], (float)p[1], (float)p[2]);
@@ -67,6 +69,9 @@ public partial class Gra : Node3D
         wiz.Zbuduj(sim.SrodekMasyModelu, sim.XWezla, geo.Wezly);
         wnetrze = new Node3D { Name = "Wnetrze", Position = wiz.PrzesuniecieModelu };
         wiz.AddChild(wnetrze);
+        if (wn.Jest)   // lampy kabinowe w przedziałach (bez cieni, mały zasięg; poszycie od zewnątrz ich nie łapie)
+            foreach (var (s, h) in new[] { (1.8, 2.0), (3.4, 3.9), (5.0, 3.8), (4.3, 1.9), (6.4, 1.9), (8.6, 2.8), (11.0, 2.8), (13.4, 3.2), (15.4, 2.9), (18.5, 3.4), (21.5, 4.2) })
+                wnetrze.AddChild(new OmniLight3D { Position = new Vector3(0, (float)h, (float)s), LightColor = new Color(1f, 0.88f, 0.72f), LightEnergy = 0.55f, OmniRange = 3.2f, ShadowEnabled = false });
 
         kamera = new Camera3D { Near = 0.05f, Far = 90000f, Fov = 70f, Current = true };
         AddChild(kamera);
@@ -107,6 +112,7 @@ public partial class Gra : Node3D
             }
             else if (a.StartsWith("--patrz=")) { var p = a[8..].Split(','); ja.Yaw = float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture); ja.Pitch = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture); }
             else if (a == "--fotel") startFotel = true;
+            else if (a.StartsWith("--poz=")) { var p = a[6..].Split(','); ja.Poz = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // gracz: x, wysokość stóp, stacja (zrzuty wnętrza)
             else if (a.StartsWith("--wychyl=")) wychylPokaz = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a.StartsWith("--zniszcz=")) zniszcz = a[10..];   // pokaz destrukcji: skrzydlo, plywak, pogiecie (do zrzutów)
             else if (a == "--start=powietrze") { sim.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; }
@@ -308,7 +314,8 @@ public partial class Gra : Node3D
     Vector3 OczyModel()
     {
         int f = MojFotel();
-        return f >= 0 ? Fotele[f] : ja.Poz + new Vector3(0, Oczy, 0);
+        float oczy = wn.Jest ? (float)wn.Oczy(ja.Poz.X, ja.Poz.Z, ja.Poz.Y, Oczy) : Oczy;
+        return f >= 0 ? Fotele[f] : ja.Poz + new Vector3(0, oczy, 0);
     }
 
     int BliskiFotel()
@@ -330,7 +337,9 @@ public partial class Gra : Node3D
         {
             if (fotel >= 0)
             {
-                ja.Poz = new Vector3(Fotele[fotel].X * 0.4f, Podloga, Fotele[fotel].Z + 0.9f);
+                float zw = Fotele[fotel].Z + 0.9f, xw = Fotele[fotel].X * 0.4f;
+                float hw = wn.Jest && wn.Podloga(xw, zw, 2.6) is double hh ? (float)hh : Podloga;
+                ja.Poz = new Vector3(xw, hw, zw);
                 siec.ProsbaOFotel(-1);
             }
             else
@@ -343,12 +352,20 @@ public partial class Gra : Node3D
         {
             var c = Wejscie.Chod();
             var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * dt);
-            var p = ja.Poz + ruch;
-            // korytarz kadłuba (do czasu wnętrza w modelu): pokład od kabiny pilotów do tylnej grodzi
-            p.X = Mathf.Clamp(p.X, -0.8f, 0.8f);
-            p.Z = Mathf.Clamp(p.Z, 3.9f, 15.5f);
-            p.Y = Podloga;
-            ja.Poz = p;
+            if (wn.Jest)
+            {
+                var (x, h, s) = wn.Ruch(ja.Poz.X, ja.Poz.Y, ja.Poz.Z, ruch.X, ruch.Z);
+                ja.Poz = new Vector3((float)x, (float)h, (float)s);
+            }
+            else
+            {
+                // stary korytarz kadłuba (model bez wnętrza): pokład od kabiny pilotów do tylnej grodzi
+                var p = ja.Poz + ruch;
+                p.X = Mathf.Clamp(p.X, -0.8f, 0.8f);
+                p.Z = Mathf.Clamp(p.Z, 3.9f, 15.5f);
+                p.Y = Podloga;
+                ja.Poz = p;
+            }
         }
     }
 

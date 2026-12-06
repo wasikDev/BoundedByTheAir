@@ -3,12 +3,14 @@
 // złom ma postrzępioną krawędź z ciemnym, rozdartym brzegiem, a trwale pogięte skrzydło dostaje zmarszczki poszycia.
 // Współrzędne siatki = układ modelu (X w prawo, Y od stępki, Z od nosa do tyłu), bo statyka jest scalona w jedną siatkę.
 shader_type spatial;
-// cull_back: dopóki model nie ma wnętrza kabiny, z fotela pilota widać na zewnątrz przez "przezroczystą" od środka skorupę
-render_mode cull_back;
+// od M05.23 (puste przedziały): rysujemy obie strony poszycia; strona wewnętrzna ma kolor wnętrza
+// (Interior Green, ANA 611), więc z kabiny i z przedziałów widać ściany zamiast „przezroczystej” skorupy
+render_mode cull_disabled;
 
 uniform vec4 kolor : source_color = vec4(0.6, 0.62, 0.64, 1.0);
 uniform float metal = 0.3;
 uniform float szorstkosc = 0.55;
+uniform vec3 kolor_wnetrza : source_color = vec3(0.435, 0.478, 0.29);   // #6f7a4a Interior Green
 uniform float x_nasady = 1.25;
 uniform float z_skrzydla_max = 16.0;
 uniform float x_zlomu = 9.6;
@@ -101,7 +103,8 @@ void fragment() {
 		if (!(plyw && moje)) discard;
 		if (poz_m.y > plywak_max.y - 0.25) { alb *= 0.25; rough = 0.9; }
 	}
+	if (!FRONT_FACING) { alb = kolor_wnetrza; rough = 0.8; }   // wewnętrzna strona poszycia
 	ALBEDO = alb;
-	METALLIC = metal;
+	METALLIC = FRONT_FACING ? metal : 0.05;
 	ROUGHNESS = rough;
 }

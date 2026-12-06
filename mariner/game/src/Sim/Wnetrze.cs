@@ -1,0 +1,160 @@
+// Chodzenie po pustych przedziałach (od M05.23): podłogi na kilku poziomach, schodki, pomost w tunelu ogonowym,
+// grodzie przepuszczają tylko przez drzwi, ściany = wewnętrzna strona poszycia (półszerokość z modelu).
+// Dane z PBM3D_geometria.json → "wnetrze" (tworzy je tools/models/m05_23_wnetrze.py, przenosi przygotuj_do_gry.py).
+// Układ jak w modelu/grze: x w prawo, h (Y gry) nad stępką, s (Z gry) od nosa do tyłu. Bez Godota (testy w testy/).
+using System;
+using System.Collections.Generic;
+using System.Text.Json.Serialization;
+
+namespace Mariner.Sim;
+
+public class GeoPodloga
+{
+    [JsonPropertyName("nazwa")] public string Nazwa { get; set; } = "";
+    [JsonPropertyName("s")] public double[] S { get; set; } = Array.Empty<double>();
+    [JsonPropertyName("h")] public double H { get; set; }
+    [JsonPropertyName("x")] public double[]? X { get; set; }
+    [JsonPropertyName("profil")] public double[][]? Profil { get; set; }
+}
+
+public class GeoGrodz
+{
+    [JsonPropertyName("nazwa")] public string Nazwa { get; set; } = "";
+    [JsonPropertyName("s")] public double S { get; set; }
+    [JsonPropertyName("h")] public double[] H { get; set; } = Array.Empty<double>();
+    [JsonPropertyName("drzwi")] public double[][] Drzwi { get; set; } = Array.Empty<double[]>();   // [x środka, szerokość, próg h, wysokość]
+}
+
+public class GeoOtworPodlogi
+{
+    [JsonPropertyName("podloga")] public string Podloga { get; set; } = "";
+    [JsonPropertyName("x")] public double[] X { get; set; } = Array.Empty<double>();
+    [JsonPropertyName("s")] public double[] S { get; set; } = Array.Empty<double>();
+}
+
+public class GeoPolszer
+{
+    [JsonPropertyName("s")] public double[] S { get; set; } = Array.Empty<double>();
+    [JsonPropertyName("h")] public double[] H { get; set; } = Array.Empty<double>();
+    [JsonPropertyName("w")] public double[][] W { get; set; } = Array.Empty<double[]>();
+}
+
+public class GeoWnetrze
+{
+    [JsonPropertyName("podlogi")] public List<GeoPodloga> Podlogi { get; set; } = new();
+    [JsonPropertyName("grodzie")] public List<GeoGrodz> Grodzie { get; set; } = new();
+    [JsonPropertyName("otwory_podlog")] public List<GeoOtworPodlogi> OtworyPodlog { get; set; } = new();
+    [JsonPropertyName("polszer")] public GeoPolszer Polszer { get; set; } = new();
+}
+
+public class Wnetrze
+{
+    public const double Krok = 0.40;        // najwyższy stopień, na który się wchodzi bez skakania
+    public const double Promien = 0.22;     // pół szerokości ciała (odstęp od ścian i futryn)
+    public const double Biodro = 0.9;       // wysokość nad stopami, na której liczymy szerokość kadłuba
+    readonly GeoWnetrze d;
+
+    public Wnetrze(GeoWnetrze dane) { d = dane; }
+    public bool Jest => d.Podlogi.Count > 0;
+
+    /// <summary>Wysokość podłogi w punkcie (x, s) dla kogoś, kto stoi na wysokości stop h; null = brak podłogi.
+    /// Wybiera najwyższą podłogę nie wyżej niż h + stopień (schodki i pomost: wysokość z profilu).</summary>
+    public double? Podloga(double x, double s, double h)
+    {
+        double? best = null;
+        foreach (var p in d.Podlogi)
+        {
+            if (s < p.S[0] - 0.05 || s > p.S[1] + 0.05) continue;   // szczeliny przy grodziach
+            if (p.X is { Length: 2 } && (x < p.X[0] || x > p.X[1])) continue;
+            if (WOtworze(p.Nazwa, x, s)) continue;
+            double hp = p.Profil is { Length: > 1 } ? Profil(p.Profil, s) : p.H;
+            if (PolSzer(s, hp + 0.05) < Math.Abs(x) + 0.02) continue;   // poza obrysem podłogi przy burcie
+            if (hp <= h + Krok && (best == null || hp > best)) best = hp;
+        }
+        return best;
+    }
+
+    /// <summary>Najniższy strop nad głową (spód podłogi wyższego poziomu) albo null; pod pokładem lotniczym w kuchni trzeba się schylić.</summary>
+    public double? Strop(double x, double s, double h)
+    {
+        double? best = null;
+        foreach (var p in d.Podlogi)
+        {
+            if (s < p.S[0] || s > p.S[1] || p.Profil != null) continue;
+            if (p.X is { Length: 2 } && (x < p.X[0] || x > p.X[1])) continue;
+            if (WOtworze(p.Nazwa, x, s)) continue;
+            double spod = p.H - 0.03;
+            if (spod > h + Krok + 0.1 && (best == null || spod < best)) best = spod;
+        }
+        return best;
+    }
+
+    /// <summary>Wysokość oczu nad stopami: normalnie ‘oczy’, pod niskim stropem schylony (nie niżej niż 1,0 m).</summary>
+    public double Oczy(double x, double s, double h, double oczy)
+        => Strop(x, s, h) is double st ? Math.Clamp(st - h - 0.12, 1.0, oczy) : oczy;
+
+    bool WOtworze(string podl, double x, double s)
+    {
+        foreach (var o in d.OtworyPodlog)
+            if (o.Podloga == podl && x > o.X[0] && x < o.X[1] && s > o.S[0] && s < o.S[1]) return true;
+        return false;
+    }
+
+    static double Profil(double[][] pr, double s)
+    {
+        if (s <= pr[0][0]) return pr[0][1];
+        for (int i = 0; i < pr.Length - 1; i++)
+            if (s <= pr[i + 1][0]) { double t = (s - pr[i][0]) / Math.Max(pr[i + 1][0] - pr[i][0], 1e-6); return pr[i][1] + (pr[i + 1][1] - pr[i][1]) * t; }
+        return pr[^1][1];
+    }
+
+    /// <summary>Półszerokość wnętrza (do wewnętrznej strony poszycia) na stacji s i wysokości h; interpolacja dwuliniowa.</summary>
+    public double PolSzer(double s, double h)
+    {
+        var g = d.Polszer;
+        if (g.S.Length < 2 || g.H.Length < 2) return 0;
+        static (int, double) Ind(double[] a, double v)
+        {
+            if (v <= a[0]) return (0, 0);
+            if (v >= a[^1]) return (a.Length - 2, 1);
+            int i = Math.Clamp((int)((v - a[0]) / (a[1] - a[0])), 0, a.Length - 2);
+            return (i, (v - a[i]) / (a[i + 1] - a[i]));
+        }
+        var (i, ts) = Ind(g.S, s);
+        var (j, th) = Ind(g.H, h);
+        double w00 = g.W[i][j], w01 = g.W[i][j + 1], w10 = g.W[i + 1][j], w11 = g.W[i + 1][j + 1];
+        return (w00 * (1 - th) + w01 * th) * (1 - ts) + (w10 * (1 - th) + w11 * th) * ts;
+    }
+
+    /// <summary>Czy z s0 do s1 na wysokości stop h i w poprzek x da się przejść (grodź tylko przez drzwi).</summary>
+    public bool Przejscie(double x, double s0, double s1, double h)
+    {
+        foreach (var g in d.Grodzie)
+        {
+            if ((s0 - g.S) * (s1 - g.S) > 0) continue;     // nie przecina tej grodzi
+            if (h > g.H[1] - 0.05 || h + 1.7 < g.H[0]) continue;   // gródź jest pod stopami albo nad głową
+            bool drzwi = false;
+            foreach (var dr in g.Drzwi)
+                if (Math.Abs(x - dr[0]) < dr[1] / 2 - Promien * 0.6 && h > dr[2] - Krok && h < dr[2] + dr[3] - 0.5) { drzwi = true; break; }
+            if (!drzwi) return false;
+        }
+        return true;
+    }
+
+    /// <summary>Jeden krok gracza: zwraca nowe (x, h, s). Ruch wzdłuż kadłuba i w poprzek osobno, żeby ślizgać się po ścianach.</summary>
+    public (double x, double h, double s) Ruch(double x, double h, double s, double dx, double ds)
+    {
+        // wzdłuż
+        double s1 = s + ds;
+        var hp = Podloga(x, s1, h);
+        if (hp != null && Przejscie(x, s, s1, h) && Math.Abs(x) < PolSzer(s1, hp.Value + Biodro) - Promien + 0.05) { s = s1; h = hp.Value; }
+        // w poprzek
+        double x1 = x + dx;
+        double lim = PolSzer(s, h + Biodro) - Promien;
+        if (Math.Abs(x1) > lim) x1 = Math.Sign(x1) * Math.Max(Math.Min(Math.Abs(x), lim), 0);
+        hp = Podloga(x1, s, h);
+        if (hp != null) { x = x1; h = hp.Value; }
+        else if (Podloga(x, s, h) is double h0) h = h0;
+        return (x, h, s);
+    }
+}
