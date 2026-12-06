@@ -1,5 +1,5 @@
 {
- "zrodlo": "PBM3D_M05_20.glb",
+ "zrodlo": "PBM3D_M05_21.glb",
  "uklad": "Godot: X prawo, Y gora, Z do tylu; nos kadluba Z=0, stepka Y=0",
  "kadlub": {
   "krok_z": 0.5,
@@ -1965,7 +1965,7 @@
  "usterzenie_poziome": {
   "srodek": [
    0.0,
-   4.7135,
+   4.7058,
    22.0941
   ],
   "rozpietosc": 8.3,
@@ -1976,13 +1976,13 @@
   "liczba": 2,
   "srodek": [
    0.0,
-   6.3778,
-   21.8171
+   6.405,
+   21.8173
   ],
-  "x_statecznikow": 4.021,
-  "wysokosc": 4.313,
-  "cieciwa": 2.589,
-  "cieciwa_steru": 1.753
+  "x_statecznikow": 3.973,
+  "wysokosc": 4.352,
+  "cieciwa": 2.588,
+  "cieciwa_steru": 1.075
  },
  "plywaki": {
   "L": {
@@ -2114,28 +2114,28 @@
   },
   "PIV_STER_KIER_L": {
    "poczatek": [
-    -3.9846,
-    5.9779,
-    22.4305
+    -3.955,
+    6.111,
+    22.03
    ],
-   "trojkaty": 4644,
+   "trojkaty": 3946,
    "os": [
-    0.1898,
-    0.9514,
-    -0.2425
+    0.2132,
+    0.977,
+    -0.0
    ]
   },
   "PIV_STER_KIER_R": {
    "poczatek": [
-    3.9897,
-    5.9788,
-    22.4299
+    3.955,
+    6.111,
+    22.03
    ],
-   "trojkaty": 4643,
+   "trojkaty": 3946,
    "os": [
-    -0.1873,
-    0.9518,
-    -0.2429
+    -0.2132,
+    0.977,
+    -0.0
    ]
   },
   "PIV_LOTKA_L": {
@@ -2220,7 +2220,7 @@
     0.0,
     -0.0
    ],
-   "trojkaty": 178984
+   "trojkaty": 173362
   },
   "BRK_WING_L": {
    "poczatek": [
@@ -2263,5 +2263,5 @@
    "trojkaty": 16000
   }
  },
- "trojkaty_razem": 252344
+ "trojkaty_razem": 245327
 }

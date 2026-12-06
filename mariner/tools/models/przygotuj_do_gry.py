@@ -34,8 +34,8 @@ GRUPY = {
     "PIV_SMIGLO_R": (["PROP_R", "SPINNER_R"], "smiglo"),
     "PIV_STER_WYS_L": (["M024_ELEVATOR_L"], "zawias_przod", "PIV_ELEVATOR_L"),
     "PIV_STER_WYS_R": (["M024_ELEVATOR_R"], "zawias_przod", "PIV_ELEVATOR_R"),
-    "PIV_STER_KIER_L": (["M024_RUDDER_L"], "zawias_przod", "PIV_RUDDER_L"),
-    "PIV_STER_KIER_R": (["M024_RUDDER_R"], "zawias_przod", "PIV_RUDDER_R"),
+    "PIV_STER_KIER_L": (["M024_RUDDER_L", "TAB_RUDDER_L"], "zawias_przod", "PIV_RUDDER_L"),
+    "PIV_STER_KIER_R": (["M024_RUDDER_R", "TAB_RUDDER_R"], "zawias_przod", "PIV_RUDDER_R"),
     # od M05.15: lotki i klapy jako osobne obiekty (brak w starszych modelach = zostają w statyce)
     "PIV_LOTKA_L": (["AILERON_L"], "zawias_przod", "PIV_AILERON_L"),
     "PIV_LOTKA_R": (["AILERON_R"], "zawias_przod", "PIV_AILERON_R"),
@@ -48,7 +48,7 @@ KADLUB = "METAL"
 SKRZYDLA = ["SKIN_skrzydlo", "M0310_CONTINUOUS_WING"]   # pierwsza nazwa, która jest w modelu
 PLYWAKI = {"L": "FLOAT_L", "R": "FLOAT_R"}
 STATECZNIK_POZ = ["M024_H_FIXED_L", "M024_H_FIXED_R", "M024_ELEVATOR_L", "M024_ELEVATOR_R", "M024_H_TIP_L", "M024_H_TIP_R"]
-STATECZNIK_PION = ["M024_FIN_FIXED_L", "M024_FIN_FIXED_R", "M024_RUDDER_L", "M024_RUDDER_R"]
+STATECZNIK_PION = ["M024_FIN_FIXED_L", "M024_FIN_FIXED_R", "M024_RUDDER_L", "M024_RUDDER_R", "TAB_RUDDER_L", "TAB_RUDDER_R"]
 
 
 def g(v):

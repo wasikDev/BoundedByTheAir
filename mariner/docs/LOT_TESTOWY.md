@@ -107,4 +107,5 @@ Model ma puste `PIV_ELEVATOR_*`, `PIV_RUDDER_*`, `PIV_AILERON_*`, `PIV_FLAP_*` z
 `przygotuj_do_gry.py` zapisuje ją jako `wezly.<PIV_…>.os` w PBM3D_geometria.json, a gra obraca powierzchnię wokół tej osi
 (skośne lotki i klapy, wznios steru wysokości 10°, pochylone stateczniki). Bez `os` – stare zachowanie (oś X/Y gry).
 Osłony silników są podzielone na 6 paneli `COWL_<L|R>_P1…P6` (na razie w statyce; odpadanie w kolejnym kroku).
-Skrypt budujący M05.20 z M05.19: `tools/models/m05_20_zawiasy_oslony.py`.
+Skrypty: M05.20 z M05.19 `tools/models/m05_20_zawiasy_oslony.py`, M05.21 z M05.20 `tools/models/m05_21_ster_kierunku.py`
+(statecznik pionowy i ster od nowa wg PBM-3C: zawias pionowy na st. 22,03 m, czapka, klapka wyważająca `TAB_RUDDER_*`).
