@@ -1,0 +1,116 @@
+// Wejście: klawiatura, mysz i joystick. Akcje tworzone w kodzie (jedno miejsce, łatwo zmienić).
+// Zasada gry: stery lotu działają tylko u gracza siedzącego w fotelu pilota lub drugiego pilota.
+using System;
+using Godot;
+using Mariner.Sim;
+
+namespace Mariner.Gra;
+
+public static class Wejscie
+{
+    static readonly (string akcja, Key[] klawisze)[] Mapa =
+    {
+        ("ster_dol", new[] { Key.W, Key.Up }),           // drążek od siebie
+        ("ster_gora", new[] { Key.S, Key.Down }),        // drążek do siebie
+        ("ster_lewo", new[] { Key.A, Key.Left }),
+        ("ster_prawo", new[] { Key.D, Key.Right }),
+        ("pedal_lewo", new[] { Key.Q }),
+        ("pedal_prawo", new[] { Key.E }),
+        ("gaz_plus", new[] { Key.Shift }),
+        ("gaz_minus", new[] { Key.Ctrl }),
+        ("obroty_plus", new[] { Key.Y }),
+        ("obroty_minus", new[] { Key.H }),
+        ("klapy_dol", new[] { Key.Bracketright }),
+        ("klapy_gora", new[] { Key.Bracketleft }),
+        ("trym_gora", new[] { Key.T }),                  // trymer: nos w górę
+        ("trym_dol", new[] { Key.G }),
+        ("trym_kier_l", new[] { Key.Z }),
+        ("trym_kier_p", new[] { Key.X }),
+        ("silnik_1", new[] { Key.Key1 }),                // wybór silnika dla przepustnicy (1, 2, 3 = oba)
+        ("silnik_2", new[] { Key.Key2 }),
+        ("silnik_oba", new[] { Key.Key3 }),
+        ("choragiewka", new[] { Key.K }),
+        ("zaplon", new[] { Key.I }),
+        ("usiadz", new[] { Key.F }),
+        ("kamera", new[] { Key.C }),
+        ("pomoc", new[] { Key.F1 }),
+        ("reset_woda", new[] { Key.F2 }),
+        ("reset_powietrze", new[] { Key.F3 }),
+        ("masa", new[] { Key.F4 }),
+        ("stan_morza", new[] { Key.F5 }),
+        ("pauza", new[] { Key.P }),
+        ("menu", new[] { Key.Escape }),
+    };
+
+    public static void Zarejestruj()
+    {
+        foreach (var (akcja, klawisze) in Mapa)
+        {
+            if (InputMap.HasAction(akcja)) continue;
+            InputMap.AddAction(akcja);
+            foreach (var k in klawisze) InputMap.ActionAddEvent(akcja, new InputEventKey { PhysicalKeycode = k });
+        }
+    }
+
+    public static int WybranySilnik = 2;   // 0, 1 albo 2 = oba
+
+    // płynne wychylenia z klawiatury (powrót do zera po puszczeniu)
+    static double kp, kr, kk;
+
+    /// <summary>Odczyt sterów lotu (tylko gdy gracz siedzi w fotelu pilota).</summary>
+    public static void CzytajStery(Sterowanie s, double dt)
+    {
+        double cel(string minus, string plus) => (Input.IsActionPressed(plus) ? 1 : 0) - (Input.IsActionPressed(minus) ? 1 : 0);
+        double tp = cel("ster_dol", "ster_gora"), tr = cel("ster_lewo", "ster_prawo"), tk = cel("pedal_lewo", "pedal_prawo");
+        kp = Krok(kp, tp, dt); kr = Krok(kr, tr, dt); kk = Krok(kk, tk, dt);
+
+        // joystick: lewa gałka / drążek; oś 2 lub prawa gałka X = pedały; oś przepustnicy (jeśli jest) = gaz
+        double jx = 0, jy = 0, jz = 0;
+        if (Input.GetConnectedJoypads().Count > 0)
+        {
+            jx = Strefa(Input.GetJoyAxis(0, JoyAxis.LeftX));
+            jy = Strefa(Input.GetJoyAxis(0, JoyAxis.LeftY));
+            jz = Strefa(Input.GetJoyAxis(0, JoyAxis.RightX));
+        }
+        s.Pochylenie = Math.Clamp(kp - jy, -1, 1);
+        s.Przechylenie = Math.Clamp(kr + jx, -1, 1);
+        s.Kierunek = Math.Clamp(kk + jz, -1, 1);
+
+        if (Input.IsActionJustPressed("silnik_1")) WybranySilnik = 0;
+        if (Input.IsActionJustPressed("silnik_2")) WybranySilnik = 1;
+        if (Input.IsActionJustPressed("silnik_oba")) WybranySilnik = 2;
+        double dg = (Input.IsActionPressed("gaz_plus") ? 1 : 0) - (Input.IsActionPressed("gaz_minus") ? 1 : 0);
+        double dob = (Input.IsActionPressed("obroty_plus") ? 1 : 0) - (Input.IsActionPressed("obroty_minus") ? 1 : 0);
+        for (int i = 0; i < 2; i++)
+        {
+            if (WybranySilnik != 2 && WybranySilnik != i) continue;
+            s.Przepustnica[i] = Math.Clamp(s.Przepustnica[i] + dg * 0.45 * dt, 0, 1);
+            s.Obroty[i] = Math.Clamp(s.Obroty[i] + dob * 0.35 * dt, 0, 1);
+            if (Input.IsActionJustPressed("choragiewka")) s.Choragiewka[i] = !s.Choragiewka[i];
+            if (Input.IsActionJustPressed("zaplon")) s.Zaplon[i] = !s.Zaplon[i];
+        }
+        // klapy: stopnie 0, 10, 20, 30, 40°
+        if (Input.IsActionJustPressed("klapy_dol")) s.Klapy = Math.Min(1, Math.Round(s.Klapy * 4 + 1) / 4);
+        if (Input.IsActionJustPressed("klapy_gora")) s.Klapy = Math.Max(0, Math.Round(s.Klapy * 4 - 1) / 4);
+        double dt2 = (Input.IsActionPressed("trym_gora") ? 1 : 0) - (Input.IsActionPressed("trym_dol") ? 1 : 0);
+        s.TrymWys = Math.Clamp(s.TrymWys + dt2 * 0.25 * dt, -1, 1);
+        double dk = (Input.IsActionPressed("trym_kier_p") ? 1 : 0) - (Input.IsActionPressed("trym_kier_l") ? 1 : 0);
+        s.TrymKier = Math.Clamp(s.TrymKier + dk * 0.25 * dt, -1, 1);
+    }
+
+    static double Krok(double v, double cel, double dt)
+    {
+        double szyb = cel == 0 ? 3.0 : 1.6;   // na zero szybciej
+        return Jedn.Ku(v, cel, szyb * dt);
+    }
+
+    static double Strefa(float v) => Math.Abs(v) < 0.08 ? 0 : v;
+
+    /// <summary>Ruch pieszo (WASD) — gdy gracz stoi.</summary>
+    public static Vector2 Chod()
+    {
+        float x = (Input.IsActionPressed("ster_prawo") ? 1 : 0) - (Input.IsActionPressed("ster_lewo") ? 1 : 0);
+        float z = (Input.IsActionPressed("ster_gora") ? 1 : 0) - (Input.IsActionPressed("ster_dol") ? 1 : 0);
+        return new Vector2(x, z);
+    }
+}
