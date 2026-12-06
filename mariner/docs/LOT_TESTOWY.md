@@ -135,3 +135,10 @@ M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owi
 - Flaga `--stanowisko=nazwa` sadza gracza na starcie (np. `--stanowisko=turret_tail`).
 - Meble są przeszkodami (prostopadłościany w `geometria.wnetrze.przeszkody`); meble piętro wyżej nie blokują idącego pod spodem.
 - Wieżyczki to na razie same siedziska: kopuły, mechanizmy i km w kolejnych etapach.
+
+## Nowa siatka kadłuba (M05.27)
+
+- `tools/models/m05_27_kadlub.py` (+ `kadlub_przekroje.py`) buduje METAL od nowa z przekrojów starej bryły: czworokąty,
+  linie wzdłuż kadłuba wygładzone, redany, obła i otwory zachowane, wnęka wieżyczki dziobowej jako kula.
+  Uruchamiać na M05.22 przed skryptami wnętrza (23→26), bo te liczą się z przekrojów METAL.
+- Skrypty wnętrza tną przekroje z przesunięciem 0,013 mm, bo nowa siatka ma wiersze wierzchołków dokładnie na okrągłych stacjach.

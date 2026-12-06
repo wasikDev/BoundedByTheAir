@@ -29,7 +29,7 @@ P = V[T]
 
 
 def odcinki(s):
-    d = P[:, :, 1] + s
+    d = P[:, :, 1] + s + 1.3e-5      # przesunięcie: nowa siatka kadłuba ma wiersze wierzchołków dokładnie na okrągłych stacjach
     sg = np.sign(d)
     m = (sg.min(1) < 0) & (sg.max(1) > 0)
     out = []
