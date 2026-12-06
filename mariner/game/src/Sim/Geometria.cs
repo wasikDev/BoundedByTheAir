@@ -66,6 +66,8 @@ public class GeoWezel
 {
     [JsonPropertyName("poczatek")] public double[] Poczatek { get; set; } = new double[3];
     [JsonPropertyName("trojkaty")] public int Trojkaty { get; set; }
+    /// <summary>Oś zawiasu w układzie gry (od M05.20); brak = oś X lub Y gry.</summary>
+    [JsonPropertyName("os")] public double[]? Os { get; set; }
 }
 
 public class Geometria

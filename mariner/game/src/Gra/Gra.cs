@@ -25,6 +25,7 @@ public partial class Gra : Node3D
     StanWizualny ostatniStan;
     bool poprzNaWodzie;
     string zniszcz = "";
+    double wychylPokaz = 0;   // --wychyl=1: pełne wychylenie sterów, lotek i klap na zrzutach (tylko obraz)
 
     bool gra;             // rozgrywka trwa (po menu)
     bool pauza;
@@ -63,7 +64,7 @@ public partial class Gra : Node3D
         AddChild(swiat);
         wiz = new SamolotWizual { Name = "Samolot" };
         AddChild(wiz);
-        wiz.Zbuduj(sim.SrodekMasyModelu, sim.XWezla);
+        wiz.Zbuduj(sim.SrodekMasyModelu, sim.XWezla, geo.Wezly);
         wnetrze = new Node3D { Name = "Wnetrze", Position = wiz.PrzesuniecieModelu };
         wiz.AddChild(wnetrze);
 
@@ -106,6 +107,7 @@ public partial class Gra : Node3D
             }
             else if (a.StartsWith("--patrz=")) { var p = a[8..].Split(','); ja.Yaw = float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture); ja.Pitch = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture); }
             else if (a == "--fotel") startFotel = true;
+            else if (a.StartsWith("--wychyl=")) wychylPokaz = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a.StartsWith("--zniszcz=")) zniszcz = a[10..];   // pokaz destrukcji: skrzydlo, plywak, pogiecie (do zrzutów)
             else if (a == "--start=powietrze") { sim.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; }
         }
@@ -281,6 +283,7 @@ public partial class Gra : Node3D
 
         wiz.Position = SamolotWizual.Wek(poz - poczatek);
         wiz.Quaternion = qG;
+        if (wychylPokaz != 0) { sw.SterWys = 0.35 * wychylPokaz; sw.SterKier = 0.44 * wychylPokaz; sw.Lotki = 0.35 * wychylPokaz; sw.Klapy = 1; }
         wiz.Pokaz(sw, delta);
         ostatniStan = sw;
         dzwiek.Aktualizuj(tel, !kameraZewn, delta);

@@ -91,7 +91,7 @@ Model nie ma szkieletu, więc wszystko robi shader `samolot.gdshader` na scalone
 - **urwanie skrzydła** po stacji 9,6 m: linia złomu jest poszarpana szumem (do ±0,3 m), brzeg rozdarcia ciemny; ta sama siatka z odwrotną maską rysuje odlatujący kawałek, więc brzegi pasują;
 - **oderwanie pływaka** (nowe w fizyce): gdy woda naciska na pływak z siłą > 100 kN (ok. 3× najwyższej z normalnej eksploatacji: start 18 kN, wodowanie 23 kN, fala 1,8 m 30 kN), zastrzały pękają, pływak odpada (−380 kg, mniejszy opór, brak wyporu po tej stronie). Wodowanie z przechyłem 16° przy 90 kt urywa go (≈200 kN);
 - odłamki blach z miejsca pęknięcia (14 przy skrzydle, 7 przy pływaku, znikają po 12 s, limit 40) i rozbryzgi wody (cząstki CPU, jednorazowe) przy wpadnięciu części do wody i przy przyziemieniu.
-- Pokaz do zrzutów: `--zniszcz=skrzydlo,plywak,pogiecie`.
+- Pokaz do zrzutów: `--zniszcz=skrzydlo,plywak,pogiecie`; `--wychyl=1` pokazuje pełne wychylenia sterów, lotek i klap.
 
 Czego nie da się zrobić bez modelu: dziury po pociskach w konkretnych blachach, odpadające lotki, stery, osłony silników i drzwi, wnętrze widoczne w złomie (dźwigary, żebra). To wymaga szkieletu i części `FRG_`/`BRK_` (jak w próbie P01).
 
@@ -101,3 +101,10 @@ Czego nie da się zrobić bez modelu: dziury po pociskach w konkretnych blachach
 - Drzwi komór bombowych, klapy chłodzenia i wieżyczki mają w M05.15 osie (PIV_), ale gra ich jeszcze nie rusza.
 - Woda w kadłubie, uszkodzenia od uderzeń w wodę, środek ciężkości od załogi — jeszcze nie (uderzenie jest mierzone w HUD).
 - Dane silnika i śmigła PBM-3D są przybliżone (instrukcja dotyczy PBM-5 z R-2800); pole skrzydła skalowane do 1408 ft², bo obrys modelu daje ok. 147 m².
+
+## Osie zawiasów (od M05.20)
+Model ma puste `PIV_ELEVATOR_*`, `PIV_RUDDER_*`, `PIV_AILERON_*`, `PIV_FLAP_*` z lokalną osią X wzdłuż zawiasu (w prawo lub w górę).
+`przygotuj_do_gry.py` zapisuje ją jako `wezly.<PIV_…>.os` w PBM3D_geometria.json, a gra obraca powierzchnię wokół tej osi
+(skośne lotki i klapy, wznios steru wysokości 10°, pochylone stateczniki). Bez `os` – stare zachowanie (oś X/Y gry).
+Osłony silników są podzielone na 6 paneli `COWL_<L|R>_P1…P6` (na razie w statyce; odpadanie w kolejnym kroku).
+Skrypt budujący M05.20 z M05.19: `tools/models/m05_20_zawiasy_oslony.py`.

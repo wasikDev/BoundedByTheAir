@@ -32,16 +32,18 @@ XZLOM = 9.6   # stacja złomu skrzydła (jak w grze i w FRG_/BRK_ modelu)
 GRUPY = {
     "PIV_SMIGLO_L": (["PROP_L", "SPINNER_L"], "smiglo"),
     "PIV_SMIGLO_R": (["PROP_R", "SPINNER_R"], "smiglo"),
-    "PIV_STER_WYS_L": (["M024_ELEVATOR_L"], "zawias_przod"),
-    "PIV_STER_WYS_R": (["M024_ELEVATOR_R"], "zawias_przod"),
-    "PIV_STER_KIER_L": (["M024_RUDDER_L"], "zawias_przod"),
-    "PIV_STER_KIER_R": (["M024_RUDDER_R"], "zawias_przod"),
+    "PIV_STER_WYS_L": (["M024_ELEVATOR_L"], "zawias_przod", "PIV_ELEVATOR_L"),
+    "PIV_STER_WYS_R": (["M024_ELEVATOR_R"], "zawias_przod", "PIV_ELEVATOR_R"),
+    "PIV_STER_KIER_L": (["M024_RUDDER_L"], "zawias_przod", "PIV_RUDDER_L"),
+    "PIV_STER_KIER_R": (["M024_RUDDER_R"], "zawias_przod", "PIV_RUDDER_R"),
     # od M05.15: lotki i klapy jako osobne obiekty (brak w starszych modelach = zostają w statyce)
-    "PIV_LOTKA_L": (["AILERON_L"], "zawias_przod"),
-    "PIV_LOTKA_R": (["AILERON_R"], "zawias_przod"),
-    "PIV_KLAPA_L": (["FLAP_L"], "zawias_przod"),
-    "PIV_KLAPA_R": (["FLAP_R"], "zawias_przod"),
+    "PIV_LOTKA_L": (["AILERON_L"], "zawias_przod", "PIV_AILERON_L"),
+    "PIV_LOTKA_R": (["AILERON_R"], "zawias_przod", "PIV_AILERON_R"),
+    "PIV_KLAPA_L": (["FLAP_L"], "zawias_przod", "PIV_FLAP_L"),
+    "PIV_KLAPA_R": (["FLAP_R"], "zawias_przod", "PIV_FLAP_R"),
 }
+# od M05.20: PIV_ w modelu z lokalną osią X wzdłuż zawiasu (w prawo / w górę) -> "os" w geometrii;
+# bez nich gra obraca wokół osi X/Y gry, a punkt obrotu jest liczony z obrysu części
 KADLUB = "METAL"
 SKRZYDLA = ["SKIN_skrzydlo", "M0310_CONTINUOUS_WING"]   # pierwsza nazwa, która jest w modelu
 PLYWAKI = {"L": "FLOAT_L", "R": "FLOAT_R"}
@@ -198,7 +200,9 @@ def scal(nazwy, nowa):
     return o
 
 
-for nowa, (nazwy, rodzaj) in GRUPY.items():
+osie = {}
+for nowa, (nazwy, rodzaj, *piv_zaw) in GRUPY.items():
+    zaw = obj.get(piv_zaw[0]) if piv_zaw else None
     o = scal(nazwy, nowa)
     if o is None:
         continue
@@ -206,6 +210,9 @@ for nowa, (nazwy, rodzaj) in GRUPY.items():
     if rodzaj == "smiglo":
         piv = obj.get("PIV_" + nazwy[0])
         c = piv.matrix_world.translation if piv else Vector((P.min(0) + P.max(0)) / 2)
+    elif zaw is not None and abs(zaw.matrix_world.to_3x3().determinant()) > 1e-6:
+        c = zaw.matrix_world.translation.copy()
+        osie[nowa] = g((zaw.matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized())
     else:
         c = Vector(((P[:, 0].min() + P[:, 0].max()) / 2, P[:, 1].max() - 0.03, (P[:, 2].min() + P[:, 2].max()) / 2))
     sc.cursor.location = c
@@ -249,6 +256,9 @@ for o in list(sc.objects):
 
 tr = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in wynik if o.type == "MESH"}
 geo["wezly"] = {o.name: {"poczatek": g(o.location), "trojkaty": tr[o.name]} for o in wynik if o.name in tr}
+for n, v in osie.items():
+    if n in geo["wezly"]:
+        geo["wezly"][n]["os"] = v
 geo["trojkaty_razem"] = sum(tr.values())
 
 import os

@@ -28,12 +28,14 @@ public partial class SamolotWizual : Node3D
     MeshInstance3D? frgL, frgR;                 // gotowe poszycie odłamanej części (FRG_WING_L/R)
     MeshInstance3D? zewnL, zewnR;               // osprzęt za stacją złomu (pływak, zastrzały, światła)
     double[] xWezla = Array.Empty<double>();
+    Vector3 osWysL = Vector3.Right, osWysR = Vector3.Right, osKierL = Vector3.Up, osKierR = Vector3.Up,
+            osLotL = Vector3.Right, osLotR = Vector3.Right, osKlapL = Vector3.Right, osKlapR = Vector3.Right;
     readonly float[] prL = new float[Samolot.Wezly], prR = new float[Samolot.Wezly];
     double katSmigla0, katSmigla1;
     W3 srodekMasy;
     Shader shader = null!;
 
-    public void Zbuduj(W3 srodekMasyModelu, double[] xWezlaUgiecia)
+    public void Zbuduj(W3 srodekMasyModelu, double[] xWezlaUgiecia, Dictionary<string, GeoWezel>? wezly = null)
     {
         srodekMasy = srodekMasyModelu;
         xWezla = xWezlaUgiecia;
@@ -52,6 +54,13 @@ public partial class SamolotWizual : Node3D
         lotkaR = model.FindChild("PIV_LOTKA_R") as Node3D;
         klapaL = model.FindChild("PIV_KLAPA_L") as Node3D;
         klapaR = model.FindChild("PIV_KLAPA_R") as Node3D;
+        // osie zawiasów z modelu (skośne zawiasy lotek/klap, pochylone stateczniki); domyślnie osie gry
+        Vector3 Os(string n, Vector3 dom) =>
+            wezly != null && wezly.TryGetValue(n, out var w) && w.Os is { Length: 3 } o ? new Vector3((float)o[0], (float)o[1], (float)o[2]).Normalized() : dom;
+        osWysL = Os("PIV_STER_WYS_L", Vector3.Right); osWysR = Os("PIV_STER_WYS_R", Vector3.Right);
+        osKierL = Os("PIV_STER_KIER_L", Vector3.Up); osKierR = Os("PIV_STER_KIER_R", Vector3.Up);
+        osLotL = Os("PIV_LOTKA_L", Vector3.Right); osLotR = Os("PIV_LOTKA_R", Vector3.Right);
+        osKlapL = Os("PIV_KLAPA_L", Vector3.Right); osKlapR = Os("PIV_KLAPA_R", Vector3.Right);
         matZlomu ??= new StandardMaterial3D { AlbedoColor = new Color(0.09f, 0.085f, 0.08f), Roughness = 0.9f, Metallic = 0.3f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
         zaslepkaL = model.FindChild("BRK_WING_L") as MeshInstance3D;
         zaslepkaR = model.FindChild("BRK_WING_R") as MeshInstance3D;
@@ -176,19 +185,16 @@ public partial class SamolotWizual : Node3D
         // oba śmigła obracają się w prawo patrząc od tyłu (wektor obrotu do przodu, czyli wokół −Z)
         if (smigloL != null) smigloL.Basis = new Basis(Vector3.Back, (float)-katSmigla0);
         if (smigloR != null) smigloR.Basis = new Basis(Vector3.Back, (float)-katSmigla1);
-        var wys = new Basis(Vector3.Right, (float)-s.SterWys);   // ster do siebie: krawędź spływu w górę
-        if (wysL != null) wysL.Basis = wys;
-        if (wysR != null) wysR.Basis = wys;
-        var kier = new Basis(Vector3.Up, (float)s.SterKier);     // prawy pedał: krawędź spływu w prawo
-        if (kierL != null) kierL.Basis = kier;
-        if (kierR != null) kierR.Basis = kier;
-        var lotL = new Basis(Vector3.Right, (float)s.Lotki);     // lotki > 0: prawa krawędź spływu w górę, lewa w dół
-        var lotR = new Basis(Vector3.Right, (float)-s.Lotki);
-        if (lotkaL != null) lotkaL.Basis = lotL;
-        if (lotkaR != null) lotkaR.Basis = lotR;
-        var klap = new Basis(Vector3.Right, (float)(s.Klapy * 40 * Math.PI / 180));   // klapy w dół, pełne 40°
-        if (klapaL != null) klapaL.Basis = klap;
-        if (klapaR != null) klapaR.Basis = klap;
+        // ster do siebie: krawędź spływu w górę; prawy pedał: w prawo; lotki > 0: prawa w górę, lewa w dół; klapy w dół, pełne 40°
+        float wys = (float)-s.SterWys, kier = (float)s.SterKier, lot = (float)s.Lotki, klap = (float)(s.Klapy * 40 * Math.PI / 180);
+        if (wysL != null) wysL.Basis = new Basis(osWysL, wys);
+        if (wysR != null) wysR.Basis = new Basis(osWysR, wys);
+        if (kierL != null) kierL.Basis = new Basis(osKierL, kier);
+        if (kierR != null) kierR.Basis = new Basis(osKierR, kier);
+        if (lotkaL != null) lotkaL.Basis = new Basis(osLotL, lot);
+        if (lotkaR != null) lotkaR.Basis = new Basis(osLotR, -lot);
+        if (klapaL != null) klapaL.Basis = new Basis(osKlapL, klap);
+        if (klapaR != null) klapaR.Basis = new Basis(osKlapR, klap);
         // linia ugięcia: do shadera (wszystkie części) i do kości szkieletu
         if (s.Profil != null && s.Profil.Length >= 2 * Samolot.Wezly)
             for (int j = 0; j < Samolot.Wezly; j++) { prL[j] = (float)s.Profil[j]; prR[j] = (float)s.Profil[Samolot.Wezly + j]; }
