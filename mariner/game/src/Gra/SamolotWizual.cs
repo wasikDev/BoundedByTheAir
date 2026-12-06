@@ -106,17 +106,23 @@ public partial class SamolotWizual : Node3D
             g.SetInstanceShaderParameter("ugiecie_r", (float)s.UgiecieR);
             g.SetInstanceShaderParameter("urwane_l", s.UrwaneL ? 1f : 0f);
             g.SetInstanceShaderParameter("urwane_r", s.UrwaneR ? 1f : 0f);
+            g.SetInstanceShaderParameter("pogiecie_l", (float)s.PogiecieL);
+            g.SetInstanceShaderParameter("pogiecie_r", (float)s.PogiecieR);
+            g.SetInstanceShaderParameter("plywak_l", s.PlywakL ? 1f : 0f);
+            g.SetInstanceShaderParameter("plywak_r", s.PlywakR ? 1f : 0f);
         }
     }
 
-    /// <summary>Oderwany kawałek skrzydła: ta sama siatka, shader pokazuje tylko część za złomem.</summary>
-    public MeshInstance3D? ZrobKawalek(int strona)
+    /// <summary>Oderwany kawałek: ta sama siatka, shader pokazuje tylko część za złomem (rodzaj 0) albo pływak (rodzaj 1).</summary>
+    public MeshInstance3D? ZrobKawalek(int strona, int rodzaj, StanWizualny stan)
     {
         if (siatkaStatyki == null || statyka.Count == 0) return null;
         var src = (MeshInstance3D)statyka[0];
         var mi = new MeshInstance3D { Mesh = siatkaStatyki };
         for (int s = 0; s < siatkaStatyki.GetSurfaceCount(); s++) mi.SetSurfaceOverrideMaterial(s, src.GetSurfaceOverrideMaterial(s));
-        mi.SetInstanceShaderParameter("tryb", strona == 0 ? 1f : 2f);
+        mi.SetInstanceShaderParameter("tryb", 1f + strona + 2 * rodzaj);
+        mi.SetInstanceShaderParameter("plywak_l", stan.PlywakL ? 1f : 0f);
+        mi.SetInstanceShaderParameter("plywak_r", stan.PlywakR ? 1f : 0f);
         return mi;
     }
 
@@ -126,8 +132,8 @@ public partial class SamolotWizual : Node3D
 /// <summary>To, co potrzebne do narysowania samolotu (wspólne dla hosta i klientów; to samo idzie w migawce sieciowej).</summary>
 public struct StanWizualny
 {
-    public double SterWys, Lotki, SterKier, Klapy, OmegaSmigla0, OmegaSmigla1, UgiecieL, UgiecieR;
-    public bool UrwaneL, UrwaneR;
+    public double SterWys, Lotki, SterKier, Klapy, OmegaSmigla0, OmegaSmigla1, UgiecieL, UgiecieR, PogiecieL, PogiecieR;
+    public bool UrwaneL, UrwaneR, PlywakL, PlywakR;
 
     public static StanWizualny Z(Samolot s) => new()
     {
@@ -135,5 +141,7 @@ public struct StanWizualny
         OmegaSmigla0 = s.Silniki[0].OmegaSmigla, OmegaSmigla1 = s.Silniki[1].OmegaSmigla,
         UgiecieL = s.Ugiecie[0] + s.Pogiecie[0], UgiecieR = s.Ugiecie[1] + s.Pogiecie[1],
         UrwaneL = s.Urwane[0], UrwaneR = s.Urwane[1],
+        PogiecieL = s.Pogiecie[0], PogiecieR = s.Pogiecie[1],
+        PlywakL = s.PlywakUrwany[0], PlywakR = s.PlywakUrwany[1],
     };
 }

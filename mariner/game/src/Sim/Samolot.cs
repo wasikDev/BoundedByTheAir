@@ -61,7 +61,8 @@ public class Samolot
     public double Alfa0 = -1.5 * Jedn.Deg;
     public double ClMax = 1.55;
     public double Cd0Profil = 0.0085;
-    public double PoleOporuKadluba = 2.35;            // m² (kadłub, pływaki, gondole, zastrzały, wieżyczki)
+    public const double PoleOporuCale = 2.35;
+    public double PoleOporuKadluba = PoleOporuCale;            // m² (kadłub, pływaki, gondole, zastrzały, wieżyczki)
     public double KatUsterzenia = -1.0 * Jedn.Deg;    // zaklinowanie statecznika poziomego
     public double MaxSterWys = 25 * Jedn.Deg, MaxLotki = 20 * Jedn.Deg, MaxSterKier = 25 * Jedn.Deg;
 
@@ -100,6 +101,12 @@ public class Samolot
     public readonly double[] SilaNosnaStrony = new double[2];
     public double XZlomu = 9.6;                              // m od osi (między pasami 5 i 6)
     public event Action<int>? SkrzydloUrwane;
+    // pływaki: zastrzały pękają, gdy woda uderzy w pływak zbyt mocno (wodowanie na skrzydle, przechył przy dużej prędkości)
+    public readonly bool[] PlywakUrwany = new bool[2];
+    public readonly double[] SilaPlywaka = new double[2];   // N, bieżąca siła wody na pływak (wypór + hydrodynamika)
+    public double MaxSilaPlywaka;                            // N, do testów
+    public const double PlywakLimitN = 100_000;              // ok. 3× najwyższej siły z normalnej eksploatacji (szacunek, brak danych PBM)
+    public event Action<int>? PlywakOderwany;
     public string Komunikat = "";
     public double KomunikatCzas;
 
@@ -307,7 +314,8 @@ public class Samolot
 
     public void Napraw()
     {
-        for (int i = 0; i < 2; i++) { Ugiecie[i] = UgiecieV[i] = Pogiecie[i] = 0; Urwane[i] = false; }
+        for (int i = 0; i < 2; i++) { Ugiecie[i] = UgiecieV[i] = Pogiecie[i] = 0; Urwane[i] = false; PlywakUrwany[i] = false; }
+        MaxSilaPlywaka = 0; PoleOporuKadluba = PoleOporuCale;
         foreach (var p in Pasy) p.Aktywny = true;
         PrzesuniecieMasy = W3.Zero;
         MaxUderzenieG = 0; PrzeciazenieMax = 0;
@@ -498,10 +506,12 @@ public class Samolot
         double sumZ = 0, sumW = 0;
         NaWodzie = false;
         var cm = SrodekMasyModelu;
+        SilaPlywaka[0] = SilaPlywaka[1] = 0;
         foreach (var st in stacje)
         {
             double x = st.Plywak ? st.XPlywaka : 0;
-            if (st.Plywak && ((x < 0 && Urwane[0] && Math.Abs(x) > XZlomu) || (x > 0 && Urwane[1] && Math.Abs(x) > XZlomu))) continue;
+            int sp = x < 0 ? 0 : 1;
+            if (st.Plywak && (PlywakUrwany[sp] || (Urwane[sp] && Math.Abs(x) > XZlomu))) continue;
             var rb = new W3(x, st.Kil, st.Z) - cm;
             var pw = Poz + Q.Obroc(rb);
             double eta = Ocean.Wysokosc(pw.X, pw.Z, Czas);
@@ -547,6 +557,7 @@ public class Samolot
             double fs = -0.5 * rhoW * 1.0 * vp.X * Math.Abs(vp.X) * dd * st.Dz - rhoW * dd * st.Dz * 1.5 * vp.X;
             var fH = fnB + new W3(fs, 0, ff);
             F += fH; M += W3.Cross(rb, fH);
+            if (st.Plywak) SilaPlywaka[sp] += (fH + fbB).Dl;
         }
 
         // garb oporu (opór falowy wypornościowy, maksimum przy liczbie Froude'a szerokości ok. 2,2)
@@ -573,6 +584,11 @@ public class Samolot
             F += fk; M += W3.Cross(r, fk);
         }
 
+        for (int i = 0; i < 2; i++)
+        {
+            MaxSilaPlywaka = Math.Max(MaxSilaPlywaka, SilaPlywaka[i]);
+            if (SilaPlywaka[i] > PlywakLimitN && !PlywakUrwany[i]) UrwijPlywak(i);
+        }
         Zanurzenie = zanMax; ZanurzenieKadluba = zanKad; SilaWyporu = wypor; SilaHydro = hydro;
         if (NaWodzie) MaxUderzenieG = Math.Max(MaxUderzenieG, hydro / (Masa * Jedn.G));
     }
@@ -618,6 +634,20 @@ public class Samolot
         _ = m0;
         Zglos($"Skrzydło {(strona == 0 ? "lewe" : "prawe")} urwane!");
         SkrzydloUrwane?.Invoke(strona);
+    }
+
+    public void UrwijPlywak(int strona)
+    {
+        if (PlywakUrwany[strona] || Urwane[strona]) return;
+        PlywakUrwany[strona] = true;
+        int zn = strona == 0 ? -1 : 1;
+        double masaCz = 380;   // pływak z zastrzałami (szacunek)
+        Masa -= masaCz;
+        PrzesuniecieMasy = PrzesuniecieMasy + new W3(-zn * masaCz * 12.3 / Masa, 0, 0);
+        Inercja = new W3(Inercja.X - masaCz * 4, Inercja.Y - masaCz * 12.3 * 12.3, Inercja.Z - masaCz * 12.3 * 12.3);
+        PoleOporuKadluba -= 0.12;
+        Zglos($"Pływak {(strona == 0 ? "lewy" : "prawy")} oderwany!");
+        PlywakOderwany?.Invoke(strona);
     }
 
     void Zglos(string s) { Komunikat = s; KomunikatCzas = 5; }

@@ -8,6 +8,7 @@
   </PropertyGroup>
   <ItemGroup>
     <Compile Include="../src/Sim/*.cs" />
+    <Compile Include="../src/Audio/*.cs" />
     <Compile Include="*.cs" />
   </ItemGroup>
 </Project>

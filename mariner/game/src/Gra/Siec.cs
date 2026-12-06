@@ -271,6 +271,7 @@ public partial class Siec : Node
         w.Write((float)z.SterWys); w.Write((float)z.Lotki); w.Write((float)z.SterKier); w.Write((float)z.Klapy);
         w.Write((float)z.OmegaSmigla0); w.Write((float)z.OmegaSmigla1); w.Write((float)z.UgiecieL); w.Write((float)z.UgiecieR);
         w.Write(z.UrwaneL); w.Write(z.UrwaneR);
+        w.Write((float)z.PogiecieL); w.Write((float)z.PogiecieR); w.Write(z.PlywakL); w.Write(z.PlywakR);
         w.Write((byte)tel.Length);
         foreach (var f in tel) w.Write(f);
         Rpc(MethodName.MigawkaStanu, msMig.ToArray());
@@ -289,6 +290,7 @@ public partial class Siec : Node
             SterWys = r.ReadSingle(), Lotki = r.ReadSingle(), SterKier = r.ReadSingle(), Klapy = r.ReadSingle(),
             OmegaSmigla0 = r.ReadSingle(), OmegaSmigla1 = r.ReadSingle(), UgiecieL = r.ReadSingle(), UgiecieR = r.ReadSingle(),
             UrwaneL = r.ReadBoolean(), UrwaneR = r.ReadBoolean(),
+            PogiecieL = r.ReadSingle(), PogiecieR = r.ReadSingle(), PlywakL = r.ReadBoolean(), PlywakR = r.ReadBoolean(),
         };
         int n = r.ReadByte(); m.Tel = new float[n];
         for (int i = 0; i < n; i++) m.Tel[i] = r.ReadSingle();
@@ -331,7 +333,7 @@ public partial class Siec : Node
     }
 
     // ---------------- zdarzenia i polecenia ----------------
-    public const int ZdReset = 1, ZdUrwanie = 2;
+    public const int ZdReset = 1, ZdUrwanie = 2, ZdPlywak = 3;
     public const int PolResetWoda = 1, PolResetPowietrze = 2, PolMasa = 3, PolMorze = 4, PolPauza = 5;
 
     public void WyslijZdarzenie(int rodzaj, int arg)

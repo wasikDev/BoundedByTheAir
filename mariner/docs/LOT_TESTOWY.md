@@ -68,9 +68,28 @@ scala statykę w jedną siatkę (mało wywołań rysowania), wydziela śmigła i
 skrzydła, usterzenia i pływaków wyciąga geometrię do fizyki. Nowa bryła = jedno uruchomienie narzędzia, kod bez zmian.
 Obecnie: M05.03 (957 tys. trójkątów; Godot sam robi LOD przy imporcie).
 
+## Dźwięk (`game/src/Audio/Synteza.cs`, `game/src/Gra/Dzwiek.cs`)
+- Bez plików audio i bez cudzych nagrań: przy starcie gry (ok. 60 ms) synteza liczy krótkie zapętlone próbki, potem w klatce zmienia się tylko wysokość i głośność. Archiwalne nagrania z B-17 to miksy demonstracyjne, nie nadają się na pętle.
+- Silnik R-2600: 14 cylindrów, 7 zapłonów na obrót, każdy cylinder trochę inny (bulgotanie gwiazdy), rezonans kolektora; wzorzec przy 2000 obr/min, wysokość ∝ obroty, głośność z obrotów i mocy. Każdy silnik ma własny wariant i gra z miejsca swojego śmigła (dźwięk 3D).
+- Śmigło 4-łopatowe: ton przejścia łopat (75 Hz przy 2000 obr/min, 105 Hz przy 2800) z harmonicznymi; głośność ∝ (prędkość końcówek)³ i mocy.
+- Opływ (∝ TAS²), woda pod kadłubem (syk + klaśnięcia, ∝ prędkości na wodzie), plusk przy przyziemieniu i przy wpadnięciu części do wody, trzask przy pęknięciu skrzydła lub zastrzałów.
+- W kabinie szyna „Samolot” idzie przez filtr dolnoprzepustowy 2,2 kHz (ściany kadłuba), na zewnątrz pełne pasmo.
+- Wszystko liczone z telemetrii, więc host i klienci słyszą to samo bez dodatkowego ruchu w sieci.
+- Odsłuch bez gry: `dotnet run -c Release -- odsluch _ plik.wav` w `testy/` (55 s prawdziwej symulacji startu z wody, filtr kabiny).
+
+## Destrukcja (bez zmian w modelu)
+Model M05.03 nie ma szkieletu ani podziału na części, więc wszystko robi shader `samolot.gdshader` na scalonej siatce:
+- ugięcie skrzydeł z fizyki (jak dotąd) i **zmarszczki poszycia** przy trwałym pogięciu (zaburzenie normalnych między nasadą a połową rozpiętości);
+- **urwanie skrzydła** po stacji 9,6 m: linia złomu jest poszarpana szumem (do ±0,3 m), brzeg rozdarcia ciemny; ta sama siatka z odwrotną maską rysuje odlatujący kawałek, więc brzegi pasują;
+- **oderwanie pływaka** (nowe w fizyce): gdy woda naciska na pływak z siłą > 100 kN (ok. 3× najwyższej z normalnej eksploatacji: start 18 kN, wodowanie 23 kN, fala 1,8 m 30 kN), zastrzały pękają, pływak odpada (−380 kg, mniejszy opór, brak wyporu po tej stronie). Wodowanie z przechyłem 16° przy 90 kt urywa go (≈200 kN);
+- odłamki blach z miejsca pęknięcia (14 przy skrzydle, 7 przy pływaku, znikają po 12 s, limit 40) i rozbryzgi wody (cząstki CPU, jednorazowe) przy wpadnięciu części do wody i przy przyziemieniu.
+- Pokaz do zrzutów: `--zniszcz=skrzydlo,plywak,pogiecie`.
+
+Czego nie da się zrobić bez modelu: dziury po pociskach w konkretnych blachach, odpadające lotki, stery, osłony silników i drzwi, wnętrze widoczne w złomie (dźwigary, żebra). To wymaga szkieletu i części `FRG_`/`BRK_` (jak w próbie P01).
+
 ## Uproszczenia i braki (świadome, do kolejnych etapów)
 - Brak wnętrza w modelu: z fotela pilota skorupa kadłuba jest „przezroczysta” od środka, a chodzi się po płaskim pokładzie w korytarzu kadłuba.
-- Brak dźwięku, rozbryzgów, śladu na wodzie, dymu z wydechów.
+- Brak ciągłego rozbryzgu i śladu na wodzie przy rozbiegu oraz dymu z wydechów; dźwięk jest syntetyczny (bez rozruchu silników i przerywania zapłonu).
 - Lotki i klapy nie są osobnymi bryłami w M05.03, więc ich nie widać (działają w fizyce); ugięcie skrzydła jest widoczne.
 - Woda w kadłubie, uszkodzenia od uderzeń w wodę, środek ciężkości od załogi — jeszcze nie (uderzenie jest mierzone w HUD).
 - Dane silnika i śmigła PBM-3D są przybliżone (instrukcja dotyczy PBM-5 z R-2800); pole skrzydła skalowane do 1408 ft², bo obrys M05.03 daje 147 m².

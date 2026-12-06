@@ -20,6 +20,11 @@ public partial class Gra : Node3D
     Node3D wnetrze = null!;    // węzeł w układzie modelu (do awatarów)
     readonly Dictionary<long, Node3D> awatary = new();
     readonly List<Kawalek> kawalki = new();
+    readonly List<Kawalek> odlamki = new();
+    Dzwiek dzwiek = null!;
+    StanWizualny ostatniStan;
+    bool poprzNaWodzie;
+    string zniszcz = "";
 
     bool gra;             // rozgrywka trwa (po menu)
     bool pauza;
@@ -48,6 +53,7 @@ public partial class Gra : Node3D
         geo = Geometria.Wczytaj(FileAccess.GetFileAsString("res://assets/samolot/PBM3D_geometria.json"));
         sim = new Samolot(geo, masy[indMasy]);
         sim.SkrzydloUrwane += s => siec.WyslijZdarzenie(Siec.ZdUrwanie, s);
+        sim.PlywakOderwany += s => siec.WyslijZdarzenie(Siec.ZdPlywak, s);
 
         swiat = new Swiat { Name = "Swiat" };
         AddChild(swiat);
@@ -64,6 +70,10 @@ public partial class Gra : Node3D
         AddChild(siec);
         siec.ZdarzenieOdebrane += NaZdarzenie;
         siec.PolecenieOdebrane += NaPolecenie;
+
+        dzwiek = new Dzwiek { Name = "Dzwiek" };
+        wnetrze.AddChild(dzwiek);
+        dzwiek.Zbuduj(geo);
 
         hud = new Hud { Name = "Hud" };
         AddChild(hud);
@@ -92,6 +102,7 @@ public partial class Gra : Node3D
             }
             else if (a.StartsWith("--patrz=")) { var p = a[8..].Split(','); ja.Yaw = float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture); ja.Pitch = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture); }
             else if (a == "--fotel") startFotel = true;
+            else if (a.StartsWith("--zniszcz=")) zniszcz = a[10..];   // pokaz destrukcji: skrzydlo, plywak, pogiecie (do zrzutów)
             else if (a == "--start=powietrze") { sim.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; }
         }
         foreach (var a in OS.GetCmdlineUserArgs())
@@ -200,6 +211,13 @@ public partial class Gra : Node3D
         {
             czasGry += delta;
             if (startFotel && czasGry > 0.2 && siec.Gracze.ContainsKey(siec.MojeId)) { siec.ProsbaOFotel(0); startFotel = false; }
+            if (zniszcz != "" && czasGry > 0.5 && siec.JestHostem)
+            {
+                if (zniszcz.Contains("pogiecie")) { sim.Pogiecie[1] = 0.25; sim.Pogiecie[0] = 0.15; }
+                if (zniszcz.Contains("plywak")) sim.UrwijPlywak(1);
+                if (zniszcz.Contains("skrzydlo")) sim.Urwij(0);
+                zniszcz = "";
+            }
             if (zrzut != "" && czasGry > czekaj)
             {
                 GetViewport().GetTexture().GetImage().SavePng(zrzut);
@@ -226,7 +244,8 @@ public partial class Gra : Node3D
             if (!siec.Interpoluj(out var m)) { hud.Pokaz(null, siec, MojFotel(), ja, kameraZewn, "Czekam na stan od hosta…"); return; }
             poz = m.Poz; q = m.Q; sw = m.Wiz; tel = m.Tel; czas = m.Czas;
             Ocean.UstawStan(tel.Length > Tel.Morze ? tel[Tel.Morze] : 1.0);
-            if (tel.Length > Tel.KomCzas && tel[Tel.KomCzas] > 0) kom = sw.UrwaneL || sw.UrwaneR ? "Skrzydło urwane!" : "Przeciążenie! Skrzydło pogięte";
+            if (tel.Length > Tel.KomCzas && tel[Tel.KomCzas] > 0)
+                kom = sw.UrwaneL || sw.UrwaneR ? "Skrzydło urwane!" : sw.PlywakL || sw.PlywakR ? "Pływak oderwany!" : "Przeciążenie! Skrzydło pogięte";
         }
 
         RuchGracza(delta);
@@ -259,10 +278,22 @@ public partial class Gra : Node3D
         wiz.Position = SamolotWizual.Wek(poz - poczatek);
         wiz.Quaternion = qG;
         wiz.Pokaz(sw, delta);
+        ostatniStan = sw;
+        dzwiek.Aktualizuj(tel, !kameraZewn, delta);
+        bool naWodzie = tel.Length > Tel.NaWodzie && tel[Tel.NaWodzie] > 0.5f;
+        if (naWodzie && !poprzNaWodzie && tel[Tel.Ias] > 30)   // przyziemienie: rozbryzg spod redanu
+        {
+            var red = poz + q.Obroc(new W3(0, 0, 11.5) - sim.SrodekMasyModelu);
+            Rozbryzg(new W3(red.X, Ocean.Wysokosc(red.X, red.Z, czas), red.Z), Math.Clamp(tel[Tel.Ias] / 80f, 0.4f, 1.3f));
+        }
+        poprzNaWodzie = naWodzie;
         kamera.GlobalTransform = new Transform3D(kamBaza, SamolotWizual.Wek(kamSw - poczatek));
 
         AktualizujAwatary();
-        AktualizujKawalki(delta, czas);
+        AktualizujKawalki(kawalki, delta, czas);
+        AktualizujKawalki(odlamki, delta, czas);
+        for (int i = odlamki.Count - 1; i >= 0; i--)
+            if (odlamki[i].T > 12) { odlamki[i].Wezel.QueueFree(); odlamki.RemoveAt(i); }
         swiat.Aktualizuj(kamera.Position, poczatek, czas);
         hud.Pokaz(tel, siec, MojFotel(), ja, kameraZewn, kom, BliskiFotel());
     }
@@ -373,8 +404,14 @@ public partial class Gra : Node3D
 
     void NaZdarzenie(int rodzaj, int arg)
     {
-        if (rodzaj == Siec.ZdReset) { foreach (var k in kawalki) k.Wezel.QueueFree(); kawalki.Clear(); mojeSteryZainicjowane = false; }
-        if (rodzaj == Siec.ZdUrwanie) DodajKawalek(arg);
+        if (rodzaj == Siec.ZdReset)
+        {
+            foreach (var k in kawalki) k.Wezel.QueueFree();
+            foreach (var k in odlamki) k.Wezel.QueueFree();
+            kawalki.Clear(); odlamki.Clear(); mojeSteryZainicjowane = false;
+        }
+        if (rodzaj == Siec.ZdUrwanie) { DodajKawalek(arg, 0); dzwiek.Trzask(1.0f); }
+        if (rodzaj == Siec.ZdPlywak) { DodajKawalek(arg, 1); dzwiek.Trzask(0.6f); }
     }
 
     // ---------------- awatary innych graczy ----------------
@@ -408,15 +445,20 @@ public partial class Gra : Node3D
     }
 
     // ---------------- oderwane części ----------------
-    class Kawalek { public Node3D Wezel = null!; public W3 Poz, V, Om; public Kw Q; public double T; }
+    // Kawałek = ta sama siatka samolotu z maską w shaderze (bez zmian w modelu); odłamki = drobne blachy z miejsca złomu.
+    class Kawalek { public Node3D Wezel = null!; public W3 Poz, V, Om; public Kw Q; public double T; public bool WWodzie; public float Rozmiar = 1; }
+    static BoxMesh? siatkaOdlamka;
+    readonly RandomNumberGenerator los = new();
 
-    void DodajKawalek(int strona)
+    void DodajKawalek(int strona, int rodzaj)
     {
         if (kawalki.Count >= 20) { kawalki[0].Wezel.QueueFree(); kawalki.RemoveAt(0); }
-        var mi = wiz.ZrobKawalek(strona);
+        var mi = wiz.ZrobKawalek(strona, rodzaj, ostatniStan);
         if (mi == null) return;
         int zn = strona == 0 ? -1 : 1;
-        var srodek = new W3(zn * 13.5, 5.7, 9.0);                 // środek odłamanej części (układ modelu)
+        // środek odłamanej części (układ modelu): zewnętrzne skrzydło z pływakiem albo sam pływak z zastrzałami
+        var srodek = rodzaj == 0 ? new W3(zn * 13.5, 5.7, 9.0) : new W3(zn * 12.34, 3.6, 8.6);
+        var zrodlo = rodzaj == 0 ? new W3(zn * sim.XZlomu, 5.6, 8.6) : new W3(zn * 12.34, 4.8, 8.6);
         var wzgl = srodek - sim.SrodekMasyModelu;
         W3 poz = sim.Poz; Kw q = sim.Q; W3 v = sim.V;
         if (!siec.JestHostem && siec.Interpoluj(out var m)) { poz = m.Poz; q = m.Q; v = m.V; }
@@ -424,17 +466,41 @@ public partial class Gra : Node3D
         mi.Position = -SamolotWizual.Wek(srodek);
         wezel.AddChild(mi);
         AddChild(wezel);
-        kawalki.Add(new Kawalek { Wezel = wezel, Poz = poz + q.Obroc(wzgl), V = v + q.Obroc(new W3(zn * 4, 3, 0)), Om = new W3(0.3, zn * 0.8, -zn * 2.5), Q = q });
+        var vRel = rodzaj == 0 ? new W3(zn * 4, 3, 0) : new W3(zn * 1.5, -1, 3);
+        var om = rodzaj == 0 ? new W3(0.3, zn * 0.8, -zn * 2.5) : new W3(-2.0, zn * 0.6, zn * 1.2);
+        kawalki.Add(new Kawalek { Wezel = wezel, Poz = poz + q.Obroc(wzgl), V = v + q.Obroc(vRel), Om = om, Q = q, Rozmiar = rodzaj == 0 ? 3 : 1.5f });
+        // odłamki poszycia z miejsca pęknięcia
+        var pz = poz + q.Obroc(zrodlo - sim.SrodekMasyModelu);
+        int ile = rodzaj == 0 ? 14 : 7;
+        siatkaOdlamka ??= new BoxMesh { Size = new Vector3(0.35f, 0.02f, 0.25f), Material = new StandardMaterial3D { AlbedoColor = new Color(0.32f, 0.34f, 0.36f), Metallic = 0.6f, Roughness = 0.5f } };
+        for (int i = 0; i < ile; i++)
+        {
+            if (odlamki.Count >= 40) { odlamki[0].Wezel.QueueFree(); odlamki.RemoveAt(0); }
+            float sk = los.RandfRange(0.4f, 1.6f);
+            var w = new Node3D();
+            w.AddChild(new MeshInstance3D { Mesh = siatkaOdlamka, Scale = new Vector3(sk, 1, sk * los.RandfRange(0.5f, 1.5f)), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+            AddChild(w);
+            var dv = new W3(los.RandfRange(-6, 6), los.RandfRange(-2, 8), los.RandfRange(-6, 6));
+            var dom = new W3(los.RandfRange(-15, 15), los.RandfRange(-15, 15), los.RandfRange(-15, 15));
+            odlamki.Add(new Kawalek { Wezel = w, Poz = pz, V = v + dv, Om = dom, Q = q, Rozmiar = 0.3f });
+        }
     }
 
-    void AktualizujKawalki(double dt, double czas)
+    void AktualizujKawalki(List<Kawalek> lista, double dt, double czas)
     {
-        foreach (var k in kawalki)
+        foreach (var k in lista)
         {
             k.T += dt;
             double eta = Ocean.Wysokosc(k.Poz.X, k.Poz.Z, czas);
             bool woda = k.Poz.Y < eta;
-            double opor = woda ? 2.0 : 0.02;
+            if (woda && !k.WWodzie)
+            {
+                float sila = (float)Math.Clamp(k.V.Dl / 40.0, 0.15, 1.0) * k.Rozmiar;
+                Rozbryzg(new W3(k.Poz.X, eta, k.Poz.Z), sila);
+                if (k.Rozmiar > 1) dzwiek.Plusk(SamolotWizual.Wek(k.Poz - poczatek), sila);
+            }
+            k.WWodzie = woda;
+            double opor = woda ? 2.0 : (k.Rozmiar < 1 ? 0.25 : 0.02);   // blachy szybko tracą prędkość w powietrzu
             k.V = k.V + new W3(0, -Jedn.G * (woda ? 0.15 : 1), 0) * dt - k.V * (opor * dt);
             if (woda) k.Om = k.Om * (1 - 2 * dt);
             k.Poz += k.V * dt;
@@ -442,6 +508,33 @@ public partial class Gra : Node3D
             k.Wezel.Position = SamolotWizual.Wek(k.Poz - poczatek);
             k.Wezel.Quaternion = SamolotWizual.Kwat(k.Q);
         }
+    }
+
+    static StandardMaterial3D? matPiany;
+
+    /// <summary>Jednorazowy rozbryzg wody (cząstki na CPU, sam się usuwa).</summary>
+    void Rozbryzg(W3 gdzie, float sila)
+    {
+        matPiany ??= new StandardMaterial3D
+        {
+            AlbedoColor = new Color(0.93f, 0.96f, 1f, 0.8f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, BillboardMode = BaseMaterial3D.BillboardModeEnum.Particles,
+            VertexColorUseAsAlbedo = true,
+        };
+        var p = new CpuParticles3D
+        {
+            Emitting = true, OneShot = true, Amount = (int)(20 + 60 * Math.Min(sila, 2)), Lifetime = 1.6 + sila, Explosiveness = 0.9f,
+            Mesh = new QuadMesh { Size = new Vector2(0.6f, 0.6f) * (0.6f + sila), Material = matPiany },
+            Direction = Vector3.Up, Spread = 35, InitialVelocityMin = 3 + 4 * sila, InitialVelocityMax = 6 + 10 * sila,
+            Gravity = new Vector3(0, -9.8f, 0), ScaleAmountMin = 0.6f, ScaleAmountMax = 1.6f,
+            EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere, EmissionSphereRadius = 0.5f + sila,
+            Position = SamolotWizual.Wek(gdzie - poczatek),
+        };
+        var grad = new Gradient();
+        grad.SetColor(0, new Color(1, 1, 1, 0.9f)); grad.SetColor(1, new Color(1, 1, 1, 0));
+        p.ColorRamp = grad;
+        AddChild(p);
+        p.Finished += p.QueueFree;
     }
 }
 

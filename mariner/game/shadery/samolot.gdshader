@@ -1,4 +1,6 @@
-// Materiał płatowca: kolor i PBR z materiału modelu + ugięcie skrzydeł z fizyki + ukrycie urwanej części.
+// Materiał płatowca: kolor i PBR z materiału modelu + ugięcie skrzydeł z fizyki + destrukcja bez zmian w modelu:
+// urwana część skrzydła i oderwany pływak są ukrywane maską z położenia (ta sama siatka rysuje potem odlatujący kawałek),
+// złom ma postrzępioną krawędź z ciemnym, rozdartym brzegiem, a trwale pogięte skrzydło dostaje zmarszczki poszycia.
 // Współrzędne siatki = układ modelu (X w prawo, Y od stępki, Z od nosa do tyłu), bo statyka jest scalona w jedną siatkę.
 shader_type spatial;
 // cull_back: dopóki model nie ma wnętrza kabiny, z fotela pilota widać na zewnątrz przez "przezroczystą" od środka skorupę
@@ -11,37 +13,84 @@ uniform float x_nasady = 1.25;
 uniform float x_konca = 17.98;
 uniform float z_skrzydla_max = 16.0;
 uniform float x_zlomu = 9.6;
+// pływak z zastrzałami (obrys z PBM3D_geometria.json, z zapasem na zastrzały)
+uniform vec3 plywak_min = vec3(11.55, 2.3, 5.9);
+uniform vec3 plywak_max = vec3(13.15, 5.2, 11.3);
 instance uniform float ugiecie_l = 0.0;
 instance uniform float ugiecie_r = 0.0;
+instance uniform float pogiecie_l = 0.0;
+instance uniform float pogiecie_r = 0.0;
 instance uniform float urwane_l = 0.0;
 instance uniform float urwane_r = 0.0;
-instance uniform float tryb = 0.0;   // 0 = samolot, 1 = oderwany kawałek lewy, 2 = prawy
+instance uniform float plywak_l = 0.0;   // 1 = oderwany
+instance uniform float plywak_r = 0.0;
+instance uniform float tryb = 0.0;   // 0 = samolot, 1/2 = oderwane skrzydło lewe/prawe, 3/4 = oderwany pływak lewy/prawy
 
 varying vec3 poz_m;
 
+float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float szum(vec2 p) {
+	vec2 i = floor(p); vec2 f = fract(p);
+	vec2 u = f * f * (3.0 - 2.0 * f);
+	return mix(mix(hash(i), hash(i + vec2(1, 0)), u.x), mix(hash(i + vec2(0, 1)), hash(i + vec2(1, 1)), u.x), u.y);
+}
+// linia złomu: poszarpana wzdłuż cięciwy i grubości (do 0,5 m), taka sama dla samolotu i kawałka, więc brzegi pasują
+float zlom(vec3 p) {
+	return x_zlomu + 0.55 * (szum(vec2(p.z * 1.3, p.y * 2.0)) - 0.5) + 0.18 * (szum(vec2(p.z * 5.0, p.y * 7.0)) - 0.5);
+}
+bool w_plywaku(vec3 p) {
+	float ax = abs(p.x);
+	return ax > plywak_min.x && ax < plywak_max.x && p.y > plywak_min.y && p.y < plywak_max.y && p.z > plywak_min.z && p.z < plywak_max.z;
+}
+
 void vertex() {
 	poz_m = VERTEX;
-	if (VERTEX.z < z_skrzydla_max) {
+	if (VERTEX.z < z_skrzydla_max && tryb < 0.5) {
 		float ax = abs(VERTEX.x);
 		float t = clamp((ax - x_nasady) / (x_konca - x_nasady), 0.0, 1.0);
 		// kształt ugięcia belki wspornikowej pod obciążeniem ciągłym, 1 na końcówce
 		float ks = (6.0 * t * t - 4.0 * t * t * t + t * t * t * t) / 3.0;
 		float u = VERTEX.x < 0.0 ? ugiecie_l : ugiecie_r;
-		if (tryb > 0.5) u = 0.0;
 		VERTEX.y += u * ks;
 	}
 }
 
 void fragment() {
-	bool skrzydlo = poz_m.z < z_skrzydla_max && abs(poz_m.x) > x_zlomu;
 	bool lewe = poz_m.x < 0.0;
+	float ax = abs(poz_m.x);
+	bool w_obszarze_skrzydla = poz_m.z < z_skrzydla_max;
+	float xz = zlom(poz_m);
+	bool za_zlomem = w_obszarze_skrzydla && ax > xz;
+	bool plyw = w_plywaku(poz_m);
+	vec3 alb = kolor.rgb;
+	float rough = szorstkosc;
 	if (tryb < 0.5) {
-		if (skrzydlo && ((lewe && urwane_l > 0.5) || (!lewe && urwane_r > 0.5))) discard;
-	} else {
+		bool urw = lewe ? urwane_l > 0.5 : urwane_r > 0.5;
+		bool urw_pl = lewe ? plywak_l > 0.5 : plywak_r > 0.5;
+		if (urw && za_zlomem) discard;
+		if (urw_pl && plyw) discard;
+		// rozdarty brzeg przy złomie
+		if (urw && w_obszarze_skrzydla && ax > xz - 0.22) { alb *= 0.25; rough = 0.9; }
+		// zmarszczki poszycia na trwale pogiętym skrzydle (między nasadą a połową rozpiętości)
+		float pog = abs(lewe ? pogiecie_l : pogiecie_r);
+		if (pog > 0.005 && w_obszarze_skrzydla && ax > x_nasady + 0.5 && ax < 11.0 && !plyw) {
+			float obw = smoothstep(x_nasady + 0.5, 3.0, ax) * (1.0 - smoothstep(7.0, 11.0, ax));
+			float a = min(pog * 3.0, 1.0) * obw;
+			float fala = sin(poz_m.x * 9.0 + 2.5 * szum(poz_m.zy * 2.0)) * sin(poz_m.z * 3.0);
+			NORMAL = normalize(NORMAL + a * 0.22 * vec3(fala, 0.0, cos(poz_m.x * 9.0)));
+			alb *= 1.0 - 0.15 * a * (0.5 + 0.5 * fala);
+		}
+	} else if (tryb < 2.5) {
 		bool moje = tryb < 1.5 ? lewe : !lewe;
-		if (!(skrzydlo && moje)) discard;
+		if (!(za_zlomem && moje)) discard;
+		if (plyw && (lewe ? plywak_l : plywak_r) > 0.5) discard;   // pływak odpadł wcześniej
+		if (ax < xz + 0.22) { alb *= 0.25; rough = 0.9; }
+	} else {
+		bool moje = tryb < 3.5 ? lewe : !lewe;
+		if (!(plyw && moje)) discard;
+		if (poz_m.y > plywak_max.y - 0.25) { alb *= 0.25; rough = 0.9; }
 	}
-	ALBEDO = kolor.rgb;
+	ALBEDO = alb;
 	METALLIC = metal;
-	ROUGHNESS = szorstkosc;
+	ROUGHNESS = rough;
 }
