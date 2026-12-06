@@ -457,8 +457,12 @@ public partial class Gra : Node3D
         if (mi == null) return;
         int zn = strona == 0 ? -1 : 1;
         // środek odłamanej części (układ modelu): zewnętrzne skrzydło z pływakiem albo sam pływak z zastrzałami
-        var srodek = rodzaj == 0 ? new W3(zn * 13.5, 5.7, 9.0) : new W3(zn * 12.34, 3.6, 8.6);
-        var zrodlo = rodzaj == 0 ? new W3(zn * sim.XZlomu, 5.6, 8.6) : new W3(zn * 12.34, 4.8, 8.6);
+        // z geometrii modelu: wysokość zewnętrznego skrzydła i obrys pływaka
+        var pas = geo.Skrzydlo.Pasy[^1];
+        var pl = geo.Plywaki[strona == 0 ? "L" : "R"];
+        double ySkrz = pas.C4[1];
+        var srodek = rodzaj == 0 ? new W3(zn * 13.5, ySkrz, pas.C4[2]) : new W3(zn * 12.34, (pl.Min[1] + ySkrz) / 2, (pl.Min[2] + pl.Max[2]) / 2);
+        var zrodlo = rodzaj == 0 ? new W3(zn * sim.XZlomu, ySkrz, pas.C4[2]) : new W3(zn * 12.34, ySkrz - 0.3, (pl.Min[2] + pl.Max[2]) / 2);
         var wzgl = srodek - sim.SrodekMasyModelu;
         W3 poz = sim.Poz; Kw q = sim.Q; W3 v = sim.V;
         if (!siec.JestHostem && siec.Interpoluj(out var m)) { poz = m.Poz; q = m.Q; v = m.V; }

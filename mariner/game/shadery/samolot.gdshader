@@ -14,8 +14,8 @@ uniform float x_konca = 17.98;
 uniform float z_skrzydla_max = 16.0;
 uniform float x_zlomu = 9.6;
 // pływak z zastrzałami (obrys z PBM3D_geometria.json, z zapasem na zastrzały)
-uniform vec3 plywak_min = vec3(11.55, 2.3, 5.9);
-uniform vec3 plywak_max = vec3(13.15, 5.2, 11.3);
+uniform vec3 plywak_min = vec3(11.55, 1.4, 5.9);
+uniform vec3 plywak_max = vec3(13.15, 4.45, 11.3);
 instance uniform float ugiecie_l = 0.0;
 instance uniform float ugiecie_r = 0.0;
 instance uniform float pogiecie_l = 0.0;
@@ -24,6 +24,7 @@ instance uniform float urwane_l = 0.0;
 instance uniform float urwane_r = 0.0;
 instance uniform float plywak_l = 0.0;   // 1 = oderwany
 instance uniform float plywak_r = 0.0;
+instance uniform vec3 poczatek = vec3(0.0);   // początek węzła części w układzie modelu (lotki, klapy, stery)
 instance uniform float tryb = 0.0;   // 0 = samolot, 1/2 = oderwane skrzydło lewe/prawe, 3/4 = oderwany pływak lewy/prawy
 
 varying vec3 poz_m;
@@ -44,13 +45,13 @@ bool w_plywaku(vec3 p) {
 }
 
 void vertex() {
-	poz_m = VERTEX;
-	if (VERTEX.z < z_skrzydla_max && tryb < 0.5) {
-		float ax = abs(VERTEX.x);
+	poz_m = VERTEX + poczatek;
+	if (poz_m.z < z_skrzydla_max && tryb < 0.5) {
+		float ax = abs(poz_m.x);
 		float t = clamp((ax - x_nasady) / (x_konca - x_nasady), 0.0, 1.0);
 		// kształt ugięcia belki wspornikowej pod obciążeniem ciągłym, 1 na końcówce
 		float ks = (6.0 * t * t - 4.0 * t * t * t + t * t * t * t) / 3.0;
-		float u = VERTEX.x < 0.0 ? ugiecie_l : ugiecie_r;
+		float u = poz_m.x < 0.0 ? ugiecie_l : ugiecie_r;
 		VERTEX.y += u * ks;
 	}
 }
