@@ -122,3 +122,5 @@ M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owi
   `src/Sim/Wnetrze.cs`: najwyższa podłoga w zasięgu stopnia 0,40 m, przez grodzie tylko drzwiami, ściany z półszerokości, pod niskim stropem schylanie (kuchnia).
   Model bez danych wnętrza = stary korytarz. Test: `dotnet run -c Release -- wnetrze` w `testy/`.
 - Zrzuty: `--poz=x,h,s` (stopy gracza) i `--patrz=yaw,pitch` (0 = do przodu, 3,14 = do tyłu).
+- Kokpit w ogólnych bryłach (M05.24, `tools/models/m05_24_kokpit.py`, wymiary z K-0…K-9): tablica, pulpit z trymerami, fotele z pancerzem,
+  kolumny z wolantami, pedały, kwadrant sufitowy, panele ścian, gaśnica; puste `SEAT_pilot/copilot` (SRP). Wszystko w węźle `WNETRZE`.
