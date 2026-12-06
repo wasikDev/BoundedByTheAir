@@ -171,8 +171,10 @@ P_BOW = bpy.data.objects["PIV_TURRET_BOW"]
 C = P_BOW.matrix_world.translation.copy()                 # środek kuli (s 0,58, h 2,86) = środek wnęki w kadłubie
 EL_BOW = pusty("PIV_TURRET_BOW_EL", C, P_BOW)
 przepnij("TURRET_BOW", EL_BOW)
-przepnij("FRAME_TURRET_BOW", EL_BOW)
-RK = 0.535                                                # wnęka ma r 0,55
+# stara ramka kopuły (z poszarpanymi brzegami, widocznymi przez szybę) — zastępuje ją metalowa kula BALL_BOW
+if "FRAME_TURRET_BOW" in bpy.data.objects:
+    bpy.data.objects.remove(bpy.data.objects["FRAME_TURRET_BOW"])
+RK = 0.535                                                # wnęka ma r 0,565
 bm = bmesh.new()
 # metalowa kula poza oszkleniem (szkło: góra i przód nad h −0,07 od środka, do 0,30 za środkiem)
 kula_czesc(bm, C, RK, lambda d: not (d.z > -0.07 and -d.y < 0.30) and not (abs(d.x) < 0.27 and d.z > -0.13 and -d.y < -0.25), 0)

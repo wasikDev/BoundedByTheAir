@@ -186,8 +186,7 @@ def stacje_domyslne():
     def zakres(a, b, k):
         n = max(1, int(round((b - a) / k)))
         s.extend(np.linspace(a, b, n + 1)[:-1])
-    zakres(0.035, 0.20, 0.015)      # sam przód: wargi wnęki dziobowej z przekrojów, czapa tylko na czubku
-    zakres(0.20, 1.40, 0.03)
+    zakres(0.16, 1.40, 0.03)        # przed 0,16 m: zaokrąglony czubek (czapa eliptyczna)
     zakres(1.40, 9.90, 0.10)
     zakres(9.90, 10.15, 0.05)
     s.append(10.150)                # tuż przed redanem głównym
@@ -207,6 +206,60 @@ def zalep_wycięcie(C):
     if C[im, 1] - C[-1, 1] < 0.03 or im == len(C) - 1:
         return C
     return np.vstack([C[:im + 1], [[0.0, C[im, 1]]]])
+
+
+def dziob_w_rzucie(S, R, k_od, s_do=1.9):
+    """Dziób w rzucie z góry bez schodka: stara bryła miała pod wnęką wieżyczki węższy „podbródek” wystający przed
+    szerszy kadłub (pionowe żebro na burcie przy s ≈ 0,9). Dla każdej linii pierścieni od obłej w górę szerokość x(s)
+    zastąpiona wypukłą obwiednią (tylko poszerza), więc dziób zwęża się do przodu płynnie."""
+    R = R.copy()
+    n = int(np.searchsorted(S, s_do))
+    for k in range(k_od, R.shape[1]):
+        pts = list(zip(S[:n + 1], R[:n + 1, k, 0]))
+        lan = []
+        for q in pts:
+            while len(lan) >= 2:
+                a, b = lan[-2], lan[-1]
+                if (b[0] - a[0]) * (q[1] - a[1]) - (b[1] - a[1]) * (q[0] - a[0]) >= 0:
+                    lan.pop()
+                else:
+                    break
+            lan.append(q)
+        L = np.array(lan)
+        xn = np.interp(S[:n + 1], L[:, 0], L[:, 1])
+        R[:n + 1, k, 0] = np.maximum(R[:n + 1, k, 0], xn)
+    return R
+
+
+def dziob_z_wzorca(S, R, s_wz=1.9, s_kon=2.4, sigma=0.22):
+    """Dziób od nowa z jednego czystego przekroju-wzorca (stacja s_wz): każdy pierścień przed nim to wzorzec
+    przeskalowany do gładkich krzywych szerokości W(s), stępki K(s) i wierzchu T(s), zmierzonych na starej bryle
+    i wygładzonych. Stara bryła miała tu węższy „podbródek” ze schodkiem i guzami — kształt z przekrojów ich nie gubi.
+    Między s_wz i s_kon przejście do przekrojów zmierzonych (bez schodka)."""
+    R = R.copy()
+    S = np.asarray(S)
+    W = R[:, :, 0].max(1); K = R[:, 0, 1]; T = R[:, -1, 1]
+    m = S < s_kon + 0.6
+    def gladz(y):
+        out = y.copy()
+        for i in np.where(m)[0]:
+            w = np.exp(-0.5 * ((S[m] - S[i]) / sigma) ** 2)
+            # regresja liniowa lokalna (trzyma nachylenie na końcu dziobu)
+            A = np.vstack([np.ones(m.sum()), S[m] - S[i]]).T * np.sqrt(w)[:, None]
+            c = np.linalg.lstsq(A, y[m] * np.sqrt(w), rcond=None)[0]
+            out[i] = c[0]
+        return out
+    Wg, Kg, Tg = gladz(W), gladz(K), gladz(T)
+    j = int(np.argmin(abs(S - s_wz)))
+    wz = R[j].copy()
+    xn = wz[:, 0] / Wg[j]
+    hn = (wz[:, 1] - Kg[j]) / (Tg[j] - Kg[j])
+    for i in np.where(S < s_kon)[0]:
+        nowy = np.stack([xn * Wg[i], Kg[i] + hn * (Tg[i] - Kg[i])], 1)
+        t = 0.0 if S[i] <= s_wz else (S[i] - s_wz) / (s_kon - s_wz)
+        t = t * t * (3 - 2 * t)
+        R[i] = nowy * (1 - t) + R[i] * t
+    return R
 
 
 def pierscienie(br, S, NB, NS, obla_do=16.35, wneka_do=1.2):

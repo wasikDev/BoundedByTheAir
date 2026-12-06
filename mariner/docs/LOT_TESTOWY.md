@@ -161,3 +161,11 @@ M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owi
 - W widokach z zewnątrz widać też własną postać (ogólne bryły: kombinezon, kamizelka, czapka; siedzi na stanowisku, stoi przy burcie).
 - Flaga zrzutów `--kamera=3os`.
 - Dziób kadłuba (M05.27): przekroje od s 0,035 co 1,5 cm, czapa tylko na czubku — bez zębów przy wardze wnęki wieżyczki dziobowej.
+
+## Dziób kadłuba od nowa (M05.29)
+
+- Stara bryła miała pod wieżyczką dziobową węższy „podbródek” ze schodkiem i guzami. `kp.dziob_z_wzorca`: pierścienie s < 1,9 m
+  to przekrój ze stacji 1,9 skalowany po gładkich krzywych szerokości, stępki i wierzchu; przed 0,16 m zaokrąglony czubek (czapa eliptyczna).
+- Farba kadłuba: czysta linia podziału góra Sea Blue / spód jasny (dopasowana do starego malowania na burtach, pas przejścia ~20 cm).
+- Wnęka wieżyczki r 0,565 (kula wieżyczki 0,535); stara ramka FRAME_TURRET_BOW usuwana (zastępuje ją BALL_BOW), wykładzina gniazda przycięta.
+- Dziób jest do 13 cm pełniejszy niż w starej bryle.
