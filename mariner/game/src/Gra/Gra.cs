@@ -43,6 +43,7 @@ public partial class Gra : Node3D
 
     // gracz lokalny (układ modelu: X w prawo, Y od stępki, Z od nosa do tyłu)
     readonly InfoGracza ja = new() { Poz = new Vector3(0, 2.3f, 4.6f), Yaw = 0 };
+    // punkty oczu w fotelach; nadpisywane z modelu (ST_pilot, ST_copilot), jeśli je ma
     public static readonly Vector3[] Fotele = { new(-0.45f, 3.55f, 3.35f), new(0.45f, 3.55f, 3.35f) };
     public static readonly string[] NazwyFoteli = { "pilot", "drugi pilot" };
     const float Podloga = 2.3f, Oczy = 1.62f;
@@ -52,6 +53,9 @@ public partial class Gra : Node3D
         Wejscie.Zarejestruj();
         geo = Geometria.Wczytaj(FileAccess.GetFileAsString("res://assets/samolot/PBM3D_geometria.json"));
         sim = new Samolot(geo, masy[indMasy]);
+        string[] st = { "pilot", "copilot" };
+        for (int i = 0; i < 2; i++)
+            if (geo.Stanowiska.TryGetValue(st[i], out var p)) Fotele[i] = new Vector3((float)p[0], (float)p[1], (float)p[2]);
         sim.SkrzydloUrwane += s => siec.WyslijZdarzenie(Siec.ZdUrwanie, s);
         sim.PlywakOderwany += s => siec.WyslijZdarzenie(Siec.ZdPlywak, s);
 
@@ -457,8 +461,12 @@ public partial class Gra : Node3D
         if (mi == null) return;
         int zn = strona == 0 ? -1 : 1;
         // środek odłamanej części (układ modelu): zewnętrzne skrzydło z pływakiem albo sam pływak z zastrzałami
-        var srodek = rodzaj == 0 ? new W3(zn * 13.5, 5.7, 9.0) : new W3(zn * 12.34, 3.6, 8.6);
-        var zrodlo = rodzaj == 0 ? new W3(zn * sim.XZlomu, 5.6, 8.6) : new W3(zn * 12.34, 4.8, 8.6);
+        // z geometrii modelu: wysokość zewnętrznego skrzydła i obrys pływaka
+        var pas = geo.Skrzydlo.Pasy[^1];
+        var pl = geo.Plywaki[strona == 0 ? "L" : "R"];
+        double ySkrz = pas.C4[1];
+        var srodek = rodzaj == 0 ? new W3(zn * 13.5, ySkrz, pas.C4[2]) : new W3(zn * 12.34, (pl.Min[1] + ySkrz) / 2, (pl.Min[2] + pl.Max[2]) / 2);
+        var zrodlo = rodzaj == 0 ? new W3(zn * sim.XZlomu, ySkrz, pas.C4[2]) : new W3(zn * 12.34, ySkrz - 0.3, (pl.Min[2] + pl.Max[2]) / 2);
         var wzgl = srodek - sim.SrodekMasyModelu;
         W3 poz = sim.Poz; Kw q = sim.Q; W3 v = sim.V;
         if (!siec.JestHostem && siec.Interpoluj(out var m)) { poz = m.Poz; q = m.Q; v = m.V; }

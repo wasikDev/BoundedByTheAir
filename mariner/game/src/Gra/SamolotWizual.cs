@@ -12,12 +12,15 @@ public partial class SamolotWizual : Node3D
 {
     public const string SciezkaModelu = "res://assets/samolot/PBM3D_gra.glb";
     Node3D model = null!;
-    Node3D? smigloL, smigloR, wysL, wysR, kierL, kierR;
-    readonly List<GeometryInstance3D> statyka = new();
+    MeshInstance3D? zaslepkaL, zaslepkaR;   // BRK_WING_L/R: zamknięcie przekroju po urwaniu (od M05.17)
+    static StandardMaterial3D? matZlomu;
+    Node3D? smigloL, smigloR, wysL, wysR, kierL, kierR, lotkaL, lotkaR, klapaL, klapaR;
+    // wszystkie nieprzezroczyste siatki z położeniem w układzie modelu (statyka + ruchome części):
+    // shader dostaje ich początek, więc maski urwania i ugięcie działają też na lotkach i klapach
+    readonly List<(MeshInstance3D Mi, Transform3D Wmodelu)> czesci = new();
     readonly Dictionary<Material, ShaderMaterial> materialy = new();
     double katSmigla0, katSmigla1;
     W3 srodekMasy;
-    Mesh? siatkaStatyki;
     Shader shader = null!;
 
     public void Zbuduj(W3 srodekMasyModelu)
@@ -34,12 +37,25 @@ public partial class SamolotWizual : Node3D
         wysR = model.FindChild("PIV_STER_WYS_R") as Node3D;
         kierL = model.FindChild("PIV_STER_KIER_L") as Node3D;
         kierR = model.FindChild("PIV_STER_KIER_R") as Node3D;
+        lotkaL = model.FindChild("PIV_LOTKA_L") as Node3D;   // od M05.15; w starszych modelach lotki są w statyce
+        lotkaR = model.FindChild("PIV_LOTKA_R") as Node3D;
+        klapaL = model.FindChild("PIV_KLAPA_L") as Node3D;
+        klapaR = model.FindChild("PIV_KLAPA_R") as Node3D;
+        matZlomu ??= new StandardMaterial3D { AlbedoColor = new Color(0.09f, 0.085f, 0.08f), Roughness = 0.9f, Metallic = 0.3f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
+        zaslepkaL = model.FindChild("BRK_WING_L") as MeshInstance3D;
+        zaslepkaR = model.FindChild("BRK_WING_R") as MeshInstance3D;
+        foreach (var z in new[] { zaslepkaL, zaslepkaR })
+            if (z != null) { z.MaterialOverride = matZlomu; z.Visible = false; }
+        var odwr = model.GlobalTransform.AffineInverse();
         foreach (var mi in Siatki(model))
         {
+            if (mi == zaslepkaL || mi == zaslepkaR) continue;
             bool szyba = mi.Name.ToString().StartsWith("SZYBY");
             if (szyba) { ZrobSzybe(mi); continue; }
             ZamienMaterialy(mi);
-            if (mi.Name.ToString().StartsWith("STATYKA")) { statyka.Add(mi); siatkaStatyki = mi.Mesh; }
+            var t = odwr * mi.GlobalTransform;
+            czesci.Add((mi, t));
+            mi.SetInstanceShaderParameter("poczatek", t.Origin);
         }
     }
 
@@ -100,7 +116,19 @@ public partial class SamolotWizual : Node3D
         var kier = new Basis(Vector3.Up, (float)s.SterKier);     // prawy pedał: krawędź spływu w prawo
         if (kierL != null) kierL.Basis = kier;
         if (kierR != null) kierR.Basis = kier;
-        foreach (var g in statyka)
+        var lotL = new Basis(Vector3.Right, (float)s.Lotki);     // lotki > 0: prawa krawędź spływu w górę, lewa w dół
+        var lotR = new Basis(Vector3.Right, (float)-s.Lotki);
+        if (lotkaL != null) lotkaL.Basis = lotL;
+        if (lotkaR != null) lotkaR.Basis = lotR;
+        var klap = new Basis(Vector3.Right, (float)(s.Klapy * 40 * Math.PI / 180));   // klapy w dół, pełne 40°
+        if (klapaL != null) klapaL.Basis = klap;
+        if (klapaR != null) klapaR.Basis = klap;
+        // zaślepka idzie za ugięciem kikuta (kształt belki jak w shaderze, przy stacji złomu)
+        const float xn = 1.25f, xk = 17.98f, xz = 9.6f;
+        float t = (xz - xn) / (xk - xn), ks = (6 * t * t - 4 * t * t * t + t * t * t * t) / 3;
+        if (zaslepkaL != null) { zaslepkaL.Visible = s.UrwaneL; zaslepkaL.Position = new Vector3(0, (float)s.UgiecieL * ks, 0); }
+        if (zaslepkaR != null) { zaslepkaR.Visible = s.UrwaneR; zaslepkaR.Position = new Vector3(0, (float)s.UgiecieR * ks, 0); }
+        foreach (var (g, _) in czesci)
         {
             g.SetInstanceShaderParameter("ugiecie_l", (float)s.UgiecieL);
             g.SetInstanceShaderParameter("ugiecie_r", (float)s.UgiecieR);
@@ -113,17 +141,30 @@ public partial class SamolotWizual : Node3D
         }
     }
 
-    /// <summary>Oderwany kawałek: ta sama siatka, shader pokazuje tylko część za złomem (rodzaj 0) albo pływak (rodzaj 1).</summary>
-    public MeshInstance3D? ZrobKawalek(int strona, int rodzaj, StanWizualny stan)
+    /// <summary>
+    /// Oderwany kawałek: kopie wszystkich części (te same siatki), shader pokazuje tylko to, co za złomem (rodzaj 0)
+    /// albo pływak z zastrzałami (rodzaj 1). Zwraca węzeł w układzie modelu.
+    /// </summary>
+    public Node3D? ZrobKawalek(int strona, int rodzaj, StanWizualny stan)
     {
-        if (siatkaStatyki == null || statyka.Count == 0) return null;
-        var src = (MeshInstance3D)statyka[0];
-        var mi = new MeshInstance3D { Mesh = siatkaStatyki };
-        for (int s = 0; s < siatkaStatyki.GetSurfaceCount(); s++) mi.SetSurfaceOverrideMaterial(s, src.GetSurfaceOverrideMaterial(s));
-        mi.SetInstanceShaderParameter("tryb", 1f + strona + 2 * rodzaj);
-        mi.SetInstanceShaderParameter("plywak_l", stan.PlywakL ? 1f : 0f);
-        mi.SetInstanceShaderParameter("plywak_r", stan.PlywakR ? 1f : 0f);
-        return mi;
+        if (czesci.Count == 0) return null;
+        var n = new Node3D();
+        var odwr = model.GlobalTransform.AffineInverse();
+        foreach (var (src, _) in czesci)
+        {
+            var mi = new MeshInstance3D { Mesh = src.Mesh, Transform = odwr * src.GlobalTransform };
+            for (int s = 0; s < src.Mesh.GetSurfaceCount(); s++) mi.SetSurfaceOverrideMaterial(s, src.GetSurfaceOverrideMaterial(s));
+            mi.SetInstanceShaderParameter("poczatek", mi.Transform.Origin);
+            mi.SetInstanceShaderParameter("tryb", 1f + strona + 2 * rodzaj);
+            mi.SetInstanceShaderParameter("plywak_l", stan.PlywakL ? 1f : 0f);
+            mi.SetInstanceShaderParameter("plywak_r", stan.PlywakR ? 1f : 0f);
+            n.AddChild(mi);
+        }
+        // zaślepka po stronie kawałka: przesunięta na zewnątrz, pod najgłębsze zęby złomu
+        var zs = strona == 0 ? zaslepkaL : zaslepkaR;
+        if (rodzaj == 0 && zs != null)
+            n.AddChild(new MeshInstance3D { Mesh = zs.Mesh, MaterialOverride = matZlomu, Position = new Vector3(strona == 0 ? -0.5f : 0.5f, 0, 0) });
+        return n;
     }
 
     public Vector3 PrzesuniecieModelu => model.Position;

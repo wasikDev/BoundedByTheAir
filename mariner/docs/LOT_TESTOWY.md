@@ -1,6 +1,6 @@
 # Lot testowy — co jest w grze i jak to działa (stan 2026-12-06)
 
-Pierwsza grywalna wersja naszej gry: ocean Pacyfiku bez wysp, PBM-3D na tymczasowej bryle M05.03,
+Pierwsza grywalna wersja naszej gry: ocean Pacyfiku bez wysp, PBM-3D na bryle M05.15 (model użytkownika, wcześniej M05.03),
 model lotu i pływania, chodzenie po kadłubie, siadanie w fotelu pilota, gra sieciowa od pierwszego dnia.
 Kod: [`../game/`](../game/). Godot 4.7.2 .NET (C#), .NET 8.
 
@@ -66,7 +66,7 @@ Gra czyta tylko `game/assets/samolot/PBM3D_gra.glb` i `PBM3D_geometria.json`. Ob
 [`tools/models/przygotuj_do_gry.py`](../tools/models/przygotuj_do_gry.py) (Blender 5.3 / bpy) z dowolnej wersji modelu:
 scala statykę w jedną siatkę (mało wywołań rysowania), wydziela śmigła i stery z osiami w zawiasach, a z bryły kadłuba,
 skrzydła, usterzenia i pływaków wyciąga geometrię do fizyki. Nowa bryła = jedno uruchomienie narzędzia, kod bez zmian.
-Obecnie: M05.03 (957 tys. trójkątów; Godot sam robi LOD przy imporcie).
+Obecnie: M05.15 (920 tys. trójkątów; Godot sam robi LOD przy imporcie). Od M05.15 narzędzie rozpoznaje skrzydło `SKIN_skrzydlo`, lotki `AILERON_L/R` i klapy `FLAP_L/R` (ruchome węzły `PIV_LOTKA_*`, `PIV_KLAPA_*`), oszklenie wieżyczek po materiałach `glazing`/`oslony` i liczy średnicę śmigła promieniowo (łopaty mogą stać ukośnie).
 
 ## Dźwięk (`game/src/Audio/Synteza.cs`, `game/src/Gra/Dzwiek.cs`)
 - Bez plików audio i bez cudzych nagrań: przy starcie gry (ok. 60 ms) synteza liczy krótkie zapętlone próbki, potem w klatce zmienia się tylko wysokość i głośność. Archiwalne nagrania z B-17 to miksy demonstracyjne, nie nadają się na pętle.
@@ -78,7 +78,7 @@ Obecnie: M05.03 (957 tys. trójkątów; Godot sam robi LOD przy imporcie).
 - Odsłuch bez gry: `dotnet run -c Release -- odsluch _ plik.wav` w `testy/` (55 s prawdziwej symulacji startu z wody, filtr kabiny).
 
 ## Destrukcja (bez zmian w modelu)
-Model M05.03 nie ma szkieletu ani podziału na części, więc wszystko robi shader `samolot.gdshader` na scalonej siatce:
+Model nie ma szkieletu, więc wszystko robi shader `samolot.gdshader` na scalonej siatce:
 - ugięcie skrzydeł z fizyki (jak dotąd) i **zmarszczki poszycia** przy trwałym pogięciu (zaburzenie normalnych między nasadą a połową rozpiętości);
 - **urwanie skrzydła** po stacji 9,6 m: linia złomu jest poszarpana szumem (do ±0,3 m), brzeg rozdarcia ciemny; ta sama siatka z odwrotną maską rysuje odlatujący kawałek, więc brzegi pasują;
 - **oderwanie pływaka** (nowe w fizyce): gdy woda naciska na pływak z siłą > 100 kN (ok. 3× najwyższej z normalnej eksploatacji: start 18 kN, wodowanie 23 kN, fala 1,8 m 30 kN), zastrzały pękają, pływak odpada (−380 kg, mniejszy opór, brak wyporu po tej stronie). Wodowanie z przechyłem 16° przy 90 kt urywa go (≈200 kN);
@@ -90,6 +90,6 @@ Czego nie da się zrobić bez modelu: dziury po pociskach w konkretnych blachach
 ## Uproszczenia i braki (świadome, do kolejnych etapów)
 - Brak wnętrza w modelu: z fotela pilota skorupa kadłuba jest „przezroczysta” od środka, a chodzi się po płaskim pokładzie w korytarzu kadłuba.
 - Brak ciągłego rozbryzgu i śladu na wodzie przy rozbiegu oraz dymu z wydechów; dźwięk jest syntetyczny (bez rozruchu silników i przerywania zapłonu).
-- Lotki i klapy nie są osobnymi bryłami w M05.03, więc ich nie widać (działają w fizyce); ugięcie skrzydła jest widoczne.
+- Drzwi komór bombowych, klapy chłodzenia i wieżyczki mają w M05.15 osie (PIV_), ale gra ich jeszcze nie rusza.
 - Woda w kadłubie, uszkodzenia od uderzeń w wodę, środek ciężkości od załogi — jeszcze nie (uderzenie jest mierzone w HUD).
-- Dane silnika i śmigła PBM-3D są przybliżone (instrukcja dotyczy PBM-5 z R-2800); pole skrzydła skalowane do 1408 ft², bo obrys M05.03 daje 147 m².
+- Dane silnika i śmigła PBM-3D są przybliżone (instrukcja dotyczy PBM-5 z R-2800); pole skrzydła skalowane do 1408 ft², bo obrys modelu daje ok. 147 m².

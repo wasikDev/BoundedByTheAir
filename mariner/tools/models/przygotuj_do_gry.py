@@ -2,7 +2,7 @@
 
 Uzycie:
   blender -b -P przygotuj_do_gry.py -- <wejscie.glb> <katalog_wyjsciowy>
-  python -I przygotuj_do_gry.py -- <wejscie.glb> <katalog_wyjsciowy>   (pip install bpy==5.3.0)
+  python -I przygotuj_do_gry.py -- <wejscie.glb> <katalog_wyjsciowy> [uszkodzenia_DAMAGE.glb]   (pip install bpy==5.3.0)
 
 Wynik:
   PBM3D_gra.glb          - statyka scalona w kilka siatek (malo wywolan rysowania),
@@ -20,6 +20,7 @@ from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 WEJ, WYJ = argv[0], argv[1]
+USZK = argv[2] if len(argv) > 2 else ""   # opcjonalnie *_DAMAGE.glb: zaślepki złomu BRK_WING_L/R
 
 # Ruchome grupy: nazwa w grze -> (obiekty zrodlowe, rodzaj osi)
 GRUPY = {
@@ -29,9 +30,14 @@ GRUPY = {
     "PIV_STER_WYS_R": (["M024_ELEVATOR_R"], "zawias_przod"),
     "PIV_STER_KIER_L": (["M024_RUDDER_L"], "zawias_przod"),
     "PIV_STER_KIER_R": (["M024_RUDDER_R"], "zawias_przod"),
+    # od M05.15: lotki i klapy jako osobne obiekty (brak w starszych modelach = zostają w statyce)
+    "PIV_LOTKA_L": (["AILERON_L"], "zawias_przod"),
+    "PIV_LOTKA_R": (["AILERON_R"], "zawias_przod"),
+    "PIV_KLAPA_L": (["FLAP_L"], "zawias_przod"),
+    "PIV_KLAPA_R": (["FLAP_R"], "zawias_przod"),
 }
 KADLUB = "METAL"
-SKRZYDLO = "M0310_CONTINUOUS_WING"
+SKRZYDLA = ["SKIN_skrzydlo", "M0310_CONTINUOUS_WING"]   # pierwsza nazwa, która jest w modelu
 PLYWAKI = {"L": "FLOAT_L", "R": "FLOAT_R"}
 STATECZNIK_POZ = ["M024_H_FIXED_L", "M024_H_FIXED_R", "M024_ELEVATOR_L", "M024_ELEVATOR_R", "M024_H_TIP_L", "M024_H_TIP_R"]
 STATECZNIK_PION = ["M024_FIN_FIXED_L", "M024_FIN_FIXED_R", "M024_RUDDER_L", "M024_RUDDER_R"]
@@ -60,7 +66,11 @@ SZYBY_NAZWY = re.compile(r"^((L|R|U|RU|FU)\d\d|S-[LR])$")
 def czy_szyba(o):
     if SZYBY_NAZWY.match(o.name):
         return True
-    return any(("GLASS" in (m.name if m else "") and "RIM" not in m.name) for m in o.data.materials)
+    if o.name.startswith("GLASS_") and "RIM" not in o.name:
+        return True
+    # M05.15: oszklenie wieżyczek ma materiały "Rear glazing" i "MAT_M0505_oslony"
+    return any(m and (("GLASS" in m.name and "RIM" not in m.name) or "glazing" in m.name.lower() or "oslony" in m.name.lower())
+               for m in o.data.materials)
 
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -92,7 +102,9 @@ while y > ymin + 0.1:
 geo["kadlub"] = {"krok_z": krok, "poziomy_nad_kilem": poziomy, "stacje": stacje,
                  "dlugosc": round(float(ymax - ymin), 3), "szerokosc_max": round(float(2 * np.abs(V[:, 0]).max()), 3)}
 
-W = wierzcholki(obj[SKRZYDLO])
+SKRZYDLO = next(n for n in SKRZYDLA if n in obj)
+# obrys skrzydła razem z lotkami i klapami (od M05.15 są osobno), żeby cięciwy pasów były pełne
+W = np.vstack([wierzcholki(obj[n]) for n in [SKRZYDLO, "AILERON_L", "AILERON_R", "FLAP_L", "FLAP_R"] if n in obj])
 xpol = float(np.abs(W[:, 0]).max())
 xkad = float(np.abs(V[:, 0]).max())
 pasy = []
@@ -143,8 +155,14 @@ geo["plywaki"] = pl
 sm = {}
 for s in ("L", "R"):
     P = wierzcholki(obj["PROP_" + s])
-    sm[s] = {"srodek": g((P.min(0) + P.max(0)) / 2), "srednica": round(float(P[:, 2].max() - P[:, 2].min()), 3)}
+    c = (P.min(0) + P.max(0)) / 2
+    r = np.sqrt((P[:, 0] - c[0]) ** 2 + (P[:, 2] - c[2]) ** 2).max()   # promień końcówek (łopaty mogą stać ukośnie)
+    sm[s] = {"srodek": g(c), "srednica": round(float(2 * r), 3)}
 geo["smigla"] = sm
+# punkty oczu stanowisk (puste obiekty ST_*, od M05.17): gra stawia tam kamerę po zajęciu fotela
+st = {o.name[3:]: g(o.matrix_world.translation) for o in sc.objects if o.name.startswith("ST_") and o.type == "EMPTY"}
+if st:
+    geo["stanowiska"] = st
 
 # ---------- scalanie ----------
 uzyte = set()
@@ -192,6 +210,15 @@ for nowa, (nazwy, rodzaj) in GRUPY.items():
 reszta = [o for o in siatki if o.name not in uzyte]
 scal([o.name for o in reszta if czy_szyba(o)], "SZYBY")
 scal([o.name for o in reszta if not czy_szyba(o)], "STATYKA")
+
+# zaślepki złomu z osobnego pliku: osobne węzły (gra pokazuje je dopiero po urwaniu skrzydła)
+if USZK:
+    przed = set(sc.objects)
+    bpy.ops.import_scene.gltf(filepath=USZK)
+    for o in [o for o in sc.objects if o not in przed]:
+        if o.type == "MESH" and o.name.startswith("BRK_WING_"):
+            o.parent = None
+            wynik.append(o)
 
 for o in list(sc.objects):
     if o not in wynik:
