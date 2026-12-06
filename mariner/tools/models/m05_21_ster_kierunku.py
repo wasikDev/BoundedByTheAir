@@ -24,13 +24,18 @@ LE, TE, T = [], [], []
 for v in vs:
     m = np.abs(V-v) < 0.05
     LE.append(U[m].max()); TE.append(U[m].min()); T.append(W[m].max()-W[m].min())
-LE, TE, T = map(lambda q: np.convolve(np.pad(np.array(q), 2, mode='edge'), np.ones(5)/5, mode='valid'), (LE, TE, T))
+def gauss(q, sig=3.0):
+    q = np.array(q); k = np.arange(-9, 10); w = np.exp(-0.5*(k/sig)**2); w /= w.sum()
+    return np.convolve(np.pad(q, 9, mode='reflect', reflect_type='odd'), w, mode='valid')
+LE, TE = gauss(LE), gauss(TE)
+# grubość: gładka (10% cięciwy u nasady -> 8% u góry), zamiast zaszumionego pomiaru starej siatki
+_tc = np.interp(vs, [vs[0], vs[-1]], [0.105, 0.08]); T = _tc * (LE - TE)
 def na_swiat(u, v, w): return c + ey*u + ev*v + n*w
 uz = (np.array([c[0], Y_ZAW, c[2]]) - c) @ ey      # zawias (oś pionowa w rzucie bocznym)
 vz = lambda z: (z - c[2]) / ev[2]
 vtop = vz(Z_STER_GORA); vt0, vt1 = vz(Z_TRYM[0]), vz(Z_TRYM[1])
-NP = 20
-KROK = 0.1
+NP = 22
+KROK = 0.075
 def profil(le, te, t, x0, x1, nos=False):
     """pierścień w (u,w): górna od x0 do x1, dolna z powrotem; x w ułamkach cięciwy od natarcia."""
     ch = le - te; tc = np.clip(t/ch, 0.06, 0.13)
