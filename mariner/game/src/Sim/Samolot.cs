@@ -1,0 +1,626 @@
+// Model lotu i pływania PBM-3D: bryła sztywna 6 stopni swobody, aerodynamika pasowa (12 pasów na skrzydło),
+// usterzenie w strumieniu śmigieł, hydrostatyka i hydrodynamika kadłuba z przekrojów modelu, pływaki,
+// obciążenia skrzydeł z ugięciem, pogięciem i złamaniem (decyzje użytkownika z 2026-12-05).
+// Liczby: AN 01-35ED-1 (PBM-5) tam, gdzie brak danych PBM-3D; szczegóły w docs/LOT_TESTOWY.md.
+using System;
+using System.Collections.Generic;
+
+namespace Mariner.Sim;
+
+public class Sterowanie
+{
+    public double Pochylenie;      // −1..1, + = drążek do siebie (nos w górę)
+    public double Przechylenie;    // −1..1, + = w prawo
+    public double Kierunek;        // −1..1, + = prawy pedał
+    public double[] Przepustnica = { 0.08, 0.08 };
+    public double[] Obroty = { 1.0, 1.0 };     // dźwignie regulatorów
+    public double Klapy;           // nastawa 0..1 (1 = 40°)
+    public double TrymWys;         // −1..1, + = nos w górę
+    public double TrymKier;        // −1..1
+    public bool[] Choragiewka = { false, false };
+    public bool[] Zaplon = { true, true };
+
+    public void Kopiuj(Sterowanie z)
+    {
+        Pochylenie = z.Pochylenie; Przechylenie = z.Przechylenie; Kierunek = z.Kierunek;
+        Klapy = z.Klapy; TrymWys = z.TrymWys; TrymKier = z.TrymKier;
+        for (int i = 0; i < 2; i++)
+        {
+            Przepustnica[i] = z.Przepustnica[i]; Obroty[i] = z.Obroty[i];
+            Choragiewka[i] = z.Choragiewka[i]; Zaplon[i] = z.Zaplon[i];
+        }
+    }
+}
+
+public class Pas
+{
+    public int Strona;          // −1 lewe, +1 prawe
+    public int Nr;
+    public W3 Poz;              // względem środka masy (układ ciała)
+    public W3 Normalna, Rozpietosc;
+    public double S, Cieciwa;
+    public double Zwichrzenie;  // rad (wash-out)
+    public bool Klapa, Lotka;
+    public bool Aktywny = true;
+    public int Silnik = -1;     // indeks silnika, w którego strumieniu leży pas
+    public double Alfa, Cl;     // ostatnie wartości (do HUD i testów)
+    public W3 Sila;
+}
+
+public class Samolot
+{
+    // ---------------- dane ----------------
+    public const double MasaPustaLb = 33175;
+    public const double WrefLb = 50000;               // masa odniesienia ugięcia skrzydła
+    public const double VneKt = 210, VklapKt = 108;
+    public const double UgiecieNorm = 0.45, UgiecieLimit = 1.2, UgiecieZlom = 1.8;   // m na końcówce, decyzje 2026-12-05
+    public const double ProgPogiecia = 1.0;           // × limitu: od limitu do 1,5× trwałe pogięcie
+    public const double Ia = 5.0;                     // nachylenie krzywej siły nośnej skrzydła 3D [1/rad]
+    public double KatZaklinowania = 3.5 * Jedn.Deg;
+    public double Zwichrzenie = -2.0 * Jedn.Deg;
+    public double Alfa0 = -1.5 * Jedn.Deg;
+    public double ClMax = 1.55;
+    public double Cd0Profil = 0.0085;
+    public double PoleOporuKadluba = 2.35;            // m² (kadłub, pływaki, gondole, zastrzały, wieżyczki)
+    public double KatUsterzenia = -1.0 * Jedn.Deg;    // zaklinowanie statecznika poziomego
+    public double MaxSterWys = 25 * Jedn.Deg, MaxLotki = 20 * Jedn.Deg, MaxSterKier = 25 * Jedn.Deg;
+
+    public readonly Geometria Geo;
+    public readonly Silnik[] Silniki = { new(), new() };
+    public readonly List<Pas> Pasy = new();
+    public readonly List<Pas> Usterzenie = new();
+    public readonly W3[] PozSmigiel = new W3[2];
+    public readonly Sterowanie Ster = new();
+    public readonly Wiatr Wiatr = new();
+
+    // środek masy w układzie modelu (X prawo, Y od stępki w górę, Z od nosa do tyłu)
+    public W3 SrodekMasyModelu;
+    public double Sc, Mac, SpanS, SkalaPola = 1;
+    public const double PoleSkrzydlaPbm = 130.8;   // pole skrzydła, średnia cięciwa aerodynamiczna, rozpiętość
+    public double MasaPaliwaKg;
+
+    // ---------------- stan ----------------
+    public W3 Poz;        // świat (środek masy), m
+    public Kw Q = Kw.I;
+    public W3 V;          // świat, m/s
+    public W3 Om;         // ciało, rad/s
+    public double Masa;
+    public W3 Inercja;    // główne momenty bezwładności (X pochylenie, Y odchylenie, Z przechylenie)
+    public W3 PrzesuniecieMasy; // przesunięcie środka masy po utracie części (ciało)
+    public double Czas;
+
+    public double KlapyKat;        // 0..1 rzeczywiste położenie
+    public double SterWys, Lotki, SterKier; // rad (położenia powierzchni)
+
+    // obciążenia i uszkodzenia
+    public readonly double[] Ugiecie = new double[2];       // m, końcówka (0 = lewe, 1 = prawe)
+    public readonly double[] UgiecieV = new double[2];
+    public readonly double[] Pogiecie = new double[2];      // trwałe, m
+    public readonly bool[] Urwane = new bool[2];
+    public readonly double[] SilaNosnaStrony = new double[2];
+    public double XZlomu = 9.6;                              // m od osi (między pasami 5 i 6)
+    public event Action<int>? SkrzydloUrwane;
+    public string Komunikat = "";
+    public double KomunikatCzas;
+
+    // wielkości do HUD i testów
+    public double Nz, IasKt, TasKt, Alfa, Beta, Wysokosc, WysNadWoda, Vy;
+    public double Zanurzenie, ZanurzenieKadluba, SilaWyporu, SilaHydro, KatTrymu;
+    public bool NaWodzie;
+    public double MaxUderzenieG;
+    public double PrzeciazenieMax;
+    public double ClSkrzydla;
+    public W3 DbgSkrzydlo, DbgUsterzenie;
+
+    // stacje kadłuba do hydrodynamiki (przygotowane z geometrii)
+    struct Stacja { public double Z, Kil, Gora, Nachylenie; public double[] Pol; public double[] Pole; public double Dz; public bool Plywak; public double XPlywaka; }
+    readonly List<Stacja> stacje = new();
+    double krokPoziomu = 0.2;
+    readonly W3[] punktyKontaktu;
+
+    public Samolot(Geometria geo, double masaLb = 50000)
+    {
+        Geo = geo;
+        Inicjuj(masaLb);
+        punktyKontaktu = new W3[4];
+        PrzygotujAero();
+        PrzygotujHydro();
+        var c = SrodekMasyModelu;
+        punktyKontaktu[0] = new W3(-geo.Skrzydlo.Rozpietosc / 2, geo.Skrzydlo.Pasy[^1].C4[1], geo.Skrzydlo.Pasy[^1].C4[2]) - c;
+        punktyKontaktu[1] = new W3(geo.Skrzydlo.Rozpietosc / 2, geo.Skrzydlo.Pasy[^1].C4[1], geo.Skrzydlo.Pasy[^1].C4[2]) - c;
+        punktyKontaktu[2] = new W3(0, geo.UsterzeniePoziome.Srodek[1], geo.UsterzeniePoziome.Srodek[2] + 1.2) - c;
+        punktyKontaktu[3] = new W3(0, 2.5, 0.2) - c;
+    }
+
+    public double MasaStartLb = 50000;
+
+    public void Inicjuj(double masaLb)
+    {
+        MasaStartLb = masaLb;
+        Masa = masaLb * Jedn.Lb;
+        MasaPaliwaKg = Math.Max(0, (masaLb - MasaPustaLb - 4500) * Jedn.Lb);
+        double k = Masa / (50000 * Jedn.Lb);
+        Inercja = new W3(6.2e5 * k, 1.15e6 * k, 6.0e5 * k);
+    }
+
+    void PrzygotujAero()
+    {
+        // średnia cięciwa aerodynamiczna i jej krawędź natarcia -> środek masy na 28% MAC (instrukcja: nie przed 28%)
+        double s = 0, sc2 = 0, sLe = 0;
+        foreach (var p in Geo.Skrzydlo.Pasy)
+        {
+            double a = p.Szerokosc * p.Cieciwa;
+            s += a; sc2 += a * p.Cieciwa; sLe += a * (p.C4[2] - 0.25 * p.Cieciwa);
+        }
+        // część skrzydła w kadłubie (do pola odniesienia)
+        var nasada = Geo.Skrzydlo.Pasy.Find(p => p.Nr == 0)!;
+        double sKad = 2 * Geo.Skrzydlo.XNasady * nasada.Cieciwa;
+        // Pole odniesienia z danych PBM (1408 ft² = 130,8 m²); obrys modelu tymczasowego daje więcej,
+        // więc siły pasów skaluje się do prawdziwego pola (rozkład wzdłuż rozpiętości zostaje z modelu).
+        SkalaPola = PoleSkrzydlaPbm / (s + sKad);
+        Sc = PoleSkrzydlaPbm;
+        Mac = sc2 / s;
+        double le = sLe / s;
+        SpanS = Geo.Skrzydlo.Rozpietosc;
+        SrodekMasyModelu = new W3(0, 3.0, le + 0.28 * Mac);
+        var cm = SrodekMasyModelu;
+
+        foreach (var g in Geo.Skrzydlo.Pasy)
+        {
+            int st = g.Strona == "L" ? -1 : 1;
+            double gam = g.WzniosDeg * Jedn.Deg;
+            var pas = new Pas
+            {
+                Strona = st, Nr = g.Nr,
+                Poz = Geometria.V(g.C4) - cm,
+                Normalna = new W3(-st * Math.Sin(gam), Math.Cos(gam), 0),
+                Rozpietosc = new W3(st * Math.Cos(gam), Math.Sin(gam), 0),
+                S = (g.Szerokosc * g.Cieciwa + (g.Nr == 0 ? sKad / 2 : 0)) * SkalaPola,
+                Cieciwa = g.Cieciwa,
+                Zwichrzenie = Zwichrzenie * g.Nr / 11.0,
+                Klapa = g.Nr <= 6,
+                Lotka = g.Nr >= 7,
+            };
+            Pasy.Add(pas);
+        }
+        for (int i = 0; i < 2; i++)
+        {
+            var sm = Geo.Smigla[i == 0 ? "L" : "R"];
+            PozSmigiel[i] = Geometria.V(sm.Srodek) - cm;
+            Silniki[i].Srednica = sm.Srednica;
+        }
+        foreach (var p in Pasy)
+            for (int i = 0; i < 2; i++)
+                if (Math.Abs(p.Poz.X - PozSmigiel[i].X) < Silniki[i].R * 0.9) p.Silnik = i;
+
+        // usterzenie poziome: 2 pasy na stronę
+        var up = Geo.UsterzeniePoziome;
+        double polRozp = up.Rozpietosc / 2, xw = 0.65, cH = up.Cieciwa * 0.88;
+        for (int st = -1; st <= 1; st += 2)
+            for (int j = 0; j < 2; j++)
+            {
+                double x0 = xw + (polRozp - xw) * j / 2, x1 = xw + (polRozp - xw) * (j + 1) / 2;
+                var poz = new W3(st * (x0 + x1) / 2, up.Srodek[1], up.Srodek[2] - up.Cieciwa * 0.25) - cm;
+                var pas = new Pas { Strona = st, Nr = 100 + j, Poz = poz, Normalna = W3.Gora, Rozpietosc = new W3(st, 0, 0), S = (x1 - x0) * cH, Cieciwa = cH };
+                for (int i = 0; i < 2; i++) if (Math.Abs(poz.X - PozSmigiel[i].X) < Silniki[i].R) pas.Silnik = i;
+                Usterzenie.Add(pas);
+            }
+        // dwa stateczniki pionowe na końcach statecznika poziomego (w strumieniu śmigieł)
+        var uv = Geo.UsterzeniePionowe;
+        for (int st = -1; st <= 1; st += 2)
+        {
+            var poz = new W3(st * uv.XStatecznikow, uv.Srodek[1], uv.Srodek[2] - uv.Cieciwa * 0.25) - cm;
+            var pas = new Pas { Strona = st, Nr = 200, Poz = poz, Normalna = W3.Prawo, Rozpietosc = W3.Gora, S = uv.Wysokosc * uv.Cieciwa * 0.82, Cieciwa = uv.Cieciwa };
+            for (int i = 0; i < 2; i++) if (Math.Abs(poz.X - PozSmigiel[i].X) < Silniki[i].R) pas.Silnik = i;
+            Usterzenie.Add(pas);
+        }
+    }
+
+    void PrzygotujHydro()
+    {
+        var k = Geo.Kadlub;
+        krokPoziomu = k.Poziomy.Length > 1 ? k.Poziomy[1] - k.Poziomy[0] : 0.2;
+        foreach (var s in k.Stacje)
+        {
+            var st = new Stacja { Z = s.Z, Kil = s.Kil, Gora = s.Gora, Pol = s.Polszerokosc, Dz = k.KrokZ };
+            st.Pole = PoleNarastajaco(st.Pol);
+            stacje.Add(st);
+        }
+        // nachylenie linii stępki dk/dz (dziób: stępka wznosi się ku przodowi, rufa za redanem: ku tyłowi)
+        for (int i = 0; i < stacje.Count; i++)
+        {
+            var a = stacje[Math.Max(0, i - 1)]; var b = stacje[Math.Min(stacje.Count - 1, i + 1)];
+            var st = stacje[i];
+            st.Nachylenie = Math.Clamp((b.Kil - a.Kil) / Math.Max(0.1, b.Z - a.Z), -1.5, 1.5);
+            // na redanie skok stępki nie jest powierzchnią ślizgu
+            if (Math.Abs(st.Nachylenie) > 0.5 && st.Z > 9) st.Nachylenie = 0.12;
+            stacje[i] = st;
+        }
+        foreach (var kv in Geo.Plywaki)
+        {
+            var o = kv.Value;
+            double pol = (o.Max[0] - o.Min[0]) / 2, x = (o.Max[0] + o.Min[0]) / 2, h = o.Max[1] - o.Min[1];
+            int n = 4; double dz = (o.Max[2] - o.Min[2]) / n;
+            for (int i = 0; i < n; i++)
+            {
+                // pływak: przekrój V u dołu, dalej prostokąt; dziób i rufa węższe
+                double zw = (i == 0 || i == n - 1) ? 0.7 : 1.0;
+                int lv = (int)Math.Ceiling(h / krokPoziomu) + 1;
+                var w = new double[lv];
+                for (int j = 0; j < lv; j++) w[j] = pol * zw * Math.Min(1, (j * krokPoziomu + 0.05) / 0.25);
+                var st = new Stacja { Z = o.Min[2] + dz * (i + 0.5), Kil = o.Min[1], Gora = o.Max[1], Pol = w, Dz = dz, Plywak = true, XPlywaka = x };
+                st.Pole = PoleNarastajaco(w);
+                stacje.Add(st);
+            }
+        }
+    }
+
+    double[] PoleNarastajaco(double[] pol)
+    {
+        var a = new double[pol.Length];
+        for (int i = 1; i < pol.Length; i++) a[i] = a[i - 1] + (pol[i - 1] + pol[i]) * krokPoziomu; // 2 × średnia półszerokość × krok
+        return a;
+    }
+
+    static double Interp(double[] t, double h, double krok, out double szer)
+    {
+        double f = h / krok; int i = (int)f;
+        if (i >= t.Length - 1) { szer = 0; return t[^1]; }
+        double u = f - i;
+        szer = 0;
+        return t[i] + (t[i + 1] - t[i]) * u;
+    }
+
+    // ---------------- ustawienia startowe ----------------
+    public void UstawNaWodzie(W3 poz, double kurs)
+    {
+        Poz = poz; Poz.Y = 1.9; V = W3.Zero; Om = W3.Zero;
+        Q = Kw.ZKatow(kurs, 3 * Jedn.Deg, 0);
+        foreach (var s in Silniki) { s.UstawObroty(700); s.Beta = Silnik.BetaMin; s.Pracuje = true; }
+        Ster.Przepustnica[0] = Ster.Przepustnica[1] = 0.05;
+        Ster.Klapy = 0; KlapyKat = 0; Ster.TrymWys = 0;
+        Napraw();
+    }
+
+    public void UstawWPowietrzu(W3 poz, double kurs, double iasKt)
+    {
+        Poz = poz;
+        Atmosfera.Stan(poz.Y, out double rho, out _, out _);
+        double tas = iasKt * Jedn.Kt / Math.Sqrt(rho / Atmosfera.Rho0);
+        // pochylenie dające 1 g przy zadanej prędkości (bez skoku obciążenia na starcie)
+        double q = 0.5 * Atmosfera.Rho0 * Math.Pow(iasKt * Jedn.Kt, 2);
+        double cl = Masa * Jedn.G / (q * Sc);
+        double alfa = Math.Clamp(cl / Ia - Alfa0 - KatZaklinowania, -0.1, 0.25);
+        Q = Kw.ZKatow(kurs, alfa, 0);
+        V = Kw.ZKatow(kurs, 0, 0).Obroc(W3.Przod) * tas;
+        Ster.TrymWys = Math.Clamp(0.22 * (140 - iasKt) / 40 + 0.22, -1, 1);
+        // bez dryfu względem wiatru
+        V = V + Wiatr.Wektor(poz.Y, Czas, poz);
+        Om = W3.Zero;
+        foreach (var s in Silniki) { s.UstawObroty(2300); s.Beta = 35; s.Mp = 34; s.Pracuje = true; }
+        Ster.Przepustnica[0] = Ster.Przepustnica[1] = 0.62;
+        Ster.Obroty[0] = Ster.Obroty[1] = (2300 - Silnik.ObrotyMin) / (Silnik.ObrotyMax - Silnik.ObrotyMin);
+        Ster.Klapy = 0; KlapyKat = 0;
+        Napraw();
+        Ugiecie[0] = Ugiecie[1] = UgiecieNorm * Masa / (WrefLb * Jedn.Lb);
+    }
+
+    public void Napraw()
+    {
+        for (int i = 0; i < 2; i++) { Ugiecie[i] = UgiecieV[i] = Pogiecie[i] = 0; Urwane[i] = false; }
+        foreach (var p in Pasy) p.Aktywny = true;
+        PrzesuniecieMasy = W3.Zero;
+        MaxUderzenieG = 0; PrzeciazenieMax = 0;
+        Inicjuj(MasaStartLb);
+    }
+
+    // ---------------- krok symulacji ----------------
+    public const int Podkroki = 2;
+
+    public void Krok(double dt)
+    {
+        double h = dt / Podkroki;
+        for (int i = 0; i < Podkroki; i++) Podkrok(h);
+        if (KomunikatCzas > 0) KomunikatCzas -= dt;
+    }
+
+    void Podkrok(double dt)
+    {
+        Czas += dt;
+        // powierzchnie sterowe z ograniczoną prędkością siłowników/linek
+        SterWys = Jedn.Ku(SterWys, (Ster.Pochylenie + Ster.TrymWys * 0.35) * MaxSterWys, 1.2 * dt);
+        Lotki = Jedn.Ku(Lotki, Ster.Przechylenie * MaxLotki, 1.4 * dt);
+        SterKier = Jedn.Ku(SterKier, (Ster.Kierunek + Ster.TrymKier * 0.3) * MaxSterKier, 1.2 * dt);
+        KlapyKat = Jedn.Ku(KlapyKat, Ster.Klapy, dt / 12.0);  // klapy: ok. 12 s pełny skok
+
+        Atmosfera.Stan(Poz.Y, out double rho, out double p, out double t);
+        var wiatrSw = Wiatr.Wektor(Math.Max(Poz.Y, 1), Czas, Poz);
+        var vPowSw = V - wiatrSw;
+        var vb = Q.OdwrocObroc(vPowSw);           // prędkość względem powietrza w układzie ciała
+        double vt = vb.Dl;
+        TasKt = vt / Jedn.Kt;
+        IasKt = Atmosfera.Ias(vt, rho) / Jedn.Kt;
+        Alfa = Math.Atan2(-vb.Y, -vb.Z);
+        Beta = vt > 1 ? Math.Asin(Math.Clamp(vb.X / vt, -1, 1)) : 0;
+        Wysokosc = Poz.Y;
+
+        var F = W3.Zero;   // ciało
+        var M = W3.Zero;   // ciało, względem środka masy
+
+        // silniki
+        double vOs = -vb.Z;
+        var vStrumienia = new double[2];
+        for (int i = 0; i < 2; i++)
+        {
+            var s = Silniki[i];
+            s.Pracuje = Ster.Zaplon[i] && MasaPaliwaKg > 0;
+            s.Choragiewka = Ster.Choragiewka[i];
+            s.Krok(dt, Ster.Przepustnica[i], Ster.Obroty[i], rho, p, t, vOs);
+            var f = new W3(0, 0, -s.CiagN);
+            F += f; M += W3.Cross(PozSmigiel[i], f);
+            M += new W3(0, 0, s.MomentSmigla);  // reakcja: oba śmigła w prawo (z tyłu), więc przechyla w lewo
+            vStrumienia[i] = Math.Max(0, s.PredkoscStrumienia(vOs) - vOs);
+            MasaPaliwaKg = Math.Max(0, MasaPaliwaKg - s.ZuzycieKgS * dt);
+        }
+
+        // wpływ wody na skrzydło (efekt przypowierzchniowy)
+        double wysNadWoda = Poz.Y - Ocean.Wysokosc(Poz.X, Poz.Z, Czas);
+        WysNadWoda = wysNadWoda;
+
+        // skrzydło
+        double sumaL = 0;
+        SilaNosnaStrony[0] = SilaNosnaStrony[1] = 0;
+        double klapy = KlapyKat;
+        foreach (var pas in Pasy)
+        {
+            if (!pas.Aktywny) continue;
+            double dAlfa = pas.Zwichrzenie + KatZaklinowania;
+            double dCl = 0, dClMax = 0, dCd = 0, cm = -0.01;
+            if (pas.Klapa && klapy > 0) { dCl = 0.85 * klapy; dClMax = 0.6 * klapy; dCd = 0.045 * klapy * klapy; cm -= 0.10 * klapy; }
+            if (pas.Lotka) dAlfa += -pas.Strona * Lotki * 0.45;
+            double vs = pas.Silnik >= 0 ? vStrumienia[pas.Silnik] * 0.9 : 0;
+            double hp = Math.Max(0.5, wysNadWoda + pas.Poz.Y);
+            double fiGe = Math.Pow(16 * hp / SpanS, 2); fiGe /= 1 + fiGe;
+            var f = SilaPasa(pas, vb, rho, vs, dAlfa, dCl, dClMax, dCd, cm, fiGe, out var mPas, aspect: 9.9, ia: Ia, clMax: ClMax);
+            F += f; M += W3.Cross(pas.Poz, f) + mPas;
+            pas.Sila = f;
+            double l = W3.Dot(f, pas.Normalna);
+            SilaNosnaStrony[pas.Strona < 0 ? 0 : 1] += l;
+            sumaL += l;
+        }
+        DbgSkrzydlo = M;
+        double qInf = 0.5 * rho * vt * vt;
+        ClSkrzydla = qInf > 1 ? sumaL / (qInf * Sc) : 0;
+
+        // usterzenie: odchylenie strumienia za skrzydłem
+        double eps = 2 * ClSkrzydla / (Math.PI * 9.9) * 1.0;
+        foreach (var pas in Usterzenie)
+        {
+            double vs = pas.Silnik >= 0 ? vStrumienia[pas.Silnik] * 0.75 : 0;
+            W3 f, mP;
+            if (pas.Nr < 200)
+                f = SilaPasa(pas, vb, rho, vs, KatUsterzenia - eps - SterWys * 0.52, 0, 0, 0, 0, 1, out mP, aspect: 3.4, ia: 3.9, clMax: 1.0);
+            else
+                f = SilaPasa(pas, vb, rho, vs, -SterKier * 0.55, 0, 0, 0, 0, 1, out mP, aspect: 2.4, ia: 3.0, clMax: 1.1);
+            F += f; M += W3.Cross(pas.Poz, f) + mP;
+            pas.Sila = f;
+        }
+
+        DbgUsterzenie = M - DbgSkrzydlo;
+        // kadłub, pływaki, gondole: opór szkodliwy + siły boczne + niestateczne momenty Munka
+        if (vt > 0.5)
+        {
+            var kier = vb / vt;
+            var fo = -kier * (qInf * PoleOporuKadluba);
+            var pozO = new W3(0, 2.4 - SrodekMasyModelu.Y, 0);
+            F += fo; M += W3.Cross(pozO, fo);
+            double sBok = Geo.Kadlub.Dlugosc * 3.2;
+            F += new W3(-qInf * sBok * 0.25 * Math.Sin(Beta), 0, 0);
+            M += new W3(qInf * Sc * Mac * 0.08 * Math.Clamp(Alfa, -0.4, 0.4), qInf * Sc * SpanS * 0.012 * Math.Clamp(Beta, -0.4, 0.4), 0);
+        }
+
+        // woda
+        HydroSily(dt, ref F, ref M);
+
+        // grawitacja (ze zmianą środka masy po utracie części)
+        var g = Q.OdwrocObroc(new W3(0, -Masa * Jedn.G, 0));
+        F += g; M += W3.Cross(PrzesuniecieMasy, g);
+
+        // przeciążenie (bez grawitacji) w osi pionowej samolotu
+        var fBezG = F - g;
+        Nz = fBezG.Y / (Masa * Jedn.G);
+        PrzeciazenieMax = Math.Max(PrzeciazenieMax, Nz);
+
+        Struktura(dt);
+
+        // całkowanie (półjawny Euler)
+        var a = Q.Obroc(F) / Masa;
+        V += a * dt;
+        Poz += V * dt;
+        Vy = V.Y;
+        var I = Inercja;
+        var Iw = new W3(I.X * Om.X, I.Y * Om.Y, I.Z * Om.Z);
+        var dOm = M - W3.Cross(Om, Iw);
+        Om += new W3(dOm.X / I.X, dOm.Y / I.Y, dOm.Z / I.Z) * dt;
+        var qo = new Kw(0, Om.X, Om.Y, Om.Z);
+        var dq = Q * qo;
+        Q = new Kw(Q.W + 0.5 * dq.W * dt, Q.X + 0.5 * dq.X * dt, Q.Y + 0.5 * dq.Y * dt, Q.Z + 0.5 * dq.Z * dt).Norm();
+        Q.Katy(out _, out double poch, out _);
+        KatTrymu = poch;
+    }
+
+    /// <summary>Siła na pasie nośnym (skrzydło lub usterzenie), układ ciała.</summary>
+    W3 SilaPasa(Pas pas, W3 vb, double rho, double vStr, double dAlfa, double dCl, double dClMax, double dCd, double cm, double fiGe,
+                out W3 moment, double aspect, double ia, double clMax)
+    {
+        moment = W3.Zero;
+        var vl = vb + W3.Cross(Om, pas.Poz);
+        vl.Z -= vStr;  // strumień śmigła: powietrze płynie szybciej do tyłu
+        double vf = -vl.Z;
+        double vn = W3.Dot(vl, pas.Normalna);
+        double v2 = vf * vf + vn * vn;
+        if (v2 < 0.25) { pas.Alfa = 0; pas.Cl = 0; return W3.Zero; }
+        double alfa = Math.Atan2(-vn, vf) + dAlfa;
+        pas.Alfa = alfa;
+        double cl = Cl(alfa, ia, clMax + dClMax, dCl);
+        double s = Jedn.Smooth(clMax / ia + 0.10, clMax / ia + 0.35, Math.Abs(alfa));
+        double cd = Cd0Profil + dCd + cl * cl / (Math.PI * 0.8 * aspect) * fiGe + s * 1.6 * Math.Pow(Math.Sin(alfa), 2);
+        pas.Cl = cl;
+        double q = 0.5 * rho * v2 * pas.S;
+        double inv = 1 / Math.Sqrt(v2);
+        double uf = -vf * inv, un = -vn * inv;           // kierunek opływu (powietrze względem pasa) w (przód, normalna)
+        var przod = W3.Przod;
+        var dirD = przod * uf + pas.Normalna * un;
+        var dirL = przod * un + pas.Normalna * (-uf);
+        var f = q * (cl * dirL + cd * dirD);
+        if (cm != 0) moment = W3.Cross(przod, pas.Normalna).Norm() * (q * pas.Cieciwa * cm);
+        return f;
+    }
+
+    static double Cl(double alfa, double ia, double clMax, double dCl)
+    {
+        double lin = ia * alfa + dCl;
+        double plaska = 1.05 * Math.Sin(2 * alfa);
+        // łagodne przejście w przeciągnięcie (instrukcja: łagodne, bez opadania skrzydła)
+        double x = Math.Abs(lin) / clMax;
+        double ogr = x < 0.7 ? lin : Math.Sign(lin) * clMax * (0.7 + 0.3 * Math.Tanh((x - 0.7) / 0.3));
+        double s = Jedn.Smooth(clMax / ia + 0.06, clMax / ia + 0.30, Math.Abs(alfa));
+        return (1 - s) * ogr + s * plaska * 0.85;
+    }
+
+    // ---------------- woda ----------------
+    void HydroSily(double dt, ref W3 F, ref W3 M)
+    {
+        double rhoW = Ocean.RhoWody;
+        var gora = Q.Obroc(W3.Gora);
+        double cosNach = Math.Max(0.2, gora.Y);
+        double wypor = 0, hydro = 0, zanMax = 0, zanKad = 0;
+        double sumZ = 0, sumW = 0;
+        NaWodzie = false;
+        var cm = SrodekMasyModelu;
+        foreach (var st in stacje)
+        {
+            double x = st.Plywak ? st.XPlywaka : 0;
+            if (st.Plywak && ((x < 0 && Urwane[0] && Math.Abs(x) > XZlomu) || (x > 0 && Urwane[1] && Math.Abs(x) > XZlomu))) continue;
+            var rb = new W3(x, st.Kil, st.Z) - cm;
+            var pw = Poz + Q.Obroc(rb);
+            double eta = Ocean.Wysokosc(pw.X, pw.Z, Czas);
+            double d = (eta - pw.Y) * cosNach;   // zanurzenie mierzone wzdłuż osi pionowej kadłuba
+            if (d <= 0) continue;
+            double hMax = st.Gora - st.Kil;
+            double dd = Math.Min(d, hMax);
+            NaWodzie = true;
+            zanMax = Math.Max(zanMax, d);
+            if (!st.Plywak) zanKad = Math.Max(zanKad, d);
+            double pole = Interp(st.Pole, dd, krokPoziomu, out _);
+            int ip = Math.Min((int)(dd / krokPoziomu), st.Pol.Length - 1);
+            double c = st.Pol[ip];                                // półszerokość zwilżona
+            // wypór (świat, w górę), przyłożony w połowie zanurzenia
+            double fb = rhoW * Jedn.G * pole * st.Dz;
+            var rbC = rb + new W3(0, dd * 0.5, 0);
+            var fbB = Q.OdwrocObroc(new W3(0, fb, 0));
+            F += fbB; M += W3.Cross(rbC, fbB);
+            wypor += fb;
+            sumZ += st.Z * fb; sumW += fb;
+
+            // hydrodynamika: prędkość punktu dna względem wody
+            var vp = Q.OdwrocObroc(V) + W3.Cross(Om, rb);
+            double u = -vp.Z;                                   // do przodu
+            // normalna dna (na zewnątrz, w wodę) z nachyleniem stępki: dziób "nabiega" na wodę jak ślizg
+            double kp = st.Nachylenie;
+            double nl = Math.Sqrt(1 + kp * kp);
+            double vn = (-vp.Y + kp * vp.Z) / nl;               // prędkość wnikania dna w wodę
+            double fn = 0;
+            if (vn > 0)
+            {
+                // ślizg (strumień wody pod kadłubem) + uderzenie (opór poprzeczny), dno V: cos(kilowatości) ~ 0,85
+                fn = rhoW * 2 * c * st.Dz * (0.30 * Math.Abs(u) * vn + 0.5 * 1.2 * vn * vn) * 0.85;
+            }
+            fn += rhoW * 2 * c * st.Dz * 0.8 * Math.Sqrt(Jedn.G * Math.Max(c, 0.1)) * vn * (vn < 0 ? 0.3 : 1.0) * 0.5; // tłumienie falowe
+            fn = Math.Max(fn, -0.3 * fb);
+            var fnB = new W3(0, 1, -kp) * (fn / nl);
+            hydro += fn;
+            // tarcie i rozbryzg (opór wzdłużny)
+            double zw = 2 * Math.Sqrt(c * c + dd * dd) * st.Dz;
+            double ff = 0.5 * rhoW * u * Math.Abs(u) * (0.0032 + 0.0018) * zw;
+            // opór boczny (kadłub jak płetwa, chroni przed ślizgiem w bok, daje stateczność kierunkową na wodzie)
+            double fs = -0.5 * rhoW * 1.0 * vp.X * Math.Abs(vp.X) * dd * st.Dz - rhoW * dd * st.Dz * 1.5 * vp.X;
+            var fH = fnB + new W3(fs, 0, ff);
+            F += fH; M += W3.Cross(rb, fH);
+        }
+
+        // garb oporu (opór falowy wypornościowy, maksimum przy liczbie Froude'a szerokości ok. 2,2)
+        if (wypor > 0)
+        {
+            var vbw = Q.OdwrocObroc(V);
+            double u = -vbw.Z;
+            double cv = Math.Abs(u) / Math.Sqrt(Jedn.G * Geo.Kadlub.SzerokoscMax);
+            double k = 0.17 * Math.Exp(-Math.Pow((cv - 2.3) / 1.1, 2)) + 0.02 * Math.Min(cv, 1.0);
+            double fw = -Math.Sign(u) * k * wypor;
+            var pozW = new W3(0, 0.3 - cm.Y, sumZ / sumW - cm.Z);
+            var fwB = new W3(0, 0, -fw);
+            F += fwB; M += W3.Cross(pozW, fwB);
+        }
+
+        // kontakt końcówek skrzydeł i ogona z wodą: duży opór (zahaczenie)
+        foreach (var r in punktyKontaktu)
+        {
+            var pw = Poz + Q.Obroc(r);
+            double d = Ocean.Wysokosc(pw.X, pw.Z, Czas) - pw.Y;
+            if (d <= 0) continue;
+            var vp = Q.OdwrocObroc(V) + W3.Cross(Om, r);
+            var fk = -vp * (rhoW * 0.8 * Math.Min(d, 1.0) * vp.Dl) + Q.OdwrocObroc(new W3(0, rhoW * Jedn.G * Math.Min(d, 1) * 1.5, 0));
+            F += fk; M += W3.Cross(r, fk);
+        }
+
+        Zanurzenie = zanMax; ZanurzenieKadluba = zanKad; SilaWyporu = wypor; SilaHydro = hydro;
+        if (NaWodzie) MaxUderzenieG = Math.Max(MaxUderzenieG, hydro / (Masa * Jedn.G));
+    }
+
+    // ---------------- obciążenia skrzydeł ----------------
+    void Struktura(double dt)
+    {
+        double ref1 = 0.5 * WrefLb * Jedn.Lb * Jedn.G;
+        double omega = 2 * Math.PI * 2.5, zeta = 0.06;
+        for (int i = 0; i < 2; i++)
+        {
+            if (Urwane[i]) { Ugiecie[i] = 0; UgiecieV[i] = 0; continue; }
+            double stat = UgiecieNorm * SilaNosnaStrony[i] / ref1;
+            double acc = omega * omega * (stat - Ugiecie[i]) - 2 * zeta * omega * UgiecieV[i];
+            UgiecieV[i] += acc * dt;
+            Ugiecie[i] += UgiecieV[i] * dt;
+            double u = Ugiecie[i];
+            double lim = u >= 0 ? UgiecieLimit : -UgiecieLimit * 0.5;   // −1,5 g wobec +3,0 g
+            double r = u / lim;
+            if (r > 1.0)
+            {
+                double nowe = (Math.Abs(u) - Math.Abs(lim)) * 0.3;
+                if (nowe > Math.Abs(Pogiecie[i])) { Pogiecie[i] = Math.Sign(u) * nowe; Zglos($"Przeciążenie! Skrzydło {(i == 0 ? "lewe" : "prawe")} pogięte"); }
+            }
+            if (r > UgiecieZlom / UgiecieLimit) Urwij(i);
+        }
+        if (IasKt > VneKt * 1.25 && !Urwane[0] && !Urwane[1]) Urwij(Czas % 2 < 1 ? 0 : 1);   // flatter przy dużym przekroczeniu Vne
+    }
+
+    public void Urwij(int strona)
+    {
+        if (Urwane[strona]) return;
+        Urwane[strona] = true;
+        int zn = strona == 0 ? -1 : 1;
+        double masaCz = 1500;  // zewnętrzna część skrzydła z pływakiem i lotką (szacunek)
+        foreach (var p in Pasy)
+            if (p.Strona == zn && Math.Abs(p.Poz.X) > XZlomu) p.Aktywny = false;
+        double m0 = Masa;
+        Masa -= masaCz;
+        // środek masy przesuwa się na stronę zdrowego skrzydła
+        PrzesuniecieMasy = PrzesuniecieMasy + new W3(-zn * masaCz * 13.5 / Masa, 0, 0);
+        Inercja = new W3(Inercja.X - masaCz * 1, Inercja.Y - masaCz * 13.5 * 13.5, Inercja.Z - masaCz * 13.5 * 13.5);
+        _ = m0;
+        Zglos($"Skrzydło {(strona == 0 ? "lewe" : "prawe")} urwane!");
+        SkrzydloUrwane?.Invoke(strona);
+    }
+
+    void Zglos(string s) { Komunikat = s; KomunikatCzas = 5; }
+
+    public double KursDeg { get { Q.Katy(out double k, out _, out _); return k / Jedn.Deg; } }
+}

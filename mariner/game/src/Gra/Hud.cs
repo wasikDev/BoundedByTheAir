@@ -1,0 +1,154 @@
+// HUD lotu testowego (telemetria tekstowa, odświeżana 10×/s — tanio), pomoc pod F1 i menu startowe.
+using System;
+using System.Text;
+using Godot;
+using Mariner.Sim;
+
+namespace Mariner.Gra;
+
+public partial class Hud : CanvasLayer
+{
+    Label tel = null!, kom = null!, pomoc = null!, podpowiedz = null!, siecInfo = null!;
+    PanelContainer menu = null!;
+    LineEdit nazwa = null!, adres = null!;
+    Label status = null!;
+    Button przyciskWznow = null!;
+    double odswiez;
+    public bool MenuWidoczne => menu.Visible;
+    public event Action<int, string>? Start;
+
+    public override void _Ready()
+    {
+        var font = new SystemFont { FontNames = new[] { "Consolas", "DejaVu Sans Mono", "Liberation Mono", "monospace" } };
+        Label L(Vector2 poz, int rozm, HorizontalAlignment wyr = HorizontalAlignment.Left)
+        {
+            var l = new Label { Position = poz, HorizontalAlignment = wyr };
+            l.AddThemeFontOverride("font", font);
+            l.AddThemeFontSizeOverride("font_size", rozm);
+            l.AddThemeColorOverride("font_color", new Color(0.92f, 1f, 0.88f));
+            l.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.85f));
+            l.AddThemeConstantOverride("shadow_offset_x", 1); l.AddThemeConstantOverride("shadow_offset_y", 1);
+            AddChild(l);
+            return l;
+        }
+        tel = L(new Vector2(16, 12), 15);
+        siecInfo = L(new Vector2(16, 0), 14);
+        kom = L(new Vector2(0, 120), 26, HorizontalAlignment.Center);
+        kom.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
+        kom.AddThemeColorOverride("font_color", new Color(1f, 0.55f, 0.35f));
+        podpowiedz = L(new Vector2(0, -80), 20, HorizontalAlignment.Center);
+        podpowiedz.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
+        pomoc = L(new Vector2(-560, 12), 14);
+        pomoc.SetAnchorsPreset(Control.LayoutPreset.TopRight);
+        pomoc.Text = TekstPomocy;
+        pomoc.Visible = false;
+        siecInfo.SetAnchorsPreset(Control.LayoutPreset.BottomLeft);
+        siecInfo.Position = new Vector2(16, -120);
+
+        // menu
+        menu = new PanelContainer();
+        menu.SetAnchorsPreset(Control.LayoutPreset.Center);
+        menu.CustomMinimumSize = new Vector2(460, 0);
+        menu.Position = new Vector2(-230, -200);
+        var v = new VBoxContainer();
+        v.AddThemeConstantOverride("separation", 10);
+        menu.AddChild(v);
+        var tyt = new Label { Text = "PBM-3D Mariner — lot testowy\nPacyfik, Wyspy Marshalla, styczeń 1944", HorizontalAlignment = HorizontalAlignment.Center };
+        tyt.AddThemeFontSizeOverride("font_size", 20);
+        v.AddChild(tyt);
+        nazwa = new LineEdit { Text = "Pilot", PlaceholderText = "Twoje imię" };
+        v.AddChild(new Label { Text = "Imię gracza:" }); v.AddChild(nazwa);
+        var bSolo = new Button { Text = "Lot solo" };
+        var bHost = new Button { Text = $"Hostuj grę (port UDP {Siec.Port})" };
+        adres = new LineEdit { Text = "127.0.0.1", PlaceholderText = "Adres IP hosta" };
+        var bDol = new Button { Text = "Dołącz do hosta" };
+        przyciskWznow = new Button { Text = "Wróć do lotu", Visible = false };
+        var bWyj = new Button { Text = "Wyjście" };
+        status = new Label { Text = "", AutowrapMode = TextServer.AutowrapMode.WordSmart };
+        v.AddChild(przyciskWznow); v.AddChild(bSolo); v.AddChild(bHost); v.AddChild(new Label { Text = "Adres hosta:" }); v.AddChild(adres); v.AddChild(bDol); v.AddChild(bWyj); v.AddChild(status);
+        var siec = () => GetNode<Siec>("../Siec");
+        bSolo.Pressed += () => { siec().NazwaLokalna = nazwa.Text; Start?.Invoke(0, ""); };
+        bHost.Pressed += () => { siec().NazwaLokalna = nazwa.Text; Start?.Invoke(1, ""); };
+        bDol.Pressed += () => { siec().NazwaLokalna = nazwa.Text; Start?.Invoke(2, adres.Text.Trim()); };
+        przyciskWznow.Pressed += () => { menu.Visible = false; Input.MouseMode = Input.MouseModeEnum.Captured; };
+        bWyj.Pressed += () => GetTree().Quit();
+        AddChild(menu);
+    }
+
+    public void PokazMenu(bool widoczne, string st, bool wGrze = false)
+    {
+        menu.Visible = widoczne;
+        status.Text = st;
+        przyciskWznow.Visible = wGrze;
+        foreach (var c in menu.GetChild(0).GetChildren())
+            if (c is Button b && b != przyciskWznow && b.Text != "Wyjście") b.Disabled = wGrze;
+    }
+
+    public void PrzelaczPomoc() => pomoc.Visible = !pomoc.Visible;
+
+    public void Pokaz(float[]? t, Siec siec, int fotel, InfoGracza ja, bool zewn, string komunikat, int bliskiFotel = -1)
+    {
+        kom.Text = komunikat;
+        podpowiedz.Text = bliskiFotel >= 0 ? $"F — usiądź (fotel: {Gra.NazwyFoteli[bliskiFotel]})"
+            : fotel >= 0 ? "" : "Chodzisz po kadłubie (WASD). Podejdź do fotela pilota z przodu i naciśnij F.  C — kamera zewnętrzna";
+        odswiez -= GetProcessDeltaTime();
+        if (odswiez > 0) return;
+        odswiez = 0.1;
+        var sb = new StringBuilder();
+        foreach (var g in siec.Gracze.Values)
+            sb.Append($"{g.Nazwa}{(g.Id == siec.MojeId ? " (ty)" : "")}{(g.Fotel >= 0 ? " — " + Gra.NazwyFoteli[g.Fotel] : "")}\n");
+        siecInfo.Text = $"{siec.Status} · graczy: {siec.Gracze.Count}\n{sb}";
+        if (t == null || t.Length < Tel.Ile) { tel.Text = ""; return; }
+        string Wl(float x) => x > 0.5f ? "wł." : "WYŁ";
+        string sil = Wejscie.WybranySilnik == 2 ? "oba" : (Wejscie.WybranySilnik == 0 ? "lewy" : "prawy");
+        tel.Text =
+            $"IAS {t[Tel.Ias],5:F0} kt   TAS {t[Tel.Tas],4:F0} kt   wys. {t[Tel.Wys] / Jedn.Ft,6:F0} ft   Vy {t[Tel.Vy] / Jedn.Ft * 60,6:F0} ft/min\n" +
+            $"kurs {t[Tel.Kurs] / Jedn.Deg,4:F0}°   pochylenie {t[Tel.Poch] / Jedn.Deg,5:F1}°   przechylenie {t[Tel.Prze] / Jedn.Deg,6:F1}°\n" +
+            $"przeciążenie {t[Tel.Nz],5:F2} g (maks. {t[Tel.MaxG]:F2})   α {t[Tel.Alfa] / Jedn.Deg,5:F1}°   ślizg {t[Tel.Beta] / Jedn.Deg,5:F1}°\n" +
+            $"\nSILNIKI (przepustnica: {sil})        lewy      prawy\n" +
+            $"  przepustnica              {t[Tel.Przep0] * 100,5:F0}%    {t[Tel.Przep1] * 100,5:F0}%\n" +
+            $"  ciśn. ładowania [inHg]    {t[Tel.Mp0],6:F1}    {t[Tel.Mp1],6:F1}\n" +
+            $"  obroty [obr/min]          {t[Tel.Obr0],6:F0}    {t[Tel.Obr1],6:F0}\n" +
+            $"  regulator [obr/min]       {1200 + 1600 * t[Tel.Dzw0],6:F0}    {1200 + 1600 * t[Tel.Dzw1],6:F0}\n" +
+            $"  moc [KM]                  {t[Tel.Moc0],6:F0}    {t[Tel.Moc1],6:F0}\n" +
+            $"  ciąg [kN]                 {t[Tel.Ciag0] / 1000,6:F1}    {t[Tel.Ciag1] / 1000,6:F1}\n" +
+            $"  kąt łopat [°]             {t[Tel.Kat0],6:F1}    {t[Tel.Kat1],6:F1}\n" +
+            $"  zapłon / chorągiewka      {Wl(t[Tel.Zap0])}/{(t[Tel.Chor0] > 0.5f ? "TAK" : "nie")}   {Wl(t[Tel.Zap1])}/{(t[Tel.Chor1] > 0.5f ? "TAK" : "nie")}\n" +
+            $"\nklapy {t[Tel.KlapyKat] * 40,4:F0}° (nastawa {t[Tel.KlapyNast] * 40:F0}°)   trymer wys. {t[Tel.TrymW] * 100,4:F0}%   kier. {t[Tel.TrymK] * 100,4:F0}%\n" +
+            $"masa {t[Tel.Masa],6:F0} lb   paliwo {t[Tel.Paliwo],6:F0} lb\n" +
+            $"ugięcie końcówek L/P {t[Tel.UgL],5:F2} / {t[Tel.UgR],5:F2} m (limit 1,20; złom 1,80){(t[Tel.PogL] + t[Tel.PogR] != 0 ? "  POGIĘTE" : "")}\n" +
+            (t[Tel.NaWodzie] > 0.5f ? $"NA WODZIE: zanurzenie {t[Tel.Zanurz]:F2} m   trym {t[Tel.Poch] / Jedn.Deg:F1}°   maks. uderzenie {t[Tel.Uderz]:F2} g\n" : $"nad wodą {t[Tel.NadWoda],6:F1} m\n") +
+            $"stan morza ×{t[Tel.Morze]:F1}   wiatr 070° 12 kt{(t[Tel.Pauza] > 0.5f ? "   PAUZA" : "")}\n" +
+            (fotel >= 0 ? $"\nsiedzisz: {Gra.NazwyFoteli[fotel]} (F — wstań)" : "\nstoisz") + (zewn ? "   [kamera zewnętrzna]" : "") + "   F1 — pomoc";
+    }
+
+    const string TekstPomocy =
+@"STEROWANIE (w fotelu pilota)
+ W / S          drążek od siebie / do siebie
+ A / D          lotki (przechylenie)
+ Q / E          pedały (ster kierunku)
+ Shift / Ctrl   przepustnice + / −
+ 1 / 2 / 3      przepustnica: lewy / prawy / oba
+ Y / H          obroty śmigieł (regulator) + / −
+ ] / [          klapy w dół / w górę (co 10°)
+ T / G          trymer wysokości: nos w górę / w dół
+ Z / X          trymer kierunku
+ K              chorągiewka wybranego śmigła
+ I              zapłon wybranego silnika
+ joystick: drążek = lotki i ster wys., prawa gałka X = pedały
+
+GRACZ
+ F              usiądź / wstań (fotel pilota, drugiego pilota)
+ WASD + mysz    chodzenie po kadłubie (stojąc)
+ C              kamera zewnętrzna (mysz obraca, kółko przybliża)
+ Esc            menu
+
+LOT TESTOWY (pilot lub host)
+ F2  na wodę     F3  w powietrze (3000 ft, 140 kt)
+ F4  masa 44/50/56 tys. lb    F5  stan morza    P  pauza
+
+START Z WODY wg instrukcji: klapy 20°, trymer lekko na nos w górę,
+pełna moc (52,5 inHg, 2800 obr/min), przez ""garb"" pozwól łodzi
+wybrać trym, na redanie lekko ściągnij, oderwanie ok. 70–80 kt.
+Klapy ≤ 108 kt, Vne 210 kt, przechylenie do 60° tylko ≤ 48 000 lb.";
+}

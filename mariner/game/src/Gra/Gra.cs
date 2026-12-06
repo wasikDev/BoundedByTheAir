@@ -1,0 +1,457 @@
+// Główny węzeł naszej gry (lot testowy): łączy symulację, świat, wygląd samolotu, graczy, sieć i HUD.
+// Host liczy fizykę 120 Hz; klienci rysują interpolowane migawki. Gracz chodzi po kadłubie,
+// siada w fotelu pilota klawiszem F (dopiero wtedy WASD/joystick sterują samolotem).
+using System;
+using System.Collections.Generic;
+using Godot;
+using Mariner.Sim;
+
+namespace Mariner.Gra;
+
+public partial class Gra : Node3D
+{
+    Samolot sim = null!;
+    Geometria geo = null!;
+    Swiat swiat = null!;
+    SamolotWizual wiz = null!;
+    Siec siec = null!;
+    Hud hud = null!;
+    Camera3D kamera = null!;
+    Node3D wnetrze = null!;    // węzeł w układzie modelu (do awatarów)
+    readonly Dictionary<long, Node3D> awatary = new();
+    readonly List<Kawalek> kawalki = new();
+
+    bool gra;             // rozgrywka trwa (po menu)
+    bool pauza;
+    bool kameraZewn;
+    float orbitaYaw = 2.6f, orbitaPitch = -0.12f, orbitaOdl = 45f;
+    W3 poczatek;          // pływający początek układu świata
+    W3 prevPoz; Kw prevQ = Kw.I;
+    int licznik;
+    double[] masy = { 44000, 50000, 56000 };
+    int indMasy = 1;
+    double[] morza = { 0.4, 1.0, 1.8 };
+    int indMorza = 1;
+    readonly Sterowanie mojeStery = new();
+    string zrzut = ""; double czekaj = 3; bool startFotel; double czasGry;
+    bool mojeSteryZainicjowane;
+
+    // gracz lokalny (układ modelu: X w prawo, Y od stępki, Z od nosa do tyłu)
+    readonly InfoGracza ja = new() { Poz = new Vector3(0, 2.3f, 4.6f), Yaw = 0 };
+    public static readonly Vector3[] Fotele = { new(-0.45f, 3.55f, 3.35f), new(0.45f, 3.55f, 3.35f) };
+    public static readonly string[] NazwyFoteli = { "pilot", "drugi pilot" };
+    const float Podloga = 2.3f, Oczy = 1.62f;
+
+    public override void _Ready()
+    {
+        Wejscie.Zarejestruj();
+        geo = Geometria.Wczytaj(FileAccess.GetFileAsString("res://assets/samolot/PBM3D_geometria.json"));
+        sim = new Samolot(geo, masy[indMasy]);
+        sim.SkrzydloUrwane += s => siec.WyslijZdarzenie(Siec.ZdUrwanie, s);
+
+        swiat = new Swiat { Name = "Swiat" };
+        AddChild(swiat);
+        wiz = new SamolotWizual { Name = "Samolot" };
+        AddChild(wiz);
+        wiz.Zbuduj(sim.SrodekMasyModelu);
+        wnetrze = new Node3D { Name = "Wnetrze", Position = wiz.PrzesuniecieModelu };
+        wiz.AddChild(wnetrze);
+
+        kamera = new Camera3D { Near = 0.05f, Far = 90000f, Fov = 70f, Current = true };
+        AddChild(kamera);
+
+        siec = new Siec { Name = "Siec" };
+        AddChild(siec);
+        siec.ZdarzenieOdebrane += NaZdarzenie;
+        siec.PolecenieOdebrane += NaPolecenie;
+
+        hud = new Hud { Name = "Hud" };
+        AddChild(hud);
+        hud.Start += Rozpocznij;
+
+        sim.UstawNaWodzie(new W3(0, 0, 0), 70 * Jedn.Deg);   // dziobem pod wiatr pasatowy
+        prevPoz = sim.Poz; prevQ = sim.Q;
+
+        // uruchomienie z wiersza poleceń: --solo, --host, --polacz=ADRES, --nazwa=IMIE
+        foreach (var a in OS.GetCmdlineUserArgs())
+        {
+            if (a.StartsWith("--nazwa=")) siec.NazwaLokalna = a[8..];
+        }
+        foreach (var a in OS.GetCmdlineUserArgs())
+        {
+            // tryb zrzutów (do sprawdzania wyglądu bez okna): --zrzut=plik.png --czekaj=s --kamera=zewn --start=powietrze --orbita=yaw,pitch,odl
+            if (a.StartsWith("--zrzut=")) zrzut = a[8..];
+            else if (a.StartsWith("--czekaj=")) czekaj = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
+            else if (a == "--kamera=zewn") kameraZewn = true;
+            else if (a.StartsWith("--orbita="))
+            {
+                var p = a[9..].Split(',');
+                orbitaYaw = float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture);
+                orbitaPitch = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture);
+                orbitaOdl = float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture);
+            }
+            else if (a.StartsWith("--patrz=")) { var p = a[8..].Split(','); ja.Yaw = float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture); ja.Pitch = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture); }
+            else if (a == "--fotel") startFotel = true;
+            else if (a == "--start=powietrze") { sim.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; }
+        }
+        foreach (var a in OS.GetCmdlineUserArgs())
+        {
+            if (a == "--solo") Rozpocznij(0, "");
+            else if (a == "--host") Rozpocznij(1, "");
+            else if (a.StartsWith("--polacz=")) Rozpocznij(2, a[9..]);
+        }
+    }
+
+    void Rozpocznij(int tryb, string adres)
+    {
+        Error e = Error.Ok;
+        if (tryb == 0) siec.Solo();
+        else if (tryb == 1) e = siec.Hostuj();
+        else e = siec.Polacz(adres);
+        if (e != Error.Ok) { hud.PokazMenu(true, siec.Status); return; }
+        gra = true;
+        hud.PokazMenu(false, siec.Status);
+        Input.MouseMode = Input.MouseModeEnum.Captured;
+    }
+
+    // ---------------- fizyka (host) ----------------
+    public override void _PhysicsProcess(double delta)
+    {
+        if (!gra) return;
+        licznik++;
+        bool siedze = MojFotel() >= 0;
+        if (siedze)
+        {
+            if (!mojeSteryZainicjowane) { mojeStery.Kopiuj(siec.JestHostem ? sim.Ster : SteryZTelemetrii()); mojeSteryZainicjowane = true; }
+            Wejscie.CzytajStery(mojeStery, delta);
+            if (siec.JestHostem || licznik % 2 == 0) siec.WyslijStery(MojFotel(), mojeStery);
+        }
+        else mojeSteryZainicjowane = false;
+
+        if (siec.JestHostem && siec.Gracze.TryGetValue(siec.MojeId, out var mojeInfo)) { mojeInfo.Poz = ja.Poz; mojeInfo.Yaw = ja.Yaw; mojeInfo.Pitch = ja.Pitch; }
+        if (siec.JestHostem)
+        {
+            siec.ZlozStery(sim.Ster);
+            prevPoz = sim.Poz; prevQ = sim.Q;
+            if (!pauza) sim.Krok(delta);
+            if (licznik % 4 == 0) siec.WyslijMigawke(sim, Telemetria());
+            if (licznik % 6 == 0) siec.WyslijPozy();
+        }
+        if (licznik % 6 == 0) siec.WyslijPoze(ja);
+    }
+
+    int MojFotel() => siec.Gracze.TryGetValue(siec.MojeId, out var g) ? g.Fotel : -1;
+
+    Sterowanie SteryZTelemetrii()
+    {
+        var s = new Sterowanie();
+        if (siec.Bufor.Count == 0) return s;
+        var t = siec.Bufor[^1].Tel;
+        if (t.Length < Tel.Ile) return s;
+        s.Przepustnica[0] = t[Tel.Przep0]; s.Przepustnica[1] = t[Tel.Przep1];
+        s.Obroty[0] = t[Tel.Dzw0]; s.Obroty[1] = t[Tel.Dzw1];
+        s.Klapy = t[Tel.KlapyNast]; s.TrymWys = t[Tel.TrymW]; s.TrymKier = t[Tel.TrymK];
+        s.Choragiewka[0] = t[Tel.Chor0] > 0.5f; s.Choragiewka[1] = t[Tel.Chor1] > 0.5f;
+        s.Zaplon[0] = t[Tel.Zap0] > 0.5f; s.Zaplon[1] = t[Tel.Zap1] > 0.5f;
+        return s;
+    }
+
+    float[] Telemetria()
+    {
+        var t = new float[Tel.Ile];
+        var s = sim;
+        s.Q.Katy(out double kurs, out double poch, out double prze);
+        t[Tel.Ias] = (float)s.IasKt; t[Tel.Wys] = (float)s.Poz.Y; t[Tel.Vy] = (float)s.Vy; t[Tel.Kurs] = (float)kurs;
+        t[Tel.Poch] = (float)poch; t[Tel.Prze] = (float)prze; t[Tel.Nz] = (float)s.Nz; t[Tel.Alfa] = (float)s.Alfa; t[Tel.Beta] = (float)s.Beta;
+        for (int i = 0; i < 2; i++)
+        {
+            var e = s.Silniki[i];
+            t[Tel.Mp0 + i] = (float)e.Mp; t[Tel.Obr0 + i] = (float)e.ObrotySilnika; t[Tel.Moc0 + i] = (float)(e.MocW / Jedn.Hp);
+            t[Tel.Ciag0 + i] = (float)e.CiagN; t[Tel.Kat0 + i] = (float)e.Beta;
+        }
+        t[Tel.Przep0] = (float)s.Ster.Przepustnica[0]; t[Tel.Przep1] = (float)s.Ster.Przepustnica[1];
+        t[Tel.Dzw0] = (float)s.Ster.Obroty[0]; t[Tel.Dzw1] = (float)s.Ster.Obroty[1];
+        t[Tel.KlapyNast] = (float)s.Ster.Klapy; t[Tel.KlapyKat] = (float)s.KlapyKat;
+        t[Tel.TrymW] = (float)s.Ster.TrymWys; t[Tel.TrymK] = (float)s.Ster.TrymKier;
+        t[Tel.Chor0] = s.Ster.Choragiewka[0] ? 1 : 0; t[Tel.Chor1] = s.Ster.Choragiewka[1] ? 1 : 0;
+        t[Tel.Zap0] = s.Ster.Zaplon[0] ? 1 : 0; t[Tel.Zap1] = s.Ster.Zaplon[1] ? 1 : 0;
+        t[Tel.Masa] = (float)(s.Masa / Jedn.Lb); t[Tel.Paliwo] = (float)(s.MasaPaliwaKg / Jedn.Lb);
+        t[Tel.UgL] = (float)(s.Ugiecie[0] + s.Pogiecie[0]); t[Tel.UgR] = (float)(s.Ugiecie[1] + s.Pogiecie[1]);
+        t[Tel.PogL] = (float)s.Pogiecie[0]; t[Tel.PogR] = (float)s.Pogiecie[1];
+        t[Tel.NaWodzie] = s.NaWodzie ? 1 : 0; t[Tel.Zanurz] = (float)s.ZanurzenieKadluba; t[Tel.NadWoda] = (float)s.WysNadWoda;
+        t[Tel.MaxG] = (float)s.PrzeciazenieMax; t[Tel.Uderz] = (float)s.MaxUderzenieG;
+        t[Tel.Morze] = (float)Ocean.Stan; t[Tel.Pauza] = pauza ? 1 : 0;
+        t[Tel.Tas] = (float)s.TasKt; t[Tel.SterW] = (float)s.SterWys; t[Tel.SterK] = (float)s.SterKier; t[Tel.Lotki] = (float)s.Lotki;
+        t[Tel.KomCzas] = (float)s.KomunikatCzas;
+        return t;
+    }
+
+    // ---------------- obraz ----------------
+    public override void _Process(double delta)
+    {
+        if (Input.IsActionJustPressed("menu"))
+        {
+            bool m = !hud.MenuWidoczne;
+            hud.PokazMenu(m, siec.Status, gra);
+            Input.MouseMode = m || !gra ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
+        }
+        if (Input.IsActionJustPressed("pomoc")) hud.PrzelaczPomoc();
+        if (gra)
+        {
+            czasGry += delta;
+            if (startFotel && czasGry > 0.2 && siec.Gracze.ContainsKey(siec.MojeId)) { siec.ProsbaOFotel(0); startFotel = false; }
+            if (zrzut != "" && czasGry > czekaj)
+            {
+                GetViewport().GetTexture().GetImage().SavePng(zrzut);
+                GD.Print($"ZRZUT {zrzut} fps={Engine.GetFramesPerSecond()} graczy={siec.Gracze.Count} fotel={MojFotel()} migawek={siec.Bufor.Count} status={siec.Status}");
+                GetTree().Quit();
+                zrzut = "";
+            }
+        }
+        if (!gra) { swiat.Aktualizuj(kamera.Position, poczatek, Time.GetTicksMsec() / 1000.0); return; }
+
+        // stan samolotu do narysowania
+        W3 poz; Kw q; StanWizualny sw; float[] tel; double czas; string kom = "";
+        if (siec.JestHostem)
+        {
+            double f = Engine.GetPhysicsInterpolationFraction();
+            poz = prevPoz + (sim.Poz - prevPoz) * f;
+            var qq = SamolotWizual.Kwat(prevQ).Slerp(SamolotWizual.Kwat(sim.Q), (float)f);
+            q = new Kw(qq.W, qq.X, qq.Y, qq.Z);
+            sw = StanWizualny.Z(sim); tel = Telemetria(); czas = sim.Czas;
+            if (sim.KomunikatCzas > 0) kom = sim.Komunikat;
+        }
+        else
+        {
+            if (!siec.Interpoluj(out var m)) { hud.Pokaz(null, siec, MojFotel(), ja, kameraZewn, "Czekam na stan od hosta…"); return; }
+            poz = m.Poz; q = m.Q; sw = m.Wiz; tel = m.Tel; czas = m.Czas;
+            Ocean.UstawStan(tel.Length > Tel.Morze ? tel[Tel.Morze] : 1.0);
+            if (tel.Length > Tel.KomCzas && tel[Tel.KomCzas] > 0) kom = sw.UrwaneL || sw.UrwaneR ? "Skrzydło urwane!" : "Przeciążenie! Skrzydło pogięte";
+        }
+
+        RuchGracza(delta);
+        Polecenia();
+
+        // kamera w świecie (podwójna precyzja), potem pływający początek
+        var qG = SamolotWizual.Kwat(q);
+        W3 kamSw; Basis kamBaza;
+        var oczyModel = OczyModel();
+        if (!kameraZewn)
+        {
+            var wzgl = new W3(oczyModel.X, oczyModel.Y, oczyModel.Z) - sim.SrodekMasyModelu;
+            kamSw = poz + q.Obroc(wzgl);
+            var lok = new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch);
+            kamBaza = new Basis(qG) * lok;
+        }
+        else
+        {
+            var kier = new Vector3(Mathf.Sin(orbitaYaw) * Mathf.Cos(orbitaPitch), -Mathf.Sin(orbitaPitch), Mathf.Cos(orbitaYaw) * Mathf.Cos(orbitaPitch));
+            kamSw = poz + new W3(kier.X, kier.Y, kier.Z) * orbitaOdl;
+            double eta = Ocean.Wysokosc(kamSw.X, kamSw.Z, czas);
+            if (kamSw.Y < eta + 1.0) kamSw.Y = eta + 1.0;
+            var cel = new Vector3((float)(poz.X - kamSw.X), (float)(poz.Y - kamSw.Y), (float)(poz.Z - kamSw.Z));
+            kamBaza = Basis.LookingAt(cel.Normalized(), Vector3.Up);
+        }
+        var d = kamSw - poczatek;
+        if (Math.Abs(d.X) > 1500 || Math.Abs(d.Z) > 1500 || Math.Abs(d.Y) > 1500)
+            poczatek = new W3(Math.Round(kamSw.X), 0, Math.Round(kamSw.Z));
+
+        wiz.Position = SamolotWizual.Wek(poz - poczatek);
+        wiz.Quaternion = qG;
+        wiz.Pokaz(sw, delta);
+        kamera.GlobalTransform = new Transform3D(kamBaza, SamolotWizual.Wek(kamSw - poczatek));
+
+        AktualizujAwatary();
+        AktualizujKawalki(delta, czas);
+        swiat.Aktualizuj(kamera.Position, poczatek, czas);
+        hud.Pokaz(tel, siec, MojFotel(), ja, kameraZewn, kom, BliskiFotel());
+    }
+
+    Vector3 OczyModel()
+    {
+        int f = MojFotel();
+        return f >= 0 ? Fotele[f] : ja.Poz + new Vector3(0, Oczy, 0);
+    }
+
+    int BliskiFotel()
+    {
+        if (MojFotel() >= 0) return -1;
+        for (int i = 0; i < Fotele.Length; i++)
+        {
+            var dd = Fotele[i] - (ja.Poz + new Vector3(0, Oczy, 0));
+            if (new Vector2(dd.X, dd.Z).Length() < 0.9f) return i;
+        }
+        return -1;
+    }
+
+    void RuchGracza(double dt)
+    {
+        int fotel = MojFotel();
+        if (Input.IsActionJustPressed("kamera")) kameraZewn = !kameraZewn;
+        if (Input.IsActionJustPressed("usiadz"))
+        {
+            if (fotel >= 0)
+            {
+                ja.Poz = new Vector3(Fotele[fotel].X * 0.4f, Podloga, Fotele[fotel].Z + 0.9f);
+                siec.ProsbaOFotel(-1);
+            }
+            else
+            {
+                int b = BliskiFotel();
+                if (b >= 0) { siec.ProsbaOFotel(b); ja.Yaw = 0; ja.Pitch = 0; }
+            }
+        }
+        if (fotel < 0 && !kameraZewn && !hud.MenuWidoczne)
+        {
+            var c = Wejscie.Chod();
+            var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * dt);
+            var p = ja.Poz + ruch;
+            // korytarz kadłuba (do czasu wnętrza w modelu): pokład od kabiny pilotów do tylnej grodzi
+            p.X = Mathf.Clamp(p.X, -0.8f, 0.8f);
+            p.Z = Mathf.Clamp(p.Z, 3.9f, 15.5f);
+            p.Y = Podloga;
+            ja.Poz = p;
+        }
+    }
+
+    public override void _UnhandledInput(InputEvent e)
+    {
+        if (!gra || hud.MenuWidoczne) return;
+        if (e is InputEventMouseMotion mm && Input.MouseMode == Input.MouseModeEnum.Captured)
+        {
+            if (kameraZewn)
+            {
+                orbitaYaw -= mm.Relative.X * 0.004f;
+                orbitaPitch = Mathf.Clamp(orbitaPitch + mm.Relative.Y * 0.004f, -1.4f, 1.4f);
+            }
+            else
+            {
+                ja.Yaw -= mm.Relative.X * 0.003f;
+                ja.Pitch = Mathf.Clamp(ja.Pitch - mm.Relative.Y * 0.003f, -1.4f, 1.4f);
+                if (MojFotel() >= 0) ja.Yaw = Mathf.Clamp(Mathf.Wrap(ja.Yaw, -Mathf.Pi, Mathf.Pi), -2.6f, 2.6f);
+            }
+        }
+        if (e is InputEventMouseButton mb && mb.Pressed && kameraZewn)
+        {
+            if (mb.ButtonIndex == MouseButton.WheelUp) orbitaOdl = Mathf.Max(12, orbitaOdl * 0.9f);
+            if (mb.ButtonIndex == MouseButton.WheelDown) orbitaOdl = Mathf.Min(600, orbitaOdl * 1.1f);
+        }
+    }
+
+    void Polecenia()
+    {
+        if (hud.MenuWidoczne) return;
+        if (Input.IsActionJustPressed("reset_woda")) siec.WyslijPolecenie(Siec.PolResetWoda, 0);
+        if (Input.IsActionJustPressed("reset_powietrze")) siec.WyslijPolecenie(Siec.PolResetPowietrze, 0);
+        if (Input.IsActionJustPressed("masa")) siec.WyslijPolecenie(Siec.PolMasa, 0);
+        if (Input.IsActionJustPressed("stan_morza")) siec.WyslijPolecenie(Siec.PolMorze, 0);
+        if (Input.IsActionJustPressed("pauza")) siec.WyslijPolecenie(Siec.PolPauza, 0);
+    }
+
+    void NaPolecenie(int rodzaj, int arg, long kto)
+    {
+        switch (rodzaj)
+        {
+            case Siec.PolResetWoda:
+                sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), 70 * Jedn.Deg); Reset(); break;
+            case Siec.PolResetPowietrze:
+                sim.UstawWPowietrzu(new W3(sim.Poz.X, 3000 * Jedn.Ft, sim.Poz.Z), 70 * Jedn.Deg, 140); Reset(); break;
+            case Siec.PolMasa:
+                indMasy = (indMasy + 1) % masy.Length; sim.Inicjuj(masy[indMasy]); sim.Napraw(); break;
+            case Siec.PolMorze:
+                indMorza = (indMorza + 1) % morza.Length; Ocean.UstawStan(morza[indMorza]); break;
+            case Siec.PolPauza:
+                pauza = !pauza; break;
+        }
+    }
+
+    void Reset()
+    {
+        prevPoz = sim.Poz; prevQ = sim.Q;
+        siec.WyslijZdarzenie(Siec.ZdReset, 0);
+    }
+
+    void NaZdarzenie(int rodzaj, int arg)
+    {
+        if (rodzaj == Siec.ZdReset) { foreach (var k in kawalki) k.Wezel.QueueFree(); kawalki.Clear(); mojeSteryZainicjowane = false; }
+        if (rodzaj == Siec.ZdUrwanie) DodajKawalek(arg);
+    }
+
+    // ---------------- awatary innych graczy ----------------
+    void AktualizujAwatary()
+    {
+        foreach (var g in siec.Gracze.Values)
+        {
+            if (g.Id == siec.MojeId) continue;
+            if (!awatary.TryGetValue(g.Id, out var a))
+            {
+                a = ZrobAwatar(g.Nazwa);
+                wnetrze.AddChild(a);
+                awatary[g.Id] = a;
+            }
+            var poz = g.Fotel >= 0 ? Fotele[g.Fotel] - new Vector3(0, Oczy, 0) : g.Poz;
+            a.Position = poz;
+            a.Rotation = new Vector3(0, g.Yaw, 0);
+        }
+        foreach (var id in new List<long>(awatary.Keys))
+            if (!siec.Gracze.ContainsKey(id) || id == siec.MojeId) { awatary[id].QueueFree(); awatary.Remove(id); }
+    }
+
+    static Node3D ZrobAwatar(string nazwa)
+    {
+        var n = new Node3D();
+        var mat = new StandardMaterial3D { AlbedoColor = new Color(0.45f, 0.38f, 0.26f), Roughness = 0.9f };
+        n.AddChild(new MeshInstance3D { Mesh = new CapsuleMesh { Radius = 0.22f, Height = 1.5f, Material = mat }, Position = new Vector3(0, 0.75f, 0) });
+        n.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.12f, Height = 0.24f, Material = new StandardMaterial3D { AlbedoColor = new Color(0.8f, 0.62f, 0.5f) } }, Position = new Vector3(0, 1.62f, 0) });
+        n.AddChild(new Label3D { Text = nazwa, Position = new Vector3(0, 1.95f, 0), PixelSize = 0.0025f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = false });
+        return n;
+    }
+
+    // ---------------- oderwane części ----------------
+    class Kawalek { public Node3D Wezel = null!; public W3 Poz, V, Om; public Kw Q; public double T; }
+
+    void DodajKawalek(int strona)
+    {
+        if (kawalki.Count >= 20) { kawalki[0].Wezel.QueueFree(); kawalki.RemoveAt(0); }
+        var mi = wiz.ZrobKawalek(strona);
+        if (mi == null) return;
+        int zn = strona == 0 ? -1 : 1;
+        var srodek = new W3(zn * 13.5, 5.7, 9.0);                 // środek odłamanej części (układ modelu)
+        var wzgl = srodek - sim.SrodekMasyModelu;
+        W3 poz = sim.Poz; Kw q = sim.Q; W3 v = sim.V;
+        if (!siec.JestHostem && siec.Interpoluj(out var m)) { poz = m.Poz; q = m.Q; v = m.V; }
+        var wezel = new Node3D();
+        mi.Position = -SamolotWizual.Wek(srodek);
+        wezel.AddChild(mi);
+        AddChild(wezel);
+        kawalki.Add(new Kawalek { Wezel = wezel, Poz = poz + q.Obroc(wzgl), V = v + q.Obroc(new W3(zn * 4, 3, 0)), Om = new W3(0.3, zn * 0.8, -zn * 2.5), Q = q });
+    }
+
+    void AktualizujKawalki(double dt, double czas)
+    {
+        foreach (var k in kawalki)
+        {
+            k.T += dt;
+            double eta = Ocean.Wysokosc(k.Poz.X, k.Poz.Z, czas);
+            bool woda = k.Poz.Y < eta;
+            double opor = woda ? 2.0 : 0.02;
+            k.V = k.V + new W3(0, -Jedn.G * (woda ? 0.15 : 1), 0) * dt - k.V * (opor * dt);
+            if (woda) k.Om = k.Om * (1 - 2 * dt);
+            k.Poz += k.V * dt;
+            k.Q = (k.Q * new Kw(1, k.Om.X * dt * 0.5, k.Om.Y * dt * 0.5, k.Om.Z * dt * 0.5)).Norm();
+            k.Wezel.Position = SamolotWizual.Wek(k.Poz - poczatek);
+            k.Wezel.Quaternion = SamolotWizual.Kwat(k.Q);
+        }
+    }
+}
+
+/// <summary>Indeksy telemetrii w migawce (HUD hosta i klientów czyta to samo).</summary>
+public static class Tel
+{
+    public const int Ias = 0, Wys = 1, Vy = 2, Kurs = 3, Poch = 4, Prze = 5, Nz = 6, Alfa = 7, Beta = 8,
+        Mp0 = 9, Mp1 = 10, Obr0 = 11, Obr1 = 12, Moc0 = 13, Moc1 = 14, Ciag0 = 15, Ciag1 = 16, Kat0 = 17, Kat1 = 18,
+        Przep0 = 19, Przep1 = 20, Dzw0 = 21, Dzw1 = 22, KlapyNast = 23, KlapyKat = 24, TrymW = 25, TrymK = 26,
+        Chor0 = 27, Chor1 = 28, Zap0 = 29, Zap1 = 30, Masa = 31, Paliwo = 32, UgL = 33, UgR = 34, PogL = 35, PogR = 36,
+        NaWodzie = 37, Zanurz = 38, NadWoda = 39, MaxG = 40, Uderz = 41, Morze = 42, Pauza = 43, Tas = 44,
+        SterW = 45, SterK = 46, Lotki = 47, KomCzas = 48, Ile = 49;
+}

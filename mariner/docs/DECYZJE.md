@@ -5,6 +5,7 @@ Najnowsze na górze.
 
 | Data | Decyzja | Powód / uwagi |
 | --- | --- | --- |
+| 2026-12-06 | **Start kodu gry: przygotować pierwszy lot testowy** — mapa Pacyfiku (na razie sam ocean), warunki fizyczne tak realne, jak się da, przy bardzo dobrej optymalizacji. Użytkownik na razie sam modeluje; gra używa tymczasowej bryły (M05.03), łatwej do podmiany | prośba użytkownika w wątku „Przygotować pierwszy testowy lot” |
 | 2026-12-05 | **Model lotu i uszkodzeń** (odpowiedzi na sekcję 9 [dokumentu fizyki](https://claude.ai/artifact/6HVUATMWRfwZgdbt3k67HQ)): pilot może urwać skrzydło sterowaniem (>1,5× limitu obciążeń); oderwane części jako fizyczne bryły, limit 20 naraz; uszkodzenia zostają między misjami; woda w kadłubie na razie uproszczona (jeden zbiornik, `CMP_` zostają w modelu na później); kolizja z myśliwcem na razie uproszczona; uginanie skrzydła przez obrót w złączach — tak; 12 pasów na skrzydło; predykcja lotu u pilota-klienta dopiero, gdy opóźnienie zacznie przeszkadzać | decyzje użytkownika z wątku o modelu lotu |
 | 2026-12-05 | **Segmenty płatowca mają być niewidoczne** (bez sztucznych, sztywnych podziałów) — osobne siatki `SEG_` odpadają; sposób (ciągła siatka na szkielecie `RIG_`) czeka na akceptację dokumentu fizyki | wymaganie użytkownika |
 | 2026-12-05 | **Bez ChatGPT.** Claude: research, plany 2D, wymiary, zadania i ocena modeli, gra; Codex: modelowanie w Blenderze użytkownika według zadań Claude; użytkownik zatwierdza i scala | mniej przekazywania paczek i rozjazdów; Claude ma te same źródła i dostęp do Blendera użytkownika |
@@ -20,7 +21,6 @@ Najnowsze na górze.
 | 2026-11-30 | Nowe/generowane modele pokazywać użytkownikowi (zrzuty z bliska) przed wstawieniem do gry | jakość |
 
 ## Otwarte (czekają na decyzję)
-- Silnik: Godot .NET (rekomendacja Claude) / Godot standard / Unreal.
 - Maksymalna liczba graczy (9?).
 - Konkretny egzemplarz (BuNo, oznaczenia) PBM-3D z VP-202.
 - Kod B-17: zostaje w tym repo jako archiwum czy Mariner w nowym repo.
