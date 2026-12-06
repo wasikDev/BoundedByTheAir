@@ -124,3 +124,5 @@ M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owi
 - Zrzuty: `--poz=x,h,s` (stopy gracza) i `--patrz=yaw,pitch` (0 = do przodu, 3,14 = do tyłu).
 - Kokpit w ogólnych bryłach (M05.24, `tools/models/m05_24_kokpit.py`, wymiary z K-0…K-9): tablica, pulpit z trymerami, fotele z pancerzem,
   kolumny z wolantami, pedały, kwadrant sufitowy, panele ścian, gaśnica; puste `SEAT_pilot/copilot` (SRP). Wszystko w węźle `WNETRZE`.
+- Pozostałe stanowiska w bryłach (M05.25, `tools/models/m05_25_stanowiska.py`): radio, radar, nawigator, mechanik, kuchnia, toaleta, 8 koi,
+  bombardier, stanowiska burtowe, amunicja, IFF; puste `SEAT_*` (też punkty stania `SEAT_waist_L/P`). Meble jeszcze nie blokują chodzenia.

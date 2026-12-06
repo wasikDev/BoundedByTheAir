@@ -254,7 +254,7 @@ def podloga(nazwa, s0, s1, h, otwory, material, opis, krok=0.05):
 
 
 # schodki 53: z kuchni (0,75) na pokład lotniczy (2,25), prawa strona, wejście od przodu
-SCH_X0, SCH_X1, SCH_S0, SCH_S1 = 0.18, 0.72, 5.75, 6.95
+SCH_X0, SCH_X1, SCH_S0, SCH_S1 = 0.18, 0.72, 5.72, 6.32   # stroma drabinka: mechanik siedzi tuż za nią (st. 6,55)
 podloga("FLOOR_P1_dziob", 0.95, S_W5 - 0.01, H_P1, [], M_SKL,
         "dno dziobu P1 h 0,90 — stanowisko bombardiera (B)")
 podloga("FLOOR_kuchnia", S_W5 + 0.01, S_DZW - 0.01, H_KUCH, [], M_SKL,

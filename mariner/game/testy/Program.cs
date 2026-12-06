@@ -45,7 +45,7 @@ static class Program
         if (!w.Jest) { Console.WriteLine("  model bez wnętrza — pomijam"); return; }
         Sprawdz("pokład lotniczy pod nogami (s 4,6)", w.Podloga(0, 4.6, 2.3) ?? -1, 2.24, 2.26, "m");
         Sprawdz("podest pilotów (s 3,5)", w.Podloga(0, 3.5, 2.3) ?? -1, 2.54, 2.56, "m");
-        Sprawdz("otwór schodków → stopień (s 6,3)", w.Podloga(0.45, 6.3, 2.25) ?? -1, 1.2, 1.7, "m");
+        Sprawdz("otwór schodków → stopień (s 6,0)", w.Podloga(0.45, 6.0, 2.25) ?? -1, 1.2, 1.7, "m");
         Sprawdz("gródź 24 w osi zamknięta (1 = przejście)", w.Przejscie(0, 11.9, 12.2, 1.05) ? 1 : 0, 0, 0);
         Sprawdz("gródź 24 przez drzwi po lewej", w.Przejscie(-0.4, 11.9, 12.2, 1.05) ? 1 : 0, 1, 1);
         (double x, double h, double s) Idz((double x, double h, double s) p, double dx, double ds, int n)
