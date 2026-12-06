@@ -169,3 +169,11 @@ M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owi
 - Farba kadłuba: czysta linia podziału góra Sea Blue / spód jasny (dopasowana do starego malowania na burtach, pas przejścia ~20 cm).
 - Wnęka wieżyczki r 0,565 (kula wieżyczki 0,535); stara ramka FRAME_TURRET_BOW usuwana (zastępuje ją BALL_BOW), wykładzina gniazda przycięta.
 - Dziób jest do 13 cm pełniejszy niż w starej bryle.
+
+## Porządki: wnętrze w kadłubie, osłona kabiny (M05.30)
+
+- `tools/models/m05_30_porzadki.py` (po m05_28): wierzchołki obiektów wnętrza (właściwość `wnetrze`) dosuwane 12 mm do środka poszycia
+  (ściany wystające najpierw zagęszczane), pod osłoną kabiny 3 cm pod osłonę; brzeg otworu kabiny w METAL dociągnięty do ramy
+  (było do 44 mm szczeliny); szyby osłony i okno bombardiera = `MAT_GLASS_TURRET` (przezroczyste jak kopuły).
+- Test modelu: `blender -b --python tools/models/test_wnetrze_w_kadlubie.py -- model.blend` — nic z wnętrza poza poszyciem (3 mm),
+  nic nie przebija osłony, szczelina pod osłoną ≤ 10 mm, szyby przezroczyste; kod wyjścia 1 przy błędzie. Przed M05.30: 13 obiektów i 44 mm.
