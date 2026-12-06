@@ -49,6 +49,7 @@ public partial class Gra : Node3D
     public static readonly List<Vector3> Fotele = new() { new(-0.45f, 3.55f, 3.35f), new(0.45f, 3.55f, 3.35f) };
     public static readonly List<string> NazwyFoteli = new() { "pilot", "drugi pilot" };
     public static readonly List<float> KierFoteli = new() { 0, 0 };   // yaw kamery przy siadaniu (rad)
+    public static readonly List<string> KluczeFoteli = new() { "pilot", "copilot" };   // nazwy SEAT_ z modelu
     static readonly Dictionary<string, string> NazwyStanowisk = new()
     {
         ["radio"] = "radiooperator", ["radar"] = "operator radaru", ["navigator"] = "nawigator", ["engineer"] = "mechanik",
@@ -71,9 +72,11 @@ public partial class Gra : Node3D
         foreach (var (n, p) in geo.Siedziska)
         {
             if (n is "pilot" or "copilot" || p.Length < 3 || NazwyFoteli.Contains(NazwyStanowisk.GetValueOrDefault(n, n))) continue;
-            float oczyNad = n.StartsWith("waist") ? Oczy : 0.78f;   // strzelcy burtowi stoją (punkt na podłodze)
+            // strzelcy burtowi stoją (punkt na podłodze), pochyleni do celownika km: oko 1,37 m nad podłogą (od M05.28)
+            float oczyNad = n.StartsWith("waist") ? 1.37f : 0.78f;
             Fotele.Add(new Vector3((float)p[0], (float)p[1] + oczyNad, (float)p[2]));
             NazwyFoteli.Add(NazwyStanowisk.GetValueOrDefault(n, n));
+            KluczeFoteli.Add(n);
             KierFoteli.Add(p.Length > 3 ? -Mathf.DegToRad((float)p[3]) : 0);
         }
         sim.SkrzydloUrwane += s => siec.WyslijZdarzenie(Siec.ZdUrwanie, s);
@@ -181,6 +184,62 @@ public partial class Gra : Node3D
         if (licznik % 6 == 0) siec.WyslijPoze(ja);
     }
 
+    // ---------------- wieżyczki i km burtowe (od M05.28): lufy idą za wzrokiem strzelca, w granicach kątów ----------------
+    // (az min, az max, el min, el max, az złożenia, prędkość rad/s); az 0 = przód (ogon: tył), + w lewo; kąty z Navy Turret Manual
+    static readonly Dictionary<string, (float AzMin, float AzMax, float ElMin, float ElMax, float AzStop, float Pred)> Granice = new()
+    {
+        ["BOW"] = (-1.379f, 1.379f, -0.576f, 1.518f, 0, 1.0f),           // Martin 250SH: ±79°, −33…+87°
+        ["DORSAL"] = (-1e9f, 1e9f, -0.349f, 1.396f, Mathf.Pi, 1.0f),     // 250CH-1: 360°, −20…+80°, złożona lufami do tyłu
+        ["TAIL"] = (-1.309f, 1.309f, -0.785f, 1.134f, 0, 1.0f),          // 250CH-2: ±75°, −45…+65°
+        ["WAIST_L"] = (0.52f, 2.62f, -0.70f, 0.70f, 0, 3.0f),            // przez właz lewy: 30…150° w lewo od przodu
+        ["WAIST_P"] = (-2.62f, -0.52f, -0.70f, 0.70f, 0, 3.0f),
+    };
+    static readonly Dictionary<string, string> BronStanowiska = new()
+        { ["turret_bow"] = "BOW", ["turret_dorsal"] = "DORSAL", ["turret_tail"] = "TAIL", ["waist_L"] = "WAIST_L", ["waist_P"] = "WAIST_P" };
+    readonly Dictionary<string, (float Az, float El)> katBroni = new();
+    float wlazL, wlazP;
+
+    void AktualizujBron(float dt)
+    {
+        int f = MojFotel();
+        string moja = f >= 0 && f < KluczeFoteli.Count ? BronStanowiska.GetValueOrDefault(KluczeFoteli[f], "") : "";
+        foreach (var (g, gr) in Granice)
+        {
+            if (!wiz.MaBron(g)) continue;
+            var (az, el) = katBroni.GetValueOrDefault(g, (gr.AzStop, 0f));
+            float azC = gr.AzStop, elC = 0;
+            bool burta = g.StartsWith("WAIST");
+            bool lewy = g == "WAIST_L";
+            float wlaz = lewy ? wlazL : wlazP;
+            if (g == moja)
+            {
+                var d = new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch) * Vector3.Forward;
+                azC = g == "TAIL" ? Mathf.Atan2(d.X, d.Z) : Mathf.Atan2(-d.X, -d.Z);
+                elC = Mathf.Asin(Mathf.Clamp(d.Y, -1, 1));
+                if (gr.AzMin > -100) azC = Mathf.Clamp(azC, gr.AzMin, gr.AzMax);
+                elC = Mathf.Clamp(elC, gr.ElMin, gr.ElMax);
+                if (burta && wlaz < 1) { azC = az; elC = el; }          // najpierw odsuń właz
+                wlaz = Mathf.Min(1, wlaz + dt * 1.5f);
+            }
+            else if (burta)
+            {
+                if (Mathf.Abs(az) < 0.05f && Mathf.Abs(el) < 0.05f) wlaz = Mathf.Max(0, wlaz - dt * 1.5f);   // złożony: zamknij właz
+            }
+            float krok = gr.Pred * dt;
+            float daz = gr.AzMin < -100 ? Mathf.Wrap(azC - az, -Mathf.Pi, Mathf.Pi) : azC - az;
+            az += Mathf.Clamp(daz, -krok, krok);
+            el += Mathf.Clamp(elC - el, -krok, krok);
+            if (gr.AzMin < -100) az = Mathf.Wrap(az, -Mathf.Pi, Mathf.Pi);
+            katBroni[g] = (az, el);
+            wiz.UstawBron(g, az, el);
+            if (burta)
+            {
+                if (lewy) wlazL = wlaz; else wlazP = wlaz;
+                wiz.UstawWlaz(lewy, wlaz);
+            }
+        }
+    }
+
     int MojFotel() => siec.Gracze.TryGetValue(siec.MojeId, out var g) ? g.Fotel : -1;
 
     Sterowanie SteryZTelemetrii()
@@ -285,6 +344,7 @@ public partial class Gra : Node3D
 
         RuchGracza(delta);
         Polecenia();
+        AktualizujBron((float)delta);
 
         // kamera w świecie (podwójna precyzja), potem pływający początek
         var qG = SamolotWizual.Kwat(q);
@@ -408,7 +468,7 @@ public partial class Gra : Node3D
             {
                 ja.Yaw -= mm.Relative.X * 0.003f;
                 ja.Pitch = Mathf.Clamp(ja.Pitch - mm.Relative.Y * 0.003f, -1.4f, 1.4f);
-                if (MojFotel() is int f && f >= 0)
+                if (MojFotel() is int f && f >= 0 && KluczeFoteli[f] != "turret_dorsal")   // grzbietowa: pełne 360°
                     ja.Yaw = KierFoteli[f] + Mathf.Clamp(Mathf.Wrap(ja.Yaw - KierFoteli[f], -Mathf.Pi, Mathf.Pi), -2.6f, 2.6f);
             }
         }

@@ -30,6 +30,9 @@ WEJ, WYJ = argv[0], argv[1]
 NB, NS = 12, 36
 ODSUW = 0.06            # połowa grubości bryły wycinającej otwór
 KULA_S, KULA_H, KULA_R = 0.577, 2.864, 0.550   # wnęka wieżyczki dziobowej (dopasowana do starej bryły, ±4 mm)
+# otwory pod wieżyczki (od M05.28): strzelec siedzi w kopule, więc poszycie pod nią musi być otwarte
+#   (s, h od, h do, promień): dno wnęki kuli dziobowej (wejście od dołu), pierścień grzbietowy, pierścień ogonowy
+OTWORY_WIEZ = [(0.577, 1.95, 2.45, 0.27), (14.36, 3.70, 4.60, 0.56), (23.665, 4.80, 5.20, 0.45)]
 
 bpy.ops.wm.open_mainfile(filepath=WEJ)
 metal = bpy.data.objects["METAL"]
@@ -213,6 +216,9 @@ for petla in petle_otworow:
             except ValueError:
                 pass
 bmesh.ops.recalc_face_normals(wyc, faces=wyc.faces[:])
+for s_o, h0, h1, r_o in OTWORY_WIEZ:
+    vs = bmesh.ops.create_cone(wyc, cap_ends=True, segments=40, radius1=r_o, radius2=r_o, depth=h1 - h0)["verts"]
+    bmesh.ops.translate(wyc, vec=(0, -s_o, (h0 + h1) / 2), verts=vs)
 kula = bmesh.new()
 bmesh.ops.create_uvsphere(kula, u_segments=48, v_segments=24, radius=KULA_R)
 bmesh.ops.translate(kula, verts=kula.verts[:], vec=(0, -KULA_S, KULA_H))
@@ -282,6 +288,26 @@ for m in stare.materials:
 if "UV_Production" not in me.uv_layers and len(me.uv_layers):
     me.uv_layers.new(name="UV_Production")
 me.shade_smooth()
+# kolor malowania (atrybut wierzchołków PBM3C_Paint: góra Sea Blue, spód biały) przeniesiony ze starej bryły
+warstwa = stara.verts.layers.float_color.get("PBM3C_Paint")
+if warstwa is not None:
+    from mathutils.geometry import barycentric_transform
+    stara.faces.ensure_lookup_table()
+    atr = me.color_attributes.new("PBM3C_Paint", "FLOAT_COLOR", "POINT")
+    for v in me.vertices:
+        p = mw @ v.co
+        loc, nrm, fi, dist = bvh_stara.find_nearest(p)
+        f = stara.faces[fi]
+        vs = f.verts[:3] if len(f.verts) == 3 else min(
+            ([f.verts[0], f.verts[i], f.verts[i + 1]] for i in range(1, len(f.verts) - 1)),
+            key=lambda t3: (sum((x.co for x in t3), Vector()) / 3 - loc).length)
+        w = barycentric_transform(loc, vs[0].co, vs[1].co, vs[2].co, Vector((1, 0, 0)), Vector((0, 1, 0)), Vector((0, 0, 1)))
+        w = [max(0.0, c) for c in w]
+        sw = sum(w) or 1.0
+        kol = [sum(w[j] * vs[j][warstwa][c] for j in range(3)) / sw for c in range(4)]
+        atr.data[v.index].color = kol
+    me.color_attributes.active_color = atr
+    me.color_attributes.render_color_index = 0
 metal.data = me
 bpy.data.meshes.remove(stare)
 nt = sum(len(p.vertices) - 2 for p in me.polygons)

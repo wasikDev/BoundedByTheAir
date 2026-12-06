@@ -134,7 +134,7 @@ M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owi
   Lotem steruje się tylko z foteli pilotów (także w sieci).
 - Flaga `--stanowisko=nazwa` sadza gracza na starcie (np. `--stanowisko=turret_tail`).
 - Meble są przeszkodami (prostopadłościany w `geometria.wnetrze.przeszkody`); meble piętro wyżej nie blokują idącego pod spodem.
-- Wieżyczki to na razie same siedziska: kopuły, mechanizmy i km w kolejnych etapach.
+- Wieżyczki i karabiny burtowe są od M05.28 (niżej).
 
 ## Nowa siatka kadłuba (M05.27)
 
@@ -142,3 +142,14 @@ M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owi
   linie wzdłuż kadłuba wygładzone, redany, obła i otwory zachowane, wnęka wieżyczki dziobowej jako kula.
   Uruchamiać na M05.22 przed skryptami wnętrza (23→26), bo te liczą się z przekrojów METAL.
 - Skrypty wnętrza tną przekroje z przesunięciem 0,013 mm, bo nowa siatka ma wiersze wierzchołków dokładnie na okrągłych stacjach.
+- Kadłub ma znów kolor farby (atrybut `PBM3C_Paint` przeniesiony ze starej siatki) i okrągłe otwory pod wieżyczkami grzbietową i ogonową.
+
+## Wieżyczki i karabiny burtowe (M05.28)
+
+- `tools/models/m05_28_wiezyczki_bron.py`: dziobowa kulista 250SH-1A, grzbietowa 250CH-1, ogonowa 250CH-2 (po 2× km .50 AN/M2,
+  kołyska, celownik Mk 9, pancerz), burtowe 2× .50 na łożach przy włazach H03. Obiekty z `["bron"]=1` skrypt usuwa i tworzy od nowa.
+- Narzędzie do gry robi z nich węzły `WIEZ_<G>_AZ` / `WIEZ_<G>_EL` (+ `SZYBY_…` dla kopuł) oraz `WLAZ_H03_L/P`; osie obrotu w `geometria.bron`.
+- W grze siedzący strzelec celuje wzrokiem (mysz), wieżyczka goni wzrok z prędkością 1 rad/s (burta 3 rad/s) w granicach:
+  dziób az ±79°, el −33…+87°; grzbiet 360°, el −20…+80° (spoczynek az 180°); ogon az ±75°, el −45…+65°.
+- Burta: po usiądnięciu właz H03 odsuwa się do tyłu, karabin wychyla się dopiero przy otwartym włazie; po wstaniu karabin wraca, właz się zamyka.
+- Na razie bez strzelania, kąty wieżyczek nie idą przez sieć, karabin burtowy może przechodzić przez ścianę przy obrocie.

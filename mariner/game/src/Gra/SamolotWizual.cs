@@ -100,7 +100,8 @@ public partial class SamolotWizual : Node3D
         var xw = new float[Samolot.Wezly];
         for (int j = 0; j < xw.Length && j < xWezla.Length; j++) xw[j] = (float)xWezla[j];
         foreach (var sm in materialy.Values) sm.SetShaderParameter("x_wezla", xw);
-        GD.Print($"Model: części {czesci.Count}, szkielet skrzydła: {(szkielet != null ? "tak" : "nie")}, skóra: {skora?.Name}, FRG: {(frgL != null && frgR != null ? "tak" : "nie")}, ZEWN: {(zewnL != null ? "tak" : "nie")}");
+        ZbudujBron();
+        GD.Print($"Model: części {czesci.Count}, wieżyczki i km: {string.Join(",", bron.Keys)}, szkielet skrzydła: {(szkielet != null ? "tak" : "nie")}, skóra: {skora?.Name}, FRG: {(frgL != null && frgR != null ? "tak" : "nie")}, ZEWN: {(zewnL != null ? "tak" : "nie")}");
     }
 
     /// <summary>Ugięcie linii skrzydła w danym miejscu rozpiętości (m), interpolacja jak w shaderze.</summary>
@@ -265,6 +266,58 @@ public partial class SamolotWizual : Node3D
     }
 
     public Vector3 PrzesuniecieModelu => model.Position;
+
+    // ---------------- wieżyczki i km burtowe (od M05.28) ----------------
+    // węzły WIEZ_<grupa>_AZ / _EL (+ szkło SZYBY_…) z początkiem w osi obrotu; grupa ogonowa ma km skierowane do tyłu
+    sealed class Bron { public Node3D? Az, AzS, El, ElS; public Vector3 PAz, PEl; public bool Tyl; }
+    readonly Dictionary<string, Bron> bron = new();
+    readonly Dictionary<bool, (Node3D? N, Node3D? S, Vector3 P0)> wlazy = new();
+
+    public bool MaBron(string g) => bron.ContainsKey(g);
+
+    void ZbudujBron()
+    {
+        foreach (var g in new[] { "BOW", "DORSAL", "TAIL", "WAIST_L", "WAIST_P" })
+        {
+            var b = new Bron
+            {
+                Az = model.FindChild($"WIEZ_{g}_AZ") as Node3D, AzS = model.FindChild($"SZYBY_WIEZ_{g}_AZ") as Node3D,
+                El = model.FindChild($"WIEZ_{g}_EL") as Node3D, ElS = model.FindChild($"SZYBY_WIEZ_{g}_EL") as Node3D,
+                Tyl = g == "TAIL",
+            };
+            if (b.El == null) continue;
+            b.PEl = b.El.Position;
+            b.PAz = b.Az?.Position ?? b.PEl;
+            bron[g] = b;
+        }
+        foreach (var lewy in new[] { true, false })
+        {
+            var n = model.FindChild(lewy ? "WLAZ_H03_L" : "WLAZ_H03_P") as Node3D;
+            if (n != null) wlazy[lewy] = (n, model.FindChild(lewy ? "SZYBY_WLAZ_H03_L" : "SZYBY_WLAZ_H03_P") as Node3D, n.Position);
+        }
+    }
+
+    /// <summary>Obrót wieżyczki / km: azymut wokół pionu, elewacja w górę (rad), względem położenia w modelu.</summary>
+    public void UstawBron(string g, float az, float el)
+    {
+        if (!bron.TryGetValue(g, out var b)) return;
+        var ra = new Basis(Vector3.Up, az);
+        var re = ra * new Basis(Vector3.Right, b.Tyl ? -el : el);
+        if (b.Az != null) b.Az.Transform = new Transform3D(ra, b.PAz);
+        if (b.AzS != null) b.AzS.Transform = new Transform3D(ra, b.PAz);
+        var pe = b.PAz + ra * (b.PEl - b.PAz);
+        b.El!.Transform = new Transform3D(re, pe);
+        if (b.ElS != null) b.ElS.Transform = new Transform3D(re, pe);
+    }
+
+    /// <summary>Właz burtowy H03: 0 = zamknięty, 1 = odsunięty do tyłu po wewnętrznej stronie burty.</summary>
+    public void UstawWlaz(bool lewy, float t)
+    {
+        if (!wlazy.TryGetValue(lewy, out var w)) return;
+        var p = w.P0 + new Vector3((lewy ? 1 : -1) * 0.07f * Mathf.Min(1, t * 4), 0, 0.70f * t);
+        if (w.N != null) w.N.Position = p;
+        if (w.S != null) w.S.Position = p;
+    }
 }
 
 /// <summary>To, co potrzebne do narysowania samolotu (wspólne dla hosta i klientów; to samo idzie w migawce sieciowej).</summary>

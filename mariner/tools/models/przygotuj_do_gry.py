@@ -220,6 +220,43 @@ for nowa, (nazwy, rodzaj, *piv_zaw) in GRUPY.items():
     bpy.context.view_layer.objects.active = o
     bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
 
+# od M05.28: wieżyczki i km burtowe — części pod pustymi PIV_ (azymut, elewacja), właz burtowy przesuwany;
+# szkło każdej grupy osobno (SZYBY_<węzeł>), bo gra rysuje szyby innym materiałem
+RUCHOME = {"PIV_TURRET_BOW": "WIEZ_BOW_AZ", "PIV_TURRET_BOW_EL": "WIEZ_BOW_EL",
+           "PIV_TURRET_DORSAL": "WIEZ_DORSAL_AZ", "PIV_TURRET_DORSAL_EL": "WIEZ_DORSAL_EL",
+           "PIV_TURRET_TAIL": "WIEZ_TAIL_AZ", "PIV_TURRET_TAIL_EL": "WIEZ_TAIL_EL",
+           "PIV_WAIST_L": "WIEZ_WAIST_L_AZ", "PIV_WAIST_L_EL": "WIEZ_WAIST_L_EL",
+           "PIV_WAIST_P": "WIEZ_WAIST_P_AZ", "PIV_WAIST_P_EL": "WIEZ_WAIST_P_EL",
+           "PIV_WLAZ_H03_L": "WLAZ_H03_L", "PIV_WLAZ_H03_P": "WLAZ_H03_P"}
+
+
+def najblizszy_piv(o):
+    p = o.parent
+    while p is not None:
+        if p.name in RUCHOME:
+            return p.name
+        p = p.parent
+    return None
+
+
+geo_bron = {}
+if all(n in obj for n in ("PIV_TURRET_DORSAL_EL", "PIV_WAIST_L")):
+    for piv, nowa in RUCHOME.items():
+        if piv not in obj:
+            continue
+        czesci = [o for o in siatki if o.name not in uzyte and najblizszy_piv(o) == piv]
+        pk = obj[piv].matrix_world.translation.copy()
+        for nazwy, nn in (([o.name for o in czesci if not czy_szyba(o)], nowa), ([o.name for o in czesci if czy_szyba(o)], "SZYBY_" + nowa)):
+            if not nazwy:
+                continue
+            o = scal(nazwy, nn)
+            sc.cursor.location = pk
+            bpy.ops.object.select_all(action="DESELECT"); o.select_set(True)
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+        geo_bron[nowa] = g(pk)
+    geo["bron"] = geo_bron
+
 # skrzydło na szkielecie zastępuje statyczne poszycie
 if RIG:
     uzyte.add(SKRZYDLO)
