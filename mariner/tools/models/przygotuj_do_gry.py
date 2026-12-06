@@ -32,21 +32,23 @@ XZLOM = 9.6   # stacja złomu skrzydła (jak w grze i w FRG_/BRK_ modelu)
 GRUPY = {
     "PIV_SMIGLO_L": (["PROP_L", "SPINNER_L"], "smiglo"),
     "PIV_SMIGLO_R": (["PROP_R", "SPINNER_R"], "smiglo"),
-    "PIV_STER_WYS_L": (["M024_ELEVATOR_L"], "zawias_przod"),
-    "PIV_STER_WYS_R": (["M024_ELEVATOR_R"], "zawias_przod"),
-    "PIV_STER_KIER_L": (["M024_RUDDER_L"], "zawias_przod"),
-    "PIV_STER_KIER_R": (["M024_RUDDER_R"], "zawias_przod"),
+    "PIV_STER_WYS_L": (["M024_ELEVATOR_L"], "zawias_przod", "PIV_ELEVATOR_L"),
+    "PIV_STER_WYS_R": (["M024_ELEVATOR_R"], "zawias_przod", "PIV_ELEVATOR_R"),
+    "PIV_STER_KIER_L": (["M024_RUDDER_L", "TAB_RUDDER_L"], "zawias_przod", "PIV_RUDDER_L"),
+    "PIV_STER_KIER_R": (["M024_RUDDER_R", "TAB_RUDDER_R"], "zawias_przod", "PIV_RUDDER_R"),
     # od M05.15: lotki i klapy jako osobne obiekty (brak w starszych modelach = zostają w statyce)
-    "PIV_LOTKA_L": (["AILERON_L"], "zawias_przod"),
-    "PIV_LOTKA_R": (["AILERON_R"], "zawias_przod"),
-    "PIV_KLAPA_L": (["FLAP_L"], "zawias_przod"),
-    "PIV_KLAPA_R": (["FLAP_R"], "zawias_przod"),
+    "PIV_LOTKA_L": (["AILERON_L"], "zawias_przod", "PIV_AILERON_L"),
+    "PIV_LOTKA_R": (["AILERON_R"], "zawias_przod", "PIV_AILERON_R"),
+    "PIV_KLAPA_L": (["FLAP_L"], "zawias_przod", "PIV_FLAP_L"),
+    "PIV_KLAPA_R": (["FLAP_R"], "zawias_przod", "PIV_FLAP_R"),
 }
+# od M05.20: PIV_ w modelu z lokalną osią X wzdłuż zawiasu (w prawo / w górę) -> "os" w geometrii;
+# bez nich gra obraca wokół osi X/Y gry, a punkt obrotu jest liczony z obrysu części
 KADLUB = "METAL"
 SKRZYDLA = ["SKIN_skrzydlo", "M0310_CONTINUOUS_WING"]   # pierwsza nazwa, która jest w modelu
 PLYWAKI = {"L": "FLOAT_L", "R": "FLOAT_R"}
 STATECZNIK_POZ = ["M024_H_FIXED_L", "M024_H_FIXED_R", "M024_ELEVATOR_L", "M024_ELEVATOR_R", "M024_H_TIP_L", "M024_H_TIP_R"]
-STATECZNIK_PION = ["M024_FIN_FIXED_L", "M024_FIN_FIXED_R", "M024_RUDDER_L", "M024_RUDDER_R"]
+STATECZNIK_PION = ["M024_FIN_FIXED_L", "M024_FIN_FIXED_R", "M024_RUDDER_L", "M024_RUDDER_R", "TAB_RUDDER_L", "TAB_RUDDER_R"]
 
 
 def g(v):
@@ -198,7 +200,9 @@ def scal(nazwy, nowa):
     return o
 
 
-for nowa, (nazwy, rodzaj) in GRUPY.items():
+osie = {}
+for nowa, (nazwy, rodzaj, *piv_zaw) in GRUPY.items():
+    zaw = obj.get(piv_zaw[0]) if piv_zaw else None
     o = scal(nazwy, nowa)
     if o is None:
         continue
@@ -206,6 +210,9 @@ for nowa, (nazwy, rodzaj) in GRUPY.items():
     if rodzaj == "smiglo":
         piv = obj.get("PIV_" + nazwy[0])
         c = piv.matrix_world.translation if piv else Vector((P.min(0) + P.max(0)) / 2)
+    elif zaw is not None and abs(zaw.matrix_world.to_3x3().determinant()) > 1e-6:
+        c = zaw.matrix_world.translation.copy()
+        osie[nowa] = g((zaw.matrix_world.to_3x3() @ Vector((1, 0, 0))).normalized())
     else:
         c = Vector(((P[:, 0].min() + P[:, 0].max()) / 2, P[:, 1].max() - 0.03, (P[:, 2].min() + P[:, 2].max()) / 2))
     sc.cursor.location = c
@@ -213,9 +220,63 @@ for nowa, (nazwy, rodzaj) in GRUPY.items():
     bpy.context.view_layer.objects.active = o
     bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
 
+# od M05.28: wieżyczki i km burtowe — części pod pustymi PIV_ (azymut, elewacja), właz burtowy przesuwany;
+# szkło każdej grupy osobno (SZYBY_<węzeł>), bo gra rysuje szyby innym materiałem
+RUCHOME = {"PIV_TURRET_BOW": "WIEZ_BOW_AZ", "PIV_TURRET_BOW_EL": "WIEZ_BOW_EL",
+           "PIV_TURRET_DORSAL": "WIEZ_DORSAL_AZ", "PIV_TURRET_DORSAL_EL": "WIEZ_DORSAL_EL",
+           "PIV_TURRET_TAIL": "WIEZ_TAIL_AZ", "PIV_TURRET_TAIL_EL": "WIEZ_TAIL_EL",
+           "PIV_WAIST_L": "WIEZ_WAIST_L_AZ", "PIV_WAIST_L_EL": "WIEZ_WAIST_L_EL",
+           "PIV_WAIST_P": "WIEZ_WAIST_P_AZ", "PIV_WAIST_P_EL": "WIEZ_WAIST_P_EL",
+           "PIV_WLAZ_H03_L": "WLAZ_H03_L", "PIV_WLAZ_H03_P": "WLAZ_H03_P"}
+
+
+def najblizszy_piv(o):
+    p = o.parent
+    while p is not None:
+        if p.name in RUCHOME:
+            return p.name
+        p = p.parent
+    return None
+
+
+geo_bron = {}
+if all(n in obj for n in ("PIV_TURRET_DORSAL_EL", "PIV_WAIST_L")):
+    for piv, nowa in RUCHOME.items():
+        if piv not in obj:
+            continue
+        czesci = [o for o in siatki if o.name not in uzyte and najblizszy_piv(o) == piv]
+        pk = obj[piv].matrix_world.translation.copy()
+        for nazwy, nn in (([o.name for o in czesci if not czy_szyba(o)], nowa), ([o.name for o in czesci if czy_szyba(o)], "SZYBY_" + nowa)):
+            if not nazwy:
+                continue
+            o = scal(nazwy, nn)
+            sc.cursor.location = pk
+            bpy.ops.object.select_all(action="DESELECT"); o.select_set(True)
+            bpy.context.view_layer.objects.active = o
+            bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+        geo_bron[nowa] = g(pk)
+    geo["bron"] = geo_bron
+
 # skrzydło na szkielecie zastępuje statyczne poszycie
 if RIG:
     uzyte.add(SKRZYDLO)
+# od M05.23: puste przedziały (kolekcja WNETRZE: grodzie BHD_, podłogi FLOOR_, schodki) jako osobny węzeł;
+# objętości przedziałów CMP_P1..P5 idą do geometrii (woda w kadłubie)
+PREF_WNETRZA = ("BHD_", "FLOOR_", "CEIL_", "STEP_", "LADDER_")
+wn = [o.name for o in siatki if o.name.startswith(PREF_WNETRZA) or "wnetrze" in o]
+if wn:
+    scal(wn, "WNETRZE")
+    geo["przedzialy"] = {o.name: [round(float(o["s_od"]), 3), round(float(o["s_do"]), 3)]
+                         for o in sc.objects if o.name.startswith("CMP_") and "s_od" in o}
+nav = next((o for o in sc.objects if o.name.startswith("NAV_WNETRZE") and "nav" in o), None)
+if nav is not None:   # podłogi, grodzie z drzwiami, półszerokość wnętrza: chodzenie w grze (s = Z gry, h = Y gry)
+    d = json.loads(nav["nav"])
+    d["przeszkody"] = [p for k in sorted(d) if k.startswith("przeszkody_") for p in d[k]]   # meble (od M05.26)
+    geo["wnetrze"] = {k: v for k, v in d.items() if not k.startswith("przeszkody_")}
+# punkty siadania SEAT_* (od M05.24): punkt biodra (strzelcy burtowi: punkt stania na podłodze) i kierunek patrzenia
+# w stopniach od przodu (+ w prawo)
+geo["siedziska"] = {o.name[5:]: g(o.matrix_world.translation) + [float(o.get("kier", 0))]
+                    for o in sc.objects if o.type == "EMPTY" and o.name.startswith("SEAT_")}
 reszta = [o for o in siatki if o.name not in uzyte]
 scal([o.name for o in reszta if czy_szyba(o)], "SZYBY")
 # osprzęt całkowicie za stacją złomu (pływak, zastrzały, światła): osobny węzeł na stronę,
@@ -249,6 +310,9 @@ for o in list(sc.objects):
 
 tr = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in wynik if o.type == "MESH"}
 geo["wezly"] = {o.name: {"poczatek": g(o.location), "trojkaty": tr[o.name]} for o in wynik if o.name in tr}
+for n, v in osie.items():
+    if n in geo["wezly"]:
+        geo["wezly"][n]["os"] = v
 geo["trojkaty_razem"] = sum(tr.values())
 
 import os

@@ -66,6 +66,8 @@ public class GeoWezel
 {
     [JsonPropertyName("poczatek")] public double[] Poczatek { get; set; } = new double[3];
     [JsonPropertyName("trojkaty")] public int Trojkaty { get; set; }
+    /// <summary>Oś zawiasu w układzie gry (od M05.20); brak = oś X lub Y gry.</summary>
+    [JsonPropertyName("os")] public double[]? Os { get; set; }
 }
 
 public class Geometria
@@ -77,8 +79,11 @@ public class Geometria
     [JsonPropertyName("usterzenie_pionowe")] public GeoUsterzenie UsterzeniePionowe { get; set; } = new();
     [JsonPropertyName("plywaki")] public Dictionary<string, GeoObrys> Plywaki { get; set; } = new();
     [JsonPropertyName("smigla")] public Dictionary<string, GeoSmiglo> Smigla { get; set; } = new();
+    [JsonPropertyName("siedziska")] public Dictionary<string, double[]> Siedziska { get; set; } = new();   // SEAT_*: punkt biodra x,y,z + kierunek [°] (od M05.24)
     [JsonPropertyName("stanowiska")] public Dictionary<string, double[]> Stanowiska { get; set; } = new();   // punkty oczu ST_* (od M05.17)
     [JsonPropertyName("wezly")] public Dictionary<string, GeoWezel> Wezly { get; set; } = new();
+    [JsonPropertyName("wnetrze")] public GeoWnetrze Wnetrze { get; set; } = new();   // podłogi, grodzie, szerokość wnętrza (od M05.23)
+    [JsonPropertyName("przedzialy")] public Dictionary<string, double[]> Przedzialy { get; set; } = new();   // CMP_P1..P5: stacje od–do, m od nosa (od M05.23)
 
     public static Geometria Wczytaj(string json) => JsonSerializer.Deserialize<Geometria>(json)!;
 

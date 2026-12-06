@@ -28,12 +28,14 @@ public partial class SamolotWizual : Node3D
     MeshInstance3D? frgL, frgR;                 // gotowe poszycie odłamanej części (FRG_WING_L/R)
     MeshInstance3D? zewnL, zewnR;               // osprzęt za stacją złomu (pływak, zastrzały, światła)
     double[] xWezla = Array.Empty<double>();
+    Vector3 osWysL = Vector3.Right, osWysR = Vector3.Right, osKierL = Vector3.Up, osKierR = Vector3.Up,
+            osLotL = Vector3.Right, osLotR = Vector3.Right, osKlapL = Vector3.Right, osKlapR = Vector3.Right;
     readonly float[] prL = new float[Samolot.Wezly], prR = new float[Samolot.Wezly];
     double katSmigla0, katSmigla1;
     W3 srodekMasy;
     Shader shader = null!;
 
-    public void Zbuduj(W3 srodekMasyModelu, double[] xWezlaUgiecia)
+    public void Zbuduj(W3 srodekMasyModelu, double[] xWezlaUgiecia, Dictionary<string, GeoWezel>? wezly = null)
     {
         srodekMasy = srodekMasyModelu;
         xWezla = xWezlaUgiecia;
@@ -52,6 +54,13 @@ public partial class SamolotWizual : Node3D
         lotkaR = model.FindChild("PIV_LOTKA_R") as Node3D;
         klapaL = model.FindChild("PIV_KLAPA_L") as Node3D;
         klapaR = model.FindChild("PIV_KLAPA_R") as Node3D;
+        // osie zawiasów z modelu (skośne zawiasy lotek/klap, pochylone stateczniki); domyślnie osie gry
+        Vector3 Os(string n, Vector3 dom) =>
+            wezly != null && wezly.TryGetValue(n, out var w) && w.Os is { Length: 3 } o ? new Vector3((float)o[0], (float)o[1], (float)o[2]).Normalized() : dom;
+        osWysL = Os("PIV_STER_WYS_L", Vector3.Right); osWysR = Os("PIV_STER_WYS_R", Vector3.Right);
+        osKierL = Os("PIV_STER_KIER_L", Vector3.Up); osKierR = Os("PIV_STER_KIER_R", Vector3.Up);
+        osLotL = Os("PIV_LOTKA_L", Vector3.Right); osLotR = Os("PIV_LOTKA_R", Vector3.Right);
+        osKlapL = Os("PIV_KLAPA_L", Vector3.Right); osKlapR = Os("PIV_KLAPA_R", Vector3.Right);
         matZlomu ??= new StandardMaterial3D { AlbedoColor = new Color(0.09f, 0.085f, 0.08f), Roughness = 0.9f, Metallic = 0.3f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
         zaslepkaL = model.FindChild("BRK_WING_L") as MeshInstance3D;
         zaslepkaR = model.FindChild("BRK_WING_R") as MeshInstance3D;
@@ -91,7 +100,8 @@ public partial class SamolotWizual : Node3D
         var xw = new float[Samolot.Wezly];
         for (int j = 0; j < xw.Length && j < xWezla.Length; j++) xw[j] = (float)xWezla[j];
         foreach (var sm in materialy.Values) sm.SetShaderParameter("x_wezla", xw);
-        GD.Print($"Model: części {czesci.Count}, szkielet skrzydła: {(szkielet != null ? "tak" : "nie")}, skóra: {skora?.Name}, FRG: {(frgL != null && frgR != null ? "tak" : "nie")}, ZEWN: {(zewnL != null ? "tak" : "nie")}");
+        ZbudujBron();
+        GD.Print($"Model: części {czesci.Count}, wieżyczki i km: {string.Join(",", bron.Keys)}, szkielet skrzydła: {(szkielet != null ? "tak" : "nie")}, skóra: {skora?.Name}, FRG: {(frgL != null && frgR != null ? "tak" : "nie")}, ZEWN: {(zewnL != null ? "tak" : "nie")}");
     }
 
     /// <summary>Ugięcie linii skrzydła w danym miejscu rozpiętości (m), interpolacja jak w shaderze.</summary>
@@ -176,19 +186,16 @@ public partial class SamolotWizual : Node3D
         // oba śmigła obracają się w prawo patrząc od tyłu (wektor obrotu do przodu, czyli wokół −Z)
         if (smigloL != null) smigloL.Basis = new Basis(Vector3.Back, (float)-katSmigla0);
         if (smigloR != null) smigloR.Basis = new Basis(Vector3.Back, (float)-katSmigla1);
-        var wys = new Basis(Vector3.Right, (float)-s.SterWys);   // ster do siebie: krawędź spływu w górę
-        if (wysL != null) wysL.Basis = wys;
-        if (wysR != null) wysR.Basis = wys;
-        var kier = new Basis(Vector3.Up, (float)s.SterKier);     // prawy pedał: krawędź spływu w prawo
-        if (kierL != null) kierL.Basis = kier;
-        if (kierR != null) kierR.Basis = kier;
-        var lotL = new Basis(Vector3.Right, (float)s.Lotki);     // lotki > 0: prawa krawędź spływu w górę, lewa w dół
-        var lotR = new Basis(Vector3.Right, (float)-s.Lotki);
-        if (lotkaL != null) lotkaL.Basis = lotL;
-        if (lotkaR != null) lotkaR.Basis = lotR;
-        var klap = new Basis(Vector3.Right, (float)(s.Klapy * 40 * Math.PI / 180));   // klapy w dół, pełne 40°
-        if (klapaL != null) klapaL.Basis = klap;
-        if (klapaR != null) klapaR.Basis = klap;
+        // ster do siebie: krawędź spływu w górę; prawy pedał: w prawo; lotki > 0: prawa w górę, lewa w dół; klapy w dół, pełne 40°
+        float wys = (float)-s.SterWys, kier = (float)s.SterKier, lot = (float)s.Lotki, klap = (float)(s.Klapy * 40 * Math.PI / 180);
+        if (wysL != null) wysL.Basis = new Basis(osWysL, wys);
+        if (wysR != null) wysR.Basis = new Basis(osWysR, wys);
+        if (kierL != null) kierL.Basis = new Basis(osKierL, kier);
+        if (kierR != null) kierR.Basis = new Basis(osKierR, kier);
+        if (lotkaL != null) lotkaL.Basis = new Basis(osLotL, lot);
+        if (lotkaR != null) lotkaR.Basis = new Basis(osLotR, -lot);
+        if (klapaL != null) klapaL.Basis = new Basis(osKlapL, klap);
+        if (klapaR != null) klapaR.Basis = new Basis(osKlapR, klap);
         // linia ugięcia: do shadera (wszystkie części) i do kości szkieletu
         if (s.Profil != null && s.Profil.Length >= 2 * Samolot.Wezly)
             for (int j = 0; j < Samolot.Wezly; j++) { prL[j] = (float)s.Profil[j]; prR[j] = (float)s.Profil[Samolot.Wezly + j]; }
@@ -259,6 +266,58 @@ public partial class SamolotWizual : Node3D
     }
 
     public Vector3 PrzesuniecieModelu => model.Position;
+
+    // ---------------- wieżyczki i km burtowe (od M05.28) ----------------
+    // węzły WIEZ_<grupa>_AZ / _EL (+ szkło SZYBY_…) z początkiem w osi obrotu; grupa ogonowa ma km skierowane do tyłu
+    sealed class Bron { public Node3D? Az, AzS, El, ElS; public Vector3 PAz, PEl; public bool Tyl; }
+    readonly Dictionary<string, Bron> bron = new();
+    readonly Dictionary<bool, (Node3D? N, Node3D? S, Vector3 P0)> wlazy = new();
+
+    public bool MaBron(string g) => bron.ContainsKey(g);
+
+    void ZbudujBron()
+    {
+        foreach (var g in new[] { "BOW", "DORSAL", "TAIL", "WAIST_L", "WAIST_P" })
+        {
+            var b = new Bron
+            {
+                Az = model.FindChild($"WIEZ_{g}_AZ") as Node3D, AzS = model.FindChild($"SZYBY_WIEZ_{g}_AZ") as Node3D,
+                El = model.FindChild($"WIEZ_{g}_EL") as Node3D, ElS = model.FindChild($"SZYBY_WIEZ_{g}_EL") as Node3D,
+                Tyl = g == "TAIL",
+            };
+            if (b.El == null) continue;
+            b.PEl = b.El.Position;
+            b.PAz = b.Az?.Position ?? b.PEl;
+            bron[g] = b;
+        }
+        foreach (var lewy in new[] { true, false })
+        {
+            var n = model.FindChild(lewy ? "WLAZ_H03_L" : "WLAZ_H03_P") as Node3D;
+            if (n != null) wlazy[lewy] = (n, model.FindChild(lewy ? "SZYBY_WLAZ_H03_L" : "SZYBY_WLAZ_H03_P") as Node3D, n.Position);
+        }
+    }
+
+    /// <summary>Obrót wieżyczki / km: azymut wokół pionu, elewacja w górę (rad), względem położenia w modelu.</summary>
+    public void UstawBron(string g, float az, float el)
+    {
+        if (!bron.TryGetValue(g, out var b)) return;
+        var ra = new Basis(Vector3.Up, az);
+        var re = ra * new Basis(Vector3.Right, b.Tyl ? -el : el);
+        if (b.Az != null) b.Az.Transform = new Transform3D(ra, b.PAz);
+        if (b.AzS != null) b.AzS.Transform = new Transform3D(ra, b.PAz);
+        var pe = b.PAz + ra * (b.PEl - b.PAz);
+        b.El!.Transform = new Transform3D(re, pe);
+        if (b.ElS != null) b.ElS.Transform = new Transform3D(re, pe);
+    }
+
+    /// <summary>Właz burtowy H03: 0 = zamknięty, 1 = odsunięty do tyłu po wewnętrznej stronie burty.</summary>
+    public void UstawWlaz(bool lewy, float t)
+    {
+        if (!wlazy.TryGetValue(lewy, out var w)) return;
+        var p = w.P0 + new Vector3((lewy ? 1 : -1) * 0.07f * Mathf.Min(1, t * 4), 0, 0.70f * t);
+        if (w.N != null) w.N.Position = p;
+        if (w.S != null) w.S.Position = p;
+    }
 }
 
 /// <summary>To, co potrzebne do narysowania samolotu (wspólne dla hosta i klientów; to samo idzie w migawce sieciowej).</summary>

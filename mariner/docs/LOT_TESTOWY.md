@@ -91,7 +91,7 @@ Model nie ma szkieletu, więc wszystko robi shader `samolot.gdshader` na scalone
 - **urwanie skrzydła** po stacji 9,6 m: linia złomu jest poszarpana szumem (do ±0,3 m), brzeg rozdarcia ciemny; ta sama siatka z odwrotną maską rysuje odlatujący kawałek, więc brzegi pasują;
 - **oderwanie pływaka** (nowe w fizyce): gdy woda naciska na pływak z siłą > 100 kN (ok. 3× najwyższej z normalnej eksploatacji: start 18 kN, wodowanie 23 kN, fala 1,8 m 30 kN), zastrzały pękają, pływak odpada (−380 kg, mniejszy opór, brak wyporu po tej stronie). Wodowanie z przechyłem 16° przy 90 kt urywa go (≈200 kN);
 - odłamki blach z miejsca pęknięcia (14 przy skrzydle, 7 przy pływaku, znikają po 12 s, limit 40) i rozbryzgi wody (cząstki CPU, jednorazowe) przy wpadnięciu części do wody i przy przyziemieniu.
-- Pokaz do zrzutów: `--zniszcz=skrzydlo,plywak,pogiecie`.
+- Pokaz do zrzutów: `--zniszcz=skrzydlo,plywak,pogiecie`; `--wychyl=1` pokazuje pełne wychylenia sterów, lotek i klap.
 
 Czego nie da się zrobić bez modelu: dziury po pociskach w konkretnych blachach, odpadające lotki, stery, osłony silników i drzwi, wnętrze widoczne w złomie (dźwigary, żebra). To wymaga szkieletu i części `FRG_`/`BRK_` (jak w próbie P01).
 
@@ -101,3 +101,71 @@ Czego nie da się zrobić bez modelu: dziury po pociskach w konkretnych blachach
 - Drzwi komór bombowych, klapy chłodzenia i wieżyczki mają w M05.15 osie (PIV_), ale gra ich jeszcze nie rusza.
 - Woda w kadłubie, uszkodzenia od uderzeń w wodę, środek ciężkości od załogi — jeszcze nie (uderzenie jest mierzone w HUD).
 - Dane silnika i śmigła PBM-3D są przybliżone (instrukcja dotyczy PBM-5 z R-2800); pole skrzydła skalowane do 1408 ft², bo obrys modelu daje ok. 147 m².
+
+## Osie zawiasów (od M05.20)
+Model ma puste `PIV_ELEVATOR_*`, `PIV_RUDDER_*`, `PIV_AILERON_*`, `PIV_FLAP_*` z lokalną osią X wzdłuż zawiasu (w prawo lub w górę).
+`przygotuj_do_gry.py` zapisuje ją jako `wezly.<PIV_…>.os` w PBM3D_geometria.json, a gra obraca powierzchnię wokół tej osi
+(skośne lotki i klapy, wznios steru wysokości 10°, pochylone stateczniki). Bez `os` – stare zachowanie (oś X/Y gry).
+Osłony silników są podzielone na 6 paneli `COWL_<L|R>_P1…P6` (na razie w statyce; odpadanie w kolejnym kroku).
+Skrypty: M05.20 z M05.19 `tools/models/m05_20_zawiasy_oslony.py`, M05.21 z M05.20 `tools/models/m05_21_ster_kierunku.py`
+(statecznik pionowy i ster od nowa wg PBM-3C: zawias pionowy na st. 22,03 m, czapka, klapka wyważająca `TAB_RUDDER_*`),
+M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owiewek i skóry skrzydła; uruchamiany też na `_RIG.glb`).
+
+## Puste przedziały i chodzenie (od M05.23)
+- Model: `tools/models/m05_23_wnetrze.py` dokłada do .blend osobne obiekty (kolekcja `WNETRZE`) liczone z przekrojów `METAL`:
+  grodzie `BHD_5` (pod podestem), `BHD_11`, `BHD_DZWIGAR` (+`_GORA`), `BHD_24`, `BHD_33` z drzwiami; podłogi `FLOOR_P1_dziob` (0,90),
+  `FLOOR_kuchnia` (0,75), `FLOOR_podest` (2,55), `FLOOR_lotniczy` (2,25, z otworem schodków), `FLOOR_glowny` (1,05), pomost `FLOOR_pomost_76`;
+  schodki `LADDER_53`, stopień `STEP_podest`, sufit `CEIL_P3` (3,10) pod centropłatem; puste `CMP_P1…P5` (przedziały) i `NAV_WNETRZE` (dane chodzenia).
+  Stacje z Z1 v2 przeliczone na kadłub M05 bez wstawek (st. < 6,40 bez zmian, potem −0,42, za 15,32 −0,84). Ponowne uruchomienie po zmianie kadłuba przelicza wszystko.
+- Narzędzie: obiekty wnętrza → węzeł `WNETRZE`; `geometria.wnetrze` (podłogi, otwory, grodzie z drzwiami, półszerokość wnętrza s×h), `geometria.przedzialy`.
+- Gra: shader rysuje obie strony poszycia, strona wewnętrzna w Interior Green (ANA 611); lampy kabinowe bez cieni.
+  `src/Sim/Wnetrze.cs`: najwyższa podłoga w zasięgu stopnia 0,40 m, przez grodzie tylko drzwiami, ściany z półszerokości, pod niskim stropem schylanie (kuchnia).
+  Model bez danych wnętrza = stary korytarz. Test: `dotnet run -c Release -- wnetrze` w `testy/`.
+- Zrzuty: `--poz=x,h,s` (stopy gracza) i `--patrz=yaw,pitch` (0 = do przodu, 3,14 = do tyłu).
+- Kokpit w ogólnych bryłach (M05.24, `tools/models/m05_24_kokpit.py`, wymiary z K-0…K-9): tablica, pulpit z trymerami, fotele z pancerzem,
+  kolumny z wolantami, pedały, kwadrant sufitowy, panele ścian, gaśnica; puste `SEAT_pilot/copilot` (SRP). Wszystko w węźle `WNETRZE`.
+- Pozostałe stanowiska w bryłach (M05.25, `tools/models/m05_25_stanowiska.py`): radio, radar, nawigator, mechanik, kuchnia, toaleta, 8 koi,
+  bombardier, stanowiska burtowe, amunicja, IFF; puste `SEAT_*` (też punkty stania `SEAT_waist_L/P`). Meble jeszcze nie blokują chodzenia.
+
+## Siadanie na stanowiskach i kolizje z meblami (od M05.26)
+
+- `F` przy dowolnym stanowisku (do 0,9 m) = usiądź, drugi raz = wstań. Miejsca z pustych `SEAT_*` w modelu (12):
+  piloci, radio, radar, nawigator, mechanik, bombardier, strzelcy burtowi L/P, wieżyczki dziobowa, grzbietowa, ogonowa.
+  Lotem steruje się tylko z foteli pilotów (także w sieci).
+- Flaga `--stanowisko=nazwa` sadza gracza na starcie (np. `--stanowisko=turret_tail`).
+- Meble są przeszkodami (prostopadłościany w `geometria.wnetrze.przeszkody`); meble piętro wyżej nie blokują idącego pod spodem.
+- Wieżyczki i karabiny burtowe są od M05.28 (niżej).
+
+## Nowa siatka kadłuba (M05.27)
+
+- `tools/models/m05_27_kadlub.py` (+ `kadlub_przekroje.py`) buduje METAL od nowa z przekrojów starej bryły: czworokąty,
+  linie wzdłuż kadłuba wygładzone, redany, obła i otwory zachowane, wnęka wieżyczki dziobowej jako kula.
+  Uruchamiać na M05.22 przed skryptami wnętrza (23→26), bo te liczą się z przekrojów METAL.
+- Skrypty wnętrza tną przekroje z przesunięciem 0,013 mm, bo nowa siatka ma wiersze wierzchołków dokładnie na okrągłych stacjach.
+- Kadłub ma znów kolor farby (atrybut `PBM3C_Paint` przeniesiony ze starej siatki) i okrągłe otwory pod wieżyczkami grzbietową i ogonową.
+
+## Wieżyczki i karabiny burtowe (M05.28)
+
+- `tools/models/m05_28_wiezyczki_bron.py`: dziobowa kulista 250SH-1A, grzbietowa 250CH-1, ogonowa 250CH-2 (po 2× km .50 AN/M2,
+  kołyska, celownik Mk 9, pancerz), burtowe 2× .50 na łożach przy włazach H03. Obiekty z `["bron"]=1` skrypt usuwa i tworzy od nowa.
+- Narzędzie do gry robi z nich węzły `WIEZ_<G>_AZ` / `WIEZ_<G>_EL` (+ `SZYBY_…` dla kopuł) oraz `WLAZ_H03_L/P`; osie obrotu w `geometria.bron`.
+- W grze siedzący strzelec celuje wzrokiem (mysz), wieżyczka goni wzrok z prędkością 1 rad/s (burta 3 rad/s) w granicach:
+  dziób az ±79°, el −33…+87°; grzbiet 360°, el −20…+80° (spoczynek az 180°); ogon az ±75°, el −45…+65°.
+- Burta: po usiądnięciu właz H03 odsuwa się do tyłu, karabin wychyla się dopiero przy otwartym włazie; po wstaniu karabin wraca, właz się zamyka.
+- Na razie bez strzelania, kąty wieżyczek nie idą przez sieć, karabin burtowy może przechodzić przez ścianę przy obrocie.
+
+## Widok z 3. osoby (V)
+
+- `V` przełącza kamerę za samolotem: podąża za kursem i pochyleniem z lekkim opóźnieniem, przechylenie tylko w 30% (horyzont nie wiruje).
+  Mysz rozgląda się wokół samolotu, kółko oddala (20–300 m), środkowy przycisk wraca za ogon. `C` dalej daje swobodną orbitę.
+- W widokach z zewnątrz widać też własną postać (ogólne bryły: kombinezon, kamizelka, czapka; siedzi na stanowisku, stoi przy burcie).
+- Flaga zrzutów `--kamera=3os`.
+- Dziób kadłuba (M05.27): przekroje od s 0,035 co 1,5 cm, czapa tylko na czubku — bez zębów przy wardze wnęki wieżyczki dziobowej.
+
+## Dziób kadłuba od nowa (M05.29)
+
+- Stara bryła miała pod wieżyczką dziobową węższy „podbródek” ze schodkiem i guzami. `kp.dziob_z_wzorca`: pierścienie s < 1,9 m
+  to przekrój ze stacji 1,9 skalowany po gładkich krzywych szerokości, stępki i wierzchu; przed 0,16 m zaokrąglony czubek (czapa eliptyczna).
+- Farba kadłuba: czysta linia podziału góra Sea Blue / spód jasny (dopasowana do starego malowania na burtach, pas przejścia ~20 cm).
+- Wnęka wieżyczki r 0,565 (kula wieżyczki 0,535); stara ramka FRAME_TURRET_BOW usuwana (zastępuje ją BALL_BOW), wykładzina gniazda przycięta.
+- Dziób jest do 13 cm pełniejszy niż w starej bryle.
