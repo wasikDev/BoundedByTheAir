@@ -4,6 +4,7 @@ using System;
 using System.IO;
 using System.Collections.Generic;
 using Mariner.Sim;
+using Mariner.Audio;
 
 static class Program
 {
@@ -14,17 +15,17 @@ static class Program
     static int Main(string[] a)
     {
         string sciezka = Path.Combine(AppContext.BaseDirectory, "../../../../assets/samolot/PBM3D_geometria.json");
-        if (a.Length > 1) sciezka = a[1];
+        if (a.Length > 1 && a[1] != "_") sciezka = a[1];
         geo = Geometria.Wczytaj(File.ReadAllText(sciezka));
         string co = a.Length > 0 ? a[0] : "wszystko";
         var t = new Dictionary<string, Action>
         {
             ["geometria"] = Geom, ["silnik"] = SilnikStat, ["poziomy"] = LotPoziomy, ["vmax"] = Vmax, ["wznoszenie"] = Wznoszenie,
             ["przeciagniecie"] = Przeciagniecie, ["woda"] = Plywanie, ["start"] = StartZWody, ["wodowanie"] = Wodowanie,
-            ["zlom"] = Zlom, ["debug"] = () => Debug.Swobodny(geo), ["wydajnosc"] = Wydajnosc,
+            ["zlom"] = Zlom, ["plywak"] = PlywakTest, ["odsluch"] = Odsluch, ["debug"] = () => Debug.Swobodny(geo), ["wydajnosc"] = Wydajnosc,
         };
         foreach (var kv in t)
-            if (co == "wszystko" || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
+            if ((co == "wszystko" && kv.Key != "odsluch") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
         Console.WriteLine(bledy == 0 ? "WYNIK: OK" : $"WYNIK: {bledy} niezgodności");
         return bledy == 0 ? 0 : 1;
     }
@@ -204,6 +205,8 @@ static class Program
         Console.WriteLine($"  start 50 klb, klapy 20°: na redanie po {tGarb:F0} s, oderwanie po {tOderwanie:F0} s przy {vOderw:F0} kt, rozbieg {droga:F0} m, maks. trym {maxTrym:F1}°");
         Sprawdz("czas rozbiegu (PBM ok. 30–60 s)", tOderwanie, 25, 70, "s");
         Sprawdz("prędkość oderwania", vOderw, 60, 95, "kt");
+        Console.WriteLine($"  maks. siła wody na pływak w rozbiegu: {s.MaxSilaPlywaka / 1000:F0} kN");
+        Sprawdz("pływaki całe po starcie", (s.PlywakUrwany[0] || s.PlywakUrwany[1]) ? 1 : 0, 0, 0);
     }
 
     static void Wodowanie()
@@ -225,6 +228,8 @@ static class Program
         Console.WriteLine($"  po wodowaniu: IAS {s.IasKt:F1} kt, maks. przeciążenie {maxG:F2} g, trym {s.KatTrymu / Jedn.Deg:F1}°");
         Sprawdz("wodowanie zakończone (prędkość spadła)", s.IasKt, 0, 25, "kt");
         Sprawdz("przeciążenie przy wodowaniu (ok. 400 ft/min opadania)", maxG, 1.0, 4.0, "g");
+        Console.WriteLine($"  maks. siła wody na pływak przy wodowaniu: {s.MaxSilaPlywaka / 1000:F0} kN");
+        Sprawdz("pływaki całe po wodowaniu", (s.PlywakUrwany[0] || s.PlywakUrwany[1]) ? 1 : 0, 0, 0);
     }
 
     static void Zlom()
@@ -243,6 +248,91 @@ static class Program
         Console.WriteLine($"  ostre wyrwanie 210 kt: limit ugięcia przy {nLim:F2} g, urwanie: {urw} przy {nPrzy:F2} g, maks. {s.PrzeciazenieMax:F2} g");
         Sprawdz("limit przy n·W ≈ 133 klb (2,66 g przy 50 klb)", nLim, 2.3, 3.0, "g");
         Sprawdz("pilot może urwać skrzydło", urw ? 1 : 0, 1, 1);
+    }
+
+    static void PlywakTest()
+    {
+        // spokojne kołysanie przy wysokiej fali: pływak nie może odpaść
+        Ocean.UstawStan(1.8);
+        var s = Nowy(56000);
+        s.UstawNaWodzie(W3.Zero, 0);
+        for (int i = 0; i < 120 * 60; i++) s.Krok(Dt);
+        Console.WriteLine($"  fala 1,8 m, 60 s w dryfie: maks. siła na pływak {s.MaxSilaPlywaka / 1000:F0} kN");
+        Sprawdz("pływaki całe na fali 1,8 m", (s.PlywakUrwany[0] || s.PlywakUrwany[1]) ? 1 : 0, 0, 0);
+        Ocean.UstawStan(1.0);
+        // wodowanie z przechyłem 12° przy 90 kt: pływak uderza w wodę pierwszy i odpada
+        var b = Nowy(48000);
+        b.UstawWPowietrzu(new W3(0, 4, 0), 0, 90);
+        b.Q = b.Q * Kw.Os(new W3(0, 0, 1), 16 * Jedn.Deg);
+        b.V = b.V + new W3(0, -2.5, 0);
+        bool odp = false; b.PlywakOderwany += _ => odp = true;
+        for (int i = 0; i < 120 * 6 && !odp; i++) { b.Ster.Przepustnica[0] = b.Ster.Przepustnica[1] = 0; b.Krok(Dt); }
+        Console.WriteLine($"  wodowanie na pływaku 90 kt, przechył 16°: maks. siła {b.MaxSilaPlywaka / 1000:F0} kN, oderwany: {odp}");
+        Sprawdz("twarde wodowanie na pływaku urywa go", odp ? 1 : 0, 1, 1);
+    }
+
+    /// <summary>
+    /// Odsłuch dźwięku bez gry: prawdziwa symulacja startu z wody (jałowy, pełna moc, oderwanie, wznoszenie),
+    /// a z niej warstwy dźwięku tak jak w grze (Miks), z filtrem kabiny. Zapis do WAV (argument 2 = ścieżka).
+    /// Nie wchodzi do „wszystko” jako test, tylko na żądanie: dotnet run -- odsluch _ plik.wav
+    /// </summary>
+    static void Odsluch()
+    {
+        string plik = Environment.GetCommandLineArgs().Length > 3 ? Environment.GetCommandLineArgs()[3] : "odsluch.wav";
+        var t0 = DateTime.Now;
+        var warstwy = new[] { Synteza.Silnik(), Synteza.Silnik(7), Synteza.Smiglo(), Synteza.Smiglo(), Synteza.Wiatr(), Synteza.Woda() };
+        Console.WriteLine($"  synteza próbek: {(DateTime.Now - t0).TotalMilliseconds:F0} ms");
+        var plusk = Synteza.Plusk();
+        var s = Nowy();
+        s.UstawNaWodzie(W3.Zero, 0);
+        foreach (var e in s.Silniki) e.UstawObroty(700);
+        s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = 0;
+        s.Ster.Klapy = 0.5; s.KlapyKat = 0.5; s.Ster.TrymWys = 0.3;
+        double czas = 55; int n = (int)(czas * Synteza.Fs);
+        var wy = new float[n];
+        var faza = new double[6]; var gl = new double[6];
+        int krokNa = Synteza.Fs / 120; bool powietrze = false; int pluskOd = -1;
+        double lp = 0, a = 1 - Math.Exp(-2 * Math.PI * 2200.0 / Synteza.Fs);
+        var cel = new double[6]; var wys = new double[6];
+        for (int i = 0; i < n; i++)
+        {
+            if (i % krokNa == 0)
+            {
+                double t = (double)i / Synteza.Fs;
+                double przep = t < 6 ? 0 : Math.Min(1, (t - 6) / 4);
+                s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = przep;
+                s.Q.Katy(out _, out double poch, out double prze);
+                double celTrym = powietrze ? 5 : (s.IasKt < 75 ? 7 : 6);
+                s.Ster.Pochylenie = Math.Clamp(0.12 * (celTrym - poch / Jedn.Deg) - 1.0 * s.Om.X, -1, 1);
+                s.Ster.Przechylenie = Math.Clamp(-1.5 * prze, -1, 1);
+                s.Ster.Kierunek = Math.Clamp(-2 * s.Om.Y, -1, 1);
+                s.Krok(Dt);
+                if (!s.NaWodzie && s.IasKt > 50) powietrze = true;
+                for (int k = 0; k < 2; k++)
+                {
+                    var e = s.Silniki[k];
+                    Miks.Silnik(e.ObrotySilnika, e.MocW / Jedn.Hp, out wys[k], out cel[k]);
+                    Miks.Smiglo(e.ObrotySilnika, e.MocW / Jedn.Hp, out wys[2 + k], out cel[2 + k]);
+                }
+                Miks.Wiatr(s.TasKt, out wys[4], out cel[4]); cel[4] *= 0.6;
+                Miks.Woda(s.NaWodzie, s.IasKt, out wys[5], out cel[5]);
+                if (i % (Synteza.Fs * 5) == 0) Console.WriteLine($"    t={t,4:F0}s obr {s.Silniki[0].ObrotySilnika,5:F0} moc {s.Silniki[0].MocW / Jedn.Hp,5:F0} KM IAS {s.IasKt,5:F1} kt {(s.NaWodzie ? "woda" : "powietrze")}");
+            }
+            double x = 0;
+            for (int k = 0; k < 6; k++)
+            {
+                gl[k] += (cel[k] - gl[k]) * 0.0004;
+                var w = warstwy[k];
+                faza[k] += wys[k]; if (faza[k] >= w.Length) faza[k] -= w.Length;
+                int j = (int)faza[k]; double u = faza[k] - j;
+                x += gl[k] * (w[j] * (1 - u) + w[(j + 1) % w.Length] * u) * (k < 2 ? 1.0 : k < 4 ? 0.8 : 1.0);
+            }
+            lp += a * (x - lp);
+            wy[i] = (float)Math.Tanh(lp * 0.55);
+        }
+        _ = plusk; _ = pluskOd;
+        File.WriteAllBytes(plik, Synteza.Wav(wy));
+        Console.WriteLine($"  zapisano {plik} ({czas:F0} s)");
     }
 
     static void Wydajnosc()
