@@ -101,6 +101,16 @@ public class Samolot
     public readonly double[] SilaNosnaStrony = new double[2];
     public double XZlomu = 9.6;                              // m od osi (między pasami 5 i 6)
     public event Action<int>? SkrzydloUrwane;
+    // linia ugięcia wzdłuż rozpiętości: 13 węzłów (krawędzie 12 pasów) na stronę, m; węzeł 0 = nasada, 12 = końcówka.
+    // Kształt liczony z momentu gnącego od siły nośnej pasów minus odciążenie masą (skrzydło, silnik, pływak),
+    // przy sztywności ∝ cięciwa³; wielkość = ugięcie końcówki z oscylatora. To samo idzie do kości szkieletu w grze.
+    public const int Wezly = 13;
+    public readonly double[] XWezla = new double[Wezly];          // m od osi
+    public readonly double[][] Profil = { new double[Wezly], new double[Wezly] };
+    readonly double[][] ksztalt = { new double[Wezly], new double[Wezly] };
+    readonly double[] cWezla = new double[Wezly];
+    readonly double[] xPasa = new double[12], mPasa = new double[12];
+    double xSilnika = 3.6;
     // pływaki: zastrzały pękają, gdy woda uderzy w pływak zbyt mocno (wodowanie na skrzydle, przechył przy dużej prędkości)
     public readonly bool[] PlywakUrwany = new bool[2];
     public readonly double[] SilaPlywaka = new double[2];   // N, bieżąca siła wody na pływak (wypór + hydrodynamika)
@@ -190,11 +200,31 @@ public class Samolot
             };
             Pasy.Add(pas);
         }
+        // węzły linii ugięcia i rozkład masy skrzydła (szacunek: 2000 kg konstrukcji na stronę ∝ cięciwie)
+        {
+            var pr = Geo.Skrzydlo.Pasy.FindAll(p => p.Strona == "R");
+            pr.Sort((a, b) => a.Nr.CompareTo(b.Nr));
+            double szer = pr[0].Szerokosc, sumC = 0;
+            foreach (var p in pr) sumC += p.Cieciwa;
+            for (int j = 0; j < Wezly; j++)
+            {
+                XWezla[j] = Geo.Skrzydlo.XNasady + szer * j;
+                cWezla[j] = pr[Math.Min(j, pr.Count - 1)].Cieciwa * (j < pr.Count ? 1 : 0.9);
+            }
+            for (int k = 0; k < pr.Count && k < 12; k++) { xPasa[k] = Math.Abs(pr[k].X); mPasa[k] = 2000 * pr[k].Cieciwa / sumC; }
+            for (int i = 0; i < 2; i++)
+                for (int j = 0; j < Wezly; j++)
+                {
+                    double t = (XWezla[j] - XWezla[0]) / (XWezla[^1] - XWezla[0]);
+                    ksztalt[i][j] = (6 * t * t - 4 * t * t * t + t * t * t * t) / 3;   // start: belka pod obciążeniem ciągłym
+                }
+        }
         for (int i = 0; i < 2; i++)
         {
             var sm = Geo.Smigla[i == 0 ? "L" : "R"];
             PozSmigiel[i] = Geometria.V(sm.Srodek) - cm;
             Silniki[i].Srednica = sm.Srednica;
+            xSilnika = Math.Abs(sm.Srodek[0]);
         }
         foreach (var p in Pasy)
             for (int i = 0; i < 2; i++)
@@ -616,6 +646,52 @@ public class Samolot
             if (r > UgiecieZlom / UgiecieLimit) Urwij(i);
         }
         if (IasKt > VneKt * 1.25 && !Urwane[0] && !Urwane[1]) Urwij(Czas % 2 < 1 ? 0 : 1);   // flatter przy dużym przekroczeniu Vne
+        LiniaUgiecia(dt);
+    }
+
+    readonly double[] lPasa = new double[12], mGn = new double[Wezly], wTmp = new double[Wezly];
+
+    void LiniaUgiecia(double dt)
+    {
+        double ng = Nz * Jedn.G;
+        double xPl = Geo.Plywaki.TryGetValue("R", out var pl) ? (pl.Min[0] + pl.Max[0]) / 2 : 12.3;
+        for (int i = 0; i < 2; i++)
+        {
+            int zn = i == 0 ? -1 : 1;
+            Array.Clear(lPasa);
+            foreach (var p in Pasy)
+                if (p.Strona == zn && p.Aktywny && p.Nr < 12) lPasa[p.Nr] = W3.Dot(p.Sila, p.Normalna);
+            // moment gnący w węzłach (dodatni = końcówka w górę)
+            for (int j = 0; j < Wezly; j++)
+            {
+                double x0 = XWezla[j], m = 0;
+                for (int k = 0; k < 12; k++)
+                    if (xPasa[k] > x0) m += (lPasa[k] - ng * mPasa[k]) * (xPasa[k] - x0);
+                if (xSilnika > x0) m -= ng * 1900 * (xSilnika - x0);                      // silnik z gondolą
+                if (xPl > x0 && !PlywakUrwany[i] && !Urwane[i]) m -= ng * 380 * (xPl - x0);  // pływak
+                mGn[j] = m;
+            }
+            // podwójne całkowanie krzywizny M/EI (EI ∝ c³), utwierdzenie w nasadzie
+            double th = 0; wTmp[0] = 0;
+            for (int j = 0; j < Wezly - 1; j++)
+            {
+                double dx = XWezla[j + 1] - XWezla[j];
+                double k0 = mGn[j] / Math.Pow(cWezla[j], 3), k1 = mGn[j + 1] / Math.Pow(cWezla[j + 1], 3);
+                double th1 = th + 0.5 * (k0 + k1) * dx;
+                wTmp[j + 1] = wTmp[j] + 0.5 * (th + th1) * dx;
+                th = th1;
+            }
+            double wk = wTmp[^1], wMax = 0;
+            for (int j = 0; j < Wezly; j++) wMax = Math.Max(wMax, Math.Abs(wTmp[j]));
+            // przy małym obciążeniu (siła nośna ≈ odciążenie) kształt jest nieokreślony: zostaje poprzedni
+            if (wMax > 0 && Math.Abs(wk) > 0.5 * wMax)
+            {
+                double a = Math.Min(1, dt / 0.15);
+                for (int j = 0; j < Wezly; j++) ksztalt[i][j] += (Math.Clamp(wTmp[j] / wk, -0.5, 1.5) - ksztalt[i][j]) * a;
+            }
+            double u = Ugiecie[i] + Pogiecie[i];
+            for (int j = 0; j < Wezly; j++) Profil[i][j] = u * ksztalt[i][j];
+        }
     }
 
     public void Urwij(int strona)

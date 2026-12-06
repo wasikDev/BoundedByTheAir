@@ -1,5 +1,6 @@
 // Wygląd samolotu: wczytuje model przygotowany narzędziem tools/models/przygotuj_do_gry.py
-// (PBM3D_gra.glb: STATYKA, SZYBY, PIV_SMIGLO_L/R, PIV_STER_WYS_L/R, PIV_STER_KIER_L/R).
+// (PBM3D_gra.glb: STATYKA, SZYBY, ZEWN_L/R, PIV_* ruchome części, opcjonalnie szkielet skrzydła RIG_WING
+// z 2×12 kośćmi B_WING_*, części FRG_WING_* i zaślepki BRK_WING_*).
 // Podmiana modelu = nowy GLB i JSON w assets/samolot/, kod się nie zmienia.
 using System;
 using System.Collections.Generic;
@@ -19,13 +20,23 @@ public partial class SamolotWizual : Node3D
     // shader dostaje ich początek, więc maski urwania i ugięcie działają też na lotkach i klapach
     readonly List<(MeshInstance3D Mi, Transform3D Wmodelu)> czesci = new();
     readonly Dictionary<Material, ShaderMaterial> materialy = new();
+    // szkielet skrzydła (od M05.17): kości gną poszycie według linii ugięcia z fizyki
+    Skeleton3D? szkielet;
+    MeshInstance3D? skora;
+    readonly int[][] kosci = { new int[12], new int[12] };
+    readonly Transform3D[][] spoczynek = { new Transform3D[12], new Transform3D[12] };
+    MeshInstance3D? frgL, frgR;                 // gotowe poszycie odłamanej części (FRG_WING_L/R)
+    MeshInstance3D? zewnL, zewnR;               // osprzęt za stacją złomu (pływak, zastrzały, światła)
+    double[] xWezla = Array.Empty<double>();
+    readonly float[] prL = new float[Samolot.Wezly], prR = new float[Samolot.Wezly];
     double katSmigla0, katSmigla1;
     W3 srodekMasy;
     Shader shader = null!;
 
-    public void Zbuduj(W3 srodekMasyModelu)
+    public void Zbuduj(W3 srodekMasyModelu, double[] xWezlaUgiecia)
     {
         srodekMasy = srodekMasyModelu;
+        xWezla = xWezlaUgiecia;
         shader = GD.Load<Shader>("res://shadery/samolot.gdshader");
         var scena = GD.Load<PackedScene>(SciezkaModelu);
         model = scena.Instantiate<Node3D>();
@@ -46,16 +57,71 @@ public partial class SamolotWizual : Node3D
         zaslepkaR = model.FindChild("BRK_WING_R") as MeshInstance3D;
         foreach (var z in new[] { zaslepkaL, zaslepkaR })
             if (z != null) { z.MaterialOverride = matZlomu; z.Visible = false; }
+        frgL = model.FindChild("FRG_WING_L") as MeshInstance3D;
+        frgR = model.FindChild("FRG_WING_R") as MeshInstance3D;
+        zewnL = model.FindChild("ZEWN_L") as MeshInstance3D;
+        zewnR = model.FindChild("ZEWN_R") as MeshInstance3D;
+        szkielet = model.FindChildren("*", "Skeleton3D", true, false).Count > 0 ? (Skeleton3D)model.FindChildren("*", "Skeleton3D", true, false)[0] : null;
+        if (szkielet != null)
+        {
+            string[] st = { "L", "R" };
+            for (int i = 0; i < 2; i++)
+                for (int k = 0; k < 12; k++)
+                {
+                    kosci[i][k] = szkielet.FindBone($"B_WING_{st[i]}_{k + 1:00}");
+                    if (kosci[i][k] < 0) { szkielet = null; break; }
+                    spoczynek[i][k] = szkielet.GetBoneGlobalRest(kosci[i][k]);
+                }
+            if (szkielet != null)
+                foreach (var c in szkielet.GetChildren()) if (c is MeshInstance3D m) skora = m;
+        }
         var odwr = model.GlobalTransform.AffineInverse();
         foreach (var mi in Siatki(model))
         {
             if (mi == zaslepkaL || mi == zaslepkaR) continue;
+            if (mi == frgL || mi == frgR) { ZamienMaterialy(mi); mi.Visible = false; continue; }
             bool szyba = mi.Name.ToString().StartsWith("SZYBY");
             if (szyba) { ZrobSzybe(mi); continue; }
             ZamienMaterialy(mi);
             var t = odwr * mi.GlobalTransform;
+            mi.SetInstanceShaderParameter("poczatek", mi == skora ? Vector3.Zero : t.Origin);
+            if (mi == skora) { mi.SetInstanceShaderParameter("szkielet", 1f); continue; }   // skóry nie kopiujemy do kawałków
             czesci.Add((mi, t));
-            mi.SetInstanceShaderParameter("poczatek", t.Origin);
+        }
+        var xw = new float[Samolot.Wezly];
+        for (int j = 0; j < xw.Length && j < xWezla.Length; j++) xw[j] = (float)xWezla[j];
+        foreach (var sm in materialy.Values) sm.SetShaderParameter("x_wezla", xw);
+        GD.Print($"Model: części {czesci.Count}, szkielet skrzydła: {(szkielet != null ? "tak" : "nie")}, skóra: {skora?.Name}, FRG: {(frgL != null && frgR != null ? "tak" : "nie")}, ZEWN: {(zewnL != null ? "tak" : "nie")}");
+    }
+
+    /// <summary>Ugięcie linii skrzydła w danym miejscu rozpiętości (m), interpolacja jak w shaderze.</summary>
+    float W(float[] p, float ax)
+    {
+        if (xWezla.Length < 2 || ax <= xWezla[0]) return 0;
+        for (int i = 0; i < xWezla.Length - 1; i++)
+            if (ax <= xWezla[i + 1]) { float t = (ax - (float)xWezla[i]) / (float)(xWezla[i + 1] - xWezla[i]); return p[i] + (p[i + 1] - p[i]) * t; }
+        int n = xWezla.Length - 1;
+        return p[n] + (ax - (float)xWezla[n]) * (p[n] - p[n - 1]) / (float)(xWezla[n] - xWezla[n - 1]);
+    }
+
+    /// <summary>Kości: każda obrócona wokół osi cięciwy (Z) o nachylenie linii ugięcia i podniesiona o ugięcie swojej głowy.</summary>
+    void UstawKosci()
+    {
+        if (szkielet == null) return;
+        for (int i = 0; i < 2; i++)
+        {
+            var p = i == 0 ? prL : prR;
+            float zn = i == 0 ? -1 : 1;
+            for (int k = 0; k < 12; k++)
+            {
+                var rest = spoczynek[i][k];
+                float x0 = Math.Abs(rest.Origin.X);
+                float x1 = k < 11 ? Math.Abs(spoczynek[i][k + 1].Origin.X) : x0 + 1.4f;
+                float w0 = W(p, x0), w1 = W(p, x1);
+                float fi = Mathf.Atan2(w1 - w0, Math.Max(x1 - x0, 0.1f));
+                var b = new Basis(Vector3.Back, zn * fi) * rest.Basis;
+                szkielet.SetBoneGlobalPose(kosci[i][k], new Transform3D(b, rest.Origin + new Vector3(0, w0, 0)));
+            }
         }
     }
 
@@ -123,15 +189,27 @@ public partial class SamolotWizual : Node3D
         var klap = new Basis(Vector3.Right, (float)(s.Klapy * 40 * Math.PI / 180));   // klapy w dół, pełne 40°
         if (klapaL != null) klapaL.Basis = klap;
         if (klapaR != null) klapaR.Basis = klap;
-        // zaślepka idzie za ugięciem kikuta (kształt belki jak w shaderze, przy stacji złomu)
-        const float xn = 1.25f, xk = 17.98f, xz = 9.6f;
-        float t = (xz - xn) / (xk - xn), ks = (6 * t * t - 4 * t * t * t + t * t * t * t) / 3;
-        if (zaslepkaL != null) { zaslepkaL.Visible = s.UrwaneL; zaslepkaL.Position = new Vector3(0, (float)s.UgiecieL * ks, 0); }
-        if (zaslepkaR != null) { zaslepkaR.Visible = s.UrwaneR; zaslepkaR.Position = new Vector3(0, (float)s.UgiecieR * ks, 0); }
+        // linia ugięcia: do shadera (wszystkie części) i do kości szkieletu
+        if (s.Profil != null && s.Profil.Length >= 2 * Samolot.Wezly)
+            for (int j = 0; j < Samolot.Wezly; j++) { prL[j] = (float)s.Profil[j]; prR[j] = (float)s.Profil[Samolot.Wezly + j]; }
+        foreach (var sm in materialy.Values) { sm.SetShaderParameter("profil_l", prL); sm.SetShaderParameter("profil_r", prR); }
+        UstawKosci();
+        // zaślepka idzie za ugięciem kikuta przy stacji złomu
+        const float xz = 9.6f;
+        if (zaslepkaL != null) { zaslepkaL.Visible = s.UrwaneL; zaslepkaL.Position = new Vector3(0, W(prL, xz), 0); }
+        if (zaslepkaR != null) { zaslepkaR.Visible = s.UrwaneR; zaslepkaR.Position = new Vector3(0, W(prR, xz), 0); }
+        // osprzęt za złomem odlatuje razem z kawałkiem
+        if (zewnL != null) zewnL.Visible = !s.UrwaneL;
+        if (zewnR != null) zewnR.Visible = !s.UrwaneR;
+        if (skora != null)
+        {
+            skora.SetInstanceShaderParameter("urwane_l", s.UrwaneL ? 1f : 0f);
+            skora.SetInstanceShaderParameter("urwane_r", s.UrwaneR ? 1f : 0f);
+            skora.SetInstanceShaderParameter("pogiecie_l", (float)s.PogiecieL);
+            skora.SetInstanceShaderParameter("pogiecie_r", (float)s.PogiecieR);
+        }
         foreach (var (g, _) in czesci)
         {
-            g.SetInstanceShaderParameter("ugiecie_l", (float)s.UgiecieL);
-            g.SetInstanceShaderParameter("ugiecie_r", (float)s.UgiecieR);
             g.SetInstanceShaderParameter("urwane_l", s.UrwaneL ? 1f : 0f);
             g.SetInstanceShaderParameter("urwane_r", s.UrwaneR ? 1f : 0f);
             g.SetInstanceShaderParameter("pogiecie_l", (float)s.PogiecieL);
@@ -150,7 +228,20 @@ public partial class SamolotWizual : Node3D
         if (czesci.Count == 0) return null;
         var n = new Node3D();
         var odwr = model.GlobalTransform.AffineInverse();
-        foreach (var (src, _) in czesci)
+        // z gotowymi częściami modelu kawałek to tylko: poszycie FRG_, osprzęt ZEWN_ i ruchome powierzchnie;
+        // bez nich (starsze modele) kopia całej statyki z maską
+        var frg = strona == 0 ? frgL : frgR;
+        var zewn = strona == 0 ? zewnL : zewnR;
+        var zrodla = new List<MeshInstance3D>();
+        if (rodzaj == 0 && frg != null && zewn != null)
+        {
+            zrodla.Add(frg); zrodla.Add(zewn);
+            foreach (var nn in new[] { strona == 0 ? lotkaL : lotkaR, strona == 0 ? klapaL : klapaR })
+                if (nn != null) zrodla.AddRange(Siatki(nn));
+        }
+        else if (rodzaj == 1 && zewn != null) zrodla.Add(zewn);
+        else foreach (var (c, _) in czesci) zrodla.Add(c);
+        foreach (var src in zrodla)
         {
             var mi = new MeshInstance3D { Mesh = src.Mesh, Transform = odwr * src.GlobalTransform };
             for (int s = 0; s < src.Mesh.GetSurfaceCount(); s++) mi.SetSurfaceOverrideMaterial(s, src.GetSurfaceOverrideMaterial(s));
@@ -175,6 +266,7 @@ public struct StanWizualny
 {
     public double SterWys, Lotki, SterKier, Klapy, OmegaSmigla0, OmegaSmigla1, UgiecieL, UgiecieR, PogiecieL, PogiecieR;
     public bool UrwaneL, UrwaneR, PlywakL, PlywakR;
+    public double[]? Profil;   // linia ugięcia: 13 węzłów lewe, potem 13 prawe (m)
 
     public static StanWizualny Z(Samolot s) => new()
     {
@@ -184,5 +276,14 @@ public struct StanWizualny
         UrwaneL = s.Urwane[0], UrwaneR = s.Urwane[1],
         PogiecieL = s.Pogiecie[0], PogiecieR = s.Pogiecie[1],
         PlywakL = s.PlywakUrwany[0], PlywakR = s.PlywakUrwany[1],
+        Profil = ProfilZ(s),
     };
+
+    static double[] ProfilZ(Samolot s)
+    {
+        var p = new double[2 * Samolot.Wezly];
+        Array.Copy(s.Profil[0], 0, p, 0, Samolot.Wezly);
+        Array.Copy(s.Profil[1], 0, p, Samolot.Wezly, Samolot.Wezly);
+        return p;
+    }
 }

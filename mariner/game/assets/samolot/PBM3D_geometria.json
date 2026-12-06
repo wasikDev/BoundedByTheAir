@@ -2040,6 +2040,35 @@
    3.62
   ]
  },
+ "szkielet": {
+  "kosci": [
+   "B_WING_ROOT",
+   "B_WING_L_01",
+   "B_WING_L_02",
+   "B_WING_L_03",
+   "B_WING_L_04",
+   "B_WING_L_05",
+   "B_WING_L_06",
+   "B_WING_L_07",
+   "B_WING_L_08",
+   "B_WING_L_09",
+   "B_WING_L_10",
+   "B_WING_L_11",
+   "B_WING_L_12",
+   "B_WING_R_01",
+   "B_WING_R_02",
+   "B_WING_R_03",
+   "B_WING_R_04",
+   "B_WING_R_05",
+   "B_WING_R_06",
+   "B_WING_R_07",
+   "B_WING_R_08",
+   "B_WING_R_09",
+   "B_WING_R_10",
+   "B_WING_R_11",
+   "B_WING_R_12"
+  ]
+ },
  "wezly": {
   "PIV_SMIGLO_L": {
    "poczatek": [
@@ -2129,13 +2158,29 @@
    ],
    "trojkaty": 25383
   },
+  "ZEWN_L": {
+   "poczatek": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "trojkaty": 1542
+  },
+  "ZEWN_R": {
+   "poczatek": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "trojkaty": 1542
+  },
   "STATYKA": {
    "poczatek": [
     0.0,
     0.0,
     -0.0
    ],
-   "trojkaty": 199430
+   "trojkaty": 180346
   },
   "BRK_WING_L": {
    "poczatek": [
@@ -2152,7 +2197,31 @@
     -0.0
    ],
    "trojkaty": 138
+  },
+  "FRG_WING_L": {
+   "poczatek": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "trojkaty": 4076
+  },
+  "FRG_WING_R": {
+   "poczatek": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "trojkaty": 4082
+  },
+  "RIG_WING_SKIN": {
+   "poczatek": [
+    0.0,
+    0.0,
+    -0.0
+   ],
+   "trojkaty": 16000
   }
  },
- "trojkaty_razem": 245548
+ "trojkaty_razem": 253706
 }

@@ -106,6 +106,11 @@ static class Program
         s.Q.Katy(out _, out double poch, out _);
         Console.WriteLine($"  140 kt @1000 ft: pochylenie {poch / Jedn.Deg:F1}°, α {s.Alfa / Jedn.Deg:F1}°, ster wys. {s.SterWys / Jedn.Deg:F1}°, przepustnica {s.Ster.Przepustnica[0]:F2}, MP {s.Silniki[0].Mp:F1}, moc {s.Silniki[0].MocW / Jedn.Hp:F0} KM, Nz {s.Nz:F2}, ugięcie {s.Ugiecie[1]:F2} m");
         Sprawdz("ugięcie końcówki w locie poziomym 50 klb", s.Ugiecie[1], 0.38, 0.52, "m");
+        Console.WriteLine("  linia ugięcia (prawe, m): " + string.Join(" ", Array.ConvertAll(s.Profil[1], v => v.ToString("F2"))));
+        bool rosnie = true; for (int j = 1; j < Samolot.Wezly; j++) rosnie &= s.Profil[1][j] >= s.Profil[1][j - 1] - 1e-4;
+        Sprawdz("linia ugięcia rośnie od nasady do końcówki", rosnie ? 1 : 0, 1, 1);
+        Sprawdz("ugięcie przy silniku (węzeł 2) / końcówka", s.Profil[1][2] / s.Profil[1][^1], 0.0, 0.15);
+        Sprawdz("ugięcie w połowie rozpiętości / końcówka", s.Profil[1][6] / s.Profil[1][^1], 0.2, 0.6);
         Sprawdz("kąt pochylenia w przelocie", poch / Jedn.Deg, -2, 5, "°");
         Sprawdz("wychylenie steru wysokości w przelocie", s.SterWys / Jedn.Deg, -6, 6, "°");
     }

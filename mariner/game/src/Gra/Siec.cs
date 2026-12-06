@@ -272,6 +272,7 @@ public partial class Siec : Node
         w.Write((float)z.OmegaSmigla0); w.Write((float)z.OmegaSmigla1); w.Write((float)z.UgiecieL); w.Write((float)z.UgiecieR);
         w.Write(z.UrwaneL); w.Write(z.UrwaneR);
         w.Write((float)z.PogiecieL); w.Write((float)z.PogiecieR); w.Write(z.PlywakL); w.Write(z.PlywakR);
+        foreach (var v in z.Profil!) w.Write((float)v);
         w.Write((byte)tel.Length);
         foreach (var f in tel) w.Write(f);
         Rpc(MethodName.MigawkaStanu, msMig.ToArray());
@@ -292,6 +293,8 @@ public partial class Siec : Node
             UrwaneL = r.ReadBoolean(), UrwaneR = r.ReadBoolean(),
             PogiecieL = r.ReadSingle(), PogiecieR = r.ReadSingle(), PlywakL = r.ReadBoolean(), PlywakR = r.ReadBoolean(),
         };
+        m.Wiz.Profil = new double[2 * Samolot.Wezly];
+        for (int i = 0; i < m.Wiz.Profil.Length; i++) m.Wiz.Profil[i] = r.ReadSingle();
         int n = r.ReadByte(); m.Tel = new float[n];
         for (int i = 0; i < n; i++) m.Tel[i] = r.ReadSingle();
         double lok = Time.GetTicksUsec() / 1e6;
