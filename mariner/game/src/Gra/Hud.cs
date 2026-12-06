@@ -90,7 +90,7 @@ public partial class Hud : CanvasLayer
     {
         kom.Text = komunikat;
         podpowiedz.Text = bliskiFotel >= 0 ? $"F — usiądź ({Gra.NazwyFoteli[bliskiFotel]})"
-            : fotel >= 0 ? "" : "Chodzisz po kadłubie (WASD). Podejdź do stanowiska (fotel pilota, radio, nawigator, wieżyczki…) i naciśnij F.  C — kamera zewnętrzna";
+            : fotel >= 0 ? "" : "Chodzisz po kadłubie (WASD). Podejdź do stanowiska (fotel pilota, radio, nawigator, wieżyczki…) i naciśnij F.  C — kamera zewnętrzna,  V — widok z 3. osoby";
         odswiez -= GetProcessDeltaTime();
         if (odswiez > 0) return;
         odswiez = 0.1;
@@ -141,6 +141,7 @@ GRACZ
  F              usiądź / wstań (piloci, radio, radar, nawigator, mechanik, bombardier, wieżyczki, burty)
  WASD + mysz    chodzenie po kadłubie (stojąc)
  C              kamera zewnętrzna (mysz obraca, kółko przybliża)
+ V              widok z 3. osoby: za samolotem (mysz rozgląda się, kółko oddala, środkowy przycisk — za ogon)
  Esc            menu
 
 LOT TESTOWY (pilot lub host)

@@ -137,7 +137,7 @@ def czapa(rzad, kier, nazwa, K=5):
             q = Vector(c + (np.array(p) - c) * (1 - t))
             start = q - Vector((0, kier * 0.05, 0))
             hit = bvh_pelna.ray_cast(start, Vector((0, kier, 0)), 0.4)
-            if hit[0] is not None:
+            if hit[0] is not None and (kier < 0 or abs(hit[0].y - q.y) < 0.06):   # dziób: dalekie trafienia (warga wnęki) dawały zęby
                 q = hit[0]
             nowe.append(bm.verts.new(q))
             if k == K:
@@ -220,7 +220,7 @@ for s_o, h0, h1, r_o in OTWORY_WIEZ:
     vs = bmesh.ops.create_cone(wyc, cap_ends=True, segments=40, radius1=r_o, radius2=r_o, depth=h1 - h0)["verts"]
     bmesh.ops.translate(wyc, vec=(0, -s_o, (h0 + h1) / 2), verts=vs)
 kula = bmesh.new()
-bmesh.ops.create_uvsphere(kula, u_segments=48, v_segments=24, radius=KULA_R)
+bmesh.ops.create_uvsphere(kula, u_segments=160, v_segments=80, radius=KULA_R)   # gęsta: brzeg wnęki bez zębów
 bmesh.ops.translate(kula, verts=kula.verts[:], vec=(0, -KULA_S, KULA_H))
 
 nowa = bpy.data.meshes.new("METAL_M05_27")
@@ -268,6 +268,9 @@ ev.to_mesh_clear()
 do_usun = [f for f in wynik.faces if f.material_index == 1]
 bmesh.ops.delete(wynik, geom=do_usun, context="FACES")
 print("otwory: usunięto ścianek bryły wycinającej", len(do_usun))
+# drzazgi po przecięciu prawie stycznych powierzchni (półka pod wnęką dziobową): scal bliskie wierzchołki, usuń zdegenerowane
+bmesh.ops.remove_doubles(wynik, verts=wynik.verts[:], dist=0.003)
+bmesh.ops.dissolve_degenerate(wynik, edges=wynik.edges[:], dist=0.003)
 for f in wynik.faces:
     f.material_index = 0
 bpy.data.objects.remove(ob_w)

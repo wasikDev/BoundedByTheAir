@@ -33,6 +33,7 @@ public static class Wejscie
         ("zaplon", new[] { Key.I }),
         ("usiadz", new[] { Key.F }),
         ("kamera", new[] { Key.C }),
+        ("widok3", new[] { Key.V }),
         ("pomoc", new[] { Key.F1 }),
         ("reset_woda", new[] { Key.F2 }),
         ("reset_powietrze", new[] { Key.F3 }),

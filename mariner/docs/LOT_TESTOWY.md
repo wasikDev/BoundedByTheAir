@@ -153,3 +153,11 @@ M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owi
   dziób az ±79°, el −33…+87°; grzbiet 360°, el −20…+80° (spoczynek az 180°); ogon az ±75°, el −45…+65°.
 - Burta: po usiądnięciu właz H03 odsuwa się do tyłu, karabin wychyla się dopiero przy otwartym włazie; po wstaniu karabin wraca, właz się zamyka.
 - Na razie bez strzelania, kąty wieżyczek nie idą przez sieć, karabin burtowy może przechodzić przez ścianę przy obrocie.
+
+## Widok z 3. osoby (V)
+
+- `V` przełącza kamerę za samolotem: podąża za kursem i pochyleniem z lekkim opóźnieniem, przechylenie tylko w 30% (horyzont nie wiruje).
+  Mysz rozgląda się wokół samolotu, kółko oddala (20–300 m), środkowy przycisk wraca za ogon. `C` dalej daje swobodną orbitę.
+- W widokach z zewnątrz widać też własną postać (ogólne bryły: kombinezon, kamizelka, czapka; siedzi na stanowisku, stoi przy burcie).
+- Flaga zrzutów `--kamera=3os`.
+- Dziób kadłuba (M05.27): przekroje od s 0,035 co 1,5 cm, czapa tylko na czubku — bez zębów przy wardze wnęki wieżyczki dziobowej.

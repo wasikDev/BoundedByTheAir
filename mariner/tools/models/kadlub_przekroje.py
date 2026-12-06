@@ -186,7 +186,8 @@ def stacje_domyslne():
     def zakres(a, b, k):
         n = max(1, int(round((b - a) / k)))
         s.extend(np.linspace(a, b, n + 1)[:-1])
-    zakres(0.11, 1.40, 0.03)
+    zakres(0.035, 0.20, 0.015)      # sam przód: wargi wnęki dziobowej z przekrojów, czapa tylko na czubku
+    zakres(0.20, 1.40, 0.03)
     zakres(1.40, 9.90, 0.10)
     zakres(9.90, 10.15, 0.05)
     s.append(10.150)                # tuż przed redanem głównym
