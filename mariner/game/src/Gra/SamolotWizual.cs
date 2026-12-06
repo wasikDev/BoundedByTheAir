@@ -12,12 +12,13 @@ public partial class SamolotWizual : Node3D
 {
     public const string SciezkaModelu = "res://assets/samolot/PBM3D_gra.glb";
     Node3D model = null!;
-    Node3D? smigloL, smigloR, wysL, wysR, kierL, kierR;
-    readonly List<GeometryInstance3D> statyka = new();
+    Node3D? smigloL, smigloR, wysL, wysR, kierL, kierR, lotkaL, lotkaR, klapaL, klapaR;
+    // wszystkie nieprzezroczyste siatki z położeniem w układzie modelu (statyka + ruchome części):
+    // shader dostaje ich początek, więc maski urwania i ugięcie działają też na lotkach i klapach
+    readonly List<(MeshInstance3D Mi, Transform3D Wmodelu)> czesci = new();
     readonly Dictionary<Material, ShaderMaterial> materialy = new();
     double katSmigla0, katSmigla1;
     W3 srodekMasy;
-    Mesh? siatkaStatyki;
     Shader shader = null!;
 
     public void Zbuduj(W3 srodekMasyModelu)
@@ -34,12 +35,19 @@ public partial class SamolotWizual : Node3D
         wysR = model.FindChild("PIV_STER_WYS_R") as Node3D;
         kierL = model.FindChild("PIV_STER_KIER_L") as Node3D;
         kierR = model.FindChild("PIV_STER_KIER_R") as Node3D;
+        lotkaL = model.FindChild("PIV_LOTKA_L") as Node3D;   // od M05.15; w starszych modelach lotki są w statyce
+        lotkaR = model.FindChild("PIV_LOTKA_R") as Node3D;
+        klapaL = model.FindChild("PIV_KLAPA_L") as Node3D;
+        klapaR = model.FindChild("PIV_KLAPA_R") as Node3D;
+        var odwr = model.GlobalTransform.AffineInverse();
         foreach (var mi in Siatki(model))
         {
             bool szyba = mi.Name.ToString().StartsWith("SZYBY");
             if (szyba) { ZrobSzybe(mi); continue; }
             ZamienMaterialy(mi);
-            if (mi.Name.ToString().StartsWith("STATYKA")) { statyka.Add(mi); siatkaStatyki = mi.Mesh; }
+            var t = odwr * mi.GlobalTransform;
+            czesci.Add((mi, t));
+            mi.SetInstanceShaderParameter("poczatek", t.Origin);
         }
     }
 
@@ -100,7 +108,14 @@ public partial class SamolotWizual : Node3D
         var kier = new Basis(Vector3.Up, (float)s.SterKier);     // prawy pedał: krawędź spływu w prawo
         if (kierL != null) kierL.Basis = kier;
         if (kierR != null) kierR.Basis = kier;
-        foreach (var g in statyka)
+        var lotL = new Basis(Vector3.Right, (float)s.Lotki);     // lotki > 0: prawa krawędź spływu w górę, lewa w dół
+        var lotR = new Basis(Vector3.Right, (float)-s.Lotki);
+        if (lotkaL != null) lotkaL.Basis = lotL;
+        if (lotkaR != null) lotkaR.Basis = lotR;
+        var klap = new Basis(Vector3.Right, (float)(s.Klapy * 40 * Math.PI / 180));   // klapy w dół, pełne 40°
+        if (klapaL != null) klapaL.Basis = klap;
+        if (klapaR != null) klapaR.Basis = klap;
+        foreach (var (g, _) in czesci)
         {
             g.SetInstanceShaderParameter("ugiecie_l", (float)s.UgiecieL);
             g.SetInstanceShaderParameter("ugiecie_r", (float)s.UgiecieR);
@@ -113,17 +128,26 @@ public partial class SamolotWizual : Node3D
         }
     }
 
-    /// <summary>Oderwany kawałek: ta sama siatka, shader pokazuje tylko część za złomem (rodzaj 0) albo pływak (rodzaj 1).</summary>
-    public MeshInstance3D? ZrobKawalek(int strona, int rodzaj, StanWizualny stan)
+    /// <summary>
+    /// Oderwany kawałek: kopie wszystkich części (te same siatki), shader pokazuje tylko to, co za złomem (rodzaj 0)
+    /// albo pływak z zastrzałami (rodzaj 1). Zwraca węzeł w układzie modelu.
+    /// </summary>
+    public Node3D? ZrobKawalek(int strona, int rodzaj, StanWizualny stan)
     {
-        if (siatkaStatyki == null || statyka.Count == 0) return null;
-        var src = (MeshInstance3D)statyka[0];
-        var mi = new MeshInstance3D { Mesh = siatkaStatyki };
-        for (int s = 0; s < siatkaStatyki.GetSurfaceCount(); s++) mi.SetSurfaceOverrideMaterial(s, src.GetSurfaceOverrideMaterial(s));
-        mi.SetInstanceShaderParameter("tryb", 1f + strona + 2 * rodzaj);
-        mi.SetInstanceShaderParameter("plywak_l", stan.PlywakL ? 1f : 0f);
-        mi.SetInstanceShaderParameter("plywak_r", stan.PlywakR ? 1f : 0f);
-        return mi;
+        if (czesci.Count == 0) return null;
+        var n = new Node3D();
+        var odwr = model.GlobalTransform.AffineInverse();
+        foreach (var (src, _) in czesci)
+        {
+            var mi = new MeshInstance3D { Mesh = src.Mesh, Transform = odwr * src.GlobalTransform };
+            for (int s = 0; s < src.Mesh.GetSurfaceCount(); s++) mi.SetSurfaceOverrideMaterial(s, src.GetSurfaceOverrideMaterial(s));
+            mi.SetInstanceShaderParameter("poczatek", mi.Transform.Origin);
+            mi.SetInstanceShaderParameter("tryb", 1f + strona + 2 * rodzaj);
+            mi.SetInstanceShaderParameter("plywak_l", stan.PlywakL ? 1f : 0f);
+            mi.SetInstanceShaderParameter("plywak_r", stan.PlywakR ? 1f : 0f);
+            n.AddChild(mi);
+        }
+        return n;
     }
 
     public Vector3 PrzesuniecieModelu => model.Position;
