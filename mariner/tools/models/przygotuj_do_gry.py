@@ -20,7 +20,13 @@ from mathutils import Vector
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 WEJ, WYJ = argv[0], argv[1]
-USZK = argv[2] if len(argv) > 2 else ""   # opcjonalnie *_DAMAGE.glb: zaślepki złomu BRK_WING_L/R
+# pliki towarzyszące (od M05.17): <nazwa>_DAMAGE.glb (FRG_/BRK_WING_*) i <nazwa>_RIG.glb (szkielet skrzydła 2×12 kości);
+# można podać jawnie jako 3. i 4. argument, inaczej szukane obok wejścia
+import os
+_baza = WEJ[:-4] if WEJ.lower().endswith(".glb") else WEJ
+USZK = argv[2] if len(argv) > 2 else (_baza + "_DAMAGE.glb" if os.path.exists(_baza + "_DAMAGE.glb") else "")
+RIG = argv[3] if len(argv) > 3 else (_baza + "_RIG.glb" if os.path.exists(_baza + "_RIG.glb") else "")
+XZLOM = 9.6   # stacja złomu skrzydła (jak w grze i w FRG_/BRK_ modelu)
 
 # Ruchome grupy: nazwa w grze -> (obiekty zrodlowe, rodzaj osi)
 GRUPY = {
@@ -207,8 +213,17 @@ for nowa, (nazwy, rodzaj) in GRUPY.items():
     bpy.context.view_layer.objects.active = o
     bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
 
+# skrzydło na szkielecie zastępuje statyczne poszycie
+if RIG:
+    uzyte.add(SKRZYDLO)
 reszta = [o for o in siatki if o.name not in uzyte]
 scal([o.name for o in reszta if czy_szyba(o)], "SZYBY")
+# osprzęt całkowicie za stacją złomu (pływak, zastrzały, światła): osobny węzeł na stronę,
+# żeby odlatujący kawałek nie musiał kopiować całej statyki
+for nazwa, zn in (("ZEWN_L", -1), ("ZEWN_R", 1)):
+    zew = [o.name for o in reszta if not czy_szyba(o) and o.name not in uzyte and (wierzcholki(o)[:, 0] * zn).min() > XZLOM]
+    scal(zew, nazwa)
+reszta = [o for o in siatki if o.name not in uzyte]
 scal([o.name for o in reszta if not czy_szyba(o)], "STATYKA")
 
 # zaślepki złomu z osobnego pliku: osobne węzły (gra pokazuje je dopiero po urwaniu skrzydła)
@@ -216,22 +231,30 @@ if USZK:
     przed = set(sc.objects)
     bpy.ops.import_scene.gltf(filepath=USZK)
     for o in [o for o in sc.objects if o not in przed]:
-        if o.type == "MESH" and o.name.startswith("BRK_WING_"):
+        if o.type == "MESH" and (o.name.startswith("BRK_WING_") or o.name.startswith("FRG_WING_")):
             o.parent = None
             wynik.append(o)
+if RIG:
+    przed = set(sc.objects)
+    bpy.ops.import_scene.gltf(filepath=RIG)
+    nowe = [o for o in sc.objects if o not in przed]
+    arm = next(o for o in nowe if o.type == "ARMATURE")
+    skora = [o for o in nowe if o.type == "MESH" and o.parent == arm]
+    wynik.append(arm); wynik.extend(skora)
+    geo["szkielet"] = {"kosci": [b.name for b in arm.data.bones]}
 
 for o in list(sc.objects):
     if o not in wynik:
         bpy.data.objects.remove(o, do_unlink=True)
 
-tr = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in wynik}
-geo["wezly"] = {o.name: {"poczatek": g(o.location), "trojkaty": tr[o.name]} for o in wynik}
+tr = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in wynik if o.type == "MESH"}
+geo["wezly"] = {o.name: {"poczatek": g(o.location), "trojkaty": tr[o.name]} for o in wynik if o.name in tr}
 geo["trojkaty_razem"] = sum(tr.values())
 
 import os
 os.makedirs(WYJ, exist_ok=True)
 bpy.ops.export_scene.gltf(filepath=os.path.join(WYJ, "PBM3D_gra.glb"), export_format="GLB", export_yup=True,
-                          export_apply=True, export_texcoords=True, export_normals=True)
+                          export_apply=not RIG, export_texcoords=True, export_normals=True, export_skins=True)
 with open(os.path.join(WYJ, "PBM3D_geometria.json"), "w") as f:
     json.dump(geo, f, indent=1, ensure_ascii=False)
 print("OK", tr, geo["trojkaty_razem"])

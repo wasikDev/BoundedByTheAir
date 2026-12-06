@@ -77,6 +77,14 @@ Obecnie: M05.15 (920 tys. trójkątów; Godot sam robi LOD przy imporcie). Od M0
 - Wszystko liczone z telemetrii, więc host i klienci słyszą to samo bez dodatkowego ruchu w sieci.
 - Odsłuch bez gry: `dotnet run -c Release -- odsluch _ plik.wav` w `testy/` (55 s prawdziwej symulacji startu z wody, filtr kabiny).
 
+## Szkielet skrzydła i części uszkodzeń (od M05.17)
+- **Linia ugięcia z fizyki** (`Samolot.LiniaUgiecia`): w 13 węzłach na stronę (krawędzie 12 pasów) liczony jest moment gnący. Daje go siła nośna pasów minus odciążenie masą: konstrukcja skrzydła ok. 2000 kg na stronę ∝ cięciwie, silnik z gondolą 1900 kg, pływak 380 kg, wszystko razy przeciążenie. Krzywizna to M/EI przy EI ∝ c³, całkowana od utwierdzenia w nasadzie. Kształt jest skalowany do ugięcia końcówki z oscylatora (2,5 Hz) i do trwałego pogięcia. W locie poziomym przy 50 klb: silnik 4% ugięcia końcówki, połowa rozpiętości 32%. Lotki i utrata pasów zmieniają kształt.
+- **Kości:** `B_WING_L/R_01…12` z `*_RIG.glb` dostają co klatkę obrót wokół osi cięciwy o nachylenie linii ugięcia i podniesienie głowy kości. Pozostałe części skrzydła (gondole, klapy, lotki, pływaki) shader wygina tą samą linią, więc nic się nie rozjeżdża.
+- **Sieć:** linia ugięcia idzie w migawce (26 liczb), klienci widzą to samo.
+- **Kawałek po urwaniu:** gotowe poszycie `FRG_WING_*` z poszarpaną krawędzią z shadera, osprzęt za złomem `ZEWN_*` (pływak, zastrzały, światło), lotka i zewnętrzna część klapy oraz zaślepka `BRK_`. Zamiast kopii całej statyki (ok. 180 tys. trójkątów) kawałek ma ok. 8 tys.
+- **Narzędzie:** sam znajduje `<nazwa>_DAMAGE.glb` i `<nazwa>_RIG.glb` obok wejścia. Źródła M05.17 leżą poza repo w `pbm3d/modele/M05.17/`.
+- **Starsze modele** bez tych plików działają jak dotąd.
+
 ## Destrukcja (bez zmian w modelu)
 Model nie ma szkieletu, więc wszystko robi shader `samolot.gdshader` na scalonej siatce:
 - ugięcie skrzydeł z fizyki (jak dotąd) i **zmarszczki poszycia** przy trwałym pogięciu (zaburzenie normalnych między nasadą a połową rozpiętości);

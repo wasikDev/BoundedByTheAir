@@ -10,14 +10,16 @@ uniform vec4 kolor : source_color = vec4(0.6, 0.62, 0.64, 1.0);
 uniform float metal = 0.3;
 uniform float szorstkosc = 0.55;
 uniform float x_nasady = 1.25;
-uniform float x_konca = 17.98;
 uniform float z_skrzydla_max = 16.0;
 uniform float x_zlomu = 9.6;
 // pływak z zastrzałami (obrys z PBM3D_geometria.json, z zapasem na zastrzały)
 uniform vec3 plywak_min = vec3(11.55, 1.4, 5.9);
 uniform vec3 plywak_max = vec3(13.15, 4.45, 11.3);
-instance uniform float ugiecie_l = 0.0;
-instance uniform float ugiecie_r = 0.0;
+// linia ugięcia z fizyki (13 węzłów na stronę, m): wspólna dla całego samolotu, więc to uniformy materiału
+uniform float x_wezla[13];
+uniform float profil_l[13];
+uniform float profil_r[13];
+instance uniform float szkielet = 0.0;   // 1 = siatka na szkielecie (kości już ją wygięły)
 instance uniform float pogiecie_l = 0.0;
 instance uniform float pogiecie_r = 0.0;
 instance uniform float urwane_l = 0.0;
@@ -45,15 +47,22 @@ bool w_plywaku(vec3 p) {
 	return ax > plywak_min.x && ax < plywak_max.x && p.y > plywak_min.y && p.y < plywak_max.y && p.z > plywak_min.z && p.z < plywak_max.z;
 }
 
+float ugiecie(float ax, bool lewe) {
+	if (ax <= x_wezla[0]) return 0.0;
+	for (int i = 0; i < 12; i++) {
+		if (ax <= x_wezla[i + 1]) {
+			float t = (ax - x_wezla[i]) / max(x_wezla[i + 1] - x_wezla[i], 0.01);
+			return lewe ? mix(profil_l[i], profil_l[i + 1], t) : mix(profil_r[i], profil_r[i + 1], t);
+		}
+	}
+	float k = (ax - x_wezla[12]) / max(x_wezla[12] - x_wezla[11], 0.01);
+	return lewe ? profil_l[12] + k * (profil_l[12] - profil_l[11]) : profil_r[12] + k * (profil_r[12] - profil_r[11]);
+}
+
 void vertex() {
 	poz_m = VERTEX + poczatek;
-	if (poz_m.z < z_skrzydla_max && tryb < 0.5) {
-		float ax = abs(poz_m.x);
-		float t = clamp((ax - x_nasady) / (x_konca - x_nasady), 0.0, 1.0);
-		// kształt ugięcia belki wspornikowej pod obciążeniem ciągłym, 1 na końcówce
-		float ks = (6.0 * t * t - 4.0 * t * t * t + t * t * t * t) / 3.0;
-		float u = poz_m.x < 0.0 ? ugiecie_l : ugiecie_r;
-		VERTEX.y += u * ks;
+	if (poz_m.z < z_skrzydla_max && tryb < 0.5 && szkielet < 0.5) {
+		VERTEX.y += ugiecie(abs(poz_m.x), poz_m.x < 0.0);
 	}
 }
 

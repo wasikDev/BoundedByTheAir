@@ -63,7 +63,7 @@ public partial class Gra : Node3D
         AddChild(swiat);
         wiz = new SamolotWizual { Name = "Samolot" };
         AddChild(wiz);
-        wiz.Zbuduj(sim.SrodekMasyModelu);
+        wiz.Zbuduj(sim.SrodekMasyModelu, sim.XWezla);
         wnetrze = new Node3D { Name = "Wnetrze", Position = wiz.PrzesuniecieModelu };
         wiz.AddChild(wnetrze);
 
