@@ -1,0 +1,135 @@
+// Atmosfera tropikalna, ocean (fale Gerstnera wspólne dla fizyki i shadera) oraz wiatr z turbulencją.
+using System;
+
+namespace Mariner.Sim;
+
+/// <summary>ISA z przesunięciem temperatury (tropik: +13 °C, czyli 28 °C na poziomie morza).</summary>
+public static class Atmosfera
+{
+    public const double P0 = 101325, T0Isa = 288.15, R = 287.053, Gradient = 0.0065;
+    public static double DeltaT = 13.0;
+
+    public static void Stan(double wys, out double rho, out double p, out double t)
+    {
+        double h = Math.Clamp(wys, -100, 11000);
+        double tIsa = T0Isa - Gradient * h;
+        p = P0 * Math.Pow(tIsa / T0Isa, Jedn.G / (R * Gradient));
+        t = tIsa + DeltaT;
+        rho = p / (R * t);
+    }
+
+    public static double Rho0 => 1.225;
+
+    /// <summary>Prędkość przyrządowa (IAS ≈ EAS) z prędkości rzeczywistej.</summary>
+    public static double Ias(double tas, double rho) => tas * Math.Sqrt(rho / Rho0);
+}
+
+/// <summary>Fala Gerstnera. Kierunek = kierunek biegu fali w płaszczyźnie XZ świata.</summary>
+public struct Fala
+{
+    public double KierX, KierZ, Dlugosc, Amplituda, Stromosc, Faza;
+    public double K => 2 * Math.PI / Dlugosc;
+    public double Omega => Math.Sqrt(Jedn.G * K);
+}
+
+public static class Ocean
+{
+    public const double RhoWody = 1025;
+
+    /// <summary>Stan morza 3 (Hs ≈ 0,9 m) przy pasacie z ENE + martwa fala z SE. Te same liczby idą do shadera.</summary>
+    public static Fala[] Fale = Zbuduj(1.0);
+    public static double Stan = 1.0;
+
+    /// <summary>
+    /// Widmo morza z pasatu: 14 fal wiatrowych o długościach 3–95 m i kierunkach rozrzuconych ±40° wokół 250°
+    /// (deterministycznie, ziarno stałe — host, klienci i shader mają identyczne morze) + 2 martwe fale z SE.
+    /// Amplitudy ~ L^0,75 (strome krótkie fale, łagodne długie), skalowane do Hs ≈ 0,9 m przy skali 1.
+    /// </summary>
+    public static Fala[] Zbuduj(double skala)
+    {
+        const int nWiatr = 14;
+        var f = new Fala[nWiatr + 2];
+        uint ziarno = 1944;
+        double Los() { ziarno = ziarno * 1664525u + 1013904223u; return (ziarno >> 8) / (double)(1 << 24); }
+        double sumA2 = 0;
+        for (int i = 0; i < nWiatr; i++)
+        {
+            double dl = 95.0 * Math.Pow(3.0 / 95.0, i / (double)(nWiatr - 1)) * (0.92 + 0.16 * Los());
+            double kier = 250 + (Los() * 2 - 1) * 40 * (0.5 + 0.5 * i / (double)nWiatr);
+            double amp = 0.0105 * Math.Pow(dl, 0.75);
+            f[i] = Nowa(kier, dl, amp, Los() * 6.283);
+            sumA2 += amp * amp;
+        }
+        f[nWiatr] = Nowa(318, 160, 0.30, 1.9);
+        f[nWiatr + 1] = Nowa(332, 115, 0.16, 4.2);
+        sumA2 += 0.30 * 0.30 + 0.16 * 0.16;
+        double hs = 4 * Math.Sqrt(sumA2 / 2);           // Hs ≈ 4·σ, σ² = Σ A²/2
+        double k = 0.9 / hs * skala;
+        for (int i = 0; i < f.Length; i++) f[i].Amplituda *= k;
+        return f;
+    }
+
+    static Fala Nowa(double kierDeg, double dl, double amp, double faza)
+    {
+        double a = kierDeg * Jedn.Deg;
+        return new Fala { KierX = Math.Sin(a), KierZ = -Math.Cos(a), Dlugosc = dl, Amplituda = amp, Faza = faza, Stromosc = 1.0 };
+    }
+
+    public static void UstawStan(double skala) { Stan = skala; Fale = Zbuduj(skala); }
+
+    static void Przesuniecie(double x0, double z0, double t, out double dx, out double dy, out double dz)
+    {
+        dx = dy = dz = 0;
+        var fale = Fale;
+        for (int i = 0; i < fale.Length; i++)
+        {
+            ref readonly Fala f = ref fale[i];
+            double k = f.K;
+            double th = k * (f.KierX * x0 + f.KierZ * z0) - f.Omega * t + f.Faza;
+            double c = Math.Cos(th), s = Math.Sin(th);
+            double qa = f.Stromosc * f.Amplituda; // orbita kołowa fali głębokowodnej: przesunięcie poziome = amplituda
+            dx += qa * f.KierX * c;
+            dz += qa * f.KierZ * c;
+            dy += f.Amplituda * s;
+        }
+    }
+
+    /// <summary>Wysokość powierzchni morza w punkcie świata (x, z) w chwili t (odwrócenie przesunięcia poziomego).</summary>
+    public static double Wysokosc(double x, double z, double t)
+    {
+        double x0 = x, z0 = z, dx, dy, dz;
+        for (int it = 0; it < 3; it++)
+        {
+            Przesuniecie(x0, z0, t, out dx, out _, out dz);
+            x0 = x - dx; z0 = z - dz;
+        }
+        Przesuniecie(x0, z0, t, out _, out dy, out _);
+        return dy;
+    }
+}
+
+/// <summary>Wiatr pasatowy i turbulencja (deterministyczna od czasu, więc host i testy dają to samo).</summary>
+public class Wiatr
+{
+    public double ZKierunku = 70;      // stopnie, skąd wieje
+    public double PredkoscKt = 12;
+    public double Turbulencja = 0.6;   // m/s RMS przy ziemi
+
+    public W3 Wektor(double wys, double t, W3 poz)
+    {
+        double a = ZKierunku * Jedn.Deg;
+        // wiatr wieje Z kierunku -> wektor ruchu powietrza w przeciwną stronę
+        double v = PredkoscKt * Jedn.Kt * Math.Pow(Math.Clamp(wys, 1, 3000) / 10.0, 0.11);
+        var w = new W3(-Math.Sin(a) * v, 0, Math.Cos(a) * v);
+        if (Turbulencja > 0)
+        {
+            // suma kilku sinusów o niewspółmiernych częstotliwościach: tani, gładki szum
+            double s = Turbulencja * Math.Clamp(1.2 - wys / 3000, 0.3, 1.2);
+            double px = poz.X * 0.013, pz = poz.Z * 0.013;
+            w.X += s * (Math.Sin(0.71 * t + px) * 0.6 + Math.Sin(1.93 * t + 2.1 + pz) * 0.4);
+            w.Y += s * 0.7 * (Math.Sin(1.13 * t + 0.4 + pz) * 0.6 + Math.Sin(2.71 * t + 1.7 - px) * 0.4);
+            w.Z += s * (Math.Sin(0.89 * t + 3.3 - px) * 0.6 + Math.Sin(2.37 * t + 0.9) * 0.4);
+        }
+        return w;
+    }
+}

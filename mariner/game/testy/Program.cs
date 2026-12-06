@@ -1,0 +1,259 @@
+// Testy modelu lotu bez Godota: dotnet run --project testy -- [scenariusz]
+// Porównuje wyniki z liczbami z instrukcji AN 01-35ED-1 i danymi PBM-3D (tolerancje w docs/LOT_TESTOWY.md).
+using System;
+using System.IO;
+using System.Collections.Generic;
+using Mariner.Sim;
+
+static class Program
+{
+    static Geometria geo = null!;
+    static int bledy = 0;
+    const double Dt = 1.0 / 120;
+
+    static int Main(string[] a)
+    {
+        string sciezka = Path.Combine(AppContext.BaseDirectory, "../../../../assets/samolot/PBM3D_geometria.json");
+        if (a.Length > 1) sciezka = a[1];
+        geo = Geometria.Wczytaj(File.ReadAllText(sciezka));
+        string co = a.Length > 0 ? a[0] : "wszystko";
+        var t = new Dictionary<string, Action>
+        {
+            ["geometria"] = Geom, ["silnik"] = SilnikStat, ["poziomy"] = LotPoziomy, ["vmax"] = Vmax, ["wznoszenie"] = Wznoszenie,
+            ["przeciagniecie"] = Przeciagniecie, ["woda"] = Plywanie, ["start"] = StartZWody, ["wodowanie"] = Wodowanie,
+            ["zlom"] = Zlom, ["debug"] = () => Debug.Swobodny(geo), ["wydajnosc"] = Wydajnosc,
+        };
+        foreach (var kv in t)
+            if (co == "wszystko" || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
+        Console.WriteLine(bledy == 0 ? "WYNIK: OK" : $"WYNIK: {bledy} niezgodności");
+        return bledy == 0 ? 0 : 1;
+    }
+
+    static void Sprawdz(string co, double v, double min, double max, string jedn = "")
+    {
+        bool ok = v >= min && v <= max;
+        if (!ok) bledy++;
+        Console.WriteLine($"  [{(ok ? "OK" : "!!")}] {co}: {v:F2} {jedn} (oczekiwane {min}…{max})");
+    }
+
+    static Samolot Nowy(double lb = 50000) { var s = new Samolot(geo, lb); s.Wiatr.Turbulencja = 0; s.Wiatr.PredkoscKt = 0; return s; }
+
+    static void Geom()
+    {
+        var s = Nowy();
+        Console.WriteLine($"  pole skrzydła {s.Sc:F1} m² (PBM: 130,8), MAC {s.Mac:F2} m, rozpiętość {s.SpanS:F2} m, środek masy {s.SrodekMasyModelu}");
+        Sprawdz("pole skrzydła", s.Sc, 120, 140, "m²");
+    }
+
+    static void SilnikStat()
+    {
+        var sl = new Silnik();
+        Atmosfera.Stan(0, out double rho, out double p, out double t);
+        sl.UstawObroty(700);
+        for (int i = 0; i < 120 * 20; i++) sl.Krok(Dt, 1.0, 1.0, rho, p, t, 0);
+        Console.WriteLine($"  statycznie pełna moc: {sl.ObrotySilnika:F0} obr/min, MP {sl.Mp:F1}, moc {sl.MocW / Jedn.Hp:F0} KM, ciąg {sl.CiagN / 1000:F1} kN, β {sl.Beta:F1}°");
+        Sprawdz("ciąg statyczny jednego silnika", sl.CiagN / 1000, 26, 40, "kN");
+        Sprawdz("obroty statyczne", sl.ObrotySilnika, 2500, 2850);
+        for (int i = 0; i < 120 * 20; i++) sl.Krok(Dt, 0.0, 1.0, rho, p, t, 0);
+        Console.WriteLine($"  bieg jałowy: {sl.ObrotySilnika:F0} obr/min, MP {sl.Mp:F1}, ciąg {sl.CiagN / 1000:F2} kN");
+        Sprawdz("obroty jałowe", sl.ObrotySilnika, 450, 1000);
+        for (int i = 0; i < 120 * 20; i++) sl.Krok(Dt, 0.7, (2600 - 1200) / 1600.0, rho, p, t, 140 * Jedn.Kt);
+        Console.WriteLine($"  140 kt, 70%: {sl.ObrotySilnika:F0} obr/min, MP {sl.Mp:F1}, moc {sl.MocW / Jedn.Hp:F0} KM, ciąg {sl.CiagN / 1000:F1} kN, β {sl.Beta:F1}°, sprawność {sl.CiagN * 140 * Jedn.Kt / sl.MocW:F2}");
+        Sprawdz("sprawność śmigła w przelocie", sl.CiagN * 140 * Jedn.Kt / sl.MocW, 0.72, 0.9);
+    }
+
+    static double iPoch = 0;
+    /// <summary>Trzymanie pochylenia (pętla wewnętrzna) + skrzydła poziomo + kula na środku.</summary>
+    static void Trzymaj(Samolot s, double celPochDeg)
+    {
+        s.Q.Katy(out _, out double poch, out double prze);
+        double e = celPochDeg - poch / Jedn.Deg;
+        iPoch = Math.Clamp(iPoch + e * Dt, -40, 40);
+        s.Ster.Pochylenie = Math.Clamp(0.15 * e + 0.08 * iPoch - 2.0 * s.Om.X, -1, 1);
+        s.Ster.Przechylenie = Math.Clamp(-1.5 * prze + 0.8 * s.Om.Z, -1, 1);
+        s.Ster.Kierunek = Math.Clamp(-3 * s.Beta, -1, 1);
+    }
+
+    /// <summary>Prosty autopilot: wysokość (drążek), prędkość (przepustnica) albo stała moc.</summary>
+    static void Leć(Samolot s, double sek, double? celKt, double? przep, double celVy = 0, Action<double>? co = null)
+    {
+        double iErr = 0, iV = 0;
+        for (int i = 0; i < sek * 120; i++)
+        {
+            double eVy = celVy - s.Vy;
+            iErr = Math.Clamp(iErr + eVy * Dt, -30, 30);
+            Trzymaj(s, Math.Clamp(1.0 * eVy + 0.3 * iErr, -10, 15));
+            if (celKt.HasValue)
+            {
+                double eV = celKt.Value - s.IasKt;
+                iV = Math.Clamp(iV + eV * Dt, -50, 50);
+                double th = Math.Clamp(0.5 + 0.05 * eV + 0.01 * iV, 0, 1);
+                s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = th;
+            }
+            else if (przep.HasValue) s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = przep.Value;
+            s.Krok(Dt);
+            co?.Invoke(i * Dt);
+        }
+    }
+
+    static void LotPoziomy()
+    {
+        var s = Nowy();
+        s.UstawWPowietrzu(new W3(0, 1000 * Jedn.Ft, 0), 0, 140);
+        s.Ster.Obroty[0] = s.Ster.Obroty[1] = (2100 - 1200) / 1600.0;
+        Leć(s, 90, 140, null);
+        s.Q.Katy(out _, out double poch, out _);
+        Console.WriteLine($"  140 kt @1000 ft: pochylenie {poch / Jedn.Deg:F1}°, α {s.Alfa / Jedn.Deg:F1}°, ster wys. {s.SterWys / Jedn.Deg:F1}°, przepustnica {s.Ster.Przepustnica[0]:F2}, MP {s.Silniki[0].Mp:F1}, moc {s.Silniki[0].MocW / Jedn.Hp:F0} KM, Nz {s.Nz:F2}, ugięcie {s.Ugiecie[1]:F2} m");
+        Sprawdz("ugięcie końcówki w locie poziomym 50 klb", s.Ugiecie[1], 0.38, 0.52, "m");
+        Sprawdz("kąt pochylenia w przelocie", poch / Jedn.Deg, -2, 5, "°");
+        Sprawdz("wychylenie steru wysokości w przelocie", s.SterWys / Jedn.Deg, -6, 6, "°");
+    }
+
+    static void Vmax()
+    {
+        var s = Nowy();
+        s.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 0, 160);
+        s.Ster.Obroty[0] = s.Ster.Obroty[1] = (2600 - 1200) / 1600.0;
+        Leć(s, 240, null, 0.86);
+        Console.WriteLine($"  moc nominalna (MP {s.Silniki[0].Mp:F1}, {s.Silniki[0].ObrotySilnika:F0} obr/min, {s.Silniki[0].MocW / Jedn.Hp:F0} KM): {s.IasKt:F0} kt IAS / {s.TasKt:F0} kt TAS");
+        Sprawdz("prędkość maksymalna (PBM-3D ok. 175–180 kt)", s.TasKt, 160, 190, "kt");
+    }
+
+    static void Wznoszenie()
+    {
+        var s = Nowy();
+        s.UstawWPowietrzu(new W3(0, 1000 * Jedn.Ft, 0), 0, 120);
+        s.Ster.Obroty[0] = s.Ster.Obroty[1] = (2600 - 1200) / 1600.0;
+        double vy = 0;
+        // drążek trzyma 120 kt, przepustnica nominalna
+        double iE = 0;
+        for (int i = 0; i < 120 * 90; i++)
+        {
+            double e = s.IasKt - 120; iE = Math.Clamp(iE + e * Dt, -60, 60);
+            Trzymaj(s, Math.Clamp(3 + 0.4 * e + 0.05 * iE, -5, 15));
+            s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = 0.86;
+            s.Krok(Dt);
+            vy = s.Vy;
+            if (i % (120 * 10) == 0) Console.WriteLine($"    t={i * Dt:F0} IAS {s.IasKt:F0} Vy {s.Vy:F2} poch {s.KatTrymu / Jedn.Deg:F1} ster {s.SterWys / Jedn.Deg:F1} moc {s.Silniki[0].MocW / Jedn.Hp:F0}");
+        }
+        Console.WriteLine($"  wznoszenie 120 kt, MP {s.Silniki[0].Mp:F1}: {vy / Jedn.Ft * 60:F0} ft/min");
+        Sprawdz("prędkość wznoszenia 50 klb (PBM-3D ok. 600–900 ft/min)", vy / Jedn.Ft * 60, 450, 1000, "ft/min");
+    }
+
+    static void Przeciagniecie()
+    {
+        foreach (var (lb, klapy, ocz) in new[] { (38000.0, 1.0, 67.0), (56000.0, 1.0, 81.0), (50000.0, 0.0, 0.0) })
+        {
+            var s = Nowy(lb);
+            s.UstawWPowietrzu(new W3(0, 3000 * Jedn.Ft, 0), 0, klapy > 0 ? 100 : 115);
+            s.Ster.Klapy = klapy; s.KlapyKat = klapy;
+            double minKt = 999; double clMax = 0;
+            double iErr = 0;
+            for (int i = 0; i < 120 * 120; i++)
+            {
+                double eVy = 0 - s.Vy; iErr = Math.Clamp(iErr + eVy * Dt, -30, 30);
+                Trzymaj(s, Math.Clamp(1.0 * eVy + 0.3 * iErr, -10, 25));
+                s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = 0.0;
+                s.Krok(Dt);
+                if (i > 120 * 5 && s.ClSkrzydla > clMax) { clMax = s.ClSkrzydla; minKt = s.IasKt; }
+                if (s.Vy < -15) break;
+            }
+            Console.WriteLine($"  {lb:F0} lb, klapy {klapy * 40:F0}°: prędkość przy CLmax {minKt:F0} kt IAS (instrukcja ok. {ocz} kt), CLmax {clMax:F2}");
+            if (ocz > 0) Sprawdz($"przeciągnięcie bez mocy, klapy wypuszczone, {lb:F0} lb", minKt, ocz - 8, ocz + 8, "kt");
+        }
+    }
+
+    static void Plywanie()
+    {
+        var s = Nowy();
+        s.UstawNaWodzie(W3.Zero, 0);
+        for (int i = 0; i < 120 * 30; i++) s.Krok(Dt);
+        s.Q.Katy(out _, out double poch, out double prze);
+        Console.WriteLine($"  spoczynek: zanurzenie kadłuba {s.ZanurzenieKadluba:F2} m, trym {poch / Jedn.Deg:F1}°, przechył {prze / Jedn.Deg:F1}°, wypór/ciężar {s.SilaWyporu / (s.Masa * Jedn.G):F2}, Vy {s.Vy:F2}");
+        Sprawdz("zanurzenie w spoczynku", s.ZanurzenieKadluba, 0.8, 1.7, "m");
+        Sprawdz("trym na wodzie", poch / Jedn.Deg, -2, 6, "°");
+        Sprawdz("spokój pionowy", Math.Abs(s.Vy), 0, 0.5, "m/s");
+    }
+
+    static void StartZWody()
+    {
+        var s = Nowy();
+        s.UstawNaWodzie(W3.Zero, 0);
+        for (int i = 0; i < 120 * 10; i++) s.Krok(Dt);
+        s.Ster.Klapy = 0.5; s.KlapyKat = 0.5; s.Ster.TrymWys = 0.3;
+        double tGarb = -1, tOderwanie = -1, droga = 0, maxTrym = 0, vOderw = 0;
+        var start = s.Poz;
+        for (int i = 0; i < 120 * 120; i++)
+        {
+            double t = i * Dt;
+            s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = 1.0;
+            s.Q.Katy(out _, out double poch, out double prze);
+            // pilot: trzyma trym ok. 7° na redanie, po oderwaniu wznoszenie
+            double celTrym = s.IasKt < 75 ? 7 : 6;
+            if (tOderwanie > 0) celTrym = 5;
+            s.Ster.Pochylenie = Math.Clamp(0.12 * (celTrym - poch / Jedn.Deg) - 1.0 * s.Om.X, -1, 1);
+            s.Ster.Przechylenie = Math.Clamp(-1.5 * prze, -1, 1);
+            s.Ster.Kierunek = Math.Clamp(-2 * s.Om.Y, -1, 1);
+            s.Krok(Dt);
+            maxTrym = Math.Max(maxTrym, poch / Jedn.Deg);
+            if (tGarb < 0 && s.SilaHydro > s.SilaWyporu && s.IasKt > 20) tGarb = t;
+            if (tOderwanie < 0 && !s.NaWodzie && s.IasKt > 50) { tOderwanie = t; vOderw = s.IasKt; droga = (s.Poz - start).Dl; }
+            if (tOderwanie > 0 && t > tOderwanie + 5) break;
+            if (i % (120 * 5) == 0) Console.WriteLine($"    t={t,5:F0}s IAS {s.IasKt,5:F1} kt trym {poch / Jedn.Deg,5:F1}° zanurz. {s.ZanurzenieKadluba,4:F2} wypór {s.SilaWyporu / 1000,6:F0} kN hydro {s.SilaHydro / 1000,6:F0} kN");
+        }
+        Console.WriteLine($"  start 50 klb, klapy 20°: na redanie po {tGarb:F0} s, oderwanie po {tOderwanie:F0} s przy {vOderw:F0} kt, rozbieg {droga:F0} m, maks. trym {maxTrym:F1}°");
+        Sprawdz("czas rozbiegu (PBM ok. 30–60 s)", tOderwanie, 25, 70, "s");
+        Sprawdz("prędkość oderwania", vOderw, 60, 95, "kt");
+    }
+
+    static void Wodowanie()
+    {
+        var s = Nowy(48000);
+        s.UstawWPowietrzu(new W3(0, 60, 0), 0, 95);
+        s.Ster.Klapy = 0.75; s.KlapyKat = 0.75;
+        double maxG = 0; bool dotkniecie = false; double tD = 0;
+        for (int i = 0; i < 120 * 90; i++)
+        {
+            double celVy = s.WysNadWoda > 12 ? -2.5 : -0.5;
+            double eVy = celVy - s.Vy;
+            Trzymaj(s, dotkniecie ? 6 : Math.Clamp(2 + 2.5 * eVy, -4, 9));
+            s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = dotkniecie ? 0 : Math.Clamp(0.35 + 0.05 * (85 - s.IasKt), 0, 1);
+            s.Krok(Dt);
+            if (s.NaWodzie && !dotkniecie) { dotkniecie = true; tD = i * Dt; Console.WriteLine($"    przyziemienie {s.IasKt:F0} kt, Vy {s.Vy:F2} m/s"); }
+            if (dotkniecie) maxG = Math.Max(maxG, s.Nz);
+        }
+        Console.WriteLine($"  po wodowaniu: IAS {s.IasKt:F1} kt, maks. przeciążenie {maxG:F2} g, trym {s.KatTrymu / Jedn.Deg:F1}°");
+        Sprawdz("wodowanie zakończone (prędkość spadła)", s.IasKt, 0, 25, "kt");
+        Sprawdz("przeciążenie przy wodowaniu (ok. 400 ft/min opadania)", maxG, 1.0, 4.0, "g");
+    }
+
+    static void Zlom()
+    {
+        var s = Nowy(50000);
+        s.UstawWPowietrzu(new W3(0, 2000, 0), 0, 210);
+        bool urw = false; double nPrzy = 0; double nLim = 0;
+        s.SkrzydloUrwane += _ => { urw = true; nPrzy = s.Nz; };
+        for (int i = 0; i < 120 * 6 && !urw; i++)
+        {
+            s.Ster.Pochylenie = Math.Min(1, i * Dt * 0.5);
+            s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = 0.9;
+            s.Krok(Dt);
+            if (nLim == 0 && s.Ugiecie[1] > Samolot.UgiecieLimit) nLim = s.Nz;
+        }
+        Console.WriteLine($"  ostre wyrwanie 210 kt: limit ugięcia przy {nLim:F2} g, urwanie: {urw} przy {nPrzy:F2} g, maks. {s.PrzeciazenieMax:F2} g");
+        Sprawdz("limit przy n·W ≈ 133 klb (2,66 g przy 50 klb)", nLim, 2.3, 3.0, "g");
+        Sprawdz("pilot może urwać skrzydło", urw ? 1 : 0, 1, 1);
+    }
+
+    static void Wydajnosc()
+    {
+        var s = Nowy();
+        s.UstawNaWodzie(W3.Zero, 0);
+        var sw = System.Diagnostics.Stopwatch.StartNew();
+        int n = 120 * 60;
+        for (int i = 0; i < n; i++) { s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = 1; s.Krok(Dt); }
+        double us = sw.Elapsed.TotalMilliseconds * 1000 / n;
+        Console.WriteLine($"  krok 120 Hz (na wodzie, najdroższy przypadek): {us:F1} µs");
+        Sprawdz("koszt kroku", us, 0, 400, "µs");
+    }
+}

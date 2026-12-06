@@ -1,0 +1,210 @@
+"""Przygotowanie modelu PBM-3D do gry (Blender 5.3 / bpy).
+
+Uzycie:
+  blender -b -P przygotuj_do_gry.py -- <wejscie.glb> <katalog_wyjsciowy>
+  python -I przygotuj_do_gry.py -- <wejscie.glb> <katalog_wyjsciowy>   (pip install bpy==5.3.0)
+
+Wynik:
+  PBM3D_gra.glb          - statyka scalona w kilka siatek (malo wywolan rysowania),
+                            ruchome czesci jako osobne wezly z osia obrotu w zawiasie
+  PBM3D_geometria.json   - geometria dla fizyki (uklad Godot: X w prawo, Y w gore, Z do tylu, metry):
+                            przekroje kadluba (hydrodynamika), pasy skrzydla (aerodynamika),
+                            usterzenie, plywaki, smigla.
+
+Podmiana modelu: wystarczy uruchomic narzedzie na nowym GLB, ktory trzyma sie nazw z
+docs/KONTRAKT_MODELU.md i z tabeli GRUPY ponizej. Gra czyta tylko te dwa pliki.
+"""
+import bpy, sys, json, math
+import numpy as np
+from mathutils import Vector
+
+argv = sys.argv[sys.argv.index("--") + 1:]
+WEJ, WYJ = argv[0], argv[1]
+
+# Ruchome grupy: nazwa w grze -> (obiekty zrodlowe, rodzaj osi)
+GRUPY = {
+    "PIV_SMIGLO_L": (["PROP_L", "SPINNER_L"], "smiglo"),
+    "PIV_SMIGLO_R": (["PROP_R", "SPINNER_R"], "smiglo"),
+    "PIV_STER_WYS_L": (["M024_ELEVATOR_L"], "zawias_przod"),
+    "PIV_STER_WYS_R": (["M024_ELEVATOR_R"], "zawias_przod"),
+    "PIV_STER_KIER_L": (["M024_RUDDER_L"], "zawias_przod"),
+    "PIV_STER_KIER_R": (["M024_RUDDER_R"], "zawias_przod"),
+}
+KADLUB = "METAL"
+SKRZYDLO = "M0310_CONTINUOUS_WING"
+PLYWAKI = {"L": "FLOAT_L", "R": "FLOAT_R"}
+STATECZNIK_POZ = ["M024_H_FIXED_L", "M024_H_FIXED_R", "M024_ELEVATOR_L", "M024_ELEVATOR_R", "M024_H_TIP_L", "M024_H_TIP_R"]
+STATECZNIK_PION = ["M024_FIN_FIXED_L", "M024_FIN_FIXED_R", "M024_RUDDER_L", "M024_RUDDER_R"]
+
+
+def g(v):
+    """Blender (X prawo, Y przod, Z gora) -> Godot (X prawo, Y gora, Z do tylu)."""
+    return [round(float(v[0]), 4), round(float(v[2]), 4), round(float(-v[1]), 4)]
+
+
+def wierzcholki(o):
+    me = o.data
+    n = len(me.vertices)
+    a = np.empty(n * 3, dtype=np.float64)
+    me.vertices.foreach_get("co", a)
+    a = a.reshape(n, 3)
+    m = np.array(o.matrix_world)
+    return a @ m[:3, :3].T + m[:3, 3]
+
+
+import re
+# szyby: materiał z GLASS albo panele osłony kabiny z M05 (L01..RU03, FU01/02, S-L/S-R)
+SZYBY_NAZWY = re.compile(r"^((L|R|U|RU|FU)\d\d|S-[LR])$")
+
+
+def czy_szyba(o):
+    if SZYBY_NAZWY.match(o.name):
+        return True
+    return any(("GLASS" in (m.name if m else "") and "RIM" not in m.name) for m in o.data.materials)
+
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+bpy.ops.import_scene.gltf(filepath=WEJ)
+sc = bpy.context.scene
+obj = {o.name: o for o in sc.objects}
+siatki = [o for o in sc.objects if o.type == "MESH"]
+
+# ---------- geometria dla fizyki (przed scalaniem) ----------
+geo = {"zrodlo": WEJ.split("/")[-1], "uklad": "Godot: X prawo, Y gora, Z do tylu; nos kadluba Z=0, stepka Y=0"}
+
+V = wierzcholki(obj[KADLUB])
+ymin, ymax = V[:, 1].min(), V[:, 1].max()
+stacje = []
+krok = 0.5
+poziomy = [round(0.2 * i, 2) for i in range(0, 26)]  # 0..5 m nad stepka stacji
+y = ymax - 0.25
+while y > ymin + 0.1:
+    s = V[np.abs(V[:, 1] - y) < krok * 0.5]
+    if len(s) > 10:
+        kil = s[:, 2].min()
+        gora = s[:, 2].max()
+        sz = []
+        for h in poziomy:
+            w = s[np.abs(s[:, 2] - (kil + h)) < 0.12]
+            sz.append(round(float(np.abs(w[:, 0]).max()), 3) if len(w) else (sz[-1] if sz else 0.0))
+        stacje.append({"z": round(float(-y), 3), "kil": round(float(kil), 3), "gora": round(float(gora), 3), "polszerokosc": sz})
+    y -= krok
+geo["kadlub"] = {"krok_z": krok, "poziomy_nad_kilem": poziomy, "stacje": stacje,
+                 "dlugosc": round(float(ymax - ymin), 3), "szerokosc_max": round(float(2 * np.abs(V[:, 0]).max()), 3)}
+
+W = wierzcholki(obj[SKRZYDLO])
+xpol = float(np.abs(W[:, 0]).max())
+xkad = float(np.abs(V[:, 0]).max())
+pasy = []
+N = 12
+for strona, zn in (("L", -1), ("R", 1)):
+    for i in range(N):
+        x0 = xkad + (xpol - xkad) * i / N
+        x1 = xkad + (xpol - xkad) * (i + 1) / N
+        s = W[(W[:, 0] * zn >= x0 - 0.05) & (W[:, 0] * zn <= x1 + 0.05)]
+        przod, tyl = s[:, 1].max(), s[:, 1].min()
+        cieciwa = float(przod - tyl)
+        # wysokosc cieciwy: srednia z gornej i dolnej powierzchni przy 25% cieciwy
+        yc = przod - 0.25 * cieciwa
+        p = s[np.abs(s[:, 1] - yc) < 0.3]
+        zc = float((p[:, 2].max() + p[:, 2].min()) / 2) if len(p) else float(s[:, 2].mean())
+        xm = zn * (x0 + x1) / 2
+        pasy.append({"strona": strona, "nr": i, "x": round(xm, 3), "szerokosc": round(x1 - x0, 3),
+                     "cieciwa": round(cieciwa, 3), "c4": g((xm, yc, zc)), "y_cieciwy": round(zc, 3)})
+# wznios lokalny z roznicy wysokosci sasiednich pasow
+for strona in ("L", "R"):
+    ps = [p for p in pasy if p["strona"] == strona]
+    for i, p in enumerate(ps):
+        a = ps[max(i - 1, 0)]; b = ps[min(i + 1, len(ps) - 1)]
+        dz = b["c4"][1] - a["c4"][1]; dx = abs(b["c4"][0] - a["c4"][0])
+        p["wznios_deg"] = round(math.degrees(math.atan2(dz, dx)), 2)
+geo["skrzydlo"] = {"rozpietosc": round(2 * xpol, 3), "x_nasady": round(xkad, 3), "pasy": pasy}
+
+
+def obrys(nazwy):
+    P = np.vstack([wierzcholki(obj[n]) for n in nazwy if n in obj])
+    return P.min(0), P.max(0)
+
+
+mn, mx = obrys(STATECZNIK_POZ)
+mne, mxe = obrys(["M024_ELEVATOR_L", "M024_ELEVATOR_R"])
+geo["usterzenie_poziome"] = {"srodek": g(((mn + mx) / 2)), "rozpietosc": round(float(mx[0] - mn[0]), 3),
+                             "cieciwa": round(float(mx[1] - mn[1]), 3), "cieciwa_steru": round(float(mxe[1] - mne[1]), 3)}
+mn, mx = obrys(STATECZNIK_PION)
+mnr, mxr = obrys(["M024_RUDDER_L", "M024_RUDDER_R"])
+geo["usterzenie_pionowe"] = {"liczba": 2, "srodek": g((mn + mx) / 2),
+                             "x_statecznikow": round(float(mx[0] - 0.45), 3), "wysokosc": round(float(mx[2] - mn[2]), 3),
+                             "cieciwa": round(float(mx[1] - mn[1]), 3), "cieciwa_steru": round(float(mxr[1] - mnr[1]), 3)}
+pl = {}
+for s, n in PLYWAKI.items():
+    P = wierzcholki(obj[n])
+    pl[s] = {"min": g((P[:, 0].min(), P[:, 1].max(), P[:, 2].min())), "max": g((P[:, 0].max(), P[:, 1].min(), P[:, 2].max()))}
+geo["plywaki"] = pl
+sm = {}
+for s in ("L", "R"):
+    P = wierzcholki(obj["PROP_" + s])
+    sm[s] = {"srodek": g((P.min(0) + P.max(0)) / 2), "srednica": round(float(P[:, 2].max() - P[:, 2].min()), 3)}
+geo["smigla"] = sm
+
+# ---------- scalanie ----------
+uzyte = set()
+wynik = []
+
+
+def scal(nazwy, nowa):
+    os_ = [obj[n] for n in nazwy if n in obj]
+    if not os_:
+        return None
+    bpy.ops.object.select_all(action="DESELECT")
+    kopie = []
+    for o in os_:
+        c = o.copy(); c.data = o.data.copy(); c.parent = None
+        c.matrix_world = o.matrix_world.copy()
+        sc.collection.objects.link(c); kopie.append(c)
+    for c in kopie:
+        c.select_set(True)
+    bpy.context.view_layer.objects.active = kopie[0]
+    bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
+    if len(kopie) > 1:
+        bpy.ops.object.join()
+    o = bpy.context.view_layer.objects.active
+    o.name = nowa
+    uzyte.update(nazwy)
+    wynik.append(o)
+    return o
+
+
+for nowa, (nazwy, rodzaj) in GRUPY.items():
+    o = scal(nazwy, nowa)
+    if o is None:
+        continue
+    P = wierzcholki(o)
+    if rodzaj == "smiglo":
+        piv = obj.get("PIV_" + nazwy[0])
+        c = piv.matrix_world.translation if piv else Vector((P.min(0) + P.max(0)) / 2)
+    else:
+        c = Vector(((P[:, 0].min() + P[:, 0].max()) / 2, P[:, 1].max() - 0.03, (P[:, 2].min() + P[:, 2].max()) / 2))
+    sc.cursor.location = c
+    bpy.ops.object.select_all(action="DESELECT"); o.select_set(True)
+    bpy.context.view_layer.objects.active = o
+    bpy.ops.object.origin_set(type="ORIGIN_CURSOR")
+
+reszta = [o for o in siatki if o.name not in uzyte]
+scal([o.name for o in reszta if czy_szyba(o)], "SZYBY")
+scal([o.name for o in reszta if not czy_szyba(o)], "STATYKA")
+
+for o in list(sc.objects):
+    if o not in wynik:
+        bpy.data.objects.remove(o, do_unlink=True)
+
+tr = {o.name: sum(len(p.vertices) - 2 for p in o.data.polygons) for o in wynik}
+geo["wezly"] = {o.name: {"poczatek": g(o.location), "trojkaty": tr[o.name]} for o in wynik}
+geo["trojkaty_razem"] = sum(tr.values())
+
+import os
+os.makedirs(WYJ, exist_ok=True)
+bpy.ops.export_scene.gltf(filepath=os.path.join(WYJ, "PBM3D_gra.glb"), export_format="GLB", export_yup=True,
+                          export_apply=True, export_texcoords=True, export_normals=True)
+with open(os.path.join(WYJ, "PBM3D_geometria.json"), "w") as f:
+    json.dump(geo, f, indent=1, ensure_ascii=False)
+print("OK", tr, geo["trojkaty_razem"])

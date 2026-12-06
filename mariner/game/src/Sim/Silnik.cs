@@ -1,0 +1,114 @@
+// Silnik Wright R-2600-22 (1900 KM startowej) ze śmigłem stałoobrotowym Hamilton Standard (4 łopaty).
+// Model: ciśnienie ładowania z przepustnicy i sprężarki (bieg niski), moc ~ ciśnienie × obroty,
+// śmigło jako jeden przekrój łopaty na 0,75 R z prędkością indukowaną z teorii strumieniowej,
+// regulator obrotów zmienia kąt łopat. Daje: ciąg statyczny, spadek ciągu z prędkością,
+// wiatrakowanie, chorągiewkowanie, opóźnienie reakcji na przepustnicę.
+using System;
+
+namespace Mariner.Sim;
+
+public class Silnik
+{
+    // --- dane ---
+    public const double MocStartowaHp = 1900;      // R-2600-22, start 2800 obr/min
+    public const double ObrotyMax = 2800;          // obr/min silnika
+    public const double ObrotyMin = 1200;          // najniższe nastawienie regulatora
+    public const double MpStart = 52.5;            // cal Hg — limit startowy (instrukcja: nie przekraczać 52,5)
+    public const double Przekladnia = 0.5625;      // reduktor R-2600
+    public const double BetaMin = 15, BetaMax = 62, BetaChor = 88; // stopnie na 0,75 R
+    public double Srednica = 4.08;                 // z modelu (do potwierdzenia źródłem)
+    public double Bezwladnosc = 95;                // kg·m² na wale śmigła (śmigło + wirujące części silnika)
+    public double PowierzchniaLopat = 1.0;        // efektywna powierzchnia 4 łopat dla przekroju 0,75 R (strojone testem)
+
+    // --- stan ---
+    public double OmegaSmigla;     // rad/s
+    public double Beta = BetaMin;  // stopnie
+    public double Mp = 29.9;       // cal Hg
+    public double MocW;            // moc na wale (W)
+    public double CiagN;
+    public double MomentSmigla;    // N·m (opór aerodynamiczny śmigła)
+    public double PredkoscIndukowana;
+    public bool Pracuje = true;
+    public bool Choragiewka;
+    public double ZuzycieKgS;
+
+    public double ObrotySilnika => OmegaSmigla / Przekladnia * 60 / (2 * Math.PI);
+    public double R => Srednica / 2;
+    public double PoleTarczy => Math.PI * R * R;
+
+    public void UstawObroty(double obrSilnika) => OmegaSmigla = obrSilnika * Przekladnia * 2 * Math.PI / 60;
+
+    /// <param name="przepustnica">0..1</param>
+    /// <param name="dzwigniaObrotow">0..1 (1 = 2800 obr/min)</param>
+    /// <param name="vOs">prędkość powietrza wzdłuż osi śmigła (do przodu dodatnia), m/s</param>
+    public void Krok(double dt, double przepustnica, double dzwigniaObrotow, double rho, double p, double t, double vOs)
+    {
+        double obr = ObrotySilnika;
+        double wsp = Math.Clamp(obr / ObrotyMax, 0, 1.2);
+
+        // ciśnienie ładowania: sprężarka napędzana od wału (niski bieg), przepustnica dławi
+        double pInHg = p / Jedn.InHg;
+        double mpMax = Math.Min(pInHg * (1.0 + 0.95 * wsp * wsp), MpStart + 0.5);
+        double mpMin = Math.Max(9.0, pInHg * (0.30 + 0.10 * wsp));
+        double cel = Pracuje ? mpMin + Math.Clamp(przepustnica, 0, 1) * (mpMax - mpMin) : pInHg * (1.0 + 0.2 * wsp);
+        Mp += (cel - Mp) * Math.Min(1, dt / 0.25);
+
+        // moc: proporcjonalna do przepływu mieszanki (MP × obroty), korekta temperatury, tarcie
+        double moc = 0;
+        if (Pracuje)
+            moc = MocStartowaHp * Jedn.Hp * Math.Max(0, (Mp - 9) / (MpStart - 9)) * Math.Pow(wsp, 0.6) * Math.Sqrt(288.15 / t);
+        double tarcie = (Pracuje ? 60 : 180) * Jedn.Hp * wsp * wsp;
+        MocW = moc - tarcie;
+        ZuzycieKgS = moc / Jedn.Hp * 0.55 * Jedn.Lb / 3600.0;
+
+        // regulator stałych obrotów: zmienia kąt łopat
+        double zadane = ObrotyMin + Math.Clamp(dzwigniaObrotow, 0, 1) * (ObrotyMax - ObrotyMin);
+        if (Choragiewka)
+            Beta = Jedn.Ku(Beta, BetaChor, 15 * dt);
+        else
+        {
+            double blad = obr - zadane;
+            double celBeta = Math.Clamp(Beta + blad * 0.02, BetaMin, BetaMax);
+            Beta = Jedn.Ku(Beta, celBeta, 12 * dt);
+            if (Beta > BetaMax) Beta = Jedn.Ku(Beta, BetaMax, 15 * dt);
+        }
+
+        // aerodynamika śmigła: przekrój 0,75 R, prędkość indukowana iteracyjnie
+        double vr = OmegaSmigla * 0.75 * R;
+        double vi = PredkoscIndukowana;
+        double ciag = 0, opor = 0;
+        for (int i = 0; i < 3; i++)
+        {
+            double vt = vOs + vi;
+            double fi = Math.Atan2(vt, Math.Max(vr, 0.1));
+            double a = Beta * Jedn.Deg - fi;
+            double cl = ClLopaty(a);
+            double cd = 0.010 + 0.6 * a * a * (Math.Abs(a) < 0.3 ? 0.1 : 1.0);
+            double w2 = vt * vt + vr * vr;
+            double qA = 0.5 * rho * w2 * PowierzchniaLopat;
+            ciag = qA * (cl * Math.Cos(fi) - cd * Math.Sin(fi));
+            opor = qA * (cl * Math.Sin(fi) + cd * Math.Cos(fi)) * 0.75 * R;
+            double viN = -vOs * 0.5 + Math.Sqrt(Math.Max(0, vOs * vOs * 0.25 + Math.Max(ciag, 0) / (2 * rho * PoleTarczy)));
+            vi = 0.5 * vi + 0.5 * viN;
+        }
+        PredkoscIndukowana = vi;
+        CiagN = ciag;
+        MomentSmigla = opor;
+
+        double momentSilnika = MocW / Math.Max(OmegaSmigla, 3.0);
+        if (!Pracuje && OmegaSmigla < 3) momentSilnika = Math.Min(0, momentSilnika) * OmegaSmigla / 3;
+        OmegaSmigla += (momentSilnika - MomentSmigla) / Bezwladnosc * dt;
+        if (OmegaSmigla < 0) OmegaSmigla = 0;
+    }
+
+    static double ClLopaty(double a)
+    {
+        double lin = 5.7 * a;
+        double stall = 0.30 * Math.Sign(a) * 0.9 + Math.Sin(2 * a) * 0.6;
+        double s = Jedn.Smooth(0.20, 0.35, Math.Abs(a));
+        return (1 - s) * Math.Clamp(lin, -1.2, 1.2) + s * stall;
+    }
+
+    /// <summary>Prędkość strumienia za śmigłem (do nadmuchu usterzenia i części płata).</summary>
+    public double PredkoscStrumienia(double vOs) => vOs + 1.6 * PredkoscIndukowana;
+}

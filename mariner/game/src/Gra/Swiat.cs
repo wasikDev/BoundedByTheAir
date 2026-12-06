@@ -1,0 +1,178 @@
+// Scena Pacyfiku: niebo tropiku (Wyspy Marshalla, styczeń 1944, przedpołudnie), słońce, mgła/zamglenie,
+// ocean na siatce pierścieniowej wokół kamery i warstwa cumulusów pasatowych.
+// Wszystko wiąże się z "pływającym początkiem" (origin), żeby na dużych odległościach nie tracić precyzji.
+using System;
+using Godot;
+using Mariner.Sim;
+
+namespace Mariner.Gra;
+
+public partial class Swiat : Node3D
+{
+    public DirectionalLight3D Slonce = null!;
+    public WorldEnvironment Otoczenie = null!;
+    MeshInstance3D ocean = null!, chmury = null!;
+    ShaderMaterial matOcean = null!, matChmury = null!;
+    double stanMorzaUst = -1;
+
+    public override void _Ready()
+    {
+        // --- niebo i otoczenie ---
+        // niebo tropiku: głęboki błękit w zenicie, jasne, zamglone pasmo nad horyzontem (wilgotne powietrze pasatu)
+        var niebo = new ProceduralSkyMaterial
+        {
+            SkyTopColor = new Color(0.10f, 0.30f, 0.68f),
+            SkyHorizonColor = new Color(0.62f, 0.75f, 0.88f),
+            SkyCurve = 0.12f,
+            SkyEnergyMultiplier = 1.0f,
+            GroundBottomColor = new Color(0.02f, 0.08f, 0.14f),
+            GroundHorizonColor = new Color(0.55f, 0.68f, 0.80f),
+            GroundCurve = 0.04f,
+            SunAngleMax = 18f,
+            SunCurve = 0.08f,
+        };
+        var env = new Godot.Environment
+        {
+            BackgroundMode = Godot.Environment.BGMode.Sky,
+            Sky = new Sky { SkyMaterial = niebo, ProcessMode = Sky.ProcessModeEnum.Automatic, RadianceSize = Sky.RadianceSizeEnum.Size256 },
+            AmbientLightSource = Godot.Environment.AmbientSource.Sky,
+            ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
+            TonemapMode = Godot.Environment.ToneMapper.Filmic,
+            TonemapExposure = 1.05f,
+            TonemapWhite = 6f,
+            FogEnabled = true,
+            FogLightColor = new Color(0.62f, 0.74f, 0.87f),
+            FogDensity = 0.000045f,
+            FogAerialPerspective = 0.75f,
+            FogSkyAffect = 0.0f,
+            GlowEnabled = true,
+            GlowIntensity = 0.35f,
+            GlowBloom = 0.02f,
+            SsaoEnabled = false,
+            SsrEnabled = false,
+        };
+        Otoczenie = new WorldEnvironment { Environment = env };
+        AddChild(Otoczenie);
+
+        // słońce: 7° N, styczeń, ok. 10:00 czasu słonecznego -> wysokość ~50°, azymut ~130° (ESE)
+        Slonce = new DirectionalLight3D
+        {
+            LightEnergy = 1.6f,
+            LightColor = new Color(1.0f, 0.97f, 0.92f),
+            ShadowEnabled = true,
+            DirectionalShadowMode = DirectionalLight3D.ShadowMode.Parallel2Splits,
+            DirectionalShadowMaxDistance = 220f,
+            ShadowBlur = 1.0f,
+            ShadowBias = 0.04f,
+            ShadowNormalBias = 1.5f,
+        };
+        AddChild(Slonce);
+        UstawSlonce(50, 130);
+
+        // --- ocean ---
+        var szumN = new NoiseTexture2D
+        {
+            Width = 512, Height = 512, Seamless = true, AsNormalMap = true, BumpStrength = 6f, GenerateMipmaps = true,
+            Noise = new FastNoiseLite { NoiseType = FastNoiseLite.NoiseTypeEnum.Perlin, Frequency = 0.02f, FractalOctaves = 4 },
+        };
+        matOcean = new ShaderMaterial { Shader = GD.Load<Shader>("res://shadery/ocean.gdshader") };
+        matOcean.SetShaderParameter("szum", szumN);
+        ocean = new MeshInstance3D { Mesh = SiatkaOceanu(), MaterialOverride = matOcean, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        ocean.ExtraCullMargin = 50;
+        AddChild(ocean);
+        UstawFale();
+
+        // --- chmury (podstawa ~600 m, typowa dla pasatowych cumulusów) ---
+        var szumC = new NoiseTexture2D
+        {
+            Width = 512, Height = 512, Seamless = true, GenerateMipmaps = true,
+            Noise = new FastNoiseLite { NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth, Frequency = 0.008f, FractalType = FastNoiseLite.FractalTypeEnum.Fbm, FractalOctaves = 4 }, Normalize = true,
+        };
+        matChmury = new ShaderMaterial { Shader = GD.Load<Shader>("res://shadery/chmury.gdshader") };
+        matChmury.SetShaderParameter("szum", szumC);
+        chmury = new MeshInstance3D
+        {
+            Mesh = new PlaneMesh { Size = new Vector2(80000, 80000) },
+            MaterialOverride = matChmury,
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+        };
+        AddChild(chmury);
+    }
+
+    public void UstawSlonce(double wysDeg, double azDeg)
+    {
+        // kierunek światła: od słońca do ziemi
+        double w = wysDeg * Jedn.Deg, a = azDeg * Jedn.Deg;
+        var doSlonca = new Vector3((float)(Math.Sin(a) * Math.Cos(w)), (float)Math.Sin(w), (float)(-Math.Cos(a) * Math.Cos(w)));
+        Slonce.LookAtFromPosition(Vector3.Zero, -doSlonca, Mathf.Abs(doSlonca.Y) > 0.99f ? Vector3.Forward : Vector3.Up);
+    }
+
+    void UstawFale()
+    {
+        var f = Ocean.Fale;
+        var a = new Vector4[16]; var b = new Vector4[16];
+        for (int i = 0; i < f.Length && i < 16; i++)
+        {
+            a[i] = new Vector4((float)f[i].KierX, (float)f[i].KierZ, (float)f[i].K, (float)f[i].Amplituda);
+            b[i] = new Vector4((float)f[i].Omega, (float)f[i].Faza, (float)(f[i].Stromosc * f[i].Amplituda), 0);
+        }
+        matOcean.SetShaderParameter("fale_a", a);
+        matOcean.SetShaderParameter("fale_b", b);
+        matOcean.SetShaderParameter("liczba_fal", Math.Min(16, f.Length));
+        stanMorzaUst = Ocean.Stan;
+    }
+
+    /// <summary>Co klatkę: ocean i chmury podążają za kamerą, czas fal = czas symulacji hosta.</summary>
+    public void Aktualizuj(Vector3 kameraLok, W3 poczatek, double czas)
+    {
+        if (stanMorzaUst != Ocean.Stan) UstawFale();
+        ocean.Position = new Vector3(kameraLok.X, 0, kameraLok.Z);
+        var prz = new Vector2((float)poczatek.X, (float)poczatek.Z);
+        // czas fal modulo okres wspólny nie jest potrzebny: float ma dość precyzji na kilka godzin lotu
+        matOcean.SetShaderParameter("czas", (float)czas);
+        matOcean.SetShaderParameter("przesuniecie", prz);
+        chmury.Position = new Vector3(kameraLok.X, (float)(620 - poczatek.Y), kameraLok.Z);
+        matChmury.SetShaderParameter("przesuniecie", prz);
+        matChmury.SetShaderParameter("czas", (float)czas);
+    }
+
+    /// <summary>Siatka pierścieniowa: gęsto przy kamerze (5 cm), rzadko na horyzoncie (do 60 km).</summary>
+    static ArrayMesh SiatkaOceanu()
+    {
+        const int seg = 256, pier = 150;
+        var r = new float[pier + 2];
+        r[0] = 0;
+        for (int i = 1; i <= pier; i++) r[i] = (float)(2.0 * (Math.Pow(1.045, i) - 1) / 0.045);
+        r[pier + 1] = 60000f;
+        int nr = r.Length;
+        var v = new Vector3[1 + (nr - 1) * seg];
+        v[0] = Vector3.Zero;
+        for (int i = 1; i < nr; i++)
+            for (int j = 0; j < seg; j++)
+            {
+                double a = 2 * Math.PI * j / seg;
+                v[1 + (i - 1) * seg + j] = new Vector3((float)(Math.Cos(a) * r[i]), 0, (float)(Math.Sin(a) * r[i]));
+            }
+        var idx = new System.Collections.Generic.List<int>(seg * 6 * nr);
+        for (int j = 0; j < seg; j++) { idx.Add(0); idx.Add(1 + j); idx.Add(1 + (j + 1) % seg); }
+        for (int i = 1; i < nr - 1; i++)
+            for (int j = 0; j < seg; j++)
+            {
+                int a0 = 1 + (i - 1) * seg + j, a1 = 1 + (i - 1) * seg + (j + 1) % seg;
+                int b0 = a0 + seg, b1 = a1 + seg;
+                idx.Add(a0); idx.Add(b0); idx.Add(a1);
+                idx.Add(a1); idx.Add(b0); idx.Add(b1);
+            }
+        var n = new Vector3[v.Length];
+        Array.Fill(n, Vector3.Up);
+        var arr = new Godot.Collections.Array();
+        arr.Resize((int)Mesh.ArrayType.Max);
+        arr[(int)Mesh.ArrayType.Vertex] = v;
+        arr[(int)Mesh.ArrayType.Normal] = n;
+        arr[(int)Mesh.ArrayType.Index] = idx.ToArray();
+        var m = new ArrayMesh();
+        m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, arr);
+        m.CustomAabb = new Aabb(new Vector3(-60000, -10, -60000), new Vector3(120000, 20, 120000));
+        return m;
+    }
+}

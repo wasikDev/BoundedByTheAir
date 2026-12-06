@@ -1,0 +1,76 @@
+# Lot testowy — co jest w grze i jak to działa (stan 2026-12-06)
+
+Pierwsza grywalna wersja naszej gry: ocean Pacyfiku bez wysp, PBM-3D na tymczasowej bryle M05.03,
+model lotu i pływania, chodzenie po kadłubie, siadanie w fotelu pilota, gra sieciowa od pierwszego dnia.
+Kod: [`../game/`](../game/). Godot 4.7.2 .NET (C#), .NET 8.
+
+## Uruchomienie
+- Windows: rozpakować ZIP z buildu, uruchomić `MarinerPBM3D.exe` (obok musi leżeć `MarinerPBM3D.pck` i katalog `data_PBM3D_windows_x86_64`).
+- Menu: **Lot solo**, **Hostuj grę** (port UDP 24680, do 9 graczy), **Dołącz** (adres IP hosta).
+  Przez internet host musi przekierować UDP 24680 na routerze albo użyć VPN typu LAN (np. ZeroTier, Tailscale).
+- Z wiersza poleceń: `MarinerPBM3D.exe -- --solo` / `-- --host` / `-- --polacz=1.2.3.4`, opcjonalnie `--nazwa=Imię`.
+
+## Sterowanie
+Pomoc w grze pod **F1**. Najważniejsze: **F** usiądź/wstań (tylko przy fotelu pilota lub drugiego pilota),
+w fotelu **W/S** drążek, **A/D** lotki, **Q/E** pedały, **Shift/Ctrl** przepustnice, **1/2/3** wybór silnika,
+**Y/H** obroty, **]/[** klapy co 10°, **T/G** trymer wysokości, **Z/X** trymer kierunku, **K** chorągiewka, **I** zapłon,
+**C** kamera zewnętrzna. Stojąc: **WASD** chodzenie po kadłubie, mysz rozglądanie.
+Lot testowy: **F2** na wodę, **F3** w powietrze (3000 ft, 140 kt), **F4** masa 44/50/56 tys. lb, **F5** stan morza, **P** pauza
+(w grze sieciowej: host albo gracz w fotelu pilota). Joystick: drążek = lotki i ster wysokości, prawa gałka X = pedały.
+
+Zasada z B-17 zachowana: nie ma „wchodzenia” w stanowisko; stery lotu działają tylko u gracza, który siedzi w fotelu
+pilota albo drugiego pilota (oba wolanty sprzężone, dźwignie wspólne).
+
+## Fizyka (`game/src/Sim/`, czyste C#, bez Godota)
+| Część | Jak liczona | Źródło liczb |
+| --- | --- | --- |
+| Bryła sztywna | 6 stopni swobody, 120 Hz × 2 podkroki, półjawny Euler | — |
+| Atmosfera | ISA + 13 °C (28 °C przy wodzie, tropik) | — |
+| Skrzydło | 12 pasów na skrzydło z geometrii modelu (cięciwa, położenie, wznios mewy z bryły); nachylenie 5,0/rad, zwichrzenie −2°, zaklinowanie 3,5°, łagodne przeciągnięcie bez opadania skrzydła; klapy na pasach 0–6, lotki 7–11; efekt przypowierzchniowy | AN 01-35ED-1 §14 (charakter przeciągnięcia), pole 1408 ft² |
+| Usterzenie | 2+2 pasy poziome, 2 stateczniki pionowe; odchylenie strumienia za skrzydłem; nadmuch śmigieł (stąd skuteczny ster kierunku przy mocy, jak w instrukcji) | rzut PBM-3C s. 84 (przez model) |
+| Silniki | R-2600-22 1900 KM: ciśnienie ładowania z przepustnicy i sprężarki (limit 52,5 inHg), moc ~ MP × obroty, zużycie paliwa | AN 01-35ED-1 §9–11 (52,5 inHg/2800, 42 inHg/2600) |
+| Śmigła | stałoobrotowe, 4 łopaty Ø 4,08 m (z modelu), przekrój łopaty na 0,75 R + prędkość indukowana; regulator obrotów, chorągiewka, wiatrakowanie; reakcja momentu | — |
+| Woda | przekroje kadłuba co 0,5 m wyciągnięte z bryły (półszerokość na 26 wysokościach): wypór, ślizg z nachyleniem stępki (dziób nabiega na wodę, redan), uderzenie, tarcie, opór boczny, „garb” oporu; 2 pływaki | AN 01-35ED-1 s. 36–41 (kołowanie, garb, redan, morświnowanie) |
+| Fale | 14 fal wiatrowych + 2 martwe fale, Gerstner, ziarno stałe — fizyka, shader i klienci liczą to samo morze | Hs ≈ 0,9 m, pasat z 070° 12 kt |
+| Obciążenia | ugięcie końcówki z siły nośnej skrzydła (oscylator 2,5 Hz); 0,45 m przy 1 g/50 klb, limit 1,2 m (pogięcie trwałe), złom 1,8 m → urwanie zewnętrznej części skrzydła z pływakiem, utrata siły nośnej i masy, oderwany kawałek spada do wody; przekroczenie Vne o 25% → flatter | decyzje użytkownika 2026-12-05, limity g z AN 01-35ED-1 §17 |
+
+Wyniki testów konsolowych (`cd mariner/game/testy && dotnet run -c Release`), 22/22 zgodnych:
+
+| Próba | Wynik | Odniesienie |
+| --- | --- | --- |
+| ciąg statyczny 1 silnika | 36 kN przy 2800 obr/min | szacunek z teorii strumieniowej 33–40 kN |
+| lot poziomy 140 kt, 1000 ft | pochylenie 3,5°, ster 1,9°, ugięcie 0,46 m | ugięcie 0,45 m (decyzja) |
+| prędkość maksymalna (moc nominalna) | 176 kt TAS | PBM-3D ok. 175–180 kt |
+| wznoszenie 120 kt, 50 klb | ~600 ft/min | PBM-3D ok. 600–900 ft/min |
+| przeciągnięcie bez mocy, klapy, 38/56 klb | 65 / 79 kt | AN 01-35ED-1: 67 / 81 kt |
+| zanurzenie w spoczynku | 1,19 m, oparty na jednym pływaku | — |
+| start z wody 50 klb, klapy 20° | „garb” po ~12 s, oderwanie ~50 s przy ~65 kt | PBM: ok. 30–60 s |
+| limit / złom skrzydła przy wyrwaniu z 210 kt | limit przy ~2,5 g, urwanie przy ~3,8 g | 2,6 g przy 50 klb; złom 1,5× limitu |
+| koszt kroku fizyki | ~0,1 ms (1,2% rdzenia przy 120 Hz) | — |
+
+## Świat (`game/src/Gra/Swiat.cs`, `game/shadery/`)
+- Ocean: jedna siatka pierścieniowa wokół kamery (od 5 cm przy kamerze do 60 km), fale w shaderze wierzchołków,
+  normalne na piksel, drobna faktura z tekstury szumu, piana na grzbietach, odbicie nieba przez PBR Godota.
+- Niebo tropiku, słońce Wysp Marshalla (styczeń, ok. 10:00), zamglenie powietrza (widoczność ok. 30–40 km),
+  cumulusy pasatowe na wysokości ok. 600 m (jedna płaszczyzna z szumem — tania).
+- Pływający początek układu (co 1,5 km), więc precyzja nie spada przy długich lotach.
+
+## Sieć (`game/src/Gra/Siec.cs`)
+Host liczy fizykę i rozsyła migawki 30 Hz (pozycja w double, obrót, prędkość, stery, śmigła, ugięcia, telemetria do HUD);
+klienci rysują z interpolacją 100 ms. Stery i dźwignie z foteli 60 Hz do hosta. Pozy graczy (chodzenie) 20 Hz.
+Fotele przydziela host (jeden gracz na fotel). Zdarzenia (reset, urwanie skrzydła) idą niezawodnie.
+Przepływ ok. 6 kB/s na klienta. Przewidywania lotu u pilota-klienta na razie brak (decyzja 2026-12-05: dopiero gdy opóźnienie zacznie przeszkadzać).
+
+## Model tymczasowy i podmiana
+Gra czyta tylko `game/assets/samolot/PBM3D_gra.glb` i `PBM3D_geometria.json`. Oba robi narzędzie
+[`tools/models/przygotuj_do_gry.py`](../tools/models/przygotuj_do_gry.py) (Blender 5.3 / bpy) z dowolnej wersji modelu:
+scala statykę w jedną siatkę (mało wywołań rysowania), wydziela śmigła i stery z osiami w zawiasach, a z bryły kadłuba,
+skrzydła, usterzenia i pływaków wyciąga geometrię do fizyki. Nowa bryła = jedno uruchomienie narzędzia, kod bez zmian.
+Obecnie: M05.03 (957 tys. trójkątów; Godot sam robi LOD przy imporcie).
+
+## Uproszczenia i braki (świadome, do kolejnych etapów)
+- Brak wnętrza w modelu: z fotela pilota skorupa kadłuba jest „przezroczysta” od środka, a chodzi się po płaskim pokładzie w korytarzu kadłuba.
+- Brak dźwięku, rozbryzgów, śladu na wodzie, dymu z wydechów.
+- Lotki i klapy nie są osobnymi bryłami w M05.03, więc ich nie widać (działają w fizyce); ugięcie skrzydła jest widoczne.
+- Woda w kadłubie, uszkodzenia od uderzeń w wodę, środek ciężkości od załogi — jeszcze nie (uderzenie jest mierzone w HUD).
+- Dane silnika i śmigła PBM-3D są przybliżone (instrukcja dotyczy PBM-5 z R-2800); pole skrzydła skalowane do 1408 ft², bo obrys M05.03 daje 147 m².
