@@ -44,7 +44,7 @@ Wyniki testów konsolowych (`cd mariner/game/testy && dotnet run -c Release`), 2
 | wznoszenie 120 kt, 50 klb | ~600 ft/min | PBM-3D ok. 600–900 ft/min |
 | przeciągnięcie bez mocy, klapy, 38/56 klb | 65 / 79 kt | AN 01-35ED-1: 67 / 81 kt |
 | zanurzenie w spoczynku | 1,19 m, oparty na jednym pływaku | — |
-| start z wody 50 klb, klapy 20° | „garb” po ~12 s, oderwanie ~50 s przy ~65 kt | PBM: ok. 30–60 s |
+| start z wody 44 / 50 / 56 klb, klapy 20°, bez wiatru | oderwanie ok. 30 / 40 / 52 s przy 70–76 kt, łagodne galopowanie | szacunek z mocy i oporu kadłuba (Savitsky): ok. 22–30 / 30–40 / 45–55 s; instrukcja nie podaje czasu |
 | limit / złom skrzydła przy wyrwaniu z 210 kt | limit przy ~2,5 g, urwanie przy ~3,8 g | 2,6 g przy 50 klb; złom 1,5× limitu |
 | koszt kroku fizyki | ~0,1 ms (1,2% rdzenia przy 120 Hz) | — |
 
