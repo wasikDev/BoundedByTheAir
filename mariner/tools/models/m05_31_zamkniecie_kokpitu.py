@@ -147,6 +147,7 @@ S_TYL = 2.925
 H_SRODEK, H_SKRZ, X_SRODEK = 3.405, 3.315, 0.31   # tuż nad skrzynią przyrządów v1.1 (3,39 / 3,29)
 
 
+S_RAMPA, RAMPA_K = 2.90, 0.75   # skos w górę do podstawy szyby (zdjęcie kabiny: tablica dochodzi do ramy), dalej po poszyciu
 S_GARB = (2.60, 2.66)     # garb nad skrzynią przyrządów (do st. 2,69) kończy się skosem
 
 
@@ -159,18 +160,86 @@ def h_polki(x, s):
     a = abs(x)
     fx = 1.0 - gladko01((a - X_SRODEK) / 0.06)
     fs = gladko01((s - S_GARB[0]) / (S_GARB[1] - S_GARB[0]))
-    return H_SKRZ + (H_SRODEK - H_SKRZ) * fx * fs
+    baza = H_SKRZ + (H_SRODEK - H_SKRZ) * fx * fs
+    d = max(0.0, S_RAMPA - s)                     # osłona przeciwsłoneczna: skos od tablicy do ramy szyby
+    h = max(baza, H_SKRZ + RAMPA_K * d * gladko01(d / 0.04))   # garb nad skrzynią tylko przy tablicy
+    zr, sr = rama_szyby(x)                        # nie wyżej niż dolna rama szyby, przed nią w dół pod poszycie
+    h = min(h, zr - LUZ - 0.012 - max(0.0, sr - s) * 0.8)
+    return max(h, H_SKRZ)
+
+
+def _tabela_ramy():
+    """Dolna krawędź ramy przedniej szyby: dla pasm x co 2 cm najniższy wierzchołek CANOPY_FRAME przed st. 3,0."""
+    o = bpy.data.objects["CANOPY_FRAME"]
+    t = {}
+    for v in o.data.vertices:
+        p = o.matrix_world @ v.co
+        if -p.y > 3.0:
+            continue
+        k = round(p.x / 0.02)
+        if k not in t or p.z < t[k][0]:
+            t[k] = (p.z, -p.y)
+    return t
+
+
+def _wygladz_rame(t):
+    """Pasma bez wierzchołka uzupełnione liniowo, minimum z 7 pasm, potem dwa razy średnia z 7 pasm (bez ząbków na brzegu skosu)."""
+    km = max(abs(k) for k in t)
+    ks = sorted(t)
+    tab = []
+    for k in range(-km, km + 1):
+        if k in t:
+            tab.append(t[k])
+            continue
+        a = max(kk for kk in ks if kk < k) if any(kk < k for kk in ks) else None
+        b = min(kk for kk in ks if kk > k) if any(kk > k for kk in ks) else None
+        if a is None or b is None:
+            tab.append(t[a if b is None else b])
+        else:
+            u = (k - a) / (b - a)
+            tab.append(tuple(t[a][i] + (t[b][i] - t[a][i]) * u for i in (0, 1)))
+    # pasma, w których trafiła tylko część ramy (słupki, luki w siatce), dają skoki w górę: najniższe z ±3 pasm
+    tab = [min(tab[max(0, n - 3):n + 4]) for n in range(len(tab))]
+    for _ in range(2):
+        tab = [tuple(sum(tab[m][i] for m in range(max(0, n - 3), min(len(tab), n + 4))) /
+                     (min(len(tab), n + 4) - max(0, n - 3)) for i in (0, 1)) for n in range(len(tab))]
+    return km, tab
+
+
+RAMA_KMAX, RAMA_TAB = _wygladz_rame(_tabela_ramy())
+
+
+def rama_szyby(x):
+    """(h, s) dolnej ramy przedniej szyby przy danym x, liniowo między pasmami co 2 cm."""
+    u = max(0.0, min(2 * RAMA_KMAX, x / 0.02 + RAMA_KMAX))
+    n = min(int(u), 2 * RAMA_KMAX - 1)
+    f = u - n
+    a, b = RAMA_TAB[n], RAMA_TAB[n + 1]
+    return a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f
 
 
 X_SR = [-0.37 + 0.74 * j / 40 for j in range(41)]          # gęsto przy garbie
-S_RZ = [S_TYL - 0.03 * i for i in range(9)] + [2.66, 2.645, 2.63, 2.615, 2.60] + \
-       [2.57 - 0.03 * i for i in range(7)] + [2.30 - 0.10 * i for i in range(7)]
+NU, NF = 48, 12     # rzędy od tablicy do ramy szyby i od ramy w przód; ostatni rząd skosu leży dokładnie pod ramą
+
+
+def s_rzedu(r, x):
+    sr = min(rama_szyby(x)[1], S_TYL - 0.02)
+    if r <= NU:
+        return S_TYL - (S_TYL - sr) * r / NU
+    return sr - (sr - 1.70) * (r - NU) / NF
+
+
 rzedy = []
-for s in S_RZ:                            # st. 2,925 -> 1,70 (półka dochodzi do poszycia przed szybą)
-    wl, wp = sciana(s, H_SKRZ, -1), sciana(s, H_SKRZ, 1)
-    xs = [-wl + (wl - 0.37) * j / 14 for j in range(14)] + X_SR + [0.37 + (wp - 0.37) * (j + 1) / 14 for j in range(14)]
+for r in range(NU + NF + 1):              # st. 2,925 -> rama szyby -> 1,70 (pod poszyciem przed szybą)
+    wl, wp = sciana(s_rzedu(r, -0.9), H_SKRZ, -1), sciana(s_rzedu(r, 0.9), H_SKRZ, 1)
+    for _ in range(4):                    # brzeg przy burcie na wysokości skosu (burta zwęża się ku górze)
+        sl, sp = s_rzedu(r, -wl), s_rzedu(r, wp)
+        wl = sciana(sl, h_polki(-wl, sl), -1)
+        wp = sciana(sp, h_polki(wp, sp), 1)
+    xs = [-wl + (wl - 0.37) * j / 40 for j in range(40)] + X_SR + [0.37 + (wp - 0.37) * (j + 1) / 40 for j in range(40)]
     rz = []
     for x in xs:
+        s = s_rzedu(r, x)
         h = h_polki(x, s)
         g = sufit(x, s, 2.40)
         if g is not None and g - LUZ < h:
