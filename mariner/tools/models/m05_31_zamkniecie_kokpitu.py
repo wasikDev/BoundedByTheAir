@@ -1,0 +1,298 @@
+"""M05.31 — zamknięcie bryły kokpitu PBM-3D wokół tablicy przyrządów (lista „do Blendera”, 2026-12-07).
+Nowe elementy wnętrza (Interior Green, kolekcja WNETRZE, cechy "wnetrze" i "kokpit"), dopasowane do poszycia
+METAL i osłony kabiny promieniami (nic nie wychodzi na zewnątrz, odstęp LUZ); zewnętrze kadłuba bez zmian:
+ 1. COCKPIT_COAMING — półka pod przednią szybą: od górnej krawędzi tablicy (st. 2,925) do podstawy szyby,
+    środek 3,405, skrzydła 3,315 (tuż nad skrzynią przyrządów v1.1, lico wystaje ponad półkę); tam, gdzie poszycie jest niżej, półka leży na nim;
+    z tyłu fartuch 8 cm w dół (krawędź nad niższymi skrzydłami tablicy);
+ 2. COCKPIT_FILL_L/R — ścianki między bokami tablicy (|x| 0,628) a burtą, w płaszczyźnie lica (st. 2,99, góra
+    pochylona 8° jak tablica), od podestu (przy pedałach od 2,87) do półki;
+ 3. COCKPIT_BHD_5_GORA — grodź wr. 5 (st. 2,845) nad podestem, h 2,555–2,955, z niskim przejściem do dziobu
+    pod tablicą między pedałami: otwór 0,56 × 0,31 otwarty od podestu (obrys C/U), zaokrąglone górne naroża;
+ 4. QUAD_BEAM — belka sufitowa pod szybą dachu, nad kwadrantem K15 (st. 3,12–3,66): dolna półka 24 cm na h 4,125
+    (góra kwadrantu v1.1 po obniżeniu o 9 cm, bo z przodu wchodził w osłonę), górą zwężona do 8 cm i dociągnięta do osłony;
+ 5. COCKPIT_SILL_L/R — pas obłożenia nad panelami bocznymi: od 3,285 do brzegu otworu osłony (parapet okna),
+    st. 2,93–4,12; COCKPIT_KICK_L/R — listwa przypodłogowa 2,545–2,60 (szczelina między podestem a obłożeniem).
+Uruchomienie: blender -b --python m05_31_zamkniecie_kokpitu.py -- M05_30.blend M05_31.blend   (po m05_30)
+Sprawdzenie: test_wnetrze_w_kadlubie.py.
+Układ: s = metry od nosa do tyłu (świat y = −s), h = nad stępką (świat z), x w prawo.
+"""
+import sys
+import math
+import bpy
+import bmesh
+from mathutils import Vector
+from mathutils.bvhtree import BVHTree
+
+argv = sys.argv[sys.argv.index("--") + 1:]
+WEJ, WYJ = argv[0], argv[1]
+bpy.ops.wm.open_mainfile(filepath=WEJ)
+
+LUZ = 0.012                     # odstęp od wewnętrznej strony poszycia (jak m05_30)
+H_PODEST = 2.55
+S_LICO, TILT = 2.99, math.radians(8)      # lico tablicy u dołu (v1.1: 2,99–3,00) i pochylenie
+H_LICO_DOL = 2.89
+S_GRODZ = 2.845
+SZYBY_KABINY = ("L01", "L02", "L03", "R01", "R02", "R03", "U01", "U02", "U03", "RU01", "RU02", "RU03",
+                "FU01", "FU02", "S-L", "S-R")
+RAMA_KABINY = ("CANOPY_FRAME", "GLASS_RIM")
+
+kol = bpy.data.collections["WNETRZE"]
+for ob in list(bpy.data.objects):
+    if ob.get("m05_31"):
+        bpy.data.objects.remove(ob, do_unlink=True)
+rodzic = bpy.data.objects.get("world")
+
+
+def drzewo(nazwy):
+    V, F = [], []
+    for n in nazwy:
+        o = bpy.data.objects.get(n)
+        if o is None:
+            continue
+        k = len(V)
+        V += [o.matrix_world @ v.co for v in o.data.vertices]
+        F += [[i + k for i in p.vertices] for p in o.data.polygons]
+    return BVHTree.FromPolygons(V, F)
+
+
+BVH_M = drzewo(["METAL"])
+BVH_K = drzewo(RAMA_KABINY + SZYBY_KABINY)
+
+
+def W(x, s, h):
+    return Vector((x, -s, h))
+
+
+def sciana(s, h, zn):
+    """Półszerokość wnętrza (do wewnętrznej strony poszycia lub osłony) na (s, h), strona zn = ±1, minus LUZ."""
+    best = None
+    for b in (BVH_M, BVH_K):
+        hit = b.ray_cast(W(0.0, s, h), Vector((zn, 0, 0)), 3.0)
+        if hit[0] is not None:
+            d = abs(hit[0].x)
+            best = d if best is None else min(best, d)
+    return (best if best is not None else 1.2) - LUZ
+
+
+def sufit(x, s, h0=3.0):
+    """Najniższa powierzchnia nad (x, s) zaczynając od h0: poszycie albo osłona (None, gdy nic)."""
+    best = None
+    for b in (BVH_M, BVH_K):
+        hit = b.ray_cast(W(x, s, h0), Vector((0, 0, 1)), 3.0)
+        if hit[0] is not None:
+            best = hit[0].z if best is None else min(best, hit[0].z)
+    return best
+
+
+def mat(nazwa, hexkol, rough=0.7, metal=0.0):
+    m = bpy.data.materials.get(nazwa) or bpy.data.materials.new(nazwa)
+    m.use_nodes = True
+    b = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
+    c = tuple((int(hexkol[i:i + 2], 16) / 255) ** 2.2 for i in (1, 3, 5))
+    b.inputs["Base Color"].default_value = (*c, 1)
+    b.inputs["Roughness"].default_value = rough
+    b.inputs["Metallic"].default_value = metal
+    m.diffuse_color = (*c, 1)
+    return m
+
+
+M_IG = mat("MAT_INT_InteriorGreen", "#6f7a4a")
+
+
+def dodaj(nazwa, bm, opis, gladko=False):
+    bmesh.ops.remove_doubles(bm, verts=bm.verts, dist=1e-5)
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    me = bpy.data.meshes.new(nazwa)
+    bm.normal_update()
+    bm.to_mesh(me)
+    bm.free()
+    if gladko:
+        for p in me.polygons:
+            p.use_smooth = True
+    ob = bpy.data.objects.new(nazwa, me)
+    kol.objects.link(ob)
+    me.materials.append(M_IG)
+    ob["wnetrze"] = opis
+    ob["kokpit"] = 1
+    ob["m05_31"] = 1
+    if rodzic is not None:
+        mw = ob.matrix_world.copy()
+        ob.parent = rodzic
+        ob.matrix_world = mw
+    n = sum(len(p.vertices) - 2 for p in me.polygons)
+    print("%-22s %5d tr  %s" % (nazwa, n, opis[:70]))
+    return ob
+
+
+def siatka(bm, rzedy, zamknij=False):
+    """Powierzchnia z rzędów punktów (każdy rząd ta sama liczba punktów)."""
+    vv = [[bm.verts.new(p) for p in r] for r in rzedy]
+    for i in range(len(vv) - 1):
+        for j in range(len(vv[i]) - 1):
+            bm.faces.new((vv[i][j], vv[i][j + 1], vv[i + 1][j + 1], vv[i + 1][j]))
+        if zamknij:
+            bm.faces.new((vv[i][-1], vv[i][0], vv[i + 1][0], vv[i + 1][-1]))
+    return vv
+
+
+def pogrub(bm, gr):
+    """Jednostronna powierzchnia -> płyta o grubości gr (wyciągnięcie wzdłuż normalnych)."""
+    bm.normal_update()
+    geom = bmesh.ops.solidify(bm, geom=list(bm.faces), thickness=gr)
+    return geom
+
+
+# ---------------------------------------------------------------- 1. półka pod szybą
+S_TYL = 2.925
+H_SRODEK, H_SKRZ, X_SRODEK = 3.405, 3.315, 0.31   # tuż nad skrzynią przyrządów v1.1 (3,39 / 3,29)
+
+
+S_GARB = (2.60, 2.66)     # garb nad skrzynią przyrządów (do st. 2,69) kończy się skosem
+
+
+def gladko01(t):
+    t = min(1.0, max(0.0, t))
+    return 0.5 - 0.5 * math.cos(math.pi * t)
+
+
+def h_polki(x, s):
+    a = abs(x)
+    fx = 1.0 - gladko01((a - X_SRODEK) / 0.06)
+    fs = gladko01((s - S_GARB[0]) / (S_GARB[1] - S_GARB[0]))
+    return H_SKRZ + (H_SRODEK - H_SKRZ) * fx * fs
+
+
+X_SR = [-0.37 + 0.74 * j / 40 for j in range(41)]          # gęsto przy garbie
+S_RZ = [S_TYL - 0.03 * i for i in range(9)] + [2.66, 2.645, 2.63, 2.615, 2.60] + \
+       [2.57 - 0.03 * i for i in range(7)] + [2.30 - 0.10 * i for i in range(7)]
+rzedy = []
+for s in S_RZ:                            # st. 2,925 -> 1,70 (półka dochodzi do poszycia przed szybą)
+    wl, wp = sciana(s, H_SKRZ, -1), sciana(s, H_SKRZ, 1)
+    xs = [-wl + (wl - 0.37) * j / 14 for j in range(14)] + X_SR + [0.37 + (wp - 0.37) * (j + 1) / 14 for j in range(14)]
+    rz = []
+    for x in xs:
+        h = h_polki(x, s)
+        g = sufit(x, s, 2.40)
+        if g is not None and g - LUZ < h:
+            h = g - LUZ
+        rz.append(W(x, s, h))
+    rzedy.append(rz)
+bm = bmesh.new()
+siatka(bm, rzedy)
+# fartuch z tyłu (st. S_TYL): w dół 8 cm, osłania krawędź nad niższymi skrzydłami tablicy
+siatka(bm, [rzedy[0], [p - Vector((0, 0, 0.08)) for p in rzedy[0]]])
+dodaj("COCKPIT_COAMING", bm, "półka pod przednią szybą od górnej krawędzi tablicy (st. 2,925) do podstawy szyby, "
+      "środek 3,405 / skrzydła 3,315, przy poszyciu na nim; fartuch 8 cm (C)", gladko=False)
+
+# ---------------------------------------------------------------- 2. ścianki boczne tablicy
+X_PANEL = 0.628
+
+
+def s_lica(h):
+    return S_LICO - max(0.0, h - H_LICO_DOL) * math.tan(TILT)
+
+
+bm = bmesh.new()
+for zn in (-1, 1):
+    rz = []
+    NH = 16
+    for k in range(NH + 1):
+        h = 2.555 + (H_SKRZ + 0.005 - 2.555) * k / NH
+        s = s_lica(h)
+        w = sciana(s, h, zn)
+        r = []
+        for j in range(9):
+            a = X_PANEL + (w - X_PANEL) * j / 8
+            hh = h
+            if a < 0.725 and h < 2.87:     # nad pedałami (do |x| 0,69) ścianka zaczyna się od 2,87
+                hh = 2.87 + (h - 2.555) * 0.0
+            r.append(W(zn * a, s_lica(hh), hh))
+        rz.append(r)
+    siatka(bm, rz)
+for f in list(bm.faces):
+    if f.calc_area() < 1e-7:
+        bm.faces.remove(f)
+pogrub(bm, 0.012)
+o = dodaj("COCKPIT_FILL", bm, "ścianki między bokami tablicy (|x| 0,628) a burtą w płaszczyźnie lica (st. 2,99, "
+          "góra pochylona 8°), od podestu, przy pedałach od 2,87, do półki (C)")
+
+# ---------------------------------------------------------------- 3. grodź wr. 5 nad podestem z przejściem
+X_PRZ, H_PRZ, R_PRZ = 0.28, 2.865, 0.06
+H_GR = 2.955                              # tuż pod skrzynią przyrządów v1.1 (od 2,96)
+bm = bmesh.new()
+# obrys: od burty do burty, z otworem U otwartym od podestu
+wl, wp = sciana(S_GRODZ, 2.75, -1), sciana(S_GRODZ, 2.75, 1)
+pts = [(-wl, 2.555), (-X_PRZ, 2.555)]
+for i in range(7):                        # lewy górny róg otworu
+    a = math.pi - (math.pi / 2) * i / 6
+    pts.append((-X_PRZ + R_PRZ + R_PRZ * math.cos(a), H_PRZ - R_PRZ + R_PRZ * math.sin(a)))
+for i in range(7):
+    a = math.pi / 2 - (math.pi / 2) * i / 6
+    pts.append((X_PRZ - R_PRZ + R_PRZ * math.cos(a), H_PRZ - R_PRZ + R_PRZ * math.sin(a)))
+pts += [(X_PRZ, 2.555), (wp, 2.555)]
+# górna krawędź przy burcie: półszerokość na wysokości H_GR
+pts += [(sciana(S_GRODZ, H_GR, 1), H_GR), (-sciana(S_GRODZ, H_GR, -1), H_GR)]
+vs = [bm.verts.new(W(x, S_GRODZ, h)) for x, h in pts]
+f = bm.faces.new(vs)
+bmesh.ops.triangulate(bm, faces=[f], quad_method="BEAUTY", ngon_method="EAR_CLIP")
+pogrub(bm, 0.012)
+dodaj("COCKPIT_BHD_5_GORA", bm, "grodź wr. 5 (st. 2,845) nad podestem 2,555–2,955 z niskim przejściem do dziobu "
+      "pod tablicą między pedałami 0,56 × 0,31, obrys U (A istnienie przejścia, C wymiar)")
+
+# ---------------------------------------------------------------- 4. belka pod kwadrantem
+S0, S1, HB = 3.12, 3.66, 4.125    # kwadrant v1.1 (góra 4,22) obniżony o 9 cm: osłona przy st. 3,14 jest na 4,15
+prof = []
+for i in range(32):
+    s = S0 + (S1 - S0) * i / 31
+    tw = sufit(0.04, s, 4.0)
+    tw = (tw if tw is not None else 4.26) - 0.004
+    tz = sufit(0.12, s, 4.0)
+    tz = (tz if tz is not None else 4.26) - 0.004
+    hf = min(HB + 0.025, tz)
+    prof.append([W(-0.12, s, HB), W(0.12, s, HB), W(0.12, s, hf), W(0.04, s, max(tw, hf + 0.005)),
+                 W(-0.04, s, max(tw, hf + 0.005)), W(-0.12, s, hf)])
+bm = bmesh.new()
+vv = siatka(bm, prof, zamknij=True)
+bm.faces.new(vv[0][::-1])
+bm.faces.new(vv[-1])
+dodaj("QUAD_BEAM", bm, "belka sufitowa nad kwadrantem K15 (st. 3,12–3,66): półka 24 cm na h 4,125 (kwadrant obniżony 9 cm), góra 8 cm "
+      "dociągnięta do osłony przy osi (C)")
+
+# ---------------------------------------------------------------- 5. pas pod oknem i listwa przy podeście
+SA, SB = 2.93, 4.12
+bm_s, bm_k = bmesh.new(), bmesh.new()
+for zn in (-1, 1):
+    rs, rk = [], []
+    for i in range(31):
+        s = SA + (SB - SA) * i / 30
+        w = sciana(s, 3.25, zn) + LUZ
+        hk = sufit(zn * (w - 0.05), s, 3.2)          # brzeg otworu osłony przy burcie (parapet)
+        hg = max(3.30, (hk if hk is not None else 3.38) - 0.002)
+        r = []
+        for k in range(5):
+            h = 3.285 + (hg - 3.285) * k / 4
+            r.append(W(zn * sciana(s, h, zn), s, h))
+        rs.append(r)
+        rk.append([W(zn * sciana(s, h, zn), s, h) for h in (2.545, 2.575, 2.60)])
+    siatka(bm_s, rs)
+    siatka(bm_k, rk)
+pogrub(bm_s, 0.008)
+pogrub(bm_k, 0.008)
+dodaj("COCKPIT_SILL", bm_s, "pas obłożenia nad panelami bocznymi 3,285 do parapetu okna (brzeg otworu osłony), "
+      "st. 2,93–4,12, obie strony (C)", gladko=True)
+dodaj("COCKPIT_KICK", bm_k, "listwa przy podeście 2,545–2,60 (szczelina pod obłożeniem paneli bocznych), "
+      "st. 2,93–4,12, obie strony (C)", gladko=True)
+
+# ---------------------------------------------------------------- kontrola: nic na zewnątrz METAL
+zle = 0
+for o in bpy.data.objects:
+    if not o.get("m05_31"):
+        continue
+    for v in o.data.vertices:
+        p = o.matrix_world @ v.co
+        loc, nrm, fi, d = BVH_M.find_nearest(p)
+        if loc is not None and d < 0.3 and (p - loc).dot(nrm) > 0.003:
+            zle += 1
+print("M05.31: wierzchołków na zewnątrz poszycia:", zle)
+bpy.ops.wm.save_as_mainfile(filepath=WYJ, compress=True)
+print("M05.31: zapisano", WYJ)
