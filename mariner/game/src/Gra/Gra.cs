@@ -392,6 +392,9 @@ public partial class Gra : Node3D
             Rozbryzg(new W3(red.X, Ocean.Wysokosc(red.X, red.Z, czas), red.Z), Math.Clamp(tel[Tel.Ias] / 80f, 0.4f, 1.3f));
         }
         poprzNaWodzie = naWodzie;
+        // pole widzenia (pionowe): z oczu 58° ≈ 80° w poziomie przy 16:9 — przy 70° (≈ 102°) wnętrze wyglądało na małe,
+        // a gracz na za dużego; z zewnątrz szerzej
+        kamera.Fov = Zewnatrz ? 70f : 58f;
         kamera.GlobalTransform = new Transform3D(kamBaza, SamolotWizual.Wek(kamSw - poczatek));
 
         AktualizujAwatary();
