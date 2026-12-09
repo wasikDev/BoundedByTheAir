@@ -23,9 +23,22 @@ static class Program
             ["geometria"] = Geom, ["silnik"] = SilnikStat, ["poziomy"] = LotPoziomy, ["vmax"] = Vmax, ["wznoszenie"] = Wznoszenie,
             ["przeciagniecie"] = Przeciagniecie, ["woda"] = Plywanie, ["start"] = StartZWody, ["wodowanie"] = Wodowanie,
             ["zlom"] = Zlom, ["plywak"] = PlywakTest, ["odsluch"] = Odsluch, ["debug"] = () => Debug.Swobodny(geo), ["wydajnosc"] = Wydajnosc, ["wnetrze"] = WnetrzeTest,
+            ["systemy"] = () => SystemyTest.Uruchom(geo),
+            ["kabina_md"] = () =>   // tabela elementów do docs/KOKPIT_GRA.md
+            {
+                Console.WriteLine("| Id | Element | Stany / zakres | Domyślnie |");
+                Console.WriteLine("|---|---|---|---|");
+                foreach (var d in Mariner.Sim.Kabina.Def)
+                {
+                    string st = d.Rodzaj == Mariner.Sim.RodzajEl.Ciagly ? $"{d.Opis!(d.Min)} … {d.Opis!(d.Max)}" : string.Join(" / ", d.Stany);
+                    string dom = d.Rodzaj == Mariner.Sim.RodzajEl.Ciagly ? d.Opis!(d.Domyslna) : d.Stany.Length > 0 ? d.Stany[(int)d.Domyslna] : "";
+                    Console.WriteLine($"| `{d.Id}` | {d.Nazwa}{(d.Oslona != "" ? $" (pod osłoną `{d.Oslona}`)" : "")} | {st} | {dom} |");
+                }
+            },
         };
         foreach (var kv in t)
             if ((co == "wszystko" && kv.Key != "odsluch") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
+        bledy += SystemyTest.Bledy;
         Console.WriteLine(bledy == 0 ? "WYNIK: OK" : $"WYNIK: {bledy} niezgodności");
         return bledy == 0 ? 0 : 1;
     }

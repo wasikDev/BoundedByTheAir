@@ -7,13 +7,14 @@ Kod: [`../game/`](../game/). Godot 4.7.2 .NET (C#), .NET 8.
 ## Uruchomienie
 - Windows: rozpakować ZIP z buildu, uruchomić `MarinerPBM3D.exe` (obok musi leżeć `MarinerPBM3D.pck` i katalog `data_PBM3D_windows_x86_64`).
 - Menu: **Lot solo**, **Hostuj grę** (port UDP 24680, do 9 graczy), **Dołącz** (adres IP hosta).
-  Przez internet host musi przekierować UDP 24680 na routerze albo użyć VPN typu LAN (np. ZeroTier, Tailscale).
+  Przez internet host musi przekierować UDP 24680 na routerze albo użyć VPN typu LAN (np. Hamachi, ZeroTier, Tailscale).
+  Klikalny kokpit, instalacje, awarie i gra dwóch pilotów: [KOKPIT_GRA.md](KOKPIT_GRA.md).
 - Z wiersza poleceń: `MarinerPBM3D.exe -- --solo` / `-- --host` / `-- --polacz=1.2.3.4`, opcjonalnie `--nazwa=Imię`.
 
 ## Sterowanie
 Pomoc w grze pod **F1**. Najważniejsze: **F** usiądź/wstań (tylko przy fotelu pilota lub drugiego pilota),
 w fotelu **W/S** drążek, **A/D** lotki, **Q/E** pedały, **Shift/Ctrl** przepustnice, **1/2/3** wybór silnika,
-**Y/H** obroty, **]/[** klapy co 10°, **T/G** trymer wysokości, **Z/X** trymer kierunku, **K** chorągiewka, **I** zapłon,
+**Y/H** obroty, **]/[** klapy (przełącznik DOWN/UP, póki trzymasz), **U** rozruch, **T/G** trymer wysokości, **Z/X** trymer kierunku, **K** chorągiewka, **I** zapłon,
 **C** kamera zewnętrzna. Stojąc: **WASD** chodzenie po kadłubie, mysz rozglądanie.
 Lot testowy: **F2** na wodę, **F3** w powietrze (3000 ft, 140 kt), **F4** masa 44/50/56 tys. lb, **F5** stan morza, **P** pauza
 (w grze sieciowej: host albo gracz w fotelu pilota). Joystick: drążek = lotki i ster wysokości, prawa gałka X = pedały.
