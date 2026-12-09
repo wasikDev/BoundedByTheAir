@@ -1,17 +1,21 @@
 """M05.31 — zamknięcie bryły kokpitu PBM-3D wokół tablicy przyrządów (lista „do Blendera”, 2026-12-07).
 Nowe elementy wnętrza (Interior Green, kolekcja WNETRZE, cechy "wnetrze" i "kokpit"), dopasowane do poszycia
 METAL i osłony kabiny promieniami (nic nie wychodzi na zewnątrz, odstęp LUZ); zewnętrze kadłuba bez zmian:
- 1. COCKPIT_COAMING — półka pod przednią szybą: od górnej krawędzi tablicy (st. 2,925) do podstawy szyby,
+ 1. COCKPIT_COAMING — półka pod przednią szybą: od górnej krawędzi tablicy (st. 2,675) do podstawy szyby,
     środek 3,405, skrzydła 3,315 (tuż nad skrzynią przyrządów v1.1, lico wystaje ponad półkę); tam, gdzie poszycie jest niżej, półka leży na nim;
     z tyłu fartuch 8 cm w dół (krawędź nad niższymi skrzydłami tablicy);
- 2. COCKPIT_FILL_L/R — ścianki między bokami tablicy (|x| 0,628) a burtą, w płaszczyźnie lica (st. 2,99, góra
-    pochylona 8° jak tablica), od podestu (przy pedałach od 2,87) do półki;
- 3. COCKPIT_BHD_5_GORA — grodź wr. 5 (st. 2,845) nad podestem, h 2,555–2,955, z niskim przejściem do dziobu
+ 2. COCKPIT_FILL_L/R — ścianki między bokami tablicy (|x| 0,628) a burtą, w płaszczyźnie lica (st. 2,74, góra
+    pochylona 8° jak tablica), od podestu (przy pedałach od 2,87 nad podestem) do półki;
+ 3. COCKPIT_BHD_5_GORA — grodź (st. 2,595, dawniej wr. 5 na 2,845) nad podestem, h 2,555–2,955, z niskim przejściem do dziobu
     pod tablicą między pedałami: otwór 0,56 × 0,31 otwarty od podestu (obrys C/U), zaokrąglone górne naroża;
  4. QUAD_BEAM — belka sufitowa pod szybą dachu, nad kwadrantem K15 (st. 3,12–3,66): dolna półka 24 cm na h 4,125
     (góra kwadrantu v1.1 po obniżeniu o 9 cm, bo z przodu wchodził w osłonę), górą zwężona do 8 cm i dociągnięta do osłony;
  5. COCKPIT_SILL_L/R — pas obłożenia nad panelami bocznymi: od 3,285 do brzegu otworu osłony (parapet okna),
-    st. 2,93–4,12; COCKPIT_KICK_L/R — listwa przypodłogowa 2,545–2,60 (szczelina między podestem a obłożeniem).
+    st. 2,68–4,12; COCKPIT_KICK_L/R — listwa przypodłogowa 2,545–2,60 (szczelina między podestem a obłożeniem).
+ 0. Stanowisko pilotów przesunięte o DS = 25 cm do przodu (decyzja użytkownika 2026-12-09, zdjęcie kabiny: za dużo
+    miejsca między szybą a tablicą): fotele z pancerzem, kolumny, wolanty, pedały, pulpit, tablica, bryła paneli bocznych
+    (dociśnięta do zwężającej się burty), punkty SEAT_/ST_; podest wydłużony do st. 2,60. Kwadrant sufitowy zostaje.
+    Wszystkie stacje w opisach niżej są już po przesunięciu.
 Uruchomienie: blender -b --python m05_31_zamkniecie_kokpitu.py -- M05_30.blend M05_31.blend   (po m05_30)
 Sprawdzenie: test_wnetrze_w_kadlubie.py.
 Układ: s = metry od nosa do tyłu (świat y = −s), h = nad stępką (świat z), x w prawo.
@@ -29,9 +33,10 @@ bpy.ops.wm.open_mainfile(filepath=WEJ)
 
 LUZ = 0.012                     # odstęp od wewnętrznej strony poszycia (jak m05_30)
 H_PODEST = 2.55
-S_LICO, TILT = 2.99, math.radians(8)      # lico tablicy u dołu (v1.1: 2,99–3,00) i pochylenie
+DS = 0.25                       # przesunięcie stanowiska pilotów do przodu
+S_LICO, TILT = 2.99 - DS, math.radians(8)      # lico tablicy u dołu (v1.1: 2,99–3,00) i pochylenie
 H_LICO_DOL = 2.89
-S_GRODZ = 2.845
+S_GRODZ = 2.845 - DS
 SZYBY_KABINY = ("L01", "L02", "L03", "R01", "R02", "R03", "U01", "U02", "U03", "RU01", "RU02", "RU03",
                 "FU01", "FU02", "S-L", "S-R")
 RAMA_KABINY = ("CANOPY_FRAME", "GLASS_RIM")
@@ -82,6 +87,39 @@ def sufit(x, s, h0=3.0):
         if hit[0] is not None:
             best = hit[0].z if best is None else min(best, hit[0].z)
     return best
+
+
+# ---------------------------------------------------------------- 0. stanowisko pilotów do przodu
+STANOWISKO = ["ARMOR_pilot", "ARMOR_copilot", "CHAIR_pilot", "CHAIR_copilot", "CHAIR_FRAME_pilot", "CHAIR_FRAME_copilot",
+              "COCKPIT_PANEL", "COCKPIT_PEDESTAL", "COCKPIT_SIDE_PANELS", "COLUMN_pilot", "COLUMN_copilot",
+              "WHEEL_pilot", "WHEEL_copilot", "PEDALS_pilot", "PEDALS_copilot", "SEAT_pilot", "SEAT_copilot",
+              "ST_pilot", "ST_copilot"]
+if not bpy.data.objects["SEAT_pilot"].get("m05_31_ds"):
+    ruch = [bpy.data.objects[n] for n in STANOWISKO]
+    for o in ruch:
+        if o.parent in ruch:              # dziecko jedzie z rodzicem
+            continue
+        o.matrix_world = __import__("mathutils").Matrix.Translation((0, DS, 0)) @ o.matrix_world
+    bpy.data.objects["SEAT_pilot"]["m05_31_ds"] = DS
+    # bryła paneli bocznych przy burcie: burta 25 cm dalej z przodu jest węższa, więc każdy wierzchołek o różnicę do środka
+    o = bpy.data.objects["COCKPIT_SIDE_PANELS"]
+    mw, mi = o.matrix_world, o.matrix_world.inverted()
+    for v in o.data.vertices:
+        p = mw @ v.co
+        s, h, zn = -p.y, min(p.z, 3.30), (1 if p.x > 0 else -1)
+        d = sciana(s + DS, h, zn) - sciana(s, h, zn)
+        v.co = mi @ (p - Vector((zn * d, 0, 0)))
+    # podest do przodu: przednia krawędź 2,85 -> 2,60, szerokość do burty
+    o = bpy.data.objects["FLOOR_podest"]
+    mw, mi = o.matrix_world, o.matrix_world.inverted()
+    for v in o.data.vertices:
+        p = mw @ v.co
+        if -p.y < 2.86:
+            s = -p.y - DS
+            zn = 1 if p.x > 0 else -1
+            x = p.x if abs(p.x) < 0.5 else zn * sciana(s, p.z + 0.03, zn)
+            v.co = mi @ Vector((x, -s, p.z))
+    print("stanowisko pilotów: %d obiektów o %.0f cm do przodu, podest od st. %.2f" % (len(ruch), DS * 100, 2.85 - DS))
 
 
 def mat(nazwa, hexkol, rough=0.7, metal=0.0):
@@ -143,12 +181,11 @@ def pogrub(bm, gr):
 
 
 # ---------------------------------------------------------------- 1. półka pod szybą
-S_TYL = 2.925
+S_TYL = 2.925 - DS
 H_SRODEK, H_SKRZ, X_SRODEK = 3.405, 3.315, 0.31   # tuż nad skrzynią przyrządów v1.1 (3,39 / 3,29)
 
 
-S_RAMPA, RAMPA_K = 2.90, 0.75   # skos w górę do podstawy szyby (zdjęcie kabiny: tablica dochodzi do ramy), dalej po poszyciu
-S_GARB = (2.60, 2.66)     # garb nad skrzynią przyrządów (do st. 2,69) kończy się skosem
+S_GARB = (2.60 - DS, 2.66 - DS)     # garb nad skrzynią przyrządów (do st. 2,69 - DS)
 
 
 def gladko01(t):
@@ -161,11 +198,13 @@ def h_polki(x, s):
     fx = 1.0 - gladko01((a - X_SRODEK) / 0.06)
     fs = gladko01((s - S_GARB[0]) / (S_GARB[1] - S_GARB[0]))
     baza = H_SKRZ + (H_SRODEK - H_SKRZ) * fx * fs
-    d = max(0.0, S_RAMPA - s)                     # osłona przeciwsłoneczna: skos od tablicy do ramy szyby
-    h = max(baza, H_SKRZ + RAMPA_K * d * gladko01(d / 0.04))   # garb nad skrzynią tylko przy tablicy
-    zr, sr = rama_szyby(x)                        # nie wyżej niż dolna rama szyby, przed nią w dół pod poszycie
-    h = min(h, zr - LUZ - 0.012 - max(0.0, sr - s) * 0.8)
-    return max(h, H_SKRZ)
+    zr, sr = rama_szyby(x)
+    sr = min(sr, S_TYL - 0.02)
+    cel = zr - LUZ - 0.012                        # tuż pod dolną ramą przedniej szyby
+    if s >= sr:                                   # osłona: łagodny skos od górnej krawędzi tablicy do ramy szyby
+        u = (S_TYL - s) / (S_TYL - sr)
+        return baza + max(0.0, cel - baza) * gladko01(u)
+    return max(H_SKRZ, cel - (sr - s) * 0.8)      # przed ramą w dół pod poszycie
 
 
 def _tabela_ramy():
@@ -230,7 +269,7 @@ def s_rzedu(r, x):
 
 
 rzedy = []
-for r in range(NU + NF + 1):              # st. 2,925 -> rama szyby -> 1,70 (pod poszyciem przed szybą)
+for r in range(NU + NF + 1):              # st. 2,675 -> rama szyby -> 1,70 (pod poszyciem przed szybą)
     wl, wp = sciana(s_rzedu(r, -0.9), H_SKRZ, -1), sciana(s_rzedu(r, 0.9), H_SKRZ, 1)
     for _ in range(4):                    # brzeg przy burcie na wysokości skosu (burta zwęża się ku górze)
         sl, sp = s_rzedu(r, -wl), s_rzedu(r, wp)
@@ -250,7 +289,7 @@ bm = bmesh.new()
 siatka(bm, rzedy)
 # fartuch z tyłu (st. S_TYL): w dół 8 cm, osłania krawędź nad niższymi skrzydłami tablicy
 siatka(bm, [rzedy[0], [p - Vector((0, 0, 0.08)) for p in rzedy[0]]])
-dodaj("COCKPIT_COAMING", bm, "półka pod przednią szybą od górnej krawędzi tablicy (st. 2,925) do podstawy szyby, "
+dodaj("COCKPIT_COAMING", bm, "półka pod przednią szybą od górnej krawędzi tablicy (st. 2,675) do podstawy szyby, "
       "środek 3,405 / skrzydła 3,315, przy poszyciu na nim; fartuch 8 cm (C)", gladko=False)
 
 # ---------------------------------------------------------------- 2. ścianki boczne tablicy
@@ -282,8 +321,8 @@ for f in list(bm.faces):
     if f.calc_area() < 1e-7:
         bm.faces.remove(f)
 pogrub(bm, 0.012)
-o = dodaj("COCKPIT_FILL", bm, "ścianki między bokami tablicy (|x| 0,628) a burtą w płaszczyźnie lica (st. 2,99, "
-          "góra pochylona 8°), od podestu, przy pedałach od 2,87, do półki (C)")
+o = dodaj("COCKPIT_FILL", bm, "ścianki między bokami tablicy (|x| 0,628) a burtą w płaszczyźnie lica (st. 2,74, "
+          "góra pochylona 8°), od podestu, przy pedałach od 2,87 nad podestem, do półki (C)")
 
 # ---------------------------------------------------------------- 3. grodź wr. 5 nad podestem z przejściem
 X_PRZ, H_PRZ, R_PRZ = 0.28, 2.865, 0.06
@@ -305,7 +344,7 @@ vs = [bm.verts.new(W(x, S_GRODZ, h)) for x, h in pts]
 f = bm.faces.new(vs)
 bmesh.ops.triangulate(bm, faces=[f], quad_method="BEAUTY", ngon_method="EAR_CLIP")
 pogrub(bm, 0.012)
-dodaj("COCKPIT_BHD_5_GORA", bm, "grodź wr. 5 (st. 2,845) nad podestem 2,555–2,955 z niskim przejściem do dziobu "
+dodaj("COCKPIT_BHD_5_GORA", bm, "grodź (st. 2,595, dawniej wr. 5 na 2,845) nad podestem 2,555–2,955 z niskim przejściem do dziobu "
       "pod tablicą między pedałami 0,56 × 0,31, obrys U (A istnienie przejścia, C wymiar)")
 
 # ---------------------------------------------------------------- 4. belka pod kwadrantem
@@ -328,7 +367,7 @@ dodaj("QUAD_BEAM", bm, "belka sufitowa nad kwadrantem K15 (st. 3,12–3,66): pó
       "dociągnięta do osłony przy osi (C)")
 
 # ---------------------------------------------------------------- 5. pas pod oknem i listwa przy podeście
-SA, SB = 2.93, 4.12
+SA, SB = 2.93 - DS, 4.12
 bm_s, bm_k = bmesh.new(), bmesh.new()
 for zn in (-1, 1):
     rs, rk = [], []
@@ -348,9 +387,24 @@ for zn in (-1, 1):
 pogrub(bm_s, 0.008)
 pogrub(bm_k, 0.008)
 dodaj("COCKPIT_SILL", bm_s, "pas obłożenia nad panelami bocznymi 3,285 do parapetu okna (brzeg otworu osłony), "
-      "st. 2,93–4,12, obie strony (C)", gladko=True)
+      "st. 2,68–4,12, obie strony (C)", gladko=True)
 dodaj("COCKPIT_KICK", bm_k, "listwa przy podeście 2,545–2,60 (szczelina pod obłożeniem paneli bocznych), "
-      "st. 2,93–4,12, obie strony (C)", gladko=True)
+      "st. 2,68–4,12, obie strony (C)", gladko=True)
+
+# ---------------------------------------------------------------- 6. obłożenie burty za panelami bocznymi
+# panele boczne (GLB, st. 3,00–4,10) jadą 25 cm do przodu razem ze stanowiskiem; od ich tylnej krawędzi do stopnia podestu
+# odsłoniłoby się gołe poszycie, więc płyta obłożenia między listwą przy podeście a pasem pod oknem
+ST0 = 4.10 - DS - 0.01
+bm = bmesh.new()
+for zn in (-1, 1):
+    rz = []
+    for i in range(9):
+        s = ST0 + (SB - ST0) * i / 8
+        rz.append([W(zn * sciana(s, h, zn), s, h) for h in [2.595 + (3.29 - 2.595) * k / 10 for k in range(11)]])
+    siatka(bm, rz)
+pogrub(bm, 0.008)
+dodaj("COCKPIT_LINING_TYL", bm, "obłożenie burty za panelami bocznymi (st. %.2f–%.2f, h 2,595–3,29), obie strony; "
+      "panele boczne przesunięte ze stanowiskiem pilotów 25 cm do przodu (C)" % (ST0, SB), gladko=True)
 
 # ---------------------------------------------------------------- kontrola: nic na zewnątrz METAL
 zle = 0

@@ -5,15 +5,18 @@
  9. teczki khaki (DATA_CASE_L, MAP_CASE_R, korpus i klapa) jak płótno: lico wybrzuszone do 6 mm w środku, boki do 3 mm,
     gładkie normalne (bez cieniowania po trójkątach);
 10. lewa płyta (AN rys. 18): mały owalny otwór na tylnej krawędzi płyty na wysokości reflektora (st. 3,795, h 3,13),
-    22 × 44 mm, ciemne wnętrze (MAT_INT_Szczelina) i wąski kołnierz w kolorze płyty.
+    22 × 44 mm, ciemne wnętrze (MAT_INT_Szczelina) i wąski kołnierz w kolorze płyty;
+11. całość 25 cm do przodu razem ze stanowiskiem pilotów, obłożenie dociśnięte do węższej tam burty (METAL z .blend).
+    Stacje w punktach 8–10 są sprzed przesunięcia.
 Pivoty, nazwy, zakresy i materiały bez zmian. Eksport bez TANGENT.
-Uruchomienie: blender -b --python m05_31_panele_boczne_v11.py -- PANELE_BOCZNE_v02.glb PANELE_BOCZNE_v1.1.glb
+Uruchomienie: blender -b --python m05_31_panele_boczne_v11.py -- PANELE_BOCZNE_v02.glb PANELE_BOCZNE_v1.1.glb PBM3D_M05_30.blend
 Układ: s = metry od nosa do tyłu (świat Blendera y = −s), h = nad stępką (z), x w prawo.
 """
 import sys
 import math
 import bpy
-from mathutils import Vector
+from mathutils import Vector, Matrix
+from mathutils.bvhtree import BVHTree
 
 argv = sys.argv[sys.argv.index("--") + 1:]
 WEJ, WYJ = argv[0], argv[1]
@@ -220,6 +223,69 @@ dopisz(bpy.data.objects["SIDE_PANEL_L_static_MAT_INT_Szczelina"], ciemne)
 pl = plyta.data.polygons[hit[3]]
 dopisz(plyta, kolnierz, {u.name: u.data[pl.loop_start].uv.copy() for u in plyta.data.uv_layers})
 print("owal: lewa płyta st. %.3f h %.2f, %d × %d mm" % (S_OW, H_OW, A_OW * 2000, B_OW * 2000))
+
+# ------------------------------------------------------------------------------------------------ 11. do przodu
+# Stanowisko pilotów 25 cm do przodu (m05_31_zamkniecie_kokpitu.py, DS). Burta jest tam węższa (o 2–6 cm, najwięcej
+# u góry), więc obłożenie dociśnięte do niej wierzchołek po wierzchołku, a urządzenia (wyspy do 15 cm, węzły ruchome
+# z pivotami) przesunięte w całości o różnicę w swoim środku. Poszycie METAL z .blend kadłuba (trzeci argument).
+DS = 0.25
+with bpy.data.libraries.load(argv[2], link=False) as (src, dst):
+    dst.objects = [n for n in src.objects if n in ("METAL", "world")]
+for o in dst.objects:                         # w scenie, żeby policzyć matrix_world z rodzicem "world"
+    bpy.context.scene.collection.objects.link(o)
+bpy.context.view_layer.update()
+metal = next(o for o in dst.objects if o.name.startswith("METAL"))
+BVH = BVHTree.FromPolygons([metal.matrix_world @ v.co for v in metal.data.vertices],
+                           [p.vertices[:] for p in metal.data.polygons])
+
+
+def burta(s, h, zn):
+    hit = BVH.ray_cast(Vector((0.0, -s, min(max(h, 2.55), 3.30))), Vector((zn, 0, 0)), 3.0)
+    return abs(hit[0].x) if hit[0] is not None else None
+
+
+def zwez(p):
+    """Przesunięcie w x punktu już przesuniętego do przodu: o ile burta jest tu węższa niż 25 cm dalej."""
+    zn = 1 if p.x > 0 else -1
+    a, b = burta(-p.y + DS, p.z, zn), burta(-p.y, p.z, zn)
+    if a is None or b is None:                # znaczniki semantyczne poza kokpitem (bez geometrii)
+        return Vector()
+    return Vector((-zn * (a - b), 0.0, 0.0))
+
+
+for strona in "LR":
+    kor = bpy.data.objects["SIDE_PANEL_" + strona]
+    kor.location.y += DS                      # świat Blendera y = −s
+bpy.context.view_layer.update()
+for strona in "LR":
+    kor = bpy.data.objects["SIDE_PANEL_" + strona]
+    n_w = n_r = 0
+    for ob in list(kor.children):
+        if ob.type == "MESH" and "_static_" in ob.name:
+            mw, mi = ob.matrix_world, ob.matrix_world.inverted()
+            for w in wyspy(ob):
+                ps = [mw @ ob.data.vertices[i].co for i in w]
+                roz = max((max(p[k] for p in ps) - min(p[k] for p in ps)) for k in range(3))
+                if roz > 0.15:
+                    for i, p in zip(w, ps):
+                        ob.data.vertices[i].co = mi @ (p + zwez(p))
+                    n_w += 1
+                else:
+                    d = zwez(sum(ps, Vector()) / len(ps))
+                    for i, p in zip(w, ps):
+                        ob.data.vertices[i].co = mi @ (p + d)
+            ob.data.update()
+        else:                                 # węzeł ruchomy / pivot: w całości, razem z dziećmi
+            pts = [ob.matrix_world @ Vector(c) for c in ob.bound_box] if ob.type == "MESH" else \
+                [c.matrix_world @ Vector(b) for c in ob.children_recursive if c.type == "MESH" for b in c.bound_box] or \
+                [ob.matrix_world.translation]
+            d = zwez(sum(pts, Vector()) / len(pts))
+            ob.matrix_world = Matrix.Translation(d) @ ob.matrix_world
+            n_r += 1
+    print("panele %s: %.0f cm do przodu, obłożenie dociśnięte do burty (%d dużych wysp), %d węzłów przesuniętych w całości"
+          % (strona, DS * 100, n_w, n_r))
+for o in dst.objects:
+    bpy.data.objects.remove(o, do_unlink=True)
 
 bpy.ops.export_scene.gltf(filepath=WYJ, export_format="GLB", export_tangents=False, export_extras=True, export_yup=True)
 print("zapisano", WYJ)
