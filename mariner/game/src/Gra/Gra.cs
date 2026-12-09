@@ -88,6 +88,7 @@ public partial class Gra : Node3D
 
         swiat = new Swiat { Name = "Swiat" };
         AddChild(swiat);
+        swiat.UstawMaskeKadluba(geo.Wnetrze.Polszer);
         wiz = new SamolotWizual { Name = "Samolot" };
         AddChild(wiz);
         wiz.Zbuduj(sim.SrodekMasyModelu, sim.XWezla, geo.Wezly);
@@ -402,6 +403,7 @@ public partial class Gra : Node3D
         AktualizujKawalki(odlamki, delta, czas);
         for (int i = odlamki.Count - 1; i >= 0; i--)
             if (odlamki[i].T > 12) { odlamki[i].Wezel.QueueFree(); odlamki.RemoveAt(i); }
+        swiat.UstawKadlub(wiz.TransformModelu.AffineInverse(), !Zewnatrz);
         swiat.Aktualizuj(kamera.Position, poczatek, czas);
         hud.Pokaz(tel, siec, MojFotel(), ja, Zewnatrz, kom, BliskiFotel());
     }
