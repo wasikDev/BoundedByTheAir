@@ -353,9 +353,9 @@ prof = []
 for i in range(32):
     s = S0 + (S1 - S0) * i / 31
     tw = sufit(0.04, s, 4.0)
-    tw = (tw if tw is not None else 4.26) - 0.004
+    tw = (tw if tw is not None else 4.26) - LUZ
     tz = sufit(0.12, s, 4.0)
-    tz = (tz if tz is not None else 4.26) - 0.004
+    tz = (tz if tz is not None else 4.26) - LUZ
     hf = min(HB + 0.025, tz)
     prof.append([W(-0.12, s, HB), W(0.12, s, HB), W(0.12, s, hf), W(0.04, s, max(tw, hf + 0.005)),
                  W(-0.04, s, max(tw, hf + 0.005)), W(-0.12, s, hf)])
@@ -375,7 +375,7 @@ for zn in (-1, 1):
         s = SA + (SB - SA) * i / 30
         w = sciana(s, 3.25, zn) + LUZ
         hk = sufit(zn * (w - 0.05), s, 3.2)          # brzeg otworu osłony przy burcie (parapet)
-        hg = max(3.30, (hk if hk is not None else 3.38) - 0.002)
+        hg = max(3.30, (hk if hk is not None else 3.38) - LUZ)
         r = []
         for k in range(5):
             h = 3.285 + (hg - 3.285) * k / 4

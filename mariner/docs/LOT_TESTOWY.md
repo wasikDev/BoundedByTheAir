@@ -177,3 +177,15 @@ M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owi
   (było do 44 mm szczeliny); szyby osłony i okno bombardiera = `MAT_GLASS_TURRET` (przezroczyste jak kopuły).
 - Test modelu: `blender -b --python tools/models/test_wnetrze_w_kadlubie.py -- model.blend` — nic z wnętrza poza poszyciem (3 mm),
   nic nie przebija osłony, szczelina pod osłoną ≤ 10 mm, szyby przezroczyste; kod wyjścia 1 przy błędzie. Przed M05.30: 13 obiektów i 44 mm.
+
+## Zamknięcie kokpitu, stanowisko pilotów do przodu (M05.31)
+
+- `tools/models/m05_31_zamkniecie_kokpitu.py` (po m05_30): stanowisko pilotów 25 cm do przodu (decyzja 2026-12-09, zdjęcie kabiny:
+  za dużo miejsca między szybą a tablicą): fotele z pancerzem, kolumny, wolanty, pedały, pulpit, tablica, bryła paneli bocznych
+  (dociśnięta do węższej burty), punkty `SEAT_`/`ST_` (oczy pilota st. 3,62 → 3,37); podest od st. 2,60. Kwadrant sufitowy zostaje.
+- Nowe wnętrze (Interior Green): osłona pod przednią szybą od górnej krawędzi tablicy do dolnej ramy szyby, ścianki obok tablicy,
+  grodź nad podestem z niskim przejściem do dziobu (na środku; położenie do potwierdzenia), belka nad kwadrantem, pas pod oknem,
+  listwa przy podeście, obłożenie burty za panelami bocznymi. Test modelu przechodzi (0 wystających, nic nie przebija osłony).
+- `m05_31_panel_v12.py` (panel GPT v1.1 → v1.2: lampka PED_18, kwadrant 9 cm niżej, bez TANGENT, tablica i pulpit 25 cm do przodu) i
+  `m05_31_panele_boczne_v11.py` (panele boczne v1.0 → v1.1: rama wnęki 18 mm, teczki jak płótno, owal, 25 cm do przodu i dociśnięte
+  do burty; 3. argument = .blend z poszyciem METAL). Oba GLB na razie tylko do podglądu, jeszcze nie w grze.
