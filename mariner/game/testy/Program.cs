@@ -82,8 +82,8 @@ static class Program
         Sprawdz("kuchnia → drzwi 5 w osi → dno dziobu, stacja", d.s, 0.9, 2.6, "m");
         Sprawdz("kuchnia pod pokładem lotniczym: oczy nad podłogą", w.Oczy(-0.4, 5.3, 0.75, 1.62), 1.2, 1.45, "m");
         Sprawdz("pokład główny: oczy nad podłogą", w.Oczy(0, 9.0, 1.05, 1.62), 1.62, 1.62, "m");
-        var f = Idz((-0.5, 2.25, 4.6), 0, -0.01, 150);
-        Sprawdz("fotel pilota zatrzymuje idącego do przodu, stacja", f.s, 3.95, 4.3, "m");
+        var f = Idz((-0.5, 2.25, 4.6), 0, -0.01, 250);     // fotele bez przeszkód (2026-12-09): przez fotel pilota aż do grodzi nad podestem
+        Sprawdz("fotel pilota nie zatrzymuje, grodź nad podestem tak, stacja", f.s, 2.6, 2.9, "m");
         var k = Idz((0, 1.05, 8.5), 0.02, 0, 60);
         Sprawdz("koja zatrzymuje w poprzek przejścia, |x|", Math.Abs(k.x), 0.15, 0.4, "m");
         Sprawdz("stanowisk do siadania w modelu", geo.Siedziska.Count, 12, 20);

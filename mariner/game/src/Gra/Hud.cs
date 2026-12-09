@@ -44,7 +44,7 @@ public partial class Hud : CanvasLayer
         pomoc.Text = TekstPomocy;
         pomoc.Visible = false;
         // celownik kabiny: kropka na środku i opis elementu pod nią
-        celownik = new ColorRect { Color = new Color(1, 1, 1, 0.75f), Size = new Vector2(4, 4), Position = new Vector2(-2, -2) };
+        celownik = new ColorRect { Color = new Color(1, 1, 1, 0.75f), Size = new Vector2(4, 4), Position = new Vector2(-2, -2), MouseFilter = Control.MouseFilterEnum.Ignore };   // Ignore: inaczej kropka na środku zjada ruch myszy (rozglądanie)
         celownik.SetAnchorsPreset(Control.LayoutPreset.Center);
         celownik.Position = new Vector2(-2, -2);
         AddChild(celownik);

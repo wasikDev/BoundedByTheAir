@@ -21,6 +21,7 @@ Sprawdzenie: test_wnetrze_w_kadlubie.py.
 Układ: s = metry od nosa do tyłu (świat y = −s), h = nad stępką (świat z), x w prawo.
 """
 import sys
+import json
 import math
 import bpy
 import bmesh
@@ -120,6 +121,57 @@ if not bpy.data.objects["SEAT_pilot"].get("m05_31_ds"):
             x = p.x if abs(p.x) < 0.5 else zn * sciana(s, p.z + 0.03, zn)
             v.co = mi @ Vector((x, -s, p.z))
     print("stanowisko pilotów: %d obiektów o %.0f cm do przodu, podest od st. %.2f" % (len(ruch), DS * 100, 2.85 - DS))
+    # chodzenie w grze (NAV_WNETRZE): podest od 2,60, pulpit jako przeszkoda razem ze stanowiskiem
+    nav = bpy.data.objects["NAV_WNETRZE"]
+    d = json.loads(nav["nav"])
+    for f in d["podlogi"]:
+        if f["nazwa"] == "FLOOR_podest":
+            f["s"][0] = round(f["s"][0] - DS, 3)
+    d["przeszkody_kokpit"] = [[b[0], b[1], round(b[2] - DS, 3), round(b[3] - DS, 3), b[4], b[5]] for b in d["przeszkody_kokpit"]]
+    nav["nav"] = json.dumps(d, separators=(",", ":"))
+
+# fotele bez przeszkód dla chodzenia (decyzja użytkownika 2026-12-09): z list przeszkód znikają prostopadłościany,
+# których środek leży w obrysie któregoś CHAIR_* (siedzisko pilota/drugiego pilota i stołki stanowisk)
+nav = bpy.data.objects["NAV_WNETRZE"]
+d = json.loads(nav["nav"])
+fotele = []
+for o in bpy.data.objects:
+    if o.type == "MESH" and o.name.startswith("CHAIR_"):
+        bb = [o.matrix_world @ Vector(c) for c in o.bound_box]
+        fotele.append((min(p.x for p in bb), max(p.x for p in bb), min(-p.y for p in bb), max(-p.y for p in bb)))
+
+
+def fotel(b):
+    xc, sc_ = (b[0] + b[1]) / 2, (b[2] + b[3]) / 2
+    return any(x0 - 0.02 <= xc <= x1 + 0.02 and s0 - 0.02 <= sc_ <= s1 + 0.02 for x0, x1, s0, s1 in fotele)
+
+
+usun = 0
+for k in [k for k in d if k.startswith("przeszkody_")]:
+    zost = [b for b in d[k] if not fotel(b)]
+    usun += len(d[k]) - len(zost)
+    d[k] = zost
+# grodź nad podestem jako ściana dla chodzenia (otwór 0,56 × 0,31 jest za niski, żeby przejść);
+# dół 2,62, bo gra liczy głowę na h + 1,7, a w dziobie (podłoga 0,90) głowa sięga 2,60 i nie może się o nią zahaczać
+d["grodzie"] = [g for g in d["grodzie"] if g["nazwa"] != "COCKPIT_BHD_5_GORA"] + \
+    [{"nazwa": "COCKPIT_BHD_5_GORA", "s": round(S_GRODZ, 3), "h": [2.62, 2.955], "drzwi": []}]
+# półszerokość wnętrza do chodzenia: w kokpicie (st. 3,0–4,0) na h 3,4+ była 0 (otwory okien w poszyciu), więc na wysokości
+# bioder (podest + 0,9) wychodziło ok. 0,64 m i z boku podestu nie dało się chodzić; zera pod osłoną = odległość do
+# poszycia albo osłony z szybami
+ps = d["polszer"]
+uzup = 0
+for i, s in enumerate(ps["s"]):
+    if not 2.3 <= s <= 4.25:
+        continue
+    for j, h in enumerate(ps["h"]):
+        if ps["w"][i][j] == 0.0 and 3.3 <= h <= 4.0:
+            w = min(sciana(s, h, -1), sciana(s, h, 1))
+            if w > 0.3:
+                ps["w"][i][j] = round(w, 3)
+                uzup += 1
+nav["nav"] = json.dumps(d, separators=(",", ":"))
+print("chodzenie: półszerokość pod osłoną uzupełniona w %d punktach" % uzup)
+print("chodzenie: usunięto %d przeszkód foteli (%d foteli w modelu), grodź nad podestem na st. %.3f" % (usun, len(fotele), S_GRODZ))
 
 
 def mat(nazwa, hexkol, rough=0.7, metal=0.0):

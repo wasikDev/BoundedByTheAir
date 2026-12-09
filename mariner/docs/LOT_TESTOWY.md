@@ -190,3 +190,8 @@ M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owi
 - `m05_31_panel_v12.py` (panel GPT v1.1 → v1.2: lampka PED_18, kwadrant 9 cm niżej, bez TANGENT, tablica i pulpit 25 cm do przodu) i
   `m05_31_panele_boczne_v11.py` (panele boczne v1.0 → v1.1: rama wnęki 18 mm, teczki jak płótno, owal, 25 cm do przodu i dociśnięte
   do burty; 3. argument = .blend z poszyciem METAL). Oba GLB na razie tylko do podglądu, jeszcze nie w grze.
+- Chodzenie (`NAV_WNETRZE`, liczone w `m05_31_zamkniecie_kokpitu.py`): podest od st. 2,60, pulpit jako przeszkoda 25 cm dalej,
+  grodź nad podestem jako ściana (`COCKPIT_BHD_5_GORA`, h 2,62–2,955; otworem nie da się przejść), półszerokość pod osłoną na
+  wysokości bioder liczona z poszycia (wcześniej 0 w otworach okien, z boku podestu nie dało się chodzić).
+  **Fotele bez kolizji** (decyzja użytkownika 2026-12-09): z przeszkód znikają wszystkie fotele i stołki (`CHAIR_*`).
+  W grze od M05.32 (klikalny kokpit, [KOKPIT_GRA.md](KOKPIT_GRA.md)).
