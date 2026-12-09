@@ -1,2 +1,4 @@
 # Model do gry trzymany zwykłym gitem (sesje Claude nie mogą wysyłać do LFS); ~23 MB, podmieniany rzadko
 assets/samolot/*.glb -filter -diff -merge -text
+assets/kokpit/*.glb -filter -diff -merge -text
+assets/kokpit/*.png -filter -diff -merge -text

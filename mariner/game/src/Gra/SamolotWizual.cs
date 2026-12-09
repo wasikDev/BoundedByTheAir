@@ -16,6 +16,10 @@ public partial class SamolotWizual : Node3D
     MeshInstance3D? zaslepkaL, zaslepkaR;   // BRK_WING_L/R: zamknięcie przekroju po urwaniu (od M05.17)
     static StandardMaterial3D? matZlomu;
     Node3D? smigloL, smigloR, wysL, wysR, kierL, kierR, lotkaL, lotkaR, klapaL, klapaR;
+    // od M05.31: kolumny sterowe i wolanty pilotów (ruch z drążka i lotek)
+    readonly Node3D?[] kolumna = new Node3D?[2], wolant = new Node3D?[2];
+    readonly Transform3D[] kolumna0 = new Transform3D[2], wolant0 = new Transform3D[2];
+    readonly Vector3[] osWolantu = { Vector3.Forward, Vector3.Forward };
     // wszystkie nieprzezroczyste siatki z położeniem w układzie modelu (statyka + ruchome części):
     // shader dostaje ich początek, więc maski urwania i ugięcie działają też na lotkach i klapach
     readonly List<(MeshInstance3D Mi, Transform3D Wmodelu)> czesci = new();
@@ -54,6 +58,14 @@ public partial class SamolotWizual : Node3D
         lotkaR = model.FindChild("PIV_LOTKA_R") as Node3D;
         klapaL = model.FindChild("PIV_KLAPA_L") as Node3D;
         klapaR = model.FindChild("PIV_KLAPA_R") as Node3D;
+        string[] fot = { "pilot", "copilot" };
+        for (int i = 0; i < 2; i++)
+        {
+            kolumna[i] = model.FindChild("PIV_KOLUMNA_" + fot[i]) as Node3D;
+            wolant[i] = model.FindChild("PIV_WOLANT_" + fot[i]) as Node3D;
+            if (kolumna[i] != null) kolumna0[i] = kolumna[i]!.Transform;
+            if (wolant[i] != null) wolant0[i] = wolant[i]!.Transform;
+        }
         // osie zawiasów z modelu (skośne zawiasy lotek/klap, pochylone stateczniki); domyślnie osie gry
         Vector3 Os(string n, Vector3 dom) =>
             wezly != null && wezly.TryGetValue(n, out var w) && w.Os is { Length: 3 } o ? new Vector3((float)o[0], (float)o[1], (float)o[2]).Normalized() : dom;
@@ -61,6 +73,7 @@ public partial class SamolotWizual : Node3D
         osKierL = Os("PIV_STER_KIER_L", Vector3.Up); osKierR = Os("PIV_STER_KIER_R", Vector3.Up);
         osLotL = Os("PIV_LOTKA_L", Vector3.Right); osLotR = Os("PIV_LOTKA_R", Vector3.Right);
         osKlapL = Os("PIV_KLAPA_L", Vector3.Right); osKlapR = Os("PIV_KLAPA_R", Vector3.Right);
+        osWolantu[0] = Os("PIV_WOLANT_pilot", Vector3.Forward); osWolantu[1] = Os("PIV_WOLANT_copilot", Vector3.Forward);
         matZlomu ??= new StandardMaterial3D { AlbedoColor = new Color(0.09f, 0.085f, 0.08f), Roughness = 0.9f, Metallic = 0.3f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
         zaslepkaL = model.FindChild("BRK_WING_L") as MeshInstance3D;
         zaslepkaR = model.FindChild("BRK_WING_R") as MeshInstance3D;
@@ -174,6 +187,25 @@ public partial class SamolotWizual : Node3D
         mi.MaterialOverride = m;
         mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
     }
+
+    /// <summary>Kolumny i wolanty (sprzężone): drążek −1..1 (+ do siebie), lotki −1..1 (+ w prawo).</summary>
+    public void UstawWolanty(float drazek, float lotki)
+    {
+        float kat = -drazek * 0.16f;              // ok. ±9° wychylenia kolumny przy podłodze (od siebie = góra do przodu)
+        var rk = new Basis(Vector3.Right, kat);
+        for (int i = 0; i < 2; i++)
+        {
+            if (kolumna[i] is { } k) k.Transform = new Transform3D(kolumna0[i].Basis * rk, kolumna0[i].Origin);
+            if (wolant[i] is { } w)
+            {
+                var piv = kolumna0[i].Origin;
+                var o = piv + rk * (wolant0[i].Origin - piv);
+                w.Transform = new Transform3D(rk * new Basis(osWolantu[i], -lotki * 1.4f) * wolant0[i].Basis, o);
+            }
+        }
+    }
+
+    public void UkryjWolanty() { foreach (var w in wolant) if (w != null) w.Visible = false; foreach (var k in kolumna) if (k != null) k.Visible = false; }
 
     public static Vector3 Wek(W3 v) => new((float)v.X, (float)v.Y, (float)v.Z);
     public static Quaternion Kwat(Kw q) => new((float)q.X, (float)q.Y, (float)q.Z, (float)q.W);

@@ -41,6 +41,11 @@ GRUPY = {
     "PIV_LOTKA_R": (["AILERON_R"], "zawias_przod", "PIV_AILERON_R"),
     "PIV_KLAPA_L": (["FLAP_L"], "zawias_przod", "PIV_FLAP_L"),
     "PIV_KLAPA_R": (["FLAP_R"], "zawias_przod", "PIV_FLAP_R"),
+    # od M05.31: kolumny i wolanty pilotów (oś X PIV_ = oś obrotu)
+    "PIV_KOLUMNA_pilot": (["COLUMN_pilot"], "zawias_przod", "PIV_COLUMN_pilot"),
+    "PIV_KOLUMNA_copilot": (["COLUMN_copilot"], "zawias_przod", "PIV_COLUMN_copilot"),
+    "PIV_WOLANT_pilot": (["WHEEL_pilot"], "zawias_przod", "PIV_WHEEL_pilot"),
+    "PIV_WOLANT_copilot": (["WHEEL_copilot"], "zawias_przod", "PIV_WHEEL_copilot"),
 }
 # od M05.20: PIV_ w modelu z lokalną osią X wzdłuż zawiasu (w prawo / w górę) -> "os" w geometrii;
 # bez nich gra obraca wokół osi X/Y gry, a punkt obrotu jest liczony z obrysu części
@@ -263,7 +268,7 @@ if RIG:
 # od M05.23: puste przedziały (kolekcja WNETRZE: grodzie BHD_, podłogi FLOOR_, schodki) jako osobny węzeł;
 # objętości przedziałów CMP_P1..P5 idą do geometrii (woda w kadłubie)
 PREF_WNETRZA = ("BHD_", "FLOOR_", "CEIL_", "STEP_", "LADDER_")
-wn = [o.name for o in siatki if o.name.startswith(PREF_WNETRZA) or "wnetrze" in o]
+wn = [o.name for o in siatki if (o.name.startswith(PREF_WNETRZA) or "wnetrze" in o) and o.name not in uzyte]   # bez części już ruchomych (kolumny, wolanty)
 if wn:
     scal(wn, "WNETRZE")
     geo["przedzialy"] = {o.name: [round(float(o["s_od"]), 3), round(float(o["s_do"]), 3)]

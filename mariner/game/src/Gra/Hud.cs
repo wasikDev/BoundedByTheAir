@@ -8,7 +8,8 @@ namespace Mariner.Gra;
 
 public partial class Hud : CanvasLayer
 {
-    Label tel = null!, kom = null!, pomoc = null!, podpowiedz = null!, siecInfo = null!;
+    Label tel = null!, kom = null!, pomoc = null!, podpowiedz = null!, siecInfo = null!, celownikOpis = null!, meldunkiL = null!;
+    Control celownik = null!;
     PanelContainer menu = null!;
     LineEdit nazwa = null!, adres = null!;
     Label status = null!;
@@ -42,6 +43,20 @@ public partial class Hud : CanvasLayer
         pomoc.SetAnchorsPreset(Control.LayoutPreset.TopRight);
         pomoc.Text = TekstPomocy;
         pomoc.Visible = false;
+        // celownik kabiny: kropka na środku i opis elementu pod nią
+        celownik = new ColorRect { Color = new Color(1, 1, 1, 0.75f), Size = new Vector2(4, 4), Position = new Vector2(-2, -2) };
+        celownik.SetAnchorsPreset(Control.LayoutPreset.Center);
+        celownik.Position = new Vector2(-2, -2);
+        AddChild(celownik);
+        celownikOpis = L(new Vector2(-400, 18), 17, HorizontalAlignment.Center);
+        celownikOpis.SetAnchorsPreset(Control.LayoutPreset.Center);
+        celownikOpis.Position = new Vector2(-400, 16);
+        celownikOpis.Size = new Vector2(800, 60);
+        meldunkiL = L(new Vector2(-500, -260), 19, HorizontalAlignment.Center);
+        meldunkiL.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
+        meldunkiL.Position = new Vector2(-500, -260);
+        meldunkiL.Size = new Vector2(1000, 160);
+        meldunkiL.AddThemeColorOverride("font_color", new Color(1f, 0.92f, 0.6f));
         siecInfo.SetAnchorsPreset(Control.LayoutPreset.BottomLeft);
         siecInfo.Position = new Vector2(16, -120);
 
@@ -86,6 +101,28 @@ public partial class Hud : CanvasLayer
 
     public void PrzelaczPomoc() => pomoc.Visible = !pomoc.Visible;
 
+    /// <summary>Celownik i opis elementu kabiny pod wzrokiem; meldunki mechanika.</summary>
+    public void PokazKabine(int el, StanKabiny k, bool zewn, System.Collections.Generic.List<(string Tekst, double Czas)> meldunki)
+    {
+        celownik.Visible = !zewn && !menu.Visible;
+        celownik.Modulate = el >= 0 ? new Color(1f, 0.85f, 0.3f) : new Color(1, 1, 1, 0.5f);
+        if (el >= 0)
+        {
+            var d = Kabina.Def[el];
+            string jak = d.Rodzaj switch
+            {
+                RodzajEl.Ciagly => "kółko / przeciągnij z LPM",
+                RodzajEl.Chwilowy => "trzymaj LPM",
+                _ => d.N == 2 ? "LPM przełącz" : "LPM / PPM, kółko",
+            };
+            celownikOpis.Text = $"{d.Nazwa}\n{Kabina.Tekst(el, k.W[el])}   [{jak}]";
+        }
+        else celownikOpis.Text = "";
+        var sb = new StringBuilder();
+        foreach (var (t, _) in meldunki) sb.Append(t).Append('\n');
+        meldunkiL.Text = sb.ToString();
+    }
+
     public void Pokaz(float[]? t, Siec siec, int fotel, InfoGracza ja, bool zewn, string komunikat, int bliskiFotel = -1)
     {
         kom.Text = komunikat;
@@ -113,7 +150,11 @@ public partial class Hud : CanvasLayer
             $"  moc [KM]                  {t[Tel.Moc0],6:F0}    {t[Tel.Moc1],6:F0}\n" +
             $"  ciąg [kN]                 {t[Tel.Ciag0] / 1000,6:F1}    {t[Tel.Ciag1] / 1000,6:F1}\n" +
             $"  kąt łopat [°]             {t[Tel.Kat0],6:F1}    {t[Tel.Kat1],6:F1}\n" +
-            $"  zapłon / chorągiewka      {Wl(t[Tel.Zap0])}/{(t[Tel.Chor0] > 0.5f ? "TAK" : "nie")}   {Wl(t[Tel.Zap1])}/{(t[Tel.Chor1] > 0.5f ? "TAK" : "nie")}\n" +
+            $"  pracuje / chorągiewka     {(t[Tel.Dziala0] > 0.5f ? "tak" : "STOI")}/{(t[Tel.Chor0] > 0.5f ? "TAK" : "nie")}   {(t[Tel.Dziala1] > 0.5f ? "tak" : "STOI")}/{(t[Tel.Chor1] > 0.5f ? "TAK" : "nie")}\n" +
+            $"  olej [psi / °C]          {t[Tel.CisnOl0],4:F0}/{t[Tel.TempOl0],3:F0}    {t[Tel.CisnOl1],4:F0}/{t[Tel.TempOl1],3:F0}\n" +
+            $"  ciśn. paliwa [psi]        {t[Tel.CisnPal0],6:F0}    {t[Tel.CisnPal1],6:F0}\n" +
+            $"elektryka {t[Tel.Napiecie],4:F1} V, akumulator {t[Tel.Akum] * 100:F0}%   podciśnienie {t[Tel.Podcisnienie]:F1} inHg   autopilot {(t[Tel.ApWl] > 0.5f ? "WŁ." : "wył.")}\n" +
+            $"losowe awarie: {(t[Tel.LosoweAwarie] > 0.5f ? "wł." : "wył.")}   (F10 — ukryj te dane)\n" +
             $"\nklapy {t[Tel.KlapyKat] * 40,4:F0}° (nastawa {t[Tel.KlapyNast] * 40:F0}°)   trymer wys. {t[Tel.TrymW] * 100,4:F0}%   kier. {t[Tel.TrymK] * 100,4:F0}%\n" +
             $"masa {t[Tel.Masa],6:F0} lb   paliwo {t[Tel.Paliwo],6:F0} lb\n" +
             $"ugięcie końcówek L/P {t[Tel.UgL],5:F2} / {t[Tel.UgR],5:F2} m (limit 1,20; złom 1,80){(t[Tel.PogL] + t[Tel.PogR] != 0 ? "  POGIĘTE" : "")}\n" +
@@ -134,7 +175,14 @@ public partial class Hud : CanvasLayer
  T / G          trymer wysokości: nos w górę / w dół
  Z / X          trymer kierunku
  K              chorągiewka wybranego śmigła
- I              zapłon wybranego silnika
+ I              zapłon wybranego silnika (OFF / BOTH)
+ U              mechanik: rozruch wybranego silnika
+
+KABINA (stojąc albo siedząc — celownik na środku ekranu)
+ LPM            przełącz / następna pozycja; przy dźwigniach i
+                pokrętłach przytrzymaj i przeciągnij myszą
+ PPM            poprzednia pozycja      kółko  ± (dźwignie, pokrętła)
+ przełączniki pod klapką: najpierw podnieś klapkę (osobny klik)
  joystick: drążek = lotki i ster wys., prawa gałka X = pedały
 
 GRACZ
@@ -147,6 +195,8 @@ GRACZ
 LOT TESTOWY (pilot lub host)
  F2  na wodę     F3  w powietrze (3000 ft, 140 kt)
  F4  masa 44/50/56 tys. lb    F5  stan morza    P  pauza
+ F6  losowe awarie wł./wył.   F7  awaria teraz   F8  napraw wszystko
+ F9  zimny start (silniki stoją)   F10 dane na ekranie   F11 lista awarii
 
 START Z WODY wg instrukcji: klapy 20°, trymer lekko na nos w górę,
 pełna moc (52,5 inHg, 2800 obr/min), przez ""garb"" pozwól łodzi

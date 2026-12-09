@@ -41,6 +41,13 @@ public static class Wejscie
         ("stan_morza", new[] { Key.F5 }),
         ("pauza", new[] { Key.P }),
         ("menu", new[] { Key.Escape }),
+        ("rozruch", new[] { Key.U }),                    // mechanik uruchamia wybrany silnik (1/2/3)
+        ("awarie_losowe", new[] { Key.F6 }),
+        ("awaria_teraz", new[] { Key.F7 }),
+        ("napraw", new[] { Key.F8 }),
+        ("zimny_start", new[] { Key.F9 }),
+        ("hud_tel", new[] { Key.F10 }),
+        ("pokaz_awarie", new[] { Key.F11 }),
     };
 
     public static void Zarejestruj()
@@ -77,26 +84,48 @@ public static class Wejscie
         s.Przechylenie = Math.Clamp(kr + jx, -1, 1);
         s.Kierunek = Math.Clamp(kk + jz, -1, 1);
 
+    }
+
+    /// <summary>Skróty klawiszowe dźwigni i przełączników kabiny (tylko w fotelu pilota): zmieniają wspólny stan kabiny,
+    /// tak samo jak kliknięcie myszą.</summary>
+    public static void Dzwignie(StanKabiny k, double dt, Action<int, float> ustaw, Action<int> rozruch)
+    {
         if (Input.IsActionJustPressed("silnik_1")) WybranySilnik = 0;
         if (Input.IsActionJustPressed("silnik_2")) WybranySilnik = 1;
         if (Input.IsActionJustPressed("silnik_oba")) WybranySilnik = 2;
         double dg = (Input.IsActionPressed("gaz_plus") ? 1 : 0) - (Input.IsActionPressed("gaz_minus") ? 1 : 0);
         double dob = (Input.IsActionPressed("obroty_plus") ? 1 : 0) - (Input.IsActionPressed("obroty_minus") ? 1 : 0);
+        string[] st = { "L", "P" };
         for (int i = 0; i < 2; i++)
         {
             if (WybranySilnik != 2 && WybranySilnik != i) continue;
-            s.Przepustnica[i] = Math.Clamp(s.Przepustnica[i] + dg * 0.45 * dt, 0, 1);
-            s.Obroty[i] = Math.Clamp(s.Obroty[i] + dob * 0.35 * dt, 0, 1);
-            if (Input.IsActionJustPressed("choragiewka")) s.Choragiewka[i] = !s.Choragiewka[i];
-            if (Input.IsActionJustPressed("zaplon")) s.Zaplon[i] = !s.Zaplon[i];
+            if (dg != 0) Zmien(k, ustaw, $"PRZEP_{st[i]}", dg * 0.45 * dt);
+            if (dob != 0) Zmien(k, ustaw, $"OBR_{st[i]}", dob * 0.35 * dt);
+            if (Input.IsActionJustPressed("choragiewka"))
+            {
+                bool f = k.Wl(Kabina.I($"CHOR_{st[i]}"));
+                if (!f) ustaw(Kabina.I($"CHOR_OSL_{st[i]}"), 1);
+                ustaw(Kabina.I($"CHOR_{st[i]}"), f ? 0 : 1);
+            }
+            if (Input.IsActionJustPressed("zaplon")) ustaw(Kabina.I($"ZAP_{st[i]}"), k.Poz(Kabina.I($"ZAP_{st[i]}")) == 0 ? 3 : 0);
         }
-        // klapy: stopnie 0, 10, 20, 30, 40°
-        if (Input.IsActionJustPressed("klapy_dol")) s.Klapy = Math.Min(1, Math.Round(s.Klapy * 4 + 1) / 4);
-        if (Input.IsActionJustPressed("klapy_gora")) s.Klapy = Math.Max(0, Math.Round(s.Klapy * 4 - 1) / 4);
+        if (Input.IsActionJustPressed("rozruch")) rozruch(WybranySilnik);
+        // klapy: przełącznik DOWN / UP póki trzymasz klawisz, po puszczeniu OFF (klapy stają tam, gdzie są)
+        int kl = Kabina.I("KLAPY");
+        int cel = Input.IsActionPressed("klapy_dol") ? 2 : Input.IsActionPressed("klapy_gora") ? 0 : -1;
+        if (cel >= 0 && k.Poz(kl) != cel) ustaw(kl, cel);
+        if (cel < 0 && (Input.IsActionJustReleased("klapy_dol") || Input.IsActionJustReleased("klapy_gora"))) ustaw(kl, 1);
         double dt2 = (Input.IsActionPressed("trym_gora") ? 1 : 0) - (Input.IsActionPressed("trym_dol") ? 1 : 0);
-        s.TrymWys = Math.Clamp(s.TrymWys + dt2 * 0.25 * dt, -1, 1);
+        if (dt2 != 0) Zmien(k, ustaw, "TRYM_W", dt2 * 0.25 * dt);
         double dk = (Input.IsActionPressed("trym_kier_p") ? 1 : 0) - (Input.IsActionPressed("trym_kier_l") ? 1 : 0);
-        s.TrymKier = Math.Clamp(s.TrymKier + dk * 0.25 * dt, -1, 1);
+        if (dk != 0) Zmien(k, ustaw, "TRYM_K", dk * 0.25 * dt);
+    }
+
+    /// <summary>Ciągła zmiana z klawisza: lokalnie co klatkę, do sieci najwyżej 20×/s.</summary>
+    static void Zmien(StanKabiny k, Action<int, float> ustaw, string id, double d)
+    {
+        int i = Kabina.I(id);
+        ustaw(i, k.W[i] + (float)d);
     }
 
     static double Krok(double v, double cel, double dt)

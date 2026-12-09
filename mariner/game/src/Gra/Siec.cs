@@ -41,6 +41,10 @@ public partial class Siec : Node
     public bool PrzesuniecieUstalone;
     public event Action<int, int>? ZdarzenieOdebrane;
     public event Action<int, int, long>? PolecenieOdebrane;
+    public event Action<int, float>? KabinaZmieniona;        // host: gracz przestawił element kabiny
+    public event Action<byte[]>? StanKabinyOdebrany;         // klient: cały stan kabiny od hosta
+    public event Action<string>? MeldunekOdebrany;           // wszyscy: meldunek mechanika
+    public event Action? NowyGracz;                          // host: ktoś dołączył (wyślij mu stan kabiny)
 
     public bool Polaczony => Multiplayer.MultiplayerPeer != null && Multiplayer.MultiplayerPeer is not OfflineMultiplayerPeer
                              && Multiplayer.MultiplayerPeer.GetConnectionStatus() == MultiplayerPeer.ConnectionStatus.Connected;
@@ -50,7 +54,7 @@ public partial class Siec : Node
 
     public override void _Ready()
     {
-        Multiplayer.PeerConnected += id => { if (JestHostem) Status = $"Dołączył gracz {id}"; };
+        Multiplayer.PeerConnected += id => { if (JestHostem) { Status = $"Dołączył gracz {id}"; NowyGracz?.Invoke(); } };
         Multiplayer.PeerDisconnected += id =>
         {
             if (!JestHostem) return;
@@ -229,11 +233,7 @@ public partial class Siec : Node
         cel.Pochylenie = Math.Clamp((a ? s0.Pochylenie : 0) + (b ? s1.Pochylenie : 0), -1, 1);
         cel.Przechylenie = Math.Clamp((a ? s0.Przechylenie : 0) + (b ? s1.Przechylenie : 0), -1, 1);
         cel.Kierunek = Math.Clamp((a ? s0.Kierunek : 0) + (b ? s1.Kierunek : 0), -1, 1);
-        int z = (a && b) ? (ZmianaDzwigni[0] >= ZmianaDzwigni[1] ? 0 : 1) : (a ? 0 : 1);
-        var src = SteryFoteli[z];
-        double p = cel.Pochylenie, r = cel.Przechylenie, k = cel.Kierunek;
-        cel.Kopiuj(src);
-        cel.Pochylenie = p; cel.Przechylenie = r; cel.Kierunek = k;
+        // dźwignie silników, klapy, trymery i zapłon nie idą stąd: są w stanie kabiny (Kabina.cs, od 2026-12-09)
     }
 
     bool Zajety(int fotel) { foreach (var g in Gracze.Values) if (g.Fotel == fotel) return true; return false; }
@@ -335,9 +335,41 @@ public partial class Siec : Node
         return true;
     }
 
+    // ---------------- kabina (od 2026-12-09): wspólny stan przełączników, liczony u hosta ----------------
+    public void UstawElement(int idx, float v)
+    {
+        if (JestHostem || !Polaczony) { KabinaZmieniona?.Invoke(idx, v); return; }
+        RpcId(1, MethodName.Element, idx, v);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 3)]
+    void Element(int idx, float v)
+    {
+        if (!JestHostem || idx < 0 || idx >= Kabina.Ile || !Gracze.ContainsKey(Multiplayer.GetRemoteSenderId())) return;
+        KabinaZmieniona?.Invoke(idx, v);
+    }
+
+    public void WyslijKabine(byte[] stan)
+    {
+        if (Polaczony && JestHostem) Rpc(MethodName.Kabina_, stan);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 3)]
+    void Kabina_(byte[] stan) => StanKabinyOdebrany?.Invoke(stan);
+
+    public void WyslijMeldunek(string tekst)
+    {
+        MeldunekOdebrany?.Invoke(tekst);
+        if (Polaczony && JestHostem) Rpc(MethodName.Meldunek, tekst);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 3)]
+    void Meldunek(string tekst) => MeldunekOdebrany?.Invoke(tekst);
+
     // ---------------- zdarzenia i polecenia ----------------
     public const int ZdReset = 1, ZdUrwanie = 2, ZdPlywak = 3;
-    public const int PolResetWoda = 1, PolResetPowietrze = 2, PolMasa = 3, PolMorze = 4, PolPauza = 5;
+    public const int PolResetWoda = 1, PolResetPowietrze = 2, PolMasa = 3, PolMorze = 4, PolPauza = 5,
+        PolRozruch = 6, PolAwarieLosowe = 7, PolAwariaTeraz = 8, PolNapraw = 9, PolZimnyStart = 10, PolPokazAwarie = 11;
 
     public void WyslijZdarzenie(int rodzaj, int arg)
     {

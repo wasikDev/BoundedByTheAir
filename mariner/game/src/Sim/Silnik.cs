@@ -31,6 +31,13 @@ public class Silnik
     public bool Pracuje = true;
     public bool Choragiewka;
     public double ZuzycieKgS;
+    // od 2026-12-09 (kokpit): śmigło Curtiss Electric — tryb z przełącznika na pulpicie, zmiana skoku silnikiem elektrycznym
+    public int TrybSmigla = 2;          // 0 DEC RPM (zwiększ skok), 1 stały skok, 2 automat (regulator), 3 INC RPM (zmniejsz skok)
+    public bool ZasilanieSkoku = true;  // szyna zasilania i bezpiecznik termiczny śmigła
+    public bool RegulatorUszkodzony;    // awaria: regulator ciągnie na najmniejszy skok (rozbieganie)
+    public double Sprawnosc = 1;        // 0..1: spadek mocy (głód paliwa, iskrownik, zatarcie)
+    public double MomentRozrusznika;    // N·m na wale śmigła, gdy mechanik kręci rozrusznikiem
+    public bool Zatarty;                // zatarty silnik: wał stoi (chorągiewka pomaga tylko na opór)
 
     public double ObrotySilnika => OmegaSmigla / Przekladnia * 60 / (2 * Math.PI);
     public double R => Srednica / 2;
@@ -56,15 +63,21 @@ public class Silnik
         // moc: proporcjonalna do przepływu mieszanki (MP × obroty), korekta temperatury, tarcie
         double moc = 0;
         if (Pracuje)
-            moc = MocStartowaHp * Jedn.Hp * Math.Max(0, (Mp - 9) / (MpStart - 9)) * Math.Pow(wsp, 0.6) * Math.Sqrt(288.15 / t);
-        double tarcie = (Pracuje ? 60 : 180) * Jedn.Hp * wsp * wsp;
+            moc = MocStartowaHp * Jedn.Hp * Math.Max(0, (Mp - 9) / (MpStart - 9)) * Math.Pow(wsp, 0.6) * Math.Sqrt(288.15 / t) * Math.Clamp(Sprawnosc, 0, 1);
+        double tarcie = (Pracuje ? 60 : 180) * Jedn.Hp * wsp * wsp + (Zatarty ? 2500 * Jedn.Hp * Math.Min(1, wsp * 20) : 0);
         MocW = moc - tarcie;
         ZuzycieKgS = moc / Jedn.Hp * 0.55 * Jedn.Lb / 3600.0;
 
         // regulator stałych obrotów: zmienia kąt łopat
         double zadane = ObrotyMin + Math.Clamp(dzwigniaObrotow, 0, 1) * (ObrotyMax - ObrotyMin);
-        if (Choragiewka)
+        if (!ZasilanieSkoku) { }                      // bez prądu skok stoi (także chorągiewkowanie)
+        else if (Choragiewka)
             Beta = Jedn.Ku(Beta, BetaChor, 15 * dt);
+        else if (Beta > BetaMax + 0.5) Beta = Jedn.Ku(Beta, BetaMax, 15 * dt);   // odchorągiewkowanie
+        else if (TrybSmigla == 1) { }
+        else if (TrybSmigla == 0) Beta = Math.Min(BetaMax, Beta + 4 * dt);
+        else if (TrybSmigla == 3) Beta = Math.Max(BetaMin, Beta - 4 * dt);
+        else if (RegulatorUszkodzony) Beta = Jedn.Ku(Beta, BetaMin, 6 * dt);
         else
         {
             double blad = obr - zadane;
@@ -97,6 +110,7 @@ public class Silnik
 
         double momentSilnika = MocW / Math.Max(OmegaSmigla, 3.0);
         if (!Pracuje && OmegaSmigla < 3) momentSilnika = Math.Min(0, momentSilnika) * OmegaSmigla / 3;
+        if (!Zatarty) momentSilnika += MomentRozrusznika;
         OmegaSmigla += (momentSilnika - MomentSmigla) / Bezwladnosc * dt;
         if (OmegaSmigla < 0) OmegaSmigla = 0;
     }

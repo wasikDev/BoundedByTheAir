@@ -3,6 +3,7 @@
 // siada w fotelu pilota klawiszem F (dopiero wtedy WASD/joystick sterują samolotem).
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Mariner.Sim;
 
@@ -22,6 +23,20 @@ public partial class Gra : Node3D
     readonly List<Kawalek> kawalki = new();
     readonly List<Kawalek> odlamki = new();
     Dzwiek dzwiek = null!;
+    // kabina (od 2026-12-09): wspólny stan przełączników (host liczy instalacje), modele panelu i paneli bocznych
+    readonly Systemy sys = new();
+    Kokpit kokpit = null!;
+    int celEl = -1, przeciagany = -1;
+    float przeciaganyV;
+    int wersjaWyslana = -1;
+    double wyslanoKabine;
+    readonly List<(string Tekst, double Czas)> meldunki = new();
+    bool zimny, hudTel = true;
+    float fovZrzutu;
+    bool bezWolantu;
+    readonly Dictionary<int, double> zmienioneLokalnie = new();
+    readonly Dictionary<int, float> doWyslania = new();
+    double wyslanoElementy;
     StanWizualny ostatniStan;
     bool poprzNaWodzie;
     string zniszcz = "";
@@ -43,7 +58,7 @@ public partial class Gra : Node3D
     double[] morza = { 0.4, 1.0, 1.8 };
     int indMorza = 1;
     readonly Sterowanie mojeStery = new();
-    string zrzut = ""; double czekaj = 3; bool startFotel; double czasGry;
+    string zrzut = "", wyslijTest = ""; double czekaj = 3; bool startFotel; double czasGry;
     bool mojeSteryZainicjowane;
 
     // gracz lokalny (układ modelu: X w prawo, Y od stępki, Z od nosa do tyłu)
@@ -94,6 +109,9 @@ public partial class Gra : Node3D
         wiz.Zbuduj(sim.SrodekMasyModelu, sim.XWezla, geo.Wezly);
         wnetrze = new Node3D { Name = "Wnetrze", Position = wiz.PrzesuniecieModelu };
         wiz.AddChild(wnetrze);
+        kokpit = new Kokpit { Name = "Kokpit" };
+        wnetrze.AddChild(kokpit);
+        kokpit.Zbuduj();
         if (wn.Jest)   // lampy kabinowe w przedziałach (bez cieni, mały zasięg; poszycie od zewnątrz ich nie łapie)
             foreach (var (s, h) in new[] { (1.8, 2.0), (3.4, 3.9), (5.0, 3.8), (4.3, 1.9), (6.4, 1.9), (8.6, 2.8), (11.0, 2.8), (13.4, 3.2), (15.4, 2.9), (18.5, 3.4), (21.5, 4.2) })
                 wnetrze.AddChild(new OmniLight3D { Position = new Vector3(0, (float)h, (float)s), LightColor = new Color(1f, 0.88f, 0.72f), LightEnergy = 0.55f, OmniRange = 3.2f, ShadowEnabled = false });
@@ -105,6 +123,17 @@ public partial class Gra : Node3D
         AddChild(siec);
         siec.ZdarzenieOdebrane += NaZdarzenie;
         siec.PolecenieOdebrane += NaPolecenie;
+        siec.KabinaZmieniona += (i, v) => sys.K.Ustaw(i, v);
+        siec.StanKabinyOdebrany += b =>
+        {   // elementy, które ten gracz właśnie rusza, zostają lokalne (bez cofania dźwigni przez opóźnienie sieci)
+            double teraz = Time.GetTicksMsec() / 1000.0;
+            var moje = new List<(int, float)>();
+            foreach (var (i, t) in zmienioneLokalnie) if (teraz - t < 0.6) moje.Add((i, sys.K.W[i]));
+            sys.K.Rozpakuj(b);
+            foreach (var (i, v) in moje) sys.K.W[i] = v;
+        };
+        siec.MeldunekOdebrany += t => { meldunki.Add((t, czasGry)); if (meldunki.Count > 5) meldunki.RemoveAt(0); dzwiek.Trzask(0.05f); };
+        siec.NowyGracz += () => wersjaWyslana = -1;
 
         dzwiek = new Dzwiek { Name = "Dzwiek" };
         wnetrze.AddChild(dzwiek);
@@ -116,6 +145,7 @@ public partial class Gra : Node3D
 
         sim.UstawNaWodzie(new W3(0, 0, 0), 70 * Jedn.Deg);   // dziobem pod wiatr pasatowy
         prevPoz = sim.Poz; prevQ = sim.Q;
+        sys.PoUstawieniu(sim, false);
 
         // uruchomienie z wiersza poleceń: --solo, --host, --polacz=ADRES, --nazwa=IMIE
         foreach (var a in OS.GetCmdlineUserArgs())
@@ -141,8 +171,20 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--stanowisko=")) { startStanowisko = a[13..]; startFotel = true; }   // np. turret_dorsal (zrzuty)
             else if (a.StartsWith("--poz=")) { var p = a[6..].Split(','); ja.Poz = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // gracz: x, wysokość stóp, stacja (zrzuty wnętrza)
             else if (a.StartsWith("--wychyl=")) wychylPokaz = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
+            else if (a == "--bez_hud") hudTel = false;
+            else if (a.StartsWith("--kal=")) Kokpit.Kalibracja = float.Parse(a[6..], System.Globalization.CultureInfo.InvariantCulture);
+            else if (a == "--bez_wolantu") bezWolantu = true;
             else if (a.StartsWith("--zniszcz=")) zniszcz = a[10..];   // pokaz destrukcji: skrzydlo, plywak, pogiecie (do zrzutów)
-            else if (a == "--start=powietrze") { sim.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; }
+            else if (a == "--start=powietrze") { sim.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.PoUstawieniu(sim, true); }
+            else if (a == "--zimny") zimny = true;
+            else if (a.StartsWith("--wyslij=")) wyslijTest = a[9..];   // próba sieci (klient): --wyslij=ID:wartość,...
+            else if (a.StartsWith("--fov=")) fovZrzutu = float.Parse(a[6..], System.Globalization.CultureInfo.InvariantCulture);   // zimny start: silniki stoją
+            else if (a.StartsWith("--kabina="))   // zrzuty: --kabina=ID:wartość,ID:wartość
+                foreach (var kv in a[9..].Split(','))
+                {
+                    var p = kv.Split(':');
+                    if (Kabina.Jest(p[0])) sys.K.Ustaw(Kabina.I(p[0]), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture));
+                }
         }
         foreach (var a in OS.GetCmdlineUserArgs())
         {
@@ -160,6 +202,7 @@ public partial class Gra : Node3D
         else e = siec.Polacz(adres);
         if (e != Error.Ok) { hud.PokazMenu(true, siec.Status); return; }
         gra = true;
+        if (zimny && siec.JestHostem) sys.ZimnyStart(sim);
         hud.PokazMenu(false, siec.Status);
         Input.MouseMode = Input.MouseModeEnum.Captured;
     }
@@ -174,6 +217,7 @@ public partial class Gra : Node3D
         {
             if (!mojeSteryZainicjowane) { mojeStery.Kopiuj(siec.JestHostem ? sim.Ster : SteryZTelemetrii()); mojeSteryZainicjowane = true; }
             Wejscie.CzytajStery(mojeStery, delta);
+            if (!hud.MenuWidoczne) Wejscie.Dzwignie(sys.K, delta, UstawElement, i => siec.WyslijPolecenie(Siec.PolRozruch, i));
             if (siec.JestHostem || licznik % 2 == 0) siec.WyslijStery(MojFotel(), mojeStery);
         }
         else mojeSteryZainicjowane = false;
@@ -183,11 +227,16 @@ public partial class Gra : Node3D
         {
             siec.ZlozStery(sim.Ster);
             prevPoz = sim.Poz; prevQ = sim.Q;
-            if (!pauza) sim.Krok(delta);
+            if (!pauza) { sys.Krok(delta, sim); sim.Krok(delta); }
+            foreach (var m in sys.Meldunki) siec.WyslijMeldunek(m);
+            sys.Meldunki.Clear();
+            double teraz = Time.GetTicksMsec() / 1000.0;
+            if (sys.K.Wersja != wersjaWyslana && teraz - wyslanoKabine > 0.05) { siec.WyslijKabine(sys.K.Pakuj()); wersjaWyslana = sys.K.Wersja; wyslanoKabine = teraz; }
             if (licznik % 4 == 0) siec.WyslijMigawke(sim, Telemetria());
             if (licznik % 6 == 0) siec.WyslijPozy();
         }
         if (licznik % 6 == 0) siec.WyslijPoze(ja);
+        if (doWyslania.Count > 0 && Time.GetTicksMsec() / 1000.0 - wyslanoElementy > 0.05) WyslijElementy();
     }
 
     // ---------------- wieżyczki i km burtowe (od M05.28): lufy idą za wzrokiem strzelca, w granicach kątów ----------------
@@ -289,6 +338,19 @@ public partial class Gra : Node3D
         t[Tel.Morze] = (float)Ocean.Stan; t[Tel.Pauza] = pauza ? 1 : 0;
         t[Tel.Tas] = (float)s.TasKt; t[Tel.SterW] = (float)s.SterWys; t[Tel.SterK] = (float)s.SterKier; t[Tel.Lotki] = (float)s.Lotki;
         t[Tel.KomCzas] = (float)s.KomunikatCzas;
+        var y = sys;
+        t[Tel.Napiecie] = (float)y.Napiecie; t[Tel.PradPrzyrz] = y.PradDlaPrzyrzadow ? 1 : 0; t[Tel.Podcisnienie] = (float)y.Podcisnienie;
+        t[Tel.ZyroPrze] = (float)y.ZyroPrze; t[Tel.ZyroPoch] = (float)y.ZyroPoch; t[Tel.ZyroKurs] = (float)y.ZyroKurs;
+        t[Tel.ZyroPrzeAp] = (float)y.ZyroPrzeAp; t[Tel.ZyroPochAp] = (float)y.ZyroPochAp;
+        t[Tel.Zegar] = (float)y.Zegar; t[Tel.Odchylanie] = (float)(-s.Q.Obroc(s.Om).Y); 
+        Atmosfera.Stan(s.Poz.Y, out _, out _, out double tPow); t[Tel.TempPow] = (float)(tPow - 273.15);
+        t[Tel.OlejAp] = (float)y.OlejAp; t[Tel.ApWl] = y.ApWlaczony ? 1 : 0;
+        int lp = 0; for (int i = 0; i < 4; i++) if (y.LampkiPaliwa[i]) lp |= 1 << i; t[Tel.LampkiPaliwa] = lp;
+        t[Tel.DrPoch] = (float)s.Ster.Pochylenie; t[Tel.DrPrze] = (float)s.Ster.Przechylenie;
+        t[Tel.CisnOl0] = (float)y.CisnOleju[0]; t[Tel.CisnOl1] = (float)y.CisnOleju[1]; t[Tel.TempOl0] = (float)y.TempOleju[0]; t[Tel.TempOl1] = (float)y.TempOleju[1];
+        t[Tel.CisnPal0] = (float)y.CisnPaliwa[0]; t[Tel.CisnPal1] = (float)y.CisnPaliwa[1]; t[Tel.Akum] = (float)y.Akumulator;
+        t[Tel.Dziala0] = y.Dziala[0] ? 1 : 0; t[Tel.Dziala1] = y.Dziala[1] ? 1 : 0;
+        t[Tel.Awarie] = y.Awarie.Count; t[Tel.LosoweAwarie] = y.LosoweAwarie ? 1 : 0;
         return t;
     }
 
@@ -318,9 +380,19 @@ public partial class Gra : Node3D
                 if (zniszcz.Contains("skrzydlo")) sim.Urwij(0);
                 zniszcz = "";
             }
+            if (wyslijTest != "" && czasGry > 2.5 && !siec.JestHostem)   // próba sieci: klient zmienia elementy kabiny
+            {
+                foreach (var kv in wyslijTest.Split(','))
+                {
+                    var p = kv.Split(':');
+                    if (Kabina.Jest(p[0])) UstawElement(Kabina.I(p[0]), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture));
+                }
+                wyslijTest = "";
+            }
             if (zrzut != "" && czasGry > czekaj)
             {
                 GetViewport().GetTexture().GetImage().SavePng(zrzut);
+                GD.Print($"KABINA {string.Join(" ", new[] { "PRZEP_L", "KLAPY", "ZAP_L", "SWIATLA_3", "KURS_AP" }.Select(id => id + "=" + sys.K.W[Kabina.I(id)].ToString("F2", System.Globalization.CultureInfo.InvariantCulture)))}");
                 GD.Print($"ZRZUT {zrzut} fps={Engine.GetFramesPerSecond()} graczy={siec.Gracze.Count} fotel={MojFotel()} migawek={siec.Bufor.Count} status={siec.Status}");
                 GetTree().Quit();
                 zrzut = "";
@@ -385,6 +457,10 @@ public partial class Gra : Node3D
         if (wychylPokaz != 0) { sw.SterWys = 0.35 * wychylPokaz; sw.SterKier = 0.44 * wychylPokaz; sw.Lotki = 0.35 * wychylPokaz; sw.Klapy = 1; }
         wiz.Pokaz(sw, delta);
         ostatniStan = sw;
+        if (tel.Length >= Tel.Ile) wiz.UstawWolanty(tel[Tel.DrPoch], tel[Tel.DrPrze]);
+        if (bezWolantu) wiz.UkryjWolanty();
+        kokpit.PokazStan(sys.K);
+        kokpit.PokazPrzyrzady(tel, sys.K, delta);
         dzwiek.Aktualizuj(tel, !Zewnatrz, delta);
         bool naWodzie = tel.Length > Tel.NaWodzie && tel[Tel.NaWodzie] > 0.5f;
         if (naWodzie && !poprzNaWodzie && tel[Tel.Ias] > 30)   // przyziemienie: rozbryzg spod redanu
@@ -395,7 +471,7 @@ public partial class Gra : Node3D
         poprzNaWodzie = naWodzie;
         // pole widzenia (pionowe): z oczu 58° ≈ 80° w poziomie przy 16:9 — przy 70° (≈ 102°) wnętrze wyglądało na małe,
         // a gracz na za dużego; z zewnątrz szerzej
-        kamera.Fov = Zewnatrz ? 70f : 58f;
+        kamera.Fov = fovZrzutu > 0 ? fovZrzutu : Zewnatrz ? 70f : 58f;
         kamera.GlobalTransform = new Transform3D(kamBaza, SamolotWizual.Wek(kamSw - poczatek));
 
         AktualizujAwatary();
@@ -405,7 +481,55 @@ public partial class Gra : Node3D
             if (odlamki[i].T > 12) { odlamki[i].Wezel.QueueFree(); odlamki.RemoveAt(i); }
         swiat.UstawKadlub(wiz.TransformModelu.AffineInverse(), !Zewnatrz);
         swiat.Aktualizuj(kamera.Position, poczatek, czas);
-        hud.Pokaz(tel, siec, MojFotel(), ja, Zewnatrz, kom, BliskiFotel());
+        // celownik: element kabiny pod wzrokiem (stojąc też — zasada: przyciski klikalne bez „wchodzenia na stanowisko”)
+        celEl = -1;
+        if (!Zewnatrz && !hud.MenuWidoczne)
+        {
+            var dir = new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch) * Vector3.Forward;
+            celEl = przeciagany >= 0 ? przeciagany : kokpit.Celuj(oczyModel, dir);
+        }
+        while (meldunki.Count > 0 && czasGry - meldunki[0].Czas > 14) meldunki.RemoveAt(0);
+        hud.PokazKabine(celEl, sys.K, Zewnatrz, meldunki);
+        hud.Pokaz(hudTel ? tel : null, siec, MojFotel(), ja, Zewnatrz, kom, BliskiFotel());
+    }
+
+    /// <summary>Zmiana elementu kabiny przez tego gracza: od razu lokalnie (bez czekania na hosta), potem do hosta.</summary>
+    void UstawElement(int idx, float v)
+    {
+        if (siec.JestHostem) { siec.UstawElement(idx, v); return; }
+        sys.K.Ustaw(idx, v);
+        zmienioneLokalnie[idx] = Time.GetTicksMsec() / 1000.0;
+        doWyslania[idx] = sys.K.W[idx];
+        if (Kabina.Def[idx].Rodzaj != RodzajEl.Ciagly) WyslijElementy();
+    }
+
+    /// <summary>Klient: zmiany kabiny do hosta (ciągłe dźwignie najwyżej 20×/s).</summary>
+    void WyslijElementy()
+    {
+        foreach (var (i, v) in doWyslania) siec.UstawElement(i, v);
+        doWyslania.Clear();
+        wyslanoElementy = Time.GetTicksMsec() / 1000.0;
+    }
+
+    void KlikKabiny(int idx, int krok, bool klik)
+    {
+        var d = Kabina.Def[idx];
+        float v = sys.K.W[idx];
+        if (d.Rodzaj == RodzajEl.Chwilowy) { UstawElement(idx, krok > 0 ? 1 : 0); return; }
+        if (d.Rodzaj == RodzajEl.Ciagly)
+        {
+            float zakres = d.Max - d.Min;
+            float k = d.Id == "KURS_AP" ? 5 : d.Id.StartsWith("BARO") ? 0.01f : d.Id == "RA_PROG" ? 10 : zakres / (d.Id.StartsWith("TRYM") ? 50f : 20f);
+            UstawElement(idx, v + krok * k);
+            return;
+        }
+        float nv = d.N == 2 && klik ? (v > 0.5f ? 0 : 1) : v + krok;   // dwustanowe: klik przełącza, kółko ustawia
+        if (d.Oslona != "" && sys.K.W[Kabina.I(d.Oslona)] < 0.5f && nv > v)
+        {
+            meldunki.Add(("Najpierw podnieś osłonę (klapkę) przełącznika.", czasGry));
+            return;
+        }
+        UstawElement(idx, nv);
     }
 
     Vector3 OczyModel()
@@ -473,6 +597,40 @@ public partial class Gra : Node3D
     public override void _UnhandledInput(InputEvent e)
     {
         if (!gra || hud.MenuWidoczne) return;
+        // kabina: LPM klik / przeciąganie dźwigni, PPM w dół, kółko ±
+        if (e is InputEventMouseButton kb && !Zewnatrz)
+        {
+            if (kb.ButtonIndex == MouseButton.Left && !kb.Pressed && przeciagany >= 0)
+            {
+                if (Kabina.Def[przeciagany].Rodzaj == RodzajEl.Chwilowy) UstawElement(przeciagany, 0);
+                przeciagany = -1;
+            }
+            else if (kb.Pressed && celEl >= 0)
+            {
+                var d = Kabina.Def[celEl];
+                if (kb.ButtonIndex == MouseButton.Left)
+                {
+                    if (d.Rodzaj == RodzajEl.Przelacznik) KlikKabiny(celEl, 1, true);
+                    else { przeciagany = celEl; przeciaganyV = sys.K.W[celEl]; if (d.Rodzaj == RodzajEl.Chwilowy) UstawElement(celEl, 1); }
+                }
+                else if (kb.ButtonIndex == MouseButton.Right) KlikKabiny(celEl, -1, d.N == 2);
+                else if (kb.ButtonIndex == MouseButton.WheelUp) KlikKabiny(celEl, 1, false);
+                else if (kb.ButtonIndex == MouseButton.WheelDown) KlikKabiny(celEl, -1, false);
+                return;
+            }
+        }
+        if (e is InputEventMouseMotion md && przeciagany >= 0)
+        {   // przeciąganie dźwigni / pokrętła: ruch myszy w górę = więcej (przepustnice do przodu)
+            var d = Kabina.Def[przeciagany];
+            if (d.Rodzaj == RodzajEl.Ciagly)
+            {
+                przeciaganyV += (-md.Relative.Y + md.Relative.X * 0.5f) * (d.Max - d.Min) / 260f;
+                przeciaganyV = Mathf.Clamp(przeciaganyV, d.Min, d.Max);
+                if (d.Id == "KURS_AP") przeciaganyV = Mathf.PosMod(przeciaganyV, 360);
+                UstawElement(przeciagany, przeciaganyV);
+            }
+            return;
+        }
         if (e is InputEventMouseMotion mm && Input.MouseMode == Input.MouseModeEnum.Captured)
         {
             if (widok3)
@@ -514,6 +672,12 @@ public partial class Gra : Node3D
         if (Input.IsActionJustPressed("masa")) siec.WyslijPolecenie(Siec.PolMasa, 0);
         if (Input.IsActionJustPressed("stan_morza")) siec.WyslijPolecenie(Siec.PolMorze, 0);
         if (Input.IsActionJustPressed("pauza")) siec.WyslijPolecenie(Siec.PolPauza, 0);
+        if (Input.IsActionJustPressed("awarie_losowe")) siec.WyslijPolecenie(Siec.PolAwarieLosowe, 0);
+        if (Input.IsActionJustPressed("awaria_teraz")) siec.WyslijPolecenie(Siec.PolAwariaTeraz, 0);
+        if (Input.IsActionJustPressed("napraw")) siec.WyslijPolecenie(Siec.PolNapraw, 0);
+        if (Input.IsActionJustPressed("zimny_start")) siec.WyslijPolecenie(Siec.PolZimnyStart, 0);
+        if (Input.IsActionJustPressed("pokaz_awarie")) siec.WyslijPolecenie(Siec.PolPokazAwarie, 0);
+        if (Input.IsActionJustPressed("hud_tel")) hudTel = !hudTel;
     }
 
     void NaPolecenie(int rodzaj, int arg, long kto)
@@ -521,9 +685,29 @@ public partial class Gra : Node3D
         switch (rodzaj)
         {
             case Siec.PolResetWoda:
-                sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), 70 * Jedn.Deg); Reset(); break;
+                sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), 70 * Jedn.Deg); sys.PoUstawieniu(sim, false); Reset(); break;
             case Siec.PolResetPowietrze:
-                sim.UstawWPowietrzu(new W3(sim.Poz.X, 3000 * Jedn.Ft, sim.Poz.Z), 70 * Jedn.Deg, 140); Reset(); break;
+                sim.UstawWPowietrzu(new W3(sim.Poz.X, 3000 * Jedn.Ft, sim.Poz.Z), 70 * Jedn.Deg, 140); sys.PoUstawieniu(sim, true); Reset(); break;
+            case Siec.PolRozruch:
+                if (arg is 0 or 1) sys.UruchomSilnik(arg, sim);
+                else { sys.UruchomSilnik(0, sim); sys.UruchomSilnik(1, sim); }
+                break;
+            case Siec.PolAwarieLosowe:
+                sys.LosoweAwarie = !sys.LosoweAwarie;
+                siec.WyslijMeldunek(sys.LosoweAwarie ? "Losowe awarie: WŁĄCZONE (pierwsza po kilku minutach lotu)." : "Losowe awarie: wyłączone.");
+                break;
+            case Siec.PolAwariaTeraz:
+                var a = sys.LosowaAwaria(sim);
+                siec.WyslijMeldunek(a == null ? "Brak kolejnych awarii do wylosowania." : "Wylosowano awarię (bez podpowiedzi — szukajcie objawów).");
+                break;
+            case Siec.PolNapraw:
+                sys.Napraw(sim); sim.Napraw(); siec.WyslijMeldunek("Wszystkie awarie naprawione."); break;
+            case Siec.PolZimnyStart:
+                sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), 70 * Jedn.Deg); sys.PoUstawieniu(sim, false); sys.ZimnyStart(sim); Reset();
+                siec.WyslijMeldunek("Zimny start: silniki stoją. Zapłon BOTH, pompa pomocnicza, U — mechanik uruchamia wybrany silnik.");
+                break;
+            case Siec.PolPokazAwarie:
+                siec.WyslijMeldunek(sys.Awarie.Count == 0 ? "Aktywne awarie: brak." : "Aktywne awarie: " + string.Join(", ", sys.Awarie)); break;
             case Siec.PolMasa:
                 indMasy = (indMasy + 1) % masy.Length; sim.Inicjuj(masy[indMasy]); sim.Napraw(); break;
             case Siec.PolMorze:
@@ -771,5 +955,10 @@ public static class Tel
         Przep0 = 19, Przep1 = 20, Dzw0 = 21, Dzw1 = 22, KlapyNast = 23, KlapyKat = 24, TrymW = 25, TrymK = 26,
         Chor0 = 27, Chor1 = 28, Zap0 = 29, Zap1 = 30, Masa = 31, Paliwo = 32, UgL = 33, UgR = 34, PogL = 35, PogR = 36,
         NaWodzie = 37, Zanurz = 38, NadWoda = 39, MaxG = 40, Uderz = 41, Morze = 42, Pauza = 43, Tas = 44,
-        SterW = 45, SterK = 46, Lotki = 47, KomCzas = 48, Ile = 49;
+        SterW = 45, SterK = 46, Lotki = 47, KomCzas = 48,
+        // od 2026-12-09: instalacje i przyrządy kabiny (Systemy.cs)
+        Napiecie = 49, PradPrzyrz = 50, Podcisnienie = 51, ZyroPrze = 52, ZyroPoch = 53, ZyroKurs = 54, ZyroPrzeAp = 55, ZyroPochAp = 56,
+        Zegar = 57, Odchylanie = 58, TempPow = 59, OlejAp = 60, LampkiPaliwa = 61, ApWl = 62, DrPoch = 63, DrPrze = 64,
+        CisnOl0 = 65, CisnOl1 = 66, TempOl0 = 67, TempOl1 = 68, CisnPal0 = 69, CisnPal1 = 70, Akum = 71, Dziala0 = 72, Dziala1 = 73,
+        Awarie = 74, LosoweAwarie = 75, Ile = 76;
 }
