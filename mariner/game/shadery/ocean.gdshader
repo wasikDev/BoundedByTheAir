@@ -15,6 +15,13 @@ uniform vec3 kolor_piany : source_color = vec3(0.92, 0.95, 0.96);
 uniform sampler2D szum : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
 uniform float skala_szumu = 0.035;
 uniform float sila_szumu = 0.55;
+// maska kadłuba: woda nie jest rysowana w środku łodzi (świat -> układ modelu: X prawo, Y wysokość, Z stacja od nosa)
+uniform bool kadlub_jest = false;
+uniform mat4 kadlub_odwr = mat4(1.0);
+uniform sampler2D kadlub_w : filter_linear, repeat_disable;   // R: półszerokość wnętrza [s, h]; G: to samo poszerzone o sąsiednie oczka
+uniform bool kadlub_od_srodka = false;   // kamera w kadłubie: maska poszerzona (siatka 20 cm nie łapie obłych załamań dna)
+uniform vec4 kadlub_zakres = vec4(0.0, 1.0, 0.0, 1.0);          // s0, s1, h0, h1 (środki skrajnych tekseli)
+uniform vec2 kadlub_rozm = vec2(1.0);                            // liczba tekseli s, h
 
 varying vec2 p_sw;
 varying float wys;
@@ -40,6 +47,17 @@ void vertex() {
 }
 
 void fragment() {
+	if (kadlub_jest) {
+		vec3 sw = (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).xyz;
+		vec3 m = (kadlub_odwr * vec4(sw, 1.0)).xyz;
+		vec2 t = (m.zy - kadlub_zakres.xz) / (kadlub_zakres.yw - kadlub_zakres.xz);
+		if (all(greaterThanEqual(t, vec2(0.0))) && all(lessThanEqual(t, vec2(1.0)))) {
+			vec2 uv = (t * (kadlub_rozm - 1.0) + 0.5) / kadlub_rozm;
+			vec2 ww = texture(kadlub_w, uv).rg;
+			float w = kadlub_od_srodka ? ww.g : ww.r;
+			if (w > 0.05 && abs(m.x) < w + (kadlub_od_srodka ? 0.06 : 0.015)) discard;   // poszycie ~1–2 cm za wnętrzem; od środka zapas na obłość burt
+		}
+	}
 	vec2 p = p_sw;
 	float dx = 0.0, dz = 0.0, jakobian = 1.0;
 	for (int i = 0; i < liczba_fal; i++) {

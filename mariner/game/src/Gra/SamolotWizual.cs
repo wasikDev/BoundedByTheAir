@@ -266,6 +266,7 @@ public partial class SamolotWizual : Node3D
     }
 
     public Vector3 PrzesuniecieModelu => model.Position;
+    public Transform3D TransformModelu => model.GlobalTransform;
 
     // ---------------- wieżyczki i km burtowe (od M05.28) ----------------
     // węzły WIEZ_<grupa>_AZ / _EL (+ szkło SZYBY_…) z początkiem w osi obrotu; grupa ogonowa ma km skierowane do tyłu
