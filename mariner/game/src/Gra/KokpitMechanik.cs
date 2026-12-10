@@ -1,0 +1,220 @@
+// Stanowisko mechanika w grze: model STATION_FE.glb (GPT MECHANIK v26 po porządkach v10, pbm3d/modele/STANOWISKA_v10),
+// konstrukcja nad nim (KONSTRUKCJA_MECHANIK.glb) i agregat prądotwórczy (STATION_APU.glb). Ten sam układ współrzędnych
+// co model samolotu. Węzły PIV_FE_* nazwane numerami z rysunków AN 01-35ED-1 (rys. 24–28).
+// Wskazówki: tarcze patrzą w stronę mechanika (−Z lokalnie), obrót +θ wokół lokalnego Z = zgodnie z zegarem dla patrzącego.
+// Kąty spoczynkowe wskazówek zmierzone z geometrii GLB (koniec wskazówki), skale dobrane do atlasów tarcz modelu.
+using System;
+using System.Collections.Generic;
+using Godot;
+using Mariner.Sim;
+
+namespace Mariner.Gra;
+
+public partial class Kokpit
+{
+    public static readonly string[] SciezkiStanowisk =
+    {
+        "res://assets/stanowiska/STATION_FE.glb", "res://assets/stanowiska/KONSTRUKCJA_MECHANIK.glb", "res://assets/stanowiska/STATION_APU.glb",
+    };
+
+    List<Node3D> WczytajStanowiska()
+    {
+        var lista = new List<Node3D>();
+        foreach (var sc in SciezkiStanowisk)
+        {
+            if (!ResourceLoader.Exists(sc)) { GD.PrintErr("Kokpit: brak " + sc); continue; }
+            var n = GD.Load<PackedScene>(sc).Instantiate<Node3D>();
+            AddChild(n);
+            lista.Add(n);
+        }
+        return lista;
+    }
+
+    // przełączniki dźwigienkowe: w modelu dźwigienka w spoczynku 45° w dół; +90° wokół lokalnego X = do góry
+    static Ruch T2(string w) => Rx(w, 0, 90);
+    static Ruch T3(string w) => Rx(w, 0, 45, 90);
+    static Ruch Wyl(string w) => Rx(w, 0, 60);          // wyłączniki szyny (spoczynek 30° w dół)
+    static Ruch Zaw(string w, int n) { var k = new float[n]; for (int i = 0; i < n; i++) k[i] = 60 * i; return Rz(w, k); }
+
+    static readonly Dictionary<string, (Ruch[] Ruchy, string Kotwica, float R)> WizMech = Utworz();
+
+    static Dictionary<string, (Ruch[] Ruchy, string Kotwica, float R)> Utworz()
+    {
+        var d = new Dictionary<string, (Ruch[] Ruchy, string Kotwica, float R)>();
+        void A(string id, Ruch r, float rad = 0.009f) => d[id] = (new[] { r }, "", rad);
+        foreach (var (s, m) in new[] { ("L", "L"), ("P", "R") })
+        {
+            // kwadrant (rys. 24): w modelu mieszanka u góry (IDLE CUT-OFF), powietrze i sprężarka u dołu (DIRECT, LOW)
+            A($"FE_MIES_{s}", Rx($"PIV_FE_ENGINE_MIX_{m}", -76, -38, 0), 0.03f);
+            A($"FE_POW_{s}", Rx($"PIV_FE_ENGINE_AIR_{m}", 0, 76), 0.03f);
+            A($"FE_SPR_{s}", Rx($"PIV_FE_ENGINE_BLOWER_{m}", 0, 76), 0.03f);
+            A($"FE_PAL_SIL_{s}", Zaw($"PIV_FE_FUEL_ENGINE_{m}", 5), 0.025f);
+            A($"FE_BOOST_{s}", T3(s == "L" ? "PIV_FE_SW_4a" : "PIV_FE_SW_4b"));
+            A($"FE_SMIG_{s}", T2(s == "L" ? "PIV_FE_SW_34a" : "PIV_FE_SW_34b"));
+            A($"FE_ZBIORNIK_{s}", T3(s == "L" ? "PIV_FE_SW_36a" : "PIV_FE_SW_36b"));
+        }
+        A("FE_ROZR_L", T2("PIV_FE_SW_1")); A("FE_POMPKA_L", T2("PIV_FE_SW_2")); A("FE_ROZRZ_L", T2("PIV_FE_SW_3"));
+        A("FE_ROZRZ_P", T2("PIV_FE_SW_5")); A("FE_POMPKA_P", T2("PIV_FE_SW_6")); A("FE_ROZR_P", T2("PIV_FE_SW_7"));
+        A("FE_OSLONY_L", T3("PIV_FE_SW_10")); A("FE_CHLODN_L", T3("PIV_FE_SW_11"));
+        A("FE_OSLONY_P", T3("PIV_FE_SW_27")); A("FE_CHLODN_P", T3("PIV_FE_SW_26"));
+        A("FE_GEN_POM", T2("PIV_FE_SW_12")); A("FE_POLE_L", Wyl("PIV_FE_SW_13")); A("FE_GEN_L", T2("PIV_FE_SW_14"));
+        A("FE_POLE_P", Wyl("PIV_FE_SW_30")); A("FE_GEN_P", T2("PIV_FE_SW_31")); A("FE_AKU", T2("PIV_FE_SW_29"));
+        A("FE_VOLT", Rz("PIV_FE_SW_32", -60, -30, 0, 30, 60), 0.016f);
+        for (int i = 1; i <= 12; i++) A($"FE_SZYNA_{i}", Wyl($"PIV_FE_SW_15_{i}"));
+        A("FE_RADIO", Wyl("PIV_FE_SW_16")); A("FE_GNIAZDO", T2("PIV_FE_SW_18a")); A("FE_ODLODZ_SMIG", T2("PIV_FE_SW_18b"));
+        A("FE_ODLODZ_REO", Rz("PIV_FE_SW_19", 0, 270), 0.016f); A("FE_INWERTER_WYB", T2("PIV_FE_SW_20"));
+        A("FE_APU_ZAP", Rz("PIV_FE_SW_21", 0, 60), 0.016f); A("FE_INWERTER", T2("PIV_FE_SW_35"));
+        A("FE_POKRETLO_37", Rz("PIV_FE_SW_37_UNKNOWN", 0, 30, 60, 90), 0.016f);
+        for (int i = 1; i <= 14; i++) A($"FE_OBW_G{i}", Rx($"PIV_FE_SW_22_U{i:00}", 0, 64), 0.007f);
+        for (int i = 1; i <= 10; i++) A($"FE_OBW_D{i}", Rx($"PIV_FE_SW_22_L{i:00}", 0, 64), 0.007f);
+        A("FE_PAL_KADL", Zaw("PIV_FE_FUEL_HULL", 4), 0.02f);
+        A("FE_PAL_KRZYZ", Zaw("PIV_FE_FUEL_CROSSOVER", 3), 0.02f);
+        A("FE_PAL_SPUST", Zaw("PIV_FE_FUEL_DRAIN", 2), 0.02f);
+        A("FE_PAL_APU", Rz("PIV_FE_FUEL_AUX", 0, 90), 0.02f);
+        A("FE_PAL_GRZ", Rz("PIV_FE_FUEL_HEATER", 0, 90), 0.02f);
+        A("FE_TOL_L", T2("PIV_FE_INST_4_switch")); A("FE_TGAZ", T2("PIV_FE_INST_11_switch"));
+        A("FE_TEST_PAL", Pz("PIV_FE_INST_12_test", 0, 0.003f), 0.008f);
+        A("FE_PODSW_1", Rz("PIV_FE_INST_13_knob", 0, 270), 0.012f);
+        A("FE_TAPU", T2("PIV_FE_INST_15_switch")); A("FE_TOL_P", T2("PIV_FE_INST_17_switch")); A("FE_TPOW", T2("PIV_FE_INST_19_switch"));
+        A("FE_PODSW_2", Rz("PIV_FE_INST_24_knob", 0, 270), 0.012f);
+        A("FE_APU_LINKA", Py("PIV_APU_STARTER_PULL", 0, -0.12f), 0.04f);
+        return d;
+    }
+
+    // dźwignie mechanika pod sufitem połączone z dźwigniami pilotów (AN rys. 25) — ten sam element kabiny, drugie miejsce chwytu
+    static readonly Dictionary<string, Ruch[]> WizDod = new()
+    {
+        ["PRZEP_L"] = new[] { Rx("PIV_FE_OH_THROTTLE_L", 0, 45) },
+        ["PRZEP_P"] = new[] { Rx("PIV_FE_OH_THROTTLE_R", 0, 45) },
+        ["OBR_L"] = new[] { Rx("PIV_FE_OH_PROP_L", 0, 35) },
+        ["OBR_P"] = new[] { Rx("PIV_FE_OH_PROP_R", 0, 35) },
+    };
+
+    // kąt spoczynkowy wskazówek (zgodnie z zegarem od godz. 12, dla patrzącego)
+    static readonly Dictionary<string, float> SpoczynekFE = new();
+    static void Sp(float k, params string[] n) { foreach (var x in n) SpoczynekFE[x] = k; }
+    static Kokpit()
+    {
+        foreach (var c in new[] { "1a", "1b", "1c", "10" }) { Sp(-132, $"PIV_FE_INST_{c}_needle_L"); Sp(132, $"PIV_FE_INST_{c}_needle_R"); }
+        foreach (var c in new[] { 2, 3, 6, 8, 16, 20 }) { Sp(130, $"PIV_FE_INST_{c}_needle_1"); Sp(-125, $"PIV_FE_INST_{c}_needle_2"); }
+        Sp(0, "PIV_FE_INST_5_needle_1", "PIV_FE_INST_7_needle_1", "PIV_FE_INST_14_needle_1", "PIV_FE_INST_18_needle_1", "PIV_FE_INST_25_needle_1",
+           "PIV_FE_SW_8", "PIV_FE_SW_9", "PIV_FE_SW_24", "PIV_FE_SW_25");
+        Sp(-35, "PIV_FE_INST_21_needle_1"); Sp(78, "PIV_FE_INST_21_needle_2");
+        Sp(135, "PIV_FE_INST_22_needle_level"); Sp(130, "PIV_FE_INST_23_needle_1", "PIV_FE_INST_26_needle_1");
+        Sp(-65, "PIV_FE_SW_23");
+    }
+
+    StandardMaterial3D? lampaZasilania, lampyPaliwa;
+    readonly MeshInstance3D?[] lampyPrzetl = new MeshInstance3D?[2];
+    MeshInstance3D? lampkaZasil;
+    OmniLight3D? podswMech;
+    float synchroFE;
+
+    void ZbudujMechanika()
+    {
+        // lampki z materiałów modelu: zasilanie szyny (rys. 28-28) i niski poziom paliwa (rys. 27-12)
+        foreach (var mi in Siatki(this))
+        {
+            var mesh = mi.Mesh; if (mesh == null) continue;
+            for (int s = 0; s < mesh.GetSurfaceCount(); s++)
+            {
+                if (mesh.SurfaceGetMaterial(s) is not StandardMaterial3D m) continue;
+                if (m.ResourceName.Contains("SW_LAMP_28") && lampaZasilania == null) { lampaZasilania = (StandardMaterial3D)m.Duplicate(); lampaZasilania.EmissionEnabled = false; lampaZasilania.AlbedoColor = new Color(0.35f, 0.05f, 0.04f); Podmien(mi, s, lampaZasilania); }
+                else if (m.ResourceName == "MAT_INST_Czerwony" && mi.Name.ToString().Contains("STATION_FE") && lampyPaliwa == null) { lampyPaliwa = (StandardMaterial3D)m.Duplicate(); Podmien(mi, s, lampyPaliwa); }
+            }
+        }
+        // lampki pomp przetłaczających (rys. 28-33): czerwone szkiełka obok napisu FUEL TRANSFER (położenie z modelu, C)
+        var czer = new Color(1f, 0.1f, 0.05f);
+        // materiał MAT_FE_SW_LAMP_28 obejmuje trzy szkiełka naraz (zasilanie i dwie pompy), więc każda lampka to osobna nakładka
+        lampyPrzetl[0] = LampkaW(new Vector3(0.450f, 3.295f, 6.936f), czer);
+        lampyPrzetl[1] = LampkaW(new Vector3(0.395f, 3.295f, 6.926f), czer);
+        lampkaZasil = LampkaW(new Vector3(0.418f, 3.455f, 6.936f), czer);
+        podswMech = new OmniLight3D { Position = new Vector3(0.45f, 3.45f, 6.55f), LightColor = new Color(1f, 0.85f, 0.7f), OmniRange = 0.9f, LightEnergy = 0, ShadowEnabled = false };
+        AddChild(podswMech);
+    }
+
+    static void Podmien(MeshInstance3D mi, int s, Material m) => mi.SetSurfaceOverrideMaterial(s, m);
+
+    MeshInstance3D LampkaW(Vector3 p, Color kolor)
+    {
+        var mat = new StandardMaterial3D { AlbedoColor = kolor, EmissionEnabled = true, Emission = kolor, EmissionEnergyMultiplier = 1.2f, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
+        var m = new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.0065f, Height = 0.013f, RadialSegments = 12, Rings = 6 }, MaterialOverride = mat, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Position = p };
+        AddChild(m);
+        return m;
+    }
+
+    static void Swiec(StandardMaterial3D? m, bool wl)
+    {
+        if (m == null) return;
+        m.EmissionEnabled = wl;
+        if (wl) { m.Emission = new Color(1f, 0.15f, 0.08f); m.EmissionEnergyMultiplier = 2.5f; }
+    }
+
+    void WskFE(string piv, float cw)
+    {
+        if (Kalibracja is float kk) cw = kk;
+        if (!wezly.TryGetValue(piv, out var n)) return;
+        var t = t0[piv];
+        n.Transform = new Transform3D(t.Basis * new Basis(Z, Mathf.DegToRad(cw - SpoczynekFE.GetValueOrDefault(piv))), t.Origin);
+    }
+
+    static float Skala(float v, float v0, float v1, float k0, float k1) => k0 + (k1 - k0) * Mathf.Clamp((v - v0) / (v1 - v0), 0, 1);
+
+    void PokazMechanika(float[] t, StanKabiny k)
+    {
+        if (t.Length < Tel.Ile) return;
+        bool prad = t[Tel.Napiecie] > 18;
+        bool Wl(string id) => k.Wl(Kabina.I(id));
+        string[] LR = { "L", "R" };
+        for (int i = 0; i < 2; i++)
+        {
+            float cht = t[Tel.Cht0 + i];
+            // trzy podwójne wskaźniki głowic (rys. 27-1): cylinder najgorętszy na ziemi, przy kołowaniu i w locie (termopary — bez zasilania)
+            float[] dod = { 6, 0, -8 };
+            string[] nr = { "1a", "1b", "1c" };
+            for (int c = 0; c < 3; c++)
+                WskFE($"PIV_FE_INST_{nr[c]}_needle_{LR[i]}", i == 0 ? Skala(cht + dod[c], 0, 350, -132, -48) : Skala(cht + dod[c], 0, 350, 132, 48));
+            string n = i == 0 ? "1" : "2";
+            WskFE($"PIV_FE_INST_2_needle_{n}", Skala(t[Tel.CisnOl0 + i], 0, 150, -135, 135) * (prad ? 1 : 0) + (prad ? 0 : -135));
+            WskFE($"PIV_FE_INST_3_needle_{n}", Skala(t[Tel.Mp0 + i], 10, 75, -135, 135));
+            WskFE($"PIV_FE_INST_6_needle_{n}", Skala(t[Tel.Obr0 + i], 0, 3500, -135, 135));
+            float bmep = t[Tel.Obr0 + i] > 100 ? Mathf.Max(0, t[Tel.Moc0 + i]) * 792000f / (2603f * t[Tel.Obr0 + i]) : 0;
+            WskFE($"PIV_FE_INST_8_needle_{n}", Skala(bmep, 0, 300, -135, 135));
+            WskFE($"PIV_FE_INST_16_needle_{n}", prad ? Skala(t[Tel.CisnPal0 + i], 0, 25, -135, 135) : -135);
+            WskFE($"PIV_FE_INST_20_needle_{n}", prad ? Skala(t[Tel.Ff0 + i], 100, 1000, -135, 135) : -135);
+            bool tg = prad && Wl("FE_TGAZ");
+            WskFE($"PIV_FE_INST_10_needle_{LR[i]}", i == 0 ? Skala(tg ? t[Tel.Gaz0 + i] : -50, -50, 50, -132, -48) : Skala(tg ? t[Tel.Gaz0 + i] : -50, -50, 50, 132, 48));
+        }
+        WskFE("PIV_FE_INST_5_needle_1", prad && Wl("FE_TOL_L") ? Skala(t[Tel.TempOl0], 0, 120, -60, 60) : -60);
+        WskFE("PIV_FE_INST_18_needle_1", prad && Wl("FE_TOL_P") ? Skala(t[Tel.TempOl1], 0, 120, -60, 60) : -60);
+        WskFE("PIV_FE_INST_7_needle_1", prad && Wl("FE_TPOW") ? Skala(t[Tel.TempPow], -50, 50, -60, 60) : -60);
+        WskFE("PIV_FE_INST_14_needle_1", prad && Wl("FE_TAPU") ? Skala(t[Tel.ApuTempOl], 0, 120, -60, 60) : -60);
+        WskFE("PIV_FE_INST_25_needle_1", prad ? Skala(t[Tel.ApuCht], 0, 300, -60, 60) : -60);
+        WskFE("PIV_FE_INST_26_needle_1", prad ? Skala(t[Tel.ApuCisnOl], 0, 100, -135, 135) : -135);
+        WskFE("PIV_FE_INST_23_needle_1", -135);   // odladzanie — instalacja nieaktywna
+        // poziom paliwa (rys. 27-22): zbiornik kadłubowy wybrany zaworem (rys. 26-2), 0 przy OFF
+        int kadl = k.Poz(Kabina.I("FE_PAL_KADL"));
+        float poziom = kadl > 0 && prad ? t[Tel.Zb0 + 1 + kadl] / (float)Systemy.PojemnoscGal[1 + kadl] : 0;
+        WskFE("PIV_FE_INST_22_needle_level", Skala(poziom, 0, 1, -70, 70));
+        // zegar
+        double z = t[Tel.Zegar];
+        WskFE("PIV_FE_INST_21_needle_1", (float)(z / 60 % 60 * 6)); WskFE("PIV_FE_INST_21_needle_2", (float)(z / 3600 % 12 * 30));
+        // amperomierze i woltomierz (rys. 28-23…27)
+        WskFE("PIV_FE_SW_9", Skala(t[Tel.PradGen0 + 2], 0, 150, -45, 45));
+        WskFE("PIV_FE_SW_8", Skala(t[Tel.PradGen0], 0, 300, -45, 45));
+        WskFE("PIV_FE_SW_25", Skala(t[Tel.PradGen0 + 1], 0, 300, -45, 45));
+        WskFE("PIV_FE_SW_24", Skala(t[Tel.PradAku], -150, 150, -45, 45));
+        WskFE("PIV_FE_SW_23", Skala(t[Tel.Woltomierz], 0, 30, -150, -25));
+        // pochyłomierz (rys. 27-9)
+        if (wezly.ContainsKey("PIV_FE_INST_9_ball"))
+        {
+            float kulka = Mathf.Clamp(-t[Tel.Beta] / 0.15f + (t[Tel.NaWodzie] > 0.5f ? t[Tel.Prze] / 0.2f : 0), -1, 1);
+            Przesun("PIV_FE_INST_9_ball", new Vector3(kulka * 0.03f, 0.004f * kulka * kulka, 0));
+        }
+        int lm = (int)t[Tel.LampkiMech];
+        if (lampkaZasil != null) lampkaZasil.Visible = (lm & 1) != 0;
+        Swiec(lampyPaliwa, (lm & 8) != 0);
+        for (int i = 0; i < 2; i++) if (lampyPrzetl[i] != null) lampyPrzetl[i]!.Visible = (lm & (2 << i)) != 0;
+        if (podswMech != null) podswMech.LightEnergy = prad ? 0.5f * Mathf.Max(k.W[Kabina.I("FE_PODSW_1")], k.W[Kabina.I("FE_PODSW_2")]) : 0;
+    }
+}
