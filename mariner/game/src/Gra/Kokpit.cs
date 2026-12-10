@@ -175,7 +175,7 @@ public partial class Kokpit : Node3D
         {
             var d = Kabina.Def[i];
             var e = new ElWiz { Idx = i };
-            if (Wiz.TryGetValue(d.Id, out var w) || WizMech.TryGetValue(d.Id, out w) || WizRadio.TryGetValue(d.Id, out w))
+            if (Wiz.TryGetValue(d.Id, out var w) || WizMech.TryGetValue(d.Id, out w) || WizRadio.TryGetValue(d.Id, out w) || WizNav.TryGetValue(d.Id, out w))
             {
                 foreach (var r in w.Ruchy) Dodaj(e, r);
                 e.Promien = w.R;
@@ -191,6 +191,7 @@ public partial class Kokpit : Node3D
         }
         ZbudujLampki();
         ZbudujMechanika();
+        ZbudujNawigatora();
         Wczytany = wezly.Count > 0;
         var brak = new List<string>();
         foreach (var d in Kabina.Def) if (!elementy.Exists(x => x.Idx == Kabina.I(d.Id) && x.Promien > 0 && x.Kotwica != null)) brak.Add(d.Id);
@@ -464,6 +465,7 @@ public partial class Kokpit : Node3D
         if (reflP != null) reflP.LightEnergy = pr * (k.Wl(Kabina.I("REFL_P")) ? 1.5f : 0);
         PokazMechanika(t, k);
         PokazRadio(t);
+        PokazNawigatora(t, k);
     }
 
     // ------------------------------------------------------------------ celowanie
