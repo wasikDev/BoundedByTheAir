@@ -12,9 +12,11 @@ Kod: `game/src/Sim/Kabina.cs` (lista elementów i wspólny stan), `game/src/Sim/
 czyste C#, testowane w `testy/`), `game/src/Gra/Kokpit.cs` (ruch dźwigni, wskazówki, lampki, celowanie).
 
 ## Obsługa
-- Celownik na środku ekranu. Najedź na element (do 1,25 m od oczu) — nad celownikiem pojawia się nazwa, stan i podpowiedź.
+- W fotelu widać kursor myszy (Alt trzymany = rozglądanie myszą); stojąc celownik na środku ekranu.
+  Najedź na element (do 1,25 m od oczu) — nad kursorem pojawia się tabliczka: nazwa, miejsce, stan i podpowiedź.
+- Kółko myszy przybliża i oddala widok (pole widzenia 15–70°, środkowy przycisk = bez przybliżenia).
 - **LPM** przełącza (dwa stany) albo daje następny stan; **PPM** poprzedni stan. Przyciski chwilowe działają, póki trzymasz LPM.
-- Dźwignie i gałki (przepustnice, obroty, trymery, pokrętła): **przeciągnij z LPM** albo **kółko myszy**.
+- Dźwignie i gałki (przepustnice, obroty, trymery, pokrętła): **przeciągnij z LPM**; kółko w trakcie przeciągania = dokładne ustawianie.
 - Osłony (chorągiewki, zrzut torped i flar, IFF): najpierw podnieś osłonę, dopiero potem przełącznik.
   Zamknięcie osłony cofa przełącznik.
 - Klikać można stojąc obok — nie trzeba siedzieć. W fotelu działają też skróty: **Shift/Ctrl** przepustnice,

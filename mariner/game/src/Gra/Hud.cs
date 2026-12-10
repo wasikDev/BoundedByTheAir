@@ -10,6 +10,8 @@ public partial class Hud : CanvasLayer
 {
     Label tel = null!, kom = null!, pomoc = null!, podpowiedz = null!, siecInfo = null!, celownikOpis = null!, meldunkiL = null!;
     Control celownik = null!;
+    PanelContainer dymek = null!;          // podpowiedź nad kursorem: tabliczka jak papierowa etykieta z epoki
+    Label dymekNazwa = null!, dymekStan = null!, dymekGdzie = null!, dymekJak = null!;
     PanelContainer menu = null!;
     LineEdit nazwa = null!, adres = null!;
     Label status = null!;
@@ -52,6 +54,35 @@ public partial class Hud : CanvasLayer
         celownikOpis.SetAnchorsPreset(Control.LayoutPreset.Center);
         celownikOpis.Position = new Vector2(-400, 16);
         celownikOpis.Size = new Vector2(800, 60);
+        // dymek: kremowy papier, ciemnobrązowa ramka, maszynopis; stan jak pieczątka
+        var maszyna = new SystemFont { FontNames = new[] { "Courier New", "Courier Prime", "Nimbus Mono PS", "FreeMono", "Liberation Mono", "monospace" }, FontWeight = 600 };
+        var styl = new StyleBoxFlat
+        {
+            BgColor = new Color(0.91f, 0.86f, 0.72f, 0.96f), BorderColor = new Color(0.30f, 0.23f, 0.14f),
+            ShadowColor = new Color(0, 0, 0, 0.45f), ShadowSize = 5, ShadowOffset = new Vector2(2, 3),
+            ContentMarginLeft = 12, ContentMarginRight = 12, ContentMarginTop = 7, ContentMarginBottom = 8,
+        };
+        styl.SetBorderWidthAll(2); styl.SetCornerRadiusAll(2);
+        dymek = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+        dymek.AddThemeStyleboxOverride("panel", styl);
+        var kol = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        kol.AddThemeConstantOverride("separation", 1);
+        dymek.AddChild(kol);
+        Label D(int rozm, Color c)
+        {
+            var l = new Label { MouseFilter = Control.MouseFilterEnum.Ignore };
+            l.AddThemeFontOverride("font", maszyna);
+            l.AddThemeFontSizeOverride("font_size", rozm);
+            l.AddThemeColorOverride("font_color", c);
+            kol.AddChild(l);
+            return l;
+        }
+        dymekNazwa = D(16, new Color(0.13f, 0.10f, 0.06f));
+        dymekGdzie = D(12, new Color(0.38f, 0.32f, 0.22f));
+        kol.AddChild(new ColorRect { Color = new Color(0.30f, 0.23f, 0.14f, 0.6f), CustomMinimumSize = new Vector2(0, 1), MouseFilter = Control.MouseFilterEnum.Ignore });
+        dymekStan = D(16, new Color(0.58f, 0.10f, 0.06f));
+        dymekJak = D(12, new Color(0.38f, 0.32f, 0.22f));
+        AddChild(dymek);
         meldunkiL = L(new Vector2(-500, -260), 19, HorizontalAlignment.Center);
         meldunkiL.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
         meldunkiL.Position = new Vector2(-500, -260);
@@ -102,22 +133,37 @@ public partial class Hud : CanvasLayer
     public void PrzelaczPomoc() => pomoc.Visible = !pomoc.Visible;
 
     /// <summary>Celownik i opis elementu kabiny pod wzrokiem; meldunki mechanika.</summary>
-    public void PokazKabine(int el, StanKabiny k, bool zewn, System.Collections.Generic.List<(string Tekst, double Czas)> meldunki)
+    public void PokazKabine(int el, StanKabiny k, bool zewn, System.Collections.Generic.List<(string Tekst, double Czas)> meldunki, Vector2 poz, bool kursor)
     {
-        celownik.Visible = !zewn && !menu.Visible;
+        celownik.Visible = !zewn && !menu.Visible && !kursor;
         celownik.Modulate = el >= 0 ? new Color(1f, 0.85f, 0.3f) : new Color(1, 1, 1, 0.5f);
         if (el >= 0)
         {
             var d = Kabina.Def[el];
             string jak = d.Rodzaj switch
             {
-                RodzajEl.Ciagly => "kółko / przeciągnij z LPM",
+                RodzajEl.Ciagly => "przeciągnij z LPM · kółko w trakcie = dokładnie",
                 RodzajEl.Chwilowy => "trzymaj LPM",
-                _ => d.N == 2 ? "LPM przełącz" : "LPM / PPM, kółko",
+                _ => d.N == 2 ? "LPM przełącz" : "LPM dalej · PPM wstecz",
             };
-            celownikOpis.Text = $"{d.Nazwa}\n{Kabina.Tekst(el, k.W[el])}   [{jak}]";
+            if (d.Oslona != "" && k.W[Kabina.I(d.Oslona)] < 0.5f) jak = "najpierw podnieś osłonę";
+            int naw = d.Nazwa.LastIndexOf(" (", StringComparison.Ordinal);
+            string nazwa = naw > 0 && d.Nazwa.EndsWith(")") ? d.Nazwa[..naw] : d.Nazwa;
+            string gdzie = naw > 0 && d.Nazwa.EndsWith(")") ? d.Nazwa[(naw + 2)..^1] : "";
+            dymekNazwa.Text = nazwa.ToUpperInvariant();
+            dymekGdzie.Text = gdzie;
+            dymekGdzie.Visible = gdzie != "";
+            dymekStan.Text = "▸ " + Kabina.Tekst(el, k.W[el]);
+            dymekJak.Text = jak;
+            dymek.Visible = true;
+            dymek.ResetSize();
+            var r = dymek.GetCombinedMinimumSize();
+            var ekr = dymek.GetViewportRect().Size;
+            var p = poz - new Vector2(r.X / 2, r.Y + (kursor ? 22 : 16));
+            dymek.Position = new Vector2(Mathf.Clamp(p.X, 6, ekr.X - r.X - 6), Mathf.Clamp(p.Y, 6, ekr.Y - r.Y - 6));
         }
-        else celownikOpis.Text = "";
+        else dymek.Visible = false;
+        celownikOpis.Text = "";
         var sb = new StringBuilder();
         foreach (var (t, _) in meldunki) sb.Append(t).Append('\n');
         meldunkiL.Text = sb.ToString();
@@ -171,17 +217,19 @@ public partial class Hud : CanvasLayer
  Shift / Ctrl   przepustnice + / −
  1 / 2 / 3      przepustnica: lewy / prawy / oba
  Y / H          obroty śmigieł (regulator) + / −
- ] / [          klapy w dół / w górę (co 10°)
+ ] / [          klapy: przełącznik DOWN / UP, póki trzymasz
  T / G          trymer wysokości: nos w górę / w dół
  Z / X          trymer kierunku
  K              chorągiewka wybranego śmigła
  I              zapłon wybranego silnika (OFF / BOTH)
  U              mechanik: rozruch wybranego silnika
 
-KABINA (stojąc albo siedząc — celownik na środku ekranu)
+KABINA (w fotelu kursor myszy, stojąc celownik na środku ekranu)
+ Alt (trzymaj)  w fotelu: rozglądanie myszą
+ kółko          przybliżenie / oddalenie     środkowy  bez przybliżenia
  LPM            przełącz / następna pozycja; przy dźwigniach i
-                pokrętłach przytrzymaj i przeciągnij myszą
- PPM            poprzednia pozycja      kółko  ± (dźwignie, pokrętła)
+                pokrętłach przytrzymaj i przeciągnij (kółko w trakcie = dokładnie)
+ PPM            poprzednia pozycja
  przełączniki pod klapką: najpierw podnieś klapkę (osobny klik)
  joystick: drążek = lotki i ster wys., prawa gałka X = pedały
 
