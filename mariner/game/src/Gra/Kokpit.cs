@@ -23,6 +23,7 @@ public partial class Kokpit : Node3D
         public int Idx;
         public readonly List<(Node3D N, Transform3D T0, Ruch R)> Czesci = new();
         public Node3D? Kotwica;
+        public readonly List<Node3D> Kotwice = new();   // dodatkowe miejsca chwytu (np. przepustnice mechanika pod sufitem)
         public float Promien = 0.012f;
     }
 
@@ -35,6 +36,7 @@ public partial class Kokpit : Node3D
     static Ruch Rz(string w, params float[] k) => new(w, Z, false, k);
     static Ruch Rx(string w, params float[] k) => new(w, X, false, k);
     static Ruch Pz(string w, params float[] d) => new(w, Z, true, d);
+    static Ruch Py(string w, params float[] d) => new(w, new Vector3(0, 1, 0), true, d);
 
     // ------------------------------------------------------------------ odwzorowanie elementów na węzły modelu
     static readonly Dictionary<string, (Ruch[] Ruchy, string Kotwica, float R)> Wiz = new()
@@ -164,14 +166,16 @@ public partial class Kokpit : Node3D
             var n = GD.Load<PackedScene>(sciezka).Instantiate<Node3D>();
             AddChild(n);
         }
+        var stanowiska = WczytajStanowiska();
         Zbieraj(this);
         foreach (var mi in Siatki(this)) PoprawMaterial(mi);
+        foreach (var st in stanowiska) foreach (var mi in Siatki(st)) mi.VisibilityRangeEnd = 14;   // detale stanowisk tylko z bliska (wydajność)
 
         for (int i = 0; i < Kabina.Ile; i++)
         {
             var d = Kabina.Def[i];
             var e = new ElWiz { Idx = i };
-            if (Wiz.TryGetValue(d.Id, out var w))
+            if (Wiz.TryGetValue(d.Id, out var w) || WizMech.TryGetValue(d.Id, out w))
             {
                 foreach (var r in w.Ruchy) Dodaj(e, r);
                 e.Promien = w.R;
@@ -180,10 +184,13 @@ public partial class Kokpit : Node3D
             else if (d.Id.StartsWith("SWIATLA_")) { int k = int.Parse(d.Id[8..]) - 1; Dodaj(e, Rx(NazwySwiatel[k], 25, -25)); e.Promien = 0.008f; }
             else if (d.Id.StartsWith("BEZP12_")) { int k = int.Parse(d.Id[7..]) - 1; Dodaj(e, Rx(NazwyBezp12[k], 25, -25)); e.Promien = 0.008f; }
             e.Kotwica ??= e.Czesci.Count > 0 ? e.Czesci[0].N : null;
+            if (WizDod.TryGetValue(d.Id, out var dod))
+                foreach (var r in dod) { int przed = e.Czesci.Count; Dodaj(e, r); if (e.Czesci.Count > przed) e.Kotwice.Add(e.Czesci[^1].N); }
             if (e.Kotwica != null && e.Promien > 0) elementy.Add(e);
             else if (e.Czesci.Count > 0) elementy.Add(e);
         }
         ZbudujLampki();
+        ZbudujMechanika();
         Wczytany = wezly.Count > 0;
         var brak = new List<string>();
         foreach (var d in Kabina.Def) if (!elementy.Exists(x => x.Idx == Kabina.I(d.Id) && x.Promien > 0 && x.Kotwica != null)) brak.Add(d.Id);
@@ -455,6 +462,7 @@ public partial class Kokpit : Node3D
         if (podswGora != null) podswGora.LightEnergy = pr * k.W[Kabina.I("PODSW_GORA")] * 0.6f;
         if (reflL != null) reflL.LightEnergy = pr * (k.Wl(Kabina.I("REFL_L")) ? 1.5f : 0);
         if (reflP != null) reflP.LightEnergy = pr * (k.Wl(Kabina.I("REFL_P")) ? 1.5f : 0);
+        PokazMechanika(t, k);
     }
 
     // ------------------------------------------------------------------ celowanie
@@ -465,15 +473,18 @@ public partial class Kokpit : Node3D
         foreach (var e in elementy)
         {
             if (e.Kotwica == null || e.Promien <= 0) continue;
-            var p = ToLocal(e.Kotwica.GlobalPosition);
-            var d = p - poczatek;
-            float t = d.Dot(kierunek);
-            if (t < 0.05f || t > zasieg) continue;
-            float odl = (d - kierunek * t).Length();
-            float r = e.Promien + t * 0.004f;   // dalsze elementy trochę łatwiej trafić
-            if (odl > r) continue;
-            float q = t + odl * 8;   // bliżej osi promienia ważniejsze niż odległość
-            if (q < bq) { bq = q; bt = t; best = e.Idx; }
+            for (int k = -1; k < e.Kotwice.Count; k++)
+            {
+                var p = ToLocal((k < 0 ? e.Kotwica : e.Kotwice[k]).GlobalPosition);
+                var d = p - poczatek;
+                float t = d.Dot(kierunek);
+                if (t < 0.05f || t > zasieg) continue;
+                float odl = (d - kierunek * t).Length();
+                float r = e.Promien + t * 0.004f;   // dalsze elementy trochę łatwiej trafić
+                if (odl > r) continue;
+                float q = t + odl * 8;   // bliżej osi promienia ważniejsze niż odległość
+                if (q < bq) { bq = q; bt = t; best = e.Idx; }
+            }
         }
         return best;
     }

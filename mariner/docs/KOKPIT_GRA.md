@@ -30,8 +30,9 @@ czyste C#, testowane w `testy/`), `game/src/Gra/Kokpit.cs` (ruch dźwigni, wskaz
   wyłączników (światła, radar, nadajniki, ogrzewanie szyby i pitota). Bez prądu nie działa silnik klap, pompy
   pomocnicze, autopilot, przyrządy elektryczne; akumulator rozładowuje się w kilkadziesiąt minut.
 - **Podciśnienie** (pompy na obu silnikach) zasila sztuczne horyzonty, żyrokompas i autopilota. Spadek = przyrządy żyroskopowe dryfują.
-- **Paliwo**: pompa napędzana przez silnik + pomocnicza elektryczna na wyłącznikach `BEZP25_2/3`
-  (przypisanie tych dwóch wyłączników do pomp jest **założeniem gry** — AN 01-35ED-1 nie opisuje ich jednoznacznie).
+- **Paliwo**: pompa napędzana przez silnik + elektryczna pompa w skrzydle (booster). Booster włącza mechanik
+  przełącznikiem `FE_BOOST_L/P` (rys. 28-4); `BEZP25_2/3` u pilotów to tylko bezpieczniki obwodu (domyślnie wciśnięte),
+  ich przypisanie jest **założeniem gry**. Zbiorniki, zawory i pompy przetłaczające: [STANOWISKO_MECHANIKA.md](STANOWISKO_MECHANIKA.md).
   Bez ciśnienia silnik dławi się na większym gazie.
 - **Olej**: ciśnienie zależy od obrotów i ilości oleju; przy wycieku po ok. 7 min spada ciśnienie, rośnie temperatura,
   a ok. minuty pracy bez oleju zaciera silnik (nie da się go już uruchomić).
@@ -49,7 +50,7 @@ Pierwsza po 4–10 min lotu, kolejne co 7–15 min, najwyżej 3 naraz. Mechanik 
 | Awaria | Objaw | Co zrobić |
 |---|---|---|
 | Wyciek oleju L/P | spada ciśnienie oleju, rośnie temperatura | zdjąć moc, zchorągiewkować i wyłączyć silnik, zanim się zatrze |
-| Pompa paliwa L/P | spada ciśnienie paliwa, silnik się dławi | pompa pomocnicza (`BEZP25_2`/`BEZP25_3`) |
+| Pompa paliwa L/P | spada ciśnienie paliwa, silnik się dławi | mechanik: booster `FE_BOOST_L/P` na EMERGENCY (bezpiecznik `BEZP25_2/3` wciśnięty) |
 | Prądnica L/P | jedna prądnica nie ładuje | nic, jeśli druga działa; obie = oszczędzać prąd |
 | Pompa podciśnienia | podciśnienie poniżej ok. 3,2 inHg, horyzonty dryfują | latać na przyrządach elektrycznych/kompasie, AP nie ufać |
 | Regulator śmigła L/P | rozbiegane obroty | DEC RPM kilka sekund, potem STAŁY SKOK albo chorągiewka |
@@ -105,8 +106,8 @@ Tabela generowana: `cd game/testy && dotnet run -c Release -- kabina_md`.
 | `FLARY_OSL_2` | Osłona zrzutu flary 2 — *nieaktywny* | zamknięta / podniesiona | zamknięta |
 | `FLARY_2` | Zrzut flary 2 (pulpit 22) (pod osłoną `FLARY_OSL_2`) — *nieaktywny* | SAFE / ZRZUT | SAFE |
 | `BEZP25_1` | Wyłącznik automatyczny: silnik klap (pulpit 25) | WYSUNIĘTY / wył. / wciśnięty / wł. | wciśnięty / wł. |
-| `BEZP25_2` | Wyłącznik automatyczny: pompa paliwa pomocnicza L (pulpit 25) | WYSUNIĘTY / wył. / wciśnięty / wł. | WYSUNIĘTY / wył. |
-| `BEZP25_3` | Wyłącznik automatyczny: pompa paliwa pomocnicza P (pulpit 25) | WYSUNIĘTY / wył. / wciśnięty / wł. | WYSUNIĘTY / wył. |
+| `BEZP25_2` | Wyłącznik automatyczny: pompa paliwa w skrzydle L (pulpit 25) | WYSUNIĘTY / wył. / wciśnięty / wł. | wciśnięty / wł. |
+| `BEZP25_3` | Wyłącznik automatyczny: pompa paliwa w skrzydle P (pulpit 25) | WYSUNIĘTY / wył. / wciśnięty / wł. | wciśnięty / wł. |
 | `BEZP25_4` | Wyłącznik automatyczny: przyrządy elektryczne (zakrętomierze, temp., wys. radiowy, kompasy zdalne) (pulpit 25) | WYSUNIĘTY / wył. / wciśnięty / wł. | wciśnięty / wł. |
 | `CHOR_OSL_P` | Klapka osłony chorągiewkowania P | zamknięta / podniesiona | zamknięta |
 | `CHOR_P` | Chorągiewkowanie śmigła P (pulpit 21) (pod osłoną `CHOR_OSL_P`) | NORMAL / FEATHER | NORMAL |
