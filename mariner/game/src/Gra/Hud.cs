@@ -59,10 +59,10 @@ public partial class Hud : CanvasLayer
         var styl = new StyleBoxFlat
         {
             BgColor = new Color(0.91f, 0.86f, 0.72f, 0.96f), BorderColor = new Color(0.30f, 0.23f, 0.14f),
-            ShadowColor = new Color(0, 0, 0, 0.45f), ShadowSize = 5, ShadowOffset = new Vector2(2, 3),
-            ContentMarginLeft = 12, ContentMarginRight = 12, ContentMarginTop = 7, ContentMarginBottom = 8,
+            ShadowColor = new Color(0, 0, 0, 0.45f), ShadowSize = 3, ShadowOffset = new Vector2(1, 2),
+            ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 4, ContentMarginBottom = 5,
         };
-        styl.SetBorderWidthAll(2); styl.SetCornerRadiusAll(2);
+        styl.SetBorderWidthAll(1); styl.SetCornerRadiusAll(2);
         dymek = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
         dymek.AddThemeStyleboxOverride("panel", styl);
         var kol = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
@@ -77,11 +77,11 @@ public partial class Hud : CanvasLayer
             kol.AddChild(l);
             return l;
         }
-        dymekNazwa = D(16, new Color(0.13f, 0.10f, 0.06f));
-        dymekGdzie = D(12, new Color(0.38f, 0.32f, 0.22f));
+        dymekNazwa = D(12, new Color(0.13f, 0.10f, 0.06f));
+        dymekGdzie = D(10, new Color(0.38f, 0.32f, 0.22f));
         kol.AddChild(new ColorRect { Color = new Color(0.30f, 0.23f, 0.14f, 0.6f), CustomMinimumSize = new Vector2(0, 1), MouseFilter = Control.MouseFilterEnum.Ignore });
-        dymekStan = D(16, new Color(0.58f, 0.10f, 0.06f));
-        dymekJak = D(12, new Color(0.38f, 0.32f, 0.22f));
+        dymekStan = D(12, new Color(0.58f, 0.10f, 0.06f));
+        dymekJak = D(10, new Color(0.38f, 0.32f, 0.22f));
         AddChild(dymek);
         meldunkiL = L(new Vector2(-500, -260), 19, HorizontalAlignment.Center);
         meldunkiL.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
@@ -142,9 +142,9 @@ public partial class Hud : CanvasLayer
             var d = Kabina.Def[el];
             string jak = d.Rodzaj switch
             {
-                RodzajEl.Ciagly => "przeciągnij z LPM · kółko w trakcie = dokładnie",
+                RodzajEl.Ciagly => "przeciągnij LPM",
                 RodzajEl.Chwilowy => "trzymaj LPM",
-                _ => d.N == 2 ? "LPM przełącz" : "LPM dalej · PPM wstecz",
+                _ => d.N == 2 ? "LPM przełącz" : "LPM / PPM",
             };
             if (d.Oslona != "" && k.W[Kabina.I(d.Oslona)] < 0.5f) jak = "najpierw podnieś osłonę";
             int naw = d.Nazwa.LastIndexOf(" (", StringComparison.Ordinal);
@@ -159,7 +159,7 @@ public partial class Hud : CanvasLayer
             dymek.ResetSize();
             var r = dymek.GetCombinedMinimumSize();
             var ekr = dymek.GetViewportRect().Size;
-            var p = poz - new Vector2(r.X / 2, r.Y + (kursor ? 22 : 16));
+            var p = poz - new Vector2(r.X / 2, r.Y + (kursor ? 16 : 12));
             dymek.Position = new Vector2(Mathf.Clamp(p.X, 6, ekr.X - r.X - 6), Mathf.Clamp(p.Y, 6, ekr.Y - r.Y - 6));
         }
         else dymek.Visible = false;
