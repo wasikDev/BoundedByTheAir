@@ -166,6 +166,7 @@ public static partial class Kabina
 
         // stanowisko mechanika pokładowego (KabinaMechanik.cs) — po pętli wyżej, bo ma własne oznaczenia „nieaktywny”
         DodajMechanika();
+        DodajRadio();
     }
 
     /// <summary>Tekst stanu do podpowiedzi.</summary>

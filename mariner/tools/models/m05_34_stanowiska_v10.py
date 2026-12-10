@@ -18,6 +18,9 @@ bpy.ops.wm.open_mainfile(filepath=WE)
 V10 = {
     # mechanik: SEAT_mechanik (0,52; 6,52; 2,70), twarzą do tyłu; szafka i tablice przy grodzi st. 6,71–7,09
     "engineer": ((0.52, 6.52, 2.70, 180), [[0.00, 1.06, 6.71, 7.09, 2.25, 3.75]]),
+    # radio: fotel PIV_RADIO_CHAIR (0,43; 4,95) twarzą w prawo, ale radionamiernik DZ wisi na wys. oczu od x 0,36,
+    # więc siedzisko odsunięte do x 0,10 (gra przesuwa też fotel o −0,32 m na prowadnicy PIV_RADIO_CHAIR_SLIDE)
+    "radio": ((0.10, 4.95, 2.70, 90), [[0.58, 1.19, 4.40, 6.05, 2.25, 3.76]]),
 }
 
 nav = bpy.data.objects["NAV_WNETRZE"]
