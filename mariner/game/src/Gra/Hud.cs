@@ -11,6 +11,7 @@ public partial class Hud : CanvasLayer
     Label tel = null!, kom = null!, pomoc = null!, podpowiedz = null!, siecInfo = null!, celownikOpis = null!, meldunkiL = null!;
     Control celownik = null!;
     PanelContainer dymek = null!;          // podpowiedź nad kursorem: tabliczka jak papierowa etykieta z epoki
+    ColorRect kreska = null!;
     Label dymekNazwa = null!, dymekStan = null!, dymekGdzie = null!, dymekJak = null!;
     PanelContainer menu = null!;
     LineEdit nazwa = null!, adres = null!;
@@ -79,7 +80,8 @@ public partial class Hud : CanvasLayer
         }
         dymekNazwa = D(12, new Color(0.13f, 0.10f, 0.06f));
         dymekGdzie = D(10, new Color(0.38f, 0.32f, 0.22f));
-        kol.AddChild(new ColorRect { Color = new Color(0.30f, 0.23f, 0.14f, 0.6f), CustomMinimumSize = new Vector2(0, 1), MouseFilter = Control.MouseFilterEnum.Ignore });
+        kreska = new ColorRect { Color = new Color(0.30f, 0.23f, 0.14f, 0.6f), CustomMinimumSize = new Vector2(0, 1), MouseFilter = Control.MouseFilterEnum.Ignore };
+        kol.AddChild(kreska);
         dymekStan = D(12, new Color(0.58f, 0.10f, 0.06f));
         dymekJak = D(10, new Color(0.38f, 0.32f, 0.22f));
         AddChild(dymek);
@@ -155,6 +157,8 @@ public partial class Hud : CanvasLayer
             dymekGdzie.Visible = gdzie != "";
             dymekStan.Text = "▸ " + Kabina.Tekst(el, k.W[el]);
             dymekJak.Text = jak;
+            // tylko nazwa (prośba użytkownika 2026-12-10); stan widać na samym przełączniku
+            dymekGdzie.Visible = dymekStan.Visible = dymekJak.Visible = kreska.Visible = false;
             dymek.Visible = true;
             dymek.ResetSize();
             var r = dymek.GetCombinedMinimumSize();
