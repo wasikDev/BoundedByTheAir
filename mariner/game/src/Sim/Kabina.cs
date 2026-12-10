@@ -23,6 +23,7 @@ public class DefEl
     public float Min, Max = 1, Domyslna;
     public string Jednostka = "";      // dla ciągłych: format podpowiedzi
     public Func<float, string>? Opis;  // dla ciągłych: tekst wartości
+    public bool Nieaktywny;            // tylko się przełącza (i pobiera prąd), bez działania w świecie — na razie
     public string Oslona = "";         // id osłony, która musi być podniesiona (feather, zrzut torped, flary)
     public int N => Stany.Length;
 }
@@ -153,6 +154,12 @@ public static class Kabina
         Def[I("CHOR_L")].Oslona = "CHOR_OSL_L"; Def[I("CHOR_P")].Oslona = "CHOR_OSL_P";
         for (int i = 1; i <= 2; i++) { Def[I($"FLARY_{i}")].Oslona = $"FLARY_OSL_{i}"; Def[I($"TORP_{i}")].Oslona = $"TORP_OSL_{i}"; }
         for (int i = 1; i <= 3; i++) Def[I($"IFF_{i}")].Oslona = $"IFF_OSL_{i}";
+
+        // bez działania w świecie (decyzja użytkownika 2026-12-10: na razie zostawić, oznaczyć na tabliczce)
+        string[] nieaktywne = { "ATA_", "FILTR", "RADIO_ZAS", "ROZP_", "KLUCZ_", "WYCIER_", "SWIATLA_", "ARA", "IFF", "TORP", "FLARY",
+            "DRZWI_BOMB", "ZRZUT_AWAR", "KAMERA", "ICS", "PRZELICZNIK", "CELOWNIK", "PDI", "GNIAZDO", "TARCIE", "STACJA_",
+            "BEZP12_1", "BEZP12_2", "BEZP12_3", "BEZP12_4", "BEZP12_5", "BEZP12_7" };
+        foreach (var d in Def) d.Nieaktywny = Array.Exists(nieaktywne, n => d.Id.StartsWith(n, StringComparison.Ordinal));
     }
 
     /// <summary>Tekst stanu do podpowiedzi.</summary>

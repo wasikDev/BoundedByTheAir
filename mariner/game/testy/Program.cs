@@ -32,7 +32,7 @@ static class Program
                 {
                     string st = d.Rodzaj == Mariner.Sim.RodzajEl.Ciagly ? $"{d.Opis!(d.Min)} … {d.Opis!(d.Max)}" : string.Join(" / ", d.Stany);
                     string dom = d.Rodzaj == Mariner.Sim.RodzajEl.Ciagly ? d.Opis!(d.Domyslna) : d.Stany.Length > 0 ? d.Stany[(int)d.Domyslna] : "";
-                    Console.WriteLine($"| `{d.Id}` | {d.Nazwa}{(d.Oslona != "" ? $" (pod osłoną `{d.Oslona}`)" : "")} | {st} | {dom} |");
+                    Console.WriteLine($"| `{d.Id}` | {d.Nazwa}{(d.Oslona != "" ? $" (pod osłoną `{d.Oslona}`)" : "")}{(d.Nieaktywny ? " — *nieaktywny*" : "")} | {st} | {dom} |");
                 }
             },
         };
