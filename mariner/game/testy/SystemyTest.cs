@@ -118,6 +118,88 @@ static class SystemyTest
         // 9. stan kabiny przez sieć: pakowanie
         var b = y.K.Pakuj(); var k2 = new StanKabiny(); k2.Rozpakuj(b);
         S("stan kabiny po pakowaniu (przepustnica L)", k2.W[I("PRZEP_L")], 0.84, 0.86);
-        S("elementów kabiny", Kabina.Ile, 100, 200);
+        S("elementów kabiny", Kabina.Ile, 150, 300);
+        Mechanik(geo);
+    }
+
+    // ---------------- stanowisko mechanika (SystemyMechanik.cs, KabinaMechanik.cs) ----------------
+    static void Mechanik(Geometria geo)
+    {
+        int I(string id) => Kabina.I(id);
+        // 10. IDLE CUT-OFF gasi silnik w locie
+        var (s, y) = Nowy(geo, true);
+        y.MechanikAI = false; y.K.Ustaw(I("FE_MIES_L"), 2); Krok(s, y, 6);
+        S("IDLE CUT-OFF gasi lewy", y.Dziala[0] ? 1 : 0, 0, 0);
+        // 11. ręczny rozruch przez gracza-mechanika: pompka w IDLE CUT-OFF, rozrusznik, po zaskoczeniu AUTO RICH
+        (s, y) = Nowy(geo, false);
+        y.ZimnyStart(s); y.MechanikAI = false;
+        y.K.Ustaw(I("ZAP_L"), 3); y.K.Ustaw(I("FE_BOOST_L"), 1);
+        Krok(s, y, 1, false);
+        y.K.Ustaw(I("FE_ROZR_L"), 1); Krok(s, y, 4, false); y.K.Ustaw(I("FE_ROZR_L"), 0); Krok(s, y, 2, false);
+        S("bez pompki i w IDLE CUT-OFF nie zaskakuje", y.Dziala[0] ? 1 : 0, 0, 0);
+        y.K.Ustaw(I("FE_POMPKA_L"), 1); Krok(s, y, 2, false); y.K.Ustaw(I("FE_POMPKA_L"), 0);
+        y.K.Ustaw(I("FE_ROZR_L"), 1);
+        for (int k = 0; k < 120 * 8 && !y.Dziala[0]; k++) Krok(s, y, 1.0 / 120, false);
+        y.K.Ustaw(I("FE_ROZR_L"), 0);
+        Console.WriteLine($"    (obr {s.Silniki[0].ObrotySilnika:F0}, pompka {y.Pompka[0]:F2}, ciśn. {y.CisnPaliwa[0]:F1}, U {y.Napiecie:F1})");
+        S("po pompce i rozruszniku zaskoczył", y.Dziala[0] ? 1 : 0, 1, 1);
+        y.K.Ustaw(I("FE_MIES_L"), 0); Krok(s, y, 15, false);
+        S("na AUTO RICH pracuje dalej", y.Dziala[0] ? 1 : 0, 1, 1);
+        S("obroty jałowe", s.Silniki[0].ObrotySilnika, 450, 1100);
+        // 12. zawór silnika OFF: silnik gaśnie, gdy skończy się paliwo w gaźniku
+        (s, y) = Nowy(geo, true);
+        y.MechanikAI = false; y.K.Ustaw(I("FE_PAL_SIL_P"), 0); Krok(s, y, 15);
+        S("zawór paliwa OFF: prawy bez mocy", s.Silniki[1].MocW / Jedn.Hp, -1e9, 50, "KM");
+        // 13. przetłaczanie: skrzydło poniżej 190 gal uzupełnia się z kadłuba (AUTOMATIC)
+        (s, y) = Nowy(geo, true);
+        y.ZbiornikGal[0] = 150; s.MasaPaliwaKg = y.SumaPaliwaKg; double kadl0 = y.ZbiornikGal[2];
+        Krok(s, y, 240);
+        S("skrzydło L po 4 min dolewania (20 gal/min)", y.ZbiornikGal[0], 205, 252, "gal");
+        S("ubyło z kadłuba przedniego", kadl0 - y.ZbiornikGal[2], 60, 110, "gal");
+        S("masa paliwa = suma zbiorników", Math.Abs(s.MasaPaliwaKg - y.SumaPaliwaKg), 0, 1, "kg");
+        // 14. pompa na pustym zbiorniku: lampka, po 5 min awaria
+        (s, y) = Nowy(geo, true);
+        y.MechanikAI = false; y.ZbiornikGal[2] = 0; y.ZbiornikGal[0] = 150; s.MasaPaliwaKg = y.SumaPaliwaKg;
+        Krok(s, y, 10);
+        S("lampka pompy na sucho", y.PompaNaSucho[0] ? 1 : 0, 1, 1);
+        Krok(s, y, 300);
+        S("pompa spalona po 5 min na sucho", y.Awarie.Contains(Awaria.PompaPrzetlL) ? 1 : 0, 1, 1);
+        // 15. osłony zamknięte we wznoszeniu na pełnej mocy: głowice za gorące; mechanik komputerowy je chłodzi
+        (s, y) = Nowy(geo, true);
+        y.MechanikAI = false; y.K.Ustaw(I("FE_OSLONY_L"), 0); y.K.Ustaw(I("PRZEP_L"), 1); y.K.Ustaw(I("PRZEP_P"), 1);
+        Krok(s, y, 150);
+        S("głowice L przy zamkniętych osłonach", y.TempGlowic[0], 240, 330, "°C");
+        S("osłony L zamknięte", y.Oslony[0], 0, 0.01);
+        y.MechanikAI = true; Krok(s, y, 150);
+        S("głowice L po otwarciu osłon przez mechanika", y.TempGlowic[0], 150, 235, "°C");
+        S("olej L (klapy chłodnicy AUTO)", y.TempOleju[0], 55, 92, "°C");
+        // 16. akumulator odłączony, prądnice wyłączone: szyna martwa
+        (s, y) = Nowy(geo, true);
+        foreach (var id in new[] { "FE_AKU", "FE_GEN_L", "FE_GEN_P" }) y.K.Ustaw(I(id), 0);
+        Krok(s, y, 3);
+        S("szyna bez źródeł", y.Napiecie, 0, 2, "V");
+        y.K.Ustaw(I("FE_GEN_L"), 1); Krok(s, y, 3);
+        S("prądnica L do szyny", y.Napiecie, 27, 29, "V");
+        // 17. agregat: zapłon, paliwo, linka — prądnica agregatu zasila szynę na wodzie przy stojących silnikach
+        (s, y) = Nowy(geo, false);
+        y.ZimnyStart(s);
+        y.K.Ustaw(I("FE_APU_ZAP"), 1); y.K.Ustaw(I("FE_PAL_APU"), 1); y.K.Ustaw(I("FE_GEN_POM"), 1);
+        for (int k = 0; k < 10 && !y.ApuPracuje; k++) { y.K.Ustaw(I("FE_APU_LINKA"), 1); Krok(s, y, 0.5, false); y.K.Ustaw(I("FE_APU_LINKA"), 0); Krok(s, y, 0.5, false); }
+        Krok(s, y, 15, false);
+        S("agregat pracuje", y.ApuPracuje ? 1 : 0, 1, 1);
+        S("prąd z agregatu", y.PradGen[2], 5, 150, "A");
+        S("szyna na agregacie", y.Napiecie, 25, 29, "V");
+        // 18. oblodzenie gaźnika na 11 000 ft (ISA+13: ok. 6°C) (DIRECT), ciepłe powietrze je usuwa
+        (s, y) = Nowy(geo, true);
+        s.UstawWPowietrzu(new W3(0, 11000 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); y.PoUstawieniu(s, true);
+        y.MechanikAI = false; y.K.Ustaw(I("PRZEP_L"), 0.6f);
+        Krok(s, y, 120);
+        S("lód w gaźniku L po 2 min", s.Silniki[0].Oblodzenie, 0.2, 1);
+        y.K.Ustaw(I("FE_POW_L"), 1); Krok(s, y, 40);
+        S("ALTERNATE usuwa lód", s.Silniki[0].Oblodzenie, 0, 0.05);
+        // 19. bieg wysoki nisko: przeładowanie przy pełnej przepustnicy
+        (s, y) = Nowy(geo, true);
+        y.MechanikAI = false; y.K.Ustaw(I("FE_SPR_L"), 1); y.K.Ustaw(I("PRZEP_L"), 1); Krok(s, y, 5);
+        S("ładowanie na biegu wysokim na 3000 ft (limit 52,5)", s.Silniki[0].Mp, 53, 70, "inHg");
     }
 }
