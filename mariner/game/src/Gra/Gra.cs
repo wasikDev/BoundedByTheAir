@@ -33,6 +33,10 @@ public partial class Gra : Node3D
     readonly List<(string Tekst, double Czas)> meldunki = new();
     bool zimny, hudTel = true;
     float fovZrzutu;
+    float zoomFov = 58f, fovAkt = 58f;   // przybliżenie z oczu (kółko myszy), środkowy przycisk = bez przybliżenia
+    bool kursor;                          // w fotelu: widoczny kursor do klikania, z Altem swobodne rozglądanie
+    Vector2 pozKursora;
+    Vector2? myszTest;                    // zrzuty: --mysz=x,y udaje kursor w tym miejscu
     bool bezWolantu;
     readonly Dictionary<int, double> zmienioneLokalnie = new();
     readonly Dictionary<int, float> doWyslania = new();
@@ -177,6 +181,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--zniszcz=")) zniszcz = a[10..];   // pokaz destrukcji: skrzydlo, plywak, pogiecie (do zrzutów)
             else if (a == "--start=powietrze") { sim.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.PoUstawieniu(sim, true); }
             else if (a == "--zimny") zimny = true;
+            else if (a.StartsWith("--mysz=")) { var p = a[7..].Split(','); myszTest = new Vector2(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture)); }
             else if (a.StartsWith("--wyslij=")) wyslijTest = a[9..];   // próba sieci (klient): --wyslij=ID:wartość,...
             else if (a.StartsWith("--fov=")) fovZrzutu = float.Parse(a[6..], System.Globalization.CultureInfo.InvariantCulture);   // zimny start: silniki stoją
             else if (a.StartsWith("--kabina="))   // zrzuty: --kabina=ID:wartość,ID:wartość
@@ -364,6 +369,18 @@ public partial class Gra : Node3D
             Input.MouseMode = m || !gra ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
         }
         if (Input.IsActionJustPressed("pomoc")) hud.PrzelaczPomoc();
+        if (gra && !hud.MenuWidoczne)
+        {   // w fotelu (poza wieżyczkami i burtami) kursor do klikania; Alt trzymany = rozglądanie myszą
+            int mf = MojFotel();
+            bool stanowiskoBroni = mf >= 0 && (KluczeFoteli[mf].StartsWith("turret") || KluczeFoteli[mf].StartsWith("waist"));
+            bool chce = mf >= 0 && !stanowiskoBroni && !Zewnatrz && !Input.IsKeyPressed(Key.Alt) && (zrzut == "" || myszTest != null);
+            if (chce != kursor || Input.MouseMode != (chce ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured))
+            {
+                Input.MouseMode = chce ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
+                if (chce && !kursor) Input.WarpMouse(GetViewport().GetVisibleRect().Size / 2);
+                kursor = chce;
+            }
+        }
         if (gra)
         {
             czasGry += delta;
@@ -471,7 +488,8 @@ public partial class Gra : Node3D
         poprzNaWodzie = naWodzie;
         // pole widzenia (pionowe): z oczu 58° ≈ 80° w poziomie przy 16:9 — przy 70° (≈ 102°) wnętrze wyglądało na małe,
         // a gracz na za dużego; z zewnątrz szerzej
-        kamera.Fov = fovZrzutu > 0 ? fovZrzutu : Zewnatrz ? 70f : 58f;
+        fovAkt = Mathf.Lerp(fovAkt, zoomFov, 1 - Mathf.Exp(-12f * (float)delta));
+        kamera.Fov = fovZrzutu > 0 ? fovZrzutu : Zewnatrz ? 70f : fovAkt;
         kamera.GlobalTransform = new Transform3D(kamBaza, SamolotWizual.Wek(kamSw - poczatek));
 
         AktualizujAwatary();
@@ -485,11 +503,19 @@ public partial class Gra : Node3D
         celEl = -1;
         if (!Zewnatrz && !hud.MenuWidoczne)
         {
-            var dir = new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch) * Vector3.Forward;
+            var lokB = new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch);
+            var dir = lokB * Vector3.Forward;
+            pozKursora = GetViewport().GetVisibleRect().Size / 2;
+            if (kursor && !kameraZewn && !widok3)
+            {   // promień spod kursora: z kamery (świat) do układu modelu przez obrót głowy
+                pozKursora = myszTest ?? GetViewport().GetMousePosition();
+                var wr = kamera.ProjectRayNormal(pozKursora);
+                dir = (lokB * (kamera.GlobalTransform.Basis.Inverse() * wr)).Normalized();
+            }
             celEl = przeciagany >= 0 ? przeciagany : kokpit.Celuj(oczyModel, dir);
         }
         while (meldunki.Count > 0 && czasGry - meldunki[0].Czas > 14) meldunki.RemoveAt(0);
-        hud.PokazKabine(celEl, sys.K, Zewnatrz, meldunki);
+        hud.PokazKabine(celEl, sys.K, Zewnatrz, meldunki, pozKursora, kursor);
         hud.Pokaz(hudTel ? tel : null, siec, MojFotel(), ja, Zewnatrz, kom, BliskiFotel());
     }
 
@@ -613,11 +639,18 @@ public partial class Gra : Node3D
                     if (d.Rodzaj == RodzajEl.Przelacznik) KlikKabiny(celEl, 1, true);
                     else { przeciagany = celEl; przeciaganyV = sys.K.W[celEl]; if (d.Rodzaj == RodzajEl.Chwilowy) UstawElement(celEl, 1); }
                 }
-                else if (kb.ButtonIndex == MouseButton.Right) KlikKabiny(celEl, -1, d.N == 2);
-                else if (kb.ButtonIndex == MouseButton.WheelUp) KlikKabiny(celEl, 1, false);
-                else if (kb.ButtonIndex == MouseButton.WheelDown) KlikKabiny(celEl, -1, false);
+                else if (kb.ButtonIndex == MouseButton.Right) { KlikKabiny(celEl, -1, d.N == 2); return; }
+                if (kb.ButtonIndex == MouseButton.Left) return;
+            }
+            // kółko: przybliżenie (w trakcie przeciągania pokrętła — dokładne ustawianie), środkowy = bez przybliżenia
+            if (kb.Pressed && kb.ButtonIndex is MouseButton.WheelUp or MouseButton.WheelDown)
+            {
+                int kr = kb.ButtonIndex == MouseButton.WheelUp ? 1 : -1;
+                if (przeciagany >= 0) { KlikKabiny(przeciagany, kr, false); przeciaganyV = sys.K.W[przeciagany]; }
+                else zoomFov = Mathf.Clamp(zoomFov * (kr > 0 ? 0.85f : 1 / 0.85f), 15f, 70f);
                 return;
             }
+            if (kb.Pressed && kb.ButtonIndex == MouseButton.Middle) { zoomFov = 58f; return; }
         }
         if (e is InputEventMouseMotion md && przeciagany >= 0)
         {   // przeciąganie dźwigni / pokrętła: ruch myszy w górę = więcej (przepustnice do przodu)
@@ -645,8 +678,9 @@ public partial class Gra : Node3D
             }
             else
             {
-                ja.Yaw -= mm.Relative.X * 0.003f;
-                ja.Pitch = Mathf.Clamp(ja.Pitch - mm.Relative.Y * 0.003f, -1.4f, 1.4f);
+                float czul = 0.003f * fovAkt / 58f;   // przy przybliżeniu wolniej
+                ja.Yaw -= mm.Relative.X * czul;
+                ja.Pitch = Mathf.Clamp(ja.Pitch - mm.Relative.Y * czul, -1.4f, 1.4f);
                 if (MojFotel() is int f && f >= 0 && KluczeFoteli[f] != "turret_dorsal")   // grzbietowa: pełne 360°
                     ja.Yaw = KierFoteli[f] + Mathf.Clamp(Mathf.Wrap(ja.Yaw - KierFoteli[f], -Mathf.Pi, Mathf.Pi), -2.6f, 2.6f);
             }
