@@ -15,6 +15,7 @@ public partial class Kokpit
     public static readonly string[] SciezkiStanowisk =
     {
         "res://assets/stanowiska/STATION_FE.glb", "res://assets/stanowiska/KONSTRUKCJA_MECHANIK.glb", "res://assets/stanowiska/STATION_APU.glb",
+        "res://assets/stanowiska/STATION_RADIO.glb", "res://assets/stanowiska/KONSTRUKCJA_PRZEDZIAL.glb",
     };
 
     List<Node3D> WczytajStanowiska()

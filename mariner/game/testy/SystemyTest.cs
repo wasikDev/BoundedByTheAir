@@ -120,9 +120,60 @@ static class SystemyTest
         S("stan kabiny po pakowaniu (przepustnica L)", k2.W[I("PRZEP_L")], 0.84, 0.86);
         S("elementów kabiny", Kabina.Ile, 150, 300);
         Mechanik(geo);
+        Radio(geo);
     }
 
     // ---------------- stanowisko mechanika (SystemyMechanik.cs, KabinaMechanik.cs) ----------------
+    static void Radio(Geometria geo)
+    {
+        int I(string id) => Kabina.I(id);
+        // 20. odbiór radiolatarni bazy (355 kHz) na odbiorniku długofalowym, 50 km od bazy
+        var (s, y) = Nowy(geo, true);
+        s.Poz = new W3(50000, s.Poz.Y, 0);
+        y.K.Ustaw(I("RAX_LOW_WL"), 1); y.K.Ustaw(I("RAX_LOW_ZAKRES"), 0);
+        y.K.Ustaw(I("RAX_LOW_STROJ"), (float)((355 - 190) / 170.0));
+        y.K.Ustaw(I("FE_RADIO"), 0); Krok(s, y, 1);
+        S("bez zasilania radia cisza", y.RadioSygnal, 0, 0);
+        y.K.Ustaw(I("FE_RADIO"), 1); Krok(s, y, 1);
+        S("radiolatarnia słychać (sygnał)", y.RadioSygnal, 0.3, 1);
+        S("radiolatarnia = stacja 0", y.RadioStacja, 0, 0);
+        y.K.Ustaw(I("RAX_LOW_STROJ"), (float)((340 - 190) / 170.0)); Krok(s, y, 0.5);
+        S("odstrojony o 15 kHz: słabo", y.RadioSygnal, 0, 0.05);
+        // 21. radionamiernik: rama w kierunku stacji = cisza, prostopadle = głośno
+        y.K.Ustaw(I("RAX_LOW_WL"), 0);
+        y.K.Ustaw(I("DZ_ZAS"), 1); y.K.Ustaw(I("DZ_TRYB"), 1); y.K.Ustaw(I("DZ_ZAKRES"), 0);
+        y.K.Ustaw(I("DZ_STROJ"), (float)((355 - 200) / 200.0));
+        Krok(s, y, 0.2);
+        double nam = Systemy.NamiarWzgledny(s, Mariner.Sim.Radio.Stacje[0]);
+        y.K.Ustaw(I("DZ_RAMA"), (float)((nam + 360) % 360)); Krok(s, y, 0.05);
+        double cisza = y.RadioSygnal;
+        y.K.Ustaw(I("DZ_RAMA"), (float)((nam + 450) % 360)); Krok(s, y, 0.05);
+        double glosno = y.RadioSygnal;
+        Console.WriteLine($"    (namiar względny {nam:F0}°, minimum {cisza:F3}, maksimum {glosno:F3})");
+        S("rama na stację: minimum", cisza / Math.Max(glosno, 1e-6), 0, 0.1);
+        // 22. GO-9: rozgrzewanie, strojenie, prąd anteny
+        (s, y) = Nowy(geo, true);
+        y.K.Ustaw(I("GO9_ZAS"), 1); y.K.Ustaw(I("GO9_WN"), 1); y.K.Ustaw(I("GO9_KANAL"), 1);
+        y.K.Ustaw(I("RADIO_KLUCZ"), 1); Krok(s, y, 5);
+        S("zimne lampy: bez prądu anteny", y.Go9PradAnteny, 0, 0.01);
+        y.K.Ustaw(I("RADIO_KLUCZ"), 0); Krok(s, y, 30);
+        double u0 = y.Napiecie, a0 = y.PradGen[0];
+        y.K.Ustaw(I("GO9_PA"), 0.27f); y.K.Ustaw(I("GO9_ANT"), 0.34f);
+        y.K.Ustaw(I("RADIO_KLUCZ"), 1); Krok(s, y, 2);
+        S("dostrojony: prąd anteny", y.Go9PradAnteny, 0.6, 0.8);
+        S("kluczowanie bierze prąd", y.PradGen[0] - a0, 10, 30, "A");
+        y.K.Ustaw(I("GO9_ANT"), 0.6f); Krok(s, y, 1);
+        S("odstrojona antena: mały prąd", y.Go9PradAnteny, 0, 0.1);
+        // 23. depesza do bazy: kanał 2, kilka sekund klucza, baza odpowiada
+        y.K.Ustaw(I("GO9_ANT"), 0.34f); Krok(s, y, 3);
+        y.K.Ustaw(I("RADIO_KLUCZ"), 0); Krok(s, y, 16);
+        S("baza potwierdza odbiór", y.BazaOdpowiada || y.RadioKomunikat == 4 ? 1 : 0, 1, 1);
+        // 24. antena wleczona zerwana na wodzie
+        (s, y) = Nowy(geo, false);
+        y.K.Ustaw(I("RADIO_ANTENA_WL"), 1); Krok(s, y, 10, false);
+        S("antena wleczona na wodzie: zerwana", y.AntenaUrwana ? 1 : 0, 1, 1);
+    }
+
     static void Mechanik(Geometria geo)
     {
         int I(string id) => Kabina.I(id);

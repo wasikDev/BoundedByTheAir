@@ -176,6 +176,7 @@ public partial class Systemy
             int b = K.Poz(i_($"FE_BOOST_{G}")); if (b > 0 && K.Poz(i_($"FE_PAL_SIL_{G}")) == 1) pobor += b == 1 ? 6 : 12;
         }
         if (K.Wl(i_("FE_INWERTER"))) pobor += 20;
+        pobor += PoborRadia();
         pobor += 4 * (K.Wart(i_("FE_PODSW_1")) + K.Wart(i_("FE_PODSW_2")));
         bool silnikKlap = K.Wl(i_("BEZP25_1")) && K.Poz(i_("KLAPY")) != 1 && Math.Abs(s.Ster.Klapy - s.KlapyKat) > 0.002;
         if (silnikKlap) pobor += 60;
@@ -222,6 +223,7 @@ public partial class Systemy
         Atmosfera.Stan(s.Poz.Y, out _, out _, out double tPowK);
         PaliwoMechanika(dt, s, prad);
         Agregat(dt, tPowK - 273.15);
+        RadioKrok(dt, s, prad);
 
         // ---------- dźwignie i zapłon ----------
         var st = s.Ster;
