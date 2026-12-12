@@ -1,0 +1,58 @@
+# Ściągawki pre-alfy (5 graczy)
+
+Jedna kartka na stanowisko. Pełne opisy: `STANOWISKO_*.md`, `KOKPIT_GRA.md`, `MISJA_PATROLOWA.md`, `NARZEDZIA_NAWIGATORA.md`.
+Klawisze wspólne: **F** usiądź/wstań, **F1** pomoc, **Alt** rozglądanie w fotelu, kółko = zoom, **F12 = zgłoszenie błędu**
+(opisz, Enter; zapis z zrzutem ekranu w katalogu `zgloszenia` obok exe — po teście prześlijcie ten katalog).
+
+## Połączenie (Hamachi) i głos
+
+1. Wszyscy w jednej sieci Hamachi. Host: menu **Hostuj grę**. Reszta: **Dołącz**, adres IPv4 hosta z Hamachi (25.x.x.x).
+2. Przy pierwszym uruchomieniu Windows pyta o zaporę: **zezwolić** (sieci prywatne i publiczne).
+3. Głos przez Discord (jeden kanał). Mówcie, kto mówi: „Pilot do nawigatora…”.
+4. Host liczy fizykę. Jeśli host wyjdzie, gra kończy się u wszystkich.
+
+## Misja (wszyscy)
+
+Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) → radar łapie **okręt** → radio **melduje bazie**
+→ powrót na radiolatarnię → **wodowanie ≤ 5 km od bazy**, < 10 kt → podsumowanie. **F2** po końcu = nowy lot i sektor.
+
+## Pilot i drugi pilot
+
+- W/S/A/D/Q/E stery, Shift/Ctrl gaz (1/2/3 = lewy/prawy/oba), Y/H obroty, ]/[ klapy, T/G trymer.
+- Start: klapy 20°, trymer lekko na nos w górę, 52,5 inHg i 2800 obr/min, oderwanie ok. 70–80 kt.
+- Przelot: ok. 30 inHg / 2300 obr/min, 140 kt. **Klapy ≤ 108 kt, Vne 210 kt.** Obroty > 3100 niszczą silnik.
+- Kurs dostajecie od nawigatora (kurs rzeczywisty = kompas przy deklinacji ustawionej na 8° E).
+- Wodowanie: pod wiatr (wiatr 070°), klapy, ok. 80 kt, łagodnie.
+- Awaria silnika: chorągiewka (K), zapłon OFF (I), meldunek mechanika mówi, co się stało.
+
+## Mechanik
+
+- Silniki pracują po starcie. Pilnuj: ciśnienie oleju, temp. głowic (< 260 °C), ciśnienie paliwa (~17 psi), napięcie 28 V.
+- Paliwo: skrzydła 252 + 252 gal, kadłub 273 / 553 / 1372 gal. WING TANK AUTOMATIC dolewa skrzydła z kadłuba.
+  **Czerwona lampka FUEL TRANSFER** = pompa na pustym zbiorniku → zmień zbiornik kadłubowy (zawór 26-2) w 5 min.
+- Meldunki mówią objaw. Typowe:
+  - spada ciśnienie paliwa → booster EMERGENCY,
+  - **cieknie zbiornik kadłubowy X** → zasilaj silniki z niego (zawór silnika HULL TANK + 26-2 na X),
+  - **przetwornica główna** → INVERTER (28-20) na **SPARE**,
+  - prądnica nie ładuje → zbędne odbiorniki OFF, agregat,
+  - silnik zgasł → zapłon, zawór paliwa, mieszanka (nie IDLE CUT-OFF), pompka + rozrusznik (U = rozruch wybranego).
+- Radio i radar potrzebują Twoich wyłączników: zasilanie radia (28-16), szyna 11 nadajniki, szyna 10 radar.
+
+## Radiooperator
+
+- Słuchaj na odbiorniku HIGH (zakres 1) **4235 kHz** baza, LOW **355 kHz** radiolatarnia „BZ” (namiar ramą DZ: LOOP, minimum).
+- Depesza: GO-9 zasilanie ON, ~30 s grzania, **kanał 2**, antena, wysokie napięcie ON, z kluczem wciśniętym: stopień mocy
+  na spadek prądu anody, antena na największy prąd anteny. Potem **≥ 3 s klucza**. Baza odpowiada „R R R” po ok. 8 s.
+- Antena wleczona daje zasięg ~3000 km, ale **zwiń ją przed wodowaniem** (zrywa się na wodzie i nisko).
+- Zamelduj po kontakcie radaru — to zalicza etap misji.
+
+## Nawigator i radarzysta
+
+- **M** przy stole: arkusz. LPM trasa (kurs i Mm), PPM linijka, **Shift+LPM fix**, Spacja = pozycja zliczona, B = baza.
+- Zliczenie drogi nie zna wiatru — sprawdzaj dryfometr (znos, prędkość nad wodą) i rób fix z radaru.
+- Fix z radaru: tryb **BEACON**, strojenie ~62 %: radarzysta podaje odległość i namiar bazy od dziobu. Namiar rzeczywisty
+  na bazę = kurs + namiar od dziobu. Wasza pozycja leży od bazy w kierunku **odwrotnym** (±180°) w tej odległości:
+  odmierz linijką (PPM) od bazy i postaw fix (Shift+LPM).
+- Szukanie okrętu: tryb **SEARCH**, strojenie ~30 %, nadajnik OPERATE, antena ROTATE, zakres 20–50 Mm. Echo okrętu widać
+  do ok. 55 km (30 Mm), bardzo nisko mniej (horyzont radarowy).
+- Po kontakcie podaj radiu i pilotom: namiar od dziobu i odległość.

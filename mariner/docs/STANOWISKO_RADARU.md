@@ -29,4 +29,4 @@ Pobór: 15 A po włączeniu, +30 A nadajnik, +5 A obrót anteny.
 - SEARCH: statki bazy widać do ok. 25 Mm, strojenie ok. 30 % skali.
 - BEACON: radiolatarnia radarowa bazy widoczna do ok. 100 Mm, mocne echo, strojenie ok. 62 % skali.
 
-Brak wysp, okrętów i innych samolotów w świecie, więc na razie radar służy do powrotu do bazy i jako ćwiczenie obsługi.
+Okręt-cel misji patrolowej (SEARCH, strojenie ok. 30 %) widać do ok. 55 km, zależnie od horyzontu radarowego (MISJA_PATROLOWA.md). Wysp i innych samolotów jeszcze nie ma.

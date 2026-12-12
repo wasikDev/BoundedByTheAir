@@ -19,7 +19,18 @@ public partial class Hud : CanvasLayer
     Label status = null!;
     Button przyciskWznow = null!;
     double odswiez;
-    public bool MenuWidoczne => menu.Visible;
+    public bool MenuWidoczne => menu.Visible || Pisze;
+    // zgłoszenie błędu / notatka (F12): okienko z polem tekstu; zapis robi Gra (zrzut + stan)
+    PanelContainer zgl = null!;
+    LineEdit zglTekst = null!;
+    public bool Pisze => zgl != null && zgl.Visible;
+    public event Action<string>? Zgloszenie;
+    public void OtworzZgloszenie()
+    {
+        zgl.Visible = true; zglTekst.Text = ""; zglTekst.GrabFocus();
+        Input.MouseMode = Input.MouseModeEnum.Visible;
+    }
+    public void ZamknijZgloszenie() { zgl.Visible = false; zglTekst.ReleaseFocus(); }
     public event Action<int, string>? Start;
 
     public override void _Ready()
@@ -47,6 +58,17 @@ public partial class Hud : CanvasLayer
         pomoc.SetAnchorsPreset(Control.LayoutPreset.TopRight);
         pomoc.Text = TekstPomocy;
         pomoc.Visible = false;
+        zgl = new PanelContainer { Visible = false };
+        zgl.SetAnchorsPreset(Control.LayoutPreset.Center);
+        zgl.Position = new Vector2(-330, -60); zgl.Size = new Vector2(660, 0);
+        var zv = new VBoxContainer();
+        var zt = new Label { Text = "ZGŁOSZENIE / NOTATKA (F12) — opisz, co się stało. Enter = zapisz, Esc = anuluj.\nZapisuje się też zrzut ekranu i stan samolotu." };
+        zt.AddThemeFontOverride("font", font); zt.AddThemeFontSizeOverride("font_size", 15);
+        zglTekst = new LineEdit { CustomMinimumSize = new Vector2(640, 34), PlaceholderText = "np. lewy silnik zgasł po przełączeniu zbiornika" };
+        zglTekst.AddThemeFontOverride("font", font); zglTekst.AddThemeFontSizeOverride("font_size", 16);
+        zglTekst.TextSubmitted += t => { ZamknijZgloszenie(); Zgloszenie?.Invoke(t); };
+        zv.AddChild(zt); zv.AddChild(zglTekst); zgl.AddChild(zv);
+        AddChild(zgl);
         // celownik kabiny: kropka na środku i opis elementu pod nią
         celownik = new ColorRect { Color = new Color(1, 1, 1, 0.75f), Size = new Vector2(4, 4), Position = new Vector2(-2, -2), MouseFilter = Control.MouseFilterEnum.Ignore };   // Ignore: inaczej kropka na środku zjada ruch myszy (rozglądanie)
         celownik.SetAnchorsPreset(Control.LayoutPreset.Center);
@@ -254,6 +276,7 @@ public partial class Hud : CanvasLayer
  I              zapłon wybranego silnika (OFF / BOTH)
  U              mechanik: rozruch wybranego silnika
  M              nawigator: arkusz nawigacyjny (przy stole nawigatora)
+ F12            zgłoszenie błędu / notatka (zapis + zrzut ekranu)
 
 KABINA (w fotelu kursor myszy, stojąc celownik na środku ekranu)
  Alt (trzymaj)  w fotelu: rozglądanie myszą
