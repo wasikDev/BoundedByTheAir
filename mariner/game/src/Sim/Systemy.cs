@@ -9,7 +9,7 @@ using System.Collections.Generic;
 
 namespace Mariner.Sim;
 
-public enum Awaria { WyciekOlejuL, WyciekOlejuP, PompaPaliwaL, PompaPaliwaP, PradnicaL, PradnicaP, PompaPodcisnienia, RegulatorL, RegulatorP, SilnikKlap, WyciekPaliwa, IskrownikL, IskrownikP, PompaPrzetlL, PompaPrzetlP }
+public enum Awaria { WyciekOlejuL, WyciekOlejuP, PompaPaliwaL, PompaPaliwaP, PradnicaL, PradnicaP, PompaPodcisnienia, RegulatorL, RegulatorP, SilnikKlap, WyciekPaliwa, IskrownikL, IskrownikP, PompaPrzetlL, PompaPrzetlP, Przetwornica }
 
 public partial class Systemy
 {
@@ -88,6 +88,8 @@ public partial class Systemy
             Olej[i] = 1; Zuzycie[i] = 0; s.Silniki[i].Zatarty = false; s.Silniki[i].RegulatorUszkodzony = false; s.Silniki[i].Sprawnosc = 1;
         }
         Akumulator = 1;
+        AntenaUrwana = false;
+        ZbiornikWycieku = -1;
         zgloszone.Clear();
     }
 
@@ -97,6 +99,7 @@ public partial class Systemy
         if (a == Awaria.RegulatorL) s.Silniki[0].RegulatorUszkodzony = true;
         if (a == Awaria.RegulatorP) s.Silniki[1].RegulatorUszkodzony = true;
         if (a == Awaria.SilnikKlap) K.Ustaw(i_("BEZP25_1"), 0);   // wyskakuje wyłącznik silnika klap
+        if (a == Awaria.WyciekPaliwa) ZbiornikWycieku = -1;      // zbiornik wybiera SystemyMechanik (najpełniejszy kadłubowy)
     }
 
     public Awaria? LosowaAwaria(Samolot s)
@@ -301,7 +304,12 @@ public partial class Systemy
                 Meldunki.Add($"Mechanik: {(i == 0 ? "lewy" : "prawy")} nie zaskoczył{(!iskra ? " — zapłon wyłączony" : !PaliwoDostepne[i] ? " — brak paliwa (zawór silnika?)" : Pompka[i] >= 1.3 ? " — zalany" : "")}.");
             if (sil.Mieszanka == 2) glod = PracaNaPompce[i] > 0 ? Math.Min(glod, 0.25) : 0;   // IDLE CUT-OFF: tylko na paliwie z pompki
             if (sil.Mieszanka == 2 && Dziala[i] && PracaNaPompce[i] <= 0 && !krec) Dziala[i] = false;   // IDLE CUT-OFF gasi silnik (AN)
+            bool dzialalPrzed = Dziala[i];
             if (!iskra || sil.Zatarty || s.MasaPaliwaKg <= 0 || (obr < 250 && !krec) || (glod < 0.15 && obr < 900)) Dziala[i] = false;
+            if (dzialalPrzed && !Dziala[i] && !sil.Zatarty && CzasLotu > 1)   // meldunek o zgaśnięciu (katalog awarii E10)
+                Meldunki.Add($"Mechanik: {(i == 0 ? "lewy" : "prawy")} zgasł! " + (!iskra ? "Zapłon wyłączony." : !PaliwoDostepne[i] ? "Brak paliwa — zawór silnika / zbiornik." : sil.Mieszanka == 2 ? "Mieszanka na IDLE CUT-OFF." : "Spadło ciśnienie paliwa — pompa EMERGENCY, zbiornik."));
+            // nadobroty (katalog E4): powyżej 3100 obr/min silnik się niszczy jak bez oleju, tylko szybciej
+            if (Dziala[i] && obr > 3100) Zuzycie[i] += dt * (obr - 3100) / 600 / 60;
             CieploSilnika(i, dt, s, prad, tPow - 273.15);
             st.Zaplon[i] = Dziala[i];
             sil.Sprawnosc = sprawnoscIskry * glod * (1 - 0.3 * Math.Clamp(Zuzycie[i], 0, 1));
@@ -357,7 +365,11 @@ public partial class Systemy
             Melduj("podc", $"Mechanik: podciśnienie {Podcisnienie:F1} inHg — horyzontom i żyrokompasowi nie ufać.", 300);
 
         // ---------- paliwo ----------
-        if (Awarie.Contains(Awaria.WyciekPaliwa) && CzasLotu > 0) Melduj("wyciek", "Mechanik: paliwa ubywa szybciej niż powinno — mamy wyciek!", 400);
+        string[] zb = { "", "", "przedni", "środkowy", "tylny" };
+        if (Awarie.Contains(Awaria.WyciekPaliwa) && CzasLotu > 0 && ZbiornikWycieku >= 2 && ZbiornikGal[ZbiornikWycieku] > 1)
+            Melduj("wyciek", $"Mechanik: cieknie zbiornik kadłubowy {zb[ZbiornikWycieku]} (ok. 80 gal/h) — zasilać silniki z niego (HULL TANK, {(ZbiornikWycieku == 2 ? "FORWARD" : ZbiornikWycieku == 3 ? "CENTER" : "AFT")}).", 400);
+        if (Awarie.Contains(Awaria.Przetwornica) && !K.Wl(i_("FE_INWERTER_WYB")) && CzasLotu > 0)
+            Melduj("przetw", "Mechanik: przetwornica główna nie daje prądu zmiennego — kompasy i przyrządy elektryczne stoją. INVERTER na SPARE!", 120);
         s.MasaPaliwaKg = SumaPaliwaKg;   // zbiorniki (SystemyMechanik.cs) są źródłem prawdy o paliwie
         s.PoleOporuDodatkowe = 0.15 * (Math.Pow(Oslony[0], 1.5) + Math.Pow(Oslony[1], 1.5)) + 0.03 * (Chlodnica[0] + Chlodnica[1]);
         double frac = s.MasaPaliwaKg / PaliwoPoczatek;
@@ -394,5 +406,6 @@ public partial class Systemy
     }
 
     // ---- wskazania dla przyrządów (wysyłane w telemetrii) ----
-    public bool PradDlaPrzyrzadow => Napiecie > 18 && K.Wl(Kabina.I("BEZP25_4")) && K.Wl(Kabina.I("FE_INWERTER"));
+    public bool PradDlaPrzyrzadow => Napiecie > 18 && K.Wl(Kabina.I("BEZP25_4")) && K.Wl(Kabina.I("FE_INWERTER"))
+        && (!Awarie.Contains(Awaria.Przetwornica) || K.Wl(Kabina.I("FE_INWERTER_WYB")));   // główna padła: mechanik przełącza na SPARE
 }

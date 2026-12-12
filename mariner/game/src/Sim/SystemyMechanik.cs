@@ -17,6 +17,7 @@ public partial class Systemy
     public static readonly double[] PojemnoscGal = { 252, 252, 273, 553, 1372 };   // skrzydło L, P, kadłub przedni, środkowy, tylny
     public static readonly string[] NazwyZbiornikow = { "skrzydło L", "skrzydło P", "kadłub przedni", "kadłub środkowy", "kadłub tylny" };
     public readonly double[] ZbiornikGal = new double[5];
+    public int ZbiornikWycieku = -1;                    // 2..4 = FORWARD / CENTER / AFT (awaria WyciekPaliwa)
     bool zbiornikiGotowe;
     public readonly bool[] Dolewanie = new bool[2];          // pompa przetłaczająca uzupełnia skrzydło (AUTOMATIC)
     public readonly bool[] PompaPrzetlPracuje = new bool[2];
@@ -152,9 +153,10 @@ public partial class Systemy
         if (ApuPracuje) ZbiornikGal[2] = Math.Max(0, ZbiornikGal[2] - 0.05 / 60 * dt);
         if (Awarie.Contains(Awaria.WyciekPaliwa))
         {
-            int m = 2; for (int k = 3; k < 5; k++) if (ZbiornikGal[k] > ZbiornikGal[m]) m = k;
-            if (ZbiornikGal[m] <= 0) m = ZbiornikGal[0] > ZbiornikGal[1] ? 0 : 1;
-            ZbiornikGal[m] = Math.Max(0, ZbiornikGal[m] - 0.9 * dt / KgNaGal);   // ok. 20 gal/h
+            // przeciek jednego zbiornika kadłubowego, ok. 80 gal/h (katalog awarii E1: było 1190 gal/h przy opisie 20).
+            // Mechanik ratuje paliwo, zasilając silniki z cieknącego zbiornika (HULL TANK + wybór FORWARD/CENTER/AFT).
+            if (ZbiornikWycieku < 0) { int m = 2; for (int k = 3; k < 5; k++) if (ZbiornikGal[k] > ZbiornikGal[m]) m = k; ZbiornikWycieku = m; }
+            ZbiornikGal[ZbiornikWycieku] = Math.Max(0, ZbiornikGal[ZbiornikWycieku] - 80.0 / 3600 * dt);
         }
     }
 

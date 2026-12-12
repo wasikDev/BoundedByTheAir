@@ -123,6 +123,7 @@ static class SystemyTest
         Radio(geo);
         Radar(geo);
         MisjaPatrol(geo);
+        MechanikWLocie(geo);
     }
 
     // ---------------- stanowisko mechanika (SystemyMechanik.cs, KabinaMechanik.cs) ----------------
@@ -294,5 +295,38 @@ static class SystemyTest
         (s, y) = Nowy(geo, true);
         y.MechanikAI = false; y.K.Ustaw(I("FE_SPR_L"), 1); y.K.Ustaw(I("PRZEP_L"), 1); Krok(s, y, 5);
         S("ładowanie na biegu wysokim na 3000 ft (limit 52,5)", s.Silniki[0].Mp, 53, 70, "inHg");
+    }
+
+    static void MechanikWLocie(Geometria geo)
+    {
+        int I(string id) => Kabina.I(id);
+        Console.WriteLine("27. mechanik w locie (katalog awarii E1, E2, E10, F15)");
+        var (s, y) = Nowy(geo, true);
+        Krok(s, y, 2);
+        y.Wywolaj(Awaria.WyciekPaliwa, s);
+        double sumaPrzed = 0; foreach (var z in y.ZbiornikGal) sumaPrzed += z;
+        double zuzPrzed = sumaPrzed;
+        Krok(s, y, 60);
+        double sumaPo = 0; foreach (var z in y.ZbiornikGal) sumaPo += z;
+        var (s2, y2) = Nowy(geo, true);
+        double a0 = 0; foreach (var z in y2.ZbiornikGal) a0 += z;
+        Krok(s2, y2, 62);
+        double a1 = 0; foreach (var z in y2.ZbiornikGal) a1 += z;
+        S("wyciek paliwa ponad normalne zużycie", ((sumaPrzed - sumaPo) - (a0 - a1)) * 60, 60, 100, "gal/h");
+        S("wyciek: meldunek wskazuje zbiornik", y.Meldunki.Exists(m => m.Contains("cieknie zbiornik")) ? 1 : 0, 1, 1);
+        // przetwornica: główna pada, przyrządy stoją; SPARE przywraca
+        (s, y) = Nowy(geo, true);
+        Krok(s, y, 1);
+        y.Wywolaj(Awaria.Przetwornica, s); Krok(s, y, 1);
+        S("przetwornica padła: brak prądu przyrządów", y.PradDlaPrzyrzadow ? 1 : 0, 0, 0);
+        y.K.Ustaw(I("FE_INWERTER_WYB"), 1); Krok(s, y, 1);
+        S("SPARE: przyrządy mają prąd", y.PradDlaPrzyrzadow ? 1 : 0, 1, 1);
+        // zgaśnięcie silnika: meldunek
+        y.Meldunki.Clear();
+        y.K.Ustaw(I("ZAP_L"), 0); Krok(s, y, 5);
+        S("zgasł lewy: meldunek", y.Meldunki.Exists(m => m.Contains("lewy zgasł")) ? 1 : 0, 1, 1);
+        // F8 naprawia zerwaną antenę wleczoną
+        y.AntenaUrwana = true; y.Napraw(s);
+        S("F8: antena wleczona znów jest", y.AntenaUrwana ? 1 : 0, 0, 0);
     }
 }
