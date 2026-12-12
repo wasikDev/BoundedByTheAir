@@ -45,6 +45,9 @@ uniform float poch = 0.0;
 uniform float baza_r = 2.0;        // odległość bazy / zakres
 uniform float baza_az = 0.0;
 uniform float baza_sila = 0.0;
+uniform float cel_r = 2.0;          // okręt z misji
+uniform float cel_az = 0.0;
+uniform float cel_sila = 0.0;
 uniform float czas = 0.0;
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 void fragment() {
@@ -63,6 +66,7 @@ void fragment() {
         float pierscien = smoothstep(wys_m * 0.9, wys_m * 1.15, d);              // brak ech bliżej niż wysokość
         float klutter = wzm * 1.6 * exp(-d / max(wys_m * (7.0 - poch * 0.5), 300.0)) * pierscien * (0.45 + 0.8 * szum);
         float echo = baza_sila * exp(-pow(length(p - baza_r * vec2(sin(baza_az), cos(baza_az))) / 0.035, 2.0));
+        echo += cel_sila * exp(-pow(length(p - cel_r * vec2(sin(cel_az), cos(cel_az))) / 0.022, 2.0));
         float linia = (1.0 - smoothstep(0.0, 0.012, wiek)) * 0.5;
         jas = nadaje * (poswiata * (klutter + echo + wzm * 0.06 * szum) + linia);
     } else {
@@ -70,7 +74,7 @@ void fragment() {
         float y = 1.0 - UV.y;
         float trawa = nadaje * wzm * 0.08 * szum * exp(-x * 2.0);
         float podst = 0.32 + trawa;
-        float ech = nadaje * baza_sila * 0.5 * exp(-pow((x - baza_r) / 0.02, 2.0));
+        float ech = nadaje * (baza_sila * 0.5 * exp(-pow((x - baza_r) / 0.02, 2.0)) + cel_sila * 0.4 * exp(-pow((x - cel_r) / 0.012, 2.0)));
         float linia = 1.0 - smoothstep(0.004, 0.012, abs(y - podst - ech));
         jas = linia * 0.8;
     }
@@ -133,5 +137,13 @@ void fragment() {
         ekranPpi.SetShaderParameter("baza_sila", sila);
         ekranA.SetShaderParameter("baza_sila", sila * Mathf.Exp(-roznica * roznica / 0.02f));
         ekranPpi.SetShaderParameter("omiat", omiatanie);
+        // okręt z misji: tylko w SEARCH, w zasięgu horyzontu radarowego (antena na wysokości lotu, nadbudówka ~15 m)
+        float co = t[Tel.CelOdl];
+        float horyzont = Mathf.Min(55000f, 4120f * (Mathf.Sqrt(Mathf.Max(t[Tel.NadWoda], 2)) + Mathf.Sqrt(15f)));
+        float cs = beacon || co > horyzont || co / zakres > 1 ? 0 : Mathf.Clamp(1.2f - co / horyzont, 0.15f, 1) * Mathf.Exp(-Mathf.Pow((k.W[Kabina.I("RADAR_STROJ")] - 0.30f) / 0.12f, 2)) * (0.3f + k.W[Kabina.I("RADAR_WZM")]);
+        float rc = Mathf.Abs(Mathf.Wrap(omiatanie - Mathf.DegToRad(t[Tel.CelNam]), -Mathf.Pi, Mathf.Pi));
+        foreach (var m in new[] { ekranPpi, ekranA }) { m.SetShaderParameter("cel_r", co / zakres); m.SetShaderParameter("cel_az", Mathf.DegToRad(t[Tel.CelNam])); }
+        ekranPpi.SetShaderParameter("cel_sila", cs);
+        ekranA.SetShaderParameter("cel_sila", cs * Mathf.Exp(-rc * rc / 0.02f));
     }
 }

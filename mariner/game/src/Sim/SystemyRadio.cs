@@ -105,6 +105,7 @@ public partial class Systemy
     public double Go9Grzanie, Go9PradAnody, Go9PradAnteny, Go9Wysokie;   // 0..1
     public double AntenaWleczona;                              // 0..1 (250 ft), rzeczywiście wypuszczona
     public bool AntenaUrwana;
+    public int PotwierdzeniaBazy;                              // ile razy baza potwierdziła depeszę (misja)
     public double OdpowiedzZa = -1;                            // s do odpowiedzi bazy
     public bool BazaOdpowiada; public double BazaOdpT;
     double kluczCzas, kluczOkno;
@@ -204,7 +205,7 @@ public partial class Systemy
         if (OdpowiedzZa > 0)
         {
             OdpowiedzZa -= dt;
-            if (OdpowiedzZa <= 0) { BazaOdpowiada = true; BazaOdpT = 0; Komunikat("baza potwierdza odbiór (R) — słychać na 4235 kHz"); }
+            if (OdpowiedzZa <= 0) { BazaOdpowiada = true; BazaOdpT = 0; PotwierdzeniaBazy++; Komunikat("baza potwierdza odbiór (R) — słychać na 4235 kHz"); }
         }
         if (BazaOdpowiada)
         {
