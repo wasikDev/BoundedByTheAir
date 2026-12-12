@@ -253,6 +253,7 @@ public partial class Hud : CanvasLayer
  K              chorągiewka wybranego śmigła
  I              zapłon wybranego silnika (OFF / BOTH)
  U              mechanik: rozruch wybranego silnika
+ M              nawigator: arkusz nawigacyjny (przy stole nawigatora)
 
 KABINA (w fotelu kursor myszy, stojąc celownik na środku ekranu)
  Alt (trzymaj)  w fotelu: rozglądanie myszą

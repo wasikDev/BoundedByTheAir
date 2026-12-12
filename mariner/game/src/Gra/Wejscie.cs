@@ -48,6 +48,7 @@ public static class Wejscie
         ("zimny_start", new[] { Key.F9 }),
         ("hud_tel", new[] { Key.F10 }),
         ("pokaz_awarie", new[] { Key.F11 }),
+        ("mapa", new[] { Key.M }),                       // arkusz nawigatora (przy stole nawigatora)
     };
 
     public static void Zarejestruj()

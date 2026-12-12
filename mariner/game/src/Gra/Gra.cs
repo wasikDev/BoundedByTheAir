@@ -15,6 +15,9 @@ public partial class Gra : Node3D
     Geometria geo = null!;
     Swiat swiat = null!;
     Okrety okrety = null!;
+    readonly Nawigacja nawig = new();
+    MapaNawigatora mapa = null!;
+    bool mapaStart;
     SamolotWizual wiz = null!;
     Siec siec = null!;
     Hud hud = null!;
@@ -149,6 +152,8 @@ public partial class Gra : Node3D
 
         hud = new Hud { Name = "Hud" };
         AddChild(hud);
+        mapa = new MapaNawigatora { Name = "Mapa", N = nawig };
+        hud.AddChild(mapa);
         hud.Start += Rozpocznij;
 
         sim.UstawNaWodzie(new W3(0, 0, 0), 70 * Jedn.Deg);   // dziobem pod wiatr pasatowy
@@ -164,6 +169,7 @@ public partial class Gra : Node3D
         {
             // tryb zrzutów (do sprawdzania wyglądu bez okna): --zrzut=plik.png --czekaj=s --kamera=zewn --start=powietrze --orbita=yaw,pitch,odl
             if (a.StartsWith("--zrzut=")) zrzut = a[8..];
+            else if (a.StartsWith("--mapa")) { mapaStart = true; if (a == "--mapa=demo") { nawig.Trasa.Add(new Vector2(20000, -30000)); nawig.Trasa.Add(new Vector2(60000, -20000)); } }   // zrzuty: arkusz nawigatora otwarty
             else if (a.StartsWith("--czekaj=")) czekaj = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--kamera=zewn") kameraZewn = true;
             else if (a == "--kamera=3os") widok3 = true;
@@ -335,6 +341,16 @@ public partial class Gra : Node3D
         return moj < 0 && Mathf.Abs(ja.Poz.Y - 2.25f) < 0.4f && new Vector2(ja.Poz.X - x, ja.Poz.Z - s).Length() < 1.0f;
     }
 
+    /// <summary>Arkusz nawigatora: siedząc przy stole albo stojąc obok (do 1,6 m).</summary>
+    bool PrzyStoleNawigatora()
+    {
+        int n = KluczeFoteli.IndexOf("navigator");
+        if (n < 0) return true;
+        if (MojFotel() == n) return true;
+        var f = Fotele[n];
+        return MojFotel() < 0 && new Vector2(ja.Poz.X - f.X, ja.Poz.Z - f.Z).Length() < 1.6f;
+    }
+
     int MojFotel() => siec.Gracze.TryGetValue(siec.MojeId, out var g) ? g.Fotel : -1;
 
     Sterowanie SteryZTelemetrii()
@@ -428,7 +444,7 @@ public partial class Gra : Node3D
         {   // w fotelu (poza wieżyczkami i burtami) kursor do klikania; Alt trzymany = rozglądanie myszą
             int mf = MojFotel();
             bool stanowiskoBroni = mf >= 0 && (KluczeFoteli[mf].StartsWith("turret") || KluczeFoteli[mf].StartsWith("waist"));
-            bool chce = mf >= 0 && !stanowiskoBroni && !Zewnatrz && !Input.IsKeyPressed(Key.Alt) && (zrzut == "" || myszTest != null);
+            bool chce = mapa.Visible || mf >= 0 && !stanowiskoBroni && !Zewnatrz && !Input.IsKeyPressed(Key.Alt) && (zrzut == "" || myszTest != null);
             if (chce != kursor || Input.MouseMode != (chce ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured))
             {
                 Input.MouseMode = chce ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
@@ -565,6 +581,10 @@ public partial class Gra : Node3D
         swiat.UstawKadlub(wiz.TransformModelu.AffineInverse(), !Zewnatrz);
         swiat.Aktualizuj(kamera.Position, poczatek, czas);
         okrety.Aktualizuj(poczatek, ostatniaTel, czas);
+        nawig.Krok(delta, ostatniaTel, new Vector2((float)sim.Poz.X, (float)sim.Poz.Z));
+        mapa.T = ostatniaTel;
+        if (mapaStart && czasGry > 1) { mapa.Otworz(true); mapaStart = false; }
+        if (Input.IsActionJustPressed("mapa") && !hud.MenuWidoczne) mapa.Otworz(!mapa.Visible && PrzyStoleNawigatora());
         hud.PokazMisje(ostatniaTel);
         // celownik: element kabiny pod wzrokiem (stojąc też — zasada: przyciski klikalne bez „wchodzenia na stanowisko”)
         celEl = -1;
