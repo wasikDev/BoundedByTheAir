@@ -118,12 +118,28 @@ static class SystemyTest
         // 9. stan kabiny przez sieć: pakowanie
         var b = y.K.Pakuj(); var k2 = new StanKabiny(); k2.Rozpakuj(b);
         S("stan kabiny po pakowaniu (przepustnica L)", k2.W[I("PRZEP_L")], 0.84, 0.86);
-        S("elementów kabiny", Kabina.Ile, 150, 300);
+        S("elementów kabiny", Kabina.Ile, 150, 400);   // pulpit pilotów + mechanik, radio, nawigator, radar
         Mechanik(geo);
         Radio(geo);
+        Radar(geo);
     }
 
     // ---------------- stanowisko mechanika (SystemyMechanik.cs, KabinaMechanik.cs) ----------------
+    static void Radar(Geometria geo)
+    {
+        int I(string id) => Kabina.I(id);
+        // 25. radar: rozgrzewanie ok. 60 s, nadajnik dopiero po rozgrzaniu, pobór prądu, odległość do bazy
+        var (s, y) = Nowy(geo, true);
+        s.Poz = new W3(30000, s.Poz.Y, -40000);
+        y.K.Ustaw(I("RADAR_ZAS"), 1); y.K.Ustaw(I("RADAR_NAD"), 1); Krok(s, y, 20);
+        S("radar zimny: nie nadaje", y.RadarNadaje ? 1 : 0, 0, 0);
+        Krok(s, y, 50);
+        S("radar po 70 s nadaje", y.RadarNadaje ? 1 : 0, 1, 1);
+        S("odległość do bazy (start 50 km, 70 s lotu)", y.BazaOdlM / 1000, 45, 60, "km");
+        y.K.Ustaw(I("FE_SZYNA_10"), 0); Krok(s, y, 1);
+        S("wyłącznik szyny radaru: nie nadaje", y.RadarNadaje ? 1 : 0, 0, 0);
+    }
+
     static void Radio(Geometria geo)
     {
         int I(string id) => Kabina.I(id);

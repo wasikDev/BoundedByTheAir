@@ -20,9 +20,11 @@ V10 = {
     "engineer": ((0.52, 6.52, 2.70, 180), [[0.00, 1.06, 6.71, 7.09, 2.25, 3.75]]),
     # radio: fotel PIV_RADIO_CHAIR (0,43; 4,95) twarzą w prawo, ale radionamiernik DZ wisi na wys. oczu od x 0,36,
     # więc siedzisko odsunięte do x 0,10 (gra przesuwa też fotel o −0,32 m na prowadnicy PIV_RADIO_CHAIR_SLIDE)
-    "radio": ((0.10, 4.95, 2.70, 90), [[0.58, 1.19, 4.40, 6.05, 2.25, 3.76]]),
+    "radio": ((0.10, 4.95, 2.70, 90), [[0.67, 1.19, 4.40, 6.05, 2.25, 3.76]]),
     # nawigator: taboret z modelu GPT (ST_NAV −0,36; 5,60) twarzą w lewo; stół, szafka i tablica przy lewej burcie
     "navigator": ((-0.36, 5.60, 2.70, -90), [[-1.22, -0.55, 5.15, 6.05, 2.25, 3.76]]),
+    # radar (v04, zastępca): fotel PIV_RADAR_SEAT (−0,75; 4,87) twarzą do przodu; konsola na stole s 3,97–4,70
+    "radar": ((-0.75, 4.87, 2.70, 0), [[-1.09, -0.41, 3.97, 4.70, 2.25, 3.34]]),
 }
 
 nav = bpy.data.objects["NAV_WNETRZE"]
