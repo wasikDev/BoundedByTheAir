@@ -59,6 +59,7 @@ public partial class Gra : Node3D
     Quaternion poscigQ = Quaternion.Identity; bool poscigStart = true;
     Node3D? mojAwatar;
     float[]? ostatniaTel;
+    W3 ostatniaPoz;   // pozycja samolotu w świecie (host: fizyka, klient: interpolowana migawka)
     float orbitaYaw = 2.6f, orbitaPitch = -0.12f, orbitaOdl = 45f;
     W3 poczatek;          // pływający początek układu świata
     W3 prevPoz; Kw prevQ = Kw.I;
@@ -135,6 +136,7 @@ public partial class Gra : Node3D
         AddChild(siec);
         siec.ZdarzenieOdebrane += NaZdarzenie;
         siec.PolecenieOdebrane += NaPolecenie;
+        siec.Rozlaczono += st => { if (zrzut != "") { GD.Print($"ZRZUT {zrzut} rozlaczono status={st}"); GetTree().Quit(); } gra = false; mapa.Otworz(false); hud.ZamknijZgloszenie(); hud.PokazMenu(true, st); Input.MouseMode = Input.MouseModeEnum.Visible; };
         siec.KabinaZmieniona += (i, v) => sys.K.Ustaw(i, v);
         siec.StanKabinyOdebrany += b =>
         {   // elementy, które ten gracz właśnie rusza, zostają lokalne (bez cofania dźwigni przez opóźnienie sieci)
@@ -371,7 +373,7 @@ public partial class Gra : Node3D
             if (t != null && t.Length >= Tel.Ile)
                 sb.AppendLine($"  IAS {t[Tel.Ias]:F0} kt, wys. {t[Tel.Wys] / Jedn.Ft:F0} ft, kurs {t[Tel.Kurs] / Jedn.Deg:F0}°, na wodzie {t[Tel.NaWodzie] > 0.5f}, " +
                     $"obroty {t[Tel.Obr0]:F0}/{t[Tel.Obr1]:F0}, paliwo {t[Tel.Paliwo]:F0} lb, awarie {t[Tel.Awarie]}, misja {Mariner.Sim.Misja.OpisEtapu((int)t[Tel.MisjaEtap])}");
-            sb.AppendLine($"  samolot x {sim.Poz.X:F0} z {sim.Poz.Z:F0} · gracz {ja.Poz} · graczy {siec.Gracze.Count} · zrzut {znacznik}.png");
+            sb.AppendLine($"  samolot x {ostatniaPoz.X:F0} z {ostatniaPoz.Z:F0} · gracz {ja.Poz} · graczy {siec.Gracze.Count} · zrzut {znacznik}.png");
             System.IO.File.AppendAllText(System.IO.Path.Combine(kat, "zgloszenia.txt"), sb.ToString() + "\n");
             if (DisplayServer.GetName() != "headless") GetViewport().GetTexture().GetImage().SavePng(System.IO.Path.Combine(kat, znacznik + ".png"));
             meldunki.Add(($"Zapisano zgłoszenie: {kat}", czasGry));
@@ -612,7 +614,8 @@ public partial class Gra : Node3D
         swiat.UstawKadlub(wiz.TransformModelu.AffineInverse(), !Zewnatrz);
         swiat.Aktualizuj(kamera.Position, poczatek, czas);
         okrety.Aktualizuj(poczatek, ostatniaTel, czas);
-        nawig.Krok(delta, ostatniaTel, new Vector2((float)sim.Poz.X, (float)sim.Poz.Z));
+        ostatniaPoz = poz;
+        nawig.Krok(delta, ostatniaTel, new Vector2((float)poz.X, (float)poz.Z));
         mapa.T = ostatniaTel;
         if (zglTest != "" && czasGry > 2) { ZapiszZgloszenie(zglTest); zglTest = ""; }
         if (mapaStart && czasGry > 1) { mapa.Otworz(true); mapaStart = false; }
@@ -830,6 +833,10 @@ public partial class Gra : Node3D
     void Polecenia()
     {
         if (hud.MenuWidoczne) return;
+        if (siec.Gracze.Count > 1 && MojFotel() is not (0 or 1) && (Input.IsActionJustPressed("reset_woda") || Input.IsActionJustPressed("reset_powietrze")
+            || Input.IsActionJustPressed("masa") || Input.IsActionJustPressed("stan_morza") || Input.IsActionJustPressed("pauza")
+            || Input.IsActionJustPressed("awarie_losowe") || Input.IsActionJustPressed("awaria_teraz") || Input.IsActionJustPressed("napraw") || Input.IsActionJustPressed("zimny_start")))
+            meldunki.Add(("Polecenia testowe (F2–F9, P) działają tylko z fotela pilota lub drugiego pilota.", czasGry));
         if (Input.IsActionJustPressed("reset_woda")) siec.WyslijPolecenie(Siec.PolResetWoda, 0);
         if (Input.IsActionJustPressed("reset_powietrze")) siec.WyslijPolecenie(Siec.PolResetPowietrze, 0);
         if (Input.IsActionJustPressed("masa")) siec.WyslijPolecenie(Siec.PolMasa, 0);
@@ -845,6 +852,9 @@ public partial class Gra : Node3D
 
     void NaPolecenie(int rodzaj, int arg, long kto)
     {
+        // polecenia testowe (F2–F9, P) tylko z foteli pilotów: przy 5 graczach ktoś przy radiu mógłby przypadkiem zresetować lot
+        if (rodzaj is not (Siec.PolRozruch or Siec.PolPokazAwarie) && siec.Gracze.Count > 1
+            && !(siec.Gracze.TryGetValue(kto, out var gk) && gk.Fotel is 0 or 1)) return;
         switch (rodzaj)
         {
             case Siec.PolResetWoda:
