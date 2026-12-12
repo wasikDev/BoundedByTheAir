@@ -29,6 +29,13 @@ MIEJSCA.update({
     (437, 1248, 128, 36): "OIL COOLER|L",
     (1516, 1248, 128, 36): "OIL COOLER|R",
     (914, 956, 283, 20): "OPEN - CLOSE",
+    # wyłączniki obwodów (rys. 28-22): nazwy z listy AN, kolejność przypuszczalna — jak w nadruki_stanowisk.py
+    (1319, 3346, 93, 31): "RADIO|POWER",     # FE_OBW_G12
+    (1424, 3346, 93, 31): "FLARE|RELEASE",   # FE_OBW_G13
+    (1750, 3276, 170, 38): "PANEL &|FLOOD LTS",  # FE_OBW_G14
+    (255, 3651, 94, 32): "CABIN|LIGHTS",     # FE_OBW_D2
+    (360, 3651, 94, 32): "LANDING|LIGHTS",   # FE_OBW_D3
+    (681, 3651, 94, 32): "AFT HULL|PWR",     # FE_OBW_D6
 })
 
 def czytaj(p):

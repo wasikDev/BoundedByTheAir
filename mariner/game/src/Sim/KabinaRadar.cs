@@ -16,16 +16,17 @@ public static partial class Kabina
         P("RADAR_ZAS", "Radar — zasilanie (żarzenie)", 0, "OFF", "ON");
         P("RADAR_NAD", "Radar — nadajnik", 0, "STANDBY", "OPERATE");
         P("RADAR_ANT", "Radar — obrót anteny", 1, "STOP", "ROTATE");
-        P("RADAR_SW_3", "Radar — przełącznik", 0, "OFF", "ON");
+        P("RADAR_SW_3", "Radar — znaczniki odległości (przypuszczalnie)", 0, "OFF", "ON");
         P("RADAR_TRYB", "Radar — tryb", 0, "SEARCH", "BEACON");
-        P("RADAR_SW_5", "Radar — przełącznik", 0, "OFF", "ON");
+        P("RADAR_SW_5", "Radar — automatyczne strojenie AFC (przypuszczalnie)", 0, "OFF", "ON");
         P("RADAR_ZAKRES", "Radar — zakres", 1, "4 Mm", "20 Mm", "50 Mm", "100 Mm");
         C("RADAR_WZM", "Radar — wzmocnienie", 0, 1, 0.5f, Proc);
         C("RADAR_JASN", "Radar — jasność obrazu", 0, 1, 0.6f, Proc);
         C("RADAR_OSTR", "Radar — ostrość", 0, 1, 0.5f, Proc);
         C("RADAR_STROJ", "Radar — strojenie odbiornika", 0, 1, 0.3f, v => "skala " + (v * 100).ToString("F0"));
         C("RADAR_POCH", "Radar — pochylenie anteny", -10, 10, 0, v => $"{v:+0;-0;0}°");
-        for (int i = 6; i <= 11; i++) C($"RADAR_POKR_{i}", "Radar — pokrętło", 0, 1, 0.5f, Proc);
+        string[] pokr = { "tłumienie bliskich ech STC", "wzmocnienie beacona", "jasność znaczników", "środek podstawy czasu", "sektor", "podświetlenie skal" };
+        for (int i = 6; i <= 11; i++) C($"RADAR_POKR_{i}", $"Radar — {pokr[i - 6]} (przypuszczalnie)", 0, 1, 0.5f, Proc);
         for (int i = od; i < Def.Count; i++)
         {
             var d = Def[i];
