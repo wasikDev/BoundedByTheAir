@@ -157,8 +157,9 @@ public partial class Hud : CanvasLayer
             dymekGdzie.Visible = gdzie != "";
             dymekStan.Text = "▸ " + Kabina.Tekst(el, k.W[el]);
             dymekJak.Text = jak;
-            // tylko nazwa (prośba użytkownika 2026-12-10); stan widać na samym przełączniku
-            dymekStan.Visible = dymekJak.Visible = kreska.Visible = false;
+            // nazwa i aktualny stan (prośba użytkownika 2026-12-12; wcześniej 2026-12-10 tylko nazwa), bez podpowiedzi klawiszy
+            dymekStan.Visible = true;
+            dymekJak.Visible = kreska.Visible = false;
             dymekGdzie.Text = "nieaktywny";
             dymekGdzie.Visible = d.Nieaktywny;
             dymekNazwa.Modulate = d.Nieaktywny ? new Color(1, 1, 1, 0.6f) : Colors.White;
