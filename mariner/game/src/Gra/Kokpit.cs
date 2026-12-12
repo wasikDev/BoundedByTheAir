@@ -194,10 +194,32 @@ public partial class Kokpit : Node3D
         ZbudujNawigatora();
         ZbudujRadar();
         Wczytany = wezly.Count > 0;
+        foreach (var a in OS.GetCmdlineUserArgs())
+            if (a.StartsWith("--wiz-json=")) ZapiszWiz(a[11..]);
         var brak = new List<string>();
         foreach (var d in Kabina.Def) if (!elementy.Exists(x => x.Idx == Kabina.I(d.Id) && x.Promien > 0 && x.Kotwica != null)) brak.Add(d.Id);
         if (brak.Count > 0) GD.Print("Kokpit: bez miejsca w modelu: " + string.Join(", ", brak));
         GD.Print($"Kokpit: węzłów {wezly.Count}, elementów klikalnych {elementy.FindAll(x => x.Promien > 0 && x.Kotwica != null).Count} z {Kabina.Ile}");
+    }
+
+    /// <summary>Narzędzie do nadruków: lista klikalnych elementów z kotwicą w układzie modelu (x, h, s) → JSON.</summary>
+    void ZapiszWiz(string plik)
+    {
+        static string F(float v) => v.ToString("0.0000", System.Globalization.CultureInfo.InvariantCulture);
+        var inv = GlobalTransform.AffineInverse();
+        var sb = new System.Text.StringBuilder("[\n");
+        bool pierwszy = true;
+        foreach (var e in elementy)
+        {
+            if (e.Kotwica == null) continue;
+            var d = Kabina.Def[e.Idx];
+            var p = inv * e.Kotwica.GlobalPosition;
+            string st = WizMech.ContainsKey(d.Id) ? "mechanik" : WizRadio.ContainsKey(d.Id) ? "radio" : WizNav.ContainsKey(d.Id) ? "nawigator" : WizRadar.ContainsKey(d.Id) ? "radar" : "kokpit";
+            sb.Append(pierwszy ? "" : ",\n").Append($"{{\"id\":\"{d.Id}\",\"st\":\"{st}\",\"wezel\":\"{e.Kotwica.Name}\",\"nazwa\":\"{d.Nazwa.Replace("\"", "'")}\",\"nieakt\":{(d.Nieaktywny ? "true" : "false")},\"stany\":[{string.Join(",", Array.ConvertAll(d.Stany, x => "\"" + x.Replace("\"", "'") + "\""))}],\"p\":[{F(p.X)},{F(p.Y)},{F(p.Z)}]}}");
+            pierwszy = false;
+        }
+        System.IO.File.WriteAllText(plik, sb.Append("\n]\n").ToString());
+        GD.Print("Kokpit: zapisano " + plik);
     }
 
     void Dodaj(ElWiz e, Ruch r)
