@@ -1,0 +1,207 @@
+// Testy awarii z katalogu, sekcja F (Sim/SystemyAwarieF.cs): dotnet run -c Release -- awarie
+using System;
+using Mariner.Sim;
+
+static class AwarieFTest
+{
+    const double Dt = 1.0 / 120;
+    public static int Bledy;
+    static int I(string id) => Kabina.I(id);
+
+    static void S(string co, double v, double min, double max, string j = "")
+    {
+        bool ok = v >= min && v <= max;
+        if (!ok) Bledy++;
+        Console.WriteLine($"  [{(ok ? "OK" : "!!")}] {co}: {v:F2} {j} (oczekiwane {min}…{max})");
+    }
+
+    static (Samolot s, Systemy y) Nowy(Geometria geo, bool powietrze, double wysFt = 3000, double kt = 140)
+    {
+        var s = new Samolot(geo, 50000);
+        var y = new Systemy { LosoweAwarie = false };
+        if (powietrze) s.UstawWPowietrzu(new W3(0, wysFt * Jedn.Ft, 0), 70 * Jedn.Deg, kt); else s.UstawNaWodzie(new W3(0, 0, 0), 70 * Jedn.Deg);
+        y.PoUstawieniu(s, powietrze);
+        return (s, y);
+    }
+
+    static void Krok(Samolot s, Systemy y, double sek, Action? co = null)
+    {
+        for (int i = 0; i < sek * 120; i++)
+        {
+            s.Q.Katy(out _, out double poch, out double prze);
+            s.Ster.Pochylenie = Math.Clamp(0.15 * (2 - poch / Jedn.Deg) - 2.0 * s.Om.X, -1, 1);
+            s.Ster.Przechylenie = Math.Clamp(-1.5 * prze + 0.8 * s.Om.Z, -1, 1);
+            s.Ster.Kierunek = Math.Clamp(-3 * s.Beta, -1, 1);
+            co?.Invoke();
+            y.Krok(Dt, s);
+            s.Krok(Dt);
+        }
+    }
+
+    static double Wodowanie(Geometria geo, double vyCel, out Systemy y, out Samolot s)
+    {
+        s = new Samolot(geo, 48000);
+        y = new Systemy { LosoweAwarie = false };
+        s.UstawWPowietrzu(new W3(0, 40, 0), 0, 95);
+        y.PoUstawieniu(s, true);
+        y.K.Ustaw(I("KLAPY"), 2); s.KlapyKat = 0.75;
+        double maxG = 0; bool dot = false;
+        for (int i = 0; i < 120 * 40; i++)
+        {
+            double celVy = s.WysNadWoda > 8 ? -2.5 : vyCel;
+            s.Q.Katy(out _, out double poch, out double prze);
+            double cel = dot ? 6 : Math.Clamp(2 + 2.5 * (celVy - s.Vy), -4, 9);
+            s.Ster.Pochylenie = Math.Clamp(0.12 * (cel - poch / Jedn.Deg) - 1.5 * s.Om.X, -1, 1);
+            s.Ster.Przechylenie = Math.Clamp(-1.5 * prze + 0.8 * s.Om.Z, -1, 1);
+            float g = (float)(dot ? 0 : Math.Clamp(0.35 + 0.05 * (85 - s.IasKt), 0, 1));
+            y.K.Ustaw(I("PRZEP_L"), g); y.K.Ustaw(I("PRZEP_P"), g);
+            y.Krok(Dt, s); s.Krok(Dt);
+            if (s.NaWodzie) { dot = true; maxG = Math.Max(maxG, s.SilaHydro / (s.Masa * Jedn.G)); }
+        }
+        return maxG;
+    }
+
+    public static void Uruchom(Geometria geo)
+    {
+        Console.WriteLine("F1. pożar silnika: odcięcie paliwa i chorągiewka gasi, zignorowany przepala skrzydło");
+        var (s, y) = Nowy(geo, true);
+        Krok(s, y, 1);
+        y.Wywolaj(Awaria.PozarSilnikaL, s);
+        Krok(s, y, 20);
+        double p20 = y.PozarSilnika[0];
+        S("pożar rośnie, gdy paliwo idzie", p20, 0.2, 0.4);
+        y.K.Ustaw(I("FE_PAL_SIL_L"), 0); y.K.Ustaw(I("CHOR_OSL_L"), 1); y.K.Ustaw(I("CHOR_L"), 1); y.K.Ustaw(I("ZAP_L"), 0);
+        Krok(s, y, 40);
+        S("po odcięciu paliwa pożar gaśnie", y.PozarSilnika[0], 0, 0);
+        S("awaria zdjęta z listy", y.Awarie.Contains(Awaria.PozarSilnikaL) ? 1 : 0, 0, 0);
+        (s, y) = Nowy(geo, true);
+        y.Wywolaj(Awaria.PozarSilnikaP, s);
+        Krok(s, y, 200);
+        S("zignorowany pożar: skrzydło urwane w ok. 3 min", s.Urwane[1] ? 1 : 0, 1, 1);
+
+        Console.WriteLine("F2. pożar w kadłubie: gaśnica gasi, bez gaśnicy nie; zwarcie prądnicy przy wzbudzeniu ON");
+        (s, y) = Nowy(geo, true);
+        y.Wywolaj(Awaria.PozarKadluba, s);
+        int m = y.PozarMiejsce;
+        S("pożar ma miejsce", m, 0, 3);
+        y.K.Ustaw(I("OGIEN"), 1); Krok(s, y, 3);
+        S("bez gaśnicy w ręku ogień nie maleje", y.PozarKadluba, 0.15, 1);
+        y.K.Ustaw(I("GASNICA_2"), 1); Krok(s, y, 4);
+        y.K.Ustaw(I("OGIEN"), 0);
+        S("gaśnica ugasiła w kilka sekund", y.PozarKadluba, 0, 0);
+        S("gaśnica częściowo zużyta", y.Gasnice[1], 1, 11.9, "s");
+        (s, y) = Nowy(geo, true);
+        y.MechanikAI = false;
+        y.Wywolaj(Awaria.PradnicaL, s);
+        Krok(s, y, 95);
+        S("zwarcie prądnicy przy polu ON: pożar u mechanika", y.PozarMiejsce, 0, 0);
+        (s, y) = Nowy(geo, true);
+        y.MechanikAI = false;
+        y.Wywolaj(Awaria.PradnicaL, s); y.K.Ustaw(I("FE_POLE_L"), 0);
+        Krok(s, y, 95);
+        S("wzbudzenie OFF: bez pożaru", y.PozarMiejsce, -1, -1);
+
+        Console.WriteLine("F3. korba klap");
+        (s, y) = Nowy(geo, true, 3000, 100);
+        y.Wywolaj(Awaria.SilnikKlap, s);
+        y.K.Ustaw(I("KLAPY"), 1); y.K.Ustaw(I("KLAPY_KORBA"), 1); y.K.Ustaw(I("KLAPY_KORBA_KREC"), 1);
+        Krok(s, y, 30);
+        S("30 s kręcenia opuszcza klapy o ok. 40 %", s.KlapyKat, 0.3, 0.5);
+        y.K.Ustaw(I("KLAPY_KORBA_KREC"), 0); double kk = s.KlapyKat; Krok(s, y, 5);
+        S("bez kręcenia klapy stoją", Math.Abs(s.KlapyKat - kk), 0, 0.001);
+
+        Console.WriteLine("F4. ręczna pompa paliwa");
+        (s, y) = Nowy(geo, true);
+        y.MechanikAI = false;
+        y.ZbiornikGal[0] = 50; s.MasaPaliwaKg = y.SumaPaliwaKg; y.K.Ustaw(I("FE_PAL_KRZYZ"), 1); y.K.Ustaw(I("FE_PAL_KADL"), 2); y.K.Ustaw(I("FE_ZBIORNIK_L"), 1); y.K.Ustaw(I("FE_ZBIORNIK_P"), 1);
+        double l0 = y.ZbiornikGal[0];
+        y.K.Ustaw(I("POMPA_PAL_RECZNA"), 1); Krok(s, y, 60); y.K.Ustaw(I("POMPA_PAL_RECZNA"), 0);
+        S("minuta pompowania dolewa do skrzydła (minus spalanie)", y.ZbiornikGal[0] - l0, 4, 9, "gal");
+
+        Console.WriteLine("F5. zrzut paliwa");
+        (s, y) = Nowy(geo, true);
+        double sr0 = y.ZbiornikGal[3] + y.ZbiornikGal[4];
+        y.K.Ustaw(I("FE_ZRZUT_SR"), 1); y.K.Ustaw(I("FE_ZRZUT_TYL"), 1); Krok(s, y, 60);
+        S("minuta zrzutu z dwóch zbiorników", y.ZrzuconoGal, 60, 100, "gal");
+        S("zbiorniki kadłubowe ubyło", sr0 - y.ZbiornikGal[3] - y.ZbiornikGal[4], 60, 110, "gal");
+        S("samolot lżejszy o zrzucone paliwo", (50000 * Jedn.Lb - s.Masa), y.ZrzuconoGal * Systemy.KgNaGal, y.ZrzuconoGal * Systemy.KgNaGal + 200, "kg");
+
+        Console.WriteLine("F6/F12. woda w kadłubie: twarde wodowanie, pompa zęzowa, uszczelnianie");
+        double gNorm = Wodowanie(geo, -0.5, out y, out s);
+        S("normalne wodowanie: przeciążenie od wody", gNorm, 0.5, 2.9, "g");
+        S("normalne wodowanie: bez przecieku", y.PrzeciekMiejsce, -1, -1);
+        double gTw = Wodowanie(geo, -4.0, out y, out s);
+        Console.WriteLine($"    twarde wodowanie (4 m/s): {gTw:F2} g");
+        S("twarde wodowanie przebija dno", y.PrzeciekMiejsce, 1, 2);
+        (s, y) = Nowy(geo, false);
+        Krok(s, y, 10);
+        double z0 = s.ZanurzenieKadluba;
+        y.Wywolaj(Awaria.PrzeciekKadluba, s);
+        Krok(s, y, 120);
+        S("2 min przecieku na wodzie: woda w kadłubie", y.Woda[1], 0.3, 1.0, "m³");
+        S("samolot siedzi głębiej", s.ZanurzenieKadluba - z0, 0.005, 0.5, "m");
+        double w0 = y.Woda[1];
+        y.K.Ustaw(I("PRZECIEK"), 1); Krok(s, y, 26); y.K.Ustaw(I("PRZECIEK"), 0);
+        y.K.Ustaw(I("ZEZA_WYBOR"), 2); y.K.Ustaw(I("ZEZA_POMPA"), 1); Krok(s, y, 120);
+        S("uszczelnione + pompa: wody ubywa", y.Woda[1] - (w0 + 0.006 * 26), -1, 0, "m³");
+
+        Console.WriteLine("F9. pompa podciśnienia jednej strony");
+        (s, y) = Nowy(geo, true);
+        y.Wywolaj(Awaria.PompaPodcisnienia, s); Krok(s, y, 10);
+        S("jedna pompa: podciśnienie spada, ale żyroskopy żyją", y.Podcisnienie, 2.5, 3.2, "inHg");
+
+        Console.WriteLine("F11. klapy powyżej 108 kt");
+        (s, y) = Nowy(geo, true, 3000, 150);
+        s.KlapyKat = 0.5; y.K.Ustaw(I("KLAPY"), 1); Krok(s, y, 8);
+        S("klapy przy 150 kt: uszkodzone", y.Awarie.Contains(Awaria.KlapyUszkodzone) ? 1 : 0, 1, 1);
+        double kz = s.KlapyKat; y.K.Ustaw(I("BEZP25_1"), 1); y.K.Ustaw(I("KLAPY"), 0); Krok(s, y, 5);
+        S("uszkodzone klapy się nie chowają", Math.Abs(s.KlapyKat - kz), 0, 0.001);
+
+        Console.WriteLine("F13. radio: przegrzana lampa nadajnika i wymiana z zapasu");
+        (s, y) = Nowy(geo, true);
+        y.K.Ustaw(I("GO9_ZAS"), 1); Krok(s, y, 35); y.K.Ustaw(I("GO9_WN"), 1);
+        y.K.Ustaw(I("GO9_PA"), 0.0f); y.K.Ustaw(I("RADIO_KLUCZ"), 1); Krok(s, y, 30); y.K.Ustaw(I("RADIO_KLUCZ"), 0);
+        S("klucz przy rozstrojonym PA: lampa spalona", y.Awarie.Contains(Awaria.LampaNadajnika) ? 1 : 0, 1, 1);
+        y.K.Ustaw(I("RADIO_LAMPY"), 1); Krok(s, y, 13);
+        S("wymiana przy włączonym nadajniku nie idzie", y.Awarie.Contains(Awaria.LampaNadajnika) ? 1 : 0, 1, 1);
+        y.K.Ustaw(I("GO9_ZAS"), 0); Krok(s, y, 13); y.K.Ustaw(I("RADIO_LAMPY"), 0);
+        S("po wymianie nadajnik sprawny", y.Awarie.Contains(Awaria.LampaNadajnika) ? 1 : 0, 0, 0);
+        S("zapas lamp", y.LampyZapasowe, 2, 2);
+
+        Console.WriteLine("F14. radar: restart po zaniku");
+        (s, y) = Nowy(geo, true);
+        y.K.Ustaw(I("RADAR_ZAS"), 1); y.K.Ustaw(I("RADAR_NAD"), 1); Krok(s, y, 65);
+        y.Wywolaj(Awaria.Radar, s); Krok(s, y, 1);
+        S("zanik: radar nie nadaje", y.RadarNadaje ? 1 : 0, 0, 0);
+        y.K.Ustaw(I("RADAR_ZAS"), 0); Krok(s, y, 62); y.K.Ustaw(I("RADAR_ZAS"), 1); Krok(s, y, 65);
+        S("po restarcie nadaje (pełny albo słaby)", y.RadarNadaje ? 1 : 0, 1, 1);
+
+        Console.WriteLine("F16. olej autopilota");
+        (s, y) = Nowy(geo, true);
+        y.Wywolaj(Awaria.OlejAutopilota, s); Krok(s, y, 120);
+        S("ciśnienie oleju AP poniżej progu 100 psi", y.OlejAp, 0, 99, "psi");
+
+        Console.WriteLine("F17. oblodzenie w chmurze nad izotermą 0 °C");
+        (s, y) = Nowy(geo, true, 17000, 150);
+        y.ChmuraCzas = 300; Krok(s, y, 150);
+        S("lód na skrzydłach po 2,5 min w chmurze", y.LodPlatowca, 0.4, 0.6);
+        y.K.Ustaw(I("FE_ODLODZ_SKRZ"), 1); Krok(s, y, 40);
+        S("odladzacze zbijają lód", y.LodPlatowca, 0, 0.1);
+
+        Console.WriteLine("F20. woda w paliwie: spust osadnika");
+        (s, y) = Nowy(geo, true);
+        y.MechanikAI = false;
+        y.Wywolaj(Awaria.WodaWPaliwie, s); Krok(s, y, 20);
+        S("silnik przerywa (awaria trwa)", y.Awarie.Contains(Awaria.WodaWPaliwie) ? 1 : 0, 1, 1);
+        y.K.Ustaw(I("FE_PAL_SPUST"), 1); Krok(s, y, 27);
+        S("spust 25 s usuwa wodę", y.Awarie.Contains(Awaria.WodaWPaliwie) ? 1 : 0, 0, 0);
+
+        Console.WriteLine("Losowanie: awarie tylko z warunków się nie losują");
+        (s, y) = Nowy(geo, true);
+        bool zly = false;
+        for (int k = 0; k < 200; k++) { y.Napraw(s); var a = y.LosowaAwaria(s); if (a is Awaria.KlapyUszkodzone or Awaria.PrzeciekKadluba) zly = true; }
+        S("klapy uszkodzone i przeciek nie z losowania", zly ? 1 : 0, 0, 0);
+        y.Napraw(s);
+        S("F8 zeruje wodę i pożary", y.Woda[1] + y.PozarKadluba + y.PozarSilnika[0], 0, 0);
+    }
+}

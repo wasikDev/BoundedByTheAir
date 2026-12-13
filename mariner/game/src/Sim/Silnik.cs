@@ -31,6 +31,20 @@ public class Silnik
     public bool Pracuje = true;
     public bool Choragiewka;
     public double ZuzycieKgS;
+    // od 2026-12-09 (kokpit): śmigło Curtiss Electric — tryb z przełącznika na pulpicie, zmiana skoku silnikiem elektrycznym
+    public int TrybSmigla = 2;          // 0 DEC RPM (zwiększ skok), 1 stały skok, 2 automat (regulator), 3 INC RPM (zmniejsz skok)
+    public bool ZasilanieSkoku = true;  // szyna zasilania i bezpiecznik termiczny śmigła
+    public bool RegulatorUszkodzony;    // awaria: regulator ciągnie na najmniejszy skok (rozbieganie)
+    public double Sprawnosc = 1;        // 0..1: spadek mocy (głód paliwa, iskrownik, zatarcie)
+    public double MomentRozrusznika;    // N·m na wale śmigła, gdy mechanik kręci rozrusznikiem
+    public bool Zatarty;                // zatarty silnik: wał stoi (chorągiewka pomaga tylko na opór)
+    // od 2026-12-10 (stanowisko mechanika, AN 01-35ED-1 rys. 24): mieszanka, sprężarka dwubiegowa, powietrze gaźnika
+    public int Mieszanka = 0;           // 0 AUTO RICH, 1 AUTO LEAN, 2 IDLE CUT-OFF (bez paliwa z gaźnika — tylko pompka rozruchowa)
+    public bool BiegWysoki;             // sprężarka HIGH (AN: nie poniżej 11 500 ft, nie do startu)
+    public bool PowietrzeAlternatywne;  // ALTERNATE: ciepłe powietrze spod osłony — mniej mocy, brak oblodzenia
+    public double Oblodzenie;           // 0..1 lód w gaźniku (dławi ładowanie)
+    public double MpLimitUszk = 56;     // powyżej: detonacja (Systemy liczy zużycie)
+    public double ZuzycieMnoznik = 1;   // AUTO LEAN: mniejsze zużycie paliwa
 
     public double ObrotySilnika => OmegaSmigla / Przekladnia * 60 / (2 * Math.PI);
     public double R => Srednica / 2;
@@ -48,7 +62,11 @@ public class Silnik
 
         // ciśnienie ładowania: sprężarka napędzana od wału (niski bieg), przepustnica dławi
         double pInHg = p / Jedn.InHg;
-        double mpMax = Math.Min(pInHg * (1.0 + 0.95 * wsp * wsp), MpStart + 0.5);
+        // bieg wysoki: wyższy spręż (lepsze ładowanie na wysokości), ale przy ziemi łatwo przekroczyć 52,5 inHg —
+        // ograniczenie daje tylko przepustnica (szacunek C: spręż biegu wysokiego ~1,55 wobec 0,95 niskiego)
+        double spr = BiegWysoki ? 1.55 : 0.95;
+        double mpMax = Math.Min(pInHg * (1.0 + spr * wsp * wsp) * (PowietrzeAlternatywne ? 0.97 : 1.0) * (1 - 0.35 * Math.Clamp(Oblodzenie, 0, 1)),
+                                BiegWysoki ? 66 : MpStart + 0.5);
         double mpMin = Math.Max(9.0, pInHg * (0.30 + 0.10 * wsp));
         double cel = Pracuje ? mpMin + Math.Clamp(przepustnica, 0, 1) * (mpMax - mpMin) : pInHg * (1.0 + 0.2 * wsp);
         Mp += (cel - Mp) * Math.Min(1, dt / 0.25);
@@ -56,15 +74,25 @@ public class Silnik
         // moc: proporcjonalna do przepływu mieszanki (MP × obroty), korekta temperatury, tarcie
         double moc = 0;
         if (Pracuje)
-            moc = MocStartowaHp * Jedn.Hp * Math.Max(0, (Mp - 9) / (MpStart - 9)) * Math.Pow(wsp, 0.6) * Math.Sqrt(288.15 / t);
-        double tarcie = (Pracuje ? 60 : 180) * Jedn.Hp * wsp * wsp;
+            moc = MocStartowaHp * Jedn.Hp * Math.Max(0, (Mp - 9) / (MpStart - 9)) * Math.Pow(wsp, 0.6) * Math.Sqrt(288.15 / t) * Math.Clamp(Sprawnosc, 0, 1)
+                  * (PowietrzeAlternatywne ? 0.95 : 1.0) * (Mieszanka == 1 ? 0.97 : 1.0);
+        // napęd sprężarki: bieg wysoki zabiera więcej mocy z wału
+        double tarcie = (Pracuje ? 60 : 180) * Jedn.Hp * wsp * wsp + (BiegWysoki && Pracuje ? 110 * Jedn.Hp * wsp * wsp * wsp : 0)
+                        + (Zatarty ? 2500 * Jedn.Hp * Math.Min(1, wsp * 20) : 0);
         MocW = moc - tarcie;
-        ZuzycieKgS = moc / Jedn.Hp * 0.55 * Jedn.Lb / 3600.0;
+        // jednostkowe zużycie: AUTO RICH 0,55 lb/KM/h, AUTO LEAN ok. 0,47 (szacunek C wg typowych R-2600)
+        ZuzycieKgS = moc / Jedn.Hp * (Mieszanka == 1 ? 0.47 : 0.55) * ZuzycieMnoznik * Jedn.Lb / 3600.0;
 
         // regulator stałych obrotów: zmienia kąt łopat
         double zadane = ObrotyMin + Math.Clamp(dzwigniaObrotow, 0, 1) * (ObrotyMax - ObrotyMin);
-        if (Choragiewka)
+        if (!ZasilanieSkoku) { }                      // bez prądu skok stoi (także chorągiewkowanie)
+        else if (Choragiewka)
             Beta = Jedn.Ku(Beta, BetaChor, 15 * dt);
+        else if (Beta > BetaMax + 0.5) Beta = Jedn.Ku(Beta, BetaMax, 15 * dt);   // odchorągiewkowanie
+        else if (TrybSmigla == 1) { }
+        else if (TrybSmigla == 0) Beta = Math.Min(BetaMax, Beta + 4 * dt);
+        else if (TrybSmigla == 3) Beta = Math.Max(BetaMin, Beta - 4 * dt);
+        else if (RegulatorUszkodzony) Beta = Jedn.Ku(Beta, BetaMin, 6 * dt);
         else
         {
             double blad = obr - zadane;
@@ -97,6 +125,7 @@ public class Silnik
 
         double momentSilnika = MocW / Math.Max(OmegaSmigla, 3.0);
         if (!Pracuje && OmegaSmigla < 3) momentSilnika = Math.Min(0, momentSilnika) * OmegaSmigla / 3;
+        if (!Zatarty) momentSilnika += MomentRozrusznika;
         OmegaSmigla += (momentSilnika - MomentSmigla) / Bezwladnosc * dt;
         if (OmegaSmigla < 0) OmegaSmigla = 0;
     }

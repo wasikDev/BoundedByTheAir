@@ -122,6 +122,38 @@ public partial class Swiat : Node3D
         stanMorzaUst = Ocean.Stan;
     }
 
+    /// <summary>Maska kadłuba dla oceanu: półszerokość wnętrza z geometrii (siatka s × h) jako tekstura.</summary>
+    public void UstawMaskeKadluba(Mariner.Sim.GeoPolszer g)
+    {
+        if (g.S.Length < 2 || g.H.Length < 2) return;
+        int ns = g.S.Length, nh = g.H.Length;
+        var img = Image.CreateEmpty(ns, nh, false, Image.Format.Rgf);
+        for (int i = 0; i < ns; i++)
+            for (int j = 0; j < nh; j++)
+            {
+                // G: maksimum z oczek obok (±1 w s, to samo i wyższe h) — od środka zakrywa wodę przy załamaniu dna
+                double m = 0;
+                for (int di = -1; di <= 1; di++)
+                    for (int dj = 0; dj <= 1; dj++)
+                    {
+                        int a = Math.Clamp(i + di, 0, ns - 1), b = Math.Clamp(j + dj, 0, nh - 1);
+                        m = Math.Max(m, g.W[a][b]);
+                    }
+                img.SetPixel(i, j, new Color((float)g.W[i][j], (float)m, 0));
+            }
+        matOcean.SetShaderParameter("kadlub_w", ImageTexture.CreateFromImage(img));
+        matOcean.SetShaderParameter("kadlub_zakres", new Vector4((float)g.S[0], (float)g.S[^1], (float)g.H[0], (float)g.H[^1]));
+        matOcean.SetShaderParameter("kadlub_rozm", new Vector2(g.S.Length, g.H.Length));
+        matOcean.SetShaderParameter("kadlub_jest", true);
+    }
+
+    /// <summary>Co klatkę: odwrotność transformacji modelu samolotu (świat → model), żeby ocean wyciął wnętrze kadłuba.</summary>
+    public void UstawKadlub(Transform3D odwr, bool odSrodka)
+    {
+        matOcean.SetShaderParameter("kadlub_odwr", new Projection(odwr));
+        matOcean.SetShaderParameter("kadlub_od_srodka", odSrodka);
+    }
+
     /// <summary>Co klatkę: ocean i chmury podążają za kamerą, czas fal = czas symulacji hosta.</summary>
     public void Aktualizuj(Vector3 kameraLok, W3 poczatek, double czas)
     {

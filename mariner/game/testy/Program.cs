@@ -23,9 +23,23 @@ static class Program
             ["geometria"] = Geom, ["silnik"] = SilnikStat, ["poziomy"] = LotPoziomy, ["vmax"] = Vmax, ["wznoszenie"] = Wznoszenie,
             ["przeciagniecie"] = Przeciagniecie, ["woda"] = Plywanie, ["start"] = StartZWody, ["wodowanie"] = Wodowanie,
             ["zlom"] = Zlom, ["plywak"] = PlywakTest, ["odsluch"] = Odsluch, ["debug"] = () => Debug.Swobodny(geo), ["wydajnosc"] = Wydajnosc, ["wnetrze"] = WnetrzeTest,
+            ["systemy"] = () => SystemyTest.Uruchom(geo),
+            ["awarie"] = () => AwarieFTest.Uruchom(geo),
+            ["kabina_md"] = () =>   // tabela elementów do docs/KOKPIT_GRA.md
+            {
+                Console.WriteLine("| Id | Element | Stany / zakres | Domyślnie |");
+                Console.WriteLine("|---|---|---|---|");
+                foreach (var d in Mariner.Sim.Kabina.Def)
+                {
+                    string st = d.Rodzaj == Mariner.Sim.RodzajEl.Ciagly ? $"{d.Opis!(d.Min)} … {d.Opis!(d.Max)}" : string.Join(" / ", d.Stany);
+                    string dom = d.Rodzaj == Mariner.Sim.RodzajEl.Ciagly ? d.Opis!(d.Domyslna) : d.Stany.Length > 0 ? d.Stany[(int)d.Domyslna] : "";
+                    Console.WriteLine($"| `{d.Id}` | {d.Nazwa}{(d.Oslona != "" ? $" (pod osłoną `{d.Oslona}`)" : "")}{(d.Nieaktywny ? " — *nieaktywny*" : "")} | {st} | {dom} |");
+                }
+            },
         };
         foreach (var kv in t)
             if ((co == "wszystko" && kv.Key != "odsluch") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
+        bledy += SystemyTest.Bledy + AwarieFTest.Bledy;
         Console.WriteLine(bledy == 0 ? "WYNIK: OK" : $"WYNIK: {bledy} niezgodności");
         return bledy == 0 ? 0 : 1;
     }
@@ -69,8 +83,8 @@ static class Program
         Sprawdz("kuchnia → drzwi 5 w osi → dno dziobu, stacja", d.s, 0.9, 2.6, "m");
         Sprawdz("kuchnia pod pokładem lotniczym: oczy nad podłogą", w.Oczy(-0.4, 5.3, 0.75, 1.62), 1.2, 1.45, "m");
         Sprawdz("pokład główny: oczy nad podłogą", w.Oczy(0, 9.0, 1.05, 1.62), 1.62, 1.62, "m");
-        var f = Idz((-0.5, 2.25, 4.6), 0, -0.01, 150);
-        Sprawdz("fotel pilota zatrzymuje idącego do przodu, stacja", f.s, 3.95, 4.3, "m");
+        var f = Idz((-0.5, 2.25, 4.6), 0, -0.01, 250);     // fotele bez przeszkód (2026-12-09): przez fotel pilota aż do grodzi nad podestem
+        Sprawdz("fotel pilota nie zatrzymuje, grodź nad podestem tak, stacja", f.s, 2.6, 2.9, "m");
         var k = Idz((0, 1.05, 8.5), 0.02, 0, 60);
         Sprawdz("koja zatrzymuje w poprzek przejścia, |x|", Math.Abs(k.x), 0.15, 0.4, "m");
         Sprawdz("stanowisk do siadania w modelu", geo.Siedziska.Count, 12, 20);

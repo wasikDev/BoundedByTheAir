@@ -7,13 +7,14 @@ Kod: [`../game/`](../game/). Godot 4.7.2 .NET (C#), .NET 8.
 ## Uruchomienie
 - Windows: rozpakować ZIP z buildu, uruchomić `MarinerPBM3D.exe` (obok musi leżeć `MarinerPBM3D.pck` i katalog `data_PBM3D_windows_x86_64`).
 - Menu: **Lot solo**, **Hostuj grę** (port UDP 24680, do 9 graczy), **Dołącz** (adres IP hosta).
-  Przez internet host musi przekierować UDP 24680 na routerze albo użyć VPN typu LAN (np. ZeroTier, Tailscale).
+  Przez internet host musi przekierować UDP 24680 na routerze albo użyć VPN typu LAN (np. Hamachi, ZeroTier, Tailscale).
+  Klikalny kokpit, instalacje, awarie i gra dwóch pilotów: [KOKPIT_GRA.md](KOKPIT_GRA.md).
 - Z wiersza poleceń: `MarinerPBM3D.exe -- --solo` / `-- --host` / `-- --polacz=1.2.3.4`, opcjonalnie `--nazwa=Imię`.
 
 ## Sterowanie
 Pomoc w grze pod **F1**. Najważniejsze: **F** usiądź/wstań (tylko przy fotelu pilota lub drugiego pilota),
 w fotelu **W/S** drążek, **A/D** lotki, **Q/E** pedały, **Shift/Ctrl** przepustnice, **1/2/3** wybór silnika,
-**Y/H** obroty, **]/[** klapy co 10°, **T/G** trymer wysokości, **Z/X** trymer kierunku, **K** chorągiewka, **I** zapłon,
+**Y/H** obroty, **]/[** klapy (przełącznik DOWN/UP, póki trzymasz), **U** rozruch, **T/G** trymer wysokości, **Z/X** trymer kierunku, **K** chorągiewka, **I** zapłon,
 **C** kamera zewnętrzna. Stojąc: **WASD** chodzenie po kadłubie, mysz rozglądanie.
 Lot testowy: **F2** na wodę, **F3** w powietrze (3000 ft, 140 kt), **F4** masa 44/50/56 tys. lb, **F5** stan morza, **P** pauza
 (w grze sieciowej: host albo gracz w fotelu pilota). Joystick: drążek = lotki i ster wysokości, prawa gałka X = pedały.
@@ -169,3 +170,28 @@ M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owi
 - Farba kadłuba: czysta linia podziału góra Sea Blue / spód jasny (dopasowana do starego malowania na burtach, pas przejścia ~20 cm).
 - Wnęka wieżyczki r 0,565 (kula wieżyczki 0,535); stara ramka FRAME_TURRET_BOW usuwana (zastępuje ją BALL_BOW), wykładzina gniazda przycięta.
 - Dziób jest do 13 cm pełniejszy niż w starej bryle.
+
+## Porządki: wnętrze w kadłubie, osłona kabiny (M05.30)
+
+- `tools/models/m05_30_porzadki.py` (po m05_28): wierzchołki obiektów wnętrza (właściwość `wnetrze`) dosuwane 12 mm do środka poszycia
+  (ściany wystające najpierw zagęszczane), pod osłoną kabiny 3 cm pod osłonę; brzeg otworu kabiny w METAL dociągnięty do ramy
+  (było do 44 mm szczeliny); szyby osłony i okno bombardiera = `MAT_GLASS_TURRET` (przezroczyste jak kopuły).
+- Test modelu: `blender -b --python tools/models/test_wnetrze_w_kadlubie.py -- model.blend` — nic z wnętrza poza poszyciem (3 mm),
+  nic nie przebija osłony, szczelina pod osłoną ≤ 10 mm, szyby przezroczyste; kod wyjścia 1 przy błędzie. Przed M05.30: 13 obiektów i 44 mm.
+
+## Zamknięcie kokpitu, stanowisko pilotów do przodu (M05.31)
+
+- `tools/models/m05_31_zamkniecie_kokpitu.py` (po m05_30): stanowisko pilotów 25 cm do przodu (decyzja 2026-12-09, zdjęcie kabiny:
+  za dużo miejsca między szybą a tablicą): fotele z pancerzem, kolumny, wolanty, pedały, pulpit, tablica, bryła paneli bocznych
+  (dociśnięta do węższej burty), punkty `SEAT_`/`ST_` (oczy pilota st. 3,62 → 3,37); podest od st. 2,60. Kwadrant sufitowy zostaje.
+- Nowe wnętrze (Interior Green): osłona pod przednią szybą od górnej krawędzi tablicy do dolnej ramy szyby, ścianki obok tablicy,
+  grodź nad podestem z niskim przejściem do dziobu (na środku; położenie do potwierdzenia), belka nad kwadrantem, pas pod oknem,
+  listwa przy podeście, obłożenie burty za panelami bocznymi. Test modelu przechodzi (0 wystających, nic nie przebija osłony).
+- `m05_31_panel_v12.py` (panel GPT v1.1 → v1.2: lampka PED_18, kwadrant 9 cm niżej, bez TANGENT, tablica i pulpit 25 cm do przodu) i
+  `m05_31_panele_boczne_v11.py` (panele boczne v1.0 → v1.1: rama wnęki 18 mm, teczki jak płótno, owal, 25 cm do przodu i dociśnięte
+  do burty; 3. argument = .blend z poszyciem METAL). Oba GLB na razie tylko do podglądu, jeszcze nie w grze.
+- Chodzenie (`NAV_WNETRZE`, liczone w `m05_31_zamkniecie_kokpitu.py`): podest od st. 2,60, pulpit jako przeszkoda 25 cm dalej,
+  grodź nad podestem jako ściana (`COCKPIT_BHD_5_GORA`, h 2,62–2,955; otworem nie da się przejść), półszerokość pod osłoną na
+  wysokości bioder liczona z poszycia (wcześniej 0 w otworach okien, z boku podestu nie dało się chodzić).
+  **Fotele bez kolizji** (decyzja użytkownika 2026-12-09): z przeszkód znikają wszystkie fotele i stołki (`CHAIR_*`).
+  W grze od M05.32 (klikalny kokpit, [KOKPIT_GRA.md](KOKPIT_GRA.md)).

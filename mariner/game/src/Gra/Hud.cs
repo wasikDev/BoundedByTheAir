@@ -8,13 +8,29 @@ namespace Mariner.Gra;
 
 public partial class Hud : CanvasLayer
 {
-    Label tel = null!, kom = null!, pomoc = null!, podpowiedz = null!, siecInfo = null!;
+    Label misjaL = null!;
+    Label tel = null!, kom = null!, pomoc = null!, podpowiedz = null!, siecInfo = null!, celownikOpis = null!, meldunkiL = null!;
+    Control celownik = null!;
+    PanelContainer dymek = null!;          // podpowiedź nad kursorem: tabliczka jak papierowa etykieta z epoki
+    ColorRect kreska = null!;
+    Label dymekNazwa = null!, dymekStan = null!, dymekGdzie = null!, dymekJak = null!;
     PanelContainer menu = null!;
     LineEdit nazwa = null!, adres = null!;
     Label status = null!;
     Button przyciskWznow = null!;
     double odswiez;
-    public bool MenuWidoczne => menu.Visible;
+    public bool MenuWidoczne => menu.Visible || Pisze;
+    // zgłoszenie błędu / notatka (F12): okienko z polem tekstu; zapis robi Gra (zrzut + stan)
+    PanelContainer zgl = null!;
+    LineEdit zglTekst = null!;
+    public bool Pisze => zgl != null && zgl.Visible;
+    public event Action<string>? Zgloszenie;
+    public void OtworzZgloszenie()
+    {
+        zgl.Visible = true; zglTekst.Text = ""; zglTekst.GrabFocus();
+        Input.MouseMode = Input.MouseModeEnum.Visible;
+    }
+    public void ZamknijZgloszenie() { zgl.Visible = false; zglTekst.ReleaseFocus(); }
     public event Action<int, string>? Start;
 
     public override void _Ready()
@@ -42,8 +58,70 @@ public partial class Hud : CanvasLayer
         pomoc.SetAnchorsPreset(Control.LayoutPreset.TopRight);
         pomoc.Text = TekstPomocy;
         pomoc.Visible = false;
+        zgl = new PanelContainer { Visible = false };
+        zgl.SetAnchorsPreset(Control.LayoutPreset.Center);
+        zgl.Position = new Vector2(-330, -60); zgl.Size = new Vector2(660, 0);
+        var zv = new VBoxContainer();
+        var zt = new Label { Text = "ZGŁOSZENIE / NOTATKA (F12) — opisz, co się stało. Enter = zapisz, Esc = anuluj.\nZapisuje się też zrzut ekranu i stan samolotu." };
+        zt.AddThemeFontOverride("font", font); zt.AddThemeFontSizeOverride("font_size", 15);
+        zglTekst = new LineEdit { CustomMinimumSize = new Vector2(640, 34), PlaceholderText = "np. lewy silnik zgasł po przełączeniu zbiornika" };
+        zglTekst.AddThemeFontOverride("font", font); zglTekst.AddThemeFontSizeOverride("font_size", 16);
+        zglTekst.TextSubmitted += t => { ZamknijZgloszenie(); Zgloszenie?.Invoke(t); };
+        zv.AddChild(zt); zv.AddChild(zglTekst); zgl.AddChild(zv);
+        AddChild(zgl);
+        // celownik kabiny: kropka na środku i opis elementu pod nią
+        celownik = new ColorRect { Color = new Color(1, 1, 1, 0.75f), Size = new Vector2(4, 4), Position = new Vector2(-2, -2), MouseFilter = Control.MouseFilterEnum.Ignore };   // Ignore: inaczej kropka na środku zjada ruch myszy (rozglądanie)
+        celownik.SetAnchorsPreset(Control.LayoutPreset.Center);
+        celownik.Position = new Vector2(-2, -2);
+        AddChild(celownik);
+        celownikOpis = L(new Vector2(-400, 18), 17, HorizontalAlignment.Center);
+        celownikOpis.SetAnchorsPreset(Control.LayoutPreset.Center);
+        celownikOpis.Position = new Vector2(-400, 16);
+        celownikOpis.Size = new Vector2(800, 60);
+        // dymek: kremowy papier, ciemnobrązowa ramka, maszynopis; stan jak pieczątka
+        var maszyna = new SystemFont { FontNames = new[] { "Courier New", "Courier Prime", "Nimbus Mono PS", "FreeMono", "Liberation Mono", "monospace" }, FontWeight = 600 };
+        var styl = new StyleBoxFlat
+        {
+            BgColor = new Color(0.91f, 0.86f, 0.72f, 0.96f), BorderColor = new Color(0.30f, 0.23f, 0.14f),
+            ShadowColor = new Color(0, 0, 0, 0.45f), ShadowSize = 3, ShadowOffset = new Vector2(1, 2),
+            ContentMarginLeft = 8, ContentMarginRight = 8, ContentMarginTop = 4, ContentMarginBottom = 5,
+        };
+        styl.SetBorderWidthAll(1); styl.SetCornerRadiusAll(2);
+        dymek = new PanelContainer { MouseFilter = Control.MouseFilterEnum.Ignore, Visible = false };
+        dymek.AddThemeStyleboxOverride("panel", styl);
+        var kol = new VBoxContainer { MouseFilter = Control.MouseFilterEnum.Ignore };
+        kol.AddThemeConstantOverride("separation", 1);
+        dymek.AddChild(kol);
+        Label D(int rozm, Color c)
+        {
+            var l = new Label { MouseFilter = Control.MouseFilterEnum.Ignore };
+            l.AddThemeFontOverride("font", maszyna);
+            l.AddThemeFontSizeOverride("font_size", rozm);
+            l.AddThemeColorOverride("font_color", c);
+            kol.AddChild(l);
+            return l;
+        }
+        dymekNazwa = D(12, new Color(0.13f, 0.10f, 0.06f));
+        dymekGdzie = D(10, new Color(0.38f, 0.32f, 0.22f));
+        kreska = new ColorRect { Color = new Color(0.30f, 0.23f, 0.14f, 0.6f), CustomMinimumSize = new Vector2(0, 1), MouseFilter = Control.MouseFilterEnum.Ignore };
+        kol.AddChild(kreska);
+        dymekStan = D(12, new Color(0.58f, 0.10f, 0.06f));
+        dymekJak = D(10, new Color(0.38f, 0.32f, 0.22f));
+        AddChild(dymek);
+        misjaL = L(new Vector2(-560, 10), 15, HorizontalAlignment.Right);
+        misjaL.AnchorLeft = misjaL.AnchorRight = 1; misjaL.AnchorTop = misjaL.AnchorBottom = 0;
+        misjaL.OffsetLeft = -640; misjaL.OffsetRight = -16; misjaL.OffsetTop = 10; misjaL.OffsetBottom = 130;
+        misjaL.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        misjaL.AddThemeColorOverride("font_color", new Color(0.85f, 0.95f, 1f));
+        meldunkiL = L(new Vector2(-500, -260), 19, HorizontalAlignment.Center);
+        meldunkiL.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
+        meldunkiL.Position = new Vector2(-500, -260);
+        meldunkiL.Size = new Vector2(1000, 160);
+        meldunkiL.AddThemeColorOverride("font_color", new Color(1f, 0.92f, 0.6f));
         siecInfo.SetAnchorsPreset(Control.LayoutPreset.BottomLeft);
         siecInfo.Position = new Vector2(16, -120);
+        siecInfo.GrowVertical = Control.GrowDirection.Begin;   // lista rośnie w górę od dołu ekranu
+        siecInfo.OffsetTop = -12; siecInfo.OffsetBottom = -12;
 
         // menu
         menu = new PanelContainer();
@@ -86,6 +164,92 @@ public partial class Hud : CanvasLayer
 
     public void PrzelaczPomoc() => pomoc.Visible = !pomoc.Visible;
 
+    /// <summary>Celownik i opis elementu kabiny pod wzrokiem; meldunki mechanika.</summary>
+    /// <summary>Stały wiersz misji u góry ekranu (etap i to, co teraz zrobić).</summary>
+    public void PokazMisje(float[]? t, string stanowisko = "")
+    {
+        if (t == null || t.Length < Tel.Ile || menu.Visible) { misjaL.Text = ""; return; }
+        int e = (int)t[Tel.MisjaEtap];
+        var etap = (Mariner.Sim.EtapMisji)e;
+        string sektor = $"sektor {t[Tel.SektorNam]:000}° od bazy, {t[Tel.SektorOdl]:F0} km (±15 km)";
+        string wspolne = etap switch
+        {
+            Mariner.Sim.EtapMisji.Odprawa or Mariner.Sim.EtapMisji.Patrol => sektor,
+            Mariner.Sim.EtapMisji.Kontakt => "kontakt radarowy — zameldować bazie",
+            Mariner.Sim.EtapMisji.Zameldowano or Mariner.Sim.EtapMisji.Powrot => "powrót do bazy, wodowanie ≤ 5 km od tendera",
+            _ => "koniec lotu",
+        };
+        bool szukanie = etap is Mariner.Sim.EtapMisji.Odprawa or Mariner.Sim.EtapMisji.Patrol;
+        bool powrot = etap is Mariner.Sim.EtapMisji.Zameldowano or Mariner.Sim.EtapMisji.Powrot;
+        bool kontakt = etap == Mariner.Sim.EtapMisji.Kontakt;
+        string ty = stanowisko switch
+        {
+            "pilot" or "copilot" => szukanie ? "start pod wiatr (070°), kurs od nawigatora, 1000–2000 ft, przelot 30 inHg / 2300 obr/min"
+                : kontakt ? "trzymaj kurs i wysokość, czekaj na meldunek radia"
+                : powrot ? "kurs na bazę od nawigatora, wodowanie pod wiatr, klapy ≤ 108 kt"
+                : "F2 — nowy lot od bazy",
+            "navigator" => szukanie ? "M: wykreśl trasę do sektora, podaj kurs pilotom, sprawdzaj znos (dryfometr)"
+                : kontakt ? "M: zaznacz pozycję okrętu z namiaru i odległości radaru"
+                : powrot ? "M: kurs do bazy; fix z radaru (BEACON) albo radia (namiar BZ)"
+                : "M: omówienie — zielony = prawdziwy ślad",
+            "radar" => szukanie ? "SEARCH, OPERATE, ROTATE, strojenie ok. 30 %, zakres 20–50 Mm — szukaj echa okrętu"
+                : kontakt ? "podaj namiar od dziobu i odległość echa nawigatorowi i radiu"
+                : powrot ? "BEACON, strojenie ok. 62 % — odległość i namiar bazy dla nawigatora"
+                : "radar STANDBY",
+            "radio" => szukanie ? "nasłuch bazy 4235 kHz (RAX HIGH); GO-9 zasilanie i rozgrzanie, kanał 2"
+                : kontakt ? "depesza do bazy GO-9 kanał 2 (≥ 3 s klucza), czekaj na R R R"
+                : powrot ? "radiolatarnia BZ 355 kHz — namiar ramą DZ (LOOP, minimum); zwiń antenę wleczoną przed wodowaniem"
+                : "radio OFF",
+            "engineer" => szukanie ? "silniki i paliwo: temp. głowic < 260 °C, zbiorniki (lampka FUEL TRANSFER), napięcie 28 V"
+                : powrot ? "czy paliwa starczy do bazy? przed wodowaniem mieszanka AUTO RICH"
+                : "pilnuj silników i paliwa, meldunki u góry ekranu",
+            _ => "usiądź przy stanowisku (F) — zadanie pojawi się tutaj",
+        };
+        misjaL.Text = $"MISJA: {Mariner.Sim.Misja.OpisEtapu(e)} · {wspolne}\nTY: {ty}";
+    }
+
+    public void PokazKabine(int el, StanKabiny k, bool zewn, System.Collections.Generic.List<(string Tekst, double Czas)> meldunki, Vector2 poz, bool kursor)
+    {
+        celownik.Visible = !zewn && !menu.Visible && !kursor;
+        celownik.Modulate = el >= 0 ? new Color(1f, 0.85f, 0.3f) : new Color(1, 1, 1, 0.5f);
+        if (el >= 0)
+        {
+            var d = Kabina.Def[el];
+            string jak = d.Rodzaj switch
+            {
+                RodzajEl.Ciagly => "przeciągnij LPM",
+                RodzajEl.Chwilowy => "trzymaj LPM",
+                _ => d.N == 2 ? "LPM przełącz" : "LPM / PPM",
+            };
+            if (d.Oslona != "" && k.W[Kabina.I(d.Oslona)] < 0.5f) jak = "najpierw podnieś osłonę";
+            int naw = d.Nazwa.LastIndexOf(" (", StringComparison.Ordinal);
+            string nazwa = naw > 0 && d.Nazwa.EndsWith(")") ? d.Nazwa[..naw] : d.Nazwa;
+            string gdzie = naw > 0 && d.Nazwa.EndsWith(")") ? d.Nazwa[(naw + 2)..^1] : "";
+            dymekNazwa.Text = nazwa.ToUpperInvariant();
+            dymekGdzie.Text = gdzie;
+            dymekGdzie.Visible = gdzie != "";
+            dymekStan.Text = "▸ " + Kabina.Tekst(el, k.W[el]);
+            dymekJak.Text = jak;
+            // nazwa i aktualny stan (prośba użytkownika 2026-12-12; wcześniej 2026-12-10 tylko nazwa), bez podpowiedzi klawiszy
+            dymekStan.Visible = true;
+            dymekJak.Visible = kreska.Visible = false;
+            dymekGdzie.Text = "nieaktywny";
+            dymekGdzie.Visible = d.Nieaktywny;
+            dymekNazwa.Modulate = d.Nieaktywny ? new Color(1, 1, 1, 0.6f) : Colors.White;
+            dymek.Visible = true;
+            dymek.ResetSize();
+            var r = dymek.GetCombinedMinimumSize();
+            var ekr = dymek.GetViewportRect().Size;
+            var p = poz - new Vector2(r.X / 2, r.Y + (kursor ? 16 : 12));
+            dymek.Position = new Vector2(Mathf.Clamp(p.X, 6, ekr.X - r.X - 6), Mathf.Clamp(p.Y, 6, ekr.Y - r.Y - 6));
+        }
+        else dymek.Visible = false;
+        celownikOpis.Text = "";
+        var sb = new StringBuilder();
+        foreach (var (t, _) in meldunki) sb.Append(t).Append('\n');
+        meldunkiL.Text = sb.ToString();
+    }
+
     public void Pokaz(float[]? t, Siec siec, int fotel, InfoGracza ja, bool zewn, string komunikat, int bliskiFotel = -1)
     {
         kom.Text = komunikat;
@@ -97,6 +261,18 @@ public partial class Hud : CanvasLayer
         var sb = new StringBuilder();
         foreach (var g in siec.Gracze.Values)
             sb.Append($"{g.Nazwa}{(g.Id == siec.MojeId ? " (ty)" : "")}{(g.Fotel >= 0 ? " — " + Gra.NazwyFoteli[g.Fotel] : "")}\n");
+        if (siec.Gracze.Count > 1)
+        {   // wolne stanowiska pre-alfy (żeby dołączający wiedział, gdzie iść)
+            var zajete = new System.Collections.Generic.HashSet<int>();
+            foreach (var g in siec.Gracze.Values) zajete.Add(g.Fotel);
+            var wolne = new System.Collections.Generic.List<string>();
+            foreach (var k in new[] { "pilot", "copilot", "engineer", "radio", "navigator", "radar" })
+            {
+                int i = Gra.KluczeFoteli.IndexOf(k);
+                if (i >= 0 && !zajete.Contains(i)) wolne.Add(Gra.NazwyFoteli[i]);
+            }
+            if (wolne.Count > 0) sb.Append("wolne: ").Append(string.Join(", ", wolne)).Append('\n');
+        }
         siecInfo.Text = $"{siec.Status} · graczy: {siec.Gracze.Count}\n{sb}";
         if (t == null || t.Length < Tel.Ile) { tel.Text = ""; return; }
         string Wl(float x) => x > 0.5f ? "wł." : "WYŁ";
@@ -113,7 +289,11 @@ public partial class Hud : CanvasLayer
             $"  moc [KM]                  {t[Tel.Moc0],6:F0}    {t[Tel.Moc1],6:F0}\n" +
             $"  ciąg [kN]                 {t[Tel.Ciag0] / 1000,6:F1}    {t[Tel.Ciag1] / 1000,6:F1}\n" +
             $"  kąt łopat [°]             {t[Tel.Kat0],6:F1}    {t[Tel.Kat1],6:F1}\n" +
-            $"  zapłon / chorągiewka      {Wl(t[Tel.Zap0])}/{(t[Tel.Chor0] > 0.5f ? "TAK" : "nie")}   {Wl(t[Tel.Zap1])}/{(t[Tel.Chor1] > 0.5f ? "TAK" : "nie")}\n" +
+            $"  pracuje / chorągiewka     {(t[Tel.Dziala0] > 0.5f ? "tak" : "STOI")}/{(t[Tel.Chor0] > 0.5f ? "TAK" : "nie")}   {(t[Tel.Dziala1] > 0.5f ? "tak" : "STOI")}/{(t[Tel.Chor1] > 0.5f ? "TAK" : "nie")}\n" +
+            $"  olej [psi / °C]          {t[Tel.CisnOl0],4:F0}/{t[Tel.TempOl0],3:F0}    {t[Tel.CisnOl1],4:F0}/{t[Tel.TempOl1],3:F0}\n" +
+            $"  ciśn. paliwa [psi]        {t[Tel.CisnPal0],6:F0}    {t[Tel.CisnPal1],6:F0}\n" +
+            $"elektryka {t[Tel.Napiecie],4:F1} V, akumulator {t[Tel.Akum] * 100:F0}%   podciśnienie {t[Tel.Podcisnienie]:F1} inHg   autopilot {(t[Tel.ApWl] > 0.5f ? "WŁ." : "wył.")}\n" +
+            $"losowe awarie: {(t[Tel.LosoweAwarie] > 0.5f ? "wł." : "wył.")}   (F10 — ukryj te dane)\n" +
             $"\nklapy {t[Tel.KlapyKat] * 40,4:F0}° (nastawa {t[Tel.KlapyNast] * 40:F0}°)   trymer wys. {t[Tel.TrymW] * 100,4:F0}%   kier. {t[Tel.TrymK] * 100,4:F0}%\n" +
             $"masa {t[Tel.Masa],6:F0} lb   paliwo {t[Tel.Paliwo],6:F0} lb\n" +
             $"ugięcie końcówek L/P {t[Tel.UgL],5:F2} / {t[Tel.UgR],5:F2} m (limit 1,20; złom 1,80){(t[Tel.PogL] + t[Tel.PogR] != 0 ? "  POGIĘTE" : "")}\n" +
@@ -130,11 +310,22 @@ public partial class Hud : CanvasLayer
  Shift / Ctrl   przepustnice + / −
  1 / 2 / 3      przepustnica: lewy / prawy / oba
  Y / H          obroty śmigieł (regulator) + / −
- ] / [          klapy w dół / w górę (co 10°)
+ ] / [          klapy: przełącznik DOWN / UP, póki trzymasz
  T / G          trymer wysokości: nos w górę / w dół
  Z / X          trymer kierunku
  K              chorągiewka wybranego śmigła
- I              zapłon wybranego silnika
+ I              zapłon wybranego silnika (OFF / BOTH)
+ U              mechanik: rozruch wybranego silnika
+ M              nawigator: arkusz nawigacyjny (przy stole nawigatora)
+ F12            zgłoszenie błędu / notatka (zapis + zrzut ekranu)
+
+KABINA (w fotelu kursor myszy, stojąc celownik na środku ekranu)
+ Alt (trzymaj)  w fotelu: rozglądanie myszą
+ kółko          przybliżenie / oddalenie     środkowy  bez przybliżenia
+ LPM            przełącz / następna pozycja; przy dźwigniach i
+                pokrętłach przytrzymaj i przeciągnij (kółko w trakcie = dokładnie)
+ PPM            poprzednia pozycja
+ przełączniki pod klapką: najpierw podnieś klapkę (osobny klik)
  joystick: drążek = lotki i ster wys., prawa gałka X = pedały
 
 GRACZ
@@ -147,6 +338,8 @@ GRACZ
 LOT TESTOWY (pilot lub host)
  F2  na wodę     F3  w powietrze (3000 ft, 140 kt)
  F4  masa 44/50/56 tys. lb    F5  stan morza    P  pauza
+ F6  losowe awarie wł./wył.   F7  awaria teraz   F8  napraw wszystko
+ F9  zimny start (silniki stoją)   F10 dane na ekranie   F11 lista awarii
 
 START Z WODY wg instrukcji: klapy 20°, trymer lekko na nos w górę,
 pełna moc (52,5 inHg, 2800 obr/min), przez ""garb"" pozwól łodzi

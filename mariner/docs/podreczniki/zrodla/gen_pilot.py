@@ -1,0 +1,409 @@
+import sys; sys.path.insert(0, '/tmp/pod')
+from gen_common import *
+
+T = 'PILOT I DRUGI PILOT'
+S = []
+def add(tresc, klasa=''):
+    S.append(strona(len(S) + 1, tresc, 'PODRĘCZNIK POKŁADOWY Nr 1', T, klasa))
+
+# ---------- 1. okładka ----------
+okl = f"""
+<div style="text-align:center;margin-top:4mm">
+ <div style="font-family:Oswald;letter-spacing:.35em;font-size:8pt">UNITED STATES NAVY · PATROL SQUADRON VP-202</div>
+ <div style="border-top:.6mm solid #1d1a16;border-bottom:.6mm solid #1d1a16;margin:3mm 0;padding:2mm 0">
+  <div style="font-family:Oswald;font-weight:700;font-size:21pt;letter-spacing:.08em;line-height:1.05">FLIGHT STATION<br>HANDBOOK</div>
+  <div style="font-family:Oswald;font-size:10pt;letter-spacing:.25em;margin-top:1mm">No. 1 — PILOTS</div>
+ </div>
+ <div style="font-family:Oswald;font-size:12pt;letter-spacing:.1em">PODRĘCZNIK POKŁADOWY PILOTA</div>
+ <div style="font-size:9pt;margin:1mm 0 3mm">stanowisko pierwszego i drugiego pilota</div>
+ <div class="fig" style="margin:0 2mm"><svg viewBox="0 0 1600 900"><image href="{b64('/tmp/pod/okladka.png')}" width="1600" height="900"/></svg>
+  <div class="cap">Widok ze stanowiska pierwszego pilota</div></div>
+ <div style="font-family:Oswald;font-size:15pt;letter-spacing:.12em;margin-top:4mm">PBM-3D MARINER</div>
+ <div style="font-size:8.5pt">łódź latająca patrolowa · Pacyfik, Wyspy Marshalla, 1944</div>
+ <div style="margin-top:6mm"><span class="stamp">TYLKO DLA ZAŁOGI</span></div>
+</div>
+<div style="position:absolute;bottom:14mm;left:14mm;right:12mm;font-size:7.2pt;text-align:center;line-height:1.3">
+ Niniejszy podręcznik opisuje stanowisko pilotów tak, jak działa ono w grze. Nazwy przełączników podano jak na tabliczkach w samolocie
+ (po angielsku), numery na rysunkach są te same, które gra pokazuje w tabliczce nad kursorem („pulpit 26”, „tablica 6”).
+</div>"""
+add(okl, 'okladka')
+
+# ---------- 2. spis + uwagi ----------
+add("""
+<h1>Uwagi wstępne<small>do pierwszego i drugiego pilota</small></h1>
+<p>Mariner prowadzony jest przez dwóch pilotów. Wolanty i pedały obu foteli są sprzężone, dźwignie silników i wszystkie przełączniki są wspólne.
+Rozruch silników, paliwo, osłony i temperatury prowadzi <b>mechanik pokładowy</b>. Gdy nikt nie siedzi przy jego tablicy, robi to mechanik komputerowy.
+Kurs do sektora i z powrotem podaje <b>nawigator</b>, okręt nieprzyjaciela znajduje <b>operator radaru</b>, a meldunek do bazy wysyła <b>radiooperator</b>.
+Pilot odpowiada za samolot i za to, żeby każdy z nich mógł zrobić swoje.</p>
+<div class="note"><b class="t">ZASADA STANOWISKA</b>Nie ma „wchodzenia” w stanowisko. Każdy przełącznik można kliknąć, stojąc obok. Siadasz tylko po to, żeby
+sterować: stery lotu działają wyłącznie u gracza siedzącego w fotelu pilota albo drugiego pilota.</div>
+<h2>Spis treści</h2>
+<table>
+<tr><td class="n">I</td><td>Obsługa stanowiska w grze</td><td style="text-align:right">3</td></tr>
+<tr><td class="n">II</td><td>Opis stanowiska: tablica przyrządów, pulpit, kwadrant, trymery (rys. 1–4)</td><td style="text-align:right">4</td></tr>
+<tr><td class="n">III</td><td>Instalacje w skrócie</td><td style="text-align:right">9</td></tr>
+<tr><td class="n">IV</td><td>Procedury normalne (listy kontrolne)</td><td style="text-align:right">10</td></tr>
+<tr><td class="n">V</td><td>Autopilot</td><td style="text-align:right">13</td></tr>
+<tr><td class="n">VI</td><td>Procedury awaryjne</td><td style="text-align:right">14</td></tr>
+<tr><td class="n">VII</td><td>Ograniczenia</td><td style="text-align:right">15</td></tr>
+<tr><td class="n">VIII</td><td>Misja patrolowa: zadania pilotów</td><td style="text-align:right">15</td></tr>
+<tr><td class="n">—</td><td>Karta skrótów (do wycięcia)</td><td style="text-align:right">16</td></tr>
+</table>
+<div class="note"><b class="t">OZNACZENIA</b>
+<span class="pl">BOTH</span>, <span class="pl">FEATHER</span> — napis na tabliczce lub pozycja przełącznika.
+<span class="key">U</span> — klawisz. <span class="ina">kursywą</span> — element jest w kabinie i daje się przełączyć, ale w tej wersji gry jeszcze nic nie robi
+(w grze tabliczka ma dopisek „nieaktywny”).</div>
+""")
+
+# ---------- 3. obsługa ----------
+add("""
+<div class="sec">SEKCJA I</div><h1>Obsługa stanowiska w grze</h1>
+<h2>Fotel</h2>
+<p>Podejdź do fotela i naciśnij <span class="key">F</span>, żeby usiąść; drugie <span class="key">F</span> — wstajesz. Lewy fotel to pierwszy pilot, prawy drugi pilot.
+Każdy fotel może zająć tylko jeden gracz (przydziela go host).</p>
+<h2>Kursor i tabliczka</h2>
+<p>W fotelu widzisz kursor myszy. Najedź nim na przełącznik, dźwignię albo przyrząd (do 1,25 m od oczu): nad kursorem pojawi się tabliczka
+z nazwą, miejscem („pulpit 26”, „tablica 6”) i bieżącym stanem. Stojąc, celujesz środkiem ekranu.</p>
+<table>
+<tr><th>Mysz</th><th>Działanie</th></tr>
+<tr><td><span class="key">LPM</span></td><td>przełącza / następna pozycja; przycisk chwilowy działa, póki trzymasz</td></tr>
+<tr><td><span class="key">PPM</span></td><td>poprzednia pozycja</td></tr>
+<tr><td>LPM + przeciągnij</td><td>dźwignie, pokrętła, koła trymerów; kółko w trakcie = dokładne ustawianie</td></tr>
+<tr><td>kółko</td><td>przybliżenie widoku (pole widzenia 15–70°), środkowy przycisk = bez przybliżenia</td></tr>
+<tr><td><span class="key">Alt</span> trzymany</td><td>rozglądanie się myszą</td></tr>
+</table>
+<p><b>Osłony.</b> Przełączniki chorągiewkowania (pulpit 17 i 21) są pod czerwoną klapką. Najpierw kliknij klapkę, żeby ją podnieść, potem przełącznik.
+Zamknięcie klapki cofa przełącznik.</p>
+<h2>Klawiatura w fotelu</h2>
+<table>
+<tr><td><span class="key">W</span>/<span class="key">S</span></td><td>wolant od siebie / do siebie</td><td><span class="key">A</span>/<span class="key">D</span></td><td>lotki</td></tr>
+<tr><td><span class="key">Q</span>/<span class="key">E</span></td><td>pedały</td><td><span class="key">Shift</span>/<span class="key">Ctrl</span></td><td>przepustnice + / −</td></tr>
+<tr><td><span class="key">1</span><span class="key">2</span><span class="key">3</span></td><td>dźwignie: lewy / prawy / oba</td><td><span class="key">Y</span>/<span class="key">H</span></td><td>obroty śmigieł + / −</td></tr>
+<tr><td><span class="key">]</span>/<span class="key">[</span></td><td>klapy DOWN / UP, póki trzymasz</td><td><span class="key">T</span>/<span class="key">G</span></td><td>trymer wysokości: nos w górę / w dół</td></tr>
+<tr><td><span class="key">Z</span>/<span class="key">X</span></td><td>trymer kierunku</td><td><span class="key">K</span></td><td>chorągiewka wybranego śmigła</td></tr>
+<tr><td><span class="key">I</span></td><td>zapłon wybranego silnika OFF / BOTH</td><td><span class="key">U</span></td><td>„Mechanik, rozruch!” (wybrany silnik)</td></tr>
+</table>
+<p>Joystick: drążek = lotki i ster wysokości, prawa gałka w poziomie = pedały. <span class="key">F1</span> pokazuje pomoc na ekranie.</p>
+<h2>Dwóch pilotów</h2>
+<p>Obaj widzicie te same przyrządy i te same położenia przełączników. Gdy obaj ruszycie tym samym, wygrywa ostatnia zmiana —
+dlatego umówcie się głosem: <i>„Mam stery” — „Oddaję stery”</i>. Kto nie ma sterów, trzyma ręce z dala od wolantu i dźwigni.</p>
+""")
+
+# ---------- 4. rys 1 (obrócony, cała strona) ----------
+inst = [('INST_01',1),('INST_02',2),('INST_03',3),('INST_04',4),('INST_05',5),('INST_06',6),('INST_07',7),('INST_08',8),('INST_09',9),
+        ('INST_10',10),('INST_11',11),('INST_12',12),('INST_13',13),('INST_14',14),('INST_15',15),('INST_16',16),('INST_18',18),('INST_19',19),
+        ('INST_20',20),('INST_21',21),('INST_22',22),('INST_23',23),('INST_24',24),('PIV_INST_26_knob',26),('INST_27',27),('INST_28',28),
+        ('PIV_INST_29_knob',29),('INST_30',30),('INST_31',31),('INST_32',32),('INST_33',33)]
+zn = [(n, k, -46, -46) if n.startswith('INST_') and k not in (11, 22, 24, 27) else (n, k, 0, -46) for n, k in inst]
+figA = figura('/tmp/pod/figA.png', '/tmp/pod/figA.json', zn, 'Rys. 1 — Tablica przyrządów (widok z przodu). Lewa część: pierwszy pilot, prawa: drugi pilot', r=24, fs=27)
+add(f"""<div style="position:absolute;left:3mm;top:13mm;width:184mm;height:122mm;transform-origin:0 0;transform:translate(122mm,0) rotate(90deg)">
+<div class="sec" style="text-align:left">SEKCJA II — OPIS STANOWISKA</div>{figA}</div>""")
+
+# ---------- 5. legenda rys 1 ----------
+L1 = [
+ (1,'Prędkościomierz pilota <span class="pl">AIR SPEED</span> (węzły)'),
+ (2,'Sztuczny horyzont pilota (z pompy podciśnienia)'),
+ (3,'Wariometr pilota <span class="pl">RATE OF CLIMB</span> (×100 ft/min)'),
+ (4,'Wysokościomierz radiowy <span class="pl">RADIO ALT</span>; klik = zakres 0–400 / 0–4000 ft'),
+ (5,'Zegar <span class="pl">CLOCK</span>, pokrętło nastawy'),
+ (6,'Żyrokompas <span class="pl">GYRO</span> z indeksem kursu autopilota; pokrętło = kurs AP'),
+ (7,'Ciśnienie ładowania L i P <span class="pl">MANIFOLD</span> (inHg)'),
+ (8,'Obrotomierz L i P <span class="pl">TACHOMETER</span> (×100 obr/min) z synchroskopem — tarczka stoi, gdy obroty równe'),
+ (9,'Położenie klap <span class="pl">WING FLAPS</span> (0–40°)'),
+ (10,'Podciśnienie (inHg) — poniżej ok. 3,2 żyroskopy dryfują'),
+ (11,'Lampki wysokościomierza radiowego: czerwona — poniżej progu, bursztynowa — na progu (±10 ft), zielona — powyżej'),
+ (12,'Prędkościomierz 2. pilota'), (13,'Wysokościomierz 2. pilota z nastawą ciśnienia'),
+ (14,'Horyzont 2. pilota'), (15,'Wariometr 2. pilota'), (16,'Zakrętomierz z kulką 2. pilota <span class="pl">TURN &amp; BANK</span>'),
+ (18,'<span class="ina">Wskaźnik ślepego lądowania</span>'),
+ (19,'Wysokościomierz pilota <span class="pl">ALTIMETER</span>; pokrętło = nastawa ciśnienia (okienko inHg)'),
+ (20,'Pokrętło progu wysokościomierza radiowego (0–500 ft)'),
+ (21,'Kompas zdalny pilota <span class="pl">COMPASS</span> (elektryczny)'),
+ (22,'<span class="ina">Ręczny przełącznik drzwi komór bombowych</span>'),
+ (23,'Zakrętomierz z kulką pilota (elektryczny)'),
+ (24,'<span class="ina">Ręczny awaryjny zrzut</span>'),
+ (26,'Blokada żyroskopu kursu autopilota <span class="pl">CAGED / UNCAGED</span>'),
+ (27,'Zawory prędkości serw autopilota: lotki, ster wysokości, ster kierunku'),
+ (28,'Horyzont autopilota'), (29,'Blokada horyzontu autopilota <span class="pl">CAGED / UNCAGED</span>'),
+ (30,'Termometr powietrza <span class="pl">AIR TEMP</span> (°C)'),
+ (31,'Ciśnienie oleju autopilota <span class="pl">OIL PRESS</span> — jest, gdy pracuje silnik'),
+ (32,'Kompas zdalny 2. pilota'), (33,'Kompas magnetyczny (zapasowy, bez prądu)'),
+]
+def tab(rows):
+    return '<table>' + ''.join(f'<tr><td class="n">{n}</td><td>{t}</td></tr>' for n, t in rows) + '</table>'
+add(f"""<h2 style="margin-top:0">Rys. 1 — tablica przyrządów: objaśnienia</h2><div style="font-size:8.6pt">{tab(L1).replace('<table>','<table style="font-size:7.5pt">')}</div>
+<div class="note"><b class="t">PRZYRZĄDY ELEKTRYCZNE</b>Zakrętomierze, wysokościomierz radiowy, termometr, kompasy zdalne i wskaźnik klap potrzebują prądu:
+wyłącznik <span class="pl">pulpit 25-4</span> wciśnięty i przetwornica <span class="pl">INVERTER</span> u mechanika (lub SPARE). Gdy przyrządy elektryczne zamarły — sprawdź oba.</div>""")
+
+# ---------- 6. rys 2 pulpit ----------
+ped = [1,2,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35]
+znB = [(f'PED_{n:02d}', n, 0, 0) for n in ped] + [('PIV_TRIM_elev', 'A', 0, 0), ('PIV_TRIM_ail', 'B', 0, 0), ('PIV_TRIM_rud', 'C', 0, 0)]
+figB = figura('/tmp/pod/figB.png', '/tmp/pod/figB.json', znB, 'Rys. 2 — Pulpit środkowy (widok z góry, od strony foteli)', r=19, fs=20)
+add(f'<div style="margin:0 4mm">{figB}</div><p style="font-size:7.8pt;margin-top:2mm">Pulpit stoi między fotelami; obaj piloci sięgają do niego równie wygodnie. '
+    'Na dole widać koła trymerów (A, B, C — rys. 4). Dźwignie silników nie są na pulpicie: wiszą nad głowami pilotów (rys. 3).</p>')
+
+L2 = [
+ (1,'Zapłon <span class="pl">IGNITION</span> L i P: <span class="pl">OFF / L / R / BOTH</span>; środkowa gałka <span class="pl">PULL OFF</span> wyciągnięta odcina zapłon obu silników'),
+ (2,'<span class="ina">Nadajnik ATA: kanał, głośność</span>'),
+ (4,'<span class="ina">Światła rozpoznawcze (4 kolory)</span>'), (5,'<span class="ina">Wycieraczki L, P</span>'), (6,'<span class="ina">Zasilanie radia pilota</span>'),
+ (7,'Przełącznik śmigła L: <span class="pl">DEC RPM / FIXED PITCH / AUTOMATIC / INC RPM</span>'),
+ (8,'Bezpiecznik termiczny śmigła L — wyskakuje po ok. 20 s ciągłego INC/DEC; kliknij, żeby wcisnąć'),
+ (9,'Podświetlenie dolnej tablicy (pokrętło)'), (10,'<span class="ina">Gniazda użytkowe</span>'), (11,'Lampa UV pilota (pokrętło)'),
+ (12,'Wyłączniki automatyczne; <b>nr 6 = autopilot</b> (pozostałe nieaktywne)'),
+ (13,'<span class="ina">Klucz odpalania torped</span>'), (14,'<span class="ina">Zrzut torped L, P (pod osłonami)</span>'), (15,'<span class="ina">Interkom pilotów</span>'),
+ (16,'<span class="ina">Klucz sygnałowy</span>'),
+ (17,'Chorągiewkowanie śmigła L <span class="pl">FEATHER</span> — pod czerwoną klapką'),
+ (18,'<span class="ina">Światła zewnętrzne (11 przełączników)</span>'), (19,'<span class="ina">Przelicznik torpedowy</span>'),
+ (20,'Blokada autopilota (sprzęgło) <span class="pl">OFF / ON</span>'),
+ (21,'Chorągiewkowanie śmigła P <span class="pl">FEATHER</span> — pod czerwoną klapką'),
+ (22,'<span class="ina">Zrzut flar 1, 2</span>'), (23,'<span class="ina">Filtr radia VOICE / BOTH / RANGE</span>'),
+ (24,'Test lampek poziomu paliwa (trzymaj) i 4 lampki: zapalają się kolejno przy 40, 25, 15 i 8 % paliwa z chwili startu'),
+ (25,'Wyłączniki automatyczne: 1 silnik klap, 2 i 3 pompy paliwa w skrzydłach L/P, 4 przyrządy elektryczne. Wysunięty = obwód odcięty'),
+ (26,'Klapy <span class="pl">WING FLAPS</span>: <span class="pl">UP / OFF / DOWN</span>'),
+ (27,'Przełącznik śmigła P (jak 7)'), (28,'Bezpiecznik termiczny śmigła P (jak 8)'),
+ (29,'Wyłącznik autopilota <span class="pl">OFF / ON</span>'),
+ (30,'Podświetlenie górnej tablicy'), (31,'Lampa UV drugiego pilota'),
+ (32,'<span class="ina">Klucz odpalania bomb</span>'), (33,'<span class="ina">Kamera torpedowa</span>'), (34,'<span class="ina">Wskaźnik P.D.I.</span>'), (35,'<span class="ina">Celownik bombowy</span>'),
+]
+add(f'<h2 style="margin-top:0">Rys. 2 — pulpit środkowy: objaśnienia</h2>{tab(L2)}')
+
+# ---------- 8. rys 3 i 4 ----------
+znC = [('M_thrL', 1, -90, 60), ('M_thrR', 2, 90, 60), ('M_propL', 3, -110, 0), ('M_propR', 4, 110, 0),
+       ('M_fric', 5, 0, -70), ('M_rel', 5, 0, -70), ('M_ara1', 6, -100, 60), ('M_ara2', 6, 100, 60)]
+figC = figura('/tmp/pod/figC.png', '/tmp/pod/figC.json', znC, 'Rys. 3 — Kwadrant sufitowy (widok z fotela, w górę)', r=24, fs=27)
+znD = [('TRIM_elev_hub', 'A', 0, -150), ('TRIM_ail_hub', 'B', 0, -150), ('TRIM_rud_hub', 'C', 0, -150)]
+figD = figura('/tmp/pod/figD.png', '/tmp/pod/figD.json', znD, 'Rys. 4 — Koła trymerów u podstawy pulpitu', r=34, fs=38)
+add(f"""<div style="display:flex;gap:4mm;align-items:flex-start"><div style="flex:0 0 52mm">{figC}</div><div>
+<h3 style="margin-top:0">Rys. 3 — kwadrant sufitowy</h3>
+<table><tr><td class="n">1, 2</td><td>Przepustnice L i P (duże gałki). Do przodu = więcej mocy.</td></tr>
+<tr><td class="n">3, 4</td><td>Regulatory obrotów śmigieł L i P (gałki „p”), 1200–2800 obr/min.</td></tr>
+<tr><td class="n">5</td><td><span class="ina">Gałka i sprzęgło tarcia dźwigni</span></td></tr>
+<tr><td class="n">6</td><td><span class="ina">Odbiorniki radiokompasu ARA 1 i 2</span></td></tr></table>
+<p style="font-size:8pt">Dźwignie wiszą nad głowami pilotów, między fotelami. Radiokompas pilotów jeszcze nie działa — do bazy prowadzi radiooperator
+(radionamiernik) albo operator radaru.</p></div></div>
+{figD}
+<table><tr><td class="n">A</td><td>Trymer steru wysokości — koło przy pilocie (<span class="key">T</span> nos w górę, <span class="key">G</span> w dół)</td></tr>
+<tr><td class="n">B</td><td>Trymer lotek — koło przy pilocie (tylko myszą)</td></tr>
+<tr><td class="n">C</td><td>Trymer steru kierunku — koło przy drugim pilocie (<span class="key">Z</span>/<span class="key">X</span>)</td></tr></table>
+<p style="font-size:8pt">Koło kręcisz, przeciągając je myszą. Wartość trymera widać na tabliczce nad kursorem (np. „nos w górę 20%”).</p>""")
+
+# ---------- 9. instalacje ----------
+add("""
+<div class="sec">SEKCJA III</div><h1>Instalacje w skrócie</h1>
+<p>To, co pilot musi wiedzieć. Szczegóły ma podręcznik mechanika (Nr 2).</p>
+<h3>Prąd 24 V</h3><p>Dwie prądnice ładują powyżej ok. 1300 obr/min silnika, do tego akumulator. Bez prądu nie działają: silnik klap, pompy paliwa w skrzydłach,
+autopilot, przyrządy elektryczne i rozrusznik (potrzebne co najmniej 20 V).</p>
+<h3>Podciśnienie</h3><p>Pompy na obu silnikach zasilają horyzonty, żyrokompas i autopilota. Spadek poniżej ok. 3,2 inHg (przyrząd 10) — żyroskopy zaczynają dryfować.</p>
+<h3>Paliwo</h3><p>Każdy silnik ma pompę napędzaną i elektryczną pompę w skrzydle (booster, włącza mechanik). Bez ciśnienia paliwa silnik dławi się na większym gazie.
+Ile paliwa zostało — pokazują lampki pulpitu 24; dokładnie wie mechanik.</p>
+<h3>Olej</h3><p>Przy wycieku ciśnienie spada, temperatura rośnie; ok. minuty pracy bez oleju zaciera silnik na zawsze.</p>
+<h3>Śmigła Curtiss Electric</h3><p>Przełącznik 7/27: <span class="pl">AUTOMATIC</span> — regulator trzyma obroty z kwadrantu (normalna praca);
+<span class="pl">FIXED PITCH</span> — skok stoi; <span class="pl">INC RPM / DEC RPM</span> — ręczna zmiana skoku, póki trzymasz.
+Po ok. 20 s ciągłej zmiany wyskakuje bezpiecznik 8/28. Chorągiewka (17/21) ustawia łopaty w linii lotu, śmigło staje.</p>
+<h3>Klapy</h3><p>Elektryczne, 0–40°, pełny skok ok. 12 s. <span class="pl">DOWN</span>/<span class="pl">UP</span> ruszają klapy, <span class="pl">OFF</span> zatrzymuje je w miejscu.
+Położenie odczytuj z przyrządu 9. Wyłącznik silnika klap: pulpit 25-1.</p>
+<h3>Wysokościomierz radiowy</h3><p>Pokazuje wysokość nad wodą. Ustaw próg (20) np. na 50 ft: przy podejściu zielona lampka gaśnie, a zapala się bursztynowa i czerwona.</p>
+<div class="note"><b class="t">MECHANIK MELDUJE</b>Meldunki mechanika (także komputerowego) pojawiają się na dole ekranu, np. <i>„Mechanik: lewy — spada ciśnienie oleju, 18 psi”</i>.
+Czytaj je zawsze — to pierwszy objaw awarii.</div>
+""")
+
+# ---------- 10–12. procedury ----------
+add("""
+<div class="sec">SEKCJA IV</div><h1>Procedury normalne</h1>
+<p>Lot zaczyna się na wodzie przy tenderze, zwykle z pracującymi silnikami. Zimny start (silniki stoją) daje <span class="key">F9</span>.</p>
+<h2>A. Przed rozruchem (zimny start)</h2>
+<ol class="chk">
+<li>Kto steruje: <i>„Mam stery”</i>. Drugi pilot czyta listę.</li>
+<li>Chorągiewki 17 i 21 — <span class="pl">NORMAL</span>, klapki zamknięte.</li>
+<li>Przełączniki śmigieł 7 i 27 — <span class="pl">AUTOMATIC</span>; bezpieczniki 8 i 28 wciśnięte.</li>
+<li>Wyłączniki pulpitu 25 (1–4) — wciśnięte.</li>
+<li>Przepustnice — lekko otwarte (ok. 10%); obroty — 2800.</li>
+<li>Zapłon <span class="pl">PULL OFF</span> — wciśnięty.</li>
+</ol>
+<h2>B. Rozruch silników</h2>
+<ol class="chk">
+<li>Zapłon silnika L — <span class="pl">BOTH</span> (lub <span class="key">1</span> i <span class="key">I</span>).</li>
+<li><b>Mechanik komputerowy:</b> wybierz silnik (<span class="key">1</span>) i naciśnij <span class="key">U</span>. Mechanik daje pompkę i rozrusznik, rozruch trwa kilka sekund.<br>
+<b>Mechanik — gracz:</b> zawołaj głosem <i>„Rozruch lewego!”</i>. <span class="key">U</span> wtedy nie działa — rozrusznik i pompkę obsługuje mechanik.</li>
+<li>Czekaj na meldunek <i>„lewy zaskoczył”</i>. Obroty (8) rosną, ciśnienie oleju i paliwa melduje mechanik.</li>
+<li>To samo dla silnika P (<span class="key">2</span>, <span class="key">U</span>). Uruchamiaj po jednym silniku.</li>
+<li>Przepustnice — wolne obroty; po chwili oba amperomierze u mechanika ładują.</li>
+</ol>
+<div class="note"><b class="t">GDY NIE ZASKOCZY</b>Mechanik powie dlaczego: <i>zapłon wyłączony</i> (1 albo <span class="pl">PULL OFF</span>), <i>brak paliwa</i> (zawór u mechanika),
+<i>zalany</i> (odczekać), <i>śmigło w chorągiewce</i> (17/21 na NORMAL), <i>za mało prądu</i>. Zatartego silnika nie da się uruchomić.</div>
+<h2>C. Przed startem</h2>
+<ul class="chk">
+<li>Klapy — <span class="pl">DOWN</span> do 20° (ok. 6 s, przyrząd 9), potem <span class="pl">OFF</span>.</li>
+<li>Trymer wysokości — lekko nos w górę (ok. 10–20%).</li>
+<li>Wysokościomierze 13 i 19 — nastawa 29.92; próg wys. radiowego — 50 ft.</li>
+<li>Załoga na stanowiskach, mechanik gotów (głosem).</li>
+</ul>
+""")
+add("""
+<h2 style="margin-top:0">D. Start z wody</h2>
+<ol class="chk">
+<li>Nos pod wiatr (wiatr 070°, 12 kt — pasat). Ster kierunku działa dopiero przy mocy.</li>
+<li>Obie przepustnice płynnie do przodu do pełnej mocy: <b>52,5 inHg, 2800 obr/min</b> (przyrządy 7 i 8).</li>
+<li>Wolant lekko do siebie. Nos wchodzi na falę — to <b>„garb”</b> oporu (ok. 10–15 s). Nie walcz z nim, pozwól łodzi wybrać trym.</li>
+<li>Gdy łódź wejdzie na redan (ślizg), opór spada, prędkość rośnie. Lekko oddaj, nie pozwól na morświnowanie.</li>
+<li>Przy ok. 70–80 kt łagodnie ściągnij: oderwanie. Pełny rozbieg trwa ok. 30–50 s, zależnie od masy.</li>
+<li>Nad wodą przyspiesz do 100 kt, klapy <span class="pl">UP</span> (zawsze poniżej 108 kt), potem <span class="pl">OFF</span>.</li>
+</ol>
+<div class="note warn"><b class="t">UWAGA</b>Zbyt mocne ściągnięcie na redanie albo przyziemienie z przechyleniem może urwać pływak.
+Przy masie 56 000 lb łódź galopuje — trzymaj trym spokojnie.</div>
+<h2>E. Wznoszenie i przelot</h2>
+<ol class="chk">
+<li>Moc wznoszenia: ok. <b>42 inHg, 2600 obr/min</b>, prędkość 120 kt (ok. 600 ft/min przy 50 000 lb).</li>
+<li>Na wysokości: przepustnice do mocy przelotowej, obroty niżej. Przykład z prób: <b>ok. 33 inHg, 2300 obr/min → ok. 138 kt</b> w locie poziomym na 1500 ft.</li>
+<li>Wytrymuj samolot (A, B, C), aż leci sam.</li>
+<li>Temperatury, osłony silników i paliwo prowadzi mechanik. Pytaj go o stan co kilkanaście minut.</li>
+<li>Wysokość patrolu uzgodnij z operatorem radaru: wyżej = dalej sięga radar (horyzont radarowy), ale okręt trudniej wypatrzyć z okna.</li>
+</ol>
+<h2>F. Kurs od nawigatora</h2>
+<p>Nawigator podaje kurs kompasowy. Leć według żyrokompasu (6) albo kompasu zdalnego (21/32); kompas magnetyczny (33) jest zapasowy i chwiejny.
+Po każdej zmianie kursu potwierdź głosem: <i>„Kurs 245, przyjąłem”</i>.</p>
+""")
+add("""
+<h2 style="margin-top:0">G. Podejście i wodowanie</h2>
+<ol class="chk">
+<li>Załoga na stanowiskach do wodowania (głosem). Mechanik: mieszanka <span class="pl">AUTO RICH</span>, sprężarka <span class="pl">LOW</span>, osłony zamknięte.</li>
+<li>Śmigła <span class="pl">AUTOMATIC</span>, obroty ok. <b>2250</b>.</li>
+<li>Podejście: <b>120 kt</b>, aż jesteś gotów do wypuszczenia klap.</li>
+<li>Prędkość poniżej <b>108 kt</b> — klapy <span class="pl">DOWN</span> 20–30°.</li>
+<li>Ślizg z klapami: <b>95–100 kt</b>, nigdy mniej niż 95 kt aż do wyrównania.</li>
+<li>Wodowanie z mocą: opadanie najwyżej <b>200 ft/min</b> (wariometr 3/15). Samolot ma lecieć, nie „przepadać” — z ok. 20 ft spadnie na wodę.</li>
+<li>Bursztynowa / czerwona lampka 11 — jesteś przy progu wysokościomierza radiowego. Wyrównaj.</li>
+<li>Po przyziemieniu dalej „leć” samolotem; nie ściągaj wolantu, bo łódź znów się oderwie. Przepustnice — wolne obroty.</li>
+<li>Klapy <span class="pl">UP</span>. Kołuj do bazy (tender). Misja kończy się, gdy stoisz bliżej niż 5 km od bazy, poniżej 10 kt.</li>
+</ol>
+<div class="note"><b class="t">NIEUDANE PODEJŚCIE</b>Zanim dasz pełną moc, przestaw trymer wysokości na nos w dół. Z trymerem na zero lub nos w górę samolot przy pełnej mocy
+gwałtownie zadziera nos i może przeciągnąć.</div>
+<h2>H. Zatrzymanie silników</h2>
+<ol class="chk">
+<li>Silniki na wolnych obrotach ok. 600–800 obr/min, aż mechanik zgłosi głowice poniżej 150 °C.</li>
+<li>Mechanik: mieszanka <span class="pl">IDLE CUT-OFF</span> — silnik gaśnie.</li>
+<li>Zapłon L i P — <span class="pl">OFF</span>.</li>
+</ol>
+""")
+
+# ---------- 13. autopilot ----------
+add("""
+<div class="sec">SEKCJA V</div><h1>Autopilot<small>Sperry A-3 (uproszczony)</small></h1>
+<p>Autopilot trzyma kurs nastawiony indeksem na żyrokompasie (6) i pochylenie z chwili włączenia. Działa przez serwa hydrauliczne na lotkach, sterze wysokości i sterze kierunku.</p>
+<h3>Warunki</h3>
+<ul class="chk">
+<li>Pracuje co najmniej jeden silnik — ciśnienie oleju autopilota (31) powyżej 100 psi.</li>
+<li>Podciśnienie (10) w normie, prąd, wyłącznik pulpitu 12-6 <span class="pl">ON</span>.</li>
+</ul>
+<h3>Włączenie</h3>
+<ol class="chk">
+<li>Samolot w locie poziomym, wytrymowany, na żądanym kursie.</li>
+<li>Pokrętło żyrokompasu (6) — indeks na obecny kurs.</li>
+<li>Blokady żyroskopów 26 i 29 — <span class="pl">UNCAGED</span>.</li>
+<li>Zawory prędkości serw (27, trzy pokrętła) — otwórz ok. <b>1,5 obrotu</b> każdy. Mniej = słabsza, wolniejsza reakcja; więcej nic nie zmienia.</li>
+<li>Blokada autopilota (pulpit 20) — <span class="pl">ON</span>.</li>
+<li>Wyłącznik autopilota (pulpit 29) — <span class="pl">ON</span>. Puść wolant.</li>
+</ol>
+<h3>W locie</h3>
+<p>Zmiana kursu: obróć pokrętło na żyrokompasie — samolot sam przechyli się do zakrętu (najwyżej ok. 17°) i wyjdzie na nowy kurs.
+Wysokości autopilot nie zmienia: trzyma pochylenie, więc po zmianie mocy samolot zacznie się wznosić albo opadać.</p>
+<h3>Wyłączenie</h3>
+<p>Wyłącznik 29 — <span class="pl">OFF</span>, potem przejmij stery. Autopilot wyłącza się sam, gdy zniknie prąd, ciśnienie oleju albo podciśnienie,
+albo gdy zablokujesz (<span class="pl">CAGED</span>) któryś żyroskop.</p>
+<div class="note warn"><b class="t">UWAGA</b>Przy awarii pompy podciśnienia (meldunek mechanika) nie ufaj autopilotowi ani horyzontom. Leć na kompasie zdalnym i zakrętomierzu.</div>
+""")
+
+# ---------- 14. awarie ----------
+add("""
+<div class="sec">SEKCJA VI</div><h1>Procedury awaryjne</h1>
+<p style="font-size:8pt">Awarie losowe (gdy prowadzący test je włączył): pierwsza po 4–10 min, potem co 7–15 min, najwyżej trzy naraz. Pożar w kadłubie, wodę w kadłubie i korbę klap opisuje podręcznik Nr 5.</p>
+<table style="font-size:7.3pt;line-height:1.2">
+<tr><th>Awaria</th><th>Objaw</th><th>Co zrobić</th></tr>
+<tr><td>Wyciek oleju L/P</td><td>spada ciśnienie oleju, rośnie temperatura</td><td>zdjąć moc, zchorągiewkować, zapłon OFF — zanim się zatrze (ok. 1 min bez oleju)</td></tr>
+<tr><td>Pompa paliwa L/P</td><td>ciśnienie paliwa spada, silnik się dławi</td><td>mechanik: booster na <span class="pl">EMERGENCY</span>; pulpit 25-2/3 wciśnięte</td></tr>
+<tr><td>Prądnica L/P</td><td>jedna prądnica nie ładuje</td><td>nic, jeśli druga działa; obie — wyłączyć co zbędne</td></tr>
+<tr><td>Pompa podciśnienia</td><td>podciśnienie &lt; 3,2 inHg, horyzonty dryfują</td><td>kompas zdalny i zakrętomierz; autopilotowi nie ufać</td></tr>
+<tr><td>Regulator śmigła L/P</td><td>obroty uciekają ponad 2950 (powyżej 3100 silnik się zużywa)</td><td><span class="pl">DEC RPM</span> kilka sekund, potem <span class="pl">FIXED PITCH</span> albo chorągiewka</td></tr>
+<tr><td>Silnik klap</td><td>wyskakuje wyłącznik 25-1 przy ruchu klap</td><td>wcisnąć 25-1, klapy krokami albo wodować bez klap</td></tr>
+<tr><td>Wyciek paliwa</td><td>jeden zbiornik kadłubowy traci ok. 80 gal/h</td><td>mechanik zużywa najpierw ten zbiornik; skrócić lot</td></tr>
+<tr><td>Przetwornica</td><td>przyrządy elektryczne (kompas zdalny, ciśnienia) stoją</td><td>mechanik: przetwornica zapasowa <span class="pl">SPARE</span> (28-20)</td></tr>
+<tr><td>Silnik zgasł</td><td>meldunek <i>„silnik … zgasł”</i>, obroty spadają</td><td>lot na jednym silniku (niżej); mechanik szuka przyczyny i uruchamia</td></tr>
+<tr><td>Iskrownik L/P</td><td>silnik gorzej pracuje na BOTH, gaśnie na L</td><td>zapłon tego silnika na <span class="pl">R</span></td></tr>
+<tr><td>Pożar silnika</td><td>płomień i dym za gondolą</td><td>chorągiewka, zapłon OFF; mechanik zawór OFF. Minuta pełnego ognia = skrzydło odpada (Nr 5)</td></tr>
+<tr><td>Klapy &gt; 108 kt</td><td><i>„Klapy drgają!”</i></td><td>zwolnić / schować; powyżej 125 kt zaklinują się na stałe</td></tr>
+</table>
+<h2>Lot na jednym silniku</h2>
+<ol class="chk">
+<li>Ustal, który silnik: obroty (8), ciśnienie ładowania (7), meldunek mechanika. <i>„Lewy stoi!”</i></li>
+<li>Pedał w stronę pracującego silnika, utrzymaj kierunek, prędkość nie mniej niż 100 kt.</li>
+<li>Przepustnica uszkodzonego — zamknięta.</li>
+<li>Podnieś klapkę i włącz chorągiewkę (17 lub 21) — albo wybierz silnik i <span class="key">K</span>. Śmigło staje.</li>
+<li>Zapłon uszkodzonego — <span class="pl">OFF</span>. Wytrymuj ster kierunku (C).</li>
+<li>Pracujący silnik — moc wg potrzeby, mechanik pilnuje temperatur. Zawiadom bazę przez radiooperatora, wracaj.</li>
+</ol>
+<div class="note"><b class="t">POWRÓT Z CHORĄGIEWKI</b>Chorągiewka (17/21) — <span class="pl">NORMAL</span>, potem rozruch jak w IV-B. Ze śmigłem w chorągiewce mechanik nie uruchomi silnika.</div>
+""")
+
+# ---------- 15. ograniczenia + misja ----------
+add("""
+<div class="sec">SEKCJA VII</div><h1>Ograniczenia</h1>
+<table>
+<tr><td>Prędkość nieprzekraczalna</td><td><b>210 kt</b> — powyżej o ok. 25% flatter</td></tr>
+<tr><td>Klapy wypuszczone</td><td>do <b>108 kt</b></td></tr>
+<tr><td>Przeciągnięcie bez mocy, klapy wypuszczone</td><td>ok. 65 kt (38 000 lb) — 79 kt (56 000 lb)</td></tr>
+<tr><td>Moc startowa</td><td>52,5 inHg, 2800 obr/min</td></tr>
+<tr><td>Przeciążenie</td><td>ok. 2,5 g przy 50 000 lb — powyżej skrzydło gnie się trwale, ok. 3,8 g pęka</td></tr>
+<tr><td>Przechylenie do 60°</td><td>tylko przy masie do 48 000 lb</td></tr>
+<tr><td>Wodowanie</td><td>opadanie ≤ 200 ft/min, skrzydła poziomo</td></tr>
+</table>
+<div class="sec" style="margin-top:3mm">SEKCJA VIII</div><h1>Misja patrolowa: zadania pilotów</h1>
+<p>Na ekranie jest wiersz <span class="pl">MISJA</span> z bieżącym etapem. Rozkaz przychodzi na początku lotu, np.:
+<i>„patrol w sektorze 240° od bazy, 90 km (±15 km)”</i>. Pod nim wiersz <span class="pl">TY</span> — zadanie dla Twojego stanowiska,
+np. <i>„start pod wiatr (070°), kurs od nawigatora, 1000–2000 ft, przelot 30 inHg / 2300 obr/min”</i>.</p>
+<table>
+<tr><th>Etap</th><th>Pilot</th></tr>
+<tr><td>Odprawa</td><td>rozruch, start pod wiatr; misja przechodzi w patrol po oderwaniu</td></tr>
+<tr><td>Patrol</td><td>kurs od nawigatora, stała wysokość i prędkość — radar i nawigacja tego potrzebują</td></tr>
+<tr><td>Kontakt</td><td>okręt na radarze albo w zasięgu wzroku (&lt; 9 km): prowadzić wg wskazań operatora radaru, nie tracić kontaktu</td></tr>
+<tr><td>Zameldowano</td><td>gdy baza potwierdzi meldunek radiooperatora — kurs do bazy</td></tr>
+<tr><td>Powrót</td><td>baza bliżej niż 30 km: na radiolatarnię lub echo bazy, podejście</td></tr>
+<tr><td>Koniec</td><td>wodowanie do 5 km od bazy, prędkość &lt; 10 kt. Podsumowanie: czasy, zużyte paliwo</td></tr>
+</table>
+<p>Po zakończeniu <span class="key">F2</span> zaczyna nowy lot od bazy z nowym sektorem.</p>
+""")
+
+# ---------- 16. karta ----------
+add("""
+<div style="border:.5mm dashed #1d1a16;padding:3mm;margin-top:2mm">
+<div style="font-family:Oswald;font-weight:700;letter-spacing:.2em;text-align:center;font-size:11pt">PILOT'S KNEEBOARD CARD</div>
+<div style="text-align:center;font-size:8pt;margin-bottom:2mm">karta skrótów — wytnij i trzymaj przy klawiaturze</div>
+<table style="font-size:7.8pt">
+<tr><th colspan="2">W fotelu</th><th colspan="2">Lot testowy (tylko z fotela pilota)</th></tr>
+<tr><td><span class="key">F</span></td><td>usiądź / wstań</td><td><span class="key">F2</span></td><td>na wodę / nowa misja</td></tr>
+<tr><td><span class="key">W S A D</span></td><td>wolant</td><td><span class="key">F3</span></td><td>w powietrze (3000 ft)</td></tr>
+<tr><td><span class="key">Q E</span></td><td>pedały</td><td><span class="key">F4</span></td><td>masa 44/50/56 tys. lb</td></tr>
+<tr><td><span class="key">Shift Ctrl</span></td><td>przepustnice</td><td><span class="key">F5</span></td><td>stan morza</td></tr>
+<tr><td><span class="key">1 2 3</span></td><td>lewy / prawy / oba</td><td><span class="key">F6</span></td><td>losowe awarie wł./wył.</td></tr>
+<tr><td><span class="key">Y H</span></td><td>obroty</td><td><span class="key">F7</span> <span class="key">F8</span></td><td>awaria teraz / napraw</td></tr>
+<tr><td><span class="key">] [</span></td><td>klapy DOWN / UP</td><td><span class="key">F9</span></td><td>zimny start</td></tr>
+<tr><td><span class="key">T G</span></td><td>trymer wysokości</td><td><span class="key">F10</span></td><td>dane na ekranie</td></tr>
+<tr><td><span class="key">Z X</span></td><td>trymer kierunku</td><td><span class="key">F11</span></td><td>lista awarii</td></tr>
+<tr><td><span class="key">K</span></td><td>chorągiewka</td><td><span class="key">P</span></td><td>pauza</td></tr>
+<tr><td><span class="key">I</span></td><td>zapłon OFF/BOTH</td><td><span class="key">C</span> <span class="key">V</span></td><td>kamera zewn. / za samolotem</td></tr>
+<tr><td><span class="key">U</span></td><td>rozruch (mechanik)</td><td><span class="key">Alt</span></td><td>rozglądanie w fotelu</td></tr>
+<tr><td></td><td></td><td><span class="key">F12</span></td><td>zgłoszenie błędu</td></tr>
+</table>
+<table style="font-size:7.8pt">
+<tr><th>Liczby</th><th></th></tr>
+<tr><td>Start</td><td>klapy 20°, 52,5 inHg / 2800, oderwanie 70–80 kt</td></tr>
+<tr><td>Wznoszenie</td><td>42 inHg / 2600, 120 kt</td></tr>
+<tr><td>Przelot (przykład)</td><td>33 inHg / 2300 → ok. 138 kt</td></tr>
+<tr><td>Podejście</td><td>120 kt → klapy &lt; 108 kt → 95–100 kt, ≤ 200 ft/min, 2250 obr/min</td></tr>
+<tr><td>Limity</td><td>Vne 210 kt · 2,5 g · 60° przechylenia tylko ≤ 48 000 lb</td></tr>
+<tr><td>Radio bazy</td><td>meldunek 4235 kHz · radiolatarnia BZ 355 kHz</td></tr>
+</table>
+</div>
+<p style="text-align:center;margin-top:5mm;font-size:7.5pt">Podręcznik opisuje wersję pre-alfa naszej gry. Gdy coś działa inaczej niż tutaj — zgłoś to (F12), poprawimy jedno albo drugie.</p>
+""")
+
+open('/tmp/pod/pilot.html', 'w').write(dokument('Podręcznik pokładowy Nr 1 — piloci', S))
+print(len(S), 'stron')

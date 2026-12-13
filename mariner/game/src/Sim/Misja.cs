@@ -1,0 +1,108 @@
+// Misja patrolowa (pre-alfa): start od bazy, przeszukanie sektora, wykrycie okrętu radarem lub wzrokiem,
+// meldunek kontaktu radiem do bazy (4235 kHz, baza odpowiada R), powrót i wodowanie przy bazie.
+// Liczy host; stan i pozycja celu idą do klientów w telemetrii, meldunki misji w Meldunkach (do wszystkich).
+using System;
+
+namespace Mariner.Sim;
+
+public enum EtapMisji { Odprawa = 0, Patrol = 1, Kontakt = 2, Zameldowano = 3, Powrot = 4, Koniec = 5 }
+
+public class Misja
+{
+    public EtapMisji Etap = EtapMisji.Odprawa;
+    public double CelX, CelZ;            // świat [m]: X wschód, Z południe (północ = −Z)
+    public double CelKursDeg, CelKt = 8; // okręt idzie powoli
+    public double SektorNamiarDeg, SektorOdlKm;   // środek sektora z rozkazu (od bazy, rzeczywisty)
+    public double Czas;                  // s od startu misji
+    public double CzasKontaktu = -1, CzasMeldunku = -1, CzasWodowania = -1;
+    public double PaliwoStart = -1, PaliwoKoniec = -1;
+    public bool WykrytyRadarem, WykrytyWzrokiem;
+    public string Rozkaz = "";
+    public int Ziarno;
+    int potwierdzeniaPrzyKontakcie;
+
+    public const double ZasiegWzroku = 9000;      // m, okręt widać z ok. 5 Mm w dobrą pogodę
+    public const double PromienBazy = 5000;       // m, wodowanie „przy bazie”
+
+    public Misja(int ziarno)
+    {
+        Ziarno = ziarno;
+        var r = new Random(ziarno);
+        SektorNamiarDeg = Math.Round(r.NextDouble() * 36) * 10;            // co 10°
+        SektorOdlKm = 70 + Math.Round(r.NextDouble() * 4) * 10;            // 70…110 km
+        // okręt w sektorze, z rozrzutem ±12 km
+        double nam = SektorNamiarDeg * Math.PI / 180, odl = SektorOdlKm * 1000;
+        CelX = Math.Sin(nam) * odl + (r.NextDouble() - 0.5) * 24000;
+        CelZ = -Math.Cos(nam) * odl + (r.NextDouble() - 0.5) * 24000;
+        CelKursDeg = r.NextDouble() * 360;
+        Rozkaz = $"ROZKAZ: patrol w sektorze {SektorNamiarDeg:000}° od bazy, {SektorOdlKm:F0} km (±15 km). "
+               + "Meldunek z wywiadu: nieprzyjacielski okręt. Znaleźć (radar SEARCH), zameldować kontakt bazie na 4235 kHz, "
+               + "wrócić na radiolatarnię BZ 355 kHz i wodować przy bazie.";
+    }
+
+    public double OdlCelu(W3 p) => Math.Sqrt((p.X - CelX) * (p.X - CelX) + (p.Z - CelZ) * (p.Z - CelZ));
+
+    /// <summary>Krok misji. Zwraca meldunek dla wszystkich albo null.</summary>
+    public string? Krok(double dt, Samolot s, Systemy y)
+    {
+        bool pierwszy = Czas == 0;
+        Czas += dt;
+        if (pierwszy) return Rozkaz;
+        double kurs = CelKursDeg * Math.PI / 180, v = CelKt * Jedn.Kt;
+        CelX += Math.Sin(kurs) * v * dt; CelZ -= Math.Cos(kurs) * v * dt;
+        double paliwo = 0; foreach (var z in y.ZbiornikGal) paliwo += z;
+        if (PaliwoStart < 0) PaliwoStart = paliwo;
+        bool naWodzie = s.NaWodzie;
+        double odlBazy = Math.Sqrt(s.Poz.X * s.Poz.X + s.Poz.Z * s.Poz.Z);
+        double odlCelu = OdlCelu(s.Poz);
+        switch (Etap)
+        {
+            case EtapMisji.Odprawa:
+                if (!naWodzie) { Etap = EtapMisji.Patrol; return "Misja: w powietrzu. Kurs na sektor patrolu."; }
+                break;
+            case EtapMisji.Patrol:
+                if (y.CelNaRadarze(s))
+                { WykrytyRadarem = true; return Kontakt("radar: echo okrętu", y); }
+                if (odlCelu < ZasiegWzroku && !naWodzie) { WykrytyWzrokiem = true; return Kontakt("obserwacja: okręt na wodzie", y); }
+                break;
+            case EtapMisji.Kontakt:
+                if (y.PotwierdzeniaBazy > potwierdzeniaPrzyKontakcie) { Etap = EtapMisji.Zameldowano; CzasMeldunku = Czas; return "Misja: baza potwierdziła meldunek. Wracać do bazy."; }
+                break;
+            case EtapMisji.Zameldowano:
+                if (odlBazy < 30000) { Etap = EtapMisji.Powrot; return "Misja: baza w zasięgu 30 km. Przygotować wodowanie."; }
+                break;
+            case EtapMisji.Powrot:
+                if (naWodzie && odlBazy < PromienBazy && s.V.Dl < 10 * Jedn.Kt)
+                {
+                    Etap = EtapMisji.Koniec; CzasWodowania = Czas; PaliwoKoniec = paliwo;
+                    return Podsumowanie();
+                }
+                break;
+        }
+        return null;
+    }
+
+    string Kontakt(string jak, Systemy y)
+    {
+        Etap = EtapMisji.Kontakt; CzasKontaktu = Czas; potwierdzeniaPrzyKontakcie = y.PotwierdzeniaBazy;
+        return $"Misja: KONTAKT ({jak}). Radiooperator: zameldować bazie na 4235 kHz (kanał 2), czekać na R.";
+    }
+
+    public string Podsumowanie()
+    {
+        static string Mm(double s) => s < 0 ? "—" : $"{(int)(s / 60)} min {(int)(s % 60):00} s";
+        return $"Misja wykonana. Czas {Mm(CzasWodowania)}, kontakt po {Mm(CzasKontaktu)} ({(WykrytyRadarem ? "radar" : "wzrok")}), "
+             + $"meldunek po {Mm(CzasMeldunku)}, paliwo zużyte {PaliwoStart - PaliwoKoniec:F0} gal.";
+    }
+
+    public static string OpisEtapu(int e) => (EtapMisji)e switch
+    {
+        EtapMisji.Odprawa => "odprawa (na wodzie przy bazie)",
+        EtapMisji.Patrol => "patrol: szukać okrętu w sektorze",
+        EtapMisji.Kontakt => "kontakt! zameldować bazie (4235 kHz)",
+        EtapMisji.Zameldowano => "meldunek przyjęty: powrót do bazy",
+        EtapMisji.Powrot => "podejście: wodować przy bazie",
+        EtapMisji.Koniec => "misja wykonana",
+        _ => "",
+    };
+}
