@@ -1,7 +1,0 @@
-Obsługa naziemna Bf 109 • zestaw 02
-
-Postoj_i_obsluga.glb zawiera samolot z poprzedniego zestawu oraz przykładowe stanowisko obsługi. Scenę można otworzyć samodzielnie. W folderze Modele znajduje się dziesięć nowych obiektów do niezależnego rozstawienia. Materiały są osadzone w plikach. Jedna jednostka glTF odpowiada metrowi. Oś +Y wskazuje górę.
-
-Podest ma pomost na wysokości ok. 1,18 m. Przyczepa ma dwa zestawy kół, dyszel i zwinięty przewód. Kanistry i ich stojak są osobnymi modelami. Aby oprzeć kanister na deskach stojaka, ustaw jego podstawę 0,098 m ponad podstawą stojaka. Klucz i młotek można przenieść pojedynczo. Drobne narzędzia wewnątrz skrzynki należą do jej modelu.
-
-Wyposażenie stanowi interpretację scenograficzną polowego warsztatu. Modele są statyczne.
