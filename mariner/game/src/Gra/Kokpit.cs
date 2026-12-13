@@ -194,6 +194,7 @@ public partial class Kokpit : Node3D
         ZbudujMechanika();
         ZbudujNawigatora();
         ZbudujRadar();
+        ZbudujDzwiekiKabiny();
         Wczytany = wezly.Count > 0;
         foreach (var a in OS.GetCmdlineUserArgs())
             if (a.StartsWith("--wiz-json=")) ZapiszWiz(a[11..]);
@@ -353,6 +354,7 @@ public partial class Kokpit : Node3D
         }
         for (int i = 0; i < 2; i++)
             if (bezpSmigla[i] != null) bezpSmigla[i]!.Visible = !k.Wl(Kabina.I(i == 0 ? "SMIG_BEZP_L" : "SMIG_BEZP_P"));
+        DzwiekiKabiny(k);
     }
 
     // ------------------------------------------------------------------ przyrządy

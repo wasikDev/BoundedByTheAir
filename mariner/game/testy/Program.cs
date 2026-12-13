@@ -25,8 +25,10 @@ static class Program
             ["zlom"] = Zlom, ["plywak"] = PlywakTest, ["odsluch"] = Odsluch, ["debug"] = () => Debug.Swobodny(geo), ["wydajnosc"] = Wydajnosc, ["wnetrze"] = WnetrzeTest,
             ["systemy"] = () => SystemyTest.Uruchom(geo),
             ["awarie"] = () => AwarieFTest.Uruchom(geo),
+            ["uderzenie"] = () => AwarieFTest.Uderzenie(geo),
             ["zimny"] = () => ZimnyTest.Uruchom(geo),
             ["ustawienia"] = UstawieniaTest.Uruchom,
+            ["kliki"] = Kliki,
             ["omowienie"] = () => OmowienieTest.Uruchom(geo),
             ["kabina_md"] = () =>   // tabela elementów do docs/KOKPIT_GRA.md
             {
@@ -53,6 +55,28 @@ static class Program
         bool ok = v >= min && v <= max;
         if (!ok) bledy++;
         Console.WriteLine($"  [{(ok ? "OK" : "!!")}] {co}: {v:F2} {jedn} (oczekiwane {min}…{max})");
+    }
+
+    /// <summary>Dźwięki elementów kabiny: krótkie, bez NaN, znormalizowane, ciche na końcu (bez stuku przy ucięciu).</summary>
+    static void Kliki()
+    {
+        for (int k = 0; k < Synteza.IleKlikow; k++)
+        {
+            var s = Synteza.Klikniecie((Synteza.Klik)k);
+            double m = 0; bool ok = true;
+            foreach (var v in s) { if (float.IsNaN(v) || float.IsInfinity(v)) ok = false; m = Math.Max(m, Math.Abs(v)); }
+            string n = ((Synteza.Klik)k).ToString();
+            Sprawdz($"{n}: długość", s.Length * 1000.0 / Synteza.Fs, 20, 150, "ms");
+            Sprawdz($"{n}: szczyt", ok ? m : -1, 0.85, 0.95);
+            Sprawdz($"{n}: koniec", Math.Abs(s[^1]), 0, 0.01);
+        }
+        string plik = Environment.GetCommandLineArgs().Length > 3 ? Environment.GetCommandLineArgs()[3] : "";
+        if (plik != "")
+        {   // odsłuch: wszystkie po kolei co 0,4 s
+            var wy = new float[Synteza.IleKlikow * Synteza.Fs * 2 / 5];
+            for (int k = 0; k < Synteza.IleKlikow; k++) { var s = Synteza.Klikniecie((Synteza.Klik)k); Array.Copy(s, 0, wy, k * Synteza.Fs * 2 / 5, s.Length); }
+            File.WriteAllBytes(plik, Synteza.Wav(wy));
+        }
     }
 
     static Samolot Nowy(double lb = 50000) { var s = new Samolot(geo, lb); s.Wiatr.Turbulencja = 0; s.Wiatr.PredkoscKt = 0; return s; }
@@ -87,6 +111,14 @@ static class Program
         Sprawdz("kuchnia → drzwi 5 w osi → dno dziobu, stacja", d.s, 0.9, 2.6, "m");
         Sprawdz("kuchnia pod pokładem lotniczym: oczy nad podłogą", w.Oczy(-0.4, 5.3, 0.75, 1.62), 1.2, 1.45, "m");
         Sprawdz("pokład główny: oczy nad podłogą", w.Oczy(0, 9.0, 1.05, 1.62), 1.62, 1.62, "m");
+        // 2026-12-13: stojący na podeście pilotów miał oczy nad dachem kabiny (widok z zewnątrz oszklenia)
+        double dachMin = 9;
+        foreach (var (x0, s0) in new[] { (-0.75, 4.0), (0.6, 4.1), (0.0, 3.5), (-0.5, 3.0) })
+        {
+            double hp = w.Podloga(x0, s0, 2.55) ?? 2.55, oy = hp + w.Oczy(x0, s0, hp, 1.62);
+            dachMin = Math.Min(dachMin, w.PolSzer(s0, oy + Wnetrze.Glowa) - Math.Abs(x0));
+        }
+        Sprawdz("podest pilotów: głowa pod oszkleniem (zapas z boku)", dachMin, 0.0, 2, "m");
         var f = Idz((-0.5, 2.25, 4.6), 0, -0.01, 250);     // fotele bez przeszkód (2026-12-09): przez fotel pilota aż do grodzi nad podestem
         Sprawdz("fotel pilota nie zatrzymuje, grodź nad podestem tak, stacja", f.s, 2.6, 2.9, "m");
         var k = Idz((0, 1.05, 8.5), 0.02, 0, 60);

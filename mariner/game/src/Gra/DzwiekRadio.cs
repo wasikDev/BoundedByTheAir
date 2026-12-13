@@ -55,7 +55,7 @@ public partial class Dzwiek
             for (int i = 0; i < 3; i++)
             {
                 string r = Mariner.Sim.Radio.Odbiorniki[i];
-                bool wl = fe && k.Wl(Kabina.I($"RAX_{r}_WL"));
+                bool wl = fe && k.Poz(Kabina.I($"RAX_{r}_WL")) != 1;   // MCW–OFF–CW: OFF to środek (1)
                 odbZas |= wl;
                 stroj[ileStroj++] = wl ? k.W[Kabina.I($"RAX_{r}_STROJ")] : double.NaN;
             }
