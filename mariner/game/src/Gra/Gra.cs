@@ -14,6 +14,7 @@ public partial class Gra : Node3D
     Samolot sim = null!;
     Geometria geo = null!;
     Swiat swiat = null!;
+    Okrety okrety = null!;
     SamolotWizual wiz = null!;
     Siec siec = null!;
     Hud hud = null!;
@@ -53,6 +54,7 @@ public partial class Gra : Node3D
     float poscigYaw, poscigPitch = -0.12f, poscigOdl = 34f;   // odchylenie myszą od osi samolotu i odległość (kółko)
     Quaternion poscigQ = Quaternion.Identity; bool poscigStart = true;
     Node3D? mojAwatar;
+    float[]? ostatniaTel;
     float orbitaYaw = 2.6f, orbitaPitch = -0.12f, orbitaOdl = 45f;
     W3 poczatek;          // pływający początek układu świata
     W3 prevPoz; Kw prevQ = Kw.I;
@@ -107,6 +109,8 @@ public partial class Gra : Node3D
 
         swiat = new Swiat { Name = "Swiat" };
         AddChild(swiat);
+        okrety = new Okrety { Name = "Okrety" };
+        AddChild(okrety);
         swiat.UstawMaskeKadluba(geo.Wnetrze.Polszer);
         wiz = new SamolotWizual { Name = "Samolot" };
         AddChild(wiz);
@@ -182,6 +186,11 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--zniszcz=")) zniszcz = a[10..];   // pokaz destrukcji: skrzydlo, plywak, pogiecie (do zrzutów)
             else if (a == "--start=powietrze") { sim.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.PoUstawieniu(sim, true); }
             else if (a == "--zimny") zimny = true;
+            else if (a.StartsWith("--przy_celu="))   // zrzuty/próby: w powietrzu, N km na zachód od okrętu z misji, kursem na niego
+            {
+                double km = double.Parse(a[12..], System.Globalization.CultureInfo.InvariantCulture);
+                sim.UstawWPowietrzu(new W3(sys.Misja.CelX - km * 1000, 1500 * Jedn.Ft, sys.Misja.CelZ), 90 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.PoUstawieniu(sim, true);
+            }
             else if (a.StartsWith("--mysz=")) { var p = a[7..].Split(','); myszTest = new Vector2(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture)); }
             else if (a.StartsWith("--wyslij=")) wyslijTest = a[9..];   // próba sieci (klient): --wyslij=ID:wartość,...
             else if (a.StartsWith("--fov=")) fovZrzutu = float.Parse(a[6..], System.Globalization.CultureInfo.InvariantCulture);   // zimny start: silniki stoją
@@ -398,6 +407,10 @@ public partial class Gra : Node3D
         t[Tel.RadioKom] = y.RadioKomunikat; t[Tel.RadioKomNr] = y.RadioKomunikatNr;
         t[Tel.RadarGrzanie] = (float)y.RadarGrzanie; t[Tel.RadarNadaje] = y.RadarNadaje ? 1 : 0;
         t[Tel.BazaOdl] = (float)y.BazaOdlM; t[Tel.BazaNam] = (float)y.BazaNamiarDeg;
+        var mi = y.Misja;
+        t[Tel.MisjaEtap] = (int)mi.Etap; t[Tel.CelOdl] = (float)y.CelOdlM; t[Tel.CelNam] = (float)y.CelNamiarDeg;
+        t[Tel.CelX] = (float)mi.CelX; t[Tel.CelZ] = (float)mi.CelZ; t[Tel.CelKurs] = (float)mi.CelKursDeg;
+        t[Tel.SektorNam] = (float)mi.SektorNamiarDeg; t[Tel.SektorOdl] = (float)mi.SektorOdlKm;
         return t;
     }
 
@@ -428,7 +441,8 @@ public partial class Gra : Node3D
             czasGry += delta;
             if (startFotel && czasGry > 0.2 && siec.Gracze.ContainsKey(siec.MojeId))
             {
-                int f = startStanowisko == "" ? 0 : NazwyFoteli.IndexOf(NazwyStanowisk.GetValueOrDefault(startStanowisko, startStanowisko));
+                int f = startStanowisko == "" ? 0 : KluczeFoteli.IndexOf(startStanowisko);
+                if (f < 0 && startStanowisko != "") f = NazwyFoteli.IndexOf(NazwyStanowisk.GetValueOrDefault(startStanowisko, startStanowisko));
                 if (f >= 0) { siec.ProsbaOFotel(f); ja.Yaw = KierFoteli[f] + ja.Yaw; }
                 startFotel = false;
             }
@@ -450,9 +464,9 @@ public partial class Gra : Node3D
             }
             if (zrzut != "" && czasGry > czekaj)
             {
-                GetViewport().GetTexture().GetImage().SavePng(zrzut);
-                GD.Print($"KABINA {string.Join(" ", new[] { "PRZEP_L", "KLAPY", "ZAP_L", "SWIATLA_3", "KURS_AP" }.Select(id => id + "=" + sys.K.W[Kabina.I(id)].ToString("F2", System.Globalization.CultureInfo.InvariantCulture)))}");
-                GD.Print($"ZRZUT {zrzut} fps={Engine.GetFramesPerSecond()} graczy={siec.Gracze.Count} fotel={MojFotel()} migawek={siec.Bufor.Count} status={siec.Status}");
+                if (DisplayServer.GetName() != "headless") GetViewport().GetTexture().GetImage().SavePng(zrzut);   // headless: tylko wypis (próby sieci)
+                GD.Print($"KABINA {string.Join(" ", new[] { "PRZEP_L", "KLAPY", "ZAP_L", "SWIATLA_3", "KURS_AP", "RADAR_ZAS", "GO9_ZAS", "FE_SZYNA_10" }.Select(id => id + "=" + sys.K.W[Kabina.I(id)].ToString("F2", System.Globalization.CultureInfo.InvariantCulture)))}");
+                GD.Print($"ZRZUT {zrzut} fps={Engine.GetFramesPerSecond()} graczy={siec.Gracze.Count} fotel={MojFotel()} migawek={siec.Bufor.Count} status={siec.Status} gracze=[{string.Join("; ", siec.Gracze.Values.Select(g => g.Nazwa + ":" + g.Fotel))}] misja={(int)(ostatniaTel is { Length: > Tel.MisjaEtap } ? ostatniaTel[Tel.MisjaEtap] : -1)}");
                 GetTree().Quit();
                 zrzut = "";
             }
@@ -467,13 +481,13 @@ public partial class Gra : Node3D
             poz = prevPoz + (sim.Poz - prevPoz) * f;
             var qq = SamolotWizual.Kwat(prevQ).Slerp(SamolotWizual.Kwat(sim.Q), (float)f);
             q = new Kw(qq.W, qq.X, qq.Y, qq.Z);
-            sw = StanWizualny.Z(sim); tel = Telemetria(); czas = sim.Czas;
+            sw = StanWizualny.Z(sim); tel = Telemetria(); czas = sim.Czas; ostatniaTel = tel;
             if (sim.KomunikatCzas > 0) kom = sim.Komunikat;
         }
         else
         {
             if (!siec.Interpoluj(out var m)) { hud.Pokaz(null, siec, MojFotel(), ja, Zewnatrz, "Czekam na stan od hosta…"); return; }
-            poz = m.Poz; q = m.Q; sw = m.Wiz; tel = m.Tel; czas = m.Czas;
+            poz = m.Poz; q = m.Q; sw = m.Wiz; tel = m.Tel; czas = m.Czas; ostatniaTel = tel;
             Ocean.UstawStan(tel.Length > Tel.Morze ? tel[Tel.Morze] : 1.0);
             if (tel.Length > Tel.KomCzas && tel[Tel.KomCzas] > 0)
                 kom = sw.UrwaneL || sw.UrwaneR ? "Skrzydło urwane!" : sw.PlywakL || sw.PlywakR ? "Pływak oderwany!" : "Przeciążenie! Skrzydło pogięte";
@@ -550,6 +564,8 @@ public partial class Gra : Node3D
             if (odlamki[i].T > 12) { odlamki[i].Wezel.QueueFree(); odlamki.RemoveAt(i); }
         swiat.UstawKadlub(wiz.TransformModelu.AffineInverse(), !Zewnatrz);
         swiat.Aktualizuj(kamera.Position, poczatek, czas);
+        okrety.Aktualizuj(poczatek, ostatniaTel, czas);
+        hud.PokazMisje(ostatniaTel);
         // celownik: element kabiny pod wzrokiem (stojąc też — zasada: przyciski klikalne bez „wchodzenia na stanowisko”)
         celEl = -1;
         if (!Zewnatrz && !hud.MenuWidoczne)
@@ -779,7 +795,13 @@ public partial class Gra : Node3D
         switch (rodzaj)
         {
             case Siec.PolResetWoda:
-                sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), 70 * Jedn.Deg); sys.PoUstawieniu(sim, false); Reset(); break;
+                if (sys.Misja.Etap == EtapMisji.Koniec)   // po wykonanej misji: nowy lot od bazy, nowy sektor
+                {
+                    sys.Misja = new Misja(System.Environment.TickCount);
+                    sim.UstawNaWodzie(new W3(0, 0, 0), 70 * Jedn.Deg);
+                }
+                else sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), 70 * Jedn.Deg);
+                sys.PoUstawieniu(sim, false); Reset(); break;
             case Siec.PolResetPowietrze:
                 sim.UstawWPowietrzu(new W3(sim.Poz.X, 3000 * Jedn.Ft, sim.Poz.Z), 70 * Jedn.Deg, 140); sys.PoUstawieniu(sim, true); Reset(); break;
             case Siec.PolRozruch:
@@ -1062,5 +1084,6 @@ public static class Tel
         RadioSzum = 96, RadioSygnal = 97, RadioStacja = 98, RadioTon = 99, RadioKlucz = 100, RadioOdpT = 101,
         Go9Grzanie = 102, Go9Anoda = 103, Go9Antena = 104, Go9Wysokie = 105, AntenaWl = 106, RadioKom = 107, RadioKomNr = 108,
         // od 2026-12-12: radar (SystemyRadar.cs)
-        RadarGrzanie = 109, RadarNadaje = 110, BazaOdl = 111, BazaNam = 112, Ile = 113;
+        RadarGrzanie = 109, RadarNadaje = 110, BazaOdl = 111, BazaNam = 112,
+        MisjaEtap = 113, CelOdl = 114, CelNam = 115, CelX = 116, CelZ = 117, CelKurs = 118, SektorNam = 119, SektorOdl = 120, Ile = 121;
 }

@@ -8,6 +8,7 @@ namespace Mariner.Gra;
 
 public partial class Hud : CanvasLayer
 {
+    Label misjaL = null!;
     Label tel = null!, kom = null!, pomoc = null!, podpowiedz = null!, siecInfo = null!, celownikOpis = null!, meldunkiL = null!;
     Control celownik = null!;
     PanelContainer dymek = null!;          // podpowiedź nad kursorem: tabliczka jak papierowa etykieta z epoki
@@ -85,6 +86,11 @@ public partial class Hud : CanvasLayer
         dymekStan = D(12, new Color(0.58f, 0.10f, 0.06f));
         dymekJak = D(10, new Color(0.38f, 0.32f, 0.22f));
         AddChild(dymek);
+        misjaL = L(new Vector2(-560, 10), 15, HorizontalAlignment.Right);
+        misjaL.AnchorLeft = misjaL.AnchorRight = 1; misjaL.AnchorTop = misjaL.AnchorBottom = 0;
+        misjaL.OffsetLeft = -560; misjaL.OffsetRight = -16; misjaL.OffsetTop = 10; misjaL.OffsetBottom = 90;
+        misjaL.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        misjaL.AddThemeColorOverride("font_color", new Color(0.85f, 0.95f, 1f));
         meldunkiL = L(new Vector2(-500, -260), 19, HorizontalAlignment.Center);
         meldunkiL.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
         meldunkiL.Position = new Vector2(-500, -260);
@@ -135,6 +141,22 @@ public partial class Hud : CanvasLayer
     public void PrzelaczPomoc() => pomoc.Visible = !pomoc.Visible;
 
     /// <summary>Celownik i opis elementu kabiny pod wzrokiem; meldunki mechanika.</summary>
+    /// <summary>Stały wiersz misji u góry ekranu (etap i to, co teraz zrobić).</summary>
+    public void PokazMisje(float[]? t)
+    {
+        if (t == null || t.Length < Tel.Ile || menu.Visible) { misjaL.Text = ""; return; }
+        int e = (int)t[Tel.MisjaEtap];
+        string sektor = $"sektor {t[Tel.SektorNam]:000}° od bazy, {t[Tel.SektorOdl]:F0} km (±15 km)";
+        string co = (Mariner.Sim.EtapMisji)e switch
+        {
+            Mariner.Sim.EtapMisji.Odprawa or Mariner.Sim.EtapMisji.Patrol => sektor + " — radar SEARCH, obserwacja",
+            Mariner.Sim.EtapMisji.Kontakt => "radiooperator: depesza do bazy na 4235 kHz (kanał 2), czekać na R",
+            Mariner.Sim.EtapMisji.Zameldowano or Mariner.Sim.EtapMisji.Powrot => "powrót: radiolatarnia BZ 355 kHz, radar BEACON; wodować przy bazie (≤ 5 km)",
+            _ => "F2 — nowy lot od bazy, nowy sektor",
+        };
+        misjaL.Text = $"MISJA: {Mariner.Sim.Misja.OpisEtapu(e)} · {co}";
+    }
+
     public void PokazKabine(int el, StanKabiny k, bool zewn, System.Collections.Generic.List<(string Tekst, double Czas)> meldunki, Vector2 poz, bool kursor)
     {
         celownik.Visible = !zewn && !menu.Visible && !kursor;
@@ -157,8 +179,9 @@ public partial class Hud : CanvasLayer
             dymekGdzie.Visible = gdzie != "";
             dymekStan.Text = "▸ " + Kabina.Tekst(el, k.W[el]);
             dymekJak.Text = jak;
-            // tylko nazwa (prośba użytkownika 2026-12-10); stan widać na samym przełączniku
-            dymekStan.Visible = dymekJak.Visible = kreska.Visible = false;
+            // nazwa i aktualny stan (prośba użytkownika 2026-12-12; wcześniej 2026-12-10 tylko nazwa), bez podpowiedzi klawiszy
+            dymekStan.Visible = true;
+            dymekJak.Visible = kreska.Visible = false;
             dymekGdzie.Text = "nieaktywny";
             dymekGdzie.Visible = d.Nieaktywny;
             dymekNazwa.Modulate = d.Nieaktywny ? new Color(1, 1, 1, 0.6f) : Colors.White;

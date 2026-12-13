@@ -226,6 +226,7 @@ public partial class Systemy
         Agregat(dt, tPowK - 273.15);
         RadioKrok(dt, s, prad);
         RadarKrok(dt, s);
+        MisjaKrok(dt, s);
 
         // ---------- dźwignie i zapłon ----------
         var st = s.Ster;

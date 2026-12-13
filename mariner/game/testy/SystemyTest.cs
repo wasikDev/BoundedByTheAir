@@ -122,6 +122,7 @@ static class SystemyTest
         Mechanik(geo);
         Radio(geo);
         Radar(geo);
+        MisjaPatrol(geo);
     }
 
     // ---------------- stanowisko mechanika (SystemyMechanik.cs, KabinaMechanik.cs) ----------------
@@ -138,6 +139,31 @@ static class SystemyTest
         S("odległość do bazy (start 50 km, 70 s lotu)", y.BazaOdlM / 1000, 45, 60, "km");
         y.K.Ustaw(I("FE_SZYNA_10"), 0); Krok(s, y, 1);
         S("wyłącznik szyny radaru: nie nadaje", y.RadarNadaje ? 1 : 0, 0, 0);
+    }
+
+    static void MisjaPatrol(Geometria geo)
+    {
+        int I(string id) => Kabina.I(id);
+        // 26. misja patrolowa: rozkaz, w powietrzu → patrol, radar SEARCH obok okrętu → kontakt, R z bazy → meldunek, wodowanie przy bazie → koniec
+        var (s, y) = Nowy(geo, true);
+        y.Misja = new Misja(12345);
+        Krok(s, y, 0.1);
+        S("misja: patrol po starcie w powietrzu", (int)y.Misja.Etap, 1, 1);
+        S("sektor 70–110 km", y.Misja.SektorOdlKm, 70, 110, "km");
+        S("okręt w sektorze (±17 km)", Math.Sqrt(Math.Pow(y.Misja.CelX - Math.Sin(y.Misja.SektorNamiarDeg * Math.PI / 180) * y.Misja.SektorOdlKm * 1000, 2)
+            + Math.Pow(y.Misja.CelZ + Math.Cos(y.Misja.SektorNamiarDeg * Math.PI / 180) * y.Misja.SektorOdlKm * 1000, 2)) / 1000, 0, 17, "km");
+        s.Poz = new W3(y.Misja.CelX + 30000, s.Poz.Y, y.Misja.CelZ);
+        y.K.Ustaw(I("RADAR_ZAS"), 1); y.K.Ustaw(I("RADAR_NAD"), 1); y.K.Ustaw(I("RADAR_ZAKRES"), 2); y.K.Ustaw(I("RADAR_STROJ"), 0.3f);
+        y.RadarGrzanie = 1; Krok(s, y, 0.5);
+        s.Poz = new W3(y.Misja.CelX + 30000, s.Poz.Y, y.Misja.CelZ); Krok(s, y, 0.2);
+        S("okręt 30 km, radar SEARCH 50 Mm: kontakt", (int)y.Misja.Etap, 2, 2);
+        y.PotwierdzeniaBazy++; Krok(s, y, 0.1);
+        S("R z bazy: meldunek przyjęty", (int)y.Misja.Etap, 3, 3);
+        s.Poz = new W3(2000, s.Poz.Y, 1000); Krok(s, y, 0.1);
+        S("baza bliżej niż 30 km: podejście", (int)y.Misja.Etap, 4, 4);
+        s.UstawNaWodzie(new W3(2000, 0, 1000), 0); Krok(s, y, 2);
+        S("wodowanie przy bazie: misja wykonana", (int)y.Misja.Etap, 5, 5);
+        Console.WriteLine("    " + y.Misja.Podsumowanie());
     }
 
     static void Radio(Geometria geo)

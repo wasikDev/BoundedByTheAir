@@ -1,0 +1,63 @@
+// Okręty na wodzie (pre-alfa, bryły proceduralne): tender bazy w punkcie startu i okręt z misji patrolowej.
+// Pozycja celu przychodzi w telemetrii (Tel.CelX/CelZ/CelKurs), więc klienci widzą to samo co host.
+using Godot;
+using Mariner.Sim;
+
+namespace Mariner.Gra;
+
+public partial class Okrety : Node3D
+{
+    Node3D tender = null!, cel = null!;
+    public static readonly W3 PozTendera = new(450, 0, -650);   // na północny wschód od miejsca startu, dziobem na 070°
+    const float KursTendera = 70;
+
+    public override void _Ready()
+    {
+        tender = Statek(132, 17, new Color(0.55f, 0.58f, 0.6f), true);
+        cel = Statek(98, 13, new Color(0.36f, 0.38f, 0.37f), false);
+        AddChild(tender); AddChild(cel);
+        cel.Visible = false;
+    }
+
+    /// <summary>Kadłub, nadbudówka, komin, maszty; dziób w −Z (lokalnie). Widać z ok. 30 km.</summary>
+    static Node3D Statek(float dl, float szer, Color kolor, bool dzwig)
+    {
+        var w = new Node3D();
+        var mat = new StandardMaterial3D { AlbedoColor = kolor, Roughness = 0.8f };
+        var ciemny = new StandardMaterial3D { AlbedoColor = kolor.Darkened(0.45f), Roughness = 0.9f };
+        void Dodaj(Mesh m, Vector3 p, Material mt)
+        {
+            var mi = new MeshInstance3D { Mesh = m, Position = p, MaterialOverride = mt, VisibilityRangeEnd = 32000 };
+            w.AddChild(mi);
+        }
+        // kadłub: część środkowa + zwężone dziób i rufa (pryzmaty)
+        Dodaj(new BoxMesh { Size = new Vector3(szer, 7, dl * 0.7f) }, new Vector3(0, 1.5f, 0), mat);
+        var dziob = new PrismMesh { Size = new Vector3(szer, dl * 0.18f, 7), LeftToRight = 0.5f };
+        var mDziob = new MeshInstance3D { Mesh = dziob, MaterialOverride = mat, Position = new Vector3(0, 1.5f, -dl * 0.35f - dl * 0.09f), RotationDegrees = new Vector3(-90, 0, 0), VisibilityRangeEnd = 32000 };
+        w.AddChild(mDziob);
+        Dodaj(new BoxMesh { Size = new Vector3(szer * 0.85f, 6, dl * 0.12f) }, new Vector3(0, 2, dl * 0.41f), mat);
+        // pas wodnicy
+        Dodaj(new BoxMesh { Size = new Vector3(szer + 0.1f, 1.2f, dl * 0.82f) }, new Vector3(0, -1.3f, dl * 0.03f), ciemny);
+        // nadbudówka, komin, maszty
+        Dodaj(new BoxMesh { Size = new Vector3(szer * 0.7f, 8, dl * 0.16f) }, new Vector3(0, 9, dl * 0.06f), mat);
+        Dodaj(new BoxMesh { Size = new Vector3(szer * 0.5f, 4, dl * 0.08f) }, new Vector3(0, 15, dl * 0.04f), mat);
+        Dodaj(new CylinderMesh { TopRadius = 1.8f, BottomRadius = 2.1f, Height = 9 }, new Vector3(0, 14, dl * 0.17f), ciemny);
+        Dodaj(new CylinderMesh { TopRadius = 0.25f, BottomRadius = 0.35f, Height = 18 }, new Vector3(0, 13, -dl * 0.25f), ciemny);
+        Dodaj(new CylinderMesh { TopRadius = 0.25f, BottomRadius = 0.35f, Height = 15 }, new Vector3(0, 12, dl * 0.32f), ciemny);
+        if (dzwig)   // tender: żuraw do podnoszenia łodzi latających na rufie
+            Dodaj(new BoxMesh { Size = new Vector3(1, 1, 22) }, new Vector3(0, 16, dl * 0.36f), ciemny);
+        return w;
+    }
+
+    public void Aktualizuj(W3 poczatek, float[]? tel, double czas)
+    {
+        float kol = 0.4f * Mathf.Sin((float)czas * 0.5f);
+        tender.Position = SamolotWizual.Wek(PozTendera - poczatek);
+        tender.Rotation = new Vector3(0, -Mathf.DegToRad(KursTendera), Mathf.DegToRad(kol));
+        if (tel == null || tel.Length < Tel.Ile) { cel.Visible = false; return; }
+        cel.Visible = true;
+        var p = new W3(tel[Tel.CelX], 0, tel[Tel.CelZ]);
+        cel.Position = SamolotWizual.Wek(p - poczatek);
+        cel.Rotation = new Vector3(0, -Mathf.DegToRad(tel[Tel.CelKurs]), Mathf.DegToRad(0.8f * Mathf.Sin((float)czas * 0.4f + 1)));
+    }
+}
