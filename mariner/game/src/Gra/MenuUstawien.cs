@@ -1,0 +1,197 @@
+// Okno ustawień (z menu głównego i z menu pod Esc w trakcie lotu): Grafika, Sterowanie, Dźwięk.
+// Zmiany działają od razu (podgląd); „Zapisz” utrwala w user://ustawienia.cfg, „Anuluj” wraca do stanu sprzed otwarcia.
+using System;
+using System.Collections.Generic;
+using Godot;
+using Mariner.Ustawienia;
+
+namespace Mariner.Gra;
+
+public partial class MenuUstawien : CenterContainer
+{
+    UstawieniaDane u = new(), przed = new();
+    readonly List<Action> odswiez = new();
+    bool wOdswiezaniu;
+    OptionButton preset = null!;
+    Label info = null!;
+    TabContainer zakladki = null!;
+    public event Action? Zamkniete;
+
+    public override void _Ready()
+    {
+        Visible = false;
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);   // środek ekranu przy każdej rozdzielczości
+        var panel = new PanelContainer { CustomMinimumSize = new Vector2(700, 0) };
+        AddChild(panel);
+        var styl = new StyleBoxFlat
+        {
+            BgColor = new Color(0.13f, 0.15f, 0.13f, 0.97f), BorderColor = new Color(0.55f, 0.50f, 0.36f),
+            ContentMarginLeft = 18, ContentMarginRight = 18, ContentMarginTop = 14, ContentMarginBottom = 14,
+            ShadowColor = new Color(0, 0, 0, 0.5f), ShadowSize = 6,
+        };
+        styl.SetBorderWidthAll(2); styl.SetCornerRadiusAll(3);
+        panel.AddThemeStyleboxOverride("panel", styl);
+
+        var v = new VBoxContainer();
+        v.AddThemeConstantOverride("separation", 10);
+        panel.AddChild(v);
+        var tyt = new Label { Text = "USTAWIENIA", HorizontalAlignment = HorizontalAlignment.Center };
+        tyt.AddThemeFontSizeOverride("font_size", 22);
+        tyt.AddThemeColorOverride("font_color", new Color(0.93f, 0.88f, 0.72f));
+        v.AddChild(tyt);
+
+        zakladki = new TabContainer { CustomMinimumSize = new Vector2(660, 430) };
+        v.AddChild(zakladki);
+
+        // ---------- Grafika ----------
+        var g = Zakladka("Grafika");
+        preset = new OptionButton();
+        foreach (var n in UstawieniaDane.NazwyPresetow) preset.AddItem(n);
+        preset.ItemSelected += i =>
+        {
+            if (wOdswiezaniu) return;
+            if (i < 3) u.ZastosujPreset((Preset)i); else u.Preset = Preset.Wlasne;
+            Zmien(false);
+        };
+        Wiersz(g, "Jakość grafiki", preset);
+        odswiez.Add(() => preset.Selected = (int)u.Preset);
+        Wybor(g, "Tryb wyświetlania", new[] { "Okno", "Pełny ekran" }, () => u.PelnyEkran ? 1 : 0, i => u.PelnyEkran = i == 1, false);
+        var okna = new List<string>();
+        foreach (var (w, h) in UstawieniaDane.Okna) okna.Add($"{w} × {h}");
+        Wybor(g, "Rozmiar okna", okna.ToArray(), () => Math.Max(0, Array.FindIndex(UstawieniaDane.Okna, o => o.W == u.OknoSzer && o.H == u.OknoWys)),
+            i => (u.OknoSzer, u.OknoWys) = UstawieniaDane.Okna[i], false);
+        Suwak(g, "Rozdzielczość renderu", 50, 100, 5, () => u.SkalaRenderu * 100, x => u.SkalaRenderu = x / 100, x => $"{x:F0} %");
+        Wybor(g, "Cienie", UstawieniaDane.NazwyCieni, () => u.Cienie, i => u.Cienie = i);
+        Wybor(g, "Wygładzanie krawędzi", UstawieniaDane.NazwyWygladzania, () => u.Wygladzanie, i => u.Wygladzanie = i);
+        Suwak(g, "Zasięg widoczności", 15, 60, 5, () => u.ZasiegKm, x => u.ZasiegKm = (int)x, x => $"{x:F0} km");
+        Wybor(g, "Szczegóły oceanu", UstawieniaDane.NazwyOceanu, () => u.Ocean, i => u.Ocean = i);
+        Przelacznik(g, "Chmury", () => u.Chmury, b => u.Chmury = b);
+        Przelacznik(g, "Poświata (glow)", () => u.Poswiata, b => u.Poswiata = b);
+        Przelacznik(g, "Synchronizacja pionowa (V-Sync)", () => u.Vsync, b => u.Vsync = b);
+        var limity = new List<string>();
+        foreach (var l in UstawieniaDane.LimityFps) limity.Add(l == 0 ? "bez limitu" : $"{l} kl./s");
+        Wybor(g, "Limit klatek", limity.ToArray(), () => Math.Max(0, Array.IndexOf(UstawieniaDane.LimityFps, u.LimitFps)), i => u.LimitFps = UstawieniaDane.LimityFps[i]);
+        Przelacznik(g, "Licznik klatek na ekranie", () => u.LicznikFps, b => u.LicznikFps = b, false);
+        var rada = new Label
+        {
+            Text = "Słabszy komputer: wybierz „Niskie”. Najwięcej daje rozdzielczość renderu i cienie.",
+            AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(600, 0),
+        };
+        rada.AddThemeColorOverride("font_color", new Color(0.75f, 0.78f, 0.7f));
+        rada.AddThemeFontSizeOverride("font_size", 13);
+        g.GetParent<VBoxContainer>().AddChild(rada);
+
+        // ---------- Sterowanie ----------
+        var s = Zakladka("Sterowanie");
+        Suwak(s, "Czułość myszy (rozglądanie)", 20, 300, 5, () => u.CzuloscMyszy * 100, x => u.CzuloscMyszy = x / 100, x => $"{x / 100:F2}×", false);
+        Przelacznik(s, "Odwróć oś pionową myszy", () => u.OdwrocY, b => u.OdwrocY = b, false);
+        Suwak(s, "Pole widzenia z oczu", 45, 75, 1, () => u.PoleWidzenia, x => u.PoleWidzenia = (int)x, x => $"{x:F0}°", false);
+
+        // ---------- Dźwięk ----------
+        var d = Zakladka("Dźwięk");
+        Suwak(d, "Głośność ogólna", 0, 100, 5, () => u.GlosOgolna, x => u.GlosOgolna = (int)x, x => $"{x:F0} %", false);
+        Suwak(d, "Silniki, wiatr, woda", 0, 100, 5, () => u.GlosSamolot, x => u.GlosSamolot = (int)x, x => $"{x:F0} %", false);
+        Suwak(d, "Efekty (trzaski, pluski)", 0, 100, 5, () => u.GlosEfekty, x => u.GlosEfekty = (int)x, x => $"{x:F0} %", false);
+        Suwak(d, "Słuchawki radia", 0, 100, 5, () => u.GlosRadio, x => u.GlosRadio = (int)x, x => $"{x:F0} %", false);
+
+        info = new Label { Text = "", HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.Arbitrary, CustomMinimumSize = new Vector2(660, 0) };
+        info.AddThemeFontSizeOverride("font_size", 12);
+        info.AddThemeColorOverride("font_color", new Color(0.8f, 0.85f, 0.75f));
+        v.AddChild(info);
+        var przyciski = new HBoxContainer { Alignment = BoxContainer.AlignmentMode.Center };
+        przyciski.AddThemeConstantOverride("separation", 14);
+        v.AddChild(przyciski);
+        var bDom = new Button { Text = "Przywróć domyślne" };
+        var bAnul = new Button { Text = "Anuluj" };
+        var bZap = new Button { Text = "Zapisz i wróć" };
+        przyciski.AddChild(bDom); przyciski.AddChild(bAnul); przyciski.AddChild(bZap);
+        bDom.Pressed += () => { u = new UstawieniaDane(); Zmien(false); info.Text = "Przywrócono domyślne (jeszcze niezapisane)."; };
+        bAnul.Pressed += () => { Ustawienia.Ustaw(przed.Kopia(), this); Zamknij(); };
+        bZap.Pressed += () => Zamknij(true);
+    }
+
+    /// <summary>Otwiera okno na wybranej zakładce (0 grafika, 1 sterowanie, 2 dźwięk).</summary>
+    public void Otworz(int zakladka = 0)
+    {
+        przed = Ustawienia.D.Kopia();
+        u = Ustawienia.D.Kopia();
+        info.Text = "Zmiany działają od razu. Zapis: " + ProjectSettings.GlobalizePath(Ustawienia.Plik);
+        zakladki.CurrentTab = Math.Clamp(zakladka, 0, zakladki.GetTabCount() - 1);
+        Odswiez();
+        Visible = true;
+    }
+
+    /// <summary>Zamyka okno; zapis = utrwala bieżące ustawienia w pliku (Esc też zapisuje).</summary>
+    public void Zamknij(bool zapisz = true)
+    {
+        if (!Visible) return;
+        if (zapisz) Ustawienia.Zapisz();
+        Visible = false;
+        Zamkniete?.Invoke();
+    }
+
+    void Odswiez()
+    {
+        wOdswiezaniu = true;
+        foreach (var a in odswiez) a();
+        wOdswiezaniu = false;
+    }
+
+    void Zmien(bool grafika)
+    {
+        if (grafika) u.Preset = u.RozpoznajPreset();
+        Ustawienia.Ustaw(u.Kopia(), this);
+        Odswiez();
+    }
+
+    GridContainer Zakladka(string nazwa)
+    {
+        var m = new MarginContainer { Name = nazwa };
+        m.AddThemeConstantOverride("margin_left", 12); m.AddThemeConstantOverride("margin_right", 12);
+        m.AddThemeConstantOverride("margin_top", 12); m.AddThemeConstantOverride("margin_bottom", 8);
+        var kol = new VBoxContainer();
+        kol.AddThemeConstantOverride("separation", 10);
+        var g = new GridContainer { Columns = 2 };
+        g.AddThemeConstantOverride("h_separation", 24);
+        g.AddThemeConstantOverride("v_separation", 8);
+        kol.AddChild(g); m.AddChild(kol);
+        zakladki.AddChild(m);
+        return g;
+    }
+
+    static void Wiersz(GridContainer g, string opis, Control c)
+    {
+        g.AddChild(new Label { Text = opis, CustomMinimumSize = new Vector2(270, 0) });
+        c.CustomMinimumSize = new Vector2(320, 0);
+        c.SizeFlagsHorizontal = SizeFlags.ExpandFill;
+        g.AddChild(c);
+    }
+
+    void Wybor(GridContainer g, string opis, string[] opcje, Func<int> daj, Action<int> ustaw, bool grafika = true)
+    {
+        var o = new OptionButton();
+        foreach (var x in opcje) o.AddItem(x);
+        o.ItemSelected += i => { if (wOdswiezaniu) return; ustaw((int)i); Zmien(grafika); };
+        odswiez.Add(() => o.Selected = daj());
+        Wiersz(g, opis, o);
+    }
+
+    void Przelacznik(GridContainer g, string opis, Func<bool> daj, Action<bool> ustaw, bool grafika = true)
+    {
+        var c = new CheckButton();
+        c.Toggled += b => { if (wOdswiezaniu) return; ustaw(b); Zmien(grafika); };
+        odswiez.Add(() => c.ButtonPressed = daj());
+        Wiersz(g, opis, c);
+    }
+
+    void Suwak(GridContainer g, string opis, double min, double max, double krok, Func<double> daj, Action<double> ustaw, Func<double, string> tekst, bool grafika = true)
+    {
+        var h = new HBoxContainer();
+        var sl = new HSlider { MinValue = min, MaxValue = max, Step = krok, SizeFlagsHorizontal = SizeFlags.ExpandFill, SizeFlagsVertical = SizeFlags.ShrinkCenter };
+        var w = new Label { CustomMinimumSize = new Vector2(70, 0), HorizontalAlignment = HorizontalAlignment.Right };
+        h.AddChild(sl); h.AddChild(w);
+        sl.ValueChanged += x => { w.Text = tekst(x); if (wOdswiezaniu) return; ustaw(x); Zmien(grafika); };
+        odswiez.Add(() => { sl.Value = daj(); w.Text = tekst(sl.Value); });
+        Wiersz(g, opis, h);
+    }
+}

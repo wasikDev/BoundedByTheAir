@@ -25,6 +25,7 @@ static class Program
             ["zlom"] = Zlom, ["plywak"] = PlywakTest, ["odsluch"] = Odsluch, ["debug"] = () => Debug.Swobodny(geo), ["wydajnosc"] = Wydajnosc, ["wnetrze"] = WnetrzeTest,
             ["systemy"] = () => SystemyTest.Uruchom(geo),
             ["awarie"] = () => AwarieFTest.Uruchom(geo),
+            ["ustawienia"] = UstawieniaTest.Uruchom,
             ["omowienie"] = () => OmowienieTest.Uruchom(geo),
             ["kabina_md"] = () =>   // tabela elementów do docs/KOKPIT_GRA.md
             {
@@ -40,7 +41,8 @@ static class Program
         };
         foreach (var kv in t)
             if ((co == "wszystko" && kv.Key != "odsluch") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
-        bledy += SystemyTest.Bledy + AwarieFTest.Bledy + OmowienieTest.Bledy;
+        bledy += SystemyTest.Bledy + AwarieFTest.Bledy + UstawieniaTest.Bledy;
+        bledy += OmowienieTest.Bledy;
         Console.WriteLine(bledy == 0 ? "WYNIK: OK" : $"WYNIK: {bledy} niezgodności");
         return bledy == 0 ? 0 : 1;
     }
@@ -237,35 +239,59 @@ static class Program
 
     static void StartZWody()
     {
-        var s = Nowy();
+        // instrukcja nie podaje czasu rozbiegu; cele z szacunku (moc, opór kadłuba wg Savitsky'ego), spokojna woda, bez wiatru.
+        // Technika wg AN 01-35ED-1 rys. 36–37: na redanie trzymać kąt najlepszego przyspieszenia, nie zadzierać nosa.
+        foreach (var (lb, tMin, tMax) in new[] { (44000.0, 18.0, 35.0), (50000.0, 28.0, 45.0), (56000.0, 36.0, 60.0) })
+        {
+            var (t, wah, _) = StartZWody(lb, 4.5);
+            int k = (int)(lb / 1000);
+            Sprawdz($"czas rozbiegu {k} klb", t, tMin, tMax, "s");
+            Sprawdz($"galopowanie na redanie {k} klb, trym 4,5° (odchyłka od średniej)", wah, 0, 1.5, "°");
+        }
+        // instrukcja (rys. 37): nos za wysoko = woda na kadłubie za redanem, galopowanie i dłuższy rozbieg
+        var (tW, wahW, rufa) = StartZWody(56000, 8.5);
+        var (tD, wahD, rufaD) = StartZWody(56000, 4.5, cicho: true);
+        Sprawdz("nos za wysoko (8,5°): galopowanie większe niż przy 4,5°", wahW - wahD, 0.3, 10, "°");
+        Sprawdz("nos za wysoko: woda na kadłubie za redanem (maks.)", rufa / 1000, 10, 1e9, "kN");
+        Sprawdz("nos za wysoko: rozbieg nie krótszy", tW - tD, 0, 30, "s");
+    }
+
+    static (double tOderwanie, double wahanie, double maxRufa) StartZWody(double lb, double celNaRedanie, bool cicho = false)
+    {
+        var s = Nowy(lb);
         s.UstawNaWodzie(W3.Zero, 0);
         for (int i = 0; i < 120 * 10; i++) s.Krok(Dt);
         s.Ster.Klapy = 0.5; s.KlapyKat = 0.5; s.Ster.TrymWys = 0.3;
-        double tGarb = -1, tOderwanie = -1, droga = 0, maxTrym = 0, vOderw = 0;
+        double tGarb = -1, tOderwanie = -1, droga = 0, vOderw = 0, calka = 0, maxRufa = 0;
+        double wahanie = 0; var bufor = new Queue<double>(); double sumaB = 0;
         var start = s.Poz;
         for (int i = 0; i < 120 * 120; i++)
         {
             double t = i * Dt;
             s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = 1.0;
             s.Q.Katy(out _, out double poch, out double prze);
-            // pilot: trzyma trym ok. 7° na redanie, po oderwaniu wznoszenie
-            double celTrym = s.IasKt < 75 ? 7 : 6;
-            if (tOderwanie > 0) celTrym = 5;
-            s.Ster.Pochylenie = Math.Clamp(0.12 * (celTrym - poch / Jedn.Deg) - 1.0 * s.Om.X, -1, 1);
+            // pilot: trzyma trym na redanie (z korektą całkującą, jak trymer), po oderwaniu wznoszenie
+            double celTrym = tOderwanie > 0 ? 5 : celNaRedanie;
+            calka = Math.Clamp(calka + 0.03 * (celTrym - poch / Jedn.Deg) * Dt, -0.6, 0.6);
+            s.Ster.Pochylenie = Math.Clamp(0.25 * (celTrym - poch / Jedn.Deg) + calka - 2.0 * s.Om.X, -1, 1);
             s.Ster.Przechylenie = Math.Clamp(-1.5 * prze, -1, 1);
             s.Ster.Kierunek = Math.Clamp(-2 * s.Om.Y, -1, 1);
             s.Krok(Dt);
-            maxTrym = Math.Max(maxTrym, poch / Jedn.Deg);
+            // galopowanie = odchyłka trymu od średniej z ostatnich 4 s (bez powolnego wzrostu trymu z prędkością)
+            bufor.Enqueue(poch / Jedn.Deg); sumaB += poch / Jedn.Deg; if (bufor.Count > 480) sumaB -= bufor.Dequeue();
+            if (tGarb > 0 && tOderwanie < 0 && t > tGarb + 8) { wahanie = Math.Max(wahanie, Math.Abs(poch / Jedn.Deg - sumaB / bufor.Count)); maxRufa = Math.Max(maxRufa, s.SilaRufy); }
             if (tGarb < 0 && s.SilaHydro > s.SilaWyporu && s.IasKt > 20) tGarb = t;
             if (tOderwanie < 0 && !s.NaWodzie && s.IasKt > 50) { tOderwanie = t; vOderw = s.IasKt; droga = (s.Poz - start).Dl; }
             if (tOderwanie > 0 && t > tOderwanie + 5) break;
-            if (i % (120 * 5) == 0) Console.WriteLine($"    t={t,5:F0}s IAS {s.IasKt,5:F1} kt trym {poch / Jedn.Deg,5:F1}° zanurz. {s.ZanurzenieKadluba,4:F2} wypór {s.SilaWyporu / 1000,6:F0} kN hydro {s.SilaHydro / 1000,6:F0} kN");
         }
-        Console.WriteLine($"  start 50 klb, klapy 20°: na redanie po {tGarb:F0} s, oderwanie po {tOderwanie:F0} s przy {vOderw:F0} kt, rozbieg {droga:F0} m, maks. trym {maxTrym:F1}°");
-        Sprawdz("czas rozbiegu (PBM ok. 30–60 s)", tOderwanie, 25, 70, "s");
-        Sprawdz("prędkość oderwania", vOderw, 60, 95, "kt");
-        Console.WriteLine($"  maks. siła wody na pływak w rozbiegu: {s.MaxSilaPlywaka / 1000:F0} kN");
-        Sprawdz("pływaki całe po starcie", (s.PlywakUrwany[0] || s.PlywakUrwany[1]) ? 1 : 0, 0, 0);
+        int k = (int)(lb / 1000);
+        if (!cicho)
+        {
+            Console.WriteLine($"  start {k} klb, klapy 20°, trym {celNaRedanie:F1}°: na redanie po {tGarb:F0} s, oderwanie po {tOderwanie:F0} s przy {vOderw:F0} kt, rozbieg {droga:F0} m, galopowanie ±{wahanie:F1}°, woda za redanem maks. {maxRufa / 1000:F0} kN");
+            Sprawdz($"prędkość oderwania {k} klb", vOderw, 60, 95, "kt");
+            Sprawdz($"pływaki całe po starcie {k} klb", (s.PlywakUrwany[0] || s.PlywakUrwany[1]) ? 1 : 0, 0, 0);
+        }
+        return (tOderwanie, wahanie, maxRufa);
     }
 
     static void Wodowanie()
@@ -347,6 +373,7 @@ static class Program
         foreach (var e in s.Silniki) e.UstawObroty(700);
         s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = 0;
         s.Ster.Klapy = 0.5; s.KlapyKat = 0.5; s.Ster.TrymWys = 0.3;
+        double calka = 0;
         double czas = 55; int n = (int)(czas * Synteza.Fs);
         var wy = new float[n];
         var faza = new double[6]; var gl = new double[6];
@@ -362,7 +389,7 @@ static class Program
                 s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = przep;
                 s.Q.Katy(out _, out double poch, out double prze);
                 double celTrym = powietrze ? 5 : (s.IasKt < 75 ? 7 : 6);
-                s.Ster.Pochylenie = Math.Clamp(0.12 * (celTrym - poch / Jedn.Deg) - 1.0 * s.Om.X, -1, 1);
+                calka = Math.Clamp(calka + 0.03 * (celTrym - poch / Jedn.Deg) * Dt, -0.6, 0.6); s.Ster.Pochylenie = Math.Clamp(0.25 * (celTrym - poch / Jedn.Deg) + calka - 2.0 * s.Om.X, -1, 1);
                 s.Ster.Przechylenie = Math.Clamp(-1.5 * prze, -1, 1);
                 s.Ster.Kierunek = Math.Clamp(-2 * s.Om.Y, -1, 1);
                 s.Krok(Dt);

@@ -11,13 +11,18 @@ namespace Mariner.Sim;
 public static class Radio
 {
     public static readonly string[] Odbiorniki = { "LOW", "MEDIUM", "HIGH" };
-    // [odbiornik, zakres] = (kHz od, kHz do) — założenie gry
-    static readonly (double od, double doo)[,] zakresy =
+    // [odbiornik][zakres] = (kHz od, kHz do) — RAX-1 wg AN 01-35ED-1 s. 78 (CG-46115, CG-46116, CG-46117), jak skale na modelu
+    static readonly (double od, double doo)[][] zakresy =
     {
-        { (190, 360), (360, 550) },
-        { (550, 1000), (1000, 1600) },
-        { (1600, 4500), (4500, 9050) },
+        new[] { (200.0, 300.0), (300, 500), (500, 900), (900, 1500) },                         // LOW (na stole): 200–1500 kc
+        new[] { (1500.0, 2400.0), (2400, 3800), (3800, 6000), (6000, 9000) },                  // MEDIUM: 1,5–9 Mc
+        new[] { (7000.0, 10000.0), (10000, 13000), (13000, 17500), (17500, 22500), (22500, 27000) },   // HIGH (góra): 7–27 Mc
     };
+    public static int LiczbaZakresow(int odb) => zakresy[odb].Length;
+    /// <summary>Szerokość pasma odbiornika [kHz] (założenie gry).</summary>
+    public static double PasmoRax(int odb) => new[] { 1.5, 3.0, 4.0 }[odb];
+    /// <summary>Położenie strojenia (0..1) dla częstotliwości w danym zakresie.</summary>
+    public static double Skala(int odb, int z, double khz) { var (a, b) = zakresy[odb][z]; return (khz - a) / (b - a); }
     public static readonly (double od, double doo)[] ZakresyDz = { (200, 400), (400, 800), (800, 1600) };
     public static readonly string[] Komunikaty =
     {
@@ -26,9 +31,9 @@ public static class Radio
     };
     public static readonly double[] Kanaly = { 500, 4235, 6470, 8470 };   // kHz, GO-9 (założenie gry)
 
-    public static string OpisZakresu(int odb, int z) => $"{zakresy[odb, z].od:F0}–{zakresy[odb, z].doo:F0} kHz";
+    public static string OpisZakresu(int odb, int z) => $"{z + 1}: {zakresy[odb][z].od:F0}–{zakresy[odb][z].doo:F0} kHz";
     public static string OpisKanalu(int k) => k == 0 ? "1: 500 kHz (morska / ratunkowa)" : $"{k + 1}: {Kanaly[k]:F0} kHz" + (k == 1 ? " (baza)" : "");
-    public static double Czestotliwosc(int odb, int z, double skala) { var (a, b) = zakresy[odb, z]; return a + (b - a) * skala; }
+    public static double Czestotliwosc(int odb, int z, double skala) { var (a, b) = zakresy[odb][z]; return a + (b - a) * skala; }
     public static double CzestDz(int z, double skala) { var (a, b) = ZakresyDz[z]; return a + (b - a) * skala; }
 
     public class Stacja
@@ -119,11 +124,17 @@ public partial class Systemy
     }
     static double Pa(int kanal) => new[] { 0.71, 0.27, 0.48, 0.83 }[kanal];
 
+    /// <summary>RAX: przełącznik MCW–OFF–CW (0 = MCW, 1 = OFF, 2 = CW).</summary>
+    public bool RaxWl(string r) => K.Poz(i_($"RAX_{r}_WL")) != 1;
+
+    /// <summary>Nastawa ANT. TRIM z najgłośniejszym odbiorem: zależy od zakresu i strojenia (założenie gry).</summary>
+    public static double TrymOpt(int odb, int zakres, double stroj) => 0.15 + 0.7 * (zakres + stroj) / Radio.LiczbaZakresow(odb);
+
     double PoborRadia()
     {
         if (!K.Wl(i_("FE_RADIO"))) return 0;
         double a = 0;
-        foreach (var r in Radio.Odbiorniki) if (K.Wl(i_($"RAX_{r}_WL"))) a += 3;
+        foreach (var r in Radio.Odbiorniki) if (RaxWl(r)) a += 3;
         if (K.Wl(i_("DZ_ZAS"))) a += 3;
         if (K.Wl(i_("GO9_ZAS")) && K.Wl(i_("FE_SZYNA_11"))) a += 10 + (K.Wl(i_("GO9_WN")) ? 8 : 0) + (K.Wl(i_("RADIO_KLUCZ")) && K.Wl(i_("GO9_WN")) ? 35 : 0);
         return a;
@@ -149,11 +160,18 @@ public partial class Systemy
             for (int k = 0; k < 3; k++)
             {
                 string r = Radio.Odbiorniki[k];
-                if (!K.Wl(i_($"RAX_{r}_WL")) || !K.Wl(i_($"RAX_{r}_TEL")) || OdbiornikZepsuty == k) continue;
-                double f = Radio.Czestotliwosc(k, K.Poz(i_($"RAX_{r}_ZAKRES")), K.Wart(i_($"RAX_{r}_STROJ")));
-                double g = K.Wart(i_($"RAX_{r}_GLOS"));
-                RadioSzum = Math.Max(RadioSzum, 0.25 * g);
-                Odbierz(s, f, g, k == 2 ? 3.0 : 1.5, 1.0, true);
+                if (!RaxWl(r) || K.Poz(i_($"RAX_{r}_TEL")) != 2 || OdbiornikZepsuty == k) continue;   // słuchawki tylko na TEL B
+                int zakres = K.Poz(i_($"RAX_{r}_ZAKRES")); double stroj = K.Wart(i_($"RAX_{r}_STROJ"));
+                double f = Radio.Czestotliwosc(k, zakres, stroj);
+                // ANT. TRIM: obwód antenowy dostrojony = pełny sygnał, rozstrojony = do 1/4
+                double trym = 0.25 + 0.75 * Radio.Selekt(K.Wart(i_($"RAX_{r}_TRYM")) - TrymOpt(k, zakres, stroj), 0.12);
+                bool avc = K.Poz(i_($"RAX_{r}_ARW")) == 0;
+                bool cw = K.Poz(i_($"RAX_{r}_WL")) == 2;    // CW = generator dudnień: słychać telegrafię bez tonu
+                double przed = RadioSygnal;
+                RadioSzum = Math.Max(RadioSzum, avc ? 0.15 : 0.3);
+                Odbierz(s, f, trym, Radio.PasmoRax(k), 1.0, cw, -1, !cw);
+                // AVC wyrównuje głośność (słaba stacja głośniej, szum niżej); MAN = głośność wprost z siły sygnału
+                if (avc && RadioSygnal > przed && RadioSygnal > 0.01) RadioSygnal = Math.Max(RadioSygnal, Math.Min(0.75, 0.35 + Math.Sqrt(RadioSygnal)));
             }
             int tryb = K.Poz(i_("DZ_TRYB")) + 1;   // 1 = ANT, 2 = LOOP
             if (K.Wl(i_("DZ_ZAS")))
@@ -236,13 +254,14 @@ public partial class Systemy
         return Math.Max(osemka, 0.02);
     }
 
-    void Odbierz(Samolot s, double fKhz, double glos, double pasmo, double kier, bool bfo, int tylko = -1)
+    void Odbierz(Samolot s, double fKhz, double glos, double pasmo, double kier, bool bfo, int tylko = -1, bool tylkoTon = false)
     {
         // najsilniejsza stacja w paśmie trafia do słuchawek; kluczowanie liczy odtwarzacz z zegara (Radio.Kluczuje)
         for (int i = 0; i < Radio.Stacje.Length; i++)
         {
             if (tylko >= 0 && i != tylko) continue;
             var st = Radio.Stacje[i];
+            if (tylkoTon && !st.Ton) continue;   // bez generatora dudnień nośna CW jest niesłyszalna
             double odl = Math.Sqrt((s.Poz.X - st.X) * (s.Poz.X - st.X) + (s.Poz.Z - st.Z) * (s.Poz.Z - st.Z)) / 1000;
             double sila = Math.Clamp(1.2 - odl / st.ZasiegKm, 0, 1) * Radio.Selekt(fKhz - st.Khz, pasmo) * kier * glos;
             if (sila <= RadioSygnal) continue;

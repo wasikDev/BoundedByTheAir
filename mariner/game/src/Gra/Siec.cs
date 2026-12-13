@@ -66,17 +66,94 @@ public partial class Siec : Node
             if (Gracze.TryGetValue(id, out var g))
             {   // fotel pilota zwolniony: jego stery przestają działać (inaczej samolot leciałby na ostatnim wychyleniu)
                 if (g.Fotel is 0 or 1) SteryAktywne[g.Fotel] = false;
-                WyslijMeldunek($"{g.Nazwa} opuścił grę.");
+                if (g.Fotel >= 0)
+                {   // zerwane połączenie (np. Hamachi): stanowisko czeka na tego samego gracza (po nazwie)
+                    Rezerwacje[g.Nazwa.ToLowerInvariant()] = (g.Fotel, Teraz());
+                    WyslijMeldunek($"{g.Nazwa} stracił połączenie — stanowisko czeka {RezerwacjaS / 60:F0} min.");
+                }
+                else WyslijMeldunek($"{g.Nazwa} opuścił grę.");
             }
             Gracze.Remove(id);
             WyslijListe();
         };
-        Multiplayer.ConnectedToServer += () => { Status = "Połączono z hostem"; RpcId(1, MethodName.Przedstaw, NazwaLokalna); };
-        Multiplayer.ConnectionFailed += () => { Status = "Nie udało się połączyć (adres, Hamachi, zapora Windows, port UDP 24680)"; Zamknij(); Rozlaczono?.Invoke(Status); };
-        Multiplayer.ServerDisconnected += () => { Status = "Host zakończył grę albo połączenie zerwane"; Gracze.Clear(); Zamknij(); Rozlaczono?.Invoke(Status); };
+        Multiplayer.ConnectedToServer += () =>
+        {
+            Status = ponawiam ? "Połączono ponownie" : "Połączono z hostem";
+            ponawiam = false; bylPolaczony = true;
+            RpcId(1, MethodName.Przedstaw, NazwaLokalna);
+        };
+        Multiplayer.ConnectionFailed += () =>
+        {
+            if (ponawiam && Teraz() < ponawiamDo) { Zamknij(); nastepnaProba = Teraz() + 3; return; }
+            ponawiam = false;
+            Status = bylPolaczony ? "Nie udało się wrócić do gry (host niedostępny)" : "Nie udało się połączyć (adres, Hamachi, zapora Windows, port UDP 24680)";
+            Zamknij(); Rozlaczono?.Invoke(Status);
+        };
+        Multiplayer.ServerDisconnected += () =>
+        {
+            Gracze.Clear(); Zamknij();
+            if (bylPolaczony && ostatniAdres != "") { ZacznijPonawiac(); return; }   // zerwanie w trakcie gry: próbujemy wrócić
+            Status = "Host zakończył grę albo połączenie zerwane"; Rozlaczono?.Invoke(Status);
+        };
+    }
+
+    // ---------------- ponowne dołączenie ----------------
+    public const double RezerwacjaS = 180;          // jak długo stanowisko czeka na gracza po zerwaniu
+    public const double PonawiajS = 120;            // jak długo klient próbuje wrócić
+    public readonly Dictionary<string, (int Fotel, double Czas)> Rezerwacje = new();
+    string ostatniAdres = ""; bool bylPolaczony, ponawiam; double ponawiamDo, nastepnaProba;
+    public bool Ponawiam => ponawiam;
+    static double Teraz() => Time.GetTicksMsec() / 1000.0;
+
+    void ZacznijPonawiac()
+    {
+        ponawiam = true; ponawiamDo = Teraz() + PonawiajS; nastepnaProba = Teraz() + 1;
+        Status = "Połączenie z hostem zerwane — łączę ponownie…";
+    }
+
+    /// <summary>Gracz sam wybrał coś w menu: koniec prób powrotu.</summary>
+    public void PrzerwijPonawianie() => ponawiam = false;
+
+    /// <summary>Próba (flaga --test-zerwij=s): klient zrywa połączenie, jak przy padnięciu Hamachi.</summary>
+    public void SymulujZerwanie()
+    {
+        if (JestHostem || !Polaczony) return;
+        Gracze.Clear(); Zamknij(); ZacznijPonawiac();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!ponawiam || Teraz() < nastepnaProba) return;
+        if (Teraz() > ponawiamDo) { ponawiam = false; Status = "Nie udało się wrócić do gry (host niedostępny)"; Rozlaczono?.Invoke(Status); return; }
+        nastepnaProba = Teraz() + 6;   // ENet sam zgłosi porażkę; to tylko zabezpieczenie
+        int nr = (int)((PonawiajS - (ponawiamDo - Teraz())) / 3) + 1;
+        var p = new ENetMultiplayerPeer();
+        if (p.CreateClient(ostatniAdres, Port) == Error.Ok)
+        {
+            p.Host.Compress(ENetConnection.CompressionMode.RangeCoder);
+            Multiplayer.MultiplayerPeer = p;
+            Status = $"Połączenie z hostem zerwane — łączę ponownie (próba {nr})…";
+        }
     }
 
     public string NazwaLokalna = "Pilot";
+
+    // pomiar ruchu (flaga --siec-stat): bajty z nagłówkami ENet, licznik zeruje się przy odczycie
+    double statT; double statWys, statOdb;
+    public string? Statystyka(double teraz)
+    {
+        if (Multiplayer.MultiplayerPeer is not ENetMultiplayerPeer p || p.Host == null) return null;
+        statWys += p.Host.PopStatistic(ENetConnection.HostStatistic.SentData);
+        statOdb += p.Host.PopStatistic(ENetConnection.HostStatistic.ReceivedData);
+        if (statT == 0) { statT = teraz; statWys = statOdb = 0; return null; }
+        if (teraz - statT < 5) return null;
+        double dt = teraz - statT;
+        string w = $"SIEC {(JestHostem ? "host" : "klient")} graczy={Gracze.Count} wysylane={statWys / dt / 1024:F1} kB/s odbierane={statOdb / dt / 1024:F1} kB/s"
+            + (JestHostem ? "" : $" migawka={OstatniRozmiarMigawki} B opoznienie={OpoznienieInterpolacji * 1000:F0} ms rozrzut={rozrzut * 1000:F1} ms ekstrapolacja={100.0 * KlatkiEkstrapolacji / Math.Max(1, KlatkiWszystkie):F1}%");
+        KlatkiEkstrapolacji = KlatkiWszystkie = 0;
+        statT = teraz; statWys = statOdb = 0;
+        return w;
+    }
 
     /// <summary>Zamyka połączenie (przed powrotem do menu albo ponownym dołączeniem).</summary>
     public void Zamknij()
@@ -116,6 +193,7 @@ public partial class Siec : Node
         p.Host.Compress(ENetConnection.CompressionMode.RangeCoder);
         Multiplayer.MultiplayerPeer = p;
         Bufor.Clear(); PrzesuniecieUstalone = false;
+        ostatniAdres = adres; bylPolaczony = false; ponawiam = false;
         Status = $"Łączenie z {adres}:{port}…";
         return Error.Ok;
     }
@@ -127,6 +205,18 @@ public partial class Siec : Node
         if (!JestHostem) return;
         long id = Multiplayer.GetRemoteSenderId();
         Gracze[id] = new InfoGracza { Id = id, Nazwa = nazwa.Length > 24 ? nazwa[..24] : nazwa, Poz = new Vector3(0, 2.1f, 6f) };
+        string klucz = Gracze[id].Nazwa.ToLowerInvariant();
+        UsunStareRezerwacje();
+        if (Rezerwacje.TryGetValue(klucz, out var rez) && !Zajety(rez.Fotel))
+        {
+            Gracze[id].Fotel = rez.Fotel;
+            Rezerwacje.Remove(klucz);
+            WyslijListe();
+            WyslijMeldunek($"{Gracze[id].Nazwa} wrócił na stanowisko.");
+            Status = $"Wrócił: {Gracze[id].Nazwa}";
+            NowyGracz?.Invoke();
+            return;
+        }
         WyslijListe();
         WyslijMeldunek($"{Gracze[id].Nazwa} dołączył do załogi.");
         Status = $"Dołączył: {Gracze[id].Nazwa}";
@@ -206,9 +296,23 @@ public partial class Siec : Node
         if (JestHostem) ObsluzFotel(Multiplayer.GetRemoteSenderId(), fotel);
     }
 
+    void UsunStareRezerwacje()
+    {
+        foreach (var k in new List<string>(Rezerwacje.Keys)) if (Teraz() - Rezerwacje[k].Czas > RezerwacjaS) Rezerwacje.Remove(k);
+    }
+
+    /// <summary>Kto ma zarezerwowane stanowisko (do listy graczy).</summary>
+    public string? RezerwacjaFotela(int fotel)
+    {
+        UsunStareRezerwacje();
+        foreach (var (k, v) in Rezerwacje) if (v.Fotel == fotel) return k;
+        return null;
+    }
+
     void ObsluzFotel(long id, int fotel)
     {
         if (!Gracze.TryGetValue(id, out var g)) return;
+        if (fotel >= 0 && RezerwacjaFotela(fotel) is string r && r != g.Nazwa.ToLowerInvariant()) return;   // czeka na gracza, który stracił połączenie
         if (fotel >= 0) foreach (var x in Gracze.Values) if (x.Fotel == fotel && x.Id != id) return; // zajęty
         if (g.Fotel is 0 or 1) SteryAktywne[g.Fotel] = false;
         g.Fotel = fotel;
@@ -289,39 +393,89 @@ public partial class Siec : Node
         w.Write((float)s.Q.W); w.Write((float)s.Q.X); w.Write((float)s.Q.Y); w.Write((float)s.Q.Z);
         w.Write((float)s.V.X); w.Write((float)s.V.Y); w.Write((float)s.V.Z);
         var z = StanWizualny.Z(s);
-        w.Write((float)z.SterWys); w.Write((float)z.Lotki); w.Write((float)z.SterKier); w.Write((float)z.Klapy);
-        w.Write((float)z.OmegaSmigla0); w.Write((float)z.OmegaSmigla1); w.Write((float)z.UgiecieL); w.Write((float)z.UgiecieR);
-        w.Write(z.UrwaneL); w.Write(z.UrwaneR);
-        w.Write((float)z.PogiecieL); w.Write((float)z.PogiecieR); w.Write(z.PlywakL); w.Write(z.PlywakR);
-        foreach (var v in z.Profil!) w.Write((float)v);
-        w.Write((byte)tel.Length);
-        foreach (var f in tel) w.Write(f);
+        // stery, śmigła, ugięcia i profil skrzydła: Half (2 B) wystarcza dla kątów i metrów; flagi w jednym bajcie
+        foreach (var v in new[] { z.SterWys, z.Lotki, z.SterKier, z.Klapy, z.OmegaSmigla0, z.OmegaSmigla1, z.UgiecieL, z.UgiecieR, z.PogiecieL, z.PogiecieR }) w.Write((Half)v);
+        w.Write((byte)((z.UrwaneL ? 1 : 0) | (z.UrwaneR ? 2 : 0) | (z.PlywakL ? 4 : 0) | (z.PlywakR ? 8 : 0)));
+        foreach (var v in z.Profil!) w.Write((Half)v);
+        PiszTelemetrie(w, tel);
         Rpc(MethodName.MigawkaStanu, msMig.ToArray());
     }
+
+    /// <summary>Telemetria: maska bitów (1 = float), potem wartości. Half (2 B) dla zwykłych wskazań, float dla dużych
+    /// liczb (|v| ≥ 1000: odległości, paliwo, masa) i tych, gdzie liczy się dokładność (zegar, wysokość).</summary>
+    static void PiszTelemetrie(BinaryWriter w, float[] tel)
+    {
+        int n = tel.Length;
+        w.Write((byte)n);
+        var maska = new byte[(n + 7) / 8];
+        for (int i = 0; i < n; i++) if (PotrzebaFloat(i, tel[i])) maska[i / 8] |= (byte)(1 << (i % 8));
+        w.Write(maska);
+        for (int i = 0; i < n; i++) { if ((maska[i / 8] & (1 << (i % 8))) != 0) w.Write(tel[i]); else w.Write((Half)tel[i]); }
+    }
+
+    static bool PotrzebaFloat(int i, float v) => i == 1 || i == 57 || !(Math.Abs(v) < 1000);   // Tel.Wys, Tel.Zegar; NaN/∞ też jako float
+
+    static float[] CzytajTelemetrie(BinaryReader r)
+    {
+        int n = r.ReadByte();
+        var maska = r.ReadBytes((n + 7) / 8);
+        var t = new float[n];
+        for (int i = 0; i < n; i++) t[i] = (maska[i / 8] & (1 << (i % 8))) != 0 ? r.ReadSingle() : (float)r.ReadHalf();
+        return t;
+    }
+
+    // bufor interpolacji: opóźnienie dobierane do rozrzutu czasu przychodzenia migawek (Hamachi ma większy niż LAN)
+    double rozrzut = 0.01;
+    public double StalyBufor;   // > 0: stałe opóźnienie (porównanie ze starym 100 ms), --siec-bufor=ms
+    public double OpoznienieInterpolacji => StalyBufor > 0 ? StalyBufor : Math.Clamp(0.06 + 1.2 * rozrzut, 0.07, 0.20);
+    public int KlatkiEkstrapolacji, KlatkiWszystkie;
+
+    // próba bez prawdziwej sieci: --siec-opoznienie=ms,rozrzut_ms (klient przetrzymuje migawki)
+    public double SymOpoznienie, SymRozrzut;
+    readonly List<(double T, byte[] D)> wstrzymane = new();
+    readonly Random losSym = new();
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered)]
     void MigawkaStanu(byte[] d)
     {
+        if (SymOpoznienie > 0 || SymRozrzut > 0)
+        {
+            double t = Time.GetTicksUsec() / 1e6 + SymOpoznienie + SymRozrzut * (losSym.NextDouble() * 2 - 1);
+            wstrzymane.Add((t, d));
+            return;
+        }
+        PrzyjmijMigawke(d);
+    }
+
+    public int OstatniRozmiarMigawki;
+
+    void PrzyjmijMigawke(byte[] d)
+    {
+        OstatniRozmiarMigawki = d.Length;
         var r = new BinaryReader(new MemoryStream(d));
         var m = new Migawka { Czas = r.ReadDouble() };
         m.Poz = new W3(r.ReadDouble(), r.ReadDouble(), r.ReadDouble());
         m.Q = new Kw(r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle()).Norm();
         m.V = new W3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle());
+        float H() => (float)r.ReadHalf();
         m.Wiz = new StanWizualny
         {
-            SterWys = r.ReadSingle(), Lotki = r.ReadSingle(), SterKier = r.ReadSingle(), Klapy = r.ReadSingle(),
-            OmegaSmigla0 = r.ReadSingle(), OmegaSmigla1 = r.ReadSingle(), UgiecieL = r.ReadSingle(), UgiecieR = r.ReadSingle(),
-            UrwaneL = r.ReadBoolean(), UrwaneR = r.ReadBoolean(),
-            PogiecieL = r.ReadSingle(), PogiecieR = r.ReadSingle(), PlywakL = r.ReadBoolean(), PlywakR = r.ReadBoolean(),
+            SterWys = H(), Lotki = H(), SterKier = H(), Klapy = H(), OmegaSmigla0 = H(), OmegaSmigla1 = H(), UgiecieL = H(), UgiecieR = H(),
+            PogiecieL = H(), PogiecieR = H(),
         };
+        byte fl = r.ReadByte();
+        m.Wiz.UrwaneL = (fl & 1) != 0; m.Wiz.UrwaneR = (fl & 2) != 0; m.Wiz.PlywakL = (fl & 4) != 0; m.Wiz.PlywakR = (fl & 8) != 0;
         m.Wiz.Profil = new double[2 * Samolot.Wezly];
-        for (int i = 0; i < m.Wiz.Profil.Length; i++) m.Wiz.Profil[i] = r.ReadSingle();
-        int n = r.ReadByte(); m.Tel = new float[n];
-        for (int i = 0; i < n; i++) m.Tel[i] = r.ReadSingle();
+        for (int i = 0; i < m.Wiz.Profil.Length; i++) m.Wiz.Profil[i] = H();
+        m.Tel = CzytajTelemetrie(r);
         double lok = Time.GetTicksUsec() / 1e6;
         double off = m.Czas - lok;
         if (!PrzesuniecieUstalone || Math.Abs(off - PrzesuniecieZegara) > 1.0) { PrzesuniecieZegara = off; PrzesuniecieUstalone = true; }
-        else PrzesuniecieZegara += (off - PrzesuniecieZegara) * 0.05;
+        else
+        {
+            rozrzut += (Math.Abs(off - PrzesuniecieZegara) - rozrzut) * 0.05;
+            PrzesuniecieZegara += (off - PrzesuniecieZegara) * 0.05;
+        }
         if (Bufor.Count > 0 && m.Czas <= Bufor[^1].Czas) { if (m.Czas < Bufor[^1].Czas - 1) Bufor.Clear(); else return; }
         Bufor.Add(m);
         if (Bufor.Count > 40) Bufor.RemoveRange(0, Bufor.Count - 40);
@@ -331,8 +485,15 @@ public partial class Siec : Node
     public bool Interpoluj(out Migawka wynik)
     {
         wynik = default;
+        if (wstrzymane.Count > 0)
+        {
+            double teraz = Time.GetTicksUsec() / 1e6;
+            wstrzymane.Sort((a, b) => a.T.CompareTo(b.T));
+            while (wstrzymane.Count > 0 && wstrzymane[0].T <= teraz) { var d = wstrzymane[0].D; wstrzymane.RemoveAt(0); PrzyjmijMigawke(d); }
+        }
         if (Bufor.Count == 0) return false;
-        double t = Time.GetTicksUsec() / 1e6 + PrzesuniecieZegara - 0.10;
+        KlatkiWszystkie++;
+        double t = Time.GetTicksUsec() / 1e6 + PrzesuniecieZegara - OpoznienieInterpolacji;
         if (t <= Bufor[0].Czas) { wynik = Bufor[0]; return true; }
         for (int i = 0; i < Bufor.Count - 1; i++)
         {
@@ -350,6 +511,7 @@ public partial class Siec : Node
             }
         }
         // brak nowszej migawki: krótka ekstrapolacja (do 0,25 s)
+        KlatkiEkstrapolacji++;
         var l = Bufor[^1];
         double dt = Math.Min(t - l.Czas, 0.25);
         wynik = l; wynik.Czas = l.Czas + dt; wynik.Poz = l.Poz + l.V * dt;

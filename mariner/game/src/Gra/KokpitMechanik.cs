@@ -17,6 +17,7 @@ public partial class Kokpit
         "res://assets/stanowiska/STATION_FE.glb", "res://assets/stanowiska/KONSTRUKCJA_MECHANIK.glb", "res://assets/stanowiska/STATION_APU.glb",
         "res://assets/stanowiska/STATION_RADIO.glb", "res://assets/stanowiska/KONSTRUKCJA_PRZEDZIAL.glb",
         "res://assets/stanowiska/STATION_NAV.glb", "res://assets/stanowiska/STATION_RADAR.glb", "res://assets/stanowiska/NADRUKI_STANOWISK.glb",
+        "res://assets/stanowiska/NAPED_RAMY_DZ.glb",
     };
 
     List<Node3D> WczytajStanowiska()
@@ -142,6 +143,7 @@ public partial class Kokpit
         var mat = new StandardMaterial3D { AlbedoColor = kolor, EmissionEnabled = true, Emission = kolor, EmissionEnergyMultiplier = 1.2f, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
         var m = new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.0065f, Height = 0.013f, RadialSegments = 12, Rings = 6 }, MaterialOverride = mat, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Position = p };
         AddChild(m);
+        lampki.Add((m, mat));   // rozżarzanie włókna (KokpitEfekty.cs)
         return m;
     }
 
@@ -157,6 +159,7 @@ public partial class Kokpit
         if (Kalibracja is float kk) cw = kk;
         if (!wezly.TryGetValue(piv, out var n)) return;
         var t = t0[piv];
+        cw = Igla(piv, cw);
         n.Transform = new Transform3D(t.Basis * new Basis(Z, Mathf.DegToRad(cw - SpoczynekFE.GetValueOrDefault(piv))), t.Origin);
     }
 

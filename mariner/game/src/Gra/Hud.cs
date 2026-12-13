@@ -19,7 +19,9 @@ public partial class Hud : CanvasLayer
     Label status = null!;
     Button przyciskWznow = null!;
     double odswiez;
-    public bool MenuWidoczne => menu.Visible || Pisze;
+    public bool MenuWidoczne => menu.Visible || Pisze || ustawienia.Visible;
+    MenuUstawien ustawienia = null!;      // okno ustawień (src/Gra/MenuUstawien.cs)
+    Label fps = null!;
     // zgłoszenie błędu / notatka (F12): okienko z polem tekstu; zapis robi Gra (zrzut + stan)
     PanelContainer zgl = null!;
     LineEdit zglTekst = null!;
@@ -141,9 +143,10 @@ public partial class Hud : CanvasLayer
         adres = new LineEdit { Text = "127.0.0.1", PlaceholderText = "Adres IP hosta" };
         var bDol = new Button { Text = "Dołącz do hosta" };
         przyciskWznow = new Button { Text = "Wróć do lotu", Visible = false };
+        var bUst = new Button { Text = "Ustawienia (grafika, mysz, dźwięk)" };
         var bWyj = new Button { Text = "Wyjście" };
         status = new Label { Text = "", AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        v.AddChild(przyciskWznow); v.AddChild(bSolo); v.AddChild(bHost); v.AddChild(new Label { Text = "Adres hosta:" }); v.AddChild(adres); v.AddChild(bDol); v.AddChild(bWyj); v.AddChild(status);
+        v.AddChild(przyciskWznow); v.AddChild(bSolo); v.AddChild(bHost); v.AddChild(new Label { Text = "Adres hosta:" }); v.AddChild(adres); v.AddChild(bDol); v.AddChild(bUst); v.AddChild(bWyj); v.AddChild(status);
         var siec = () => GetNode<Siec>("../Siec");
         bSolo.Pressed += () => { siec().NazwaLokalna = nazwa.Text; Start?.Invoke(0, ""); };
         bHost.Pressed += () => { siec().NazwaLokalna = nazwa.Text; Start?.Invoke(1, ""); };
@@ -151,15 +154,46 @@ public partial class Hud : CanvasLayer
         przyciskWznow.Pressed += () => { menu.Visible = false; Input.MouseMode = Input.MouseModeEnum.Captured; };
         bWyj.Pressed += () => GetTree().Quit();
         AddChild(menu);
+        ustawienia = new MenuUstawien { Name = "MenuUstawien" };
+        AddChild(ustawienia);
+        bUst.Pressed += () => OtworzUstawienia();
+        ustawienia.Zamkniete += () => menu.Visible = true;
+        fps = L(new Vector2(-110, 0), 14, HorizontalAlignment.Right);
+        fps.SetAnchorsPreset(Control.LayoutPreset.BottomRight);
+        fps.Position = new Vector2(-110, -26); fps.Size = new Vector2(100, 20);
+        fps.Visible = false;
+    }
+
+    /// <summary>Okno ustawień zamiast menu (po zamknięciu wraca menu).</summary>
+    public void OtworzUstawienia(int zakladka = 0)
+    {
+        menu.Visible = false;
+        ustawienia.Otworz(zakladka);
+        Input.MouseMode = Input.MouseModeEnum.Visible;
+    }
+
+    /// <summary>Esc przy otwartych ustawieniach: zapis i powrót do menu (true = obsłużone).</summary>
+    public bool ZamknijUstawienia()
+    {
+        if (!ustawienia.Visible) return false;
+        ustawienia.Zamknij();
+        return true;
+    }
+
+    public override void _Process(double delta)
+    {
+        fps.Visible = Ustawienia.D.LicznikFps;
+        if (fps.Visible) fps.Text = $"{Engine.GetFramesPerSecond():F0} kl./s";
     }
 
     public void PokazMenu(bool widoczne, string st, bool wGrze = false)
     {
+        if (!widoczne && ustawienia.Visible) ustawienia.Zamknij();   // zapisuje; Zamkniete pokaże menu, ale zaraz je chowamy
         menu.Visible = widoczne;
         status.Text = st;
         przyciskWznow.Visible = wGrze;
         foreach (var c in menu.GetChild(0).GetChildren())
-            if (c is Button b && b != przyciskWznow && b.Text != "Wyjście") b.Disabled = wGrze;
+            if (c is Button b && b != przyciskWznow && b.Text != "Wyjście" && !b.Text.StartsWith("Ustawienia")) b.Disabled = wGrze;
     }
 
     public void PrzelaczPomoc() => pomoc.Visible = !pomoc.Visible;
@@ -196,7 +230,7 @@ public partial class Hud : CanvasLayer
                 : kontakt ? "podaj namiar od dziobu i odległość echa nawigatorowi i radiu"
                 : powrot ? "BEACON, strojenie ok. 62 % — odległość i namiar bazy dla nawigatora"
                 : "radar STANDBY",
-            "radio" => szukanie ? "nasłuch bazy 4235 kHz (RAX HIGH); GO-9 zasilanie i rozgrzanie, kanał 2"
+            "radio" => szukanie ? "nasłuch bazy 4235 kHz (RAX MEDIUM, zakres 3, CW); GO-9 zasilanie i rozgrzanie, kanał 2"
                 : kontakt ? "depesza do bazy GO-9 kanał 2 (≥ 3 s klucza), czekaj na R R R"
                 : powrot ? "radiolatarnia BZ 355 kHz — namiar ramą DZ (LOOP, minimum); zwiń antenę wleczoną przed wodowaniem"
                 : "radio OFF",
@@ -334,7 +368,7 @@ GRACZ
  WASD + mysz    chodzenie po kadłubie (stojąc)
  C              kamera zewnętrzna (mysz obraca, kółko przybliża)
  V              widok z 3. osoby: za samolotem (mysz rozgląda się, kółko oddala, środkowy przycisk — za ogon)
- Esc            menu
+ Esc            menu (tam: Ustawienia — grafika, mysz, dźwięk)
 
 LOT TESTOWY (pilot lub host)
  F2  na wodę     F3  w powietrze (3000 ft, 140 kt)

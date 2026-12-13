@@ -31,7 +31,9 @@ public static partial class Kabina
         {
             var d = Def[i];
             d.Stanowisko = "radar";
-            d.Nieaktywny = d.Id is "RADAR_SW_3" or "RADAR_SW_5" or "RADAR_OSTR" || d.Id.StartsWith("RADAR_POKR_");
+            // działają: znaczniki odległości (SW_3) i ich jasność (POKR_8), ostrość, STC (POKR_6), wzmocnienie beacona (POKR_7),
+            // podświetlenie skal (POKR_11); reszta to tylko obraz (KokpitRadar.cs)
+            d.Nieaktywny = d.Id is "RADAR_SW_5" or "RADAR_POKR_9" or "RADAR_POKR_10";
         }
     }
 }

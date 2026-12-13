@@ -174,17 +174,40 @@ static class SystemyTest
         // 20. odbiór radiolatarni bazy (355 kHz) na odbiorniku długofalowym, 50 km od bazy
         var (s, y) = Nowy(geo, true);
         s.Poz = new W3(50000, s.Poz.Y, 0);
-        y.K.Ustaw(I("RAX_LOW_WL"), 1); y.K.Ustaw(I("RAX_LOW_ZAKRES"), 0);
-        y.K.Ustaw(I("RAX_LOW_STROJ"), (float)((355 - 190) / 170.0));
+        y.K.Ustaw(I("RAX_LOW_WL"), 0); y.K.Ustaw(I("RAX_LOW_ZAKRES"), 1);   // MCW, zakres 2: 300–500 kHz
+        float st355 = (float)Mariner.Sim.Radio.Skala(0, 1, 355);
+        y.K.Ustaw(I("RAX_LOW_STROJ"), st355);
+        y.K.Ustaw(I("RAX_LOW_TRYM"), (float)Systemy.TrymOpt(0, 1, st355));
         y.K.Ustaw(I("FE_RADIO"), 0); Krok(s, y, 1);
         S("bez zasilania radia cisza", y.RadioSygnal, 0, 0);
         y.K.Ustaw(I("FE_RADIO"), 1); Krok(s, y, 1);
         S("radiolatarnia słychać (sygnał)", y.RadioSygnal, 0.3, 1);
         S("radiolatarnia = stacja 0", y.RadioStacja, 0, 0);
-        y.K.Ustaw(I("RAX_LOW_STROJ"), (float)((340 - 190) / 170.0)); Krok(s, y, 0.5);
+        y.K.Ustaw(I("RAX_LOW_TRYM"), 0.95f); Krok(s, y, 0.5);
+        double rozstr = y.RadioSygnal;
+        y.K.Ustaw(I("RAX_LOW_ARW"), 1); Krok(s, y, 0.5);
+        S("ANT. TRIM rozstrojony, MAN: słabiej", y.RadioSygnal, 0.01, 0.3);
+        Console.WriteLine($"    (rozstrojony trym z AVC {rozstr:F2})");
+        y.K.Ustaw(I("RAX_LOW_TRYM"), (float)Systemy.TrymOpt(0, 1, st355)); y.K.Ustaw(I("RAX_LOW_ARW"), 0);
+        y.K.Ustaw(I("RAX_LOW_TEL"), 0); Krok(s, y, 0.5);
+        S("wyjście TEL A: w słuchawkach cisza", y.RadioSygnal, 0, 0);
+        y.K.Ustaw(I("RAX_LOW_TEL"), 2);
+        y.K.Ustaw(I("RAX_LOW_STROJ"), (float)Mariner.Sim.Radio.Skala(0, 1, 340)); Krok(s, y, 0.5);
         S("odstrojony o 15 kHz: słabo", y.RadioSygnal, 0, 0.05);
+        // 20b. stacja bazy 4235 kHz (CW) na RAX MEDIUM: słychać tylko z generatorem dudnień (CW)
+        s.Poz = new W3(5000, s.Poz.Y, 0);
+        y.K.Ustaw(I("RAX_LOW_WL"), 1);
+        float st4235 = (float)Mariner.Sim.Radio.Skala(1, 2, 4235);
+        y.K.Ustaw(I("RAX_MEDIUM_ZAKRES"), 2); y.K.Ustaw(I("RAX_MEDIUM_STROJ"), st4235);
+        y.K.Ustaw(I("RAX_MEDIUM_TRYM"), (float)Systemy.TrymOpt(1, 2, st4235));
+        y.K.Ustaw(I("RAX_MEDIUM_WL"), 0); Krok(s, y, 0.5);
+        S("4235 kHz na MCW: nośnej CW nie słychać", y.RadioSygnal, 0, 0);
+        y.K.Ustaw(I("RAX_MEDIUM_WL"), 2); Krok(s, y, 0.5);
+        S("4235 kHz na CW: słychać bazę", y.RadioStacja, 1, 1);
+        y.K.Ustaw(I("RAX_MEDIUM_WL"), 1);
         // 21. radionamiernik: rama w kierunku stacji = cisza, prostopadle = głośno
-        y.K.Ustaw(I("RAX_LOW_WL"), 0);
+        s.Poz = new W3(50000, s.Poz.Y, 0);
+        y.K.Ustaw(I("RAX_LOW_WL"), 1);
         y.K.Ustaw(I("DZ_ZAS"), 1); y.K.Ustaw(I("DZ_TRYB"), 1); y.K.Ustaw(I("DZ_ZAKRES"), 0);
         y.K.Ustaw(I("DZ_STROJ"), (float)((355 - 200) / 200.0));
         Krok(s, y, 0.2);
@@ -241,10 +264,35 @@ static class SystemyTest
         y.K.Ustaw(I("FE_MIES_L"), 0); Krok(s, y, 15, false);
         S("na AUTO RICH pracuje dalej", y.Dziala[0] ? 1 : 0, 1, 1);
         S("obroty jałowe", s.Silniki[0].ObrotySilnika, 450, 1100);
-        // 12. zawór silnika OFF: silnik gaśnie, gdy skończy się paliwo w gaźniku
+        // 12. zawór silnika OFF w locie: silnik wypija przewód (~1 l) i gaśnie mimo obracania wiatrem; po otwarciu zaskakuje z wiatraka
         (s, y) = Nowy(geo, true);
-        y.MechanikAI = false; y.K.Ustaw(I("FE_PAL_SIL_P"), 0); Krok(s, y, 15);
+        y.MechanikAI = false; Krok(s, y, 2);
+        double moc0 = s.Silniki[1].MocW / Jedn.Hp;
+        y.K.Ustaw(I("FE_PAL_SIL_P"), 0);
+        double tMoc = -1, tZgasl = -1;
+        for (int k = 0; k < 120 * 60 && tZgasl < 0; k++)
+        {
+            Krok(s, y, 1.0 / 120);
+            if (tMoc < 0 && s.Silniki[1].MocW < 0.5 * moc0 * Jedn.Hp) tMoc = k / 120.0;
+            if (!y.Dziala[1]) tZgasl = k / 120.0;
+        }
+        Console.WriteLine($"    (moc przelotowa {moc0:F0} KM, spadek mocy po {tMoc:F1} s, zgasł po {tZgasl:F1} s, obr {s.Silniki[1].ObrotySilnika:F0})");
+        S("zawór paliwa OFF, moc przelotowa: moc trzyma się kilka s (paliwo w przewodzie)", tMoc, 4, 20, "s");
+        S("zawór paliwa OFF: silnik zgasł (mimo wiatraka)", tZgasl, 4, 25, "s");
+        S("meldunek o zgaśnięciu", y.Meldunki.Exists(m => m.Contains("prawy zgasł")) ? 1 : 0, 1, 1);
+        Krok(s, y, 5);
         S("zawór paliwa OFF: prawy bez mocy", s.Silniki[1].MocW / Jedn.Hp, -1e9, 50, "KM");
+        y.K.Ustaw(I("FE_PAL_SIL_P"), 1); Krok(s, y, 6);
+        S("po otwarciu zaworu zaskoczył z wiatraka", y.Dziala[1] ? 1 : 0, 1, 1);
+        S("i daje moc", s.Silniki[1].MocW / Jedn.Hp, 0.6 * moc0, 1e9, "KM");
+        // 12b. na wodzie na małym gazie przewód starcza na dłużej niż minutę
+        (s, y) = Nowy(geo, false);
+        y.MechanikAI = false; Krok(s, y, 3, false);
+        bool pracowal = y.Dziala[1];
+        y.K.Ustaw(I("FE_PAL_SIL_P"), 0); Krok(s, y, 40, false);
+        S("mały gaz, zawór OFF: po 40 s jeszcze pracuje", pracowal && y.Dziala[1] ? 1 : 0, 1, 1);
+        Krok(s, y, 150, false);
+        S("mały gaz, zawór OFF: po 3 min zgasł", y.Dziala[1] ? 1 : 0, 0, 0);
         // 13. przetłaczanie: skrzydło poniżej 190 gal uzupełnia się z kadłuba (AUTOMATIC)
         (s, y) = Nowy(geo, true);
         y.ZbiornikGal[0] = 150; s.MasaPaliwaKg = y.SumaPaliwaKg; double kadl0 = y.ZbiornikGal[2];

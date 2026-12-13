@@ -46,7 +46,7 @@ static class OmowienieTest
             double eVy = celVy - s.Vy;
             float gaz = woda ? 0 : (float)Math.Clamp(0.35 + 0.05 * (90 - s.IasKt), 0.05, 1);
             y.K.Ustaw(I("PRZEP_L"), gaz); y.K.Ustaw(I("PRZEP_P"), gaz);
-            Krok(s, y, Dt, woda ? 6 : Math.Clamp(3 + 0.8 * eVy, -1, 8));
+            Krok(s, y, Dt, woda ? 3.5 : Math.Clamp(3 + 0.8 * eVy, -1, 8));
             if (Environment.GetEnvironmentVariable("OM_DBG") != null && i % 60 == 0) Console.WriteLine($"    t={i * Dt:F1} h={s.WysNadWoda:F1} vy={s.Vy:F2} ias={s.IasKt:F0} woda={s.NaWodzie}");
         }
     }

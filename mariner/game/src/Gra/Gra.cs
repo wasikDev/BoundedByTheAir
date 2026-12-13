@@ -66,7 +66,9 @@ public partial class Gra : Node3D
     Node3D? mojAwatar;
     float[]? ostatniaTel;
     W3 ostatniaPoz;
-    double czekamNaHosta;   // pozycja samolotu w świecie (host: fizyka, klient: interpolowana migawka)
+    double czekamNaHosta;
+    bool siecStat;
+    double testZerwij;   // próba: po tylu sekundach klient zrywa połączenie i wraca   // pozycja samolotu w świecie (host: fizyka, klient: interpolowana migawka)
     float orbitaYaw = 2.6f, orbitaPitch = -0.12f, orbitaOdl = 45f;
     W3 poczatek;          // pływający początek układu świata
     W3 prevPoz; Kw prevQ = Kw.I;
@@ -185,6 +187,12 @@ public partial class Gra : Node3D
         mapa = new MapaNawigatora { Name = "Mapa", N = nawig };
         hud.AddChild(mapa);
         hud.Start += Rozpocznij;
+        // ustawienia gracza (user://ustawienia.cfg): grafika, mysz, dźwięk — po zbudowaniu świata, kamery i szyn dźwięku
+        Ustawienia.Wczytaj();
+        Ustawienia.Zastosuj(this);
+        float fovPoprz = zoomFov;
+        Ustawienia.Zmienione += () => { if (Mathf.IsEqualApprox(zoomFov, fovPoprz)) zoomFov = Ustawienia.D.PoleWidzenia; fovPoprz = Ustawienia.D.PoleWidzenia; };
+        zoomFov = fovAkt = fovPoprz = Ustawienia.D.PoleWidzenia;
         omow = new OmowienieEkran { Name = "Omowienie" };
         hud.AddChild(omow);
         siec.RaportOdebrany += b =>
@@ -227,6 +235,10 @@ public partial class Gra : Node3D
         {
             // tryb zrzutów (do sprawdzania wyglądu bez okna): --zrzut=plik.png --czekaj=s --kamera=zewn --start=powietrze --orbita=yaw,pitch,odl
             if (a.StartsWith("--zrzut=")) zrzut = a[8..];
+            else if (a == "--siec-stat") siecStat = true;
+            else if (a.StartsWith("--test-zerwij=")) testZerwij = double.Parse(a[14..], System.Globalization.CultureInfo.InvariantCulture);
+            else if (a.StartsWith("--siec-bufor=")) siec.StalyBufor = double.Parse(a[13..], System.Globalization.CultureInfo.InvariantCulture) / 1000;
+            else if (a.StartsWith("--siec-opoznienie=")) { var p = a[18..].Split(','); siec.SymOpoznienie = double.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture) / 1000; if (p.Length > 1) siec.SymRozrzut = double.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture) / 1000; }
             else if (a.StartsWith("--zgloszenie=")) zglTest = a[13..];   // próba zapisu zgłoszenia (F12) bez klawiatury
             else if (a.StartsWith("--koniec_misji")) koniecMisjiTest = a.Length > 15 ? double.Parse(a[15..], System.Globalization.CultureInfo.InvariantCulture) : 4;   // próby sieci: host kończy misję po N s (raport końcowy)
             else if (a.StartsWith("--omowienie")) omowStart = a == "--omowienie=demo" ? "demo" : "teraz";   // zrzuty: ekran omówienia
@@ -243,6 +255,7 @@ public partial class Gra : Node3D
             }
             else if (a.StartsWith("--patrz=")) { var p = a[8..].Split(','); ja.Yaw = float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture); ja.Pitch = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture); }
             else if (a == "--fotel") startFotel = true;
+            else if (a == "--bez-drgan") Drgania.Sila = 0;
             else if (a == "--rozgrzany") { sys.RadarGrzanie = 1; sys.Go9Grzanie = 1; }   // zrzuty: lampy radaru i GO-9 od razu ciepłe
             else if (a.StartsWith("--stanowisko=")) { startStanowisko = a[13..]; startFotel = true; }   // np. turret_dorsal (zrzuty)
             else if (a.StartsWith("--poz=")) { var p = a[6..].Split(','); ja.Poz = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // gracz: x, wysokość stóp, stacja (zrzuty wnętrza)
@@ -275,10 +288,13 @@ public partial class Gra : Node3D
             else if (a == "--host") Rozpocznij(1, "");
             else if (a.StartsWith("--polacz=")) Rozpocznij(2, a[9..]);
         }
+        foreach (var a in OS.GetCmdlineUserArgs())   // zrzuty: --ustawienia=0|1|2 otwiera okno ustawień na zakładce
+            if (a.StartsWith("--ustawienia")) hud.OtworzUstawienia(a.Length > 13 ? int.Parse(a[13..]) : 0);
     }
 
     void Rozpocznij(int tryb, string adres)
     {
+        siec.PrzerwijPonawianie();
         Error e = Error.Ok;
         if (tryb == 0) siec.Solo();
         else if (tryb == 1) e = siec.Hostuj();
@@ -630,6 +646,7 @@ public partial class Gra : Node3D
     {
         if (hud.Pisze && Input.IsActionJustPressed("menu")) { hud.ZamknijZgloszenie(); Input.MouseMode = Input.MouseModeEnum.Captured; kursor = false; }
         else if (Input.IsActionJustPressed("zgloszenie") && gra && !hud.MenuWidoczne) hud.OtworzZgloszenie();
+        else if (Input.IsActionJustPressed("menu") && hud.ZamknijUstawienia()) { }   // Esc w ustawieniach: zapis i powrót do menu
         else if (Input.IsActionJustPressed("menu"))
         {
             bool m = !hud.MenuWidoczne;
@@ -709,7 +726,8 @@ public partial class Gra : Node3D
             if (!siec.Interpoluj(out var m))
             {
                 czekamNaHosta += delta;
-                hud.Pokaz(null, siec, MojFotel(), ja, Zewnatrz, czekamNaHosta < 8 ? "Czekam na stan od hosta…"
+                hud.Pokaz(null, siec, MojFotel(), ja, Zewnatrz, siec.Ponawiam ? siec.Status + "\nStanowisko czeka na Ciebie do 3 min. Esc — menu."
+                    : czekamNaHosta < 8 ? "Czekam na stan od hosta…"
                     : $"Czekam na stan od hosta… {czekamNaHosta:F0} s\nSprawdź: adres IPv4 hosta z Hamachi (25.x.x.x), czy host jest w grze,\nzaporę Windows u hosta (zezwolić grze), port UDP 24680. Esc — menu.");
                 return;
             }
@@ -726,6 +744,7 @@ public partial class Gra : Node3D
 
         // kamera w świecie (podwójna precyzja), potem pływający początek
         var qG = SamolotWizual.Kwat(q);
+        Drgania.Krok(tel, delta);
         W3 kamSw; Basis kamBaza;
         var oczyModel = OczyModel();
         if (widok3)
@@ -737,7 +756,7 @@ public partial class Gra : Node3D
             var lok = new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch);
             var wzgl = new W3(oczyModel.X, oczyModel.Y, oczyModel.Z) - sim.SrodekMasyModelu;
             kamSw = poz + q.Obroc(wzgl);
-            kamBaza = new Basis(qG) * lok;
+            kamBaza = new Basis(qG) * lok * Drgania.Glowa();   // drżenie głowy: silniki, fale, trzepotanie (Drgania.cs)
         }
         else
         {
@@ -764,7 +783,7 @@ public partial class Gra : Node3D
         kokpit.PokazPrzyrzady(tel, sys.K, delta);
         dzwiek.Aktualizuj(tel, !Zewnatrz, delta);
         bool przyRadiu = PrzyStanowisku("radio", 0.45f, 4.95f);
-        dzwiek.Radio(tel, przyRadiu, delta);
+        dzwiek.Radio(tel, przyRadiu, delta, sys.K);
         if (tel.Length >= Tel.Ile && (int)tel[Tel.RadioKomNr] != radioKomNr)
         {
             radioKomNr = (int)tel[Tel.RadioKomNr];
@@ -793,8 +812,10 @@ public partial class Gra : Node3D
         swiat.Aktualizuj(kamera.Position, poczatek, czas);
         okrety.Aktualizuj(poczatek, ostatniaTel, czas);
         ostatniaPoz = poz;
+        if (siecStat && siec.Statystyka(Time.GetTicksMsec() / 1000.0) is string st) GD.Print(st);
         nawig.Krok(delta, ostatniaTel, new Vector2((float)poz.X, (float)poz.Z));
         mapa.T = ostatniaTel;
+        if (testZerwij > 0 && czasGry > testZerwij) { testZerwij = 0; GD.Print("TEST zrywam połączenie"); siec.SymulujZerwanie(); }
         Omowienie();
         if (zglTest != "" && czasGry > 2) { ZapiszZgloszenie(zglTest); zglTest = ""; }
         if (mapaStart && czasGry > 1) { mapa.Otworz(true); mapaStart = false; }
@@ -958,10 +979,10 @@ public partial class Gra : Node3D
             {
                 int kr = kb.ButtonIndex == MouseButton.WheelUp ? 1 : -1;
                 if (przeciagany >= 0) { KlikKabiny(przeciagany, kr, false); przeciaganyV = sys.K.W[przeciagany]; }
-                else zoomFov = Mathf.Clamp(zoomFov * (kr > 0 ? 0.85f : 1 / 0.85f), 15f, 70f);
+                else zoomFov = Mathf.Clamp(zoomFov * (kr > 0 ? 0.85f : 1 / 0.85f), 15f, Math.Max(70f, Ustawienia.D.PoleWidzenia));
                 return;
             }
-            if (kb.Pressed && kb.ButtonIndex == MouseButton.Middle) { zoomFov = 58f; return; }
+            if (kb.Pressed && kb.ButtonIndex == MouseButton.Middle) { zoomFov = Ustawienia.D.PoleWidzenia; return; }
         }
         if (e is InputEventMouseMotion md && przeciagany >= 0)
         {   // przeciąganie dźwigni / pokrętła: ruch myszy w górę = więcej (przepustnice do przodu)
@@ -977,21 +998,23 @@ public partial class Gra : Node3D
         }
         if (e is InputEventMouseMotion mm && Input.MouseMode == Input.MouseModeEnum.Captured)
         {
+            // czułość i odwrócenie osi z menu Ustawienia
+            var mysz = mm.Relative * (float)Ustawienia.D.CzuloscMyszy * new Vector2(1, Ustawienia.D.OdwrocY ? -1 : 1);
             if (widok3)
             {
-                poscigYaw = Mathf.Wrap(poscigYaw - mm.Relative.X * 0.004f, -Mathf.Pi, Mathf.Pi);
-                poscigPitch = Mathf.Clamp(poscigPitch - mm.Relative.Y * 0.004f, -1.3f, 1.3f);
+                poscigYaw = Mathf.Wrap(poscigYaw - mysz.X * 0.004f, -Mathf.Pi, Mathf.Pi);
+                poscigPitch = Mathf.Clamp(poscigPitch - mysz.Y * 0.004f, -1.3f, 1.3f);
             }
             else if (kameraZewn)
             {
-                orbitaYaw -= mm.Relative.X * 0.004f;
-                orbitaPitch = Mathf.Clamp(orbitaPitch + mm.Relative.Y * 0.004f, -1.4f, 1.4f);
+                orbitaYaw -= mysz.X * 0.004f;
+                orbitaPitch = Mathf.Clamp(orbitaPitch + mysz.Y * 0.004f, -1.4f, 1.4f);
             }
             else
             {
                 float czul = 0.003f * fovAkt / 58f;   // przy przybliżeniu wolniej
-                ja.Yaw -= mm.Relative.X * czul;
-                ja.Pitch = Mathf.Clamp(ja.Pitch - mm.Relative.Y * czul, -1.4f, 1.4f);
+                ja.Yaw -= mysz.X * czul;
+                ja.Pitch = Mathf.Clamp(ja.Pitch - mysz.Y * czul, -1.4f, 1.4f);
                 if (MojFotel() is int f && f >= 0 && KluczeFoteli[f] != "turret_dorsal")   // grzbietowa: pełne 360°
                     ja.Yaw = KierFoteli[f] + Mathf.Clamp(Mathf.Wrap(ja.Yaw - KierFoteli[f], -Mathf.Pi, Mathf.Pi), -2.6f, 2.6f);
             }

@@ -10,6 +10,8 @@ Klawisze wspólne: **F** usiądź/wstań, **F1** pomoc, **Alt** rozglądanie w f
 2. Przy pierwszym uruchomieniu Windows pyta o zaporę: **zezwolić** (sieci prywatne i publiczne).
 3. Głos przez Discord (jeden kanał). Mówcie, kto mówi: „Pilot do nawigatora…”.
 4. Host liczy fizykę. Jeśli host wyjdzie, gra kończy się u wszystkich.
+5. **Słabszy komputer:** menu (Esc) → **Ustawienia** → Jakość grafiki **Niskie**. Tam też czułość myszy, odwrócenie osi
+   i głośność (silniki, efekty, radio). Ustawienia zapisują się między uruchomieniami (`%APPDATA%\Godot\app_userdata\Mariner PBM-3D\ustawienia.cfg`).
 
 ## Misja (wszyscy)
 
@@ -20,6 +22,7 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
 
 - W/S/A/D/Q/E stery, Shift/Ctrl gaz (1/2/3 = lewy/prawy/oba), Y/H obroty, ]/[ klapy, T/G trymer.
 - Start: klapy 20°, trymer lekko na nos w górę, 52,5 inHg i 2800 obr/min, oderwanie ok. 70–80 kt.
+  Na redanie trzymaj nos ok. 4–5° (sztuczny horyzont) — tak przyspiesza najlepiej. Nos za wysoko (8°+) albo opadnięty „przez redan” = galopowanie.
 - Przelot: ok. 30 inHg / 2300 obr/min, 140 kt. **Klapy ≤ 108 kt, Vne 210 kt.** Obroty > 3100 niszczą silnik.
 - Kurs dostajecie od nawigatora (kurs rzeczywisty = kompas przy deklinacji ustawionej na 8° E).
 - Wodowanie: pod wiatr (wiatr 070°), klapy, ok. 80 kt, łagodnie.
