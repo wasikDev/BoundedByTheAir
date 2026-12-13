@@ -162,6 +162,8 @@ public partial class OmowienieEkran : Control
         y += 22;
         var st = new List<string>();
         if (R.SkrzydloUrwane) st.Add("SKRZYDŁO URWANE");
+        if (R.KadlubRozbity) st.Add("KADŁUB ROZBITY, ZATONĄŁ");
+        if (R.SilnikiZniszczone > 0) st.Add($"silniki zniszczone: {R.SilnikiZniszczone}");
         if (R.PlywakUrwany) st.Add("pływak oderwany");
         if (R.PogiecieCm > 1) st.Add($"skrzydło pogięte {R.PogiecieCm:F0} cm");
         if (R.WodaT > 0.05) st.Add($"woda w kadłubie {R.WodaT:F1} t");

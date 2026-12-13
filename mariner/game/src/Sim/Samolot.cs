@@ -134,6 +134,7 @@ public class Samolot
     public double OporGarbu, OporTarcia, OporNormalny, SilaRufy;   // rozkład oporu wody (N, dodatni = hamuje) i siła wody za redanem — do testów
     public bool NaWodzie;
     public double MaxUderzenieG;
+    public double WyporKadluba = 1;   // 1 = szczelny; rozbity kadłub (Systemy.KadlubRozbity) traci wypór, gdy zalewa go woda
     public double PrzeciazenieMax;
     public double ClSkrzydla;
     public W3 DbgSkrzydlo, DbgUsterzenie;
@@ -359,6 +360,7 @@ public class Samolot
     public void Napraw()
     {
         for (int i = 0; i < 2; i++) { Ugiecie[i] = UgiecieV[i] = Pogiecie[i] = 0; Urwane[i] = false; PlywakUrwany[i] = false; }
+        WyporKadluba = 1;
         MaxSilaPlywaka = 0; PoleOporuKadluba = PoleOporuCale;
         foreach (var p in Pasy) p.Aktywny = true;
         PrzesuniecieMasy = W3.Zero;
@@ -576,7 +578,7 @@ public class Samolot
             double pole = Interp(st.Pole, dd, krokPoziomu, out _);
             double c = Interp(st.Pol, dd, krokPoziomu, out _);   // półszerokość zwilżona (interpolowana: bez skoków co 0,2 m)
             // wypór (świat, w górę), przyłożony w połowie zanurzenia
-            double fb = rhoW * Jedn.G * pole * st.Dz;
+            double fb = rhoW * Jedn.G * pole * st.Dz * (st.Plywak ? 1 : WyporKadluba);
             var rbC = rb + new W3(0, dd * 0.5, 0);
             var fbB = Q.OdwrocObroc(new W3(0, fb, 0));
             F += fbB; M += W3.Cross(rbC, fbB);

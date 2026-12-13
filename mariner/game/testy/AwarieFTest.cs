@@ -61,6 +61,46 @@ static class AwarieFTest
         return maxG;
     }
 
+    /// <summary>Uderzenie w wodę: normalne wodowanie nic nie niszczy; lot w wodę z dużą prędkością niszczy silniki i kadłub, samolot tonie.</summary>
+    public static void Uderzenie(Geometria geo)
+    {
+        Console.WriteLine("Uderzenie w wodę: silniki, śmigła, kadłub");
+        double g = Wodowanie(geo, -1.0, out var y, out var s);
+        S("normalne wodowanie: silniki całe", (y.SilnikZniszczony[0] ? 1 : 0) + (y.SilnikZniszczony[1] ? 1 : 0), 0, 0);
+        S("normalne wodowanie: kadłub cały", y.KadlubRozbity ? 1 : 0, 0, 0);
+        Console.WriteLine($"  (wodowanie {g:F1} g)");
+
+        s = new Samolot(geo, 48000);
+        y = new Systemy { LosoweAwarie = false };
+        s.UstawWPowietrzu(new W3(0, 400 * Jedn.Ft, 0), 0, 200);
+        y.PoUstawieniu(s, true);
+        y.K.Ustaw(I("PRZEP_L"), 1); y.K.Ustaw(I("PRZEP_P"), 1);
+        double maxG = 0, tUderz = -1, minY = 0, kt = 0;
+        for (int i = 0; i < 120 * 200; i++)
+        {
+            s.Q.Katy(out _, out double poch, out double prze);
+            if (tUderz < 0)
+            {
+                s.Ster.Pochylenie = Math.Clamp(0.1 * (-12 - poch / Jedn.Deg) - 1.0 * s.Om.X, -1, 1);   // nurkowanie w wodę
+                s.Ster.Przechylenie = Math.Clamp(-1.5 * prze + 0.8 * s.Om.Z, -1, 1);
+            }
+            else { s.Ster.Pochylenie = 0; s.Ster.Przechylenie = 0; }
+            y.Krok(Dt, s); s.Krok(Dt);
+            if (s.NaWodzie && tUderz < 0) { tUderz = i * Dt; kt = s.IasKt; }
+            if (tUderz >= 0) { maxG = Math.Max(maxG, s.SilaHydro / (s.Masa * Jedn.G)); minY = Math.Min(minY, s.WysNadWoda); }
+        }
+        Console.WriteLine($"  (uderzenie przy {kt:F0} kt, {maxG:F1} g, woda w kadłubie {DziennikLotu.SumaWody(y):F1} t)");
+        S("uderzenie: kadłub rozbity", y.KadlubRozbity ? 1 : 0, 1, 1);
+        S("uderzenie: oba silniki zniszczone", (y.SilnikZniszczony[0] ? 1 : 0) + (y.SilnikZniszczony[1] ? 1 : 0), 2, 2);
+        S("uderzenie: śmigła stoją", Math.Max(s.Silniki[0].ObrotySilnika, s.Silniki[1].ObrotySilnika), 0, 100, "obr/min");
+        S("po 3 min samolot zatonął (środek masy pod wodą)", -s.WysNadWoda, 1, 1000, "m");
+        y.UruchomSilnik(0, s);
+        for (int i = 0; i < 120 * 10; i++) { y.Krok(Dt, s); s.Krok(Dt); }
+        S("zniszczony silnik nie rusza", s.Silniki[0].ObrotySilnika, 0, 100, "obr/min");
+        y.PoUstawieniu(s, false);
+        S("nowy lot: zniszczenia i woda wyczyszczone", (y.KadlubRozbity ? 1 : 0) + DziennikLotu.SumaWody(y), 0, 0);
+    }
+
     public static void Uruchom(Geometria geo)
     {
         Console.WriteLine("F1. pożar silnika: odcięcie paliwa i chorągiewka gasi, zignorowany przepala skrzydło");
