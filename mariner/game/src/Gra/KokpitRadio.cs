@@ -12,6 +12,7 @@ namespace Mariner.Gra;
 public partial class Kokpit
 {
     static Ruch Dz2(string w) => Rz(w, 72, 0);             // 0 = w dół, 1 = do góry
+    static Ruch Dz3(string w) => Rz(w, 72, 36, 0);         // 0 = w dół, 1 = środek, 2 = do góry
     static Ruch Pokr(string w) => Rx(w, 0, -270);           // pokrętło ciągłe
     static Ruch Skok(string w, int n) { var k = new float[n]; for (int i = 0; i < n; i++) k[i] = -40 * i; return Rx(w, k); }
 
@@ -24,13 +25,13 @@ public partial class Kokpit
         foreach (var r in Sim.Radio.Odbiorniki)
         {
             string p = $"PIV_RAX_{r}_";
-            A($"RAX_{r}_WL", Dz2(p + "MODE0"), 0.01f);
-            A($"RAX_{r}_TEL", Dz2(p + "MODE1"), 0.01f);
-            A($"RAX_{r}_ZAKRES", Rx(p + "BAND", 0, -60), 0.014f);
+            A($"RAX_{r}_WL", Dz3(p + "MODE0"), 0.01f);           // tabliczka MCW OFF CW
+            A($"RAX_{r}_ARW", Dz2(p + "MODE1"), 0.01f);          // tabliczka AVC MAN
+            A($"RAX_{r}_TEL", Dz3(p + "RACK_OUTPUT"), 0.01f);    // tabliczka TEL A OFF TEL B
+            A($"RAX_{r}_ZAKRES", Skok(p + "BAND", Sim.Radio.LiczbaZakresow(Array.IndexOf(Sim.Radio.Odbiorniki, r))), 0.014f);
             A($"RAX_{r}_STROJ", Rx(p + "TUNING", 0, -320), 0.02f);
-            A($"RAX_{r}_GLOS", Pokr(p + "GAIN"));
+            A($"RAX_{r}_TRYM", Pokr(p + "GAIN"));                 // tabliczka ANT. TRIM
             A($"RAX_{r}_GNIAZDO", Rx(p + "PHONES", 0, 0), 0.012f);
-            A($"RAX_{r}_WYJSCIE", Dz2(p + "RACK_OUTPUT"), 0.01f);
         }
         A("DZ_TRYB", Skok("PIV_DZ_SELECTOR", 2), 0.018f);
         A("DZ_ZAKRES", Skok("PIV_DZ_RANGE", 3), 0.018f);
@@ -40,8 +41,8 @@ public partial class Kokpit
         A("DZ_AUDIO", Dz2("PIV_DZ_SWITCH_1"), 0.01f);
         A("DZ_ZAS", Dz2("PIV_DZ_SWITCH_2"), 0.01f);
         A("DZ_SENS", Rx("PIV_DZ_UNILATERAL", 0, -30), 0.018f);
-        A("DZ_RAMA", Rx("PIV_AUX_KNOB0", 0, -359.9f), 0.022f);
-        A("DZ_AUX", Dz2("PIV_AUX_SWITCH0"), 0.01f);
+        // napęd ramy: wał z kołem i tarczą pod sufitem (NAPED_RAMY_DZ.glb, tools/models/naped_ramy_dz.py); oś X pivota = pion
+        A("DZ_RAMA", Rx("PIV_DZ_LOOP_DRIVE", 0, 359.9f), 0.07f);
         const string g = "PIV_GO9_SECTION_";
         A("GO9_ZAS", Dz2(g + "1_TOP_SWITCH"), 0.01f);
         A("GO9_KANAL", Skok(g + "1_SELECTOR", 4), 0.016f);
@@ -61,6 +62,8 @@ public partial class Kokpit
         };
         foreach (var (id, w) in pom) A("GO9_" + id, Skok(g + w, 3), 0.02f);
         A("GO9_S3_DOL_SW", Rz(g + "3_BOTTOM_SW", 72, 36, 0), 0.01f);
+        A("LM7_ZAS", Dz2("PIV_AUX_SWITCH0"), 0.01f);           // tabliczka POWER w skrzynce LM-7
+        A("LM7_STROJ", Pokr("PIV_AUX_KNOB0"), 0.022f);         // duża tarcza falomierza pod napisem LM-7 FREQUENCY METER
         A("LM7_KWARC", Dz2("PIV_LM7_CRYSTAL"), 0.01f);
         A("LM7_ZAKRES", Skok("PIV_LM7_BAND", 2), 0.012f);
         A("LM7_KOREKTA", Pokr("PIV_LM7_CORRECTOR"), 0.012f);

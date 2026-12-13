@@ -1,5 +1,7 @@
 # Nadruki (tabliczki z opisem) przy przełącznikach stanowisk załogi, które w modelach GPT nie mają napisu.
 #
+# Napęd ramy DZ (LOOP DRIVE) ma napis na własnej tarczy (naped_ramy_dz.py); w obecnym GLB tabliczka NADRUK_DZ_RAMA
+# odpięta ręcznie od sceny (2026-12-13).
 # Nie rusza modeli stanowisk: tworzy osobny NADRUKI_STANOWISK.glb (tabliczki + atlas napisów), który gra
 # wczytuje razem z nimi. Puste tabliczki w atlasie mechanika wypełnia wcześniej nadruki_atlas_fe.py.
 #
@@ -42,7 +44,7 @@ NAPISY = {
     **{f"FE_OBW_G{i}": OBW[i - 1] for i in range(1, 15)},
     **{f"FE_OBW_D{i}": OBW[13 + i] for i in range(1, 11)},
     # radio
-    "DZ_RAMA": "LOOP DRIVE", "RADIO_KLUCZ": "KEY", "RL24_PTT": "PRESS TO TALK",
+    "RADIO_KLUCZ": "KEY", "RL24_PTT": "PRESS TO TALK",
     "GO9_ZAS": "FILAMENT", "GO9_KANAL": "CHANNEL", "GO9_PA": "P.A. TUNING",
     "GO9_ANT": "ANT. TUNING", "GO9_EMISJA": "EMISSION", "GO9_WN": "PLATE",
     "GO9_ANTENA": "ANTENNA", "RADIO_ANTENA_WL": "TRAILING ANT. REEL",

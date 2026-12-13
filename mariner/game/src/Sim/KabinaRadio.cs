@@ -1,7 +1,9 @@
 // Stanowisko radiooperatora — elementy klikalne. Źródło: AN 01-35ED-1, rozdz. V par. 6 (RAX, GO-9, DZ, LM-7, RL-24).
 // Model: STATION_RADIO.glb (GPT RADIOOPERATOR v11 po porządkach v10); węzły PIV_RAX_*, PIV_GO9_*, PIV_DZ_*, PIV_LM7_*.
-// Znaczenie poszczególnych gałek w modelu nie wynika z rysunków AN (napisy na panelach są ogólne), więc przypisanie
-// funkcji gałkom jest założeniem gry. Zakresy częstotliwości i kanały nadajnika też (opis: docs/STANOWISKO_RADIA.md).
+// RAX: funkcje jak na tabliczkach modelu i w opisie RAX-1 (AN 01-35ED-1 s. 78: odbiorniki CG-46115/6/7 z detektorem AVC
+// i generatorem dudnień; s. 74: wyłącznik odbiornika i przełącznik „TEL B”): MCW–OFF–CW, AVC–MAN, ANT. TRIM, TEL A–OFF–TEL B.
+// Napęd ramy DZ to osobny wał z tarczą pod sufitem (s. 74: „extension drive … calibrated loop indicator”), nie gałka LM-7.
+// Zakresy częstotliwości i kanały nadajnika to założenia gry (opis: docs/STANOWISKO_RADIA.md).
 using System;
 
 namespace Mariner.Sim;
@@ -15,17 +17,19 @@ public static partial class Kabina
     static void DodajRadio()
     {
         int od = Def.Count;
-        foreach (var (r, n) in new[] { ("LOW", "długofalowy"), ("MEDIUM", "średniofalowy"), ("HIGH", "krótkofalowy") })
+        foreach (var (r, n) in new[] { ("LOW", "200–1500 kHz"), ("MEDIUM", "1,5–9 MHz"), ("HIGH", "7–27 MHz") })
         {
             int k = Array.IndexOf(Radio.Odbiorniki, r);
-            P($"RAX_{r}_WL", $"Odbiornik RAX {n} — wyłącznik", 0, "OFF", "ON");
-            P($"RAX_{r}_TEL", $"Odbiornik RAX {n} — wyjście na słuchawki", 1, "TEL A", "TEL B (słuchawki radiooperatora)");
-            P($"RAX_{r}_ZAKRES", $"Odbiornik RAX {n} — zakres", 0, Radio.OpisZakresu(k, 0), Radio.OpisZakresu(k, 1));
+            P($"RAX_{r}_WL", $"Odbiornik RAX {n} — wyłącznik i rodzaj odbioru", 1, "MCW (ton, fonia)", "OFF", "CW (generator dudnień)");
+            P($"RAX_{r}_TEL", $"Odbiornik RAX {n} — wyjście", 2, "TEL A", "OFF", "TEL B (słuchawki radiooperatora)");
+            P($"RAX_{r}_ARW", $"Odbiornik RAX {n} — automatyczna regulacja wzmocnienia", 0, "AVC (wyrównana głośność)", "MAN (głośność wg siły sygnału)");
+            var zak = new string[Radio.LiczbaZakresow(k)];
+            for (int z = 0; z < zak.Length; z++) zak[z] = Radio.OpisZakresu(k, z);
+            P($"RAX_{r}_ZAKRES", $"Odbiornik RAX {n} — zakres (BAND CHANGE)", 0, zak);
             int kk = k; string rr = r;
             C($"RAX_{r}_STROJ", $"Odbiornik RAX {n} — strojenie", 0, 1, 0.5f, v => $"{Radio.Czestotliwosc(kk, ZakresDoOpisu($"RAX_{rr}_ZAKRES"), v):F0} kHz");
-            C($"RAX_{r}_GLOS", $"Odbiornik RAX {n} — wzmocnienie", 0, 1, 0.6f, Proc);
+            C($"RAX_{r}_TRYM", $"Odbiornik RAX {n} — dostrojenie anteny (ANT. TRIM: kręć na najgłośniej)", 0, 1, 0.5f, Proc);
             P($"RAX_{r}_GNIAZDO", $"Odbiornik RAX {n} — gniazdo PHONES", 1, "wtyczka wyjęta", "wtyczka w gnieździe");
-            P($"RAX_{r}_WYJSCIE", $"Odbiornik RAX {n} — przełącznik wyjścia do stojaka", 0, "1", "2");
         }
         // radionamiernik DZ z ramą (pętlą) na dachu
         P("DZ_ZAS", "Radionamiernik DZ — POWER", 0, "OFF", "ON");
@@ -36,8 +40,7 @@ public static partial class Kabina
         P("DZ_BFO", "Radionamiernik DZ — CW (generator dudnień)", 0, "OFF", "ON");
         P("DZ_AUDIO", "Radionamiernik DZ — AUDIO", 0, "OFF", "ON");
         M("DZ_SENS", "Radionamiernik DZ — UNILATERAL (antena pomocnicza rozstrzyga 180°)");
-        C("DZ_RAMA", "Napęd ramy radionamiernika", 0, 359.9f, 0, v => $"rama {v:000}° od dziobu");
-        P("DZ_AUX", "Radionamiernik DZ — przełącznik pomocniczy", 0, "OFF", "ON");
+        C("DZ_RAMA", "Napęd ramy radionamiernika (LOOP DRIVE, wał pod sufitem)", 0, 359.9f, 0, v => $"rama {v:000}° od dziobu");
         // nadajnik GO-9 (MCW / CW)
         P("GO9_ZAS", "Nadajnik GO-9 — zasilanie (żarzenie)", 0, "OFF", "ON");
         P("GO9_KANAL", "Nadajnik GO-9 — kanał", 1, Radio.OpisKanalu(0), Radio.OpisKanalu(1), Radio.OpisKanalu(2), Radio.OpisKanalu(3));
@@ -54,6 +57,8 @@ public static partial class Kabina
                      ("S3_GORA_1", "sprzężenie anteny"), ("S3_GORA_2", "obciążenie"), ("S3_SROD_1", "zakres stopnia mocy"), ("S3_SROD_2", "zakres generatora"),
                      ("S3_ZAKRES", "zakres"), ("S3_DOL_1", "ton"), ("S3_DOL_2", "podsłuch własny"), ("S3_DOL_SW", "test") })
             P($"GO9_{x}", $"Nadajnik GO-9 — {opis} (przypuszczalnie)", 0, "1", "2", "3");
+        P("LM7_ZAS", "Falomierz LM-7 — POWER", 0, "OFF", "ON");
+        C("LM7_STROJ", "Falomierz LM-7 — strojenie", 0, 1, 0.5f, Proc);
         P("LM7_KWARC", "Falomierz LM-7 — kwarc kalibracyjny", 0, "OFF", "ON");
         P("LM7_ZAKRES", "Falomierz LM-7 — zakres", 0, "1", "2");
         C("LM7_KOREKTA", "Falomierz LM-7 — korektor", 0, 1, 0.5f, Proc);
@@ -63,7 +68,7 @@ public static partial class Kabina
         {
             var d = Def[i];
             d.Stanowisko = "radio";
-            d.Nieaktywny = d.Id.Contains("_GNIAZDO") || d.Id.Contains("_WYJSCIE") || d.Id is "DZ_AUDIO" or "DZ_AUX" or "RL24_PTT"
+            d.Nieaktywny = d.Id.Contains("_GNIAZDO") || d.Id is "DZ_AUDIO" or "RL24_PTT"
                            || d.Id.StartsWith("LM7_") || d.Id.StartsWith("GO9_S");
         }
     }
