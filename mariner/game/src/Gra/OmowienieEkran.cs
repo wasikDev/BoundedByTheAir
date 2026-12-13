@@ -67,16 +67,16 @@ public partial class OmowienieEkran : Control
         L(30, 130, 730, 130, Ramka, 1.2f);
 
         float y = 152;
-        Pole(30, y, "1. ZADANIE", $"patrol, sektor {R.SektorNam:000}° / {R.SektorOdlKm:F0} km od bazy ({R.SektorOdlKm / 1.852:F0} Mm)");
+        Pole(30, y, "1. ZADANIE", $"patrol, sektor {R.SektorNam:000}° / {R.SektorOdlKm:F0} km ({R.SektorOdlKm / 1.852:F0} Mm)");
         Pole(30, y + 20, "   GODZ. RAPORTU", RaportMisji.Godz(R.Zegar) + (R.Koncowy ? "" : "   (etap: " + Misja.OpisEtapu(R.Etap) + ")"));
         // pieczęć wyniku
         string wynik = R.Wynik();
         var kol = wynik == "ZADANIE WYKONANE" ? Zielona : Pieczec;
-        float pw = Mathf.Min(300, wynik.Length * 11 + 30);
+        float pw = Mathf.Min(290, wynik.Length * 9.5f + 26);
         var pr = new Rect2(p0 + new Vector2(730 - pw, 140) * sk, new Vector2(pw, 42) * sk);
         DrawSetTransform(pr.GetCenter(), -0.05f);
         DrawRect(new Rect2(-pr.Size / 2, pr.Size), kol, false, 3);
-        DrawString(fontB, new Vector2(-pr.Size.X / 2, 7 * sk), wynik, HorizontalAlignment.Center, pr.Size.X, (int)(15 * sk), kol);
+        DrawString(fontB, new Vector2(-pr.Size.X / 2, 7 * sk), wynik, HorizontalAlignment.Center, pr.Size.X, (int)(14 * sk), kol);
         DrawSetTransform(Vector2.Zero);
 
         // ---- 2. przebieg ----

@@ -20,9 +20,9 @@ public partial class Gra : Node3D
     // omówienie po misji (klawisz O): raport liczy host, rozsyła do wszystkich
     OmowienieEkran omow = null!;
     RaportMisji? raport;
-    Misja? misjaRaportu; bool raportWyslany; byte[]? raportBajty;
+    Misja? misjaRaportu; bool raportWyslany; byte[]? raportBajty; RaportMisji? raportHost;   // host: raport końcowy zamrożony przy wodowaniu
     float[]? nawDane; string nawKto = ""; int nawZiarno;
-    int etapNawPoprz = -1; bool czekamRaport, raportDemo, koniecMisjiTest; string omowStart = "";
+    int etapNawPoprz = -1; bool czekamRaport, raportDemo; double koniecMisjiTest; string omowStart = "";
     bool mapaStart;
     string zglTest = "";
     SamolotWizual wiz = null!;
@@ -206,7 +206,11 @@ public partial class Gra : Node3D
         {   // wynik arkusza nawigatora: dopisać do raportu końcowego i rozesłać jeszcze raz
             nawDane = d; nawZiarno = sys.Misja.Ziarno;
             nawKto = siec.Gracze.TryGetValue(id, out var g) ? g.Nazwa : "nawigator";
-            if (raportWyslany) { raportBajty = BudujRaport().Pakuj(); siec.WyslijRaport(raportBajty); }
+            if (raportWyslany && raportHost != null)
+            {
+                raportHost.UstawNawigacje(nawKto, d[0], d[1], d[2], d[3], (int)d[4]);
+                raportBajty = raportHost.Pakuj(); siec.WyslijRaport(raportBajty);
+            }
         };
         siec.NowyGracz += () => { if (raportWyslany && raportBajty != null) siec.WyslijRaport(raportBajty); };
 
@@ -224,7 +228,7 @@ public partial class Gra : Node3D
             // tryb zrzutów (do sprawdzania wyglądu bez okna): --zrzut=plik.png --czekaj=s --kamera=zewn --start=powietrze --orbita=yaw,pitch,odl
             if (a.StartsWith("--zrzut=")) zrzut = a[8..];
             else if (a.StartsWith("--zgloszenie=")) zglTest = a[13..];   // próba zapisu zgłoszenia (F12) bez klawiatury
-            else if (a == "--koniec_misji") koniecMisjiTest = true;   // próby sieci: host kończy misję po 4 s (raport końcowy)
+            else if (a.StartsWith("--koniec_misji")) koniecMisjiTest = a.Length > 15 ? double.Parse(a[15..], System.Globalization.CultureInfo.InvariantCulture) : 4;   // próby sieci: host kończy misję po N s (raport końcowy)
             else if (a.StartsWith("--omowienie")) omowStart = a == "--omowienie=demo" ? "demo" : "teraz";   // zrzuty: ekran omówienia
             else if (a.StartsWith("--mapa")) { mapaStart = true; if (a == "--mapa=demo") { nawig.Trasa.Add(new Vector2(20000, -30000)); nawig.Trasa.Add(new Vector2(60000, -20000)); } }   // zrzuty: arkusz nawigatora otwarty
             else if (a.StartsWith("--czekaj=")) czekaj = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
@@ -314,7 +318,8 @@ public partial class Gra : Node3D
             if (!raportWyslany && sys.Misja.Etap == EtapMisji.Koniec)
             {   // misja zakończona: raport końcowy do całej załogi (nawigator dośle swój wynik, wtedy raport idzie jeszcze raz)
                 raportWyslany = true;
-                raportBajty = BudujRaport().Pakuj();
+                raportHost = BudujRaport();
+                raportBajty = raportHost.Pakuj();
                 siec.WyslijRaport(raportBajty);
             }
             double teraz = Time.GetTicksMsec() / 1000.0;
@@ -600,9 +605,9 @@ public partial class Gra : Node3D
         // nowa misja (F2): stary raport końcowy znika
         if (etap >= 0 && etap != (int)EtapMisji.Koniec && raport is { Koncowy: true } && !raportDemo) { raport = null; omow.R = null; omow.Pokaz(false); }
         etapNawPoprz = etap;
-        if (koniecMisjiTest && czasGry > 4 && siec.JestHostem)
+        if (koniecMisjiTest > 0 && czasGry > koniecMisjiTest && siec.JestHostem)
         {
-            koniecMisjiTest = false;
+            koniecMisjiTest = 0;
             sys.Misja.Etap = EtapMisji.Koniec; sys.Misja.CzasWodowania = sys.Misja.Czas;
             sys.Misja.Dziennik.Zamknij(sys.Misja.Czas, sim, sys);
         }
