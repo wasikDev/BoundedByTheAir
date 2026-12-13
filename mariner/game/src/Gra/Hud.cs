@@ -110,7 +110,7 @@ public partial class Hud : CanvasLayer
         AddChild(dymek);
         misjaL = L(new Vector2(-560, 10), 15, HorizontalAlignment.Right);
         misjaL.AnchorLeft = misjaL.AnchorRight = 1; misjaL.AnchorTop = misjaL.AnchorBottom = 0;
-        misjaL.OffsetLeft = -560; misjaL.OffsetRight = -16; misjaL.OffsetTop = 10; misjaL.OffsetBottom = 90;
+        misjaL.OffsetLeft = -640; misjaL.OffsetRight = -16; misjaL.OffsetTop = 10; misjaL.OffsetBottom = 130;
         misjaL.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         misjaL.AddThemeColorOverride("font_color", new Color(0.85f, 0.95f, 1f));
         meldunkiL = L(new Vector2(-500, -260), 19, HorizontalAlignment.Center);
@@ -164,19 +164,46 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Celownik i opis elementu kabiny pod wzrokiem; meldunki mechanika.</summary>
     /// <summary>Stały wiersz misji u góry ekranu (etap i to, co teraz zrobić).</summary>
-    public void PokazMisje(float[]? t)
+    public void PokazMisje(float[]? t, string stanowisko = "")
     {
         if (t == null || t.Length < Tel.Ile || menu.Visible) { misjaL.Text = ""; return; }
         int e = (int)t[Tel.MisjaEtap];
+        var etap = (Mariner.Sim.EtapMisji)e;
         string sektor = $"sektor {t[Tel.SektorNam]:000}° od bazy, {t[Tel.SektorOdl]:F0} km (±15 km)";
-        string co = (Mariner.Sim.EtapMisji)e switch
+        string wspolne = etap switch
         {
-            Mariner.Sim.EtapMisji.Odprawa or Mariner.Sim.EtapMisji.Patrol => sektor + " — radar SEARCH, obserwacja",
-            Mariner.Sim.EtapMisji.Kontakt => "radiooperator: depesza do bazy na 4235 kHz (kanał 2), czekać na R",
-            Mariner.Sim.EtapMisji.Zameldowano or Mariner.Sim.EtapMisji.Powrot => "powrót: radiolatarnia BZ 355 kHz, radar BEACON; wodować przy bazie (≤ 5 km)",
-            _ => "F2 — nowy lot od bazy, nowy sektor",
+            Mariner.Sim.EtapMisji.Odprawa or Mariner.Sim.EtapMisji.Patrol => sektor,
+            Mariner.Sim.EtapMisji.Kontakt => "kontakt radarowy — zameldować bazie",
+            Mariner.Sim.EtapMisji.Zameldowano or Mariner.Sim.EtapMisji.Powrot => "powrót do bazy, wodowanie ≤ 5 km od tendera",
+            _ => "koniec lotu",
         };
-        misjaL.Text = $"MISJA: {Mariner.Sim.Misja.OpisEtapu(e)} · {co}";
+        bool szukanie = etap is Mariner.Sim.EtapMisji.Odprawa or Mariner.Sim.EtapMisji.Patrol;
+        bool powrot = etap is Mariner.Sim.EtapMisji.Zameldowano or Mariner.Sim.EtapMisji.Powrot;
+        bool kontakt = etap == Mariner.Sim.EtapMisji.Kontakt;
+        string ty = stanowisko switch
+        {
+            "pilot" or "copilot" => szukanie ? "start pod wiatr (070°), kurs od nawigatora, 1000–2000 ft, przelot 30 inHg / 2300 obr/min"
+                : kontakt ? "trzymaj kurs i wysokość, czekaj na meldunek radia"
+                : powrot ? "kurs na bazę od nawigatora, wodowanie pod wiatr, klapy ≤ 108 kt"
+                : "F2 — nowy lot od bazy",
+            "navigator" => szukanie ? "M: wykreśl trasę do sektora, podaj kurs pilotom, sprawdzaj znos (dryfometr)"
+                : kontakt ? "M: zaznacz pozycję okrętu z namiaru i odległości radaru"
+                : powrot ? "M: kurs do bazy; fix z radaru (BEACON) albo radia (namiar BZ)"
+                : "M: omówienie — zielony = prawdziwy ślad",
+            "radar" => szukanie ? "SEARCH, OPERATE, ROTATE, strojenie ok. 30 %, zakres 20–50 Mm — szukaj echa okrętu"
+                : kontakt ? "podaj namiar od dziobu i odległość echa nawigatorowi i radiu"
+                : powrot ? "BEACON, strojenie ok. 62 % — odległość i namiar bazy dla nawigatora"
+                : "radar STANDBY",
+            "radio" => szukanie ? "nasłuch bazy 4235 kHz (RAX HIGH); GO-9 zasilanie i rozgrzanie, kanał 2"
+                : kontakt ? "depesza do bazy GO-9 kanał 2 (≥ 3 s klucza), czekaj na R R R"
+                : powrot ? "radiolatarnia BZ 355 kHz — namiar ramą DZ (LOOP, minimum); zwiń antenę wleczoną przed wodowaniem"
+                : "radio OFF",
+            "engineer" => szukanie ? "silniki i paliwo: temp. głowic < 260 °C, zbiorniki (lampka FUEL TRANSFER), napięcie 28 V"
+                : powrot ? "czy paliwa starczy do bazy? przed wodowaniem mieszanka AUTO RICH"
+                : "pilnuj silników i paliwa, meldunki u góry ekranu",
+            _ => "usiądź przy stanowisku (F) — zadanie pojawi się tutaj",
+        };
+        misjaL.Text = $"MISJA: {Mariner.Sim.Misja.OpisEtapu(e)} · {wspolne}\nTY: {ty}";
     }
 
     public void PokazKabine(int el, StanKabiny k, bool zewn, System.Collections.Generic.List<(string Tekst, double Czas)> meldunki, Vector2 poz, bool kursor)
