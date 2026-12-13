@@ -52,6 +52,9 @@ public static class Ustawienia
         return b;
     }
 
+    /// <summary>Ustawiane flagą --bez-drgan: drgania wyłączone niezależnie od menu.</summary>
+    public static bool BezDrgan;
+
     public static void Zastosuj(Node wezel)
     {
         var d = D;
@@ -77,6 +80,7 @@ public static class Ustawienia
             DisplayServer.WindowSetVsyncMode(d.Vsync ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
         }
         Engine.MaxFps = d.LimitFps;
+        if (!BezDrgan) Drgania.Sila = d.SilaDrgan / 100f;   // flaga --bez-drgan (zrzuty) wygrywa z ustawieniem
 
         var vp = wezel.GetViewport();
         vp.Scaling3DMode = d.SkalaRenderu < 0.999 ? Viewport.Scaling3DModeEnum.Fsr : Viewport.Scaling3DModeEnum.Bilinear;

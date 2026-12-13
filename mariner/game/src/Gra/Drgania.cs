@@ -8,7 +8,7 @@ namespace Mariner.Gra;
 
 public static class Drgania
 {
-    /// <summary>Mnożnik drgań kamery 0..1 (menu ustawień; flaga --bez-drgan = 0). Wskazówki drżą niezależnie od niego.</summary>
+    /// <summary>Mnożnik drgań kamery 0..1,5 (menu ustawień; flaga --bez-drgan = 0). Wskazówki drżą niezależnie od niego.</summary>
     public static float Sila = 1f;
 
     /// <summary>Poziomy 0..1 z ostatniej klatki.</summary>
