@@ -232,6 +232,7 @@ public partial class Gra : Node3D
         {
             siec.ZlozStery(sim.Ster);
             prevPoz = sim.Poz; prevQ = sim.Q;
+            sys.MechanikAI = !CzlowiekPrzyMechaniku();
             if (!pauza) { sys.Krok(delta, sim); sim.Krok(delta); }
             foreach (var m in sys.Meldunki) siec.WyslijMeldunek(m);
             sys.Meldunki.Clear();
@@ -300,6 +301,19 @@ public partial class Gra : Node3D
         }
     }
 
+    /// <summary>Gracz siedzi w fotelu mechanika albo stoi przy jego tablicy (wtedy mechanik komputerowy nie rusza przełączników).</summary>
+    bool CzlowiekPrzyMechaniku()
+    {
+        int fm = KluczeFoteli.IndexOf("engineer");
+        foreach (var g in siec.Gracze.Values)
+        {
+            if (fm >= 0 && g.Fotel == fm) return true;
+            if (g.Fotel < 0 && Mathf.Abs(g.Poz.Y - 2.25f) < 0.4f && new Vector2(g.Poz.X - 0.5f, g.Poz.Z - 6.6f).Length() < 0.9f) return true;
+        }
+        if (siec.Gracze.Count == 0 && ja.Fotel < 0 && Mathf.Abs(ja.Poz.Y - 2.25f) < 0.4f && new Vector2(ja.Poz.X - 0.5f, ja.Poz.Z - 6.6f).Length() < 0.9f) return true;
+        return false;
+    }
+
     int MojFotel() => siec.Gracze.TryGetValue(siec.MojeId, out var g) ? g.Fotel : -1;
 
     Sterowanie SteryZTelemetrii()
@@ -356,6 +370,14 @@ public partial class Gra : Node3D
         t[Tel.CisnPal0] = (float)y.CisnPaliwa[0]; t[Tel.CisnPal1] = (float)y.CisnPaliwa[1]; t[Tel.Akum] = (float)y.Akumulator;
         t[Tel.Dziala0] = y.Dziala[0] ? 1 : 0; t[Tel.Dziala1] = y.Dziala[1] ? 1 : 0;
         t[Tel.Awarie] = y.Awarie.Count; t[Tel.LosoweAwarie] = y.LosoweAwarie ? 1 : 0;
+        for (int i = 0; i < 2; i++) { t[Tel.Cht0 + i] = (float)y.TempGlowic[i]; t[Tel.Gaz0 + i] = (float)y.TempGaznika[i]; t[Tel.Ff0 + i] = (float)y.Przeplyw[i]; }
+        for (int i = 0; i < 5; i++) t[Tel.Zb0 + i] = (float)y.ZbiornikGal[i];
+        for (int i = 0; i < 3; i++) t[Tel.PradGen0 + i] = (float)y.PradGen[i];
+        t[Tel.PradAku] = (float)y.PradAku; t[Tel.Woltomierz] = (float)y.Woltomierz;
+        bool testPal = sys.K.Wl(Kabina.I("FE_TEST_PAL")) && y.Napiecie > 18;
+        t[Tel.LampkiMech] = (y.Napiecie > 18 ? 1 : 0) | (y.PompaNaSucho[0] && y.Napiecie > 18 ? 2 : 0) | (y.PompaNaSucho[1] && y.Napiecie > 18 ? 4 : 0)
+                            | ((y.ZbiornikGal[0] < 100 || y.ZbiornikGal[1] < 100) && y.Napiecie > 18 || testPal ? 8 : 0);
+        t[Tel.ApuTempOl] = (float)y.ApuTempOleju; t[Tel.ApuCisnOl] = (float)y.ApuCisnOleju; t[Tel.ApuCht] = (float)y.ApuTempGlowic;
         return t;
     }
 
@@ -620,12 +642,20 @@ public partial class Gra : Node3D
         }
     }
 
+    int sprezynowy = -1;
+
     public override void _UnhandledInput(InputEvent e)
     {
         if (!gra || hud.MenuWidoczne) return;
         // kabina: LPM klik / przeciąganie dźwigni, PPM w dół, kółko ±
         if (e is InputEventMouseButton kb && !Zewnatrz)
         {
+            if (!kb.Pressed && sprezynowy >= 0 && kb.ButtonIndex is MouseButton.Left or MouseButton.Right)
+            {   // przełącznik ze sprężyną (MANUAL zbiornika skrzydła): po puszczeniu wraca
+                var ds = Kabina.Def[sprezynowy];
+                if (sys.K.Poz(sprezynowy) == ds.Sprezyna) UstawElement(sprezynowy, ds.SprezynaDo);
+                sprezynowy = -1;
+            }
             if (kb.ButtonIndex == MouseButton.Left && !kb.Pressed && przeciagany >= 0)
             {
                 if (Kabina.Def[przeciagany].Rodzaj == RodzajEl.Chwilowy) UstawElement(przeciagany, 0);
@@ -634,6 +664,7 @@ public partial class Gra : Node3D
             else if (kb.Pressed && celEl >= 0)
             {
                 var d = Kabina.Def[celEl];
+                if (d.Sprezyna >= 0 && kb.ButtonIndex is MouseButton.Left or MouseButton.Right) sprezynowy = celEl;
                 if (kb.ButtonIndex == MouseButton.Left)
                 {
                     if (d.Rodzaj == RodzajEl.Przelacznik) KlikKabiny(celEl, 1, true);
@@ -994,5 +1025,8 @@ public static class Tel
         Napiecie = 49, PradPrzyrz = 50, Podcisnienie = 51, ZyroPrze = 52, ZyroPoch = 53, ZyroKurs = 54, ZyroPrzeAp = 55, ZyroPochAp = 56,
         Zegar = 57, Odchylanie = 58, TempPow = 59, OlejAp = 60, LampkiPaliwa = 61, ApWl = 62, DrPoch = 63, DrPrze = 64,
         CisnOl0 = 65, CisnOl1 = 66, TempOl0 = 67, TempOl1 = 68, CisnPal0 = 69, CisnPal1 = 70, Akum = 71, Dziala0 = 72, Dziala1 = 73,
-        Awarie = 74, LosoweAwarie = 75, Ile = 76;
+        Awarie = 74, LosoweAwarie = 75,
+        // od 2026-12-10: stanowisko mechanika (SystemyMechanik.cs)
+        Cht0 = 76, Cht1 = 77, Gaz0 = 78, Gaz1 = 79, Ff0 = 80, Ff1 = 81, Zb0 = 82, /* Zb0..Zb4 = 82..86 */ PradGen0 = 87, /* 87..89 */
+        PradAku = 90, Woltomierz = 91, LampkiMech = 92, ApuTempOl = 93, ApuCisnOl = 94, ApuCht = 95, Ile = 96;
 }

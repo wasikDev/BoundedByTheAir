@@ -9,9 +9,9 @@ using System.Collections.Generic;
 
 namespace Mariner.Sim;
 
-public enum Awaria { WyciekOlejuL, WyciekOlejuP, PompaPaliwaL, PompaPaliwaP, PradnicaL, PradnicaP, PompaPodcisnienia, RegulatorL, RegulatorP, SilnikKlap, WyciekPaliwa, IskrownikL, IskrownikP }
+public enum Awaria { WyciekOlejuL, WyciekOlejuP, PompaPaliwaL, PompaPaliwaP, PradnicaL, PradnicaP, PompaPodcisnienia, RegulatorL, RegulatorP, SilnikKlap, WyciekPaliwa, IskrownikL, IskrownikP, PompaPrzetlL, PompaPrzetlP }
 
-public class Systemy
+public partial class Systemy
 {
     public readonly StanKabiny K = new();
     readonly Random los = new();
@@ -56,6 +56,8 @@ public class Systemy
         K.Ustaw(i_("ZAP_L"), 0); K.Ustaw(i_("ZAP_P"), 0);
         for (int i = 0; i < 2; i++) { Dziala[i] = false; s.Silniki[i].UstawObroty(0); s.Silniki[i].Pracuje = false; }
         Akumulator = 1;
+        UstawMechanikaPoUstawieniu(false);
+        for (int i = 0; i < 2; i++) { TempGlowic[i] = 25; TempOleju[i] = 25; CisnOleju[i] = 0; CisnPaliwa[i] = 0; }
     }
 
     /// <summary>Stan kabiny po ustawieniu samolotu (na wodzie z pracującymi silnikami albo w powietrzu).</summary>
@@ -73,6 +75,9 @@ public class Systemy
         ZyroKurs = ZyroKursAp = kurs; ZyroPoch = ZyroPochAp = poch; ZyroPrze = ZyroPrzeAp = prze;
         PaliwoPoczatek = Math.Max(1, s.MasaPaliwaKg);
         Akumulator = 1;
+        NapelnijZbiorniki(s.MasaPaliwaKg);
+        UstawMechanikaPoUstawieniu(true);
+        for (int i = 0; i < 2; i++) { TempGlowic[i] = powietrze ? 180 : 140; s.Silniki[i].Oblodzenie = 0; }
     }
 
     public void Napraw(Samolot s)
@@ -123,8 +128,9 @@ public class Systemy
         if (Dziala[i]) { Meldunki.Add($"Mechanik: {st} już pracuje."); return; }
         if (s.Silniki[i].Zatarty) { Meldunki.Add($"Mechanik: {st} jest zatarty, nie ruszy."); return; }
         if (K.Wl(i_(i == 0 ? "CHOR_L" : "CHOR_P"))) { Meldunki.Add($"Mechanik: {st} śmigło w chorągiewce — najpierw NORMAL."); return; }
+        if (!MechanikAI) { Meldunki.Add("Mechanik przy tablicy — rozrusznik i pompkę obsługuje gracz-mechanik."); return; }
         if (Napiecie < 20) { Meldunki.Add("Mechanik: za mało prądu na rozrusznik."); return; }
-        Rozruch[i] = 7;
+        Rozruch[i] = 9;
         Meldunki.Add($"Mechanik: rozruch {(i == 0 ? "lewego" : "prawego")}… pompka, rozrusznik.");
     }
 
@@ -136,9 +142,21 @@ public class Systemy
         Atmosfera.Stan(s.Poz.Y, out _, out _, out double tPow);
 
         // ---------- elektryka ----------
+        RozliczPaliwo(s);
+        if (MechanikAI) MechanikKomputer(dt, s);
         for (int i = 0; i < 2; i++)
-            Pradnica[i] = s.Silniki[i].ObrotySilnika > 1300 && !Awarie.Contains(i == 0 ? Awaria.PradnicaL : Awaria.PradnicaP);
+        {
+            string G = i == 0 ? "L" : "P";
+            bool sprawna = !Awarie.Contains(i == 0 ? Awaria.PradnicaL : Awaria.PradnicaP);
+            double obrS = s.Silniki[i].ObrotySilnika;
+            NapGen[i] = sprawna && K.Wl(i_($"FE_POLE_{G}")) ? (obrS > 1300 ? 28.5 : obrS * 28.0 / 1300 * 0.9) : 0;
+            Pradnica[i] = obrS > 1300 && sprawna && K.Wl(i_($"FE_GEN_{G}")) && K.Wl(i_($"FE_POLE_{G}"));
+        }
+        NapGen[2] = ApuObr > 0.8 ? 28.5 : ApuObr * 25;
+        bool genApu = ApuPracuje && ApuObr > 0.8 && K.Wl(i_("FE_GEN_POM"));
+        bool aku = K.Wl(i_("FE_AKU"));
         int pr = (Pradnica[0] ? 1 : 0) + (Pradnica[1] ? 1 : 0);
+        int zrodla = pr + (genApu ? 1 : 0);
         double pobor = 25;   // A: stałe odbiorniki (zapłon? nie — iskrowniki są niezależne; przetwornice, lampki)
         string[] b12 = { "BEZP12_1", "BEZP12_2", "BEZP12_3", "BEZP12_4", "BEZP12_5", "BEZP12_6", "BEZP12_7" };
         double[] a12 = { 6, 4, 35, 30, 40, 12, 10 };
@@ -147,27 +165,63 @@ public class Systemy
         for (int k = 1; k <= 11; k++) if (K.Wl(i_($"SWIATLA_{k}"))) pobor += k <= 2 ? 20 : 3;
         if (K.Wl(i_("BEZP25_4"))) pobor += 10;
         pobor += 6 * (K.Wart(i_("UV_L")) + K.Wart(i_("UV_P")) + K.Wart(i_("PODSW_DOL")) + K.Wart(i_("PODSW_GORA")));
+        // odbiorniki stanowiska mechanika
+        for (int i = 0; i < 2; i++)
+        {
+            string G = i == 0 ? "L" : "P";
+            if (K.Poz(i_($"FE_OSLONY_{G}")) != 1 && K.Wl(i_("FE_SZYNA_1"))) pobor += 15;
+            if (PompaPrzetlPracuje[i]) pobor += 12;
+            if (K.Wl(i_($"FE_POMPKA_{G}"))) pobor += 3;
+            if (K.Wl(i_($"FE_ROZR_{G}"))) pobor += 300;
+            int b = K.Poz(i_($"FE_BOOST_{G}")); if (b > 0 && K.Poz(i_($"FE_PAL_SIL_{G}")) == 1) pobor += b == 1 ? 6 : 12;
+        }
+        if (K.Wl(i_("FE_INWERTER"))) pobor += 20;
+        pobor += 4 * (K.Wart(i_("FE_PODSW_1")) + K.Wart(i_("FE_PODSW_2")));
         bool silnikKlap = K.Wl(i_("BEZP25_1")) && K.Poz(i_("KLAPY")) != 1 && Math.Abs(s.Ster.Klapy - s.KlapyKat) > 0.002;
         if (silnikKlap) pobor += 60;
         for (int i = 0; i < 2; i++)
         {
-            if (K.Wl(i_(i == 0 ? "BEZP25_2" : "BEZP25_3"))) pobor += 10;
             if (Rozruch[i] > 0) pobor += 300;
         }
-        if (pr > 0)
+        NapAku = Akumulator > 0.02 ? 22.5 + 2.5 * Math.Sqrt(Akumulator) : 0;
+        if (zrodla > 0)
         {
-            Napiecie = Jedn.Ku(Napiecie, 28.0, 10 * dt);
-            Akumulator = Math.Min(1, Akumulator + dt / 1800);
-            if (pr == 1 && pobor > 220) Napiecie = Jedn.Ku(Napiecie, 26.0, 10 * dt);
+            // prądnica silnika ok. 300 A, agregatu ok. 100 A (szacunek C); przeciążone źródła dobiera akumulator
+            double ladowanie = aku ? 2 + (1 - Akumulator) * 60 : 0;
+            double moc = pr * 300.0 + (genApu ? 100 : 0);
+            double dane = Math.Min(moc, pobor + ladowanie);
+            double udzial = dane / moc;
+            PradGen[0] = Pradnica[0] ? 300 * udzial : 0; PradGen[1] = Pradnica[1] ? 300 * udzial : 0; PradGen[2] = genApu ? 100 * udzial : 0;
+            if (pobor + ladowanie <= moc)
+            {
+                Napiecie = Jedn.Ku(Napiecie, 28.0, 10 * dt);
+                if (aku) Akumulator = Math.Min(1, Akumulator + dt / 1800);
+                PradAku = ladowanie;
+            }
+            else
+            {
+                double brak = pobor - moc;
+                Napiecie = Jedn.Ku(Napiecie, aku && Akumulator > 0.02 ? 25.5 : 22, 10 * dt);
+                if (aku && brak > 0) Akumulator = Math.Max(0, Akumulator - brak * dt / (34.0 * 3600));
+                PradAku = aku ? -Math.Max(0, brak) : 0;
+            }
         }
-        else
+        else if (aku)
         {
             Akumulator = Math.Max(0, Akumulator - pobor * dt / (34.0 * 3600));   // 34 Ah (szacunek C)
             double cel = Akumulator > 0.02 ? 21.5 + 3.0 * Math.Sqrt(Akumulator) - pobor * 0.004 : 0;
             Napiecie = Jedn.Ku(Napiecie, Math.Max(0, cel), 10 * dt);
+            PradGen[0] = PradGen[1] = PradGen[2] = 0; PradAku = -pobor;
+        }
+        else
+        {   // akumulatory odłączone i żadna prądnica nie daje prądu: szyna martwa
+            Napiecie = Jedn.Ku(Napiecie, 0, 10 * dt);
+            PradGen[0] = PradGen[1] = PradGen[2] = 0; PradAku = 0;
         }
         bool prad = Napiecie > 18;
-        bool przyrzadyEl = prad && K.Wl(i_("BEZP25_4"));
+        Atmosfera.Stan(s.Poz.Y, out _, out _, out double tPowK);
+        PaliwoMechanika(dt, s, prad);
+        Agregat(dt, tPowK - 273.15);
 
         // ---------- dźwignie i zapłon ----------
         var st = s.Ster;
@@ -184,14 +238,21 @@ public class Systemy
             bool iskra = glowny && (zap == 3 || zap == 2 || (zap == 1 && iskrownikL));
             double sprawnoscIskry = !iskra ? 0 : zap == 3 ? (iskrownikL ? 1 : 0.95) : 0.96;
 
-            // paliwo: pompa napędzana od silnika + pomocnicza elektryczna (wyłącznik na pulpicie, założenie gry)
+            // mieszanka, sprężarka i powietrze gaźnika z kwadrantu mechanika (rys. 24)
+            sil.Mieszanka = K.Poz(i_($"FE_MIES_{L}")); sil.BiegWysoki = K.Wl(i_($"FE_SPR_{L}")); sil.PowietrzeAlternatywne = K.Wl(i_($"FE_POW_{L}"));
+            // paliwo: zbiornik wybrany zaworem silnika (rys. 26-5), pompa napędzana przez silnik + pompa w skrzydle
+            // (wyłącznik BOOST na tablicy mechanika i wyłącznik na pulpicie) albo pompa przetłaczająca przy HULL TANK
+            int zr = ZrodloSilnika(i);
+            bool jestPaliwo = zr >= 0 && ZbiornikGal[zr] > 0.05 && (K.Poz(i_($"FE_PAL_SIL_{L}")) != 2 || PompaPrzetlPracuje[i] && !PompaNaSucho[i]);
+            zapasGaznika[i] = jestPaliwo ? 3 : Math.Max(0, zapasGaznika[i] - dt * (0.3 + st.Przepustnica[i]));
+            PaliwoDostepne[i] = zapasGaznika[i] > 0;
             bool pompaSil = !Awarie.Contains(i == 0 ? Awaria.PompaPaliwaL : Awaria.PompaPaliwaP) && sil.ObrotySilnika > 200;
-            bool pompaEl = prad && K.Wl(i_(i == 0 ? "BEZP25_2" : "BEZP25_3"));
-            double celP = s.MasaPaliwaKg <= 0 ? 0 : (pompaSil ? 17 : 0) + (pompaEl ? 15 : 0);
-            if (pompaSil && pompaEl) celP = 18;
+            double pomoc = CisnieniePomocnicze(i, prad);
+            double celP = !jestPaliwo ? 0 : Math.Max(pompaSil ? 17 : 0, pomoc) + (pompaSil && pomoc > 0 ? 1 : 0);
             CisnPaliwa[i] = Jedn.Ku(CisnPaliwa[i], celP, 20 * dt);
             // bez pompy silnikowej i pomocniczej silnik dławi się przy mocy (grawitacja wystarcza tylko na mały gaz)
             double glod = CisnPaliwa[i] >= 12 ? 1 : CisnPaliwa[i] < 3 ? Math.Clamp(1.2 - st.Przepustnica[i] * 2.5, 0, 1) : 0.6 + CisnPaliwa[i] / 30;
+            if (!PaliwoDostepne[i]) glod = 0;
 
             // olej
             if (Awarie.Contains(i == 0 ? Awaria.WyciekOlejuL : Awaria.WyciekOlejuP) && Dziala[i]) Olej[i] = Math.Max(0, Olej[i] - dt / 420);
@@ -199,7 +260,8 @@ public class Systemy
             double celOl = Dziala[i] ? Math.Min(85, 30 + obr / 2800 * 60) * Math.Clamp(Olej[i] / 0.35, 0, 1) : 0;
             CisnOleju[i] = Jedn.Ku(CisnOleju[i], celOl, 15 * dt);
             double moc = Math.Max(0, sil.MocW / Jedn.Hp);
-            double celT = (tPow - 273.15) + (Dziala[i] ? 40 + moc / 1900 * 45 : 0) + (Olej[i] < 0.35 ? (0.35 - Olej[i]) * 300 : 0);
+            // klapy chłodnicy oleju (rys. 28-11/26): zamknięte = cieplej, otwarte = chłodniej (AUTO trzyma ok. 75°C)
+            double celT = (tPow - 273.15) + (Dziala[i] ? (35 + moc / 1900 * 55) * (1.25 - 0.55 * Chlodnica[i]) : 0) + (Olej[i] < 0.35 ? (0.35 - Olej[i]) * 300 : 0);
             TempOleju[i] = Jedn.Ku(TempOleju[i], celT, dt * 0.4);
             if (Dziala[i] && CisnOleju[i] < 25 && obr > 600) Zuzycie[i] += dt * (obr / 2800) / 60;   // ok. minuty bez oleju na zatarcie
             if (Zuzycie[i] >= 1 && !sil.Zatarty)
@@ -208,17 +270,34 @@ public class Systemy
                 Meldunki.Add($"Mechanik: {(i == 0 ? "lewy" : "prawy")} się zatarł! Chorągiewka, zapłon OFF!");
             }
 
-            // rozruch
-            if (Rozruch[i] > 0)
+            // pompka rozruchowa (rys. 28-2/6): paliwo do cylindrów, potrzebne ciśnienie z pompy w skrzydle albo silnikowej
+            bool zasRozr = prad && K.Wl(i_("FE_SZYNA_4")), zasPompki = prad && K.Wl(i_("FE_SZYNA_5"));
+            if (zasPompki && K.Wl(i_($"FE_POMPKA_{L}")) && (pomoc > 5 || CisnPaliwa[i] > 6)) Pompka[i] = Math.Min(1.5, Pompka[i] + dt / 2.5);
+            else Pompka[i] = Math.Max(0, Pompka[i] - dt / 30);
+            if (PracaNaPompce[i] > 0) PracaNaPompce[i] = Math.Max(0, PracaNaPompce[i] - dt);
+            // rozrusznik: przełącznik mechanika (trzymany) albo rozruch na polecenie (mechanik komputerowy)
+            bool rozrAi = Rozruch[i] > 0;
+            bool krec = rozrAi || zasRozr && K.Wl(i_($"FE_ROZR_{L}"));
+            if (rozrAi) Rozruch[i] -= dt;
+            sil.MomentRozrusznika = krec && prad ? 1800 : 0;
+            if (krec && !Dziala[i] && iskra && obr > 140 && !sil.Zatarty)
             {
-                Rozruch[i] -= dt;
-                sil.MomentRozrusznika = prad ? 1800 : 0;
-                if (iskra && CisnPaliwa[i] > 6 && obr > 140 && !sil.Zatarty) { Dziala[i] = true; Rozruch[i] = 0; Meldunki.Add($"Mechanik: {(i == 0 ? "lewy" : "prawy")} zaskoczył."); }
-                if (Rozruch[i] <= 0 && !Dziala[i])
-                    Meldunki.Add($"Mechanik: {(i == 0 ? "lewy" : "prawy")} nie zaskoczył{(iskra ? CisnPaliwa[i] > 6 ? "" : " — brak ciśnienia paliwa (pompa pomocnicza?)" : " — zapłon wyłączony")}.");
+                bool zPompki = Pompka[i] > 0.3 && Pompka[i] < 1.3;
+                bool zGaznika = sil.Mieszanka != 2 && CisnPaliwa[i] > 6 && PaliwoDostepne[i];
+                if (zPompki || zGaznika)
+                {
+                    Dziala[i] = true; Rozruch[i] = 0;
+                    if (sil.Mieszanka == 2) PracaNaPompce[i] = 2 + 4 * Math.Min(1, Pompka[i]);
+                    Pompka[i] = 0;
+                    Meldunki.Add($"Mechanik: {(i == 0 ? "lewy" : "prawy")} zaskoczył.");
+                }
             }
-            else sil.MomentRozrusznika = 0;
-            if (!iskra || sil.Zatarty || s.MasaPaliwaKg <= 0 || (obr < 250 && Rozruch[i] <= 0) || (glod < 0.15 && obr < 900)) Dziala[i] = false;
+            if (rozrAi && Rozruch[i] <= 0 && !Dziala[i])
+                Meldunki.Add($"Mechanik: {(i == 0 ? "lewy" : "prawy")} nie zaskoczył{(!iskra ? " — zapłon wyłączony" : !PaliwoDostepne[i] ? " — brak paliwa (zawór silnika?)" : Pompka[i] >= 1.3 ? " — zalany" : "")}.");
+            if (sil.Mieszanka == 2) glod = PracaNaPompce[i] > 0 ? Math.Min(glod, 0.25) : 0;   // IDLE CUT-OFF: tylko na paliwie z pompki
+            if (sil.Mieszanka == 2 && Dziala[i] && PracaNaPompce[i] <= 0 && !krec) Dziala[i] = false;   // IDLE CUT-OFF gasi silnik (AN)
+            if (!iskra || sil.Zatarty || s.MasaPaliwaKg <= 0 || (obr < 250 && !krec) || (glod < 0.15 && obr < 900)) Dziala[i] = false;
+            CieploSilnika(i, dt, s, prad, tPow - 273.15);
             st.Zaplon[i] = Dziala[i];
             sil.Sprawnosc = sprawnoscIskry * glod * (1 - 0.3 * Math.Clamp(Zuzycie[i], 0, 1));
 
@@ -234,12 +313,12 @@ public class Systemy
             }
             sil.TrybSmigla = tryb;
             st.Choragiewka[i] = chor;   // Samolot przekazuje to do silnika
-            sil.ZasilanieSkoku = prad && bezp;
+            sil.ZasilanieSkoku = prad && bezp && K.Wl(i_($"FE_SMIG_{L}"));
             if (tryb == 2 && sil.RegulatorUszkodzony && obr > 2950)
                 Melduj($"reg{i}", $"Mechanik: {(i == 0 ? "lewy" : "prawy")} kręci {obr:F0}! Regulator nie trzyma — stały skok albo chorągiewka!", 45);
             if (Pradnica[i] == false && obr > 1300) Melduj($"prad{i}", $"Mechanik: prądnica {(i == 0 ? "lewego" : "prawego")} nie ładuje.", 600);
             if (Olej[i] < 0.6 && Dziala[i]) Melduj($"olej{i}", $"Mechanik: {(i == 0 ? "lewy" : "prawy")} — spada ciśnienie oleju, {CisnOleju[i]:F0} psi, temperatura {TempOleju[i]:F0}°C.", 50);
-            if (CisnPaliwa[i] < 10 && Dziala[i] && Rozruch[i] <= 0) Melduj($"pal{i}", $"Mechanik: {(i == 0 ? "lewy" : "prawy")} — ciśnienie paliwa {CisnPaliwa[i]:F0} psi! Pompa pomocnicza!", 40);
+            if (CisnPaliwa[i] < 10 && Dziala[i] && Rozruch[i] <= 0) Melduj($"pal{i}", $"Mechanik: {(i == 0 ? "lewy" : "prawy")} — ciśnienie paliwa {CisnPaliwa[i]:F0} psi! {(MechanikAI ? " Pompa w skrzydle na EMERGENCY." : " Pompa w skrzydle!")}", 40);
         }
         if (pr == 0 && (s.Silniki[0].ObrotySilnika > 1300 || s.Silniki[1].ObrotySilnika > 1300))
             Melduj("brakpradu", $"Mechanik: obie prądnice nie ładują, jedziemy na akumulatorze ({Napiecie:F1} V). Wyłączcie co zbędne!", 240);
@@ -273,11 +352,9 @@ public class Systemy
             Melduj("podc", $"Mechanik: podciśnienie {Podcisnienie:F1} inHg — horyzontom i żyrokompasowi nie ufać.", 300);
 
         // ---------- paliwo ----------
-        if (Awarie.Contains(Awaria.WyciekPaliwa))
-        {
-            s.MasaPaliwaKg = Math.Max(0, s.MasaPaliwaKg - dt * 0.9);   // ok. 7 gal/min
-            if (CzasLotu > 0) Melduj("wyciek", "Mechanik: paliwa ubywa szybciej niż powinno — mamy wyciek!", 400);
-        }
+        if (Awarie.Contains(Awaria.WyciekPaliwa) && CzasLotu > 0) Melduj("wyciek", "Mechanik: paliwa ubywa szybciej niż powinno — mamy wyciek!", 400);
+        s.MasaPaliwaKg = SumaPaliwaKg;   // zbiorniki (SystemyMechanik.cs) są źródłem prawdy o paliwie
+        s.PoleOporuDodatkowe = 0.15 * (Math.Pow(Oslony[0], 1.5) + Math.Pow(Oslony[1], 1.5)) + 0.03 * (Chlodnica[0] + Chlodnica[1]);
         double frac = s.MasaPaliwaKg / PaliwoPoczatek;
         double[] progi = { 0.40, 0.25, 0.15, 0.08 };
         bool test = K.Wl(i_("TEST_PALIWA"));
@@ -312,5 +389,5 @@ public class Systemy
     }
 
     // ---- wskazania dla przyrządów (wysyłane w telemetrii) ----
-    public bool PradDlaPrzyrzadow => Napiecie > 18 && K.Wl(Kabina.I("BEZP25_4"));
+    public bool PradDlaPrzyrzadow => Napiecie > 18 && K.Wl(Kabina.I("BEZP25_4")) && K.Wl(Kabina.I("FE_INWERTER"));
 }

@@ -2,3 +2,5 @@
 assets/samolot/*.glb -filter -diff -merge -text
 assets/kokpit/*.glb -filter -diff -merge -text
 assets/kokpit/*.png -filter -diff -merge -text
+assets/stanowiska/*.glb -filter -diff -merge -text
+assets/stanowiska/*.png -filter -diff -merge -text

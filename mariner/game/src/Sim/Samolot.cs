@@ -63,6 +63,7 @@ public class Samolot
     public double Cd0Profil = 0.0085;
     public const double PoleOporuCale = 2.35;
     public double PoleOporuKadluba = PoleOporuCale;            // m² (kadłub, pływaki, gondole, zastrzały, wieżyczki)
+    public double PoleOporuDodatkowe;                          // m²: otwarte osłony silników i klapy chłodnic oleju (Systemy)
     public double KatUsterzenia = -1.0 * Jedn.Deg;    // zaklinowanie statecznika poziomego
     public double MaxSterWys = 25 * Jedn.Deg, MaxLotki = 20 * Jedn.Deg, MaxSterKier = 25 * Jedn.Deg;
 
@@ -449,7 +450,7 @@ public class Samolot
         if (vt > 0.5)
         {
             var kier = vb / vt;
-            var fo = -kier * (qInf * PoleOporuKadluba);
+            var fo = -kier * (qInf * (PoleOporuKadluba + PoleOporuDodatkowe));
             var pozO = new W3(0, 2.4 - SrodekMasyModelu.Y, 0);
             F += fo; M += W3.Cross(pozO, fo);
             double sBok = Geo.Kadlub.Dlugosc * 3.2;

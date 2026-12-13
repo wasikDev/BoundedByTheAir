@@ -25,10 +25,13 @@ public class DefEl
     public Func<float, string>? Opis;  // dla ciągłych: tekst wartości
     public bool Nieaktywny;            // tylko się przełącza (i pobiera prąd), bez działania w świecie — na razie
     public string Oslona = "";         // id osłony, która musi być podniesiona (feather, zrzut torped, flary)
+    public int Sprezyna = -1;          // stan, z którego sprężyna wraca po puszczeniu przycisku myszy (np. MANUAL przełącznika zbiornika)
+    public int SprezynaDo = -1;        // …do tego stanu
+    public string Stanowisko = "pilot"; // pilot / mechanik / … (do opisu i testów)
     public int N => Stany.Length;
 }
 
-public static class Kabina
+public static partial class Kabina
 {
     public static readonly List<DefEl> Def = new();
     static readonly Dictionary<string, int> indeks = new();
@@ -73,8 +76,8 @@ public static class Kabina
             P($"FLARY_OSL_{i}", $"Osłona zrzutu flary {i}", 0, "zamknięta", "podniesiona");
             P($"FLARY_{i}", $"Zrzut flary {i} (pulpit 22)", 0, "SAFE", "ZRZUT");
         }
-        string[] b25 = { "silnik klap", "pompa paliwa pomocnicza L", "pompa paliwa pomocnicza P", "przyrządy elektryczne (zakrętomierze, temp., wys. radiowy, kompasy zdalne)" };
-        for (int i = 0; i < 4; i++) P($"BEZP25_{i + 1}", $"Wyłącznik automatyczny: {b25[i]} (pulpit 25)", i is 1 or 2 ? 0 : 1, "WYSUNIĘTY / wył.", "wciśnięty / wł.");
+        string[] b25 = { "silnik klap", "pompa paliwa w skrzydle L", "pompa paliwa w skrzydle P", "przyrządy elektryczne (zakrętomierze, temp., wys. radiowy, kompasy zdalne)" };
+        for (int i = 0; i < 4; i++) P($"BEZP25_{i + 1}", $"Wyłącznik automatyczny: {b25[i]} (pulpit 25)", 1, "WYSUNIĘTY / wył.", "wciśnięty / wł.");
         P("CHOR_OSL_P", "Klapka osłony chorągiewkowania P", 0, "zamknięta", "podniesiona");
         P("CHOR_P", "Chorągiewkowanie śmigła P (pulpit 21)", 0, "NORMAL", "FEATHER");
         P("KLAPY", "Klapy (pulpit 26)", 1, "UP", "OFF", "DOWN");
@@ -160,6 +163,9 @@ public static class Kabina
             "DRZWI_BOMB", "ZRZUT_AWAR", "KAMERA", "ICS", "PRZELICZNIK", "CELOWNIK", "PDI", "GNIAZDO", "TARCIE", "STACJA_",
             "BEZP12_1", "BEZP12_2", "BEZP12_3", "BEZP12_4", "BEZP12_5", "BEZP12_7" };
         foreach (var d in Def) d.Nieaktywny = Array.Exists(nieaktywne, n => d.Id.StartsWith(n, StringComparison.Ordinal));
+
+        // stanowisko mechanika pokładowego (KabinaMechanik.cs) — po pętli wyżej, bo ma własne oznaczenia „nieaktywny”
+        DodajMechanika();
     }
 
     /// <summary>Tekst stanu do podpowiedzi.</summary>
