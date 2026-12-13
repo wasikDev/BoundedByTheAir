@@ -115,7 +115,7 @@ public partial class Kokpit
         if (t.Length >= Tel.Ile)
         {   // żarówki skal: z włącznikami odbiorników i napięciem, z bezwładnością włókna
             bool fe = t[Tel.Napiecie] > 18 && k.Wl(Kabina.I("FE_RADIO"));
-            bool odb = fe && (k.Wl(Kabina.I("DZ_ZAS")) || Array.Exists(Sim.Radio.Odbiorniki, r => k.Wl(Kabina.I($"RAX_{r}_WL"))));
+            bool odb = fe && (k.Wl(Kabina.I("DZ_ZAS")) || Array.Exists(Sim.Radio.Odbiorniki, r => k.Poz(Kabina.I($"RAX_{r}_WL")) != 1));
             bool go9 = fe && k.Wl(Kabina.I("GO9_ZAS")) && k.Wl(Kabina.I("FE_SZYNA_11"));
             float jas = Mathf.Clamp((t[Tel.Napiecie] - 16f) / 12f, 0, 1.05f);
             float h = Mathf.Min(dtWsk, 0.1f);
