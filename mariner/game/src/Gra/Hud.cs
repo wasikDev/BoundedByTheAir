@@ -120,6 +120,8 @@ public partial class Hud : CanvasLayer
         meldunkiL.AddThemeColorOverride("font_color", new Color(1f, 0.92f, 0.6f));
         siecInfo.SetAnchorsPreset(Control.LayoutPreset.BottomLeft);
         siecInfo.Position = new Vector2(16, -120);
+        siecInfo.GrowVertical = Control.GrowDirection.Begin;   // lista rośnie w górę od dołu ekranu
+        siecInfo.OffsetTop = -12; siecInfo.OffsetBottom = -12;
 
         // menu
         menu = new PanelContainer();
@@ -259,6 +261,18 @@ public partial class Hud : CanvasLayer
         var sb = new StringBuilder();
         foreach (var g in siec.Gracze.Values)
             sb.Append($"{g.Nazwa}{(g.Id == siec.MojeId ? " (ty)" : "")}{(g.Fotel >= 0 ? " — " + Gra.NazwyFoteli[g.Fotel] : "")}\n");
+        if (siec.Gracze.Count > 1)
+        {   // wolne stanowiska pre-alfy (żeby dołączający wiedział, gdzie iść)
+            var zajete = new System.Collections.Generic.HashSet<int>();
+            foreach (var g in siec.Gracze.Values) zajete.Add(g.Fotel);
+            var wolne = new System.Collections.Generic.List<string>();
+            foreach (var k in new[] { "pilot", "copilot", "engineer", "radio", "navigator", "radar" })
+            {
+                int i = Gra.KluczeFoteli.IndexOf(k);
+                if (i >= 0 && !zajete.Contains(i)) wolne.Add(Gra.NazwyFoteli[i]);
+            }
+            if (wolne.Count > 0) sb.Append("wolne: ").Append(string.Join(", ", wolne)).Append('\n');
+        }
         siecInfo.Text = $"{siec.Status} · graczy: {siec.Gracze.Count}\n{sb}";
         if (t == null || t.Length < Tel.Ile) { tel.Text = ""; return; }
         string Wl(float x) => x > 0.5f ? "wł." : "WYŁ";
