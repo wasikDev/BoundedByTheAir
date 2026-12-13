@@ -58,6 +58,7 @@ public partial class Kokpit
     {
         if (!wezly.TryGetValue(piv, out var n)) return;
         var t = t0[piv];
+        cw = Igla(piv, cw);
         n.Transform = new Transform3D(t.Basis * new Basis(X, -Mathf.DegToRad(cw - SpoczynekNav.GetValueOrDefault(piv))), t.Origin);
     }
 

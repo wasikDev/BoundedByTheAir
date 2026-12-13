@@ -31,6 +31,11 @@ public partial class Kokpit
         return d;
     }
 
+    // Lampa PPI radaru APS-15 miała luminofor dwuwarstwowy P7: w miejscu wiązki krótki niebiesko-biały błysk,
+    // potem długa żółta poświata gasnąca przez cały obrót anteny. Szum morza i trawa odbiornika są „malowane”
+    // przez wiązkę: każdy obrót daje nowy wzór, który do następnego przejścia tylko blednie (ziarno = numer obrotu).
+    // Ostrość rozmywa plamki i linie, STC tłumi bliskie echa (fale pod samolotem), znaczniki odległości to pierścienie,
+    // po wyłączeniu na środku zostaje gasnąca plamka, a na szybce lekki odblask.
     const string ShaderEkranu = @"
 shader_type spatial;
 render_mode unshaded, cull_disabled;
@@ -39,6 +44,7 @@ uniform float wlaczony = 0.0;      // jasność 0..1
 uniform float nadaje = 0.0;
 uniform float wzm = 0.5;
 uniform float omiat = 0.0;         // rad, 0 = dziób, w prawo
+uniform float obrot = 0.0;         // numer obrotu anteny (ziarno szumu)
 uniform float zakres_m = 37040.0;
 uniform float wys_m = 500.0;
 uniform float poch = 0.0;
@@ -49,42 +55,94 @@ uniform float cel_r = 2.0;          // okręt z misji
 uniform float cel_az = 0.0;
 uniform float cel_sila = 0.0;
 uniform float czas = 0.0;
+uniform float rozmycie = 0.0;      // 0 = ostro, 1 = bardzo nieostro
+uniform float stc = 0.0;           // tłumienie bliskich ech 0..1
+uniform float znaczniki = 0.0;     // jasność pierścieni odległości (0 = wył.)
+uniform float znacznik_m = 9260.0; // odstęp pierścieni
+uniform float kropka = 0.0;        // plamka po wyłączeniu
+uniform float morze = 1.0;         // stan morza (więcej ech od fal)
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
+float szum1(float x, float z) { float i = floor(x); float f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash(vec2(i, z)), hash(vec2(i + 1.0, z)), f); }
 void fragment() {
     vec2 p = UV * 2.0 - 1.0; p.y = -p.y;
     float r = length(p);
     if (r > 1.0) discard;
-    vec3 kol = vec3(1.0, 0.62, 0.18);
-    float tlo = 0.04;
-    float jas = 0.0;
-    float d = r * zakres_m;
-    float szum = hash(floor(p * 90.0) + floor(czas * 8.0));
+    vec3 blysk = vec3(0.72, 0.82, 1.0);     // P7: warstwa krótka
+    vec3 posw = vec3(1.0, 0.74, 0.22);      // P7: warstwa długa
+    float roz = 1.0 + 2.5 * rozmycie;
+    vec3 c = vec3(0.0);
     if (tryb < 0.5) {
-        float th = atan(p.x, p.y);
-        float wiek = mod(omiat - th, 6.2831853) / 6.2831853;
-        float poswiata = exp(-wiek * 5.0);
+        float th = mod(atan(p.x, p.y), 6.2831853);
+        float wiek = mod(omiat - th, 6.2831853) / 6.2831853;     // ułamek obrotu od przejścia wiązki
+        float skan = obrot - (th > omiat ? 1.0 : 0.0);
+        float d = r * zakres_m;
+        // komórki biegunowe: impuls ~ 1/160 promienia, wiązka ~ 1,2° (przy nieostrości większe)
+        vec2 kom = vec2(floor(r * 160.0 / roz), floor(th * 57.2958 / (1.2 * roz)));
+        float n1 = hash(kom + skan * vec2(7.13, 3.71));
+        float n2 = hash(floor(kom / vec2(6.0, 4.0)) + skan * vec2(1.7, 9.2));
         float pierscien = smoothstep(wys_m * 0.9, wys_m * 1.15, d);              // brak ech bliżej niż wysokość
-        float klutter = wzm * 1.6 * exp(-d / max(wys_m * (7.0 - poch * 0.5), 300.0)) * pierscien * (0.45 + 0.8 * szum);
-        float echo = baza_sila * exp(-pow(length(p - baza_r * vec2(sin(baza_az), cos(baza_az))) / 0.035, 2.0));
-        echo += cel_sila * exp(-pow(length(p - cel_r * vec2(sin(cel_az), cos(cel_az))) / 0.022, 2.0));
-        float linia = (1.0 - smoothstep(0.0, 0.012, wiek)) * 0.5;
-        jas = nadaje * (poswiata * (klutter + echo + wzm * 0.06 * szum) + linia);
+        float tlum = 1.0 - 0.92 * stc * exp(-d / 9000.0);                          // STC: bliskie echa słabsze
+        float klutter = wzm * (1.1 + 0.4 * morze) * exp(-d / max(wys_m * (7.0 - poch * 0.5), 300.0)) * pierscien
+                        * (0.15 + 1.6 * pow(n1, 2.5)) * (0.55 + 0.9 * n2) * tlum;
+        float trawa = wzm * 0.10 * pow(hash(kom * 3.1 + skan), 6.0);
+        vec2 pb = baza_r * vec2(sin(baza_az), cos(baza_az)), pc = cel_r * vec2(sin(cel_az), cos(cel_az));
+        float sb = 0.035 * roz, sc = 0.022 * roz;
+        float echo = baza_sila * (exp(-pow(length(p - pb) / sb, 2.0)) + 0.18 * exp(-pow(length(p - pb) / (sb * 3.5), 2.0)));
+        echo += cel_sila * tlum * (exp(-pow(length(p - pc) / sc, 2.0)) + 0.18 * exp(-pow(length(p - pc) / (sc * 3.5), 2.0)));
+        echo /= roz;
+        // pierścienie odległości i znacznik dziobu (elektroniczne, też malowane przez wiązkę)
+        float zn = 0.0;
+        if (znaczniki > 0.0) {
+            float u = d / znacznik_m;
+            float od = abs(fract(u + 0.5) - 0.5) * znacznik_m / zakres_m;
+            zn = znaczniki * (1.0 - smoothstep(0.0, 0.0035 * roz, od)) * step(0.5, u) * 0.55;
+        }
+        float dziob = (1.0 - smoothstep(0.0, 0.006 * roz, abs(p.x))) * step(0.0, p.y) * 0.22;
+        float wart = klutter + echo + trawa + zn + dziob;
+        float fl = exp(-wiek * 160.0);
+        float pa = 0.8 * exp(-wiek * 3.2) + 0.2 * exp(-wiek * 0.9);
+        float linia = (1.0 - smoothstep(0.0, 0.004 * roz, wiek * r * 6.2831853)) * (0.25 + 0.5 * hash(kom + czas)) * r;
+        float glowny = exp(-pow(r / 0.018, 2.0)) * 0.9;     // impuls nadawczy na środku
+        c = nadaje * (posw * pa * wart + blysk * fl * (wart * 1.6 + 0.04) + blysk * linia * 0.5 + posw * glowny);
+        c += posw * 0.018;                                    // tło świecącego luminoforu
     } else {
+        // wskaźnik A: podstawa czasu w poziomie, echa jako piki w górę; powtarzany z częstotliwością impulsów,
+        // więc trawa szumu drga, a echa stoją
         float x = UV.x;
         float y = 1.0 - UV.y;
-        float trawa = nadaje * wzm * 0.08 * szum * exp(-x * 2.0);
-        float podst = 0.32 + trawa;
-        float ech = nadaje * (baza_sila * 0.5 * exp(-pow((x - baza_r) / 0.02, 2.0)) + cel_sila * 0.4 * exp(-pow((x - cel_r) / 0.012, 2.0)));
-        float linia = 1.0 - smoothstep(0.004, 0.012, abs(y - podst - ech));
-        jas = linia * 0.8;
+        float x0 = 0.04;
+        float dx = max(x - x0, 0.0);
+        float dm = dx / 0.96 * zakres_m;
+        float tlum = 1.0 - 0.92 * stc * exp(-dm / 9000.0);
+        float klatka = floor(czas * 30.0);
+        float trawa = nadaje * wzm * (0.05 + 0.10 * exp(-dx * 2.0)) * pow(szum1(x * 260.0, klatka), 3.0);
+        float morze_a = nadaje * wzm * 0.45 * exp(-dm / max(wys_m * 7.0, 300.0)) * smoothstep(wys_m * 0.9, wys_m * 1.15, dm) * szum1(x * 120.0, klatka + 0.5) * tlum;
+        float sb = 0.02 * roz, sc = 0.012 * roz;
+        float ech = nadaje * (baza_sila * 0.5 * exp(-pow((x - x0 - baza_r * 0.96) / sb, 2.0)) + cel_sila * tlum * 0.4 * exp(-pow((x - x0 - cel_r * 0.96) / sc, 2.0)));
+        float bang = nadaje * 0.55 * exp(-pow((x - x0) / 0.008, 2.0));
+        float pip = 0.0;
+        if (znaczniki > 0.0) {
+            float u = dm / znacznik_m;
+            pip = -0.06 * znaczniki * (1.0 - smoothstep(0.0, 0.03, abs(fract(u + 0.5) - 0.5) * znacznik_m / zakres_m * 6.0)) * step(0.5, u);
+        }
+        float podst = 0.30 + trawa + morze_a + ech + bang + pip;
+        float grub = 0.006 * roz;
+        float odl = abs(y - podst);
+        float linia = (1.0 - smoothstep(grub * 0.5, grub * 1.6, odl)) * step(x0 - 0.01, x);
+        float poswiata = exp(-odl / 0.05) * 0.12 * step(x0 - 0.01, x);
+        c = (blysk * 0.35 + posw * 0.75) * (linia * 0.9 + poswiata) + posw * 0.018;
     }
-    vec3 c = kol * (tlo + jas) * wlaczony;
-    ALBEDO = c;
+    c *= wlaczony * (1.0 - 0.35 * pow(r, 4.0));                   // brzegi kineskopu ciemniejsze
+    c += blysk * kropka * (exp(-pow(r / 0.03, 2.0)) * 2.0 + exp(-pow(r / 0.12, 2.0)) * 0.15);   // plamka po wyłączeniu
+    // szybka: lekki odblask kabiny (stały, niezależny od zasilania)
+    float odb = 0.035 * exp(-pow(length(p - vec2(-0.42, 0.48)) / 0.32, 2.0)) + 0.025 * smoothstep(0.86, 1.0, r);
+    ALBEDO = c + vec3(0.55, 0.6, 0.62) * odb;
     EMISSION = c * 1.5;
 }";
 
     ShaderMaterial? ekranPpi, ekranA;
-    float omiatanie;
+    OmniLight3D? poswiataEkranu;
+    float omiatanie, obrotAnteny, kropkaPpi, wlPoprz;
 
     void ZbudujRadar()
     {
@@ -95,6 +153,9 @@ void fragment() {
         // środki szybek (x, h, s) i promienie z siatki RADAR_glass; krążek 3 mm przed szybką, w stronę radarzysty (+s)
         Dodaj(ekranPpi, new Vector3(-0.7755f, 3.2155f, 4.617f), 0.0625f);
         Dodaj(ekranA, new Vector3(-0.5835f, 3.2315f, 4.607f), 0.028f);
+        // światło ekranu na twarzy i pulpicie radarzysty (bez cieni, mały zasięg)
+        poswiataEkranu = new OmniLight3D { Position = new Vector3(-0.72f, 3.22f, 4.72f), LightColor = new Color(1f, 0.75f, 0.35f), OmniRange = 0.9f, LightEnergy = 0, ShadowEnabled = false, LightSpecular = 0.1f };
+        AddChild(poswiataEkranu);
 
         void Dodaj(ShaderMaterial m, Vector3 p, float r)
         {
@@ -103,47 +164,75 @@ void fragment() {
         }
     }
 
+    static readonly float[] ZnacznikiMm = { 1, 5, 10, 20 };   // odstęp pierścieni na zakresach 4/20/50/100 Mm
+
     void PokazRadar(float[] t, StanKabiny k, double dt)
     {
         if (ekranPpi == null || ekranA == null || t.Length < Tel.Ile) return;
+        float W(string id) => k.W[Kabina.I(id)];
         float grz = t[Tel.RadarGrzanie];
         bool nad = t[Tel.RadarNadaje] > 0.5f;
-        float jasn = k.W[Kabina.I("RADAR_JASN")];
+        float jasn = W("RADAR_JASN");
         float wl = grz > 0.3f ? Mathf.Clamp((grz - 0.3f) / 0.7f, 0, 1) * (0.25f + 0.9f * jasn) : 0;
-        if (nad && k.Wl(Kabina.I("RADAR_ANT"))) omiatanie = (omiatanie + (float)dt * Mathf.Tau * 6f / 60f) % Mathf.Tau;   // 6 obr/min
-        float zakres = Kabina.ZakresyRadaru[k.Poz(Kabina.I("RADAR_ZAKRES"))] * 1852f;
+        // po wyłączeniu (gwałtowny spadek jasności) wiązka zbiega się w plamkę na środku, która gaśnie ok. 3 s
+        if (wlPoprz > 0.2f && wl < wlPoprz * 0.5f) kropkaPpi = 1;
+        wlPoprz = wl;
+        kropkaPpi = Mathf.Max(0, kropkaPpi - (float)dt / 3f);
+        if (nad && k.Wl(Kabina.I("RADAR_ANT")))
+        {
+            omiatanie += (float)dt * Mathf.Tau * 6f / 60f;   // 6 obr/min
+            if (omiatanie >= Mathf.Tau) { omiatanie -= Mathf.Tau; obrotAnteny = (obrotAnteny + 1) % 997; }
+        }
+        int iz = k.Poz(Kabina.I("RADAR_ZAKRES"));
+        float zakres = Kabina.ZakresyRadaru[iz] * 1852f;
         bool beacon = k.Wl(Kabina.I("RADAR_TRYB"));
+        float jakosc = t[Tel.RadarJakosc] > 0 ? t[Tel.RadarJakosc] : 1;
         float odl = t[Tel.BazaOdl];
-        float stroj = Mathf.Exp(-Mathf.Pow((k.W[Kabina.I("RADAR_STROJ")] - (beacon ? 0.62f : 0.30f)) / 0.12f, 2));
-        // statki bazy: echo do ok. 25 Mm; radiolatarnia radarowa (BEACON): do ok. 100 Mm, mocno
-        float zasieg = beacon ? 185000f : 46000f;
-        float sila = Mathf.Clamp(1.3f - odl / zasieg, 0, 1) * stroj * (beacon ? 1.6f : 1.0f) * (0.4f + k.W[Kabina.I("RADAR_WZM")]);
+        float stroj = Mathf.Exp(-Mathf.Pow((W("RADAR_STROJ") - (beacon ? 0.62f : 0.30f)) / 0.12f, 2));
+        // statki bazy: echo do ok. 25 Mm; radiolatarnia radarowa (BEACON): do ok. 100 Mm, mocno (pokrętło wzmocnienia beacona)
+        float zasieg = (beacon ? 185000f : 46000f) * jakosc;
+        float sila = Mathf.Clamp(1.3f - odl / zasieg, 0, 1) * stroj * (beacon ? 0.6f + 2f * W("RADAR_POKR_7") : 1.0f) * (0.4f + W("RADAR_WZM"));
         float br = odl / zakres;
         if (br > 1) sila = 0;
+        float rozm = Mathf.Clamp(Mathf.Abs(W("RADAR_OSTR") - 0.55f) * 2.2f + Mathf.Max(0, jasn - 0.8f) * 1.5f, 0, 1);   // za jasno = rozlewa się
+        float zn = k.Wl(Kabina.I("RADAR_SW_3")) ? 0.2f + W("RADAR_POKR_8") : 0;
         foreach (var m in new[] { ekranPpi, ekranA })
         {
             m.SetShaderParameter("wlaczony", wl);
             m.SetShaderParameter("nadaje", nad ? 1.0f : 0.0f);
-            m.SetShaderParameter("wzm", beacon ? 0.15f : k.W[Kabina.I("RADAR_WZM")]);
+            m.SetShaderParameter("wzm", beacon ? 0.15f : W("RADAR_WZM"));
             m.SetShaderParameter("zakres_m", zakres);
             m.SetShaderParameter("wys_m", Mathf.Max(t[Tel.NadWoda], 3));
-            m.SetShaderParameter("poch", k.W[Kabina.I("RADAR_POCH")]);
+            m.SetShaderParameter("poch", W("RADAR_POCH"));
             m.SetShaderParameter("baza_r", br);
             m.SetShaderParameter("baza_az", Mathf.DegToRad(t[Tel.BazaNam]));
             m.SetShaderParameter("czas", t[Tel.Zegar]);
+            m.SetShaderParameter("rozmycie", rozm);
+            m.SetShaderParameter("stc", W("RADAR_POKR_6"));
+            m.SetShaderParameter("znaczniki", zn);
+            m.SetShaderParameter("znacznik_m", ZnacznikiMm[iz] * 1852f);
+            m.SetShaderParameter("morze", t[Tel.Morze]);
         }
+        ekranPpi.SetShaderParameter("kropka", kropkaPpi);
         // na PPI echo jaśnieje tylko, gdy wiązka przechodzi przez bazę (poświata w shaderze); na A — gdy antena patrzy na bazę
         float roznica = Mathf.Abs(Mathf.Wrap(omiatanie - Mathf.DegToRad(t[Tel.BazaNam]), -Mathf.Pi, Mathf.Pi));
         ekranPpi.SetShaderParameter("baza_sila", sila);
         ekranA.SetShaderParameter("baza_sila", sila * Mathf.Exp(-roznica * roznica / 0.02f));
         ekranPpi.SetShaderParameter("omiat", omiatanie);
+        ekranPpi.SetShaderParameter("obrot", obrotAnteny);
         // okręt z misji: tylko w SEARCH, w zasięgu horyzontu radarowego (antena na wysokości lotu, nadbudówka ~15 m)
         float co = t[Tel.CelOdl];
-        float horyzont = Mathf.Min(55000f, 4120f * (Mathf.Sqrt(Mathf.Max(t[Tel.NadWoda], 2)) + Mathf.Sqrt(15f)));
-        float cs = beacon || co > horyzont || co / zakres > 1 ? 0 : Mathf.Clamp(1.2f - co / horyzont, 0.15f, 1) * Mathf.Exp(-Mathf.Pow((k.W[Kabina.I("RADAR_STROJ")] - 0.30f) / 0.12f, 2)) * (0.3f + k.W[Kabina.I("RADAR_WZM")]);
+        float horyzont = Mathf.Min(55000f, 4120f * (Mathf.Sqrt(Mathf.Max(t[Tel.NadWoda], 2)) + Mathf.Sqrt(15f))) * jakosc;
+        float cs = beacon || co > horyzont || co / zakres > 1 ? 0 : Mathf.Clamp(1.2f - co / horyzont, 0.15f, 1) * Mathf.Exp(-Mathf.Pow((W("RADAR_STROJ") - 0.30f) / 0.12f, 2)) * (0.3f + W("RADAR_WZM"));
         float rc = Mathf.Abs(Mathf.Wrap(omiatanie - Mathf.DegToRad(t[Tel.CelNam]), -Mathf.Pi, Mathf.Pi));
         foreach (var m in new[] { ekranPpi, ekranA }) { m.SetShaderParameter("cel_r", co / zakres); m.SetShaderParameter("cel_az", Mathf.DegToRad(t[Tel.CelNam])); }
         ekranPpi.SetShaderParameter("cel_sila", cs);
         ekranA.SetShaderParameter("cel_sila", cs * Mathf.Exp(-rc * rc / 0.02f));
+        // poświata ekranu na otoczeniu (podświetlenie skal: pokrętło RADAR_POKR_11, ciepłe światło na pulpit)
+        if (poswiataEkranu != null)
+        {
+            bool prad = t[Tel.Napiecie] > 18 && k.Wl(Kabina.I("RADAR_ZAS"));
+            poswiataEkranu.LightEnergy = wl * (nad ? 0.10f : 0.04f) + kropkaPpi * 0.05f + (prad ? 0.12f * W("RADAR_POKR_11") : 0);
+        }
     }
 }
