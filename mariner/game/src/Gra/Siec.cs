@@ -43,8 +43,10 @@ public partial class Siec : Node
     public event Action<int, int, long>? PolecenieOdebrane;
     public event Action<int, float>? KabinaZmieniona;        // host: gracz przestawił element kabiny
     public event Action<byte[]>? StanKabinyOdebrany;         // klient: cały stan kabiny od hosta
+    public event Action<byte[]>? ZmianyKabinyOdebrane;       // klient: tylko zmienione elementy
     public event Action<string>? MeldunekOdebrany;           // wszyscy: meldunek mechanika
     public event Action? NowyGracz;                          // host: ktoś dołączył (wyślij mu stan kabiny)
+    public event Action<string>? Rozlaczono;                  // klient: host zniknął albo nie udało się połączyć (powrót do menu)
 
     public bool Polaczony => Multiplayer.MultiplayerPeer != null && Multiplayer.MultiplayerPeer is not OfflineMultiplayerPeer
                              && Multiplayer.MultiplayerPeer.GetConnectionStatus() == MultiplayerPeer.ConnectionStatus.Connected;
@@ -58,15 +60,29 @@ public partial class Siec : Node
         Multiplayer.PeerDisconnected += id =>
         {
             if (!JestHostem) return;
+            if (Gracze.TryGetValue(id, out var g))
+            {   // fotel pilota zwolniony: jego stery przestają działać (inaczej samolot leciałby na ostatnim wychyleniu)
+                if (g.Fotel is 0 or 1) SteryAktywne[g.Fotel] = false;
+                WyslijMeldunek($"{g.Nazwa} opuścił grę.");
+            }
             Gracze.Remove(id);
             WyslijListe();
         };
         Multiplayer.ConnectedToServer += () => { Status = "Połączono z hostem"; RpcId(1, MethodName.Przedstaw, NazwaLokalna); };
-        Multiplayer.ConnectionFailed += () => Status = "Nie udało się połączyć";
-        Multiplayer.ServerDisconnected += () => { Status = "Host zakończył grę"; Gracze.Clear(); };
+        Multiplayer.ConnectionFailed += () => { Status = "Nie udało się połączyć (adres, Hamachi, zapora Windows, port UDP 24680)"; Zamknij(); Rozlaczono?.Invoke(Status); };
+        Multiplayer.ServerDisconnected += () => { Status = "Host zakończył grę albo połączenie zerwane"; Gracze.Clear(); Zamknij(); Rozlaczono?.Invoke(Status); };
     }
 
     public string NazwaLokalna = "Pilot";
+
+    /// <summary>Zamyka połączenie (przed powrotem do menu albo ponownym dołączeniem).</summary>
+    public void Zamknij()
+    {
+        Multiplayer.MultiplayerPeer?.Close();
+        Multiplayer.MultiplayerPeer = new OfflineMultiplayerPeer();
+        Bufor.Clear(); PrzesuniecieUstalone = false;
+        SteryAktywne[0] = SteryAktywne[1] = false;
+    }
 
     public void Solo()
     {
@@ -109,6 +125,8 @@ public partial class Siec : Node
         long id = Multiplayer.GetRemoteSenderId();
         Gracze[id] = new InfoGracza { Id = id, Nazwa = nazwa.Length > 24 ? nazwa[..24] : nazwa, Poz = new Vector3(0, 2.1f, 6f) };
         WyslijListe();
+        WyslijMeldunek($"{Gracze[id].Nazwa} dołączył do załogi.");
+        Status = $"Dołączył: {Gracze[id].Nazwa}";
     }
 
     public void WyslijListe()
@@ -356,6 +374,15 @@ public partial class Siec : Node
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 3)]
     void Kabina_(byte[] stan) => StanKabinyOdebrany?.Invoke(stan);
+
+    /// <summary>Host: tylko zmienione elementy kabiny (pary indeks u16 + wartość f32), ten sam kanał co pełny stan, więc kolejność się zgadza.</summary>
+    public void WyslijKabineZmiany(byte[] zmiany)
+    {
+        if (Polaczony && JestHostem) Rpc(MethodName.KabinaZmiany_, zmiany);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 3)]
+    void KabinaZmiany_(byte[] zmiany) => ZmianyKabinyOdebrane?.Invoke(zmiany);
 
     public void WyslijMeldunek(string tekst)
     {

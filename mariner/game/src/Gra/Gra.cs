@@ -59,6 +59,8 @@ public partial class Gra : Node3D
     Quaternion poscigQ = Quaternion.Identity; bool poscigStart = true;
     Node3D? mojAwatar;
     float[]? ostatniaTel;
+    W3 ostatniaPoz;
+    double czekamNaHosta;   // pozycja samolotu w świecie (host: fizyka, klient: interpolowana migawka)
     float orbitaYaw = 2.6f, orbitaPitch = -0.12f, orbitaOdl = 45f;
     W3 poczatek;          // pływający początek układu świata
     W3 prevPoz; Kw prevQ = Kw.I;
@@ -142,6 +144,7 @@ public partial class Gra : Node3D
         AddChild(siec);
         siec.ZdarzenieOdebrane += NaZdarzenie;
         siec.PolecenieOdebrane += NaPolecenie;
+        siec.Rozlaczono += st => { if (zrzut != "") { GD.Print($"ZRZUT {zrzut} rozlaczono status={st}"); GetTree().Quit(); } gra = false; mapa.Otworz(false); hud.ZamknijZgloszenie(); hud.PokazMenu(true, st); Input.MouseMode = Input.MouseModeEnum.Visible; };
         siec.KabinaZmieniona += (i, v) => sys.K.Ustaw(i, v);
         siec.StanKabinyOdebrany += b =>
         {   // elementy, które ten gracz właśnie rusza, zostają lokalne (bez cofania dźwigni przez opóźnienie sieci)
@@ -152,6 +155,18 @@ public partial class Gra : Node3D
             foreach (var (i, v) in moje) sys.K.W[i] = v;
         };
         siec.MeldunekOdebrany += t => { meldunki.Add((t, czasGry)); if (meldunki.Count > 5) meldunki.RemoveAt(0); dzwiek.Trzask(0.05f); };
+        siec.ZmianyKabinyOdebrane += b =>
+        {
+            double teraz = Time.GetTicksMsec() / 1000.0;
+            for (int o = 0; o + 6 <= b.Length; o += 6)
+            {
+                int i = BitConverter.ToUInt16(b, o);
+                if (i >= sys.K.W.Length) continue;
+                if (zmienioneLokalnie.TryGetValue(i, out var t) && teraz - t < 0.6) continue;
+                sys.K.W[i] = BitConverter.ToSingle(b, o + 2);
+            }
+            sys.K.Wersja++;
+        };
         siec.NowyGracz += () => wersjaWyslana = -1;
 
         dzwiek = new Dzwiek { Name = "Dzwiek" };
@@ -264,7 +279,7 @@ public partial class Gra : Node3D
             foreach (var m in sys.Meldunki) siec.WyslijMeldunek(m);
             sys.Meldunki.Clear();
             double teraz = Time.GetTicksMsec() / 1000.0;
-            if (sys.K.Wersja != wersjaWyslana && teraz - wyslanoKabine > 0.05) { siec.WyslijKabine(sys.K.Pakuj()); wersjaWyslana = sys.K.Wersja; wyslanoKabine = teraz; }
+            if (sys.K.Wersja != wersjaWyslana && teraz - wyslanoKabine > 0.05) WyslijKabineHost(teraz);
             if (licznik % 4 == 0) siec.WyslijMigawke(sim, Telemetria());
             if (licznik % 6 == 0) siec.WyslijPozy();
         }
@@ -379,13 +394,35 @@ public partial class Gra : Node3D
             if (t != null && t.Length >= Tel.Ile)
                 sb.AppendLine($"  IAS {t[Tel.Ias]:F0} kt, wys. {t[Tel.Wys] / Jedn.Ft:F0} ft, kurs {t[Tel.Kurs] / Jedn.Deg:F0}°, na wodzie {t[Tel.NaWodzie] > 0.5f}, " +
                     $"obroty {t[Tel.Obr0]:F0}/{t[Tel.Obr1]:F0}, paliwo {t[Tel.Paliwo]:F0} lb, awarie {t[Tel.Awarie]}, misja {Mariner.Sim.Misja.OpisEtapu((int)t[Tel.MisjaEtap])}");
-            sb.AppendLine($"  samolot x {sim.Poz.X:F0} z {sim.Poz.Z:F0} · gracz {ja.Poz} · graczy {siec.Gracze.Count} · zrzut {znacznik}.png");
+            sb.AppendLine($"  samolot x {ostatniaPoz.X:F0} z {ostatniaPoz.Z:F0} · gracz {ja.Poz} · graczy {siec.Gracze.Count} · zrzut {znacznik}.png");
             System.IO.File.AppendAllText(System.IO.Path.Combine(kat, "zgloszenia.txt"), sb.ToString() + "\n");
             if (DisplayServer.GetName() != "headless") GetViewport().GetTexture().GetImage().SavePng(System.IO.Path.Combine(kat, znacznik + ".png"));
             meldunki.Add(($"Zapisano zgłoszenie: {kat}", czasGry));
         }
         catch (Exception e) { meldunki.Add(("Nie udało się zapisać zgłoszenia: " + e.Message, czasGry)); }
         Input.MouseMode = Input.MouseModeEnum.Captured; kursor = false;
+    }
+
+    // kabina u hosta: zwykle tylko zmienione elementy (ruch dźwigni = kilka par zamiast ~1,5 kB stanu), pełny stan
+    // dla nowego gracza, przy dużej zmianie (reset, zimny start) i co 3 s dla pewności
+    float[]? kabinaWyslana; double pelnaKabina;
+    void WyslijKabineHost(double teraz)
+    {
+        var w = sys.K.W;
+        bool pelna = wersjaWyslana == -1 || kabinaWyslana == null || teraz - pelnaKabina > 3;
+        var zm = new List<byte>();
+        if (!pelna)
+            for (int i = 0; i < w.Length; i++)
+                if (w[i] != kabinaWyslana![i])
+                {
+                    if (zm.Count >= 6 * 80) { pelna = true; break; }
+                    zm.AddRange(BitConverter.GetBytes((ushort)i)); zm.AddRange(BitConverter.GetBytes(w[i]));
+                }
+        if (pelna) { siec.WyslijKabine(sys.K.Pakuj()); pelnaKabina = teraz; }
+        else if (zm.Count > 0) siec.WyslijKabineZmiany(zm.ToArray());
+        kabinaWyslana ??= new float[w.Length];
+        Array.Copy(w, kabinaWyslana, w.Length);
+        wersjaWyslana = sys.K.Wersja; wyslanoKabine = teraz;
     }
 
     int MojFotel() => siec.Gracze.TryGetValue(siec.MojeId, out var g) ? g.Fotel : -1;
@@ -554,7 +591,14 @@ public partial class Gra : Node3D
         }
         else
         {
-            if (!siec.Interpoluj(out var m)) { hud.Pokaz(null, siec, MojFotel(), ja, Zewnatrz, "Czekam na stan od hosta…"); return; }
+            if (!siec.Interpoluj(out var m))
+            {
+                czekamNaHosta += delta;
+                hud.Pokaz(null, siec, MojFotel(), ja, Zewnatrz, czekamNaHosta < 8 ? "Czekam na stan od hosta…"
+                    : $"Czekam na stan od hosta… {czekamNaHosta:F0} s\nSprawdź: adres IPv4 hosta z Hamachi (25.x.x.x), czy host jest w grze,\nzaporę Windows u hosta (zezwolić grze), port UDP 24680. Esc — menu.");
+                return;
+            }
+            czekamNaHosta = 0;
             poz = m.Poz; q = m.Q; sw = m.Wiz; tel = m.Tel; czas = m.Czas; ostatniaTel = tel;
             Ocean.UstawStan(tel.Length > Tel.Morze ? tel[Tel.Morze] : 1.0);
             if (tel.Length > Tel.KomCzas && tel[Tel.KomCzas] > 0)
@@ -633,12 +677,13 @@ public partial class Gra : Node3D
         swiat.UstawKadlub(wiz.TransformModelu.AffineInverse(), !Zewnatrz);
         swiat.Aktualizuj(kamera.Position, poczatek, czas);
         okrety.Aktualizuj(poczatek, ostatniaTel, czas);
-        nawig.Krok(delta, ostatniaTel, new Vector2((float)sim.Poz.X, (float)sim.Poz.Z));
+        ostatniaPoz = poz;
+        nawig.Krok(delta, ostatniaTel, new Vector2((float)poz.X, (float)poz.Z));
         mapa.T = ostatniaTel;
         if (zglTest != "" && czasGry > 2) { ZapiszZgloszenie(zglTest); zglTest = ""; }
         if (mapaStart && czasGry > 1) { mapa.Otworz(true); mapaStart = false; }
         if (Input.IsActionJustPressed("mapa") && !hud.MenuWidoczne) mapa.Otworz(!mapa.Visible && PrzyStoleNawigatora());
-        hud.PokazMisje(ostatniaTel);
+        { int mfm = MojFotel(); hud.PokazMisje(ostatniaTel, mfm >= 0 && mfm < KluczeFoteli.Count ? KluczeFoteli[mfm] : ""); }
         // celownik: element kabiny pod wzrokiem (stojąc też — zasada: przyciski klikalne bez „wchodzenia na stanowisko”)
         celEl = -1;
         if (!Zewnatrz && !hud.MenuWidoczne)
@@ -851,6 +896,10 @@ public partial class Gra : Node3D
     void Polecenia()
     {
         if (hud.MenuWidoczne) return;
+        if (siec.Gracze.Count > 1 && MojFotel() is not (0 or 1) && (Input.IsActionJustPressed("reset_woda") || Input.IsActionJustPressed("reset_powietrze")
+            || Input.IsActionJustPressed("masa") || Input.IsActionJustPressed("stan_morza") || Input.IsActionJustPressed("pauza")
+            || Input.IsActionJustPressed("awarie_losowe") || Input.IsActionJustPressed("awaria_teraz") || Input.IsActionJustPressed("napraw") || Input.IsActionJustPressed("zimny_start")))
+            meldunki.Add(("Polecenia testowe (F2–F9, P) działają tylko z fotela pilota lub drugiego pilota.", czasGry));
         if (Input.IsActionJustPressed("reset_woda")) siec.WyslijPolecenie(Siec.PolResetWoda, 0);
         if (Input.IsActionJustPressed("reset_powietrze")) siec.WyslijPolecenie(Siec.PolResetPowietrze, 0);
         if (Input.IsActionJustPressed("masa")) siec.WyslijPolecenie(Siec.PolMasa, 0);
@@ -866,6 +915,9 @@ public partial class Gra : Node3D
 
     void NaPolecenie(int rodzaj, int arg, long kto)
     {
+        // polecenia testowe (F2–F9, P) tylko z foteli pilotów: przy 5 graczach ktoś przy radiu mógłby przypadkiem zresetować lot
+        if (rodzaj is not (Siec.PolRozruch or Siec.PolPokazAwarie) && siec.Gracze.Count > 1
+            && !(siec.Gracze.TryGetValue(kto, out var gk) && gk.Fotel is 0 or 1)) return;
         switch (rodzaj)
         {
             case Siec.PolResetWoda:
@@ -963,7 +1015,15 @@ public partial class Gra : Node3D
                 wnetrze.AddChild(a);
                 awatary[g.Id] = a;
             }
+            var przed = a.Position;
             UstawAwatar(a, g.Fotel, g.Poz, g.Yaw, g.Pitch, true);
+            // pozy przychodzą ok. 20 razy/s: chodzącego wygładzamy, żeby nie skakał (skok > 2 m = przejście do fotela, bez wygładzania)
+            if (g.Fotel < 0 && przed.DistanceTo(a.Position) < 2) a.Position = przed.Lerp(a.Position, 1 - Mathf.Exp(-14f * (float)GetProcessDeltaTime()));
+            if (a.GetNodeOrNull<Label3D>("Nazwa") is Label3D l)
+            {
+                string tekst = g.Fotel >= 0 && g.Fotel < NazwyFoteli.Count ? $"{g.Nazwa}\n{NazwyFoteli[g.Fotel]}" : g.Nazwa;
+                if (l.Text != tekst) l.Text = tekst;
+            }
         }
         foreach (var id in new List<long>(awatary.Keys))
             if (!siec.Gracze.ContainsKey(id) || id == siec.MojeId) { awatary[id].QueueFree(); awatary.Remove(id); }
@@ -1035,7 +1095,7 @@ public partial class Gra : Node3D
             lydka.AddChild(Klocek(new Vector3(0.11f, 0.08f, 0.26f), buty, new Vector3(0, -0.44f, -0.05f)));
         }
         if (nazwa != "")
-            n.AddChild(new Label3D { Text = nazwa, Position = new Vector3(0, 1.95f, 0), PixelSize = 0.0025f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = false });
+            n.AddChild(new Label3D { Name = "Nazwa", Text = nazwa, FontSize = 36, OutlineSize = 8, Modulate = new Color(1, 1, 1, 0.85f), Position = new Vector3(0, 1.85f, 0), PixelSize = 0.0011f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = false });
         return n;
     }
 
