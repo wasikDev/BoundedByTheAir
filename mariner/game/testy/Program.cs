@@ -24,6 +24,7 @@ static class Program
             ["przeciagniecie"] = Przeciagniecie, ["woda"] = Plywanie, ["start"] = StartZWody, ["wodowanie"] = Wodowanie,
             ["zlom"] = Zlom, ["plywak"] = PlywakTest, ["odsluch"] = Odsluch, ["debug"] = () => Debug.Swobodny(geo), ["wydajnosc"] = Wydajnosc, ["wnetrze"] = WnetrzeTest,
             ["systemy"] = () => SystemyTest.Uruchom(geo),
+            ["awarie"] = () => AwarieFTest.Uruchom(geo),
             ["kabina_md"] = () =>   // tabela elementów do docs/KOKPIT_GRA.md
             {
                 Console.WriteLine("| Id | Element | Stany / zakres | Domyślnie |");
@@ -38,7 +39,7 @@ static class Program
         };
         foreach (var kv in t)
             if ((co == "wszystko" && kv.Key != "odsluch") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
-        bledy += SystemyTest.Bledy;
+        bledy += SystemyTest.Bledy + AwarieFTest.Bledy;
         Console.WriteLine(bledy == 0 ? "WYNIK: OK" : $"WYNIK: {bledy} niezgodności");
         return bledy == 0 ? 0 : 1;
     }

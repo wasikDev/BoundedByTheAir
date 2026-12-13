@@ -87,6 +87,7 @@ public class Samolot
     public W3 V;          // świat, m/s
     public W3 Om;         // ciało, rad/s
     public double Masa;
+    public int Inicjacje;      // licznik Inicjuj(): Systemy wie, że masa ustawiona od nowa (balast wody, paliwo)
     public W3 Inercja;    // główne momenty bezwładności (X pochylenie, Y odchylenie, Z przechylenie)
     public W3 PrzesuniecieMasy; // przesunięcie środka masy po utracie części (ciało)
     public double Czas;
@@ -156,6 +157,7 @@ public class Samolot
     {
         MasaStartLb = masaLb;
         Masa = masaLb * Jedn.Lb;
+        Inicjacje++;
         MasaPaliwaKg = Math.Max(0, (masaLb - MasaPustaLb - 4500) * Jedn.Lb);
         double k = Masa / (50000 * Jedn.Lb);
         Inercja = new W3(6.2e5 * k, 1.15e6 * k, 6.0e5 * k);

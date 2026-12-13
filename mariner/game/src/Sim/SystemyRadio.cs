@@ -149,7 +149,7 @@ public partial class Systemy
             for (int k = 0; k < 3; k++)
             {
                 string r = Radio.Odbiorniki[k];
-                if (!K.Wl(i_($"RAX_{r}_WL")) || !K.Wl(i_($"RAX_{r}_TEL"))) continue;
+                if (!K.Wl(i_($"RAX_{r}_WL")) || !K.Wl(i_($"RAX_{r}_TEL")) || OdbiornikZepsuty == k) continue;
                 double f = Radio.Czestotliwosc(k, K.Poz(i_($"RAX_{r}_ZAKRES")), K.Wart(i_($"RAX_{r}_STROJ")));
                 double g = K.Wart(i_($"RAX_{r}_GLOS"));
                 RadioSzum = Math.Max(RadioSzum, 0.25 * g);
@@ -181,8 +181,9 @@ public partial class Systemy
         bool klucz = wn && K.Wl(i_("RADIO_KLUCZ"));
         double rezPa = Radio.Selekt(K.Wart(i_("GO9_PA")) - Pa(kanal), 0.04);
         double rezAnt = (wleczona && dl < 0.05) ? 0 : Radio.Selekt(K.Wart(i_("GO9_ANT")) - Ant(kanal, wleczona, dl), 0.05);
-        double pradAn = klucz ? 0.95 - 0.55 * rezPa + 0.15 * (1 - rezAnt) * rezPa : (wn ? 0.08 : 0);
-        double pradAnt = klucz ? rezPa * rezAnt * (wleczona ? 1.0 : 0.75) : 0;
+        bool lampa = !Awarie.Contains(Awaria.LampaNadajnika);
+        double pradAn = !lampa ? (wn ? 0.02 : 0) : klucz ? 0.95 - 0.55 * rezPa + 0.15 * (1 - rezAnt) * rezPa : (wn ? 0.08 : 0);
+        double pradAnt = klucz && lampa ? rezPa * rezAnt * (wleczona ? 1.0 : 0.75) : 0;
         Go9PradAnody = Jedn.Ku(Go9PradAnody, pradAn, dt * 12);
         Go9PradAnteny = Jedn.Ku(Go9PradAnteny, pradAnt, dt * 8);
         if (klucz) { kluczCzas += dt; kluczOkno = 6; }

@@ -1,0 +1,334 @@
+// Awarie z katalogu (docs/KATALOG_AWARII.md, sekcja F), liczone u hosta razem z resztą instalacji (bez Godota).
+// Źródło procedur: AN 01-35ED-1 (rozdz. I p. 3, rozdz. IV p. 2–4): gaśnice ręczne CO₂ (bombardier, mechanik, przejście 5 lb,
+// kadłub tylny), rozcieńczanie oparów CO₂ w przedziałach zbiorników (rys. 40), ręczna korba klap na grodzi 20 (rys. 41),
+// awaryjny zrzut paliwa (rys. 42), awaryjna ręczna pompa paliwa (rys. 29), zęza z zaworem wyboru i pompą ręczną,
+// 5 przedziałów wodoszczelnych, klapy do 108 kt. Wszystkie tempa i progi (gal/min, L/s, g, czasy) to założenia gry (C).
+using System;
+
+namespace Mariner.Sim;
+
+public partial class Systemy
+{
+    // ---- pożary ----
+    public readonly double[] PozarSilnika = new double[2];   // 0..1
+    readonly double[] pozarPelnyCzas = new double[2];
+    public double PozarKadluba;                               // 0..1
+    public int PozarMiejsce = -1;                             // indeks w MiejscaPozaru
+    double pozarKadPelnyCzas;
+    public static readonly string[] MiejscaPozaru = { "stanowisko mechanika", "stanowisko radia", "przedział zbiorników", "kadłub tylny" };
+    // model (x w prawo, h nad stępką, s od nosa) — punkt, który trzeba „gasić” (element OGIEN)
+    public static readonly double[][] PozycjePozaru = { new[] { 0.55, 2.75, 6.40 }, new[] { 0.70, 2.85, 4.90 }, new[] { 0.0, 1.35, 8.80 }, new[] { 0.0, 1.45, 13.60 } };
+    public static readonly string[] NazwyGasnic = { "przedział bombardiera", "stanowisko mechanika", "przejście przy pokładzie lotniczym (5 lb)", "kadłub tylny przy wieżyczce" };
+    public static readonly double[] PojemnoscGasnic = { 12, 12, 25, 12 };   // s gaszenia (2 lb CO₂ ≈ 12 s, 5 lb ≈ 25 s)
+    public readonly double[] Gasnice = { 12, 12, 25, 12 };
+    double czasZwarcia0, czasZwarcia1;
+
+    // ---- woda w kadłubie: 5 przedziałów wodoszczelnych (AN) ----
+    public static readonly double[] PrzedzialS = { 0, 2.85, 7.10, 12.03, 16.16, 22.0 };
+    public static readonly string[] NazwyPrzedzialow = { "dziobowy", "kabina i pokład lotniczy", "środkowy (zbiorniki)", "tylny", "ogonowy" };
+    public readonly double[] Woda = new double[5];            // m³
+    public readonly double[] Przeciek = new double[5];        // L/s przy zanurzonym kadłubie
+    public int PrzeciekMiejsce = -1;                          // przedział z aktywnym przeciekiem (do uszczelniania)
+    double uszczelnianie;
+    double balastMasa; W3 balastMoment;                        // ile masy i momentu dodaliśmy do Samolotu (woda, lód, zmiana paliwa)
+    int inicjacje = -1; double paliwoBaza;
+    public static double PojemnoscPrzedzialu(int k) => (PrzedzialS[k + 1] - PrzedzialS[k]) * 1.9 * (k == 4 ? 0.8 : 1.4);
+    public static readonly double[] PozycjePrzeciekow = { 0.0, 1.0, 1.4, 0.0, 1.0, 4.5, 0.0, 1.1, 9.9, 0.0, 1.1, 14.1, 0.0, 1.2, 18.5 };   // x, h, s po kolei
+
+    // ---- pozostałe ----
+    public double KlapyNadPredkosc;
+    public int RadarUsterka;                                  // 0 sprawny, 1 nie nadaje (restart), 2 słaby magnetron (zasięg 50 %)
+    double radarWylCzas;
+    public double RadarJakosc => RadarUsterka == 2 ? 0.5 : 1;
+    public int OdbiornikZepsuty = -1;                         // RAX 0..2
+    public int LampyZapasowe = 3;
+    double lampaGrzanie, wymianaLampy;
+    public double OlejApZapas = 1;
+    public double LodPlatowca, LodSmigiel, ChmuraCzas, ChmuraLos = 60;
+    public int WodaStrona;                                    // silnik z wodą w paliwie
+    double wodaSpust, wodaDip, wodaDoDip = 5;
+    public double ZrzuconoGal;
+
+    /// <summary>Awarie, które nie losują się same (tylko z warunków).</summary>
+    static bool TylkoZWarunkow(Awaria a) => a is Awaria.KlapyUszkodzone or Awaria.PrzeciekKadluba;
+
+    void WywolajF(Awaria a, Samolot s)
+    {
+        switch (a)
+        {
+            case Awaria.PozarSilnikaL: PozarSilnika[0] = Math.Max(PozarSilnika[0], 0.15); Meldunki.Add("POŻAR LEWEGO SILNIKA! Paliwo odciąć, chorągiewka, zapłon OFF!"); break;
+            case Awaria.PozarSilnikaP: PozarSilnika[1] = Math.Max(PozarSilnika[1], 0.15); Meldunki.Add("POŻAR PRAWEGO SILNIKA! Paliwo odciąć, chorągiewka, zapłon OFF!"); break;
+            case Awaria.PozarKadluba: if (PozarMiejsce < 0) ZapalKadlub(los.Next(MiejscaPozaru.Length)); break;
+            case Awaria.KlapyUszkodzone: K.Ustaw(i_("BEZP25_1"), 0); Meldunki.Add($"Klapy uszkodzone przy {s.IasKt:F0} kt — zaklinowane na {s.KlapyKat * 100:F0}%!"); break;
+            case Awaria.PrzeciekKadluba: if (PrzeciekMiejsce < 0) Przebij(1, 6); break;
+            case Awaria.LampaNadajnika: Meldunki.Add("Radio: nadajnik GO-9 nie daje prądu anteny — spaliła się lampa. Wymienić z zapasu (nadajnik OFF)."); break;
+            case Awaria.OdbiornikRadia: OdbiornikZepsuty = los.Next(3); Meldunki.Add($"Radio: odbiornik {Radio.Odbiorniki[OdbiornikZepsuty]} zamilkł — lampa. Drugi odbiornik albo wymiana z zapasu."); break;
+            case Awaria.Radar: RadarUsterka = 1; Meldunki.Add("Radar: obraz zgasł, nadajnik nie pracuje. Wyłączyć zasilanie, odczekać minutę, włączyć ponownie."); break;
+            case Awaria.OlejAutopilota: OlejApZapas = Math.Min(OlejApZapas, 0.999); break;
+            case Awaria.SzybaPeknieta: Meldunki.Add("Pękła szyba w kabinie pilotów — gwiżdże, ciągnie zimnem."); break;
+            case Awaria.WodaWPaliwie: WodaStrona = los.Next(2); wodaSpust = 0; break;
+        }
+    }
+
+    void NaprawF(Samolot s)
+    {
+        Array.Clear(PozarSilnika); Array.Clear(pozarPelnyCzas); PozarKadluba = 0; PozarMiejsce = -1; pozarKadPelnyCzas = 0;
+        for (int i = 0; i < 4; i++) Gasnice[i] = PojemnoscGasnic[i];
+        Array.Clear(Woda); Array.Clear(Przeciek); PrzeciekMiejsce = -1; uszczelnianie = 0;
+        inicjacje = -1;
+        KlapyNadPredkosc = 0; RadarUsterka = 0; OdbiornikZepsuty = -1; LampyZapasowe = 3; lampaGrzanie = 0;
+        OlejApZapas = 1; LodPlatowca = LodSmigiel = ChmuraCzas = 0; ZrzuconoGal = 0; czasZwarcia0 = czasZwarcia1 = 0;
+    }
+
+    void ZapalKadlub(int miejsce)
+    {
+        if (PozarMiejsce >= 0) { PozarKadluba = Math.Max(PozarKadluba, 0.3); return; }
+        PozarMiejsce = miejsce; PozarKadluba = 0.15; pozarKadPelnyCzas = 0;
+        Awarie.Add(Awaria.PozarKadluba);
+        Meldunki.Add($"POŻAR W KADŁUBIE — {MiejscaPozaru[miejsce]}! Gaśnica!");
+    }
+
+    void Przebij(int przedzial, double lps)
+    {
+        Przeciek[przedzial] = Math.Max(Przeciek[przedzial], lps);
+        if (PrzeciekMiejsce < 0) { PrzeciekMiejsce = przedzial; uszczelnianie = 0; }
+        Awarie.Add(Awaria.PrzeciekKadluba);
+        Meldunki.Add($"Woda w kadłubie! Przeciek w przedziale {NazwyPrzedzialow[przedzial]} (ok. {lps:F0} L/s). Uszczelnić, pompa zęzowa!");
+    }
+
+    /// <summary>Dodatkowa masa (woda, lód) z jej momentem względem środka masy modelu — bez kumulowania błędów.</summary>
+    void UstawBalast(Samolot s, double masa, W3 moment)
+    {
+        if (s.Inicjacje != inicjacje) { inicjacje = s.Inicjacje; balastMasa = 0; balastMoment = W3.Zero; paliwoBaza = s.MasaPaliwaKg; }
+        double baza = s.Masa - balastMasa;
+        var przesBaza = (s.PrzesuniecieMasy * s.Masa - balastMoment) / Math.Max(1, baza);
+        s.Masa = baza + masa;
+        s.PrzesuniecieMasy = (przesBaza * baza + moment) / s.Masa;
+        balastMasa = masa; balastMoment = moment;
+    }
+
+    /// <summary>Krok awarii z katalogu: wywoływany w Systemy.Krok po paliwie, przed autopilotem.</summary>
+    void AwarieF(double dt, Samolot s, bool prad, double tPowC)
+    {
+        bool wLocie = !s.NaWodzie;
+        // ---------------- pożar silnika ----------------
+        for (int i = 0; i < 2; i++)
+        {
+            string S = i == 0 ? "L" : "P", st = i == 0 ? "lewego" : "prawego";
+            if (PozarSilnika[i] <= 0)
+            {   // samozapłon: przegrzanie głowic albo zatarcie (Zuzycie dochodzi do 1)
+                if (Dziala[i] && TempGlowic[i] > 290 && los.NextDouble() < dt * 0.004) Wywolaj(i == 0 ? Awaria.PozarSilnikaL : Awaria.PozarSilnikaP, s);
+                continue;
+            }
+            // pożar karmi paliwo pod ciśnieniem (zawór silnika otwarty albo silnik pracuje); pęd powietrza pomaga zdmuchnąć
+            int zr = ZrodloSilnika(i);
+            bool karmiony = Dziala[i] || zr >= 0 && ZbiornikGal[zr] > 0.5;
+            if (karmiony) PozarSilnika[i] = Math.Min(1, PozarSilnika[i] + dt / 150);
+            else PozarSilnika[i] = Math.Max(0, PozarSilnika[i] - dt / 45 * (1 + Math.Max(0, s.IasKt - 120) / 60) * (Oslony[i] < 0.2 ? 1.3 : 1));
+            TempGlowic[i] = Math.Max(TempGlowic[i], 150 + 250 * PozarSilnika[i]);
+            if (PozarSilnika[i] > 0.5 && Dziala[i]) Zuzycie[i] += dt / 150;
+            if (PozarSilnika[i] >= 1) pozarPelnyCzas[i] += dt; else pozarPelnyCzas[i] = Math.Max(0, pozarPelnyCzas[i] - dt);
+            if (pozarPelnyCzas[i] > 60 && !s.Urwane[i]) { s.Urwij(i); Meldunki.Add($"Pożar przepalił dźwigar — skrzydło {(i == 0 ? "lewe" : "prawe")} odpadło!"); }
+            if (PozarSilnika[i] <= 0) { Awarie.Remove(i == 0 ? Awaria.PozarSilnikaL : Awaria.PozarSilnikaP); Meldunki.Add($"Pożar {st} silnika ugaszony."); }
+            else Melduj($"pozar{i}", $"Pali się {(i == 0 ? "lewy" : "prawy")} silnik ({PozarSilnika[i] * 100:F0}%)!{(karmiony ? " Paliwo wciąż idzie — zawór OFF!" : "")}", 20);
+        }
+
+        // ---------------- pożar w kadłubie ----------------
+        // zwarcie prądnicy (AN: przy zwarciu wyłączyć wzbudzenie, inaczej pożar): awaria prądnicy przy polu ON przez 90 s
+        czasZwarcia0 = Awarie.Contains(Awaria.PradnicaL) && W("FE_POLE_L") && s.Silniki[0].ObrotySilnika > 1300 ? czasZwarcia0 + dt : 0;
+        czasZwarcia1 = Awarie.Contains(Awaria.PradnicaP) && W("FE_POLE_P") && s.Silniki[1].ObrotySilnika > 1300 ? czasZwarcia1 + dt : 0;
+        if (czasZwarcia0 > 60 || czasZwarcia1 > 60) Melduj("zwarcie", "Mechanik: czuć spaleniznę od tablicy — zwarcie w prądnicy? Wzbudzenie OFF!", 30);
+        if ((czasZwarcia0 > 90 || czasZwarcia1 > 90) && PozarMiejsce < 0) ZapalKadlub(0);
+        // opary paliwa: wyciek ze zbiornika kadłubowego bez CO₂ (rączka rys. 40) — iskra w przedziale zbiorników
+        bool co2 = W("FE_CO2");
+        if (Awarie.Contains(Awaria.WyciekPaliwa) && !co2 && PozarMiejsce < 0 && los.NextDouble() < dt / 900) ZapalKadlub(2);
+        // zrzut paliwa przy nadawaniu (AN: przed zrzutem wyłączyć radio i zasilanie wieżyczki ogonowej)
+        bool zrzut = prad && (W("FE_ZRZUT_SR") && ZbiornikGal[3] > 0.5 || W("FE_ZRZUT_TYL") && ZbiornikGal[4] > 0.5);
+        if (zrzut && (RadioKlucz || Go9Wysokie > 0.5) && PozarMiejsce < 0 && los.NextDouble() < dt / 40) ZapalKadlub(3);
+        if (PozarMiejsce >= 0)
+        {
+            bool gasi = K.Wl(i_("OGIEN"));
+            int g = -1;
+            for (int k = 0; k < 4; k++) if (K.Wl(i_($"GASNICA_{k + 1}")) && Gasnice[k] > 0) { g = k; break; }
+            if (gasi && g >= 0)
+            {
+                Gasnice[g] = Math.Max(0, Gasnice[g] - dt);
+                PozarKadluba = Math.Max(0, PozarKadluba - dt / 7);
+                if (Gasnice[g] <= 0) Meldunki.Add($"Gaśnica ({NazwyGasnic[g]}) pusta!");
+            }
+            else if (gasi) Melduj("gasnica_brak", "Bez gaśnicy w ręku nie ugasisz — gaśnice: bombardier, mechanik, przejście, kadłub tylny.", 8);
+            else PozarKadluba = Math.Min(1, PozarKadluba + dt / (PozarMiejsce == 2 && co2 ? 360 : 180));
+            if (PozarKadluba >= 0.6) pozarKadPelnyCzas += dt; else pozarKadPelnyCzas = Math.Max(0, pozarKadPelnyCzas - dt * 0.5);
+            if (pozarKadPelnyCzas > 30)
+            {   // ogień niszczy sprzęt w swoim przedziale
+                if (PozarMiejsce == 0 && !Awarie.Contains(Awaria.Przetwornica)) { Wywolaj(Awaria.Przetwornica, s); Meldunki.Add("Ogień przepalił przewody przetwornicy!"); }
+                if (PozarMiejsce == 1 && !Awarie.Contains(Awaria.LampaNadajnika)) { Wywolaj(Awaria.LampaNadajnika, s); Wywolaj(Awaria.OdbiornikRadia, s); }
+            }
+            if (PozarMiejsce == 2 && pozarKadPelnyCzas > (co2 ? 240 : 90) && !s.Urwane[0])
+            {
+                Meldunki.Add("Opary w przedziale zbiorników wybuchły!");
+                s.Urwij(los.Next(2));
+                pozarKadPelnyCzas = -1e9;
+            }
+            if (PozarKadluba <= 0)
+            {
+                Meldunki.Add($"Pożar ugaszony ({MiejscaPozaru[PozarMiejsce]}).");
+                PozarMiejsce = -1; pozarKadPelnyCzas = 0; Awarie.Remove(Awaria.PozarKadluba);
+            }
+            else Melduj("pozarkad", $"Ogień: {MiejscaPozaru[PozarMiejsce]} ({PozarKadluba * 100:F0}%).", 25);
+        }
+
+        // ---------------- zrzut paliwa (rys. 42) ----------------
+        if (prad)
+        {
+            double r = 50.0 / 60 * dt;   // gal/s na zbiornik (C)
+            if (W("FE_ZRZUT_SR")) { double z = Math.Min(r, ZbiornikGal[3]); ZbiornikGal[3] -= z; ZrzuconoGal += z; }
+            if (W("FE_ZRZUT_TYL")) { double z = Math.Min(r, ZbiornikGal[4]); ZbiornikGal[4] -= z; ZrzuconoGal += z; }
+            if (zrzut) Melduj("zrzut", $"Mechanik: zrzut paliwa trwa — zrzucono {ZrzuconoGal:F0} gal ({ZrzuconoGal * KgNaGal:F0} kg).", 30);
+        }
+
+        // ---------------- awaryjna ręczna pompa paliwa (rys. 29): CROSSOVER, z kadłuba do skrzydeł ----------------
+        if (K.Wl(i_("POMPA_PAL_RECZNA")) && Pz("FE_PAL_KRZYZ") == 1)
+        {
+            int zk = Pz("FE_PAL_KADL") > 0 ? 1 + Pz("FE_PAL_KADL") : -1;
+            int cel = ZbiornikGal[0] <= ZbiornikGal[1] ? 0 : 1;
+            if (zk >= 0)
+            {
+                double g = Math.Min(8.0 / 60 * dt, Math.Min(ZbiornikGal[zk], PojemnoscGal[cel] - ZbiornikGal[cel]));
+                ZbiornikGal[zk] -= g; ZbiornikGal[cel] += g;
+            }
+        }
+
+        // ---------------- klapy: przekroczenie 108 kt (AN) i ręczna korba (rys. 41) ----------------
+        if (s.KlapyKat > 0.05 && s.IasKt > Samolot.VklapKt + 17) KlapyNadPredkosc += dt * (1 + (s.IasKt - Samolot.VklapKt - 17) / 10);
+        else KlapyNadPredkosc = Math.Max(0, KlapyNadPredkosc - dt * 0.2);
+        if (s.KlapyKat > 0.05 && s.IasKt > Samolot.VklapKt + 5) Melduj("klapy_v", $"Klapy wysunięte przy {s.IasKt:F0} kt — drgają! Limit 108 kt.", 10);
+        if (KlapyNadPredkosc > 4 && !Awarie.Contains(Awaria.KlapyUszkodzone)) Wywolaj(Awaria.KlapyUszkodzone, s);
+        var ster = s.Ster;
+        if (Awarie.Contains(Awaria.KlapyUszkodzone)) ster.Klapy = s.KlapyKat;
+        else if (Pz("KLAPY_KORBA") > 0)
+        {
+            bool silnik = prad && W("BEZP25_1") && Pz("KLAPY") != 1;
+            if (K.Wl(i_("KLAPY_KORBA_KREC")))
+            {
+                if (silnik) Melduj("korba", "Korba nie chodzi — przełącznik klap na pulpicie musi być OFF!", 10);
+                else ster.Klapy = Jedn.Ku(s.KlapyKat, Pz("KLAPY_KORBA") == 1 ? 1 : 0, dt / 75);   // ok. 75 s kręcenia na pełny skok
+            }
+            else if (!silnik) ster.Klapy = s.KlapyKat;
+        }
+        if (Awarie.Contains(Awaria.KlapyUszkodzone)) s.PoleOporuDodatkowe += 0.5 * s.KlapyKat + 0.1;
+
+        // ---------------- woda w kadłubie ----------------
+        double g0 = s.SilaHydro / (s.Masa * Jedn.G);
+        if (s.NaWodzie && g0 > 2.2 && s.IasKt > 30 && PrzeciekMiejsce < 0)
+        {   // twarde wodowanie: pęka dno w przedziale, który pierwszy bierze uderzenie (dziób albo pod kabiną)
+            Przebij(s.KatTrymu < 0 ? 1 : 2, Math.Min(40, 10 * (g0 - 1.6)));
+        }
+        double zanurz = Math.Clamp(s.ZanurzenieKadluba / 0.9, 0, 1.6);
+        bool pompaZezy = K.Wl(i_("ZEZA_POMPA"));
+        int zeza = Pz("ZEZA_WYBOR") - 1;
+        double masaW = 0; var mom = W3.Zero; var cm = s.SrodekMasyModelu;
+        for (int k = 0; k < 5; k++)
+        {
+            double q = Przeciek[k] / 1000 * (k == PrzeciekMiejsce ? 1 - 0.85 * Math.Clamp(uszczelnianie, 0, 1) : 1);
+            if (s.NaWodzie) Woda[k] += q * zanurz * dt;
+            else Woda[k] -= Math.Min(Woda[k], q * 1.5 * dt);   // w locie woda wycieka tą samą dziurą
+            if (pompaZezy && zeza == k) Woda[k] = Math.Max(0, Woda[k] - 1.3 / 1000 * dt);
+            // przelewanie przez drzwi grodzi, gdy przedział pełny
+            double poj = PojemnoscPrzedzialu(k);
+            if (Woda[k] > poj) { double nad = Woda[k] - poj; Woda[k] = poj; if (k < 4) Woda[k + 1] += nad * 0.5; if (k > 0) Woda[k - 1] += nad * 0.5; }
+            double m = Woda[k] * 1000;
+            masaW += m;
+            double sMid = 0.5 * (PrzedzialS[k] + PrzedzialS[k + 1]);
+            mom = mom + new W3(0, 0.5 - cm.Y, sMid - cm.Z) * m;
+        }
+        if (K.Wl(i_("PRZECIEK")) && PrzeciekMiejsce >= 0 && uszczelnianie < 1)
+        {
+            uszczelnianie = Math.Min(1, uszczelnianie + dt / 25);
+            if (uszczelnianie >= 1) Meldunki.Add($"Przeciek ({NazwyPrzedzialow[PrzeciekMiejsce]}) uszczelniony — cieknie dużo mniej.");
+        }
+        if (masaW > 300) Melduj("woda", $"Woda w kadłubie: {masaW / 1000:F1} t" + (zeza >= 0 && pompaZezy ? $", pompujemy z przedziału {NazwyPrzedzialow[zeza]}." : "."), 60);
+
+        // ---------------- oblodzenie płatowca i śmigieł (powyżej izotermy 0 °C, w chmurach) ----------------
+        if (tPowC < 1 && wLocie)
+        {
+            ChmuraLos -= dt;
+            if (ChmuraLos <= 0) { ChmuraLos = 60; if (ChmuraCzas <= 0 && los.NextDouble() < 0.2) { ChmuraCzas = 120 + los.NextDouble() * 240; Melduj("chmura", "Wlecieliśmy w chmurę — szron na szybach.", 60); } }
+        }
+        if (ChmuraCzas > 0) ChmuraCzas -= dt;
+        bool lodzi = ChmuraCzas > 0 && tPowC < 1;
+        if (lodzi) { LodPlatowca = Math.Min(1, LodPlatowca + dt / 300); LodSmigiel = Math.Min(1, LodSmigiel + dt / 200); }
+        if (W("FE_ODLODZ_SKRZ") && prad) LodPlatowca = Math.Max(0, LodPlatowca - dt / 60);
+        else if (tPowC > 3) LodPlatowca = Math.Max(0, LodPlatowca - dt / 240);
+        double alk = W("FE_ODLODZ_SMIG") && prad ? K.Wart(i_("FE_ODLODZ_REO")) : 0;
+        if (alk > 0) LodSmigiel = Math.Max(0, LodSmigiel - dt / 40 * alk);
+        else if (tPowC > 3) LodSmigiel = Math.Max(0, LodSmigiel - dt / 120);
+        if (LodPlatowca > 0.2) Melduj("lod", $"Lód na krawędziach skrzydeł i usterzenia ({LodPlatowca * 100:F0}%) — odladzacze!", 60);
+        if (LodSmigiel > 0.25) Melduj("lods", "Śmigła obladzają się — trzęsie. Odladzanie śmigieł (alkohol)!", 60);
+        s.PoleOporuDodatkowe += 1.5 * LodPlatowca;
+        masaW += 600 * LodPlatowca;
+        // spalone, zrzucone i przepompowane paliwo zmienia masę samolotu (zbiorniki przy środku masy — uproszczenie)
+        s.MasaPaliwaKg = SumaPaliwaKg;
+        if (s.Inicjacje != inicjacje) UstawBalast(s, 0, W3.Zero);
+        masaW += s.MasaPaliwaKg - paliwoBaza;
+        UstawBalast(s, masaW, mom);
+
+        // ---------------- woda w paliwie: silnik przerywa, aż mechanik spuści osadnik ----------------
+        if (Awarie.Contains(Awaria.WodaWPaliwie))
+        {
+            if (W("FE_PAL_SPUST")) wodaSpust += dt;
+            if (MechanikAI) U("FE_PAL_SPUST", 1);
+            if (wodaSpust > 25)
+            {
+                Awarie.Remove(Awaria.WodaWPaliwie); wodaDip = 0;
+                if (MechanikAI) U("FE_PAL_SPUST", 0);
+                Meldunki.Add("Mechanik: z osadnika poszła woda, teraz czyste paliwo — spust zamknąć.");
+            }
+            else
+            {
+                wodaDoDip -= dt;
+                if (wodaDoDip <= 0) { wodaDip = 0.4 + los.NextDouble() * 0.6; wodaDoDip = 3 + los.NextDouble() * 7; }
+                if (Dziala[WodaStrona]) Melduj("woda_pal", $"Mechanik: {(WodaStrona == 0 ? "lewy" : "prawy")} krztusi się i przerywa — woda w paliwie? Spust osadnika!", 60);
+            }
+        }
+        if (wodaDip > 0) { wodaDip -= dt; s.Silniki[WodaStrona].Sprawnosc *= 0.3; }
+        for (int i = 0; i < 2; i++) s.Silniki[i].Sprawnosc *= 1 - 0.18 * LodSmigiel;
+
+        // ---------------- radio: lampa nadajnika przegrzana źle dostrojonym obwodem, wymiana z zapasu ----------------
+        if (RadioKlucz && Go9PradAnody > 0.8) lampaGrzanie += dt; else lampaGrzanie = Math.Max(0, lampaGrzanie - dt / 10);
+        if (lampaGrzanie > 25 && !Awarie.Contains(Awaria.LampaNadajnika)) { Wywolaj(Awaria.LampaNadajnika, s); lampaGrzanie = 0; }
+        bool nadZepsuty = Awarie.Contains(Awaria.LampaNadajnika), odbZepsuty = OdbiornikZepsuty >= 0;
+        if (K.Wl(i_("RADIO_LAMPY")) && (nadZepsuty || odbZepsuty))
+        {
+            bool nadWyl = !W("GO9_ZAS"), odbWyl = odbZepsuty && !W($"RAX_{Radio.Odbiorniki[OdbiornikZepsuty]}_WL");
+            if (LampyZapasowe <= 0) Melduj("lampy0", "Radio: lamp zapasowych już nie ma.", 15);
+            else if (nadZepsuty && nadWyl || !nadZepsuty && odbWyl)
+            {
+                wymianaLampy += dt;
+                if (wymianaLampy > 12)
+                {
+                    wymianaLampy = 0; LampyZapasowe--;
+                    if (nadZepsuty && nadWyl) { Awarie.Remove(Awaria.LampaNadajnika); Meldunki.Add($"Radio: lampa nadajnika wymieniona (zapas: {LampyZapasowe})."); }
+                    else { Awarie.Remove(Awaria.OdbiornikRadia); OdbiornikZepsuty = -1; Meldunki.Add($"Radio: lampa odbiornika wymieniona (zapas: {LampyZapasowe})."); }
+                }
+            }
+            else Melduj("lampy_zas", "Radio: przed wymianą lampy wyłączyć zasilanie tego urządzenia.", 10);
+        }
+        else wymianaLampy = 0;
+
+        // ---------------- radar: restart po zaniku (zimny co najmniej minutę) ----------------
+        if (RadarUsterka == 1)
+        {
+            radarWylCzas = W("RADAR_ZAS") ? 0 : radarWylCzas + dt;
+            if (radarWylCzas > 60) { RadarUsterka = los.NextDouble() < 0.6 ? 0 : 2; radarWylCzas = 0; if (RadarUsterka == 2) Meldunki.Add("Radar: po restarcie nadaje, ale słabo — zasięg mniej więcej o połowę mniejszy."); }
+        }
+        if (RadarUsterka == 0 && Awarie.Contains(Awaria.Radar)) Awarie.Remove(Awaria.Radar);
+
+        // ---------------- olej autopilota ----------------
+        if (Awarie.Contains(Awaria.OlejAutopilota)) OlejApZapas = Math.Max(0, OlejApZapas - dt / 180);
+        if (OlejApZapas < 0.75 && ApWlaczony) Melduj("olejap", $"Autopilot szarpie — ciśnienie oleju autopilota {OlejAp:F0} psi i spada.", 40);
+
+        // ---------------- pęknięta szyba ----------------
+        if (Awarie.Contains(Awaria.SzybaPeknieta)) s.PoleOporuDodatkowe += 0.08;
+    }
+}

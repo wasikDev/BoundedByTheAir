@@ -23,7 +23,7 @@ public partial class Systemy
         if (!RadarNadaje || RadarBeacon) return false;
         double odl = Misja.OdlCelu(s.Poz);
         double zakres = Kabina.ZakresyRadaru[K.Poz(i_("RADAR_ZAKRES"))] * 1852;
-        return odl < ZasiegEchaCelu(s) && odl < zakres && Math.Abs(K.Wart(i_("RADAR_STROJ")) - 0.30) < 0.15;
+        return odl < ZasiegEchaCelu(s) * RadarJakosc && odl < zakres && Math.Abs(K.Wart(i_("RADAR_STROJ")) - 0.30) < 0.15;
     }
 
     void MisjaKrok(double dt, Samolot s)
@@ -46,7 +46,7 @@ public partial class Systemy
     {
         bool zas = RadarZasilony();
         RadarGrzanie = Jedn.Ku(RadarGrzanie, zas ? 1 : 0, dt / (zas ? 60 : 15));
-        RadarNadaje = zas && RadarGrzanie > 0.99 && K.Wl(i_("RADAR_NAD"));
+        RadarNadaje = zas && RadarGrzanie > 0.99 && K.Wl(i_("RADAR_NAD")) && RadarUsterka != 1;
         var b = Radio.Stacje[0];
         BazaOdlM = Math.Sqrt((s.Poz.X - b.X) * (s.Poz.X - b.X) + (s.Poz.Z - b.Z) * (s.Poz.Z - b.Z));
         BazaNamiarDeg = NamiarWzgledny(s, b);

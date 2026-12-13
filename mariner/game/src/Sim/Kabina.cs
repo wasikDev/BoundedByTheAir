@@ -169,6 +169,7 @@ public static partial class Kabina
         DodajRadio();
         DodajNawigatora();
         DodajRadar();
+        DodajAwarie();
     }
 
     /// <summary>Tekst stanu do podpowiedzi.</summary>
