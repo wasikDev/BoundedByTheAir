@@ -179,6 +179,12 @@ public partial class Gra : Node3D
         mapa = new MapaNawigatora { Name = "Mapa", N = nawig };
         hud.AddChild(mapa);
         hud.Start += Rozpocznij;
+        // ustawienia gracza (user://ustawienia.cfg): grafika, mysz, dźwięk — po zbudowaniu świata, kamery i szyn dźwięku
+        Ustawienia.Wczytaj();
+        Ustawienia.Zastosuj(this);
+        float fovPoprz = zoomFov;
+        Ustawienia.Zmienione += () => { if (Mathf.IsEqualApprox(zoomFov, fovPoprz)) zoomFov = Ustawienia.D.PoleWidzenia; fovPoprz = Ustawienia.D.PoleWidzenia; };
+        zoomFov = fovAkt = fovPoprz = Ustawienia.D.PoleWidzenia;
 
         sim.UstawNaWodzie(new W3(0, 0, 0), 70 * Jedn.Deg);   // dziobem pod wiatr pasatowy
         prevPoz = sim.Poz; prevQ = sim.Q;
@@ -239,6 +245,8 @@ public partial class Gra : Node3D
             else if (a == "--host") Rozpocznij(1, "");
             else if (a.StartsWith("--polacz=")) Rozpocznij(2, a[9..]);
         }
+        foreach (var a in OS.GetCmdlineUserArgs())   // zrzuty: --ustawienia=0|1|2 otwiera okno ustawień na zakładce
+            if (a.StartsWith("--ustawienia")) hud.OtworzUstawienia(a.Length > 13 ? int.Parse(a[13..]) : 0);
     }
 
     void Rozpocznij(int tryb, string adres)
@@ -515,6 +523,7 @@ public partial class Gra : Node3D
     {
         if (hud.Pisze && Input.IsActionJustPressed("menu")) { hud.ZamknijZgloszenie(); Input.MouseMode = Input.MouseModeEnum.Captured; kursor = false; }
         else if (Input.IsActionJustPressed("zgloszenie") && gra && !hud.MenuWidoczne) hud.OtworzZgloszenie();
+        else if (Input.IsActionJustPressed("menu") && hud.ZamknijUstawienia()) { }   // Esc w ustawieniach: zapis i powrót do menu
         else if (Input.IsActionJustPressed("menu"))
         {
             bool m = !hud.MenuWidoczne;
@@ -842,10 +851,10 @@ public partial class Gra : Node3D
             {
                 int kr = kb.ButtonIndex == MouseButton.WheelUp ? 1 : -1;
                 if (przeciagany >= 0) { KlikKabiny(przeciagany, kr, false); przeciaganyV = sys.K.W[przeciagany]; }
-                else zoomFov = Mathf.Clamp(zoomFov * (kr > 0 ? 0.85f : 1 / 0.85f), 15f, 70f);
+                else zoomFov = Mathf.Clamp(zoomFov * (kr > 0 ? 0.85f : 1 / 0.85f), 15f, Math.Max(70f, Ustawienia.D.PoleWidzenia));
                 return;
             }
-            if (kb.Pressed && kb.ButtonIndex == MouseButton.Middle) { zoomFov = 58f; return; }
+            if (kb.Pressed && kb.ButtonIndex == MouseButton.Middle) { zoomFov = Ustawienia.D.PoleWidzenia; return; }
         }
         if (e is InputEventMouseMotion md && przeciagany >= 0)
         {   // przeciąganie dźwigni / pokrętła: ruch myszy w górę = więcej (przepustnice do przodu)
@@ -861,21 +870,23 @@ public partial class Gra : Node3D
         }
         if (e is InputEventMouseMotion mm && Input.MouseMode == Input.MouseModeEnum.Captured)
         {
+            // czułość i odwrócenie osi z menu Ustawienia
+            var mysz = mm.Relative * (float)Ustawienia.D.CzuloscMyszy * new Vector2(1, Ustawienia.D.OdwrocY ? -1 : 1);
             if (widok3)
             {
-                poscigYaw = Mathf.Wrap(poscigYaw - mm.Relative.X * 0.004f, -Mathf.Pi, Mathf.Pi);
-                poscigPitch = Mathf.Clamp(poscigPitch - mm.Relative.Y * 0.004f, -1.3f, 1.3f);
+                poscigYaw = Mathf.Wrap(poscigYaw - mysz.X * 0.004f, -Mathf.Pi, Mathf.Pi);
+                poscigPitch = Mathf.Clamp(poscigPitch - mysz.Y * 0.004f, -1.3f, 1.3f);
             }
             else if (kameraZewn)
             {
-                orbitaYaw -= mm.Relative.X * 0.004f;
-                orbitaPitch = Mathf.Clamp(orbitaPitch + mm.Relative.Y * 0.004f, -1.4f, 1.4f);
+                orbitaYaw -= mysz.X * 0.004f;
+                orbitaPitch = Mathf.Clamp(orbitaPitch + mysz.Y * 0.004f, -1.4f, 1.4f);
             }
             else
             {
                 float czul = 0.003f * fovAkt / 58f;   // przy przybliżeniu wolniej
-                ja.Yaw -= mm.Relative.X * czul;
-                ja.Pitch = Mathf.Clamp(ja.Pitch - mm.Relative.Y * czul, -1.4f, 1.4f);
+                ja.Yaw -= mysz.X * czul;
+                ja.Pitch = Mathf.Clamp(ja.Pitch - mysz.Y * czul, -1.4f, 1.4f);
                 if (MojFotel() is int f && f >= 0 && KluczeFoteli[f] != "turret_dorsal")   // grzbietowa: pełne 360°
                     ja.Yaw = KierFoteli[f] + Mathf.Clamp(Mathf.Wrap(ja.Yaw - KierFoteli[f], -Mathf.Pi, Mathf.Pi), -2.6f, 2.6f);
             }

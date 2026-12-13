@@ -10,7 +10,7 @@ namespace Mariner.Gra;
 
 public partial class Dzwiek : Node3D
 {
-    const string Szyna = "Samolot";
+    const string Szyna = Ustawienia.SzynaSamolot;
     readonly AudioStreamPlayer3D[] silnik = new AudioStreamPlayer3D[2], smiglo = new AudioStreamPlayer3D[2];
     AudioStreamPlayer wiatr = null!, woda = null!;
     AudioStreamWav trzask = null!, plusk = null!;
@@ -20,18 +20,15 @@ public partial class Dzwiek : Node3D
 
     public void Zbuduj(Geometria geo)
     {
-        int bus = AudioServer.GetBusIndex(Szyna);
-        if (bus < 0)
+        int bus = Ustawienia.Szyna(Szyna);   // głośność szyn ustawia menu Ustawienia (Samolot, Efekty, Radio)
+        if (AudioServer.GetBusEffectCount(bus) > 0 && AudioServer.GetBusEffect(bus, 0) is AudioEffectLowPassFilter f) filtr = f;
+        else
         {
-            AudioServer.AddBus();
-            bus = AudioServer.BusCount - 1;
-            AudioServer.SetBusName(bus, Szyna);
-            AudioServer.SetBusSend(bus, "Master");
             filtr = new AudioEffectLowPassFilter { CutoffHz = 20000 };
-            AudioServer.AddBusEffect(bus, filtr);
+            AudioServer.AddBusEffect(bus, filtr, 0);
         }
-        else filtr = (AudioEffectLowPassFilter)AudioServer.GetBusEffect(bus, 0);
 
+        Ustawienia.Szyna(Ustawienia.SzynaEfekty); Ustawienia.Szyna(Ustawienia.SzynaRadio);
         var sSil = Strumien(Synteza.Silnik(), true);
         var sSil2 = Strumien(Synteza.Silnik(7), true);   // drugi silnik trochę inny, żeby nie dudniły identycznie
         var sSm = Strumien(Synteza.Smiglo(), true);
@@ -107,7 +104,7 @@ public partial class Dzwiek : Node3D
     /// <summary>Trzask pęknięcia konstrukcji (słychać w całym samolocie).</summary>
     public void Trzask(float sila)
     {
-        var p = new AudioStreamPlayer { Stream = trzask, Bus = "Master", VolumeDb = Db(sila) };
+        var p = new AudioStreamPlayer { Stream = trzask, Bus = Ustawienia.SzynaEfekty, VolumeDb = Db(sila) };
         AddChild(p);
         p.Play();
         p.Finished += p.QueueFree;
@@ -116,7 +113,7 @@ public partial class Dzwiek : Node3D
     /// <summary>Plusk w danym miejscu świata (kawałek wpadający do wody, przyziemienie).</summary>
     public void Plusk(Vector3 gdzie, float sila)
     {
-        var p = new AudioStreamPlayer3D { Stream = plusk, Bus = "Master", UnitSize = 30, VolumeDb = Db(sila), MaxDistance = 4000 };
+        var p = new AudioStreamPlayer3D { Stream = plusk, Bus = Ustawienia.SzynaEfekty, UnitSize = 30, VolumeDb = Db(sila), MaxDistance = 4000 };
         GetTree().CurrentScene.AddChild(p);
         p.GlobalPosition = gdzie;
         p.Play();
