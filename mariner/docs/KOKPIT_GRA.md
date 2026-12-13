@@ -197,3 +197,11 @@ Tabela generowana: `cd game/testy && dotnet run -c Release -- kabina_md`.
 | `IFF_3` | IFF — przełącznik 3 (DESTRUCT) (pod osłoną `IFF_OSL_3`) — *nieaktywny* | OFF / ON | OFF |
 | `IFF_TRYB` | IFF — tryb — *nieaktywny* | 1 / 2 / 3 / 4 | 1 |
 WYNIK: OK
+
+## Dźwięki elementów (2026-12-13)
+
+Każda zmiana elementu kabiny gra krótki dźwięk z miejsca elementu (`src/Gra/KokpitDzwieki.cs`, próbki z
+`Synteza.Klikniecie`): dźwigienka, zapadka pokrętła/przełącznika obrotowego, przycisk, osłona, dźwignia kwadrantu
+(co 1/8 zakresu), tik pokrętła ciągłego (co 1/24) i koła trymera (co 1/60). Szyna „Efekty”. Wyzwalaczem jest zmiana
+stanu kabiny, więc słychać też ruchy innych graczy w pobliżu, bez dodatkowego ruchu w sieci. Więcej niż 6 zmian
+w jednej klatce (reset, dołączenie do gry) = cisza. Odsłuch: `testy: dotnet run -c Release -- kliki _ kliki.wav`.

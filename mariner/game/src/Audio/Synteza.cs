@@ -200,6 +200,80 @@ public static class Synteza
         return s;
     }
 
+    /// <summary>Rodzaje krótkich dźwięków elementów kabiny (klik, zapadka, przycisk…).</summary>
+    public enum Klik { Przelacznik, Zapadka, Przycisk, Oslona, Dzwignia, Tik }
+    public const int IleKlikow = 6;
+
+    /// <summary>Jedno uderzenie mechanizmu: krótki impuls szumu przez rezonatory (metal, bakelit), dodany do s od chwili t0.</summary>
+    static void Uderzenie(float[] s, Random los, double t0, double amp, double tauImp, double tauCial, params (double F, double Q, double A)[] rez)
+    {
+        var r = Array.ConvertAll(rez, x => new Rezonator(x.F, x.Q));
+        int i0 = (int)(t0 * Fs);
+        for (int i = i0; i < s.Length; i++)
+        {
+            double t = (double)(i - i0) / Fs;
+            double imp = (los.NextDouble() * 2 - 1) * Math.Exp(-t / tauImp);
+            double y = 0.35 * imp;
+            for (int k = 0; k < r.Length; k++) y += rez[k].A * r[k].Krok(imp) * Math.Exp(-t / tauCial);
+            s[i] += (float)(amp * y);
+        }
+    }
+
+    /// <summary>
+    /// Dźwięki elementów kabiny (60–130 ms): dźwigienka przełącznika (krótki sprężysty trzask), zapadka pokrętła
+    /// (podwójne kliknięcie, niższe), przycisk (miękki klik), osłona/klapka (głuche stuknięcie), dźwignia kwadrantu
+    /// (tarcie i stuk), tik zapadki koła trymera albo pokrętła ciągłego (bardzo krótki).
+    /// </summary>
+    public static float[] Klikniecie(Klik k, int ziarno = 11)
+    {
+        var los = new Random(ziarno + 31 * (int)k);
+        float[] s;
+        switch (k)
+        {
+            case Klik.Przelacznik:
+                s = new float[(int)(0.07 * Fs)];
+                Uderzenie(s, los, 0.000, 0.25, 0.0008, 0.004, (3100, 6, 1.0), (5200, 8, 0.7));
+                Uderzenie(s, los, 0.006, 1.00, 0.0006, 0.006, (2600, 7, 1.0), (4700, 9, 0.8), (1150, 10, 0.5));
+                break;
+            case Klik.Zapadka:
+                s = new float[(int)(0.08 * Fs)];
+                Uderzenie(s, los, 0.000, 0.35, 0.0010, 0.006, (1900, 6, 1.0), (3600, 6, 0.6));
+                Uderzenie(s, los, 0.005, 1.00, 0.0012, 0.012, (1650, 8, 1.0), (3300, 7, 0.6), (720, 9, 0.6));
+                break;
+            case Klik.Przycisk:
+                s = new float[(int)(0.06 * Fs)];
+                Uderzenie(s, los, 0.000, 1.00, 0.0015, 0.005, (1400, 4, 1.0), (2900, 5, 0.5), (600, 4, 0.4));
+                break;
+            case Klik.Oslona:
+                s = new float[(int)(0.10 * Fs)];
+                Uderzenie(s, los, 0.000, 1.00, 0.0025, 0.014, (520, 4, 1.2), (1300, 6, 0.6), (2400, 7, 0.4));
+                break;
+            case Klik.Dzwignia:
+            {
+                s = new float[(int)(0.13 * Fs)];
+                var bp = new Rezonator(700, 1.5); var bp2 = new Rezonator(1700, 2);
+                for (int i = 0; i < s.Length; i++)
+                {
+                    double t = (double)i / Fs;
+                    double obw = Math.Sin(Math.PI * Math.Min(1, t / 0.11)) * (t < 0.11 ? 1 : 0);
+                    double x = los.NextDouble() * 2 - 1;
+                    s[i] = (float)(0.5 * obw * (bp.Krok(x) + 0.5 * bp2.Krok(x)));
+                }
+                Uderzenie(s, los, 0.09, 0.8, 0.0015, 0.010, (480, 5, 1.0), (1250, 6, 0.5));
+                break;
+            }
+            default:   // Tik
+                s = new float[(int)(0.03 * Fs)];
+                Uderzenie(s, los, 0.000, 1.00, 0.0005, 0.0025, (3300, 7, 1.0), (5600, 8, 0.6));
+                break;
+        }
+        // łagodne wygaszenie końcówki, żeby nie trzaskało przy ucięciu
+        int f = Math.Min(s.Length / 4, (int)(0.01 * Fs));
+        for (int i = 0; i < f; i++) s[s.Length - 1 - i] *= (float)i / f;
+        Normalizuj(s, 0.9);
+        return s;
+    }
+
     /// <summary>Zapis WAV 16-bit mono (do odsłuchu poza grą).</summary>
     public static byte[] Wav(float[] s, int fs = Fs)
     {

@@ -26,6 +26,7 @@ static class Program
             ["systemy"] = () => SystemyTest.Uruchom(geo),
             ["awarie"] = () => AwarieFTest.Uruchom(geo),
             ["ustawienia"] = UstawieniaTest.Uruchom,
+            ["kliki"] = Kliki,
             ["omowienie"] = () => OmowienieTest.Uruchom(geo),
             ["kabina_md"] = () =>   // tabela elementów do docs/KOKPIT_GRA.md
             {
@@ -52,6 +53,28 @@ static class Program
         bool ok = v >= min && v <= max;
         if (!ok) bledy++;
         Console.WriteLine($"  [{(ok ? "OK" : "!!")}] {co}: {v:F2} {jedn} (oczekiwane {min}…{max})");
+    }
+
+    /// <summary>Dźwięki elementów kabiny: krótkie, bez NaN, znormalizowane, ciche na końcu (bez stuku przy ucięciu).</summary>
+    static void Kliki()
+    {
+        for (int k = 0; k < Synteza.IleKlikow; k++)
+        {
+            var s = Synteza.Klikniecie((Synteza.Klik)k);
+            double m = 0; bool ok = true;
+            foreach (var v in s) { if (float.IsNaN(v) || float.IsInfinity(v)) ok = false; m = Math.Max(m, Math.Abs(v)); }
+            string n = ((Synteza.Klik)k).ToString();
+            Sprawdz($"{n}: długość", s.Length * 1000.0 / Synteza.Fs, 20, 150, "ms");
+            Sprawdz($"{n}: szczyt", ok ? m : -1, 0.85, 0.95);
+            Sprawdz($"{n}: koniec", Math.Abs(s[^1]), 0, 0.01);
+        }
+        string plik = Environment.GetCommandLineArgs().Length > 3 ? Environment.GetCommandLineArgs()[3] : "";
+        if (plik != "")
+        {   // odsłuch: wszystkie po kolei co 0,4 s
+            var wy = new float[Synteza.IleKlikow * Synteza.Fs * 2 / 5];
+            for (int k = 0; k < Synteza.IleKlikow; k++) { var s = Synteza.Klikniecie((Synteza.Klik)k); Array.Copy(s, 0, wy, k * Synteza.Fs * 2 / 5, s.Length); }
+            File.WriteAllBytes(plik, Synteza.Wav(wy));
+        }
     }
 
     static Samolot Nowy(double lb = 50000) { var s = new Samolot(geo, lb); s.Wiatr.Turbulencja = 0; s.Wiatr.PredkoscKt = 0; return s; }
