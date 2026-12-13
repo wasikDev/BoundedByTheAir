@@ -43,6 +43,7 @@ public partial class Siec : Node
     public event Action<int, int, long>? PolecenieOdebrane;
     public event Action<int, float>? KabinaZmieniona;        // host: gracz przestawił element kabiny
     public event Action<byte[]>? StanKabinyOdebrany;         // klient: cały stan kabiny od hosta
+    public event Action<byte[]>? ZmianyKabinyOdebrane;       // klient: tylko zmienione elementy
     public event Action<string>? MeldunekOdebrany;           // wszyscy: meldunek mechanika
     public event Action? NowyGracz;                          // host: ktoś dołączył (wyślij mu stan kabiny)
     public event Action<string>? Rozlaczono;                  // klient: host zniknął albo nie udało się połączyć (powrót do menu)
@@ -373,6 +374,15 @@ public partial class Siec : Node
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 3)]
     void Kabina_(byte[] stan) => StanKabinyOdebrany?.Invoke(stan);
+
+    /// <summary>Host: tylko zmienione elementy kabiny (pary indeks u16 + wartość f32), ten sam kanał co pełny stan, więc kolejność się zgadza.</summary>
+    public void WyslijKabineZmiany(byte[] zmiany)
+    {
+        if (Polaczony && JestHostem) Rpc(MethodName.KabinaZmiany_, zmiany);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 3)]
+    void KabinaZmiany_(byte[] zmiany) => ZmianyKabinyOdebrane?.Invoke(zmiany);
 
     public void WyslijMeldunek(string tekst)
     {

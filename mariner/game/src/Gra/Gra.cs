@@ -59,7 +59,8 @@ public partial class Gra : Node3D
     Quaternion poscigQ = Quaternion.Identity; bool poscigStart = true;
     Node3D? mojAwatar;
     float[]? ostatniaTel;
-    W3 ostatniaPoz;   // pozycja samolotu w świecie (host: fizyka, klient: interpolowana migawka)
+    W3 ostatniaPoz;
+    double czekamNaHosta;   // pozycja samolotu w świecie (host: fizyka, klient: interpolowana migawka)
     float orbitaYaw = 2.6f, orbitaPitch = -0.12f, orbitaOdl = 45f;
     W3 poczatek;          // pływający początek układu świata
     W3 prevPoz; Kw prevQ = Kw.I;
@@ -147,6 +148,18 @@ public partial class Gra : Node3D
             foreach (var (i, v) in moje) sys.K.W[i] = v;
         };
         siec.MeldunekOdebrany += t => { meldunki.Add((t, czasGry)); if (meldunki.Count > 5) meldunki.RemoveAt(0); dzwiek.Trzask(0.05f); };
+        siec.ZmianyKabinyOdebrane += b =>
+        {
+            double teraz = Time.GetTicksMsec() / 1000.0;
+            for (int o = 0; o + 6 <= b.Length; o += 6)
+            {
+                int i = BitConverter.ToUInt16(b, o);
+                if (i >= sys.K.W.Length) continue;
+                if (zmienioneLokalnie.TryGetValue(i, out var t) && teraz - t < 0.6) continue;
+                sys.K.W[i] = BitConverter.ToSingle(b, o + 2);
+            }
+            sys.K.Wersja++;
+        };
         siec.NowyGracz += () => wersjaWyslana = -1;
 
         dzwiek = new Dzwiek { Name = "Dzwiek" };
@@ -258,7 +271,7 @@ public partial class Gra : Node3D
             foreach (var m in sys.Meldunki) siec.WyslijMeldunek(m);
             sys.Meldunki.Clear();
             double teraz = Time.GetTicksMsec() / 1000.0;
-            if (sys.K.Wersja != wersjaWyslana && teraz - wyslanoKabine > 0.05) { siec.WyslijKabine(sys.K.Pakuj()); wersjaWyslana = sys.K.Wersja; wyslanoKabine = teraz; }
+            if (sys.K.Wersja != wersjaWyslana && teraz - wyslanoKabine > 0.05) WyslijKabineHost(teraz);
             if (licznik % 4 == 0) siec.WyslijMigawke(sim, Telemetria());
             if (licznik % 6 == 0) siec.WyslijPozy();
         }
@@ -380,6 +393,28 @@ public partial class Gra : Node3D
         }
         catch (Exception e) { meldunki.Add(("Nie udało się zapisać zgłoszenia: " + e.Message, czasGry)); }
         Input.MouseMode = Input.MouseModeEnum.Captured; kursor = false;
+    }
+
+    // kabina u hosta: zwykle tylko zmienione elementy (ruch dźwigni = kilka par zamiast ~1,5 kB stanu), pełny stan
+    // dla nowego gracza, przy dużej zmianie (reset, zimny start) i co 3 s dla pewności
+    float[]? kabinaWyslana; double pelnaKabina;
+    void WyslijKabineHost(double teraz)
+    {
+        var w = sys.K.W;
+        bool pelna = wersjaWyslana == -1 || kabinaWyslana == null || teraz - pelnaKabina > 3;
+        var zm = new List<byte>();
+        if (!pelna)
+            for (int i = 0; i < w.Length; i++)
+                if (w[i] != kabinaWyslana![i])
+                {
+                    if (zm.Count >= 6 * 80) { pelna = true; break; }
+                    zm.AddRange(BitConverter.GetBytes((ushort)i)); zm.AddRange(BitConverter.GetBytes(w[i]));
+                }
+        if (pelna) { siec.WyslijKabine(sys.K.Pakuj()); pelnaKabina = teraz; }
+        else if (zm.Count > 0) siec.WyslijKabineZmiany(zm.ToArray());
+        kabinaWyslana ??= new float[w.Length];
+        Array.Copy(w, kabinaWyslana, w.Length);
+        wersjaWyslana = sys.K.Wersja; wyslanoKabine = teraz;
     }
 
     int MojFotel() => siec.Gracze.TryGetValue(siec.MojeId, out var g) ? g.Fotel : -1;
@@ -535,7 +570,14 @@ public partial class Gra : Node3D
         }
         else
         {
-            if (!siec.Interpoluj(out var m)) { hud.Pokaz(null, siec, MojFotel(), ja, Zewnatrz, "Czekam na stan od hosta…"); return; }
+            if (!siec.Interpoluj(out var m))
+            {
+                czekamNaHosta += delta;
+                hud.Pokaz(null, siec, MojFotel(), ja, Zewnatrz, czekamNaHosta < 8 ? "Czekam na stan od hosta…"
+                    : $"Czekam na stan od hosta… {czekamNaHosta:F0} s\nSprawdź: adres IPv4 hosta z Hamachi (25.x.x.x), czy host jest w grze,\nzaporę Windows u hosta (zezwolić grze), port UDP 24680. Esc — menu.");
+                return;
+            }
+            czekamNaHosta = 0;
             poz = m.Poz; q = m.Q; sw = m.Wiz; tel = m.Tel; czas = m.Czas; ostatniaTel = tel;
             Ocean.UstawStan(tel.Length > Tel.Morze ? tel[Tel.Morze] : 1.0);
             if (tel.Length > Tel.KomCzas && tel[Tel.KomCzas] > 0)
