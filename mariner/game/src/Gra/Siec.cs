@@ -63,14 +63,74 @@ public partial class Siec : Node
             if (Gracze.TryGetValue(id, out var g))
             {   // fotel pilota zwolniony: jego stery przestają działać (inaczej samolot leciałby na ostatnim wychyleniu)
                 if (g.Fotel is 0 or 1) SteryAktywne[g.Fotel] = false;
-                WyslijMeldunek($"{g.Nazwa} opuścił grę.");
+                if (g.Fotel >= 0)
+                {   // zerwane połączenie (np. Hamachi): stanowisko czeka na tego samego gracza (po nazwie)
+                    Rezerwacje[g.Nazwa.ToLowerInvariant()] = (g.Fotel, Teraz());
+                    WyslijMeldunek($"{g.Nazwa} stracił połączenie — stanowisko czeka {RezerwacjaS / 60:F0} min.");
+                }
+                else WyslijMeldunek($"{g.Nazwa} opuścił grę.");
             }
             Gracze.Remove(id);
             WyslijListe();
         };
-        Multiplayer.ConnectedToServer += () => { Status = "Połączono z hostem"; RpcId(1, MethodName.Przedstaw, NazwaLokalna); };
-        Multiplayer.ConnectionFailed += () => { Status = "Nie udało się połączyć (adres, Hamachi, zapora Windows, port UDP 24680)"; Zamknij(); Rozlaczono?.Invoke(Status); };
-        Multiplayer.ServerDisconnected += () => { Status = "Host zakończył grę albo połączenie zerwane"; Gracze.Clear(); Zamknij(); Rozlaczono?.Invoke(Status); };
+        Multiplayer.ConnectedToServer += () =>
+        {
+            Status = ponawiam ? "Połączono ponownie" : "Połączono z hostem";
+            ponawiam = false; bylPolaczony = true;
+            RpcId(1, MethodName.Przedstaw, NazwaLokalna);
+        };
+        Multiplayer.ConnectionFailed += () =>
+        {
+            if (ponawiam && Teraz() < ponawiamDo) { Zamknij(); nastepnaProba = Teraz() + 3; return; }
+            ponawiam = false;
+            Status = bylPolaczony ? "Nie udało się wrócić do gry (host niedostępny)" : "Nie udało się połączyć (adres, Hamachi, zapora Windows, port UDP 24680)";
+            Zamknij(); Rozlaczono?.Invoke(Status);
+        };
+        Multiplayer.ServerDisconnected += () =>
+        {
+            Gracze.Clear(); Zamknij();
+            if (bylPolaczony && ostatniAdres != "") { ZacznijPonawiac(); return; }   // zerwanie w trakcie gry: próbujemy wrócić
+            Status = "Host zakończył grę albo połączenie zerwane"; Rozlaczono?.Invoke(Status);
+        };
+    }
+
+    // ---------------- ponowne dołączenie ----------------
+    public const double RezerwacjaS = 180;          // jak długo stanowisko czeka na gracza po zerwaniu
+    public const double PonawiajS = 120;            // jak długo klient próbuje wrócić
+    public readonly Dictionary<string, (int Fotel, double Czas)> Rezerwacje = new();
+    string ostatniAdres = ""; bool bylPolaczony, ponawiam; double ponawiamDo, nastepnaProba;
+    public bool Ponawiam => ponawiam;
+    static double Teraz() => Time.GetTicksMsec() / 1000.0;
+
+    void ZacznijPonawiac()
+    {
+        ponawiam = true; ponawiamDo = Teraz() + PonawiajS; nastepnaProba = Teraz() + 1;
+        Status = "Połączenie z hostem zerwane — łączę ponownie…";
+    }
+
+    /// <summary>Gracz sam wybrał coś w menu: koniec prób powrotu.</summary>
+    public void PrzerwijPonawianie() => ponawiam = false;
+
+    /// <summary>Próba (flaga --test-zerwij=s): klient zrywa połączenie, jak przy padnięciu Hamachi.</summary>
+    public void SymulujZerwanie()
+    {
+        if (JestHostem || !Polaczony) return;
+        Gracze.Clear(); Zamknij(); ZacznijPonawiac();
+    }
+
+    public override void _Process(double delta)
+    {
+        if (!ponawiam || Teraz() < nastepnaProba) return;
+        if (Teraz() > ponawiamDo) { ponawiam = false; Status = "Nie udało się wrócić do gry (host niedostępny)"; Rozlaczono?.Invoke(Status); return; }
+        nastepnaProba = Teraz() + 6;   // ENet sam zgłosi porażkę; to tylko zabezpieczenie
+        int nr = (int)((PonawiajS - (ponawiamDo - Teraz())) / 3) + 1;
+        var p = new ENetMultiplayerPeer();
+        if (p.CreateClient(ostatniAdres, Port) == Error.Ok)
+        {
+            p.Host.Compress(ENetConnection.CompressionMode.RangeCoder);
+            Multiplayer.MultiplayerPeer = p;
+            Status = $"Połączenie z hostem zerwane — łączę ponownie (próba {nr})…";
+        }
     }
 
     public string NazwaLokalna = "Pilot";
@@ -130,6 +190,7 @@ public partial class Siec : Node
         p.Host.Compress(ENetConnection.CompressionMode.RangeCoder);
         Multiplayer.MultiplayerPeer = p;
         Bufor.Clear(); PrzesuniecieUstalone = false;
+        ostatniAdres = adres; bylPolaczony = false; ponawiam = false;
         Status = $"Łączenie z {adres}:{port}…";
         return Error.Ok;
     }
@@ -141,6 +202,18 @@ public partial class Siec : Node
         if (!JestHostem) return;
         long id = Multiplayer.GetRemoteSenderId();
         Gracze[id] = new InfoGracza { Id = id, Nazwa = nazwa.Length > 24 ? nazwa[..24] : nazwa, Poz = new Vector3(0, 2.1f, 6f) };
+        string klucz = Gracze[id].Nazwa.ToLowerInvariant();
+        UsunStareRezerwacje();
+        if (Rezerwacje.TryGetValue(klucz, out var rez) && !Zajety(rez.Fotel))
+        {
+            Gracze[id].Fotel = rez.Fotel;
+            Rezerwacje.Remove(klucz);
+            WyslijListe();
+            WyslijMeldunek($"{Gracze[id].Nazwa} wrócił na stanowisko.");
+            Status = $"Wrócił: {Gracze[id].Nazwa}";
+            NowyGracz?.Invoke();
+            return;
+        }
         WyslijListe();
         WyslijMeldunek($"{Gracze[id].Nazwa} dołączył do załogi.");
         Status = $"Dołączył: {Gracze[id].Nazwa}";
@@ -220,9 +293,23 @@ public partial class Siec : Node
         if (JestHostem) ObsluzFotel(Multiplayer.GetRemoteSenderId(), fotel);
     }
 
+    void UsunStareRezerwacje()
+    {
+        foreach (var k in new List<string>(Rezerwacje.Keys)) if (Teraz() - Rezerwacje[k].Czas > RezerwacjaS) Rezerwacje.Remove(k);
+    }
+
+    /// <summary>Kto ma zarezerwowane stanowisko (do listy graczy).</summary>
+    public string? RezerwacjaFotela(int fotel)
+    {
+        UsunStareRezerwacje();
+        foreach (var (k, v) in Rezerwacje) if (v.Fotel == fotel) return k;
+        return null;
+    }
+
     void ObsluzFotel(long id, int fotel)
     {
         if (!Gracze.TryGetValue(id, out var g)) return;
+        if (fotel >= 0 && RezerwacjaFotela(fotel) is string r && r != g.Nazwa.ToLowerInvariant()) return;   // czeka na gracza, który stracił połączenie
         if (fotel >= 0) foreach (var x in Gracze.Values) if (x.Fotel == fotel && x.Id != id) return; // zajęty
         if (g.Fotel is 0 or 1) SteryAktywne[g.Fotel] = false;
         g.Fotel = fotel;

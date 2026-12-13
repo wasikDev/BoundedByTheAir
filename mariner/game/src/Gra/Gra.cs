@@ -61,7 +61,8 @@ public partial class Gra : Node3D
     float[]? ostatniaTel;
     W3 ostatniaPoz;
     double czekamNaHosta;
-    bool siecStat;   // pozycja samolotu w świecie (host: fizyka, klient: interpolowana migawka)
+    bool siecStat;
+    double testZerwij;   // próba: po tylu sekundach klient zrywa połączenie i wraca   // pozycja samolotu w świecie (host: fizyka, klient: interpolowana migawka)
     float orbitaYaw = 2.6f, orbitaPitch = -0.12f, orbitaOdl = 45f;
     W3 poczatek;          // pływający początek układu świata
     W3 prevPoz; Kw prevQ = Kw.I;
@@ -201,6 +202,7 @@ public partial class Gra : Node3D
             // tryb zrzutów (do sprawdzania wyglądu bez okna): --zrzut=plik.png --czekaj=s --kamera=zewn --start=powietrze --orbita=yaw,pitch,odl
             if (a.StartsWith("--zrzut=")) zrzut = a[8..];
             else if (a == "--siec-stat") siecStat = true;
+            else if (a.StartsWith("--test-zerwij=")) testZerwij = double.Parse(a[14..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a.StartsWith("--siec-bufor=")) siec.StalyBufor = double.Parse(a[13..], System.Globalization.CultureInfo.InvariantCulture) / 1000;
             else if (a.StartsWith("--siec-opoznienie=")) { var p = a[18..].Split(','); siec.SymOpoznienie = double.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture) / 1000; if (p.Length > 1) siec.SymRozrzut = double.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture) / 1000; }
             else if (a.StartsWith("--zgloszenie=")) zglTest = a[13..];   // próba zapisu zgłoszenia (F12) bez klawiatury
@@ -255,6 +257,7 @@ public partial class Gra : Node3D
 
     void Rozpocznij(int tryb, string adres)
     {
+        siec.PrzerwijPonawianie();
         Error e = Error.Ok;
         if (tryb == 0) siec.Solo();
         else if (tryb == 1) e = siec.Hostuj();
@@ -607,7 +610,8 @@ public partial class Gra : Node3D
             if (!siec.Interpoluj(out var m))
             {
                 czekamNaHosta += delta;
-                hud.Pokaz(null, siec, MojFotel(), ja, Zewnatrz, czekamNaHosta < 8 ? "Czekam na stan od hosta…"
+                hud.Pokaz(null, siec, MojFotel(), ja, Zewnatrz, siec.Ponawiam ? siec.Status + "\nStanowisko czeka na Ciebie do 3 min. Esc — menu."
+                    : czekamNaHosta < 8 ? "Czekam na stan od hosta…"
                     : $"Czekam na stan od hosta… {czekamNaHosta:F0} s\nSprawdź: adres IPv4 hosta z Hamachi (25.x.x.x), czy host jest w grze,\nzaporę Windows u hosta (zezwolić grze), port UDP 24680. Esc — menu.");
                 return;
             }
@@ -694,6 +698,7 @@ public partial class Gra : Node3D
         if (siecStat && siec.Statystyka(Time.GetTicksMsec() / 1000.0) is string st) GD.Print(st);
         nawig.Krok(delta, ostatniaTel, new Vector2((float)poz.X, (float)poz.Z));
         mapa.T = ostatniaTel;
+        if (testZerwij > 0 && czasGry > testZerwij) { testZerwij = 0; GD.Print("TEST zrywam połączenie"); siec.SymulujZerwanie(); }
         if (zglTest != "" && czasGry > 2) { ZapiszZgloszenie(zglTest); zglTest = ""; }
         if (mapaStart && czasGry > 1) { mapa.Otworz(true); mapaStart = false; }
         if (Input.IsActionJustPressed("mapa") && !hud.MenuWidoczne) mapa.Otworz(!mapa.Visible && PrzyStoleNawigatora());
