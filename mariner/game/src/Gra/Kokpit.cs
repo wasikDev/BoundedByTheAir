@@ -372,6 +372,7 @@ public partial class Kokpit : Node3D
         if (Kalibracja is float kk && piv.Contains("NEEDLE")) cw = kk;
         if (!wezly.TryGetValue(piv, out var n)) return;
         var t = t0[piv];
+        cw = Igla(piv, cw);
         n.Transform = new Transform3D(t.Basis * new Basis(Z, Mathf.DegToRad(-(cw - Spoczynek.GetValueOrDefault(piv)))), t.Origin);
     }
 
@@ -413,6 +414,7 @@ public partial class Kokpit : Node3D
     public void PokazPrzyrzady(float[] t, StanKabiny k, double dt)
     {
         if (t.Length < Tel.Ile) return;
+        dtWsk = (float)dt;
         bool prad = t[Tel.Napiecie] > 18, przyrz = t[Tel.PradPrzyrz] > 0.5f;
         float ias = t[Tel.Ias], vsi = t[Tel.Vy] / (float)Jedn.Ft * 60;
         Wsk("PIV_NEEDLE_01", KatIas(ias)); Wsk("PIV_NEEDLE_12", KatIas(ias));
@@ -488,10 +490,11 @@ public partial class Kokpit : Node3D
         if (reflL != null) reflL.LightEnergy = pr * (k.Wl(Kabina.I("REFL_L")) ? 1.5f : 0);
         if (reflP != null) reflP.LightEnergy = pr * (k.Wl(Kabina.I("REFL_P")) ? 1.5f : 0);
         PokazMechanika(t, k);
-        PokazRadio(t);
+        PokazRadio(t, k);
         PokazNawigatora(t, k);
         PokazRadar(t, k, dt);
         PokazAwarie(t, k, dt);
+        ZarzLampki(t[Tel.Napiecie]);
     }
 
     // ------------------------------------------------------------------ celowanie

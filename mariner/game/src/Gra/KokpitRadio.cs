@@ -69,7 +69,7 @@ public partial class Kokpit
     }
 
     // mierniki GO-9: 0..1 → −50°..+50°
-    void Miernik(string piv, float v) => ObrocX(piv, -50 + 100 * Mathf.Clamp(v, 0, 1));
+    void Miernik(string piv, float v) => ObrocX(piv, Igla(piv, -50 + 100 * Mathf.Clamp(v, 0, 1)));
 
     void ObrocX(string piv, float stopnie)
     {
@@ -78,10 +78,49 @@ public partial class Kokpit
         n.Transform = new Transform3D(t.Basis * new Basis(X, Mathf.DegToRad(stopnie)), t.Origin);
     }
 
-    bool fotelRadiaUstawiony;
+    bool fotelRadiaUstawiony, swiatlaRadiaSzukane;
+    readonly List<StandardMaterial3D> skaleRadia = new(), tarczeGo9 = new();
+    float zarSkal, zarGo9;
 
-    void PokazRadio(float[] t)
+    /// <summary>Podświetlenie skal odbiorników (żarówki za szybkami skal) i tarcz mierników GO-9: osobne kopie materiałów.</summary>
+    void SzukajSwiatelRadia()
     {
+        swiatlaRadiaSzukane = true;
+        foreach (var mi in Siatki(this))
+        {
+            string nm = mi.Name.ToString();
+            bool skala = nm.StartsWith("STATION_RADIO_STATIC_RADIO_DIAL");
+            bool miernik = nm.StartsWith("STATION_RADIO_GO9_") && nm.Contains("METER") && nm.EndsWith("RADIO_white");
+            if (!skala && !miernik || mi.Mesh == null) continue;
+            for (int s = 0; s < mi.Mesh.GetSurfaceCount(); s++)
+            {
+                if ((mi.GetSurfaceOverrideMaterial(s) ?? mi.Mesh.SurfaceGetMaterial(s)) is not StandardMaterial3D m) continue;
+                var kop = (StandardMaterial3D)m.Duplicate();
+                kop.EmissionEnabled = true;
+                kop.Emission = skala ? new Color(1f, 0.62f, 0.28f) : new Color(1f, 0.85f, 0.6f);
+                kop.EmissionEnergyMultiplier = 0;
+                if (kop.AlbedoTexture != null) kop.EmissionTexture = kop.AlbedoTexture;
+                mi.SetSurfaceOverrideMaterial(s, kop);
+                (skala ? skaleRadia : tarczeGo9).Add(kop);
+            }
+        }
+    }
+
+    void PokazRadio(float[] t, StanKabiny k)
+    {
+        if (!swiatlaRadiaSzukane) SzukajSwiatelRadia();
+        if (t.Length >= Tel.Ile)
+        {   // żarówki skal: z włącznikami odbiorników i napięciem, z bezwładnością włókna
+            bool fe = t[Tel.Napiecie] > 18 && k.Wl(Kabina.I("FE_RADIO"));
+            bool odb = fe && (k.Wl(Kabina.I("DZ_ZAS")) || Array.Exists(Sim.Radio.Odbiorniki, r => k.Wl(Kabina.I($"RAX_{r}_WL"))));
+            bool go9 = fe && k.Wl(Kabina.I("GO9_ZAS")) && k.Wl(Kabina.I("FE_SZYNA_11"));
+            float jas = Mathf.Clamp((t[Tel.Napiecie] - 16f) / 12f, 0, 1.05f);
+            float h = Mathf.Min(dtWsk, 0.1f);
+            zarSkal += ((odb ? jas : 0) - zarSkal) * (1 - Mathf.Exp(-h / 0.1f));
+            zarGo9 += ((go9 ? jas : 0) - zarGo9) * (1 - Mathf.Exp(-h / 0.1f));
+            foreach (var m in skaleRadia) m.EmissionEnergyMultiplier = 0.9f * zarSkal * zarSkal;
+            foreach (var m in tarczeGo9) m.EmissionEnergyMultiplier = 0.35f * zarGo9 * zarGo9;
+        }
         if (!fotelRadiaUstawiony && wezly.TryGetValue("PIV_RADIO_CHAIR_SLIDE", out var fot))
         {   // radionamiernik DZ wisi na wysokości oczu od x 0,36: fotel na prowadnicy do tyłu (siedzisko gry x 0,10)
             fot.Position = t0["PIV_RADIO_CHAIR_SLIDE"].Origin + new Vector3(-0.32f, 0, 0);

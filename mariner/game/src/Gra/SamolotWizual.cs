@@ -175,15 +175,34 @@ public partial class SamolotWizual : Node3D
         }
     }
 
+    // szyby: przezroczyste na wprost, pod kątem coraz bardziej lustrzane (Fresnel), z lekkimi smugami soli i kurzu,
+    // które łapią słońce (szorstkość i krycie z szumu w układzie modelu); grube szkło przy krawędziach lekko zielonkawe
+    const string ShaderSzyby = @"
+shader_type spatial;
+render_mode blend_mix, cull_disabled, depth_draw_never;
+varying vec3 lp;
+float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float sz3(vec3 p) {
+    vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
+    return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
+               mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z);
+}
+void vertex() { lp = VERTEX; }
+void fragment() {
+    float fr = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 5.0);
+    float smuga = smoothstep(0.45, 0.85, sz3(lp * vec3(6.0, 14.0, 6.0)) * 0.7 + sz3(lp * 40.0) * 0.3);
+    ALBEDO = mix(vec3(0.5, 0.6, 0.62), vec3(0.42, 0.55, 0.5), fr);
+    ROUGHNESS = 0.03 + 0.25 * smuga;
+    METALLIC = 0.0;
+    SPECULAR = 0.75;
+    ALPHA = clamp(0.07 + 0.55 * fr + 0.06 * smuga, 0.0, 0.9);
+}";
+    static ShaderMaterial? szyba;
+
     static void ZrobSzybe(MeshInstance3D mi)
     {
-        var m = new StandardMaterial3D
-        {
-            AlbedoColor = new Color(0.55f, 0.65f, 0.7f, 0.22f),
-            Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            Roughness = 0.05f, Metallic = 0.0f, MetallicSpecular = 0.9f,
-            CullMode = BaseMaterial3D.CullModeEnum.Disabled,
-        };
+        szyba ??= new ShaderMaterial { Shader = new Shader { Code = ShaderSzyby } };
+        var m = szyba;
         mi.MaterialOverride = m;
         mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
     }

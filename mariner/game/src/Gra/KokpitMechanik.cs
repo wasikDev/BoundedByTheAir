@@ -142,6 +142,7 @@ public partial class Kokpit
         var mat = new StandardMaterial3D { AlbedoColor = kolor, EmissionEnabled = true, Emission = kolor, EmissionEnergyMultiplier = 1.2f, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
         var m = new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.0065f, Height = 0.013f, RadialSegments = 12, Rings = 6 }, MaterialOverride = mat, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Position = p };
         AddChild(m);
+        lampki.Add((m, mat));   // rozżarzanie włókna (KokpitEfekty.cs)
         return m;
     }
 
@@ -157,6 +158,7 @@ public partial class Kokpit
         if (Kalibracja is float kk) cw = kk;
         if (!wezly.TryGetValue(piv, out var n)) return;
         var t = t0[piv];
+        cw = Igla(piv, cw);
         n.Transform = new Transform3D(t.Basis * new Basis(Z, Mathf.DegToRad(cw - SpoczynekFE.GetValueOrDefault(piv))), t.Origin);
     }
 
