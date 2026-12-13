@@ -125,6 +125,7 @@ public partial class Siec : Node
         Gracze[id] = new InfoGracza { Id = id, Nazwa = nazwa.Length > 24 ? nazwa[..24] : nazwa, Poz = new Vector3(0, 2.1f, 6f) };
         WyslijListe();
         WyslijMeldunek($"{Gracze[id].Nazwa} dołączył do załogi.");
+        Status = $"Dołączył: {Gracze[id].Nazwa}";
     }
 
     public void WyslijListe()

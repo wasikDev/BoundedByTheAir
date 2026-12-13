@@ -952,7 +952,15 @@ public partial class Gra : Node3D
                 wnetrze.AddChild(a);
                 awatary[g.Id] = a;
             }
+            var przed = a.Position;
             UstawAwatar(a, g.Fotel, g.Poz, g.Yaw, g.Pitch, true);
+            // pozy przychodzą ok. 20 razy/s: chodzącego wygładzamy, żeby nie skakał (skok > 2 m = przejście do fotela, bez wygładzania)
+            if (g.Fotel < 0 && przed.DistanceTo(a.Position) < 2) a.Position = przed.Lerp(a.Position, 1 - Mathf.Exp(-14f * (float)GetProcessDeltaTime()));
+            if (a.GetNodeOrNull<Label3D>("Nazwa") is Label3D l)
+            {
+                string tekst = g.Fotel >= 0 && g.Fotel < NazwyFoteli.Count ? $"{g.Nazwa}\n{NazwyFoteli[g.Fotel]}" : g.Nazwa;
+                if (l.Text != tekst) l.Text = tekst;
+            }
         }
         foreach (var id in new List<long>(awatary.Keys))
             if (!siec.Gracze.ContainsKey(id) || id == siec.MojeId) { awatary[id].QueueFree(); awatary.Remove(id); }
@@ -1024,7 +1032,7 @@ public partial class Gra : Node3D
             lydka.AddChild(Klocek(new Vector3(0.11f, 0.08f, 0.26f), buty, new Vector3(0, -0.44f, -0.05f)));
         }
         if (nazwa != "")
-            n.AddChild(new Label3D { Text = nazwa, Position = new Vector3(0, 1.95f, 0), PixelSize = 0.0025f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = false });
+            n.AddChild(new Label3D { Name = "Nazwa", Text = nazwa, FontSize = 36, OutlineSize = 8, Modulate = new Color(1, 1, 1, 0.85f), Position = new Vector3(0, 1.85f, 0), PixelSize = 0.0011f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = false });
         return n;
     }
 
