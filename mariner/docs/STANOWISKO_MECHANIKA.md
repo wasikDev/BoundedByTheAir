@@ -66,3 +66,13 @@ i woltomierz z przełącznikiem 28-32.
 - Kierunki ruchu dźwigni u sufitu (przepustnice, obroty mechanika) przyjęte: do przodu = więcej.
 - Brak zbiornika w komorze bombowej (BOMB BAY TANK = brak paliwa).
 - Ogrzewacz, odladzanie, radio, gniazdo zewn., bezpieczniki 28-22 i pokrętło 37 — nieaktywne.
+
+## Zadania w locie (pre-alfa, poprawki z katalogu awarii)
+
+- **Wyciek paliwa**: cieknie jeden zbiornik kadłubowy (najpełniejszy), ok. 80 gal/h ponad zużycie (wcześniej przez błąd ok. 1190 gal/h).
+  Meldunek mówi, który. Mechanik ratuje paliwo, zasilając silniki z cieknącego zbiornika (HULL TANK + FORWARD/CENTER/AFT).
+- **Przetwornica** (nowa losowa awaria): główna przestaje dawać prąd zmienny, kompasy i przyrządy elektryczne stoją.
+  Przełącznik INVERTER (`FE_INWERTER_WYB`) na SPARE przywraca prąd. Przełącznik jest już aktywny.
+- **Zgaśnięcie silnika**: meldunek z przyczyną (zapłon, brak paliwa, IDLE CUT-OFF, ciśnienie paliwa).
+- **Nadobroty**: powyżej 3100 obr/min silnik się zużywa (przy 3300 obr/min ok. 3 min do zatarcia).
+- **F8** naprawia też zerwaną antenę wleczoną.
