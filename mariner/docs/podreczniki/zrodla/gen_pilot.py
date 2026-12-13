@@ -244,12 +244,13 @@ add("""
 <li>Nos pod wiatr (wiatr 070°, 12 kt — pasat). Ster kierunku działa dopiero przy mocy.</li>
 <li>Obie przepustnice płynnie do przodu do pełnej mocy: <b>52,5 inHg, 2800 obr/min</b> (przyrządy 7 i 8).</li>
 <li>Wolant lekko do siebie. Nos wchodzi na falę — to <b>„garb”</b> oporu (ok. 10–15 s). Nie walcz z nim, pozwól łodzi wybrać trym.</li>
-<li>Gdy łódź wejdzie na redan (ślizg), opór spada, prędkość rośnie. Lekko oddaj, nie pozwól na morświnowanie.</li>
-<li>Przy ok. 70–80 kt łagodnie ściągnij: oderwanie. Pełny rozbieg trwa ok. 30–50 s, zależnie od masy.</li>
+<li>Gdy łódź wejdzie na redan (ślizg), opór spada, prędkość rośnie. Trzymaj nos <b>4–5° nad horyzontem</b> (sztuczny horyzont);
+przy ok. <b>8,5°</b> kadłub zaczyna galopować (instrukcja samolotu, rys. 36–37) — wtedy lekko oddaj.</li>
+<li>Przy ok. 70–80 kt łagodnie ściągnij: oderwanie. Rozbieg trwa ok. <b>28 / 38 / 44 s</b> przy 44 / 50 / 56 tys. lb.</li>
 <li>Nad wodą przyspiesz do 100 kt, klapy <span class="pl">UP</span> (zawsze poniżej 108 kt), potem <span class="pl">OFF</span>.</li>
 </ol>
 <div class="note warn"><b class="t">UWAGA</b>Zbyt mocne ściągnięcie na redanie albo przyziemienie z przechyleniem może urwać pływak.
-Przy masie 56 000 lb łódź galopuje — trzymaj trym spokojnie.</div>
+Galopowanie gasisz, oddając wolant do 4–5°, nie ściągając mocniej.</div>
 <h2>E. Wznoszenie i przelot</h2>
 <ol class="chk">
 <li>Moc wznoszenia: ok. <b>42 inHg, 2600 obr/min</b>, prędkość 120 kt (ok. 600 ft/min przy 50 000 lb).</li>
@@ -394,7 +395,7 @@ add("""
 </table>
 <table style="font-size:7.8pt">
 <tr><th>Liczby</th><th></th></tr>
-<tr><td>Start</td><td>klapy 20°, 52,5 inHg / 2800, oderwanie 70–80 kt</td></tr>
+<tr><td>Start</td><td>klapy 20°, 52,5 inHg / 2800, na redanie nos 4–5° (8,5° = galop), oderwanie 70–80 kt</td></tr>
 <tr><td>Wznoszenie</td><td>42 inHg / 2600, 120 kt</td></tr>
 <tr><td>Przelot (przykład)</td><td>33 inHg / 2300 → ok. 138 kt</td></tr>
 <tr><td>Podejście</td><td>120 kt → klapy &lt; 108 kt → 95–100 kt, ≤ 200 ft/min, 2250 obr/min</td></tr>
