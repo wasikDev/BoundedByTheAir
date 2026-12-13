@@ -159,7 +159,7 @@ public partial class Systemy
         int zrodla = pr + (genApu ? 1 : 0);
         double pobor = 25;   // A: stałe odbiorniki (zapłon? nie — iskrowniki są niezależne; przetwornice, lampki)
         string[] b12 = { "BEZP12_1", "BEZP12_2", "BEZP12_3", "BEZP12_4", "BEZP12_5", "BEZP12_6", "BEZP12_7" };
-        double[] a12 = { 6, 4, 35, 30, 40, 12, 10 };
+        double[] a12 = { 6, 4, 0, 30, 40, 12, 10 };   // radar: pobór liczy PoborRadaru()
         for (int k = 0; k < 7; k++) if (K.Wl(i_(b12[k]))) pobor += a12[k];
         if (K.Wl(i_("RADIO_ZAS"))) pobor += 8;
         for (int k = 1; k <= 11; k++) if (K.Wl(i_($"SWIATLA_{k}"))) pobor += k <= 2 ? 20 : 3;
@@ -176,7 +176,7 @@ public partial class Systemy
             int b = K.Poz(i_($"FE_BOOST_{G}")); if (b > 0 && K.Poz(i_($"FE_PAL_SIL_{G}")) == 1) pobor += b == 1 ? 6 : 12;
         }
         if (K.Wl(i_("FE_INWERTER"))) pobor += 20;
-        pobor += PoborRadia();
+        pobor += PoborRadia() + PoborRadaru();
         pobor += K.Wart(i_("NAV_SWIATLO_STOL")) + K.Wart(i_("NAV_SWIATLO_PANEL")) + K.Wart(i_("NAV_SWIATLO_KOMPAS")) + 2 * K.Wart(i_("NAV_KOMPAS_ZAS"));
         pobor += 4 * (K.Wart(i_("FE_PODSW_1")) + K.Wart(i_("FE_PODSW_2")));
         bool silnikKlap = K.Wl(i_("BEZP25_1")) && K.Poz(i_("KLAPY")) != 1 && Math.Abs(s.Ster.Klapy - s.KlapyKat) > 0.002;
@@ -225,6 +225,7 @@ public partial class Systemy
         PaliwoMechanika(dt, s, prad);
         Agregat(dt, tPowK - 273.15);
         RadioKrok(dt, s, prad);
+        RadarKrok(dt, s);
 
         // ---------- dźwignie i zapłon ----------
         var st = s.Ster;

@@ -161,13 +161,14 @@ public static partial class Kabina
         // bez działania w świecie (decyzja użytkownika 2026-12-10: na razie zostawić, oznaczyć na tabliczce)
         string[] nieaktywne = { "ATA_", "FILTR", "RADIO_ZAS", "ROZP_", "KLUCZ_", "WYCIER_", "SWIATLA_", "ARA", "IFF", "TORP", "FLARY",
             "DRZWI_BOMB", "ZRZUT_AWAR", "KAMERA", "ICS", "PRZELICZNIK", "CELOWNIK", "PDI", "GNIAZDO", "TARCIE", "STACJA_",
-            "BEZP12_1", "BEZP12_2", "BEZP12_3", "BEZP12_4", "BEZP12_5", "BEZP12_7" };
+            "BEZP12_1", "BEZP12_2", "BEZP12_4", "BEZP12_5", "BEZP12_7" };
         foreach (var d in Def) d.Nieaktywny = Array.Exists(nieaktywne, n => d.Id.StartsWith(n, StringComparison.Ordinal));
 
         // stanowisko mechanika pokładowego (KabinaMechanik.cs) — po pętli wyżej, bo ma własne oznaczenia „nieaktywny”
         DodajMechanika();
         DodajRadio();
         DodajNawigatora();
+        DodajRadar();
     }
 
     /// <summary>Tekst stanu do podpowiedzi.</summary>

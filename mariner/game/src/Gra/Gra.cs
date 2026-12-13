@@ -172,6 +172,7 @@ public partial class Gra : Node3D
             }
             else if (a.StartsWith("--patrz=")) { var p = a[8..].Split(','); ja.Yaw = float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture); ja.Pitch = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture); }
             else if (a == "--fotel") startFotel = true;
+            else if (a == "--rozgrzany") { sys.RadarGrzanie = 1; sys.Go9Grzanie = 1; }   // zrzuty: lampy radaru i GO-9 od razu ciepłe
             else if (a.StartsWith("--stanowisko=")) { startStanowisko = a[13..]; startFotel = true; }   // np. turret_dorsal (zrzuty)
             else if (a.StartsWith("--poz=")) { var p = a[6..].Split(','); ja.Poz = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // gracz: x, wysokość stóp, stacja (zrzuty wnętrza)
             else if (a.StartsWith("--wychyl=")) wychylPokaz = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
@@ -395,6 +396,8 @@ public partial class Gra : Node3D
         t[Tel.Go9Grzanie] = (float)y.Go9Grzanie; t[Tel.Go9Anoda] = (float)y.Go9PradAnody; t[Tel.Go9Antena] = (float)y.Go9PradAnteny;
         t[Tel.Go9Wysokie] = (float)y.Go9Wysokie; t[Tel.AntenaWl] = y.AntenaUrwana ? -1 : (float)y.AntenaWleczona;
         t[Tel.RadioKom] = y.RadioKomunikat; t[Tel.RadioKomNr] = y.RadioKomunikatNr;
+        t[Tel.RadarGrzanie] = (float)y.RadarGrzanie; t[Tel.RadarNadaje] = y.RadarNadaje ? 1 : 0;
+        t[Tel.BazaOdl] = (float)y.BazaOdlM; t[Tel.BazaNam] = (float)y.BazaNamiarDeg;
         return t;
     }
 
@@ -1057,5 +1060,7 @@ public static class Tel
         PradAku = 90, Woltomierz = 91, LampkiMech = 92, ApuTempOl = 93, ApuCisnOl = 94, ApuCht = 95,
         // od 2026-12-10: stanowisko radia (SystemyRadio.cs)
         RadioSzum = 96, RadioSygnal = 97, RadioStacja = 98, RadioTon = 99, RadioKlucz = 100, RadioOdpT = 101,
-        Go9Grzanie = 102, Go9Anoda = 103, Go9Antena = 104, Go9Wysokie = 105, AntenaWl = 106, RadioKom = 107, RadioKomNr = 108, Ile = 109;
+        Go9Grzanie = 102, Go9Anoda = 103, Go9Antena = 104, Go9Wysokie = 105, AntenaWl = 106, RadioKom = 107, RadioKomNr = 108,
+        // od 2026-12-12: radar (SystemyRadar.cs)
+        RadarGrzanie = 109, RadarNadaje = 110, BazaOdl = 111, BazaNam = 112, Ile = 113;
 }
