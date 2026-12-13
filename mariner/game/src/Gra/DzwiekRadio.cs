@@ -17,7 +17,7 @@ public partial class Dzwiek
     void ZbudujRadio()
     {
         var gen = new AudioStreamGenerator { MixRate = FsRadio, BufferLength = 0.15f };
-        radioGracz = new AudioStreamPlayer { Stream = gen, Bus = "Master", VolumeDb = -6 };
+        radioGracz = new AudioStreamPlayer { Stream = gen, Bus = Ustawienia.SzynaRadio, VolumeDb = -6 };
         AddChild(radioGracz);
         radioGracz.Play();
         radioWyj = (AudioStreamGeneratorPlayback)radioGracz.GetStreamPlayback();

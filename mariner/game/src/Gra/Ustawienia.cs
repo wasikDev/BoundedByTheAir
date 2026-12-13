@@ -1,0 +1,118 @@
+// Ustawienia gracza w silniku: wczytanie/zapis user://ustawienia.cfg i zastosowanie (okno, skala renderu, cienie,
+// wygładzanie, zasięg widoczności, ocean, poświata, chmury, limit klatek, szyny dźwięku). Dane: src/Ustawienia/UstawieniaDane.cs.
+// Na Windows plik leży w %APPDATA%\Godot\app_userdata\Mariner PBM-3D\ustawienia.cfg.
+using System;
+using Godot;
+using Mariner.Ustawienia;
+
+namespace Mariner.Gra;
+
+public static class Ustawienia
+{
+    public const string Plik = "user://ustawienia.cfg";
+    public const string SzynaSamolot = "Samolot", SzynaEfekty = "Efekty", SzynaRadio = "Radio";
+    public static UstawieniaDane D { get; private set; } = new();
+    public static event Action? Zmienione;
+
+    /// <summary>Wczytuje plik (brak pliku = domyślne). --grafika=niskie|srednie|wysokie nadpisuje preset (zrzuty, testy).</summary>
+    public static void Wczytaj()
+    {
+        string t = FileAccess.FileExists(Plik) ? FileAccess.GetFileAsString(Plik) : "";
+        D = UstawieniaDane.Wczytaj(t);
+        foreach (var a in OS.GetCmdlineUserArgs())
+            if (a.StartsWith("--grafika="))
+                D.ZastosujPreset(a[10..] switch { "niskie" => Preset.Niskie, "srednie" => Preset.Srednie, _ => Preset.Wysokie });
+    }
+
+    public static bool Zapisz()
+    {
+        using var f = FileAccess.Open(Plik, FileAccess.ModeFlags.Write);
+        if (f == null) { GD.PushWarning($"Ustawienia: nie mogę zapisać {Plik}: {FileAccess.GetOpenError()}"); return false; }
+        f.StoreString(D.Zapisz());
+        return true;
+    }
+
+    /// <summary>Podmienia ustawienia i stosuje je w działającej grze.</summary>
+    public static void Ustaw(UstawieniaDane nowe, Node wezel)
+    {
+        nowe.Popraw();
+        D = nowe;
+        Zastosuj(wezel);
+    }
+
+    /// <summary>Szyna dźwięku o tej nazwie (tworzy, jeśli jej nie ma; wysyła do Master).</summary>
+    public static int Szyna(string nazwa)
+    {
+        int b = AudioServer.GetBusIndex(nazwa);
+        if (b >= 0) return b;
+        AudioServer.AddBus();
+        b = AudioServer.BusCount - 1;
+        AudioServer.SetBusName(b, nazwa);
+        AudioServer.SetBusSend(b, "Master");
+        return b;
+    }
+
+    public static void Zastosuj(Node wezel)
+    {
+        var d = D;
+        // okno: tylko w normalnym uruchomieniu (zrzuty bez okna i serwer bez obrazu tego nie potrzebują)
+        if (DisplayServer.GetName() != "headless")
+        {
+            var tryb = DisplayServer.WindowGetMode();
+            if (d.PelnyEkran && tryb != DisplayServer.WindowMode.Fullscreen && tryb != DisplayServer.WindowMode.ExclusiveFullscreen)
+                DisplayServer.WindowSetMode(DisplayServer.WindowMode.Fullscreen);
+            else if (!d.PelnyEkran)
+            {
+                if (tryb is DisplayServer.WindowMode.Fullscreen or DisplayServer.WindowMode.ExclusiveFullscreen)
+                    DisplayServer.WindowSetMode(DisplayServer.WindowMode.Windowed);
+                var ekran = DisplayServer.ScreenGetUsableRect(DisplayServer.WindowGetCurrentScreen()).Size;
+                var roz = new Vector2I(Math.Min(d.OknoSzer, Math.Max(640, ekran.X)), Math.Min(d.OknoWys, Math.Max(360, ekran.Y)));
+                if (DisplayServer.WindowGetSize() != roz && DisplayServer.WindowGetMode() == DisplayServer.WindowMode.Windowed)
+                {
+                    DisplayServer.WindowSetSize(roz);
+                    var poz = DisplayServer.ScreenGetUsableRect(DisplayServer.WindowGetCurrentScreen()).Position + (ekran - roz) / 2;
+                    DisplayServer.WindowSetPosition(poz);
+                }
+            }
+            DisplayServer.WindowSetVsyncMode(d.Vsync ? DisplayServer.VSyncMode.Enabled : DisplayServer.VSyncMode.Disabled);
+        }
+        Engine.MaxFps = d.LimitFps;
+
+        var vp = wezel.GetViewport();
+        vp.Scaling3DMode = d.SkalaRenderu < 0.999 ? Viewport.Scaling3DModeEnum.Fsr : Viewport.Scaling3DModeEnum.Bilinear;
+        vp.Scaling3DScale = (float)d.SkalaRenderu;
+        vp.FsrSharpness = 0.3f;
+        vp.Msaa3D = d.Wygladzanie switch { 2 => Viewport.Msaa.Msaa2X, 3 => Viewport.Msaa.Msaa4X, _ => Viewport.Msaa.Disabled };
+        vp.ScreenSpaceAA = d.Wygladzanie >= 1 ? Viewport.ScreenSpaceAAEnum.Fxaa : Viewport.ScreenSpaceAAEnum.Disabled;
+
+        // cienie słońca: rozmiar mapy i zasięg (wnętrze kabiny korzysta z bliskiego zasięgu)
+        int[] atlas = { 1024, 1024, 2048, 4096 };
+        float[] zasieg = { 0, 60, 140, 220 };
+        RenderingServer.DirectionalShadowAtlasSetSize(atlas[d.Cienie], true);
+        RenderingServer.DirectionalSoftShadowFilterSetQuality(d.Cienie >= 3 ? RenderingServer.ShadowQuality.SoftLow : RenderingServer.ShadowQuality.Hard);
+
+        var swiat = wezel.GetTree().Root.FindChild("Swiat", true, false) as Swiat;
+        if (swiat != null)
+        {
+            swiat.Slonce.ShadowEnabled = d.Cienie > 0;
+            swiat.Slonce.DirectionalShadowMaxDistance = zasieg[d.Cienie];
+            swiat.Slonce.DirectionalShadowMode = d.Cienie >= 2 ? DirectionalLight3D.ShadowMode.Parallel2Splits : DirectionalLight3D.ShadowMode.Orthogonal;
+            var env = swiat.Otoczenie.Environment;
+            env.GlowEnabled = d.Poswiata;
+            // przy krótszym zasięgu gęstsza mgła, żeby koniec świata nie był widoczny jako krawędź (ok. 7 % przejrzystości na granicy)
+            env.FogDensity = Math.Max(0.000045f, 2.7f / (d.ZasiegKm * 1000f));
+            swiat.UstawJakosc(d.Ocean, d.Chmury, d.ZasiegKm * 1000f);
+        }
+        if (vp.GetCamera3D() is Camera3D kam) kam.Far = Math.Max(2000f, d.ZasiegKm * 1000f * 1.5f);
+
+        AudioServer.SetBusVolumeDb(0, UstawieniaDane.Db(d.GlosOgolna));
+        AudioServer.SetBusMute(0, d.GlosOgolna <= 0);
+        foreach (var (n, g) in new[] { (SzynaSamolot, d.GlosSamolot), (SzynaEfekty, d.GlosEfekty), (SzynaRadio, d.GlosRadio) })
+        {
+            int b = Szyna(n);
+            AudioServer.SetBusVolumeDb(b, UstawieniaDane.Db(g));
+            AudioServer.SetBusMute(b, g <= 0);
+        }
+        Zmienione?.Invoke();
+    }
+}

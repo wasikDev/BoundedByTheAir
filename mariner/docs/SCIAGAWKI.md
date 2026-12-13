@@ -10,6 +10,8 @@ Klawisze wspólne: **F** usiądź/wstań, **F1** pomoc, **Alt** rozglądanie w f
 2. Przy pierwszym uruchomieniu Windows pyta o zaporę: **zezwolić** (sieci prywatne i publiczne).
 3. Głos przez Discord (jeden kanał). Mówcie, kto mówi: „Pilot do nawigatora…”.
 4. Host liczy fizykę. Jeśli host wyjdzie, gra kończy się u wszystkich.
+5. **Słabszy komputer:** menu (Esc) → **Ustawienia** → Jakość grafiki **Niskie**. Tam też czułość myszy, odwrócenie osi
+   i głośność (silniki, efekty, radio). Ustawienia zapisują się między uruchomieniami (`%APPDATA%\Godot\app_userdata\Mariner PBM-3D\ustawienia.cfg`).
 
 ## Misja (wszyscy)
 

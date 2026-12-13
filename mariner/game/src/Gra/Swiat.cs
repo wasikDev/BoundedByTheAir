@@ -14,6 +14,7 @@ public partial class Swiat : Node3D
     MeshInstance3D ocean = null!, chmury = null!;
     ShaderMaterial matOcean = null!, matChmury = null!;
     double stanMorzaUst = -1;
+    int jakoscOceanu = 2;
 
     public override void _Ready()
     {
@@ -77,7 +78,7 @@ public partial class Swiat : Node3D
         };
         matOcean = new ShaderMaterial { Shader = GD.Load<Shader>("res://shadery/ocean.gdshader") };
         matOcean.SetShaderParameter("szum", szumN);
-        ocean = new MeshInstance3D { Mesh = SiatkaOceanu(), MaterialOverride = matOcean, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        ocean = new MeshInstance3D { Mesh = SiatkaOceanu(jakoscOceanu), MaterialOverride = matOcean, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         ocean.ExtraCullMargin = 50;
         AddChild(ocean);
         UstawFale();
@@ -168,13 +169,25 @@ public partial class Swiat : Node3D
         matChmury.SetShaderParameter("czas", (float)czas);
     }
 
-    /// <summary>Siatka pierścieniowa: gęsto przy kamerze (5 cm), rzadko na horyzoncie (do 60 km).</summary>
-    static ArrayMesh SiatkaOceanu()
+    /// <summary>Ustawienia grafiki: gęstość siatki oceanu (0…2), chmury, zasięg widoczności w metrach.</summary>
+    public void UstawJakosc(int ocean, bool chmuryWl, float zasiegM)
     {
-        const int seg = 256, pier = 150;
+        ocean = Math.Clamp(ocean, 0, 2);
+        if (ocean != jakoscOceanu) { jakoscOceanu = ocean; this.ocean.Mesh = SiatkaOceanu(ocean); }
+        chmury.Visible = chmuryWl;
+        matChmury.SetShaderParameter("zasieg", Math.Min(38000f, zasiegM * 0.9f));
+    }
+
+    /// <summary>Siatka pierścieniowa: gęsto przy kamerze (pierwszy pierścień 2 m), rzadko na horyzoncie (do 60 km).
+    /// Jakość 2 = 256 × 150 (ok. 38 tys. wierzchołków), 1 = 192 × ok. 115, 0 = 128 × ok. 85 (rzadsze pierścienie).</summary>
+    static ArrayMesh SiatkaOceanu(int jakosc = 2)
+    {
+        int seg = jakosc switch { 0 => 128, 1 => 192, _ => 256 };
+        double q = jakosc switch { 0 => 1.09, 1 => 1.065, _ => 1.045 };
+        int pier = jakosc >= 2 ? 150 : (int)Math.Ceiling(Math.Log(1 + 33000 * (q - 1) / 2) / Math.Log(q));
         var r = new float[pier + 2];
         r[0] = 0;
-        for (int i = 1; i <= pier; i++) r[i] = (float)(2.0 * (Math.Pow(1.045, i) - 1) / 0.045);
+        for (int i = 1; i <= pier; i++) r[i] = (float)(2.0 * (Math.Pow(q, i) - 1) / (q - 1));
         r[pier + 1] = 60000f;
         int nr = r.Length;
         var v = new Vector3[1 + (nr - 1) * seg];
