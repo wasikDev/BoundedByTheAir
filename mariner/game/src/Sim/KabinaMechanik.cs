@@ -69,9 +69,9 @@ public static partial class Kabina
         {
             var d = Def[i];
             d.Stanowisko = d.Id == "FE_APU_LINKA" ? "agregat" : "mechanik";
-            d.Nieaktywny = d.Id is "FE_RADIO" or "FE_GNIAZDO" or "FE_ODLODZ_SMIG" or "FE_ODLODZ_REO" or "FE_INWERTER_WYB" or "FE_POKRETLO_37" or "FE_PAL_GRZ"
+            d.Nieaktywny = d.Id is "FE_GNIAZDO" or "FE_ODLODZ_SMIG" or "FE_ODLODZ_REO" or "FE_INWERTER_WYB" or "FE_POKRETLO_37" or "FE_PAL_GRZ"
                            || d.Id.StartsWith("FE_OBW_") || d.Id.StartsWith("FE_ROZRZ_") || d.Id is "FE_SZYNA_7" or "FE_SZYNA_8" or "FE_SZYNA_9"
-                           or "FE_SZYNA_10" or "FE_SZYNA_11" or "FE_SZYNA_12";
+                           or "FE_SZYNA_10" or "FE_SZYNA_12";
             if (d.Id.StartsWith("FE_ZBIORNIK_")) { d.Sprezyna = 0; d.SprezynaDo = 1; }
         }
     }

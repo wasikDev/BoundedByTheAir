@@ -314,6 +314,17 @@ public partial class Gra : Node3D
         return false;
     }
 
+    int radioKomNr;
+
+    /// <summary>Ja siedzę na danym stanowisku albo stoję przy nim (x, s środka pulpitu, pokład lotniczy).</summary>
+    bool PrzyStanowisku(string fotel, float x, float s)
+    {
+        int f = KluczeFoteli.IndexOf(fotel);
+        int moj = siec.Gracze.Count > 0 ? MojFotel() : ja.Fotel;
+        if (f >= 0 && moj == f) return true;
+        return moj < 0 && Mathf.Abs(ja.Poz.Y - 2.25f) < 0.4f && new Vector2(ja.Poz.X - x, ja.Poz.Z - s).Length() < 1.0f;
+    }
+
     int MojFotel() => siec.Gracze.TryGetValue(siec.MojeId, out var g) ? g.Fotel : -1;
 
     Sterowanie SteryZTelemetrii()
@@ -378,6 +389,12 @@ public partial class Gra : Node3D
         t[Tel.LampkiMech] = (y.Napiecie > 18 ? 1 : 0) | (y.PompaNaSucho[0] && y.Napiecie > 18 ? 2 : 0) | (y.PompaNaSucho[1] && y.Napiecie > 18 ? 4 : 0)
                             | ((y.ZbiornikGal[0] < 100 || y.ZbiornikGal[1] < 100) && y.Napiecie > 18 || testPal ? 8 : 0);
         t[Tel.ApuTempOl] = (float)y.ApuTempOleju; t[Tel.ApuCisnOl] = (float)y.ApuCisnOleju; t[Tel.ApuCht] = (float)y.ApuTempGlowic;
+        t[Tel.RadioSzum] = (float)y.RadioSzum; t[Tel.RadioSygnal] = (float)y.RadioSygnal; t[Tel.RadioStacja] = y.RadioStacja;
+        t[Tel.RadioTon] = y.RadioMaTon ? (float)y.RadioTonHz : 0; t[Tel.RadioKlucz] = y.RadioKlucz ? 1 : 0;
+        t[Tel.RadioOdpT] = y.BazaOdpowiada ? (float)y.BazaOdpT : -1;
+        t[Tel.Go9Grzanie] = (float)y.Go9Grzanie; t[Tel.Go9Anoda] = (float)y.Go9PradAnody; t[Tel.Go9Antena] = (float)y.Go9PradAnteny;
+        t[Tel.Go9Wysokie] = (float)y.Go9Wysokie; t[Tel.AntenaWl] = y.AntenaUrwana ? -1 : (float)y.AntenaWleczona;
+        t[Tel.RadioKom] = y.RadioKomunikat; t[Tel.RadioKomNr] = y.RadioKomunikatNr;
         return t;
     }
 
@@ -499,8 +516,17 @@ public partial class Gra : Node3D
         if (tel.Length >= Tel.Ile) wiz.UstawWolanty(tel[Tel.DrPoch], tel[Tel.DrPrze]);
         if (bezWolantu) wiz.UkryjWolanty();
         kokpit.PokazStan(sys.K);
+        Kabina.DoOpisu = sys.K;
         kokpit.PokazPrzyrzady(tel, sys.K, delta);
         dzwiek.Aktualizuj(tel, !Zewnatrz, delta);
+        bool przyRadiu = PrzyStanowisku("radio", 0.45f, 4.95f);
+        dzwiek.Radio(tel, przyRadiu, delta);
+        if (tel.Length >= Tel.Ile && (int)tel[Tel.RadioKomNr] != radioKomNr)
+        {
+            radioKomNr = (int)tel[Tel.RadioKomNr];
+            int ki = (int)tel[Tel.RadioKom];
+            if (przyRadiu && ki >= 0 && ki < Radio.Komunikaty.Length) meldunki.Add(("Radio: " + Radio.Komunikaty[ki], czasGry));
+        }
         bool naWodzie = tel.Length > Tel.NaWodzie && tel[Tel.NaWodzie] > 0.5f;
         if (naWodzie && !poprzNaWodzie && tel[Tel.Ias] > 30)   // przyziemienie: rozbryzg spod redanu
         {
@@ -1028,5 +1054,8 @@ public static class Tel
         Awarie = 74, LosoweAwarie = 75,
         // od 2026-12-10: stanowisko mechanika (SystemyMechanik.cs)
         Cht0 = 76, Cht1 = 77, Gaz0 = 78, Gaz1 = 79, Ff0 = 80, Ff1 = 81, Zb0 = 82, /* Zb0..Zb4 = 82..86 */ PradGen0 = 87, /* 87..89 */
-        PradAku = 90, Woltomierz = 91, LampkiMech = 92, ApuTempOl = 93, ApuCisnOl = 94, ApuCht = 95, Ile = 96;
+        PradAku = 90, Woltomierz = 91, LampkiMech = 92, ApuTempOl = 93, ApuCisnOl = 94, ApuCht = 95,
+        // od 2026-12-10: stanowisko radia (SystemyRadio.cs)
+        RadioSzum = 96, RadioSygnal = 97, RadioStacja = 98, RadioTon = 99, RadioKlucz = 100, RadioOdpT = 101,
+        Go9Grzanie = 102, Go9Anoda = 103, Go9Antena = 104, Go9Wysokie = 105, AntenaWl = 106, RadioKom = 107, RadioKomNr = 108, Ile = 109;
 }
