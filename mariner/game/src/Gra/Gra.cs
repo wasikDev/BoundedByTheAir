@@ -18,6 +18,7 @@ public partial class Gra : Node3D
     readonly Nawigacja nawig = new();
     MapaNawigatora mapa = null!;
     bool mapaStart;
+    string zglTest = "";
     SamolotWizual wiz = null!;
     Siec siec = null!;
     Hud hud = null!;
@@ -152,6 +153,7 @@ public partial class Gra : Node3D
 
         hud = new Hud { Name = "Hud" };
         AddChild(hud);
+        hud.Zgloszenie += ZapiszZgloszenie;
         mapa = new MapaNawigatora { Name = "Mapa", N = nawig };
         hud.AddChild(mapa);
         hud.Start += Rozpocznij;
@@ -169,6 +171,7 @@ public partial class Gra : Node3D
         {
             // tryb zrzutów (do sprawdzania wyglądu bez okna): --zrzut=plik.png --czekaj=s --kamera=zewn --start=powietrze --orbita=yaw,pitch,odl
             if (a.StartsWith("--zrzut=")) zrzut = a[8..];
+            else if (a.StartsWith("--zgloszenie=")) zglTest = a[13..];   // próba zapisu zgłoszenia (F12) bez klawiatury
             else if (a.StartsWith("--mapa")) { mapaStart = true; if (a == "--mapa=demo") { nawig.Trasa.Add(new Vector2(20000, -30000)); nawig.Trasa.Add(new Vector2(60000, -20000)); } }   // zrzuty: arkusz nawigatora otwarty
             else if (a.StartsWith("--czekaj=")) czekaj = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--kamera=zewn") kameraZewn = true;
@@ -237,7 +240,7 @@ public partial class Gra : Node3D
         if (siedze)
         {
             if (!mojeSteryZainicjowane) { mojeStery.Kopiuj(siec.JestHostem ? sim.Ster : SteryZTelemetrii()); mojeSteryZainicjowane = true; }
-            Wejscie.CzytajStery(mojeStery, delta);
+            if (!hud.Pisze) Wejscie.CzytajStery(mojeStery, delta);
             if (!hud.MenuWidoczne) Wejscie.Dzwignie(sys.K, delta, UstawElement, i => siec.WyslijPolecenie(Siec.PolRozruch, i));
             if (siec.JestHostem || licznik % 2 == 0) siec.WyslijStery(MojFotel(), mojeStery);
         }
@@ -351,6 +354,32 @@ public partial class Gra : Node3D
         return MojFotel() < 0 && new Vector2(ja.Poz.X - f.X, ja.Poz.Z - f.Z).Length() < 1.6f;
     }
 
+    /// <summary>F12: notatka testera do katalogu „zgloszenia” obok exe (w edytorze: user://): tekst, stan, zrzut ekranu.</summary>
+    void ZapiszZgloszenie(string tekst)
+    {
+        try
+        {
+            string kat = OS.HasFeature("editor") ? ProjectSettings.GlobalizePath("user://zgloszenia") : System.IO.Path.Combine(System.IO.Path.GetDirectoryName(OS.GetExecutablePath()) ?? ".", "zgloszenia");
+            System.IO.Directory.CreateDirectory(kat);
+            string znacznik = DateTime.Now.ToString("yyyyMMdd_HHmmss");
+            string nazwaGracza = siec.Gracze.TryGetValue(siec.MojeId, out var g) ? g.Nazwa : "?";
+            int mf = MojFotel();
+            var t = ostatniaTel;
+            var sb = new System.Text.StringBuilder();
+            sb.AppendLine($"=== {DateTime.Now:yyyy-MM-dd HH:mm:ss} · {nazwaGracza} · {(mf >= 0 ? NazwyFoteli[mf] : "stoi")} · {(siec.JestHostem ? "host" : "klient")} ===");
+            sb.AppendLine(tekst);
+            if (t != null && t.Length >= Tel.Ile)
+                sb.AppendLine($"  IAS {t[Tel.Ias]:F0} kt, wys. {t[Tel.Wys] / Jedn.Ft:F0} ft, kurs {t[Tel.Kurs] / Jedn.Deg:F0}°, na wodzie {t[Tel.NaWodzie] > 0.5f}, " +
+                    $"obroty {t[Tel.Obr0]:F0}/{t[Tel.Obr1]:F0}, paliwo {t[Tel.Paliwo]:F0} lb, awarie {t[Tel.Awarie]}, misja {Mariner.Sim.Misja.OpisEtapu((int)t[Tel.MisjaEtap])}");
+            sb.AppendLine($"  samolot x {sim.Poz.X:F0} z {sim.Poz.Z:F0} · gracz {ja.Poz} · graczy {siec.Gracze.Count} · zrzut {znacznik}.png");
+            System.IO.File.AppendAllText(System.IO.Path.Combine(kat, "zgloszenia.txt"), sb.ToString() + "\n");
+            if (DisplayServer.GetName() != "headless") GetViewport().GetTexture().GetImage().SavePng(System.IO.Path.Combine(kat, znacznik + ".png"));
+            meldunki.Add(($"Zapisano zgłoszenie: {kat}", czasGry));
+        }
+        catch (Exception e) { meldunki.Add(("Nie udało się zapisać zgłoszenia: " + e.Message, czasGry)); }
+        Input.MouseMode = Input.MouseModeEnum.Captured; kursor = false;
+    }
+
     int MojFotel() => siec.Gracze.TryGetValue(siec.MojeId, out var g) ? g.Fotel : -1;
 
     Sterowanie SteryZTelemetrii()
@@ -433,13 +462,15 @@ public partial class Gra : Node3D
     // ---------------- obraz ----------------
     public override void _Process(double delta)
     {
-        if (Input.IsActionJustPressed("menu"))
+        if (hud.Pisze && Input.IsActionJustPressed("menu")) { hud.ZamknijZgloszenie(); Input.MouseMode = Input.MouseModeEnum.Captured; kursor = false; }
+        else if (Input.IsActionJustPressed("zgloszenie") && gra && !hud.MenuWidoczne) hud.OtworzZgloszenie();
+        else if (Input.IsActionJustPressed("menu"))
         {
             bool m = !hud.MenuWidoczne;
             hud.PokazMenu(m, siec.Status, gra);
             Input.MouseMode = m || !gra ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
         }
-        if (Input.IsActionJustPressed("pomoc")) hud.PrzelaczPomoc();
+        if (Input.IsActionJustPressed("pomoc") && !hud.Pisze) hud.PrzelaczPomoc();
         if (gra && !hud.MenuWidoczne)
         {   // w fotelu (poza wieżyczkami i burtami) kursor do klikania; Alt trzymany = rozglądanie myszą
             int mf = MojFotel();
@@ -583,6 +614,7 @@ public partial class Gra : Node3D
         okrety.Aktualizuj(poczatek, ostatniaTel, czas);
         nawig.Krok(delta, ostatniaTel, new Vector2((float)sim.Poz.X, (float)sim.Poz.Z));
         mapa.T = ostatniaTel;
+        if (zglTest != "" && czasGry > 2) { ZapiszZgloszenie(zglTest); zglTest = ""; }
         if (mapaStart && czasGry > 1) { mapa.Otworz(true); mapaStart = false; }
         if (Input.IsActionJustPressed("mapa") && !hud.MenuWidoczne) mapa.Otworz(!mapa.Visible && PrzyStoleNawigatora());
         hud.PokazMisje(ostatniaTel);
@@ -668,6 +700,7 @@ public partial class Gra : Node3D
     void RuchGracza(double dt)
     {
         int fotel = MojFotel();
+        if (hud.Pisze) return;
         if (Input.IsActionJustPressed("kamera")) kameraZewn = !kameraZewn;
         if (Input.IsActionJustPressed("widok3")) { widok3 = !widok3; kameraZewn = false; poscigStart = true; poscigYaw = 0; poscigPitch = -0.12f; }
         if (Input.IsActionJustPressed("kamera") && kameraZewn) widok3 = false;
