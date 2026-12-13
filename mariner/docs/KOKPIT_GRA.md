@@ -23,7 +23,7 @@ czyste C#, testowane w `testy/`), `game/src/Gra/Kokpit.cs` (ruch dźwigni, wskaz
   **Y/H** obroty, **1/2/3** wybór silnika, **]/[** klapy (trzymasz DOWN/UP, puszczasz = OFF), **T/G**, **Z/X** trymery,
   **K** chorągiewka (podnosi też osłonę), **I** zapłon OFF/BOTH, **U** rozruch silnika (robi go mechanik).
 - Lot testowy: **F6** losowe awarie wł./wył., **F7** awaria teraz, **F8** napraw wszystko, **F9** zimny start
-  (silniki stoją), **F10** telemetria, **F11** pokaż aktywne awarie (dla prowadzącego test).
+  (silniki stoją), **F10** telemetria, **N** czysty ekran (cały HUD), **F11** pokaż aktywne awarie (dla prowadzącego test).
 
 ## Instalacje (uproszczone, ale spójne z przyrządami)
 - **Prąd 24 V**: dwie prądnice ładują powyżej 1300 obr/min silnika, akumulator 34 Ah. Obciążenie liczone z włączonych

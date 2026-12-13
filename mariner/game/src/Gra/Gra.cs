@@ -261,6 +261,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--poz=")) { var p = a[6..].Split(','); ja.Poz = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // gracz: x, wysokość stóp, stacja (zrzuty wnętrza)
             else if (a.StartsWith("--wychyl=")) wychylPokaz = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--bez_hud") hudTel = false;
+            else if (a == "--czysty") hud.Czysty = true;   // czysty ekran od startu (jak klawisz N)
             else if (a.StartsWith("--kal=")) Kokpit.Kalibracja = float.Parse(a[6..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--bez_wolantu") bezWolantu = true;
             else if (a.StartsWith("--zniszcz=")) zniszcz = a[10..];   // pokaz destrukcji: skrzydlo, plywak, pogiecie (do zrzutów)
@@ -728,7 +729,7 @@ public partial class Gra : Node3D
                 czekamNaHosta += delta;
                 hud.Pokaz(null, siec, MojFotel(), ja, Zewnatrz, siec.Ponawiam ? siec.Status + "\nStanowisko czeka na Ciebie do 3 min. Esc — menu."
                     : czekamNaHosta < 8 ? "Czekam na stan od hosta…"
-                    : $"Czekam na stan od hosta… {czekamNaHosta:F0} s\nSprawdź: adres IPv4 hosta z Hamachi (25.x.x.x), czy host jest w grze,\nzaporę Windows u hosta (zezwolić grze), port UDP 24680. Esc — menu.");
+                    : $"Czekam na stan od hosta… {czekamNaHosta:F0} s\nSprawdź: adres IPv4 hosta z Hamachi (25.x.x.x), czy host jest w grze,\nzaporę Windows u hosta (zezwolić grze), port UDP 24680. Esc — menu.", wazny: true);
                 return;
             }
             czekamNaHosta = 0;
@@ -1050,6 +1051,7 @@ public partial class Gra : Node3D
         if (Input.IsActionJustPressed("zimny_start")) siec.WyslijPolecenie(Siec.PolZimnyStart, 0);
         if (Input.IsActionJustPressed("pokaz_awarie")) siec.WyslijPolecenie(Siec.PolPokazAwarie, 0);
         if (Input.IsActionJustPressed("hud_tel")) hudTel = !hudTel;
+        if (Input.IsActionJustPressed("hud_caly")) hud.Czysty = !hud.Czysty;
     }
 
     void NaPolecenie(int rodzaj, int arg, long kto)
@@ -1162,6 +1164,7 @@ public partial class Gra : Node3D
             {
                 string tekst = g.Fotel >= 0 && g.Fotel < NazwyFoteli.Count ? $"{g.Nazwa}\n{NazwyFoteli[g.Fotel]}" : g.Nazwa;
                 if (l.Text != tekst) l.Text = tekst;
+                l.Visible = !hud.Czysty;
             }
         }
         foreach (var id in new List<long>(awatary.Keys))
