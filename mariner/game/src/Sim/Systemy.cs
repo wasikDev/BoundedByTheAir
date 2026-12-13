@@ -177,6 +177,7 @@ public partial class Systemy
         }
         if (K.Wl(i_("FE_INWERTER"))) pobor += 20;
         pobor += PoborRadia();
+        pobor += K.Wart(i_("NAV_SWIATLO_STOL")) + K.Wart(i_("NAV_SWIATLO_PANEL")) + K.Wart(i_("NAV_SWIATLO_KOMPAS")) + 2 * K.Wart(i_("NAV_KOMPAS_ZAS"));
         pobor += 4 * (K.Wart(i_("FE_PODSW_1")) + K.Wart(i_("FE_PODSW_2")));
         bool silnikKlap = K.Wl(i_("BEZP25_1")) && K.Poz(i_("KLAPY")) != 1 && Math.Abs(s.Ster.Klapy - s.KlapyKat) > 0.002;
         if (silnikKlap) pobor += 60;
