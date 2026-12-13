@@ -204,7 +204,7 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Celownik i opis elementu kabiny pod wzrokiem; meldunki mechanika.</summary>
     /// <summary>Stały wiersz misji u góry ekranu (etap i to, co teraz zrobić).</summary>
-    public void PokazMisje(float[]? t, string stanowisko = "")
+    public void PokazMisje(float[]? t, string stanowisko = "", StanKabiny? kab = null)
     {
         if (t == null || t.Length < Tel.Ile || menu.Visible) { misjaL.Text = ""; return; }
         int e = (int)t[Tel.MisjaEtap];
@@ -243,6 +243,18 @@ public partial class Hud : CanvasLayer
                 : "pilnuj silników i paliwa, meldunki u góry ekranu",
             _ => "usiądź przy stanowisku (F) — zadanie pojawi się tutaj",
         };
+        // zimny samolot: na odprawie wiersz TY prowadzi przez rozruch stanowiska (ListaRozruchu.cs), potem zwykłe zadanie
+        if (etap == Mariner.Sim.EtapMisji.Odprawa && kab != null)
+        {
+            var w = new ListaRozruchu.Wsk
+            {
+                Napiecie = t[Tel.Napiecie], Go9Grzanie = t[Tel.Go9Grzanie], RadarGrzanie = t[Tel.RadarGrzanie], ApuCisnOleju = t[Tel.ApuCisnOl],
+                DzialaL = t[Tel.Dziala0] > 0.5f, DzialaP = t[Tel.Dziala1] > 0.5f, PradPrzyrz = t[Tel.PradPrzyrz] > 0.5f,
+            };
+            if (!(w.DzialaL && w.DzialaP)) wspolne = "rozruch z zimnego samolotu · " + wspolne;
+            var krok = ListaRozruchu.NastepnyKrok(stanowisko, kab, w);
+            if (krok != null) ty = krok;
+        }
         misjaL.Text = $"MISJA: {Mariner.Sim.Misja.OpisEtapu(e)} · {wspolne}\nTY: {ty}";
     }
 

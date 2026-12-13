@@ -219,14 +219,13 @@ chorągiewka też nie.</p>
 # --- IV procedury ---
 add("""
 <div class="sec">SEKCJA IV</div><h1>Procedury normalne</h1>
-<p>Lot zwykle zaczyna się z pracującymi silnikami. Zimny start (silniki stoją) daje <span class="key">F9</span> (pilot lub host).</p>
+<p>Misja zaczyna się z <b>zimnego samolotu</b>: wszystko OFF, zawory zamknięte, mieszanki CUT-OFF. Wiersz <b>TY</b> prowadzi krok po kroku. <span class="key">F9</span> — znów zimny.</p>
 <h2>A. Przed rozruchem</h2>
 <ol class="chk">
-<li><span class="pl">BATTERY</span> (29) — ON. Lampka 28 świeci. Woltomierz (32 na BATTERY) — ok. 24–25 V.</li>
-<li>Wyłączniki szyny 15: 1–6 ON (osłony, chłodnice, pompy przetłaczające, rozruszniki, pompki, boostery).</li>
-<li>Osłony silników (10/27) — <span class="pl">OPEN</span>, chłodnice (11/26) — <span class="pl">AUTO</span>.</li>
-<li>Zawory silników (26-5) — <span class="pl">SERVICE TANK</span>; 26-2 — <span class="pl">FORWARD</span>; krzyżowy — OFF; spust — OFF.</li>
-<li>Zbiorniki skrzydeł (36) — <span class="pl">AUTOMATIC</span>; <span class="pl">PROP POWER</span> (34) — ON; <span class="pl">INVERTER</span> (35) — ON.</li>
+<li>Wszystkie wyłączniki szyny OFF, potem <span class="pl">BATTERY</span> (29) — ON. Lampka 28 świeci. Woltomierz (32 na BATTERY) — ok. 24–25 V.</li>
+<li>Wyłączniki szyny 15: 1–6 ON ; 10 radar, 11 nadajniki i <span class="pl">RADIO POWER</span> (16) — ON.</li>
+<li>Osłony (10/27) <span class="pl">OPEN</span>, chłodnice (11/26) <span class="pl">AUTO</span>. Zawory silników (26-5) — <span class="pl">SERVICE TANK</span>; 26-2 — <span class="pl">FORWARD</span>; krzyżowy — OFF; spust — OFF.</li>
+<li>Zbiorniki skrzydeł (36) — <span class="pl">AUTOMATIC</span>; <span class="pl">PROP POWER</span> (34), <span class="pl">INVERTER</span> (35), termometry 27-4/17/11 — ON.</li>
 <li>Powietrze (24-1) <span class="pl">DIRECT</span>, sprężarka (24-3) <span class="pl">LOW</span>.</li>
 </ol>
 <h2>B. Agregat (zalecane do rozruchu)</h2>

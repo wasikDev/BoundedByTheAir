@@ -42,7 +42,7 @@ public partial class Gra : Node3D
     int wersjaWyslana = -1;
     double wyslanoKabine;
     readonly List<(string Tekst, double Czas)> meldunki = new();
-    bool zimny, hudTel = true;
+    bool zimny, hudTel = true, startZimny = true;
     float fovZrzutu;
     float zoomFov = 58f, fovAkt = 58f;   // przybliżenie z oczu (kółko myszy), środkowy przycisk = bez przybliżenia
     bool kursor;                          // w fotelu: widoczny kursor do klikania, z Altem swobodne rozglądanie
@@ -225,6 +225,9 @@ public partial class Gra : Node3D
         sim.UstawNaWodzie(new W3(0, 0, 0), 70 * Jedn.Deg);   // dziobem pod wiatr pasatowy
         prevPoz = sim.Poz; prevQ = sim.Q;
         sys.PoUstawieniu(sim, false);
+        // misja zaczyna się z zimnego samolotu (wszystko wyłączone, załoga przeklikuje rozruch); --start=gotowy = silniki pracują
+        foreach (var a in OS.GetCmdlineUserArgs()) if (a == "--start=gotowy") startZimny = false;
+        if (startZimny) sys.ZimnyCiemny(sim);
 
         // uruchomienie z wiersza poleceń: --solo, --host, --polacz=ADRES, --nazwa=IMIE
         foreach (var a in OS.GetCmdlineUserArgs())
@@ -266,12 +269,12 @@ public partial class Gra : Node3D
             else if (a == "--bez_wolantu") bezWolantu = true;
             else if (a.StartsWith("--zniszcz=")) zniszcz = a[10..];   // pokaz destrukcji: skrzydlo, plywak, pogiecie (do zrzutów)
             else if (a.StartsWith("--awaria=")) awarieStart = a[9..];   // awarie na start (do zrzutów i testów), np. PozarKadluba:2 (miejsce),PrzeciekKadluba
-            else if (a == "--start=powietrze") { sim.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.PoUstawieniu(sim, true); }
+            else if (a == "--start=powietrze") { startZimny = false; sim.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.Gotowy(sim, true); }
             else if (a == "--zimny") zimny = true;
             else if (a.StartsWith("--przy_celu="))   // zrzuty/próby: w powietrzu, N km na zachód od okrętu z misji, kursem na niego
             {
                 double km = double.Parse(a[12..], System.Globalization.CultureInfo.InvariantCulture);
-                sim.UstawWPowietrzu(new W3(sys.Misja.CelX - km * 1000, 1500 * Jedn.Ft, sys.Misja.CelZ), 90 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.PoUstawieniu(sim, true);
+                startZimny = false; sim.UstawWPowietrzu(new W3(sys.Misja.CelX - km * 1000, 1500 * Jedn.Ft, sys.Misja.CelZ), 90 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.Gotowy(sim, true);
             }
             else if (a.StartsWith("--mysz=")) { var p = a[7..].Split(','); myszTest = new Vector2(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture)); }
             else if (a.StartsWith("--wyslij=")) wyslijTest = a[9..];   // próba sieci (klient): --wyslij=ID:wartość,...
@@ -821,7 +824,7 @@ public partial class Gra : Node3D
         if (zglTest != "" && czasGry > 2) { ZapiszZgloszenie(zglTest); zglTest = ""; }
         if (mapaStart && czasGry > 1) { mapa.Otworz(true); mapaStart = false; }
         if (Input.IsActionJustPressed("mapa") && !hud.MenuWidoczne) mapa.Otworz(!mapa.Visible && PrzyStoleNawigatora());
-        { int mfm = MojFotel(); hud.PokazMisje(ostatniaTel, mfm >= 0 && mfm < KluczeFoteli.Count ? KluczeFoteli[mfm] : ""); }
+        { int mfm = MojFotel(); hud.PokazMisje(ostatniaTel, mfm >= 0 && mfm < KluczeFoteli.Count ? KluczeFoteli[mfm] : "", sys.K); }
         // celownik: element kabiny pod wzrokiem (stojąc też — zasada: przyciski klikalne bez „wchodzenia na stanowisko”)
         celEl = -1;
         if (!Zewnatrz && !hud.MenuWidoczne)
@@ -1068,9 +1071,12 @@ public partial class Gra : Node3D
                     sim.UstawNaWodzie(new W3(0, 0, 0), 70 * Jedn.Deg);
                 }
                 else sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), 70 * Jedn.Deg);
-                sys.PoUstawieniu(sim, false); Reset(); break;
+                // nowa misja zaczyna się jak pierwsza (domyślnie zimny samolot); reset w trakcie lotu = szybki, silniki pracują
+                if (sys.Misja.Czas == 0 && startZimny) { sys.PoUstawieniu(sim, false); sys.ZimnyCiemny(sim); }
+                else sys.Gotowy(sim, false);
+                Reset(); break;
             case Siec.PolResetPowietrze:
-                sim.UstawWPowietrzu(new W3(sim.Poz.X, 3000 * Jedn.Ft, sim.Poz.Z), 70 * Jedn.Deg, 140); sys.PoUstawieniu(sim, true); Reset(); break;
+                sim.UstawWPowietrzu(new W3(sim.Poz.X, 3000 * Jedn.Ft, sim.Poz.Z), 70 * Jedn.Deg, 140); sys.Gotowy(sim, true); Reset(); break;
             case Siec.PolRozruch:
                 if (arg is 0 or 1) sys.UruchomSilnik(arg, sim);
                 else { sys.UruchomSilnik(0, sim); sys.UruchomSilnik(1, sim); }
@@ -1086,8 +1092,8 @@ public partial class Gra : Node3D
             case Siec.PolNapraw:
                 sys.Napraw(sim); sim.Napraw(); siec.WyslijMeldunek("Wszystkie awarie naprawione."); break;
             case Siec.PolZimnyStart:
-                sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), 70 * Jedn.Deg); sys.PoUstawieniu(sim, false); sys.ZimnyStart(sim); Reset();
-                siec.WyslijMeldunek("Zimny start: silniki stoją. Zapłon BOTH, pompa pomocnicza, U — mechanik uruchamia wybrany silnik.");
+                sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), 70 * Jedn.Deg); sys.PoUstawieniu(sim, false); sys.ZimnyCiemny(sim); Reset();
+                siec.WyslijMeldunek("Zimny start: wszystko wyłączone. Rozruch wg wiersza TY: mechanik akumulatory, agregat, szyny, paliwo; piloci zapłon BOTH; U — mechanik komputerowy uruchamia silniki.");
                 break;
             case Siec.PolPokazAwarie:
                 siec.WyslijMeldunek(sys.Awarie.Count == 0 ? "Aktywne awarie: brak." : "Aktywne awarie: " + string.Join(", ", sys.Awarie)); break;

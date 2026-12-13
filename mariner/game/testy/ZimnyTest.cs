@@ -1,0 +1,134 @@
+// Start misji z zimnego samolotu (SystemyZimny.cs, ListaRozruchu.cs): dotnet run -c Release -- zimny
+using System;
+using Mariner.Sim;
+
+static class ZimnyTest
+{
+    const double Dt = 1.0 / 120;
+    public static int Bledy;
+
+    static void S(string co, double v, double min, double max, string j = "")
+    {
+        bool ok = v >= min && v <= max;
+        if (!ok) Bledy++;
+        Console.WriteLine($"  [{(ok ? "OK" : "!!")}] {co}: {v:F2} {j} (oczekiwane {min}…{max})");
+    }
+
+    static (Samolot s, Systemy y) Zimny(Geometria geo)
+    {
+        var s = new Samolot(geo, 50000);
+        s.Wiatr.Turbulencja = 0; s.Wiatr.PredkoscKt = 0;
+        var y = new Systemy { LosoweAwarie = false };
+        s.UstawNaWodzie(new W3(0, 0, 0), 70 * Jedn.Deg);
+        y.PoUstawieniu(s, false);
+        y.ZimnyCiemny(s);
+        return (s, y);
+    }
+
+    static void Krok(Samolot s, Systemy y, double sek)
+    {
+        for (int i = 0; i < sek * 120; i++) { y.Krok(Dt, s); s.Krok(Dt); }
+    }
+
+    static ListaRozruchu.Wsk Wsk(Systemy y) => new()
+    {
+        Napiecie = y.Napiecie, Go9Grzanie = y.Go9Grzanie, RadarGrzanie = y.RadarGrzanie, ApuCisnOleju = y.ApuCisnOleju,
+        DzialaL = y.Dziala[0], DzialaP = y.Dziala[1], PradPrzyrz = y.PradDlaPrzyrzadow,
+    };
+
+    static int NrKroku(string st, Systemy y)
+    {
+        var k = ListaRozruchu.NastepnyKrok(st, y.K, Wsk(y));
+        if (k == null) return 0;
+        int a = k.IndexOf(' ') + 1, b = k.IndexOf('/');
+        return int.Parse(k[a..b]);
+    }
+
+    public static void Uruchom(Geometria geo)
+    {
+        int I(string id) => Kabina.I(id);
+        void U(Systemy y, string id, float v) => y.K.Ustaw(I(id), v);
+
+        // 1. zimny i ciemny: nic nie działa, choć minie minuta
+        var (s, y) = Zimny(geo);
+        y.MechanikAI = false;
+        Krok(s, y, 60);
+        S("szyna martwa (akumulatory OFF)", y.Napiecie, 0, 1, "V");
+        S("silniki stoją", (y.Dziala[0] ? 1 : 0) + (y.Dziala[1] ? 1 : 0), 0, 0);
+        S("obroty L", s.Silniki[0].ObrotySilnika, 0, 5);
+        S("podciśnienie", y.Podcisnienie, 0, 0.1, "inHg");
+        S("przyrządy elektryczne bez prądu", y.PradDlaPrzyrzadow ? 1 : 0, 0, 0);
+        S("radar się nie grzeje", y.RadarGrzanie, 0, 0.01);
+        S("GO-9 się nie grzeje", y.Go9Grzanie, 0, 0.01);
+        S("akumulator nie traci ładunku", y.Akumulator, 0.999, 1);
+        foreach (var st in new[] { "pilot", "engineer", "radio", "radar", "navigator" })
+            S($"lista {st}: zaczyna od kroku 1 (u pilota 3: gałka, bezpieczniki i śmigła już w porządku)", NrKroku(st, y), 1, st == "pilot" ? 3 : 1);
+
+        // 2. gracz-mechanik przeklikuje rozruch wg listy (agregat, szyny, paliwo), piloci zapłon; wszystkie listy się kończą
+        U(y, "FE_AKU", 1); Krok(s, y, 1);
+        Krok(s, y, 2); S("akumulator na szynie", y.Napiecie, 22, 26, "V");
+        U(y, "FE_PAL_APU", 1); U(y, "FE_APU_ZAP", 1);
+        for (int k = 0; k < 10 && !y.ApuPracuje; k++) { U(y, "FE_APU_LINKA", 1); Krok(s, y, 0.5); U(y, "FE_APU_LINKA", 0); Krok(s, y, 0.5); }
+        Krok(s, y, 15);
+        U(y, "FE_GEN_POM", 1); Krok(s, y, 2);
+        S("agregat trzyma szynę", y.Napiecie, 25, 29, "V");
+        foreach (int n in new[] { 1, 2, 3, 4, 5, 6, 10, 11 }) U(y, $"FE_SZYNA_{n}", 1);
+        U(y, "FE_RADIO", 1); U(y, "FE_INWERTER", 1);
+        U(y, "FE_PAL_KADL", 1);
+        foreach (var G in new[] { "L", "P" })
+        {
+            U(y, $"FE_ZBIORNIK_{G}", 2); U(y, $"FE_PAL_SIL_{G}", 1); U(y, $"FE_BOOST_{G}", 1);
+            U(y, $"FE_SMIG_{G}", 1); U(y, $"FE_POLE_{G}", 1); U(y, $"FE_GEN_{G}", 1); U(y, $"FE_TOL_{G}", 1);
+        }
+        U(y, "FE_TGAZ", 1);
+        Krok(s, y, 2);
+        S("przyrządy z przetwornicy", y.PradDlaPrzyrzadow ? 1 : 0, 1, 1);
+        S("ciśnienie paliwa z pompy w skrzydle", y.CisnPaliwa[0], 7, 12, "psi");
+        S("mechanik czeka na pilotów (krok 8)", NrKroku("engineer", y), 8, 8);
+        // pilot
+        U(y, "PRZEP_L", 0.08f); U(y, "PRZEP_P", 0.08f); U(y, "ZAP_L", 3); U(y, "ZAP_P", 3);
+        S("pilot czeka na mechanika (krok 5)", NrKroku("pilot", y), 5, 5);
+        // rozruch obu silników przez gracza-mechanika
+        foreach (var (G, i) in new[] { ("L", 0), ("P", 1) })
+        {
+            U(y, $"FE_POMPKA_{G}", 1); Krok(s, y, 2); U(y, $"FE_POMPKA_{G}", 0);
+            U(y, $"FE_ROZR_{G}", 1);
+            for (int k = 0; k < 120 * 15 && !y.Dziala[i]; k++) Krok(s, y, Dt);
+            Krok(s, y, 2);   // rozrusznik trzymany jeszcze chwilę, aż silnik wejdzie na obroty
+            Console.WriteLine($"    ({G}: obr {s.Silniki[i].ObrotySilnika:F0}, pompka {y.Pompka[i]:F2}, ciśn. {y.CisnPaliwa[i]:F1}, U {y.Napiecie:F1}, mies {y.K.Poz(I($"FE_MIES_{G}"))})");
+            U(y, $"FE_ROZR_{G}", 0);
+            U(y, $"FE_MIES_{G}", 0); Krok(s, y, 5);
+            S($"silnik {G} pracuje po rozruchu z zimnego", y.Dziala[i] ? 1 : 0, 1, 1);
+        }
+        U(y, "FE_GEN_POM", 0); U(y, "FE_APU_ZAP", 0);
+        Krok(s, y, 20);
+        S("szyna po wyłączeniu agregatu (jałowe, prądnice < 1300 obr)", y.Napiecie, 22, 29, "V");
+        S("podciśnienie z pomp silnikowych", y.Podcisnienie, 3.5, 5, "inHg");
+        S("lista mechanika skończona", NrKroku("engineer", y), 0, 0);
+        S("lista pilota skończona", NrKroku("pilot", y), 0, 0);
+        // radio i radar
+        U(y, "RAX_MEDIUM_WL", 2); U(y, "RAX_LOW_WL", 0); U(y, "GO9_ZAS", 1); U(y, "RADAR_ZAS", 1); U(y, "RADAR_ANT", 1); U(y, "NAV_KOMPAS_ZAS", 1);
+        Krok(s, y, 65);
+        U(y, "RADAR_NAD", 1); Krok(s, y, 1);
+        S("lista radia skończona", NrKroku("radio", y), 0, 0);
+        S("lista radaru skończona", NrKroku("radar", y), 0, 0);
+        S("lista nawigatora skończona", NrKroku("navigator", y), 0, 0);
+
+        // 3. solo: mechanik komputerowy na U sam przygotowuje swoją tablicę; pilot daje tylko zapłon
+        (s, y) = Zimny(geo);
+        U(y, "ZAP_L", 3); U(y, "ZAP_P", 3);
+        y.UruchomSilnik(0, s); y.UruchomSilnik(1, s);
+        Krok(s, y, 15);
+        S("mechanik komputerowy: oba silniki z zimnego", (y.Dziala[0] ? 1 : 0) + (y.Dziala[1] ? 1 : 0), 2, 2);
+        Krok(s, y, 10);
+        S("mechanik komputerowy: szyna", y.Napiecie, 22, 29, "V");
+
+        // 4. szybki start (F2/F3, --start=gotowy): wszystko z powrotem włączone, silniki pracują
+        (s, y) = Zimny(geo);
+        s.UstawNaWodzie(new W3(0, 0, 0), 70 * Jedn.Deg); y.Gotowy(s, false);
+        Krok(s, y, 70);
+        S("gotowy: oba silniki", (y.Dziala[0] ? 1 : 0) + (y.Dziala[1] ? 1 : 0), 2, 2);
+        S("gotowy: szyna", y.Napiecie, 22, 29, "V");
+        S("gotowy: przyrządy", y.PradDlaPrzyrzadow ? 1 : 0, 1, 1);
+    }
+}

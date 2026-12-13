@@ -26,6 +26,7 @@ static class Program
             ["systemy"] = () => SystemyTest.Uruchom(geo),
             ["awarie"] = () => AwarieFTest.Uruchom(geo),
             ["uderzenie"] = () => AwarieFTest.Uderzenie(geo),
+            ["zimny"] = () => ZimnyTest.Uruchom(geo),
             ["ustawienia"] = UstawieniaTest.Uruchom,
             ["kliki"] = Kliki,
             ["omowienie"] = () => OmowienieTest.Uruchom(geo),
@@ -44,7 +45,7 @@ static class Program
         foreach (var kv in t)
             if ((co == "wszystko" && kv.Key != "odsluch") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
         bledy += SystemyTest.Bledy + AwarieFTest.Bledy + UstawieniaTest.Bledy;
-        bledy += OmowienieTest.Bledy;
+        bledy += OmowienieTest.Bledy + ZimnyTest.Bledy;
         Console.WriteLine(bledy == 0 ? "WYNIK: OK" : $"WYNIK: {bledy} niezgodności");
         return bledy == 0 ? 0 : 1;
     }
