@@ -19,6 +19,7 @@ public class Misja
     public bool WykrytyRadarem, WykrytyWzrokiem;
     public string Rozkaz = "";
     public int Ziarno;
+    public readonly DziennikLotu Dziennik = new();   // omówienie po misji (Omowienie.cs)
     int potwierdzeniaPrzyKontakcie;
 
     public const double ZasiegWzroku = 9000;      // m, okręt widać z ok. 5 Mm w dobrą pogodę
@@ -55,6 +56,7 @@ public class Misja
         bool naWodzie = s.NaWodzie;
         double odlBazy = Math.Sqrt(s.Poz.X * s.Poz.X + s.Poz.Z * s.Poz.Z);
         double odlCelu = OdlCelu(s.Poz);
+        if (Etap != EtapMisji.Koniec) Dziennik.Krok(dt, Czas, s, y, this);
         switch (Etap)
         {
             case EtapMisji.Odprawa:
@@ -62,8 +64,8 @@ public class Misja
                 break;
             case EtapMisji.Patrol:
                 if (y.CelNaRadarze(s))
-                { WykrytyRadarem = true; return Kontakt("radar: echo okrętu", y); }
-                if (odlCelu < ZasiegWzroku && !naWodzie) { WykrytyWzrokiem = true; return Kontakt("obserwacja: okręt na wodzie", y); }
+                { WykrytyRadarem = true; Dziennik.Wykrycie(s, y, this); return Kontakt("radar: echo okrętu", y); }
+                if (odlCelu < ZasiegWzroku && !naWodzie) { WykrytyWzrokiem = true; Dziennik.Wykrycie(s, y, this); return Kontakt("obserwacja: okręt na wodzie", y); }
                 break;
             case EtapMisji.Kontakt:
                 if (y.PotwierdzeniaBazy > potwierdzeniaPrzyKontakcie) { Etap = EtapMisji.Zameldowano; CzasMeldunku = Czas; return "Misja: baza potwierdziła meldunek. Wracać do bazy."; }
@@ -75,6 +77,7 @@ public class Misja
                 if (naWodzie && odlBazy < PromienBazy && s.V.Dl < 10 * Jedn.Kt)
                 {
                     Etap = EtapMisji.Koniec; CzasWodowania = Czas; PaliwoKoniec = paliwo;
+                    Dziennik.Zamknij(Czas, s, y);
                     return Podsumowanie();
                 }
                 break;
@@ -92,7 +95,7 @@ public class Misja
     {
         static string Mm(double s) => s < 0 ? "—" : $"{(int)(s / 60)} min {(int)(s % 60):00} s";
         return $"Misja wykonana. Czas {Mm(CzasWodowania)}, kontakt po {Mm(CzasKontaktu)} ({(WykrytyRadarem ? "radar" : "wzrok")}), "
-             + $"meldunek po {Mm(CzasMeldunku)}, paliwo zużyte {PaliwoStart - PaliwoKoniec:F0} gal.";
+             + $"meldunek po {Mm(CzasMeldunku)}, paliwo zużyte {PaliwoStart - PaliwoKoniec:F0} gal. Omówienie: klawisz O.";
     }
 
     public static string OpisEtapu(int e) => (EtapMisji)e switch

@@ -20,6 +20,8 @@ public class Nawigacja
     public readonly List<Vector2> SladZliczony = new(), SladPrawdziwy = new();
     public readonly List<(Vector2 P, double Czas)> Ustalone = new();
     public readonly List<Vector2> Trasa = new();     // wykreślony kurs (punkty zwrotne)
+    public readonly List<float> Bledy = new();      // omówienie: odległość pozycji zliczonej od prawdziwej (m), co 15 s lotu
+    public float BladPrzyKontakcie = -1;             // m: co nawigator podałby w meldunku o kontakcie
     public float Znos, PredkoscNadWoda;              // z dryfometru (°, + = w prawo; kt)
     public bool DryfometrWidzi;
     int etapPoprz = -1;
@@ -34,9 +36,10 @@ public class Nawigacja
         // nowa misja albo postój w bazie: załoga wie, gdzie jest (boja tendera)
         if (etap == (int)EtapMisji.Odprawa && (etapPoprz != etap || naWodzie))
         {
-            if (etapPoprz != etap) { SladZliczony.Clear(); SladPrawdziwy.Clear(); Ustalone.Clear(); }
+            if (etapPoprz != etap) { SladZliczony.Clear(); SladPrawdziwy.Clear(); Ustalone.Clear(); Bledy.Clear(); BladPrzyKontakcie = -1; }
             UstalPozycje(poz, t[Tel.Zegar], dopisz: etapPoprz != etap);
         }
+        if (etap == (int)EtapMisji.Kontakt && etapPoprz == (int)EtapMisji.Patrol) BladPrzyKontakcie = (Zliczona - poz).Length();
         etapPoprz = etap;
         // zliczenie drogi: kurs z kompasu, prędkość rzeczywista, bez wiatru
         float k = t[Tel.Kurs];   // radiany
@@ -62,8 +65,18 @@ public class Nawigacja
             dozapisu = 15;
             SladZliczony.Add(Zliczona);
             SladPrawdziwy.Add(poz);
+            if (etap >= (int)EtapMisji.Patrol && etap < (int)EtapMisji.Koniec && !naWodzie) Bledy.Add((Zliczona - poz).Length());
             if (SladZliczony.Count > 2000) { SladZliczony.RemoveAt(0); SladPrawdziwy.RemoveAt(0); }
         }
+    }
+
+    /// <summary>Wynik do omówienia (km): średni i największy błąd zliczenia, błąd na końcu i przy kontakcie, liczba pozycji ustalonych w locie.</summary>
+    public float[] Wynik(Vector2 poz)
+    {
+        float sr = 0, mx = 0;
+        foreach (var b in Bledy) { sr += b; mx = Math.Max(mx, b); }
+        sr = Bledy.Count > 0 ? sr / Bledy.Count : (Zliczona - poz).Length();
+        return new[] { sr / 1000, mx / 1000, (Zliczona - poz).Length() / 1000, BladPrzyKontakcie < 0 ? -1 : BladPrzyKontakcie / 1000, Math.Max(0, Ustalone.Count - 1) };
     }
 
     public void UstalPozycje(Vector2 p, double czas, bool dopisz = true)
@@ -289,7 +302,7 @@ public partial class MapaNawigatora : Control
         l.Add("LPM trasa · Shift+LPM fix · PPM linijka");
         l.Add("Backspace/Del trasa · kółko skala");
         l.Add("środk. przycisk przesuw · Spacja ZL · B baza");
-        if (koniec) l.Add("OMÓWIENIE: zielony = prawdziwy ślad");
+        if (koniec) l.Add("OMÓWIENIE: zielony = prawdziwy ślad, O = raport");
         for (int i = 0; i < l.Count; i++) Tekst(p0 + new Vector2(0, 22 + i * 21), l[i], i == 0 ? 17 : 15, i >= l.Count - 4 ? Olowek.Lightened(0.2f) : Olowek);
         Tekst(new Vector2(16, 30), "ARKUSZ NAWIGACYJNY · siatka co " + (skala * Nawigacja.Mm * 10 < 40 ? 50 : 10) + " Mm · M — zamknij", 16, Olowek);
     }

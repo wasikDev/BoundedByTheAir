@@ -7,7 +7,7 @@ Cel: dać całej załodze wspólne zadanie na jeden lot.
 3. **Kontakt** – echo okrętu na PPI (zasięg zależy od wysokości: horyzont radarowy) albo okręt w odległości < 9 km.
 4. **Zameldowano** – radiooperator wysyła depeszę do bazy (4235 kHz) i dostaje odpowiedź.
 5. **Powrót** – baza bliżej niż 30 km (radiolatarnia BZ 355 kHz albo BEACON radaru).
-6. **Koniec** – wodowanie < 5 km od bazy, prędkość < 10 kt. Podsumowanie: czasy etapów, zużyte paliwo.
+6. **Koniec** – wodowanie < 5 km od bazy, prędkość < 10 kt. Podsumowanie: czasy etapów, zużyte paliwo, a u wszystkich raport z lotu (klawisz O, `OMOWIENIE_PO_MISJI.md`).
 
 F2 po zakończeniu = nowy lot od bazy, nowy sektor. Okręt (8 kt, losowy kurs) i tender są proceduralnymi bryłami (`src/Gra/Okrety.cs`), do podmiany na modele.
 

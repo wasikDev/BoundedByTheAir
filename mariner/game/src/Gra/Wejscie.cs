@@ -49,6 +49,7 @@ public static class Wejscie
         ("hud_tel", new[] { Key.F10 }),
         ("pokaz_awarie", new[] { Key.F11 }),
         ("mapa", new[] { Key.M }),
+        ("omowienie", new[] { Key.O }),                  // raport z lotu dla całej załogi
         ("zgloszenie", new[] { Key.F12 }),               // notatka testera / zgłoszenie błędu                       // arkusz nawigatora (przy stole nawigatora)
     };
 

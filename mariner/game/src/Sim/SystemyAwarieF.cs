@@ -30,6 +30,7 @@ public partial class Systemy
     public readonly double[] Przeciek = new double[5];        // L/s przy zanurzonym kadłubie
     public int PrzeciekMiejsce = -1;                          // przedział z aktywnym przeciekiem (do uszczelniania)
     double uszczelnianie;
+    public double Uszczelnienie => uszczelnianie;   // 0..1 (omówienie po misji)
     double balastMasa; W3 balastMoment;                        // ile masy i momentu dodaliśmy do Samolotu (woda, lód, zmiana paliwa)
     int inicjacje = -1; double paliwoBaza;
     public static double PojemnoscPrzedzialu(int k) => (PrzedzialS[k + 1] - PrzedzialS[k]) * 1.9 * (k == 4 ? 0.8 : 1.4);
