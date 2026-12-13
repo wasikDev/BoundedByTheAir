@@ -2,13 +2,9 @@
 .godot/
 *.import.tmp
 export_presets.cfg
-# Lokalna kopia silnika pobierana przez tools/run_tests.sh
-.godot-bin/
-# Raporty generowane przez testy
-reports/*
-!reports/.gitkeep
-# gdUnit4
-addons/gdUnit4/.gdunit*
-.gdunit/
+# Godot .NET
+.mono/
+bin/
+obj/
 build/
 __pycache__/
