@@ -59,7 +59,8 @@ public partial class Gra : Node3D
     Quaternion poscigQ = Quaternion.Identity; bool poscigStart = true;
     Node3D? mojAwatar;
     float[]? ostatniaTel;
-    W3 ostatniaPoz;   // pozycja samolotu w świecie (host: fizyka, klient: interpolowana migawka)
+    W3 ostatniaPoz;
+    double czekamNaHosta;   // pozycja samolotu w świecie (host: fizyka, klient: interpolowana migawka)
     float orbitaYaw = 2.6f, orbitaPitch = -0.12f, orbitaOdl = 45f;
     W3 poczatek;          // pływający początek układu świata
     W3 prevPoz; Kw prevQ = Kw.I;
@@ -569,7 +570,14 @@ public partial class Gra : Node3D
         }
         else
         {
-            if (!siec.Interpoluj(out var m)) { hud.Pokaz(null, siec, MojFotel(), ja, Zewnatrz, "Czekam na stan od hosta…"); return; }
+            if (!siec.Interpoluj(out var m))
+            {
+                czekamNaHosta += delta;
+                hud.Pokaz(null, siec, MojFotel(), ja, Zewnatrz, czekamNaHosta < 8 ? "Czekam na stan od hosta…"
+                    : $"Czekam na stan od hosta… {czekamNaHosta:F0} s\nSprawdź: adres IPv4 hosta z Hamachi (25.x.x.x), czy host jest w grze,\nzaporę Windows u hosta (zezwolić grze), port UDP 24680. Esc — menu.");
+                return;
+            }
+            czekamNaHosta = 0;
             poz = m.Poz; q = m.Q; sw = m.Wiz; tel = m.Tel; czas = m.Czas; ostatniaTel = tel;
             Ocean.UstawStan(tel.Length > Tel.Morze ? tel[Tel.Morze] : 1.0);
             if (tel.Length > Tel.KomCzas && tel[Tel.KomCzas] > 0)
