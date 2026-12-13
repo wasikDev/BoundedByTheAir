@@ -317,6 +317,7 @@ public partial class Hud : CanvasLayer
  I              zapłon wybranego silnika (OFF / BOTH)
  U              mechanik: rozruch wybranego silnika
  M              nawigator: arkusz nawigacyjny (przy stole nawigatora)
+ O              omówienie lotu (raport dla całej załogi; w locie wstępny)
  F12            zgłoszenie błędu / notatka (zapis + zrzut ekranu)
 
 KABINA (w fotelu kursor myszy, stojąc celownik na środku ekranu)

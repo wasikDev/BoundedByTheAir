@@ -17,6 +17,12 @@ public partial class Gra : Node3D
     Okrety okrety = null!;
     readonly Nawigacja nawig = new();
     MapaNawigatora mapa = null!;
+    // omówienie po misji (klawisz O): raport liczy host, rozsyła do wszystkich
+    OmowienieEkran omow = null!;
+    RaportMisji? raport;
+    Misja? misjaRaportu; bool raportWyslany; byte[]? raportBajty;
+    float[]? nawDane; string nawKto = ""; int nawZiarno;
+    int etapNawPoprz = -1; bool czekamRaport, raportDemo, koniecMisjiTest; string omowStart = "";
     bool mapaStart;
     string zglTest = "";
     SamolotWizual wiz = null!;
@@ -144,7 +150,7 @@ public partial class Gra : Node3D
         AddChild(siec);
         siec.ZdarzenieOdebrane += NaZdarzenie;
         siec.PolecenieOdebrane += NaPolecenie;
-        siec.Rozlaczono += st => { if (zrzut != "") { GD.Print($"ZRZUT {zrzut} rozlaczono status={st}"); GetTree().Quit(); } gra = false; mapa.Otworz(false); hud.ZamknijZgloszenie(); hud.PokazMenu(true, st); Input.MouseMode = Input.MouseModeEnum.Visible; };
+        siec.Rozlaczono += st => { if (zrzut != "") { GD.Print($"ZRZUT {zrzut} rozlaczono status={st}"); GetTree().Quit(); } gra = false; mapa.Otworz(false); omow.Pokaz(false); raport = null; hud.ZamknijZgloszenie(); hud.PokazMenu(true, st); Input.MouseMode = Input.MouseModeEnum.Visible; };
         siec.KabinaZmieniona += (i, v) => sys.K.Ustaw(i, v);
         siec.StanKabinyOdebrany += b =>
         {   // elementy, które ten gracz właśnie rusza, zostają lokalne (bez cofania dźwigni przez opóźnienie sieci)
@@ -179,6 +185,30 @@ public partial class Gra : Node3D
         mapa = new MapaNawigatora { Name = "Mapa", N = nawig };
         hud.AddChild(mapa);
         hud.Start += Rozpocznij;
+        omow = new OmowienieEkran { Name = "Omowienie" };
+        hud.AddChild(omow);
+        siec.RaportOdebrany += b =>
+        {
+            var r = RaportMisji.Rozpakuj(b);
+            if (r == null) return;
+            bool nowyKoncowy = r.Koncowy && (raport == null || !raport.Koncowy || raport.Ziarno != r.Ziarno);
+            raport = r; omow.R = r;
+            if (nowyKoncowy || czekamRaport) { mapa.Otworz(false); omow.Pokaz(true); }
+            czekamRaport = false;
+            omow.QueueRedraw();
+        };
+        siec.RaportProszony += id =>
+        {
+            if (raportWyslany && raportBajty != null) siec.WyslijRaport(raportBajty, id);
+            else siec.WyslijRaport(BudujRaport().Pakuj(), id);
+        };
+        siec.NawigacjaOdebrana += (id, d) =>
+        {   // wynik arkusza nawigatora: dopisać do raportu końcowego i rozesłać jeszcze raz
+            nawDane = d; nawZiarno = sys.Misja.Ziarno;
+            nawKto = siec.Gracze.TryGetValue(id, out var g) ? g.Nazwa : "nawigator";
+            if (raportWyslany) { raportBajty = BudujRaport().Pakuj(); siec.WyslijRaport(raportBajty); }
+        };
+        siec.NowyGracz += () => { if (raportWyslany && raportBajty != null) siec.WyslijRaport(raportBajty); };
 
         sim.UstawNaWodzie(new W3(0, 0, 0), 70 * Jedn.Deg);   // dziobem pod wiatr pasatowy
         prevPoz = sim.Poz; prevQ = sim.Q;
@@ -194,6 +224,8 @@ public partial class Gra : Node3D
             // tryb zrzutów (do sprawdzania wyglądu bez okna): --zrzut=plik.png --czekaj=s --kamera=zewn --start=powietrze --orbita=yaw,pitch,odl
             if (a.StartsWith("--zrzut=")) zrzut = a[8..];
             else if (a.StartsWith("--zgloszenie=")) zglTest = a[13..];   // próba zapisu zgłoszenia (F12) bez klawiatury
+            else if (a == "--koniec_misji") koniecMisjiTest = true;   // próby sieci: host kończy misję po 4 s (raport końcowy)
+            else if (a.StartsWith("--omowienie")) omowStart = a == "--omowienie=demo" ? "demo" : "teraz";   // zrzuty: ekran omówienia
             else if (a.StartsWith("--mapa")) { mapaStart = true; if (a == "--mapa=demo") { nawig.Trasa.Add(new Vector2(20000, -30000)); nawig.Trasa.Add(new Vector2(60000, -20000)); } }   // zrzuty: arkusz nawigatora otwarty
             else if (a.StartsWith("--czekaj=")) czekaj = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--kamera=zewn") kameraZewn = true;
@@ -278,6 +310,13 @@ public partial class Gra : Node3D
             if (!pauza) { sys.Krok(delta, sim); sim.Krok(delta); }
             foreach (var m in sys.Meldunki) siec.WyslijMeldunek(m);
             sys.Meldunki.Clear();
+            if (sys.Misja != misjaRaportu) { misjaRaportu = sys.Misja; raportWyslany = false; raportBajty = null; }
+            if (!raportWyslany && sys.Misja.Etap == EtapMisji.Koniec)
+            {   // misja zakończona: raport końcowy do całej załogi (nawigator dośle swój wynik, wtedy raport idzie jeszcze raz)
+                raportWyslany = true;
+                raportBajty = BudujRaport().Pakuj();
+                siec.WyslijRaport(raportBajty);
+            }
             double teraz = Time.GetTicksMsec() / 1000.0;
             if (sys.K.Wersja != wersjaWyslana && teraz - wyslanoKabine > 0.05) WyslijKabineHost(teraz);
             if (licznik % 4 == 0) siec.WyslijMigawke(sim, Telemetria());
@@ -425,6 +464,47 @@ public partial class Gra : Node3D
         wersjaWyslana = sys.K.Wersja; wyslanoKabine = teraz;
     }
 
+    /// <summary>Host: raport z bieżącego stanu misji (końcowy po wodowaniu przy bazie, inaczej wstępny).</summary>
+    RaportMisji BudujRaport()
+    {
+        var r = RaportMisji.Z(sys.Misja, sim, sys);
+        foreach (var g in siec.Gracze.Values)
+            r.Zaloga.Add((g.Fotel >= 0 && g.Fotel < NazwyFoteli.Count ? NazwyFoteli[g.Fotel] : "w kadłubie", g.Nazwa));
+        if (r.Koncowy)
+        {
+            if (nawDane != null && nawZiarno == sys.Misja.Ziarno)
+                r.UstawNawigacje(nawKto, nawDane[0], nawDane[1], nawDane[2], nawDane[3], (int)nawDane[4]);
+            else if (siec.Gracze.Count == 1 || MojKlucz() == "navigator")   // solo albo host przy stole nawigatora
+            {
+                var d = nawig.Wynik(new Vector2((float)sim.Poz.X, (float)sim.Poz.Z));
+                r.UstawNawigacje(siec.NazwaLokalna, d[0], d[1], d[2], d[3], (int)d[4]);
+            }
+        }
+        return r;
+    }
+
+    string MojKlucz() { int f = MojFotel(); return f >= 0 && f < KluczeFoteli.Count ? KluczeFoteli[f] : ""; }
+
+    /// <summary>Zrzuty: przykładowy raport bez latania (--omowienie=demo).</summary>
+    RaportMisji RaportDemo()
+    {
+        var r = new RaportMisji
+        {
+            Koncowy = true, Etap = 5, Ziarno = 1, SektorNam = 230, SektorOdlKm = 90, Zegar = 10 * 3600 + 12 * 60,
+            CzasMisji = 4980, CzasStartu = 95, CzasKontaktu = 2140, CzasMeldunku = 2530, CzasWodowania = 4980, Wykrycie = "radar",
+            OdlWykryciaKm = 31.5, WysWykryciaFt = 1500, ZasiegRadaruKm = 38, PaliwoZuzyteGal = 312, PaliwoZostaloGal = 1408, OdlBazyKm = 1.8,
+            MaxNz = 1.6, MinNz = 0.5, MaxIasKt = 182, MaxGlowicC = 231, Przyziemienie = true, PrzyzVyFpm = 260, PrzyzIasKt = 78,
+            PrzyzPochDeg = 6, PrzyzPrzeDeg = 2, PrzyzG = 1.3, PrzyzOdlBazyKm = 1.9, Odbicia = 1, Depesze = 2, LampyZuzyte = 1,
+        };
+        r.Awarie.Add(((int)Awaria.Przetwornica, 1210, -1, 1290, ""));
+        r.Awarie.Add(((int)Awaria.LampaNadajnika, 2200, 2470, -1, ""));
+        r.Awarie.Add(((int)Awaria.WyciekOlejuP, 3100, -1, -1, "prawy pracował"));
+        r.Awarie.Add(((int)Awaria.PradnicaL, 3600, -1, -1, "akumulator 88%"));
+        foreach (var (s, n) in new[] { ("pilot", "Szorsz"), ("drugi pilot", "Marek"), ("mechanik", "Kuba"), ("radiooperator", "Ola"), ("nawigator", "Tomek") }) r.Zaloga.Add((s, n));
+        r.UstawNawigacje("Tomek", 4.2f, 9.8f, 1.6f, 5.1f, 3);
+        return r;
+    }
+
     int MojFotel() => siec.Gracze.TryGetValue(siec.MojeId, out var g) ? g.Fotel : -1;
 
     Sterowanie SteryZTelemetrii()
@@ -508,6 +588,36 @@ public partial class Gra : Node3D
         t[Tel.Lod] = (float)y.LodPlatowca; t[Tel.LodSmig] = (float)y.LodSmigiel; t[Tel.Szyba] = y.Awarie.Contains(Awaria.SzybaPeknieta) ? 1 : 0;
         for (int k = 0; k < 4; k++) t[Tel.Gasnica0 + k] = (float)y.Gasnice[k];
         return t;
+    }
+
+    // ---------------- omówienie po misji ----------------
+    void Omowienie()
+    {
+        int etap = ostatniaTel is { Length: > Tel.MisjaEtap } ? (int)ostatniaTel[Tel.MisjaEtap] : -1;
+        // nawigator (klient) po wodowaniu wysyła hostowi wynik swojego arkusza
+        if (etap == (int)EtapMisji.Koniec && etapNawPoprz != etap && etapNawPoprz >= 0 && !siec.JestHostem && MojKlucz() == "navigator")
+            siec.WyslijNawigacje(nawig.Wynik(new Vector2((float)ostatniaPoz.X, (float)ostatniaPoz.Z)));
+        // nowa misja (F2): stary raport końcowy znika
+        if (etap >= 0 && etap != (int)EtapMisji.Koniec && raport is { Koncowy: true } && !raportDemo) { raport = null; omow.R = null; omow.Pokaz(false); }
+        etapNawPoprz = etap;
+        if (koniecMisjiTest && czasGry > 4 && siec.JestHostem)
+        {
+            koniecMisjiTest = false;
+            sys.Misja.Etap = EtapMisji.Koniec; sys.Misja.CzasWodowania = sys.Misja.Czas;
+            sys.Misja.Dziennik.Zamknij(sys.Misja.Czas, sim, sys);
+        }
+        if (omowStart != "" && czasGry > 1)
+        {
+            if (omowStart == "demo") { raportDemo = true; raport = RaportDemo(); omow.R = raport; omow.Pokaz(true); }
+            else { czekamRaport = true; siec.ProsbaORaport(); }
+            omowStart = "";
+        }
+        if (Input.IsActionJustPressed("omowienie") && !hud.MenuWidoczne && !hud.Pisze)
+        {
+            if (omow.Visible) omow.Pokaz(false);
+            else if (raport is { Koncowy: true }) { mapa.Otworz(false); omow.Pokaz(true); }
+            else { czekamRaport = true; siec.ProsbaORaport(); }   // w locie: raport wstępny od hosta
+        }
     }
 
     // ---------------- obraz ----------------
@@ -680,6 +790,7 @@ public partial class Gra : Node3D
         ostatniaPoz = poz;
         nawig.Krok(delta, ostatniaTel, new Vector2((float)poz.X, (float)poz.Z));
         mapa.T = ostatniaTel;
+        Omowienie();
         if (zglTest != "" && czasGry > 2) { ZapiszZgloszenie(zglTest); zglTest = ""; }
         if (mapaStart && czasGry > 1) { mapa.Otworz(true); mapaStart = false; }
         if (Input.IsActionJustPressed("mapa") && !hud.MenuWidoczne) mapa.Otworz(!mapa.Visible && PrzyStoleNawigatora());

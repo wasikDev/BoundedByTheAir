@@ -1,7 +1,7 @@
 # Ściągawki pre-alfy (5 graczy)
 
 Jedna kartka na stanowisko. Pełne opisy: `STANOWISKO_*.md`, `KOKPIT_GRA.md`, `MISJA_PATROLOWA.md`, `NARZEDZIA_NAWIGATORA.md`.
-Klawisze wspólne: **F** usiądź/wstań, **F1** pomoc, **Alt** rozglądanie w fotelu, kółko = zoom, **F12 = zgłoszenie błędu**
+Klawisze wspólne: **F** usiądź/wstań, **F1** pomoc, **Alt** rozglądanie w fotelu, kółko = zoom, **O = omówienie lotu**, **F12 = zgłoszenie błędu**
 (opisz, Enter; zapis z zrzutem ekranu w katalogu `zgloszenia` obok exe — po teście prześlijcie ten katalog).
 
 ## Połączenie (Hamachi) i głos

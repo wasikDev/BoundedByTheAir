@@ -45,6 +45,9 @@ public partial class Siec : Node
     public event Action<byte[]>? StanKabinyOdebrany;         // klient: cały stan kabiny od hosta
     public event Action<byte[]>? ZmianyKabinyOdebrane;       // klient: tylko zmienione elementy
     public event Action<string>? MeldunekOdebrany;           // wszyscy: meldunek mechanika
+    public event Action<byte[]>? RaportOdebrany;              // wszyscy: omówienie po misji (RaportMisji)
+    public event Action<long>? RaportProszony;                // host: gracz chce raport wstępny (klawisz O w locie)
+    public event Action<long, float[]>? NawigacjaOdebrana;    // host: wynik arkusza nawigatora do raportu
     public event Action? NowyGracz;                          // host: ktoś dołączył (wyślij mu stan kabiny)
     public event Action<string>? Rozlaczono;                  // klient: host zniknął albo nie udało się połączyć (powrót do menu)
 
@@ -392,6 +395,38 @@ public partial class Siec : Node
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 3)]
     void Meldunek(string tekst) => MeldunekOdebrany?.Invoke(tekst);
+
+    // ---------------- omówienie po misji ----------------
+    /// <summary>Host: raport do wszystkich (id = 0) albo do jednego gracza.</summary>
+    public void WyslijRaport(byte[] raport, long id = 0)
+    {
+        if (id == 0 || id == MojeId) RaportOdebrany?.Invoke(raport);
+        if (!Polaczony || !JestHostem) return;
+        if (id == 0) Rpc(MethodName.Raport_, raport);
+        else if (id != MojeId) RpcId(id, MethodName.Raport_, raport);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 3)]
+    void Raport_(byte[] raport) => RaportOdebrany?.Invoke(raport);
+
+    public void ProsbaORaport()
+    {
+        if (JestHostem || !Polaczony) RaportProszony?.Invoke(MojeId == 0 ? 1 : MojeId);
+        else RpcId(1, MethodName.ChceRaport);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 3)]
+    void ChceRaport() { if (JestHostem) RaportProszony?.Invoke(Multiplayer.GetRemoteSenderId()); }
+
+    /// <summary>Nawigator → host: błędy zliczenia drogi (km) i liczba pozycji ustalonych.</summary>
+    public void WyslijNawigacje(float[] dane)
+    {
+        if (JestHostem || !Polaczony) { NawigacjaOdebrana?.Invoke(MojeId == 0 ? 1 : MojeId, dane); return; }
+        RpcId(1, MethodName.Nawigacja_, dane);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 3)]
+    void Nawigacja_(float[] dane) { if (JestHostem && dane.Length >= 5) NawigacjaOdebrana?.Invoke(Multiplayer.GetRemoteSenderId(), dane); }
 
     // ---------------- zdarzenia i polecenia ----------------
     public const int ZdReset = 1, ZdUrwanie = 2, ZdPlywak = 3;
