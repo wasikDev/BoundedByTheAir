@@ -48,8 +48,12 @@ public static partial class Kabina
         P("GO9_ANTENA", "Nadajnik GO-9 — antena (przewód z koralikami)", 0, "STAŁA „V”", "WLECZONA");
         M("RADIO_KLUCZ", "Klucz telegraficzny");
         C("RADIO_ANTENA_WL", "Bęben anteny wleczonej (wypuść / zwiń)", 0, 1, 0, v => v < 0.01f ? "zwinięta" : $"{v * 250:F0} ft linki");
-        foreach (var x in new[] { "S1_DOL_1", "S1_DOL_2", "S1_DOL_3", "S2_DOL_1", "S2_DOL_2", "S2_DOL_3", "S3_GORA_1", "S3_GORA_2", "S3_SROD_1", "S3_SROD_2", "S3_ZAKRES", "S3_DOL_1", "S3_DOL_2", "S3_DOL_SW" })
-            P($"GO9_{x}", "Nadajnik GO-9 — pokrętło pomocnicze", 0, "1", "2", "3");
+        // przeznaczenie pokręteł pomocniczych przypuszczalne (jak nadruki w modelu)
+        foreach (var (x, opis) in new[] { ("S1_DOL_1", "strojenie generatora (M.O.)"), ("S1_DOL_2", "strojenie wzmacniacza pośredniego (I.P.A.)"),
+                     ("S1_DOL_3", "przełącznik miernika"), ("S2_DOL_1", "nastawa kanału 1"), ("S2_DOL_2", "nastawa kanału 2"), ("S2_DOL_3", "nastawa kanału 3"),
+                     ("S3_GORA_1", "sprzężenie anteny"), ("S3_GORA_2", "obciążenie"), ("S3_SROD_1", "zakres stopnia mocy"), ("S3_SROD_2", "zakres generatora"),
+                     ("S3_ZAKRES", "zakres"), ("S3_DOL_1", "ton"), ("S3_DOL_2", "podsłuch własny"), ("S3_DOL_SW", "test") })
+            P($"GO9_{x}", $"Nadajnik GO-9 — {opis} (przypuszczalnie)", 0, "1", "2", "3");
         P("LM7_KWARC", "Falomierz LM-7 — kwarc kalibracyjny", 0, "OFF", "ON");
         P("LM7_ZAKRES", "Falomierz LM-7 — zakres", 0, "1", "2");
         C("LM7_KOREKTA", "Falomierz LM-7 — korektor", 0, 1, 0.5f, Proc);

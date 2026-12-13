@@ -46,9 +46,15 @@ public static partial class Kabina
         P("FE_INWERTER_WYB", "Wybór przetwornicy (rys. 28-20)", 0, "MAIN", "SPARE");
         P("FE_APU_ZAP", "Zapłon agregatu prądotwórczego (rys. 28-21)", 0, "OFF", "ON");
         P("FE_INWERTER", "Przetwornica prądu zmiennego (rys. 28-35)", 1, "OFF", "ON");
-        P("FE_POKRETLO_37", "Pokrętło (przeznaczenie nieustalone)", 0, "1", "2", "3", "4");
-        for (int i = 1; i <= 14; i++) P($"FE_OBW_G{i}", $"Wyłącznik obwodu górny {i} (rys. 28-22)", 1, "OFF", "ON");
-        for (int i = 1; i <= 10; i++) P($"FE_OBW_D{i}", $"Wyłącznik obwodu dolny {i} (rys. 28-22)", 1, "OFF", "ON");
+        P("FE_POKRETLO_37", "Przełącznik oświetlenia (przeznaczenie przypuszczalne)", 0, "1", "2", "3", "4");
+        // nazwy z listy wyłączników obwodów w AN 01-35ED-1 (start, noc); przypisanie do miejsc na tablicy przypuszczalne
+        string[] obw = { "falownik", "klapy osłon silników", "przekaźnik rozruszników", "akumulator", "klapy skrzydeł",
+            "prądnica pomocnicza", "zasilanie przodu kadłuba", "zasilanie śmigieł", "przetłaczanie paliwa", "paliwomierze",
+            "przyrządy pilotów", "zasilanie radia", "zrzut flar", "oświetlenie tablic i reflektorki", "oświetlenie tablicy pilotów",
+            "oświetlenie kabiny", "reflektory lądowania", "zasilanie skrzydła lewego", "zasilanie skrzydła prawego",
+            "zasilanie tyłu kadłuba", "przyrządy nawigatora", "rezerwa", "rezerwa", "rezerwa" };
+        for (int i = 1; i <= 14; i++) P($"FE_OBW_G{i}", $"Wyłącznik obwodu: {obw[i - 1]} (rys. 28-22)", 1, "OFF", "ON");
+        for (int i = 1; i <= 10; i++) P($"FE_OBW_D{i}", $"Wyłącznik obwodu: {obw[13 + i]} (rys. 28-22)", 1, "OFF", "ON");
         // ---- zawory paliwa (rys. 26) ----
         P("FE_PAL_KADL", "Wybór zbiornika kadłubowego (rys. 26-2)", 1, "OFF", "FORWARD", "CENTER", "AFT");
         P("FE_PAL_KRZYZ", "Zawór krzyżowy paliwa (rys. 26-6)", 0, "OFF", "CROSSOVER", "DEFUEL HULL TANKS");
