@@ -9,7 +9,10 @@ using System.Collections.Generic;
 
 namespace Mariner.Sim;
 
-public enum Awaria { WyciekOlejuL, WyciekOlejuP, PompaPaliwaL, PompaPaliwaP, PradnicaL, PradnicaP, PompaPodcisnienia, RegulatorL, RegulatorP, SilnikKlap, WyciekPaliwa, IskrownikL, IskrownikP, PompaPrzetlL, PompaPrzetlP, Przetwornica }
+public enum Awaria { WyciekOlejuL, WyciekOlejuP, PompaPaliwaL, PompaPaliwaP, PradnicaL, PradnicaP, PompaPodcisnienia, RegulatorL, RegulatorP, SilnikKlap, WyciekPaliwa, IskrownikL, IskrownikP, PompaPrzetlL, PompaPrzetlP, Przetwornica,
+    // katalog awarii, sekcja F (SystemyAwarieF.cs); PompaPodcisnienia = pompa lewego silnika
+    PompaPodcisnieniaP, PozarSilnikaL, PozarSilnikaP, PozarKadluba, KlapyUszkodzone, PrzeciekKadluba, LampaNadajnika, OdbiornikRadia,
+    Radar, OlejAutopilota, SzybaPeknieta, WodaWPaliwie }
 
 public partial class Systemy
 {
@@ -90,6 +93,7 @@ public partial class Systemy
         Akumulator = 1;
         AntenaUrwana = false;
         ZbiornikWycieku = -1;
+        NaprawF(s);
         zgloszone.Clear();
     }
 
@@ -100,6 +104,7 @@ public partial class Systemy
         if (a == Awaria.RegulatorP) s.Silniki[1].RegulatorUszkodzony = true;
         if (a == Awaria.SilnikKlap) K.Ustaw(i_("BEZP25_1"), 0);   // wyskakuje wyłącznik silnika klap
         if (a == Awaria.WyciekPaliwa) ZbiornikWycieku = -1;      // zbiornik wybiera SystemyMechanik (najpełniejszy kadłubowy)
+        WywolajF(a, s);
     }
 
     public Awaria? LosowaAwaria(Samolot s)
@@ -107,7 +112,7 @@ public partial class Systemy
         var mozliwe = new List<Awaria>();
         foreach (Awaria a in Enum.GetValues(typeof(Awaria)))
         {
-            if (Awarie.Contains(a)) continue;
+            if (Awarie.Contains(a) || TylkoZWarunkow(a)) continue;
             if (a is Awaria.SilnikKlap && s.KlapyKat < 0.05 && K.Poz(i_("KLAPY")) == 1) continue;   // nikt by nie zauważył
             mozliwe.Add(a);
         }
@@ -275,6 +280,7 @@ public partial class Systemy
             if (Zuzycie[i] >= 1 && !sil.Zatarty)
             {
                 sil.Zatarty = true; Dziala[i] = false;
+                if (los.NextDouble() < 0.35) Wywolaj(i == 0 ? Awaria.PozarSilnikaL : Awaria.PozarSilnikaP, s);   // katalog F1
                 Meldunki.Add($"Mechanik: {(i == 0 ? "lewy" : "prawy")} się zatarł! Chorągiewka, zapłon OFF!");
             }
 
@@ -348,8 +354,9 @@ public partial class Systemy
 
         // ---------- podciśnienie i żyroskopy ----------
         double pompy = 0;
-        for (int i = 0; i < 2; i++) if (s.Silniki[i].ObrotySilnika > 600) pompy += 1;
-        if (Awarie.Contains(Awaria.PompaPodcisnienia)) pompy = Math.Max(0, pompy - 1.6);
+        // pompa na każdym silniku (katalog F9: awaria jednej strony, druga trzyma żyroskopy)
+        if (s.Silniki[0].ObrotySilnika > 600 && !Awarie.Contains(Awaria.PompaPodcisnienia)) pompy += 1;
+        if (s.Silniki[1].ObrotySilnika > 600 && !Awarie.Contains(Awaria.PompaPodcisnieniaP)) pompy += 1;
         Podcisnienie = Jedn.Ku(Podcisnienie, Math.Min(4.6, pompy * 2.9), 2 * dt);
         s.Q.Katy(out double kurs, out double poch, out double prze);
         double sila = Math.Clamp((Podcisnienie - 1.5) / 2.0, 0, 1);   // poniżej 3,5 inHg żyroskop słabnie
@@ -377,9 +384,11 @@ public partial class Systemy
         bool test = K.Wl(i_("TEST_PALIWA"));
         for (int k = 0; k < 4; k++) LampkiPaliwa[k] = prad && (test || frac < progi[k]);
 
+        AwarieF(dt, s, prad, tPow - 273.15);
+
         // ---------- autopilot (uproszczony Sperry A-3) ----------
         bool olejAp = s.Silniki[0].ObrotySilnika > 600 || s.Silniki[1].ObrotySilnika > 600;
-        OlejAp = Jedn.Ku(OlejAp, olejAp ? 140 : 0, 40 * dt);
+        OlejAp = Jedn.Ku(OlejAp, olejAp ? 140 * OlejApZapas : 0, 40 * dt);
         bool chceAp = K.Wl(i_("AP")) && K.Wl(i_("AP_BLOKADA")) && K.Wl(i_("BEZP12_6")) && prad;
         bool gotowy = klK && klH && OlejAp > 100 && sila > 0.5;
         if (chceAp && gotowy && !ApWlaczony) { ApWlaczony = true; apPoch = poch; }

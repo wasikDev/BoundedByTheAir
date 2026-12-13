@@ -14,11 +14,11 @@ static class SystemyTest
         Console.WriteLine($"  [{(ok ? "OK" : "!!")}] {co}: {v:F2} {j} (oczekiwane {min}…{max})");
     }
 
-    static (Samolot s, Systemy y) Nowy(Geometria geo, bool powietrze)
+    static (Samolot s, Systemy y) Nowy(Geometria geo, bool powietrze, double kt = 140)
     {
         var s = new Samolot(geo, 50000);
         var y = new Systemy { LosoweAwarie = false };
-        if (powietrze) s.UstawWPowietrzu(new W3(0, 3000 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); else s.UstawNaWodzie(new W3(0, 0, 0), 70 * Jedn.Deg);
+        if (powietrze) s.UstawWPowietrzu(new W3(0, 3000 * Jedn.Ft, 0), 70 * Jedn.Deg, kt); else s.UstawNaWodzie(new W3(0, 0, 0), 70 * Jedn.Deg);
         y.PoUstawieniu(s, powietrze);
         return (s, y);
     }
@@ -52,7 +52,8 @@ static class SystemyTest
         S("ciśnienie oleju w locie", y.CisnOleju[0], 60, 90, "psi");
         y.K.Ustaw(I("PRZEP_L"), 0.9f); Krok(s, y, 5);
         S("przepustnica L z kabiny w fizyce", s.Ster.Przepustnica[0], 0.89, 0.91);
-        // 2. klapy elektryczne: DOWN przez 6 s, potem OFF — klapy stają w połowie drogi
+        // 2. klapy elektryczne: DOWN przez 6 s, potem OFF — klapy stają w połowie drogi (poniżej limitu 108 kt, katalog F11)
+        (s, y) = Nowy(geo, true, 100); Krok(s, y, 2);
         y.K.Ustaw(I("KLAPY"), 2); Krok(s, y, 6); y.K.Ustaw(I("KLAPY"), 1); double k1 = s.KlapyKat; Krok(s, y, 4);
         S("klapy ruszyły po DOWN (6 s)", k1, 0.3, 0.7);
         S("klapy stoją po OFF", Math.Abs(s.KlapyKat - k1), 0, 0.01);
