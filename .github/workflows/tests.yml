@@ -1,29 +1,45 @@
 name: tests
 
+# Testy Marinera PBM-3D (model lotu, systemy, awarie) bez Godota: czysty .NET 8.
+# Stare testy B-17 (tools/run_tests.sh, Godot w korzeniu) to archiwum i nie są już uruchamiane.
+
 on:
   push:
     branches: [main]
   pull_request:
 
+concurrency:
+  group: tests-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  headless-tests:
+  mariner-sim:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: mariner/game/testy
     steps:
       - uses: actions/checkout@v4
-
-      - name: Cache Godot
-        uses: actions/cache@v4
         with:
-          path: .godot-bin
-          key: godot-${{ hashFiles('.godot-version') }}
+          lfs: false
 
-      - name: Run tests
-        run: tools/run_tests.sh
+      - uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: '8.0.x'
+          # brak pakietów NuGet w SimTest.csproj — nie ma czego cache'ować, setup trwa kilka sekund
 
-      - name: Upload test report
+      - name: Build
+        run: dotnet build -c Release --nologo
+
+      - name: Testy Marinera
+        run: |
+          set -o pipefail
+          dotnet run -c Release --no-build -- wszystko 2>&1 | tee wynik_testow.txt
+
+      - name: Raport
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: test-report
-          path: reports/
+          name: wynik-testow-mariner
+          path: mariner/game/testy/wynik_testow.txt
