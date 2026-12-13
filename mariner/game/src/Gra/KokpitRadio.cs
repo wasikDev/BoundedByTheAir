@@ -97,7 +97,7 @@ public partial class Kokpit
                 if ((mi.GetSurfaceOverrideMaterial(s) ?? mi.Mesh.SurfaceGetMaterial(s)) is not StandardMaterial3D m) continue;
                 var kop = (StandardMaterial3D)m.Duplicate();
                 kop.EmissionEnabled = true;
-                kop.Emission = skala ? new Color(1f, 0.62f, 0.28f) : new Color(1f, 0.85f, 0.6f);
+                kop.Emission = skala ? new Color(1f, 0.62f, 0.28f) : new Color(1f, 0.92f, 0.8f);
                 kop.EmissionEnergyMultiplier = 0;
                 if (kop.AlbedoTexture != null) kop.EmissionTexture = kop.AlbedoTexture;
                 mi.SetSurfaceOverrideMaterial(s, kop);
@@ -119,7 +119,7 @@ public partial class Kokpit
             zarSkal += ((odb ? jas : 0) - zarSkal) * (1 - Mathf.Exp(-h / 0.1f));
             zarGo9 += ((go9 ? jas : 0) - zarGo9) * (1 - Mathf.Exp(-h / 0.1f));
             foreach (var m in skaleRadia) m.EmissionEnergyMultiplier = 0.9f * zarSkal * zarSkal;
-            foreach (var m in tarczeGo9) m.EmissionEnergyMultiplier = 0.35f * zarGo9 * zarGo9;
+            foreach (var m in tarczeGo9) m.EmissionEnergyMultiplier = 0.12f * zarGo9 * zarGo9;
         }
         if (!fotelRadiaUstawiony && wezly.TryGetValue("PIV_RADIO_CHAIR_SLIDE", out var fot))
         {   // radionamiernik DZ wisi na wysokości oczu od x 0,36: fotel na prowadnicy do tyłu (siedzisko gry x 0,10)

@@ -99,11 +99,11 @@ void fragment() {
         }
         float dziob = (1.0 - smoothstep(0.0, 0.006 * roz, abs(p.x))) * step(0.0, p.y) * 0.22;
         float wart = klutter + echo + trawa + zn + dziob;
-        float fl = exp(-wiek * 70.0);
+        float fl = exp(-wiek * 160.0);
         float pa = 0.8 * exp(-wiek * 3.2) + 0.2 * exp(-wiek * 0.9);
         float linia = (1.0 - smoothstep(0.0, 0.004 * roz, wiek * r * 6.2831853)) * (0.25 + 0.5 * hash(kom + czas)) * r;
         float glowny = exp(-pow(r / 0.018, 2.0)) * 0.9;     // impuls nadawczy na środku
-        c = nadaje * (posw * pa * wart + blysk * fl * (wart * 1.6 + 0.15) + blysk * linia * 0.5 + posw * glowny);
+        c = nadaje * (posw * pa * wart + blysk * fl * (wart * 1.6 + 0.04) + blysk * linia * 0.5 + posw * glowny);
         c += posw * 0.018;                                    // tło świecącego luminoforu
     } else {
         // wskaźnik A: podstawa czasu w poziomie, echa jako piki w górę; powtarzany z częstotliwością impulsów,
