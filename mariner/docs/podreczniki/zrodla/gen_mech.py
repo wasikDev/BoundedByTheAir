@@ -95,7 +95,7 @@ L2 = [
  ('10, 27', 'Klapy osłon silników L, P <span class="pl">CLOSE / OFF / OPEN</span> (ruch ok. 12 s, OFF zatrzymuje)'),
  ('11, 26', 'Klapy chłodnic oleju L, P <span class="pl">CLOSE / AUTO / OPEN</span> (AUTO trzyma ok. 75 °C)'),
  ('12', 'Prądnica agregatu do szyny <span class="pl">AUX GEN</span>'),
- ('13, 30', 'Wzbudzenie prądnic L, P (pole). <i>Tabliczka na modelu ma tu jeszcze błędny napis OIL COOLER — do poprawki</i>'), ('14, 31', 'Prądnice L, P do szyny <span class="pl">L GEN / R GEN</span>'),
+ ('13, 30', 'Wzbudzenie prądnic L, P (pole) <span class="pl">GEN FIELD L / R</span>'), ('14, 31', 'Prądnice L, P do szyny <span class="pl">L GEN / R GEN</span>'),
  ('28', 'Lampka zasilania szyny (świeci, gdy jest prąd)'), ('29', 'Akumulatory do szyny <span class="pl">BATTERY</span>'),
  ('32', 'Przełącznik woltomierza <span class="pl">BATTERY / MAIN BUS / L GEN / R GEN / AUX GEN</span>'),
  ('15', 'Wyłączniki szyny (od lewej): 1 silniki osłon, 2 klapy chłodnic, 3 pompy przetłaczające, 4 rozruszniki, 5 pompki, 6 boostery, '

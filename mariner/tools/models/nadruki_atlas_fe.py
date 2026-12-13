@@ -26,8 +26,8 @@ MIEJSCA.update({
     (128, 2206, 128, 41): "RADIO|POWER",
     (305, 2391, 141, 27): "OUTLET",
     (478, 2333, 170, 32): "PROP|DE-ICER",
-    (437, 1248, 128, 36): "OIL COOLER|L",
-    (1516, 1248, 128, 36): "OIL COOLER|R",
+    (437, 1248, 128, 36): "GEN FIELD|L",          # 28-13 (AN rys. 28: Left Generator Field Switch)
+    (1516, 1248, 128, 36): "GEN FIELD|R",          # 28-30 (Right Generator Field Switch)
     (914, 956, 283, 20): "OPEN - CLOSE",
     # wyłączniki obwodów (rys. 28-22): nazwy z listy AN, kolejność przypuszczalna — jak w nadruki_stanowisk.py
     (1319, 3346, 93, 31): "RADIO|POWER",     # FE_OBW_G12

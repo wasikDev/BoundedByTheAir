@@ -196,7 +196,7 @@ public partial class Hud : CanvasLayer
                 : kontakt ? "podaj namiar od dziobu i odległość echa nawigatorowi i radiu"
                 : powrot ? "BEACON, strojenie ok. 62 % — odległość i namiar bazy dla nawigatora"
                 : "radar STANDBY",
-            "radio" => szukanie ? "nasłuch bazy 4235 kHz (RAX HIGH); GO-9 zasilanie i rozgrzanie, kanał 2"
+            "radio" => szukanie ? "nasłuch bazy 4235 kHz (RAX MEDIUM, zakres 3, CW); GO-9 zasilanie i rozgrzanie, kanał 2"
                 : kontakt ? "depesza do bazy GO-9 kanał 2 (≥ 3 s klucza), czekaj na R R R"
                 : powrot ? "radiolatarnia BZ 355 kHz — namiar ramą DZ (LOOP, minimum); zwiń antenę wleczoną przed wodowaniem"
                 : "radio OFF",

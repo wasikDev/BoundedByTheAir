@@ -174,17 +174,40 @@ static class SystemyTest
         // 20. odbiór radiolatarni bazy (355 kHz) na odbiorniku długofalowym, 50 km od bazy
         var (s, y) = Nowy(geo, true);
         s.Poz = new W3(50000, s.Poz.Y, 0);
-        y.K.Ustaw(I("RAX_LOW_WL"), 1); y.K.Ustaw(I("RAX_LOW_ZAKRES"), 0);
-        y.K.Ustaw(I("RAX_LOW_STROJ"), (float)((355 - 190) / 170.0));
+        y.K.Ustaw(I("RAX_LOW_WL"), 0); y.K.Ustaw(I("RAX_LOW_ZAKRES"), 1);   // MCW, zakres 2: 300–500 kHz
+        float st355 = (float)Mariner.Sim.Radio.Skala(0, 1, 355);
+        y.K.Ustaw(I("RAX_LOW_STROJ"), st355);
+        y.K.Ustaw(I("RAX_LOW_TRYM"), (float)Systemy.TrymOpt(0, 1, st355));
         y.K.Ustaw(I("FE_RADIO"), 0); Krok(s, y, 1);
         S("bez zasilania radia cisza", y.RadioSygnal, 0, 0);
         y.K.Ustaw(I("FE_RADIO"), 1); Krok(s, y, 1);
         S("radiolatarnia słychać (sygnał)", y.RadioSygnal, 0.3, 1);
         S("radiolatarnia = stacja 0", y.RadioStacja, 0, 0);
-        y.K.Ustaw(I("RAX_LOW_STROJ"), (float)((340 - 190) / 170.0)); Krok(s, y, 0.5);
+        y.K.Ustaw(I("RAX_LOW_TRYM"), 0.95f); Krok(s, y, 0.5);
+        double rozstr = y.RadioSygnal;
+        y.K.Ustaw(I("RAX_LOW_ARW"), 1); Krok(s, y, 0.5);
+        S("ANT. TRIM rozstrojony, MAN: słabiej", y.RadioSygnal, 0.01, 0.3);
+        Console.WriteLine($"    (rozstrojony trym z AVC {rozstr:F2})");
+        y.K.Ustaw(I("RAX_LOW_TRYM"), (float)Systemy.TrymOpt(0, 1, st355)); y.K.Ustaw(I("RAX_LOW_ARW"), 0);
+        y.K.Ustaw(I("RAX_LOW_TEL"), 0); Krok(s, y, 0.5);
+        S("wyjście TEL A: w słuchawkach cisza", y.RadioSygnal, 0, 0);
+        y.K.Ustaw(I("RAX_LOW_TEL"), 2);
+        y.K.Ustaw(I("RAX_LOW_STROJ"), (float)Mariner.Sim.Radio.Skala(0, 1, 340)); Krok(s, y, 0.5);
         S("odstrojony o 15 kHz: słabo", y.RadioSygnal, 0, 0.05);
+        // 20b. stacja bazy 4235 kHz (CW) na RAX MEDIUM: słychać tylko z generatorem dudnień (CW)
+        s.Poz = new W3(5000, s.Poz.Y, 0);
+        y.K.Ustaw(I("RAX_LOW_WL"), 1);
+        float st4235 = (float)Mariner.Sim.Radio.Skala(1, 2, 4235);
+        y.K.Ustaw(I("RAX_MEDIUM_ZAKRES"), 2); y.K.Ustaw(I("RAX_MEDIUM_STROJ"), st4235);
+        y.K.Ustaw(I("RAX_MEDIUM_TRYM"), (float)Systemy.TrymOpt(1, 2, st4235));
+        y.K.Ustaw(I("RAX_MEDIUM_WL"), 0); Krok(s, y, 0.5);
+        S("4235 kHz na MCW: nośnej CW nie słychać", y.RadioSygnal, 0, 0);
+        y.K.Ustaw(I("RAX_MEDIUM_WL"), 2); Krok(s, y, 0.5);
+        S("4235 kHz na CW: słychać bazę", y.RadioStacja, 1, 1);
+        y.K.Ustaw(I("RAX_MEDIUM_WL"), 1);
         // 21. radionamiernik: rama w kierunku stacji = cisza, prostopadle = głośno
-        y.K.Ustaw(I("RAX_LOW_WL"), 0);
+        s.Poz = new W3(50000, s.Poz.Y, 0);
+        y.K.Ustaw(I("RAX_LOW_WL"), 1);
         y.K.Ustaw(I("DZ_ZAS"), 1); y.K.Ustaw(I("DZ_TRYB"), 1); y.K.Ustaw(I("DZ_ZAKRES"), 0);
         y.K.Ustaw(I("DZ_STROJ"), (float)((355 - 200) / 200.0));
         Krok(s, y, 0.2);

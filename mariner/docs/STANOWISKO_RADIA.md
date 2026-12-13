@@ -4,8 +4,8 @@ Model: `game/assets/stanowiska/STATION_RADIO.glb` i `KONSTRUKCJA_PRZEDZIAL.glb` 
 Kod: `src/Sim/KabinaRadio.cs` (elementy), `src/Sim/SystemyRadio.cs` (radio i świat radiowy), `src/Gra/KokpitRadio.cs`
 (ruch gałek, mierniki), `src/Gra/DzwiekRadio.cs` (słuchawki).
 
-Źródło: AN 01-35ED-1, rozdz. V par. 6. Napisy na panelach modelu GPT pokazują tylko część funkcji, więc przypisanie
-funkcji do części gałek i wszystkie częstotliwości to **założenia gry**.
+Źródło: AN 01-35ED-1, rozdz. V par. 6. Odbiorniki RAX działają jak tabliczki na modelu i opis RAX-1 (AN s. 74 i 78).
+Częstotliwości stacji, kanały GO-9 i przypisanie pokręteł pomocniczych GO-9 to **założenia gry**.
 
 ## Zasilanie
 
@@ -21,13 +21,26 @@ Słychać je, gdy siedzisz na fotelu radiooperatora albo stoisz przy stole (do 1
 
 ## Odbiorniki RAX (trzy nad stołem)
 
-| Odbiornik | Zakres 1 | Zakres 2 |
-|---|---|---|
-| długofalowy (LOW, na stole) | 190–360 kHz | 360–550 kHz |
-| średniofalowy (MEDIUM) | 550–1000 kHz | 1000–1600 kHz |
-| krótkofalowy (HIGH, najwyżej) | 1600–4500 kHz | 4500–9050 kHz |
+Zakresy jak skale na modelu i odbiorniki RAX-1 w AN 01-35ED-1 s. 78 (CG-46115, -46116, -46117):
 
-Włącz odbiornik (OFF/ON), wyjście na TEL B, wybierz zakres, a potem stroić. Tabliczka strojenia pokazuje częstotliwość.
+| Odbiornik | Skala | Zakresy (BAND CHANGE) |
+|---|---|---|
+| LOW (na stole) | 200–1500 kc | 200–300, 300–500, 500–900, 900–1500 kHz |
+| MEDIUM | 1,5–9 Mc | 1500–2400, 2400–3800, 3800–6000, 6000–9000 kHz |
+| HIGH (najwyżej) | 7–27 Mc | 7–10, 10–13, 13–17,5, 17,5–22,5, 22,5–27 MHz |
+
+Przełączniki i gałki (napisy z tabliczek modelu):
+
+- **MCW – OFF – CW**: wyłącznik i rodzaj odbioru. MCW słyszy stacje z tonem (radiolatarnia), CW włącza generator
+  dudnień i dopiero wtedy słychać telegrafię bez tonu (radiostacja bazy).
+- **TEL A – OFF – TEL B**: wyjście odbiornika. Słuchawki radiooperatora są na TEL B (tak stoi na starcie).
+- **AVC – MAN**: AVC wyrównuje głośność (słaba stacja gra prawie tak głośno jak bliska, szum niższy), MAN daje głośność
+  wprost z siły sygnału.
+- **ANT. TRIM**: dostrojenie obwodu antenowego. Po zmianie zakresu albo dużej zmianie strojenia kręć na najgłośniej;
+  rozstrojony daje ok. 1/4 sygnału.
+- **TUNING** i **BAND CHANGE**: tabliczka strojenia pokazuje częstotliwość.
+
+Przykład: baza 4235 kHz = RAX MEDIUM, zakres 3, CW. Radiolatarnia 355 kHz = RAX LOW, zakres 2, MCW albo CW.
 
 ## Stacje (założenie gry, w punkcie startu)
 
@@ -38,7 +51,8 @@ Włącz odbiornik (OFF/ON), wyjście na TEL B, wybierz zakres, a potem stroić. 
 ## Radionamiernik DZ (z ramą na dachu)
 
 POWER ON, SELECTOR: ANT (zwykły odbiór) lub LOOP (namiar), FREQUENCY RANGE, TUNING, VOLUME, CW (generator dudnień).
-Ramę obraca pokrętło napędu obok (tabliczka pokazuje kąt ramy od dziobu). W trybie LOOP sygnał **zanika**, gdy rama
+Ramę obraca koło napędu **LOOP DRIVE** na wale pod sufitem, nad skrzynką DZ (AN: „extension drive … calibrated
+loop indicator”); kąt ramy od dziobu widać na tarczy od spodu i na tabliczce. W trybie LOOP sygnał **zanika**, gdy rama
 wskazuje stację, co daje namiar z dwuznacznością 180°. Przytrzymanie UNILATERAL (antena pomocnicza) rozstrzyga stronę:
 sygnał jest najmocniejszy, gdy rama wskazuje stację.
 
@@ -63,8 +77,8 @@ Licznik długości to dolny miernik sekcji 3.
 
 ## Nieaktywne (na razie)
 
-Gniazda słuchawek i przełączniki wyjścia RAX, AUDIO i przełącznik pomocniczy DZ, falomierz LM-7, pokrętła pomocnicze
-GO-9, interkom RL-24.
+Gniazda PHONES odbiorników RAX, AUDIO na DZ, falomierz LM-7 (POWER, strojenie — duża tarcza w skrzynce LM-7,
+CRYSTAL, BAND, CORRECTOR), pokrętła pomocnicze GO-9, interkom RL-24.
 
 ## Fotel
 

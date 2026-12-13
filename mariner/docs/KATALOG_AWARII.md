@@ -427,7 +427,7 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
 ### F13. Radio: lampy — `LampaNadajnika`, `OdbiornikRadia`
 - **Lampa nadajnika:** losowa albo z przegrzania — kluczowanie przy prądzie anody > 80 % (źle dostrojony obwód PA) łącznie 25 s.
   Objaw: brak prądu anteny, baza nie słyszy. **Odbiornik:** losowy RAX milknie (LOW / MEDIUM / HIGH).
-- **Naprawa (RADIO):** wyłączyć dane urządzenie (`GO9_ZAS` albo `RAX_*_WL`), **trzymać LPM na skrzynce lamp zapasowych** (przy
+- **Naprawa (RADIO):** wyłączyć dane urządzenie (`GO9_ZAS` albo `RAX_*_WL` na OFF), **trzymać LPM na skrzynce lamp zapasowych** (przy
   stanowisku, na podłodze) ok. 12 s. Zapas: **3 lampy** na lot.
 
 ### F14. Radar — `Radar`

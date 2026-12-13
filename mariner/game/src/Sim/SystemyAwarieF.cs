@@ -300,7 +300,7 @@ public partial class Systemy
         bool nadZepsuty = Awarie.Contains(Awaria.LampaNadajnika), odbZepsuty = OdbiornikZepsuty >= 0;
         if (K.Wl(i_("RADIO_LAMPY")) && (nadZepsuty || odbZepsuty))
         {
-            bool nadWyl = !W("GO9_ZAS"), odbWyl = odbZepsuty && !W($"RAX_{Radio.Odbiorniki[OdbiornikZepsuty]}_WL");
+            bool nadWyl = !W("GO9_ZAS"), odbWyl = odbZepsuty && !RaxWl(Radio.Odbiorniki[OdbiornikZepsuty]);
             if (LampyZapasowe <= 0) Melduj("lampy0", "Radio: lamp zapasowych już nie ma.", 15);
             else if (nadZepsuty && nadWyl || !nadZepsuty && odbWyl)
             {
