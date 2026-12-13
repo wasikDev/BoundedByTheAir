@@ -205,13 +205,16 @@ D4 Kompas zdalny nawigatora stoi lub kłamie
 Silnik gaśnie (bez uszkodzenia, można go znów uruchomić), gdy:
 - mieszanka **IDLE CUT-OFF** (`FE_MIES`) — po wypaleniu paliwa z pompki rozruchowej (2–6 s);
 - zawór silnika `FE_PAL_SIL` na OFF / BOMB BAY / DRAIN WING TANK, albo HULL TANK przy `FE_PAL_KADL` = OFF
-  lub pustym wybranym zbiorniku — gaźnik ma zapas tylko na **ok. 3 s** (krócej na dużym gazie);
+  lub pustym wybranym zbiorniku — silnik pije paliwo z przewodu za zaworem (ok. 1 l: przewód, odstojnik, pompa, gaźnik):
+  moc startowa **ok. 4 s**, przelotowa **ok. 11 s**, mały gaz **ponad minutę**; potem ciśnienie spada i po 2 s głodu
+  silnik gaśnie, także w locie, gdy śmigło dalej obraca go wiatrem;
 - pusty zbiornik skrzydłowy, gdy nic go nie dolewa (A9, B7, przełącznik zbiornika `FE_ZBIORNIK` na OFF);
 - zapłon OFF, gałka **PULL OFF** wyciągnięta (gasi oba!), iskrownik z awarią A8 wybrany na L;
-- głód paliwa (ciśnienie < ok. 3 psi) przy obrotach < 900; obroty < 250 bez rozrusznika; brak paliwa w ogóle.
-- **Objawy:** spadek obrotów i ładowania, asymetria ciągu, odbicie w kierunku. Meldunku „zgasł” **nie ma** (patrz E) —
-  widać to na przyrządach i w dźwięku.
-- **Reakcja:** usunąć przyczynę, rozruch (B6). W powietrzu: chorągiewka, jeśli rozruch się nie uda.
+- głód paliwa (ciśnienie < ok. 3 psi przy dużym gazie) dłużej niż 2 s; obroty < 250 bez rozrusznika; brak paliwa w ogóle.
+- **Objawy:** spadek obrotów i ładowania, asymetria ciągu, odbicie w kierunku. Mechanik melduje „zgasł!” z przyczyną (E10).
+- **Reakcja:** usunąć przyczynę, rozruch (B6). W powietrzu silnik obracany wiatrem (> 400 obr/min, bez chorągiewki)
+  zaskakuje sam, gdy wróci paliwo (zawór, pompa, zbiornik) przy zapłonie ON i mieszance innej niż IDLE CUT-OFF.
+  Chorągiewka, jeśli to nie pomaga.
 
 ### B6. Nieudany rozruch / zalany silnik
 - **Warunki rozruchu:** zapłon BOTH i PULL OFF wciśnięta; prąd (rozrusznik 300 A; AI odmawia poniżej 20 V —

@@ -257,11 +257,15 @@ public partial class Systemy
             // (wyłącznik BOOST na tablicy mechanika i wyłącznik na pulpicie) albo pompa przetłaczająca przy HULL TANK
             int zr = ZrodloSilnika(i);
             bool jestPaliwo = zr >= 0 && ZbiornikGal[zr] > 0.05 && (K.Poz(i_($"FE_PAL_SIL_{L}")) != 2 || PompaPrzetlPracuje[i] && !PompaNaSucho[i]);
-            zapasGaznika[i] = jestPaliwo ? 3 : Math.Max(0, zapasGaznika[i] - dt * (0.3 + st.Przepustnica[i]));
-            PaliwoDostepne[i] = zapasGaznika[i] > 0;
+            // po odcięciu silnik pije paliwo z przewodu (zużycie rzeczywiste, nie mniej niż na jałowym ok. 6 gal/h);
+            // ciśnienie trzyma się, dopóki w przewodzie nie zostanie ok. 30%, potem spada do zera (pompa łapie powietrze)
+            if (jestPaliwo) ZapasLinii[i] = ZapasLiniiGal;
+            else if (Dziala[i]) ZapasLinii[i] = Math.Max(0, ZapasLinii[i] - dt * Math.Max(sil.ZuzycieKgS / KgNaGal, 6.0 / 3600));
+            double udzialLinii = Math.Clamp(ZapasLinii[i] / (0.3 * ZapasLiniiGal), 0, 1);
+            PaliwoDostepne[i] = ZapasLinii[i] > 0;
             bool pompaSil = !Awarie.Contains(i == 0 ? Awaria.PompaPaliwaL : Awaria.PompaPaliwaP) && sil.ObrotySilnika > 200;
             double pomoc = CisnieniePomocnicze(i, prad);
-            double celP = !jestPaliwo ? 0 : Math.Max(pompaSil ? 17 : 0, pomoc) + (pompaSil && pomoc > 0 ? 1 : 0);
+            double celP = (Math.Max(pompaSil ? 17 : 0, pomoc) + (pompaSil && pomoc > 0 ? 1 : 0)) * (jestPaliwo ? 1 : udzialLinii);
             CisnPaliwa[i] = Jedn.Ku(CisnPaliwa[i], celP, 20 * dt);
             // bez pompy silnikowej i pomocniczej silnik dławi się przy mocy (grawitacja wystarcza tylko na mały gaz)
             double glod = CisnPaliwa[i] >= 12 ? 1 : CisnPaliwa[i] < 3 ? Math.Clamp(1.2 - st.Przepustnica[i] * 2.5, 0, 1) : 0.6 + CisnPaliwa[i] / 30;
@@ -310,8 +314,17 @@ public partial class Systemy
                 Meldunki.Add($"Mechanik: {(i == 0 ? "lewy" : "prawy")} nie zaskoczył{(!iskra ? " — zapłon wyłączony" : !PaliwoDostepne[i] ? " — brak paliwa (zawór silnika?)" : Pompka[i] >= 1.3 ? " — zalany" : "")}.");
             if (sil.Mieszanka == 2) glod = PracaNaPompce[i] > 0 ? Math.Min(glod, 0.25) : 0;   // IDLE CUT-OFF: tylko na paliwie z pompki
             if (sil.Mieszanka == 2 && Dziala[i] && PracaNaPompce[i] <= 0 && !krec) Dziala[i] = false;   // IDLE CUT-OFF gasi silnik (AN)
+            // silnik obracany wiatrem (w locie śmigło kręci go dalej) też gaśnie, gdy przez 2 s nie ma paliwa — wcześniej
+            // stał „pracujący” z obrotami trzymanymi przez regulator i bez meldunku
+            czasGlodu[i] = Dziala[i] && glod < 0.15 && !krec ? czasGlodu[i] + dt : 0;
             bool dzialalPrzed = Dziala[i];
-            if (!iskra || sil.Zatarty || s.MasaPaliwaKg <= 0 || (obr < 250 && !krec) || (glod < 0.15 && obr < 900)) Dziala[i] = false;
+            if (!iskra || sil.Zatarty || s.MasaPaliwaKg <= 0 || (obr < 250 && !krec) || (glod < 0.15 && obr < 900) || czasGlodu[i] > 2) Dziala[i] = false;
+            // ponowne zaskoczenie bez rozrusznika: śmigło obraca silnik wiatrem, wraca paliwo (zawór, pompa) — jak w locie po przełączeniu zbiornika
+            if (!dzialalPrzed && !Dziala[i] && iskra && obr > 400 && !sil.Zatarty && !krec && sil.Mieszanka != 2 && PaliwoDostepne[i] && glod >= 0.5 && s.MasaPaliwaKg > 0 && CzasLotu > 1)
+            {
+                Dziala[i] = true; czasGlodu[i] = 0;
+                Meldunki.Add($"Mechanik: {(i == 0 ? "lewy" : "prawy")} zaskoczył z wiatraka.");
+            }
             if (dzialalPrzed && !Dziala[i] && !sil.Zatarty && CzasLotu > 1)   // meldunek o zgaśnięciu (katalog awarii E10)
                 Meldunki.Add($"Mechanik: {(i == 0 ? "lewy" : "prawy")} zgasł! " + (!iskra ? "Zapłon wyłączony." : !PaliwoDostepne[i] ? "Brak paliwa — zawór silnika / zbiornik." : sil.Mieszanka == 2 ? "Mieszanka na IDLE CUT-OFF." : "Spadło ciśnienie paliwa — pompa EMERGENCY, zbiornik."));
             // nadobroty (katalog E4): powyżej 3100 obr/min silnik się niszczy jak bez oleju, tylko szybciej

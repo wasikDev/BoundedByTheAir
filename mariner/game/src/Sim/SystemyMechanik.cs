@@ -24,7 +24,12 @@ public partial class Systemy
     public readonly bool[] PompaNaSucho = new bool[2];       // czerwone lampki (rys. 28-33)
     readonly double[] czasNaSucho = new double[2];
     public readonly bool[] PaliwoDostepne = { true, true };
-    readonly double[] zapasGaznika = { 3, 3 };              // s pracy na paliwie z gaźnika po odcięciu
+    // paliwo w przewodzie za zaworem silnika (rys. 26-5): przewód przez skrzydło do gondoli, odstojnik, pompa silnikowa,
+    // gaźnik ciśnieniowy — ok. 1 litra. Po zamknięciu zaworu silnik pracuje, dopóki go nie wypije:
+    // przy mocy startowej ok. 4 s, przelotowej ok. 10 s, na małym gazie ponad minutę.
+    public const double ZapasLiniiGal = 0.25;
+    public readonly double[] ZapasLinii = { ZapasLiniiGal, ZapasLiniiGal };
+    readonly double[] czasGlodu = new double[2];             // s pracy bez paliwa (silnik obracany wiatrem)
 
     // silniki: temperatury, osłony, chłodnice, gaźnik
     public readonly double[] TempGlowic = { 40, 40 }, TempGaznika = { 15, 15 }, Oslony = { 0.5, 0.5 }, Chlodnica = { 0.5, 0.5 };
@@ -74,7 +79,7 @@ public partial class Systemy
         for (int i = 0; i < 2; i++)
         {
             Oslony[i] = silnikiPracuja ? 0.6 : 1; Chlodnica[i] = 0.5; Pompka[i] = 0; PracaNaPompce[i] = 0; aiRozruchFaza[i] = 0;
-            czasNaSucho[i] = 0; zapasGaznika[i] = 3; Dolewanie[i] = false;
+            czasNaSucho[i] = 0; ZapasLinii[i] = ZapasLiniiGal; czasGlodu[i] = 0; Dolewanie[i] = false;
         }
         ApuPracuje = false; ApuObr = 0; ApuCisnOleju = 0;
     }

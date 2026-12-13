@@ -241,10 +241,35 @@ static class SystemyTest
         y.K.Ustaw(I("FE_MIES_L"), 0); Krok(s, y, 15, false);
         S("na AUTO RICH pracuje dalej", y.Dziala[0] ? 1 : 0, 1, 1);
         S("obroty jałowe", s.Silniki[0].ObrotySilnika, 450, 1100);
-        // 12. zawór silnika OFF: silnik gaśnie, gdy skończy się paliwo w gaźniku
+        // 12. zawór silnika OFF w locie: silnik wypija przewód (~1 l) i gaśnie mimo obracania wiatrem; po otwarciu zaskakuje z wiatraka
         (s, y) = Nowy(geo, true);
-        y.MechanikAI = false; y.K.Ustaw(I("FE_PAL_SIL_P"), 0); Krok(s, y, 15);
+        y.MechanikAI = false; Krok(s, y, 2);
+        double moc0 = s.Silniki[1].MocW / Jedn.Hp;
+        y.K.Ustaw(I("FE_PAL_SIL_P"), 0);
+        double tMoc = -1, tZgasl = -1;
+        for (int k = 0; k < 120 * 60 && tZgasl < 0; k++)
+        {
+            Krok(s, y, 1.0 / 120);
+            if (tMoc < 0 && s.Silniki[1].MocW < 0.5 * moc0 * Jedn.Hp) tMoc = k / 120.0;
+            if (!y.Dziala[1]) tZgasl = k / 120.0;
+        }
+        Console.WriteLine($"    (moc przelotowa {moc0:F0} KM, spadek mocy po {tMoc:F1} s, zgasł po {tZgasl:F1} s, obr {s.Silniki[1].ObrotySilnika:F0})");
+        S("zawór paliwa OFF, moc przelotowa: moc trzyma się kilka s (paliwo w przewodzie)", tMoc, 4, 20, "s");
+        S("zawór paliwa OFF: silnik zgasł (mimo wiatraka)", tZgasl, 4, 25, "s");
+        S("meldunek o zgaśnięciu", y.Meldunki.Exists(m => m.Contains("prawy zgasł")) ? 1 : 0, 1, 1);
+        Krok(s, y, 5);
         S("zawór paliwa OFF: prawy bez mocy", s.Silniki[1].MocW / Jedn.Hp, -1e9, 50, "KM");
+        y.K.Ustaw(I("FE_PAL_SIL_P"), 1); Krok(s, y, 6);
+        S("po otwarciu zaworu zaskoczył z wiatraka", y.Dziala[1] ? 1 : 0, 1, 1);
+        S("i daje moc", s.Silniki[1].MocW / Jedn.Hp, 0.6 * moc0, 1e9, "KM");
+        // 12b. na wodzie na małym gazie przewód starcza na dłużej niż minutę
+        (s, y) = Nowy(geo, false);
+        y.MechanikAI = false; Krok(s, y, 3, false);
+        bool pracowal = y.Dziala[1];
+        y.K.Ustaw(I("FE_PAL_SIL_P"), 0); Krok(s, y, 40, false);
+        S("mały gaz, zawór OFF: po 40 s jeszcze pracuje", pracowal && y.Dziala[1] ? 1 : 0, 1, 1);
+        Krok(s, y, 150, false);
+        S("mały gaz, zawór OFF: po 3 min zgasł", y.Dziala[1] ? 1 : 0, 0, 0);
         // 13. przetłaczanie: skrzydło poniżej 190 gal uzupełnia się z kadłuba (AUTOMATIC)
         (s, y) = Nowy(geo, true);
         y.ZbiornikGal[0] = 150; s.MasaPaliwaKg = y.SumaPaliwaKg; double kadl0 = y.ZbiornikGal[2];
