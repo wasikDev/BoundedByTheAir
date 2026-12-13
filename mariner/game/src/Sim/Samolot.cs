@@ -57,6 +57,12 @@ public class Samolot
     public const double ProgPogiecia = 1.0;           // × limitu: od limitu do 1,5× trwałe pogięcie
     public const double Ia = 5.0;                     // nachylenie krzywej siły nośnej skrzydła 3D [1/rad]
     public double KatZaklinowania = 3.5 * Jedn.Deg;
+    public double KatWglebieniaDeg = 3.0;             // opadanie wody za redanem przy ślizgu (kalibracja rozbiegu)
+    public double WspSlizgu = 0.55;                   // siła nośna ślizgu dna na jednostkę powierzchni (Savitsky: CL ≈ 1,0·τ przy λ≈1)
+    // tłumienie pochylania kadłuba na wodzie [m·s] × siła hydrodynamiczna: rozkład nośności po zwilżonej długości
+    // i masa wody towarzyszącej (nie liczone stacjami). Bez niego kadłub galopował przy każdym trymie, a instrukcja
+    // (rys. 37) opisuje galopowanie tylko przy nosie za nisko lub za wysoko. Kalibracja: pasmo spokojne ok. 4–5°.
+    public double TlumieniePochWoda = 12.0;
     public double Zwichrzenie = -2.0 * Jedn.Deg;
     public double Alfa0 = -1.5 * Jedn.Deg;
     public double ClMax = 1.55;
@@ -125,6 +131,7 @@ public class Samolot
     // wielkości do HUD i testów
     public double Nz, IasKt, TasKt, Alfa, Beta, Wysokosc, WysNadWoda, Vy;
     public double Zanurzenie, ZanurzenieKadluba, SilaWyporu, SilaHydro, KatTrymu;
+    public double OporGarbu, OporTarcia, OporNormalny, SilaRufy;   // rozkład oporu wody (N, dodatni = hamuje) i siła wody za redanem — do testów
     public bool NaWodzie;
     public double MaxUderzenieG;
     public double PrzeciazenieMax;
@@ -134,6 +141,7 @@ public class Samolot
     // stacje kadłuba do hydrodynamiki (przygotowane z geometrii)
     struct Stacja { public double Z, Kil, Gora, Nachylenie; public double[] Pol; public double[] Pole; public double Dz; public bool Plywak; public double XPlywaka; }
     readonly List<Stacja> stacje = new();
+    double zRedanu = -1;   // położenie redanu (z modelu: skok stępki), za nim wgłębienie wody przy ślizgu
     double krokPoziomu = 0.2;
     readonly W3[] punktyKontaktu;
 
@@ -266,6 +274,9 @@ public class Samolot
             st.Pole = PoleNarastajaco(st.Pol);
             stacje.Add(st);
         }
+        // redan: pierwszy skok stępki w górę (> 0,2 m) w tylnej połowie kadłuba
+        for (int i = 1; i < stacje.Count && zRedanu < 0; i++)
+            if (stacje[i].Z > 6 && stacje[i].Kil - stacje[i - 1].Kil > 0.2) zRedanu = 0.5 * (stacje[i].Z + stacje[i - 1].Z);
         // nachylenie linii stępki dk/dz (dziób: stępka wznosi się ku przodowi, rufa za redanem: ku tyłowi)
         for (int i = 0; i < stacje.Count; i++)
         {
@@ -537,9 +548,15 @@ public class Samolot
         double cosNach = Math.Max(0.2, gora.Y);
         double wypor = 0, hydro = 0, zanMax = 0, zanKad = 0;
         double sumZ = 0, sumW = 0;
+        double oTar = 0, oNorm = 0, oGarb = 0, fRufa = 0;
         NaWodzie = false;
         var cm = SrodekMasyModelu;
         SilaPlywaka[0] = SilaPlywaka[1] = 0;
+        // Wgłębienie wody za redanem: przy ślizgu strumień odrywa się od krawędzi redanu i opada,
+        // więc rufa kadłuba biegnie nad obniżoną wodą (po to jest redan). Pełne od ok. Cv 3 (po garbie).
+        double uPrzod = -Q.OdwrocObroc(V).Z;
+        double cvR = Math.Abs(uPrzod) / Math.Sqrt(Jedn.G * Geo.Kadlub.SzerokoscMax);
+        double spadekZaRedanem = Math.Tan(KatWglebieniaDeg * Jedn.Deg) * Jedn.Smooth(1.5, 3.0, cvR);
         foreach (var st in stacje)
         {
             double x = st.Plywak ? st.XPlywaka : 0;
@@ -549,6 +566,7 @@ public class Samolot
             var pw = Poz + Q.Obroc(rb);
             double eta = Ocean.Wysokosc(pw.X, pw.Z, Czas);
             double d = (eta - pw.Y) * cosNach;   // zanurzenie mierzone wzdłuż osi pionowej kadłuba
+            if (!st.Plywak && zRedanu > 0 && st.Z > zRedanu) d -= (st.Z - zRedanu) * spadekZaRedanem;
             if (d <= 0) continue;
             double hMax = st.Gora - st.Kil;
             double dd = Math.Min(d, hMax);
@@ -556,8 +574,7 @@ public class Samolot
             zanMax = Math.Max(zanMax, d);
             if (!st.Plywak) zanKad = Math.Max(zanKad, d);
             double pole = Interp(st.Pole, dd, krokPoziomu, out _);
-            int ip = Math.Min((int)(dd / krokPoziomu), st.Pol.Length - 1);
-            double c = st.Pol[ip];                                // półszerokość zwilżona
+            double c = Interp(st.Pol, dd, krokPoziomu, out _);   // półszerokość zwilżona (interpolowana: bez skoków co 0,2 m)
             // wypór (świat, w górę), przyłożony w połowie zanurzenia
             double fb = rhoW * Jedn.G * pole * st.Dz;
             var rbC = rb + new W3(0, dd * 0.5, 0);
@@ -577,22 +594,24 @@ public class Samolot
             if (vn > 0)
             {
                 // ślizg (strumień wody pod kadłubem) + uderzenie (opór poprzeczny), dno V: cos(kilowatości) ~ 0,85
-                fn = rhoW * 2 * c * st.Dz * (0.30 * Math.Abs(u) * vn + 0.5 * 1.2 * vn * vn) * 0.85;
+                fn = rhoW * 2 * c * st.Dz * (WspSlizgu * Math.Abs(u) * vn + 0.5 * 1.2 * vn * vn) * 0.85;
             }
-            fn += rhoW * 2 * c * st.Dz * 0.8 * Math.Sqrt(Jedn.G * Math.Max(c, 0.1)) * vn * (vn < 0 ? 0.3 : 1.0) * 0.5; // tłumienie falowe
+            fn += rhoW * 2 * c * st.Dz * 2.0 * Math.Sqrt(Jedn.G * Math.Max(c, 0.1)) * vn * (vn < 0 ? 0.3 : 1.0) * 0.5; // tłumienie falowe (2,0: mniej galopowania na redanie)
             fn = Math.Max(fn, -0.3 * fb);
             var fnB = new W3(0, 1, -kp) * (fn / nl);
-            hydro += fn;
+            hydro += fn; if (!st.Plywak && st.Z > zRedanu) fRufa += fn + fb;
             // tarcie i rozbryzg (opór wzdłużny)
             double zw = 2 * Math.Sqrt(c * c + dd * dd) * st.Dz;
             double ff = 0.5 * rhoW * u * Math.Abs(u) * (0.0032 + 0.0018) * zw;
             // opór boczny (kadłub jak płetwa, chroni przed ślizgiem w bok, daje stateczność kierunkową na wodzie)
             double fs = -0.5 * rhoW * 1.0 * vp.X * Math.Abs(vp.X) * dd * st.Dz - rhoW * dd * st.Dz * 1.5 * vp.X;
+            oTar += ff; oNorm += fnB.Z;
             var fH = fnB + new W3(fs, 0, ff);
             F += fH; M += W3.Cross(rb, fH);
             if (st.Plywak) SilaPlywaka[sp] += (fH + fbB).Dl;
         }
 
+        if (hydro > 0) M += new W3(-TlumieniePochWoda * hydro * Om.X, 0, 0);
         // garb oporu (opór falowy wypornościowy, maksimum przy liczbie Froude'a szerokości ok. 2,2)
         if (wypor > 0)
         {
@@ -602,7 +621,7 @@ public class Samolot
             double k = 0.17 * Math.Exp(-Math.Pow((cv - 2.3) / 1.1, 2)) + 0.02 * Math.Min(cv, 1.0);
             double fw = -Math.Sign(u) * k * wypor;
             var pozW = new W3(0, 0.3 - cm.Y, sumZ / sumW - cm.Z);
-            var fwB = new W3(0, 0, -fw);
+            var fwB = new W3(0, 0, -fw); oGarb = -fw;
             F += fwB; M += W3.Cross(pozW, fwB);
         }
 
@@ -623,6 +642,7 @@ public class Samolot
             if (SilaPlywaka[i] > PlywakLimitN && !PlywakUrwany[i]) UrwijPlywak(i);
         }
         Zanurzenie = zanMax; ZanurzenieKadluba = zanKad; SilaWyporu = wypor; SilaHydro = hydro;
+        SilaRufy = fRufa; OporGarbu = oGarb; OporTarcia = oTar; OporNormalny = oNorm;
         if (NaWodzie) MaxUderzenieG = Math.Max(MaxUderzenieG, hydro / (Masa * Jedn.G));
     }
 
