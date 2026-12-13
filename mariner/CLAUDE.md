@@ -7,4 +7,4 @@
   Od 2026-12-06 (decyzja użytkownika) Claude także modeluje: skrypty bpy na .blend użytkownika (`tools/models/m05_*.py`),
   oddaje .blend + .glb + podgląd przed wstawieniem do gry. Przegląda wersje według docs/KONTRAKT_MODELU.md
   i pisze uwagi w PR, z oceną także przydatności dla gry (wnętrze, dno, `HYD_`, stanowiska).
-- Archiwum B-17: tag `archive/b17` (commit `3c577b9`), po PR 84 nie ma go w gałęzi głównej; tylko do czytania.
+- Archiwum B-17: commit `3c577b9`, po PR 84 nie ma go w gałęzi głównej; tylko do czytania.
