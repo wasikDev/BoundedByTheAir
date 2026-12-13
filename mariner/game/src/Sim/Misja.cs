@@ -68,7 +68,7 @@ public class Misja
                 if (odlCelu < ZasiegWzroku && !naWodzie) { WykrytyWzrokiem = true; Dziennik.Wykrycie(s, y, this); return Kontakt("obserwacja: okręt na wodzie", y); }
                 break;
             case EtapMisji.Kontakt:
-                if (y.PotwierdzeniaBazy > potwierdzeniaPrzyKontakcie) { Etap = EtapMisji.Zameldowano; CzasMeldunku = Czas; return "Misja: baza potwierdziła meldunek. Wracać do bazy."; }
+                if (y.MeldunkiKontaktu > potwierdzeniaPrzyKontakcie) { Etap = EtapMisji.Zameldowano; CzasMeldunku = Czas; return "Misja: baza potwierdziła meldunek. Wracać do bazy."; }
                 break;
             case EtapMisji.Zameldowano:
                 if (odlBazy < 30000) { Etap = EtapMisji.Powrot; return "Misja: baza w zasięgu 30 km. Przygotować wodowanie."; }
@@ -87,8 +87,8 @@ public class Misja
 
     string Kontakt(string jak, Systemy y)
     {
-        Etap = EtapMisji.Kontakt; CzasKontaktu = Czas; potwierdzeniaPrzyKontakcie = y.PotwierdzeniaBazy;
-        return $"Misja: KONTAKT ({jak}). Radiooperator: zameldować bazie na 4235 kHz (kanał 2), czekać na R.";
+        Etap = EtapMisji.Kontakt; CzasKontaktu = Czas; potwierdzeniaPrzyKontakcie = y.MeldunkiKontaktu;
+        return $"Misja: KONTAKT ({jak}). Radiooperator: depesza CONTACT do bazy na 4235 kHz (kanał 2; lista PgUp/PgDn, Enter), czekać na R.";
     }
 
     public string Podsumowanie()

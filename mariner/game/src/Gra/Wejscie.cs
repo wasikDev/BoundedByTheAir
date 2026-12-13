@@ -51,6 +51,10 @@ public static class Wejscie
         ("pokaz_awarie", new[] { Key.F11 }),
         ("mapa", new[] { Key.M }),
         ("omowienie", new[] { Key.O }),                  // raport z lotu dla całej załogi
+        ("klucz", new[] { Key.Space }),                  // klucz telegraficzny (przy stanowisku radia)
+        ("depesza_poprz", new[] { Key.Pageup }),         // lista depesz radia
+        ("depesza_nast", new[] { Key.Pagedown }),
+        ("depesza_nadaj", new[] { Key.Enter, Key.KpEnter }),   // nadaj wybraną kluczem automatycznym
         ("zgloszenie", new[] { Key.F12 }),               // notatka testera / zgłoszenie błędu                       // arkusz nawigatora (przy stole nawigatora)
     };
 

@@ -29,6 +29,15 @@ static class Program
             ["zimny"] = () => ZimnyTest.Uruchom(geo),
             ["ustawienia"] = UstawieniaTest.Uruchom,
             ["kliki"] = Kliki,
+            ["morse"] = MorseTest.Uruchom,
+            ["depesze_md"] = () =>   // docs/DEPESZE.md
+            {
+                Console.WriteLine("| Nr | Grupa | Depesza (klucz automatyczny) | Wystarczy nadać | Odpowiedzi bazy |");
+                Console.WriteLine("|---|---|---|---|---|");
+                int nr = 1;
+                foreach (var d in Mariner.Sim.RadioDepesze.Lista)
+                    Console.WriteLine($"| {nr++} | {d.Rodzaj} | `{d.Pelna}` | `{string.Join(" ", d.Klucze)}` | {string.Join(" · ", System.Array.ConvertAll(d.Odpowiedzi, i => Mariner.Sim.RadioDepesze.Odpowiedzi[i]))} |");
+            },
             ["omowienie"] = () => OmowienieTest.Uruchom(geo),
             ["kabina_md"] = () =>   // tabela elementów do docs/KOKPIT_GRA.md
             {
@@ -45,7 +54,7 @@ static class Program
         foreach (var kv in t)
             if ((co == "wszystko" && kv.Key != "odsluch") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
         bledy += SystemyTest.Bledy + AwarieFTest.Bledy + UstawieniaTest.Bledy;
-        bledy += OmowienieTest.Bledy + ZimnyTest.Bledy;
+        bledy += OmowienieTest.Bledy + ZimnyTest.Bledy + MorseTest.Bledy;
         Console.WriteLine(bledy == 0 ? "WYNIK: OK" : $"WYNIK: {bledy} niezgodności");
         return bledy == 0 ? 0 : 1;
     }

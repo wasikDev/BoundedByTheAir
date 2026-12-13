@@ -159,7 +159,7 @@ static class SystemyTest
         y.RadarGrzanie = 1; Krok(s, y, 0.5);
         s.Poz = new W3(y.Misja.CelX + 30000, s.Poz.Y, y.Misja.CelZ); Krok(s, y, 0.2);
         S("okręt 30 km, radar SEARCH 50 Mm: kontakt", (int)y.Misja.Etap, 2, 2);
-        y.PotwierdzeniaBazy++; Krok(s, y, 0.1);
+        y.PotwierdzeniaBazy++; y.MeldunkiKontaktu++; Krok(s, y, 0.1);
         S("R z bazy: meldunek przyjęty", (int)y.Misja.Etap, 3, 3);
         s.Poz = new W3(2000, s.Poz.Y, 1000); Krok(s, y, 0.1);
         S("baza bliżej niż 30 km: podejście", (int)y.Misja.Etap, 4, 4);
@@ -234,7 +234,15 @@ static class SystemyTest
         // 23. depesza do bazy: kanał 2, kilka sekund klucza, baza odpowiada
         y.K.Ustaw(I("GO9_ANT"), 0.34f); Krok(s, y, 3);
         y.K.Ustaw(I("RADIO_KLUCZ"), 0); Krok(s, y, 16);
-        S("baza potwierdza odbiór", y.BazaOdpowiada || y.RadioKomunikat == 4 ? 1 : 0, 1, 1);
+        S("ciągła nośna to nie depesza: baza prosi o powtórzenie", y.RadioKomunikat == 5 && y.BazaOdpowiada ? 1 : 0, 1, 1);
+        Krok(s, y, 30);
+        int potw = y.PotwierdzeniaBazy;
+        y.NadajDepesze(0);   // CONTACT ENEMY SHIP kluczem automatycznym
+        Krok(s, y, 40);
+        Console.WriteLine($"    (baza odczytała: „{y.OstatniaDepesza}”, odpowiada: „{RadioDepesze.TekstOdpowiedzi(y.BazaOdpId)}”)");
+        S("depesza CONTACT z listy: baza potwierdza", y.PotwierdzeniaBazy - potw, 1, 1);
+        S("depesza CONTACT liczy się jako meldunek kontaktu", y.MeldunkiKontaktu, 1, 1);
+        S("odpowiedź z listy odpowiedzi na CONTACT", Array.IndexOf(RadioDepesze.Lista[0].Odpowiedzi, y.BazaOdpId), 0, 10);
         // 24. antena wleczona zerwana na wodzie
         (s, y) = Nowy(geo, false);
         y.K.Ustaw(I("RADIO_ANTENA_WL"), 1); Krok(s, y, 10, false);

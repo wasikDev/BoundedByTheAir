@@ -76,7 +76,7 @@ static class OmowienieTest
         S("kontakt", (int)y.Misja.Etap, 2, 2);
         S("odległość wykrycia", d.OdlWykryciaM / 1000, 28, 32, "km");
         Krok(s, y, 180);   // 3 min do meldunku
-        y.PotwierdzeniaBazy++; Krok(s, y, 0.1);
+        y.PotwierdzeniaBazy++; y.MeldunkiKontaktu++; Krok(s, y, 0.1);
         S("meldunek przyjęty", (int)y.Misja.Etap, 3, 3);
         // podejście: blisko bazy, nisko
         s.UstawWPowietrzu(new W3(1500, 60, 1500), 0, 95);

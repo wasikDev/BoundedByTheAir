@@ -70,7 +70,8 @@ public partial class Dzwiek
         // lampy odbiorników: ok. 15 s do pełnej czułości, stygną szybciej; przetwornice rozpędzają się w ~1 s
         rozgrzOdb = Math.Clamp(rozgrzOdb + (odbZas ? dt / 15 : -dt / 6), 0, 1);
         dynOdb += ((odbZas ? 1 : 0) - dynOdb) * Math.Min(1, dt / (odbZas ? 0.8 : 2.0));
-        bool klucz = tel[Tel.RadioKlucz] > 0.5f;
+        // podsłuch własnego klucza od razu z lokalnego stanu kabiny (bez opóźnienia sieci, ważne przy ręcznym Morse)
+        bool klucz = k != null ? nadWn && k.Wl(Kabina.I("RADIO_KLUCZ")) : tel[Tel.RadioKlucz] > 0.5f;
         dynNad += ((nadWn ? (klucz ? 0.9 : 1.0) : 0) - dynNad) * Math.Min(1, dt / (nadWn ? 1.2 : 2.5));
 
         // gwizdy przy strojeniu: prędkość kręcenia najszybszego pokrętła strojenia (włączonego odbiornika)
@@ -93,6 +94,8 @@ public partial class Dzwiek
         float szum = tel[Tel.RadioSzum], syg = tel[Tel.RadioSygnal], tonHz = tel[Tel.RadioTon];
         int stacja = (int)tel[Tel.RadioStacja];
         double odpT = tel[Tel.RadioOdpT];
+        string odpTekst = RadioDepesze.TekstOdpowiedzi((int)tel[Tel.RadioOdpId]);
+        if (odpTekst == "") odpTekst = "R R R";
         double t0 = zegarRadia;
         double czulosc = rozgrzOdb * rozgrzOdb * (3 - 2 * rozgrzOdb);   // narastanie po nagrzaniu lamp
         double szumEf = szum * (1 - 0.55 * Math.Min(1, syg * 1.5));    // ARW: silna stacja przycisza szum
@@ -111,7 +114,7 @@ public partial class Dzwiek
             if (stacja >= 0 && stacja < Mariner.Sim.Radio.Stacje.Length)
             {
                 var st = Mariner.Sim.Radio.Stacje[stacja];
-                nadaje = stacja == 1 && odpT >= 0 ? Mariner.Sim.Radio.Kluczuje("R R R", odpT + (t - t0)) : Mariner.Sim.Radio.NadajeTeraz(st, t);
+                nadaje = stacja == 1 && odpT >= 0 ? Mariner.Sim.Morse.Kluczuje(odpTekst, odpT + (t - t0)) : Mariner.Sim.Radio.NadajeTeraz(st, t);
             }
             // łagodne zbocza kluczowania (ok. 4 ms) — bez stuków
             obwiedniaTonu += ((klucz || nadaje ? 1.0 : 0.0) - obwiedniaTonu) * 0.012;
