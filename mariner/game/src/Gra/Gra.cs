@@ -255,7 +255,7 @@ public partial class Gra : Node3D
             }
             else if (a.StartsWith("--patrz=")) { var p = a[8..].Split(','); ja.Yaw = float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture); ja.Pitch = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture); }
             else if (a == "--fotel") startFotel = true;
-            else if (a == "--bez-drgan") Drgania.Sila = 0;
+            else if (a == "--bez-drgan") { Ustawienia.BezDrgan = true; Drgania.Sila = 0; }
             else if (a == "--rozgrzany") { sys.RadarGrzanie = 1; sys.Go9Grzanie = 1; }   // zrzuty: lampy radaru i GO-9 od razu ciepłe
             else if (a.StartsWith("--stanowisko=")) { startStanowisko = a[13..]; startFotel = true; }   // np. turret_dorsal (zrzuty)
             else if (a.StartsWith("--poz=")) { var p = a[6..].Split(','); ja.Poz = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // gracz: x, wysokość stóp, stacja (zrzuty wnętrza)

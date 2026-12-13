@@ -32,6 +32,7 @@ public sealed class UstawieniaDane
     public double CzuloscMyszy = 1.0;      // mnożnik 0,2…3,0
     public bool OdwrocY;
     public int PoleWidzenia = 58;          // pionowe FOV z oczu, 45…75°
+    public int SilaDrgan = 100;            // drgania kabiny w widoku z oczu, 0…150 % (0 = brak)
     // --- dźwięk (0…100 %) ---
     public int GlosOgolna = 100, GlosSamolot = 100, GlosEfekty = 100, GlosRadio = 100;
 
@@ -80,6 +81,7 @@ public sealed class UstawieniaDane
         ZasiegKm = Math.Clamp(ZasiegKm, 15, 60); Ocean = Math.Clamp(Ocean, 0, 2);
         CzuloscMyszy = Math.Clamp(CzuloscMyszy, 0.2, 3.0);
         PoleWidzenia = Math.Clamp(PoleWidzenia, 45, 75);
+        SilaDrgan = Math.Clamp(SilaDrgan, 0, 150);
         GlosOgolna = Math.Clamp(GlosOgolna, 0, 100); GlosSamolot = Math.Clamp(GlosSamolot, 0, 100);
         GlosEfekty = Math.Clamp(GlosEfekty, 0, 100); GlosRadio = Math.Clamp(GlosRadio, 0, 100);
         if (Preset != Preset.Wlasne && RozpoznajPreset() != Preset) Preset = Preset.Wlasne;
@@ -104,6 +106,7 @@ public sealed class UstawieniaDane
         W("zasieg_km", ZasiegKm.ToString(CultureInfo.InvariantCulture)); W("ocean", Ocean.ToString(CultureInfo.InvariantCulture));
         W("poswiata", B(Poswiata)); W("chmury", B(Chmury)); W("licznik_fps", B(LicznikFps));
         W("czulosc_myszy", F(CzuloscMyszy)); W("odwroc_y", B(OdwrocY)); W("pole_widzenia", PoleWidzenia.ToString(CultureInfo.InvariantCulture));
+        W("sila_drgan", SilaDrgan.ToString(CultureInfo.InvariantCulture));
         W("glos_ogolna", GlosOgolna.ToString(CultureInfo.InvariantCulture)); W("glos_samolot", GlosSamolot.ToString(CultureInfo.InvariantCulture));
         W("glos_efekty", GlosEfekty.ToString(CultureInfo.InvariantCulture)); W("glos_radio", GlosRadio.ToString(CultureInfo.InvariantCulture));
         return s.ToString();
@@ -137,6 +140,7 @@ public sealed class UstawieniaDane
         u.ZasiegKm = I("zasieg_km", u.ZasiegKm); u.Ocean = I("ocean", u.Ocean);
         u.Poswiata = Bo("poswiata", u.Poswiata); u.Chmury = Bo("chmury", u.Chmury); u.LicznikFps = Bo("licznik_fps", u.LicznikFps);
         u.CzuloscMyszy = D("czulosc_myszy", u.CzuloscMyszy); u.OdwrocY = Bo("odwroc_y", u.OdwrocY); u.PoleWidzenia = I("pole_widzenia", u.PoleWidzenia);
+        u.SilaDrgan = I("sila_drgan", u.SilaDrgan);
         u.GlosOgolna = I("glos_ogolna", u.GlosOgolna); u.GlosSamolot = I("glos_samolot", u.GlosSamolot);
         u.GlosEfekty = I("glos_efekty", u.GlosEfekty); u.GlosRadio = I("glos_radio", u.GlosRadio);
         u.Popraw();
