@@ -25,6 +25,7 @@ static class Program
             ["zlom"] = Zlom, ["plywak"] = PlywakTest, ["odsluch"] = Odsluch, ["debug"] = () => Debug.Swobodny(geo), ["wydajnosc"] = Wydajnosc, ["wnetrze"] = WnetrzeTest,
             ["systemy"] = () => SystemyTest.Uruchom(geo),
             ["awarie"] = () => AwarieFTest.Uruchom(geo),
+            ["uderzenie"] = () => AwarieFTest.Uderzenie(geo),
             ["ustawienia"] = UstawieniaTest.Uruchom,
             ["kliki"] = Kliki,
             ["omowienie"] = () => OmowienieTest.Uruchom(geo),

@@ -71,8 +71,14 @@ public partial class Systemy
         }
     }
 
+    // ---- uderzenie w wodę (zniszczenia bez naprawy w locie) ----
+    public readonly bool[] SilnikZniszczony = new bool[2];   // śmigło uderzyło w wodę albo silnik zalany
+    public bool KadlubRozbity;                               // dno rozbite: woda wlewa się wszystkimi przedziałami
+    public const double GRozbiciaKadluba = 5.0;              // g uderzenia wody, przy którym pęka całe dno
+
     void NaprawF(Samolot s)
     {
+        Array.Clear(SilnikZniszczony); KadlubRozbity = false;
         Array.Clear(PozarSilnika); Array.Clear(pozarPelnyCzas); PozarKadluba = 0; PozarMiejsce = -1; pozarKadPelnyCzas = 0;
         for (int i = 0; i < 4; i++) Gasnice[i] = PojemnoscGasnic[i];
         Array.Clear(Woda); Array.Clear(Przeciek); PrzeciekMiejsce = -1; uszczelnianie = 0;
@@ -95,6 +101,27 @@ public partial class Systemy
         if (PrzeciekMiejsce < 0) { PrzeciekMiejsce = przedzial; uszczelnianie = 0; }
         Awarie.Add(Awaria.PrzeciekKadluba);
         Meldunki.Add($"Woda w kadłubie! Przeciek w przedziale {NazwyPrzedzialow[przedzial]} (ok. {lps:F0} L/s). Uszczelnić, pompa zęzowa!");
+    }
+
+    /// <summary>
+    /// Silnik ginie, gdy śmigło kręcąc się wejdzie w wodę (końce łopat ≥ 0,3 m pod powierzchnią) albo gdy piasta
+    /// (wlot powietrza, gaźnik) znajdzie się pod wodą. Wał staje (Zatarty) i silnika nie da się już uruchomić.
+    /// Przy normalnym wodowaniu i kołysaniu końce łopat są ok. 2 m nad wodą.
+    /// </summary>
+    void UderzenieWSilniki(Samolot s)
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            if (SilnikZniszczony[i]) continue;
+            var sil = s.Silniki[i];
+            var piasta = s.Poz + s.Q.Obroc(s.PozSmigiel[i]);
+            double gl = Ocean.Wysokosc(piasta.X, piasta.Z, s.Czas) - piasta.Y;   // > 0: piasta pod wodą
+            string co = gl > 0 ? "zalany wodą" : sil.ObrotySilnika > 200 && gl > -(sil.R - 0.3) ? "śmigło uderzyło w wodę" : "";
+            if (co == "") continue;
+            SilnikZniszczony[i] = true;
+            sil.Zatarty = true; Dziala[i] = false; Zuzycie[i] = 1;
+            Meldunki.Add($"{(i == 0 ? "Lewy" : "Prawy")} silnik: {co} — zniszczony, nie ruszy.");
+        }
     }
 
     /// <summary>Dodatkowa masa (woda, lód) z jej momentem względem środka masy modelu — bez kumulowania błędów.</summary>
@@ -225,6 +252,17 @@ public partial class Systemy
         {   // twarde wodowanie: pęka dno w przedziale, który pierwszy bierze uderzenie (dziób albo pod kabiną)
             Przebij(s.KatTrymu < 0 ? 1 : 2, Math.Min(40, 10 * (g0 - 1.6)));
         }
+        if (s.NaWodzie && g0 > GRozbiciaKadluba && !KadlubRozbity)
+        {   // uderzenie z dużą prędkością: dno pęka na całej długości, samolot tonie
+            KadlubRozbity = true;
+            for (int k = 0; k < 5; k++) Przeciek[k] = Math.Max(Przeciek[k], 300);
+            if (PrzeciekMiejsce < 0) { PrzeciekMiejsce = 1; uszczelnianie = 0; }
+            Awarie.Add(Awaria.PrzeciekKadluba);
+            Meldunki.Add($"Uderzenie w wodę {g0:F0} g — kadłub rozbity, woda we wszystkich przedziałach. Toniemy! Opuścić samolot.");
+        }
+        UderzenieWSilniki(s);
+        // rozbity kadłub: powietrze uchodzi, woda zajmuje całą objętość — wypór kadłuba znika w ok. półtorej minuty
+        s.WyporKadluba = KadlubRozbity ? Jedn.Ku(s.WyporKadluba, 0.1, dt / 90) : 1;
         double zanurz = Math.Clamp(s.ZanurzenieKadluba / 0.9, 0, 1.6);
         bool pompaZezy = K.Wl(i_("ZEZA_POMPA"));
         int zeza = Pz("ZEZA_WYBOR") - 1;
