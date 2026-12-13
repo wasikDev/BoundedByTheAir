@@ -26,8 +26,8 @@ zawór krzyżowy po awarii pompy. Gdy podejdziesz — przejmujesz wszystko. Komp
 <tr><td class="n">III</td><td>Instalacje: paliwo, silniki, prąd</td><td style="text-align:right">9</td></tr>
 <tr><td class="n">IV</td><td>Procedury normalne</td><td style="text-align:right">11</td></tr>
 <tr><td class="n">V</td><td>Awarie i usterki</td><td style="text-align:right">13</td></tr>
-<tr><td class="n">VI</td><td>Wartości graniczne · misja patrolowa</td><td style="text-align:right">14</td></tr>
-<tr><td class="n">—</td><td>Karta mechanika (do wycięcia)</td><td style="text-align:right">15</td></tr>
+<tr><td class="n">VI</td><td>Wartości graniczne · misja patrolowa</td><td style="text-align:right">15</td></tr>
+<tr><td class="n">—</td><td>Karta mechanika (do wycięcia)</td><td style="text-align:right">16</td></tr>
 </table>
 <div class="note"><b class="t">OZNACZENIA</b>Numery jak w instrukcji samolotu i w tabliczce nad kursorem w grze: <span class="pl">28-4</span> = rysunek 28, pozycja 4
 (tablica przełączników), <span class="pl">27-…</span> tablica przyrządów, <span class="pl">26-…</span> zawory paliwa, <span class="pl">24-…</span> kwadrant silnikowy.
@@ -314,6 +314,23 @@ na przyrządach i w meldunku.</p>
 <tr><td>Agregat gaśnie</td><td>pusty zbiornik przedni, zapłon OFF</td><td>26-2 / paliwo, ciągnąć linkę</td></tr>
 </table>
 <p style="font-size:7.8pt">Zatartego silnika nie da się uruchomić do końca lotu. <span class="key">F8</span> u prowadzącego test naprawia wszystko.</p>
+""")
+
+add("""<h2>Awarie wymagające mechanika (szczegóły: podręcznik Nr 5)</h2>
+<table style="font-size:7.8pt">
+<tr><th>Objaw</th><th>Co robisz</th></tr>
+<tr><td>Pożar silnika — płomień i dym za gondolą</td><td>zawór paliwa tego silnika (rys. 26) <span class="pl">OFF</span>, osłony <span class="pl">CLOSE</span>; piloci: chorągiewka, zapłon OFF. Gaśnie ok. 45 s po odcięciu paliwa</td></tr>
+<tr><td><i>„Czuć spaleniznę od tablicy”</i></td><td>uszkodzona prądnica ma wzbudzenie ON → <b>wzbudzenie OFF</b> (28-13/30), inaczej po 90 s pożar przy Tobie</td></tr>
+<tr><td>Ogień w kadłubie</td><td>gaśnica 2 przy Twoim stanowisku (zdejmij, trzymaj LPM na ogniu)</td></tr>
+<tr><td>Wyciek paliwa w kadłubie</td><td>także rączka <span class="pl">CO₂</span> na płytce pod tablicą — opary się nie zapalą</td></tr>
+<tr><td>Samolot za ciężki (jeden silnik)</td><td>radio: nadajnik OFF; potem zrzut paliwa — płytka pod tablicą, osłonki <span class="pl">JETTISON</span> środkowy / tylny, ok. 50 gal/min każdy</td></tr>
+<tr><td>Obie pompy przetłaczające padły</td><td>26-6 <span class="pl">CROSSOVER</span>, zbiornik kadłubowy; pomocnik trzyma ręczną pompę paliwa w przejściu (8 gal/min)</td></tr>
+<tr><td>Silnik przerywa co kilka sekund</td><td>woda w paliwie: spust osadnika 26-3 <span class="pl">DRAIN</span> łącznie 25 s, potem OFF</td></tr>
+<tr><td>Lód na skrzydłach (wysoko, w chmurze)</td><td>odladzacze skrzydeł (płytka pod tablicą) ON — ok. 1 min</td></tr>
+<tr><td>Śmigła trzęsą (lód)</td><td>odladzanie śmigieł ON + opornik (alkohol)</td></tr>
+<tr><td>Przyrządy stoją po pożarze przy Tobie</td><td>ogień spalił przetwornicę: 28-20 <span class="pl">SPARE</span></td></tr>
+</table>
+<div class="note warn"><b class="t">ZRZUT A RADIO</b>Nadawanie w czasie zrzutu paliwa zapala kadłub tylny. Zanim podniesiesz osłonkę — <i>„Radio, nie nadawać, zrzucam paliwo”</i>.</div>
 """)
 
 # --- VI granice + misja ---

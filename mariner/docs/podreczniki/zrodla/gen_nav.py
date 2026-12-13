@@ -281,6 +281,7 @@ add("""<h1>Usterki</h1>
 <tr><td>Kompas zdalny różni się od D-12 o 8°</td><td>wszystko dobrze — to deklinacja</td></tr>
 <tr><td>Dryfometr: „nie widać wody”</td><td>za wysoko (&gt; ok. 3500 m)</td></tr>
 <tr><td>ZL daleko od fixu</td><td>wiatr; zrób fix częściej i poprawiaj kurs wg dryfometru</td></tr>
+<tr><td>„Radar: obraz zgasł”</td><td>POWER OFF ≥ 60 s, ON, 60 s grzania; czasem zostaje słaby (zasięg ½)</td></tr>
 <tr><td>M nic nie robi</td><td>stań bliżej stołu nawigatora</td></tr>
 </table>
 <div class="note"><b class="t">ARKUSZ JEST LOKALNY</b>Arkusz nie idzie przez sieć: gdy zmienisz komputer lub wyjdziesz z gry, trasa przepada.

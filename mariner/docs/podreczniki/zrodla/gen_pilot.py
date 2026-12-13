@@ -315,9 +315,8 @@ albo gdy zablokujesz (<span class="pl">CAGED</span>) któryś żyroskop.</p>
 # ---------- 14. awarie ----------
 add("""
 <div class="sec">SEKCJA VI</div><h1>Procedury awaryjne</h1>
-<p>Awarie przychodzą losowo (gdy prowadzący test je włączył): pierwsza po 4–10 min lotu, potem co 7–15 min, najwyżej trzy naraz. Objaw zawsze
-widać na przyrządach i w meldunku mechanika.</p>
-<table>
+<p style="font-size:8pt">Awarie losowe (gdy prowadzący test je włączył): pierwsza po 4–10 min, potem co 7–15 min, najwyżej trzy naraz. Pożar w kadłubie, wodę w kadłubie i korbę klap opisuje podręcznik Nr 5.</p>
+<table style="font-size:7.3pt;line-height:1.2">
 <tr><th>Awaria</th><th>Objaw</th><th>Co zrobić</th></tr>
 <tr><td>Wyciek oleju L/P</td><td>spada ciśnienie oleju, rośnie temperatura</td><td>zdjąć moc, zchorągiewkować, zapłon OFF — zanim się zatrze (ok. 1 min bez oleju)</td></tr>
 <tr><td>Pompa paliwa L/P</td><td>ciśnienie paliwa spada, silnik się dławi</td><td>mechanik: booster na <span class="pl">EMERGENCY</span>; pulpit 25-2/3 wciśnięte</td></tr>
@@ -329,6 +328,8 @@ widać na przyrządach i w meldunku mechanika.</p>
 <tr><td>Przetwornica</td><td>przyrządy elektryczne (kompas zdalny, ciśnienia) stoją</td><td>mechanik: przetwornica zapasowa <span class="pl">SPARE</span> (28-20)</td></tr>
 <tr><td>Silnik zgasł</td><td>meldunek <i>„silnik … zgasł”</i>, obroty spadają</td><td>lot na jednym silniku (niżej); mechanik szuka przyczyny i uruchamia</td></tr>
 <tr><td>Iskrownik L/P</td><td>silnik gorzej pracuje na BOTH, gaśnie na L</td><td>zapłon tego silnika na <span class="pl">R</span></td></tr>
+<tr><td>Pożar silnika</td><td>płomień i dym za gondolą</td><td>chorągiewka, zapłon OFF; mechanik zawór OFF. Minuta pełnego ognia = skrzydło odpada (Nr 5)</td></tr>
+<tr><td>Klapy &gt; 108 kt</td><td><i>„Klapy drgają!”</i></td><td>zwolnić / schować; powyżej 125 kt zaklinują się na stałe</td></tr>
 </table>
 <h2>Lot na jednym silniku</h2>
 <ol class="chk">

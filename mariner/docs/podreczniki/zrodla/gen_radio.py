@@ -264,6 +264,9 @@ add("""<div class="sec">SEKCJA V</div><h1>Usterki</h1>
 <tr><td><i>„baza nie odpowiada (za słaby sygnał)”</i></td><td>nadajnik rozstrojony (prąd anteny niski) lub za daleko; dostrój, wypuść antenę wleczoną</td></tr>
 <tr><td>Prąd anteny zero, antena WLECZONA</td><td>linka zwinięta albo zerwana — przełącz na STAŁA „V”</td></tr>
 <tr><td><i>„antena wleczona zerwana”</i></td><td>za nisko lub na wodzie; zostaje antena stała</td></tr>
+<tr><td>Prąd anteny zero mimo strojenia</td><td>spalona lampa nadajnika: FILAMENT OFF, LPM na skrzynce lamp 12 s (zapas 3); kluczowanie przy wysokiej anodzie pali lampy</td></tr>
+<tr><td>Jeden RAX milczy</td><td>lampa odbiornika: inny RAX albo wymiana (wyłącz ten RAX)</td></tr>
+<tr><td>Mechanik zrzuca paliwo</td><td><b>nie nadawać</b> (PLATE OFF) — inaczej pożar w kadłubie tylnym</td></tr>
 <tr><td>Mechanik melduje spadek napięcia</td><td>za dużo odbiorników, długie kluczowanie na akumulatorze — wyłącz zbędne</td></tr>
 </table>
 <div class="sec" style="margin-top:4mm">SEKCJA VI</div><h1>Misja patrolowa</h1>
