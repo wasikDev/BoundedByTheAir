@@ -47,6 +47,7 @@ public static class Wejscie
         ("napraw", new[] { Key.F8 }),
         ("zimny_start", new[] { Key.F9 }),
         ("hud_tel", new[] { Key.F10 }),
+        ("hud_caly", new[] { Key.N }),                   // czysty ekran: chowa cały HUD (F10 dalej tylko telemetrię)
         ("pokaz_awarie", new[] { Key.F11 }),
         ("mapa", new[] { Key.M }),
         ("omowienie", new[] { Key.O }),                  // raport z lotu dla całej załogi

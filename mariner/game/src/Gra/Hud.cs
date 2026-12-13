@@ -34,6 +34,9 @@ public partial class Hud : CanvasLayer
     }
     public void ZamknijZgloszenie() { zgl.Visible = false; zglTekst.ReleaseFocus(); }
     public event Action<int, string>? Start;
+    /// <summary>Czysty ekran (N): bez telemetrii, misji, graczy, komunikatów, meldunków, celownika, tabliczek i podpisów nad postaciami.
+    /// Klikanie w kabinie działa dalej. Menu, ustawienia, pomoc F1, F12, mapa i omówienie otwierane ręcznie pokazują się normalnie.</summary>
+    public bool Czysty;
 
     public override void _Ready()
     {
@@ -182,7 +185,8 @@ public partial class Hud : CanvasLayer
 
     public override void _Process(double delta)
     {
-        fps.Visible = Ustawienia.D.LicznikFps;
+        tel.Visible = siecInfo.Visible = podpowiedz.Visible = misjaL.Visible = meldunkiL.Visible = celownikOpis.Visible = !Czysty;
+        fps.Visible = Ustawienia.D.LicznikFps && !Czysty;
         if (fps.Visible) fps.Text = $"{Engine.GetFramesPerSecond():F0} kl./s";
     }
 
@@ -244,9 +248,9 @@ public partial class Hud : CanvasLayer
 
     public void PokazKabine(int el, StanKabiny k, bool zewn, System.Collections.Generic.List<(string Tekst, double Czas)> meldunki, Vector2 poz, bool kursor)
     {
-        celownik.Visible = !zewn && !menu.Visible && !kursor;
+        celownik.Visible = !zewn && !menu.Visible && !kursor && !Czysty;
         celownik.Modulate = el >= 0 ? new Color(1f, 0.85f, 0.3f) : new Color(1, 1, 1, 0.5f);
-        if (el >= 0)
+        if (el >= 0 && !Czysty)
         {
             var d = Kabina.Def[el];
             string jak = d.Rodzaj switch
@@ -284,9 +288,10 @@ public partial class Hud : CanvasLayer
         meldunkiL.Text = sb.ToString();
     }
 
-    public void Pokaz(float[]? t, Siec siec, int fotel, InfoGracza ja, bool zewn, string komunikat, int bliskiFotel = -1)
+    public void Pokaz(float[]? t, Siec siec, int fotel, InfoGracza ja, bool zewn, string komunikat, int bliskiFotel = -1, bool wazny = false)
     {
         kom.Text = komunikat;
+        kom.Visible = !Czysty || wazny;   // stan połączenia (ponawianie, czekanie na hosta) widać też na czystym ekranie
         podpowiedz.Text = bliskiFotel >= 0 ? $"F — usiądź ({Gra.NazwyFoteli[bliskiFotel]})"
             : fotel >= 0 ? "" : "Chodzisz po kadłubie (WASD). Podejdź do stanowiska (fotel pilota, radio, nawigator, wieżyczki…) i naciśnij F.  C — kamera zewnętrzna,  V — widok z 3. osoby";
         odswiez -= GetProcessDeltaTime();
@@ -327,7 +332,7 @@ public partial class Hud : CanvasLayer
             $"  olej [psi / °C]          {t[Tel.CisnOl0],4:F0}/{t[Tel.TempOl0],3:F0}    {t[Tel.CisnOl1],4:F0}/{t[Tel.TempOl1],3:F0}\n" +
             $"  ciśn. paliwa [psi]        {t[Tel.CisnPal0],6:F0}    {t[Tel.CisnPal1],6:F0}\n" +
             $"elektryka {t[Tel.Napiecie],4:F1} V, akumulator {t[Tel.Akum] * 100:F0}%   podciśnienie {t[Tel.Podcisnienie]:F1} inHg   autopilot {(t[Tel.ApWl] > 0.5f ? "WŁ." : "wył.")}\n" +
-            $"losowe awarie: {(t[Tel.LosoweAwarie] > 0.5f ? "wł." : "wył.")}   (F10 — ukryj te dane)\n" +
+            $"losowe awarie: {(t[Tel.LosoweAwarie] > 0.5f ? "wł." : "wył.")}   (F10 — ukryj te dane, N — cały ekran)\n" +
             $"\nklapy {t[Tel.KlapyKat] * 40,4:F0}° (nastawa {t[Tel.KlapyNast] * 40:F0}°)   trymer wys. {t[Tel.TrymW] * 100,4:F0}%   kier. {t[Tel.TrymK] * 100,4:F0}%\n" +
             $"masa {t[Tel.Masa],6:F0} lb   paliwo {t[Tel.Paliwo],6:F0} lb\n" +
             $"ugięcie końcówek L/P {t[Tel.UgL],5:F2} / {t[Tel.UgR],5:F2} m (limit 1,20; złom 1,80){(t[Tel.PogL] + t[Tel.PogR] != 0 ? "  POGIĘTE" : "")}\n" +
@@ -375,6 +380,7 @@ LOT TESTOWY (pilot lub host)
  F4  masa 44/50/56 tys. lb    F5  stan morza    P  pauza
  F6  losowe awarie wł./wył.   F7  awaria teraz   F8  napraw wszystko
  F9  zimny start (silniki stoją)   F10 dane na ekranie   F11 lista awarii
+ N   czysty ekran: chowa wszystkie napisy (klikanie w kabinie działa dalej)
 
 START Z WODY wg instrukcji: klapy 20°, trymer lekko na nos w górę,
 pełna moc (52,5 inHg, 2800 obr/min), przez ""garb"" pozwól łodzi
