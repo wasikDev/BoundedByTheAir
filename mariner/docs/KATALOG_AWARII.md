@@ -1,4 +1,4 @@
-# Katalog awarii — PBM-3D Mariner (stan kodu 2026-12-12)
+# Katalog awarii — PBM-3D Mariner (stan kodu 2026-12-13)
 
 Spis wszystkiego, co w naszej grze może się zepsuć, zgasnąć, urwać albo przestać działać — z progami liczbowymi wziętymi
 **z kodu**, a nie z życzeń. Ma służyć trzem celom: (1) materiał do pokładowych podręczników stanowisk,
@@ -37,9 +37,11 @@ C4 Oderwanie pływaka
 D1 Zerwana antena wleczona · D2 Nadajnik GO-9 nie dociera do bazy · D3 Radar nie daje obrazu / echa ·
 D4 Kompas zdalny nawigatora stoi lub kłamie
 
-**Część E — czego w grze NIE ma i rozbieżności w kodzie** (do decyzji)
+**Część E — braki z pierwszej wersji i co z nimi zrobiono**
 
-**Część F — propozycje nowych awarii (wg AN 01-35ED-1 i realiów 1944)** — oddzielnie, z oceną dla 5 graczy
+**Część F — awarie dodane 2026-12-13 (wg AN 01-35ED-1)**: pożary i gaśnice, korba klap, pompy ręczne, zrzut paliwa, woda w kadłubie, klapy >108 kt, radio, radar, AP, oblodzenie, szyba, woda w paliwie
+
+**Objaw → co robi gracz → kto** — tabela na końcu części F
 
 ---
 
@@ -48,9 +50,10 @@ D4 Kompas zdalny nawigatora stoi lub kłamie
 - Włącznik: **F6** (domyślnie włączone), **F7** awaria teraz, **F8** napraw wszystko, **F11** pokaż aktywne (prowadzący test).
 - Losują się **tylko w powietrzu** (nie na wodzie). Pierwsza po **4–10 min** lotu (240–600 s), kolejne co **7–15 min**
   (420–900 s). Najwyżej **3 aktywne naraz** (licznik obejmuje też awarie wywołane przez załogę, np. spaloną pompę).
-- 15 rodzajów z równym prawdopodobieństwem (strony L/P liczą się osobno). Awaria silnika klap nie wypada, gdy klapy są
+- 26 rodzajów (z częścią F) z równym prawdopodobieństwem (strony L/P liczą się osobno). Awaria silnika klap nie wypada, gdy klapy są
   schowane i przełącznik stoi na OFF (nikt by jej nie zauważył).
-- Wylosowana awaria **zostaje do końca lotu** — w grze nie ma naprawy w locie poza F8 (jedyny wyjątek: wyłącznik klap
+- Większość awarii z części A **zostaje do końca lotu** (wyjątki z części F: pożary da się ugasić, lampy radia wymienić,
+  radar zrestartować, wodę w paliwie spuścić, przeciek uszczelnić). Inaczej naprawa tylko F8 (wyjątek: wyłącznik klap
   da się kasować). Załoga gra więc „obejście”, nie naprawę.
 - Objawy idą na przyrządy (dla wszystkich z telemetrii) i w **meldunkach „Mechanik: …”** na dole ekranu u wszystkich
   graczy. Meldunki mają odstęp (nie powtarzają się częściej niż co 20–600 s, zależnie od rodzaju).
@@ -99,8 +102,9 @@ D4 Kompas zdalny nawigatora stoi lub kłamie
 
 ### A4. Pompa podciśnienia — `PompaPodcisnienia`
 - **Wyzwalacz:** losowy.
-- **Przebieg (uwaga, uproszczenie):** w kodzie jedna awaria odejmuje 1,6 z 2 pomp — podciśnienie spada z ~4,6 do
-  **~1,2 inHg** nawet przy obu silnikach. Poniżej 3,5 inHg żyroskopy słabną, poniżej 1,5 nie trzymają wcale i dryfują.
+- **Przebieg (od 2026-12-13, F9):** pompa jest na każdym silniku; `PompaPodcisnienia` psuje lewą, `PompaPodcisnieniaP` prawą.
+  Jedna sprawna daje ~2,9 inHg — żyroskopy słabsze; obie albo jedna + stojący silnik drugiej strony = zero.
+  Poniżej 3,5 inHg żyroskopy słabną, poniżej 1,5 nie trzymają wcale i dryfują.
 - **Objawy:** wakuometr; sztuczne horyzonty i żyrokompas (oraz żyroskopy autopilota) powoli „odpływają” z szumem.
   Meldunek „podciśnienie X inHg — horyzontom i żyrokompasowi nie ufać” (co 5 min).
 - **Kto reaguje:** P1/P2 — lot na zakrętomierzu (elektryczny), kompasie, wariometrze; NAW — kurs z kompasu zdalnego
@@ -126,12 +130,12 @@ D4 Kompas zdalny nawigatora stoi lub kłamie
 - **Kto reaguje:** P1/P2 — kasować `BEZP25_1` i przesuwać klapy krokami; albo wodować bez klap (większa prędkość,
   przeciągnięcie bez mocy 67–81 kt zamiast 57–69 kt z klapami, AN).
 - **Skutek zignorowania:** dłuższy, szybszy dobieg na wodzie; przy wodowaniu na fali — ryzyko C4.
-- **Odwracalność:** częściowa (krokami). Ręcznej korby klap z AN (rys. 41) jeszcze nie ma — patrz F.
+- **Odwracalność:** częściowa (krokami) albo ręczną korbą klap (F3).
 
 ### A7. Wyciek paliwa — `WyciekPaliwa`
 - **Wyzwalacz:** losowy.
-- **Przebieg:** ubywa paliwa z najpełniejszego zbiornika kadłubowego (gdy kadłub pusty — ze skrzydła).
-  **Tempo w kodzie: 0,9 kg/s ≈ 1190 gal/h**, choć komentarz mówi „ok. 20 gal/h” — patrz E (rozbieżność do decyzji).
+- **Przebieg (PR 105):** cieknie najpełniejszy zbiornik kadłubowy, **ok. 80 gal/h**; meldunek podaje, który.
+  Bez pociągniętego CO₂ (F8) opary mogą zapalić przedział zbiorników (F2).
 - **Objawy:** wskaźniki ilości paliwa u mechanika spadają szybciej niż wynika z przepływomierzy; lampki niskiego
   paliwa u pilotów (progi 40/25/15/8 % paliwa startowego) zapalają się wcześniej. Meldunek „paliwa ubywa szybciej niż
   powinno — mamy wyciek!” (co ok. 7 min).
@@ -325,63 +329,155 @@ Te stanowiska nie mają jeszcze losowych awarii — mają **usterki z obsługi**
 
 ---
 
-# Część E — czego nie ma i rozbieżności w kodzie
+# Część E — braki i rozbieżności z pierwszej wersji katalogu (stan po PR 105 i PR z awariami F)
 
-Do decyzji — nic z tego nie zostało zmienione w tym PR.
-
-1. **Wyciek paliwa (A7) jest ~60 × szybszy niż komentarz:** kod odejmuje 0,9 kg/s (≈ 1190 gal/h), komentarz mówi
-   „ok. 20 gal/h”. Przy pełnych zbiornikach (~3000 gal) to 2–3 h do suchych zbiorników, czyli w praktyce przerwana misja.
-   Trzeba wybrać: poprawić liczbę (np. 60–100 gal/h — poważne, ale do opanowania) albo poprawić komentarz.
-2. **Antena wleczona (D1) nie jest naprawiana przez F8 ani reset na wodę** — zostaje zerwana do restartu gry.
-3. **Pompa podciśnienia (A4)** jedną awarią wyłącza w praktyce obie pompy (−1,6 z 2). W samolocie są dwie pompy —
-   realniej: awaria jednej strony (podciśnienie spada, ale zostaje ~2,9 inHg i przełącznik zaworu wyboru).
-4. **Nadobroty (A5)** nie robią szkody — tylko meldunek. W realu > ~3000–3100 obr/min grozi zniszczeniem silnika.
-5. **Pogięcie skrzydła (C1)** jest tylko wizualne: nie zmienia aerodynamiki ani nie obniża progu urwania.
-6. **Między Vne a 1,25 Vne (210–262 kt)** brak jakiegokolwiek ostrzeżenia (buffet, drgania, dźwięk).
-7. **Klapy powyżej 108 kt** (limit z AN) nic nie robią — można je wysuwać przy każdej prędkości.
-8. **Twarde wodowanie** jest mierzone (`MaxUderzenieG`, HUD), ale nie uszkadza kadłuba ani dna — szkodzi tylko pływakom.
-9. **Woda w kadłubie** — PR 92 dotyczył tylko rysowania oceanu we wnętrzu; zalewania/przecieków/pomp zęzowych nie ma.
-10. **Brak meldunku o zgaśnięciu silnika** (B5) i o pustym zbiorniku skrzydłowym — przy człowieku-mechaniku łatwo przeoczyć.
-11. **Meldunki zawsze podpisane „Mechanik:”**, także gdy przy tablicy stoi gracz — przy grze z żywym mechanikiem warto
-    rozważyć, by objawy szły tylko na jego tablicę, a on meldował głosem (lepsza współpraca).
-12. **Masa załogi** nie przesuwa środka ciężkości (AN: załoga do przodu = CG 25 % MAC → +5 kt przeciągnięcia).
-13. **Brak pożaru, ostrzału, gaśnic, zrzutu paliwa awaryjnego** — w kodzie jest tylko spust osadników.
+| # | Było | Stan teraz |
+|---|---|---|
+| E1 | Wyciek paliwa ~1190 gal/h przy opisie 20 gal/h | **poprawione (PR 105):** 80 gal/h z jednego zbiornika kadłubowego, meldunek z nazwą zbiornika |
+| E2 | Antena wleczona nienaprawialna przez F8 | **poprawione (PR 105)** |
+| E3 | Pompa podciśnienia: jedna awaria zabija obie | **poprawione (F9):** `PompaPodcisnienia` = lewa, `PompaPodcisnieniaP` = prawa; jedna zostawia ~2,9 inHg |
+| E4 | Nadobroty bez szkody | **poprawione (PR 105):** > 3100 obr/min zużywa silnik |
+| E5 | Pogięcie skrzydła tylko wizualne | bez zmian |
+| E6 | Brak ostrzeżenia między Vne a 1,25 Vne | bez zmian |
+| E7 | Klapy powyżej 108 kt bez skutku | **poprawione (F11)** |
+| E8 | Twarde wodowanie nie uszkadza kadłuba | **poprawione (F12)** |
+| E9 | Brak wody w kadłubie | **poprawione (F6)** |
+| E10 | Brak meldunku o zgaśnięciu silnika | **poprawione (PR 105)** |
+| E11 | Meldunki zawsze „Mechanik:” | bez zmian |
+| E12 | Masa załogi nie przesuwa środka ciężkości | bez zmian (ale woda w przedziałach już go przesuwa) |
+| E13 | Brak pożaru, gaśnic, zrzutu paliwa | **poprawione (F1, F2, F5)** |
+| E14 (nowe) | Spalone paliwo nie zmniejszało masy samolotu | **poprawione:** masa = masa startowa + zmiana paliwa (spalanie, zrzut) + woda + lód |
 
 ---
 
-# Część F — propozycje nowych awarii (jeszcze nie ma ich w grze)
+# Część F — awarie dodane do gry (2026-12-13)
 
-Źródło: AN 01-35ED-1 (instrukcja dla PBM-5, najbliższa dostępna; rozdz. II p. 3, rozdz. III p. 10, rozdz. IV p. 2–4),
-realia PBM-3D na Pacyfiku 1944 (patrole VP-202 z Marshalli: wielogodzinne loty nad wodą, start z otwartego morza
-w upale, ostrzał przeciwlotniczy statków i wysp, rzadziej myśliwce). Ocena „dla 5 graczy” = ile osób ma przy niej co robić
-i czy tworzy rozmowę na pokładzie. ★★★ = bardzo warto do pre-alfy, ★★ = warto później, ★ = ozdobnik.
+Kod: `game/src/Sim/SystemyAwarieF.cs` (instalacje), `Sim/KabinaAwarie.cs` (nowe elementy), `Gra/KokpitAwarie.cs`
+(bryły i efekty), testy `cd game/testy && dotnet run -c Release -- awarie`. Tempa, progi i miejsca w kadłubie to
+**założenia gry (C)**, procedury wg AN 01-35ED-1 rozdz. IV. Nowe losowe awarie wchodzą do tej samej puli co część A
+(teraz 26 rodzajów). Klapy uszkodzone i przeciek dna **nie losują się** — biorą się tylko z błędów pilota.
+Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnikaL,PozarKadluba:2,PrzeciekKadluba` (nazwy z `enum Awaria`).
 
-| # | Propozycja | Opis i źródło | Kto gra | Ocena |
-|---|---|---|---|---|
-| F1 | **Pożar silnika** | Z wycieku paliwa/oleju przy gorącym silniku albo z ostrzału. Objaw: dym, lampka/meldunek, rosnąca temp. Procedura: zawór paliwa OFF, chorągiewka, zapłon OFF, (CO₂ silnikowe — **do sprawdzenia w źródłach**: AN wymienia tylko 4 gaśnice ręczne i rozcieńczanie oparów w kadłubie). Nieugaszony → przepalenie dźwigara → C2. | P1, P2, MECH, ktoś z gaśnicą | ★★★ |
-| F2 | **Pożar w kadłubie / instalacji elektrycznej** | Zwarcie prądnicy (AN: przy zwarciu wyłączyć wzbudzenie, „fire hazard”), dym w przedziale. Gaśnice ręczne: przedział bombardiera, stanowisko mechanika, przejście (5 lb), kadłub tylny. Gracz musi wstać, dojść, zgasić. | MECH, RADIO/NAW (chodzą) | ★★★ |
-| F3 | **Ręczna korba klap** | AN IV-3a: korba na grodzi 20, przekładnia w suficie przejścia. Dopełnienie A6 — ktoś inny niż pilot kręci przez minutę-dwie. | dowolny wolny gracz | ★★★ |
-| F4 | **Ręczna pompa paliwa** | AN II-3, rys. 29: przy awarii obu pomp przetłaczających CROSSOVER + pompa ręczna do zbiorników skrzydłowych. Fizyczne pompowanie przez gracza. | MECH + pomocnik | ★★★ |
-| F5 | **Awaryjny zrzut paliwa** | AN IV-3d: przełączniki JETTISON (środkowy, tylny kadłubowy) u mechanika; wcześniej wyłączyć radio i zasilanie wieżyczki ogonowej, ostrzec załogę. Po utracie silnika przy dużej masie — trzeba zrzucić, żeby utrzymać wysokość (AN IV-4j). | MECH, RADIO, P1 | ★★★ |
-| F6 | **Przeciek kadłuba / woda w zęzie** | Po twardym wodowaniu (E8) albo ostrzale: woda w przedziale, 5 przedziałów wodoszczelnych (AN), drzwi grodzi, pompa/czerpak. Na wodzie po wodowaniu awaryjnym — walka o pływalność do przybycia pomocy. | cała załoga | ★★★ |
-| F7 | **Lot na jednym silniku z ciężkim samolotem** | Już fizycznie możliwy — brakuje „ciężaru” procedury: osłony martwego silnika zamknięte, dobrego przymknięte do 20°, klapy UP, zrzut bomb/paliwa, liczenie zasięgu (AN IV-4). Proponuję tylko scenariusz misji + lista kontrolna. | wszyscy | ★★★ |
-| F8 | **Ostrzał AA — dziury w zbiornikach** | Zbiorniki Mareng samouszczelniające (AN), ale nie zbiorniki w komorach bombowych; rozcieńczanie oparów CO₂ uruchamiane rączką przed rejonem walki (AN IV-2f(5)) — zapomniane = większa szansa pożaru F1/F2. Wymaga celów, które strzelają. | MECH, P1 | ★★ (po strzelcach) |
-| F9 | **Awaria jednej pompy podciśnienia + zawór wyboru** | Realniejsza wersja A4 (E3): jedna strona słabnie, drugi silnik trzyma żyroskopy; przy wyłączeniu silnika nagle zostaje tylko jedna. | P1, MECH | ★★ |
-| F10 | **Nadobroty niszczące silnik** | Uzupełnienie A5/E4: > 3100 obr/min przez kilka s = zużycie jak B1. Daje A5 prawdziwą stawkę. | P1/P2 | ★★ |
-| F11 | **Klapy uszkodzone przy przekroczeniu 108 kt** | AN: klapy ≤ 108–110 kt. Pogięte klapy = asymetria/zakleszczenie. Uczy dyscypliny pilotów. | P1/P2 | ★★ |
-| F12 | **Uszkodzenie dna przy twardym wodowaniu** | Uderzenie > ~2,5–3 g (do ustalenia z testów) = przeciek (F6). | P1, cała załoga | ★★ |
-| F13 | **Awaria odbiornika / nadajnika radia** | Spalona lampa (np. w GO-9 po długim kluczowaniu przy złym strojeniu — wysoki prąd anody), wymiana z zapasu, przełączenie na drugi odbiornik RAX. | RADIO | ★★ |
-| F14 | **Awaria radaru** | Magnetron/przetwornica, zakłócenia, wilgoć — obraz gaśnie albo szumi; wymaga wyłączenia, odczekania, przestrojenia. Zmusza do nawigacji zliczeniowej. | NAW | ★★ |
-| F15 | **Awaria kompasu / żyrokompasu u nawigatora** | Przetwornica (`FE_INWERTER_WYB` MAIN/SPARE już jest na tablicy, ale nieaktywna) — awaria przetwornicy głównej = przyrządy AC giną, mechanik przełącza na SPARE. Gotowa „półka”. | MECH, NAW | ★★★ (tanie) |
-| F16 | **Wyciek hydrauliki / oleju autopilota** | Ciśnienie oleju AP spada, AP pracuje szarpiąco albo wcale. | P1 | ★ |
-| F17 | **Oblodzenie płatowca** | Odladzacze (`FE_ODLODZ_*` są, nieaktywne). Na Pacyfiku 1944 rzadkie (tylko wysoko w chmurach burzowych) — mała wartość. | P1, MECH | ★ |
-| F18 | **Pęknięta szyba / porwany właz** | Hałas, przeciąg, papiery nawigatora fruwają (AN IV-4g: włazy zamknięte = mniejszy opór). Klimat, mało mechaniki. | NAW | ★ |
-| F19 | **Ranny członek załogi** | Ostrzał/turbulencja — stanowisko nieobsadzone, apteczka u mechanika (AN). Zmusza do zamiany ról. | wszyscy | ★★ (po strzelcach) |
-| F20 | **Zatkany filtr / woda w paliwie** | Zatankowane z tankowca w lagunie — woda w osadnikach; przerywana praca silnika, aż mechanik spuści osadnik (`FE_PAL_SPUST` nabiera sensu). | MECH | ★★ |
+### F1. Pożar silnika (L / P) — `PozarSilnikaL/P`
+- **Wyzwalacz:** losowy; samozapłon przy głowicach > 290 °C (ok. 0,4 %/s); 35 % szans przy zatarciu silnika.
+- **Przebieg:** ogień rośnie (0→100 % w ok. 2,5 min), dopóki paliwo idzie (silnik pracuje albo zawór silnika otwarty
+  przy pełnym zbiorniku). Głowice idą w górę, od 50 % ogień niszczy silnik. 60 s na 100 % = **przepalony dźwigar, skrzydło odpada**.
+- **Objawy:** płomień i smuga dymu za gondolą (widać z zewnątrz i z okien), meldunek „POŻAR LEWEGO SILNIKA!” i co 20 s stan w %.
+- **Procedura (P1/P2 + MECH):** chorągiewka (klapka + FEATHER), zapłon OFF, mechanik zawór silnika `FE_PAL_SIL` → OFF,
+  osłony silnika zamknąć. Bez paliwa ogień gaśnie w ok. 45 s; szybciej przy prędkości > 120 kt (nurkowanie) i zamkniętych osłonach.
+  W PBM nie było instalacji gaśniczej silników — tylko odcięcie paliwa.
+- **Odwracalność:** ugaszony pożar znika; zużycie silnika zostaje.
 
-**Rekomendacja do pre-alfy (najwięcej współpracy za najmniej kodu):** F15 (przetwornica SPARE — przełącznik już stoi),
-F3 (korba klap), F5 (zrzut paliwa), F1 + F2 (pożar silnika i w kadłubie z gaśnicami do przyniesienia), F7 jako scenariusz.
-Przed nimi warto rozstrzygnąć E1 (tempo wycieku paliwa) i E10 (meldunek o zgaśnięciu silnika).
+### F2. Pożar w kadłubie — `PozarKadluba` (4 miejsca)
+- **Miejsca:** stanowisko mechanika, stanowisko radia, przedział zbiorników (przejście nad zbiornikami), kadłub tylny.
+- **Wyzwalacze:** losowy; **zwarcie prądnicy** — awaria prądnicy (A3) przy wzbudzeniu `FE_POLE` ON przez 90 s (po 60 s
+  meldunek „czuć spaleniznę… wzbudzenie OFF!”, AN rozdz. I); **opary paliwa** — wyciek paliwa (A7) bez CO₂ (średnio co 15 min);
+  **zrzut paliwa przy nadawaniu** radiem (GO-9 na wysokim napięciu albo klucz) — kadłub tylny.
+- **Przebieg:** ogień rośnie (0→100 % w 3 min). Po 30 s powyżej 60 % niszczy sprzęt: u mechanika przetwornicę (przyrządy stoją
+  do SPARE), u radia lampy nadajnika i odbiornika. W przedziale zbiorników po 90 s (z CO₂: 240 s) — **wybuch oparów, skrzydło odpada**.
+- **Objawy:** płomienie, dym i pomarańczowe światło w przedziale, meldunek z miejscem.
+- **Procedura (każdy gracz, najlepiej najbliższy):** zdjąć gaśnicę z uchwytu (`GASNICA_1…4`: bombardier, mechanik,
+  przejście za grodzią dźwigara — 5 lb, kadłub tylny), podejść do ognia i **trzymać LPM na ogniu** (`OGIEN`). Gaśnica 2 lb
+  starcza na ok. 12 s, 5 lb na 25 s; ogień maleje z pełnego do zera w ok. 7 s gaszenia. Pusta gaśnica — meldunek, następna.
+- **Uproszczenie:** gra nie śledzi, kto trzyma gaśnicę — wystarczy, że jakaś jest zdjęta i nie pusta.
+
+### F3. Ręczna korba klap — `KLAPY_KORBA`, `KLAPY_KORBA_KREC`
+- Korba w uchwycie na grodzi (przedział koi, lewa strona), przekładnia pod stropem w przejściu (AN rys. 41).
+- **Użycie:** przełącznik klap na pulpicie na **OFF** (inaczej korba nie chodzi — meldunek), korbę klikać: „w przekładni —
+  OPUSZCZANIE / PODNOSZENIE”, potem **trzymać LPM na przekładni**. Pełny skok klap ok. **75 s** kręcenia.
+- Dopełnienie A6 (silnik klap) i B11 (brak prądu); nie pomaga przy F11 (klapy zaklinowane).
+
+### F4. Awaryjna ręczna pompa paliwa — `POMPA_PAL_RECZNA`
+- Czerwona pompa z dźwignią w przejściu między kojami (prawa strona). **Działa tylko przy zaworze krzyżowym CROSSOVER**
+  (`FE_PAL_KRZYZ`), pompuje z wybranego zbiornika kadłubowego (`FE_PAL_KADL`) do uboższego skrzydła, ok. **8 gal/min** trzymania.
+- Na awarię obu pomp przetłaczających (A9 ×2): bez niej paliwo z kadłuba jest niedostępne. Zadanie dla wolnego gracza.
+
+### F5. Awaryjny zrzut paliwa — `FE_ZRZUT_SR`, `FE_ZRZUT_TYL`
+- Płytka pod tablicą przełączników mechanika (czerwone osłonki). Zrzut ze zbiorników kadłubowych środkowego i tylnego,
+  ok. **50 gal/min** z każdego (wymaga prądu). Meldunek co 30 s, ile zrzucono.
+- **Samolot naprawdę lżeje** (masa liczy paliwo) — po utracie silnika przy dużej masie zrzut pozwala utrzymać wysokość (AN IV-4j).
+- **AN:** przed zrzutem wyłączyć radio i zasilanie wieżyczki ogonowej. Nadawanie podczas zrzutu = pożar w kadłubie tylnym (F2).
+
+### F6 + F12. Woda w kadłubie, przeciek dna — `PrzeciekKadluba`
+- **Wyzwalacz:** twarde wodowanie — siła wody > **2,2 g** (normalne wodowanie ~1,1 g; opadanie 4 m/s daje ~2,8 g).
+  Pęka dno w przedziale kabiny albo środkowym, przeciek 6–40 L/s (zależnie od uderzenia).
+- **Przebieg:** na wodzie woda wlewa się dziurą (szybciej, im głębiej siedzi kadłub); w locie wycieka tą samą dziurą.
+  Woda jest **masą w swoim przedziale** — samolot siada głębiej i przegłębia się; pełny przedział przelewa się do sąsiednich;
+  dość wody = kadłub tonie (wypór się kończy). 5 przedziałów wodoszczelnych: dziobowy, kabina, środkowy, tylny, ogonowy.
+- **Objawy:** strumień wody z dna w miejscu przecieku, tafla wody w przedziale (gdy wyżej niż podłoga), meldunek co minutę ile ton.
+- **Procedura (2 graczy):** jeden **trzyma LPM na przecieku** (`PRZECIEK`, ok. 25 s) — dziura uszczelniona, cieknie o 85 % mniej;
+  drugi ustawia **zawór zęzy** (`ZEZA_WYBOR`, przedział) i **trzyma pompę zęzową** (`ZEZA_POMPA`, ok. 1,3 L/s). Uwaga: sama pompa
+  nie nadąży za nieuszczelnionym przeciekiem.
+
+### F7. Lot na jednym silniku z ciężkim samolotem
+- Nie osobna awaria, tylko połączenie: F1/A1 + masa (F4, klawisz masy) + zrzut paliwa (F5) + chorągiewka i osłony.
+  Wszystkie elementy są w grze; scenariusz można ustawić flagą `--awaria=PozarSilnikaL` przy dużej masie.
+
+### F8. Rozcieńczanie oparów CO₂ — `FE_CO2` (częściowo: bez ostrzału)
+- Czerwona rączka na płytce u mechanika (AN rys. 40). Pociągnięta: wyciek paliwa nie zapala przedziału zbiorników,
+  a pożar tam rośnie 2× wolniej i wybucha dopiero po 240 s zamiast 90 s. Ostrzał (dziury w zbiornikach) — dopiero ze strzelcami.
+
+### F9. Pompa podciśnienia jednej strony — `PompaPodcisnienia` (L), `PompaPodcisnieniaP`
+- Jedna pompa: ~2,9 inHg, żyroskopy słabsze, ale żyją. Groźnie robi się, gdy stanie silnik drugiej strony — wtedy zero.
+
+### F11. Klapy uszkodzone przy przekroczeniu 108 kt — `KlapyUszkodzone`
+- Klapy wysunięte > 5 % przy > 113 kt: meldunek „drgają! Limit 108 kt”. Powyżej **125 kt** przez ok. 4 s (szybciej przy większej
+  prędkości) — klapy **zaklinowane** w tym położeniu, wyskakuje wyłącznik klap, dodatkowy opór. Nie da się ich ruszyć ani korbą.
+
+### F13. Radio: lampy — `LampaNadajnika`, `OdbiornikRadia`
+- **Lampa nadajnika:** losowa albo z przegrzania — kluczowanie przy prądzie anody > 80 % (źle dostrojony obwód PA) łącznie 25 s.
+  Objaw: brak prądu anteny, baza nie słyszy. **Odbiornik:** losowy RAX milknie (LOW / MEDIUM / HIGH).
+- **Naprawa (RADIO):** wyłączyć dane urządzenie (`GO9_ZAS` albo `RAX_*_WL`), **trzymać LPM na skrzynce lamp zapasowych** (przy
+  stanowisku, na podłodze) ok. 12 s. Zapas: **3 lampy** na lot.
+
+### F14. Radar — `Radar`
+- Obraz gaśnie, nadajnik nie pracuje. **Naprawa (NAW):** `RADAR_ZAS` OFF na co najmniej 60 s, włączyć, rozgrzać (60 s).
+  W 60 % wraca sprawny, w 40 % „słaby magnetron” — zasięg wykrycia okrętu o połowę mniejszy do końca lotu.
+
+### F15. Przetwornica — `Przetwornica` (PR 105)
+- Przyrządy AC i kompasy stoją; mechanik `FE_INWERTER_WYB` → SPARE.
+
+### F16. Olej autopilota — `OlejAutopilota`
+- Ciśnienie oleju AP spada przez ok. 3 min; od ok. 75 % meldunek „autopilot szarpie”, poniżej 100 psi AP się rozłącza. Lot ręczny.
+
+### F17. Oblodzenie płatowca i śmigieł
+- Tylko powyżej izotermy 0 °C (w tropiku ok. 14 000 ft): co minutę 20 % szans na chmurę na 2–6 min. W chmurze lód na
+  skrzydłach (pełny w 5 min: +1,5 m² oporu, +600 kg) i na śmigłach (pełny w 3,5 min: −18 % mocy).
+- **Procedura (MECH):** `FE_ODLODZ_SKRZ` ON (odladzacze gumowe, lód schodzi w ~1 min), śmigła: `FE_ODLODZ_SMIG` ON +
+  opornik `FE_ODLODZ_REO` (ilość alkoholu). Albo zejść niżej — poniżej +3 °C lód sam topnieje.
+
+### F18. Pęknięta szyba — `SzybaPeknieta`
+- Meldunek, +0,08 m² oporu. (Dźwięk wiatru w kabinie jeszcze bez zmian.)
+
+### F20. Woda w paliwie — `WodaWPaliwie`
+- Losowo jeden silnik co 3–10 s traci na pół sekundy 70 % mocy (przerywa, odbicie w kierunku). Meldunek mechanika co minutę.
+- **Naprawa (MECH):** spust osadnika `FE_PAL_SPUST` DRAIN łącznie **25 s** (wypuszcza też ~1 gal/min ze skrzydeł) — potem zamknąć.
+  Mechanik komputerowy robi to sam.
+
+### Pominięte na razie
+- **F8 (ostrzał AA, dziury w zbiornikach)** i **F19 (ranny członek załogi)** — potrzebują strzelania; wejdą ze strzelcami.
+
+---
+
+## Objaw → co robi gracz → kto (nowe awarie)
+
+| Objaw | Co robić | Kto |
+|---|---|---|
+| Płomień i dym za silnikiem, „POŻAR SILNIKA” | chorągiewka, zapłon OFF; zawór silnika OFF, osłony CLOSE; ewent. nurkowanie | P1/P2 + MECH |
+| Dym i ogień w przedziale | zdjąć gaśnicę, trzymać LPM na ogniu | najbliższy gracz |
+| „czuć spaleniznę od tablicy” | wzbudzenie prądnicy (`FE_POLE`) OFF | MECH |
+| Woda tryska z dna, „woda w kadłubie” | trzymać na przecieku; zawór zęzy + pompa zęzowa | 2 wolnych graczy |
+| Klapy nie jadą, nie ma prądu | przełącznik klap OFF, korba w przekładnię, kręcić | dowolny gracz (P2) |
+| Paliwo w kadłubie, puste skrzydła, pompy przetłaczające padły | CROSSOVER + pompa ręczna paliwa | MECH + pomocnik |
+| Trzeba odciążyć samolot | zrzut paliwa (radio OFF!) | MECH, RADIO |
+| Silnik przerywa co kilka sekund | spust osadnika 25 s | MECH |
+| Lód na skrzydłach/śmigłach | odladzacze skrzydeł, alkohol na śmigła, niżej | MECH, P1 |
+| Baza nie słyszy, prąd anteny zero | GO-9 OFF, wymiana lampy (skrzynka) | RADIO |
+| Odbiornik milczy | drugi odbiornik albo wymiana lampy | RADIO |
+| Radar zgasł | zasilanie OFF 60 s, ON, rozgrzać | NAW |
+| Autopilot szarpie / się wyłącza | lot ręczny | P1/P2 |
+| „Klapy drgają, limit 108 kt” | zwolnić albo schować klapy, zanim się zaklinują | P1/P2 |
+
 
 ---
 
