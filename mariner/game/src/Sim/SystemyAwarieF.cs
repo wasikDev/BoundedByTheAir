@@ -17,7 +17,7 @@ public partial class Systemy
     double pozarKadPelnyCzas;
     public static readonly string[] MiejscaPozaru = { "stanowisko mechanika", "stanowisko radia", "przedział zbiorników", "kadłub tylny" };
     // model (x w prawo, h nad stępką, s od nosa) — punkt, który trzeba „gasić” (element OGIEN)
-    public static readonly double[][] PozycjePozaru = { new[] { 0.55, 2.75, 6.40 }, new[] { 0.70, 2.85, 4.90 }, new[] { 0.0, 1.35, 8.80 }, new[] { 0.0, 1.45, 13.60 } };
+    public static readonly double[][] PozycjePozaru = { new[] { 0.75, 2.50, 6.70 }, new[] { 0.45, 2.75, 5.35 }, new[] { 0.0, 1.35, 8.80 }, new[] { 0.0, 1.45, 13.60 } };
     public static readonly string[] NazwyGasnic = { "przedział bombardiera", "stanowisko mechanika", "przejście przy pokładzie lotniczym (5 lb)", "kadłub tylny przy wieżyczce" };
     public static readonly double[] PojemnoscGasnic = { 12, 12, 25, 12 };   // s gaszenia (2 lb CO₂ ≈ 12 s, 5 lb ≈ 25 s)
     public readonly double[] Gasnice = { 12, 12, 25, 12 };
@@ -80,7 +80,7 @@ public partial class Systemy
         OlejApZapas = 1; LodPlatowca = LodSmigiel = ChmuraCzas = 0; ZrzuconoGal = 0; czasZwarcia0 = czasZwarcia1 = 0;
     }
 
-    void ZapalKadlub(int miejsce)
+    public void ZapalKadlub(int miejsce)
     {
         if (PozarMiejsce >= 0) { PozarKadluba = Math.Max(PozarKadluba, 0.3); return; }
         PozarMiejsce = miejsce; PozarKadluba = 0.15; pozarKadPelnyCzas = 0;

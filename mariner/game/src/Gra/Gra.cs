@@ -48,7 +48,7 @@ public partial class Gra : Node3D
     double wyslanoElementy;
     StanWizualny ostatniStan;
     bool poprzNaWodzie;
-    string zniszcz = "";
+    string zniszcz = "", awarieStart = "";
     double wychylPokaz = 0;   // --wychyl=1: pełne wychylenie sterów, lotek i klap na zrzutach (tylko obraz)
 
     bool gra;             // rozgrywka trwa (po menu)
@@ -124,6 +124,13 @@ public partial class Gra : Node3D
         kokpit = new Kokpit { Name = "Kokpit" };
         wnetrze.AddChild(kokpit);
         kokpit.Zbuduj();
+        {
+            var c = sim.SrodekMasyModelu;
+            Vector3 V(W3 w) => new((float)(w.X + c.X), (float)(w.Y + c.Y), (float)(w.Z + c.Z));
+            var zewn = new Node3D { Name = "AwarieZewn", Position = wiz.PrzesuniecieModelu };   // widoczne też z zewnątrz
+            wiz.AddChild(zewn);
+            kokpit.UstawSilniki(zewn, V(sim.PozSmigiel[0]), V(sim.PozSmigiel[1]));
+        }
         if (wn.Jest)   // lampy kabinowe w przedziałach (bez cieni, mały zasięg; poszycie od zewnątrz ich nie łapie)
             foreach (var (s, h) in new[] { (1.8, 2.0), (3.4, 3.9), (5.0, 3.8), (4.3, 1.9), (6.4, 1.9), (8.6, 2.8), (11.0, 2.8), (13.4, 3.2), (15.4, 2.9), (18.5, 3.4), (21.5, 4.2) })
                 wnetrze.AddChild(new OmniLight3D { Position = new Vector3(0, (float)h, (float)s), LightColor = new Color(1f, 0.88f, 0.72f), LightEnergy = 0.55f, OmniRange = 3.2f, ShadowEnabled = false });
@@ -193,6 +200,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--kal=")) Kokpit.Kalibracja = float.Parse(a[6..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--bez_wolantu") bezWolantu = true;
             else if (a.StartsWith("--zniszcz=")) zniszcz = a[10..];   // pokaz destrukcji: skrzydlo, plywak, pogiecie (do zrzutów)
+            else if (a.StartsWith("--awaria=")) awarieStart = a[9..];   // awarie na start (do zrzutów i testów), np. PozarKadluba:2 (miejsce),PrzeciekKadluba
             else if (a == "--start=powietrze") { sim.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.PoUstawieniu(sim, true); }
             else if (a == "--zimny") zimny = true;
             else if (a.StartsWith("--przy_celu="))   // zrzuty/próby: w powietrzu, N km na zachód od okrętu z misji, kursem na niego
@@ -456,6 +464,12 @@ public partial class Gra : Node3D
         t[Tel.MisjaEtap] = (int)mi.Etap; t[Tel.CelOdl] = (float)y.CelOdlM; t[Tel.CelNam] = (float)y.CelNamiarDeg;
         t[Tel.CelX] = (float)mi.CelX; t[Tel.CelZ] = (float)mi.CelZ; t[Tel.CelKurs] = (float)mi.CelKursDeg;
         t[Tel.SektorNam] = (float)mi.SektorNamiarDeg; t[Tel.SektorOdl] = (float)mi.SektorOdlKm;
+        t[Tel.PozarL] = (float)y.PozarSilnika[0]; t[Tel.PozarP] = (float)y.PozarSilnika[1];
+        t[Tel.PozarKad] = (float)y.PozarKadluba; t[Tel.PozarMiejsce] = y.PozarMiejsce;
+        for (int k = 0; k < 5; k++) t[Tel.Woda0 + k] = (float)y.Woda[k];
+        t[Tel.PrzeciekMiejsce] = y.PrzeciekMiejsce; t[Tel.RadarJakosc] = (float)y.RadarJakosc;
+        t[Tel.Lod] = (float)y.LodPlatowca; t[Tel.LodSmig] = (float)y.LodSmigiel; t[Tel.Szyba] = y.Awarie.Contains(Awaria.SzybaPeknieta) ? 1 : 0;
+        for (int k = 0; k < 4; k++) t[Tel.Gasnica0 + k] = (float)y.Gasnice[k];
         return t;
     }
 
@@ -492,6 +506,13 @@ public partial class Gra : Node3D
                 if (f < 0 && startStanowisko != "") f = NazwyFoteli.IndexOf(NazwyStanowisk.GetValueOrDefault(startStanowisko, startStanowisko));
                 if (f >= 0) { siec.ProsbaOFotel(f); ja.Yaw = KierFoteli[f] + ja.Yaw; }
                 startFotel = false;
+            }
+            if (awarieStart != "" && czasGry > 0.5 && siec.JestHostem)
+            {
+                foreach (var n in awarieStart.Split(','))
+                    if (n.StartsWith("PozarKadluba:")) sys.ZapalKadlub(int.Parse(n[13..]));
+                    else if (Enum.TryParse<Awaria>(n, out var aw)) sys.Wywolaj(aw, sim);
+                awarieStart = "";
             }
             if (zniszcz != "" && czasGry > 0.5 && siec.JestHostem)
             {
@@ -1138,5 +1159,8 @@ public static class Tel
         Go9Grzanie = 102, Go9Anoda = 103, Go9Antena = 104, Go9Wysokie = 105, AntenaWl = 106, RadioKom = 107, RadioKomNr = 108,
         // od 2026-12-12: radar (SystemyRadar.cs)
         RadarGrzanie = 109, RadarNadaje = 110, BazaOdl = 111, BazaNam = 112,
-        MisjaEtap = 113, CelOdl = 114, CelNam = 115, CelX = 116, CelZ = 117, CelKurs = 118, SektorNam = 119, SektorOdl = 120, Ile = 121;
+        MisjaEtap = 113, CelOdl = 114, CelNam = 115, CelX = 116, CelZ = 117, CelKurs = 118, SektorNam = 119, SektorOdl = 120,
+        // od 2026-12-13: awarie z katalogu, sekcja F (SystemyAwarieF.cs)
+        PozarL = 121, PozarP = 122, PozarKad = 123, PozarMiejsce = 124, Woda0 = 125, /* 125..129 */ PrzeciekMiejsce = 130, RadarJakosc = 131,
+        Lod = 132, LodSmig = 133, Szyba = 134, Gasnica0 = 135, /* 135..138 */ Ile = 139;
 }
