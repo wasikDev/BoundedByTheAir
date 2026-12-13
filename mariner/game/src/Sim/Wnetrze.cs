@@ -90,9 +90,28 @@ public class Wnetrze
         return best;
     }
 
-    /// <summary>Wysokość oczu nad stopami: normalnie ‘oczy’, pod niskim stropem schylony (nie niżej niż 1,0 m).</summary>
+    public const double Glowa = 0.12;      // promień głowy (odstęp oczu od poszycia nad głową i z boku)
+    public const double OczyMin = 1.0;     // najniżej schylony
+
+    /// <summary>Wysokość oczu nad stopami: normalnie ‘oczy’, pod niskim stropem albo pod dachem kadłuba
+    /// (oszklenie kabiny nad podestem pilotów) schylony, nie niżej niż 1,0 m.</summary>
     public double Oczy(double x, double s, double h, double oczy)
-        => Strop(x, s, h) is double st ? Math.Clamp(st - h - 0.12, 1.0, oczy) : oczy;
+    {
+        double lim = oczy;
+        if (Strop(x, s, h) is double st) lim = Math.Min(lim, st - h - Glowa);
+        lim = Math.Min(lim, Dach(x, s, h + OczyMin) - h - Glowa);
+        return Math.Clamp(lim, OczyMin, oczy);
+    }
+
+    /// <summary>Najwyższa wysokość nad punktem (x, s), na której głowa (oczy ± Glowa) mieści się jeszcze w poszyciu,
+    /// szukana od wysokości 'od' w górę. Bez tego stojący na podeście pilotów miał oczy nad dachem kabiny.</summary>
+    public double Dach(double x, double s, double od)
+    {
+        double ax = Math.Abs(x) + Glowa, h = od;
+        if (PolSzer(s, h) < ax) return od;
+        while (h < 6 && PolSzer(s, h + 0.05) >= ax) h += 0.05;
+        return h;
+    }
 
     bool WOtworze(string podl, double x, double s)
     {
