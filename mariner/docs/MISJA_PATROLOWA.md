@@ -2,7 +2,8 @@
 
 Cel: dać całej załodze wspólne zadanie na jeden lot.
 
-1. **Odprawa** – samolot na wodzie przy tenderze. Na ekranie rozkaz: sektor (namiar z bazy co 10°, 70–110 km).
+1. **Odprawa** – samolot na wodzie przy tenderze, **zimny** (wszystko wyłączone; rozruch prowadzi wiersz TY, lista w `game/src/Sim/ListaRozruchu.cs`,
+   szybki start do prób: `--start=gotowy`). Na ekranie rozkaz: sektor (namiar z bazy co 10°, 70–110 km).
 2. **Patrol** – po oderwaniu od wody. Nawigator prowadzi do sektora, radar szuka (SEARCH, strojenie ~30%, nadawanie).
 3. **Kontakt** – echo okrętu na PPI (zasięg zależy od wysokości: horyzont radarowy) albo okręt w odległości < 9 km.
 4. **Zameldowano** – radiooperator wysyła depeszę do bazy (4235 kHz) i dostaje odpowiedź.

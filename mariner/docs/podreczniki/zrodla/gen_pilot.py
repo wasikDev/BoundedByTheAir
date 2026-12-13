@@ -209,8 +209,8 @@ Czytaj je zawsze — to pierwszy objaw awarii.</div>
 # ---------- 10–12. procedury ----------
 add("""
 <div class="sec">SEKCJA IV</div><h1>Procedury normalne</h1>
-<p>Lot zaczyna się na wodzie przy tenderze, zwykle z pracującymi silnikami. Zimny start (silniki stoją) daje <span class="key">F9</span>.</p>
-<h2>A. Przed rozruchem (zimny start)</h2>
+<p>Misja zaczyna się na wodzie przy tenderze z <b>zimnego samolotu</b>: wszystko wyłączone, szyna bez prądu, silniki stoją, żyroskopy leżą. Wiersz <b>TY</b> u góry ekranu prowadzi krok po kroku. <span class="key">F9</span> wraca do zimnego samolotu, <span class="key">F2</span> w trakcie lotu = szybki start z pracującymi silnikami (do prób).</p>
+<h2>A. Przed rozruchem</h2>
 <ol class="chk">
 <li>Kto steruje: <i>„Mam stery”</i>. Drugi pilot czyta listę.</li>
 <li>Chorągiewki 17 i 21 — <span class="pl">NORMAL</span>, klapki zamknięte.</li>
@@ -218,11 +218,12 @@ add("""
 <li>Wyłączniki pulpitu 25 (1–4) — wciśnięte.</li>
 <li>Przepustnice — lekko otwarte (ok. 10%); obroty — 2800.</li>
 <li>Zapłon <span class="pl">PULL OFF</span> — wciśnięty.</li>
+<li>Czekaj na prąd: mechanik włącza akumulatory i agregat. Bez prądu nie ruszą klapy, kompasy zdalne ani zakrętomierze.</li>
 </ol>
 <h2>B. Rozruch silników</h2>
 <ol class="chk">
 <li>Zapłon silnika L — <span class="pl">BOTH</span> (lub <span class="key">1</span> i <span class="key">I</span>).</li>
-<li><b>Mechanik komputerowy:</b> wybierz silnik (<span class="key">1</span>) i naciśnij <span class="key">U</span>. Mechanik daje pompkę i rozrusznik, rozruch trwa kilka sekund.<br>
+<li><b>Mechanik komputerowy:</b> wybierz silnik (<span class="key">1</span>) i naciśnij <span class="key">U</span>. Mechanik sam włącza akumulatory, szyny i paliwo, daje pompkę i rozrusznik, rozruch trwa kilka sekund.<br>
 <b>Mechanik — gracz:</b> zawołaj głosem <i>„Rozruch lewego!”</i>. <span class="key">U</span> wtedy nie działa — rozrusznik i pompkę obsługuje mechanik.</li>
 <li>Czekaj na meldunek <i>„lewy zaskoczył”</i>. Obroty (8) rosną, ciśnienie oleju i paliwa melduje mechanik.</li>
 <li>To samo dla silnika P (<span class="key">2</span>, <span class="key">U</span>). Uruchamiaj po jednym silniku.</li>
@@ -385,7 +386,7 @@ add("""
 <tr><td><span class="key">Shift Ctrl</span></td><td>przepustnice</td><td><span class="key">F5</span></td><td>stan morza</td></tr>
 <tr><td><span class="key">1 2 3</span></td><td>lewy / prawy / oba</td><td><span class="key">F6</span></td><td>losowe awarie wł./wył.</td></tr>
 <tr><td><span class="key">Y H</span></td><td>obroty</td><td><span class="key">F7</span> <span class="key">F8</span></td><td>awaria teraz / napraw</td></tr>
-<tr><td><span class="key">] [</span></td><td>klapy DOWN / UP</td><td><span class="key">F9</span></td><td>zimny start</td></tr>
+<tr><td><span class="key">] [</span></td><td>klapy DOWN / UP</td><td><span class="key">F9</span></td><td>zimny samolot</td></tr>
 <tr><td><span class="key">T G</span></td><td>trymer wysokości</td><td><span class="key">F10</span></td><td>dane na ekranie</td></tr>
 <tr><td><span class="key">Z X</span></td><td>trymer kierunku</td><td><span class="key">F11</span></td><td>lista awarii</td></tr>
 <tr><td><span class="key">K</span></td><td>chorągiewka</td><td><span class="key">P</span></td><td>pauza</td></tr>

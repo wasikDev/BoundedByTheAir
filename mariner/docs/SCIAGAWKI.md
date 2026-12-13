@@ -16,11 +16,19 @@ Klawisze wspólne: **F** usiądź/wstań, **F1** pomoc, **Alt** rozglądanie w f
 
 ## Misja (wszyscy)
 
+**Start z zimnego samolotu:** wszystko wyłączone, szyna bez prądu, silniki stoją. Wiersz **TY** u góry ekranu podaje
+kolejny krok rozruchu Twojego stanowiska („ROZRUCH 3/12: …”) i przechodzi dalej sam, gdy go wykonasz.
+Kolejność: mechanik akumulatory → szyny (1–6, 10, 11, RADIO) → paliwo → przetwornica → agregat → piloci zapłon BOTH →
+mechanik rozruch L i P → prądnice. Radio i radar ruszają, gdy mechanik da im prąd. **F9** = znów zimny samolot,
+**F2** w trakcie lotu = szybki start z pracującymi silnikami (próby).
+
 Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) → radar łapie **okręt** → radio **melduje bazie**
 → powrót na radiolatarnię → **wodowanie ≤ 5 km od bazy**, < 10 kt → podsumowanie. **F2** po końcu = nowy lot i sektor.
 
 ## Pilot i drugi pilot
 
+- Rozruch: śmigła AUTO, obroty INC RPM (do przodu), czekaj na prąd, przepustnice lekko otwarte, zapłon L i P **BOTH**,
+  potem mechanik uruchamia silniki (bez gracza-mechanika: **1**/**2** wybór silnika i **U**).
 - W/S/A/D/Q/E stery, Shift/Ctrl gaz (1/2/3 = lewy/prawy/oba), Y/H obroty, ]/[ klapy, T/G trymer.
 - Start: klapy 20°, trymer lekko na nos w górę, 52,5 inHg i 2800 obr/min, oderwanie ok. 70–80 kt.
   Na redanie trzymaj nos ok. 4–5° (sztuczny horyzont) — tak przyspiesza najlepiej. Nos za wysoko (8°+) albo opadnięty „przez redan” = galopowanie.
@@ -31,7 +39,11 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
 
 ## Mechanik
 
-- Silniki pracują po starcie. Pilnuj: ciśnienie oleju, temp. głowic (< 260 °C), ciśnienie paliwa (~17 psi), napięcie 28 V.
+- Rozruch z zimnego (wiersz TY prowadzi): wszystkie wyłączniki szyny OFF → **BATTERY ON** → szyna 1–6, 10, 11, RADIO POWER →
+  zawory silników SERVICE TANK, kadłub FORWARD, skrzydła AUTOMATIC → PROP POWER, INVERTER, termometry → agregat (zapłon, paliwo,
+  linka pod sufitem za dźwigarem) → AUX GEN → po „BOTH” pilotów: booster NORMAL, IDLE CUT-OFF, pompka 1–2 s, rozrusznik trzymaj,
+  zaskoczył → AUTO RICH (L, potem P) → pola i prądnice ON → agregat OFF.
+- Po rozruchu pilnuj: ciśnienie oleju, temp. głowic (< 260 °C), ciśnienie paliwa (~17 psi), napięcie 28 V.
 - Paliwo: skrzydła 252 + 252 gal, kadłub 273 / 553 / 1372 gal. WING TANK AUTOMATIC dolewa skrzydła z kadłuba.
   **Czerwona lampka FUEL TRANSFER** = pompa na pustym zbiorniku → zmień zbiornik kadłubowy (zawór 26-2) w 5 min.
 - Meldunki mówią objaw. Typowe:
@@ -44,6 +56,7 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
 
 ## Radiooperator
 
+- Na starcie radio jest wyłączone: poproś mechanika o RADIO POWER i szynę 11, potem RAX M (CW, TEL B), RAX L (MCW), GO-9 FILAMENT ON.
 - Słuchaj na odbiorniku HIGH (zakres 1) **4235 kHz** baza, LOW **355 kHz** radiolatarnia „BZ” (namiar ramą DZ: LOOP, minimum).
 - Depesza: GO-9 zasilanie ON, ~30 s grzania, **kanał 2**, antena, wysokie napięcie ON, z kluczem wciśniętym: stopień mocy
   na spadek prądu anody, antena na największy prąd anteny. Potem **≥ 3 s klucza**. Baza odpowiada „R R R” po ok. 8 s.
@@ -52,6 +65,8 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
 
 ## Nawigator i radarzysta
 
+- Na starcie radar i kompas zdalny są wyłączone: po prądzie od mechanika (szyna 10, przetwornica) — radar POWER, ROTATE,
+  60 s grzania, OPERATE; nawigator — wzmacniacz kompasu ON.
 - **M** przy stole: arkusz. LPM trasa (kurs i Mm), PPM linijka, **Shift+LPM fix**, Spacja = pozycja zliczona, B = baza.
 - Zliczenie drogi nie zna wiatru — sprawdzaj dryfometr (znos, prędkość nad wodą) i rób fix z radaru.
 - Fix z radaru: tryb **BEACON**, strojenie ~62 %: radarzysta podaje odległość i namiar bazy od dziobu. Namiar rzeczywisty

@@ -214,7 +214,7 @@ od 0 do 1. Antena stała dostrojona daje ok. 0,75, więc ok. 680 km — na patro
 add("""<div class="sec">SEKCJA IV</div><h1>Procedury</h1>
 <h2>A. Przygotowanie (na wodzie, przed startem)</h2>
 <ol>
-<li>Poproś mechanika o <span class="pl">RADIO POWER</span> i szynę 11.</li>
+<li>Samolot jest zimny: wszystko u Ciebie wyłączone. Poproś mechanika o <span class="pl">RADIO POWER</span> i szynę 11.</li>
 <li>RAX <b>L</b>: <span class="pl">MCW</span>, TEL B, AVC, zakres 2, strojenie <b>355 kHz</b>, ANT. TRIM na najgłośniej — słychać „BZ” (— · · · &nbsp;— — · ·) co 12 s.</li>
 <li>RAX <b>M</b>: <span class="pl">CW</span>, TEL B, AVC, zakres 3, strojenie <b>4235 kHz</b>, ANT. TRIM na najgłośniej — co 30 s „VVV NBZ”.</li>
 <li>GO-9: FILAMENT ON (lampy grzeją się 30 s), kanał 2. Nadajnik może tak czekać cały lot.</li>

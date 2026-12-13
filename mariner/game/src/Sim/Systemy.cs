@@ -137,7 +137,9 @@ public partial class Systemy
         if (s.Silniki[i].Zatarty) { Meldunki.Add($"Mechanik: {st} jest zatarty, nie ruszy."); return; }
         if (K.Wl(i_(i == 0 ? "CHOR_L" : "CHOR_P"))) { Meldunki.Add($"Mechanik: {st} śmigło w chorągiewce — najpierw NORMAL."); return; }
         if (!MechanikAI) { Meldunki.Add("Mechanik przy tablicy — rozrusznik i pompkę obsługuje gracz-mechanik."); return; }
-        if (Napiecie < 20) { Meldunki.Add("Mechanik: za mało prądu na rozrusznik."); return; }
+        string przyg = PrzygotujTabliceAI(i);   // zimny samolot: mechanik sam włącza akumulatory, szyny i paliwo
+        if (przyg != "") Meldunki.Add($"Mechanik: przygotowuję tablicę — {przyg}.");
+        if (Napiecie < 20 && (przyg == "" || Akumulator < 0.3)) { Meldunki.Add("Mechanik: za mało prądu na rozrusznik."); return; }
         Rozruch[i] = 9;
         Meldunki.Add($"Mechanik: rozruch {(i == 0 ? "lewego" : "prawego")}… pompka, rozrusznik.");
     }
@@ -304,7 +306,7 @@ public partial class Systemy
                 bool zGaznika = sil.Mieszanka != 2 && CisnPaliwa[i] > 6 && PaliwoDostepne[i];
                 if (zPompki || zGaznika)
                 {
-                    Dziala[i] = true; Rozruch[i] = 0;
+                    Dziala[i] = true; Rozruch[i] = Math.Min(Rozruch[i], 2.5);   // mechanik kręci jeszcze chwilę, aż silnik wejdzie na obroty (z postoju zaskakuje przy ~140 obr/min)
                     if (sil.Mieszanka == 2) PracaNaPompce[i] = 2 + 4 * Math.Min(1, Pompka[i]);
                     Pompka[i] = 0;
                     Meldunki.Add($"Mechanik: {(i == 0 ? "lewy" : "prawy")} zaskoczył.");

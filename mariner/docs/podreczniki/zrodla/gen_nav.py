@@ -60,7 +60,7 @@ sektor jest na arkuszu jako czerwony okrąg. Pod nim wiersz <span class="pl">TY<
 <p>Głos przez Discord. Arkusz jest <b>tylko Twój</b> — nikt inny go nie widzi. Pilotom podajesz kurs głosem:
 <i>„Nawigator: kurs 330, do sektora 38 mil, 17 minut”</i>. Radarzysta podaje: <i>„Radar: echo 20 w lewo, 24 mile”</i>.</p>
 <div class="note warn"><b class="t">UWAGA</b>Radar potrzebuje prądu od mechanika (szyna 10 „radar”, 28-15) i bezpiecznika „radar ASG” u pilotów (pulpit 12).
-Kompas zdalny — prądu przyrządów (przetwornica). Poproś o nie przed startem.</div>
+Kompas zdalny — prądu przyrządów (przetwornica). Poproś o nie przed startem. Misja zaczyna się z zimnego samolotu: wzmacniacz kompasu (<span class="pl">COMPASS AMPL</span>) i radar są wyłączone — włącz je, gdy będzie prąd.</div>
 """)
 
 d = json.load(open('/tmp/pod/n_fig2.json')); d['pts'].update({'PPI': [699, 408], 'ASC': [1298, 363]}); json.dump(d, open('/tmp/pod/n_fig2.json', 'w'))
@@ -201,7 +201,7 @@ albo ściszając wzmocnienie (6). Okręt jest <b>jednym, wyraźnym, powtarzalnym
 add("""<div class="sec">SEKCJA V</div><h1>Procedury</h1>
 <h2>A. Radar — włączenie</h2>
 <ol>
-<li>Mechanik: szyna 10 ON. Piloci: bezpiecznik „radar ASG” (pulpit 12).</li>
+<li>Samolot jest zimny: radar wyłączony. Mechanik: szyna 10 ON. Piloci: bezpiecznik „radar ASG” (pulpit 12).</li>
 <li><span class="pl">POWER</span> ON — ekran jaśnieje, lampy grzeją się ok. 60 s.</li>
 <li><span class="pl">SRCH</span>, <span class="pl">TUNING</span> 30, <span class="pl">RANGE</span> 20 Mm, <span class="pl">GAIN</span> ok. 50, <span class="pl">ANT. SCAN</span> ROTATE.</li>
 <li>Po 60 s <span class="pl">OPERATE</span>. Na wodzie widać statki bazy blisko.</li>
