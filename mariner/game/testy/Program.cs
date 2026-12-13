@@ -86,6 +86,14 @@ static class Program
         Sprawdz("kuchnia → drzwi 5 w osi → dno dziobu, stacja", d.s, 0.9, 2.6, "m");
         Sprawdz("kuchnia pod pokładem lotniczym: oczy nad podłogą", w.Oczy(-0.4, 5.3, 0.75, 1.62), 1.2, 1.45, "m");
         Sprawdz("pokład główny: oczy nad podłogą", w.Oczy(0, 9.0, 1.05, 1.62), 1.62, 1.62, "m");
+        // 2026-12-13: stojący na podeście pilotów miał oczy nad dachem kabiny (widok z zewnątrz oszklenia)
+        double dachMin = 9;
+        foreach (var (x0, s0) in new[] { (-0.75, 4.0), (0.6, 4.1), (0.0, 3.5), (-0.5, 3.0) })
+        {
+            double hp = w.Podloga(x0, s0, 2.55) ?? 2.55, oy = hp + w.Oczy(x0, s0, hp, 1.62);
+            dachMin = Math.Min(dachMin, w.PolSzer(s0, oy + Wnetrze.Glowa) - Math.Abs(x0));
+        }
+        Sprawdz("podest pilotów: głowa pod oszkleniem (zapas z boku)", dachMin, 0.0, 2, "m");
         var f = Idz((-0.5, 2.25, 4.6), 0, -0.01, 250);     // fotele bez przeszkód (2026-12-09): przez fotel pilota aż do grodzi nad podestem
         Sprawdz("fotel pilota nie zatrzymuje, grodź nad podestem tak, stacja", f.s, 2.6, 2.9, "m");
         var k = Idz((0, 1.05, 8.5), 0.02, 0, 60);
