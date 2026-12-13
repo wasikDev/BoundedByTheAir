@@ -46,7 +46,7 @@ Przykład: baza 4235 kHz = RAX MEDIUM, zakres 3, CW. Radiolatarnia 355 kHz = RAX
 
 - **Radiolatarnia bazy**: 355 kHz, ton (MCW), znak „BZ” co 12 s, zasięg ok. 400 km.
 - **Radiostacja bazy**: 4235 kHz, telegrafia (CW; ton słychać tylko z generatorem dudnień), „VVV NBZ” co 30 s,
-  zasięg ok. 3000 km. Odpowiada „R R R” na depeszę z GO-9.
+  zasięg ok. 3000 km. Odpowiada Morse'em na depeszę z GO-9 (katalog odpowiedzi w `RadioDepesze.cs`).
 
 ## Radionamiernik DZ (z ramą na dachu)
 
@@ -64,8 +64,18 @@ sygnał jest najmocniejszy, gdy rama wskazuje stację.
 4. Wysokie napięcie ON, potem z kluczem wciśniętym:
    - stroić stopień mocy (dolne pokrętło sekcji 1) na **spadek** prądu anody,
    - stroić antenę (duże pokrętło sekcji 1) na **największy** prąd anteny (górny miernik sekcji 1).
-5. Depesza: na kanale 2 przynajmniej ok. 3 s klucza w jednej serii. Baza odpowiada po ok. 8 s, jeśli usłyszała
-   (zasięg: antena stała ok. 900 km, wleczona ok. 3000 km, razy ułamek prądu anteny).
+5. Depesza Morse'em na kanale 2 (ponad 1 s klucza, koniec = 6 s ciszy). Baza słyszy ją w zasięgu (antena stała
+   ok. 900 km, wleczona ok. 3000 km, razy ułamek prądu anteny), odczytuje i po 6–10 s odpowiada Morse'em.
+
+## Morse i depesze (`src/Sim/Morse.cs`, `src/Sim/RadioDepesze.cs`)
+
+- **Spacja** (przy stanowisku radia) albo LPM na kluczu = klucz. Kropka krótko, kreska ≥ 2 kropki, przerwa ≥ 2 kropki
+  kończy literę, ≥ 5 kropek wstawia odstęp. Dekoder uczy się tempa radiooperatora (5–40 słów/min).
+- **PgUp/PgDn** wybór depeszy z katalogu (45 po angielsku), **Enter** = klucz automatyczny (15 słów/min, klucz rusza się w kabinie).
+- Baza rozpoznaje depeszę po słowach kluczowych (wystarczy np. „ENEMY RADAR”) albo podobieństwie treści i odpowiada jednym
+  z kilku wariantów (146 odpowiedzi), na niezrozumiałą „QRM AGN”, „SAY AGAIN” itp. Odpowiedź słychać na RAX (CW), a panel
+  w prawym dolnym rogu pokazuje odebrane litery, gdy stacja jest w słuchawkach.
+- Misja: kontakt zalicza tylko depesza z grupy CONTACT (pierwsze 7 na liście). Pełna lista: docs/DEPESZE.md.
 
 Nastawy strojenia zależą od kanału, a przy antenie wleczonej także od długości wypuszczonej linki.
 

@@ -57,11 +57,14 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
 ## Radiooperator
 
 - Na starcie radio jest wyłączone: poproś mechanika o RADIO POWER i szynę 11, potem RAX M (CW, TEL B), RAX L (MCW), GO-9 FILAMENT ON.
-- Słuchaj na odbiorniku HIGH (zakres 1) **4235 kHz** baza, LOW **355 kHz** radiolatarnia „BZ” (namiar ramą DZ: LOOP, minimum).
-- Depesza: GO-9 zasilanie ON, ~30 s grzania, **kanał 2**, antena, wysokie napięcie ON, z kluczem wciśniętym: stopień mocy
-  na spadek prądu anody, antena na największy prąd anteny. Potem **≥ 3 s klucza**. Baza odpowiada „R R R” po ok. 8 s.
+- Słuchaj na odbiorniku MEDIUM (**CW**, zakres 3, strojenie ok. 20 %, TEL B) **4235 kHz** baza, LOW (MCW, zakres 2) **355 kHz** radiolatarnia „BZ” (namiar ramą DZ: LOOP, minimum).
+- Nadajnik: GO-9 zasilanie ON, ~30 s grzania, **kanał 2**, antena, wysokie napięcie ON, z kluczem wciśniętym: stopień mocy
+  na spadek prądu anody, antena na największy prąd anteny.
+- Depesza Morse'em: **Spacja** = klucz (albo LPM na kluczu), albo wybierz z listy **PgUp/PgDn** i **Enter** (klucz automatyczny).
+  Panel w prawym dolnym rogu pokazuje, co nadajesz i co odbierasz. Baza odczytuje depeszę i po kilku sekundach odpowiada
+  Morse'em na RAX (różne odpowiedzi; na niezrozumiałą: „AGN”). Lista depesz: docs/DEPESZE.md.
 - Antena wleczona daje zasięg ~3000 km, ale **zwiń ją przed wodowaniem** (zrywa się na wodzie i nisko).
-- Zamelduj po kontakcie radaru — to zalicza etap misji.
+- Zamelduj kontakt depeszą **CONTACT** (nr 1–7 na liście) — dopiero to zalicza etap misji.
 
 ## Nawigator i radarzysta
 

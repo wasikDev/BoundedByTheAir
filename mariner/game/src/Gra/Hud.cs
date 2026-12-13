@@ -9,6 +9,7 @@ namespace Mariner.Gra;
 public partial class Hud : CanvasLayer
 {
     Label misjaL = null!;
+    Label radioL = null!;   // stanowisko radia: Morse nadawany i odbierany, lista depesz
     Label tel = null!, kom = null!, pomoc = null!, podpowiedz = null!, siecInfo = null!, celownikOpis = null!, meldunkiL = null!;
     Control celownik = null!;
     PanelContainer dymek = null!;          // podpowiedź nad kursorem: tabliczka jak papierowa etykieta z epoki
@@ -123,6 +124,13 @@ public partial class Hud : CanvasLayer
         meldunkiL.Position = new Vector2(-500, -260);
         meldunkiL.Size = new Vector2(1000, 160);
         meldunkiL.AddThemeColorOverride("font_color", new Color(1f, 0.92f, 0.6f));
+        radioL = L(new Vector2(-660, -16), 16);
+        radioL.SetAnchorsPreset(Control.LayoutPreset.BottomRight);
+        radioL.OffsetLeft = -680; radioL.OffsetRight = -16; radioL.OffsetTop = -150; radioL.OffsetBottom = -16;
+        radioL.GrowVertical = Control.GrowDirection.Begin;
+        radioL.VerticalAlignment = VerticalAlignment.Bottom;
+        radioL.AutowrapMode = TextServer.AutowrapMode.WordSmart;
+        radioL.AddThemeColorOverride("font_color", new Color(0.8f, 1f, 0.75f));
         siecInfo.SetAnchorsPreset(Control.LayoutPreset.BottomLeft);
         siecInfo.Position = new Vector2(16, -120);
         siecInfo.GrowVertical = Control.GrowDirection.Begin;   // lista rośnie w górę od dołu ekranu
@@ -202,6 +210,9 @@ public partial class Hud : CanvasLayer
 
     public void PrzelaczPomoc() => pomoc.Visible = !pomoc.Visible;
 
+    /// <summary>Panel radiooperatora (pusty tekst = ukryty).</summary>
+    public void PokazRadio(string tekst) { radioL.Text = tekst; radioL.Visible = tekst != "" && !Czysty && !menu.Visible; }
+
     /// <summary>Celownik i opis elementu kabiny pod wzrokiem; meldunki mechanika.</summary>
     /// <summary>Stały wiersz misji u góry ekranu (etap i to, co teraz zrobić).</summary>
     public void PokazMisje(float[]? t, string stanowisko = "", StanKabiny? kab = null)
@@ -235,7 +246,7 @@ public partial class Hud : CanvasLayer
                 : powrot ? "BEACON, strojenie ok. 62 % — odległość i namiar bazy dla nawigatora"
                 : "radar STANDBY",
             "radio" => szukanie ? "nasłuch bazy 4235 kHz: RAX MEDIUM na CW, zakres 3, strojenie ok. 20 %, TEL B (lampy grzeją się ok. 15 s); GO-9 zasilanie (rozgrzanie 30 s), kanał 2"
-                : kontakt ? "depesza: GO-9 rozgrzany, wysokie napięcie ON, kanał 2, przytrzymuj klucz (razem ≥ 3 s), czekaj na R R R"
+                : kontakt ? "depesza CONTACT do bazy: GO-9 rozgrzany, wysokie napięcie ON, kanał 2; Morse Spacją albo z listy (PgUp/PgDn, Enter); odpowiedź na RAX"
                 : powrot ? "radiolatarnia BZ 355 kHz — namiar ramą DZ (LOOP, minimum); zwiń antenę wleczoną przed wodowaniem"
                 : "radio OFF",
             "engineer" => szukanie ? "silniki i paliwo: temp. głowic < 260 °C, zbiorniki (lampka FUEL TRANSFER), napięcie 28 V"
@@ -368,6 +379,8 @@ public partial class Hud : CanvasLayer
  I              zapłon wybranego silnika (OFF / BOTH)
  U              mechanik: rozruch wybranego silnika
  M              nawigator: arkusz nawigacyjny (przy stole nawigatora)
+ Spacja         radio: klucz telegraficzny (Morse)
+ PgUp / PgDn    radio: wybór depeszy z listy, Enter = nadaj kluczem automatycznym
  O              omówienie lotu (raport dla całej załogi; w locie wstępny)
  F12            zgłoszenie błędu / notatka (zapis + zrzut ekranu)
 

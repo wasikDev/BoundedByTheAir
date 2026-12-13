@@ -28,6 +28,7 @@ public static class Radio
     {
         "antena wleczona zerwana (zaczepiła o wodę)", "baza nasłuchuje na 4235 kHz (kanał 2)", "za krótka depesza",
         "baza nie odpowiada (za słaby sygnał)", "baza potwierdza odbiór (R) — słychać na 4235 kHz",
+        "baza nie zrozumiała depeszy — prosi o powtórzenie (AGN)",
     };
     public static readonly double[] Kanaly = { 500, 4235, 6470, 8470 };   // kHz, GO-9 (założenie gry)
 
@@ -68,26 +69,7 @@ public static class Radio
     static string Znak(char c) => c is >= 'A' and <= 'Z' ? morse[c - 'A'] : "";
 
     /// <summary>Czy w chwili t (od początku nadawania tekstu) klucz jest wciśnięty.</summary>
-    public static bool Kluczuje(string tekst, double t)
-    {
-        int k = (int)Math.Floor(t / Kropka);
-        if (k < 0) return false;
-        foreach (var c in tekst)
-        {
-            if (c == ' ') { k -= 4; if (k < 0) return false; continue; }
-            foreach (var e in Znak(c))
-            {
-                int d = e == '.' ? 1 : 3;
-                if (k < d) return true;
-                k -= d;
-                if (k < 1) return false;
-                k -= 1;
-            }
-            k -= 2;
-            if (k < 0) return false;
-        }
-        return false;
-    }
+    public static bool Kluczuje(string tekst, double t) => Morse.Kluczuje(tekst, t);
 
     /// <summary>Stacja nadaje znak co Okres sekund (od zegara misji).</summary>
     public static bool NadajeTeraz(Stacja s, double czas, string? tekst = null)
@@ -113,6 +95,13 @@ public partial class Systemy
     public int PotwierdzeniaBazy;                              // ile razy baza potwierdziła depeszę (misja)
     public double OdpowiedzZa = -1;                            // s do odpowiedzi bazy
     public bool BazaOdpowiada; public double BazaOdpT;
+    public int BazaOdpId = -1;                                 // odpowiedź bazy (RadioDepesze.Odpowiedzi), leci w telemetrii
+    public int MeldunkiKontaktu;                               // potwierdzone depesze o kontakcie (misja)
+    public string OstatniaDepesza = "";                        // co baza odczytała z ostatniego nadawania
+    public readonly MorseDekoder Dekoder = new();              // to, co słyszy baza (tylko nadany sygnał)
+    string? autoTekst; double autoT, autoKoniec;               // klucz automatyczny (depesza z listy)
+    int odpCzeka = -1, odpRodzaj = -1;
+    readonly Random losRadia = new(17);
     double kluczCzas, kluczOkno;
     public int RadioKomunikat = -1, RadioKomunikatNr;   // indeks w Radio.Komunikaty, licznik (nowy = zmiana licznika)
 
@@ -196,7 +185,16 @@ public partial class Systemy
         int kanal = K.Poz(i_("GO9_KANAL"));
         bool wleczona = K.Poz(i_("GO9_ANTENA")) == 1;
         double dl = wleczona ? AntenaWleczona : 0;
+        if (autoTekst != null)
+        {   // klucz automatyczny: depesza z listy kluczowana równo, 15 słów/min (klucz rusza się też w kabinie)
+            bool a = Morse.Kluczuje(autoTekst, autoT);
+            autoT += dt;
+            if (autoT > autoKoniec) { autoTekst = null; a = false; }
+            if (K.Wl(i_("RADIO_KLUCZ")) != a) K.Ustaw(i_("RADIO_KLUCZ"), a ? 1 : 0);
+        }
         bool klucz = wn && K.Wl(i_("RADIO_KLUCZ"));
+        if (klucz && kluczOkno <= 0 && kluczCzas == 0) Dekoder.Wyczysc();   // nowa depesza
+        Dekoder.Krok(klucz, dt);
         double rezPa = Radio.Selekt(K.Wart(i_("GO9_PA")) - Pa(kanal), 0.04);
         double rezAnt = (wleczona && dl < 0.05) ? 0 : Radio.Selekt(K.Wart(i_("GO9_ANT")) - Ant(kanal, wleczona, dl), 0.05);
         bool lampa = !Awarie.Contains(Awaria.LampaNadajnika);
@@ -215,8 +213,17 @@ public partial class Systemy
                 var b = Radio.Stacje[1];
                 double odl = Math.Sqrt((s.Poz.X - b.X) * (s.Poz.X - b.X) + (s.Poz.Z - b.Z) * (s.Poz.Z - b.Z)) / 1000;
                 double zasieg = (wleczona ? 3000 : 900) * Go9Szczyt;
-                if (kanal == 1 && kluczCzas > 2.5 && odl < zasieg) { OdpowiedzZa = 8; }
-                else Komunikat(kanal != 1 ? "baza nasłuchuje na 4235 kHz (kanał 2)" : kluczCzas <= 2.5 ? "za krótka depesza" : "baza nie odpowiada (za słaby sygnał)");
+                if (kanal == 1 && kluczCzas > 1.0 && odl < zasieg)
+                {   // baza odczytuje depeszę z Morse'a i po chwili odpowiada (wariant losowy)
+                    Dekoder.Krok(false, 1);   // domknij ostatnią literę
+                    OstatniaDepesza = Dekoder.Tekst.Trim();
+                    int d = RadioDepesze.Rozpoznaj(OstatniaDepesza);
+                    var odp = d >= 0 ? RadioDepesze.Lista[d].Odpowiedzi : RadioDepesze.Nierozpoznana;
+                    odpCzeka = odp[losRadia.Next(odp.Length)];
+                    odpRodzaj = d >= 0 ? (int)RadioDepesze.Lista[d].Rodzaj : -1;
+                    OdpowiedzZa = 6 + 4 * losRadia.NextDouble();
+                }
+                else Komunikat(kanal != 1 ? "baza nasłuchuje na 4235 kHz (kanał 2)" : kluczCzas <= 1.0 ? "za krótka depesza" : "baza nie odpowiada (za słaby sygnał)");
                 kluczCzas = 0; Go9Szczyt = 0;
             }
         }
@@ -224,15 +231,33 @@ public partial class Systemy
         if (OdpowiedzZa > 0)
         {
             OdpowiedzZa -= dt;
-            if (OdpowiedzZa <= 0) { BazaOdpowiada = true; BazaOdpT = 0; PotwierdzeniaBazy++; Komunikat("baza potwierdza odbiór (R) — słychać na 4235 kHz"); }
+            if (OdpowiedzZa <= 0)
+            {
+                BazaOdpowiada = true; BazaOdpT = 0; BazaOdpId = odpCzeka;
+                if (odpRodzaj >= 0)
+                {
+                    PotwierdzeniaBazy++;
+                    if (odpRodzaj == (int)RodzajDepeszy.Kontakt) MeldunkiKontaktu++;
+                    Komunikat("baza potwierdza odbiór (R) — słychać na 4235 kHz");
+                }
+                else Komunikat("baza nie zrozumiała depeszy — prosi o powtórzenie (AGN)");
+            }
         }
         if (BazaOdpowiada)
         {
             BazaOdpT += dt;
-            if (BazaOdpT > Radio.Dlugosc("R R R") * Radio.Kropka + 0.5) BazaOdpowiada = false;
+            if (BazaOdpT > Morse.Czas(RadioDepesze.TekstOdpowiedzi(BazaOdpId)) + 0.5) BazaOdpowiada = false;
         }
     }
     double Go9Szczyt;
+
+    /// <summary>Depesza z katalogu nadana kluczem automatycznym (radiooperator wybrał ją z listy).</summary>
+    public void NadajDepesze(int i)
+    {
+        if (i < 0 || i >= RadioDepesze.Lista.Count) return;
+        autoTekst = RadioDepesze.Lista[i].Pelna; autoT = 0; autoKoniec = Morse.Czas(autoTekst);
+    }
+    public bool NadajeAutomat => autoTekst != null;
     public bool RadioKlucz;   // własny klucz (podsłuch tonu w słuchawkach)
 
     void Komunikat(string t) { RadioKomunikat = Array.IndexOf(Radio.Komunikaty, t); RadioKomunikatNr++; }

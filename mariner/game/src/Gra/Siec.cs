@@ -593,7 +593,7 @@ public partial class Siec : Node
     // ---------------- zdarzenia i polecenia ----------------
     public const int ZdReset = 1, ZdUrwanie = 2, ZdPlywak = 3;
     public const int PolResetWoda = 1, PolResetPowietrze = 2, PolMasa = 3, PolMorze = 4, PolPauza = 5,
-        PolRozruch = 6, PolAwarieLosowe = 7, PolAwariaTeraz = 8, PolNapraw = 9, PolZimnyStart = 10, PolPokazAwarie = 11;
+        PolRozruch = 6, PolAwarieLosowe = 7, PolAwariaTeraz = 8, PolNapraw = 9, PolZimnyStart = 10, PolPokazAwarie = 11, PolDepesza = 12;
 
     public void WyslijZdarzenie(int rodzaj, int arg)
     {
