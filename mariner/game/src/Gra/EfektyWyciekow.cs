@@ -15,6 +15,7 @@ public partial class EfektyWyciekow : Node3D
     {
         public CpuParticles3D P = null!;
         public bool Wl;
+        public Vector3 Poz, Pudlo;   // bazowe położenie i pół-wymiary pola emisji
     }
 
     readonly Geometria geo;
@@ -24,6 +25,25 @@ public partial class EfektyWyciekow : Node3D
     readonly float[] olejPlama = new float[2];
     readonly Vector3[] olejMiejsce = new Vector3[2];
     int wersjaDziur = -1;
+    readonly System.Collections.Generic.List<Emiter> wszystkie = new();
+    Vector3 poprzGlob; bool maPoprz;
+
+    /// <summary>Cząstki w układzie świata rodzą się tam, gdzie emiter jest w chwili klatki — przy 70 m/s to 1–9 m przerwy
+    /// (zależnie od fps) i smuga wychodzi „koralikami”. Pole emisji wydłuża się więc do tyłu o drogę z ostatniej klatki.</summary>
+    public override void _Process(double delta)
+    {
+        var g = GlobalPosition;
+        float droga = maPoprz ? (g - poprzGlob).Length() : 0;
+        if (droga > 40) droga = 0;   // przesunięcie początku układu albo teleport
+        poprzGlob = g; maPoprz = true;
+        foreach (var e in wszystkie)
+        {
+            if (!e.Wl) continue;
+            float pol = droga * 0.5f;
+            e.P.EmissionBoxExtents = new Vector3(e.Pudlo.X, e.Pudlo.Y, e.Pudlo.Z + pol);
+            e.P.Position = e.Poz + new Vector3(0, 0, pol);   // +Z modelu = do tyłu
+        }
+    }
     readonly Emiter[] olej = new Emiter[2], paliwo = new Emiter[2], ogien = new Emiter[2], dymSil = new Emiter[2];
     Emiter paliwoKad = null!, zrzut = null!;
     readonly Emiter[] dymKad = new Emiter[4];
@@ -33,52 +53,51 @@ public partial class EfektyWyciekow : Node3D
     public EfektyWyciekow(Geometria g) { geo = g; }
     public EfektyWyciekow() { geo = new Geometria(); }
 
-    static StandardMaterial3D Mat(Color c, bool dodaj = false) => new()
-    {
-        AlbedoColor = c, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-        BillboardMode = BaseMaterial3D.BillboardModeEnum.Particles, VertexColorUseAsAlbedo = true,
-        BlendMode = dodaj ? BaseMaterial3D.BlendModeEnum.Add : BaseMaterial3D.BlendModeEnum.Mix,
-    };
-
-    static Gradient Grad(Color a, Color b) { var g = new Gradient(); g.SetColor(0, a); g.SetColor(1, b); return g; }
-
+    // rozmiar = średnica na końcu życia (kłąb rośnie od ułamka `start`); obrót losowy, kręci się powoli
     Emiter Dodaj(Vector3 poz, int ile, float zycie, float rozmiar, StandardMaterial3D m, Gradient gr, Vector3 grawitacja,
-        float vMin, float vMax, float skalaMax, Vector3? pudlo = null)
+        float vMin, float vMax, float start, Vector3? pudlo = null, Curve? krzywa = null)
     {
         var p = new CpuParticles3D
         {
             Emitting = false, Amount = ile, Lifetime = zycie, LocalCoords = false, Position = poz,
             Mesh = new QuadMesh { Size = new Vector2(rozmiar, rozmiar), Material = m },
-            Direction = new Vector3(0, -0.1f, 1), Spread = 10, InitialVelocityMin = vMin, InitialVelocityMax = vMax,
-            Gravity = grawitacja, ScaleAmountMin = 0.6f, ScaleAmountMax = skalaMax, ColorRamp = gr,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            Direction = new Vector3(0, -0.1f, 1), Spread = 12, InitialVelocityMin = vMin, InitialVelocityMax = vMax,
+            Gravity = grawitacja, ScaleAmountMin = 0.75f, ScaleAmountMax = 1.25f, ScaleAmountCurve = krzywa ?? Czastki.Rosnie(start), ColorRamp = gr,
+            DampingMin = 0.5f, DampingMax = 1.5f, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };
-        if (pudlo is Vector3 b) { p.EmissionShape = CpuParticles3D.EmissionShapeEnum.Box; p.EmissionBoxExtents = b; }
+        Czastki.Obrot(p, 25);
+        var bb = pudlo ?? new Vector3(0.05f, 0.05f, 0.05f);
+        p.EmissionShape = CpuParticles3D.EmissionShapeEnum.Box; p.EmissionBoxExtents = bb;
         AddChild(p);
-        return new Emiter { P = p };
+        var e = new Emiter { P = p, Poz = poz, Pudlo = bb };
+        wszystkie.Add(e);
+        return e;
     }
 
     public override void _Ready()
     {
-        var mOlej = Mat(new Color(0.08f, 0.06f, 0.04f, 0.7f));
-        var mMgla = Mat(new Color(0.85f, 0.88f, 0.9f, 0.35f));
-        var mDym = Mat(new Color(0.15f, 0.15f, 0.15f, 0.7f));
-        var mOgien = Mat(new Color(1f, 0.55f, 0.15f, 0.9f), true);
-        var grOlej = Grad(new Color(0.10f, 0.08f, 0.05f, 0.8f), new Color(0.25f, 0.22f, 0.2f, 0));
-        var grMgla = Grad(new Color(0.9f, 0.92f, 0.95f, 0.45f), new Color(1, 1, 1, 0));
-        var grDym = Grad(new Color(0.12f, 0.12f, 0.12f, 0.8f), new Color(0.45f, 0.45f, 0.45f, 0));
-        var grDymJasny = Grad(new Color(0.35f, 0.35f, 0.35f, 0.55f), new Color(0.6f, 0.6f, 0.6f, 0));
-        var grOgien = Grad(new Color(1, 0.85f, 0.4f, 1), new Color(0.8f, 0.2f, 0.05f, 0));
+        var mMix = Czastki.Mat(Colors.White);
+        var mOgien = Czastki.Mat(Colors.White, true);
+        var C = (float r, float g, float b, float a) => new Color(r, g, b, a);
+        // olej: brunatna, rzadka mgiełka (rozpylony w strumieniu), szybko rzednie
+        var grOlej = Czastki.Grad((0, C(0.12f, 0.09f, 0.06f, 0)), (0.08f, C(0.12f, 0.09f, 0.06f, 0.55f)), (1, C(0.3f, 0.27f, 0.24f, 0)));
+        // paliwo: prawie przezroczysta biała para
+        var grMgla = Czastki.Grad((0, C(0.95f, 0.96f, 1f, 0)), (0.1f, C(0.95f, 0.96f, 1f, 0.32f)), (1, C(1, 1, 1, 0)));
+        // dym pożaru: gęsty czarny przy silniku, szarzeje i rzednie
+        var grDym = Czastki.Grad((0, C(0.06f, 0.05f, 0.05f, 0)), (0.05f, C(0.07f, 0.06f, 0.06f, 0.9f)), (0.45f, C(0.18f, 0.18f, 0.18f, 0.55f)), (1, C(0.45f, 0.46f, 0.48f, 0)));
+        var grDymJasny = Czastki.Grad((0, C(0.3f, 0.3f, 0.3f, 0)), (0.1f, C(0.3f, 0.3f, 0.3f, 0.5f)), (1, C(0.6f, 0.6f, 0.62f, 0)));
+        // płomień (dodawany): biało-żółty rdzeń → pomarańcz → ciemna czerwień
+        var grOgien = Czastki.Grad((0, C(1, 0.95f, 0.75f, 1)), (0.3f, C(1, 0.6f, 0.15f, 0.9f)), (0.7f, C(0.7f, 0.18f, 0.03f, 0.5f)), (1, C(0.2f, 0.05f, 0, 0)));
         for (int i = 0; i < 2; i++)
         {
             var sm = geo.Smigla.TryGetValue(i == 0 ? "L" : "R", out var s) ? s.Srodek : new[] { i == 0 ? -3.59 : 3.59, 4.34, 5.73 };
             float x = (float)sm[0], y = (float)sm[1];
             float z = (float)sm[2];
-            // spód gondoli za osłoną silnika (olej spływa po gondoli i zrywa się z krawędzi), wydech/pożar z boku gondoli
-            olej[i] = Dodaj(new Vector3(x, y - 0.55f, z + 2.2f), 70, 2.2f, 0.35f, mOlej, grOlej, new Vector3(0, -2.5f, 0), 0.5f, 2, 2.5f, new Vector3(0.25f, 0.05f, 0.3f));
-            paliwo[i] = Dodaj(new Vector3(x, y - 0.5f, z + 3.0f), 60, 1.6f, 0.8f, mMgla, grMgla, new Vector3(0, -0.5f, 0), 1, 3, 4f, new Vector3(0.2f, 0.05f, 0.2f));
-            ogien[i] = Dodaj(new Vector3(x, y - 0.1f, z + 2.4f), 70, 0.45f, 0.9f, mOgien, grOgien, Vector3.Zero, 1, 4, 2.2f, new Vector3(0.45f, 0.35f, 0.6f));
-            dymSil[i] = Dodaj(new Vector3(x, y, z + 3.2f), 160, 7f, 1.6f, mDym, grDym, new Vector3(0, 1.0f, 0), 1, 3, 4f, new Vector3(0.3f, 0.3f, 0.3f));
+            // gęsto (≥ 60 cząstek/s), żeby przy 70 m/s kłęby na siebie zachodziły zamiast stać w rzędzie
+            olej[i] = Dodaj(new Vector3(x, y - 0.55f, z + 2.2f), 220, 2.4f, 2.2f, mMix, grOlej, new Vector3(0, -1.5f, 0), 0.5f, 2, 0.2f, new Vector3(0.2f, 0.05f, 0.25f));
+            paliwo[i] = Dodaj(new Vector3(x, y - 0.5f, z + 3.0f), 240, 1.8f, 3.2f, mMix, grMgla, new Vector3(0, -0.3f, 0), 1, 3, 0.15f, new Vector3(0.15f, 0.05f, 0.15f));
+            ogien[i] = Dodaj(new Vector3(x, y - 0.1f, z + 2.4f), 150, 0.55f, 2.0f, mOgien, grOgien, new Vector3(0, 1, 0), 1, 4, 0.4f, new Vector3(0.4f, 0.3f, 0.5f), Czastki.Plomien());
+            dymSil[i] = Dodaj(new Vector3(x, y, z + 3.4f), 560, 8f, 7f, mMix, grDym, new Vector3(0, 0.8f, 0), 1, 3, 0.18f, new Vector3(0.25f, 0.25f, 0.3f));
         }
         var sOgien = WrogWizual.Dzwiek(Synteza.Ogien(), true);
         var sSyk = WrogWizual.Dzwiek(Synteza.Syk(), true);
@@ -99,10 +118,10 @@ public partial class EfektyWyciekow : Node3D
         ogienKadDzw = Glos(sOgien, new Vector3(0, 2.6f, 6f), 0, 60);
         sykKadDzw = Glos(sSyk, new Vector3(0, 0.8f, 10.5f), -4, 50);
         // zbiorniki kadłubowe nad redanem (s ~8–11): wyciek przez poszycie dna; zrzut paliwa — rury zrzutowe w spodzie kadłuba (przypuszczalnie)
-        paliwoKad = Dodaj(new Vector3(0, 0.55f, 10.0f), 50, 1.8f, 0.7f, mMgla, grMgla, new Vector3(0, -0.8f, 0), 0.5f, 2, 3.5f, new Vector3(0.6f, 0.05f, 0.6f));
-        zrzut = Dodaj(new Vector3(0, 0.45f, 11.5f), 150, 2.5f, 1.2f, mMgla, grMgla, new Vector3(0, -1.0f, 0), 3, 7, 5f, new Vector3(0.15f, 0.05f, 0.15f));
+        paliwoKad = Dodaj(new Vector3(0, 0.55f, 10.0f), 200, 2.0f, 3.0f, mMix, grMgla, new Vector3(0, -0.5f, 0), 0.5f, 2, 0.15f, new Vector3(0.5f, 0.05f, 0.5f));
+        zrzut = Dodaj(new Vector3(0, 0.45f, 11.5f), 400, 3.0f, 5.5f, mMix, grMgla, new Vector3(0, -0.8f, 0), 3, 7, 0.12f, new Vector3(0.12f, 0.05f, 0.12f));
         for (int k = 0; k < 4; k++)
-            dymKad[k] = Dodaj(new Vector3(0, 3.3f, StacjePozaru[k]), 90, 5f, 1.2f, mDym, grDymJasny, new Vector3(0, 1.2f, 0), 0.3f, 1.5f, 3.5f, new Vector3(1.1f, 0.4f, 0.4f));
+            dymKad[k] = Dodaj(new Vector3(0, 3.3f, StacjePozaru[k]), 260, 6f, 4.5f, mMix, grDymJasny, new Vector3(0, 1.0f, 0), 0.3f, 1.5f, 0.2f, new Vector3(1.0f, 0.3f, 0.35f));
     }
 
     static void Gra(AudioStreamPlayer3D a, bool wl)
@@ -130,7 +149,7 @@ public partial class EfektyWyciekow : Node3D
             Ustaw(paliwo[i], zyciePal < 0.7f && pozar <= 0);
             Ustaw(ogien[i], pozar > 0.05f);
             Ustaw(dymSil[i], pozar > 0);
-            if (pozar > 0) ogien[i].P.ScaleAmountMax = 1.2f + 2.5f * Mathf.Clamp(pozar, 0, 1);
+            if (pozar > 0) ogien[i].P.ScaleAmountMax = 0.8f + 0.9f * Mathf.Clamp(pozar, 0, 1);
         }
         Ustaw(paliwoKad, (maska & Tel.EfPaliwoKad) != 0);
         // dźwięki: ogień silnika/kadłuba, syk paliwa (przewód, zbiornik, zrzut)

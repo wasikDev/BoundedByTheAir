@@ -59,10 +59,14 @@ public partial class Hud : CanvasLayer
         tel = L(new Vector2(16, 12), 15);
         siecInfo = L(new Vector2(16, 0), 14);
         kom = L(new Vector2(0, 120), 26, HorizontalAlignment.Center);
-        kom.SetAnchorsPreset(Control.LayoutPreset.CenterTop);
+        kom.AnchorLeft = kom.AnchorRight = 0.5f; kom.AnchorTop = kom.AnchorBottom = 0;
+        kom.OffsetLeft = -620; kom.OffsetRight = 620; kom.OffsetTop = 120; kom.OffsetBottom = 160;
+        kom.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         kom.AddThemeColorOverride("font_color", new Color(1f, 0.55f, 0.35f));
         podpowiedz = L(new Vector2(0, -80), 20, HorizontalAlignment.Center);
-        podpowiedz.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
+        podpowiedz.AnchorLeft = podpowiedz.AnchorRight = 0.5f; podpowiedz.AnchorTop = podpowiedz.AnchorBottom = 1;
+        podpowiedz.OffsetLeft = -620; podpowiedz.OffsetRight = 620; podpowiedz.OffsetTop = -80; podpowiedz.OffsetBottom = -50;
+        podpowiedz.GrowVertical = Control.GrowDirection.Begin; podpowiedz.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         pomoc = L(new Vector2(-560, 12), 14);
         pomoc.SetAnchorsPreset(Control.LayoutPreset.TopRight);
         pomoc.Text = TekstPomocy;
@@ -123,9 +127,13 @@ public partial class Hud : CanvasLayer
         misjaL.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         misjaL.AddThemeColorOverride("font_color", new Color(0.85f, 0.95f, 1f));
         meldunkiL = L(new Vector2(-500, -260), 19, HorizontalAlignment.Center);
-        meldunkiL.SetAnchorsPreset(Control.LayoutPreset.CenterBottom);
-        meldunkiL.Position = new Vector2(-500, -260);
-        meldunkiL.Size = new Vector2(1000, 160);
+        // kotwice w środku dołu ekranu, prostokąt 1000 px przez przesunięcia (samo Position po presecie dawało ujemne x
+        // przy innych rozdzielczościach — tekst wychodził za lewą krawędź); rośnie w górę, gdy meldunków przybywa
+        meldunkiL.AnchorLeft = meldunkiL.AnchorRight = 0.5f; meldunkiL.AnchorTop = meldunkiL.AnchorBottom = 1f;
+        meldunkiL.OffsetLeft = -500; meldunkiL.OffsetRight = 500; meldunkiL.OffsetTop = -360; meldunkiL.OffsetBottom = -190;   // nad panelami radia/radaru (prawy dół)
+        meldunkiL.GrowVertical = Control.GrowDirection.Begin;
+        meldunkiL.VerticalAlignment = VerticalAlignment.Bottom;
+        meldunkiL.AutowrapMode = TextServer.AutowrapMode.WordSmart;   // długie meldunki zawijają się zamiast wychodzić za ekran
         meldunkiL.AddThemeColorOverride("font_color", new Color(1f, 0.92f, 0.6f));
         radioL = L(new Vector2(-660, -16), 16);
         radioL.SetAnchorsPreset(Control.LayoutPreset.BottomRight);

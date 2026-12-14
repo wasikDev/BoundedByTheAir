@@ -118,7 +118,7 @@ public partial class Systemy
             ins.Zycie = Math.Max(0, ins.Zycie - (dzialko ? 0.55 * ins.OdpornoscDzialko : 0.22 * ins.Odpornosc) * (0.6 + 0.8 * losInst.NextDouble()));
             ins.Miejsce = gdzie;
             if (ins.Stan != przed)
-                Meldunki.Add(ins.Stan == StanInstalacji.Przerwana ? $"Przerwana {ins.Nazwa}!" : $"Uszkodzona {ins.Nazwa}.");
+                Meldunki.Add(ins.Stan == StanInstalacji.Przerwana ? $"Przerwane: {ins.Nazwa}!" : $"Uszkodzone: {ins.Nazwa}.");
         }
         SkutkiInstalacji(s);
     }
