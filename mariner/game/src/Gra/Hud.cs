@@ -215,9 +215,10 @@ public partial class Hud : CanvasLayer
 
     /// <summary>Celownik i opis elementu kabiny pod wzrokiem; meldunki mechanika.</summary>
     /// <summary>Stały wiersz misji u góry ekranu (etap i to, co teraz zrobić).</summary>
-    public void PokazMisje(float[]? t, string stanowisko = "", StanKabiny? kab = null)
+    /// <summary>Zwraca element kabiny do podświetlenia (tryb nauki) albo −1.</summary>
+    public int PokazMisje(float[]? t, string stanowisko = "", StanKabiny? kab = null)
     {
-        if (t == null || t.Length < Tel.Ile || menu.Visible) { misjaL.Text = ""; return; }
+        if (t == null || t.Length < Tel.Ile || menu.Visible) { misjaL.Text = ""; return -1; }
         int e = (int)t[Tel.MisjaEtap];
         var etap = (Mariner.Sim.EtapMisji)e;
         string sektor = $"sektor {t[Tel.SektorNam]:000}° od bazy, {t[Tel.SektorOdl]:F0} km (±15 km)";
@@ -254,19 +255,32 @@ public partial class Hud : CanvasLayer
                 : "pilnuj silników i paliwa, meldunki u góry ekranu",
             _ => "usiądź przy stanowisku (F) — zadanie pojawi się tutaj",
         };
-        // zimny samolot: na odprawie wiersz TY prowadzi przez rozruch stanowiska (ListaRozruchu.cs), potem zwykłe zadanie
-        if (etap == Mariner.Sim.EtapMisji.Odprawa && kab != null)
+        // zimny samolot: na odprawie wiersz TY prowadzi przez rozruch stanowiska (ListaRozruchu.cs), potem zwykłe zadanie;
+        // w locie radar i radio mają procedury etapu. Tryb nauki (Ustawienia): „BRAK: …” i podświetlenie elementu.
+        int el = -1;
+        if (kab != null)
         {
             var w = new ListaRozruchu.Wsk
             {
                 Napiecie = t[Tel.Napiecie], Go9Grzanie = t[Tel.Go9Grzanie], RadarGrzanie = t[Tel.RadarGrzanie], ApuCisnOleju = t[Tel.ApuCisnOl],
                 DzialaL = t[Tel.Dziala0] > 0.5f, DzialaP = t[Tel.Dziala1] > 0.5f, PradPrzyrz = t[Tel.PradPrzyrz] > 0.5f,
+                AntenaWl = t[Tel.AntenaWl], BazaOdlM = t[Tel.BazaOdl],
             };
-            if (!(w.DzialaL && w.DzialaP)) wspolne = "rozruch z zimnego samolotu · " + wspolne;
-            var krok = ListaRozruchu.NastepnyKrok(stanowisko, kab, w);
-            if (krok != null) ty = krok;
+            ListaRozruchu.Podpowiedz? p = null;
+            if (etap == Mariner.Sim.EtapMisji.Odprawa)
+            {
+                if (!(w.DzialaL && w.DzialaP)) wspolne = "rozruch z zimnego samolotu · " + wspolne;
+                p = ListaRozruchu.Rozruch(stanowisko, kab, w);
+            }
+            else if (Ustawienia.D.TrybNauki) p = ListaRozruchu.WLocie(stanowisko, etap, kab, w);
+            if (p is { } pp)
+            {
+                ty = Ustawienia.D.TrybNauki ? pp.Pelna : pp.Tekst;
+                if (Ustawienia.D.TrybNauki) el = pp.Element;
+            }
         }
         misjaL.Text = $"MISJA: {Mariner.Sim.Misja.OpisEtapu(e)} · {wspolne}\nTY: {ty}";
+        return el;
     }
 
     public void PokazKabine(int el, StanKabiny k, bool zewn, System.Collections.Generic.List<(string Tekst, double Czas)> meldunki, Vector2 poz, bool kursor)

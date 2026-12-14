@@ -87,6 +87,7 @@ public partial class MenuUstawien : CenterContainer
         Przelacznik(s, "Odwróć oś pionową myszy", () => u.OdwrocY, b => u.OdwrocY = b, false);
         Suwak(s, "Pole widzenia z oczu", 45, 75, 1, () => u.PoleWidzenia, x => u.PoleWidzenia = (int)x, x => $"{x:F0}°", false);
         Suwak(s, "Drgania kabiny (0 = brak)", 0, 150, 10, () => u.SilaDrgan, x => u.SilaDrgan = (int)x, x => $"{x:F0} %", false);
+        Przelacznik(s, "Tryb nauki (podpowiedzi i podświetlenie kroków)", () => u.TrybNauki, b => u.TrybNauki = b, false);
 
         // ---------- Dźwięk ----------
         var d = Zakladka("Dźwięk");

@@ -528,4 +528,43 @@ public partial class Kokpit : Node3D
         foreach (var e in elementy) if (e.Idx == idx && e.Kotwica != null) return ToLocal(e.Kotwica.GlobalPosition);
         return null;
     }
+
+    // ------------------------------------------------------------------ tryb nauki: podświetlenie następnego elementu
+    MeshInstance3D? znacznikNauki;
+    ShaderMaterial? matNauki;
+    const string ShaderNauki = @"shader_type spatial;
+render_mode unshaded, depth_test_disabled, cull_disabled, blend_add, fog_disabled;
+uniform float puls = 1.0;
+void vertex() {
+    // billboard: kwadrat zawsze przodem do kamery
+    MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
+    MODELVIEW_MATRIX = MODELVIEW_MATRIX * mat4(vec4(length(MODEL_MATRIX[0].xyz), 0, 0, 0), vec4(0, length(MODEL_MATRIX[1].xyz), 0, 0), vec4(0, 0, length(MODEL_MATRIX[2].xyz), 0), vec4(0, 0, 0, 1));
+}
+void fragment() {
+    float r = length(UV - 0.5) * 2.0;
+    float pierscien = smoothstep(0.52, 0.64, r) * (1.0 - smoothstep(0.88, 1.0, r));
+    float srodek = (1.0 - smoothstep(0.0, 0.6, r)) * 0.12;
+    ALBEDO = vec3(1.0, 0.82, 0.35);
+    ALPHA = (pierscien * (0.45 + 0.55 * puls) + srodek * puls);
+    ALBEDO *= ALPHA * 1.8;
+}";
+
+    /// <summary>Tryb nauki: pulsujący pierścień na elemencie, który teraz trzeba przestawić (−1 = schowaj).</summary>
+    public void Podswietl(int idx, double czas)
+    {
+        if (znacznikNauki == null)
+        {
+            matNauki = new ShaderMaterial { Shader = new Shader { Code = ShaderNauki } };
+            znacznikNauki = new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(1, 1) }, MaterialOverride = matNauki, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
+            AddChild(znacznikNauki);
+        }
+        ElWiz? e = null;
+        if (idx >= 0) foreach (var x in elementy) if (x.Idx == idx && x.Kotwica != null) { e = x; break; }
+        znacznikNauki.Visible = e != null;
+        if (e == null) return;
+        znacznikNauki.GlobalPosition = e.Kotwica!.GlobalPosition;
+        float r = Mathf.Max(0.05f, e.Promien * 4f);
+        znacznikNauki.Scale = Vector3.One * r;
+        matNauki!.SetShaderParameter("puls", 0.5f + 0.5f * Mathf.Sin((float)czas * 5f));
+    }
 }

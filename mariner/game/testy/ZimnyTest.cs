@@ -108,11 +108,39 @@ static class ZimnyTest
         S("lista pilota skończona", NrKroku("pilot", y), 0, 0);
         // radio i radar
         U(y, "RAX_MEDIUM_WL", 2); U(y, "RAX_LOW_WL", 0); U(y, "GO9_ZAS", 1); U(y, "RADAR_ZAS", 1); U(y, "RADAR_ANT", 1); U(y, "NAV_KOMPAS_ZAS", 1);
-        Krok(s, y, 65);
+        Krok(s, y, 1);
+        var p = ListaRozruchu.Rozruch("radio", y.K, Wsk(y));
+        S("tryb nauki: radio wskazuje brakujący zakres RAX M", p is { } pp && pp.Brak.Contains("zakres 3") && pp.Element == I("RAX_MEDIUM_ZAKRES") ? 1 : 0, 1, 1);
+        // strojenie jak gracz: zakres 3, skala z podpowiedzi ±2 kHz, ANT. TRIM wg wskaźnika
+        U(y, "RAX_MEDIUM_ZAKRES", 2); U(y, "RAX_MEDIUM_STROJ", (float)Radio.Skala(1, 2, 4235 + 2));
+        U(y, "RAX_MEDIUM_TRYM", (float)Systemy.TrymOpt(1, 2, y.K.Wart(I("RAX_MEDIUM_STROJ"))));
+        U(y, "RAX_LOW_ZAKRES", 1); U(y, "RAX_LOW_STROJ", (float)Radio.Skala(0, 1, 355));
+        U(y, "GO9_KANAL", 1);
+        U(y, "RAX_LOW_TEL", 1);   // słuchawki tylko z RAX M
+        Krok(s, y, 64);
+        S("RAX M dostrojony wg listy: w słuchawkach baza", y.RadioStacja, 1, 1);
+        S("RAX M dostrojony wg listy: sygnał bazy", y.RadioSygnal, 0.3, 1);
+        U(y, "RAX_LOW_TEL", 2);
         U(y, "RADAR_NAD", 1); Krok(s, y, 1);
         S("lista radia skończona", NrKroku("radio", y), 0, 0);
         S("lista radaru skończona", NrKroku("radar", y), 0, 0);
         S("lista nawigatora skończona", NrKroku("navigator", y), 0, 0);
+
+        // tryb nauki w locie: radar na patrolu prowadzi przez SEARCH i strojenie, elementy list istnieją
+        int brakujace = 0;
+        foreach (var id in ListaRozruchu.Elementy()) if (!Kabina.Jest(id)) { brakujace++; Console.WriteLine("  brak elementu " + id); }
+        S("listy: wszystkie elementy istnieją w kabinie", brakujace, 0, 0);
+        U(y, "RADAR_TRYB", 1); U(y, "RADAR_STROJ", 0.6f);
+        var r = ListaRozruchu.WLocie("radar", EtapMisji.Patrol, y.K, Wsk(y));
+        S("patrol: radar wskazuje tryb SEARCH", r is { } rr && rr.Element == I("RADAR_TRYB") ? 1 : 0, 1, 1);
+        U(y, "RADAR_TRYB", 0);
+        r = ListaRozruchu.WLocie("radar", EtapMisji.Patrol, y.K, Wsk(y));
+        S("patrol: radar wskazuje strojenie", r is { } r2 && r2.Element == I("RADAR_STROJ") ? 1 : 0, 1, 1);
+        U(y, "RADAR_STROJ", 0.31f);
+        S("patrol: radar gotowy", ListaRozruchu.WLocie("radar", EtapMisji.Patrol, y.K, Wsk(y)) == null ? 1 : 0, 1, 1);
+        r = ListaRozruchu.WLocie("radio", EtapMisji.Kontakt, y.K, Wsk(y));
+        S("kontakt: radio wskazuje wysokie napięcie GO-9", r is { } r3 && r3.Element == I("GO9_WN") ? 1 : 0, 1, 1);
+        S("wskaźnik strojenia: najbliżej baza, 2 kHz za wysoko", Radio.NajblizszaStacja(4237).Df, 1.99, 2.01, "kHz");
 
         // 3. solo: mechanik komputerowy na U sam przygotowuje swoją tablicę; pilot daje tylko zapłon
         (s, y) = Zimny(geo);
