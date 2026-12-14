@@ -31,6 +31,7 @@ public partial class Gra : Node3D
     bool mapaStart;
     string zglTest = "";
     SamolotWizual wiz = null!;
+    EfektyWyciekow efekty = null!;
     Siec siec = null!;
     Hud hud = null!;
     Camera3D kamera = null!;
@@ -136,6 +137,8 @@ public partial class Gra : Node3D
         swiat.UstawMaskeKadluba(geo.Wnetrze.Polszer);
         wiz = new SamolotWizual { Name = "Samolot" };
         AddChild(wiz);
+        efekty = new EfektyWyciekow(geo) { Name = "Efekty" };
+        wiz.AddChild(efekty);
         wiz.Zbuduj(sim.SrodekMasyModelu, sim.XWezla, geo.Wezly);
         wnetrze = new Node3D { Name = "Wnetrze", Position = wiz.PrzesuniecieModelu };
         wiz.AddChild(wnetrze);
@@ -878,6 +881,8 @@ public partial class Gra : Node3D
         }
         t[Tel.WrTrafienNas] = y.TrafienWNas; t[Tel.WrTrafien] = y.TrafienWroga; t[Tel.WrZestrzelone] = y.Zestrzelone;
         TelemetriaInstalacji(t);
+        t[Tel.Efekty] = (y.Awarie.Contains(Awaria.WyciekOlejuL) ? Tel.EfOlejL : 0) | (y.Awarie.Contains(Awaria.WyciekOlejuP) ? Tel.EfOlejP : 0)
+            | (y.Awarie.Contains(Awaria.WyciekPaliwa) && y.ZbiornikWycieku >= 2 ? Tel.EfPaliwoKad : 0) | (y.ZrzutTrwa ? Tel.EfZrzut : 0);
         return t;
     }
 
@@ -1072,6 +1077,7 @@ public partial class Gra : Node3D
         wiz.Pokaz(sw, delta);
         ostatniStan = sw;
         if (tel.Length >= Tel.Ile) wiz.UstawWolanty(tel[Tel.DrPoch], tel[Tel.DrPrze]);
+        efekty.Aktualizuj(tel);
         if (bezWolantu) wiz.UkryjWolanty();
         kokpit.PokazStan(sys.K);
         Kabina.DoOpisu = sys.K;
@@ -1786,7 +1792,10 @@ public static class Tel
         // od 2026-12-14: para myśliwców A6M5 (Sim/Mysliwiec.cs): na każdy 9 wartości od Wr0 + 9·k (WrEtap, WrX..WrZ, WrQW..WrQZ, WrFlagi)
         Wr0 = 151, /* 151..168 */ WrTrafienNas = 169, WrTrafien = 170, WrZestrzelone = 171,
         // od 2026-12-14: instalacje (Systemy.Instalacje): na każdą 4 wartości od Inst0 + 4·i (życie, miejsce trafienia x, y, z)
-        Inst0 = 172, /* 172..223 */ Ile = 224;
+        Inst0 = 172, /* 172..223 */
+        // od 2026-12-14: efekty zewnętrzne (Gra/EfektyWyciekow.cs): maska bitów EfOlejL… (wycieki, zrzut paliwa)
+        Efekty = 224, Ile = 225;
+    public const int EfOlejL = 1, EfOlejP = 2, EfPaliwoKad = 4, EfZrzut = 8;
     public const int InstIle = 4, InstLiczba = 13;
     public const int WrEtap = 0, WrX = 1, WrY = 2, WrZ = 3, WrQW = 4, WrQX = 5, WrQY = 6, WrQZ = 7, WrFlagi = 8, WrIle = 9;
 }
