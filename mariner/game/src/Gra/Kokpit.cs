@@ -503,10 +503,12 @@ public partial class Kokpit : Node3D
     /// <summary>Element pod promieniem (układ modelu); −1 gdy nic w zasięgu ręki.</summary>
     public int Celuj(Vector3 poczatek, Vector3 kierunek, float zasieg = 1.25f)
     {
-        int best = -1; float bt = zasieg, bq = 1e9f;
+        int best = -1, klapa = Kabina.Jest("WLAZ_53") ? Kabina.I("WLAZ_53") : -1; float bq = 1e9f, zasRek = zasieg;
         foreach (var e in elementy)
         {
             if (e.Kotwica == null || e.Promien <= 0) continue;
+            // klapa schodków leży na podłodze: stojący ma do niej ok. 1,7 m od oczu (schyla się po nią) — większy zasięg
+            zasieg = e.Idx == klapa ? 2.1f : zasRek;
             for (int k = -1; k < e.Kotwice.Count; k++)
             {
                 var p = ToLocal((k < 0 ? e.Kotwica : e.Kotwice[k]).GlobalPosition);
@@ -517,7 +519,7 @@ public partial class Kokpit : Node3D
                 float r = e.Promien + t * 0.004f;   // dalsze elementy trochę łatwiej trafić
                 if (odl > r) continue;
                 float q = t + odl * 8;   // bliżej osi promienia ważniejsze niż odległość
-                if (q < bq) { bq = q; bt = t; best = e.Idx; }
+                if (q < bq) { bq = q; best = e.Idx; }
             }
         }
         return best;
