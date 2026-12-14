@@ -392,7 +392,7 @@ public partial class Hud : CanvasLayer
  K              chorągiewka wybranego śmigła
  I              zapłon wybranego silnika (OFF / BOTH)
  U              mechanik: rozruch wybranego silnika
- M              nawigator: arkusz nawigacyjny (przy stole nawigatora)
+ M              nawigator: arkusz nawigacyjny (przy stole nawigatora); przy radiu: kartka ze spisem depesz
  Spacja         radio: klucz telegraficzny (Morse)
  PgUp / PgDn    radio: wybór depeszy z listy, Enter = nadaj kluczem automatycznym
  O              omówienie lotu (raport dla całej załogi; w locie wstępny)

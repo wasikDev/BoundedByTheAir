@@ -17,6 +17,8 @@ public partial class Gra : Node3D
     Okrety okrety = null!;
     readonly Nawigacja nawig = new();
     MapaNawigatora mapa = null!;
+    KartkaDepesz kartka = null!;   // spis depesz na kartce (M przy radiu)
+    bool kartkaStart;
     // omówienie po misji (klawisz O): raport liczy host, rozsyła do wszystkich
     OmowienieEkran omow = null!;
     RaportMisji? raport;
@@ -134,6 +136,7 @@ public partial class Gra : Node3D
         kokpit = new Kokpit { Name = "Kokpit" };
         wnetrze.AddChild(kokpit);
         kokpit.Zbuduj();
+        kokpit.AddChild(KartkaDepesz.NaStole());
         {
             var c = sim.SrodekMasyModelu;
             Vector3 V(W3 w) => new((float)(w.X + c.X), (float)(w.Y + c.Y), (float)(w.Z + c.Z));
@@ -152,7 +155,7 @@ public partial class Gra : Node3D
         AddChild(siec);
         siec.ZdarzenieOdebrane += NaZdarzenie;
         siec.PolecenieOdebrane += NaPolecenie;
-        siec.Rozlaczono += st => { if (zrzut != "") { GD.Print($"ZRZUT {zrzut} rozlaczono status={st}"); GetTree().Quit(); } gra = false; mapa.Otworz(false); omow.Pokaz(false); raport = null; hud.ZamknijZgloszenie(); hud.PokazMenu(true, st); Input.MouseMode = Input.MouseModeEnum.Visible; };
+        siec.Rozlaczono += st => { if (zrzut != "") { GD.Print($"ZRZUT {zrzut} rozlaczono status={st}"); GetTree().Quit(); } gra = false; mapa.Otworz(false); kartka.Otworz(false); omow.Pokaz(false); raport = null; hud.ZamknijZgloszenie(); hud.PokazMenu(true, st); Input.MouseMode = Input.MouseModeEnum.Visible; };
         siec.KabinaZmieniona += (i, v) => sys.K.Ustaw(i, v);
         siec.StanKabinyOdebrany += b =>
         {   // elementy, które ten gracz właśnie rusza, zostają lokalne (bez cofania dźwigni przez opóźnienie sieci)
@@ -186,6 +189,9 @@ public partial class Gra : Node3D
         hud.Zgloszenie += ZapiszZgloszenie;
         mapa = new MapaNawigatora { Name = "Mapa", N = nawig };
         hud.AddChild(mapa);
+        kartka = new KartkaDepesz { Name = "KartkaDepesz" };
+        hud.AddChild(kartka);
+        kartka.Wybrano += i => wybranaDepesza = i;
         hud.Start += Rozpocznij;
         // ustawienia gracza (user://ustawienia.cfg): grafika, mysz, dźwięk — po zbudowaniu świata, kamery i szyn dźwięku
         Ustawienia.Wczytaj();
@@ -245,6 +251,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--zgloszenie=")) zglTest = a[13..];   // próba zapisu zgłoszenia (F12) bez klawiatury
             else if (a.StartsWith("--koniec_misji")) koniecMisjiTest = a.Length > 15 ? double.Parse(a[15..], System.Globalization.CultureInfo.InvariantCulture) : 4;   // próby sieci: host kończy misję po N s (raport końcowy)
             else if (a.StartsWith("--omowienie")) omowStart = a == "--omowienie=demo" ? "demo" : "teraz";   // zrzuty: ekran omówienia
+            else if (a == "--kartka") kartkaStart = true;   // zrzuty: spis depesz otwarty
             else if (a.StartsWith("--mapa")) { mapaStart = true; if (a == "--mapa=demo") { nawig.Trasa.Add(new Vector2(20000, -30000)); nawig.Trasa.Add(new Vector2(60000, -20000)); } }   // zrzuty: arkusz nawigatora otwarty
             else if (a.StartsWith("--czekaj=")) czekaj = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--kamera=zewn") kameraZewn = true;
@@ -547,6 +554,7 @@ public partial class Gra : Node3D
     /// <summary>Arkusz nawigatora: siedząc przy stole albo stojąc obok (do 1,6 m).</summary>
     bool PrzyStoleNawigatora()
     {
+        if (PrzyStanowisku("radio", 0.45f, 4.95f)) return false;   // przy radiu M = kartka depesz
         int n = KluczeFoteli.IndexOf("navigator");
         if (n < 0) return true;
         if (MojFotel() == n) return true;
@@ -776,7 +784,7 @@ public partial class Gra : Node3D
         {   // w fotelu (poza wieżyczkami i burtami) kursor do klikania; Alt trzymany = rozglądanie myszą
             int mf = MojFotel();
             bool stanowiskoBroni = mf >= 0 && (KluczeFoteli[mf].StartsWith("turret") || KluczeFoteli[mf].StartsWith("waist"));
-            bool chce = mapa.Visible || mf >= 0 && !stanowiskoBroni && !Zewnatrz && !Input.IsKeyPressed(Key.Alt) && (zrzut == "" || myszTest != null);
+            bool chce = mapa.Visible || kartka.Visible || mf >= 0 && !stanowiskoBroni && !Zewnatrz && !Input.IsKeyPressed(Key.Alt) && (zrzut == "" || myszTest != null);
             if (chce != kursor || Input.MouseMode != (chce ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured))
             {
                 Input.MouseMode = chce ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
@@ -938,6 +946,13 @@ public partial class Gra : Node3D
         Omowienie();
         if (zglTest != "" && czasGry > 2) { ZapiszZgloszenie(zglTest); zglTest = ""; }
         if (mapaStart && czasGry > 1) { mapa.Otworz(true); mapaStart = false; }
+        // M przy radiu: kartka ze spisem depesz (arkusz mapy wtedy się nie otwiera, patrz PrzyStoleNawigatora)
+        bool przyKartce = PrzyStanowisku("radio", 0.45f, 4.95f);
+        if (kartkaStart && czasGry > 1) { kartka.Otworz(true); kartkaStart = false; }
+        if (Input.IsActionJustPressed("mapa") && !hud.MenuWidoczne && przyKartce) kartka.Otworz(!kartka.Visible);
+        if (kartka.Visible && (!przyKartce || hud.MenuWidoczne)) kartka.Otworz(false);
+        kartka.Wybrana = wybranaDepesza;
+
         if (Input.IsActionJustPressed("mapa") && !hud.MenuWidoczne) mapa.Otworz(!mapa.Visible && PrzyStoleNawigatora());
         {
             int mfm = MojFotel();
