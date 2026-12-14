@@ -31,17 +31,13 @@ public partial class EfektyWalki : Node3D
             glosy[i] = new AudioStreamPlayer3D { Bus = Ustawienia.SzynaEfekty, UnitSize = 6, MaxDistance = 400 };
             AddChild(glosy[i]);
         }
-        StandardMaterial3D M(Color c, bool dodaj) => new()
-        {
-            AlbedoColor = c, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            BillboardMode = BaseMaterial3D.BillboardModeEnum.Particles, VertexColorUseAsAlbedo = true,
-            BlendMode = dodaj ? BaseMaterial3D.BlendModeEnum.Add : BaseMaterial3D.BlendModeEnum.Mix,
-        };
-        mBlysk = M(new Color(1f, 0.7f, 0.3f, 1f), true);
-        mDym = M(new Color(0.2f, 0.2f, 0.2f, 0.7f), false);
-        mOdlamki = new StandardMaterial3D { AlbedoColor = new Color(0.42f, 0.45f, 0.48f), Metallic = 0.7f, Roughness = 0.4f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
-        grDym = new Gradient(); grDym.SetColor(0, new Color(0.15f, 0.14f, 0.13f, 0.8f)); grDym.SetColor(1, new Color(0.5f, 0.5f, 0.5f, 0));
-        grBlysk = new Gradient(); grBlysk.SetColor(0, new Color(1, 0.9f, 0.6f, 1)); grBlysk.SetColor(1, new Color(0.9f, 0.3f, 0.05f, 0));
+        mBlysk = Czastki.Mat(Colors.White, true, true);
+        mDym = Czastki.Mat(Colors.White);
+        // odłamki: strzępy blachy (alfa z tekstury), metal, obracające się w locie
+        mOdlamki = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.58f, 0.6f), AlbedoTexture = Czastki.Blaszka(), Metallic = 0.8f, Roughness = 0.35f,
+            Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor, AlphaScissorThreshold = 0.5f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
+        grDym = Czastki.Grad((0, new Color(0.1f, 0.09f, 0.08f, 0)), (0.06f, new Color(0.12f, 0.11f, 0.1f, 0.85f)), (1, new Color(0.5f, 0.5f, 0.5f, 0)));
+        grBlysk = Czastki.Grad((0, new Color(1, 0.97f, 0.85f, 1)), (0.35f, new Color(1, 0.65f, 0.2f, 0.9f)), (1, new Color(0.6f, 0.15f, 0.02f, 0)));
     }
 
     void Graj(AudioStream st, Vector3 poz, Node3D rodzic, float db, float pitch)
@@ -52,16 +48,21 @@ public partial class EfektyWalki : Node3D
         g.Play();
     }
 
-    CpuParticles3D? Czastki(Vector3 poz, int ile, float zycie, Mesh mesh, Gradient? gr, float vMin, float vMax, Vector3 grawit, float skala)
+    CpuParticles3D? Wyrzut(Vector3 poz, int ile, float zycie, Mesh mesh, Gradient? gr, float vMin, float vMax, Vector3 grawit, float skala)
     {
         if (aktywnych > 30) return null;
         var p = new CpuParticles3D
         {
             Emitting = true, OneShot = true, Amount = ile, Lifetime = zycie, Explosiveness = 0.95f, LocalCoords = false,
             Mesh = mesh, Spread = 180, InitialVelocityMin = vMin, InitialVelocityMax = vMax, Gravity = grawit,
-            ScaleAmountMin = 0.5f * skala, ScaleAmountMax = skala, ColorRamp = gr, Position = poz,
+            ScaleAmountMin = 0.5f * skala, ScaleAmountMax = skala, ColorRamp = gr, Position = poz, DampingMin = 1, DampingMax = 3,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };
+        if (gr != null) { Czastki.Obrot(p, 60); p.ScaleAmountCurve = Czastki.Rosnie(0.3f); }
+        else
+        {   // blaszki: obrót wokół własnej osi, losowo ustawione
+            p.ParticleFlagRotateY = true; p.AngleMin = -180; p.AngleMax = 180; p.AngularVelocityMin = -720; p.AngularVelocityMax = 720;
+        }
         aktywnych++;
         AddChild(p);
         p.Finished += () => { aktywnych--; p.QueueFree(); };
@@ -78,9 +79,10 @@ public partial class EfektyWalki : Node3D
         if (dzialko)
         {
             Graj(huk20, lok, Wiz, 4, 0.9f + 0.2f * GD.Randf());
-            Czastki(sw, 10, 0.25f, new QuadMesh { Size = new Vector2(0.9f, 0.9f), Material = mBlysk }, grBlysk, 1, 5, Vector3.Zero, 1.6f);
-            Czastki(sw, 14, 2.2f, new QuadMesh { Size = new Vector2(1.0f, 1.0f), Material = mDym }, grDym, 0.5f, 2.5f, new Vector3(0, 0.6f, 0), 2.2f);
-            Czastki(sw, 12, 2.0f, new BoxMesh { Size = new Vector3(0.09f, 0.004f, 0.06f), Material = mOdlamki }, null, 4, 12, new Vector3(0, -9.8f, 0), 1.3f);
+            Wyrzut(sw, 6, 0.18f, new QuadMesh { Size = new Vector2(2.2f, 2.2f), Material = mBlysk }, grBlysk, 0.5f, 2, Vector3.Zero, 1.2f);
+            Wyrzut(sw, 22, 2.4f, new QuadMesh { Size = new Vector2(2.2f, 2.2f), Material = mDym }, grDym, 2f, 7f, new Vector3(0, 0.6f, 0), 1.2f);
+            Wyrzut(sw, 14, 2.0f, new QuadMesh { Size = new Vector2(0.09f, 0.07f), Material = mOdlamki, Orientation = PlaneMesh.OrientationEnum.Y }, null, 4, 12, new Vector3(0, -9.8f, 0), 1.3f);
+            Wyrzut(sw, 18, 0.35f, new QuadMesh { Size = new Vector2(0.12f, 0.12f), Material = mBlysk }, grBlysk, 6, 18, new Vector3(0, -9.8f, 0), 0.8f);   // iskry
         }
         else if (teraz - ostatniPyk > 0.035)   // seria 7,7 mm: najwyżej ~30 „pyk” na sekundę
         {
@@ -95,14 +97,15 @@ public partial class EfektyWalki : Node3D
         var sw = SamolotWizual.Wek(gdzie - poczatek);
         Graj(plusk, sw, this, 10, 0.6f);
         Graj(wybuch, sw, this, 8, 0.55f);
-        Czastki(sw + Vector3.Up * 2, 24, 0.9f, new QuadMesh { Size = new Vector2(4f, 4f), Material = mBlysk }, grBlysk, 3, 12, new Vector3(0, 3, 0), 2.5f);
+        Wyrzut(sw + Vector3.Up * 2, 30, 1.0f, new QuadMesh { Size = new Vector2(9f, 9f), Material = Czastki.Mat(Colors.White, true) }, grBlysk, 3, 12, new Vector3(0, 3, 0), 1.3f);
         // dym z płonącej plamy paliwa: kolumna przez ~25 s
         if (aktywnych > 30) return;
         var d = new CpuParticles3D
         {
             Emitting = true, Amount = 120, Lifetime = 9, Explosiveness = 0f, LocalCoords = false, Position = sw,
-            Mesh = new QuadMesh { Size = new Vector2(5f, 5f), Material = mDym }, Direction = Vector3.Up, Spread = 15,
-            InitialVelocityMin = 3, InitialVelocityMax = 6, Gravity = new Vector3(0, 0.8f, 0), ScaleAmountMin = 1, ScaleAmountMax = 3.5f, ColorRamp = grDym,
+            Mesh = new QuadMesh { Size = new Vector2(14f, 14f), Material = mDym }, Direction = Vector3.Up, Spread = 15,
+            InitialVelocityMin = 3, InitialVelocityMax = 6, Gravity = new Vector3(0, 0.8f, 0), ScaleAmountMin = 0.8f, ScaleAmountMax = 1.2f, ColorRamp = grDym,
+            ScaleAmountCurve = Czastki.Rosnie(0.2f), AngleMin = -180, AngleMax = 180, AngularVelocityMin = -15, AngularVelocityMax = 15,
             EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere, EmissionSphereRadius = 4, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };
         aktywnych++;

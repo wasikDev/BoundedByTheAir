@@ -93,16 +93,8 @@ public partial class Strzelanie : Node3D
         };
         smugi = new MultiMeshInstance3D { Multimesh = mm, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, ExtraCullMargin = 16000 };
         AddChild(smugi);
-        matPiany = new StandardMaterial3D
-        {
-            AlbedoColor = new Color(0.93f, 0.96f, 1f, 0.85f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, BillboardMode = BaseMaterial3D.BillboardModeEnum.Particles, VertexColorUseAsAlbedo = true,
-        };
-        matIskry = new StandardMaterial3D
-        {
-            AlbedoColor = new Color(1f, 0.8f, 0.35f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-            BillboardMode = BaseMaterial3D.BillboardModeEnum.Particles, VertexColorUseAsAlbedo = true,
-        };
+        matPiany = Czastki.Mat(new Color(0.93f, 0.96f, 1f, 0.85f));
+        matIskry = Czastki.Mat(Colors.White, true, true);   // świecący punkt zamiast kwadratu
         var matPlom = new StandardMaterial3D
         {
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
@@ -293,8 +285,9 @@ public partial class Strzelanie : Node3D
         var p = new CpuParticles3D
         {
             Emitting = true, OneShot = true, Amount = 8, Lifetime = 0.3, Explosiveness = 1f,
-            Mesh = new QuadMesh { Size = new Vector2(0.12f, 0.12f), Material = matIskry },
-            Spread = 180, InitialVelocityMin = 5, InitialVelocityMax = 14, Gravity = new Vector3(0, -9.8f, 0),
+            Mesh = new QuadMesh { Size = new Vector2(0.18f, 0.18f), Material = matIskry },
+            Spread = 180, InitialVelocityMin = 5, InitialVelocityMax = 14, Gravity = new Vector3(0, -9.8f, 0), DampingMin = 2, DampingMax = 6,
+            ColorRamp = Czastki.Grad((0, new Color(1, 0.95f, 0.7f, 1)), (0.5f, new Color(1, 0.6f, 0.2f, 0.9f)), (1, new Color(0.8f, 0.2f, 0.05f, 0))),
             Position = SamolotWizual.Wek(gdzie - poczatek),
         };
         Dodaj(p);

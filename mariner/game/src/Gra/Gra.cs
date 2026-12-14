@@ -33,6 +33,7 @@ public partial class Gra : Node3D
     SamolotWizual wiz = null!;
     EfektyWyciekow efekty = null!;
     EfektyWalki walka = null!;
+    bool testTrafienia; double testTrafCzas; int testTrafNr;
     Siec siec = null!;
     Hud hud = null!;
     Camera3D kamera = null!;
@@ -314,6 +315,7 @@ public partial class Gra : Node3D
             else if (a == "--bez_hud") hudTel = false;
             else if (a == "--ogien") ogienTest = true;
             else if (a.StartsWith("--dziury=")) dziuryTest = int.Parse(a[9..]);   // zrzuty: tyle trafień (L burta, góra skrzydeł) po 0,5 s
+            else if (a == "--test-trafienia") testTrafienia = true;   // zrzuty: co 0,25 s trafienie w kadłub/skrzydło (co trzecie 20 mm)
             else if (a.StartsWith("--wrog=")) Systemy.WrogWymuszony = double.Parse(a[7..], System.Globalization.CultureInfo.InvariantCulture);   // myśliwce po s sekundach lotu
             else if (a.StartsWith("--wrog_odl=")) Systemy.WrogOdleglosc = double.Parse(a[11..], System.Globalization.CultureInfo.InvariantCulture);   // zrzuty/próby: strzelec trzyma spust od 2 s
             else if (a == "--czysty") hud.Czysty = true;   // czysty ekran od startu (jak klawisz N)
@@ -1112,6 +1114,12 @@ public partial class Gra : Node3D
         {
             var srodekM = sim.SrodekMasyModelu; var pozS = poz; var qS = q;
             wrog.Aktualizuj(tel, poczatek, delta, strz, poz, vSam);
+            if (testTrafienia && (testTrafCzas += delta) > 0.25)
+            {
+                testTrafCzas = 0; testTrafNr++;
+                var m = new W3(-1.2 - 3 * (testTrafNr % 4), 4.4, 6.5 + 0.4 * (testTrafNr % 5));   // lewe skrzydło przy gondoli
+                walka.TrafilNas(pozS + qS.Obroc(m - srodekM), (byte)(testTrafNr % 3 == 0 ? RodzajBroni.Dzialko20 : RodzajBroni.Km77), poczatek);
+            }
             strz.Krok(delta, v => pozS + qS.Obroc(new W3(v.X, v.Y, v.Z) - srodekM), v => qS.Obroc(new W3(v.X, v.Y, v.Z)),
                       vSam, poczatek, kamSw, czas, !Zewnatrz, siec.JestHostem || siec.Gracze.Count <= 1);
         }
@@ -1740,12 +1748,7 @@ public partial class Gra : Node3D
     /// <summary>Jednorazowy rozbryzg wody (cząstki na CPU, sam się usuwa).</summary>
     void Rozbryzg(W3 gdzie, float sila)
     {
-        matPiany ??= new StandardMaterial3D
-        {
-            AlbedoColor = new Color(0.93f, 0.96f, 1f, 0.8f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, BillboardMode = BaseMaterial3D.BillboardModeEnum.Particles,
-            VertexColorUseAsAlbedo = true,
-        };
+        matPiany ??= Czastki.Mat(new Color(0.93f, 0.96f, 1f, 0.8f));
         var p = new CpuParticles3D
         {
             Emitting = true, OneShot = true, Amount = (int)(20 + 60 * Math.Min(sila, 2)), Lifetime = 1.6 + sila, Explosiveness = 0.9f,

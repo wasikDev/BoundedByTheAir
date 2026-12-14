@@ -24,6 +24,7 @@ public partial class Systemy
     double meldunekTrafienCzas, czasLotu;
     bool wrogZauwazony;
     int trafienOdMeldunku; string miejsceTrafien = "";
+    readonly System.Collections.Generic.HashSet<string> miejscaInne = new();
 
     void KrokWroga(double dt, Samolot s)
     {
@@ -82,8 +83,8 @@ public partial class Systemy
 
         if (trafienOdMeldunku > 0 && czasLotu - meldunekTrafienCzas > 5)
         {
-            Meldunki.Add($"Dostajemy! {trafienOdMeldunku} trafień — {miejsceTrafien}.");
-            trafienOdMeldunku = 0; miejsceTrafien = ""; meldunekTrafienCzas = czasLotu;
+            Meldunki.Add($"Dostajemy! {trafienOdMeldunku} trafień — {miejsceTrafien}" + (miejscaInne.Count > 0 ? $" i {miejscaInne.Count} inne miejsca." : "."));
+            trafienOdMeldunku = 0; miejsceTrafien = ""; miejscaInne.Clear(); meldunekTrafienCzas = czasLotu;
         }
     }
 
@@ -201,7 +202,13 @@ public partial class Systemy
             else if (g.Z > 6.0 && g.Z < 7.1 && u < 0.04 * sila) ZapalKadlub(0);
             else if (g.Z < 4.2 && g.Y > 3.3 && u < 0.08 * sila) Wywolaj(Awaria.SzybaPeknieta, s);
         }
-        if (!miejsceTrafien.Contains(gdzie)) miejsceTrafien = miejsceTrafien == "" ? gdzie : miejsceTrafien + ", " + gdzie;
+        // krótko: najwyżej 3 miejsca, reszta jako „i N innych” (cała lista nie mieściła się w wierszu)
+        string krotko = gdzie.Replace("kadłub (przedział ", "kadłub ").Replace(" (zbiorniki))", ")").Replace(")", "").Replace("kabina i pokład lotniczy", "kabina");
+        if (!miejsceTrafien.Contains(krotko) && !miejscaInne.Contains(krotko))
+        {
+            if (miejsceTrafien.Split(", ").Length < 3 || miejsceTrafien == "") miejsceTrafien = miejsceTrafien == "" ? krotko : miejsceTrafien + ", " + krotko;
+            else miejscaInne.Add(krotko);
+        }
     }
 
     /// <summary>Nasze pociski (host, Strzelanie) we wroga: zwraca true, gdy trafiły (pocisk znika).</summary>
