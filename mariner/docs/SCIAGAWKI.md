@@ -63,6 +63,8 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
 - Depesza Morse'em: **Spacja** = klucz (albo LPM na kluczu), albo wybierz z listy **PgUp/PgDn** i **Enter** (klucz automatyczny).
   Panel w prawym dolnym rogu pokazuje, co nadajesz i co odbierasz. Baza odczytuje depeszę i po kilku sekundach odpowiada
   Morse'em na RAX (różne odpowiedzi; na niezrozumiałą: „AGN”). Lista depesz: docs/DEPESZE.md.
+  Pod wybraną depeszą jest jej znaczenie po polsku. Baza podaje prawdziwe dane: **QTH?** = twój namiar i odległość od bazy,
+  **LOST** = kurs do bazy, pogoda = wiatr i stan morza, **ETA** = godzina przylotu, SOS = kiedy przyleci ratunek.
 - Antena wleczona daje zasięg ~3000 km, ale **zwiń ją przed wodowaniem** (zrywa się na wodzie i nisko).
 - Zamelduj kontakt depeszą **CONTACT** (nr 1–7 na liście) — dopiero to zalicza etap misji.
 

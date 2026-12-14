@@ -239,10 +239,19 @@ static class SystemyTest
         int potw = y.PotwierdzeniaBazy;
         y.NadajDepesze(0);   // CONTACT ENEMY SHIP kluczem automatycznym
         Krok(s, y, 40);
-        Console.WriteLine($"    (baza odczytała: „{y.OstatniaDepesza}”, odpowiada: „{RadioDepesze.TekstOdpowiedzi(y.BazaOdpId)}”)");
+        Console.WriteLine($"    (baza odczytała: „{y.OstatniaDepesza}”, odpowiada: „{RadioDepesze.TekstOdpowiedzi(y.BazaOdpId, y.OdpParam)}”)");
         S("depesza CONTACT z listy: baza potwierdza", y.PotwierdzeniaBazy - potw, 1, 1);
         S("depesza CONTACT liczy się jako meldunek kontaktu", y.MeldunkiKontaktu, 1, 1);
         S("odpowiedź z listy odpowiedzi na CONTACT", Array.IndexOf(RadioDepesze.Lista[0].Odpowiedzi, y.BazaOdpId), 0, 10);
+        // prośba o pozycję (QTH): baza podaje namiar i odległość z namierzania (samolot ok. 100 km na wschód od bazy)
+        Krok(s, y, 40);
+        s.Poz = new W3(100000, s.Poz.Y, 0);
+        y.NadajDepesze(RadioDepesze.Lista.FindIndex(d => d.Tresc.StartsWith("QTH")));
+        Krok(s, y, 70);   // ok. 35 s klucza + 6 s ciszy + 6–10 s do odpowiedzi
+        s.Q.Katy(out _, out _, out _);
+        Console.WriteLine($"    (QTH: baza odczytała „{y.OstatniaDepesza}”, kom {y.RadioKomunikat}, odpowiada „{RadioDepesze.TekstOdpowiedzi(y.BazaOdpId, y.OdpParam)}”)");
+        S("QTH: namiar od bazy (wschód, w locie trochę dalej)", y.OdpParam[RadioDepesze.PQte], 80, 100, "°");
+        S("QTH: odległość z namierzania", y.OdpParam[RadioDepesze.PNm], 50, 75, "Mm");
         // 24. antena wleczona zerwana na wodzie
         (s, y) = Nowy(geo, false);
         y.K.Ustaw(I("RADIO_ANTENA_WL"), 1); Krok(s, y, 10, false);

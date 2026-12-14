@@ -94,7 +94,7 @@ public partial class Dzwiek
         float szum = tel[Tel.RadioSzum], syg = tel[Tel.RadioSygnal], tonHz = tel[Tel.RadioTon];
         int stacja = (int)tel[Tel.RadioStacja];
         double odpT = tel[Tel.RadioOdpT];
-        string odpTekst = RadioDepesze.TekstOdpowiedzi((int)tel[Tel.RadioOdpId]);
+        string odpTekst = RadioDepesze.TekstOdpowiedzi((int)tel[Tel.RadioOdpId], tel[Tel.RadioOdpP0..(Tel.RadioOdpP0 + RadioDepesze.IleParam)]);
         if (odpTekst == "") odpTekst = "R R R";
         double t0 = zegarRadia;
         double czulosc = rozgrzOdb * rozgrzOdb * (3 - 2 * rozgrzOdb);   // narastanie po nagrzaniu lamp

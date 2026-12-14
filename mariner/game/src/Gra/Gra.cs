@@ -426,6 +426,8 @@ public partial class Gra : Node3D
     readonly MorseDekoder dekoderLokalny = new();
     int wybranaDepesza; double ciszaKlucza = 99, odbiorCzas = -1; bool kluczSpacja; string odbior = "";
 
+    static float[] ParamOdp(float[] t) => t[Tel.RadioOdpP0..(Tel.RadioOdpP0 + RadioDepesze.IleParam)];
+
     void StanowiskoRadia(float[] t, bool przyRadiu, double dt)
     {
         int ik = Kabina.I("RADIO_KLUCZ");
@@ -447,7 +449,7 @@ public partial class Gra : Node3D
         dekoderLokalny.Krok(k, dt);
         // co odbieram od bazy: litery pojawiają się, gdy skończy się znak, tylko gdy stację słychać w słuchawkach
         if (t.Length >= Tel.Ile && t[Tel.RadioOdpT] >= 0 && (int)t[Tel.RadioStacja] == 1 && t[Tel.RadioSygnal] > 0.05f)
-        { odbior = Morse.Nadane(RadioDepesze.TekstOdpowiedzi((int)t[Tel.RadioOdpId]), t[Tel.RadioOdpT]); odbiorCzas = 0; }
+        { odbior = Morse.Nadane(RadioDepesze.TekstOdpowiedzi((int)t[Tel.RadioOdpId], ParamOdp(t)), t[Tel.RadioOdpT]); odbiorCzas = 0; }
         else if (odbiorCzas >= 0) { odbiorCzas += dt; if (odbiorCzas > 25) { odbior = ""; odbiorCzas = -1; } }
         if (!przyRadiu) { hud.PokazRadio(""); return; }
         static string Ogon(string s, int n) => s.Length <= n ? s : "…" + s[^n..];
@@ -455,7 +457,7 @@ public partial class Gra : Node3D
         string tx = Ogon(dekoderLokalny.Tekst.TrimEnd() + (dekoderLokalny.Biezacy != "" ? " " + dekoderLokalny.Biezacy : ""), 56);
         hud.PokazRadio($"NADAJĘ (Spacja = klucz): {(tx == "" ? "—" : tx)}\n"
                      + $"ODBIÓR: {(odbior == "" ? "—" : Ogon(odbior, 64))}\n"
-                     + $"DEPESZA {wybranaDepesza + 1}/{RadioDepesze.Lista.Count} (PgUp/PgDn, Enter = klucz automatyczny):\n{d.Pelna}");
+                     + $"DEPESZA {wybranaDepesza + 1}/{RadioDepesze.Lista.Count} (PgUp/PgDn, Enter = klucz automatyczny):\n{d.Pelna}\n= {d.Opis}");
     }
 
     /// <summary>Ja siedzę na danym stanowisku albo stoję przy nim (x, s środka pulpitu, pokład lotniczy).</summary>
@@ -633,6 +635,7 @@ public partial class Gra : Node3D
         t[Tel.RadioSzum] = (float)y.RadioSzum; t[Tel.RadioSygnal] = (float)y.RadioSygnal; t[Tel.RadioStacja] = y.RadioStacja;
         t[Tel.RadioTon] = y.RadioMaTon ? (float)y.RadioTonHz : 0; t[Tel.RadioKlucz] = y.RadioKlucz ? 1 : 0;
         t[Tel.RadioOdpT] = y.BazaOdpowiada ? (float)y.BazaOdpT : -1; t[Tel.RadioOdpId] = y.BazaOdpId;
+        for (int i = 0; i < RadioDepesze.IleParam; i++) t[Tel.RadioOdpP0 + i] = y.OdpParam[i];
         t[Tel.Go9Grzanie] = (float)y.Go9Grzanie; t[Tel.Go9Anoda] = (float)y.Go9PradAnody; t[Tel.Go9Antena] = (float)y.Go9PradAnteny;
         t[Tel.Go9Wysokie] = (float)y.Go9Wysokie; t[Tel.AntenaWl] = y.AntenaUrwana ? -1 : (float)y.AntenaWleczona;
         t[Tel.RadioKom] = y.RadioKomunikat; t[Tel.RadioKomNr] = y.RadioKomunikatNr;
@@ -1411,5 +1414,5 @@ public static class Tel
         PozarL = 121, PozarP = 122, PozarKad = 123, PozarMiejsce = 124, Woda0 = 125, /* 125..129 */ PrzeciekMiejsce = 130, RadarJakosc = 131,
         Lod = 132, LodSmig = 133, Szyba = 134, Gasnica0 = 135, /* 135..138 */
         // od 2026-12-13: Morse (Sim/Morse.cs, Sim/RadioDepesze.cs)
-        RadioOdpId = 139, Ile = 140;
+        RadioOdpId = 139, RadioOdpP0 = 140, /* 140..147 = RadioDepesze.IleParam */ Ile = 148;
 }
