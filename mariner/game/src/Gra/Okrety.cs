@@ -1,5 +1,6 @@
 // Okręty na wodzie (pre-alfa, bryły proceduralne): tender bazy w punkcie startu i okręt z misji patrolowej.
 // Pozycja celu przychodzi w telemetrii (Tel.CelX/CelZ/CelKurs), więc klienci widzą to samo co host.
+using System;
 using Godot;
 using Mariner.Sim;
 
@@ -49,14 +50,30 @@ public partial class Okrety : Node3D
         return w;
     }
 
+    W3 celPoz; double celKurs; bool celJest;
+
+    /// <summary>Czy punkt świata leży w bryle okrętu (tender albo cel misji) — pociski robią tam iskry zamiast rozbryzgu.</summary>
+    public bool Trafiony(W3 p) => W(p, PozTendera, KursTendera, 132, 17) || celJest && W(p, celPoz, celKurs, 98, 13);
+
+    static bool W(W3 p, W3 o, double kursDeg, double dl, double szer)
+    {
+        double dx = p.X - o.X, dz = p.Z - o.Z;
+        if (dx * dx + dz * dz > dl * dl || p.Y > 20 || p.Y < -2.5) return false;
+        double k = kursDeg * Math.PI / 180;   // dziób w −Z lokalnie, obrót o −kurs wokół Y
+        double lx = dx * Math.Cos(k) + dz * Math.Sin(k), lz = -dx * Math.Sin(k) + dz * Math.Cos(k);
+        double pol = 0.5 - 0.5 * Math.Max(0, Math.Abs(lz) - dl * 0.3) / (dl * 0.2);   // zwężenie dziobu i rufy
+        return Math.Abs(lz) < dl * 0.5 && Math.Abs(lx) < szer * Math.Max(0.1, pol) && p.Y < (Math.Abs(lz) < dl * 0.1 ? 18 : 5);
+    }
+
     public void Aktualizuj(W3 poczatek, float[]? tel, double czas)
     {
         float kol = 0.4f * Mathf.Sin((float)czas * 0.5f);
         tender.Position = SamolotWizual.Wek(PozTendera - poczatek);
         tender.Rotation = new Vector3(0, -Mathf.DegToRad(KursTendera), Mathf.DegToRad(kol));
-        if (tel == null || tel.Length < Tel.Ile) { cel.Visible = false; return; }
-        cel.Visible = true;
+        if (tel == null || tel.Length < Tel.Ile) { cel.Visible = celJest = false; return; }
+        cel.Visible = celJest = true;
         var p = new W3(tel[Tel.CelX], 0, tel[Tel.CelZ]);
+        celPoz = p; celKurs = tel[Tel.CelKurs];
         cel.Position = SamolotWizual.Wek(p - poczatek);
         cel.Rotation = new Vector3(0, -Mathf.DegToRad(tel[Tel.CelKurs]), Mathf.DegToRad(0.8f * Mathf.Sin((float)czas * 0.4f + 1)));
     }
