@@ -27,7 +27,12 @@ public class Km
     public StanKm Stan = StanKm.Gotowy;
     public double Czynnosc;                          // ile zostało z trwającej czynności (s)
     public int Wystrzelone;                          // licznik (do omówienia i testów)
-    double ulamek = 0.999;
+    // każda lufa ma własny zegar: AN/M2 nie strzelają równo (750–850/min, zależnie od egzemplarza, smaru, napięcia taśmy),
+    // więc w wieżyczce para km „pływa” w fazie zamiast dawać jedną serię 1600/min
+    readonly double[] faza = { 0.999, 0.45 };
+    readonly double[] tempoLufy = { 1, 1 };
+    /// <summary>Lufy kolejnych strzałów z ostatniego Krok (0/1).</summary>
+    public readonly System.Collections.Generic.List<int> LufyStrzalow = new();
     int nrNaboju;
     readonly Random los;
 
@@ -50,15 +55,33 @@ public class Km
                 Stan = Amunicja > 0 ? StanKm.Gotowy : StanKm.Pusty;
                 Czynnosc = 0;
             }
-            ulamek = 0;
+            faza[0] = 0.999;
             return 0;
         }
-        if (!spust || Stan != StanKm.Gotowy) { ulamek = 0.999; return 0; }   // pierwszy strzał od razu po naciśnięciu
-        ulamek += dt * Kadencja * Lufy;
+        LufyStrzalow.Clear();
+        if (!spust || Stan != StanKm.Gotowy)
+        {   // pierwszy strzał od razu po naciśnięciu; druga lufa wchodzi z opóźnieniem ~1/2 okresu (różnie za każdym razem)
+            faza[0] = 0.999; faza[1] = 0.35 + 0.3 * los.NextDouble();
+            tempoLufy[0] = 0.97 + 0.04 * los.NextDouble(); tempoLufy[1] = 0.99 + 0.05 * los.NextDouble();
+            return 0;
+        }
         int n = 0;
-        while (ulamek >= 1 && Amunicja > 0)
+        while (Amunicja > 0)
         {
-            ulamek -= 1; n++; Amunicja--; Wystrzelone++; nrNaboju++;
+            // następny strzał: lufa, której zegar pierwszy dojdzie do 1
+            int b = -1; double tMin = double.MaxValue;
+            for (int i = 0; i < Lufy; i++)
+            {
+                double t = (1 - faza[i]) / (Kadencja * tempoLufy[i]);
+                if (t < tMin) { tMin = t; b = i; }
+            }
+            if (tMin > dt) { for (int i = 0; i < Lufy; i++) faza[i] += dt * Kadencja * tempoLufy[i]; break; }
+            for (int i = 0; i < Lufy; i++) faza[i] += tMin * Kadencja * tempoLufy[i];
+            dt -= tMin;
+            faza[b] = 0;
+            tempoLufy[b] = Math.Clamp(tempoLufy[b] + 0.01 * (los.NextDouble() - 0.5), 0.94, 1.06);   // ±2–3 % z cyklu na cykl
+            LufyStrzalow.Add(b);
+            n++; Amunicja--; Wystrzelone++; nrNaboju++;
             Cieplo += 1 / (150.0 * Lufy);
             // zacięcie: rzadkie na zimno, częste przy długich seriach (gorąca komora, samozapłon i wyrwane łuski)
             double p = 0.0004 + 0.02 * Math.Max(0, Cieplo - 0.8) * Math.Max(0, Cieplo - 0.8) * 25;

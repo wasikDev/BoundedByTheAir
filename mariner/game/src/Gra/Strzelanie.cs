@@ -38,6 +38,23 @@ public partial class Strzelanie : Node3D
         public MeshInstance3D Plomien = null!;
         public CpuParticles3D Luski = null!;
         public AudioStreamPlayer3D Huk = null!;
+        public AudioStreamPlayer3D Huk2 = null!, Ogon = null!;   // druga lufa wieżyczki; wybrzmienie po serii
+        public bool Strzelal;
+    }
+
+    // Prawdziwe strzały AN/M2 (nagranie qubodup, freesound 183656, CC0 — pocięte w projekcie B-17, assets/audio/m2/CREDITS.md):
+    // ext_near = przy km (otwarty właz, wieżyczka), cab_near = przez kadłub, ext_far = z daleka; *_tail = wybrzmienie po serii
+    AudioStream[] m2Blisko = Array.Empty<AudioStream>(), m2Kadlub = Array.Empty<AudioStream>(), m2Daleko = Array.Empty<AudioStream>();
+    AudioStream[] ogonBlisko = Array.Empty<AudioStream>(), ogonKadlub = Array.Empty<AudioStream>(), ogonDaleko = Array.Empty<AudioStream>();
+    static AudioStream[] WczytajM2(string nazwa, int ile)
+    {
+        var l = new List<AudioStream>();
+        for (int i = 0; i < ile; i++)
+        {
+            var sc = $"res://assets/audio/m2/m2_{nazwa}_{i}.ogg";
+            if (ResourceLoader.Exists(sc) && GD.Load<AudioStream>(sc) is AudioStream a) l.Add(a);
+        }
+        return l.ToArray();
     }
 
     public readonly Dictionary<string, Stanowisko> St = new();
@@ -62,6 +79,8 @@ public partial class Strzelanie : Node3D
         wnetrze = wnetrzeModelu;
         strzal = Strumien(Synteza.Strzal());
         strzalOdl = Strumien(Synteza.Strzal(22, true));
+        m2Blisko = WczytajM2("ext_near", 12); m2Kadlub = WczytajM2("cab_near", 12); m2Daleko = WczytajM2("ext_far", 12);
+        ogonBlisko = WczytajM2("ext_near_tail", 3); ogonKadlub = WczytajM2("cab_near_tail", 3); ogonDaleko = WczytajM2("ext_far_tail", 3);
         var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, InstanceCount = MaxPociskow, VisibleInstanceCount = 0 };
         mm.Mesh = new BoxMesh
         {
@@ -106,7 +125,11 @@ public partial class Strzelanie : Node3D
                 Gravity = new Vector3(0, -9.8f, 0), AngularVelocityMin = -720, AngularVelocityMax = 720,
             };
             s.Huk = new AudioStreamPlayer3D { Stream = strzal, Bus = Ustawienia.SzynaEfekty, UnitSize = 8, MaxPolyphony = 6, MaxDistance = 3000, Position = s.Os };
+            s.Huk.MaxPolyphony = 3; s.Huk.UnitSize = 10;
+            s.Huk2 = new AudioStreamPlayer3D { Stream = strzal, Bus = Ustawienia.SzynaEfekty, UnitSize = 10, MaxPolyphony = 3, MaxDistance = 3000, Position = s.Os };
+            s.Ogon = new AudioStreamPlayer3D { Bus = Ustawienia.SzynaEfekty, UnitSize = 10, MaxDistance = 3000, Position = s.Os };
             wnetrze.AddChild(s.Swiatlo); wnetrze.AddChild(s.Plomien); wnetrze.AddChild(s.Luski); wnetrze.AddChild(s.Huk);
+            wnetrze.AddChild(s.Huk2); wnetrze.AddChild(s.Ogon);
             St[k] = s;
         }
     }
@@ -165,15 +188,31 @@ public partial class Strzelanie : Node3D
                 var rozrzut = new Vector3((float)Gauss(), (float)Gauss(), (float)Gauss()) * 0.0025f;
                 var dSw = obrocDoSwiata((kier + rozrzut).Normalized());
                 var wl = wylot;
-                if (s.Wieza) { s.Lufa ^= 1; wl += s.Lufa == 0 ? bok : -bok; }
+                if (s.Wieza)
+                {
+                    s.Lufa = s.Moja && i < s.Km.LufyStrzalow.Count ? s.Km.LufyStrzalow[i] : s.Lufa ^ 1;
+                    wl += s.Lufa == 0 ? bok : -bok;
+                }
                 var p = new Pocisk { P = modelDoSwiata(wl), V = vSamolotu + dSw * Km.V0, Smuga = nr % Km.CoSmuga == 0, Bron = Array.IndexOf(Bronie, s.Klucz) };
                 p.Krok(dt * (i + 0.5) / Math.Max(1, n));   // rozłożenie serii w klatce
                 if (pociski.Count < MaxPociskow) pociski.Add(p);
                 s.Blysk = 0;
-                s.Huk.Stream = zKabiny ? strzal : strzalOdl;
-                s.Huk.PitchScale = 0.94f + 0.12f * (float)los.NextDouble();
-                s.Huk.Play();
+                // perspektywa: z kabiny własny km i burtowe (otwarty właz) z bliska, cudza wieżyczka przez kadłub; z zewnątrz z daleka
+                var (zestaw, zapas) = !zKabiny ? (m2Daleko, strzalOdl) : s.Moja || !s.Wieza ? (m2Blisko, strzal) : (m2Kadlub, strzalOdl);
+                var huk = s.Wieza && s.Lufa == 1 ? s.Huk2 : s.Huk;
+                huk.Stream = zestaw.Length > 0 ? zestaw[los.Next(zestaw.Length)] : zapas;
+                huk.Position = wl;
+                huk.PitchScale = 0.96f + 0.08f * (float)los.NextDouble();
+                huk.VolumeDb = s.Wieza && s.Lufa == 1 ? -1.5f : 0;
+                huk.Play();
+                s.Strzelal = true;
                 if (s.Moja) Odrzut?.Invoke();
+            }
+            if (s.Strzelal && !ognia)
+            {   // koniec serii: wybrzmienie (echo, pogłos kadłuba)
+                s.Strzelal = false;
+                var ogony = !zKabiny ? ogonDaleko : s.Moja || !s.Wieza ? ogonBlisko : ogonKadlub;
+                if (ogony.Length > 0) { s.Ogon.Stream = ogony[los.Next(ogony.Length)]; s.Ogon.Position = wylot; s.Ogon.Play(); }
             }
             s.Blysk += dt;
             bool plomien = s.Blysk < 0.035;
