@@ -16,6 +16,8 @@ public partial class Gra : Node3D
     Swiat swiat = null!;
     Okrety okrety = null!;
     Strzelanie strz = null!;   // km strzelców: serie, smugi, łuski (Strzelanie.cs)
+    WrogWizual wrog = null!;   // para myśliwców A6M (WrogWizual.cs, Sim/Mysliwiec.cs)
+    W3 pozKlatki; Kw qKlatki = Kw.I;
     readonly Nawigacja nawig = new();
     MapaNawigatora mapa = null!;
     KartkaDepesz kartka = null!;   // spis depesz na kartce (M przy radiu)
@@ -189,6 +191,17 @@ public partial class Gra : Node3D
         AddChild(strz);
         strz.Zbuduj(wnetrze, geo);
         strz.JestOkret = okrety.Trafiony;
+        wrog = new WrogWizual { Name = "Wrog" };
+        AddChild(wrog);
+        wrog.Wpadl += p => Rozbryzg(p, 1.6f);
+        strz.Trafienie = (a, b, bron) =>
+        {
+            if (bron >= 100)   // ogień myśliwców: iskry na naszym samolocie (szkody liczy host w Systemy)
+                return SystemyTrafiaNas(a, b);
+            if (siec.JestHostem || siec.Gracze.Count <= 1) return sys.NaszPocisk(a, b);
+            foreach (var l in wrog.Lustra) if (l.Przecina(a, b, out _)) return true;
+            return false;
+        };
         strz.Odrzut += () => Drgania.Odrzut += 1;
         siec.OgienOdebrany += (b, spust, stan) =>
         {
@@ -268,6 +281,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--mapa")) { mapaStart = true; if (a == "--mapa=demo") { nawig.Trasa.Add(new Vector2(20000, -30000)); nawig.Trasa.Add(new Vector2(60000, -20000)); nawig.Zliczona = new Vector2(20000, -30000); nawig.DodajNamiar(62, 2, true, 27900); nawig.Zliczona = new Vector2(45000, -25000); nawig.DodajNamiar(28, 2, false, 28260); nawig.Zliczona = Vector2.Zero; nawig.DodajNamiar(245, 0, true, 28300); } }   // zrzuty: arkusz nawigatora otwarty
             else if (a.StartsWith("--czekaj=")) czekaj = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--kamera=zewn") kameraZewn = true;
+            else if (a == "--kamera=wrog") { kameraZewn = true; kameraWrog = true; }   // zrzuty: orbita wokół pierwszego myśliwca
             else if (a == "--kamera=3os") widok3 = true;
             else if (a.StartsWith("--orbita="))
             {
@@ -284,7 +298,9 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--poz=")) { var p = a[6..].Split(','); ja.Poz = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // gracz: x, wysokość stóp, stacja (zrzuty wnętrza)
             else if (a.StartsWith("--wychyl=")) wychylPokaz = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--bez_hud") hudTel = false;
-            else if (a == "--ogien") ogienTest = true;   // zrzuty/próby: strzelec trzyma spust od 2 s
+            else if (a == "--ogien") ogienTest = true;
+            else if (a.StartsWith("--wrog=")) Systemy.WrogWymuszony = double.Parse(a[7..], System.Globalization.CultureInfo.InvariantCulture);   // myśliwce po s sekundach lotu
+            else if (a.StartsWith("--wrog_odl=")) Systemy.WrogOdleglosc = double.Parse(a[11..], System.Globalization.CultureInfo.InvariantCulture);   // zrzuty/próby: strzelec trzyma spust od 2 s
             else if (a == "--czysty") hud.Czysty = true;   // czysty ekran od startu (jak klawisz N)
             else if (a.StartsWith("--kal=")) Kokpit.Kalibracja = float.Parse(a[6..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--bez_wolantu") bezWolantu = true;
@@ -456,8 +472,10 @@ public partial class Gra : Node3D
         return (srodek + Mathf.Atan(th * WlazTanPoz), Mathf.Atan(tv * WlazTanPion));
     }
 
+    bool SystemyTrafiaNas(W3 a, W3 b) => Systemy.TrafiaNas(pozKlatki, qKlatki, sim.SrodekMasyModelu, a, b, out _);
+
     // ---- strzelec lokalny: spust (LPM), R — obsługa km; do innych idzie tylko zmiana spustu i stan skrzynki ----
-    bool spustWyslany, ogienTest; int stanWyslany = -1;
+    bool spustWyslany, ogienTest, kameraWrog; int stanWyslany = -1;
     void StrzelecLokalny()
     {
         string hudKm = "";
@@ -805,13 +823,15 @@ public partial class Gra : Node3D
         for (int k = 0; k < 4; k++) t[Tel.Gasnica0 + k] = (float)y.Gasnice[k];
         var nw = mi.Nadawanie;
         t[Tel.WrogNadT] = (float)nw.NadT; t[Tel.WrogKhz] = (float)nw.Khz; t[Tel.WrogNr] = nw.Nr;
-        var em = y.Wrog;
-        t[Tel.EmEtap] = (int)em.Etap;
-        t[Tel.EmX] = (float)em.P.X; t[Tel.EmY] = (float)em.P.Y; t[Tel.EmZ] = (float)em.P.Z;
-        t[Tel.EmQW] = (float)em.Q.W; t[Tel.EmQX] = (float)em.Q.X; t[Tel.EmQY] = (float)em.Q.Y; t[Tel.EmQZ] = (float)em.Q.Z;
-        t[Tel.EmV] = (float)em.V; t[Tel.EmFlagi] = em.Flagi();
-        for (int i = 0; i < em.Stanowiska.Length; i++) { t[Tel.EmBron0 + 2 * i] = (float)em.Stanowiska[i].Az; t[Tel.EmBron0 + 2 * i + 1] = (float)em.Stanowiska[i].El; }
-        t[Tel.EmTrafien] = em.Trafien; t[Tel.EmTrafienNas] = em.TrafienNas;
+        for (int k = 0; k < Systemy.IleWrogow; k++)
+        {
+            var w = y.Wrogowie[k]; int b = Tel.Wr0 + Tel.WrIle * k;
+            t[b + Tel.WrEtap] = (int)w.Etap;
+            t[b + Tel.WrX] = (float)w.P.X; t[b + Tel.WrY] = (float)w.P.Y; t[b + Tel.WrZ] = (float)w.P.Z;
+            t[b + Tel.WrQW] = (float)w.Q.W; t[b + Tel.WrQX] = (float)w.Q.X; t[b + Tel.WrQY] = (float)w.Q.Y; t[b + Tel.WrQZ] = (float)w.Q.Z;
+            t[b + Tel.WrFlagi] = w.Flagi();
+        }
+        t[Tel.WrTrafienNas] = y.TrafienWNas; t[Tel.WrTrafien] = y.TrafienWroga; t[Tel.WrZestrzelone] = y.Zestrzelone;
         return t;
     }
 
@@ -943,6 +963,7 @@ public partial class Gra : Node3D
                 kom = sw.UrwaneL || sw.UrwaneR ? "Skrzydło urwane!" : sw.PlywakL || sw.PlywakR ? "Pływak oderwany!" : "Przeciążenie! Skrzydło pogięte";
         }
 
+        pozKlatki = poz; qKlatki = q;
         RuchGracza(delta);
         KlawiszeGlowy(delta);
         Polecenia();
@@ -968,10 +989,18 @@ public partial class Gra : Node3D
         else
         {
             var kier = new Vector3(Mathf.Sin(orbitaYaw) * Mathf.Cos(orbitaPitch), -Mathf.Sin(orbitaPitch), Mathf.Cos(orbitaYaw) * Mathf.Cos(orbitaPitch));
-            kamSw = poz + new W3(kier.X, kier.Y, kier.Z) * orbitaOdl;
+            var srodekOrb = poz;
+            if (kameraWrog && tel.Length >= Tel.Ile && tel[Tel.Wr0 + Tel.WrEtap] > 0)
+            {   // orbita w układzie myśliwca (yaw 0 = z przodu)
+                var qw = new Quaternion(tel[Tel.Wr0 + Tel.WrQX], tel[Tel.Wr0 + Tel.WrQY], tel[Tel.Wr0 + Tel.WrQZ], tel[Tel.Wr0 + Tel.WrQW]).Normalized();
+                var kw = qw * new Vector3(-kier.X, kier.Y, -kier.Z);
+                srodekOrb = new W3(tel[Tel.Wr0 + Tel.WrX], tel[Tel.Wr0 + Tel.WrY], tel[Tel.Wr0 + Tel.WrZ]);
+                kier = kw;
+            }
+            kamSw = srodekOrb + new W3(kier.X, kier.Y, kier.Z) * orbitaOdl;
             double eta = Ocean.Wysokosc(kamSw.X, kamSw.Z, czas);
             if (kamSw.Y < eta + 1.0) kamSw.Y = eta + 1.0;
-            var cel = new Vector3((float)(poz.X - kamSw.X), (float)(poz.Y - kamSw.Y), (float)(poz.Z - kamSw.Z));
+            var cel = new Vector3((float)(srodekOrb.X - kamSw.X), (float)(srodekOrb.Y - kamSw.Y), (float)(srodekOrb.Z - kamSw.Z));
             kamBaza = Basis.LookingAt(cel.Normalized(), Vector3.Up);
         }
         var d = kamSw - poczatek;
@@ -1013,6 +1042,7 @@ public partial class Gra : Node3D
 
         {
             var srodekM = sim.SrodekMasyModelu; var pozS = poz; var qS = q;
+            wrog.Aktualizuj(tel, poczatek, delta, strz);
             strz.Krok(delta, v => pozS + qS.Obroc(new W3(v.X, v.Y, v.Z) - srodekM), v => qS.Obroc(new W3(v.X, v.Y, v.Z)),
                       vSam, poczatek, kamSw, czas, !Zewnatrz, siec.JestHostem || siec.Gracze.Count <= 1);
         }
@@ -1649,7 +1679,7 @@ public static class Tel
         RadioOdpId = 139, RadioOdpP0 = 140, /* 140..147 = RadioDepesze.IleParam */
         // od 2026-12-14: okręt nieprzyjaciela nadaje (Sim/NasluchWroga.cs): s od początku depeszy (−1 cisza), kHz, numer tekstu
         WrogNadT = 148, WrogKhz = 149, WrogNr = 150,
-        // od 2026-12-14: japoński patrolowiec H8K2 Emily (Sim/Emily.cs): etap, pozycja, obrót, flagi (dym, ogień, stanowiska), kąty luf
-        EmEtap = 151, EmX = 152, EmY = 153, EmZ = 154, EmQW = 155, EmQX = 156, EmQY = 157, EmQZ = 158, EmV = 159, EmFlagi = 160,
-        EmBron0 = 161, /* 161..174 = 7 stanowisk × (az, el) */ EmTrafien = 175, EmTrafienNas = 176, Ile = 177;
+        // od 2026-12-14: para myśliwców A6M5 (Sim/Mysliwiec.cs): na każdy 9 wartości od Wr0 + 9·k (WrEtap, WrX..WrZ, WrQW..WrQZ, WrFlagi)
+        Wr0 = 151, /* 151..168 */ WrTrafienNas = 169, WrTrafien = 170, WrZestrzelone = 171, Ile = 172;
+    public const int WrEtap = 0, WrX = 1, WrY = 2, WrZ = 3, WrQW = 4, WrQX = 5, WrQY = 6, WrQZ = 7, WrFlagi = 8, WrIle = 9;
 }

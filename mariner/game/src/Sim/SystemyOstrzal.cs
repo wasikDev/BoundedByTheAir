@@ -1,7 +1,7 @@
-// Spotkanie z japońskim patrolowcem H8K2 Emily w czasie patrolu i skutki jego ognia w naszym samolocie (liczy host).
-// Pociski Emily lecą tu, w fizyce (niezależnie od rysowania smug), i trafiają w bryłę PBM-3D z grubsza wg modelu:
+// Spotkanie z parą japońskich myśliwców A6M5 „Zero” w czasie patrolu i skutki ich ognia w naszym samolocie (liczy host).
+// Pociski wroga lecą tu, w fizyce (niezależnie od rysowania smug), i trafiają w bryłę PBM-3D z grubsza wg modelu:
 // kadłub (przedziały wodoszczelne), skrzydło, gondole silników, usterzenie. Skutki przez istniejące awarie z katalogu:
-// pożar silnika, wyciek oleju, iskrownik, pożar w kadłubie, radio/radar, szyba, dziury w dnie (woda po wodowaniu — F8 katalogu).
+// pożar silnika, wyciek oleju, iskrownik, pożar w kadłubie, radio/radar, szyba, klapy, dziury w dnie (woda po wodowaniu — F8 katalogu).
 using System;
 using System.Collections.Generic;
 
@@ -9,18 +9,20 @@ namespace Mariner.Sim;
 
 public partial class Systemy
 {
-    public readonly Emily Wrog = new(Environment.TickCount ^ 0x5A17);
-    /// <summary>Kiedy (s od startu misji, w patrolu) pojawi się Emily; −1 = w tej misji już była albo nie będzie. Flaga --emily=s ustawia na sztywno.</summary>
+    public const int IleWrogow = 2;             // para (shōtai bywał 3-samolotowy; para wystarcza na 2 strzelców burtowych + wieżyczki)
+    public readonly Mysliwiec[] Wrogowie = { new(Environment.TickCount ^ 0x5A17, 0), new(Environment.TickCount ^ 0x2B33, 1) };
+    /// <summary>Kiedy (s od startu misji, w patrolu) pojawią się myśliwce; −1 = w tej misji już były. Flaga --wrog=s ustawia na sztywno.</summary>
     public double WrogCzas = -2;
-    public static double? WrogWymuszony;      // --emily=s: po s sekundach lotu niezależnie od etapu (próby, zrzuty)
-    public static double WrogOdleglosc = 9000;
+    public static double? WrogWymuszony;      // --wrog=s: po s sekundach lotu niezależnie od etapu (próby, zrzuty)
+    public static double WrogOdleglosc = 8000;
+    public bool WrogJest { get { foreach (var w in Wrogowie) if (w.Jest) return true; return false; } }
+    public int TrafienWNas, TrafienWroga, Zestrzelone;
     Misja? misjaWroga;
     readonly List<Pocisk> pociskiWroga = new();
-    readonly List<(int St, W3 Wylot, W3 Vpocisku, bool Smuga)> strzalyWroga = new();
+    readonly List<(int Lufa, W3 Wylot, W3 Vpocisku, bool Smuga)> strzalyWroga = new();
     double meldunekTrafienCzas, czasLotu;
     bool wrogZauwazony;
     int trafienOdMeldunku; string miejsceTrafien = "";
-    public int TrafienWNas => Wrog.TrafienNas;
 
     void KrokWroga(double dt, Samolot s)
     {
@@ -29,36 +31,45 @@ public partial class Systemy
         {   // nowa misja: nowy termin spotkania (8–18 min od startu, tylko w czasie patrolu)
             misjaWroga = Misja;
             WrogCzas = 480 + new Random(Misja.Ziarno ^ 77).NextDouble() * 600;
-            Wrog.Etap = EtapEmily.Brak; pociskiWroga.Clear();
+            foreach (var w in Wrogowie) w.Etap = EtapWroga.Brak;
+            pociskiWroga.Clear(); TrafienWNas = TrafienWroga = Zestrzelone = 0;
             czasLotu = 0;
         }
-        bool pora = WrogWymuszony is double w ? czasLotu >= w && WrogCzas >= 0
+        bool pora = WrogWymuszony is double wym ? czasLotu >= wym && WrogCzas >= 0
                   : WrogCzas >= 0 && Misja.Czas >= WrogCzas && Misja.Etap is EtapMisji.Patrol or EtapMisji.Kontakt or EtapMisji.Zameldowano;
-        if (pora && !Wrog.Jest && !s.NaWodzie)
-        {
+        if (pora && !WrogJest && !s.NaWodzie)
+        {   // para nadlatuje z jednego kierunku, ~600 m wyżej, skrzydłowy 300 m z boku
             WrogCzas = -1;
             var los = new Random(Misja.Ziarno ^ 1234);
             double nam = los.NextDouble() * 2 * Math.PI;
-            Wrog.Pojaw(s.Poz, nam, WrogOdleglosc);
+            Wrogowie[0].Pojaw(s.Poz, nam, WrogOdleglosc, 600);
+            Wrogowie[1].Pojaw(s.Poz, nam + 0.04, WrogOdleglosc + 200, 650);
             wrogZauwazony = false;
         }
-        if (!Wrog.Jest && pociskiWroga.Count == 0) return;
+        if (!WrogJest && pociskiWroga.Count == 0) return;
 
-        strzalyWroga.Clear();
-        Wrog.Krok(dt, s.Poz, s.V, strzalyWroga);
-        if (Wrog.Jest && !wrogZauwazony && (Wrog.P - s.Poz).Dl < 6500)
+        for (int k = 0; k < Wrogowie.Length; k++)
+        {
+            var w = Wrogowie[k];
+            if (!w.Jest) continue;
+            var etap0 = w.Etap;
+            strzalyWroga.Clear();
+            w.Krok(dt, s.Poz, s.V, strzalyWroga);
+            if (etap0 != EtapWroga.Zniszczony && w.Etap == EtapWroga.Zniszczony) Meldunki.Add($"{(k == 0 ? "Zero" : "Drugie Zero")} wpadło do wody!");
+            if (etap0 == EtapWroga.Ucieczka && w.Etap == EtapWroga.Brak) Meldunki.Add($"{(k == 0 ? "Zero" : "Drugie Zero")} odleciało.");
+            foreach (var (lufa, wylot, v, smuga) in strzalyWroga)
+                pociskiWroga.Add(new Pocisk { P = wylot, V = v, Smuga = smuga, Bron = 100 + 10 * k + lufa, Rodzaj = (byte)Mysliwiec.Lufy[lufa].Bron });
+        }
+        if (WrogJest && !wrogZauwazony && (Wrogowie[0].P - s.Poz).Dl < 6000)
         {   // obserwator (ktokolwiek z załogi) melduje kierunek „na zegarze” względem dziobu
             wrogZauwazony = true;
             s.Q.Katy(out double kurs, out _, out _);
-            var d = Wrog.P - s.Poz;
+            var d = Wrogowie[0].P - s.Poz;
             double wzg = Math.Atan2(d.X, -d.Z) - kurs;
             int godz = ((int)Math.Round(wzg / (Math.PI / 6)) % 12 + 12) % 12;
             string wys = d.Y > 150 ? "wyżej" : d.Y < -150 ? "niżej" : "na naszej wysokości";
-            Meldunki.Add($"Samolot na godzinie {(godz == 0 ? 12 : godz)}, {d.Dl / 1000:F0} km, {wys} — czterosilnikowa łódź, Emily! Strzelcy na stanowiska!");
+            Meldunki.Add($"Dwa myśliwce na godzinie {(godz == 0 ? 12 : godz)}, {d.Dl / 1000:F0} km, {wys} — Zero! Strzelcy na stanowiska!");
         }
-        if (Wrog.Pozary(dt) is string m) Meldunki.Add(m);
-        foreach (var (st, wylot, v, smuga) in strzalyWroga)
-            pociskiWroga.Add(new Pocisk { P = wylot, V = v, Smuga = smuga, Bron = 100 + st, Rodzaj = (byte)Wrog.Stanowiska[st].Bron });
 
         for (int i = pociskiWroga.Count - 1; i >= 0; i--)
         {
@@ -68,7 +79,7 @@ public partial class Systemy
             bool koniec = p.T > Pocisk.CzasZycia || p.P.Y < 0;
             if (!koniec && (p.P - s.Poz).Dl2 < 40 * 40 + p.V.Dl2 * dt * dt * 4 && TrafiaNas(s, a, p.P, out var gdzie))
             {
-                Postrzal(s, gdzie, (Emily.Rodzaj)p.Rodzaj);
+                Postrzal(s, gdzie, (RodzajBroni)p.Rodzaj);
                 koniec = true;
             }
             if (koniec) pociskiWroga.RemoveAt(i); else pociskiWroga[i] = p;
@@ -133,11 +144,11 @@ public partial class Systemy
     }
 
     /// <summary>Skutek trafienia w naszym samolocie (host).</summary>
-    public void Postrzal(Samolot s, W3 g, Emily.Rodzaj r)
+    public void Postrzal(Samolot s, W3 g, RodzajBroni r)
     {
-        Wrog.TrafienNas++;
+        TrafienWNas++;
         trafienOdMeldunku++;
-        double sila = r == Emily.Rodzaj.Dzialko20 ? 1 : 0.25;   // 20 mm z zapalnikiem i odłamkami vs 7,7 mm
+        double sila = r == RodzajBroni.Dzialko20 ? 1 : 0.25;   // 20 mm z zapalnikiem i odłamkami vs 7,7 mm
         string gdzie;
         int sil = GondolaSilnika(g);
         if (sil >= 0)
@@ -164,7 +175,7 @@ public partial class Systemy
             // dziura poniżej linii wodnej (h < 1,3 m): po wodowaniu leci woda (uszczelnianie jak przy przecieku)
             if (g.Y < 1.3)
             {
-                double lps = r == Emily.Rodzaj.Dzialko20 ? 2.5 : 0.6;
+                double lps = r == RodzajBroni.Dzialko20 ? 2.5 : 0.6;
                 Przeciek[k] += lps;
                 if (PrzeciekMiejsce < 0) { PrzeciekMiejsce = k; uszczelnianie = 0; }
                 Awarie.Add(Awaria.PrzeciekKadluba);
@@ -180,11 +191,18 @@ public partial class Systemy
         if (!miejsceTrafien.Contains(gdzie)) miejsceTrafien = miejsceTrafien == "" ? gdzie : miejsceTrafien + ", " + gdzie;
     }
 
-    /// <summary>Nasze pociski (host, Strzelanie) w Emily: zwraca true, gdy trafiły (pocisk znika).</summary>
+    /// <summary>Nasze pociski (host, Strzelanie) we wroga: zwraca true, gdy trafiły (pocisk znika).</summary>
     public bool NaszPocisk(W3 a, W3 b)
     {
-        if (!Wrog.Jest || !Wrog.Przecina(a, b, out var gdzie)) return false;
-        if (Wrog.Trafiona(gdzie, Emily.Rodzaj.Km50) is string m) Meldunki.Add(m);
-        return true;
+        foreach (var w in Wrogowie)
+        {
+            if (!w.Jest || !w.Przecina(a, b, out var gdzie)) continue;
+            TrafienWroga++;
+            bool spadal = w.Etap == EtapWroga.Spada;
+            if (w.Trafiony(gdzie) is string m) Meldunki.Add(m);
+            if (!spadal && w.Etap == EtapWroga.Spada) Zestrzelone++;
+            return true;
+        }
+        return false;
     }
 }

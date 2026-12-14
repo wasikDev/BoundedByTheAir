@@ -17,7 +17,7 @@ public partial class Kokpit
         "res://assets/stanowiska/STATION_FE.glb", "res://assets/stanowiska/KONSTRUKCJA_MECHANIK.glb", "res://assets/stanowiska/STATION_APU.glb",
         "res://assets/stanowiska/STATION_RADIO.glb", "res://assets/stanowiska/KONSTRUKCJA_PRZEDZIAL.glb",
         "res://assets/stanowiska/STATION_NAV.glb", "res://assets/stanowiska/STATION_RADAR.glb", "res://assets/stanowiska/NADRUKI_STANOWISK.glb",
-        "res://assets/stanowiska/NAPED_RAMY_DZ.glb",
+        "res://assets/stanowiska/NAPED_RAMY_DZ.glb", "res://assets/stanowiska/SRODEK_TYL_WYPOSAZENIE.glb",
     };
 
     List<Node3D> WczytajStanowiska()

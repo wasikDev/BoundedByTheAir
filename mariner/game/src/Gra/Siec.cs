@@ -414,7 +414,7 @@ public partial class Siec : Node
         for (int i = 0; i < n; i++) { if ((maska[i / 8] & (1 << (i % 8))) != 0) w.Write(tel[i]); else w.Write((Half)tel[i]); }
     }
 
-    static bool PotrzebaFloat(int i, float v) => i == Tel.Wys || i == Tel.Zegar || i == Tel.WrogNadT || i is >= Tel.EmX and <= Tel.EmZ || !(Math.Abs(v) < 1000);   // + czas depeszy okrętu (kluczowanie 60 ms); NaN/∞ też jako float
+    static bool PotrzebaFloat(int i, float v) => i == Tel.Wys || i == Tel.Zegar || i == Tel.WrogNadT || i >= Tel.Wr0 && i < Tel.Wr0 + Tel.WrIle * Systemy.IleWrogow && (i - Tel.Wr0) % Tel.WrIle is >= Tel.WrX and <= Tel.WrZ || !(Math.Abs(v) < 1000);   // + czas depeszy okrętu (kluczowanie 60 ms); NaN/∞ też jako float
 
     static float[] CzytajTelemetrie(BinaryReader r)
     {
@@ -508,15 +508,20 @@ public partial class Siec : Node
                 var qa = SamolotWizual.Kwat(a.Q); var qb = SamolotWizual.Kwat(b.Q);
                 var q = qa.Slerp(qb, (float)u);
                 wynik.Q = new Kw(q.W, q.X, q.Y, q.Z);
-                // Emily: pozycja i obrót też płynnie między migawkami (90 m/s = 3 m skoku co migawkę)
-                if (a.Tel != null && b.Tel != null && a.Tel.Length >= Tel.Ile && b.Tel.Length >= Tel.Ile && a.Tel[Tel.EmEtap] == b.Tel[Tel.EmEtap])
+                // myśliwce: pozycja i obrót też płynnie między migawkami (150 m/s = 5 m skoku co migawkę)
+                if (a.Tel != null && b.Tel != null && a.Tel.Length >= Tel.Ile && b.Tel.Length >= Tel.Ile)
                 {
                     var t2 = (float[])b.Tel.Clone();
-                    for (int k = Tel.EmX; k <= Tel.EmZ; k++) t2[k] = (float)(a.Tel[k] + (b.Tel[k] - a.Tel[k]) * u);
-                    var ea = new Quaternion(a.Tel[Tel.EmQX], a.Tel[Tel.EmQY], a.Tel[Tel.EmQZ], a.Tel[Tel.EmQW]).Normalized();
-                    var eb = new Quaternion(b.Tel[Tel.EmQX], b.Tel[Tel.EmQY], b.Tel[Tel.EmQZ], b.Tel[Tel.EmQW]).Normalized();
-                    var e = ea.Slerp(eb, (float)u);
-                    t2[Tel.EmQW] = e.W; t2[Tel.EmQX] = e.X; t2[Tel.EmQY] = e.Y; t2[Tel.EmQZ] = e.Z;
+                    for (int w = 0; w < Systemy.IleWrogow; w++)
+                    {
+                        int o = Tel.Wr0 + Tel.WrIle * w;
+                        if (a.Tel[o + Tel.WrEtap] != b.Tel[o + Tel.WrEtap]) continue;
+                        for (int k = Tel.WrX; k <= Tel.WrZ; k++) t2[o + k] = (float)(a.Tel[o + k] + (b.Tel[o + k] - a.Tel[o + k]) * u);
+                        var ea = new Quaternion(a.Tel[o + Tel.WrQX], a.Tel[o + Tel.WrQY], a.Tel[o + Tel.WrQZ], a.Tel[o + Tel.WrQW]).Normalized();
+                        var eb = new Quaternion(b.Tel[o + Tel.WrQX], b.Tel[o + Tel.WrQY], b.Tel[o + Tel.WrQZ], b.Tel[o + Tel.WrQW]).Normalized();
+                        var e = ea.Slerp(eb, (float)u);
+                        t2[o + Tel.WrQW] = e.W; t2[o + Tel.WrQX] = e.X; t2[o + Tel.WrQY] = e.Y; t2[o + Tel.WrQZ] = e.Z;
+                    }
                     wynik.Tel = t2;
                 }
                 return true;

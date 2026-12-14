@@ -154,12 +154,21 @@ public partial class SamolotWizual : Node3D
         foreach (var c in n.GetChildren()) foreach (var x in Siatki(c)) yield return x;
     }
 
+    static ShaderMaterial? ukryty;
+
     void ZamienMaterialy(MeshInstance3D mi)
     {
         for (int s = 0; s < mi.Mesh.GetSurfaceCount(); s++)
         {
             var mat = mi.GetActiveMaterial(s);
             if (mat == null) continue;
+            // stare zastępcze skrzynki amunicji przy km burtowych (WNETRZE) — zastąpione wyposażeniem środka od GPT
+            if (mat.ResourceName == "MAT_INT_Amunicja")
+            {
+                ukryty ??= new ShaderMaterial { Shader = new Shader { Code = "shader_type spatial; render_mode unshaded; void fragment() { discard; }" } };
+                mi.SetSurfaceOverrideMaterial(s, ukryty);
+                continue;
+            }
             if (!materialy.TryGetValue(mat, out var sm))
             {
                 sm = new ShaderMaterial { Shader = shader };
