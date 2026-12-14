@@ -103,6 +103,28 @@ public class Wnetrze
         return Math.Clamp(lim, OczyMin, oczy);
     }
 
+    /// <summary>Jaką część przesunięcia głowy (dx, dy, dz) od oczu (x, h, s) da się wykonać, 0…1: głowa nie wchodzi
+    /// w poszycie (burty, dach, oszklenie), a stojącemu (stopy = wysokość stóp) nie w strop. Gdy oczy już są przy samym
+    /// oszkleniu (fotel pilota), pilnuje tylko samych oczu, żeby dało się ruszyć głową w bok i w dół.</summary>
+    public double PrzesunGlowe(double x, double h, double s, double dx, double dy, double dz, double? stopy)
+    {
+        double g = Miesci(x, h, s, h, stopy, Glowa) ? Glowa : 0.02;
+        const int N = 12;
+        for (int i = N; i > 0; i--)
+        {
+            double t = (double)i / N;
+            if (Miesci(x + dx * t, h + dy * t, s + dz * t, h, stopy, g)) return t;
+        }
+        return 0;
+    }
+
+    bool Miesci(double x, double h, double s, double h0, double? stopy, double g)
+    {
+        if (PolSzer(s, h + g) < Math.Abs(x) + g || PolSzer(s, h) < Math.Abs(x) + g) return false;
+        if (stopy is double st && h > h0 && Strop(x, s, st) is double sp && h + g > sp) return false;
+        return true;
+    }
+
     /// <summary>Najwyższa wysokość nad punktem (x, s), na której głowa (oczy ± Glowa) mieści się jeszcze w poszyciu,
     /// szukana od wysokości 'od' w górę. Bez tego stojący na podeście pilotów miał oczy nad dachem kabiny.</summary>
     public double Dach(double x, double s, double od)

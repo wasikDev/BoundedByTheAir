@@ -55,6 +55,11 @@ public static class Wejscie
         ("depesza_poprz", new[] { Key.Pageup }),         // lista depesz radia
         ("depesza_nast", new[] { Key.Pagedown }),
         ("depesza_nadaj", new[] { Key.Enter, Key.KpEnter }),   // nadaj wybraną kluczem automatycznym
+        ("glowa_gora", new[] { Key.Kp8 }),                // przesuwanie głowy (jak OpenTrack/TrackIR): numeryczna 8/2/4/6
+        ("glowa_dol", new[] { Key.Kp2 }),
+        ("glowa_lewo", new[] { Key.Kp4 }),
+        ("glowa_prawo", new[] { Key.Kp6 }),
+        ("glowa_srodek", new[] { Key.Kp5 }),             // głowa z powrotem na miejsce
         ("zgloszenie", new[] { Key.F12 }),               // notatka testera / zgłoszenie błędu                       // arkusz nawigatora (przy stole nawigatora)
     };
 
