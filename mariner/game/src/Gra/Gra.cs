@@ -245,7 +245,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--zgloszenie=")) zglTest = a[13..];   // próba zapisu zgłoszenia (F12) bez klawiatury
             else if (a.StartsWith("--koniec_misji")) koniecMisjiTest = a.Length > 15 ? double.Parse(a[15..], System.Globalization.CultureInfo.InvariantCulture) : 4;   // próby sieci: host kończy misję po N s (raport końcowy)
             else if (a.StartsWith("--omowienie")) omowStart = a == "--omowienie=demo" ? "demo" : "teraz";   // zrzuty: ekran omówienia
-            else if (a.StartsWith("--mapa")) { mapaStart = true; if (a == "--mapa=demo") { nawig.Trasa.Add(new Vector2(20000, -30000)); nawig.Trasa.Add(new Vector2(60000, -20000)); } }   // zrzuty: arkusz nawigatora otwarty
+            else if (a.StartsWith("--mapa")) { mapaStart = true; if (a == "--mapa=demo") { nawig.Trasa.Add(new Vector2(20000, -30000)); nawig.Trasa.Add(new Vector2(60000, -20000)); nawig.Zliczona = new Vector2(20000, -30000); nawig.DodajNamiar(62, 2, true, 27900); nawig.Zliczona = new Vector2(45000, -25000); nawig.DodajNamiar(28, 2, false, 28260); nawig.Zliczona = Vector2.Zero; nawig.DodajNamiar(245, 0, true, 28300); } }   // zrzuty: arkusz nawigatora otwarty
             else if (a.StartsWith("--czekaj=")) czekaj = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--kamera=zewn") kameraZewn = true;
             else if (a == "--kamera=3os") widok3 = true;
@@ -424,6 +424,7 @@ public partial class Gra : Node3D
 
     // ---- Morse przy stanowisku radia: klucz Spacją, lista depesz, podgląd nadawanego i odbieranego tekstu ----
     readonly MorseDekoder dekoderLokalny = new();
+    int wrogNr = -1; string wrogTekst = "";
     int wybranaDepesza; double ciszaKlucza = 99, odbiorCzas = -1; bool kluczSpacja; string odbior = "";
 
     static float[] ParamOdp(float[] t) => t[Tel.RadioOdpP0..(Tel.RadioOdpP0 + RadioDepesze.IleParam)];
@@ -440,6 +441,7 @@ public partial class Gra : Node3D
             if (Input.IsActionJustPressed("depesza_nast")) wybranaDepesza = (wybranaDepesza + 1) % n;
             if (Input.IsActionJustPressed("depesza_poprz")) wybranaDepesza = (wybranaDepesza + n - 1) % n;
             if (Input.IsActionJustPressed("depesza_nadaj")) siec.WyslijPolecenie(Siec.PolDepesza, wybranaDepesza);
+            if (Input.IsActionJustPressed("namiar_dz")) siec.WyslijPolecenie(Siec.PolNamiar, 0);
         }
         else if (kluczSpacja) { kluczSpacja = false; UstawElement(ik, 0); }
         // co nadaję (lokalnie, z klucza w kabinie — też klucz automatyczny i klucz innego gracza)
@@ -450,6 +452,11 @@ public partial class Gra : Node3D
         // co odbieram od bazy: litery pojawiają się, gdy skończy się znak, tylko gdy stację słychać w słuchawkach
         if (t.Length >= Tel.Ile && t[Tel.RadioOdpT] >= 0 && (int)t[Tel.RadioStacja] == 1 && t[Tel.RadioSygnal] > 0.05f)
         { odbior = Morse.Nadane(RadioDepesze.TekstOdpowiedzi((int)t[Tel.RadioOdpId], ParamOdp(t)), t[Tel.RadioOdpT]); odbiorCzas = 0; }
+        else if (t.Length >= Tel.Ile && t[Tel.WrogNadT] >= 0 && (int)t[Tel.RadioStacja] == Systemy.StacjaOkret && t[Tel.RadioSygnal] > 0.05f)
+        {   // obca telegrafia: radiooperator zapisuje litery o tych samych kropkach i kreskach, reszta to „#” (kana)
+            if ((int)t[Tel.WrogNr] != wrogNr) { wrogNr = (int)t[Tel.WrogNr]; wrogTekst = Wabun.Depesza(wrogNr); }
+            odbior = "obca telegrafia (kana?): " + Wabun.Odebrane(wrogTekst, t[Tel.WrogNadT], NadawanieOkretu.Kropka); odbiorCzas = 0;
+        }
         else if (odbiorCzas >= 0) { odbiorCzas += dt; if (odbiorCzas > 25) { odbior = ""; odbiorCzas = -1; } }
         if (!przyRadiu) { hud.PokazRadio(""); return; }
         static string Ogon(string s, int n) => s.Length <= n ? s : "…" + s[^n..];
@@ -457,6 +464,7 @@ public partial class Gra : Node3D
         string tx = Ogon(dekoderLokalny.Tekst.TrimEnd() + (dekoderLokalny.Biezacy != "" ? " " + dekoderLokalny.Biezacy : ""), 56);
         hud.PokazRadio($"NADAJĘ (Spacja = klucz): {(tx == "" ? "—" : tx)}\n"
                      + $"ODBIÓR: {(odbior == "" ? "—" : Ogon(odbior, 64))}\n"
+                     + "B = namiar z ramy DZ dla nawigatora (DZ na LOOP, rama w minimum)\n"
                      + $"DEPESZA {wybranaDepesza + 1}/{RadioDepesze.Lista.Count} (PgUp/PgDn, Enter = klucz automatyczny):\n{d.Pelna}\n= {d.Opis}");
     }
 
@@ -651,6 +659,8 @@ public partial class Gra : Node3D
         t[Tel.PrzeciekMiejsce] = y.PrzeciekMiejsce; t[Tel.RadarJakosc] = (float)y.RadarJakosc;
         t[Tel.Lod] = (float)y.LodPlatowca; t[Tel.LodSmig] = (float)y.LodSmigiel; t[Tel.Szyba] = y.Awarie.Contains(Awaria.SzybaPeknieta) ? 1 : 0;
         for (int k = 0; k < 4; k++) t[Tel.Gasnica0 + k] = (float)y.Gasnice[k];
+        var nw = mi.Nadawanie;
+        t[Tel.WrogNadT] = (float)nw.NadT; t[Tel.WrogKhz] = (float)nw.Khz; t[Tel.WrogNr] = nw.Nr;
         return t;
     }
 
@@ -1100,7 +1110,7 @@ public partial class Gra : Node3D
     void NaPolecenie(int rodzaj, int arg, long kto)
     {
         // polecenia testowe (F2–F9, P) tylko z foteli pilotów: przy 5 graczach ktoś przy radiu mógłby przypadkiem zresetować lot
-        if (rodzaj is not (Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza) && siec.Gracze.Count > 1
+        if (rodzaj is not (Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar) && siec.Gracze.Count > 1
             && !(siec.Gracze.TryGetValue(kto, out var gk) && gk.Fotel is 0 or 1)) return;
         switch (rodzaj)
         {
@@ -1137,6 +1147,11 @@ public partial class Gra : Node3D
                 break;
             case Siec.PolDepesza:
                 sys.NadajDepesze(arg); break;
+            case Siec.PolNamiar:
+                var nr = sys.ZdejmijNamiar(sim);
+                siec.WyslijMeldunek(nr.Meldunek);
+                if (nr.Ok) siec.WyslijZdarzenie(Siec.ZdNamiar, (int)Math.Round(nr.Rzecz * 10) % 3600 + 10000 * nr.Stacja + (nr.Pewny ? 100000 : 0));
+                break;
             case Siec.PolPokazAwarie:
                 siec.WyslijMeldunek(sys.Awarie.Count == 0 ? "Aktywne awarie: brak." : "Aktywne awarie: " + string.Join(", ", sys.Awarie)); break;
             case Siec.PolMasa:
@@ -1164,6 +1179,8 @@ public partial class Gra : Node3D
         }
         if (rodzaj == Siec.ZdUrwanie) { DodajKawalek(arg, 0); dzwiek.Trzask(1.0f); }
         if (rodzaj == Siec.ZdPlywak) { DodajKawalek(arg, 1); dzwiek.Trzask(0.6f); }
+        if (rodzaj == Siec.ZdNamiar)   // linia namiaru od pozycji zliczonej w chwili meldunku (każdy gracz u siebie)
+            nawig.DodajNamiar(arg % 10000 / 10f, arg / 10000 % 10, arg >= 100000, ostatniaTel is { Length: > Tel.Zegar } ? ostatniaTel[Tel.Zegar] : 0);
     }
 
     bool Zewnatrz => kameraZewn || widok3;
@@ -1414,5 +1431,7 @@ public static class Tel
         PozarL = 121, PozarP = 122, PozarKad = 123, PozarMiejsce = 124, Woda0 = 125, /* 125..129 */ PrzeciekMiejsce = 130, RadarJakosc = 131,
         Lod = 132, LodSmig = 133, Szyba = 134, Gasnica0 = 135, /* 135..138 */
         // od 2026-12-13: Morse (Sim/Morse.cs, Sim/RadioDepesze.cs)
-        RadioOdpId = 139, RadioOdpP0 = 140, /* 140..147 = RadioDepesze.IleParam */ Ile = 148;
+        RadioOdpId = 139, RadioOdpP0 = 140, /* 140..147 = RadioDepesze.IleParam */
+        // od 2026-12-14: okręt nieprzyjaciela nadaje (Sim/NasluchWroga.cs): s od początku depeszy (−1 cisza), kHz, numer tekstu
+        WrogNadT = 148, WrogKhz = 149, WrogNr = 150, Ile = 151;
 }

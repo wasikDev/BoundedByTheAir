@@ -237,7 +237,7 @@ public partial class Hud : CanvasLayer
                 : kontakt ? "trzymaj kurs i wysokość, czekaj na meldunek radia"
                 : powrot ? "kurs na bazę od nawigatora, wodowanie pod wiatr, klapy ≤ 108 kt"
                 : "F2 — nowy lot od bazy",
-            "navigator" => szukanie ? "M: wykreśl trasę do sektora, podaj kurs pilotom, sprawdzaj znos (dryfometr)"
+            "navigator" => szukanie ? (etap == Mariner.Sim.EtapMisji.Patrol ? "M: trasa do sektora, znos z dryfometru; czerwone linie od radia = namiar okrętu — dwie się przetną, tam kurs" : "M: wykreśl trasę do sektora, podaj kurs pilotom, sprawdzaj znos (dryfometr)")
                 : kontakt ? "M: zaznacz pozycję okrętu z namiaru i odległości radaru"
                 : powrot ? "M: kurs do bazy; fix z radaru (BEACON) albo radia (namiar BZ)"
                 : "M: omówienie — zielony = prawdziwy ślad",
@@ -245,7 +245,8 @@ public partial class Hud : CanvasLayer
                 : kontakt ? "podaj namiar od dziobu i odległość echa nawigatorowi i radiu"
                 : powrot ? "BEACON, strojenie ok. 62 % — odległość i namiar bazy dla nawigatora"
                 : "radar STANDBY",
-            "radio" => szukanie ? "nasłuch bazy 4235 kHz: RAX MEDIUM na CW, zakres 3, strojenie ok. 20 %, TEL B (lampy grzeją się ok. 15 s); GO-9 zasilanie (rozgrzanie 30 s), kanał 2"
+            "radio" => etap == Mariner.Sim.EtapMisji.Patrol ? "NASŁUCH WROGA: RAX LOW na CW, szukaj obcej telegrafii 380–520 kHz (okręt nadaje co kilka min); potem DZ ta sama częst., CW, LOOP, rama na minimum, B = namiar dla nawigatora"
+                : szukanie ? "nasłuch bazy 4235 kHz: RAX MEDIUM na CW, zakres 3, strojenie ok. 20 %, TEL B (lampy grzeją się ok. 15 s); GO-9 zasilanie (rozgrzanie 30 s), kanał 2"
                 : kontakt ? "depesza CONTACT do bazy: GO-9 rozgrzany, wysokie napięcie ON, kanał 2; Morse Spacją albo z listy (PgUp/PgDn, Enter); odpowiedź na RAX"
                 : powrot ? "radiolatarnia BZ 355 kHz — namiar ramą DZ (LOOP, minimum); zwiń antenę wleczoną przed wodowaniem"
                 : "radio OFF",

@@ -104,6 +104,13 @@ public partial class Systemy
     int odpCzeka = -1, odpRodzaj = -1;
     readonly Random losRadia = new(17);
     double kluczCzas, kluczOkno;
+    // stacje świata radiowego: stałe (Radio.Stacje) + okręt nieprzyjaciela z misji (pozycja i częstotliwość co krok)
+    public const int StacjaOkret = 2;
+    readonly Radio.Stacja okret = new() { Nazwa = "Okręt nieprzyjaciela", Znak = "", ZasiegKm = NadawanieOkretu.ZasiegKm, Ton = false };
+    Radio.Stacja[]? swiat;
+    Radio.Stacja[] Swiat => swiat ??= new[] { Radio.Stacje[0], Radio.Stacje[1], okret };
+    readonly double[] dzSlyszalnoT = { -999, -999, -999 }, dzSila = new double[3];   // DZ: kiedy stację było słychać (zegar) i jak mocno (bez ramy)
+    bool OkretNadaje => Misja.Nadawanie.NadT >= 0;
     public int RadioKomunikat = -1, RadioKomunikatNr;   // indeks w Radio.Komunikaty, licznik (nowy = zmiana licznika)
 
     static double Ant(int kanal, bool wleczona, double dlugosc)
@@ -133,6 +140,7 @@ public partial class Systemy
     void RadioKrok(double dt, Samolot s, bool prad)
     {
         bool zas = prad && K.Wl(i_("FE_RADIO"));
+        okret.X = Misja.CelX; okret.Z = Misja.CelZ; okret.Khz = Misja.Nadawanie.Khz;
 
         // ---- antena wleczona: bęben pod sufitem, linka z ciężarkiem przez rurę w dnie ----
         double cel = AntenaUrwana ? 0 : K.Wart(i_("RADIO_ANTENA_WL"));
@@ -169,11 +177,14 @@ public partial class Systemy
                 double f = Radio.CzestDz(K.Poz(i_("DZ_ZAKRES")), K.Wart(i_("DZ_STROJ")));
                 double g = K.Wart(i_("DZ_GLOS"));
                 RadioSzum = Math.Max(RadioSzum, 0.2 * g);
-                for (int i = 0; i < Radio.Stacje.Length; i++)
+                for (int i = 0; i < Swiat.Length; i++)
                 {
-                    var st = Radio.Stacje[i];
+                    var st = Swiat[i];
                     double kier = tryb == 2 ? WspolczynnikRamy(s, st) : 1;
                     Odbierz(s, f, g, 1.2, kier, K.Wl(i_("DZ_BFO")), i);
+                    // do namiaru: siła stacji na DZ bez ramy (czy w ogóle jest co namierzać)
+                    dzSila[i] = (i != StacjaOkret || OkretNadaje) ? Sila(s, st, f, 1.2) : 0;
+                    if (dzSila[i] > 0.05) dzSlyszalnoT[i] = Zegar;
                 }
             }
         }
@@ -300,16 +311,67 @@ public partial class Systemy
         return Math.Max(osemka, 0.02);
     }
 
+    /// <summary>Siła stacji w odbiorniku (0..1): odległość względem zasięgu i odstrojenie.</summary>
+    static double Sila(Samolot s, Radio.Stacja st, double fKhz, double pasmo)
+    {
+        double odl = Math.Sqrt((s.Poz.X - st.X) * (s.Poz.X - st.X) + (s.Poz.Z - st.Z) * (s.Poz.Z - st.Z)) / 1000;
+        return Math.Clamp(1.2 - odl / st.ZasiegKm, 0, 1) * Radio.Selekt(fKhz - st.Khz, pasmo);
+    }
+
+    /// <summary>Wynik zdjęcia namiaru (klawisz B przy radiu): stacja, namiar od dziobu i rzeczywisty, meldunek dla załogi.</summary>
+    public readonly record struct WynikNamiaru(bool Ok, int Stacja, double Wzgl, double Rzecz, double Blad, bool Pewny, string Meldunek);
+
+    readonly Random losNamiaru = new(29);
+
+    /// <summary>
+    /// Radiooperator odczytuje tarczę ramy DZ (minimum sygnału) i z kursem z kompasu podaje namiar nawigatorowi.
+    /// Rama ma dwa minima (180° od siebie), więc linia namiaru idzie w obie strony — rozstrzyga drugi namiar albo radar.
+    /// Namierzyć można stację słyszaną na DZ w ostatnich 30 s (okręt między depeszami milczy).
+    /// </summary>
+    public WynikNamiaru ZdejmijNamiar(Samolot s)
+    {
+        string godz = $"{(int)(Zegar / 3600) % 24:00}{(int)(Zegar / 60) % 60:00}";
+        if (!(Napiecie > 18 && K.Wl(i_("FE_RADIO")) && K.Wl(i_("DZ_ZAS"))))
+            return new(false, -1, 0, 0, 0, false, "Radio: radionamiernik DZ wyłączony — namiaru nie ma.");
+        if (K.Poz(i_("DZ_TRYB")) != 1)
+            return new(false, -1, 0, 0, 0, false, "Radio: DZ na ANT — do namiaru przełącz SELECTOR na LOOP i szukaj minimum ramą.");
+        int st = -1; double best = 0;
+        for (int i = 0; i < Swiat.Length; i++)
+        {
+            double sila = Zegar - dzSlyszalnoT[i] < 30 ? Math.Max(dzSila[i], 0.06) : 0;
+            if (sila > best) { best = sila; st = i; }
+        }
+        if (st < 0)
+            return new(false, -1, 0, 0, 0, false, "Radio: na częstotliwości DZ nic nie słychać — nie ma czego namierzać.");
+        double rama = K.Wart(i_("DZ_RAMA"));
+        double kurs = (s.KursDeg + 360) % 360;
+        double rzecz = ((rama + kurs + (losNamiaru.NextDouble() * 2 - 1) * 1.5) % 360 + 360) % 360;   // ±1,5° błąd przyrządu
+        var stacja = Swiat[st];
+        double prawdziwy = ((NamiarWzgledny(s, stacja) + kurs) % 360 + 360) % 360;
+        double d = Math.Abs(((rzecz - prawdziwy) % 180 + 180) % 180);
+        double blad = Math.Min(d, 180 - d);   // linia obustronna: błąd liczony do bliższego kierunku
+        bool pewny = WspolczynnikRamy(s, stacja) < 0.3;   // operator słyszy wyraźne minimum
+        string kto = st == StacjaOkret ? "OKRĘT (obca telegrafia)" : st == 0 ? "radiolatarnia BZ" : stacja.Nazwa;
+        if (st == StacjaOkret)
+        {
+            Misja.NamiaryOkretu++;
+            if (Misja.NajlepszyNamiarBlad < 0 || blad < Misja.NajlepszyNamiarBlad) Misja.NajlepszyNamiarBlad = blad;
+        }
+        string m = $"Radio → nawigator: namiar DZ na {kto}, godz. {godz}: rama {rama:000}° od dziobu, kurs {kurs:000}° → "
+                 + $"namiar rzecz. {rzecz:000}° / {(rzecz + 180) % 360:000}°{(pewny ? "" : " (minimum niewyraźne)")}. Linia na arkuszu (M).";
+        return new(true, st, rama, rzecz, blad, pewny, m);
+    }
+
     void Odbierz(Samolot s, double fKhz, double glos, double pasmo, double kier, bool bfo, int tylko = -1, bool tylkoTon = false)
     {
         // najsilniejsza stacja w paśmie trafia do słuchawek; kluczowanie liczy odtwarzacz z zegara (Radio.Kluczuje)
-        for (int i = 0; i < Radio.Stacje.Length; i++)
+        for (int i = 0; i < Swiat.Length; i++)
         {
             if (tylko >= 0 && i != tylko) continue;
-            var st = Radio.Stacje[i];
+            var st = Swiat[i];
             if (tylkoTon && !st.Ton) continue;   // bez generatora dudnień nośna CW jest niesłyszalna
-            double odl = Math.Sqrt((s.Poz.X - st.X) * (s.Poz.X - st.X) + (s.Poz.Z - st.Z) * (s.Poz.Z - st.Z)) / 1000;
-            double sila = Math.Clamp(1.2 - odl / st.ZasiegKm, 0, 1) * Radio.Selekt(fKhz - st.Khz, pasmo) * kier * glos;
+            if (i == StacjaOkret && !OkretNadaje) continue;   // okręt milczy między depeszami
+            double sila = Sila(s, st, fKhz, pasmo) * kier * glos;
             if (sila <= RadioSygnal) continue;
             RadioStacja = i; RadioSygnal = sila;
             RadioMaTon = st.Ton || bfo;

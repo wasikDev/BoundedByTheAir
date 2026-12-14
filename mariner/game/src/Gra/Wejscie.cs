@@ -54,7 +54,8 @@ public static class Wejscie
         ("klucz", new[] { Key.Space }),                  // klucz telegraficzny (przy stanowisku radia)
         ("depesza_poprz", new[] { Key.Pageup }),         // lista depesz radia
         ("depesza_nast", new[] { Key.Pagedown }),
-        ("depesza_nadaj", new[] { Key.Enter, Key.KpEnter }),   // nadaj wybraną kluczem automatycznym
+        ("depesza_nadaj", new[] { Key.Enter, Key.KpEnter }),
+        ("namiar_dz", new[] { Key.B }),                  // radio: namiar z ramy DZ dla nawigatora (linia na arkuszu M)   // nadaj wybraną kluczem automatycznym
         ("zgloszenie", new[] { Key.F12 }),               // notatka testera / zgłoszenie błędu                       // arkusz nawigatora (przy stole nawigatora)
     };
 

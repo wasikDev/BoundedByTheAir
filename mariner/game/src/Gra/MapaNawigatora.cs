@@ -20,6 +20,7 @@ public class Nawigacja
     public readonly List<Vector2> SladZliczony = new(), SladPrawdziwy = new();
     public readonly List<(Vector2 P, double Czas)> Ustalone = new();
     public readonly List<Vector2> Trasa = new();     // wykreślony kurs (punkty zwrotne)
+    public readonly List<(Vector2 Od, float Rzecz, int Stacja, bool Pewny, double Czas)> Namiary = new();   // od radiooperatora (B)
     public readonly List<float> Bledy = new();      // omówienie: odległość pozycji zliczonej od prawdziwej (m), co 15 s lotu
     public float BladPrzyKontakcie = -1;             // m: co nawigator podałby w meldunku o kontakcie
     public float Znos, PredkoscNadWoda;              // z dryfometru (°, + = w prawo; kt)
@@ -36,7 +37,7 @@ public class Nawigacja
         // nowa misja albo postój w bazie: załoga wie, gdzie jest (boja tendera)
         if (etap == (int)EtapMisji.Odprawa && (etapPoprz != etap || naWodzie))
         {
-            if (etapPoprz != etap) { SladZliczony.Clear(); SladPrawdziwy.Clear(); Ustalone.Clear(); Bledy.Clear(); BladPrzyKontakcie = -1; }
+            if (etapPoprz != etap) { SladZliczony.Clear(); SladPrawdziwy.Clear(); Ustalone.Clear(); Bledy.Clear(); if (etapPoprz >= 0) Namiary.Clear(); BladPrzyKontakcie = -1; }
             UstalPozycje(poz, t[Tel.Zegar], dopisz: etapPoprz != etap);
         }
         if (etap == (int)EtapMisji.Kontakt && etapPoprz == (int)EtapMisji.Patrol) BladPrzyKontakcie = (Zliczona - poz).Length();
@@ -77,6 +78,13 @@ public class Nawigacja
         foreach (var b in Bledy) { sr += b; mx = Math.Max(mx, b); }
         sr = Bledy.Count > 0 ? sr / Bledy.Count : (Zliczona - poz).Length();
         return new[] { sr / 1000, mx / 1000, (Zliczona - poz).Length() / 1000, BladPrzyKontakcie < 0 ? -1 : BladPrzyKontakcie / 1000, Math.Max(0, Ustalone.Count - 1) };
+    }
+
+    /// <summary>Namiar radiowy (° rzeczywiste) z pozycji zliczonej w chwili meldunku; linia obustronna (rama ma dwa minima).</summary>
+    public void DodajNamiar(float rzecz, int stacja, bool pewny, double czas)
+    {
+        Namiary.Add((Zliczona, rzecz, stacja, pewny, czas));
+        if (Namiary.Count > 12) Namiary.RemoveAt(0);
     }
 
     public void UstalPozycje(Vector2 p, double czas, bool dopisz = true)
@@ -167,6 +175,7 @@ public partial class MapaNawigatora : Control
             else if (k.Keycode == Key.Delete) { N.Trasa.Clear(); pomiarA = null; AcceptEvent(); }
             else if (k.Keycode == Key.Space) { srodek = N.Zliczona; AcceptEvent(); }
             else if (k.Keycode == Key.B) { srodek = Vector2.Zero; AcceptEvent(); }
+            else if (k.Keycode == Key.L) { N.Namiary.Clear(); AcceptEvent(); }
         }
     }
 
@@ -243,6 +252,20 @@ public partial class MapaNawigatora : Control
             var (k, mm) = Nawigacja.Odcinek(od, tr[i]);
             Tekst((a + p) / 2 + new Vector2(6, -6), $"{k:000}°  {mm:F1} Mm", 15, Atrament);
         }
+        // namiary radiowe: linia przez pozycję zliczoną z chwili namiaru, w obie strony (rama DZ ma dwa minima)
+        Color Fiolet = new(0.45f, 0.10f, 0.45f);
+        foreach (var (od, rz, st, pewny, cz) in N.Namiary)
+        {
+            var u = new Vector2(Mathf.Sin(Mathf.DegToRad(rz)), -Mathf.Cos(Mathf.DegToRad(rz)));
+            var a = Ekran(od); var p1 = Ekran(od + u * 250000); var p2 = Ekran(od - u * 250000);
+            var c = st == Systemy.StacjaOkret ? Czerwony : Fiolet;
+            if (pewny) { DrawLine(a, p1, c, 1.6f, true); DrawLine(a, p2, c, 1.6f, true); }
+            else { Przerywana(a, p1, c, 1.4f, 10); Przerywana(a, p2, c, 1.4f, 10); }
+            DrawCircle(a, 3, c);
+            string kto = st == Systemy.StacjaOkret ? "OKRĘT" : st == 0 ? "BZ" : "STACJA";
+            var lab = a + u * Mathf.Min(140, 60000 * skala) + new Vector2(6, -4);
+            Tekst(lab, $"{kto} {rz:000}°/{(rz + 180) % 360:000}° {Godzina(cz)}", 13, c);
+        }
         // zliczenie drogi: ślad ołówkiem i znak pozycji zliczonej (trójkąt)
         var sz = N.SladZliczony;
         for (int i = 1; i < sz.Count; i++) Przerywana(Ekran(sz[i - 1]), Ekran(sz[i]), Olowek, 1.5f, 5);
@@ -282,8 +305,8 @@ public partial class MapaNawigatora : Control
     void Panel(bool koniec)
     {
         var p0 = new Vector2(Size.X - 450, 16);
-        DrawRect(new Rect2(p0 - new Vector2(10, 4), new Vector2(440, 330)), new Color(0.98f, 0.96f, 0.88f, 0.94f));
-        DrawRect(new Rect2(p0 - new Vector2(10, 4), new Vector2(440, 330)), Olowek, false, 1.5f);
+        DrawRect(new Rect2(p0 - new Vector2(10, 4), new Vector2(440, 380)), new Color(0.98f, 0.96f, 0.88f, 0.94f));
+        DrawRect(new Rect2(p0 - new Vector2(10, 4), new Vector2(440, 380)), Olowek, false, 1.5f);
         var l = new List<string> { "DZIENNIK NAWIGATORA", "" };
         if (T != null && T.Length >= Tel.Ile)
         {
@@ -297,13 +320,20 @@ public partial class MapaNawigatora : Control
             l.Add(od < 0 ? "ostatni fix   —" : $"ostatni fix   {Godzina(N.CzasUstalonej)} ({od:F0} min temu)");
             var (kb, mb) = Nawigacja.Odcinek(N.Zliczona, Vector2.Zero);
             l.Add($"do bazy (ZL)  {kb:000}°  {mb:F0} Mm");
+            if (N.Namiary.Count > 0)
+            {
+                var (_, rz, st, _, cz) = N.Namiary[^1];
+                l.Add($"namiar radia  {(st == Systemy.StacjaOkret ? "OKRĘT" : "BZ")} {rz:000}°/{(rz + 180) % 360:000}° {Godzina(cz)}");
+            }
         }
         l.Add("");
+        int pomoc = l.Count;
         l.Add("LPM trasa · Shift+LPM fix · PPM linijka");
         l.Add("Backspace/Del trasa · kółko skala");
         l.Add("środk. przycisk przesuw · Spacja ZL · B baza");
+        l.Add("L usuń linie namiarów radia");
         if (koniec) l.Add("OMÓWIENIE: zielony = prawdziwy ślad, O = raport");
-        for (int i = 0; i < l.Count; i++) Tekst(p0 + new Vector2(0, 22 + i * 21), l[i], i == 0 ? 17 : 15, i >= l.Count - 4 ? Olowek.Lightened(0.2f) : Olowek);
+        for (int i = 0; i < l.Count; i++) Tekst(p0 + new Vector2(0, 22 + i * 21), l[i], i == 0 ? 17 : 15, i >= pomoc ? Olowek.Lightened(0.2f) : Olowek);
         Tekst(new Vector2(16, 30), "ARKUSZ NAWIGACYJNY · siatka co " + (skala * Nawigacja.Mm * 10 < 40 ? 50 : 10) + " Mm · M — zamknij", 16, Olowek);
     }
 }

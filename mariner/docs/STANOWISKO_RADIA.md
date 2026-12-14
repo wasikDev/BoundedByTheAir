@@ -48,6 +48,25 @@ Przykład: baza 4235 kHz = RAX MEDIUM, zakres 3, CW. Radiolatarnia 355 kHz = RAX
 - **Radiostacja bazy**: 4235 kHz, telegrafia (CW; ton słychać tylko z generatorem dudnień), „VVV NBZ” co 30 s,
   zasięg ok. 3000 km. Odpowiada Morse'em na depeszę z GO-9 (katalog odpowiedzi w `RadioDepesze.cs`).
 
+## Okręt nieprzyjaciela — nasłuch i namiar (`src/Sim/NasluchWroga.cs`)
+
+Okręt z misji patrolowej nadaje telegrafią (CW) na fali średniej. Realia: marynarka japońska kluczowała kaną (kod **Wabun**:
+te same kropki i kreski, inne znaki), depeszę zaczynała sygnałem ホレ (zapisywanym po łacinie jako „DO”) i kończyła ラタ („SN”),
+treść szła grupami szyfrowymi. Radiooperator bez szkolenia nasłuchowego zapisze litery o tych samych wzorach, a znaki kana,
+których nie ma w alfabecie łacińskim, jako „#”. Nośną da się jednak namierzyć ramą DZ, bo fala średnia mieści się w zakresie DZ.
+
+- **Częstotliwość**: 380–520 kHz co 5 kHz, losowana na misję (pasmo podaje rozkaz od wywiadu radiowego). Słychać na RAX LOW
+  w trybie **CW** i na DZ z **CW (BFO)**; na MCW nośnej nie słychać.
+- **Zasięg** 320 km (fala przyziemna nad morzem). Wysokość lotu prawie nie ma znaczenia; liczy się odległość.
+- **Kiedy nadaje**: pierwsza depesza 2,5–4,5 min po rozpoczęciu misji, potem co 3–6 min, ok. 45 s każda (ok. 20 słów/min).
+  Gdy okręt zobaczy samolot w powietrzu (≤ 28 km), w ciągu 8–20 s nadaje krótki meldunek (treść powtórzona) i potem co 1,5–2 min.
+- **Namiar (klawisz B przy radiu)**: DZ na LOOP, stacja słyszana na DZ w ostatnich 30 s. Gra bierze kąt ramy od dziobu
+  i kurs z kompasu, dodaje ±1,5° błędu przyrządu i wysyła wszystkim meldunek „Radio → nawigator: namiar…”, a nawigatorowi
+  rysuje linię na arkuszu (M). Linia jest obustronna (dwa minima ramy); przerywana, gdy rama nie stała w wyraźnym minimum.
+  Tak samo można namierzyć radiolatarnię BZ (linia fioletowa).
+- Liczy host; klienci dostają w telemetrii czas od początku depeszy, częstotliwość i numer tekstu (`Tel.WrogNadT/WrogKhz/WrogNr`).
+  Omówienie misji podaje liczbę namiarów okrętu i najlepszy błąd.
+
 ## Radionamiernik DZ (z ramą na dachu)
 
 POWER ON, SELECTOR: ANT (zwykły odbiór) lub LOOP (namiar), FREQUENCY RANGE, TUNING, VOLUME, CW (generator dudnień).

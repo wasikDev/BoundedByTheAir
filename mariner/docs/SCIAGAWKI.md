@@ -67,6 +67,16 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
   **LOST** = kurs do bazy, pogoda = wiatr i stan morza, **ETA** = godzina przylotu, SOS = kiedy przyleci ratunek.
 - Antena wleczona daje zasięg ~3000 km, ale **zwiń ją przed wodowaniem** (zrywa się na wodzie i nisko).
 - Zamelduj kontakt depeszą **CONTACT** (nr 1–7 na liście) — dopiero to zalicza etap misji.
+- **Nasłuch wroga i namiar dla nawigatora.** Japoński okręt z misji nadaje telegrafią na **380–520 kHz** (rozkaz podaje pasmo,
+  dokładną częstotliwość każda misja ma inną). Nadaje co 3–6 min przez ok. 45 s; gdy zobaczy samolot (≤ 28 km) — od razu
+  i potem co 1,5–2 min krótko. Treści nie przeczytacie (kana: „DO” na początku, litery bez sensu i „#”), ale można go namierzyć:
+  1. Przeszukuj **RAX LOW na CW** (zakres 2: 300–500, zakres 3: 500–900 kHz, TEL B), aż usłyszysz obcą telegrafię
+     (panel: „obca telegrafia (kana?)”). Zapamiętaj częstotliwość z tabliczki strojenia.
+  2. **DZ**: POWER ON, zakres 200–400 albo 400–800 kHz, nastaw tę samą częstotliwość, **CW (BFO) ON**, SELECTOR **LOOP**.
+  3. Kręć **ramą** (wał pod sufitem), aż sygnał zniknie — minimum. Tabliczka ramy = namiar od dziobu.
+  4. **B** = meldunek z namiarem do całej załogi i **linia na arkuszu nawigatora**. Gra dolicza kurs z kompasu.
+  Rama ma **dwa minima** (180° od siebie): linia idzie w obie strony. Drugi namiar po kilku minutach lotu przetnie się
+  z pierwszym w miejscu okrętu. Namierzysz tak samo radiolatarnię BZ 355 kHz (linia fioletowa — pozycja własna).
 
 ## Nawigator i radarzysta
 
@@ -80,3 +90,7 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
 - Szukanie okrętu: tryb **SEARCH**, strojenie ~30 %, nadajnik OPERATE, antena ROTATE, zakres 20–50 Mm. Echo okrętu widać
   do ok. 55 km (30 Mm), bardzo nisko mniej (horyzont radarowy).
 - Po kontakcie podaj radiu i pilotom: namiar od dziobu i odległość.
+- **Namiary od radia** (radiooperator naciska B): czerwona linia = okręt, fioletowa = radiolatarnia BZ. Linia wychodzi z Twojej
+  pozycji zliczonej w chwili namiaru i biegnie w obie strony (rama nie rozróżnia przodu i tyłu); przerywana = minimum niewyraźne.
+  Dwie linie na okręt z różnych miejsc przecinają się na okręcie — wyznacz tam kurs (LPM) i podaj pilotom, zanim złapie go radar
+  (okręt idzie ok. 8 kt, więc stary namiar się starzeje). **L** w arkuszu usuwa linie namiarów.
