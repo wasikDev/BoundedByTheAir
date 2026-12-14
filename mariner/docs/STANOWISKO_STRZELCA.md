@@ -39,3 +39,23 @@ komputer rysuje te same serie u siebie, bez wysyłania pocisków. Trafienia rozs
 
 `--stanowisko=waist_L|waist_P --patrz=yaw,pitch --ogien` — strzelec od razu przy km, spust trzymany od 2 s.
 Linia `KM …` przy `--zrzut` wypisuje stan km (gotowa, spust, wystrzelone, kąty, pociski w locie, smugi).
+
+## Myśliwce A6M „Zero”
+
+W połowie patrolu (8–18 min od startu misji) nadlatuje para A6M5 z jednego kierunku, ok. 600 m wyżej. Gdy są bliżej niż 6 km,
+ktoś z załogi melduje je „na godzinie” (np. „Dwa myśliwce na godzinie 4, 5 km, wyżej — Zero! Strzelcy na stanowiska!”).
+Każdy myśliwiec wybiera rodzaj nalotu (z góry z boku, od tyłu, od przodu, z dołu od tyłu), ustawia się, atakuje z
+wyprzedzeniem i strzela krótką serią (~2,5 s na nalot, 2 × 20 mm i 2 × 7,7 mm), potem odchodzi i powtarza. Po wyczerpaniu
+amunicji albo przy uszkodzeniu ucieka.
+
+- **Trafienia w nas** (host, `Systemy.TrafiaNas`): gondole silników (pożar, wyciek oleju, iskrownik, pompa), skrzydła (klapy),
+  kadłub wg przedziałów (dziury w dnie = woda po wodowaniu, pożar w przedziale zbiorników, radio, radar, szyba), usterzenie.
+  Meldunek „Dostajemy! N trafień — …” co najwyżej co 5 s.
+- **Trafienia w Zero**: silnik (dym, stanięcie), zbiorniki skrzydłowe bez osłon (pożar → po kilku sekundach spada), kabina
+  (pilot → spada). Zestrzelenie i wpadnięcie do wody są meldowane.
+- Test `wrog` (bez obrony: ~10 nalotów w 4 min, ok. 100–250 trafień, głównie 7,7 mm; idealny strzelec zestrzeliwuje
+  jedno Zero w ciągu kilku minut przy ~20 % celności).
+
+Model: `assets/wrog/A6M.glb` (od użytkownika, A6M2_Zero_v03); bez pliku gra rysuje bryłę zastępczą.
+Flagi: `--wrog=s` (para po s sekundach lotu), `--wrog_odl=m` (odległość pojawienia, domyślnie 8000), `--kamera=wrog`
+(orbita wokół prowadzącego; z `--orbita=yaw,pitch,odl`).

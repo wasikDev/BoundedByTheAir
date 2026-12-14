@@ -55,6 +55,7 @@ public partial class Systemy
             var etap0 = w.Etap;
             strzalyWroga.Clear();
             w.Krok(dt, s.Poz, s.V, strzalyWroga);
+            if (etap0 != EtapWroga.Spada && w.Etap == EtapWroga.Spada && w.Trafien > 0) Zestrzelone++;   // od pożaru/silnika w locie
             if (etap0 != EtapWroga.Zniszczony && w.Etap == EtapWroga.Zniszczony) Meldunki.Add($"{(k == 0 ? "Zero" : "Drugie Zero")} wpadło do wody!");
             if (etap0 == EtapWroga.Ucieczka && w.Etap == EtapWroga.Brak) Meldunki.Add($"{(k == 0 ? "Zero" : "Drugie Zero")} odleciało.");
             foreach (var (lufa, wylot, v, smuga) in strzalyWroga)
@@ -200,7 +201,7 @@ public partial class Systemy
             TrafienWroga++;
             bool spadal = w.Etap == EtapWroga.Spada;
             if (w.Trafiony(gdzie) is string m) Meldunki.Add(m);
-            if (!spadal && w.Etap == EtapWroga.Spada) Zestrzelone++;
+            if (!spadal && w.Etap == EtapWroga.Spada) Zestrzelone++;            // pilot trafiony
             return true;
         }
         return false;

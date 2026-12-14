@@ -53,6 +53,8 @@ public class Mysliwiec
     public int Nr;                        // w parze: 0 prowadzący, 1 skrzydłowy
     readonly Random los;
     double bladAz, bladEl, odejscieKurs;
+    double seria;                         // s ognia w tym nalocie (krótkie serie: ~2,5 s na nalot, oszczędzanie 20 mm)
+    public const double SeriaMax = 2.5;
 
     public Mysliwiec(int ziarno, int nr) { los = new Random(ziarno); Nr = nr; }
 
@@ -106,7 +108,7 @@ public class Mysliwiec
             {
                 cel = PunktUstawienia(nasP, przod, prawo, strona);
                 vZ = VMax * 0.92;
-                if ((cel - P).Dl < 450 || czasEtapu > 70) { Etap = EtapWroga.Atak; czasEtapu = 0; }
+                if ((cel - P).Dl < 450 || czasEtapu > 70) { Etap = EtapWroga.Atak; czasEtapu = 0; seria = 0; }
                 break;
             }
             case EtapWroga.Atak:
@@ -180,14 +182,15 @@ public class Mysliwiec
         UstawQ(Prze, 1);
 
         // ---- ogień: nos na punkt wyprzedzenia (z błędem pilota), zasięg ≤ 600 m ----
-        double sig = 0.004 + 0.004 * Math.Abs(Prze);
+        double sig = 0.011 + 0.006 * Math.Abs(Prze);   // drgania, ślizg, ocena wyprzedzenia: rozrzut ~8 mrad (realnie kilka % trafień)
         bladAz += -bladAz / 1.5 * dt + sig * Math.Sqrt(dt) * Gauss();
         bladEl += -bladEl / 1.5 * dt + sig * Math.Sqrt(dt) * Gauss();
         var doWyprz = (wyprz - P).Norm();
         double kat = Math.Acos(Math.Clamp(W3.Dot(doWyprz, Vw.Norm()), -1, 1));
-        if (chceStrzelac && Pilot && odl < 600 && odl > 120 && kat < 0.035)
+        if (chceStrzelac && Pilot && odl < 600 && odl > 120 && kat < 0.035 && seria < SeriaMax)
         {
             Ogien = true;
+            seria += dt;
             for (int i = 0; i < Lufy.Length; i++)
             {
                 if (Amunicja[i] <= 0) continue;

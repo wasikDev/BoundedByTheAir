@@ -110,3 +110,6 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
 - Lufa nie wychodzi poza otwór włazu: ok. ±50° w przód/tył od prostopadłej do burty, ±45° w górę/dół (mniej na skosach).
 - Pociski lecą z prędkością samolotu (strzelając w bok, celuj trochę do przodu przed tym, co chcesz trafić — w powietrzu
   kula od razu „dostaje” 140 kt w kierunku lotu). Na wodzie widać rozbryzgi, na okręcie iskry.
+- **Myśliwce Zero** przychodzą parą w połowie patrolu; załoga melduje je „na godzinie”. Atakują nalotami z różnych
+  stron i strzelają krótko z 400–150 m — wtedy masz szansę. Celuj w silnik i nasady skrzydeł (zbiorniki bez osłon).
+  Trafione Zero dymi albo się pali i spada; meldunki o trafieniach w nas idą do pilotów i mechanika.
