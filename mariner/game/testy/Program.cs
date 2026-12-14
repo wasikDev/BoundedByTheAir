@@ -120,6 +120,11 @@ static class Program
         Sprawdz("kuchnia → drzwi 5 w osi → dno dziobu, stacja", d.s, 0.9, 2.6, "m");
         Sprawdz("kuchnia pod pokładem lotniczym: oczy nad podłogą", w.Oczy(-0.4, 5.3, 0.75, 1.62), 1.2, 1.45, "m");
         Sprawdz("pokład główny: oczy nad podłogą", w.Oczy(0, 9.0, 1.05, 1.62), 1.62, 1.62, "m");
+        // 2026-12-14 audyt skali: postać 1,75 m szła przez drzwi 1,35–1,40 m wyprostowana (kamera przez nadproże)
+        Sprawdz("drzwi grodzi 24 (1,40 m): oczy w progu", w.Oczy(-0.25, 12.03, 1.05, 1.62), 1.2, 1.32, "m");
+        Sprawdz("drzwi grodzi 33 (0,90 m): oczy w progu", w.Oczy(0, 16.16, 1.05, 1.62), 0.62, 0.85, "m");
+        Sprawdz("drzwi FS (1,80 m): bez schylania", w.Oczy(0, 8.015, 1.05, 1.62), 1.62, 1.62, "m");
+        Sprawdz("0,7 m przed drzwiami 24: wyprostowany", w.Oczy(-0.25, 11.3, 1.05, 1.62), 1.62, 1.62, "m");
         // 2026-12-13: stojący na podeście pilotów miał oczy nad dachem kabiny (widok z zewnątrz oszklenia)
         double dachMin = 9;
         foreach (var (x0, s0) in new[] { (-0.75, 4.0), (0.6, 4.1), (0.0, 3.5), (-0.5, 3.0) })
