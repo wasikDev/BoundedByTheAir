@@ -44,6 +44,8 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
 
 ## Mechanik
 
+- Schodki do kuchni tuż przed fotelem mechanika mają klapę: zamknięta (domyślnie) = zwykła podłoga, kliknij uchwyt, żeby otworzyć.
+  Schodzi się od strony fotela; od przodu i z boku do otworu się nie wpada. Pod kanałem nad stanowiskiem (lewa strona) idzie się schylonym.
 - Rozruch z zimnego (wiersz TY prowadzi): wszystkie wyłączniki szyny OFF → **BATTERY ON** → szyna 1–6, 10, 11, RADIO POWER →
   zawory silników SERVICE TANK, kadłub FORWARD, skrzydła AUTOMATIC → PROP POWER, INVERTER, termometry → agregat (zapłon, paliwo,
   linka pod sufitem za dźwigarem) → AUX GEN → po „BOTH” pilotów: booster NORMAL, IDLE CUT-OFF, pompka 1–2 s, rozrusznik trzymaj,

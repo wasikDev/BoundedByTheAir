@@ -21,6 +21,7 @@ public static partial class Kabina
         P("FE_ZRZUT_TYL", "Zrzut paliwa: zbiornik kadłubowy tylny (JETTISON)", 0, "OFF", "ON");
         P("FE_CO2", "Rozcieńczanie oparów CO₂ w przedziałach zbiorników — rączka (rys. 40)", 0, "wsunięta", "POCIĄGNIĘTA (CO₂ w przedziałach)");
         P("FE_ODLODZ_SKRZ", "Odladzacze skrzydeł i usterzenia (surface de-icer)", 0, "OFF", "ON");
+        P("WLAZ_53", "Klapa schodków do kuchni (pokład lotniczy przed fotelem mechanika)", 0, "ZAMKNIĘTA (można po niej chodzić)", "OTWARTA (zejście po schodkach)");
         M("RADIO_LAMPY", "Skrzynka lamp zapasowych — wymień lampę (trzymaj; urządzenie wyłączone)");
         for (int i = od; i < Def.Count; i++)
         {

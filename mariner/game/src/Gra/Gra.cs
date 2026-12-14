@@ -107,6 +107,8 @@ public partial class Gra : Node3D
         geo = Geometria.Wczytaj(FileAccess.GetFileAsString("res://assets/samolot/PBM3D_geometria.json"));
         sim = new Samolot(geo, masy[indMasy]);
         wn = new Wnetrze(geo.Wnetrze);
+        int iKlapa = Kabina.I("WLAZ_53");
+        wn.KlapaZamknieta = () => sys.K.Poz(iKlapa) == 0;   // klapa schodków przed fotelem mechanika (stan wspólny, przez sieć)
         string[] st = { "pilot", "copilot" };
         for (int i = 0; i < 2; i++)
             if (geo.Stanowiska.TryGetValue(st[i], out var p)) Fotele[i] = new Vector3((float)p[0], (float)p[1], (float)p[2]);

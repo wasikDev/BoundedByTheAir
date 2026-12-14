@@ -30,6 +30,7 @@ public partial class Kokpit
         ["FE_ODLODZ_SKRZ"] = (new[] { new Ruch("AW_ODLODZ", new Vector3(1, 0, 0), false, new[] { 0f, -80f }) }, "", 0.012f),
         ["FE_CO2"] = (new[] { new Ruch("AW_CO2", new Vector3(0, 0, 1), true, new[] { 0f, 0.08f }) }, "", 0.03f),
         ["RADIO_LAMPY"] = (Array.Empty<Ruch>(), "AW_LAMPY", 0.15f),
+        ["WLAZ_53"] = (new[] { new Ruch("AW_WLAZ_53", new Vector3(1, 0, 0), false, new[] { 0f, -95f }) }, "AW_WLAZ_53_UCHWYT", 0.12f),
     };
 
     // uchwyty gaśnic (AN: bombardier, mechanik, przejście przy pokładzie lotniczym 5 lb, kadłub tylny przy wieżyczce)
@@ -129,6 +130,18 @@ public partial class Kokpit
         var lampy = Wezel("AW_LAMPY", new Vector3(0.80f, 2.37f, 5.65f));
         Bryla(lampy, new BoxMesh { Size = new Vector3(0.28f, 0.18f, 0.22f) }, khaki, Vector3.Zero);
         Bryla(lampy, new BoxMesh { Size = new Vector3(0.10f, 0.02f, 0.02f) }, czarny, new Vector3(0, 0.10f, 0));
+
+        // klapa otworu schodków 53 w pokładzie lotniczym (x 0,18–0,72, s 5,72–6,32, h 2,25): zawias na przedniej krawędzi,
+        // otwarta staje pionowo i zasłania otwór od strony radia; zamknięta jest podłogą (Wnetrze.KlapaZamknieta). Założenie gry (C).
+        var podl = Mat(new Color(0.52f, 0.43f, 0.37f), 0.05f, 0.85f);   // jak podłoga pokładu
+        var klapa = Wezel("AW_WLAZ_53", new Vector3(0.45f, 2.25f, 5.72f));
+        Bryla(klapa, new BoxMesh { Size = new Vector3(0.535f, 0.02f, 0.595f) }, podl, new Vector3(0, -0.009f, 0.2975f));
+        for (int i = 0; i < 4; i++)   // listwy przeciwpoślizgowe
+            Bryla(klapa, new BoxMesh { Size = new Vector3(0.46f, 0.004f, 0.025f) }, Mat(new Color(0.45f, 0.45f, 0.44f), 0.2f, 0.6f), new Vector3(0, 0.002f, 0.08f + 0.12f * i));
+        foreach (float xz in new[] { -0.18f, 0.18f })   // zawiasy
+            Bryla(klapa, new CylinderMesh { TopRadius = 0.012f, BottomRadius = 0.012f, Height = 0.08f, RadialSegments = 10 }, stal, new Vector3(xz, 0, 0.0f), new Vector3(0, 0, 90));
+        var uchwyt = Wezel("AW_WLAZ_53_UCHWYT", new Vector3(0, 0.004f, 0.53f), klapa);
+        Bryla(uchwyt, new BoxMesh { Size = new Vector3(0.14f, 0.012f, 0.03f) }, czarny, Vector3.Zero);   // wpuszczony uchwyt
 
         // ogień i przeciek: kotwice przesuwane w PokazAwarie (daleko, gdy nic się nie dzieje)
         ogienWezel = Wezel("AW_OGIEN", new Vector3(0, -50, 0));
