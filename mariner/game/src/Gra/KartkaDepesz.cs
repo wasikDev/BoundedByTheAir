@@ -1,0 +1,148 @@
+// Spis depesz radiooperatora na kartce: leży na stole radia (tekstura z SubViewport) i po M przy radiu
+// otwiera się na ekranie (kremowy papier, maszynopis, numery = numery z listy PgUp/PgDn, opis po polsku ołówkiem).
+// Klik w wiersz wybiera depeszę do klucza automatycznego (Enter nadaje).
+using System;
+using Godot;
+using Mariner.Sim;
+
+namespace Mariner.Gra;
+
+public partial class KartkaDepesz : Control
+{
+    /// <summary>true = otwarta na ekranie (przyciemnienie, klikanie); false = tekstura na stole.</summary>
+    public bool Nakladka = true;
+    public int Wybrana = -1;
+    public event Action<int>? Wybrano;
+
+    Font font = null!, fontB = null!, fontO = null!;
+    static readonly Color Tlo = new(0, 0, 0, 0.72f), Papier = new(0.94f, 0.91f, 0.81f), Ramka = new(0.30f, 0.27f, 0.22f),
+        Tusz = new(0.13f, 0.12f, 0.12f), Druk = new(0.32f, 0.30f, 0.27f), Pieczec = new(0.68f, 0.10f, 0.08f, 0.85f),
+        Olowek = new(0.15f, 0.22f, 0.50f), Zakres = new(0.85f, 0.75f, 0.35f, 0.45f);
+
+    const float W = 760, H = 1000, Gora = 124, Wiersz = 33f;
+    static int NaKolumne => (RadioDepesze.Lista.Count + 1) / 2;
+
+    public override void _Ready()
+    {
+        var nazwy = new[] { "Courier New", "Courier Prime", "Nimbus Mono PS", "FreeMono", "Liberation Mono", "monospace" };
+        font = new SystemFont { FontNames = nazwy, FontWeight = 500 };
+        fontB = new SystemFont { FontNames = nazwy, FontWeight = 800 };
+        fontO = new SystemFont { FontNames = new[] { "Segoe Print", "Comic Neue", "DejaVu Sans", "sans-serif" }, FontItalic = true };
+        if (Nakladka)
+        {
+            SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
+            MouseFilter = MouseFilterEnum.Stop;
+            ZIndex = 10;   // nad napisami HUD
+            Visible = false;
+        }
+        else MouseFilter = MouseFilterEnum.Ignore;
+    }
+
+    public void Otworz(bool v)
+    {
+        if (v && Nakladka) GetParent()?.MoveChild(this, -1);   // nad wszystkimi napisami HUD
+        Visible = v; QueueRedraw();
+    }
+
+    int wybranaRys = -2;
+    public override void _Process(double delta)
+    {
+        if (!Visible || !Nakladka) return;
+        var w = GetViewportRect().Size;
+        if (Size != w) { Position = Vector2.Zero; Size = w; QueueRedraw(); }
+        if (Wybrana != wybranaRys) { wybranaRys = Wybrana; QueueRedraw(); }
+    }
+
+    float sk = 1;
+    Vector2 p0;
+
+    void T(float x, float y, string s, float rozm, Color c, Font? f = null, HorizontalAlignment wyr = HorizontalAlignment.Left, float sz = -1)
+        => DrawString(f ?? font, p0 + new Vector2(x, y) * sk, s, wyr, sz < 0 ? -1 : sz * sk, Math.Max(1, (int)(rozm * sk)), c);
+
+    void L(float x0, float y0, float x1, float y1, Color c, float g = 1) => DrawLine(p0 + new Vector2(x0, y0) * sk, p0 + new Vector2(x1, y1) * sk, c, g);
+
+    /// <summary>Lewy górny róg wiersza depeszy i (w jednostkach arkusza).</summary>
+    static Vector2 PozWiersza(int i) => new(i < NaKolumne ? 30 : 392, Gora + (i % NaKolumne) * Wiersz);
+
+    public override void _Draw()
+    {
+        if (Size.X < 100 || Size.Y < 100) return;
+        if (Nakladka)
+        {
+            DrawRect(new Rect2(Vector2.Zero, Size), Tlo);
+            sk = Mathf.Min(Size.Y * 0.96f / H, Size.X * 0.96f / W);
+        }
+        else sk = Mathf.Min(Size.Y / H, Size.X / W);
+        p0 = new Vector2((Size.X - W * sk) / 2, (Size.Y - H * sk) / 2);
+        DrawRect(new Rect2(p0, new Vector2(W, H) * sk), Papier);
+        DrawRect(new Rect2(p0 + new Vector2(14, 14) * sk, new Vector2(W - 28, H - 28) * sk), Ramka, false, 1.5f);
+
+        T(0, 40, "R E S T R I C T E D", 13, Pieczec, fontB, HorizontalAlignment.Center, W);
+        T(30, 64, "VP-202 · RADIO", 11, Druk, fontB);
+        T(730 - 300, 64, "WZÓR GRY", 11, Druk, null, HorizontalAlignment.Right, 300);
+        T(0, 88, "DEPESZE DO BAZY NBZ — KANAŁ 2 GO-9, 4235 kHz", 17, Tusz, fontB, HorizontalAlignment.Center, W);
+        T(0, 106, "klucz automatyczny nadaje: NBZ DE VP2 <depesza> K   ·   ręcznie wystarczą słowa kluczowe", 10, Druk, null, HorizontalAlignment.Center, W);
+        L(30, 114, 730, 114, Ramka, 1.2f);
+        L(380, 120, 380, Gora + NaKolumne * Wiersz - 6, Ramka, 0.6f);
+
+        RodzajDepeszy? poprz = null;
+        for (int i = 0; i < RadioDepesze.Lista.Count; i++)
+        {
+            var d = RadioDepesze.Lista[i];
+            var p = PozWiersza(i);
+            if (i == Wybrana && Nakladka)
+                DrawRect(new Rect2(p0 + (p + new Vector2(-6, 2)) * sk, new Vector2(344, Wiersz - 2) * sk), Zakres);
+            if (poprz != null && d.Rodzaj != poprz && i % NaKolumne != 0) L(p.X, p.Y + 3, p.X + 340, p.Y + 3, Druk, 0.5f);
+            poprz = d.Rodzaj;
+            T(p.X, p.Y + 16, $"{i + 1,2}", 12, Tusz, fontB);
+            T(p.X + 28, p.Y + 16, d.Tresc, d.Tresc.Length > 29 ? 10.5f : 12, Tusz, fontB);
+            T(p.X + 28, p.Y + 30, d.Opis, 11, Olowek, fontO);
+            if (d.Rodzaj == RodzajDepeszy.Kontakt) T(p.X + 330, p.Y + 30, "✓", 14, Pieczec, fontO, HorizontalAlignment.Right, 20);
+        }
+
+        float yd = Gora + NaKolumne * Wiersz + 8;
+        L(30, yd, 730, yd, Ramka, 1.2f);
+        T(30, yd + 20, "✓ = meldunek o kontakcie — zalicza zadanie misji.", 11, Pieczec, fontO);
+        T(30, yd + 38, "Odpowiedź: VP2 DE NBZ R ... K. Baza podaje namiar (QTE) i odległość z namierzania, kurs do bazy,", 10, Druk);
+        T(30, yd + 52, "wiatr, stan morza, godzinę, ETA. Niezrozumiałe: AGN / SAY AGAIN — nadaj jeszcze raz.", 10, Druk);
+        if (Nakladka)
+            T(0, H - 26, "klik / PgUp PgDn = wybór   ·   Enter = nadaj kluczem automatycznym   ·   M = odłóż kartkę", 11, Tusz, fontB, HorizontalAlignment.Center, W);
+    }
+
+    public override void _GuiInput(InputEvent e)
+    {
+        if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } b) return;
+        var q = (b.Position - p0) / sk;
+        for (int i = 0; i < RadioDepesze.Lista.Count; i++)
+        {
+            var p = PozWiersza(i);
+            if (q.X >= p.X - 6 && q.X <= p.X + 338 && q.Y >= p.Y && q.Y < p.Y + Wiersz)
+            {
+                Wybrana = i; Wybrano?.Invoke(i); QueueRedraw(); break;
+            }
+        }
+        AcceptEvent();
+    }
+
+    /// <summary>Kartka leżąca na stole radiooperatora (współrzędne modelu: blat y 2,989, operator patrzy w +X).</summary>
+    public static Node3D NaStole()
+    {
+        var korzen = new Node3D { Name = "KartkaDepesz" };
+        var vp = new SubViewport
+        {
+            Size = new Vector2I(760, 1000), TransparentBg = false, Disable3D = true,
+            RenderTargetUpdateMode = SubViewport.UpdateMode.Once,
+        };
+        vp.AddChild(new KartkaDepesz { Nakladka = false, Size = new Vector2(760, 1000) });
+        korzen.AddChild(vp);
+        var mat = new StandardMaterial3D { AlbedoTexture = vp.GetTexture(), Roughness = 0.95f, TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic };
+        var m = new MeshInstance3D { Name = "Kartka", MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        // leży płasko (−90° wokół X), góra kartki od operatora (+X), lekko skośnie
+        // wolne miejsce: przed słuchawkami, na prawo od klucza (blat x 0,632–0,80; z 4,95–5,25); góra kartki w lewo (−Z)
+        m.Mesh = new QuadMesh { Size = new Vector2(0.152f, 0.20f) };
+        m.Basis = new Basis(Vector3.Up, Mathf.DegToRad(8)) * new Basis(Vector3.Right, Mathf.DegToRad(-90));
+        m.Position = new Vector3(0.718f, 2.9905f, 5.10f);
+        korzen.AddChild(m);
+        return korzen;
+    }
+}
