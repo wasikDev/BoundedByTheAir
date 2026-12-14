@@ -195,6 +195,7 @@ public partial class Gra : Node3D
         kartka = new KartkaDepesz { Name = "KartkaDepesz" };
         hud.AddChild(kartka);
         kartka.Wybrano += i => wybranaDepesza = i;
+        kartka.Dziennik = dziennikRadia;
         hud.Start += Rozpocznij;
         // ustawienia gracza (user://ustawienia.cfg): grafika, mysz, dźwięk — po zbudowaniu świata, kamery i szyn dźwięku
         Ustawienia.Wczytaj();
@@ -254,7 +255,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--zgloszenie=")) zglTest = a[13..];   // próba zapisu zgłoszenia (F12) bez klawiatury
             else if (a.StartsWith("--koniec_misji")) koniecMisjiTest = a.Length > 15 ? double.Parse(a[15..], System.Globalization.CultureInfo.InvariantCulture) : 4;   // próby sieci: host kończy misję po N s (raport końcowy)
             else if (a.StartsWith("--omowienie")) omowStart = a == "--omowienie=demo" ? "demo" : "teraz";   // zrzuty: ekran omówienia
-            else if (a == "--kartka") kartkaStart = true;   // zrzuty: spis depesz otwarty
+            else if (a.StartsWith("--kartka")) { kartkaStart = true; if (a == "--kartka=demo") { Dziennik(null, "NAD", "NBZ DE VP2 QTE? K"); Dziennik(null, "ODB", "VP2 DE NBZ R QTE 245 NM 38 K"); Dziennik(null, "OBCA", "obca telegrafia (kana) — okręt nadaje; namierz ramą DZ (B)"); Dziennik(null, "DZ", "namiar OKRĘT 062°/242°"); Dziennik(null, "RDR", "kontakt radarowy: okręt 095° rzecz., 14.7 Mm (od dziobu 009°)"); Dziennik(null, "NAD", "NBZ DE VP2 CONTACT ENEMY SHIP K"); Dziennik(null, "ODB", "VP2 DE NBZ R CONTACT RECEIVED RETURN TO BASE K"); } }   // zrzuty: spis depesz otwarty
             else if (a.StartsWith("--mapa")) { mapaStart = true; if (a == "--mapa=demo") { nawig.Trasa.Add(new Vector2(20000, -30000)); nawig.Trasa.Add(new Vector2(60000, -20000)); nawig.Zliczona = new Vector2(20000, -30000); nawig.DodajNamiar(62, 2, true, 27900); nawig.Zliczona = new Vector2(45000, -25000); nawig.DodajNamiar(28, 2, false, 28260); nawig.DodajKontakt(95, 14.7f, 28280); nawig.Zliczona = Vector2.Zero; nawig.DodajNamiar(245, 0, true, 28300); } }   // zrzuty: arkusz nawigatora otwarty
             else if (a.StartsWith("--czekaj=")) czekaj = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--kamera=zewn") kameraZewn = true;
@@ -460,12 +461,25 @@ public partial class Gra : Node3D
         if (k && ciszaKlucza > 8) dekoderLokalny.Wyczysc();
         ciszaKlucza = k ? 0 : ciszaKlucza + dt;
         dekoderLokalny.Krok(k, dt);
+        // dziennik radiowy: nadana depesza trafia do dziennika po 3 s ciszy klucza
+        if (k) nadanoWDzienniku = false;
+        else if (!nadanoWDzienniku && ciszaKlucza > 3)
+        {
+            nadanoWDzienniku = true;
+            string nad = dekoderLokalny.Tekst.Trim();
+            if (nad != "") Dziennik(t, "NAD", nad);
+        }
         // co odbieram od bazy: litery pojawiają się, gdy skończy się znak, tylko gdy stację słychać w słuchawkach
         if (t.Length >= Tel.Ile && t[Tel.RadioOdpT] >= 0 && (int)t[Tel.RadioStacja] == 1 && t[Tel.RadioSygnal] > 0.05f)
-        { odbior = Morse.Nadane(RadioDepesze.TekstOdpowiedzi((int)t[Tel.RadioOdpId], ParamOdp(t)), t[Tel.RadioOdpT]); odbiorCzas = 0; }
+        {
+            string pelna = RadioDepesze.TekstOdpowiedzi((int)t[Tel.RadioOdpId], ParamOdp(t));
+            odbior = Morse.Nadane(pelna, t[Tel.RadioOdpT]); odbiorCzas = 0;
+            string klucz = pelna + "@" + (int)(t[Tel.Zegar] - t[Tel.RadioOdpT]);
+            if (odbior.Trim() == pelna.Trim() && klucz != ostatniaOdpWDzienniku) { ostatniaOdpWDzienniku = klucz; Dziennik(t, "ODB", pelna); }
+        }
         else if (t.Length >= Tel.Ile && t[Tel.WrogNadT] >= 0 && (int)t[Tel.RadioStacja] == Systemy.StacjaOkret && t[Tel.RadioSygnal] > 0.05f)
         {   // obca telegrafia: radiooperator zapisuje litery o tych samych kropkach i kreskach, reszta to „#” (kana)
-            if ((int)t[Tel.WrogNr] != wrogNr) { wrogNr = (int)t[Tel.WrogNr]; wrogTekst = Wabun.Depesza(wrogNr); }
+            if ((int)t[Tel.WrogNr] != wrogNr) { wrogNr = (int)t[Tel.WrogNr]; wrogTekst = Wabun.Depesza(wrogNr); Dziennik(t, "OBCA", "obca telegrafia (kana) — okręt nadaje; namierz ramą DZ (B)"); }
             odbior = "obca telegrafia (kana?): " + Wabun.Odebrane(wrogTekst, t[Tel.WrogNadT], NadawanieOkretu.Kropka); odbiorCzas = 0;
         }
         else if (odbiorCzas >= 0) { odbiorCzas += dt; if (odbiorCzas > 25) { odbior = ""; odbiorCzas = -1; } }
@@ -492,6 +506,15 @@ public partial class Gra : Node3D
     }
 
     double rozgrzOdb;
+    // dziennik radiowy (każdy gracz u siebie; widać go na kartce depesz, M przy radiu)
+    readonly List<string> dziennikRadia = new();
+    bool nadanoWDzienniku = true; string ostatniaOdpWDzienniku = "";
+    void Dziennik(float[]? t, string rodzaj, string tekst)
+    {
+        double z = t is { Length: > Tel.Zegar } ? t[Tel.Zegar] : 0;
+        dziennikRadia.Add($"{Godz(z)} {rodzaj,-4} {tekst}");
+        if (dziennikRadia.Count > 60) dziennikRadia.RemoveAt(0);
+    }
     (float Rzecz, float Mm, int Wzgl, double Czas)? ostatniKontakt;   // ostatni kontakt przekazany przez radar (B)
     static string Godz(double s) { int m = (int)(s / 60) % 1440; return $"{m / 60:00}{m % 60:00}"; }
 
@@ -1324,9 +1347,14 @@ public partial class Gra : Node3D
             double cz = ostatniaTel is { Length: > Tel.Zegar } ? ostatniaTel[Tel.Zegar] : 0;
             nawig.DodajKontakt(rz, mm, cz);
             ostatniKontakt = (rz, mm, wz, cz);
+            Dziennik(ostatniaTel, "RDR", $"kontakt radarowy: okręt {rz:000}° rzecz., {mm:F1} Mm (od dziobu {wz:000}°)");
         }
         if (rodzaj == Siec.ZdNamiar)   // linia namiaru od pozycji zliczonej w chwili meldunku (każdy gracz u siebie)
+        {
             nawig.DodajNamiar(arg % 10000 / 10f, arg / 10000 % 10, arg >= 100000, ostatniaTel is { Length: > Tel.Zegar } ? ostatniaTel[Tel.Zegar] : 0);
+            int stn = arg / 10000 % 10; float rzn = arg % 10000 / 10f;
+            Dziennik(ostatniaTel, "DZ", $"namiar {(stn == Systemy.StacjaOkret ? "OKRĘT" : stn == 0 ? "BZ" : "stacja")} {rzn:000}°/{(rzn + 180) % 360:000}°{(arg >= 100000 ? "" : " (niewyraźny)")}");
+        }
     }
 
     bool Zewnatrz => kameraZewn || widok3;
