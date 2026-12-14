@@ -479,6 +479,7 @@ public partial class Gra : Node3D
     /// <summary>Arkusz nawigatora: siedząc przy stole albo stojąc obok (do 1,6 m).</summary>
     bool PrzyStoleNawigatora()
     {
+        if (PrzyStanowisku("radio", 0.45f, 4.95f)) return false;   // przy radiu M = kartka depesz
         int n = KluczeFoteli.IndexOf("navigator");
         if (n < 0) return true;
         if (MojFotel() == n) return true;
@@ -870,16 +871,14 @@ public partial class Gra : Node3D
         Omowienie();
         if (zglTest != "" && czasGry > 2) { ZapiszZgloszenie(zglTest); zglTest = ""; }
         if (mapaStart && czasGry > 1) { mapa.Otworz(true); mapaStart = false; }
-        // M: przy stole nawigatora arkusz mapy, przy radiu kartka ze spisem depesz
+        // M przy radiu: kartka ze spisem depesz (arkusz mapy wtedy się nie otwiera, patrz PrzyStoleNawigatora)
         bool przyKartce = PrzyStanowisku("radio", 0.45f, 4.95f);
         if (kartkaStart && czasGry > 1) { kartka.Otworz(true); kartkaStart = false; }
-        if (Input.IsActionJustPressed("mapa") && !hud.MenuWidoczne)
-        {
-            if (kartka.Visible || przyKartce && !mapa.Visible) kartka.Otworz(!kartka.Visible);
-            else mapa.Otworz(!mapa.Visible && PrzyStoleNawigatora());
-        }
+        if (Input.IsActionJustPressed("mapa") && !hud.MenuWidoczne && przyKartce) kartka.Otworz(!kartka.Visible);
         if (kartka.Visible && (!przyKartce || hud.MenuWidoczne)) kartka.Otworz(false);
         kartka.Wybrana = wybranaDepesza;
+
+        if (Input.IsActionJustPressed("mapa") && !hud.MenuWidoczne) mapa.Otworz(!mapa.Visible && PrzyStoleNawigatora());
         { int mfm = MojFotel(); hud.PokazMisje(ostatniaTel, mfm >= 0 && mfm < KluczeFoteli.Count ? KluczeFoteli[mfm] : "", sys.K); }
         // celownik: element kabiny pod wzrokiem (stojąc też — zasada: przyciski klikalne bez „wchodzenia na stanowisko”)
         celEl = -1;
