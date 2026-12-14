@@ -17,6 +17,7 @@ public class Depesza
     public RodzajDepeszy Rodzaj;
     public int[] Odpowiedzi = Array.Empty<int>();     // indeksy w RadioDepesze.Odpowiedzi
     public string Pelna => $"{RadioDepesze.Baza} DE {RadioDepesze.Samolot} {Tresc} K";   // to nadaje klucz automatyczny
+    public string Opis = "";             // znaczenie po polsku (panel radia, docs/DEPESZE.md)
 }
 
 public static class RadioDepesze
@@ -27,8 +28,32 @@ public static class RadioDepesze
     /// <summary>Odpowiedzi na depeszę nierozpoznaną (baza prosi o powtórzenie).</summary>
     public static int[] Nierozpoznana = Array.Empty<int>();
 
-    /// <summary>Pełny tekst odpowiedzi bazy (z nagłówkiem), jak leci w eterze.</summary>
-    public static string TekstOdpowiedzi(int i) => i >= 0 && i < Odpowiedzi.Count ? $"{Samolot} DE {Baza} {Odpowiedzi[i]} K" : "";
+    // Prawdziwe dane w odpowiedziach: host liczy je w chwili odpowiedzi (Systemy.DaneOdpowiedzi) i wysyła w telemetrii,
+    // więc każdy gracz składa ten sam tekst. Kolejność parametrów:
+    public const int PQte = 0, PNm = 1, PWDir = 2, PWKt = 3, PMorze = 4, PCzas = 5, PEta = 6, PEtaR = 7, IleParam = 8;
+
+    /// <summary>Pełny tekst odpowiedzi bazy (z nagłówkiem), jak leci w eterze, z wstawionymi danymi.</summary>
+    public static string TekstOdpowiedzi(int i, float[]? p = null) =>
+        i >= 0 && i < Odpowiedzi.Count ? $"{Samolot} DE {Baza} {Wypelnij(Odpowiedzi[i], p)} K" : "";
+
+    static string Trzy(double v) => ((int)Math.Round(((v % 360) + 360) % 360) % 360).ToString("000");
+    static string Godz(double min) { int m = ((int)Math.Round(min) % 1440 + 1440) % 1440; return $"{m / 60:00}{m % 60:00}"; }
+
+    /// <summary>Wstawia dane: {QTE} namiar samolotu od bazy, {QDM} kurs do bazy, {NM} mile morskie, {WIND} wiatr 070/12,
+    /// {WDIR} {WKT}, {SEA} stan morza, {CZAS} godzina, {ETA} przylot do bazy, {ETAR} przylot ratunku (Dumbo, 150 kt).</summary>
+    public static string Wypelnij(string t, float[]? p)
+    {
+        if (t.IndexOf('{') < 0) return t;
+        p ??= new float[IleParam];
+        return t.Replace("{QTE}", Trzy(p[PQte])).Replace("{QDM}", Trzy(p[PQte] + 180))
+                .Replace("{NM}", Math.Max(1, (int)Math.Round(p[PNm])).ToString())
+                .Replace("{WIND}", $"{Trzy(p[PWDir])}/{(int)Math.Round(p[PWKt])}").Replace("{WDIR}", Trzy(p[PWDir]))
+                .Replace("{WKT}", ((int)Math.Round(p[PWKt])).ToString()).Replace("{SEA}", ((int)Math.Round(p[PMorze])).ToString())
+                .Replace("{CZAS}", Godz(p[PCzas])).Replace("{ETA}", Godz(p[PEta])).Replace("{ETAR}", Godz(p[PEtaR]));
+    }
+
+    /// <summary>Stan morza (skala Douglasa) z wysokości fali znacznej: Hs ≈ 0,9 m × Ocean.Stan.</summary>
+    public static int StanMorza(double hs) => hs < 0.1 ? 1 : hs < 0.5 ? 2 : hs < 1.25 ? 3 : hs < 2.5 ? 4 : hs < 4 ? 5 : 6;
 
     static void D(RodzajDepeszy r, string tresc, string klucze, params string[] odp)
     {
@@ -41,9 +66,9 @@ public static class RadioDepesze
     {
         // ---- kontakt z nieprzyjacielem (to zalicza meldunek w misji) ----
         D(RodzajDepeszy.Kontakt, "CONTACT ENEMY SHIP", "CONTACT SHIP",
-            "R CONTACT ROGER TRACK AND REPORT", "R UR CONTACT RCVD SHADOW TARGET", "R GOOD WORK MAINTAIN CONTACT", "R CONTACT LOGGED STRIKE GROUP ALERTED");
+            "R CONTACT ROGER TRACK AND REPORT", "R CONTACT RCVD DF BEARING {QTE} RANGE {NM} MILES SHADOW TARGET", "R GOOD WORK MAINTAIN CONTACT", "R CONTACT LOGGED YOUR POSIT {QTE} {NM} MILES STRIKE GROUP ALERTED");
         D(RodzajDepeszy.Kontakt, "ENEMY SHIP SIGHTED BY RADAR", "ENEMY RADAR",
-            "R RADAR CONTACT RCVD GIVE COURSE SPEED", "R ROGER RADAR CONTACT KEEP CLEAR OF FLAK", "R RCVD STAND BY FOR ORDERS");
+            "R RADAR CONTACT RCVD GIVE COURSE SPEED", "R ROGER RADAR CONTACT DF BEARING {QTE}", "R RCVD STAND BY FOR ORDERS");
         D(RodzajDepeszy.Kontakt, "ENEMY SHIP SIGHTED VISUAL", "SIGHTED VISUAL",
             "R VISUAL CONTACT RCVD WHAT TYPE", "R ROGER SIGHTING REPORT TYPE AND COURSE", "R RCVD DO NOT ATTACK SHADOW ONLY");
         D(RodzajDepeszy.Kontakt, "ONE DESTROYER COURSE NORTH SPEED 15", "DESTROYER",
@@ -62,46 +87,46 @@ public static class RadioDepesze
             "R RCVD BREAK OFF AND RETURN", "R ROGER GET DOWN ON THE DECK", "R HANG ON HELP IS FAR");
         // ---- pozycja i nawigacja ----
         D(RodzajDepeszy.Pozycja, "POSITION REPORT ALL WELL", "POSITION WELL",
-            "R POSITION RCVD", "R ROGER ALL WELL", "R RCVD CARRY ON");
+            "R POSITION RCVD DF BEARING {QTE}", "R ROGER ALL WELL YOU ARE {NM} MILES OUT", "R RCVD CARRY ON");
         D(RodzajDepeszy.Pozycja, "ON STATION IN SECTOR", "STATION",
-            "R ON STATION RCVD BEGIN SEARCH", "R ROGER GOOD HUNTING", "R RCVD REPORT EVERY HOUR");
+            "R ON STATION RCVD BEGIN SEARCH", "R ROGER {NM} MILES FROM BASE GOOD HUNTING", "R RCVD REPORT EVERY HOUR");
         D(RodzajDepeszy.Pozycja, "LEAVING SECTOR", "LEAVING",
-            "R LEAVING SECTOR RCVD", "R ROGER RETURN TO BASE", "R RCVD WHY");
+            "R LEAVING SECTOR RCVD STEER {QDM} FOR BASE", "R ROGER RETURN TO BASE", "R RCVD WHY");
         D(RodzajDepeszy.Pozycja, "REQUEST BEARING QTE?", "QTE",
-            "R YOUR BEARING FROM NBZ USE DF", "R QTE NOT AVBL USE BEACON BZ", "R TUNE BEACON BZ 355 KC");
+            "R QTE {QTE}", "R YOUR TRUE BEARING FROM NBZ {QTE}", "R QTE {QTE} CLASS B");
         D(RodzajDepeszy.Pozycja, "QTH? REQUEST POSITION FIX", "FIX",
-            "R NO FIX AVBL USE RADAR BEACON", "R TAKE BEARING ON BZ", "R STAND BY WAIT");
+            "R YOUR POSIT {QTE} DEG {NM} MILES FROM NBZ", "R DF FIX BEARING {QTE} RANGE {NM} MILES", "R QTH {QTE} {NM} MILES FROM BASE");
         D(RodzajDepeszy.Pozycja, "LOST REQUEST HOMING", "LOST",
-            "R HOME ON BEACON BZ 355 KC", "R STEER FOR BEACON DO NOT PANIC", "R TUNE DZ LOOP ON BZ");
+            "R STEER {QDM} FOR NBZ {NM} MILES", "R QDM {QDM} HOME ON BZ 355 KC", "R STEER {QDM} DO NOT PANIC");
         D(RodzajDepeszy.Pozycja, "CROSSING EQUATOR", "EQUATOR",
             "R CONGRATULATIONS SHELLBACKS", "R ROGER NEPTUNE SAYS HELLO", "R RCVD");
         // ---- pogoda ----
         D(RodzajDepeszy.Pogoda, "WEATHER REPORT REQUEST", "WEATHER",
-            "R WX CLEAR WIND EAST 15", "R WX SCATTERED SHOWERS SEA 3", "R WX FAIR VIS 15 MILES", "R WX SQUALLS SOUTH OF BASE");
+            "R WX WIND {WIND} SEA {SEA}", "R WIND AT BASE {WDIR} {WKT} KNOTS SEA STATE {SEA}", "R WX FAIR WIND {WIND} SEA {SEA} VIS 15 MILES");
         D(RodzajDepeszy.Pogoda, "BAD WEATHER IN SECTOR", "BAD WEATHER",
             "R RCVD USE OWN JUDGMENT", "R ROGER AVOID SQUALLS", "R RCVD RETURN IF NO VIS");
         D(RodzajDepeszy.Pogoda, "SEA HIGH AT BASE?", "SEA",
-            "R SEA 2 AT BASE LAND INTO WIND", "R SWELL FROM EAST MODERATE", "R SEA CALM INSIDE LAGOON");
+            "R SEA {SEA} AT BASE WIND {WIND}", "R SEA STATE {SEA} LAND INTO WIND {WDIR}", "R WIND {WKT} KNOTS SEA {SEA}");
         D(RodzajDepeszy.Pogoda, "ICING ABOVE 8000", "ICING",
             "R RCVD DESCEND", "R ROGER STAY LOW", "R RCVD");
         // ---- paliwo i powrót ----
         D(RodzajDepeszy.Paliwo, "FUEL LOW", "FUEL LOW",
-            "R RCVD RETURN NOW", "R ROGER FUEL LOW BREAK OFF", "R RCVD CRASH BOAT STANDING BY");
+            "R RCVD RETURN NOW STEER {QDM}", "R ROGER FUEL LOW BASE {NM} MILES", "R RCVD CRASH BOAT STANDING BY");
         D(RodzajDepeszy.Paliwo, "FUEL STATE 1000 GALLONS", "FUEL GALLONS",
             "R FUEL STATE RCVD", "R ROGER CONTINUE PATROL", "R RCVD");
         D(RodzajDepeszy.Powrot, "RETURNING TO BASE", "RETURNING",
-            "R RETURNING RCVD", "R ROGER WELCOME HOME", "R RCVD BEACON ON");
+            "R RETURNING RCVD STEER {QDM} {NM} MILES", "R ROGER WELCOME HOME ETA {ETA}", "R RCVD BEACON ON");
         D(RodzajDepeszy.Powrot, "ETA BASE 1 HOUR", "ETA",
-            "R ETA RCVD", "R ROGER COFFEE WILL BE HOT", "R RCVD BOAT WILL MEET YOU");
+            "R ETA RCVD WE ESTIMATE {ETA}", "R ROGER {NM} MILES TO GO", "R RCVD BOAT WILL MEET YOU AT {ETA}");
         D(RodzajDepeszy.Powrot, "REQUEST LANDING INSTRUCTIONS", "LANDING",
-            "R LAND INTO WIND EAST LANE CLEAR", "R LAND EAST TAXI TO BUOY 4", "R WAIT FOR BOAT TO CLEAR LANE");
+            "R LAND INTO WIND {WDIR} WIND {WKT} KNOTS SEA {SEA}", "R LAND HEADING {WDIR} TAXI TO BUOY 4", "R WIND {WIND} SEA {SEA} LANE CLEAR");
         D(RodzajDepeszy.Powrot, "LANDED ALL WELL", "LANDED",
             "R WELL DONE", "R ROGER SECURE AIRCRAFT", "R RCVD SEE YOU AT DEBRIEF");
         // ---- awarie ----
         D(RodzajDepeszy.Awaria, "ENGINE TROUBLE", "ENGINE",
             "R RCVD RETURN IF NEEDED", "R ROGER NURSE YOUR ENGINE", "R RCVD REPORT STATUS");
         D(RodzajDepeszy.Awaria, "ONE ENGINE OUT RETURNING", "ENGINE OUT",
-            "R RCVD CRASH BOAT ALERTED", "R ROGER GOOD LUCK", "R STAND BY FOR ESCORT");
+            "R RCVD STEER {QDM} CRASH BOAT ALERTED", "R ROGER GOOD LUCK {NM} MILES TO BASE", "R STAND BY FOR ESCORT");
         D(RodzajDepeszy.Awaria, "FIRE ON BOARD", "FIRE",
             "R RCVD FIGHT FIRE REPORT", "R ROGER PREPARE TO DITCH", "R RCVD RESCUE STANDING BY");
         D(RodzajDepeszy.Awaria, "RADAR OUT", "RADAR OUT",
@@ -120,7 +145,7 @@ public static class RadioDepesze
         D(RodzajDepeszy.Rutyna, "NOTHING SIGHTED", "NOTHING",
             "R RCVD CONTINUE", "R ROGER KEEP LOOKING", "R RCVD");
         D(RodzajDepeszy.Rutyna, "TIME CHECK", "TIME",
-            "R TIME IS NOW", "R USE YOUR WATCH", "R RCVD");
+            "R TIME {CZAS}", "R TIME NOW {CZAS} LOCAL", "R {CZAS} CHECK YOUR WATCH");
         D(RodzajDepeszy.Pytanie, "ANY ORDERS", "ORDERS",
             "R NO CHANGE", "R CONTINUE PATROL", "R REPORT AT 1600", "R NEGATIVE");
         D(RodzajDepeszy.Pytanie, "WHAT IS FOR DINNER", "DINNER",
@@ -131,11 +156,61 @@ public static class RadioDepesze
             "R I SAY AGAIN", "R AGN", "R REPEAT LAST");
         // ---- ratunek ----
         D(RodzajDepeszy.Ratunek, "SOS DITCHING", "SOS",
-            "R RESCUE ON WAY", "R ROGER SOS DUMBO LAUNCHED", "R HOLD ON");
+            "R RESCUE ON WAY TO {QTE} {NM} MILES FROM NBZ", "R ROGER SOS DUMBO LAUNCHED ETA {ETAR}", "R HOLD ON RESCUE ETA {ETAR}");
         D(RodzajDepeszy.Ratunek, "MAYDAY GOING DOWN", "MAYDAY",
-            "R RCVD MAYDAY", "R RESCUE LAUNCHED", "R GIVE POSITION");
+            "R RCVD MAYDAY YOUR POSIT {QTE} {NM} MILES", "R RESCUE LAUNCHED ETA {ETAR}", "R GIVE POSITION");
         D(RodzajDepeszy.Ratunek, "SURVIVORS IN WATER", "SURVIVORS",
-            "R DROP RAFT AND MARK", "R RCVD RESCUE VESSEL SENT", "R CIRCLE AND REPORT");
+            "R DROP RAFT AND MARK", "R RCVD RESCUE VESSEL SENT TO {QTE} {NM} MILES", "R CIRCLE AND REPORT");
+
+        string[] opisy =
+        {
+            "Kontakt: okręt nieprzyjaciela",
+            "Okręt nieprzyjaciela wykryty radarem",
+            "Okręt nieprzyjaciela widziany wzrokowo",
+            "Jeden niszczyciel, kurs północ, 15 węzłów",
+            "Jeden transportowiec, kurs południe, 8 węzłów",
+            "Okręt podwodny na powierzchni",
+            "Konwój, 4 statki, kurs zachód",
+            "Straciliśmy cel",
+            "Widzimy samolot nieprzyjaciela",
+            "Atakują nas myśliwce",
+            "Meldunek pozycji, wszystko w porządku",
+            "Jesteśmy w sektorze patrolu",
+            "Opuszczamy sektor",
+            "Prośba o namiar od bazy (QTE)",
+            "Prośba o pozycję z namierzania (QTH)",
+            "Zgubiliśmy się, prosimy o naprowadzenie",
+            "Przekraczamy równik",
+            "Prośba o pogodę",
+            "Zła pogoda w sektorze",
+            "Jaka fala przy bazie?",
+            "Oblodzenie powyżej 8000 stóp",
+            "Mało paliwa",
+            "Stan paliwa: 1000 galonów",
+            "Wracamy do bazy",
+            "Przylot do bazy za godzinę",
+            "Prośba o instrukcje wodowania",
+            "Wodowaliśmy, wszystko w porządku",
+            "Kłopoty z silnikiem",
+            "Jeden silnik stanął, wracamy",
+            "Pożar na pokładzie",
+            "Radar niesprawny",
+            "Przeciek kadłuba",
+            "Ranni na pokładzie",
+            "Czy jesteście gotowi do odbioru?",
+            "Próba łączności",
+            "Jesteśmy w powietrzu",
+            "Nic nie wykryto",
+            "Prośba o czas",
+            "Czy są nowe rozkazy?",
+            "Co na obiad?",
+            "Czy przyszła poczta?",
+            "Proszę powtórzyć",
+            "SOS, wodujemy awaryjnie",
+            "Mayday, spadamy",
+            "Rozbitkowie w wodzie",
+        };
+        for (int i = 0; i < Lista.Count && i < opisy.Length; i++) Lista[i].Opis = opisy[i];
 
         var n = new List<int>();
         foreach (var t in new[] { "QRM AGN", "SAY AGAIN", "UNREADABLE REPEAT", "QRN HEAVY AGN", "NIL HEARD PSE REPEAT", "YOUR FIST IS BAD AGN" })

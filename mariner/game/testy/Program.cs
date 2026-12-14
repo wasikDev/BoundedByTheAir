@@ -32,11 +32,11 @@ static class Program
             ["morse"] = MorseTest.Uruchom,
             ["depesze_md"] = () =>   // docs/DEPESZE.md
             {
-                Console.WriteLine("| Nr | Grupa | Depesza (klucz automatyczny) | Wystarczy nadać | Odpowiedzi bazy |");
-                Console.WriteLine("|---|---|---|---|---|");
+                Console.WriteLine("| Nr | Grupa | Depesza (klucz automatyczny) | Znaczenie | Wystarczy nadać | Odpowiedzi bazy |");
+                Console.WriteLine("|---|---|---|---|---|---|");
                 int nr = 1;
                 foreach (var d in Mariner.Sim.RadioDepesze.Lista)
-                    Console.WriteLine($"| {nr++} | {d.Rodzaj} | `{d.Pelna}` | `{string.Join(" ", d.Klucze)}` | {string.Join(" · ", System.Array.ConvertAll(d.Odpowiedzi, i => Mariner.Sim.RadioDepesze.Odpowiedzi[i]))} |");
+                    Console.WriteLine($"| {nr++} | {d.Rodzaj} | `{d.Pelna}` | {d.Opis} | `{string.Join(" ", d.Klucze)}` | {string.Join(" · ", System.Array.ConvertAll(d.Odpowiedzi, i => Mariner.Sim.RadioDepesze.Odpowiedzi[i]))} |");
             },
             ["omowienie"] = () => OmowienieTest.Uruchom(geo),
             ["kabina_md"] = () =>   // tabela elementów do docs/KOKPIT_GRA.md

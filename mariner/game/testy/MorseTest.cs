@@ -53,7 +53,18 @@ static class MorseTest
         S("same słowa kluczowe: baza rozpoznaje (≥ 90%)", okKlucz, 0.9 * L.Count, L.Count);
         S("bełkot nierozpoznany", RadioDepesze.Rozpoznaj("EEEE TTT XQZ") < 0 ? 1 : 0, 1, 1);
         S("bez nagłówka też rozpoznaje", RadioDepesze.Rozpoznaj("ENEMY SHIP SIGHTED BY RADAR") == 1 ? 1 : 0, 1, 1);
-        foreach (var t in RadioDepesze.Odpowiedzi)
-            foreach (var c in t) if (c != ' ' && !Morse.Kod.ContainsKey(c)) { Bledy++; Console.WriteLine($"  [!!] znak spoza Morse'a w odpowiedzi: {t}"); }
+        var par = new float[RadioDepesze.IleParam];
+        par[RadioDepesze.PQte] = 45; par[RadioDepesze.PNm] = 100; par[RadioDepesze.PWDir] = 70; par[RadioDepesze.PWKt] = 12;
+        par[RadioDepesze.PMorze] = 3; par[RadioDepesze.PCzas] = 7 * 60 + 40; par[RadioDepesze.PEta] = 9 * 60 + 5; par[RadioDepesze.PEtaR] = 23 * 60 + 59;
+        for (int i = 0; i < RadioDepesze.Odpowiedzi.Count; i++)
+        {
+            string t = RadioDepesze.TekstOdpowiedzi(i, par);
+            foreach (var c in t) if (c != ' ' && !Morse.Kod.ContainsKey(c)) { Bledy++; Console.WriteLine($"  [!!] znak spoza Morse'a w odpowiedzi: {t}"); break; }
+        }
+        S("dane w odpowiedzi: pozycja", RadioDepesze.Wypelnij("R YOUR POSIT {QTE} DEG {NM} MILES", par) == "R YOUR POSIT 045 DEG 100 MILES" ? 1 : 0, 1, 1);
+        S("dane w odpowiedzi: kurs do bazy, wiatr, czas", RadioDepesze.Wypelnij("{QDM} {WIND} {SEA} {CZAS} {ETA} {ETAR}", par) == "225 070/12 3 0740 0905 2359" ? 1 : 0, 1, 1);
+        int zDanymi = 0; foreach (var t in RadioDepesze.Odpowiedzi) if (t.Contains('{')) zDanymi++;
+        Console.WriteLine($"  odpowiedzi z prawdziwymi danymi: {zDanymi}");
+        S("każda depesza ma opis po polsku", RadioDepesze.Lista.TrueForAll(d => d.Opis != "") ? 1 : 0, 1, 1);
     }
 }

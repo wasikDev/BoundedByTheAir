@@ -96,6 +96,7 @@ public partial class Systemy
     public double OdpowiedzZa = -1;                            // s do odpowiedzi bazy
     public bool BazaOdpowiada; public double BazaOdpT;
     public int BazaOdpId = -1;                                 // odpowiedź bazy (RadioDepesze.Odpowiedzi), leci w telemetrii
+    public readonly float[] OdpParam = new float[RadioDepesze.IleParam];   // prawdziwe dane w odpowiedzi (też w telemetrii)
     public int MeldunkiKontaktu;                               // potwierdzone depesze o kontakcie (misja)
     public string OstatniaDepesza = "";                        // co baza odczytała z ostatniego nadawania
     public readonly MorseDekoder Dekoder = new();              // to, co słyszy baza (tylko nadany sygnał)
@@ -234,6 +235,7 @@ public partial class Systemy
             if (OdpowiedzZa <= 0)
             {
                 BazaOdpowiada = true; BazaOdpT = 0; BazaOdpId = odpCzeka;
+                DaneOdpowiedzi(s);
                 if (odpRodzaj >= 0)
                 {
                     PotwierdzeniaBazy++;
@@ -246,10 +248,29 @@ public partial class Systemy
         if (BazaOdpowiada)
         {
             BazaOdpT += dt;
-            if (BazaOdpT > Morse.Czas(RadioDepesze.TekstOdpowiedzi(BazaOdpId)) + 0.5) BazaOdpowiada = false;
+            if (BazaOdpT > Morse.Czas(RadioDepesze.TekstOdpowiedzi(BazaOdpId, OdpParam)) + 0.5) BazaOdpowiada = false;
         }
     }
     double Go9Szczyt;
+
+    /// <summary>
+    /// Dane, które baza ma naprawdę: namiar z radionamierników (błąd ±2°) i odległość z sieci namierników (±5 %),
+    /// wiatr i stan morza przy bazie, zegar, przylot samolotu (prędkość względem wody, min. 110 kt) i ratunku (Dumbo, 150 kt).
+    /// </summary>
+    void DaneOdpowiedzi(Samolot s)
+    {
+        var p = OdpParam;
+        double nm = Math.Sqrt(s.Poz.X * s.Poz.X + s.Poz.Z * s.Poz.Z) / 1852;
+        p[RadioDepesze.PQte] = (float)(Math.Atan2(s.Poz.X, -s.Poz.Z) / Jedn.Deg + (losRadia.NextDouble() * 2 - 1) * 2);
+        p[RadioDepesze.PNm] = (float)(nm * (1 + (losRadia.NextDouble() * 2 - 1) * 0.05));
+        p[RadioDepesze.PWDir] = (float)(Math.Round(s.Wiatr.ZKierunku / 10) * 10);
+        p[RadioDepesze.PWKt] = (float)s.Wiatr.PredkoscKt;
+        p[RadioDepesze.PMorze] = RadioDepesze.StanMorza(0.9 * Ocean.Stan);
+        double teraz = Zegar / 60;
+        p[RadioDepesze.PCzas] = (float)teraz;
+        p[RadioDepesze.PEta] = (float)(teraz + nm / Math.Max(110, s.NaWodzie ? 0 : s.TasKt) * 60);
+        p[RadioDepesze.PEtaR] = (float)(teraz + 15 + nm / 150 * 60);
+    }
 
     /// <summary>Depesza z katalogu nadana kluczem automatycznym (radiooperator wybrał ją z listy).</summary>
     public void NadajDepesze(int i)
