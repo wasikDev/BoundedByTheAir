@@ -805,6 +805,13 @@ public partial class Gra : Node3D
         for (int k = 0; k < 4; k++) t[Tel.Gasnica0 + k] = (float)y.Gasnice[k];
         var nw = mi.Nadawanie;
         t[Tel.WrogNadT] = (float)nw.NadT; t[Tel.WrogKhz] = (float)nw.Khz; t[Tel.WrogNr] = nw.Nr;
+        var em = y.Wrog;
+        t[Tel.EmEtap] = (int)em.Etap;
+        t[Tel.EmX] = (float)em.P.X; t[Tel.EmY] = (float)em.P.Y; t[Tel.EmZ] = (float)em.P.Z;
+        t[Tel.EmQW] = (float)em.Q.W; t[Tel.EmQX] = (float)em.Q.X; t[Tel.EmQY] = (float)em.Q.Y; t[Tel.EmQZ] = (float)em.Q.Z;
+        t[Tel.EmV] = (float)em.V; t[Tel.EmFlagi] = em.Flagi();
+        for (int i = 0; i < em.Stanowiska.Length; i++) { t[Tel.EmBron0 + 2 * i] = (float)em.Stanowiska[i].Az; t[Tel.EmBron0 + 2 * i + 1] = (float)em.Stanowiska[i].El; }
+        t[Tel.EmTrafien] = em.Trafien; t[Tel.EmTrafienNas] = em.TrafienNas;
         return t;
     }
 
@@ -1641,5 +1648,8 @@ public static class Tel
         // od 2026-12-13: Morse (Sim/Morse.cs, Sim/RadioDepesze.cs)
         RadioOdpId = 139, RadioOdpP0 = 140, /* 140..147 = RadioDepesze.IleParam */
         // od 2026-12-14: okręt nieprzyjaciela nadaje (Sim/NasluchWroga.cs): s od początku depeszy (−1 cisza), kHz, numer tekstu
-        WrogNadT = 148, WrogKhz = 149, WrogNr = 150, Ile = 151;
+        WrogNadT = 148, WrogKhz = 149, WrogNr = 150,
+        // od 2026-12-14: japoński patrolowiec H8K2 Emily (Sim/Emily.cs): etap, pozycja, obrót, flagi (dym, ogień, stanowiska), kąty luf
+        EmEtap = 151, EmX = 152, EmY = 153, EmZ = 154, EmQW = 155, EmQX = 156, EmQY = 157, EmQZ = 158, EmV = 159, EmFlagi = 160,
+        EmBron0 = 161, /* 161..174 = 7 stanowisk × (az, el) */ EmTrafien = 175, EmTrafienNas = 176, Ile = 177;
 }

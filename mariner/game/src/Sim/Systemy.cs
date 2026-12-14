@@ -239,6 +239,7 @@ public partial class Systemy
         RadioKrok(dt, s, prad);
         RadarKrok(dt, s);
         MisjaKrok(dt, s);
+        KrokWroga(dt, s);
 
         // ---------- dźwignie i zapłon ----------
         var st = s.Ster;

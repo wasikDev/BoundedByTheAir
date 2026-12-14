@@ -43,7 +43,7 @@ public partial class Strzelanie : Node3D
     AudioStreamWav strzal = null!, strzalOdl = null!;
     readonly Random los = new(5);
 
-    /// <summary>Host: czy odcinek lotu pocisku trafia coś poza wodą (okręt, samolot); true = pocisk znika.</summary>
+    /// <summary>Czy odcinek lotu pocisku trafia samolot (Emily albo nas); true = pocisk znika z iskrami. Szkody liczy tylko host.</summary>
     public Func<W3, W3, int, bool>? Trafienie;
     /// <summary>Wszyscy: czy w tym miejscu stoi okręt (iskry zamiast rozbryzgu).</summary>
     public Func<W3, bool>? JestOkret;
@@ -177,8 +177,8 @@ public partial class Strzelanie : Node3D
                     if (JestOkret?.Invoke(gdzie) == true) Iskry(gdzie, poczatek); else Rozbryzg(gdzie, poczatek);
                     koniec = true;
                 }
-                else if (JestOkret?.Invoke(p.P) == true) { Iskry(p.P, poczatek); koniec = true; if (host) Trafienie?.Invoke(a, p.P, p.Bron); }
-                else if (host && Trafienie?.Invoke(a, p.P, p.Bron) == true) { Iskry(p.P, poczatek); koniec = true; }
+                else if (JestOkret?.Invoke(p.P) == true) { Iskry(p.P, poczatek); koniec = true; }
+                else if (Trafienie?.Invoke(a, p.P, p.Bron) == true) { Iskry(p.P, poczatek); koniec = true; }
             }
             if (koniec || p.T > Pocisk.CzasZycia) { pociski.RemoveAt(i); continue; }
             pociski[i] = p;
@@ -239,6 +239,9 @@ public partial class Strzelanie : Node3D
         AddChild(p);
         p.Finished += () => { efektow--; p.QueueFree(); };
     }
+
+    /// <summary>Pocisk z zewnątrz (ogień Emily rysowany u wszystkich z telemetrii).</summary>
+    public void Dodaj(Pocisk p) { if (pociski.Count < MaxPociskow) pociski.Add(p); }
 
     /// <summary>Przesunięcie pływającego początku: pociski są w świecie (double), smugi rysowane co klatkę — nic do robienia.</summary>
     public int Pociskow => pociski.Count;
