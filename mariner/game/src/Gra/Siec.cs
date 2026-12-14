@@ -48,6 +48,9 @@ public partial class Siec : Node
     public event Action<byte[]>? RaportOdebrany;              // wszyscy: omówienie po misji (RaportMisji)
     public event Action<long>? RaportProszony;                // host: gracz chce raport wstępny (klawisz O w locie)
     public event Action<long, float[]>? NawigacjaOdebrana;    // host: wynik arkusza nawigatora do raportu
+    public event Action<int, bool, int>? OgienOdebrany;       // wszyscy: km nr, spust, stan skrzynki (Km.Pakuj) od innego strzelca
+    public event Action<float[]>? DziuryOdebrane;             // klienci: lista dziur w poszyciu od hosta (x, y, z, promień)
+    public event Action<long, int, Vector3>? NaprawaOdebrana;  // host: gracz skończył naprawę instalacji nr w miejscu
     public event Action? NowyGracz;                          // host: ktoś dołączył (wyślij mu stan kabiny)
     public event Action<string>? Rozlaczono;                  // klient: host zniknął albo nie udało się połączyć (powrót do menu)
 
@@ -413,7 +416,7 @@ public partial class Siec : Node
         for (int i = 0; i < n; i++) { if ((maska[i / 8] & (1 << (i % 8))) != 0) w.Write(tel[i]); else w.Write((Half)tel[i]); }
     }
 
-    static bool PotrzebaFloat(int i, float v) => i == Tel.Wys || i == Tel.Zegar || i == Tel.WrogNadT || !(Math.Abs(v) < 1000);   // + czas depeszy okrętu (kluczowanie 60 ms); NaN/∞ też jako float
+    static bool PotrzebaFloat(int i, float v) => i == Tel.Wys || i == Tel.Zegar || i == Tel.WrogNadT || i >= Tel.Wr0 && i < Tel.Wr0 + Tel.WrIle * Systemy.IleWrogow && (i - Tel.Wr0) % Tel.WrIle is >= Tel.WrX and <= Tel.WrZ || !(Math.Abs(v) < 1000);   // + czas depeszy okrętu (kluczowanie 60 ms); NaN/∞ też jako float
 
     static float[] CzytajTelemetrie(BinaryReader r)
     {
@@ -507,6 +510,22 @@ public partial class Siec : Node
                 var qa = SamolotWizual.Kwat(a.Q); var qb = SamolotWizual.Kwat(b.Q);
                 var q = qa.Slerp(qb, (float)u);
                 wynik.Q = new Kw(q.W, q.X, q.Y, q.Z);
+                // myśliwce: pozycja i obrót też płynnie między migawkami (150 m/s = 5 m skoku co migawkę)
+                if (a.Tel != null && b.Tel != null && a.Tel.Length >= Tel.Ile && b.Tel.Length >= Tel.Ile)
+                {
+                    var t2 = (float[])b.Tel.Clone();
+                    for (int w = 0; w < Systemy.IleWrogow; w++)
+                    {
+                        int o = Tel.Wr0 + Tel.WrIle * w;
+                        if (a.Tel[o + Tel.WrEtap] != b.Tel[o + Tel.WrEtap]) continue;
+                        for (int k = Tel.WrX; k <= Tel.WrZ; k++) t2[o + k] = (float)(a.Tel[o + k] + (b.Tel[o + k] - a.Tel[o + k]) * u);
+                        var ea = new Quaternion(a.Tel[o + Tel.WrQX], a.Tel[o + Tel.WrQY], a.Tel[o + Tel.WrQZ], a.Tel[o + Tel.WrQW]).Normalized();
+                        var eb = new Quaternion(b.Tel[o + Tel.WrQX], b.Tel[o + Tel.WrQY], b.Tel[o + Tel.WrQZ], b.Tel[o + Tel.WrQW]).Normalized();
+                        var e = ea.Slerp(eb, (float)u);
+                        t2[o + Tel.WrQW] = e.W; t2[o + Tel.WrQX] = e.X; t2[o + Tel.WrQY] = e.Y; t2[o + Tel.WrQZ] = e.Z;
+                    }
+                    wynik.Tel = t2;
+                }
                 return true;
             }
         }
@@ -621,5 +640,48 @@ public partial class Siec : Node
         long id = Multiplayer.GetRemoteSenderId();
         // polecenia testowe może wydać tylko gracz w fotelu pilota lub drugiego pilota
         if (Gracze.TryGetValue(id, out var g) && g.Fotel >= 0) PolecenieOdebrane?.Invoke(rodzaj, arg, id);
+    }
+
+    // ---------------- ogień km (strzelcy): początek/koniec serii i stan skrzynki; host rozsyła dalej ----------------
+    public void WyslijOgien(int bron, bool spust, int stan)
+    {
+        if (!Polaczony) return;
+        if (JestHostem) Rpc(MethodName.Ogien_, MojeId, bron, spust, stan);
+        else RpcId(1, MethodName.OgienDoHosta, bron, spust, stan);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 4)]
+    void OgienDoHosta(int bron, bool spust, int stan)
+    {
+        if (!JestHostem) return;
+        long id = Multiplayer.GetRemoteSenderId();
+        OgienOdebrany?.Invoke(bron, spust, stan);
+        Rpc(MethodName.Ogien_, id, bron, spust, stan);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 4)]
+    void Ogien_(long od, int bron, bool spust, int stan)
+    {
+        if (od != MojeId) OgienOdebrany?.Invoke(bron, spust, stan);
+    }
+
+    // ---------------- dziury w poszyciu (host → wszyscy) i naprawy instalacji (gracz → host) ----------------
+    public void WyslijDziury(float[] d)
+    {
+        if (Polaczony && JestHostem) Rpc(MethodName.Dziury_, d);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 4)]
+    void Dziury_(float[] d) => DziuryOdebrane?.Invoke(d);
+
+    public void WyslijNaprawe(int nr, Vector3 gdzie)
+    {
+        if (Polaczony && !JestHostem) RpcId(1, MethodName.NaprawaDoHosta, nr, gdzie);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 4)]
+    void NaprawaDoHosta(int nr, Vector3 gdzie)
+    {
+        if (JestHostem) NaprawaOdebrana?.Invoke(Multiplayer.GetRemoteSenderId(), nr, gdzie);
     }
 }

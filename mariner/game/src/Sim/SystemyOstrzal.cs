@@ -1,0 +1,211 @@
+// Spotkanie z parą japońskich myśliwców A6M5 „Zero” w czasie patrolu i skutki ich ognia w naszym samolocie (liczy host).
+// Pociski wroga lecą tu, w fizyce (niezależnie od rysowania smug), i trafiają w bryłę PBM-3D z grubsza wg modelu:
+// kadłub (przedziały wodoszczelne), skrzydło, gondole silników, usterzenie. Skutki przez istniejące awarie z katalogu:
+// pożar silnika, wyciek oleju, iskrownik, pożar w kadłubie, radio/radar, szyba, klapy, dziury w dnie (woda po wodowaniu — F8 katalogu).
+using System;
+using System.Collections.Generic;
+
+namespace Mariner.Sim;
+
+public partial class Systemy
+{
+    public const int IleWrogow = 2;             // para (shōtai bywał 3-samolotowy; para wystarcza na 2 strzelców burtowych + wieżyczki)
+    public static int? ZiarnoWrogow;          // testy: powtarzalny przebieg walki (null = losowo)
+    public readonly Mysliwiec[] Wrogowie = { new((ZiarnoWrogow ?? Environment.TickCount) ^ 0x5A17, 0), new((ZiarnoWrogow ?? Environment.TickCount) ^ 0x2B33, 1) };
+    /// <summary>Kiedy (s od startu misji, w patrolu) pojawią się myśliwce; −1 = w tej misji już były. Flaga --wrog=s ustawia na sztywno.</summary>
+    public double WrogCzas = -2;
+    public static double? WrogWymuszony;      // --wrog=s: po s sekundach lotu niezależnie od etapu (próby, zrzuty)
+    public static double WrogOdleglosc = 8000;
+    public bool WrogJest { get { foreach (var w in Wrogowie) if (w.Jest) return true; return false; } }
+    public int TrafienWNas, TrafienWroga, Zestrzelone;
+    Misja? misjaWroga;
+    readonly List<Pocisk> pociskiWroga = new();
+    readonly List<(int Lufa, W3 Wylot, W3 Vpocisku, bool Smuga)> strzalyWroga = new();
+    double meldunekTrafienCzas, czasLotu;
+    bool wrogZauwazony;
+    int trafienOdMeldunku; string miejsceTrafien = "";
+
+    void KrokWroga(double dt, Samolot s)
+    {
+        czasLotu += dt;
+        if (misjaWroga != Misja)
+        {   // nowa misja: nowy termin spotkania (8–18 min od startu, tylko w czasie patrolu)
+            misjaWroga = Misja;
+            WrogCzas = 480 + new Random(Misja.Ziarno ^ 77).NextDouble() * 600;
+            foreach (var w in Wrogowie) w.Etap = EtapWroga.Brak;
+            pociskiWroga.Clear(); TrafienWNas = TrafienWroga = Zestrzelone = 0;
+            czasLotu = 0;
+        }
+        bool pora = WrogWymuszony is double wym ? czasLotu >= wym && WrogCzas >= 0
+                  : WrogCzas >= 0 && Misja.Czas >= WrogCzas && Misja.Etap is EtapMisji.Patrol or EtapMisji.Kontakt or EtapMisji.Zameldowano;
+        if (pora && !WrogJest && !s.NaWodzie)
+        {   // para nadlatuje z jednego kierunku, ~600 m wyżej, skrzydłowy 300 m z boku
+            WrogCzas = -1;
+            var los = new Random(Misja.Ziarno ^ 1234);
+            double nam = los.NextDouble() * 2 * Math.PI;
+            Wrogowie[0].Pojaw(s.Poz, nam, WrogOdleglosc, 600);
+            Wrogowie[1].Pojaw(s.Poz, nam + 0.04, WrogOdleglosc + 200, 650);
+            wrogZauwazony = false;
+        }
+        if (!WrogJest && pociskiWroga.Count == 0) return;
+
+        for (int k = 0; k < Wrogowie.Length; k++)
+        {
+            var w = Wrogowie[k];
+            if (!w.Jest) continue;
+            var etap0 = w.Etap;
+            strzalyWroga.Clear();
+            w.Krok(dt, s.Poz, s.V, strzalyWroga);
+            if (etap0 != EtapWroga.Spada && w.Etap == EtapWroga.Spada && w.Trafien > 0) Zestrzelone++;   // od pożaru/silnika w locie
+            if (etap0 != EtapWroga.Zniszczony && w.Etap == EtapWroga.Zniszczony) Meldunki.Add($"{(k == 0 ? "Zero" : "Drugie Zero")} wpadło do wody!");
+            if (etap0 == EtapWroga.Ucieczka && w.Etap == EtapWroga.Brak) Meldunki.Add($"{(k == 0 ? "Zero" : "Drugie Zero")} odleciało.");
+            foreach (var (lufa, wylot, v, smuga) in strzalyWroga)
+                pociskiWroga.Add(new Pocisk { P = wylot, V = v, Smuga = smuga, Bron = 100 + 10 * k + lufa, Rodzaj = (byte)Mysliwiec.Lufy[lufa].Bron });
+        }
+        if (WrogJest && !wrogZauwazony && (Wrogowie[0].P - s.Poz).Dl < 6000)
+        {   // obserwator (ktokolwiek z załogi) melduje kierunek „na zegarze” względem dziobu
+            wrogZauwazony = true;
+            s.Q.Katy(out double kurs, out _, out _);
+            var d = Wrogowie[0].P - s.Poz;
+            double wzg = Math.Atan2(d.X, -d.Z) - kurs;
+            int godz = ((int)Math.Round(wzg / (Math.PI / 6)) % 12 + 12) % 12;
+            string wys = d.Y > 150 ? "wyżej" : d.Y < -150 ? "niżej" : "na naszej wysokości";
+            Meldunki.Add($"Dwa myśliwce na godzinie {(godz == 0 ? 12 : godz)}, {d.Dl / 1000:F0} km, {wys} — Zero! Strzelcy na stanowiska!");
+        }
+
+        for (int i = pociskiWroga.Count - 1; i >= 0; i--)
+        {
+            var p = pociskiWroga[i];
+            var a = p.P;
+            p.Krok(dt);
+            bool koniec = p.T > Pocisk.CzasZycia || p.P.Y < 0;
+            if (!koniec && (p.P - s.Poz).Dl2 < 40 * 40 + p.V.Dl2 * dt * dt * 4 && TrafiaNas(s, a, p.P, out var gdzie))
+            {
+                Postrzal(s, gdzie, (RodzajBroni)p.Rodzaj);
+                TrafienieWnetrza(s, gdzie, s.Q.OdwrocObroc(p.V.Norm()), (RodzajBroni)p.Rodzaj);
+                koniec = true;
+            }
+            if (koniec) pociskiWroga.RemoveAt(i); else pociskiWroga[i] = p;
+        }
+
+        if (trafienOdMeldunku > 0 && czasLotu - meldunekTrafienCzas > 5)
+        {
+            Meldunki.Add($"Dostajemy! {trafienOdMeldunku} trafień — {miejsceTrafien}.");
+            trafienOdMeldunku = 0; miejsceTrafien = ""; meldunekTrafienCzas = czasLotu;
+        }
+    }
+
+    /// <summary>Odcinek lotu pocisku (świat) w bryle naszego samolotu? gdzie = punkt w układzie modelu.</summary>
+    public static bool TrafiaNas(Samolot s, W3 a, W3 b, out W3 gdzie) => TrafiaNas(s.Poz, s.Q, s.SrodekMasyModelu, a, b, out gdzie);
+
+    public static bool TrafiaNas(W3 poz, Kw q, W3 srodekMasy, W3 a, W3 b, out W3 gdzie)
+    {
+        gdzie = default;
+        var la = q.OdwrocObroc(a - poz) + srodekMasy;
+        var lb = q.OdwrocObroc(b - poz) + srodekMasy;
+        double dl = (lb - la).Dl;
+        int n = Math.Max(2, (int)Math.Ceiling(dl / 0.35));
+        for (int i = 0; i <= n; i++)
+        {
+            var p = la + (lb - la) * ((double)i / n);
+            if (WBryle(p)) { gdzie = p; return true; }
+        }
+        return false;
+    }
+
+    /// <summary>Bryła trafień PBM-3D w układzie modelu (X prawo, Y od stępki, Z od dziobu do tyłu), z grubsza wg M05.</summary>
+    public static bool WBryle(W3 p)
+    {
+        double x = Math.Abs(p.X), y = p.Y, z = p.Z;
+        // kadłub 24,2 m, szer. 2,47; od st. 14 zwęża się i podnosi dno ku ogonowi
+        if (z > 0.3 && z < 24.2)
+        {
+            double pol = z < 2 ? 0.6 + 0.65 * (z - 0.3) / 1.7 : z < 14 ? 1.23 : 1.23 - (z - 14) * 0.07;
+            double dno = z < 14 ? 0.15 + (z < 2 ? (2 - z) * 0.4 : 0) : 0.15 + (z - 14) * 0.3;
+            if (x < pol && y > dno && y < 4.25) return true;
+        }
+        // skrzydło (mewa: wnętrze wznosi się do gondoli, dalej prawie płasko), cięciwa 4,4 → 2 m na końcu
+        if (x > 1.0 && x < 18)
+        {
+            double yw = 4.15 + 0.27 * Math.Min(x, 3.6) + 0.015 * Math.Max(0, x - 3.6);
+            double cw = 4.4 - 0.16 * Math.Max(0, x - 3.6);
+            double le = 6.0 + 0.04 * Math.Max(0, x - 3.6);
+            if (Math.Abs(y - yw) < 0.35 && z > le && z < le + cw) return true;
+        }
+        if (GondolaSilnika(p) >= 0) return true;
+        // usterzenie: poziome 8,3 m na st. 22,1 (h 4,7), dwa pionowe na końcach
+        if (z > 21.0 && z < 24.0 && (x < 4.15 && Math.Abs(y - 4.7) < 0.2 || Math.Abs(x - 4.15) < 0.2 && y > 4.4 && y < 7.4)) return true;
+        return false;
+    }
+
+    /// <summary>Który silnik (0 L, 1 P), gdy punkt jest w gondoli; −1 poza.</summary>
+    public static int GondolaSilnika(W3 p)
+    {
+        double x = Math.Abs(p.X);
+        if (Math.Abs(x - 3.59) < 0.75 && Math.Abs(p.Y - 4.3) < 0.75 && p.Z > 5.6 && p.Z < 9.2) return p.X < 0 ? 0 : 1;
+        return -1;
+    }
+
+    /// <summary>Skutek trafienia w naszym samolocie (host).</summary>
+    public void Postrzal(Samolot s, W3 g, RodzajBroni r)
+    {
+        TrafienWNas++;
+        trafienOdMeldunku++;
+        double sila = r == RodzajBroni.Dzialko20 ? 1 : 0.25;   // 20 mm z zapalnikiem i odłamkami vs 7,7 mm
+        string gdzie;
+        int sil = GondolaSilnika(g);
+        if (sil >= 0)
+        {
+            gdzie = sil == 0 ? "silnik lewy" : "silnik prawy";
+            double u = los.NextDouble();
+            if (u < 0.10 * sila) Wywolaj(sil == 0 ? Awaria.PozarSilnikaL : Awaria.PozarSilnikaP, s);
+            else if (u < 0.30 * sila) Wywolaj(sil == 0 ? Awaria.WyciekOlejuL : Awaria.WyciekOlejuP, s);
+            else if (u < 0.40 * sila) Wywolaj(sil == 0 ? Awaria.IskrownikL : Awaria.IskrownikP, s);
+            else if (u < 0.48 * sila) Wywolaj(sil == 0 ? Awaria.PompaPaliwaL : Awaria.PompaPaliwaP, s);
+        }
+        else if (Math.Abs(g.X) > 1.3 && g.Y > 3.6)
+        {
+            gdzie = g.X < 0 ? "skrzydło lewe" : "skrzydło prawe";
+            if (g.Z > 9.5 && Math.Abs(g.X) > 5 && los.NextDouble() < 0.06 * sila) Wywolaj(Awaria.KlapyUszkodzone, s);
+        }
+        else if (g.Z > 21)
+            gdzie = "usterzenie";
+        else
+        {
+            int k = 0;
+            while (k < 4 && g.Z > PrzedzialS[k + 1]) k++;
+            gdzie = "kadłub (przedział " + NazwyPrzedzialow[k] + ")";
+            // dziura poniżej linii wodnej (h < 1,3 m): po wodowaniu leci woda (uszczelnianie jak przy przecieku)
+            if (g.Y < 1.3)
+            {
+                double lps = r == RodzajBroni.Dzialko20 ? 2.5 : 0.6;
+                Przeciek[k] += lps;
+                if (PrzeciekMiejsce < 0) { PrzeciekMiejsce = k; uszczelnianie = 0; }
+                Awarie.Add(Awaria.PrzeciekKadluba);
+                if (Przeciek[k] <= lps + 1e-9) Meldunki.Add($"Dziura w dnie — przedział {NazwyPrzedzialow[k]}! Po wodowaniu będzie ciekło.");
+            }
+            double u = los.NextDouble();
+            if (k == 2 && u < 0.05 * sila) ZapalKadlub(2);   // przedział zbiorników
+            else if (g.Z > 4.3 && g.Z < 5.5 && g.X > 0 && u < 0.15 * sila) Wywolaj(los.Next(2) == 0 ? Awaria.OdbiornikRadia : Awaria.LampaNadajnika, s);
+            else if (g.Z > 4.2 && g.Z < 5.0 && g.X < 0 && u < 0.15 * sila) Wywolaj(Awaria.Radar, s);
+            else if (g.Z > 6.0 && g.Z < 7.1 && u < 0.04 * sila) ZapalKadlub(0);
+            else if (g.Z < 4.2 && g.Y > 3.3 && u < 0.08 * sila) Wywolaj(Awaria.SzybaPeknieta, s);
+        }
+        if (!miejsceTrafien.Contains(gdzie)) miejsceTrafien = miejsceTrafien == "" ? gdzie : miejsceTrafien + ", " + gdzie;
+    }
+
+    /// <summary>Nasze pociski (host, Strzelanie) we wroga: zwraca true, gdy trafiły (pocisk znika).</summary>
+    public bool NaszPocisk(W3 a, W3 b)
+    {
+        foreach (var w in Wrogowie)
+        {
+            if (!w.Jest || !w.Przecina(a, b, out var gdzie)) continue;
+            TrafienWroga++;
+            bool spadal = w.Etap == EtapWroga.Spada;
+            if (w.Trafiony(gdzie) is string m) Meldunki.Add(m);
+            if (!spadal && w.Etap == EtapWroga.Spada) Zestrzelone++;            // pilot trafiony
+            return true;
+        }
+        return false;
+    }
+}

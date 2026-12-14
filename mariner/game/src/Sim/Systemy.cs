@@ -17,7 +17,7 @@ public enum Awaria { WyciekOlejuL, WyciekOlejuP, PompaPaliwaL, PompaPaliwaP, Pra
 public partial class Systemy
 {
     public readonly StanKabiny K = new();
-    readonly Random los = new();
+    readonly Random los = ZiarnoWrogow is int z ? new(z) : new();   // testy walki: powtarzalnie
 
     // ---- stan instalacji (wskazania) ----
     public double Napiecie = 24;                      // V, szyna główna
@@ -96,6 +96,7 @@ public partial class Systemy
         AntenaUrwana = false;
         ZbiornikWycieku = -1;
         NaprawF(s);
+        NaprawInstalacje(); SkutkiInstalacji(s);
         zgloszone.Clear();
     }
 
@@ -239,6 +240,8 @@ public partial class Systemy
         RadioKrok(dt, s, prad);
         RadarKrok(dt, s);
         MisjaKrok(dt, s);
+        KrokWroga(dt, s);
+        KrokInstalacji(dt, s); SkutkiInstalacji(s);
 
         // ---------- dźwignie i zapłon ----------
         var st = s.Ster;
@@ -260,7 +263,7 @@ public partial class Systemy
             // paliwo: zbiornik wybrany zaworem silnika (rys. 26-5), pompa napędzana przez silnik + pompa w skrzydle
             // (wyłącznik BOOST na tablicy mechanika i wyłącznik na pulpicie) albo pompa przetłaczająca przy HULL TANK
             int zr = ZrodloSilnika(i);
-            bool jestPaliwo = zr >= 0 && ZbiornikGal[zr] > 0.05 && (K.Poz(i_($"FE_PAL_SIL_{L}")) != 2 || PompaPrzetlPracuje[i] && !PompaNaSucho[i]);
+            bool jestPaliwo = zr >= 0 && PrzewodPaliwaCaly(i) && ZbiornikGal[zr] > 0.05 && (K.Poz(i_($"FE_PAL_SIL_{L}")) != 2 || PompaPrzetlPracuje[i] && !PompaNaSucho[i]);
             // po odcięciu silnik pije paliwo z przewodu (zużycie rzeczywiste, nie mniej niż na jałowym ok. 6 gal/h);
             // ciśnienie trzyma się, dopóki w przewodzie nie zostanie ok. 30%, potem spada do zera (pompa łapie powietrze)
             if (jestPaliwo) ZapasLinii[i] = ZapasLiniiGal;

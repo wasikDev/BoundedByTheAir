@@ -60,6 +60,19 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
   - prądnica nie ładuje → zbędne odbiorniki OFF, agregat,
   - silnik zgasł → zapłon, zawór paliwa, mieszanka (nie IDLE CUT-OFF), pompka + rozrusznik (U = rozruch wybranego).
 - Radio i radar potrzebują Twoich wyłączników: zasilanie radia (28-16), szyna 11 nadajniki, szyna 10 radar.
+- **Naprawy po ostrzale** (meldunek „Przerwana / Uszkodzona …”): podejdź do miejsca trafienia i **trzymaj J**
+  (podpowiedź na dole ekranu, każdy z załogi może pomóc). Naprawa jest prowizoryczna — kolejne trafienie znów ją zerwie.
+
+  | Instalacja | Objaw | Gdzie stanąć | Czas |
+  |---|---|---|---|
+  | linka steru wysokości (lewa burta, pod sufitem) | drążek nie działa (przerwana) / ster miękki (uszkodzona) — **piloci trymerem** | przy miejscu trafienia | 40 s |
+  | linka steru kierunku (prawa burta) | pedały martwe — trymer kierunku, różnica gazu | przy miejscu trafienia | 40 s |
+  | linka lotek (sufit kabiny, w skrzydłach przy dźwigarze) | wolant nie przechyla — skręt sterem kierunku | w kadłubie lub przy włazie w suficie za dźwigarem; **za gondolą nie do naprawy** | 40 s |
+  | przewód paliwa L/P (dźwigar → gondola) | cieknie; przerwany = silnik gaśnie | właz w suficie przy dźwigarze; **zawór silnika na OFF** zatrzymuje wyciek | 35 s |
+  | przewód oleju L/P (w gondoli) | wyciek oleju jak w katalogu awarii | nie do naprawy w locie — chorągiewka zanim się zatrze | — |
+  | wiązka prądnicy L/P (dźwigar) | prądnica nie ładuje | właz w suficie przy dźwigarze | 25 s |
+  | główna wiązka kadłuba (prawa burta, nisko) | gaśnie radio i radar, tylne wieżyczki bez prądu | przy miejscu trafienia | 30 s |
+  | kable wieżyczek (dziób, grzbiet, ogon) | wieżyczka stoi | przy miejscu trafienia | 20 s |
 
 ## Radiooperator
 
@@ -101,3 +114,17 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
   pozycji zliczonej w chwili namiaru i biegnie w obie strony (rama nie rozróżnia przodu i tyłu); przerywana = minimum niewyraźne.
   Dwie linie na okręt z różnych miejsc przecinają się na okręcie — wyznacz tam kurs (LPM) i podaj pilotom, zanim złapie go radar
   (okręt idzie ok. 8 kt, więc stary namiar się starzeje). **L** w arkuszu usuwa linie namiarów.
+
+## Strzelcy burtowi (lewy i prawy)
+
+- Stanowiska w przedziale za skrzydłem, przy włazach burtowych (st. 14,3). Podejdź do km i naciśnij **F** — stoisz za
+  rękojeściami, właz odsuwa się sam, lufa idzie za wzrokiem (mysz), oko w linii pierścienia celownika.
+- **LPM** — ogień (800 strz./min, co piąty smugowy). Strzelaj **krótkimi seriami**: lufa się grzeje, po ~150 strzałach
+  ciągiem rośnie ryzyko zacięcia. **R** — przy zacięciu rączka zamka (1,6 s), przy pustej skrzynce nowa skrzynka (7 s).
+- Skrzynka 300 szt. + 3 zapasowe na burtę (1 200 na km). Stan km widać na dole ekranu.
+- Lufa nie wychodzi poza otwór włazu: ok. ±50° w przód/tył od prostopadłej do burty, ±45° w górę/dół (mniej na skosach).
+- Pociski lecą z prędkością samolotu (strzelając w bok, celuj trochę do przodu przed tym, co chcesz trafić — w powietrzu
+  kula od razu „dostaje” 140 kt w kierunku lotu). Na wodzie widać rozbryzgi, na okręcie iskry.
+- **Myśliwce Zero** przychodzą parą w połowie patrolu; załoga melduje je „na godzinie”. Atakują nalotami z różnych
+  stron i strzelają krótko z 400–150 m — wtedy masz szansę. Celuj w silnik i nasady skrzydeł (zbiorniki bez osłon).
+  Trafione Zero dymi albo się pali i spada; meldunki o trafieniach w nas idą do pilotów i mechanika.

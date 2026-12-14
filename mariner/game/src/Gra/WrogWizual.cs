@@ -1,0 +1,170 @@
+// Wygląd pary japońskich myśliwców A6M (model użytkownika assets/wrog/A6M.glb; bez niego zastępcza bryła do prób)
+// i ich ognia — z telemetrii, więc host i klienci widzą to samo. Smugi rysuje Strzelanie (te same pociski co nasze),
+// szkody liczy host (Sim/SystemyOstrzal.cs). Śmigło kręci się, lotki/stery idą za przechyleniem, dym i ogień z trafień,
+// upadek z rozbryzgiem.
+using System;
+using Godot;
+using Mariner.Audio;
+using Mariner.Sim;
+
+namespace Mariner.Gra;
+
+public partial class WrogWizual : Node3D
+{
+    public const string SciezkaModelu = "res://assets/wrog/A6M.glb";
+
+    sealed class Jeden
+    {
+        public Node3D Wezel = null!;
+        public Node3D? Smiglo, LotkaL, LotkaP, SterWys, SterKier;
+        public CpuParticles3D Dym = null!, Ogien = null!;
+        public AudioStreamPlayer3D Silnik = null!, Huk = null!;
+        public readonly double[] Ulamek = new double[4];
+        public readonly int[] Nr = new int[4];
+        public int PoprzEtap;
+        public Vector3 PoprzPoz; public bool MaPoprz;
+    }
+
+    readonly Jeden[] samoloty = new Jeden[Systemy.IleWrogow];
+    /// <summary>Lustra stanu z telemetrii (pozycja, obrót, etap) — do sprawdzania trafień smug u każdego gracza.</summary>
+    public readonly Mysliwiec[] Lustra = new Mysliwiec[Systemy.IleWrogow];
+    AudioStreamWav strzal = null!;
+    public event Action<W3>? Wpadl;   // rozbryzg przy upadku do wody
+
+    public override void _Ready()
+    {
+        strzal = Dzwiek(Synteza.Strzal(23, true), false);
+        var sSil = Dzwiek(Synteza.Silnik(13), true);
+        var gest = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(0.12f, 0.12f, 0.12f, 0.6f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, BillboardMode = BaseMaterial3D.BillboardModeEnum.Particles, VertexColorUseAsAlbedo = true,
+        };
+        var plom = new StandardMaterial3D
+        {
+            AlbedoColor = new Color(1f, 0.55f, 0.15f, 0.9f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha, BlendMode = BaseMaterial3D.BlendModeEnum.Add,
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, BillboardMode = BaseMaterial3D.BillboardModeEnum.Particles, VertexColorUseAsAlbedo = true,
+        };
+        var grDym = new Gradient(); grDym.SetColor(0, new Color(0.2f, 0.2f, 0.2f, 0.75f)); grDym.SetColor(1, new Color(0.45f, 0.45f, 0.45f, 0));
+        var grOg = new Gradient(); grOg.SetColor(0, new Color(1, 0.85f, 0.4f, 1)); grOg.SetColor(1, new Color(0.8f, 0.2f, 0.05f, 0));
+        PackedScene? model = ResourceLoader.Exists(SciezkaModelu) ? GD.Load<PackedScene>(SciezkaModelu) : null;
+        for (int k = 0; k < samoloty.Length; k++)
+        {
+            Lustra[k] = new Mysliwiec(1, k);
+            var j = new Jeden { Wezel = new Node3D { Name = $"A6M_{k}", Visible = false } };
+            var bryla = model != null ? model.Instantiate<Node3D>() : Zastepcza();
+            j.Wezel.AddChild(bryla);
+            foreach (var n in new[] { "AnimationPlayer" }) if (bryla.FindChild(n, true, false) is AnimationPlayer ap) ap.Stop();
+            j.Smiglo = bryla.FindChild("PROP_Pivot", true, false) as Node3D;
+            j.LotkaL = bryla.FindChild("Aileron_L_Pivot", true, false) as Node3D;
+            j.LotkaP = bryla.FindChild("Aileron_R_Pivot", true, false) as Node3D;
+            j.SterWys = bryla.FindChild("Elevator_L_Pivot", true, false) as Node3D;
+            j.SterKier = bryla.FindChild("Rudder_Pivot", true, false) as Node3D;
+            foreach (var g in new[] { "Gear_L_Pivot", "Gear_R_Pivot", "Tailwheel_Pivot" })
+                if (bryla.FindChild(g, true, false) is Node3D w) w.Visible = false;   // w locie podwozie schowane
+            j.Dym = new CpuParticles3D
+            {
+                Emitting = false, Amount = 160, Lifetime = 7, LocalCoords = false, Mesh = new QuadMesh { Size = new Vector2(1.6f, 1.6f), Material = gest },
+                Direction = new Vector3(0, 0.2f, 1), Spread = 8, InitialVelocityMin = 1, InitialVelocityMax = 3, Gravity = new Vector3(0, 1.2f, 0),
+                ScaleAmountMin = 0.8f, ScaleAmountMax = 3.5f, ColorRamp = grDym, Position = new Vector3(0, 0, -1.5f),
+            };
+            j.Ogien = new CpuParticles3D
+            {
+                Emitting = false, Amount = 60, Lifetime = 0.5, LocalCoords = false, Mesh = new QuadMesh { Size = new Vector2(1.1f, 1.1f), Material = plom },
+                Direction = new Vector3(0, 0.1f, 1), Spread = 15, InitialVelocityMin = 1, InitialVelocityMax = 4, ScaleAmountMin = 0.7f, ScaleAmountMax = 2f,
+                ColorRamp = grOg, Position = new Vector3(-1.2f, 0, -1.0f), EmissionShape = CpuParticles3D.EmissionShapeEnum.Box, EmissionBoxExtents = new Vector3(1.0f, 0.15f, 0.5f),
+            };
+            j.Silnik = new AudioStreamPlayer3D
+            {
+                Stream = sSil, Bus = Ustawienia.SzynaEfekty, UnitSize = 40, MaxDb = 2, MaxDistance = 7000, PitchScale = 1.25f,
+                AttenuationModel = AudioStreamPlayer3D.AttenuationModelEnum.InverseDistance,
+            };
+            j.Huk = new AudioStreamPlayer3D { Stream = strzal, Bus = Ustawienia.SzynaEfekty, UnitSize = 25, MaxPolyphony = 8, MaxDistance = 3000 };
+            j.Wezel.AddChild(j.Dym); j.Wezel.AddChild(j.Ogien); j.Wezel.AddChild(j.Silnik); j.Wezel.AddChild(j.Huk);
+            AddChild(j.Wezel);
+            samoloty[k] = j;
+        }
+    }
+
+    static AudioStreamWav Dzwiek(float[] s, bool petla) => new()
+    {
+        Data = Synteza.Pcm16(s), Format = AudioStreamWav.FormatEnum.Format16Bits, MixRate = Synteza.Fs, Stereo = false,
+        LoopMode = petla ? AudioStreamWav.LoopModeEnum.Forward : AudioStreamWav.LoopModeEnum.Disabled, LoopEnd = petla ? s.Length : 0,
+    };
+
+    /// <summary>Zastępcza bryła (bez modelu): kadłub, skrzydło, usterzenie, śmigło — tylko do prób.</summary>
+    static Node3D Zastepcza()
+    {
+        var w = new Node3D();
+        var mat = new StandardMaterial3D { AlbedoColor = new Color(0.6f, 0.6f, 0.55f) };
+        void M(Mesh m, Vector3 p, Vector3? rot = null) { var mi = new MeshInstance3D { Mesh = m, Position = p, MaterialOverride = mat }; if (rot is Vector3 r) mi.RotationDegrees = r; w.AddChild(mi); }
+        M(new CapsuleMesh { Radius = 0.6f, Height = 9 }, new Vector3(0, 0, 0), new Vector3(90, 0, 0));
+        M(new BoxMesh { Size = new Vector3(12, 0.25f, 2) }, new Vector3(0, -0.2f, -1.6f));
+        M(new BoxMesh { Size = new Vector3(3.4f, 0.15f, 1) }, new Vector3(0, 0.2f, 3.4f));
+        M(new BoxMesh { Size = new Vector3(0.15f, 1.4f, 1.2f) }, new Vector3(0, 0.9f, 3.6f));
+        var pr = new Node3D { Name = "PROP_Pivot", Position = new Vector3(0, 0, -4.3f) };
+        pr.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(0.2f, 2.9f, 0.05f) }, MaterialOverride = mat });
+        w.AddChild(pr);
+        return w;
+    }
+
+    /// <summary>Co klatkę u każdego gracza: położenie z telemetrii, stery, efekty, ogień (smugi do Strzelanie).</summary>
+    public void Aktualizuj(float[]? t, W3 poczatek, double dt, Strzelanie strz)
+    {
+        for (int k = 0; k < samoloty.Length; k++)
+        {
+            var j = samoloty[k]; var l = Lustra[k];
+            if (t == null || t.Length < Tel.Ile) { j.Wezel.Visible = false; l.Etap = EtapWroga.Brak; continue; }
+            int b = Tel.Wr0 + Tel.WrIle * k;
+            int etap = (int)t[b + Tel.WrEtap];
+            var e = (EtapWroga)etap;
+            l.Etap = e;
+            var poz = new W3(t[b + Tel.WrX], t[b + Tel.WrY], t[b + Tel.WrZ]);
+            if (e == EtapWroga.Zniszczony && j.PoprzEtap == (int)EtapWroga.Spada) Wpadl?.Invoke(new W3(poz.X, 0, poz.Z));
+            j.PoprzEtap = etap;
+            bool widac = e is not (EtapWroga.Brak or EtapWroga.Zniszczony);
+            j.Wezel.Visible = widac;
+            if (!widac) { j.Silnik.Playing = false; j.Dym.Emitting = j.Ogien.Emitting = false; j.MaPoprz = false; continue; }
+            var q = new Quaternion(t[b + Tel.WrQX], t[b + Tel.WrQY], t[b + Tel.WrQZ], t[b + Tel.WrQW]).Normalized();
+            l.P = poz; l.Q = new Kw(q.W, q.X, q.Y, q.Z);
+            var p = SamolotWizual.Wek(poz - poczatek);
+            if (j.MaPoprz && dt > 0) l.Vw = new W3((p.X - j.PoprzPoz.X) / dt, (p.Y - j.PoprzPoz.Y) / dt, (p.Z - j.PoprzPoz.Z) / dt);
+            j.PoprzPoz = p; j.MaPoprz = true;
+            j.Wezel.Position = p;
+            j.Wezel.Quaternion = q;
+            int fl = (int)t[b + Tel.WrFlagi];
+            bool dymi = (fl & 1) != 0, pali = (fl & 2) != 0, spada = (fl & 4) != 0;
+            j.Dym.Emitting = dymi || pali || spada;
+            j.Ogien.Emitting = pali;
+            j.Smiglo?.Rotate(Vector3.Forward, (float)dt * (dymi && !pali ? 12f : 45f));
+            // stery z grubsza z przechylenia (kąt przechylenia z obrotu)
+            var prawo = q * Vector3.Right;
+            float prze = Mathf.Asin(Mathf.Clamp(-prawo.Y, -1, 1));
+            if (j.LotkaL != null) j.LotkaL.Rotation = new Vector3(Mathf.Clamp(prze * 0.3f, -0.3f, 0.3f), 0, 0);
+            if (j.LotkaP != null) j.LotkaP.Rotation = new Vector3(Mathf.Clamp(-prze * 0.3f, -0.3f, 0.3f), 0, 0);
+            if (!j.Silnik.Playing) j.Silnik.Play();
+            j.Silnik.PitchScale = spada ? 1.45f : 1.25f;
+
+            // ogień: lufy stałe do przodu, kadencja z zegara
+            if ((fl & 8) == 0) { for (int i = 0; i < 4; i++) j.Ulamek[i] = 0.9; continue; }
+            var fw = l.Q.Obroc(new W3(0, 0.004, -1)).Norm();
+            for (int i = 0; i < Mysliwiec.Lufy.Length; i++)
+            {
+                var (m, br) = Mysliwiec.Lufy[i];
+                j.Ulamek[i] += dt * Bronie.Kadencja(br);
+                while (j.Ulamek[i] >= 1)
+                {
+                    j.Ulamek[i] -= 1; j.Nr[i]++;
+                    strz.Dodaj(new Pocisk
+                    {
+                        P = poz + l.Q.Obroc(m) + fw * 1.0, V = l.Vw + fw * Bronie.V0(br), Smuga = j.Nr[i] % Bronie.CoSmuga(br) == 0,
+                        Bron = 100 + 10 * k + i, Rodzaj = (byte)br,
+                    });
+                    j.Huk.Position = SamolotWizual.Wek(m);
+                    j.Huk.PitchScale = br == RodzajBroni.Dzialko20 ? 0.7f : 1.2f;
+                    j.Huk.Play();
+                }
+            }
+        }
+    }
+}

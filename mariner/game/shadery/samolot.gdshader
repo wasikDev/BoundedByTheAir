@@ -30,6 +30,11 @@ instance uniform float plywak_l = 0.0;   // 1 = oderwany
 instance uniform float plywak_r = 0.0;
 instance uniform vec3 poczatek = vec3(0.0);   // początek węzła części w układzie modelu (lotki, klapy, stery)
 instance uniform float tryb = 0.0;   // 0 = samolot, 1/2 = oderwane skrzydło lewe/prawe, 3/4 = oderwany pływak lewy/prawy
+// dziury po pociskach (Gra/Uszkodzenia.cs): środek w układzie modelu (siatka w spoczynku), w = promień (7,7 mm ~1,4 cm,
+// 20 mm ~7,5 cm). Wyrwa jest przezroczysta (discard, także w cieniu — przez dziury wpada światło), wokół goły,
+// postrzępiony brzeg, wgniecenie i okopcenie (po 20 mm szersze).
+uniform vec4 dziury[64];
+uniform int ile_dziur = 0;
 
 varying vec3 poz_m;
 
@@ -103,8 +108,37 @@ void fragment() {
 		if (!(plyw && moje)) discard;
 		if (poz_m.y > plywak_max.y - 0.25) { alb *= 0.25; rough = 0.9; }
 	}
-	if (!FRONT_FACING) { alb = kolor_wnetrza; rough = 0.8; }   // wewnętrzna strona poszycia
+	float brzeg = 0.0;
+	float sadza = 0.0;
+	if (ile_dziur > 0 && tryb < 0.5) {
+		vec3 pr = poz_m;
+		if (szkielet > 0.5 && w_obszarze_skrzydla) pr.y -= ugiecie(ax, lewe);   // skóra już wygięta kośćmi
+		vec3 wg = vec3(0.0);
+		for (int i = 0; i < 64; i++) {
+			if (i >= ile_dziur) break;
+			vec4 d = dziury[i];
+			vec3 o = pr - d.xyz;
+			float dl = length(o);
+			float r = d.w;
+			bool duza = r > 0.03;
+			if (dl > r * (duza ? 6.0 : 3.5)) continue;
+			vec3 kn = o / max(dl, 1e-4);
+			// postrzępiony obrys: szum zależny od kierunku od środka (płatki rozerwanej blachy po 20 mm)
+			float n = szum(vec2(dot(kn, vec3(5.1, 3.7, 4.3)) * (duza ? 2.2 : 1.4) + float(i) * 7.3, dot(kn, vec3(-3.3, 4.9, 2.1)) * (duza ? 2.2 : 1.4)));
+			float rj = r * (duza ? 0.55 + 0.9 * n : 0.75 + 0.5 * n);
+			if (dl < rj) discard;
+			brzeg = max(brzeg, 1.0 - smoothstep(rj, rj + r * (duza ? 0.35 : 0.5), dl));
+			float plama = 0.55 + 0.45 * szum(vec2(dot(o, vec3(31.0, 17.0, 23.0)), dot(o, vec3(-19.0, 29.0, 11.0))));
+			sadza = max(sadza, (1.0 - smoothstep(rj, r * (duza ? 3.6 : 2.6) * (0.7 + 0.6 * plama), dl)) * (duza ? 0.85 : 0.5) * plama);
+			wg += kn * (1.0 - smoothstep(rj, r * 2.2, dl));
+		}
+		NORMAL = normalize(NORMAL - 0.55 * wg);
+	}
+	alb = mix(alb, vec3(0.035, 0.03, 0.028), sadza);
+	rough = mix(rough, 0.95, sadza);
+	if (!FRONT_FACING) { alb = mix(kolor_wnetrza, vec3(0.035, 0.03, 0.028), sadza * 0.7); rough = 0.8; }   // wewnętrzna strona poszycia
+	alb = mix(alb, vec3(0.72, 0.72, 0.7), brzeg);   // goła blacha na brzegu
 	ALBEDO = alb;
-	METALLIC = FRONT_FACING ? metal : 0.05;
-	ROUGHNESS = rough;
+	METALLIC = mix(mix(FRONT_FACING ? metal : 0.05, 0.0, sadza), 0.85, brzeg);
+	ROUGHNESS = mix(rough, 0.35, brzeg);
 }
