@@ -137,13 +137,17 @@ public partial class Gra : Node3D
         okrety = new Okrety { Name = "Okrety" };
         AddChild(okrety);
         swiat.UstawMaskeKadluba(geo.Wnetrze.Polszer);
+        Czastki.Kotwica = new Node3D { Name = "KotwicaCzastek" };
+        AddChild(Czastki.Kotwica);
         wiz = new SamolotWizual { Name = "Samolot" };
         AddChild(wiz);
-        efekty = new EfektyWyciekow(geo) { Name = "Efekty", Wiz = wiz };
-        wiz.AddChild(efekty);
         wiz.Zbuduj(sim.SrodekMasyModelu, sim.XWezla, geo.Wezly);
         wnetrze = new Node3D { Name = "Wnetrze", Position = wiz.PrzesuniecieModelu };
         wiz.AddChild(wnetrze);
+        // efekty w układzie MODELU (wnetrze), nie samolotu: węzeł samolotu ma początek w środku masy, model jest przesunięty
+        // o −środek masy — wcześniej pożar silnika wisiał ~8 m za gondolą, nad skrzydłem przy kadłubie
+        efekty = new EfektyWyciekow(geo) { Name = "Efekty", Wiz = wiz };
+        wnetrze.AddChild(efekty);
         kokpit = new Kokpit { Name = "Kokpit" };
         wnetrze.AddChild(kokpit);
         kokpit.Zbuduj();
@@ -203,7 +207,7 @@ public partial class Gra : Node3D
         wrog = new WrogWizual { Name = "Wrog" };
         AddChild(wrog);
         wrog.Wpadl += p => { Rozbryzg(p, 1.6f); walka.Wpadl(p, poczatek); };
-        walka = new EfektyWalki { Name = "Walka", Wiz = wiz };
+        walka = new EfektyWalki { Name = "Walka", Wiz = wiz, Model = wnetrze };
         AddChild(walka);
         strz.TrafilNas += (p, r, pocz) => walka.TrafilNas(p, r, pocz);
         strz.Trafienie = (a, b, bron) =>
@@ -314,6 +318,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--wychyl=")) wychylPokaz = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--bez_hud") hudTel = false;
             else if (a == "--ogien") ogienTest = true;
+            else if (a == "--wrog_pali") wrogPaliTest = true;   // zrzuty: pierwszy Zero zapala się po 4 s walki
             else if (a.StartsWith("--dziury=")) dziuryTest = int.Parse(a[9..]);   // zrzuty: tyle trafień (L burta, góra skrzydeł) po 0,5 s
             else if (a == "--test-trafienia") testTrafienia = true;   // zrzuty: co 0,25 s trafienie w kadłub/skrzydło (co trzecie 20 mm)
             else if (a.StartsWith("--wrog=")) Systemy.WrogWymuszony = double.Parse(a[7..], System.Globalization.CultureInfo.InvariantCulture);   // myśliwce po s sekundach lotu
@@ -497,7 +502,7 @@ public partial class Gra : Node3D
 
     // ---- strzelec lokalny: spust (LPM), R — obsługa km; do innych idzie tylko zmiana spustu i stan skrzynki ----
     int dziuryTest;
-    bool spustWyslany, ogienTest, kameraWrog; int stanWyslany = -1;
+    bool spustWyslany, ogienTest, kameraWrog, wrogPaliTest; double wrogPaliT; int stanWyslany = -1;
     void StrzelecLokalny()
     {
         string hudKm = "";
@@ -880,6 +885,7 @@ public partial class Gra : Node3D
         for (int k = 0; k < Systemy.IleWrogow; k++)
         {
             var w = y.Wrogowie[k]; int b = Tel.Wr0 + Tel.WrIle * k;
+            if (wrogPaliTest && k == 0 && w.Walczy && (wrogPaliT += 1.0 / 30) > 4 && !w.Pali && w.Etap != EtapWroga.Spada) { w.Pali = true; wrogPaliTest = false; }
             t[b + Tel.WrEtap] = (int)w.Etap;
             t[b + Tel.WrX] = (float)w.P.X; t[b + Tel.WrY] = (float)w.P.Y; t[b + Tel.WrZ] = (float)w.P.Z;
             t[b + Tel.WrQW] = (float)w.Q.W; t[b + Tel.WrQX] = (float)w.Q.X; t[b + Tel.WrQY] = (float)w.Q.Y; t[b + Tel.WrQZ] = (float)w.Q.Z;
@@ -1076,6 +1082,7 @@ public partial class Gra : Node3D
         var d = kamSw - poczatek;
         if (Math.Abs(d.X) > 1500 || Math.Abs(d.Z) > 1500 || Math.Abs(d.Y) > 1500)
             poczatek = new W3(Math.Round(kamSw.X), 0, Math.Round(kamSw.Z));
+        Czastki.Kotwica!.Position = SamolotWizual.Wek(new W3(0, 0, 0) - poczatek);   // cząstki w powietrzu zostają w miejscu świata
 
         wiz.Position = SamolotWizual.Wek(poz - poczatek);
         wiz.Quaternion = qG;
@@ -1761,7 +1768,7 @@ public partial class Gra : Node3D
         var grad = new Gradient();
         grad.SetColor(0, new Color(1, 1, 1, 0.9f)); grad.SetColor(1, new Color(1, 1, 1, 0));
         p.ColorRamp = grad;
-        AddChild(p);
+        Czastki.WKotwicy(p, p.Position);
         p.Finished += p.QueueFree;
     }
 }

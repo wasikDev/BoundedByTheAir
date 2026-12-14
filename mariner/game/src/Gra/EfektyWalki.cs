@@ -11,11 +11,12 @@ namespace Mariner.Gra;
 public partial class EfektyWalki : Node3D
 {
     public SamolotWizual Wiz = null!;
+    public Node3D Model = null!;   // węzeł w układzie modelu (Gra.wnetrze)
     readonly AudioStreamPlayer3D[] glosy = new AudioStreamPlayer3D[8];
     int nrGlosu;
     AudioStreamWav pyk = null!, pyk2 = null!, huk20 = null!, plusk = null!, wybuch = null!;
     StandardMaterial3D mBlysk = null!, mDym = null!, mOdlamki = null!;
-    Gradient grDym = null!, grBlysk = null!;
+    Gradient grDym = null!, grBlysk = null!, grOgienWody = null!;
     int aktywnych;
     double ostatniPyk;
 
@@ -36,7 +37,10 @@ public partial class EfektyWalki : Node3D
         // odłamki: strzępy blachy (alfa z tekstury), metal, obracające się w locie
         mOdlamki = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.58f, 0.6f), AlbedoTexture = Czastki.Blaszka(), Metallic = 0.8f, Roughness = 0.35f,
             Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor, AlphaScissorThreshold = 0.5f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
-        grDym = Czastki.Grad((0, new Color(0.1f, 0.09f, 0.08f, 0)), (0.06f, new Color(0.12f, 0.11f, 0.1f, 0.85f)), (1, new Color(0.5f, 0.5f, 0.5f, 0)));
+        // kłąb po trafieniu: kilkanaście cząstek startuje w jednym punkcie, więc pojedyncza musi być rzadka (≤ 0,2) —
+        // przy 0,45 nakładały się w nieprzezroczystą czarną kulę
+        grDym = Czastki.Grad((0, new Color(0.5f, 0.48f, 0.45f, 0)), (0.12f, new Color(0.42f, 0.4f, 0.38f, 0.2f)), (0.5f, new Color(0.5f, 0.5f, 0.5f, 0.12f)), (1, new Color(0.6f, 0.6f, 0.6f, 0)));
+        grOgienWody = Czastki.Grad((0, new Color(1, 0.8f, 0.4f, 0)), (0.1f, new Color(1, 0.6f, 0.15f, 0.8f)), (0.5f, new Color(0.6f, 0.15f, 0.03f, 0.5f)), (1, new Color(0.1f, 0.08f, 0.07f, 0)));
         grBlysk = Czastki.Grad((0, new Color(1, 0.97f, 0.85f, 1)), (0.35f, new Color(1, 0.65f, 0.2f, 0.9f)), (1, new Color(0.6f, 0.15f, 0.02f, 0)));
     }
 
@@ -48,14 +52,17 @@ public partial class EfektyWalki : Node3D
         g.Play();
     }
 
-    CpuParticles3D? Wyrzut(Vector3 poz, int ile, float zycie, Mesh mesh, Gradient? gr, float vMin, float vMax, Vector3 grawit, float skala)
+    /// <summary>Jednorazowy wyrzut. naPoszyciu = cząstki lecą z samolotem (układ modelu, poz lokalna), inaczej zostają
+    /// w powietrzu (kotwica świata, poz globalna).</summary>
+    CpuParticles3D? Wyrzut(Vector3 poz, bool naPoszyciu, int ile, float zycie, Mesh mesh, Gradient? gr, float vMin, float vMax, Vector3 grawit,
+        float skala, float wybuch = 0.95f, Vector3? kier = null, float rozrzut = 180, float tlumienie = 2)
     {
-        if (aktywnych > 30) return null;
+        if (aktywnych > 40) return null;
         var p = new CpuParticles3D
         {
-            Emitting = true, OneShot = true, Amount = ile, Lifetime = zycie, Explosiveness = 0.95f, LocalCoords = false,
-            Mesh = mesh, Spread = 180, InitialVelocityMin = vMin, InitialVelocityMax = vMax, Gravity = grawit,
-            ScaleAmountMin = 0.5f * skala, ScaleAmountMax = skala, ColorRamp = gr, Position = poz, DampingMin = 1, DampingMax = 3,
+            Emitting = true, OneShot = true, Amount = ile, Lifetime = zycie, Explosiveness = wybuch,
+            Mesh = mesh, Spread = rozrzut, Direction = kier ?? Vector3.Up, InitialVelocityMin = vMin, InitialVelocityMax = vMax, Gravity = grawit,
+            ScaleAmountMin = 0.6f * skala, ScaleAmountMax = skala, ColorRamp = gr, DampingMin = tlumienie * 0.5f, DampingMax = tlumienie,
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };
         if (gr != null) { Czastki.Obrot(p, 60); p.ScaleAmountCurve = Czastki.Rosnie(0.3f); }
@@ -64,30 +71,40 @@ public partial class EfektyWalki : Node3D
             p.ParticleFlagRotateY = true; p.AngleMin = -180; p.AngleMax = 180; p.AngularVelocityMin = -720; p.AngularVelocityMax = 720;
         }
         aktywnych++;
-        AddChild(p);
+        if (naPoszyciu) { p.LocalCoords = true; p.Position = poz; Model.AddChild(p); }
+        else Czastki.WKotwicy(p, poz);
         p.Finished += () => { aktywnych--; p.QueueFree(); };
         return p;
     }
 
-    /// <summary>Pocisk myśliwca w naszym samolocie (świat).</summary>
+    /// <summary>Pocisk myśliwca w naszym samolocie (świat). Efekt siedzi na poszyciu w miejscu trafienia: krótki błysk,
+    /// iskry i blaszki zostają w powietrzu za samolotem, dym po 20 mm ciągnie się strugą od dziury przez ~0,7 s.</summary>
     public void TrafilNas(W3 gdzie, byte rodzaj, W3 poczatek)
     {
         var sw = SamolotWizual.Wek(gdzie - poczatek);
         var lok = Wiz.ToLocal(sw);
+        var m = Model.ToLocal(sw);   // punkt na poszyciu, układ modelu (+Z do tyłu)
         bool dzialko = rodzaj == (byte)RodzajBroni.Dzialko20;
         double teraz = Time.GetTicksMsec() / 1000.0;
+        var iskra = new QuadMesh { Size = new Vector2(0.07f, 0.07f), Material = mBlysk };
         if (dzialko)
         {
             Graj(huk20, lok, Wiz, 4, 0.9f + 0.2f * GD.Randf());
-            Wyrzut(sw, 6, 0.18f, new QuadMesh { Size = new Vector2(2.2f, 2.2f), Material = mBlysk }, grBlysk, 0.5f, 2, Vector3.Zero, 1.2f);
-            Wyrzut(sw, 22, 2.4f, new QuadMesh { Size = new Vector2(2.2f, 2.2f), Material = mDym }, grDym, 2f, 7f, new Vector3(0, 0.6f, 0), 1.2f);
-            Wyrzut(sw, 14, 2.0f, new QuadMesh { Size = new Vector2(0.09f, 0.07f), Material = mOdlamki, Orientation = PlaneMesh.OrientationEnum.Y }, null, 4, 12, new Vector3(0, -9.8f, 0), 1.3f);
-            Wyrzut(sw, 18, 0.35f, new QuadMesh { Size = new Vector2(0.12f, 0.12f), Material = mBlysk }, grBlysk, 6, 18, new Vector3(0, -9.8f, 0), 0.8f);   // iskry
+            Wyrzut(m, true, 5, 0.08f, new QuadMesh { Size = new Vector2(0.9f, 0.9f), Material = mBlysk }, grBlysk, 0, 1, Vector3.Zero, 1f);
+            Wyrzut(sw, false, 24, 0.35f, iskra, grBlysk, 8, 22, new Vector3(0, -9.8f, 0), 1f, 1f, null, 180, 3);
+            // kłąb dymu zostaje w powietrzu w miejscu wybuchu (samolot od niego odlatuje, więc „ciągnie się” do tyłu).
+            // Wcześniej strumień w układzie modelu: pierwsze klatki rysowały się jako czarna, nieprzezroczysta kula przy dziurze.
+            Wyrzut(sw, false, 10, 1.1f, new QuadMesh { Size = new Vector2(1.4f, 1.4f), Material = mDym }, grDym, 2, 6, new Vector3(0, 0.5f, 0), 1f, 0.9f, null, 180, 2);
+            Wyrzut(sw, false, 10, 1.8f, new QuadMesh { Size = new Vector2(0.07f, 0.05f), Material = mOdlamki, Orientation = PlaneMesh.OrientationEnum.Y }, null, 3, 9, new Vector3(0, -9.8f, 0), 1f);
         }
-        else if (teraz - ostatniPyk > 0.035)   // seria 7,7 mm: najwyżej ~30 „pyk” na sekundę
+        else
         {
-            ostatniPyk = teraz;
-            Graj(GD.Randf() < 0.5f ? pyk : pyk2, lok, Wiz, -2, 0.85f + 0.35f * GD.Randf());
+            Wyrzut(sw, false, 6, 0.22f, iskra, grBlysk, 5, 14, new Vector3(0, -9.8f, 0), 0.8f, 1f, null, 180, 3);
+            if (teraz - ostatniPyk > 0.035)   // seria 7,7 mm: najwyżej ~30 „pyk” na sekundę
+            {
+                ostatniPyk = teraz;
+                Graj(GD.Randf() < 0.5f ? pyk : pyk2, lok, Wiz, -2, 0.85f + 0.35f * GD.Randf());
+            }
         }
     }
 
@@ -97,19 +114,19 @@ public partial class EfektyWalki : Node3D
         var sw = SamolotWizual.Wek(gdzie - poczatek);
         Graj(plusk, sw, this, 10, 0.6f);
         Graj(wybuch, sw, this, 8, 0.55f);
-        Wyrzut(sw + Vector3.Up * 2, 30, 1.0f, new QuadMesh { Size = new Vector2(9f, 9f), Material = Czastki.Mat(Colors.White, true) }, grBlysk, 3, 12, new Vector3(0, 3, 0), 1.3f);
+        Wyrzut(sw + Vector3.Up * 2, false, 60, 1.0f, new QuadMesh { Size = new Vector2(3.5f, 3.5f), Material = Czastki.Mat(Colors.White) }, grOgienWody, 3, 12, new Vector3(0, 3, 0), 1.3f);
         // dym z płonącej plamy paliwa: kolumna przez ~25 s
         if (aktywnych > 30) return;
         var d = new CpuParticles3D
         {
-            Emitting = true, Amount = 120, Lifetime = 9, Explosiveness = 0f, LocalCoords = false, Position = sw,
-            Mesh = new QuadMesh { Size = new Vector2(14f, 14f), Material = mDym }, Direction = Vector3.Up, Spread = 15,
-            InitialVelocityMin = 3, InitialVelocityMax = 6, Gravity = new Vector3(0, 0.8f, 0), ScaleAmountMin = 0.8f, ScaleAmountMax = 1.2f, ColorRamp = grDym,
+            Emitting = true, Amount = 160, Lifetime = 9, Explosiveness = 0f,
+            Mesh = new QuadMesh { Size = new Vector2(10f, 10f), Material = mDym }, Direction = Vector3.Up, Spread = 15,
+            InitialVelocityMin = 3, InitialVelocityMax = 6, Gravity = new Vector3(0, 0.8f, 0), ScaleAmountMin = 0.8f, ScaleAmountMax = 1.2f, ColorRamp = Czastki.Grad((0, new Color(0.1f, 0.09f, 0.08f, 0)), (0.08f, new Color(0.1f, 0.09f, 0.08f, 0.6f)), (1, new Color(0.45f, 0.45f, 0.46f, 0))),
             ScaleAmountCurve = Czastki.Rosnie(0.2f), AngleMin = -180, AngleMax = 180, AngularVelocityMin = -15, AngularVelocityMax = 15,
             EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere, EmissionSphereRadius = 4, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };
         aktywnych++;
-        AddChild(d);
+        Czastki.WKotwicy(d, sw);
         // pali się ~20 s, potem dym się rozwiewa
         GetTree().CreateTimer(20).Timeout += () => { if (IsInstanceValid(d)) d.Emitting = false; };
         GetTree().CreateTimer(30).Timeout += () => { if (IsInstanceValid(d)) { aktywnych--; d.QueueFree(); } };
