@@ -79,6 +79,22 @@ public static class Radio
         return Kluczuje(tekst, t);
     }
 
+    /// <summary>Najbliższa częstotliwością stacja świata gry i odstrojenie [kHz] (wskaźnik strojenia przy stanowisku).</summary>
+    public static (int Stacja, double Df) NajblizszaStacja(double fKhz)
+    {
+        int best = -1; double bd = double.MaxValue;
+        for (int i = 0; i < Stacje.Length; i++)
+            if (Math.Abs(fKhz - Stacje[i].Khz) < Math.Abs(bd)) { best = i; bd = fKhz - Stacje[i].Khz; }
+        return (best, bd);
+    }
+
+    /// <summary>Pasek tekstowy 0..1 („[######----]”) dla wskaźników przy stanowiskach.</summary>
+    public static string Pasek(double v, int n = 12)
+    {
+        int k = (int)Math.Round(Math.Clamp(v, 0, 1) * n);
+        return "[" + new string('#', k) + new string('-', n - k) + "]";
+    }
+
     /// <summary>Selektywność odbiornika: 1 w paśmie, maleje poza nim (szerokość w kHz).</summary>
     public static double Selekt(double df, double pasmo) => Math.Exp(-(df / pasmo) * (df / pasmo));
 }
@@ -105,13 +121,13 @@ public partial class Systemy
     double kluczCzas, kluczOkno;
     public int RadioKomunikat = -1, RadioKomunikatNr;   // indeks w Radio.Komunikaty, licznik (nowy = zmiana licznika)
 
-    static double Ant(int kanal, bool wleczona, double dlugosc)
+    public static double Ant(int kanal, bool wleczona, double dlugosc)
     {
         // nastawa strojenia anteny zależy od kanału i długości anteny (założenie gry)
         double baza = new[] { 0.78, 0.34, 0.52, 0.66 }[kanal];
         return wleczona ? Math.Clamp(baza - 0.25 * dlugosc + 0.08, 0.05, 0.95) : baza;
     }
-    static double Pa(int kanal) => new[] { 0.71, 0.27, 0.48, 0.83 }[kanal];
+    public static double Pa(int kanal) => new[] { 0.71, 0.27, 0.48, 0.83 }[kanal];
 
     /// <summary>RAX: przełącznik MCW–OFF–CW (0 = MCW, 1 = OFF, 2 = CW).</summary>
     public bool RaxWl(string r) => K.Poz(i_($"RAX_{r}_WL")) != 1;

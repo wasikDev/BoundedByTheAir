@@ -449,13 +449,88 @@ public partial class Gra : Node3D
         if (t.Length >= Tel.Ile && t[Tel.RadioOdpT] >= 0 && (int)t[Tel.RadioStacja] == 1 && t[Tel.RadioSygnal] > 0.05f)
         { odbior = Morse.Nadane(RadioDepesze.TekstOdpowiedzi((int)t[Tel.RadioOdpId]), t[Tel.RadioOdpT]); odbiorCzas = 0; }
         else if (odbiorCzas >= 0) { odbiorCzas += dt; if (odbiorCzas > 25) { odbior = ""; odbiorCzas = -1; } }
-        if (!przyRadiu) { hud.PokazRadio(""); return; }
+        // lampy odbiorników (jak w Gra/DzwiekRadio.cs: ok. 15 s do pełnej czułości, stygną szybciej)
+        bool odbZas = t.Length >= Tel.Ile && t[Tel.Napiecie] > 18 && sys.K.Wl(Kabina.I("FE_RADIO"))
+                      && (sys.K.Wl(Kabina.I("DZ_ZAS")) || Array.Exists(Radio.Odbiorniki, r => sys.K.Poz(Kabina.I($"RAX_{r}_WL")) != 1));
+        rozgrzOdb = Math.Clamp(rozgrzOdb + (odbZas ? dt / 15 : -dt / 6), 0, 1);
+        if (!przyRadiu)
+        {
+            string radar = t.Length >= Tel.Ile && PrzyStanowisku("radar", -0.72f, 4.95f) ? PanelRadaru(t) : "";
+            hud.PokazRadio(radar);
+            return;
+        }
         static string Ogon(string s, int n) => s.Length <= n ? s : "…" + s[^n..];
         var d = RadioDepesze.Lista[wybranaDepesza];
         string tx = Ogon(dekoderLokalny.Tekst.TrimEnd() + (dekoderLokalny.Biezacy != "" ? " " + dekoderLokalny.Biezacy : ""), 56);
-        hud.PokazRadio($"NADAJĘ (Spacja = klucz): {(tx == "" ? "—" : tx)}\n"
+        hud.PokazRadio(PanelRadia(t) + $"NADAJĘ (Spacja = klucz): {(tx == "" ? "—" : tx)}\n"
                      + $"ODBIÓR: {(odbior == "" ? "—" : Ogon(odbior, 64))}\n"
                      + $"DEPESZA {wybranaDepesza + 1}/{RadioDepesze.Lista.Count} (PgUp/PgDn, Enter = klucz automatyczny):\n{d.Pelna}");
+    }
+
+    double rozgrzOdb;
+
+    /// <summary>Pokrętła strojenia odbiorników (RAX, DZ): dokładne (przekładnia), kółko = ok. 1 kHz.</summary>
+    static bool StrojenieRadia(string id) => id is "DZ_STROJ" || id.StartsWith("RAX_") && id.EndsWith("_STROJ");
+
+    /// <summary>Wskaźniki radiooperatora: nagrzewanie lamp i siła sygnału w słuchawkach (z podpowiedzią strojenia w trybie nauki).</summary>
+    string PanelRadia(float[] t)
+    {
+        if (t.Length < Tel.Ile) return "";
+        var sb = new System.Text.StringBuilder();
+        bool nauka = Ustawienia.D.TrybNauki;
+        if (rozgrzOdb > 0.001 && rozgrzOdb < 0.995)
+            sb.Append($"LAMPY ODBIORNIKÓW {Radio.Pasek(rozgrzOdb)} grzeją się, ok. {(1 - rozgrzOdb) * 15:F0} s — szum narasta\n");
+        if (sys.K.Wl(Kabina.I("GO9_ZAS")) && t[Tel.Go9Grzanie] < 0.99f)
+            sb.Append(t[Tel.Napiecie] > 18 && sys.K.Wl(Kabina.I("FE_RADIO")) && sys.K.Wl(Kabina.I("FE_SZYNA_11"))
+                ? $"LAMPY GO-9 {Radio.Pasek(t[Tel.Go9Grzanie])} grzeją się, ok. {(1 - t[Tel.Go9Grzanie]) * 30:F0} s — wysokie napięcie dopiero potem\n"
+                : "GO-9: brak zasilania (mechanik: RADIO POWER, szyna 11)\n");
+        if (rozgrzOdb > 0.001)
+        {
+            int st = (int)t[Tel.RadioStacja];
+            float syg = st >= 0 ? t[Tel.RadioSygnal] : 0;
+            string kto = st >= 0 && st < Radio.Stacje.Length && syg > 0.05f ? $"{Radio.Stacje[st].Nazwa} {Radio.Stacje[st].Khz:F0} kHz" : "szum";
+            sb.Append($"SYGNAŁ {Radio.Pasek(syg * (0.3 + 0.7 * rozgrzOdb))} {kto}");
+            if (nauka && syg < 0.3)
+            {   // podpowiedź: odbiornik na TEL B (słuchawki) — jak daleko do najbliższej stacji
+                foreach (var (r, odb) in new[] { ("MEDIUM", 1), ("LOW", 0), ("HIGH", 2) })
+                {
+                    if (sys.K.Poz(Kabina.I($"RAX_{r}_WL")) == 1 || sys.K.Poz(Kabina.I($"RAX_{r}_TEL")) != 2) continue;
+                    double f = Radio.Czestotliwosc(odb, sys.K.Poz(Kabina.I($"RAX_{r}_ZAKRES")), sys.K.Wart(Kabina.I($"RAX_{r}_STROJ")));
+                    var (ns, df) = Radio.NajblizszaStacja(f);
+                    if (ns < 0) continue;
+                    var s0 = Radio.Stacje[ns];
+                    string tryb = !s0.Ton && sys.K.Poz(Kabina.I($"RAX_{r}_WL")) != 2 ? " (ta stacja nadaje CW — przełącz na CW)" : "";
+                    sb.Append(Math.Abs(df) < 80
+                        ? $"   RAX {r[0]}: {f:F0} kHz, {s0.Znak} na {s0.Khz:F0} — {(df > 0 ? "niżej" : "wyżej")} o {Math.Abs(df):F1} kHz (kółko przy wciśniętym LPM){tryb}"
+                        : $"   RAX {r[0]}: {f:F0} kHz — najbliżej {s0.Nazwa.ToLowerInvariant()} {s0.Khz:F0} kHz");
+                    break;
+                }
+            }
+            sb.Append('\n');
+        }
+        return sb.ToString();
+    }
+
+    /// <summary>Wskaźniki radarzysty: nagrzewanie lamp i dostrojenie odbiornika (pasek jak „magic eye” strojenia).</summary>
+    string PanelRadaru(float[] t)
+    {
+        var sb = new System.Text.StringBuilder();
+        bool zas = sys.K.Wl(Kabina.I("RADAR_ZAS"));
+        bool prad = t[Tel.Napiecie] > 18 && sys.K.Wl(Kabina.I("FE_SZYNA_10")) && sys.K.Wl(Kabina.I("BEZP12_3"));
+        float grz = t[Tel.RadarGrzanie];
+        if (zas && !prad) sb.Append("RADAR: brak zasilania (mechanik: szyna 10; piloci: bezpiecznik radaru, pulpit 12)\n");
+        else if (zas && grz < 0.99f) sb.Append($"LAMPY RADARU {Radio.Pasek(grz)} grzeją się, ok. {(1 - grz) * 60:F0} s — ekran się rozjaśnia, OPERATE zadziała po nagrzaniu\n");
+        else if (zas && !sys.K.Wl(Kabina.I("RADAR_NAD"))) sb.Append("RADAR nagrzany — STANDBY (przełącz na OPERATE)\n");
+        if (zas && grz > 0.3f)
+        {
+            bool beacon = sys.K.Wl(Kabina.I("RADAR_TRYB"));
+            float cel = beacon ? 0.62f : 0.30f, v = sys.K.Wart(Kabina.I("RADAR_STROJ"));
+            float q = Mathf.Exp(-Mathf.Pow((v - cel) / 0.12f, 2));
+            sb.Append($"STROJENIE {Radio.Pasek(q)} {(beacon ? "BEACON" : "SEARCH")}");
+            if (Ustawienia.D.TrybNauki && q < 0.9f) sb.Append($"   skala {v * 100:F0} → ok. {cel * 100:F0} ({(v > cel ? "niżej" : "wyżej")})");
+            sb.Append('\n');
+        }
+        return sb.ToString().TrimEnd('\n');
     }
 
     /// <summary>Ja siedzę na danym stanowisku albo stoję przy nim (x, s środka pulpitu, pokład lotniczy).</summary>
@@ -861,7 +936,11 @@ public partial class Gra : Node3D
         if (zglTest != "" && czasGry > 2) { ZapiszZgloszenie(zglTest); zglTest = ""; }
         if (mapaStart && czasGry > 1) { mapa.Otworz(true); mapaStart = false; }
         if (Input.IsActionJustPressed("mapa") && !hud.MenuWidoczne) mapa.Otworz(!mapa.Visible && PrzyStoleNawigatora());
-        { int mfm = MojFotel(); hud.PokazMisje(ostatniaTel, mfm >= 0 && mfm < KluczeFoteli.Count ? KluczeFoteli[mfm] : "", sys.K); }
+        {
+            int mfm = MojFotel();
+            int nauka = hud.PokazMisje(ostatniaTel, mfm >= 0 && mfm < KluczeFoteli.Count ? KluczeFoteli[mfm] : "", sys.K);
+            kokpit.Podswietl(Zewnatrz || hud.Czysty || hud.MenuWidoczne ? -1 : nauka, czasGry);
+        }
         // celownik: element kabiny pod wzrokiem (stojąc też — zasada: przyciski klikalne bez „wchodzenia na stanowisko”)
         celEl = -1;
         if (!Zewnatrz && !hud.MenuWidoczne)
@@ -908,7 +987,7 @@ public partial class Gra : Node3D
         if (d.Rodzaj == RodzajEl.Ciagly)
         {
             float zakres = d.Max - d.Min;
-            float k = d.Id == "KURS_AP" ? 5 : d.Id.StartsWith("BARO") ? 0.01f : d.Id == "RA_PROG" ? 10 : zakres / (d.Id.StartsWith("TRYM") ? 50f : 20f);
+            float k = d.Id == "KURS_AP" ? 5 : StrojenieRadia(d.Id) ? zakres / 2000f : d.Id.StartsWith("BARO") ? 0.01f : d.Id == "RA_PROG" ? 10 : zakres / (d.Id.StartsWith("TRYM") ? 50f : 20f);
             UstawElement(idx, v + krok * k);
             return;
         }
@@ -1030,7 +1109,8 @@ public partial class Gra : Node3D
             var d = Kabina.Def[przeciagany];
             if (d.Rodzaj == RodzajEl.Ciagly)
             {
-                przeciaganyV += (-md.Relative.Y + md.Relative.X * 0.5f) * (d.Max - d.Min) / 260f;
+                // strojenie odbiorników radia: pasmo kilku kHz na skali tysięcy kHz — pokrętło z przekładnią (10× wolniej)
+                przeciaganyV += (-md.Relative.Y + md.Relative.X * 0.5f) * (d.Max - d.Min) / (StrojenieRadia(d.Id) ? 2600f : 260f);
                 przeciaganyV = Mathf.Clamp(przeciaganyV, d.Min, d.Max);
                 if (d.Id == "KURS_AP") przeciaganyV = Mathf.PosMod(przeciaganyV, 360);
                 UstawElement(przeciagany, przeciaganyV);

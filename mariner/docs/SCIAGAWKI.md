@@ -18,6 +18,11 @@ Klawisze wspólne: **F** usiądź/wstań, **F1** pomoc, **Alt** rozglądanie w f
 
 **Start z zimnego samolotu:** wszystko wyłączone, szyna bez prądu, silniki stoją. Wiersz **TY** u góry ekranu podaje
 kolejny krok rozruchu Twojego stanowiska („ROZRUCH 3/12: …”) i przechodzi dalej sam, gdy go wykonasz.
+**Tryb nauki** (domyślnie włączony, Ustawienia → Sterowanie): wiersz TY dopisuje „BRAK: …” (np. „BRAK: ANT. SCAN ROTATE”),
+a przełącznik, który trzeba ruszyć, ma pulsujący złoty pierścień. Radar i radio prowadzi też w locie (patrol, kontakt, powrót).
+Przy radiu i radarze w prawym dolnym rogu: paski **LAMPY** (ile jeszcze się grzeją), **SYGNAŁ** w słuchawkach
+(w trybie nauki z podpowiedzią „niżej/wyżej o … kHz”) i **STROJENIE** radaru. Pokrętła strojenia radia kręcą się
+dokładnie (przekładnia); kółko myszy przy wciśniętym LPM = ok. 1 kHz.
 Kolejność: mechanik akumulatory → szyny (1–6, 10, 11, RADIO) → paliwo → przetwornica → agregat → piloci zapłon BOTH →
 mechanik rozruch L i P → prądnice. Radio i radar ruszają, gdy mechanik da im prąd. **F9** = znów zimny samolot,
 **F2** w trakcie lotu = szybki start z pracującymi silnikami (próby).
