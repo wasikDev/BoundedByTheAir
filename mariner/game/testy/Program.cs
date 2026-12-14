@@ -111,6 +111,31 @@ static class Program
         a = Idz(a, 0.02, 0, 13);                          // na oś (drzwi 33 są w osi)
         a = Idz(a, 0, 0.02, 500);
         Sprawdz("pokład główny → drzwi 24 i 33 → tunel ogonowy, stacja", a.s, 19, 24, "m");
+        {   // z kuchni przez drzwi w dźwigarze (x −0,4) na pokład główny i dalej w osi do s 11,5
+            var kd = Idz((-0.4, 0.75, 6.5), 0, 0.02, 60);
+            Console.WriteLine($"    kuchnia → dźwigar: x {kd.x:F2} h {kd.h:F2} s {kd.s:F2}");
+            kd = Idz(kd, 0.02, 0, 20);
+            kd = Idz(kd, 0, 0.02, 200);
+            Console.WriteLine($"    → w osi: x {kd.x:F2} h {kd.h:F2} s {kd.s:F2}");
+            Sprawdz("kuchnia → dźwigar → FS/RS → gródź 24, stacja", kd.s, 11.5, 12.03, "m");
+            Sprawdz("w drzwiach dźwigara oczy nad pokładem głównym (nadproże 1,10)", w.Oczy(-0.4, 7.1, 1.05, 1.62), 0.6, 1.0, "m");
+        }
+        // 2026-12-14: dojście do strzelców burtowych (fotel waist_L/P: x ±0,57, s 14,48; F działa do 0,9 m)
+        foreach (int strona in new[] { -1, 1 })
+        {
+            var bw = Idz((0, 1.05, 9.0), 0, 0.02, 125);
+            bw = Idz(bw, -0.02, 0, 13);
+            bw = Idz(bw, 0, 0.02, 60);                      // przez gródź 24 do s ~12,7
+            for (int kk = 0; kk < 120; kk++)                 // prosto do stanowiska
+            {
+                double dx = strona * 0.566 - bw.x, ds = 14.48 - bw.s, l = Math.Sqrt(dx * dx + ds * ds);
+                if (l < 0.02) break;
+                bw = w.Ruch(bw.x, bw.h, bw.s, 0.02 * dx / l, 0.02 * ds / l);
+            }
+            double odl = Math.Sqrt(Math.Pow(bw.x - strona * 0.566, 2) + Math.Pow(bw.s - 14.48, 2));
+            Console.WriteLine($"    burta {(strona < 0 ? "L" : "P")}: koniec x {bw.x:F2} h {bw.h:F2} s {bw.s:F2}");
+            Sprawdz($"dojście do km burtowego {(strona < 0 ? "L" : "P")} (odległość od stanowiska)", odl, 0, 0.6, "m");
+        }
         var b = Idz((0, 1.05, 9.0), 0, 0.02, 300);
         Sprawdz("w osi zatrzymuje gródź 24, stacja", b.s, 11, 12.03, "m");
         var c = Idz((0.45, 0.75, 5.7), 0, 0.01, 55);      // w górę stromej drabinki

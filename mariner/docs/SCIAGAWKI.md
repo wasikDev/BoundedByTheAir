@@ -128,3 +128,14 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
 - **Myśliwce Zero** przychodzą parą w połowie patrolu; załoga melduje je „na godzinie”. Atakują nalotami z różnych
   stron i strzelają krótko z 400–150 m — wtedy masz szansę. Celuj w silnik i nasady skrzydeł (zbiorniki bez osłon).
   Trafione Zero dymi albo się pali i spada; meldunki o trafieniach w nas idą do pilotów i mechanika.
+
+## Wieżyczki (dziobowa, grzbietowa, ogonowa)
+
+- Usiądź w wieżyczce (**F**). Wieżyczka idzie za wzrokiem (mysz) w swoich granicach: dziób ±79°, −33…+87°;
+  grzbiet 360°, −20…+80°; ogon ±75°, −45…+65°. Oko jest za szybką celownika i jedzie razem z wieżyczką.
+- **LPM** — ogień z dwóch km .50 naraz (lufy na zmianę), **R** — przeładowanie/zacięcie jak przy burcie.
+  800 naboi na wieżyczkę, uzupełnienie 25 s. Przerywacz nie da strzelić w nasz własny płatowiec (napis na dole ekranu).
+- Napęd jest elektryczny: przerwany kabel wieżyczki (albo główna wiązka dla grzbietowej i ogonowej) = wieżyczka stoi,
+  aż mechanik naprawi (J).
+
+**Home** = próbny atak pary Zero teraz (4 km, z losowej strony; w locie, gdy nie ma już myśliwców; przy kilku graczach tylko piloci).

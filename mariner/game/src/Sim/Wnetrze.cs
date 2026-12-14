@@ -50,7 +50,8 @@ public class GeoWnetrze
 
 public class Wnetrze
 {
-    public const double Krok = 0.40;        // najwyższy stopień, na który się wchodzi bez skakania
+    public const double Krok = 0.40;
+    public const double Schylony = 1.10;    // wysokość schylonego (stopy → czubek głowy) przy przechodzeniu pod belką grodzi        // najwyższy stopień, na który się wchodzi bez skakania
     public const double Promien = 0.22;     // pół szerokości ciała (odstęp od ścian i futryn)
     public const double Biodro = 0.9;       // wysokość nad stopami, na której liczymy szerokość kadłuba
     readonly GeoWnetrze d;
@@ -229,7 +230,9 @@ public class Wnetrze
         foreach (var g in d.Grodzie)
         {
             if ((s0 - g.S) * (s1 - g.S) > 0) continue;     // nie przecina tej grodzi
-            if (h > g.H[1] - 0.05 || h + 1.7 < g.H[0]) continue;   // gródź jest pod stopami albo nad głową
+            // gródź jest pod stopami albo nad głową schylonego (od 2026-12-14: górna część grodzi dźwigara, 1,17 m nad pokładem
+            // głównym, blokowała przejście z kuchni na pokład główny — przez niskie drzwi idzie się schylonym, Oczy() schyla)
+            if (h > g.H[1] - 0.05 || h + Schylony < g.H[0]) continue;
             bool drzwi = false;
             foreach (var dr in g.Drzwi)
                 if (Math.Abs(x - dr[0]) < dr[1] / 2 - Promien * 0.6 && h > dr[2] - Krok && h < dr[2] + dr[3] - 0.5) { drzwi = true; break; }

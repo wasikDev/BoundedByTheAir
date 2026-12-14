@@ -38,15 +38,7 @@ public partial class Systemy
         }
         bool pora = WrogWymuszony is double wym ? czasLotu >= wym && WrogCzas >= 0
                   : WrogCzas >= 0 && Misja.Czas >= WrogCzas && Misja.Etap is EtapMisji.Patrol or EtapMisji.Kontakt or EtapMisji.Zameldowano;
-        if (pora && !WrogJest && !s.NaWodzie)
-        {   // para nadlatuje z jednego kierunku, ~600 m wyżej, skrzydłowy 300 m z boku
-            WrogCzas = -1;
-            var los = new Random(Misja.Ziarno ^ 1234);
-            double nam = los.NextDouble() * 2 * Math.PI;
-            Wrogowie[0].Pojaw(s.Poz, nam, WrogOdleglosc, 600);
-            Wrogowie[1].Pojaw(s.Poz, nam + 0.04, WrogOdleglosc + 200, 650);
-            wrogZauwazony = false;
-        }
+        if (pora && !WrogJest && !s.NaWodzie) PojawWroga(s, new Random(Misja.Ziarno ^ 1234).NextDouble() * 2 * Math.PI, WrogOdleglosc);
         if (!WrogJest && pociskiWroga.Count == 0) return;
 
         for (int k = 0; k < Wrogowie.Length; k++)
@@ -93,6 +85,24 @@ public partial class Systemy
             Meldunki.Add($"Dostajemy! {trafienOdMeldunku} trafień — {miejsceTrafien}.");
             trafienOdMeldunku = 0; miejsceTrafien = ""; meldunekTrafienCzas = czasLotu;
         }
+    }
+
+    void PojawWroga(Samolot s, double nam, double odl)
+    {   // para nadlatuje z jednego kierunku, ~600 m wyżej, skrzydłowy 200 m dalej
+        WrogCzas = -1;
+        Wrogowie[0].Pojaw(s.Poz, nam, odl, 600);
+        Wrogowie[1].Pojaw(s.Poz, nam + 0.04, odl + 200, 650);
+        wrogZauwazony = false;
+    }
+
+    /// <summary>Polecenie (klawisz Home, piloci/host): para Zero od razu, z losowego kierunku. Zwraca meldunek.</summary>
+    public string WrogTeraz(Samolot s)
+    {
+        if (s.NaWodzie) return "Myśliwce tylko w locie.";
+        if (WrogJest) return "Myśliwce już są w powietrzu.";
+        misjaWroga = Misja;
+        PojawWroga(s, los.NextDouble() * 2 * Math.PI, 4000);   // ~40 s do pierwszego nalotu
+        return "Test: para Zero nadlatuje (4 km).";
     }
 
     /// <summary>Odcinek lotu pocisku (świat) w bryle naszego samolotu? gdzie = punkt w układzie modelu.</summary>

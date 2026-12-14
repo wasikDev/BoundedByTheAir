@@ -18,6 +18,10 @@ public class Km
     public const int Skrzynka = 300, Zapas = 3;
     public const double CzasWymiany = 7.0, CzasPrzeladowania = 1.6;   // s: nowa taśma; szarpnięcie rączki zamka
 
+    // wieżyczki Martin 250 (dziób, grzbiet, ogon): dwa km na wspólnym spuście, skrzynki w wieżyczce (przypuszczalnie 2 × 400 szt.),
+    // zapas donosi się z kadłuba (długo) — Lufy = 2, Poj = 800, ZapasSkrz = 1, Wymiana = 25 s
+    public int Lufy = 1, Poj = Skrzynka;
+    public double Wymiana = CzasWymiany;
     public int Amunicja = Skrzynka, Skrzynki = Zapas;
     public double Cieplo;                           // 0 = zimna lufa; ~1 po ok. 150 strzałach ciągiem (ryzyko zacięcia rośnie)
     public StanKm Stan = StanKm.Gotowy;
@@ -29,6 +33,9 @@ public class Km
 
     public Km(int ziarno = 1) { los = new Random(ziarno); }
 
+    /// <summary>Podwójny km wieżyczki.</summary>
+    public static Km Wiezyczka(int ziarno) => new(ziarno) { Lufy = 2, Poj = 800, Amunicja = 800, Skrzynki = 1, Wymiana = 25 };
+
     /// <summary>Krok czasu: spust wciśnięty albo nie. Zwraca liczbę strzałów w tym kroku (0 przy zacięciu/pustej skrzynce).</summary>
     public int Krok(double dt, bool spust)
     {
@@ -39,7 +46,7 @@ public class Km
             Czynnosc -= dt;
             if (Czynnosc <= 0)
             {
-                if (Stan == StanKm.WymianaSkrzynki) { Amunicja = Skrzynka; Skrzynki--; }
+                if (Stan == StanKm.WymianaSkrzynki) { Amunicja = Poj; Skrzynki--; }
                 Stan = Amunicja > 0 ? StanKm.Gotowy : StanKm.Pusty;
                 Czynnosc = 0;
             }
@@ -47,12 +54,12 @@ public class Km
             return 0;
         }
         if (!spust || Stan != StanKm.Gotowy) { ulamek = 0.999; return 0; }   // pierwszy strzał od razu po naciśnięciu
-        ulamek += dt * Kadencja;
+        ulamek += dt * Kadencja * Lufy;
         int n = 0;
         while (ulamek >= 1 && Amunicja > 0)
         {
             ulamek -= 1; n++; Amunicja--; Wystrzelone++; nrNaboju++;
-            Cieplo += 1 / 150.0;
+            Cieplo += 1 / (150.0 * Lufy);
             // zacięcie: rzadkie na zimno, częste przy długich seriach (gorąca komora, samozapłon i wyrwane łuski)
             double p = 0.0004 + 0.02 * Math.Max(0, Cieplo - 0.8) * Math.Max(0, Cieplo - 0.8) * 25;
             if (los.NextDouble() < p) { Stan = StanKm.Zaciety; break; }
@@ -69,8 +76,8 @@ public class Km
     public bool Obsluga()
     {
         if (Stan == StanKm.Zaciety) { Stan = StanKm.Przeladowanie; Czynnosc = CzasPrzeladowania; return true; }
-        if (Stan is StanKm.Gotowy or StanKm.Pusty && Skrzynki > 0 && Amunicja < Skrzynka)
-        { Stan = StanKm.WymianaSkrzynki; Czynnosc = CzasWymiany; Amunicja = 0; return true; }
+        if (Stan is StanKm.Gotowy or StanKm.Pusty && Skrzynki > 0 && Amunicja < Poj)
+        { Stan = StanKm.WymianaSkrzynki; Czynnosc = Wymiana; Amunicja = 0; return true; }
         return false;
     }
 
