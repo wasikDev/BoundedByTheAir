@@ -1120,7 +1120,7 @@ public partial class Gra : Node3D
 
         {
             var srodekM = sim.SrodekMasyModelu; var pozS = poz; var qS = q;
-            wrog.Aktualizuj(tel, poczatek, delta, strz, poz, vSam);
+            wrog.Aktualizuj(tel, poczatek, delta, strz, poz, vSam, !Zewnatrz);
             if (testTrafienia && (testTrafCzas += delta) > 0.25)
             {
                 testTrafCzas = 0; testTrafNr++;
