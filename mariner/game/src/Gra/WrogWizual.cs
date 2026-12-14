@@ -20,7 +20,7 @@ public partial class WrogWizual : Node3D
         public CpuParticles3D Dym = null!, Ogien = null!, Blysk = null!;
         public float Dopp = 1;
         public W3 PoprzW;
-        public AudioStreamPlayer3D Silnik = null!, Huk = null!;
+        public AudioStreamPlayer3D Silnik = null!, Huk = null!, Huk20 = null!;   // Huk = km 7,7 mm, Huk20 = działka 20 mm
         public readonly double[] Ulamek = new double[4];
         public readonly int[] Nr = new int[4];
         public int PoprzEtap;
@@ -31,12 +31,30 @@ public partial class WrogWizual : Node3D
     /// <summary>Lustra stanu z telemetrii (pozycja, obrót, etap) — do sprawdzania trafień smug u każdego gracza.</summary>
     public readonly Mysliwiec[] Lustra = new Mysliwiec[Systemy.IleWrogow];
     AudioStreamWav strzal = null!;
+    // Strzały Typ 97 (7,7) i Typ 99 (20 mm): synteza z paczki użytkownika, assets/audio/zero/CREDITS.md.
+    // [broń 0 = 7,7 / 1 = 20 mm][0 blisko, 1 daleko, 2 przez kadłub blisko, 3 przez kadłub daleko]
+    readonly AudioStream[,][] hukZero = new AudioStream[2, 4][];
+    /// <summary>Granica bliski/daleki dźwięk strzału (m).</summary>
+    public const double ZeroBlisko = 350;
+    static AudioStream[] WczytajZero(string nazwa)
+    {
+        var l = new System.Collections.Generic.List<AudioStream>();
+        for (int i = 0; i < 8; i++)
+        {
+            var sc = $"res://assets/audio/zero/zero_{nazwa}_{i}.ogg";
+            if (ResourceLoader.Exists(sc) && GD.Load<AudioStream>(sc) is AudioStream a) l.Add(a);
+        }
+        return l.ToArray();
+    }
+    readonly Random los = new(17);
     public event Action<W3>? Wpadl;   // rozbryzg przy upadku do wody
 
     public override void _Ready()
     {
         strzal = Dzwiek(Synteza.Strzal(23, true), false);
         var sSil = Dzwiek(Synteza.Silnik(13), true);
+        string[] pers = { "blisko", "daleko", "kadlub_blisko", "kadlub_daleko" };
+        for (int b = 0; b < 2; b++) for (int q = 0; q < 4; q++) hukZero[b, q] = WczytajZero((b == 0 ? "77_" : "20_") + pers[q]);
         var gest = Czastki.Mat(Colors.White);
         var plom = Czastki.Mat(Colors.White, true);
         var grDym = Czastki.Grad((0, new Color(0.1f, 0.1f, 0.1f, 0)), (0.06f, new Color(0.12f, 0.12f, 0.12f, 0.85f)), (1, new Color(0.45f, 0.45f, 0.47f, 0)));
@@ -76,6 +94,7 @@ public partial class WrogWizual : Node3D
                 AttenuationModel = AudioStreamPlayer3D.AttenuationModelEnum.InverseDistance,
             };
             j.Huk = new AudioStreamPlayer3D { Stream = strzal, Bus = Ustawienia.SzynaEfekty, UnitSize = 25, MaxPolyphony = 8, MaxDistance = 3000 };
+            j.Huk20 = new AudioStreamPlayer3D { Stream = strzal, Bus = Ustawienia.SzynaEfekty, UnitSize = 30, MaxPolyphony = 6, MaxDistance = 3500 };
             // błyski wylotowe: działka w skrzydłach, km nad silnikiem (punkty jak Mysliwiec.Lufy)
             j.Blysk = new CpuParticles3D
             {
@@ -85,7 +104,7 @@ public partial class WrogWizual : Node3D
                 EmissionPoints = Array.ConvertAll(Mysliwiec.Lufy, l => new Vector3((float)l.Miejsce.X, (float)l.Miejsce.Y, (float)l.Miejsce.Z - 0.6f)),
             };
             j.Wezel.AddChild(j.Blysk);
-            j.Wezel.AddChild(j.Dym); j.Wezel.AddChild(j.Ogien); j.Wezel.AddChild(j.Silnik); j.Wezel.AddChild(j.Huk);
+            j.Wezel.AddChild(j.Dym); j.Wezel.AddChild(j.Ogien); j.Wezel.AddChild(j.Silnik); j.Wezel.AddChild(j.Huk); j.Wezel.AddChild(j.Huk20);
             AddChild(j.Wezel);
             samoloty[k] = j;
         }
@@ -114,7 +133,7 @@ public partial class WrogWizual : Node3D
     }
 
     /// <summary>Co klatkę u każdego gracza: położenie z telemetrii, stery, efekty, ogień (smugi do Strzelanie).</summary>
-    public void Aktualizuj(float[]? t, W3 poczatek, double dt, Strzelanie strz, W3 nasP = default, W3 nasV = default)
+    public void Aktualizuj(float[]? t, W3 poczatek, double dt, Strzelanie strz, W3 nasP = default, W3 nasV = default, bool zKabiny = false)
     {
         for (int k = 0; k < samoloty.Length; k++)
         {
@@ -170,6 +189,8 @@ public partial class WrogWizual : Node3D
             // ogień: lufy stałe do przodu, kadencja z zegara
             if ((fl & 8) == 0) { for (int i = 0; i < 4; i++) j.Ulamek[i] = 0.9; continue; }
             var fw = l.Q.Obroc(new W3(0, 0.004, -1)).Norm();
+            // perspektywa strzału: blisko/daleko wg odległości od nas; z wnętrza Marinera stłumiona przez poszycie
+            int pers = ((poz - nasP).Dl > ZeroBlisko ? 1 : 0) + (zKabiny ? 2 : 0);
             for (int i = 0; i < Mysliwiec.Lufy.Length; i++)
             {
                 var (m, br) = Mysliwiec.Lufy[i];
@@ -182,9 +203,18 @@ public partial class WrogWizual : Node3D
                         P = poz + l.Q.Obroc(m) + fw * 1.0, V = l.Vw + fw * Bronie.V0(br), Smuga = j.Nr[i] % Bronie.CoSmuga(br) == 0,
                         Bron = 100 + 10 * k + i, Rodzaj = (byte)br,
                     });
-                    j.Huk.Position = SamolotWizual.Wek(m);
-                    j.Huk.PitchScale = br == RodzajBroni.Dzialko20 ? 0.7f : 1.2f;
-                    j.Huk.Play();
+                    bool dz = br == RodzajBroni.Dzialko20;
+                    var huk = dz ? j.Huk20 : j.Huk;
+                    var zestaw = hukZero[dz ? 1 : 0, pers];
+                    huk.Position = SamolotWizual.Wek(m);
+                    if (zestaw.Length > 0)
+                    {   // nagrania mają już barwę broni — wysokość tylko z Dopplera i drobnego rozrzutu
+                        huk.Stream = zestaw[los.Next(zestaw.Length)];
+                        huk.PitchScale = j.Dopp * (0.97f + 0.06f * (float)los.NextDouble());
+                        huk.VolumeDb = pers % 2 == 1 ? 4 : 0;   // „daleko” jest w pliku ~6 dB ciszej, a odległość i tak tłumi
+                    }
+                    else { huk.Stream = strzal; huk.PitchScale = dz ? 0.7f : 1.2f; huk.VolumeDb = 0; }
+                    huk.Play();
                 }
             }
         }
