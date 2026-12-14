@@ -44,9 +44,9 @@ public partial class Systemy
     public readonly Instalacja[] Instalacje =
     {
         new() { Id = "LINKA_WYS", Nazwa = "linka steru wysokości", Gestosc = 0.35, CzasNaprawy = 40,
-            JakNaprawic = "zacisk linki + napięcie", Pudla = new[] { P(-0.98, 2.6, 4.2, -0.72, 3.05, 22.6) } },
+            JakNaprawic = "zacisk linki + napięcie", Pudla = new[] { P(-0.98, 2.6, 4.2, -0.72, 3.05, 18.0), P(-0.7, 3.1, 18.0, -0.45, 4.2, 22.6) } },
         new() { Id = "LINKA_KIER", Nazwa = "linka steru kierunku", Gestosc = 0.35, CzasNaprawy = 40,
-            JakNaprawic = "zacisk linki + napięcie", Pudla = new[] { P(0.72, 2.6, 4.2, 0.98, 3.05, 22.6) } },
+            JakNaprawic = "zacisk linki + napięcie", Pudla = new[] { P(0.72, 2.6, 4.2, 0.98, 3.05, 18.0), P(0.45, 3.1, 18.0, 0.7, 4.2, 22.6) } },
         new() { Id = "LINKA_LOT", Nazwa = "linka lotek", Gestosc = 0.35, CzasNaprawy = 40, JakNaprawic = "zacisk linki + napięcie",
             Pudla = new[] { P(-0.25, 2.85, 3.6, 0.25, 3.15, 7.9), P(-17.5, 4.1, 9.0, -1.0, 5.7, 9.6), P(1.0, 4.1, 9.0, 17.5, 5.7, 9.6) } },
         new() { Id = "PALIWO_L", Nazwa = "przewód paliwa lewego silnika", Gestosc = 0.5, CzasNaprawy = 35,
@@ -68,7 +68,7 @@ public partial class Systemy
         new() { Id = "KABEL_DORSAL", Nazwa = "kabel wieżyczki grzbietowej", Gestosc = 0.5, CzasNaprawy = 20,
             JakNaprawic = "połączenie żył, taśma", Pudla = new[] { P(-0.35, 2.9, 12.0, 0.35, 3.5, 15.0) } },
         new() { Id = "KABEL_TAIL", Nazwa = "kabel wieżyczki ogonowej", Gestosc = 0.5, CzasNaprawy = 20,
-            JakNaprawic = "połączenie żył, taśma", Pudla = new[] { P(-0.35, 2.0, 16.5, 0.35, 3.2, 23.2) } },
+            JakNaprawic = "połączenie żył, taśma", Pudla = new[] { P(-0.35, 2.0, 16.5, 0.35, 3.2, 20.0), P(-0.3, 3.0, 20.0, 0.3, 4.4, 23.2) } },
     };
 
     public int Instalacja(string id) { for (int i = 0; i < Instalacje.Length; i++) if (Instalacje[i].Id == id) return i; return -1; }

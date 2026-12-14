@@ -17,7 +17,7 @@ public enum Awaria { WyciekOlejuL, WyciekOlejuP, PompaPaliwaL, PompaPaliwaP, Pra
 public partial class Systemy
 {
     public readonly StanKabiny K = new();
-    readonly Random los = new();
+    readonly Random los = ZiarnoWrogow is int z ? new(z) : new();   // testy walki: powtarzalnie
 
     // ---- stan instalacji (wskazania) ----
     public double Napiecie = 24;                      // V, szyna główna

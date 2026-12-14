@@ -27,6 +27,7 @@ static class WrogTest
     public static void Uruchom(Geometria geo)
     {
         Systemy.WrogWymuszony = 5;
+        Systemy.ZiarnoWrogow = 2026;
         Systemy.WrogOdleglosc = 5000;
         try
         {
@@ -103,7 +104,7 @@ static class WrogTest
             // 3. instalacje: skutki i naprawy
             Instalacje(geo);
         }
-        finally { Systemy.WrogWymuszony = null; Systemy.WrogOdleglosc = 8000; }
+        finally { Systemy.ZiarnoWrogow = null; Systemy.WrogWymuszony = null; Systemy.WrogOdleglosc = 8000; }
     }
 
     static void Instalacje(Geometria geo)

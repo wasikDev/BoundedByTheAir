@@ -10,7 +10,8 @@ namespace Mariner.Sim;
 public partial class Systemy
 {
     public const int IleWrogow = 2;             // para (shōtai bywał 3-samolotowy; para wystarcza na 2 strzelców burtowych + wieżyczki)
-    public readonly Mysliwiec[] Wrogowie = { new(Environment.TickCount ^ 0x5A17, 0), new(Environment.TickCount ^ 0x2B33, 1) };
+    public static int? ZiarnoWrogow;          // testy: powtarzalny przebieg walki (null = losowo)
+    public readonly Mysliwiec[] Wrogowie = { new((ZiarnoWrogow ?? Environment.TickCount) ^ 0x5A17, 0), new((ZiarnoWrogow ?? Environment.TickCount) ^ 0x2B33, 1) };
     /// <summary>Kiedy (s od startu misji, w patrolu) pojawią się myśliwce; −1 = w tej misji już były. Flaga --wrog=s ustawia na sztywno.</summary>
     public double WrogCzas = -2;
     public static double? WrogWymuszony;      // --wrog=s: po s sekundach lotu niezależnie od etapu (próby, zrzuty)
