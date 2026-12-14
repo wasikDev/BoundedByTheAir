@@ -24,7 +24,8 @@ public partial class Kokpit
     readonly Random klikLos = new(5);
 
     // głośność rodzajów (dB): dźwignie i tiki ciszej, bo grają seriami
-    static readonly float[] KlikDb = { -4, -5, -7, -5, -11, -13 };
+    // 2026-12-14: tik pokręteł był ~10 dB pod resztą (RMS −38 dBFS) i ginął w szumie silników → −9
+    static readonly float[] KlikDb = { -4, -5, -7, -5, -11, -9 };
 
     void ZbudujDzwiekiKabiny()
     {

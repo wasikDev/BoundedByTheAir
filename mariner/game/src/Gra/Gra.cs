@@ -65,7 +65,8 @@ public partial class Gra : Node3D
     bool widok3;          // kamera z trzeciej osoby (V): za samolotem, podąża za jego kursem i pochyleniem
     float poscigYaw, poscigPitch = -0.12f, poscigOdl = 34f;   // odchylenie myszą od osi samolotu i odległość (kółko)
     Quaternion poscigQ = Quaternion.Identity; bool poscigStart = true;
-    Node3D? mojAwatar;
+    Node3D? mojAwatar, awatarTest;
+    Vector3? awatarTestPoz;
     float[]? ostatniaTel;
     W3 ostatniaPoz;
     double czekamNaHosta;
@@ -270,6 +271,7 @@ public partial class Gra : Node3D
             else if (a == "--bez-drgan") { Ustawienia.BezDrgan = true; Drgania.Sila = 0; }
             else if (a == "--rozgrzany") { sys.RadarGrzanie = 1; sys.Go9Grzanie = 1; }   // zrzuty: lampy radaru i GO-9 od razu ciepłe
             else if (a.StartsWith("--stanowisko=")) { startStanowisko = a[13..]; startFotel = true; }   // np. turret_dorsal (zrzuty)
+            else if (a.StartsWith("--awatar_test=")) { var p = a[14..].Split(','); awatarTestPoz = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // zrzuty: stojąca postać innego gracza w tym miejscu
             else if (a.StartsWith("--poz=")) { var p = a[6..].Split(','); ja.Poz = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // gracz: x, wysokość stóp, stacja (zrzuty wnętrza)
             else if (a.StartsWith("--wychyl=")) wychylPokaz = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--bez_hud") hudTel = false;
@@ -1348,7 +1350,7 @@ public partial class Gra : Node3D
                 awatary[g.Id] = a;
             }
             var przed = a.Position;
-            UstawAwatar(a, g.Fotel, g.Poz, g.Yaw, g.Pitch, true);
+            UstawAwatar(a, g.Fotel, g.Poz, g.Yaw, g.Pitch, true, OczyAwatara(g.Poz));
             // pozy przychodzą ok. 20 razy/s: chodzącego wygładzamy, żeby nie skakał (skok > 2 m = przejście do fotela, bez wygładzania)
             if (g.Fotel < 0 && przed.DistanceTo(a.Position) < 2) a.Position = przed.Lerp(a.Position, 1 - Mathf.Exp(-14f * (float)GetProcessDeltaTime()));
             if (a.GetNodeOrNull<Label3D>("Nazwa") is Label3D l)
@@ -1361,19 +1363,28 @@ public partial class Gra : Node3D
         foreach (var id in new List<long>(awatary.Keys))
             if (!siec.Gracze.ContainsKey(id) || id == siec.MojeId) { awatary[id].QueueFree(); awatary.Remove(id); }
 
+        if (awatarTestPoz is Vector3 tp)
+        {
+            if (awatarTest == null) { awatarTest = ZrobAwatar("test"); wnetrze.AddChild(awatarTest); }
+            UstawAwatar(awatarTest, -1, tp, Mathf.Pi, 0, true, OczyAwatara(tp));
+        }
+
         bool widac = Zewnatrz;
         if (widac && mojAwatar == null) { mojAwatar = ZrobAwatar(""); wnetrze.AddChild(mojAwatar); }
         if (mojAwatar != null)
         {
             mojAwatar.Visible = widac;
-            if (widac) UstawAwatar(mojAwatar, MojFotel(), ja.Poz, ja.Yaw, ja.Pitch, true);
+            if (widac) UstawAwatar(mojAwatar, MojFotel(), ja.Poz, ja.Yaw, ja.Pitch, true, OczyAwatara(ja.Poz));
         }
     }
+
+    /// <summary>Wysokość oczu stojącej postaci nad stopami: pod stropem, w drzwiach grodzi i pod kanałem schylona (jak kamera).</summary>
+    float OczyAwatara(Vector3 stopy) => wn.Jest ? (float)wn.Oczy(stopy.X, stopy.Z, stopy.Y, Oczy) : Oczy;
 
     // Postać w ogólnych bryłach (kombinezon lotniczy, kamizelka ratunkowa, czapka); stoi albo siedzi (uda do przodu, ręce na sterach/rękojeściach).
     // Korzeń = stopy; biodra 0,95 m nad stopami, oczy 1,62 m.
     const float HBiodra = 0.95f, BiodraOczy = 0.67f;
-    static void UstawAwatar(Node3D a, int fotel, Vector3 pozStop, float yaw, float pitch, bool glowa)
+    static void UstawAwatar(Node3D a, int fotel, Vector3 pozStop, float yaw, float pitch, bool glowa, float oczy = Oczy)
     {
         bool siedzi = fotel >= 0 && !KluczeFoteli[fotel].StartsWith("waist");   // strzelcy burtowi stoją
         float tulow;
@@ -1386,13 +1397,21 @@ public partial class Gra : Node3D
         }
         else { tulow = yaw; a.Position = pozStop; }
         a.Rotation = new Vector3(0, tulow, 0);
-        float nogi = siedzi ? Mathf.Pi / 2 : 0, rece = siedzi ? 1.1f : 0.08f;
-        foreach (var (n, k) in new[] { ("UdoL", nogi), ("UdoP", nogi), ("UdoL/Lydka", -nogi), ("UdoP/Lydka", -nogi), ("Biodra/RekaL", rece), ("Biodra/RekaP", rece) })
+        float nogi = siedzi ? Mathf.Pi / 2 : 0, rece = siedzi ? 1.1f : 0.08f, lydki = -nogi;
+        // schylony (2026-12-14: inni gracze szli wyprostowani przez nadproża i strop kuchni): najpierw ugięte kolana
+        // (biodra niżej, do 0,30 m), resztę daje pochylenie tułowia do przodu
+        float spadek = fotel < 0 ? Mathf.Clamp(Oczy - oczy, 0, 1.0f) : 0, zKolan = Mathf.Min(spadek, 0.30f);
+        float kat = Mathf.Acos(1 - zKolan / 0.9f), pochyl = Mathf.Acos(Mathf.Clamp(1 - (spadek - zKolan) / BiodraOczy, -1, 1));
+        if (fotel < 0) { nogi = kat; lydki = -2 * kat; rece = 0.08f + pochyl * 0.6f; }
+        foreach (var (n, k) in new[] { ("UdoL", nogi), ("UdoP", nogi), ("UdoL/Lydka", lydki), ("UdoP/Lydka", lydki), ("Biodra/RekaL", rece), ("Biodra/RekaP", rece) })
             if (a.GetNodeOrNull<Node3D>(n) is Node3D w) w.Rotation = new Vector3(k, 0, 0);
+        foreach (var n in new[] { "UdoL", "UdoP" })
+            if (a.GetNodeOrNull<Node3D>(n) is Node3D w) w.Position = new Vector3(w.Position.X, HBiodra - zKolan, 0);
+        if (a.GetNodeOrNull<Node3D>("Biodra") is Node3D bi) { bi.Position = new Vector3(0, HBiodra - zKolan, 0); bi.Rotation = new Vector3(-pochyl, 0, 0); }
         if (a.GetNodeOrNull<Node3D>("Biodra/Glowa") is Node3D g)
         {
             g.Visible = glowa;
-            g.Rotation = new Vector3(Mathf.Clamp(pitch, -0.9f, 0.9f), Mathf.Clamp(Mathf.Wrap(yaw - tulow, -Mathf.Pi, Mathf.Pi), -1.3f, 1.3f), 0);
+            g.Rotation = new Vector3(Mathf.Clamp(pitch + pochyl, -0.9f, 1.4f), Mathf.Clamp(Mathf.Wrap(yaw - tulow, -Mathf.Pi, Mathf.Pi), -1.3f, 1.3f), 0);
         }
     }
 

@@ -42,6 +42,7 @@ public partial class Dzwiek
         double zt = tel[Tel.Zegar];
         if (Math.Abs(zegarRadia - zt) > 0.4) zegarRadia = zt;   // zegarRadia = czas następnej próbki
         double cel = przyRadiu ? 1 : 0;
+        sluchawki = przyRadiu;
 
         // --- zasilanie odbiorników i nadajnika (z kabiny, gdy jest; inaczej z samego szumu) ---
         bool prad = tel[Tel.Napiecie] > 18;
