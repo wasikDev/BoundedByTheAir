@@ -1,3 +1,4 @@
+using System.Linq;
 // Testy modelu lotu bez Godota: dotnet run --project testy -- [scenariusz]
 // Porównuje wyniki z liczbami z instrukcji AN 01-35ED-1 i danymi PBM-3D (tolerancje w docs/LOT_TESTOWY.md).
 using System;
@@ -141,6 +142,21 @@ static class Program
         Sprawdz("stanowisk do siadania w modelu", geo.Siedziska.Count, 12, 20);
         var e = Idz((0, 1.05, 13.0), 0.02, 0, 100);
         Sprawdz("burta na pokładzie głównym, |x|", Math.Abs(e.x), 0.8, 1.15, "m");
+        // 2026-12-14: przesuwanie głowy klawiaturą numeryczną (8/2/4/6) — nie przez burtę, oszklenie ani strop
+        foreach (var (n, st) in geo.Stanowiska.Concat(geo.Siedziska.Where(p => !p.Key.StartsWith("waist") && p.Key is not ("pilot" or "copilot"))
+                     .Select(p => new KeyValuePair<string, double[]>(p.Key, new[] { p.Value[0], p.Value[1] + 0.78, p.Value[2] }))))
+        {
+            if (st.Length < 3) continue;
+            double R(double dx, double dy) => w.PrzesunGlowe(st[0], st[1], st[2], dx, dy, 0, null);
+            Console.WriteLine($"  głowa {n}: lewo {R(-0.3, 0) * 0.3:F2} prawo {R(0.3, 0) * 0.3:F2} góra {R(0, 0.15) * 0.15:F2} dół {R(0, -0.35) * 0.35:F2} m");
+        }
+        var pl = geo.Stanowiska["pilot"];
+        Sprawdz("głowa pilota w lewo (do szyby), ile", w.PrzesunGlowe(pl[0], pl[1], pl[2], -0.3, 0, 0, null) * 0.3, 0.03, 0.2, "m");
+        Sprawdz("głowa pilota w prawo (do środka) cała", w.PrzesunGlowe(pl[0], pl[1], pl[2], 0.3, 0, 0, null), 1, 1);
+        Sprawdz("głowa pilota w dół cała", w.PrzesunGlowe(pl[0], pl[1], pl[2], 0, -0.35, 0, null), 1, 1);
+        Sprawdz("stojąc przy burcie pokładu głównego: w bok do burty, ile", w.PrzesunGlowe(-0.9, 1.05 + 1.62, 13.0, -0.3, 0, 0, 1.05) * 0.3, 0, 0.15, "m");
+        double ok = 0.75 + w.Oczy(-0.4, 5.3, 0.75, 1.62);
+        Sprawdz("kuchnia pod pokładem lotniczym: głowa w górę nie przez strop", w.PrzesunGlowe(-0.4, ok, 5.3, 0, 0.15, 0, 0.75), 0, 0.01);
     }
 
     static void Geom()

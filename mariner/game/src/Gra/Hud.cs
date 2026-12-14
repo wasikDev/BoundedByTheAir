@@ -402,6 +402,7 @@ public partial class Hud : CanvasLayer
 KABINA (w fotelu kursor myszy, stojąc celownik na środku ekranu)
  Alt (trzymaj)  w fotelu: rozglądanie myszą
  kółko          przybliżenie / oddalenie     środkowy  bez przybliżenia
+ Num 8/2/4/6    przesuń głowę góra/dół/lewo/prawo (trzymaj)   Num 5  głowa na środek
  LPM            przełącz / następna pozycja; przy dźwigniach i
                 pokrętłach przytrzymaj i przeciągnij (kółko w trakcie = dokładnie)
  PPM            poprzednia pozycja

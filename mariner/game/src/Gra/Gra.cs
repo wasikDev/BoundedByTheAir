@@ -875,6 +875,7 @@ public partial class Gra : Node3D
         }
 
         RuchGracza(delta);
+        KlawiszeGlowy(delta);
         Polecenia();
         AktualizujBron((float)delta);
 
@@ -1032,7 +1033,34 @@ public partial class Gra : Node3D
     {
         int f = MojFotel();
         float oczy = wn.Jest ? (float)wn.Oczy(ja.Poz.X, ja.Poz.Z, ja.Poz.Y, Oczy) : Oczy;
-        return f >= 0 ? Fotele[f] : ja.Poz + new Vector3(0, oczy, 0);
+        var baza = f >= 0 ? Fotele[f] : ja.Poz + new Vector3(0, oczy, 0);
+        return PrzesunGlowe(baza, f >= 0 ? KierFoteli[f] : ja.Yaw);
+    }
+
+    /// <summary>Przesunięcie głowy względem tułowia (bok, góra), metry. Na razie z klawiatury numerycznej;
+    /// tu też trafi pozycja z OpenTracka (UDP), żeby oba źródła dawały jedno przesunięcie.</summary>
+    public Vector2 GlowaPrzes;
+    const float GlowaBok = 0.30f, GlowaGora = 0.15f, GlowaDol = 0.35f, GlowaPredkosc = 0.35f;   // m, m/s
+
+    void KlawiszeGlowy(double dt)
+    {
+        if (hud.Pisze || hud.MenuWidoczne || Zewnatrz) return;
+        if (Input.IsActionJustPressed("glowa_srodek")) { GlowaPrzes = Vector2.Zero; return; }
+        float bx = (Input.IsActionPressed("glowa_prawo") ? 1 : 0) - (Input.IsActionPressed("glowa_lewo") ? 1 : 0);
+        float by = (Input.IsActionPressed("glowa_gora") ? 1 : 0) - (Input.IsActionPressed("glowa_dol") ? 1 : 0);
+        GlowaPrzes += new Vector2(bx, by) * GlowaPredkosc * (float)dt;
+        GlowaPrzes = new Vector2(Mathf.Clamp(GlowaPrzes.X, -GlowaBok, GlowaBok), Mathf.Clamp(GlowaPrzes.Y, -GlowaDol, GlowaGora));
+    }
+
+    /// <summary>Oczy przesunięte o GlowaPrzes w układzie tułowia (kierunek fotela albo patrzenia stojąc),
+    /// skrócone tak, żeby głowa nie weszła w burtę, oszklenie ani strop (Wnetrze.PrzesunGlowe).</summary>
+    Vector3 PrzesunGlowe(Vector3 oczy, float yawTulowia)
+    {
+        if (GlowaPrzes == Vector2.Zero) return oczy;
+        var w = new Basis(Vector3.Up, yawTulowia) * new Vector3(GlowaPrzes.X, GlowaPrzes.Y, 0);
+        if (!wn.Jest) return oczy + w;
+        double t = wn.PrzesunGlowe(oczy.X, oczy.Y, oczy.Z, w.X, w.Y, w.Z, MojFotel() < 0 ? ja.Poz.Y : null);
+        return oczy + w * (float)t;
     }
 
     int BliskiFotel()
@@ -1057,6 +1085,7 @@ public partial class Gra : Node3D
         if (Input.IsActionJustPressed("kamera") && kameraZewn) widok3 = false;
         if (Input.IsActionJustPressed("usiadz"))
         {
+            GlowaPrzes = Vector2.Zero;   // nowe miejsce — głowa na środku
             if (fotel >= 0)
             {
                 // wstajesz tam, skąd usiadłeś (pozycja stojąca nie zmienia się na stanowisku); model bez wnętrza: za fotelem

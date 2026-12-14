@@ -34,6 +34,11 @@ public static class Wejscie
         ("usiadz", new[] { Key.F }),
         ("kamera", new[] { Key.C }),
         ("widok3", new[] { Key.V }),
+        ("glowa_gora", new[] { Key.Kp8 }),                // przesuwanie głowy (jak OpenTrack/TrackIR): numeryczna 8/2/4/6
+        ("glowa_dol", new[] { Key.Kp2 }),
+        ("glowa_lewo", new[] { Key.Kp4 }),
+        ("glowa_prawo", new[] { Key.Kp6 }),
+        ("glowa_srodek", new[] { Key.Kp5 }),             // głowa z powrotem na miejsce
         ("pomoc", new[] { Key.F1 }),
         ("reset_woda", new[] { Key.F2 }),
         ("reset_powietrze", new[] { Key.F3 }),
