@@ -140,6 +140,7 @@ public partial class Gra : Node3D
         wnetrze.AddChild(kokpit);
         kokpit.Zbuduj();
         kokpit.AddChild(KartkaDepesz.NaStole());
+        kokpit.AddChild(MapaNawigatora.NaStole(nawig, () => ostatniaTel));
         {
             var c = sim.SrodekMasyModelu;
             Vector3 V(W3 w) => new((float)(w.X + c.X), (float)(w.Y + c.Y), (float)(w.Z + c.Z));

@@ -125,13 +125,40 @@ public partial class MapaNawigatora : Control
     static readonly Color Papier = new(0.93f, 0.90f, 0.80f), Siatka = new(0.55f, 0.62f, 0.70f, 0.55f), Olowek = new(0.25f, 0.25f, 0.28f),
         Atrament = new(0.10f, 0.16f, 0.42f), Czerwony = new(0.70f, 0.12f, 0.10f), Zielony = new(0.05f, 0.45f, 0.15f);
 
+    /// <summary>true = kopia arkusza leżąca na stole nawigatora (tekstura, bez myszy, środek na pozycji zliczonej).</summary>
+    public bool NaStoleKopia;
+    public Func<float[]?>? Tel_;
+
     public override void _Ready()
     {
+        font = new SystemFont { FontNames = new[] { "Courier New", "Courier Prime", "Nimbus Mono PS", "FreeMono", "Liberation Mono", "monospace" }, FontWeight = 600 };
+        if (NaStoleKopia) { MouseFilter = MouseFilterEnum.Ignore; Visible = true; skala = Size.Y / 90000f; return; }
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Stop;
         FocusMode = FocusModeEnum.All;
-        font = new SystemFont { FontNames = new[] { "Courier New", "Courier Prime", "Nimbus Mono PS", "FreeMono", "Liberation Mono", "monospace" }, FontWeight = 600 };
         Visible = false;
+    }
+
+    /// <summary>Arkusz leżący na stole nawigatora (2026-12-14): ten sam rysunek co pod M (trasa, ZL, fixy, namiary, kontakty),
+    /// odświeżany co 2 s do tekstury; północ arkusza od nawigatora (−x). Pełny arkusz z obsługą dalej pod M.</summary>
+    public static Node3D NaStole(Nawigacja n, Func<float[]?> tel)
+    {
+        var korzen = new Node3D { Name = "ArkuszNaStole" };
+        var vp = new SubViewport { Size = new Vector2I(1100, 600), TransparentBg = false, Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Once };
+        var m = new MapaNawigatora { N = n, NaStoleKopia = true, Size = new Vector2(1100, 600), Tel_ = tel };
+        vp.AddChild(m);
+        korzen.AddChild(vp);
+        var mat = new StandardMaterial3D { AlbedoTexture = vp.GetTexture(), Roughness = 0.95f, TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic };
+        var q = new MeshInstance3D { Name = "Arkusz", MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Mesh = new QuadMesh { Size = new Vector2(0.62f, 0.338f) } };
+        // blat stołu h 3,027 (x −1,157…−0,567, s 5,165…6,035); góra arkusza od nawigatora (−x), lekko skośnie
+        q.Basis = new Basis(Vector3.Up, Mathf.DegToRad(93)) * new Basis(Vector3.Right, Mathf.DegToRad(-90));
+        q.Position = new Vector3(-0.80f, 3.0295f, 5.60f);
+        korzen.AddChild(q);
+        var tm = new Timer { WaitTime = 2.0, Autostart = true };
+        tm.Timeout += () => { m.T = tel(); m.srodek = n.Zliczona; m.QueueRedraw(); vp.RenderTargetUpdateMode = SubViewport.UpdateMode.Once; };
+        korzen.AddChild(tm);
+        q.VisibilityRangeEnd = 6;
+        return korzen;
     }
 
     public void Otworz(bool otworz)
@@ -146,7 +173,7 @@ public partial class MapaNawigatora : Control
 
     public override void _Process(double delta)
     {
-        if (!Visible) return;
+        if (!Visible || NaStoleKopia) return;
         var w = GetViewportRect().Size;
         if (Size != w) { Position = Vector2.Zero; Size = w; }
         if (skala <= 0) skala = Size.Y / 170000f;
@@ -314,6 +341,7 @@ public partial class MapaNawigatora : Control
             var (k, mm) = Nawigacja.Odcinek(pomiarA.Value, pomiarB);
             Tekst(p + new Vector2(10, 4), $"{k:000}°  {mm:F1} Mm  ({mm * 1.852f:F0} km)", 15, Czerwony);
         }
+        if (NaStoleKopia) { Tekst(new Vector2(14, 26), "ARKUSZ · M — otwórz", 15, Olowek); return; }
         Panel(koniec);
     }
 
