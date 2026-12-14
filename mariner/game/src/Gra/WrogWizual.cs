@@ -17,7 +17,9 @@ public partial class WrogWizual : Node3D
     {
         public Node3D Wezel = null!;
         public Node3D? Smiglo, LotkaL, LotkaP, SterWys, SterKier;
-        public CpuParticles3D Dym = null!, Ogien = null!;
+        public CpuParticles3D Dym = null!, Ogien = null!, Blysk = null!;
+        public float Dopp = 1;
+        public W3 PoprzW;
         public AudioStreamPlayer3D Silnik = null!, Huk = null!;
         public readonly double[] Ulamek = new double[4];
         public readonly int[] Nr = new int[4];
@@ -80,13 +82,22 @@ public partial class WrogWizual : Node3D
                 AttenuationModel = AudioStreamPlayer3D.AttenuationModelEnum.InverseDistance,
             };
             j.Huk = new AudioStreamPlayer3D { Stream = strzal, Bus = Ustawienia.SzynaEfekty, UnitSize = 25, MaxPolyphony = 8, MaxDistance = 3000 };
+            // błyski wylotowe: działka w skrzydłach, km nad silnikiem (punkty jak Mysliwiec.Lufy)
+            j.Blysk = new CpuParticles3D
+            {
+                Emitting = false, Amount = 16, Lifetime = 0.06, LocalCoords = true, Mesh = new QuadMesh { Size = new Vector2(0.6f, 0.6f), Material = plom },
+                Spread = 20, Direction = new Vector3(0, 0, -1), InitialVelocityMin = 2, InitialVelocityMax = 6, ScaleAmountMin = 0.6f, ScaleAmountMax = 1.4f,
+                ColorRamp = grOg, EmissionShape = CpuParticles3D.EmissionShapeEnum.Points,
+                EmissionPoints = Array.ConvertAll(Mysliwiec.Lufy, l => new Vector3((float)l.Miejsce.X, (float)l.Miejsce.Y, (float)l.Miejsce.Z - 0.6f)),
+            };
+            j.Wezel.AddChild(j.Blysk);
             j.Wezel.AddChild(j.Dym); j.Wezel.AddChild(j.Ogien); j.Wezel.AddChild(j.Silnik); j.Wezel.AddChild(j.Huk);
             AddChild(j.Wezel);
             samoloty[k] = j;
         }
     }
 
-    static AudioStreamWav Dzwiek(float[] s, bool petla) => new()
+    public static AudioStreamWav Dzwiek(float[] s, bool petla) => new()
     {
         Data = Synteza.Pcm16(s), Format = AudioStreamWav.FormatEnum.Format16Bits, MixRate = Synteza.Fs, Stereo = false,
         LoopMode = petla ? AudioStreamWav.LoopModeEnum.Forward : AudioStreamWav.LoopModeEnum.Disabled, LoopEnd = petla ? s.Length : 0,
@@ -109,7 +120,7 @@ public partial class WrogWizual : Node3D
     }
 
     /// <summary>Co klatkę u każdego gracza: położenie z telemetrii, stery, efekty, ogień (smugi do Strzelanie).</summary>
-    public void Aktualizuj(float[]? t, W3 poczatek, double dt, Strzelanie strz)
+    public void Aktualizuj(float[]? t, W3 poczatek, double dt, Strzelanie strz, W3 nasP = default, W3 nasV = default)
     {
         for (int k = 0; k < samoloty.Length; k++)
         {
@@ -124,11 +135,12 @@ public partial class WrogWizual : Node3D
             j.PoprzEtap = etap;
             bool widac = e is not (EtapWroga.Brak or EtapWroga.Zniszczony);
             j.Wezel.Visible = widac;
-            if (!widac) { j.Silnik.Playing = false; j.Dym.Emitting = j.Ogien.Emitting = false; j.MaPoprz = false; continue; }
+            if (!widac) { j.Silnik.Playing = false; j.Dym.Emitting = j.Ogien.Emitting = j.Blysk.Emitting = false; j.MaPoprz = false; continue; }
             var q = new Quaternion(t[b + Tel.WrQX], t[b + Tel.WrQY], t[b + Tel.WrQZ], t[b + Tel.WrQW]).Normalized();
             l.P = poz; l.Q = new Kw(q.W, q.X, q.Y, q.Z);
             var p = SamolotWizual.Wek(poz - poczatek);
-            if (j.MaPoprz && dt > 0) l.Vw = new W3((p.X - j.PoprzPoz.X) / dt, (p.Y - j.PoprzPoz.Y) / dt, (p.Z - j.PoprzPoz.Z) / dt);
+            if (j.MaPoprz && dt > 0 && (poz - j.PoprzW).Dl > 1e-3) l.Vw = (poz - j.PoprzW) / dt;   // ze świata: przesunięcie początku nie robi skoku
+            j.PoprzW = poz;
             j.PoprzPoz = p; j.MaPoprz = true;
             j.Wezel.Position = p;
             j.Wezel.Quaternion = q;
@@ -143,7 +155,17 @@ public partial class WrogWizual : Node3D
             if (j.LotkaL != null) j.LotkaL.Rotation = new Vector3(Mathf.Clamp(prze * 0.3f, -0.3f, 0.3f), 0, 0);
             if (j.LotkaP != null) j.LotkaP.Rotation = new Vector3(Mathf.Clamp(-prze * 0.3f, -0.3f, 0.3f), 0, 0);
             if (!j.Silnik.Playing) j.Silnik.Play();
-            j.Silnik.PitchScale = spada ? 1.45f : 1.25f;
+            // Doppler liczony sam (pływający początek przesuwa węzły skokiem, więc nie z Godota): prędkości wzdłuż linii słuchacz–źródło
+            float dop = 1;
+            if (nasV.Dl > 1 && l.Vw.Dl > 1)
+            {
+                var lin = (poz - nasP).Norm();
+                double vs = W3.Dot(l.Vw, lin), vl = W3.Dot(nasV, lin);   // + = oddala się źródło / słuchacz goni źródło
+                dop = (float)Math.Clamp((343 + vl) / (343 + vs), 0.6, 1.6);
+            }
+            j.Dopp += (dop - j.Dopp) * Mathf.Min(1, (float)dt * 6);
+            j.Silnik.PitchScale = (spada ? 1.45f : 1.25f) * j.Dopp;
+            j.Blysk.Emitting = (fl & 8) != 0;
 
             // ogień: lufy stałe do przodu, kadencja z zegara
             if ((fl & 8) == 0) { for (int i = 0; i < 4; i++) j.Ulamek[i] = 0.9; continue; }
