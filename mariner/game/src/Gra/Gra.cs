@@ -68,7 +68,8 @@ public partial class Gra : Node3D
     bool widok3;          // kamera z trzeciej osoby (V): za samolotem, podąża za jego kursem i pochyleniem
     float poscigYaw, poscigPitch = -0.12f, poscigOdl = 34f;   // odchylenie myszą od osi samolotu i odległość (kółko)
     Quaternion poscigQ = Quaternion.Identity; bool poscigStart = true;
-    Node3D? mojAwatar;
+    Node3D? mojAwatar, awatarTest;
+    Vector3? awatarTestPoz;
     float[]? ostatniaTel;
     W3 ostatniaPoz;
     double czekamNaHosta;
@@ -110,6 +111,8 @@ public partial class Gra : Node3D
         geo = Geometria.Wczytaj(FileAccess.GetFileAsString("res://assets/samolot/PBM3D_geometria.json"));
         sim = new Samolot(geo, masy[indMasy]);
         wn = new Wnetrze(geo.Wnetrze);
+        int iKlapa = Kabina.I("WLAZ_53");
+        wn.KlapaZamknieta = () => sys.K.Poz(iKlapa) == 0;   // klapa schodków przed fotelem mechanika (stan wspólny, przez sieć)
         string[] st = { "pilot", "copilot" };
         for (int i = 0; i < 2; i++)
             if (geo.Stanowiska.TryGetValue(st[i], out var p)) Fotele[i] = new Vector3((float)p[0], (float)p[1], (float)p[2]);
@@ -140,6 +143,7 @@ public partial class Gra : Node3D
         wnetrze.AddChild(kokpit);
         kokpit.Zbuduj();
         kokpit.AddChild(KartkaDepesz.NaStole());
+        kokpit.AddChild(MapaNawigatora.NaStole(nawig, () => ostatniaTel));
         {
             var c = sim.SrodekMasyModelu;
             Vector3 V(W3 w) => new((float)(w.X + c.X), (float)(w.Y + c.Y), (float)(w.Z + c.Z));
@@ -219,6 +223,7 @@ public partial class Gra : Node3D
         kartka = new KartkaDepesz { Name = "KartkaDepesz" };
         hud.AddChild(kartka);
         kartka.Wybrano += i => wybranaDepesza = i;
+        kartka.Dziennik = dziennikRadia;
         hud.Start += Rozpocznij;
         // ustawienia gracza (user://ustawienia.cfg): grafika, mysz, dźwięk — po zbudowaniu świata, kamery i szyn dźwięku
         Ustawienia.Wczytaj();
@@ -278,8 +283,8 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--zgloszenie=")) zglTest = a[13..];   // próba zapisu zgłoszenia (F12) bez klawiatury
             else if (a.StartsWith("--koniec_misji")) koniecMisjiTest = a.Length > 15 ? double.Parse(a[15..], System.Globalization.CultureInfo.InvariantCulture) : 4;   // próby sieci: host kończy misję po N s (raport końcowy)
             else if (a.StartsWith("--omowienie")) omowStart = a == "--omowienie=demo" ? "demo" : "teraz";   // zrzuty: ekran omówienia
-            else if (a == "--kartka") kartkaStart = true;   // zrzuty: spis depesz otwarty
-            else if (a.StartsWith("--mapa")) { mapaStart = true; if (a == "--mapa=demo") { nawig.Trasa.Add(new Vector2(20000, -30000)); nawig.Trasa.Add(new Vector2(60000, -20000)); nawig.Zliczona = new Vector2(20000, -30000); nawig.DodajNamiar(62, 2, true, 27900); nawig.Zliczona = new Vector2(45000, -25000); nawig.DodajNamiar(28, 2, false, 28260); nawig.Zliczona = Vector2.Zero; nawig.DodajNamiar(245, 0, true, 28300); } }   // zrzuty: arkusz nawigatora otwarty
+            else if (a.StartsWith("--kartka")) { kartkaStart = true; if (a == "--kartka=demo") { Dziennik(null, "NAD", "NBZ DE VP2 QTE? K"); Dziennik(null, "ODB", "VP2 DE NBZ R QTE 245 NM 38 K"); Dziennik(null, "OBCA", "obca telegrafia (kana) — okręt nadaje; namierz ramą DZ (B)"); Dziennik(null, "DZ", "namiar OKRĘT 062°/242°"); Dziennik(null, "RDR", "kontakt radarowy: okręt 095° rzecz., 14.7 Mm (od dziobu 009°)"); Dziennik(null, "NAD", "NBZ DE VP2 CONTACT ENEMY SHIP K"); Dziennik(null, "ODB", "VP2 DE NBZ R CONTACT RECEIVED RETURN TO BASE K"); } }   // zrzuty: spis depesz otwarty
+            else if (a.StartsWith("--mapa")) { mapaStart = true; if (a == "--mapa=demo") { nawig.Trasa.Add(new Vector2(20000, -30000)); nawig.Trasa.Add(new Vector2(60000, -20000)); nawig.Zliczona = new Vector2(20000, -30000); nawig.DodajNamiar(62, 2, true, 27900); nawig.Zliczona = new Vector2(45000, -25000); nawig.DodajNamiar(28, 2, false, 28260); nawig.DodajKontakt(95, 14.7f, 28280); nawig.Zliczona = Vector2.Zero; nawig.DodajNamiar(245, 0, true, 28300); } }   // zrzuty: arkusz nawigatora otwarty
             else if (a.StartsWith("--czekaj=")) czekaj = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--kamera=zewn") kameraZewn = true;
             else if (a == "--kamera=wrog") { kameraZewn = true; kameraWrog = true; }   // zrzuty: orbita wokół pierwszego myśliwca
@@ -296,6 +301,7 @@ public partial class Gra : Node3D
             else if (a == "--bez-drgan") { Ustawienia.BezDrgan = true; Drgania.Sila = 0; }
             else if (a == "--rozgrzany") { sys.RadarGrzanie = 1; sys.Go9Grzanie = 1; }   // zrzuty: lampy radaru i GO-9 od razu ciepłe
             else if (a.StartsWith("--stanowisko=")) { startStanowisko = a[13..]; startFotel = true; }   // np. turret_dorsal (zrzuty)
+            else if (a.StartsWith("--awatar_test=")) { var p = a[14..].Split(','); awatarTestPoz = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // zrzuty: stojąca postać innego gracza w tym miejscu
             else if (a.StartsWith("--poz=")) { var p = a[6..].Split(','); ja.Poz = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // gracz: x, wysokość stóp, stacja (zrzuty wnętrza)
             else if (a.StartsWith("--wychyl=")) wychylPokaz = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--bez_hud") hudTel = false;
@@ -542,12 +548,25 @@ public partial class Gra : Node3D
         if (k && ciszaKlucza > 8) dekoderLokalny.Wyczysc();
         ciszaKlucza = k ? 0 : ciszaKlucza + dt;
         dekoderLokalny.Krok(k, dt);
+        // dziennik radiowy: nadana depesza trafia do dziennika po 3 s ciszy klucza
+        if (k) nadanoWDzienniku = false;
+        else if (!nadanoWDzienniku && ciszaKlucza > 3)
+        {
+            nadanoWDzienniku = true;
+            string nad = dekoderLokalny.Tekst.Trim();
+            if (nad != "") Dziennik(t, "NAD", nad);
+        }
         // co odbieram od bazy: litery pojawiają się, gdy skończy się znak, tylko gdy stację słychać w słuchawkach
         if (t.Length >= Tel.Ile && t[Tel.RadioOdpT] >= 0 && (int)t[Tel.RadioStacja] == 1 && t[Tel.RadioSygnal] > 0.05f)
-        { odbior = Morse.Nadane(RadioDepesze.TekstOdpowiedzi((int)t[Tel.RadioOdpId], ParamOdp(t)), t[Tel.RadioOdpT]); odbiorCzas = 0; }
+        {
+            string pelna = RadioDepesze.TekstOdpowiedzi((int)t[Tel.RadioOdpId], ParamOdp(t));
+            odbior = Morse.Nadane(pelna, t[Tel.RadioOdpT]); odbiorCzas = 0;
+            string klucz = pelna + "@" + (int)(t[Tel.Zegar] - t[Tel.RadioOdpT]);
+            if (odbior.Trim() == pelna.Trim() && klucz != ostatniaOdpWDzienniku) { ostatniaOdpWDzienniku = klucz; Dziennik(t, "ODB", pelna); }
+        }
         else if (t.Length >= Tel.Ile && t[Tel.WrogNadT] >= 0 && (int)t[Tel.RadioStacja] == Systemy.StacjaOkret && t[Tel.RadioSygnal] > 0.05f)
         {   // obca telegrafia: radiooperator zapisuje litery o tych samych kropkach i kreskach, reszta to „#” (kana)
-            if ((int)t[Tel.WrogNr] != wrogNr) { wrogNr = (int)t[Tel.WrogNr]; wrogTekst = Wabun.Depesza(wrogNr); }
+            if ((int)t[Tel.WrogNr] != wrogNr) { wrogNr = (int)t[Tel.WrogNr]; wrogTekst = Wabun.Depesza(wrogNr); Dziennik(t, "OBCA", "obca telegrafia (kana) — okręt nadaje; namierz ramą DZ (B)"); }
             odbior = "obca telegrafia (kana?): " + Wabun.Odebrane(wrogTekst, t[Tel.WrogNadT], NadawanieOkretu.Kropka); odbiorCzas = 0;
         }
         else if (odbiorCzas >= 0) { odbiorCzas += dt; if (odbiorCzas > 25) { odbior = ""; odbiorCzas = -1; } }
@@ -557,7 +576,9 @@ public partial class Gra : Node3D
         rozgrzOdb = Math.Clamp(rozgrzOdb + (odbZas ? dt / 15 : -dt / 6), 0, 1);
         if (!przyRadiu)
         {
-            string radar = t.Length >= Tel.Ile && PrzyStanowisku("radar", -0.72f, 4.95f) ? PanelRadaru(t) : "";
+            bool przyRadarze = PrzyStanowisku("radar", -0.72f, 4.95f);
+            if (przyRadarze && Input.IsActionJustPressed("namiar_dz") && !hud.MenuWidoczne && !mapa.Visible && !Zewnatrz) siec.WyslijPolecenie(Siec.PolKontakt, 0);
+            string radar = t.Length >= Tel.Ile && przyRadarze ? PanelRadaru(t) : "";
             hud.PokazRadio(radar);
             return;
         }
@@ -567,10 +588,22 @@ public partial class Gra : Node3D
         hud.PokazRadio(PanelRadia(t) + $"NADAJĘ (Spacja = klucz): {(tx == "" ? "—" : tx)}\n"
                      + $"ODBIÓR: {(odbior == "" ? "—" : Ogon(odbior, 64))}\n"
                      + "B = namiar z ramy DZ dla nawigatora (DZ na LOOP, rama w minimum)\n"
+                     + (ostatniKontakt is { } kk ? $"KONTAKT Z RADARU {Godz(kk.Czas)}: namiar rzecz. {kk.Rzecz:000}°, {kk.Mm:F1} Mm — zamelduj bazie (CONTACT ENEMY SHIP)\n" : "")
                      + $"DEPESZA {wybranaDepesza + 1}/{RadioDepesze.Lista.Count} (PgUp/PgDn, Enter = klucz automatyczny):\n{d.Pelna}\n= {d.Opis}");
     }
 
     double rozgrzOdb;
+    // dziennik radiowy (każdy gracz u siebie; widać go na kartce depesz, M przy radiu)
+    readonly List<string> dziennikRadia = new();
+    bool nadanoWDzienniku = true; string ostatniaOdpWDzienniku = "";
+    void Dziennik(float[]? t, string rodzaj, string tekst)
+    {
+        double z = t is { Length: > Tel.Zegar } ? t[Tel.Zegar] : 0;
+        dziennikRadia.Add($"{Godz(z)} {rodzaj,-4} {tekst}");
+        if (dziennikRadia.Count > 60) dziennikRadia.RemoveAt(0);
+    }
+    (float Rzecz, float Mm, int Wzgl, double Czas)? ostatniKontakt;   // ostatni kontakt przekazany przez radar (B)
+    static string Godz(double s) { int m = (int)(s / 60) % 1440; return $"{m / 60:00}{m % 60:00}"; }
 
     /// <summary>Pokrętła strojenia odbiorników (RAX, DZ): dokładne (przekładnia), kółko = ok. 1 kHz.</summary>
     static bool StrojenieRadia(string id) => id is "DZ_STROJ" || id.StartsWith("RAX_") && id.EndsWith("_STROJ");
@@ -633,6 +666,7 @@ public partial class Gra : Node3D
             if (Ustawienia.D.TrybNauki && q < 0.9f) sb.Append($"   skala {v * 100:F0} → ok. {cel * 100:F0} ({(v > cel ? "niżej" : "wyżej")})");
             sb.Append('\n');
         }
+        if (zas && sys.K.Wl(Kabina.I("RADAR_NAD"))) sb.Append("B = przekaż kontakt (echo okrętu) nawigatorowi i radiu\n");
         return sb.ToString().TrimEnd('\n');
     }
 
@@ -1376,7 +1410,7 @@ public partial class Gra : Node3D
     void NaPolecenie(int rodzaj, int arg, long kto)
     {
         // polecenia testowe (F2–F9, P) tylko z foteli pilotów: przy 5 graczach ktoś przy radiu mógłby przypadkiem zresetować lot
-        if (rodzaj is not (Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar) && siec.Gracze.Count > 1
+        if (rodzaj is not (Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt) && siec.Gracze.Count > 1
             && !(siec.Gracze.TryGetValue(kto, out var gk) && gk.Fotel is 0 or 1)) return;
         switch (rodzaj)
         {
@@ -1418,6 +1452,11 @@ public partial class Gra : Node3D
                 siec.WyslijMeldunek(nr.Meldunek);
                 if (nr.Ok) siec.WyslijZdarzenie(Siec.ZdNamiar, (int)Math.Round(nr.Rzecz * 10) % 3600 + 10000 * nr.Stacja + (nr.Pewny ? 100000 : 0));
                 break;
+            case Siec.PolKontakt:
+                var kr = sys.ZglosKontakt(sim);
+                siec.WyslijMeldunek(kr.Meldunek);
+                if (kr.Ok) siec.WyslijZdarzenie(Siec.ZdKontakt, (int)Math.Round(kr.Rzecz * 10) % 3600 + 10000 * (int)Math.Round(kr.OdlMm * 10) + 10000000 * ((int)Math.Round(kr.Wzgl) % 360));
+                break;
             case Siec.PolPokazAwarie:
                 siec.WyslijMeldunek(sys.Awarie.Count == 0 ? "Aktywne awarie: brak." : "Aktywne awarie: " + string.Join(", ", sys.Awarie)); break;
             case Siec.PolMasa:
@@ -1445,8 +1484,20 @@ public partial class Gra : Node3D
         }
         if (rodzaj == Siec.ZdUrwanie) { DodajKawalek(arg, 0); dzwiek.Trzask(1.0f); }
         if (rodzaj == Siec.ZdPlywak) { DodajKawalek(arg, 1); dzwiek.Trzask(0.6f); }
+        if (rodzaj == Siec.ZdKontakt)   // punkt kontaktu radarowego od pozycji zliczonej (nawigator) i dane dla radia
+        {
+            float rz = arg % 10000 / 10f, mm = arg / 10000 % 1000 / 10f; int wz = arg / 10000000;
+            double cz = ostatniaTel is { Length: > Tel.Zegar } ? ostatniaTel[Tel.Zegar] : 0;
+            nawig.DodajKontakt(rz, mm, cz);
+            ostatniKontakt = (rz, mm, wz, cz);
+            Dziennik(ostatniaTel, "RDR", $"kontakt radarowy: okręt {rz:000}° rzecz., {mm:F1} Mm (od dziobu {wz:000}°)");
+        }
         if (rodzaj == Siec.ZdNamiar)   // linia namiaru od pozycji zliczonej w chwili meldunku (każdy gracz u siebie)
+        {
             nawig.DodajNamiar(arg % 10000 / 10f, arg / 10000 % 10, arg >= 100000, ostatniaTel is { Length: > Tel.Zegar } ? ostatniaTel[Tel.Zegar] : 0);
+            int stn = arg / 10000 % 10; float rzn = arg % 10000 / 10f;
+            Dziennik(ostatniaTel, "DZ", $"namiar {(stn == Systemy.StacjaOkret ? "OKRĘT" : stn == 0 ? "BZ" : "stacja")} {rzn:000}°/{(rzn + 180) % 360:000}°{(arg >= 100000 ? "" : " (niewyraźny)")}");
+        }
     }
 
     bool Zewnatrz => kameraZewn || widok3;
@@ -1488,7 +1539,7 @@ public partial class Gra : Node3D
                 awatary[g.Id] = a;
             }
             var przed = a.Position;
-            UstawAwatar(a, g.Fotel, g.Poz, g.Yaw, g.Pitch, true);
+            UstawAwatar(a, g.Fotel, g.Poz, g.Yaw, g.Pitch, true, OczyAwatara(g.Poz));
             // pozy przychodzą ok. 20 razy/s: chodzącego wygładzamy, żeby nie skakał (skok > 2 m = przejście do fotela, bez wygładzania)
             if (g.Fotel < 0 && przed.DistanceTo(a.Position) < 2) a.Position = przed.Lerp(a.Position, 1 - Mathf.Exp(-14f * (float)GetProcessDeltaTime()));
             if (a.GetNodeOrNull<Label3D>("Nazwa") is Label3D l)
@@ -1501,19 +1552,28 @@ public partial class Gra : Node3D
         foreach (var id in new List<long>(awatary.Keys))
             if (!siec.Gracze.ContainsKey(id) || id == siec.MojeId) { awatary[id].QueueFree(); awatary.Remove(id); }
 
+        if (awatarTestPoz is Vector3 tp)
+        {
+            if (awatarTest == null) { awatarTest = ZrobAwatar("test"); wnetrze.AddChild(awatarTest); }
+            UstawAwatar(awatarTest, -1, tp, Mathf.Pi, 0, true, OczyAwatara(tp));
+        }
+
         bool widac = Zewnatrz;
         if (widac && mojAwatar == null) { mojAwatar = ZrobAwatar(""); wnetrze.AddChild(mojAwatar); }
         if (mojAwatar != null)
         {
             mojAwatar.Visible = widac;
-            if (widac) UstawAwatar(mojAwatar, MojFotel(), ja.Poz, ja.Yaw, ja.Pitch, true);
+            if (widac) UstawAwatar(mojAwatar, MojFotel(), ja.Poz, ja.Yaw, ja.Pitch, true, OczyAwatara(ja.Poz));
         }
     }
+
+    /// <summary>Wysokość oczu stojącej postaci nad stopami: pod stropem, w drzwiach grodzi i pod kanałem schylona (jak kamera).</summary>
+    float OczyAwatara(Vector3 stopy) => wn.Jest ? (float)wn.Oczy(stopy.X, stopy.Z, stopy.Y, Oczy) : Oczy;
 
     // Postać w ogólnych bryłach (kombinezon lotniczy, kamizelka ratunkowa, czapka); stoi albo siedzi (uda do przodu, ręce na sterach/rękojeściach).
     // Korzeń = stopy; biodra 0,95 m nad stopami, oczy 1,62 m.
     const float HBiodra = 0.95f, BiodraOczy = 0.67f;
-    static void UstawAwatar(Node3D a, int fotel, Vector3 pozStop, float yaw, float pitch, bool glowa)
+    static void UstawAwatar(Node3D a, int fotel, Vector3 pozStop, float yaw, float pitch, bool glowa, float oczy = Oczy)
     {
         bool siedzi = fotel >= 0 && !KluczeFoteli[fotel].StartsWith("waist");   // strzelcy burtowi stoją
         float tulow;
@@ -1526,13 +1586,21 @@ public partial class Gra : Node3D
         }
         else { tulow = yaw; a.Position = pozStop; }
         a.Rotation = new Vector3(0, tulow, 0);
-        float nogi = siedzi ? Mathf.Pi / 2 : 0, rece = siedzi ? 1.1f : 0.08f;
-        foreach (var (n, k) in new[] { ("UdoL", nogi), ("UdoP", nogi), ("UdoL/Lydka", -nogi), ("UdoP/Lydka", -nogi), ("Biodra/RekaL", rece), ("Biodra/RekaP", rece) })
+        float nogi = siedzi ? Mathf.Pi / 2 : 0, rece = siedzi ? 1.1f : 0.08f, lydki = -nogi;
+        // schylony (2026-12-14: inni gracze szli wyprostowani przez nadproża i strop kuchni): najpierw ugięte kolana
+        // (biodra niżej, do 0,30 m), resztę daje pochylenie tułowia do przodu
+        float spadek = fotel < 0 ? Mathf.Clamp(Oczy - oczy, 0, 1.0f) : 0, zKolan = Mathf.Min(spadek, 0.30f);
+        float kat = Mathf.Acos(1 - zKolan / 0.9f), pochyl = Mathf.Acos(Mathf.Clamp(1 - (spadek - zKolan) / BiodraOczy, -1, 1));
+        if (fotel < 0) { nogi = kat; lydki = -2 * kat; rece = 0.08f + pochyl * 0.6f; }
+        foreach (var (n, k) in new[] { ("UdoL", nogi), ("UdoP", nogi), ("UdoL/Lydka", lydki), ("UdoP/Lydka", lydki), ("Biodra/RekaL", rece), ("Biodra/RekaP", rece) })
             if (a.GetNodeOrNull<Node3D>(n) is Node3D w) w.Rotation = new Vector3(k, 0, 0);
+        foreach (var n in new[] { "UdoL", "UdoP" })
+            if (a.GetNodeOrNull<Node3D>(n) is Node3D w) w.Position = new Vector3(w.Position.X, HBiodra - zKolan, 0);
+        if (a.GetNodeOrNull<Node3D>("Biodra") is Node3D bi) { bi.Position = new Vector3(0, HBiodra - zKolan, 0); bi.Rotation = new Vector3(-pochyl, 0, 0); }
         if (a.GetNodeOrNull<Node3D>("Biodra/Glowa") is Node3D g)
         {
             g.Visible = glowa;
-            g.Rotation = new Vector3(Mathf.Clamp(pitch, -0.9f, 0.9f), Mathf.Clamp(Mathf.Wrap(yaw - tulow, -Mathf.Pi, Mathf.Pi), -1.3f, 1.3f), 0);
+            g.Rotation = new Vector3(Mathf.Clamp(pitch + pochyl, -0.9f, 1.4f), Mathf.Clamp(Mathf.Wrap(yaw - tulow, -Mathf.Pi, Mathf.Pi), -1.3f, 1.3f), 0);
         }
     }
 

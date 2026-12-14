@@ -79,19 +79,28 @@ public partial class Dzwiek : Node3D
         p.VolumeDb = Db(gl[k]);
     }
 
+    bool sluchawki;          // gracz przy stanowisku radia (ustawia Radio)
+    double tlumSluch = 1;
+
     /// <summary>Co klatkę, z telemetrii (host i klient).</summary>
     public void Aktualizuj(float[]? tel, bool wKabinie, double dt)
     {
         if (tel == null || tel.Length < Tel.Ile) return;
+        // 2026-12-14 pomiar (testy: glosnosci): w kabinie przy starcie silniki+śmigła dochodziły do ~0 dBFS RMS (przesterowanie
+        // przy szczytach), a kliknięcia przełączników ginęły ~18 dB pod nimi. W kabinie silniki −4 dB; w słuchawkach radia
+        // (przy stanowisku radia) jeszcze −8 dB, jak tłumienie słuchawek, żeby było słychać Morse’a.
+        double kab = wKabinie ? 0.63 : 1.0;
+        tlumSluch += ((sluchawki ? 0.4 : 1.0) - tlumSluch) * Math.Min(1, dt * 3);
+        kab *= tlumSluch;
         for (int i = 0; i < 2; i++)
         {
             Miks.Silnik(tel[Tel.Obr0 + i], tel[Tel.Moc0 + i], out double w, out double g);
-            Ustaw(i, silnik[i], w, g, dt);
+            Ustaw(i, silnik[i], w, g * kab, dt);
             Miks.Smiglo(tel[Tel.Obr0 + i], tel[Tel.Moc0 + i], out w, out g);
-            Ustaw(2 + i, smiglo[i], w, g, dt);
+            Ustaw(2 + i, smiglo[i], w, g * kab, dt);
         }
         Miks.Wiatr(tel[Tel.Tas], out double ww, out double gw);
-        Ustaw(4, wiatr, ww, gw * (wKabinie ? 0.6 : 1.0), dt);
+        Ustaw(4, wiatr, ww, gw * (wKabinie ? 0.6 * tlumSluch : 1.0), dt);
         bool naWodzie = tel[Tel.NaWodzie] > 0.5f;
         Miks.Woda(naWodzie, tel[Tel.Ias], out double wo, out double go);
         Ustaw(5, woda, wo, go, dt);

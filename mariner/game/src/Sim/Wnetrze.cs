@@ -58,6 +58,14 @@ public class Wnetrze
     public Wnetrze(GeoWnetrze dane) { d = dane; }
     public bool Jest => d.Podlogi.Count > 0;
 
+    /// <summary>Klapa nad otworem schodków 53 w pokładzie lotniczym: true = zamknięta, otwór jest podłogą (2026-12-14:
+    /// otwarty otwór tuż przed fotelem mechanika przeszkadzał w przejściu). null = zawsze otwarty (testy, stare modele).</summary>
+    public Func<bool>? KlapaZamknieta;
+
+    /// <summary>Największy uskok w dół, na który da się zejść idąc (nie spada się przez otwór schodków ani z podestu;
+    /// schodki pokonuje się po stopniach z profilu).</summary>
+    public const double Zeskok = 0.6;
+
     /// <summary>Jaką część przesunięcia głowy (dx, dy, dz) od oczu (x, h, s) da się wykonać, 0…1: głowa nie wchodzi
     /// w poszycie (burty, dach, oszklenie), a stojącemu (stopy = wysokość stóp) nie w strop. Gdy oczy już są przy samym
     /// oszkleniu (fotel pilota), pilnuje tylko samych oczu, żeby dało się ruszyć głową w bok i w dół.</summary>
@@ -91,6 +99,13 @@ public class Wnetrze
             if (p.X is { Length: 2 } && (x < p.X[0] || x > p.X[1])) continue;
             if (WOtworze(p.Nazwa, x, s)) continue;
             double hp = p.Profil is { Length: > 1 } ? Profil(p.Profil, s) : p.H;
+            if (KlapaZamknieta?.Invoke() == true && PodOtworem(x, s, out double hOtw))
+            {
+                // pod zamkniętą klapą: ze schodków tylko tyle w górę, żeby schylony zmieścił się pod klapą, i nie przez klapę na pokład
+                bool pod = h < hOtw - 0.05;
+                if (p.Profil != null && hp > hOtw - 0.03 - OczyMin - Glowa) { if (pod && hp <= h + Krok) return null; continue; }
+                if (p.Profil == null && hp >= hOtw - 0.01 && pod) continue;
+            }
             if (PolSzer(s, hp + 0.05) < Math.Abs(x) + 0.02) continue;   // poza obrysem podłogi przy burcie
             if (hp <= h + Krok && (best == null || hp > best)) best = hp;
         }
@@ -114,6 +129,7 @@ public class Wnetrze
 
     public const double Glowa = 0.12;      // promień głowy (odstęp oczu od poszycia nad głową i z boku)
     public const double OczyMin = 1.0;     // najniżej schylony
+    public const double Schyl = 1.40;      // przeszkoda wisząca wyżej niż tyle nad stopami nie zatrzymuje, tylko każe się schylić
 
     /// <summary>Wysokość oczu nad stopami: normalnie ‘oczy’, pod niskim stropem albo pod dachem kadłuba
     /// (oszklenie kabiny nad podestem pilotów) schylony, nie niżej niż 1,0 m.</summary>
@@ -123,6 +139,15 @@ public class Wnetrze
         if (Strop(x, s, h) is double st) lim = Math.Min(lim, st - h - Glowa);
         lim = Math.Min(lim, Dach(x, s, h + OczyMin) - h - Glowa);
         double min = OczyMin;
+        // to, co wisi pod sufitem nisko (kanał nad mechanikiem 1,53 m nad pokładem): przechodzi się pod tym schylonym
+        foreach (var p in d.Przeszkody)
+        {
+            double dol = p[4] - h;
+            if (dol < Schyl || dol > oczy + Glowa + 0.05) continue;
+            double dx = Math.Max(Math.Max(p[0] - x, x - p[1]), 0), ds = Math.Max(Math.Max(p[2] - s, s - p[3]), 0);
+            double odl = Math.Sqrt(dx * dx + ds * ds);
+            if (odl < 0.3) lim = Math.Min(lim, dol - Glowa + odl * 1.5);   // schylanie narasta płynnie od 0,3 m przed krawędzią
+        }
         // drzwi grodzi (1,35–1,40 m, ogon 0,90 m): człowiek 1,75 m przechodzi schylony; wcześniej kamera szła przez nadproże.
         // Schylanie narasta od 0,6 m przed grodzią (2 m oczu na 1 m drogi), w progu oczy pod nadprożem.
         foreach (var g in d.Grodzie)
@@ -151,8 +176,22 @@ public class Wnetrze
         return h;
     }
 
+    /// <summary>Czy (x, s) leży w którymś otworze podłogi; hOtw = wysokość tej podłogi.</summary>
+    bool PodOtworem(double x, double s, out double hOtw)
+    {
+        hOtw = 0;
+        foreach (var o in d.OtworyPodlog)
+            if (x > o.X[0] && x < o.X[1] && s > o.S[0] && s < o.S[1])
+            {
+                var pd = d.Podlogi.Find(q => q.Nazwa == o.Podloga);
+                if (pd != null) { hOtw = pd.H; return true; }
+            }
+        return false;
+    }
+
     bool WOtworze(string podl, double x, double s)
     {
+        if (KlapaZamknieta?.Invoke() == true) return false;
         foreach (var o in d.OtworyPodlog)
             if (o.Podloga == podl && x > o.X[0] && x < o.X[1] && s > o.S[0] && s < o.S[1]) return true;
         return false;
@@ -206,6 +245,7 @@ public class Wnetrze
         foreach (var p in d.Przeszkody)
         {
             if (p[5] < h + 0.3 || p[4] > glowa) continue;
+            if (p[4] - h >= Schyl) continue;   // wisi nad głową — pod spodem przechodzi się schylonym (Oczy)
             // mebel stoi piętro wyżej (nad stropem w swoim miejscu) — nie dotyczy idącego pod spodem
             if (Strop((p[0] + p[1]) / 2, (p[2] + p[3]) / 2, h) is double st && p[4] >= st - 0.01) continue;
             double dx = Math.Max(Math.Max(p[0] - x, x - p[1]), 0), ds = Math.Max(Math.Max(p[2] - s, s - p[3]), 0);
@@ -220,14 +260,14 @@ public class Wnetrze
         // wzdłuż
         double s1 = s + ds;
         var hp = Podloga(x, s1, h);
-        if (hp != null && Przejscie(x, s, s1, h) && Math.Abs(x) < PolSzer(s1, hp.Value + Biodro) - Promien + 0.05
+        if (hp != null && h - hp.Value <= Zeskok && Przejscie(x, s, s1, h) && Math.Abs(x) < PolSzer(s1, hp.Value + Biodro) - Promien + 0.05
             && (!Kolizja(x, s1, hp.Value) || Kolizja(x, s, h))) { s = s1; h = hp.Value; }
         // w poprzek
         double x1 = x + dx;
         double lim = PolSzer(s, h + Biodro) - Promien;
         if (Math.Abs(x1) > lim) x1 = Math.Sign(x1) * Math.Max(Math.Min(Math.Abs(x), lim), 0);
         hp = Podloga(x1, s, h);
-        if (hp != null && (!Kolizja(x1, s, hp.Value) || Kolizja(x, s, h))) { x = x1; h = hp.Value; }
+        if (hp != null && h - hp.Value <= Zeskok && (!Kolizja(x1, s, hp.Value) || Kolizja(x, s, h))) { x = x1; h = hp.Value; }
         else if (Podloga(x, s, h) is double h0) h = h0;
         return (x, h, s);
     }

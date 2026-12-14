@@ -51,4 +51,34 @@ public partial class Systemy
         BazaOdlM = Math.Sqrt((s.Poz.X - b.X) * (s.Poz.X - b.X) + (s.Poz.Z - b.Z) * (s.Poz.Z - b.Z));
         BazaNamiarDeg = NamiarWzgledny(s, b);
     }
+
+    /// <summary>Kontakt radarowy przekazany załodze (klawisz B przy radarze): namiar od dziobu i rzeczywisty, odległość.</summary>
+    public readonly record struct WynikKontaktu(bool Ok, double Wzgl, double Rzecz, double OdlMm, string Meldunek);
+
+    readonly Random losKontaktu = new(31);
+    public int KontaktyPrzekazane;
+
+    /// <summary>
+    /// Operator radaru odczytuje echo okrętu z ekranu (namiar ±2°, odległość ±1,5 % zakresu) i melduje nawigatorowi i radiu.
+    /// Nawigator dostaje punkt na arkuszu (od pozycji zliczonej), radio — dane do meldunku o kontakcie.
+    /// </summary>
+    public WynikKontaktu ZglosKontakt(Samolot s)
+    {
+        string godz = $"{(int)(Zegar / 3600) % 24:00}{(int)(Zegar / 60) % 60:00}";
+        if (!RadarNadaje)
+            return new(false, 0, 0, 0, "Radar: nie nadaje (POWER, lampy, OPERATE) — nie ma czego przekazać.");
+        if (RadarBeacon)
+            return new(false, 0, 0, 0, "Radar: tryb BEACON pokazuje tylko radiolatarnię bazy — echo okrętu widać w SEARCH.");
+        if (!CelNaRadarze(s))
+            return new(false, 0, 0, 0, "Radar: brak echa okrętu na ekranie (SEARCH, strojenie ok. 30 %, zakres) — nic do przekazania.");
+        double zakresMm = Kabina.ZakresyRadaru[K.Poz(i_("RADAR_ZAKRES"))];
+        double wzgl = ((CelNamiarDeg + (losKontaktu.NextDouble() * 2 - 1) * 2) % 360 + 360) % 360;
+        double odl = Math.Max(0.1, CelOdlM / 1852 + (losKontaktu.NextDouble() * 2 - 1) * 0.015 * zakresMm);
+        double kurs = (s.KursDeg + 360) % 360;
+        double rzecz = (wzgl + kurs) % 360;
+        KontaktyPrzekazane++;
+        string m = $"Radar → nawigator, radio: echo okrętu, godz. {godz}: {wzgl:000}° od dziobu, {odl:F1} Mm; kurs {kurs:000}° → "
+                 + $"namiar rzecz. {rzecz:000}°. Punkt na arkuszu (M); radio: meldunek o kontakcie.";
+        return new(true, wzgl, rzecz, odl, m);
+    }
 }

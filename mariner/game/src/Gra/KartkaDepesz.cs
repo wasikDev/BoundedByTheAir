@@ -2,6 +2,7 @@
 // otwiera się na ekranie (kremowy papier, maszynopis, numery = numery z listy PgUp/PgDn, opis po polsku ołówkiem).
 // Klik w wiersz wybiera depeszę do klucza automatycznego (Enter nadaje).
 using System;
+using System.Collections.Generic;
 using Godot;
 using Mariner.Sim;
 
@@ -12,6 +13,9 @@ public partial class KartkaDepesz : Control
     /// <summary>true = otwarta na ekranie (przyciemnienie, klikanie); false = tekstura na stole.</summary>
     public bool Nakladka = true;
     public int Wybrana = -1;
+    /// <summary>Dziennik radiowy (nadane, odebrane, namiary, kontakty) — rysowany obok kartki, gdy jest miejsce.</summary>
+    public List<string>? Dziennik;
+    int dziennikIle = -1;
     public event Action<int>? Wybrano;
 
     Font font = null!, fontB = null!, fontO = null!;
@@ -51,6 +55,7 @@ public partial class KartkaDepesz : Control
         var w = GetViewportRect().Size;
         if (Size != w) { Position = Vector2.Zero; Size = w; QueueRedraw(); }
         if (Wybrana != wybranaRys) { wybranaRys = Wybrana; QueueRedraw(); }
+        if (Dziennik != null && Dziennik.Count != dziennikIle) { dziennikIle = Dziennik.Count; QueueRedraw(); }
     }
 
     float sk = 1;
@@ -67,13 +72,17 @@ public partial class KartkaDepesz : Control
     public override void _Draw()
     {
         if (Size.X < 100 || Size.Y < 100) return;
+        bool zDziennikiem = false;
         if (Nakladka)
         {
             DrawRect(new Rect2(Vector2.Zero, Size), Tlo);
             sk = Mathf.Min(Size.Y * 0.96f / H, Size.X * 0.96f / W);
+            zDziennikiem = Dziennik != null && Size.X >= (W + DzW + 30) * sk;
         }
         else sk = Mathf.Min(Size.Y / H, Size.X / W);
-        p0 = new Vector2((Size.X - W * sk) / 2, (Size.Y - H * sk) / 2);
+        float szer = zDziennikiem ? W + DzW + 20 : W;
+        p0 = new Vector2((Size.X - szer * sk) / 2, (Size.Y - H * sk) / 2);
+        if (zDziennikiem) RysujDziennik(p0 + new Vector2(W + 20, 0) * sk);
         DrawRect(new Rect2(p0, new Vector2(W, H) * sk), Papier);
         DrawRect(new Rect2(p0 + new Vector2(14, 14) * sk, new Vector2(W - 28, H - 28) * sk), Ramka, false, 1.5f);
 
@@ -107,6 +116,43 @@ public partial class KartkaDepesz : Control
         T(30, yd + 52, "wiatr, stan morza, godzinę, ETA. Niezrozumiałe: AGN / SAY AGAIN — nadaj jeszcze raz.", 10, Druk);
         if (Nakladka)
             T(0, H - 26, "klik / PgUp PgDn = wybór   ·   Enter = nadaj kluczem automatycznym   ·   M = odłóż kartkę", 11, Tusz, fontB, HorizontalAlignment.Center, W);
+    }
+
+    const float DzW = 560;
+
+    /// <summary>Dziennik radiowy na drugiej kartce: godzina, rodzaj (NAD/ODB/DZ/RDR/OBCA), tekst; najnowsze na dole.</summary>
+    void RysujDziennik(Vector2 g)
+    {
+        DrawRect(new Rect2(g, new Vector2(DzW, H) * sk), Papier);
+        DrawRect(new Rect2(g + new Vector2(14, 14) * sk, new Vector2(DzW - 28, H - 28) * sk), Ramka, false, 1.5f);
+        var stary = p0; p0 = g;
+        T(0, 52, "RADIO LOG — DZIENNIK RADIOWY", 16, Tusz, fontB, HorizontalAlignment.Center, DzW);
+        T(0, 72, "NAD nadane · ODB odebrane · DZ namiar · RDR radar · OBCA nasłuch", 10, Druk, null, HorizontalAlignment.Center, DzW);
+        L(30, 82, DzW - 30, 82, Ramka, 1.2f);
+        // zawijanie do ~58 znaków, od końca: ile się zmieści
+        var wiersze = new List<(string Tekst, bool Pierwszy, bool Odb)>();
+        foreach (var w in Dziennik!)
+        {
+            bool odb = w.Length > 5 && w[5..].StartsWith("ODB");
+            string r = w; bool pierwszy = true;
+            while (r.Length > 0)
+            {
+                int n = Math.Min(r.Length, pierwszy ? 58 : 52);
+                if (n < r.Length) { int sp = r.LastIndexOf(' ', n); if (sp > 20) n = sp; }
+                wiersze.Add((r[..n].TrimEnd(), pierwszy, odb));
+                r = r[n..].TrimStart(); pierwszy = false;
+            }
+        }
+        const float Krok = 19;
+        int ile = (int)((H - 130) / Krok);
+        int od = Math.Max(0, wiersze.Count - ile);
+        if (wiersze.Count == 0) T(30, 110, "(pusto — nadaj depeszę, odbierz bazę, B = namiar)", 11, Olowek, fontO);
+        for (int i = od; i < wiersze.Count; i++)
+        {
+            var (s, pierwszy, odb) = wiersze[i];
+            T(pierwszy ? 30 : 74, 104 + (i - od) * Krok, s, 11, odb ? Olowek : Tusz, pierwszy ? fontB : font);
+        }
+        p0 = stary;
     }
 
     public override void _GuiInput(InputEvent e)
