@@ -1,0 +1,113 @@
+// Karabin maszynowy Browning M2 .50 (AN-M2 lotniczy) na stanowiskach strzeleckich: kadencja, amunicja w skrzynce,
+// nagrzewanie lufy i zacięcia, wymiana skrzynki; pocisk z oporem powietrza i grawitacją. Bez Godota (testy w konsoli).
+// Stan km liczy komputer strzelca (jego spust, jego skrzynka); pozostali dostają tylko zdarzenia „ognia” (Siec.Ogien)
+// i rysują te same serie u siebie. Trafienia rozstrzyga host (od PR z samolotem nieprzyjaciela).
+using System;
+
+namespace Mariner.Sim;
+
+public enum StanKm { Gotowy, Zaciety, Przeladowanie, WymianaSkrzynki, Pusty }
+
+public class Km
+{
+    // AN-M2 .50 lotniczy: 750–850 strz./min (TM 9-225); pocisk M2/M8 45,9 g, v0 ≈ 2 840 ft/s (866 m/s) z lufy 36″
+    public const double Kadencja = 800 / 60.0;     // strz./s
+    public const double V0 = 866;                   // m/s
+    public const int CoSmuga = 5;                   // taśma: co piąty smugowy (M1/M17 — typowe ładowanie lotnicze)
+    // Przypuszczalne dla stanowisk burtowych PBM-3D (brak w AN 01-35ED-1): skrzynka 300 szt. przy km + 3 zapasowe w przedziale.
+    public const int Skrzynka = 300, Zapas = 3;
+    public const double CzasWymiany = 7.0, CzasPrzeladowania = 1.6;   // s: nowa taśma; szarpnięcie rączki zamka
+
+    public int Amunicja = Skrzynka, Skrzynki = Zapas;
+    public double Cieplo;                           // 0 = zimna lufa; ~1 po ok. 150 strzałach ciągiem (ryzyko zacięcia rośnie)
+    public StanKm Stan = StanKm.Gotowy;
+    public double Czynnosc;                          // ile zostało z trwającej czynności (s)
+    public int Wystrzelone;                          // licznik (do omówienia i testów)
+    double ulamek = 0.999;
+    int nrNaboju;
+    readonly Random los;
+
+    public Km(int ziarno = 1) { los = new Random(ziarno); }
+
+    /// <summary>Krok czasu: spust wciśnięty albo nie. Zwraca liczbę strzałów w tym kroku (0 przy zacięciu/pustej skrzynce).</summary>
+    public int Krok(double dt, bool spust)
+    {
+        // lufa stygnie wykładniczo (τ ≈ 40 s w strumieniu powietrza przy włazie)
+        Cieplo *= Math.Exp(-dt / 40.0);
+        if (Stan is StanKm.Przeladowanie or StanKm.WymianaSkrzynki)
+        {
+            Czynnosc -= dt;
+            if (Czynnosc <= 0)
+            {
+                if (Stan == StanKm.WymianaSkrzynki) { Amunicja = Skrzynka; Skrzynki--; }
+                Stan = Amunicja > 0 ? StanKm.Gotowy : StanKm.Pusty;
+                Czynnosc = 0;
+            }
+            ulamek = 0;
+            return 0;
+        }
+        if (!spust || Stan != StanKm.Gotowy) { ulamek = 0.999; return 0; }   // pierwszy strzał od razu po naciśnięciu
+        ulamek += dt * Kadencja;
+        int n = 0;
+        while (ulamek >= 1 && Amunicja > 0)
+        {
+            ulamek -= 1; n++; Amunicja--; Wystrzelone++; nrNaboju++;
+            Cieplo += 1 / 150.0;
+            // zacięcie: rzadkie na zimno, częste przy długich seriach (gorąca komora, samozapłon i wyrwane łuski)
+            double p = 0.0004 + 0.02 * Math.Max(0, Cieplo - 0.8) * Math.Max(0, Cieplo - 0.8) * 25;
+            if (los.NextDouble() < p) { Stan = StanKm.Zaciety; break; }
+        }
+        if (Amunicja == 0) Stan = StanKm.Pusty;
+        return n;
+    }
+
+    /// <summary>Czy dany wystrzelony nabój (licząc od 1) jest smugowy.</summary>
+    public bool Smugowy(int ktory) => ktory % CoSmuga == 0;
+    public int NrNaboju => nrNaboju;
+
+    /// <summary>Klawisz R: przy zacięciu szarpnięcie rączki zamka, przy pustej (albo na żądanie) — nowa skrzynka z zapasu.</summary>
+    public bool Obsluga()
+    {
+        if (Stan == StanKm.Zaciety) { Stan = StanKm.Przeladowanie; Czynnosc = CzasPrzeladowania; return true; }
+        if (Stan is StanKm.Gotowy or StanKm.Pusty && Skrzynki > 0 && Amunicja < Skrzynka)
+        { Stan = StanKm.WymianaSkrzynki; Czynnosc = CzasWymiany; Amunicja = 0; return true; }
+        return false;
+    }
+
+    /// <summary>Stan dla innych graczy (opis w HUD): amunicja + 1000·skrzynki + 10000·stan.</summary>
+    public int Pakuj() => Amunicja + 1000 * Skrzynki + 10000 * (int)Stan;
+    public void Rozpakuj(int v) { Amunicja = v % 1000; Skrzynki = v / 1000 % 10; Stan = (StanKm)(v / 10000); }
+
+    public string Opis() => Stan switch
+    {
+        StanKm.Zaciety => "ZACIĘCIE — R: rączka zamka",
+        StanKm.Przeladowanie => $"przeładowanie… {Czynnosc:F1} s",
+        StanKm.WymianaSkrzynki => $"nowa skrzynka… {Czynnosc:F0} s",
+        StanKm.Pusty => Skrzynki > 0 ? "PUSTO — R: nowa skrzynka" : "PUSTO — brak zapasu",
+        _ => $"{Amunicja} szt. · zapas {Skrzynki} skrz.{(Cieplo > 0.8 ? " · LUFA GORĄCA" : Cieplo > 0.5 ? " · lufa ciepła" : "")}",
+    };
+}
+
+/// <summary>Pocisk .50 w locie (układ świata, m, m/s).</summary>
+public struct Pocisk
+{
+    public W3 P, V;
+    public double T;
+    public bool Smuga;
+    public int Bron;       // indeks km (do rozstrzygania trafień i statystyk)
+
+    // M2 ball: m 45,9 g, Ø 12,7 mm, Cd ≈ 0,30 (naddźwiękowo) → k = ½ρ·Cd·A/m
+    public const double Masa = 0.0459, Cd = 0.30, Pole = 1.267e-4;
+    public const double CzasZycia = 4.0, SmugaPali = 2.6;   // s; smuga M17 gaśnie ok. 1 800 m
+
+    /// <summary>Krok lotu: opór (gęstość z wysokości) i ciążenie.</summary>
+    public void Krok(double dt)
+    {
+        double rho = 1.225 * Math.Exp(-Math.Max(0, P.Y) / 8500);
+        double v = V.Dl;
+        double k = 0.5 * rho * Cd * Pole / Masa;
+        V = V - V * (k * v * dt) + new W3(0, -9.81 * dt, 0);
+        P = P + V * dt;
+        T += dt;
+    }
+}

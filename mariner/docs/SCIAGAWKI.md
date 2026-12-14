@@ -99,3 +99,14 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
   pozycji zliczonej w chwili namiaru i biegnie w obie strony (rama nie rozróżnia przodu i tyłu); przerywana = minimum niewyraźne.
   Dwie linie na okręt z różnych miejsc przecinają się na okręcie — wyznacz tam kurs (LPM) i podaj pilotom, zanim złapie go radar
   (okręt idzie ok. 8 kt, więc stary namiar się starzeje). **L** w arkuszu usuwa linie namiarów.
+
+## Strzelcy burtowi (lewy i prawy)
+
+- Stanowiska w przedziale za skrzydłem, przy włazach burtowych (st. 14,3). Podejdź do km i naciśnij **F** — stoisz za
+  rękojeściami, właz odsuwa się sam, lufa idzie za wzrokiem (mysz), oko w linii pierścienia celownika.
+- **LPM** — ogień (800 strz./min, co piąty smugowy). Strzelaj **krótkimi seriami**: lufa się grzeje, po ~150 strzałach
+  ciągiem rośnie ryzyko zacięcia. **R** — przy zacięciu rączka zamka (1,6 s), przy pustej skrzynce nowa skrzynka (7 s).
+- Skrzynka 300 szt. + 3 zapasowe na burtę (1 200 na km). Stan km widać na dole ekranu.
+- Lufa nie wychodzi poza otwór włazu: ok. ±50° w przód/tył od prostopadłej do burty, ±45° w górę/dół (mniej na skosach).
+- Pociski lecą z prędkością samolotu (strzelając w bok, celuj trochę do przodu przed tym, co chcesz trafić — w powietrzu
+  kula od razu „dostaje” 140 kt w kierunku lotu). Na wodzie widać rozbryzgi, na okręcie iskry.

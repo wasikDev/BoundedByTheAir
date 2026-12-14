@@ -61,6 +61,7 @@ public static class Wejscie
         ("depesza_nast", new[] { Key.Pagedown }),
         ("depesza_nadaj", new[] { Key.Enter, Key.KpEnter }),
         ("namiar_dz", new[] { Key.B }),                  // radio: namiar z ramy DZ dla nawigatora (linia na arkuszu M)   // nadaj wybraną kluczem automatycznym
+        ("km_obsluga", new[] { Key.R }),                 // strzelec: rączka zamka przy zacięciu / nowa skrzynka amunicji
         ("zgloszenie", new[] { Key.F12 }),               // notatka testera / zgłoszenie błędu                       // arkusz nawigatora (przy stole nawigatora)
     };
 

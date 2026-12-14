@@ -48,6 +48,7 @@ public partial class Siec : Node
     public event Action<byte[]>? RaportOdebrany;              // wszyscy: omówienie po misji (RaportMisji)
     public event Action<long>? RaportProszony;                // host: gracz chce raport wstępny (klawisz O w locie)
     public event Action<long, float[]>? NawigacjaOdebrana;    // host: wynik arkusza nawigatora do raportu
+    public event Action<int, bool, int>? OgienOdebrany;       // wszyscy: km nr, spust, stan skrzynki (Km.Pakuj) od innego strzelca
     public event Action? NowyGracz;                          // host: ktoś dołączył (wyślij mu stan kabiny)
     public event Action<string>? Rozlaczono;                  // klient: host zniknął albo nie udało się połączyć (powrót do menu)
 
@@ -621,5 +622,28 @@ public partial class Siec : Node
         long id = Multiplayer.GetRemoteSenderId();
         // polecenia testowe może wydać tylko gracz w fotelu pilota lub drugiego pilota
         if (Gracze.TryGetValue(id, out var g) && g.Fotel >= 0) PolecenieOdebrane?.Invoke(rodzaj, arg, id);
+    }
+
+    // ---------------- ogień km (strzelcy): początek/koniec serii i stan skrzynki; host rozsyła dalej ----------------
+    public void WyslijOgien(int bron, bool spust, int stan)
+    {
+        if (!Polaczony) return;
+        if (JestHostem) Rpc(MethodName.Ogien_, MojeId, bron, spust, stan);
+        else RpcId(1, MethodName.OgienDoHosta, bron, spust, stan);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 4)]
+    void OgienDoHosta(int bron, bool spust, int stan)
+    {
+        if (!JestHostem) return;
+        long id = Multiplayer.GetRemoteSenderId();
+        OgienOdebrany?.Invoke(bron, spust, stan);
+        Rpc(MethodName.Ogien_, id, bron, spust, stan);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 4)]
+    void Ogien_(long od, int bron, bool spust, int stan)
+    {
+        if (od != MojeId) OgienOdebrany?.Invoke(bron, spust, stan);
     }
 }

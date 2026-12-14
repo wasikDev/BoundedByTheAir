@@ -350,14 +350,14 @@ void fragment() {
     }
 
     /// <summary>Obrót wieżyczki / km: azymut wokół pionu, elewacja w górę (rad), względem położenia w modelu.</summary>
-    public void UstawBron(string g, float az, float el)
+    public void UstawBron(string g, float az, float el, float cofniecie = 0)
     {
         if (!bron.TryGetValue(g, out var b)) return;
         var ra = new Basis(Vector3.Up, az);
         var re = ra * new Basis(Vector3.Right, b.Tyl ? -el : el);
         if (b.Az != null) b.Az.Transform = new Transform3D(ra, b.PAz);
         if (b.AzS != null) b.AzS.Transform = new Transform3D(ra, b.PAz);
-        var pe = b.PAz + ra * (b.PEl - b.PAz);
+        var pe = b.PAz + ra * (b.PEl - b.PAz) + re * new Vector3(0, 0, cofniecie);   // odrzut: wzdłuż lufy do tyłu (+Z lokalnie)
         b.El!.Transform = new Transform3D(re, pe);
         if (b.ElS != null) b.ElS.Transform = new Transform3D(re, pe);
     }

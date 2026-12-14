@@ -38,6 +38,8 @@ public partial class Hud : CanvasLayer
     /// <summary>Czysty ekran (N): bez telemetrii, misji, graczy, komunikatów, meldunków, celownika, tabliczek i podpisów nad postaciami.
     /// Klikanie w kabinie działa dalej. Menu, ustawienia, pomoc F1, F12, mapa i omówienie otwierane ręcznie pokazują się normalnie.</summary>
     public bool Czysty;
+    /// <summary>Stan km na stanowisku strzelca (amunicja, zacięcie) — w miejscu podpowiedzi, gdy gracz stoi przy broni.</summary>
+    public string KmOpis = "";
 
     public override void _Ready()
     {
@@ -251,6 +253,7 @@ public partial class Hud : CanvasLayer
                 : kontakt ? "depesza CONTACT do bazy: GO-9 rozgrzany, wysokie napięcie ON, kanał 2; Morse Spacją albo z listy (PgUp/PgDn, Enter); odpowiedź na RAX"
                 : powrot ? "radiolatarnia BZ 355 kHz — namiar ramą DZ (LOOP, minimum); zwiń antenę wleczoną przed wodowaniem"
                 : "radio OFF",
+            "waist_L" or "waist_P" => "obserwuj swoją burtę (morze, samoloty); LPM — ogień, R — rączka zamka / nowa skrzynka; krótkie serie, lufa się grzeje",
             "engineer" => szukanie ? "silniki i paliwo: temp. głowic < 260 °C, zbiorniki (lampka FUEL TRANSFER), napięcie 28 V"
                 : powrot ? "czy paliwa starczy do bazy? przed wodowaniem mieszanka AUTO RICH"
                 : "pilnuj silników i paliwa, meldunki u góry ekranu",
@@ -330,8 +333,8 @@ public partial class Hud : CanvasLayer
     {
         kom.Text = komunikat;
         kom.Visible = !Czysty || wazny;   // stan połączenia (ponawianie, czekanie na hosta) widać też na czystym ekranie
-        podpowiedz.Text = bliskiFotel >= 0 ? $"F — usiądź ({Gra.NazwyFoteli[bliskiFotel]})"
-            : fotel >= 0 ? "" : "Chodzisz po kadłubie (WASD). Podejdź do stanowiska (fotel pilota, radio, nawigator, wieżyczki…) i naciśnij F.  C — kamera zewnętrzna,  V — widok z 3. osoby";
+        podpowiedz.Text = bliskiFotel >= 0 ? $"F — {(Gra.KluczeFoteli[bliskiFotel].StartsWith("waist") ? "stań przy km" : "usiądź")} ({Gra.NazwyFoteli[bliskiFotel]})"
+            : fotel >= 0 ? KmOpis : "Chodzisz po kadłubie (WASD). Podejdź do stanowiska (fotel pilota, radio, nawigator, wieżyczki…) i naciśnij F.  C — kamera zewnętrzna,  V — widok z 3. osoby";
         odswiez -= GetProcessDeltaTime();
         if (odswiez > 0) return;
         odswiez = 0.1;

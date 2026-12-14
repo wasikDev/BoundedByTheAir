@@ -200,6 +200,29 @@ public static class Synteza
         return s;
     }
 
+    /// <summary>
+    /// Jeden strzał km .50 z bliska (0,2 s): ostry trzask gazów wylotowych, dudnienie w kadłubie i metaliczny szczęk zamka.
+    /// Seria = ten sam strzał co 75 ms (800/min) z lekko zmienianą wysokością. Ziarno 2 = odległy (z zewnątrz, bez zamka).
+    /// </summary>
+    public static float[] Strzal(int ziarno = 21, bool odlegly = false)
+    {
+        var los = new Random(ziarno);
+        int n = (int)((odlegly ? 0.35 : 0.2) * Fs);
+        var s = new float[n];
+        var lp = new Dolnoprzepust(odlegly ? 400 : 1500); var dud = new Rezonator(95, 3); var dud2 = new Rezonator(160, 4);
+        for (int i = 0; i < n; i++)
+        {
+            double t = (double)i / Fs;
+            double x = los.NextDouble() * 2 - 1;
+            double trzask = x * Math.Exp(-t / (odlegly ? 0.03 : 0.006));
+            double ciala = (dud.Krok(x) * 14 + dud2.Krok(x) * 8) * Math.Exp(-t / 0.06);
+            s[i] = (float)(lp.Krok(trzask) * (odlegly ? 3 : 1.5) + (odlegly ? 0.6 : 1) * ciala);
+        }
+        if (!odlegly) Uderzenie(s, los, 0.035, 0.5, 0.002, 0.02, (2900, 18, 1), (4700, 22, 0.6));   // zamek
+        Normalizuj(s, 0.95);
+        return s;
+    }
+
     /// <summary>Rodzaje krótkich dźwięków elementów kabiny (klik, zapadka, przycisk…).</summary>
     public enum Klik { Przelacznik, Zapadka, Przycisk, Oslona, Dzwignia, Tik }
     public const int IleKlikow = 6;
