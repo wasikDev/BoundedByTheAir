@@ -454,7 +454,7 @@ public partial class Gra : Node3D
             if (strz.St.TryGetValue(g, out var km))
             {
                 km.Az = az; km.El = el;
-                km.Gotowa = !burta || wlaz >= 1 && Mathf.Abs(azC - az) < 0.25f && Mathf.Abs(elC - el) < 0.25f;
+                km.Gotowa = zasilana && (!burta || wlaz >= 1 && Mathf.Abs(azC - az) < 0.25f && Mathf.Abs(elC - el) < 0.25f);
                 km.Moja = strzelcy.TryGetValue(g, out var w_) && w_.Ja;
                 if (!strzelcy.ContainsKey(g)) km.Spust = false;
                 // odrzut: lufa cofa się o ~2 cm przy strzale
@@ -501,7 +501,11 @@ public partial class Gra : Node3D
             int nr = Array.IndexOf(Strzelanie.Bronie, k);
             int stan = s.Km.Pakuj() / 10000;   // wysyłamy stan przy zmianie spustu albo stanu km (zacięcie, wymiana), nie co strzał
             if (s.Spust != spustWyslany || stan != stanWyslany) { siec.WyslijOgien(nr, s.Spust, s.Km.Pakuj()); spustWyslany = s.Spust; stanWyslany = stan; }
-            hudKm = $"km .50 {(k == "WAIST_L" ? "lewy" : "prawy")}: {s.Km.Opis()}{(s.Gotowa ? "" : "  (otwieram właz / lufa w drodze)")}   LPM — ogień · R — obsługa · F — odejdź";
+            string nazwa = k switch { "WAIST_L" => "km .50 lewy", "WAIST_P" => "km .50 prawy", "BOW" => "wieżyczka dziobowa 2 × .50",
+                "DORSAL" => "wieżyczka grzbietowa 2 × .50", _ => "wieżyczka ogonowa 2 × .50" };
+            string uw = !sys.WiezaZasilana(k) ? "  (BRAK PRĄDU — przerwany kabel)" : s.Przerywacz ? "  (przerywacz: lufy na własny płatowiec)"
+                : s.Gotowa ? "" : "  (otwieram właz / lufa w drodze)";
+            hudKm = $"{nazwa}: {s.Km.Opis()}{uw}   LPM — ogień · R — obsługa · F — {(Strzelanie.Wieza(k) ? "wstań" : "odejdź")}";
         }
         hud.KmOpis = hudKm;
     }
@@ -1210,6 +1214,14 @@ public partial class Gra : Node3D
             oko.Y = Mathf.Clamp(oko.Y, podl + 1.0f, podl + 1.62f);
             baza = oko;
         }
+        else if (f >= 0 && BronStanowiska.TryGetValue(KluczeFoteli[f], out var bw) && strz.St.TryGetValue(bw, out var kw))
+        {   // wieżyczka: oko 0,38 m za szybką celownika (z modelu: dziób 0,27 przed osią i 0,22 nad nią, grzbiet/ogon 0,12 i 0,04),
+            // jedzie z wieżyczką, więc pancerna płyta pod celownikiem nie zasłania widoku
+            var kier = Strzelanie.Kierunek(bw, kw.Az, kw.El);
+            var gora = Strzelanie.Kierunek(bw, kw.Az, kw.El + Mathf.Pi / 2);
+            var (przod, nad) = bw == "BOW" ? (0.27f, 0.22f) : (0.12f, 0.04f);
+            baza = kw.Os + kier * (przod - 0.38f) + gora * nad;
+        }
         return PrzesunGlowe(baza, f >= 0 ? KierFoteli[f] : ja.Yaw);
     }
 
@@ -1391,8 +1403,8 @@ public partial class Gra : Node3D
         if (hud.MenuWidoczne) return;
         if (siec.Gracze.Count > 1 && MojFotel() is not (0 or 1) && (Input.IsActionJustPressed("reset_woda") || Input.IsActionJustPressed("reset_powietrze")
             || Input.IsActionJustPressed("masa") || Input.IsActionJustPressed("stan_morza") || Input.IsActionJustPressed("pauza")
-            || Input.IsActionJustPressed("awarie_losowe") || Input.IsActionJustPressed("awaria_teraz") || Input.IsActionJustPressed("napraw") || Input.IsActionJustPressed("zimny_start")))
-            meldunki.Add(("Polecenia testowe (F2–F9, P) działają tylko z fotela pilota lub drugiego pilota.", czasGry));
+            || Input.IsActionJustPressed("awarie_losowe") || Input.IsActionJustPressed("awaria_teraz") || Input.IsActionJustPressed("napraw") || Input.IsActionJustPressed("zimny_start") || Input.IsActionJustPressed("wrog_teraz")))
+            meldunki.Add(("Polecenia testowe (F2–F9, Home, P) działają tylko z fotela pilota lub drugiego pilota.", czasGry));
         if (Input.IsActionJustPressed("reset_woda")) siec.WyslijPolecenie(Siec.PolResetWoda, 0);
         if (Input.IsActionJustPressed("reset_powietrze")) siec.WyslijPolecenie(Siec.PolResetPowietrze, 0);
         if (Input.IsActionJustPressed("masa")) siec.WyslijPolecenie(Siec.PolMasa, 0);
@@ -1402,6 +1414,7 @@ public partial class Gra : Node3D
         if (Input.IsActionJustPressed("awaria_teraz")) siec.WyslijPolecenie(Siec.PolAwariaTeraz, 0);
         if (Input.IsActionJustPressed("napraw")) siec.WyslijPolecenie(Siec.PolNapraw, 0);
         if (Input.IsActionJustPressed("zimny_start")) siec.WyslijPolecenie(Siec.PolZimnyStart, 0);
+        if (Input.IsActionJustPressed("wrog_teraz")) siec.WyslijPolecenie(Siec.PolWrog, 0);
         if (Input.IsActionJustPressed("pokaz_awarie")) siec.WyslijPolecenie(Siec.PolPokazAwarie, 0);
         if (Input.IsActionJustPressed("hud_tel")) hudTel = !hudTel;
         if (Input.IsActionJustPressed("hud_caly")) hud.Czysty = !hud.Czysty;
@@ -1439,6 +1452,8 @@ public partial class Gra : Node3D
                 var a = sys.LosowaAwaria(sim);
                 siec.WyslijMeldunek(a == null ? "Brak kolejnych awarii do wylosowania." : "Wylosowano awarię (bez podpowiedzi — szukajcie objawów).");
                 break;
+            case Siec.PolWrog:
+                siec.WyslijMeldunek(sys.WrogTeraz(sim)); break;
             case Siec.PolNapraw:
                 sys.Napraw(sim); sim.Napraw(); siec.WyslijMeldunek("Wszystkie awarie naprawione."); break;
             case Siec.PolZimnyStart:

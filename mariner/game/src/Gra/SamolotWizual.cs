@@ -185,6 +185,7 @@ public partial class SamolotWizual : Node3D
     }
 
     static ShaderMaterial? ukryty;
+    static StandardMaterial3D? celownik;
 
     void ZamienMaterialy(MeshInstance3D mi)
     {
@@ -197,6 +198,15 @@ public partial class SamolotWizual : Node3D
             {
                 ukryty ??= new ShaderMaterial { Shader = new Shader { Code = "shader_type spatial; render_mode unshaded; void fragment() { discard; }" } };
                 mi.SetSurfaceOverrideMaterial(s, ukryty);
+                continue;
+            }
+            // wieżyczki: szyba pancerna przed strzelcem i szybka celownika kolimatorowego są szkłem (w modelu kryte jak blacha)
+            if (mi.Name.ToString().StartsWith("WIEZ_") && mat.ResourceName is "MAT_Pancerz" or "MAT_Celownik_szybka")
+            {
+                szyba ??= new ShaderMaterial { Shader = new Shader { Code = ShaderSzyby } };
+                celownik ??= new StandardMaterial3D { AlbedoColor = new Color(1.0f, 0.62f, 0.25f, 0.22f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
+                    Transparency = BaseMaterial3D.TransparencyEnum.Alpha, CullMode = BaseMaterial3D.CullModeEnum.Disabled, NoDepthTest = false };
+                mi.SetSurfaceOverrideMaterial(s, mat.ResourceName == "MAT_Pancerz" ? szyba : celownik);
                 continue;
             }
             if (!materialy.TryGetValue(mat, out var sm))
