@@ -75,7 +75,16 @@ public class Mysliwiec
     }
 
     /// <summary>Punkt, z którego zaczyna się atak danego rodzaju (względem nas, w świecie).</summary>
-    W3 PunktUstawienia(W3 nasP, W3 przod, W3 prawo, int strona) => Atak switch
+    W3 PunktUstawienia(W3 nasP, W3 przod, W3 prawo, int strona)
+    {
+        var p = PunktUstawieniaSurowy(nasP, przod, prawo, strona);
+        return new W3(p.X, Math.Max(p.Y, HMin + 60), p.Z);
+    }
+
+    /// <summary>Najniżej, gdzie pilot myśliwca świadomie schodzi nad wodą (m).</summary>
+    public const double HMin = 50;
+
+    W3 PunktUstawieniaSurowy(W3 nasP, W3 przod, W3 prawo, int strona) => Atak switch
     {
         RodzajAtaku.ZGoryZBoku => nasP + prawo * (1300 * strona) + przod * 500 + new W3(0, 450, 0),
         RodzajAtaku.OdTylu => nasP - przod * 1400 + prawo * (150 * strona) + new W3(0, 150, 0),
@@ -127,14 +136,14 @@ public class Mysliwiec
             case EtapWroga.Odejscie:
             {
                 var k = new W3(Math.Sin(odejscieKurs), 0, -Math.Cos(odejscieKurs));
-                cel = P + k * 1000 + new W3(0, Atak == RodzajAtaku.ZDoluZTylu ? -60 : 250, 0);
+                cel = P + k * 1000 + new W3(0, Atak == RodzajAtaku.ZDoluZTylu && P.Y > 400 ? -60 : 250, 0);   // nisko: zawsze w górę i w bok
                 vZ = VMax;
                 if (czasEtapu > 9 + 4 * los.NextDouble())
                 {
                     czasEtapu = 0;
                     bool koniec = AmunicjaRazem < 60 || Amunicja[0] + Amunicja[1] == 0 && Ataki >= 3 || Silnik > 0.5 || Ataki >= 6;
                     if (koniec) Etap = EtapWroga.Ucieczka;
-                    else { Etap = EtapWroga.Ustawienie; Atak = (RodzajAtaku)los.Next(4); }
+                    else { Etap = EtapWroga.Ustawienie; Atak = (RodzajAtaku)los.Next(4); if (Atak == RodzajAtaku.ZDoluZTylu && nasP.Y < 450) Atak = RodzajAtaku.OdTylu; }
                 }
                 break;
             }
@@ -161,8 +170,24 @@ public class Mysliwiec
             if (P.Y <= 0) { Etap = EtapWroga.Zniszczony; P = new W3(P.X, 0, P.Z); }
             return;
         }
-        // trzymać się z dala od wody
-        if (P.Y < 80) cel = new W3(cel.X, Math.Max(cel.Y, P.Y + 200), cel.Z);
+        // trzymać się z dala od wody: wysokość potrzebna na wyrwanie z obecnego kąta toru przy nMax
+        // (promień R = V²/(g(n−1)), strata h = R(1−cos γ)) + 1 s reakcji + zapas; za mało — przerwać atak i ciągnąć w górę
+        double sinG = Vw.Y / Math.Max(1, V);
+        double R = V * V / (9.81 * (nMax - 1));
+        double hWyrw = sinG < 0 ? R * (1 - Math.Sqrt(1 - sinG * sinG)) + V * -sinG * 1.0 : 0;
+        double zapas = P.Y - HMin - 1.4 * hWyrw;
+        if (zapas < 0)
+        {
+            if (Etap == EtapWroga.Atak)
+            {
+                Etap = EtapWroga.Odejscie; czasEtapu = 0; Ataki++;
+                odejscieKurs = Math.Atan2(Vw.X, -Vw.Z) + (los.Next(2) == 0 ? 1 : -1) * (0.6 + 0.4 * los.NextDouble());
+            }
+            var poz = new W3(Vw.X, 0, Vw.Z).Norm();
+            cel = P + poz * 300 + new W3(0, 400, 0);
+            chceStrzelac = false;
+        }
+        else if (P.Y < HMin + 80 || cel.Y < HMin) cel = new W3(cel.X, Math.Max(cel.Y, Math.Max(HMin + 40, P.Y + (P.Y < HMin + 80 ? 150 : 0))), cel.Z);
         var chce = (cel - P).Norm();
         double omega = 9.81 * nMax / Math.Max(60, V);
         var stary = Vw;

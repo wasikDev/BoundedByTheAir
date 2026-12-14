@@ -62,6 +62,29 @@ static class WrogTest
             S("trafienia do dziur", y.NoweTrafienia.Count, 1, 256);
             S("Zero nietrafione", y.TrafienWroga, 0, 0);
 
+            // 1b. nisko nad wodą (300 ft): Zero nie mogą wlatywać w wodę — wyrwanie z zapasem, odejście w górę/bok
+            foreach (int ziarno in new[] { 2026, 7, 99 })
+            {
+                Systemy.ZiarnoWrogow = ziarno;
+                var sn = new Samolot(geo, 50000);
+                var yn = new Systemy { LosoweAwarie = false };
+                sn.UstawWPowietrzu(new W3(0, 300 * Jedn.Ft, 0), 90 * Jedn.Deg, 140);
+                yn.PoUstawieniu(sn, true);
+                yn.Misja = new Misja(4400 + ziarno);
+                double minWys = 1e9; int atakiN = 0;
+                for (int i = 0; i < 240 * 120; i++)
+                {
+                    Ster(sn); yn.Krok(Dt, sn); sn.Krok(Dt);
+                    foreach (var w in yn.Wrogowie) if (w.Walczy || w.Etap == EtapWroga.Ucieczka) minWys = Math.Min(minWys, w.P.Y);
+                }
+                foreach (var w in yn.Wrogowie) atakiN += w.Ataki;
+                int rozbite = 0; foreach (var w in yn.Wrogowie) if (w.Etap == EtapWroga.Zniszczony || w.Etap == EtapWroga.Spada) rozbite++;
+                S($"nisko (ziarno {ziarno}): najniżej Zero", minWys, 15, 1e6, "m");
+                S($"nisko (ziarno {ziarno}): Zero w wodzie bez trafień", rozbite, 0, 0);
+                S($"nisko (ziarno {ziarno}): ataków", atakiN, 2, 30);
+            }
+            Systemy.ZiarnoWrogow = 2026;
+
             // 2. strzelec: celuje idealnie w najbliższe Zero ≤500 m, seria 13/s, rozrzut 3 mrad; pociski z km
             s = new Samolot(geo, 50000);
             y = new Systemy { LosoweAwarie = false };

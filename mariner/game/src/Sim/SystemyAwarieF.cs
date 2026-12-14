@@ -14,6 +14,7 @@ public partial class Systemy
     readonly double[] pozarPelnyCzas = new double[2];
     public double PozarKadluba;                               // 0..1
     public int PozarMiejsce = -1;                             // indeks w MiejscaPozaru
+    public bool ZrzutTrwa;                                    // do efektów (smuga paliwa)
     double pozarKadPelnyCzas;
     public static readonly string[] MiejscaPozaru = { "stanowisko mechanika", "stanowisko radia", "przedział zbiorników", "kadłub tylny" };
     // model (x w prawo, h nad stępką, s od nosa) — punkt, który trzeba „gasić” (element OGIEN)
@@ -172,6 +173,7 @@ public partial class Systemy
         if (Awarie.Contains(Awaria.WyciekPaliwa) && !co2 && PozarMiejsce < 0 && los.NextDouble() < dt / 900) ZapalKadlub(2);
         // zrzut paliwa przy nadawaniu (AN: przed zrzutem wyłączyć radio i zasilanie wieżyczki ogonowej)
         bool zrzut = prad && (W("FE_ZRZUT_SR") && ZbiornikGal[3] > 0.5 || W("FE_ZRZUT_TYL") && ZbiornikGal[4] > 0.5);
+        ZrzutTrwa = zrzut;
         if (zrzut && (RadioKlucz || Go9Wysokie > 0.5) && PozarMiejsce < 0 && los.NextDouble() < dt / 40) ZapalKadlub(3);
         if (PozarMiejsce >= 0)
         {
