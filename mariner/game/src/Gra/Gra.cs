@@ -32,6 +32,7 @@ public partial class Gra : Node3D
     string zglTest = "";
     SamolotWizual wiz = null!;
     EfektyWyciekow efekty = null!;
+    EfektyWalki walka = null!;
     Siec siec = null!;
     Hud hud = null!;
     Camera3D kamera = null!;
@@ -137,7 +138,7 @@ public partial class Gra : Node3D
         swiat.UstawMaskeKadluba(geo.Wnetrze.Polszer);
         wiz = new SamolotWizual { Name = "Samolot" };
         AddChild(wiz);
-        efekty = new EfektyWyciekow(geo) { Name = "Efekty" };
+        efekty = new EfektyWyciekow(geo) { Name = "Efekty", Wiz = wiz };
         wiz.AddChild(efekty);
         wiz.Zbuduj(sim.SrodekMasyModelu, sim.XWezla, geo.Wezly);
         wnetrze = new Node3D { Name = "Wnetrze", Position = wiz.PrzesuniecieModelu };
@@ -200,7 +201,10 @@ public partial class Gra : Node3D
         strz.JestOkret = okrety.Trafiony;
         wrog = new WrogWizual { Name = "Wrog" };
         AddChild(wrog);
-        wrog.Wpadl += p => Rozbryzg(p, 1.6f);
+        wrog.Wpadl += p => { Rozbryzg(p, 1.6f); walka.Wpadl(p, poczatek); };
+        walka = new EfektyWalki { Name = "Walka", Wiz = wiz };
+        AddChild(walka);
+        strz.TrafilNas += (p, r, pocz) => walka.TrafilNas(p, r, pocz);
         strz.Trafienie = (a, b, bron) =>
         {
             if (bron >= 100)   // ogień myśliwców: iskry na naszym samolocie (szkody liczy host w Systemy)
@@ -1107,7 +1111,7 @@ public partial class Gra : Node3D
 
         {
             var srodekM = sim.SrodekMasyModelu; var pozS = poz; var qS = q;
-            wrog.Aktualizuj(tel, poczatek, delta, strz);
+            wrog.Aktualizuj(tel, poczatek, delta, strz, poz, vSam);
             strz.Krok(delta, v => pozS + qS.Obroc(new W3(v.X, v.Y, v.Z) - srodekM), v => qS.Obroc(new W3(v.X, v.Y, v.Z)),
                       vSam, poczatek, kamSw, czas, !Zewnatrz, siec.JestHostem || siec.Gracze.Count <= 1);
         }

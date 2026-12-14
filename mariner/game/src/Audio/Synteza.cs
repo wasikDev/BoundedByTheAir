@@ -180,6 +180,80 @@ public static class Synteza
         return s;
     }
 
+    /// <summary>Trafienie w nasze poszycie, słyszane w kadłubie. 7,7 mm: ostre „pyk” w blachę z krótkim metalicznym dzwonieniem
+    /// (0,25 s); 20 mm: huk wybuchu w kadłubie, trzask rozrywanej blachy i grzechot odłamków (0,9 s).</summary>
+    public static float[] Uderzenie(bool ciezkie, int ziarno = 31)
+    {
+        var los = new Random(ziarno);
+        int n = (int)((ciezkie ? 0.9 : 0.25) * Fs);
+        var s = new float[n];
+        var dz = ciezkie
+            ? new[] { new Rezonator(420, 12), new Rezonator(980, 18), new Rezonator(1730, 20) }
+            : new[] { new Rezonator(1850, 35), new Rezonator(3120, 40), new Rezonator(4650, 45) };
+        var lp = new Dolnoprzepust(ciezkie ? 140 : 600);
+        var bpGrzech = new Rezonator(2600, 1.5);
+        for (int i = 0; i < n; i++)
+        {
+            double t = (double)i / Fs;
+            double x = los.NextDouble() * 2 - 1;
+            double klik = Math.Exp(-t / (ciezkie ? 0.006 : 0.0015)) * x;
+            double r = 0;
+            foreach (ref var z in dz.AsSpan()) r += z.Krok(klik);
+            double y;
+            if (ciezkie)
+            {
+                double boom = lp.Krok(x) * Math.Exp(-t / 0.18) * 14;
+                double grzech = t > 0.03 ? bpGrzech.Krok(x) * Math.Exp(-(t - 0.03) / 0.25) * (los.NextDouble() < 0.06 ? 3 : 0.4) : 0;
+                y = 1.5 * klik + 3 * r + boom + grzech;
+            }
+            else y = 0.8 * klik + 6 * r + lp.Krok(x) * Math.Exp(-t / 0.02) * 3;
+            s[i] = (float)y;
+        }
+        Normalizuj(s, 0.95);
+        return s;
+    }
+
+    /// <summary>Ogień (pętla 3 s): głuchy szum płomienia z trzaskami.</summary>
+    public static float[] Ogien(int ziarno = 41)
+    {
+        var los = new Random(ziarno);
+        int n = 3 * Fs, d = n + Fs / 2;
+        var s = new float[d];
+        var lp = new Dolnoprzepust(160); var lp2 = new Dolnoprzepust(700); var bp = new Rezonator(2200, 2);
+        double trz = 0;
+        for (int i = 0; i < d; i++)
+        {
+            double t = (double)i / Fs;
+            double x = los.NextDouble() * 2 - 1;
+            if (los.NextDouble() < 0.0009) trz = 1;
+            trz *= 0.996;
+            double fal = 0.7 + 0.3 * Math.Sin(2 * Math.PI * 1.7 * t + Math.Sin(t * 5.3));
+            s[i] = (float)(lp.Krok(x) * 6 * fal + lp2.Krok(x) * 1.2 + bp.Krok(x) * trz * 4);
+        }
+        var w = Petla(s, n);
+        Normalizuj(w, 0.8);
+        return w;
+    }
+
+    /// <summary>Syk wycieku pod ciśnieniem / pędu paliwa (pętla 2 s): szum w paśmie 3–6 kHz, lekko falujący.</summary>
+    public static float[] Syk(int ziarno = 43)
+    {
+        var los = new Random(ziarno);
+        int n = 2 * Fs, d = n + Fs / 2;
+        var s = new float[d];
+        var a = new Rezonator(3600, 1.2); var b = new Rezonator(5400, 1.5);
+        for (int i = 0; i < d; i++)
+        {
+            double t = (double)i / Fs;
+            double x = los.NextDouble() * 2 - 1;
+            double fal = 0.8 + 0.2 * Math.Sin(2 * Math.PI * 3.1 * t) * Math.Sin(2 * Math.PI * 0.7 * t);
+            s[i] = (float)((a.Krok(x) + 0.7 * b.Krok(x)) * fal);
+        }
+        var w = Petla(s, n);
+        Normalizuj(w, 0.7);
+        return w;
+    }
+
     /// <summary>Plusk: uderzenie w wodę i opadający rozbryzg (1,5 s).</summary>
     public static float[] Plusk(int ziarno = 6)
     {

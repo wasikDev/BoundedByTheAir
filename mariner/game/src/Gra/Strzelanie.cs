@@ -50,6 +50,8 @@ public partial class Strzelanie : Node3D
 
     /// <summary>Czy odcinek lotu pocisku trafia samolot (Emily albo nas); true = pocisk znika z iskrami. Szkody liczy tylko host.</summary>
     public Func<W3, W3, int, bool>? Trafienie;
+    /// <summary>Pocisk myśliwca trafił nasz samolot (miejsce w świecie, rodzaj broni, początek układu) — dźwięk i odłamki.</summary>
+    public event Action<W3, byte, W3>? TrafilNas;
     /// <summary>Wszyscy: czy w tym miejscu stoi okręt (iskry zamiast rozbryzgu).</summary>
     public Func<W3, bool>? JestOkret;
     /// <summary>Lokalny strzelec oddał strzał (odrzut kamery).</summary>
@@ -204,7 +206,7 @@ public partial class Strzelanie : Node3D
                     koniec = true;
                 }
                 else if (JestOkret?.Invoke(p.P) == true) { Iskry(p.P, poczatek); koniec = true; }
-                else if (Trafienie?.Invoke(a, p.P, p.Bron) == true) { Iskry(p.P, poczatek); koniec = true; }
+                else if (Trafienie?.Invoke(a, p.P, p.Bron) == true) { Iskry(p.P, poczatek); koniec = true; if (p.Bron >= 100) TrafilNas?.Invoke(p.P, p.Rodzaj, poczatek); }
             }
             if (koniec || p.T > Pocisk.CzasZycia) { pociski.RemoveAt(i); continue; }
             pociski[i] = p;

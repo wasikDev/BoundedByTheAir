@@ -35,6 +35,8 @@ instance uniform float tryb = 0.0;   // 0 = samolot, 1/2 = oderwane skrzydło le
 // postrzępiony brzeg, wgniecenie i okopcenie (po 20 mm szersze).
 uniform vec4 dziury[64];
 uniform int ile_dziur = 0;
+// plamy oleju na gondolach (Gra/EfektyWyciekow.cs): xyz = spód osłony silnika (układ modelu), w = 0..1 (rośnie, gdy cieknie)
+uniform vec4 olej_plamy[2];
 
 varying vec3 poz_m;
 
@@ -133,6 +135,20 @@ void fragment() {
 			wg += kn * (1.0 - smoothstep(rj, r * 2.2, dl));
 		}
 		NORMAL = normalize(NORMAL - 0.55 * wg);
+	}
+	// olej: ciemne, błyszczące zacieki z osłony silnika do tyłu po gondoli i spodzie skrzydła, smugi wzdłuż opływu
+	for (int i = 0; i < 2; i++) {
+		vec4 o = olej_plamy[i];
+		if (o.w <= 0.001 || tryb > 0.5) continue;
+		vec3 d = poz_m - o.xyz;
+		float dl = 1.5 + 5.0 * o.w;                       // długość zacieku za osłoną (m)
+		if (d.z < -0.2 || d.z > dl || abs(d.x) > 0.9 || d.y > 0.9 || d.y < -0.6) continue;
+		float smugi = szum(vec2(d.x * 9.0, d.z * 0.6)) * 0.6 + szum(vec2(d.x * 23.0, d.z * 1.5)) * 0.4;
+		float szer = 0.45 + 0.35 * o.w;
+		float a = (1.0 - smoothstep(szer * 0.5, szer, abs(d.x))) * (1.0 - smoothstep(dl * 0.5, dl, d.z)) * smoothstep(-0.2, 0.15, d.z)
+			* (1.0 - smoothstep(0.3, 0.9, d.y)) * smoothstep(0.35, 0.65, smugi) * min(1.0, o.w * 1.6);
+		alb = mix(alb, vec3(0.05, 0.035, 0.02), a * 0.85);
+		rough = mix(rough, 0.18, a);
 	}
 	alb = mix(alb, vec3(0.035, 0.03, 0.028), sadza);
 	rough = mix(rough, 0.95, sadza);

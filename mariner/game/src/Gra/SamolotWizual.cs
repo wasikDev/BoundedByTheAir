@@ -140,9 +140,20 @@ public partial class SamolotWizual : Node3D
         return true;
     }
 
+    public int WersjaDziur, IleDziur;
+    readonly Vector4[] olejShader = new Vector4[2];
+    /// <summary>Plamy oleju na gondolach (0 = lewa, 1 = prawa): xyz spód osłony silnika, w = 0..1.</summary>
+    public void UstawOlej(int i, Vector4 o)
+    {
+        if (olejShader[i] == o) return;
+        olejShader[i] = o;
+        foreach (var sm in materialy.Values) sm.SetShaderParameter("olej_plamy", olejShader);
+    }
+
     public void UstawDziury(IReadOnlyList<Vector4> d)
     {
         int n = Math.Min(d.Count, dziuryShader.Length);
+        WersjaDziur++; IleDziur = n;
         for (int i = 0; i < dziuryShader.Length; i++) dziuryShader[i] = i < n ? d[i] : Vector4.Zero;
         foreach (var sm in materialy.Values) { sm.SetShaderParameter("dziury", dziuryShader); sm.SetShaderParameter("ile_dziur", n); }
     }
