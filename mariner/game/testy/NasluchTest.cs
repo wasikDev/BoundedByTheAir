@@ -103,6 +103,23 @@ static class NasluchTest
         while (m.Nadawanie.NadT >= 0) Krok(s, y, 1);
         Krok(s, y, 31);
         S("po depeszy cisza: namiar niemożliwy", y.ZdejmijNamiar(s).Ok ? 1 : 0, 0, 0);
+
+        // 5. kontakt radarowy (B przy radarze, 2026-12-14): echo okrętu → namiar rzeczywisty i odległość dla nawigatora i radia
+        s.Poz = new W3(m.CelX - 25000, s.Poz.Y, m.CelZ);
+        y.K.Ustaw(I("RADAR_NAD"), 0); Krok(s, y, 0.1);
+        S("radar wyłączony: kontaktu nie ma", y.ZglosKontakt(s).Ok ? 1 : 0, 0, 0);
+        y.K.Ustaw(I("FE_SZYNA_10"), 1); y.K.Ustaw(I("BEZP12_3"), 1); y.K.Ustaw(I("RADAR_ZAS"), 1); y.K.Ustaw(I("RADAR_ANT"), 1);
+        y.K.Ustaw(I("RADAR_TRYB"), 0); y.K.Ustaw(I("RADAR_STROJ"), 0.30f); y.K.Ustaw(I("RADAR_ZAKRES"), 2); y.K.Ustaw(I("RADAR_NAD"), 1);
+        y.RadarGrzanie = 1; Krok(s, y, 0.2);
+        var kr = y.ZglosKontakt(s);
+        Console.WriteLine("    " + kr.Meldunek);
+        S("echo na ekranie: kontakt przyjęty", kr.Ok ? 1 : 0, 1, 1);
+        double prawd = (Math.Atan2(m.CelX - s.Poz.X, -(m.CelZ - s.Poz.Z)) / Jedn.Deg + 360) % 360;
+        double dr = Math.Abs(((kr.Rzecz - prawd) % 360 + 540) % 360 - 180);
+        S("namiar rzeczywisty kontaktu ≈ kierunek do okrętu", dr, 0, 2.5, "°");
+        S("odległość kontaktu", kr.OdlMm * 1852 / 1000, 21, 29, "km");
+        y.K.Ustaw(I("RADAR_STROJ"), 0.62f); Krok(s, y, 0.1);
+        S("rozstrojony: brak echa, brak kontaktu", y.ZglosKontakt(s).Ok ? 1 : 0, 0, 0);
         y.K.Ustaw(I("RAX_LOW_WL"), 2); Krok(s, y, 0.5);
         S("RAX: okręt milczy", y.RadioStacja == Systemy.StacjaOkret ? 1 : 0, 0, 0);
 

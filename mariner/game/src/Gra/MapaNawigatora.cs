@@ -21,6 +21,7 @@ public class Nawigacja
     public readonly List<(Vector2 P, double Czas)> Ustalone = new();
     public readonly List<Vector2> Trasa = new();     // wykreślony kurs (punkty zwrotne)
     public readonly List<(Vector2 Od, float Rzecz, int Stacja, bool Pewny, double Czas)> Namiary = new();   // od radiooperatora (B)
+    public readonly List<(Vector2 Od, Vector2 Punkt, double Czas)> Kontakty = new();   // od operatora radaru (B przy radarze)
     public readonly List<float> Bledy = new();      // omówienie: odległość pozycji zliczonej od prawdziwej (m), co 15 s lotu
     public float BladPrzyKontakcie = -1;             // m: co nawigator podałby w meldunku o kontakcie
     public float Znos, PredkoscNadWoda;              // z dryfometru (°, + = w prawo; kt)
@@ -37,7 +38,7 @@ public class Nawigacja
         // nowa misja albo postój w bazie: załoga wie, gdzie jest (boja tendera)
         if (etap == (int)EtapMisji.Odprawa && (etapPoprz != etap || naWodzie))
         {
-            if (etapPoprz != etap) { SladZliczony.Clear(); SladPrawdziwy.Clear(); Ustalone.Clear(); Bledy.Clear(); if (etapPoprz >= 0) Namiary.Clear(); BladPrzyKontakcie = -1; }
+            if (etapPoprz != etap) { SladZliczony.Clear(); SladPrawdziwy.Clear(); Ustalone.Clear(); Bledy.Clear(); if (etapPoprz >= 0) { Namiary.Clear(); Kontakty.Clear(); } BladPrzyKontakcie = -1; }
             UstalPozycje(poz, t[Tel.Zegar], dopisz: etapPoprz != etap);
         }
         if (etap == (int)EtapMisji.Kontakt && etapPoprz == (int)EtapMisji.Patrol) BladPrzyKontakcie = (Zliczona - poz).Length();
@@ -85,6 +86,14 @@ public class Nawigacja
     {
         Namiary.Add((Zliczona, rzecz, stacja, pewny, czas));
         if (Namiary.Count > 12) Namiary.RemoveAt(0);
+    }
+
+    /// <summary>Kontakt radarowy: namiar rzeczywisty (°) i odległość (Mm) od pozycji zliczonej w chwili meldunku.</summary>
+    public void DodajKontakt(float rzecz, float mm, double czas)
+    {
+        var u = new Vector2(Mathf.Sin(Mathf.DegToRad(rzecz)), -Mathf.Cos(Mathf.DegToRad(rzecz)));
+        Kontakty.Add((Zliczona, Zliczona + u * mm * Mm, czas));
+        if (Kontakty.Count > 12) Kontakty.RemoveAt(0);
     }
 
     public void UstalPozycje(Vector2 p, double czas, bool dopisz = true)
@@ -175,7 +184,7 @@ public partial class MapaNawigatora : Control
             else if (k.Keycode == Key.Delete) { N.Trasa.Clear(); pomiarA = null; AcceptEvent(); }
             else if (k.Keycode == Key.Space) { srodek = N.Zliczona; AcceptEvent(); }
             else if (k.Keycode == Key.B) { srodek = Vector2.Zero; AcceptEvent(); }
-            else if (k.Keycode == Key.L) { N.Namiary.Clear(); AcceptEvent(); }
+            else if (k.Keycode == Key.L) { N.Namiary.Clear(); N.Kontakty.Clear(); AcceptEvent(); }
         }
     }
 
@@ -266,6 +275,15 @@ public partial class MapaNawigatora : Control
             var lab = a + u * Mathf.Min(140, 60000 * skala) + new Vector2(6, -4);
             Tekst(lab, $"{kto} {rz:000}°/{(rz + 180) % 360:000}° {Godzina(cz)}", 13, c);
         }
+        // kontakty radarowe: przerywana linia od pozycji zliczonej do echa, romb okrętu z godziną
+        foreach (var (od, pk, cz) in N.Kontakty)
+        {
+            var a = Ekran(od); var e = Ekran(pk);
+            Przerywana(a, e, Czerwony, 1.4f, 6);
+            DrawPolyline(new[] { e + new Vector2(0, -7), e + new Vector2(7, 0), e + new Vector2(0, 7), e + new Vector2(-7, 0), e + new Vector2(0, -7) }, Czerwony, 2, true);
+            var (kk, mm) = Nawigacja.Odcinek(od, pk);
+            Tekst(e + new Vector2(10, -6), $"RADAR {Godzina(cz)} {kk:000}° {mm:F1} Mm", 13, Czerwony);
+        }
         // zliczenie drogi: ślad ołówkiem i znak pozycji zliczonej (trójkąt)
         var sz = N.SladZliczony;
         for (int i = 1; i < sz.Count; i++) Przerywana(Ekran(sz[i - 1]), Ekran(sz[i]), Olowek, 1.5f, 5);
@@ -320,6 +338,12 @@ public partial class MapaNawigatora : Control
             l.Add(od < 0 ? "ostatni fix   —" : $"ostatni fix   {Godzina(N.CzasUstalonej)} ({od:F0} min temu)");
             var (kb, mb) = Nawigacja.Odcinek(N.Zliczona, Vector2.Zero);
             l.Add($"do bazy (ZL)  {kb:000}°  {mb:F0} Mm");
+            if (N.Kontakty.Count > 0)
+            {
+                var (kod, kpk, kcz) = N.Kontakty[^1];
+                var (kk, kmm) = Nawigacja.Odcinek(kod, kpk);
+                l.Add($"kontakt radar {kk:000}° {kmm:F1} Mm {Godzina(kcz)}");
+            }
             if (N.Namiary.Count > 0)
             {
                 var (_, rz, st, _, cz) = N.Namiary[^1];
@@ -331,7 +355,7 @@ public partial class MapaNawigatora : Control
         l.Add("LPM trasa · Shift+LPM fix · PPM linijka");
         l.Add("Backspace/Del trasa · kółko skala");
         l.Add("środk. przycisk przesuw · Spacja ZL · B baza");
-        l.Add("L usuń linie namiarów radia");
+        l.Add("L usuń namiary radia i kontakty radaru");
         if (koniec) l.Add("OMÓWIENIE: zielony = prawdziwy ślad, O = raport");
         for (int i = 0; i < l.Count; i++) Tekst(p0 + new Vector2(0, 22 + i * 21), l[i], i == 0 ? 17 : 15, i >= pomoc ? Olowek.Lightened(0.2f) : Olowek);
         Tekst(new Vector2(16, 30), "ARKUSZ NAWIGACYJNY · siatka co " + (skala * Nawigacja.Mm * 10 < 40 ? 50 : 10) + " Mm · M — zamknij", 16, Olowek);

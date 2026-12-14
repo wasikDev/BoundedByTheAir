@@ -255,7 +255,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--koniec_misji")) koniecMisjiTest = a.Length > 15 ? double.Parse(a[15..], System.Globalization.CultureInfo.InvariantCulture) : 4;   // próby sieci: host kończy misję po N s (raport końcowy)
             else if (a.StartsWith("--omowienie")) omowStart = a == "--omowienie=demo" ? "demo" : "teraz";   // zrzuty: ekran omówienia
             else if (a == "--kartka") kartkaStart = true;   // zrzuty: spis depesz otwarty
-            else if (a.StartsWith("--mapa")) { mapaStart = true; if (a == "--mapa=demo") { nawig.Trasa.Add(new Vector2(20000, -30000)); nawig.Trasa.Add(new Vector2(60000, -20000)); nawig.Zliczona = new Vector2(20000, -30000); nawig.DodajNamiar(62, 2, true, 27900); nawig.Zliczona = new Vector2(45000, -25000); nawig.DodajNamiar(28, 2, false, 28260); nawig.Zliczona = Vector2.Zero; nawig.DodajNamiar(245, 0, true, 28300); } }   // zrzuty: arkusz nawigatora otwarty
+            else if (a.StartsWith("--mapa")) { mapaStart = true; if (a == "--mapa=demo") { nawig.Trasa.Add(new Vector2(20000, -30000)); nawig.Trasa.Add(new Vector2(60000, -20000)); nawig.Zliczona = new Vector2(20000, -30000); nawig.DodajNamiar(62, 2, true, 27900); nawig.Zliczona = new Vector2(45000, -25000); nawig.DodajNamiar(28, 2, false, 28260); nawig.DodajKontakt(95, 14.7f, 28280); nawig.Zliczona = Vector2.Zero; nawig.DodajNamiar(245, 0, true, 28300); } }   // zrzuty: arkusz nawigatora otwarty
             else if (a.StartsWith("--czekaj=")) czekaj = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--kamera=zewn") kameraZewn = true;
             else if (a == "--kamera=3os") widok3 = true;
@@ -475,7 +475,9 @@ public partial class Gra : Node3D
         rozgrzOdb = Math.Clamp(rozgrzOdb + (odbZas ? dt / 15 : -dt / 6), 0, 1);
         if (!przyRadiu)
         {
-            string radar = t.Length >= Tel.Ile && PrzyStanowisku("radar", -0.72f, 4.95f) ? PanelRadaru(t) : "";
+            bool przyRadarze = PrzyStanowisku("radar", -0.72f, 4.95f);
+            if (przyRadarze && Input.IsActionJustPressed("namiar_dz") && !hud.MenuWidoczne && !mapa.Visible && !Zewnatrz) siec.WyslijPolecenie(Siec.PolKontakt, 0);
+            string radar = t.Length >= Tel.Ile && przyRadarze ? PanelRadaru(t) : "";
             hud.PokazRadio(radar);
             return;
         }
@@ -485,10 +487,13 @@ public partial class Gra : Node3D
         hud.PokazRadio(PanelRadia(t) + $"NADAJĘ (Spacja = klucz): {(tx == "" ? "—" : tx)}\n"
                      + $"ODBIÓR: {(odbior == "" ? "—" : Ogon(odbior, 64))}\n"
                      + "B = namiar z ramy DZ dla nawigatora (DZ na LOOP, rama w minimum)\n"
+                     + (ostatniKontakt is { } kk ? $"KONTAKT Z RADARU {Godz(kk.Czas)}: namiar rzecz. {kk.Rzecz:000}°, {kk.Mm:F1} Mm — zamelduj bazie (CONTACT ENEMY SHIP)\n" : "")
                      + $"DEPESZA {wybranaDepesza + 1}/{RadioDepesze.Lista.Count} (PgUp/PgDn, Enter = klucz automatyczny):\n{d.Pelna}\n= {d.Opis}");
     }
 
     double rozgrzOdb;
+    (float Rzecz, float Mm, int Wzgl, double Czas)? ostatniKontakt;   // ostatni kontakt przekazany przez radar (B)
+    static string Godz(double s) { int m = (int)(s / 60) % 1440; return $"{m / 60:00}{m % 60:00}"; }
 
     /// <summary>Pokrętła strojenia odbiorników (RAX, DZ): dokładne (przekładnia), kółko = ok. 1 kHz.</summary>
     static bool StrojenieRadia(string id) => id is "DZ_STROJ" || id.StartsWith("RAX_") && id.EndsWith("_STROJ");
@@ -551,6 +556,7 @@ public partial class Gra : Node3D
             if (Ustawienia.D.TrybNauki && q < 0.9f) sb.Append($"   skala {v * 100:F0} → ok. {cel * 100:F0} ({(v > cel ? "niżej" : "wyżej")})");
             sb.Append('\n');
         }
+        if (zas && sys.K.Wl(Kabina.I("RADAR_NAD"))) sb.Append("B = przekaż kontakt (echo okrętu) nawigatorowi i radiu\n");
         return sb.ToString().TrimEnd('\n');
     }
 
@@ -1238,7 +1244,7 @@ public partial class Gra : Node3D
     void NaPolecenie(int rodzaj, int arg, long kto)
     {
         // polecenia testowe (F2–F9, P) tylko z foteli pilotów: przy 5 graczach ktoś przy radiu mógłby przypadkiem zresetować lot
-        if (rodzaj is not (Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar) && siec.Gracze.Count > 1
+        if (rodzaj is not (Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt) && siec.Gracze.Count > 1
             && !(siec.Gracze.TryGetValue(kto, out var gk) && gk.Fotel is 0 or 1)) return;
         switch (rodzaj)
         {
@@ -1280,6 +1286,11 @@ public partial class Gra : Node3D
                 siec.WyslijMeldunek(nr.Meldunek);
                 if (nr.Ok) siec.WyslijZdarzenie(Siec.ZdNamiar, (int)Math.Round(nr.Rzecz * 10) % 3600 + 10000 * nr.Stacja + (nr.Pewny ? 100000 : 0));
                 break;
+            case Siec.PolKontakt:
+                var kr = sys.ZglosKontakt(sim);
+                siec.WyslijMeldunek(kr.Meldunek);
+                if (kr.Ok) siec.WyslijZdarzenie(Siec.ZdKontakt, (int)Math.Round(kr.Rzecz * 10) % 3600 + 10000 * (int)Math.Round(kr.OdlMm * 10) + 10000000 * ((int)Math.Round(kr.Wzgl) % 360));
+                break;
             case Siec.PolPokazAwarie:
                 siec.WyslijMeldunek(sys.Awarie.Count == 0 ? "Aktywne awarie: brak." : "Aktywne awarie: " + string.Join(", ", sys.Awarie)); break;
             case Siec.PolMasa:
@@ -1307,6 +1318,13 @@ public partial class Gra : Node3D
         }
         if (rodzaj == Siec.ZdUrwanie) { DodajKawalek(arg, 0); dzwiek.Trzask(1.0f); }
         if (rodzaj == Siec.ZdPlywak) { DodajKawalek(arg, 1); dzwiek.Trzask(0.6f); }
+        if (rodzaj == Siec.ZdKontakt)   // punkt kontaktu radarowego od pozycji zliczonej (nawigator) i dane dla radia
+        {
+            float rz = arg % 10000 / 10f, mm = arg / 10000 % 1000 / 10f; int wz = arg / 10000000;
+            double cz = ostatniaTel is { Length: > Tel.Zegar } ? ostatniaTel[Tel.Zegar] : 0;
+            nawig.DodajKontakt(rz, mm, cz);
+            ostatniKontakt = (rz, mm, wz, cz);
+        }
         if (rodzaj == Siec.ZdNamiar)   // linia namiaru od pozycji zliczonej w chwili meldunku (każdy gracz u siebie)
             nawig.DodajNamiar(arg % 10000 / 10f, arg / 10000 % 10, arg >= 100000, ostatniaTel is { Length: > Tel.Zegar } ? ostatniaTel[Tel.Zegar] : 0);
     }
