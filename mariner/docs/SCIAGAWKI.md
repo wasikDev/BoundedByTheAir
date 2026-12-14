@@ -58,6 +58,19 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
   - prądnica nie ładuje → zbędne odbiorniki OFF, agregat,
   - silnik zgasł → zapłon, zawór paliwa, mieszanka (nie IDLE CUT-OFF), pompka + rozrusznik (U = rozruch wybranego).
 - Radio i radar potrzebują Twoich wyłączników: zasilanie radia (28-16), szyna 11 nadajniki, szyna 10 radar.
+- **Naprawy po ostrzale** (meldunek „Przerwana / Uszkodzona …”): podejdź do miejsca trafienia i **trzymaj J**
+  (podpowiedź na dole ekranu, każdy z załogi może pomóc). Naprawa jest prowizoryczna — kolejne trafienie znów ją zerwie.
+
+  | Instalacja | Objaw | Gdzie stanąć | Czas |
+  |---|---|---|---|
+  | linka steru wysokości (lewa burta, pod sufitem) | drążek nie działa (przerwana) / ster miękki (uszkodzona) — **piloci trymerem** | przy miejscu trafienia | 40 s |
+  | linka steru kierunku (prawa burta) | pedały martwe — trymer kierunku, różnica gazu | przy miejscu trafienia | 40 s |
+  | linka lotek (sufit kabiny, w skrzydłach przy dźwigarze) | wolant nie przechyla — skręt sterem kierunku | w kadłubie lub przy włazie w suficie za dźwigarem; **za gondolą nie do naprawy** | 40 s |
+  | przewód paliwa L/P (dźwigar → gondola) | cieknie; przerwany = silnik gaśnie | właz w suficie przy dźwigarze; **zawór silnika na OFF** zatrzymuje wyciek | 35 s |
+  | przewód oleju L/P (w gondoli) | wyciek oleju jak w katalogu awarii | nie do naprawy w locie — chorągiewka zanim się zatrze | — |
+  | wiązka prądnicy L/P (dźwigar) | prądnica nie ładuje | właz w suficie przy dźwigarze | 25 s |
+  | główna wiązka kadłuba (prawa burta, nisko) | gaśnie radio i radar, tylne wieżyczki bez prądu | przy miejscu trafienia | 30 s |
+  | kable wieżyczek (dziób, grzbiet, ogon) | wieżyczka stoi | przy miejscu trafienia | 20 s |
 
 ## Radiooperator
 

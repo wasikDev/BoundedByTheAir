@@ -72,6 +72,8 @@ public class Samolot
     public double PoleOporuDodatkowe;                          // m²: otwarte osłony silników i klapy chłodnic oleju (Systemy)
     public double KatUsterzenia = -1.0 * Jedn.Deg;    // zaklinowanie statecznika poziomego
     public double MaxSterWys = 25 * Jedn.Deg, MaxLotki = 20 * Jedn.Deg, MaxSterKier = 25 * Jedn.Deg;
+    // linki sterów (Systemy.Instalacje): 1 = cała, 0,6 = poszarpana (luz), 0 = przerwana; trymery mają osobne linki
+    public double SprawnoscSterWys = 1, SprawnoscLotek = 1, SprawnoscSterKier = 1;
 
     public readonly Geometria Geo;
     public readonly Silnik[] Silniki = { new(), new() };
@@ -382,9 +384,9 @@ public class Samolot
     {
         Czas += dt;
         // powierzchnie sterowe z ograniczoną prędkością siłowników/linek
-        SterWys = Jedn.Ku(SterWys, (Ster.Pochylenie + Ster.TrymWys * 0.35) * MaxSterWys, 1.2 * dt);
-        Lotki = Jedn.Ku(Lotki, Ster.Przechylenie * MaxLotki, 1.4 * dt);
-        SterKier = Jedn.Ku(SterKier, (Ster.Kierunek + Ster.TrymKier * 0.3) * MaxSterKier, 1.2 * dt);
+        SterWys = Jedn.Ku(SterWys, (Ster.Pochylenie * SprawnoscSterWys + Ster.TrymWys * 0.35) * MaxSterWys, 1.2 * dt);
+        Lotki = Jedn.Ku(Lotki, Ster.Przechylenie * SprawnoscLotek * MaxLotki, 1.4 * dt);
+        SterKier = Jedn.Ku(SterKier, (Ster.Kierunek * SprawnoscSterKier + Ster.TrymKier * 0.3) * MaxSterKier, 1.2 * dt);
         KlapyKat = Jedn.Ku(KlapyKat, Ster.Klapy, dt / 12.0);  // klapy: ok. 12 s pełny skok
 
         Atmosfera.Stan(Poz.Y, out double rho, out double p, out double t);

@@ -203,6 +203,7 @@ public partial class Gra : Node3D
             return false;
         };
         strz.Odrzut += () => Drgania.Odrzut += 1;
+        UstawDziurySieci();
         siec.OgienOdebrany += (b, spust, stan) =>
         {
             if (b < 0 || b >= Strzelanie.Bronie.Length || !strz.St.TryGetValue(Strzelanie.Bronie[b], out var k) || k.Moja) return;
@@ -299,6 +300,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--wychyl=")) wychylPokaz = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--bez_hud") hudTel = false;
             else if (a == "--ogien") ogienTest = true;
+            else if (a.StartsWith("--dziury=")) dziuryTest = int.Parse(a[9..]);   // zrzuty: tyle trafień (L burta, góra skrzydeł) po 0,5 s
             else if (a.StartsWith("--wrog=")) Systemy.WrogWymuszony = double.Parse(a[7..], System.Globalization.CultureInfo.InvariantCulture);   // myśliwce po s sekundach lotu
             else if (a.StartsWith("--wrog_odl=")) Systemy.WrogOdleglosc = double.Parse(a[11..], System.Globalization.CultureInfo.InvariantCulture);   // zrzuty/próby: strzelec trzyma spust od 2 s
             else if (a == "--czysty") hud.Czysty = true;   // czysty ekran od startu (jak klawisz N)
@@ -369,6 +371,7 @@ public partial class Gra : Node3D
             prevPoz = sim.Poz; prevQ = sim.Q;
             sys.MechanikAI = !CzlowiekPrzyMechaniku();
             if (!pauza) { sys.Krok(delta, sim); sim.Krok(delta); }
+            DziuryHost();
             foreach (var m in sys.Meldunki) siec.WyslijMeldunek(m);
             sys.Meldunki.Clear();
             if (sys.Misja != misjaRaportu) { misjaRaportu = sys.Misja; raportWyslany = false; raportBajty = null; }
@@ -385,6 +388,7 @@ public partial class Gra : Node3D
             if (licznik % 6 == 0) siec.WyslijPozy();
         }
         if (licznik % 6 == 0) siec.WyslijPoze(ja);
+        NaprawaLokalna((float)delta);
         if (doWyslania.Count > 0 && Time.GetTicksMsec() / 1000.0 - wyslanoElementy > 0.05) WyslijElementy();
     }
 
@@ -418,7 +422,8 @@ public partial class Gra : Node3D
             bool burta = g.StartsWith("WAIST");
             bool lewy = g == "WAIST_L";
             float wlaz = lewy ? wlazL : wlazP;
-            if (strzelcy.TryGetValue(g, out var wzrok))
+            bool zasilana = sys.WiezaZasilana(g);                      // przerwany kabel: wieżyczka stoi (napęd elektryczny)
+            if (zasilana && strzelcy.TryGetValue(g, out var wzrok))
             {
                 var d = new Basis(Vector3.Up, wzrok.Yaw) * new Basis(Vector3.Right, wzrok.Pitch) * Vector3.Forward;
                 azC = g == "TAIL" ? Mathf.Atan2(d.X, d.Z) : Mathf.Atan2(-d.X, -d.Z);
@@ -433,6 +438,7 @@ public partial class Gra : Node3D
             {
                 if (Mathf.Abs(az) < 0.05f && Mathf.Abs(el) < 0.05f) wlaz = Mathf.Max(0, wlaz - dt * 1.5f);   // złożony: zamknij właz
             }
+            if (!zasilana) { azC = az; elC = el; }
             float krok = gr.Pred * dt;
             float daz = gr.AzMin < -100 ? Mathf.Wrap(azC - az, -Mathf.Pi, Mathf.Pi) : azC - az;
             az += Mathf.Clamp(daz, -krok, krok);
@@ -475,6 +481,7 @@ public partial class Gra : Node3D
     bool SystemyTrafiaNas(W3 a, W3 b) => Systemy.TrafiaNas(pozKlatki, qKlatki, sim.SrodekMasyModelu, a, b, out _);
 
     // ---- strzelec lokalny: spust (LPM), R — obsługa km; do innych idzie tylko zmiana spustu i stan skrzynki ----
+    int dziuryTest;
     bool spustWyslany, ogienTest, kameraWrog; int stanWyslany = -1;
     void StrzelecLokalny()
     {
@@ -832,6 +839,7 @@ public partial class Gra : Node3D
             t[b + Tel.WrFlagi] = w.Flagi();
         }
         t[Tel.WrTrafienNas] = y.TrafienWNas; t[Tel.WrTrafien] = y.TrafienWroga; t[Tel.WrZestrzelone] = y.Zestrzelone;
+        TelemetriaInstalacji(t);
         return t;
     }
 
@@ -907,6 +915,18 @@ public partial class Gra : Node3D
                     else if (Enum.TryParse<Awaria>(n, out var aw)) sys.Wywolaj(aw, sim);
                 awarieStart = "";
             }
+            if (dziuryTest > 0 && czasGry > 0.5 && siec.JestHostem)
+            {   // próbne trafienia: lewa burta (poziomo) i góra skrzydeł, połowa 20 mm
+                var los = new Random(3);
+                for (int i = 0; i < dziuryTest; i++)
+                {
+                    var r = i % 2 == 0 ? RodzajBroni.Dzialko20 : RodzajBroni.Km77;
+                    if (i % 3 == 2) sys.NoweTrafienia.Add((new W3((los.NextDouble() < 0.5 ? -1 : 1) * (2 + 7 * los.NextDouble()), 5.2, 7 + 2 * los.NextDouble()), new W3(0.1, -1, 0.2).Norm(), r));
+                    else sys.NoweTrafienia.Add((new W3(-1.3, 1.2 + 2.2 * los.NextDouble(), 9 + 7 * los.NextDouble()), new W3(1, -0.1 * los.NextDouble(), 0.15).Norm(), r));
+                }
+                var kt = sys.Instalacje[sys.Instalacja("LINKA_KIER")]; kt.Zycie = 0.3; kt.Miejsce = new W3(0.85, 2.8, 12.0);   // do prób napraw (J)
+                dziuryTest = 0;
+            }
             if (zniszcz != "" && czasGry > 0.5 && siec.JestHostem)
             {
                 if (zniszcz.Contains("pogiecie")) { sim.Pogiecie[1] = 0.25; sim.Pogiecie[0] = 0.15; }
@@ -927,7 +947,7 @@ public partial class Gra : Node3D
             {
                 if (DisplayServer.GetName() != "headless") GetViewport().GetTexture().GetImage().SavePng(zrzut);   // headless: tylko wypis (próby sieci)
                 GD.Print($"KABINA {string.Join(" ", new[] { "PRZEP_L", "KLAPY", "ZAP_L", "SWIATLA_3", "KURS_AP", "RADAR_ZAS", "GO9_ZAS", "FE_SZYNA_10" }.Select(id => id + "=" + sys.K.W[Kabina.I(id)].ToString("F2", System.Globalization.CultureInfo.InvariantCulture)))}");
-                GD.Print($"KM yaw={ja.Yaw:F2} {string.Join(" ", strz.St.Values.Select(k => $"{k.Klucz}:moja={k.Moja},gotowa={k.Gotowa},spust={k.Spust},wystrz={k.Km.Wystrzelone},az={k.Az:F2},el={k.El:F2}"))} pociskow={strz.Pociskow} smug={strz.Smug}");
+                GD.Print($"KM yaw={ja.Yaw:F2} {string.Join(" ", strz.St.Values.Select(k => $"{k.Klucz}:moja={k.Moja},gotowa={k.Gotowa},spust={k.Spust},wystrz={k.Km.Wystrzelone},az={k.Az:F2},el={k.El:F2}"))} pociskow={strz.Pociskow} smug={strz.Smug} dziury={dziury.Count} instalacje={string.Join(",", sys.Instalacje.Select(i => i.Zycie.ToString("F2")))}");
                 GD.Print($"ZRZUT {zrzut} fps={Engine.GetFramesPerSecond()} graczy={siec.Gracze.Count} fotel={MojFotel()} migawek={siec.Bufor.Count} status={siec.Status} gracze=[{string.Join("; ", siec.Gracze.Values.Select(g => g.Nazwa + ":" + g.Fotel))}] misja={(int)(ostatniaTel is { Length: > Tel.MisjaEtap } ? ostatniaTel[Tel.MisjaEtap] : -1)}");
                 GetTree().Quit();
                 zrzut = "";
@@ -958,6 +978,7 @@ public partial class Gra : Node3D
             }
             czekamNaHosta = 0;
             poz = m.Poz; q = m.Q; sw = m.Wiz; tel = m.Tel; czas = m.Czas; ostatniaTel = tel; vSam = m.V;
+            InstalacjeZTelemetrii(tel);
             Ocean.UstawStan(tel.Length > Tel.Morze ? tel[Tel.Morze] : 1.0);
             if (tel.Length > Tel.KomCzas && tel[Tel.KomCzas] > 0)
                 kom = sw.UrwaneL || sw.UrwaneR ? "Skrzydło urwane!" : sw.PlywakL || sw.PlywakR ? "Pływak oderwany!" : "Przeciążenie! Skrzydło pogięte";
@@ -1680,6 +1701,9 @@ public static class Tel
         // od 2026-12-14: okręt nieprzyjaciela nadaje (Sim/NasluchWroga.cs): s od początku depeszy (−1 cisza), kHz, numer tekstu
         WrogNadT = 148, WrogKhz = 149, WrogNr = 150,
         // od 2026-12-14: para myśliwców A6M5 (Sim/Mysliwiec.cs): na każdy 9 wartości od Wr0 + 9·k (WrEtap, WrX..WrZ, WrQW..WrQZ, WrFlagi)
-        Wr0 = 151, /* 151..168 */ WrTrafienNas = 169, WrTrafien = 170, WrZestrzelone = 171, Ile = 172;
+        Wr0 = 151, /* 151..168 */ WrTrafienNas = 169, WrTrafien = 170, WrZestrzelone = 171,
+        // od 2026-12-14: instalacje (Systemy.Instalacje): na każdą 4 wartości od Inst0 + 4·i (życie, miejsce trafienia x, y, z)
+        Inst0 = 172, /* 172..223 */ Ile = 224;
+    public const int InstIle = 4, InstLiczba = 13;
     public const int WrEtap = 0, WrX = 1, WrY = 2, WrZ = 3, WrQW = 4, WrQX = 5, WrQY = 6, WrQZ = 7, WrFlagi = 8, WrIle = 9;
 }

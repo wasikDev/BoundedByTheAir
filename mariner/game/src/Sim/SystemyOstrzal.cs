@@ -81,6 +81,7 @@ public partial class Systemy
             if (!koniec && (p.P - s.Poz).Dl2 < 40 * 40 + p.V.Dl2 * dt * dt * 4 && TrafiaNas(s, a, p.P, out var gdzie))
             {
                 Postrzal(s, gdzie, (RodzajBroni)p.Rodzaj);
+                TrafienieWnetrza(s, gdzie, s.Q.OdwrocObroc(p.V.Norm()), (RodzajBroni)p.Rodzaj);
                 koniec = true;
             }
             if (koniec) pociskiWroga.RemoveAt(i); else pociskiWroga[i] = p;
@@ -172,7 +173,7 @@ public partial class Systemy
         {
             int k = 0;
             while (k < 4 && g.Z > PrzedzialS[k + 1]) k++;
-            gdzie = "kadłub, przedział " + NazwyPrzedzialow[k];
+            gdzie = "kadłub (przedział " + NazwyPrzedzialow[k] + ")";
             // dziura poniżej linii wodnej (h < 1,3 m): po wodowaniu leci woda (uszczelnianie jak przy przecieku)
             if (g.Y < 1.3)
             {

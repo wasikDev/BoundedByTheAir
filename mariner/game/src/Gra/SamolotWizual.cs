@@ -117,6 +117,36 @@ public partial class SamolotWizual : Node3D
         GD.Print($"Model: części {czesci.Count}, wieżyczki i km: {string.Join(",", bron.Keys)}, szkielet skrzydła: {(szkielet != null ? "tak" : "nie")}, skóra: {skora?.Name}, FRG: {(frgL != null && frgR != null ? "tak" : "nie")}, ZEWN: {(zewnL != null ? "tak" : "nie")}");
     }
 
+    // ---------------- dziury w poszyciu (Gra/Uszkodzenia.cs) ----------------
+    TriangleMesh? siatkaTrafien;
+    readonly Vector4[] dziuryShader = new Vector4[Gra.MaxDziur];
+
+    /// <summary>Pierwsze przecięcie odcinka a→b (układ modelu, siatka w spoczynku) z siatką samolotu.</summary>
+    public bool Przebicie(Vector3 a, Vector3 b, out Vector3 p)
+    {
+        p = default;
+        if (siatkaTrafien == null)
+        {   // raz, przy pierwszym trafieniu: wszystkie siatki statyki i skóra skrzydła w układzie modelu (~kilkaset ms)
+            var sciany = new List<Vector3>();
+            foreach (var (mi, t) in czesci)
+                foreach (var v in mi.Mesh.GetFaces()) sciany.Add(t * v);
+            if (skora?.Mesh != null) sciany.AddRange(skora.Mesh.GetFaces());
+            siatkaTrafien = new TriangleMesh();
+            siatkaTrafien.CreateFromFaces(sciany.ToArray());
+        }
+        var r = siatkaTrafien.IntersectSegment(a, b);
+        if (r == null || r.Count == 0 || !r.ContainsKey("position")) return false;
+        p = r["position"].AsVector3();
+        return true;
+    }
+
+    public void UstawDziury(IReadOnlyList<Vector4> d)
+    {
+        int n = Math.Min(d.Count, dziuryShader.Length);
+        for (int i = 0; i < dziuryShader.Length; i++) dziuryShader[i] = i < n ? d[i] : Vector4.Zero;
+        foreach (var sm in materialy.Values) { sm.SetShaderParameter("dziury", dziuryShader); sm.SetShaderParameter("ile_dziur", n); }
+    }
+
     /// <summary>Ugięcie linii skrzydła w danym miejscu rozpiętości (m), interpolacja jak w shaderze.</summary>
     float W(float[] p, float ax)
     {

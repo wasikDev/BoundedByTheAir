@@ -49,6 +49,8 @@ public partial class Siec : Node
     public event Action<long>? RaportProszony;                // host: gracz chce raport wstępny (klawisz O w locie)
     public event Action<long, float[]>? NawigacjaOdebrana;    // host: wynik arkusza nawigatora do raportu
     public event Action<int, bool, int>? OgienOdebrany;       // wszyscy: km nr, spust, stan skrzynki (Km.Pakuj) od innego strzelca
+    public event Action<float[]>? DziuryOdebrane;             // klienci: lista dziur w poszyciu od hosta (x, y, z, promień)
+    public event Action<long, int, Vector3>? NaprawaOdebrana;  // host: gracz skończył naprawę instalacji nr w miejscu
     public event Action? NowyGracz;                          // host: ktoś dołączył (wyślij mu stan kabiny)
     public event Action<string>? Rozlaczono;                  // klient: host zniknął albo nie udało się połączyć (powrót do menu)
 
@@ -661,5 +663,25 @@ public partial class Siec : Node
     void Ogien_(long od, int bron, bool spust, int stan)
     {
         if (od != MojeId) OgienOdebrany?.Invoke(bron, spust, stan);
+    }
+
+    // ---------------- dziury w poszyciu (host → wszyscy) i naprawy instalacji (gracz → host) ----------------
+    public void WyslijDziury(float[] d)
+    {
+        if (Polaczony && JestHostem) Rpc(MethodName.Dziury_, d);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 4)]
+    void Dziury_(float[] d) => DziuryOdebrane?.Invoke(d);
+
+    public void WyslijNaprawe(int nr, Vector3 gdzie)
+    {
+        if (Polaczony && !JestHostem) RpcId(1, MethodName.NaprawaDoHosta, nr, gdzie);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 4)]
+    void NaprawaDoHosta(int nr, Vector3 gdzie)
+    {
+        if (JestHostem) NaprawaOdebrana?.Invoke(Multiplayer.GetRemoteSenderId(), nr, gdzie);
     }
 }

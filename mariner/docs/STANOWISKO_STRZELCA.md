@@ -59,3 +59,16 @@ amunicji albo przy uszkodzeniu ucieka.
 Model: `assets/wrog/A6M.glb` (od użytkownika, A6M2_Zero_v03); bez pliku gra rysuje bryłę zastępczą.
 Flagi: `--wrog=s` (para po s sekundach lotu), `--wrog_odl=m` (odległość pojawienia, domyślnie 8000), `--kamera=wrog`
 (orbita wokół prowadzącego; z `--orbita=yaw,pitch,odl`).
+
+## Dziury i instalacje (od 2026-12-14)
+
+- Każde trafienie w nas zostawia **dziurę w poszyciu** (shader `samolot.gdshader`, lista do 64 dziur: 7,7 mm ~3 cm,
+  20 mm ~15 cm z płatkami rozerwanej blachy). Wyrwa jest przezroczysta (widać niebo, przez dziurę wpada światło), brzeg z gołą
+  blachą, wgniecenie i okopcenie. 7,7 mm robi też dziurę wylotową na tym, co trafi za poszyciem. Miejsce szuka host promieniem
+  w siatce modelu (`SamolotWizual.Przebicie`), lista idzie do graczy przy zmianie (`Siec.WyslijDziury`). F8 / nowy lot czyści.
+- Za poszyciem pocisk trafia **instalacje** (`Sim/SystemyInstalacje.cs`, 13 tras, przebiegi przypuszczalne): linki sterów
+  (wysokości, kierunku, lotek), przewody paliwa i oleju, wiązki prądnic i główna wiązka kadłuba, kable wieżyczek. 7,7 mm leci
+  dalej przez wnętrze (2,5 m), 20 mm wybucha tuż za poszyciem (odłamki 0,7 m). Stan dochodzi do klientów w telemetrii
+  (`Tel.Inst0`), naprawa klawiszem J (ściągawka mechanika). Test `wrog` sprawdza skutki i naprawy.
+- Wydajność: test trafienia to pudełka (13 tras) tylko przy trafieniu; dziury = jedna pętla ≤64 w shaderze; siatka trafień
+  (TriangleMesh) budowana raz, przy pierwszym trafieniu, tylko u hosta. Flaga do zrzutów: `--dziury=N`.
