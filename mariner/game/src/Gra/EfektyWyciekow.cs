@@ -16,6 +16,8 @@ public partial class EfektyWyciekow : Node3D
         public CpuParticles3D P = null!;
         public bool Wl;
         public Vector3 Poz, Pudlo;   // bazowe położenie i pół-wymiary pola emisji
+        public bool Stoi;            // w układzie samolotu (LocalCoords, płomienie lecą z samolotem)
+        public Slad? S;              // w powietrzu: emiter w kotwicy świata
     }
 
     readonly Geometria geo;
@@ -26,25 +28,19 @@ public partial class EfektyWyciekow : Node3D
     readonly Vector3[] olejMiejsce = new Vector3[2];
     int wersjaDziur = -1;
     readonly System.Collections.Generic.List<Emiter> wszystkie = new();
-    Vector3 poprzGlob; bool maPoprz;
 
     /// <summary>Cząstki w układzie świata rodzą się tam, gdzie emiter jest w chwili klatki — przy 70 m/s to 1–9 m przerwy
     /// (zależnie od fps) i smuga wychodzi „koralikami”. Pole emisji wydłuża się więc do tyłu o drogę z ostatniej klatki.</summary>
     public override void _Process(double delta)
     {
-        var g = GlobalPosition;
-        float droga = maPoprz ? (g - poprzGlob).Length() : 0;
-        if (droga > 40) droga = 0;   // przesunięcie początku układu albo teleport
-        poprzGlob = g; maPoprz = true;
         foreach (var e in wszystkie)
         {
-            if (!e.Wl) continue;
-            float pol = droga * 0.5f;
-            e.P.EmissionBoxExtents = new Vector3(e.Pudlo.X, e.Pudlo.Y, e.Pudlo.Z + pol);
-            e.P.Position = e.Poz + new Vector3(0, 0, pol);   // +Z modelu = do tyłu
+            if (e.S == null) continue;
+            if (e.Wl) e.S.Krok(this, e.Poz, e.Pudlo, new Vector3(0, -0.1f, 1));   // +Z modelu = do tyłu
+            else e.S.Przerwij();
         }
     }
-    readonly Emiter[] olej = new Emiter[2], paliwo = new Emiter[2], ogien = new Emiter[2], dymSil = new Emiter[2];
+    readonly Emiter[] olej = new Emiter[2], paliwo = new Emiter[2], ogien = new Emiter[2], dymSil = new Emiter[2], zar = new Emiter[2];
     Emiter paliwoKad = null!, zrzut = null!;
     readonly Emiter[] dymKad = new Emiter[4];
     // miejsca pożaru w kadłubie (SystemyAwarieF.MiejscaPozaru): dym wychodzi szczelinami włazów/okien nad nimi (s, m od nosa)
@@ -54,8 +50,8 @@ public partial class EfektyWyciekow : Node3D
     public EfektyWyciekow() { geo = new Geometria(); }
 
     // rozmiar = średnica na końcu życia (kłąb rośnie od ułamka `start`); obrót losowy, kręci się powoli
-    Emiter Dodaj(Vector3 poz, int ile, float zycie, float rozmiar, StandardMaterial3D m, Gradient gr, Vector3 grawitacja,
-        float vMin, float vMax, float start, Vector3? pudlo = null, Curve? krzywa = null)
+    Emiter Dodaj(Vector3 poz, int ile, float zycie, float rozmiar, Material m, Gradient gr, Vector3 grawitacja,
+        float vMin, float vMax, float start, Vector3? pudlo = null, Curve? krzywa = null, bool wPowietrzu = true)
     {
         var p = new CpuParticles3D
         {
@@ -67,9 +63,9 @@ public partial class EfektyWyciekow : Node3D
         };
         Czastki.Obrot(p, 25);
         var bb = pudlo ?? new Vector3(0.05f, 0.05f, 0.05f);
-        p.EmissionShape = CpuParticles3D.EmissionShapeEnum.Box; p.EmissionBoxExtents = bb;
-        AddChild(p);
-        var e = new Emiter { P = p, Poz = poz, Pudlo = bb };
+        var e = new Emiter { P = p, Poz = poz, Pudlo = bb, Stoi = !wPowietrzu };
+        if (wPowietrzu) e.S = new Slad(p);
+        else { p.LocalCoords = true; p.EmissionShape = CpuParticles3D.EmissionShapeEnum.Box; p.EmissionBoxExtents = bb; AddChild(p); }
         wszystkie.Add(e);
         return e;
     }
@@ -77,27 +73,46 @@ public partial class EfektyWyciekow : Node3D
     public override void _Ready()
     {
         var mMix = Czastki.Mat(Colors.White);
-        var mOgien = Czastki.Mat(Colors.White, true);
         var C = (float r, float g, float b, float a) => new Color(r, g, b, a);
         // olej: brunatna, rzadka mgiełka (rozpylony w strumieniu), szybko rzednie
-        var grOlej = Czastki.Grad((0, C(0.12f, 0.09f, 0.06f, 0)), (0.08f, C(0.12f, 0.09f, 0.06f, 0.55f)), (1, C(0.3f, 0.27f, 0.24f, 0)));
+        // olej z przestrzelonego przewodu: większość ścieka po gondoli (plama w shaderze), w strudze tylko rzadka
+        // szaroniebieska mgiełka (olej na gorących rurach wydechu) — nie brunatne kłęby
+        var grOlej = Czastki.Grad((0, C(0.45f, 0.48f, 0.55f, 0)), (0.1f, C(0.42f, 0.45f, 0.52f, 0.22f)), (1, C(0.6f, 0.62f, 0.66f, 0)));
         // paliwo: prawie przezroczysta biała para
         var grMgla = Czastki.Grad((0, C(0.95f, 0.96f, 1f, 0)), (0.1f, C(0.95f, 0.96f, 1f, 0.32f)), (1, C(1, 1, 1, 0)));
         // dym pożaru: gęsty czarny przy silniku, szarzeje i rzednie
-        var grDym = Czastki.Grad((0, C(0.06f, 0.05f, 0.05f, 0)), (0.05f, C(0.07f, 0.06f, 0.06f, 0.9f)), (0.45f, C(0.18f, 0.18f, 0.18f, 0.55f)), (1, C(0.45f, 0.46f, 0.48f, 0)));
+        // dym pożaru silnika: z płomienia wychodzi szary, w ciągu ~1 s ciemnieje (sadza z oleju i paliwa), potem szarzeje i rzednie;
+        // krycie pojedynczej cząstki ≤ 0,5, żeby zachodzące kłęby nie dawały ostrej czarnej „kuli”
+        var grDym = Czastki.Grad((0, C(0.42f, 0.40f, 0.38f, 0)), (0.04f, C(0.38f, 0.36f, 0.34f, 0.35f)), (0.15f, C(0.08f, 0.075f, 0.07f, 0.62f)),
+            (0.5f, C(0.14f, 0.14f, 0.14f, 0.45f)), (1, C(0.45f, 0.46f, 0.48f, 0)));
         var grDymJasny = Czastki.Grad((0, C(0.3f, 0.3f, 0.3f, 0)), (0.1f, C(0.3f, 0.3f, 0.3f, 0.5f)), (1, C(0.6f, 0.6f, 0.62f, 0)));
         // płomień (dodawany): biało-żółty rdzeń → pomarańcz → ciemna czerwień
-        var grOgien = Czastki.Grad((0, C(1, 0.95f, 0.75f, 1)), (0.3f, C(1, 0.6f, 0.15f, 0.9f)), (0.7f, C(0.7f, 0.18f, 0.03f, 0.5f)), (1, C(0.2f, 0.05f, 0, 0)));
+        // języki ognia (mieszane, nie dodawane — bez przepalania do bieli): żółty przy osłonie → pomarańcz → ciemna czerwień z sadzą
+        var grOgien = Czastki.Grad((0, C(1, 0.92f, 0.6f, 0)), (0.05f, C(1, 0.85f, 0.42f, 0.95f)), (0.35f, C(1, 0.55f, 0.1f, 0.9f)),
+            (0.7f, C(0.8f, 0.25f, 0.03f, 0.6f)), (1, C(0.2f, 0.1f, 0.06f, 0)));
+        var mPlomien = Czastki.MatJezyk();
+        var grZar = Czastki.Grad((0, C(1, 0.8f, 0.4f, 0)), (0.2f, C(1, 0.6f, 0.2f, 0.25f)), (1, C(0.6f, 0.15f, 0.02f, 0)));
         for (int i = 0; i < 2; i++)
         {
             var sm = geo.Smigla.TryGetValue(i == 0 ? "L" : "R", out var s) ? s.Srodek : new[] { i == 0 ? -3.59 : 3.59, 4.34, 5.73 };
             float x = (float)sm[0], y = (float)sm[1];
             float z = (float)sm[2];
             // gęsto (≥ 60 cząstek/s), żeby przy 70 m/s kłęby na siebie zachodziły zamiast stać w rzędzie
-            olej[i] = Dodaj(new Vector3(x, y - 0.55f, z + 2.2f), 220, 2.4f, 2.2f, mMix, grOlej, new Vector3(0, -1.5f, 0), 0.5f, 2, 0.2f, new Vector3(0.2f, 0.05f, 0.25f));
-            paliwo[i] = Dodaj(new Vector3(x, y - 0.5f, z + 3.0f), 240, 1.8f, 3.2f, mMix, grMgla, new Vector3(0, -0.3f, 0), 1, 3, 0.15f, new Vector3(0.15f, 0.05f, 0.15f));
-            ogien[i] = Dodaj(new Vector3(x, y - 0.1f, z + 2.4f), 150, 0.55f, 2.0f, mOgien, grOgien, new Vector3(0, 1, 0), 1, 4, 0.4f, new Vector3(0.4f, 0.3f, 0.5f), Czastki.Plomien());
-            dymSil[i] = Dodaj(new Vector3(x, y, z + 3.4f), 560, 8f, 7f, mMix, grDym, new Vector3(0, 0.8f, 0), 1, 3, 0.18f, new Vector3(0.25f, 0.25f, 0.3f));
+            olej[i] = Dodaj(new Vector3(x, 3.6f, 9.5f), 500, 2.0f, 3.0f, mMix, grOlej, new Vector3(0, -0.4f, 0), 0.5f, 2, 0.25f, new Vector3(0.25f, 0.1f, 0.3f));
+            paliwo[i] = Dodaj(new Vector3(x, 3.5f, 9.5f), 240, 1.8f, 3.2f, mMix, grMgla, new Vector3(0, -0.3f, 0), 1, 3, 0.15f, new Vector3(0.15f, 0.05f, 0.15f));
+            // gondola R-2600 (model): osłona silnika z 5,95–7,6, h 3,45–5,2; gondola pod skrzydłem do z ~13,5, spód h ~3,1.
+            // Pożar: języki z klap osłony (z ~7,6) wokół boków i spodu gondoli, ciągnięte strugą do tyłu na 3–6 m — w układzie
+            // samolotu (lecą z nim), dużo małych cząstek; dym w układzie świata zaczyna się za płomieniem (z ~11)
+            // języki z klap osłony po OBWODZIE gondoli (pierścień r ~0,95 m wokół osi x, h 4,33) — z pola wewnątrz gondoli
+            // płomień chował się w bryle; struga niesie je 5–10 m, za tylną krawędź gondoli (z ~13)
+            ogien[i] = Dodaj(new Vector3(x, 4.25f, 7.8f), 600, 0.42f, 1f, mPlomien, grOgien, Vector3.Zero, 13, 24, 0.5f, null, Czastki.Plomien(), false);
+            ogien[i].P.EmissionShape = CpuParticles3D.EmissionShapeEnum.Ring; ogien[i].P.EmissionRingAxis = new Vector3(0, 0, 1);
+            ogien[i].P.EmissionRingRadius = 1.0f; ogien[i].P.EmissionRingInnerRadius = 0.85f; ogien[i].P.EmissionRingHeight = 0.3f;
+            ogien[i].P.Spread = 4; ogien[i].P.Direction = new Vector3(0, 0, 1); ogien[i].P.DampingMin = 0; ogien[i].P.DampingMax = 0;
+            ogien[i].P.Mesh = new QuadMesh { Size = new Vector2(0.5f, 2.2f), Material = mPlomien };   // język 0,5 × 2,2 m, rozciągnięty wzdłuż ruchu
+            ogien[i].P.ParticleFlagAlignY = true; ogien[i].P.AngleMin = ogien[i].P.AngleMax = 0; ogien[i].P.AngularVelocityMin = ogien[i].P.AngularVelocityMax = 0;
+            zar[i] = Dodaj(new Vector3(x, 4.2f, 11.0f), 40, 0.5f, 2.2f, Czastki.Mat(Colors.White, true), grZar, Vector3.Zero, 6, 10, 0.6f, new Vector3(0.4f, 0.4f, 1.2f), null, false);   // lekka poświata nad płomieniem (dodawana, słaba)
+            dymSil[i] = Dodaj(new Vector3(x, 4.2f, 11.0f), 520, 8f, 7f, mMix, grDym, new Vector3(0, 0.8f, 0), 1, 3, 0.14f, new Vector3(0.35f, 0.35f, 0.4f));
         }
         var sOgien = WrogWizual.Dzwiek(Synteza.Ogien(), true);
         var sSyk = WrogWizual.Dzwiek(Synteza.Syk(), true);
@@ -111,7 +126,7 @@ public partial class EfektyWyciekow : Node3D
         {
             var sm = geo.Smigla.TryGetValue(i == 0 ? "L" : "R", out var g) ? g.Srodek : new[] { i == 0 ? -3.59 : 3.59, 4.34, 5.73 };
             var gond = new Vector3((float)sm[0], (float)sm[1], (float)sm[2]);
-            olejMiejsce[i] = gond + new Vector3(0, -0.55f, 1.6f);
+            olejMiejsce[i] = new Vector3(gond.X, 3.6f, 7.4f);   // spód osłony silnika — zaciek po gondoli do tyłu
             ogienDzw[i] = Glos(sOgien, gond + new Vector3(0, 0, 2.5f), 2, 120);
             sykDzw[i] = Glos(sSyk, gond + new Vector3(0, -0.5f, 2.5f), -6, 40);
         }
@@ -148,8 +163,9 @@ public partial class EfektyWyciekow : Node3D
             Ustaw(olej[i], (maska & (i == 0 ? Tel.EfOlejL : Tel.EfOlejP)) != 0 || zycieOl < 0.7f);
             Ustaw(paliwo[i], zyciePal < 0.7f && pozar <= 0);
             Ustaw(ogien[i], pozar > 0.05f);
+            Ustaw(zar[i], pozar > 0.05f);
             Ustaw(dymSil[i], pozar > 0);
-            if (pozar > 0) ogien[i].P.ScaleAmountMax = 0.8f + 0.9f * Mathf.Clamp(pozar, 0, 1);
+            if (pozar > 0) { float p = Mathf.Clamp(pozar, 0, 1); ogien[i].P.ScaleAmountMax = 0.9f + 0.6f * p; ogien[i].P.InitialVelocityMax = 16 + 10 * p; }
         }
         Ustaw(paliwoKad, (maska & Tel.EfPaliwoKad) != 0);
         // dźwięki: ogień silnika/kadłuba, syk paliwa (przewód, zbiornik, zrzut)

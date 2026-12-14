@@ -42,7 +42,6 @@ public partial class Kokpit
     CpuParticles3D? ogienPlomien, ogienDym, przeciekStrumien;
     OmniLight3D? ogienSwiatlo;
     readonly MeshInstance3D?[] woda = new MeshInstance3D?[5];
-    readonly (CpuParticles3D Plomien, CpuParticles3D Dym, OmniLight3D Swiatlo)?[] pozarSilnika = new (CpuParticles3D, CpuParticles3D, OmniLight3D)?[2];
     Vector3[] silnikiModel = { new(-3.6f, 3.6f, 6.5f), new(3.6f, 3.6f, 6.5f) };
     float czasEf;
 
@@ -197,24 +196,11 @@ public partial class Kokpit
         return c;
     }
 
-    /// <summary>Środki śmigieł w układzie modelu — tam (za śmigłem, na gondoli) płonie pożar silnika.</summary>
-    public void UstawSilniki(Node3D rodzic, Vector3 lewy, Vector3 prawy)
-    {
-        silnikiModel = new[] { lewy, prawy };
-        for (int i = 0; i < 2; i++)
-        {
-            var n = new Node3D { Name = $"AW_POZAR_SIL_{i}", Position = silnikiModel[i] + new Vector3(0, 0.25f, 1.6f) };
-            rodzic.AddChild(n);
-            var pl = Czasteczki(n, true, true, 1.4f);
-            var dym = Czasteczki(n, false, true, 2.5f);
-            ((QuadMesh)pl.Mesh).Size = new Vector2(1.2f, 1.2f); ((QuadMesh)dym.Mesh).Size = new Vector2(2.0f, 2.0f);
-            pl.Lifetime = 0.35f; pl.Amount = 80; dym.Lifetime = 3.0f; dym.Amount = 240;
-            pl.Gravity = Vector3.Zero; dym.Gravity = Vector3.Zero;
-            var sw = new OmniLight3D { LightColor = new Color(1f, 0.5f, 0.15f), OmniRange = 9f, LightEnergy = 0, ShadowEnabled = false };
-            n.AddChild(sw);
-            pozarSilnika[i] = (pl, dym, sw);
-        }
-    }
+    /// <summary>Środki śmigieł w układzie modelu. Płomień i dym pożaru silnika rysuje Gra/EfektyWyciekow.cs.
+    /// Do 2026-12-14 był tu drugi, starszy pożar (kule 2–4 m w układzie świata Godota, dodawane z emisją → „kometa”
+    /// z białym środkiem i czarna kula o ostrym brzegu) i pomarańczowe światło (zasięg 9 m, moc do 6), które barwiło
+    /// biały, niebieskawo oświetlony kadłub pod kabiną na różowo-fioletowo. Nawet słabe światło dawało fiolet — bez światła.</summary>
+    public void UstawSilniki(Node3D rodzic, Vector3 lewy, Vector3 prawy) => silnikiModel = new[] { lewy, prawy };
 
     void PokazAwarie(float[] t, StanKabiny k, double dt)
     {
@@ -239,15 +225,6 @@ public partial class Kokpit
             ogienPlomien.Emitting = jest; ogienDym.Emitting = jest;
             ogienPlomien.ScaleAmountMax = 0.5f + 1.5f * p; ogienDym.ScaleAmountMax = 1 + 3 * p;
             ogienSwiatlo.LightEnergy = jest ? (1.2f + 1.5f * p) * (0.8f + 0.2f * Mathf.Sin(czasEf * 23) * Mathf.Sin(czasEf * 7)) : 0;
-        }
-        // pożar silnika
-        for (int i = 0; i < 2; i++)
-        {
-            if (pozarSilnika[i] is not var (pl, dym, sw)) continue;
-            float ps = t[Tel.PozarL + i];
-            pl.Emitting = ps > 0; dym.Emitting = ps > 0;
-            pl.ScaleAmountMax = 1.4f * (0.6f + ps); dym.ScaleAmountMax = 2.5f * (1 + 2 * ps);
-            sw.LightEnergy = ps > 0 ? (2 + 4 * ps) * (0.8f + 0.2f * Mathf.Sin(czasEf * 19)) : 0;
         }
         // przeciek i woda
         int pm = (int)t[Tel.PrzeciekMiejsce];

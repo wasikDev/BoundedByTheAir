@@ -296,7 +296,7 @@ public partial class Strzelanie : Node3D
     void Dodaj(CpuParticles3D p)
     {
         efektow++;
-        AddChild(p);
+        Czastki.WKotwicy(p, p.Position);   // w powietrzu/na wodzie: zostaje w miejscu świata przy przesunięciu początku
         p.Finished += () => { efektow--; p.QueueFree(); };
     }
 

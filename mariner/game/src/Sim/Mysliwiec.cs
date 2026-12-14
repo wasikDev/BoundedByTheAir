@@ -49,6 +49,9 @@ public class Mysliwiec
     public bool Pali;                     // pożar (zbiorniki): po kilku–kilkunastu s wybuch albo korkociąg
     double palenie, czasEtapu, czasSpadania;
     public bool Pilot = true;
+    public double RannyPilot;             // 0..1: ranny pilot przerywa walkę i ucieka
+    public double[] Skrzydlo = new double[2];   // uszkodzenie konstrukcji skrzydła L/P (1 = odpada)
+    public bool Wyciek;                   // przestrzelony zbiornik bez pożaru (smuga paliwa, ucieczka)
     public int Trafien, TrafienNas, Ataki;
     public int Nr;                        // w parze: 0 prowadzący, 1 skrzydłowy
     readonly Random los;
@@ -69,7 +72,7 @@ public class Mysliwiec
         Vw = d * VPrzelot;
         Etap = EtapWroga.Ustawienie; czasEtapu = 0; Ataki = 0;
         Atak = (RodzajAtaku)los.Next(4);
-        Silnik = 0; Pali = false; palenie = 0; Pilot = true; Trafien = TrafienNas = 0;
+        Silnik = 0; Pali = false; palenie = 0; Pilot = true; RannyPilot = 0; Skrzydlo[0] = Skrzydlo[1] = 0; Wyciek = false; Trafien = TrafienNas = 0;
         Amunicja[0] = Amunicja[1] = 125; Amunicja[2] = Amunicja[3] = 700;
         UstawQ(0, 1);
     }
@@ -141,7 +144,7 @@ public class Mysliwiec
                 if (czasEtapu > 9 + 4 * los.NextDouble())
                 {
                     czasEtapu = 0;
-                    bool koniec = AmunicjaRazem < 60 || Amunicja[0] + Amunicja[1] == 0 && Ataki >= 3 || Silnik > 0.5 || Ataki >= 6;
+                    bool koniec = AmunicjaRazem < 60 || Amunicja[0] + Amunicja[1] == 0 && Ataki >= 3 || Silnik > 0.5 || Wyciek || RannyPilot > 0 || Ataki >= 6;
                     if (koniec) Etap = EtapWroga.Ucieczka;
                     else { Etap = EtapWroga.Ustawienie; Atak = (RodzajAtaku)los.Next(4); if (Atak == RodzajAtaku.ZDoluZTylu && nasP.Y < 450) Atak = RodzajAtaku.OdTylu; }
                 }
@@ -234,7 +237,10 @@ public class Mysliwiec
         if (Pali)
         {
             palenie += dt;
-            if (palenie > 6 && los.NextDouble() < dt / 6) { Etap = EtapWroga.Spada; czasSpadania = 0; }
+            // pożar zbiornika: w pierwszych sekundach może zgasnąć (ślizg, opadnięcie paliwa) — zostaje dym i ucieczka;
+            // dłuższy pożar przepala dźwigar/zbiornik → spada (A6M bez osłon zbiorników, CO2 tylko w kadłubowym)
+            if (palenie < 5 && los.NextDouble() < dt * 0.06) { Pali = false; palenie = 0; Wyciek = true; Silnik = Math.Max(Silnik, 0.5); if (Walczy) Etap = EtapWroga.Ucieczka; }
+            else if (palenie > 7 && los.NextDouble() < dt / 8) { Etap = EtapWroga.Spada; czasSpadania = 0; }
         }
     }
 
@@ -300,33 +306,55 @@ public class Mysliwiec
         return false;
     }
 
-    /// <summary>Skutek trafienia (host): silnik, zbiorniki (skrzydła i kadłubowy), pilot. Zwraca meldunek albo null.</summary>
+    /// <summary>Skutek trafienia (host) wg stref: silnik, zbiorniki skrzydłowe, konstrukcja skrzydła, kabina, ogon.
+    /// Pas .50 ~1/3 zapalających; zbiornik bez osłon zapala się mniej więcej co 15.–20. trafienie zapalającym,
+    /// więc pojedynczy pocisk rzadko kończy walkę — zwykle dopiero seria (kilkanaście–kilkadziesiąt trafień).</summary>
     public string? Trafiony(W3 g)
     {
         if (!Jest || Etap == EtapWroga.Spada) return null;
         Trafien++;
         double x = Math.Abs(g.X);
+        int s = g.X < 0 ? 0 : 1;
+        bool zapalajacy = los.NextDouble() < 0.33;
         string kto = Nr == 0 ? "Zero" : "Drugie Zero";
+        void Uciekaj() { if (Walczy) Etap = EtapWroga.Ucieczka; }
         if (g.Z < -1.6 && x < 0.7)
-        {
-            Silnik = Math.Min(1, Silnik + 0.2);
-            if (!Pali && los.NextDouble() < 0.08) { Pali = true; return $"{kto} dymi — trafiony w silnik!"; }
-            if (Silnik >= 1) return $"{kto}: silnik stanął!";
+        {   // silnik Sakae: cylindry, olej; zwykle dymi i traci moc, rzadko się zapala
+            double przed = Silnik;
+            Silnik = Math.Min(1, Silnik + 0.06 + 0.06 * los.NextDouble());
+            if (!Pali && zapalajacy && los.NextDouble() < 0.05) { Pali = true; return $"{kto} — ogień w silniku!"; }
+            if (przed < 0.5 && Silnik >= 0.5) { Uciekaj(); return $"{kto} dymi — trafiony w silnik, odchodzi!"; }
+            if (Silnik >= 1 && przed < 1) { Uciekaj(); return $"{kto}: silnik stanął!"; }
             return null;
         }
-        if (x > 0.6 && x < 3.2 && Math.Abs(g.Y) < 0.5)
-        {   // zbiorniki skrzydłowe (bez osłon)
-            if (!Pali && los.NextDouble() < 0.18) { Pali = true; return $"{kto} się pali!"; }
+        if (x > 0.6 && Math.Abs(g.Y) < 0.5)
+        {   // skrzydło: zbiorniki do ~3,2 m od osi, dalej sama konstrukcja; dźwigar wytrzymuje dziesiątki przestrzeleń .50
+            Skrzydlo[s] = Math.Min(1, Skrzydlo[s] + (x < 2.5 ? 0.025 : 0.04) * (0.6 + 0.8 * los.NextDouble()));
+            if (Skrzydlo[s] >= 1) { Etap = EtapWroga.Spada; czasSpadania = 0; return $"{kto} traci skrzydło!"; }
+            if (x < 3.2)
+            {
+                if (!Pali && zapalajacy && los.NextDouble() < 0.16) { Pali = true; return $"{kto} się pali!"; }
+                if (!Wyciek && los.NextDouble() < 0.12) { Wyciek = true; Uciekaj(); return $"{kto} ciągnie paliwo, odchodzi!"; }
+            }
             return null;
         }
         if (g.Z > -1.6 && g.Z < 1.4 && x < 0.65)
-        {   // kabina i zbiornik kadłubowy
-            if (los.NextDouble() < 0.12) { Pilot = false; Etap = EtapWroga.Spada; czasSpadania = 0; return $"{kto} — pilot trafiony, spada!"; }
-            if (!Pali && los.NextDouble() < 0.10) { Pali = true; return $"{kto} się pali!"; }
+        {   // kabina (pilot bez opancerzenia w A6M5) i zbiornik kadłubowy przed nim
+            if (g.Y > 0.3 && g.Z > -0.4 && los.NextDouble() < 0.07)
+            {
+                if (los.NextDouble() < 0.5) { Pilot = false; Etap = EtapWroga.Spada; czasSpadania = 0; return $"{kto} — pilot trafiony, spada!"; }
+                RannyPilot = 1; Uciekaj(); return $"{kto} — pilot ranny, odchodzi!";
+            }
+            if (g.Y <= 0.3 && !Pali && zapalajacy && los.NextDouble() < 0.12) { Pali = true; return $"{kto} się pali!"; }
+            return null;
+        }
+        if (g.Z > 4.6)
+        {   // usterzenie: po wielu trafieniach traci sterowność
+            Skrzydlo[s] = Math.Min(1, Skrzydlo[s] + 0.01);
         }
         return null;
     }
 
-    /// <summary>Do telemetrii: bit 0 dymi (silnik ≥ 0,5), 1 pali się, 2 spada, 3 strzela.</summary>
-    public int Flagi() => (Silnik >= 0.5 ? 1 : 0) | (Pali ? 2 : 0) | (Etap == EtapWroga.Spada ? 4 : 0) | (Ogien ? 8 : 0);
+    /// <summary>Do telemetrii: bit 0 dymi (silnik ≥ 0,5), 1 pali się, 2 spada, 3 strzela, 4 ciągnie paliwo.</summary>
+    public int Flagi() => (Silnik >= 0.5 ? 1 : 0) | (Wyciek ? 16 : 0) | (Pali ? 2 : 0) | (Etap == EtapWroga.Spada ? 4 : 0) | (Ogien ? 8 : 0);
 }
