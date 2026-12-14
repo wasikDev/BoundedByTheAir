@@ -17,6 +17,8 @@ public sealed class Instalacja
     public (W3 Min, W3 Max)[] Pudla = Array.Empty<(W3, W3)>();
     public double Gestosc = 0.5;          // szansa, że przejście przez pudełko faktycznie trafia (rura/linka to mały cel)
     public double CzasNaprawy = 30;       // s
+    public double Odpornosc = 1;          // mnożnik ubytku życia: linki stalowe 7×19 znoszą przestrzał i draśnięcia
+    public double OdpornoscDzialko = 1;   // to samo dla odłamków 20 mm
     public string JakNaprawic = "";
     public double Zycie = 1;
     public W3 Miejsce;                    // ostatnie trafienie (układ modelu)
@@ -43,11 +45,12 @@ public partial class Systemy
 
     public readonly Instalacja[] Instalacje =
     {
-        new() { Id = "LINKA_WYS", Nazwa = "linka steru wysokości", Gestosc = 0.35, CzasNaprawy = 40,
+        new() { Id = "LINKA_WYS", Nazwa = "linka steru wysokości", Gestosc = 0.35, Odpornosc = 0.3, OdpornoscDzialko = 0.7, CzasNaprawy = 40,
             JakNaprawic = "zacisk linki + napięcie", Pudla = new[] { P(-0.98, 2.6, 4.2, -0.72, 3.05, 18.0), P(-0.7, 3.1, 18.0, -0.45, 4.2, 22.6) } },
-        new() { Id = "LINKA_KIER", Nazwa = "linka steru kierunku", Gestosc = 0.35, CzasNaprawy = 40,
+        new() { Id = "LINKA_KIER", Nazwa = "linka steru kierunku", Gestosc = 0.35, Odpornosc = 0.3, OdpornoscDzialko = 0.7, CzasNaprawy = 40,
             JakNaprawic = "zacisk linki + napięcie", Pudla = new[] { P(0.72, 2.6, 4.2, 0.98, 3.05, 18.0), P(0.45, 3.1, 18.0, 0.7, 4.2, 22.6) } },
-        new() { Id = "LINKA_LOT", Nazwa = "linka lotek", Gestosc = 0.35, CzasNaprawy = 40, JakNaprawic = "zacisk linki + napięcie",
+        new() { Id = "LINKA_LOT", Nazwa = "linka lotek", Gestosc = 0.15, Odpornosc = 0.3, OdpornoscDzialko = 0.7,   // trasa przez całe skrzydło = duży obrys, sama linka cienka
+            CzasNaprawy = 40, JakNaprawic = "zacisk linki + napięcie",
             Pudla = new[] { P(-0.25, 2.85, 3.6, 0.25, 3.15, 7.9), P(-17.5, 4.1, 9.0, -1.0, 5.7, 9.6), P(1.0, 4.1, 9.0, 17.5, 5.7, 9.6) } },
         new() { Id = "PALIWO_L", Nazwa = "przewód paliwa lewego silnika", Gestosc = 0.5, CzasNaprawy = 35,
             JakNaprawic = "taśma + opaska, zawór silnika na OFF na czas pracy", Pudla = new[] { P(-3.7, 2.4, 7.0, -0.6, 5.2, 7.8) } },
@@ -112,7 +115,7 @@ public partial class Systemy
             // pudełko to obrys trasy, rura/linka/wiązka zajmuje z niego mały ułamek: szansa realnego trafienia
             if (!trafia || losInst.NextDouble() > ins.Gestosc * (dzialko ? SzansaOdlamkow : SzansaPocisku)) continue;
             var przed = ins.Stan;
-            ins.Zycie = Math.Max(0, ins.Zycie - (dzialko ? 0.55 : 0.22) * (0.6 + 0.8 * losInst.NextDouble()));
+            ins.Zycie = Math.Max(0, ins.Zycie - (dzialko ? 0.55 * ins.OdpornoscDzialko : 0.22 * ins.Odpornosc) * (0.6 + 0.8 * losInst.NextDouble()));
             ins.Miejsce = gdzie;
             if (ins.Stan != przed)
                 Meldunki.Add(ins.Stan == StanInstalacji.Przerwana ? $"Przerwana {ins.Nazwa}!" : $"Uszkodzona {ins.Nazwa}.");
