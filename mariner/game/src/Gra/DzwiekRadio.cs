@@ -96,6 +96,9 @@ public partial class Dzwiek
         double odpT = tel[Tel.RadioOdpT];
         string odpTekst = RadioDepesze.TekstOdpowiedzi((int)tel[Tel.RadioOdpId], tel[Tel.RadioOdpP0..(Tel.RadioOdpP0 + RadioDepesze.IleParam)]);
         if (odpTekst == "") odpTekst = "R R R";
+        double wrogT = tel[Tel.WrogNadT];
+        int wrogNr = (int)tel[Tel.WrogNr];
+        if (wrogNr != wrogNrPoprz) { wrogNrPoprz = wrogNr; wrogTekst = Mariner.Sim.Wabun.Depesza(wrogNr); }
         double t0 = zegarRadia;
         double czulosc = rozgrzOdb * rozgrzOdb * (3 - 2 * rozgrzOdb);   // narastanie po nagrzaniu lamp
         double szumEf = szum * (1 - 0.55 * Math.Min(1, syg * 1.5));    // ARW: silna stacja przycisza szum
@@ -111,7 +114,9 @@ public partial class Dzwiek
             glosnoscRadia += (cel - glosnoscRadia) * 0.0005;
             double t = t0 + (double)i / FsRadio;   // czas tej próbki
             bool nadaje = false;
-            if (stacja >= 0 && stacja < Mariner.Sim.Radio.Stacje.Length)
+            if (stacja == Mariner.Sim.Systemy.StacjaOkret)
+                nadaje = wrogT >= 0 && Mariner.Sim.NadawanieOkretu.Kluczuje(wrogTekst, wrogT + (t - t0));
+            else if (stacja >= 0 && stacja < Mariner.Sim.Radio.Stacje.Length)
             {
                 var st = Mariner.Sim.Radio.Stacje[stacja];
                 nadaje = stacja == 1 && odpT >= 0 ? Mariner.Sim.Morse.Kluczuje(odpTekst, odpT + (t - t0)) : Mariner.Sim.Radio.NadajeTeraz(st, t);
@@ -166,4 +171,5 @@ public partial class Dzwiek
         }
         zegarRadia = t0 + (double)n / FsRadio;
     }
+    int wrogNrPoprz = -1; string wrogTekst = "";
 }

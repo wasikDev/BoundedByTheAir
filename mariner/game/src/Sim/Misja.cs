@@ -21,6 +21,9 @@ public class Misja
     public int Ziarno;
     public readonly DziennikLotu Dziennik = new();   // omówienie po misji (Omowienie.cs)
     int potwierdzeniaPrzyKontakcie;
+    public readonly NadawanieOkretu Nadawanie;   // okręt nadaje Morse'em kaną (nasłuch i namiar DZ, NasluchWroga.cs)
+    public int NamiaryOkretu;               // namiary DZ na okręt przekazane nawigatorowi
+    public double NajlepszyNamiarBlad = -1;      // ° (najmniejszy błąd namiaru rzeczywistego na okręt)
 
     public const double ZasiegWzroku = 9000;      // m, okręt widać z ok. 5 Mm w dobrą pogodę
     public const double PromienBazy = 5000;       // m, wodowanie „przy bazie”
@@ -36,9 +39,11 @@ public class Misja
         CelX = Math.Sin(nam) * odl + (r.NextDouble() - 0.5) * 24000;
         CelZ = -Math.Cos(nam) * odl + (r.NextDouble() - 0.5) * 24000;
         CelKursDeg = r.NextDouble() * 360;
+        Nadawanie = new NadawanieOkretu(ziarno);
         Rozkaz = $"ROZKAZ: patrol w sektorze {SektorNamiarDeg:000}° od bazy, {SektorOdlKm:F0} km (±15 km). "
                + "Meldunek z wywiadu: nieprzyjacielski okręt. Znaleźć (radar SEARCH), zameldować kontakt bazie na 4235 kHz, "
-               + "wrócić na radiolatarnię BZ 355 kHz i wodować przy bazie.";
+               + "wrócić na radiolatarnię BZ 355 kHz i wodować przy bazie. "
+               + "Wywiad radiowy: okręty nieprzyjaciela pracują telegrafią na 380–520 kHz — nasłuch RAX LOW, namiar ramą DZ.";
     }
 
     public double OdlCelu(W3 p) => Math.Sqrt((p.X - CelX) * (p.X - CelX) + (p.Z - CelZ) * (p.Z - CelZ));
@@ -51,6 +56,7 @@ public class Misja
         if (pierwszy) return Rozkaz;
         double kurs = CelKursDeg * Math.PI / 180, v = CelKt * Jedn.Kt;
         CelX += Math.Sin(kurs) * v * dt; CelZ -= Math.Cos(kurs) * v * dt;
+        Nadawanie.Krok(dt, s, OdlCelu(s.Poz), Etap == EtapMisji.Koniec);
         double paliwo = 0; foreach (var z in y.ZbiornikGal) paliwo += z;
         if (PaliwoStart < 0) PaliwoStart = paliwo;
         bool naWodzie = s.NaWodzie;
@@ -95,7 +101,9 @@ public class Misja
     {
         static string Mm(double s) => s < 0 ? "—" : $"{(int)(s / 60)} min {(int)(s % 60):00} s";
         return $"Misja wykonana. Czas {Mm(CzasWodowania)}, kontakt po {Mm(CzasKontaktu)} ({(WykrytyRadarem ? "radar" : "wzrok")}), "
-             + $"meldunek po {Mm(CzasMeldunku)}, paliwo zużyte {PaliwoStart - PaliwoKoniec:F0} gal. Omówienie: klawisz O.";
+             + $"meldunek po {Mm(CzasMeldunku)}, paliwo zużyte {PaliwoStart - PaliwoKoniec:F0} gal."
+             + (NamiaryOkretu > 0 ? $" Namiary radiowe okrętu: {NamiaryOkretu} (najlepszy ±{NajlepszyNamiarBlad:F0}°)." : "")
+             + " Omówienie: klawisz O.";
     }
 
     public static string OpisEtapu(int e) => (EtapMisji)e switch

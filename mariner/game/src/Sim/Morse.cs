@@ -32,7 +32,7 @@ public static class Morse
         foreach (var c0 in tekst.ToUpperInvariant())
         {
             if (c0 == ' ') { if (!pierwszy) for (int i = 0; i < 4; i++) l.Add(false); continue; }   // 3 po literze + 4 = 7
-            if (!Kod.TryGetValue(c0, out var k)) continue;
+            if (!Wabun.Wzor(c0, out var k)) continue;   // też kana (nasłuch okrętu)
             foreach (var e in k) { for (int i = 0; i < (e == '.' ? 1 : 3); i++) l.Add(true); l.Add(false); }
             l.Add(false); l.Add(false);   // odstęp między literami (razem 3)
             pierwszy = false;

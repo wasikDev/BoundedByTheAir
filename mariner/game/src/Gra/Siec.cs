@@ -413,7 +413,7 @@ public partial class Siec : Node
         for (int i = 0; i < n; i++) { if ((maska[i / 8] & (1 << (i % 8))) != 0) w.Write(tel[i]); else w.Write((Half)tel[i]); }
     }
 
-    static bool PotrzebaFloat(int i, float v) => i == 1 || i == 57 || !(Math.Abs(v) < 1000);   // Tel.Wys, Tel.Zegar; NaN/∞ też jako float
+    static bool PotrzebaFloat(int i, float v) => i == Tel.Wys || i == Tel.Zegar || i == Tel.WrogNadT || !(Math.Abs(v) < 1000);   // + czas depeszy okrętu (kluczowanie 60 ms); NaN/∞ też jako float
 
     static float[] CzytajTelemetrie(BinaryReader r)
     {
@@ -591,9 +591,9 @@ public partial class Siec : Node
     void Nawigacja_(float[] dane) { if (JestHostem && dane.Length >= 5) NawigacjaOdebrana?.Invoke(Multiplayer.GetRemoteSenderId(), dane); }
 
     // ---------------- zdarzenia i polecenia ----------------
-    public const int ZdReset = 1, ZdUrwanie = 2, ZdPlywak = 3;
+    public const int ZdReset = 1, ZdUrwanie = 2, ZdPlywak = 3, ZdNamiar = 4;
     public const int PolResetWoda = 1, PolResetPowietrze = 2, PolMasa = 3, PolMorze = 4, PolPauza = 5,
-        PolRozruch = 6, PolAwarieLosowe = 7, PolAwariaTeraz = 8, PolNapraw = 9, PolZimnyStart = 10, PolPokazAwarie = 11, PolDepesza = 12;
+        PolRozruch = 6, PolAwarieLosowe = 7, PolAwariaTeraz = 8, PolNapraw = 9, PolZimnyStart = 10, PolPokazAwarie = 11, PolDepesza = 12, PolNamiar = 13;
 
     public void WyslijZdarzenie(int rodzaj, int arg)
     {
