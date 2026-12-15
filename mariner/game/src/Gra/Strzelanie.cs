@@ -61,6 +61,28 @@ public partial class Strzelanie : Node3D
     public readonly Dictionary<string, Stanowisko> St = new();
     readonly List<Pocisk> pociski = new();
     MultiMeshInstance3D smugi = null!;
+    const string ShaderSmugi = @"shader_type spatial;
+render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+varying float poprzek;
+varying float wzdluz;
+void vertex() {
+    vec3 srodek = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
+    vec3 os = (MODEL_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz;          // długość smugi
+    float szer = length((MODEL_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
+    vec3 cam = INV_VIEW_MATRIX[3].xyz;
+    vec3 bok = normalize(cross(normalize(os), cam - srodek));
+    poprzek = UV.x * 2.0 - 1.0;
+    wzdluz = UV.y;
+    vec3 w = srodek + os * (UV.y - 0.5) + bok * szer * (UV.x - 0.5);
+    POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.0);
+}
+void fragment() {
+    float a = 1.0 - abs(poprzek);
+    a = a * a;                                                       // miękki brzeg
+    float konce = smoothstep(0.0, 0.25, wzdluz) * smoothstep(1.0, 0.85, wzdluz);
+    float rdzen = pow(1.0 - abs(poprzek), 6.0);
+    ALBEDO = mix(vec3(1.0, 0.42, 0.10), vec3(1.0, 0.92, 0.70), rdzen) * a * konce * 2.2;
+}";
     Node3D wnetrze = null!;
     StandardMaterial3D matPiany = null!, matIskry = null!;
     AudioStreamWav strzal = null!, strzalOdl = null!;
@@ -83,15 +105,9 @@ public partial class Strzelanie : Node3D
         m2Wieza = WczytajM2("turret", 12); m2Blisko = WczytajM2("ext_near", 12); m2Kadlub = WczytajM2("cab_near", 12); m2Daleko = WczytajM2("ext_far", 12);
         ogonBlisko = WczytajM2("ext_near_tail", 3); ogonKadlub = WczytajM2("cab_near_tail", 3); ogonDaleko = WczytajM2("ext_far_tail", 3);
         var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, InstanceCount = MaxPociskow, VisibleInstanceCount = 0 };
-        mm.Mesh = new BoxMesh
-        {
-            Size = new Vector3(0.09f, 0.09f, 1f),
-            Material = new StandardMaterial3D
-            {
-                ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, AlbedoColor = new Color(1f, 0.55f, 0.25f),
-                EmissionEnabled = true, Emission = new Color(1f, 0.45f, 0.15f), EmissionEnergyMultiplier = 4,
-            },
-        };
+        // smuga: płaski pasek wzdłuż lotu, obracany wokół własnej osi przodem do kamery, miękki na brzegach i końcach,
+        // świeci addytywnie. Do 2026-12-15 był to prostopadłościan 9 cm — z boku i z przodu wyglądał jak lecący kwadrat.
+        mm.Mesh = new PlaneMesh { Size = new Vector2(1, 1), Material = new ShaderMaterial { Shader = new Shader { Code = ShaderSmugi } } };
         smugi = new MultiMeshInstance3D { Multimesh = mm, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, ExtraCullMargin = 16000 };
         AddChild(smugi);
         matPiany = Czastki.Mat(new Color(0.93f, 0.96f, 1f, 0.85f));
@@ -245,13 +261,14 @@ public partial class Strzelanie : Node3D
             if (p.Smuga && p.T < Pocisk.SmugaPali && widoczne < MaxPociskow)
             {   // smuga: odcinek od poprzedniej pozycji (rozmycie ruchu), najwyżej 18 m, grubsza z daleka
                 var od = p.P - start;
-                double dl = Math.Clamp(od.Dl, 0.5, 18);
+                // długość jak w oku (bezwładność wzroku ~1/40 s), nie dłuższa niż droga od lufy
+                double dl = Math.Min(Math.Clamp(Math.Max(od.Dl, p.V.Dl * 0.025), 2, 24), Math.Max(0.5, p.T * p.V.Dl));
                 var srodek = SamolotWizual.Wek(p.P - od.Norm() * (dl / 2) - poczatek);
                 var z = SamolotWizual.Wek(od.Norm());
                 var x = Mathf.Abs(z.Y) < 0.95f ? z.Cross(Vector3.Up).Normalized() : z.Cross(Vector3.Right).Normalized();
                 var y = z.Cross(x);
                 // grubość ~3 mrad od kamery (smuga świeci i rozlewa się w oku), z bliska najmniej 12 cm
-                float gr = (float)Math.Max(1.3, (p.P - kamera).Dl * 0.003 / 0.09);
+                float gr = (float)Math.Max(0.16, (p.P - kamera).Dl * 0.004);   // pełna szerokość paska (miękkie brzegi)
                 mm.SetInstanceTransform(widoczne++, new Transform3D(new Basis(x * gr, y * gr, z * (float)dl), srodek));
             }
         }
