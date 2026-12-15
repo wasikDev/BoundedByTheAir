@@ -29,6 +29,13 @@ MIEJSCA.update({
     (437, 1248, 128, 36): "GEN FIELD|L",          # 28-13 (AN rys. 28: Left Generator Field Switch)
     (1516, 1248, 128, 36): "GEN FIELD|R",          # 28-30 (Right Generator Field Switch)
     (914, 956, 283, 20): "OPEN - CLOSE",
+    # tabliczki pod miernikami (AN rys. 28, od lewej: 9, 8, 23, 25, 24) i nad lampką 28 — pewne z legendy rysunku
+    (221, 920, 257, 27): "^AUX. GENERATOR",    # 28-9  Auxiliary Generator Ammeter (PIV_FE_SW_9)
+    (589, 920, 257, 27): "^LEFT GENERATOR",    # 28-8  Left Generator Ammeter (PIV_FE_SW_8)
+    (939, 920, 257, 27): "^VOLTMETER",         # 28-23 Voltmeter (PIV_FE_SW_23, przełącznik 32)
+    (1283, 920, 257, 27): "^RIGHT GENERATOR",  # 28-25 Right Generator Ammeter (PIV_FE_SW_25)
+    (1610, 920, 257, 27): "^BATTERY",          # 28-24 Battery Ammeter (PIV_FE_SW_24)
+    (959, 1124, 181, 59): "POWER ON",         # 28-28 Power on Warning Light
     # wyłączniki obwodów (rys. 28-22): nazwy z listy AN, kolejność przypuszczalna — jak w nadruki_stanowisk.py
     (1319, 3346, 93, 31): "RADIO|POWER",     # FE_OBW_G12
     (1424, 3346, 93, 31): "FLARE|RELEASE",   # FE_OBW_G13
@@ -67,9 +74,10 @@ assert img.size == (2048, 4096), img.size
 dr = ImageDraw.Draw(img)
 for (x, y, w, h), tekst in MIEJSCA.items():
     dr.rectangle([x - 3, y - 3, x + w + 3, y + h + 3], fill=TLO)
-    linie = tekst.split("|")
+    duze = tekst.startswith("^")             # ^ = tabliczka pod miernikiem: jedna linia na całą wysokość
+    linie = tekst.lstrip("^").split("|")
     lh = (h + 6) / len(linie)
-    px = int(min(lh, (h + 6) / 2) * 0.82)   # jedna linia tej samej wielkości co dwie
+    px = int(h * 0.78) if duze else int(min(lh, (h + 6) / 2) * 0.82)   # jedna linia tej samej wielkości co dwie
     while px > 6:
         f = ImageFont.truetype(FONT, px)
         if max(dr.textlength(l, font=f) for l in linie) <= w + 4: break
