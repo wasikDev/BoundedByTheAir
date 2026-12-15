@@ -43,8 +43,9 @@ public partial class Strzelanie : Node3D
     }
 
     // Prawdziwe strzały AN/M2 (nagranie qubodup, freesound 183656, CC0 — pocięte w projekcie B-17, assets/audio/m2/CREDITS.md):
-    // ext_near = przy km (otwarty właz, wieżyczka), cab_near = przez kadłub, ext_far = z daleka; *_tail = wybrzmienie po serii
-    AudioStream[] m2Blisko = Array.Empty<AudioStream>(), m2Kadlub = Array.Empty<AudioStream>(), m2Daleko = Array.Empty<AudioStream>();
+    // + warstwa uderzenia z paczki „M2 Aircraft Turret V3” (synteza, CREDITS.md). turret = we własnej wieżyczce,
+    // ext_near = przy km burtowym (otwarty właz), cab_near = cudza wieżyczka przez kadłub (stłumione, ciszej), ext_far = z daleka; *_tail = wybrzmienie
+    AudioStream[] m2Wieza = Array.Empty<AudioStream>(), m2Blisko = Array.Empty<AudioStream>(), m2Kadlub = Array.Empty<AudioStream>(), m2Daleko = Array.Empty<AudioStream>();
     AudioStream[] ogonBlisko = Array.Empty<AudioStream>(), ogonKadlub = Array.Empty<AudioStream>(), ogonDaleko = Array.Empty<AudioStream>();
     static AudioStream[] WczytajM2(string nazwa, int ile)
     {
@@ -79,7 +80,7 @@ public partial class Strzelanie : Node3D
         wnetrze = wnetrzeModelu;
         strzal = Strumien(Synteza.Strzal());
         strzalOdl = Strumien(Synteza.Strzal(22, true));
-        m2Blisko = WczytajM2("ext_near", 12); m2Kadlub = WczytajM2("cab_near", 12); m2Daleko = WczytajM2("ext_far", 12);
+        m2Wieza = WczytajM2("turret", 12); m2Blisko = WczytajM2("ext_near", 12); m2Kadlub = WczytajM2("cab_near", 12); m2Daleko = WczytajM2("ext_far", 12);
         ogonBlisko = WczytajM2("ext_near_tail", 3); ogonKadlub = WczytajM2("cab_near_tail", 3); ogonDaleko = WczytajM2("ext_far_tail", 3);
         var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, InstanceCount = MaxPociskow, VisibleInstanceCount = 0 };
         mm.Mesh = new BoxMesh
@@ -117,8 +118,8 @@ public partial class Strzelanie : Node3D
                 Gravity = new Vector3(0, -9.8f, 0), AngularVelocityMin = -720, AngularVelocityMax = 720,
             };
             s.Huk = new AudioStreamPlayer3D { Stream = strzal, Bus = Ustawienia.SzynaEfekty, UnitSize = 8, MaxPolyphony = 6, MaxDistance = 3000, Position = s.Os };
-            s.Huk.MaxPolyphony = 3; s.Huk.UnitSize = 10;
-            s.Huk2 = new AudioStreamPlayer3D { Stream = strzal, Bus = Ustawienia.SzynaEfekty, UnitSize = 10, MaxPolyphony = 3, MaxDistance = 3000, Position = s.Os };
+            s.Huk.MaxPolyphony = 6; s.Huk.UnitSize = 10;   // strzał z warstwą uderzenia trwa ~0,35 s
+            s.Huk2 = new AudioStreamPlayer3D { Stream = strzal, Bus = Ustawienia.SzynaEfekty, UnitSize = 10, MaxPolyphony = 6, MaxDistance = 3000, Position = s.Os };
             s.Ogon = new AudioStreamPlayer3D { Bus = Ustawienia.SzynaEfekty, UnitSize = 10, MaxDistance = 3000, Position = s.Os };
             wnetrze.AddChild(s.Swiatlo); wnetrze.AddChild(s.Plomien); wnetrze.AddChild(s.Luski); wnetrze.AddChild(s.Huk);
             wnetrze.AddChild(s.Huk2); wnetrze.AddChild(s.Ogon);
@@ -190,7 +191,7 @@ public partial class Strzelanie : Node3D
                 if (pociski.Count < MaxPociskow) pociski.Add(p);
                 s.Blysk = 0;
                 // perspektywa: z kabiny własny km i burtowe (otwarty właz) z bliska, cudza wieżyczka przez kadłub; z zewnątrz z daleka
-                var (zestaw, zapas) = !zKabiny ? (m2Daleko, strzalOdl) : s.Moja || !s.Wieza ? (m2Blisko, strzal) : (m2Kadlub, strzalOdl);
+                var (zestaw, zapas) = !zKabiny ? (m2Daleko, strzalOdl) : s.Moja && s.Wieza && m2Wieza.Length > 0 ? (m2Wieza, strzal) : s.Moja || !s.Wieza ? (m2Blisko, strzal) : (m2Kadlub, strzalOdl);
                 var huk = s.Wieza && s.Lufa == 1 ? s.Huk2 : s.Huk;
                 huk.Stream = zestaw.Length > 0 ? zestaw[los.Next(zestaw.Length)] : zapas;
                 huk.Position = wl;
