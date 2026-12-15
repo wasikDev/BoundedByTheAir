@@ -113,7 +113,7 @@ public partial class Systemy
                 if (trafia) break;
             }
             // pudełko to obrys trasy, rura/linka/wiązka zajmuje z niego mały ułamek: szansa realnego trafienia
-            if (!trafia || losInst.NextDouble() > ins.Gestosc * (dzialko ? SzansaOdlamkow : SzansaPocisku)) continue;
+            if (!trafia || losInst.NextDouble() > ins.Gestosc * (dzialko ? SzansaOdlamkow : SzansaPocisku) * MnoznikObrazen) continue;
             var przed = ins.Stan;
             ins.Zycie = Math.Max(0, ins.Zycie - (dzialko ? 0.55 * ins.OdpornoscDzialko : 0.22 * ins.Odpornosc) * (0.6 + 0.8 * losInst.NextDouble()));
             ins.Miejsce = gdzie;

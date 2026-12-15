@@ -18,7 +18,7 @@ public partial class Kokpit
         ["GASNICA_2"] = (Array.Empty<Ruch>(), "AW_GASNICA_2", 0.10f),
         ["GASNICA_3"] = (Array.Empty<Ruch>(), "AW_GASNICA_3", 0.12f),
         ["GASNICA_4"] = (Array.Empty<Ruch>(), "AW_GASNICA_4", 0.10f),
-        ["OGIEN"] = (Array.Empty<Ruch>(), "AW_OGIEN", 0.35f),
+        ["OGIEN"] = (Array.Empty<Ruch>(), "AW_OGIEN", 0.6f),
         ["PRZECIEK"] = (Array.Empty<Ruch>(), "AW_PRZECIEK", 0.25f),
         ["ZEZA_WYBOR"] = (new[] { new Ruch("AW_ZEZA_ZAWOR", new Vector3(0, 0, 1), false, new[] { 0f, 40f, 80f, 120f, 160f, 200f }) }, "", 0.05f),
         ["ZEZA_POMPA"] = (new[] { new Ruch("AW_ZEZA_DZWIGNIA", new Vector3(1, 0, 0), false, new[] { 0f, -50f }) }, "", 0.08f),

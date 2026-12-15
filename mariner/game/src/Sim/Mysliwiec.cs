@@ -57,7 +57,11 @@ public class Mysliwiec
     readonly Random los;
     double bladAz, bladEl, odejscieKurs;
     double seria;                         // s ognia w tym nalocie (krótkie serie: ~2,5 s na nalot, oszczędzanie 20 mm)
-    public const double SeriaMax = 2.5;
+    public const double SeriaMax = 2.0;
+    /// <summary>Szum błędu celowania pilota [rad/√s]; przy stałej czasowej 1,5 s daje rozrzut ≈ 0,87·σ.
+    /// Do 2026-12-15 było 0,011 (≈9,5 mrad) → 27% pocisków w nas, 14 trafień na nalot — „za celne”.
+    /// Teraz ≈20 mrad (ocena wyprzedzenia, ślizg, drgania przy strzale z przelotu) → ok. 10% pocisków.</summary>
+    public static double SigmaCelowania = 0.017;
 
     public Mysliwiec(int ziarno, int nr) { los = new Random(ziarno); Nr = nr; }
 
@@ -210,7 +214,7 @@ public class Mysliwiec
         UstawQ(Prze, 1);
 
         // ---- ogień: nos na punkt wyprzedzenia (z błędem pilota), zasięg ≤ 600 m ----
-        double sig = 0.011 + 0.006 * Math.Abs(Prze);   // drgania, ślizg, ocena wyprzedzenia: rozrzut ~8 mrad (realnie kilka % trafień)
+        double sig = SigmaCelowania + 0.008 * Math.Abs(Prze);   // drgania, ślizg, ocena wyprzedzenia
         bladAz += -bladAz / 1.5 * dt + sig * Math.Sqrt(dt) * Gauss();
         bladEl += -bladEl / 1.5 * dt + sig * Math.Sqrt(dt) * Gauss();
         var doWyprz = (wyprz - P).Norm();

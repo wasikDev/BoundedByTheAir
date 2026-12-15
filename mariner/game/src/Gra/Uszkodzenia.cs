@@ -49,6 +49,7 @@ public partial class Gra
         {
             wersjaNaprawDziur = sys.WersjaNapraw;
             if (dziury.Count > 0) { dziury.Clear(); dziuryZmiana = true; }
+            RanyLecz();
         }
         int ile = Math.Min(12, sys.NoweTrafienia.Count);   // na klatkę (seria 20 mm + 7,7 mm to kilka trafień naraz)
         for (int n = 0; n < ile; n++)
@@ -57,6 +58,7 @@ public partial class Gra
             var kier = SamolotWizual.Wek(k).Normalized();
             var w = SamolotWizual.Wek(wlot);
             bool dzialko = r == RodzajBroni.Dzialko20;
+            RanyHost(wlot, k, r);
             if (!wiz.Przebicie(w - kier * 3, w + kier * 1.5f, out var p)) p = w;
             DodajDziure(p, dzialko ? 0.075f : 0.014f);
             if (!dzialko && wiz.Przebicie(p + kier * 0.04f, p + kier * 2.5f, out var p2)) DodajDziure(p2, 0.012f);

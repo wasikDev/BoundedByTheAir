@@ -58,8 +58,8 @@ public partial class Systemy
     {
         switch (a)
         {
-            case Awaria.PozarSilnikaL: PozarSilnika[0] = Math.Max(PozarSilnika[0], 0.15); Meldunki.Add("POŻAR LEWEGO SILNIKA! Paliwo odciąć, chorągiewka, zapłon OFF!"); break;
-            case Awaria.PozarSilnikaP: PozarSilnika[1] = Math.Max(PozarSilnika[1], 0.15); Meldunki.Add("POŻAR PRAWEGO SILNIKA! Paliwo odciąć, chorągiewka, zapłon OFF!"); break;
+            case Awaria.PozarSilnikaL: PozarSilnika[0] = Math.Max(PozarSilnika[0], 0.15); Meldunki.Add("POŻAR LEWEGO SILNIKA! Paliwo odciąć, chorągiewka, zapłon OFF! (gaśnicą ręczną silnika nie ugasisz)"); break;
+            case Awaria.PozarSilnikaP: PozarSilnika[1] = Math.Max(PozarSilnika[1], 0.15); Meldunki.Add("POŻAR PRAWEGO SILNIKA! Paliwo odciąć, chorągiewka, zapłon OFF! (gaśnicą ręczną silnika nie ugasisz)"); break;
             case Awaria.PozarKadluba: if (PozarMiejsce < 0) ZapalKadlub(los.Next(MiejscaPozaru.Length)); break;
             case Awaria.KlapyUszkodzone: K.Ustaw(i_("BEZP25_1"), 0); Meldunki.Add($"Klapy uszkodzone przy {s.IasKt:F0} kt — zaklinowane na {s.KlapyKat * 100:F0}%!"); break;
             case Awaria.PrzeciekKadluba: if (PrzeciekMiejsce < 0) Przebij(1, 6); break;
@@ -87,6 +87,9 @@ public partial class Systemy
         KlapyNadPredkosc = 0; RadarUsterka = 0; OdbiornikZepsuty = -1; LampyZapasowe = 3; lampaGrzanie = 0;
         OlejApZapas = 1; LodPlatowca = LodSmigiel = ChmuraCzas = 0; ZrzuconoGal = 0; czasZwarcia0 = czasZwarcia1 = 0;
     }
+
+    /// <summary>Ktoś ma gaśnicę w ręku (zdjętą z uchwytu, niepustą).</summary>
+    bool GasnicaWReku() { for (int k = 0; k < 4; k++) if (K.Wl(i_($"GASNICA_{k + 1}")) && Gasnice[k] > 0) return true; return false; }
 
     public void ZapalKadlub(int miejsce)
     {
@@ -159,7 +162,11 @@ public partial class Systemy
             if (PozarSilnika[i] >= 1) pozarPelnyCzas[i] += dt; else pozarPelnyCzas[i] = Math.Max(0, pozarPelnyCzas[i] - dt);
             if (pozarPelnyCzas[i] > 60 && !s.Urwane[i]) { s.Urwij(i); Meldunki.Add($"Pożar przepalił dźwigar — skrzydło {(i == 0 ? "lewe" : "prawe")} odpadło!"); }
             if (PozarSilnika[i] <= 0) { Awarie.Remove(i == 0 ? Awaria.PozarSilnikaL : Awaria.PozarSilnikaP); Meldunki.Add($"Pożar {st} silnika ugaszony."); }
-            else Melduj($"pozar{i}", $"Pali się {(i == 0 ? "lewy" : "prawy")} silnik ({PozarSilnika[i] * 100:F0}%)!{(karmiony ? " Paliwo wciąż idzie — zawór OFF!" : "")}", 20);
+            else
+            {
+                if (PozarMiejsce < 0 && GasnicaWReku()) Melduj("gasnica_silnik", "Gaśnicą ręczną nie ugasisz silnika — gondola jest na skrzydle, poza zasięgiem. Zawór paliwa OFF, chorągiewka, zapłon OFF; ogień zdmuchnie pęd powietrza.", 20);
+                Melduj($"pozar{i}", $"Pali się {(i == 0 ? "lewy" : "prawy")} silnik ({PozarSilnika[i] * 100:F0}%)!{(karmiony ? " Paliwo wciąż idzie — zawór OFF!" : "")}", 20);
+            }
         }
 
         // ---------------- pożar w kadłubie ----------------

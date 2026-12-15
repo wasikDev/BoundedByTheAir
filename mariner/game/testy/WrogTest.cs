@@ -55,6 +55,7 @@ static class WrogTest
             S("meldunek o myśliwcach", zauwazony ? 1 : 0, 1, 1);
             S("ataków w 4 min (para)", ataki, 2, 30);
             S("najbliżej", minOdl, 10, 400, "m");
+            Console.WriteLine($"    Zero: pocisków {y.PociskowWroga}, trafień {y.TrafienWNas} ({100.0 * y.TrafienWNas / Math.Max(1, y.PociskowWroga):F1}%), w tym 20 mm {y.Trafien20WNas}, na atak {(double)y.TrafienWNas / Math.Max(1, ataki):F1}");
             S("trafień w nas", y.TrafienWNas, 1, 250);
             int uszk = 0; foreach (var ins in y.Instalacje) if (ins.Stan != StanInstalacji.Sprawna) uszk++;
             Console.WriteLine($"    instalacje: {string.Join(", ", Array.ConvertAll(y.Instalacje, i => $"{i.Id} {i.Zycie:F2}"))}");
