@@ -378,7 +378,7 @@ public partial class Gra : Node3D
         if (siedze)
         {
             if (!mojeSteryZainicjowane) { mojeStery.Kopiuj(siec.JestHostem ? sim.Ster : SteryZTelemetrii()); mojeSteryZainicjowane = true; }
-            if (!hud.Pisze) Wejscie.CzytajStery(mojeStery, delta);
+            if (!hud.Pisze && MojaRana() < RanyZalogi.Zabity) Wejscie.CzytajStery(mojeStery, delta);
             if (!hud.MenuWidoczne) Wejscie.Dzwignie(sys.K, delta, UstawElement, i => siec.WyslijPolecenie(Siec.PolRozruch, i));
             if (siec.JestHostem || licznik % 2 == 0) siec.WyslijStery(MojFotel(), mojeStery);
         }
@@ -509,7 +509,7 @@ public partial class Gra : Node3D
         foreach (var (k, s) in strz.St)
         {
             if (!s.Moja) continue;
-            bool mozna = !hud.MenuWidoczne && !hud.Pisze && !Zewnatrz && Input.MouseMode == Input.MouseModeEnum.Captured;
+            bool mozna = !hud.MenuWidoczne && !hud.Pisze && !Zewnatrz && Input.MouseMode == Input.MouseModeEnum.Captured && MojaRana() < RanyZalogi.Zabity;
             s.Spust = ogienTest && czasGry > 2 || mozna && Input.IsMouseButtonPressed(MouseButton.Left);
             if (mozna && Input.IsActionJustPressed("km_obsluga")) s.Km.Obsluga();
             int nr = Array.IndexOf(Strzelanie.Bronie, k);
@@ -1040,6 +1040,8 @@ public partial class Gra : Node3D
         }
 
         pozKlatki = poz; qKlatki = q;
+        DrzenieRany(czasGry);
+        if (KomunikatRany() is { Length: > 0 } kr) kom = kom == "" ? kr : kom + "\n" + kr;
         RuchGracza(delta);
         KlawiszeGlowy(delta);
         Polecenia();
@@ -1296,7 +1298,7 @@ public partial class Gra : Node3D
         if (Input.IsActionJustPressed("kamera")) kameraZewn = !kameraZewn;
         if (Input.IsActionJustPressed("widok3")) { widok3 = !widok3; kameraZewn = false; poscigStart = true; poscigYaw = 0; poscigPitch = -0.12f; }
         if (Input.IsActionJustPressed("kamera") && kameraZewn) widok3 = false;
-        if (Input.IsActionJustPressed("usiadz"))
+        if (Input.IsActionJustPressed("usiadz") && MojaRana() < RanyZalogi.Zabity)
         {
             GlowaPrzes = Vector2.Zero;   // nowe miejsce — głowa na środku
             if (fotel >= 0)
@@ -1315,7 +1317,7 @@ public partial class Gra : Node3D
         if (fotel < 0 && !Zewnatrz && !hud.MenuWidoczne)
         {
             var c = Wejscie.Chod();
-            var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * dt);
+            var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * dt * ChodRany(MojaRana()));
             if (wn.Jest)
             {
                 var (x, h, s) = wn.Ruch(ja.Poz.X, ja.Poz.Y, ja.Poz.Z, ruch.X, ruch.Z);
@@ -1338,6 +1340,7 @@ public partial class Gra : Node3D
     public override void _UnhandledInput(InputEvent e)
     {
         if (!gra || hud.MenuWidoczne) return;
+        if (MojaRana() >= RanyZalogi.Zabity && e is InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right }) return;   // zabity nie klika
         // kabina: LPM klik / przeciąganie dźwigni, PPM w dół, kółko ±
         if (e is InputEventMouseButton kb && !Zewnatrz)
         {

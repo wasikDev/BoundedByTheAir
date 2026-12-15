@@ -271,9 +271,9 @@ public partial class Strzelanie : Node3D
         if (efektow > 40) return;
         var p = new CpuParticles3D
         {
-            Emitting = true, OneShot = true, Amount = 10, Lifetime = 0.9, Explosiveness = 0.95f,
+            Emitting = true, OneShot = true, Amount = 16, Lifetime = 1.0, Explosiveness = 0.95f,
             Mesh = new QuadMesh { Size = new Vector2(0.35f, 0.35f), Material = matPiany },
-            Direction = Vector3.Up, Spread = 12, InitialVelocityMin = 4, InitialVelocityMax = 9,
+            Direction = Vector3.Up, Spread = 16, InitialVelocityMin = 4, InitialVelocityMax = 10,
             Gravity = new Vector3(0, -9.8f, 0), ScaleAmountMin = 0.6f, ScaleAmountMax = 1.5f,
             Position = SamolotWizual.Wek(gdzie - poczatek),
         };
@@ -285,8 +285,8 @@ public partial class Strzelanie : Node3D
         if (efektow > 40) return;
         var p = new CpuParticles3D
         {
-            Emitting = true, OneShot = true, Amount = 8, Lifetime = 0.3, Explosiveness = 1f,
-            Mesh = new QuadMesh { Size = new Vector2(0.18f, 0.18f), Material = matIskry },
+            Emitting = true, OneShot = true, Amount = 12, Lifetime = 0.35, Explosiveness = 1f,
+            Mesh = new QuadMesh { Size = new Vector2(0.16f, 0.16f), Material = matIskry }, ScaleAmountMin = 0.5f, ScaleAmountMax = 1.3f,
             Spread = 180, InitialVelocityMin = 5, InitialVelocityMax = 14, Gravity = new Vector3(0, -9.8f, 0), DampingMin = 2, DampingMax = 6,
             ColorRamp = Czastki.Grad((0, new Color(1, 0.95f, 0.7f, 1)), (0.5f, new Color(1, 0.6f, 0.2f, 0.9f)), (1, new Color(0.8f, 0.2f, 0.05f, 0))),
             Position = SamolotWizual.Wek(gdzie - poczatek),

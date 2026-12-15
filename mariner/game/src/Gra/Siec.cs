@@ -16,6 +16,7 @@ public class InfoGracza
     public int Fotel = -1;           // −1 stoi, 0 pilot, 1 drugi pilot, 2+ pozostałe stanowiska (bez sterów lotu)
     public Vector3 Poz;              // układ modelu
     public float Yaw, Pitch;
+    public int Rana;                 // 0 zdrowy, 1 ranny, 2 ciężko ranny, 3 zabity (Sim/RanyZalogi.cs; liczy host)
 }
 
 public struct Migawka
@@ -229,7 +230,7 @@ public partial class Siec : Node
     {
         var ms = new MemoryStream(); var w = new BinaryWriter(ms);
         w.Write(Gracze.Count);
-        foreach (var g in Gracze.Values) { w.Write(g.Id); w.Write(g.Nazwa); w.Write(g.Fotel); }
+        foreach (var g in Gracze.Values) { w.Write(g.Id); w.Write(g.Nazwa); w.Write(g.Fotel); w.Write((byte)g.Rana); }
         if (Polaczony) Rpc(MethodName.ListaGraczy, ms.ToArray());
     }
 
@@ -241,10 +242,10 @@ public partial class Siec : Node
         var ids = new HashSet<long>();
         for (int i = 0; i < n; i++)
         {
-            long id = r.ReadInt64(); string nazwa = r.ReadString(); int fotel = r.ReadInt32();
+            long id = r.ReadInt64(); string nazwa = r.ReadString(); int fotel = r.ReadInt32(); int rana = r.ReadByte();
             ids.Add(id);
             if (!Gracze.TryGetValue(id, out var g)) { g = new InfoGracza { Id = id }; Gracze[id] = g; }
-            g.Nazwa = nazwa; g.Fotel = fotel;
+            g.Nazwa = nazwa; g.Fotel = fotel; g.Rana = rana;
         }
         foreach (var id in new List<long>(Gracze.Keys)) if (!ids.Contains(id)) Gracze.Remove(id);
     }
@@ -355,13 +356,21 @@ public partial class Siec : Node
     /// <summary>Host: łączy stery obu foteli (wolanty i pedały sprzężone mechanicznie, dźwignie wspólne).</summary>
     public void ZlozStery(Sterowanie cel)
     {
-        bool a = SteryAktywne[0] && Zajety(0), b = SteryAktywne[1] && Zajety(1);
+        // ranny pilot steruje słabiej (0,75 / 0,45 siły), zabity wcale (Sim/RanyZalogi.cs)
+        double ka = SilaPilota(0), kb = SilaPilota(1);
+        bool a = SteryAktywne[0] && ka > 0, b = SteryAktywne[1] && kb > 0;
         if (!a && !b) { cel.Pochylenie = cel.Przechylenie = cel.Kierunek = 0; return; }
         var s0 = SteryFoteli[0]; var s1 = SteryFoteli[1];
-        cel.Pochylenie = Math.Clamp((a ? s0.Pochylenie : 0) + (b ? s1.Pochylenie : 0), -1, 1);
-        cel.Przechylenie = Math.Clamp((a ? s0.Przechylenie : 0) + (b ? s1.Przechylenie : 0), -1, 1);
-        cel.Kierunek = Math.Clamp((a ? s0.Kierunek : 0) + (b ? s1.Kierunek : 0), -1, 1);
+        cel.Pochylenie = Math.Clamp((a ? s0.Pochylenie * ka : 0) + (b ? s1.Pochylenie * kb : 0), -1, 1);
+        cel.Przechylenie = Math.Clamp((a ? s0.Przechylenie * ka : 0) + (b ? s1.Przechylenie * kb : 0), -1, 1);
+        cel.Kierunek = Math.Clamp((a ? s0.Kierunek * ka : 0) + (b ? s1.Kierunek * kb : 0), -1, 1);
         // dźwignie silników, klapy, trymery i zapłon nie idą stąd: są w stanie kabiny (Kabina.cs, od 2026-12-09)
+    }
+
+    double SilaPilota(int fotel)
+    {
+        foreach (var g in Gracze.Values) if (g.Fotel == fotel) return g.Rana switch { 0 => 1, 1 => 0.75, 2 => 0.45, _ => 0 };
+        return 0;
     }
 
     bool Zajety(int fotel) { foreach (var g in Gracze.Values) if (g.Fotel == fotel) return true; return false; }

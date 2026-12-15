@@ -17,7 +17,9 @@ public partial class Systemy
     public static double? WrogWymuszony;      // --wrog=s: po s sekundach lotu niezależnie od etapu (próby, zrzuty)
     public static double WrogOdleglosc = 8000;
     public bool WrogJest { get { foreach (var w in Wrogowie) if (w.Jest) return true; return false; } }
-    public int TrafienWNas, TrafienWroga, Zestrzelone;
+    /// <summary>Skutki jednego trafienia Zero (awarie, instalacje, rany): 1,4 od 2026-12-15 (było 1).</summary>
+    public static double MnoznikObrazen = 1.4;
+    public int TrafienWNas, TrafienWroga, Zestrzelone, PociskowWroga, Trafien20WNas;
     Misja? misjaWroga;
     readonly List<Pocisk> pociskiWroga = new();
     readonly List<(int Lufa, W3 Wylot, W3 Vpocisku, bool Smuga)> strzalyWroga = new();
@@ -34,7 +36,7 @@ public partial class Systemy
             misjaWroga = Misja;
             WrogCzas = 480 + new Random(Misja.Ziarno ^ 77).NextDouble() * 600;
             foreach (var w in Wrogowie) w.Etap = EtapWroga.Brak;
-            pociskiWroga.Clear(); TrafienWNas = TrafienWroga = Zestrzelone = 0;
+            pociskiWroga.Clear(); TrafienWNas = TrafienWroga = Zestrzelone = PociskowWroga = Trafien20WNas = 0;
             czasLotu = 0;
         }
         bool pora = WrogWymuszony is double wym ? czasLotu >= wym && WrogCzas >= 0
@@ -52,6 +54,7 @@ public partial class Systemy
             if (etap0 != EtapWroga.Spada && w.Etap == EtapWroga.Spada && w.Trafien > 0) Zestrzelone++;   // od pożaru/silnika w locie
             if (etap0 != EtapWroga.Zniszczony && w.Etap == EtapWroga.Zniszczony) Meldunki.Add($"{(k == 0 ? "Zero" : "Drugie Zero")} wpadło do wody!");
             if (etap0 == EtapWroga.Ucieczka && w.Etap == EtapWroga.Brak) Meldunki.Add($"{(k == 0 ? "Zero" : "Drugie Zero")} odleciało.");
+            PociskowWroga += strzalyWroga.Count;
             foreach (var (lufa, wylot, v, smuga) in strzalyWroga)
                 pociskiWroga.Add(new Pocisk { P = wylot, V = v, Smuga = smuga, Bron = 100 + 10 * k + lufa, Rodzaj = (byte)Mysliwiec.Lufy[lufa].Bron });
         }
@@ -161,8 +164,10 @@ public partial class Systemy
     public void Postrzal(Samolot s, W3 g, RodzajBroni r)
     {
         TrafienWNas++;
+        if (r == RodzajBroni.Dzialko20) Trafien20WNas++;
         trafienOdMeldunku++;
-        double sila = r == RodzajBroni.Dzialko20 ? 1 : 0.25;   // 20 mm z zapalnikiem i odłamkami vs 7,7 mm
+        // 20 mm z zapalnikiem i odłamkami vs 7,7 mm; × MnoznikObrazen (2026-12-15: mniej trafień, każde groźniejsze)
+        double sila = (r == RodzajBroni.Dzialko20 ? 1 : 0.25) * MnoznikObrazen;
         string gdzie;
         int sil = GondolaSilnika(g);
         if (sil >= 0)

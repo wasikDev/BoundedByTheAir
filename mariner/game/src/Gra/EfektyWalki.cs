@@ -99,7 +99,10 @@ public partial class EfektyWalki : Node3D
         }
         else
         {
-            Wyrzut(sw, false, 6, 0.22f, iskra, grBlysk, 5, 14, new Vector3(0, -9.8f, 0), 0.8f, 1f, null, 180, 3);
+            Wyrzut(sw, false, 8, 0.22f, iskra, grBlysk, 5, 14, new Vector3(0, -9.8f, 0), 0.8f, 1f, null, 180, 3);
+            // 2026-12-15: mały obłoczek pyłu/farby i kilka płatków blachy — przebicie widać też z daleka, nie tylko iskrę
+            Wyrzut(sw, false, 3, 0.6f, new QuadMesh { Size = new Vector2(0.35f, 0.35f), Material = mDym }, grDym, 1, 3, new Vector3(0, 0.3f, 0), 1f, 0.5f, null, 180, 2);
+            Wyrzut(sw, false, 4, 1.0f, new QuadMesh { Size = new Vector2(0.03f, 0.02f), Material = mOdlamki, Orientation = PlaneMesh.OrientationEnum.Y }, null, 2, 6, new Vector3(0, -9.8f, 0), 1f);
             if (teraz - ostatniPyk > 0.035)   // seria 7,7 mm: najwyżej ~30 „pyk” na sekundę
             {
                 ostatniPyk = teraz;
