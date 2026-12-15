@@ -12,8 +12,8 @@ namespace Mariner.Gra;
 
 public partial class Kokpit : Node3D
 {
-    public const string SciezkaPanelu = "res://assets/kokpit/PANEL_v1.2.glb";
-    public const string SciezkaBocznych = "res://assets/kokpit/PANELE_BOCZNE_v1.1.glb";
+    public const string SciezkaPanelu = "res://assets/kokpit/PANEL_v2.0.glb";
+    public const string SciezkaBocznych = "res://assets/kokpit/PANELE_BOCZNE_v2.0.glb";
 
     // ruch części: obrót wokół osi lokalnej (stopnie) albo przesuw wzdłuż osi lokalnej (m)
     record Ruch(string Wezel, Vector3 Os, bool Przesuw, float[] Wartosci);   // Wartosci: dla stanów — kąt/przesuw każdego stanu; dla ciągłych — [przy Min, przy Max]
@@ -165,6 +165,7 @@ public partial class Kokpit : Node3D
             if (!ResourceLoader.Exists(sciezka)) { GD.PrintErr("Kokpit: brak " + sciezka); continue; }
             var n = GD.Load<PackedScene>(sciezka).Instantiate<Node3D>();
             AddChild(n);
+            LakierKokpitu.Zastosuj(n, sciezka.Replace(".glb", "_zuzycie.png"));
         }
         var stanowiska = WczytajStanowiska();
         Zbieraj(this);
