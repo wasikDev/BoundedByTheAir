@@ -259,7 +259,7 @@ public partial class Hud : CanvasLayer
                 : "radar STANDBY",
             "radio" => etap == Mariner.Sim.EtapMisji.Patrol ? "NASŁUCH WROGA: RAX LOW na CW, szukaj obcej telegrafii 380–520 kHz (okręt nadaje co kilka min); potem DZ ta sama częst., CW, LOOP, rama na minimum, B = namiar dla nawigatora"
                 : szukanie ? "nasłuch bazy 4235 kHz: RAX MEDIUM na CW, zakres 3, strojenie ok. 20 %, TEL B (lampy grzeją się ok. 15 s); GO-9 zasilanie (rozgrzanie 30 s), kanał 2"
-                : kontakt ? "depesza CONTACT do bazy: GO-9 rozgrzany, wysokie napięcie ON, kanał 2; Morse Spacją albo z listy (PgUp/PgDn, Enter); odpowiedź na RAX"
+                : kontakt ? "depesza CONTACT do bazy: GO-9 rozgrzany, wysokie napięcie ON, kanał 2; Morse Spacją albo przycisk NADAJ (Enter / kartka M); odpowiedź na RAX"
                 : powrot ? "radiolatarnia BZ 355 kHz — namiar ramą DZ (LOOP, minimum); zwiń antenę wleczoną przed wodowaniem"
                 : "radio OFF",
             "waist_L" or "waist_P" => "obserwuj swoją burtę (morze, samoloty); LPM — ogień, R — rączka zamka / nowa skrzynka; krótkie serie, lufa się grzeje",
@@ -407,7 +407,8 @@ public partial class Hud : CanvasLayer
  U              mechanik: rozruch wybranego silnika
  M              nawigator: arkusz nawigacyjny (przy stole nawigatora); przy radiu: kartka ze spisem depesz
  Spacja         radio: klucz telegraficzny (Morse)
- PgUp / PgDn    radio: wybór depeszy z listy, Enter = nadaj kluczem automatycznym
+ PgUp / PgDn    radio: wybór depeszy z listy (albo klik na kartce, M)
+ Enter          radio: NADAJ wybraną depeszę kluczem automatycznym; Backspace = przerwij
  O              omówienie lotu (raport dla całej załogi; w locie wstępny)
  F12            zgłoszenie błędu / notatka (zapis + zrzut ekranu)
 

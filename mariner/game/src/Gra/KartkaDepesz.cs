@@ -1,6 +1,7 @@
 // Spis depesz radiooperatora na kartce: leży na stole radia (tekstura z SubViewport) i po M przy radiu
 // otwiera się na ekranie (kremowy papier, maszynopis, numery = numery z listy PgUp/PgDn, opis po polsku ołówkiem).
-// Klik w wiersz wybiera depeszę do klucza automatycznego (Enter nadaje).
+// Klik w wiersz wybiera depeszę; osobny przycisk NADAJ (na dole kartki, albo Enter, albo dwuklik w wiersz) nadaje ją
+// kluczem automatycznym, PRZERWIJ (albo Backspace) zatrzymuje klucz.
 using System;
 using System.Collections.Generic;
 using Godot;
@@ -16,7 +17,11 @@ public partial class KartkaDepesz : Control
     /// <summary>Dziennik radiowy (nadane, odebrane, namiary, kontakty) — rysowany obok kartki, gdy jest miejsce.</summary>
     public List<string>? Dziennik;
     int dziennikIle = -1;
-    public event Action<int>? Wybrano;
+    public event Action<int>? Wybrano, Nadaj;
+    public event Action? Przerwij;
+    /// <summary>Klucz automatyczny: −1 stoi, inaczej numer depeszy + nadana część (Tel.AutoDepesza).</summary>
+    public float Automat = -1;
+    float automatRys = -2;
 
     Font font = null!, fontB = null!, fontO = null!;
     static readonly Color Tlo = new(0, 0, 0, 0.72f), Papier = new(0.94f, 0.91f, 0.81f), Ramka = new(0.30f, 0.27f, 0.22f),
@@ -55,6 +60,7 @@ public partial class KartkaDepesz : Control
         var w = GetViewportRect().Size;
         if (Size != w) { Position = Vector2.Zero; Size = w; QueueRedraw(); }
         if (Wybrana != wybranaRys) { wybranaRys = Wybrana; QueueRedraw(); }
+        if (Math.Abs(Automat - automatRys) > 0.004f) { automatRys = Automat; QueueRedraw(); }
         if (Dziennik != null && Dziennik.Count != dziennikIle) { dziennikIle = Dziennik.Count; QueueRedraw(); }
     }
 
@@ -114,8 +120,30 @@ public partial class KartkaDepesz : Control
         T(30, yd + 20, "✓ = meldunek o kontakcie — zalicza zadanie misji.", 11, Pieczec, fontO);
         T(30, yd + 38, "Odpowiedź: VP2 DE NBZ R ... K. Baza podaje namiar (QTE) i odległość z namierzania, kurs do bazy,", 10, Druk);
         T(30, yd + 52, "wiatr, stan morza, godzinę, ETA. Niezrozumiałe: AGN / SAY AGAIN — nadaj jeszcze raz.", 10, Druk);
-        if (Nakladka)
-            T(0, H - 26, "klik / PgUp PgDn = wybór   ·   Enter = nadaj kluczem automatycznym   ·   M = odłóż kartkę", 11, Tusz, fontB, HorizontalAlignment.Center, W);
+        if (Nakladka) RysujPrzyciski();
+    }
+
+    // przyciski na dole kartki (jednostki arkusza)
+    static readonly Rect2 PrzNadaj = new(30, 950, 250, 30), PrzPrzerwij = new(290, 950, 150, 30);
+
+    void Prostokat(Rect2 r, Color tlo, Color ramka)
+    {
+        var rr = new Rect2(p0 + r.Position * sk, r.Size * sk);
+        DrawRect(rr, tlo); DrawRect(rr, ramka, false, 2);
+    }
+
+    void RysujPrzyciski()
+    {
+        bool nadaje = Automat >= 0;
+        var szary = new Color(0.55f, 0.53f, 0.48f);
+        int nr = Math.Clamp(Wybrana, 0, RadioDepesze.Lista.Count - 1) + 1;
+        Prostokat(PrzNadaj, nadaje ? new Color(0.85f, 0.82f, 0.72f) : new Color(0.20f, 0.36f, 0.22f), nadaje ? szary : Tusz);
+        T(PrzNadaj.Position.X, PrzNadaj.Position.Y + 21, nadaje ? $"NADAJĘ {(int)Automat + 1}… {(Automat - (int)Automat) * 100:F0} %" : $"▶ NADAJ DEPESZĘ {nr}",
+            14, nadaje ? szary : Papier, fontB, HorizontalAlignment.Center, PrzNadaj.Size.X);
+        Prostokat(PrzPrzerwij, nadaje ? Pieczec : new Color(0.85f, 0.82f, 0.72f), nadaje ? Tusz : szary);
+        T(PrzPrzerwij.Position.X, PrzPrzerwij.Position.Y + 21, "■ PRZERWIJ", 14, nadaje ? Papier : szary, fontB, HorizontalAlignment.Center, PrzPrzerwij.Size.X);
+        T(452, 961, "klik = wybór · dwuklik / Enter = nadaj", 10, Tusz, fontB);
+        T(452, 976, "Backspace = przerwij · M = odłóż kartkę", 10, Tusz, fontB);
     }
 
     const float DzW = 560;
@@ -159,12 +187,16 @@ public partial class KartkaDepesz : Control
     {
         if (e is not InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Left } b) return;
         var q = (b.Position - p0) / sk;
+        if (PrzNadaj.HasPoint(q)) { if (Automat < 0 && Wybrana >= 0) Nadaj?.Invoke(Wybrana); AcceptEvent(); return; }
+        if (PrzPrzerwij.HasPoint(q)) { if (Automat >= 0) Przerwij?.Invoke(); AcceptEvent(); return; }
         for (int i = 0; i < RadioDepesze.Lista.Count; i++)
         {
             var p = PozWiersza(i);
             if (q.X >= p.X - 6 && q.X <= p.X + 338 && q.Y >= p.Y && q.Y < p.Y + Wiersz)
             {
-                Wybrana = i; Wybrano?.Invoke(i); QueueRedraw(); break;
+                Wybrana = i; Wybrano?.Invoke(i); QueueRedraw();
+                if (b.DoubleClick && Automat < 0) Nadaj?.Invoke(i);
+                break;
             }
         }
         AcceptEvent();
