@@ -19,6 +19,8 @@ public class Misja
     public bool WykrytyRadarem, WykrytyWzrokiem;
     public string Rozkaz = "";
     public int Ziarno;
+    public double Qnh = 29.92;           // inHg przy bazie (wieża podaje na ATA kanał 1)
+    public int KodIff = 1;               // tryb IFF dnia (1–4) z rozkazu
     public readonly DziennikLotu Dziennik = new();   // omówienie po misji (Omowienie.cs)
     int potwierdzeniaPrzyKontakcie;
     public readonly NadawanieOkretu Nadawanie;   // okręt nadaje Morse'em kaną (nasłuch i namiar DZ, NasluchWroga.cs)
@@ -40,10 +42,13 @@ public class Misja
         CelZ = -Math.Cos(nam) * odl + (r.NextDouble() - 0.5) * 24000;
         CelKursDeg = r.NextDouble() * 360;
         Nadawanie = new NadawanieOkretu(ziarno);
+        Qnh = Math.Round(29.72 + r.NextDouble() * 0.40, 2);
+        KodIff = 1 + r.Next(4);
         Rozkaz = $"ROZKAZ: patrol w sektorze {SektorNamiarDeg:000}° od bazy, {SektorOdlKm:F0} km (±15 km). "
                + "Meldunek z wywiadu: nieprzyjacielski okręt. Znaleźć (radar SEARCH), zameldować kontakt bazie na 4235 kHz, "
                + "wrócić na radiolatarnię BZ 355 kHz i wodować przy bazie. "
-               + "Wywiad radiowy: okręty nieprzyjaciela pracują telegrafią na 380–520 kHz — nasłuch RAX LOW, namiar ramą DZ.";
+               + "Wywiad radiowy: okręty nieprzyjaciela pracują telegrafią na 380–520 kHz — nasłuch RAX LOW, namiar ramą DZ. "
+               + $"IFF dnia: tryb {KodIff}. Ciśnienie przy bazie {Qnh:F2} inHg (wieża na ATA kanał 1).";
     }
 
     public double OdlCelu(W3 p) => Math.Sqrt((p.X - CelX) * (p.X - CelX) + (p.Z - CelZ) * (p.Z - CelZ));

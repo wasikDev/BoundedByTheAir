@@ -83,6 +83,7 @@ public partial class Systemy
         NapelnijZbiorniki(s.MasaPaliwaKg);
         UstawMechanikaPoUstawieniu(true);
         UzbrojenieOdNowa(s);   // SystemyUzbrojenie.cs: pełny ładunek torped i bomb
+        PulpitOdNowa();
         for (int i = 0; i < 2; i++) { TempGlowic[i] = powietrze ? 180 : 140; s.Silniki[i].Oblodzenie = 0; }
     }
 
@@ -173,9 +174,12 @@ public partial class Systemy
         int zrodla = pr + (genApu ? 1 : 0);
         double pobor = 25;   // A: stałe odbiorniki (zapłon? nie — iskrowniki są niezależne; przetwornice, lampki)
         string[] b12 = { "BEZP12_1", "BEZP12_2", "BEZP12_3", "BEZP12_4", "BEZP12_5", "BEZP12_6", "BEZP12_7" };
-        double[] a12 = { 6, 4, 0, 30, 40, 12, 10 };   // radar: pobór liczy PoborRadaru()
+        double[] a12 = { 6, 4, 0, 30, 40, 12, 10 };   // BEZP12_5 grzanie szyb i BEZP12_7 Pitot liczone zawsze (grzałki)   // radar: pobór liczy PoborRadaru()
         for (int k = 0; k < 7; k++) if (K.Wl(i_(b12[k]))) pobor += a12[k];
         if (K.Wl(i_("RADIO_ZAS"))) pobor += 8;
+        if (K.Wl(i_("GNIAZDO"))) pobor += 15;                                       // kombinezony grzewcze pilotów
+        for (int k = 0; k < 2; k++) if (K.Wl(i_(k == 0 ? "WYCIER_L" : "WYCIER_P"))) pobor += 4;
+        if (K.Wl(i_("CELOWNIK"))) pobor += 5; if (K.Wl(i_("PDI"))) pobor += 1; if (K.Wl(i_("IFF_1"))) pobor += 3;
         for (int k = 1; k <= 11; k++) if (K.Wl(i_($"SWIATLA_{k}"))) pobor += k <= 2 ? 20 : 3;
         if (K.Wl(i_("BEZP25_4"))) pobor += 10;
         pobor += 6 * (K.Wart(i_("UV_L")) + K.Wart(i_("UV_P")) + K.Wart(i_("PODSW_DOL")) + K.Wart(i_("PODSW_GORA")));
@@ -243,6 +247,7 @@ public partial class Systemy
         RadioKrok(dt, s, prad);
         RadarKrok(dt, s);
         MisjaKrok(dt, s);
+        PulpitKrok(dt, s, tPowK - 273.15, wLocie);   // SystemyPulpit.cs: ATA, interkom, IFF, szyby, Pitot, celownik
         KrokWroga(dt, s);
         KrokInstalacji(dt, s); SkutkiInstalacji(s);
 

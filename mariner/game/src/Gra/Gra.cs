@@ -191,7 +191,11 @@ public partial class Gra : Node3D
             sys.K.Rozpakuj(b);
             foreach (var (i, v) in moje) sys.K.W[i] = v;
         };
-        siec.MeldunekOdebrany += t => { meldunki.Add((t, czasGry)); if (meldunki.Count > 5) meldunki.RemoveAt(0); dzwiek.Trzask(0.05f); };
+        siec.MeldunekOdebrany += t =>
+        {   // ATA (Sim/SystemyPulpit.cs): głos w słuchawkach pilotów — słyszą tylko piloci w fotelach
+            if (t.StartsWith("ATA ")) { if (MojFotel() is not (0 or 1)) return; t = "Słuchawki ATA, kanał " + t[4..]; }
+            meldunki.Add((t, czasGry)); if (meldunki.Count > 5) meldunki.RemoveAt(0); dzwiek.Trzask(0.05f);
+        };
         siec.ZmianyKabinyOdebrane += b =>
         {
             double teraz = Time.GetTicksMsec() / 1000.0;
@@ -246,6 +250,9 @@ public partial class Gra : Node3D
 
         hud = new Hud { Name = "Hud" };
         AddChild(hud);
+        pulpitEkran = new PulpitEkran { Name = "PulpitEkran" };
+        AddChild(pulpitEkran);
+        pulpitEkran.Meldunek += m => { meldunki.Add((m, czasGry)); if (meldunki.Count > 5) meldunki.RemoveAt(0); };
         hud.Zgloszenie += ZapiszZgloszenie;
         mapa = new MapaNawigatora { Name = "Mapa", N = nawig };
         hud.AddChild(mapa);
@@ -898,6 +905,12 @@ public partial class Gra : Node3D
         for (int i = 0; i < 2; i++) { var tp = y.Torpedy[i]; t[Tel.Torp0 + 3 * i] = tp.Stan; t[Tel.Torp0 + 3 * i + 1] = (float)tp.Poz.X; t[Tel.Torp0 + 3 * i + 2] = (float)tp.Poz.Z; }
         t[Tel.WybNr] = y.WybuchNr; t[Tel.WybX] = (float)y.WybuchPoz.X; t[Tel.WybZ] = (float)y.WybuchPoz.Z; t[Tel.WybRodzaj] = y.WybuchRodzaj;
         t[Tel.CelTonie] = (float)y.CelTonie;
+        t[Tel.Qnh] = (float)y.Qnh; t[Tel.Pitot] = (float)y.Pitot; t[Tel.Mokro] = (float)y.Mokro; t[Tel.Szron] = (float)y.Szron;
+        t[Tel.Wycier] = (y.Wycieraczka[0] ? 1 : 0) | (y.Wycieraczka[1] ? 2 : 0);
+        t[Tel.IcsNr] = y.IcsNr; t[Tel.IcsOd] = y.IcsOd; t[Tel.IcsMowi] = y.IcsMowi;
+        t[Tel.Celownik] = (y.CelownikZasilony ? Tel.CelZas : 0) | (y.CelownikMaCel ? Tel.CelMa : 0) | (y.PdiZasilony ? Tel.CelPdi : 0);
+        t[Tel.Pdi] = (float)y.Pdi; t[Tel.CelT] = (float)y.CelownikT; t[Tel.Iff] = y.IffStan;
+        t[Tel.CelownikX] = (float)y.CelownikCel.X; t[Tel.CelownikZ] = (float)y.CelownikCel.Z;
         t[Tel.Awarie] = y.Awarie.Count; t[Tel.LosoweAwarie] = y.LosoweAwarie ? 1 : 0;
         for (int i = 0; i < 2; i++) { t[Tel.Cht0 + i] = (float)y.TempGlowic[i]; t[Tel.Gaz0 + i] = (float)y.TempGaznika[i]; t[Tel.Ff0 + i] = (float)y.Przeplyw[i]; }
         for (int i = 0; i < 5; i++) t[Tel.Zb0 + i] = (float)y.ZbiornikGal[i];
@@ -990,7 +1003,7 @@ public partial class Gra : Node3D
         if (gra && !hud.MenuWidoczne)
         {   // w fotelu (poza wieżyczkami i burtami) kursor do klikania; Alt trzymany = rozglądanie myszą
             int mf = MojFotel();
-            bool stanowiskoBroni = mf >= 0 && (KluczeFoteli[mf].StartsWith("turret") || KluczeFoteli[mf].StartsWith("waist"));
+            bool stanowiskoBroni = mf >= 0 && (KluczeFoteli[mf].StartsWith("turret") || KluczeFoteli[mf].StartsWith("waist")) || celownikWidok;
             bool chce = mapa.Visible || kartka.Visible || mf >= 0 && !stanowiskoBroni && !Zewnatrz && !Input.IsKeyPressed(Key.Alt) && (zrzut == "" || myszTest != null);
             if (chce != kursor || Input.MouseMode != (chce ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured))
             {
@@ -1147,6 +1160,8 @@ public partial class Gra : Node3D
         bool przyRadiu = PrzyStanowisku("radio", 0.45f, 4.95f);
         dzwiek.Radio(tel, przyRadiu, delta, sys.K);
         dzwiek.Ara(tel, !Zewnatrz && MojFotel() is 0 or 1, delta, sys.K);   // odbiorniki ARA w słuchawkach pilotów
+        CelownikPrzelacz();
+        pulpitEkran.Aktualizuj(tel, sys.K, MojKlucz(), Zewnatrz, hud.Czysty, celownikWidok, delta);   // szyba, P.D.I., interkom, celownik
         StanowiskoRadia(tel, przyRadiu, delta);
         if (tel.Length >= Tel.Ile && (int)tel[Tel.RadioKomNr] != radioKomNr)
         {
@@ -1164,7 +1179,8 @@ public partial class Gra : Node3D
         // pole widzenia (pionowe): z oczu 58° ≈ 80° w poziomie przy 16:9 — przy 70° (≈ 102°) wnętrze wyglądało na małe,
         // a gracz na za dużego; z zewnątrz szerzej
         fovAkt = Mathf.Lerp(fovAkt, zoomFov, 1 - Mathf.Exp(-12f * (float)delta));
-        kamera.Fov = fovZrzutu > 0 ? fovZrzutu : Zewnatrz ? 70f : fovAkt;
+        CelownikKamera(ref kamSw, ref kamBaza, poz, q, tel);   // GraCelownik.cs: widok przez celownik bombowy
+        kamera.Fov = fovZrzutu > 0 ? fovZrzutu : celownikWidok ? celFov : Zewnatrz ? 70f : fovAkt;
         kamera.GlobalTransform = new Transform3D(kamBaza, SamolotWizual.Wek(kamSw - poczatek));
 
         {
@@ -1399,6 +1415,7 @@ public partial class Gra : Node3D
     public override void _UnhandledInput(InputEvent e)
     {
         if (!gra || hud.MenuWidoczne) return;
+        if (CelownikWejscie(e)) return;
         if (MojaRana() >= RanyZalogi.Zabity && e is InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right }) return;   // zabity nie klika
         // kabina: LPM klik / przeciąganie dźwigni, PPM w dół, kółko ±
         if (e is InputEventMouseButton kb && !Zewnatrz)
@@ -1512,7 +1529,7 @@ public partial class Gra : Node3D
     void NaPolecenie(int rodzaj, int arg, long kto)
     {
         // polecenia testowe (F2–F9, P) tylko z foteli pilotów: przy 5 graczach ktoś przy radiu mógłby przypadkiem zresetować lot
-        if (rodzaj is not (Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt) && siec.Gracze.Count > 1
+        if (rodzaj is not (Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik) && siec.Gracze.Count > 1
             && !(siec.Gracze.TryGetValue(kto, out var gk) && gk.Fotel is 0 or 1)) return;
         switch (rodzaj)
         {
@@ -1561,6 +1578,8 @@ public partial class Gra : Node3D
                 siec.WyslijMeldunek(kr.Meldunek);
                 if (kr.Ok) siec.WyslijZdarzenie(Siec.ZdKontakt, (int)Math.Round(kr.Rzecz * 10) % 3600 + 10000 * (int)Math.Round(kr.OdlMm * 10) + 10000000 * ((int)Math.Round(kr.Wzgl) % 360));
                 break;
+            case Siec.PolCelownik:
+                siec.WyslijMeldunek(sys.UstawCelownik(arg, sim)); break;
             case Siec.PolPokazAwarie:
                 siec.WyslijMeldunek(sys.Awarie.Count == 0 ? "Aktywne awarie: brak." : "Aktywne awarie: " + string.Join(", ", sys.Awarie)); break;
             case Siec.PolMasa:
@@ -1879,7 +1898,12 @@ public static class Tel
         DzwFlagi = 226, Spraw0 = 227, Spraw1 = 228,
         // od 2026-12-19: uzbrojenie (Sim/SystemyUzbrojenie.cs): maska ładunku (bit 0–1 torpedy na zaczepach, 2–5 bomby), drzwi 0..1,
         // torpedy po 3 wartości (stan, x, z), licznik wybuchów z miejscem i rodzajem, tonięcie okrętu 0..1
-        Uzbr = 229, DrzwiBomb = 230, Torp0 = 231, /* 231..236 */ WybNr = 237, WybX = 238, WybZ = 239, WybRodzaj = 240, CelTonie = 241, Ile = 242;
+        Uzbr = 229, DrzwiBomb = 230, Torp0 = 231, /* 231..236 */ WybNr = 237, WybX = 238, WybZ = 239, WybRodzaj = 240, CelTonie = 241,
+        // od 2026-12-19: reszta pulpitu pilotów (Sim/SystemyPulpit.cs): QNH, zatkanie Pitota, woda i szron na szybie, wycieraczki (bity L/P),
+        // interkom (licznik wywołań, kto, kto mówi), celownik (bity CelZas…, P.D.I. −1..1, s do zrzutu), IFF (Systemy.IffStan)
+        Qnh = 242, Pitot = 243, Mokro = 244, Szron = 245, Wycier = 246, IcsNr = 247, IcsOd = 248, IcsMowi = 249,
+        Celownik = 250, Pdi = 251, CelT = 252, Iff = 253, CelownikX = 254, CelownikZ = 255, Ile = 256;
+    public const int CelZas = 1, CelMa = 2, CelPdi = 4;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;
     public const int EfOlejL = 1, EfOlejP = 2, EfPaliwoKad = 4, EfZrzut = 8;
     public const int InstIle = 4, InstLiczba = 13;

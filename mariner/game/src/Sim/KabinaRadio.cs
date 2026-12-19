@@ -62,13 +62,13 @@ public static partial class Kabina
         P("LM7_KWARC", "Falomierz LM-7 — kwarc kalibracyjny", 0, "OFF", "ON");
         P("LM7_ZAKRES", "Falomierz LM-7 — zakres", 0, "1", "2");
         C("LM7_KOREKTA", "Falomierz LM-7 — korektor", 0, 1, 0.5f, Proc);
-        M("RL24_PTT", "Interkom RL-24 — nadawanie");
+        M("RL24_PTT", "Interkom RL-24 — nadawanie i wywołanie (brzęczyk u załogi)");
 
         for (int i = od; i < Def.Count; i++)
         {
             var d = Def[i];
             d.Stanowisko = "radio";
-            d.Nieaktywny = d.Id.Contains("_GNIAZDO") || d.Id is "DZ_AUDIO" or "RL24_PTT"
+            d.Nieaktywny = d.Id.Contains("_GNIAZDO") || d.Id is "DZ_AUDIO"
                            || d.Id.StartsWith("LM7_") || d.Id.StartsWith("GO9_S");
         }
     }
