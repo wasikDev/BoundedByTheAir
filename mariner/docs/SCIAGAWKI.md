@@ -16,6 +16,12 @@ Klawisze wspólne: **F** usiądź/wstań, **F1** pomoc, **Alt** rozglądanie w f
 
 ## Misja (wszyscy)
 
+**Pora dnia i pogoda** (menu główne, wybiera host; klienci dostają od hosta): świt, rano, południe, popołudnie, zmierzch,
+noc, przed świtem albo losowo; pogodnie, zachmurzenie, szkwały, burza albo losowo. Start zawsze dziobem pod wiatr
+(kierunek w wierszu telemetrii i w depeszy WEATHER). Nocą i w deszczu okręt widać z bliska — szukać radarem; w nocy
+mechanik może przełączyć oświetlenie przedziałów na RED (pokrętło 37). W chmurze nic nie widać i rzuca; w ulewie
+prąd w dół do 6 m/s — omijać szare kurtyny deszczu nisko nad wodą. W chmurze powyżej ~4 km (poniżej 0 °C) lód.
+
 **Start z zimnego samolotu:** wszystko wyłączone, szyna bez prądu, silniki stoją. Wiersz **TY** u góry ekranu podaje
 kolejny krok rozruchu Twojego stanowiska („ROZRUCH 3/12: …”) i przechodzi dalej sam, gdy go wykonasz.
 **Tryb nauki** (domyślnie włączony, Ustawienia → Sterowanie): wiersz TY dopisuje „BRAK: …” (np. „BRAK: ANT. SCAN ROTATE”),

@@ -28,6 +28,9 @@ public sealed class UstawieniaDane
     public bool Poswiata = true;           // glow
     public bool Chmury = true;
     public bool LicznikFps;
+    // --- misja (menu główne; obowiązuje u hosta i w locie solo) ---
+    public int PoraDnia = 1;               // indeks Pogoda.PoryGodz, −1 losowo
+    public int Pogoda = 0;                 // RodzajPogody, −1 losowo
     // --- sterowanie ---
     public double CzuloscMyszy = 1.0;      // mnożnik 0,2…3,0
     public bool OdwrocY;
@@ -109,6 +112,7 @@ public sealed class UstawieniaDane
         W("czulosc_myszy", F(CzuloscMyszy)); W("odwroc_y", B(OdwrocY)); W("pole_widzenia", PoleWidzenia.ToString(CultureInfo.InvariantCulture));
         W("sila_drgan", SilaDrgan.ToString(CultureInfo.InvariantCulture));
         W("tryb_nauki", B(TrybNauki));
+        W("pora_dnia", PoraDnia.ToString(CultureInfo.InvariantCulture)); W("pogoda", Pogoda.ToString(CultureInfo.InvariantCulture));
         W("glos_ogolna", GlosOgolna.ToString(CultureInfo.InvariantCulture)); W("glos_samolot", GlosSamolot.ToString(CultureInfo.InvariantCulture));
         W("glos_efekty", GlosEfekty.ToString(CultureInfo.InvariantCulture)); W("glos_radio", GlosRadio.ToString(CultureInfo.InvariantCulture));
         return s.ToString();
@@ -144,6 +148,7 @@ public sealed class UstawieniaDane
         u.CzuloscMyszy = D("czulosc_myszy", u.CzuloscMyszy); u.OdwrocY = Bo("odwroc_y", u.OdwrocY); u.PoleWidzenia = I("pole_widzenia", u.PoleWidzenia);
         u.SilaDrgan = I("sila_drgan", u.SilaDrgan);
         u.TrybNauki = Bo("tryb_nauki", u.TrybNauki);
+        u.PoraDnia = I("pora_dnia", u.PoraDnia); u.Pogoda = I("pogoda", u.Pogoda);
         u.GlosOgolna = I("glos_ogolna", u.GlosOgolna); u.GlosSamolot = I("glos_samolot", u.GlosSamolot);
         u.GlosEfekty = I("glos_efekty", u.GlosEfekty); u.GlosRadio = I("glos_radio", u.GlosRadio);
         u.Popraw();

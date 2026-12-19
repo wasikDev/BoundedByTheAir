@@ -104,7 +104,8 @@ public static class Ustawienia
             var env = swiat.Otoczenie.Environment;
             env.GlowEnabled = d.Poswiata;
             // przy krótszym zasięgu gęstsza mgła, żeby koniec świata nie był widoczny jako krawędź (ok. 7 % przejrzystości na granicy)
-            env.FogDensity = Math.Max(0.000045f, 2.7f / (d.ZasiegKm * 1000f));
+            swiat.MglaUstawien = Math.Max(0.000045f, 2.7f / (d.ZasiegKm * 1000f));   // pogoda może zagęścić (SwiatPogoda.cs)
+            env.FogDensity = swiat.MglaUstawien;
             swiat.UstawJakosc(d.Ocean, d.Chmury, d.ZasiegKm * 1000f);
         }
         if (vp.GetCamera3D() is Camera3D kam) kam.Far = Math.Max(2000f, d.ZasiegKm * 1000f * 1.5f);

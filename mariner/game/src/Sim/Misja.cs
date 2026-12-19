@@ -76,7 +76,7 @@ public class Misja
             case EtapMisji.Patrol:
                 if (y.CelNaRadarze(s))
                 { WykrytyRadarem = true; Dziennik.Wykrycie(s, y, this); return Kontakt("radar: echo okrętu", y); }
-                if (odlCelu < ZasiegWzroku && !naWodzie) { WykrytyWzrokiem = true; Dziennik.Wykrycie(s, y, this); return Kontakt("obserwacja: okręt na wodzie", y); }
+                if (odlCelu < Pogoda.ZasiegObserwacji(s.Poz, s.Czas, y.Zegar, ZasiegWzroku) && !naWodzie) { WykrytyWzrokiem = true; Dziennik.Wykrycie(s, y, this); return Kontakt("obserwacja: okręt na wodzie", y); }
                 break;
             case EtapMisji.Kontakt:
                 if (y.MeldunkiKontaktu > potwierdzeniaPrzyKontakcie) { Etap = EtapMisji.Zameldowano; CzasMeldunku = Czas; return "Misja: baza potwierdziła meldunek. Wracać do bazy."; }

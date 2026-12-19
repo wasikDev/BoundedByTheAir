@@ -22,6 +22,14 @@ uniform sampler2D kadlub_w : filter_linear, repeat_disable;   // R: półszeroko
 uniform bool kadlub_od_srodka = false;   // kamera w kadłubie: maska poszerzona (siatka 20 cm nie łapie obłych załamań dna)
 uniform vec4 kadlub_zakres = vec4(0.0, 1.0, 0.0, 1.0);          // s0, s1, h0, h1 (środki skrajnych tekseli)
 uniform vec2 kadlub_rozm = vec2(1.0);                            // liczba tekseli s, h
+// cienie chmur (Sim/Pogoda.cs): pole chmur przesunięte wzdłuż promienia słońca do wysokości podstawy
+uniform sampler2D pole_chmur : filter_linear, repeat_enable;
+uniform float chmury_okres = 32000.0;
+uniform vec2 chmury_dryf = vec2(0.0);
+uniform float chmury_prog = 2.0;      // ≥ 1 = bez cieni
+uniform float chmury_skala = 0.15;
+uniform vec2 cien_przes = vec2(0.0);  // (kier. słońca xz / y) · wysokość podstawy
+uniform float cien_sila = 0.0;        // 0 w nocy
 
 varying vec2 p_sw;
 varying float wys;
@@ -89,7 +97,13 @@ void fragment() {
 	float wzor = texture(szum, p * 0.21 + czas * 0.02).z;
 	piana *= smoothstep(0.35, 0.75, wzor);
 	ALBEDO = mix(kol, kolor_piany, piana);
+	float cien = 0.0;
+	if (cien_sila > 0.0 && chmury_prog < 1.0) {
+		float v = texture(pole_chmur, (p + cien_przes - chmury_dryf * czas) / chmury_okres).r;
+		cien = smoothstep(0.0, 0.3, clamp((v - chmury_prog) / max(chmury_skala, 0.03), 0.0, 1.0)) * cien_sila;
+	}
+	ALBEDO *= 1.0 - 0.55 * cien;
 	ROUGHNESS = mix(0.04, 0.22, smoothstep(300.0, 15000.0, odl)) + piana * 0.6;
 	METALLIC = 0.0;
-	SPECULAR = 0.5;
+	SPECULAR = 0.5 * (1.0 - 0.85 * cien);   // w cieniu chmury słońce nie odbija się w wodzie
 }

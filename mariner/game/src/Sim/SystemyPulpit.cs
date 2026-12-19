@@ -81,9 +81,12 @@ public partial class Systemy
         bool chmura = ChmuraCzas > 0;
         if (s.NaWodzie && s.IasKt > 12 && s.IasKt < 80) Mokro = Math.Min(1, Mokro + dt * (0.15 + 0.004 * s.IasKt) * (0.5 + 0.5 * Ocean.Stan / 3));
         if (chmura && tPowC > 0) Mokro = Math.Min(1, Mokro + dt / 25);
+        // deszcz z pogody (Pogoda.cs): pod chmurą deszczową; ulewa zalewa szybę szybciej, niż zbiera jedna wycieraczka (0,25/s)
+        double deszcz = Pogoda.Aktywna && s.Poz.Y < Pogoda.Podstawa + 50 ? Pogoda.Deszcz(s.Poz.X, s.Poz.Z, s.Czas) : 0;
+        if (deszcz > 0.02) Mokro = Math.Min(1, Mokro + dt * 0.35 * deszcz);
         for (int i = 0; i < 2; i++) Wycieraczka[i] = prad && K.Wl(i_(i == 0 ? "WYCIER_L" : "WYCIER_P"));
         int ileWyc = (Wycieraczka[0] ? 1 : 0) + (Wycieraczka[1] ? 1 : 0);
-        Mokro = Math.Max(0, Mokro - dt * (ileWyc * 0.25 + (wLocie && !chmura ? 0.004 * Math.Max(0, s.IasKt - 60) / 10 : 0) + 0.005));
+        Mokro = Math.Max(0, Mokro - dt * (ileWyc * 0.25 + (wLocie && !chmura && deszcz < 0.02 ? 0.004 * Math.Max(0, s.IasKt - 60) / 10 : 0) + 0.005));
         bool grzanieSzyb = prad && K.Wl(i_("BEZP12_5"));
         if (chmura && tPowC < 1 && wLocie) Szron = Math.Min(1, Szron + dt / 70);
         if (grzanieSzyb) Szron = Math.Max(0, Szron - dt / 30);

@@ -160,6 +160,21 @@ public partial class Hud : CanvasLayer
         v.AddChild(tyt);
         nazwa = new LineEdit { Text = "Pilot", PlaceholderText = "Twoje imię" };
         v.AddChild(new Label { Text = "Imię gracza:" }); v.AddChild(nazwa);
+        // pora dnia i pogoda: wybiera host (albo gracz solo); klienci dostają je od hosta
+        var hPora = new HBoxContainer(); var hPog = new HBoxContainer();
+        poraWyb = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        foreach (var n in Mariner.Sim.Pogoda.PoryNazwy) poraWyb.AddItem(n);
+        poraWyb.AddItem("Losowo");
+        pogodaWyb = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
+        foreach (var n in Mariner.Sim.Pogoda.Nazwy) pogodaWyb.AddItem(n);
+        pogodaWyb.AddItem("Losowo (jak w styczniu)");
+        int ip = Ustawienia.D.PoraDnia, ig = Ustawienia.D.Pogoda;
+        poraWyb.Selected = ip < 0 || ip >= Mariner.Sim.Pogoda.PoryNazwy.Length ? Mariner.Sim.Pogoda.PoryNazwy.Length : ip;
+        pogodaWyb.Selected = ig < 0 || ig > 3 ? 4 : ig;
+        poraWyb.ItemSelected += i => { Ustawienia.D.PoraDnia = WybranaPora; Ustawienia.Zapisz(); };
+        pogodaWyb.ItemSelected += i => { Ustawienia.D.Pogoda = WybranaPogoda; Ustawienia.Zapisz(); };
+        hPora.AddChild(new Label { Text = "Pora dnia:", CustomMinimumSize = new Vector2(90, 0) }); hPora.AddChild(poraWyb);
+        hPog.AddChild(new Label { Text = "Pogoda:", CustomMinimumSize = new Vector2(90, 0) }); hPog.AddChild(pogodaWyb);
         var bSolo = new Button { Text = "Lot solo" };
         var bHost = new Button { Text = $"Hostuj grę (port UDP {Siec.Port})" };
         adres = new LineEdit { Text = "127.0.0.1", PlaceholderText = "Adres IP hosta" };
@@ -168,7 +183,7 @@ public partial class Hud : CanvasLayer
         var bUst = new Button { Text = "Ustawienia (grafika, mysz, dźwięk)" };
         var bWyj = new Button { Text = "Wyjście" };
         status = new Label { Text = "", AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        v.AddChild(przyciskWznow); v.AddChild(bSolo); v.AddChild(bHost); v.AddChild(new Label { Text = "Adres hosta:" }); v.AddChild(adres); v.AddChild(bDol); v.AddChild(bUst); v.AddChild(bWyj); v.AddChild(status);
+        v.AddChild(przyciskWznow); v.AddChild(hPora); v.AddChild(hPog); v.AddChild(bSolo); v.AddChild(bHost); v.AddChild(new Label { Text = "Adres hosta:" }); v.AddChild(adres); v.AddChild(bDol); v.AddChild(bUst); v.AddChild(bWyj); v.AddChild(status);
         var siec = () => GetNode<Siec>("../Siec");
         bSolo.Pressed += () => { siec().NazwaLokalna = nazwa.Text; Start?.Invoke(0, ""); };
         bHost.Pressed += () => { siec().NazwaLokalna = nazwa.Text; Start?.Invoke(1, ""); };
@@ -217,7 +232,14 @@ public partial class Hud : CanvasLayer
         przyciskWznow.Visible = wGrze;
         foreach (var c in menu.GetChild(0).GetChildren())
             if (c is Button b && b != przyciskWznow && b.Text != "Wyjście" && !b.Text.StartsWith("Ustawienia")) b.Disabled = wGrze;
+        poraWyb.Disabled = pogodaWyb.Disabled = wGrze;
     }
+
+    OptionButton poraWyb = null!, pogodaWyb = null!;
+    /// <summary>Indeks pory (Pogoda.PoryGodz) albo −1 = losowo.</summary>
+    public int WybranaPora => poraWyb.Selected >= Mariner.Sim.Pogoda.PoryNazwy.Length ? -1 : poraWyb.Selected;
+    /// <summary>RodzajPogody albo −1 = losowo.</summary>
+    public int WybranaPogoda => pogodaWyb.Selected > 3 ? -1 : pogodaWyb.Selected;
 
     public void PrzelaczPomoc() => pomoc.Visible = !pomoc.Visible;
 
@@ -245,7 +267,7 @@ public partial class Hud : CanvasLayer
         bool kontakt = etap == Mariner.Sim.EtapMisji.Kontakt;
         string ty = stanowisko switch
         {
-            "pilot" or "copilot" => szukanie ? "start pod wiatr (070°), kurs od nawigatora, 1000–2000 ft, przelot 30 inHg / 2300 obr/min"
+            "pilot" or "copilot" => szukanie ? $"start pod wiatr ({Mariner.Sim.Pogoda.WiatrZ:000}°), kurs od nawigatora, 1000–2000 ft, przelot 30 inHg / 2300 obr/min"
                 : kontakt ? "trzymaj kurs i wysokość, czekaj na meldunek radia"
                 : powrot ? "kurs na bazę od nawigatora, wodowanie pod wiatr, klapy ≤ 108 kt"
                 : "F2 — nowy lot od bazy",
@@ -387,7 +409,7 @@ public partial class Hud : CanvasLayer
             $"masa {t[Tel.Masa],6:F0} lb   paliwo {t[Tel.Paliwo],6:F0} lb\n" +
             $"ugięcie końcówek L/P {t[Tel.UgL],5:F2} / {t[Tel.UgR],5:F2} m (limit 1,20; złom 1,80){(t[Tel.PogL] + t[Tel.PogR] != 0 ? "  POGIĘTE" : "")}\n" +
             (t[Tel.NaWodzie] > 0.5f ? $"NA WODZIE: zanurzenie {t[Tel.Zanurz]:F2} m   trym {t[Tel.Poch] / Jedn.Deg:F1}°   maks. uderzenie {t[Tel.Uderz]:F2} g\n" : $"nad wodą {t[Tel.NadWoda],6:F1} m\n") +
-            $"stan morza ×{t[Tel.Morze]:F1}   wiatr 070° 12 kt{(t[Tel.Pauza] > 0.5f ? "   PAUZA" : "")}\n" +
+            $"stan morza ×{t[Tel.Morze]:F1}   wiatr {Mariner.Sim.Pogoda.WiatrZ:000}° {Mariner.Sim.Pogoda.WiatrKt:F0} kt   {Mariner.Sim.Pogoda.NazwyKrotkie[(int)Mariner.Sim.Pogoda.Rodzaj]}{(t[Tel.Pauza] > 0.5f ? "   PAUZA" : "")}\n" +
             (fotel >= 0 ? $"\nsiedzisz: {Gra.NazwyFoteli[fotel]} (F — wstań)" : "\nstoisz") + (zewn ? "   [kamera zewnętrzna]" : "") + "   F1 — pomoc";
     }
 
