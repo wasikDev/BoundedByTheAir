@@ -45,7 +45,19 @@ public partial class Dzwiek : Node3D
         trzask = Strumien(Synteza.Trzask(), false);
         plusk = Strumien(Synteza.Plusk(), false);
         ZbudujBiblioteke(geo);
+        if (biblioteka)
+        {
+            // 2026-12-19 (prośba użytkownika): synteza samolotu całkiem wyłączona, grają tylko nagrania
+            foreach (var p in silnik) { p.Autoplay = false; p.Stop(); }
+            foreach (var p in smiglo) { p.Autoplay = false; p.Stop(); }
+            wiatr.Autoplay = false; wiatr.Stop(); woda.Autoplay = false; woda.Stop();
+            if (Nagranie("trzask_konstrukcji", false) is AudioStream t) trzaskNagr = t;
+            if (Nagranie("meldunek", false) is AudioStream m) meldunekNagr = m;
+            if (Nagranie("woda_uderzenie", false) is AudioStream u) pluskNagr = u;
+        }
     }
+
+    AudioStream? trzaskNagr, meldunekNagr, pluskNagr;
 
     static AudioStreamWav Strumien(float[] s, bool petla) => new()
     {
@@ -95,10 +107,9 @@ public partial class Dzwiek : Node3D
         kab *= tlumSluch;
         for (int i = 0; i < 2; i++)
         {
-            // z biblioteką nagrań synteza silnika zostaje cichą warstwą (rytm zapłonów idzie za obrotami, nagrania nie),
-            // a śmigło, wiatr i woda grają już tylko z nagrań (DzwiekBiblioteka.cs)
+            // z biblioteką nagrań synteza milczy, wszystko grają nagrania (DzwiekBiblioteka.cs)
             Miks.Silnik(tel[Tel.Obr0 + i], tel[Tel.Moc0 + i], out double w, out double g);
-            Ustaw(i, silnik[i], w, g * kab * (biblioteka ? 0.45 : 1.0), dt);
+            Ustaw(i, silnik[i], w, biblioteka ? 0 : g * kab, dt);
             Miks.Smiglo(tel[Tel.Obr0 + i], tel[Tel.Moc0 + i], out w, out g);
             Ustaw(2 + i, smiglo[i], w, biblioteka ? 0 : g * kab, dt);
         }
@@ -121,7 +132,8 @@ public partial class Dzwiek : Node3D
     /// <summary>Trzask pęknięcia konstrukcji (słychać w całym samolocie).</summary>
     public void Trzask(float sila)
     {
-        var p = new AudioStreamPlayer { Stream = trzask, Bus = Ustawienia.SzynaEfekty, VolumeDb = Db(sila) };
+        var st = sila < 0.2f ? meldunekNagr ?? trzask : trzaskNagr ?? trzask;   // słaby = nowy meldunek (przekaźnik), mocny = pęknięcie
+        var p = new AudioStreamPlayer { Stream = st, Bus = Ustawienia.SzynaEfekty, VolumeDb = Db(sila < 0.2f && meldunekNagr != null ? 0.5 : sila) };
         AddChild(p);
         p.Play();
         p.Finished += p.QueueFree;
@@ -130,7 +142,7 @@ public partial class Dzwiek : Node3D
     /// <summary>Plusk w danym miejscu świata (kawałek wpadający do wody, przyziemienie).</summary>
     public void Plusk(Vector3 gdzie, float sila)
     {
-        var p = new AudioStreamPlayer3D { Stream = plusk, Bus = Ustawienia.SzynaEfekty, UnitSize = 30, VolumeDb = Db(sila), MaxDistance = 4000 };
+        var p = new AudioStreamPlayer3D { Stream = pluskNagr ?? plusk, Bus = Ustawienia.SzynaEfekty, UnitSize = 30, VolumeDb = Db(sila), MaxDistance = 4000 };
         GetTree().CurrentScene.AddChild(p);
         p.GlobalPosition = gdzie;
         p.Play();

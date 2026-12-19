@@ -207,6 +207,7 @@ public partial class Gra : Node3D
         wrog = new WrogWizual { Name = "Wrog" };
         AddChild(wrog);
         wrog.Wpadl += p => { Rozbryzg(p, 1.6f); walka.Wpadl(p, poczatek); };
+        wrog.Nadlatuja += () => dzwiek.Alarm();
         walka = new EfektyWalki { Name = "Walka", Wiz = wiz, Model = wnetrze };
         AddChild(walka);
         strz.TrafilNas += (p, r, pocz) => walka.TrafilNas(p, r, pocz);

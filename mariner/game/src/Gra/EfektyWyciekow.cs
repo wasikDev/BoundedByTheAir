@@ -119,6 +119,8 @@ public partial class EfektyWyciekow : Node3D
         }
         var sOgien = WrogWizual.Dzwiek(Synteza.Ogien(), true);
         var sSyk = WrogWizual.Dzwiek(Synteza.Syk(), true);
+        const string pSyk = "res://assets/audio/biblioteka/paliwo_wyciek.ogg";
+        AudioStream? sykNagr = ResourceLoader.Exists(pSyk) && GD.Load<AudioStream>(pSyk) is AudioStreamOggVorbis os ? Petla(os) : null;
         AudioStreamPlayer3D Glos(AudioStream st, Vector3 poz, float db, float zasieg)
         {
             var a = new AudioStreamPlayer3D { Stream = st, Bus = Ustawienia.SzynaEfekty, Position = poz, VolumeDb = db, UnitSize = 3, MaxDistance = zasieg };
@@ -131,7 +133,7 @@ public partial class EfektyWyciekow : Node3D
             var gond = new Vector3((float)sm[0], (float)sm[1], (float)sm[2]);
             olejMiejsce[i] = new Vector3(gond.X, 3.6f, 7.4f);   // spód osłony silnika — zaciek po gondoli do tyłu
             ogienDzw[i] = Glos(sOgien, gond + new Vector3(0, 0, 2.5f), 2, 120);
-            sykDzw[i] = Glos(sSyk, gond + new Vector3(0, -0.5f, 2.5f), -6, 40);
+            sykDzw[i] = Glos(sykNagr ?? sSyk, gond + new Vector3(0, -0.5f, 2.5f), -6, 40);
         }
         ogienKadDzw = Glos(sOgien, new Vector3(0, 2.6f, 6f), 0, 60);
         // wyciek paliwa w kadłubie: nagranie z biblioteki (2026-12-19), bez niego syk z syntezy

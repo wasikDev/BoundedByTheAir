@@ -89,4 +89,26 @@ wytnij('krok', O + EL + 'Boots walking o_2026-12-18T07_56_56 (2).mp3', [0.963, 2
 petla('paliwo_wyciek', O + EL + 'Aviation fuel l_2026-12-18T07_57_10.mp3', -26, 1.0, 7.1, 0.4)
 petla('iskry', O + EL + 'Sparks fizzing _2026-12-18T07_42_13.mp3', -24, 0.55, 4.5, 0.3)
 raz('zwarcie', O + EL + 'Short electrica_2026-12-18T07_41_56.mp3', -4, 0.05, 1.0)
+# --- partia 2 (2026-12-19): reszta syntezy na nagrania + zdarzenia walki ---
+def auto(nazwa, plik, dl, szczyt=-3.0, wygas=None):
+    # od pierwszego miejsca 30 dB pod szczytem, dl sekund
+    x = wczytaj(plik); h = int(0.005 * FS)
+    e = np.array([np.abs(x[i:i + h]).max() for i in range(0, len(x) - h, h)])
+    a = max(0, int(np.argmax(e > e.max() * 10 ** (-30 / 20))) * h - int(0.005 * FS))
+    y = x[a:a + int(dl * FS)].copy()
+    n = int((wygas if wygas else dl * 0.3) * FS); y[-n:] *= np.linspace(1, 0, n) ** 2
+    y *= 10 ** (szczyt / 20) / (np.abs(y).max() + 1e-12)
+    zapisz(nazwa, y)
+auto('klik_przelacznik_0', K + EL + 'A single short _2026-12-16T21_47_58.mp3', 0.30)
+auto('klik_przycisk_0', K + EL + 'Short engagemen_2026-12-16T21_34_46.mp3', 0.25)
+auto('klik_oslona_0', K + EL + 'Hollow metal ha_2026-12-16T21_32_27.mp3', 0.60)
+auto('wlaz', O + EL + 'Heavy metal hat_2026-12-18T07_44_01.mp3', 1.2)
+auto('meldunek', K + 'Przeka#U017anik.mp3', 0.35, -6)
+auto('trafienie', O + EL + 'Heavy WWII airc_2026-12-18T07_39_08.mp3', 0.45)
+raz('trzask_konstrukcji', O + EL + 'Aircraft hull r_2026-12-18T07_44_01.mp3', -2, 0.25, 7.6, 0.8)
+auto('zero_wybuch', O + EL + 'Heavy torpedo d_2026-12-18T07_41_04.mp3', 3.5, -2)
+auto('zero_plusk', O + EL + 'Distant deep un_2026-12-18T07_40_25.mp3', 5.0, -3)
+raz('zero_spada', O + EL + 'Falling WWII ae_2026-12-18T07_39_34.mp3', -3, 0.0, 5.2, 0.6)
+raz('alarm', O + EL + 'WWII-era alarm _2026-12-18T07_42_55.mp3' if os.path.exists(O + EL + 'WWII-era alarm _2026-12-18T07_42_55.mp3') else [f for f in [O + n for n in os.listdir(O)] if 'WWII-era alarm' in f][0], -4, 0.72, 7.0, 0.6)
+petla('naprawa', O + EL + 'Metal tools and_2026-12-18T07_43_42.mp3', -22, 0.97, 2.44, 0.15)
 print('gotowe:', len(os.listdir(OUT)), 'plików')

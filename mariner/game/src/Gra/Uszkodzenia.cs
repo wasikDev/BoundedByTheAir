@@ -120,6 +120,7 @@ public partial class Gra
                 var ins = sys.Instalacje[best];
                 bool trzyma = !hud.Pisze && !hud.MenuWidoczne && Input.IsActionPressed("napraw_inst");
                 if (trzyma) naprawaPostep += dt;
+                dzwiek.Naprawa(trzyma);
                 string stan = ins.Stan == StanInstalacji.Przerwana ? "przerwana" : "uszkodzona";
                 opis = trzyma
                     ? $"Naprawiam: {ins.Nazwa} — {naprawaPostep:F0}/{ins.CzasNaprawy:F0} s  ({ins.JakNaprawic})"
@@ -133,6 +134,7 @@ public partial class Gra
             }
         }
         else { naprawaNr = -1; naprawaPostep = 0; }
+        if (naprawaNr < 0) dzwiek.Naprawa(false);
         hud.NaprawaOpis = opis;
     }
 }

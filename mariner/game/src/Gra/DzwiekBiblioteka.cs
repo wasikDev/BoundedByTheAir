@@ -1,7 +1,7 @@
 // Dźwięki z biblioteki nagrań (ElevenLabs, 2026-12-19; przygotowanie: tools/audio/przygotuj_biblioteke.py → assets/audio/biblioteka/).
 // Wszystko sterowane telemetrią, jak reszta dźwięku samolotu: host i klienci słyszą to samo bez dodatkowego ruchu w sieci.
 // Silnik: trzy barwy (jałowy / przelot / start) przenikane wg obrotów i strojone obrotami — pomiar pokazał, że nagrania
-// „600…2600 obr/min” mają tę samą wysokość, więc wysokość daje strojenie, a synteza zostaje cichą warstwą rytmu zapłonów.
+// „600…2600 obr/min” mają tę samą wysokość, więc wysokość daje strojenie. Synteza samolotu wyłączona (prośba użytkownika).
 // Do tego szarpanie i przerywanie przy spadku sprawności, wiatrak bez zapłonu, rozrusznik, zaskok, wyłączenie, awaria,
 // chorągiewka. Woda: postój / kołowanie / ślizg wg prędkości, uderzenie dna przy przyziemieniu. W kabinie: skrzypienie
 // kadłuba przy przeciążeniu, wiatr, linki sterów (wolant i kolumna), silnik klap, pompa paliwa, kroki.
@@ -32,7 +32,7 @@ public partial class Dzwiek
     // [0] wolant, [1] kolumna, [2] klapy, [3] pompa paliwa
     readonly AudioStreamPlayer3D?[] mech = new AudioStreamPlayer3D?[4];
     readonly double[] glM = new double[4];
-    AudioStreamPlayer? krokGracz;
+    AudioStreamPlayer? krokGracz, alarmGracz, naprawaGracz;
     readonly AudioStream?[] kroki = new AudioStream?[4];
     int krokNr;
     readonly Random losKrok = new(19);
@@ -106,6 +106,9 @@ public partial class Dzwiek
         for (int k = 0; k < kroki.Length; k++) kroki[k] = Nagranie($"krok_{k}", false);
         krokGracz = new AudioStreamPlayer { Bus = Ustawienia.SzynaEfekty, VolumeDb = -14 };
         AddChild(krokGracz);
+        alarmGracz = new AudioStreamPlayer { Stream = Nagranie("alarm", false), Bus = Ustawienia.SzynaEfekty, VolumeDb = -6 };
+        naprawaGracz = new AudioStreamPlayer { Stream = Nagranie("naprawa", true), Bus = Ustawienia.SzynaEfekty, VolumeDb = -10 };
+        AddChild(alarmGracz); AddChild(naprawaGracz);
     }
 
     /// <summary>Waga barwy k przy obrotach obr (trójkąty między punktami, przenikanie o stałej mocy).</summary>
@@ -215,6 +218,20 @@ public partial class Dzwiek
         AddChild(p);
         p.Play();
         p.Finished += p.QueueFree;
+    }
+
+    /// <summary>Dzwonek alarmu bojowego w kadłubie (myśliwce nadlatują).</summary>
+    public void Alarm()
+    {
+        if (alarmGracz?.Stream != null && !alarmGracz.Playing) alarmGracz.Play();
+    }
+
+    /// <summary>Narzędzia przy naprawie instalacji (trzymane J).</summary>
+    public void Naprawa(bool trwa)
+    {
+        if (naprawaGracz?.Stream == null) return;
+        if (trwa && !naprawaGracz.Playing) naprawaGracz.Play();
+        else if (!trwa && naprawaGracz.Playing) naprawaGracz.Stop();
     }
 
     /// <summary>Jeden krok własnej postaci (woła Gra co ~0,7 m drogi).</summary>

@@ -15,6 +15,7 @@ public partial class EfektyWalki : Node3D
     readonly AudioStreamPlayer3D[] glosy = new AudioStreamPlayer3D[8];
     int nrGlosu;
     AudioStreamWav pyk = null!, pyk2 = null!, huk20 = null!, plusk = null!, wybuch = null!;
+    AudioStream? pykN, huk20N, wybuchN, pluskN;
     StandardMaterial3D mBlysk = null!, mDym = null!, mOdlamki = null!;
     Gradient grDym = null!, grBlysk = null!, grOgienWody = null!;
     int aktywnych;
@@ -27,6 +28,10 @@ public partial class EfektyWalki : Node3D
         huk20 = WrogWizual.Dzwiek(Synteza.Uderzenie(true, 33), false);
         plusk = WrogWizual.Dzwiek(Synteza.Plusk(61), false);
         wybuch = WrogWizual.Dzwiek(Synteza.Uderzenie(true, 35), false);
+        // 2026-12-19: nagrania z biblioteki zamiast syntezy (jeśli są)
+        static AudioStream? N(string n) { var p = $"res://assets/audio/biblioteka/{n}.ogg"; return ResourceLoader.Exists(p) ? GD.Load<AudioStream>(p) : null; }
+        if (N("trafienie") is AudioStream tr) { pykN = tr; huk20N = tr; }
+        wybuchN = N("zero_wybuch"); pluskN = N("zero_plusk");
         for (int i = 0; i < glosy.Length; i++)
         {
             glosy[i] = new AudioStreamPlayer3D { Bus = Ustawienia.SzynaEfekty, UnitSize = 6, MaxDistance = 400 };
@@ -89,7 +94,7 @@ public partial class EfektyWalki : Node3D
         var iskra = new QuadMesh { Size = new Vector2(0.07f, 0.07f), Material = mBlysk };
         if (dzialko)
         {
-            Graj(huk20, lok, Wiz, 4, 0.9f + 0.2f * GD.Randf());
+            Graj(huk20N ?? huk20, lok, Wiz, 4, (huk20N != null ? 0.7f : 0.9f) + 0.2f * GD.Randf());
             Wyrzut(m, true, 5, 0.08f, new QuadMesh { Size = new Vector2(0.9f, 0.9f), Material = mBlysk }, grBlysk, 0, 1, Vector3.Zero, 1f);
             Wyrzut(sw, false, 24, 0.35f, iskra, grBlysk, 8, 22, new Vector3(0, -9.8f, 0), 1f, 1f, null, 180, 3);
             // kłąb dymu zostaje w powietrzu w miejscu wybuchu (samolot od niego odlatuje, więc „ciągnie się” do tyłu).
@@ -106,7 +111,7 @@ public partial class EfektyWalki : Node3D
             if (teraz - ostatniPyk > 0.035)   // seria 7,7 mm: najwyżej ~30 „pyk” na sekundę
             {
                 ostatniPyk = teraz;
-                Graj(GD.Randf() < 0.5f ? pyk : pyk2, lok, Wiz, -2, 0.85f + 0.35f * GD.Randf());
+                Graj(pykN ?? (GD.Randf() < 0.5f ? pyk : pyk2), lok, Wiz, -2, (pykN != null ? 1.15f : 0.85f) + 0.35f * GD.Randf());
             }
         }
     }
@@ -115,8 +120,8 @@ public partial class EfektyWalki : Node3D
     public void Wpadl(W3 gdzie, W3 poczatek)
     {
         var sw = SamolotWizual.Wek(gdzie - poczatek);
-        Graj(plusk, sw, this, 10, 0.6f);
-        Graj(wybuch, sw, this, 8, 0.55f);
+        Graj(pluskN ?? plusk, sw, this, 10, pluskN != null ? 1f : 0.6f);
+        Graj(wybuchN ?? wybuch, sw, this, 8, wybuchN != null ? 1f : 0.55f);
         Wyrzut(sw + Vector3.Up * 2, false, 60, 1.0f, new QuadMesh { Size = new Vector2(3.5f, 3.5f), Material = Czastki.Mat(Colors.White) }, grOgienWody, 3, 12, new Vector3(0, 3, 0), 1.3f);
         // dym z płonącej plamy paliwa: kolumna przez ~25 s
         if (aktywnych > 30) return;
