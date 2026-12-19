@@ -13,6 +13,8 @@ public partial class Swiat
 {
     /// <summary>Gęstość mgły z ustawień grafiki (zasięg widoczności); pogoda może tylko zagęścić.</summary>
     public float MglaUstawien = 0.000045f;
+    /// <summary>0 noc … 1 pełny dzień (wysokość słońca) — m.in. jasność smug pocisków (Strzelanie).</summary>
+    public static float DzienTeraz = 1;
     public float WysWierzchow = 1500;
     /// <summary>Deszcz przy kamerze 0..1 i to, czy kamera jest w chmurze (dźwięk, szyby).</summary>
     public float DeszczTu, ChmuraTu;
@@ -131,6 +133,7 @@ public partial class Swiat
 
         // --- światło: słońce, a w nocy księżyc (jedno światło kierunkowe, cienie zostają) ---
         float dzien = (float)Math.Clamp((ws + 1) / 7, 0, 1);
+        DzienTeraz = dzien;
         bool ksiezycowe = ws < -3;
         double wl = ksiezycowe ? wk : ws, al = ksiezycowe ? azk : azs;
         if (wl < 2) wl = 2;   // pod horyzontem: światło z płaska, nie od dołu

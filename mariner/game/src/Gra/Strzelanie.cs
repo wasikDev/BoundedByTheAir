@@ -61,8 +61,10 @@ public partial class Strzelanie : Node3D
     public readonly Dictionary<string, Stanowisko> St = new();
     readonly List<Pocisk> pociski = new();
     MultiMeshInstance3D smugi = null!;
+    ShaderMaterial matSmugi = null!;
     const string ShaderSmugi = @"shader_type spatial;
 render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+uniform float jasnosc = 0.3;
 varying float poprzek;
 varying float wzdluz;
 void vertex() {
@@ -81,7 +83,7 @@ void fragment() {
     a = a * a;                                                       // miękki brzeg
     float konce = smoothstep(0.0, 0.25, wzdluz) * smoothstep(1.0, 0.85, wzdluz);
     float rdzen = pow(1.0 - abs(poprzek), 6.0);
-    ALBEDO = mix(vec3(1.0, 0.42, 0.10), vec3(1.0, 0.92, 0.70), rdzen) * a * konce * 2.2;
+    ALBEDO = mix(vec3(0.9, 0.35, 0.08), vec3(1.0, 0.80, 0.55), rdzen) * a * konce * jasnosc;
 }";
     Node3D wnetrze = null!;
     StandardMaterial3D matPiany = null!, matIskry = null!;
@@ -107,7 +109,8 @@ void fragment() {
         var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, InstanceCount = MaxPociskow, VisibleInstanceCount = 0 };
         // smuga: płaski pasek wzdłuż lotu, obracany wokół własnej osi przodem do kamery, miękki na brzegach i końcach,
         // świeci addytywnie. Do 2026-12-15 był to prostopadłościan 9 cm — z boku i z przodu wyglądał jak lecący kwadrat.
-        mm.Mesh = new PlaneMesh { Size = new Vector2(1, 1), Material = new ShaderMaterial { Shader = new Shader { Code = ShaderSmugi } } };
+        matSmugi = new ShaderMaterial { Shader = new Shader { Code = ShaderSmugi } };
+        mm.Mesh = new PlaneMesh { Size = new Vector2(1, 1), Material = matSmugi };
         smugi = new MultiMeshInstance3D { Multimesh = mm, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, ExtraCullMargin = 16000 };
         AddChild(smugi);
         matPiany = Czastki.Mat(new Color(0.93f, 0.96f, 1f, 0.85f));
@@ -234,6 +237,9 @@ void fragment() {
         }
 
         // lot pocisków; podkroki, żeby trafić w okręt i wodę (866 m/s = 14 m na klatkę przy 60 fps)
+        // 2026-12-19 user: „wyglądają jak lasery”. Smugacz pirotechniczny to mały, czerwono-pomarańczowy punkt:
+        // w dzień przy słońcu ledwo widoczny, o zmierzchu i w nocy wyraźny. Jasność 0,22 (dzień) … 1,0 (noc), było stałe 2,2.
+        matSmugi.SetShaderParameter("jasnosc", Mathf.Lerp(1.0f, 0.22f, SwiatPogody()));
         var mm = smugi.Multimesh;
         int widoczne = 0;
         for (int i = pociski.Count - 1; i >= 0; i--)
@@ -262,13 +268,13 @@ void fragment() {
             {   // smuga: odcinek od poprzedniej pozycji (rozmycie ruchu), najwyżej 18 m, grubsza z daleka
                 var od = p.P - start;
                 // długość jak w oku (bezwładność wzroku ~1/40 s), nie dłuższa niż droga od lufy
-                double dl = Math.Min(Math.Clamp(Math.Max(od.Dl, p.V.Dl * 0.025), 2, 24), Math.Max(0.5, p.T * p.V.Dl));
+                double dl = Math.Min(Math.Clamp(Math.Max(od.Dl, p.V.Dl * 0.012), 1, 10), Math.Max(0.5, p.T * p.V.Dl));
                 var srodek = SamolotWizual.Wek(p.P - od.Norm() * (dl / 2) - poczatek);
                 var z = SamolotWizual.Wek(od.Norm());
                 var x = Mathf.Abs(z.Y) < 0.95f ? z.Cross(Vector3.Up).Normalized() : z.Cross(Vector3.Right).Normalized();
                 var y = z.Cross(x);
                 // grubość ~3 mrad od kamery (smuga świeci i rozlewa się w oku), z bliska najmniej 12 cm
-                float gr = (float)Math.Max(0.16, (p.P - kamera).Dl * 0.004);   // pełna szerokość paska (miękkie brzegi)
+                float gr = (float)Math.Max(0.05, (p.P - kamera).Dl * 0.0015);   // pełna szerokość paska (miękkie brzegi)
                 mm.SetInstanceTransform(widoczne++, new Transform3D(new Basis(x * gr, y * gr, z * (float)dl), srodek));
             }
         }
@@ -324,4 +330,5 @@ void fragment() {
     /// <summary>Przesunięcie pływającego początku: pociski są w świecie (double), smugi rysowane co klatkę — nic do robienia.</summary>
     public int Pociskow => pociski.Count;
     public int Smug { get; private set; }
+    static float SwiatPogody() => Mathf.Clamp(Swiat.DzienTeraz, 0, 1);
 }
