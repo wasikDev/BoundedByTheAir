@@ -82,6 +82,7 @@ public partial class Systemy
             czasNaSucho[i] = 0; ZapasLinii[i] = ZapasLiniiGal; czasGlodu[i] = 0; Dolewanie[i] = false;
         }
         ApuPracuje = false; ApuObr = 0; ApuCisnOleju = 0;
+        ResetMechanikaObwody();
     }
 
     /// <summary>Zużycie paliwa od ostatniego kroku (Samolot odejmuje je od masy) — pobranie z właściwych zbiorników.</summary>
@@ -153,6 +154,7 @@ public partial class Systemy
                 ZbiornikGal[zKadl] -= gal; ZbiornikGal[i] += gal;
             }
         }
+        OproznianieZbiornikow(dt, zasPrzetl, zKadl, sprawna);
         if (Pz("FE_PAL_SPUST") == 1)
             for (int i = 0; i < 2; i++) ZbiornikGal[i] = Math.Max(0, ZbiornikGal[i] - 1.0 / 60 * dt);
         if (ApuPracuje) ZbiornikGal[2] = Math.Max(0, ZbiornikGal[2] - 0.05 / 60 * dt);
@@ -187,10 +189,11 @@ public partial class Systemy
         var sil = s.Silniki[i];
         // osłony silnika (silnik elektryczny, pełny ruch ok. 12 s)
         int os = Pz($"FE_OSLONY_{S}");
-        if (prad && W("FE_SZYNA_1") && os != 1) Oslony[i] = Math.Clamp(Oslony[i] + (os == 2 ? 1 : -1) * dt / 12, 0, 1);
+        bool obwStr = ObwSkrzydla(i);   // 28-22 D4/D5
+        if (prad && obwStr && W("FE_SZYNA_1") && os != 1) Oslony[i] = Math.Clamp(Oslony[i] + (os == 2 ? 1 : -1) * dt / 12, 0, 1);
         // klapy chłodnicy oleju: ręcznie albo AUTO (utrzymuje ok. 75°C)
         int ch = Pz($"FE_CHLODN_{S}");
-        if (prad && W("FE_SZYNA_2"))
+        if (prad && obwStr && W("FE_SZYNA_2"))
         {
             double cel = ch == 0 ? 0 : ch == 2 ? 1 : Math.Clamp(0.5 + (TempOleju[i] - 75) * 0.06, 0, 1);
             Chlodnica[i] = Jedn.Ku(Chlodnica[i], cel, dt / 10);

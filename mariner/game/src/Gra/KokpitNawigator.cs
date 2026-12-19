@@ -89,6 +89,6 @@ public partial class Kokpit
             karta.Transform = new Transform3D(t1.Basis * new Basis(Y, Mathf.DegToRad(kursMag + 62 + kol)), t1.Origin);
         }
         string[] sw = { "NAV_SWIATLO_STOL", "NAV_SWIATLO_PANEL", "NAV_SWIATLO_KOMPAS" };
-        for (int i = 0; i < 3; i++) if (swiatlaNav[i] != null) swiatlaNav[i]!.LightEnergy = prad ? 0.45f * k.W[Kabina.I(sw[i])] : 0;
+        for (int i = 0; i < 3; i++) if (swiatlaNav[i] != null) swiatlaNav[i]!.LightEnergy = prad && Kabina.ObwodWl(k, 13) ? 0.45f * k.W[Kabina.I(sw[i])] : 0;
     }
 }

@@ -111,6 +111,7 @@ public partial class Kokpit
     readonly MeshInstance3D?[] lampyPrzetl = new MeshInstance3D?[2];
     MeshInstance3D? lampkaZasil;
     OmniLight3D? podswMech;
+    public readonly List<OmniLight3D> LampyPrzedzialow = new();
     float synchroFE;
 
     void ZbudujMechanika()
@@ -196,10 +197,12 @@ public partial class Kokpit
         WskFE("PIV_FE_INST_14_needle_1", prad && Wl("FE_TAPU") ? Skala(t[Tel.ApuTempOl], 0, 120, -60, 60) : -60);
         WskFE("PIV_FE_INST_25_needle_1", prad ? Skala(t[Tel.ApuCht], 0, 300, -60, 60) : -60);
         WskFE("PIV_FE_INST_26_needle_1", prad ? Skala(t[Tel.ApuCisnOl], 0, 100, -135, 135) : -135);
-        WskFE("PIV_FE_INST_23_needle_1", -135);   // odladzanie — instalacja nieaktywna
+        // manometr odladzaczy (rys. 27-23): pompa podciśnienia silnika tłoczy powietrze do gum odladzaczy, ok. 8 psi pulsująco
+        bool odl = Wl("FE_ODLODZ_SKRZ") && prad && (t[Tel.Obr0] > 600 || t[Tel.Obr1] > 600);
+        WskFE("PIV_FE_INST_23_needle_1", odl ? Skala(8 + 2.5f * Mathf.Sin(t[Tel.Zegar] * 1.6f), 0, 20, -135, 135) : -135);
         // poziom paliwa (rys. 27-22): zbiornik kadłubowy wybrany zaworem (rys. 26-2), 0 przy OFF
         int kadl = k.Poz(Kabina.I("FE_PAL_KADL"));
-        float poziom = kadl > 0 && prad ? t[Tel.Zb0 + 1 + kadl] / (float)Systemy.PojemnoscGal[1 + kadl] : 0;
+        float poziom = kadl > 0 && prad && Kabina.ObwodWl(k, 9) ? t[Tel.Zb0 + 1 + kadl] / (float)Systemy.PojemnoscGal[1 + kadl] : 0;
         WskFE("PIV_FE_INST_22_needle_level", Skala(poziom, 0, 1, -70, 70));
         // zegar
         double z = t[Tel.Zegar];
@@ -220,6 +223,13 @@ public partial class Kokpit
         if (lampkaZasil != null) lampkaZasil.Visible = (lm & 1) != 0;
         Swiec(lampyPaliwa, (lm & 8) != 0);
         for (int i = 0; i < 2; i++) if (lampyPrzetl[i] != null) lampyPrzetl[i]!.Visible = (lm & (2 << i)) != 0;
-        if (podswMech != null) podswMech.LightEnergy = prad ? 0.5f * Mathf.Max(k.W[Kabina.I("FE_PODSW_1")], k.W[Kabina.I("FE_PODSW_2")]) : 0;
+        if (podswMech != null) podswMech.LightEnergy = prad && Kabina.ObwodWl(k, 13) ? 0.5f * Mathf.Max(k.W[Kabina.I("FE_PODSW_1")], k.W[Kabina.I("FE_PODSW_2")]) : 0;
+        // oświetlenie przedziałów (szyna 28-15 nr 8, obwód D2, pokrętło 37): FULL / DIM / RED / OFF. Bez prądu zostaje
+        // tylko dzienne światło z okien i włazów (słabe, ciepłe), żeby przy zimnym starcie dało się chodzić.
+        int tryb = k.Poz(Kabina.I("FE_POKRETLO_37"));
+        bool lampy = prad && k.Wl(Kabina.I("FE_SZYNA_8")) && tryb != 3;
+        float en = !lampy ? 0.18f : tryb == 0 ? 0.55f : tryb == 1 ? 0.25f : 0.35f;
+        var kol = lampy && tryb == 2 ? new Color(1f, 0.18f, 0.12f) : new Color(1f, 0.88f, 0.72f);
+        foreach (var l in LampyPrzedzialow) { l.LightEnergy = en; l.LightColor = kol; }
     }
 }

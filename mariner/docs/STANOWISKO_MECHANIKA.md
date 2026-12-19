@@ -7,7 +7,7 @@ Kod: `src/Sim/KabinaMechanik.cs` (lista elementów), `src/Sim/SystemyMechanik.cs
 
 Mechanik siedzi tyłem do kierunku lotu na końcu pokładu lotniczego (fotel x 0,52, h 2,70, s 6,52).
 Jak w kokpicie: wszystko klika się też na stojąco, kursor pokazuje tabliczkę z nazwą, elementy bez funkcji
-mają dopisek „nieaktywny”. Stan przełączników idzie przez sieć razem z kabiną pilotów.
+mają dopisek „nieaktywny” (na tym stanowisku już tylko obwód zrzutu flar 28-22 G13 i rezerwy D8–D10). Stan przełączników idzie przez sieć razem z kabiną pilotów.
 
 ## Mechanik komputerowy
 
@@ -52,7 +52,8 @@ pustym zbiorniku zapala czerwoną lampkę FUEL TRANSFER (28-33) i po 5 min się 
 
 Prądnice po 300 A (wymagają GEN FIELD i GEN), agregat 100 A, akumulator pokrywa niedobór (napięcie spada do 25,5 V),
 bez źródeł szyna gaśnie. Wyłączniki 28-15 (12 szt.): 1 silniki osłon, 2 klapy chłodnic, 3 pompy przetłaczające,
-4 rozruszniki, 5 pompki/rozrzedzanie, 6 boostery; 7–12 nieaktywne. Przyrządy elektryczne pilotów działają tylko
+4 rozruszniki, 5 pompki/rozrzedzanie, 6 boostery, 7 nagrzewnica, 8 oświetlenie przedziałów, 9 wentylatory,
+10 radar, 11 nadajniki, 12 kuchenka. Przyrządy elektryczne pilotów działają tylko
 z włączonym INVERTER (28-35).
 
 ## Przyrządy (rys. 27)
@@ -65,7 +66,7 @@ i woltomierz z przełącznikiem 28-32.
 
 - Kierunki ruchu dźwigni u sufitu (przepustnice, obroty mechanika) przyjęte: do przodu = więcej.
 - Brak zbiornika w komorze bombowej (BOMB BAY TANK = brak paliwa).
-- Ogrzewacz, odladzanie, radio, gniazdo zewn., bezpieczniki 28-22 i pokrętło 37 — nieaktywne.
+- Pokrętło 37 przyjęte jako tryb oświetlenia przedziałów; przypisanie bezpieczników 28-22 do odbiorników przypuszczalne.
 
 ## Zadania w locie (pre-alfa, poprawki z katalogu awarii)
 
@@ -76,3 +77,31 @@ i woltomierz z przełącznikiem 28-32.
 - **Zgaśnięcie silnika**: meldunek z przyczyną (zapłon, brak paliwa, IDLE CUT-OFF, ciśnienie paliwa).
 - **Nadobroty**: powyżej 3100 obr/min silnik się zużywa (przy 3300 obr/min ok. 3 min do zatarcia).
 - **F8** naprawia też zerwaną antenę wleczoną.
+
+## Elementy ożywione w PR „pełna funkcjonalność panelu mechanika”
+
+Kod: `src/Sim/KabinaObwody.cs`, `src/Sim/SystemyMechanikObwody.cs`.
+
+- **Wyłączniki obwodów 28-22** (G1–G14, D1–D10). Wyłączony albo wybity obwód odcina zasilanie: przełącznik za nim
+  zostaje w swoim położeniu, ale nie działa (`StanKabiny.Wl`). G1 przetwornica, G2 silniki osłon, G3 przekaźniki
+  rozruszników (też rozruch na polecenie U), G4 akumulatory, G5 silnik klap, G6 prądnica agregatu, G7 przód kadłuba
+  (nagrzewnica, wentylatory, wieżyczka dziobowa), G8 zmiana skoku śmigieł, G9 pompy przetłaczające, G10 paliwomierze
+  i lampki paliwa, G11 przyrządy elektryczne pilotów, G12 radio i nadajniki, G14 oświetlenie tablicy mechanika
+  i reflektorki nawigatora, D1 oświetlenie tablicy pilotów i UV, D2 oświetlenie przedziałów, D3 reflektory lądowania,
+  D4/D5 skrzydło L/P (pompa w zbiorniku, osłony, chłodnica), D6 tył kadłuba (wieżyczki grzbietowa i ogonowa, kuchenka),
+  D7 kompas zdalny nawigatora. G13 (flary) i D8–D10 (rezerwa) bez działania.
+- **Wybijanie**: w locie co ok. 15–30 min losowy włączony obwód wyskakuje (meldunek z numerem), rozrusznik trzymany
+  ponad 40 s wybija G3. Wciśnięty przed upływem ok. 20 s wyskakuje znowu (bimetal). Mechanik komputerowy wciska po 25 s.
+- **Rozrzedzanie oleju 28-3/5** (trzymać, szyna 5, ciśnienie paliwa): paliwo do oleju, ok. 1,5 min = mocno rozrzedzony.
+  Rozrzedzony olej obniża ciśnienie oleju (poniżej 25 psi silnik się zużywa), paliwo odparowuje po rozgrzaniu (>50 °C).
+  Zimny olej (<45 °C) daje wyższe ciśnienie; >100 psi — meldunek, by rozgrzać albo krótko rozrzedzić (AN sekcja V).
+- **Nagrzewnica dziobowa**: zawór 26-1 + szyna 7 (+ G7), zapłon ok. 25 s, benzyna ze zbiornika skrzydła P ok. 1,5 gal/h.
+  Bez wentylatorów (szyna 9) wymiennik się przegrzewa: wyłącznik termiczny gasi ją (reset: szyna 7 OFF/ON), w 8 %
+  przypadków pożar przy stanowisku radia. Temperatura kabiny: OAT +7 °C (bez wentylacji) / +3 °C, z nagrzewnicą do +28 °C.
+  Poniżej 5 °C meldunki „marzniemy” (gniazdo 28-18 = kombinezony grzewcze je wyłącza), powyżej 33 °C bez wentylacji — duszno.
+- **Oświetlenie przedziałów**: szyna 8 + D2, pokrętło 37: FULL / DIM / RED (nocne) / OFF. Bez prądu słabe światło dzienne.
+- **Kuchenka** (szyna 12, 30 A): po 8 min meldunek o gorącym posiłku. **Gniazdo 28-18**: 15 A, kombinezony grzewcze.
+- **26-6 DEFUEL HULL TANKS**: pompy przetłaczające zrzucają wybrany zbiornik kadłubowy za burtę (20 gal/min na pompę).
+  **26-5 DRAIN WING TANK**: pompa przepompowuje swoje skrzydło do wybranego zbiornika kadłubowego, silnik nie ma paliwa.
+- **Manometr odladzaczy 27-23**: ok. 8 psi pulsująco przy włączonych odladzaczach skrzydeł i pracującym silniku.
+- Pobór prądu nowych odbiorników liczony do szyny (wentylatory 12 A, nagrzewnica 8 A, lampy 4–10 A, kuchenka 30 A).

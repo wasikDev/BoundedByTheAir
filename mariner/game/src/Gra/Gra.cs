@@ -162,7 +162,11 @@ public partial class Gra : Node3D
         }
         if (wn.Jest)   // lampy kabinowe w przedziałach (bez cieni, mały zasięg; poszycie od zewnątrz ich nie łapie)
             foreach (var (s, h) in new[] { (1.8, 2.0), (3.4, 3.9), (5.0, 3.8), (4.3, 1.9), (6.4, 1.9), (8.6, 2.8), (11.0, 2.8), (13.4, 3.2), (15.4, 2.9), (18.5, 3.4), (21.5, 4.2) })
-                wnetrze.AddChild(new OmniLight3D { Position = new Vector3(0, (float)h, (float)s), LightColor = new Color(1f, 0.88f, 0.72f), LightEnergy = 0.55f, OmniRange = 3.2f, ShadowEnabled = false });
+            {
+                var l = new OmniLight3D { Position = new Vector3(0, (float)h, (float)s), LightColor = new Color(1f, 0.88f, 0.72f), LightEnergy = 0.55f, OmniRange = 3.2f, ShadowEnabled = false };
+                wnetrze.AddChild(l);
+                kokpit.LampyPrzedzialow.Add(l);   // włącza mechanik: szyna 8, obwód D2, pokrętło 37 (KokpitMechanik.cs)
+            }
 
         kamera = new Camera3D { Near = 0.05f, Far = 90000f, Fov = 70f, Current = true };
         AddChild(kamera);
@@ -859,7 +863,7 @@ public partial class Gra : Node3D
         t[Tel.PradAku] = (float)y.PradAku; t[Tel.Woltomierz] = (float)y.Woltomierz;
         bool testPal = sys.K.Wl(Kabina.I("FE_TEST_PAL")) && y.Napiecie > 18;
         t[Tel.LampkiMech] = (y.Napiecie > 18 ? 1 : 0) | (y.PompaNaSucho[0] && y.Napiecie > 18 ? 2 : 0) | (y.PompaNaSucho[1] && y.Napiecie > 18 ? 4 : 0)
-                            | ((y.ZbiornikGal[0] < 100 || y.ZbiornikGal[1] < 100) && y.Napiecie > 18 || testPal ? 8 : 0);
+                            | (((y.ZbiornikGal[0] < 100 || y.ZbiornikGal[1] < 100) && y.Napiecie > 18 || testPal) && y.ObwPaliwomierzy ? 8 : 0);
         t[Tel.ApuTempOl] = (float)y.ApuTempOleju; t[Tel.ApuCisnOl] = (float)y.ApuCisnOleju; t[Tel.ApuCht] = (float)y.ApuTempGlowic;
         t[Tel.RadioSzum] = (float)y.RadioSzum; t[Tel.RadioSygnal] = (float)y.RadioSygnal; t[Tel.RadioStacja] = y.RadioStacja;
         t[Tel.RadioTon] = y.RadioMaTon ? (float)y.RadioTonHz : 0; t[Tel.RadioKlucz] = y.RadioKlucz ? 1 : 0;

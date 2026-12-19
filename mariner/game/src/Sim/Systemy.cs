@@ -192,6 +192,7 @@ public partial class Systemy
         pobor += PoborRadia() + PoborRadaru();
         pobor += K.Wart(i_("NAV_SWIATLO_STOL")) + K.Wart(i_("NAV_SWIATLO_PANEL")) + K.Wart(i_("NAV_SWIATLO_KOMPAS")) + 2 * K.Wart(i_("NAV_KOMPAS_ZAS"));
         pobor += 4 * (K.Wart(i_("FE_PODSW_1")) + K.Wart(i_("FE_PODSW_2")));
+        pobor += PoborMechanikaDod();   // nagrzewnica, wentylatory, oświetlenie przedziałów, kuchenka, gniazdo (SystemyMechanikObwody.cs)
         bool silnikKlap = K.Wl(i_("BEZP25_1")) && K.Poz(i_("KLAPY")) != 1 && Math.Abs(s.Ster.Klapy - s.KlapyKat) > 0.002;
         if (silnikKlap) pobor += 60;
         for (int i = 0; i < 2; i++)
@@ -237,6 +238,7 @@ public partial class Systemy
         Atmosfera.Stan(s.Poz.Y, out _, out _, out double tPowK);
         PaliwoMechanika(dt, s, prad);
         Agregat(dt, tPowK - 273.15);
+        InstalacjeMechanika(dt, s, prad, tPowK - 273.15);
         RadioKrok(dt, s, prad);
         RadarKrok(dt, s);
         MisjaKrok(dt, s);
@@ -281,7 +283,7 @@ public partial class Systemy
             // olej
             if (Awarie.Contains(i == 0 ? Awaria.WyciekOlejuL : Awaria.WyciekOlejuP) && Dziala[i]) Olej[i] = Math.Max(0, Olej[i] - dt / 420);
             double obr = sil.ObrotySilnika;
-            double celOl = Dziala[i] ? Math.Min(85, 30 + obr / 2800 * 60) * Math.Clamp(Olej[i] / 0.35, 0, 1) : 0;
+            double celOl = Dziala[i] ? Math.Min(85, 30 + obr / 2800 * 60) * Math.Clamp(Olej[i] / 0.35, 0, 1) * MnoznikCisnieniaOleju(i) : 0;   // zimny olej / rozrzedzony
             CisnOleju[i] = Jedn.Ku(CisnOleju[i], celOl, 15 * dt);
             double moc = Math.Max(0, sil.MocW / Jedn.Hp);
             // klapy chłodnicy oleju (rys. 28-11/26): zamknięte = cieplej, otwarte = chłodniej (AUTO trzyma ok. 75°C)
@@ -302,7 +304,7 @@ public partial class Systemy
             if (PracaNaPompce[i] > 0) PracaNaPompce[i] = Math.Max(0, PracaNaPompce[i] - dt);
             // rozrusznik: przełącznik mechanika (trzymany) albo rozruch na polecenie (mechanik komputerowy)
             bool rozrAi = Rozruch[i] > 0;
-            bool krec = rozrAi || zasRozr && K.Wl(i_($"FE_ROZR_{L}"));
+            bool krec = rozrAi && prad && K.Wl(i_("FE_OBW_G3")) || zasRozr && K.Wl(i_($"FE_ROZR_{L}"));   // G3: przekaźniki rozruszników
             if (rozrAi) Rozruch[i] -= dt;
             sil.MomentRozrusznika = krec && prad ? 1800 : 0;
             if (krec && !Dziala[i] && iskra && obr > 140 && !sil.Zatarty)
@@ -402,7 +404,7 @@ public partial class Systemy
         double frac = s.MasaPaliwaKg / PaliwoPoczatek;
         double[] progi = { 0.40, 0.25, 0.15, 0.08 };
         bool test = K.Wl(i_("TEST_PALIWA"));
-        for (int k = 0; k < 4; k++) LampkiPaliwa[k] = prad && (test || frac < progi[k]);
+        for (int k = 0; k < 4; k++) LampkiPaliwa[k] = prad && ObwPaliwomierzy && (test || frac < progi[k]);   // 28-22 G10
 
         AwarieF(dt, s, prad, tPow - 273.15);
 

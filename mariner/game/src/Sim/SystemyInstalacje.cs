@@ -81,9 +81,9 @@ public partial class Systemy
     /// <summary>Wieżyczka ma prąd (BOW / DORSAL / TAIL); km burtowe są ręczne.</summary>
     public bool WiezaZasilana(string g) => g switch
     {
-        "BOW" => !Przerwana("KABEL_BOW"),
-        "DORSAL" => !Przerwana("KABEL_DORSAL") && !Przerwana("WIAZKA_KAD"),
-        "TAIL" => !Przerwana("KABEL_TAIL") && !Przerwana("WIAZKA_KAD"),
+        "BOW" => !Przerwana("KABEL_BOW") && Kabina.ObwodWl(K, 6),                                          // 28-22 G7 przód kadłuba
+        "DORSAL" => !Przerwana("KABEL_DORSAL") && !Przerwana("WIAZKA_KAD") && Kabina.ObwodWl(K, 19),       // D6 tył kadłuba
+        "TAIL" => !Przerwana("KABEL_TAIL") && !Przerwana("WIAZKA_KAD") && Kabina.ObwodWl(K, 19),
         _ => true,
     };
 

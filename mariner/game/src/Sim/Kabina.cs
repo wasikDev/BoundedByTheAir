@@ -170,6 +170,7 @@ public static partial class Kabina
         DodajNawigatora();
         DodajRadar();
         DodajAwarie();
+        ZbudujObwody();   // KabinaObwody.cs — po wszystkich stanowiskach
     }
 
     /// <summary>Tekst stanu do podpowiedzi.</summary>
@@ -199,7 +200,8 @@ public class StanKabiny
     public float this[string id] => W[Kabina.I(id)];
     public float Wart(int i) => W[i];
     public int Poz(int i) => (int)Math.Round(W[i]);
-    public bool Wl(int i) => W[i] > 0.5f;
+    /// <summary>Włączony i zasilony: przełącznik za wyłącznikiem obwodu (28-22) działa tylko przy włączonym obwodzie.</summary>
+    public bool Wl(int i) => W[i] > 0.5f && (i >= Kabina.ObwodElementu.Length || Kabina.ObwodElementu[i] < 0 || W[Kabina.ObwodElementu[i]] > 0.5f);
 
     /// <summary>Ustaw z ograniczeniem do zakresu; zwraca true, jeśli coś się zmieniło.</summary>
     public bool Ustaw(int i, float v)
