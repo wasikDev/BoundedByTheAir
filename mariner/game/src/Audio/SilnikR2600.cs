@@ -37,7 +37,9 @@ public sealed class SilnikR2600
     readonly bool[] odpalony = new bool[Cyl];
 
     // filtry
-    Biquad kolektor1, kolektor2, szczek, zawory, gorny;
+    Biquad kolektor1, kolektor2, szczek, szczek2, zawory, gorny;
+    double strzal;   // „strzał” w wydechu (dopalanie przy ujmowaniu gazu i na jałowych)
+    double pObc;
     double lpWyd, lpSzum, dcX, dcY, hpZaw;
     double fazaZeb, fazaSpr, fazaRozr, obrRozr;
     double fazaBpf;
@@ -55,6 +57,7 @@ public sealed class SilnikR2600
         kolektor1 = Biquad.Pasmo(fs, 115, 1.0);
         kolektor2 = Biquad.Pasmo(fs, 340, 2.2);
         szczek = Biquad.Pasmo(fs, 1300, 0.9);
+        szczek2 = Biquad.Pasmo(fs, 650, 0.8);
         zawory = Biquad.Pasmo(fs, 3800, 3.0);
         gorny = Biquad.Pasmo(fs, 2400, 0.7);
     }
@@ -78,6 +81,7 @@ public sealed class SilnikR2600
         double tip = wzgl * wzgl * wzgl;                            // hałas śmigła ~ (prędkość końca łopaty)^3
         double smG = (0.15 + 0.85 * tip) * (0.55 + 0.45 * obc) * (1 - 0.8 * Chorogiewka) * Math.Clamp(Obroty / 300, 0, 1);
 
+        double spadekObc = n > 0 ? Math.Max(0, pObc - obc) * Fs / n : 0;   // ujmowanie gazu, 1/s
         for (int s = 0; s < n; s++)
         {
             double katPrzed = kat;
@@ -96,8 +100,8 @@ public sealed class SilnikR2600
                 double a = sila * silaCyl[c] * (1 + rozrzut * (los.NextDouble() * 2 - 1));
                 int j = nastImp; nastImp = (nastImp + 1) % MaxImp;
                 impA[j] = a; impT[j] = 0; impCyl[j] = c;
-                impF[j] = 150 * rezCyl[c] * (0.85 + 0.3 * wzgl);    // „tąpnięcie” rury
-                impTau[j] = 0.0045 + 0.004 * (1 - wzgl);           // ms: dłuższe przy niskich obrotach
+                impF[j] = 75 * rezCyl[c] * (0.85 + 0.3 * wzgl);     // niskie „tąpnięcie” rury (pół okresu)
+                impTau[j] = 0.0035 + 0.003 * (1 - wzgl);           // s: dłuższe przy niskich obrotach
                 impFaza[j] = 0;
             }
             // wydech: suma impulsów (tłumiony ton rury + szum spalin)
@@ -115,11 +119,16 @@ public sealed class SilnikR2600
                 impT[j] = t + 1.0 / Fs;
             }
             double szum = Szum();
-            double gaz = wyd * 0.9 + szumSp * szum * 0.6;
+            double gaz = wyd * 0.7 + szumSp * szum * 1.1;
             double niskie = kolektor1.Krok(gaz) * 1.5 + kolektor2.Krok(gaz) * 1.1;
-            double bark = szczek.Krok(szumSp * szum) * (0.25 + 1.1 * obc);         // trzask wydechu pod obciążeniem
+            // trzask wydechu: szum spalin w dwóch pasmach, mocniej pod obciążeniem, przesterowany jak krótkie rury wydechowe
+            double bark = (szczek.Krok(szumSp * szum) * 1.2 + szczek2.Krok(szumSp * szum) * 1.4) * (0.7 + 1.6 * obc);
+            // strzały w wydechu: przy ujmowaniu gazu i rzadko na jałowych (niedopalona mieszanka)
+            if (Zaplon && Obroty > 300 && los.NextDouble() < 0.000004 + spadekObc * 0.0004) strzal = 0.9 + 0.6 * los.NextDouble();
+            double pop = strzal * Szum(); strzal *= 1 - 300.0 / Fs;
+            bark += pop * 0.8;
             lpWyd += 0.12 * (gaz - lpWyd);
-            double wydech = niskie + bark + lpWyd * 0.8;
+            double wydech = Math.Tanh((niskie + bark + lpWyd * 0.8) * 1.6) / 1.2;
 
             // zawory: krótkie stuki co 1/14 cyklu przesunięte o pół odstępu (zamknięcie wydechowego), słychać na jałowych
             double zaw = 0;
@@ -132,7 +141,7 @@ public sealed class SilnikR2600
             // reduktor (zazębienie ~ 34 zęby × wał) i sprężarka (wirnik 7,06 × wał, 18 łopatek) — ciche tony
             fazaZeb += fWal * 34 / Fs; fazaSpr += fWal * 7.06 * 18 / Fs;
             fazaZeb -= Math.Floor(fazaZeb); fazaSpr -= Math.Floor(fazaSpr);
-            double tony = Math.Sin(2 * Math.PI * fazaZeb) * 0.012 * wzgl + Math.Sin(2 * Math.PI * fazaSpr) * 0.008 * wzgl * wzgl * (0.4 + obc);
+            double tony = Math.Sin(2 * Math.PI * fazaZeb) * 0.002 * wzgl + Math.Sin(2 * Math.PI * fazaSpr) * 0.0012 * wzgl * wzgl * (0.4 + obc);
 
             // śmigło: ton przejścia łopat z harmonicznymi + szum modulowany łopatami
             fazaBpf += fBpf / Fs; fazaBpf -= Math.Floor(fazaBpf);
@@ -140,7 +149,7 @@ public sealed class SilnikR2600
             double tonSm = Math.Sin(p) + 0.6 * Math.Sin(2 * p + 0.3) + 0.38 * Math.Sin(3 * p + 0.9) + 0.22 * Math.Sin(4 * p + 1.4) + 0.12 * Math.Sin(5 * p + 2.0);
             double modul = 0.55 + 0.45 * Math.Pow(0.5 + 0.5 * Math.Cos(p), 3);
             lpSzum += (0.08 + 0.25 * wzgl) * (Szum() - lpSzum);
-            double smiglo = smG * (tonSm * 0.22 + gorny.Krok(Szum()) * modul * 0.9 + lpSzum * modul * 0.5);
+            double smiglo = smG * (tonSm * 0.05 + gorny.Krok(Szum()) * modul * 0.8 + lpSzum * modul * 0.6);
 
             // rozrusznik inercyjny: wycie koła zamachowego (do ~12 000 obr/min), po sprzęgnięciu zwalnia i kręci wałem
             double rozr = 0;
@@ -150,17 +159,17 @@ public sealed class SilnikR2600
                 obrRozr += (celR - obrRozr) * 0.6 / Fs;
                 fazaRozr += obrRozr / 60 * 2 / Fs; fazaRozr -= Math.Floor(fazaRozr);
                 double pr = 2 * Math.PI * fazaRozr;
-                rozr = (Math.Sin(pr) * 0.6 + Math.Sin(2 * pr) * 0.3 + Math.Sin(3.01 * pr) * 0.15) * 0.05 * Math.Min(1, obrRozr / 3000)
+                rozr = (Math.Sin(pr) * 0.8 + Math.Sin(2 * pr) * 0.15) * 0.012 * Math.Min(1, obrRozr / 3000)
                      + (Rozrusznik > 1 ? Szum() * 0.02 * (Math.Sin(2 * Math.PI * kat * Cyl / 2) > 0.7 ? 1 : 0.3) : 0);   // zgrzyt sprzęgła
             }
             else obrRozr *= 1 - 1.5 / Fs;
 
-            double x = wydech * 0.55 + mech + tony + smiglo + rozr;
+            double x = wydech * 0.75 + mech + tony + smiglo + rozr;
             // usunięcie składowej stałej
             double y = x - dcX + 0.995 * dcY; dcX = x; dcY = y;
             wy[od + s] += (float)(Math.Tanh(y * 0.9) * glosnosc);
         }
-        katSmigla += 0;
+        pObc = obc;
     }
 
     struct Biquad
