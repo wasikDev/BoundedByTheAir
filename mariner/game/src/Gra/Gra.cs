@@ -291,7 +291,7 @@ public partial class Gra : Node3D
         };
         siec.NowyGracz += () => { if (raportWyslany && raportBajty != null) siec.WyslijRaport(raportBajty); };
 
-        sim.UstawNaWodzie(new W3(0, 0, 0), 70 * Jedn.Deg);   // dziobem pod wiatr pasatowy
+        sim.UstawNaWodzie(new W3(0, 0, 0), Sim.Pogoda.WiatrZ * Jedn.Deg);   // dziobem pod wiatr pasatowy
         prevPoz = sim.Poz; prevQ = sim.Q;
         sys.PoUstawieniu(sim, false);
         // misja zaczyna się z zimnego samolotu (wszystko wyłączone, załoga przeklikuje rozruch); --start=gotowy = silniki pracują
@@ -347,8 +347,10 @@ public partial class Gra : Node3D
             else if (a == "--bez_wolantu") bezWolantu = true;
             else if (a.StartsWith("--zniszcz=")) zniszcz = a[10..];   // pokaz destrukcji: skrzydlo, plywak, pogiecie (do zrzutów)
             else if (a.StartsWith("--awaria=")) awarieStart = a[9..];   // awarie na start (do zrzutów i testów), np. PozarKadluba:2 (miejsce),PrzeciekKadluba
-            else if (a == "--start=powietrze") { startZimny = false; sim.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.Gotowy(sim, true); }
+            else if (a == "--start=powietrze") { startZimny = false; sim.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), Sim.Pogoda.WiatrZ * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.Gotowy(sim, true); }
             else if (a == "--zimny") zimny = true;
+            else if (a.StartsWith("--pogoda=")) pogodaStart = int.Parse(a[9..]);   // 0 pogodnie, 1 zachmurzenie, 2 szkwały, 3 burza, −1 losowo
+            else if (a.StartsWith("--pora=")) { var p = a[7..].Split(':'); poraGodz = int.Parse(p[0]) + (p.Length > 1 ? int.Parse(p[1]) / 60.0 : 0); }   // np. --pora=18:10
             else if (a.StartsWith("--przy_celu="))   // zrzuty/próby: w powietrzu, N km na zachód od okrętu z misji, kursem na niego
             {
                 double km = double.Parse(a[12..], System.Globalization.CultureInfo.InvariantCulture);
@@ -383,9 +385,47 @@ public partial class Gra : Node3D
         else e = siec.Polacz(adres);
         if (e != Error.Ok) { hud.PokazMenu(true, siec.Status); return; }
         gra = true;
+        if (siec.JestHostem) UstawPogodeIPore();
         if (zimny && siec.JestHostem) sys.ZimnyStart(sim);
         hud.PokazMenu(false, siec.Status);
         Input.MouseMode = Input.MouseModeEnum.Captured;
+    }
+
+    // ---------------- pogoda i pora dnia (Sim/Pogoda.cs, Gra/SwiatPogoda.cs) ----------------
+    int poraStart = -2, pogodaStart = -2;   // −2 = z menu, −1 = losowo; --pora=, --pogoda= nadpisują
+    double poraGodz = -1;
+
+    /// <summary>Host na starcie: układ pogody (z menu albo flagi), zegar misji, wiatr, morze, samolot dziobem pod wiatr.</summary>
+    void UstawPogodeIPore()
+    {
+        var los = new Random(System.Environment.TickCount);
+        int pg = pogodaStart >= -1 ? pogodaStart : hud.WybranaPogoda;
+        if (pg < 0) pg = los.NextDouble() switch { < 0.40 => 0, < 0.70 => 1, < 0.90 => 2, _ => 3 };   // styczeń: najczęściej pasat
+        Sim.Pogoda.Ustaw((RodzajPogody)Math.Clamp(pg, 0, 3), los.Next(1, 1 << 23));
+        double godz = poraGodz >= 0 ? poraGodz : -1;
+        if (godz < 0)
+        {
+            int pr = poraStart >= -1 ? poraStart : hud.WybranaPora;
+            godz = pr >= 0 && pr < Sim.Pogoda.PoryGodz.Length ? Sim.Pogoda.PoryGodz[pr] : 4.5 + los.NextDouble() * 18;
+        }
+        sys.Zegar = godz * 3600;
+        sim.Wiatr.ZKierunku = Sim.Pogoda.WiatrZ; sim.Wiatr.PredkoscKt = Sim.Pogoda.WiatrKt; sim.Wiatr.Turbulencja = Sim.Pogoda.Turb;
+        Ocean.UstawStan(Sim.Pogoda.Morze);
+        indMorza = 0;
+        if (sim.NaWodzie) { sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), Sim.Pogoda.WiatrZ * Jedn.Deg); prevPoz = sim.Poz; prevQ = sim.Q; }
+        GD.Print($"POGODA {Sim.Pogoda.NazwyKrotkie[(int)Sim.Pogoda.Rodzaj]} ziarno={Sim.Pogoda.Ziarno} godz={godz:F2} wiatr={Sim.Pogoda.WiatrZ:000}/{Sim.Pogoda.WiatrKt:F0}");
+    }
+
+    /// <summary>Klient: pogoda od hosta (rodzaj i ziarno w telemetrii); wiatr do lokalnej fizyki tylko dla porządku.</summary>
+    void PogodaZTelemetrii(float[] t)
+    {
+        var r = (RodzajPogody)Math.Clamp((int)t[Tel.Pogoda], 0, 3);
+        int z = (int)t[Tel.PogodaZiarno];
+        if (r != Sim.Pogoda.Rodzaj || z != Sim.Pogoda.Ziarno)
+        {
+            Sim.Pogoda.Ustaw(r, z);
+            sim.Wiatr.ZKierunku = Sim.Pogoda.WiatrZ; sim.Wiatr.PredkoscKt = Sim.Pogoda.WiatrKt; sim.Wiatr.Turbulencja = Sim.Pogoda.Turb;
+        }
     }
 
     // ---------------- fizyka (host) ----------------
@@ -875,6 +915,7 @@ public partial class Gra : Node3D
         t[Tel.NaWodzie] = s.NaWodzie ? 1 : 0; t[Tel.Zanurz] = (float)s.ZanurzenieKadluba; t[Tel.NadWoda] = (float)s.WysNadWoda;
         t[Tel.MaxG] = (float)s.PrzeciazenieMax; t[Tel.Uderz] = (float)s.MaxUderzenieG;
         t[Tel.Morze] = (float)Ocean.Stan; t[Tel.Pauza] = pauza ? 1 : 0;
+        t[Tel.Pogoda] = (int)Sim.Pogoda.Rodzaj; t[Tel.PogodaZiarno] = Sim.Pogoda.Ziarno;
         t[Tel.Tas] = (float)s.TasKt; t[Tel.SterW] = (float)s.SterWys; t[Tel.SterK] = (float)s.SterKier; t[Tel.Lotki] = (float)s.Lotki;
         t[Tel.KomCzas] = (float)s.KomunikatCzas;
         var y = sys;
@@ -1054,7 +1095,13 @@ public partial class Gra : Node3D
                 zrzut = "";
             }
         }
-        if (!gra) { swiat.Aktualizuj(kamera.Position, poczatek, Time.GetTicksMsec() / 1000.0); return; }
+        if (!gra)
+        {
+            double tm = Time.GetTicksMsec() / 1000.0;
+            swiat.Aktualizuj(kamera.Position, poczatek, tm);
+            swiat.AktualizujPogode(sys.Zegar, poczatek + new W3(kamera.Position.X, kamera.Position.Y, kamera.Position.Z), W3.Zero, kamera.Position, tm, delta);
+            return;
+        }
 
         // stan samolotu do narysowania
         W3 poz; Kw q; StanWizualny sw; float[] tel; double czas; string kom = ""; W3 vSam;
@@ -1081,6 +1128,7 @@ public partial class Gra : Node3D
             poz = m.Poz; q = m.Q; sw = m.Wiz; tel = m.Tel; czas = m.Czas; ostatniaTel = tel; vSam = m.V;
             InstalacjeZTelemetrii(tel);
             Ocean.UstawStan(tel.Length > Tel.Morze ? tel[Tel.Morze] : 1.0);
+            if (tel.Length >= Tel.Ile) PogodaZTelemetrii(tel);
             if (tel.Length > Tel.KomCzas && tel[Tel.KomCzas] > 0)
                 kom = sw.UrwaneL || sw.UrwaneR ? "Skrzydło urwane!" : sw.PlywakL || sw.PlywakR ? "Pływak oderwany!" : "Przeciążenie! Skrzydło pogięte";
         }
@@ -1186,6 +1234,8 @@ public partial class Gra : Node3D
             if (odlamki[i].T > 12) { odlamki[i].Wezel.QueueFree(); odlamki.RemoveAt(i); }
         swiat.UstawKadlub(wiz.TransformModelu.AffineInverse(), !Zewnatrz);
         swiat.Aktualizuj(kamera.Position, poczatek, czas);
+        swiat.AktualizujPogode(tel.Length > Tel.Zegar ? tel[Tel.Zegar] : sys.Zegar, kamSw, vSam, kamera.Position, czas, delta);
+        dzwiek.AktualizujPogode(swiat, !Zewnatrz, delta);
         okrety.Aktualizuj(poczatek, ostatniaTel, czas);
         flary.Aktualizuj(sys.K, ostatniaTel, poz, vSam, poczatek, delta, czas);   // zrzut flar (pulpit 22, obwód 28-22 G13)
         if (flary.Komunikat != null) { if (siec.JestHostem || siec.Gracze.Count <= 1) siec.WyslijMeldunek(flary.Komunikat); flary.Komunikat = null; }
@@ -1520,15 +1570,15 @@ public partial class Gra : Node3D
                 if (sys.Misja.Etap == EtapMisji.Koniec)   // po wykonanej misji: nowy lot od bazy, nowy sektor
                 {
                     sys.Misja = new Misja(System.Environment.TickCount);
-                    sim.UstawNaWodzie(new W3(0, 0, 0), 70 * Jedn.Deg);
+                    sim.UstawNaWodzie(new W3(0, 0, 0), Sim.Pogoda.WiatrZ * Jedn.Deg);
                 }
-                else sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), 70 * Jedn.Deg);
+                else sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), Sim.Pogoda.WiatrZ * Jedn.Deg);
                 // nowa misja zaczyna się jak pierwsza (domyślnie zimny samolot); reset w trakcie lotu = szybki, silniki pracują
                 if (sys.Misja.Czas == 0 && startZimny) { sys.PoUstawieniu(sim, false); sys.ZimnyCiemny(sim); }
                 else sys.Gotowy(sim, false);
                 Reset(); break;
             case Siec.PolResetPowietrze:
-                sim.UstawWPowietrzu(new W3(sim.Poz.X, 3000 * Jedn.Ft, sim.Poz.Z), 70 * Jedn.Deg, 140); sys.Gotowy(sim, true); Reset(); break;
+                sim.UstawWPowietrzu(new W3(sim.Poz.X, 3000 * Jedn.Ft, sim.Poz.Z), Sim.Pogoda.WiatrZ * Jedn.Deg, 140); sys.Gotowy(sim, true); Reset(); break;
             case Siec.PolRozruch:
                 if (arg is 0 or 1) sys.UruchomSilnik(arg, sim);
                 else { sys.UruchomSilnik(0, sim); sys.UruchomSilnik(1, sim); }
@@ -1546,7 +1596,7 @@ public partial class Gra : Node3D
             case Siec.PolNapraw:
                 sys.Napraw(sim); sim.Napraw(); siec.WyslijMeldunek("Wszystkie awarie naprawione."); break;
             case Siec.PolZimnyStart:
-                sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), 70 * Jedn.Deg); sys.PoUstawieniu(sim, false); sys.ZimnyCiemny(sim); Reset();
+                sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), Sim.Pogoda.WiatrZ * Jedn.Deg); sys.PoUstawieniu(sim, false); sys.ZimnyCiemny(sim); Reset();
                 siec.WyslijMeldunek("Zimny start: wszystko wyłączone. Rozruch wg wiersza TY: mechanik akumulatory, agregat, szyny, paliwo; piloci zapłon BOTH; U — mechanik komputerowy uruchamia silniki.");
                 break;
             case Siec.PolDepesza:
@@ -1879,7 +1929,10 @@ public static class Tel
         DzwFlagi = 226, Spraw0 = 227, Spraw1 = 228,
         // od 2026-12-19: uzbrojenie (Sim/SystemyUzbrojenie.cs): maska ładunku (bit 0–1 torpedy na zaczepach, 2–5 bomby), drzwi 0..1,
         // torpedy po 3 wartości (stan, x, z), licznik wybuchów z miejscem i rodzajem, tonięcie okrętu 0..1
-        Uzbr = 229, DrzwiBomb = 230, Torp0 = 231, /* 231..236 */ WybNr = 237, WybX = 238, WybZ = 239, WybRodzaj = 240, CelTonie = 241, Ile = 242;
+        Uzbr = 229, DrzwiBomb = 230, Torp0 = 231, /* 231..236 */ WybNr = 237, WybX = 238, WybZ = 239, WybRodzaj = 240, CelTonie = 241,
+        // 242..255 zajęte przez PR 155 (pulpit: ATA, IFF, szyby, celownik bombowy) — tu wolne, żeby nie kolidować
+        // od 2026-12-19: pogoda (Sim/Pogoda.cs): rodzaj układu i ziarno pola chmur; reszta liczy się u każdego z zegara i czasu
+        Pogoda = 256, PogodaZiarno = 257, Ile = 258;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;
     public const int EfOlejL = 1, EfOlejP = 2, EfPaliwoKad = 4, EfZrzut = 8;
     public const int InstIle = 4, InstLiczba = 13;

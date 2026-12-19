@@ -113,3 +113,8 @@ raz('zero_spada', O + EL + 'Falling WWII ae_2026-12-18T07_39_34.mp3', -3, 0.0, 5
 raz('alarm', O + EL + 'WWII-era alarm _2026-12-18T07_42_55.mp3' if os.path.exists(O + EL + 'WWII-era alarm _2026-12-18T07_42_55.mp3') else [f for f in [O + n for n in os.listdir(O)] if 'WWII-era alarm' in f][0], -4, 0.72, 7.0, 0.6)
 petla('naprawa', O + EL + 'Metal tools and_2026-12-18T07_43_42.mp3', -22, 0.97, 2.44, 0.15)
 print('gotowe:', len(os.listdir(OUT)), 'plików')
+
+# pogoda (2026-12-19, Gra/DzwiekPogoda.cs): deszcz na poszyciu w kabinie, ulewa na zewnątrz, grzmot
+petla('deszcz_kadlub', O + EL + 'Rain on aluminu_2026-12-18T07_32_33.mp3', rms=-20.0, przenik=0.5)
+petla('deszcz_zewn', O + EL + 'Heavy rain fall_2026-12-18T07_32_25.mp3', rms=-20.0, przenik=0.5)
+raz('grzmot', O + EL + 'Loud thundercla_2026-12-18T07_36_13.mp3', szczyt=-2.0, wygas=1.0)

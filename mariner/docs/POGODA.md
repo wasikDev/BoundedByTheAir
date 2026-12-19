@@ -1,0 +1,39 @@
+# Pogoda i pora dnia
+
+Kod: `game/src/Sim/Pogoda.cs` (dane, bez Godota), `game/src/Gra/SwiatPogoda.cs` (obraz), `game/src/Gra/DzwiekPogoda.cs`
+(dźwięk), shadery `niebo`, `chmury`, `deszcz`, `ocean` (cienie chmur).
+
+## Wybór
+Menu główne: **Pora dnia** i **Pogoda** (zapamiętane w ustawieniach). Liczą się u hosta i w locie solo; klienci dostają
+rodzaj pogody i ziarno w telemetrii (`Tel.Pogoda`, `Tel.PogodaZiarno`), zegar misji (`Tel.Zegar`) już tam był.
+Flagi do zrzutów: `--pogoda=0..3` (−1 losowo), `--pora=HH:MM`.
+
+## Układy (założenie gry, C — typowe dla Marshallów w styczniu)
+| | pokrycie | podstawa | grubość kłębów | widzialność | wiatr | turbulencja | morze | deszcz (udział pola) |
+|---|---|---|---|---|---|---|---|---|
+| Pogodnie (pasat) | 24 % | 620 m | 900 m | 40 km | 070°/12 kt | 0,6 m/s | ×1,0 | — |
+| Zachmurzenie | 55 % | 560 m | 1500 m | 28 km | 065°/16 kt | 0,9 | ×1,3 | 5 % |
+| Szkwały | 45 % | 480 m | 3200 m | 18 km | 055°/20 kt | 1,2 | ×1,7 | 14 % |
+| Burza | 86 % | 330 m | 8500 m | 9 km | 040°/28 kt | 1,4 | ×2,6 | 38 % + wyładowania |
+
+Losowo: 40 % pogodnie, 30 % zachmurzenie, 20 % szkwały, 10 % burza.
+
+## Jedno pole chmur dla wszystkiego
+Kafelkowany szum 256 × 256 na 32 km, z ziarna, wyrównany do percentyla (próg = 1 − pokrycie). Dryfuje z wiatrem.
+Z niego: chmura w obrazie (podstawa i wierzchołki), cień na wodzie i na samolocie, deszcz (najgęstsze miejsca),
+„w chmurze” (mgła do ~60 m widzialności, szron/lód w `SystemyAwarieF` zamiast losowania chmur), prądy pionowe
+(noszenie pod kłębem ~1 m/s, w ulewie w dół 2,5 m/s, w burzy 6 m/s, słabnie przy wodzie), mnożnik turbulencji do ×4.
+
+## Pora dnia
+Słońce z zegara misji: 9° N, deklinacja −21° (koniec stycznia), czas słoneczny. Wschód ~06:15, zachód ~17:55.
+Księżyc przybywający (faza 0,62), ok. +15° deklinacji. Nocą jedno światło kierunkowe przechodzi na księżyc.
+Niebo: gradient z wysokości słońca, łuna o zachodzie, gwiazdy, tarcza księżyca z fazą. Mapa odbić nieba przeliczana
+tylko przy zmianie (≥ 0,3° słońca), więc koszt na klatkę to kilka uniformów.
+
+## Misja i radio
+Obserwacja wzrokowa okrętu: min(9 km, widzialność) × światło (noc z księżycem ~0,3, bez ~0,1). Depesza WEATHER:
+`{WX}` (FAIR SCATTERED CUMULUS / BROKEN CLOUDS SHOWERS / SCATTERED SQUALLS / THUNDERSTORMS LOW CEILING), `{VIS}`.
+
+## Czego nie ma (na później)
+Echa deszczu na radarze, woda na szybach od deszczu (PR 155 ma szyby — do podpięcia `Swiat.DeszczTu`), objętościowe
+chmury, kurtyny deszczu widoczne z daleka, zmiana pogody w trakcie lotu.

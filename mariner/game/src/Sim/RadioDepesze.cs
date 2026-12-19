@@ -40,7 +40,7 @@ public static class RadioDepesze
     static string Godz(double min) { int m = ((int)Math.Round(min) % 1440 + 1440) % 1440; return $"{m / 60:00}{m % 60:00}"; }
 
     /// <summary>Wstawia dane: {QTE} namiar samolotu od bazy, {QDM} kurs do bazy, {NM} mile morskie, {WIND} wiatr 070/12,
-    /// {WDIR} {WKT}, {SEA} stan morza, {CZAS} godzina, {ETA} przylot do bazy, {ETAR} przylot ratunku (Dumbo, 150 kt).</summary>
+    /// {WDIR} {WKT}, {SEA} stan morza, {WX} pogoda, {VIS} widzialność [Mm], {CZAS} godzina, {ETA} przylot do bazy, {ETAR} przylot ratunku (Dumbo, 150 kt).</summary>
     public static string Wypelnij(string t, float[]? p)
     {
         if (t.IndexOf('{') < 0) return t;
@@ -49,8 +49,12 @@ public static class RadioDepesze
                 .Replace("{NM}", Math.Max(1, (int)Math.Round(p[PNm])).ToString())
                 .Replace("{WIND}", $"{Trzy(p[PWDir])}/{(int)Math.Round(p[PWKt])}").Replace("{WDIR}", Trzy(p[PWDir]))
                 .Replace("{WKT}", ((int)Math.Round(p[PWKt])).ToString()).Replace("{SEA}", ((int)Math.Round(p[PMorze])).ToString())
+                .Replace("{WX}", WxBazy[(int)Pogoda.Rodzaj]).Replace("{VIS}", Math.Max(1, (int)Math.Round(Pogoda.Widzialnosc / 1852)).ToString())
                 .Replace("{CZAS}", Godz(p[PCzas])).Replace("{ETA}", Godz(p[PEta])).Replace("{ETAR}", Godz(p[PEtaR]));
     }
+
+    /// <summary>Pogoda przy bazie w skrócie depeszy (układ z Pogoda.cs — host i klienci mają ten sam).</summary>
+    static readonly string[] WxBazy = { "FAIR SCATTERED CUMULUS", "BROKEN CLOUDS SHOWERS", "SCATTERED SQUALLS", "THUNDERSTORMS LOW CEILING" };
 
     /// <summary>Stan morza (skala Douglasa) z wysokości fali znacznej: Hs ≈ 0,9 m × Ocean.Stan.</summary>
     public static int StanMorza(double hs) => hs < 0.1 ? 1 : hs < 0.5 ? 2 : hs < 1.25 ? 3 : hs < 2.5 ? 4 : hs < 4 ? 5 : 6;
@@ -102,7 +106,7 @@ public static class RadioDepesze
             "R CONGRATULATIONS SHELLBACKS", "R ROGER NEPTUNE SAYS HELLO", "R RCVD");
         // ---- pogoda ----
         D(RodzajDepeszy.Pogoda, "WEATHER REPORT REQUEST", "WEATHER",
-            "R WX WIND {WIND} SEA {SEA}", "R WIND AT BASE {WDIR} {WKT} KNOTS SEA STATE {SEA}", "R WX FAIR WIND {WIND} SEA {SEA} VIS 15 MILES");
+            "R WX {WX} WIND {WIND} SEA {SEA}", "R WIND AT BASE {WDIR} {WKT} KNOTS SEA STATE {SEA}", "R WX {WX} WIND {WIND} SEA {SEA} VIS {VIS} MILES");
         D(RodzajDepeszy.Pogoda, "BAD WEATHER IN SECTOR", "BAD WEATHER",
             "R RCVD USE OWN JUDGMENT", "R ROGER AVOID SQUALLS", "R RCVD RETURN IF NO VIS");
         D(RodzajDepeszy.Pogoda, "SEA HIGH AT BASE?", "SEA",

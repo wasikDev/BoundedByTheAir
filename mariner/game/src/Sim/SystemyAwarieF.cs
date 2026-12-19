@@ -298,7 +298,13 @@ public partial class Systemy
         if (masaW > 300) Melduj("woda", $"Woda w kadłubie: {masaW / 1000:F1} t" + (zeza >= 0 && pompaZezy ? $", pompujemy z przedziału {NazwyPrzedzialow[zeza]}." : "."), 60);
 
         // ---------------- oblodzenie płatowca i śmigieł (powyżej izotermy 0 °C, w chmurach) ----------------
-        if (tPowC < 1 && wLocie)
+        if (Pogoda.Aktywna)
+        {   // prawdziwe chmury z pogody (Pogoda.cs): w chmurze ChmuraCzas trzyma się, po wyjściu gaśnie w 2 s
+            bool wChm = Pogoda.WChmurze(s.Poz, s.Czas) > 0.3;
+            if (wChm && ChmuraCzas <= 0 && tPowC < 1) Melduj("chmura", "Wlecieliśmy w chmurę poniżej zera — szron i lód!", 60);
+            if (wChm) ChmuraCzas = Math.Max(ChmuraCzas, 2);
+        }
+        else if (tPowC < 1 && wLocie)
         {
             ChmuraLos -= dt;
             if (ChmuraLos <= 0) { ChmuraLos = 60; if (ChmuraCzas <= 0 && los.NextDouble() < 0.2) { ChmuraCzas = 120 + los.NextDouble() * 240; Melduj("chmura", "Wlecieliśmy w chmurę — szron na szybach.", 60); } }

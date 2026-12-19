@@ -121,10 +121,13 @@ public class Wiatr
         // wiatr wieje Z kierunku -> wektor ruchu powietrza w przeciwną stronę
         double v = PredkoscKt * Jedn.Kt * Math.Pow(Math.Clamp(wys, 1, 3000) / 10.0, 0.11);
         var w = new W3(-Math.Sin(a) * v, 0, Math.Cos(a) * v);
+        // pogoda (Pogoda.cs): noszenie pod cumulusem, prąd zstępujący w deszczu, rzucanie w chmurze
+        Pogoda.Lokalnie(poz, t, out double wPion, out double mnTurb);
+        w.Y += wPion;
         if (Turbulencja > 0)
         {
             // suma kilku sinusów o niewspółmiernych częstotliwościach: tani, gładki szum
-            double s = Turbulencja * Math.Clamp(1.2 - wys / 3000, 0.3, 1.2);
+            double s = Turbulencja * mnTurb * Math.Clamp(1.2 - wys / 3000, 0.3, 1.2);
             double px = poz.X * 0.013, pz = poz.Z * 0.013;
             w.X += s * (Math.Sin(0.71 * t + px) * 0.6 + Math.Sin(1.93 * t + 2.1 + pz) * 0.4);
             w.Y += s * 0.7 * (Math.Sin(1.13 * t + 0.4 + pz) * 0.6 + Math.Sin(2.71 * t + 1.7 - px) * 0.4);

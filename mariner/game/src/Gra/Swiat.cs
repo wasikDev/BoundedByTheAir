@@ -1,5 +1,5 @@
-// Scena Pacyfiku: niebo tropiku (Wyspy Marshalla, styczeń 1944, przedpołudnie), słońce, mgła/zamglenie,
-// ocean na siatce pierścieniowej wokół kamery i warstwa cumulusów pasatowych.
+// Scena Pacyfiku: niebo tropiku (Wyspy Marshalla, styczeń 1944), słońce i księżyc z zegara misji, mgła/zamglenie,
+// ocean na siatce pierścieniowej wokół kamery i chmury z pola pogody (pogoda i pora dnia: SwiatPogoda.cs).
 // Wszystko wiąże się z "pływającym początkiem" (origin), żeby na dużych odległościach nie tracić precyzji.
 using System;
 using Godot;
@@ -12,7 +12,8 @@ public partial class Swiat : Node3D
     public DirectionalLight3D Slonce = null!;
     public WorldEnvironment Otoczenie = null!;
     MeshInstance3D ocean = null!, chmury = null!;
-    ShaderMaterial matOcean = null!, matChmury = null!;
+    ShaderMaterial matOcean = null!, matChmury = null!, matChmuryGora = null!, matNieba = null!;
+    MeshInstance3D chmuryGora = null!;
     double stanMorzaUst = -1;
     int jakoscOceanu = 2;
 
@@ -20,22 +21,13 @@ public partial class Swiat : Node3D
     {
         // --- niebo i otoczenie ---
         // niebo tropiku: głęboki błękit w zenicie, jasne, zamglone pasmo nad horyzontem (wilgotne powietrze pasatu)
-        var niebo = new ProceduralSkyMaterial
-        {
-            SkyTopColor = new Color(0.10f, 0.30f, 0.68f),
-            SkyHorizonColor = new Color(0.62f, 0.75f, 0.88f),
-            SkyCurve = 0.12f,
-            SkyEnergyMultiplier = 1.0f,
-            GroundBottomColor = new Color(0.02f, 0.08f, 0.14f),
-            GroundHorizonColor = new Color(0.55f, 0.68f, 0.80f),
-            GroundCurve = 0.04f,
-            SunAngleMax = 18f,
-            SunCurve = 0.08f,
-        };
+        // niebo z własnego shadera (shadery/niebo.gdshader): kolory, łuna, księżyc i gwiazdy ustawia SwiatPogoda.cs wg zegara
+        var niebo = new ShaderMaterial { Shader = GD.Load<Shader>("res://shadery/niebo.gdshader") };
+        matNieba = niebo;
         var env = new Godot.Environment
         {
             BackgroundMode = Godot.Environment.BGMode.Sky,
-            Sky = new Sky { SkyMaterial = niebo, ProcessMode = Sky.ProcessModeEnum.Automatic, RadianceSize = Sky.RadianceSizeEnum.Size256 },
+            Sky = new Sky { SkyMaterial = niebo, ProcessMode = Sky.ProcessModeEnum.Incremental, RadianceSize = Sky.RadianceSizeEnum.Size128 },
             AmbientLightSource = Godot.Environment.AmbientSource.Sky,
             ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
             TonemapMode = Godot.Environment.ToneMapper.Filmic,
@@ -68,7 +60,7 @@ public partial class Swiat : Node3D
             ShadowNormalBias = 1.5f,
         };
         AddChild(Slonce);
-        UstawSlonce(50, 130);
+        UstawSlonce(50, 130);   // potem co klatkę z zegara misji (SwiatPogoda.cs)
 
         // --- ocean ---
         var szumN = new NoiseTexture2D
@@ -98,6 +90,12 @@ public partial class Swiat : Node3D
             CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };
         AddChild(chmury);
+        // wierzchołki chmur (widok z góry) — ten sam shader z flagą „gora”
+        matChmuryGora = (ShaderMaterial)matChmury.Duplicate();
+        matChmuryGora.SetShaderParameter("gora", true);
+        chmuryGora = new MeshInstance3D { Mesh = chmury.Mesh, MaterialOverride = matChmuryGora, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        AddChild(chmuryGora);
+        ZbudujPogode();
     }
 
     public void UstawSlonce(double wysDeg, double azDeg)
@@ -146,6 +144,7 @@ public partial class Swiat : Node3D
         matOcean.SetShaderParameter("kadlub_zakres", new Vector4((float)g.S[0], (float)g.S[^1], (float)g.H[0], (float)g.H[^1]));
         matOcean.SetShaderParameter("kadlub_rozm", new Vector2(g.S.Length, g.H.Length));
         matOcean.SetShaderParameter("kadlub_jest", true);
+        foreach (var n in new[] { "kadlub_w", "kadlub_zakres", "kadlub_rozm", "kadlub_jest" }) matDeszczu.SetShaderParameter(n, matOcean.GetShaderParameter(n));
     }
 
     /// <summary>Co klatkę: odwrotność transformacji modelu samolotu (świat → model), żeby ocean wyciął wnętrze kadłuba.</summary>
@@ -153,6 +152,7 @@ public partial class Swiat : Node3D
     {
         matOcean.SetShaderParameter("kadlub_odwr", new Projection(odwr));
         matOcean.SetShaderParameter("kadlub_od_srodka", odSrodka);
+        matDeszczu.SetShaderParameter("kadlub_odwr", new Projection(odwr));
     }
 
     /// <summary>Co klatkę: ocean i chmury podążają za kamerą, czas fal = czas symulacji hosta.</summary>
@@ -164,9 +164,13 @@ public partial class Swiat : Node3D
         // czas fal modulo okres wspólny nie jest potrzebny: float ma dość precyzji na kilka godzin lotu
         matOcean.SetShaderParameter("czas", (float)czas);
         matOcean.SetShaderParameter("przesuniecie", prz);
-        chmury.Position = new Vector3(kameraLok.X, (float)(620 - poczatek.Y), kameraLok.Z);
-        matChmury.SetShaderParameter("przesuniecie", prz);
-        matChmury.SetShaderParameter("czas", (float)czas);
+        chmury.Position = new Vector3(kameraLok.X, (float)(Pogoda.Podstawa - poczatek.Y), kameraLok.Z);
+        chmuryGora.Position = new Vector3(kameraLok.X, (float)(WysWierzchow - poczatek.Y), kameraLok.Z);
+        foreach (var m in new[] { matChmury, matChmuryGora })
+        {
+            m.SetShaderParameter("przesuniecie", prz);
+            m.SetShaderParameter("czas", (float)czas);
+        }
     }
 
     /// <summary>Ustawienia grafiki: gęstość siatki oceanu (0…2), chmury, zasięg widoczności w metrach.</summary>
@@ -174,8 +178,9 @@ public partial class Swiat : Node3D
     {
         ocean = Math.Clamp(ocean, 0, 2);
         if (ocean != jakoscOceanu) { jakoscOceanu = ocean; this.ocean.Mesh = SiatkaOceanu(ocean); }
-        chmury.Visible = chmuryWl;
-        matChmury.SetShaderParameter("zasieg", Math.Min(38000f, zasiegM * 0.9f));
+        chmury.Visible = chmuryGora.Visible = chmuryWl;
+        DeszczWidoczny(chmuryWl);
+        foreach (var m in new[] { matChmury, matChmuryGora }) m.SetShaderParameter("zasieg", Math.Min(38000f, zasiegM * 0.9f));
     }
 
     /// <summary>Siatka pierścieniowa: gęsto przy kamerze (pierwszy pierścień 2 m), rzadko na horyzoncie (do 60 km).
