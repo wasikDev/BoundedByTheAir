@@ -198,6 +198,13 @@ public partial class SamolotWizual : Node3D
     static ShaderMaterial? ukryty;
     static StandardMaterial3D? celownik;
 
+    static bool WWiezyczceDziobowej(Node n)
+    {
+        for (Node? x = n; x != null; x = x.GetParent())
+            if (x.Name.ToString().StartsWith("WIEZ_BOW")) return true;
+        return false;
+    }
+
     void ZamienMaterialy(MeshInstance3D mi)
     {
         for (int s = 0; s < mi.Mesh.GetSurfaceCount(); s++)
@@ -205,7 +212,8 @@ public partial class SamolotWizual : Node3D
             var mat = mi.GetActiveMaterial(s);
             if (mat == null) continue;
             // stare zastępcze skrzynki amunicji przy km burtowych (WNETRZE) — zastąpione wyposażeniem środka od GPT
-            if (mat.ResourceName == "MAT_INT_Amunicja")
+            // wyjątek: skrzynki w wieżyczce dziobowej (WIEZ_BOW_*) — tam nie ma nic od GPT, więc zostają widoczne
+            if (mat.ResourceName == "MAT_INT_Amunicja" && !WWiezyczceDziobowej(mi))
             {
                 ukryty ??= new ShaderMaterial { Shader = new Shader { Code = "shader_type spatial; render_mode unshaded; void fragment() { discard; }" } };
                 mi.SetSurfaceOverrideMaterial(s, ukryty);

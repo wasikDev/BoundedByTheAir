@@ -82,6 +82,7 @@ public partial class Systemy
         Akumulator = 1;
         NapelnijZbiorniki(s.MasaPaliwaKg);
         UstawMechanikaPoUstawieniu(true);
+        UzbrojenieOdNowa(s);   // SystemyUzbrojenie.cs: pełny ładunek torped i bomb
         for (int i = 0; i < 2; i++) { TempGlowic[i] = powietrze ? 180 : 140; s.Silniki[i].Oblodzenie = 0; }
     }
 

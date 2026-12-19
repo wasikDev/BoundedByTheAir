@@ -1,7 +1,8 @@
 // Stanowisko nawigatora w grze: STATION_NAV.glb (GPT NAWIGATOR v10 po porządkach v10). Tablica przy lewej burcie patrzy
 // w stronę przejścia (+X): wskazówki leżą w płaszczyźnie YZ, obrót −θ wokół X = zgodnie z zegarem dla nawigatora.
 // Kąty spoczynkowe wskazówek zmierzone z geometrii GLB (najdalszy wierzchołek), od godz. 12 zgodnie z zegarem.
-// Deklinacja magnetyczna w rejonie Marianów/Marshalli ok. 8° E — założenie gry (stała w całym świecie).
+// Deklinacja magnetyczna 8° E (stała w całym świecie). Sprawdzone 2026-12-19 modelem IGRF (DGRF 1940/1945, VI 1944):
+// Kwajalein 7,8° E, Majuro 8,6° E, Eniwetok 6,1° E — 8° E pasuje do Marshalli (Mariany mają ok. 1° E).
 using System;
 using System.Collections.Generic;
 using Godot;

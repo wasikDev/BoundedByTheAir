@@ -30,6 +30,7 @@ public partial class Systemy
     {
         var m = Misja.Krok(dt, s, this);
         if (m != null) Meldunki.Add(m);
+        UzbrojenieKrok(dt, s);   // SystemyUzbrojenie.cs: torpedy, bomby, okręt, tarcie kwadrantu
         CelOdlM = Misja.OdlCelu(s.Poz);
         CelNamiarDeg = NamiarWzgledny(s, new Radio.Stacja { X = Misja.CelX, Z = Misja.CelZ });
     }

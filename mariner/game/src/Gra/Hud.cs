@@ -427,6 +427,7 @@ GRACZ
  C              kamera zewnętrzna (mysz obraca, kółko przybliża)
  V              widok z 3. osoby: za samolotem (mysz rozgląda się, kółko oddala, środkowy przycisk — za ogon)
  Esc            menu (tam: Ustawienia — grafika, mysz, dźwięk)
+ L              checklisty na podkładce (kolejne strony, po ostatniej chowa)
 
 LOT TESTOWY (pilot lub host)
  F2  na wodę     F3  w powietrze (3000 ft, 140 kt)

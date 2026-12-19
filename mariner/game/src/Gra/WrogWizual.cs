@@ -50,11 +50,17 @@ public partial class WrogWizual : Node3D
     }
     readonly Random los = new(17);
     public event Action<W3>? Wpadl;   // rozbryzg przy upadku do wody
+    public event Action? Nadlatuja;   // para zaczyna podejście (alarm bojowy w kadłubie)
+    AudioStream? spadaNagr;
 
     public override void _Ready()
     {
         strzal = Dzwiek(Synteza.Strzal(23, true), false);
-        var sSil = Dzwiek(Synteza.Silnik(13), true);
+        AudioStream sSil = Dzwiek(Synteza.Silnik(13), true);
+        // 2026-12-19: silnik Zero z nagrania z biblioteki (barwa „start”, strojona wyżej), spadanie z nagrania
+        const string pSil = "res://assets/audio/biblioteka/silnik_start.ogg", pSpada = "res://assets/audio/biblioteka/zero_spada.ogg";
+        if (ResourceLoader.Exists(pSil) && GD.Load<AudioStream>(pSil) is AudioStreamOggVorbis os) { os.Loop = true; sSil = os; }
+        if (ResourceLoader.Exists(pSpada)) spadaNagr = GD.Load<AudioStream>(pSpada);
         string[] pers = { "blisko", "daleko", "kadlub_blisko", "kadlub_daleko" };
         for (int b = 0; b < 2; b++) for (int q = 0; q < 4; q++) hukZero[b, q] = WczytajZero((b == 0 ? "77_" : "20_") + pers[q]);
         var gest = Czastki.Mat(Colors.White);
@@ -151,6 +157,12 @@ public partial class WrogWizual : Node3D
             l.Etap = e;
             var poz = new W3(t[b + Tel.WrX], t[b + Tel.WrY], t[b + Tel.WrZ]);
             if (e == EtapWroga.Zniszczony && j.PoprzEtap == (int)EtapWroga.Spada) Wpadl?.Invoke(new W3(poz.X, 0, poz.Z));
+            if (e == EtapWroga.Ustawienie && j.PoprzEtap == (int)EtapWroga.Brak) Nadlatuja?.Invoke();
+            if (e == EtapWroga.Spada && j.PoprzEtap != (int)EtapWroga.Spada && spadaNagr != null)
+            {
+                var sp = new AudioStreamPlayer3D { Stream = spadaNagr, Bus = Ustawienia.SzynaEfekty, UnitSize = 40, MaxDistance = 5000 };
+                j.Wezel.AddChild(sp); sp.Play(); sp.Finished += sp.QueueFree;
+            }
             j.PoprzEtap = etap;
             bool widac = e is not (EtapWroga.Brak or EtapWroga.Zniszczony);
             j.Wezel.Visible = widac;

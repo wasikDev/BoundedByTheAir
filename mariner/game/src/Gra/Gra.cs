@@ -33,6 +33,9 @@ public partial class Gra : Node3D
     SamolotWizual wiz = null!;
     EfektyWyciekow efekty = null!;
     EfektyWalki walka = null!;
+    UzbrojenieWizual uzbrWiz = null!;
+    SwiatlaZewnetrzne swiatlaZewn = null!;
+    Checklisty checklisty = null!;
     bool testTrafienia; double testTrafCzas; int testTrafNr;
     Siec siec = null!;
     Hud hud = null!;
@@ -207,8 +210,15 @@ public partial class Gra : Node3D
         wrog = new WrogWizual { Name = "Wrog" };
         AddChild(wrog);
         wrog.Wpadl += p => { Rozbryzg(p, 1.6f); walka.Wpadl(p, poczatek); };
+        wrog.Nadlatuja += () => dzwiek.Alarm();
         walka = new EfektyWalki { Name = "Walka", Wiz = wiz, Model = wnetrze };
         AddChild(walka);
+        uzbrWiz = new UzbrojenieWizual { Name = "Uzbrojenie", Model = wnetrze, Walka = walka };   // torpedy, bomby, wybuchy
+        AddChild(uzbrWiz);
+        swiatlaZewn = new SwiatlaZewnetrzne { Name = "SwiatlaZewn" };   // światła pozycyjne, reflektory, rozpoznawcze
+        wnetrze.AddChild(swiatlaZewn);
+        checklisty = new Checklisty { Name = "Checklisty" };            // L: checklisty na podkładce
+        AddChild(checklisty);
         strz.TrafilNas += (p, r, pocz) => walka.TrafilNas(p, r, pocz);
         strz.Trafienie = (a, b, bron) =>
         {
@@ -624,7 +634,7 @@ public partial class Gra : Node3D
     static string Godz(double s) { int m = (int)(s / 60) % 1440; return $"{m / 60:00}{m % 60:00}"; }
 
     /// <summary>Pokrętła strojenia odbiorników (RAX, DZ): dokładne (przekładnia), kółko = ok. 1 kHz.</summary>
-    static bool StrojenieRadia(string id) => id is "DZ_STROJ" || id.StartsWith("RAX_") && id.EndsWith("_STROJ");
+    static bool StrojenieRadia(string id) => id is "DZ_STROJ" || (id.StartsWith("RAX_") || id.StartsWith("ARA")) && id.EndsWith("_STROJ");
 
     /// <summary>Wskaźniki radiooperatora: nagrzewanie lamp i siła sygnału w słuchawkach (z podpowiedzią strojenia w trybie nauki).</summary>
     string PanelRadia(float[] t)
@@ -852,6 +862,15 @@ public partial class Gra : Node3D
         t[Tel.CisnOl0] = (float)y.CisnOleju[0]; t[Tel.CisnOl1] = (float)y.CisnOleju[1]; t[Tel.TempOl0] = (float)y.TempOleju[0]; t[Tel.TempOl1] = (float)y.TempOleju[1];
         t[Tel.CisnPal0] = (float)y.CisnPaliwa[0]; t[Tel.CisnPal1] = (float)y.CisnPaliwa[1]; t[Tel.Akum] = (float)y.Akumulator;
         t[Tel.Dziala0] = y.Dziala[0] ? 1 : 0; t[Tel.Dziala1] = y.Dziala[1] ? 1 : 0;
+        t[Tel.DzwFlagi] = (s.Silniki[0].MomentRozrusznika > 0 ? Tel.DzRozrL : 0) | (s.Silniki[1].MomentRozrusznika > 0 ? Tel.DzRozrP : 0)
+            | (y.PompaPrzetlPracuje[0] || y.PompaPrzetlPracuje[1] ? Tel.DzPompa : 0);
+        for (int i = 0; i < 2; i++) t[Tel.Spraw0 + i] = s.Silniki[i].Zatarty ? 0 : (float)Math.Clamp(s.Silniki[i].Sprawnosc, 0, 1);
+        int uz = 0; for (int i = 0; i < 2; i++) if (y.Torpedy[i].Stan == 1) uz |= 1 << i;
+        for (int i = 0; i < y.Bomby; i++) uz |= 4 << i;
+        t[Tel.Uzbr] = uz; t[Tel.DrzwiBomb] = (float)y.DrzwiBomb;
+        for (int i = 0; i < 2; i++) { var tp = y.Torpedy[i]; t[Tel.Torp0 + 3 * i] = tp.Stan; t[Tel.Torp0 + 3 * i + 1] = (float)tp.Poz.X; t[Tel.Torp0 + 3 * i + 2] = (float)tp.Poz.Z; }
+        t[Tel.WybNr] = y.WybuchNr; t[Tel.WybX] = (float)y.WybuchPoz.X; t[Tel.WybZ] = (float)y.WybuchPoz.Z; t[Tel.WybRodzaj] = y.WybuchRodzaj;
+        t[Tel.CelTonie] = (float)y.CelTonie;
         t[Tel.Awarie] = y.Awarie.Count; t[Tel.LosoweAwarie] = y.LosoweAwarie ? 1 : 0;
         for (int i = 0; i < 2; i++) { t[Tel.Cht0 + i] = (float)y.TempGlowic[i]; t[Tel.Gaz0 + i] = (float)y.TempGaznika[i]; t[Tel.Ff0 + i] = (float)y.Przeplyw[i]; }
         for (int i = 0; i < 5; i++) t[Tel.Zb0 + i] = (float)y.ZbiornikGal[i];
@@ -1100,6 +1119,7 @@ public partial class Gra : Node3D
         dzwiek.Aktualizuj(tel, !Zewnatrz, delta);
         bool przyRadiu = PrzyStanowisku("radio", 0.45f, 4.95f);
         dzwiek.Radio(tel, przyRadiu, delta, sys.K);
+        dzwiek.Ara(tel, !Zewnatrz && MojFotel() is 0 or 1, delta, sys.K);   // odbiorniki ARA w słuchawkach pilotów
         StanowiskoRadia(tel, przyRadiu, delta);
         if (tel.Length >= Tel.Ile && (int)tel[Tel.RadioKomNr] != radioKomNr)
         {
@@ -1140,6 +1160,9 @@ public partial class Gra : Node3D
         swiat.UstawKadlub(wiz.TransformModelu.AffineInverse(), !Zewnatrz);
         swiat.Aktualizuj(kamera.Position, poczatek, czas);
         okrety.Aktualizuj(poczatek, ostatniaTel, czas);
+        uzbrWiz.Aktualizuj(ostatniaTel, poz, q, sim.SrodekMasyModelu, vSam, poczatek, delta, czas);
+        swiatlaZewn.Aktualizuj(sys.K, ostatniaTel, delta);
+        checklisty.Aktualizuj(sys.K, ostatniaTel, MojFotel(), mapa.Visible || kartka.Visible);
         ostatniaPoz = poz;
         if (siecStat && siec.Statystyka(Time.GetTicksMsec() / 1000.0) is string st) GD.Print(st);
         nawig.Krok(delta, ostatniaTel, new Vector2((float)poz.X, (float)poz.Z));
@@ -1318,6 +1341,7 @@ public partial class Gra : Node3D
         {
             var c = Wejscie.Chod();
             var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * dt * ChodRany(MojaRana()));
+            var przed = ja.Poz;
             if (wn.Jest)
             {
                 var (x, h, s) = wn.Ruch(ja.Poz.X, ja.Poz.Y, ja.Poz.Z, ruch.X, ruch.Z);
@@ -1332,8 +1356,13 @@ public partial class Gra : Node3D
                 p.Y = Podloga;
                 ja.Poz = p;
             }
+            // kroki z biblioteki: co ~0,7 m drogi (w poziomie)
+            droga += new Vector2(ja.Poz.X - przed.X, ja.Poz.Z - przed.Z).Length();
+            if (droga > 0.7f) { droga = 0; dzwiek.Krok(); }
         }
     }
+
+    float droga;
 
     int sprezynowy = -1;
 
@@ -1383,7 +1412,9 @@ public partial class Gra : Node3D
             if (d.Rodzaj == RodzajEl.Ciagly)
             {
                 // strojenie odbiorników radia: pasmo kilku kHz na skali tysięcy kHz — pokrętło z przekładnią (10× wolniej)
-                przeciaganyV += (-md.Relative.Y + md.Relative.X * 0.5f) * (d.Max - d.Min) / (StrojenieRadia(d.Id) ? 2600f : 260f);
+                // dźwignie kwadrantu: im mocniej dokręcone tarcie, tym ciężej (wolniej) idą; sprzęgło TARCIE_ZW zwalnia
+                float opor = d.Id.StartsWith("PRZEP_") || d.Id.StartsWith("OBR_") ? 1 + 2 * sys.TarcieEf : 1;
+                przeciaganyV += (-md.Relative.Y + md.Relative.X * 0.5f) * (d.Max - d.Min) / (StrojenieRadia(d.Id) ? 2600f : 260f * opor);
                 przeciaganyV = Mathf.Clamp(przeciaganyV, d.Min, d.Max);
                 if (d.Id == "KURS_AP") przeciaganyV = Mathf.PosMod(przeciaganyV, 360);
                 UstawElement(przeciagany, przeciaganyV);
@@ -1811,7 +1842,13 @@ public static class Tel
         // od 2026-12-14: instalacje (Systemy.Instalacje): na każdą 4 wartości od Inst0 + 4·i (życie, miejsce trafienia x, y, z)
         Inst0 = 172, /* 172..223 */
         // od 2026-12-14: efekty zewnętrzne (Gra/EfektyWyciekow.cs): maska bitów EfOlejL… (wycieki, zrzut paliwa)
-        Efekty = 224, Ile = 225;
+        Efekty = 224,
+        // od 2026-12-19: dźwięki z biblioteki (Gra/Dzwiek.cs): maska DzRozrL… i sprawność silników 0..1 (0 = zatarty)
+        DzwFlagi = 225, Spraw0 = 226, Spraw1 = 227,
+        // od 2026-12-19: uzbrojenie (Sim/SystemyUzbrojenie.cs): maska ładunku (bit 0–1 torpedy na zaczepach, 2–5 bomby), drzwi 0..1,
+        // torpedy po 3 wartości (stan, x, z), licznik wybuchów z miejscem i rodzajem, tonięcie okrętu 0..1
+        Uzbr = 228, DrzwiBomb = 229, Torp0 = 230, /* 230..235 */ WybNr = 236, WybX = 237, WybZ = 238, WybRodzaj = 239, CelTonie = 240, Ile = 241;
+    public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;
     public const int EfOlejL = 1, EfOlejP = 2, EfPaliwoKad = 4, EfZrzut = 8;
     public const int InstIle = 4, InstLiczba = 13;
     public const int WrEtap = 0, WrX = 1, WrY = 2, WrZ = 3, WrQW = 4, WrQX = 5, WrQY = 6, WrQZ = 7, WrFlagi = 8, WrIle = 9;
