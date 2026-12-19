@@ -2,7 +2,7 @@
 // powietrza gaźnika i sprężarki), rys. 25 (dźwignie przepustnic i obrotów pod sufitem — te same co u pilotów),
 // rys. 26 (zawory paliwa), rys. 27 (tablica przyrządów), rys. 28 (tablica przełączników). Numery w nawiasach = numery z rysunków.
 // Model: STATION_FE.glb (GPT MECHANIK v26 po porządkach v10); węzły PIV_FE_* odpowiadają numerom rysunków.
-// Nieaktywne zostały tylko: obwód zrzutu flar (28-22 G13) i obwody rezerwowe D8–D10.
+// Nieaktywne zostały tylko obwody rezerwowe D8–D10.
 using System;
 
 namespace Mariner.Sim;
@@ -71,8 +71,8 @@ public static partial class Kabina
         {
             var d = Def[i];
             d.Stanowisko = d.Id == "FE_APU_LINKA" ? "agregat" : "mechanik";
-            // bez działania zostają tylko: obwód zrzutu flar (flary u pilotów jeszcze nieaktywne) i trzy obwody rezerwowe
-            d.Nieaktywny = d.Id is "FE_OBW_G13" or "FE_OBW_D8" or "FE_OBW_D9" or "FE_OBW_D10";
+            // bez działania zostają tylko trzy obwody rezerwowe (w samolocie też puste)
+            d.Nieaktywny = d.Id is "FE_OBW_D8" or "FE_OBW_D9" or "FE_OBW_D10";
             if (d.Id.StartsWith("FE_ZBIORNIK_")) { d.Sprezyna = 0; d.SprezynaDo = 1; }
         }
     }

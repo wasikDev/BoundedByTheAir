@@ -24,7 +24,7 @@ public static partial class Kabina
         new("paliwomierze i lampki paliwa", Array.Empty<string>()),                                           // G10
         new("przyrządy elektryczne pilotów", new[] { "BEZP25_4" }),                                           // G11
         new("zasilanie radia i nadajników", new[] { "FE_RADIO", "FE_SZYNA_11" }),                             // G12
-        new("zrzut flar", Array.Empty<string>(), false),                                                      // G13
+        new("zrzut flar (pulpit 22)", Array.Empty<string>()),                                                      // G13
         new("oświetlenie tablicy mechanika i reflektorki nawigatora", Array.Empty<string>()),                 // G14
         new("oświetlenie tablicy pilotów i lampy UV", Array.Empty<string>()),                                 // D1
         new("oświetlenie przedziałów", new[] { "FE_SZYNA_8" }),                                               // D2

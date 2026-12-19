@@ -15,6 +15,7 @@ public partial class Gra : Node3D
     Geometria geo = null!;
     Swiat swiat = null!;
     Okrety okrety = null!;
+    Flary flary = null!;
     Strzelanie strz = null!;   // km strzelców: serie, smugi, łuski (Strzelanie.cs)
     WrogWizual wrog = null!;   // para myśliwców A6M (WrogWizual.cs, Sim/Mysliwiec.cs)
     W3 pozKlatki; Kw qKlatki = Kw.I;
@@ -136,6 +137,8 @@ public partial class Gra : Node3D
         AddChild(swiat);
         okrety = new Okrety { Name = "Okrety" };
         AddChild(okrety);
+        flary = new Flary { Name = "Flary" };
+        AddChild(flary);
         swiat.UstawMaskeKadluba(geo.Wnetrze.Polszer);
         Czastki.Kotwica = new Node3D { Name = "KotwicaCzastek" };
         AddChild(Czastki.Kotwica);
@@ -1144,6 +1147,8 @@ public partial class Gra : Node3D
         swiat.UstawKadlub(wiz.TransformModelu.AffineInverse(), !Zewnatrz);
         swiat.Aktualizuj(kamera.Position, poczatek, czas);
         okrety.Aktualizuj(poczatek, ostatniaTel, czas);
+        flary.Aktualizuj(sys.K, ostatniaTel, poz, vSam, poczatek, delta, czas);   // zrzut flar (pulpit 22, obwód 28-22 G13)
+        if (flary.Komunikat != null) { if (siec.JestHostem || siec.Gracze.Count <= 1) siec.WyslijMeldunek(flary.Komunikat); flary.Komunikat = null; }
         ostatniaPoz = poz;
         if (siecStat && siec.Statystyka(Time.GetTicksMsec() / 1000.0) is string st) GD.Print(st);
         nawig.Krok(delta, ostatniaTel, new Vector2((float)poz.X, (float)poz.Z));

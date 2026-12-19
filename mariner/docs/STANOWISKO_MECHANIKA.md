@@ -7,7 +7,7 @@ Kod: `src/Sim/KabinaMechanik.cs` (lista elementów), `src/Sim/SystemyMechanik.cs
 
 Mechanik siedzi tyłem do kierunku lotu na końcu pokładu lotniczego (fotel x 0,52, h 2,70, s 6,52).
 Jak w kokpicie: wszystko klika się też na stojąco, kursor pokazuje tabliczkę z nazwą, elementy bez funkcji
-mają dopisek „nieaktywny” (na tym stanowisku już tylko obwód zrzutu flar 28-22 G13 i rezerwy D8–D10). Stan przełączników idzie przez sieć razem z kabiną pilotów.
+mają dopisek „nieaktywny” (na tym stanowisku już tylko rezerwy 28-22 D8–D10). Stan przełączników idzie przez sieć razem z kabiną pilotów.
 
 ## Mechanik komputerowy
 
@@ -89,7 +89,7 @@ Kod: `src/Sim/KabinaObwody.cs`, `src/Sim/SystemyMechanikObwody.cs`.
   i lampki paliwa, G11 przyrządy elektryczne pilotów, G12 radio i nadajniki, G14 oświetlenie tablicy mechanika
   i reflektorki nawigatora, D1 oświetlenie tablicy pilotów i UV, D2 oświetlenie przedziałów, D3 reflektory lądowania,
   D4/D5 skrzydło L/P (pompa w zbiorniku, osłony, chłodnica), D6 tył kadłuba (wieżyczki grzbietowa i ogonowa, kuchenka),
-  D7 kompas zdalny nawigatora. G13 (flary) i D8–D10 (rezerwa) bez działania.
+  D7 kompas zdalny nawigatora, G13 zrzut flar (pulpit 22: 4 flary na wyrzutnię, spadochron, 3 min światła). D8–D10 (rezerwa) bez działania.
 - **Wybijanie**: w locie co ok. 15–30 min losowy włączony obwód wyskakuje (meldunek z numerem), rozrusznik trzymany
   ponad 40 s wybija G3. Wciśnięty przed upływem ok. 20 s wyskakuje znowu (bimetal). Mechanik komputerowy wciska po 25 s.
 - **Rozrzedzanie oleju 28-3/5** (trzymać, szyna 5, ciśnienie paliwa): paliwo do oleju, ok. 1,5 min = mocno rozrzedzony.
