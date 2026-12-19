@@ -478,7 +478,7 @@ public partial class Kokpit : Node3D
         if (lSwiatla[1] != null) lSwiatla[1]!.Visible = prad && (k.Wl(Kabina.I("SWIATLA_5")) || k.Wl(Kabina.I("SWIATLA_6")));
         if (lSwiatla[2] != null) lSwiatla[2]!.Visible = prad && t[Tel.ApWl] > 0.5f;
         // światła kabiny (z prądu)
-        float pr = prad ? 1 : 0;
+        float pr = prad && Kabina.ObwodWl(k, 14) ? 1 : 0;   // 28-22 D1: oświetlenie tablicy pilotów i UV
         if (uvL != null) uvL.LightEnergy = pr * k.W[Kabina.I("UV_L")] * 1.5f;
         if (uvP != null) uvP.LightEnergy = pr * k.W[Kabina.I("UV_P")] * 1.5f;
         if (tarcze != null)

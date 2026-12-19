@@ -155,7 +155,7 @@ L2 = [
  (18,'<span class="ina">Światła zewnętrzne (11 przełączników)</span>'), (19,'<span class="ina">Przelicznik torpedowy</span>'),
  (20,'Blokada autopilota (sprzęgło) <span class="pl">OFF / ON</span>'),
  (21,'Chorągiewkowanie śmigła P <span class="pl">FEATHER</span> — pod czerwoną klapką'),
- (22,'<span class="ina">Zrzut flar 1, 2</span>'), (23,'<span class="ina">Filtr radia VOICE / BOTH / RANGE</span>'),
+ (22,'Zrzut flar 1, 2 <span class="pl">SAFE / ZRZUT</span> — po 4 flary na spadochronie, świecą 3 min'), (23,'<span class="ina">Filtr radia VOICE / BOTH / RANGE</span>'),
  (24,'Test lampek poziomu paliwa (trzymaj) i 4 lampki: zapalają się kolejno przy 40, 25, 15 i 8 % paliwa z chwili startu'),
  (25,'Wyłączniki automatyczne: 1 silnik klap, 2 i 3 pompy paliwa w skrzydłach L/P, 4 przyrządy elektryczne. Wysunięty = obwód odcięty'),
  (26,'Klapy <span class="pl">WING FLAPS</span>: <span class="pl">UP / OFF / DOWN</span>'),

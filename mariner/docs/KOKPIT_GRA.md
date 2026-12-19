@@ -71,7 +71,7 @@ Pierwsza po 4–10 min lotu, kolejne co 7–15 min, najwyżej 3 naraz. Mechanik 
 
 ## Znane braki
 - Tabliczki na panelu puste.
-- Radio, interkom, ARA, IFF, torpedy, flary, drzwi bombowe, kamera, światła zewnętrzne i rozpoznawcze, wycieraczki — klikalne
+- Radio, interkom, ARA, IFF, torpedy, drzwi bombowe, kamera, światła zewnętrzne i rozpoznawcze, wycieraczki — klikalne
   i synchronizowane, ale bez działania w świecie (na tabliczce dopisek „nieaktywny”, w tabeli niżej *nieaktywny*).
 - Pochylenia reflektorków bocznych (`REFL_L_EL`, `REFL_P_EL`) nie da się jeszcze chwycić myszą — 114 ze 116 elementów jest klikalnych.
 
@@ -101,10 +101,10 @@ Tabela generowana: `cd game/testy && dotnet run -c Release -- kabina_md`.
 | `CHOR_L` | Chorągiewkowanie śmigła L (pulpit 17) (pod osłoną `CHOR_OSL_L`) | NORMAL / FEATHER | NORMAL |
 | `AP_BLOKADA` | Blokada autopilota (pulpit 20) | OFF / ON (sprzęgło autopilota) | OFF |
 | `PRZELICZNIK` | Przelicznik torpedowy — wyłącznik i jasność (pulpit 19) — *nieaktywny* | WYŁ. … wł., 100% | WYŁ. |
-| `FLARY_OSL_1` | Osłona zrzutu flary 1 — *nieaktywny* | zamknięta / podniesiona | zamknięta |
-| `FLARY_1` | Zrzut flary 1 (pulpit 22) (pod osłoną `FLARY_OSL_1`) — *nieaktywny* | SAFE / ZRZUT | SAFE |
-| `FLARY_OSL_2` | Osłona zrzutu flary 2 — *nieaktywny* | zamknięta / podniesiona | zamknięta |
-| `FLARY_2` | Zrzut flary 2 (pulpit 22) (pod osłoną `FLARY_OSL_2`) — *nieaktywny* | SAFE / ZRZUT | SAFE |
+| `FLARY_OSL_1` | Osłona zrzutu flary 1 | zamknięta / podniesiona | zamknięta |
+| `FLARY_1` | Zrzut flary 1 (pulpit 22) (pod osłoną `FLARY_OSL_1`; 4 flary, obwód mechanika 28-22 G13) | SAFE / ZRZUT | SAFE |
+| `FLARY_OSL_2` | Osłona zrzutu flary 2 | zamknięta / podniesiona | zamknięta |
+| `FLARY_2` | Zrzut flary 2 (pulpit 22) (pod osłoną `FLARY_OSL_2`; 4 flary, obwód mechanika 28-22 G13) | SAFE / ZRZUT | SAFE |
 | `BEZP25_1` | Wyłącznik automatyczny: silnik klap (pulpit 25) | WYSUNIĘTY / wył. / wciśnięty / wł. | wciśnięty / wł. |
 | `BEZP25_2` | Wyłącznik automatyczny: pompa paliwa w skrzydle L (pulpit 25) | WYSUNIĘTY / wył. / wciśnięty / wł. | wciśnięty / wł. |
 | `BEZP25_3` | Wyłącznik automatyczny: pompa paliwa w skrzydle P (pulpit 25) | WYSUNIĘTY / wył. / wciśnięty / wł. | wciśnięty / wł. |

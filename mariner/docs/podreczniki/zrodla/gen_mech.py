@@ -88,7 +88,7 @@ add(f'<div style="width:82mm;margin:0 auto">{f2}</div>')
 L2 = [
  ('1, 7', 'Rozruszniki L, P <span class="pl">STARTER</span> — trzymaj (kręcenie i sprzęgnięcie)'),
  ('2, 6', 'Pompki rozruchowe L, P <span class="pl">PRIMER</span> — trzymaj 1–2 s; za długo = silnik zalany'),
- ('3, 5', '<span class="ina">Rozrzedzanie oleju</span>'),
+ ('3, 5', 'Rozrzedzanie oleju paliwem L, P <span class="pl">OIL DILUTION</span> — trzymaj krótko (szyna 5)'),
  ('4', 'Pompy paliwa w skrzydłach (booster) L, P <span class="pl">OFF / NORMAL / EMERGENCY</span>'),
  ('8, 25', 'Amperomierze prądnic L, P (0–300 A)'), ('9', 'Amperomierz agregatu'), ('24', 'Amperomierz akumulatora (+ ładowanie / − rozładowanie)'),
  ('23', 'Woltomierz — co mierzy, wybierasz przełącznikiem 32'),
@@ -99,16 +99,16 @@ L2 = [
  ('28', 'Lampka zasilania szyny (świeci, gdy jest prąd)'), ('29', 'Akumulatory do szyny <span class="pl">BATTERY</span>'),
  ('32', 'Przełącznik woltomierza <span class="pl">BATTERY / MAIN BUS / L GEN / R GEN / AUX GEN</span>'),
  ('15', 'Wyłączniki szyny (od lewej): 1 silniki osłon, 2 klapy chłodnic, 3 pompy przetłaczające, 4 rozruszniki, 5 pompki, 6 boostery, '
-        '<span class="ina">7 ogrzewanie, 8 oświetlenie, 9 wentylatory</span>, 10 radar, 11 nadajniki, <span class="ina">12 kuchenka</span>'),
+        '7 nagrzewnica, 8 oświetlenie przedziałów, 9 wentylatory, 10 radar, 11 nadajniki, 12 kuchenka'),
  ('33', 'Lampki <span class="pl">FUEL TRANSFER</span> — pompa przetłaczająca pracuje na pustym zbiorniku'),
  ('16', 'Zasilanie radia <span class="pl">RADIO POWER</span> (dla radiooperatora)'),
- ('18', '<span class="ina">Gniazdo, odladzanie śmigieł</span>'), ('19', '<span class="ina">Opornik odladzania ANTI-ICER</span>'),
+ ('18', 'Gniazdo użytkowe (kombinezony grzewcze) i odladzanie śmigieł <span class="pl">PROP ANTI-ICER</span>'), ('19', 'Opornik odladzania śmigieł — ile alkoholu'),
  ('35', 'Przetwornica prądu zmiennego <span class="pl">INVERTER</span> — bez niej przyrządy elektryczne pilotów stoją'),
  ('20', 'Wybór przetwornicy <span class="pl">MAIN / SPARE</span> (górny przełącznik INVERTER)'),
  ('36', 'Zbiorniki skrzydeł L, P <span class="pl">MANUAL / OFF / AUTOMATIC</span> (MANUAL na sprężynie)'),
  ('34', 'Zasilanie śmigieł L, P <span class="pl">PROP POWER</span> — bez niego skok łopat stoi'),
- ('21', 'Zapłon agregatu <span class="pl">APU IGN</span>'), ('37', '<span class="ina">Przełącznik oświetlenia</span>'),
- ('22', '<span class="ina">Wyłączniki obwodów (24 szt.)</span>'),
+ ('21', 'Zapłon agregatu <span class="pl">APU IGN</span>'), ('37', 'Oświetlenie przedziałów <span class="pl">FULL / DIM / RED / OFF</span>'),
+ ('22', 'Wyłączniki obwodów G1–G14 (górny rząd), D1–D10 (dolny) — patrz III, „Bezpieczniki”'),
 ]
 add(f'<h2 style="margin-top:0">Rys. 2 — tablica przełączników: objaśnienia</h2>{tab(L2, "7.6pt")}')
 
@@ -130,7 +130,7 @@ L3 = [
  (9, 'Pochyłomierz (kulka)'), ('10, 11', 'Temperatura powietrza w gaźnikach L/R <span class="pl">CARB AIR</span> i jej wyłącznik'),
  (22, 'Poziom paliwa <span class="pl">FUEL LEVEL</span> — zbiornik kadłubowy wybrany zaworem 26-2 (przy OFF zero)'), (21, 'Zegar'),
  (12, 'Test lampek niskiego poziomu paliwa <span class="pl">FUEL LOW TEST</span>; czerwone lampki świecą, gdy w skrzydle zostaje &lt; 100 gal'),
- ('13, 24', 'Podświetlenie tablicy <span class="pl">PANEL LIGHT</span>'), (23, '<span class="ina">Odladzanie</span>'),
+ ('13, 24', 'Podświetlenie tablicy <span class="pl">PANEL LIGHT</span>'), (23, 'Ciśnienie odladzaczy skrzydeł (ok. 8 psi, pulsuje)'),
  ('14, 15', 'Temperatura oleju agregatu i jej wyłącznik'), (26, 'Ciśnienie oleju agregatu'), (25, 'Temperatura głowicy agregatu'),
 ]
 add(f'<div style="display:flex;gap:4mm"><div style="flex:0 0 58mm">{f3}</div><div><h3 style="margin-top:0">Rys. 3 — objaśnienia</h3>{tab(L3, "7.3pt")}</div></div>'
@@ -148,7 +148,7 @@ add(f"""<div style="width:76mm;margin:0 auto">{f4}</div>
  ('26-2', 'Wybór zbiornika kadłubowego <span class="pl">OFF / FORWARD / CENTER / AFT</span>'),
  ('26-6', 'Zawór krzyżowy <span class="pl">OFF / CROSSOVER / DEFUEL HULL TANKS</span>'),
  ('26-3', 'Spust osadnika i odstojników skrzydeł <span class="pl">DRAIN</span> — w locie zawsze OFF'),
- ('26-4', 'Paliwo agregatu (z przedniego zbiornika kadłubowego)'), ('26-1', '<span class="ina">Paliwo nagrzewnicy</span>'),
+ ('26-4', 'Paliwo agregatu (z przedniego zbiornika kadłubowego)'), ('26-1', 'Paliwo nagrzewnicy dziobowej (ze skrzydła P)'),
 ], "7.6pt")}
 <h3>Kwadrant silnikowy (rys. 24) — w każdym rzędzie dwie dźwignie, L po prawej</h3>
 {tab([
@@ -184,6 +184,8 @@ Booster działa tylko na SERVICE TANK i potrzebuje szyny 15-6 oraz wyłącznikó
 <li>Powietrze <span class="pl">ALTERNATE</span>: 5% mniej mocy, usuwa lód z gaźnika. Lód rośnie przy temp. gaźnika −8…+10 °C i niepełnej przepustnicy.</li>
 <li>Osłony silników: otwarte chłodzą głowice, ale dodają opór. Trzymaj CHT ok. <b>175–215 °C</b>; na wodzie i przy rozbiegu otwarte.</li>
 <li>Klapy chłodnic oleju: AUTO trzyma ok. 75 °C.</li>
+<li>Zimny olej (&lt; 45 °C) daje za wysokie ciśnienie oleju. Ponad 100 psi — rozgrzewaj na 1000–1200 obr/min albo krótko rozrzedź (28-3/5).
+Rozrzedzony olej ma niższe ciśnienie; <b>poniżej 25 psi silnik się zużywa</b>. Paliwo odparowuje z oleju po rozgrzaniu (&gt; 50 °C).</li>
 </ul>
 """)
 add("""
@@ -214,6 +216,33 @@ pociągnięcie linki, na ciepło prawie za każdym razem.</p>
 <h2>Śmigła</h2>
 <p>Skok łopat Curtiss Electric zmieniają silniczki elektryczne: bez 28-34 <span class="pl">PROP POWER</span> skok zamarza, regulator obrotów pilotów nie działa,
 chorągiewka też nie.</p>
+""")
+
+add("""
+<h2 style="margin-top:0">Bezpieczniki 28-22</h2>
+<table style="font-size:7.2pt">
+<tr><td>G1 przetwornica</td><td>G2 silniki osłon</td><td>G3 rozruszniki</td></tr>
+<tr><td>G4 akumulatory</td><td>G5 silnik klap</td><td>G6 prądnica agregatu</td></tr>
+<tr><td>G7 przód kadłuba: nagrzewnica, wentylatory, wieżyczka dziobowa</td><td>G8 skok śmigieł</td><td>G9 pompy przetłaczające</td></tr>
+<tr><td>G10 paliwomierze i lampki paliwa</td><td>G11 przyrządy pilotów</td><td>G12 radio i nadajniki</td></tr>
+<tr><td>G13 zrzut flar</td><td>G14 lampy tablicy mechanika i nawigatora</td><td>D1 tablica pilotów, UV</td></tr>
+<tr><td>D2 oświetlenie przedziałów</td><td>D3 reflektory lądowania</td><td>D4 / D5 skrzydło L / P</td></tr>
+<tr><td>D6 tył kadłuba: wieżyczki, kuchenka</td><td>D7 kompas nawigatora</td><td><i>D8–D10 rezerwa</i></td></tr>
+</table>
+<p>Wybity bezpiecznik stoi w dole (<span class="pl">OFF</span>) i odcina swoje urządzenia — przełączniki za nim nie działają, choć stoją na ON.
+Wybija w locie (zwarcie, co kilkanaście–kilkadziesiąt minut) i gdy rozrusznik kręci ponad 40 s. <b>Odczekaj ok. 20 s</b> i wciśnij — za wcześnie wyskoczy znowu.</p>
+<h2>Nagrzewnica, wentylacja, kabina</h2>
+<p>Nagrzewnica dziobowa pali benzynę ze skrzydła P (ok. 1,5 gal/h): zawór 26-1 ON, szyna 7 ON, po ok. 25 s meldunek <i>„nagrzewnica się zapaliła”</i>.
+<b>Najpierw wentylatory (szyna 9)</b> — bez dmuchawy wymiennik się przegrzewa, wyłącznik termiczny ją gasi (kasowanie: szyna 7 OFF i ON), czasem zapala się
+kadłub przy radiu. Wysoko robi się zimno (poniżej 5 °C załoga marznie — nagrzewnica albo gniazdo 28-18 dla kombinezonów grzewczych); bez wentylacji duszno.
+Kuchenka (szyna 12, 30 A) — po 8 min gorący posiłek.</p>
+<h3>Usterki tych instalacji</h3>
+<table style="font-size:7.5pt">
+<tr><th>Usterka</th><th>Dlaczego</th><th>Co robisz</th></tr>
+<tr><td>Bezpiecznik wybity (meldunek z numerem)</td><td>zwarcie, za długi rozruch</td><td>odczekać 20 s, wcisnąć 28-22 (G/D numer)</td></tr>
+<tr><td>Nagrzewnica przegrzana</td><td>szyna 9 (wentylatory) OFF</td><td>szyna 9 ON, potem szyna 7 OFF i ON</td></tr>
+<tr><td>Olej rozrzedzony</td><td>za długo trzymane 28-3/5</td><td>mała moc, aż olej się rozgrzeje i paliwo odparuje</td></tr>
+</table>
 """)
 
 # --- IV procedury ---
@@ -381,7 +410,9 @@ add("""
 <tr><td>CHT &gt; 260</td><td>osłony OPEN · RICH · mniej mocy</td></tr>
 <tr><td>„stuka”</td><td>sprężarka LOW</td></tr>
 <tr><td>lód w gaźniku</td><td>ALTERNATE</td></tr>
-<tr><td>radio / radar bez prądu</td><td>28-16 · szyna 11 · szyna 10</td></tr>
+<tr><td>radio / radar bez prądu</td><td>28-16 · szyna 11 · szyna 10 · bezpiecznik G12</td></tr>
+<tr><td>„wybiło bezpiecznik”</td><td>20 s, wcisnąć 28-22</td></tr>
+<tr><td>zimno / duszno</td><td>szyna 9, potem 26-1 + szyna 7</td></tr>
 <tr><th colspan="2">Klawisze</th></tr>
 <tr><td colspan="2"><span class="key">F</span> fotel · <span class="key">Alt</span> rozglądanie · kółko zoom · <span class="key">F10</span> dane · <span class="key">F12</span> zgłoszenie błędu</td></tr>
 </table></div>

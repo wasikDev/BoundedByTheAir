@@ -159,7 +159,7 @@ public static partial class Kabina
         for (int i = 1; i <= 3; i++) Def[I($"IFF_{i}")].Oslona = $"IFF_OSL_{i}";
 
         // bez działania w świecie (decyzja użytkownika 2026-12-10: na razie zostawić, oznaczyć na tabliczce)
-        string[] nieaktywne = { "ATA_", "FILTR", "RADIO_ZAS", "ROZP_", "KLUCZ_", "WYCIER_", "SWIATLA_", "ARA", "IFF", "TORP", "FLARY",
+        string[] nieaktywne = { "ATA_", "FILTR", "RADIO_ZAS", "ROZP_", "KLUCZ_", "WYCIER_", "SWIATLA_", "ARA", "IFF", "TORP",
             "DRZWI_BOMB", "ZRZUT_AWAR", "KAMERA", "ICS", "PRZELICZNIK", "CELOWNIK", "PDI", "GNIAZDO", "TARCIE", "STACJA_",
             "BEZP12_1", "BEZP12_2", "BEZP12_4", "BEZP12_5", "BEZP12_7" };
         foreach (var d in Def) d.Nieaktywny = Array.Exists(nieaktywne, n => d.Id.StartsWith(n, StringComparison.Ordinal));
@@ -170,6 +170,7 @@ public static partial class Kabina
         DodajNawigatora();
         DodajRadar();
         DodajAwarie();
+        ZbudujObwody();   // KabinaObwody.cs — po wszystkich stanowiskach
     }
 
     /// <summary>Tekst stanu do podpowiedzi.</summary>
@@ -199,7 +200,8 @@ public class StanKabiny
     public float this[string id] => W[Kabina.I(id)];
     public float Wart(int i) => W[i];
     public int Poz(int i) => (int)Math.Round(W[i]);
-    public bool Wl(int i) => W[i] > 0.5f;
+    /// <summary>Włączony i zasilony: przełącznik za wyłącznikiem obwodu (28-22) działa tylko przy włączonym obwodzie.</summary>
+    public bool Wl(int i) => W[i] > 0.5f && (i >= Kabina.ObwodElementu.Length || Kabina.ObwodElementu[i] < 0 || W[Kabina.ObwodElementu[i]] > 0.5f);
 
     /// <summary>Ustaw z ograniczeniem do zakresu; zwraca true, jeśli coś się zmieniło.</summary>
     public bool Ustaw(int i, float v)
