@@ -74,7 +74,11 @@ public partial class Okrety : Node3D
         cel.Visible = celJest = true;
         var p = new W3(tel[Tel.CelX], 0, tel[Tel.CelZ]);
         celPoz = p; celKurs = tel[Tel.CelKurs];
-        cel.Position = SamolotWizual.Wek(p - poczatek);
-        cel.Rotation = new Vector3(0, -Mathf.DegToRad(tel[Tel.CelKurs]), Mathf.DegToRad(0.8f * Mathf.Sin((float)czas * 0.4f + 1)));
+        // tonie po trafieniach (Sim/SystemyUzbrojenie.cs): przechył na burtę, rufa w dół, kadłub schodzi pod wodę
+        float tonie = tel[Tel.CelTonie];
+        cel.Visible = tonie < 0.999f;
+        celJest = cel.Visible;
+        cel.Position = SamolotWizual.Wek(p - poczatek) + Vector3.Down * (24 * tonie * tonie);
+        cel.Rotation = new Vector3(Mathf.DegToRad(-9 * tonie), -Mathf.DegToRad(tel[Tel.CelKurs]), Mathf.DegToRad(0.8f * Mathf.Sin((float)czas * 0.4f + 1) + 28 * Mathf.Min(1, tonie * 2)));
     }
 }

@@ -15,7 +15,7 @@ public partial class EfektyWalki : Node3D
     readonly AudioStreamPlayer3D[] glosy = new AudioStreamPlayer3D[8];
     int nrGlosu;
     AudioStreamWav pyk = null!, pyk2 = null!, huk20 = null!, plusk = null!, wybuch = null!;
-    AudioStream? pykN, huk20N, wybuchN, pluskN;
+    AudioStream? pykN, huk20N, wybuchN, pluskN, dalekiN, woda1N;
     StandardMaterial3D mBlysk = null!, mDym = null!, mOdlamki = null!;
     Gradient grDym = null!, grBlysk = null!, grOgienWody = null!;
     int aktywnych;
@@ -31,7 +31,7 @@ public partial class EfektyWalki : Node3D
         // 2026-12-19: nagrania z biblioteki zamiast syntezy (jeśli są)
         static AudioStream? N(string n) { var p = $"res://assets/audio/biblioteka/{n}.ogg"; return ResourceLoader.Exists(p) ? GD.Load<AudioStream>(p) : null; }
         if (N("trafienie") is AudioStream tr) { pykN = tr; huk20N = tr; }
-        wybuchN = N("zero_wybuch"); pluskN = N("zero_plusk");
+        wybuchN = N("zero_wybuch"); pluskN = N("zero_plusk"); dalekiN = N("wybuch_odlegly"); woda1N = N("woda_uderzenie");
         for (int i = 0; i < glosy.Length; i++)
         {
             glosy[i] = new AudioStreamPlayer3D { Bus = Ustawienia.SzynaEfekty, UnitSize = 6, MaxDistance = 400 };
@@ -49,9 +49,10 @@ public partial class EfektyWalki : Node3D
         grBlysk = Czastki.Grad((0, new Color(1, 0.97f, 0.85f, 1)), (0.35f, new Color(1, 0.65f, 0.2f, 0.9f)), (1, new Color(0.6f, 0.15f, 0.02f, 0)));
     }
 
-    void Graj(AudioStream st, Vector3 poz, Node3D rodzic, float db, float pitch)
+    void Graj(AudioStream st, Vector3 poz, Node3D rodzic, float db, float pitch, float zasieg = 400, float jedn = 6)
     {
         var g = glosy[nrGlosu++ % glosy.Length];
+        g.MaxDistance = zasieg; g.UnitSize = jedn;
         if (g.GetParent() != rodzic) { g.GetParent()?.RemoveChild(g); rodzic.AddChild(g); }
         g.Stream = st; g.Position = poz; g.VolumeDb = db; g.PitchScale = pitch;
         g.Play();
@@ -138,5 +139,49 @@ public partial class EfektyWalki : Node3D
         // pali się ~20 s, potem dym się rozwiewa
         GetTree().CreateTimer(20).Timeout += () => { if (IsInstanceValid(d)) d.Emitting = false; };
         GetTree().CreateTimer(30).Timeout += () => { if (IsInstanceValid(d)) { aktywnych--; d.QueueFree(); } };
+    }
+
+    /// <summary>Zrzut i wybuchy uzbrojenia (Sim/SystemyUzbrojenie.cs, rodzaj Systemy.Wyb…): słup wody, plusk, trafienie
+    /// w okręt (kula ognia i długi dym). Dźwięk: blisko nagranie wybuchu, dalej stłumiony grzmot (bez opóźnienia dźwięku).</summary>
+    public void Wybuch(W3 gdzie, int rodzaj, W3 poczatek, W3 pozSam)
+    {
+        var sw = SamolotWizual.Wek(gdzie - poczatek);
+        double odl = (gdzie - pozSam).Dl;
+        var bialy = Czastki.Grad((0, new Color(1, 1, 1, 0)), (0.08f, new Color(0.95f, 0.97f, 1, 0.75f)), (0.6f, new Color(0.9f, 0.93f, 0.95f, 0.35f)), (1, new Color(0.9f, 0.92f, 0.95f, 0)));
+        var mKlab = Czastki.Mat(Colors.White);
+        if (rodzaj == Systemy.WybPlusk)
+        {   // torpeda/bomba wchodzi w wodę bez wybuchu
+            if (woda1N != null || pluskN != null) Graj(woda1N ?? pluskN!, sw, this, 6, 0.9f, 1500, 20);
+            Wyrzut(sw, false, 30, 1.6f, new QuadMesh { Size = new Vector2(2.5f, 2.5f), Material = mKlab }, bialy, 4, 12, new Vector3(0, -9.8f, 0), 1f, 0.9f, Vector3.Up, 25, 1);
+            return;
+        }
+        bool wCel = rodzaj is Systemy.WybTorpedaCel or Systemy.WybBombaCel or Systemy.WybTorpedaTender;
+        if (odl < 900) Graj(wybuchN ?? wybuch, sw, this, 14, 0.8f + 0.15f * GD.Randf(), 6000, 60);
+        else Graj(dalekiN ?? wybuchN ?? wybuch, sw, this, 16, 0.9f, 9000, 200);
+        if (pluskN != null && rodzaj != Systemy.WybBombaCel) Graj(pluskN, sw, this, 10, 0.8f, 4000, 60);
+        // słup wody: wysoki (torpeda przy burcie ok. 40 m, bomba 500 lb w wodzie ok. 30 m)
+        if (rodzaj != Systemy.WybBombaCel)
+        {
+            Wyrzut(sw, false, 70, 4.5f, new QuadMesh { Size = new Vector2(7f, 7f), Material = mKlab }, bialy, 18, 30, new Vector3(0, -9.8f, 0), 1.2f, 0.95f, Vector3.Up, 12, 0.6f);
+            Wyrzut(sw, false, 30, 6f, new QuadMesh { Size = new Vector2(12f, 12f), Material = mKlab }, bialy, 2, 6, new Vector3(0, 0.2f, 0), 1.4f, 0.8f, Vector3.Up, 80, 0.5f);
+        }
+        if (!wCel) return;
+        Wyrzut(sw + Vector3.Up * 4, false, 50, 1.2f, new QuadMesh { Size = new Vector2(6f, 6f), Material = Czastki.Mat(Colors.White) }, grOgienWody, 4, 16, new Vector3(0, 3, 0), 1.4f);
+        if (aktywnych > 30) return;
+        var d = new CpuParticles3D
+        {
+            Emitting = true, Amount = 200, Lifetime = 14, Explosiveness = 0f,
+            Mesh = new QuadMesh { Size = new Vector2(14f, 14f), Material = mDym }, Direction = Vector3.Up, Spread = 12,
+            InitialVelocityMin = 4, InitialVelocityMax = 8, Gravity = new Vector3(1.2f, 0.6f, 0), ScaleAmountMin = 0.8f, ScaleAmountMax = 1.3f,
+            ColorRamp = Czastki.Grad((0, new Color(0.08f, 0.07f, 0.06f, 0)), (0.06f, new Color(0.09f, 0.08f, 0.07f, 0.65f)), (1, new Color(0.4f, 0.4f, 0.42f, 0))),
+            ScaleAmountCurve = Czastki.Rosnie(0.2f), AngleMin = -180, AngleMax = 180, AngularVelocityMin = -10, AngularVelocityMax = 10,
+            EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere, EmissionSphereRadius = 6, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            VisibilityAabb = new Aabb(new Vector3(-200, -20, -200), new Vector3(400, 400, 400)),
+        };
+        aktywnych++;
+        Czastki.WKotwicy(d, sw + Vector3.Up * 6);
+        // okręt płonie ok. 3 min (tonie), potem dym się rozwiewa
+        GetTree().CreateTimer(180).Timeout += () => { if (IsInstanceValid(d)) d.Emitting = false; };
+        GetTree().CreateTimer(200).Timeout += () => { if (IsInstanceValid(d)) { aktywnych--; d.QueueFree(); } };
     }
 }

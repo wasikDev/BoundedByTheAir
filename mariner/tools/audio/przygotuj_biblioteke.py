@@ -108,6 +108,7 @@ auto('trafienie', O + EL + 'Heavy WWII airc_2026-12-18T07_39_08.mp3', 0.45)
 raz('trzask_konstrukcji', O + EL + 'Aircraft hull r_2026-12-18T07_44_01.mp3', -2, 0.25, 7.6, 0.8)
 auto('zero_wybuch', O + EL + 'Heavy torpedo d_2026-12-18T07_41_04.mp3', 3.5, -2)
 auto('zero_plusk', O + EL + 'Distant deep un_2026-12-18T07_40_25.mp3', 5.0, -3)
+auto('wybuch_odlegly', O + EL + 'Distant muffled_2026-12-18T07_35_08.mp3', 7.0, -3)   # 2026-12-19: wybuchy bomb/torped z daleka
 raz('zero_spada', O + EL + 'Falling WWII ae_2026-12-18T07_39_34.mp3', -3, 0.0, 5.2, 0.6)
 raz('alarm', O + EL + 'WWII-era alarm _2026-12-18T07_42_55.mp3' if os.path.exists(O + EL + 'WWII-era alarm _2026-12-18T07_42_55.mp3') else [f for f in [O + n for n in os.listdir(O)] if 'WWII-era alarm' in f][0], -4, 0.72, 7.0, 0.6)
 petla('naprawa', O + EL + 'Metal tools and_2026-12-18T07_43_42.mp3', -22, 0.97, 2.44, 0.15)
