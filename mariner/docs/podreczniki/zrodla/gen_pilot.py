@@ -44,10 +44,11 @@ sterować: stery lotu działają wyłącznie u gracza siedzącego w fotelu pilot
 <tr><td class="n">III</td><td>Instalacje w skrócie</td><td style="text-align:right">9</td></tr>
 <tr><td class="n">IV</td><td>Procedury normalne (listy kontrolne)</td><td style="text-align:right">10</td></tr>
 <tr><td class="n">V</td><td>Autopilot</td><td style="text-align:right">13</td></tr>
-<tr><td class="n">VI</td><td>Procedury awaryjne</td><td style="text-align:right">14</td></tr>
-<tr><td class="n">VII</td><td>Ograniczenia</td><td style="text-align:right">15</td></tr>
-<tr><td class="n">VIII</td><td>Misja patrolowa: zadania pilotów</td><td style="text-align:right">15</td></tr>
-<tr><td class="n">—</td><td>Karta skrótów (do wycięcia)</td><td style="text-align:right">16</td></tr>
+<tr><td class="n">V-A</td><td>Łączność ATA, interkom, IFF, szyby, bombardowanie</td><td style="text-align:right">14</td></tr>
+<tr><td class="n">VI</td><td>Procedury awaryjne</td><td style="text-align:right">15</td></tr>
+<tr><td class="n">VII</td><td>Ograniczenia</td><td style="text-align:right">16</td></tr>
+<tr><td class="n">VIII</td><td>Misja patrolowa: zadania pilotów</td><td style="text-align:right">16</td></tr>
+<tr><td class="n">—</td><td>Karta skrótów (do wycięcia)</td><td style="text-align:right">17</td></tr>
 </table>
 <div class="note"><b class="t">OZNACZENIA</b>
 <span class="pl">BOTH</span>, <span class="pl">FEATHER</span> — napis na tabliczce lub pozycja przełącznika.
@@ -143,26 +144,26 @@ add(f'<div style="margin:0 4mm">{figB}</div><p style="font-size:7.8pt;margin-top
 
 L2 = [
  (1,'Zapłon <span class="pl">IGNITION</span> L i P: <span class="pl">OFF / L / R / BOTH</span>; środkowa gałka <span class="pl">PULL OFF</span> wyciągnięta odcina zapłon obu silników'),
- (2,'<span class="ina">Nadajnik ATA: kanał, głośność</span>'),
- (4,'<span class="ina">Światła rozpoznawcze (4 kolory)</span>'), (5,'<span class="ina">Wycieraczki L, P</span>'), (6,'<span class="ina">Zasilanie radia pilota</span>'),
+ (2,'Nadajnik ATA: kanał, głośność (sekcja V-A)'),
+ (4,'Światła rozpoznawcze (4 kolory)'), (5,'Wycieraczki L, P'), (6,'Zasilanie radia pilota (ATA, ARA)'),
  (7,'Przełącznik śmigła L: <span class="pl">DEC RPM / FIXED PITCH / AUTOMATIC / INC RPM</span>'),
  (8,'Bezpiecznik termiczny śmigła L — wyskakuje po ok. 20 s ciągłego INC/DEC; kliknij, żeby wcisnąć'),
- (9,'Podświetlenie dolnej tablicy (pokrętło)'), (10,'<span class="ina">Gniazda użytkowe</span>'), (11,'Lampa UV pilota (pokrętło)'),
- (12,'Wyłączniki automatyczne; <b>nr 6 = autopilot</b> (pozostałe nieaktywne)'),
- (13,'<span class="ina">Klucz odpalania torped</span>'), (14,'<span class="ina">Zrzut torped L, P (pod osłonami)</span>'), (15,'<span class="ina">Interkom pilotów</span>'),
- (16,'<span class="ina">Klucz sygnałowy</span>'),
+ (9,'Podświetlenie dolnej tablicy (pokrętło)'), (10,'Gniazda użytkowe — kombinezony grzewcze pilotów'), (11,'Lampa UV pilota (pokrętło)'),
+ (12,'Wyłączniki: 1 światło kabiny, 2 interkom, 3 radar, 4 ATA/IFF, 5 szyby, <b>6 autopilot</b>, 7 Pitot'),
+ (13,'Klucz odpalania torped'), (14,'Zrzut torped L, P (pod osłonami)'), (15,'Interkom: głośności, <span class="pl">PULL</span>, brzęczyk'),
+ (16,'Klucz sygnałowy świateł rozpoznawczych'),
  (17,'Chorągiewkowanie śmigła L <span class="pl">FEATHER</span> — pod czerwoną klapką'),
- (18,'<span class="ina">Światła zewnętrzne (11 przełączników)</span>'), (19,'<span class="ina">Przelicznik torpedowy</span>'),
+ (18,'Światła zewnętrzne (<span class="ina">11 zapasowy</span>)'), (19,'Przelicznik torpedowy'),
  (20,'Blokada autopilota (sprzęgło) <span class="pl">OFF / ON</span>'),
  (21,'Chorągiewkowanie śmigła P <span class="pl">FEATHER</span> — pod czerwoną klapką'),
- (22,'Zrzut flar 1, 2 <span class="pl">SAFE / ZRZUT</span> — po 4 flary na spadochronie, świecą 3 min'), (23,'<span class="ina">Filtr radia VOICE / BOTH / RANGE</span>'),
+ (22,'Zrzut flar 1, 2 <span class="pl">SAFE / ZRZUT</span> — po 4 flary na spadochronie, świecą 3 min'), (23,'Filtr radia <span class="pl">VOICE / BOTH / RANGE</span>'),
  (24,'Test lampek poziomu paliwa (trzymaj) i 4 lampki: zapalają się kolejno przy 40, 25, 15 i 8 % paliwa z chwili startu'),
  (25,'Wyłączniki automatyczne: 1 silnik klap, 2 i 3 pompy paliwa w skrzydłach L/P, 4 przyrządy elektryczne. Wysunięty = obwód odcięty'),
  (26,'Klapy <span class="pl">WING FLAPS</span>: <span class="pl">UP / OFF / DOWN</span>'),
  (27,'Przełącznik śmigła P (jak 7)'), (28,'Bezpiecznik termiczny śmigła P (jak 8)'),
  (29,'Wyłącznik autopilota <span class="pl">OFF / ON</span>'),
  (30,'Podświetlenie górnej tablicy'), (31,'Lampa UV drugiego pilota'),
- (32,'<span class="ina">Klucz odpalania bomb</span>'), (33,'<span class="ina">Kamera torpedowa</span>'), (34,'<span class="ina">Wskaźnik P.D.I.</span>'), (35,'<span class="ina">Celownik bombowy</span>'),
+ (32,'Klucz odpalania bomb (uzbraja bomby)'), (33,'Kamera torpedowa'), (34,'Zasilanie wskaźnika P.D.I.'), (35,'Zasilanie celownika bombardiera'),
 ]
 add(f'<h2 style="margin-top:0">Rys. 2 — pulpit środkowy: objaśnienia</h2>{tab(L2)}')
 
@@ -312,6 +313,33 @@ Wysokości autopilot nie zmienia: trzyma pochylenie, więc po zmianie mocy samol
 <p>Wyłącznik 29 — <span class="pl">OFF</span>, potem przejmij stery. Autopilot wyłącza się sam, gdy zniknie prąd, ciśnienie oleju albo podciśnienie,
 albo gdy zablokujesz (<span class="pl">CAGED</span>) któryś żyroskop.</p>
 <div class="note warn"><b class="t">UWAGA</b>Przy awarii pompy podciśnienia (meldunek mechanika) nie ufaj autopilotowi ani horyzontom. Leć na kompasie zdalnym i zakrętomierzu.</div>
+""")
+
+# ---------- 13a. łączność, IFF, szyby, bombardowanie (2026-12-19) ----------
+add("""
+<div class="sec">SEKCJA V-A</div><h1>Łączność, IFF, szyby<small>i bombardowanie z celownikiem</small></h1>
+<h3>Nadajnik ATA (pulpit 2)</h3>
+<p>Głos między samolotami i z bazą, „na wzrok” (zasięg rośnie z wysokością). Warunki: zasilanie radia (6) <span class="pl">ON</span>, wyłącznik 12-4,
+głośność w górę. Sami mówicie przez Discord; w grze słychać drugą stronę — tylko w fotelach pilotów.
+Kanał <b>1</b> wieża: zgoda na start, <b>ciśnienie (QNH)</b>, zgoda na wodowanie z wiatrem i morzem · <b>2</b> patrol: wiadomości i ostrzeżenia ·
+<b>3</b> tender: boja · <b>4</b> awaryjny.</p>
+<div class="note"><b class="t">WYSOKOŚCIOMIERZE</b>Każdego dnia ciśnienie jest inne (29,72–30,12 inHg; w rozkazie i od wieży). Nastaw je pokrętłami 13 i 19 —
+przy złej nastawie wysokościomierz kłamie o ok. 1000 ft na każdy 1 inHg.</div>
+<h3>Interkom (pulpit 15)</h3>
+<p>Przycisk = brzęczyk u całej załogi. Rączka <span class="pl">PULL</span> trzymana = inni widzą „piloci mówią”. Radiooperator woła was tak samo (RL-24).
+Wyłącznik 12-2. Głośność brzęczyka: pokrętło 15 razy pokrętło stanowiska na ścianie (L/P).</p>
+<h3>IFF (prawa ściana)</h3>
+<ol class="chk"><li>Osłony w górę, przełącznik 1 (zasilanie) i 2 (nadawanie) <span class="pl">ON</span>, wyłącznik 12-4.</li>
+<li>Tryb = <b>kod dnia z rozkazu</b>. Wracając, ok. 25 Mm od bazy baza sprawdza odpowiedź — bez niej alarm i tender w gotowości.</li>
+<li>Przełącznik 3 <span class="pl">DESTRUCT</span> niszczy urządzenie (przed wodowaniem awaryjnym na wrogich wodach). Nie da się go odkręcić.</li></ol>
+<h3>Szyby i rurka Pitota</h3>
+<p>Przy rozbiegu szybę zalewa woda — wycieraczki (5). W chmurze poniżej 0 °C szron: grzanie szyb 12-5 (albo nawiew nagrzewnicy mechanika).
+Tam też zamarza rurka Pitota — prędkościomierze opadają do zera. Grzanie Pitota 12-7 włącz przed wejściem w chmurę.
+W zimnie kombinezony grzewcze do gniazd (10).</p>
+<h3>Bombardowanie z celownikiem</h3>
+<p>Celownik (35) i P.D.I. (34) <span class="pl">ON</span>, klucz bomb (32) w gnieździe. Bombardier w dziobie zaznacza cel. Na dole ekranu pilota
+pojawia się zegar <b>P.D.I.</b>: wskazówka w prawo = skręć w prawo, aż stanie na środku. Leć prosto i równo; celownik sam otworzy drzwi komór
+i zrzuci parę bomb (4 bomby = 2 podejścia). Minięcie celu o ponad 400 m w bok — bez zrzutu.</p>
 """)
 
 # ---------- 14. awarie ----------

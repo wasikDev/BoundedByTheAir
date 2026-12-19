@@ -71,8 +71,7 @@ Pierwsza po 4–10 min lotu, kolejne co 7–15 min, najwyżej 3 naraz. Mechanik 
 
 ## Znane braki
 - Tabliczki na panelu puste.
-- Radio, interkom, ARA, IFF, torpedy, drzwi bombowe, kamera, światła zewnętrzne i rozpoznawcze, wycieraczki — klikalne
-  i synchronizowane, ale bez działania w świecie (na tabliczce dopisek „nieaktywny”, w tabeli niżej *nieaktywny*).
+- Elementy bez działania w świecie mają na tabliczce dopisek „nieaktywny” (w tabeli niżej *nieaktywny*); od 2026-12-19 został tylko SWIATLA_11.
 - Pochylenia reflektorków bocznych (`REFL_L_EL`, `REFL_P_EL`) nie da się jeszcze chwycić myszą — 114 ze 116 elementów jest klikalnych.
 
 ## Wszystkie elementy (116)
@@ -83,24 +82,24 @@ Tabela generowana: `cd game/testy && dotnet run -c Release -- kabina_md`.
 | `ZAP_L` | Zapłon silnika L (pulpit 1) | OFF / L (iskrownik lewy) / R (iskrownik prawy) / BOTH | BOTH |
 | `ZAP_P` | Zapłon silnika P (pulpit 1) | OFF / L (iskrownik lewy) / R (iskrownik prawy) / BOTH | BOTH |
 | `ZAP_GL` | Gałka PULL OFF — wyłącza zapłon obu silników (pulpit 1) | wciśnięta (zapłon działa) / WYCIĄGNIĘTA — zapłon odcięty | wciśnięta (zapłon działa) |
-| `ATA_KANAL` | Nadajnik ATA — kanał (pulpit 2) — *nieaktywny* | kanał 1 / kanał 2 / kanał 3 / kanał 4 | kanał 1 |
-| `ATA_GLOS` | Nadajnik ATA — głośność (pulpit 2) — *nieaktywny* | 0% … 100% | 50% |
-| `FILTR` | Filtr pasma radia (pulpit 23) — *nieaktywny* | VOICE / BOTH / RANGE | VOICE |
+| `ATA_KANAL` | Nadajnik ATA — kanał (pulpit 2) | kanał 1 / kanał 2 / kanał 3 / kanał 4 | kanał 1 |
+| `ATA_GLOS` | Nadajnik ATA — głośność (pulpit 2) | 0% … 100% | 50% |
+| `FILTR` | Filtr pasma radia (pulpit 23) | VOICE / BOTH / RANGE | VOICE |
 | `TEST_PALIWA` | Test lampek poziomu paliwa (pulpit 24) | puszczony / wciśnięty | puszczony |
-| `ROZP_1` | Światło rozpoznawcze biała (pulpit 4) — *nieaktywny* | STEADY / OFF / KEY | OFF |
-| `ROZP_2` | Światło rozpoznawcze czerwona (pulpit 4) — *nieaktywny* | STEADY / OFF / KEY | OFF |
-| `ROZP_3` | Światło rozpoznawcze zielona (pulpit 4) — *nieaktywny* | STEADY / OFF / KEY | OFF |
-| `ROZP_4` | Światło rozpoznawcze bursztynowa (pulpit 4) — *nieaktywny* | STEADY / OFF / KEY | OFF |
-| `WYCIER_L` | Wycieraczka lewa (pulpit 5) — *nieaktywny* | OFF / ON | OFF |
-| `WYCIER_P` | Wycieraczka prawa (pulpit 5) — *nieaktywny* | OFF / ON | OFF |
-| `KLUCZ_SYG` | Klucz sygnałowy świateł rozpoznawczych (pulpit 16) — *nieaktywny* | puszczony / wciśnięty | puszczony |
-| `RADIO_ZAS` | Zasilanie radia pilota (pulpit 6) — *nieaktywny* | OFF / ON | ON |
+| `ROZP_1` | Światło rozpoznawcze biała (pulpit 4) | STEADY / OFF / KEY | OFF |
+| `ROZP_2` | Światło rozpoznawcze czerwona (pulpit 4) | STEADY / OFF / KEY | OFF |
+| `ROZP_3` | Światło rozpoznawcze zielona (pulpit 4) | STEADY / OFF / KEY | OFF |
+| `ROZP_4` | Światło rozpoznawcze bursztynowa (pulpit 4) | STEADY / OFF / KEY | OFF |
+| `WYCIER_L` | Wycieraczka lewa (pulpit 5) | OFF / ON | OFF |
+| `WYCIER_P` | Wycieraczka prawa (pulpit 5) | OFF / ON | OFF |
+| `KLUCZ_SYG` | Klucz sygnałowy świateł rozpoznawczych (pulpit 16) | puszczony / wciśnięty | puszczony |
+| `RADIO_ZAS` | Zasilanie radia pilota (pulpit 6) | OFF / ON | ON |
 | `SMIG_TRYB_L` | Przełącznik śmigła L (pulpit 7) | DEC RPM (zwiększ skok) / STAŁY SKOK (ręcznie) / AUTOMAT (regulator) / INC RPM (zmniejsz skok) | AUTOMAT (regulator) |
 | `SMIG_BEZP_L` | Bezpiecznik termiczny śmigła L (pulpit 8) — wciśnij, żeby skasować | WYSKOCZYŁ (pasek biało-czerwony) / w normie | w normie |
 | `CHOR_OSL_L` | Klapka osłony chorągiewkowania L | zamknięta / podniesiona | zamknięta |
 | `CHOR_L` | Chorągiewkowanie śmigła L (pulpit 17) (pod osłoną `CHOR_OSL_L`) | NORMAL / FEATHER | NORMAL |
 | `AP_BLOKADA` | Blokada autopilota (pulpit 20) | OFF / ON (sprzęgło autopilota) | OFF |
-| `PRZELICZNIK` | Przelicznik torpedowy — wyłącznik i jasność (pulpit 19) — *nieaktywny* | WYŁ. … wł., 100% | WYŁ. |
+| `PRZELICZNIK` | Przelicznik torpedowy — wyłącznik i jasność (pulpit 19) | WYŁ. … wł., 100% | WYŁ. |
 | `FLARY_OSL_1` | Osłona zrzutu flary 1 | zamknięta / podniesiona | zamknięta |
 | `FLARY_1` | Zrzut flary 1 (pulpit 22) (pod osłoną `FLARY_OSL_1`; 4 flary, obwód mechanika 28-22 G13) | SAFE / ZRZUT | SAFE |
 | `FLARY_OSL_2` | Osłona zrzutu flary 2 | zamknięta / podniesiona | zamknięta |
@@ -114,43 +113,43 @@ Tabela generowana: `cd game/testy && dotnet run -c Release -- kabina_md`.
 | `KLAPY` | Klapy (pulpit 26) | UP / OFF / DOWN | OFF |
 | `SMIG_TRYB_P` | Przełącznik śmigła P (pulpit 27) | DEC RPM (zwiększ skok) / STAŁY SKOK (ręcznie) / AUTOMAT (regulator) / INC RPM (zmniejsz skok) | AUTOMAT (regulator) |
 | `SMIG_BEZP_P` | Bezpiecznik termiczny śmigła P (pulpit 28) — wciśnij, żeby skasować | WYSKOCZYŁ (pasek biało-czerwony) / w normie | w normie |
-| `SWIATLA_1` | Światła zewnętrzne: reflektor lądowania L (pulpit 18) — *nieaktywny* | OFF / ON | OFF |
-| `SWIATLA_2` | Światła zewnętrzne: reflektor lądowania P (pulpit 18) — *nieaktywny* | OFF / ON | OFF |
-| `SWIATLA_3` | Światła zewnętrzne: światła sekcji (pulpit 18) — *nieaktywny* | OFF / ON | OFF |
-| `SWIATLA_4` | Światła zewnętrzne: światła formacji (pulpit 18) — *nieaktywny* | OFF / ON | OFF |
-| `SWIATLA_5` | Światła zewnętrzne: pozycyjne skrzydeł (pulpit 18) — *nieaktywny* | OFF / ON | OFF |
-| `SWIATLA_6` | Światła zewnętrzne: pozycyjne ogona (pulpit 18) — *nieaktywny* | OFF / ON | OFF |
-| `SWIATLA_7` | Światła zewnętrzne: kotwiczne (pulpit 18) — *nieaktywny* | OFF / ON | OFF |
-| `SWIATLA_8` | Światła zewnętrzne: dziobowe (pulpit 18) — *nieaktywny* | OFF / ON | OFF |
-| `SWIATLA_9` | Światła zewnętrzne: kołowania (pulpit 18) — *nieaktywny* | OFF / ON | OFF |
-| `SWIATLA_10` | Światła zewnętrzne: sygnalizacyjne (pulpit 18) — *nieaktywny* | OFF / ON | OFF |
-| `SWIATLA_11` | Światła zewnętrzne: zapasowy (pulpit 18) — *nieaktywny* | OFF / ON | OFF |
+| `SWIATLA_1` | Światła zewnętrzne: reflektor lądowania L (pulpit 18) | OFF / ON | OFF |
+| `SWIATLA_2` | Światła zewnętrzne: reflektor lądowania P (pulpit 18) | OFF / ON | OFF |
+| `SWIATLA_3` | Światła zewnętrzne: światła sekcji (pulpit 18) | OFF / ON | OFF |
+| `SWIATLA_4` | Światła zewnętrzne: światła formacji (pulpit 18) | OFF / ON | OFF |
+| `SWIATLA_5` | Światła zewnętrzne: pozycyjne skrzydeł (pulpit 18) | OFF / ON | OFF |
+| `SWIATLA_6` | Światła zewnętrzne: pozycyjne ogona (pulpit 18) | OFF / ON | OFF |
+| `SWIATLA_7` | Światła zewnętrzne: kotwiczne (pulpit 18) | OFF / ON | OFF |
+| `SWIATLA_8` | Światła zewnętrzne: dziobowe (pulpit 18) | OFF / ON | OFF |
+| `SWIATLA_9` | Światła zewnętrzne: kołowania (pulpit 18) | OFF / ON | OFF |
+| `SWIATLA_10` | Światła zewnętrzne: sygnalizacyjne (pulpit 18) | OFF / ON | OFF |
+| `SWIATLA_11` | Światła zewnętrzne: zapasowy — niepodłączony (jak w samolocie) (pulpit 18) — *nieaktywny* | OFF / ON | OFF |
 | `PODSW_DOL` | Podświetlenie dolnej tablicy (pulpit 9) | WYŁ. … wł., 100% | WYŁ. |
 | `PODSW_GORA` | Podświetlenie górnej tablicy (pulpit 30) | WYŁ. … wł., 100% | WYŁ. |
-| `PDI` | Wskaźnik kierunku od bombardiera P.D.I. (pulpit 34) — *nieaktywny* | OFF / ON | OFF |
-| `CELOWNIK` | Celownik bombowy (pulpit 35) — *nieaktywny* | OFF / ON | OFF |
+| `PDI` | Wskaźnik kierunku od bombardiera P.D.I. — zasilanie (pulpit 34) | OFF / ON | OFF |
+| `CELOWNIK` | Celownik bombowy bombardiera — zasilanie (pulpit 35) | OFF / ON | OFF |
 | `UV_L` | Lampa UV pilota (pulpit 11) | WYŁ. … wł., 100% | WYŁ. |
 | `UV_P` | Lampa UV drugiego pilota (pulpit 31) | WYŁ. … wł., 100% | WYŁ. |
-| `GNIAZDO` | Gniazda użytkowe (pulpit 10) — *nieaktywny* | OFF / ON | OFF |
-| `BEZP12_1` | Wyłącznik automatyczny: oświetlenie kabiny (pulpit 12) — *nieaktywny* | OFF / ON | ON |
-| `BEZP12_2` | Wyłącznik automatyczny: interkom (pulpit 12) — *nieaktywny* | OFF / ON | ON |
-| `BEZP12_3` | Wyłącznik automatyczny: radar ASG (pulpit 12) — *nieaktywny* | OFF / ON | ON |
-| `BEZP12_4` | Wyłącznik automatyczny: nadajniki radiowe (pulpit 12) — *nieaktywny* | OFF / ON | ON |
-| `BEZP12_5` | Wyłącznik automatyczny: ogrzewanie szyb (pulpit 12) — *nieaktywny* | OFF / ON | ON |
+| `GNIAZDO` | Gniazda użytkowe — kombinezony grzewcze pilotów (pulpit 10) | OFF / ON | OFF |
+| `BEZP12_1` | Wyłącznik automatyczny: oświetlenie kabiny (pulpit 12) | OFF / ON | ON |
+| `BEZP12_2` | Wyłącznik automatyczny: interkom (pulpit 12) | OFF / ON | ON |
+| `BEZP12_3` | Wyłącznik automatyczny: radar ASG (pulpit 12) | OFF / ON | ON |
+| `BEZP12_4` | Wyłącznik automatyczny: nadajniki radiowe (pulpit 12) | OFF / ON | ON |
+| `BEZP12_5` | Wyłącznik automatyczny: ogrzewanie szyb (pulpit 12) | OFF / ON | ON |
 | `BEZP12_6` | Wyłącznik automatyczny: autopilot (pulpit 12) | OFF / ON | ON |
-| `BEZP12_7` | Wyłącznik automatyczny: grzanie rurki Pitota (pulpit 12) — *nieaktywny* | OFF / ON | ON |
+| `BEZP12_7` | Wyłącznik automatyczny: grzanie rurki Pitota (pulpit 12) | OFF / ON | ON |
 | `AP` | Wyłącznik autopilota (pulpit 29) | OFF / ON | OFF |
-| `KAMERA` | Kamera torpedowa (pulpit 33) — *nieaktywny* | OFF / ON | OFF |
-| `KLUCZ_TORP` | Gniazdo klucza odpalania torpedy (pulpit 13) — *nieaktywny* | pusto / klucz włożony | pusto |
-| `KLUCZ_BOMB` | Gniazdo klucza odpalania bomb (pulpit 32) — *nieaktywny* | pusto / klucz włożony | pusto |
-| `TORP_OSL_1` | Osłona zrzutu torpedy L — *nieaktywny* | zamknięta / podniesiona | zamknięta |
-| `TORP_1` | Zrzut torpedy L (pulpit 14) (pod osłoną `TORP_OSL_1`) — *nieaktywny* | SAFE / ZRZUT | SAFE |
-| `TORP_OSL_2` | Osłona zrzutu torpedy P — *nieaktywny* | zamknięta / podniesiona | zamknięta |
-| `TORP_2` | Zrzut torpedy P (pulpit 14) (pod osłoną `TORP_OSL_2`) — *nieaktywny* | SAFE / ZRZUT | SAFE |
-| `ICS_1` | Interkom: głośność 1. pilota (pulpit 15) — *nieaktywny* | 0% … 100% | 60% |
-| `ICS_2` | Interkom: głośność 2. pilota (pulpit 15) — *nieaktywny* | 0% … 100% | 60% |
-| `ICS_PULL` | Interkom: rączka PULL — nadawanie (pulpit 15) — *nieaktywny* | puszczony / wciśnięty | puszczony |
-| `ICS_PRZYCISK` | Interkom: przycisk wywołania (pulpit 15) — *nieaktywny* | puszczony / wciśnięty | puszczony |
+| `KAMERA` | Kamera torpedowa (pulpit 33) | OFF / ON | OFF |
+| `KLUCZ_TORP` | Gniazdo klucza odpalania torpedy (pulpit 13) | pusto / klucz włożony | pusto |
+| `KLUCZ_BOMB` | Gniazdo klucza odpalania bomb (pulpit 32) | pusto / klucz włożony | pusto |
+| `TORP_OSL_1` | Osłona zrzutu torpedy L | zamknięta / podniesiona | zamknięta |
+| `TORP_1` | Zrzut torpedy L (pulpit 14) (pod osłoną `TORP_OSL_1`) | SAFE / ZRZUT | SAFE |
+| `TORP_OSL_2` | Osłona zrzutu torpedy P | zamknięta / podniesiona | zamknięta |
+| `TORP_2` | Zrzut torpedy P (pulpit 14) (pod osłoną `TORP_OSL_2`) | SAFE / ZRZUT | SAFE |
+| `ICS_1` | Interkom: głośność 1. pilota (pulpit 15) | 0% … 100% | 60% |
+| `ICS_2` | Interkom: głośność 2. pilota (pulpit 15) | 0% … 100% | 60% |
+| `ICS_PULL` | Interkom: rączka PULL — nadawanie (pulpit 15) | puszczony / wciśnięty | puszczony |
+| `ICS_PRZYCISK` | Interkom: przycisk wywołania (pulpit 15) | puszczony / wciśnięty | puszczony |
 | `TRYM_W` | Trymer steru wysokości (koło przy pilocie) | nos w dół 100% … nos w górę 100% | neutralnie |
 | `TRYM_L` | Trymer lotek (koło przy pilocie) | w lewo 100% … w prawo 100% | neutralnie |
 | `TRYM_K` | Trymer steru kierunku (koło przy 2. pilocie) | w lewo 100% … w prawo 100% | neutralnie |
@@ -158,14 +157,14 @@ Tabela generowana: `cd game/testy && dotnet run -c Release -- kabina_md`.
 | `PRZEP_P` | Przepustnica P (kwadrant) | IDLE … 100% | 5% |
 | `OBR_L` | Regulator obrotów śmigła L (kwadrant) | 1200 obr/min … 2800 obr/min | 2800 obr/min |
 | `OBR_P` | Regulator obrotów śmigła P (kwadrant) | 1200 obr/min … 2800 obr/min | 2800 obr/min |
-| `TARCIE` | Gałka tarcia dźwigni (kwadrant) — *nieaktywny* | 0% … 100% | 30% |
-| `TARCIE_ZW` | Sprzęgło zwalniania tarcia (kwadrant) — *nieaktywny* | tarcie działa / tarcie zwolnione | tarcie działa |
-| `ARA1_STROJ` | Odbiornik ARA 1 — strojenie (kwadrant) — *nieaktywny* | 190 kHz … 550 kHz | 298 kHz |
-| `ARA1_A` | Odbiornik ARA 1 — głośność — *nieaktywny* | 0% … 100% | 50% |
-| `ARA1_B` | Odbiornik ARA 1 — tryb — *nieaktywny* | CW / MCW / VOICE | MCW |
-| `ARA2_STROJ` | Odbiornik ARA 2 — strojenie (kwadrant) — *nieaktywny* | 190 kHz … 550 kHz | 298 kHz |
-| `ARA2_A` | Odbiornik ARA 2 — głośność — *nieaktywny* | 0% … 100% | 50% |
-| `ARA2_B` | Odbiornik ARA 2 — tryb — *nieaktywny* | CW / MCW / VOICE | MCW |
+| `TARCIE` | Gałka tarcia dźwigni (kwadrant) | 0% … 100% | 30% |
+| `TARCIE_ZW` | Sprzęgło zwalniania tarcia (kwadrant) | tarcie działa / tarcie zwolnione | tarcie działa |
+| `ARA1_STROJ` | Odbiornik ARA 1 — strojenie (kwadrant) | 190 kHz … 550 kHz | 298 kHz |
+| `ARA1_A` | Odbiornik ARA 1 — głośność | 0% … 100% | 50% |
+| `ARA1_B` | Odbiornik ARA 1 — tryb | CW / MCW / VOICE | MCW |
+| `ARA2_STROJ` | Odbiornik ARA 2 — strojenie (kwadrant) | 190 kHz … 550 kHz | 298 kHz |
+| `ARA2_A` | Odbiornik ARA 2 — głośność | 0% … 100% | 50% |
+| `ARA2_B` | Odbiornik ARA 2 — tryb | CW / MCW / VOICE | MCW |
 | `ZEGAR` | Zegar — nastawa (tablica 5) | obróć, żeby przestawić … obróć, żeby przestawić | obróć, żeby przestawić |
 | `KURS_AP` | Żyrokompas — indeks kursu autopilota (tablica 6) | kurs 000° … kurs 360° | kurs 070° |
 | `BARO_L` | Wysokościomierz pilota — nastawa ciśnienia (tablica 19) | 28.50 inHg … 31.00 inHg | 29.92 inHg |
@@ -177,25 +176,25 @@ Tabela generowana: `cd game/testy && dotnet run -c Release -- kabina_md`.
 | `AP_ZAWOR_1` | Zawór prędkości serwa lotek (tablica 27) | zamknięty … otwarty 3.0 obrotu | zamknięty |
 | `AP_ZAWOR_2` | Zawór prędkości serwa steru wysokości (tablica 27) | zamknięty … otwarty 3.0 obrotu | zamknięty |
 | `AP_ZAWOR_3` | Zawór prędkości serwa steru kierunku (tablica 27) | zamknięty … otwarty 3.0 obrotu | zamknięty |
-| `DRZWI_BOMB` | Ręczny przełącznik drzwi komór bombowych (tablica 22) — *nieaktywny* | DOORS / EMERGENCY | DOORS |
-| `ZRZUT_AWAR` | Ręczny awaryjny zrzut (tablica 24) — *nieaktywny* | wsunięty / WYCIĄGNIĘTY | wsunięty |
+| `DRZWI_BOMB` | Ręczny przełącznik drzwi komór bombowych (tablica 22) | DOORS / EMERGENCY | DOORS |
+| `ZRZUT_AWAR` | Ręczny awaryjny zrzut (tablica 24) | wsunięty / WYCIĄGNIĘTY | wsunięty |
 | `REFL_L` | Reflektorek lewy — wyłącznik | OFF / ON | OFF |
 | `REFL_L_AZ` | Reflektorek lewy — obrót | -60° … 60° | 0° |
 | `REFL_L_EL` | Reflektorek lewy — pochylenie | -20° … 70° | 0° |
-| `STACJA_L` | Stanowisko interkomu lewy — głośność — *nieaktywny* | 0% … 100% | 50% |
+| `STACJA_L` | Stanowisko interkomu lewy — głośność | 0% … 100% | 50% |
 | `TECZKA_L` | Teczka z dokumentami (lewa ściana) | zamknięta / otwarta | zamknięta |
 | `REFL_P` | Reflektorek prawy — wyłącznik | OFF / ON | OFF |
 | `REFL_P_AZ` | Reflektorek prawy — obrót | -60° … 60° | 0° |
 | `REFL_P_EL` | Reflektorek prawy — pochylenie | -20° … 70° | 0° |
-| `STACJA_P` | Stanowisko interkomu prawy — głośność — *nieaktywny* | 0% … 100% | 50% |
+| `STACJA_P` | Stanowisko interkomu prawy — głośność | 0% … 100% | 50% |
 | `TECZKA_P` | Teczka na mapy (prawa ściana) | zamknięta / otwarta | zamknięta |
-| `IFF_OSL_1` | IFF — osłona przełącznika 1 — *nieaktywny* | zamknięta / podniesiona | zamknięta |
-| `IFF_1` | IFF — przełącznik 1 (zasilanie) (pod osłoną `IFF_OSL_1`) — *nieaktywny* | OFF / ON | OFF |
-| `IFF_OSL_2` | IFF — osłona przełącznika 2 — *nieaktywny* | zamknięta / podniesiona | zamknięta |
-| `IFF_2` | IFF — przełącznik 2 (nadawanie) (pod osłoną `IFF_OSL_2`) — *nieaktywny* | OFF / ON | OFF |
-| `IFF_OSL_3` | IFF — osłona przełącznika 3 — *nieaktywny* | zamknięta / podniesiona | zamknięta |
-| `IFF_3` | IFF — przełącznik 3 (DESTRUCT) (pod osłoną `IFF_OSL_3`) — *nieaktywny* | OFF / ON | OFF |
-| `IFF_TRYB` | IFF — tryb — *nieaktywny* | 1 / 2 / 3 / 4 | 1 |
+| `IFF_OSL_1` | IFF — osłona przełącznika 1 | zamknięta / podniesiona | zamknięta |
+| `IFF_1` | IFF — przełącznik 1 (zasilanie) (pod osłoną `IFF_OSL_1`) | OFF / ON | OFF |
+| `IFF_OSL_2` | IFF — osłona przełącznika 2 | zamknięta / podniesiona | zamknięta |
+| `IFF_2` | IFF — przełącznik 2 (nadawanie) (pod osłoną `IFF_OSL_2`) | OFF / ON | OFF |
+| `IFF_OSL_3` | IFF — osłona przełącznika 3 | zamknięta / podniesiona | zamknięta |
+| `IFF_3` | IFF — przełącznik 3 (DESTRUCT) (pod osłoną `IFF_OSL_3`) | OFF / ON | OFF |
+| `IFF_TRYB` | IFF — tryb | 1 / 2 / 3 / 4 | 1 |
 WYNIK: OK
 
 ## Dźwięki elementów (2026-12-13)
@@ -217,5 +216,30 @@ w jednej klatce (reset, dołączenie do gry) = cisza. Odsłuch: `testy: dotnet r
 - **Odbiorniki ARA** (`Gra/DzwiekAra.cs`): słuchawki pilotów, RADIO_ZAS, BZ 355 kHz MCW, nadawanie okrętu 380–520 kHz, filtr pasma.
 - **Tarcie kwadrantu**: gałka spowalnia przeciąganie dźwigni gazu/obrotów; poniżej 25 % (albo sprzęgło zwolnione) dźwignie pełzną do tyłu.
 - **Checklisty** (`Gra/Checklisty.cs`): klawisz L, rozruch stanowiska z odhaczaniem + fazy lotu dla pilotów i mechanika.
-- Nadal bez działania: ATA, ICS/STACJA (głos przez Discord), IFF, wycieraczki (brak w modelu gry), celownik i PDI (brak stanowiska
-  bombardiera z celownikiem), gniazda, BEZP12 1/2/4/5/7, SWIATLA_11.
+- ~~Nadal bez działania: ATA, ICS/STACJA, IFF, wycieraczki, celownik i PDI, gniazda, BEZP12 1/2/4/5/7~~ — zob. niżej. SWIATLA_11 zostaje pusty.
+
+## Dorobione 2026-12-19: ostatnie martwe przełączniki (`Sim/SystemyPulpit.cs`, `Gra/PulpitEkran.cs`, `Gra/GraCelownik.cs`)
+- **ATA** (pulpit 2): głos z drugiej strony w słuchawkach pilotów (tylko piloci w fotelach widzą „Słuchawki ATA…”). Wymaga RADIO_ZAS,
+  BEZP12_4, prądu i głośności > 5 %. Zasięg = radiohoryzont (antena wieży 100 ft). Kanał 1 wieża: zgoda na start, „w powietrzu”,
+  zgoda na wodowanie z wiatrem, morzem i **QNH**; kanał 2 patrol (co 5–10 min wiadomości i ostrzeżenia); kanał 3 tender (boja);
+  kanał 4 awaryjny. Głos załogi nadal przez Discord.
+- **QNH**: każda misja ma ciśnienie przy bazie 29,72–30,12 inHg (w rozkazie i od wieży). Wysokościomierze pokazują
+  wysokość + (nastawa − QNH)·1000 ft — przy 29,92 i innym QNH kłamią, aż pilot przestawi gałkę.
+- **Interkom**: przycisk wywołania (pulpit 15) i RL-24 radiooperatora = brzęczyk u całej załogi + komunikat; rączka PULL i RL-24
+  trzymane = napis „INTERKOM: … mówi” u innych. Zasilanie BEZP12_2. Głośność brzęczyka pilota = ICS_1 × STACJA_L, drugiego ICS_2 × STACJA_P.
+- **IFF**: przełącznik 1 zasilanie (BEZP12_4), 2 nadawanie, tryb = kod dnia z rozkazu (1–4), 3 DESTRUCT niszczy urządzenie na resztę lotu.
+  Po kontakcie, wracając w 25 Mm od bazy, baza sprawdza IFF; bez poprawnej odpowiedzi — alarm (odwołany, gdy IFF odpowie).
+- **Szyby**: woda z rozbryzgu przy rozbiegu (12–80 kt) i z chmur nad 0 °C, szron w chmurze poniżej 0 °C. Wycieraczki (pulpit 5, prąd)
+  zbierają wodę; szron zdejmuje BEZP12_5 (grzanie szyb) albo nawiew nagrzewnicy. Pilot widzi krople/szron i pióra wycieraczek
+  na ekranie (model gry nie ma jeszcze wycieraczek `PIV_WYCIER_*` — są dopiero w RC4); silnik wycieraczek słychać.
+- **Rurka Pitota**: w chmurze poniżej 0 °C bez BEZP12_7 zamarza w ok. 1,5 min — prędkościomierze opadają do zera; grzanie odtyka w ok. 20 s.
+- **Gniazda** (pulpit 10): kombinezony grzewcze pilotów (15 A); w kabinie poniżej 5 °C bez nich piloci meldują zimno.
+- **BEZP12_1**: oświetlenie kabiny pilotów (podświetlenie tablic, UV, reflektorki) obok wyłącznika D1 mechanika.
+- **Celownik bombowy i P.D.I.**: pulpit 35 zasila celownik u bombardiera, pulpit 34 — P.D.I. u pilotów (na razie zegar na ekranie pilota,
+  bo tablica w modelu nie ma P.D.I.). Bombardier (fotel w dziobie) wciska **B** — widok przez okular pod dziobem, mysz = linia celowania,
+  kółko = powiększenie, **LPM** zaznacza cel na wodzie (w 120 m od okrętu — celownik śledzi okręt), **PPM** kasuje. Celownik liczy punkt
+  upadku tym samym modelem co lot bomb, pokazuje poprawkę kursu (P.D.I. i linia dryfu), ok. 8 s przed zrzutem otwiera drzwi komór
+  i zrzuca **parę** bomb, gdy punkt upadku dojdzie do celu (dwa podejścia na 4 bomby). Mija cel o > 400 m w bok — nie zrzuca.
+  Bez klucza bomb (pulpit 32) bomby idą na bezpiecznik. Uproszczenia: celownik nie zna wiatru — bomby też go nie czują (jak w grze od PR 152).
+- Bez działania zostały: SWIATLA_11 (zapasowy, niepodłączony w samolocie), 3 rezerwy mechanika (D8–D10), w radiu gniazda słuchawek,
+  DZ_AUDIO, falomierz LM-7 i GO9_S*, w radarze RADAR_SW_5 i pokrętła 9–10.
