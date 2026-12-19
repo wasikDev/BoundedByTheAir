@@ -27,6 +27,9 @@ public partial class Kokpit
         {
             if (!ResourceLoader.Exists(sc)) { GD.PrintErr("Kokpit: brak " + sc); continue; }
             var n = GD.Load<PackedScene>(sc).Instantiate<Node3D>();
+            // stary model radaru (GPT v04) nie miał napisów; nowy AN/APS-15 ma je na płytach, więc dawne nadruki radaru znikają
+            if (sc.EndsWith("NADRUKI_STANOWISK.glb"))
+                foreach (var c in n.FindChildren("NADRUK_RADAR_*", "", true, false)) c.QueueFree();
             AddChild(n);
             lista.Add(n);
         }

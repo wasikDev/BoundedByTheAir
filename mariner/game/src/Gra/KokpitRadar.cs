@@ -1,6 +1,6 @@
-// Stanowisko radarzysty w grze: STATION_RADAR.glb (GPT RADARZYSTA v04 po porządkach v10, zastępca do czasu researchu).
-// Konsola patrzy do tyłu (+s, w stronę fotela), pivoty z obrotem −90° wokół pionu: lokalne X = normalna panelu
-// (oś pokręteł), lokalne Z = −X świata (oś dźwigienek). Obrazy PPI i A rysuje shader na krążkach przed szybkami ekranów
+// Stanowisko radarzysty w grze: STATION_RADAR.glb (AN/APS-15, tools/models/radar_aps15.py). Wskaźnik patrzy do tyłu
+// (+s, w stronę fotela), skrzynka C-60/AP obrócona do fotela; pivoty: lokalne X = normalna płyty (oś pokręteł),
+// lokalne Z = poprzek płyty (oś dźwigienek). Pokrętła w spoczynku = minimum (wskaźnik na 7:30), obrót 270° w prawo. Obrazy PPI i A rysuje shader na krążkach przed szybkami ekranów
 // (środki i promienie zmierzone z siatki RADAR_glass).
 using System;
 using System.Collections.Generic;
@@ -82,7 +82,7 @@ void fragment() {
         float n2 = hash(floor(kom / vec2(6.0, 4.0)) + skan * vec2(1.7, 9.2));
         float pierscien = smoothstep(wys_m * 0.9, wys_m * 1.15, d);              // brak ech bliżej niż wysokość
         float tlum = 1.0 - 0.92 * stc * exp(-d / 9000.0);                          // STC: bliskie echa słabsze
-        float klutter = wzm * (1.1 + 0.4 * morze) * exp(-d / max(wys_m * (7.0 - poch * 0.5), 300.0)) * pierscien
+        float klutter = wzm * (1.1 + 0.4 * morze) * exp(-d / max(wys_m * (7.0 - poch * 0.25), 300.0)) * pierscien
                         * (0.15 + 1.6 * pow(n1, 2.5)) * (0.55 + 0.9 * n2) * tlum;
         float trawa = wzm * 0.10 * pow(hash(kom * 3.1 + skan), 6.0);
         vec2 pb = baza_r * vec2(sin(baza_az), cos(baza_az)), pc = cel_r * vec2(sin(cel_az), cos(cel_az));
@@ -150,11 +150,11 @@ void fragment() {
         ekranPpi = new ShaderMaterial { Shader = sh };
         ekranA = new ShaderMaterial { Shader = sh };
         ekranA.SetShaderParameter("tryb", 1.0f);
-        // środki szybek (x, h, s) i promienie z siatki RADAR_glass; krążek 3 mm przed szybką, w stronę radarzysty (+s)
-        Dodaj(ekranPpi, new Vector3(-0.7755f, 3.2155f, 4.617f), 0.0625f);
-        Dodaj(ekranA, new Vector3(-0.5835f, 3.2315f, 4.607f), 0.028f);
+        // środki i promienie ekranów z raportu modelu (STATION_RADAR_raport.json); szybki 0,8 mm przed licem płyty (s 4,56), krążek 1,5 mm przed licem
+        Dodaj(ekranPpi, new Vector3(-0.665f, 3.20f, 4.5615f), 0.0645f);
+        Dodaj(ekranA, new Vector3(-0.50f, 3.27f, 4.5615f), 0.033f);
         // światło ekranu na twarzy i pulpicie radarzysty (bez cieni, mały zasięg)
-        poswiataEkranu = new OmniLight3D { Position = new Vector3(-0.72f, 3.22f, 4.72f), LightColor = new Color(1f, 0.75f, 0.35f), OmniRange = 0.9f, LightEnergy = 0, ShadowEnabled = false, LightSpecular = 0.1f };
+        poswiataEkranu = new OmniLight3D { Position = new Vector3(-0.64f, 3.21f, 4.70f), LightColor = new Color(1f, 0.75f, 0.35f), OmniRange = 0.9f, LightEnergy = 0, ShadowEnabled = false, LightSpecular = 0.1f };
         AddChild(poswiataEkranu);
 
         void Dodaj(ShaderMaterial m, Vector3 p, float r)
@@ -164,7 +164,7 @@ void fragment() {
         }
     }
 
-    static readonly float[] ZnacznikiMm = { 1, 5, 10, 20 };   // odstęp pierścieni na zakresach 4/20/50/100 Mm
+    static readonly float[] ZnacznikiMm = { 1, 5, 10, 20 };   // odstęp pierścieni na zakresach 5/20/50/100 Mm
 
     void PokazRadar(float[] t, StanKabiny k, double dt)
     {
