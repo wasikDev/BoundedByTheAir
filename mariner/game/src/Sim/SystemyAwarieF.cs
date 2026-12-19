@@ -75,7 +75,11 @@ public partial class Systemy
     // ---- uderzenie w wodę (zniszczenia bez naprawy w locie) ----
     public readonly bool[] SilnikZniszczony = new bool[2];   // śmigło uderzyło w wodę albo silnik zalany
     public bool KadlubRozbity;                               // dno rozbite: woda wlewa się wszystkimi przedziałami
-    public const double GRozbiciaKadluba = 5.0;              // g uderzenia wody, przy którym pęka całe dno
+    public const double GPekniecieDna = 3.2;                 // g dna (Samolot.GDnaKadluba), przy którym pęka dno w jednym przedziale
+    public const double GRozbiciaKadluba = 5.0;              // g dna, przy którym pęka całe dno
+    public const double OpadaniePekniecia = 3.5;             // m/s opadania przy przyziemieniu, przy którym pęka dno
+    public double OpadanieKontaktu;                          // opadanie w chwili przyziemienia po locie (m/s), 0 = brak
+    double czasWPowietrzu; bool bylNaWodzie = true;
 
     void NaprawF(Samolot s)
     {
@@ -256,10 +260,19 @@ public partial class Systemy
         if (Awarie.Contains(Awaria.KlapyUszkodzone)) s.PoleOporuDodatkowe += 0.5 * s.KlapyKat + 0.1;
 
         // ---------------- woda w kadłubie ----------------
-        double g0 = s.SilaHydro / (s.Masa * Jedn.G);
-        if (s.NaWodzie && g0 > 2.2 && s.IasKt > 30 && PrzeciekMiejsce < 0)
+        // obciążenie samego dna (bez pływaków), uśrednione ok. 0,05 s — pojedynczy grzbiet fali z jednej klatki nie łamie wręgów.
+        // Pomiar (test start_kadlub): poprawny rozbieg (trym 4,5°) przy domyślnym morzu ≤1,8 g, przy wysokim (1,8) ≤3,1 g;
+        // wodowanie ~400 ft/min ≤2,4 g (wysokie morze ≤3,4); pchanie nosa w falę na rozbiegu 3,3–4,2 g.
+        // Do tego przyziemienie po locie (>5 s w powietrzu, nie podskok na rozbiegu) z opadaniem ponad 3,5 m/s (~700 ft/min).
+        double g0 = s.GDnaKadluba;
+        if (s.NaWodzie && !bylNaWodzie && czasWPowietrzu > 5 && s.IasKt > 30) OpadanieKontaktu = -s.Vy;
+        if (!s.NaWodzie) { czasWPowietrzu += dt; OpadanieKontaktu = 0; } else czasWPowietrzu = 0;
+        bylNaWodzie = s.NaWodzie;
+        if (s.NaWodzie && s.IasKt > 30 && PrzeciekMiejsce < 0 && (g0 > GPekniecieDna || OpadanieKontaktu > OpadaniePekniecia))
         {   // twarde wodowanie: pęka dno w przedziale, który pierwszy bierze uderzenie (dziób albo pod kabiną)
-            Przebij(s.KatTrymu < 0 ? 1 : 2, Math.Min(40, 10 * (g0 - 1.6)));
+            double nad = Math.Max(g0 - GPekniecieDna, OpadanieKontaktu - OpadaniePekniecia);
+            Przebij(s.KatTrymu < 0 ? 1 : 2, Math.Clamp(6 + 10 * nad, 6, 40));
+            OpadanieKontaktu = 0;
         }
         if (s.NaWodzie && g0 > GRozbiciaKadluba && !KadlubRozbity)
         {   // uderzenie z dużą prędkością: dno pęka na całej długości, samolot tonie

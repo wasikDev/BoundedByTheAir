@@ -402,7 +402,7 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
 - **AN:** przed zrzutem wyłączyć radio i zasilanie wieżyczki ogonowej. Nadawanie podczas zrzutu = pożar w kadłubie tylnym (F2).
 
 ### F6 + F12. Woda w kadłubie, przeciek dna — `PrzeciekKadluba`
-- **Wyzwalacz:** twarde wodowanie — siła wody > **2,2 g** (normalne wodowanie ~1,1 g; opadanie 4 m/s daje ~2,8 g).
+- **Wyzwalacz:** twarde wodowanie — przyziemienie po locie z opadaniem > **3,5 m/s** (~700 ft/min) albo obciążenie samego dna (bez pływaków, uśrednione 0,05 s) > **3,2 g** (np. pchanie nosa w falę na rozbiegu przy wysokim morzu). Poprawny rozbieg (trym 4,5°) daje 1,4–2,4 g, także przy wysokim morzu.
   Pęka dno w przedziale kabiny albo środkowym, przeciek 6–40 L/s (zależnie od uderzenia).
 - **Przebieg:** na wodzie woda wlewa się dziurą (szybciej, im głębiej siedzi kadłub); w locie wycieka tą samą dziurą.
   Woda jest **masą w swoim przedziale** — samolot siada głębiej i przegłębia się; pełny przedział przelewa się do sąsiednich;

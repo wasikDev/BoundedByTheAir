@@ -124,7 +124,7 @@ i utrata skrzydła</b> (z pociągniętą rączką CO₂ po 240 s).</div>
 """)
 
 add("""<div class="sec">SEKCJA III</div><h1>Woda w kadłubie</h1>
-<p>Dno pęka przy <b>twardym wodowaniu</b> (uderzenie wody ponad 2,2 g — normalne wodowanie to ok. 1,1 g; opadanie 4 m/s daje już ok. 2,8 g).
+<p>Dno pęka przy <b>twardym wodowaniu</b> (przyziemienie z opadaniem ponad 3,5 m/s, ok. 700 ft/min, albo uderzenia fal w dno ponad 3,2 g — np. nos pchany w falę na rozbiegu; poprawny rozbieg z trymem 4,5° dna nie uszkadza).
 Przeciek otwiera się w przedziale kabiny albo środkowym, 6–40 litrów na sekundę.</p>
 <ul>
 <li>Na wodzie woda wlewa się tym szybciej, im głębiej siedzi kadłub; w locie wycieka tą samą dziurą.</li>

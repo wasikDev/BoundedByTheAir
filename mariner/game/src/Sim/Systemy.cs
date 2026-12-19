@@ -66,7 +66,7 @@ public partial class Systemy
     /// <summary>Stan kabiny po ustawieniu samolotu (na wodzie z pracującymi silnikami albo w powietrzu).</summary>
     public void PoUstawieniu(Samolot s, bool powietrze)
     {
-        Array.Clear(SilnikZniszczony); KadlubRozbity = false;   // nowy lot: bez zniszczeń z uderzenia i bez wody w kadłubie
+        Array.Clear(SilnikZniszczony); KadlubRozbity = false; OpadanieKontaktu = 0; czasWPowietrzu = 0;   // nowy lot: bez zniszczeń z uderzenia i bez wody w kadłubie
         Array.Clear(Woda); Array.Clear(Przeciek); PrzeciekMiejsce = -1; Awarie.Remove(Awaria.PrzeciekKadluba);
         for (int i = 0; i < 2; i++) { Dziala[i] = true; Zuzycie[i] = 0; CisnPaliwa[i] = 17; CisnOleju[i] = 60; Olej[i] = 1; TempOleju[i] = powietrze ? 70 : 55; s.Silniki[i].Zatarty = false; s.Silniki[i].Sprawnosc = 1; }
         K.Ustaw(i_("ZAP_L"), 3); K.Ustaw(i_("ZAP_P"), 3); K.Ustaw(i_("ZAP_GL"), 0);

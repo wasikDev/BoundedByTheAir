@@ -242,8 +242,8 @@ public class RaportMisji
     public Ocena OcenaWodowania()
     {
         if (!Przyziemienie) return Ocena.Brak;
-        if (SkrzydloUrwane || KadlubRozbity || SilnikiZniszczone > 0 || PlywakUrwany || PrzyzG > 2.2 || PrzyzVyFpm > 700) return Ocena.Niedostatecznie;
-        var o = PrzyzVyFpm <= 200 && PrzyzG <= 1.5 ? Ocena.BardzoDobrze : PrzyzVyFpm <= 400 && PrzyzG <= 1.8 ? Ocena.Dobrze : Ocena.Dostatecznie;
+        if (SkrzydloUrwane || KadlubRozbity || SilnikiZniszczone > 0 || PlywakUrwany || PrzyzG > Systemy.GPekniecieDna || PrzyzVyFpm > 700) return Ocena.Niedostatecznie;
+        var o = PrzyzVyFpm <= 200 && PrzyzG <= 2.2 ? Ocena.BardzoDobrze : PrzyzVyFpm <= 400 && PrzyzG <= 2.7 ? Ocena.Dobrze : Ocena.Dostatecznie;
         if (Odbicia > 0 || Math.Abs(PrzyzPrzeDeg) > 5 || PrzyzPochDeg < 0) o = (Ocena)Math.Min(4, (int)o + 1);
         return o;
     }
@@ -251,9 +251,9 @@ public class RaportMisji
     public string OpisWodowania()
     {
         if (!Przyziemienie) return "nie wodowano";
-        if (PrzyzG > 2.2) return "bardzo twarde — pęknięte dno";
+        if (PrzyzG > Systemy.GPekniecieDna) return "bardzo twarde — pęknięte dno";
         if (PrzyzVyFpm > 700) return "bardzo twarde";
-        if (PrzyzVyFpm > 400 || PrzyzG > 1.8) return "twarde";
+        if (PrzyzVyFpm > 400 || PrzyzG > 2.7) return "twarde";
         if (Odbicia > 0) return Odbicia == 1 ? "z odbiciem" : $"z {Odbicia} odbiciami";
         return PrzyzVyFpm <= 200 ? "miękkie" : "poprawne";
     }
@@ -330,7 +330,7 @@ public class RaportMisji
         }
         if (Przyziemienie)
         {
-            if (PrzyzG > 2.2) l.Add($"Uderzenie wody {PrzyzG:F1} g pękło dno. Wyrównać wyżej i przyziemić z opadaniem 100–200 ft/min.");
+            if (PrzyzG > Systemy.GPekniecieDna) l.Add($"Uderzenie wody {PrzyzG:F1} g pękło dno. Wyrównać wyżej i przyziemić z opadaniem 100–200 ft/min.");
             else if (PrzyzVyFpm > 400) l.Add($"Opadanie {PrzyzVyFpm:F0} ft/min przy przyziemieniu — wyrównać wcześniej, cel 100–200 ft/min.");
             if (Odbicia > 0) l.Add("Odbicie od wody: po przyziemieniu zdjąć gaz i nie ściągać wolantu, trym 6–8°, nie wodować za szybko.");
             if (Math.Abs(PrzyzPrzeDeg) > 5) l.Add($"Przechylenie {Math.Abs(PrzyzPrzeDeg):F0}° przy wodowaniu — pływak może się oderwać (C4).");
