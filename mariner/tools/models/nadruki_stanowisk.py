@@ -56,16 +56,10 @@ NAPISY = {
     # nawigator
     "NAV_KOMPAS_ZAS": "AMPLIFIER", "NAV_DEKLINACJA": "VARIATION", "NAV_SZUFLADA": "CHARTS",
     "NAV_DRZWICZKI": "STOWAGE",
-    # radar
-    "RADAR_ZAS": "POWER", "RADAR_NAD": "STBY - OPERATE", "RADAR_ANT": "ANT. SCAN",
-    "RADAR_TRYB": "SRCH - BCN", "RADAR_ZAKRES": "RANGE", "RADAR_WZM": "GAIN",
-    "RADAR_JASN": "INTENSITY", "RADAR_OSTR": "FOCUS", "RADAR_STROJ": "TUNING",
-    "RADAR_SW_3": "RANGE MARKS", "RADAR_SW_5": "A.F.C.",                                             # *
-    "RADAR_POKR_6": "S.T.C.", "RADAR_POKR_7": "BEACON GAIN", "RADAR_POKR_8": "MARKER INT.",           # *
-    "RADAR_POKR_9": "SWEEP CENTER", "RADAR_POKR_10": "SECTOR", "RADAR_POKR_11": "DIAL LIGHT",          # *
+    # radar: od 2026-12-19 model AN/APS-15 (radar_aps15.py) ma napisy na płytach — bez nadruków
 }
 PLIKI = {"mechanik": ["STATION_FE.glb", "STATION_APU.glb", "KONSTRUKCJA_MECHANIK.glb"],
-         "radio": ["STATION_RADIO.glb"], "nawigator": ["STATION_NAV.glb"], "radar": ["STATION_RADAR.glb"]}
+         "radio": ["STATION_RADIO.glb"], "nawigator": ["STATION_NAV.glb"]}
 FOTEL = {"mechanik": "engineer", "radio": "radio", "nawigator": "navigator", "radar": "radar"}
 WYSOKOSCI = {"radar": (0.0065, 0.0055, 0.0045)}       # wysokość liter [m] do wypróbowania po kolei
 WYS_DOM = (0.0055, 0.0045, 0.0036)

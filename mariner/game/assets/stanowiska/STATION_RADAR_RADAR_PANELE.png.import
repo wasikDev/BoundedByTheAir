@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://lmjs3cnfb4n"
-path="res://.godot/imported/STATION_RADAR_STATION_RADAR_ATLAS.png-de75bc59795c56735280be136e6e3cf7.ctex"
+uid="uid://dlqx7sjj0i7tk"
+path="res://.godot/imported/STATION_RADAR_RADAR_PANELE.png-735ad0f09fcb56d83f1d753c5c8d843e.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "8459292d949e4a0e3bd7f64a75a089b3"
+"md5": "c9786f53e724abf80d29e0f9d95aa9a1"
 }
 
 [deps]
 
-source_file="res://assets/stanowiska/STATION_RADAR_STATION_RADAR_ATLAS.png"
-dest_files=["res://.godot/imported/STATION_RADAR_STATION_RADAR_ATLAS.png-de75bc59795c56735280be136e6e3cf7.ctex"]
+source_file="res://assets/stanowiska/STATION_RADAR_RADAR_PANELE.png"
+dest_files=["res://.godot/imported/STATION_RADAR_RADAR_PANELE.png-735ad0f09fcb56d83f1d753c5c8d843e.ctex"]
 
 [params]
 

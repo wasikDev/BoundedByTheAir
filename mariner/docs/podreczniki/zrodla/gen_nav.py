@@ -195,7 +195,7 @@ dokładnie w chwili, gdy wiązka przechodzi przez echo, i spokojnie odczytać sk
 <h2>Echa od fal</h2>
 <p>Wokół środka plama drobnych ech — morze. Rośnie z wysokością lotu i wzmocnieniem. Zmniejszysz ją, pochylając antenę w górę (9)
 albo ściszając wzmocnienie (6). Okręt jest <b>jednym, wyraźnym, powtarzalnym</b> echem — fale migoczą.</p>
-<div class="note"><b class="t">ZAKRES</b>Szukaj na 50 Mm (dalej i tak nie widać okrętu), kontakt dokładnie mierz na 20 Mm, 4 Mm — tylko przy bazie i przy wodowaniu.</div>
+<div class="note"><b class="t">ZAKRES</b>Szukaj na 50 Mm (dalej i tak nie widać okrętu), kontakt dokładnie mierz na 20 Mm, 5 Mm — tylko przy bazie i przy wodowaniu.</div>
 """)
 
 add("""<div class="sec">SEKCJA V</div><h1>Procedury</h1>
@@ -251,7 +251,7 @@ add("""<h2>F. Powrót</h2>
 <li>Fix z BEACON jak najszybciej po meldunku (D).</li>
 <li>Linijka z fixu do bazy — kurs i odległość; dziennik pokazuje też <span class="pl">do bazy (ZL)</span>.</li>
 <li>Co 10 min: dryfometr i nowy fix. Radio daje namiary ramą na „BZ”.</li>
-<li>W 30 km od bazy pojawi się meldunek misji. Radarzysta: zakres 20, potem 4 Mm, prowadzi na bazę: <i>„baza 10 w prawo, 3 mile”</i>.</li>
+<li>W 30 km od bazy pojawi się meldunek misji. Radarzysta: zakres 20, potem 5 Mm, prowadzi na bazę: <i>„baza 10 w prawo, 3 mile”</i>.</li>
 <li>Wodowanie najdalej <b>5 km od bazy</b>; misja kończy się, gdy prędkość spadnie poniżej 10 kt.</li>
 </ol>
 <h2>G. Po locie</h2>
@@ -264,7 +264,7 @@ zielony ślad pokazuje, gdzie naprawdę był samolot. Dobra robota to fix w odle
 <tr><td>Patrol</td><td>dryfometr, ZL, fix z BEACON</td><td>SEARCH 50 Mm, fix na prośbę</td></tr>
 <tr><td>Kontakt</td><td>godzina, fix, pozycja okrętu dla radia</td><td>namiar i odległość echa</td></tr>
 <tr><td>Zameldowano</td><td>kurs do bazy (F)</td><td>BEACON — fix</td></tr>
-<tr><td>Powrót</td><td>poprawki co 10 min</td><td>prowadzenie na bazę, 4 Mm</td></tr>
+<tr><td>Powrót</td><td>poprawki co 10 min</td><td>prowadzenie na bazę, 5 Mm</td></tr>
 </table>
 """)
 
