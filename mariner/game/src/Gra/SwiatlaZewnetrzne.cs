@@ -4,6 +4,9 @@
 // P zielone), ogonowe białe na końcu kadłuba, reflektory lądowania w krawędzi natarcia między gondolą a pływakiem,
 // kołowania na dziobie, kotwiczne na grzbiecie, formacji/sekcji niebieskawe przyćmione na grzbiecie i skrzydłach,
 // rozpoznawcze w rzędzie pod kadłubem za redanem (biała, czerwona, zielona, bursztynowa).
+// 2026-12-19: punkty wzięte z powierzchni modelu (PBM3D_gra.glb: końcówka skrzydła x ±17,98 z 8,70 y 4,77, krawędź natarcia,
+// grzbiet i dno kadłuba), światła na skrzydłach przypięte do kości B_WING_* — gną się razem ze skrzydłem (wcześniej wisiały
+// w powietrzu przed końcówką). Zgaszone klosze są niewidoczne (były ciemne kulki), zapalone mają miękką poświatę.
 using System.Collections.Generic;
 using Godot;
 using Mariner.Sim;
@@ -12,50 +15,105 @@ namespace Mariner.Gra;
 
 public partial class SwiatlaZewnetrzne : Node3D
 {
-    sealed class Lampa { public MeshInstance3D Klosz = null!; public StandardMaterial3D Mat = null!; public Light3D? Swiatlo; public float Energia; }
+    sealed class Lampa { public MeshInstance3D Klosz = null!, Poswiata = null!; public StandardMaterial3D Mat = null!, MatPosw = null!; public Light3D? Swiatlo; public float Energia; public string Kosc = ""; public Vector3 P; }
     readonly Dictionary<string, List<Lampa>> lampy = new();
     float jasnosc;   // żarówki rozgrzewają się i stygną ok. 0,1 s
+    bool przypiete;
+    static Texture2D? tekPoswiaty;
 
     public override void _Ready()
     {
         var bialy = new Color(1f, 0.93f, 0.8f); var czerw = new Color(1f, 0.12f, 0.08f); var ziel = new Color(0.2f, 1f, 0.35f);
         var nieb = new Color(0.45f, 0.6f, 1f); var burs = new Color(1f, 0.6f, 0.1f);
-        Reflektor("SWIATLA_1", new Vector3(-8.3f, 4.55f, 7.25f), bialy);
-        Reflektor("SWIATLA_2", new Vector3(8.3f, 4.55f, 7.25f), bialy);
-        Dodaj("SWIATLA_3", new Vector3(-15.5f, 4.92f, 8.6f), nieb, 0.06f, 0.6f, 8);
-        Dodaj("SWIATLA_3", new Vector3(15.5f, 4.92f, 8.6f), nieb, 0.06f, 0.6f, 8);
-        Dodaj("SWIATLA_4", new Vector3(0, 4.95f, 13.5f), nieb, 0.06f, 0.6f, 8);
-        Dodaj("SWIATLA_4", new Vector3(0, 4.6f, 17.5f), nieb, 0.06f, 0.6f, 8);
-        Dodaj("SWIATLA_5", new Vector3(-18.0f, 4.77f, 7.4f), czerw, 0.08f, 0.5f, 5);
-        Dodaj("SWIATLA_5", new Vector3(18.0f, 4.77f, 7.4f), ziel, 0.08f, 0.5f, 5);
-        Dodaj("SWIATLA_6", new Vector3(0, 3.6f, 24.25f), bialy, 0.08f, 0.5f, 5);
-        Dodaj("SWIATLA_7", new Vector3(0, 5.25f, 10.6f), bialy, 0.08f, 0.5f, 5);
-        Dodaj("SWIATLA_8", new Vector3(0, 2.75f, 0.35f), bialy, 0.07f, 0.5f, 5);
-        Reflektor("SWIATLA_9", new Vector3(0, 1.9f, 0.45f), bialy, 0.6f, 160, 14);
-        Dodaj("SWIATLA_10", new Vector3(0, 5.1f, 7.0f), bialy, 0.09f, 0.8f, 8);
+        // reflektory lądowania w krawędzi natarcia (x ±8,3: krawędź z 7,19, y 4,70)
+        Reflektor("SWIATLA_1", new Vector3(-8.3f, 4.70f, 7.17f), bialy, "B_WING_L_05");
+        Reflektor("SWIATLA_2", new Vector3(8.3f, 4.70f, 7.17f), bialy, "B_WING_R_05");
+        // formacji/sekcji: na górze skrzydeł przy końcach i na grzbiecie kadłuba
+        Dodaj("SWIATLA_3", new Vector3(-15.5f, 5.0f, 8.2f), nieb, 0.05f, 0.6f, 8, "B_WING_L_11");
+        Dodaj("SWIATLA_3", new Vector3(15.5f, 5.0f, 8.2f), nieb, 0.05f, 0.6f, 8, "B_WING_R_11");
+        Dodaj("SWIATLA_4", new Vector3(0, 4.15f, 13.5f), nieb, 0.05f, 0.6f, 8);
+        Dodaj("SWIATLA_4", new Vector3(0, 4.42f, 17.5f), nieb, 0.05f, 0.6f, 8);
+        // pozycyjne: same końcówki skrzydeł (L czerwone, P zielone) i koniec kadłuba (białe)
+        Dodaj("SWIATLA_5", new Vector3(-17.97f, 4.77f, 8.75f), czerw, 0.06f, 0.5f, 5, "B_WING_L_12");
+        Dodaj("SWIATLA_5", new Vector3(17.97f, 4.77f, 8.75f), ziel, 0.06f, 0.5f, 5, "B_WING_R_12");
+        Dodaj("SWIATLA_6", new Vector3(0, 4.25f, 24.24f), bialy, 0.06f, 0.5f, 5);
+        Dodaj("SWIATLA_7", new Vector3(0, 4.13f, 11.0f), bialy, 0.06f, 0.5f, 5);       // kotwiczne na grzbiecie za skrzydłem
+        Dodaj("SWIATLA_8", new Vector3(0, 2.0f, -0.03f), bialy, 0.05f, 0.5f, 5);       // dziobowe
+        Reflektor("SWIATLA_9", new Vector3(0, 1.5f, 0.09f), bialy, "", 0.6f, 160, 14); // kołowania w dziobie
+        Dodaj("SWIATLA_10", new Vector3(0, 4.13f, 6.5f), bialy, 0.07f, 0.8f, 8);      // sygnalizacyjne na grzbiecie przed skrzydłem
         Color[] rozp = { bialy, czerw, ziel, burs };
-        for (int i = 0; i < 4; i++) Dodaj($"ROZP_{i + 1}", new Vector3(0, 0.75f, 15.2f + 0.45f * i), rozp[i], 0.08f, 0.6f, 6);
+        float[] kil = { 0.655f, 0.68f, 0.71f, 0.75f };   // dno kadłuba za redanem (geometria: kil przy z 15,2…16,6)
+        for (int i = 0; i < 4; i++) Dodaj($"ROZP_{i + 1}", new Vector3(0, kil[i] - 0.03f, 15.2f + 0.45f * i), rozp[i], 0.06f, 0.6f, 6);
     }
 
-    void Dodaj(string id, Vector3 p, Color c, float r, float energia, float zasieg)
+    static Texture2D TekPoswiaty()
     {
-        var mat = new StandardMaterial3D { AlbedoColor = c.Darkened(0.5f), EmissionEnabled = true, Emission = c, EmissionEnergyMultiplier = 0 };
-        var m = new MeshInstance3D { Mesh = new SphereMesh { Radius = r, Height = 2 * r, RadialSegments = 8, Rings = 4 }, MaterialOverride = mat, Position = p, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-        AddChild(m);
-        var l = new OmniLight3D { Position = p, LightColor = c, OmniRange = zasieg, LightEnergy = 0, ShadowEnabled = false, Visible = false };
-        AddChild(l);
-        Lista(id).Add(new Lampa { Klosz = m, Mat = mat, Swiatlo = l, Energia = energia });
+        if (tekPoswiaty != null) return tekPoswiaty;
+        var g = new Gradient { Offsets = new[] { 0f, 0.15f, 0.5f, 1f }, Colors = new[] { new Color(1, 1, 1, 1), new Color(1, 1, 1, 0.55f), new Color(1, 1, 1, 0.12f), new Color(1, 1, 1, 0) } };
+        return tekPoswiaty = new GradientTexture2D { Gradient = g, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(0.5f, 0.5f), FillTo = new Vector2(0.5f, 0f), Width = 64, Height = 64 };
     }
 
-    void Reflektor(string id, Vector3 p, Color c, float energia = 3f, float zasieg = 450, float kat = 9)
+    /// <summary>Miękka poświata (billboard, addytywnie) — z daleka widać światło, z bliska nie zasłania klosza.</summary>
+    MeshInstance3D Poswiata(Vector3 p, Color c, float rozmiar, out StandardMaterial3D mat)
     {
-        var mat = new StandardMaterial3D { AlbedoColor = c.Darkened(0.4f), EmissionEnabled = true, Emission = c, EmissionEnergyMultiplier = 0 };
-        var m = new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.13f, BottomRadius = 0.13f, Height = 0.03f }, MaterialOverride = mat, Position = p, RotationDegrees = new Vector3(90, 0, 0), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        mat = new StandardMaterial3D
+        {
+            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha, BlendMode = BaseMaterial3D.BlendModeEnum.Add,
+            BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled, AlbedoTexture = TekPoswiaty(), AlbedoColor = c, NoDepthTest = false,
+            DisableReceiveShadows = true, RenderPriority = 1,
+        };
+        var m = new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(rozmiar, rozmiar) }, MaterialOverride = mat, Position = p, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
         AddChild(m);
+        return m;
+    }
+
+    void Dodaj(string id, Vector3 p, Color c, float r, float energia, float zasieg, string kosc = "")
+    {
+        var mat = new StandardMaterial3D { AlbedoColor = c, EmissionEnabled = true, Emission = c, EmissionEnergyMultiplier = 0, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
+        var m = new MeshInstance3D { Mesh = new SphereMesh { Radius = r, Height = 2 * r, RadialSegments = 10, Rings = 5 }, MaterialOverride = mat, Position = p, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
+        AddChild(m);
+        var pw = Poswiata(p, c, r * 14, out var mp);
+        // bez OmniLight: lampka pozycyjna przy samej powierzchni malowała całą końcówkę skrzydła na czerwono/zielono
+        Lista(id).Add(new Lampa { Klosz = m, Poswiata = pw, Mat = mat, MatPosw = mp, Swiatlo = null, Energia = energia, Kosc = kosc, P = p });
+    }
+
+    void Reflektor(string id, Vector3 p, Color c, string kosc = "", float energia = 3f, float zasieg = 450, float kat = 9)
+    {
+        var mat = new StandardMaterial3D { AlbedoColor = c, EmissionEnabled = true, Emission = c, EmissionEnergyMultiplier = 0, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
+        var m = new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.11f, BottomRadius = 0.11f, Height = 0.02f }, MaterialOverride = mat, Position = p, RotationDegrees = new Vector3(90, 0, 0), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
+        AddChild(m);
+        var pw = Poswiata(p + new Vector3(0, 0, -0.05f), c, 1.4f, out var mp);
         // świeci do przodu (−Z) i lekko w dół (reflektory lądowania ustawione na wodę przed samolotem)
         var l = new SpotLight3D { Position = p, LightColor = c, SpotRange = zasieg, SpotAngle = kat, LightEnergy = 0, ShadowEnabled = false, Visible = false, RotationDegrees = new Vector3(-6, 0, 0) };
         AddChild(l);
-        Lista(id).Add(new Lampa { Klosz = m, Mat = mat, Swiatlo = l, Energia = energia * 8 });
+        Lista(id).Add(new Lampa { Klosz = m, Poswiata = pw, Mat = mat, MatPosw = mp, Swiatlo = l, Energia = energia * 8, Kosc = kosc, P = p });
+    }
+
+    /// <summary>Światła na skrzydłach przenosi pod BoneAttachment3D kości skrzydła (odstęp liczony od pozy spoczynkowej).</summary>
+    void Przypnij()
+    {
+        przypiete = true;
+        var rodzic = GetParent() as Node3D;
+        var lista = rodzic?.FindChildren("*", "Skeleton3D", true, false);
+        if (rodzic == null || lista == null || lista.Count == 0) return;
+        var sk = (Skeleton3D)lista[0];
+        var doSk = sk.GlobalTransform.AffineInverse() * GlobalTransform;   // układ świateł → układ szkieletu (stały)
+        var uchwyty = new Dictionary<string, BoneAttachment3D>();
+        foreach (var l in lampy.Values)
+            foreach (var la in l)
+            {
+                if (la.Kosc == "") continue;
+                int b = sk.FindBone(la.Kosc);
+                if (b < 0) continue;
+                if (!uchwyty.TryGetValue(la.Kosc, out var u)) { u = new BoneAttachment3D { BoneName = la.Kosc, Name = "Swiatla_" + la.Kosc }; sk.AddChild(u); uchwyty[la.Kosc] = u; }
+                var odKosci = sk.GetBoneGlobalRest(b).AffineInverse() * doSk;
+                foreach (Node3D? n in new Node3D?[] { la.Klosz, la.Poswiata, la.Swiatlo })
+                {
+                    if (n == null) continue;
+                    var t = odKosci * n.Transform;
+                    n.GetParent().RemoveChild(n); u.AddChild(n); n.Transform = t;
+                }
+            }
     }
 
     List<Lampa> Lista(string id) { if (!lampy.TryGetValue(id, out var l)) lampy[id] = l = new(); return l; }
@@ -64,6 +122,7 @@ public partial class SwiatlaZewnetrzne : Node3D
     {
         bool prad = tel != null && tel.Length > Tel.Napiecie && tel[Tel.Napiecie] > 18;
         jasnosc = Mathf.MoveToward(jasnosc, prad ? 1 : 0, (float)dt * 10);
+        if (!przypiete) Przypnij();
         bool klucz = k.W[Kabina.I("KLUCZ_SYG")] > 0.5f;
         foreach (var (id, l) in lampy)
         {
@@ -74,7 +133,9 @@ public partial class SwiatlaZewnetrzne : Node3D
             float j = wl ? jasnosc : 0;
             foreach (var la in l)
             {
-                la.Mat.EmissionEnergyMultiplier = 6 * j;
+                la.Klosz.Visible = la.Poswiata.Visible = j > 0.01f;
+                la.Mat.EmissionEnergyMultiplier = 4 * j;
+                la.MatPosw.AlbedoColor = new Color(la.MatPosw.AlbedoColor, 0.9f * j);
                 if (la.Swiatlo != null) { la.Swiatlo.Visible = j > 0.01f; la.Swiatlo.LightEnergy = la.Energia * j; }
             }
         }
