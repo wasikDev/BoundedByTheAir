@@ -25,7 +25,7 @@ W locie **O** pokazuje **raport wstępny** (stan na teraz, z pieczątką „LOT 
 
 | Co | BARDZO DOBRZE | DOBRZE | DOSTATECZNIE | NIEDOSTATECZNIE |
 |---|---|---|---|---|
-| Wodowanie | ≤ 200 ft/min i ≤ 1,5 g | ≤ 400 ft/min i ≤ 1,8 g | pozostałe | > 700 ft/min, > 2,2 g (pęknięte dno), urwane skrzydło/pływak |
+| Wodowanie | ≤ 200 ft/min i ≤ 2,2 g dna | ≤ 400 ft/min i ≤ 2,7 g dna | pozostałe | > 700 ft/min, > 3,2 g dna (pęknięte dno), urwane skrzydło/pływak |
 | (wodowanie, kara o stopień) | odbicie, przechylenie > 5°, przyziemienie na dziób | | | |
 | Meldunek (od kontaktu) | ≤ 5 min | ≤ 10 min | ≤ 20 min | później albo wcale |
 | Nawigacja (większy z: błąd przy kontakcie, średni) | ≤ 3 km | ≤ 8 km | ≤ 15 km | > 15 km |

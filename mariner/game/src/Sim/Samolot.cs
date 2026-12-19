@@ -136,6 +136,10 @@ public class Samolot
     public double OporGarbu, OporTarcia, OporNormalny, SilaRufy;   // rozkład oporu wody (N, dodatni = hamuje) i siła wody za redanem — do testów
     public bool NaWodzie;
     public double MaxUderzenieG;
+    /// <summary>Obciążenie dna kadłuba od wody w g (bez pływaków, bez wyporu), uśrednione ok. 0,05 s jak odpowiedź konstrukcji:
+    /// pojedynczy ostry szczyt z jednej klatki (grzbiet fali) nie łamie wręgów. Z tego liczy się pękanie dna (Systemy).</summary>
+    public double GDnaKadluba;
+    public const double StalaDnaS = 0.05;
     public double WyporKadluba = 1;   // 1 = szczelny; rozbity kadłub (Systemy.KadlubRozbity) traci wypór, gdy zalewa go woda
     public double PrzeciazenieMax;
     public double ClSkrzydla;
@@ -366,7 +370,7 @@ public class Samolot
         MaxSilaPlywaka = 0; PoleOporuKadluba = PoleOporuCale;
         foreach (var p in Pasy) p.Aktywny = true;
         PrzesuniecieMasy = W3.Zero;
-        MaxUderzenieG = 0; PrzeciazenieMax = 0;
+        MaxUderzenieG = 0; PrzeciazenieMax = 0; GDnaKadluba = 0;
         Inicjuj(MasaStartLb);
     }
 
@@ -552,7 +556,7 @@ public class Samolot
         double cosNach = Math.Max(0.2, gora.Y);
         double wypor = 0, hydro = 0, zanMax = 0, zanKad = 0;
         double sumZ = 0, sumW = 0;
-        double oTar = 0, oNorm = 0, oGarb = 0, fRufa = 0;
+        double oTar = 0, oNorm = 0, oGarb = 0, fRufa = 0, hydroKad = 0;
         NaWodzie = false;
         var cm = SrodekMasyModelu;
         SilaPlywaka[0] = SilaPlywaka[1] = 0;
@@ -604,6 +608,7 @@ public class Samolot
             fn = Math.Max(fn, -0.3 * fb);
             var fnB = new W3(0, 1, -kp) * (fn / nl);
             hydro += fn; if (!st.Plywak && st.Z > zRedanu) fRufa += fn + fb;
+            if (!st.Plywak) hydroKad += fn;
             // tarcie i rozbryzg (opór wzdłużny)
             double zw = 2 * Math.Sqrt(c * c + dd * dd) * st.Dz;
             double ff = 0.5 * rhoW * u * Math.Abs(u) * (0.0032 + 0.0018) * zw;
@@ -647,7 +652,8 @@ public class Samolot
         }
         Zanurzenie = zanMax; ZanurzenieKadluba = zanKad; SilaWyporu = wypor; SilaHydro = hydro;
         SilaRufy = fRufa; OporGarbu = oGarb; OporTarcia = oTar; OporNormalny = oNorm;
-        if (NaWodzie) MaxUderzenieG = Math.Max(MaxUderzenieG, hydro / (Masa * Jedn.G));
+        GDnaKadluba += (Math.Max(0, hydroKad) / (Masa * Jedn.G) - GDnaKadluba) * (1 - Math.Exp(-dt / StalaDnaS));
+        if (NaWodzie) MaxUderzenieG = Math.Max(MaxUderzenieG, GDnaKadluba);
     }
 
     // ---------------- obciążenia skrzydeł ----------------
