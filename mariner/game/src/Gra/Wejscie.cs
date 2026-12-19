@@ -60,7 +60,8 @@ public static class Wejscie
         ("klucz", new[] { Key.Space }),                  // klucz telegraficzny (przy stanowisku radia)
         ("depesza_poprz", new[] { Key.Pageup }),         // lista depesz radia
         ("depesza_nast", new[] { Key.Pagedown }),
-        ("depesza_nadaj", new[] { Key.Enter, Key.KpEnter }),
+        ("depesza_nadaj", new[] { Key.Enter, Key.KpEnter }),   // przycisk NADAJ: wybrana depesza kluczem automatycznym
+        ("depesza_stop", new[] { Key.Backspace }),           // przerwij klucz automatyczny
         ("namiar_dz", new[] { Key.B }),                  // radio: namiar z ramy DZ dla nawigatora (linia na arkuszu M)   // nadaj wybraną kluczem automatycznym
         ("napraw_inst", new[] { Key.J }),                // naprawa instalacji w locie (stoisz przy uszkodzeniu, trzymasz)
         ("km_obsluga", new[] { Key.R }),                 // strzelec: rączka zamka przy zacięciu / nowa skrzynka amunicji
