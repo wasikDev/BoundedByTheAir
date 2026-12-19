@@ -79,7 +79,7 @@ add(f"""<div class="sec">SEKCJA II</div><h1>Opis stanowiska</h1>{f1}
  ('A', 'Trzy odbiorniki <b>RAX</b>: na górze HIGH 7–27 MHz, w środku MEDIUM 1,5–9 MHz, na stole LOW 200–1500 kHz — rys. 2'),
  ('B', 'Radionamiernik <b>DZ</b> z ramą na dachu kadłuba — rys. 2'),
  ('C', '<span class="ina">Falomierz LM-7</span> · koło ramy <span class="pl">LOOP DRIVE</span> nad DZ — rys. 2a'),
- ('D', '<span class="ina">Skrzynka interkomu RL-24 (PRESS TO TALK)</span> — rozmowy idą przez Discord'),
+ ('D', 'Interkom RL-24 (PRESS TO TALK): brzęczyk u załogi; głos przez Discord'),
  ('E', 'Klucz telegraficzny'),
  ('F', 'Nadajnik <b>GO-9</b>: sekcje 1 (lewa), 2 (środkowa), 3 (prawa) — rys. 3'),
  ('G', '<span class="ina">Skrzynka antenowa FIXED / TRAILING / RAX</span> — antenę wybiera się na nadajniku (rys. 3-11)'),
@@ -137,7 +137,7 @@ add("""<h2>Napęd ramy, falomierz, klucz (rys. 2, 2a, 16–23)</h2>
 kąt ramy od dziobu, w prawo (tarczę czytasz od spodu); tabliczka: <i>„rama 045° od dziobu”</i></td></tr>
 <tr><td class="n">17–21</td><td class="ina">Falomierz LM-7: strojenie, CRYSTAL, BAND, CORRECTOR, POWER</td></tr>
 <tr><td class="n">22</td><td>Klucz telegraficzny — nadaje, póki trzymasz LPM</td></tr>
-<tr><td class="n">23</td><td class="ina">Interkom RL-24 PRESS TO TALK</td></tr>
+<tr><td class="n">23</td><td>Interkom RL-24 PRESS TO TALK (brzęczyk u załogi)</td></tr>
 </table>
 
 """)

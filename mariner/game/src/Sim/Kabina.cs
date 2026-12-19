@@ -84,15 +84,15 @@ public static partial class Kabina
         P("SMIG_TRYB_P", "Przełącznik śmigła P (pulpit 27)", 2, tryby);
         P("SMIG_BEZP_P", "Bezpiecznik termiczny śmigła P (pulpit 28) — wciśnij, żeby skasować", 1, "WYSKOCZYŁ (pasek biało-czerwony)", "w normie");
         string[] sw = { "reflektor lądowania L", "reflektor lądowania P", "światła sekcji", "światła formacji", "pozycyjne skrzydeł", "pozycyjne ogona",
-                        "kotwiczne", "dziobowe", "kołowania", "sygnalizacyjne", "zapasowy" };
+                        "kotwiczne", "dziobowe", "kołowania", "sygnalizacyjne", "zapasowy — niepodłączony (jak w samolocie)" };
         for (int i = 0; i < sw.Length; i++) P($"SWIATLA_{i + 1}", $"Światła zewnętrzne: {sw[i]} (pulpit 18)", 0, "OFF", "ON");
         C("PODSW_DOL", "Podświetlenie dolnej tablicy (pulpit 9)", 0, 1, 0, WlWyl);
         C("PODSW_GORA", "Podświetlenie górnej tablicy (pulpit 30)", 0, 1, 0, WlWyl);
-        P("PDI", "Wskaźnik kierunku od bombardiera P.D.I. (pulpit 34)", 0, "OFF", "ON");
-        P("CELOWNIK", "Celownik bombowy (pulpit 35)", 0, "OFF", "ON");
+        P("PDI", "Wskaźnik kierunku od bombardiera P.D.I. — zasilanie (pulpit 34)", 0, "OFF", "ON");
+        P("CELOWNIK", "Celownik bombowy bombardiera — zasilanie (pulpit 35)", 0, "OFF", "ON");
         C("UV_L", "Lampa UV pilota (pulpit 11)", 0, 1, 0, WlWyl);
         C("UV_P", "Lampa UV drugiego pilota (pulpit 31)", 0, 1, 0, WlWyl);
-        P("GNIAZDO", "Gniazda użytkowe (pulpit 10)", 0, "OFF", "ON");
+        P("GNIAZDO", "Gniazda użytkowe — kombinezony grzewcze pilotów (pulpit 10)", 0, "OFF", "ON");
         string[] b12 = { "oświetlenie kabiny", "interkom", "radar ASG", "nadajniki radiowe", "ogrzewanie szyb", "autopilot", "grzanie rurki Pitota" };
         for (int i = 0; i < 7; i++) P($"BEZP12_{i + 1}", $"Wyłącznik automatyczny: {b12[i]} (pulpit 12)", 1, "OFF", "ON");
         P("AP", "Wyłącznik autopilota (pulpit 29)", 0, "OFF", "ON");
@@ -164,8 +164,9 @@ public static partial class Kabina
             "BEZP12_1", "BEZP12_2", "BEZP12_4", "BEZP12_5", "BEZP12_7" };
         foreach (var d in Def) d.Nieaktywny = Array.Exists(nieaktywne, n => d.Id.StartsWith(n, StringComparison.Ordinal));
         // 2026-12-19: działają już (SystemyUzbrojenie.cs, Gra/SwiatlaZewnetrzne.cs, Gra/DzwiekAra.cs, tarcie kwadrantu)
+        // 2026-12-19 (SystemyPulpit.cs): ATA, interkom, IFF, wycieraczki, celownik i P.D.I., gniazda, BEZP12 1/2/4/5/7
         string[] dzialaja = { "FILTR", "RADIO_ZAS", "ROZP_", "KLUCZ_SYG", "KLUCZ_TORP", "KLUCZ_BOMB", "ARA", "TORP", "DRZWI_BOMB", "ZRZUT_AWAR",
-            "KAMERA", "PRZELICZNIK", "TARCIE" };
+            "KAMERA", "PRZELICZNIK", "TARCIE", "ATA_", "ICS", "STACJA_", "IFF", "WYCIER_", "CELOWNIK", "PDI", "GNIAZDO", "BEZP12_" };
         foreach (var d in Def)
             if (Array.Exists(dzialaja, n => d.Id.StartsWith(n, StringComparison.Ordinal)) || d.Id.StartsWith("SWIATLA_", StringComparison.Ordinal) && d.Id != "SWIATLA_11")
                 d.Nieaktywny = false;

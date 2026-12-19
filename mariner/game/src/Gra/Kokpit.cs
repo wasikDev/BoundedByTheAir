@@ -418,7 +418,7 @@ public partial class Kokpit : Node3D
         if (t.Length < Tel.Ile) return;
         dtWsk = (float)dt;
         bool prad = t[Tel.Napiecie] > 18, przyrz = t[Tel.PradPrzyrz] > 0.5f;
-        float ias = t[Tel.Ias], vsi = t[Tel.Vy] / (float)Jedn.Ft * 60;
+        float ias = t[Tel.Ias] * (1 - Mathf.Clamp(t[Tel.Pitot] * 1.3f - 0.2f, 0, 1)), vsi = t[Tel.Vy] / (float)Jedn.Ft * 60;
         Wsk("PIV_NEEDLE_01", KatIas(ias)); Wsk("PIV_NEEDLE_12", KatIas(ias));
         Wsk("PIV_NEEDLE_03", KatVsi(vsi)); Wsk("PIV_NEEDLE_15", KatVsi(vsi));
         Horyzont("PIV_HORIZON_02", t[Tel.ZyroPrze], t[Tel.ZyroPoch]);
@@ -451,7 +451,7 @@ public partial class Kokpit : Node3D
         for (int s = 0; s < 2; s++)
         {
             float baro = k.W[Kabina.I(s == 0 ? "BARO_L" : "BARO_P")];
-            float h = t[Tel.Wys] / (float)Jedn.Ft + (baro - 29.92f) * 1000;
+            float h = t[Tel.Wys] / (float)Jedn.Ft + (baro - t[Tel.Qnh]) * 1000;   // QNH dnia z misji (wieża podaje na ATA)
             string n = s == 0 ? "19" : "13";
             Wsk($"PIV_NEEDLE_{n}_a", h % 1000 * 0.36f); Wsk($"PIV_NEEDLE_{n}_b", h % 10000 * 0.036f); Wsk($"PIV_NEEDLE_{n}_c", h % 100000 * 0.0036f);
         }
@@ -478,7 +478,7 @@ public partial class Kokpit : Node3D
         if (lSwiatla[1] != null) lSwiatla[1]!.Visible = prad && (k.Wl(Kabina.I("SWIATLA_5")) || k.Wl(Kabina.I("SWIATLA_6")));
         if (lSwiatla[2] != null) lSwiatla[2]!.Visible = prad && t[Tel.ApWl] > 0.5f;
         // światła kabiny (z prądu)
-        float pr = prad && Kabina.ObwodWl(k, 14) ? 1 : 0;   // 28-22 D1: oświetlenie tablicy pilotów i UV
+        float pr = prad && Kabina.ObwodWl(k, 14) && k.Wl(Kabina.I("BEZP12_1")) ? 1 : 0;   // 28-22 D1 i pulpit 12-1: oświetlenie tablicy pilotów i UV
         if (uvL != null) uvL.LightEnergy = pr * k.W[Kabina.I("UV_L")] * 1.5f;
         if (uvP != null) uvP.LightEnergy = pr * k.W[Kabina.I("UV_P")] * 1.5f;
         if (tarcze != null)

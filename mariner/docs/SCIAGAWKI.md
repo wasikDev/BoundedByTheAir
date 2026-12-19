@@ -47,6 +47,11 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
 - Kurs dostajecie od nawigatora (kurs rzeczywisty = kompas przy deklinacji ustawionej na 8° E).
 - Wodowanie: pod wiatr (wiatr 070°), klapy, ok. 80 kt, łagodnie.
 - Awaria silnika: chorągiewka (K), zapłon OFF (I), meldunek mechanika mówi, co się stało.
+- **Wysokościomierze**: przed startem nastaw ciśnienie z rozkazu (QNH) — wieża podaje je też na **ATA kanał 1** (RADIO_ZAS ON, głośność ATA w górę).
+- **IFF** przed powrotem: przełącznik 1 i 2 ON, tryb = kod dnia z rozkazu — inaczej baza ogłasza alarm.
+- **W chmurze**: grzanie szyb (BEZP12_5) i rurki Pitota (BEZP12_7) ON, inaczej szron i martwy prędkościomierz. Wycieraczki (pulpit 5) przy rozbiegu.
+- **Interkom**: przycisk wywołania (pulpit 15) = brzęczyk u całej załogi.
+- **Bombardowanie**: pulpit 35 CELOWNIK i 34 P.D.I. ON, klucz bomb (pulpit 32). Leć wg zegara P.D.I. (wskazówka w prawo = skręcaj w prawo).
 
 ## Mechanik
 
@@ -120,6 +125,13 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
   pozycji zliczonej w chwili namiaru i biegnie w obie strony (rama nie rozróżnia przodu i tyłu); przerywana = minimum niewyraźne.
   Dwie linie na okręt z różnych miejsc przecinają się na okręcie — wyznacz tam kurs (LPM) i podaj pilotom, zanim złapie go radar
   (okręt idzie ok. 8 kt, więc stary namiar się starzeje). **L** w arkuszu usuwa linie namiarów.
+
+## Bombardier (fotel w dziobie)
+
+- **B** = widok przez celownik (okular pod dziobem). Mysz przesuwa linię celowania, kółko powiększa.
+- **LPM** na wodzie = cel (blisko okrętu celownik sam go śledzi), **PPM** = skasuj. Piloci muszą włączyć celownik (pulpit 35) i P.D.I. (34).
+- Celownik pokazuje czas do zrzutu i poprawkę, sam otwiera drzwi komór i zrzuca **parę** bomb (4 bomby = 2 podejścia).
+  Bez klucza bomb u pilotów (pulpit 32) bomby nie wybuchają. Minięcie celu o ponad 400 m w bok — nie zrzuca, nowe podejście.
 
 ## Strzelcy burtowi (lewy i prawy)
 

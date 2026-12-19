@@ -16,6 +16,8 @@ Flagi do zrzutów: `--pogoda=0..3` (−1 losowo), `--pora=HH:MM`.
 | Szkwały | 45 % | 480 m | 3200 m | 18 km | 055°/20 kt | 1,2 | ×1,7 | 14 % |
 | Burza | 86 % | 330 m | 8500 m | 9 km | 040°/28 kt | 1,4 | ×2,6 | 38 % + wyładowania |
 
+Deszcz moczy przednią szybę (`SystemyPulpit`, `Mokro`): ulewa 0,35/s, jedna wycieraczka zbiera 0,25/s — w ulewie obie.
+
 Losowo: 40 % pogodnie, 30 % zachmurzenie, 20 % szkwały, 10 % burza.
 
 ## Jedno pole chmur dla wszystkiego
@@ -35,5 +37,5 @@ Obserwacja wzrokowa okrętu: min(9 km, widzialność) × światło (noc z księ�
 `{WX}` (FAIR SCATTERED CUMULUS / BROKEN CLOUDS SHOWERS / SCATTERED SQUALLS / THUNDERSTORMS LOW CEILING), `{VIS}`.
 
 ## Czego nie ma (na później)
-Echa deszczu na radarze, woda na szybach od deszczu (PR 155 ma szyby — do podpięcia `Swiat.DeszczTu`), objętościowe
+Echa deszczu na radarze, objętościowe
 chmury, kurtyny deszczu widoczne z daleka, zmiana pogody w trakcie lotu.
