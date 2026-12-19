@@ -28,6 +28,7 @@ public partial class Systemy
     double doWybicia = 900;
     readonly double[] rozrusznikCiagle = new double[2];
     bool obwGotowe;
+    readonly Random losObw = new(4128);   // własny generator: nie przesuwa losowań walki i awarii (testy z ziarnem)
 
     bool Obw(int n) => Kabina.ObwodWl(K, n);
     /// <summary>Zasilanie odbiorników jednej strony (D4 skrzydło lewe, D5 prawe).</summary>
@@ -39,7 +40,7 @@ public partial class Systemy
         Array.Clear(Rozrzedzenie); Array.Clear(olejZaGesty); Array.Clear(rozrusznikCiagle);
         TempKabiny = 20; TempNagrzewnicy = 20; NagrzewnicaPracuje = false; NagrzewnicaWylaczonaTermicznie = false; zaplonNagrzewnicy = 0;
         kuchenkaCzas = 0; kuchenkaOstatnio = -9999;
-        Array.Fill(obwWybityO, -1); doWybicia = 900 + los.NextDouble() * 900; obwGotowe = true;
+        Array.Fill(obwWybityO, -1); doWybicia = 900 + losObw.NextDouble() * 900; obwGotowe = true;
     }
 
     /// <summary>Dodatkowy pobór prądu odbiorników z tej części stanowiska, A.</summary>
@@ -116,7 +117,7 @@ public partial class Systemy
         if (NagrzewnicaPracuje && TempNagrzewnicy > 230)
         {
             NagrzewnicaPracuje = false; NagrzewnicaWylaczonaTermicznie = true;
-            if (los.NextDouble() < 0.08) { ZapalKadlub(1); Meldunki.Add("Mechanik: nagrzewnica przegrzana — POŻAR przy stanowisku radia! Gaśnica!"); }
+            if (losObw.NextDouble() < 0.08) { ZapalKadlub(1); Meldunki.Add("Mechanik: nagrzewnica przegrzana — POŻAR przy stanowisku radia! Gaśnica!"); }
             else Meldunki.Add("Mechanik: nagrzewnica przegrzana, wyłącznik termiczny ją zgasił. Najpierw wentylatory (szyna 9), potem szyna 7 OFF i ON.");
         }
         // kabina: słońce i sprzęt grzeją (+7°C bez wentylacji, +3°C z wentylacją), nagrzewnica do +28°C, otwarte włazy wychładzają (C)
@@ -160,9 +161,9 @@ public partial class Systemy
             doWybicia -= dt;
             if (doWybicia <= 0)
             {
-                doWybicia = 900 + los.NextDouble() * 900;
+                doWybicia = 900 + losObw.NextDouble() * 900;
                 int[] kandydaci = { 0, 1, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 17, 18, 19, 20 };
-                int n = kandydaci[los.Next(kandydaci.Length)];
+                int n = kandydaci[losObw.Next(kandydaci.Length)];
                 if (Obw(n)) Wybij(n, "zwarcie albo przeciążenie");
             }
         }
