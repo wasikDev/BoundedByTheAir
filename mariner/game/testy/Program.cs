@@ -23,7 +23,7 @@ static class Program
         {
             ["geometria"] = Geom, ["silnik"] = SilnikStat, ["poziomy"] = LotPoziomy, ["vmax"] = Vmax, ["wznoszenie"] = Wznoszenie,
             ["przeciagniecie"] = Przeciagniecie, ["woda"] = Plywanie, ["start"] = StartZWody, ["wodowanie"] = Wodowanie,
-            ["zlom"] = Zlom, ["plywak"] = PlywakTest, ["odsluch"] = Odsluch, ["debug"] = () => Debug.Swobodny(geo), ["wydajnosc"] = Wydajnosc, ["wnetrze"] = WnetrzeTest, ["glosnosci"] = Glosnosci.Uruchom,
+            ["zlom"] = Zlom, ["plywak"] = PlywakTest, ["odsluch"] = Odsluch, ["silnik_podglad"] = SilnikPodglad.Uruchom, ["debug"] = () => Debug.Swobodny(geo), ["wydajnosc"] = Wydajnosc, ["wnetrze"] = WnetrzeTest, ["glosnosci"] = Glosnosci.Uruchom,
             ["systemy"] = () => SystemyTest.Uruchom(geo),
             ["awarie"] = () => AwarieFTest.Uruchom(geo),
             ["uderzenie"] = () => AwarieFTest.Uderzenie(geo),
@@ -34,6 +34,7 @@ static class Program
             ["nasluch"] = () => NasluchTest.Uruchom(geo),
             ["km"] = KmTest.Uruchom,
             ["wrog"] = () => WrogTest.Uruchom(geo),
+            ["uzbrojenie"] = () => UzbrojenieTest.Uruchom(geo),
             ["depesze_md"] = () =>   // docs/DEPESZE.md
             {
                 Console.WriteLine("| Nr | Grupa | Depesza (klucz automatyczny) | Znaczenie | Wystarczy nadać | Odpowiedzi bazy |");
@@ -56,9 +57,9 @@ static class Program
             },
         };
         foreach (var kv in t)
-            if ((co == "wszystko" && kv.Key != "odsluch") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
+            if ((co == "wszystko" && kv.Key != "odsluch" && kv.Key != "silnik_podglad") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
         bledy += SystemyTest.Bledy + AwarieFTest.Bledy + UstawieniaTest.Bledy;
-        bledy += OmowienieTest.Bledy + ZimnyTest.Bledy + MorseTest.Bledy + NasluchTest.Bledy + KmTest.Bledy + WrogTest.Bledy;
+        bledy += OmowienieTest.Bledy + ZimnyTest.Bledy + MorseTest.Bledy + NasluchTest.Bledy + KmTest.Bledy + WrogTest.Bledy + UzbrojenieTest.Bledy;
         Console.WriteLine(bledy == 0 ? "WYNIK: OK" : $"WYNIK: {bledy} niezgodności");
         return bledy == 0 ? 0 : 1;
     }

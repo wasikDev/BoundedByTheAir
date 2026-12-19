@@ -163,6 +163,12 @@ public static partial class Kabina
             "DRZWI_BOMB", "ZRZUT_AWAR", "KAMERA", "ICS", "PRZELICZNIK", "CELOWNIK", "PDI", "GNIAZDO", "TARCIE", "STACJA_",
             "BEZP12_1", "BEZP12_2", "BEZP12_4", "BEZP12_5", "BEZP12_7" };
         foreach (var d in Def) d.Nieaktywny = Array.Exists(nieaktywne, n => d.Id.StartsWith(n, StringComparison.Ordinal));
+        // 2026-12-19: działają już (SystemyUzbrojenie.cs, Gra/SwiatlaZewnetrzne.cs, Gra/DzwiekAra.cs, tarcie kwadrantu)
+        string[] dzialaja = { "FILTR", "RADIO_ZAS", "ROZP_", "KLUCZ_SYG", "KLUCZ_TORP", "KLUCZ_BOMB", "ARA", "TORP", "DRZWI_BOMB", "ZRZUT_AWAR",
+            "KAMERA", "PRZELICZNIK", "TARCIE" };
+        foreach (var d in Def)
+            if (Array.Exists(dzialaja, n => d.Id.StartsWith(n, StringComparison.Ordinal)) || d.Id.StartsWith("SWIATLA_", StringComparison.Ordinal) && d.Id != "SWIATLA_11")
+                d.Nieaktywny = false;
 
         // stanowisko mechanika pokładowego (KabinaMechanik.cs) — po pętli wyżej, bo ma własne oznaczenia „nieaktywny”
         DodajMechanika();

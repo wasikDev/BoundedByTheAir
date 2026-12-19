@@ -241,4 +241,11 @@ public static class ListaRozruchu
 
     /// <summary>Do testów: liczba kroków stanowiska.</summary>
     public static int Ile(string stanowisko) => Lista(stanowisko)?.Length ?? 0;
+
+    /// <summary>Wszystkie kroki rozruchu stanowiska z odhaczeniem (checklista na podkładce, Gra/Checklisty.cs).</summary>
+    public static IEnumerable<(string Tekst, bool Zrobione)> Kroki(string stanowisko, StanKabiny k, Wsk w)
+    {
+        if (Lista(stanowisko) is not Krok[] l) yield break;
+        foreach (var x in l) yield return (x.Tekst, x.PierwszyBrak(k, w) == null);
+    }
 }

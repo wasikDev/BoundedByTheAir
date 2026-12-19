@@ -205,3 +205,17 @@ Każda zmiana elementu kabiny gra krótki dźwięk z miejsca elementu (`src/Gra/
 (co 1/8 zakresu), tik pokrętła ciągłego (co 1/24) i koła trymera (co 1/60). Szyna „Efekty”. Wyzwalaczem jest zmiana
 stanu kabiny, więc słychać też ruchy innych graczy w pobliżu, bez dodatkowego ruchu w sieci. Więcej niż 6 zmian
 w jednej klatce (reset, dołączenie do gry) = cisza. Odsłuch: `testy: dotnet run -c Release -- kliki _ kliki.wav`.
+
+## Dorobione 2026-12-19 (PR 152): reszta pulpitu pilotów
+- **Uzbrojenie** (`Sim/SystemyUzbrojenie.cs`, `Gra/UzbrojenieWizual.cs`): 2 torpedy Mk 13 pod skrzydłami, 4 bomby 500 lb w gondolach.
+  Torpeda: klucz w gnieździe (pulpit 13) + osłona + ZRZUT (pulpit 14). Dobry zrzut do 800 ft i 200 kt; bieg 33,5 kt, 6300 jardów,
+  uzbraja się po 350 m. Bomby tylko salwą: gałka awaryjnego zrzutu (tablica 24); z kluczem bomb (pulpit 32) uzbrojone.
+  Drzwi komór otwierają się same (3 s) albo od razu na EMERGENCY (tablica 22). Torpeda 0,7, bomba 0,4, bliski wybuch 0,12 —
+  od 1,0 okręt tonie (ok. 3 min). Kamera (pulpit 33) i przelicznik (pulpit 19) dopisują wynik/wyprzedzenie do meldunku.
+- **Światła zewnętrzne** (`Gra/SwiatlaZewnetrzne.cs`): SWIATLA_1…10 i rozpoznawcze ROZP_1…4 (KEY = klucz sygnałowy, pulpit 16).
+  Rozmieszczenie przypuszczalne (model nie ma kloszy). SWIATLA_11 (zapasowy) bez działania.
+- **Odbiorniki ARA** (`Gra/DzwiekAra.cs`): słuchawki pilotów, RADIO_ZAS, BZ 355 kHz MCW, nadawanie okrętu 380–520 kHz, filtr pasma.
+- **Tarcie kwadrantu**: gałka spowalnia przeciąganie dźwigni gazu/obrotów; poniżej 25 % (albo sprzęgło zwolnione) dźwignie pełzną do tyłu.
+- **Checklisty** (`Gra/Checklisty.cs`): klawisz L, rozruch stanowiska z odhaczaniem + fazy lotu dla pilotów i mechanika.
+- Nadal bez działania: ATA, ICS/STACJA (głos przez Discord), IFF, wycieraczki (brak w modelu gry), celownik i PDI (brak stanowiska
+  bombardiera z celownikiem), gniazda, BEZP12 1/2/4/5/7, SWIATLA_11.
