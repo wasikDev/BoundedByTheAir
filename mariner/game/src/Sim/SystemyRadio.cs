@@ -29,6 +29,11 @@ public static class Radio
         "antena wleczona zerwana (zaczepiła o wodę)", "baza nasłuchuje na 4235 kHz (kanał 2)", "za krótka depesza",
         "baza nie odpowiada (za słaby sygnał)", "baza potwierdza odbiór (R) — słychać na 4235 kHz",
         "baza nie zrozumiała depeszy — prosi o powtórzenie (AGN)",
+        // od 2026-12-19: osobny przycisk NADAJ (klucz automatyczny) mówi od razu, czego brakuje
+        "GO-9 bez zasilania — włącz żarzenie (GO-9 ON), u mechanika RADIO POWER i szynę 11", "lampy GO-9 jeszcze się grzeją — poczekaj ok. 30 s",
+        "wysokie napięcie GO-9 wyłączone — depesza nie wyjdzie w eter", "kanał GO-9 nie jest 2 — baza nasłuchuje na 4235 kHz, nadaję mimo to",
+        "klucz automatyczny przerwany", "klucz automatyczny już nadaje — przerwij (Backspace) albo poczekaj",
+        "depesza nadana — baza odebrała sygnał, odpowiedź za kilka sekund na RAX MEDIUM 4235 kHz (CW)",
     };
     public static readonly double[] Kanaly = { 500, 4235, 6470, 8470 };   // kHz, GO-9 (założenie gry)
 
@@ -219,6 +224,7 @@ public partial class Systemy
             autoT += dt;
             if (autoT > autoKoniec) { autoTekst = null; a = false; }
             if (K.Wl(i_("RADIO_KLUCZ")) != a) K.Ustaw(i_("RADIO_KLUCZ"), a ? 1 : 0);
+            if (!wn) { autoTekst = null; Komunikat("klucz automatyczny przerwany"); if (K.Wl(i_("RADIO_KLUCZ"))) K.Ustaw(i_("RADIO_KLUCZ"), 0); }
         }
         bool klucz = wn && K.Wl(i_("RADIO_KLUCZ"));
         if (klucz && kluczOkno <= 0 && kluczCzas == 0) Dekoder.Wyczysc();   // nowa depesza
@@ -250,6 +256,7 @@ public partial class Systemy
                     odpCzeka = odp[losRadia.Next(odp.Length)];
                     odpRodzaj = d >= 0 ? (int)RadioDepesze.Lista[d].Rodzaj : -1;
                     OdpowiedzZa = 6 + 4 * losRadia.NextDouble();
+                    Komunikat("depesza nadana — baza odebrała sygnał, odpowiedź za kilka sekund na RAX MEDIUM 4235 kHz (CW)");
                 }
                 else Komunikat(kanal != 1 ? "baza nasłuchuje na 4235 kHz (kanał 2)" : kluczCzas <= 1.0 ? "za krótka depesza" : "baza nie odpowiada (za słaby sygnał)");
                 kluczCzas = 0; Go9Szczyt = 0;
@@ -299,13 +306,24 @@ public partial class Systemy
         p[RadioDepesze.PEtaR] = (float)(teraz + 15 + nm / 150 * 60);
     }
 
-    /// <summary>Depesza z katalogu nadana kluczem automatycznym (radiooperator wybrał ją z listy).</summary>
+    /// <summary>Depesza z katalogu nadana kluczem automatycznym (przycisk NADAJ: Enter albo klik na kartce).
+    /// Gdy GO-9 nie jest gotowy, nic nie nadaje i od razu mówi, czego brakuje. i &lt; 0 = przerwij nadawanie.</summary>
     public void NadajDepesze(int i)
     {
-        if (i < 0 || i >= RadioDepesze.Lista.Count) return;
-        autoTekst = RadioDepesze.Lista[i].Pelna; autoT = 0; autoKoniec = Morse.Czas(autoTekst);
+        if (i < 0) { if (autoTekst != null) { autoTekst = null; K.Ustaw(i_("RADIO_KLUCZ"), 0); Komunikat("klucz automatyczny przerwany"); } return; }
+        if (i >= RadioDepesze.Lista.Count) return;
+        if (autoTekst != null) { Komunikat("klucz automatyczny już nadaje — przerwij (Backspace) albo poczekaj"); return; }
+        bool zas = K.Wl(i_("FE_RADIO")) && K.Wl(i_("GO9_ZAS")) && K.Wl(i_("FE_SZYNA_11"));
+        if (!zas) { Komunikat("GO-9 bez zasilania — włącz żarzenie (GO-9 ON), u mechanika RADIO POWER i szynę 11"); return; }
+        if (Go9Grzanie < 0.99) { Komunikat("lampy GO-9 jeszcze się grzeją — poczekaj ok. 30 s"); return; }
+        if (!K.Wl(i_("GO9_WN"))) { Komunikat("wysokie napięcie GO-9 wyłączone — depesza nie wyjdzie w eter"); return; }
+        if (K.Poz(i_("GO9_KANAL")) != 1) Komunikat("kanał GO-9 nie jest 2 — baza nasłuchuje na 4235 kHz, nadaję mimo to");
+        autoTekst = RadioDepesze.Lista[i].Pelna; autoNr = i; autoT = 0; autoKoniec = Morse.Czas(autoTekst);
     }
     public bool NadajeAutomat => autoTekst != null;
+    int autoNr;
+    /// <summary>Do telemetrii: −1 = klucz automatyczny stoi, inaczej numer depeszy + ułamek nadanej części (0..0,99).</summary>
+    public double AutoDepesza => autoTekst == null ? -1 : autoNr + Math.Min(0.99, autoT / Math.Max(0.1, autoKoniec));
     public bool RadioKlucz;   // własny klucz (podsłuch tonu w słuchawkach)
 
     void Komunikat(string t) { RadioKomunikat = Array.IndexOf(Radio.Komunikaty, t); RadioKomunikatNr++; }

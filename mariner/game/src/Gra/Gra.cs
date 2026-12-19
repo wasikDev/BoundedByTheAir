@@ -235,6 +235,8 @@ public partial class Gra : Node3D
         kartka = new KartkaDepesz { Name = "KartkaDepesz" };
         hud.AddChild(kartka);
         kartka.Wybrano += i => wybranaDepesza = i;
+        kartka.Nadaj += NadajWybrana;
+        kartka.Przerwij += () => siec.WyslijPolecenie(Siec.PolDepesza, -1);
         kartka.Dziennik = dziennikRadia;
         hud.Start += Rozpocznij;
         // ustawienia gracza (user://ustawienia.cfg): grafika, mysz, dźwięk — po zbudowaniu świata, kamery i szyn dźwięku
@@ -553,11 +555,14 @@ public partial class Gra : Node3D
         if (sterujeRadiem)
         {
             bool spacja = Input.IsActionPressed("klucz");
+            // ręczny klucz w czasie nadawania automatem: najpierw przerwij automat (inaczej dwa klucze mieszają znaki)
+            if (spacja && !kluczSpacja && AutoNadaje(t)) siec.WyslijPolecenie(Siec.PolDepesza, -1);
             if (spacja != kluczSpacja) { kluczSpacja = spacja; UstawElement(ik, spacja ? 1 : 0); }
             int n = RadioDepesze.Lista.Count;
             if (Input.IsActionJustPressed("depesza_nast")) wybranaDepesza = (wybranaDepesza + 1) % n;
             if (Input.IsActionJustPressed("depesza_poprz")) wybranaDepesza = (wybranaDepesza + n - 1) % n;
-            if (Input.IsActionJustPressed("depesza_nadaj")) siec.WyslijPolecenie(Siec.PolDepesza, wybranaDepesza);
+            if (Input.IsActionJustPressed("depesza_nadaj")) NadajWybrana(wybranaDepesza);
+            if (Input.IsActionJustPressed("depesza_stop")) siec.WyslijPolecenie(Siec.PolDepesza, -1);
             if (Input.IsActionJustPressed("namiar_dz")) siec.WyslijPolecenie(Siec.PolNamiar, 0);
         }
         else if (kluczSpacja) { kluczSpacja = false; UstawElement(ik, 0); }
@@ -602,12 +607,27 @@ public partial class Gra : Node3D
         }
         static string Ogon(string s, int n) => s.Length <= n ? s : "…" + s[^n..];
         var d = RadioDepesze.Lista[wybranaDepesza];
+        float ad = t.Length >= Tel.Ile ? t[Tel.AutoDepesza] : -1;
+        string auto = ad >= 0
+            ? $"KLUCZ AUTOMATYCZNY nadaje depeszę {(int)ad + 1}: {Radio.Pasek(ad - (int)ad)} {(ad - (int)ad) * 100:F0} %   (Backspace = przerwij)\n"
+            : "";
         string tx = Ogon(dekoderLokalny.Tekst.TrimEnd() + (dekoderLokalny.Biezacy != "" ? " " + dekoderLokalny.Biezacy : ""), 56);
-        hud.PokazRadio(PanelRadia(t) + $"NADAJĘ (Spacja = klucz): {(tx == "" ? "—" : tx)}\n"
+        hud.PokazRadio(PanelRadia(t) + auto + $"NADAJĘ (Spacja = klucz ręczny): {(tx == "" ? "—" : tx)}\n"
                      + $"ODBIÓR: {(odbior == "" ? "—" : Ogon(odbior, 64))}\n"
                      + "B = namiar z ramy DZ dla nawigatora (DZ na LOOP, rama w minimum)\n"
                      + (ostatniKontakt is { } kk ? $"KONTAKT Z RADARU {Godz(kk.Czas)}: namiar rzecz. {kk.Rzecz:000}°, {kk.Mm:F1} Mm — zamelduj bazie (CONTACT ENEMY SHIP)\n" : "")
-                     + $"DEPESZA {wybranaDepesza + 1}/{RadioDepesze.Lista.Count} (PgUp/PgDn, Enter = klucz automatyczny):\n{d.Pelna}\n= {d.Opis}");
+                     + $"DEPESZA {wybranaDepesza + 1}/{RadioDepesze.Lista.Count} (PgUp/PgDn wybór, M = kartka):\n{d.Pelna}\n= {d.Opis}\n"
+                     + (ad >= 0 ? "" : $"[Enter] = NADAJ depeszę {wybranaDepesza + 1} kluczem automatycznym"));
+    }
+
+    static bool AutoNadaje(float[]? t) => t != null && t.Length >= Tel.Ile && t[Tel.AutoDepesza] >= 0;
+
+    /// <summary>Przycisk NADAJ (Enter albo klik na kartce): wybrana depesza idzie kluczem automatycznym.
+    /// Brak gotowości GO-9 host zgłasza komunikatem radia (co włączyć).</summary>
+    void NadajWybrana(int i)
+    {
+        wybranaDepesza = i;
+        siec.WyslijPolecenie(Siec.PolDepesza, i);
     }
 
     double rozgrzOdb;
@@ -862,7 +882,7 @@ public partial class Gra : Node3D
                             | ((y.ZbiornikGal[0] < 100 || y.ZbiornikGal[1] < 100) && y.Napiecie > 18 || testPal ? 8 : 0);
         t[Tel.ApuTempOl] = (float)y.ApuTempOleju; t[Tel.ApuCisnOl] = (float)y.ApuCisnOleju; t[Tel.ApuCht] = (float)y.ApuTempGlowic;
         t[Tel.RadioSzum] = (float)y.RadioSzum; t[Tel.RadioSygnal] = (float)y.RadioSygnal; t[Tel.RadioStacja] = y.RadioStacja;
-        t[Tel.RadioTon] = y.RadioMaTon ? (float)y.RadioTonHz : 0; t[Tel.RadioKlucz] = y.RadioKlucz ? 1 : 0;
+        t[Tel.RadioTon] = y.RadioMaTon ? (float)y.RadioTonHz : 0; t[Tel.RadioKlucz] = y.RadioKlucz ? 1 : 0; t[Tel.AutoDepesza] = (float)y.AutoDepesza;
         t[Tel.RadioOdpT] = y.BazaOdpowiada ? (float)y.BazaOdpT : -1; t[Tel.RadioOdpId] = y.BazaOdpId;
         for (int i = 0; i < RadioDepesze.IleParam; i++) t[Tel.RadioOdpP0 + i] = y.OdpParam[i];
         t[Tel.Go9Grzanie] = (float)y.Go9Grzanie; t[Tel.Go9Anoda] = (float)y.Go9PradAnody; t[Tel.Go9Antena] = (float)y.Go9PradAnteny;
@@ -1154,6 +1174,7 @@ public partial class Gra : Node3D
         if (Input.IsActionJustPressed("mapa") && !hud.MenuWidoczne && przyKartce) kartka.Otworz(!kartka.Visible);
         if (kartka.Visible && (!przyKartce || hud.MenuWidoczne)) kartka.Otworz(false);
         kartka.Wybrana = wybranaDepesza;
+        kartka.Automat = AutoNadaje(ostatniaTel) ? ostatniaTel![Tel.AutoDepesza] : -1;
 
         if (Input.IsActionJustPressed("mapa") && !hud.MenuWidoczne) mapa.Otworz(!mapa.Visible && PrzyStoleNawigatora());
         {
@@ -1811,7 +1832,9 @@ public static class Tel
         // od 2026-12-14: instalacje (Systemy.Instalacje): na każdą 4 wartości od Inst0 + 4·i (życie, miejsce trafienia x, y, z)
         Inst0 = 172, /* 172..223 */
         // od 2026-12-14: efekty zewnętrzne (Gra/EfektyWyciekow.cs): maska bitów EfOlejL… (wycieki, zrzut paliwa)
-        Efekty = 224, Ile = 225;
+        Efekty = 224,
+        // od 2026-12-19: klucz automatyczny radia (Systemy.AutoDepesza): −1 stoi, inaczej numer depeszy + nadana część
+        AutoDepesza = 225, Ile = 226;
     public const int EfOlejL = 1, EfOlejP = 2, EfPaliwoKad = 4, EfZrzut = 8;
     public const int InstIle = 4, InstLiczba = 13;
     public const int WrEtap = 0, WrX = 1, WrY = 2, WrZ = 3, WrQW = 4, WrQX = 5, WrQY = 6, WrQZ = 7, WrFlagi = 8, WrIle = 9;

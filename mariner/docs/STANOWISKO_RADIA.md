@@ -90,7 +90,13 @@ sygnał jest najmocniejszy, gdy rama wskazuje stację.
 
 - **Spacja** (przy stanowisku radia) albo LPM na kluczu = klucz. Kropka krótko, kreska ≥ 2 kropki, przerwa ≥ 2 kropki
   kończy literę, ≥ 5 kropek wstawia odstęp. Dekoder uczy się tempa radiooperatora (5–40 słów/min).
-- **PgUp/PgDn** wybór depeszy z katalogu (45 po angielsku), **Enter** = klucz automatyczny (15 słów/min, klucz rusza się w kabinie).
+- **PgUp/PgDn** wybór depeszy z katalogu (45 po angielsku) albo klik w wiersz na kartce (M przy radiu).
+- **Osobny przycisk NADAJ**: Enter, przycisk „▶ NADAJ DEPESZĘ” na dole kartki albo dwuklik w wiersz. Wybrana depesza idzie
+  kluczem automatycznym (15 słów/min, klucz rusza się w kabinie); panel radia i przycisk pokazują postęp w %.
+  **Backspace** albo „■ PRZERWIJ” zatrzymuje klucz; wciśnięcie Spacji (klucz ręczny) też najpierw przerywa automat.
+- Przycisk sprawdza GO-9 przed nadaniem i mówi, czego brakuje (zasilanie/RADIO POWER/szyna 11, grzanie lamp, wysokie
+  napięcie); zły kanał tylko ostrzega. Utrata wysokiego napięcia w trakcie przerywa nadawanie. Gdy baza usłyszała
+  depeszę, przychodzi komunikat, że odpowiedź będzie za kilka sekund na RAX MEDIUM 4235 kHz (CW).
 - Baza rozpoznaje depeszę po słowach kluczowych (wystarczy np. „ENEMY RADAR”) albo podobieństwie treści i odpowiada jednym
   z kilku wariantów (146 odpowiedzi), na niezrozumiałą „QRM AGN”, „SAY AGAIN” itp. Odpowiedź słychać na RAX (CW), a panel
   w prawym dolnym rogu pokazuje odebrane litery, gdy stacja jest w słuchawkach.
