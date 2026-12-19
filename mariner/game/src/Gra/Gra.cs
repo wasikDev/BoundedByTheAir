@@ -852,6 +852,9 @@ public partial class Gra : Node3D
         t[Tel.CisnOl0] = (float)y.CisnOleju[0]; t[Tel.CisnOl1] = (float)y.CisnOleju[1]; t[Tel.TempOl0] = (float)y.TempOleju[0]; t[Tel.TempOl1] = (float)y.TempOleju[1];
         t[Tel.CisnPal0] = (float)y.CisnPaliwa[0]; t[Tel.CisnPal1] = (float)y.CisnPaliwa[1]; t[Tel.Akum] = (float)y.Akumulator;
         t[Tel.Dziala0] = y.Dziala[0] ? 1 : 0; t[Tel.Dziala1] = y.Dziala[1] ? 1 : 0;
+        t[Tel.DzwFlagi] = (s.Silniki[0].MomentRozrusznika > 0 ? Tel.DzRozrL : 0) | (s.Silniki[1].MomentRozrusznika > 0 ? Tel.DzRozrP : 0)
+            | (y.PompaPrzetlPracuje[0] || y.PompaPrzetlPracuje[1] ? Tel.DzPompa : 0);
+        for (int i = 0; i < 2; i++) t[Tel.Spraw0 + i] = s.Silniki[i].Zatarty ? 0 : (float)Math.Clamp(s.Silniki[i].Sprawnosc, 0, 1);
         t[Tel.Awarie] = y.Awarie.Count; t[Tel.LosoweAwarie] = y.LosoweAwarie ? 1 : 0;
         for (int i = 0; i < 2; i++) { t[Tel.Cht0 + i] = (float)y.TempGlowic[i]; t[Tel.Gaz0 + i] = (float)y.TempGaznika[i]; t[Tel.Ff0 + i] = (float)y.Przeplyw[i]; }
         for (int i = 0; i < 5; i++) t[Tel.Zb0 + i] = (float)y.ZbiornikGal[i];
@@ -1318,6 +1321,7 @@ public partial class Gra : Node3D
         {
             var c = Wejscie.Chod();
             var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * dt * ChodRany(MojaRana()));
+            var przed = ja.Poz;
             if (wn.Jest)
             {
                 var (x, h, s) = wn.Ruch(ja.Poz.X, ja.Poz.Y, ja.Poz.Z, ruch.X, ruch.Z);
@@ -1332,8 +1336,13 @@ public partial class Gra : Node3D
                 p.Y = Podloga;
                 ja.Poz = p;
             }
+            // kroki z biblioteki: co ~0,7 m drogi (w poziomie)
+            droga += new Vector2(ja.Poz.X - przed.X, ja.Poz.Z - przed.Z).Length();
+            if (droga > 0.7f) { droga = 0; dzwiek.Krok(); }
         }
     }
+
+    float droga;
 
     int sprezynowy = -1;
 
@@ -1811,7 +1820,10 @@ public static class Tel
         // od 2026-12-14: instalacje (Systemy.Instalacje): na każdą 4 wartości od Inst0 + 4·i (życie, miejsce trafienia x, y, z)
         Inst0 = 172, /* 172..223 */
         // od 2026-12-14: efekty zewnętrzne (Gra/EfektyWyciekow.cs): maska bitów EfOlejL… (wycieki, zrzut paliwa)
-        Efekty = 224, Ile = 225;
+        Efekty = 224,
+        // od 2026-12-19: dźwięki z biblioteki (Gra/Dzwiek.cs): maska DzRozrL… i sprawność silników 0..1 (0 = zatarty)
+        DzwFlagi = 225, Spraw0 = 226, Spraw1 = 227, Ile = 228;
+    public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;
     public const int EfOlejL = 1, EfOlejP = 2, EfPaliwoKad = 4, EfZrzut = 8;
     public const int InstIle = 4, InstLiczba = 13;
     public const int WrEtap = 0, WrX = 1, WrY = 2, WrZ = 3, WrQW = 4, WrQX = 5, WrQY = 6, WrQZ = 7, WrFlagi = 8, WrIle = 9;

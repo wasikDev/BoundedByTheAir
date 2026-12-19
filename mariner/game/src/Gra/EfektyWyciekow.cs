@@ -24,6 +24,9 @@ public partial class EfektyWyciekow : Node3D
     public SamolotWizual? Wiz;
     readonly AudioStreamPlayer3D[] ogienDzw = new AudioStreamPlayer3D[2], sykDzw = new AudioStreamPlayer3D[2];
     AudioStreamPlayer3D ogienKadDzw = null!, sykKadDzw = null!;
+    AudioStreamPlayer3D? iskryDzw, zwarcieDzw;
+    int iskryInst = -1;
+    static AudioStream Petla(AudioStreamOggVorbis o) { o.Loop = true; return o; }
     readonly float[] olejPlama = new float[2];
     readonly Vector3[] olejMiejsce = new Vector3[2];
     int wersjaDziur = -1;
@@ -131,7 +134,14 @@ public partial class EfektyWyciekow : Node3D
             sykDzw[i] = Glos(sSyk, gond + new Vector3(0, -0.5f, 2.5f), -6, 40);
         }
         ogienKadDzw = Glos(sOgien, new Vector3(0, 2.6f, 6f), 0, 60);
-        sykKadDzw = Glos(sSyk, new Vector3(0, 0.8f, 10.5f), -4, 50);
+        // wyciek paliwa w kadłubie: nagranie z biblioteki (2026-12-19), bez niego syk z syntezy
+        var pWyciek = "res://assets/audio/biblioteka/paliwo_wyciek.ogg";
+        sykKadDzw = ResourceLoader.Exists(pWyciek) && GD.Load<AudioStream>(pWyciek) is AudioStreamOggVorbis ow
+            ? Glos(Petla(ow), new Vector3(0, 0.8f, 10.5f), 2, 50) : Glos(sSyk, new Vector3(0, 0.8f, 10.5f), -4, 50);
+        // iskry z przebitej wiązki / kabla (instalacje 7–12): pętla w miejscu trafienia + trzask zwarcia na początku
+        var pIskry = "res://assets/audio/biblioteka/iskry.ogg"; var pZwarcie = "res://assets/audio/biblioteka/zwarcie.ogg";
+        if (ResourceLoader.Exists(pIskry) && GD.Load<AudioStream>(pIskry) is AudioStreamOggVorbis oi) iskryDzw = Glos(Petla(oi), Vector3.Zero, -2, 25);
+        if (ResourceLoader.Exists(pZwarcie)) zwarcieDzw = Glos(GD.Load<AudioStream>(pZwarcie), Vector3.Zero, 0, 30);
         // zbiorniki kadłubowe nad redanem (s ~8–11): wyciek przez poszycie dna; zrzut paliwa — rury zrzutowe w spodzie kadłuba (przypuszczalnie)
         paliwoKad = Dodaj(new Vector3(0, 0.55f, 10.0f), 200, 2.0f, 3.0f, mMix, grMgla, new Vector3(0, -0.5f, 0), 0.5f, 2, 0.15f, new Vector3(0.5f, 0.05f, 0.5f));
         zrzut = Dodaj(new Vector3(0, 0.45f, 11.5f), 400, 3.0f, 5.5f, mMix, grMgla, new Vector3(0, -0.8f, 0), 3, 7, 0.12f, new Vector3(0.12f, 0.05f, 0.12f));
@@ -177,6 +187,20 @@ public partial class EfektyWyciekow : Node3D
         Gra(ogienKadDzw, t[Tel.PozarKad] > 0.1f);
         if (t[Tel.PozarKad] > 0.1f) { int m = Mathf.Clamp((int)t[Tel.PozarMiejsce], 0, 3); ogienKadDzw.Position = new Vector3(0, 2.6f, StacjePozaru[m]); }
         Gra(sykKadDzw, (maska & (Tel.EfPaliwoKad | Tel.EfZrzut)) != 0);
+        if (iskryDzw != null)
+        {
+            int inst = -1;
+            for (int k = 7; k <= 12 && k < Tel.InstLiczba; k++) if (t[Tel.Inst0 + Tel.InstIle * k] < 0.7f) { inst = k; break; }   // WIAZKA_L/P/KAD, KABEL_BOW/DORSAL/TAIL
+            if (inst >= 0)
+            {
+                int b = Tel.Inst0 + Tel.InstIle * inst;
+                var gdzie = new Vector3(t[b + 1], t[b + 2], t[b + 3]);
+                iskryDzw.Position = gdzie;
+                if (inst != iskryInst && zwarcieDzw != null) { zwarcieDzw.Position = gdzie; zwarcieDzw.Play(); }
+            }
+            Gra(iskryDzw, inst >= 0);
+            iskryInst = inst;
+        }
         // plamy oleju: rosną, kiedy cieknie (pełne po ~3 min), znikają po naprawie wszystkiego / nowej misji (razem z dziurami)
         if (Wiz != null)
         {

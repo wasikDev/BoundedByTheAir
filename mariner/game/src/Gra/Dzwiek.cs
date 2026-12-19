@@ -44,6 +44,7 @@ public partial class Dzwiek : Node3D
         AddChild(wiatr); AddChild(woda);
         trzask = Strumien(Synteza.Trzask(), false);
         plusk = Strumien(Synteza.Plusk(), false);
+        ZbudujBiblioteke(geo);
     }
 
     static AudioStreamWav Strumien(float[] s, bool petla) => new()
@@ -94,17 +95,24 @@ public partial class Dzwiek : Node3D
         kab *= tlumSluch;
         for (int i = 0; i < 2; i++)
         {
+            // z biblioteką nagrań synteza silnika zostaje cichą warstwą (rytm zapłonów idzie za obrotami, nagrania nie),
+            // a śmigło, wiatr i woda grają już tylko z nagrań (DzwiekBiblioteka.cs)
             Miks.Silnik(tel[Tel.Obr0 + i], tel[Tel.Moc0 + i], out double w, out double g);
-            Ustaw(i, silnik[i], w, g * kab, dt);
+            Ustaw(i, silnik[i], w, g * kab * (biblioteka ? 0.45 : 1.0), dt);
             Miks.Smiglo(tel[Tel.Obr0 + i], tel[Tel.Moc0 + i], out w, out g);
-            Ustaw(2 + i, smiglo[i], w, g * kab, dt);
+            Ustaw(2 + i, smiglo[i], w, biblioteka ? 0 : g * kab, dt);
         }
         Miks.Wiatr(tel[Tel.Tas], out double ww, out double gw);
-        Ustaw(4, wiatr, ww, gw * (wKabinie ? 0.6 * tlumSluch : 1.0), dt);
+        Ustaw(4, wiatr, ww, biblioteka ? 0 : gw * (wKabinie ? 0.6 * tlumSluch : 1.0), dt);
         bool naWodzie = tel[Tel.NaWodzie] > 0.5f;
         Miks.Woda(naWodzie, tel[Tel.Ias], out double wo, out double go);
-        Ustaw(5, woda, wo, go, dt);
-        if (naWodzie && !poprzNaWodzie && tel[Tel.Ias] > 30) Plusk(GlobalPosition, Math.Clamp(-tel[Tel.Vy] / 3f, 0.3f, 1.2f));
+        Ustaw(5, woda, wo, biblioteka ? 0 : go, dt);
+        if (naWodzie && !poprzNaWodzie && tel[Tel.Ias] > 30)
+        {
+            Plusk(GlobalPosition, Math.Clamp(-tel[Tel.Vy] / 3f, 0.3f, 1.2f));
+            UderzenieDna(Math.Clamp(-tel[Tel.Vy] / 3f, 0.3f, 1.2f));
+        }
+        AktualizujBiblioteke(tel, wKabinie, kab, dt);
         poprzNaWodzie = naWodzie;
         float cel = wKabinie ? 2200 : 20000;
         filtr.CutoffHz += (cel - filtr.CutoffHz) * (float)Math.Min(1, dt * 10);

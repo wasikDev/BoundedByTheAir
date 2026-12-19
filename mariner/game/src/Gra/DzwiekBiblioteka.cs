@@ -1,0 +1,232 @@
+// Dźwięki z biblioteki nagrań (ElevenLabs, 2026-12-19; przygotowanie: tools/audio/przygotuj_biblioteke.py → assets/audio/biblioteka/).
+// Wszystko sterowane telemetrią, jak reszta dźwięku samolotu: host i klienci słyszą to samo bez dodatkowego ruchu w sieci.
+// Silnik: trzy barwy (jałowy / przelot / start) przenikane wg obrotów i strojone obrotami — pomiar pokazał, że nagrania
+// „600…2600 obr/min” mają tę samą wysokość, więc wysokość daje strojenie, a synteza zostaje cichą warstwą rytmu zapłonów.
+// Do tego szarpanie i przerywanie przy spadku sprawności, wiatrak bez zapłonu, rozrusznik, zaskok, wyłączenie, awaria,
+// chorągiewka. Woda: postój / kołowanie / ślizg wg prędkości, uderzenie dna przy przyziemieniu. W kabinie: skrzypienie
+// kadłuba przy przeciążeniu, wiatr, linki sterów (wolant i kolumna), silnik klap, pompa paliwa, kroki.
+// Brak pliku = ten element milczy (a synteza gra jak dawniej, jeśli nie ma żadnego nagrania silnika).
+using System;
+using Godot;
+using Mariner.Audio;
+using Mariner.Sim;
+
+namespace Mariner.Gra;
+
+public partial class Dzwiek
+{
+    const string Katalog = "res://assets/audio/biblioteka/";
+    bool biblioteka;
+
+    // na silnik: [0..2] barwy silnika, [3] szarpie, [4] przerywa, [5..7] śmigło nisko/średnio/wysoko, [8] wiatrak
+    const int IleWarstw = 9;
+    static readonly double[] ObrSilnika = { 800, 2100, 2600 }, ObrSmigla = { 1200, 2000, 2600 };
+    readonly AudioStreamPlayer3D[,] warstwa = new AudioStreamPlayer3D[2, IleWarstw];
+    readonly double[,] glW = new double[2, IleWarstw];
+    readonly AudioStreamPlayer3D?[] rozrusznik = new AudioStreamPlayer3D?[2], zdarzenie = new AudioStreamPlayer3D?[2];
+    AudioStream? sRozr, sZaskok, sZaskokCieply, sWylacz, sAwaria, sChor, sUderzenie;
+
+    // [0] woda postój, [1] kołowanie, [2] ślizg, [3] skrzyp kadłuba, [4] wiatr w kabinie, [5] wiatr na zewnątrz
+    readonly AudioStreamPlayer?[] tlo = new AudioStreamPlayer?[6];
+    readonly double[] glT = new double[6];
+    // [0] wolant, [1] kolumna, [2] klapy, [3] pompa paliwa
+    readonly AudioStreamPlayer3D?[] mech = new AudioStreamPlayer3D?[4];
+    readonly double[] glM = new double[4];
+    AudioStreamPlayer? krokGracz;
+    readonly AudioStream?[] kroki = new AudioStream?[4];
+    int krokNr;
+    readonly Random losKrok = new(19);
+
+    readonly bool[] pRozr = new bool[2], pDziala = new bool[2], pChor = new bool[2];
+    float pPrze, pPoch, pKlapy;
+    double odStartu;
+
+    static AudioStream? Nagranie(string nazwa, bool petla)
+    {
+        string p = Katalog + nazwa + ".ogg";
+        if (!ResourceLoader.Exists(p)) return null;
+        var s = GD.Load<AudioStream>(p);
+        if (s is AudioStreamOggVorbis o) o.Loop = petla;
+        return s;
+    }
+
+    AudioStreamPlayer3D Gracz3DB(AudioStream? st, Vector3 poz, string szyna, float unit = 25, float zasieg = 6000)
+    {
+        var p = new AudioStreamPlayer3D
+        {
+            Stream = st, Position = poz, Bus = szyna, UnitSize = unit, MaxDb = 6, VolumeDb = -80,
+            AttenuationModel = AudioStreamPlayer3D.AttenuationModelEnum.InverseDistance, MaxDistance = zasieg,
+        };
+        AddChild(p);
+        return p;
+    }
+
+    void ZbudujBiblioteke(Geometria geo)
+    {
+        string[] nazwy = { "silnik_jalowy", "silnik_przelot", "silnik_start", "silnik_szarpie", "silnik_przerywa", "smiglo_nisko", "smiglo_srednio", "smiglo_wysoko", "smiglo_wiatrak" };
+        var st = new AudioStream?[IleWarstw];
+        for (int k = 0; k < IleWarstw; k++) st[k] = Nagranie(nazwy[k], true);
+        biblioteka = st[1] != null && st[6] != null;
+        if (!biblioteka) return;
+        string[] strony = { "L", "R" };
+        for (int i = 0; i < 2; i++)
+        {
+            var poz = geo.Smigla.TryGetValue(strony[i], out var sm) ? new Vector3((float)sm.Srodek[0], (float)sm.Srodek[1], (float)sm.Srodek[2] + 1.5f) : new Vector3(i == 0 ? -4.4f : 4.4f, 5.5f, 4f);
+            for (int k = 0; k < IleWarstw; k++)
+            {
+                warstwa[i, k] = Gracz3DB(st[k], k >= 5 ? poz - new Vector3(0, 0, 1.5f) : poz, Ustawienia.SzynaSamolot);
+                if (st[k] != null) warstwa[i, k].Play(i == 0 ? 0 : 3.7f);   // drugi silnik od innego miejsca nagrania, żeby nie dudniły identycznie
+            }
+            rozrusznik[i] = Gracz3DB(null, poz, Ustawienia.SzynaSamolot);
+            zdarzenie[i] = Gracz3DB(null, poz, Ustawienia.SzynaSamolot);
+        }
+        sRozr = Nagranie("silnik_rozrusznik", false); sZaskok = Nagranie("silnik_zaskok", false); sZaskokCieply = Nagranie("silnik_zaskok_cieply", false);
+        sWylacz = Nagranie("silnik_wylaczenie", false); sAwaria = Nagranie("silnik_awaria", false); sChor = Nagranie("choragiewka", false);
+        sUderzenie = Nagranie("woda_uderzenie", false);
+
+        string[] tla = { "woda_postoj", "woda_kolowanie", "woda_slizg", "kadlub_skrzyp", "wiatr_kabina", "wiatr_zewn" };
+        for (int k = 0; k < tla.Length; k++)
+        {
+            var s = Nagranie(tla[k], true);
+            if (s == null) continue;
+            tlo[k] = new AudioStreamPlayer { Stream = s, Bus = k == 3 ? Ustawienia.SzynaEfekty : Ustawienia.SzynaSamolot, VolumeDb = -80, Autoplay = true };
+            AddChild(tlo[k]);
+        }
+        // wolant i kolumna przy pilotach, silnik klap w kadłubie pod skrzydłem, pompy przy zbiornikach kadłubowych nad redanem
+        var kokpit = Gra.Fotele.Count > 0 ? (Gra.Fotele[0] + (Gra.Fotele.Count > 1 ? Gra.Fotele[1] : Gra.Fotele[0])) / 2 + new Vector3(0, -0.6f, -0.4f) : new Vector3(0, 3.0f, 3.0f);
+        Vector3[] gdzie = { kokpit, kokpit, new Vector3(0, 4.3f, 7.5f), new Vector3(0, 1.4f, 9.8f) };
+        string[] mn = { "wolant", "kolumna", "klapy", "pompa_elektryczna" };
+        for (int k = 0; k < mech.Length; k++)
+        {
+            var s = Nagranie(mn[k], true);
+            if (s == null) continue;
+            mech[k] = Gracz3DB(s, gdzie[k], Ustawienia.SzynaEfekty, 1.5f, 25);
+            mech[k]!.Play();
+        }
+        for (int k = 0; k < kroki.Length; k++) kroki[k] = Nagranie($"krok_{k}", false);
+        krokGracz = new AudioStreamPlayer { Bus = Ustawienia.SzynaEfekty, VolumeDb = -14 };
+        AddChild(krokGracz);
+    }
+
+    /// <summary>Waga barwy k przy obrotach obr (trójkąty między punktami, przenikanie o stałej mocy).</summary>
+    static double Waga(double[] pkt, int k, double obr)
+    {
+        double w;
+        if (k == 0) w = obr <= pkt[0] ? 1 : Math.Clamp((pkt[1] - obr) / (pkt[1] - pkt[0]), 0, 1);
+        else if (k == pkt.Length - 1) w = obr >= pkt[k] ? 1 : Math.Clamp((obr - pkt[k - 1]) / (pkt[k] - pkt[k - 1]), 0, 1);
+        else w = obr < pkt[k] ? Math.Clamp((obr - pkt[k - 1]) / (pkt[k] - pkt[k - 1]), 0, 1) : Math.Clamp((pkt[k + 1] - obr) / (pkt[k + 1] - pkt[k]), 0, 1);
+        return Math.Sqrt(w);
+    }
+
+    void UstawW(int i, int k, double wys, double glos, double dt)
+    {
+        var p = warstwa[i, k];
+        if (p == null || p.Stream == null) return;
+        glW[i, k] += (glos - glW[i, k]) * Math.Min(1, dt * 8);
+        p.PitchScale = (float)Math.Clamp(wys, 0.3, 2.0);
+        p.VolumeDb = Db(glW[i, k]);
+    }
+
+    static void Glosnosc(Node? p, ref double gl, double cel, double szybkosc, double dt, double wys = 1)
+    {
+        gl += (cel - gl) * Math.Min(1, dt * szybkosc);
+        if (p is AudioStreamPlayer a) { a.VolumeDb = Db(gl); a.PitchScale = (float)wys; }
+        else if (p is AudioStreamPlayer3D b) { b.VolumeDb = Db(gl); b.PitchScale = (float)wys; }
+    }
+
+    void Jednorazowy(AudioStreamPlayer3D? p, AudioStream? s, double glos)
+    {
+        if (p == null || s == null) return;
+        p.Stream = s; p.VolumeDb = Db(glos); p.PitchScale = 1; p.Play();
+    }
+
+    void AktualizujBiblioteke(float[] tel, bool wKabinie, double kab, double dt)
+    {
+        if (!biblioteka) return;
+        odStartu += dt;
+        // pauza, pierwsze sekundy i przeskoki stanu (nowa misja, start w powietrzu) nie wywołują zdarzeń silnika
+        bool zdarzenia = odStartu > 2 && tel[Tel.Pauza] < 0.5f;
+        int flagi = tel.Length > Tel.DzwFlagi ? (int)tel[Tel.DzwFlagi] : 0;
+        for (int i = 0; i < 2; i++)
+        {
+            double obr = tel[Tel.Obr0 + i], moc = tel[Tel.Moc0 + i];
+            bool dziala = tel[Tel.Dziala0 + i] > 0.5f, chor = tel[Tel.Chor0 + i] > 0.5f;
+            bool rozr = (flagi & (i == 0 ? Tel.DzRozrL : Tel.DzRozrP)) != 0;
+            double spr = tel.Length > Tel.Spraw0 + i ? tel[Tel.Spraw0 + i] : 1;
+            Miks.Silnik(obr, moc, out _, out double g);
+            if (!dziala) g *= 0.15;   // obracany wiatrem albo dobiegający: tylko mechanika, bez spalania
+            double szarp = dziala ? Math.Clamp((0.92 - spr) / 0.5, 0, 1) : 0, przer = dziala ? Math.Clamp((0.6 - spr) / 0.4, 0, 1) : 0;
+            double zdrowy = 1 - 0.7 * Math.Max(szarp, przer);
+            for (int k = 0; k < 3; k++) UstawW(i, k, obr / ObrSilnika[k], g * kab * 0.8 * zdrowy * Waga(ObrSilnika, k, obr), dt);
+            UstawW(i, 3, obr / 1800, g * kab * szarp, dt);
+            UstawW(i, 4, obr / 1800, g * kab * przer, dt);
+            Miks.Smiglo(obr, moc, out _, out double gs);
+            for (int k = 0; k < 3; k++) UstawW(i, 5 + k, obr / ObrSmigla[k], gs * kab * 1.2 * Waga(ObrSmigla, k, obr), dt);
+            UstawW(i, 8, Math.Max(0.5, obr / 1200), !dziala && obr > 100 ? Math.Clamp(obr / 1200, 0, 1) * 0.5 * kab : 0, dt);
+
+            // rozrusznik: gra, dopóki mechanik kręci (po końcu nagrania od nowa)
+            var rp = rozrusznik[i];
+            if (rp != null && sRozr != null)
+            {
+                if (rozr && (!pRozr[i] || !rp.Playing)) { rp.Stream = sRozr; rp.VolumeDb = Db(0.7 * kab); rp.Play(); }
+                else if (!rozr && pRozr[i]) rp.Stop();
+            }
+            if (zdarzenia)
+            {
+                double temp = tel[Tel.TempOl0 + i];
+                if (dziala && !pDziala[i] && obr < 900) Jednorazowy(zdarzenie[i], temp > 40 && sZaskokCieply != null ? sZaskokCieply : sZaskok, 0.6 * kab);
+                if (!dziala && pDziala[i] && obr > 200) Jednorazowy(zdarzenie[i], spr <= 0.01 || obr > 1500 ? sAwaria : sWylacz, 0.7 * kab);
+                if (chor && !pChor[i] && obr > 300) Jednorazowy(zdarzenie[i], sChor, 0.6 * kab);
+            }
+            pRozr[i] = rozr; pDziala[i] = dziala; pChor[i] = chor;
+        }
+
+        // woda wg prędkości po wodzie
+        bool naWodzie = tel[Tel.NaWodzie] > 0.5f;
+        double v = Math.Max(0, tel[Tel.Ias]), wod = naWodzie ? 1 : 0;
+        Glosnosc(tlo[0], ref glT[0], wod * 0.45 * Math.Clamp(1 - v / 10, 0, 1), 4, dt);
+        Glosnosc(tlo[1], ref glT[1], wod * 0.7 * Math.Clamp(v / 8, 0, 1) * Math.Clamp((50 - v) / 20, 0, 1), 4, dt, 0.85 + 0.3 * Math.Clamp(v / 40, 0, 1));
+        Glosnosc(tlo[2], ref glT[2], wod * Math.Clamp((v - 28) / 25, 0, 1), 4, dt, 0.9 + 0.2 * Math.Clamp((v - 30) / 50, 0, 1));
+        // kadłub skrzypi przy przeciążeniu i na wodzie przy prędkości; słychać tylko w środku
+        double nz = Math.Abs(tel[Tel.Nz] - 1);
+        Glosnosc(tlo[3], ref glT[3], wKabinie ? Math.Clamp(nz / 1.5, 0, 1) * 0.6 + wod * Math.Clamp(v / 60, 0, 1) * 0.3 : 0, 3, dt);
+        double vw = Math.Clamp(tel[Tel.Tas] / 170, 0, 1.6);
+        Glosnosc(tlo[4], ref glT[4], wKabinie ? vw * vw * 0.5 * tlumSluch : 0, 6, dt, 0.85 + 0.3 * Math.Min(vw, 1));
+        Glosnosc(tlo[5], ref glT[5], wKabinie ? 0 : vw * vw * 0.6, 6, dt, 0.85 + 0.3 * Math.Min(vw, 1));
+
+        // linki sterów: z szybkości ruchu wolantu (przechylenie) i kolumny (pochylenie)
+        float prze = tel[Tel.DrPrze], poch = tel[Tel.DrPoch], klapy = tel[Tel.KlapyKat];
+        if (dt > 1e-4)
+        {
+            double sPrze = Math.Abs(prze - pPrze) / dt, sPoch = Math.Abs(poch - pPoch) / dt, sKlap = Math.Abs(klapy - pKlapy) / dt;
+            Glosnosc(mech[0], ref glM[0], Math.Clamp(sPrze / 1.5, 0, 1) * 0.5, 10, dt, 0.9 + 0.2 * Math.Clamp(sPrze / 1.5, 0, 1));
+            Glosnosc(mech[1], ref glM[1], Math.Clamp(sPoch / 1.5, 0, 1) * 0.5, 10, dt, 0.9 + 0.2 * Math.Clamp(sPoch / 1.5, 0, 1));
+            Glosnosc(mech[2], ref glM[2], sKlap > 0.01 ? 0.6 : 0, 5, dt);
+        }
+        Glosnosc(mech[3], ref glM[3], (flagi & Tel.DzPompa) != 0 ? 0.5 : 0, 3, dt);
+        pPrze = prze; pPoch = poch; pKlapy = klapy;
+    }
+
+    /// <summary>Uderzenie dna o wodę przy przyziemieniu (siła 0,3–1,2).</summary>
+    void UderzenieDna(float sila)
+    {
+        if (sUderzenie == null) return;
+        var p = new AudioStreamPlayer { Stream = sUderzenie, Bus = Ustawienia.SzynaEfekty, VolumeDb = Db(0.8 * sila) };
+        AddChild(p);
+        p.Play();
+        p.Finished += p.QueueFree;
+    }
+
+    /// <summary>Jeden krok własnej postaci (woła Gra co ~0,7 m drogi).</summary>
+    public void Krok()
+    {
+        if (krokGracz == null) return;
+        int n = losKrok.Next(kroki.Length);
+        if (n == krokNr) n = (n + 1) % kroki.Length;
+        krokNr = n;
+        if (kroki[n] == null) return;
+        krokGracz.Stream = kroki[n];
+        krokGracz.PitchScale = (float)(0.92 + 0.16 * losKrok.NextDouble());
+        krokGracz.Play();
+    }
+}

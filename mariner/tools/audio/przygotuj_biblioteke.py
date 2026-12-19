@@ -1,0 +1,92 @@
+"""Biblioteka dźwięków (ElevenLabs, 2026-12-19) -> mono .ogg do gry (assets/audio/biblioteka/).
+Pętle: poziom RMS wyrównany; tam, gdzie styk nie był czysty, przycięcie + przenikanie końca w początek.
+Jednorazowe: szczyt -3 dBFS. Kliknięcia i kroki: wycięte pojedyncze uderzenia z nagrań serii.
+Użycie: python3 przygotuj_biblioteke.py <katalog biblioteki> <katalog wyjścia>"""
+import sys, os, subprocess, numpy as np
+FS = 44100
+B, OUT = sys.argv[1], sys.argv[2]
+os.makedirs(OUT, exist_ok=True)
+S, K, O = B + '/silniki/', B + '/kabina_woda/', B + '/otoczenie_walka/'
+EL = 'ElevenLabs_audio_elevenlabs-sound-effects-v3_'
+
+def wczytaj(p):
+    r = subprocess.run(['ffmpeg', '-v', 'quiet', '-i', p, '-ac', '1', '-ar', str(FS), '-f', 'f32le', '-'], capture_output=True, check=True)
+    return np.frombuffer(r.stdout, np.float32).astype(np.float64)
+
+def zapisz(nazwa, x):
+    x = np.clip(x, -1, 1).astype(np.float32)
+    subprocess.run(['ffmpeg', '-v', 'quiet', '-y', '-f', 'f32le', '-ar', str(FS), '-ac', '1', '-i', '-', '-c:a', 'libvorbis', '-q:a', '4',
+                    os.path.join(OUT, nazwa + '.ogg')], input=x.tobytes(), check=True)
+
+def rms_db(x): return 20 * np.log10(np.sqrt((x ** 2).mean()) + 1e-12)
+
+def petla(nazwa, plik, rms=-18.0, od=0.0, do=None, przenik=0.0):
+    x = wczytaj(plik)
+    a, b = int(od * FS), (len(x) if do is None else int(do * FS))
+    x = x[a:b]
+    if przenik > 0:
+        n = int(przenik * FS)
+        w = np.linspace(0, 1, n)
+        glowa = x[:n] * w + x[-n:] * (1 - w)
+        x = np.concatenate([glowa, x[n:-n]])
+    x = x * 10 ** ((rms - rms_db(x)) / 20)
+    pk = np.abs(x).max()
+    if pk > 0.95: x *= 0.95 / pk          # bez przesterowania (kilka plików miało szczyty > 0 dBFS)
+    zapisz(nazwa, x)
+
+def raz(nazwa, plik, szczyt=-3.0, od=0.0, do=None, wygas=0.05):
+    x = wczytaj(plik)
+    x = x[int(od * FS):(len(x) if do is None else int(do * FS))].copy()
+    n = int(wygas * FS)
+    if n > 0: x[-n:] *= np.linspace(1, 0, n)
+    x *= 10 ** (szczyt / 20) / (np.abs(x).max() + 1e-12)
+    zapisz(nazwa, x)
+
+def wytnij(nazwa, plik, poczatki, dl, szczyt=-3.0):
+    x = wczytaj(plik)
+    for k, t in enumerate(poczatki):
+        a = max(0, int((t - 0.01) * FS)); y = x[a:a + int(dl * FS)].copy()
+        n = int(0.004 * FS); y[:n] *= np.linspace(0, 1, n)
+        m = int(dl * 0.5 * FS); y[-m:] *= np.linspace(1, 0, m) ** 2
+        y *= 10 ** (szczyt / 20) / (np.abs(y).max() + 1e-12)
+        zapisz(f'{nazwa}_{k}', y)
+
+# silniki: pętle tej samej wysokości (pomiar 80–100 Hz w każdej), więc trzy barwy strojone obrotami w grze
+petla('silnik_jalowy', S + '06_engine_ext_0800rpm_loop.mp3')
+petla('silnik_przelot', S + '10_engine_ext_2100rpm_loop.mp3')
+petla('silnik_start', S + '12_engine_ext_2600rpm_loop.mp3')
+petla('silnik_szarpie', S + '25_engine_damaged_rough_loop.mp3')
+petla('silnik_przerywa', S + '24_engine_misfire_loop.mp3')
+petla('smiglo_nisko', S + '16_propeller_low_loop.mp3')
+petla('smiglo_srednio', S + '17_propeller_medium_loop.mp3')
+petla('smiglo_wysoko', S + '18_propeller_high_loop.mp3')
+petla('smiglo_wiatrak', S + '27_propeller_windmilling_loop.mp3')
+raz('silnik_rozrusznik', S + '01_engine_starter.mp3', -4, 0.05, 7.6)
+raz('silnik_zaskok', S + '02_engine_ignition.mp3', -4, 0.12, 7.9)
+raz('silnik_zaskok_cieply', S + '04_engine_warm_start.mp3', -4, 0.08, 9.7)
+raz('silnik_wylaczenie', S + '23_engine_shutdown.mp3', -4, 0.1, 9.0)
+raz('silnik_awaria', S + '26_engine_failure.mp3', -3, 0.2, 11.4)
+raz('choragiewka', S + '28_propeller_feathering.mp3', -6, 0.09, 9.6)
+# woda, kadłub, wiatr
+petla('woda_postoj', O + EL + 'Flying boat flo_2026-12-18T07_43_44.mp3', -20)
+petla('woda_kolowanie', K + 'taxi_water.wav', -20)
+petla('woda_slizg', K + EL + 'Flying boat hul_2026-12-16T20_55_30.mp3', -18)
+raz('woda_uderzenie', K + EL + 'Hard flying boa_2026-12-16T20_55_34.mp3', -2, 0.14, 2.2, 0.3)
+petla('kadlub_skrzyp', K + 'flex.wav', -22)
+petla('wiatr_kabina', K + 'wind_cabin.wav.mp3', -18)
+petla('wiatr_zewn', O + EL + 'Loud wind rushi_2026-12-18T07_37_59.mp3', -18)
+# mechanizmy kabiny: pojedyncze uderzenia z nagrań serii (początki z detekcji energii)
+wytnij('klik_dzwignia', K + 'lever_detent.wav', [0.334], 0.45)
+wytnij('klik_zapadka', K + 'selector.wav', [0.294, 0.474, 0.908], 0.16)
+wytnij('klik_tik', K + 'knob.wav', [0.095, 0.284, 0.459, 0.634], 0.12)
+petla('wolant', K + 'yoke.wav', -24)
+petla('kolumna', K + 'column.wav', -24)
+petla('pompa_elektryczna', K + 'Pompa elektryczna.mp3', -24)
+petla('klapy', K + 'Ruch klap.mp3', -22)
+# kroki: 4 pojedyncze z nagrania „Boots walking … (2)” (czyste, co ~1,1 s)
+wytnij('krok', O + EL + 'Boots walking o_2026-12-18T07_56_56 (2).mp3', [0.963, 2.025, 3.223, 4.24], 0.42, -6)
+# wyciek paliwa i iskry: nagrania z ciszą na końcach -> przycięte i zapętlone przenikaniem
+petla('paliwo_wyciek', O + EL + 'Aviation fuel l_2026-12-18T07_57_10.mp3', -26, 1.0, 7.1, 0.4)
+petla('iskry', O + EL + 'Sparks fizzing _2026-12-18T07_42_13.mp3', -24, 0.55, 4.5, 0.3)
+raz('zwarcie', O + EL + 'Short electrica_2026-12-18T07_41_56.mp3', -4, 0.05, 1.0)
+print('gotowe:', len(os.listdir(OUT)), 'plików')

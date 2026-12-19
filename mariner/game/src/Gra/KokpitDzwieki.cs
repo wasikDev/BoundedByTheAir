@@ -14,6 +14,8 @@ public partial class Kokpit
     const int IleGraczyKlik = 8;            // naraz grające kliknięcia (pula, bez tworzenia węzłów w trakcie gry)
     const int MaksZmianNaraz = 6;           // więcej zmian w jednej klatce = reset/dołączenie do gry → cisza
     readonly AudioStreamWav[] klikSt = new AudioStreamWav[Synteza.IleKlikow];
+    // 2026-12-19: nagrania z biblioteki (pojedyncze uderzenia) dla zapadki, dźwigni i tiku pokrętła; reszta z syntezy
+    readonly AudioStream[]?[] klikNagr = new AudioStream[]?[Synteza.IleKlikow];
     readonly AudioStreamPlayer3D[] klikGr = new AudioStreamPlayer3D[IleGraczyKlik];
     Synteza.Klik[] klikRodz = Array.Empty<Synteza.Klik>();
     Node3D?[] klikMiejsce = Array.Empty<Node3D?>();
@@ -33,6 +35,17 @@ public partial class Kokpit
         {
             var s = Synteza.Klikniecie((Synteza.Klik)k);
             klikSt[k] = new AudioStreamWav { Data = Synteza.Pcm16(s), Format = AudioStreamWav.FormatEnum.Format16Bits, MixRate = Synteza.Fs, Stereo = false };
+        }
+        (Synteza.Klik k, string plik, int ile)[] nagr = { (Synteza.Klik.Zapadka, "klik_zapadka", 3), (Synteza.Klik.Dzwignia, "klik_dzwignia", 1), (Synteza.Klik.Tik, "klik_tik", 4) };
+        foreach (var (k, plik, ile) in nagr)
+        {
+            var l = new System.Collections.Generic.List<AudioStream>();
+            for (int j = 0; j < ile; j++)
+            {
+                string sc = $"res://assets/audio/biblioteka/{plik}_{j}.ogg";
+                if (ResourceLoader.Exists(sc) && GD.Load<AudioStream>(sc) is AudioStream a) l.Add(a);
+            }
+            if (l.Count > 0) klikNagr[(int)k] = l.ToArray();
         }
         Ustawienia.Szyna(Ustawienia.SzynaEfekty);
         for (int i = 0; i < IleGraczyKlik; i++)
@@ -116,7 +129,8 @@ public partial class Kokpit
         var g = klikGr[klikNast];
         klikNast = (klikNast + 1) % IleGraczyKlik;
         int r = (int)klikRodz[i];
-        g.Stream = klikSt[r];
+        var nagr = klikNagr[r];
+        g.Stream = nagr != null ? nagr[klikLos.Next(nagr.Length)] : klikSt[r];
         g.Position = ToLocal(miejsce.GlobalPosition);
         g.PitchScale = (float)(0.93 + 0.14 * klikLos.NextDouble());   // każde kliknięcie trochę inne
         g.VolumeDb = KlikDb[r];
