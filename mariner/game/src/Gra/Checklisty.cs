@@ -59,6 +59,22 @@ public partial class Checklisty : CanvasLayer
             6. Gaz na jałowy po przyziemieniu, wolant do siebie
             7. Nocą: reflektory lądowania, flary na wodzie (pulpit 22)
             """),
+        ("PULPIT: SZYBY, ŁĄCZNOŚĆ, ŚWIATŁA", """
+            SZYBY: wycieraczki WYCIER L/P zbierają wodę (rozbieg, chmura,
+              deszcz); w chmurze poniżej 0 °C szron — grzanie szyb pulpit 12
+              (BEZP12_5) albo nagrzewnica mechanika
+            PITOT: w chmurze poniżej 0 °C zamarza — grzanie BEZP12_7;
+              prędkościomierz kłamie = Pitot
+            ŁĄCZNOŚĆ ATA (pulpit 2): radio pilota BEZP12_4, głośność > 5 %;
+              kanał 1 wieża (QNH, zgoda), 2 patrol, 3 tender (boja), 4 awaryjny
+            INTERKOM: BEZP12_2; przycisk = brzęczyk u całej załogi
+            IFF przed powrotem (25 Mm od bazy): zasilanie, nadawanie,
+              tryb = kod dnia z rozkazu — bez odpowiedzi alarm bazy
+            ŚWIATŁA: cumownicze (11) przy podejściu do boi, reflektory
+              lądowania 1–2 (20 A każdy)
+            WYŁĄCZNIKI D8–D10 (mechanik): celownik/P.D.I., ATA/interkom,
+              grzanie szyb — gdy nic nie działa, sprawdź je
+            """),
         ("AWARIE", """
             SILNIK STAJE: gaz zamknąć, CHORĄGIEWKA (osłona, pulpit 17/21),
               zapłon OFF, mieszanka IDLE CUT-OFF, trymer kierunku na sprawny
@@ -115,10 +131,17 @@ public partial class Checklisty : CanvasLayer
     public override void _UnhandledInput(InputEvent e)
     {
         if (zablokowane || e is not InputEventKey { Pressed: true, Echo: false } k || k.PhysicalKeycode != Key.L) return;
-        int ile = Strony().Count;
-        strona = strona + 1 >= ile ? -1 : strona + 1;
-        Odswiez();
+        Dalej();
         GetViewport().SetInputAsHandled();
+    }
+
+    bool podPoprz;
+
+    /// <summary>Kolejna strona (jak klawisz L): po ostatniej chowa.</summary>
+    void Dalej()
+    {
+        strona = strona + 1 >= Strony().Count ? -1 : strona + 1;
+        Odswiez();
     }
 
     public void Aktualizuj(StanKabiny k, float[]? t, int fotel, bool zajete)
@@ -126,6 +149,10 @@ public partial class Checklisty : CanvasLayer
         kab = k; tel = t;
         zablokowane = zajete;
         if (zajete && strona >= 0) { strona = -1; kartka.Visible = false; }
+        // klik w podkładkę na burcie (PODKLADKA_L / _P w kabinie pilotów) działa jak L
+        bool pod = k.Wl(Kabina.I("PODKLADKA_L")) || k.Wl(Kabina.I("PODKLADKA_P"));
+        if (pod && !podPoprz && !zajete) Dalej();
+        podPoprz = pod;
         string st = fotel >= 0 && fotel < Gra.KluczeFoteli.Count ? Gra.KluczeFoteli[fotel] : "pilot";
         if (st != stanowisko) { stanowisko = st; if (strona >= Strony().Count) strona = -1; }
         if (strona == 0) Odswiez();   // rozruch odhacza się na żywo

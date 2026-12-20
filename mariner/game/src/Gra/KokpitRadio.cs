@@ -132,7 +132,8 @@ public partial class Kokpit
         if (t.Length < Tel.Ile) return;
         const string g = "PIV_GO9_SECTION_";
         float wn = t[Tel.Go9Wysokie];
-        Miernik(g + "1_TOPMETER", t[Tel.Go9Antena]);                 // prąd anteny
+        int pm = k.Poz(Kabina.I("GO9_S1_DOL_3"));                      // przełącznik miernika sekcji 1: antena / anoda / siatka
+        Miernik(g + "1_TOPMETER", pm == 0 ? t[Tel.Go9Antena] : pm == 1 ? t[Tel.Go9Anoda] : t[Tel.Go9Anoda] * 0.4f * wn);
         Miernik(g + "1_MIDMETER", t[Tel.Go9Anoda] * 0.4f * wn);       // prąd siatki (orientacyjnie)
         Miernik(g + "2_METER_0", t[Tel.Go9Anoda]);                   // prąd anody stopnia mocy
         Miernik(g + "2_METER_1", wn * 0.85f);                         // wysokie napięcie

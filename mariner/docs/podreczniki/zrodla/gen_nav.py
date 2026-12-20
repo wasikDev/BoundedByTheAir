@@ -63,7 +63,7 @@ sektor jest na arkuszu jako czerwony okrąg. Pod nim wiersz <span class="pl">TY<
 Kompas zdalny — prądu przyrządów (przetwornica). Poproś o nie przed startem. Misja zaczyna się z zimnego samolotu: wzmacniacz kompasu (<span class="pl">COMPASS AMPL</span>) i radar są wyłączone — włącz je, gdy będzie prąd.</div>
 """)
 
-d = json.load(open('/tmp/pod/n_fig2.json')); d['pts'].update({'PPI': [699, 408], 'ASC': [1298, 363]}); json.dump(d, open('/tmp/pod/n_fig2.json', 'w'))
+# n_fig2: render STATION_RADAR.glb (AN/APS-15, PR 156) z punktami PPI i ASC dopisanymi przy wycinaniu (zob. README)
 f1 = figura('/tmp/pod/n_fig1.png', '/tmp/pod/n_fig1.json', [
     ('PIV_NAV_CAGING_SWITCH', '1', 0, 0), ('PIV_NAV_COMPASS_NEEDLE_0', '2', 0, -70), ('PIV_NAV_COMPASS_VARIATION_KNOB', '3', 0, 30),
     ('PIV_NAV_AMPLIFIER_SWITCH_OPTIONAL', '4', 0, 0), ('PIV_NAV_ASI_NEEDLE_0', '5', 0, 40), ('PIV_NAV_ALT_NEEDLE_1', '6', 0, 45),
@@ -94,35 +94,42 @@ Podając kurs pilotom, mów, który: <i>„kurs rzeczywisty 330, magnetyczny 322
 """)
 
 f2 = figura('/tmp/pod/n_fig2.png', '/tmp/pod/n_fig2.json', [
-    ('PIV_SWITCH_00', '1', 0, 0), ('PIV_SWITCH_01', '2', 0, 0), ('PIV_SWITCH_02', '3', 0, 0), ('PIV_SWITCH_04', '4', 0, 0),
-    ('PIV_CONTROL_02', '5', 0, 0), ('PIV_CONTROL_03', '6', 0, 0), ('PIV_CONTROL_04', '7', 0, 0), ('PIV_CONTROL_00', '8', 0, 0),
-    ('PIV_CONTROL_01', '9', 0, 0), ('PPI', 'A', 0, 0), ('ASC', 'B', 0, 0),
-    ('PIV_SWITCH_03', '10', 0, 0), ('PIV_SWITCH_05', '11', 0, 0), ('PIV_CONTROL_05', '12', 0, 0), ('PIV_CONTROL_06', '13', 0, 0),
-    ('PIV_CONTROL_07', '14', 0, 0), ('PIV_CONTROL_08', '15', 0, 0), ('PIV_CONTROL_09', '16', 0, 0), ('PIV_CONTROL_10', '17', 0, 0), ('PIV_CONTROL_11', '18', 0, 0)],
-    'Rys. 2 — Konsola radaru poszukiwawczego (A — wskaźnik PPI, B — wskaźnik A)', r=24, fs=24)
+    ('PIV_SWITCH_00', '1', 0, 0), ('PIV_SWITCH_01', '2', 0, 0), ('PIV_SWITCH_02', '3', 0, 0), ('PIV_SWITCH_04', '4', 0, 0), ('PIV_SWITCH_05', '5', 0, 0),
+    ('PIV_CONTROL_00', '6', 0, 0), ('PIV_CONTROL_03', '7', 0, 0), ('PIV_CONTROL_01', '8', 0, 0), ('PIV_CONTROL_06', '9', 0, 0),
+    ('PIV_CONTROL_07', '10', 0, 0), ('PIV_CONTROL_10', '11', 0, 0),
+    ('PIV_CONTROL_02', '12', 0, 0), ('PIV_CONTROL_04', '13', 0, 0), ('PIV_CONTROL_05', '14', 0, 0), ('PIV_SWITCH_03', '15', 0, 0),
+    ('PIV_CONTROL_08', '16', 0, 0), ('PIV_CONTROL_09', '17', 0, 0), ('PIV_CONTROL_11', '18', 0, 0), ('PPI', 'A', 0, 0), ('ASC', 'B', 0, 0)],
+    'Rys. 2 — Radar AN/APS-15: skrzynka sterowania C-60/AP (po lewej) i wskaźnik (A — PPI, B — wskaźnik A)', r=21, fs=21, styl='width:100%')
 add(f2 + """<table style="font-size:8pt">
 <tr><td class="n">1</td><td>Zasilanie <span class="pl">POWER</span></td><td>żarzenie lamp, ok. <b>60 s</b> rozgrzewania; 15 A</td></tr>
-<tr><td class="n">2</td><td>Nadajnik <span class="pl">STBY – OPERATE</span></td><td>OPERATE = nadaje (po rozgrzaniu); +30 A</td></tr>
-<tr><td class="n">3</td><td>Obrót anteny <span class="pl">ANT. SCAN</span></td><td>STOP / ROTATE (6 obr./min); +5 A</td></tr>
-<tr><td class="n">4</td><td>Tryb <span class="pl">SRCH – BCN</span></td><td>SEARCH — echa; BEACON — radiolatarnia radarowa bazy</td></tr>
+<tr><td class="n">2</td><td>Nadajnik <span class="pl">TRANSMITTER</span></td><td>STAND-BY / OPERATE — OPERATE nadaje (po rozgrzaniu); +30 A</td></tr>
+<tr><td class="n">3</td><td>Obrót anteny <span class="pl">ANTENNA</span></td><td>STOP / ROTATE (6 obr./min); +5 A</td></tr>
+<tr><td class="n">4</td><td>Tryb <span class="pl">FUNCTION</span></td><td>SEARCH — echa; BEACON — radiolatarnia radarowa bazy</td></tr>
+<tr><td class="n">5</td><td>Automatyczne strojenie <span class="pl">A.F.C.</span></td><td>ON — odbiornik sam trzyma się nadajnika: <b>szersze okno strojenia</b> (TUNING ±24 zamiast ±15)</td></tr>
 </table>""")
 
-add("""<h2>Konsola radaru (rys. 2), ciąg dalszy</h2>
-<table style="font-size:8pt">
-<tr><td class="n">5</td><td>Zakres <span class="pl">RANGE</span></td><td>4 · <b>20</b> · 50 · 100 Mm (promień ekranu)</td></tr>
-<tr><td class="n">6</td><td>Wzmocnienie <span class="pl">GAIN</span></td><td>więcej = słabsze echa widać, ale więcej ech od fal</td></tr>
-<tr><td class="n">7</td><td>Jasność <span class="pl">INTENSITY</span></td><td>jasność obrazu</td></tr>
-<tr><td class="n">8</td><td>Strojenie odbiornika <span class="pl">TUNING</span></td><td><b>SEARCH ≈ 30</b> · <b>BEACON ≈ 62</b> (skala 0–100)</td></tr>
-<tr><td class="n">9</td><td>Pochylenie anteny (pokrętło bez tabliczki)</td><td>−10° … +10°; w górę zmniejsza echa od fal</td></tr>
+add("""<h2>Radar (rys. 2), ciąg dalszy</h2>
+<table style="font-size:7.4pt">
+<tr><td class="n">6</td><td>Strojenie odbiornika <span class="pl">TUNING</span></td><td><b>SEARCH ≈ 30</b> · <b>BEACON ≈ 62</b> (skala 0–100)</td></tr>
+<tr><td class="n">7</td><td>Wzmocnienie <span class="pl">RCVR GAIN</span></td><td>więcej = słabsze echa, ale i więcej ech od fal</td></tr>
+<tr><td class="n">8</td><td>Pochylenie anteny <span class="pl">ANT. TILT</span></td><td>−20° … +20°; w górę zmniejsza echa od fal</td></tr>
+<tr><td class="n">9</td><td>Tłumienie bliskich ech <span class="pl">S.T.C.</span></td><td>osłabia fale i bliskie echa</td></tr>
+<tr><td class="n">10</td><td>Wzmocnienie beacona <span class="pl">BEACON GAIN</span></td><td>BEACON: mocniejsze echo radiolatarni</td></tr>
+<tr><td class="n">11</td><td>Sektor <span class="pl">SECTOR</span></td><td>0 = pełny obrót; w prawo antena <b>kołysze się tylko przed dziobem</b> (do ±27°); poza sektorem nic nie widać ani nie przekażesz (B)</td></tr>
+<tr><td class="n">12</td><td>Zakres <span class="pl">RANGE – MILES</span></td><td>5 · <b>20</b> · 50 · 100 Mm (promień ekranu)</td></tr>
+<tr><td class="n">13</td><td>Jasność <span class="pl">INTENSITY</span></td><td>jasność obrazu (za jasno = rozlewa się)</td></tr>
+<tr><td class="n">14</td><td>Ostrość <span class="pl">FOCUS</span></td><td>najostrzej ok. 5–6, poza tym echa się rozmywają</td></tr>
+<tr><td class="n">15</td><td>Znaczniki <span class="pl">RANGE MARKS</span></td><td>ON — pierścienie odległości na PPI i kreski na A (1 · 5 · 10 · 20 Mm wg zakresu)</td></tr>
+<tr><td class="n">16</td><td>Jasność znaczników <span class="pl">MARKER INT.</span></td><td>jasność pierścieni (przy RANGE MARKS ON)</td></tr>
+<tr><td class="n">17</td><td>Otwarty środek <span class="pl">OPEN CENTER</span></td><td>ciemna dziura na środku PPI bez fal i ech, do 15 % promienia; 0 = wył.</td></tr>
+<tr><td class="n">18</td><td>Podświetlenie skal <span class="pl">DIAL LIGHTS</span></td><td>ciepła poświata ekranu na pulpicie</td></tr>
 <tr><td class="n">A</td><td>Wskaźnik PPI (duży)</td><td>mapa ech wokół samolotu, dziób u góry</td></tr>
 <tr><td class="n">B</td><td>Wskaźnik A (mały)</td><td>odległość echa w kierunku, w który patrzy antena</td></tr>
-<tr><td class="n">10–18</td><td class="ina" colspan="2">RANGE MARKS, A.F.C., FOCUS, S.T.C., BEACON GAIN, MARKER INT., SWEEP CENTER, SECTOR, DIAL LIGHT;
-wskaźnik pochylenia anteny po prawej stronie konsoli</td></tr>
 </table>
 <h2>Zasięgi</h2>
-<table style="font-size:8pt">
+<table style="font-size:7.4pt">
 <tr><th>Cel</th><th>Tryb, strojenie</th><th>Widać do</th></tr>
-<tr><td>okręt z misji</td><td>SEARCH, 30 (±15)</td><td>ok. <b>30 Mm</b> (55 km); nisko mniej — horyzont radarowy</td></tr>
+<tr><td>okręt z misji</td><td>SEARCH, 30 (±15; z A.F.C. ±24)</td><td>ok. <b>30 Mm</b> (55 km); nisko mniej — horyzont radarowy</td></tr>
 <tr><td>statki bazy</td><td>SEARCH, 30</td><td>ok. 25 Mm</td></tr>
 <tr><td>radiolatarnia radarowa bazy</td><td>BEACON, 62</td><td>ok. <b>100 Mm</b>, mocne echo</td></tr>
 <tr><td>fale</td><td>SEARCH</td><td>blisko samolotu, tym dalej, im wyżej lecisz</td></tr>
@@ -131,7 +138,7 @@ wskaźnik pochylenia anteny po prawej stronie konsoli</td></tr>
 <tr><th>Wysokość lotu</th><td>50 ft</td><td>100 ft</td><td>200 ft</td><td>≥ 300 ft</td></tr>
 <tr><th>Okręt widać do</th><td>ok. 17 Mm</td><td>ok. 21 Mm</td><td>ok. 26 Mm</td><td>30 Mm (granica radaru)</td></tr>
 </table>
-<p style="font-size:8pt">Bliżej niż wysokość lotu nie ma żadnych ech — na środku PPI ciemne koło. Wysp i innych samolotów w tej wersji nie ma.</p>
+<p style="font-size:7.4pt">Bliżej niż wysokość lotu nie ma ech — na środku PPI ciemne koło. Wysp i innych samolotów w tej wersji nie ma.</p>
 """)
 
 add("""<div class="sec">SEKCJA III</div><h1>Arkusz nawigacyjny</h1>
@@ -186,15 +193,15 @@ add(f"""<div class="sec">SEKCJA IV</div><h1>Obraz radaru</h1>
 <div style="display:flex;gap:4mm;align-items:center">{ppi}
 <div style="font-size:8pt"><b>Wskaźnik PPI</b>: samolot w środku, dziób u góry. Wiązka obiega ekran raz na 10 s, echa rozbłyskują i powoli gasną.
 <br><br><b>Namiar</b> echa = kąt od pionu, w prawo dodatnio (zegar: godz. 3 = 090, godz. 9 = 270 albo „90 w lewo”).
-<br><br><b>Odległość</b> = (odległość od środka / promień ekranu) × zakres. Kropkowane pierścienie na rysunku to pomoc — <i>na ekranie ich nie ma</i>.</div></div>
+<br><br><b>Odległość</b> = (odległość od środka / promień ekranu) × zakres. Kropkowane pierścienie na rysunku to pomoc — na ekranie pojawiają się dopiero po włączeniu <span class="pl">RANGE MARKS</span> (15).</div></div>
 <p style="font-size:7.5pt;text-align:center">Rys. 4 — Wskaźnik PPI (schemat)</p>
 <h2>Wskaźnik A</h2>
 <p>Pozioma linia z „trawą” szumu. Gdy antena patrzy na echo, linia podskakuje: lewy brzeg = samolot, prawy brzeg = pełny zakres.
-Odległość czytaj stąd — jest dokładniejsza niż z PPI. Antenę możesz zatrzymać (<span class="pl">ANT. SCAN</span> STOP)
+Odległość czytaj stąd — jest dokładniejsza niż z PPI. Antenę możesz zatrzymać (<span class="pl">ANTENNA</span> STOP)
 dokładnie w chwili, gdy wiązka przechodzi przez echo, i spokojnie odczytać skok na A.</p>
 <h2>Echa od fal</h2>
-<p>Wokół środka plama drobnych ech — morze. Rośnie z wysokością lotu i wzmocnieniem. Zmniejszysz ją, pochylając antenę w górę (9)
-albo ściszając wzmocnienie (6). Okręt jest <b>jednym, wyraźnym, powtarzalnym</b> echem — fale migoczą.</p>
+<p>Wokół środka plama drobnych ech — morze. Rośnie z wysokością lotu i wzmocnieniem. Zmniejszysz ją, pochylając antenę w górę (8, <span class="pl">ANT. TILT</span>)
+albo ściszając wzmocnienie (7, <span class="pl">RCVR GAIN</span>) albo włączając S.T.C. (9). Okręt jest <b>jednym, wyraźnym, powtarzalnym</b> echem — fale migoczą.</p>
 <div class="note"><b class="t">ZAKRES</b>Szukaj na 50 Mm (dalej i tak nie widać okrętu), kontakt dokładnie mierz na 20 Mm, 5 Mm — tylko przy bazie i przy wodowaniu.</div>
 """)
 
@@ -203,7 +210,7 @@ add("""<div class="sec">SEKCJA V</div><h1>Procedury</h1>
 <ol>
 <li>Samolot jest zimny: radar wyłączony. Mechanik: szyna 10 ON. Piloci: bezpiecznik „radar ASG” (pulpit 12).</li>
 <li><span class="pl">POWER</span> ON — ekran jaśnieje, lampy grzeją się ok. 60 s.</li>
-<li><span class="pl">SRCH</span>, <span class="pl">TUNING</span> 30, <span class="pl">RANGE</span> 20 Mm, <span class="pl">GAIN</span> ok. 50, <span class="pl">ANT. SCAN</span> ROTATE.</li>
+<li><span class="pl">FUNCTION</span> SEARCH, <span class="pl">TUNING</span> 30 (z <span class="pl">A.F.C.</span> ON łatwiej trafić), <span class="pl">RANGE</span> 20 Mm, <span class="pl">RCVR GAIN</span> ok. 5, <span class="pl">ANTENNA</span> ROTATE.</li>
 <li>Po 60 s <span class="pl">OPERATE</span>. Na wodzie widać statki bazy blisko.</li>
 <li>Radar bierze razem 50 A — przy samym akumulatorze nie trzymaj go długo na OPERATE.</li>
 </ol>
@@ -226,12 +233,12 @@ add("""<div class="sec">SEKCJA V</div><h1>Procedury</h1>
 
 add("""<h2>D. Fix z radaru (BEACON)</h2>
 <ol>
-<li>Radarzysta: <span class="pl">BCN</span>, <span class="pl">TUNING</span> 62, zakres tak, żeby baza była na ekranie (do 100 Mm).</li>
+<li>Radarzysta: <span class="pl">FUNCTION</span> BEACON, <span class="pl">TUNING</span> 62, zakres tak, żeby baza była na ekranie (do 100 Mm).</li>
 <li>Mocne echo bazy — podaje <b>namiar od dziobu</b> i <b>odległość</b>: <i>„baza 150 w prawo, 36 mil”</i>.</li>
 <li>Nawigator: namiar rzeczywisty bazy = kurs + namiar od dziobu (w lewo odejmij). Kurs 330 + 150 = 480 − 360 = <b>120</b>.</li>
 <li>Samolot leży od bazy w kierunku <b>odwrotnym</b>: 120 + 180 = <b>300</b>, w odległości 36 Mm.</li>
 <li>Na arkuszu: PPM od bazy, linijka na 300° i 36 Mm — w tym miejscu <b>Shift + LPM</b>. Gotowe.</li>
-<li>Radarzysta wraca na <span class="pl">SRCH</span> i 30 — w BEACON okrętu nie widać.</li>
+<li>Radarzysta wraca na <span class="pl">SEARCH</span> i 30 — w BEACON okrętu nie widać.</li>
 </ol>
 <div class="note"><b class="t">NAMIAR Z RADIA</b>Radiooperator może dać namiar ramą na radiolatarnię „BZ” (tylko kierunek, bez odległości).
 To linia pozycyjna: samolot leży gdzieś na prostej przez bazę w kierunku namiar + 180°. Przecięcie tej linii z ZL daje przybliżony fix.</div>
@@ -255,7 +262,7 @@ add("""<h2>F. Powrót</h2>
 <li>Wodowanie najdalej <b>5 km od bazy</b>; misja kończy się, gdy prędkość spadnie poniżej 10 kt.</li>
 </ol>
 <h2>G. Po locie</h2>
-<p>Radar <span class="pl">STBY</span>, <span class="pl">POWER</span> OFF (oszczędza prąd na wodzie). Nawigator: <span class="key">M</span> — omówienie:
+<p>Radar <span class="pl">STAND-BY</span>, <span class="pl">POWER</span> OFF (oszczędza prąd na wodzie). Nawigator: <span class="key">M</span> — omówienie:
 zielony ślad pokazuje, gdzie naprawdę był samolot. Dobra robota to fix w odległości poniżej 2 Mm od zielonej linii.</p>
 <div class="sec" style="margin-top:4mm">SEKCJA VI</div><h1>Misja patrolowa</h1>
 <table style="font-size:8pt">
@@ -272,9 +279,9 @@ add("""<h1>Usterki</h1>
 <table style="font-size:8pt">
 <tr><th>Objaw</th><th>Przyczyna / co zrobić</th></tr>
 <tr><td>Ekran radaru ciemny</td><td>brak prądu: szyna 10 (mechanik), „radar ASG” (piloci); napięcie &lt; 18 V; POWER OFF</td></tr>
-<tr><td>Ekran świeci, brak wiązki</td><td>lampy się grzeją (60 s) albo STBY; ANT. SCAN na STOP</td></tr>
-<tr><td>Wiązka stoi w miejscu</td><td>ANT. SCAN STOP</td></tr>
-<tr><td>Same fale, żadnych ech</td><td>TUNING nie na 30; tryb BCN; okręt za horyzontem — wyżej</td></tr>
+<tr><td>Ekran świeci, brak wiązki</td><td>lampy się grzeją (60 s) albo STAND-BY; ANTENNA na STOP</td></tr>
+<tr><td>Wiązka stoi w miejscu</td><td>ANTENNA STOP</td></tr>
+<tr><td>Same fale, żadnych ech</td><td>TUNING nie na 30; tryb BEACON; okręt za horyzontem — wyżej</td></tr>
 <tr><td>Baza nie widać w BEACON</td><td>TUNING nie na 62; zakres za mały (echo poza ekranem); &gt; 100 Mm</td></tr>
 <tr><td>Cały środek ekranu zasypany</td><td>za duże wzmocnienie; pochyl antenę w górę</td></tr>
 <tr><td>Kompas zdalny stoi</td><td>aretaż; wzmacniacz OFF; brak prądu przyrządów (mechanik: przetwornica SPARE)</td></tr>
@@ -301,8 +308,8 @@ add("""
 <tr><td>znos L</td><td>kurs + znos · znos P: kurs − znos</td></tr>
 <tr><th colspan="2">Radar</th></tr>
 <tr><td>włączenie</td><td>szyna 10 · ASG · POWER · 60 s · OPERATE · ROTATE</td></tr>
-<tr><td>okręt</td><td>SRCH · TUNING 30 · 50 Mm · do 30 Mm · wysoko</td></tr>
-<tr><td>baza</td><td>BCN · TUNING 62 · do 100 Mm</td></tr>
+<tr><td>okręt</td><td>SEARCH · TUNING 30 · 50 Mm · do 30 Mm · wysoko</td></tr>
+<tr><td>baza</td><td>BEACON · TUNING 62 · do 100 Mm</td></tr>
 <tr><td>odległość</td><td>r / promień × zakres · dokładnie na wskaźniku A</td></tr>
 <tr><th colspan="2">Fix z BEACON</th></tr>
 <tr><td>1</td><td>namiar rzecz. bazy = kurs + namiar od dziobu</td></tr>

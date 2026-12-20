@@ -30,6 +30,8 @@ public partial class Kokpit
         ["FE_ODLODZ_SKRZ"] = (new[] { new Ruch("AW_ODLODZ", new Vector3(1, 0, 0), false, new[] { 0f, -80f }) }, "", 0.012f),
         ["FE_CO2"] = (new[] { new Ruch("AW_CO2", new Vector3(0, 0, 1), true, new[] { 0f, 0.08f }) }, "", 0.03f),
         ["RADIO_LAMPY"] = (Array.Empty<Ruch>(), "AW_LAMPY", 0.15f),
+        ["PODKLADKA_L"] = (Array.Empty<Ruch>(), "AW_PODKLADKA_L", 0.17f),
+        ["PODKLADKA_P"] = (Array.Empty<Ruch>(), "AW_PODKLADKA_P", 0.17f),
         ["WLAZ_53"] = (new[] { new Ruch("AW_WLAZ_53", new Vector3(1, 0, 0), false, new[] { 0f, -95f }) }, "AW_WLAZ_53_UCHWYT", 0.12f),
     };
 
@@ -86,6 +88,24 @@ public partial class Kokpit
             Bryla(n, new BoxMesh { Size = new Vector3(0.16f, 0.03f, 0.03f) }, stal, new Vector3(0, -h * 0.2f, 0.0f));   // obejma
             Bryla(n, new BoxMesh { Size = new Vector3(0.16f, 0.03f, 0.03f) }, stal, new Vector3(0, h * 0.25f, 0.0f));
             gasnice[i] = butla;
+        }
+
+        // podkładki z checklistami pilotów na burtach przy fotelach (miejsce przypuszczalne — nad pokrywą skrzynki na dane/mapy, za reflektorkiem)
+        foreach (var (nazwa, strona) in new[] { ("AW_PODKLADKA_L", -1f), ("AW_PODKLADKA_P", 1f) })
+        {
+            var pod = Wezel(nazwa, new Vector3(strona * 1.075f, 3.30f, 3.78f));
+            var drewno = Mat(new Color(0.34f, 0.24f, 0.15f), 0.0f, 0.85f);
+            var papier = Mat(new Color(0.88f, 0.85f, 0.74f), 0.0f, 0.95f);
+            Bryla(pod, new BoxMesh { Size = new Vector3(0.012f, 0.32f, 0.23f) }, drewno, Vector3.Zero, new Vector3(0, 0, strona * -4));   // płyta pochylona ku górze od ściany
+            Bryla(pod, new BoxMesh { Size = new Vector3(0.004f, 0.27f, 0.20f) }, papier, new Vector3(-strona * 0.0085f, -0.01f, 0));
+            Bryla(pod, new BoxMesh { Size = new Vector3(0.016f, 0.03f, 0.12f) }, stal, new Vector3(-strona * 0.011f, 0.14f, 0));          // zacisk
+            for (int w = 0; w < 6; w++)   // „maszynopis”: ciemne wiersze
+                Bryla(pod, new BoxMesh { Size = new Vector3(0.001f, 0.006f, w % 3 == 2 ? 0.10f : 0.16f) }, czarny, new Vector3(-strona * 0.0105f, 0.085f - 0.038f * w, w % 3 == 2 ? -0.03f : 0));
+            pod.AddChild(new Label3D
+            {
+                Text = "PBM-3D\nCHECK LIST", FontSize = 24, PixelSize = 0.0005f, Modulate = new Color(0.12f, 0.1f, 0.09f), Position = new Vector3(-strona * 0.0115f, 0.115f, 0),
+                RotationDegrees = new Vector3(0, -strona * 90f, 0), NoDepthTest = false, DoubleSided = false,
+            });
         }
 
         // przekładnia klap pod stropem (rys. 41) i korba

@@ -71,10 +71,10 @@ Pierwsza po 4–10 min lotu, kolejne co 7–15 min, najwyżej 3 naraz. Mechanik 
 
 ## Znane braki
 - Tabliczki na panelu puste.
-- Elementy bez działania w świecie mają na tabliczce dopisek „nieaktywny” (w tabeli niżej *nieaktywny*); od 2026-12-19 został tylko SWIATLA_11.
+- Elementy bez działania w świecie mają na tabliczce dopisek „nieaktywny” (w tabeli niżej *nieaktywny*); od 2026-12-20 nie ma już żadnego martwego przełącznika w kabinie (zob. „Dorobione 2026-12-20”).
 - Pochylenia reflektorków bocznych (`REFL_L_EL`, `REFL_P_EL`) nie da się jeszcze chwycić myszą — 114 ze 116 elementów jest klikalnych.
 
-## Wszystkie elementy (116)
+## Elementy pulpitu i tablicy pilotów (118)
 Tabela generowana: `cd game/testy && dotnet run -c Release -- kabina_md`.
 
 | Id | Element | Stany / zakres | Domyślnie |
@@ -123,7 +123,7 @@ Tabela generowana: `cd game/testy && dotnet run -c Release -- kabina_md`.
 | `SWIATLA_8` | Światła zewnętrzne: dziobowe (pulpit 18) | OFF / ON | OFF |
 | `SWIATLA_9` | Światła zewnętrzne: kołowania (pulpit 18) | OFF / ON | OFF |
 | `SWIATLA_10` | Światła zewnętrzne: sygnalizacyjne (pulpit 18) | OFF / ON | OFF |
-| `SWIATLA_11` | Światła zewnętrzne: zapasowy — niepodłączony (jak w samolocie) (pulpit 18) — *nieaktywny* | OFF / ON | OFF |
+| `SWIATLA_11` | Światła zewnętrzne: cumownicze — reflektor na dziobie w dół i do przodu (przypuszczalnie; w samolocie zapasowy, niepodłączony) (pulpit 18) | OFF / ON | OFF |
 | `PODSW_DOL` | Podświetlenie dolnej tablicy (pulpit 9) | WYŁ. … wł., 100% | WYŁ. |
 | `PODSW_GORA` | Podświetlenie górnej tablicy (pulpit 30) | WYŁ. … wł., 100% | WYŁ. |
 | `PDI` | Wskaźnik kierunku od bombardiera P.D.I. — zasilanie (pulpit 34) | OFF / ON | OFF |
@@ -195,6 +195,8 @@ Tabela generowana: `cd game/testy && dotnet run -c Release -- kabina_md`.
 | `IFF_OSL_3` | IFF — osłona przełącznika 3 | zamknięta / podniesiona | zamknięta |
 | `IFF_3` | IFF — przełącznik 3 (DESTRUCT) (pod osłoną `IFF_OSL_3`) | OFF / ON | OFF |
 | `IFF_TRYB` | IFF — tryb | 1 / 2 / 3 / 4 | 1 |
+| `PODKLADKA_L` | Podkładka z checklistą (lewa burta, pilot) — klik: kolejna strona, po ostatniej chowa (jak L) | puszczony / wciśnięty | puszczony |
+| `PODKLADKA_P` | Podkładka z checklistą (prawa burta, drugi pilot) — klik: kolejna strona, po ostatniej chowa (jak L) | puszczony / wciśnięty | puszczony |
 WYNIK: OK
 
 ## Dźwięki elementów (2026-12-13)
@@ -241,5 +243,24 @@ w jednej klatce (reset, dołączenie do gry) = cisza. Odsłuch: `testy: dotnet r
   upadku tym samym modelem co lot bomb, pokazuje poprawkę kursu (P.D.I. i linia dryfu), ok. 8 s przed zrzutem otwiera drzwi komór
   i zrzuca **parę** bomb, gdy punkt upadku dojdzie do celu (dwa podejścia na 4 bomby). Mija cel o > 400 m w bok — nie zrzuca.
   Bez klucza bomb (pulpit 32) bomby idą na bezpiecznik. Uproszczenia: celownik nie zna wiatru — bomby też go nie czują (jak w grze od PR 152).
-- Bez działania zostały: SWIATLA_11 (zapasowy, niepodłączony w samolocie), 3 rezerwy mechanika (D8–D10), w radiu gniazda słuchawek,
-  DZ_AUDIO, falomierz LM-7 i GO9_S*, w radarze RADAR_SW_5 i pokrętła 9–10.
+- Reszta (SWIATLA_11, D8–D10, gniazda słuchawek, DZ_AUDIO, LM-7, GO9_S*, RADAR_SW_5 i pokrętła 9–10) — zob. „Dorobione 2026-12-20”.
+
+## Dorobione 2026-12-20: ostatnie martwe przełączniki i podkładki
+Wszystkie opisy skutków to **założenia gry (C)** — instrukcje obsługi tych elementów nie ma; wypisane wprost, żeby user mógł je zmienić.
+- **SWIATLA_11**: reflektor cumowniczy na dziobie (snop 38°, w dół −32°, zasięg 70 m, pobór jak inne światła 3 A). W samolocie ten wyłącznik był zapasowy.
+- **D8–D10 (tablica mechanika)**: D8 = celownik bombowy i P.D.I., D9 = interkom i radio pilota ATA (BEZP12_2, BEZP12_4), D10 = wycieraczki,
+  grzanie szyb i Pitota, gniazda pilotów. Wyłączony obwód odcina te elementy (jak pozostałe obwody). Nie wybijają się losowo.
+- **Gniazda PHONES** (`RAX_*_GNIAZDO`): słuchawki radiooperatora słyszą odbiornik tylko z wtyczką w gnieździe (domyślnie włożona) i na TEL B.
+- **DZ AUDIO**: OFF = DZ nie gra w słuchawkach (szum, stacja); namiar ramą działa dalej. Domyślnie ON (wcześniej martwy OFF).
+- **GO-9, pokrętła pomocnicze**: położenie 1 = fabryczne. M.O., I.P.A., sprzężenie, obciążenie, zakresy stopnia mocy/generatora, zakres: każde
+  odchylenie odejmuje 10 % prądu anteny. Nastawy kanałów 2–4 rozstrajają stopień mocy tego kanału (przesuwają optimum pokrętła mocy o 0,04 na pozycję).
+  Przełącznik miernika sekcji 1: prąd anteny / anody / siatki. S3_DOL_1 = ton podsłuchu klucza (700/550/850 Hz), S3_DOL_2 = głośność podsłuchu
+  (głośny/cichy/wyłączony), S3_DOL_SW = sztuczna antena (test — nic nie idzie w eter).
+- **LM-7**: tarcza falomierza w zakresie 1 = 400–5000 kHz, 2 = 5000–10000 kHz; przy kluczowanym GO-9 i tarczy w oknie ±15 kHz (kwarc ON: ±6 kHz,
+  korektor przesuwa odczyt ±20 kHz) pojawia się komunikat „LM-7: rezonans…”. Pobór 2 A.
+- **Radar**: SW_5 AFC = szersze okno strojenia (sigma 0,20 zamiast 0,12; echo okrętu w oknie ±0,24 zamiast ±0,15 skali). POKR_9 otwarty środek =
+  dziura bez ech i szumu o promieniu do 15 % zakresu (domyślnie wył.). POKR_10 sektor = antena omiata tylko wycinek przed dziobem (±27° przy
+  maksimum, ta sama prędkość kątowa, wahadło „piłą”), echo poza sektorem nie jest malowane ani przekazywane klawiszem B.
+- **Podkładki z checklistą** (`PODKLADKA_L/P`): deska z papierem na burtach przy fotelach pilotów (x ±1,075, h 3,30, s 3,78 — miejsce zgadnięte,
+  do sprawdzenia w Godocie); klik = kolejna strona (jak L), po ostatniej chowa. Nowa strona pilotów „PULPIT: SZYBY, ŁĄCZNOŚĆ, ŚWIATŁA”.
+- Test: `dotnet run -c Release -- przelaczniki`.

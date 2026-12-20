@@ -1,5 +1,6 @@
 // Wyłączniki obwodów na tablicy mechanika (AN 01-35ED-1 rys. 28-22): górny rząd G1–G14, dolny D1–D10.
 // Nazwy z listy wyłączników obwodów w AN (start, noc); przypisanie do miejsc na tablicy i do odbiorników — przypuszczalne.
+// D8–D10 w samolocie były puste; w grze (2026-12-20) niosą wyłączniki pulpitu pilotów dodanych w PR 155 (założenie gry, C).
 // Wyłączony albo wybity obwód odcina zasilanie: przełączniki z listy „Odcina” przestają działać (StanKabiny.Wl zwraca false,
 // dźwigienka zostaje w swoim położeniu), resztę (oświetlenie, paliwomierze, wieżyczki, osłony) sprawdzają systemy wprost.
 using System;
@@ -33,9 +34,9 @@ public static partial class Kabina
         new("skrzydło prawe (pompa w zbiorniku, osłony i chłodnica P)", new[] { "BEZP25_3" }),                // D5
         new("tył kadłuba (wieżyczki grzbietowa i ogonowa, kuchenka)", new[] { "FE_SZYNA_12" }),               // D6
         new("przyrządy nawigatora (kompas zdalny)", new[] { "NAV_KOMPAS_ZAS" }),                              // D7
-        new("rezerwa", Array.Empty<string>(), false),                                                         // D8
-        new("rezerwa", Array.Empty<string>(), false),                                                         // D9
-        new("rezerwa", Array.Empty<string>(), false),                                                         // D10
+        new("celownik bombowy i P.D.I. (przypuszczalnie)", new[] { "CELOWNIK", "PDI" }),                       // D8
+        new("interkom i radio pilotów ATA (przypuszczalnie)", new[] { "BEZP12_2", "BEZP12_4" }),              // D9
+        new("grzanie szyb i Pitota, wycieraczki, gniazda (przypuszczalnie)", new[] { "WYCIER_L", "WYCIER_P", "BEZP12_5", "BEZP12_7", "GNIAZDO" }), // D10
     };
 
     /// <summary>Id przełącznika wyłącznika obwodu o numerze n (0..23): FE_OBW_G1…G14, FE_OBW_D1…D10.</summary>

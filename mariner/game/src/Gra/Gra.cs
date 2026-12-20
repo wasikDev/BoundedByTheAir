@@ -752,6 +752,7 @@ public partial class Gra : Node3D
                 foreach (var (r, odb) in new[] { ("MEDIUM", 1), ("LOW", 0), ("HIGH", 2) })
                 {
                     if (sys.K.Poz(Kabina.I($"RAX_{r}_WL")) == 1 || sys.K.Poz(Kabina.I($"RAX_{r}_TEL")) != 2) continue;
+                    if (sys.K.Poz(Kabina.I($"RAX_{r}_GNIAZDO")) != 1) { sb.Append($"RAX {r}: wtyczka słuchawek wyjęta z gniazda PHONES — włóż ją (klik na gnieździe)\n"); continue; }
                     double f = Radio.Czestotliwosc(odb, sys.K.Poz(Kabina.I($"RAX_{r}_ZAKRES")), sys.K.Wart(Kabina.I($"RAX_{r}_STROJ")));
                     var (ns, df) = Radio.NajblizszaStacja(f);
                     if (ns < 0) continue;
@@ -782,7 +783,7 @@ public partial class Gra : Node3D
         {
             bool beacon = sys.K.Wl(Kabina.I("RADAR_TRYB"));
             float cel = beacon ? 0.62f : 0.30f, v = sys.K.Wart(Kabina.I("RADAR_STROJ"));
-            float q = Mathf.Exp(-Mathf.Pow((v - cel) / 0.12f, 2));
+            float q = Mathf.Exp(-Mathf.Pow((v - cel) / Kabina.SzerokoscStrojeniaRadaru(sys.K.Wl(Kabina.I("RADAR_SW_5"))), 2));
             sb.Append($"STROJENIE {Radio.Pasek(q)} {(beacon ? "BEACON" : "SEARCH")}");
             if (Ustawienia.D.TrybNauki && q < 0.9f) sb.Append($"   skala {v * 100:F0} → ok. {cel * 100:F0} ({(v > cel ? "niżej" : "wyżej")})");
             sb.Append('\n');
