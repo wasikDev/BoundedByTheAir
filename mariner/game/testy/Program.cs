@@ -36,6 +36,7 @@ static class Program
             ["glosy"] = GlosyTest.Uruchom,
             ["nasluch"] = () => NasluchTest.Uruchom(geo),
             ["km"] = KmTest.Uruchom,
+            ["pogoda_zmiana"] = PogodaZmianaTest,
             ["wrog"] = () => WrogTest.Uruchom(geo),
             ["uzbrojenie"] = () => UzbrojenieTest.Uruchom(geo),
             ["start_kadlub"] = () => StartKadlubTest.Uruchom(geo),   // pękanie dna przy rozbiegu (warunki jak w grze)
@@ -413,6 +414,29 @@ static class Program
             Sprawdz($"pływaki całe po starcie {k} klb", (s.PlywakUrwany[0] || s.PlywakUrwany[1]) ? 1 : 0, 0, 0);
         }
         return (tOderwanie, wahanie, maxRufa);
+    }
+
+    static void Spr(string co, bool ok) { Console.WriteLine($"  {(ok ? "OK  " : "BŁĄD")} {co}"); if (!ok) bledy++; }
+
+    static void PogodaZmianaTest()
+    {
+        Pogoda.Ustaw(RodzajPogody.Pogodnie, 77, false);
+        double p0 = Pogoda.Pokrycie, w0 = Pogoda.Wartosc(1000, 2000, 500);
+        Spr("zmiana startuje", Pogoda.Zmien(RodzajPogody.Burza, 100));
+        Spr("druga zmiana odrzucona w trakcie", !Pogoda.Zmien(RodzajPogody.Szkwaly));
+        for (int i = 0; i < 50; i++) Pogoda.Krok(1);
+        Spr($"w połowie pokrycie pomiędzy ({Pogoda.Pokrycie:F2})", Pogoda.Pokrycie > p0 + 0.2 && Pogoda.Pokrycie < 0.9);
+        // klient z tej samej telemetrii ma te same parametry
+        int kod = Pogoda.Kod; double post = Pogoda.Postep, pok = Pogoda.Pokrycie, morze = Pogoda.Morze;
+        Pogoda.Ustaw(RodzajPogody.Szkwaly, 5, false);
+        Pogoda.Synchronizuj((RodzajPogody)(kod / 100), (RodzajPogody)(kod / 10 % 10), (RodzajPogody)(kod % 10), post, 77);
+        Spr("klient zgodny", Math.Abs(Pogoda.Pokrycie - pok) < 1e-9 && Math.Abs(Pogoda.Morze - morze) < 1e-9);
+        Spr("pole chmur bez skoku", Math.Abs(Pogoda.Wartosc(1000, 2000, 500) - w0) < 1e-9);
+        for (int i = 0; i < 60; i++) Pogoda.Krok(1);
+        Spr("koniec zmiany = burza", !Pogoda.WTrakcieZmiany && Pogoda.Rodzaj == RodzajPogody.Burza && Math.Abs(Pogoda.Pokrycie - 0.97) < 1e-9);
+        bool inna = true; for (int i = 0; i < 100; i++) inna &= Misja.WybierzNowaPogode(new Random(i), RodzajPogody.Pogodnie) != RodzajPogody.Pogodnie;
+        Spr("front zawsze zmienia układ", inna);
+        Pogoda.Ustaw(RodzajPogody.Pogodnie, 1944, false);   // stan statyczny nie może wyciec do kolejnych testów
     }
 
     static void Wodowanie()

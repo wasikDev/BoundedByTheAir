@@ -35,24 +35,73 @@ public static class Pogoda
 
     static Pogoda() => Ustaw(RodzajPogody.Pogodnie, 1944, false);
 
+    static (double, double, double, double, double, double, double, double, double) Parametry(RodzajPogody r) => r switch
+    {
+        //                          pokrycie podstawa grubość widz.  z    kt   turb  morze deszcz
+        RodzajPogody.Zachmurzenie => (0.55, 560, 1500, 28000, 65, 16, 0.9, 1.3, 0.05),
+        RodzajPogody.Szkwaly      => (0.45, 480, 3200, 18000, 55, 20, 1.2, 1.7, 0.14),
+        RodzajPogody.Burza        => (0.97, 300, 8500, 6000, 40, 28, 1.4, 2.6, 0.45),
+        _                         => (0.24, 620, 900, 40000, 70, 12, 0.6, 1.0, 0.0),
+    };
+
+    // ---- zmiana pogody w locie: pole chmur zostaje (budowane z układu Baza), płynnie przechodzą parametry Zrodlo → Cel ----
+    public static RodzajPogody Baza = RodzajPogody.Pogodnie, Zrodlo = RodzajPogody.Pogodnie, Cel = RodzajPogody.Pogodnie;
+    public static double Postep = 1;                   // 0..1; 1 = układ Cel w pełni
+    public static double CzasPrzejscia = 300;          // s
+    public static bool WTrakcieZmiany => Postep < 1;
+
     public static void Ustaw(RodzajPogody r, int ziarno, bool aktywna = true)
     {
         Aktywna = aktywna;
-        if (r == Rodzaj && ziarno == Ziarno && Wersja > 0) return;
-        Rodzaj = r; Ziarno = ziarno;
-        //                          pokrycie podstawa grubość widz.  z    kt   turb  morze deszcz
-        (Pokrycie, Podstawa, Grubosc, Widzialnosc, WiatrZ, WiatrKt, Turb, Morze, Deszczu) = r switch
-        {
-            RodzajPogody.Zachmurzenie => (0.55, 560, 1500, 28000, 65, 16, 0.9, 1.3, 0.05),
-            RodzajPogody.Szkwaly      => (0.45, 480, 3200, 18000, 55, 20, 1.2, 1.7, 0.14),
-            RodzajPogody.Burza        => (0.97, 300, 8500, 6000, 40, 28, 1.4, 2.6, 0.45),
-            _                         => (0.24, 620, 900, 40000, 70, 12, 0.6, 1.0, 0.0),
-        };
-        Wyladowania = r == RodzajPogody.Burza;
-        double a = WiatrZ * Jedn.Deg, v = WiatrKt * Jedn.Kt * 1.25;   // na wysokości podstawy wieje mocniej niż przy wodzie
-        DryfX = -Math.Sin(a) * v; DryfZ = Math.Cos(a) * v;
+        if (r == Baza && r == Cel && Postep >= 1 && ziarno == Ziarno && Wersja > 0) return;
+        Baza = Zrodlo = Cel = r; Postep = 1; Ziarno = ziarno;
+        Zastosuj();
+        // dryf pola chmur stały dla układu bazowego (zmiana w trakcie przesunęłaby chmury skokiem: pozycja = x − dryf·t)
+        double ar = WiatrZ * Jedn.Deg, v = WiatrKt * Jedn.Kt * 1.25;   // na wysokości podstawy wieje mocniej niż przy wodzie
+        DryfX = -Math.Sin(ar) * v; DryfZ = Math.Cos(ar) * v;
         ZbudujPole(ziarno, r == RodzajPogody.Burza ? 0.6 : r == RodzajPogody.Pogodnie ? 0.15 : 0.3);
         Wersja++;
+    }
+
+    /// <summary>Host: zacznij płynne przejście do innego układu (domyślnie 5 min). Pole chmur się nie zmienia, rośnie pokrycie,
+    /// opada podstawa, słabnie widzialność, rośnie wiatr i morze. Zwraca false, gdy poprzednia zmiana jeszcze trwa albo układ ten sam.</summary>
+    public static bool Zmien(RodzajPogody cel, double czas = 300)
+    {
+        if (WTrakcieZmiany || cel == Cel) return false;
+        Zrodlo = Cel; Cel = cel; Postep = 0; CzasPrzejscia = Math.Max(1, czas);
+        Zastosuj();
+        return true;
+    }
+
+    /// <summary>Host: krok czasu zmiany.</summary>
+    public static void Krok(double dt)
+    {
+        if (Postep >= 1) return;
+        Postep = Math.Min(1, Postep + dt / CzasPrzejscia);
+        Zastosuj();
+    }
+
+    /// <summary>Klient: stan zmiany z telemetrii (baza pola, źródło, cel, postęp).</summary>
+    public static void Synchronizuj(RodzajPogody baza, RodzajPogody zrodlo, RodzajPogody cel, double postep, int ziarno)
+    {
+        if (baza != Baza || ziarno != Ziarno || Wersja == 0) { Ustaw(baza, ziarno); }
+        if (zrodlo == Zrodlo && cel == Cel && Math.Abs(postep - Postep) < 1e-4) return;
+        Zrodlo = zrodlo; Cel = cel; Postep = Math.Clamp(postep, 0, 1);
+        Zastosuj();
+    }
+
+    /// <summary>Kod układu do telemetrii: baza·100 + źródło·10 + cel.</summary>
+    public static int Kod => (int)Baza * 100 + (int)Zrodlo * 10 + (int)Cel;
+
+    static void Zastosuj()
+    {
+        double t = Postep * Postep * (3 - 2 * Postep);
+        var a = Parametry(Zrodlo); var b = Parametry(Cel);
+        double L(double x, double y) => x + (y - x) * t;
+        Pokrycie = L(a.Item1, b.Item1); Podstawa = L(a.Item2, b.Item2); Grubosc = L(a.Item3, b.Item3); Widzialnosc = L(a.Item4, b.Item4);
+        WiatrZ = L(a.Item5, b.Item5); WiatrKt = L(a.Item6, b.Item6); Turb = L(a.Item7, b.Item7); Morze = L(a.Item8, b.Item8); Deszczu = L(a.Item9, b.Item9);
+        Rodzaj = Postep < 0.5 ? Zrodlo : Cel;
+        Wyladowania = Rodzaj == RodzajPogody.Burza;
     }
 
     /// <summary>Szum wartości w oktawach (siatki 4…64 oczek na kafel), potem wyrównanie histogramu do percentyla.
