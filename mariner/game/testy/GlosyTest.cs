@@ -29,9 +29,28 @@ static class GlosyTest
             ("Baza: radar bazy widzi waszą odpowiedź IFF — rozpoznani jako swoi.", 1),
             ("Baza: jest odpowiedź IFF — odwołuję alarm, witajcie w domu.", 1),
         };
+        (string, int)[] interkom =
+        {
+            ("Mechanik: lewy zaskoczył.", 1), ("Mechanik: prawy nie zaskoczył — zalany", 1), ("Mechanik: prawy zaskoczył z wiatraka.", 1),
+            ("Mechanik: lewy zgasł! Brak paliwa — zawór silnika / zbiornik.", 1), ("Mechanik: prawy się zatarł! Chorągiewka, zapłon OFF!", 1),
+            ("Mechanik: rozruch lewego… pompka, rozrusznik.", 1), ("Mechanik: wybiło bezpiecznik 3 na tablicy 28-22 (x) — y.", 1),
+            ("Mechanik: bezpiecznik 3 (x) wciśnięty, trzyma.", 1), ("Agregat zaskoczył.", 1), ("Kuchnia: kawa i gorący posiłek gotowe.", 1),
+            ("POŻAR PRAWEGO SILNIKA! Paliwo odciąć, chorągiewka, zapłon OFF!", 1), ("Pożar lewego silnika ugaszony.", 1),
+            ("POŻAR W KADŁUBIE — przedział zbiorników! Gaśnica!", 1), ("Pożar ugaszony (kadłub tylny).", 1),
+            ("Woda w kadłubie! Przeciek w przedziale X (ok. 3 L/s). Uszczelnić, pompa zęzowa!", 1), ("Przeciek (X) uszczelniony — cieknie dużo mniej.", 1),
+            ("Uderzenie w wodę 7 g — kadłub rozbity, woda we wszystkich przedziałach. Toniemy! Opuścić samolot.", 1),
+            ("Radar: obraz zgasł, nadajnik nie pracuje.", 1), ("Bombardier: BOMBY POSZŁY! (2 × 500 lb) Pozostało 2.", 1),
+            ("Bombardier: minęliśmy cel 500 m na prawo — za daleko, nie zrzucam. Nowe podejście.", 1), ("Bombardier: drzwi komór niedomknięte do zrzutu — zrzut wstrzymany!", 1),
+            ("TRAFIENIE TORPEDĄ! Słup wody przy burcie okrętu.", 1), ("Torpeda L: koniec biegu, pudło.", 1), ("Okręt nieprzyjaciela tonie! Zameldować bazie wynik ataku.", 1),
+            ("Dwa myśliwce na godzinie 10, 5 km, wyżej — Zero! Strzelcy na stanowiska!", 3), ("Dwa myśliwce na godzinie 12, 6 km, na naszej wysokości — Zero! Strzelcy na stanowiska!", 3),
+            ("Dostajemy! 4 trafień — ogon.", 1), ("Zero wpadło do wody!", 1), ("Drugie Zero wpadło do wody!", 1), ("Zero odleciało.", 1),
+            ("Kowalski — ciężko ranny!", 1), ("Kowalski nie żyje!", 1), ("Wszystkie awarie naprawione.", 0),
+        };
+        foreach (var (tekst, ile) in interkom) przyklady = [.. przyklady, (tekst, ile)];
         foreach (var (tekst, ile) in przyklady)
         {
             var k = GlosyRadia.Kwestie(tekst);
+            if (k.Count == 0) k = GlosyRadia.Interkom(tekst);
             int brak = 0;
             foreach (var (g, n) in k) if (!File.Exists(Path.Combine(kat, g, n + ".ogg"))) { brak++; Console.WriteLine($"    brak pliku {g}/{n}.ogg"); }
             bool ok = k.Count == ile && brak == 0;

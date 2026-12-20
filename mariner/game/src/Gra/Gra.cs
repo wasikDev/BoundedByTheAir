@@ -201,7 +201,8 @@ public partial class Gra : Node3D
                 dzwiek.GlosRadia(t[4..], sys.K.Wart(Kabina.I("ATA_GLOS")));   // głos w słuchawkach (Gra/GlosRadia.cs)
                 t = "Słuchawki ATA, kanał " + t[4..];
             }
-            else if (t.StartsWith("Baza: ") && MojFotel() is 0 or 1) dzwiek.GlosRadia(t, 0.6f);
+            else if (t.StartsWith("Baza: ")) { if (MojFotel() is 0 or 1) dzwiek.GlosRadia(t, 0.6f); }
+            else dzwiek.GlosInterkom(t);   // meldunki załogi głosem (mechanik, strzelec, bombardier)
             meldunki.Add((t, czasGry)); if (meldunki.Count > 5) meldunki.RemoveAt(0); dzwiek.Trzask(0.05f);
         };
         siec.ZmianyKabinyOdebrane += b =>

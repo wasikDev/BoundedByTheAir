@@ -1,5 +1,6 @@
 // Które nagrania głosu odtworzyć dla meldunku ATA albo bazy (Gra/GlosRadia.cs odtwarza, Sim/SystemyPulpit.cs pisze tekst).
 // Bez Godota, żeby dało się to sprawdzić testem `glosy` (czy każda kwestia ma swój plik).
+using System;
 using System.Collections.Generic;
 using System.Text.RegularExpressions;
 
@@ -58,4 +59,60 @@ public static class GlosyRadia
         return w;
     }
 
+
+    static readonly Regex reGodzina = new(@"na godzinie (\d+),");
+
+    /// <summary>Meldunki załogi przez interkom (etap 2): kwestie z nagrań mechanika, strzelca i bombardiera.
+    /// Liczby silników jak w US Navy: 1 = lewy, 2 = prawy. Pusta lista = meldunek bez głosu.</summary>
+    public static List<(string glos, string kawalek)> Interkom(string t)
+    {
+        var w = new List<(string, string)>();
+        string nr = t.Contains("lewy") || t.Contains("lewego") || t.Contains("LEWEGO") ? "1" : "2";
+        const string M = "mechanik", S = "strzelec", B = "bombardier";
+        if (t.StartsWith("Mechanik: "))
+        {
+            if (t.Contains("nie zaskoczył")) w.Add((M, $"silnik_{nr}_nie_zaskoczyl"));
+            else if (t.Contains(" zaskoczył")) w.Add((M, $"silnik_{nr}_pracuje"));
+            else if (t.Contains(" zgasł!")) w.Add((M, $"silnik_{nr}_zgasl"));
+            else if (t.Contains("się zatarł")) w.Add((M, $"silnik_{nr}_zatarty"));
+            else if (t.Contains("rozruch ")) w.Add((M, $"rozruch_{nr}"));
+            else if (t.Contains("wybiło bezpiecznik")) w.Add((M, "bezpiecznik"));
+            else if (t.Contains("wciśnięty, trzyma")) w.Add((M, "bezpiecznik_trzyma"));
+            else if (t.Contains("POŻAR przy stanowisku radia")) w.Add((B, "pozar_1"));
+        }
+        else if (t.StartsWith("Agregat zaskoczył")) w.Add((M, "agregat"));
+        else if (t.StartsWith("Kuchnia:")) w.Add((M, "kuchnia"));
+        else if (t.StartsWith("POŻAR LEWEGO SILNIKA") || t.StartsWith("POŻAR PRAWEGO SILNIKA")) w.Add((M, $"pozar_silnika_{nr}"));
+        else if (t.StartsWith("Pożar ") && t.Contains("silnika ugaszony")) w.Add((M, "pozar_silnika_ugaszony"));
+        else if (t.StartsWith("POŻAR W KADŁUBIE"))
+        {
+            int i = Array.FindIndex(Systemy.MiejscaPozaru, m => t.Contains(m));
+            w.Add((B, "pozar_" + Math.Max(0, i)));
+        }
+        else if (t.StartsWith("Pożar ugaszony")) w.Add((B, "pozar_ugaszony"));
+        else if (t.StartsWith("Woda w kadłubie")) w.Add((B, "woda"));
+        else if (t.StartsWith("Przeciek") && t.Contains("uszczelniony")) w.Add((B, "przeciek_uszczelniony"));
+        else if (t.StartsWith("Uderzenie w wodę") && t.Contains("Toniemy")) w.Add((B, "toniemy"));
+        else if (t.StartsWith("Radar: obraz zgasł")) w.Add((B, "radar"));
+        else if (t.StartsWith("Bombardier: BOMBY POSZŁY")) w.Add((B, "bomby"));
+        else if (t.StartsWith("Bombardier: minęliśmy cel")) w.Add((B, "bomby_pudlo"));
+        else if (t.StartsWith("Bombardier: drzwi komór")) w.Add((B, "bomby_drzwi"));
+        else if (t.StartsWith("TRAFIENIE TORPEDĄ")) w.Add((B, "torpeda_trafila"));
+        else if (t.StartsWith("Torpeda") && t.Contains("pudło")) w.Add((B, "torpeda_pudlo"));
+        else if (t.StartsWith("Okręt nieprzyjaciela tonie")) w.Add((B, "cel_tonie"));
+        else if (t.StartsWith("Dwa myśliwce"))
+        {
+            w.Add((S, "mysliwce"));
+            var m = reGodzina.Match(t);
+            if (m.Success) w.Add((S, "godzina_" + m.Groups[1].Value));
+            w.Add((S, t.Contains("wyżej") ? "wyzej" : t.Contains("niżej") ? "nizej" : "poziom"));
+        }
+        else if (t.StartsWith("Dostajemy!")) w.Add((S, "dostajemy"));
+        else if (t.StartsWith("Zero wpadło")) w.Add((S, "zestrzelony_1"));
+        else if (t.StartsWith("Drugie Zero wpadło")) w.Add((S, "zestrzelony_2"));
+        else if (t.Contains("Zero odleciało")) w.Add((S, "odlatuje"));
+        else if (t.EndsWith(" nie żyje!")) w.Add((S, "zabity"));
+        else if (t.EndsWith(" — ranny!") || t.EndsWith(" — ciężko ranny!")) w.Add((S, "ranny"));
+        return w;
+    }
 }

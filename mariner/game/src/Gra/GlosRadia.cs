@@ -3,7 +3,8 @@
 // i cyfry 0–9 osobno; liczby z gry (wiatr, ciśnienie, stan morza) składane cyfra po cyfrze, jak w prawdziwej frazeologii.
 // Tekst na ekranie zostaje polski (Sim/SystemyPulpit.cs), tu tylko rozpoznajemy, którą kwestię odtworzyć.
 // Szyna „Sluchawki” (→ Radio, więc działa suwak „Słuchawki radia”): pasmo 300–3000 Hz, lekkie nasycenie;
-// pod głosem szum nośnej, na końcu krótki „pssst” zwolnionego przycisku nadawania.
+// interkom (meldunki załogi) tą samą szyną, z cichszym szumem.
+// Pod głosem radia szum nośnej, na końcu krótki „pssst” zwolnionego przycisku nadawania.
 using System;
 using System.Collections.Generic;
 using Godot;
@@ -17,7 +18,7 @@ public partial class Dzwiek
     public const string SzynaSluchawki = "Sluchawki";
     const string KatalogGlosow = "res://assets/audio/glosy/";
     AudioStreamPlayer? glosGracz, szumGracz, ogonGracz;
-    readonly Queue<(AudioStream st, float db)> glosKolejka = new();
+    readonly Queue<(AudioStream st, float db, float szum)> glosKolejka = new();
     readonly Dictionary<string, AudioStream?> glosy = new();
     bool glosPrzerwa;
 
@@ -59,15 +60,19 @@ public partial class Dzwiek
     }
 
     /// <summary>Odtwarza w słuchawkach pilota kwestię z meldunku (tekst bez przedrostka „ATA ”); glosnosc = pokrętło ATA 0–1.</summary>
-    public void GlosRadia(string tekst, float glosnosc)
+    public void GlosRadia(string tekst, float glosnosc) => Odtworz(GlosyRadia.Kwestie(tekst), Db(Math.Clamp(glosnosc * 1.6, 0.05, 1.6)), -22);
+
+    /// <summary>Meldunek załogi przez interkom (słychać na każdym stanowisku); bez głosu, jeśli meldunek nie ma nagrania.</summary>
+    public void GlosInterkom(string tekst) => Odtworz(GlosyRadia.Interkom(tekst), 0, -32);
+
+    void Odtworz(List<(string glos, string kawalek)> lista, float db, float szumDb)
     {
         if (glosGracz == null) ZbudujGlosy();
-        var lista = GlosyRadia.Kwestie(tekst);
         if (lista.Count == 0) return;
-        float db = Db(Math.Clamp(glosnosc * 1.6, 0.05, 1.6));
+        if (glosKolejka.Count > 24) return;   // lawina meldunków: nie zalegamy z głosem minutami
         foreach (var (g, k) in lista)
-            if (Glos(g, k) is AudioStream s) glosKolejka.Enqueue((s, db));
-        glosKolejka.Enqueue((null!, db));     // znacznik końca nadania (puszczony przycisk)
+            if (Glos(g, k) is AudioStream s) glosKolejka.Enqueue((s, db, szumDb));
+        glosKolejka.Enqueue((null!, db, szumDb));     // znacznik końca nadania (puszczony przycisk)
         if (!glosGracz!.Playing && !glosPrzerwa) NastepnyKawalek();
     }
 
@@ -75,16 +80,16 @@ public partial class Dzwiek
     {
         if (glosGracz == null || szumGracz == null || ogonGracz == null) return;
         if (glosKolejka.Count == 0) { szumGracz.Stop(); return; }
-        var (st, db) = glosKolejka.Dequeue();
+        var (st, db, szum) = glosKolejka.Dequeue();
         if (st == null)
         {   // koniec nadania: „pssst” i chwila ciszy przed następnym
             szumGracz.Stop();
-            ogonGracz.VolumeDb = db - 10; ogonGracz.Play();
+            ogonGracz.VolumeDb = db + szum + 12; ogonGracz.Play();
             glosPrzerwa = true;
             GetTree().CreateTimer(0.6).Timeout += () => { glosPrzerwa = false; NastepnyKawalek(); };
             return;
         }
-        if (!szumGracz.Playing) { szumGracz.VolumeDb = db - 22; szumGracz.Play(); }
+        if (!szumGracz.Playing) { szumGracz.VolumeDb = db + szum; szumGracz.Play(); }
         glosGracz.Stream = st; glosGracz.VolumeDb = db; glosGracz.Play();
     }
 }

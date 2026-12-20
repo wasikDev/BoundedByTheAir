@@ -15,6 +15,20 @@ GLOSY = {
               ['morze_1', 'morze_2', 'morze_3', 'morze_4', 'morze_5', 'morze_6']),
     'patrol': (0.55, ['patrol_0', 'patrol_1', 'patrol_2a', 'patrol_2b', 'patrol_2c', 'patrol_3'] + CYFRY),
     'tender': (0.50, ['tender_0', 'tender_1a', 'tender_1b'] + CYFRY),
+    # interkom (etap 2): krótkie przerwy, więc granice wskazane czasem początku następnej kwestii (znaczniki słów z ElevenLabs)
+    'mechanik': (0.25, ['silnik_1_pracuje', 'silnik_2_pracuje', 'silnik_1_nie_zaskoczyl', 'silnik_2_nie_zaskoczyl',
+                        'silnik_1_zgasl', 'silnik_2_zgasl', 'silnik_1_zatarty', 'silnik_2_zatarty', 'pozar_silnika_1',
+                        'pozar_silnika_2', 'pozar_silnika_ugaszony', 'bezpiecznik', 'bezpiecznik_trzyma', 'agregat',
+                        'rozruch_1', 'rozruch_2', 'kuchnia'],
+                 [2.40, 4.32, 6.40, 8.68, 10.60, 12.53, 15.84, 19.44, 22.16, 24.96, 26.80, 28.56, 30.88, 32.48, 35.52, 38.48]),
+    'strzelec': (0.25, ['mysliwce'] + [f'godzina_{h}' for h in range(1, 13)] + ['wyzej', 'poziom', 'nizej', 'dostajemy',
+                        'zestrzelony_1', 'zestrzelony_2', 'odlatuje', 'ranny', 'zabity'],
+                 [2.243, 3.523, 4.803, 6.289, 7.443, 8.723, 10.209, 11.443, 12.849, 14.003, 15.409, 16.643, 18.186, 19.294,
+                  20.003, 21.196, 23.81, 26.07, 28.392, 30.143, 32.716]),
+    'bombardier': (0.25, ['bomby', 'bomby_pudlo', 'bomby_drzwi', 'torpeda_trafila', 'torpeda_pudlo', 'cel_tonie',
+                          'pozar_0', 'pozar_1', 'pozar_2', 'pozar_3', 'pozar_ugaszony', 'woda', 'przeciek_uszczelniony',
+                          'toniemy', 'radar'],
+                   [2.56, 7.152, 10.08, 13.2, 15.267, 18.32, 21.04, 23.76, 26.40, 28.88, 30.704, 34.0, 36.64, 40.8]),
 }
 
 def wczytaj(p):
@@ -35,10 +49,14 @@ def zapisz(sciezka, x, fs=FS, fmt=('-c:a', 'libvorbis', '-q:a', '5')):
 
 def tnij(we, wy):
     kawalki = {}
-    for glos, (prog, nazwy) in GLOSY.items():
+    for glos, (prog, nazwy, *wsk) in GLOSY.items():
         p = os.path.join(we, glos + '.mp3')
+        if not os.path.exists(p): continue
         x = wczytaj(p)
         c = [g for g in cisze(p, prog) if g[0] > 0.05]
+        if wsk:   # z każdej wskazanej granicy bierzemy najbliższą ciszę (cisze w środku zdania odpadają)
+            c = [min(c, key=lambda g: abs(t - g[1])) for t in wsk[0]]   # cisza kończy się tam, gdzie zaczyna się następna kwestia
+            if len(set(c)) != len(c): sys.exit(f'{glos}: dwie granice trafiły w tę samą ciszę')
         granice, t = [], 0.0
         for s, e in c:
             granice.append((t, s)); t = e
@@ -61,7 +79,7 @@ def tnij(we, wy):
 # ---- próbki do odsłuchu: te same zdania, które składa gra (Gra/GlosRadia.cs), z filtrem radia ----
 def liczba(glos, s): return [(glos, ch) for ch in s if ch.isdigit()]
 
-def radio(x, rng):
+def radio(x, rng, szum_poz=0.035):
     """Przybliżenie szyny „Sluchawki” z gry: pasmo 300–3000 Hz, nasycenie, szum, trzask blokady szumów na końcu."""
     przerwa = np.zeros(int(0.08 * FS))
     x = np.concatenate([przerwa, x, przerwa])
@@ -71,7 +89,7 @@ def radio(x, rng):
                         'highpass=f=300:poles=2,highpass=f=300:poles=2,lowpass=f=3000:poles=2,lowpass=f=3000:poles=2,'
                         'volume=6dB,asoftclip=type=tanh,volume=-4dB', '-f', 'f32le', '-'], capture_output=True, check=True)
     y = np.frombuffer(r.stdout, np.float32).astype(np.float64)
-    szum = rng.normal(0, 0.035, len(y))
+    szum = rng.normal(0, szum_poz, len(y))
     szum = np.convolve(szum, np.ones(3) / 3, 'same')
     y = y + szum
     ogon = rng.normal(0, 0.25, int(0.09 * FS)) * np.linspace(1, 0, int(0.09 * FS))   # „pssst” po puszczeniu przycisku
@@ -95,6 +113,18 @@ def probki(k, wy):
     for n, lista in zdania.items():
         zapisz(os.path.join(wy, n + '.mp3'), radio(z(lista), rng), fmt=('-c:a', 'libmp3lame', '-q:a', '4'))
     print('próbki:', ', '.join(zdania))
+    # etap 2: interkom (ciszej szum), kilka meldunków po kolei jak w grze
+    M, S, B = (lambda n: ('mechanik', n)), (lambda n: ('strzelec', n)), (lambda n: ('bombardier', n))
+    interkom = {
+        '9_interkom_rozruch': [[M('rozruch_1')], [M('silnik_1_pracuje')], [M('rozruch_2')], [M('silnik_2_nie_zaskoczyl')], [M('silnik_2_pracuje')], [M('agregat')]],
+        '10_interkom_atak_zero': [[S('mysliwce'), S('godzina_10'), S('wyzej')], [S('dostajemy')], [B('pozar_3')], [S('ranny')], [S('zestrzelony_1')], [S('odlatuje')], [B('pozar_ugaszony')]],
+        '11_interkom_awarie': [[M('pozar_silnika_1')], [M('silnik_1_zatarty')], [M('pozar_silnika_ugaszony')], [M('bezpiecznik')], [M('bezpiecznik_trzyma')], [B('woda')], [B('przeciek_uszczelniony')], [B('radar')]],
+        '12_interkom_atak_na_okret': [[B('bomby_drzwi')], [B('bomby')], [B('torpeda_trafila')], [B('cel_tonie')], [M('kuchnia')], [B('toniemy')]],
+    }
+    for n, nadania in interkom.items():
+        czesci = [radio(z(l), rng, 0.012) for l in nadania if all(c in k for c in l)]
+        zapisz(os.path.join(wy, n + '.mp3'), np.concatenate(czesci), fmt=('-c:a', 'libmp3lame', '-q:a', '4'))
+    print('próbki interkomu:', ', '.join(interkom))
 
 if __name__ == '__main__':
     k = tnij(sys.argv[1], sys.argv[2])
