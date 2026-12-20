@@ -435,6 +435,7 @@ static class Program
         Spr("koniec zmiany = burza", !Pogoda.WTrakcieZmiany && Pogoda.Rodzaj == RodzajPogody.Burza && Math.Abs(Pogoda.Pokrycie - 0.97) < 1e-9);
         bool inna = true; for (int i = 0; i < 100; i++) inna &= Misja.WybierzNowaPogode(new Random(i), RodzajPogody.Pogodnie) != RodzajPogody.Pogodnie;
         Spr("front zawsze zmienia układ", inna);
+        Pogoda.Ustaw(RodzajPogody.Pogodnie, 1944, false);   // stan statyczny nie może wyciec do kolejnych testów
     }
 
     static void Wodowanie()
