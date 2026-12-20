@@ -41,6 +41,9 @@ public partial class Gra : Node3D
     Siec siec = null!;
     Hud hud = null!;
     Camera3D kamera = null!;
+    SwiatloKabiny swiatloKabiny = null!;
+    static readonly float[] GraniceKabiny = { SwiatloKabiny.Przedzialy[0].z0, SwiatloKabiny.Przedzialy[0].z1, SwiatloKabiny.Przedzialy[1].z1,
+        SwiatloKabiny.Przedzialy[2].z1, SwiatloKabiny.Przedzialy[3].z1, SwiatloKabiny.Przedzialy[4].z1 };
     Node3D wnetrze = null!;    // węzeł w układzie modelu (do awatarów)
     readonly Dictionary<long, Node3D> awatary = new();
     readonly List<Kawalek> kawalki = new();
@@ -175,6 +178,9 @@ public partial class Gra : Node3D
                 wnetrze.AddChild(l);
                 kokpit.LampyPrzedzialow.Add(l);   // włącza mechanik: szyna 8, obwód D2, pokrętło 37 (KokpitMechanik.cs)
             }
+        swiatloKabiny = new SwiatloKabiny { Name = "SwiatloKabiny" };   // światło odbite w przedziałach (sondy odbić)
+        wnetrze.AddChild(swiatloKabiny);
+        swiatloKabiny.Zbuduj(wnetrze, wiz.WnetrzeModelu);
 
         kamera = new Camera3D { Near = 0.05f, Far = 90000f, Fov = 70f, Current = true };
         AddChild(kamera);
@@ -1279,6 +1285,12 @@ public partial class Gra : Node3D
         swiat.Aktualizuj(kamera.Position, poczatek, czas);
         swiat.AktualizujPogode(tel.Length > Tel.Zegar ? tel[Tel.Zegar] : sys.Zegar, kamSw, vSam, kamera.Position, czas, delta);
         dzwiek.AktualizujPogode(swiat, !Zewnatrz, delta);
+        {
+            var sl = swiat.Slonce.LightColor * swiat.Slonce.LightEnergy;
+            swiatloKabiny.Aktualizuj(swiat.SwiatloNieba, sl, swiat.BlyskTeraz, delta);
+            kokpit.Adaptacja = swiat.Adaptacja;
+            wiz.UstawWnetrze(swiatloKabiny.Kolory, GraniceKabiny, !Zewnatrz, kokpit.SwiatloLamp, swiat.Slonce.GlobalBasis.Z.Normalized(), new Vector3(sl.R, sl.G, sl.B));
+        }
         okrety.Aktualizuj(poczatek, ostatniaTel, czas);
         flary.Aktualizuj(sys.K, ostatniaTel, poz, vSam, poczatek, delta, czas);   // zrzut flar (pulpit 22, obwód 28-22 G13)
         if (flary.Komunikat != null) { if (siec.JestHostem || siec.Gracze.Count <= 1) siec.WyslijMeldunek(flary.Komunikat); flary.Komunikat = null; }

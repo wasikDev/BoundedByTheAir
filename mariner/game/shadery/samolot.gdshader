@@ -37,6 +37,11 @@ uniform vec4 dziury[64];
 uniform int ile_dziur = 0;
 // plamy oleju na gondolach (Gra/EfektyWyciekow.cs): xyz = spód osłony silnika (układ modelu), w = 0..1 (rośnie, gdy cieknie)
 uniform vec4 olej_plamy[2];
+// światło odbite w przedziałach (Gra/SwiatloKabiny.cs): granice przedziałów wzdłuż z i ich kolor otoczenia; wewnętrzna
+// strona poszycia dostaje to samo światło co sprzęt w przedziale (sondy odbić), zamiast pełnego nieba
+uniform float amb_z[6];
+uniform vec3 amb_kol[5];
+uniform float amb_jest = 0.0;
 
 varying vec3 poz_m;
 
@@ -155,6 +160,17 @@ void fragment() {
 	if (!FRONT_FACING) { alb = mix(kolor_wnetrza, vec3(0.035, 0.03, 0.028), sadza * 0.7); rough = 0.8; }   // wewnętrzna strona poszycia
 	alb = mix(alb, vec3(0.72, 0.72, 0.7), brzeg);   // goła blacha na brzegu
 	ALBEDO = alb;
+	if (!FRONT_FACING && amb_jest > 0.5) {
+		vec3 a = vec3(0.0); float ws = 0.0;
+		for (int i = 0; i < 5; i++) {
+			float w = smoothstep(amb_z[i] - 0.25, amb_z[i] + 0.25, poz_m.z) * (1.0 - smoothstep(amb_z[i + 1] - 0.25, amb_z[i + 1] + 0.25, poz_m.z));
+			a += amb_kol[i] * w; ws += w;
+		}
+		a = ws > 0.001 ? a / ws : amb_kol[4];
+		AO = 0.0;              // bez otoczenia i odbić nieba od środka
+		AO_LIGHT_AFFECT = 0.0; // światło słońca przez okna i lampy działają normalnie
+		EMISSION = alb * a;
+	}
 	METALLIC = mix(mix(FRONT_FACING ? metal : 0.05, 0.0, sadza), 0.85, brzeg);
 	ROUGHNESS = mix(rough, 0.35, brzeg);
 }

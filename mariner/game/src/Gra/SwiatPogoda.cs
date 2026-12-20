@@ -19,6 +19,10 @@ public partial class Swiat
     /// <summary>Ekspozycja w dzień (AgX); w nocy rośnie do 2,2, żeby księżycowa noc była czytelna.</summary>
     public float Ekspozycja = 1.0f;
     float adaptacja = 1;
+    /// <summary>Adaptacja oka (1 w dzień, do 3,5 w nocy) — lampy kabinowe ją uwzględniają (KokpitMechanik).</summary>
+    public float Adaptacja => adaptacja;
+    /// <summary>Światło nieba z góry (sklepienie, z zachmurzeniem) — wnętrze kadłuba (SwiatloKabiny).</summary>
+    public Color SwiatloNieba => kolSklepienie;
     /// <summary>Deszcz przy kamerze 0..1 i to, czy kamera jest w chmurze (dźwięk, szyby).</summary>
     public float DeszczTu, ChmuraTu;
     /// <summary>Jasność błysku 0..1 w tej klatce; numer i odległość ostatniego wyładowania (grzmot w Dzwiek).</summary>

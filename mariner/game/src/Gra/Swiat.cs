@@ -45,7 +45,14 @@ public partial class Swiat : Node3D
             GlowEnabled = true,
             GlowIntensity = 0.35f,
             GlowBloom = 0.02f,
+            // SSAO (włączane w Ustawienia.cs przy cieniach średnich/wysokich): miękkie cienie kontaktowe w kabinie, gdzie lampy
+            // nie rzucają cieni; promień na skalę wnętrza (0,6 m), lekko przyciemnia też światło bezpośrednie (lampy, słońce)
             SsaoEnabled = false,
+            SsaoRadius = 0.6f,
+            SsaoIntensity = 1.6f,
+            SsaoPower = 1.5f,
+            SsaoDetail = 0.6f,
+            SsaoLightAffect = 0.25f,
             SsrEnabled = false,
         };
         Otoczenie = new WorldEnvironment { Environment = env };

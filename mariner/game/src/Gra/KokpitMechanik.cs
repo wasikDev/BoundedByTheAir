@@ -230,9 +230,12 @@ public partial class Kokpit
         // oświetlenie przedziałów (szyna 28-15 nr 8, obwód D2, pokrętło 37): FULL / DIM / RED / OFF. Bez prądu zostaje
         // tylko dzienne światło z okien i włazów (słabe, ciepłe), żeby przy zimnym starcie dało się chodzić.
         int tryb = k.Poz(Kabina.I("FE_POKRETLO_37"));
+        // Od 2026-12-20 bez prądu lampy GASNĄ (dawne 0,18 białego „światła dziennego” świeciło też w nocy) — światło z okien
+        // daje teraz SwiatloKabiny (sondy odbić, zależne od pory dnia). Przy podbitej nocnej ekspozycji lampy słabsze (1/√adaptacji),
+        // a RED to głęboka czerwień filtra (mniej zieleni), żeby nie psuć nocnego widzenia.
         bool lampy = prad && k.Wl(Kabina.I("FE_SZYNA_8")) && tryb != 3;
-        float en = !lampy ? 0.18f : tryb == 0 ? 0.55f : tryb == 1 ? 0.25f : 0.35f;
-        var kol = lampy && tryb == 2 ? new Color(1f, 0.18f, 0.12f) : new Color(1f, 0.88f, 0.72f);
-        foreach (var l in LampyPrzedzialow) { l.LightEnergy = en; l.LightColor = kol; }
+        float en = !lampy ? 0f : (tryb == 0 ? 0.55f : tryb == 1 ? 0.22f : 0.30f) / Mathf.Sqrt(Math.Max(1f, Adaptacja));
+        var kol = tryb == 2 ? new Color(1f, 0.10f, 0.05f) : tryb == 1 ? new Color(1f, 0.80f, 0.58f) : new Color(1f, 0.88f, 0.72f);
+        foreach (var l in LampyPrzedzialow) { l.LightEnergy = en; l.LightColor = kol; l.Visible = en > 0; }
     }
 }

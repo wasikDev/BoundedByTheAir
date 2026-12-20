@@ -156,6 +156,10 @@ public partial class Kokpit : Node3D
     readonly MeshInstance3D?[] bezpSmigla = new MeshInstance3D?[2];
     SpotLight3D? uvL, uvP, reflL, reflP;
     OmniLight3D? podswDol, podswGora;
+    /// <summary>Adaptacja oka z Swiat (1 dzień … 3,5 noc): lampy kabinowe świecą słabiej, gdy ekspozycja jest podbita.</summary>
+    public float Adaptacja = 1;
+    /// <summary>Kolor × energia lamp kokpitu (UV, podświetlenie, reflektorki) — słabe odbicie w szybach od środka.</summary>
+    public Vector3 SwiatloLamp;
     StandardMaterial3D? tarcze;
 
     public void Zbuduj()
@@ -485,12 +489,20 @@ public partial class Kokpit : Node3D
         {
             float uv = pr * Mathf.Max(k.W[Kabina.I("UV_L")], k.W[Kabina.I("UV_P")]);
             tarcze.EmissionEnabled = uv > 0.01f;
-            if (uv > 0.01f) { tarcze.EmissionTexture = tarcze.AlbedoTexture; tarcze.Emission = new Color(0.5f, 0.55f, 0.75f); tarcze.EmissionEnergyMultiplier = uv * 0.6f; }
+            // farba fluorescencyjna cyfr i wskazówek pod UV świeci bladą zielenią (dawniej niebieskawa biel; kolor = ocena)
+            if (uv > 0.01f) { tarcze.EmissionTexture = tarcze.AlbedoTexture; tarcze.Emission = new Color(0.55f, 0.85f, 0.5f); tarcze.EmissionEnergyMultiplier = uv * 0.5f; }
         }
         if (podswDol != null) podswDol.LightEnergy = pr * k.W[Kabina.I("PODSW_DOL")] * 0.6f;
         if (podswGora != null) podswGora.LightEnergy = pr * k.W[Kabina.I("PODSW_GORA")] * 0.6f;
         if (reflL != null) reflL.LightEnergy = pr * (k.Wl(Kabina.I("REFL_L")) ? 1.5f : 0);
         if (reflP != null) reflP.LightEnergy = pr * (k.Wl(Kabina.I("REFL_P")) ? 1.5f : 0);
+        {   // lampy kokpitu przy podbitej nocnej ekspozycji nie przepalają kabiny (oko i tak przywyka do jasnych lamp)
+            float t1 = 1f / Mathf.Sqrt(Math.Max(1f, Adaptacja));
+            var sw = Vector3.Zero;
+            foreach (var l in new Light3D?[] { uvL, uvP, podswDol, podswGora, reflL, reflP })
+                if (l != null) { l.LightEnergy *= t1; sw += new Vector3(l.LightColor.R, l.LightColor.G, l.LightColor.B) * l.LightEnergy; }
+            SwiatloLamp = sw;
+        }
         PokazMechanika(t, k);
         PokazRadio(t, k);
         PokazNawigatora(t, k);
