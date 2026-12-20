@@ -375,6 +375,7 @@ public partial class Gra : Node3D
             else if (a == "--bez_oceanu") swiat.BezOceanu();   // pomiar kosztu oceanu
             else if (a.StartsWith("--kilwater=")) swiat.DemoKilwaterV = double.Parse(a[11..], System.Globalization.CultureInfo.InvariantCulture);   // zrzuty: kilwater rozbiegu z prędkością [m/s]
             else if (a.StartsWith("--mokro=")) { var p = a[8..].Split(','); sys.Mokro = double.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture); if (p.Length > 1) sys.Szron = double.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture); }   // zrzuty: woda (i szron) na szybach od startu
+            else if (a.StartsWith("--zmiana_pogody=")) Misja.ZmianaPogodyPo = double.Parse(a[16..], System.Globalization.CultureInfo.InvariantCulture);   // s misji do frontu
             else if (a.StartsWith("--pogoda=")) pogodaStart = int.Parse(a[9..]);   // 0 pogodnie, 1 zachmurzenie, 2 szkwały, 3 burza, −1 losowo
             else if (a.StartsWith("--pora=")) { var p = a[7..].Split(':'); poraGodz = int.Parse(p[0]) + (p.Length > 1 ? int.Parse(p[1]) / 60.0 : 0); }   // np. --pora=18:10
             else if (a.StartsWith("--przy_celu="))   // zrzuty/próby: w powietrzu, N km na zachód od okrętu z misji, kursem na niego
@@ -442,16 +443,22 @@ public partial class Gra : Node3D
         GD.Print($"POGODA {Sim.Pogoda.NazwyKrotkie[(int)Sim.Pogoda.Rodzaj]} ziarno={Sim.Pogoda.Ziarno} godz={godz:F2} wiatr={Sim.Pogoda.WiatrZ:000}/{Sim.Pogoda.WiatrKt:F0}");
     }
 
-    /// <summary>Klient: pogoda od hosta (rodzaj i ziarno w telemetrii); wiatr do lokalnej fizyki tylko dla porządku.</summary>
+    /// <summary>Host: płynna zmiana pogody w locie (front z misji) — wiatr i morze idą za parametrami.</summary>
+    void PogodaPrzejscie(double dt)
+    {
+        if (!Sim.Pogoda.WTrakcieZmiany) return;
+        Sim.Pogoda.Krok(dt);
+        sim.Wiatr.ZKierunku = Sim.Pogoda.WiatrZ; sim.Wiatr.PredkoscKt = Sim.Pogoda.WiatrKt; sim.Wiatr.Turbulencja = Sim.Pogoda.Turb;
+        Ocean.UstawStan(Sim.Pogoda.Morze);
+    }
+
+    /// <summary>Klient: pogoda od hosta (układ, ziarno i postęp zmiany w telemetrii); wiatr do lokalnej fizyki tylko dla porządku.</summary>
     void PogodaZTelemetrii(float[] t)
     {
-        var r = (RodzajPogody)Math.Clamp((int)t[Tel.Pogoda], 0, 3);
-        int z = (int)t[Tel.PogodaZiarno];
-        if (r != Sim.Pogoda.Rodzaj || z != Sim.Pogoda.Ziarno)
-        {
-            Sim.Pogoda.Ustaw(r, z);
-            sim.Wiatr.ZKierunku = Sim.Pogoda.WiatrZ; sim.Wiatr.PredkoscKt = Sim.Pogoda.WiatrKt; sim.Wiatr.Turbulencja = Sim.Pogoda.Turb;
-        }
+        int k = Math.Max(0, (int)t[Tel.Pogoda]);
+        RodzajPogody R(int i) => (RodzajPogody)Math.Clamp(i, 0, 3);
+        Sim.Pogoda.Synchronizuj(R(k / 100), R(k / 10 % 10), R(k % 10), t[Tel.PogodaPostep], (int)t[Tel.PogodaZiarno]);
+        sim.Wiatr.ZKierunku = Sim.Pogoda.WiatrZ; sim.Wiatr.PredkoscKt = Sim.Pogoda.WiatrKt; sim.Wiatr.Turbulencja = Sim.Pogoda.Turb;
     }
 
     // ---------------- fizyka (host) ----------------
@@ -475,7 +482,7 @@ public partial class Gra : Node3D
             siec.ZlozStery(sim.Ster);
             prevPoz = sim.Poz; prevQ = sim.Q;
             sys.MechanikAI = !CzlowiekPrzyMechaniku();
-            if (!pauza) { sys.Krok(delta, sim); sim.Krok(delta); }
+            if (!pauza) { sys.Krok(delta, sim); sim.Krok(delta); PogodaPrzejscie(delta); }
             DziuryHost();
             foreach (var m in sys.Meldunki) siec.WyslijMeldunek(m);
             sys.Meldunki.Clear();
@@ -941,7 +948,7 @@ public partial class Gra : Node3D
         t[Tel.NaWodzie] = s.NaWodzie ? 1 : 0; t[Tel.Zanurz] = (float)s.ZanurzenieKadluba; t[Tel.NadWoda] = (float)s.WysNadWoda;
         t[Tel.MaxG] = (float)s.PrzeciazenieMax; t[Tel.Uderz] = (float)s.MaxUderzenieG;
         t[Tel.Morze] = (float)Ocean.Stan; t[Tel.Pauza] = pauza ? 1 : 0;
-        t[Tel.Pogoda] = (int)Sim.Pogoda.Rodzaj; t[Tel.PogodaZiarno] = Sim.Pogoda.Ziarno;
+        t[Tel.Pogoda] = Sim.Pogoda.Kod; t[Tel.PogodaPostep] = (float)Sim.Pogoda.Postep; t[Tel.PogodaZiarno] = Sim.Pogoda.Ziarno;
         t[Tel.Tas] = (float)s.TasKt; t[Tel.SterW] = (float)s.SterWys; t[Tel.SterK] = (float)s.SterKier; t[Tel.Lotki] = (float)s.Lotki;
         t[Tel.KomCzas] = (float)s.KomunikatCzas;
         var y = sys;
@@ -1993,7 +2000,7 @@ public static class Tel
         Qnh = 242, Pitot = 243, Mokro = 244, Szron = 245, Wycier = 246, IcsNr = 247, IcsOd = 248, IcsMowi = 249,
         Celownik = 250, Pdi = 251, CelT = 252, Iff = 253, CelownikX = 254, CelownikZ = 255,
         // od 2026-12-19: pogoda (Sim/Pogoda.cs): rodzaj układu i ziarno pola chmur; reszta liczy się u każdego z zegara i czasu
-        Pogoda = 256, PogodaZiarno = 257, Ile = 258;
+        Pogoda = 256, PogodaZiarno = 257, PogodaPostep = 258, Ile = 259;
     public const int CelZas = 1, CelMa = 2, CelPdi = 4;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;
     public const int EfOlejL = 1, EfOlejP = 2, EfPaliwoKad = 4, EfZrzut = 8;

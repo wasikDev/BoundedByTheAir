@@ -23,6 +23,10 @@ public class Misja
     public int KodIff = 1;               // tryb IFF dnia (1–4) z rozkazu
     public readonly DziennikLotu Dziennik = new();   // omówienie po misji (Omowienie.cs)
     int potwierdzeniaPrzyKontakcie;
+    public double CzasZmianyPogody;      // s misji, kiedy front zmienia pogodę (12–25 min, z ziarna); <0 = bez zmian
+    public static double? ZmianaPogodyPo;   // próby: --zmiana_pogody=s nadpisuje czas
+    public bool PogodaZmieniona;
+    public RodzajPogody NowaPogoda;
     public readonly NadawanieOkretu Nadawanie;   // okręt nadaje Morse'em kaną (nasłuch i namiar DZ, NasluchWroga.cs)
     public int NamiaryOkretu;               // namiary DZ na okręt przekazane nawigatorowi
     public double NajlepszyNamiarBlad = -1;      // ° (najmniejszy błąd namiaru rzeczywistego na okręt)
@@ -42,6 +46,7 @@ public class Misja
         CelZ = -Math.Cos(nam) * odl + (r.NextDouble() - 0.5) * 24000;
         CelKursDeg = r.NextDouble() * 360;
         Nadawanie = new NadawanieOkretu(ziarno);
+        CzasZmianyPogody = ZmianaPogodyPo ?? 720 + r.NextDouble() * 780;
         Qnh = Math.Round(29.72 + r.NextDouble() * 0.40, 2);
         KodIff = 1 + r.Next(4);
         Rozkaz = $"ROZKAZ: patrol w sektorze {SektorNamiarDeg:000}° od bazy, {SektorOdlKm:F0} km (±15 km). "
@@ -68,6 +73,12 @@ public class Misja
         double odlBazy = Math.Sqrt(s.Poz.X * s.Poz.X + s.Poz.Z * s.Poz.Z);
         double odlCelu = OdlCelu(s.Poz);
         if (Etap != EtapMisji.Koniec) Dziennik.Krok(dt, Czas, s, y, this);
+        if (!PogodaZmieniona && CzasZmianyPogody >= 0 && Czas >= CzasZmianyPogody && Etap != EtapMisji.Odprawa && Etap != EtapMisji.Koniec)
+        {
+            PogodaZmieniona = true;
+            NowaPogoda = WybierzNowaPogode(new Random(Ziarno + 77), Pogoda.Cel);
+            if (Pogoda.Zmien(NowaPogoda)) return OpisZmianyPogody(NowaPogoda);
+        }
         switch (Etap)
         {
             case EtapMisji.Odprawa:
@@ -95,6 +106,23 @@ public class Misja
         }
         return null;
     }
+
+    /// <summary>Front: pasat psuje się częściej, niż poprawia (styczeń, Marshalle).</summary>
+    public static RodzajPogody WybierzNowaPogode(Random r, RodzajPogody teraz) => teraz switch
+    {
+        RodzajPogody.Pogodnie => r.NextDouble() < 0.65 ? RodzajPogody.Zachmurzenie : RodzajPogody.Szkwaly,
+        RodzajPogody.Zachmurzenie => r.NextDouble() < 0.65 ? RodzajPogody.Szkwaly : RodzajPogody.Burza,
+        RodzajPogody.Szkwaly => r.NextDouble() < 0.5 ? RodzajPogody.Burza : RodzajPogody.Zachmurzenie,
+        _ => RodzajPogody.Szkwaly,   // burza słabnie
+    };
+
+    public static string OpisZmianyPogody(RodzajPogody n) => n switch
+    {
+        RodzajPogody.Zachmurzenie => "Pogoda: od zachodu napływa zachmurzenie, widzialność spada (przelotny deszcz).",
+        RodzajPogody.Szkwaly => "Pogoda: przechodzi front szkwałowy — chmury się piętrzą, wiatr i fala rosną, w deszczu słaba widzialność.",
+        RodzajPogody.Burza => "Pogoda: zaburzenie tropikalne — zwarta chmura Cb, silne prądy i turbulencja, wyładowania. Omijać chmury!",
+        _ => "Pogoda: przejaśnia się, wiatr słabnie.",
+    };
 
     string Kontakt(string jak, Systemy y)
     {

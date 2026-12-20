@@ -18,3 +18,8 @@ Stan misji liczy host (`src/Sim/Misja.cs`), klienci dostają go w telemetrii (Te
 
 Flagi do testów: `--przy_celu=km` (lot 1500 ft, km na zachód od okrętu, kurs 90°).
 Test sieci na jednym komputerze: host i klienci z `--headless --max-fps 30`, klienci `--polacz=127.0.0.1 --stanowisko=copilot|radio|engineer|radar|navigator`.
+
+## Zmiana pogody w locie
+Między 12 a 25 minutą misji (z ziarna; `--zmiana_pogody=s` do prób) po wzlocie przechodzi front: `Pogoda.Zmien` płynnie (5 min) przeprowadza parametry
+(pokrycie, podstawa, widzialność, wiatr, morze, deszcz) do innego układu — pasat psuje się częściej, niż poprawia się burza. Pole chmur zostaje (bez skoku),
+wszyscy dostają meldunek „Pogoda: …”, depesza WX bazy od razu podaje nowy układ. Sieć: `Tel.Pogoda` = baza·100 + źródło·10 + cel, `Tel.PogodaPostep` 258, `Ile` = 259.
