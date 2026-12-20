@@ -26,6 +26,11 @@ public class Misja
     public double CzasZmianyPogody;      // s misji, kiedy front zmienia pogodę (12–25 min, z ziarna); <0 = bez zmian
     public static double? ZmianaPogodyPo;   // próby: --zmiana_pogody=s nadpisuje czas
     public bool PogodaZmieniona;
+    public static bool WymagajKotwicy;   // gra ustawia true przy starcie (Gra._Ready); testy symulacji bez kotwiczenia zostawiają false
+    public bool Wodowano;                       // przyziemienie zaliczone, czeka kotwiczenie przy tenderze
+    public double CzasKotwicy = -1, KotwicaOdKiedy = -1;
+    public const double PozTenderaX = 450, PozTenderaZ = -650;   // jak Gra/Okrety.PozTendera
+    public const double PromienKotwiczenia = 1200;               // m od tendera
     public RodzajPogody NowaPogoda;
     public readonly NadawanieOkretu Nadawanie;   // okręt nadaje Morse'em kaną (nasłuch i namiar DZ, NasluchWroga.cs)
     public int NamiaryOkretu;               // namiary DZ na okręt przekazane nawigatorowi
@@ -96,11 +101,28 @@ public class Misja
                 if (odlBazy < 30000) { Etap = EtapMisji.Powrot; return "Misja: baza w zasięgu 30 km. Przygotować wodowanie."; }
                 break;
             case EtapMisji.Powrot:
-                if (naWodzie && odlBazy < PromienBazy && s.V.Dl < 10 * Jedn.Kt)
+                if (!Wodowano && naWodzie && odlBazy < PromienBazy && s.V.Dl < 10 * Jedn.Kt)
                 {
-                    Etap = EtapMisji.Koniec; CzasWodowania = Czas; PaliwoKoniec = paliwo;
+                    CzasWodowania = Czas; PaliwoKoniec = paliwo;
                     Dziennik.Zamknij(Czas, s, y);
-                    return Podsumowanie();
+                    if (!WymagajKotwicy) { Etap = EtapMisji.Koniec; return Podsumowanie(); }
+                    Wodowano = true;
+                    return "Misja: wodowanie zaliczone. Teraz kotwiczenie: podejść do tendera (do 1,2 km), zwolnić poniżej 6 kt i rzucić kotwicę (Insert, piloci). Silniki można wyłączyć.";
+                }
+                if (Wodowano)
+                {
+                    double odlTendera = Math.Sqrt((s.Poz.X - PozTenderaX) * (s.Poz.X - PozTenderaX) + (s.Poz.Z - PozTenderaZ) * (s.Poz.Z - PozTenderaZ));
+                    bool trzyma = s.KotwicaOp && s.KotwicaNapiecie > 0 && odlTendera < PromienKotwiczenia && s.V.Dl < 3 * Jedn.Kt;
+                    if (!trzyma) KotwicaOdKiedy = -1;
+                    else
+                    {
+                        if (KotwicaOdKiedy < 0) KotwicaOdKiedy = Czas;
+                        if (Czas - KotwicaOdKiedy >= 15)
+                        {
+                            Etap = EtapMisji.Koniec; CzasKotwicy = Czas;
+                            return Podsumowanie();
+                        }
+                    }
                 }
                 break;
         }
@@ -135,6 +157,7 @@ public class Misja
         static string Mm(double s) => s < 0 ? "—" : $"{(int)(s / 60)} min {(int)(s % 60):00} s";
         return $"Misja wykonana. Czas {Mm(CzasWodowania)}, kontakt po {Mm(CzasKontaktu)} ({(WykrytyRadarem ? "radar" : "wzrok")}), "
              + $"meldunek po {Mm(CzasMeldunku)}, paliwo zużyte {PaliwoStart - PaliwoKoniec:F0} gal."
+             + (CzasKotwicy >= 0 ? $" Zakotwiczono przy tenderze po {Mm(CzasKotwicy)}." : "")
              + (NamiaryOkretu > 0 ? $" Namiary radiowe okrętu: {NamiaryOkretu} (najlepszy ±{NajlepszyNamiarBlad:F0}°)." : "")
              + " Omówienie: klawisz O.";
     }
@@ -145,7 +168,7 @@ public class Misja
         EtapMisji.Patrol => "patrol: szukać okrętu w sektorze",
         EtapMisji.Kontakt => "kontakt! zameldować bazie (4235 kHz)",
         EtapMisji.Zameldowano => "meldunek przyjęty: powrót do bazy",
-        EtapMisji.Powrot => "podejście: wodować przy bazie",
+        EtapMisji.Powrot => "podejście: wodować przy bazie i zakotwiczyć przy tenderze",
         EtapMisji.Koniec => "misja wykonana",
         _ => "",
     };

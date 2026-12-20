@@ -52,6 +52,7 @@ public static class Wejscie
         ("napraw", new[] { Key.F8 }),
         ("zimny_start", new[] { Key.F9 }),
         ("wrog_teraz", new[] { Key.Home }),              // test: para Zero atakuje od razu (piloci/host)
+        ("kotwica", new[] { Key.Insert }),               // piloci: rzuć / podnieś kotwicę (na wodzie, < 6 kt)
         ("hud_tel", new[] { Key.F10 }),
         ("hud_caly", new[] { Key.N }),                   // czysty ekran: chowa cały HUD (F10 dalej tylko telemetrię)
         ("pokaz_awarie", new[] { Key.F11 }),

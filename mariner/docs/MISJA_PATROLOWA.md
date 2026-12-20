@@ -10,7 +10,8 @@ Cel: dać całej załodze wspólne zadanie na jeden lot.
 3. **Kontakt** – echo okrętu na PPI (zasięg zależy od wysokości: horyzont radarowy) albo okręt w odległości < 9 km.
 4. **Zameldowano** – radiooperator wysyła depeszę do bazy (4235 kHz) i dostaje odpowiedź.
 5. **Powrót** – baza bliżej niż 30 km (radiolatarnia BZ 355 kHz albo BEACON radaru).
-6. **Koniec** – wodowanie < 5 km od bazy, prędkość < 10 kt. Podsumowanie: czasy etapów, zużyte paliwo, a u wszystkich raport z lotu (klawisz O, `OMOWIENIE_PO_MISJI.md`).
+6. **Kotwiczenie** – po wodowaniu (< 5 km od bazy, < 10 kt; tu zamykany jest raport lądowania) trzeba podejść do tendera (≤ 1,2 km), zwolnić poniżej 6 kt i rzucić kotwicę (**Insert**, piloci; ponownie = podniesienie). Gdy lina jest napięta i samolot stoi (< 3 kt), po 15 s misja się kończy.
+7. **Koniec** – podsumowanie: czasy etapów, zużyte paliwo, a u wszystkich raport z lotu (klawisz O, `OMOWIENIE_PO_MISJI.md`).
 
 F2 po zakończeniu = nowy lot od bazy, nowy sektor. Okręt (8 kt, losowy kurs) i tender są proceduralnymi bryłami (`src/Gra/Okrety.cs`), do podmiany na modele.
 
@@ -23,3 +24,8 @@ Test sieci na jednym komputerze: host i klienci z `--headless --max-fps 30`, kli
 Między 12 a 25 minutą misji (z ziarna; `--zmiana_pogody=s` do prób) po wzlocie przechodzi front: `Pogoda.Zmien` płynnie (5 min) przeprowadza parametry
 (pokrycie, podstawa, widzialność, wiatr, morze, deszcz) do innego układu — pasat psuje się częściej, niż poprawia się burza. Pole chmur zostaje (bez skoku),
 wszyscy dostają meldunek „Pogoda: …”, depesza WX bazy od razu podaje nowy układ. Sieć: `Tel.Pogoda` = baza·100 + źródło·10 + cel, `Tel.PogodaPostep` 258, `Ile` = 259.
+
+## Kotwica (Samolot.KotwicaPrzelacz / KotwicaSily)
+Dziób (oczko 1,3 m nad stępką), lina 48 m, głębokość 12 m, sprężyna 15 kN/m + tłumienie 25 kN·s/m, trzyma do 18 kN — powyżej kotwica ciągnie się po dnie (0,6 m/s).
+Wartości zgadnięte (brak danych kotwicznych w instrukcji). Rzucić można tylko na wodzie poniżej 6 kt; oderwanie od wody zwija kotwicę. Tel.Kotwica (259): bit 0 opuszczona, 1 napięta, 2 „wodowano”. Test: `kotwica`.
+Wiatr na kadłub na wodzie daje w modelu małe siły (70 kt przesuwa samolot o ok. 14 m), więc napięcie liny bierze się głównie z szarpnięć i fali.

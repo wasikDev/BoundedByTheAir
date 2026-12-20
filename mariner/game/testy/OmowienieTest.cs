@@ -55,6 +55,7 @@ static class OmowienieTest
     {
         var s = new Samolot(geo, 48000); s.Wiatr.Turbulencja = 0; s.Wiatr.PredkoscKt = 0;
         var y = new Systemy { LosoweAwarie = false };
+        Misja.WymagajKotwicy = false;   // ten test kończy się na wodowaniu; kotwiczenie ma osobny test (kotwica)
         s.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140);
         y.PoUstawieniu(s, true);
         y.Misja = new Misja(4242);
