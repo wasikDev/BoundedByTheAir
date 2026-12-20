@@ -1,11 +1,17 @@
-// Chmury z pola pogody (Sim/Pogoda.cs → tekstura „pole”): te same miejsca, w których fizyka liczy chmurę, deszcz
-// i prądy. Dwie płaszczyzny podążające za kamerą: podstawa (widok od dołu, ciemniejsza, nad deszczem prawie grafitowa)
-// i wierzchołki (widok z góry, oświetlone). Drobny szum tylko łamie brzegi, nie zmienia, gdzie jest chmura.
+// Chmury objętościowe z pola pogody (Sim/Pogoda.cs → tekstura „pole”): te same miejsca, w których fizyka liczy chmurę,
+// deszcz i prądy. Jeden prostokąt na cały ekran; dla każdego piksela promień od kamery przez warstwę chmur
+// (podstawa … wierzchołki) w kilkudziesięciu krokach, aż do najbliższej bryły sceny (bufor głębi).
+// Kształt: pole pogody mówi, gdzie jest chmura i jak gruba (grubsze = wyższa wieża, płaska podstawa jak u cumulusów
+// pasatowych), szum 3D wygryza kłęby. Światło: słońce przez chmurę (prawo Beera + „puder” na brzegach, rozpraszanie
+// do przodu — srebrne obwódki pod słońce), niebo z góry, ciemniejszy spód; nad deszczem prawie grafitowo.
+// Daleko chmury toną w mgiełce (ten sam kolor co mgła sceny). W środku chmury kroki zaczynają się przy kamerze.
+// Wydajność: puste kroki to jedno odczytanie pola 2D; pełny krok = 2 odczyty szumu + 1 próbka ku słońcu (dalej niż 15 km — bez).
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_draw_never, blend_mix, fog_disabled;
+render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, blend_premul_alpha, fog_disabled, shadows_disabled;
 
-uniform sampler2D pole : filter_linear, repeat_enable;     // percentyl 0..1 (R)
-uniform sampler2D szum : filter_linear_mipmap, repeat_enable;
+uniform sampler2D pole : filter_linear, repeat_enable;      // percentyl 0..1 (R)
+uniform sampler3D szum3 : filter_linear, repeat_enable;
+uniform sampler2D glebia : hint_depth_texture, filter_nearest;
 uniform float okres = 32000.0;
 uniform vec2 przesuniecie = vec2(0.0);
 uniform float czas = 0.0;
@@ -13,41 +19,122 @@ uniform vec2 dryf = vec2(-5.0, 2.0);
 uniform float prog = 0.76;          // 1 − pokrycie
 uniform float skala = 0.15;         // pokrycie · 0,6
 uniform float prog_deszczu = 2.0;   // 1 − udział deszczu (≥ 1 = bez deszczu)
-uniform bool gora = false;
-uniform vec3 kolor_slonca : source_color = vec3(1.0, 0.98, 0.94);
-uniform vec3 kolor_cienia : source_color = vec3(0.62, 0.68, 0.78);
+uniform float podstawa = 620.0;     // wysokość podstawy i wierzchołków nad morzem w układzie sceny (już z przesunięciem początku)
+uniform float wierzch = 1500.0;
+uniform vec3 kier_slonca = vec3(0.0, 0.7, -0.7);
+uniform vec3 kolor_slonca : source_color = vec3(1.0, 0.98, 0.94);   // światło dochodzące do chmur (już przez atmosferę)
+uniform vec3 kolor_nieba : source_color = vec3(0.35, 0.5, 0.75);    // światło nieba z góry
+uniform vec3 kolor_dolu : source_color = vec3(0.12, 0.16, 0.2);     // odbite od morza (spody)
 uniform vec3 kolor_mgly : source_color = vec3(0.70, 0.80, 0.92);
+uniform float gestosc_mgly = 0.000045;
 uniform float zasieg = 38000.0;
-uniform float zachm = 0.0;        // 0..1: pod pełną pokrywą spody chmur ciemne i jednolite
+uniform float zachm = 0.0;          // 0..1: pod pełną pokrywą chmury ciemne i jednolite
+uniform float gestosc = 0.014;      // współczynnik wygaszania w pełnej chmurze [1/m] (C: dobrane do obrazu; cumulus realnie ~0,05, ale przy krokach 20–400 m daje twarde, ziarniste brzegi)
+uniform int kroki = 40;
 
-varying vec3 w_sw;
+float ign(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }   // szum biały: przesunięcie startu promienia (bez wzoru w prążki)
 
 void vertex() {
-	w_sw = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
+	POSITION = vec4(VERTEX.xy * 2.0, 0.0, 1.0);
+}
+
+// gęstość 0..1 w punkcie (współrzędne sceny); g = pole na tej kolumnie, dd = udział drobnych kłębów (z bliska)
+float gest(vec3 p, float g, float dd) {
+	float hf = clamp((p.y - podstawa) / max(wierzch - podstawa, 1.0), 0.0, 1.0);
+	if (hf <= 0.0 || hf >= 1.0) return 0.0;
+	vec3 q = vec3(p.x + przesuniecie.x - dryf.x * czas, p.y, p.z + przesuniecie.y - dryf.y * czas);
+	float n1 = texture(szum3, q * vec3(0.00045, 0.0008, 0.00045)).r;
+	// wieża tym wyższa, im „grubsze” pole, z garbami z szumu; płaska podstawa, zaokrąglony wierzch
+	float szczyt = clamp(0.08 + g * 0.75 + (n1 - 0.5) * 0.6 * g, 0.0, 1.0);
+	float profil = smoothstep(0.0, 0.04, hf) * (1.0 - smoothstep(szczyt * 0.5, szczyt, hf));
+	float baza = clamp(g * 1.6, 0.0, 1.0) * profil;
+	if (baza <= 0.001) return 0.0;
+	float n2 = dd > 0.0 ? texture(szum3, q * 0.0024 + vec3(0.3, czas * 0.002, 0.7)).r : 0.5;
+	float n = n1 * 0.6 + mix(0.5, n2, dd) * 0.4;
+	// wygryzanie kłębów: bardziej przy brzegach i na górze, środek wieży zostaje pełny
+	float e = (1.0 - n) * mix(0.55, 0.95, hf);
+	return clamp((baza - e) / max(1.0 - e, 0.05), 0.0, 1.0) * mix(1.0, 1.4, zachm);
+}
+
+float pole_w(vec3 p) {
+	vec2 xz = p.xz + przesuniecie - dryf * czas;
+	float v = texture(pole, xz / okres).r;
+	return clamp((v - prog) / max(skala, 0.03), 0.0, 1.0);
 }
 
 void fragment() {
-	vec2 p = w_sw.xz + przesuniecie - dryf * czas;
-	float odl = length(w_sw - CAMERA_POSITION_WORLD);
-	float v = texture(pole, p / okres).r;
-	float det = texture(szum, p * 0.0016).r * 0.65 + texture(szum, p * 0.0052).r * 0.35;
-	float bliz = 1.0 - smoothstep(4000.0, 20000.0, odl);
-	v += (det - 0.5) * mix(0.03, 0.07, bliz);
-	float g = clamp((v - prog) / max(skala, 0.03), 0.0, 1.0);
-	float a = smoothstep(0.0, 0.22, g);
-	float d = clamp((v - prog_deszczu) / 0.12, 0.0, 1.0);
-	vec3 kol;
-	// z góry (kamera nad płaszczyzną) — oświetlone wierzchołki; z dołu — spód, także gdy lecimy między podstawą a wierzchołkami
-	if (CAMERA_POSITION_WORLD.y > w_sw.y) {
-		kol = mix(kolor_cienia, kolor_slonca, clamp(0.55 + g * 0.6 + (det - 0.5) * 0.5, 0.0, 1.0));
-		// pod pełną pokrywą (lecimy nad niską warstwą, nad nami kolejna) wierzch jest szary, nie słoneczny
-		kol = mix(kol, kolor_cienia * vec3(0.8, 0.82, 0.88), zachm * 0.85);
-	} else {
-		// od dołu: brzegi jaśniejsze (prześwit), środek ciemniejszy, nad deszczem ciemnoszary
-		kol = mix(kolor_slonca * 0.95 * (1.0 - 0.75 * zachm), kolor_cienia, clamp(g * 1.3 + zachm * 0.5, 0.0, 1.0));
-		kol *= 1.0 - 0.45 * d;
+	// promień w układzie sceny
+	vec4 ndc = vec4(SCREEN_UV * 2.0 - 1.0, 1.0, 1.0);
+	vec4 wv = INV_PROJECTION_MATRIX * ndc;
+	vec3 kv = normalize(wv.xyz / wv.w);
+	vec3 rd = normalize((INV_VIEW_MATRIX * vec4(kv, 0.0)).xyz);
+	vec3 ro = CAMERA_POSITION_WORLD;
+	// odległość do bryły sceny (samolot, woda) z bufora głębi
+	float z = texture(glebia, SCREEN_UV).r;
+	vec4 pv = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, z, 1.0);
+	float dsc = length(pv.xyz / pv.w);
+	if (z <= 0.00001) dsc = 1e9;   // niebo (odwrócona głębia: 0 = daleko)
+	// przecięcie z warstwą
+	float t0, t1;
+	if (abs(rd.y) < 1e-4) { t0 = (ro.y > podstawa && ro.y < wierzch) ? 0.0 : 1e9; t1 = 1e9; }
+	else {
+		float ta = (podstawa - ro.y) / rd.y, tb = (wierzch - ro.y) / rd.y;
+		t0 = max(min(ta, tb), 0.0); t1 = max(ta, tb);
 	}
-	float mgla = smoothstep(zasieg * 0.25, zasieg, odl);
-	ALBEDO = mix(kol, kolor_mgly, mgla);
-	ALPHA = a * (1.0 - smoothstep(zasieg * 0.7, zasieg, odl));
+	t1 = min(min(t1, dsc), min(t0 + 45000.0, zasieg));
+	if (t1 <= t0) discard;
+	float dl = t1 - t0;
+	int n = kroki;
+	float j = ign(FRAGCOORD.xy);
+	vec3 s = normalize(kier_slonca);
+	float mu = dot(rd, s);
+	// faza: rozpraszanie do przodu (srebrna obwódka pod słońce) + trochę wstecz
+	float g1 = 0.55, g2 = -0.2;
+	float hg1 = (1.0 - g1 * g1) / pow(1.0 + g1 * g1 - 2.0 * g1 * mu, 1.5);
+	float hg2 = (1.0 - g2 * g2) / pow(1.0 + g2 * g2 - 2.0 * g2 * mu, 1.5);
+	float faza = min(mix(hg2, hg1, 0.45), 4.0) / (4.0 * PI);   // ograniczona: pod niskie słońce spody nie świecą jak żarówka
+	float T = 1.0;
+	vec3 sw = vec3(0.0);
+	float tWaz = 0.0, wWaz = 0.0;
+	// krok rośnie z odległością (20 m przy kamerze, ~130 m na 10 km, do 600 m daleko), w pustym niebie 3× dłuższy; start przesunięty losowo w pikselu
+	float dt = clamp(20.0 + 0.008 * t0, 20.0, 400.0);
+	float t = t0 + j * dt;
+	for (int i = 0; i < n * 3; i++) {
+		if (t > t1) break;
+		dt = clamp(20.0 + 0.008 * t + 0.000002 * t * t, 20.0, 600.0);
+		vec3 p = ro + rd * t;
+		float g = pole_w(p);
+		if (g <= 0.0) { t += dt * 3.0; continue; }
+		float bl = 1.0 - smoothstep(3000.0, 12000.0, t);
+		float d = gest(p, g, bl);
+		if (d <= 0.0) { t += dt; continue; }
+		float sig = d * gestosc;
+		// światło słońca: jedna próbka 150 m ku słońcu (grubość warstwy nad punktem); daleko jeszcze tańsza — z samej wysokości
+		float hfl = clamp((p.y - podstawa) / max(wierzch - podstawa, 1.0), 0.0, 1.0);
+		float od;
+		if (t < 15000.0) { vec3 p1 = p + s * 150.0; od = gest(p1, pole_w(p1), 0.0) * 260.0 * gestosc; }
+		else od = d * (1.0 - hfl) * 260.0 * gestosc;
+		float hf = clamp((p.y - podstawa) / max(wierzch - podstawa, 1.0), 0.0, 1.0);
+		float puder = 1.0 - exp(-sig * 120.0);
+		float deszcz = clamp((texture(pole, (p.xz + przesuniecie - dryf * czas) / okres).r - prog_deszczu) / 0.12, 0.0, 1.0);
+		vec3 sl = kolor_slonca * (exp(-od) + 0.25 * exp(-od * 0.25)) * mix(0.5, 1.0, puder) * faza * 4.0 * PI;
+		vec3 amb = mix(kolor_dolu, kolor_nieba, smoothstep(0.0, 0.9, hf)) * (1.0 - 0.55 * deszcz * (1.0 - hf));
+		vec3 L = (sl * (1.0 - 0.8 * zachm) + amb) * (1.0 - 0.45 * deszcz * (1.0 - hf));
+		float a = exp(-sig * min(dt, t1 - t + dt));
+		sw += T * L * (1.0 - a);
+		tWaz += t * T * (1.0 - a); wWaz += T * (1.0 - a);
+		T *= a;
+		t += dt;
+		if (T < 0.02) break;
+	}
+	float alfa = 1.0 - T;
+	if (alfa < 0.003) discard;
+	// mgiełka w oddali: ta sama gęstość co mgła sceny, w średniej odległości chmury
+	float tm = wWaz > 0.0 ? tWaz / wWaz : t0;
+	float m = 1.0 - exp(-tm * gestosc_mgly);
+	m = max(m, smoothstep(zasieg * 0.6, zasieg, tm));
+	sw = mix(sw, kolor_mgly * alfa, m);
+	ALBEDO = sw;
+	ALPHA = alfa * (1.0 - smoothstep(zasieg * 0.85, zasieg, tm));
+	ALBEDO *= ALPHA / max(alfa, 1e-4);
 }
