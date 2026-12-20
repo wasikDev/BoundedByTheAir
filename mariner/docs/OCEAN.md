@@ -25,7 +25,8 @@ Dlatego obraz w paśmie ≥ 3 m zgadza się z tym, co czuje kadłub, co do centy
 
 ## Shader
 
-- **Normalne:** Gerstner (analitycznie) + nachylenia z FFT z mipmapami. Gdy piksel jest większy niż fala, jej
+- **Normalne:** Gerstner (analitycznie; nachylenie fali wygaszane, gdy piksel przekracza ~1/4 jej długości — z wysoka
+  widać fale 10–40 m) + nachylenia z FFT z mipmapami. Gdy piksel jest większy niż fala, jej
   nachylenie (z mipmapy ≈ 0) przechodzi do chropowatości: `roughness = mss^(1/4)` (α_GGX ≈ √mss).
   Stąd szeroki „szlak” słońca i jasny, zamglony horyzont z wysoka zamiast lustra.
 - **Odbicie:** F0 wody 0,02 (`SPECULAR = 0,354`), niebo z radiancji Sky (niebo z PR 162). Słońce liczy własne `light()`
@@ -48,6 +49,17 @@ Dlatego obraz w paśmie ≥ 3 m zgadza się z tym, co czuje kadłub, co do centy
 Kolory wody i piany, siła rozproszenia w grzbietach (0,35), skale szumu piany, rozmiary i czas życia grzyw,
 gęstość smug, szerokość i zanik kilwateru, próg piany z jakobianu, kalibracja 80/20 do Cox–Munk.
 
+## Koszt
+
+- FFT: 2 kaskady 128², co klatkę: widmo (32 tys. wątków), 4 odwrotne FFT w pamięci wspólnej (wiersze + kolumny),
+  złożenie map + piana, mipmapy. Na typowej karcie to rząd 0,1 ms (szacunek, nie mierzone na GPU).
+- Shader oceanu: ~10 odczytów tekstur (było ~5), pętla 2 komórek grzyw, pętla kilwateru tylko w obszarze śladu.
+- Zmierzone w lavapipe (programowy Vulkan w chmurze, 960×540, te same chmury `--pogoda_ziarno=4242`):
+  woda z bliska 207,6 → 257,6 ms, z 1500 ft 220,2 → 273,5 ms (+24 %). Lavapipe przesadza koszt pikseli względem GPU;
+  na karcie graficznej szacunek +0,3–0,6 ms przy 1080p — **do sprawdzenia na Windows**.
+- Bez RenderingDevice (OpenGL) FFT się nie uruchamia.
+
 ## Zrzuty
 
-`--kilwater=v` (m/s): ślad udający prosty rozbieg (tylko obraz, do zrzutów). Zestaw przed/po: `pbm3d/ocean/` w plikach projektu.
+`--kilwater=v` (m/s): ślad udający prosty rozbieg (tylko obraz, do zrzutów). `--pogoda_ziarno=N`: te same chmury przy porównaniach.
+`--bez_oceanu`: ukrywa ocean (pomiary). Przy zrzutach w logu `POMIAR gpu_ms=… cpu_ms=…` (średnia z 4 s przed zrzutem). Zestaw przed/po: `pbm3d/ocean/` w plikach projektu.

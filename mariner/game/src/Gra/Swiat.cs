@@ -110,6 +110,8 @@ public partial class Swiat : Node3D
         ZbudujPogode();
     }
 
+    public void BezOceanu() => ocean.Visible = false;
+
     public void UstawSlonce(double wysDeg, double azDeg)
     {
         // kierunek światła: od słońca do ziemi

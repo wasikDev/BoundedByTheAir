@@ -121,9 +121,12 @@ void fragment() {
 	vec2 p = p_sw;
 	// --- fale fizyki: nachylenie i jakobian (łamanie grzbietów); nachylenia wygaszone z odległością idą w chropowatość ---
 	float dx = 0.0, dz = 0.0, jakobian = 1.0, stracone = 0.0;
+	float slad_px = length(fwidth(p));   // metry na piksel
 	for (int i = 0; i < liczba_fal; i++) {
 		vec4 a = fale_a[i]; vec4 b = fale_b[i];
-		float zanik = 1.0 - smoothstep(60.0 / a.z, 260.0 / a.z, odl);
+		// nachylenie fali widać, dopóki piksel jest mniejszy od ~1/4 jej długości (z wysoka widać fale 10–40 m)
+		float lam = 6.2832 / a.z;
+		float zanik = 1.0 - smoothstep(lam * 0.12, lam * 0.3, slad_px);
 		float th = a.z * dot(a.xy, p) - b.x * czas + b.y;
 		float c = cos(th) * a.w * a.z * zanik;
 		dx += a.x * c;
@@ -134,7 +137,6 @@ void fragment() {
 	// --- krótkie fale (FFT): mipmapy uśredniają to, czego piksel nie rozróżni; brakujące nachylenie → chropowatość ---
 	vec2 slope = vec2(dx, dz);
 	float pianaFft = 0.0;
-	float slad_px = length(fwidth(p));   // metry na piksel
 	if (fft_jest) {
 		vec3 n0 = texture(fft_nach0, p / fft_kafel.x).xyz;
 		vec3 n1 = texture(fft_nach1, p / fft_kafel.y).xyz;
