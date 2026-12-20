@@ -61,6 +61,8 @@ uniform float znaczniki = 0.0;     // jasność pierścieni odległości (0 = wy
 uniform float znacznik_m = 9260.0; // odstęp pierścieni
 uniform float kropka = 0.0;        // plamka po wyłączeniu
 uniform float morze = 1.0;         // stan morza (więcej ech od fal)
+uniform float otwarty = 0.0;       // otwarty środek: promień dziury (ułamek zakresu), w niej brak ech i szumu morza
+uniform float sekt_pol = 3.14159;  // połowa sektora skanowania [rad] (π = pełny obrót)
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float szum1(float x, float z) { float i = floor(x); float f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash(vec2(i, z)), hash(vec2(i + 1.0, z)), f); }
 void fragment() {
@@ -98,7 +100,10 @@ void fragment() {
             zn = znaczniki * (1.0 - smoothstep(0.0, 0.0035 * roz, od)) * step(0.5, u) * 0.55;
         }
         float dziob = (1.0 - smoothstep(0.0, 0.006 * roz, abs(p.x))) * step(0.0, p.y) * 0.22;
-        float wart = klutter + echo + trawa + zn + dziob;
+        float wart = klutter + echo + trawa + zn;
+        if (otwarty > 0.0) wart *= smoothstep(otwarty, otwarty + 0.02, r);                    // otwarty środek
+        if (sekt_pol < 3.1) { float dth = abs(mod(th + 3.1415927, 6.2831853) - 3.1415927); wart *= 1.0 - smoothstep(sekt_pol, sekt_pol + 0.04, dth); }   // poza sektorem nic nie jest malowane
+        wart += dziob;
         float fl = exp(-wiek * 160.0);
         float pa = 0.8 * exp(-wiek * 3.2) + 0.2 * exp(-wiek * 0.9);
         float linia = (1.0 - smoothstep(0.0, 0.004 * roz, wiek * r * 6.2831853)) * (0.25 + 0.5 * hash(kom + czas)) * r;
@@ -142,7 +147,7 @@ void fragment() {
 
     ShaderMaterial? ekranPpi, ekranA;
     OmniLight3D? poswiataEkranu;
-    float omiatanie, obrotAnteny, kropkaPpi, wlPoprz;
+    float omiatanie, obrotAnteny, kropkaPpi, wlPoprz, fazaSektora;
 
     void ZbudujRadar()
     {
@@ -178,17 +183,30 @@ void fragment() {
         if (wlPoprz > 0.2f && wl < wlPoprz * 0.5f) kropkaPpi = 1;
         wlPoprz = wl;
         kropkaPpi = Mathf.Max(0, kropkaPpi - (float)dt / 3f);
+        float pol = Kabina.PolSektoraRadaru(W("RADAR_POKR_10"));
+        bool sektor = pol < Mathf.Pi - 0.05f;
         if (nad && k.Wl(Kabina.I("RADAR_ANT")))
         {
-            omiatanie += (float)dt * Mathf.Tau * 6f / 60f;   // 6 obr/min
-            if (omiatanie >= Mathf.Tau) { omiatanie -= Mathf.Tau; obrotAnteny = (obrotAnteny + 1) % 997; }
+            if (!sektor)
+            {
+                omiatanie += (float)dt * Mathf.Tau * 6f / 60f;   // 6 obr/min
+                if (omiatanie >= Mathf.Tau) { omiatanie -= Mathf.Tau; obrotAnteny = (obrotAnteny + 1) % 997; }
+            }
+            else
+            {   // SEKTOR: antena omiata tylko wycinek przed dziobem tą samą prędkością kątową (piła: przejście i skok na początek)
+                float czasPrzejscia = 2 * pol / (Mathf.Tau * 6f / 60f);
+                fazaSektora += (float)dt / Mathf.Max(czasPrzejscia, 0.2f);
+                if (fazaSektora >= 1) { fazaSektora -= 1; obrotAnteny = (obrotAnteny + 1) % 997; }
+                omiatanie = Mathf.PosMod(-pol + fazaSektora * 2 * pol, Mathf.Tau);
+            }
         }
         int iz = k.Poz(Kabina.I("RADAR_ZAKRES"));
         float zakres = Kabina.ZakresyRadaru[iz] * 1852f;
         bool beacon = k.Wl(Kabina.I("RADAR_TRYB"));
         float jakosc = t[Tel.RadarJakosc] > 0 ? t[Tel.RadarJakosc] : 1;
         float odl = t[Tel.BazaOdl];
-        float stroj = Mathf.Exp(-Mathf.Pow((W("RADAR_STROJ") - (beacon ? 0.62f : 0.30f)) / 0.12f, 2));
+        float szStroj = Kabina.SzerokoscStrojeniaRadaru(k.Wl(Kabina.I("RADAR_SW_5")));   // AFC szersze okno strojenia
+        float stroj = Mathf.Exp(-Mathf.Pow((W("RADAR_STROJ") - (beacon ? 0.62f : 0.30f)) / szStroj, 2));
         // statki bazy: echo do ok. 25 Mm; radiolatarnia radarowa (BEACON): do ok. 100 Mm, mocno (pokrętło wzmocnienia beacona)
         float zasieg = (beacon ? 185000f : 46000f) * jakosc;
         float sila = Mathf.Clamp(1.3f - odl / zasieg, 0, 1) * stroj * (beacon ? 0.6f + 2f * W("RADAR_POKR_7") : 1.0f) * (0.4f + W("RADAR_WZM"));
@@ -212,6 +230,8 @@ void fragment() {
             m.SetShaderParameter("znaczniki", zn);
             m.SetShaderParameter("znacznik_m", ZnacznikiMm[iz] * 1852f);
             m.SetShaderParameter("morze", t[Tel.Morze]);
+            m.SetShaderParameter("otwarty", 0.15f * W("RADAR_POKR_9"));
+            m.SetShaderParameter("sekt_pol", pol);
         }
         ekranPpi.SetShaderParameter("kropka", kropkaPpi);
         // na PPI echo jaśnieje tylko, gdy wiązka przechodzi przez bazę (poświata w shaderze); na A — gdy antena patrzy na bazę
@@ -223,7 +243,7 @@ void fragment() {
         // okręt z misji: tylko w SEARCH, w zasięgu horyzontu radarowego (antena na wysokości lotu, nadbudówka ~15 m)
         float co = t[Tel.CelOdl];
         float horyzont = Mathf.Min(55000f, 4120f * (Mathf.Sqrt(Mathf.Max(t[Tel.NadWoda], 2)) + Mathf.Sqrt(15f))) * jakosc;
-        float cs = beacon || co > horyzont || co / zakres > 1 ? 0 : Mathf.Clamp(1.2f - co / horyzont, 0.15f, 1) * Mathf.Exp(-Mathf.Pow((W("RADAR_STROJ") - 0.30f) / 0.12f, 2)) * (0.3f + W("RADAR_WZM"));
+        float cs = beacon || co > horyzont || co / zakres > 1 ? 0 : Mathf.Clamp(1.2f - co / horyzont, 0.15f, 1) * Mathf.Exp(-Mathf.Pow((W("RADAR_STROJ") - 0.30f) / szStroj, 2)) * (0.3f + W("RADAR_WZM"));
         float rc = Mathf.Abs(Mathf.Wrap(omiatanie - Mathf.DegToRad(t[Tel.CelNam]), -Mathf.Pi, Mathf.Pi));
         foreach (var m in new[] { ekranPpi, ekranA }) { m.SetShaderParameter("cel_r", co / zakres); m.SetShaderParameter("cel_az", Mathf.DegToRad(t[Tel.CelNam])); }
         ekranPpi.SetShaderParameter("cel_sila", cs);

@@ -38,7 +38,8 @@ Radarzysta siedzi przy lewej burcie (x −0,75, s 4,87), twarzą do przodu.
    **ANTENNA** STOP/ROTATE (6 obr/min), **FUNCTION** SEARCH/BEACON.
 3. Wskaźnik: **RANGE** 5 / 20 / 50 / 100 Mm, **INTENSITY**, **FOCUS**, **RANGE MARKS** i **MARKER INT.**
 4. Skrzynka sterowania: **TUNING**, **RCVR GAIN**, **ANT. TILT** (±20°, zmienia zasięg ech od fal), **S.T.C.**, **BEACON GAIN**.
-5. Nieaktywne: A.F.C., OPEN CENTER, SECTOR.
+5. Od 2026-12-20 działają też (założenia gry): **A.F.C.** = szersze okno strojenia (TUNING ±24 zamiast ±15), **OPEN CENTER** = dziura w środku PPI do 15 % promienia (domyślnie wył.),
+   **SECTOR** = antena omiata tylko wycinek przed dziobem (do ±27°), echo poza sektorem nie jest malowane ani przekazywane klawiszem B. Nie ma już nieaktywnych elementów radaru.
 
 Pobór: 15 A po włączeniu, +30 A nadajnik, +5 A obrót anteny.
 

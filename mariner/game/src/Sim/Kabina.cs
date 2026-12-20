@@ -84,7 +84,7 @@ public static partial class Kabina
         P("SMIG_TRYB_P", "Przełącznik śmigła P (pulpit 27)", 2, tryby);
         P("SMIG_BEZP_P", "Bezpiecznik termiczny śmigła P (pulpit 28) — wciśnij, żeby skasować", 1, "WYSKOCZYŁ (pasek biało-czerwony)", "w normie");
         string[] sw = { "reflektor lądowania L", "reflektor lądowania P", "światła sekcji", "światła formacji", "pozycyjne skrzydeł", "pozycyjne ogona",
-                        "kotwiczne", "dziobowe", "kołowania", "sygnalizacyjne", "zapasowy — niepodłączony (jak w samolocie)" };
+                        "kotwiczne", "dziobowe", "kołowania", "sygnalizacyjne", "cumownicze — reflektor na dziobie w dół i do przodu (przypuszczalnie; w samolocie zapasowy, niepodłączony)" };
         for (int i = 0; i < sw.Length; i++) P($"SWIATLA_{i + 1}", $"Światła zewnętrzne: {sw[i]} (pulpit 18)", 0, "OFF", "ON");
         C("PODSW_DOL", "Podświetlenie dolnej tablicy (pulpit 9)", 0, 1, 0, WlWyl);
         C("PODSW_GORA", "Podświetlenie górnej tablicy (pulpit 30)", 0, 1, 0, WlWyl);
@@ -153,6 +153,8 @@ public static partial class Kabina
             P($"IFF_{i}", $"IFF — przełącznik {i} ({(i == 3 ? "DESTRUCT" : i == 1 ? "zasilanie" : "nadawanie")})", 0, "OFF", "ON");
         }
         P("IFF_TRYB", "IFF — tryb", 0, "1", "2", "3", "4");
+        M("PODKLADKA_L", "Podkładka z checklistą (lewa burta, pilot) — klik: kolejna strona, po ostatniej chowa (jak L)");
+        M("PODKLADKA_P", "Podkładka z checklistą (prawa burta, drugi pilot) — klik: kolejna strona, po ostatniej chowa (jak L)");
 
         Def[I("CHOR_L")].Oslona = "CHOR_OSL_L"; Def[I("CHOR_P")].Oslona = "CHOR_OSL_P";
         for (int i = 1; i <= 2; i++) { Def[I($"FLARY_{i}")].Oslona = $"FLARY_OSL_{i}"; Def[I($"TORP_{i}")].Oslona = $"TORP_OSL_{i}"; }
@@ -168,7 +170,7 @@ public static partial class Kabina
         string[] dzialaja = { "FILTR", "RADIO_ZAS", "ROZP_", "KLUCZ_SYG", "KLUCZ_TORP", "KLUCZ_BOMB", "ARA", "TORP", "DRZWI_BOMB", "ZRZUT_AWAR",
             "KAMERA", "PRZELICZNIK", "TARCIE", "ATA_", "ICS", "STACJA_", "IFF", "WYCIER_", "CELOWNIK", "PDI", "GNIAZDO", "BEZP12_" };
         foreach (var d in Def)
-            if (Array.Exists(dzialaja, n => d.Id.StartsWith(n, StringComparison.Ordinal)) || d.Id.StartsWith("SWIATLA_", StringComparison.Ordinal) && d.Id != "SWIATLA_11")
+            if (Array.Exists(dzialaja, n => d.Id.StartsWith(n, StringComparison.Ordinal)) || d.Id.StartsWith("SWIATLA_", StringComparison.Ordinal))
                 d.Nieaktywny = false;
 
         // stanowisko mechanika pokładowego (KabinaMechanik.cs) — po pętli wyżej, bo ma własne oznaczenia „nieaktywny”

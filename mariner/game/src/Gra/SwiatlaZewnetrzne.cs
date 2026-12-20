@@ -1,4 +1,4 @@
-// Światła zewnętrzne (pulpit 18, SWIATLA_1…10) i rozpoznawcze (pulpit 4, ROZP_1…4 STEADY/OFF/KEY z kluczem KLUCZ_SYG, pulpit 16).
+// Światła zewnętrzne (pulpit 18, SWIATLA_1…11) i rozpoznawcze (pulpit 4, ROZP_1…4 STEADY/OFF/KEY z kluczem KLUCZ_SYG, pulpit 16).
 // Świecą przy prądzie na szynie (> 18 V). Pobór liczy Systemy.Krok (reflektory 20 A, reszta po 3 A).
 // Rozmieszczenie to założenie gry (C) — model nie ma jeszcze kloszy świateł: pozycyjne na końcach skrzydeł (L czerwone,
 // P zielone), ogonowe białe na końcu kadłuba, reflektory lądowania w krawędzi natarcia między gondolą a pływakiem,
@@ -40,6 +40,7 @@ public partial class SwiatlaZewnetrzne : Node3D
         Dodaj("SWIATLA_7", new Vector3(0, 4.13f, 11.0f), bialy, 0.06f, 0.5f, 5);       // kotwiczne na grzbiecie za skrzydłem
         Dodaj("SWIATLA_8", new Vector3(0, 2.0f, -0.03f), bialy, 0.05f, 0.5f, 5);       // dziobowe
         Reflektor("SWIATLA_9", new Vector3(0, 1.5f, 0.09f), bialy, "", 0.6f, 160, 14); // kołowania w dziobie
+        Reflektor("SWIATLA_11", new Vector3(0, 1.45f, 0.10f), bialy, "", 0.5f, 70, 38, -32);   // cumownicze (założenie gry): szeroki snop w dół przed dziobem
         Dodaj("SWIATLA_10", new Vector3(0, 4.13f, 6.5f), bialy, 0.07f, 0.8f, 8);      // sygnalizacyjne na grzbiecie przed skrzydłem
         Color[] rozp = { bialy, czerw, ziel, burs };
         float[] kil = { 0.655f, 0.68f, 0.71f, 0.75f };   // dno kadłuba za redanem (geometria: kil przy z 15,2…16,6)
@@ -77,14 +78,14 @@ public partial class SwiatlaZewnetrzne : Node3D
         Lista(id).Add(new Lampa { Klosz = m, Poswiata = pw, Mat = mat, MatPosw = mp, Swiatlo = null, Energia = energia, Kosc = kosc, P = p });
     }
 
-    void Reflektor(string id, Vector3 p, Color c, string kosc = "", float energia = 3f, float zasieg = 450, float kat = 9)
+    void Reflektor(string id, Vector3 p, Color c, string kosc = "", float energia = 3f, float zasieg = 450, float kat = 9, float nachylenie = -6)
     {
         var mat = new StandardMaterial3D { AlbedoColor = c, EmissionEnabled = true, Emission = c, EmissionEnergyMultiplier = 0, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
         var m = new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.11f, BottomRadius = 0.11f, Height = 0.02f }, MaterialOverride = mat, Position = p, RotationDegrees = new Vector3(90, 0, 0), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Visible = false };
         AddChild(m);
         var pw = Poswiata(p + new Vector3(0, 0, -0.05f), c, 1.4f, out var mp);
         // świeci do przodu (−Z) i lekko w dół (reflektory lądowania ustawione na wodę przed samolotem)
-        var l = new SpotLight3D { Position = p, LightColor = c, SpotRange = zasieg, SpotAngle = kat, LightEnergy = 0, ShadowEnabled = false, Visible = false, RotationDegrees = new Vector3(-6, 0, 0) };
+        var l = new SpotLight3D { Position = p, LightColor = c, SpotRange = zasieg, SpotAngle = kat, LightEnergy = 0, ShadowEnabled = false, Visible = false, RotationDegrees = new Vector3(nachylenie, 0, 0) };
         AddChild(l);
         Lista(id).Add(new Lampa { Klosz = m, Poswiata = pw, Mat = mat, MatPosw = mp, Swiatlo = l, Energia = energia * 8, Kosc = kosc, P = p });
     }

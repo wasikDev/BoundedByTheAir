@@ -10,6 +10,12 @@ public static partial class Kabina
 {
     public static readonly float[] ZakresyRadaru = { 5, 20, 50, 100 };   // Mm
 
+    /// <summary>AFC (RADAR_SW_5) trzyma odbiornik na częstotliwości nadajnika: okno strojenia szersze (założenie gry).</summary>
+    public static float SzerokoscStrojeniaRadaru(bool afc) => afc ? 0.20f : 0.12f;
+    public static float TolerancjaStrojeniaRadaru(bool afc) => afc ? 0.24f : 0.15f;
+    /// <summary>Pokrętło SEKTOR (RADAR_POKR_10): 0 = pełny obrót, do 1 = wahadło ±27° przed dziobem. Zwraca połowę sektora [rad].</summary>
+    public static float PolSektoraRadaru(float v) => v < 0.05f ? MathF.PI : MathF.PI * (1 - 0.85f * v);
+
     static void DodajRadar()
     {
         int od = Def.Count;
@@ -18,7 +24,7 @@ public static partial class Kabina
         P("RADAR_ANT", "Radar — obrót anteny", 1, "STOP", "ROTATE");
         P("RADAR_SW_3", "Radar — znaczniki odległości (przypuszczalnie)", 0, "OFF", "ON");
         P("RADAR_TRYB", "Radar — tryb", 0, "SEARCH", "BEACON");
-        P("RADAR_SW_5", "Radar — automatyczne strojenie AFC (przypuszczalnie)", 0, "OFF", "ON");
+        P("RADAR_SW_5", "Radar — automatyczne strojenie AFC (przypuszczalnie: ON = szersze okno strojenia)", 0, "OFF", "ON");
         P("RADAR_ZAKRES", "Radar — zakres", 1, "5 Mm", "20 Mm", "50 Mm", "100 Mm");
         C("RADAR_WZM", "Radar — wzmocnienie", 0, 1, 0.5f, Proc);
         C("RADAR_JASN", "Radar — jasność obrazu", 0, 1, 0.6f, Proc);
@@ -26,14 +32,18 @@ public static partial class Kabina
         C("RADAR_STROJ", "Radar — strojenie odbiornika", 0, 1, 0.3f, v => "skala " + (v * 100).ToString("F0"));
         C("RADAR_POCH", "Radar — pochylenie anteny", -20, 20, 0, v => $"{v:+0;-0;0}°");
         string[] pokr = { "tłumienie bliskich ech STC", "wzmocnienie beacona", "jasność znaczników", "przesunięcie środka (open center)", "sektor", "podświetlenie skal" };
-        for (int i = 6; i <= 11; i++) C($"RADAR_POKR_{i}", $"Radar — {pokr[i - 6]} (przypuszczalnie)", 0, 1, 0.5f, Proc);
+        for (int i = 6; i <= 11; i++)
+            C($"RADAR_POKR_{i}", $"Radar — {pokr[i - 6]} (przypuszczalnie)", 0, 1, i is 9 or 10 ? 0f : 0.5f,
+              i == 9 ? (Func<float, string>)(v => v < 0.03f ? "wył." : $"dziura {v * 15:F0} % promienia")
+              : i == 10 ? (Func<float, string>)(v => v < 0.05f ? "pełny obrót 360°" : $"sektor ±{MathF.Round(PolSektoraRadaru(v) * 57.2958f)}° przed dziobem")
+              : Proc);
         for (int i = od; i < Def.Count; i++)
         {
             var d = Def[i];
             d.Stanowisko = "radar";
-            // działają: znaczniki odległości (SW_3) i ich jasność (POKR_8), ostrość, STC (POKR_6), wzmocnienie beacona (POKR_7),
-            // podświetlenie skal (POKR_11); reszta to tylko obraz (KokpitRadar.cs)
-            d.Nieaktywny = d.Id is "RADAR_SW_5" or "RADAR_POKR_9" or "RADAR_POKR_10";
+            // 2026-12-20 działają wszystkie: znaczniki (SW_3, POKR_8), ostrość, STC (POKR_6), beacon (POKR_7), AFC (SW_5), otwarty środek
+            // (POKR_9), sektor (POKR_10), podświetlenie skal (POKR_11)
+            d.Nieaktywny = false;
         }
     }
 }

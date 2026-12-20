@@ -38,7 +38,7 @@ public static partial class Kabina
         C("DZ_STROJ", "Radionamiernik DZ — strojenie", 0, 1, 0.5f, v => $"{Radio.CzestDz(ZakresDoOpisu("DZ_ZAKRES"), v):F0} kHz");
         C("DZ_GLOS", "Radionamiernik DZ — głośność", 0, 1, 0.6f, Proc);
         P("DZ_BFO", "Radionamiernik DZ — CW (generator dudnień)", 0, "OFF", "ON");
-        P("DZ_AUDIO", "Radionamiernik DZ — AUDIO", 0, "OFF", "ON");
+        P("DZ_AUDIO", "Radionamiernik DZ — AUDIO (OFF = DZ nie gra w słuchawkach; namiar ramą działa dalej)", 1, "OFF", "ON");
         M("DZ_SENS", "Radionamiernik DZ — UNILATERAL (antena pomocnicza rozstrzyga 180°)");
         C("DZ_RAMA", "Napęd ramy radionamiernika (LOOP DRIVE, wał pod sufitem)", 0, 359.9f, 0, v => $"rama {v:000}° od dziobu");
         // nadajnik GO-9 (MCW / CW)
@@ -52,13 +52,20 @@ public static partial class Kabina
         M("RADIO_KLUCZ", "Klucz telegraficzny");
         C("RADIO_ANTENA_WL", "Bęben anteny wleczonej (wypuść / zwiń)", 0, 1, 0, v => v < 0.01f ? "zwinięta" : $"{v * 250:F0} ft linki");
         // przeznaczenie pokręteł pomocniczych przypuszczalne (jak nadruki w modelu)
+        // 2026-12-20: pokrętła pomocnicze GO-9 mają skutki (założenia gry, C — brak instrukcji obsługi): położenie 1 = ustawienie
+        // fabryczne (pełna moc); każde odchylenie w łańcuchu mocy (M.O., I.P.A., sprzężenie, obciążenie, zakresy) odejmuje ok. 10 % prądu anteny
         foreach (var (x, opis) in new[] { ("S1_DOL_1", "strojenie generatora (M.O.)"), ("S1_DOL_2", "strojenie wzmacniacza pośredniego (I.P.A.)"),
-                     ("S1_DOL_3", "przełącznik miernika"), ("S2_DOL_1", "nastawa kanału 1"), ("S2_DOL_2", "nastawa kanału 2"), ("S2_DOL_3", "nastawa kanału 3"),
                      ("S3_GORA_1", "sprzężenie anteny"), ("S3_GORA_2", "obciążenie"), ("S3_SROD_1", "zakres stopnia mocy"), ("S3_SROD_2", "zakres generatora"),
-                     ("S3_ZAKRES", "zakres"), ("S3_DOL_1", "ton"), ("S3_DOL_2", "podsłuch własny"), ("S3_DOL_SW", "test") })
-            P($"GO9_{x}", $"Nadajnik GO-9 — {opis} (przypuszczalnie)", 0, "1", "2", "3");
+                     ("S3_ZAKRES", "zakres") })
+            P($"GO9_{x}", $"Nadajnik GO-9 — {opis} (przypuszczalnie: położenie 1 = fabryczne, inne zmniejszają moc)", 0, "1 (fabryczne)", "2 (−10 % mocy)", "3 (−10 % mocy)");
+        P("GO9_S1_DOL_3", "Nadajnik GO-9 — przełącznik miernika sekcji 1 (przypuszczalnie)", 0, "prąd anteny", "prąd anody", "prąd siatki");
+        for (int kk2 = 1; kk2 <= 3; kk2++)
+            P($"GO9_S2_DOL_{kk2}", $"Nadajnik GO-9 — nastawa kanału {kk2 + 1} ({Radio.Kanaly[kk2]:F0} kHz; przypuszczalnie: pozycja 1 = dobrze, inne rozstrajają stopień mocy tego kanału — dostrój pokrętło mocy)", 0, "1", "2 (rozstrojona)", "3 (bardziej rozstrojona)");
+        P("GO9_S3_DOL_1", "Nadajnik GO-9 — ton podsłuchu własnego klucza (przypuszczalnie)", 0, "700 Hz", "550 Hz", "850 Hz");
+        P("GO9_S3_DOL_2", "Nadajnik GO-9 — podsłuch własny klucza w słuchawkach (przypuszczalnie)", 0, "głośny", "cichy", "wyłączony");
+        P("GO9_S3_DOL_SW", "Nadajnik GO-9 — test (przypuszczalnie: sztuczna antena — nadajnik gra do obciążenia, nic nie idzie w eter)", 0, "ANTENA", "SZTUCZNA ANTENA (test)", "SZTUCZNA ANTENA (test)");
         P("LM7_ZAS", "Falomierz LM-7 — POWER", 0, "OFF", "ON");
-        C("LM7_STROJ", "Falomierz LM-7 — strojenie", 0, 1, 0.5f, Proc);
+        C("LM7_STROJ", "Falomierz LM-7 — strojenie (rezonans z kluczowanym GO-9 = komunikat)", 0, 1, 0.5f, v => $"{Radio.LmCzest(ZakresDoOpisu("LM7_ZAKRES"), v):F0} kHz");
         P("LM7_KWARC", "Falomierz LM-7 — kwarc kalibracyjny", 0, "OFF", "ON");
         P("LM7_ZAKRES", "Falomierz LM-7 — zakres", 0, "1", "2");
         C("LM7_KOREKTA", "Falomierz LM-7 — korektor", 0, 1, 0.5f, Proc);
@@ -68,8 +75,7 @@ public static partial class Kabina
         {
             var d = Def[i];
             d.Stanowisko = "radio";
-            d.Nieaktywny = d.Id.Contains("_GNIAZDO") || d.Id is "DZ_AUDIO"
-                           || d.Id.StartsWith("LM7_") || d.Id.StartsWith("GO9_S");
+            d.Nieaktywny = false;   // 2026-12-20: gniazda PHONES, DZ AUDIO, LM-7 i pokrętła pomocnicze GO-9 działają (SystemyRadio.cs)
         }
     }
 }

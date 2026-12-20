@@ -34,7 +34,11 @@ public static class Radio
         "wysokie napięcie GO-9 wyłączone — depesza nie wyjdzie w eter", "kanał GO-9 nie jest 2 — baza nasłuchuje na 4235 kHz, nadaję mimo to",
         "klucz automatyczny przerwany", "klucz automatyczny już nadaje — przerwij (Backspace) albo poczekaj",
         "depesza nadana — baza odebrała sygnał, odpowiedź za kilka sekund na RAX MEDIUM 4235 kHz (CW)",
+        // od 2026-12-20: falomierz LM-7
+        "LM-7: rezonans z kluczowanym nadajnikiem GO-9 — tarcza pokazuje jego częstotliwość",
     };
+    /// <summary>Falomierz LM-7: częstotliwość tarczy [kHz] w zakresie 1 (400–5000) albo 2 (5000–10000) — założenie gry.</summary>
+    public static double LmCzest(int zakres, double v) => zakres == 0 ? 400 + 4600 * v : 5000 + 5000 * v;
     public static readonly double[] Kanaly = { 500, 4235, 6470, 8470 };   // kHz, GO-9 (założenie gry)
 
     public static string OpisZakresu(int odb, int z) => $"{z + 1}: {zakresy[odb][z].od:F0}–{zakresy[odb][z].doo:F0} kHz";
@@ -154,6 +158,7 @@ public partial class Systemy
         double a = 0;
         foreach (var r in Radio.Odbiorniki) if (RaxWl(r)) a += 3;
         if (K.Wl(i_("DZ_ZAS"))) a += 3;
+        if (K.Wl(i_("LM7_ZAS"))) a += 2;
         if (K.Wl(i_("GO9_ZAS")) && K.Wl(i_("FE_SZYNA_11"))) a += 10 + (K.Wl(i_("GO9_WN")) ? 8 : 0) + (K.Wl(i_("RADIO_KLUCZ")) && K.Wl(i_("GO9_WN")) ? 35 : 0);
         return a;
     }
@@ -179,7 +184,7 @@ public partial class Systemy
             for (int k = 0; k < 3; k++)
             {
                 string r = Radio.Odbiorniki[k];
-                if (!RaxWl(r) || K.Poz(i_($"RAX_{r}_TEL")) != 2 || OdbiornikZepsuty == k) continue;   // słuchawki tylko na TEL B
+                if (!RaxWl(r) || K.Poz(i_($"RAX_{r}_TEL")) != 2 || K.Poz(i_($"RAX_{r}_GNIAZDO")) != 1 || OdbiornikZepsuty == k) continue;   // słuchawki: TEL B i wtyczka w gnieździe PHONES
                 int zakres = K.Poz(i_($"RAX_{r}_ZAKRES")); double stroj = K.Wart(i_($"RAX_{r}_STROJ"));
                 double f = Radio.Czestotliwosc(k, zakres, stroj);
                 // ANT. TRIM: obwód antenowy dostrojony = pełny sygnał, rozstrojony = do 1/4
@@ -197,6 +202,8 @@ public partial class Systemy
             {
                 double f = Radio.CzestDz(K.Poz(i_("DZ_ZAKRES")), K.Wart(i_("DZ_STROJ")));
                 double g = K.Wart(i_("DZ_GLOS"));
+                bool dzAudio = K.Wl(i_("DZ_AUDIO"));   // AUDIO OFF: DZ nie gra w słuchawkach (szum, stacja), ale namiar ramą liczy się dalej
+                double szumPrzed = RadioSzum, sygPrzed = RadioSygnal, tonPrzed = RadioTonHz; int stPrzed = RadioStacja; bool maTonPrzed = RadioMaTon;
                 RadioSzum = Math.Max(RadioSzum, 0.2 * g);
                 for (int i = 0; i < Swiat.Length; i++)
                 {
@@ -207,6 +214,7 @@ public partial class Systemy
                     dzSila[i] = (i != StacjaOkret || OkretNadaje) ? Sila(s, st, f, 1.2) : 0;
                     if (dzSila[i] > 0.05) dzSlyszalnoT[i] = Zegar;
                 }
+                if (!dzAudio) { RadioSzum = szumPrzed; RadioSygnal = sygPrzed; RadioTonHz = tonPrzed; RadioStacja = stPrzed; RadioMaTon = maTonPrzed; }
             }
         }
 
@@ -229,11 +237,28 @@ public partial class Systemy
         bool klucz = wn && K.Wl(i_("RADIO_KLUCZ"));
         if (klucz && kluczOkno <= 0 && kluczCzas == 0) Dekoder.Wyczysc();   // nowa depesza
         Dekoder.Krok(klucz, dt);
-        double rezPa = Radio.Selekt(K.Wart(i_("GO9_PA")) - Pa(kanal), 0.04);
+        // pokrętła pomocnicze (założenia gry): łańcuch mocy poza położeniem 1 odejmuje po 10 %, nastawa kanału rozstraja stopień mocy,
+        // przełącznik TEST = sztuczna antena (nic nie idzie w eter)
+        double sprawn = 1;
+        foreach (var x in new[] { "S1_DOL_1", "S1_DOL_2", "S3_GORA_1", "S3_GORA_2", "S3_SROD_1", "S3_SROD_2", "S3_ZAKRES" })
+            if (K.Poz(i_("GO9_" + x)) != 0) sprawn *= 0.9;
+        double rozstroj = kanal >= 1 && kanal <= 3 ? 0.04 * K.Poz(i_($"GO9_S2_DOL_{kanal}")) : 0;
+        bool sztucznaAnt = K.Poz(i_("GO9_S3_DOL_SW")) != 0;
+        double rezPa = Radio.Selekt(K.Wart(i_("GO9_PA")) - (Pa(kanal) + rozstroj), 0.04);
         double rezAnt = (wleczona && dl < 0.05) ? 0 : Radio.Selekt(K.Wart(i_("GO9_ANT")) - Ant(kanal, wleczona, dl), 0.05);
         bool lampa = !Awarie.Contains(Awaria.LampaNadajnika);
         double pradAn = !lampa ? (wn ? 0.02 : 0) : klucz ? 0.95 - 0.55 * rezPa + 0.15 * (1 - rezAnt) * rezPa : (wn ? 0.08 : 0);
-        double pradAnt = klucz && lampa ? rezPa * rezAnt * (wleczona ? 1.0 : 0.75) : 0;
+        double pradAnt = klucz && lampa && !sztucznaAnt ? rezPa * rezAnt * (wleczona ? 1.0 : 0.75) * sprawn : 0;
+        // falomierz LM-7: tarcza dostrojona do częstotliwości kluczowanego nadajnika (kwarc ON zawęża okno 15 → 6 kHz; korektor przesuwa odczyt ±20 kHz)
+        if (zas && K.Wl(i_("LM7_ZAS")) && klucz && lampa)
+        {
+            double okno = K.Wl(i_("LM7_KWARC")) ? 6 : 15;
+            double odczyt = Radio.LmCzest(K.Poz(i_("LM7_ZAKRES")), K.Wart(i_("LM7_STROJ"))) + (K.Wart(i_("LM7_KOREKTA")) - 0.5) * 40;
+            bool rez = Math.Abs(odczyt - Radio.Kanaly[kanal]) < okno;
+            if (rez && !lm7Rez) Komunikat("LM-7: rezonans z kluczowanym nadajnikiem GO-9 — tarcza pokazuje jego częstotliwość");
+            lm7Rez = rez;
+        }
+        else lm7Rez = false;
         Go9PradAnody = Jedn.Ku(Go9PradAnody, pradAn, dt * 12);
         Go9PradAnteny = Jedn.Ku(Go9PradAnteny, pradAnt, dt * 8);
         if (klucz) { kluczCzas += dt; kluczOkno = 6; }
@@ -286,6 +311,7 @@ public partial class Systemy
         }
     }
     double Go9Szczyt;
+    bool lm7Rez;
 
     /// <summary>
     /// Dane, które baza ma naprawdę: namiar z radionamierników (błąd ±2°) i odległość z sieci namierników (±5 %),

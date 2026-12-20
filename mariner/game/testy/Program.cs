@@ -28,6 +28,7 @@ static class Program
             ["awarie"] = () => AwarieFTest.Uruchom(geo),
             ["uderzenie"] = () => AwarieFTest.Uderzenie(geo),
             ["zimny"] = () => ZimnyTest.Uruchom(geo),
+            ["przelaczniki"] = () => PrzelacznikiTest.Uruchom(geo),
             ["ustawienia"] = UstawieniaTest.Uruchom,
             ["kliki"] = Kliki,
             ["ocean_widmo"] = OceanWidmoTest,
@@ -62,7 +63,7 @@ static class Program
         foreach (var kv in t)
             if ((co == "wszystko" && kv.Key != "odsluch" && kv.Key != "silnik_podglad") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
         bledy += SystemyTest.Bledy + AwarieFTest.Bledy + UstawieniaTest.Bledy;
-        bledy += OmowienieTest.Bledy + ZimnyTest.Bledy + MorseTest.Bledy + NasluchTest.Bledy + KmTest.Bledy + WrogTest.Bledy + UzbrojenieTest.Bledy + StartKadlubTest.Bledy + GlosyTest.Bledy;
+        bledy += OmowienieTest.Bledy + ZimnyTest.Bledy + MorseTest.Bledy + NasluchTest.Bledy + KmTest.Bledy + WrogTest.Bledy + UzbrojenieTest.Bledy + StartKadlubTest.Bledy + GlosyTest.Bledy + PrzelacznikiTest.Bledy;
         Console.WriteLine(bledy == 0 ? "WYNIK: OK" : $"WYNIK: {bledy} niezgodności");
         return bledy == 0 ? 0 : 1;
     }

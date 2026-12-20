@@ -110,10 +110,16 @@ Bęben pod sufitem: kręć (tabliczka pokazuje długość, do 250 ft, ok. 40 s).
 więc **przed wodowaniem trzeba ją zwinąć**. Na wodzie albo zbyt nisko nad wodą zostanie zerwana i już jej nie ma.
 Licznik długości to dolny miernik sekcji 3.
 
-## Nieaktywne (na razie)
+## Dawniej nieaktywne, od 2026-12-20 działają (założenia gry — brak instrukcji obsługi)
 
-Gniazda PHONES odbiorników RAX, AUDIO na DZ, falomierz LM-7 (POWER, strojenie — duża tarcza w skrzynce LM-7,
-CRYSTAL, BAND, CORRECTOR), pokrętła pomocnicze GO-9, interkom RL-24.
+- **Gniazda PHONES** odbiorników RAX: słuchawki słyszą odbiornik tylko z wtyczką w gnieździe (domyślnie włożona) i przy wyjściu TEL B.
+- **AUDIO na DZ**: OFF = DZ nie gra w słuchawkach, namiar ramą działa dalej; domyślnie ON.
+- **Falomierz LM-7** (POWER 2 A, strojenie, CRYSTAL, BAND, CORRECTOR): tarcza w zakresie 1 = 400–5000 kHz, 2 = 5000–10000 kHz; gdy kluczujesz GO-9
+  i tarcza trafia w jego częstotliwość (±15 kHz, z kwarcem ±6 kHz; korektor przesuwa odczyt ±20 kHz), pojawia się komunikat o rezonansie.
+- **Pokrętła pomocnicze GO-9**: położenie 1 = fabryczne; M.O., I.P.A., sprzężenie, obciążenie, zakresy i „zakres” odejmują po 10 % prądu anteny, gdy odchylone;
+  nastawy kanałów 2–4 rozstrajają stopień mocy tego kanału; przełącznik miernika sekcji 1 wybiera prąd anteny / anody / siatki;
+  ton i głośność podsłuchu własnego klucza; TEST = sztuczna antena (nic nie idzie w eter).
+- Interkom RL-24 działa od PR 155 (brzęczyk u całej załogi).
 
 ## Fotel
 

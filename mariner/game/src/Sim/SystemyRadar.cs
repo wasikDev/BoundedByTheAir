@@ -23,7 +23,13 @@ public partial class Systemy
         if (!RadarNadaje || RadarBeacon) return false;
         double odl = Misja.OdlCelu(s.Poz);
         double zakres = Kabina.ZakresyRadaru[K.Poz(i_("RADAR_ZAKRES"))] * 1852;
-        return odl < ZasiegEchaCelu(s) * RadarJakosc && odl < zakres && Math.Abs(K.Wart(i_("RADAR_STROJ")) - 0.30) < 0.15;
+        bool afc = K.Wl(i_("RADAR_SW_5"));
+        if (Math.Abs(K.Wart(i_("RADAR_STROJ")) - 0.30) >= Kabina.TolerancjaStrojeniaRadaru(afc)) return false;
+        // SEKTOR: echo widać tylko w wahadle przed dziobem; OTWARTY ŚRODEK: dziura w obrazie wokół własnego samolotu
+        double pol = Kabina.PolSektoraRadaru(K.Wart(i_("RADAR_POKR_10"))) / Jedn.Deg;
+        if (pol < 179 && Math.Abs(NamiarWzgledny(s, new Radio.Stacja { X = Misja.CelX, Z = Misja.CelZ })) > pol) return false;
+        if (odl / zakres < 0.15 * K.Wart(i_("RADAR_POKR_9"))) return false;
+        return odl < ZasiegEchaCelu(s) * RadarJakosc && odl < zakres;
     }
 
     void MisjaKrok(double dt, Samolot s)

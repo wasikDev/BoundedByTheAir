@@ -56,7 +56,7 @@ public partial class Dzwiek
             for (int i = 0; i < 3; i++)
             {
                 string r = Mariner.Sim.Radio.Odbiorniki[i];
-                bool wl = fe && k.Poz(Kabina.I($"RAX_{r}_WL")) != 1;   // MCW–OFF–CW: OFF to środek (1)
+                bool wl = fe && k.Poz(Kabina.I($"RAX_{r}_WL")) != 1 && k.Poz(Kabina.I($"RAX_{r}_GNIAZDO")) == 1;   // MCW–OFF–CW: OFF to środek (1); wtyczka w gnieździe
                 odbZas |= wl;
                 stroj[ileStroj++] = wl ? k.W[Kabina.I($"RAX_{r}_STROJ")] : double.NaN;
             }
@@ -107,6 +107,13 @@ public partial class Dzwiek
         double qsb = 0.72 + 0.28 * Math.Sin(t0 * 2 * Math.PI * 0.085) * Math.Sin(t0 * 2 * Math.PI * 0.031 + 1.3);
         double fGwizd = 180 + 2400 * Math.Abs(Math.Sin(gwizdPoz * Math.PI * 17 + 0.7));
         double aGwizd = gwizdRuch * Math.Max(szum, 0.1) * (bfo ? 0.35 : 0.18) * czulosc;
+        // pokrętła GO-9: S3_DOL_1 = ton podsłuchu własnego (700/550/850 Hz), S3_DOL_2 = głośność (głośny/cichy/wyłączony)
+        double tonKlucza = 700, glosKlucza = 1;
+        if (k != null)
+        {
+            tonKlucza = new[] { 700.0, 550, 850 }[Math.Clamp(k.Poz(Kabina.I("GO9_S3_DOL_1")), 0, 2)];
+            glosKlucza = new[] { 1.0, 0.4, 0 }[Math.Clamp(k.Poz(Kabina.I("GO9_S3_DOL_2")), 0, 2)];
+        }
         double fDyn = 420 * dynOdb, fDynN = 610 * dynNad;
         // pasmo słuchawek: górnoprzepustowy ~300 Hz i dolnoprzepustowy ~3 kHz (jednobiegunowe)
         const double aHp = 0.918, aLp = 0.46;
@@ -137,10 +144,10 @@ public partial class Dzwiek
                 if (los.NextDouble() < 0.08) v += (los.NextDouble() - 0.5) * 2.2 * trzaskObw * szum * czulosc;
                 v += szumF * trzaskObw * szum * 0.6 * czulosc;
             }
-            double hz = klucz ? 700 : tonHz;
+            double hz = klucz ? tonKlucza : tonHz;
             faza += 2 * Math.PI * Math.Max(hz, 1) / FsRadio;
             if (faza > 2 * Math.PI) faza -= 2 * Math.PI;
-            if (klucz) v += 0.35 * Math.Sin(faza) * obwiedniaTonu;   // podsłuch własnego nadawania (bez lamp odbiornika)
+            if (klucz) v += 0.35 * glosKlucza * Math.Sin(faza) * obwiedniaTonu;   // podsłuch własnego nadawania (bez lamp odbiornika)
             else if (tonHz > 0 && obwiedniaTonu > 0.001) v += syg * 0.6 * qsb * Math.Sin(faza) * obwiedniaTonu * czulosc;
             else if (obwiedniaTonu > 0.001) v += syg * 0.3 * qsb * szumF * obwiedniaTonu * czulosc;   // stacja CW bez generatora dudnień: tylko szelest nośnej
             // gwizd dudnień przy kręceniu strojeniem
