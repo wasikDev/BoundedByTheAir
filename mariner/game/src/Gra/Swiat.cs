@@ -12,8 +12,7 @@ public partial class Swiat : Node3D
     public DirectionalLight3D Slonce = null!;
     public WorldEnvironment Otoczenie = null!;
     MeshInstance3D ocean = null!, chmury = null!;
-    ShaderMaterial matOcean = null!, matChmury = null!, matChmuryGora = null!, matNieba = null!;
-    MeshInstance3D chmuryGora = null!;
+    ShaderMaterial matOcean = null!, matChmury = null!, matNieba = null!;
     double stanMorzaUst = -1;
     int jakoscOceanu = 2;
 
@@ -30,13 +29,14 @@ public partial class Swiat : Node3D
             Sky = new Sky { SkyMaterial = niebo, ProcessMode = Sky.ProcessModeEnum.Incremental, RadianceSize = Sky.RadianceSizeEnum.Size128 },
             AmbientLightSource = Godot.Environment.AmbientSource.Sky,
             ReflectedLightSource = Godot.Environment.ReflectionSource.Sky,
-            TonemapMode = Godot.Environment.ToneMapper.Filmic,
-            TonemapExposure = 1.05f,
-            TonemapWhite = 6f,
+            // AgX: jasne niebo nie przepala się na biało, a kabina w cieniu zostaje czytelna (ekspozycję ustawia SwiatPogoda)
+            TonemapMode = Godot.Environment.ToneMapper.Agx,
+            TonemapExposure = 1.0f,
             FogEnabled = true,
             FogLightColor = new Color(0.62f, 0.74f, 0.87f),
             FogDensity = 0.000045f,
             FogAerialPerspective = 0.75f,
+            FogSunScatter = 0.12f,
             FogSkyAffect = 0.0f,
             GlowEnabled = true,
             GlowIntensity = 0.35f,
@@ -75,26 +75,18 @@ public partial class Swiat : Node3D
         AddChild(ocean);
         UstawFale();
 
-        // --- chmury (podstawa ~600 m, typowa dla pasatowych cumulusów) ---
-        var szumC = new NoiseTexture2D
+        // --- chmury objętościowe (shadery/chmury.gdshader): jeden prostokąt na cały ekran, promień przez warstwę chmur ---
+        var szum3 = new NoiseTexture3D
         {
-            Width = 512, Height = 512, Seamless = true, GenerateMipmaps = true,
-            Noise = new FastNoiseLite { NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth, Frequency = 0.008f, FractalType = FastNoiseLite.FractalTypeEnum.Fbm, FractalOctaves = 4 }, Normalize = true,
+            Width = 64, Height = 64, Depth = 64, Seamless = true, Normalize = true,
+            Noise = new FastNoiseLite { NoiseType = FastNoiseLite.NoiseTypeEnum.Perlin, Frequency = 0.0625f, FractalType = FastNoiseLite.FractalTypeEnum.Fbm, FractalOctaves = 3 },
         };
-        matChmury = new ShaderMaterial { Shader = GD.Load<Shader>("res://shadery/chmury.gdshader") };
-        matChmury.SetShaderParameter("szum", szumC);
-        chmury = new MeshInstance3D
-        {
-            Mesh = new PlaneMesh { Size = new Vector2(80000, 80000) },
-            MaterialOverride = matChmury,
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-        };
+        matChmury = new ShaderMaterial { Shader = GD.Load<Shader>("res://shadery/chmury.gdshader"), RenderPriority = -100 };   // przed szybami i deszczem
+        matChmury.SetShaderParameter("szum3", szum3);
+        var quad = new QuadMesh { Size = new Vector2(1, 1) };
+        quad.CustomAabb = new Aabb(new Vector3(-1e5f, -1e5f, -1e5f), new Vector3(2e5f, 2e5f, 2e5f));
+        chmury = new MeshInstance3D { Mesh = quad, MaterialOverride = matChmury, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         AddChild(chmury);
-        // wierzchołki chmur (widok z góry) — ten sam shader z flagą „gora”
-        matChmuryGora = (ShaderMaterial)matChmury.Duplicate();
-        matChmuryGora.SetShaderParameter("gora", true);
-        chmuryGora = new MeshInstance3D { Mesh = chmury.Mesh, MaterialOverride = matChmuryGora, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
-        AddChild(chmuryGora);
         ZbudujPogode();
     }
 
@@ -165,13 +157,13 @@ public partial class Swiat : Node3D
         // czas fal modulo okres wspólny nie jest potrzebny: float ma dość precyzji na kilka godzin lotu
         matOcean.SetShaderParameter("czas", (float)czas);
         matOcean.SetShaderParameter("przesuniecie", prz);
-        chmury.Position = new Vector3(kameraLok.X, (float)(Pogoda.Podstawa - poczatek.Y), kameraLok.Z);
-        chmuryGora.Position = new Vector3(kameraLok.X, (float)(WysWierzchow - poczatek.Y), kameraLok.Z);
-        foreach (var m in new[] { matChmury, matChmuryGora })
-        {
-            m.SetShaderParameter("przesuniecie", prz);
-            m.SetShaderParameter("czas", (float)czas);
-        }
+        chmury.Position = kameraLok;   // przy kamerze: kolejność przezroczystych i tak ustala RenderPriority
+        matChmury.SetShaderParameter("przesuniecie", prz);
+        matChmury.SetShaderParameter("czas", (float)czas);
+        matChmury.SetShaderParameter("podstawa", (float)(Pogoda.Podstawa - poczatek.Y));
+        // obraz: wieże cumulusów do pełnej grubości z pogody (min. 1,4 km nad podstawą, żeby nie wyglądały jak płaskie placki);
+        // fizyka i „w chmurze” zostają przy WysWierzchow
+        matChmury.SetShaderParameter("wierzch", (float)(Pogoda.Podstawa + Math.Clamp(Pogoda.Grubosc, 1400, 7000) - poczatek.Y));
     }
 
     /// <summary>Ustawienia grafiki: gęstość siatki oceanu (0…2), chmury, zasięg widoczności w metrach.</summary>
@@ -179,9 +171,11 @@ public partial class Swiat : Node3D
     {
         ocean = Math.Clamp(ocean, 0, 2);
         if (ocean != jakoscOceanu) { jakoscOceanu = ocean; this.ocean.Mesh = SiatkaOceanu(ocean); }
-        chmury.Visible = chmuryGora.Visible = chmuryWl;
+        chmury.Visible = chmuryWl;
         DeszczWidoczny(chmuryWl);
-        foreach (var m in new[] { matChmury, matChmuryGora }) m.SetShaderParameter("zasieg", Math.Min(38000f, zasiegM * 0.9f));
+        matChmury.SetShaderParameter("zasieg", Math.Min(40000f, zasiegM * 0.9f));
+        // kroki promienia w chmurach wg jakości oceanu (niska/średnia/wysoka grafika)
+        matChmury.SetShaderParameter("kroki", ocean switch { 0 => 24, 1 => 32, _ => 44 });
     }
 
     /// <summary>Siatka pierścieniowa: gęsto przy kamerze (pierwszy pierścień 2 m), rzadko na horyzoncie (do 60 km).

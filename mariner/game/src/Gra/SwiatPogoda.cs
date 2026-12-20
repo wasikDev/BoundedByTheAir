@@ -16,6 +16,9 @@ public partial class Swiat
     /// <summary>0 noc … 1 pełny dzień (wysokość słońca) — m.in. jasność smug pocisków (Strzelanie).</summary>
     public static float DzienTeraz = 1;
     public float WysWierzchow = 1500;
+    /// <summary>Ekspozycja w dzień (AgX); w nocy rośnie do 2,2, żeby księżycowa noc była czytelna.</summary>
+    public float Ekspozycja = 1.0f;
+    float adaptacja = 1;
     /// <summary>Deszcz przy kamerze 0..1 i to, czy kamera jest w chmurze (dźwięk, szyby).</summary>
     public float DeszczTu, ChmuraTu;
     /// <summary>Jasność błysku 0..1 w tej klatce; numer i odległość ostatniego wyładowania (grzmot w Dzwiek).</summary>
@@ -30,8 +33,10 @@ public partial class Swiat
     float cienSlonca = 1, swiatloWyg = -1;
     double poczatekY;
     Vector2 przesKurtyn;
-    double niebo_wys = -999, niebo_zachm = -1, niebo_t = -99;
+    double niebo_wys = -999, niebo_zachm = -1, niebo_t = -99, niebo_h = -1e4;
     Color kolHoryzont = new(0.62f, 0.74f, 0.87f);
+    // z atmosfery (RozpraszanieNieba.cs): światło nieba z góry, słońce po przejściu przez atmosferę przy kamerze i przy chmurach
+    Color kolSklepienie = new(0.3f, 0.45f, 0.7f), slonceTu = new(1, 0.95f, 0.88f), slonceChmury = new(1, 0.95f, 0.88f);
 
     void ZbudujPogode()
     {
@@ -58,7 +63,7 @@ public partial class Swiat
         if (poleTex == null) poleTex = ImageTexture.CreateFromImage(img); else poleTex.Update(img);
         float prog = (float)(1 - Pogoda.Pokrycie), skala = (float)(Pogoda.Pokrycie * 0.6), progD = Pogoda.Deszczu > 0 ? (float)(1 - Pogoda.Deszczu) : 2f;
         var dryf = new Vector2((float)Pogoda.DryfX, (float)Pogoda.DryfZ);
-        foreach (var m in new[] { matChmury, matChmuryGora })
+        foreach (var m in new[] { matChmury })
         {
             m.SetShaderParameter("pole", poleTex);
             m.SetShaderParameter("okres", (float)Pogoda.Okres);
@@ -96,6 +101,18 @@ public partial class Swiat
         (0, new Color(0.75f, 0.50f, 0.38f)), (6, new Color(0.75f, 0.68f, 0.62f)), (20, new Color(0.62f, 0.75f, 0.88f)),
     };
 
+    // noc: dno nieba (poświata, światło gwiazd) — atmosfera z rozpraszania daje przy słońcu < −10° prawie czerń
+    static readonly (double, Color)[] KNocZenit =
+    {
+        (-18, new Color(0.002f, 0.004f, 0.012f)), (-10, new Color(0.006f, 0.012f, 0.035f)), (-3, new Color(0.004f, 0.008f, 0.02f)), (0, new Color(0, 0, 0)),
+    };
+    static readonly (double, Color)[] KNocHoryzont =
+    {
+        (-18, new Color(0.006f, 0.010f, 0.022f)), (-10, new Color(0.02f, 0.025f, 0.05f)), (-3, new Color(0.01f, 0.012f, 0.025f)), (0, new Color(0, 0, 0)),
+    };
+
+    static Color C(Vector3 v) => new(v.X, v.Y, v.Z);
+
     static Vector3 Kierunek(double wysDeg, double azDeg)
     {
         double w = wysDeg * Jedn.Deg, a = azDeg * Jedn.Deg;
@@ -111,26 +128,47 @@ public partial class Swiat
         float zachm = (float)Math.Clamp(Pogoda.Pokrycie * Pogoda.Pokrycie * 0.95, 0, 0.92);   // burza 0,89: niebo zasnute
         double ksF = Pogoda.Oswietlenie * Math.Clamp(wk / 20, 0, 1);
 
-        // --- niebo: tylko przy zmianie (mapa odbić kosztuje) ---
-        if (Math.Abs(ws - niebo_wys) > 0.3 || Math.Abs(zachm - niebo_zachm) > 0.02 || czas - niebo_t > 20 || czas < niebo_t)
+        // --- niebo: tylko przy zmianie (mapa odbić kosztuje; atmosfera na CPU ~13 promieni) ---
+        double hKam = Math.Clamp(kamSw.Y, 2, 9000);
+        if (Math.Abs(ws - niebo_wys) > 0.3 || Math.Abs(zachm - niebo_zachm) > 0.02 || Math.Abs(hKam - niebo_h) > 150 || czas - niebo_t > 20 || czas < niebo_t)
         {
-            niebo_wys = ws; niebo_zachm = zachm; niebo_t = czas;
-            var zen = Lerp3(ws, KZenit); var hor = Lerp3(ws, KHoryzont);
-            zen += new Color(0.010f, 0.020f, 0.050f) * (float)ksF; hor += new Color(0.020f, 0.030f, 0.060f) * (float)ksF;
-            matNieba.SetShaderParameter("zenit", zen);
-            matNieba.SetShaderParameter("horyzont", hor);
-            matNieba.SetShaderParameter("dol", hor * 0.15f);
-            matNieba.SetShaderParameter("luna_sila", (float)(0.8 * Math.Exp(-Math.Pow((ws - 1) / 5, 2))));
-            matNieba.SetShaderParameter("slonce_kier", Kierunek(ws, azs));
+            niebo_wys = ws; niebo_zachm = zachm; niebo_t = czas; niebo_h = hKam;
+            var sk = Kierunek(ws, azs);
+            var nz = Lerp3(ws, KNocZenit) + new Color(0.010f, 0.020f, 0.050f) * (float)ksF;
+            var nh = Lerp3(ws, KNocHoryzont) + new Color(0.020f, 0.030f, 0.060f) * (float)ksF;
+            var trKam = RozpraszanieNieba.Slonce(sk, hKam);
+            float mx = Math.Max(trKam.X, Math.Max(trKam.Y, trKam.Z));
+            slonceTu = mx > 1e-4f ? C(trKam / mx) : new Color(1f, 0.5f, 0.25f);
+            slonceChmury = C(RozpraszanieNieba.Slonce(sk, Pogoda.Podstawa + 400));
+            // nisko nad horyzontem pojedyncze rozpraszanie daje czysty pomarańcz; wielokrotne rozpraszanie w chmurze i światło
+            // nieba go łagodzą — 35 % w stronę szarości (C: dobrane do zdjęć zachodów, nie z modelu)
+            float lsc = slonceChmury.R * 0.3f + slonceChmury.G * 0.55f + slonceChmury.B * 0.15f;
+            slonceChmury = slonceChmury.Lerp(new Color(lsc, lsc, lsc), 0.5f * Mathf.Clamp(1 - (float)ws / 15, 0, 1));
+            matNieba.SetShaderParameter("slonce_kier", sk);
+            matNieba.SetShaderParameter("wys", (float)hKam);
+            matNieba.SetShaderParameter("sila", (float)RozpraszanieNieba.Sila);
+            matNieba.SetShaderParameter("mie", (float)RozpraszanieNieba.Mie);
+            matNieba.SetShaderParameter("noc_zenit", nz);
+            matNieba.SetShaderParameter("noc_horyzont", nh);
             matNieba.SetShaderParameter("slonce_sila", (float)Math.Clamp((ws + 1) / 3, 0, 1) * (1 - zachm));
-            matNieba.SetShaderParameter("slonce_kol", new Color(1f, 0.97f, 0.92f).Lerp(new Color(1f, 0.55f, 0.28f), (float)Math.Clamp(1 - ws / 12, 0, 1)));
+            matNieba.SetShaderParameter("slonce_kol", slonceTu);
             matNieba.SetShaderParameter("ksiezyc_kier", Kierunek(wk, azk));
             matNieba.SetShaderParameter("ksiezyc_sila", (float)Math.Clamp((wk + 1) / 3, 0, 1) * (float)Math.Clamp(1 - (ws + 6) / 10, 0.25, 1));
             matNieba.SetShaderParameter("faza", (float)Pogoda.FazaKsiezyca);
             matNieba.SetShaderParameter("gwiazdy", (float)Math.Clamp(-(ws + 6) / 8, 0, 1) * Math.Clamp(1 - zachm * 1.3f, 0, 1));
             matNieba.SetShaderParameter("zachm", zachm);
+            // pełna pokrywa: pod burzą światła jest kilka razy mniej (zachmurzenie 5/8 prawie bez zmian)
+            float ciemno = 1 - 0.75f * zachm * zachm * zachm;
+            var hor = (C(RozpraszanieNieba.Horyzont(sk, hKam, out _)) + nh) * ciemno;
+            matNieba.SetShaderParameter("dol", hor * 0.12f);
             float lum = hor.R * 0.3f + hor.G * 0.55f + hor.B * 0.15f;
             kolHoryzont = hor.Lerp(new Color(lum, lum, lum * 1.05f) * (0.85f - 0.3f * zachm * zachm), zachm);
+            var skl = C(RozpraszanieNieba.Sklepienie(sk, Pogoda.Podstawa + 400)) + nz;
+            float ls = skl.R * 0.3f + skl.G * 0.55f + skl.B * 0.15f;
+            // adaptacja oka: o zmierzchu i w nocy ekspozycja rośnie (część spadku jasności nieba, nie całość)
+            adaptacja = Mathf.Clamp(Mathf.Pow(0.27f / Math.Max(ls, 1e-5f), 0.55f), 1f, 3.5f);
+            skl *= ciemno; ls *= ciemno;
+            kolSklepienie = skl.Lerp(new Color(ls, ls, ls * 1.05f) * (0.85f - 0.3f * zachm * zachm), zachm);
         }
 
         // --- światło: słońce, a w nocy księżyc (jedno światło kierunkowe, cienie zostają) ---
@@ -155,8 +193,9 @@ public partial class Swiat
         float zachmSw = 1 - 0.65f * zachm * zachm;   // pod pełną pokrywą słońce prawie nie przebija
         float energia = ksiezycowe
             ? (float)(0.09 * ksF + 0.01) * zachmSw
-            : 1.6f * (float)Math.Clamp((ws + 1) / 7, 0, 1) * cienSlonca * zachmSw;
-        var kol = ksiezycowe ? new Color(0.55f, 0.65f, 0.95f) : new Color(1f, 0.97f, 0.92f).Lerp(new Color(1f, 0.5f, 0.25f), (float)Math.Clamp(1 - ws / 20, 0, 1));
+            : 1.9f * Math.Max(slonceChmury.R * 0.3f + slonceChmury.G * 0.55f + slonceChmury.B * 0.15f, 0.08f * (float)Math.Clamp((ws + 1) / 3, 0, 1)) * cienSlonca * zachmSw;
+        // kolor słońca z przejścia przez atmosferę (w południe lekko ciepły, o zachodzie pomarańczowo-czerwony)
+        Color kol = ksiezycowe ? new Color(0.55f, 0.65f, 0.95f) : slonceTu;
         Slonce.LightColor = kol;
 
         // --- błyskawice: rozbłysk otoczenia, grzmot w Dzwiek z opóźnieniem ---
@@ -169,28 +208,30 @@ public partial class Swiat
         double widz = Pogoda.WidzialnoscW(kamSw, czas);
         env.FogDensity = Math.Max(MglaUstawien, (float)(3.0 / widz));
         var mgla = kolHoryzont;
-        if (ChmuraTu > 0) mgla = mgla.Lerp(new Color(0.75f, 0.77f, 0.8f) * (0.15f + 0.85f * dzien), ChmuraTu);
+        // w chmurze: biel tylko w jasnym cumulusie; w burzowej chmurze ciemnoszaro (AgX i adaptacja nie mogą jej rozjaśnić do bieli)
+        if (ChmuraTu > 0) mgla = mgla.Lerp(new Color(0.75f, 0.77f, 0.8f) * (0.15f + 0.85f * dzien) * (1 - 0.85f * zachm * zachm * zachm) / adaptacja, ChmuraTu);
         // pod pełną pokrywą mgła ma kolor szarego światła, nie nieba w kierunku patrzenia (z góry morze wychodziło beżowe, z odbiciem słońca)
         env.FogAerialPerspective = 0.75f * (1 - zachm);
         env.FogLightColor = mgla.Lerp(new Color(0.85f, 0.88f, 1f), BlyskTeraz);
-        env.TonemapExposure = Mathf.Lerp(2.0f, 1.05f, Mathf.Clamp((float)(ws + 10) / 14, 0, 1)) * (1 - 0.12f * zachm);
+        env.TonemapExposure = Ekspozycja * adaptacja * (1 - 0.12f * zachm);
         env.AmbientLightEnergy = 1f + BlyskTeraz * 3f;
         env.BackgroundEnergyMultiplier = 1f + BlyskTeraz * 4f;
 
-        // --- chmury: kolory wg światła ---
-        // jasność chmur łagodniejsza niż światła (niebo oświetla je jeszcze ~6° po zachodzie); o zachodzie spody świecą łuną
-        float dzienC = (float)Math.Clamp((ws + 6) / 12, 0.04, 1);
-        var luna = new Color(1f, 0.55f, 0.32f) * (float)(0.55 * Math.Exp(-Math.Pow((ws - 1) / 5, 2))) * (1 - zachm);
-        var kolSl = (ksiezycowe ? new Color(0.20f, 0.22f, 0.28f) * (float)(0.3 + ksF) : new Color(1f, 0.98f, 0.94f).Lerp(new Color(1f, 0.7f, 0.5f), (float)Math.Clamp(1 - ws / 15, 0, 1)) * dzienC)
-                    * (1 - 0.35f * zachm) + luna + new Color(1, 1, 1) * BlyskTeraz * 0.6f;
-        var kolCien = (kolHoryzont * 0.78f).Lerp(new Color(0.40f, 0.42f, 0.46f).Lerp(new Color(0.17f, 0.18f, 0.21f), zachm) * dzienC, Math.Min(1, zachm * 1.3f)) + luna * 0.8f + new Color(1, 1, 1) * BlyskTeraz * 0.4f;
-        foreach (var m in new[] { matChmury, matChmuryGora })
-        {
-            m.SetShaderParameter("kolor_slonca", kolSl);
-            m.SetShaderParameter("kolor_cienia", kolCien);
-            m.SetShaderParameter("kolor_mgly", kolHoryzont);
-            m.SetShaderParameter("zachm", zachm);
-        }
+        // --- chmury: światło z atmosfery (słońce po przejściu do wysokości chmur, sklepienie nieba, odbicie od morza) ---
+        // skala: niebo w shaderze = Sila · rozpraszanie; chmura (albedo ~0,9, wielokrotne rozpraszanie) ≈ Sila/4π · słońce
+        var luna = new Color(1f, 0.55f, 0.32f) * (float)(0.25 * Math.Exp(-Math.Pow((ws - 1) / 5, 2))) * (1 - zachm);
+        var blysk = new Color(1, 1, 1) * BlyskTeraz;
+        var kolSl = (ksiezycowe ? new Color(0.20f, 0.22f, 0.28f) * (float)(0.05 + 0.25 * ksF) : slonceChmury * (float)(RozpraszanieNieba.Sila / (4 * Math.PI)))
+                    * (1 - 0.5f * zachm) * (1 - 0.75f * zachm * zachm * zachm) + blysk * 1.2f;
+        var kolNieba = kolSklepienie * 1.6f * (1 - 0.45f * zachm * zachm) + luna + blysk * 0.8f;
+        var kolDolu = (kolHoryzont * 0.4f + kolSl * 0.05f) * (1 - 0.5f * zachm) + luna * 0.5f + blysk * 0.4f;
+        matChmury.SetShaderParameter("kier_slonca", ksiezycowe ? Kierunek(Math.Max(wk, 2), azk) : Kierunek(Math.Max(ws, 0.5), azs));
+        matChmury.SetShaderParameter("kolor_slonca", kolSl);
+        matChmury.SetShaderParameter("kolor_nieba", kolNieba);
+        matChmury.SetShaderParameter("kolor_dolu", kolDolu);
+        matChmury.SetShaderParameter("kolor_mgly", mgla);
+        matChmury.SetShaderParameter("gestosc_mgly", env.FogDensity);
+        matChmury.SetShaderParameter("zachm", zachm);
         // cienie chmur na wodzie: przesunięcie wzdłuż promienia słońca do podstawy (słońce nisko = długie cienie)
         matOcean.SetShaderParameter("cien_przes", new Vector2(kier.X, kier.Z) / Math.Max(kier.Y, 0.15f) * (float)Pogoda.Podstawa);
         matOcean.SetShaderParameter("zachm", zachm);
@@ -200,7 +241,7 @@ public partial class Swiat
 
         // --- deszcz wokół kamery: krople spadają ~9 m/s z wiatrem; względem kamery dochodzi prędkość samolotu ---
         DeszczTu = kamSw.Y < Pogoda.Podstawa + 50 ? (float)Pogoda.Deszcz(kamSw.X, kamSw.Z, czas) : 0;
-        bool pada = DeszczTu > 0.02 && deszcz.Visible;
+        bool pada = DeszczTu > 0.02 && deszczWl;
         if (pada)
         {
             var wiatr = new Vector3((float)Pogoda.DryfX * 0.8f, -9f, (float)Pogoda.DryfZ * 0.8f);
@@ -222,6 +263,9 @@ public partial class Swiat
             matDeszczu.SetShaderParameter("alfa", 0.12f + 0.16f * DeszczTu);
         }
         if (deszcz.Emitting != pada) deszcz.Emitting = pada;
+        // bez deszczu układ kropli ukryty: zatrzymany CPUParticles3D na programowym renderze (lavapipe) zalewał niebo
+        // białymi/czarnymi plamami w części kierunków (widoczne na zrzutach z zewnątrz już przed zmianą nieba)
+        if (deszcz.Visible != (pada || deszcz.Emitting && deszczWl)) deszcz.Visible = pada;
     }
 
     // ---- kurtyny deszczu widoczne z daleka: dwa pierścienie wokół kamery (3,5 i 9 km), shader bierze deszcz z pola w miejscu,
@@ -268,5 +312,6 @@ public partial class Swiat
     }
 
     /// <summary>Krople deszczu (Ustawienia: wyłączone chmury = też bez kropli).</summary>
-    public void DeszczWidoczny(bool wl) => deszcz.Visible = wl;
+    public void DeszczWidoczny(bool wl) { deszczWl = wl; if (!wl) deszcz.Visible = false; }
+    bool deszczWl = true;
 }

@@ -43,3 +43,29 @@ chmury, kurtyny deszczu widoczne z daleka, zmiana pogody w trakcie lotu.
 ## Poprawka: krople na szybie i wygląd burzy
 - Krople deszczu rysuje teraz tylko shader szyb (SamolotWizual.UstawSzyby): dwie warstwy kropli, spływają w dół na postoju i pod wiatr w locie, wycieraczki przecierają przednią szybę, szron. Nakładka na cały ekran (PulpitEkran) jest wyłączona.
 - Burza: pokrycie 97 %, podstawa 300 m, wierzchołki 6 km, deszcz 45 % pola. Słońce schowane, ciemne niskie chmury, wierzch niskiej warstwy szary, mgła i morze ciemniejsze z większą pianą, kurtyny deszczu z daleka (kurtyny.gdshader).
+
+## Niebo z rozpraszania, chmury objętościowe, AgX (2026-12-20)
+
+- **Niebo** (`shadery/niebo.gdshader`): pojedyncze rozpraszanie Rayleigha i Mie plus ozon, cień Ziemi, wysokość kamery.
+  Błękit zenitu, jasne pasmo przy horyzoncie, łuna i zmierzch wynikają z położenia słońca, a nie z tabel kolorów.
+  Atmosfera liczona w ćwierci rozdzielczości (`use_quarter_res_pass`), słońce, księżyc i gwiazdy w pełnej.
+  Noc to nadal stałe kolory dna nieba (`KNocZenit`, `KNocHoryzont`) plus księżyc.
+- **Te same wzory na CPU** (`src/Gra/RozpraszanieNieba.cs`), kilka razy na sekundę: kolor mgły (średni horyzont z 8 kierunków),
+  światło nieba dla chmur, kolor i siła słońca po przejściu przez atmosferę. Światło kierunkowe o zachodzie jest
+  pomarańczowe i słabe, bo tak wychodzi z atmosfery.
+- **Chmury objętościowe** (`shadery/chmury.gdshader`): jeden prostokąt na cały ekran. Promień biegnie przez warstwę
+  od podstawy do wierzchołków, do najbliższej bryły w buforze głębi. Kształt bierze się z tego samego pola pogody
+  co fizyka, deszcz i cienie na wodzie: grubsze pole oznacza wyższą wieżę z płaską podstawą, a szum 3D wygryza kłęby.
+  Światło to słońce przez chmurę (Beer, „puder”, rozpraszanie do przodu z limitem), niebo z góry i morze od dołu.
+  Spody nad deszczem są ciemniejsze. Daleko chmury toną w mgle. Kroki mają od 20 m przy kamerze do 400 m daleko,
+  a w pustym niebie są 3× dłuższe. Limit to 72/96/132 kroki wg jakości oceanu (niska/średnia/wysoka).
+- **Wysokość obrazu**: wieże sięgają `Podstawa + Grubość` (min. 1,4 km, maks. 7 km). Fizyka i „w chmurze” zostają przy
+  `WysWierzchow` (0,6 grubości).
+- **AgX** zamiast Filmic. Ekspozycja 1,0 w dzień. Przy słabszym świetle rośnie, ale o mniej niż spada jasność nieba
+  (adaptacja oka: (0,27/L)^0,55, maks. 3,5). Pełna pokrywa przyciemnia niebo, mgłę i chmury (1 − 0,75·zachm³),
+  a w burzowej chmurze mgła jest ciemnoszara.
+- **Poprawka**: układ kropli deszczu jest ukryty, kiedy nie pada. Zatrzymany `CPUParticles3D` zalewał na zrzutach
+  (lavapipe) niebo czarno-białymi plamami w części kierunków. Działo się to już przed tą zmianą.
+- Wartości dobrane na oko (C): Mie 2,0e-5 (wilgotne powietrze), natężenie słońca 24, wygaszanie w chmurze 0,014/m
+  (realny cumulus ~0,05/m, ale przy tych krokach brzegi wychodziły ziarniste), ograniczenie fazy do przodu, 50 % szarości
+  w świetle chmur przy niskim słońcu, adaptacja oka.
