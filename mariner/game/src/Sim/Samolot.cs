@@ -135,6 +135,11 @@ public class Samolot
     public double Zanurzenie, ZanurzenieKadluba, SilaWyporu, SilaHydro, KatTrymu;
     public double OporGarbu, OporTarcia, OporNormalny, SilaRufy;   // rozkład oporu wody (N, dodatni = hamuje) i siła wody za redanem — do testów
     public bool NaWodzie;
+    // ---- kotwica (dziób, lina 48 m, głębokość 12 m; trzyma do 18 kN, potem ciągnie się po dnie) ----
+    public bool KotwicaOp;                  // opuszczona (w wodzie)
+    public double KotwicaX, KotwicaZ;       // świat [m], na dnie
+    public double KotwicaNapiecie;          // N w linie
+    public const double KotwicaLina = 48, KotwicaGlebokosc = 12, KotwicaTrzyma = 18000, KotwicaSztywnosc = 15000, KotwicaTlumienie = 25000;
     public double MaxUderzenieG;
     /// <summary>Obciążenie dna kadłuba od wody w g (bez pływaków, bez wyporu), uśrednione ok. 0,05 s jak odpowiedź konstrukcji:
     /// pojedynczy ostry szczyt z jednej klatki (grzbiet fali) nie łamie wręgów. Z tego liczy się pękanie dna (Systemy).</summary>
@@ -332,7 +337,7 @@ public class Samolot
     // ---------------- ustawienia startowe ----------------
     public void UstawNaWodzie(W3 poz, double kurs)
     {
-        Poz = poz; Poz.Y = 1.9; V = W3.Zero; Om = W3.Zero;
+        Poz = poz; Poz.Y = 1.9; V = W3.Zero; Om = W3.Zero; KotwicaOp = false;
         Q = Kw.ZKatow(kurs, 3 * Jedn.Deg, 0);
         foreach (var s in Silniki) { s.UstawObroty(700); s.Beta = Silnik.BetaMin; s.Pracuje = true; }
         Ster.Przepustnica[0] = Ster.Przepustnica[1] = 0.05;
@@ -342,6 +347,7 @@ public class Samolot
 
     public void UstawWPowietrzu(W3 poz, double kurs, double iasKt)
     {
+        KotwicaOp = false;
         Poz = poz;
         Atmosfera.Stan(poz.Y, out double rho, out _, out _);
         double tas = iasKt * Jedn.Kt / Math.Sqrt(rho / Atmosfera.Rho0);
@@ -481,6 +487,7 @@ public class Samolot
 
         // woda
         HydroSily(dt, ref F, ref M);
+        KotwicaSily(dt, ref F, ref M);
 
         // grawitacja (ze zmianą środka masy po utracie części)
         var g = Q.OdwrocObroc(new W3(0, -Masa * Jedn.G, 0));
@@ -546,6 +553,53 @@ public class Samolot
         double ogr = x < 0.7 ? lin : Math.Sign(lin) * clMax * (0.7 + 0.3 * Math.Tanh((x - 0.7) / 0.3));
         double s = Jedn.Smooth(clMax / ia + 0.06, clMax / ia + 0.30, Math.Abs(alfa));
         return (1 - s) * ogr + s * plaska * 0.85;
+    }
+
+    // ---------------- kotwica ----------------
+    W3 DziobKotwicy
+    {
+        get
+        {
+            double z = 0; foreach (var st in stacje) z = Math.Min(z, st.Z);
+            return new W3(0, 1.3, z) - SrodekMasyModelu;      // oczko kotwiczne na dziobie, ok. 1,3 m nad stępką
+        }
+    }
+
+    /// <summary>Opuść kotwicę (tylko na wodzie, przy małej prędkości) albo ją podnieś. Zwraca komunikat dla załogi.</summary>
+    public string KotwicaPrzelacz()
+    {
+        if (KotwicaOp) { KotwicaOp = false; KotwicaNapiecie = 0; return "Kotwica podniesiona (wybrana)."; }
+        if (!NaWodzie) return "Kotwicę można rzucić tylko na wodzie.";
+        if (V.Dl > 6 * Jedn.Kt) return "Za duża prędkość do rzucenia kotwicy (poniżej 6 kt).";
+        var dz = Poz + Q.Obroc(DziobKotwicy);
+        KotwicaOp = true; KotwicaX = dz.X; KotwicaZ = dz.Z; KotwicaNapiecie = 0;
+        return $"Kotwica rzucona (lina {KotwicaLina:F0} m, głębokość {KotwicaGlebokosc:F0} m). Silniki na wolne obroty lub wyłączone.";
+    }
+
+    void KotwicaSily(double dt, ref W3 F, ref W3 M)
+    {
+        KotwicaNapiecie = 0;
+        if (!KotwicaOp) return;
+        if (!NaWodzie && Poz.Y > 6) { KotwicaOp = false; return; }       // oderwanie od wody: lina zostaje (kotwica zgubiona/zwinięta)
+        var rb = DziobKotwicy;
+        var dz = Poz + Q.Obroc(rb);
+        var doKotwicy = new W3(KotwicaX - dz.X, -KotwicaGlebokosc - dz.Y, KotwicaZ - dz.Z);
+        double d = doKotwicy.Dl;
+        double luz = d - KotwicaLina;
+        if (luz <= 0) return;
+        var n = doKotwicy * (1 / d);
+        var vDz = V + Q.Obroc(W3.Cross(Om, rb));
+        double vOdKotw = -(vDz.X * n.X + vDz.Y * n.Y + vDz.Z * n.Z);      // >0: oddalamy się
+        double T = Math.Clamp(KotwicaSztywnosc * luz + KotwicaTlumienie * Math.Max(vOdKotw, -0.5 * Math.Abs(vOdKotw)), 0, 3 * KotwicaTrzyma);
+        if (T > KotwicaTrzyma)   // kotwica ciągnie się po dnie: przesuwa się w stronę samolotu
+        {
+            T = KotwicaTrzyma;
+            double krok = 0.6 * dt;
+            KotwicaX -= n.X * krok; KotwicaZ -= n.Z * krok;
+        }
+        KotwicaNapiecie = T;
+        var fb = Q.OdwrocObroc(n * T);
+        F += fb; M += W3.Cross(rb, fb);
     }
 
     // ---------------- woda ----------------

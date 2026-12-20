@@ -119,6 +119,7 @@ public partial class Gra : Node3D
 
     public override void _Ready()
     {
+        Misja.WymagajKotwicy = true;   // w grze misja kończy się zakotwiczeniem przy tenderze (testy symulacji: false)
         Wejscie.Zarejestruj();
         geo = Geometria.Wczytaj(FileAccess.GetFileAsString("res://assets/samolot/PBM3D_geometria.json"));
         sim = new Samolot(geo, masy[indMasy]);
@@ -949,7 +950,8 @@ public partial class Gra : Node3D
         t[Tel.NaWodzie] = s.NaWodzie ? 1 : 0; t[Tel.Zanurz] = (float)s.ZanurzenieKadluba; t[Tel.NadWoda] = (float)s.WysNadWoda;
         t[Tel.MaxG] = (float)s.PrzeciazenieMax; t[Tel.Uderz] = (float)s.MaxUderzenieG;
         t[Tel.Morze] = (float)Ocean.Stan; t[Tel.Pauza] = pauza ? 1 : 0;
-        t[Tel.Pogoda] = Sim.Pogoda.Kod; t[Tel.PogodaPostep] = (float)Sim.Pogoda.Postep; t[Tel.PogodaZiarno] = Sim.Pogoda.Ziarno;
+        t[Tel.Pogoda] = Sim.Pogoda.Kod; t[Tel.PogodaPostep] = (float)Sim.Pogoda.Postep;
+        t[Tel.Kotwica] = (s.KotwicaOp ? 1 : 0) + (s.KotwicaNapiecie > 0 ? 2 : 0) + (sys.Misja.Wodowano && sys.Misja.Etap != EtapMisji.Koniec ? 4 : 0); t[Tel.PogodaZiarno] = Sim.Pogoda.Ziarno;
         t[Tel.Tas] = (float)s.TasKt; t[Tel.SterW] = (float)s.SterWys; t[Tel.SterK] = (float)s.SterKier; t[Tel.Lotki] = (float)s.Lotki;
         t[Tel.KomCzas] = (float)s.KomunikatCzas;
         var y = sys;
@@ -1619,6 +1621,7 @@ public partial class Gra : Node3D
         if (Input.IsActionJustPressed("zimny_start")) siec.WyslijPolecenie(Siec.PolZimnyStart, 0);
         if (Input.IsActionJustPressed("wrog_teraz")) siec.WyslijPolecenie(Siec.PolWrog, 0);
         if (Input.IsActionJustPressed("pokaz_awarie")) siec.WyslijPolecenie(Siec.PolPokazAwarie, 0);
+        if (Input.IsActionJustPressed("kotwica")) siec.WyslijPolecenie(Siec.PolKotwica, 0);
         if (Input.IsActionJustPressed("hud_tel")) hudTel = !hudTel;
         if (Input.IsActionJustPressed("hud_caly")) hud.Czysty = !hud.Czysty;
     }
@@ -1677,6 +1680,8 @@ public partial class Gra : Node3D
                 break;
             case Siec.PolCelownik:
                 siec.WyslijMeldunek(sys.UstawCelownik(arg, sim)); break;
+            case Siec.PolKotwica:
+                siec.WyslijMeldunek(sim.KotwicaPrzelacz()); break;
             case Siec.PolPokazAwarie:
                 siec.WyslijMeldunek(sys.Awarie.Count == 0 ? "Aktywne awarie: brak." : "Aktywne awarie: " + string.Join(", ", sys.Awarie)); break;
             case Siec.PolMasa:
@@ -2001,7 +2006,7 @@ public static class Tel
         Qnh = 242, Pitot = 243, Mokro = 244, Szron = 245, Wycier = 246, IcsNr = 247, IcsOd = 248, IcsMowi = 249,
         Celownik = 250, Pdi = 251, CelT = 252, Iff = 253, CelownikX = 254, CelownikZ = 255,
         // od 2026-12-19: pogoda (Sim/Pogoda.cs): rodzaj układu i ziarno pola chmur; reszta liczy się u każdego z zegara i czasu
-        Pogoda = 256, PogodaZiarno = 257, PogodaPostep = 258, Ile = 259;
+        Pogoda = 256, PogodaZiarno = 257, PogodaPostep = 258, Kotwica = 259, Ile = 260;
     public const int CelZas = 1, CelMa = 2, CelPdi = 4;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;
     public const int EfOlejL = 1, EfOlejP = 2, EfPaliwoKad = 4, EfZrzut = 8;

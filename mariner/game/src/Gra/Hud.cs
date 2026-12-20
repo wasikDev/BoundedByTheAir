@@ -262,6 +262,10 @@ public partial class Hud : CanvasLayer
             Mariner.Sim.EtapMisji.Zameldowano or Mariner.Sim.EtapMisji.Powrot => "powrót do bazy, wodowanie ≤ 5 km od tendera",
             _ => "koniec lotu",
         };
+        int kotw = t.Length > Tel.Kotwica ? (int)t[Tel.Kotwica] : 0;   // bit 0 opuszczona, 1 napięta, 2 wodowano (czeka kotwiczenie)
+        if (etap == Mariner.Sim.EtapMisji.Powrot && (kotw & 4) != 0)
+            wspolne = (kotw & 2) != 0 ? "kotwica trzyma — utrzymać 15 s przy tenderze" : (kotw & 1) != 0 ? "kotwica rzucona, lina luźna — poczekać na napięcie"
+                : "wodowano — podejść do tendera (≤ 1,2 km), zwolnić < 6 kt, rzucić kotwicę (Insert)";
         bool szukanie = etap is Mariner.Sim.EtapMisji.Odprawa or Mariner.Sim.EtapMisji.Patrol;
         bool powrot = etap is Mariner.Sim.EtapMisji.Zameldowano or Mariner.Sim.EtapMisji.Powrot;
         bool kontakt = etap == Mariner.Sim.EtapMisji.Kontakt;
@@ -269,6 +273,7 @@ public partial class Hud : CanvasLayer
         {
             "pilot" or "copilot" => szukanie ? $"start pod wiatr ({Mariner.Sim.Pogoda.WiatrZ:000}°), kurs od nawigatora, 1000–2000 ft, przelot 30 inHg / 2300 obr/min"
                 : kontakt ? "trzymaj kurs i wysokość, czekaj na meldunek radia"
+                : powrot && (kotw & 4) != 0 ? "kołuj do tendera (ok. 790 m od bazy), mała prędkość, Insert — kotwica; po zakotwiczeniu silniki na stop"
                 : powrot ? "kurs na bazę od nawigatora, wodowanie pod wiatr, klapy ≤ 108 kt"
                 : "F2 — nowy lot od bazy",
             "navigator" => szukanie ? (etap == Mariner.Sim.EtapMisji.Patrol ? "M: trasa do sektora, znos z dryfometru; czerwone linie od radia = namiar okrętu — dwie się przetną, tam kurs" : "M: wykreśl trasę do sektora, podaj kurs pilotom, sprawdzaj znos (dryfometr)")

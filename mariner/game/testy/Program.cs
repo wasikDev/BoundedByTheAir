@@ -37,6 +37,7 @@ static class Program
             ["nasluch"] = () => NasluchTest.Uruchom(geo),
             ["km"] = KmTest.Uruchom,
             ["pogoda_zmiana"] = PogodaZmianaTest,
+            ["kotwica"] = KotwicaTest,
             ["wrog"] = () => WrogTest.Uruchom(geo),
             ["uzbrojenie"] = () => UzbrojenieTest.Uruchom(geo),
             ["start_kadlub"] = () => StartKadlubTest.Uruchom(geo),   // pękanie dna przy rozbiegu (warunki jak w grze)
@@ -414,6 +415,49 @@ static class Program
             Sprawdz($"pływaki całe po starcie {k} klb", (s.PlywakUrwany[0] || s.PlywakUrwany[1]) ? 1 : 0, 0, 0);
         }
         return (tOderwanie, wahanie, maxRufa);
+    }
+
+    static void KotwicaTest()
+    {
+        foreach (var (kt, trzyma) in new[] { (12.0, true), (30.0, false) })
+        {
+            var s = Nowy(48000);
+            s.Wiatr.PredkoscKt = kt; s.Wiatr.ZKierunku = 90;
+            s.UstawNaWodzie(new W3(0, 0, 0), 90 * Jedn.Deg);
+            foreach (var si in s.Silniki) si.Pracuje = false;
+            for (int i = 0; i < 120 * 3; i++) s.Krok(Dt);
+            string kom = s.KotwicaPrzelacz();
+            Spr($"kotwica rzucona ({kom})", s.KotwicaOp);
+            if (!trzyma) { s.Poz.X += 70; s.V = new W3(8, 0, 0); }   // szarpnięcie (fala, szkwał): kotwica nie utrzyma, zaczyna się ciągnąć
+            double x0 = s.KotwicaX, z0 = s.KotwicaZ, maxT = 0, maxOdl = 0;
+            for (int i = 0; i < 120 * 150; i++)
+            {
+                s.Krok(Dt); maxT = Math.Max(maxT, s.KotwicaNapiecie);
+                maxOdl = Math.Max(maxOdl, Math.Sqrt((s.Poz.X - x0) * (s.Poz.X - x0) + (s.Poz.Z - z0) * (s.Poz.Z - z0)));
+            }
+            double ruchK = Math.Sqrt((s.KotwicaX - x0) * (s.KotwicaX - x0) + (s.KotwicaZ - z0) * (s.KotwicaZ - z0));
+            Console.WriteLine($"  wiatr {kt} kt: napięcie max {maxT / 1000:F1} kN, odległość max {maxOdl:F0} m, kotwica przesunięta {ruchK:F1} m, prędkość {s.V.Dl / Jedn.Kt:F2} kt");
+            Spr($"wiatr {kt} kt: napięcie skończone", double.IsFinite(maxT) && maxT <= 3 * Samolot.KotwicaTrzyma + 1);
+            if (trzyma) { Spr("słaby wiatr: kotwica nie ciągnie się, samolot w obrębie liny", ruchK < 1 && maxOdl < Samolot.KotwicaLina + 20); Spr("słaby wiatr: samolot praktycznie stoi", s.V.Dl < 1.5 * Jedn.Kt); }
+            else Spr("szarpnięcie ponad 18 kN: kotwica ciągnie się po dnie", ruchK > 3);
+            Spr("podniesienie kotwicy", s.KotwicaPrzelacz().Contains("podniesiona") && !s.KotwicaOp);
+        }
+        // zbyt duża prędkość / powietrze
+        var p = Nowy(48000); p.UstawWPowietrzu(new W3(0, 500, 0), 0, 140);
+        Spr("w powietrzu kotwicy nie rzucimy", !p.KotwicaPrzelacz().StartsWith("Kotwica rzucona"));
+        // misja: wodowanie, potem kotwiczenie przy tenderze
+        Misja.WymagajKotwicy = true;
+        var w = Nowy(48000); w.Wiatr.PredkoscKt = 8; w.Wiatr.ZKierunku = 70;
+        w.UstawNaWodzie(new W3(Misja.PozTenderaX - 300, 0, Misja.PozTenderaZ + 100), 70 * Jedn.Deg);
+        foreach (var si in w.Silniki) si.Pracuje = false;
+        var y = new Systemy { LosoweAwarie = false }; y.Misja = new Misja(1); y.Misja.Etap = EtapMisji.Powrot;
+        for (int i = 0; i < 120 * 5; i++) { y.Krok(Dt, w); w.Krok(Dt); }
+        Spr("po wodowaniu misja czeka na kotwicę", y.Misja.Wodowano && y.Misja.Etap == EtapMisji.Powrot);
+        w.KotwicaPrzelacz();
+        for (int i = 0; i < 120 * 120 && y.Misja.Etap != EtapMisji.Koniec; i++) { y.Krok(Dt, w); w.Krok(Dt); }
+        Spr("zakotwiczenie kończy misję", y.Misja.Etap == EtapMisji.Koniec && y.Misja.CzasKotwicy > 0);
+        Misja.WymagajKotwicy = false;
+        Pogoda.Ustaw(RodzajPogody.Pogodnie, 1944, false);
     }
 
     static void Spr(string co, bool ok) { Console.WriteLine($"  {(ok ? "OK  " : "BŁĄD")} {co}"); if (!ok) bledy++; }
