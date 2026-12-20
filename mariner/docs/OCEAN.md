@@ -29,8 +29,22 @@ Dlatego obraz w paśmie ≥ 3 m zgadza się z tym, co czuje kadłub, co do centy
   widać fale 10–40 m) + nachylenia z FFT z mipmapami. Gdy piksel jest większy niż fala, jej
   nachylenie (z mipmapy ≈ 0) przechodzi do chropowatości: `roughness = mss^(1/4)` (α_GGX ≈ √mss).
   Stąd szeroki „szlak” słońca i jasny, zamglony horyzont z wysoka zamiast lustra.
-- **Odbicie:** F0 wody 0,02 (`SPECULAR = 0,354`), niebo z radiancji Sky (niebo z PR 162). Słońce liczy własne `light()`
-  (GGX + Fresnel) — cień chmury gasi tylko słońce, nie odbicie nieba (wcześniej woda w cieniu robiła się czarna).
+- **Odbicie nieba** (od PR „Poprawić ocean nocą i pod słońce”): własne, nie z mapy odbić Godota. Mapa odbić przy
+  chropowatej wodzie pod kątem ścierała odbicie do ~5 % i mieszała w nie ciemne „pod horyzontem” — o zmierzchu i w nocy
+  woda wychodziła czarna (pomiar: 18:15 woda 0–2/255 przy niebie 10–17). Teraz:
+  - `SwiatPogoda.OdswiezPanorame`: panorama górnej półkuli 32×12 (wiersz v = √(sin wysokości)), liczona tymi samymi wzorami
+    co `niebo.gdshader` (rozpraszanie + dno nocy + szarość pokrywy) i z chmurami z pola pogody widzianymi z wody
+    (pokrycie na drodze promienia przez warstwę, spód chmury w kolorze światła od morza i nieba, daleko mgiełka horyzontu).
+    Przeliczana razem z niebem (≤ co 20 s, przy zmianie słońca / pokrywy / wysokości kamery);
+  - promień odbity w dół (w sąsiednią falę) widzi niebo nisko nad horyzontem zamiast czerni;
+  - odbicie wody: Schlick (F0 0,02) przy normalnej piksela, pod kątem ścięte przez zmarszczki dopasowaniem do tablic
+    Mobleya (1999): ~0,06 przy 60°, ~0,25 przy 80°, ~0,4 przy 85° od pionu; rozmycie z mipmap panoramy wg α = √mss.
+- **Iskrzenie słońca i księżyca:** odbicie tarczy liczone jak suma drobnych ścianek: N = pole piksela · gęstość ścianek ·
+  P(normalna w stożku tarczy), P z rozkładu Beckmanna (gaussowskie nachylenia Coxa i Munka — szlak ma ostry brzeg).
+  Liczba trafień w pikselu ~ Poisson(N) (los w komórce świata wielkości piksela, zmienia się ~5×/s), każde trafienie to
+  pełne odbicie tarczy — średnio tyle światła co gładki szlak, ale w błyskach. Przy bardzo małych pikselach (z kabiny
+  tuż przy wodzie) w środku szlaku błyski są częstsze i słabsze (energia zostaje). Księżyc to w nocy to samo światło
+  kierunkowe, więc ma ten sam szlak. Gwiazdy: rzadkie, słabe iskry tam, gdzie woda odbija dużo (pod kątem).
 - **Kolor:** granat głębi (sRGB ≈ 0,03/0,10/0,19 — dobrany do zdjęć otwartego oceanu), turkus rozproszony w grzbietach
   pod słońce (przybliżenie jak w grach, nie model fizyczny), pod burzą ciemniej i bardziej szarozielono.
 - **Piana:**
@@ -46,7 +60,9 @@ Dlatego obraz w paśmie ≥ 3 m zgadza się z tym, co czuje kadłub, co do centy
 
 ## Wartości zgadnięte / dobrane na oko
 
-Kolory wody i piany, siła rozproszenia w grzbietach (0,35), skale szumu piany, rozmiary i czas życia grzyw,
+Gęstość ścianek do iskrzenia (`iskry_gestosc` 2000/m²), próg 5 % w środku szlaku, takt migotania 5/s, gęstość i jasność
+odbitych gwiazd, kolor spodu chmur w odbiciu (0,85 światła od morza + 0,15 nieba + 0,1 słońca), dopasowanie odbicia
+do Mobleya (współczynnik 0,55). Kolory wody i piany, siła rozproszenia w grzbietach (0,35), skale szumu piany, rozmiary i czas życia grzyw,
 gęstość smug, szerokość i zanik kilwateru, próg piany z jakobianu, kalibracja 80/20 do Cox–Munk.
 
 ## Koszt
@@ -58,6 +74,10 @@ gęstość smug, szerokość i zanik kilwateru, próg piany z jakobianu, kalibra
   woda z bliska 207,6 → 257,6 ms, z 1500 ft 220,2 → 273,5 ms (+24 %). Lavapipe przesadza koszt pikseli względem GPU;
   na karcie graficznej szacunek +0,3–0,6 ms przy 1080p — **do sprawdzenia na Windows**.
 - Bez RenderingDevice (OpenGL) FFT się nie uruchamia.
+
+- Odbicie nieba i iskrzenie (PR „Poprawić ocean nocą i pod słońce”): w shaderze +1 odczyt tekstury, 3 hashe, pętla Poissona
+  (zwykle 1–3 obroty) w `light()`; lavapipe w parach ujęć −4…+8 % czasu klatki (w granicach szumu), szacunek na karcie
+  +0,1–0,2 ms przy 1080p (niezmierzone na GPU). Panorama na CPU: 1,4 ms (Debug, chmura) raz na ≤ 20 s.
 
 ## Zrzuty
 

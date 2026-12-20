@@ -117,6 +117,63 @@ public partial class Swiat
 
     static Color C(Vector3 v) => new(v.X, v.Y, v.Z);
 
+    // --- panorama nieba do odbić w oceanie ---
+    // Materiał wody nie może próbkować nieba z shadera nieba, a mapa odbić Godota przy chropowatej wodzie pod kątem
+    // ściera odbicie do kilku % i miesza w nie ciemne „pod horyzontem” (o zmierzchu i w nocy woda wychodziła czarna).
+    // Liczymy więc górną półkulę tymi samymi wzorami co niebo.gdshader (RozpraszanieNieba + dno nocy + szarość pokrywy)
+    // w 32×12 kierunkach (wiersz v = √(sin wysokości) — gęściej przy horyzoncie), tylko gdy zmienia się niebo (≤ co 20 s).
+    const int PanW = 32, PanH = 12;
+    Image? panImg;
+    ImageTexture? panTex;
+
+    Vector3 panSk; Color panNz, panNh; float panZachm; bool panTeraz;
+
+    void OdswiezPanorame(Vector3 sk, double h, Color nz, Color nh, float zachm, W3 kam, double czas, Color kolChm, Color mgla, float gestMgly)
+    {
+        panImg ??= Image.CreateEmpty(PanW, PanH, true, Image.Format.Rgbah);
+        var s = sk.Normalized();
+        for (int y = 0; y < PanH; y++)
+        {
+            float v = (y + 0.5f) / PanH, dy = v * v, c = Mathf.Sqrt(1 - dy * dy);
+            var noc = nh.Lerp(nz, Mathf.Pow(dy, 0.45f));
+            for (int x = 0; x < PanW; x++)
+            {
+                float a = (x + 0.5f) / PanW * Mathf.Tau;
+                var k = RozpraszanieNieba.Niebo(new Vector3(Mathf.Sin(a) * c, dy, -Mathf.Cos(a) * c), s, h) + new Vector3(noc.R, noc.G, noc.B);
+                float lum = k.X * 0.3f + k.Y * 0.55f + k.Z * 0.15f;
+                k = k.Lerp(new Vector3(lum * 0.92f, lum * 0.95f, lum) * (0.85f - 0.3f * zachm * zachm), zachm);
+                // chmury widziane z wody pod kamerą: pole pogody na drodze promienia przez warstwę (nisko nad horyzontem
+                // promień przecina wiele chmur, więc pokrycie rośnie ku horyzontowi)
+                float pokr = 0;
+                if (Pogoda.Pokrycie > 0)
+                {
+                    double l0 = Pogoda.Podstawa / dy, dl = Math.Max(Pogoda.Grubosc, 300) / dy;
+                    int m = Math.Clamp((int)(dl / 2500), 1, 5);
+                    double prz = 1;
+                    for (int i = 0; i < m; i++)
+                    {
+                        double l = Math.Min(l0 + dl * (i + 0.5) / m, 120000) * c;
+                        prz *= 1 - Pogoda.Gestosc(kam.X + Math.Sin(a) * l, kam.Z - Math.Cos(a) * l, czas);
+                    }
+                    pokr = (float)(1 - prz);
+                }
+                // dalekie chmury giną w mgiełce koloru horyzontu (jak w chmury.gdshader)
+                float zm = 1 - Mathf.Exp(-(float)Math.Min(Pogoda.Podstawa / dy, 1e6) * gestMgly);
+                var kc = new Vector3(kolChm.R, kolChm.G, kolChm.B).Lerp(new Vector3(mgla.R, mgla.G, mgla.B), zm);
+                k = k.Lerp(kc, pokr);
+                panImg.SetPixel(x, y, new Color(k.X, k.Y, k.Z));
+            }
+        }
+        panImg.GenerateMipmaps();
+        if (panTex == null)
+        {
+            panTex = ImageTexture.CreateFromImage(panImg);
+            matOcean.SetShaderParameter("niebo_pan", panTex);
+            matOcean.SetShaderParameter("niebo_pan_jest", true);
+        }
+        else panTex.Update(panImg);
+    }
+
     static Vector3 Kierunek(double wysDeg, double azDeg)
     {
         double w = wysDeg * Jedn.Deg, a = azDeg * Jedn.Deg;
@@ -161,6 +218,7 @@ public partial class Swiat
             matNieba.SetShaderParameter("faza", (float)Pogoda.FazaKsiezyca);
             matNieba.SetShaderParameter("gwiazdy", (float)Math.Clamp(-(ws + 6) / 8, 0, 1) * Math.Clamp(1 - zachm * 1.3f, 0, 1));
             matNieba.SetShaderParameter("zachm", zachm);
+            panSk = sk; panNz = nz; panNh = nh; panZachm = zachm; panTeraz = true;
             // pełna pokrywa: pod burzą światła jest kilka razy mniej (zachmurzenie 5/8 prawie bez zmian)
             float ciemno = 1 - 0.75f * zachm * zachm * zachm;
             var hor = (C(RozpraszanieNieba.Horyzont(sk, hKam, out _)) + nh) * ciemno;
@@ -222,6 +280,8 @@ public partial class Swiat
         env.TonemapExposure = Ekspozycja * adaptacja * (1 - 0.12f * zachm);
         env.AmbientLightEnergy = 1f + BlyskTeraz * 3f;
         env.BackgroundEnergyMultiplier = 1f + BlyskTeraz * 4f;
+        matOcean.SetShaderParameter("niebo_energia", env.BackgroundEnergyMultiplier);
+        matOcean.SetShaderParameter("gwiazdy", (float)Math.Clamp(-(ws + 6) / 8, 0, 1) * Math.Clamp(1 - zachm * 1.3f, 0, 1));
 
         // --- chmury: światło z atmosfery (słońce po przejściu do wysokości chmur, sklepienie nieba, odbicie od morza) ---
         // skala: niebo w shaderze = Sila · rozpraszanie; chmura (albedo ~0,9, wielokrotne rozpraszanie) ≈ Sila/4π · słońce
@@ -238,6 +298,12 @@ public partial class Swiat
         matChmury.SetShaderParameter("kolor_mgly", mgla);
         matChmury.SetShaderParameter("gestosc_mgly", env.FogDensity);
         matChmury.SetShaderParameter("zachm", zachm);
+        if (panTeraz)
+        {   // spód chmury w odbiciu: światło od morza i nieba + trochę rozproszonego słońca (proporcje zgadnięte, jak chmury.gdshader u podstawy)
+            panTeraz = false;
+            var kolChm = kolDolu * 0.85f + kolNieba * 0.15f + kolSl * 0.1f;
+            OdswiezPanorame(panSk, hKam, panNz, panNh, panZachm, kamSw, czas, kolChm, mgla, env.FogDensity);
+        }
         // cienie chmur na wodzie: przesunięcie wzdłuż promienia słońca do podstawy (słońce nisko = długie cienie)
         matOcean.SetShaderParameter("cien_przes", new Vector2(kier.X, kier.Z) / Math.Max(kier.Y, 0.15f) * (float)Pogoda.Podstawa);
         matOcean.SetShaderParameter("zachm", zachm);

@@ -5,7 +5,11 @@
 //    „szlak” słońca na wodzie i jasny, zamglony horyzont zamiast lustra;
 //  - piana: łamiące się grzbiety (jakobian Gerstnera i FFT), białe grzywy wg wiatru (Monahan), smugi piany przy ≥ 7°B,
 //    kilwater (ślad kadłuba z ostatnich ~40 s) i woda opływająca kadłub;
-//  - rozproszenie światła w grzbietach fal pod słońce (turkus), odbicie nieba przez PBR Godota (F0 wody 0,02).
+//  - rozproszenie światła w grzbietach fal pod słońce (turkus);
+//  - odbicie nieba z panoramy liczonej tymi samymi wzorami co niebo (SwiatPogoda.OdswiezPanorame), z odbiciem wody
+//    wzburzonej wg Mobleya (1999) — zmierzch i jasne niebo nocy zostają w wodzie; bez panoramy (start) PBR Godota;
+//  - iskrzenie słońca i księżyca: odbicie liczone jak suma pojedynczych drobnych ścianek fal (los Poissona na piksel),
+//    średnio tyle samo światła co gładki szlak, ale w błyskach; przy gwiazdach rzadkie słabe iskry.
 shader_type spatial;
 render_mode cull_back, depth_draw_opaque, specular_schlick_ggx;
 
@@ -56,11 +60,23 @@ uniform vec2 cien_przes = vec2(0.0);  // (kier. słońca xz / y) · wysokość p
 uniform float cien_sila = 0.0;        // 0 w nocy
 uniform float wzburzenie = 0.0;       // 0 pasat 12 kt … 1 przy 28 kt
 uniform float zachm = 0.0;            // pełna pokrywa: odbicie słońca i jasnego horyzontu przygaszone
+// odbicie nieba: panorama górnej półkuli (u = azymut / 2π, v = √(sin wysokości)), HDR liniowe
+uniform bool niebo_pan_jest = false;
+uniform sampler2D niebo_pan : filter_linear_mipmap, repeat_enable;
+uniform float niebo_energia = 1.0;    // jak Environment.BackgroundEnergyMultiplier (błyskawice)
+uniform float gwiazdy = 0.0;          // 0 dzień … 1 pełna noc bez chmur
+// iskrzenie: gęstość drobnych ścianek (zmarszczek kapilarnych), które mogą odbić tarczę [1/m²] — wartość zgadnięta;
+// kąt bryłowy tarczy słońca / księżyca (0,53°) [sr]
+uniform float iskry_gestosc = 2000.0;
+uniform float tarcza_sr = 6.8e-5;
 
 varying vec2 p_sw;
 varying float wys;
 varying float odl;
 varying float slonce_widac;   // 1 − cień chmury (dla bezpośredniego słońca w light())
+varying float iskra_u;        // los komórki (0…1) w bieżącym takcie migotania
+varying float iskra_w;        // obwiednia błysku w takcie (średnio 1)
+varying float iskra_pole;     // pole piksela na wodzie [m²]
 
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
@@ -271,10 +287,47 @@ void fragment() {
 	METALLIC = 0.0;
 	// F0 wody 0,02 (n = 1,33): w Godocie F0 = 0,16·specular² — to odbicie nieba; słońce liczy light() z cieniem chmur
 	SPECULAR = 0.354 * (1.0 - piana);
+	if (niebo_pan_jest) {
+		// --- odbicie nieba z panoramy (zamiast mapy odbić Godota) ---
+		// promień odbity w dół trafia w sąsiednią falę i widzi niebo nisko nad horyzontem — nie czerń „pod horyzontem”
+		vec3 R = reflect(-V, n);
+		R.y = max(R.y, 0.02);
+		R = normalize(R);
+		float alfa = sqrt(m2);   // α_GGX nierozróżnionych nachyleń; szerokość odbitego płata ~2α, teksel panoramy 11°
+		float lod = log2(max(alfa * 10.2, 1.0));
+		float hl = 12.0 / exp2(floor(lod));
+		float v = clamp(sqrt(R.y), 0.5 / hl, 1.0 - 0.5 / hl);   // pionowo bez zawijania horyzontu w zenit
+		vec3 niebo = textureLod(niebo_pan, vec2(atan(R.x, -R.z) / 6.2831853, v), lod).rgb * niebo_energia;
+		// odbicie wody: Fresnel (Schlick, F0 0,02) przy normalnej piksela, pod kątem ścięte przez zmarszczki, których
+		// piksel nie widzi (cień i zasłanianie ścianek) — dopasowane do tablic Mobleya 1999: ~0,06 przy 60°, ~0,25 przy 80°,
+		// ~0,4 przy 85° od pionu przy wietrze 5–10 m/s
+		float nv = clamp(dot(n, V), 0.0, 1.0);
+		float F = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
+		F *= 1.0 - 0.55 * clamp(alfa / 0.18, 0.0, 1.4) * pow(1.0 - nv, 4.0);
+		EMISSION += niebo * F * (1.0 - piana);
+		SPECULAR = 0.0;
+	}
+	// --- iskrzenie: komórka w świecie ≈ piksel (potęga 2, by nie pływała z kamerą), los zmienia się ~5 razy na sekundę ---
+	vec2 dpx = dFdx(p), dpy = dFdy(p);
+	iskra_pole = max(abs(dpx.x * dpy.y - dpx.y * dpy.x), 1e-6);
+	float kom = exp2(round(log2(sqrt(iskra_pole))));
+	vec2 ck = floor(p / kom);
+	float tk = czas * 5.0 + hash12(ck * 0.731 + kom);
+	iskra_u = hash12(ck + vec2(floor(tk) * 7.13, kom * 3.7 + 1.3));
+	float sfaza = sin(3.14159 * fract(tk));
+	iskra_w = 2.0 * sfaza * sfaza;
+	// odbite gwiazdy: rzadkie, słabe iskry tam, gdzie woda odbija dużo (pod kątem); na wzburzonym morzu tylko tyle
+	if (gwiazdy > 0.01) {
+		float nvg = clamp(dot(n, V), 0.0, 1.0);
+		float Fg = 0.02 + 0.98 * pow(1.0 - nvg, 5.0);
+		float ug = hash12(ck * 1.37 + vec2(floor(tk * 0.6) * 3.3, 9.1));
+		float gw = step(1.0 - 0.0025 * gwiazdy, ug) * (ug - (1.0 - 0.0025 * gwiazdy)) / (0.0025 * gwiazdy + 1e-6);
+		EMISSION += vec3(0.85, 0.9, 1.0) * gw * 2.5 * Fg * iskra_w * (1.0 - piana) * (1.0 - zachm) * gwiazdy;
+	}
 }
 
-// Bezpośrednie światło (słońce / księżyc): Lambert dla piany i toni, GGX z Fresnelem wody; w cieniu chmury bez słońca.
-// Odbicie nieba (radiancja Sky) liczy Godot z SPECULAR i ROUGHNESS.
+// Bezpośrednie światło (słońce / księżyc): Lambert dla piany i toni, odbicie tarczy jako iskry (Beckmann + Poisson) z Fresnelem
+// wody; w cieniu chmury bez słońca. Odbicie nieba liczy fragment() z panoramy (przed jej pierwszym wyliczeniem — Godot z SPECULAR).
 void light() {
 	float nl = clamp(dot(NORMAL, LIGHT), 0.0, 1.0);
 	float vis = ATTENUATION * slonce_widac;
@@ -287,5 +340,29 @@ void light() {
 	float k = a * 0.5;
 	float G = 0.25 / ((nl * (1.0 - k) + k) * (nv * (1.0 - k) + k));   // Smith-Schlick / (4 nl nv)
 	float F = 0.02 + 0.98 * pow(1.0 - vh, 5.0);
-	SPECULAR_LIGHT += LIGHT_COLOR * nl * vis * D * G * F * (1.0 - smoothstep(0.3, 0.9, ROUGHNESS - 0.4));
+	// iskrzenie: ile ścianek w pikselu odbija tarczę — N = pole · gęstość · P(normalna ścianki w stożku tarczy);
+	// P = D/π · (n·h) · Ω/(4 v·h), D z rozkładu Beckmanna (gaussowskie nachylenia jak u Coxa i Munka — ostry brzeg szlaku;
+	// ogony GGX dawały iskry po całym morzu). Liczba trafień ~ Poisson(N), każde trafienie to pełne odbicie tarczy.
+	// W środku szlaku przy bardzo małym pikselu (z kabiny tuż przy wodzie) błyski byłyby rzadsze niż ~5 % pikseli — wtedy
+	// częstsze i słabsze (energia zostaje); poza szlakiem próg maleje z płatem odbicia, więc tam błyski zostają rzadkie.
+	float c2 = nh * nh;
+	float Db = exp(-(1.0 - c2) / max(c2 * a2, 1e-6)) / max(a2 * c2 * c2, 1e-6);   // Beckmann bez 1/π, α² = a2
+	float plat = Db * a2;   // 1 w środku szlaku
+	float N = max(iskra_pole * iskry_gestosc * Db / PI * nh * tarcza_sr / (4.0 * max(vh, 0.05)), 0.05 * plat);
+	N = max(N, 1e-7);
+	float kk = 0.0;
+	if (N > 10.0) {
+		float u = clamp(iskra_u, 0.001, 0.999);
+		kk = max(N + sqrt(N) * 0.5513 * log(u / (1.0 - u)), 0.0);   // przybliżenie normalne (logistyczne)
+	} else {
+		float pp = exp(-N), cc = pp;
+		for (int i = 1; i < 24; i++) {
+			if (iskra_u < cc) break;
+			kk += 1.0;
+			pp *= N / float(i);
+			cc += pp;
+		}
+	}
+	float iskra = min(kk / N * iskra_w, 60.0);
+	SPECULAR_LIGHT += LIGHT_COLOR * nl * vis * Db * G * F * (1.0 - smoothstep(0.3, 0.9, ROUGHNESS - 0.4)) * iskra;
 }
