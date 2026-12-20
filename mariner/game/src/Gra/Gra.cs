@@ -195,7 +195,14 @@ public partial class Gra : Node3D
         };
         siec.MeldunekOdebrany += t =>
         {   // ATA (Sim/SystemyPulpit.cs): głos w słuchawkach pilotów — słyszą tylko piloci w fotelach
-            if (t.StartsWith("ATA ")) { if (MojFotel() is not (0 or 1)) return; t = "Słuchawki ATA, kanał " + t[4..]; }
+            if (t.StartsWith("ATA "))
+            {
+                if (MojFotel() is not (0 or 1)) return;
+                dzwiek.GlosRadia(t[4..], sys.K.Wart(Kabina.I("ATA_GLOS")));   // głos w słuchawkach (Gra/GlosRadia.cs)
+                t = "Słuchawki ATA, kanał " + t[4..];
+            }
+            else if (t.StartsWith("Baza: ")) { if (MojFotel() is 0 or 1) dzwiek.GlosRadia(t, 0.6f); }
+            else dzwiek.GlosInterkom(t);   // meldunki załogi głosem (mechanik, strzelec, bombardier)
             meldunki.Add((t, czasGry)); if (meldunki.Count > 5) meldunki.RemoveAt(0); dzwiek.Trzask(0.05f);
         };
         siec.ZmianyKabinyOdebrane += b =>
@@ -1213,6 +1220,7 @@ public partial class Gra : Node3D
         ostatniStan = sw;
         if (tel.Length >= Tel.Ile) wiz.UstawWolanty(tel[Tel.DrPoch], tel[Tel.DrPrze]);
         efekty.Aktualizuj(tel);
+        efekty.AktualizujNagrania(tel, sys.K, delta);
         if (bezWolantu) wiz.UkryjWolanty();
         kokpit.PokazStan(sys.K);
         Kabina.DoOpisu = sys.K;
