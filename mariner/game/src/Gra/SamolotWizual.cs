@@ -244,26 +244,102 @@ public partial class SamolotWizual : Node3D
     }
 
     // szyby: przezroczyste na wprost, pod kątem coraz bardziej lustrzane (Fresnel), z lekkimi smugami soli i kurzu,
-    // które łapią słońce (szorstkość i krycie z szumu w układzie modelu); grube szkło przy krawędziach lekko zielonkawe
+    // które łapią słońce (szorstkość i krycie z szumu w układzie modelu); grube szkło przy krawędziach lekko zielonkawe.
+    // Woda i szron (2026-12-19, Sim/SystemyPulpit: Mokro, Szron, wycieraczki) są NA SZKLE, w układzie modelu: krople ~1–3 mm
+    // jako soczewki (zaburzona normalna łapie odbicia nieba i słońca, lekkie krycie), na postoju spływają w dół, w locie
+    // pęd powietrza pcha je w górę szyby; wycieraczki zbierają wodę w swoim łuku na przednich szybach pilotów, a krople
+    // wracają z deszczem. Szron to matowa warstwa od brzegów. Jeden materiał na całe oszklenie — koszt to kilka hashy na piksel szkła.
     const string ShaderSzyby = @"
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_never;
+uniform float mokro = 0.0;
+uniform float szron = 0.0;
+uniform float wl = 0.0;
+uniform float wp = 0.0;
+uniform float czas = 0.0;
+uniform float pod = 0.0;          // pęd powietrza 0..1 (IAS)
 varying vec3 lp;
+varying vec3 ln;
 float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
+float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float sz3(vec3 p) {
     vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
     return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
                mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z);
 }
-void vertex() { lp = VERTEX; }
+// czas od ostatniego przejścia pióra wycieraczki nad punktem (pióro: kąt A·sin(ωt) od pionu szyby)
+float odPrzejscia(vec2 q, vec2 os) {
+    vec2 d = q - os;
+    float r = length(d);
+    if (r > 0.50 || r < 0.06 || d.y < -0.02) return 99.0;
+    const float A = 0.85, W = 3.2;
+    float fi = atan(d.x, d.y);
+    if (abs(fi) > A + 0.04) return 99.0;
+    float s = asin(clamp(fi / A, -1.0, 1.0)) / W;
+    float T = 6.2831853 / W;
+    return min(mod(czas - s, T), mod(czas - (3.14159265 / W - s), T));
+}
+float pioro(vec2 q, vec2 os, float kat) {
+    vec2 d = q - os;
+    vec2 k = vec2(sin(kat), cos(kat));
+    float t = clamp(dot(d, k), 0.0, 0.48);
+    return (1.0 - smoothstep(0.004, 0.008, length(d - k * t))) * step(0.08, t);
+}
+void vertex() { lp = VERTEX; ln = NORMAL; }
 void fragment() {
+    vec3 an = abs(ln);
+    // współrzędne na szkle (m): rzut na płaszczyznę najbliższą szybie; „góra” szyby = +y (boczne i przednie) albo +z (dachowe)
+    vec2 q = an.z > max(an.x, an.y) ? lp.xy : an.x > an.y ? vec2(lp.z * sign(ln.x), lp.y) : vec2(lp.x, lp.z);
+    // przednie szyby pilotów: współrzędna wzdłuż spadku szyby od dolnej ramy (y 3,36 m, stacja 2,50 m)
+    bool przod = lp.z < 3.45 && lp.y > 3.3 && an.z > 0.35;
+    vec2 qp = vec2(lp.x, length(vec2(lp.y - 3.36, lp.z - 2.50)));
+    if (przod) q = qp;
+    float woda = 0.0; vec2 nz = vec2(0.0); float wyc = 0.0;
+    if (mokro > 0.005) {
+        float zwyc = 1.0;
+        if (przod) {
+            float tl = wl > 0.5 ? odPrzejscia(qp, vec2(-0.52, 0.03)) : 99.0;
+            float tp = wp > 0.5 ? odPrzejscia(qp, vec2(0.52, 0.03)) : 99.0;
+            zwyc = clamp(min(tl, tp) / 1.6, 0.0, 1.0);   // po przejściu pióra krople wracają w ~1,6 s
+            float a = sin(czas * 3.2) * 0.85, b = sin(czas * 3.2 + 0.4) * 0.85;
+            wyc = max(wl * pioro(qp, vec2(-0.52, 0.03), a), wp * pioro(qp, vec2(0.52, 0.03), b));
+        }
+        // dwie warstwy kropel: drobne (8 mm komórki) i większe (18 mm), część spływa / jest pchana pędem
+        for (int w = 0; w < 2; w++) {
+            float rozm = w == 0 ? 0.008 : 0.018;
+            vec2 g = q / rozm;
+            float kol = floor(g.x);
+            float ruch = h2(vec2(kol, float(w) * 7.0));
+            float v = mix(-0.35 * step(0.7, ruch), 6.0 * (0.4 + ruch), pod);   // w dół na postoju (co 3. kolumna), w górę w locie
+            g.y -= v * czas;
+            vec2 c = floor(g), f = fract(g) - 0.5;
+            vec2 o = (vec2(h2(c), h2(c + 7.0)) - 0.5) * 0.5;
+            float r = (0.13 + 0.22 * h2(c + 3.0)) * (w == 0 ? 1.0 : 0.85);
+            vec2 d = f - o;
+            d.y *= mix(1.0, 0.45, pod * step(0.5, ruch));                  // w pędzie powietrza wydłużone smugi
+            float jest = step(h2(c + 11.0 + float(w) * 3.0), mokro * (w == 0 ? 0.9 : 0.55) * zwyc);
+            float k = (1.0 - smoothstep(r * 0.75, r, length(d))) * jest;
+            woda = max(woda, k);
+            nz += d / max(r, 0.01) * k * 1.1;                                   // soczewka: normalna rozchylona od środka kropli
+        }
+        woda += mokro * 0.05 * zwyc;                                           // cienka warstwa wody
+    }
     float fr = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 5.0);
     float smuga = smoothstep(0.45, 0.85, sz3(lp * vec3(6.0, 14.0, 6.0)) * 0.7 + sz3(lp * 40.0) * 0.3);
-    ALBEDO = mix(vec3(0.5, 0.6, 0.62), vec3(0.42, 0.55, 0.5), fr);
-    ROUGHNESS = 0.03 + 0.25 * smuga;
+    float lod = szron * (0.5 + 0.5 * sz3(lp * 90.0)) * smoothstep(0.0, 0.6, szron * 1.4 - 0.2 + 0.4 * sz3(lp * 7.0));
+    if (dot(nz, nz) > 0.0) {
+        vec3 t = normalize(cross(ln, an.y > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)));
+        vec3 bt = cross(ln, t);
+        vec3 nm = normalize(ln + (t * nz.x + bt * nz.y) * 0.9);
+        NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(nm, 0.0)).xyz) * (FRONT_FACING ? 1.0 : -1.0);
+    }
+    ALBEDO = mix(mix(vec3(0.5, 0.6, 0.62), vec3(0.42, 0.55, 0.5), fr), vec3(0.9, 0.93, 0.96), lod);
+    ALBEDO = mix(ALBEDO, vec3(0.03), wyc);
+    // nie schodzić z szorstkością niżej: soczewki kropel odbijające słońce przy ~0 dają piki ponad zakres HDR (rozlewają się w poświacie)
+    ROUGHNESS = max(mix(0.03 + 0.25 * smuga, 0.75, lod) * (1.0 - 0.4 * clamp(woda, 0.0, 1.0)), 0.06);
     METALLIC = 0.0;
     SPECULAR = 0.75;
-    ALPHA = clamp(0.07 + 0.55 * fr + 0.06 * smuga, 0.0, 0.9);
+    ALPHA = clamp(0.07 + 0.55 * fr + 0.06 * smuga + woda * 0.06 + lod * 0.8 + wyc * 0.9, 0.0, 0.95);
 }";
     static ShaderMaterial? szyba;
 
@@ -273,6 +349,18 @@ void fragment() {
         var m = szyba;
         mi.MaterialOverride = m;
         mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
+    }
+
+    /// <summary>Co klatkę: woda i szron na szybach (z telemetrii), wycieraczki (bity L/P), prędkość przyrządowa [kt].</summary>
+    public static void UstawSzyby(float mokro, float szron, int wyc, float iasKt, double czas)
+    {
+        if (szyba == null) return;
+        szyba.SetShaderParameter("mokro", mokro);
+        szyba.SetShaderParameter("szron", szron);
+        szyba.SetShaderParameter("wl", (wyc & 1) != 0 ? 1f : 0f);
+        szyba.SetShaderParameter("wp", (wyc & 2) != 0 ? 1f : 0f);
+        szyba.SetShaderParameter("czas", (float)(czas % 3600.0));
+        szyba.SetShaderParameter("pod", Mathf.Clamp((iasKt - 25f) / 60f, 0f, 1f));
     }
 
     /// <summary>Kolumny i wolanty (sprzężone): drążek −1..1 (+ do siebie), lotki −1..1 (+ w prawo).</summary>

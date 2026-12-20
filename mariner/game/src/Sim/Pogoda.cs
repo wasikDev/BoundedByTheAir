@@ -45,13 +45,13 @@ public static class Pogoda
         {
             RodzajPogody.Zachmurzenie => (0.55, 560, 1500, 28000, 65, 16, 0.9, 1.3, 0.05),
             RodzajPogody.Szkwaly      => (0.45, 480, 3200, 18000, 55, 20, 1.2, 1.7, 0.14),
-            RodzajPogody.Burza        => (0.86, 330, 8500, 9000, 40, 28, 1.4, 2.6, 0.38),
+            RodzajPogody.Burza        => (0.97, 300, 8500, 6000, 40, 28, 1.4, 2.6, 0.45),
             _                         => (0.24, 620, 900, 40000, 70, 12, 0.6, 1.0, 0.0),
         };
         Wyladowania = r == RodzajPogody.Burza;
         double a = WiatrZ * Jedn.Deg, v = WiatrKt * Jedn.Kt * 1.25;   // na wysokości podstawy wieje mocniej niż przy wodzie
         DryfX = -Math.Sin(a) * v; DryfZ = Math.Cos(a) * v;
-        ZbudujPole(ziarno, r == RodzajPogody.Burza ? 0.55 : r == RodzajPogody.Pogodnie ? 0.15 : 0.3);
+        ZbudujPole(ziarno, r == RodzajPogody.Burza ? 0.6 : r == RodzajPogody.Pogodnie ? 0.15 : 0.3);
         Wersja++;
     }
 

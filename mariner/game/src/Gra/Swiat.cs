@@ -161,6 +161,7 @@ public partial class Swiat : Node3D
         if (stanMorzaUst != Ocean.Stan) UstawFale();
         ocean.Position = new Vector3(kameraLok.X, 0, kameraLok.Z);
         var prz = new Vector2((float)poczatek.X, (float)poczatek.Z);
+        poczatekY = poczatek.Y; przesKurtyn = prz;
         // czas fal modulo okres wspólny nie jest potrzebny: float ma dość precyzji na kilka godzin lotu
         matOcean.SetShaderParameter("czas", (float)czas);
         matOcean.SetShaderParameter("przesuniecie", prz);

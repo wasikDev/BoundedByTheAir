@@ -39,3 +39,7 @@ Obserwacja wzrokowa okrętu: min(9 km, widzialność) × światło (noc z księ�
 ## Czego nie ma (na później)
 Echa deszczu na radarze, objętościowe
 chmury, kurtyny deszczu widoczne z daleka, zmiana pogody w trakcie lotu.
+
+## Poprawka: krople na szybie i wygląd burzy
+- Krople deszczu rysuje teraz tylko shader szyb (SamolotWizual.UstawSzyby): dwie warstwy kropli, spływają w dół na postoju i pod wiatr w locie, wycieraczki przecierają przednią szybę, szron. Nakładka na cały ekran (PulpitEkran) jest wyłączona.
+- Burza: pokrycie 97 %, podstawa 300 m, wierzchołki 6 km, deszcz 45 % pola. Słońce schowane, ciemne niskie chmury, wierzch niskiej warstwy szary, mgła i morze ciemniejsze z większą pianą, kurtyny deszczu z daleka (kurtyny.gdshader).
