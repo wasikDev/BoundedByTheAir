@@ -91,6 +91,8 @@ public partial class Gra : Node3D
     double[] morza = { 0.4, 1.0, 1.8 };
     int indMorza = 1;
     readonly Sterowanie mojeStery = new();
+    double pomGpu, pomCpu; int pomN;
+    int ziarnoPogody;   // zrzuty: --pogoda_ziarno=N (te same chmury przy porównaniach)   // zrzuty: pomiar czasu klatki
     string zrzut = "", wyslijTest = ""; double czekaj = 3; bool startFotel; double czasGry;
     bool mojeSteryZainicjowane;
 
@@ -356,6 +358,9 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--awaria=")) awarieStart = a[9..];   // awarie na start (do zrzutów i testów), np. PozarKadluba:2 (miejsce),PrzeciekKadluba
             else if (a == "--start=powietrze") { startZimny = false; sim.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), Sim.Pogoda.WiatrZ * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.Gotowy(sim, true); }
             else if (a == "--zimny") zimny = true;
+            else if (a.StartsWith("--pogoda_ziarno=")) ziarnoPogody = int.Parse(a[16..]);
+            else if (a == "--bez_oceanu") swiat.BezOceanu();   // pomiar kosztu oceanu
+            else if (a.StartsWith("--kilwater=")) swiat.DemoKilwaterV = double.Parse(a[11..], System.Globalization.CultureInfo.InvariantCulture);   // zrzuty: kilwater rozbiegu z prędkością [m/s]
             else if (a.StartsWith("--mokro=")) { var p = a[8..].Split(','); sys.Mokro = double.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture); if (p.Length > 1) sys.Szron = double.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture); }   // zrzuty: woda (i szron) na szybach od startu
             else if (a.StartsWith("--pogoda=")) pogodaStart = int.Parse(a[9..]);   // 0 pogodnie, 1 zachmurzenie, 2 szkwały, 3 burza, −1 losowo
             else if (a.StartsWith("--pora=")) { var p = a[7..].Split(':'); poraGodz = int.Parse(p[0]) + (p.Length > 1 ? int.Parse(p[1]) / 60.0 : 0); }   // np. --pora=18:10
@@ -409,7 +414,7 @@ public partial class Gra : Node3D
         var los = new Random(System.Environment.TickCount);
         int pg = pogodaStart >= -1 ? pogodaStart : hud.WybranaPogoda;
         if (pg < 0) pg = los.NextDouble() switch { < 0.40 => 0, < 0.70 => 1, < 0.90 => 2, _ => 3 };   // styczeń: najczęściej pasat
-        Sim.Pogoda.Ustaw((RodzajPogody)Math.Clamp(pg, 0, 3), los.Next(1, 1 << 23));
+        Sim.Pogoda.Ustaw((RodzajPogody)Math.Clamp(pg, 0, 3), ziarnoPogody > 0 ? ziarnoPogody : los.Next(1, 1 << 23));
         double godz = poraGodz >= 0 ? poraGodz : -1;
         if (godz < 0)
         {
@@ -1099,11 +1104,18 @@ public partial class Gra : Node3D
                 }
                 wyslijTest = "";
             }
+            if (zrzut != "")
+            {   // pomiar czasu rysowania klatki (zrzuty): średnia z ostatnich 4 s przed zrzutem
+                var vr = GetViewport().GetViewportRid();
+                RenderingServer.ViewportSetMeasureRenderTime(vr, true);
+                if (czasGry > czekaj - 4) { pomGpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(vr); pomCpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(vr); pomN++; }
+            }
             if (zrzut != "" && czasGry > czekaj)
             {
                 if (DisplayServer.GetName() != "headless") GetViewport().GetTexture().GetImage().SavePng(zrzut);   // headless: tylko wypis (próby sieci)
                 GD.Print($"KABINA {string.Join(" ", new[] { "PRZEP_L", "KLAPY", "ZAP_L", "SWIATLA_3", "KURS_AP", "RADAR_ZAS", "GO9_ZAS", "FE_SZYNA_10" }.Select(id => id + "=" + sys.K.W[Kabina.I(id)].ToString("F2", System.Globalization.CultureInfo.InvariantCulture)))}");
                 GD.Print($"KM yaw={ja.Yaw:F2} {string.Join(" ", strz.St.Values.Select(k => $"{k.Klucz}:moja={k.Moja},gotowa={k.Gotowa},spust={k.Spust},wystrz={k.Km.Wystrzelone},az={k.Az:F2},el={k.El:F2}"))} pociskow={strz.Pociskow} smug={strz.Smug} dziury={dziury.Count} instalacje={string.Join(",", sys.Instalacje.Select(i => i.Zycie.ToString("F2")))}");
+                GD.Print($"POMIAR gpu_ms={pomGpu / Math.Max(1, pomN):F1} cpu_ms={pomCpu / Math.Max(1, pomN):F1} n={pomN}");
                 GD.Print($"ZRZUT {zrzut} fps={Engine.GetFramesPerSecond()} graczy={siec.Gracze.Count} fotel={MojFotel()} migawek={siec.Bufor.Count} status={siec.Status} gracze=[{string.Join("; ", siec.Gracze.Values.Select(g => g.Nazwa + ":" + g.Fotel))}] misja={(int)(ostatniaTel is { Length: > Tel.MisjaEtap } ? ostatniaTel[Tel.MisjaEtap] : -1)}");
                 GetTree().Quit();
                 zrzut = "";
@@ -1251,6 +1263,11 @@ public partial class Gra : Node3D
         for (int i = odlamki.Count - 1; i >= 0; i--)
             if (odlamki[i].T > 12) { odlamki[i].Wezel.QueueFree(); odlamki.RemoveAt(i); }
         swiat.UstawKadlub(wiz.TransformModelu.AffineInverse(), !Zewnatrz);
+        {   // kilwater: ślad spod redanu, prędkość pozioma kadłuba
+            var redan = poz + q.Obroc(new W3(0, 0, 11.5) - sim.SrodekMasyModelu);
+            bool wWodzie = tel.Length > Tel.NaWodzie && tel[Tel.NaWodzie] > 0.5f && redan.Y - Ocean.Wysokosc(redan.X, redan.Z, czas) < 2.0;
+            swiat.UstawKilwater(redan, Math.Sqrt(vSam.X * vSam.X + vSam.Z * vSam.Z), wWodzie, czas, q.Obroc(new W3(0, 0, 1)));
+        }
         swiat.Aktualizuj(kamera.Position, poczatek, czas);
         swiat.AktualizujPogode(tel.Length > Tel.Zegar ? tel[Tel.Zegar] : sys.Zegar, kamSw, vSam, kamera.Position, czas, delta);
         dzwiek.AktualizujPogode(swiat, !Zewnatrz, delta);

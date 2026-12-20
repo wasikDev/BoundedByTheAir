@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://bco25kljlbsip"
+path="res://.godot/imported/zloz.glsl-2cfc0494e384b46547f22ca9ba6e9aad.res"
+
+[deps]
+
+source_file="res://shadery/ocean_fft/zloz.glsl"
+dest_files=["res://.godot/imported/zloz.glsl-2cfc0494e384b46547f22ca9ba6e9aad.res"]
+
+[params]
+

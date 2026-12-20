@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://d1vlrv54hs7cy"
+path="res://.godot/imported/widmo.glsl-91eb44630b3b2b8daf388e55d5aa5b4c.res"
+
+[deps]
+
+source_file="res://shadery/ocean_fft/widmo.glsl"
+dest_files=["res://.godot/imported/widmo.glsl-91eb44630b3b2b8daf388e55d5aa5b4c.res"]
+
+[params]
+

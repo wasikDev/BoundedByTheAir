@@ -14,6 +14,10 @@ public partial class Swiat : Node3D
     MeshInstance3D ocean = null!, chmury = null!;
     ShaderMaterial matOcean = null!, matChmury = null!, matNieba = null!;
     double stanMorzaUst = -1;
+    OceanFft? fft;
+    // kilwater: punkty śladu kadłuba (świat), od najnowszego
+    readonly System.Collections.Generic.List<(double x, double z, double t, float v)> slad = new();
+    double sladPoprzT = -1;
     int jakoscOceanu = 2;
 
     public override void _Ready()
@@ -70,9 +74,25 @@ public partial class Swiat : Node3D
         };
         matOcean = new ShaderMaterial { Shader = GD.Load<Shader>("res://shadery/ocean.gdshader") };
         matOcean.SetShaderParameter("szum", szumN);
+        // szum skalarny do piany i plam (z mapy normalnych .z ≈ 1 wszędzie — piana wychodziła jednolita)
+        var szumS = new NoiseTexture2D
+        {
+            Width = 512, Height = 512, Seamless = true, GenerateMipmaps = true, Normalize = true,
+            Noise = new FastNoiseLite { NoiseType = FastNoiseLite.NoiseTypeEnum.Perlin, Frequency = 0.03f, FractalOctaves = 4, Seed = 44 },
+        };
+        matOcean.SetShaderParameter("szum_s", szumS);
         ocean = new MeshInstance3D { Mesh = SiatkaOceanu(jakoscOceanu), MaterialOverride = matOcean, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         ocean.ExtraCullMargin = 50;
         AddChild(ocean);
+        fft = new OceanFft();
+        if (fft.Dziala)
+        {
+            matOcean.SetShaderParameter("fft_prz0", fft.Przesuniecie[0]);
+            matOcean.SetShaderParameter("fft_nach0", fft.Nachylenie[0]);
+            matOcean.SetShaderParameter("fft_nach1", fft.Nachylenie[1]);
+            matOcean.SetShaderParameter("fft_kafel", new Vector2((float)OceanWidmo.Kafel[0], (float)OceanWidmo.Kafel[1]));
+        }
+        matOcean.SetShaderParameter("fft_jest", fft.Dziala);
         UstawFale();
 
         // --- chmury objętościowe (shadery/chmury.gdshader): jeden prostokąt na cały ekran, promień przez warstwę chmur ---
@@ -89,6 +109,8 @@ public partial class Swiat : Node3D
         AddChild(chmury);
         ZbudujPogode();
     }
+
+    public void BezOceanu() => ocean.Visible = false;
 
     public void UstawSlonce(double wysDeg, double azDeg)
     {
@@ -111,6 +133,69 @@ public partial class Swiat : Node3D
         matOcean.SetShaderParameter("fale_b", b);
         matOcean.SetShaderParameter("liczba_fal", Math.Min(16, f.Length));
         stanMorzaUst = Ocean.Stan;
+        wiatrOceanu = -1;   // kalibracja nachyleń FFT zależy od fal fizyki
+    }
+
+    double wiatrOceanu = -1, kierOceanu = -1;
+
+    /// <summary>Widmo krótkich fal i piana od wiatru z pogody (zmienia się tylko przy zmianie pogody).</summary>
+    void UstawWiatrOceanu()
+    {
+        if (Math.Abs(Pogoda.WiatrKt - wiatrOceanu) < 0.01 && Math.Abs(Pogoda.WiatrZ - kierOceanu) < 0.01) return;
+        wiatrOceanu = Pogoda.WiatrKt; kierOceanu = Pogoda.WiatrZ;
+        double kt = Math.Max(wiatrOceanu, 4);
+        OceanWidmo.Stat[] st;
+        if (fft != null && fft.Dziala) { fft.UstawWiatr(kt, kierOceanu, true); st = fft.Stat; }
+        else OceanWidmo.Zbuduj(kt, kierOceanu, 1944, out st);
+        matOcean.SetShaderParameter("mss", new Vector4((float)st[0].Mss, (float)st[1].Mss, (float)OceanWidmo.MssFizyki(), (float)OceanWidmo.Reszta(kt)));
+        matOcean.SetShaderParameter("grzywy", (float)OceanWidmo.Grzywy(kt));
+        matOcean.SetShaderParameter("smugi", (float)Math.Clamp((kt - 20) / 10, 0, 1));
+        double a = (kierOceanu + 180) * Jedn.Deg;
+        matOcean.SetShaderParameter("wiatr_kier", new Vector2((float)Math.Sin(a), (float)-Math.Cos(a)));
+    }
+
+    /// <summary>Zrzuty (--kilwater=v): ślad udający prosty rozbieg z prędkością v [m/s] za kadłubem (tylko obraz).</summary>
+    public double DemoKilwaterV = 0;
+
+    /// <summary>Co klatkę: punkt kadłuba przy wodzie (świat), prędkość [m/s], czy kadłub w wodzie — ślad kilwateru i piana opływu.</summary>
+    public void UstawKilwater(W3 punkt, double v, bool naWodzie, double czas, W3 wstecz = default)
+    {
+        if (DemoKilwaterV > 0)
+        {
+            v = DemoKilwaterV; naWodzie = true;
+            slad.Clear();
+            for (int i = 31; i >= 1; i--) slad.Add((0, 0, 0, 0));
+            for (int i = 1; i < 32; i++) slad[i - 1] = (punkt.X + wstecz.X * v * i * 1.2, punkt.Z + wstecz.Z * v * i * 1.2, czas - i * 1.2, (float)v);
+            slad.Insert(0, (punkt.X, punkt.Z, czas, (float)v));
+            while (slad.Count > 32) slad.RemoveAt(slad.Count - 1);
+            sladPoprzT = czas + 1e9;
+        }
+        matOcean.SetShaderParameter("kadlub_v", naWodzie ? (float)v : 0f);
+        if (DemoKilwaterV <= 0 && czas < sladPoprzT) slad.Clear();   // nowa sesja / cofnięty czas
+        bool dodaj = DemoKilwaterV <= 0 && ( slad.Count == 0 || czas - sladPoprzT >= 1.0
+            || (naWodzie && Math.Abs(punkt.X - slad[0].x) + Math.Abs(punkt.Z - slad[0].z) > Math.Max(6, v * 1.0)));
+        if (dodaj)
+        {
+            slad.Insert(0, (punkt.X, punkt.Z, czas, naWodzie && v > 0.8 ? (float)v : 0f));
+            sladPoprzT = czas;
+            while (slad.Count > 32) slad.RemoveAt(slad.Count - 1);
+        }
+        // pierwszy punkt zawsze przy kadłubie (ślad zaczyna się od łodzi, nie od ostatniej próbki)
+        var tab = new Vector4[32];
+        int n = slad.Count;
+        double minX = punkt.X, maxX = punkt.X, minZ = punkt.Z, maxZ = punkt.Z;
+        for (int i = 0; i < n; i++)
+        {
+            var s = slad[i];
+            double x = i == 0 ? punkt.X : s.x, z = i == 0 ? punkt.Z : s.z;
+            float vv = i == 0 ? (naWodzie && v > 0.8 ? (float)v : 0f) : s.v;
+            tab[i] = new Vector4((float)x, (float)z, (float)(czas - (i == 0 ? czas : s.t)), vv);
+            minX = Math.Min(minX, x); maxX = Math.Max(maxX, x); minZ = Math.Min(minZ, z); maxZ = Math.Max(maxZ, z);
+        }
+        matOcean.SetShaderParameter("slad", tab);
+        matOcean.SetShaderParameter("slad_n", n);
+        double r = 0.5 * Math.Sqrt((maxX - minX) * (maxX - minX) + (maxZ - minZ) * (maxZ - minZ)) + 80;
+        matOcean.SetShaderParameter("slad_obszar", new Vector3((float)((minX + maxX) / 2), (float)((minZ + maxZ) / 2), (float)r));
     }
 
     /// <summary>Maska kadłuba dla oceanu: półszerokość wnętrza z geometrii (siatka s × h) jako tekstura.</summary>
@@ -151,6 +236,8 @@ public partial class Swiat : Node3D
     public void Aktualizuj(Vector3 kameraLok, W3 poczatek, double czas)
     {
         if (stanMorzaUst != Ocean.Stan) UstawFale();
+        UstawWiatrOceanu();
+        fft?.Licz(czas);
         ocean.Position = new Vector3(kameraLok.X, 0, kameraLok.Z);
         var prz = new Vector2((float)poczatek.X, (float)poczatek.Z);
         poczatekY = poczatek.Y; przesKurtyn = prz;
