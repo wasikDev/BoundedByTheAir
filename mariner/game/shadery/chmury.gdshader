@@ -18,6 +18,7 @@ uniform vec3 kolor_slonca : source_color = vec3(1.0, 0.98, 0.94);
 uniform vec3 kolor_cienia : source_color = vec3(0.62, 0.68, 0.78);
 uniform vec3 kolor_mgly : source_color = vec3(0.70, 0.80, 0.92);
 uniform float zasieg = 38000.0;
+uniform float zachm = 0.0;        // 0..1: pod pełną pokrywą spody chmur ciemne i jednolite
 
 varying vec3 w_sw;
 
@@ -34,13 +35,16 @@ void fragment() {
 	v += (det - 0.5) * mix(0.03, 0.07, bliz);
 	float g = clamp((v - prog) / max(skala, 0.03), 0.0, 1.0);
 	float a = smoothstep(0.0, 0.22, g);
-	float d = clamp((v - prog_deszczu) / 0.05, 0.0, 1.0);
+	float d = clamp((v - prog_deszczu) / 0.12, 0.0, 1.0);
 	vec3 kol;
-	if (gora) {
+	// z góry (kamera nad płaszczyzną) — oświetlone wierzchołki; z dołu — spód, także gdy lecimy między podstawą a wierzchołkami
+	if (CAMERA_POSITION_WORLD.y > w_sw.y) {
 		kol = mix(kolor_cienia, kolor_slonca, clamp(0.55 + g * 0.6 + (det - 0.5) * 0.5, 0.0, 1.0));
+		// pod pełną pokrywą (lecimy nad niską warstwą, nad nami kolejna) wierzch jest szary, nie słoneczny
+		kol = mix(kol, kolor_cienia * vec3(0.8, 0.82, 0.88), zachm * 0.85);
 	} else {
 		// od dołu: brzegi jaśniejsze (prześwit), środek ciemniejszy, nad deszczem ciemnoszary
-		kol = mix(kolor_slonca * 0.95, kolor_cienia, clamp(g * 1.3, 0.0, 1.0));
+		kol = mix(kolor_slonca * 0.95 * (1.0 - 0.75 * zachm), kolor_cienia, clamp(g * 1.3 + zachm * 0.5, 0.0, 1.0));
 		kol *= 1.0 - 0.45 * d;
 	}
 	float mgla = smoothstep(zasieg * 0.25, zasieg, odl);

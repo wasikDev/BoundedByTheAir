@@ -84,7 +84,8 @@ void fragment() {
         bool pilot = klucz is "pilot" or "copilot";
         // ---- szyba ----
         float mokro = t[Tel.Mokro], szron = t[Tel.Szron]; int wyc = (int)t[Tel.Wycier];
-        szyba.Visible = pilot && !zewn && (mokro > 0.01f || szron > 0.01f || wyc != 0);
+        // woda, szron i wycieraczki rysuje teraz samo szkło (SamolotWizual.ShaderSzyby) — nakładka na ekran wyłączona
+        szyba.Visible = false;
         if (szyba.Visible)
         {
             matSzyby.SetShaderParameter("mokro", mokro); matSzyby.SetShaderParameter("szron", szron);

@@ -30,6 +30,8 @@ uniform float chmury_prog = 2.0;      // ≥ 1 = bez cieni
 uniform float chmury_skala = 0.15;
 uniform vec2 cien_przes = vec2(0.0);  // (kier. słońca xz / y) · wysokość podstawy
 uniform float cien_sila = 0.0;        // 0 w nocy
+uniform float wzburzenie = 0.0;
+uniform float zachm = 0.0;           // pełna pokrywa: odbicie słońca i jasnego horyzontu przygaszone       // 0 pasat 12 kt … 1 przy 28 kt: więcej piany i zmarszczek, ciemniejsza woda
 
 varying vec2 p_sw;
 varying float wys;
@@ -84,7 +86,7 @@ void fragment() {
 	vec2 uv2 = p * skala_szumu * 2.7 + vec2(-czas * 0.017, czas * 0.013);
 	vec3 n1 = texture(szum, uv1).xyz * 2.0 - 1.0;
 	vec3 n2 = texture(szum, uv2).xyz * 2.0 - 1.0;
-	vec2 det = (n1.xy + n2.xy * 0.6) * sila_szumu * bliz;
+	vec2 det = (n1.xy + n2.xy * 0.6) * sila_szumu * (1.0 + 0.9 * wzburzenie) * bliz;
 	n = normalize(n + vec3(det.x, 0.0, det.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
 
@@ -93,9 +95,11 @@ void fragment() {
 	float duze = texture(szum, p * 0.0011).z;   // duże plamy (wiatr, prądy) — łamią powtarzalność z wysoka
 	vec3 kol = mix(kolor_glebi, kolor_rozproszenia, grzbiet * 0.40 + (duze - 0.5) * 0.10);
 	// piana tam, gdzie fala się "zagina" (jakobian < próg)
-	float piana = smoothstep(0.80, 0.55, jakobian) * bliz;
+	float piana = smoothstep(0.80 + 0.22 * wzburzenie, 0.55, jakobian) * mix(bliz, 1.0, 0.6 * wzburzenie);
 	float wzor = texture(szum, p * 0.21 + czas * 0.02).z;
-	piana *= smoothstep(0.35, 0.75, wzor);
+	piana *= smoothstep(0.35 - 0.2 * wzburzenie, 0.75 - 0.15 * wzburzenie, wzor);
+	kol *= 1.0 - 0.35 * wzburzenie;   // pod burzą morze ciemne, szarozielone
+	kol = mix(kol, vec3(0.05, 0.09, 0.10), 0.4 * wzburzenie);
 	ALBEDO = mix(kol, kolor_piany, piana);
 	float cien = 0.0;
 	if (cien_sila > 0.0 && chmury_prog < 1.0) {
@@ -103,7 +107,7 @@ void fragment() {
 		cien = smoothstep(0.0, 0.3, clamp((v - chmury_prog) / max(chmury_skala, 0.03), 0.0, 1.0)) * cien_sila;
 	}
 	ALBEDO *= 1.0 - 0.55 * cien;
-	ROUGHNESS = mix(0.04, 0.22, smoothstep(300.0, 15000.0, odl)) + piana * 0.6;
+	ROUGHNESS = mix(0.04, 0.22, smoothstep(300.0, 15000.0, odl)) + piana * 0.6 + 0.15 * wzburzenie;
 	METALLIC = 0.0;
-	SPECULAR = 0.5 * (1.0 - 0.85 * cien);   // w cieniu chmury słońce nie odbija się w wodzie
+	SPECULAR = 0.5 * (1.0 - 0.85 * cien) * (1.0 - 0.75 * zachm);   // w cieniu chmury słońce nie odbija się w wodzie
 }

@@ -38,7 +38,7 @@ void sky() {
 	kol = h < 0.0 ? mix(horyzont * 0.85, dol, clamp(-h * 6.0, 0.0, 1.0)) : kol;
 	// zachmurzenie: szare, płaskie niebo
 	float lum = dot(kol, vec3(0.3, 0.55, 0.15));
-	kol = mix(kol, vec3(lum) * vec3(0.92, 0.95, 1.0) * 0.8, zachm);
+	kol = mix(kol, vec3(lum) * vec3(0.92, 0.95, 1.0) * (0.85 - 0.3 * zachm * zachm), zachm);   // burza: ciemnoszaro
 	float cos_s = dot(d, normalize(slonce_kier));
 	if (!AT_CUBEMAP_PASS) {
 		// tarcza słońca i halo (halo zostaje też przy chmurach, słabsze)
