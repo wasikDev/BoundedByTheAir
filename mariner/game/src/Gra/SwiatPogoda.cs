@@ -141,7 +141,7 @@ public partial class Swiat
             // nisko nad horyzontem pojedyncze rozpraszanie daje czysty pomarańcz; wielokrotne rozpraszanie w chmurze i światło
             // nieba go łagodzą — 35 % w stronę szarości (C: dobrane do zdjęć zachodów, nie z modelu)
             float lsc = slonceChmury.R * 0.3f + slonceChmury.G * 0.55f + slonceChmury.B * 0.15f;
-            slonceChmury = slonceChmury.Lerp(new Color(lsc, lsc, lsc), 0.35f * Mathf.Clamp(1 - (float)ws / 15, 0, 1));
+            slonceChmury = slonceChmury.Lerp(new Color(lsc, lsc, lsc), 0.5f * Mathf.Clamp(1 - (float)ws / 15, 0, 1));
             matNieba.SetShaderParameter("slonce_kier", sk);
             matNieba.SetShaderParameter("wys", (float)hKam);
             matNieba.SetShaderParameter("sila", (float)RozpraszanieNieba.Sila);
@@ -221,7 +221,7 @@ public partial class Swiat
         var kolSl = (ksiezycowe ? new Color(0.20f, 0.22f, 0.28f) * (float)(0.05 + 0.25 * ksF) : slonceChmury * (float)(RozpraszanieNieba.Sila / (4 * Math.PI)))
                     * (1 - 0.5f * zachm) * (1 - 0.75f * zachm * zachm * zachm) + blysk * 1.2f;
         var kolNieba = kolSklepienie * 1.6f * (1 - 0.45f * zachm * zachm) + luna + blysk * 0.8f;
-        var kolDolu = (kolHoryzont * 0.22f + kolSl * 0.04f) * (1 - 0.5f * zachm) + luna * 0.5f + blysk * 0.4f;
+        var kolDolu = (kolHoryzont * 0.4f + kolSl * 0.05f) * (1 - 0.5f * zachm) + luna * 0.5f + blysk * 0.4f;
         matChmury.SetShaderParameter("kier_slonca", ksiezycowe ? Kierunek(Math.Max(wk, 2), azk) : Kierunek(Math.Max(ws, 0.5), azs));
         matChmury.SetShaderParameter("kolor_slonca", kolSl);
         matChmury.SetShaderParameter("kolor_nieba", kolNieba);

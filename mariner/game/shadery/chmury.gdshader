@@ -109,15 +109,16 @@ void fragment() {
 		float d = gest(p, g, bl);
 		if (d <= 0.0) { t += dt; continue; }
 		float sig = d * gestosc;
-		// światło słońca: jedna próbka 150 m ku słońcu (grubość warstwy nad punktem); daleko jeszcze tańsza — z samej wysokości
-		float hfl = clamp((p.y - podstawa) / max(wierzch - podstawa, 1.0), 0.0, 1.0);
-		float od;
-		if (t < 15000.0) { vec3 p1 = p + s * 150.0; od = gest(p1, pole_w(p1), 0.0) * 260.0 * gestosc; }
-		else od = d * (1.0 - hfl) * 260.0 * gestosc;
+		// droga światła w chmurze: do wierzchołka wzdłuż promienia słońca (przy niskim słońcu długa — chmury pod słońce
+		// są ciemne z jasnym brzegiem, a nie świecące), gęstość z próbki 150 m ku słońcu albo (daleko) z samego punktu
+		float droga = min((wierzch - p.y) / max(s.y, 0.08) * 0.5, 700.0) + 60.0;
+		float dl_g = d;
+		if (t < 15000.0) { vec3 p1 = p + s * 150.0; dl_g = gest(p1, pole_w(p1), 0.0); }
+		float od = dl_g * droga * gestosc;
 		float hf = clamp((p.y - podstawa) / max(wierzch - podstawa, 1.0), 0.0, 1.0);
 		float puder = 1.0 - exp(-sig * 120.0);
 		float deszcz = clamp((texture(pole, (p.xz + przesuniecie - dryf * czas) / okres).r - prog_deszczu) / 0.12, 0.0, 1.0);
-		vec3 sl = kolor_slonca * (exp(-od) + 0.25 * exp(-od * 0.25)) * mix(0.5, 1.0, puder) * faza * 4.0 * PI;
+		vec3 sl = kolor_slonca * (exp(-od) + 0.3 * exp(-od * 0.1)) * mix(0.5, 1.0, puder) * faza * 4.0 * PI;
 		vec3 amb = mix(kolor_dolu, kolor_nieba, smoothstep(0.0, 0.9, hf)) * (1.0 - 0.55 * deszcz * (1.0 - hf));
 		vec3 L = (sl * (1.0 - 0.8 * zachm) + amb) * (1.0 - 0.45 * deszcz * (1.0 - hf));
 		float a = exp(-sig * min(dt, t1 - t + dt));

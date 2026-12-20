@@ -67,5 +67,5 @@ chmury, kurtyny deszczu widoczne z daleka, zmiana pogody w trakcie lotu.
 - **Poprawka**: układ kropli deszczu jest ukryty, kiedy nie pada. Zatrzymany `CPUParticles3D` zalewał na zrzutach
   (lavapipe) niebo czarno-białymi plamami w części kierunków. Działo się to już przed tą zmianą.
 - Wartości dobrane na oko (C): Mie 2,0e-5 (wilgotne powietrze), natężenie słońca 24, wygaszanie w chmurze 0,014/m
-  (realny cumulus ~0,05/m, ale przy tych krokach brzegi wychodziły ziarniste), ograniczenie fazy do przodu, 35 % szarości
+  (realny cumulus ~0,05/m, ale przy tych krokach brzegi wychodziły ziarniste), ograniczenie fazy do przodu, 50 % szarości
   w świetle chmur przy niskim słońcu, adaptacja oka.
