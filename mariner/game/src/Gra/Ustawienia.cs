@@ -103,6 +103,9 @@ public static class Ustawienia
             swiat.Slonce.DirectionalShadowMode = d.Cienie >= 2 ? DirectionalLight3D.ShadowMode.Parallel2Splits : DirectionalLight3D.ShadowMode.Orthogonal;
             var env = swiat.Otoczenie.Environment;
             env.GlowEnabled = d.Poswiata;
+            // SSAO w połowie rozdzielczości, niska jakość (~0,5–1 ms na średniej karcie — ocena); zanika do 80 m (dalej tylko samolot z zewnątrz)
+            env.SsaoEnabled = d.Cienie >= 2;
+            RenderingServer.EnvironmentSetSsaoQuality(RenderingServer.EnvironmentSsaoQuality.Low, true, 0.5f, 2, 30f, 80f);
             // przy krótszym zasięgu gęstsza mgła, żeby koniec świata nie był widoczny jako krawędź (ok. 7 % przejrzystości na granicy)
             swiat.MglaUstawien = Math.Max(0.000045f, 2.7f / (d.ZasiegKm * 1000f));   // pogoda może zagęścić (SwiatPogoda.cs)
             env.FogDensity = swiat.MglaUstawien;

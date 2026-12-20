@@ -258,6 +258,11 @@ uniform float wl = 0.0;
 uniform float wp = 0.0;
 uniform float czas = 0.0;
 uniform float pod = 0.0;          // pęd powietrza 0..1 (IAS)
+uniform float wewnatrz = 0.0;     // kamera w kadłubie (Gra.Zewnatrz == false)
+uniform vec3 amb_kabiny = vec3(0.0);   // światło odbite w kokpicie (SwiatloKabiny)
+uniform vec3 lampy = vec3(0.0);        // lampy kabiny przy szybach (kolor × energia)
+uniform vec3 slonce_kier = vec3(0.0, 1.0, 0.0);
+uniform vec3 slonce_kol = vec3(0.0);
 varying vec3 lp;
 varying vec3 ln;
 float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
@@ -327,19 +332,52 @@ void fragment() {
     float fr = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 5.0);
     float smuga = smoothstep(0.45, 0.85, sz3(lp * vec3(6.0, 14.0, 6.0)) * 0.7 + sz3(lp * 40.0) * 0.3);
     float lod = szron * (0.5 + 0.5 * sz3(lp * 90.0)) * smoothstep(0.0, 0.6, szron * 1.4 - 0.2 + 0.4 * sz3(lp * 7.0));
+    // sól z rozbryzgów przy starcie (drobne plamki, gęściej u dołu przednich szyb) i rysy: na przednich szybach łuki
+    // po piórach wycieraczek, na reszcie krótkie proste rysy po czyszczeniu; widać je głównie pod słońce (blask niżej)
+    vec2 gs = floor(q * 260.0);
+    float sol = step(przod ? 0.955 - 0.05 * (1.0 - smoothstep(0.0, 0.30, qp.y)) : 0.985, h2(gs)) * (0.4 + 0.6 * h2(gs + 5.0));
+    float rysa = 0.0;
+    if (przod) {
+        for (int k = 0; k < 2; k++) {
+            vec2 d = qp - vec2(k == 0 ? -0.52 : 0.52, 0.03);
+            float r = length(d) * 150.0;
+            float c = floor(r);
+            float fi = atan(d.x, d.y);
+            float jest = step(0.80, h2(vec2(c, float(k)))) * step(abs(fi - (h2(vec2(c, 9.0)) - 0.5) * 1.2), 0.25 + 0.5 * h2(vec2(c, 3.0)));
+            rysa = max(rysa, jest * (1.0 - smoothstep(0.0, 0.10, abs(fract(r) - 0.5))) * step(length(d), 0.50));
+        }
+    } else {
+        vec2 c = floor(q * 30.0);
+        float a = h2(c) * 6.2832;
+        vec2 f = fract(q * 30.0) - 0.5;
+        float l = abs(dot(f, vec2(-sin(a), cos(a))));
+        rysa = step(0.88, h2(c + 2.0)) * (1.0 - smoothstep(0.0, 0.025, l)) * step(abs(dot(f, vec2(cos(a), sin(a)))), 0.35);
+    }
     if (dot(nz, nz) > 0.0) {
         vec3 t = normalize(cross(ln, an.y > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)));
         vec3 bt = cross(ln, t);
         vec3 nm = normalize(ln + (t * nz.x + bt * nz.y) * 0.9);
         NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(nm, 0.0)).xyz) * (FRONT_FACING ? 1.0 : -1.0);
     }
-    ALBEDO = mix(mix(vec3(0.5, 0.6, 0.62), vec3(0.42, 0.55, 0.5), fr), vec3(0.9, 0.93, 0.96), lod);
-    ALBEDO = mix(ALBEDO, vec3(0.03), wyc);
+    // czyste szkło NIE ma koloru (dawniej szare albedo × krycie dawało mleczną taflę w nocy i przy lampach):
+    // krycie = odbicie Fresnela (z zewnątrz) + brud, szron, woda; rozpraszają światło tylko brud i szron
+    float brud = clamp(0.035 * smuga + 0.10 * sol + 0.10 * rysa, 0.0, 0.3);
+    float baza = wewnatrz > 0.5 ? 0.015 + 0.10 * fr : 0.04 + 0.50 * fr;   // od środka odbicie wnętrza jest słabe i ciemne
+    float A = clamp(baza + brud + woda * 0.06 + lod * 0.8 + wyc * 0.9, 0.0, 0.95);
+    vec3 dif = vec3(0.55, 0.53, 0.48) * brud + vec3(0.9, 0.93, 0.96) * lod * 0.8;
+    ALBEDO = mix(min(dif / max(A, 0.001), vec3(1.0)), vec3(0.03), wyc);
+    // blask pod słońce: kurz, sól i rysy rozpraszają światło do przodu (patrząc w stronę słońca szyba „zapala się”)
+    vec3 ks = normalize((VIEW_MATRIX * vec4(slonce_kier, 0.0)).xyz);
+    float blask = pow(max(dot(-VIEW, ks), 0.0), 6.0);
+    vec3 em = slonce_kol * (brud * 1.6 + rysa * 0.25) * blask;
+    if (wewnatrz > 0.5) em += amb_kabiny * (0.03 + 0.30 * fr) + lampy * (0.01 + 0.08 * fr);   // ciemne odbicie wnętrza i lamp
+    EMISSION = em / max(A, 0.001);
     // nie schodzić z szorstkością niżej: soczewki kropel odbijające słońce przy ~0 dają piki ponad zakres HDR (rozlewają się w poświacie)
     ROUGHNESS = max(mix(0.03 + 0.25 * smuga, 0.75, lod) * (1.0 - 0.4 * clamp(woda, 0.0, 1.0)), 0.06);
     METALLIC = 0.0;
-    SPECULAR = 0.75;
-    ALPHA = clamp(0.07 + 0.55 * fr + 0.06 * smuga + woda * 0.06 + lod * 0.8 + wyc * 0.9, 0.0, 0.95);
+    // od środka nieba w szybie nie widać (odbija się ciemne wnętrze) — zostają tylko odblaski kropel
+    SPECULAR = wewnatrz > 0.5 ? 0.5 * clamp(woda * 3.0, 0.0, 1.0) : 0.6;
+    ALPHA = A;
 }";
     static ShaderMaterial? szyba;
 
@@ -362,6 +400,28 @@ void fragment() {
         szyba.SetShaderParameter("czas", (float)(czas % 3600.0));
         szyba.SetShaderParameter("pod", Mathf.Clamp((iasKt - 25f) / 60f, 0f, 1f));
     }
+
+    /// <summary>Co klatkę (SwiatloKabiny): kolory przedziałów dla wewnętrznej strony poszycia i stan szyb od środka.</summary>
+    public void UstawWnetrze(Vector3[] kolory, float[] granice, bool wewnatrz, Vector3 lampy, Vector3 sloncaKier, Vector3 sloncaKol)
+    {
+        foreach (var sm in materialy.Values)
+        {
+            sm.SetShaderParameter("amb_kol", kolory);
+            if (!granicePodane) sm.SetShaderParameter("amb_z", granice);
+            sm.SetShaderParameter("amb_jest", 1f);
+        }
+        granicePodane = true;
+        if (szyba == null) return;
+        szyba.SetShaderParameter("wewnatrz", wewnatrz ? 1f : 0f);
+        szyba.SetShaderParameter("amb_kabiny", kolory[0]);
+        szyba.SetShaderParameter("lampy", lampy);
+        szyba.SetShaderParameter("slonce_kier", sloncaKier);
+        szyba.SetShaderParameter("slonce_kol", sloncaKol);
+    }
+    bool granicePodane;
+
+    /// <summary>Siatka WNETRZE z modelu (ściany przedziałów) — warstwa sond odbić.</summary>
+    public Node? WnetrzeModelu => model.FindChild("WNETRZE", true, false);
 
     /// <summary>Kolumny i wolanty (sprzężone): drążek −1..1 (+ do siebie), lotki −1..1 (+ w prawo).</summary>
     public void UstawWolanty(float drazek, float lotki)
