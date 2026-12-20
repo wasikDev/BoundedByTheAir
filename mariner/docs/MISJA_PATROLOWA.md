@@ -29,3 +29,8 @@ wszyscy dostają meldunek „Pogoda: …”, depesza WX bazy od razu podaje nowy
 Dziób (oczko 1,3 m nad stępką), lina 48 m, głębokość 12 m, sprężyna 15 kN/m + tłumienie 25 kN·s/m, trzyma do 18 kN — powyżej kotwica ciągnie się po dnie (0,6 m/s).
 Wartości zgadnięte (brak danych kotwicznych w instrukcji). Rzucić można tylko na wodzie poniżej 6 kt; oderwanie od wody zwija kotwicę. Tel.Kotwica (259): bit 0 opuszczona, 1 napięta, 2 „wodowano”. Test: `kotwica`.
 Wiatr na kadłub na wodzie daje w modelu małe siły (70 kt przesuwa samolot o ok. 14 m), więc napięcie liny bierze się głównie z szarpnięć i fali.
+
+## Ponton ratunkowy (Sim/Ponton.cs)
+Piloci: **End** — rzut tratwy prawą burtą (tylko na wodzie < 6 kt; lina 12 m) albo zebranie (przy samolocie lub w promieniu 15 m); **Delete** — odcięcie liny (tratwa dryfuje z wiatrem, ok. 3,5 % jego prędkości).
+Ruszenie z pontonem na holu (> 8 kt) zrywa linę i ponton jest stracony. Bryła proceduralna (Gra/Okrety.cs), Tel 260–263 (stan, X, Z, kurs), `Ile` = 264. Test: `ponton`.
+Wartości zgadnięte: położenie luku (1,3; 2,4; 6,0) m w modelu, lina 12 m, dryf 3,5 %. Tratwa dostaje załogę dopiero w lądowaniu awaryjnym (następny PR).

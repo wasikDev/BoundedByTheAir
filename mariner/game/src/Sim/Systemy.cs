@@ -43,6 +43,7 @@ public partial class Systemy
     public bool LosoweAwarie = true;
     public double DoAwarii = 300;                      // s lotu do następnej losowej awarii
     public double CzasLotu;
+    public readonly Ponton Ponton = new();                // tratwa ratunkowa (Sim/Ponton.cs)
     public readonly List<string> Meldunki = new();     // nowe meldunki mechanika do rozesłania
     readonly Dictionary<string, double> zgloszone = new();
 

@@ -928,7 +928,7 @@ public partial class Gra : Node3D
     float[] Telemetria()
     {
         var t = new float[Tel.Ile];
-        var s = sim;
+        var s = sim; var y_ponton = sys.Ponton;
         s.Q.Katy(out double kurs, out double poch, out double prze);
         t[Tel.Ias] = (float)s.IasKt; t[Tel.Wys] = (float)s.Poz.Y; t[Tel.Vy] = (float)s.Vy; t[Tel.Kurs] = (float)kurs;
         t[Tel.Poch] = (float)poch; t[Tel.Prze] = (float)prze; t[Tel.Nz] = (float)s.Nz; t[Tel.Alfa] = (float)s.Alfa; t[Tel.Beta] = (float)s.Beta;
@@ -951,6 +951,7 @@ public partial class Gra : Node3D
         t[Tel.MaxG] = (float)s.PrzeciazenieMax; t[Tel.Uderz] = (float)s.MaxUderzenieG;
         t[Tel.Morze] = (float)Ocean.Stan; t[Tel.Pauza] = pauza ? 1 : 0;
         t[Tel.Pogoda] = Sim.Pogoda.Kod; t[Tel.PogodaPostep] = (float)Sim.Pogoda.Postep;
+        t[Tel.Ponton] = (int)y_ponton.Stan; t[Tel.PontonX] = (float)y_ponton.X; t[Tel.PontonZ] = (float)y_ponton.Z; t[Tel.PontonKurs] = (float)y_ponton.Kurs;
         t[Tel.Kotwica] = (s.KotwicaOp ? 1 : 0) + (s.KotwicaNapiecie > 0 ? 2 : 0) + (sys.Misja.Wodowano && sys.Misja.Etap != EtapMisji.Koniec ? 4 : 0); t[Tel.PogodaZiarno] = Sim.Pogoda.Ziarno;
         t[Tel.Tas] = (float)s.TasKt; t[Tel.SterW] = (float)s.SterWys; t[Tel.SterK] = (float)s.SterKier; t[Tel.Lotki] = (float)s.Lotki;
         t[Tel.KomCzas] = (float)s.KomunikatCzas;
@@ -1622,6 +1623,8 @@ public partial class Gra : Node3D
         if (Input.IsActionJustPressed("wrog_teraz")) siec.WyslijPolecenie(Siec.PolWrog, 0);
         if (Input.IsActionJustPressed("pokaz_awarie")) siec.WyslijPolecenie(Siec.PolPokazAwarie, 0);
         if (Input.IsActionJustPressed("kotwica")) siec.WyslijPolecenie(Siec.PolKotwica, 0);
+        if (Input.IsActionJustPressed("ponton")) siec.WyslijPolecenie(Siec.PolPonton, 0);
+        if (Input.IsActionJustPressed("ponton_odczep")) siec.WyslijPolecenie(Siec.PolPontonOdczep, 0);
         if (Input.IsActionJustPressed("hud_tel")) hudTel = !hudTel;
         if (Input.IsActionJustPressed("hud_caly")) hud.Czysty = !hud.Czysty;
     }
@@ -1680,6 +1683,10 @@ public partial class Gra : Node3D
                 break;
             case Siec.PolCelownik:
                 siec.WyslijMeldunek(sys.UstawCelownik(arg, sim)); break;
+            case Siec.PolPonton:
+                siec.WyslijMeldunek(sys.Ponton.Przelacz(sim)); break;
+            case Siec.PolPontonOdczep:
+                siec.WyslijMeldunek(sys.Ponton.Odczep()); break;
             case Siec.PolKotwica:
                 siec.WyslijMeldunek(sim.KotwicaPrzelacz()); break;
             case Siec.PolPokazAwarie:
@@ -2006,7 +2013,7 @@ public static class Tel
         Qnh = 242, Pitot = 243, Mokro = 244, Szron = 245, Wycier = 246, IcsNr = 247, IcsOd = 248, IcsMowi = 249,
         Celownik = 250, Pdi = 251, CelT = 252, Iff = 253, CelownikX = 254, CelownikZ = 255,
         // od 2026-12-19: pogoda (Sim/Pogoda.cs): rodzaj układu i ziarno pola chmur; reszta liczy się u każdego z zegara i czasu
-        Pogoda = 256, PogodaZiarno = 257, PogodaPostep = 258, Kotwica = 259, Ile = 260;
+        Pogoda = 256, PogodaZiarno = 257, PogodaPostep = 258, Kotwica = 259, Ponton = 260, PontonX = 261, PontonZ = 262, PontonKurs = 263, Ile = 264;
     public const int CelZas = 1, CelMa = 2, CelPdi = 4;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;
     public const int EfOlejL = 1, EfOlejP = 2, EfPaliwoKad = 4, EfZrzut = 8;

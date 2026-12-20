@@ -38,6 +38,7 @@ static class Program
             ["km"] = KmTest.Uruchom,
             ["pogoda_zmiana"] = PogodaZmianaTest,
             ["kotwica"] = KotwicaTest,
+            ["ponton"] = PontonTest,
             ["wrog"] = () => WrogTest.Uruchom(geo),
             ["uzbrojenie"] = () => UzbrojenieTest.Uruchom(geo),
             ["start_kadlub"] = () => StartKadlubTest.Uruchom(geo),   // pękanie dna przy rozbiegu (warunki jak w grze)
@@ -457,6 +458,34 @@ static class Program
         for (int i = 0; i < 120 * 120 && y.Misja.Etap != EtapMisji.Koniec; i++) { y.Krok(Dt, w); w.Krok(Dt); }
         Spr("zakotwiczenie kończy misję", y.Misja.Etap == EtapMisji.Koniec && y.Misja.CzasKotwicy > 0);
         Misja.WymagajKotwicy = false;
+        Pogoda.Ustaw(RodzajPogody.Pogodnie, 1944, false);
+    }
+
+    static void PontonTest()
+    {
+        var s = Nowy(48000); s.Wiatr.PredkoscKt = 20; s.Wiatr.ZKierunku = 90;
+        s.UstawNaWodzie(new W3(0, 0, 0), 90 * Jedn.Deg);
+        foreach (var si in s.Silniki) si.Pracuje = false;
+        var p = new Ponton();
+        for (int i = 0; i < 120 * 3; i++) s.Krok(Dt);
+        Spr("rzut na wodzie", p.Przelacz(s).StartsWith("Ponton nadmuchany") && p.Stan == StanPontonu.Przy);
+        double d0 = p.Odleglosc(s);
+        Spr($"ponton przy prawej burcie ({d0:F1} m od luku)", d0 > 2 && d0 < 8);
+        double maxD = 0;
+        for (int i = 0; i < 120 * 120; i++) { s.Krok(Dt); p.Krok(Dt, s); maxD = Math.Max(maxD, p.Odleglosc(s)); }
+        Spr($"lina trzyma ponton w promieniu 12 m (max {maxD:F1} m)", maxD <= Ponton.Lina + 0.5 && p.Stan == StanPontonu.Przy);
+        p.Odczep(); double x0 = p.X, z0 = p.Z;
+        for (int i = 0; i < 120 * 300; i++) { s.Krok(Dt); p.Krok(Dt, s); }
+        double dryf = Math.Sqrt((p.X - x0) * (p.X - x0) + (p.Z - z0) * (p.Z - z0));
+        Console.WriteLine($"  po 300 s dryf: {dryf:F0} m (20 kt wiatru ≈ {20 * Jedn.Kt * 0.035 * 300:F0} m)");
+        Spr("odczepiony ponton dryfuje z wiatrem", dryf > 50 && dryf < 120);
+        Spr("poza zasięgiem nie zbierzemy", p.Odleglosc(s) <= Ponton.ZasiegZebrania || p.Przelacz(s).Contains("poza zasięgiem"));
+        var q = new Ponton();
+        q.Przelacz(s); s.V = new W3(0, 0, -12 * Jedn.Kt);
+        string m = q.Krok(Dt, s) ?? "";
+        Spr("ruszenie na holu zrywa linę", q.Stan == StanPontonu.Zgubiony && m.Contains("zerwana"));
+        var a = Nowy(48000); a.UstawWPowietrzu(new W3(0, 500, 0), 0, 140);
+        Spr("w powietrzu nie rzucimy", !new Ponton().Przelacz(a).StartsWith("Ponton nadmuchany"));
         Pogoda.Ustaw(RodzajPogody.Pogodnie, 1944, false);
     }
 
