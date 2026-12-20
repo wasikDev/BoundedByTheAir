@@ -144,6 +144,7 @@ public partial class EfektyWyciekow : Node3D
         var pIskry = "res://assets/audio/biblioteka/iskry.ogg"; var pZwarcie = "res://assets/audio/biblioteka/zwarcie.ogg";
         if (ResourceLoader.Exists(pIskry) && GD.Load<AudioStream>(pIskry) is AudioStreamOggVorbis oi) iskryDzw = Glos(Petla(oi), Vector3.Zero, -2, 25);
         if (ResourceLoader.Exists(pZwarcie)) zwarcieDzw = Glos(GD.Load<AudioStream>(pZwarcie), Vector3.Zero, 0, 30);
+        ZbudujNagrania();   // ogień, gaśnica, przeciek, pompa zęzowa z nagrań (EfektyWyciekowDzwieki.cs)
         // zbiorniki kadłubowe nad redanem (s ~8–11): wyciek przez poszycie dna; zrzut paliwa — rury zrzutowe w spodzie kadłuba (przypuszczalnie)
         paliwoKad = Dodaj(new Vector3(0, 0.55f, 10.0f), 200, 2.0f, 3.0f, mMix, grMgla, new Vector3(0, -0.5f, 0), 0.5f, 2, 0.15f, new Vector3(0.5f, 0.05f, 0.5f));
         zrzut = Dodaj(new Vector3(0, 0.45f, 11.5f), 400, 3.0f, 5.5f, mMix, grMgla, new Vector3(0, -0.8f, 0), 3, 7, 0.12f, new Vector3(0.12f, 0.05f, 0.12f));

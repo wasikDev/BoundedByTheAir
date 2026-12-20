@@ -15,7 +15,7 @@ public partial class EfektyWalki : Node3D
     readonly AudioStreamPlayer3D[] glosy = new AudioStreamPlayer3D[8];
     int nrGlosu;
     AudioStreamWav pyk = null!, pyk2 = null!, huk20 = null!, plusk = null!, wybuch = null!;
-    AudioStream? pykN, huk20N, wybuchN, pluskN, dalekiN, woda1N;
+    AudioStream? pykN, huk20N, wybuchN, pluskN, dalekiN, woda1N, torpedaN;
     StandardMaterial3D mBlysk = null!, mDym = null!, mOdlamki = null!;
     Gradient grDym = null!, grBlysk = null!, grOgienWody = null!;
     int aktywnych;
@@ -31,7 +31,7 @@ public partial class EfektyWalki : Node3D
         // 2026-12-19: nagrania z biblioteki zamiast syntezy (jeśli są)
         static AudioStream? N(string n) { var p = $"res://assets/audio/biblioteka/{n}.ogg"; return ResourceLoader.Exists(p) ? GD.Load<AudioStream>(p) : null; }
         if (N("trafienie") is AudioStream tr) { pykN = tr; huk20N = tr; }
-        wybuchN = N("zero_wybuch"); pluskN = N("zero_plusk"); dalekiN = N("wybuch_odlegly"); woda1N = N("woda_uderzenie");
+        wybuchN = N("zero_wybuch"); torpedaN = N("torpeda_wybuch"); pluskN = N("zero_plusk"); dalekiN = N("wybuch_odlegly"); woda1N = N("woda_uderzenie");
         for (int i = 0; i < glosy.Length; i++)
         {
             glosy[i] = new AudioStreamPlayer3D { Bus = Ustawienia.SzynaEfekty, UnitSize = 6, MaxDistance = 400 };
@@ -156,9 +156,14 @@ public partial class EfektyWalki : Node3D
             return;
         }
         bool wCel = rodzaj is Systemy.WybTorpedaCel or Systemy.WybBombaCel or Systemy.WybTorpedaTender;
-        if (odl < 900) Graj(wybuchN ?? wybuch, sw, this, 14, 0.8f + 0.15f * GD.Randf(), 6000, 60);
-        else Graj(dalekiN ?? wybuchN ?? wybuch, sw, this, 16, 0.9f, 9000, 200);
-        if (pluskN != null && rodzaj != Systemy.WybBombaCel) Graj(pluskN, sw, this, 10, 0.8f, 4000, 60);
+        // wybuch w wodzie (torpeda przy burcie, bomba obok): nagranie z głuchym hukiem i opadającym słupem wody (2026-12-20)
+        if (torpedaN != null && rodzaj != Systemy.WybBombaCel) Graj(torpedaN, sw, this, odl < 900 ? 14 : 18, 0.95f + 0.1f * GD.Randf(), 9000, odl < 900 ? 60 : 200);
+        else
+        {
+            if (odl < 900) Graj(wybuchN ?? wybuch, sw, this, 14, 0.8f + 0.15f * GD.Randf(), 6000, 60);
+            else Graj(dalekiN ?? wybuchN ?? wybuch, sw, this, 16, 0.9f, 9000, 200);
+            if (pluskN != null && rodzaj != Systemy.WybBombaCel) Graj(pluskN, sw, this, 10, 0.8f, 4000, 60);
+        }
         // słup wody: wysoki (torpeda przy burcie ok. 40 m, bomba 500 lb w wodzie ok. 30 m)
         if (rodzaj != Systemy.WybBombaCel)
         {

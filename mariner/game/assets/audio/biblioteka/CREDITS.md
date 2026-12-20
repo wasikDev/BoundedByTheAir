@@ -5,3 +5,11 @@
 Przydział do gry: `pbm3d/audio_biblioteka/PRZYDZIAL_DZWIEKOW.md`.
 
 Licencja: ElevenLabs pozwala na użycie komercyjne nagrań z płatnego planu; przed wydaniem trzeba potwierdzić plan, na którym powstały.
+
+## Etap 3 (2026-12-20, ElevenLabs eleven_text_to_sound_v3, płatny plan użytkownika)
+Przygotowanie: `tools/audio/przygotuj_efekty.py`, surowe pliki w plikach projektu `pbm3d/efekty_elevenlabs/`.
+- `ogien_silnik.ogg`, `ogien_kadlub.ogg` — pętle ognia (zastępują syntezę w Gra/EfektyWyciekow.cs)
+- `gasnica.ogg` — pętla gaśnicy CO2 (gra, gdy ubywa gazu)
+- `woda_przeciek.ogg` — pętla wody wlewającej się przez przeciek
+- `pompa_zezowa.ogg` — pętla ręcznej pompy zęzowej (dźwignia ZEZA_POMPA)
+- `torpeda_wybuch.ogg` — wybuch torpedy/bomby w wodzie (Gra/EfektyWalki.cs)

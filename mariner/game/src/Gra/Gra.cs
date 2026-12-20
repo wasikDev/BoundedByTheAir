@@ -1220,6 +1220,7 @@ public partial class Gra : Node3D
         ostatniStan = sw;
         if (tel.Length >= Tel.Ile) wiz.UstawWolanty(tel[Tel.DrPoch], tel[Tel.DrPrze]);
         efekty.Aktualizuj(tel);
+        efekty.AktualizujNagrania(tel, sys.K, delta);
         if (bezWolantu) wiz.UkryjWolanty();
         kokpit.PokazStan(sys.K);
         Kabina.DoOpisu = sys.K;
