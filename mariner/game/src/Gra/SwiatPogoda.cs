@@ -202,6 +202,8 @@ public partial class Swiat
         BlyskTeraz = (float)Pogoda.Blysk(czas, out double odl, out int nr);
         if (BlyskTeraz > 0 && nr != BlyskNr) { BlyskNr = nr; BlyskOdl = odl; }
         Slonce.LightEnergy = energia + BlyskTeraz * 0.8f;
+        matOcean.SetShaderParameter("kier_slonca", kier);
+        matOcean.SetShaderParameter("kolor_slonca", Slonce.LightColor * Slonce.LightEnergy);
 
         // --- otoczenie: mgła, ekspozycja ---
         var env = Otoczenie.Environment;

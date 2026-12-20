@@ -1,0 +1,53 @@
+# Ocean — obraz i zgodność z fizyką
+
+Stan od PR „Podnieść jakość oceanu” (2026-12-20). Kod: `game/shadery/ocean.gdshader`, `game/shadery/ocean_fft/*.glsl`,
+`game/src/Gra/OceanFft.cs`, `game/src/Sim/OceanWidmo.cs`, `game/src/Gra/Swiat.cs` (kilwater, wiatr), `SwiatPogoda.cs` (światło).
+
+## Trzy warstwy fal
+
+| Pasmo | Skąd | Kto czuje | Uwagi |
+|---|---|---|---|
+| 3–160 m | 16 fal Gerstnera z `Sim/Srodowisko.cs` (`Ocean.Fale`, stan morza z pogody) | fizyka **i** obraz — identyczne liczby | bez zmian w tym PR |
+| 6 cm – 3 m | widmo JONSWAP od wiatru z pogody, 2 kaskady FFT 128² (kafle 24 m i 4 m), co klatkę na GPU | tylko obraz | σ wysokości 2,7–4,1 cm (12–28 kt) — kadłub 30 m tego nie czuje; test `ocean_widmo` pilnuje < 6 cm |
+| < 6 cm | brak geometrii | tylko obraz | jako chropowatość (szerokość odbicia) |
+
+Fizyka wody (hydro, rozbieg, dno kadłuba, pływaki) korzysta wyłącznie z `Ocean.Wysokosc` — ten PR jej nie zmienia.
+Dlatego obraz w paśmie ≥ 3 m zgadza się z tym, co czuje kadłub, co do centymetra.
+
+## Widmo krótkich fal (`OceanWidmo`)
+
+- JONSWAP (Hasselmann 1973): α = 0,076·(U²/(F·g))^0,22, ωp = 22·(g²/(U·F))^(1/3), γ = 3,3; rozbieg F = 300 km (pasat, otwarty Pacyfik).
+- Rozkład kierunkowy cos^2s(Δθ/2), s = 3 (krótkie fale biegną szeroko wokół wiatru). Dyspersja z napięciem powierzchniowym.
+- **Kalibracja (wartość dobrana):** sam JONSWAP ma za mało krótkich fal (znane, stąd widmo Elfouhaily'ego), więc
+  amplitudy pasm FFT są skalowane tak, by dawały 80 % brakującego do pomiarów Coxa i Munka (1954)
+  średniego kwadratu nachylenia: mss = 0,003 + 0,00512·U. Pozostałe 20 % (fale < 6 cm) idzie w chropowatość.
+- Deterministyczne (ziarno 1944, czas = czas symulacji hosta) — wszyscy gracze widzą to samo morze.
+
+## Shader
+
+- **Normalne:** Gerstner (analitycznie) + nachylenia z FFT z mipmapami. Gdy piksel jest większy niż fala, jej
+  nachylenie (z mipmapy ≈ 0) przechodzi do chropowatości: `roughness = mss^(1/4)` (α_GGX ≈ √mss).
+  Stąd szeroki „szlak” słońca i jasny, zamglony horyzont z wysoka zamiast lustra.
+- **Odbicie:** F0 wody 0,02 (`SPECULAR = 0,354`), niebo z radiancji Sky (niebo z PR 162). Słońce liczy własne `light()`
+  (GGX + Fresnel) — cień chmury gasi tylko słońce, nie odbicie nieba (wcześniej woda w cieniu robiła się czarna).
+- **Kolor:** granat głębi (sRGB ≈ 0,03/0,10/0,19 — dobrany do zdjęć otwartego oceanu), turkus rozproszony w grzbietach
+  pod słońce (przybliżenie jak w grach, nie model fizyczny), pod burzą ciemniej i bardziej szarozielono.
+- **Piana:**
+  - łamiące się grzbiety fal fizyki (jakobian Gerstnera < 0,55…0,8);
+  - białe grzywy: rzadkie plamy 1–4 m (przy 7°B do ~7 m) w komórkach 9 i 14 m dryfujących z falą, rdzeń ~1–3 s,
+    potem blednący placek; udział powierzchni wg Monahana i O'Muircheartaigha (1980): W = 3,84·10⁻⁶·U^3,41
+    (12 kt ≈ 0,2 %, 16 kt ≈ 0,5 %, 20 kt ≈ 1,1 %, 28 kt ≈ 3,4 %). Daleko — średnie pokrycie zamiast progowania;
+  - smugi piany wzdłuż wiatru od ~20 kt (pełne przy 30 kt) — wąskie, długie pasma;
+  - kilwater: ślad spod redanu z ostatnich ~32 próbek (co ≥ 1 s), pas turbulentny rozlewający się w czasie
+    (zanik ~25 s), ramiona fali Kelvina 19,5° przy małych prędkościach, koronka z szumu;
+  - opływ kadłuba: pas 0,3–1,5 m przy burcie (z prędkością), z maski kadłuba.
+- Bez RenderingDevice (OpenGL/Compatibility) ocean działa jak dawniej (szum zamiast FFT).
+
+## Wartości zgadnięte / dobrane na oko
+
+Kolory wody i piany, siła rozproszenia w grzbietach (0,35), skale szumu piany, rozmiary i czas życia grzyw,
+gęstość smug, szerokość i zanik kilwateru, próg piany z jakobianu, kalibracja 80/20 do Cox–Munk.
+
+## Zrzuty
+
+`--kilwater=v` (m/s): ślad udający prosty rozbieg (tylko obraz, do zrzutów). Zestaw przed/po: `pbm3d/ocean/` w plikach projektu.

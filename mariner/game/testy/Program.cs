@@ -30,6 +30,7 @@ static class Program
             ["zimny"] = () => ZimnyTest.Uruchom(geo),
             ["ustawienia"] = UstawieniaTest.Uruchom,
             ["kliki"] = Kliki,
+            ["ocean_widmo"] = OceanWidmoTest,
             ["morse"] = MorseTest.Uruchom,
             ["nasluch"] = () => NasluchTest.Uruchom(geo),
             ["km"] = KmTest.Uruchom,
@@ -549,5 +550,29 @@ static class Program
         double us = sw.Elapsed.TotalMilliseconds * 1000 / n;
         Console.WriteLine($"  krok 120 Hz (na wodzie, najdroższy przypadek): {us:F1} µs");
         Sprawdz("koszt kroku", us, 0, 400, "µs");
+    }
+
+    /// <summary>Widmo krótkich fal do obrazu (OceanWidmo): wariancja z h~ zgadza się z całką widma, pasma rozłączne.</summary>
+    static void OceanWidmoTest()
+    {
+        foreach (double kt in new[] { 12.0, 16, 20, 28 })
+        {
+            var t = OceanWidmo.Zbuduj(kt, 70, 1944, out var st);
+            for (int c = 0; c < OceanWidmo.Kaskady; c++)
+            {
+                double v = 0;
+                for (int i = 0; i < t[c].Length; i += 4)
+                {
+                    double re = t[c][i] + t[c][i + 2], im = t[c][i + 1] + t[c][i + 3];
+                    v += re * re + im * im;
+                }
+                Console.WriteLine($"wiatr {kt,4} kt kaskada {c}: sigma {Math.Sqrt(st[c].Sigma2) * 100:F2} cm (z h~ {Math.Sqrt(v) * 100:F2} cm), mss {st[c].Mss:F4}");
+                if (Math.Abs(Math.Sqrt(v) / Math.Sqrt(st[c].Sigma2) - 1) > 0.15) { Console.WriteLine("  BŁĄD: wariancja nie zgadza się z widmem"); bledy++; }
+            }
+            // obraz a fizyka: fale z FFT (krótsze niż 3 m) nie mogą być widocznie wyższe niż to, czego kadłub nie czuje
+            double sig = Math.Sqrt(st[0].Sigma2 + st[1].Sigma2);
+            if (sig > 0.06) { Console.WriteLine($"  BŁĄD: krótkie fale obrazu za wysokie ({sig * 100:F1} cm rms) — rozjazd z fizyką"); bledy++; }
+            Console.WriteLine($"   Cox-Munk mss {OceanWidmo.MssCoxMunk(kt):F4}, fizyka mss {OceanWidmo.MssFizyki():F4}, grzywy {OceanWidmo.Grzywy(kt) * 100:F2} %");
+        }
     }
 }
