@@ -247,6 +247,27 @@ public class Wnetrze
         return true;
     }
 
+    /// <summary>Najbliższe miejsce, gdzie da się stać (stopy na podłodze, ciało w kadłubie, nie w meblu) przy punkcie m
+    /// (np. ręce przy naprawie, ~1,2 m nad stopami): szuka podłogi pod m, potem bliżej osi i coraz dalej do przodu
+    /// (ogon i dziób zwężają się). Od 2026-12-21: bot-mechanik przy kablu wieżyczki ogonowej stał pod kadłubem, w powietrzu.</summary>
+    public W3? MiejsceDoStania(W3 m)
+    {
+        for (int k = 0; k <= 150; k++)
+        {
+            foreach (int kier in k == 0 ? new[] { 0 } : new[] { -1, 1 })
+            {
+                double s = m.Z + kier * k * 0.1;
+                foreach (double x in new[] { m.X, m.X * 0.5, 0.0 })
+                {
+                    if (Podloga(x, s, m.Y) is not double fl) continue;
+                    if (Math.Abs(x) > PolSzer(s, fl + Biodro) - Promien || Kolizja(x, s, fl)) continue;
+                    return new W3(x, fl, s);
+                }
+            }
+        }
+        return null;
+    }
+
     /// <summary>Najbliższa powierzchnia, której można się chwycić (wręgi i podłużnice poszycia, podłoga, strop, gródź
     /// z futryną drzwi, mebel) od punktu (x, y, s) — odległość w m i punkt chwytu. Od 2026-12-21 (Sim/PostawaZalogi.cs).</summary>
     public double Uchwyt(double x, double y, double s, out W3 pkt)

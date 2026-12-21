@@ -68,7 +68,10 @@ public partial class Gra
             if (st == "engineer" && boty.MiejsceNaprawy is W3 m)
             {   // mechanik przy naprawie: stoi przy miejscu pracy (najniżej na podłodze pokładu)
                 b.Fotel = -1;
-                b.Poz = new Vector3((float)m.X, (float)(wn.Podloga(m.X, m.Z, m.Y) ?? m.Y - 1.2), (float)m.Z);   // ręce gracza przy naprawie: stopy + 1,2 m
+                // stoi na podłodze najbliżej miejsca pracy (w ogonie i przy burtach miejsce trafienia bywa poza przejściem,
+                // a bez podłogi pod nim postać stała pod kadłubem w powietrzu); gdy nigdzie się nie da — zostaje na stanowisku
+                if (wn.Jest && wn.MiejsceDoStania(m) is W3 stoi) b.Poz = new Vector3((float)stoi.X, (float)stoi.Y, (float)stoi.Z);
+                else b.Fotel = f;
             }
         }
         if (wersja != wersjaBotow) { wersjaBotow = wersja; siec.WyslijListe(); }
