@@ -26,11 +26,12 @@ public partial class SwiatloKabiny : Node3D
     // ogon: prawie bez okien (oszklenie wieżyczki ogonowej daleko)
     public static readonly (float z0, float z1, float a, float b)[] Przedzialy =
     {
-        (-0.6f, 4.20f, 0.30f, 0.050f),
-        (4.20f, 7.10f, 0.12f, 0.020f),
-        (7.10f, 12.03f, 0.06f, 0.012f),
-        (12.03f, 16.16f, 0.13f, 0.022f),
-        (16.16f, 25.5f, 0.05f, 0.008f),
+        // 2026-12-21 (user: „za ciemno, za mało się rozchodzi światło z szyb”): kokpit i pokład lotniczy ok. 1,8×, reszta 1,5×
+        (-0.6f, 4.20f, 0.55f, 0.090f),
+        (4.20f, 7.10f, 0.22f, 0.036f),
+        (7.10f, 12.03f, 0.09f, 0.018f),
+        (12.03f, 16.16f, 0.20f, 0.033f),
+        (16.16f, 25.5f, 0.075f, 0.012f),
     };
     // odbicie od ścian i podłóg w Interior Green (ANA 611 #6f7a4a): światło odbite przybiera ich kolor (35 % — ocena)
     static readonly Color KolorOdbity = new Color(0.435f, 0.478f, 0.29f);

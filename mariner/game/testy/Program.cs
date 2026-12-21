@@ -118,6 +118,17 @@ static class Program
         Sprawdz("gródź 24 przez drzwi na lewo od osi", w.Przejscie(-0.25, 11.9, 12.2, 1.05) ? 1 : 0, 1, 1);
         (double x, double h, double s) Idz((double x, double h, double s) p, double dx, double ds, int n)
         { for (int i = 0; i < n; i++) p = w.Ruch(p.x, p.h, p.s, dx, ds); return p; }
+        {   // 2026-12-21: pilot nie mógł wyjść — między pulpitem trymerów a stołem radaru przechodzi się bokiem
+            var wp = Idz((-0.5, 2.55, 3.4), 0, 0.02, 17);     // od fotela pilota do tyłu, s ok. 3,75
+            wp = Idz(wp, 0.02, 0, 25);                         // w prawo na oś kadłuba
+            wp = Idz(wp, 0, 0.02, 60);                         // do tyłu na pokład lotniczy
+            Console.WriteLine($"    fotel pilota → pokład lotniczy: x {wp.x:F2} h {wp.h:F2} s {wp.s:F2}");
+            Sprawdz("pilot wychodzi z fotela na pokład lotniczy, stacja", wp.s, 4.5, 6, "m");
+            var dp = Idz((0.5, 2.55, 3.4), 0, 0.02, 17);
+            dp = Idz(dp, -0.02, 0, 25);
+            dp = Idz(dp, 0, 0.02, 60);
+            Sprawdz("drugi pilot wychodzi z fotela na pokład lotniczy, stacja", dp.s, 4.5, 6, "m");
+        }
         var a = Idz((0, 1.05, 9.0), 0, 0.02, 125);       // między kojami do s 11,5
         a = Idz(a, -0.02, 0, 13);                         // do drzwi 24 (x −0,25)
         a = Idz(a, 0, 0.02, 75);                          // przez gródź 24 do s 13

@@ -53,6 +53,10 @@ public class Wnetrze
     public const double Krok = 0.40;
     public const double Schylony = 1.10;    // wysokość schylonego (stopy → czubek głowy) przy przechodzeniu pod belką grodzi        // najwyższy stopień, na który się wchodzi bez skakania
     public const double Promien = 0.22;     // pół szerokości ciała (odstęp od ścian i futryn)
+    /// <summary>Odstęp ciała od mebli (pulpit, stoły, konsole). Mniejszy niż od ścian: między meblami przechodzi się bokiem.
+    /// 2026-12-21: pilot nie mógł wyjść z fotela — między pulpitem trymerów (s 3,56) a stołem radaru (s 3,97) jest 0,41 m,
+    /// a przy 0,22 potrzeba było 0,44 m.</summary>
+    public const double PromienMebli = 0.18;
     public const double Biodro = 0.9;       // wysokość nad stopami, na której liczymy szerokość kadłuba
     readonly GeoWnetrze d;
 
@@ -287,7 +291,7 @@ public class Wnetrze
             // mebel stoi piętro wyżej (nad stropem w swoim miejscu) — nie dotyczy idącego pod spodem
             if (Strop((p[0] + p[1]) / 2, (p[2] + p[3]) / 2, h) is double st && p[4] >= st - 0.01) continue;
             double dx = Math.Max(Math.Max(p[0] - x, x - p[1]), 0), ds = Math.Max(Math.Max(p[2] - s, s - p[3]), 0);
-            if (dx * dx + ds * ds < Promien * Promien) return true;
+            if (dx * dx + ds * ds < PromienMebli * PromienMebli) return true;
         }
         return false;
     }
