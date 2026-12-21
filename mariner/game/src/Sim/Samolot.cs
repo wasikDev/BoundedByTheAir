@@ -147,6 +147,11 @@ public class Samolot
     public const double StalaDnaS = 0.05;
     public double WyporKadluba = 1;   // 1 = szczelny; rozbity kadłub (Systemy.KadlubRozbity) traci wypór, gdy zalewa go woda
     public double PrzeciazenieMax;
+    // ---- dno i ląd atoli (Atole.cs): rafa ok. 0,4 m pod wodą, wysepki 2,5 m n.p.m. ----
+    public bool NaMieliznie;                 // kadłub, pływak albo końcówka opiera się o rafę lub ląd
+    public RodzajTerenu TerenKontaktu;       // Rafa / Lad przy kontakcie
+    public double SilaDna;                   // N, nacisk dna/lądu (bez tarcia)
+    public double PredkoscKontaktuDna;       // m/s, prędkość pozioma przy pierwszym oparciu (do szkód, Systemy)
     /// <summary>Siła właściwa w środku masy (wszystkie siły bez ciężaru / masa), układ ciała, m/s² — to „czuje” załoga
     /// (lot poziomy: (0, +9,81, 0)). Razem z Om i Eps daje odczuwaną grawitację w każdym punkcie kadłuba (Sim/PostawaZalogi.cs).</summary>
     public W3 SilaWlasciwa;
@@ -380,7 +385,7 @@ public class Samolot
         MaxSilaPlywaka = 0; PoleOporuKadluba = PoleOporuCale;
         foreach (var p in Pasy) p.Aktywny = true;
         PrzesuniecieMasy = W3.Zero;
-        MaxUderzenieG = 0; PrzeciazenieMax = 0; GDnaKadluba = 0;
+        MaxUderzenieG = 0; PrzeciazenieMax = 0; GDnaKadluba = 0; NaMieliznie = false; SilaDna = 0; PredkoscKontaktuDna = 0;
         Inicjuj(MasaStartLb);
     }
 
@@ -625,6 +630,8 @@ public class Samolot
         double uPrzod = -Q.OdwrocObroc(V).Z;
         double cvR = Math.Abs(uPrzod) / Math.Sqrt(Jedn.G * Geo.Kadlub.SzerokoscMax);
         double spadekZaRedanem = Math.Tan(KatWglebieniaDeg * Jedn.Deg) * Jedn.Smooth(1.5, 3.0, cvR);
+        bool bylNaMieliznie = NaMieliznie;
+        NaMieliznie = false; SilaDna = 0;
         foreach (var st in stacje)
         {
             double x = st.Plywak ? st.XPlywaka : 0;
@@ -632,6 +639,8 @@ public class Samolot
             if (st.Plywak && (PlywakUrwany[sp] || (Urwane[sp] && Math.Abs(x) > XZlomu))) continue;
             var rb = new W3(x, st.Kil, st.Z) - cm;
             var pw = Poz + Q.Obroc(rb);
+            if (!st.Plywak) hydroKad += KontaktDna(pw, rb, st.Dz * 2.0, ref F, ref M);
+            else KontaktDna(pw, rb, st.Dz * 0.8, ref F, ref M);
             double eta = Ocean.Wysokosc(pw.X, pw.Z, Czas);
             double d = (eta - pw.Y) * cosNach;   // zanurzenie mierzone wzdłuż osi pionowej kadłuba
             if (!st.Plywak && zRedanu > 0 && st.Z > zRedanu) d -= (st.Z - zRedanu) * spadekZaRedanem;
@@ -698,6 +707,7 @@ public class Samolot
         foreach (var r in punktyKontaktu)
         {
             var pw = Poz + Q.Obroc(r);
+            KontaktDna(pw, r, 0.5, ref F, ref M);
             double d = Ocean.Wysokosc(pw.X, pw.Z, Czas) - pw.Y;
             if (d <= 0) continue;
             var vp = Q.OdwrocObroc(V) + W3.Cross(Om, r);
@@ -710,10 +720,42 @@ public class Samolot
             MaxSilaPlywaka = Math.Max(MaxSilaPlywaka, SilaPlywaka[i]);
             if (SilaPlywaka[i] > PlywakLimitN && !PlywakUrwany[i]) UrwijPlywak(i);
         }
+        if (NaMieliznie && !bylNaMieliznie)
+        {
+            PredkoscKontaktuDna = Math.Sqrt(V.X * V.X + V.Z * V.Z);
+            Zglos(TerenKontaktu == RodzajTerenu.Lad ? "Kadłub uderzył w ląd!" : "Kadłub na rafie!");
+        }
         Zanurzenie = zanMax; ZanurzenieKadluba = zanKad; SilaWyporu = wypor; SilaHydro = hydro;
         SilaRufy = fRufa; OporGarbu = oGarb; OporTarcia = oTar; OporNormalny = oNorm;
         GDnaKadluba += (Math.Max(0, hydroKad) / (Masa * Jedn.G) - GDnaKadluba) * (1 - Math.Exp(-dt / StalaDnaS));
         if (NaWodzie) MaxUderzenieG = Math.Max(MaxUderzenieG, GDnaKadluba);
+    }
+
+    /// <summary>
+    /// Twarde dno (rafa) albo ląd wysepki pod punktem kadłuba: sprężyna z tłumieniem (koral i piasek nie ustępują)
+    /// i tarcie ślizgowe μ 0,5. Szerokość = długość pasa kadłuba [m] — sztywność na metr ok. 4·10⁵ N/m.
+    /// Zwraca nacisk [N] (dodawany do obciążenia dna, z którego Systemy liczą pękanie i rozbicie kadłuba).
+    /// </summary>
+    double KontaktDna(W3 pw, W3 rb, double szer, ref W3 F, ref W3 M)
+    {
+        double? dno = Atole.WysokoscDna(pw.X, pw.Z);
+        if (dno == null || pw.Y >= dno.Value) return 0;
+        double pen = Math.Min(dno.Value - pw.Y, 1.5);
+        var vp = V + Q.Obroc(W3.Cross(Om, rb));     // prędkość punktu w świecie
+        double kSpr = 4.0e5 * szer, cTl = 6.0e4 * szer;
+        double fn = Math.Max(0, kSpr * pen - cTl * vp.Y);
+        double vh = Math.Sqrt(vp.X * vp.X + vp.Z * vp.Z);
+        var fsw = new W3(0, fn, 0);
+        if (vh > 0.01)
+        {
+            double ft = 0.5 * fn * Math.Min(1, vh / 0.3);   // przy postoju bez drgań tarcia
+            fsw += new W3(-vp.X / vh * ft, 0, -vp.Z / vh * ft);
+        }
+        var fb = Q.OdwrocObroc(fsw);
+        F += fb; M += W3.Cross(rb, fb);
+        NaMieliznie = true; SilaDna += fn;
+        TerenKontaktu = Atole.Rodzaj(pw.X, pw.Z);
+        return fn;
     }
 
     // ---------------- obciążenia skrzydeł ----------------

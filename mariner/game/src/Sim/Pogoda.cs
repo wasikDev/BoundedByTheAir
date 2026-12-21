@@ -210,7 +210,7 @@ public static class Pogoda
     }
 
     // ---------------------------------------------------------------- pora dnia ----------------------------------------
-    public const double Szerokosc = 9.0, Deklinacja = -21.0;   // Kwajalein ~9° N, koniec stycznia
+    public const double Szerokosc = 7.1, Deklinacja = -14.5;   // baza w lagunie Majuro 7,1° N, ok. 10 lutego 1944
     public const double FazaKsiezyca = 0.62;                     // 0 nów, 0,5 pełnia, 1 nów (przybywa, wieczorem wysoko)
 
     public static readonly string[] PoryNazwy = { "Świt (06:00)", "Rano (07:40)", "Południe (12:00)", "Popołudnie (15:30)", "Zmierzch (17:45)", "Noc (21:00)", "Przed świtem (04:30)" };

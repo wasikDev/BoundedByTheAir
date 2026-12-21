@@ -57,6 +57,9 @@ public class Misja
         CelX = Math.Sin(nam) * odl + (r.NextDouble() - 0.5) * 24000;
         CelZ = -Math.Cos(nam) * odl + (r.NextDouble() - 0.5) * 24000;
         CelKursDeg = r.NextDouble() * 360;
+        // atole (Atole.cs): okręt nie może stać na rafie ani na lądzie — odsuwa się po spirali na wolną wodę
+        for (int k = 0; k < 200 && Atole.Rodzaj(CelX, CelZ) >= RodzajTerenu.Rafa; k++)
+        { double a = k * 0.7; CelX += Math.Cos(a) * 150 * (1 + k / 10.0); CelZ += Math.Sin(a) * 150 * (1 + k / 10.0); }
         Nadawanie = new NadawanieOkretu(ziarno);
         CzasZmianyPogody = ZmianaPogodyPo ?? 720 + r.NextDouble() * 780;
         Qnh = Math.Round(29.72 + r.NextDouble() * 0.40, 2);
@@ -65,7 +68,30 @@ public class Misja
                + "Meldunek z wywiadu: nieprzyjacielski okręt. Znaleźć (radar SEARCH), zameldować kontakt bazie na 4235 kHz, "
                + "wrócić na radiolatarnię BZ 355 kHz i wodować przy bazie. "
                + "Wywiad radiowy: okręty nieprzyjaciela pracują telegrafią na 380–520 kHz — nasłuch RAX LOW, namiar ramą DZ. "
-               + $"IFF dnia: tryb {KodIff}. Ciśnienie przy bazie {Qnh:F2} inHg (wieża na ATA kanał 1).";
+               + $"IFF dnia: tryb {KodIff}. Ciśnienie przy bazie {Qnh:F2} inHg (wieża na ATA kanał 1)." + OpisRejonu(nam, odl);
+    }
+
+    /// <summary>Rozkaz: najbliższy atol przy środku sektora (do 60 km) i jego przynależność w lutym 1944.</summary>
+    static string OpisRejonu(double namRad, double odlM)
+    {
+        if (!Atole.Wczytane) return "";
+        double x = Math.Sin(namRad) * odlM, z = -Math.Cos(namRad) * odlM;
+        Atol? a = null; double d = double.MaxValue;   // najbliższy poza atolem bazy (Majuro)
+        foreach (var at in Atole.Lista)
+        {
+            if (at.X * at.X + at.Z * at.Z < at.Promien * at.Promien * 2.5) continue;
+            double dd = Math.Sqrt((at.X - x) * (at.X - x) + (at.Z - z) * (at.Z - z));
+            if (dd < d) { d = dd; a = at; }
+        }
+        if (a == null || d > 60000 + a.Promien) return " Rejon sektora: otwarte morze.";
+        string st = a.Stan switch
+        {
+            StanAtolu.Japonia => " — garnizon nieprzyjaciela (ominięty), artyleria plot.: nie schodzić nisko nad atol",
+            StanAtolu.Usa => " — w naszych rękach",
+            _ => " — bez garnizonu",
+        };
+        double nam = (Math.Atan2(a.X - x, -(a.Z - z)) / Jedn.Deg + 360) % 360;
+        return d < a.Promien ? $" Rejon sektora: atol {a.Nazwa}{st}." : $" Rejon sektora: atol {a.Nazwa} {d / 1852:F0} Mm na {nam:000}° od środka sektora{st}.";
     }
 
     public double OdlCelu(W3 p) => Math.Sqrt((p.X - CelX) * (p.X - CelX) + (p.Z - CelZ) * (p.Z - CelZ));
@@ -76,6 +102,11 @@ public class Misja
         bool pierwszy = Czas == 0;
         Czas += dt;
         if (pierwszy) return Rozkaz;
+        // przed dziobem rafa albo ląd (do 800 m): okręt skręca w prawo ok. 1°/s, aż ma wolną wodę
+        {
+            double kr = CelKursDeg * Math.PI / 180;
+            if (Atole.Wczytane && Atole.Przeszkoda(CelX, CelZ, CelX + Math.Sin(kr) * 800, CelZ - Math.Cos(kr) * 800)) CelKursDeg = (CelKursDeg + dt) % 360;
+        }
         double kurs = CelKursDeg * Math.PI / 180, v = CelKt * Jedn.Kt;
         CelX += Math.Sin(kurs) * v * dt; CelZ -= Math.Cos(kurs) * v * dt;
         Nadawanie.Krok(dt, s, OdlCelu(s.Poz), Etap == EtapMisji.Koniec);
