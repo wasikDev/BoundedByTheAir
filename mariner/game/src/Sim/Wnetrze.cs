@@ -268,6 +268,65 @@ public class Wnetrze
         return null;
     }
 
+    bool DaSieStac(double x, double fl, double s) => Math.Abs(x) <= PolSzer(s, fl + Biodro) - Promien && !Kolizja(x, s, fl);
+
+    /// <summary>Najbliższe wolne miejsce do stania przy ciele o środku (x, y, s), w tym samym przedziale (przez gródź tylko
+    /// drzwiami), do maxR w poziomie; null = nie ma. Od 2026-12-21: po locie ciało zostawało w zęzie za s 15 albo „wstawało”
+    /// w koi i w stole (Sim/PostawaZalogi.cs).</summary>
+    public W3? WolneMiejsce(double x, double y, double s, double maxR = 1.5)
+    {
+        W3? best = null; double bk = 1e9;
+        int n = (int)Math.Ceiling(maxR / 0.05);
+        for (int i = -n; i <= n; i++)
+            for (int j = -n; j <= n; j++)
+            {
+                double dx = i * 0.05, ds = j * 0.05, r = Math.Sqrt(dx * dx + ds * ds);
+                if (r > maxR || r >= bk) continue;
+                double px = x + dx, ps = s + ds;
+                if (Podloga(px, ps, y - Krok) is not double fl) continue;
+                double koszt = r + 0.5 * Math.Max(0, y - fl - 0.3);   // wolimy ten sam pokład niż spadek przez otwór
+                if (koszt >= bk || !DaSieStac(px, fl, ps) || !Przejscie(px, s, ps, fl)) continue;
+                bk = koszt; best = new W3(px, fl, ps);
+            }
+        return best;
+    }
+
+    /// <summary>Czy fotel (oczy siedzącego ox, oh, os) jest na tym samym poziomie co stojący na wysokości stóp h — nie nad stropem.
+    /// Do 2026-12-21 z kuchni siadało się przez podłogę na miejsce pilota, mechanika, radia, nawigatora i radaru.</summary>
+    public bool FotelDostepny(double h, double ox, double oh, double os) => !(Strop(ox, os, h) is double st && st < oh - 0.5);
+
+    /// <summary>Nachylenie schodków / pomostu pod stopami (m w górę na m drogi wzdłuż kadłuba); 0 na płaskiej podłodze.</summary>
+    public double Nachylenie(double x, double s, double h)
+    {
+        foreach (var p in d.Podlogi)
+        {
+            if (p.Profil is not { Length: > 1 } || s < p.S[0] || s > p.S[1]) continue;
+            if (p.X is { Length: 2 } && (x < p.X[0] || x > p.X[1])) continue;
+            if (Math.Abs(Profil(p.Profil, s) - h) > 0.05) continue;
+            double a = Math.Max(s - 0.05, p.S[0]), b = Math.Min(s + 0.05, p.S[1]);
+            return Math.Abs(Profil(p.Profil, b) - Profil(p.Profil, a)) / Math.Max(b - a, 1e-6);
+        }
+        return 0;
+    }
+
+    /// <summary>Podprowadzenie do drzwi: idący wzdłuż (ds) stanął na grodzi, a zahacza ciałem o otwór drzwi — zwraca krok w bok
+    /// (nie dłuższy niż |ds|) w stronę ich środka. Bez tego trzeba było trafić w drzwi z dokładnością ±14 cm.</summary>
+    public double KuDrzwiom(double x, double h, double s, double ds)
+    {
+        if (Math.Abs(ds) < 1e-9 || Przejscie(x, s, s + ds, h)) return 0;
+        foreach (var g in d.Grodzie)
+        {
+            if ((s - g.S) * (s + ds - g.S) > 0) continue;
+            foreach (var dr in g.Drzwi)
+            {
+                double r = dr[0] - x;
+                if (Math.Abs(r) > dr[1] / 2 + 0.10 || h <= dr[2] - Krok || h >= dr[2] + dr[3] - 0.5) continue;
+                return Math.Clamp(r, -Math.Abs(ds), Math.Abs(ds));
+            }
+        }
+        return 0;
+    }
+
     /// <summary>Najbliższa powierzchnia, której można się chwycić (wręgi i podłużnice poszycia, podłoga, strop, gródź
     /// z futryną drzwi, mebel) od punktu (x, y, s) — odległość w m i punkt chwytu. Od 2026-12-21 (Sim/PostawaZalogi.cs).</summary>
     public double Uchwyt(double x, double y, double s, out W3 pkt)

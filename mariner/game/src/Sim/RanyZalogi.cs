@@ -18,6 +18,17 @@ public static class RanyZalogi
     public static (W3 Dol, W3 Gora) Cialo(W3 stopy) => (stopy + new W3(0, 0.25, 0), stopy + new W3(0, 1.50, 0));
     public static (W3 Dol, W3 Gora) CialoSiedzacy(W3 oczy) => (oczy - new W3(0, 0.85, 0), oczy - new W3(0, 0.05, 0));
 
+    /// <summary>Oś ciała poza fotelem według postawy (PostawaZalogi.Stan): leżący — na podłodze, wzdłuż kierunku
+    /// patrzenia; lecący i wiszący — wokół środka ciała. Do 2026-12-21 pociski liczyły leżącego jak stojącego.</summary>
+    public static (W3 Dol, W3 Gora) Cialo(W3 stopy, W3 srodek, PostawaZalogi.Stan postawa, double yaw)
+    {
+        if (postawa == PostawaZalogi.Stan.Stoi) return Cialo(stopy);
+        if (postawa != PostawaZalogi.Stan.Upadl) return (srodek - new W3(0, 0.6, 0), srodek + new W3(0, 0.6, 0));
+        var k = new W3(-Math.Sin(yaw), 0, -Math.Cos(yaw)) * 0.62;
+        var c = stopy + new W3(0, 0.16, 0);
+        return (c - k, c + k);
+    }
+
     /// <summary>O ile stopni (0–3) rośnie rana; 3 = zabity od razu.</summary>
     public static int Skutek(W3 wlot, W3 kier, RodzajBroni r, W3 dol, W3 gora, Random los)
     {

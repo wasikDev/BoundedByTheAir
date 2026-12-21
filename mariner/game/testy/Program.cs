@@ -186,6 +186,18 @@ static class Program
         var g6 = Idz(g5, 0, 0.01, 100);
         Sprawdz("klapa otwarta: dalej po schodkach na pokład lotniczy (wysokość)", g6.h, 2.24, 2.26, "m");
         w.KlapaZamknieta = null;
+        // 2026-12-21: przez podłogę siadało się z kuchni na pięć stanowisk pokładu lotniczego; drzwi wymagały trafienia ±14 cm
+        foreach (var k0 in new[] { "pilot", "copilot", "engineer", "radio", "navigator", "radar" })
+        {
+            var f0 = geo.Siedziska[k0];
+            Sprawdz($"{k0}: z kuchni pod pokładem nie da się usiąść", w.FotelDostepny(0.75, f0[0], f0[1] + 0.78, f0[2]) ? 1 : 0, 0, 0);
+            Sprawdz($"{k0}: z własnego pokładu się da", w.FotelDostepny(k0.EndsWith("pilot") ? 2.55 : 2.25, f0[0], f0[1] + 0.78, f0[2]) ? 1 : 0, 1, 1);
+        }
+        Sprawdz("wieżyczka grzbietowa: siada się z pokładu głównego", w.FotelDostepny(1.05, 0, 3.86 + 0.78, 14.41) ? 1 : 0, 1, 1);
+        var dz = (x: 0.0, h: 1.05, s: 11.5);               // 25 cm obok środka drzwi 24
+        for (int i = 0; i < 120; i++) dz = w.Ruch(dz.x, dz.h, dz.s, w.KuDrzwiom(dz.x, dz.h, dz.s, 0.012), 0.012);
+        Sprawdz("idąc prosto 25 cm obok środka drzwi 24 przechodzi się, stacja", dz.s, 12.2, 13.5, "m");
+        Sprawdz("schodki 53: nachylenie", w.Nachylenie(0.45, 6.0, w.Podloga(0.45, 6.0, 1.6) ?? 0), 2.3, 2.7);
         // kanał pod sufitem nad stanowiskiem mechanika (x −0,68…0,23, s 6,07–7,05) wisi 1,53 m nad pokładem lotniczym
         var g7 = Idz((-0.2, 2.25, 5.6), 0, 0.01, 90);
         Sprawdz("pod kanałem nad mechanikiem da się przejść, stacja", g7.s, 6.4, 7.1, "m");
