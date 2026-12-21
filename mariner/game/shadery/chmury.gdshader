@@ -5,7 +5,8 @@
 // pasatowych), szum 3D wygryza kłęby. Światło: słońce przez chmurę (prawo Beera + „puder” na brzegach, rozpraszanie
 // do przodu — srebrne obwódki pod słońce), niebo z góry, ciemniejszy spód; nad deszczem prawie grafitowo.
 // Daleko chmury toną w mgiełce (ten sam kolor co mgła sceny). W środku chmury kroki zaczynają się przy kamerze.
-// Wydajność: puste kroki to jedno odczytanie pola 2D; pełny krok = 2 odczyty szumu + 1 próbka ku słońcu (dalej niż 15 km — bez).
+// Wydajność: puste kroki to jedno odczytanie pola 2D (długość kroku z odległości do brzegu chmury); pełny krok = 2 odczyty szumu
+// + 1 próbka ku słońcu (dalej niż 15 km — bez); wejście w chmurę = 3 dodatkowe próbki (połowienie, żeby brzeg nie był ziarnisty).
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, blend_premul_alpha, fog_disabled, shadows_disabled;
 
@@ -32,7 +33,11 @@ uniform float zachm = 0.0;          // 0..1: pod pełną pokrywą chmury ciemne 
 uniform float gestosc = 0.014;      // współczynnik wygaszania w pełnej chmurze [1/m] (C: dobrane do obrazu; cumulus realnie ~0,05, ale przy krokach 20–400 m daje twarde, ziarniste brzegi)
 uniform int kroki = 40;
 
-float ign(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }   // szum biały: przesunięcie startu promienia (bez wzoru w prążki)
+// największe nachylenie pola pogody [1/m] (policzone dla 40 ziaren: do 0,00166 pogodnie, 0,0012 w burzy)
+const float NACHYLENIE = 0.0017;
+
+// przesunięcie w pikselu: równomierny wzór (interleaved gradient noise), nie biały szum — sąsiednie piksele się uśredniają, nie sypią kropkami
+float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 
 void vertex() {
 	POSITION = vec4(VERTEX.xy * 2.0, 0.0, 1.0);
@@ -43,13 +48,13 @@ float gest(vec3 p, float g, float dd) {
 	float hf = clamp((p.y - podstawa) / max(wierzch - podstawa, 1.0), 0.0, 1.0);
 	if (hf <= 0.0 || hf >= 1.0) return 0.0;
 	vec3 q = vec3(p.x + przesuniecie.x - dryf.x * czas, p.y, p.z + przesuniecie.y - dryf.y * czas);
-	float n1 = texture(szum3, q * vec3(0.00045, 0.0008, 0.00045)).r;
+	float n1 = textureLod(szum3, q * vec3(0.00045, 0.0008, 0.00045), 0.0).r;
 	// wieża tym wyższa, im „grubsze” pole, z garbami z szumu; płaska podstawa, zaokrąglony wierzch
 	float szczyt = clamp(0.08 + g * 0.75 + (n1 - 0.5) * 0.6 * g, 0.0, 1.0);
 	float profil = smoothstep(0.0, 0.04, hf) * (1.0 - smoothstep(szczyt * 0.5, szczyt, hf));
 	float baza = clamp(g * 1.6, 0.0, 1.0) * profil;
 	if (baza <= 0.001) return 0.0;
-	float n2 = dd > 0.0 ? texture(szum3, q * 0.0024 + vec3(0.3, czas * 0.002, 0.7)).r : 0.5;
+	float n2 = dd > 0.0 ? textureLod(szum3, q * 0.0024 + vec3(0.3, czas * 0.002, 0.7), 0.0).r : 0.5;
 	float n = n1 * 0.6 + mix(0.5, n2, dd) * 0.4;
 	// wygryzanie kłębów: bardziej przy brzegach i na górze, środek wieży zostaje pełny
 	float e = (1.0 - n) * mix(0.55, 0.95, hf);
@@ -58,7 +63,7 @@ float gest(vec3 p, float g, float dd) {
 
 float pole_w(vec3 p) {
 	vec2 xz = p.xz + przesuniecie - dryf * czas;
-	float v = texture(pole, xz / okres).r;
+	float v = textureLod(pole, xz / okres, 0.0).r;
 	return clamp((v - prog) / max(skala, 0.03), 0.0, 1.0);
 }
 
@@ -70,7 +75,7 @@ void fragment() {
 	vec3 rd = normalize((INV_VIEW_MATRIX * vec4(kv, 0.0)).xyz);
 	vec3 ro = CAMERA_POSITION_WORLD;
 	// odległość do bryły sceny (samolot, woda) z bufora głębi
-	float z = texture(glebia, SCREEN_UV).r;
+	float z = textureLod(glebia, SCREEN_UV, 0.0).r;
 	vec4 pv = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, z, 1.0);
 	float dsc = length(pv.xyz / pv.w);
 	if (z <= 0.00001) dsc = 1e9;   // niebo (odwrócona głębia: 0 = daleko)
@@ -83,7 +88,6 @@ void fragment() {
 	}
 	t1 = min(min(t1, dsc), min(t0 + 45000.0, zasieg));
 	if (t1 <= t0) discard;
-	float dl = t1 - t0;
 	int n = kroki;
 	float j = ign(FRAGCOORD.xy);
 	vec3 s = normalize(kier_slonca);
@@ -96,19 +100,46 @@ void fragment() {
 	float T = 1.0;
 	vec3 sw = vec3(0.0);
 	float tWaz = 0.0, wWaz = 0.0;
-	// krok rośnie z odległością (20 m przy kamerze, ~130 m na 10 km, do 600 m daleko), w pustym niebie 3× dłuższy; start przesunięty losowo w pikselu
-	float dt = clamp(20.0 + 0.008 * t0, 20.0, 400.0);
-	float t = t0 + j * dt;
+	// Krok w chmurze rośnie z odległością (20 m przy kamerze, ~100 m na 10 km, najwyżej 160 m); „kroki” z ustawień skalują jego długość;
+	// wydłuża się też, gdy pętla zużywa limit (daleki horyzont nie ucina się dziurą) i gdy chmura już prawie wszystko zasłania.
+	// Poza chmurą pole 2D samo mówi, jak daleko jest najbliższy brzeg (brakuje do progu / największe nachylenie pola),
+	// więc promień dochodzi do chmury bez przeskakiwania i sąsiednie piksele zaczynają ją w tym samym miejscu.
+	float skK = sqrt(44.0 / float(max(n, 8)));
+	float poziom = max(length(rd.xz), 0.05);
+	float t = t0, tp = t0, dp = 0.0;       // tp, dp: poprzedni punkt odcinka i gęstość w nim
+	bool start = true;                     // pierwszy punkt w tej chmurze: małe przesunięcie w pikselu zamiast losowego startu promienia
 	for (int i = 0; i < n * 3; i++) {
-		if (t > t1) break;
-		dt = clamp(20.0 + 0.008 * t + 0.000002 * t * t, 20.0, 600.0);
+		if (tp >= t1) break;
+		t = min(t, t1);
+		float dt = clamp(20.0 + 0.008 * t, 20.0, 160.0) * skK * (1.0 + 5.0 * max(float(i) - 1.6 * float(n), 0.0) / float(n)) * (1.6 - 0.6 * T);
 		vec3 p = ro + rd * t;
-		float g = pole_w(p);
-		if (g <= 0.0) { t += dt * 3.0; continue; }
+		float v = textureLod(pole, (p.xz + przesuniecie - dryf * czas) / okres, 0.0).r;
+		if (v <= prog) {
+			tp = t; dp = 0.0; start = true;
+			t += max((prog - v) / NACHYLENIE / poziom, dt * 0.5);
+			continue;
+		}
+		float g = clamp((v - prog) / max(skala, 0.03), 0.0, 1.0);
 		float bl = 1.0 - smoothstep(3000.0, 12000.0, t);
 		float d = gest(p, g, bl);
-		if (d <= 0.0) { t += dt; continue; }
-		float sig = d * gestosc;
+		if (d <= 0.0 && dp <= 0.0) { tp = t; t += dt; continue; }
+		if (dp <= 0.0 && t - tp > 25.0) {
+			// wejście w chmurę między tp a t: połowienie znajduje brzeg, od niego liczy się pierwszy odcinek
+			float a0 = tp, b0 = t;
+			for (int k = 0; k < 3; k++) {
+				float c = 0.5 * (a0 + b0);
+				vec3 pc = ro + rd * c;
+				if (gest(pc, pole_w(pc), bl) > 0.0) b0 = c; else a0 = c;
+			}
+			tp = a0;
+			if (start) { t = min(b0 + dt * (0.35 + 0.3 * j), t1); start = false; }
+			else t = max(b0, tp + 1.0);
+			p = ro + rd * t;
+			g = pole_w(p);
+			d = gest(p, g, bl);
+		}
+		// odcinek tp…t: gęstość średnia z obu końców (zamiast jednej próbki na cały krok — brzegi bez schodków)
+		float sig = 0.5 * (d + dp) * gestosc;
 		// droga światła w chmurze: do wierzchołka wzdłuż promienia słońca (przy niskim słońcu długa — chmury pod słońce
 		// są ciemne z jasnym brzegiem, a nie świecące), gęstość z próbki 150 m ku słońcu albo (daleko) z samego punktu
 		float droga = min((wierzch - p.y) / max(s.y, 0.08) * 0.5, 700.0) + 60.0;
@@ -117,14 +148,15 @@ void fragment() {
 		float od = dl_g * droga * gestosc;
 		float hf = clamp((p.y - podstawa) / max(wierzch - podstawa, 1.0), 0.0, 1.0);
 		float puder = 1.0 - exp(-sig * 120.0);
-		float deszcz = clamp((texture(pole, (p.xz + przesuniecie - dryf * czas) / okres).r - prog_deszczu) / 0.12, 0.0, 1.0);
+		float deszcz = clamp((textureLod(pole, (p.xz + przesuniecie - dryf * czas) / okres, 0.0).r - prog_deszczu) / 0.12, 0.0, 1.0);
 		vec3 sl = kolor_slonca * (exp(-od) + 0.3 * exp(-od * 0.1)) * mix(0.5, 1.0, puder) * faza * 4.0 * PI;
 		vec3 amb = mix(kolor_dolu, kolor_nieba, smoothstep(0.0, 0.9, hf)) * (1.0 - 0.55 * deszcz * (1.0 - hf));
 		vec3 L = (sl * (1.0 - 0.8 * zachm) + amb) * (1.0 - 0.45 * deszcz * (1.0 - hf));
-		float a = exp(-sig * min(dt, t1 - t + dt));
+		float a = exp(-sig * (t - tp));
 		sw += T * L * (1.0 - a);
 		tWaz += t * T * (1.0 - a); wWaz += T * (1.0 - a);
 		T *= a;
+		tp = t; dp = d;
 		t += dt;
 		if (T < 0.02) break;
 	}
