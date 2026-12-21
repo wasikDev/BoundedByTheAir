@@ -33,6 +33,8 @@ public partial class Gra : Node3D
     string zglTest = "";
     SamolotWizual wiz = null!;
     EfektyWyciekow efekty = null!;
+    EfektyWydechu wydechy = null!;
+    BryzgiWody bryzgi = null!;
     EfektyWalki walka = null!;
     UzbrojenieWizual uzbrWiz = null!;
     SwiatlaZewnetrzne swiatlaZewn = null!;
@@ -86,6 +88,7 @@ public partial class Gra : Node3D
     bool siecStat;
     double testZerwij;   // próba: po tylu sekundach klient zrywa połączenie i wraca   // pozycja samolotu w świecie (host: fizyka, klient: interpolowana migawka)
     float orbitaYaw = 2.6f, orbitaPitch = -0.12f, orbitaOdl = 45f;
+    W3? orbitaCel;
     W3 poczatek;          // pływający początek układu świata
     W3 prevPoz; Kw prevQ = Kw.I;
     int licznik;
@@ -160,6 +163,9 @@ public partial class Gra : Node3D
         // o −środek masy — wcześniej pożar silnika wisiał ~8 m za gondolą, nad skrzydłem przy kadłubie
         efekty = new EfektyWyciekow(geo) { Name = "Efekty", Wiz = wiz };
         wnetrze.AddChild(efekty);
+        wydechy = new EfektyWydechu(geo) { Name = "Wydechy" };   // płomienie i dym z wydechów (EfektyWydechu.cs)
+        wnetrze.AddChild(wydechy);
+        bryzgi = new BryzgiWody(geo);   // bryzgi spod dziobu i redanu na rozbiegu (BryzgiWody.cs)
         kokpit = new Kokpit { Name = "Kokpit" };
         wnetrze.AddChild(kokpit);
         kokpit.Zbuduj();
@@ -349,6 +355,11 @@ public partial class Gra : Node3D
                 orbitaYaw = float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture);
                 orbitaPitch = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture);
                 orbitaOdl = float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture);
+            }
+            else if (a.StartsWith("--orbita_cel="))   // zrzuty: środek orbity w punkcie modelu x,y,z (np. wylot wydechu), zamiast środka masy
+            {
+                var p = a[13..].Split(',');
+                orbitaCel = new W3(double.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), double.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), double.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture));
             }
             else if (a.StartsWith("--patrz=")) { var p = a[8..].Split(','); ja.Yaw = float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture); ja.Pitch = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture); }
             else if (a == "--fotel") startFotel = true;
@@ -1213,7 +1224,7 @@ public partial class Gra : Node3D
         else
         {
             var kier = new Vector3(Mathf.Sin(orbitaYaw) * Mathf.Cos(orbitaPitch), -Mathf.Sin(orbitaPitch), Mathf.Cos(orbitaYaw) * Mathf.Cos(orbitaPitch));
-            var srodekOrb = poz;
+            var srodekOrb = orbitaCel is W3 oc ? poz + q.Obroc(oc - sim.SrodekMasyModelu) : poz;
             if (kameraWrog && tel.Length >= Tel.Ile && tel[Tel.Wr0 + Tel.WrEtap] > 0)
             {   // orbita w układzie myśliwca (yaw 0 = z przodu)
                 var qw = new Quaternion(tel[Tel.Wr0 + Tel.WrQX], tel[Tel.Wr0 + Tel.WrQY], tel[Tel.Wr0 + Tel.WrQZ], tel[Tel.Wr0 + Tel.WrQW]).Normalized();
@@ -1239,6 +1250,7 @@ public partial class Gra : Node3D
         ostatniStan = sw;
         if (tel.Length >= Tel.Ile) wiz.UstawWolanty(tel[Tel.DrPoch], tel[Tel.DrPrze]);
         efekty.Aktualizuj(tel);
+        wydechy.Aktualizuj(tel, delta);
         efekty.AktualizujNagrania(tel, sys.K, delta);
         if (bezWolantu) wiz.UkryjWolanty();
         kokpit.PokazStan(sys.K);
@@ -1294,6 +1306,7 @@ public partial class Gra : Node3D
             var redan = poz + q.Obroc(new W3(0, 0, 11.5) - sim.SrodekMasyModelu);
             bool wWodzie = tel.Length > Tel.NaWodzie && tel[Tel.NaWodzie] > 0.5f && redan.Y - Ocean.Wysokosc(redan.X, redan.Z, czas) < 2.0;
             swiat.UstawKilwater(redan, Math.Sqrt(vSam.X * vSam.X + vSam.Z * vSam.Z), wWodzie, czas, q.Obroc(new W3(0, 0, 1)));
+            bryzgi.Aktualizuj(tel, poz, q, sim.SrodekMasyModelu, vSam, poczatek, czas);
         }
         swiat.Aktualizuj(kamera.Position, poczatek, czas);
         swiat.AktualizujPogode(tel.Length > Tel.Zegar ? tel[Tel.Zegar] : sys.Zegar, kamSw, vSam, kamera.Position, czas, delta);
