@@ -19,6 +19,7 @@ public partial class Swiat : Node3D
     readonly System.Collections.Generic.List<(double x, double z, double t, float v)> slad = new();
     double sladPoprzT = -1;
     int jakoscOceanu = 2;
+    bool fftWl = true;   // ustawienia: drobne fale FFT (wył. = szum w shaderze, bez obliczeń na GPU)
 
     public override void _Ready()
     {
@@ -244,7 +245,7 @@ public partial class Swiat : Node3D
     {
         if (stanMorzaUst != Ocean.Stan) UstawFale();
         UstawWiatrOceanu();
-        fft?.Licz(czas);
+        if (fftWl) fft?.Licz(czas);
         ocean.Position = new Vector3(kameraLok.X, 0, kameraLok.Z);
         var prz = new Vector2((float)poczatek.X, (float)poczatek.Z);
         poczatekY = poczatek.Y; przesKurtyn = prz;
@@ -261,15 +262,20 @@ public partial class Swiat : Node3D
     }
 
     /// <summary>Ustawienia grafiki: gęstość siatki oceanu (0…2), chmury, zasięg widoczności w metrach.</summary>
-    public void UstawJakosc(int ocean, bool chmuryWl, float zasiegM)
+    /// <summary>Ustawienia grafiki: siatka oceanu 0…2, chmury 0 (wył.) … 4, drobne fale FFT, zasięg widoczności.</summary>
+    public void UstawJakosc(int ocean, int jakoscChmur, bool oceanFft, float zasiegM)
     {
         ocean = Math.Clamp(ocean, 0, 2);
         if (ocean != jakoscOceanu) { jakoscOceanu = ocean; this.ocean.Mesh = SiatkaOceanu(ocean); }
+        jakoscChmur = Math.Clamp(jakoscChmur, 0, 4);
+        bool chmuryWl = jakoscChmur > 0;
         chmury.Visible = chmuryWl;
         DeszczWidoczny(chmuryWl);
         matChmury.SetShaderParameter("zasieg", Math.Min(40000f, zasiegM * 0.9f));
-        // kroki promienia w chmurach wg jakości oceanu (niska/średnia/wysoka grafika)
-        matChmury.SetShaderParameter("kroki", ocean switch { 0 => 24, 1 => 32, _ => 44 });
+        // kroki promienia w chmurach: 24/32/44/64 (niskie … bardzo wysokie; 44 = wygląd sprzed ustawień chmur)
+        if (chmuryWl) matChmury.SetShaderParameter("kroki", Mariner.Ustawienia.UstawieniaDane.KrokiChmur[jakoscChmur]);
+        fftWl = oceanFft;
+        matOcean.SetShaderParameter("fft_jest", fftWl && fft != null && fft.Dziala);
     }
 
     /// <summary>Siatka pierścieniowa: gęsto przy kamerze (pierwszy pierścień 2 m), rzadko na horyzoncie (do 60 km).

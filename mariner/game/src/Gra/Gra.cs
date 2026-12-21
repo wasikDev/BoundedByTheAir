@@ -272,6 +272,7 @@ public partial class Gra : Node3D
 
         hud = new Hud { Name = "Hud" };
         AddChild(hud);
+        PrzygotujPomiar();   // licznik wydajności i test (GraPomiar.cs)
         pulpitEkran = new PulpitEkran { Name = "PulpitEkran" };
         AddChild(pulpitEkran);
         pulpitEkran.Meldunek += m => { meldunki.Add((m, czasGry)); if (meldunki.Count > 5) meldunki.RemoveAt(0); };
@@ -363,6 +364,7 @@ public partial class Gra : Node3D
             }
             else if (a.StartsWith("--patrz=")) { var p = a[8..].Split(','); ja.Yaw = float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture); ja.Pitch = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture); }
             else if (a == "--fotel") startFotel = true;
+            else if (a == "--pomiar_wyjdz") pomiarWyjdz = true;   // test wydajności, potem zamknięcie gry (GraPomiar.cs)
             else if (a == "--bez-drgan") { Ustawienia.BezDrgan = true; Drgania.Sila = 0; }
             else if (a == "--rozgrzany") { sys.RadarGrzanie = 1; sys.Go9Grzanie = 1; }   // zrzuty: lampy radaru i GO-9 od razu ciepłe
             else if (a.StartsWith("--stanowisko=")) { startStanowisko = a[13..]; startFotel = true; }   // np. turret_dorsal (zrzuty)
@@ -411,6 +413,7 @@ public partial class Gra : Node3D
             else if (a == "--host") Rozpocznij(1, "");
             else if (a.StartsWith("--polacz=")) Rozpocznij(2, a[9..]);
         }
+        if (pomiarWyjdz || Array.IndexOf(OS.GetCmdlineUserArgs(), "--pomiar") >= 0) StartPomiaru();   // test wydajności z wiersza poleceń
         foreach (var a in OS.GetCmdlineUserArgs())   // zrzuty: --ustawienia=0|1|2 otwiera okno ustawień na zakładce
             if (a.StartsWith("--ustawienia")) hud.OtworzUstawienia(a.Length > 13 ? int.Parse(a[13..]) : 0);
     }
@@ -1083,6 +1086,7 @@ public partial class Gra : Node3D
     // ---------------- obraz ----------------
     public override void _Process(double delta)
     {
+        PomiarWydajnosci.Dostepny = !gra;
         if (hud.Pisze && Input.IsActionJustPressed("menu")) { hud.ZamknijZgloszenie(); Input.MouseMode = Input.MouseModeEnum.Captured; kursor = false; }
         else if (Input.IsActionJustPressed("zgloszenie") && gra && !hud.MenuWidoczne) hud.OtworzZgloszenie();
         else if (Input.IsActionJustPressed("menu") && hud.ZamknijUstawienia()) { }   // Esc w ustawieniach: zapis i powrót do menu
@@ -1214,6 +1218,8 @@ public partial class Gra : Node3D
         BotyStrzelcy(delta);
         AktualizujBron((float)delta);
         StrzelecLokalny();
+
+        KrokPomiaru(delta);   // test wydajności prowadzi kamerę (GraPomiar.cs)
 
         // kamera w świecie (podwójna precyzja), potem pływający początek
         var qG = SamolotWizual.Kwat(q);

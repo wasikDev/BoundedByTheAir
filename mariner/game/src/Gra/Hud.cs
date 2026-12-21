@@ -22,7 +22,6 @@ public partial class Hud : CanvasLayer
     double odswiez;
     public bool MenuWidoczne => menu.Visible || Pisze || ustawienia.Visible;
     MenuUstawien ustawienia = null!;      // okno ustawień (src/Gra/MenuUstawien.cs)
-    Label fps = null!;
     // zgłoszenie błędu / notatka (F12): okienko z polem tekstu; zapis robi Gra (zrzut + stan)
     PanelContainer zgl = null!;
     LineEdit zglTekst = null!;
@@ -195,10 +194,6 @@ public partial class Hud : CanvasLayer
         AddChild(ustawienia);
         bUst.Pressed += () => OtworzUstawienia();
         ustawienia.Zamkniete += () => menu.Visible = true;
-        fps = L(new Vector2(-110, 0), 14, HorizontalAlignment.Right);
-        fps.SetAnchorsPreset(Control.LayoutPreset.BottomRight);
-        fps.Position = new Vector2(-110, -26); fps.Size = new Vector2(100, 20);
-        fps.Visible = false;
     }
 
     /// <summary>Okno ustawień zamiast menu (po zamknięciu wraca menu).</summary>
@@ -220,8 +215,6 @@ public partial class Hud : CanvasLayer
     public override void _Process(double delta)
     {
         tel.Visible = siecInfo.Visible = podpowiedz.Visible = misjaL.Visible = meldunkiL.Visible = celownikOpis.Visible = !Czysty;
-        fps.Visible = Ustawienia.D.LicznikFps && !Czysty;
-        if (fps.Visible) fps.Text = $"{Engine.GetFramesPerSecond():F0} kl./s";
     }
 
     public void PokazMenu(bool widoczne, string st, bool wGrze = false)
