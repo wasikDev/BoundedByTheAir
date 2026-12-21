@@ -36,6 +36,24 @@ public partial class SamolotWizual : Node3D
             osLotL = Vector3.Right, osLotR = Vector3.Right, osKlapL = Vector3.Right, osKlapR = Vector3.Right;
     readonly float[] prL = new float[Samolot.Wezly], prR = new float[Samolot.Wezly];
     double katSmigla0, katSmigla1;
+    // rozmycie śmigieł: półprzezroczysta tarcza na osi śmigła; łopaty bledną, gdy obrót > ~10 obr/s (oko ich nie rozróżnia)
+    MeshInstance3D? tarczaL, tarczaR;
+    const string ShaderTarczy = @"shader_type spatial;
+render_mode blend_mix, cull_disabled, depth_draw_never, specular_disabled;
+uniform float krycie = 0.0;
+uniform float r_piasty = 0.12;
+uniform float promien = 2.06;
+varying vec2 xy;
+void vertex() { xy = VERTEX.xy / promien; }
+void fragment() {
+    float r = length(xy);                                     // 0 = środek, 1 = czubki łopat
+    float pas = smoothstep(r_piasty, r_piasty + 0.12, r) * (1.0 - smoothstep(0.94, 1.0, r));
+    float czubek = smoothstep(0.80, 0.90, r) * (1.0 - smoothstep(0.93, 1.0, r));   // żółte końcówki łopat (wg modelu RC5A)
+    ALBEDO = mix(vec3(0.07, 0.075, 0.08), vec3(0.85, 0.65, 0.12), czubek);
+    float gestosc = mix(0.30, 0.12, smoothstep(0.3, 0.9, r));   // cztery łopaty zajmują ok. 1/4 tarczy, przy czubkach mniej
+    ALPHA = krycie * pas * mix(gestosc, 0.30, czubek);
+    ROUGHNESS = 1.0;
+}";
     W3 srodekMasy;
     Shader shader = null!;
 
@@ -50,6 +68,8 @@ public partial class SamolotWizual : Node3D
         AddChild(model);
         smigloL = model.FindChild("PIV_SMIGLO_L") as Node3D;
         smigloR = model.FindChild("PIV_SMIGLO_R") as Node3D;
+        DodajTarcze(smigloL, ref tarczaL);
+        DodajTarcze(smigloR, ref tarczaR);
         wysL = model.FindChild("PIV_STER_WYS_L") as Node3D;
         wysR = model.FindChild("PIV_STER_WYS_R") as Node3D;
         kierL = model.FindChild("PIV_STER_KIER_L") as Node3D;
@@ -500,6 +520,38 @@ void fragment() {
         }
     }
 
+    static ShaderMaterial Tarcza(float r)
+    {
+        var m = new ShaderMaterial { Shader = new Shader { Code = ShaderTarczy } };
+        m.SetShaderParameter("promien", r);
+        return m;
+    }
+
+    /// <summary>Tarcza rozmycia: kwadrat o boku 2R wzdłuż osi śmigła (Z modelu), kształt koła robi shader; R z obrysu siatki śmigła.</summary>
+    void DodajTarcze(Node3D? piwot, ref MeshInstance3D? tarcza)
+    {
+        if (piwot is not MeshInstance3D mi || mi.Mesh == null) return;
+        var ab = mi.Mesh.GetAabb();
+        float r = Mathf.Max(ab.Size.X, ab.Size.Y) / 2f;
+        tarcza = new MeshInstance3D
+        {
+            Name = "TARCZA_SMIGLA", Mesh = new QuadMesh { Size = new Vector2(2 * r, 2 * r) }, MaterialOverride = Tarcza(r),
+            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Position = new Vector3(0, 0, ab.GetCenter().Z), Visible = false,
+        };
+        piwot.AddChild(tarcza);
+    }
+
+    /// <summary>Łopaty: pełne do ~25 rad/s (4 obr/s), całkiem przezroczyste od ~95 rad/s (15 obr/s, ok. 900 obr/min śmigła); tarcza odwrotnie.</summary>
+    static void RozmyjSmiglo(Node3D? piwot, MeshInstance3D? tarcza, double omega)
+    {
+        float t = Mathf.Clamp((float)((Math.Abs(omega) - 25) / 70), 0, 1);
+        t = t * t * (3 - 2 * t);
+        if (piwot is GeometryInstance3D g) g.Transparency = t * 0.97f;   // piasta i kołpak są w tej samej siatce, więc nie znikają całkiem
+        if (tarcza == null) return;
+        tarcza.Visible = t > 0.01f;
+        (tarcza.MaterialOverride as ShaderMaterial)?.SetShaderParameter("krycie", t);
+    }
+
     public void UkryjWolanty() { foreach (var w in wolant) if (w != null) w.Visible = false; foreach (var k in kolumna) if (k != null) k.Visible = false; }
 
     public static Vector3 Wek(W3 v) => new((float)v.X, (float)v.Y, (float)v.Z);
@@ -513,6 +565,7 @@ void fragment() {
         // oba śmigła obracają się w prawo patrząc od tyłu (wektor obrotu do przodu, czyli wokół −Z)
         if (smigloL != null) smigloL.Basis = new Basis(Vector3.Back, (float)-katSmigla0);
         if (smigloR != null) smigloR.Basis = new Basis(Vector3.Back, (float)-katSmigla1);
+        RozmyjSmiglo(smigloL, tarczaL, s.OmegaSmigla0); RozmyjSmiglo(smigloR, tarczaR, s.OmegaSmigla1);
         // ster do siebie: krawędź spływu w górę; prawy pedał: w prawo; lotki > 0: prawa w górę, lewa w dół; klapy w dół, pełne 40°
         float wys = (float)-s.SterWys, kier = (float)s.SterKier, lot = (float)s.Lotki, klap = (float)(s.Klapy * 40 * Math.PI / 180);
         if (wysL != null) wysL.Basis = new Basis(osWysL, wys);
