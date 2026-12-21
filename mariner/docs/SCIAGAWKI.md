@@ -9,6 +9,8 @@ przy prawie zerowym g (popchnięcie drążka, lot na plecach) lecisz po kadłubi
 **Shift (trzymaj) = chwyć się** czegoś w zasięgu ręki (burta, wręgi, podłoga, sufit, gródź, mebel): nie upadasz, nie odlatujesz,
 W/S/A/D przesuwa „ręka za ręką” w kierunku patrzenia; przy ponad ~3 g (ranny 2 g, ciężko ranny 1 g) wyrywa z rąk.
 Na szerokim pokładzie przy burtach ze środka nic nie sięgniesz — podejdź do burty. W fotelu masz zapięty pas.
+Przy zataczaniu, upadku i lataniu kamera przechyla się w stronę rzutu; **Ustawienia → Komfort kamery** to wyłącza.
+Leżący, lecący i wiszący gracze wyglądają u innych jak bezwładne ciało (ragdoll liczony u każdego tylko do wyglądu).
 
 ## Połączenie (Hamachi) i głos
 

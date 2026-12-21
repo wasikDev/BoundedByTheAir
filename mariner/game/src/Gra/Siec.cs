@@ -17,6 +17,11 @@ public class InfoGracza
     public Vector3 Poz;              // układ modelu
     public float Yaw, Pitch;
     public int Rana;                 // 0 zdrowy, 1 ranny, 2 ciężko ranny, 3 zabity (Sim/RanyZalogi.cs; liczy host)
+    // od 2026-12-21: postawa przy przeciążeniach (Sim/PostawaZalogi.cs): 0 stoi, 1 leży, 2 leci, 3 wisi na rękach;
+    // środek ciała (kula) w układzie modelu i obniżenie oczu stojącego (przykucnięcie przy dużym g)
+    public byte Postawa;
+    public Vector3 Srodek;
+    public float Obnizenie;
 }
 
 public struct Migawka
@@ -255,14 +260,15 @@ public partial class Siec : Node
     {
         if (!Polaczony) return;
         if (JestHostem) return;
-        RpcId(1, MethodName.Poza, ja.Poz, ja.Yaw, ja.Pitch);
+        RpcId(1, MethodName.Poza, ja.Poz, ja.Yaw, ja.Pitch, (int)ja.Postawa, ja.Srodek, ja.Obnizenie);
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered, TransferChannel = 2)]
-    void Poza(Vector3 poz, float yaw, float pitch)
+    void Poza(Vector3 poz, float yaw, float pitch, int postawa, Vector3 srodek, float obnizenie)
     {
         if (!JestHostem) return;
-        if (Gracze.TryGetValue(Multiplayer.GetRemoteSenderId(), out var g)) { g.Poz = poz; g.Yaw = yaw; g.Pitch = pitch; }
+        if (Gracze.TryGetValue(Multiplayer.GetRemoteSenderId(), out var g))
+        { g.Poz = poz; g.Yaw = yaw; g.Pitch = pitch; g.Postawa = (byte)postawa; g.Srodek = srodek; g.Obnizenie = obnizenie; }
     }
 
     public void WyslijPozy()
@@ -270,7 +276,11 @@ public partial class Siec : Node
         if (!Polaczony || !JestHostem) return;
         var ms = new MemoryStream(); var w = new BinaryWriter(ms);
         w.Write(Gracze.Count);
-        foreach (var g in Gracze.Values) { w.Write(g.Id); w.Write(g.Poz.X); w.Write(g.Poz.Y); w.Write(g.Poz.Z); w.Write(g.Yaw); w.Write(g.Pitch); }
+        foreach (var g in Gracze.Values)
+        {
+            w.Write(g.Id); w.Write(g.Poz.X); w.Write(g.Poz.Y); w.Write(g.Poz.Z); w.Write(g.Yaw); w.Write(g.Pitch);
+            w.Write(g.Postawa); w.Write(g.Srodek.X); w.Write(g.Srodek.Y); w.Write(g.Srodek.Z); w.Write((Half)g.Obnizenie);
+        }
         Rpc(MethodName.Pozy, ms.ToArray());
     }
 
@@ -282,8 +292,9 @@ public partial class Siec : Node
         for (int i = 0; i < n; i++)
         {
             long id = r.ReadInt64(); var p = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); float y = r.ReadSingle(), pi = r.ReadSingle();
+            byte po = r.ReadByte(); var sr = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); float ob = (float)r.ReadHalf();
             if (id == MojeId) continue;
-            if (Gracze.TryGetValue(id, out var g)) { g.Poz = p; g.Yaw = y; g.Pitch = pi; }
+            if (Gracze.TryGetValue(id, out var g)) { g.Poz = p; g.Yaw = y; g.Pitch = pi; g.Postawa = po; g.Srodek = sr; g.Obnizenie = ob; }
         }
     }
 

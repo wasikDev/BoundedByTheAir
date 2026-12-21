@@ -488,7 +488,9 @@ public partial class Gra : Node3D
         }
         else mojeSteryZainicjowane = false;
 
-        if (siec.JestHostem && siec.Gracze.TryGetValue(siec.MojeId, out var mojeInfo)) { mojeInfo.Poz = ja.Poz; mojeInfo.Yaw = ja.Yaw; mojeInfo.Pitch = ja.Pitch; }
+        ja.Postawa = (byte)postawa.S; ja.Srodek = new Vector3((float)postawa.Srodek.X, (float)postawa.Srodek.Y, (float)postawa.Srodek.Z); ja.Obnizenie = (float)postawa.ObnizenieOczu;
+        if (siec.JestHostem && siec.Gracze.TryGetValue(siec.MojeId, out var mojeInfo))
+        { mojeInfo.Poz = ja.Poz; mojeInfo.Yaw = ja.Yaw; mojeInfo.Pitch = ja.Pitch; mojeInfo.Postawa = ja.Postawa; mojeInfo.Srodek = ja.Srodek; mojeInfo.Obnizenie = ja.Obnizenie; }
         if (siec.JestHostem)
         {
             siec.ZlozStery(sim.Ster);
@@ -1222,7 +1224,7 @@ public partial class Gra : Node3D
             var lok = new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch);
             var wzgl = new W3(oczyModel.X, oczyModel.Y, oczyModel.Z) - sim.SrodekMasyModelu;
             kamSw = poz + q.Obroc(wzgl);
-            kamBaza = new Basis(qG) * lok * Drgania.Glowa();   // drżenie głowy: silniki, fale, trzepotanie (Drgania.cs)
+            kamBaza = new Basis(qG) * lok * Drgania.Glowa() * PrzechylKamery((float)delta);   // drżenie głowy: silniki, fale, trzepotanie (Drgania.cs)
         }
         else
         {
@@ -1577,6 +1579,25 @@ public partial class Gra : Node3D
     }
 
     float droga;
+    float kamPrzechyl;
+
+    /// <summary>Przechył głowy stojącego/leżącego/lecącego w stronę, w którą ciągnie odczuwane g (Sim/PostawaZalogi.cs):
+    /// zataczanie do 8°, wiszący 10°, leżący na boku 18°, lecący do 30°. Ustawienia → Komfort kamery wyłącza.</summary>
+    Basis PrzechylKamery(float dt)
+    {
+        float cel = 0;
+        if (MojFotel() < 0 && !Ustawienia.D.KomfortKamery)
+        {
+            var g = postawa.G;
+            float prawo = (float)((g.X * Math.Cos(ja.Yaw) - g.Z * Math.Sin(ja.Yaw)) / Jedn.G);   // g w prawo względem patrzenia
+            float st = Mathf.DegToRad(postawa.S switch { PostawaZalogi.Stan.Stoi => 8, PostawaZalogi.Stan.Trzyma => 10, PostawaZalogi.Stan.Upadl => 18, _ => 30 });
+            cel = postawa.S == PostawaZalogi.Stan.Upadl ? st * (prawo >= 0 ? 1 : -1) * Mathf.Min(1, 0.4f + Mathf.Abs(prawo))
+                : Mathf.Clamp(prawo * st * 2, -st, st);
+            if (postawa.S == PostawaZalogi.Stan.Stoi && postawa.Bok < 0.15) cel = 0;
+        }
+        kamPrzechyl += (cel - kamPrzechyl) * Mathf.Min(1, dt / 0.35f);
+        return Mathf.Abs(kamPrzechyl) < 1e-4f ? Basis.Identity : new Basis(new Vector3(0, 0, 1), -kamPrzechyl);
+    }
     readonly PostawaZalogi postawa = new();
 
     int sprezynowy = -1;
@@ -1844,9 +1865,12 @@ public partial class Gra : Node3D
                 awatary[g.Id] = a;
             }
             var przed = a.Position;
-            UstawAwatar(a, g.Fotel, g.Poz, g.Yaw, g.Pitch, true, OczyAwatara(g.Poz));
-            // pozy przychodzą ok. 20 razy/s: chodzącego wygładzamy, żeby nie skakał (skok > 2 m = przejście do fotela, bez wygładzania)
-            if (g.Fotel < 0 && przed.DistanceTo(a.Position) < 2) a.Position = przed.Lerp(a.Position, 1 - Mathf.Exp(-14f * (float)GetProcessDeltaTime()));
+            if (!RagdollAwatara(a, g.Fotel < 0 ? g.Postawa : (byte)0, g.Poz, g.Srodek, g.Yaw))
+            {   // stojący: przykucnięty przy dużym g (InfoGracza.Obnizenie)
+                UstawAwatar(a, g.Fotel, g.Poz, g.Yaw, g.Pitch, true, Mathf.Max(0.9f, OczyAwatara(g.Poz) - (g.Fotel < 0 ? g.Obnizenie : 0)));
+                // pozy przychodzą ok. 20 razy/s: chodzącego wygładzamy, żeby nie skakał (skok > 2 m = przejście do fotela, bez wygładzania)
+                if (g.Fotel < 0 && przed.DistanceTo(a.Position) < 2) a.Position = przed.Lerp(a.Position, 1 - Mathf.Exp(-14f * (float)GetProcessDeltaTime()));
+            }
             if (a.GetNodeOrNull<Label3D>("Nazwa") is Label3D l)
             {
                 string tekst = g.Fotel >= 0 && g.Fotel < NazwyFoteli.Count ? $"{g.Nazwa}\n{NazwyFoteli[g.Fotel]}" : g.Nazwa;
@@ -1855,7 +1879,7 @@ public partial class Gra : Node3D
             }
         }
         foreach (var id in new List<long>(awatary.Keys))
-            if (!siec.Gracze.ContainsKey(id) || id == siec.MojeId) { awatary[id].QueueFree(); awatary.Remove(id); }
+            if (!siec.Gracze.ContainsKey(id) || id == siec.MojeId) { ragdolle.Remove(awatary[id]); awatary[id].QueueFree(); awatary.Remove(id); }
 
         if (awatarTestPoz is Vector3 tp)
         {
@@ -1868,7 +1892,8 @@ public partial class Gra : Node3D
         if (mojAwatar != null)
         {
             mojAwatar.Visible = widac;
-            if (widac) UstawAwatar(mojAwatar, MojFotel(), ja.Poz, ja.Yaw, ja.Pitch, true, OczyAwatara(ja.Poz));
+            if (widac && !RagdollAwatara(mojAwatar, MojFotel() < 0 ? (byte)postawa.S : (byte)0, ja.Poz, ja.Srodek, ja.Yaw))
+                UstawAwatar(mojAwatar, MojFotel(), ja.Poz, ja.Yaw, ja.Pitch, true, OczyAwatara(ja.Poz));
         }
     }
 

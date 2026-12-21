@@ -122,6 +122,56 @@ static class PostawaTest
         Ocean.UstawStan(1.0);
         Lot2(geo);
         Chwyt3(geo);
+        Ragdoll4(geo);
+    }
+
+    // ---------------- etap 4: ragdoll awatara ----------------
+    static void Ragdoll4(Geometria geo)
+    {
+        var wn = new Wnetrze(geo.Wnetrze);
+        if (!wn.Jest) return;
+        bool wKadlubie(RagdollZalogi r)
+        {
+            foreach (var p in r.P) if (double.IsNaN(p.X + p.Y + p.Z) || Math.Abs(p.X) > wn.PolSzer(p.Z, p.Y) + 0.02) return false;
+            return true;
+        }
+        double Rozciagniecie(RagdollZalogi r)
+        {   // największa zmiana długości kości (udo, łydka, ręka) względem postawy stojącej, m
+            double m = 0;
+            foreach (var (a, b, l) in new[] { (RagdollZalogi.BiodroL, RagdollZalogi.KolanoL, 0.45), (RagdollZalogi.KolanoP, RagdollZalogi.StopaP, 0.45), (RagdollZalogi.BarkL, RagdollZalogi.DlonL, 0.59) })
+                m = Math.Max(m, Math.Abs((r.P[a] - r.P[b]).Dl - l));
+            return m;
+        }
+        {   // upadek na pokład lotniczy przy 1 g
+            var stopy = new W3(0, 2.25, 4.6);
+            var r = new RagdollZalogi(); r.ZPostawy(stopy, 0.4);
+            for (int i = 0; i < 60 * 3; i++) r.Krok(1.0 / 60, new W3(0.3 * Jedn.G, -Jedn.G, 0), stopy + new W3(0, 0.16, 0), 0.06, null, wn);
+            double maxY = 0; foreach (var p in r.P) maxY = Math.Max(maxY, p.Y);
+            Console.WriteLine($"  ragdoll leży: miednica h {r.P[0].Y:F2}, najwyżej {maxY:F2}, rozciągnięcie kości {Rozciagniecie(r):F3} m");
+            S("ragdoll leżący: wszystko nisko nad pokładem (najwyższy punkt)", maxY, 2.25, 2.85, "m");
+            S("ragdoll leżący: kości trzymają długość", Rozciagniecie(r), 0, 0.05, "m");
+            S("ragdoll leżący: w kadłubie (1)", wKadlubie(r) ? 1 : 0, 1, 1);
+        }
+        {   // miotanie: losowe g ±3 g, miednica goni kulę ciała z PostawaZalogi przez 30 s
+            var los = new Random(11); var cm = new Samolot(geo, 50000).SrodekMasyModelu;
+            var p = new PostawaZalogi(); p.Reset(); p.S = PostawaZalogi.Stan.Leci; p.Srodek = new W3(0, 2.0, 9.0);
+            var r = new RagdollZalogi(); r.ZPostawy(new W3(0, 1.05, 9.0), 0);
+            bool ok = true; double maxRoz = 0; W3 f = W3.Zero;
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            for (int i = 0; i < 60 * 30; i++)
+            {
+                if (i % 30 == 0) f = new W3(los.NextDouble() * 6 - 3, los.NextDouble() * 6 - 3, los.NextDouble() * 6 - 3) * Jedn.G;
+                p.S = PostawaZalogi.Stan.Leci;
+                p.KrokLotu(1.0 / 60, f, W3.Zero, W3.Zero, cm, wn);
+                r.Krok(1.0 / 60, -f, p.Srodek, 0.25, null, wn);
+                ok &= wKadlubie(r); maxRoz = Math.Max(maxRoz, Rozciagniecie(r));
+            }
+            double ms = sw.Elapsed.TotalMilliseconds / (60 * 30);
+            Console.WriteLine($"  ragdoll miotany 30 s: rozciągnięcie kości maks. {maxRoz:F3} m, czas {ms:F3} ms na klatkę (z kulą ciała)");
+            S("ragdoll miotany: zawsze w kadłubie (1)", ok ? 1 : 0, 1, 1);
+            S("ragdoll miotany: kości trzymają długość", maxRoz, 0, 0.12, "m");
+            S("ragdoll: koszt na postać i klatkę", ms, 0, 0.2, "ms");
+        }
     }
 
     // ---------------- etap 3: chwyt ----------------

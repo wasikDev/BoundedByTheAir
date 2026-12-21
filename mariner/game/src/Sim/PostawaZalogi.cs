@@ -247,50 +247,60 @@ public class PostawaZalogi
     /// <summary>Wypycha kulę z poszycia, podłóg, stropów, grodzi i mebli; odbija prędkość. True = oparta o podłogę.</summary>
     bool Kolizje(Wnetrze wn, W3 przed, double h)
     {
+        var c = Srodek;
+        bool podl = Zderz(wn, ref c, przed, R, n => Kontakt(n, h));
+        Srodek = c;
+        return podl;
+    }
+
+    /// <summary>Wypycha kulę o promieniu r (środek c, poprzednio przed) z poszycia, podłóg, stropów, grodzi i mebli;
+    /// kontakt(n) dla każdej ścianki (n = normalna od ścianki). True = oparta o podłogę. Używa też ragdoll (Sim/RagdollZalogi.cs).</summary>
+    public static bool Zderz(Wnetrze wn, ref W3 c, W3 przed, double r, Action<W3> kontakt)
+    {
         bool podloga = false;
-        double x = Srodek.X, y = Srodek.Y, s = Srodek.Z;
+        double x = c.X, y = c.Y, s = c.Z;
         var (s0, s1) = wn.ZakresS;
         if (s1 > s0) s = Math.Clamp(s, s0 + 0.3, s1 - 0.3);
         // grodzie: przez nie tylko drzwiami (wysokość „stóp” 0,4 m pod środkiem)
-        // (przód kuli: środek + R w stronę ruchu; cofamy po 1 cm aż przestanie przecinać gródź)
+        // (przód kuli: środek + r w stronę ruchu; cofamy po 1 cm aż przestanie przecinać gródź)
         if (Math.Abs(s - przed.Z) > 1e-9)
         {
             double dir = Math.Sign(s - przed.Z);
-            if (!wn.Przejscie(x, przed.Z, s + dir * R, y - 0.4))
+            if (!wn.Przejscie(x, przed.Z, s + dir * r, y - 0.4))
             {
                 double sn = s;
-                while (Math.Abs(sn - przed.Z) > 0.005 && !wn.Przejscie(x, przed.Z, sn + dir * R, y - 0.4)) sn -= dir * 0.01;
+                while (Math.Abs(sn - przed.Z) > 0.005 && !wn.Przejscie(x, przed.Z, sn + dir * r, y - 0.4)) sn -= dir * 0.01;
                 s = Math.Abs(sn - przed.Z) > 0.005 ? sn : przed.Z;
-                Kontakt(new W3(0, 0, -dir), h);
+                kontakt(new W3(0, 0, -dir));
             }
         }
         // podłoga pod środkiem i strop nad nim
-        if (wn.Podloga(x, s, y - Wnetrze.Krok) is double fl && y - R < fl) { y = fl + R; Kontakt(new W3(0, 1, 0), h); podloga = true; }
-        if (wn.Strop(x, s, y - 0.5) is double st && y + R > st) { y = st - R; Kontakt(new W3(0, -1, 0), h); }
+        if (wn.Podloga(x, s, y - Wnetrze.Krok) is double fl && y - r < fl) { y = fl + r; kontakt(new W3(0, 1, 0)); podloga = true; }
+        if (wn.Strop(x, s, y - 0.5) is double st && y + r > st) { y = st - r; kontakt(new W3(0, -1, 0)); }
         // poszycie: dach/sufit kabiny i zęza (przekrój zwęża się), potem burty
-        for (int k = 0; k < 40 && wn.PolSzer(s, y + R) < Math.Abs(x) + 0.02; k++) { y -= 0.02; if (k == 0) Kontakt(new W3(0, -1, 0), h); }
-        for (int k = 0; k < 40 && wn.PolSzer(s, y - R) < Math.Abs(x) + 0.02; k++) { y += 0.02; if (k == 0) Kontakt(new W3(0, 1, 0), h); }
-        double lim = Math.Max(0, wn.PolSzer(s, y) - R);
-        if (Math.Abs(x) > lim) { x = Math.Sign(x) * lim; Kontakt(new W3(-Math.Sign(x == 0 ? Srodek.X : x), 0, 0), h); }
+        for (int k = 0; k < 40 && wn.PolSzer(s, y + r) < Math.Abs(x) + 0.02; k++) { y -= 0.02; if (k == 0) kontakt(new W3(0, -1, 0)); }
+        for (int k = 0; k < 40 && wn.PolSzer(s, y - r) < Math.Abs(x) + 0.02; k++) { y += 0.02; if (k == 0) kontakt(new W3(0, 1, 0)); }
+        double lim = Math.Max(0, wn.PolSzer(s, y) - r);
+        if (Math.Abs(x) > lim) { x = Math.Sign(x) * lim; kontakt(new W3(-Math.Sign(x == 0 ? c.X : x), 0, 0)); }
         // meble (prostopadłościany): najbliższy punkt pudła
         foreach (var p in wn.Przeszkody)
         {
             double cx = Math.Clamp(x, p[0], p[1]), cy = Math.Clamp(y, p[4], p[5]), cs = Math.Clamp(s, p[2], p[3]);
             double dx = x - cx, dy = y - cy, ds = s - cs, d2 = dx * dx + dy * dy + ds * ds;
-            if (d2 >= R * R) continue;
+            if (d2 >= r * r) continue;
             W3 nn;
-            if (d2 > 1e-8) { double d = Math.Sqrt(d2); nn = new W3(dx / d, dy / d, ds / d); x = cx + nn.X * R; y = cy + nn.Y * R; s = cs + nn.Z * R; }
+            if (d2 > 1e-8) { double d = Math.Sqrt(d2); nn = new W3(dx / d, dy / d, ds / d); x = cx + nn.X * r; y = cy + nn.Y * r; s = cs + nn.Z * r; }
             else
             {   // środek w pudle: wyjście najkrótszą drogą
                 double[] g = { x - p[0], p[1] - x, y - p[4], p[5] - y, s - p[2], p[3] - s };
                 int m = 0; for (int j = 1; j < 6; j++) if (g[j] < g[m]) m = j;
                 nn = m switch { 0 => new W3(-1, 0, 0), 1 => new W3(1, 0, 0), 2 => new W3(0, -1, 0), 3 => new W3(0, 1, 0), 4 => new W3(0, 0, -1), _ => new W3(0, 0, 1) };
-                x += nn.X * (g[m] + R); y += nn.Y * (g[m] + R); s += nn.Z * (g[m] + R);
+                x += nn.X * (g[m] + r); y += nn.Y * (g[m] + r); s += nn.Z * (g[m] + r);
             }
-            Kontakt(nn, h);
+            kontakt(nn);
             if (nn.Y > 0.7) podloga = true;
         }
-        Srodek = new W3(x, y, s);
+        c = new W3(x, y, s);
         return podloga;
     }
 
