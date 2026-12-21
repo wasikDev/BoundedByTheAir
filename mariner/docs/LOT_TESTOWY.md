@@ -76,6 +76,9 @@ Obecnie: M05.15 (920 tys. trójkątów; Godot sam robi LOD przy imporcie). Od M0
 - Przekroje kadłuba do hydrodynamiki: [`tools/models/rc5a_przekroje.py`](../tools/models/rc5a_przekroje.py) (stare stacje + różnica statyki RC5A).
   RC5A ma pełniejsze V dna przed redanem i tylny redan niżej o ok. 32 cm (źródło niepotwierdzone). Start 56 klb: 37 s / 59 kt (było 44 s / 67 kt).
 - Wycieraczki z modelu chodzą w rytmie zbierania wody w shaderze szyb; pióro rysowane shaderem jest wtedy wyłączone.
+- Kopuła radaru nad kabiną była w RC5A zamkniętą bryłą, której dół (do y 3,62 m) stał w kabinie za fotelami pilotów.
+  [`tools/models/rc5a_kopula_radaru.py`](../tools/models/rc5a_kopula_radaru.py) podnosi wierzchołki kopuły i podstawy masztu spod poszycia na poszycie + 2 cm;
+  `rc5a_przekroje.py` pomija kopułę i maszt (dach kadłuba w przekrojach znów ok. 4,1 m zamiast 5,5 m). Przy nowej wersji GLB od GPT uruchomić oba skrypty.
 - Moduły wnętrza z `PBM3D_RC5A_FULL.glb` nie są brane: gra ładuje własne stanowiska z `assets/stanowiska/` (radar = AN/APS-15).
 
 ## Dźwięk (`game/src/Audio/Synteza.cs`, `game/src/Gra/Dzwiek.cs`)
