@@ -108,7 +108,7 @@ public partial class WrogWizual : Node3D
             // błyski wylotowe: działka w skrzydłach, km nad silnikiem (punkty jak Mysliwiec.Lufy)
             j.Blysk = new CpuParticles3D
             {
-                Emitting = false, Amount = 16, Lifetime = 0.06, LocalCoords = true, Mesh = new QuadMesh { Size = new Vector2(0.8f, 0.8f), Material = Czastki.Mat(Colors.White, true, true) },
+                Emitting = false, Amount = 6, Lifetime = 0.06, LocalCoords = true, Mesh = new QuadMesh { Size = new Vector2(0.35f, 0.35f), Material = Czastki.Mat(new Color(1f, 0.55f, 0.2f, 0.55f), true, true) },   // 2026-12-21: było 16 × 0,8 m białych, nakładały się w białe kule
                 Spread = 20, Direction = new Vector3(0, 0, -1), InitialVelocityMin = 2, InitialVelocityMax = 6, ScaleAmountMin = 0.6f, ScaleAmountMax = 1.4f,
                 ColorRamp = grOg, EmissionShape = CpuParticles3D.EmissionShapeEnum.Points,
                 EmissionPoints = Array.ConvertAll(Mysliwiec.Lufy, l => new Vector3((float)l.Miejsce.X, (float)l.Miejsce.Y, (float)l.Miejsce.Z - 0.6f)),
