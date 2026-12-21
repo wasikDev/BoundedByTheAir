@@ -17,15 +17,20 @@ const int MAX_FAL = 16;
 uniform vec4 fale_a[MAX_FAL];   // kier.x, kier.z, k, amplituda
 uniform vec4 fale_b[MAX_FAL];   // omega, faza, przesunięcie poziome (S*A), 0
 uniform int liczba_fal = 16;
-// atole (Gra/Wyspy.cs, Sim/Atole.cs): R rafa, G laguna, B przybój, A ląd; okno = (x0, z0, rozmiar) w świecie, rozmiar < 0 = brak
+// atole (Gra/Wyspy.cs, Sim/Atole.cs): R odległość od krawędzi rafy i lądu, G laguna, B odległość od brzegu lądu
+// (0…1 = ±zasięg, + w środku); okno = (x0, z0, rozmiar) w świecie, rozmiar < 0 = brak
 uniform sampler2D atol_mapa0 : filter_linear_mipmap, repeat_disable;
 uniform sampler2D atol_mapa1 : filter_linear_mipmap, repeat_disable;
 uniform vec3 atol_okno0 = vec3(0.0, 0.0, -1.0);
 uniform vec3 atol_okno1 = vec3(0.0, 0.0, -1.0);
 uniform vec2 fale_tl[MAX_FAL];   // tłumienie fali: x w lagunie, y na rafie (Atole.Tlumienie — te same liczby co fizyka)
-uniform vec3 kolor_laguny : source_color = vec3(0.030, 0.165, 0.235);
-uniform vec3 kolor_plycizny : source_color = vec3(0.13, 0.48, 0.50);
-uniform vec3 kolor_rafy : source_color = vec3(0.30, 0.52, 0.47);
+const float ATOL_ZAS0 = 256.0, ATOL_ZAS1 = 2048.0;   // m (Wyspy.ZasiegMapy)
+uniform vec3 kolor_laguny : source_color = vec3(0.035, 0.20, 0.33);
+// dno i pochłanianie w płytkiej wodzie: kolory i współczynniki zgadnięte, dopasowane do zdjęć lotniczych Kwajalein (USGS)
+uniform vec3 dno_piasek : source_color = vec3(0.64, 0.62, 0.49);
+uniform vec3 dno_rafa : source_color = vec3(0.44, 0.37, 0.23);      // płaskowyż: glony i martwy koral
+uniform vec3 dno_koral : source_color = vec3(0.26, 0.25, 0.19);     // głowy koralowe, skała plażowa
+uniform vec3 pochlanianie = vec3(0.42, 0.085, 0.055);               // 1/m, droga światła w dół i w górę razem
 uniform float czas = 0.0;
 uniform vec2 przesuniecie = vec2(0.0);  // początek układu świata (pływający początek)
 uniform vec3 kolor_glebi : source_color = vec3(0.03, 0.10, 0.19);
@@ -81,30 +86,42 @@ uniform float tarcza_sr = 6.8e-5;
 
 varying vec2 p_sw;
 varying float wys;
-varying vec4 atol_w;   // maska atolu w wierzchołku (tłumienie fal)
+varying vec3 atol_w;   // atol() w wierzchołku (tłumienie fal)
 varying float odl;
 varying float slonce_widac;   // 1 − cień chmury (dla bezpośredniego słońca w light())
 varying float iskra_u;        // los komórki (0…1) w bieżącym takcie migotania
 varying float iskra_w;        // obwiednia błysku w takcie (średnio 1)
 varying float iskra_pole;     // pole piksela na wodzie [m²]
 
-vec4 atol(vec2 p, float lod) {
-	vec4 m = vec4(0.0);
+// x: odległość od krawędzi twardego terenu [m], y: laguna 0…1, z: odległość od brzegu lądu [m] (+ w środku)
+vec3 atol(vec2 p, float lod) {
+	vec3 m = vec3(-ATOL_ZAS1, 0.0, -ATOL_ZAS1);
 	if (atol_okno1.z > 0.0) {
 		vec2 uv = (p - atol_okno1.xy) / atol_okno1.z;
-		if (all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)))) m = textureLod(atol_mapa1, uv, lod);
+		if (all(greaterThan(uv, vec2(0.0))) && all(lessThan(uv, vec2(1.0)))) {
+			m = textureLod(atol_mapa1, uv, max(lod - 3.0, 0.0)).rgb;
+			m.xz = (m.xz * 2.0 - 1.0) * ATOL_ZAS1;
+		}
 	}
 	if (atol_okno0.z > 0.0) {
 		vec2 uv = (p - atol_okno0.xy) / atol_okno0.z;
 		vec2 q = abs(uv - 0.5);
 		float w = 1.0 - smoothstep(0.42, 0.5, max(q.x, q.y));
-		if (w > 0.0) m = mix(m, textureLod(atol_mapa0, uv, lod + 0.0), w);   // dokładna (16 m) przechodzi w zgrubną przy brzegu okna
+		if (w > 0.0) {
+			vec3 d = textureLod(atol_mapa0, uv, lod).rgb;
+			d.xz = (d.xz * 2.0 - 1.0) * ATOL_ZAS0;
+			// dokładna (16 m) przechodzi w zgrubną przy brzegu okna; dalej niż jej zasięg od brzegu liczy się tylko zgrubna
+			m.y = mix(m.y, d.y, w);
+			if (abs(d.x) < ATOL_ZAS0 * 0.98) m.x = mix(m.x, d.x, w);
+			if (abs(d.z) < ATOL_ZAS0 * 0.98) m.z = mix(m.z, d.z, w);
+		}
 	}
 	return m;
 }
 
-float tlumienie(int i, vec4 m) {
-	return 1.0 + m.g * (fale_tl[i].x - 1.0) + max(m.r, m.a) * (fale_tl[i].y - 1.0);
+float tlumienie(int i, vec3 m) {
+	float twarde = smoothstep(-8.0, 8.0, m.x);
+	return mix(1.0 + m.y * (fale_tl[i].x - 1.0), fale_tl[i].y, twarde) * (1.0 - smoothstep(-6.0, 4.0, m.z));
 }
 
 void vertex() {
@@ -288,13 +305,53 @@ void fragment() {
 	piana = max(piana, stat);
 	piana = max(piana, pianaFft * 0.35 * clamp(wzburzenie * 2.0, 0.0, 1.0));
 	// --- atole: mniej grzyw w lagunie i na rafie, przybój na krawędzi rafy od strony oceanu ---
-	vec4 at = atol(p, log2(max(slad_px / 16.0, 1.0)));
-	vec4 atH = atol(p, 3.0);   // rozmyta (ok. 130 m): płycizny wokół wysepek i rafy
-	piana *= 1.0 - 0.6 * at.g - 0.5 * at.r;
-	if (at.b > 0.01) {
-		float fala = 0.5 + 0.5 * sin(dot(p, wiatr_kier) * 0.09 - czas * 0.9 + texture(szum_s, p * 0.004).r * 6.0);
-		float przyboj = at.b * smoothstep(0.25, 0.75, texture(szum_s, p * 0.03 + czas * vec2(0.021, 0.013)).r * 0.6 + fala * 0.55);
-		piana = max(piana, mix(przyboj, at.b * 0.55, daleko));
+	vec3 at = atol(p, log2(max(slad_px / 16.0, 1.0)));
+	float przyAtolu = step(-450.0, at.x);
+	float twarde = 0.0, plytko = 0.0, brzegLadu = -at.z, laguna = at.y;
+	vec3 dno = vec3(0.0);
+	float glebia = 1000.0;
+	piana *= 1.0 - 0.6 * laguna;
+	float nD = texture(szum_s, p * 0.00075).r, nS = texture(szum_s, p * 0.0031).r, nM = texture(szum_s, p * 0.013).r;
+	if (przyAtolu > 0.5) {
+		// krawędź rafy poszarpana (ostrogi i rowki ±20 m), rozmyta tam, gdzie mapa jest zgrubna albo piksel duży
+		float e = at.x + (nS - 0.5) * 55.0 + (nD - 0.5) * 45.0 + (nM - 0.5) * 14.0;
+		float mieksz = max(6.0, slad_px);
+		twarde = smoothstep(-mieksz, mieksz, e);
+		float poza = max(-e, 0.0);
+		// głębokość [m]: laguna schodzi łagodnym piaszczystym stokiem (3 m po 60 m, 20 m po 200 m), ocean stromo
+		float gLag = 0.9 + poza * 0.028 + poza * poza * 0.00035;
+		float gOc = 1.2 + poza * 0.33;
+		float gRafa = 0.6 + 1.3 * nD * smoothstep(-0.1, 0.9, laguna + 0.35);
+		glebia = mix(mix(gOc, gLag, laguna), gRafa, twarde);
+		// brzeg wysepki: głębokość schodzi do zera (plaża)
+		glebia = min(glebia, max(brzegLadu, 0.0) * 0.10 + 0.05);
+		glebia = max(glebia, 0.02);
+		// dno: od laguny i przy wysepkach piasek, od oceanu brunatny płaskowyż z glonami; plamy koralowe na stoku
+		float piach = clamp(laguna * 1.0 - max(at.x, 0.0) * 0.0032 + (nD - 0.5) * 2.0 + (nS - 0.5) * 1.0 + 0.05, 0.0, 1.0);
+		piach = max(piach, 0.75 * (1.0 - smoothstep(10.0, 90.0, brzegLadu)) * smoothstep(0.35, 0.6, nS));
+		dno = mix(dno_rafa * (0.7 + 0.6 * nM), dno_piasek, piach);
+		float glowy = smoothstep(0.54, 0.70, nS * 0.45 + nM * 0.35 + texture(szum_s, p * 0.052).r * 0.20) * smoothstep(-260.0, -30.0, e) * (1.0 - smoothstep(40.0, 160.0, e));
+		dno = mix(dno, dno_koral, glowy * 0.75);
+		// skała plażowa: ciemne łaty tuż przy piasku, głównie od strony oceanu
+		float skala_pl = smoothstep(0.50, 0.60, nS) * smoothstep(1.0, 7.0, brzegLadu) * (1.0 - smoothstep(14.0, 34.0, brzegLadu)) * twarde * (1.0 - 0.8 * laguna);
+		dno = mix(dno, dno_koral * 0.8, skala_pl * 0.8);
+		piana *= 1.0 - 0.7 * twarde;
+		// przybój: fala łamie się na krawędzi rafy od oceanu, najmocniej od nawietrznej; za krawędzią cienkie, gasnące bory
+		float krL = 24.0;
+		vec2 gr = vec2(atol(p + vec2(krL, 0.0), 0.0).x - at.x, atol(p + vec2(0.0, krL), 0.0).x - at.x);
+		float nawietrzna = dot(normalize(gr + vec2(1e-4)), normalize(wiatr_kier));      // 1: fala biegnie prosto na rafę
+		float sila = mix(0.35, 1.0, smoothstep(-0.5, 0.5, nawietrzna)) * (1.0 - smoothstep(0.35, 0.75, laguna));
+		float eg = at.x + (nS - 0.5) * 34.0;
+		float faza = eg * 0.10 - czas * 0.55 + nD * 14.0;
+		float grzb = 0.5 + 0.5 * sin(faza);
+		float pasP = smoothstep(-34.0, -14.0, eg) * (1.0 - smoothstep(4.0, 46.0, eg));
+		float bory = smoothstep(20.0, 40.0, eg) * (1.0 - smoothstep(60.0, 170.0, eg)) * smoothstep(0.93, 0.99, grzb) * smoothstep(0.5, 0.62, nS + 0.2 * (nM - 0.5));
+		float koronkaP = texture(szum_s, p * 0.045 + czas * vec2(0.012, 0.008)).r;
+		float lamie = pasP * smoothstep(0.30, 0.62, koronkaP * 0.55 + grzb * 0.45);
+		float przyboj = max(mix(lamie, pasP * 0.62, daleko * 0.7), bory * 0.7) * sila;
+		// pas fali na plaży: wąski, przerywany
+		float lap = (1.0 - smoothstep(0.6, 2.6, abs(brzegLadu - 1.6 - 1.2 * sin(czas * 0.8 + nS * 30.0)))) * smoothstep(0.40, 0.60, koronkaP) * (0.35 + 0.4 * (1.0 - laguna)) * (1.0 - smoothstep(1.5, 6.0, slad_px));
+		piana = max(piana, max(przyboj, lap));
 	}
 	piana = max(piana, kil);
 	piana = max(piana, przyKadlubie * smoothstep(0.2, 0.55, drobna + 0.2));
@@ -305,12 +362,13 @@ void fragment() {
 	vec3 kol = kolor_glebi * (1.0 + (duze - 0.5) * 0.25);
 	kol *= 1.0 - 0.30 * wzburzenie;   // pod burzą morze ciemniejsze, szarozielone
 	kol = mix(kol, vec3(0.03, 0.06, 0.07), 0.35 * wzburzenie);
-	// laguna: jaśniejsza, zielononiebieska (40–60 m, czysta woda); płycizny przy wysepkach i na rafie: turkus nad piaskiem
-	float plyt = clamp(max(at.r, (atH.r + atH.a) * 1.3 * (at.g + 0.35)), 0.0, 1.0);
-	kol = mix(kol, kolor_laguny * (1.0 + (duze - 0.5) * 0.3), at.g);
-	kol = mix(kol, kolor_plycizny, plyt * (1.0 - at.r));
-	kol = mix(kol, kolor_rafy, at.r * 0.8);
-	kol = mix(kol, vec3(0.62, 0.60, 0.50), at.a);
+	// laguna: jaśniejsza, zielononiebieska (40–60 m, czysta woda)
+	kol = mix(kol, kolor_laguny * (1.0 + (duze - 0.5) * 0.3), laguna);
+	// płycizny: jasne dno widziane przez warstwę wody (Beer–Lambert) — czerwień ginie pierwsza, stąd piasek → turkus → granat
+	if (glebia < 100.0) {
+		vec3 tr = exp(-pochlanianie * glebia * (1.0 + 0.5 * wzburzenie));
+		kol = mix(kol, dno, tr);
+	}
 	ALBEDO = mix(kol, kolor_piany, piana);
 	float cien = 0.0;
 	if (cien_sila > 0.0 && chmury_prog < 1.0) {

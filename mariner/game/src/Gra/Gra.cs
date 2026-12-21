@@ -90,6 +90,7 @@ public partial class Gra : Node3D
     bool siecStat;
     double testZerwij;   // próba: po tylu sekundach klient zrywa połączenie i wraca   // pozycja samolotu w świecie (host: fizyka, klient: interpolowana migawka)
     float orbitaYaw = 2.6f, orbitaPitch = -0.12f, orbitaOdl = 45f;
+    readonly List<double[]> kameraSwiat = new(); int kameraSwiatNr;   // zrzuty: --kamera_swiat=x,y,z,kurs,pochylenie[;…] — ujęcia ze świata, pliki _1, _2…
     W3? orbitaCel;
     W3 poczatek;          // pływający początek układu świata
     W3 prevPoz; Kw prevQ = Kw.I;
@@ -370,6 +371,8 @@ public partial class Gra : Node3D
                 orbitaPitch = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture);
                 orbitaOdl = float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture);
             }
+            else if (a.StartsWith("--kamera_swiat="))
+                foreach (var uj in a[15..].Split(';')) kameraSwiat.Add(uj.Split(',').Select(t => double.Parse(t, System.Globalization.CultureInfo.InvariantCulture)).ToArray());
             else if (a.StartsWith("--orbita_cel="))   // zrzuty: środek orbity w punkcie modelu x,y,z (np. wylot wydechu), zamiast środka masy
             {
                 var p = a[13..].Split(',');
@@ -1205,7 +1208,12 @@ public partial class Gra : Node3D
                 RenderingServer.ViewportSetMeasureRenderTime(vr, true);
                 if (czasGry > czekaj - 4) { pomGpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(vr); pomCpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(vr); pomN++; }
             }
-            if (zrzut != "" && czasGry > czekaj)
+            if (zrzut != "" && czasGry > czekaj && kameraSwiatNr < kameraSwiat.Count && wyspy.Gotowe && pomN >= 12)
+            {
+                GetViewport().GetTexture().GetImage().SavePng(zrzut.Replace(".png", $"_{++kameraSwiatNr}.png"));
+                GD.Print($"UJECIE {kameraSwiatNr} gpu_ms={pomGpu / Math.Max(1, pomN):F1}"); pomGpu = pomCpu = 0; pomN = 0;
+            }
+            else if (zrzut != "" && czasGry > czekaj && kameraSwiatNr >= kameraSwiat.Count && (kameraSwiat.Count == 0 || pomN >= 3))
             {
                 if (DisplayServer.GetName() != "headless") GetViewport().GetTexture().GetImage().SavePng(zrzut);   // headless: tylko wypis (próby sieci)
                 GD.Print($"KABINA {string.Join(" ", new[] { "PRZEP_L", "KLAPY", "ZAP_L", "SWIATLA_3", "KURS_AP", "RADAR_ZAS", "GO9_ZAS", "FE_SZYNA_10" }.Select(id => id + "=" + sys.K.W[Kabina.I(id)].ToString("F2", System.Globalization.CultureInfo.InvariantCulture)))}");
@@ -1298,6 +1306,12 @@ public partial class Gra : Node3D
             if (kamSw.Y < eta + 1.0) kamSw.Y = eta + 1.0;
             var cel = new Vector3((float)(srodekOrb.X - kamSw.X), (float)(srodekOrb.Y - kamSw.Y), (float)(srodekOrb.Z - kamSw.Z));
             kamBaza = Basis.LookingAt(cel.Normalized(), Vector3.Up);
+        }
+        if (kameraSwiatNr < kameraSwiat.Count)
+        {
+            var uj = kameraSwiat[kameraSwiatNr];
+            kamSw = new W3(uj[0], uj[1], uj[2]);
+            kamBaza = new Basis(Vector3.Up, (float)(-uj[3] * Jedn.Deg)) * new Basis(Vector3.Right, (float)(uj[4] * Jedn.Deg));
         }
         var d = kamSw - poczatek;
         if (Math.Abs(d.X) > 1500 || Math.Abs(d.Z) > 1500 || Math.Abs(d.Y) > 1500)
