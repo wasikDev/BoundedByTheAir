@@ -70,7 +70,7 @@ Pierwsza po 4–10 min lotu, kolejne co 7–15 min, najwyżej 3 naraz. Mechanik 
   Na Windowsie przez Hamachi jeszcze niesprawdzone.
 
 ## Znane braki
-- Tabliczki na panelu puste.
+- Opisy przełączników: [NADRUKI_PILOTOW.md](NADRUKI_PILOTOW.md); duże tabliczki na tablicy (ograniczenia, listy) nadal puste.
 - Elementy bez działania w świecie mają na tabliczce dopisek „nieaktywny” (w tabeli niżej *nieaktywny*); od 2026-12-20 nie ma już żadnego martwego przełącznika w kabinie (zob. „Dorobione 2026-12-20”).
 - Pochylenia reflektorków bocznych (`REFL_L_EL`, `REFL_P_EL`) nie da się jeszcze chwycić myszą — 114 ze 116 elementów jest klikalnych.
 
