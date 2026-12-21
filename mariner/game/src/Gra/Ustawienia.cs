@@ -10,7 +10,7 @@ namespace Mariner.Gra;
 public static class Ustawienia
 {
     public const string Plik = "user://ustawienia.cfg";
-    public const string SzynaSamolot = "Samolot", SzynaEfekty = "Efekty", SzynaRadio = "Radio";
+    public const string SzynaSamolot = "Samolot", SzynaEfekty = "Efekty", SzynaRadio = "Radio", SzynaMuzyka = "Muzyka";
     public static UstawieniaDane D { get; private set; } = new();
     public static event Action? Zmienione;
 
@@ -139,7 +139,7 @@ public static class Ustawienia
 
         AudioServer.SetBusVolumeDb(0, UstawieniaDane.Db(d.GlosOgolna));
         AudioServer.SetBusMute(0, d.GlosOgolna <= 0);
-        foreach (var (n, g) in new[] { (SzynaSamolot, d.GlosSamolot), (SzynaEfekty, d.GlosEfekty), (SzynaRadio, d.GlosRadio) })
+        foreach (var (n, g) in new[] { (SzynaSamolot, d.GlosSamolot), (SzynaEfekty, d.GlosEfekty), (SzynaRadio, d.GlosRadio), (SzynaMuzyka, d.GlosMuzyka) })
         {
             int b = Szyna(n);
             AudioServer.SetBusVolumeDb(b, UstawieniaDane.Db(g));

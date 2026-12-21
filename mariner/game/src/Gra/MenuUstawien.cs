@@ -114,6 +114,7 @@ public partial class MenuUstawien : CenterContainer
         Suwak(d, "Głośność ogólna", 0, 100, 5, () => u.GlosOgolna, x => u.GlosOgolna = (int)x, x => $"{x:F0} %", false);
         Suwak(d, "Silniki, wiatr, woda", 0, 100, 5, () => u.GlosSamolot, x => u.GlosSamolot = (int)x, x => $"{x:F0} %", false);
         Suwak(d, "Efekty (trzaski, pluski)", 0, 100, 5, () => u.GlosEfekty, x => u.GlosEfekty = (int)x, x => $"{x:F0} %", false);
+        Suwak(d, "Muzyka w menu", 0, 100, 5, () => u.GlosMuzyka, x => u.GlosMuzyka = (int)x, x => $"{x:F0} %", false);
         Suwak(d, "Słuchawki radia", 0, 100, 5, () => u.GlosRadio, x => u.GlosRadio = (int)x, x => $"{x:F0} %", false);
 
         info = new Label { Text = "", HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.Arbitrary, CustomMinimumSize = new Vector2(660, 0) };
