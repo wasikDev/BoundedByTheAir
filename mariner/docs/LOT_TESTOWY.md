@@ -69,6 +69,15 @@ scala statykę w jedną siatkę (mało wywołań rysowania), wydziela śmigła i
 skrzydła, usterzenia i pływaków wyciąga geometrię do fizyki. Nowa bryła = jedno uruchomienie narzędzia, kod bez zmian.
 Obecnie: M05.15 (920 tys. trójkątów; Godot sam robi LOD przy imporcie). Od M05.15 narzędzie rozpoznaje skrzydło `SKIN_skrzydlo`, lotki `AILERON_L/R` i klapy `FLAP_L/R` (ruchome węzły `PIV_LOTKA_*`, `PIV_KLAPA_*`), oszklenie wieżyczek po materiałach `glazing`/`oslony` i liczy średnicę śmigła promieniowo (łopaty mogą stać ukośnie).
 
+**Od 2026-12-21: model GPT 1.0 RC5A** (wersja testowa, nie 1.0). GPT oddaje gotowy `PBM3D_gra.glb` (te same nazwy węzłów
++ wycieraczki `PIV_WYCIER_L/P` z osią i zakresem w `extras`), bez `.blend`, więc narzędzie powyżej nie działa. Zmiany po stronie gry:
+- `shadery/samolot.gdshader` czyta mapy PBR z modelu: kolor (sRGB), ORM (R okluzja, G chropowatość, B metaliczność) i normalne;
+  materiały z mapami biorą współczynniki wprost z glTF, stare materiały bez map zostają z dawnymi granicami. Napęd R-2600 ma kolory wierzchołków.
+- Przekroje kadłuba do hydrodynamiki: [`tools/models/rc5a_przekroje.py`](../tools/models/rc5a_przekroje.py) (stare stacje + różnica statyki RC5A).
+  RC5A ma pełniejsze V dna przed redanem i tylny redan niżej o ok. 32 cm (źródło niepotwierdzone). Start 56 klb: 37 s / 59 kt (było 44 s / 67 kt).
+- Wycieraczki z modelu chodzą w rytmie zbierania wody w shaderze szyb; pióro rysowane shaderem jest wtedy wyłączone.
+- Moduły wnętrza z `PBM3D_RC5A_FULL.glb` nie są brane: gra ładuje własne stanowiska z `assets/stanowiska/` (radar = AN/APS-15).
+
 ## Dźwięk (`game/src/Audio/Synteza.cs`, `game/src/Gra/Dzwiek.cs`)
 - Bez plików audio i bez cudzych nagrań: przy starcie gry (ok. 60 ms) synteza liczy krótkie zapętlone próbki, potem w klatce zmienia się tylko wysokość i głośność. Archiwalne nagrania z B-17 to miksy demonstracyjne, nie nadają się na pętle.
 - Silnik R-2600: 14 cylindrów, 7 zapłonów na obrót, każdy cylinder trochę inny (bulgotanie gwiazdy), rezonans kolektora; wzorzec przy 2000 obr/min, wysokość ∝ obroty, głośność z obrotów i mocy. Każdy silnik ma własny wariant i gra z miejsca swojego śmigła (dźwięk 3D).
