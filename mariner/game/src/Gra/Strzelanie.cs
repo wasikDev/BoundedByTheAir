@@ -68,12 +68,18 @@ render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabl
 uniform float jasnosc = 0.3;
 varying float poprzek;
 varying float wzdluz;
+varying float kierunek;
 void vertex() {
     vec3 srodek = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
     vec3 os = (MODEL_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz;          // długość smugi
     float szer = length((MODEL_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
     vec3 cam = INV_VIEW_MATRIX[3].xyz;
-    vec3 bok = normalize(cross(normalize(os), cam - srodek));
+    vec3 dokam = cam - srodek;
+    vec3 prost = cross(normalize(os), dokam);
+    // lot wprost na kamerę: pasek widać od czoła (kula z poświatą, a przy zerowym iloczynie wektorowym NaN = czarne kropki)
+    float czolo = abs(dot(normalize(os), normalize(dokam)));
+    vec3 bok = length(prost) > 1e-4 ? normalize(prost) : normalize(cross(normalize(os), vec3(0.0, 1.0, 0.0)));
+    kierunek = 1.0 - smoothstep(0.75, 0.98, czolo);                   // 1 z boku, 0 od czoła
     poprzek = UV.x * 2.0 - 1.0;
     wzdluz = UV.y;
     vec3 w = srodek + os * (UV.y - 0.5) + bok * szer * (UV.x - 0.5);
@@ -84,7 +90,8 @@ void fragment() {
     a = a * a;                                                       // miękki brzeg
     float konce = smoothstep(0.0, 0.25, wzdluz) * smoothstep(1.0, 0.85, wzdluz);
     float rdzen = pow(1.0 - abs(poprzek), 6.0);
-    ALBEDO = mix(vec3(0.9, 0.35, 0.08), vec3(1.0, 0.80, 0.55), rdzen) * a * konce * jasnosc;
+    // smugacz M17: czerwono-pomarańczowy, bez białego środka (wartości < 1, żeby poświata nie przepalała)
+    ALBEDO = mix(vec3(0.85, 0.16, 0.03), vec3(1.0, 0.42, 0.12), rdzen) * a * konce * jasnosc * mix(0.15, 1.0, kierunek);
 }";
     Node3D wnetrze = null!;
     StandardMaterial3D matPiany = null!, matIskry = null!;
@@ -119,7 +126,8 @@ void fragment() {
         var matPlom = new StandardMaterial3D
         {
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            AlbedoColor = new Color(1f, 0.75f, 0.35f, 0.9f), BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled, BlendMode = BaseMaterial3D.BlendModeEnum.Add,
+            AlbedoColor = new Color(1f, 0.6f, 0.2f, 0.8f), AlbedoTexture = Czastki.Iskra(), CullMode = BaseMaterial3D.CullModeEnum.Disabled,   // miękki punkt zamiast kwadratu (2026-12-21)
+            BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled, BlendMode = BaseMaterial3D.BlendModeEnum.Add,
         };
         var matLuski = new StandardMaterial3D { AlbedoColor = new Color(0.78f, 0.6f, 0.25f), Metallic = 0.8f, Roughness = 0.35f };
         int i = 0;
@@ -241,7 +249,7 @@ void fragment() {
         // lot pocisków; podkroki, żeby trafić w okręt i wodę (866 m/s = 14 m na klatkę przy 60 fps)
         // 2026-12-19 user: „wyglądają jak lasery”. Smugacz pirotechniczny to mały, czerwono-pomarańczowy punkt:
         // w dzień przy słońcu ledwo widoczny, o zmierzchu i w nocy wyraźny. Jasność 0,22 (dzień) … 1,0 (noc), było stałe 2,2.
-        matSmugi.SetShaderParameter("jasnosc", Mathf.Lerp(1.0f, 0.22f, SwiatPogody()));
+        matSmugi.SetShaderParameter("jasnosc", Mathf.Lerp(1.0f, 0.15f, SwiatPogody()));
         var mm = smugi.Multimesh;
         int widoczne = 0;
         for (int i = pociski.Count - 1; i >= 0; i--)
@@ -275,8 +283,8 @@ void fragment() {
                 var z = SamolotWizual.Wek(od.Norm());
                 var x = Mathf.Abs(z.Y) < 0.95f ? z.Cross(Vector3.Up).Normalized() : z.Cross(Vector3.Right).Normalized();
                 var y = z.Cross(x);
-                // grubość ~3 mrad od kamery (smuga świeci i rozlewa się w oku), z bliska najmniej 12 cm
-                float gr = (float)Math.Max(0.05, (p.P - kamera).Dl * 0.0015);   // pełna szerokość paska (miękkie brzegi)
+                // grubość ~0,6 mrad od kamery (2026-12-21 było 1,5 mrad: „białe kule z poświatą”), z bliska najmniej 3 cm
+                float gr = (float)Math.Max(0.03, (p.P - kamera).Dl * 0.0006);   // pełna szerokość paska (miękkie brzegi)
                 mm.SetInstanceTransform(widoczne++, new Transform3D(new Basis(x * gr, y * gr, z * (float)dl), srodek));
             }
         }
