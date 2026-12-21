@@ -433,7 +433,8 @@ public partial class Systemy
             st.Przechylenie = Math.Clamp(st.Przechylenie + gZ * ((celPrze - ZyroPrzeAp) * 2.2 + s.Om.Z * 1.4), -1, 1);
             double celPoch = apPoch + Math.Abs(Math.Sin(ZyroPrzeAp)) * 0.12;   // w zakręcie trochę więcej pochylenia (jak przy ręcznym pilotażu)
             st.Pochylenie = Math.Clamp(st.Pochylenie + gW * ((celPoch - ZyroPochAp) * 5.0 - s.Om.X * 2.0), -1, 1);
-            st.Kierunek = Math.Clamp(st.Kierunek + gK * (-s.Beta * 2.0), -1, 1);
+            // ślizg w prawo (Beta > 0) kasuje prawy pedał; do 2026-12-21 znak był odwrotny i autopilot ślizg powiększał
+            st.Kierunek = Math.Clamp(st.Kierunek + gK * (s.Beta * 2.0), -1, 1);
         }
 
         // ---------- losowe awarie ----------

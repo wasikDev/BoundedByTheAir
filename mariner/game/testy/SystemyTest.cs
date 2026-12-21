@@ -32,7 +32,7 @@ static class SystemyTest
                 s.Q.Katy(out _, out double poch, out double prze);
                 s.Ster.Pochylenie = Math.Clamp(0.15 * (2 - poch / Jedn.Deg) - 2.0 * s.Om.X, -1, 1);
                 s.Ster.Przechylenie = Math.Clamp(-1.5 * prze + 0.8 * s.Om.Z, -1, 1);
-                s.Ster.Kierunek = Math.Clamp(-3 * s.Beta, -1, 1);
+                s.Ster.Kierunek = Math.Clamp(3 * s.Beta, -1, 1);
             }
             else s.Ster.Pochylenie = s.Ster.Przechylenie = s.Ster.Kierunek = 0;   // jak w grze: puste fotele = stery puszczone
             y.Krok(Dt, s);
