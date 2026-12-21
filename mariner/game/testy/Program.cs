@@ -47,6 +47,7 @@ static class Program
             ["atole"] = () => AtoleTest.Uruchom(geo),   // atole Marshalla: laguna bazy, fale, rafa
             ["start_kadlub"] = () => StartKadlubTest.Uruchom(geo),   // pękanie dna przy rozbiegu (warunki jak w grze)
             ["boty"] = () => BotyTest.Uruchom(geo),   // boty na wolnych stanowiskach
+            ["boty_celnosc"] = () => BotyCelnoscTest.Uruchom(geo),   // celność botów strzelców przeciw A6M
             ["depesze_md"] = () =>   // docs/DEPESZE.md
             {
                 Console.WriteLine("| Nr | Grupa | Depesza (klucz automatyczny) | Znaczenie | Wystarczy nadać | Odpowiedzi bazy |");

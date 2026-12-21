@@ -323,34 +323,52 @@ public class BotyZalogi
 /// <summary>Bot strzelca jednego km / wieżyczki: wybór celu, wyprzedzenie, rozrzut, krótkie serie, obsługa zacięć.</summary>
 public class BotStrzelca
 {
-    // (zgadnięte) celność i nawyki strzelca
+    // (zgadnięte, 2026-12-21: user „strzelcy są zbyt celni” — było ~7% trafień z wystrzelonych, teraz ~1–2%)
+    // Bot to przeciętny strzelec po szkoleniu: zna zasadę wyprzedzenia, ale źle ocenia odległość i prędkość celu,
+    // reaguje z opóźnieniem, lufa „pływa” (drgania, ruch samolotu), a z każdą minutą walki jest gorzej.
+    // Historycznie strzelcy pokładowi trafiali ułamkiem procenta do kilku procent pocisków; człowiek ze smugami ma być lepszy.
     public const double Zasieg = 700;          // m — ogień dopiero od ~700 m (taktyka: krótkie serie z bliska)
     public const double ZasiegSledzenia = 1600; // m — lufa idzie za celem wcześniej
-    public const double SigmaBazowa = 0.010, SigmaNaKm = 0.008;   // rad: rozrzut celowania rośnie z odległością
-    public const double Reakcja = 0.8;         // s od wejścia celu w pole do pierwszej serii
+    public const double SigmaBazowa = 0.016, SigmaNaKm = 0.012;   // rad: błąd ustawienia celownika na serię, rośnie z odległością
+    public const double SigmaDrgan = 0.005, TauDrgan = 0.35;      // rad, s: lufa pływa w trakcie serii (losowy dryf)
+    public const double BladWyprzSrodek = -0.15, BladWyprzSigma = 0.30;   // wyprzedzenie ×(1+e): zwykle za małe, ocena odległości ±30%
+    public const double Reakcja = 1.3;         // s od wejścia celu w pole do pierwszej serii (średnio)
+    public const double TauOceny = 0.9;        // s: ocena prędkości celu nadąża z opóźnieniem (zwroty myśliwca mylą strzelca)
     readonly Random los;
-    double seria, przerwa, reakcja, obslugaT;
-    W3 blad;                                   // błąd celowania tej serii (rad, w układzie celownika)
+    double seria, przerwa, reakcja, obslugaT, wyprz;
+    W3 blad, drgania;                          // błąd tej serii i dryf lufy (rad, w układzie celownika)
+    W3 vOcena; int ocenaCelu = -1;             // jak strzelec ocenia prędkość celu (świat)
     public int Cel = -1;
-    public BotStrzelca(int ziarno) { los = new Random(ziarno); NowyBlad(500); }
+    /// <summary>0..1: wyszkolenie tego strzelca (losowe 0,25–0,6 — przeciętny, nie as).</summary>
+    public readonly double Umiejetnosc;
+    /// <summary>0..1: zmęczenie i stres — rośnie przy strzelaniu i śledzeniu celu, opada w spokoju; psuje celność i refleks.</summary>
+    public double Zmeczenie;
+    public BotStrzelca(int ziarno) { los = new Random(ziarno); Umiejetnosc = 0.25 + 0.35 * los.NextDouble(); NowyBlad(500); }
 
     double Gauss() { double u = 1 - los.NextDouble(), v = los.NextDouble(); return Math.Sqrt(-2 * Math.Log(u)) * Math.Cos(2 * Math.PI * v); }
-    void NowyBlad(double odl) { double sg = SigmaBazowa + SigmaNaKm * odl / 1000; blad = new W3(Gauss() * sg, Gauss() * sg, 0); }
+    double Gorzej => (1.4 - 0.6 * Umiejetnosc) * (1 + 0.7 * Zmeczenie);
+    void NowyBlad(double odl)
+    {
+        double sg = (SigmaBazowa + SigmaNaKm * odl / 1000) * Gorzej;
+        blad = new W3(Gauss() * sg, Gauss() * sg, 0);
+        wyprz = 1 + BladWyprzSrodek + BladWyprzSigma * (1.3 - 0.6 * Umiejetnosc) * Gauss();
+    }
 
-    /// <summary>Punkt celowania z wyprzedzeniem (świat): gdzie będzie myśliwiec, gdy doleci pocisk (V0 + prędkość własna), plus opad.</summary>
-    public static W3 Wyprzedzenie(W3 wylot, W3 vNasza, W3 pCelu, W3 vCelu)
+    /// <summary>Punkt celowania z wyprzedzeniem (świat): gdzie będzie myśliwiec, gdy doleci pocisk (V0 + prędkość własna), plus opad.
+    /// mnoznik = ile z prawdziwego wyprzedzenia strzelec bierze (1 = idealnie).</summary>
+    public static W3 Wyprzedzenie(W3 wylot, W3 vNasza, W3 pCelu, W3 vCelu, double mnoznik = 1)
     {
         var rel = pCelu - wylot; var vRel = vCelu - vNasza;
         double t = rel.Dl / Km.V0;
         for (int i = 0; i < 3; i++) t = (rel + vRel * t).Dl / Km.V0;
-        return rel + vRel * t + new W3(0, 0.5 * 9.81 * t * t, 0);
+        return rel + vRel * (t * mnoznik) + new W3(0, 0.5 * 9.81 * t * t * mnoznik, 0);
     }
 
     /// <summary>Krok bota: kierunek lufy (świat, wektor jednostkowy) albo null (brak celu — lufa złożona), spust i obsługa km.
     /// mozna(kierunekŚwiat) = czy ta broń w ogóle może tam celować (granice, okno włazu, przerywacz).</summary>
     public (W3? Kier, bool Spust, bool Obsluga) Krok(double dt, W3 wylot, W3 vNasza, Mysliwiec[] wrogowie, Km km, Func<W3, bool> mozna)
     {
-        int best = -1; double bd = ZasiegSledzenia; W3 punkt = W3.Zero;
+        int best = -1; double bd = ZasiegSledzenia;
         for (int i = 0; i < wrogowie.Length; i++)
         {
             var w = wrogowie[i];
@@ -358,31 +376,46 @@ public class BotStrzelca
             var p = Wyprzedzenie(wylot, vNasza, w.P, w.Vw);
             double d = (w.P - wylot).Dl;
             if (i == Cel) d *= 0.8;   // trzyma się swojego celu
-            if (d < bd && mozna(p.Norm())) { bd = d; best = i; punkt = p; }
+            if (d < bd && mozna(p.Norm())) { bd = d; best = i; }
         }
-        if (best != Cel) { Cel = best; reakcja = Reakcja * (0.7 + 0.6 * los.NextDouble()); seria = 0; }
+        if (best != Cel) { Cel = best; reakcja = Reakcja * (0.6 + 0.8 * los.NextDouble()) * (1.3 - 0.5 * Umiejetnosc) * (1 + 0.5 * Zmeczenie); seria = 0; }
         bool obsluga = false;
         if (km.Stan is StanKm.Zaciety or StanKm.Pusty && km.Czynnosc <= 0)
         {
             obslugaT += dt;
-            if (obslugaT > 0.6 + 0.6 * los.NextDouble()) { obsluga = true; obslugaT = 0; }
+            if (obslugaT > (0.6 + 0.6 * los.NextDouble()) * (1 + Zmeczenie)) { obsluga = true; obslugaT = 0; }
         }
         else obslugaT = 0;
-        if (best < 0) return (null, false, obsluga);
-        double odl = (wrogowie[best].P - wylot).Dl;
+        if (best < 0) { Zmeczenie = Math.Max(0, Zmeczenie - 0.008 * dt); ocenaCelu = -1; return (null, false, obsluga); }
+        var cel = wrogowie[best];
+        // ocena prędkości celu: nadąża z opóźnieniem (przy nowym celu zaczyna od „leci prosto na nas/obok” — tu: od prawdziwej)
+        if (ocenaCelu != best) { vOcena = cel.Vw; ocenaCelu = best; }
+        else vOcena = vOcena + (cel.Vw - vOcena) * Math.Min(1, dt / (TauOceny * (1.3 - 0.5 * Umiejetnosc)));
+        var punkt = Wyprzedzenie(wylot, vNasza, cel.P, vOcena, wyprz);
+        double odl = (cel.P - wylot).Dl;
+        // dryf lufy (proces Ornsteina–Uhlenbecka): drgania km i samolotu, ręce strzelca
+        double sd = SigmaDrgan * Gorzej, a = Math.Min(1, dt / TauDrgan);
+        drgania = drgania * (1 - a) + new W3(Gauss(), Gauss(), 0) * (sd * Math.Sqrt(2 * a));
         // błąd celowania w płaszczyźnie prostopadłej do linii celowania
         var kier = punkt.Norm();
         var bok = W3.Cross(kier, W3.Gora).Norm(); if (bok.Dl < 0.5) bok = W3.Prawo;
         var gora = W3.Cross(bok, kier);
-        kier = (kier + bok * blad.X + gora * blad.Y).Norm();
+        kier = (kier + bok * (blad.X + drgania.X) + gora * (blad.Y + drgania.Y)).Norm();
         reakcja -= dt;
         bool spust = false;
         if (reakcja <= 0 && odl < Zasieg)
         {
-            if (seria > 0) { seria -= dt; spust = seria > 0; if (!spust) przerwa = 0.6 + 0.8 * los.NextDouble() + (km.Cieplo > 0.6 ? 2 : 0); }
+            if (seria > 0)
+            {
+                seria -= dt; spust = seria > 0;
+                blad = blad * (1 - 0.15 * Umiejetnosc * dt);   // trochę poprawia po smugach
+                if (!spust) przerwa = (0.8 + 1.0 * los.NextDouble()) * (1 + 0.5 * Zmeczenie) + (km.Cieplo > 0.6 ? 2 : 0);
+            }
             else if ((przerwa -= dt) <= 0) { seria = 0.8 + 0.8 * los.NextDouble(); NowyBlad(odl); spust = true; }
         }
         else seria = 0;
+        // zmęczenie: strzelanie męczy bardziej niż samo śledzenie celu; pełne po ok. 2 min ciągłej walki
+        Zmeczenie = Math.Min(1, Zmeczenie + (spust ? 0.012 : 0.004) * dt);
         return (kier, spust, obsluga);
     }
 }
