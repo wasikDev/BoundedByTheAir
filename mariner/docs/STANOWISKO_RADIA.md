@@ -1,6 +1,8 @@
 # Stanowisko radiooperatora (gra)
 
-Model: `game/assets/stanowiska/STATION_RADIO.glb` i `KONSTRUKCJA_PRZEDZIAL.glb` (STANOWISKA_v10, GPT RADIOOPERATOR v11).
+Model: `game/assets/stanowiska/STATION_RADIO.glb` (`tools/models/radio_v2.py`: aparatura wg zdjęć RAX-1, DZ-2, LM-13 i rysunków
+AN 53 i 66; fotel, stół, półki i bęben z GPT RADIOOPERATOR v11) i `KONSTRUKCJA_PRZEDZIAL.glb`. Zgadnięte: szary GO-9, część jego
+napisów, klucz, przetarcia, położenia BAND CHANGE odbiornika HIGH. Skale RAX i DZ obracają się w okienkach ze strojeniem.
 Kod: `src/Sim/KabinaRadio.cs` (elementy), `src/Sim/SystemyRadio.cs` (radio i świat radiowy), `src/Gra/KokpitRadio.cs`
 (ruch gałek, mierniki), `src/Gra/DzwiekRadio.cs` (słuchawki).
 
