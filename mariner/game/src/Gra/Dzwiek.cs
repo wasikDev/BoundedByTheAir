@@ -122,7 +122,12 @@ public partial class Dzwiek : Node3D
         {
             Plusk(GlobalPosition, Math.Clamp(-tel[Tel.Vy] / 3f, 0.3f, 1.2f));
             UderzenieDna(Math.Clamp(-tel[Tel.Vy] / 3f, 0.3f, 1.2f));
+            if (-tel[Tel.Vy] >= 2.7f) Efekt("woda_uderzenie_mocne", 0.6);   // twarde uderzenie: dodatkowy łoskot kadłuba
         }
+        // lina kotwicy pod naciągiem (bit 2 telemetrii kotwicy) i wiosła załogi w pontonie (bit 4 „awaryjnych”)
+        linaCd -= dt; wioslaCd -= dt;
+        if (((int)tel[Tel.Kotwica] & 2) != 0 && linaCd <= 0) { Efekt("lina_napieta", 0.5); linaCd = 7; }
+        if (((int)tel[Tel.Awaryjne] & 4) != 0 && naWodzie && wioslaCd <= 0) { Efekt("wiosla", 0.35); wioslaCd = 5.5; }
         AktualizujBiblioteke(tel, wKabinie, kab, dt);
         poprzNaWodzie = naWodzie;
         float cel = wKabinie ? 2200 : 20000;

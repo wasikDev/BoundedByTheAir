@@ -215,7 +215,9 @@ public partial class Gra : Node3D
                 t = "Słuchawki ATA, kanał " + t[4..];
             }
             else if (t.StartsWith("Baza: ")) { if (MojFotel() is 0 or 1) dzwiek.GlosRadia(t, 0.6f); }
+            else if (GlosyRadia.Kwestie(t).Count > 0) { if (MojFotel() is 0 or 1) dzwiek.GlosRadia(t, 0.6f); }   // Dumbo, tender, wieża (front pogody)
             else dzwiek.GlosInterkom(t);   // meldunki załogi głosem (mechanik, strzelec, bombardier)
+            if (GlosyRadia.Efekt(t) is { } efekt) dzwiek.Efekt(efekt);   // kotwica, ponton, tonięcie
             meldunki.Add((t, czasGry)); if (meldunki.Count > 5) meldunki.RemoveAt(0); dzwiek.Trzask(0.05f);
         };
         siec.ZmianyKabinyOdebrane += b =>
@@ -1517,6 +1519,13 @@ public partial class Gra : Node3D
                 if (b >= 0) { siec.ProsbaOFotel(b); ja.Yaw = KierFoteli[b]; ja.Pitch = 0; }
             }
         }
+        // ciężki oddech przy dużym przeciążeniu (siedzący też); rzadko, żeby nie męczył
+        oddechCd -= dt;
+        if (ostatniaTel is { } to && to.Length >= Tel.Ile && to[Tel.Pauza] < 0.5f && oddechCd <= 0 && MojaRana() < RanyZalogi.Zabity)
+        {
+            float gl = new Vector3(to[Tel.SilaX], to[Tel.SilaY], to[Tel.SilaZ]).Length() / 9.81f;
+            if (gl > 2.5f) { dzwiek.Efekt("oddech_przeciazenie", Math.Clamp((gl - 1.5) / 3, 0.3, 0.9)); oddechCd = 7; }
+        }
         // przeciążenia: stojący zatacza się, przewraca, ślizga (Sim/PostawaZalogi.cs); siedzący ma pas
         double pdx = 0, pds = 0;
         if (fotel >= 0 || MojaRana() >= RanyZalogi.Zabity) postawa.Reset();
@@ -1553,6 +1562,7 @@ public partial class Gra : Node3D
             }
             else
                 (pdx, pds) = postawa.Krok(dt, g, MojaRana() >= RanyZalogi.Ciezko, wn.Jest ? new W3(ja.Poz.X, ja.Poz.Y, ja.Poz.Z) : null, wn.Jest ? wn : null);
+            if (postawa.Upadki != upadki) dzwiek.Efekt("upadek_stek", 0.7);
             if (postawa.Upadki != upadki)
                 meldunki.Add((postawa.Pion < PostawaZalogi.MinPion ? "Straciłeś grunt pod nogami — leżysz. Wstaniesz, gdy samolot się uspokoi."
                     : "Rzuciło tobą — przewróciłeś się. Wstaniesz, gdy samolot się uspokoi.", czasGry));
@@ -1610,6 +1620,7 @@ public partial class Gra : Node3D
         return Mathf.Abs(kamPrzechyl) < 1e-4f ? Basis.Identity : new Basis(new Vector3(0, 0, 1), -kamPrzechyl);
     }
     readonly PostawaZalogi postawa = new();
+    double oddechCd;
 
     int sprezynowy = -1;
 

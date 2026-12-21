@@ -18,6 +18,8 @@ public partial class Dzwiek
     const string Katalog = "res://assets/audio/biblioteka/";
     bool biblioteka;
 
+    double linaCd, wioslaCd;
+
     // na silnik: [0..2] barwy silnika, [3] szarpie, [4] przerywa, [5..7] śmigło nisko/średnio/wysoko, [8] wiatrak
     const int IleWarstw = 9;
     static readonly double[] ObrSilnika = { 800, 2100, 2600 }, ObrSmigla = { 1200, 2000, 2600 };
@@ -208,6 +210,19 @@ public partial class Dzwiek
         }
         Glosnosc(mech[3], ref glM[3], (flagi & Tel.DzPompa) != 0 ? 0.5 : 0, 3, dt);
         pPrze = prze; pPoch = poch; pKlapy = klapy;
+    }
+
+    readonly System.Collections.Generic.Dictionary<string, AudioStream?> efekty = new();
+
+    /// <summary>Jednorazowy efekt z biblioteki (assets/audio/biblioteka/&lt;nazwa&gt;.ogg) na szynie efektów; brak pliku = cisza.</summary>
+    public void Efekt(string nazwa, double glosnosc = 0.8)
+    {
+        if (!efekty.TryGetValue(nazwa, out var s)) efekty[nazwa] = s = Nagranie(nazwa, false);
+        if (s == null) return;
+        var p = new AudioStreamPlayer { Stream = s, Bus = Ustawienia.SzynaEfekty, VolumeDb = Db(glosnosc) };
+        AddChild(p);
+        p.Play();
+        p.Finished += p.QueueFree;
     }
 
     /// <summary>Uderzenie dna o wodę przy przyziemieniu (siła 0,3–1,2).</summary>

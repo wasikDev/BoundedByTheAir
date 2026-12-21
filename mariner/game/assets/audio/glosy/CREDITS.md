@@ -13,3 +13,6 @@ Wygenerowane w ElevenLabs (model eleven_v4, płatny plan użytkownika, 2026-12-2
 | bombardier/ | interkom: bombardier (bomby, torpedy, pożary w kadłubie, woda, radar) | John – Brooklyn native (`Bhv3xHWjiDw4Wlipcg1u`) |
 
 Cyfry 0–9 (`9` = „niner”) są w każdym katalogu osobno; `wieza/morze_1..6` = stan morza calm…very rough.
+
+Dodatek 2026-12-21 (ElevenLabs eleven_v4, plan płatny, te same głosy): `patrol/dumbo_sos|dumbo_namiar|dumbo_widzimy` (Dumbo), `tender/kotwica_ok|kotwica_dryfuje|kotwica_ponton`,
+`wieza/front_pulap|front_nadchodzi|front_minal` (front pogody), `mechanik/woda_kadlub|paliwo_2|opuszczac|ponton_wsiadac`. Cięcie: tools/audio/tnij_efekty_v4.sh. Nieużywane na razie: `tender/kotwica_dryfuje|kotwica_ponton`, `mechanik/paliwo_2` (brak takich zdarzeń w grze).

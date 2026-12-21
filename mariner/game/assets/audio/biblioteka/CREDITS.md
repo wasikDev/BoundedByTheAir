@@ -13,3 +13,4 @@ Przygotowanie: `tools/audio/przygotuj_efekty.py`, surowe pliki w plikach projekt
 - `woda_przeciek.ogg` — pętla wody wlewającej się przez przeciek
 - `pompa_zezowa.ogg` — pętla ręcznej pompy zęzowej (dźwignia ZEZA_POMPA)
 - `torpeda_wybuch.ogg` — wybuch torpedy/bomby w wodzie (Gra/EfektyWalki.cs)
+- 2026-12-21 (ElevenLabs sound effects v3, plan płatny): `kotwica_lancuch`, `lina_napieta` (pętla naciągu co 7 s), `ponton_pompowanie`, `wiosla` (załoga w pontonie), `tonienie_kadluba`, `woda_uderzenie_mocne` (przyziemienie ≥2,7 m/s), `oddech_przeciazenie` (>2,5 g), `upadek_stek` (upadek załogi); cięcie: tools/audio/tnij_efekty_v4.sh
