@@ -82,6 +82,7 @@ public partial class Gra : Node3D
     float poscigYaw, poscigPitch = -0.12f, poscigOdl = 34f;   // odchylenie myszą od osi samolotu i odległość (kółko)
     Quaternion poscigQ = Quaternion.Identity; bool poscigStart = true;
     Node3D? mojAwatar, awatarTest;
+    SpotLight3D? latarkaOczu;   // Gra/Latarka.cs: własna latarka przy kamerze
     Vector3? awatarTestPoz;
     float[]? ostatniaTel;
     W3 ostatniaPoz;
@@ -403,6 +404,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--mokro=")) { var p = a[8..].Split(','); sys.Mokro = double.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture); if (p.Length > 1) sys.Szron = double.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture); }   // zrzuty: woda (i szron) na szybach od startu
             else if (a.StartsWith("--zmiana_pogody=")) Misja.ZmianaPogodyPo = double.Parse(a[16..], System.Globalization.CultureInfo.InvariantCulture);   // s misji do frontu
             else if (a.StartsWith("--pogoda=")) pogodaStart = int.Parse(a[9..]);   // 0 pogodnie, 1 zachmurzenie, 2 szkwały, 3 burza, −1 losowo
+            else if (a.StartsWith("--latarka=")) ja.Latarka = byte.Parse(a[10..]);   // zrzuty: 1 czerwona, 2 biała (Gra/Latarka.cs)
             else if (a.StartsWith("--pora=")) { var p = a[7..].Split(':'); poraGodz = int.Parse(p[0]) + (p.Length > 1 ? int.Parse(p[1]) / 60.0 : 0); }   // np. --pora=18:10
             else if (a.StartsWith("--przy_celu="))   // zrzuty/próby: w powietrzu, N km na zachód od okrętu z misji, kursem na niego
             {
@@ -528,7 +530,7 @@ public partial class Gra : Node3D
 
         ja.Postawa = (byte)postawa.S; ja.Srodek = new Vector3((float)postawa.Srodek.X, (float)postawa.Srodek.Y, (float)postawa.Srodek.Z); ja.Obnizenie = (float)postawa.ObnizenieOczu;
         if (siec.JestHostem && siec.Gracze.TryGetValue(siec.MojeId, out var mojeInfo))
-        { mojeInfo.Poz = ja.Poz; mojeInfo.Yaw = ja.Yaw; mojeInfo.Pitch = ja.Pitch; mojeInfo.Postawa = ja.Postawa; mojeInfo.Srodek = ja.Srodek; mojeInfo.Obnizenie = ja.Obnizenie; }
+        { mojeInfo.Poz = ja.Poz; mojeInfo.Yaw = ja.Yaw; mojeInfo.Pitch = ja.Pitch; mojeInfo.Postawa = ja.Postawa; mojeInfo.Srodek = ja.Srodek; mojeInfo.Obnizenie = ja.Obnizenie; mojeInfo.Latarka = ja.Latarka; }
         if (siec.JestHostem)
         {
             siec.ZlozStery(sim.Ster);
@@ -1551,6 +1553,11 @@ public partial class Gra : Node3D
         if (Input.IsActionJustPressed("kamera")) kameraZewn = !kameraZewn;
         if (Input.IsActionJustPressed("widok3")) { widok3 = !widok3; kameraZewn = false; poscigStart = true; poscigYaw = 0; poscigPitch = -0.12f; }
         if (Input.IsActionJustPressed("kamera") && kameraZewn) widok3 = false;
+        if (Input.IsActionJustPressed("latarka") && MojaRana() < RanyZalogi.Zabity)
+        {   // Gra/Latarka.cs: wyłączona → czerwona → biała
+            ja.Latarka = Latarka.Nastepny(ja.Latarka);
+            meldunki.Add((Latarka.Opis(ja.Latarka), czasGry)); if (meldunki.Count > 5) meldunki.RemoveAt(0);
+        }
         if (Input.IsActionJustPressed("usiadz") && MojaRana() < RanyZalogi.Zabity && (fotel >= 0 || postawa.S == PostawaZalogi.Stan.Stoi))   // leżący/lecący nie siada
         {
             GlowaPrzes = Vector2.Zero;   // nowe miejsce — głowa na środku
@@ -1941,6 +1948,7 @@ public partial class Gra : Node3D
                 // pozy przychodzą ok. 20 razy/s: chodzącego wygładzamy, żeby nie skakał (skok > 2 m = przejście do fotela, bez wygładzania)
                 if (g.Fotel < 0 && przed.DistanceTo(a.Position) < 2) a.Position = przed.Lerp(a.Position, 1 - Mathf.Exp(-14f * (float)GetProcessDeltaTime()));
             }
+            Latarka.Ustaw(a.GetNodeOrNull<SpotLight3D>("Biodra/Glowa/Latarka"), g.Latarka, swiat.Adaptacja);
             if (a.GetNodeOrNull<Label3D>("Nazwa") is Label3D l)
             {
                 int fb = g.Id < 0 ? (int)(-100 - g.Id) : g.Fotel;   // bot przy naprawie stoi, ale podpis ma stanowiska
@@ -1956,6 +1964,7 @@ public partial class Gra : Node3D
         {
             if (awatarTest == null) { awatarTest = ZrobAwatar("test"); wnetrze.AddChild(awatarTest); }
             UstawAwatar(awatarTest, -1, tp, Mathf.Pi, 0, true, OczyAwatara(tp));
+            Latarka.Ustaw(awatarTest.GetNodeOrNull<SpotLight3D>("Biodra/Glowa/Latarka"), ja.Latarka, swiat.Adaptacja);
         }
 
         bool widac = Zewnatrz;
@@ -1965,7 +1974,11 @@ public partial class Gra : Node3D
             mojAwatar.Visible = widac;
             if (widac && !RagdollAwatara(mojAwatar, MojFotel() < 0 ? (byte)postawa.S : (byte)0, ja.Poz, ja.Srodek, ja.Yaw))
                 UstawAwatar(mojAwatar, MojFotel(), ja.Poz, ja.Yaw, ja.Pitch, true, OczyAwatara(ja.Poz));
+            Latarka.Ustaw(mojAwatar.GetNodeOrNull<SpotLight3D>("Biodra/Glowa/Latarka"), widac ? ja.Latarka : Latarka.Wylaczona, swiat.Adaptacja);
         }
+        // własna latarka w widoku z oczu: przy kamerze (świeci tam, gdzie patrzysz, także przy rozglądaniu Alt)
+        latarkaOczu ??= Latarka.Zrob(kamera, false);
+        Latarka.Ustaw(latarkaOczu, widac ? Latarka.Wylaczona : ja.Latarka, swiat.Adaptacja);
     }
 
     /// <summary>Wysokość oczu stojącej postaci nad stopami: pod stropem, w drzwiach grodzi i pod kanałem schylona (jak kamera).</summary>
@@ -2023,6 +2036,7 @@ public partial class Gra : Node3D
         glowa.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.11f, Height = 0.24f, Material = skora }, Position = new Vector3(0, 0.02f, 0) });
         glowa.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.115f, BottomRadius = 0.12f, Height = 0.07f, Material = czapka }, Position = new Vector3(0, 0.10f, 0.01f) });
         glowa.AddChild(Klocek(new Vector3(0.20f, 0.015f, 0.08f), czapka, new Vector3(0, 0.075f, -0.13f)));     // daszek
+        Latarka.Zrob(glowa, true);   // latarka w ręce (widać tylko zapaloną; Gra/Latarka.cs)
         foreach (var (zn, lit) in new[] { (-1f, "L"), (1f, "P") })
         {
             var reka = new Node3D { Name = "Reka" + lit, Position = new Vector3(0.23f * zn, 0.56f, 0) };
