@@ -41,6 +41,7 @@ static class Program
             ["ponton"] = PontonTest,
             ["awaryjne"] = AwaryjneTest,
             ["wrog"] = () => WrogTest.Uruchom(geo),
+            ["wrog_taktyka"] = () => WrogTaktykaTest.Uruchom(geo),
             ["uzbrojenie"] = () => UzbrojenieTest.Uruchom(geo),
             ["postawa"] = () => PostawaTest.Uruchom(geo),   // załoga stojąca przy przeciążeniach
             ["start_kadlub"] = () => StartKadlubTest.Uruchom(geo),

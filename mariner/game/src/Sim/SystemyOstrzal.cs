@@ -54,6 +54,8 @@ public partial class Systemy
             if (etap0 != EtapWroga.Spada && w.Etap == EtapWroga.Spada && w.Trafien > 0) Zestrzelone++;   // od pożaru/silnika w locie
             if (etap0 != EtapWroga.Zniszczony && w.Etap == EtapWroga.Zniszczony) Meldunki.Add($"{(k == 0 ? "Zero" : "Drugie Zero")} wpadło do wody!");
             if (etap0 == EtapWroga.Ucieczka && w.Etap == EtapWroga.Brak) Meldunki.Add($"{(k == 0 ? "Zero" : "Drugie Zero")} odleciało.");
+            if ((etap0 is EtapWroga.Atak or EtapWroga.Odejscie) && w.Etap == EtapWroga.Ucieczka && w.Trafien > 0) Meldunki.Add($"{(k == 0 ? "Zero" : "Drugie Zero")} rezygnuje, odchodzi!");
+            if (w.NowyNalot) { w.NowyNalot = false; if (wrogZauwazony) OkrzykNalotu(s, w, k); }
             PociskowWroga += strzalyWroga.Count;
             foreach (var (lufa, wylot, v, smuga) in strzalyWroga)
                 pociskiWroga.Add(new Pocisk { P = wylot, V = v, Smuga = smuga, Bron = 100 + 10 * k + lufa, Rodzaj = (byte)Mysliwiec.Lufy[lufa].Bron });
@@ -91,9 +93,28 @@ public partial class Systemy
         }
     }
 
+    double okrzykCzas = -10; int okrzykKto = -1;
+
+    /// <summary>Okrzyk obserwatora przy wejściu Zero w nalot: skąd idzie („z godziny 2, wysoko”), żeby strzelcy wiedzieli, gdzie patrzeć.
+    /// Gdy drugi zaczyna razem z pierwszym (kleszcze, szyk), jeden wspólny okrzyk.</summary>
+    void OkrzykNalotu(Samolot s, Mysliwiec w, int k)
+    {
+        s.Q.Katy(out double kurs, out _, out _);
+        var d = w.P - s.Poz;
+        int godz = (((int)Math.Round((Math.Atan2(d.X, -d.Z) - kurs) / (Math.PI / 6)) % 12) + 12) % 12;
+        if (godz == 0) godz = 12;
+        double poz = Math.Sqrt(d.X * d.X + d.Z * d.Z);
+        string wys = d.Y > Math.Max(150, 0.35 * poz) ? "wysoko" : d.Y > 120 ? "wyżej" : d.Y < -120 ? "z dołu" : "na naszej wysokości";
+        string kto = k == 0 ? "Zero" : "Drugie Zero";
+        if (czasLotu - okrzykCzas < 3 && okrzykKto != k) Meldunki.Add($"Oba atakują! {kto} z godziny {godz}, {wys}!");
+        else Meldunki.Add($"{kto} atakuje z godziny {godz}, {wys}!");
+        okrzykCzas = czasLotu; okrzykKto = k;
+    }
+
     void PojawWroga(Samolot s, double nam, double odl)
     {   // para nadlatuje z jednego kierunku, ~600 m wyżej, skrzydłowy 200 m dalej
         WrogCzas = -1;
+        Wrogowie[0].Partner = Wrogowie[1]; Wrogowie[1].Partner = Wrogowie[0];
         Wrogowie[0].Pojaw(s.Poz, nam, odl, 600);
         Wrogowie[1].Pojaw(s.Poz, nam + 0.04, odl + 200, 650);
         wrogZauwazony = false;
@@ -221,7 +242,17 @@ public partial class Systemy
     {
         foreach (var w in Wrogowie)
         {
-            if (!w.Jest || !w.Przecina(a, b, out var gdzie)) continue;
+            if (!w.Jest) continue;
+            if (!w.Przecina(a, b, out var gdzie))
+            {   // chybił, ale przeleciał blisko (smuga widoczna z kabiny) — presja na pilota
+                if (w.Walczy)
+                {
+                    var ab = b - a; double t = Math.Clamp(W3.Dot(w.P - a, ab) / Math.Max(1e-9, ab.Dl2), 0, 1);
+                    double d = (a + ab * t - w.P).Dl;
+                    if (d < 35 && t > 0 && t < 1) w.Swist(Math.Max(1, d));
+                }
+                continue;
+            }
             TrafienWroga++;
             bool spadal = w.Etap == EtapWroga.Spada;
             if (w.Trafiony(gdzie) is string m) Meldunki.Add(m);
