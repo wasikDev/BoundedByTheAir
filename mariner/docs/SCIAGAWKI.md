@@ -21,6 +21,21 @@ Leżący, lecący i wiszący gracze wyglądają u innych jak bezwładne ciało (
 5. **Słabszy komputer:** menu (Esc) → **Ustawienia** → Jakość grafiki **Niskie**. Tam też czułość myszy, odwrócenie osi
    i głośność (silniki, efekty, radio). Ustawienia zapisują się między uruchomieniami (`%APPDATA%\Godot\app_userdata\Mariner PBM-3D\ustawienia.cfg`).
 
+## Boty na wolnych stanowiskach (2–3 osoby)
+
+Stanowiska bez gracza obsadzają boty (lista „boty:” pod graczami, postać z podpisem „bot”). Usiądź (**F**) albo stój przy
+pulpicie dłużej niż 2 s — bot od razu ustępuje; gdy odejdziesz, wraca po ok. 10 s. Wyłącza je host: **Ustawienia →
+Sterowanie → Boty na wolnych stanowiskach**. Pilota bot nie zastępuje (ktoś musi lecieć); drugi pilot-bot jest tylko przy żywym pilocie.
+- **Mechanik:** rozruch z zimnego wg wiersza TY, silniki sam po Waszym zapłonie BOTH i uchyleniu przepustnic; potem pilnuje temperatur,
+  paliwa i bezpieczników. Po ostrzale idzie naprawiać instalacje (2× wolniej niż gracz z J).
+- **Radio:** rozruch, nasłuch bazy, GO-9; po kontakcie sam nadaje CONTACT (ponawia, aż baza potwierdzi); w drodze powrotnej DZ na BZ
+  i zwija antenę; po wodowaniu awaryjnym SOS. Namiarów okrętu (B) nie robi.
+- **Radar:** rozruch, SEARCH w patrolu; meldunek echa okrętu co minutę („echo okrętu 20° w prawo, 15 Mm”), w drodze powrotnej BEACON i namiar bazy.
+- **Nawigator:** podaje kurs z poprawką na wiatr: do sektora, potem przeszukanie „rosnącym kwadratem”, po kontakcie do okrętu, potem do bazy.
+- **Drugi pilot:** przygotowanie pulpitu (gałka, wyłączniki, śmigła AUTO, INC RPM), wysokościomierze na QNH, wywołania 40/60/75 kt
+  na rozbiegu, 500/200/100/50 ft przy podejściu z klapami, ostrzeżenia klapy > 108 kt i Vne.
+- **Strzelcy** (burtowi i wieżyczki): celują w Zero z wyprzedzeniem, ogień od ok. 700 m krótkimi seriami, sami usuwają zacięcia.
+
 ## Misja (wszyscy)
 
 **Pora dnia i pogoda** (menu główne, wybiera host; klienci dostają od hosta): świt, rano, południe, popołudnie, zmierzch,

@@ -38,6 +38,10 @@ public partial class Siec : Node
     public const int Port = 24680;
     public const int MaxGraczy = 9;
     public readonly Dictionary<long, InfoGracza> Gracze = new();
+    /// <summary>Boty na wolnych stanowiskach (Gra/Boty.cs): klucz = fotel, Id = IdBota(fotel) &lt; 0. Host ustala, klienci dostają w liście i pozach.
+    /// Nie są graczami: nie zajmują fotela (gracz siada, bot ustępuje), nie liczą się do „graczy”.</summary>
+    public readonly Dictionary<int, InfoGracza> Boty = new();
+    public static long IdBota(int fotel) => -100 - fotel;
     public readonly List<Migawka> Bufor = new();
     public readonly Sterowanie[] SteryFoteli = { new(), new() };
     public readonly double[] ZmianaDzwigni = { 0, 0 };
@@ -100,7 +104,7 @@ public partial class Siec : Node
         };
         Multiplayer.ServerDisconnected += () =>
         {
-            Gracze.Clear(); Zamknij();
+            Gracze.Clear(); Boty.Clear(); Zamknij();
             if (bylPolaczony && ostatniAdres != "") { ZacznijPonawiac(); return; }   // zerwanie w trakcie gry: próbujemy wrócić
             Status = "Host zakończył grę albo połączenie zerwane"; Rozlaczono?.Invoke(Status);
         };
@@ -127,7 +131,7 @@ public partial class Siec : Node
     public void SymulujZerwanie()
     {
         if (JestHostem || !Polaczony) return;
-        Gracze.Clear(); Zamknij(); ZacznijPonawiac();
+        Gracze.Clear(); Boty.Clear(); Zamknij(); ZacznijPonawiac();
     }
 
     public override void _Process(double delta)
@@ -176,7 +180,7 @@ public partial class Siec : Node
     public void Solo()
     {
         Multiplayer.MultiplayerPeer = new OfflineMultiplayerPeer();
-        Gracze.Clear();
+        Gracze.Clear(); Boty.Clear();
         Gracze[1] = new InfoGracza { Id = 1, Nazwa = NazwaLokalna };
         Status = "Lot solo";
     }
@@ -188,7 +192,7 @@ public partial class Siec : Node
         if (e != Error.Ok) { Status = $"Nie można otworzyć portu {port}: {e}"; return e; }
         p.Host.Compress(ENetConnection.CompressionMode.RangeCoder);
         Multiplayer.MultiplayerPeer = p;
-        Gracze.Clear();
+        Gracze.Clear(); Boty.Clear();
         Gracze[1] = new InfoGracza { Id = 1, Nazwa = NazwaLokalna };
         Status = $"Host na porcie {port}";
         return Error.Ok;
@@ -236,6 +240,8 @@ public partial class Siec : Node
         var ms = new MemoryStream(); var w = new BinaryWriter(ms);
         w.Write(Gracze.Count);
         foreach (var g in Gracze.Values) { w.Write(g.Id); w.Write(g.Nazwa); w.Write(g.Fotel); w.Write((byte)g.Rana); }
+        w.Write(Boty.Count);
+        foreach (var f in Boty.Keys) w.Write(f);
         if (Polaczony) Rpc(MethodName.ListaGraczy, ms.ToArray());
     }
 
@@ -253,6 +259,12 @@ public partial class Siec : Node
             g.Nazwa = nazwa; g.Fotel = fotel; g.Rana = rana;
         }
         foreach (var id in new List<long>(Gracze.Keys)) if (!ids.Contains(id)) Gracze.Remove(id);
+        if (r.BaseStream.Position >= r.BaseStream.Length) return;
+        int nb = r.ReadInt32();
+        var fotele = new HashSet<int>();
+        for (int i = 0; i < nb; i++) fotele.Add(r.ReadInt32());
+        foreach (var f in new List<int>(Boty.Keys)) if (!fotele.Contains(f)) Boty.Remove(f);
+        foreach (var f in fotele) if (!Boty.ContainsKey(f)) Boty[f] = new InfoGracza { Id = IdBota(f), Nazwa = "bot", Fotel = f };
     }
 
     /// <summary>Klient -> host: własna poza (układ modelu).</summary>
@@ -281,6 +293,8 @@ public partial class Siec : Node
             w.Write(g.Id); w.Write(g.Poz.X); w.Write(g.Poz.Y); w.Write(g.Poz.Z); w.Write(g.Yaw); w.Write(g.Pitch);
             w.Write(g.Postawa); w.Write(g.Srodek.X); w.Write(g.Srodek.Y); w.Write(g.Srodek.Z); w.Write((Half)g.Obnizenie);
         }
+        w.Write(Boty.Count);   // boty: fotel (−1 = stoi przy naprawie), pozycja, wzrok (strzelcy: lufa idzie za wzrokiem)
+        foreach (var (f, b) in Boty) { w.Write(f); w.Write(b.Fotel); w.Write(b.Poz.X); w.Write(b.Poz.Y); w.Write(b.Poz.Z); w.Write(b.Yaw); w.Write(b.Pitch); }
         Rpc(MethodName.Pozy, ms.ToArray());
     }
 
@@ -295,6 +309,14 @@ public partial class Siec : Node
             byte po = r.ReadByte(); var sr = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); float ob = (float)r.ReadHalf();
             if (id == MojeId) continue;
             if (Gracze.TryGetValue(id, out var g)) { g.Poz = p; g.Yaw = y; g.Pitch = pi; g.Postawa = po; g.Srodek = sr; g.Obnizenie = ob; }
+        }
+        if (r.BaseStream.Position >= r.BaseStream.Length) return;
+        int nb = r.ReadInt32();
+        for (int i = 0; i < nb; i++)
+        {
+            int f = r.ReadInt32(), fot = r.ReadInt32();
+            var p = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); float y = r.ReadSingle(), pi = r.ReadSingle();
+            if (Boty.TryGetValue(f, out var b)) { b.Fotel = fot; b.Poz = p; b.Yaw = y; b.Pitch = pi; }
         }
     }
 

@@ -40,6 +40,7 @@ public partial class Strzelanie : Node3D
         public AudioStreamPlayer3D Huk = null!;
         public AudioStreamPlayer3D Huk2 = null!, Ogon = null!;   // druga lufa wieżyczki; wybrzmienie po serii
         public bool Strzelal;
+        public bool Bot;                       // host: km obsługuje bot (Gra/Boty.cs), nie mysz gracza
     }
 
     // Prawdziwe strzały AN/M2 (nagranie qubodup, freesound 183656, CC0 — pocięte w projekcie B-17, assets/audio/m2/CREDITS.md):
@@ -210,7 +211,8 @@ void fragment() {
                 if (pociski.Count < MaxPociskow) pociski.Add(p);
                 s.Blysk = 0;
                 // perspektywa: z kabiny własny km i burtowe (otwarty właz) z bliska, cudza wieżyczka przez kadłub; z zewnątrz z daleka
-                var (zestaw, zapas) = !zKabiny ? (m2Daleko, strzalOdl) : s.Moja && s.Wieza && m2Wieza.Length > 0 ? (m2Wieza, strzal) : s.Moja || !s.Wieza ? (m2Blisko, strzal) : (m2Kadlub, strzalOdl);
+                bool wlasna = s.Moja && !s.Bot;   // km bota u hosta brzmi jak cudzy (host nie siedzi w tej wieżyczce)
+                var (zestaw, zapas) = !zKabiny ? (m2Daleko, strzalOdl) : wlasna && s.Wieza && m2Wieza.Length > 0 ? (m2Wieza, strzal) : wlasna || !s.Wieza ? (m2Blisko, strzal) : (m2Kadlub, strzalOdl);
                 var huk = s.Wieza && s.Lufa == 1 ? s.Huk2 : s.Huk;
                 huk.Stream = zestaw.Length > 0 ? zestaw[los.Next(zestaw.Length)] : zapas;
                 huk.Position = wl;
@@ -218,12 +220,12 @@ void fragment() {
                 huk.VolumeDb = s.Wieza && s.Lufa == 1 ? -1.5f : 0;
                 huk.Play();
                 s.Strzelal = true;
-                if (s.Moja) Odrzut?.Invoke();
+                if (wlasna) Odrzut?.Invoke();
             }
             if (s.Strzelal && !ognia)
             {   // koniec serii: wybrzmienie (echo, pogłos kadłuba)
                 s.Strzelal = false;
-                var ogony = !zKabiny ? ogonDaleko : s.Moja || !s.Wieza ? ogonBlisko : ogonKadlub;
+                var ogony = !zKabiny ? ogonDaleko : s.Moja && !s.Bot || !s.Wieza ? ogonBlisko : ogonKadlub;
                 if (ogony.Length > 0) { s.Ogon.Stream = ogony[los.Next(ogony.Length)]; s.Ogon.Position = wylot; s.Ogon.Play(); }
             }
             s.Blysk += dt;

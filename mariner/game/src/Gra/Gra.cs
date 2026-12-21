@@ -496,6 +496,7 @@ public partial class Gra : Node3D
             siec.ZlozStery(sim.Ster);
             prevPoz = sim.Poz; prevQ = sim.Q;
             sys.MechanikAI = !CzlowiekPrzyMechaniku();
+            BotyHost(delta);   // boty na wolnych stanowiskach (Gra/Boty.cs, Sim/BotyZalogi.cs)
             if (!pauza) { sys.Krok(delta, sim); sim.Krok(delta); PogodaPrzejscie(delta); }
             DziuryHost();
             foreach (var m in sys.Meldunki) siec.WyslijMeldunek(m);
@@ -540,6 +541,9 @@ public partial class Gra : Node3D
         foreach (var gr_ in siec.Gracze.Values)
             if (gr_.Fotel >= 0 && gr_.Fotel < KluczeFoteli.Count && BronStanowiska.TryGetValue(KluczeFoteli[gr_.Fotel], out var b_))
                 strzelcy[b_] = gr_.Id == siec.MojeId ? (ja.Yaw, ja.Pitch, true) : (gr_.Yaw, gr_.Pitch, false);
+        foreach (var (f_, bot) in siec.Boty)   // boty strzelców: wzrok = kierunek lufy; liczy je host (u niego km „mój”)
+            if (bot.Fotel == f_ && f_ < KluczeFoteli.Count && BronStanowiska.TryGetValue(KluczeFoteli[f_], out var bb) && !strzelcy.ContainsKey(bb))
+                strzelcy[bb] = (bot.Yaw, bot.Pitch, siec.JestHostem);
         foreach (var (g, gr) in Granice)
         {
             if (!wiz.MaBron(g)) continue;
@@ -614,7 +618,7 @@ public partial class Gra : Node3D
         string hudKm = "";
         foreach (var (k, s) in strz.St)
         {
-            if (!s.Moja) continue;
+            if (!s.Moja || s.Bot) continue;
             bool mozna = !hud.MenuWidoczne && !hud.Pisze && !Zewnatrz && Input.MouseMode == Input.MouseModeEnum.Captured && MojaRana() < RanyZalogi.Zabity;
             s.Spust = ogienTest && czasGry > 2 || mozna && Input.IsMouseButtonPressed(MouseButton.Left);
             if (mozna && Input.IsActionJustPressed("km_obsluga")) s.Km.Obsluga();
@@ -1207,6 +1211,7 @@ public partial class Gra : Node3D
         RuchGracza(delta);
         KlawiszeGlowy(delta);
         Polecenia();
+        BotyStrzelcy(delta);
         AktualizujBron((float)delta);
         StrzelecLokalny();
 
@@ -1855,7 +1860,7 @@ public partial class Gra : Node3D
     // ---------------- awatary graczy (inni zawsze, własny w widoku z 3. osoby i z zewnątrz) ----------------
     void AktualizujAwatary()
     {
-        foreach (var g in siec.Gracze.Values)
+        foreach (var g in siec.Gracze.Values.Concat(siec.Boty.Values))
         {
             if (g.Id == siec.MojeId) continue;
             if (!awatary.TryGetValue(g.Id, out var a))
@@ -1873,13 +1878,14 @@ public partial class Gra : Node3D
             }
             if (a.GetNodeOrNull<Label3D>("Nazwa") is Label3D l)
             {
-                string tekst = g.Fotel >= 0 && g.Fotel < NazwyFoteli.Count ? $"{g.Nazwa}\n{NazwyFoteli[g.Fotel]}" : g.Nazwa;
+                int fb = g.Id < 0 ? (int)(-100 - g.Id) : g.Fotel;   // bot przy naprawie stoi, ale podpis ma stanowiska
+                string tekst = fb >= 0 && fb < NazwyFoteli.Count ? $"{g.Nazwa}\n{NazwyFoteli[fb]}" : g.Nazwa;
                 if (l.Text != tekst) l.Text = tekst;
                 l.Visible = !hud.Czysty;
             }
         }
         foreach (var id in new List<long>(awatary.Keys))
-            if (!siec.Gracze.ContainsKey(id) || id == siec.MojeId) { ragdolle.Remove(awatary[id]); awatary[id].QueueFree(); awatary.Remove(id); }
+            if (!siec.Gracze.ContainsKey(id) && !(id < 0 && siec.Boty.ContainsKey((int)(-100 - id))) || id == siec.MojeId) { ragdolle.Remove(awatary[id]); awatary[id].QueueFree(); awatary.Remove(id); }
 
         if (awatarTestPoz is Vector3 tp)
         {

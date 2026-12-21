@@ -23,8 +23,10 @@ public static class ListaRozruchu
         public string Pelna => Brak == "" ? Tekst : $"{Tekst} — BRAK: {Brak}";
     }
 
-    /// <summary>Warunek kroku: element kabiny (null = tylko wskazanie, np. czekanie na lampy) i krótki opis braku.</summary>
-    record War(string? Id, Func<StanKabiny, Wsk, bool> Ok, string Brak);
+    /// <summary>Warunek kroku: element kabiny (null = tylko wskazanie, np. czekanie na lampy) i krótki opis braku.
+    /// Cel = położenie, które spełnia warunek (bot na wolnym stanowisku ustawia je sam, Sim/BotyZalogi.cs);
+    /// Akcja = co bot robi, gdy warunek to czekanie na coś, czego nie da się ustawić jednym elementem (linka agregatu, rozruch).</summary>
+    record War(string? Id, Func<StanKabiny, Wsk, bool> Ok, string Brak, Func<StanKabiny, float>? Cel = null, string? Akcja = null);
     record Krok(string Tekst, War[] W, Func<StanKabiny, Wsk, bool>? Pomin = null)
     {
         public War? PierwszyBrak(StanKabiny k, Wsk w)
@@ -42,12 +44,12 @@ public static class ListaRozruchu
     static bool Silniki(StanKabiny k, Wsk w) => w.DzialaL && w.DzialaP;
 
     // --- warunki (krótko) ---
-    static War On(string id, string brak) => new(id, (k, w) => W(k, id), brak);
-    static War Off(string id, string brak) => new(id, (k, w) => !W(k, id), brak);
-    static War Poz(string id, int p, string brak) => new(id, (k, w) => P(k, id) == p, brak);
-    static War Min(string id, float v, string brak) => new(id, (k, w) => V(k, id) >= v, brak);
-    static War Blisko(string id, Func<StanKabiny, double> cel, double tol, string brak) => new(id, (k, w) => Math.Abs(V(k, id) - cel(k)) <= tol, brak);
-    static War Czekaj(Func<StanKabiny, Wsk, bool> ok, string brak) => new(null, ok, brak);
+    static War On(string id, string brak) => new(id, (k, w) => W(k, id), brak, k => 1);
+    static War Off(string id, string brak) => new(id, (k, w) => !W(k, id), brak, k => 0);
+    static War Poz(string id, int p, string brak) => new(id, (k, w) => P(k, id) == p, brak, k => p);
+    static War Min(string id, float v, string brak, float? cel = null) => new(id, (k, w) => V(k, id) >= v, brak, k => cel ?? v);
+    static War Blisko(string id, Func<StanKabiny, double> cel, double tol, string brak) => new(id, (k, w) => Math.Abs(V(k, id) - cel(k)) <= tol, brak, k => (float)cel(k));
+    static War Czekaj(Func<StanKabiny, Wsk, bool> ok, string brak, string? akcja = null) => new(null, ok, brak, null, akcja);
     static War PradOd(string brak) => Czekaj((k, w) => Prad(w), brak);
 
     static readonly Krok[] mechanik =
@@ -59,19 +61,19 @@ public static class ListaRozruchu
         new("szyna 10 (radar) i 11 (nadajniki) ON, RADIO POWER ON (28-16) — radio i radar czekają na Ciebie",
             new[] { On("FE_SZYNA_10", "szyna 10 (radar)"), On("FE_SZYNA_11", "szyna 11 (nadajniki)"), On("FE_RADIO", "RADIO POWER") }),
         new("paliwo: zawory silników SERVICE TANK (26-5), zbiornik kadłubowy FORWARD (26-2), zbiorniki skrzydeł AUTOMATIC (28-36)",
-            new[] { new War("FE_PAL_KADL", (k, w) => P(k, "FE_PAL_KADL") > 0, "zbiornik kadłubowy FORWARD"), Poz("FE_ZBIORNIK_L", 2, "lewy zbiornik skrzydła AUTOMATIC"),
+            new[] { new War("FE_PAL_KADL", (k, w) => P(k, "FE_PAL_KADL") > 0, "zbiornik kadłubowy FORWARD", k => 1), Poz("FE_ZBIORNIK_L", 2, "lewy zbiornik skrzydła AUTOMATIC"),
                     Poz("FE_ZBIORNIK_P", 2, "prawy zbiornik skrzydła AUTOMATIC"), Poz("FE_PAL_SIL_L", 1, "zawór lewego silnika SERVICE TANK"), Poz("FE_PAL_SIL_P", 1, "zawór prawego silnika SERVICE TANK") }),
         new("PROP POWER (28-34) i INVERTER (28-35) ON; termometry oleju (27-4/17) i gaźnika (27-11) ON",
             new[] { On("FE_SMIG_L", "PROP POWER lewy"), On("FE_SMIG_P", "PROP POWER prawy"), On("FE_INWERTER", "INVERTER"), On("FE_TOL_L", "termometr oleju L"), On("FE_TOL_P", "termometr oleju P"), On("FE_TGAZ", "termometr gaźnika") }),
         new("agregat: zapłon 28-21 ON, paliwo 26-4 ON, pociągnij linkę (agregat pod sufitem przedziału za dźwigarem)",
-            new[] { On("FE_APU_ZAP", "zapłon agregatu"), On("FE_PAL_APU", "paliwo agregatu"), Czekaj((k, w) => w.ApuCisnOleju > 20, "pociągnij linkę agregatu (kilka razy)") }, Silniki),
+            new[] { On("FE_APU_ZAP", "zapłon agregatu"), On("FE_PAL_APU", "paliwo agregatu"), Czekaj((k, w) => w.ApuCisnOleju > 20, "pociągnij linkę agregatu (kilka razy)", "linka") }, Silniki),
         new("prądnica agregatu AUX GEN ON (28-12) — amperomierz 9 pokazuje prąd", new[] { On("FE_GEN_POM", "AUX GEN") }, Silniki),
         new("czekaj na pilotów: zapłon BOTH, przepustnice lekko otwarte; wtedy „Rozruch lewego!”",
             new[] { Czekaj((k, w) => P(k, "ZAP_L") == 3 && P(k, "ZAP_P") == 3, "piloci: zapłon BOTH") }, Silniki),
         new("rozruch L: booster NORMAL (28-4), mieszanka IDLE CUT-OFF, pompka 1–2 s, rozrusznik trzymaj; zaskoczył → AUTO RICH",
-            new[] { Czekaj((k, w) => w.DzialaL, "lewy silnik nie pracuje (pompka, rozrusznik)"), Poz("FE_MIES_L", 0, "mieszanka L AUTO RICH") }),
+            new[] { Czekaj((k, w) => w.DzialaL, "lewy silnik nie pracuje (pompka, rozrusznik)", "rozruch_L"), Poz("FE_MIES_L", 0, "mieszanka L AUTO RICH") }),
         new("rozruch P: booster NORMAL, mieszanka IDLE CUT-OFF, pompka 1–2 s, rozrusznik trzymaj; zaskoczył → AUTO RICH",
-            new[] { Czekaj((k, w) => w.DzialaP, "prawy silnik nie pracuje (pompka, rozrusznik)"), Poz("FE_MIES_P", 0, "mieszanka P AUTO RICH") }),
+            new[] { Czekaj((k, w) => w.DzialaP, "prawy silnik nie pracuje (pompka, rozrusznik)", "rozruch_P"), Poz("FE_MIES_P", 0, "mieszanka P AUTO RICH") }),
         new("pole i prądnice silników ON (28-13/14, 30/31)",
             new[] { On("FE_POLE_L", "pole prądnicy L"), On("FE_POLE_P", "pole prądnicy P"), On("FE_GEN_L", "prądnica L"), On("FE_GEN_P", "prądnica P") }),
         new("agregat wyłącz: AUX GEN OFF, zapłon agregatu OFF; do pilota „Mechanik gotów”",
@@ -83,11 +85,11 @@ public static class ListaRozruchu
         new("gałka PULL OFF wciśnięta (pulpit 1), wyłączniki pulpitu 12 i 25 wciśnięte",
             new[] { Poz("ZAP_GL", 0, "gałka PULL OFF wciśnięta"), On("BEZP25_1", "wyłącznik 25-1"), On("BEZP25_4", "wyłącznik 25-4") }),
         new("śmigła AUTO (pulpit 7 i 27), regulatory obrotów do przodu — INC RPM (kwadrant)",
-            new[] { Poz("SMIG_TRYB_L", 2, "śmigło L AUTO"), Poz("SMIG_TRYB_P", 2, "śmigło P AUTO"), Min("OBR_L", 0.95f, "regulator obrotów L do przodu"), Min("OBR_P", 0.95f, "regulator obrotów P do przodu") }),
+            new[] { Poz("SMIG_TRYB_L", 2, "śmigło L AUTO"), Poz("SMIG_TRYB_P", 2, "śmigło P AUTO"), Min("OBR_L", 0.95f, "regulator obrotów L do przodu", 1f), Min("OBR_P", 0.95f, "regulator obrotów P do przodu", 1f) }),
         new("czekaj na prąd od mechanika (akumulatory, agregat); bez gracza-mechanika: zapłon BOTH i U — mechanik komputerowy zrobi resztę",
             new[] { PradOd("prąd na szynie (mechanik)") }, Silniki),
         new("przepustnice lekko uchylone (600–800 obr/min), zapłon L i P na BOTH (pulpit 1)",
-            new[] { Poz("ZAP_L", 3, "zapłon L BOTH"), Poz("ZAP_P", 3, "zapłon P BOTH"), Min("PRZEP_L", 0.03f, "przepustnica L lekko uchylona"), Min("PRZEP_P", 0.03f, "przepustnica P lekko uchylona") }),
+            new[] { Poz("ZAP_L", 3, "zapłon L BOTH"), Poz("ZAP_P", 3, "zapłon P BOTH"), Min("PRZEP_L", 0.03f, "przepustnica L lekko uchylona", 0.06f), Min("PRZEP_P", 0.03f, "przepustnica P lekko uchylona", 0.06f) }),
         new("mechanik uruchamia silniki (bez gracza-mechanika: klawisz U)", new[] { Czekaj(Silniki, "silniki nie pracują (mechanik albo U)") }),
     };
 
@@ -103,7 +105,7 @@ public static class ListaRozruchu
 
     static readonly War[] nasluchBazy =
     {
-        new("RAX_MEDIUM_WL", (k, w) => P(k, "RAX_MEDIUM_WL") == 2, "RAX M na CW"),
+        new("RAX_MEDIUM_WL", (k, w) => P(k, "RAX_MEDIUM_WL") == 2, "RAX M na CW", k => 2),
         Poz("RAX_MEDIUM_TEL", 2, "RAX M wyjście TEL B"),
         Poz("RAX_MEDIUM_ZAKRES", 2, "RAX M zakres 3 (3800–6000 kHz)"),
         Blisko("RAX_MEDIUM_STROJ", k => SkalaBazy, TolRax, "RAX M strojenie 4235 kHz (ok. 20 %; kółko przy wciśniętym LPM = dokładnie)"),
@@ -146,7 +148,7 @@ public static class ListaRozruchu
             new[] { On("DZ_ZAS", "DZ POWER ON"), Poz("DZ_TRYB", 1, "DZ SELECTOR na LOOP"), Poz("DZ_ZAKRES", 0, "DZ zakres 200–400 kHz"),
                     Blisko("DZ_STROJ", k => (Radio.Stacje[0].Khz - 200) / 200.0, 1.0 / 200, "DZ strojenie 355 kHz (ok. 78 %)") }),
         new("zwiń antenę wleczoną przed wodowaniem",
-            new[] { new War("RADIO_ANTENA_WL", (k, w) => w.AntenaWl < 0.02 || w.BazaOdlM > 20000, "zwiń antenę wleczoną (bęben)") }),
+            new[] { new War("RADIO_ANTENA_WL", (k, w) => w.AntenaWl < 0.02 || w.BazaOdlM > 20000, "zwiń antenę wleczoną (bęben)", k => 0) }),
     };
 
     static War RadarPrad() => Czekaj((k, w) => Prad(w) && W(k, "FE_SZYNA_10") && W(k, "BEZP12_3"), "mechanik: szyna 10; piloci: bezpiecznik radaru (pulpit 12)");
@@ -171,7 +173,7 @@ public static class ListaRozruchu
         new("radar włączony: POWER, ROTATE, lampy nagrzane, OPERATE", radarWlaczony),
         new("SEARCH, strojenie ok. 30 %, zakres 20–50 Mm — szukaj echa okrętu",
             new[] { Poz("RADAR_TRYB", 0, "tryb SEARCH"), Blisko("RADAR_STROJ", k => 0.30, 0.06, "strojenie ok. 30 %"),
-                    new War("RADAR_ZAKRES", (k, w) => P(k, "RADAR_ZAKRES") is 1 or 2, "zakres 20 albo 50 Mm") }),
+                    new War("RADAR_ZAKRES", (k, w) => P(k, "RADAR_ZAKRES") is 1 or 2, "zakres 20 albo 50 Mm", k => 2) }),
     };
 
     static readonly Krok[] radarPowrot =
@@ -179,7 +181,7 @@ public static class ListaRozruchu
         new("radar włączony: POWER, ROTATE, lampy nagrzane, OPERATE", radarWlaczony),
         new("BEACON, strojenie ok. 62 %, zakres 50–100 Mm — radiolatarnia radarowa bazy",
             new[] { Poz("RADAR_TRYB", 1, "tryb BEACON"), Blisko("RADAR_STROJ", k => 0.62, 0.06, "strojenie ok. 62 %"),
-                    new War("RADAR_ZAKRES", (k, w) => P(k, "RADAR_ZAKRES") >= 2 || w.BazaOdlM < 30000, "zakres 50 albo 100 Mm") }),
+                    new War("RADAR_ZAKRES", (k, w) => P(k, "RADAR_ZAKRES") >= 2 || w.BazaOdlM < 30000, "zakres 50 albo 100 Mm", k => 2) }),
     };
 
     static readonly Krok[] nawigator =
@@ -231,6 +233,42 @@ public static class ListaRozruchu
 
     /// <summary>Pierwszy niewykonany krok („ROZRUCH 3/9: …”) albo null, gdy stanowisko gotowe (albo nie ma listy).</summary>
     public static string? NastepnyKrok(string stanowisko, StanKabiny k, Wsk w) => Rozruch(stanowisko, k, w)?.Tekst;
+
+    /// <summary>Ruch bota: element do ustawienia (−1 = brak) na wartość, albo akcja (linka, rozruch) albo czekanie (Czeka = opis braku).</summary>
+    public readonly record struct Ruch(int Element, float Wartosc, string? Akcja, string Czeka)
+    {
+        public bool Gotowe => Element < 0 && Akcja == null && Czeka == "";
+    }
+
+    static Ruch NastepnyRuch(Krok[]? l, StanKabiny k, Wsk w, int maxKrokow)
+    {
+        if (l == null) return new Ruch(-1, 0, null, "");
+        for (int i = 0; i < l.Length && i < maxKrokow; i++)
+        {
+            var b = l[i].PierwszyBrak(k, w);
+            if (b == null) continue;
+            if (b.Id != null && b.Cel != null)
+            {
+                int e = Kabina.I(b.Id);
+                float cel = b.Cel(k);
+                // włączony, ale za wyłączonym bezpiecznikiem obwodu (tablica 28-22): najpierw wciśnij bezpiecznik
+                if (cel > 0.5f && k.W[e] > 0.5f && e < Kabina.ObwodElementu.Length && Kabina.ObwodElementu[e] >= 0)
+                    return new Ruch(Kabina.ObwodElementu[e], 1, null, "");
+                return new Ruch(e, cel, null, "");
+            }
+            return new Ruch(-1, 0, b.Akcja, b.Brak);
+        }
+        return new Ruch(-1, 0, null, "");
+    }
+
+    /// <summary>Bot: następny ruch rozruchu stanowiska (maxKrokow ogranicza listę, np. drugi pilot robi tylko przygotowanie pulpitu).</summary>
+    public static Ruch RuchRozruchu(string stanowisko, StanKabiny k, Wsk w, int maxKrokow = 99) => NastepnyRuch(Lista(stanowisko), k, w, maxKrokow);
+
+    /// <summary>Bot: następny ruch procedury w locie (radar, radio) na danym etapie misji.</summary>
+    public static Ruch RuchWLocie(string stanowisko, EtapMisji etap, StanKabiny k, Wsk w) => NastepnyRuch(ListaLotu(stanowisko, etap), k, w, 99);
+
+    /// <summary>Bot radia: gotowość nadajnika do meldunku (procedura z etapu kontaktu, też przy wodowaniu awaryjnym).</summary>
+    public static Ruch RuchNadajnika(StanKabiny k, Wsk w) => NastepnyRuch(radioKontakt, k, w, 3);
 
     /// <summary>Do testów: wszystkie elementy kabiny, które listy sprawdzają (muszą istnieć w Kabina).</summary>
     public static IEnumerable<string> Elementy()
