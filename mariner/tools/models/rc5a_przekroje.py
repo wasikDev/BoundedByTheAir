@@ -36,7 +36,10 @@ def statyka(p):
     g, b = wczytaj(p)
     n = next(x for x in g["nodes"] if x.get("name") == "STATYKA")   # węzeł bez przesunięcia: układ modelu
     V = np.vstack([akcesor(g, b, pr["attributes"]["POSITION"]) for pr in g["meshes"][n["mesh"]]["primitives"]])
-    return V[np.abs(V[:, 0]) < 1.3]
+    V = V[np.abs(V[:, 0]) < 1.3]
+    # kopuła radaru APS-15 i maszt anteny nad kabiną (RC5A) nie są kadłubem: bez nich „gora” skakała z 4,1 do 5,5 m
+    kopula = (V[:, 2] > 4.3) & (V[:, 2] < 7.5) & (np.abs(V[:, 0]) < 0.95) & (V[:, 1] > 4.15)
+    return V[~kopula]
 
 
 def przekroje(V, zs, poziomy):
