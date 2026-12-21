@@ -147,6 +147,10 @@ public class Samolot
     public const double StalaDnaS = 0.05;
     public double WyporKadluba = 1;   // 1 = szczelny; rozbity kadłub (Systemy.KadlubRozbity) traci wypór, gdy zalewa go woda
     public double PrzeciazenieMax;
+    /// <summary>Siła właściwa w środku masy (wszystkie siły bez ciężaru / masa), układ ciała, m/s² — to „czuje” załoga
+    /// (lot poziomy: (0, +9,81, 0)). Razem z Om i Eps daje odczuwaną grawitację w każdym punkcie kadłuba (Sim/PostawaZalogi.cs).</summary>
+    public W3 SilaWlasciwa;
+    public W3 Eps;        // przyspieszenie kątowe, ciało, rad/s²
     public double ClSkrzydla;
     public W3 DbgSkrzydlo, DbgUsterzenie;
 
@@ -496,6 +500,7 @@ public class Samolot
         // przeciążenie (bez grawitacji) w osi pionowej samolotu
         var fBezG = F - g;
         Nz = fBezG.Y / (Masa * Jedn.G);
+        SilaWlasciwa = fBezG / Masa;
         PrzeciazenieMax = Math.Max(PrzeciazenieMax, Nz);
 
         Struktura(dt);
@@ -508,7 +513,8 @@ public class Samolot
         var I = Inercja;
         var Iw = new W3(I.X * Om.X, I.Y * Om.Y, I.Z * Om.Z);
         var dOm = M - W3.Cross(Om, Iw);
-        Om += new W3(dOm.X / I.X, dOm.Y / I.Y, dOm.Z / I.Z) * dt;
+        Eps = new W3(dOm.X / I.X, dOm.Y / I.Y, dOm.Z / I.Z);
+        Om += Eps * dt;
         var qo = new Kw(0, Om.X, Om.Y, Om.Z);
         var dq = Q * qo;
         Q = new Kw(Q.W + 0.5 * dq.W * dt, Q.X + 0.5 * dq.X * dt, Q.Y + 0.5 * dq.Y * dt, Q.Z + 0.5 * dq.Z * dt).Norm();

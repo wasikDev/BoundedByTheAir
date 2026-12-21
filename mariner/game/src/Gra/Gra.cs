@@ -943,6 +943,9 @@ public partial class Gra : Node3D
         s.Q.Katy(out double kurs, out double poch, out double prze);
         t[Tel.Ias] = (float)s.IasKt; t[Tel.Wys] = (float)s.Poz.Y; t[Tel.Vy] = (float)s.Vy; t[Tel.Kurs] = (float)kurs;
         t[Tel.Poch] = (float)poch; t[Tel.Prze] = (float)prze; t[Tel.Nz] = (float)s.Nz; t[Tel.Alfa] = (float)s.Alfa; t[Tel.Beta] = (float)s.Beta;
+        t[Tel.SilaX] = (float)s.SilaWlasciwa.X; t[Tel.SilaY] = (float)s.SilaWlasciwa.Y; t[Tel.SilaZ] = (float)s.SilaWlasciwa.Z;
+        t[Tel.OmX] = (float)s.Om.X; t[Tel.OmY] = (float)s.Om.Y; t[Tel.OmZ] = (float)s.Om.Z;
+        t[Tel.EpsX] = (float)s.Eps.X; t[Tel.EpsY] = (float)s.Eps.Y; t[Tel.EpsZ] = (float)s.Eps.Z;
         for (int i = 0; i < 2; i++)
         {
             var e = s.Silniki[i];
@@ -1408,6 +1411,7 @@ public partial class Gra : Node3D
     {
         int f = MojFotel();
         float oczy = wn.Jest ? (float)wn.Oczy(ja.Poz.X, ja.Poz.Z, ja.Poz.Y, Oczy) : Oczy;
+        if (f < 0) oczy = Mathf.Max(0.3f, oczy - (float)postawa.ObnizenieOczu);   // przykucnięty przy dużym g albo leży
         var baza = f >= 0 ? Fotele[f] : ja.Poz + new Vector3(0, oczy, 0);
         if (f >= 0 && BronStanowiska.TryGetValue(KluczeFoteli[f], out var bk) && bk.StartsWith("WAIST") && strz.St.TryGetValue(bk, out var km))
         {   // strzelec burtowy stoi za rękojeściami km: oko na linii celownika (pierścień ~14 cm nad osią lufy), 0,78 m za łożem;
@@ -1498,14 +1502,31 @@ public partial class Gra : Node3D
                 if (b >= 0) { siec.ProsbaOFotel(b); ja.Yaw = KierFoteli[b]; ja.Pitch = 0; }
             }
         }
-        if (fotel < 0 && !Zewnatrz && !hud.MenuWidoczne)
+        // przeciążenia: stojący zatacza się, przewraca, ślizga (Sim/PostawaZalogi.cs); siedzący ma pas
+        double pdx = 0, pds = 0;
+        if (fotel >= 0 || MojaRana() >= RanyZalogi.Zabity) postawa.Reset();
+        else if (ostatniaTel is { } tp && tp.Length >= Tel.Ile && tp[Tel.Pauza] < 0.5f && dt > 0)
         {
-            var c = Wejscie.Chod();
-            var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * dt * ChodRany(MojaRana()));
+            var r = new W3(ja.Poz.X, ja.Poz.Y + 1.0, ja.Poz.Z) - sim.SrodekMasyModelu;   // tułów ~1 m nad stopami
+            var g = PostawaZalogi.Odczuwana(new W3(tp[Tel.SilaX], tp[Tel.SilaY], tp[Tel.SilaZ]),
+                new W3(tp[Tel.OmX], tp[Tel.OmY], tp[Tel.OmZ]), new W3(tp[Tel.EpsX], tp[Tel.EpsY], tp[Tel.EpsZ]), r);
+            int upadki = postawa.Upadki;
+            (pdx, pds) = postawa.Krok(dt, g, MojaRana() >= RanyZalogi.Ciezko);
+            if (postawa.Upadki != upadki)
+                meldunki.Add((postawa.Pion < PostawaZalogi.MinPion ? "Straciłeś grunt pod nogami — leżysz. Wstaniesz, gdy samolot się uspokoi."
+                    : "Rzuciło tobą — przewróciłeś się. Wstaniesz, gdy samolot się uspokoi.", czasGry));
+        }
+        if (fotel < 0 && (!Zewnatrz && !hud.MenuWidoczne || pdx != 0 || pds != 0))
+        {
+            var c = Zewnatrz || hud.MenuWidoczne ? Vector2.Zero : Wejscie.Chod();
+            var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * dt * ChodRany(MojaRana()) * postawa.MnoznikChodu);
+            ruch += new Vector3((float)pdx, 0, (float)pds);
             var przed = ja.Poz;
             if (wn.Jest)
             {
                 var (x, h, s) = wn.Ruch(ja.Poz.X, ja.Poz.Y, ja.Poz.Z, ruch.X, ruch.Z);
+                // ściana/mebel zatrzymał dryf — gaś prędkość w tej osi
+                postawa.Zatrzymane(pdx != 0 && Math.Abs(x - przed.X) < Math.Abs(pdx) * 0.5, pds != 0 && Math.Abs(s - przed.Z) < Math.Abs(pds) * 0.5);
                 ja.Poz = new Vector3((float)x, (float)h, (float)s);
             }
             else
@@ -1524,6 +1545,7 @@ public partial class Gra : Node3D
     }
 
     float droga;
+    readonly PostawaZalogi postawa = new();
 
     int sprezynowy = -1;
 
@@ -2031,7 +2053,9 @@ public static class Tel
         Qnh = 242, Pitot = 243, Mokro = 244, Szron = 245, Wycier = 246, IcsNr = 247, IcsOd = 248, IcsMowi = 249,
         Celownik = 250, Pdi = 251, CelT = 252, Iff = 253, CelownikX = 254, CelownikZ = 255,
         // od 2026-12-19: pogoda (Sim/Pogoda.cs): rodzaj układu i ziarno pola chmur; reszta liczy się u każdego z zegara i czasu
-        Pogoda = 256, PogodaZiarno = 257, PogodaPostep = 258, Kotwica = 259, Ponton = 260, PontonX = 261, PontonZ = 262, PontonKurs = 263, Awaryjne = 264, RatunekZa = 265, Ile = 266;
+        Pogoda = 256, PogodaZiarno = 257, PogodaPostep = 258, Kotwica = 259, Ponton = 260, PontonX = 261, PontonZ = 262, PontonKurs = 263, Awaryjne = 264, RatunekZa = 265,
+        // od 2026-12-21: odczuwana grawitacja dla stojącej załogi (Sim/PostawaZalogi.cs): siła właściwa w środku masy, ω i ε, układ ciała
+        SilaX = 266, SilaY = 267, SilaZ = 268, OmX = 269, OmY = 270, OmZ = 271, EpsX = 272, EpsY = 273, EpsZ = 274, Ile = 275;
     public const int CelZas = 1, CelMa = 2, CelPdi = 4;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;
     public const int EfOlejL = 1, EfOlejP = 2, EfPaliwoKad = 4, EfZrzut = 8;

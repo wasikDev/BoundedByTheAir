@@ -418,7 +418,7 @@ public partial class Siec : Node
     static void PiszTelemetrie(BinaryWriter w, float[] tel)
     {
         int n = tel.Length;
-        w.Write((byte)n);
+        w.Write((ushort)n);   // od 2026-12-21 ponad 255 wartości
         var maska = new byte[(n + 7) / 8];
         for (int i = 0; i < n; i++) if (PotrzebaFloat(i, tel[i])) maska[i / 8] |= (byte)(1 << (i % 8));
         w.Write(maska);
@@ -429,7 +429,7 @@ public partial class Siec : Node
 
     static float[] CzytajTelemetrie(BinaryReader r)
     {
-        int n = r.ReadByte();
+        int n = r.ReadUInt16();
         var maska = r.ReadBytes((n + 7) / 8);
         var t = new float[n];
         for (int i = 0; i < n; i++) t[i] = (maska[i / 8] & (1 << (i % 8))) != 0 ? r.ReadSingle() : (float)r.ReadHalf();
