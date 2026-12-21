@@ -123,6 +123,32 @@ static class PostawaTest
         Lot2(geo);
         Chwyt3(geo);
         Ragdoll4(geo);
+        MiejscaNaprawy(geo);
+    }
+
+    /// <summary>2026-12-21: bot-mechanik przy kablu wieżyczki ogonowej stał pod kadłubem w powietrzu. Każde miejsce pracy
+    /// przy każdej instalacji (siatka punktów w jej pudłach) musi mieć stanie na podłodze w kadłubie, nie dalej niż ~2,5 m.</summary>
+    static void MiejscaNaprawy(Geometria geo)
+    {
+        var wn = new Wnetrze(geo.Wnetrze);
+        if (!wn.Jest) return;
+        var y = new Systemy();
+        int zle = 0, ile = 0; double maxOdl = 0; string gorsze = "";
+        foreach (var ins in y.Instalacje)
+            foreach (var (mn, mx) in ins.Pudla)
+                for (int i = 0; i <= 4; i++) for (int j = 0; j <= 2; j++) for (int k = 0; k <= 2; k++)
+                {
+                    ins.Miejsce = new W3(mn.X + (mx.X - mn.X) * j / 2, mn.Y + (mx.Y - mn.Y) * k / 2, mn.Z + (mx.Z - mn.Z) * i / 4);
+                    if (ins.MiejscePracy() is not W3 m) continue;
+                    ile++;
+                    var st = wn.MiejsceDoStania(m);
+                    bool ok = st is W3 p && wn.Podloga(p.X, p.Z, p.Y) is double fl && Math.Abs(fl - p.Y) < 0.01 && Math.Abs(p.X) <= wn.PolSzer(p.Z, p.Y + 0.9);
+                    if (!ok) { zle++; gorsze = $"{ins.Id} przy {m.X:F2}/{m.Y:F2}/{m.Z:F2}"; continue; }
+                    var r = (W3)st! + new W3(0, 1.2, 0) - m;   // ręce stojącego vs miejsce pracy
+                    if (r.Dl > maxOdl) { maxOdl = r.Dl; if (r.Dl > 2.5) gorsze = $"{ins.Id}: {r.Dl:F1} m od {m.X:F2}/{m.Y:F2}/{m.Z:F2}"; }
+                }
+        Console.WriteLine($"  miejsca napraw: {ile} punktów, bez stania {zle}, ręce najdalej {maxOdl:F2} m {(gorsze != "" ? "(" + gorsze + ")" : "")}");
+        S("każde miejsce naprawy ma stanie na podłodze w kadłubie (bez stania)", zle, 0, 0);
     }
 
     // ---------------- etap 4: ragdoll awatara ----------------
