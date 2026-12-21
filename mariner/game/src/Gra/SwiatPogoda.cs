@@ -21,6 +21,13 @@ public partial class Swiat
     float adaptacja = 1;
     /// <summary>Adaptacja oka (1 w dzień, do 3,5 w nocy) — lampy kabinowe ją uwzględniają (KokpitMechanik).</summary>
     public float Adaptacja => adaptacja;
+    /// <summary>Adaptacja oka we wnętrzu kadłuba (2026-12-21, user: „powinno być tak ciemno w środku w południe?”).
+    /// Ekspozycja była ustawiona na zewnątrz, więc wnętrze, do którego światło wpada tylko oknami, wychodziło prawie czarne.
+    /// Oko w kabinie otwiera się o 1–2 działki: cel zależy od przedziału (Gra: SwiatloKabiny.AdaptacjaPrzedzialu),
+    /// dochodzi do niego w ok. 1,5 s. W nocy (adaptacja już wysoka) wygasa, żeby nie rozświetlać lamp.</summary>
+    public float CelAdaptacjiWnetrza = 1;
+    float adaptacjaWnetrza = 1;
+    public float AdaptacjaWnetrza => adaptacjaWnetrza;
     /// <summary>Światło nieba z góry (sklepienie, z zachmurzeniem) — wnętrze kadłuba (SwiatloKabiny).</summary>
     public Color SwiatloNieba => kolSklepienie;
     /// <summary>Deszcz przy kamerze 0..1 i to, czy kamera jest w chmurze (dźwięk, szyby).</summary>
@@ -277,7 +284,11 @@ public partial class Swiat
         // pod pełną pokrywą mgła ma kolor szarego światła, nie nieba w kierunku patrzenia (z góry morze wychodziło beżowe, z odbiciem słońca)
         env.FogAerialPerspective = 0.75f * (1 - zachm);
         env.FogLightColor = mgla.Lerp(new Color(0.85f, 0.88f, 1f), BlyskTeraz);
-        env.TonemapExposure = Ekspozycja * adaptacja * (1 - 0.12f * zachm);
+        {   // wnętrze: cel z przedziału, słabnie, gdy noc już podbiła adaptację (3,5 = pełna noc → bez dodatku)
+            float cel = 1 + (CelAdaptacjiWnetrza - 1) * Mathf.Clamp((3.5f - adaptacja) / 2.5f, 0, 1);
+            adaptacjaWnetrza += (cel - adaptacjaWnetrza) * (float)(1 - Math.Exp(-dt / 1.5));
+        }
+        env.TonemapExposure = Ekspozycja * adaptacja * adaptacjaWnetrza * (1 - 0.12f * zachm);
         env.AmbientLightEnergy = 1f + BlyskTeraz * 3f;
         env.BackgroundEnergyMultiplier = 1f + BlyskTeraz * 4f;
         matOcean.SetShaderParameter("niebo_energia", env.BackgroundEnergyMultiplier);

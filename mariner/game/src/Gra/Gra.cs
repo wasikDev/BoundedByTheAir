@@ -964,6 +964,8 @@ public partial class Gra : Node3D
         return r;
     }
 
+    /// <summary>Siedzę w wieżyczce z kopułą (dziób, grzbiet, ogon) — tam widać niebo dookoła, oko się nie otwiera.</summary>
+    bool WWiezyczce() { int f = MojFotel(); return f >= 0 && f < KluczeFoteli.Count && BronStanowiska.TryGetValue(KluczeFoteli[f], out var b) && !b.StartsWith("WAIST"); }
     int MojFotel() => siec.Gracze.TryGetValue(siec.MojeId, out var g) ? g.Fotel : -1;
 
     Sterowanie SteryZTelemetrii()
@@ -1370,6 +1372,8 @@ public partial class Gra : Node3D
             bryzgi.Aktualizuj(tel, poz, q, sim.SrodekMasyModelu, vSam, poczatek, czas);
         }
         swiat.Aktualizuj(kamera.Position, poczatek, czas);
+        // adaptacja oka we wnętrzu (kamera w kadłubie: nie z zewnątrz, nie z pościgu); wieżyczki mają oszklenie dookoła → bez
+        swiat.CelAdaptacjiWnetrza = Zewnatrz || WWiezyczce() ? 1f : SwiatloKabiny.AdaptacjaPrzedzialu(OczyModel().Z);
         swiat.AktualizujPogode(tel.Length > Tel.Zegar ? tel[Tel.Zegar] : sys.Zegar, kamSw, vSam, kamera.Position, czas, delta);
         dzwiek.AktualizujPogode(swiat, !Zewnatrz, delta);
         {

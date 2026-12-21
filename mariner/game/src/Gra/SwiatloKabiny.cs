@@ -26,13 +26,33 @@ public partial class SwiatloKabiny : Node3D
     // ogon: prawie bez okien (oszklenie wieżyczki ogonowej daleko)
     public static readonly (float z0, float z1, float a, float b)[] Przedzialy =
     {
-        // 2026-12-21 (user: „za ciemno, za mało się rozchodzi światło z szyb”): kokpit i pokład lotniczy ok. 1,8×, reszta 1,5×
+        // 2026-12-21 (user: „za ciemno”, potem „powinno być tak ciemno w środku w południe?”): podniesione razem z adaptacją
+        // oka (AdaptacjaPrzedzialow). Wszystkie liczby to OCENA, nie pomiar.
         (-0.6f, 4.20f, 0.55f, 0.090f),
-        (4.20f, 7.10f, 0.22f, 0.036f),
-        (7.10f, 12.03f, 0.09f, 0.018f),
-        (12.03f, 16.16f, 0.20f, 0.033f),
-        (16.16f, 25.5f, 0.075f, 0.012f),
+        (4.20f, 7.10f, 0.30f, 0.050f),
+        (7.10f, 12.03f, 0.30f, 0.050f),
+        (12.03f, 16.16f, 0.28f, 0.045f),
+        (16.16f, 25.5f, 0.20f, 0.032f),
     };
+    // adaptacja oka w przedziale (mnożnik ekspozycji w dzień, OCENA): im mniej okien, tym szerzej otwarte oko.
+    // Kokpit z dużym oszkleniem mało, ogon prawie bez okien najwięcej; za oknami niebo się prześwietla, jak w kabinie naprawdę.
+    public static readonly float[] AdaptacjaPrzedzialow = { 2.0f, 2.8f, 3.6f, 3.0f, 3.8f };
+
+    /// <summary>Cel adaptacji oka dla oczu na stacji z (model), płynnie między przedziałami (±0,4 m).</summary>
+    public static float AdaptacjaPrzedzialu(float z)
+    {
+        float suma = 0, wagi = 0;
+        for (int i = 0; i < Przedzialy.Length; i++)
+        {
+            var (z0, z1, _, _) = Przedzialy[i];
+            float w = Mathf.SmoothStep(z0 - 0.4f, z0 + 0.4f, z) * (1 - Mathf.SmoothStep(z1 - 0.4f, z1 + 0.4f, z));
+            if (i == 0) w = 1 - Mathf.SmoothStep(z1 - 0.4f, z1 + 0.4f, z);   // nos przed kokpitem (bombardier) jak kokpit
+            if (i == Przedzialy.Length - 1) w = Mathf.SmoothStep(z0 - 0.4f, z0 + 0.4f, z);
+            suma += AdaptacjaPrzedzialow[i] * w; wagi += w;
+        }
+        return wagi > 1e-4f ? suma / wagi : 1;
+    }
+
     // odbicie od ścian i podłóg w Interior Green (ANA 611 #6f7a4a): światło odbite przybiera ich kolor (35 % — ocena)
     static readonly Color KolorOdbity = new Color(0.435f, 0.478f, 0.29f);
 
