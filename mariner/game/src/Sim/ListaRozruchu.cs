@@ -126,7 +126,9 @@ public static class ListaRozruchu
     {
         new("zasilanie radia", new[] { RadioPrad() }),
         new("nasłuch bazy 4235 kHz na RAX MEDIUM", nasluchBazy),
-        new("GO-9 gotowy do meldunku: zasilanie, kanał 2", new[] { On("GO9_ZAS", "GO-9 zasilanie ON"), Poz("GO9_KANAL", 1, "GO-9 kanał 2 (4235 kHz)") }),
+        new("GO-9 gotowy do meldunku: FILAMENT, kanał 2, po 30 s PLATE (sekcja 2, obok EMISSION)",
+            new[] { On("GO9_ZAS", "GO-9 FILAMENT ON"), Poz("GO9_KANAL", 1, "GO-9 kanał 2 (4235 kHz)"),
+                    Czekaj((k, w) => w.Go9Grzanie > 0.99, "lampy GO-9 się grzeją (ok. 30 s od FILAMENT)"), On("GO9_WN", "GO-9 PLATE ON (wysokie napięcie)") }),
     };
 
     static readonly Krok[] radioKontakt =
@@ -134,7 +136,7 @@ public static class ListaRozruchu
         new("zasilanie radia", new[] { RadioPrad() }),
         new("GO-9: zasilanie, kanał 2, lampy nagrzane, wysokie napięcie",
             new[] { On("GO9_ZAS", "GO-9 zasilanie ON"), Poz("GO9_KANAL", 1, "GO-9 kanał 2 (4235 kHz)"),
-                    Czekaj((k, w) => w.Go9Grzanie > 0.99, "lampy GO-9 się grzeją"), On("GO9_WN", "GO-9 wysokie napięcie ON") }),
+                    Czekaj((k, w) => w.Go9Grzanie > 0.99, "lampy GO-9 się grzeją"), On("GO9_WN", "GO-9 PLATE ON (wysokie napięcie)") }),
         new("GO-9 strojenie: trzymaj klucz (Spacja) i kręć — stopień mocy na spadek prądu anody, antena na największy prąd anteny",
             new[] { Blisko("GO9_PA", k => Systemy.Pa(1), 0.04, "GO-9 strojenie stopnia mocy (ok. 27)"),
                     Blisko("GO9_ANT", k => Systemy.Ant(1, P(k, "GO9_ANTENA") == 1, 0), 0.05, "GO-9 strojenie anteny (ok. 34 przy antenie stałej)") }),
