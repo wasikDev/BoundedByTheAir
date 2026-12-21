@@ -65,7 +65,8 @@ public partial class Kokpit
         foreach (var (id, w) in pom) A("GO9_" + id, Skok(g + w, 3, id == "S3_ZAKRES" ? 50 : 40), 0.02f);
         A("GO9_S3_DOL_SW", Rz(g + "3_BOTTOM_SW", 72, 36, 0), 0.01f);
         A("LM7_ZAS", Dz2("PIV_AUX_SWITCH0"), 0.01f);           // tabliczka POWER w skrzynce LM-7
-        A("LM7_STROJ", Rx("PIV_AUX_KNOB0", 0, -720), 0.022f);          // duża tarcza falomierza pod napisem LM-7 FREQUENCY METER
+        // tarcza jednostek (100 działek na obrót) i bęben setek: odczyt = kHz − 400 w zakresie LOW, jak w tabelce FREQ. CHECK na GO-9
+        d["LM7_STROJ"] = (new[] { Rx("PIV_AUX_KNOB0", 0, -46 * 360), Rz("PIV_LM7_HUNDREDS", 0, -46 * 7.2f) }, "", 0.022f);
         A("LM7_KWARC", Dz2("PIV_LM7_CRYSTAL"), 0.01f);
         A("LM7_ZAKRES", Skok("PIV_LM7_BAND", 2, 52), 0.012f);
         A("LM7_KOREKTA", Rx("PIV_LM7_CORRECTOR", 0, 180), 0.012f);
@@ -104,7 +105,11 @@ public partial class Kokpit
                 kop.EmissionEnabled = true;
                 kop.Emission = skala ? new Color(1f, 0.62f, 0.28f) : new Color(1f, 0.92f, 0.8f);
                 kop.EmissionEnergyMultiplier = 0;
-                if (kop.AlbedoTexture != null) kop.EmissionTexture = kop.AlbedoTexture;
+                if (kop.AlbedoTexture != null)
+                {   // Multiply: świecą cyfry i podziałka, nie całe tło (domyślne Add zalewało skalę)
+                    kop.EmissionTexture = kop.AlbedoTexture;
+                    kop.EmissionOperator = BaseMaterial3D.EmissionOperatorEnum.Multiply;
+                }
                 mi.SetSurfaceOverrideMaterial(s, kop);
                 (skala ? skaleRadia : tarczeGo9).Add(kop);
             }

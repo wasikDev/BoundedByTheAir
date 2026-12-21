@@ -21,7 +21,7 @@ public partial class Kokpit
     // podstawa, punkt kontrolny łuku ramienia, klosz, cel światła (układ modelu)
     static readonly (string Nazwa, Vector3 Podstawa, Vector3 Luk, Vector3 Klosz, Vector3 Cel)[] LampyRamion =
     {
-        ("LAMPA_RADIO", new(0.85f, 3.215f, 5.50f), new(0.70f, 3.52f, 5.48f), new(0.58f, 3.24f, 5.36f), new(0.86f, 2.98f, 4.98f)),
+        ("LAMPA_RADIO", new(0.765f, 3.2135f, 5.615f), new(0.66f, 3.56f, 5.50f), new(0.60f, 3.35f, 5.30f), new(0.82f, 2.98f, 5.00f)),
         ("LAMPA_FE", new(0.98f, 3.70f, 6.90f), new(0.97f, 3.92f, 6.84f), new(0.83f, 3.70f, 6.75f), new(0.45f, 3.22f, 6.93f)),
     };
 
