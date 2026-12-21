@@ -30,12 +30,14 @@ public static class Radio
         "baza nie odpowiada (za słaby sygnał)", "baza potwierdza odbiór (R) — słychać na 4235 kHz",
         "baza nie zrozumiała depeszy — prosi o powtórzenie (AGN)",
         // od 2026-12-19: osobny przycisk NADAJ (klucz automatyczny) mówi od razu, czego brakuje
-        "GO-9 bez zasilania — włącz żarzenie (GO-9 ON), u mechanika RADIO POWER i szynę 11", "lampy GO-9 jeszcze się grzeją — poczekaj ok. 30 s",
-        "wysokie napięcie GO-9 wyłączone — depesza nie wyjdzie w eter", "kanał GO-9 nie jest 2 — baza nasłuchuje na 4235 kHz, nadaję mimo to",
+        "GO-9 nie ma żarzenia — przełącz FILAMENT (górny przełącznik szafy GO-9) na ON", "lampy GO-9 jeszcze się grzeją — poczekaj ok. 30 s od FILAMENT ON",
+        "wysokie napięcie GO-9 wyłączone — przełącz PLATE (sekcja 2 szafy, obok EMISSION) na ON; depesza nie wyjdzie w eter", "kanał GO-9 nie jest 2 — baza nasłuchuje na 4235 kHz, nadaję mimo to",
         "klucz automatyczny przerwany", "klucz automatyczny już nadaje — przerwij (Backspace) albo poczekaj",
         "depesza nadana — baza odebrała sygnał, odpowiedź za kilka sekund na RAX MEDIUM 4235 kHz (CW)",
         // od 2026-12-20: falomierz LM-7
         "LM-7: rezonans z kluczowanym nadajnikiem GO-9 — tarcza pokazuje jego częstotliwość",
+        // od 2026-12-21: GO-9 mówi, którego kroku zasilania brakuje
+        "GO-9 nie ma zasilania radia — mechanik musi włączyć RADIO POWER", "GO-9 nie ma szyny 11 — mechanik musi ją włączyć",
     };
     /// <summary>Falomierz LM-7: częstotliwość tarczy [kHz] w zakresie 1 (400–5000) albo 2 (5000–10000) — założenie gry.</summary>
     public static double LmCzest(int zakres, double v) => zakres == 0 ? 400 + 4600 * v : 5000 + 5000 * v;
@@ -341,10 +343,11 @@ public partial class Systemy
         if (i < 0) { if (autoTekst != null) { autoTekst = null; K.Ustaw(i_("RADIO_KLUCZ"), 0); Komunikat("klucz automatyczny przerwany"); } return; }
         if (i >= RadioDepesze.Lista.Count) return;
         if (autoTekst != null) { Komunikat("klucz automatyczny już nadaje — przerwij (Backspace) albo poczekaj"); return; }
-        bool zas = K.Wl(i_("FE_RADIO")) && K.Wl(i_("GO9_ZAS")) && K.Wl(i_("FE_SZYNA_11"));
-        if (!zas) { Komunikat("GO-9 bez zasilania — włącz żarzenie (GO-9 ON), u mechanika RADIO POWER i szynę 11"); return; }
-        if (Go9Grzanie < 0.99) { Komunikat("lampy GO-9 jeszcze się grzeją — poczekaj ok. 30 s"); return; }
-        if (!K.Wl(i_("GO9_WN"))) { Komunikat("wysokie napięcie GO-9 wyłączone — depesza nie wyjdzie w eter"); return; }
+        if (!K.Wl(i_("FE_RADIO"))) { Komunikat("GO-9 nie ma zasilania radia — mechanik musi włączyć RADIO POWER"); return; }
+        if (!K.Wl(i_("FE_SZYNA_11"))) { Komunikat("GO-9 nie ma szyny 11 — mechanik musi ją włączyć"); return; }
+        if (!K.Wl(i_("GO9_ZAS"))) { Komunikat("GO-9 nie ma żarzenia — przełącz FILAMENT (górny przełącznik szafy GO-9) na ON"); return; }
+        if (Go9Grzanie < 0.99) { Komunikat("lampy GO-9 jeszcze się grzeją — poczekaj ok. 30 s od FILAMENT ON"); return; }
+        if (!K.Wl(i_("GO9_WN"))) { Komunikat("wysokie napięcie GO-9 wyłączone — przełącz PLATE (sekcja 2 szafy, obok EMISSION) na ON; depesza nie wyjdzie w eter"); return; }
         if (K.Poz(i_("GO9_KANAL")) != 1) Komunikat("kanał GO-9 nie jest 2 — baza nasłuchuje na 4235 kHz, nadaję mimo to");
         autoTekst = RadioDepesze.Lista[i].Pelna; autoNr = i; autoT = 0; autoKoniec = Morse.Czas(autoTekst);
     }
