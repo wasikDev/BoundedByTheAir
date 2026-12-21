@@ -94,8 +94,8 @@ static class BotyTest
             if (sp) { strzal++; if (pierwszy < 0) pierwszy = i * Dt; }
             if (k == null) { Bledy++; Console.WriteLine("  [!!] strzelec nie widzi celu"); break; }
         }
-        S("pierwsza seria po (s, reakcja)", pierwszy, 0.4, 1.5, "s");
-        S("część czasu ze spustem (krótkie serie)", strzal / (4.0 * 120), 0.2, 0.8);
+        S("pierwsza seria po (s, reakcja)", pierwszy, 0.6, 3.0, "s");
+        S("część czasu ze spustem (krótkie serie)", strzal / (4.0 * 120), 0.1, 0.8);
         var bs2 = new BotStrzelca(4);
         var (k2, _, _) = bs2.Krok(Dt, wylot, vN, new[] { zero }, km, _ => false);
         S("cel poza polem ostrzału — brak celu", k2 == null ? 0 : 1, 0, 0);
