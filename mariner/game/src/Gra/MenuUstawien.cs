@@ -40,7 +40,7 @@ public partial class MenuUstawien : CenterContainer
         tyt.AddThemeColorOverride("font_color", new Color(0.93f, 0.88f, 0.72f));
         v.AddChild(tyt);
 
-        zakladki = new TabContainer { CustomMinimumSize = new Vector2(660, 430) };
+        zakladki = new TabContainer { CustomMinimumSize = new Vector2(660, 470) };
         v.AddChild(zakladki);
 
         // ---------- Grafika ----------
@@ -50,7 +50,7 @@ public partial class MenuUstawien : CenterContainer
         preset.ItemSelected += i =>
         {
             if (wOdswiezaniu) return;
-            if (i < 3) u.ZastosujPreset((Preset)i); else u.Preset = Preset.Wlasne;
+            if (i < (int)Preset.Wlasne) u.ZastosujPreset((Preset)i); else u.Preset = Preset.Wlasne;
             Zmien(false);
         };
         Wiersz(g, "Jakość grafiki", preset);
@@ -61,20 +61,33 @@ public partial class MenuUstawien : CenterContainer
         Wybor(g, "Rozmiar okna", okna.ToArray(), () => Math.Max(0, Array.FindIndex(UstawieniaDane.Okna, o => o.W == u.OknoSzer && o.H == u.OknoWys)),
             i => (u.OknoSzer, u.OknoWys) = UstawieniaDane.Okna[i], false);
         Suwak(g, "Rozdzielczość renderu", 50, 100, 5, () => u.SkalaRenderu * 100, x => u.SkalaRenderu = x / 100, x => $"{x:F0} %");
+        Wybor(g, "Skalowanie obrazu", UstawieniaDane.NazwySkalowania, () => u.Skalowanie, i => u.Skalowanie = i, false);
         Wybor(g, "Cienie", UstawieniaDane.NazwyCieni, () => u.Cienie, i => u.Cienie = i);
         Wybor(g, "Wygładzanie krawędzi", UstawieniaDane.NazwyWygladzania, () => u.Wygladzanie, i => u.Wygladzanie = i);
         Suwak(g, "Zasięg widoczności", 15, 60, 5, () => u.ZasiegKm, x => u.ZasiegKm = (int)x, x => $"{x:F0} km");
+        Wybor(g, "Okluzja otoczenia (SSAO)", UstawieniaDane.NazwySsao, () => u.Ssao, i => u.Ssao = i);
         Wybor(g, "Szczegóły oceanu", UstawieniaDane.NazwyOceanu, () => u.Ocean, i => u.Ocean = i);
-        Przelacznik(g, "Chmury", () => u.Chmury, b => u.Chmury = b);
+        Przelacznik(g, "Drobne fale oceanu (FFT na karcie)", () => u.OceanFft, b => u.OceanFft = b);
+        Wybor(g, "Chmury objętościowe", UstawieniaDane.NazwyChmur, () => u.JakoscChmur, i => u.JakoscChmur = i);
+        Wybor(g, "Cząstki (dym, bryzgi, ogień)", UstawieniaDane.NazwyCzastek, () => u.Czastki, i => u.Czastki = i);
         Przelacznik(g, "Poświata (glow)", () => u.Poswiata, b => u.Poswiata = b);
         Przelacznik(g, "Synchronizacja pionowa (V-Sync)", () => u.Vsync, b => u.Vsync = b);
         var limity = new List<string>();
         foreach (var l in UstawieniaDane.LimityFps) limity.Add(l == 0 ? "bez limitu" : $"{l} kl./s");
         Wybor(g, "Limit klatek", limity.ToArray(), () => Math.Max(0, Array.IndexOf(UstawieniaDane.LimityFps, u.LimitFps)), i => u.LimitFps = UstawieniaDane.LimityFps[i]);
-        Przelacznik(g, "Licznik klatek na ekranie", () => u.LicznikFps, b => u.LicznikFps = b, false);
+        Wybor(g, "Licznik wydajności na ekranie", UstawieniaDane.NazwyLicznika, () => u.LicznikFps, i => u.LicznikFps = i, false);
+        var pomiar = new Button { Text = "Uruchom test (ok. 70 s)", TooltipText = "Lot solo w stałej pogodzie, kabina i widok z zewnątrz; raport do pliku. Esc przerywa." };
+        pomiar.Pressed += () =>
+        {
+            if (!PomiarWydajnosci.Dostepny) { info.Text = "Test wydajności uruchamia się z menu głównego, przed lotem."; return; }
+            Zamknij(true);
+            PomiarWydajnosci.Popros();
+        };
+        Wiersz(g, "Test wydajności karty", pomiar);
         var rada = new Label
         {
-            Text = "Słabszy komputer: wybierz „Niskie”. Najwięcej daje rozdzielczość renderu i cienie.",
+            Text = "Słabszy komputer: wybierz „Niskie”. Najwięcej dają rozdzielczość renderu (z FSR), cienie, chmury i SSAO. "
+                + "Test wydajności zapisuje raport (karta, ustawienia, klatki/s) — wyślij go nam z wynikiem.",
             AutowrapMode = TextServer.AutowrapMode.WordSmart, CustomMinimumSize = new Vector2(600, 0),
         };
         rada.AddThemeColorOverride("font_color", new Color(0.75f, 0.78f, 0.7f));
@@ -150,7 +163,9 @@ public partial class MenuUstawien : CenterContainer
 
     GridContainer Zakladka(string nazwa)
     {
-        var m = new MarginContainer { Name = nazwa };
+        // przewijanie: zakładka Grafika ma ok. 20 wierszy, w oknie 1280 × 720 nie mieści się w całości
+        var sc = new ScrollContainer { Name = nazwa, HorizontalScrollMode = ScrollContainer.ScrollMode.Disabled };
+        var m = new MarginContainer { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         m.AddThemeConstantOverride("margin_left", 12); m.AddThemeConstantOverride("margin_right", 12);
         m.AddThemeConstantOverride("margin_top", 12); m.AddThemeConstantOverride("margin_bottom", 8);
         var kol = new VBoxContainer();
@@ -158,8 +173,8 @@ public partial class MenuUstawien : CenterContainer
         var g = new GridContainer { Columns = 2 };
         g.AddThemeConstantOverride("h_separation", 24);
         g.AddThemeConstantOverride("v_separation", 8);
-        kol.AddChild(g); m.AddChild(kol);
-        zakladki.AddChild(m);
+        kol.AddChild(g); m.AddChild(kol); sc.AddChild(m);
+        zakladki.AddChild(sc);
         return g;
     }
 
