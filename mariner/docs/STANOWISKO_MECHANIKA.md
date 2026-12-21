@@ -17,6 +17,12 @@ przy oblodzeniu gaźnika, sprężarka LOW poniżej 11 500 ft, przełączanie zbi
 → tylny), zawór krzyżowy po awarii pompy przetłaczającej. Komputer nie cofa decyzji gracza — tylko je kontynuuje.
 Gdy mechanikiem jest człowiek, U u pilota nie uruchamia silników.
 
+## Oświetlenie (od 2026-12-21)
+
+Lampka na giętkim ramieniu przy lewym górnym rogu tablicy (`FE_LAMPA`: OFF / przyciemniona / pełna, obwód G14, założenie gry).
+Mechanik komputerowy i bot-mechanik przy rozruchu włączają szynę 8 (oświetlenie przedziałów); po zmroku także pokrętło 37
+na DIM, podświetlenie tablicy 27-13 na 50 % i lampkę (przyciemnioną). RED nadal jest na pokrętle 37 dla gracza.
+
 ## Rozruch ręczny (na ziemi lub w wodzie)
 
 1. BATTERY (28-29) ON, ewentualnie agregat: zapłon APU (28-21), paliwo APU (26-4), pociągnij linkę rozrusznika
@@ -87,7 +93,7 @@ Kod: `src/Sim/KabinaObwody.cs`, `src/Sim/SystemyMechanikObwody.cs`.
   rozruszników (też rozruch na polecenie U), G4 akumulatory, G5 silnik klap, G6 prądnica agregatu, G7 przód kadłuba
   (nagrzewnica, wentylatory, wieżyczka dziobowa), G8 zmiana skoku śmigieł, G9 pompy przetłaczające, G10 paliwomierze
   i lampki paliwa, G11 przyrządy elektryczne pilotów, G12 radio i nadajniki, G14 oświetlenie tablicy mechanika
-  i reflektorki nawigatora, D1 oświetlenie tablicy pilotów i UV, D2 oświetlenie przedziałów, D3 reflektory lądowania,
+  i lampki stanowisk (nawigator, radio, mechanik), D1 oświetlenie tablicy pilotów i UV, D2 oświetlenie przedziałów, D3 reflektory lądowania,
   D4/D5 skrzydło L/P (pompa w zbiorniku, osłony, chłodnica), D6 tył kadłuba (wieżyczki grzbietowa i ogonowa, kuchenka),
   D7 kompas zdalny nawigatora, G13 zrzut flar (pulpit 22: 4 flary na wyrzutnię, spadochron, 3 min światła). D8–D10 (rezerwa) bez działania.
 - **Wybijanie**: w locie co ok. 15–30 min losowy włączony obwód wyskakuje (meldunek z numerem), rozrusznik trzymany

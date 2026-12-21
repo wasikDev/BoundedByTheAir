@@ -220,6 +220,10 @@ public static class Pogoda
     public static void Slonce(double zegar, out double wys, out double az) =>
         Pozycja((zegar / 3600.0 - 12) * 15, Deklinacja, out wys, out az);
 
+    /// <summary>Za ciemno w kadłubie bez lamp: słońce niżej niż 3° nad horyzontem (próg zgadnięty — w środku robi się ciemno
+    /// już przed zachodem). Boty zapalają wtedy lampki stanowisk i przyciemnione (DIM) oświetlenie przedziałów.</summary>
+    public static bool Ciemno(double zegar) { Slonce(zegar, out double w, out _); return w < 3; }
+
     /// <summary>Księżyc: przesunięty względem słońca o fazę (przybywający wschodzi po południu), deklinacja ok. +15°.</summary>
     public static void Ksiezyc(double zegar, out double wys, out double az) =>
         Pozycja((zegar / 3600.0 - 12) * 15 - FazaKsiezyca * 360, 15, out wys, out az);

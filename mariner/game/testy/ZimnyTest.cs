@@ -33,7 +33,7 @@ static class ZimnyTest
     static ListaRozruchu.Wsk Wsk(Systemy y) => new()
     {
         Napiecie = y.Napiecie, Go9Grzanie = y.Go9Grzanie, RadarGrzanie = y.RadarGrzanie, ApuCisnOleju = y.ApuCisnOleju,
-        DzialaL = y.Dziala[0], DzialaP = y.Dziala[1], PradPrzyrz = y.PradDlaPrzyrzadow,
+        DzialaL = y.Dziala[0], DzialaP = y.Dziala[1], PradPrzyrz = y.PradDlaPrzyrzadow, Noc = Pogoda.Ciemno(y.Zegar),
     };
 
     static int NrKroku(string st, Systemy y)
@@ -72,7 +72,7 @@ static class ZimnyTest
         Krok(s, y, 15);
         U(y, "FE_GEN_POM", 1); Krok(s, y, 2);
         S("agregat trzyma szynę", y.Napiecie, 25, 29, "V");
-        foreach (int n in new[] { 1, 2, 3, 4, 5, 6, 10, 11 }) U(y, $"FE_SZYNA_{n}", 1);
+        foreach (int n in new[] { 1, 2, 3, 4, 5, 6, 8, 10, 11 }) U(y, $"FE_SZYNA_{n}", 1);
         U(y, "FE_RADIO", 1); U(y, "FE_INWERTER", 1);
         U(y, "FE_PAL_KADL", 1);
         foreach (var G in new[] { "L", "P" })
@@ -84,7 +84,7 @@ static class ZimnyTest
         Krok(s, y, 2);
         S("przyrządy z przetwornicy", y.PradDlaPrzyrzadow ? 1 : 0, 1, 1);
         S("ciśnienie paliwa z pompy w skrzydle", y.CisnPaliwa[0], 7, 12, "psi");
-        S("mechanik czeka na pilotów (krok 8)", NrKroku("engineer", y), 8, 8);
+        S("mechanik czeka na pilotów (krok 9; krok 3 = światło nocne, w dzień pominięty)", NrKroku("engineer", y), 9, 9);
         // pilot
         U(y, "PRZEP_L", 0.08f); U(y, "PRZEP_P", 0.08f); U(y, "ZAP_L", 3); U(y, "ZAP_P", 3);
         S("pilot czeka na mechanika (krok 5)", NrKroku("pilot", y), 5, 5);
@@ -150,6 +150,25 @@ static class ZimnyTest
         S("mechanik komputerowy: oba silniki z zimnego", (y.Dziala[0] ? 1 : 0) + (y.Dziala[1] ? 1 : 0), 2, 2);
         Krok(s, y, 10);
         S("mechanik komputerowy: szyna", y.Napiecie, 22, 29, "V");
+        S("mechanik komputerowy: szyna 8 (oświetlenie przedziałów)", y.K.Wl(I("FE_SZYNA_8")) ? 1 : 0, 1, 1);
+        S("mechanik komputerowy w dzień: pokrętło 37 zostaje FULL", y.K.Poz(I("FE_POKRETLO_37")), 0, 0);
+
+        // 3b. noc (21:00): mechanik komputerowy daje przyciemnione przedziały, podświetlenie tablicy i lampkę; listy chcą lampek
+        (s, y) = Zimny(geo);
+        y.Zegar = 21 * 3600;
+        S("21:00 = ciemno w kadłubie", Pogoda.Ciemno(y.Zegar) ? 1 : 0, 1, 1);
+        S("12:00 = jasno", Pogoda.Ciemno(12 * 3600) ? 1 : 0, 0, 0);
+        S("noc: lista radia zaczyna od kroku 1", NrKroku("radio", y), 1, 1);
+        U(y, "ZAP_L", 3); U(y, "ZAP_P", 3);
+        y.UruchomSilnik(0, s);
+        Krok(s, y, 2);
+        S("noc, mechanik komputerowy: pokrętło 37 DIM", y.K.Poz(I("FE_POKRETLO_37")), 1, 1);
+        S("noc, mechanik komputerowy: lampka mechanika", y.K.Poz(I("FE_LAMPA")), 1, 2);
+        S("noc, mechanik komputerowy: podświetlenie tablicy", y.K.Wart(I("FE_PODSW_1")), 0.3, 1);
+        var rn = ListaRozruchu.Rozruch("radio", y.K, Wsk(y));
+        U(y, "FE_RADIO", 1); U(y, "FE_SZYNA_11", 1); Krok(s, y, 1);
+        rn = ListaRozruchu.Rozruch("radio", y.K, Wsk(y));
+        S("noc: radio najpierw lampka stołu", rn is { } q && q.Element == I("RADIO_LAMPA") ? 1 : 0, 1, 1);
 
         // 4. szybki start (F2/F3, --start=gotowy): wszystko z powrotem włączone, silniki pracują
         (s, y) = Zimny(geo);
