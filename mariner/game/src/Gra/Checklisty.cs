@@ -183,7 +183,7 @@ public partial class Checklisty : CanvasLayer
                 {
                     Napiecie = tel[Tel.Napiecie], Go9Grzanie = tel[Tel.Go9Grzanie], RadarGrzanie = tel[Tel.RadarGrzanie], ApuCisnOleju = tel[Tel.ApuCisnOl],
                     DzialaL = tel[Tel.Dziala0] > 0.5f, DzialaP = tel[Tel.Dziala1] > 0.5f, PradPrzyrz = tel[Tel.PradPrzyrz] > 0.5f,
-                    AntenaWl = tel[Tel.AntenaWl], BazaOdlM = tel[Tel.BazaOdl],
+                    AntenaWl = tel[Tel.AntenaWl], BazaOdlM = tel[Tel.BazaOdl], Noc = Mariner.Sim.Pogoda.Ciemno(tel[Tel.Zegar]),
                 };
                 foreach (var (t, ok) in ListaRozruchu.Kroki(stanowisko, kab, w))
                     sb.Append(ok ? $"[color=#2d6a2d][X][/color] [color=#6b6358]{++n}. {t}[/color]\n" : $"[ ] {++n}. {t}\n");

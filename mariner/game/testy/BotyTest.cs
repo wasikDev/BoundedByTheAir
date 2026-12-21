@@ -25,6 +25,7 @@ static class BotyTest
         y.PoUstawieniu(s, false);
         y.ZimnyCiemny(s);
         y.MechanikAI = true;
+        y.Misja.Qnh = 30.05;   // QNH misji jest losowe (ziarno z zegara); 29,92 = nastawa domyślna i 2. pilot nie miałby nic do zrobienia (test wtedy padał)
         var b = new BotyZalogi(7);
         foreach (var st in new[] { "copilot", "engineer", "radio", "radar", "navigator" }) b.Aktywne.Add(st);
         int I(string id) => Kabina.I(id);

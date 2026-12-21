@@ -26,7 +26,7 @@ public static partial class Kabina
         new("przyrządy elektryczne pilotów", new[] { "BEZP25_4" }),                                           // G11
         new("zasilanie radia i nadajników", new[] { "FE_RADIO", "FE_SZYNA_11" }),                             // G12
         new("zrzut flar (pulpit 22)", Array.Empty<string>()),                                                      // G13
-        new("oświetlenie tablicy mechanika i reflektorki nawigatora", Array.Empty<string>()),                 // G14
+        new("oświetlenie tablicy mechanika i lampki stanowisk (nawigator, radio, mechanik)", Array.Empty<string>()), // G14
         new("oświetlenie tablicy pilotów i lampy UV", Array.Empty<string>()),                                 // D1
         new("oświetlenie przedziałów", new[] { "FE_SZYNA_8" }),                                               // D2
         new("reflektory lądowania", new[] { "SWIATLA_1", "SWIATLA_2" }),                                      // D3
