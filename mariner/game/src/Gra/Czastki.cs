@@ -7,7 +7,7 @@ namespace Mariner.Gra;
 public static class Czastki
 {
     static ImageTexture? klab, iskra, blaszka, jezyk;
-    static Shader? jezykShader;
+    static Shader? jezykShader, jezykShaderDodaj;
 
     /// <summary>Miękki kłąb (dym, para, mgiełka, płomień): okrągły spadek krycia i postrzępiony brzeg z szumu.</summary>
     public static ImageTexture Klab()
@@ -94,10 +94,18 @@ public static class Czastki
 
     /// <summary>Materiał języków ognia: billboard obracany tylko wokół osi Y cząstki (ParticleFlagAlignY = kierunek ruchu),
     /// więc płomień jest wydłużony wzdłuż strugi i zawsze zwrócony do kamery. Wbudowany billboard Y trzyma pion świata,
-    /// stąd własny shader.</summary>
-    public static ShaderMaterial MatJezyk()
+    /// stąd własny shader. dodaj = mieszanie dodawane (płomień wydechu: świeci w nocy, w dzień prawie niewidoczny).</summary>
+    public static ShaderMaterial MatJezyk(bool dodaj = false)
     {
-        jezykShader ??= new Shader { Code = """
+        Shader sh;
+        if (dodaj) sh = jezykShaderDodaj ??= new Shader { Code = KodJezyka.Replace("shadows_disabled;", "shadows_disabled, blend_add;") };
+        else sh = jezykShader ??= new Shader { Code = KodJezyka };
+        var m = new ShaderMaterial { Shader = sh };
+        m.SetShaderParameter("tex", Jezyk());
+        return m;
+    }
+
+    const string KodJezyka = """
 shader_type spatial;
 render_mode unshaded, cull_disabled, depth_draw_never, shadows_disabled;
 uniform sampler2D tex : source_color, filter_linear_mipmap, repeat_disable;
@@ -117,11 +125,7 @@ void fragment() {
     ALBEDO = COLOR.rgb * t.rgb;
     ALPHA = COLOR.a * t.a;
 }
-""" };
-        var m = new ShaderMaterial { Shader = jezykShader };
-        m.SetShaderParameter("tex", Jezyk());
-        return m;
-    }
+""";
 
     /// <summary>Materiał billboardu cząstek: kolor z rampy (vertex color), miękkie wtapianie w geometrię.</summary>
     public static StandardMaterial3D Mat(Color c, bool dodaj = false, bool punkt = false) => new()

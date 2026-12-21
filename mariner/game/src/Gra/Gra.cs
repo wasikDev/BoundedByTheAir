@@ -33,6 +33,8 @@ public partial class Gra : Node3D
     string zglTest = "";
     SamolotWizual wiz = null!;
     EfektyWyciekow efekty = null!;
+    EfektyWydechu wydechy = null!;
+    BryzgiWody bryzgi = null!;
     EfektyWalki walka = null!;
     UzbrojenieWizual uzbrWiz = null!;
     SwiatlaZewnetrzne swiatlaZewn = null!;
@@ -160,6 +162,9 @@ public partial class Gra : Node3D
         // o −środek masy — wcześniej pożar silnika wisiał ~8 m za gondolą, nad skrzydłem przy kadłubie
         efekty = new EfektyWyciekow(geo) { Name = "Efekty", Wiz = wiz };
         wnetrze.AddChild(efekty);
+        wydechy = new EfektyWydechu(geo) { Name = "Wydechy" };   // płomienie i dym z wydechów (EfektyWydechu.cs)
+        wnetrze.AddChild(wydechy);
+        bryzgi = new BryzgiWody(geo);   // bryzgi spod dziobu i redanu na rozbiegu (BryzgiWody.cs)
         kokpit = new Kokpit { Name = "Kokpit" };
         wnetrze.AddChild(kokpit);
         kokpit.Zbuduj();
@@ -1239,6 +1244,7 @@ public partial class Gra : Node3D
         ostatniStan = sw;
         if (tel.Length >= Tel.Ile) wiz.UstawWolanty(tel[Tel.DrPoch], tel[Tel.DrPrze]);
         efekty.Aktualizuj(tel);
+        wydechy.Aktualizuj(tel, delta);
         efekty.AktualizujNagrania(tel, sys.K, delta);
         if (bezWolantu) wiz.UkryjWolanty();
         kokpit.PokazStan(sys.K);
@@ -1294,6 +1300,7 @@ public partial class Gra : Node3D
             var redan = poz + q.Obroc(new W3(0, 0, 11.5) - sim.SrodekMasyModelu);
             bool wWodzie = tel.Length > Tel.NaWodzie && tel[Tel.NaWodzie] > 0.5f && redan.Y - Ocean.Wysokosc(redan.X, redan.Z, czas) < 2.0;
             swiat.UstawKilwater(redan, Math.Sqrt(vSam.X * vSam.X + vSam.Z * vSam.Z), wWodzie, czas, q.Obroc(new W3(0, 0, 1)));
+            bryzgi.Aktualizuj(tel, poz, q, sim.SrodekMasyModelu, vSam, poczatek, czas);
         }
         swiat.Aktualizuj(kamera.Position, poczatek, czas);
         swiat.AktualizujPogode(tel.Length > Tel.Zegar ? tel[Tel.Zegar] : sys.Zegar, kamSw, vSam, kamera.Position, czas, delta);
