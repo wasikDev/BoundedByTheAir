@@ -121,6 +121,74 @@ static class PostawaTest
         }
         Ocean.UstawStan(1.0);
         Lot2(geo);
+        Chwyt3(geo);
+    }
+
+    // ---------------- etap 3: chwyt ----------------
+    static void Chwyt3(Geometria geo)
+    {
+        var wn = new Wnetrze(geo.Wnetrze);
+        if (!wn.Jest) return;
+        var cm = new Samolot(geo, 50000).SrodekMasyModelu;
+        W3 F(double gx, double gy, double gz) => new(-gx * Jedn.G, -gy * Jedn.G, -gz * Jedn.G);
+        foreach (var (opis, st) in new[] { ("pokład główny, oś (s 13,6)", new W3(0, 1.05, 13.6)), ("pokład lotniczy, oś (s 4,6)", new W3(0, 2.25, 4.6)),
+                                            ("między kojami (s 9,0)", new W3(0, 1.05, 9.0)), ("podest pilotów (s 3,4)", new W3(0, 2.55, 3.4)) })
+        {
+            double d = wn.Uchwyt(st.X, st.Y + 1.45, st.Z, out var pk);
+            Console.WriteLine($"  uchwyt z barku stojącego, {opis}: {d:F2} m (punkt x {pk.X:F2} h {pk.Y:F2} s {pk.Z:F2})");
+            if (st.Z < 13) S($"stojący w osi sięga do czegoś: {opis}", d, 0, PostawaZalogi.Zasieg, "m");   // na szerokim pokładzie przy burtach (s 13,6) trzeba podejść do burty
+        }
+        {   // boczne 0,8 g przy 1 g w dół (~39°): bez chwytu upada, trzymając się stoi
+            var stopy = new W3(0.4, 1.05, 13.6);
+            var bez = new PostawaZalogi(); var z = new PostawaZalogi { Chwyt = true };
+            for (int i = 0; i < 120 * 3; i++)
+            {
+                var g = new W3(0.8 * Jedn.G, -Jedn.G, 0);
+                bez.Krok(Dt, g, false, stopy, wn); z.Krok(Dt, g, false, stopy, wn);
+            }
+            S("boczne 0,8 g bez chwytu: upada (1 = leży)", (int)bez.S, 1, 1);
+            S("boczne 0,8 g, trzyma się: stoi (0)", (int)z.S, 0, 0);
+            S("trzyma się: nie zatacza się (dryf m/s)", Math.Sqrt(z.VX * z.VX + z.VS * z.VS), 0, 0.01, "m/s");
+        }
+        {   // nieważkość: trzymający się nie odlatuje, wisi; na plecach dalej wisi; 4 g w bok wyrywa z rąk
+            var stopy = new W3(0.5, 1.05, 13.6);
+            var p = new PostawaZalogi { Chwyt = true };
+            for (int i = 0; i < 60; i++) p.Krok(Dt, new W3(0, 0, 0), false, stopy, wn);
+            S("0 g z chwytem: wisi na rękach (3 = trzyma)", (int)p.S, 3, 3);
+            var c0 = p.Srodek;
+            for (int i = 0; i < 120 * 3; i++) p.KrokTrzymania(Dt, F(0, 1, 0), W3.Zero, W3.Zero, cm, wn, W3.Zero);
+            S("na plecach (1 g w górę) trzyma się, ciało w miejscu", (p.Srodek - c0).Dl + (p.S == PostawaZalogi.Stan.Trzyma ? 0 : 9), 0, 0.01, "m");
+            // ręka za ręką do przodu 0,5 m/s przez 3 s (wciąż w nieważkości)
+            for (int i = 0; i < 120 * 3; i++) p.KrokTrzymania(Dt, F(0, 0, 0), W3.Zero, W3.Zero, cm, wn, new W3(0, 0, -0.5));
+            Console.WriteLine($"  ręka za ręką 3 s do przodu: s {c0.Z:F2} → {p.Srodek.Z:F2}, h {p.Srodek.Y:F2}");
+            S("ręka za ręką: przesunął się do przodu (gródź 24 na s 12,03 zatrzymuje)", c0.Z - p.Srodek.Z, 1.0, 1.6, "m");
+            int w0 = p.Wyrwania;
+            for (int i = 0; i < 120 && p.S == PostawaZalogi.Stan.Trzyma; i++) p.KrokTrzymania(Dt, F(4, 0, 0), W3.Zero, W3.Zero, cm, wn, W3.Zero);
+            S("4 g w bok: wyrywa z rąk (2 = leci)", (int)p.S, 2, 2);
+            S("4 g w bok: licznik wyrwań", p.Wyrwania - w0, 1, 1);
+        }
+        {   // złapanie się w locie i wstanie: leci wolno, Shift — wisi; potem 1 g — podciąga się i staje
+            var stopy = new W3(0.5, 1.05, 13.6);
+            var p = new PostawaZalogi();
+            for (int i = 0; i < 60; i++) p.Krok(Dt, new W3(0, 0, 0), false, stopy, wn);
+            S("bez chwytu przy 0 g: leci (2)", (int)p.S, 2, 2);
+            p.Chwyt = true;
+            p.KrokLotu(Dt, F(0, 0, 0), W3.Zero, W3.Zero, cm, wn);
+            S("w locie Shift: złapał się (3)", (int)p.S, 3, 3);
+            W3 st = default;
+            for (int i = 0; i < 120 * 4 && p.S == PostawaZalogi.Stan.Trzyma; i++) st = p.KrokTrzymania(Dt, F(0, -1, 0), W3.Zero, W3.Zero, cm, wn, W3.Zero);
+            S("przy 1 g podciąga się i stoi (0)", (int)p.S, 0, 0);
+            S("stoi na pokładzie głównym", st.Y, 1.0, 1.1, "m");
+            // ciężko ranny (1 g siły) nie utrzyma się na plecach przy 1,3 g
+            var r = new PostawaZalogi { Chwyt = true, SilaChwytu = 1.0 };
+            for (int i = 0; i < 60; i++) r.Krok(Dt, new W3(0, 0, 0), false, stopy, wn);
+            for (int i = 0; i < 120 && r.S == PostawaZalogi.Stan.Trzyma; i++) r.KrokTrzymania(Dt, F(0, 1.3, 0), W3.Zero, W3.Zero, cm, wn, W3.Zero, true);
+            S("ciężko ranny na plecach 1,3 g: puszcza (2)", (int)r.S, 2, 2);
+            // za szybko — nie złapie
+            var q = new PostawaZalogi(); q.Reset(); q.S = PostawaZalogi.Stan.Leci; q.Srodek = new W3(0, 2.0, 13.6); q.V = new W3(0, 0, -6); q.Chwyt = true;
+            q.KrokLotu(Dt, F(0, 0, 0), W3.Zero, W3.Zero, cm, wn);
+            S("6 m/s: nie złapie się (2 = leci)", (int)q.S, 2, 2);
+        }
     }
 
     // ---------------- etap 2: lot ciała po wnętrzu ----------------

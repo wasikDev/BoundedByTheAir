@@ -1413,7 +1413,7 @@ public partial class Gra : Node3D
         float oczy = wn.Jest ? (float)wn.Oczy(ja.Poz.X, ja.Poz.Z, ja.Poz.Y, Oczy) : Oczy;
         if (f < 0) oczy = Mathf.Max(0.3f, oczy - (float)postawa.ObnizenieOczu);   // przykucnięty przy dużym g albo leży
         var baza = f >= 0 ? Fotele[f] : ja.Poz + new Vector3(0, oczy, 0);
-        if (f < 0 && postawa.S == PostawaZalogi.Stan.Leci)   // w locie oczy w kuli ciała (nie wychodzą przez poszycie)
+        if (f < 0 && postawa.S is PostawaZalogi.Stan.Leci or PostawaZalogi.Stan.Trzyma)   // w locie i wisząc oczy w kuli ciała (nie wychodzą przez poszycie)
             baza = new Vector3((float)postawa.Srodek.X, (float)postawa.Srodek.Y + 0.12f, (float)postawa.Srodek.Z);
         if (f >= 0 && BronStanowiska.TryGetValue(KluczeFoteli[f], out var bk) && bk.StartsWith("WAIST") && strz.St.TryGetValue(bk, out var km))
         {   // strzelec burtowy stoi za rękojeściami km: oko na linii celownika (pierścień ~14 cm nad osią lufy), 0,78 m za łożem;
@@ -1512,9 +1512,22 @@ public partial class Gra : Node3D
             var r = new W3(ja.Poz.X, ja.Poz.Y + 1.0, ja.Poz.Z) - sim.SrodekMasyModelu;   // tułów ~1 m nad stopami
             var g = PostawaZalogi.Odczuwana(new W3(tp[Tel.SilaX], tp[Tel.SilaY], tp[Tel.SilaZ]),
                 new W3(tp[Tel.OmX], tp[Tel.OmY], tp[Tel.OmZ]), new W3(tp[Tel.EpsX], tp[Tel.EpsY], tp[Tel.EpsZ]), r);
-            int upadki = postawa.Upadki;
+            int upadki = postawa.Upadki, wyrwania = postawa.Wyrwania;
             var stanPrzed = postawa.S;
-            if (postawa.S == PostawaZalogi.Stan.Leci && wn.Jest)
+            // chwyt (Shift): trzymaj się czegoś w zasięgu ręki; siła rąk zależy od rany
+            postawa.Chwyt = Input.IsActionPressed("chwyt") && !hud.Pisze && !hud.MenuWidoczne && !Zewnatrz;
+            postawa.SilaChwytu = MojaRana() switch { 1 => 2.0, 2 => 1.0, _ => 3.0 };
+            if (postawa.S == PostawaZalogi.Stan.Trzyma && wn.Jest)
+            {   // ręka za ręką w kierunku patrzenia (także w górę/w dół), 0,5 m/s
+                var c = hud.Pisze || hud.MenuWidoczne || Zewnatrz ? Vector2.Zero : Wejscie.Chod();
+                var kier = new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch) * new Vector3(c.X, 0, c.Y);
+                if (kier.LengthSquared() > 1) kier = kier.Normalized();
+                kier *= 0.5f * ChodRany(MojaRana());
+                var st = postawa.KrokTrzymania(dt, new W3(tp[Tel.SilaX], tp[Tel.SilaY], tp[Tel.SilaZ]), new W3(tp[Tel.OmX], tp[Tel.OmY], tp[Tel.OmZ]),
+                    new W3(tp[Tel.EpsX], tp[Tel.EpsY], tp[Tel.EpsZ]), sim.SrodekMasyModelu, wn, new W3(kier.X, kier.Y, kier.Z), MojaRana() >= RanyZalogi.Ciezko);
+                ja.Poz = new Vector3((float)st.X, (float)st.Y, (float)st.Z);
+            }
+            else if (postawa.S == PostawaZalogi.Stan.Leci && wn.Jest)
             {   // swobodny lot po wnętrzu (etap 2): kula ciała odbija się od kadłuba, stopy pod nią
                 var f = new W3(tp[Tel.SilaX], tp[Tel.SilaY], tp[Tel.SilaZ]);
                 var st = postawa.KrokLotu(dt, f, new W3(tp[Tel.OmX], tp[Tel.OmY], tp[Tel.OmZ]), new W3(tp[Tel.EpsX], tp[Tel.EpsY], tp[Tel.EpsZ]), sim.SrodekMasyModelu, wn);
@@ -1526,14 +1539,16 @@ public partial class Gra : Node3D
                 }
             }
             else
-                (pdx, pds) = postawa.Krok(dt, g, MojaRana() >= RanyZalogi.Ciezko, wn.Jest ? new W3(ja.Poz.X, ja.Poz.Y, ja.Poz.Z) : null);
+                (pdx, pds) = postawa.Krok(dt, g, MojaRana() >= RanyZalogi.Ciezko, wn.Jest ? new W3(ja.Poz.X, ja.Poz.Y, ja.Poz.Z) : null, wn.Jest ? wn : null);
             if (postawa.Upadki != upadki)
                 meldunki.Add((postawa.Pion < PostawaZalogi.MinPion ? "Straciłeś grunt pod nogami — leżysz. Wstaniesz, gdy samolot się uspokoi."
                     : "Rzuciło tobą — przewróciłeś się. Wstaniesz, gdy samolot się uspokoi.", czasGry));
-            if (stanPrzed != PostawaZalogi.Stan.Leci && postawa.S == PostawaZalogi.Stan.Leci)
-                meldunki.Add(("Lecisz bezwładnie po kadłubie!", czasGry));
+            if (postawa.Wyrwania != wyrwania)
+                meldunki.Add(("Wyrwało ci uchwyt z rąk — za duże przeciążenie!", czasGry));
+            else if (stanPrzed != PostawaZalogi.Stan.Leci && postawa.S == PostawaZalogi.Stan.Leci && !postawa.Chwyt)
+                meldunki.Add(("Lecisz bezwładnie po kadłubie! Trzymaj Shift, żeby się czegoś złapać.", czasGry));
         }
-        if (fotel < 0 && postawa.S != PostawaZalogi.Stan.Leci && (!Zewnatrz && !hud.MenuWidoczne || pdx != 0 || pds != 0))
+        if (fotel < 0 && postawa.S is PostawaZalogi.Stan.Stoi or PostawaZalogi.Stan.Upadl && (!Zewnatrz && !hud.MenuWidoczne || pdx != 0 || pds != 0))
         {
             var c = Zewnatrz || hud.MenuWidoczne ? Vector2.Zero : Wejscie.Chod();
             var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * dt * ChodRany(MojaRana()) * postawa.MnoznikChodu);

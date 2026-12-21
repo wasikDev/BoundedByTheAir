@@ -243,6 +243,39 @@ public class Wnetrze
         return true;
     }
 
+    /// <summary>Najbliższa powierzchnia, której można się chwycić (wręgi i podłużnice poszycia, podłoga, strop, gródź
+    /// z futryną drzwi, mebel) od punktu (x, y, s) — odległość w m i punkt chwytu. Od 2026-12-21 (Sim/PostawaZalogi.cs).</summary>
+    public double Uchwyt(double x, double y, double s, out W3 pkt)
+    {
+        double best = 99; W3 bp = new(x, y, s);
+        void K(double d, W3 p) { if (d >= -0.05 && d < best) { best = Math.Max(d, 0); bp = p; } }
+        double w = PolSzer(s, y), sx = x < 0 ? -1 : 1;
+        K(w - Math.Abs(x), new W3(sx * w, y, s));
+        if (Podloga(x, s, y - Krok) is double fl) K(y - fl, new W3(x, fl, s));
+        if (Strop(x, s, y - 0.5) is double st) K(st - y, new W3(x, st, s));
+        for (double dh = 0.05; dh <= 1.2; dh += 0.05)
+        {   // dach kabiny / sufit poszycia i zęza (przekrój zwęża się nad i pod)
+            if (PolSzer(s, y + dh) < Math.Abs(x) + 0.02) { K(dh, new W3(x, y + dh, s)); break; }
+        }
+        for (double dh = 0.05; dh <= 1.2; dh += 0.05)
+            if (PolSzer(s, y - dh) < Math.Abs(x) + 0.02) { K(dh, new W3(x, y - dh, s)); break; }
+        foreach (var g in d.Grodzie)
+        {
+            if (y < g.H[0] - 0.1 || y > g.H[1] + 0.1) continue;
+            double ds = Math.Abs(s - g.S), dx = 0;
+            foreach (var dr in g.Drzwi)
+                if (Math.Abs(x - dr[0]) < dr[1] / 2 && y > dr[2] && y < dr[2] + dr[3]) dx = dr[1] / 2 - Math.Abs(x - dr[0]);   // w drzwiach: futryna
+            K(Math.Sqrt(ds * ds + dx * dx), new W3(x, y, g.S));
+        }
+        foreach (var p in d.Przeszkody)
+        {
+            double cx = Math.Clamp(x, p[0], p[1]), cy = Math.Clamp(y, p[4], p[5]), cs = Math.Clamp(s, p[2], p[3]);
+            K(Math.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy) + (s - cs) * (s - cs)), new W3(cx, cy, cs));
+        }
+        pkt = bp;
+        return best;
+    }
+
     /// <summary>Czy ciało (walec o promieniu Promien, od stóp h + 0,3 do h + 1,7) w (x, s) wchodzi w mebel.</summary>
     public bool Kolizja(double x, double s, double h)
     {

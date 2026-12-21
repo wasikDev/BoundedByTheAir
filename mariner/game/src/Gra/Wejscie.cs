@@ -18,6 +18,7 @@ public static class Wejscie
         ("pedal_prawo", new[] { Key.E }),
         ("gaz_plus", new[] { Key.Shift }),
         ("gaz_minus", new[] { Key.Ctrl }),
+        ("chwyt", new[] { Key.Shift }),                  // stojący/leżący/lecący: trzymaj się (Sim/PostawaZalogi.cs); gaz tylko w fotelu pilota
         ("obroty_plus", new[] { Key.Y }),
         ("obroty_minus", new[] { Key.H }),
         ("klapy_dol", new[] { Key.Bracketright }),
