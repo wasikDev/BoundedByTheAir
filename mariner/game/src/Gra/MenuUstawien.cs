@@ -100,9 +100,14 @@ public partial class MenuUstawien : CenterContainer
         Przelacznik(s, "Odwróć oś pionową myszy", () => u.OdwrocY, b => u.OdwrocY = b, false);
         Suwak(s, "Pole widzenia z oczu", 45, 75, 1, () => u.PoleWidzenia, x => u.PoleWidzenia = (int)x, x => $"{x:F0}°", false);
         Suwak(s, "Drgania kabiny (0 = brak)", 0, 150, 10, () => u.SilaDrgan, x => u.SilaDrgan = (int)x, x => $"{x:F0} %", false);
-        Przelacznik(s, "Tryb nauki (podpowiedzi i podświetlenie kroków)", () => u.TrybNauki, b => u.TrybNauki = b, false);
-        Przelacznik(s, "Boty na wolnych stanowiskach (ustawienie hosta)", () => u.BotyNaWolnych, b => u.BotyNaWolnych = b, false);
-        Przelacznik(s, "Komfort kamery (bez przechyłu przy upadku i lataniu po kadłubie)", () => u.KomfortKamery, b => u.KomfortKamery = b, false);
+
+        // ---------- Komfort i napisy ----------
+        var k = Zakladka("Komfort i napisy");
+        Przelacznik(k, "Tryb nauki (podpowiedzi i podświetlenie kroków)", () => u.TrybNauki, b => u.TrybNauki = b, false);
+        Przelacznik(k, "Komfort kamery (bez przechyłu przy upadku i lataniu po kadłubie)", () => u.KomfortKamery, b => u.KomfortKamery = b, false);
+        Przelacznik(k, "Boty na wolnych stanowiskach (ustawienie hosta)", () => u.BotyNaWolnych, b => u.BotyNaWolnych = b, false);
+        Przelacznik(k, "Napisy meldunków (radio, interkom, ATA)", () => u.Napisy, b => u.Napisy = b, false);
+        Wybor(k, "Rozmiar napisów", new[] { "Małe", "Średnie", "Duże" }, () => u.RozmiarNapisow, i => u.RozmiarNapisow = i, false);
 
         // ---------- Dźwięk ----------
         var d = Zakladka("Dźwięk");
@@ -127,7 +132,7 @@ public partial class MenuUstawien : CenterContainer
         bZap.Pressed += () => Zamknij(true);
     }
 
-    /// <summary>Otwiera okno na wybranej zakładce (0 grafika, 1 sterowanie, 2 dźwięk).</summary>
+    /// <summary>Otwiera okno na wybranej zakładce (0 grafika, 1 sterowanie, 2 komfort i napisy, 3 dźwięk).</summary>
     public void Otworz(int zakladka = 0)
     {
         przed = Ustawienia.D.Kopia();

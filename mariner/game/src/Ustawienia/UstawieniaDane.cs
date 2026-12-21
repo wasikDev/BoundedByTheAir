@@ -41,6 +41,8 @@ public sealed class UstawieniaDane
     public bool OdwrocY;
     public int PoleWidzenia = 58;          // pionowe FOV z oczu, 45…75°
     public int SilaDrgan = 100;            // drgania kabiny w widoku z oczu, 0…150 % (0 = brak)
+    public bool Napisy = true;             // napisy meldunków (radio, interkom, ATA) na dole ekranu
+    public int RozmiarNapisow = 1;         // 0 małe, 1 średnie, 2 duże
     public bool KomfortKamery;             // bez przechyłu kamery przy zataczaniu, upadku i lataniu po kadłubie (choroba lokomocyjna)
     public bool BotyNaWolnych = true;      // host: boty obsadzają stanowiska bez graczy (Sim/BotyZalogi.cs)
     public bool TrybNauki = true;          // wiersz TY mówi, czego brakuje, i podświetla następny element; wskaźniki przy stanowiskach
@@ -109,7 +111,7 @@ public sealed class UstawieniaDane
         Czastki = Math.Clamp(Czastki, 0, 2); LicznikFps = Math.Clamp(LicznikFps, 0, 2);
         CzuloscMyszy = Math.Clamp(CzuloscMyszy, 0.2, 3.0);
         PoleWidzenia = Math.Clamp(PoleWidzenia, 45, 75);
-        SilaDrgan = Math.Clamp(SilaDrgan, 0, 150);
+        SilaDrgan = Math.Clamp(SilaDrgan, 0, 150); RozmiarNapisow = Math.Clamp(RozmiarNapisow, 0, 2);
         GlosOgolna = Math.Clamp(GlosOgolna, 0, 100); GlosSamolot = Math.Clamp(GlosSamolot, 0, 100);
         GlosEfekty = Math.Clamp(GlosEfekty, 0, 100); GlosRadio = Math.Clamp(GlosRadio, 0, 100);
         if (Preset != Preset.Wlasne && RozpoznajPreset() != Preset) Preset = Preset.Wlasne;
@@ -139,7 +141,7 @@ public sealed class UstawieniaDane
         W("sila_drgan", SilaDrgan.ToString(CultureInfo.InvariantCulture));
         W("tryb_nauki", B(TrybNauki));
         W("boty", B(BotyNaWolnych));
-        W("komfort_kamery", B(KomfortKamery));
+        W("komfort_kamery", B(KomfortKamery)); W("napisy", B(Napisy)); W("rozmiar_napisow", RozmiarNapisow.ToString(CultureInfo.InvariantCulture));
         W("pora_dnia", PoraDnia.ToString(CultureInfo.InvariantCulture)); W("pogoda", Pogoda.ToString(CultureInfo.InvariantCulture));
         W("glos_ogolna", GlosOgolna.ToString(CultureInfo.InvariantCulture)); W("glos_samolot", GlosSamolot.ToString(CultureInfo.InvariantCulture));
         W("glos_efekty", GlosEfekty.ToString(CultureInfo.InvariantCulture)); W("glos_radio", GlosRadio.ToString(CultureInfo.InvariantCulture));
@@ -183,7 +185,7 @@ public sealed class UstawieniaDane
         u.SilaDrgan = I("sila_drgan", u.SilaDrgan);
         u.TrybNauki = Bo("tryb_nauki", u.TrybNauki);
         u.BotyNaWolnych = Bo("boty", u.BotyNaWolnych);
-        u.KomfortKamery = Bo("komfort_kamery", u.KomfortKamery);
+        u.KomfortKamery = Bo("komfort_kamery", u.KomfortKamery); u.Napisy = Bo("napisy", u.Napisy); u.RozmiarNapisow = I("rozmiar_napisow", u.RozmiarNapisow);
         u.PoraDnia = I("pora_dnia", u.PoraDnia); u.Pogoda = I("pogoda", u.Pogoda);
         u.GlosOgolna = I("glos_ogolna", u.GlosOgolna); u.GlosSamolot = I("glos_samolot", u.GlosSamolot);
         u.GlosEfekty = I("glos_efekty", u.GlosEfekty); u.GlosRadio = I("glos_radio", u.GlosRadio);

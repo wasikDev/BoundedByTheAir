@@ -286,6 +286,8 @@ public partial class Gra : Node3D
         kartka.Przerwij += () => siec.WyslijPolecenie(Siec.PolDepesza, -1);
         kartka.Dziennik = dziennikRadia;
         hud.Start += Rozpocznij;
+        hud.UstawStanowiska(KluczeFoteli.ToArray(), NazwyFoteli.ToArray());   // wybór stanowiska w menu
+        hud.WyjdzDoMenu += WyjdzDoMenuGlownego;
         // ustawienia gracza (user://ustawienia.cfg): grafika, mysz, dźwięk — po zbudowaniu świata, kamery i szyn dźwięku
         Ustawienia.Wczytaj();
         Ustawienia.Zastosuj(this);
@@ -337,6 +339,7 @@ public partial class Gra : Node3D
         {
             // tryb zrzutów (do sprawdzania wyglądu bez okna): --zrzut=plik.png --czekaj=s --kamera=zewn --start=powietrze --orbita=yaw,pitch,odl
             if (a.StartsWith("--zrzut=")) zrzut = a[8..];
+            else if (a == "--pauza") pauzaZrzut = true;
             else if (a == "--siec-stat") siecStat = true;
             else if (a.StartsWith("--test-zerwij=")) testZerwij = double.Parse(a[14..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a.StartsWith("--siec-bufor=")) siec.StalyBufor = double.Parse(a[13..], System.Globalization.CultureInfo.InvariantCulture) / 1000;
@@ -427,10 +430,33 @@ public partial class Gra : Node3D
         else e = siec.Polacz(adres);
         if (e != Error.Ok) { hud.PokazMenu(true, siec.Status); return; }
         gra = true;
+        string wybrane = hud.WybraneStanowisko;   // menu: własne stanowisko od razu (flaga --stanowisko= ma pierwszeństwo)
+        if (wybrane != "" && startStanowisko == "") { startStanowisko = wybrane; startFotel = true; }
         if (siec.JestHostem) UstawPogodeIPore();
+        if (siec.JestHostem && poGrze) NowyLotZMenu();
         if (zimny && siec.JestHostem) sys.ZimnyStart(sim);
         hud.PokazMenu(false, siec.Status);
         Input.MouseMode = Input.MouseModeEnum.Captured;
+    }
+
+    bool poGrze;   // gracz wyszedł z lotu do menu głównego: następna misja od bazy
+    void WyjdzDoMenuGlownego()
+    {
+        siec.Zamknij();
+        gra = false; poGrze = true; startFotel = false; startStanowisko = "";
+        mapa.Otworz(false); kartka.Otworz(false); omow.Pokaz(false); raport = null; hud.ZamknijZgloszenie();
+        hud.PokazMenu(true, "Wróciłeś do menu głównego.");
+        Input.MouseMode = Input.MouseModeEnum.Visible;
+    }
+
+    /// <summary>Nowa misja po powrocie z lotu do menu: nowy sektor, samolot przy bazie na wodzie, jak po zakończonej misji (F2).</summary>
+    void NowyLotZMenu()
+    {
+        poGrze = false;
+        sys.Misja = new Misja(System.Environment.TickCount); sys.Ponton.Reset();
+        sim.UstawNaWodzie(new W3(0, 0, 0), Sim.Pogoda.WiatrZ * Jedn.Deg);
+        if (startZimny) { sys.PoUstawieniu(sim, false); sys.ZimnyCiemny(sim); } else sys.Gotowy(sim, false);
+        Reset();
     }
 
     // ---------------- pogoda i pora dnia (Sim/Pogoda.cs, Gra/SwiatPogoda.cs) ----------------
@@ -1084,9 +1110,15 @@ public partial class Gra : Node3D
     }
 
     // ---------------- obraz ----------------
+    double menuZrzutCzas; bool pauzaZrzut;   // zrzuty menu: --zrzut= bez gry (menu główne) albo --pauza (menu w locie)
     public override void _Process(double delta)
     {
         PomiarWydajnosci.Dostepny = !gra;
+        if (!gra && zrzut != "" && (menuZrzutCzas += delta) > czekaj)
+        {
+            GetViewport().GetTexture().GetImage().SavePng(zrzut); GD.Print($"ZRZUT {zrzut} menu"); GetTree().Quit(); zrzut = "";
+        }
+        if (gra && pauzaZrzut && czasGry > 1) { pauzaZrzut = false; hud.PokazMenu(true, siec.Status, true); Input.MouseMode = Input.MouseModeEnum.Visible; }
         if (hud.Pisze && Input.IsActionJustPressed("menu")) { hud.ZamknijZgloszenie(); Input.MouseMode = Input.MouseModeEnum.Captured; kursor = false; }
         else if (Input.IsActionJustPressed("zgloszenie") && gra && !hud.MenuWidoczne) hud.OtworzZgloszenie();
         else if (Input.IsActionJustPressed("menu") && hud.ZamknijUstawienia()) { }   // Esc w ustawieniach: zapis i powrót do menu
