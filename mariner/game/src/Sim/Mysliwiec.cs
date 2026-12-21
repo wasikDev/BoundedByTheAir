@@ -1,7 +1,10 @@
 // Japoński myśliwiec Mitsubishi A6M5 „Zero” (Pacyfik 1944) atakujący nasz patrolowiec. Liczy host; bez Godota (testy w konsoli).
 // Lot uproszczony (punkt masowy): wektor prędkości obraca się ku celowi z przeciążeniem do ~5 g, prędkość z mocy i nurkowania,
 // przechylenie z przyspieszenia poprzecznego. Ataki jak na łodzie latające i bombowce: z góry z boku, od tyłu, od przodu,
-// od dołu z tyłu; ogień tylko do przodu (całym samolotem), z wyprzedzeniem; po przejściu odejście i nawrót.
+// od dołu z tyłu, z przodu-góry (stromo), z boku na naszej wysokości; ogień tylko do przodu (całym samolotem), z wyprzedzeniem;
+// po przejściu odejście i nawrót. Para działa razem (szyk, kleszcze z dwóch burt albo ataki rozdzielne), każdy pilot ma
+// własne umiejętności, gęsty ogień obrony psuje mu celowanie i może przerwać nalot, a kierunki, z których dostał ogniem,
+// wybiera potem rzadziej. Odchodzi po uszkodzeniach, ranie, braku amunicji; słabszy pilot czasem po stracie partnera.
 // Uzbrojenie A6M5: 2 × 20 mm Typ 99-2 w skrzydłach (125 nab./lufę), 2 × 7,7 mm Typ 97 w kadłubie (700 nab./lufę).
 // Wrażliwy: bez osłon zbiorników i pancerza (A6M5 do połowy 1944) — trafienia w zbiorniki skrzydeł łatwo kończą się pożarem.
 using System;
@@ -10,7 +13,10 @@ using System.Collections.Generic;
 namespace Mariner.Sim;
 
 public enum EtapWroga { Brak, Ustawienie, Atak, Odejscie, Ucieczka, Spada, Zniszczony }
-public enum RodzajAtaku { ZGoryZBoku, OdTylu, OdPrzodu, ZDoluZTylu }
+public enum RodzajAtaku { ZGoryZBoku, OdTylu, OdPrzodu, ZDoluZTylu, OdPrzoduZGory, ZBokuPoziomo }
+/// <summary>Jak para rozgrywa najbliższy nalot: szyk (skrzydłowy 2–4 s za prowadzącym, ten sam kierunek),
+/// kleszcze (obaj naraz z przeciwnych burt — rozdziela ogień strzelców), rozdzielne (każdy z innej strony, w swoim czasie).</summary>
+public enum TaktykaPary { Szyk, Kleszcze, Rozdzielne }
 public enum RodzajBroni : byte { Km50 = 0, Dzialko20 = 1, Km77 = 2 }
 
 public static class Bronie
@@ -54,6 +60,23 @@ public class Mysliwiec
     public bool Wyciek;                   // przestrzelony zbiornik bez pożaru (smuga paliwa, ucieczka)
     public int Trafien, TrafienNas, Ataki;
     public int Nr;                        // w parze: 0 prowadzący, 1 skrzydłowy
+    public Mysliwiec? Partner;
+    /// <summary>Umiejętności pilota 0..1 (losowe przy pojawieniu; prowadzący zwykle lepszy). Weteran strzela bliżej, celniej,
+    /// dłużej trzyma nalot pod ogniem; nowicjusz otwiera ogień z daleka, rozrzuca i łatwo się płoszy.</summary>
+    public double Umiejetnosc = 0.6;
+    /// <summary>Ogień obrony wokół myśliwca (smugi blisko, trafienia); zanika w kilka sekund. 1 ≈ gęsta seria tuż obok.</summary>
+    public double Presja;
+    public TaktykaPary Taktyka;
+    public int Strona = 1;                // +1 prawa, −1 lewa burta (względem naszego kursu)
+    /// <summary>Ustawione przy wejściu w nalot (do okrzyku załogi „Zero z godziny …”); kasuje Systemy.</summary>
+    public bool NowyNalot;
+    public double CzasEtapu => czasEtapu;
+    bool gotowy;                          // doleciał do punktu ustawienia, czeka na partnera
+    double opoznienie, presjaNalotu;
+    int trafienPrzedNalotem;
+    bool sprawdzilPartnera;
+    /// <summary>Waga wyboru każdego rodzaju ataku; maleje dla kierunków, z których dostał mocny ogień.</summary>
+    public readonly double[] WagaAtaku = { 1, 1, 1, 1, 1, 1 };
     readonly Random los;
     double bladAz, bladEl, odejscieKurs;
     double seria;                         // s ognia w tym nalocie (krótkie serie: ~2,5 s na nalot, oszczędzanie 20 mm)
@@ -75,7 +98,11 @@ public class Mysliwiec
         var d = (nasza - P).Norm();
         Vw = d * VPrzelot;
         Etap = EtapWroga.Ustawienie; czasEtapu = 0; Ataki = 0;
-        Atak = (RodzajAtaku)los.Next(4);
+        Umiejetnosc = Nr == 0 ? 0.45 + 0.55 * los.NextDouble() : 0.15 + 0.7 * los.NextDouble();
+        Presja = presjaNalotu = 0; gotowy = false; sprawdzilPartnera = false; NowyNalot = false;
+        for (int i = 0; i < WagaAtaku.Length; i++) WagaAtaku[i] = 1;
+        Atak = RodzajAtaku.ZGoryZBoku; Strona = 1; Taktyka = TaktykaPary.Rozdzielne;
+        planDoZrobienia = true;
         Silnik = 0; Pali = false; palenie = 0; Pilot = true; RannyPilot = 0; Skrzydlo[0] = Skrzydlo[1] = 0; Wyciek = false; Trafien = TrafienNas = 0;
         Amunicja[0] = Amunicja[1] = 125; Amunicja[2] = Amunicja[3] = 700;
         UstawQ(0, 1);
@@ -96,8 +123,82 @@ public class Mysliwiec
         RodzajAtaku.ZGoryZBoku => nasP + prawo * (1300 * strona) + przod * 500 + new W3(0, 450, 0),
         RodzajAtaku.OdTylu => nasP - przod * 1400 + prawo * (150 * strona) + new W3(0, 150, 0),
         RodzajAtaku.OdPrzodu => nasP + przod * 2600 + prawo * (200 * strona) + new W3(0, 120, 0),
+        RodzajAtaku.OdPrzoduZGory => nasP + przod * 2000 + prawo * (150 * strona) + new W3(0, 900, 0),
+        RodzajAtaku.ZBokuPoziomo => nasP + prawo * (1500 * strona) + przod * 800 + new W3(0, 20, 0),
         _ => nasP - przod * 1300 + prawo * (100 * strona) + new W3(0, -250, 0),
     };
+
+    bool planDoZrobienia;
+    bool PartnerWalczy => Partner is { Walczy: true };
+
+    /// <summary>Losuje rodzaj ataku wg wag (kierunki, z których dostał ogniem, rzadziej); bez „z dołu”/stromego nurkowania nisko.</summary>
+    RodzajAtaku LosujAtak(double nasY, RodzajAtaku? inny)
+    {
+        Span<double> w = stackalloc double[6];
+        double suma = 0;
+        for (int i = 0; i < 6; i++)
+        {
+            var a = (RodzajAtaku)i;
+            double x = WagaAtaku[i];
+            if (a == RodzajAtaku.ZDoluZTylu && nasY < 450 || a == RodzajAtaku.OdPrzoduZGory && nasY < 300) x = 0;
+            if (inny == a) x *= 0.15;
+            // weteran woli trudniejsze, groźniejsze ataki z przodu; nowicjusz — bezpieczniej z tyłu i z góry z boku
+            if (a is RodzajAtaku.OdPrzodu or RodzajAtaku.OdPrzoduZGory) x *= 0.6 + 0.8 * Umiejetnosc;
+            w[i] = x; suma += x;
+        }
+        double r = los.NextDouble() * suma;
+        for (int i = 0; i < 6; i++) { r -= w[i]; if (r <= 0 && w[i] > 0) return (RodzajAtaku)i; }
+        return RodzajAtaku.OdTylu;
+    }
+
+    /// <summary>Plan najbliższego nalotu (przy wejściu w ustawienie). Prowadzący wybiera taktykę pary, skrzydłowy się dostosowuje.</summary>
+    void Planuj(double nasY)
+    {
+        planDoZrobienia = false; gotowy = false; presjaNalotu = 0; trafienPrzedNalotem = Trafien;
+        var p = Partner;
+        if (Nr == 1 && p != null && p.Etap == EtapWroga.Ustawienie && !p.planDoZrobienia)
+        {
+            Taktyka = p.Taktyka;
+            switch (Taktyka)
+            {
+                case TaktykaPary.Szyk: Atak = p.Atak; Strona = p.Strona; opoznienie = 2 + 2 * los.NextDouble(); break;
+                case TaktykaPary.Kleszcze: Atak = p.Atak; Strona = -p.Strona; break;
+                default: Atak = LosujAtak(nasY, p.Atak); Strona = los.Next(2) == 0 ? 1 : -1; break;
+            }
+            return;
+        }
+        Atak = LosujAtak(nasY, null);
+        Strona = los.Next(2) == 0 ? 1 : -1;
+        if (Nr == 0 && PartnerWalczy)
+        {   // kleszcze tylko z ataków, które mają sens z dwóch burt
+            double u = los.NextDouble();
+            bool burtowy = Atak is RodzajAtaku.ZGoryZBoku or RodzajAtaku.ZBokuPoziomo or RodzajAtaku.OdTylu or RodzajAtaku.OdPrzodu;
+            Taktyka = u < 0.35 ? TaktykaPary.Szyk : u < 0.7 && burtowy ? TaktykaPary.Kleszcze : TaktykaPary.Rozdzielne;
+            if (Partner!.Etap == EtapWroga.Ustawienie) Partner.planDoZrobienia = true;   // skrzydłowy dostosuje się do nowego planu
+        }
+        else Taktyka = TaktykaPary.Rozdzielne;
+    }
+
+    /// <summary>Czy z punktu ustawienia już ruszać (zgranie pary).</summary>
+    bool MoznaRuszac()
+    {
+        if (czasEtapu > 70) return true;
+        var p = Partner;
+        // kleszcze: gdy partner właśnie ruszył, rusza też (nawet sprzed punktu) — obaj naraz z dwóch burt
+        if (Taktyka == TaktykaPary.Kleszcze && p is { Etap: EtapWroga.Atak, Taktyka: TaktykaPary.Kleszcze } && p.CzasEtapu < 1 && czasEtapu > 5) return true;
+        if (!gotowy) return false;
+        if (p == null || !p.Walczy) return true;
+        return Taktyka switch
+        {
+            TaktykaPary.Szyk when Nr == 1 => p.Etap == EtapWroga.Atak && p.CzasEtapu > opoznienie || p.Etap == EtapWroga.Odejscie || czasEtapu > 40,
+            TaktykaPary.Szyk => p.gotowy || p.Etap == EtapWroga.Odejscie || czasEtapu > 35,           // prowadzący czeka chwilę na skrzydłowego
+            TaktykaPary.Kleszcze => p.gotowy || p.Etap == EtapWroga.Atak && p.CzasEtapu < 3 || !p.Walczy,   // czeka na partnera (najwyżej 70 s): obejście na przód trwa
+            _ => true,
+        };
+    }
+
+    /// <summary>Pocisk obrony przeleciał w odległości d [m] (≤ 35) albo trafił (d = 0) — rośnie presja.</summary>
+    public void Swist(double d) => Presja = Math.Min(2.5, Presja + (d <= 0 ? 0.25 : 0.06 * (1 - d / 35)));
 
     /// <summary>Krok: zachowanie, lot, celowanie i ogień. Strzały (lufa, wylot, prędkość pocisku, smuga) dopisuje do listy.</summary>
     public void Krok(double dt, W3 nasP, W3 nasV, List<(int Lufa, W3 Wylot, W3 Vpocisku, bool Smuga)> strzaly)
@@ -109,7 +210,9 @@ public class Mysliwiec
         var prawo = new W3(Math.Cos(nasKurs), 0, Math.Sin(nasKurs));
         var r = nasP - P;
         double odl = r.Dl;
-        int strona = Nr == 0 ? 1 : -1;
+        int strona = Strona;
+        double u = Umiejetnosc;
+        Presja -= Presja / 2.5 * dt;
         W3 cel = nasP; double vZ = VMax; double nMax = NMax;
         Ogien = false;
         bool chceStrzelac = false;
@@ -122,9 +225,12 @@ public class Mysliwiec
         {
             case EtapWroga.Ustawienie:
             {
+                if (planDoZrobienia) { Planuj(nasP.Y); strona = Strona; }
                 cel = PunktUstawienia(nasP, przod, prawo, strona);
                 vZ = VMax * 0.92;
-                if ((cel - P).Dl < 450 || czasEtapu > 70) { Etap = EtapWroga.Atak; czasEtapu = 0; seria = 0; }
+                if ((cel - P).Dl < 450) gotowy = true;
+                if (gotowy) vZ = VPrzelot;                 // czeka na partnera: krąży wolniej przy punkcie
+                if (MoznaRuszac()) { Etap = EtapWroga.Atak; czasEtapu = 0; seria = 0; gotowy = false; NowyNalot = true; }
                 break;
             }
             case EtapWroga.Atak:
@@ -132,10 +238,14 @@ public class Mysliwiec
                 cel = wyprz;
                 vZ = Atak == RodzajAtaku.OdTylu ? Math.Max(VPrzelot, nasV.Dl + 35) : VMax;   // od tyłu nie przelatuje za szybko
                 chceStrzelac = true;
+                presjaNalotu += Presja * dt;
                 double zbl = -W3.Dot(Vw - nasV, r.Norm());   // prędkość zbliżania (+ zbliża się)
-                if (odl < 140 || odl < 400 && zbl < 0 || czasEtapu > 30)
+                // nowicjusz odbija dalej; pod gęstym ogniem słabszy pilot przerywa nalot, zanim podejdzie
+                double odlPrzerw = 140 + 110 * (1 - u);
+                bool splochany = Presja > 0.7 + 1.1 * u && odl > 250 && czasEtapu > 2;
+                if (odl < odlPrzerw || odl < 400 && zbl < 0 || czasEtapu > 30 || splochany)
                 {   // przerwanie: odbicie w bok i w górę (albo pod nami przy ataku z dołu)
-                    Etap = EtapWroga.Odejscie; czasEtapu = 0; Ataki++;
+                    KoniecNalotu();
                     odejscieKurs = Math.Atan2(Vw.X, -Vw.Z) + (los.Next(2) == 0 ? 1 : -1) * (0.9 + 0.5 * los.NextDouble());
                 }
                 break;
@@ -148,9 +258,17 @@ public class Mysliwiec
                 if (czasEtapu > 9 + 4 * los.NextDouble())
                 {
                     czasEtapu = 0;
-                    bool koniec = AmunicjaRazem < 60 || Amunicja[0] + Amunicja[1] == 0 && Ataki >= 3 || Silnik > 0.5 || Wyciek || RannyPilot > 0 || Ataki >= 6;
+                    bool koniec = AmunicjaRazem < 60 || Amunicja[0] + Amunicja[1] == 0 && Ataki >= 3 || Silnik > 0.5 || Wyciek || RannyPilot > 0
+                        || Ataki >= 5 + (int)(2.5 * u)
+                        || Skrzydlo[0] + Skrzydlo[1] > 0.3 + 0.35 * u                  // poszarpane skrzydło: nie ryzykuje dalej
+                        || Trafien > 10 + 18 * u;
+                    if (!sprawdzilPartnera && Partner is { } pa && (pa.Etap is EtapWroga.Spada or EtapWroga.Zniszczony))
+                    {   // partner zestrzelony: słabszy pilot zwykle rezygnuje, weteran walczy dalej
+                        sprawdzilPartnera = true;
+                        if (los.NextDouble() < 0.85 - u) koniec = true;
+                    }
                     if (koniec) Etap = EtapWroga.Ucieczka;
-                    else { Etap = EtapWroga.Ustawienie; Atak = (RodzajAtaku)los.Next(4); if (Atak == RodzajAtaku.ZDoluZTylu && nasP.Y < 450) Atak = RodzajAtaku.OdTylu; }
+                    else { Etap = EtapWroga.Ustawienie; planDoZrobienia = true; }
                 }
                 break;
             }
@@ -187,7 +305,7 @@ public class Mysliwiec
         {
             if (Etap == EtapWroga.Atak)
             {
-                Etap = EtapWroga.Odejscie; czasEtapu = 0; Ataki++;
+                KoniecNalotu();
                 odejscieKurs = Math.Atan2(Vw.X, -Vw.Z) + (los.Next(2) == 0 ? 1 : -1) * (0.6 + 0.4 * los.NextDouble());
             }
             var poz = new W3(Vw.X, 0, Vw.Z).Norm();
@@ -214,12 +332,14 @@ public class Mysliwiec
         UstawQ(Prze, 1);
 
         // ---- ogień: nos na punkt wyprzedzenia (z błędem pilota), zasięg ≤ 600 m ----
-        double sig = SigmaCelowania + 0.008 * Math.Abs(Prze);   // drgania, ślizg, ocena wyprzedzenia
+        // drgania, ślizg, ocena wyprzedzenia; słabszy pilot rozrzuca bardziej, a ogień obrony psuje celowanie (bardziej nowicjuszowi)
+        double sig = (SigmaCelowania * (1.37 - 0.6 * u) + 0.008 * Math.Abs(Prze)) * (1 + 0.9 * Math.Min(Presja, 1.5) * (1.2 - u));
         bladAz += -bladAz / 1.5 * dt + sig * Math.Sqrt(dt) * Gauss();
         bladEl += -bladEl / 1.5 * dt + sig * Math.Sqrt(dt) * Gauss();
         var doWyprz = (wyprz - P).Norm();
         double kat = Math.Acos(Math.Clamp(W3.Dot(doWyprz, Vw.Norm()), -1, 1));
-        if (chceStrzelac && Pilot && odl < 600 && odl > 120 && kat < 0.035 && seria < SeriaMax)
+        double zasieg = 420 + 230 * (1 - u);                     // weteran podchodzi bliżej, nowicjusz otwiera ogień z daleka
+        if (chceStrzelac && Pilot && odl < zasieg && odl > 120 && kat < 0.035 && seria < SeriaMax * (0.8 + 0.4 * u))
         {
             Ogien = true;
             seria += dt;
@@ -246,6 +366,17 @@ public class Mysliwiec
             if (palenie < 5 && los.NextDouble() < dt * 0.06) { Pali = false; palenie = 0; Wyciek = true; Silnik = Math.Max(Silnik, 0.5); if (Walczy) Etap = EtapWroga.Ucieczka; }
             else if (palenie > 7 && los.NextDouble() < dt / 8) { Etap = EtapWroga.Spada; czasSpadania = 0; }
         }
+    }
+
+    /// <summary>Koniec nalotu → odejście; kierunek, z którego dostał mocny ogień (smugi, trafienia), wybiera potem rzadziej.</summary>
+    void KoniecNalotu()
+    {
+        Etap = EtapWroga.Odejscie; czasEtapu = 0; Ataki++;
+        double kara = 0.18 * presjaNalotu + 0.08 * (Trafien - trafienPrzedNalotem);
+        int a = (int)Atak;
+        WagaAtaku[a] = Math.Max(0.25, WagaAtaku[a] * Math.Exp(-kara));
+        for (int i = 0; i < WagaAtaku.Length; i++) if (i != a) WagaAtaku[i] = Math.Min(1, WagaAtaku[i] + 0.1);
+        presjaNalotu = 0; trafienPrzedNalotem = Trafien;
     }
 
     static W3 KierLufy(double az, double el) => new(-Math.Sin(az) * Math.Cos(el), Math.Sin(el), -Math.Cos(az) * Math.Cos(el));
@@ -317,6 +448,7 @@ public class Mysliwiec
     {
         if (!Jest || Etap == EtapWroga.Spada) return null;
         Trafien++;
+        Swist(0);
         double x = Math.Abs(g.X);
         int s = g.X < 0 ? 0 : 1;
         bool zapalajacy = los.NextDouble() < 0.33;
