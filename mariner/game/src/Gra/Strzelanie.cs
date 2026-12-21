@@ -122,7 +122,7 @@ void fragment() {
         smugi = new MultiMeshInstance3D { Multimesh = mm, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, ExtraCullMargin = 16000 };
         AddChild(smugi);
         matPiany = Czastki.Mat(new Color(0.93f, 0.96f, 1f, 0.85f));
-        matIskry = Czastki.Mat(Colors.White, true, true);   // świecący punkt zamiast kwadratu
+        matIskry = Czastki.Mat(new Color(1f, 0.7f, 0.3f, 0.8f), true, true);   // świecący punkt zamiast kwadratu
         var matPlom = new StandardMaterial3D
         {
             ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
