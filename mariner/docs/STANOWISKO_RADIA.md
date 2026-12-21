@@ -121,6 +121,12 @@ Licznik długości to dolny miernik sekcji 3.
   ton i głośność podsłuchu własnego klucza; TEST = sztuczna antena (nic nie idzie w eter).
 - Interkom RL-24 działa od PR 155 (brzęczyk u całej załogi).
 
+## Lampka stołu (od 2026-12-21, założenie gry)
+
+Lampka na giętkim ramieniu stoi na szafie GO-9 i świeci na blat (`RADIO_LAMPA`: OFF / przyciemniona / pełna, klik w klosz).
+Zasilanie z obwodu G14 mechanika. Po zmroku (słońce niżej niż 3°) lista rozruchu każe ją zapalić, bot radia robi to sam.
+Bryła z prymitywów w kodzie (`src/Gra/KokpitLampki.cs`), bez modelu od GPT.
+
 ## Fotel
 
 Radionamiernik DZ w modelu wisi na wysokości oczu od x 0,36 m, a fotel GPT stoi na x 0,43, więc oczy siedzącego

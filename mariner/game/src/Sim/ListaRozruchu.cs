@@ -15,6 +15,7 @@ public static class ListaRozruchu
         public double Napiecie, Go9Grzanie, RadarGrzanie, ApuCisnOleju;
         public bool DzialaL, DzialaP, PradPrzyrz;
         public double AntenaWl, BazaOdlM;   // antena wleczona 0..1, odległość od bazy [m]
+        public bool Noc;                    // Pogoda.Ciemno(zegar): lampki stanowisk i czerwone światło przedziałów
     }
 
     /// <summary>Co teraz zrobić: tekst kroku („ROZRUCH 3/9: …”), czego brakuje i który element podświetlić (−1 = żaden).</summary>
@@ -56,8 +57,12 @@ public static class ListaRozruchu
     {
         new("akumulatory BATTERY ON (28-29) — pozostałe wyłączniki szyny jeszcze OFF; lampka 28 świeci",
             new[] { On("FE_AKU", "BATTERY ON") }),
-        new("wyłączniki szyny (28-15) 1–6 ON: osłony, chłodnice, pompy przetłaczające, rozruszniki, pompki, pompy w skrzydłach",
-            new[] { On("FE_SZYNA_1", "szyna 1"), On("FE_SZYNA_2", "szyna 2"), On("FE_SZYNA_3", "szyna 3"), On("FE_SZYNA_4", "szyna 4"), On("FE_SZYNA_5", "szyna 5"), On("FE_SZYNA_6", "szyna 6") }),
+        new("wyłączniki szyny (28-15) 1–6 ON: osłony, chłodnice, pompy przetłaczające, rozruszniki, pompki, pompy w skrzydłach; szyna 8 ON — oświetlenie przedziałów",
+            new[] { On("FE_SZYNA_1", "szyna 1"), On("FE_SZYNA_2", "szyna 2"), On("FE_SZYNA_3", "szyna 3"), On("FE_SZYNA_4", "szyna 4"), On("FE_SZYNA_5", "szyna 5"), On("FE_SZYNA_6", "szyna 6"),
+                    On("FE_SZYNA_8", "szyna 8 (oświetlenie przedziałów)") }),
+        new("po zmroku: oświetlenie przedziałów DIM (pokrętło 37), podświetlenie tablicy (27-13) i lampka na ramieniu",
+            new[] { Poz("FE_POKRETLO_37", 1, "pokrętło 37 na DIM (przyciemnione)"), Min("FE_PODSW_1", 0.3f, "podświetlenie tablicy mechanika (27-13)", 0.5f),
+                    Min("FE_LAMPA", 1, "lampka mechanika na ramieniu (przyciemniona)") }, (k, w) => !w.Noc),
         new("szyna 10 (radar) i 11 (nadajniki) ON, RADIO POWER ON (28-16) — radio i radar czekają na Ciebie",
             new[] { On("FE_SZYNA_10", "szyna 10 (radar)"), On("FE_SZYNA_11", "szyna 11 (nadajniki)"), On("FE_RADIO", "RADIO POWER") }),
         new("paliwo: zawory silników SERVICE TANK (26-5), zbiornik kadłubowy FORWARD (26-2), zbiorniki skrzydeł AUTOMATIC (28-36)",
@@ -115,6 +120,7 @@ public static class ListaRozruchu
     static readonly Krok[] radio =
     {
         new("poproś mechanika o RADIO POWER i szynę 11 (nadajniki)", new[] { RadioPrad() }),
+        new("po zmroku: lampka nad stołem (klosz na ramieniu, przyciemniona)", new[] { Min("RADIO_LAMPA", 1, "lampka stołu radia") }, (k, w) => !w.Noc),
         new("RAX M: CW, TEL B, zakres 3, 4235 kHz — nasłuch bazy", nasluchBazy),
         new("RAX L: MCW, TEL B, zakres 2, 355 kHz — radiolatarnia BZ",
             new[] { Poz("RAX_LOW_WL", 0, "RAX L na MCW"), Poz("RAX_LOW_TEL", 2, "RAX L wyjście TEL B"), Poz("RAX_LOW_ZAKRES", 1, "RAX L zakres 2 (300–500 kHz)"),

@@ -268,7 +268,7 @@ public partial class Hud : CanvasLayer
             {
                 Napiecie = t[Tel.Napiecie], Go9Grzanie = t[Tel.Go9Grzanie], RadarGrzanie = t[Tel.RadarGrzanie], ApuCisnOleju = t[Tel.ApuCisnOl],
                 DzialaL = t[Tel.Dziala0] > 0.5f, DzialaP = t[Tel.Dziala1] > 0.5f, PradPrzyrz = t[Tel.PradPrzyrz] > 0.5f,
-                AntenaWl = t[Tel.AntenaWl], BazaOdlM = t[Tel.BazaOdl],
+                AntenaWl = t[Tel.AntenaWl], BazaOdlM = t[Tel.BazaOdl], Noc = Mariner.Sim.Pogoda.Ciemno(t[Tel.Zegar]),
             };
             ListaRozruchu.Podpowiedz? p = null;
             if (etap == Mariner.Sim.EtapMisji.Odprawa)
