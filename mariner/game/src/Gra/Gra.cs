@@ -1413,6 +1413,8 @@ public partial class Gra : Node3D
         float oczy = wn.Jest ? (float)wn.Oczy(ja.Poz.X, ja.Poz.Z, ja.Poz.Y, Oczy) : Oczy;
         if (f < 0) oczy = Mathf.Max(0.3f, oczy - (float)postawa.ObnizenieOczu);   // przykucnięty przy dużym g albo leży
         var baza = f >= 0 ? Fotele[f] : ja.Poz + new Vector3(0, oczy, 0);
+        if (f < 0 && postawa.S == PostawaZalogi.Stan.Leci)   // w locie oczy w kuli ciała (nie wychodzą przez poszycie)
+            baza = new Vector3((float)postawa.Srodek.X, (float)postawa.Srodek.Y + 0.12f, (float)postawa.Srodek.Z);
         if (f >= 0 && BronStanowiska.TryGetValue(KluczeFoteli[f], out var bk) && bk.StartsWith("WAIST") && strz.St.TryGetValue(bk, out var km))
         {   // strzelec burtowy stoi za rękojeściami km: oko na linii celownika (pierścień ~14 cm nad osią lufy), 0,78 m za łożem;
             // celując w górę przykuca, w dół prostuje się (oczy 1,0–1,62 m nad podłogą)
@@ -1486,7 +1488,7 @@ public partial class Gra : Node3D
         if (Input.IsActionJustPressed("kamera")) kameraZewn = !kameraZewn;
         if (Input.IsActionJustPressed("widok3")) { widok3 = !widok3; kameraZewn = false; poscigStart = true; poscigYaw = 0; poscigPitch = -0.12f; }
         if (Input.IsActionJustPressed("kamera") && kameraZewn) widok3 = false;
-        if (Input.IsActionJustPressed("usiadz") && MojaRana() < RanyZalogi.Zabity)
+        if (Input.IsActionJustPressed("usiadz") && MojaRana() < RanyZalogi.Zabity && (fotel >= 0 || postawa.S == PostawaZalogi.Stan.Stoi))   // leżący/lecący nie siada
         {
             GlowaPrzes = Vector2.Zero;   // nowe miejsce — głowa na środku
             if (fotel >= 0)
@@ -1511,12 +1513,27 @@ public partial class Gra : Node3D
             var g = PostawaZalogi.Odczuwana(new W3(tp[Tel.SilaX], tp[Tel.SilaY], tp[Tel.SilaZ]),
                 new W3(tp[Tel.OmX], tp[Tel.OmY], tp[Tel.OmZ]), new W3(tp[Tel.EpsX], tp[Tel.EpsY], tp[Tel.EpsZ]), r);
             int upadki = postawa.Upadki;
-            (pdx, pds) = postawa.Krok(dt, g, MojaRana() >= RanyZalogi.Ciezko);
+            var stanPrzed = postawa.S;
+            if (postawa.S == PostawaZalogi.Stan.Leci && wn.Jest)
+            {   // swobodny lot po wnętrzu (etap 2): kula ciała odbija się od kadłuba, stopy pod nią
+                var f = new W3(tp[Tel.SilaX], tp[Tel.SilaY], tp[Tel.SilaZ]);
+                var st = postawa.KrokLotu(dt, f, new W3(tp[Tel.OmX], tp[Tel.OmY], tp[Tel.OmZ]), new W3(tp[Tel.EpsX], tp[Tel.EpsY], tp[Tel.EpsZ]), sim.SrodekMasyModelu, wn);
+                ja.Poz = new Vector3((float)st.X, (float)st.Y, (float)st.Z);
+                if (postawa.OstatnieUderzenie > 0)
+                {   // rana od uderzenia liczy host (u hosta to samo polecenie trafia od razu do NaPolecenie)
+                    siec.WyslijPolecenie(Siec.PolUderzenie, (int)(postawa.OstatnieUderzenie * 100));
+                    postawa.OstatnieUderzenie = 0;
+                }
+            }
+            else
+                (pdx, pds) = postawa.Krok(dt, g, MojaRana() >= RanyZalogi.Ciezko, wn.Jest ? new W3(ja.Poz.X, ja.Poz.Y, ja.Poz.Z) : null);
             if (postawa.Upadki != upadki)
                 meldunki.Add((postawa.Pion < PostawaZalogi.MinPion ? "Straciłeś grunt pod nogami — leżysz. Wstaniesz, gdy samolot się uspokoi."
                     : "Rzuciło tobą — przewróciłeś się. Wstaniesz, gdy samolot się uspokoi.", czasGry));
+            if (stanPrzed != PostawaZalogi.Stan.Leci && postawa.S == PostawaZalogi.Stan.Leci)
+                meldunki.Add(("Lecisz bezwładnie po kadłubie!", czasGry));
         }
-        if (fotel < 0 && (!Zewnatrz && !hud.MenuWidoczne || pdx != 0 || pds != 0))
+        if (fotel < 0 && postawa.S != PostawaZalogi.Stan.Leci && (!Zewnatrz && !hud.MenuWidoczne || pdx != 0 || pds != 0))
         {
             var c = Zewnatrz || hud.MenuWidoczne ? Vector2.Zero : Wejscie.Chod();
             var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * dt * ChodRany(MojaRana()) * postawa.MnoznikChodu);
@@ -1670,10 +1687,11 @@ public partial class Gra : Node3D
     void NaPolecenie(int rodzaj, int arg, long kto)
     {
         // polecenia testowe (F2–F9, P) tylko z foteli pilotów: przy 5 graczach ktoś przy radiu mógłby przypadkiem zresetować lot
-        if (rodzaj is not (Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik) && siec.Gracze.Count > 1
+        if (rodzaj is not (Siec.PolUderzenie or Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik) && siec.Gracze.Count > 1
             && !(siec.Gracze.TryGetValue(kto, out var gk) && gk.Fotel is 0 or 1)) return;
         switch (rodzaj)
         {
+            case Siec.PolUderzenie: RanyUderzenie(kto, arg / 100.0); break;
             case Siec.PolResetWoda:
                 if (sys.Misja.Etap == EtapMisji.Koniec)   // po wykonanej misji: nowy lot od bazy, nowy sektor
                 {

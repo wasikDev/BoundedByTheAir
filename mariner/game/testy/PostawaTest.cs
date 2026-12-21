@@ -120,5 +120,102 @@ static class PostawaTest
             S($"kołysanie na wodzie (morze {morze:F1}): nikt się nie przewraca", o.Upadki, 0, 0);
         }
         Ocean.UstawStan(1.0);
+        Lot2(geo);
+    }
+
+    // ---------------- etap 2: lot ciała po wnętrzu ----------------
+    static void Lot2(Geometria geo)
+    {
+        var wn = new Wnetrze(geo.Wnetrze);
+        if (!wn.Jest) { Console.WriteLine("  model bez wnętrza — pomijam lot"); return; }
+        var cm = new Samolot(geo, 50000).SrodekMasyModelu;
+        W3 F(double gx, double gy, double gz) => new(-gx * Jedn.G, -gy * Jedn.G, -gz * Jedn.G);   // f z żądanego G (w g)
+        PostawaZalogi Start(W3 stopy, W3 f)
+        {
+            var p = new PostawaZalogi();
+            for (int i = 0; i < 120 && p.S != PostawaZalogi.Stan.Leci; i++) p.Krok(Dt, PostawaZalogi.Odczuwana(f, W3.Zero, W3.Zero, stopy - cm), false, stopy);
+            return p;
+        }
+        bool wSrodku = true; double gorszy = 0; int przezGrodz = 0;
+        W3? poprz = null;
+        void Sprawdz(PostawaZalogi p)
+        {
+            var c = p.Srodek;
+            if (poprz is W3 pp && Math.Abs(pp.Z - c.Z) < 0.5 && !wn.Przejscie(c.X, pp.Z, c.Z, c.Y - 0.4) && !wn.Przejscie(pp.X, pp.Z, c.Z, pp.Y - 0.4)) przezGrodz++;
+            poprz = c;
+            double wyst = Math.Abs(c.X) - wn.PolSzer(c.Z, c.Y);
+            if (double.IsNaN(c.X + c.Y + c.Z) || wyst > 0.01) { wSrodku = false; gorszy = Math.Max(gorszy, double.IsNaN(wyst) ? 99 : wyst); }
+        }
+        {   // lot na plecach: G 1 g do góry, stojący na pokładzie lotniczym
+            var stopy = new W3(0, 2.25, 4.6);
+            var p = Start(stopy, F(0, 1, 0));
+            S("na plecach: nogi tracą podłogę (2 = leci)", (int)p.S, 2, 2);
+            double maxY = 0;
+            for (int i = 0; i < 120 * 3; i++) { p.KrokLotu(Dt, F(0, 1, 0), W3.Zero, W3.Zero, cm, wn); Sprawdz(p); maxY = Math.Max(maxY, p.Srodek.Y); }
+            Console.WriteLine($"  na plecach: środek ciała do h {maxY:F2} m, uderzenie {p.MaxUderzenie:F1} m/s, x {p.Srodek.X:F2} s {p.Srodek.Z:F2}");
+            S("na plecach: ciało leży na suficie (h środka)", p.Srodek.Y, 3.2, 4.4, "m");
+            S("na plecach: uderzenie w sufit", p.MaxUderzenie, 2.5, 6.0, "m/s");
+            // powrót do 1 g: spada na pokład, ląduje, wstaje
+            for (int i = 0; i < 120 * 6 && p.S == PostawaZalogi.Stan.Leci; i++) { p.KrokLotu(Dt, F(0, -1, 0), W3.Zero, W3.Zero, cm, wn); Sprawdz(p); }
+            S("po wyrównaniu ląduje na podłodze (1 = leży)", (int)p.S, 1, 1);
+            var st = p.Stopy(wn);
+            S("ląduje na pokładzie lotniczym (h stóp)", st.Y, 2.2, 2.3, "m");
+            for (int i = 0; i < 120 * 3; i++) p.Krok(Dt, new W3(0, -Jedn.G, 0), false, st);
+            S("po chwili wstaje (0 = stoi)", (int)p.S, 0, 0);
+        }
+        {   // rzut w burtę: 2 g w prawo przy 0 g w dół, pokład główny
+            var stopy = new W3(0, 1.05, 13.6);
+            var p = Start(stopy, F(0, 0, 0));
+            for (int i = 0; i < 120 * 2; i++) { p.KrokLotu(Dt, F(2, 0, 0), W3.Zero, W3.Zero, cm, wn); Sprawdz(p); }
+            double lim = wn.PolSzer(p.Srodek.Z, p.Srodek.Y) - PostawaZalogi.R;
+            Console.WriteLine($"  rzut w burtę 2 g: x {p.Srodek.X:F2} (granica {lim:F2}), uderzenie {p.MaxUderzenie:F1} m/s");
+            S("rzut w burtę: ciało przy prawej burcie", p.Srodek.X, lim - 0.05, lim + 0.01, "m");
+            S("rzut w burtę: uderzenie 2 g z ~0,9 m", p.MaxUderzenie, 4, 8, "m/s");
+            S("rana od takiego uderzenia możliwa (próg 4,5 m/s)", p.MaxUderzenie > PostawaZalogi.ProgUrazu ? 1 : 0, 1, 1);
+        }
+        {   // wzdłuż: 3 g do przodu (gwałtowne zatrzymanie na wodzie) — gródź zatrzymuje, nie przelatuje się przez ścianę
+            var stopy = new W3(0.5, 1.05, 13.6);   // prawa strona, drzwi grodzi 24 są po lewej (x −0,25)
+            var p = Start(stopy, F(0, 0, 0));
+            for (int i = 0; i < 120 * 2; i++) { p.KrokLotu(Dt, F(0, -0.2, -3), W3.Zero, W3.Zero, cm, wn); Sprawdz(p); }
+            Console.WriteLine($"  3 g do przodu z s 13,6: s {p.Srodek.Z:F2}, uderzenie {p.MaxUderzenie:F1} m/s");
+            S("3 g do przodu: zatrzymuje go gródź 24 (s 12,03 + promień)", p.Srodek.Z, 12.2, 12.5, "m");
+        }
+        {   // losowe g przez 60 s z kilku miejsc: ciało nigdy nie wychodzi poza poszycie
+            var los = new Random(7);
+            foreach (var stopy in new[] { new W3(0, 2.25, 4.6), new W3(0, 1.05, 9.0), new W3(0, 1.05, 14.4), new W3(0, 2.55, 3.4), new W3(-0.4, 0.75, 6.5) })
+            {
+                var p = Start(stopy, F(0, 0, 0)); poprz = null;
+                W3 f = F(0, 0, 0), om = W3.Zero;
+                for (int i = 0; i < 120 * 60; i++)
+                {
+                    if (i % 60 == 0) { f = F(los.NextDouble() * 6 - 3, los.NextDouble() * 6 - 3, los.NextDouble() * 6 - 3); om = new W3(los.NextDouble() - 0.5, los.NextDouble() - 0.5, los.NextDouble() - 0.5); }
+                    if (p.S != PostawaZalogi.Stan.Leci) { p.Reset(); p.S = PostawaZalogi.Stan.Leci; }
+                    p.KrokLotu(Dt, f, om, W3.Zero, cm, wn); Sprawdz(p);
+                }
+            }
+            S("losowe g 5×60 s: ciało zawsze w kadłubie (1 = tak)", wSrodku ? 1 : 0, 1, 1);
+            S("losowe g: ani razu przez gródź poza drzwiami", przezGrodz, 0, 0);
+            if (!wSrodku) Console.WriteLine($"    największe wyjście poza poszycie {gorszy:F2} m");
+        }
+        {   // prawdziwy manewr: drążek do przodu 3 s
+            var s = Lot(); iP = 0;
+            var stopy = new W3(0, 2.25, 4.6);
+            var p = new PostawaZalogi(); int loty = 0; double maxUd = 0;
+            for (int i = 0; i < 120 * 5; i++) { Autopilot(s, 0); s.Krok(Dt); }
+            for (int i = 0; i < 120 * 15; i++)
+            {
+                if (i < 120 * 3) s.Ster.Pochylenie = -1; else Autopilot(s, 0);
+                s.Krok(Dt);
+                var stan = p.S;
+                if (p.S == PostawaZalogi.Stan.Leci) stopy = p.KrokLotu(Dt, s.SilaWlasciwa, s.Om, s.Eps, s.SrodekMasyModelu, wn);
+                else p.Krok(Dt, PostawaZalogi.Odczuwana(s.SilaWlasciwa, s.Om, s.Eps, stopy + new W3(0, 1, 0) - s.SrodekMasyModelu), false, stopy);
+                if (stan != PostawaZalogi.Stan.Leci && p.S == PostawaZalogi.Stan.Leci) loty++;
+                maxUd = Math.Max(maxUd, p.MaxUderzenie);
+                if (p.S == PostawaZalogi.Stan.Leci) Sprawdz(p);
+            }
+            Console.WriteLine($"  drążek do przodu 3 s, pokład lotniczy: oderwania {loty}, uderzenie maks. {maxUd:F1} m/s, na końcu stan {p.S}");
+            S("drążek do przodu: ciało odrywa się od podłogi", loty, 1, 9);
+            S("drążek do przodu: po 12 s wyrównanego lotu z powrotem na nogach albo leży (nie leci)", p.S == PostawaZalogi.Stan.Leci ? 1 : 0, 0, 0);
+        }
     }
 }

@@ -58,6 +58,8 @@ public class Wnetrze
 
     public Wnetrze(GeoWnetrze dane) { d = dane; }
     public bool Jest => d.Podlogi.Count > 0;
+    public double[][] Przeszkody => d.Przeszkody;
+    public (double Od, double Do) ZakresS => d.Polszer.S.Length > 1 ? (d.Polszer.S[0], d.Polszer.S[^1]) : (0, 0);
 
     /// <summary>Klapa nad otworem schodków 53 w pokładzie lotniczym: true = zamknięta, otwór jest podłogą (2026-12-14:
     /// otwarty otwór tuż przed fotelem mechanika przeszkadzał w przejściu). null = zawsze otwarty (testy, stare modele).</summary>

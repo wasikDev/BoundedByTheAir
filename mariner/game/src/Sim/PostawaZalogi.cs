@@ -1,4 +1,5 @@
-// Postawa stojącego członka załogi przy przeciążeniach (od 2026-12-21, etap 1 z 4: odczuwana grawitacja, chód, zataczanie, upadek).
+// Postawa stojącego członka załogi przy przeciążeniach (od 2026-12-21; etap 1: odczuwana grawitacja, chód, zataczanie, upadek;
+// etap 2: swobodny lot ciała po wnętrzu — kula w kadłubie odbija się od burt, stropów, grodzi i mebli — i rany od uderzeń).
 // Odczuwana grawitacja w punkcie kadłuba r (układ ciała = osie modelu: X prawo, Y w górę, Z do tyłu; r od środka masy):
 //   G = −(f + ε×r + ω×(ω×r)),  f = siła właściwa w środku masy (Samolot.SilaWlasciwa), ω, ε = prędkość i przyspieszenie kątowe.
 // Lot poziomy: G = (0, −9,81, 0). Wszystkie progi niżej to założenia gry (C) — do kalibracji w testach:
@@ -6,6 +7,9 @@
 //   - poniżej ~0,35 g w podłogę nogi nie trzymają (upadek; swobodny lot po wnętrzu to etap 2);
 //   - powyżej 2 g przykuca (oczy niżej), przy 3,5 g na kolanach, chód coraz wolniejszy;
 //   - przewrócony ślizga się po podłodze, gdy boczne g przekracza tarcie (μ 0,4), wstaje po 1,2 s spokoju (ciężko ranny 3 s).
+//   - lot (etap 2): poniżej 0,35 g w podłogę ciało (kula r 0,3 m) odrywa się i leci pod działaniem G i siły Coriolisa
+//     (−2ω×v); odbicie e 0,25, tarcie przy kontakcie; ląduje (leży), gdy oprze się o podłogę przy >0,5 g i zwolni;
+//     uderzenie szybsze niż 4,5 m/s to możliwa rana (RanyZalogi.Uderzenie, liczy host).
 // Siedzący w fotelu ma zapięty pas — tej klasy nie używa.
 using System;
 
@@ -13,7 +17,7 @@ namespace Mariner.Sim;
 
 public class PostawaZalogi
 {
-    public enum Stan { Stoi, Upadl }
+    public enum Stan { Stoi, Upadl, Leci }
 
     public const double ProgZataczania = 0.27;   // tg kąta odchylenia G od pionu (~15°)
     public const double ProgUpadku = 0.60;       // ~31°
@@ -41,8 +45,9 @@ public class PostawaZalogi
 
     /// <summary>Jeden krok: gSurowe = Odczuwana(...) w miejscu gracza (bez filtra). Zwraca przesunięcie (dx, ds) w metrach,
     /// które gra ma dodać do ruchu gracza (zataczanie, ślizg); ciezkoRanny wydłuża wstawanie.</summary>
-    public (double dx, double ds) Krok(double dt, W3 gSurowe, bool ciezkoRanny = false)
+    public (double dx, double ds) Krok(double dt, W3 gSurowe, bool ciezkoRanny = false, W3? stopy = null)
     {
+        if (S == Stan.Leci) return (0, 0);   // w locie ruch liczy KrokLotu
         if (pierwszy) { G = gSurowe; pierwszy = false; }
         else G += (gSurowe - G) * Math.Min(1, dt / TauG);
         Pion = -G.Y / Jedn.G;
@@ -54,6 +59,13 @@ public class PostawaZalogi
         if (S == Stan.Stoi)
         {
             if (Pion < MinPion || Bok > ProgUpadku) { S = Stan.Upadl; Upadki++; Spokoj = 0; }
+        }
+        if (S == Stan.Upadl && Pion < MinPion && stopy is W3 st)
+        {   // nogi nie trzymają: ciało odrywa się od podłogi (tors ~0,9 m nad stopami stojącego, leżący tuż nad podłogą)
+            S = Stan.Leci; Spokoj = 0;
+            Srodek = st + new W3(0, ObnizenieOczu > 0.8 ? R + 0.02 : 0.9, 0);
+            V = new W3(VX, 0, VS); VX = VS = 0;
+            return (0, 0);
         }
         if (S == Stan.Stoi)
         {
@@ -96,5 +108,119 @@ public class PostawaZalogi
     /// <summary>Gra po ruchu z kolizjami: ściana zatrzymała przesunięcie — zgaś tę składową prędkości.</summary>
     public void Zatrzymane(bool x, bool s) { if (x) VX = 0; if (s) VS = 0; }
 
-    public void Reset() { S = Stan.Stoi; VX = VS = 0; Spokoj = 0; ObnizenieOczu = 0; MnoznikChodu = 1; pierwszy = true; }
+    public void Reset() { S = Stan.Stoi; VX = VS = 0; V = W3.Zero; Spokoj = 0; ObnizenieOczu = 0; MnoznikChodu = 1; pierwszy = true; }
+
+    // ---------------- etap 2: lot po wnętrzu ----------------
+    public const double R = 0.30;            // promień kuli ciała, m
+    public const double Odbicie = 0.25;
+    public const double TarcieLotu = 0.5;
+    public const double ProgUrazu = 4.5;     // m/s prędkości uderzenia (składowa normalna)
+    public W3 Srodek;                        // środek kuli, układ modelu (x, h, s)
+    public W3 V;                             // m/s względem kadłuba
+    public double OstatnieUderzenie;         // m/s, największe od ostatniego odczytu (Gra zgłasza hostowi)
+    public double MaxUderzenie;              // m/s, do testów
+    public bool NaPodlodze;                  // w tej klatce oparty o podłogę
+    double ladowanie, chlodzenie;
+
+    /// <summary>Lot ciała: f, ω, ε jak w Odczuwana, cm = środek masy samolotu (układ modelu). Zwraca stopy (gdzie postawić
+    /// gracza): pod kulą. Po wylądowaniu przechodzi w Upadl (dalej Krok).</summary>
+    public W3 KrokLotu(double dt, W3 f, W3 om, W3 eps, W3 cm, Wnetrze wn)
+    {
+        int n = Math.Max(1, (int)Math.Ceiling(Math.Max(V.Dl * dt / 0.08, dt / (1.0 / 240))));
+        double h = dt / n;
+        bool podloga = false;
+        for (int i = 0; i < n; i++)
+        {
+            var g = Odczuwana(f, om, eps, Srodek - cm);
+            G += (g - G) * Math.Min(1, h / 0.03);
+            var a = G - 2.0 * W3.Cross(om, V);
+            V += a * h;
+            if (V.Dl > 25) V = V * (25 / V.Dl);
+            var przed = Srodek;
+            Srodek += V * h;
+            podloga |= Kolizje(wn, przed, h);
+        }
+        Pion = -G.Y / Jedn.G;
+        NaPodlodze = podloga;
+        if (chlodzenie > 0) chlodzenie -= dt;
+        // ląduje: oparty o podłogę, ciągnie w dół, wolno
+        ladowanie = podloga && Pion > 0.5 && V.Dl < 1.0 ? ladowanie + dt : 0;
+        double oczyCel = ObnizenieLezacy;
+        ObnizenieOczu += (oczyCel - ObnizenieOczu) * Math.Min(1, dt / 0.12);
+        var stopy = Stopy(wn);
+        if (ladowanie > 0.2) { S = Stan.Upadl; Spokoj = 0; VX = V.X; VS = V.Z; V = W3.Zero; ladowanie = 0; ObnizenieOczu = ObnizenieLezacy; }
+        return stopy;
+    }
+
+    /// <summary>Stopy pod kulą: podłoga pod środkiem, a gdy jej nie ma (lot przy suficie nad otworem) — dół kuli.</summary>
+    public W3 Stopy(Wnetrze wn)
+    {
+        double y = wn.Podloga(Srodek.X, Srodek.Z, Srodek.Y - Wnetrze.Krok) is double fl && Srodek.Y - fl < R + 0.1 ? fl : Srodek.Y - R;
+        return new W3(Srodek.X, y, Srodek.Z);
+    }
+
+    /// <summary>Wypycha kulę z poszycia, podłóg, stropów, grodzi i mebli; odbija prędkość. True = oparta o podłogę.</summary>
+    bool Kolizje(Wnetrze wn, W3 przed, double h)
+    {
+        bool podloga = false;
+        double x = Srodek.X, y = Srodek.Y, s = Srodek.Z;
+        var (s0, s1) = wn.ZakresS;
+        if (s1 > s0) s = Math.Clamp(s, s0 + 0.3, s1 - 0.3);
+        // grodzie: przez nie tylko drzwiami (wysokość „stóp” 0,4 m pod środkiem)
+        // (przód kuli: środek + R w stronę ruchu; cofamy po 1 cm aż przestanie przecinać gródź)
+        if (Math.Abs(s - przed.Z) > 1e-9)
+        {
+            double dir = Math.Sign(s - przed.Z);
+            if (!wn.Przejscie(x, przed.Z, s + dir * R, y - 0.4))
+            {
+                double sn = s;
+                while (Math.Abs(sn - przed.Z) > 0.005 && !wn.Przejscie(x, przed.Z, sn + dir * R, y - 0.4)) sn -= dir * 0.01;
+                s = Math.Abs(sn - przed.Z) > 0.005 ? sn : przed.Z;
+                Kontakt(new W3(0, 0, -dir), h);
+            }
+        }
+        // podłoga pod środkiem i strop nad nim
+        if (wn.Podloga(x, s, y - Wnetrze.Krok) is double fl && y - R < fl) { y = fl + R; Kontakt(new W3(0, 1, 0), h); podloga = true; }
+        if (wn.Strop(x, s, y - 0.5) is double st && y + R > st) { y = st - R; Kontakt(new W3(0, -1, 0), h); }
+        // poszycie: dach/sufit kabiny i zęza (przekrój zwęża się), potem burty
+        for (int k = 0; k < 40 && wn.PolSzer(s, y + R) < Math.Abs(x) + 0.02; k++) { y -= 0.02; if (k == 0) Kontakt(new W3(0, -1, 0), h); }
+        for (int k = 0; k < 40 && wn.PolSzer(s, y - R) < Math.Abs(x) + 0.02; k++) { y += 0.02; if (k == 0) Kontakt(new W3(0, 1, 0), h); }
+        double lim = Math.Max(0, wn.PolSzer(s, y) - R);
+        if (Math.Abs(x) > lim) { x = Math.Sign(x) * lim; Kontakt(new W3(-Math.Sign(x == 0 ? Srodek.X : x), 0, 0), h); }
+        // meble (prostopadłościany): najbliższy punkt pudła
+        foreach (var p in wn.Przeszkody)
+        {
+            double cx = Math.Clamp(x, p[0], p[1]), cy = Math.Clamp(y, p[4], p[5]), cs = Math.Clamp(s, p[2], p[3]);
+            double dx = x - cx, dy = y - cy, ds = s - cs, d2 = dx * dx + dy * dy + ds * ds;
+            if (d2 >= R * R) continue;
+            W3 nn;
+            if (d2 > 1e-8) { double d = Math.Sqrt(d2); nn = new W3(dx / d, dy / d, ds / d); x = cx + nn.X * R; y = cy + nn.Y * R; s = cs + nn.Z * R; }
+            else
+            {   // środek w pudle: wyjście najkrótszą drogą
+                double[] g = { x - p[0], p[1] - x, y - p[4], p[5] - y, s - p[2], p[3] - s };
+                int m = 0; for (int j = 1; j < 6; j++) if (g[j] < g[m]) m = j;
+                nn = m switch { 0 => new W3(-1, 0, 0), 1 => new W3(1, 0, 0), 2 => new W3(0, -1, 0), 3 => new W3(0, 1, 0), 4 => new W3(0, 0, -1), _ => new W3(0, 0, 1) };
+                x += nn.X * (g[m] + R); y += nn.Y * (g[m] + R); s += nn.Z * (g[m] + R);
+            }
+            Kontakt(nn, h);
+            if (nn.Y > 0.7) podloga = true;
+        }
+        Srodek = new W3(x, y, s);
+        return podloga;
+    }
+
+    void Kontakt(W3 n, double h)
+    {
+        double vn = W3.Dot(V, n);
+        if (vn >= 0) return;
+        double uderz = -vn;
+        if (uderz > MaxUderzenie) MaxUderzenie = uderz;
+        if (uderz > ProgUrazu && chlodzenie <= 0) { OstatnieUderzenie = Math.Max(OstatnieUderzenie, uderz); chlodzenie = 0.3; }
+        var vt = V - n * vn;
+        // tarcie kulombowskie: zmiana prędkości stycznej ≤ μ · zmiana normalnej
+        double dvn = (1 + (uderz > 0.5 ? Odbicie : 0)) * uderz;
+        double vtl = vt.Dl, spadek = Math.Min(vtl, TarcieLotu * Math.Max(dvn, -W3.Dot(G, n) * h));
+        if (vtl > 1e-9) vt = vt * ((vtl - spadek) / vtl);
+        V = vt + n * (uderz > 0.5 ? Odbicie * uderz : 0);
+    }
 }

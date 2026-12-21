@@ -35,6 +35,19 @@ public partial class Gra
         if (zmiana) siec.WyslijListe();
     }
 
+    /// <summary>Host: gracz uderzył ciałem o wnętrze kadłuba z prędkością v (m/s) — może być ranny (RanyZalogi.Uderzenie).</summary>
+    void RanyUderzenie(long kto, double v)
+    {
+        if (!siec.Gracze.TryGetValue(kto, out var g) || g.Rana >= RanyZalogi.Zabity) return;
+        int sk = RanyZalogi.Uderzenie(v, losRan);
+        if (sk == 0) return;
+        int nowa = RanyZalogi.Dodaj(g.Rana, sk);
+        if (nowa == g.Rana) return;
+        g.Rana = nowa;
+        siec.WyslijMeldunek(nowa == RanyZalogi.Zabity ? $"{g.Nazwa} zginął, rzucony o kadłub!" : $"{g.Nazwa} uderzył o kadłub — {RanyZalogi.Stopnie[nowa]}!");
+        siec.WyslijListe();
+    }
+
     /// <summary>Host: naprawa wszystkiego / nowa misja — wszyscy zdrowi.</summary>
     void RanyLecz()
     {
