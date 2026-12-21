@@ -15,10 +15,7 @@ public partial class Hud : CanvasLayer
     PanelContainer dymek = null!;          // podpowiedź nad kursorem: tabliczka jak papierowa etykieta z epoki
     ColorRect kreska = null!;
     Label dymekNazwa = null!, dymekStan = null!, dymekGdzie = null!, dymekJak = null!;
-    PanelContainer menu = null!;
-    LineEdit nazwa = null!, adres = null!;
-    Label status = null!;
-    Button przyciskWznow = null!;
+    MenuGlowne menu = null!;
     double odswiez;
     public bool MenuWidoczne => menu.Visible || Pisze || ustawienia.Visible;
     MenuUstawien ustawienia = null!;      // okno ustawień (src/Gra/MenuUstawien.cs)
@@ -146,53 +143,18 @@ public partial class Hud : CanvasLayer
         siecInfo.GrowVertical = Control.GrowDirection.Begin;   // lista rośnie w górę od dołu ekranu
         siecInfo.OffsetTop = -12; siecInfo.OffsetBottom = -12;
 
-        // menu
-        menu = new PanelContainer();
-        menu.SetAnchorsPreset(Control.LayoutPreset.Center);
-        menu.CustomMinimumSize = new Vector2(460, 0);
-        menu.Position = new Vector2(-230, -200);
-        var v = new VBoxContainer();
-        v.AddThemeConstantOverride("separation", 10);
-        menu.AddChild(v);
-        var tyt = new Label { Text = "PBM-3D Mariner — lot testowy\nPacyfik, Wyspy Marshalla, styczeń 1944", HorizontalAlignment = HorizontalAlignment.Center };
-        tyt.AddThemeFontSizeOverride("font_size", 20);
-        v.AddChild(tyt);
-        nazwa = new LineEdit { Text = "Pilot", PlaceholderText = "Twoje imię" };
-        v.AddChild(new Label { Text = "Imię gracza:" }); v.AddChild(nazwa);
-        // pora dnia i pogoda: wybiera host (albo gracz solo); klienci dostają je od hosta
-        var hPora = new HBoxContainer(); var hPog = new HBoxContainer();
-        poraWyb = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        foreach (var n in Mariner.Sim.Pogoda.PoryNazwy) poraWyb.AddItem(n);
-        poraWyb.AddItem("Losowo");
-        pogodaWyb = new OptionButton { SizeFlagsHorizontal = Control.SizeFlags.ExpandFill };
-        foreach (var n in Mariner.Sim.Pogoda.Nazwy) pogodaWyb.AddItem(n);
-        pogodaWyb.AddItem("Losowo (jak w styczniu)");
-        int ip = Ustawienia.D.PoraDnia, ig = Ustawienia.D.Pogoda;
-        poraWyb.Selected = ip < 0 || ip >= Mariner.Sim.Pogoda.PoryNazwy.Length ? Mariner.Sim.Pogoda.PoryNazwy.Length : ip;
-        pogodaWyb.Selected = ig < 0 || ig > 3 ? 4 : ig;
-        poraWyb.ItemSelected += i => { Ustawienia.D.PoraDnia = WybranaPora; Ustawienia.Zapisz(); };
-        pogodaWyb.ItemSelected += i => { Ustawienia.D.Pogoda = WybranaPogoda; Ustawienia.Zapisz(); };
-        hPora.AddChild(new Label { Text = "Pora dnia:", CustomMinimumSize = new Vector2(90, 0) }); hPora.AddChild(poraWyb);
-        hPog.AddChild(new Label { Text = "Pogoda:", CustomMinimumSize = new Vector2(90, 0) }); hPog.AddChild(pogodaWyb);
-        var bSolo = new Button { Text = "Lot solo" };
-        var bHost = new Button { Text = $"Hostuj grę (port UDP {Siec.Port})" };
-        adres = new LineEdit { Text = "127.0.0.1", PlaceholderText = "Adres IP hosta" };
-        var bDol = new Button { Text = "Dołącz do hosta" };
-        przyciskWznow = new Button { Text = "Wróć do lotu", Visible = false };
-        var bUst = new Button { Text = "Ustawienia (grafika, mysz, dźwięk)" };
-        var bWyj = new Button { Text = "Wyjście" };
-        status = new Label { Text = "", AutowrapMode = TextServer.AutowrapMode.WordSmart };
-        v.AddChild(przyciskWznow); v.AddChild(hPora); v.AddChild(hPog); v.AddChild(bSolo); v.AddChild(bHost); v.AddChild(new Label { Text = "Adres hosta:" }); v.AddChild(adres); v.AddChild(bDol); v.AddChild(bUst); v.AddChild(bWyj); v.AddChild(status);
-        var siec = () => GetNode<Siec>("../Siec");
-        bSolo.Pressed += () => { siec().NazwaLokalna = nazwa.Text; Start?.Invoke(0, ""); };
-        bHost.Pressed += () => { siec().NazwaLokalna = nazwa.Text; Start?.Invoke(1, ""); };
-        bDol.Pressed += () => { siec().NazwaLokalna = nazwa.Text; Start?.Invoke(2, adres.Text.Trim()); };
-        przyciskWznow.Pressed += () => { menu.Visible = false; Input.MouseMode = Input.MouseModeEnum.Captured; };
-        bWyj.Pressed += () => GetTree().Quit();
+        // menu główne / pauza (src/Gra/MenuGlowne.cs)
+        menu = new MenuGlowne { Name = "MenuGlowne" };
         AddChild(menu);
+        var siec = () => GetNode<Siec>("../Siec");
+        menu.Start += (tryb, adr) => { siec().NazwaLokalna = menu.Imie; Start?.Invoke(tryb, adr); };
+        menu.Wznow += () => { menu.Visible = false; Input.MouseMode = Input.MouseModeEnum.Captured; };
+        menu.Wyjscie += () => GetTree().Quit();
+        menu.Pomoc += () => PrzelaczPomoc();
+        menu.WyjdzDoMenu += () => WyjdzDoMenu?.Invoke();
         ustawienia = new MenuUstawien { Name = "MenuUstawien" };
         AddChild(ustawienia);
-        bUst.Pressed += () => OtworzUstawienia();
+        menu.OtworzUstawienia += () => OtworzUstawienia();
         ustawienia.Zamkniete += () => menu.Visible = true;
     }
 
@@ -215,24 +177,26 @@ public partial class Hud : CanvasLayer
     public override void _Process(double delta)
     {
         tel.Visible = siecInfo.Visible = podpowiedz.Visible = misjaL.Visible = meldunkiL.Visible = celownikOpis.Visible = !Czysty;
+        meldunkiL.Visible &= Ustawienia.D.Napisy;
+        int rozm = Ustawienia.D.RozmiarNapisow switch { 0 => 15, 2 => 25, _ => 19 };
+        if (meldunkiL.GetThemeFontSize("font_size") != rozm) meldunkiL.AddThemeFontSizeOverride("font_size", rozm);
     }
 
     public void PokazMenu(bool widoczne, string st, bool wGrze = false)
     {
         if (!widoczne && ustawienia.Visible) ustawienia.Zamknij();   // zapisuje; Zamkniete pokaże menu, ale zaraz je chowamy
-        menu.Visible = widoczne;
-        status.Text = st;
-        przyciskWznow.Visible = wGrze;
-        foreach (var c in menu.GetChild(0).GetChildren())
-            if (c is Button b && b != przyciskWznow && b.Text != "Wyjście" && !b.Text.StartsWith("Ustawienia")) b.Disabled = wGrze;
-        poraWyb.Disabled = pogodaWyb.Disabled = wGrze;
+        menu.Pokaz(widoczne, st, wGrze);
     }
 
-    OptionButton poraWyb = null!, pogodaWyb = null!;
+    /// <summary>Lista foteli dla wyboru stanowiska w menu (klucze SEAT_ i nazwy po polsku).</summary>
+    public void UstawStanowiska(string[] klucze, string[] nazwy) => menu.UstawStanowiska(klucze, nazwy);
+    public string WybraneStanowisko => menu.Stanowisko;
+    public bool BotyWolne => menu.Boty;
+    public event Action? WyjdzDoMenu;
     /// <summary>Indeks pory (Pogoda.PoryGodz) albo −1 = losowo.</summary>
-    public int WybranaPora => poraWyb.Selected >= Mariner.Sim.Pogoda.PoryNazwy.Length ? -1 : poraWyb.Selected;
+    public int WybranaPora => menu.WybranaPora;
     /// <summary>RodzajPogody albo −1 = losowo.</summary>
-    public int WybranaPogoda => pogodaWyb.Selected > 3 ? -1 : pogodaWyb.Selected;
+    public int WybranaPogoda => menu.WybranaPogoda;
 
     public void PrzelaczPomoc() => pomoc.Visible = !pomoc.Visible;
 
