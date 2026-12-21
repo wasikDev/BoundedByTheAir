@@ -40,6 +40,17 @@ public class Ponton
         }
     }
 
+    /// <summary>Opuszczenie samolotu: cała załoga przechodzi do pontonu (musi być przy burcie, w zasięgu 15 m); lina odcięta, żeby tonący kadłub nie ściągnął tratwy.</summary>
+    public string Opusc(Samolot s, int zaloga)
+    {
+        if (Stan is not (StanPontonu.Przy or StanPontonu.Dryfuje)) return "Brak pontonu — najpierw rzucić (End).";
+        if (Odleglosc(s) > ZasiegZebrania) return "Ponton za daleko od samolotu.";
+        ZalogaNaPontonie = Math.Max(1, zaloga); Stan = StanPontonu.Dryfuje;
+        return $"Załoga ({ZalogaNaPontonie}) opuściła samolot i wsiadła do pontonu; lina odcięta.";
+    }
+
+    public void Reset() { Stan = StanPontonu.Schowany; ZalogaNaPontonie = 0; }
+
     public string Odczep()
     {
         if (Stan != StanPontonu.Przy) return Stan == StanPontonu.Dryfuje ? "Ponton już jest odczepiony." : "Brak pontonu przy samolocie.";

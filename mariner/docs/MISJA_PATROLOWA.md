@@ -34,3 +34,11 @@ Wiatr na kadłub na wodzie daje w modelu małe siły (70 kt przesuwa samolot o o
 Piloci: **End** — rzut tratwy prawą burtą (tylko na wodzie < 6 kt; lina 12 m) albo zebranie (przy samolocie lub w promieniu 15 m); **Delete** — odcięcie liny (tratwa dryfuje z wiatrem, ok. 3,5 % jego prędkości).
 Ruszenie z pontonem na holu (> 8 kt) zrywa linę i ponton jest stracony. Bryła proceduralna (Gra/Okrety.cs), Tel 260–263 (stan, X, Z, kurs), `Ile` = 264. Test: `ponton`.
 Wartości zgadnięte: położenie luku (1,3; 2,4; 6,0) m w modelu, lina 12 m, dryf 3,5 %. Tratwa dostaje załogę dopiero w lądowaniu awaryjnym (następny PR).
+
+## Wodowanie awaryjne (Sim/Misja.cs: KrokAwaryjny)
+Samolot siada na wodzie > 5 km od bazy w trakcie misji (po min. 60 s) → tryb awaryjny, raport lądowania zamknięty jak przy zwykłym wodowaniu.
+- **SOS**: radio nadaje „SOS DITCHING” / „MAYDAY GOING DOWN” (4235 kHz); po potwierdzeniu bazy Dumbo przylatuje po 15 min + odległość/150 kt (tyle samo, co {ETAR} w depeszy). Bez SOS po 60 min nikt nie szuka → NIEODNALEZIENI.
+- **Zatonięcie**: woda w kadłubie > 7 t albo dno rozbite → odliczanie 240 s (spada, gdy zagrożenie minie, np. pompa zęzowa / uszczelnienie); samolot nie tonie fizycznie, tylko w misji.
+- **Ponton**: End rzuca tratwę, **Kp0** — cała załoga (5) przechodzi do pontonu (musi być ≤ 15 m od samolotu; lina odcięta). Załoga w pontonie przeżywa zatonięcie; bez niej → ZATONĘLI.
+- Koniec: Dumbo (URATOWANI), zatonięcie bez pontonu (ZATONĘLI) albo brak SOS (NIEODNALEZIENI). HUD: Tel.Awaryjne 264 (bity: awaryjne, zalewa, w pontonie, zatonął), Tel.RatunekZa 265, `Ile` = 266. Test: `awaryjne`.
+Wartości zgadnięte: próg wody 7 t, 240 s do zatonięcia, 60 min bez SOS. Awatary nie przenoszą się fizycznie do tratwy (abstrakcja). F2 w locie nad morzem też wywoła tryb awaryjny (reset w miejscu).

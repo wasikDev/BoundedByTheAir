@@ -266,6 +266,13 @@ public partial class Hud : CanvasLayer
         if (etap == Mariner.Sim.EtapMisji.Powrot && (kotw & 4) != 0)
             wspolne = (kotw & 2) != 0 ? "kotwica trzyma — utrzymać 15 s przy tenderze" : (kotw & 1) != 0 ? "kotwica rzucona, lina luźna — poczekać na napięcie"
                 : "wodowano — podejść do tendera (≤ 1,2 km), zwolnić < 6 kt, rzucić kotwicę (Insert)";
+        int awar = t.Length > Tel.Awaryjne ? (int)t[Tel.Awaryjne] : 0;   // 1 wodowanie awaryjne, 2 kadłub zalewa, 4 załoga w pontonie, 8 samolot zatonął
+        if ((awar & 1) != 0 && etap != Mariner.Sim.EtapMisji.Koniec)
+        {
+            float za = t[Tel.RatunekZa];
+            string rat = za < 0 ? "SOS nie potwierdzony (radio: SOS DITCHING 4235 kHz)" : $"Dumbo za {(int)(za / 60)}:{(int)(za % 60):00}";
+            wspolne = $"WODOWANIE AWARYJNE — {rat}" + ((awar & 8) != 0 ? ", samolot zatonął" : (awar & 2) != 0 ? ", KADŁUB ZALEWA: ponton End, opuść Kp0" : (awar & 4) != 0 ? "" : "; ponton End, opuszczenie Kp0");
+        }
         bool szukanie = etap is Mariner.Sim.EtapMisji.Odprawa or Mariner.Sim.EtapMisji.Patrol;
         bool powrot = etap is Mariner.Sim.EtapMisji.Zameldowano or Mariner.Sim.EtapMisji.Powrot;
         bool kontakt = etap == Mariner.Sim.EtapMisji.Kontakt;
