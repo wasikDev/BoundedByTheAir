@@ -68,7 +68,15 @@ public partial class Systemy
         if (!W("FE_AKU")) { U("FE_AKU", 1); zrobione.Add("akumulatory ON"); }
         bool szyny = false;
         foreach (int n in new[] { 1, 2, 3, 4, 5, 6 }) if (!W($"FE_SZYNA_{n}")) { U($"FE_SZYNA_{n}", 1); szyny = true; }
-        if (szyny) zrobione.Add("szyna 1–6");
+        if (!W("FE_SZYNA_8")) { U("FE_SZYNA_8", 1); szyny = true; }   // oświetlenie przedziałów (bez niego w środku ciemno)
+        if (szyny) zrobione.Add("szyny 1–6 i 8");
+        if (Pogoda.Ciemno(Zegar) && Pz("FE_POKRETLO_37") != 1)
+        {   // po zmroku: przedziały przyciemnione (DIM; RED dawał całe wnętrze na czerwono), podświetlenie tablicy i lampka mechanika (jasności zgadnięte)
+            U("FE_POKRETLO_37", 1);
+            if (K.Wart(Kabina.I("FE_PODSW_1")) < 0.3f) U("FE_PODSW_1", 0.5f);
+            if (Pz("FE_LAMPA") == 0) U("FE_LAMPA", 1);
+            zrobione.Add("światło nocne");
+        }
         if (!W("FE_INWERTER")) { U("FE_INWERTER", 1); zrobione.Add("przetwornica"); }
         if (Pz("FE_PAL_KADL") == 0) U("FE_PAL_KADL", 1);
         if (Pz($"FE_ZBIORNIK_{S}") == 1) U($"FE_ZBIORNIK_{S}", 2);

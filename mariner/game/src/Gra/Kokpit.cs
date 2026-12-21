@@ -171,6 +171,7 @@ public partial class Kokpit : Node3D
             AddChild(n);
         }
         var stanowiska = WczytajStanowiska();
+        ZbudujLampyRamion();   // KokpitLampki.cs — przed Zbieraj, żeby klosze były kotwicami kliku
         Zbieraj(this);
         ZbudujAwarieWezly();
         foreach (var mi in Siatki(this)) PoprawMaterial(mi);
@@ -180,7 +181,7 @@ public partial class Kokpit : Node3D
         {
             var d = Kabina.Def[i];
             var e = new ElWiz { Idx = i };
-            if (Wiz.TryGetValue(d.Id, out var w) || WizMech.TryGetValue(d.Id, out w) || WizRadio.TryGetValue(d.Id, out w) || WizNav.TryGetValue(d.Id, out w) || WizRadar.TryGetValue(d.Id, out w) || WizAw.TryGetValue(d.Id, out w))
+            if (Wiz.TryGetValue(d.Id, out var w) || WizMech.TryGetValue(d.Id, out w) || WizRadio.TryGetValue(d.Id, out w) || WizNav.TryGetValue(d.Id, out w) || WizRadar.TryGetValue(d.Id, out w) || WizAw.TryGetValue(d.Id, out w) || WizLampki.TryGetValue(d.Id, out w))
             {
                 foreach (var r in w.Ruchy) Dodaj(e, r);
                 e.Promien = w.R;
@@ -220,7 +221,7 @@ public partial class Kokpit : Node3D
             if (e.Kotwica == null) continue;
             var d = Kabina.Def[e.Idx];
             var p = inv * e.Kotwica.GlobalPosition;
-            string st = WizMech.ContainsKey(d.Id) ? "mechanik" : WizRadio.ContainsKey(d.Id) ? "radio" : WizNav.ContainsKey(d.Id) ? "nawigator" : WizRadar.ContainsKey(d.Id) ? "radar" : WizAw.ContainsKey(d.Id) ? "awarie" : "kokpit";
+            string st = WizMech.ContainsKey(d.Id) ? "mechanik" : WizRadio.ContainsKey(d.Id) ? "radio" : WizNav.ContainsKey(d.Id) ? "nawigator" : WizRadar.ContainsKey(d.Id) ? "radar" : WizAw.ContainsKey(d.Id) ? "awarie" : WizLampki.ContainsKey(d.Id) ? (d.Stanowisko == "radio" ? "radio" : "mechanik") : "kokpit";
             sb.Append(pierwszy ? "" : ",\n").Append($"{{\"id\":\"{d.Id}\",\"st\":\"{st}\",\"wezel\":\"{e.Kotwica.Name}\",\"nazwa\":\"{d.Nazwa.Replace("\"", "'")}\",\"nieakt\":{(d.Nieaktywny ? "true" : "false")},\"stany\":[{string.Join(",", Array.ConvertAll(d.Stany, x => "\"" + x.Replace("\"", "'") + "\""))}],\"p\":[{F(p.X)},{F(p.Y)},{F(p.Z)}]}}");
             pierwszy = false;
         }
@@ -506,6 +507,7 @@ public partial class Kokpit : Node3D
         PokazMechanika(t, k);
         PokazRadio(t, k);
         PokazNawigatora(t, k);
+        PokazLampyRamion(t, k);
         PokazRadar(t, k, dt);
         PokazAwarie(t, k, dt);
         ZarzLampki(t[Tel.Napiecie]);

@@ -40,7 +40,7 @@ public class BotyZalogi
     {
         Napiecie = y.Napiecie, Go9Grzanie = y.Go9Grzanie, RadarGrzanie = y.RadarGrzanie, ApuCisnOleju = y.ApuCisnOleju,
         DzialaL = y.Dziala[0], DzialaP = y.Dziala[1], PradPrzyrz = y.PradDlaPrzyrzadow,
-        AntenaWl = y.AntenaUrwana ? -1 : y.AntenaWleczona, BazaOdlM = y.BazaOdlM,
+        AntenaWl = y.AntenaUrwana ? -1 : y.AntenaWleczona, BazaOdlM = y.BazaOdlM, Noc = Pogoda.Ciemno(y.Zegar),
     };
 
     // ------------------------------------------------------------------------------------------------
