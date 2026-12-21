@@ -120,6 +120,13 @@ public partial class Swiat : Node3D
 
     public void BezOceanu() => ocean.Visible = false;
 
+    /// <summary>Mapa atoli dla oceanu (Gra/Wyspy.cs): poziom 0 = dokładna, 1 = zgrubna; okno = (x0, z0, rozmiar) w świecie.</summary>
+    public void UstawMapeAtoli(int poziom, Texture2D tex, Vector3 okno)
+    {
+        matOcean.SetShaderParameter($"atol_mapa{poziom}", tex);
+        matOcean.SetShaderParameter($"atol_okno{poziom}", okno);
+    }
+
     public void UstawSlonce(double wysDeg, double azDeg)
     {
         // kierunek światła: od słońca do ziemi
@@ -140,6 +147,10 @@ public partial class Swiat : Node3D
         matOcean.SetShaderParameter("fale_a", a);
         matOcean.SetShaderParameter("fale_b", b);
         matOcean.SetShaderParameter("liczba_fal", Math.Min(16, f.Length));
+        var tl = new Vector2[16];
+        for (int i = 0; i < f.Length && i < 16; i++)
+            tl[i] = new Vector2((float)Atole.Tlumienie(RodzajTerenu.Laguna, f[i].Dlugosc), (float)Atole.Tlumienie(RodzajTerenu.Rafa, f[i].Dlugosc));
+        matOcean.SetShaderParameter("fale_tl", tl);
         stanMorzaUst = Ocean.Stan;
         wiatrOceanu = -1;   // kalibracja nachyleń FFT zależy od fal fizyki
     }

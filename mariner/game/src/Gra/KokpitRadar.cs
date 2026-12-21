@@ -63,6 +63,19 @@ uniform float kropka = 0.0;        // plamka po wyłączeniu
 uniform float morze = 1.0;         // stan morza (więcej ech od fal)
 uniform float otwarty = 0.0;       // otwarty środek: promień dziury (ułamek zakresu), w niej brak ech i szumu morza
 uniform float sekt_pol = 3.14159;  // połowa sektora skanowania [rad] (π = pełny obrót)
+uniform sampler2D lad_mapa : filter_linear, repeat_enable;   // echa atoli (Wyspy/Atole): u = namiar rzecz./2π, v = odległość/lad_zakres
+uniform float lad_zakres = 1.0;    // m: zakres, dla którego policzono mapę ech lądu
+uniform float lad_kurs = 0.0;      // rad: kurs samolotu (namiar rzecz. = względny + kurs)
+uniform float lad_sila = 0.0;
+uniform vec2 lad_przes = vec2(0.0); // przesunięcie samolotu od środka mapy (ułamek lad_zakres, w osiach x wschód, y północ)
+float lad(float th, float r) {
+    // punkt ekranu → świat względem środka mapy → biegunowe
+    float a = th + lad_kurs;
+    vec2 q = r * zakres_m / lad_zakres * vec2(sin(a), cos(a)) + lad_przes;
+    float rr = length(q);
+    if (rr >= 1.0) return 0.0;
+    return texture(lad_mapa, vec2(fract(atan(q.x, q.y) / 6.2831853), rr)).r;
+}
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float szum1(float x, float z) { float i = floor(x); float f = fract(x); f = f * f * (3.0 - 2.0 * f); return mix(hash(vec2(i, z)), hash(vec2(i + 1.0, z)), f); }
 void fragment() {
@@ -92,6 +105,8 @@ void fragment() {
         float echo = baza_sila * (exp(-pow(length(p - pb) / sb, 2.0)) + 0.18 * exp(-pow(length(p - pb) / (sb * 3.5), 2.0)));
         echo += cel_sila * tlum * (exp(-pow(length(p - pc) / sc, 2.0)) + 0.18 * exp(-pow(length(p - pc) / (sc * 3.5), 2.0)));
         echo /= roz;
+        // atole: wysepki (palmy ~24 m) mocno, przybój na rafie słabo; ziarniste jak klutter
+        if (lad_sila > 0.0) echo += lad_sila * tlum * lad(th, r) * (0.55 + 0.7 * n1) * pierscien;
         // pierścienie odległości i znacznik dziobu (elektroniczne, też malowane przez wiązkę)
         float zn = 0.0;
         if (znaczniki > 0.0) {
@@ -124,6 +139,7 @@ void fragment() {
         float morze_a = nadaje * wzm * 0.45 * exp(-dm / max(wys_m * 7.0, 300.0)) * smoothstep(wys_m * 0.9, wys_m * 1.15, dm) * szum1(x * 120.0, klatka + 0.5) * tlum;
         float sb = 0.02 * roz, sc = 0.012 * roz;
         float ech = nadaje * (baza_sila * 0.5 * exp(-pow((x - x0 - baza_r * 0.96) / sb, 2.0)) + cel_sila * tlum * 0.4 * exp(-pow((x - x0 - cel_r * 0.96) / sc, 2.0)));
+        if (lad_sila > 0.0) ech += nadaje * lad_sila * tlum * 0.45 * lad(omiat, dx / 0.96) * (0.6 + 0.6 * szum1(x * 200.0, klatka));
         float bang = nadaje * 0.55 * exp(-pow((x - x0) / 0.008, 2.0));
         float pip = 0.0;
         if (znaczniki > 0.0) {
@@ -146,6 +162,78 @@ void fragment() {
 }";
 
     ShaderMaterial? ekranPpi, ekranA;
+    /// <summary>Pozycja i kurs własnego samolotu w świecie (ustawia Gra co klatkę) — echa atoli liczone u każdego gracza.</summary>
+    public W3 PozWlasna; public double KursWlasny;
+    System.Threading.Tasks.Task<Image>? zadLadu;
+    ImageTexture? texLadu;
+    W3 ladSrodek, ladZadSrodek; float ladZakres = -1, ladZadZakres; double ladWys, ladZadWys;
+
+    /// <summary>
+    /// Echa atoli na PPI i wskaźniku A: biegunowa mapa (256 namiarów × 256 odległości) wokół samolotu dla bieżącego zakresu,
+    /// liczona w tle, gdy samolot przesunie się o 4 % zakresu albo zmieni zakres. Wysepka z palmami (~24 m) daje echo do
+    /// horyzontu radarowego 4120·(√h + √24) m, przybój na rafie (~2 m) słabe i blisko. Siła: założenie gry.
+    /// </summary>
+    void EchaLadu(float[] t, StanKabiny k, float zakres, bool beacon, float jakosc, float szStroj)
+    {
+        if (ekranPpi == null || ekranA == null || !Atole.Wczytane) return;
+        if (zadLadu is { IsCompleted: true })
+        {
+            var img = zadLadu.Result; zadLadu = null;
+            if (texLadu == null) texLadu = ImageTexture.CreateFromImage(img); else texLadu.Update(img);
+            ladSrodek = ladZadSrodek; ladZakres = ladZadZakres; ladWys = ladZadWys;
+            foreach (var m in new[] { ekranPpi, ekranA }) { m.SetShaderParameter("lad_mapa", texLadu); m.SetShaderParameter("lad_zakres", ladZakres); }
+        }
+        double h = Math.Max(PozWlasna.Y, 3);
+        double dx = PozWlasna.X - ladSrodek.X, dz = PozWlasna.Z - ladSrodek.Z;
+        if (zadLadu == null && (ladZakres != zakres || Math.Sqrt(dx * dx + dz * dz) > 0.04 * zakres || Math.Abs(h - ladWys) > 0.25 * ladWys + 30))
+        {
+            ladZadSrodek = PozWlasna; ladZadZakres = zakres; ladZadWys = h;
+            var c = PozWlasna;
+            zadLadu = System.Threading.Tasks.Task.Run(() => MapaEchLadu(c, zakres, h));
+        }
+        float sila = beacon || ladZakres <= 0 ? 0
+            : jakosc * Mathf.Exp(-Mathf.Pow((k.W[Kabina.I("RADAR_STROJ")] - 0.30f) / szStroj, 2)) * (0.25f + k.W[Kabina.I("RADAR_WZM")]);
+        var prz = new Vector2((float)((PozWlasna.X - ladSrodek.X) / Math.Max(ladZakres, 1)), (float)(-(PozWlasna.Z - ladSrodek.Z) / Math.Max(ladZakres, 1)));
+        foreach (var m in new[] { ekranPpi, ekranA })
+        {
+            m.SetShaderParameter("lad_sila", sila);
+            m.SetShaderParameter("lad_kurs", (float)KursWlasny);
+            m.SetShaderParameter("lad_przes", prz);
+        }
+    }
+
+    static Image MapaEchLadu(W3 c, float zakres, double h)
+    {
+        const int N = 256, R = 512;
+        double rozm = 2.0 * zakres, krok = rozm / R;
+        var ras = Atole.Rasteryzuj(c.X - zakres, c.Z - zakres, krok, R, R);
+        var b = new float[N * N];
+        double horL = 4120 * (Math.Sqrt(h) + Math.Sqrt(Atole.WysKoron)), horR = 4120 * (Math.Sqrt(h) + Math.Sqrt(2.0));
+        double pole = krok * krok;
+        for (int j = 0; j < R; j++)
+            for (int i = 0; i < R; i++)
+            {
+                byte r = ras[j * R + i];
+                if (r < (byte)RodzajTerenu.Rafa) continue;
+                double x = (i + 0.5) * krok - zakres, y = zakres - (j + 0.5) * krok;   // y: północ
+                double d = Math.Sqrt(x * x + y * y);
+                if (d >= zakres) continue;
+                bool lad = r == (byte)RodzajTerenu.Lad;
+                if (d > (lad ? horL : horR)) continue;
+                // echo ~ pole odbijające; komórka mapy skaluje się z zakresem, więc słabiej przy dużym zakresie
+                double e = (lad ? 1.0 : 0.22) * Math.Min(1.0, pole / 2500.0 + 0.35);
+                int u = (int)(((Math.Atan2(x, y) / Math.Tau) % 1 + 1) % 1 * N) % N, v = Math.Min(N - 1, (int)(d / zakres * N));
+                // wiązka 1,2°: echo rozmyte w namiarze (sąsiednie komórki)
+                for (int du = -1; du <= 1; du++)
+                {
+                    int uu = (u + du + N) % N;
+                    b[v * N + uu] = Math.Max(b[v * N + uu], (float)(e * (du == 0 ? 1 : 0.6)));
+                }
+            }
+        var img = Image.CreateEmpty(N, N, false, Image.Format.Rf);
+        for (int v = 0; v < N; v++) for (int u = 0; u < N; u++) img.SetPixel(u, v, new Color(b[v * N + u], 0, 0));
+        return img;
+    }
     OmniLight3D? poswiataEkranu;
     float omiatanie, obrotAnteny, kropkaPpi, wlPoprz, fazaSektora;
 
@@ -247,6 +335,7 @@ void fragment() {
         float rc = Mathf.Abs(Mathf.Wrap(omiatanie - Mathf.DegToRad(t[Tel.CelNam]), -Mathf.Pi, Mathf.Pi));
         foreach (var m in new[] { ekranPpi, ekranA }) { m.SetShaderParameter("cel_r", co / zakres); m.SetShaderParameter("cel_az", Mathf.DegToRad(t[Tel.CelNam])); }
         ekranPpi.SetShaderParameter("cel_sila", cs);
+        EchaLadu(t, k, zakres, beacon, jakosc, szStroj);
         ekranA.SetShaderParameter("cel_sila", cs * Mathf.Exp(-rc * rc / 0.02f));
         // poświata ekranu na otoczeniu (podświetlenie skal: pokrętło RADAR_POKR_11, ciepłe światło na pulpit)
         if (poswiataEkranu != null)

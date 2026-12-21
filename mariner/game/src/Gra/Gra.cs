@@ -15,6 +15,7 @@ public partial class Gra : Node3D
     Geometria geo = null!;
     Swiat swiat = null!;
     Okrety okrety = null!;
+    Wyspy wyspy = null!;
     Flary flary = null!;
     Strzelanie strz = null!;   // km strzelców: serie, smugi, łuski (Strzelanie.cs)
     WrogWizual wrog = null!;   // para myśliwców A6M (WrogWizual.cs, Sim/Mysliwiec.cs)
@@ -123,6 +124,9 @@ public partial class Gra : Node3D
     public override void _Ready()
     {
         Misja.WymagajKotwicy = true;   // w grze misja kończy się zakotwiczeniem przy tenderze (testy symulacji: false)
+        // atole Marshalla (Sim/Atole.cs): fizyka wody i dna u hosta i klientów, obraz w Wyspy.cs; misja od nowa — okręt omija atole
+        if (!Atole.Wczytane && FileAccess.FileExists("res://assets/swiat/atole.bin")) Atole.Wczytaj(FileAccess.GetFileAsBytes("res://assets/swiat/atole.bin"));
+        sys.Misja = new Misja(sys.Misja.Ziarno);
         Wejscie.Zarejestruj();
         geo = Geometria.Wczytaj(FileAccess.GetFileAsString("res://assets/samolot/PBM3D_geometria.json"));
         sim = new Samolot(geo, masy[indMasy]);
@@ -149,6 +153,8 @@ public partial class Gra : Node3D
         AddChild(swiat);
         okrety = new Okrety { Name = "Okrety" };
         AddChild(okrety);
+        wyspy = new Wyspy { Name = "Wyspy" };
+        AddChild(wyspy);
         flary = new Flary { Name = "Flary" };
         AddChild(flary);
         swiat.UstawMaskeKadluba(geo.Wnetrze.Polszer);
@@ -350,6 +356,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--koniec_misji")) koniecMisjiTest = a.Length > 15 ? double.Parse(a[15..], System.Globalization.CultureInfo.InvariantCulture) : 4;   // próby sieci: host kończy misję po N s (raport końcowy)
             else if (a.StartsWith("--omowienie")) omowStart = a == "--omowienie=demo" ? "demo" : "teraz";   // zrzuty: ekran omówienia
             else if (a.StartsWith("--kartka")) { kartkaStart = true; if (a == "--kartka=demo") { Dziennik(null, "NAD", "NBZ DE VP2 QTE? K"); Dziennik(null, "ODB", "VP2 DE NBZ R QTE 245 NM 38 K"); Dziennik(null, "OBCA", "obca telegrafia (kana) — okręt nadaje; namierz ramą DZ (B)"); Dziennik(null, "DZ", "namiar OKRĘT 062°/242°"); Dziennik(null, "RDR", "kontakt radarowy: okręt 095° rzecz., 14.7 Mm (od dziobu 009°)"); Dziennik(null, "NAD", "NBZ DE VP2 CONTACT ENEMY SHIP K"); Dziennik(null, "ODB", "VP2 DE NBZ R CONTACT RECEIVED RETURN TO BASE K"); } }   // zrzuty: spis depesz otwarty
+            else if (a.StartsWith("--mapa_widok=")) { var p = a[13..].Split(','); MapaNawigatora.ZrzutWidok = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // zrzuty: wysokość widoku arkusza, środek x, z [km]
             else if (a.StartsWith("--mapa")) { mapaStart = true; if (a == "--mapa=demo") { nawig.Trasa.Add(new Vector2(20000, -30000)); nawig.Trasa.Add(new Vector2(60000, -20000)); nawig.Zliczona = new Vector2(20000, -30000); nawig.DodajNamiar(62, 2, true, 27900); nawig.Zliczona = new Vector2(45000, -25000); nawig.DodajNamiar(28, 2, false, 28260); nawig.DodajKontakt(95, 14.7f, 28280); nawig.Zliczona = Vector2.Zero; nawig.DodajNamiar(245, 0, true, 28300); } }   // zrzuty: arkusz nawigatora otwarty
             else if (a.StartsWith("--czekaj=")) czekaj = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--kamera=zewn") kameraZewn = true;
@@ -1305,6 +1312,10 @@ public partial class Gra : Node3D
         if (bezWolantu) wiz.UkryjWolanty();
         kokpit.PokazStan(sys.K);
         Kabina.DoOpisu = sys.K;
+        {   // radar: echa atoli liczy każdy gracz ze swojej pozycji
+            var dziob = q.Obroc(new W3(0, 0, -1));
+            kokpit.PozWlasna = poz; kokpit.KursWlasny = Math.Atan2(dziob.X, -dziob.Z);
+        }
         kokpit.PokazPrzyrzady(tel, sys.K, delta);
         dzwiek.Aktualizuj(tel, !Zewnatrz, delta);
         bool przyRadiu = PrzyStanowisku("radio", 0.45f, 4.95f);
@@ -1368,6 +1379,7 @@ public partial class Gra : Node3D
             wiz.UstawWnetrze(swiatloKabiny.Kolory, GraniceKabiny, !Zewnatrz, kokpit.SwiatloLamp, swiat.Slonce.GlobalBasis.Z.Normalized(), new Vector3(sl.R, sl.G, sl.B));
         }
         okrety.Aktualizuj(poczatek, ostatniaTel, czas);
+        wyspy.Aktualizuj(kamSw, poczatek);
         flary.Aktualizuj(sys.K, ostatniaTel, poz, vSam, poczatek, delta, czas);   // zrzut flar (pulpit 22, obwód 28-22 G13)
         if (flary.Komunikat != null) { if (siec.JestHostem || siec.Gracze.Count <= 1) siec.WyslijMeldunek(flary.Komunikat); flary.Komunikat = null; }
         uzbrWiz.Aktualizuj(ostatniaTel, poz, q, sim.SrodekMasyModelu, vSam, poczatek, delta, czas);

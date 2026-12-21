@@ -127,6 +127,8 @@ public partial class MapaNawigatora : Control
 
     /// <summary>true = kopia arkusza leżąca na stole nawigatora (tekstura, bez myszy, środek na pozycji zliczonej).</summary>
     public bool NaStoleKopia;
+    /// <summary>Zrzuty (--mapa_widok=km,x,z): wysokość widoku i środek arkusza [km].</summary>
+    public static Vector3? ZrzutWidok;
     public Func<float[]?>? Tel_;
 
     public override void _Ready()
@@ -165,6 +167,7 @@ public partial class MapaNawigatora : Control
     {
         Visible = otworz;
         if (otworz) { Size = GetViewportRect().Size; if (skala == 0) skala = Size.Y / 170000f; srodek = N.Zliczona * 0.5f + srodek * 0.5f; GrabFocus(); }
+        if (otworz && ZrzutWidok is Vector3 zw) { skala = Size.Y / (zw.X * 1000f); srodek = new Vector2(zw.Y, zw.Z) * 1000f; }
         pomiarA = null;
     }
 
@@ -254,6 +257,7 @@ public partial class MapaNawigatora : Control
             DrawLine(new Vector2(0, y), new Vector2(Size.X, y), Siatka, j == 0 ? 2 : 1);
             Tekst(new Vector2(4, y - 3), j == 0 ? "0" : $"{Math.Abs(j * krok):F0}{(j < 0 ? "N" : "S")}", 13, Siatka.Darkened(0.4f));
         }
+        RysujAtole();
         // róża kierunków przy bazie
         var b0 = Ekran(Vector2.Zero);
         float rr = 70;
@@ -347,6 +351,72 @@ public partial class MapaNawigatora : Control
 
     static string Godzina(double s) { int m = (int)(s / 60) % 1440; return $"{m / 60:00}{m % 60:00}"; }
     static string Godzina(float[]? t) => t != null && t.Length > Tel.Zegar ? Godzina(t[Tel.Zegar]) : "";
+
+    // ---------------- atole (Sim/Atole.cs) ----------------
+    // Arkusz z naniesionymi atolami jak mapa US Navy 1944: wysepki ciemną ochrą, krawędź rafy niebieską kreską,
+    // nazwy atoli z przynależnością (USA / japońskie garnizony ominięte w lutym 1944).
+    static List<(int Atol, RodzajTerenu R, Vector2[] P, Rect2 B)>? zarysy;
+    static readonly Color Lad = new(0.45f, 0.33f, 0.16f), Rafa = new(0.25f, 0.45f, 0.70f, 0.8f);
+
+    static void ZbudujZarysy()
+    {
+        zarysy = new();
+        foreach (var p in Atole.Poligony)
+        {
+            if (p.Rodzaj == RodzajTerenu.Laguna) continue;
+            var r = p.Pierscienie[0];
+            var pts = new List<Vector2>();
+            Vector2 ost = new(float.NaN, 0);
+            for (int k = 0; k < r.Length; k += 2)
+            {
+                var v = new Vector2(r[k], r[k + 1]);
+                if (float.IsNaN(ost.X) || (v - ost).Length() > 60) { pts.Add(v); ost = v; }
+            }
+            if (pts.Count < 2) continue;
+            pts.Add(pts[0]);
+            zarysy.Add((p.Atol, p.Rodzaj, pts.ToArray(), new Rect2(p.MinX, p.MinZ, p.MaxX - p.MinX, p.MaxZ - p.MinZ)));
+        }
+    }
+
+    void RysujAtole()
+    {
+        if (!Atole.Wczytane) return;
+        if (zarysy == null) ZbudujZarysy();
+        var widok = new Rect2(Swiat(Vector2.Zero), Size / skala);
+        var bufor = new List<Vector2>(256);
+        // atole za małe na zarys (przy małej skali): kropka
+        foreach (var a in Atole.Lista)
+        {
+            var c = Ekran(new Vector2((float)a.X, (float)a.Z));
+            float rp = (float)a.Promien * skala;
+            if (c.X + rp < 0 || c.Y + rp < 0 || c.X - rp > Size.X || c.Y - rp > Size.Y) continue;
+            if (rp < 4) DrawCircle(c, 3, Lad);
+        }
+        foreach (var (atol, rodz, pts, b) in zarysy!)
+        {
+            if (!widok.Intersects(b)) continue;
+            if (Math.Max(b.Size.X, b.Size.Y) * skala < 1.5f) { if (rodz == RodzajTerenu.Lad) DrawRect(new Rect2(Ekran(b.GetCenter()) - Vector2.One, Vector2.One * 2), Lad); continue; }
+            bufor.Clear();
+            foreach (var v in pts) bufor.Add(Ekran(v));
+            DrawPolyline(bufor.ToArray(), rodz == RodzajTerenu.Lad ? Lad : Rafa, rodz == RodzajTerenu.Lad ? 2f : 1f, true);
+        }
+        foreach (var a in Atole.Lista)
+        {
+            if (a.Nazwa == "") continue;
+            var c = Ekran(new Vector2((float)a.X, (float)a.Z));
+            float rp = Math.Max((float)a.Promien * skala, 6);
+            if (c.X + rp < -200 || c.Y + rp < -40 || c.X - rp > Size.X + 40 || c.Y - rp > Size.Y + 40) continue;
+            string st = a.Stan switch { StanAtolu.Usa => " (USA)", StanAtolu.Japonia => " (JAP.)", _ => "" };
+            var kol = a.Stan == StanAtolu.Japonia ? Czerwony : a.Stan == StanAtolu.Usa ? Atrament : Olowek;
+            Tekst(c + new Vector2(rp * 0.72f + 4, -rp * 0.72f), a.Nazwa + st, 14, kol);
+        }
+        if (Wyspy.PozBazyLadowej is var bl && (bl.X != 0 || bl.Z != 0))
+        {
+            var e = Ekran(new Vector2((float)bl.X, (float)bl.Z));
+            DrawRect(new Rect2(e - new Vector2(3, 3), new Vector2(6, 6)), Atrament);
+            if (skala * 1000 > 8) Tekst(e + new Vector2(8, -6), "DARRIT: pochylnia, radiostacja", 12, Atrament);
+        }
+    }
 
     void Panel(bool koniec)
     {

@@ -81,16 +81,19 @@ public static class Ocean
     {
         dx = dy = dz = 0;
         var fale = Fale;
+        // w lagunie i na rafie fale niższe (Atole.Tlumienie, te same liczby w shaderze oceanu)
+        var teren = Atole.Rodzaj(x0, z0);
         for (int i = 0; i < fale.Length; i++)
         {
             ref readonly Fala f = ref fale[i];
             double k = f.K;
             double th = k * (f.KierX * x0 + f.KierZ * z0) - f.Omega * t + f.Faza;
             double c = Math.Cos(th), s = Math.Sin(th);
-            double qa = f.Stromosc * f.Amplituda; // orbita kołowa fali głębokowodnej: przesunięcie poziome = amplituda
+            double tl = teren == RodzajTerenu.Ocean ? 1.0 : Atole.Tlumienie(teren, f.Dlugosc);
+            double qa = f.Stromosc * f.Amplituda * tl; // orbita kołowa fali głębokowodnej: przesunięcie poziome = amplituda
             dx += qa * f.KierX * c;
             dz += qa * f.KierZ * c;
-            dy += f.Amplituda * s;
+            dy += f.Amplituda * tl * s;
         }
     }
 

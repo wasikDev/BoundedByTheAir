@@ -79,7 +79,7 @@ public partial class Systemy
     public const double GRozbiciaKadluba = 5.0;              // g dna, przy którym pęka całe dno
     public const double OpadaniePekniecia = 3.5;             // m/s opadania przy przyziemieniu, przy którym pęka dno
     public double OpadanieKontaktu;                          // opadanie w chwili przyziemienia po locie (m/s), 0 = brak
-    double czasWPowietrzu; bool bylNaWodzie = true;
+    double czasWPowietrzu; bool bylNaWodzie = true, bylNaMieliznie;
 
     void NaprawF(Samolot s)
     {
@@ -282,6 +282,27 @@ public partial class Systemy
             Awarie.Add(Awaria.PrzeciekKadluba);
             Meldunki.Add($"Uderzenie w wodę {g0:F0} g — kadłub rozbity, woda we wszystkich przedziałach. Toniemy! Opuścić samolot.");
         }
+        // rafa i ląd atolu (Atole.cs): koral rozdziera poszycie dna już przy małej prędkości, uderzenie w wysepkę rozbija kadłub
+        if (s.NaMieliznie && !bylNaMieliznie)
+        {
+            double v = s.PredkoscKontaktuDna, kt = v / Jedn.Kt;
+            bool lad = s.TerenKontaktu == RodzajTerenu.Lad;
+            if (kt > (lad ? 25 : 40) && !KadlubRozbity)
+            {
+                KadlubRozbity = true;
+                for (int k = 0; k < 5; k++) Przeciek[k] = Math.Max(Przeciek[k], 300);
+                if (PrzeciekMiejsce < 0) { PrzeciekMiejsce = 1; uszczelnianie = 0; }
+                Awarie.Add(Awaria.PrzeciekKadluba);
+                Meldunki.Add(lad ? $"Uderzenie w wysepkę przy {kt:F0} kt — kadłub rozbity. Opuścić samolot!"
+                                 : $"Wejście na rafę przy {kt:F0} kt — dno rozdarte na całej długości. Toniemy, opuścić samolot!");
+            }
+            else if (kt > 3 && PrzeciekMiejsce < 0)
+            {
+                Meldunki.Add(lad ? $"Kadłub wjechał na brzeg wysepki ({kt:F0} kt)." : $"Kadłub otarł o rafę ({kt:F0} kt) — koral rozdarł dno.");
+                Przebij(kt > 12 ? 2 : 1, Math.Clamp(4 + 1.5 * kt, 6, 40));
+            }
+        }
+        bylNaMieliznie = s.NaMieliznie;
         UderzenieWSilniki(s);
         // rozbity kadłub: powietrze uchodzi, woda zajmuje całą objętość — wypór kadłuba znika w ok. półtorej minuty
         s.WyporKadluba = KadlubRozbity ? Jedn.Ku(s.WyporKadluba, 0.1, dt / 90) : 1;
