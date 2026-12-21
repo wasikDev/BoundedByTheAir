@@ -57,8 +57,11 @@ chmury, kurtyny deszczu widoczne z daleka, zmiana pogody w trakcie lotu.
   od podstawy do wierzchołków, do najbliższej bryły w buforze głębi. Kształt bierze się z tego samego pola pogody
   co fizyka, deszcz i cienie na wodzie: grubsze pole oznacza wyższą wieżę z płaską podstawą, a szum 3D wygryza kłęby.
   Światło to słońce przez chmurę (Beer, „puder”, rozpraszanie do przodu z limitem), niebo z góry i morze od dołu.
-  Spody nad deszczem są ciemniejsze. Daleko chmury toną w mgle. Kroki mają od 20 m przy kamerze do 400 m daleko,
-  a w pustym niebie są 3× dłuższe. Limit to 72/96/132 kroki wg jakości oceanu (niska/średnia/wysoka).
+  Spody nad deszczem są ciemniejsze. Daleko chmury toną w mgle. Kroki w chmurze mają od 20 m
+  przy kamerze do 160 m daleko (skala √(44/kroki) z jakości chmur, limit 3 × kroki). Poza chmurą długość kroku wynika
+  z pola pogody: (próg − wartość) / największe nachylenie pola (0,0017/m), więc promień nie przeskakuje brzegu.
+  Wejście w chmurę jest doszukiwane połowieniem, a gęstość liczona jako średnia z końców odcinka. Dawny start
+  promienia losowany białym szumem i kroki 300–1800 m w oddali dawały białe kropki na krawędziach (także na prawdziwej karcie).
 - **Wysokość obrazu**: wieże sięgają `Podstawa + Grubość` (min. 1,4 km, maks. 7 km). Fizyka i „w chmurze” zostają przy
   `WysWierzchow` (0,6 grubości).
 - **AgX** zamiast Filmic. Ekspozycja 1,0 w dzień. Przy słabszym świetle rośnie, ale o mniej niż spada jasność nieba
