@@ -15,6 +15,9 @@ public partial class Kokpit : Node3D
     public const string SciezkaPanelu = "res://assets/kokpit/PANEL_v1.2.glb";
     public const string SciezkaBocznych = "res://assets/kokpit/PANELE_BOCZNE_v1.1.glb";
 
+    /// <summary>Tabliczki z opisem przy przełącznikach pilotów (tools/models/nadruki_pilotow.py, docs/NADRUKI_PILOTOW.md).</summary>
+    public const string SciezkaNadrukow = "res://assets/kokpit/NADRUKI_PILOTOW.glb";
+
     // ruch części: obrót wokół osi lokalnej (stopnie) albo przesuw wzdłuż osi lokalnej (m)
     record Ruch(string Wezel, Vector3 Os, bool Przesuw, float[] Wartosci);   // Wartosci: dla stanów — kąt/przesuw każdego stanu; dla ciągłych — [przy Min, przy Max]
 
@@ -164,12 +167,13 @@ public partial class Kokpit : Node3D
 
     public void Zbuduj()
     {
-        foreach (var sciezka in new[] { SciezkaPanelu, SciezkaBocznych })
+        foreach (var sciezka in new[] { SciezkaPanelu, SciezkaBocznych, SciezkaNadrukow })
         {
             if (!ResourceLoader.Exists(sciezka)) { GD.PrintErr("Kokpit: brak " + sciezka); continue; }
             var n = GD.Load<PackedScene>(sciezka).Instantiate<Node3D>();
             AddChild(n);
         }
+        RozsunSwiatla();
         var stanowiska = WczytajStanowiska();
         ZbudujLampyRamion();   // KokpitLampki.cs — przed Zbieraj, żeby klosze były kotwicami kliku
         Zbieraj(this);
@@ -207,6 +211,26 @@ public partial class Kokpit : Node3D
         foreach (var d in Kabina.Def) if (!elementy.Exists(x => x.Idx == Kabina.I(d.Id) && x.Promien > 0 && x.Kotwica != null)) brak.Add(d.Id);
         if (brak.Count > 0) GD.Print("Kokpit: bez miejsca w modelu: " + string.Join(", ", brak));
         GD.Print($"Kokpit: węzłów {wezly.Count}, elementów klikalnych {elementy.FindAll(x => x.Promien > 0 && x.Kotwica != null).Count} z {Kabina.Ile}");
+    }
+
+    /// <summary>W modelu panelu osie świateł 10 i 11 leżą dokładnie w miejscu przełączników celownika (35) i P.D.I. (34) i nie mają
+    /// własnych dźwigienek, więc klik w celownik albo P.D.I. trafiał w światła. Światła 10 i 11 dostają dźwigienki 27 mm niżej.</summary>
+    void RozsunSwiatla()
+    {
+        foreach (var (nr, wzor) in new[] { (10, "PED_35_control"), (11, "PED_34_control") })
+        {
+            if (FindChild($"PIV_PED_18_control_{nr}", true, false) is not Node3D piv || FindChild(wzor, true, false) is not MeshInstance3D dzw) { GD.PrintErr($"Kokpit: brak węzłów świateł {nr}"); continue; }
+            piv.Position += new Vector3(0, -0.027f, 0);
+            piv.AddChild(new MeshInstance3D { Name = $"SWIATLA_{nr}_dzwignia", Mesh = dzw.Mesh });
+            var nakretka = new MeshInstance3D
+            {
+                Name = $"SWIATLA_{nr}_nakretka",
+                Mesh = new CylinderMesh { TopRadius = 0.0065f, BottomRadius = 0.0075f, Height = 0.008f, RadialSegments = 6, Rings = 1 },
+                MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.45f, 0.46f, 0.46f), Metallic = 0.6f, Roughness = 0.45f },
+                Position = piv.Position - new Vector3(0, 0, 0.005f), RotationDegrees = new Vector3(90, 0, 0),
+            };
+            piv.GetParent().AddChild(nakretka);
+        }
     }
 
     /// <summary>Narzędzie do nadruków: lista klikalnych elementów z kotwicą w układzie modelu (x, h, s) → JSON.</summary>
@@ -273,6 +297,7 @@ public partial class Kokpit : Node3D
                 m.Roughness = 0.08f; m.MetallicSpecular = 0.8f;
             }
             if (nm.Contains("INST_Tarcza")) tarcze = m;
+            if (nm.Contains("NADRUKI_PILOTOW")) m.TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic;   // pulpit widać z ukosa
         }
     }
 
