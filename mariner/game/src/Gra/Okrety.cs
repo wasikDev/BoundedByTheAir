@@ -8,7 +8,7 @@ namespace Mariner.Gra;
 
 public partial class Okrety : Node3D
 {
-    Node3D tender = null!, cel = null!;
+    Node3D tender = null!, cel = null!, ponton = null!;
     public static readonly W3 PozTendera = new(450, 0, -650);   // na północny wschód od miejsca startu, dziobem na 070°
     const float KursTendera = 70;
 
@@ -18,6 +18,20 @@ public partial class Okrety : Node3D
         cel = Statek(98, 13, new Color(0.36f, 0.38f, 0.37f), false);
         AddChild(tender); AddChild(cel);
         cel.Visible = false;
+        ponton = Tratwa();
+        ponton.Visible = false;
+        AddChild(ponton);
+    }
+
+    /// <summary>Tratwa ratunkowa 2,2 × 4,0 m: pomarańczowy burt (torus ściśnięty w owal), ciemna podłoga, żółty daszek-płachta.</summary>
+    static Node3D Tratwa()
+    {
+        var w = new Node3D();
+        var burt = new StandardMaterial3D { AlbedoColor = new Color(0.92f, 0.38f, 0.08f), Roughness = 0.7f };
+        var podloga = new StandardMaterial3D { AlbedoColor = new Color(0.12f, 0.14f, 0.16f), Roughness = 0.9f };
+        w.AddChild(new MeshInstance3D { Mesh = new TorusMesh { InnerRadius = 0.5f, OuterRadius = 1.0f, Rings = 16, RingSegments = 8 }, MaterialOverride = burt, Scale = new Vector3(1.1f, 1, 2.0f), Position = new Vector3(0, 0.15f, 0) });
+        w.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new Vector3(1.5f, 0.05f, 3.1f) }, MaterialOverride = podloga, Position = new Vector3(0, 0.02f, 0) });
+        return w;
     }
 
     /// <summary>Kadłub, nadbudówka, komin, maszty; dziób w −Z (lokalnie). Widać z ok. 30 km.</summary>
@@ -70,6 +84,15 @@ public partial class Okrety : Node3D
         float kol = 0.4f * Mathf.Sin((float)czas * 0.5f);
         tender.Position = SamolotWizual.Wek(PozTendera - poczatek);
         tender.Rotation = new Vector3(0, -Mathf.DegToRad(KursTendera), Mathf.DegToRad(kol));
+        bool pon = tel != null && tel.Length >= Tel.Ile && (int)tel[Tel.Ponton] is 1 or 2;
+        ponton.Visible = pon;
+        if (pon)
+        {
+            double px = tel![Tel.PontonX], pz = tel[Tel.PontonZ];
+            float h = (float)Ocean.Wysokosc(px, pz, czas);
+            ponton.Position = SamolotWizual.Wek(new W3(px, h, pz) - poczatek);
+            ponton.Rotation = new Vector3(0.05f * Mathf.Sin((float)czas * 1.1f), -tel[Tel.PontonKurs], 0.06f * Mathf.Sin((float)czas * 0.8f + 1));
+        }
         if (tel == null || tel.Length < Tel.Ile) { cel.Visible = celJest = false; return; }
         cel.Visible = celJest = true;
         var p = new W3(tel[Tel.CelX], 0, tel[Tel.CelZ]);
