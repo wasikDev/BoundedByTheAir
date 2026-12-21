@@ -44,6 +44,12 @@ static class GlosyTest
             ("TRAFIENIE TORPEDĄ! Słup wody przy burcie okrętu.", 1), ("Torpeda L: koniec biegu, pudło.", 1), ("Okręt nieprzyjaciela tonie! Zameldować bazie wynik ataku.", 1),
             ("Dwa myśliwce na godzinie 10, 5 km, wyżej — Zero! Strzelcy na stanowiska!", 3), ("Dwa myśliwce na godzinie 12, 6 km, na naszej wysokości — Zero! Strzelcy na stanowiska!", 3),
             ("Dostajemy! 4 trafień — ogon.", 1), ("Zero wpadło do wody!", 1), ("Drugie Zero wpadło do wody!", 1), ("Zero odleciało.", 1),
+            ("Misja: baza potwierdziła SOS — Dumbo przyleci za 20 min. Utrzymać się na wodzie.", 1), ("Misja: samolot zatonął — załoga w pontonie. Czekać na Dumbo.", 1),
+            ("Misja: Dumbo nad wami — załoga uratowana z pontonu. Podsumowanie.", 1), ("Misja: kadłub nabiera wody — zatonie za 4 min!", 1),
+            ("Misja: kadłub zalany — zatonie za minutę!", 1), ("Ponton nadmuchany i rzucony prawą burtą (lina 12 m).", 1),
+            ("Pogoda: od zachodu napływa zachmurzenie, widzialność spada (przelotny deszcz).", 1), ("Pogoda: przechodzi front szkwałowy — chmury się piętrzą.", 1),
+            ("Pogoda: zaburzenie tropikalne — zwarta chmura Cb.", 1), ("Pogoda: przejaśnia się, wiatr słabnie.", 1),
+            ("Misja: koniec. Zakotwiczono przy tenderze po 40 min.", 1),
             ("Kowalski — ciężko ranny!", 1), ("Kowalski nie żyje!", 1), ("Wszystkie awarie naprawione.", 0),
         };
         foreach (var (tekst, ile) in interkom) przyklady = [.. przyklady, (tekst, ile)];

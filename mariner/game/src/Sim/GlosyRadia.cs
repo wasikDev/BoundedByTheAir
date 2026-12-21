@@ -54,11 +54,27 @@ public static class GlosyRadia
             else { w.Add((T, "tender_1a")); Wiatr(T); w.Add((T, "tender_1b")); }
         }
         else if (t.StartsWith("Baza: NIEZIDENTYFIKOWANY")) w.Add(("wieza", "alarm"));
+        else if (t.StartsWith("Misja: baza potwierdziła SOS")) w.Add(("patrol", "dumbo_sos"));
+        else if (t.StartsWith("Misja: samolot zatonął — załoga w pontonie")) w.Add(("patrol", "dumbo_namiar"));
+        else if (t.StartsWith("Misja: Dumbo nad wami")) w.Add(("patrol", "dumbo_widzimy"));
+        else if (t.Contains("Zakotwiczono przy tenderze")) w.Add(("tender", "kotwica_ok"));
+        else if (t.StartsWith("Pogoda: od zachodu napływa")) w.Add(("wieza", "front_pulap"));
+        else if (t.StartsWith("Pogoda: przechodzi front") || t.StartsWith("Pogoda: zaburzenie")) w.Add(("wieza", "front_nadchodzi"));
+        else if (t.StartsWith("Pogoda: przejaśnia")) w.Add(("wieza", "front_minal"));
         else if (t.StartsWith("Baza: radar bazy widzi")) w.Add(("wieza", "iff_swoi"));
         else if (t.StartsWith("Baza: jest odpowiedź IFF")) w.Add(("wieza", "iff_odwolanie"));
         return w;
     }
 
+
+    /// <summary>Efekt dźwiękowy (assets/audio/biblioteka/&lt;nazwa&gt;.ogg) do meldunku o kotwicy, pontonie i tonięciu; null = brak.</summary>
+    public static string? Efekt(string t)
+    {
+        if (t.StartsWith("Kotwica rzucona") || t.StartsWith("Kotwica podniesiona")) return "kotwica_lancuch";
+        if (t.StartsWith("Ponton nadmuchany i rzucony")) return "ponton_pompowanie";
+        if (t.StartsWith("Misja: kadłub nabiera wody") || t.StartsWith("Misja: kadłub zalany") || t.StartsWith("Misja: samolot zatonął")) return "tonienie_kadluba";
+        return null;
+    }
 
     static readonly Regex reGodzina = new(@"na godzinie (\d+),");
 
@@ -94,6 +110,9 @@ public static class GlosyRadia
         else if (t.StartsWith("Przeciek") && t.Contains("uszczelniony")) w.Add((B, "przeciek_uszczelniony"));
         else if (t.StartsWith("Uderzenie w wodę") && t.Contains("Toniemy")) w.Add((B, "toniemy"));
         else if (t.StartsWith("Radar: obraz zgasł")) w.Add((B, "radar"));
+        else if (t.StartsWith("Misja: kadłub nabiera wody")) w.Add((M, "woda_kadlub"));
+        else if (t.StartsWith("Misja: kadłub zalany")) w.Add((M, "opuszczac"));
+        else if (t.StartsWith("Ponton nadmuchany i rzucony")) w.Add((M, "ponton_wsiadac"));
         else if (t.StartsWith("Bombardier: BOMBY POSZŁY")) w.Add((B, "bomby"));
         else if (t.StartsWith("Bombardier: minęliśmy cel")) w.Add((B, "bomby_pudlo"));
         else if (t.StartsWith("Bombardier: drzwi komór")) w.Add((B, "bomby_drzwi"));
