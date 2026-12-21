@@ -39,6 +39,7 @@ static class Program
             ["pogoda_zmiana"] = PogodaZmianaTest,
             ["kotwica"] = KotwicaTest,
             ["ponton"] = PontonTest,
+            ["awaryjne"] = AwaryjneTest,
             ["wrog"] = () => WrogTest.Uruchom(geo),
             ["uzbrojenie"] = () => UzbrojenieTest.Uruchom(geo),
             ["start_kadlub"] = () => StartKadlubTest.Uruchom(geo),   // pękanie dna przy rozbiegu (warunki jak w grze)
@@ -486,6 +487,56 @@ static class Program
         Spr("ruszenie na holu zrywa linę", q.Stan == StanPontonu.Zgubiony && m.Contains("zerwana"));
         var a = Nowy(48000); a.UstawWPowietrzu(new W3(0, 500, 0), 0, 140);
         Spr("w powietrzu nie rzucimy", !new Ponton().Przelacz(a).StartsWith("Ponton nadmuchany"));
+        Pogoda.Ustaw(RodzajPogody.Pogodnie, 1944, false);
+    }
+
+    static (Samolot, Systemy) AwaryjneStart(double odlM)
+    {
+        var s = Nowy(48000);
+        s.UstawNaWodzie(new W3(odlM, 0, 0), 90 * Jedn.Deg);
+        foreach (var si in s.Silniki) si.Pracuje = false;
+        for (int i = 0; i < 120; i++) s.Krok(Dt);   // NaWodzie liczy się w kroku fizyki
+        var y = new Systemy { LosoweAwarie = false }; y.Misja = new Misja(5); y.Misja.Etap = EtapMisji.Patrol; y.Misja.Czas = 100;
+        return (s, y);
+    }
+
+    static string? Do(Misja m, Samolot s, Systemy y, double sek, Func<bool>? stop = null)
+    {
+        string? ost = null;
+        for (double t = 0; t < sek; t += 1) { var r = m.Krok(1.0, s, y); if (r != null) ost = r; if (m.Etap == EtapMisji.Koniec || (stop != null && stop())) break; }
+        return ost;
+    }
+
+    static void AwaryjneTest()
+    {
+        // 1) wodowanie 40 km od bazy uruchamia tryb awaryjny
+        var (s, y) = AwaryjneStart(40000);
+        string? m = Do(y.Misja, s, y, 5);
+        Spr("wodowanie 40 km od bazy = awaryjne", y.Misja.Awaryjne && m != null && m.Contains("AWARYJNE") && !y.Misja.Wodowano);
+        // 2) bez SOS nikt nie szuka
+        Do(y.Misja, s, y, 4000);
+        Spr("bez SOS: nieodnalezieni po godzinie", y.Misja.Etap == EtapMisji.Koniec && y.Misja.Wynik == "NIEODNALEZIENI");
+        // 3) z SOS: Dumbo
+        (s, y) = AwaryjneStart(90000); Do(y.Misja, s, y, 3);
+        y.MeldunkiSos++; Do(y.Misja, s, y, 1);
+        double za = y.Misja.CzasRatunku - y.Misja.Czas;
+        Spr($"ratunek za {za / 60:F0} min (15 + 90 km/150 kt)", za > 25 * 60 && za < 40 * 60);
+        Do(y.Misja, s, y, 3000);
+        Spr("z SOS: uratowani, samolot na wodzie", y.Misja.Wynik == "URATOWANI" && !y.Misja.Zatonal);
+        // 4) kadłub rozbity bez pontonu: zatonięcie po 240 s
+        (s, y) = AwaryjneStart(60000); Do(y.Misja, s, y, 3); y.KadlubRozbity = true; y.MeldunkiSos++;
+        Do(y.Misja, s, y, 400);
+        Spr("rozbity kadłub, brak pontonu: zatonęli", y.Misja.Etap == EtapMisji.Koniec && y.Misja.Wynik == "ZATONĘLI");
+        // 5) to samo z pontonem i opuszczeniem samolotu: przeżywają do Dumbo
+        (s, y) = AwaryjneStart(60000); Do(y.Misja, s, y, 3); y.KadlubRozbity = true; y.MeldunkiSos++;
+        y.Ponton.Przelacz(s); Spr("opuszczenie samolotu", y.Ponton.Opusc(s, 5).Contains("opuściła"));
+        Do(y.Misja, s, y, 400);
+        Spr("samolot zatonął, załoga w pontonie", y.Misja.Zatonal && y.Misja.Etap != EtapMisji.Koniec && y.Misja.ZalogaWPontonie);
+        Do(y.Misja, s, y, 4000);
+        Spr("uratowani z pontonu", y.Misja.Wynik == "URATOWANI");
+        // 6) wodowanie przy bazie nie jest awaryjne
+        (s, y) = AwaryjneStart(1000); y.Misja.Etap = EtapMisji.Powrot; Do(y.Misja, s, y, 3);
+        Spr("przy bazie: zwykłe wodowanie", !y.Misja.Awaryjne);
         Pogoda.Ustaw(RodzajPogody.Pogodnie, 1944, false);
     }
 

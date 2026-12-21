@@ -27,6 +27,13 @@ public class Misja
     public static double? ZmianaPogodyPo;   // próby: --zmiana_pogody=s nadpisuje czas
     public bool PogodaZmieniona;
     public static bool WymagajKotwicy;   // gra ustawia true przy starcie (Gra._Ready); testy symulacji bez kotwiczenia zostawiają false
+    // ---- wodowanie awaryjne na morzu (poza bazą): SOS, ponton, ratunek Dumbo, groźba zatonięcia ----
+    public bool Awaryjne;                       // samolot wylądował na morzu daleko od bazy
+    public double CzasAwaryjnego = -1, CzasRatunku = -1, Zagrozenie;   // s misji; s zalewania kadłuba (zatonięcie po 240 s)
+    public bool Zatonal, ZalogaWPontonie;
+    public string Wynik = "";                   // URATOWANI / ZATONĘLI / NIEODNALEZIENI
+    int sosPrzyAwarii;
+    public const double CzasDoZatoniecia = 240, OdnalezienieBezSos = 3600, ProgWodyT = 7.0;
     public bool Wodowano;                       // przyziemienie zaliczone, czeka kotwiczenie przy tenderze
     public double CzasKotwicy = -1, KotwicaOdKiedy = -1;
     public const double PozTenderaX = 450, PozTenderaZ = -650;   // jak Gra/Okrety.PozTendera
@@ -84,6 +91,14 @@ public class Misja
             NowaPogoda = WybierzNowaPogode(new Random(Ziarno + 77), Pogoda.Cel);
             if (Pogoda.Zmien(NowaPogoda)) return OpisZmianyPogody(NowaPogoda);
         }
+        if (Awaryjne && Etap != EtapMisji.Koniec) return KrokAwaryjny(dt, s, y, paliwo);
+        if (!Awaryjne && Etap is EtapMisji.Patrol or EtapMisji.Kontakt or EtapMisji.Zameldowano or EtapMisji.Powrot
+            && !Wodowano && naWodzie && odlBazy >= PromienBazy && s.V.Dl < 10 * Jedn.Kt && Czas > 60)
+        {
+            Awaryjne = true; CzasAwaryjnego = Czas; PaliwoKoniec = paliwo; CzasWodowania = Czas; sosPrzyAwarii = y.MeldunkiSos;
+            Dziennik.Zamknij(Czas, s, y);
+            return $"Misja: WODOWANIE AWARYJNE na morzu, {odlBazy / 1852:F0} Mm od bazy. Radio: SOS DITCHING na 4235 kHz (baza wyśle Dumbo). Piloci: ponton End, a gdy kadłub nabiera wody — opuścić samolot (Kp0). Mechanik: pompa zęzowa, uszczelnianie.";
+        }
         switch (Etap)
         {
             case EtapMisji.Odprawa:
@@ -129,6 +144,41 @@ public class Misja
         return null;
     }
 
+    string? KrokAwaryjny(double dt, Samolot s, Systemy y, double paliwo)
+    {
+        string? m = null;
+        double woda = DziennikLotu.SumaWody(y);
+        bool zagrozony = !Zatonal && (woda > ProgWodyT || y.KadlubRozbity);
+        double przed = Zagrozenie;
+        Zagrozenie = zagrozony ? Zagrozenie + dt : Math.Max(0, Zagrozenie - dt);
+        if (przed == 0 && Zagrozenie > 0) m = $"Misja: kadłub nabiera wody — zatonie za {CzasDoZatoniecia / 60:F0} min! Pompa zęzowa, uszczelnić przeciek albo opuścić samolot (Kp0, ponton End).";
+        else if (przed < CzasDoZatoniecia - 60 && Zagrozenie >= CzasDoZatoniecia - 60) m = "Misja: kadłub zalany — zatonie za minutę!";
+        double odlBazy = Math.Sqrt(s.Poz.X * s.Poz.X + s.Poz.Z * s.Poz.Z);
+        if (CzasRatunku < 0 && y.MeldunkiSos > sosPrzyAwarii)
+        {
+            CzasRatunku = Czas + (15 + odlBazy / 1852 / 150 * 60) * 60;   // jak ETAR w depeszy: start 15 min + lot Dumbo 150 kt
+            m ??= $"Misja: baza potwierdziła SOS — Dumbo przyleci za {(CzasRatunku - Czas) / 60:F0} min. Utrzymać się na wodzie.";
+        }
+        ZalogaWPontonie = y.Ponton.ZalogaNaPontonie > 0 && y.Ponton.Stan is StanPontonu.Przy or StanPontonu.Dryfuje;
+        if (!Zatonal && Zagrozenie >= CzasDoZatoniecia)
+        {
+            Zatonal = true;
+            if (!ZalogaWPontonie) return Zakoncz("ZATONĘLI", "Misja: samolot zatonął z załogą na pokładzie. Misja nieudana.");
+            m = "Misja: samolot zatonął — załoga w pontonie. Czekać na Dumbo.";
+        }
+        bool ratunek = CzasRatunku >= 0 && Czas >= CzasRatunku;
+        bool odnalezienie = CzasRatunku < 0 && Czas - CzasAwaryjnego >= OdnalezienieBezSos;
+        if (ratunek || odnalezienie)
+        {
+            if (Zatonal && !ZalogaWPontonie) return Zakoncz("ZATONĘLI", "Misja: samolot zatonął, nikt nie zdążył do pontonu.");
+            if (ratunek) return Zakoncz("URATOWANI", "Misja: Dumbo nad wami — załoga uratowana" + (Zatonal ? " z pontonu." : ", samolot na wodzie."));
+            return Zakoncz("NIEODNALEZIENI", "Misja: bez SOS nikt was nie szukał — po godzinie patrol przeleciał obok. Nieudane.");
+        }
+        return m;
+    }
+
+    string Zakoncz(string wynik, string komunikat) { Wynik = wynik; Etap = EtapMisji.Koniec; return komunikat + " " + Podsumowanie(); }
+
     /// <summary>Front: pasat psuje się częściej, niż poprawia (styczeń, Marshalle).</summary>
     public static RodzajPogody WybierzNowaPogode(Random r, RodzajPogody teraz) => teraz switch
     {
@@ -155,6 +205,7 @@ public class Misja
     public string Podsumowanie()
     {
         static string Mm(double s) => s < 0 ? "—" : $"{(int)(s / 60)} min {(int)(s % 60):00} s";
+        if (Awaryjne) return $"Wodowanie awaryjne po {Mm(CzasAwaryjnego)} lotu: {Wynik}" + (Wynik == "URATOWANI" ? $" po {Mm(Czas - CzasAwaryjnego)} na wodzie." : ".") + " Omówienie: klawisz O.";
         return $"Misja wykonana. Czas {Mm(CzasWodowania)}, kontakt po {Mm(CzasKontaktu)} ({(WykrytyRadarem ? "radar" : "wzrok")}), "
              + $"meldunek po {Mm(CzasMeldunku)}, paliwo zużyte {PaliwoStart - PaliwoKoniec:F0} gal."
              + (CzasKotwicy >= 0 ? $" Zakotwiczono przy tenderze po {Mm(CzasKotwicy)}." : "")

@@ -122,6 +122,7 @@ public partial class Systemy
     public bool BazaOdpowiada; public double BazaOdpT;
     public int BazaOdpId = -1;                                 // odpowiedź bazy (RadioDepesze.Odpowiedzi), leci w telemetrii
     public readonly float[] OdpParam = new float[RadioDepesze.IleParam];   // prawdziwe dane w odpowiedzi (też w telemetrii)
+    public int MeldunkiSos;                                    // potwierdzone SOS (wodowanie awaryjne: baza wysyła Dumbo)
     public int MeldunkiKontaktu;                               // potwierdzone depesze o kontakcie (misja)
     public string OstatniaDepesza = "";                        // co baza odczytała z ostatniego nadawania
     public readonly MorseDekoder Dekoder = new();              // to, co słyszy baza (tylko nadany sygnał)
@@ -299,6 +300,7 @@ public partial class Systemy
                 {
                     PotwierdzeniaBazy++;
                     if (odpRodzaj == (int)RodzajDepeszy.Kontakt) MeldunkiKontaktu++;
+                    if (odpRodzaj == (int)RodzajDepeszy.Ratunek) MeldunkiSos++;
                     Komunikat("baza potwierdza odbiór (R) — słychać na 4235 kHz");
                 }
                 else Komunikat("baza nie zrozumiała depeszy — prosi o powtórzenie (AGN)");
