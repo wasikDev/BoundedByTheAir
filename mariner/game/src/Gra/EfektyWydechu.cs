@@ -19,7 +19,7 @@ public partial class EfektyWydechu : Node3D
         public Vector3 Srodek;               // środek między wylotami (model)
         public bool PoprzDziala, Pierwsza = true;
         public float OdStartu = 99, DymZimny, DymZgaszenie, StrzalT, DoStrzalu, PoprzMp, Odpalanie;
-        public float DymTeraz;
+        public float DymTeraz, OdRozrusznika = 99;
     }
 
     readonly Geometria geo;
@@ -35,8 +35,8 @@ public partial class EfektyWydechu : Node3D
     public override void _Ready()
     {
         // płomień w biegu: niebiesko-fioletowy rdzeń przy rurze, pomarańczowy koniec (dodawany — widać go w nocy, w dzień ledwo)
-        var grBieg = Czastki.Grad((0, C(0.55f, 0.65f, 1f, 0)), (0.1f, C(0.45f, 0.55f, 1f, 1)), (0.45f, C(0.9f, 0.55f, 0.6f, 0.8f)),
-            (0.75f, C(1f, 0.5f, 0.15f, 0.5f)), (1, C(0.7f, 0.18f, 0.04f, 0)));
+        var grBieg = Czastki.Grad((0, C(0.35f, 0.45f, 1f, 0)), (0.1f, C(0.3f, 0.38f, 1f, 0.75f)), (0.45f, C(0.4f, 0.42f, 0.95f, 0.5f)),
+            (0.75f, C(0.95f, 0.45f, 0.12f, 0.35f)), (1, C(0.6f, 0.15f, 0.04f, 0)));
         // strzał (rozruch, odjęcie gazu): żółto-pomarańczowy kłąb ognia, mieszany — widoczny też w dzień
         var grStrzal = Czastki.Grad((0, C(1f, 0.95f, 0.7f, 0)), (0.06f, C(1f, 0.85f, 0.4f, 1)), (0.4f, C(1f, 0.5f, 0.1f, 0.85f)),
             (0.8f, C(0.6f, 0.2f, 0.05f, 0.4f)), (1, C(0.15f, 0.1f, 0.08f, 0)));
@@ -59,7 +59,7 @@ public partial class EfektyWydechu : Node3D
             e.Plomien = new CpuParticles3D
             {
                 Emitting = false, Amount = 36, Lifetime = 0.09f, LocalCoords = true,
-                Mesh = new QuadMesh { Size = new Vector2(0.17f, 0.6f), Material = mBieg },
+                Mesh = new QuadMesh { Size = new Vector2(0.2f, 0.75f), Material = mBieg },
                 EmissionShape = CpuParticles3D.EmissionShapeEnum.Points, EmissionPoints = wyl,
                 Direction = new Vector3(0, -0.12f, 1), Spread = 6, InitialVelocityMin = 6, InitialVelocityMax = 10,
                 Gravity = Vector3.Zero, ScaleAmountMin = 0.8f, ScaleAmountMax = 1.2f, ScaleAmountCurve = Czastki.Plomien(), ColorRamp = grBieg,
@@ -90,7 +90,7 @@ public partial class EfektyWydechu : Node3D
             e.Swiatlo = new OmniLight3D
             {
                 Position = e.Srodek + new Vector3(0, -0.1f, 0.5f), LightColor = new Color(1f, 0.55f, 0.25f), LightEnergy = 0,
-                OmniRange = 4.5f, OmniAttenuation = 1.6f, ShadowEnabled = false, Visible = false,
+                OmniRange = 2.2f, OmniAttenuation = 2.0f, ShadowEnabled = false, Visible = false, LightVolumetricFogEnergy = 0, LightSpecular = 0.2f,
             };
             AddChild(e.Swiatlo);
         }
@@ -102,7 +102,7 @@ public partial class EfektyWydechu : Node3D
     public void Aktualizuj(float[]? t, double dtd)
     {
         if (t == null || t.Length < Tel.Ile) return;
-        float dt = (float)System.Math.Clamp(dtd, 0, 0.1);
+        float dt = (float)System.Math.Clamp(dtd, 0, 0.5);
         float dzien = Mathf.Clamp(Swiat.DzienTeraz, 0, 1);
         float ciemno = 1 - Mathf.SmoothStep(0.05f, 0.75f, dzien);
         float jasSw = 0.1f + 0.9f * dzien;   // dym jest nieoświetlony (unshaded) — w nocy ciemny, nie świecący
@@ -115,8 +115,10 @@ public partial class EfektyWydechu : Node3D
             float obr = t[Tel.Obr0 + i], mp = t[Tel.Mp0 + i], cht = t[Tel.Cht0 + i], spraw = t[Tel.Spraw0 + i];
 
             if (e.Pierwsza) { e.PoprzDziala = dziala; e.PoprzMp = mp; e.Pierwsza = false; }   // wczytanie w locie: bez „rozruchu”
-            // rozruch: zapłon po kręceniu — seria strzałów przez ~3 s i kłąb dymu, tym gęstszy, im zimniejszy silnik
-            if (dziala && !e.PoprzDziala)
+            // rozruch: zapłon po kręceniu — seria strzałów przez ~3 s i kłąb dymu, tym gęstszy, im zimniejszy silnik.
+            // Tylko po kręceniu rozrusznikiem (nie przy wczytaniu stanu w locie ani dołączeniu do gry)
+            e.OdRozrusznika = rozr ? 0 : e.OdRozrusznika + dt;
+            if (dziala && !e.PoprzDziala && e.OdRozrusznika < 5)
             {
                 e.OdStartu = 0; e.Odpalanie = 3.0f; e.DoStrzalu = 0;
                 e.DymZimny = Mathf.Clamp((170 - cht) / 120, 0.35f, 1);
@@ -153,7 +155,7 @@ public partial class EfektyWydechu : Node3D
             }
 
             // poświata na gondoli i skrzydle w nocy; strzał rozświetla też o zmierzchu
-            float sw = ciemno * (0.35f * moc * (0.8f + 0.4f * L())) + (strzal ? 2.5f * (0.3f + 0.7f * ciemno) * (0.7f + 0.6f * L()) : 0);
+            float sw = ciemno * (0.08f * moc * (0.8f + 0.4f * L())) + (strzal ? 0.9f * (0.3f + 0.7f * ciemno) * (0.7f + 0.6f * L()) : 0);
             e.Swiatlo.Visible = sw > 0.01f;
             e.Swiatlo.LightEnergy = sw;
 
