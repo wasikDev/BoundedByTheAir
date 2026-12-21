@@ -4,6 +4,13 @@ Jedna kartka na stanowisko. Pełne opisy: `STANOWISKO_*.md`, `KOKPIT_GRA.md`, `M
 Klawisze wspólne: **F** usiądź/wstań, **F1** pomoc, **Alt** rozglądanie w fotelu, kółko = zoom, **Num 8/2/4/6** przesuwa głowę (góra/dół/lewo/prawo, trzymaj), **Num 5** głowa na środek, **O = omówienie lotu**, **F12 = zgłoszenie błędu**
 (opisz, Enter; zapis z zrzutem ekranu w katalogu `zgloszenia` obok exe — po teście prześlijcie ten katalog).
 **F10** chowa dane lotu, **N = czysty ekran**: chowa wszystkie napisy, celownik, tabliczki i podpisy nad postaciami (klikanie w kabinie działa dalej, N przywraca).
+**Przeciążenia (stojący):** przy dużym g idziesz wolniej i przykucasz, przy mocnym rzucie w bok zataczasz się i upadasz,
+przy prawie zerowym g (popchnięcie drążka, lot na plecach) lecisz po kadłubie; uderzenie powyżej ~4,5 m/s może zranić.
+**Shift (trzymaj) = chwyć się** czegoś w zasięgu ręki (burta, wręgi, podłoga, sufit, gródź, mebel): nie upadasz, nie odlatujesz,
+W/S/A/D przesuwa „ręka za ręką” w kierunku patrzenia; przy ponad ~3 g (ranny 2 g, ciężko ranny 1 g) wyrywa z rąk.
+Na szerokim pokładzie przy burtach ze środka nic nie sięgniesz — podejdź do burty. W fotelu masz zapięty pas.
+Przy zataczaniu, upadku i lataniu kamera przechyla się w stronę rzutu; **Ustawienia → Komfort kamery** to wyłącza.
+Leżący, lecący i wiszący gracze wyglądają u innych jak bezwładne ciało (ragdoll liczony u każdego tylko do wyglądu).
 
 ## Połączenie (Hamachi) i głos
 

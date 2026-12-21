@@ -37,6 +37,18 @@ public static class RanyZalogi
         return u < 0.10 * m ? Zabity : u < 0.35 * m ? Ciezko : Ranny;
     }
 
+    /// <summary>Uderzenie ciałem o wnętrze kadłuba (Sim/PostawaZalogi, od 2026-12-21): v = prędkość uderzenia, m/s.
+    /// Założenie gry (C): do 4,5 m/s (upadek z ~1 m) nic; ranny z prawdopodobieństwem rosnącym do 1 przy 9,5 m/s,
+    /// ciężko od 8 m/s (pewnie przy 14), śmierć od 13 m/s (pewnie przy 21).</summary>
+    public static int Uderzenie(double v, Random los)
+    {
+        if (v < 4.5) return 0;
+        double u = los.NextDouble();
+        if (v > 13 && u < Math.Clamp((v - 13) / 8, 0, 1)) return Zabity;
+        if (v > 8 && u < Math.Clamp((v - 8) / 6, 0, 1)) return Ciezko;
+        return u < Math.Clamp((v - 4.5) / 5, 0, 1) ? Ranny : 0;
+    }
+
     public static int Dodaj(int stary, int skutek) => skutek >= Zabity ? Zabity : Math.Min(Zabity, stary + skutek);
 
     static double OdlPunktu(W3 p, W3 a, W3 b)

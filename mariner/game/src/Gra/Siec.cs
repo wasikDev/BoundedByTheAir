@@ -17,6 +17,11 @@ public class InfoGracza
     public Vector3 Poz;              // układ modelu
     public float Yaw, Pitch;
     public int Rana;                 // 0 zdrowy, 1 ranny, 2 ciężko ranny, 3 zabity (Sim/RanyZalogi.cs; liczy host)
+    // od 2026-12-21: postawa przy przeciążeniach (Sim/PostawaZalogi.cs): 0 stoi, 1 leży, 2 leci, 3 wisi na rękach;
+    // środek ciała (kula) w układzie modelu i obniżenie oczu stojącego (przykucnięcie przy dużym g)
+    public byte Postawa;
+    public Vector3 Srodek;
+    public float Obnizenie;
 }
 
 public struct Migawka
@@ -255,14 +260,15 @@ public partial class Siec : Node
     {
         if (!Polaczony) return;
         if (JestHostem) return;
-        RpcId(1, MethodName.Poza, ja.Poz, ja.Yaw, ja.Pitch);
+        RpcId(1, MethodName.Poza, ja.Poz, ja.Yaw, ja.Pitch, (int)ja.Postawa, ja.Srodek, ja.Obnizenie);
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered, TransferChannel = 2)]
-    void Poza(Vector3 poz, float yaw, float pitch)
+    void Poza(Vector3 poz, float yaw, float pitch, int postawa, Vector3 srodek, float obnizenie)
     {
         if (!JestHostem) return;
-        if (Gracze.TryGetValue(Multiplayer.GetRemoteSenderId(), out var g)) { g.Poz = poz; g.Yaw = yaw; g.Pitch = pitch; }
+        if (Gracze.TryGetValue(Multiplayer.GetRemoteSenderId(), out var g))
+        { g.Poz = poz; g.Yaw = yaw; g.Pitch = pitch; g.Postawa = (byte)postawa; g.Srodek = srodek; g.Obnizenie = obnizenie; }
     }
 
     public void WyslijPozy()
@@ -270,7 +276,11 @@ public partial class Siec : Node
         if (!Polaczony || !JestHostem) return;
         var ms = new MemoryStream(); var w = new BinaryWriter(ms);
         w.Write(Gracze.Count);
-        foreach (var g in Gracze.Values) { w.Write(g.Id); w.Write(g.Poz.X); w.Write(g.Poz.Y); w.Write(g.Poz.Z); w.Write(g.Yaw); w.Write(g.Pitch); }
+        foreach (var g in Gracze.Values)
+        {
+            w.Write(g.Id); w.Write(g.Poz.X); w.Write(g.Poz.Y); w.Write(g.Poz.Z); w.Write(g.Yaw); w.Write(g.Pitch);
+            w.Write(g.Postawa); w.Write(g.Srodek.X); w.Write(g.Srodek.Y); w.Write(g.Srodek.Z); w.Write((Half)g.Obnizenie);
+        }
         Rpc(MethodName.Pozy, ms.ToArray());
     }
 
@@ -282,8 +292,9 @@ public partial class Siec : Node
         for (int i = 0; i < n; i++)
         {
             long id = r.ReadInt64(); var p = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); float y = r.ReadSingle(), pi = r.ReadSingle();
+            byte po = r.ReadByte(); var sr = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); float ob = (float)r.ReadHalf();
             if (id == MojeId) continue;
-            if (Gracze.TryGetValue(id, out var g)) { g.Poz = p; g.Yaw = y; g.Pitch = pi; }
+            if (Gracze.TryGetValue(id, out var g)) { g.Poz = p; g.Yaw = y; g.Pitch = pi; g.Postawa = po; g.Srodek = sr; g.Obnizenie = ob; }
         }
     }
 
@@ -418,7 +429,7 @@ public partial class Siec : Node
     static void PiszTelemetrie(BinaryWriter w, float[] tel)
     {
         int n = tel.Length;
-        w.Write((byte)n);
+        w.Write((ushort)n);   // od 2026-12-21 ponad 255 wartości
         var maska = new byte[(n + 7) / 8];
         for (int i = 0; i < n; i++) if (PotrzebaFloat(i, tel[i])) maska[i / 8] |= (byte)(1 << (i % 8));
         w.Write(maska);
@@ -429,7 +440,7 @@ public partial class Siec : Node
 
     static float[] CzytajTelemetrie(BinaryReader r)
     {
-        int n = r.ReadByte();
+        int n = r.ReadUInt16();
         var maska = r.ReadBytes((n + 7) / 8);
         var t = new float[n];
         for (int i = 0; i < n; i++) t[i] = (maska[i / 8] & (1 << (i % 8))) != 0 ? r.ReadSingle() : (float)r.ReadHalf();
@@ -622,7 +633,7 @@ public partial class Siec : Node
     public const int ZdReset = 1, ZdUrwanie = 2, ZdPlywak = 3, ZdNamiar = 4, ZdKontakt = 5;
     public const int PolResetWoda = 1, PolResetPowietrze = 2, PolMasa = 3, PolMorze = 4, PolPauza = 5,
         PolRozruch = 6, PolAwarieLosowe = 7, PolAwariaTeraz = 8, PolNapraw = 9, PolZimnyStart = 10, PolPokazAwarie = 11, PolDepesza = 12, PolNamiar = 13, PolKontakt = 14,
-        PolWrog = 15, PolCelownik = 16, PolKotwica = 17, PolPonton = 18, PolPontonOdczep = 19, PolOpusc = 20;
+        PolWrog = 15, PolCelownik = 16, PolKotwica = 17, PolPonton = 18, PolPontonOdczep = 19, PolOpusc = 20, PolUderzenie = 21;
 
     public void WyslijZdarzenie(int rodzaj, int arg)
     {
@@ -649,7 +660,8 @@ public partial class Siec : Node
         if (!JestHostem) return;
         long id = Multiplayer.GetRemoteSenderId();
         // polecenia testowe może wydać tylko gracz w fotelu pilota lub drugiego pilota
-        if (Gracze.TryGetValue(id, out var g) && g.Fotel >= 0) PolecenieOdebrane?.Invoke(rodzaj, arg, id);
+        // wyjątek: uderzenie ciałem o kadłub zgłasza stojący (Sim/PostawaZalogi.cs, rana liczy host)
+        if (Gracze.TryGetValue(id, out var g) && (g.Fotel >= 0 || rodzaj == PolUderzenie)) PolecenieOdebrane?.Invoke(rodzaj, arg, id);
     }
 
     // ---------------- ogień km (strzelcy): początek/koniec serii i stan skrzynki; host rozsyła dalej ----------------
