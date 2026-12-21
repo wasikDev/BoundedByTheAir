@@ -32,6 +32,10 @@ public partial class MenuGlowne : Control
     CheckButton boty = null!, boty2 = null!;
     Label status = null!, tytulStrony = null!, uwagaPauza = null!;
     Button wznow = null!, bWyjdz = null!, bNowa = null!, bDolacz = null!, bWyj = null!;
+    // muzyka menu głównego: dwa utwory (po 60 s) naprzemiennie, na szynie „Muzyka” (głośność w Ustawieniach → Dźwięk)
+    static readonly string[] Utwory = { "res://assets/audio/menu/muzyka_menu_spokojna.ogg", "res://assets/audio/menu/muzyka_menu_napieta.ogg" };
+    AudioStreamPlayer muzyka = null!;
+    int utwor;
     string[] klucze = Array.Empty<string>();
     bool wGrze, synch;
 
@@ -40,6 +44,10 @@ public partial class MenuGlowne : Control
         Visible = true;   // na starcie gry widać menu główne
         SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         MouseFilter = MouseFilterEnum.Stop;
+        muzyka = new AudioStreamPlayer { Bus = Mariner.Gra.Ustawienia.SzynaMuzyka };
+        Mariner.Gra.Ustawienia.Szyna(Mariner.Gra.Ustawienia.SzynaMuzyka);
+        muzyka.Finished += () => { utwor = (utwor + 1) % Utwory.Length; GrajMuzyke(); };
+        AddChild(muzyka);
         tlo = new ColorRect { Color = new Color(0.06f, 0.08f, 0.06f, 1f) };
         tlo.SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);
         tlo.MouseFilter = MouseFilterEnum.Ignore;
@@ -188,6 +196,12 @@ public partial class MenuGlowne : Control
         }
     }
 
+    void GrajMuzyke()
+    {
+        if (ResourceLoader.Load<AudioStream>(Utwory[utwor]) is not AudioStream s) return;
+        muzyka.Stream = s; muzyka.Play();
+    }
+
     void Strona(int i)
     {
         for (int k = 0; k < strony.Length; k++) strony[k].Visible = k == i;
@@ -204,6 +218,8 @@ public partial class MenuGlowne : Control
         wznow.Visible = w; bWyjdz.Visible = w; uwagaPauza.Visible = w;
         bNowa.Visible = bDolacz.Visible = !w;
         nazwa.Editable = !w;
+        if (widoczne && !w) { if (!muzyka.Playing) GrajMuzyke(); }   // muzyka tylko w menu głównym, nie w pauzie ani w locie
+        else muzyka.Stop();
         Strona(0);
     }
 }
