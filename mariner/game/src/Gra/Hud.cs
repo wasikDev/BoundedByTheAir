@@ -396,6 +396,13 @@ public partial class Hud : CanvasLayer
             }
             if (wolne.Count > 0) sb.Append("wolne: ").Append(string.Join(", ", wolne)).Append('\n');
         }
+        if (siec.Boty.Count > 0)
+        {   // boty na wolnych stanowiskach (Gra/Boty.cs): usiądź (F), a bot ustąpi
+            var l = new System.Collections.Generic.List<string>();
+            foreach (var f in siec.Boty.Keys) if (f >= 0 && f < Gra.NazwyFoteli.Count) l.Add(Gra.NazwyFoteli[f]);
+            l.Sort();
+            sb.Append("boty: ").Append(string.Join(", ", l)).Append('\n');
+        }
         siecInfo.Text = $"{siec.Status} · graczy: {siec.Gracze.Count}\n{sb}";
         if (t == null || t.Length < Tel.Ile) { tel.Text = ""; return; }
         string Wl(float x) => x > 0.5f ? "wł." : "WYŁ";
