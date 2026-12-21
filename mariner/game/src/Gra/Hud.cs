@@ -426,6 +426,7 @@ GRACZ
  C              kamera zewnętrzna (mysz obraca, kółko przybliża)
  V              widok z 3. osoby: za samolotem (mysz rozgląda się, kółko oddala, środkowy przycisk — za ogon)
  Esc            menu (tam: Ustawienia — grafika, mysz, dźwięk)
+ Tab            latarka: czerwony filtr / białe światło / wyłącz (widzą ją inni)
  L              checklisty na podkładce (kolejne strony, po ostatniej chowa)
 
 LOT TESTOWY (pilot lub host)

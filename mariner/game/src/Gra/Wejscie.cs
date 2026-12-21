@@ -33,6 +33,7 @@ public static class Wejscie
         ("choragiewka", new[] { Key.K }),
         ("zaplon", new[] { Key.I }),
         ("usiadz", new[] { Key.F }),
+        ("latarka", new[] { Key.Tab }),                  // latarka: wyłączona → czerwona → biała (Gra/Latarka.cs)
         ("kamera", new[] { Key.C }),
         ("widok3", new[] { Key.V }),
         ("glowa_gora", new[] { Key.Kp8 }),                // przesuwanie głowy (jak OpenTrack/TrackIR): numeryczna 8/2/4/6
