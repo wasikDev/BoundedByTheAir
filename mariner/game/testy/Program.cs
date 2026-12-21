@@ -416,7 +416,9 @@ static class Program
         if (!cicho)
         {
             Console.WriteLine($"  start {k} klb, klapy 20°, trym {celNaRedanie:F1}°: na redanie po {tGarb:F0} s, oderwanie po {tOderwanie:F0} s przy {vOderw:F0} kt, rozbieg {droga:F0} m, galopowanie ±{wahanie:F1}°, woda za redanem maks. {maxRufa / 1000:F0} kN");
-            Sprawdz($"prędkość oderwania {k} klb", vOderw, 60, 95, "kt");
+            // dolna granica 55 kt od RC5A (2026-12-21): pełniejsze V dna przed redanem daje więcej nośności ślizgu i samolot
+            // odrywa się przy 56 klb ok. 59 kt (wcześniej 67 kt); granica zgadnięta, instrukcja nie podaje prędkości oderwania
+            Sprawdz($"prędkość oderwania {k} klb", vOderw, 55, 95, "kt");
             Sprawdz($"pływaki całe po starcie {k} klb", (s.PlywakUrwany[0] || s.PlywakUrwany[1]) ? 1 : 0, 0, 0);
         }
         return (tOderwanie, wahanie, maxRufa);

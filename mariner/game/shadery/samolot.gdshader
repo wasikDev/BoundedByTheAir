@@ -10,6 +10,17 @@ render_mode cull_disabled;
 uniform vec4 kolor : source_color = vec4(0.6, 0.62, 0.64, 1.0);
 uniform float metal = 0.3;
 uniform float szorstkosc = 0.55;
+// od RC5A (2026-12-21): mapy PBR z modelu (glTF): kolor (sRGB), ORM (R = okluzja, G = chropowatość, B = metaliczność,
+// mnożone przez współczynniki materiału) i normalne w przestrzeni stycznej; materiały bez map działają jak dawniej
+uniform sampler2D tex_kolor : source_color, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_orm : hint_default_white, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform sampler2D tex_normal : hint_normal, filter_linear_mipmap_anisotropic, repeat_enable;
+uniform float ma_kolor = 0.0;
+uniform float ma_orm = 0.0;
+uniform float ma_ao = 0.0;
+uniform float ma_normal = 0.0;
+uniform float sila_normal = 1.0;
+uniform float kolor_wierzch = 0.0;   // kolory wierzchołków (napęd R-2600 w RC5A)
 uniform vec3 kolor_wnetrza : source_color = vec3(0.435, 0.478, 0.29);   // #6f7a4a Interior Green
 uniform float x_nasady = 1.25;
 uniform float z_skrzydla_max = 16.0;
@@ -89,6 +100,11 @@ void fragment() {
 	bool plyw = w_plywaku(poz_m);
 	vec3 alb = kolor.rgb;
 	float rough = szorstkosc;
+	float met = metal;
+	vec3 orm = vec3(1.0);
+	if (ma_kolor > 0.5) alb *= texture(tex_kolor, UV).rgb;
+	if (kolor_wierzch > 0.5) alb *= COLOR.rgb;
+	if (ma_orm > 0.5) { orm = texture(tex_orm, UV).rgb; rough *= orm.g; met *= orm.b; }
 	if (tryb < 0.5) {
 		bool urw = lewe ? urwane_l > 0.5 : urwane_r > 0.5;
 		bool urw_pl = lewe ? plywak_l > 0.5 : plywak_r > 0.5;
@@ -171,6 +187,10 @@ void fragment() {
 		AO_LIGHT_AFFECT = 0.0; // światło słońca przez okna i lampy działają normalnie
 		EMISSION = alb * a;
 	}
-	METALLIC = mix(mix(FRONT_FACING ? metal : 0.05, 0.0, sadza), 0.85, brzeg);
+	if (FRONT_FACING) {
+		if (ma_normal > 0.5) { NORMAL_MAP = texture(tex_normal, UV).rgb; NORMAL_MAP_DEPTH = sila_normal; }
+		if (ma_ao > 0.5) AO = orm.r;
+	}
+	METALLIC = mix(mix(FRONT_FACING ? met : 0.05, 0.0, sadza), 0.85, brzeg);
 	ROUGHNESS = mix(rough, 0.35, brzeg);
 }

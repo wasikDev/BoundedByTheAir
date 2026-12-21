@@ -58,6 +58,7 @@ public partial class SamolotWizual : Node3D
         lotkaR = model.FindChild("PIV_LOTKA_R") as Node3D;
         klapaL = model.FindChild("PIV_KLAPA_L") as Node3D;
         klapaR = model.FindChild("PIV_KLAPA_R") as Node3D;
+        ZnajdzWycieraczki();
         string[] fot = { "pilot", "copilot" };
         for (int i = 0; i < 2; i++)
         {
@@ -234,8 +235,25 @@ public partial class SamolotWizual : Node3D
                 if (mat is BaseMaterial3D b)
                 {
                     sm.SetShaderParameter("kolor", b.AlbedoColor);
-                    sm.SetShaderParameter("metal", Math.Clamp(b.Metallic, 0.15f, 0.7f));
-                    sm.SetShaderParameter("szorstkosc", Math.Clamp(b.Roughness, 0.35f, 0.8f));
+                    // od RC5A: materiały z mapami PBR biorą współczynniki wprost z modelu (farba ma metaliczność 0);
+                    // stare materiały bez map zostają z dawnymi granicami
+                    bool mapy = b.AlbedoTexture != null || b.RoughnessTexture != null || b.NormalTexture != null;
+                    sm.SetShaderParameter("metal", mapy ? b.Metallic : Math.Clamp(b.Metallic, 0.15f, 0.7f));
+                    sm.SetShaderParameter("szorstkosc", mapy ? b.Roughness : Math.Clamp(b.Roughness, 0.35f, 0.8f));
+                    if (b.AlbedoTexture != null) { sm.SetShaderParameter("tex_kolor", b.AlbedoTexture); sm.SetShaderParameter("ma_kolor", 1f); }
+                    // ORM glTF: Godot daje ten sam obraz jako chropowatość (kanał G) i metaliczność (B), okluzję (R) osobno
+                    var orm = b.RoughnessTexture ?? b.MetallicTexture;
+                    if (orm != null)
+                    {
+                        sm.SetShaderParameter("tex_orm", orm); sm.SetShaderParameter("ma_orm", 1f);
+                        if (b.AOEnabled && b.AOTexture == orm) sm.SetShaderParameter("ma_ao", 1f);
+                    }
+                    if (b.NormalEnabled && b.NormalTexture != null)
+                    {
+                        sm.SetShaderParameter("tex_normal", b.NormalTexture); sm.SetShaderParameter("ma_normal", 1f);
+                        sm.SetShaderParameter("sila_normal", b.NormalScale);
+                    }
+                    if (b.VertexColorUseAsAlbedo) sm.SetShaderParameter("kolor_wierzch", 1f);
                 }
                 materialy[mat] = sm;
             }
@@ -256,6 +274,7 @@ uniform float mokro = 0.0;
 uniform float szron = 0.0;
 uniform float wl = 0.0;
 uniform float wp = 0.0;
+uniform float pioro_shader = 1.0;   // 0 = pióra wycieraczek są w modelu (RC5A: PIV_WYCIER_L/P), shader rysuje tylko zbieranie wody
 uniform float czas = 0.0;
 uniform float pod = 0.0;          // pęd powietrza 0..1 (IAS)
 uniform float wewnatrz = 0.0;     // kamera w kadłubie (Gra.Zewnatrz == false)
@@ -307,7 +326,7 @@ void fragment() {
             float tp = wp > 0.5 ? odPrzejscia(qp, vec2(0.52, 0.03)) : 99.0;
             zwyc = clamp(min(tl, tp) / 1.6, 0.0, 1.0);   // po przejściu pióra krople wracają w ~1,6 s
             float a = sin(czas * 3.2) * 0.85, b = sin(czas * 3.2 + 0.4) * 0.85;
-            wyc = max(wl * pioro(qp, vec2(-0.52, 0.03), a), wp * pioro(qp, vec2(0.52, 0.03), b));
+            wyc = pioro_shader * max(wl * pioro(qp, vec2(-0.52, 0.03), a), wp * pioro(qp, vec2(0.52, 0.03), b));
         }
         // dwie warstwy kropel: drobne (8 mm komórki) i większe (18 mm), część spływa / jest pchana pędem
         for (int w = 0; w < 2; w++) {
@@ -399,6 +418,47 @@ void fragment() {
         szyba.SetShaderParameter("wp", (wyc & 2) != 0 ? 1f : 0f);
         szyba.SetShaderParameter("czas", (float)(czas % 3600.0));
         szyba.SetShaderParameter("pod", Mathf.Clamp((iasKt - 25f) / 60f, 0f, 1f));
+        szyba.SetShaderParameter("pioro_shader", wycieraczki.Count > 0 ? 0f : 1f);
+        RuszWycieraczki(wyc, czas);
+    }
+
+    // ---------------- wycieraczki z modelu (od RC5A: PIV_WYCIER_L/P) ----------------
+    // Oś i zakres z extras węzła w modelu GPT (oś w układzie modelu, zakres 0–112°, 0 = pióro zaparkowane). Pióro wahadłowo
+    // przechodzi cały zakres w tym samym rytmie co zbieranie wody w shaderze szyb (sin(3,2·t), prawa z przesunięciem 0,4 rad);
+    // po wyłączeniu wraca do parkowania. Obszar zbierania wody w shaderze ma własny środek obrotu (dół szyby) — przybliżenie.
+    static readonly List<(Node3D wezel, Basis spoczynek, Vector3 os, float zakres, int bit, float faza)> wycieraczki = new();
+    static readonly float[] katWyc = new float[2];
+
+    void ZnajdzWycieraczki()
+    {
+        wycieraczki.Clear();
+        string[] nazwy = { "PIV_WYCIER_L", "PIV_WYCIER_P" };
+        // wartości z RC5A (extras.axis), gdyby import nie przeniósł extras do metadanych
+        Vector3[] osie = { new(-0.37656f, 0.42998f, -0.82056f), new(-0.37656f, -0.42998f, 0.82056f) };
+        for (int i = 0; i < 2; i++)
+        {
+            if (model.FindChild(nazwy[i]) is not Node3D w) continue;
+            var os = osie[i]; float zakres = 112f;
+            if (w.HasMeta("extras") && w.GetMeta("extras").AsGodotDictionary() is { } ex)
+            {
+                if (ex.ContainsKey("axis") && ex["axis"].AsFloat32Array() is { Length: 3 } a) os = new Vector3(a[0], a[1], a[2]);
+                if (ex.ContainsKey("range_deg") && ex["range_deg"].AsFloat32Array() is { Length: 2 } r) zakres = r[1] - r[0];
+            }
+            wycieraczki.Add((w, w.Basis, os.Normalized(), Mathf.DegToRad(zakres), 1 << i, i == 0 ? 0f : 0.4f));
+        }
+    }
+
+    static void RuszWycieraczki(int wyc, double czas)
+    {
+        for (int i = 0; i < wycieraczki.Count; i++)
+        {
+            var (w, sp, os, zakres, bit, faza) = wycieraczki[i];
+            if (!GodotObject.IsInstanceValid(w)) continue;
+            float cel = (wyc & bit) != 0 ? zakres * 0.5f * (1f + Mathf.Sin((float)(czas % 3600.0) * 3.2f + faza)) : 0f;
+            // bez skoków: po włączeniu dogania wahadło, po wyłączeniu wraca do parkowania (~1,8 rad/s przy 60 kl./s)
+            katWyc[i] = Mathf.MoveToward(katWyc[i], cel, (wyc & bit) != 0 ? 0.09f : 0.03f);
+            w.Basis = new Basis(os, katWyc[i]) * sp;
+        }
     }
 
     /// <summary>Co klatkę (SwiatloKabiny): kolory przedziałów dla wewnętrznej strony poszycia i stan szyb od środka.</summary>
