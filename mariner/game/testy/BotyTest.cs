@@ -18,6 +18,7 @@ static class BotyTest
 
     public static void Uruchom(Geometria geo)
     {
+        Mechanik(geo);
         var s = new Samolot(geo, 50000);
         s.Wiatr.Turbulencja = 0; s.Wiatr.PredkoscKt = 0;
         var y = new Systemy { LosoweAwarie = false };
@@ -100,6 +101,55 @@ static class BotyTest
         var bs2 = new BotStrzelca(4);
         var (k2, _, _) = bs2.Krok(Dt, wylot, vN, new[] { zero }, km, _ => false);
         S("cel poza polem ostrzału — brak celu", k2 == null ? 0 : 1, 0, 0);
+    }
+
+    /// <summary>2026-12-22: mechanik dochodzi do każdego miejsca naprawy; pełna naprawa kabla ogonowego: wyjście, klapa, praca, powrót.</summary>
+    static void Mechanik(Geometria geo)
+    {
+        var otw = new Wnetrze(geo.Wnetrze); var f = geo.Siedziska["engineer"]; var fotel = new W3(f[0], f[1], f[2]);
+        var dom = (W3)otw.MiejsceDoStania(fotel)!;
+        var cele = new System.Collections.Generic.Dictionary<string, (W3 P, string Id)>();
+        foreach (var ins in new Systemy().Instalacje)
+            foreach (var (mn, mx) in ins.Pudla)
+                for (int i = 0; i <= 4; i++) for (int j = 0; j <= 2; j++)
+                {
+                    ins.Miejsce = new W3(mn.X + (mx.X - mn.X) * j / 2, (mn.Y + mx.Y) / 2, mn.Z + (mx.Z - mn.Z) * i / 4);
+                    if (ins.CzasNaprawy > 0 && ins.MiejscePracy() is W3 m && otw.MiejsceDoStania(m) is W3 c) cele[$"{c.X:F1}/{c.Y:F1}/{c.Z:F0}"] = (c, ins.Id);
+                }
+        var chodzacy = new ChodBota(geo.Wnetrze);
+        int brak = 0; double najdl = 0, msMax = 0; string kto = "";
+        foreach (var (c, id) in cele.Values)
+        {
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var tr = chodzacy.Trasa(dom, c); msMax = Math.Max(msMax, sw.Elapsed.TotalMilliseconds);
+            if (tr == null) { brak++; kto += $" {id} {c}"; continue; }
+            double l = 0; for (int i = 1; i < tr.Count; i++) l += (tr[i] - tr[i - 1]).Dl; najdl = Math.Max(najdl, l);
+        }
+        Console.WriteLine($"  trasy mechanika: {cele.Count} miejsc, najdłuższa {najdl:F1} m, liczenie do {msMax:F0} ms (w tle){kto}");
+        S("mechanik: miejsca napraw bez dojścia", brak, 0, 0);
+
+        var s = new Samolot(geo, 50000); s.Wiatr.Turbulencja = 0; s.Wiatr.PredkoscKt = 0;
+        var y = new Systemy { LosoweAwarie = false }; s.UstawNaWodzie(W3.Zero, 0); y.PoUstawieniu(s, false);
+        var b = new BotyZalogi(7) { FotelMechanika = fotel, Chod = new ChodBota(geo.Wnetrze) { WTle = false } };
+        b.Aktywne.Add("engineer");
+        var kabel = y.Instalacje[y.Instalacja("KABEL_TAIL")]; var pd = kabel.Pudla[^1];
+        kabel.Miejsce = (pd.Min + pd.Max) * 0.5; kabel.Zycie = 0;
+        int kl = Kabina.I("WLAZ_53"); bool otwarta = false; double tNaprawa = -1, tPowrot = -1, skok = 0; W3 poz = default; bool byl = false;
+        var zamkn = new Wnetrze(geo.Wnetrze) { KlapaZamknieta = () => y.K.Poz(kl) == 0 }; int wPodlodze = 0;
+        for (int i = 0; i < 200 * 120; i++)
+        {
+            s.Krok(Dt); b.Krok(Dt, s, y); y.Meldunki.Clear();
+            var ch = b.Chod!;
+            if (ch.PozaFotelem) { if (byl) { double d = (ch.Poz - poz).Dl; if (d > 0.32) Console.WriteLine($"    skok {poz} → {ch.Poz}"); skok = Math.Max(skok, d); } poz = ch.Poz; byl = true; if (zamkn.WOtworzePokladu(poz.X, poz.Z, 0) && y.K.Poz(kl) == 0) wPodlodze++; }
+            otwarta |= y.K.Poz(kl) == 1;
+            if (tNaprawa < 0 && kabel.Stan != StanInstalacji.Przerwana) tNaprawa = i * Dt;
+            if (tNaprawa > 0 && !ch.PozaFotelem) { tPowrot = i * Dt; break; }
+        }
+        S("mechanik: kabel ogonowy naprawiony po (dojście + 30 s pracy)", tNaprawa, 40, 90, "s");
+        S("mechanik: wrócił na stanowisko po", tPowrot, tNaprawa + 10, 160, "s");
+        S("mechanik: największy ruch w klatce (stopień 0,30 m, bez teleportu)", skok, 0, 0.32, "m");
+        S("mechanik: otworzył klapę i zamknął za sobą (1)", otwarta && y.K.Poz(kl) == 0 ? 1 : 0, 1, 1);
+        S("mechanik: nie przechodzi przez zamkniętą klapę (klatki)", wPodlodze, 0, 0);
     }
 
     static string meldunkiOpis(System.Collections.Generic.List<string> m)

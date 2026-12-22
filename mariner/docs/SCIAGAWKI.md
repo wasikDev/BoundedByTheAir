@@ -13,6 +13,11 @@ Na szerokim pokładzie przy burtach ze środka nic nie sięgniesz — podejdź d
 Przy zataczaniu, upadku i lataniu kamera przechyla się w stronę rzutu; **Ustawienia → Komfort kamery** to wyłącza.
 Kto upadnie na koję, stół albo w zęzę, sam zsuwa się na wolne miejsce i tam wstaje. Otwarta klapa schodków pod nogami = upadek do kuchni.
 Do drzwi grodzi wystarczy iść mniej więcej prosto — postać sama trafia w otwór. Na stromych schodkach idzie się wolniej.
+**Burza rzuca stojącymi:** nagły podmuch wybija z równowagi, najmocniej w ogonie, w kabinie prawie wcale. Trzymaj Shift albo usiądź.
+**Zabity w fotelu:** stań obok i trzymaj **F** ok. 2,5 s, żeby go ściągnąć; potem F — siadasz. Stanowisko (poza pilotem) może też przejąć bot.
+**Strzelec burtowy** ma pas: rzuty wychylają go i zbijają celowanie, a przy prawie zerowym g wisi i nie strzela.
+Woda w kadłubie spowalnia (po pas ok. 2,5 raza). Obok innego gracza w przejściu można się przecisnąć, ale wolno.
+**Bot-mechanik** idzie do naprawy pieszo (do ogona ok. 20 s), otwiera i zamyka klapę schodków; w tym czasie nikt nie obsługuje jego pulpitu.
 Leżący, lecący i wiszący gracze wyglądają u innych jak bezwładne ciało (ragdoll liczony u każdego tylko do wyglądu).
 
 ## Połączenie (Hamachi) i głos
