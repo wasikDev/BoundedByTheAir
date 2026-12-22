@@ -237,8 +237,9 @@ public partial class Systemy
         }
     }
 
-    /// <summary>Nasze pociski (host, Strzelanie) we wroga: zwraca true, gdy trafiły (pocisk znika).</summary>
-    public bool NaszPocisk(W3 a, W3 b)
+    /// <summary>Nasze pociski (host, Strzelanie) we wroga: zwraca true, gdy trafiły (pocisk znika).
+    /// rozstrzyga = false: km gracza na innym komputerze — tu tylko obraz i presja, trafienia zgłasza strzelec (TrafienieStrzelca).</summary>
+    public bool NaszPocisk(W3 a, W3 b, bool rozstrzyga = true)
     {
         foreach (var w in Wrogowie)
         {
@@ -253,12 +254,24 @@ public partial class Systemy
                 }
                 continue;
             }
-            TrafienWroga++;
-            bool spadal = w.Etap == EtapWroga.Spada;
-            if (w.Trafiony(gdzie) is string m) Meldunki.Add(m);
-            if (!spadal && w.Etap == EtapWroga.Spada) Zestrzelone++;            // pilot trafiony
+            if (rozstrzyga) TrafZero(w, gdzie);
             return true;
         }
         return false;
+    }
+
+    /// <summary>Host: trafienie zgłoszone przez gracza-strzelca (nr myśliwca, miejsce w jego układzie).</summary>
+    public void TrafienieStrzelca(int nr, W3 gdzie)
+    {
+        if (nr < 0 || nr >= Wrogowie.Length || !Wrogowie[nr].Jest || !(gdzie.Dl < 8)) return;
+        TrafZero(Wrogowie[nr], gdzie);
+    }
+
+    void TrafZero(Mysliwiec w, W3 gdzie)
+    {
+        TrafienWroga++;
+        bool spadal = w.Etap == EtapWroga.Spada;
+        if (w.Trafiony(gdzie) is string m) Meldunki.Add(m);
+        if (!spadal && w.Etap == EtapWroga.Spada) Zestrzelone++;            // pilot trafiony
     }
 }

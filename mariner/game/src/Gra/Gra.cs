@@ -19,7 +19,7 @@ public partial class Gra : Node3D
     Flary flary = null!;
     Strzelanie strz = null!;   // km strzelców: serie, smugi, łuski (Strzelanie.cs)
     WrogWizual wrog = null!;   // para myśliwców A6M (WrogWizual.cs, Sim/Mysliwiec.cs)
-    W3 pozKlatki; Kw qKlatki = Kw.I;
+    W3 pozKlatki, vKlatki; Kw qKlatki = Kw.I;
     readonly Nawigacja nawig = new();
     MapaNawigatora mapa = null!;
     KartkaDepesz kartka = null!;   // spis depesz na kartce (M przy radiu)
@@ -68,6 +68,7 @@ public partial class Gra : Node3D
     Vector2? myszTest;                    // zrzuty: --mysz=x,y udaje kursor w tym miejscu
     bool bezWolantu;
     readonly Dictionary<int, double> zmienioneLokalnie = new();
+    readonly Dictionary<int, float> odHosta = new();     // klient: wartości hosta wstrzymane, póki gracz rusza elementem (wchodzą po 0,6 s)
     readonly Dictionary<int, float> doWyslania = new();
     double wyslanoElementy;
     StanWizualny ostatniStan;
@@ -204,7 +205,7 @@ public partial class Gra : Node3D
         AddChild(siec);
         siec.ZdarzenieOdebrane += NaZdarzenie;
         siec.PolecenieOdebrane += NaPolecenie;
-        siec.Rozlaczono += st => { if (zrzut != "") { GD.Print($"ZRZUT {zrzut} rozlaczono status={st}"); GetTree().Quit(); } gra = false; mapa.Otworz(false); kartka.Otworz(false); omow.Pokaz(false); raport = null; hud.ZamknijZgloszenie(); hud.PokazMenu(true, st); Input.MouseMode = Input.MouseModeEnum.Visible; };
+        siec.Rozlaczono += st => { if (zrzut != "") { GD.Print($"ZRZUT {zrzut} rozlaczono status={st}"); GetTree().Quit(); } gra = false; poGrze = true; mapa.Otworz(false); kartka.Otworz(false); omow.Pokaz(false); raport = null; hud.ZamknijZgloszenie(); hud.PokazMenu(true, st); Input.MouseMode = Input.MouseModeEnum.Visible; };
         siec.KabinaZmieniona += (i, v) => sys.K.Ustaw(i, v);
         siec.StanKabinyOdebrany += b =>
         {   // elementy, które ten gracz właśnie rusza, zostają lokalne (bez cofania dźwigni przez opóźnienie sieci)
@@ -212,7 +213,8 @@ public partial class Gra : Node3D
             var moje = new List<(int, float)>();
             foreach (var (i, t) in zmienioneLokalnie) if (teraz - t < 0.6) moje.Add((i, sys.K.W[i]));
             sys.K.Rozpakuj(b);
-            foreach (var (i, v) in moje) sys.K.W[i] = v;
+            odHosta.Clear();
+            foreach (var (i, v) in moje) { odHosta[i] = sys.K.W[i]; sys.K.W[i] = v; }
         };
         siec.MeldunekOdebrany += t =>
         {   // ATA (Sim/SystemyPulpit.cs): głos w słuchawkach pilotów — słyszą tylko piloci w fotelach
@@ -235,8 +237,10 @@ public partial class Gra : Node3D
             {
                 int i = BitConverter.ToUInt16(b, o);
                 if (i >= sys.K.W.Length) continue;
-                if (zmienioneLokalnie.TryGetValue(i, out var t) && teraz - t < 0.6) continue;
-                sys.K.W[i] = BitConverter.ToSingle(b, o + 2);
+                float v = BitConverter.ToSingle(b, o + 2);
+                if (zmienioneLokalnie.TryGetValue(i, out var t) && teraz - t < 0.6) { odHosta[i] = v; continue; }
+                odHosta.Remove(i);
+                sys.K.W[i] = v;
             }
             sys.K.Wersja++;
         };
@@ -267,12 +271,27 @@ public partial class Gra : Node3D
         {
             if (bron >= 100)   // ogień myśliwców: iskry na naszym samolocie (szkody liczy host w Systemy)
                 return SystemyTrafiaNas(a, b);
-            if (siec.JestHostem || siec.Gracze.Count <= 1) return sys.NaszPocisk(a, b);
-            foreach (var l in wrog.Lustra) if (l.Przecina(a, b, out _)) return true;
+            if (siec.JestHostem || siec.Gracze.Count <= 1)
+            {
+                bool zdalny = StrzelaZdalny(bron), trafil = sys.NaszPocisk(a, b, !zdalny);
+                if (zdalny && trafil) trafienZdalnieUHosta++;
+                return trafil;
+            }
+            for (int i = 0; i < wrog.Lustra.Length; i++)
+                if (wrog.Lustra[i].Przecina(a, b, out var gdzie))
+                {
+                    if (strz.St.TryGetValue(Strzelanie.Bronie[bron], out var moj) && moj.Moja) { trafienLokalnie++; siec.WyslijTrafienie(bron, i, SamolotWizual.Wek(gdzie)); }
+                    return true;
+                }
             return false;
         };
         strz.Odrzut += () => Drgania.Odrzut += 1;
         UstawDziurySieci();
+        siec.TrafienieOdebrane += (bron, nr, g) => { sys.TrafienieStrzelca(nr, W(g)); trafienZdalnie++; };
+        siec.NowyGracz += () =>   // zacięcia, puste skrzynki i trwające serie u dołączającego jak u reszty
+        {
+            foreach (var k in strz.St.Values) siec.WyslijOgien(Array.IndexOf(Strzelanie.Bronie, k.Klucz), k.Spust, k.Km.Pakuj());
+        };
         siec.OgienOdebrany += (b, spust, stan) =>
         {
             if (b < 0 || b >= Strzelanie.Bronie.Length || !strz.St.TryGetValue(Strzelanie.Bronie[b], out var k) || k.Moja) return;
@@ -425,6 +444,7 @@ public partial class Gra : Node3D
                     if (Kabina.Jest(p[0])) sys.K.Ustaw(Kabina.I(p[0]), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture));
                 }
         }
+        FlagiProby();   // próby sieci (SiecProba.cs)
         foreach (var a in OS.GetCmdlineUserArgs())
         {
             if (a == "--solo") Rozpocznij(0, "");
@@ -575,6 +595,14 @@ public partial class Gra : Node3D
     };
     static readonly Dictionary<string, string> BronStanowiska = new()
         { ["turret_bow"] = "BOW", ["turret_dorsal"] = "DORSAL", ["turret_tail"] = "TAIL", ["waist_L"] = "WAIST_L", ["waist_P"] = "WAIST_P" };
+    /// <summary>Numer km (Strzelanie.Bronie) na stanowisku; −1 = stanowisko bez broni albo stoi.</summary>
+    public static int BronFotela(int fotel) => fotel >= 0 && fotel < KluczeFoteli.Count && BronStanowiska.TryGetValue(KluczeFoteli[fotel], out var b) ? Array.IndexOf(Strzelanie.Bronie, b) : -1;
+    /// <summary>Host: z tego km strzela gracz na innym komputerze (sam zgłasza trafienia, Siec.WyslijTrafienie).</summary>
+    bool StrzelaZdalny(int bron)
+    {
+        foreach (var g in siec.Gracze.Values) if (g.Id != siec.MojeId && BronFotela(g.Fotel) == bron) return true;
+        return false;
+    }
     readonly Dictionary<string, (float Az, float El)> katBroni = new();
     float wlazL, wlazP;
 
@@ -656,16 +684,20 @@ public partial class Gra : Node3D
 
     // ---- strzelec lokalny: spust (LPM), R — obsługa km; do innych idzie tylko zmiana spustu i stan skrzynki ----
     int dziuryTest;
+    string bronPoprz = "";
     bool spustWyslany, ogienTest, kameraWrog, wrogPaliTest; double wrogPaliT; int stanWyslany = -1;
     void StrzelecLokalny()
     {
-        string hudKm = "";
+        string hudKm = "", moja = "";
         foreach (var (k, s) in strz.St)
         {
             if (!s.Moja || s.Bot) continue;
+            moja = k;
+            if (moja != bronPoprz) { bronPoprz = moja; spustWyslany = false; stanWyslany = -1; }   // nowe stanowisko: inni znają stan innego km
             bool mozna = !hud.MenuWidoczne && !hud.Pisze && !Zewnatrz && Input.MouseMode == Input.MouseModeEnum.Captured && MojaRana() < RanyZalogi.Zabity;
             if (k.StartsWith("WAIST") && pas.WisiNaPasie) mozna = false;   // wisi na pasie: ręce puściły spust
-            s.Spust = ogienTest && czasGry > 2 || mozna && Input.IsMouseButtonPressed(MouseButton.Left);
+            if (celujTest) CelujProba(s, vKlatki);
+            s.Spust = celujTest && celujOgien || ogienTest && czasGry > 2 || mozna && Input.IsMouseButtonPressed(MouseButton.Left);
             if (mozna && Input.IsActionJustPressed("km_obsluga")) s.Km.Obsluga();
             int nr = Array.IndexOf(Strzelanie.Bronie, k);
             int stan = s.Km.Pakuj() / 10000;   // wysyłamy stan przy zmianie spustu albo stanu km (zacięcie, wymiana), nie co strzał
@@ -676,6 +708,7 @@ public partial class Gra : Node3D
                 : s.Gotowa ? "" : "  (otwieram właz / lufa w drodze)";
             hudKm = $"{nazwa}: {s.Km.Opis()}{uw}   LPM — ogień · R — obsługa · F — {(Strzelanie.Wieza(k) ? "wstań" : "odejdź")}";
         }
+        bronPoprz = moja;
         hud.KmOpis = hudKm;
     }
 
@@ -1252,10 +1285,11 @@ public partial class Gra : Node3D
                 czekamNaHosta += delta;
                 hud.Pokaz(null, siec, MojFotel(), ja, Zewnatrz, siec.Ponawiam ? siec.Status + "\nStanowisko czeka na Ciebie do 3 min. Esc — menu."
                     : czekamNaHosta < 8 ? "Czekam na stan od hosta…"
-                    : $"Czekam na stan od hosta… {czekamNaHosta:F0} s\nSprawdź: adres IPv4 hosta z Hamachi (25.x.x.x), czy host jest w grze,\nzaporę Windows u hosta (zezwolić grze), port UDP 24680. Esc — menu.", wazny: true);
+                    : $"Czekam na stan od hosta… {czekamNaHosta:F0} s\nSprawdź: adres IPv4 hosta z Hamachi (25.x.x.x), czy host jest w grze,\nzaporę Windows u hosta (zezwolić grze), port UDP 24680 i czy wszyscy macie ten sam plik gry. Esc — menu.", wazny: true);
                 return;
             }
             czekamNaHosta = 0;
+            KabinaOdHosta();
             poz = m.Poz; q = m.Q; sw = m.Wiz; tel = m.Tel; czas = m.Czas; ostatniaTel = tel; vSam = m.V;
             InstalacjeZTelemetrii(tel);
             Ocean.UstawStan(tel.Length > Tel.Morze ? tel[Tel.Morze] : 1.0);
@@ -1264,7 +1298,7 @@ public partial class Gra : Node3D
                 kom = sw.UrwaneL || sw.UrwaneR ? "Skrzydło urwane!" : sw.PlywakL || sw.PlywakR ? "Pływak oderwany!" : "Przeciążenie! Skrzydło pogięte";
         }
 
-        pozKlatki = poz; qKlatki = q;
+        pozKlatki = poz; qKlatki = q; vKlatki = vSam;
         DrzenieRany(czasGry);
         if (KomunikatRany() is { Length: > 0 } kr) kom = kom == "" ? kr : kom + "\n" + kr;
         RuchGracza(delta);
@@ -1408,6 +1442,7 @@ public partial class Gra : Node3D
         swiatlaZewn.Aktualizuj(sys.K, ostatniaTel, delta);
         checklisty.Aktualizuj(sys.K, ostatniaTel, MojFotel(), mapa.Visible || kartka.Visible);
         ostatniaPoz = poz;
+        SladSieci(tel, czas, poz);
         if (siecStat && siec.Statystyka(Time.GetTicksMsec() / 1000.0) is string st) GD.Print(st);
         nawig.Krok(delta, ostatniaTel, new Vector2((float)poz.X, (float)poz.Z));
         mapa.T = ostatniaTel;
@@ -1458,6 +1493,20 @@ public partial class Gra : Node3D
         zmienioneLokalnie[idx] = Time.GetTicksMsec() / 1000.0;
         doWyslania[idx] = sys.K.W[idx];
         if (Kabina.Def[idx].Rodzaj != RodzajEl.Ciagly) WyslijElementy();
+    }
+
+    /// <summary>Klient: host ma ostatnie słowo. Wartość, która przyszła, gdy gracz ruszał elementem (np. wybity zaraz bezpiecznik),
+    /// wchodzi po chwili — wcześniej przepadała i przełącznik zostawał inny niż u reszty załogi.</summary>
+    void KabinaOdHosta()
+    {
+        if (odHosta.Count == 0) return;
+        double teraz = Time.GetTicksMsec() / 1000.0;
+        foreach (var (i, v) in new List<KeyValuePair<int, float>>(odHosta))
+        {
+            if (zmienioneLokalnie.TryGetValue(i, out var t) && teraz - t < 0.6) continue;
+            odHosta.Remove(i);
+            if (sys.K.W[i] != v) { sys.K.W[i] = v; sys.K.Wersja++; }
+        }
     }
 
     /// <summary>Klient: zmiany kabiny do hosta (ciągłe dźwignie najwyżej 20×/s).</summary>
@@ -1918,6 +1967,9 @@ public partial class Gra : Node3D
             || Input.IsActionJustPressed("masa") || Input.IsActionJustPressed("stan_morza") || Input.IsActionJustPressed("pauza")
             || Input.IsActionJustPressed("awarie_losowe") || Input.IsActionJustPressed("awaria_teraz") || Input.IsActionJustPressed("napraw") || Input.IsActionJustPressed("zimny_start") || Input.IsActionJustPressed("wrog_teraz")))
             meldunki.Add(("Polecenia testowe (F2–F9, Home, P) działają tylko z fotela pilota lub drugiego pilota.", czasGry));
+        if (siec.Gracze.Count > 1 && MojFotel() is not (0 or 1) && (Input.IsActionJustPressed("kotwica") || Input.IsActionJustPressed("ponton")
+            || Input.IsActionJustPressed("opusc_samolot") || Input.IsActionJustPressed("ponton_odczep")))
+            meldunki.Add(("Kotwicę, ponton i opuszczenie samolotu zarządza pilot albo drugi pilot (z fotela).", czasGry));
         if (Input.IsActionJustPressed("reset_woda")) siec.WyslijPolecenie(Siec.PolResetWoda, 0);
         if (Input.IsActionJustPressed("reset_powietrze")) siec.WyslijPolecenie(Siec.PolResetPowietrze, 0);
         if (Input.IsActionJustPressed("masa")) siec.WyslijPolecenie(Siec.PolMasa, 0);
