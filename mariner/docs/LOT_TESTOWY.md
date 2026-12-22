@@ -148,7 +148,7 @@ Czego nie da się zrobić bez modelu: dziury po pociskach w konkretnych blachach
 ## Uproszczenia i braki (świadome, do kolejnych etapów)
 - Brak wnętrza w modelu: z fotela pilota skorupa kadłuba jest „przezroczysta” od środka, a chodzi się po płaskim pokładzie w korytarzu kadłuba.
 - Brak ciągłego rozbryzgu i śladu na wodzie przy rozbiegu oraz dymu z wydechów; dźwięk jest syntetyczny (bez rozruchu silników i przerywania zapłonu).
-- Drzwi komór bombowych, klapy chłodzenia i wieżyczki mają w M05.15 osie (PIV_), ale gra ich jeszcze nie rusza.
+- Klapy chłodzenia i wieżyczki mają w M05.15 osie (PIV_), ale gra ich jeszcze nie rusza.
 - Woda w kadłubie, uszkodzenia od uderzeń w wodę, środek ciężkości od załogi — jeszcze nie (uderzenie jest mierzone w HUD).
 - Dane silnika i śmigła PBM-3D są przybliżone (instrukcja dotyczy PBM-5 z R-2800); pole skrzydła skalowane do 1408 ft², bo obrys modelu daje ok. 147 m².
 

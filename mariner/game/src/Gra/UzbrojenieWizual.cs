@@ -1,5 +1,5 @@
 // Wizualna strona uzbrojenia (2026-12-19; logika u hosta w Sim/SystemyUzbrojenie.cs, stan w telemetrii Tel.Uzbr…):
-// torpedy Mk 13 na zaczepach pod skrzydłami, spadające torpedy i bomby (liczone u każdego gracza z chwili zniknięcia
+// (ładunek na zaczepach i drzwi komór rysuje Gra/KomoryBombowe.cs) spadające torpedy i bomby (liczone u każdego gracza z chwili zniknięcia
 // bitu ładunku), ślad pęcherzyków biegnącej torpedy, wybuchy (licznik Tel.WybNr → EfektyWalki.Wybuch), dźwięki:
 // stuk zaczepu, silnik drzwi komór bombowych.
 using System;
@@ -13,8 +13,6 @@ public partial class UzbrojenieWizual : Node3D
 {
     public Node3D Model = null!;           // Gra.wnetrze (układ modelu)
     public EfektyWalki Walka = null!;
-    readonly MeshInstance3D[] naZaczepie = new MeshInstance3D[2];
-    static readonly Vector3[] zaczep = { new(-6.1f, 3.9f, 8.6f), new(6.1f, 3.9f, 8.6f) };
     sealed class Spada { public W3 Poz, V; public Node3D W = null!; public bool Torpeda; }
     readonly List<Spada> spada = new();
     readonly Slad?[] slad = new Slad?[2];
@@ -22,17 +20,11 @@ public partial class UzbrojenieWizual : Node3D
     int poprzUzbr = -1, poprzWyb = -1;
     AudioStreamPlayer3D stuk = null!, drzwi = null!;
     float poprzDrzwi;
-    Mesh mTorpeda = null!, mBomba = null!;
 
     public override void _Ready()
     {
-        var mat = new StandardMaterial3D { AlbedoColor = new Color(0.32f, 0.34f, 0.33f), Metallic = 0.6f, Roughness = 0.5f };
-        mTorpeda = new CapsuleMesh { Radius = 0.285f, Height = 4.09f, RadialSegments = 12, Rings = 4, Material = mat };
-        mBomba = new CapsuleMesh { Radius = 0.18f, Height = 1.45f, RadialSegments = 10, Rings = 3, Material = new StandardMaterial3D { AlbedoColor = new Color(0.3f, 0.33f, 0.24f), Roughness = 0.6f } };
         for (int i = 0; i < 2; i++)
         {
-            naZaczepie[i] = new MeshInstance3D { Mesh = mTorpeda, Position = zaczep[i], RotationDegrees = new Vector3(90, 0, 0) };
-            Model.AddChild(naZaczepie[i]);
             punktSladu[i] = new Node3D();
             AddChild(punktSladu[i]);
         }
@@ -47,7 +39,6 @@ public partial class UzbrojenieWizual : Node3D
     {
         if (tel == null || tel.Length < Tel.Ile) return;
         int uz = (int)tel[Tel.Uzbr];
-        for (int i = 0; i < 2; i++) naZaczepie[i].Visible = (uz & (1 << i)) != 0;
         if (poprzUzbr >= 0)
         {
             int zniklo = poprzUzbr & ~uz;
@@ -55,8 +46,8 @@ public partial class UzbrojenieWizual : Node3D
             {
                 if ((zniklo & (1 << b)) == 0) continue;
                 bool torp = b < 2;
-                var m = torp ? new W3(zaczep[b].X, zaczep[b].Y, zaczep[b].Z) : new W3((b % 2 == 0 ? -1 : 1) * 3.59, 3.2, 9.0 + ((b - 2) / 2) * 0.9);
-                var w = new MeshInstance3D { Mesh = torp ? mTorpeda : mBomba };
+                var m = torp ? Systemy.PunktTorpedy(b) : Systemy.PunktBomby(b - 2);
+                var w = new MeshInstance3D { Mesh = torp ? SamolotWizual.MeshTorpedy : SamolotWizual.MeshBomby, Quaternion = SamolotWizual.Kwat(qSam) };
                 AddChild(w);
                 spada.Add(new Spada { Poz = pozSam + qSam.Obroc(m - srodekM), V = vSam, W = w, Torpeda = torp });
                 stuk.Position = new Vector3((float)m.X, (float)m.Y, (float)m.Z);
@@ -72,12 +63,12 @@ public partial class UzbrojenieWizual : Node3D
             s.Poz += s.V * dt;
             if (s.Poz.Y < Ocean.Wysokosc(s.Poz.X, s.Poz.Z, czas) || s.Poz.Y < -5) { s.W.QueueFree(); spada.RemoveAt(n); continue; }
             s.W.Position = SamolotWizual.Wek(s.Poz - poczatek);
-            // oś bryły wzdłuż prędkości (kapsuła ma oś Y)
+            // schodzi z zaczepu w położeniu samolotu, potem statecznik ustawia ją nosem (−Z) wzdłuż lotu
             var kier = SamolotWizual.Wek(s.V).Normalized();
             if (kier.LengthSquared() > 0.5f)
             {
-                var y = kier; var x = y.Cross(Vector3.Up); if (x.LengthSquared() < 1e-4f) x = Vector3.Right; x = x.Normalized();
-                s.W.Basis = new Basis(x, y, x.Cross(y));
+                var cel = Basis.LookingAt(kier, Math.Abs(kier.Y) > 0.98f ? Vector3.Right : Vector3.Up).GetRotationQuaternion();
+                s.W.Quaternion = s.W.Quaternion.Slerp(cel, (float)(1 - Math.Exp(-dt / 0.8)));
             }
         }
         // ślad biegnącej torpedy: pęcherzyki na powierzchni, zostają ok. 40 s
@@ -100,7 +91,15 @@ public partial class UzbrojenieWizual : Node3D
         if (poprzWyb >= 0 && wyb != poprzWyb)
         {
             var p = new W3(tel[Tel.WybX], 0, tel[Tel.WybZ]);
-            Walka.Wybuch(new W3(p.X, Ocean.Wysokosc(p.X, p.Z, czas), p.Z), (int)tel[Tel.WybRodzaj], poczatek, pozSam);
+            // salwa: telemetria niesie tylko ostatnie miejsce, więc pozostałe bomby padają obok (rozrzut zgadnięty), dźwięk jeden
+            int ile = Math.Clamp(wyb - poprzWyb, 1, 4);
+            for (int n = 0; n < ile; n++)
+            {
+                double kat = n * 2.4 + wyb, r = n == 0 ? 0 : 9 + 5 * n;
+                var g = new W3(p.X + r * Math.Sin(kat), 0, p.Z + r * Math.Cos(kat));
+                g.Y = Ocean.Wysokosc(g.X, g.Z, czas);
+                Walka.Wybuch(g, (int)tel[Tel.WybRodzaj], poczatek, pozSam, n == 0);
+            }
         }
         poprzWyb = wyb;
         // silnik drzwi komór bombowych

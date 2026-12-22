@@ -259,6 +259,7 @@ public partial class Gra : Node3D
         wrog.Wpadl += p => { Rozbryzg(p, 1.6f); walka.Wpadl(p, poczatek); };
         wrog.Nadlatuja += () => dzwiek.Alarm();
         walka = new EfektyWalki { Name = "Walka", Wiz = wiz, Model = wnetrze };
+        walka.Okrety = okrety; walka.Piana = swiat.DodajPianeWybuchu;
         AddChild(walka);
         uzbrWiz = new UzbrojenieWizual { Name = "Uzbrojenie", Model = wnetrze, Walka = walka };   // torpedy, bomby, wybuchy
         AddChild(uzbrWiz);
@@ -418,6 +419,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--wrog_odl=")) Systemy.WrogOdleglosc = double.Parse(a[11..], System.Globalization.CultureInfo.InvariantCulture);   // zrzuty/próby: strzelec trzyma spust od 2 s
             else if (a == "--czysty") hud.Czysty = true;   // czysty ekran od startu (jak klawisz N)
             else if (a.StartsWith("--kal=")) Kokpit.Kalibracja = float.Parse(a[6..], System.Globalization.CultureInfo.InvariantCulture);
+            else if (a.StartsWith("--drzwi_bomb=")) SamolotWizual.DrzwiPokaz = float.Parse(a[13..], System.Globalization.CultureInfo.InvariantCulture);   // zrzuty: drzwi komór 0..1
             else if (a == "--bez_wolantu") bezWolantu = true;
             else if (a.StartsWith("--zniszcz=")) zniszcz = a[10..];   // pokaz destrukcji: skrzydlo, plywak, pogiecie (do zrzutów)
             else if (a.StartsWith("--awaria=")) awarieStart = a[9..];   // awarie na start (do zrzutów i testów), np. PozarKadluba:2 (miejsce),PrzeciekKadluba
@@ -1330,6 +1332,7 @@ public partial class Gra : Node3D
         }
 
         tel = TelUjeciaWalki(tel, poz, q);   // --ujecia_walki: ustawiony Zero (GraUjeciaWalki.cs)
+        if (ujeciaKatalog != "") ostatniaTel = tel;
         pozKlatki = poz; qKlatki = q; vKlatki = vSam;
         DrzenieRany(czasGry);
         if (KomunikatRany() is { Length: > 0 } kr) kom = kom == "" ? kr : kom + "\n" + kr;
@@ -1474,6 +1477,7 @@ public partial class Gra : Node3D
         wyspy.Aktualizuj(kamSw, poczatek);
         flary.Aktualizuj(sys.K, ostatniaTel, poz, vSam, poczatek, delta, czas);   // zrzut flar (pulpit 22, obwód 28-22 G13)
         if (flary.Komunikat != null) { if (siec.JestHostem || siec.Gracze.Count <= 1) siec.WyslijMeldunek(flary.Komunikat); flary.Komunikat = null; }
+        wiz.KomoryAktualizuj(ostatniaTel);
         uzbrWiz.Aktualizuj(ostatniaTel, poz, q, sim.SrodekMasyModelu, vSam, poczatek, delta, czas);
         swiatlaZewn.Aktualizuj(sys.K, ostatniaTel, delta);
         checklisty.Aktualizuj(sys.K, ostatniaTel, MojFotel(), mapa.Visible || kartka.Visible);
