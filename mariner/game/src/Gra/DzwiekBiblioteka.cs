@@ -197,7 +197,7 @@ public partial class Dzwiek
         Glosnosc(tlo[3], ref glT[3], wKabinie ? Math.Clamp(nz / 1.5, 0, 1) * 0.6 + wod * Math.Clamp(v / 60, 0, 1) * 0.3 : 0, 3, dt);
         double vw = Math.Clamp(tel[Tel.Tas] / 170, 0, 1.6);
         Glosnosc(tlo[4], ref glT[4], wKabinie ? vw * vw * 0.5 * tlumSluch : 0, 6, dt, 0.85 + 0.3 * Math.Min(vw, 1));
-        Glosnosc(tlo[5], ref glT[5], wKabinie ? 0 : vw * vw * 0.6, 6, dt, 0.85 + 0.3 * Math.Min(vw, 1));
+        Glosnosc(tlo[5], ref glT[5], wKabinie ? vw * 0.7 * Przewiew * tlumSluch : vw * vw * 0.6, 6, dt, 0.85 + 0.3 * Math.Min(vw, 1));
 
         // linki sterów: z szybkości ruchu wolantu (przechylenie) i kolumny (pochylenie)
         float prze = tel[Tel.DrPrze], poch = tel[Tel.DrPoch], klapy = tel[Tel.KlapyKat];

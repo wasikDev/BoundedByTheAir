@@ -410,7 +410,7 @@ public partial class Systemy
         if (Awarie.Contains(Awaria.Przetwornica) && !K.Wl(i_("FE_INWERTER_WYB")) && CzasLotu > 0)
             Melduj("przetw", "Mechanik: przetwornica główna nie daje prądu zmiennego — kompasy i przyrządy elektryczne stoją. INVERTER na SPARE!", 120);
         s.MasaPaliwaKg = SumaPaliwaKg;   // zbiorniki (SystemyMechanik.cs) są źródłem prawdy o paliwie
-        s.PoleOporuDodatkowe = 0.15 * (Math.Pow(Oslony[0], 1.5) + Math.Pow(Oslony[1], 1.5)) + 0.03 * (Chlodnica[0] + Chlodnica[1]);
+        s.PoleOporuDodatkowe = 0.15 * (Math.Pow(Oslony[0], 1.5) + Math.Pow(Oslony[1], 1.5)) + 0.03 * (Chlodnica[0] + Chlodnica[1]) + OporWlazow(s);
         double frac = s.MasaPaliwaKg / PaliwoPoczatek;
         double[] progi = { 0.40, 0.25, 0.15, 0.08 };
         bool test = K.Wl(i_("TEST_PALIWA"));

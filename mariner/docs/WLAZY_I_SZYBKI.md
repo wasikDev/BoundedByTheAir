@@ -1,4 +1,4 @@
-# Otwierane włazy i boczna szybka pilota — stan prac (2026-12-22, czeka na akceptację renderów)
+# Otwierane włazy i boczna szybka pilota — w grze od 2026-12-22
 
 **Zrobione:** `tools/models/wlazy.py` tworzy `WLAZY.glb` (szybki L/P, dwa włazy ewakuacyjne w dachu kabiny, dwa włazy dziobu).
 Rendery obejrzane i pokazane użytkownikowi (pliki projektu: pbm3d/wlazy/; granice wycięć w podglad_render/main.js, CUT).
@@ -17,12 +17,19 @@ Pasek szwu H02 (s 7,34–8,07, obie burty) nie ma potwierdzenia na rysunku s. 84
 **Zgadnięte:** przesuwa się przednia połowa szybki, do tyłu; zawias włazu dachowego na zewnętrznej krawędzi (odczyt z rysunku);
 włazy dziobu otwierane na zewnątrz na przednim zawiasie (okucia modelu GPT); kąty i grubości.
 
-## Plan podpięcia
-1. Rendery części, akceptacja użytkownika, dopiero potem wstawienie do gry.
-2. Stan jako elementy `Kabina` (jak `WLAZ_53`): klikanie i wspólny stan w sieci bez nowego protokołu. H03: ten sam stan zamiast lokalnych wlazL/wlazP.
-3. Otwory wycinają shadery (`samolot.gdshader`, `ShaderSzyby`), `PBM3D_gra.glb` bez zmian.
-4. Skutki: szum wiatru, opór (`PoleOporuDodatkowe`), woda przez otwarte włazy (`Systemy.Woda`), krople deszczu tylko na szkle.
-5. Drzwi w grodziach osobno: kolizja w `Wnetrze.Przejscie`, boty (`ChodBota`), przelewanie wody między przedziałami.
+## Jak działa w grze
+- Osiem elementów kabiny (`Sim/Wlazy.cs`): `SZYBKA_L/P`, `WLAZ_62_L/P`, `WLAZ_DZIOB_L/P`, `WLAZ_BURTA_L/P`. Klik w uchwyt otwiera i zamyka;
+  stan jest wspólny w sieci jak każdy przełącznik. Włazy burtowe otwiera też, jak dotąd, strzelec przy km.
+- Ruch, uchwyty i materiały: `Gra/KokpitWlazy.cs`, model `assets/samolot/WLAZY.glb`. Otwory w kadłubie i oszkleniu wycinają shadery
+  (`w_wlazie`, `w_szybce`); po zmianie modelu od GPT uruchomić `wlazy.py` i sprawdzić te granice.
+- Przy otwartym otworze głośniejsze silniki i wiatr. Krople deszczu zostają na szkle, więc przez otwartą szybkę widać czysto.
+- Woda: przelew, gdy fala sięga ponad próg włazu, i bryzgi przez włazy dziobu przy kołowaniu. Szybki i dach nie przepuszczają wody.
+- Test: `testy` → `wlazy`.
 
-Podział z wątkiem łowienia i pływania (gałąź `claude/project-thread-i5r5lm`): tam przejście gracza na zewnątrz (klawisz E, warunek
-w `Gra.CzemuNieWyjdzie()`), tutaj klapy i ich stan. Tamten wątek ma jeden właz kabiny na x = 0, a w samolocie były dwa, przy x ok. ±0,47.
+**Wartości zgadnięte:** opór otwartych (0,01 m² szybka, 0,12 dach, 0,25 dziób, 0,05 burta), bryzgi do 10 L/s, zatrzaskiwanie włazów
+dziobu powyżej 60 kt, czasy ruchu 0,6–1 s, zasięg dźwięku ok. 2,5 m.
+
+**Nie zrobione:** drzwi wodoszczelne w grodziach (kolizja w `Wnetrze.Przejscie`, boty, przelewanie między przedziałami).
+
+Wątek łowienia i pływania (gałąź `claude/project-thread-i5r5lm`): przejście gracza na zewnątrz (klawisz E). Warunek „właz otwarty”
+dopisuje się w `Gra.CzemuNieWyjdzie()`. W kabinie są dwa włazy, przy x ±0,47, a nie jeden na x = 0.

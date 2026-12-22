@@ -94,6 +94,8 @@ public partial class Dzwiek : Node3D
 
     bool sluchawki;          // gracz przy stanowisku radia (ustawia Radio)
     double tlumSluch = 1;
+    /// <summary>0..1: głowa przy otwartej szybce albo włazie — głośniejsze silniki, szum wiatru i jaśniejsze brzmienie (Gra/KokpitWlazy.cs).</summary>
+    public float Przewiew;
 
     /// <summary>Co klatkę, z telemetrii (host i klient).</summary>
     public void Aktualizuj(float[]? tel, bool wKabinie, double dt)
@@ -102,7 +104,7 @@ public partial class Dzwiek : Node3D
         // 2026-12-14 pomiar (testy: glosnosci): w kabinie przy starcie silniki+śmigła dochodziły do ~0 dBFS RMS (przesterowanie
         // przy szczytach), a kliknięcia przełączników ginęły ~18 dB pod nimi. W kabinie silniki −4 dB; w słuchawkach radia
         // (przy stanowisku radia) jeszcze −8 dB, jak tłumienie słuchawek, żeby było słychać Morse’a.
-        double kab = wKabinie ? 0.63 : 1.0;
+        double kab = wKabinie ? 0.63 + 0.25 * Przewiew : 1.0;
         tlumSluch += ((sluchawki ? 0.4 : 1.0) - tlumSluch) * Math.Min(1, dt * 3);
         kab *= tlumSluch;
         for (int i = 0; i < 2; i++)
@@ -130,7 +132,7 @@ public partial class Dzwiek : Node3D
         if (((int)tel[Tel.Awaryjne] & 4) != 0 && naWodzie && wioslaCd <= 0) { Efekt("wiosla", 0.35); wioslaCd = 5.5; }
         AktualizujBiblioteke(tel, wKabinie, kab, dt);
         poprzNaWodzie = naWodzie;
-        float cel = wKabinie ? 2200 : 20000;
+        float cel = wKabinie ? 2200 + 7000 * Przewiew : 20000;
         filtr.CutoffHz += (cel - filtr.CutoffHz) * (float)Math.Min(1, dt * 10);
     }
 

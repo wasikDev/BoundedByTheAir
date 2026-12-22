@@ -15,6 +15,7 @@ trafia się dopiero w ześlizgu bokiem, na sufit na plecach. W fotelu masz zapi�
 Przy zataczaniu, upadku i lataniu kamera przechyla się w stronę rzutu; **Ustawienia → Komfort kamery** to wyłącza.
 Kto upadnie na koję, stół albo w zęzę, sam zsuwa się na wolne miejsce i tam wstaje. Otwarta klapa schodków pod nogami = upadek do kuchni.
 Do drzwi grodzi wystarczy iść mniej więcej prosto — postać sama trafia w otwór. Na stromych schodkach idzie się wolniej.
+Szybkę boczną przy pilocie, włazy w dachu kabiny, włazy dziobu i burtowe otwiera klik w uchwyt. Przed startem zamknąć: przez dziób chlapie woda.
 **Burza rzuca stojącymi:** nagły podmuch wybija z równowagi, najmocniej w ogonie, w kabinie prawie wcale. Trzymaj Shift albo usiądź.
 **Zabity w fotelu:** stań obok i trzymaj **F** ok. 2,5 s, żeby go ściągnąć; potem F — siadasz. Stanowisko (poza pilotem) może też przejąć bot.
 **Strzelec burtowy** ma pas: rzuty wychylają go i zbijają celowanie, a przy prawie zerowym g wisi i nie strzela.
