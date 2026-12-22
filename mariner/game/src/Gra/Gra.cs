@@ -418,6 +418,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--wrog_odl=")) Systemy.WrogOdleglosc = double.Parse(a[11..], System.Globalization.CultureInfo.InvariantCulture);   // zrzuty/próby: strzelec trzyma spust od 2 s
             else if (a == "--czysty") hud.Czysty = true;   // czysty ekran od startu (jak klawisz N)
             else if (a.StartsWith("--kal=")) Kokpit.Kalibracja = float.Parse(a[6..], System.Globalization.CultureInfo.InvariantCulture);
+            else if (a.StartsWith("--drzwi_bomb=")) SamolotWizual.DrzwiPokaz = float.Parse(a[13..], System.Globalization.CultureInfo.InvariantCulture);   // zrzuty: drzwi komór 0..1
             else if (a == "--bez_wolantu") bezWolantu = true;
             else if (a.StartsWith("--zniszcz=")) zniszcz = a[10..];   // pokaz destrukcji: skrzydlo, plywak, pogiecie (do zrzutów)
             else if (a.StartsWith("--awaria=")) awarieStart = a[9..];   // awarie na start (do zrzutów i testów), np. PozarKadluba:2 (miejsce),PrzeciekKadluba
@@ -1094,7 +1095,7 @@ public partial class Gra : Node3D
         Atmosfera.Stan(s.Poz.Y, out _, out _, out double tPow); t[Tel.TempPow] = (float)(tPow - 273.15);
         t[Tel.OlejAp] = (float)y.OlejAp; t[Tel.ApWl] = y.ApWlaczony ? 1 : 0;
         int lp = 0; for (int i = 0; i < 4; i++) if (y.LampkiPaliwa[i]) lp |= 1 << i; t[Tel.LampkiPaliwa] = lp;
-        t[Tel.DrPoch] = (float)s.WolantPoch; t[Tel.DrPrze] = (float)s.WolantPrze;
+        t[Tel.DrPoch] = (float)s.WolantPoch; t[Tel.DrPrze] = (float)s.WolantPrze; t[Tel.DrKier] = (float)s.PedalyKier;
         t[Tel.CisnOl0] = (float)y.CisnOleju[0]; t[Tel.CisnOl1] = (float)y.CisnOleju[1]; t[Tel.TempOl0] = (float)y.TempOleju[0]; t[Tel.TempOl1] = (float)y.TempOleju[1];
         t[Tel.CisnPal0] = (float)y.CisnPaliwa[0]; t[Tel.CisnPal1] = (float)y.CisnPaliwa[1]; t[Tel.Akum] = (float)y.Akumulator;
         t[Tel.Dziala0] = y.Dziala[0] ? 1 : 0; t[Tel.Dziala1] = y.Dziala[1] ? 1 : 0;
@@ -1391,7 +1392,8 @@ public partial class Gra : Node3D
         if (wychylPokaz != 0) { sw.SterWys = 0.35 * wychylPokaz; sw.SterKier = 0.44 * wychylPokaz; sw.Lotki = 0.35 * wychylPokaz; sw.Klapy = 1; }
         wiz.Pokaz(sw, delta);
         ostatniStan = sw;
-        if (tel.Length >= Tel.Ile) wiz.UstawWolanty(tel[Tel.DrPoch], tel[Tel.DrPrze]);
+        if (wychylPokaz != 0) { wiz.UstawWolanty((float)wychylPokaz, (float)wychylPokaz); wiz.UstawPedaly((float)wychylPokaz); }
+        else if (tel.Length >= Tel.Ile) { wiz.UstawWolanty(tel[Tel.DrPoch], tel[Tel.DrPrze]); wiz.UstawPedaly(tel[Tel.DrKier]); }
         efekty.Aktualizuj(tel);
         wydechy.Aktualizuj(tel, delta);
         efekty.AktualizujNagrania(tel, sys.K, delta);
@@ -1473,6 +1475,7 @@ public partial class Gra : Node3D
         wyspy.Aktualizuj(kamSw, poczatek);
         flary.Aktualizuj(sys.K, ostatniaTel, poz, vSam, poczatek, delta, czas);   // zrzut flar (pulpit 22, obwód 28-22 G13)
         if (flary.Komunikat != null) { if (siec.JestHostem || siec.Gracze.Count <= 1) siec.WyslijMeldunek(flary.Komunikat); flary.Komunikat = null; }
+        wiz.KomoryAktualizuj(ostatniaTel);
         uzbrWiz.Aktualizuj(ostatniaTel, poz, q, sim.SrodekMasyModelu, vSam, poczatek, delta, czas);
         swiatlaZewn.Aktualizuj(sys.K, ostatniaTel, delta);
         checklisty.Aktualizuj(sys.K, ostatniaTel, MojFotel(), mapa.Visible || kartka.Visible);
@@ -2504,7 +2507,8 @@ public static class Tel
         // od 2026-12-21: odczuwana grawitacja dla stojącej załogi (Sim/PostawaZalogi.cs): siła właściwa w środku masy, ω i ε, układ ciała
         SilaX = 266, SilaY = 267, SilaZ = 268, OmX = 269, OmY = 270, OmZ = 271, EpsX = 272, EpsY = 273, EpsZ = 274,
         // od 2026-12-22: drzwi prawej komory osobno (DrzwiBomb = lewa); przełączniki bombardiera ruszają każdą z nich
-        DrzwiBombP = 275, Ile = 276;
+        DrzwiBombP = 275,
+        DrKier = 276, Ile = 277;   // pedały −1..1 (+ = prawy)
     public const int CelZas = 1, CelMa = 2, CelPdi = 4, CelSeria = 8;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;
     public const int EfOlejL = 1, EfOlejP = 2, EfPaliwoKad = 4, EfZrzut = 8;

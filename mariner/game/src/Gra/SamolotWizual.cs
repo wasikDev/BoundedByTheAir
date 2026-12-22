@@ -19,6 +19,7 @@ public partial class SamolotWizual : Node3D
     // od M05.31: kolumny sterowe i wolanty pilotów (ruch z drążka i lotek)
     readonly Node3D?[] kolumna = new Node3D?[2], wolant = new Node3D?[2];
     readonly Transform3D[] kolumna0 = new Transform3D[2], wolant0 = new Transform3D[2];
+    readonly Node3D?[] pedalL = new Node3D?[2], pedalP = new Node3D?[2];   // tools/models/rc5a_pedaly.py
     readonly Vector3[] osWolantu = { Vector3.Forward, Vector3.Forward };
     // wszystkie nieprzezroczyste siatki z położeniem w układzie modelu (statyka + ruchome części):
     // shader dostaje ich początek, więc maski urwania i ugięcie działają też na lotkach i klapach
@@ -84,6 +85,8 @@ void fragment() {
         {
             kolumna[i] = model.FindChild("PIV_KOLUMNA_" + fot[i]) as Node3D;
             wolant[i] = model.FindChild("PIV_WOLANT_" + fot[i]) as Node3D;
+            pedalL[i] = model.FindChild($"PIV_PEDAL_{fot[i]}_L") as Node3D;
+            pedalP[i] = model.FindChild($"PIV_PEDAL_{fot[i]}_P") as Node3D;
             if (kolumna[i] != null) kolumna0[i] = kolumna[i]!.Transform;
             if (wolant[i] != null) wolant0[i] = wolant[i]!.Transform;
         }
@@ -147,6 +150,7 @@ void fragment() {
         for (int j = 0; j < xw.Length && j < xWezla.Length; j++) xw[j] = (float)xWezla[j];
         foreach (var sm in materialy.Values) sm.SetShaderParameter("x_wezla", xw);
         ZbudujBron();
+        ZbudujKomory();
         GD.Print($"Model: części {czesci.Count}, wieżyczki i km: {string.Join(",", bron.Keys)}, szkielet skrzydła: {(szkielet != null ? "tak" : "nie")}, skóra: {skora?.Name}, FRG: {(frgL != null && frgR != null ? "tak" : "nie")}, ZEWN: {(zewnL != null ? "tak" : "nie")}");
     }
 
@@ -553,6 +557,18 @@ void fragment() {
                 // oś do przodu: dodatni kąt = zgodnie z zegarem dla pilota (w prawo)
                 w.Transform = new Transform3D(rk * new Basis(osWolantu[i], lotki * 1.4f) * wolant0[i].Basis, o);
             }
+        }
+    }
+
+    /// <summary>Pedały obu pilotów (sprzężone): −1..1, + = prawy wciśnięty (do przodu), lewy wraca do pilota.
+    /// W modelu stoją oparte o grodź, więc to położenie jest pełnym wciśnięciem, a neutrum jest cofnięte (kąt zgadnięty, ok. ±5 cm).</summary>
+    public void UstawPedaly(float noga)
+    {
+        const float skok = 0.2f;
+        for (int i = 0; i < 2; i++)
+        {
+            if (pedalL[i] is { } l) l.Basis = new Basis(Vector3.Right, skok * (1 + noga));
+            if (pedalP[i] is { } p) p.Basis = new Basis(Vector3.Right, skok * (1 - noga));
         }
     }
 

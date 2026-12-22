@@ -431,6 +431,7 @@ public class Samolot
     /// <summary>Położenie wolantu (dla wyglądu kolumny): to, co naprawdę wychylili piloci.</summary>
     public double WolantPoch => Wychylenie(Ster.Pochylenie, VPelnySterWys);
     public double WolantPrze => Wychylenie(Ster.Przechylenie, VPelneLotki);
+    public double PedalyKier => Wychylenie(Ster.Kierunek, VPelnySterKier);
 
     void Podkrok(double dt)
     {
