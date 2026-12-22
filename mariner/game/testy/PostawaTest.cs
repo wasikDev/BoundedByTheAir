@@ -341,6 +341,36 @@ static class PostawaTest
             S("losowe g: ani razu przez gródź poza drzwiami", przezGrodz, 0, 0);
             if (!wSrodku) Console.WriteLine($"    największe wyjście poza poszycie {gorszy:F2} m");
         }
+        {   // 2026-12-21: po locie ciało klinowało się w zęzie za s 15 (leciało bez końca przy 1 g) albo wstawało w koi i w stole
+            var los = new Random(3); int nieLaduje = 0, wMeblu = 0, uniesiony = 0, n = 0; double najdluzej = 0;
+            for (int t = 0; t < 400; t++)
+            {
+                double s0 = 3 + los.NextDouble() * 13;
+                if (wn.Podloga(0, s0, s0 < 7.1 ? 2.6 : 1.1) is not double fl) continue;
+                var p = new PostawaZalogi { S = PostawaZalogi.Stan.Leci, Srodek = new W3(los.NextDouble() * 0.6 - 0.3, fl + 1, s0), V = new W3(los.NextDouble() * 6 - 3, 2, los.NextDouble() * 4 - 2) };
+                W3 st = default; int i = 0;
+                for (; i < 120 * 8 && p.S == PostawaZalogi.Stan.Leci; i++) st = p.KrokLotu(Dt, F(0, -1, 0), W3.Zero, W3.Zero, cm, wn);
+                n++; najdluzej = Math.Max(najdluzej, i * Dt);
+                if (p.S != PostawaZalogi.Stan.Upadl) { nieLaduje++; continue; }
+                if (wn.Kolizja(st.X, st.Z, st.Y)) wMeblu++;
+                if (wn.Podloga(st.X, st.Z, st.Y) is not double f0 || Math.Abs(f0 - st.Y) > 0.02) uniesiony++;
+            }
+            Console.WriteLine($"  lądowania z {n} miejsc przy 1 g: najdłużej {najdluzej:F1} s");
+            S("lądowanie: nikt nie zostaje w powietrzu ani w zęzie", nieLaduje, 0, 0);
+            S("lądowanie: nikt nie kończy w meblu", wMeblu, 0, 0);
+            S("lądowanie: zawsze na podłodze", uniesiony, 0, 0);
+        }
+        {   // otwarta klapa pod nogami: spada na schodki, nie przeskakuje w jednej klatce
+            var p = new PostawaZalogi(); p.Spadnij(new W3(0.45, 2.25, 5.85));
+            W3 st = default; for (int i = 0; i < 120 * 5 && p.S == PostawaZalogi.Stan.Leci; i++) st = p.KrokLotu(Dt, F(0, -1, 0), W3.Zero, W3.Zero, cm, wn);
+            S("spada przez klapę: leży (1)", (int)p.S, 1, 1);
+            S("spada przez klapę: niżej niż pokład lotniczy", st.Y, 0.74, 1.8, "m");
+        }
+        {   // zabity: pada, nie wstaje, nie chwyta się
+            var p = new PostawaZalogi { Bezwladny = true, Chwyt = true };
+            for (int i = 0; i < 120 * 6; i++) p.Krok(Dt, new W3(0, -Jedn.G, 0), false, new W3(0, 2.25, 4.6), wn);
+            S("zabity leży i nie wstaje (1)", (int)p.S, 1, 1);
+        }
         {   // prawdziwy manewr: drążek do przodu 3 s
             var s = Lot(); iP = 0;
             var stopy = new W3(0, 2.25, 4.6);

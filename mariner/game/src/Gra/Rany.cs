@@ -24,7 +24,7 @@ public partial class Gra
             if (g.Rana >= RanyZalogi.Zabity) continue;
             var (dol, gora) = g.Fotel >= 0 && g.Fotel < Fotele.Count
                 ? RanyZalogi.CialoSiedzacy(new W3(Fotele[g.Fotel].X, Fotele[g.Fotel].Y, Fotele[g.Fotel].Z))
-                : RanyZalogi.Cialo(new W3(g.Poz.X, g.Poz.Y, g.Poz.Z));
+                : RanyZalogi.Cialo(W(g.Poz), W(g.Srodek), (PostawaZalogi.Stan)g.Postawa, g.Yaw);
             int sk = RanyZalogi.Skutek(wlot, kier, r, dol, gora, losRan);
             if (sk == 0) continue;
             int nowa = RanyZalogi.Dodaj(g.Rana, sk);

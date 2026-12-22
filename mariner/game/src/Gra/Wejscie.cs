@@ -165,6 +165,6 @@ public static class Wejscie
     {
         float x = (Input.IsActionPressed("ster_prawo") ? 1 : 0) - (Input.IsActionPressed("ster_lewo") ? 1 : 0);
         float z = (Input.IsActionPressed("ster_gora") ? 1 : 0) - (Input.IsActionPressed("ster_dol") ? 1 : 0);
-        return new Vector2(x, z);
+        return new Vector2(x, z).LimitLength(1);   // na ukos nie szybciej niż prosto (do 2026-12-21 było 1,4×)
     }
 }
