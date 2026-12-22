@@ -7,6 +7,7 @@ sufitowy, trymery; `tools/models/m05_31_panel_v12.py`) i **panele boczne v1.1** 
 → test `test_wnetrze_w_kadlubie.py` → `przygotuj_do_gry.py`. M05.32 usuwa stare bryły zastępcze
 (`COCKPIT_PANEL`, `COCKPIT_PEDESTAL`, `QUAD_overhead`, `COCKPIT_SIDE_PANELS`) i dodaje osie kolumn i wolantów
 (`PIV_COLUMN_*`, `PIV_WHEEL_*`), więc wolanty i kolumny ruszają się razem ze sterami.
+Pedały w RC5A są wtopione w `WNETRZE`; `tools/models/rc5a_pedaly.py` wycina je do `PIV_PEDAL_<pilot|copilot>_<L|P>`.
 
 Kod: `game/src/Sim/Kabina.cs` (lista elementów i wspólny stan), `game/src/Sim/Systemy.cs` (instalacje i awarie,
 czyste C#, testowane w `testy/`), `game/src/Gra/Kokpit.cs` (ruch dźwigni, wskazówki, lampki, celowanie).
@@ -210,7 +211,8 @@ w jednej klatce (reset, dołączenie do gry) = cisza. Odsłuch: `testy: dotnet r
 ## Dorobione 2026-12-19 (PR 152): reszta pulpitu pilotów
 - **Uzbrojenie** (`Sim/SystemyUzbrojenie.cs`, `Gra/UzbrojenieWizual.cs`): 2 torpedy Mk 13 pod skrzydłami, 4 bomby 500 lb w gondolach.
   Torpeda: klucz w gnieździe (pulpit 13) + osłona + ZRZUT (pulpit 14). Dobry zrzut do 800 ft i 200 kt; bieg 33,5 kt, 6300 jardów,
-  uzbraja się po 350 m. Bomby tylko salwą: gałka awaryjnego zrzutu (tablica 24); z kluczem bomb (pulpit 32) uzbrojone.
+  uzbraja się po 350 m. Bomby od pilotów tylko salwą: gałka awaryjnego zrzutu (tablica 24); z kluczem bomb (pulpit 32) uzbrojone.
+  Od 2026-12-22 bombardier ma własną tablicę bomb — zob. `STANOWISKO_BOMBARDIERA.md`.
   Drzwi komór otwierają się same (3 s) albo od razu na EMERGENCY (tablica 22). Torpeda 0,7, bomba 0,4, bliski wybuch 0,12 —
   od 1,0 okręt tonie (ok. 3 min). Kamera (pulpit 33) i przelicznik (pulpit 19) dopisują wynik/wyprzedzenie do meldunku.
 - **Światła zewnętrzne** (`Gra/SwiatlaZewnetrzne.cs`): SWIATLA_1…10 i rozpoznawcze ROZP_1…4 (KEY = klucz sygnałowy, pulpit 16).
@@ -241,8 +243,9 @@ w jednej klatce (reset, dołączenie do gry) = cisza. Odsłuch: `testy: dotnet r
   bo tablica w modelu nie ma P.D.I.). Bombardier (fotel w dziobie) wciska **B** — widok przez okular pod dziobem, mysz = linia celowania,
   kółko = powiększenie, **LPM** zaznacza cel na wodzie (w 120 m od okrętu — celownik śledzi okręt), **PPM** kasuje. Celownik liczy punkt
   upadku tym samym modelem co lot bomb, pokazuje poprawkę kursu (P.D.I. i linia dryfu), ok. 8 s przed zrzutem otwiera drzwi komór
-  i zrzuca **parę** bomb, gdy punkt upadku dojdzie do celu (dwa podejścia na 4 bomby). Mija cel o > 400 m w bok — nie zrzuca.
-  Bez klucza bomb (pulpit 32) bomby idą na bezpiecznik. Uproszczenia: celownik nie zna wiatru — bomby też go nie czują (jak w grze od PR 152).
+  i zrzuca serię z interwałomierza (domyślnie **parę**), gdy punkt upadku dojdzie do celu. Od 2026-12-22 tablica bomb musi być przygotowana
+  (MASTER, szyny, zamki, AUTO.; `STANOWISKO_BOMBARDIERA.md`). Mija cel o > 400 m w bok — nie zrzuca.
+  Bez klucza bomb (pulpit 32) i zapalników NOSE & TAIL bomby idą na bezpiecznik. Uproszczenia: celownik nie zna wiatru — bomby też go nie czują (jak w grze od PR 152).
 - Reszta (SWIATLA_11, D8–D10, gniazda słuchawek, DZ_AUDIO, LM-7, GO9_S*, RADAR_SW_5 i pokrętła 9–10) — zob. „Dorobione 2026-12-20”.
 
 ## Dorobione 2026-12-20: ostatnie martwe przełączniki i podkładki

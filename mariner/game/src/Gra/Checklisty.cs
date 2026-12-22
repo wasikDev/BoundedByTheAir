@@ -49,6 +49,7 @@ public partial class Checklisty : CanvasLayer
             BOMBY: klucz w gnieździe bomb (pulpit 32) = uzbrojone.
             Zrzut salwą: gałka awaryjnego zrzutu (tablica 24).
             Bez klucza bomby spadają na bezpiecznik.
+            Zrzut z celownika: bombardier przygotowuje tablicę bomb.
             """),
         ("PODEJŚCIE I WODOWANIE", """
             1. Fale i wiatr: wodować wzdłuż grzbietów fal, pod wiatr

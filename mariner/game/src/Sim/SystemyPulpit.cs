@@ -17,7 +17,8 @@
 // - Celownik bombowy (pulpit 35 zasila celownik u bombardiera, pulpit 34 zasila P.D.I. u pilotów): bombardier (B przy swoim
 //   stanowisku) celuje na wodę i zaznacza cel (LPM; blisko okrętu — śledzi okręt). Celownik liczy punkt upadku bomby tym
 //   samym modelem, co lot bomb, pokazuje pilotom poprawkę kursu na P.D.I., sam otwiera drzwi komór na ok. 8 s przed
-//   zrzutem i zrzuca parę bomb, gdy punkt upadku dojdzie do celu. Bomby uzbrojone tylko z kluczem w gnieździe (pulpit 32).
+//   zrzutem i daje impuls zrzutu, gdy punkt upadku dojdzie do celu. Tablica bomb musi być gotowa do zrzutu automatycznego
+//   (SystemyBombardier.cs); bomby uzbrojone z kluczem w gnieździe (pulpit 32) i zapalnikami NOSE & TAIL.
 using System;
 
 namespace Mariner.Sim;
@@ -60,8 +61,10 @@ public partial class Systemy
         celownikOkret = OdlOkretu(c, Misja.CelX, Misja.CelZ, Misja.CelKursDeg, 98, 13) < 120 && CelTonie < 1;
         CelownikCel = celownikOkret ? new W3(Misja.CelX, 0, Misja.CelZ) : c;
         CelownikMaCel = true; celownikPoprzAlong = double.MaxValue; celownikDrzwi = false;
+        celownikLiczT = 0;   // punkt upadku od razu na nowo: stary, z poprzedniego podejścia, dawał fałszywe „minięcie celu”
         double odl = Math.Sqrt(dx * dx + dz * dz);
-        return $"Bombardier: cel zaznaczony{(celownikOkret ? " — OKRĘT, celownik go śledzi" : "")}, {odl / 0.9144:F0} jardów. Piloci: kurs wg P.D.I.";
+        return $"Bombardier: cel zaznaczony{(celownikOkret ? " — OKRĘT, celownik go śledzi" : "")}, {odl / 0.9144:F0} jardów. Piloci: kurs wg P.D.I."
+            + (BrakDoZrzutu(true) is { Length: > 0 } brak ? $" Do zrzutu brak: {brak}." : "") + (K.Wl(i_("BOM_STABILIZATOR")) ? "" : " Stabilizator OFF — celownik myli się w przechyle.");
     }
 
     void PulpitKrok(double dt, Samolot s, double tPowC, bool wLocie)
@@ -203,31 +206,29 @@ public partial class Systemy
         double ix = CelownikUpadek.X + vx * (0.2 - celownikLiczT), iz = CelownikUpadek.Z + vz * (0.2 - celownikLiczT);
         double dx = CelownikCel.X - ix, dz = CelownikCel.Z - iz;
         double along = dx * ux + dz * uz, cross = dx * -uz + dz * ux;   // cross > 0: cel na prawo od toru
+        if (!(TablicaBomb && K.Wl(i_("BOM_STABILIZATOR"))))
+        {   // bez stabilizatora pion celownika pochyla się z samolotem
+            s.Q.Katy(out _, out double poch, out double prze);
+            double h = Math.Max(0, s.Poz.Y);
+            along += h * Math.Tan(Math.Clamp(poch, -0.6, 0.6)); cross += h * Math.Tan(Math.Clamp(prze, -0.6, 0.6));
+        }
+        double dalej = PolSerii(s);
+        along -= dalej;
         Pdi = Math.Clamp(Math.Atan2(cross, Math.Max(along, 60)) / 0.3, -1, 1);
         CelownikT = along / vg;
         if (s.NaWodzie) { celownikPoprzAlong = along; return; }
         // drzwi komór: celownik otwiera je sam ok. 8 s przed zrzutem (silnik ok. 3 s)
-        if (CelownikT > 0 && CelownikT < 8 && !celownikDrzwi && along < 4000) { celownikDrzwi = true; drzwiDoZamkniecia = Math.Max(drzwiDoZamkniecia, CelownikT + 4); }
+        string brakA = BrakDoZrzutu(true);
+        if (CelownikT > 0 && CelownikT < 20 && brakA != "") Melduj("cel_brak", $"Bombardier: {CelownikT:F0} s do zrzutu, a brak: {brakA}!", 6);
+        if (CelownikT > 0 && CelownikT < 8 && !celownikDrzwi && along < 4000 && brakA == "") { celownikDrzwi = true; drzwiDoZamkniecia = Math.Max(drzwiDoZamkniecia, CelownikT + 4); }
         if (celownikDrzwi && CelownikT > 0) drzwiDoZamkniecia = Math.Max(drzwiDoZamkniecia, CelownikT + 4);
         if (along <= 0 && celownikPoprzAlong > 0 && celownikPoprzAlong < 2000)
         {
             if (Math.Abs(cross) > 400) Meldunki.Add($"Bombardier: minęliśmy cel {Math.Abs(cross):F0} m {(cross > 0 ? "na prawo" : "na lewo")} — za daleko, nie zrzucam. Nowe podejście.");
+            else if (brakA != "") Meldunki.Add($"Bombardier: bomby nie poszły — brak: {brakA}. Nowe podejście.");
             else if (DrzwiBomb < 0.85) Meldunki.Add("Bombardier: drzwi komór niedomknięte do zrzutu — zrzut wstrzymany!");
-            else
-            {
-                bool uzbr = K.Wl(i_("KLUCZ_BOMB")) && Napiecie > 18;
-                int ile = Math.Min(2, Bomby);
-                for (int b = 0; b < ile; b++)
-                {
-                    int nr = BombNaPoczatek - Bomby;
-                    var p = PunktModelu(s, (nr % 2 == 0 ? -1 : 1) * 3.59, 3.2, 9.0 + (nr / 2) * 0.9);
-                    spadajace.Add(new Bomba { Poz = p, V = s.V + new W3(0, -1, 0), Uzbrojona = uzbr });
-                    s.Masa -= MasaBombyKg; zrzuconaMasa += MasaBombyKg;
-                    Bomby--;
-                }
-                Meldunki.Add($"Bombardier: BOMBY POSZŁY! ({ile} × 500 lb{(uzbr ? "" : ", na bezpiecznik — bez klucza")}) Pozostało {Bomby}.");
-                drzwiDoZamkniecia = 6;
-            }
+            else if (ImpulsZrzutu(s) is int ile and > 0)
+                Meldunki.Add($"Bombardier: BOMBY POSZŁY! ({ile} × 500 lb, {OpisUzbrojenia(seriaUzbr)}) Pozostało {Bomby - ile}.");
             CelownikMaCel = false; CelownikT = -1; Pdi = 0;
         }
         celownikPoprzAlong = along;

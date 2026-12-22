@@ -272,6 +272,7 @@ public partial class Gra : Node3D
         {
             if (bron >= 100)   // ogień myśliwców: iskry na naszym samolocie (szkody liczy host w Systemy)
                 return SystemyTrafiaNas(a, b);
+            foreach (var l in wrog.Lustra) if (l.Przecina(a, b, out var wZero)) { strz.MiejsceTrafienia = wZero; break; }
             if (siec.JestHostem || siec.Gracze.Count <= 1)
             {
                 bool zdalny = StrzelaZdalny(bron), trafil = sys.NaszPocisk(a, b, !zdalny);
@@ -448,7 +449,7 @@ public partial class Gra : Node3D
                     if (Kabina.Jest(p[0])) sys.K.Ustaw(Kabina.I(p[0]), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture));
                 }
         }
-        FlagiProby();   // próby sieci (SiecProba.cs)
+        FlagiProby(); WczytajUjeciaWalki();   // próby sieci (SiecProba.cs)
         foreach (var a in OS.GetCmdlineUserArgs())
         {
             if (a == "--solo") Rozpocznij(0, "");
@@ -701,7 +702,19 @@ public partial class Gra : Node3D
         return (srodek + Mathf.Atan(th * WlazTanPoz), Mathf.Atan(tv * WlazTanPion));
     }
 
-    bool SystemyTrafiaNas(W3 a, W3 b) => Systemy.TrafiaNas(pozKlatki, qKlatki, sim.SrodekMasyModelu, a, b, out _);
+    bool SystemyTrafiaNas(W3 a, W3 b)
+    {
+        if (!Systemy.TrafiaNas(pozKlatki, qKlatki, sim.SrodekMasyModelu, a, b, out var g)) return false;
+        strz.MiejsceTrafienia = NaPoszyciu(a, g + (b - a).Norm() * 1.5) ?? g;
+        return true;
+    }
+
+    /// <summary>Gdzie odcinek a→b (świat) wchodzi w poszycie Marinera; null = mija siatkę. Tylko do efektów.</summary>
+    W3? NaPoszyciu(W3 a, W3 b)
+    {
+        Vector3 M(W3 w) => SamolotWizual.Wek(qKlatki.OdwrocObroc(w - pozKlatki) + sim.SrodekMasyModelu);
+        return wiz.Przebicie(M(a), M(b), out var p) ? pozKlatki + qKlatki.Obroc(new W3(p.X, p.Y, p.Z) - sim.SrodekMasyModelu) : null;
+    }
 
     // ---- strzelec lokalny: spust (LPM), R — obsługa km; do innych idzie tylko zmiana spustu i stan skrzynki ----
     int dziuryTest;
@@ -1088,7 +1101,7 @@ public partial class Gra : Node3D
         Atmosfera.Stan(s.Poz.Y, out _, out _, out double tPow); t[Tel.TempPow] = (float)(tPow - 273.15);
         t[Tel.OlejAp] = (float)y.OlejAp; t[Tel.ApWl] = y.ApWlaczony ? 1 : 0;
         int lp = 0; for (int i = 0; i < 4; i++) if (y.LampkiPaliwa[i]) lp |= 1 << i; t[Tel.LampkiPaliwa] = lp;
-        t[Tel.DrPoch] = (float)s.WolantPoch; t[Tel.DrPrze] = (float)s.WolantPrze;
+        t[Tel.DrPoch] = (float)s.WolantPoch; t[Tel.DrPrze] = (float)s.WolantPrze; t[Tel.DrKier] = (float)s.PedalyKier;
         t[Tel.CisnOl0] = (float)y.CisnOleju[0]; t[Tel.CisnOl1] = (float)y.CisnOleju[1]; t[Tel.TempOl0] = (float)y.TempOleju[0]; t[Tel.TempOl1] = (float)y.TempOleju[1];
         t[Tel.CisnPal0] = (float)y.CisnPaliwa[0]; t[Tel.CisnPal1] = (float)y.CisnPaliwa[1]; t[Tel.Akum] = (float)y.Akumulator;
         t[Tel.Dziala0] = y.Dziala[0] ? 1 : 0; t[Tel.Dziala1] = y.Dziala[1] ? 1 : 0;
@@ -1096,15 +1109,15 @@ public partial class Gra : Node3D
             | (y.PompaPrzetlPracuje[0] || y.PompaPrzetlPracuje[1] ? Tel.DzPompa : 0);
         for (int i = 0; i < 2; i++) t[Tel.Spraw0 + i] = s.Silniki[i].Zatarty ? 0 : (float)Math.Clamp(s.Silniki[i].Sprawnosc, 0, 1);
         int uz = 0; for (int i = 0; i < 2; i++) if (y.Torpedy[i].Stan == 1) uz |= 1 << i;
-        for (int i = 0; i < y.Bomby; i++) uz |= 4 << i;
-        t[Tel.Uzbr] = uz; t[Tel.DrzwiBomb] = (float)y.DrzwiBomb;
+        for (int i = 0; i < 4; i++) if (y.BombaJest[i]) uz |= 4 << i;
+        t[Tel.Uzbr] = uz; t[Tel.DrzwiBomb] = (float)y.DrzwiKomor[0]; t[Tel.DrzwiBombP] = (float)y.DrzwiKomor[1];
         for (int i = 0; i < 2; i++) { var tp = y.Torpedy[i]; t[Tel.Torp0 + 3 * i] = tp.Stan; t[Tel.Torp0 + 3 * i + 1] = (float)tp.Poz.X; t[Tel.Torp0 + 3 * i + 2] = (float)tp.Poz.Z; }
         t[Tel.WybNr] = y.WybuchNr; t[Tel.WybX] = (float)y.WybuchPoz.X; t[Tel.WybZ] = (float)y.WybuchPoz.Z; t[Tel.WybRodzaj] = y.WybuchRodzaj;
         t[Tel.CelTonie] = (float)y.CelTonie;
         t[Tel.Qnh] = (float)y.Qnh; t[Tel.Pitot] = (float)y.Pitot; t[Tel.Mokro] = (float)y.Mokro; t[Tel.Szron] = (float)y.Szron;
         t[Tel.Wycier] = (y.Wycieraczka[0] ? 1 : 0) | (y.Wycieraczka[1] ? 2 : 0);
         t[Tel.IcsNr] = y.IcsNr; t[Tel.IcsOd] = y.IcsOd; t[Tel.IcsMowi] = y.IcsMowi;
-        t[Tel.Celownik] = (y.CelownikZasilony ? Tel.CelZas : 0) | (y.CelownikMaCel ? Tel.CelMa : 0) | (y.PdiZasilony ? Tel.CelPdi : 0);
+        t[Tel.Celownik] = (y.CelownikZasilony ? Tel.CelZas : 0) | (y.CelownikMaCel ? Tel.CelMa : 0) | (y.PdiZasilony ? Tel.CelPdi : 0) | (y.SeriaBomb ? Tel.CelSeria : 0);
         t[Tel.Pdi] = (float)y.Pdi; t[Tel.CelT] = (float)y.CelownikT; t[Tel.Iff] = y.IffStan;
         t[Tel.CelownikX] = (float)y.CelownikCel.X; t[Tel.CelownikZ] = (float)y.CelownikCel.Z;
         t[Tel.Awarie] = y.Awarie.Count; t[Tel.LosoweAwarie] = y.LosoweAwarie ? 1 : 0;
@@ -1260,6 +1273,7 @@ public partial class Gra : Node3D
                 }
                 wyslijTest = "";
             }
+            KrokUjecWalki();   // --ujecia_walki=plik: lista zrzutów efektów (GraUjeciaWalki.cs)
             if (zrzut != "")
             {   // pomiar czasu rysowania klatki (zrzuty): średnia z ostatnich 4 s przed zrzutem
                 var vr = GetViewport().GetViewportRid();
@@ -1322,6 +1336,7 @@ public partial class Gra : Node3D
                 kom = sw.UrwaneL || sw.UrwaneR ? "Skrzydło urwane!" : sw.PlywakL || sw.PlywakR ? "Pływak oderwany!" : "Przeciążenie! Skrzydło pogięte";
         }
 
+        tel = TelUjeciaWalki(tel, poz, q);   // --ujecia_walki: ustawiony Zero (GraUjeciaWalki.cs)
         pozKlatki = poz; qKlatki = q; vKlatki = vSam; czasFal = czas;
         DrzenieRany(czasGry);
         if (KomunikatRany() is { Length: > 0 } kr) kom = kom == "" ? kr : kom + "\n" + kr;
@@ -1383,7 +1398,8 @@ public partial class Gra : Node3D
         if (wychylPokaz != 0) { sw.SterWys = 0.35 * wychylPokaz; sw.SterKier = 0.44 * wychylPokaz; sw.Lotki = 0.35 * wychylPokaz; sw.Klapy = 1; }
         wiz.Pokaz(sw, delta);
         ostatniStan = sw;
-        if (tel.Length >= Tel.Ile) wiz.UstawWolanty(tel[Tel.DrPoch], tel[Tel.DrPrze]);
+        if (wychylPokaz != 0) { wiz.UstawWolanty((float)wychylPokaz, (float)wychylPokaz); wiz.UstawPedaly((float)wychylPokaz); }
+        else if (tel.Length >= Tel.Ile) { wiz.UstawWolanty(tel[Tel.DrPoch], tel[Tel.DrPrze]); wiz.UstawPedaly(tel[Tel.DrKier]); }
         efekty.Aktualizuj(tel);
         wydechy.Aktualizuj(tel, delta);
         efekty.AktualizujNagrania(tel, sys.K, delta);
@@ -1429,8 +1445,8 @@ public partial class Gra : Node3D
             if (testTrafienia && (testTrafCzas += delta) > 0.25)
             {
                 testTrafCzas = 0; testTrafNr++;
-                var m = new W3(-1.2 - 3 * (testTrafNr % 4), 4.4, 6.5 + 0.4 * (testTrafNr % 5));   // lewe skrzydło przy gondoli
-                walka.TrafilNas(pozS + qS.Obroc(m - srodekM), (byte)(testTrafNr % 3 == 0 ? RodzajBroni.Dzialko20 : RodzajBroni.Km77), poczatek);
+                W3 S(double y) => pozS + qS.Obroc(new W3(-1.2 - 3 * (testTrafNr % 4), y, 6.5 + 0.4 * (testTrafNr % 5)) - srodekM);   // z góry w lewe skrzydło przy gondoli
+                walka.TrafilNas(NaPoszyciu(S(9), S(2)) ?? S(4.4), (byte)(testTrafNr % 3 == 0 ? RodzajBroni.Dzialko20 : RodzajBroni.Km77), poczatek);
             }
             strz.Krok(delta, v => pozS + qS.Obroc(new W3(v.X, v.Y, v.Z) - srodekM), v => qS.Obroc(new W3(v.X, v.Y, v.Z)),
                       vSam, poczatek, kamSw, czas, !KameraPoza, siec.JestHostem || siec.Gracze.Count <= 1);
@@ -2311,6 +2327,7 @@ public partial class Gra : Node3D
         float spadek = fotel < 0 ? Mathf.Clamp(Oczy - oczy, 0, 1.0f) : 0, zKolan = Mathf.Min(spadek, 0.30f);
         float kat = Mathf.Acos(1 - zKolan / 0.9f), pochyl = Mathf.Acos(Mathf.Clamp(1 - (spadek - zKolan) / BiodraOczy, -1, 1));
         if (fotel < 0) { nogi = kat; lydki = -2 * kat; rece = 0.08f + pochyl * 0.6f; }
+        if (fotel >= 0 && KluczeFoteli[fotel] == "turret_bow") lydki = -2.75f;   // stopy na podnóżku wieżyczki, nad workiem ociekowym (nie w oknie bombardiera)
         foreach (var (n, k) in new[] { ("UdoL", nogi), ("UdoP", nogi), ("UdoL/Lydka", lydki), ("UdoP/Lydka", lydki), ("Biodra/RekaL", rece), ("Biodra/RekaP", rece) })
             if (a.GetNodeOrNull<Node3D>(n) is Node3D w) w.Rotation = new Vector3(k, 0, 0);
         foreach (var n in new[] { "UdoL", "UdoP" })
@@ -2503,8 +2520,11 @@ public static class Tel
         // od 2026-12-19: pogoda (Sim/Pogoda.cs): rodzaj układu i ziarno pola chmur; reszta liczy się u każdego z zegara i czasu
         Pogoda = 256, PogodaZiarno = 257, PogodaPostep = 258, Kotwica = 259, Ponton = 260, PontonX = 261, PontonZ = 262, PontonKurs = 263, Awaryjne = 264, RatunekZa = 265,
         // od 2026-12-21: odczuwana grawitacja dla stojącej załogi (Sim/PostawaZalogi.cs): siła właściwa w środku masy, ω i ε, układ ciała
-        SilaX = 266, SilaY = 267, SilaZ = 268, OmX = 269, OmY = 270, OmZ = 271, EpsX = 272, EpsY = 273, EpsZ = 274, Ile = 275;
-    public const int CelZas = 1, CelMa = 2, CelPdi = 4;
+        SilaX = 266, SilaY = 267, SilaZ = 268, OmX = 269, OmY = 270, OmZ = 271, EpsX = 272, EpsY = 273, EpsZ = 274,
+        // od 2026-12-22: drzwi prawej komory osobno (DrzwiBomb = lewa); przełączniki bombardiera ruszają każdą z nich
+        DrzwiBombP = 275,
+        DrKier = 276, Ile = 277;   // pedały −1..1 (+ = prawy)
+    public const int CelZas = 1, CelMa = 2, CelPdi = 4, CelSeria = 8;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;
     public const int EfOlejL = 1, EfOlejP = 2, EfPaliwoKad = 4, EfZrzut = 8;
     public const int InstIle = 4, InstLiczba = 13;

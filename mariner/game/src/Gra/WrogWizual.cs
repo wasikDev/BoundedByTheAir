@@ -17,7 +17,9 @@ public partial class WrogWizual : Node3D
     {
         public Node3D Wezel = null!;
         public Node3D? Smiglo, LotkaL, LotkaP, SterWys, SterKier;
-        public CpuParticles3D Dym = null!, Ogien = null!, Blysk = null!;
+        public CpuParticles3D Dym = null!;
+        public StrugaOgnia Ogien = null!;
+        public readonly BlyskLufy[] Blyski = new BlyskLufy[4];   // na lufę, kolejność jak Mysliwiec.Lufy
         public Slad SladDymu = null!;
         public float Dopp = 1;
         public W3 PoprzW;
@@ -28,6 +30,9 @@ public partial class WrogWizual : Node3D
         public Vector3 PoprzPoz; public bool MaPoprz;
     }
 
+    /// <summary>Miejsca błysków na modelu Zero (kolejność jak Mysliwiec.Lufy): krawędź natarcia i przód osłony silnika.
+    /// Punkty Mysliwiec.Lufy leżą wewnątrz bryły, więc błyski rysowane w nich były zasłonięte.</summary>
+    static readonly Vector3[] Wyloty = { new(-2.3f, -0.09f, -2.85f), new(2.3f, -0.09f, -2.85f), new(-0.25f, 0.72f, -3.65f), new(0.25f, 0.72f, -3.65f) };
     readonly Jeden[] samoloty = new Jeden[Systemy.IleWrogow];
     /// <summary>Lustra stanu z telemetrii (pozycja, obrót, etap) — do sprawdzania trafień smug u każdego gracza.</summary>
     public readonly Mysliwiec[] Lustra = new Mysliwiec[Systemy.IleWrogow];
@@ -63,12 +68,10 @@ public partial class WrogWizual : Node3D
         if (ResourceLoader.Exists(pSpada)) spadaNagr = GD.Load<AudioStream>(pSpada);
         string[] pers = { "blisko", "daleko", "kadlub_blisko", "kadlub_daleko" };
         for (int b = 0; b < 2; b++) for (int q = 0; q < 4; q++) hukZero[b, q] = WczytajZero((b == 0 ? "77_" : "20_") + pers[q]);
-        var gest = Czastki.Mat(Colors.White);
-        var plom = Czastki.Mat(Colors.White, true);
-        var grDym = Czastki.Grad((0, new Color(0.4f, 0.38f, 0.36f, 0)), (0.05f, new Color(0.3f, 0.28f, 0.27f, 0.4f)), (0.2f, new Color(0.12f, 0.12f, 0.12f, 0.45f)), (1, new Color(0.45f, 0.45f, 0.47f, 0)));
+        var gest = Czastki.MatDym();
+        var grDym = Czastki.Grad((0, new Color(0.4f, 0.38f, 0.36f, 0)), (0.03f, new Color(0.12f, 0.11f, 0.1f, 0.35f)), (0.1f, new Color(0.04f, 0.038f, 0.036f, 0.5f)), (0.5f, new Color(0.07f, 0.07f, 0.072f, 0.32f)), (1, new Color(0.18f, 0.18f, 0.19f, 0)));
         grDymZero = grDym;
         grPara = Czastki.Grad((0, new Color(0.9f, 0.92f, 0.95f, 0)), (0.05f, new Color(0.9f, 0.92f, 0.95f, 0.25f)), (0.4f, new Color(0.92f, 0.93f, 0.95f, 0.12f)), (1, new Color(0.95f, 0.95f, 0.97f, 0)));
-        var grOg = Czastki.Grad((0, new Color(1, 0.85f, 0.45f, 0)), (0.08f, new Color(1, 0.78f, 0.35f, 0.85f)), (0.45f, new Color(1, 0.45f, 0.08f, 0.7f)), (1, new Color(0.2f, 0.08f, 0.05f, 0)));
         PackedScene? model = ResourceLoader.Exists(SciezkaModelu) ? GD.Load<PackedScene>(SciezkaModelu) : null;
         for (int k = 0; k < samoloty.Length; k++)
         {
@@ -86,18 +89,12 @@ public partial class WrogWizual : Node3D
                 if (bryla.FindChild(g, true, false) is Node3D w) w.Visible = false;   // w locie podwozie schowane
             j.Dym = new CpuParticles3D
             {
-                Emitting = false, Amount = 1500, Lifetime = 7, Mesh = new QuadMesh { Size = new Vector2(5f, 5f), Material = gest },   // Zero ~150 m/s = 5 m na klatkę: gęsto, inaczej koraliki
+                Emitting = false, Amount = 1300, Lifetime = 5.5f, Mesh = new QuadMesh { Size = new Vector2(6.5f, 6.5f), Material = gest },   // Zero ~150 m/s = 5 m na klatkę: gęsto, inaczej koraliki
                 Direction = new Vector3(0, 0.2f, 1), Spread = 8, InitialVelocityMin = 1, InitialVelocityMax = 3, Gravity = new Vector3(0, 1.2f, 0),
-                ScaleAmountMin = 0.75f, ScaleAmountMax = 1.25f, ScaleAmountCurve = Czastki.Rosnie(0.12f), ColorRamp = grDym,
-                AngleMin = -180, AngleMax = 180, AngularVelocityMin = -25, AngularVelocityMax = 25, DampingMin = 0.5f, DampingMax = 1.5f,
+                ScaleAmountMin = 0.75f, ScaleAmountMax = 1.25f, ScaleAmountCurve = Czastki.Rosnie(0.4f), ColorRamp = grDym,
+                AnimOffsetMax = 1, AngleMin = -180, AngleMax = 180, AngularVelocityMin = -25, AngularVelocityMax = 25, DampingMin = 0.5f, DampingMax = 1.5f,
             };
-            j.Ogien = new CpuParticles3D
-            {
-                Emitting = false, Amount = 320, Lifetime = 0.3, Mesh = new QuadMesh { Size = new Vector2(0.35f, 1.5f), Material = Czastki.MatJezyk() },
-                Direction = new Vector3(0, 0.05f, 1), Spread = 6, InitialVelocityMin = 10, InitialVelocityMax = 20, ScaleAmountMin = 0.7f, ScaleAmountMax = 1.3f,
-                ScaleAmountCurve = Czastki.Plomien(), ParticleFlagAlignY = true,
-                ColorRamp = grOg, Position = new Vector3(-1.2f, 0, -1.0f), EmissionShape = CpuParticles3D.EmissionShapeEnum.Box, EmissionBoxExtents = new Vector3(1.0f, 0.15f, 0.5f),
-            };
+            j.Ogien = new StrugaOgnia(3, 0.35f, 1.2f, 6.5f) { Position = new Vector3(-1.2f, 0, -1.4f) };   // z nasady lewego skrzydła (zbiornik)
             j.Silnik = new AudioStreamPlayer3D
             {
                 Stream = sSil, Bus = Ustawienia.SzynaEfekty, UnitSize = 40, MaxDb = 2, MaxDistance = 7000, PitchScale = 1.25f,
@@ -105,17 +102,9 @@ public partial class WrogWizual : Node3D
             };
             j.Huk = new AudioStreamPlayer3D { Stream = strzal, Bus = Ustawienia.SzynaEfekty, UnitSize = 25, MaxPolyphony = 8, MaxDistance = 3000 };
             j.Huk20 = new AudioStreamPlayer3D { Stream = strzal, Bus = Ustawienia.SzynaEfekty, UnitSize = 30, MaxPolyphony = 6, MaxDistance = 3500 };
-            // błyski wylotowe: działka w skrzydłach, km nad silnikiem (punkty jak Mysliwiec.Lufy)
-            j.Blysk = new CpuParticles3D
-            {
-                Emitting = false, Amount = 6, Lifetime = 0.06, LocalCoords = true, Mesh = new QuadMesh { Size = new Vector2(0.35f, 0.35f), Material = Czastki.Mat(new Color(1f, 0.55f, 0.2f, 0.55f), true, true) },   // 2026-12-21: było 16 × 0,8 m białych, nakładały się w białe kule
-                Spread = 20, Direction = new Vector3(0, 0, -1), InitialVelocityMin = 2, InitialVelocityMax = 6, ScaleAmountMin = 0.6f, ScaleAmountMax = 1.4f,
-                ColorRamp = grOg, EmissionShape = CpuParticles3D.EmissionShapeEnum.Points,
-                EmissionPoints = Array.ConvertAll(Mysliwiec.Lufy, l => new Vector3((float)l.Miejsce.X, (float)l.Miejsce.Y, (float)l.Miejsce.Z - 0.6f)),
-            };
-            j.Wezel.AddChild(j.Blysk);
+            // błyski wylotowe przy każdej lufie: 20 mm w skrzydłach większe, 7,7 mm nad silnikiem małe (wymiary zgadnięte)
+            for (int i = 0; i < 4; i++) j.Blyski[i] = Mysliwiec.Lufy[i].Bron == RodzajBroni.Dzialko20 ? new BlyskLufy(j.Wezel, 0.9f, 0.55f) : new BlyskLufy(j.Wezel, 0.4f, 0.24f);
             j.SladDymu = new Slad(j.Dym);   // dym zostaje w powietrzu (kotwica świata), punkty emisji za silnikiem
-            j.Ogien.LocalCoords = true;     // płomień leci z samolotem, struga ciągnie go do tyłu
             j.Wezel.AddChild(j.Ogien); j.Wezel.AddChild(j.Silnik); j.Wezel.AddChild(j.Huk); j.Wezel.AddChild(j.Huk20);
             AddChild(j.Wezel);
             samoloty[k] = j;
@@ -166,7 +155,7 @@ public partial class WrogWizual : Node3D
             j.PoprzEtap = etap;
             bool widac = e is not (EtapWroga.Brak or EtapWroga.Zniszczony);
             j.Wezel.Visible = widac;
-            if (!widac) { j.Silnik.Playing = false; j.Dym.Emitting = j.Ogien.Emitting = j.Blysk.Emitting = false; j.SladDymu.Przerwij(); j.MaPoprz = false; continue; }
+            if (!widac) { j.Silnik.Playing = false; j.Dym.Emitting = false; j.Ogien.Ustaw(0); j.SladDymu.Przerwij(); j.MaPoprz = false; continue; }
             var q = new Quaternion(t[b + Tel.WrQX], t[b + Tel.WrQY], t[b + Tel.WrQZ], t[b + Tel.WrQW]).Normalized();
             l.P = poz; l.Q = new Kw(q.W, q.X, q.Y, q.Z);
             var p = SamolotWizual.Wek(poz - poczatek);
@@ -182,7 +171,7 @@ public partial class WrogWizual : Node3D
             if (j.Dym.ColorRamp != ramp) j.Dym.ColorRamp = ramp;
             if (j.Dym.Emitting) j.SladDymu.Krok(j.Wezel, new Vector3(0, 0, -1.2f), new Vector3(0.25f, 0.25f, 0.25f), new Vector3(0, 0.2f, 1));
             else j.SladDymu.Przerwij();
-            j.Ogien.Emitting = pali;
+            j.Ogien.Ustaw(pali ? 1 : 0);
             j.Smiglo?.Rotate(Vector3.Forward, (float)dt * (dymi && !pali ? 12f : 45f));
             // stery z grubsza z przechylenia (kąt przechylenia z obrotu)
             var prawo = q * Vector3.Right;
@@ -200,7 +189,7 @@ public partial class WrogWizual : Node3D
             }
             j.Dopp += (dop - j.Dopp) * Mathf.Min(1, (float)dt * 6);
             j.Silnik.PitchScale = (spada ? 1.45f : 1.25f) * j.Dopp;
-            j.Blysk.Emitting = (fl & 8) != 0;
+            foreach (var bl in j.Blyski) bl.Krok(dt);
 
             // ogień: lufy stałe do przodu, kadencja z zegara
             if ((fl & 8) == 0) { for (int i = 0; i < 4; i++) j.Ulamek[i] = 0.9; continue; }
@@ -220,6 +209,7 @@ public partial class WrogWizual : Node3D
                         Bron = 100 + 10 * k + i, Rodzaj = (byte)br,
                     });
                     bool dz = br == RodzajBroni.Dzialko20;
+                    j.Blyski[i].Strzal(Wyloty[i], Vector3.Forward);
                     var huk = dz ? j.Huk20 : j.Huk;
                     var zestaw = hukZero[dz ? 1 : 0, pers];
                     huk.Position = SamolotWizual.Wek(m);
