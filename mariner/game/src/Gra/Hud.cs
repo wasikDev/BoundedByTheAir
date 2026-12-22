@@ -274,7 +274,7 @@ public partial class Hud : CanvasLayer
                 : powrot ? "czy paliwa starczy do bazy? przed wodowaniem mieszanka AUTO RICH"
                 : "pilnuj silników i paliwa, meldunki u góry ekranu",
             "bombardier" => szukanie ? "obserwacja przed dziobem; B — celownik bombowy (piloci: pulpit 35 CELOWNIK, 34 P.D.I., klucz bomb 32)"
-                : kontakt ? "B — celownik, LPM na okręcie = cel, piloci lecą według P.D.I.; zrzut idzie sam"
+                : kontakt ? "tablica bomb: MASTER, stabilizator, szyny, zamki w górę, zapalniki NOSE & TAIL, AUTO.; B — celownik, LPM na okręcie = cel, piloci lecą według P.D.I.; zrzut idzie sam"
                 : "obserwacja przed dziobem",
             "turret_bow" or "turret_dorsal" or "turret_tail" => "obserwuj swój sektor, melduj samoloty „na godzinie”; LPM — ogień, R — przeładowanie / zacięcie; krótkie serie",
             _ => "usiądź przy stanowisku (F) — zadanie pojawi się tutaj",
