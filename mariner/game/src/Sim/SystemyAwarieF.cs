@@ -329,6 +329,7 @@ public partial class Systemy
             double q = Przeciek[k] / 1000 * (k == PrzeciekMiejsce ? 1 - 0.85 * Math.Clamp(uszczelnianie, 0, 1) : 1);
             if (s.NaWodzie) Woda[k] += q * zanurz * dt;
             else Woda[k] -= Math.Min(Woda[k], q * 1.5 * dt);   // w locie woda wycieka tą samą dziurą
+            Woda[k] += WodaPrzezWlazy(s, k) * dt;
             if (pompaZezy && zeza == k) Woda[k] = Math.Max(0, Woda[k] - 1.3 / 1000 * dt);
             // przelewanie przez drzwi grodzi, gdy przedział pełny
             double poj = PojemnoscPrzedzialu(k);

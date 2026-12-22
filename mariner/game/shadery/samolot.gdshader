@@ -116,6 +116,14 @@ bool otwor_dziobu(vec3 p) {
 	return abs(p.x) > 0.30 && distance(p.yz, vec2(1.760, 0.470)) < 0.095;
 }
 
+// otwory włazów w dziobie (tools/models/wlazy.py; pas szwu MAT_HATCH_SEAM w modelu): zaokrąglony prostokąt s × h, dół lekko skośny.
+// Skrzydła włazów i ościeżnice są w assets/samolot/WLAZY.glb (Gra/KokpitWlazy.cs)
+bool w_wlazie(vec3 p) {
+	if (abs(p.x) < 0.8 || p.z < 1.40 || p.z > 2.04 || p.y > 2.528 || p.y < 1.383 + (p.z - 1.49) * 0.06) return false;
+	vec2 q = abs(vec2(p.z - 1.72, p.y - 1.957)) - vec2(0.23, 0.481);
+	return length(max(q, vec2(0.0))) < 0.09;
+}
+
 void fragment() {
 	if (komory > 0.5 && drzwi_komory < 0.5 && tryb < 0.5 && w_komorze(poz_m, szkielet > 0.5)) discard;
 	if (ramy_wlazow > 0.5 && abs(poz_m.x) > 1.12 && poz_m.z > 13.80 && poz_m.z < 14.50 && poz_m.y > 2.15 && poz_m.y < 2.42) discard;
@@ -127,7 +135,7 @@ void fragment() {
 			if (poz_m.z > 14.69 && poz_m.z < 15.23 && poz_m.y > 1.78 && poz_m.y < 1.87 && abs(poz_m.x) < 0.47) discard;
 			// siedzisko i podnóżek wieżyczki grzbietowej: obracają się z nią (SamolotWizual.SiedziskoGrzbietowe)
 			if (poz_m.z > 13.88 && poz_m.z < 14.70 && poz_m.y > 3.33 && poz_m.y < 4.35 && abs(poz_m.x) < 0.27) discard;
-		} else if (otwor_dziobu(poz_m)) discard;
+		} else if (otwor_dziobu(poz_m) || w_wlazie(poz_m)) discard;
 	}
 	bool lewe = poz_m.x < 0.0;
 	float ax = abs(poz_m.x);
