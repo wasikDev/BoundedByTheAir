@@ -559,7 +559,7 @@ for s in (3.97,):
     for h in (2.55, 2.80):
         boxw("RADAR_obejma", (-1.19, s - 0.02, h - 0.012), (-1.125, s + 0.02, h + 0.012), M_ALU, 0.002)
 # podkładka z dziennikiem radaru (na haczyku na burcie, przed skrzynką interfonu)
-CL = frame(W(-1.165, 4.72, 3.27), (1, 0, 0.12), (0, 1, 0))
+CL = frame(W(-1.170, 4.72, 2.93), (1, 0, 0), (0, 1, 0))   # pod iluminatorem P01 (h 3,17–3,42): wyżej kartka zasłaniała szybę i wchodziła w jej ramę
 box("RADAR_podkladka", (-0.004, 0, 0), (0.006, 0.235, 0.32), mat("RADAR_masonit", (92, 66, 40), 0.8), 0.002, 1, CL)
 quad_uv("RADAR_dziennik", "LOG", CL, 0.215, 0.28, n_off=0.0012)
 box("RADAR_klips", (0.004, 0, 0.145), (0.008, 0.10, 0.025), M_NICKEL, 0.003, 2, CL)

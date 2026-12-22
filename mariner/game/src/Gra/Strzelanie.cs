@@ -15,7 +15,7 @@ public partial class Strzelanie : Node3D
     /// <summary>Km obsługiwane strzelaniem (klucze jak w Gra.Granice): burtowe pojedyncze, wieżyczki Martin 250 podwójne.</summary>
     public static readonly string[] Bronie = { "WAIST_L", "WAIST_P", "BOW", "DORSAL", "TAIL" };
     public const float DlLufy = 1.05f;        // m od osi obrotu (łoże) do wylotu lufy
-    public const float DlLufyWiezy = 1.25f, RozstawLuf = 0.15f;   // wieżyczka: wyloty ±0,15 m od osi
+    public const float DlLufyWiezy = 1.07f, RozstawLuf = 0.21f;   // wieżyczka: wyloty ±0,21 m od osi (z modelu)
     public static bool Wieza(string k) => !k.StartsWith("WAIST");
     const int MaxPociskow = 600;
 
@@ -35,7 +35,7 @@ public partial class Strzelanie : Node3D
         public int Nr;                         // zdalne serie: numer naboju (smugi)
         public double Blysk;                   // czas od ostatniego strzału (płomień)
         public OmniLight3D Swiatlo = null!;
-        public MeshInstance3D Plomien = null!;
+        public readonly BlyskLufy[] Blyski = new BlyskLufy[2];   // na każdą lufę
         public CpuParticles3D Luski = null!;
         public AudioStreamPlayer3D Huk = null!;
         public AudioStreamPlayer3D Huk2 = null!, Ogon = null!;   // druga lufa wieżyczki; wybrzmienie po serii
@@ -63,43 +63,47 @@ public partial class Strzelanie : Node3D
     readonly List<Pocisk> pociski = new();
     MultiMeshInstance3D smugi = null!;
     ShaderMaterial matSmugi = null!;
-    const string ShaderSmugi = @"shader_type spatial;
-render_mode unshaded, blend_add, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
-uniform float jasnosc = 0.3;
-varying float poprzek;
-varying float wzdluz;
-varying float kierunek;
+    // Smugacz (przebudowa 2026-12-22): mały czerwono-pomarańczowy punkt z krótkim, gasnącym ogonem. Lecący od oka albo w oko
+    // (tak strzelec widzi własne smugi) jest okrągłym punktem — wcześniej był wtedy przygaszany do 15 % i z miejsca strzelca
+    // smug nie było widać wcale. Mieszany z tłem, nie tylko dodawany: na jasnym niebie widać pomarańcz, a nie nic.
+    public const string ShaderSmugi = @"shader_type spatial;
+render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shadows_disabled, fog_disabled;
+uniform float jasnosc = 0.9;
+uniform float krycie = 0.8;
+varying float kula;
+varying float pal;
 void vertex() {
-    vec3 srodek = (MODEL_MATRIX * vec4(0.0, 0.0, 0.0, 1.0)).xyz;
-    vec3 os = (MODEL_MATRIX * vec4(0.0, 0.0, 1.0, 0.0)).xyz;          // długość smugi
-    float szer = length((MODEL_MATRIX * vec4(1.0, 0.0, 0.0, 0.0)).xyz);
-    vec3 cam = INV_VIEW_MATRIX[3].xyz;
-    vec3 dokam = cam - srodek;
-    vec3 prost = cross(normalize(os), dokam);
-    // lot wprost na kamerę: pasek widać od czoła (kula z poświatą, a przy zerowym iloczynie wektorowym NaN = czarne kropki)
-    float czolo = abs(dot(normalize(os), normalize(dokam)));
-    vec3 bok = length(prost) > 1e-4 ? normalize(prost) : normalize(cross(normalize(os), vec3(0.0, 1.0, 0.0)));
-    kierunek = 1.0 - smoothstep(0.75, 0.98, czolo);                   // 1 z boku, 0 od czoła
-    poprzek = UV.x * 2.0 - 1.0;
-    wzdluz = UV.y;
-    vec3 w = srodek + os * (UV.y - 0.5) + bok * szer * (UV.x - 0.5);
+    vec3 srodek = MODEL_MATRIX[3].xyz;
+    vec3 os = MODEL_MATRIX[2].xyz;                                    // długość smugi, w stronę lotu
+    float szer = length(MODEL_MATRIX[0].xyz);
+    vec3 d = normalize(srodek - INV_VIEW_MATRIX[3].xyz);
+    vec3 bok = cross(normalize(os), d);
+    bok = length(bok) > 1e-4 ? normalize(bok) : INV_VIEW_MATRIX[0].xyz;
+    vec3 gora = cross(d, bok);                                        // rzut kierunku lotu na ekran
+    kula = szer / (szer + length(os - d * dot(os, d)));               // 1 = od czoła albo od tyłu
+    pal = INSTANCE_CUSTOM.x;
+    vec3 w = srodek + os * (UV.y - 0.5) + gora * szer * (UV.y - 0.5) + bok * szer * (UV.x - 0.5);
     POSITION = PROJECTION_MATRIX * VIEW_MATRIX * vec4(w, 1.0);
 }
 void fragment() {
-    float a = 1.0 - abs(poprzek);
-    a = a * a;                                                       // miękki brzeg
-    float konce = smoothstep(0.0, 0.25, wzdluz) * smoothstep(1.0, 0.85, wzdluz);
-    float rdzen = pow(1.0 - abs(poprzek), 6.0);
-    // smugacz M17: czerwono-pomarańczowy, bez białego środka (wartości < 1, żeby poświata nie przepalała)
-    ALBEDO = mix(vec3(0.85, 0.16, 0.03), vec3(1.0, 0.42, 0.12), rdzen) * a * konce * jasnosc * mix(0.15, 1.0, kierunek);
+    vec2 q = UV * 2.0 - 1.0;
+    float ogon = exp(-q.x * q.x * 5.0) * pow(smoothstep(0.0, 0.9, UV.y), 2.0) * (1.0 - smoothstep(0.92, 1.0, UV.y));
+    float punkt = exp(-dot(q, q) * 5.0);
+    float a = mix(ogon, punkt, smoothstep(0.3, 0.8, kula)) * (1.0 - smoothstep(0.85, 1.0, abs(q.x))) * pal;
+    vec3 c = mix(vec3(1.0, 0.13, 0.02), vec3(1.0, 0.42, 0.14), a * a);
+    ALBEDO = c * a * jasnosc;
+    ALPHA = a * krycie;
 }";
     Node3D wnetrze = null!;
     StandardMaterial3D matPiany = null!, matIskry = null!;
+    ShaderMaterial matPyl = null!; Gradient grPyl = null!;
     AudioStreamWav strzal = null!, strzalOdl = null!;
     readonly Random los = new(5);
 
     /// <summary>Czy odcinek lotu pocisku trafia samolot (Emily albo nas); true = pocisk znika z iskrami. Szkody liczy tylko host.</summary>
     public Func<W3, W3, int, bool>? Trafienie;
+    /// <summary>Ustawia Trafienie: dokładne miejsce na poszyciu. Podkrok lotu ma do 8 m, więc bez tego iskry i dym pojawiały się wewnątrz albo za samolotem.</summary>
+    public W3? MiejsceTrafienia;
     /// <summary>Pocisk myśliwca trafił nasz samolot (miejsce w świecie, rodzaj broni, początek układu) — dźwięk i odłamki.</summary>
     public event Action<W3, byte, W3>? TrafilNas;
     /// <summary>Wszyscy: czy w tym miejscu stoi okręt (iskry zamiast rozbryzgu).</summary>
@@ -114,7 +118,7 @@ void fragment() {
         strzalOdl = Strumien(Synteza.Strzal(22, true));
         m2Wieza = WczytajM2("turret", 12); m2Blisko = WczytajM2("ext_near", 12); m2Kadlub = WczytajM2("cab_near", 12); m2Daleko = WczytajM2("ext_far", 12);
         ogonBlisko = WczytajM2("ext_near_tail", 3); ogonKadlub = WczytajM2("cab_near_tail", 3); ogonDaleko = WczytajM2("ext_far_tail", 3);
-        var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, InstanceCount = MaxPociskow, VisibleInstanceCount = 0 };
+        var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, InstanceCount = MaxPociskow, VisibleInstanceCount = 0 };
         // smuga: płaski pasek wzdłuż lotu, obracany wokół własnej osi przodem do kamery, miękki na brzegach i końcach,
         // świeci addytywnie. Do 2026-12-15 był to prostopadłościan 9 cm — z boku i z przodu wyglądał jak lecący kwadrat.
         matSmugi = new ShaderMaterial { Shader = new Shader { Code = ShaderSmugi } };
@@ -123,12 +127,9 @@ void fragment() {
         AddChild(smugi);
         matPiany = Czastki.Mat(new Color(0.93f, 0.96f, 1f, 0.85f));
         matIskry = Czastki.Mat(new Color(1f, 0.7f, 0.3f, 0.8f), true, true);   // świecący punkt zamiast kwadratu
-        var matPlom = new StandardMaterial3D
-        {
-            ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            AlbedoColor = new Color(1f, 0.6f, 0.2f, 0.8f), AlbedoTexture = Czastki.Iskra(), CullMode = BaseMaterial3D.CullModeEnum.Disabled,   // miękki punkt zamiast kwadratu (2026-12-21)
-            BillboardMode = BaseMaterial3D.BillboardModeEnum.Enabled, BlendMode = BaseMaterial3D.BlendModeEnum.Add,
-        };
+        matPyl = Czastki.MatDym();
+        grPyl = Czastki.Grad((0, new Color(0.6f, 0.58f, 0.55f, 0.5f)), (1, new Color(0.7f, 0.7f, 0.7f, 0)));
+        for (int t = 0; t < trafienia.Length; t++) trafienia[t] = new BlyskLufy(Czastki.Kotwica!, 0, 0.5f);
         var matLuski = new StandardMaterial3D { AlbedoColor = new Color(0.78f, 0.6f, 0.25f), Metallic = 0.8f, Roughness = 0.35f };
         int i = 0;
         foreach (var k in Bronie)
@@ -136,8 +137,8 @@ void fragment() {
             if (!geo.Bron.TryGetValue($"WIEZ_{k}_EL", out var p)) continue;
             bool wieza = Wieza(k);
             var s = new Stanowisko { Klucz = k, Os = new Vector3((float)p[0], (float)p[1], (float)p[2]), Km = wieza ? Km.Wiezyczka(11 + i++) : new Km(11 + i++), Wieza = wieza };
-            s.Swiatlo = new OmniLight3D { LightColor = new Color(1f, 0.7f, 0.35f), LightEnergy = 0, OmniRange = 4, ShadowEnabled = false };
-            s.Plomien = new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(0.45f, 0.45f), Material = matPlom }, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+            s.Swiatlo = new OmniLight3D { LightColor = new Color(1f, 0.7f, 0.35f), LightEnergy = 0, OmniRange = 3.5f, OmniAttenuation = 1.5f, LightSpecular = 0.15f, LightVolumetricFogEnergy = 0, ShadowEnabled = false };
+            for (int l = 0; l < 2; l++) s.Blyski[l] = new BlyskLufy(wnetrze, 0.5f, 0.26f);   // .50: ok. 0,5 m (zgadnięte)
             s.Luski = new CpuParticles3D
             {
                 Emitting = false, Amount = 9, Lifetime = 0.7, LocalCoords = true, OneShot = false,
@@ -149,7 +150,7 @@ void fragment() {
             s.Huk.MaxPolyphony = 6; s.Huk.UnitSize = 10;   // strzał z warstwą uderzenia trwa ~0,35 s
             s.Huk2 = new AudioStreamPlayer3D { Stream = strzal, Bus = Ustawienia.SzynaEfekty, UnitSize = 10, MaxPolyphony = 6, MaxDistance = 3000, Position = s.Os };
             s.Ogon = new AudioStreamPlayer3D { Bus = Ustawienia.SzynaEfekty, UnitSize = 10, MaxDistance = 3000, Position = s.Os };
-            wnetrze.AddChild(s.Swiatlo); wnetrze.AddChild(s.Plomien); wnetrze.AddChild(s.Luski); wnetrze.AddChild(s.Huk);
+            wnetrze.AddChild(s.Swiatlo); wnetrze.AddChild(s.Luski); wnetrze.AddChild(s.Huk);
             wnetrze.AddChild(s.Huk2); wnetrze.AddChild(s.Ogon);
             St[k] = s;
         }
@@ -193,6 +194,7 @@ void fragment() {
             var wylot = s.Os + kier * dlL;
             s.Przerywacz = s.Wieza && WlasnyPlatowiec(wylot, kier);
             bool ognia = s.Spust && s.Gotowa && !s.Przerywacz;
+            s.Blyski[0].Krok(dt); s.Blyski[1].Krok(dt);
             if (s.Moja) n = s.Km.Krok(dt, ognia);
             else
             {   // seria innego gracza: kadencja z zegara, stan skrzynki przychodzi w zdarzeniach
@@ -218,6 +220,7 @@ void fragment() {
                 p.Krok(dt * (i + 0.5) / Math.Max(1, n));   // rozłożenie serii w klatce
                 if (pociski.Count < MaxPociskow) pociski.Add(p);
                 s.Blysk = 0;
+                s.Blyski[s.Wieza ? s.Lufa : 0].Strzal(wl, kier);
                 // perspektywa: z kabiny własny km i burtowe (otwarty właz) z bliska, cudza wieżyczka przez kadłub; z zewnątrz z daleka
                 bool wlasna = s.Moja && !s.Bot;   // km bota u hosta brzmi jak cudzy (host nie siedzi w tej wieżyczce)
                 var (zestaw, zapas) = !zKabiny ? (m2Daleko, strzalOdl) : wlasna && s.Wieza && m2Wieza.Length > 0 ? (m2Wieza, strzal) : wlasna || !s.Wieza ? (m2Blisko, strzal) : (m2Kadlub, strzalOdl);
@@ -237,25 +240,29 @@ void fragment() {
                 if (ogony.Length > 0) { s.Ogon.Stream = ogony[los.Next(ogony.Length)]; s.Ogon.Position = wylot; s.Ogon.Play(); }
             }
             s.Blysk += dt;
-            bool plomien = s.Blysk < 0.035;
-            s.Plomien.Visible = plomien;
-            s.Plomien.Position = wylot + kier * 0.18f;
-            s.Swiatlo.Position = wylot;
-            s.Swiatlo.LightEnergy = plomien ? 2.5f : 0;
+            // światło błysku przed wylotem (lampa bez cieni: przy samej lufie świeciła przez kadłub na wnętrze wieżyczki)
+            s.Swiatlo.Position = wylot + kier * 0.6f;
+            s.Swiatlo.LightEnergy = s.Blysk < 0.03 ? Mathf.Lerp(1.6f, 0.4f, SwiatPogody()) : 0;
             s.Luski.Position = s.Os - kier * 0.25f;
             s.Luski.Emitting = ognia && s.Km.Stan == StanKm.Gotowy && !s.Wieza;   // wieżyczki: łuski do zsypu pod wieżyczką
         }
 
         // lot pocisków; podkroki, żeby trafić w okręt i wodę (866 m/s = 14 m na klatkę przy 60 fps)
-        // 2026-12-19 user: „wyglądają jak lasery”. Smugacz pirotechniczny to mały, czerwono-pomarańczowy punkt:
-        // w dzień przy słońcu ledwo widoczny, o zmierzchu i w nocy wyraźny. Jasność 0,22 (dzień) … 1,0 (noc), było stałe 2,2.
-        matSmugi.SetShaderParameter("jasnosc", Mathf.Lerp(1.0f, 0.15f, SwiatPogody()));
+        // dzień: nieprzezroczysty pomarańczowy punkt bez poświaty; noc: świeci (> 1 = lekka poświata). Wartości ze zrzutów.
+        float dzien = SwiatPogody();
+        matSmugi.SetShaderParameter("jasnosc", Mathf.Lerp(1.7f, 0.95f, dzien));
+        matSmugi.SetShaderParameter("krycie", Mathf.Lerp(0.3f, 0.85f, dzien));
+        BlyskLufy.UstawPore(dzien);
+        foreach (var t in trafienia) t.Krok(dt);
+        // najmniejsza szerokość liczona w pikselach ekranu: węższa smuga ginęła między pikselami (świecący środek < 1 piksela)
+        var kam = GetViewport().GetCamera3D();
+        double katPiksela = 2 * Math.Tan(Mathf.DegToRad(kam?.Fov ?? 60f) / 2) / Math.Max(200f, GetViewport().GetVisibleRect().Size.Y);
+        double minKat = Math.Max(0.002, 5.5 * katPiksela);
         var mm = smugi.Multimesh;
         int widoczne = 0;
         for (int i = pociski.Count - 1; i >= 0; i--)
         {
             var p = pociski[i];
-            var start = p.P;
             int pod = Math.Max(1, (int)Math.Ceiling(p.V.Dl * dt / 8));
             bool koniec = false;
             for (int k = 0; k < pod && !koniec; k++)
@@ -270,22 +277,29 @@ void fragment() {
                     koniec = true;
                 }
                 else if (JestOkret?.Invoke(p.P) == true) { Iskry(p.P, poczatek); koniec = true; }
-                else if (Trafienie?.Invoke(a, p.P, p.Bron) == true) { Iskry(p.P, poczatek); koniec = true; if (p.Bron >= 100) TrafilNas?.Invoke(p.P, p.Rodzaj, poczatek); }
+                else if (Trafienie?.Invoke(a, p.P, p.Bron) == true)
+                {
+                    var gdzie = MiejsceTrafienia ?? p.P; MiejsceTrafienia = null; koniec = true;
+                    Iskry(gdzie, poczatek);
+                    if (p.Bron >= 100) TrafilNas?.Invoke(gdzie, p.Rodzaj, poczatek); else BlyskTrafienia(gdzie, poczatek);
+                }
             }
             if (koniec || p.T > Pocisk.CzasZycia) { pociski.RemoveAt(i); continue; }
             pociski[i] = p;
             if (p.Smuga && p.T < Pocisk.SmugaPali && widoczne < MaxPociskow)
-            {   // smuga: odcinek od poprzedniej pozycji (rozmycie ruchu), najwyżej 18 m, grubsza z daleka
-                var od = p.P - start;
-                // długość jak w oku (bezwładność wzroku ~1/40 s), nie dłuższa niż droga od lufy
-                double dl = Math.Min(Math.Clamp(Math.Max(od.Dl, p.V.Dl * 0.012), 1, 10), Math.Max(0.5, p.T * p.V.Dl));
-                var srodek = SamolotWizual.Wek(p.P - od.Norm() * (dl / 2) - poczatek);
-                var z = SamolotWizual.Wek(od.Norm());
+            {   // długość jak w oku (ślad z ok. 8 ms lotu, niezależnie od liczby klatek), nie dłuższa niż droga od lufy
+                double dl = Math.Min(Math.Clamp(p.V.Dl * 0.008, 1, 7), Math.Max(0.5, p.T * p.V.Dl));
+                var kl = p.V.Norm();
+                var srodek = SamolotWizual.Wek(p.P - kl * (dl / 2) - poczatek);
+                var z = SamolotWizual.Wek(kl);
                 var x = Mathf.Abs(z.Y) < 0.95f ? z.Cross(Vector3.Up).Normalized() : z.Cross(Vector3.Right).Normalized();
                 var y = z.Cross(x);
-                // grubość ~0,6 mrad od kamery (2026-12-21 było 1,5 mrad: „białe kule z poświatą”), z bliska najmniej 3 cm
-                float gr = (float)Math.Max(0.03, (p.P - kamera).Dl * 0.0006);   // pełna szerokość paska (miękkie brzegi)
-                mm.SetInstanceTransform(widoczne++, new Transform3D(new Basis(x * gr, y * gr, z * (float)dl), srodek));
+                // cały kwadrat 5,5 piksela, świecący środek ok. 2 pikseli przy każdej rozdzielczości i przybliżeniu; z bliska najmniej 4 cm
+                float gr = (float)Math.Max(0.04, (p.P - kamera).Dl * minKat);
+                mm.SetInstanceTransform(widoczne, new Transform3D(new Basis(x * gr, y * gr, z * (float)dl), srodek));
+                // rozpala się na pierwszych ~50 m, dogasa pod koniec
+                float pal = Mathf.SmoothStep(0.01f, 0.06f, (float)p.T) * (1 - Mathf.SmoothStep(0.8f, 1f, (float)(p.T / Pocisk.SmugaPali)));
+                mm.SetInstanceCustomData(widoczne++, new Color(pal, 0, 0, 0));
             }
         }
         mm.VisibleInstanceCount = widoczne;
@@ -325,6 +339,22 @@ void fragment() {
             Position = SamolotWizual.Wek(gdzie - poczatek),
         };
         Dodaj(p);
+    }
+
+    readonly BlyskLufy[] trafienia = new BlyskLufy[12];
+    int nrTrafienia;
+    /// <summary>Pocisk .50 zapalający (M8/M20) w płatowcu Zero: krótki błysk i mały obłok, widoczne z kilkuset metrów.</summary>
+    void BlyskTrafienia(W3 gdzie, W3 poczatek)
+    {
+        var k = Czastki.Kotwica!;
+        trafienia[nrTrafienia++ % trafienia.Length].Strzal(k.ToLocal(SamolotWizual.Wek(gdzie - poczatek)), Vector3.Up);
+        if (efektow > 30) return;
+        Dodaj(new CpuParticles3D
+        {
+            Emitting = true, OneShot = true, Amount = 3, Lifetime = 0.7, Explosiveness = 1f, Spread = 180, InitialVelocityMin = 1, InitialVelocityMax = 3,
+            Mesh = new QuadMesh { Size = new Vector2(1.1f, 1.1f), Material = matPyl }, Gravity = Vector3.Zero, AnimOffsetMax = 1,
+            ScaleAmountCurve = Czastki.Rosnie(0.3f), ColorRamp = grPyl, Position = SamolotWizual.Wek(gdzie - poczatek),
+        });
     }
 
     void Dodaj(CpuParticles3D p)

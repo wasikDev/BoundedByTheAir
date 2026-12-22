@@ -124,9 +124,21 @@ void fragment() {
             if (mi == zaslepkaL || mi == zaslepkaR) continue;
             if (mi == frgL || mi == frgR) { ZamienMaterialy(mi); mi.Visible = false; continue; }
             bool szyba = mi.Name.ToString().StartsWith("SZYBY");
-            if (szyba) { ZrobSzybe(mi); continue; }
+            if (szyba)
+            {
+                ZrobSzybe(mi);
+                // stara szyba dziobu bombardiera leżała kilka cm za nierozciętym poszyciem; szyby okna są w STATION_BOMBARDIER.glb
+                if (mi.Name == "SZYBY")
+                {
+                    mi.MaterialOverride = null;
+                    for (int s = 0; s < mi.Mesh.GetSurfaceCount(); s++)
+                        mi.SetSurfaceOverrideMaterial(s, mi.Mesh.SurfaceGetMaterial(s)?.ResourceName == "MAT_GLASS_TURRET" ? Ukryty() : SamolotWizual.szyba);
+                }
+                continue;
+            }
             ZamienMaterialy(mi);
             var t = odwr * mi.GlobalTransform;
+            if (mi.Name == "WNETRZE") mi.SetInstanceShaderParameter("dziob_stary", 1f);   // zastępcze bryły dziobu (samolot.gdshader)
             mi.SetInstanceShaderParameter("poczatek", mi == skora ? Vector3.Zero : t.Origin);
             if (mi == skora) { mi.SetInstanceShaderParameter("szkielet", 1f); continue; }   // skóry nie kopiujemy do kawałków
             czesci.Add((mi, t));
@@ -218,7 +230,8 @@ void fragment() {
     }
 
     static ShaderMaterial? ukryty;
-    static StandardMaterial3D? celownik;
+    static ShaderMaterial Ukryty() => ukryty ??= new ShaderMaterial { Shader = new Shader { Code = "shader_type spatial; render_mode unshaded; void fragment() { discard; }" } };
+    static ShaderMaterial? celownik;
 
     static bool WWiezyczceDziobowej(Node n)
     {
@@ -237,16 +250,14 @@ void fragment() {
             // wyjątek: skrzynki w wieżyczce dziobowej (WIEZ_BOW_*) — tam nie ma nic od GPT, więc zostają widoczne
             if (mat.ResourceName == "MAT_INT_Amunicja" && !WWiezyczceDziobowej(mi))
             {
-                ukryty ??= new ShaderMaterial { Shader = new Shader { Code = "shader_type spatial; render_mode unshaded; void fragment() { discard; }" } };
-                mi.SetSurfaceOverrideMaterial(s, ukryty);
+                mi.SetSurfaceOverrideMaterial(s, Ukryty());
                 continue;
             }
             // wieżyczki: szyba pancerna przed strzelcem i szybka celownika kolimatorowego są szkłem (w modelu kryte jak blacha)
             if (mi.Name.ToString().StartsWith("WIEZ_") && mat.ResourceName is "MAT_Pancerz" or "MAT_Celownik_szybka")
             {
                 szyba ??= new ShaderMaterial { Shader = new Shader { Code = ShaderSzyby } };
-                celownik ??= new StandardMaterial3D { AlbedoColor = new Color(1.0f, 0.62f, 0.25f, 0.22f), ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded,
-                    Transparency = BaseMaterial3D.TransparencyEnum.Alpha, CullMode = BaseMaterial3D.CullModeEnum.Disabled, NoDepthTest = false };
+                celownik ??= new ShaderMaterial { Shader = new Shader { Code = ShaderCelownika } };
                 mi.SetSurfaceOverrideMaterial(s, mat.ResourceName == "MAT_Pancerz" ? szyba : celownik);
                 continue;
             }
@@ -288,6 +299,30 @@ void fragment() {
     // jako soczewki (zaburzona normalna łapie odbicia nieba i słońca, lekkie krycie), na postoju spływają w dół, w locie
     // pęd powietrza pcha je w górę szyby; wycieraczki zbierają wodę w swoim łuku na przednich szybach pilotów, a krople
     // wracają z deszczem. Szron to matowa warstwa od brzegów. Jeden materiał na całe oszklenie — koszt to kilka hashy na piksel szkła.
+    // Celownik kolimatorowy wieżyczek: prawie przezroczysta szybka i świetlny znak „w nieskończoności” — liczony z kierunku
+    // patrzenia w układzie luf, więc stoi na celu, gdy głowa się rusza, i znika poza szybką. Wzór znaku (kropka, okrąg
+    // o promieniu 50 mil, cztery kreski) i barwa to OCENA według amerykańskich celowników z epoki, nie rysunek PBM.
+    const string ShaderCelownika = @"
+shader_type spatial;
+render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
+uniform float jasnosc = 1.0;
+float linia(float odl, float pol, float px) { return 1.0 - smoothstep(pol, pol + px, abs(odl)); }
+void fragment() {
+    vec3 d = transpose(mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX)) * normalize(VERTEX);
+    vec2 a = d.xy / max(abs(d.z), 0.001);
+    float r = length(a), px = max(fwidth(r), 0.0004);
+    float znak = 1.0 - smoothstep(0.0028, 0.0028 + px, r);
+    znak = max(znak, linia(r - 0.050, 0.0011, px));
+    float dl = step(0.050, r) * step(r, 0.072);
+    znak = max(znak, dl * max(linia(a.x, 0.0010, px), linia(a.y, 0.0010, px)));
+    ALBEDO = mix(vec3(0.75, 0.80, 0.78) * 0.25 * pow(jasnosc, 4.0), vec3(1.0, 0.33, 0.05) * 1.3 * jasnosc, znak);
+    ALPHA = mix(0.05, 0.95, znak);
+}
+";
+
+    /// <summary>Jasność znaku celownika: przy oku przyzwyczajonym do ciemności (podbita ekspozycja) lampka przygaszona.</summary>
+    public static void UstawCelownik(float adaptacja) => celownik?.SetShaderParameter("jasnosc", 1f / Mathf.Max(1f, adaptacja));
+
     const string ShaderSzyby = @"
 shader_type spatial;
 render_mode blend_mix, cull_disabled, depth_draw_never;
@@ -421,7 +456,7 @@ void fragment() {
 }";
     static ShaderMaterial? szyba;
 
-    static void ZrobSzybe(MeshInstance3D mi)
+    public static void ZrobSzybe(MeshInstance3D mi)
     {
         szyba ??= new ShaderMaterial { Shader = new Shader { Code = ShaderSzyby } };
         var m = szyba;
@@ -507,7 +542,7 @@ void fragment() {
     /// <summary>Kolumny i wolanty (sprzężone): drążek −1..1 (+ do siebie), lotki −1..1 (+ w prawo).</summary>
     public void UstawWolanty(float drazek, float lotki)
     {
-        float kat = -drazek * 0.16f;              // ok. ±9° wychylenia kolumny przy podłodze (od siebie = góra do przodu)
+        float kat = drazek * 0.16f;               // ok. ±9° wychylenia kolumny przy podłodze; +X: góra do tyłu, czyli do pilota (przód samolotu = −Z)
         var rk = new Basis(Vector3.Right, kat);
         for (int i = 0; i < 2; i++)
         {
@@ -516,7 +551,8 @@ void fragment() {
             {
                 var piv = kolumna0[i].Origin;
                 var o = piv + rk * (wolant0[i].Origin - piv);
-                w.Transform = new Transform3D(rk * new Basis(osWolantu[i], -lotki * 1.4f) * wolant0[i].Basis, o);
+                // oś do przodu: dodatni kąt = zgodnie z zegarem dla pilota (w prawo)
+                w.Transform = new Transform3D(rk * new Basis(osWolantu[i], lotki * 1.4f) * wolant0[i].Basis, o);
             }
         }
     }

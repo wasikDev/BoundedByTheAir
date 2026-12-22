@@ -48,6 +48,7 @@ public partial class Hud : CanvasLayer
             l.AddThemeFontSizeOverride("font_size", rozm);
             l.AddThemeColorOverride("font_color", new Color(0.92f, 1f, 0.88f));
             l.AddThemeColorOverride("font_shadow_color", new Color(0, 0, 0, 0.85f));
+            l.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.7f)); l.AddThemeConstantOverride("outline_size", 4);   // jasne płyty (mechanik, szyby) nie zjadają liter
             l.AddThemeConstantOverride("shadow_offset_x", 1); l.AddThemeConstantOverride("shadow_offset_y", 1);
             AddChild(l);
             return l;
@@ -142,6 +143,7 @@ public partial class Hud : CanvasLayer
         siecInfo.Position = new Vector2(16, -120);
         siecInfo.GrowVertical = Control.GrowDirection.Begin;   // lista rośnie w górę od dołu ekranu
         siecInfo.OffsetTop = -12; siecInfo.OffsetBottom = -12;
+        siecInfo.AutowrapMode = TextServer.AutowrapMode.WordSmart;   // długa lista botów nie wchodzi pod panel radia (szerokość: Rozmiesc)
 
         // menu główne / pauza (src/Gra/MenuGlowne.cs)
         menu = new MenuGlowne { Name = "MenuGlowne" };
@@ -178,8 +180,22 @@ public partial class Hud : CanvasLayer
     {
         tel.Visible = siecInfo.Visible = podpowiedz.Visible = misjaL.Visible = meldunkiL.Visible = celownikOpis.Visible = !Czysty;
         meldunkiL.Visible &= Ustawienia.D.Napisy;
+        Rozmiesc();
         int rozm = Ustawienia.D.RozmiarNapisow switch { 0 => 15, 2 => 25, _ => 19 };
         if (meldunkiL.GetThemeFontSize("font_size") != rozm) meldunkiL.AddThemeFontSizeOverride("font_size", rozm);
+    }
+
+    /// <summary>Napisy nie nachodzą na siebie przy mniejszych oknach: meldunki na prawo od danych lotu (F10 je chowa) i nad panelem
+    /// radia/radaru, lista graczy i botów na lewo od podpowiedzi.</summary>
+    void Rozmiesc()
+    {
+        float szer = GetViewport().GetVisibleRect().Size.X;
+        bool panel = radioL.Visible && radioL.Text != "";
+        float lewy = tel.Visible && tel.Text != "" ? Mathf.Min(tel.GetMinimumSize().X + 40, szer * 0.45f) - szer / 2 : -500;
+        meldunkiL.OffsetLeft = Mathf.Max(-500, lewy);
+        meldunkiL.OffsetBottom = panel ? -Mathf.Max(190, radioL.Size.Y + 34) : -190;
+        siecInfo.OffsetBottom = podpowiedz.Visible && podpowiedz.Text != "" ? -88 : -12;   // nad wierszem podpowiedzi
+        siecInfo.OffsetRight = Mathf.Max(400, szer * 0.28f);   // zawija się na lewo od podpowiedzi F / stanu km i panelu radia
     }
 
     public void PokazMenu(bool widoczne, string st, bool wGrze = false)
@@ -257,6 +273,10 @@ public partial class Hud : CanvasLayer
             "engineer" => szukanie ? "silniki i paliwo: temp. głowic < 260 °C, zbiorniki (lampka FUEL TRANSFER), napięcie 28 V"
                 : powrot ? "czy paliwa starczy do bazy? przed wodowaniem mieszanka AUTO RICH"
                 : "pilnuj silników i paliwa, meldunki u góry ekranu",
+            "bombardier" => szukanie ? "obserwacja przed dziobem; B — celownik bombowy (piloci: pulpit 35 CELOWNIK, 34 P.D.I., klucz bomb 32)"
+                : kontakt ? "tablica bomb: MASTER, stabilizator, szyny, zamki w górę, zapalniki NOSE & TAIL, AUTO.; B — celownik, LPM na okręcie = cel, piloci lecą według P.D.I.; zrzut idzie sam"
+                : "obserwacja przed dziobem",
+            "turret_bow" or "turret_dorsal" or "turret_tail" => "obserwuj swój sektor, melduj samoloty „na godzinie”; LPM — ogień, R — przeładowanie / zacięcie; krótkie serie",
             _ => "usiądź przy stanowisku (F) — zadanie pojawi się tutaj",
         };
         // zimny samolot: na odprawie wiersz TY prowadzi przez rozruch stanowiska (ListaRozruchu.cs), potem zwykłe zadanie;

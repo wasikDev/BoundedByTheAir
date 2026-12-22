@@ -3,12 +3,12 @@
 // Liczy host (Systemy.Krok → MisjaKrok); klienci dostają stan w telemetrii (Tel.Uzbr…), wybuchy jako licznik WybNr.
 //
 // Założenia gry (C), opis w docs/KOKPIT_GRA.md:
-// - ładunek patrolu: 2 torpedy Mk 13 (po 2216 lb, zaczepy pod skrzydłem między gondolą a pływakiem) i 4 bomby 500 lb
+// - ładunek patrolu: 2 torpedy Mk 13 (po 2216 lb, belki pod skrzydłem między kadłubem a gondolą) i 4 bomby 500 lb
 //   AN-M64 w komorach gondol (po 2). PBM-3D nosił do 2 torped albo do 8000 lb bomb/bomb głębinowych w gondolach.
 // - TORPEDA: klucz odpalania w gnieździe (pulpit 13) + osłona podniesiona + przełącznik ZRZUT (pulpit 14) przy prądzie.
 //   Mk 13 z pierścieniem ogonowym (1944): zrzut do ok. 800 ft i 200 kt — wyżej/szybciej coraz częściej tonie albo
 //   biegnie „w kółko”/na dno. Bieg 33,5 kt, zasięg 6300 jardów, uzbraja się po ok. 350 m biegu.
-// - BOMBY: zrzut tylko salwą — gałka awaryjnego zrzutu (tablica 24). Z kluczem w gnieździe bomb (pulpit 32) bomby są
+// - BOMBY: tablica bombardiera (SystemyBombardier.cs) albo salwa pilotów — gałka awaryjnego zrzutu (tablica 24). Z kluczem w gnieździe bomb (pulpit 32) bomby są
 //   uzbrojone, bez klucza spadają „na bezpiecznik” (plusk, bez wybuchu). Drzwi komór otwierają się same przy zrzucie
 //   (silnik elektryczny ok. 3 s), przełącznik drzwi (tablica 22) na EMERGENCY otwiera je od razu (opór).
 //   Awaryjny zrzut zrzuca też torpedy, ale bez uzbrojenia (nie biegną).
@@ -37,9 +37,7 @@ public partial class Systemy
     public const double TorpedaVms = 33.5 * Jedn.Kt, TorpedaZasieg = 6300 * 0.9144, TorpedaUzbrojenie = 350;
 
     public readonly Torpeda[] Torpedy = { new(), new() };
-    public int Bomby = BombNaPoczatek;
     readonly List<Bomba> spadajace = new();
-    public double DrzwiBomb;               // 0..1 otwarcie drzwi komór w gondolach
     double drzwiDoZamkniecia;              // s: po zrzucie drzwi zamykają się same
     bool salwaCzeka;
     public int WybuchNr; public W3 WybuchPoz; public int WybuchRodzaj;   // Tel: licznik zdarzeń dla efektów
@@ -56,13 +54,18 @@ public partial class Systemy
     public void UzbrojenieOdNowa(Samolot s)
     {
         foreach (var t in Torpedy) { t.Stan = 1; t.Droga = t.Czas = 0; t.Wadliwa = t.Uzbrojona = false; }
-        Bomby = BombNaPoczatek; spadajace.Clear(); DrzwiBomb = 0; drzwiDoZamkniecia = 0; salwaCzeka = false;
+        BombardierOdNowa(); spadajace.Clear(); drzwiDoZamkniecia = 0; salwaCzeka = salwaBom = false;
         if (s.Inicjacje == inicjacjeUzbr) s.Masa += zrzuconaMasa;   // po Inicjuj() masa jest już pełna
         zrzuconaMasa = 0; inicjacjeUzbr = s.Inicjacje;
         CelUszkodzenie = CelTonie = 0; trafieniaTorped = trafieniaBomb = 0;
         uzbrInit = false;
     }
 
+    /// <summary>Miejsca ładunku w układzie modelu (tools/models/komory_bombowe.py): bomby 0 = L zewn., 1 = P zewn., 2 = L wewn.,
+    /// 3 = P wewn. na dolnych zaczepach komór w gondolach; torpedy na belkach między kadłubem a gondolą (0 = L, 1 = P).</summary>
+    public static W3 PunktBomby(int b) => new((b % 2 == 0 ? -1 : 1) * (3.594 + (b < 2 ? 0.31 : -0.31)), 3.66, 10.05);
+    public static W3 PunktTorpedy(int i) => new(i == 0 ? -2.19 : 2.19, 2.96, 8.9);
+    W3 PunktModelu(Samolot s, W3 p) => PunktModelu(s, p.X, p.Y, p.Z);
     W3 PunktModelu(Samolot s, double x, double y, double z) => s.Poz + s.Q.Obroc(new W3(x, y, z) - s.SrodekMasyModelu);
 
     void UzbrojenieKrok(double dt, Samolot s)
@@ -89,24 +92,14 @@ public partial class Systemy
         if (salwa && !poprzSalwa) { salwaCzeka = true; Meldunki.Add("Awaryjny zrzut: drzwi komór otwierają się, salwa!"); }
         poprzSalwa = salwa;
 
-        // drzwi komór bombowych: silnik elektryczny ok. 3 s, EMERGENCY otwiera od razu (mechanicznie), z prądem albo bez
-        bool otworz = salwaCzeka || K.Poz(i_("DRZWI_BOMB")) == 1 || drzwiDoZamkniecia > 0;
-        double szybk = K.Poz(i_("DRZWI_BOMB")) == 1 ? 1.5 : prad ? 1 / 3.0 : 0;
-        DrzwiBomb = Jedn.Ku(DrzwiBomb, otworz ? 1 : 0, dt * szybk);
-        if (drzwiDoZamkniecia > 0) drzwiDoZamkniecia -= dt;
+        BombardierKrok(dt, s);           // tablica bombardiera (SystemyBombardier.cs)
+        DrzwiKomorKrok(dt, prad);
         if (salwaCzeka && DrzwiBomb > 0.85)
         {
             salwaCzeka = false;
             bool uzbr = K.Wl(i_("KLUCZ_BOMB")) && prad;
             int ile = Bomby;
-            for (int b = 0; b < ile; b++)
-            {
-                double x = (b % 2 == 0 ? -1 : 1) * 3.59, z = 9.0 + (b / 2) * 0.9;
-                var p = PunktModelu(s, x, 3.2, z);
-                spadajace.Add(new Bomba { Poz = p, V = s.V + new W3(0, -1, 0), Uzbrojona = uzbr });
-                s.Masa -= MasaBombyKg; zrzuconaMasa += MasaBombyKg;
-            }
-            Bomby = 0;
+            for (int b = 0; b < 4; b++) ZrzucBombe(b, s, uzbr);
             for (int i = 0; i < 2; i++) if (Torpedy[i].Stan == 1) ZrzucTorpede(i, s, false);
             if (ile > 0) Meldunki.Add($"Zrzucono {ile} bomb{(ile == 1 ? "ę" : "y")} 500 lb {(uzbr ? "UZBROJONE" : "na bezpiecznik (bez klucza)")}.");
             drzwiDoZamkniecia = 6;
@@ -155,7 +148,7 @@ public partial class Systemy
     {
         var t = Torpedy[i];
         t.Stan = 2; t.Czas = 0; t.Droga = 0;
-        t.Poz = PunktModelu(s, i == 0 ? -6.1 : 6.1, 3.9, 8.6);
+        t.Poz = PunktModelu(s, PunktTorpedy(i));
         t.V = s.V + s.Q.Obroc(new W3(0, -1.5, 0));
         t.Kurs = Math.Atan2(s.V.X, -s.V.Z);
         t.IasZrzutu = s.IasKt; t.WysZrzutu = s.Poz.Y;

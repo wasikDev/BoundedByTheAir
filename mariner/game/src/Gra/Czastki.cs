@@ -138,6 +138,67 @@ void fragment() {
         TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmaps, CullMode = BaseMaterial3D.CullModeEnum.Disabled,
     };
 
+    static ImageTexture? szum;
+    static Shader? dymShader;
+
+    /// <summary>Szum bezszwowy (skala szarości) do kłębów dymu, płomieni i błysków.</summary>
+    public static ImageTexture Szum()
+    {
+        if (szum != null) return szum;
+        var sz = new FastNoiseLite { NoiseType = FastNoiseLite.NoiseTypeEnum.SimplexSmooth, Frequency = 0.012f, FractalOctaves = 4, Seed = 11 };
+        var img = sz.GetSeamlessImage(256, 256);
+        img.GenerateMipmaps();
+        return szum = ImageTexture.CreateFromImage(img);
+    }
+
+    /// <summary>Dym i para (2026-12-22): kłąb oświetlony słońcem i niebem jak kula (jasna strona od słońca, w nocy ciemny),
+    /// kształt z dużego, wolnego szumu innego dla każdej cząstki. Dawny Mat() był nieoświetlony i drobnoziarnisty: dym wyglądał
+    /// jak korek, na tle wody beżowy, a w nocy świecił. zar &gt; 0: kula ognia świeci kolorem rampy.</summary>
+    public static ShaderMaterial MatDym(float zar = 0)
+    {
+        var m = new ShaderMaterial { Shader = dymShader ??= new Shader { Code = KodDymu } };
+        m.SetShaderParameter("szum", Szum());
+        m.SetShaderParameter("zar", zar);
+        return m;
+    }
+
+    const string KodDymu = """
+shader_type spatial;
+render_mode cull_disabled, depth_draw_never, shadows_disabled, specular_disabled, diffuse_lambert_wrap;
+uniform sampler2D szum : filter_linear_mipmap, repeat_enable;
+uniform sampler2D glebia : hint_depth_texture, filter_nearest, repeat_disable;
+uniform float zar = 0.0;
+varying vec2 cs;
+varying float ziarno;
+void vertex() {
+    float k = INSTANCE_CUSTOM.x;
+    cs = vec2(cos(k), sin(k));
+    ziarno = INSTANCE_CUSTOM.z;
+    float sk = length(MODEL_MATRIX[0].xyz);
+    vec2 r = vec2(VERTEX.x * cs.x - VERTEX.y * cs.y, VERTEX.x * cs.y + VERTEX.y * cs.x) * sk;
+    vec3 w = MODEL_MATRIX[3].xyz + INV_VIEW_MATRIX[0].xyz * r.x + INV_VIEW_MATRIX[1].xyz * r.y;
+    MODELVIEW_MATRIX = VIEW_MATRIX;
+    VERTEX = w;
+    NORMAL = INV_VIEW_MATRIX[2].xyz;
+}
+void fragment() {
+    vec2 p = vec2(UV.x * 2.0 - 1.0, 1.0 - UV.y * 2.0);
+    float r2 = dot(p, p);
+    vec2 pr = vec2(p.x * cs.x - p.y * cs.y, p.x * cs.y + p.y * cs.x);      // z powrotem do osi ekranu (kłąb jest obrócony)
+    float n = texture(szum, UV * 0.6 + ziarno * vec2(3.17, 5.71)).r;
+    float d = 1.0 - smoothstep(0.25, 1.05, sqrt(r2) + (0.5 - n) * 0.5);
+    d *= 1.0 - smoothstep(0.7, 1.0, r2);                                     // nigdy nie dochodzi do brzegu kwadratu
+    NORMAL = normalize(vec3(pr + (n - 0.5) * 0.6, 0.35 + sqrt(max(0.0, 1.0 - r2))));
+    float z = texture(glebia, SCREEN_UV).r;
+    vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, z, 1.0);
+    float blisko = clamp((VERTEX.z - v.z / v.w) / 1.2, 0.0, 1.0);
+    ALBEDO = COLOR.rgb * (0.8 + 0.4 * n);
+    EMISSION = COLOR.rgb * zar * (0.4 + 1.2 * n);
+    ROUGHNESS = 1.0;
+    ALPHA = clamp(d * COLOR.a * blisko * smoothstep(0.1, 1.5, -VERTEX.z), 0.0, 1.0);
+}
+""";
+
     /// <summary>Krzywa rozmiaru w czasie życia: od a do 1 (kłąb rośnie, gdy się rozwiewa).</summary>
     public static Curve Rosnie(float a = 0.25f)
     {
@@ -165,6 +226,7 @@ void fragment() {
     /// <summary>Losowy obrót i powolne kręcenie (billboard Particles bierze kąt z cząstki).</summary>
     public static void Obrot(CpuParticles3D p, float kreci = 30)
     {
+        p.AnimOffsetMin = 0; p.AnimOffsetMax = 1;   // ziarno kształtu cząstki (INSTANCE_CUSTOM.z) dla MatDym
         p.AngleMin = -180; p.AngleMax = 180;
         p.AngularVelocityMin = -kreci; p.AngularVelocityMax = kreci;
     }
@@ -214,7 +276,7 @@ public sealed class Slad
         var a = k.ToLocal(zrodlo.ToGlobal(lok));
         if (!maPoprz || (a - poprz).Length() > 60) poprz = a;
         for (int i = 0; i < pkt.Length; i++)
-            pkt[i] = poprz.Lerp(a, (float)los.NextDouble()) + b * new Vector3(R() * pudlo.X, R() * pudlo.Y, R() * pudlo.Z);
+            pkt[i] = poprz.Lerp(a, (i + (float)los.NextDouble()) / pkt.Length) + b * new Vector3(R() * pudlo.X, R() * pudlo.Y, R() * pudlo.Z);
         P.EmissionPoints = pkt;
         P.Direction = (b * kierLok).Normalized();
         poprz = a; maPoprz = true;

@@ -1,6 +1,6 @@
 // Komory bombowe w gondolach (KOMORY_BOMBOWE.glb z tools/models/komory_bombowe.py): wnętrze z zaczepami, ruchome drzwi,
 // bomby 500 lb i torpedy Mk 13 na belkach pod skrzydłem. Sam wygląd: stan drzwi i ładunku przychodzi w telemetrii
-// (Tel.DrzwiBomb, Tel.Uzbr). Otwór w poszyciu gondoli wycina samolot.gdshader (w_komorze).
+// (Tel.DrzwiBomb, Tel.DrzwiBombP, Tel.Uzbr). Otwór w poszyciu gondoli wycina samolot.gdshader (w_komorze).
 using System;
 using Godot;
 using Mariner.Sim;
@@ -11,7 +11,9 @@ public partial class SamolotWizual
 {
     const string SciezkaKomor = "res://assets/samolot/KOMORY_BOMBOWE.glb";
     const float XKomory = 3.594f;
-    public static bool SaKomory { get; private set; }
+    public static Mesh? MeshBomby { get; private set; }
+    public static Mesh? MeshTorpedy { get; private set; }
+    bool saKomory;
     public static float DrzwiPokaz = -1;   // --drzwi_bomb= (zrzuty)
     readonly Node3D?[] komora = new Node3D?[2];
     readonly (Node3D W, Transform3D T0, Vector3 Os, float Kat)[][] drzwiKomor = { Array.Empty<(Node3D, Transform3D, Vector3, float)>(), Array.Empty<(Node3D, Transform3D, Vector3, float)>() };
@@ -21,7 +23,6 @@ public partial class SamolotWizual
 
     void ZbudujKomory()
     {
-        SaKomory = false;
         if (!ResourceLoader.Exists(SciezkaKomor)) return;
         var zrodlo = GD.Load<PackedScene>(SciezkaKomor).Instantiate<Node3D>();
         ShaderMaterial? poszycie = null;
@@ -60,17 +61,17 @@ public partial class SamolotWizual
         }
         zrodlo.Free();
         foreach (var sm in materialy.Values) sm.SetShaderParameter("komory", 1f);
-        SaKomory = true;
+        MeshBomby = bomba; MeshTorpedy = torpeda; saKomory = true;
     }
 
     public void KomoryAktualizuj(float[]? tel)
     {
-        if (!SaKomory || tel == null || tel.Length < Tel.Ile) return;
+        if (!saKomory || tel == null || tel.Length < Tel.Ile) return;
         int uz = (int)tel[Tel.Uzbr];
         for (int i = 0; i < 2; i++)
         {
             komora[i]!.Position = new Vector3(0, UgiecieGondoli(i == 0 ? prL : prR), 0);   // gondola siedzi na uginającym się skrzydle
-            float o = DrzwiPokaz >= 0 ? DrzwiPokaz : tel[Tel.DrzwiBomb];
+            float o = DrzwiPokaz >= 0 ? DrzwiPokaz : tel[i == 0 ? Tel.DrzwiBomb : Tel.DrzwiBombP];
             foreach (var (w, t0, os, kat) in drzwiKomor[i]) w.Transform = new Transform3D(new Basis(os, kat * o) * t0.Basis, t0.Origin);
             torpedaNaBelce[i]!.Visible = (uz & (1 << i)) != 0;
         }

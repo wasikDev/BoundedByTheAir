@@ -180,6 +180,7 @@ public static partial class Kabina
         DodajRadar();
         DodajAwarie();
         DodajLampki();    // KabinaLampki.cs — na końcu, żeby nie przesuwać indeksów starszych elementów
+        DodajBombardiera();   // KabinaBombardier.cs
         ZbudujObwody();   // KabinaObwody.cs — po wszystkich stanowiskach
     }
 

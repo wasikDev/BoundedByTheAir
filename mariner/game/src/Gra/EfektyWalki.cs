@@ -16,7 +16,8 @@ public partial class EfektyWalki : Node3D
     int nrGlosu;
     AudioStreamWav pyk = null!, pyk2 = null!, huk20 = null!, plusk = null!, wybuch = null!;
     AudioStream? pykN, huk20N, wybuchN, pluskN, dalekiN, woda1N, torpedaN;
-    StandardMaterial3D mBlysk = null!, mDym = null!, mOdlamki = null!;
+    StandardMaterial3D mBlysk = null!, mOdlamki = null!;
+    ShaderMaterial mDym = null!, mKula = null!;
     Gradient grDym = null!, grBlysk = null!, grOgienWody = null!;
     int aktywnych;
     double ostatniPyk;
@@ -38,14 +39,15 @@ public partial class EfektyWalki : Node3D
             AddChild(glosy[i]);
         }
         mBlysk = Czastki.Mat(Colors.White, true, true);
-        mDym = Czastki.Mat(Colors.White);
+        mDym = Czastki.MatDym();
+        mKula = Czastki.MatDym(1.7f);   // kula ognia: świeci kolorem rampy, gasnąc robi się dymem
         // odłamki: strzępy blachy (alfa z tekstury), metal, obracające się w locie
         mOdlamki = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.58f, 0.6f), AlbedoTexture = Czastki.Blaszka(), Metallic = 0.8f, Roughness = 0.35f,
             Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor, AlphaScissorThreshold = 0.5f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
         // kłąb po trafieniu: kilkanaście cząstek startuje w jednym punkcie, więc pojedyncza musi być rzadka (≤ 0,2) —
         // przy 0,45 nakładały się w nieprzezroczystą czarną kulę
         grDym = Czastki.Grad((0, new Color(0.5f, 0.48f, 0.45f, 0)), (0.12f, new Color(0.42f, 0.4f, 0.38f, 0.2f)), (0.5f, new Color(0.5f, 0.5f, 0.5f, 0.12f)), (1, new Color(0.6f, 0.6f, 0.6f, 0)));
-        grOgienWody = Czastki.Grad((0, new Color(1, 0.8f, 0.4f, 0)), (0.1f, new Color(1, 0.6f, 0.15f, 0.8f)), (0.5f, new Color(0.6f, 0.15f, 0.03f, 0.5f)), (1, new Color(0.1f, 0.08f, 0.07f, 0)));
+        grOgienWody = Czastki.Grad((0, new Color(1, 0.6f, 0.2f, 0)), (0.04f, new Color(1, 0.42f, 0.09f, 0.85f)), (0.3f, new Color(0.75f, 0.2f, 0.03f, 0.7f)), (0.55f, new Color(0.12f, 0.04f, 0.02f, 0.55f)), (0.75f, new Color(0.04f, 0.035f, 0.03f, 0.4f)), (1, new Color(0.05f, 0.05f, 0.05f, 0)));
         grBlysk = Czastki.Grad((0, new Color(1, 0.97f, 0.85f, 1)), (0.35f, new Color(1, 0.65f, 0.2f, 0.9f)), (1, new Color(0.6f, 0.15f, 0.02f, 0)));
     }
 
@@ -117,21 +119,33 @@ public partial class EfektyWalki : Node3D
         }
     }
 
+    /// <summary>Kula ognia paliwa: kłęby startują z objętości (r m), nie z punktu, więc zlewają się w jedną bryłę, która gaśnie w czarny dym.</summary>
+    void KulaOgnia(Vector3 gdzie, float r, float kwadrat)
+    {
+        var p = Wyrzut(gdzie, false, 70, 2.4f, new QuadMesh { Size = new Vector2(kwadrat, kwadrat), Material = mKula }, grOgienWody, 2, 7, new Vector3(0, 5, 0), 1.2f, 0.9f, Vector3.Up, 100, 2);
+        if (p == null) return;
+        p.EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere; p.EmissionSphereRadius = r;
+        p.ScaleAmountCurve = Czastki.Rosnie(0.55f);
+    }
+
     /// <summary>Zestrzelony myśliwiec wpadł do wody (świat, poziom wody).</summary>
     public void Wpadl(W3 gdzie, W3 poczatek)
     {
         var sw = SamolotWizual.Wek(gdzie - poczatek);
         Graj(pluskN ?? plusk, sw, this, 10, pluskN != null ? 1f : 0.6f);
         Graj(wybuchN ?? wybuch, sw, this, 8, wybuchN != null ? 1f : 0.55f);
-        Wyrzut(sw + Vector3.Up * 2, false, 60, 1.0f, new QuadMesh { Size = new Vector2(3.5f, 3.5f), Material = Czastki.Mat(Colors.White) }, grOgienWody, 3, 12, new Vector3(0, 3, 0), 1.3f);
+        KulaOgnia(sw + Vector3.Up * 3, 4, 9);
+        // słup wody po uderzeniu kadłuba (wysokość ok. 15 m, zgadnięta)
+        var piana = Czastki.Grad((0, new Color(0.9f, 0.93f, 0.96f, 0)), (0.06f, new Color(0.9f, 0.93f, 0.96f, 0.6f)), (0.6f, new Color(0.85f, 0.89f, 0.92f, 0.3f)), (1, new Color(0.85f, 0.88f, 0.9f, 0)));
+        Wyrzut(sw, false, 50, 3f, new QuadMesh { Size = new Vector2(6f, 6f), Material = mDym }, piana, 7, 18, new Vector3(0, -9.8f, 0), 1.1f, 0.95f, Vector3.Up, 28, 0.5f);
         // dym z płonącej plamy paliwa: kolumna przez ~25 s
         if (aktywnych > 30) return;
         var d = new CpuParticles3D
         {
-            Emitting = true, Amount = 160, Lifetime = 9, Explosiveness = 0f,
-            Mesh = new QuadMesh { Size = new Vector2(10f, 10f), Material = mDym }, Direction = Vector3.Up, Spread = 15,
-            InitialVelocityMin = 3, InitialVelocityMax = 6, Gravity = new Vector3(0, 0.8f, 0), ScaleAmountMin = 0.8f, ScaleAmountMax = 1.2f, ColorRamp = Czastki.Grad((0, new Color(0.1f, 0.09f, 0.08f, 0)), (0.08f, new Color(0.1f, 0.09f, 0.08f, 0.6f)), (1, new Color(0.45f, 0.45f, 0.46f, 0))),
-            ScaleAmountCurve = Czastki.Rosnie(0.2f), AngleMin = -180, AngleMax = 180, AngularVelocityMin = -15, AngularVelocityMax = 15,
+            Emitting = true, Amount = 140, Lifetime = 10, Explosiveness = 0f,
+            Mesh = new QuadMesh { Size = new Vector2(16f, 16f), Material = mDym }, Direction = Vector3.Up, Spread = 15,
+            InitialVelocityMin = 3, InitialVelocityMax = 6, Gravity = new Vector3(0, 0.8f, 0), ScaleAmountMin = 0.8f, ScaleAmountMax = 1.2f, ColorRamp = Czastki.Grad((0, new Color(0.1f, 0.09f, 0.08f, 0)), (0.08f, new Color(0.04f, 0.037f, 0.035f, 0.6f)), (1, new Color(0.15f, 0.15f, 0.155f, 0))),
+            ScaleAmountCurve = Czastki.Rosnie(0.35f), AnimOffsetMax = 1, AngleMin = -180, AngleMax = 180, AngularVelocityMin = -15, AngularVelocityMax = 15,
             EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere, EmissionSphereRadius = 4, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
         };
         aktywnych++;
@@ -148,7 +162,7 @@ public partial class EfektyWalki : Node3D
         var sw = SamolotWizual.Wek(gdzie - poczatek);
         double odl = (gdzie - pozSam).Dl;
         var bialy = Czastki.Grad((0, new Color(1, 1, 1, 0)), (0.08f, new Color(0.95f, 0.97f, 1, 0.75f)), (0.6f, new Color(0.9f, 0.93f, 0.95f, 0.35f)), (1, new Color(0.9f, 0.92f, 0.95f, 0)));
-        var mKlab = Czastki.Mat(Colors.White);
+        var mKlab = mDym;
         if (rodzaj == Systemy.WybPlusk)
         {   // torpeda/bomba wchodzi w wodę bez wybuchu
             if (woda1N != null || pluskN != null) Graj(woda1N ?? pluskN!, sw, this, 6, 0.9f, 1500, 20);
@@ -171,15 +185,15 @@ public partial class EfektyWalki : Node3D
             Wyrzut(sw, false, 30, 6f, new QuadMesh { Size = new Vector2(12f, 12f), Material = mKlab }, bialy, 2, 6, new Vector3(0, 0.2f, 0), 1.4f, 0.8f, Vector3.Up, 80, 0.5f);
         }
         if (!wCel) return;
-        Wyrzut(sw + Vector3.Up * 4, false, 50, 1.2f, new QuadMesh { Size = new Vector2(6f, 6f), Material = Czastki.Mat(Colors.White) }, grOgienWody, 4, 16, new Vector3(0, 3, 0), 1.4f);
+        KulaOgnia(sw + Vector3.Up * 5, 5, 11);
         if (aktywnych > 30) return;
         var d = new CpuParticles3D
         {
             Emitting = true, Amount = 200, Lifetime = 14, Explosiveness = 0f,
             Mesh = new QuadMesh { Size = new Vector2(14f, 14f), Material = mDym }, Direction = Vector3.Up, Spread = 12,
             InitialVelocityMin = 4, InitialVelocityMax = 8, Gravity = new Vector3(1.2f, 0.6f, 0), ScaleAmountMin = 0.8f, ScaleAmountMax = 1.3f,
-            ColorRamp = Czastki.Grad((0, new Color(0.08f, 0.07f, 0.06f, 0)), (0.06f, new Color(0.09f, 0.08f, 0.07f, 0.65f)), (1, new Color(0.4f, 0.4f, 0.42f, 0))),
-            ScaleAmountCurve = Czastki.Rosnie(0.2f), AngleMin = -180, AngleMax = 180, AngularVelocityMin = -10, AngularVelocityMax = 10,
+            ColorRamp = Czastki.Grad((0, new Color(0.08f, 0.07f, 0.06f, 0)), (0.06f, new Color(0.04f, 0.036f, 0.033f, 0.65f)), (1, new Color(0.14f, 0.14f, 0.15f, 0))),
+            ScaleAmountCurve = Czastki.Rosnie(0.35f), AnimOffsetMax = 1, AngleMin = -180, AngleMax = 180, AngularVelocityMin = -10, AngularVelocityMax = 10,
             EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere, EmissionSphereRadius = 6, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             VisibilityAabb = new Aabb(new Vector3(-200, -20, -200), new Vector3(400, 400, 400)),
         };

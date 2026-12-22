@@ -55,8 +55,10 @@ uniform vec3 amb_kol[5];
 uniform float amb_jest = 0.0;
 
 instance uniform float drzwi_komory = 0.0;   // 1 = skrzydło drzwi komory bombowej (KOMORY_BOMBOWE.glb): węzeł już ugięty, bez wycinania
+instance uniform float dziob_stary = 0.0;   // 1 = siatka WNETRZE: zastępcze bryły w dziobie ukryte (jest STATION_BOMBARDIER.glb)
 
 varying vec3 poz_m;
+varying float n_y;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
 float szum(vec2 p) {
@@ -99,13 +101,27 @@ float ugiecie(float ax, bool lewe) {
 
 void vertex() {
 	poz_m = VERTEX + poczatek;
+	n_y = NORMAL.y;
 	if (poz_m.z < z_skrzydla_max && tryb < 0.5 && szkielet < 0.5 && drzwi_komory < 0.5) {
 		VERTEX.y += ugiecie(abs(poz_m.x), poz_m.x < 0.0);
 	}
 }
 
+// otwory w poszyciu dziobu (tools/models/dziob_bombardiera.py: OK_X, OK_H0/1, PO_*): górne szyby okna celownika i okrągłe
+// szyby w burtach; w modelu kadłuba poszycie jest tu ciągłe, więc szkło nic nie pokazywało
+bool otwor_dziobu(vec3 p) {
+	if (p.z > 0.62) return false;
+	if (abs(p.x) < 0.236 && p.y > 1.735 && p.y < 2.105) return true;
+	return abs(p.x) > 0.30 && distance(p.yz, vec2(1.760, 0.470)) < 0.095;
+}
+
 void fragment() {
 	if (komory > 0.5 && drzwi_komory < 0.5 && tryb < 0.5 && w_komorze(poz_m, szkielet > 0.5)) discard;
+	if (tryb < 0.5) {
+		if (dziob_stary > 0.5) {
+			if (poz_m.z > 0.85 && poz_m.z < 2.05 && poz_m.y > (n_y < -0.5 ? 0.88 : 0.905) && poz_m.y < 2.0 && abs(poz_m.x) < 0.70) discard;
+		} else if (otwor_dziobu(poz_m)) discard;
+	}
 	bool lewe = poz_m.x < 0.0;
 	float ax = abs(poz_m.x);
 	bool w_obszarze_skrzydla = poz_m.z < z_skrzydla_max;

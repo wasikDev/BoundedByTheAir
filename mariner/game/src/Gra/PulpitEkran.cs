@@ -106,7 +106,7 @@ void fragment() {
             rys.CelownikTekst = (cf & Tel.CelZas) == 0 ? "CELOWNIK BEZ ZASILANIA — pilot: pulpit 35 (CELOWNIK) ON"
                 : (cf & Tel.CelMa) == 0 ? $"Myszą na cel, LPM — zaznacz (blisko okrętu: śledzi okręt).  Bomby: {bomby}.  Kółko — powiększenie, B — wyjdź"
                 : $"CEL ZAZNACZONY   do zrzutu {(tz >= 0 ? $"{tz:F0} s" : "—")}   poprawka {(Math.Abs(t[Tel.Pdi]) < 0.05f ? "na kursie" : t[Tel.Pdi] > 0 ? "w PRAWO" : "w LEWO")}"
-                  + $"   drzwi {(t[Tel.DrzwiBomb] > 0.85f ? "OTWARTE" : t[Tel.DrzwiBomb] > 0.05f ? "otwierają się" : "zamknięte")}   klucz bomb {(k.Wl(Kabina.I("KLUCZ_BOMB")) ? "w gnieździe" : "BRAK (bez uzbrojenia)")}   PPM — skasuj";
+                  + $"   drzwi {(Math.Min(t[Tel.DrzwiBomb], t[Tel.DrzwiBombP]) > 0.85f ? "OTWARTE" : Math.Max(t[Tel.DrzwiBomb], t[Tel.DrzwiBombP]) > 0.05f ? "otwierają się" : "zamknięte")}   klucz bomb {(k.Wl(Kabina.I("KLUCZ_BOMB")) ? "w gnieździe" : "BRAK (bez uzbrojenia)")}   PPM — skasuj";
             rys.Pdi2 = (cf & Tel.CelMa) != 0 ? t[Tel.Pdi] : 0;
         }
         rys.QueueRedraw();
@@ -115,7 +115,7 @@ void fragment() {
         if (icsNr >= 0 && nr != icsNr)
         {
             int od = (int)t[Tel.IcsOd];
-            float gl = klucz == "pilot" ? k.W[Kabina.I("ICS_1")] * k.W[Kabina.I("STACJA_L")] * 2 : klucz == "copilot" ? k.W[Kabina.I("ICS_2")] * k.W[Kabina.I("STACJA_P")] * 2 : 0.8f;
+            float gl = klucz == "pilot" ? k.W[Kabina.I("ICS_1")] * k.W[Kabina.I("STACJA_L")] * 2 : klucz == "copilot" ? k.W[Kabina.I("ICS_2")] * k.W[Kabina.I("STACJA_P")] * 2 : klucz == "bombardier" ? k.W[Kabina.I("BOM_GLOSNOSC")] * 1.33f : 0.8f;
             if (gl > 0.02f) { brzeczyk.VolumeDb = Mathf.LinearToDb(Mathf.Clamp(gl, 0.02f, 1.2f)) - 4; brzeczyk.Play(); }
             Meldunek?.Invoke($"Interkom: wywołanie od {(od == 0 ? "pilotów" : "radiooperatora")} — brzęczyk.");
         }

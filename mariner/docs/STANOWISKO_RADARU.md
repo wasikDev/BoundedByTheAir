@@ -20,7 +20,8 @@ Radarzysta siedzi przy lewej burcie (x −0,75, s 4,87), twarzą do przodu.
 - Stół (blat 0,72 m nad pokładem) na wsporniku burtowym i dwóch nogach; wskaźnik na tacy z 4 amortyzatorami, PPI 5" i ekran A 3",
   uchwyty, żaluzje, tabliczka ostrzegawcza, złącza i kable do burty.
 - Skrzynka C-60/AP na wsporniku, obrócona 25° do fotela i odchylona 12°.
-- Skrzynka interfonu na burcie przy lewym barku, słuchawki na haku, podkładka z dziennikiem radaru (RADAR LOG).
+- Skrzynka interfonu na burcie przy lewym barku, słuchawki na haku, podkładka z dziennikiem radaru (RADAR LOG) pod iluminatorem
+  (od 2026-12-22; wcześniej zasłaniała szybę i wchodziła w jej ramę).
 - Pivoty jak w starym modelu (`PIV_CONTROL_00…11`, `PIV_SWITCH_00…05`, `PIV_RADAR_SEAT_*`). Pokrętła w spoczynku = minimum
   (kreska na 7:30), 270° w prawo; dźwigienki w spoczynku do góry.
 

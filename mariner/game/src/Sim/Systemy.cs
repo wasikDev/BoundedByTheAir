@@ -182,6 +182,8 @@ public partial class Systemy
         for (int k = 0; k < 2; k++) if (K.Wl(i_(k == 0 ? "WYCIER_L" : "WYCIER_P"))) pobor += 4;
         if (K.Wl(i_("CELOWNIK"))) pobor += 5; if (K.Wl(i_("PDI"))) pobor += 1; if (K.Wl(i_("IFF_1"))) pobor += 3;
         for (int k = 1; k <= 11; k++) if (K.Wl(i_($"SWIATLA_{k}"))) pobor += k <= 2 ? 20 : 3;
+        if (TablicaBomb) pobor += 2 + (K.Wl(i_("BOM_STABILIZATOR")) ? 8 : 0);
+        if (PradDziobu) pobor += K.Wart(i_("BOM_SWIATLO_TABLICY")) + K.Wart(i_("BOM_SWIATLO_PRZYRZADOW")) + (K.Wl(i_("BOM_REFLEKTOREK")) ? 1 : 0) + (K.Wl(i_("BOM_JB_SWIATLO")) ? 2 : 0);
         if (K.Wl(i_("BEZP25_4"))) pobor += 10;
         pobor += 6 * (K.Wart(i_("UV_L")) + K.Wart(i_("UV_P")) + K.Wart(i_("PODSW_DOL")) + K.Wart(i_("PODSW_GORA")));
         // odbiorniki stanowiska mechanika
