@@ -21,7 +21,7 @@ static class WrogTaktykaTest
         s.Q.Katy(out _, out double poch, out double prze);
         s.Ster.Pochylenie = Math.Clamp(0.15 * (1 - poch / Jedn.Deg) - 2.0 * s.Om.X, -1, 1);
         s.Ster.Przechylenie = Math.Clamp(-1.5 * prze + 0.8 * s.Om.Z, -1, 1);
-        s.Ster.Kierunek = Math.Clamp(-3 * s.Beta, -1, 1);
+        s.Ster.Kierunek = Math.Clamp(3 * s.Beta, -1, 1);
     }
 
     public static void Uruchom(Geometria geo)
@@ -34,6 +34,8 @@ static class WrogTaktykaTest
             int pociski = 0, trafienia = 0, ataki = 0, kleszczeRazem = 0, kleszczeProb = 0, okrzyki = 0;
             double umMin = 1, umMax = 0;
             int[] ziarna = { 11, 23, 37, 41, 53, 67 };
+            // TAKTYKA_ZIARNA="101,102,…": inne walki (6 ziaren daje duży rozrzut)
+            if (Environment.GetEnvironmentVariable("TAKTYKA_ZIARNA") is { Length: > 0 } inne) ziarna = Array.ConvertAll(inne.Split(','), int.Parse);
             foreach (int z in ziarna)
             {
                 Systemy.ZiarnoWrogow = z;
@@ -42,7 +44,7 @@ static class WrogTaktykaTest
                 s.UstawWPowietrzu(new W3(0, 3000 * Jedn.Ft, 0), 90 * Jedn.Deg, 140);
                 y.PoUstawieniu(s, true);
                 y.Misja = new Misja(5000 + z);
-                var poprz = new EtapWroga[2]; var start = new double[2] { -99, -99 };
+                var poprz = new EtapWroga[2]; var startProw = new List<double>(); var startKleszczy = new List<double>();
                 for (int i = 0; i < 240 * 120; i++)
                 {
                     Ster(s); y.Krok(Dt, s); s.Krok(Dt);
@@ -51,18 +53,16 @@ static class WrogTaktykaTest
                         var w = y.Wrogowie[k];
                         if (w.Etap == EtapWroga.Atak && poprz[k] != EtapWroga.Atak)
                         {
-                            rodzaje[(int)w.Atak]++; start[k] = i * Dt;
-                            if (k == 0) taktyki[(int)w.Taktyka]++;
-                            if (k == 1 && w.Taktyka == TaktykaPary.Kleszcze)
-                            {
-                                kleszczeProb++;
-                                if (Math.Abs(start[1] - start[0]) < 6) kleszczeRazem++;
-                                if (Environment.GetEnvironmentVariable("WROG_DEBUG") == "1") Console.WriteLine($"      kleszcze z={z} t={start[1]:F0} różnica {start[1] - start[0]:F1} s, prowadzący {y.Wrogowie[0].Etap} {y.Wrogowie[0].Taktyka} {y.Wrogowie[0].CzasEtapu:F0}");
-                            }
+                            rodzaje[(int)w.Atak]++;
+                            if (k == 0) { taktyki[(int)w.Taktyka]++; startProw.Add(i * Dt); }
+                            else if (w.Taktyka == TaktykaPary.Kleszcze) startKleszczy.Add(i * Dt);
                         }
                         poprz[k] = w.Etap;
                     }
                 }
+                // razem = prowadzący ruszył do 6 s przed skrzydłowym albo po nim (skrzydłowy bywa pierwszy o jeden krok)
+                kleszczeProb += startKleszczy.Count;
+                foreach (double t in startKleszczy) if (startProw.Exists(p => Math.Abs(p - t) < 6)) kleszczeRazem++;
                 foreach (var w in y.Wrogowie) { ataki += w.Ataki; umMin = Math.Min(umMin, w.Umiejetnosc); umMax = Math.Max(umMax, w.Umiejetnosc); }
                 pociski += y.PociskowWroga; trafienia += y.TrafienWNas;
                 foreach (var m in y.Meldunki) if (m.Contains("atakuj")) okrzyki++;

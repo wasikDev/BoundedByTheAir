@@ -438,6 +438,9 @@ public partial class Siec : Node
         WyslijListe();
     }
 
+    /// <summary>Host: opróżnia fotel (zabity zdjęty przez kolegę).</summary>
+    public void ZwolnijFotel(long id) { if (JestHostem) ObsluzFotel(id, -1); }
+
     // ---------------- stery ----------------
     readonly double[] sterySlyszane = { 0, 0 };
     public void WyslijStery(int fotel, Sterowanie s)
@@ -760,7 +763,7 @@ public partial class Siec : Node
     public const int ZdReset = 1, ZdUrwanie = 2, ZdPlywak = 3, ZdNamiar = 4, ZdKontakt = 5;
     public const int PolResetWoda = 1, PolResetPowietrze = 2, PolMasa = 3, PolMorze = 4, PolPauza = 5,
         PolRozruch = 6, PolAwarieLosowe = 7, PolAwariaTeraz = 8, PolNapraw = 9, PolZimnyStart = 10, PolPokazAwarie = 11, PolDepesza = 12, PolNamiar = 13, PolKontakt = 14,
-        PolWrog = 15, PolCelownik = 16, PolKotwica = 17, PolPonton = 18, PolPontonOdczep = 19, PolOpusc = 20, PolUderzenie = 21;
+        PolWrog = 15, PolCelownik = 16, PolKotwica = 17, PolPonton = 18, PolPontonOdczep = 19, PolOpusc = 20, PolUderzenie = 21, PolZdejmij = 22;   // 22: zdjęcie zabitego z fotela (arg = fotel)
 
     public void WyslijZdarzenie(int rodzaj, int arg)
     {

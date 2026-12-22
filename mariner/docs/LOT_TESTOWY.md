@@ -49,6 +49,20 @@ Wyniki testów konsolowych (`cd mariner/game/testy && dotnet run -c Release`), 2
 | limit / złom skrzydła przy wyrwaniu z 210 kt | limit przy ~2,5 g, urwanie przy ~3,8 g | 2,6 g przy 50 klb; złom 1,5× limitu |
 | koszt kroku fizyki | ~0,1 ms (1,2% rdzenia przy 120 Hz) | — |
 
+### Przegląd modelu lotu i wytrzymałości (2026-12-21)
+
+Test `przeglad` pilnuje poprawionych błędów:
+- Autopilot wychylał ster kierunku w złą stronę (powiększał ślizg); po zgaszeniu silnika ślizg 1,6° → ok. 0,5°. Ten sam zły znak mieli piloci testowi.
+- Po stracie obu skrzydeł bezwładność przechylania wychodziła ujemna (stąd obrót rosnący bez końca). Teraz nie zależy od załadunku,
+  a masa urwanej części pochodzi z tego samego rozkładu co ugięcie skrzydła; pływak odejmowany jest raz, razem z oporem.
+- Sam ciężar nie obraca już samolotu, któremu odpadła część: moment od przesuniętego środka masy biorą siły powietrza i wody.
+- Urwane skrzydło nie zahacza o wodę w miejscu dawnej końcówki.
+- Skrzydło na ujemnym kącie ma mniejszą największą siłę nośną niż na dodatnim (0,67) i klapy jej nie zwiększają.
+- Przy kołowaniu wypuszczone klapy zasłaniają stery kierunku (AN 01-35ED-1, sekcja II § 8b).
+
+Wartości przyjęte, bez pomiaru PBM: 0,67 (typowe dla profili NACA 230xx), zanik zasłaniania sterów z klapami (10–100%) i prędkością
+(25–45 kt), bezwładność przechylania 6,0·10⁵ kg·m², pływak 380 kg.
+
 ## Świat (`game/src/Gra/Swiat.cs`, `game/shadery/`)
 - Ocean: jedna siatka pierścieniowa wokół kamery (od 5 cm przy kamerze do 60 km), fale w shaderze wierzchołków,
   normalne na piksel, drobna faktura z tekstury szumu, piana na grzbietach, odbicie nieba przez PBR Godota.

@@ -25,6 +25,7 @@ static class Program
             ["przeciagniecie"] = Przeciagniecie, ["woda"] = Plywanie, ["start"] = StartZWody, ["wodowanie"] = Wodowanie,
             ["zlom"] = Zlom, ["plywak"] = PlywakTest, ["odsluch"] = Odsluch, ["silnik_podglad"] = SilnikPodglad.Uruchom, ["debug"] = () => Debug.Swobodny(geo), ["wydajnosc"] = Wydajnosc, ["wnetrze"] = WnetrzeTest, ["glosnosci"] = Glosnosci.Uruchom,
             ["systemy"] = () => SystemyTest.Uruchom(geo),
+            ["przeglad"] = () => PrzegladFizykiTest.Uruchom(geo),   // przegląd modelu lotu 2026-12-21
             ["awarie"] = () => AwarieFTest.Uruchom(geo),
             ["uderzenie"] = () => AwarieFTest.Uderzenie(geo),
             ["zimny"] = () => ZimnyTest.Uruchom(geo),
@@ -72,6 +73,7 @@ static class Program
         foreach (var kv in t)
             if ((co == "wszystko" && kv.Key != "odsluch" && kv.Key != "silnik_podglad") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
         bledy += SystemyTest.Bledy + AwarieFTest.Bledy + UstawieniaTest.Bledy;
+        bledy += PrzegladFizykiTest.Bledy;
         bledy += OmowienieTest.Bledy + ZimnyTest.Bledy + MorseTest.Bledy + NasluchTest.Bledy + KmTest.Bledy + WrogTest.Bledy + UzbrojenieTest.Bledy + StartKadlubTest.Bledy + PostawaTest.Bledy + GlosyTest.Bledy + PrzelacznikiTest.Bledy + BotyTest.Bledy + AtoleTest.Bledy;
         Console.WriteLine(bledy == 0 ? "WYNIK: OK" : $"WYNIK: {bledy} niezgodności");
         return bledy == 0 ? 0 : 1;
@@ -281,7 +283,7 @@ static class Program
         iPoch = Math.Clamp(iPoch + e * Dt, -40, 40);
         s.Ster.Pochylenie = Math.Clamp(0.15 * e + 0.08 * iPoch - 2.0 * s.Om.X, -1, 1);
         s.Ster.Przechylenie = Math.Clamp(-1.5 * prze + 0.8 * s.Om.Z, -1, 1);
-        s.Ster.Kierunek = Math.Clamp(-3 * s.Beta, -1, 1);
+        s.Ster.Kierunek = Math.Clamp(3 * s.Beta, -1, 1);
     }
 
     /// <summary>Prosty autopilot: wysokość (drążek), prędkość (przepustnica) albo stała moc.</summary>

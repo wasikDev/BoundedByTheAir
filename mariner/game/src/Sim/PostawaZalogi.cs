@@ -26,6 +26,15 @@ public class PostawaZalogi
 
     public const double ProgZataczania = 0.27;   // tg kąta odchylenia G od pionu (~15°)
     public const double ProgUpadku = 0.60;       // ~31°
+    // szarpnięcia (2026-12-22): wolnozmienne g człowiek wyrównuje postawą (τ 0,7 s), szybkie wybija go z równowagi — prędkość tułowia
+    // względem stóp gaśnie z τ 0,6 s. Progi (C) dobrane z pomiaru największych szarpnięć:
+    // szkwały do 0,86, woda przy morzu 1,8 m do 0,83 (kabina, burty), chmura burzowa 0,63 w kabinie, 1,0 przy burtach, 1,3 w ogonie.
+    public const double SzarpZatacza = 0.50, SzarpUpadek = 0.78;
+    public const double NaFali = 1.3;            // na wodzie progi wyżej: kołysanie jest regularne i widać je z góry, podmuch nie
+    public bool NaWodzie;                        // wejście: samolot na wodzie
+    const double TauPostawy = 0.7, TauRownowagi = 0.6;
+    W3 gWolne, vRown;
+    public double Szarpniecie;                   // miara wybicia z równowagi (SzarpUpadek = upadek)
     public const double MinPion = 0.35;          // g w podłogę, poniżej — upadek
     public const double Tarcie = 0.4;            // leżący na metalowej podłodze
     public const double DryfMax = 1.5;           // m/s, zataczanie przy progu upadku
@@ -63,8 +72,13 @@ public class PostawaZalogi
     public (double dx, double ds) Krok(double dt, W3 gSurowe, bool ciezkoRanny = false, W3? stopy = null, Wnetrze? wn = null)
     {
         if (S is Stan.Leci or Stan.Trzyma) return (0, 0);   // w locie i wiszącego ruch liczą KrokLotu / KrokTrzymania
-        if (pierwszy) { G = gSurowe; pierwszy = false; }
+        if (pierwszy) { G = gWolne = gSurowe; vRown = W3.Zero; pierwszy = false; }
         else G += (gSurowe - G) * Math.Min(1, dt / TauG);
+        gWolne += (gSurowe - gWolne) * Math.Min(1, dt / TauPostawy);
+        vRown = (vRown + (gSurowe - gWolne) * dt) * Math.Max(0, 1 - dt / TauRownowagi);
+        if (S != Stan.Stoi) vRown = W3.Zero;
+        // dociśnięcie ugina kolana (przykucanie); wybija rzut w bok (0,7 m/s) albo nagły ubytek ciężaru (1 m/s)
+        Szarpniecie = Math.Max(Math.Sqrt(vRown.X * vRown.X + vRown.Z * vRown.Z) / 0.7, Math.Max(0, vRown.Y));
         Pion = -G.Y / Jedn.G;
         double bx = G.X / Jedn.G, bs = G.Z / Jedn.G, poz = Math.Sqrt(bx * bx + bs * bs);
         Bok = poz / Math.Max(Pion, 0.05);
@@ -94,7 +108,9 @@ public class PostawaZalogi
         {
             bool trzymaBok = TrzymaSieStojac && Bok * Math.Max(Pion, 0) < SilaChwytu;
             if (TrzymaSieStojac && !trzymaBok && Bok > ProgUpadku) Wyrwania++;
-            if (Pion < MinPion || Bok > ProgUpadku && !trzymaBok) { S = Stan.Upadl; Upadki++; Spokoj = 0; }
+            double skala = NaWodzie ? NaFali : 1;
+            bool wybity = Szarpniecie > SzarpUpadek * skala && !TrzymaSieStojac;
+            if (Pion < MinPion || Bok > ProgUpadku && !trzymaBok || wybity) { S = Stan.Upadl; Upadki++; Spokoj = 0; }
         }
         if (S == Stan.Upadl && Pion < MinPion && stopy is W3 st)
         {   // nogi nie trzymają: ciało odrywa się od podłogi (tors ~0,9 m nad stopami stojącego, leżący tuż nad podłogą)
@@ -109,11 +125,13 @@ public class PostawaZalogi
             double z = Math.Clamp((Bok - ProgZataczania) / (ProgUpadku - ProgZataczania), 0, 1);
             double vc = TrzymaSieStojac ? 0 : DryfMax * z * z;   // trzymając się nie zatacza się
             double k = Math.Min(1, dt / 0.25);
-            VX += (KierBokX * vc - VX) * k; VS += (KierBokS * vc - VS) * k;
+            double sz = TrzymaSieStojac ? 0 : Math.Clamp((Szarpniecie / (NaWodzie ? NaFali : 1) - SzarpZatacza) / (SzarpUpadek - SzarpZatacza), 0, 1);   // kroki za tułowiem
+            VX += (KierBokX * vc + vRown.X * sz - VX) * k; VS += (KierBokS * vc + vRown.Z * sz - VS) * k;
             // chód: lżej niż 0,7 g — niepewnie, ciężej niż 1,5 g — coraz wolniej; zataczanie też spowalnia
             double mn = Pion < 0.7 ? 0.3 + 0.7 * (Pion - MinPion) / (0.7 - MinPion)
                       : Pion > 1.5 ? Math.Max(0.25, 1 - 0.75 * (Pion - 1.5) / 2.0) : 1;
             MnoznikChodu = Math.Clamp(mn, 0, 1) * (1 - 0.6 * Math.Clamp((Bok - 0.15) / (ProgUpadku - 0.15), 0, 1));
+            MnoznikChodu *= 1 - 0.5 * sz;
             if (TrzymaSieStojac) MnoznikChodu = Math.Min(MnoznikChodu, ChodTrzymajac) * (Bok > ProgUpadku ? 0.5 : 1);
             oczyCel = ObnizenieMaxG * Math.Clamp((Pion - 2.0) / 1.5, 0, 1);
         }
@@ -140,6 +158,18 @@ public class PostawaZalogi
         double tau = oczyCel > ObnizenieOczu ? 0.12 : 0.4;
         ObnizenieOczu += (oczyCel - ObnizenieOczu) * Math.Min(1, dt / tau);
         return (VX * dt, VS * dt);
+    }
+
+    /// <summary>Mijanie innych stojących (stopy inne, ten sam pokład): w ciasnym przejściu da się przecisnąć, ale wolno (0,35),
+    /// a stojący w sobie rozsuwają się 0,3 m/s. Nikt nikogo nie blokuje na stałe — przejścia mają miejscami 0,41 m.</summary>
+    public static (double Mnoznik, double VX, double VS) Mijanie(W3 ja, double ruchX, double ruchS, W3 inny)
+    {
+        const double Odstep = 0.45;
+        double dx = ja.X - inny.X, ds = ja.Z - inny.Z, d = Math.Sqrt(dx * dx + ds * ds);
+        if (Math.Abs(ja.Y - inny.Y) > 1.0 || d >= Odstep) return (1, 0, 0);
+        if (d < 1e-3) { dx = 1; ds = 0; d = 1; }
+        double w = 0.3 * (1 - d / Odstep);
+        return (ruchX * dx + ruchS * ds < 0 ? 0.35 : 1, dx / d * w, ds / d * w);
     }
 
     /// <summary>Gra po ruchu z kolizjami: ściana zatrzymała przesunięcie — zgaś tę składową prędkości.</summary>

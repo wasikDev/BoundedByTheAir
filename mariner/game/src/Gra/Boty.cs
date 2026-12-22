@@ -31,11 +31,36 @@ public partial class Gra
         foreach (var g in siec.Gracze.Values)
         {
             if (g.Fotel == f) return true;
+            if (g.Rana >= RanyZalogi.Zabity) continue;   // ciało obok fotela nie obsadza stanowiska
             if (g.Fotel < 0 && new Vector2(g.Poz.X - p.X, g.Poz.Z - p.Z).Length() < 0.9f && Mathf.Abs(g.Poz.Y - p.Y) < 2.0f) stoi = true;
         }
         if (!stoi) { stoiPrzyOd.Remove(f); return false; }
         if (!stoiPrzyOd.ContainsKey(f)) stoiPrzyOd[f] = czasGry;
         return czasGry - stoiPrzyOd[f] > 2;
+    }
+
+    /// <summary>Przy starcie gry: bot-mechanik dostaje wnętrze do chodzenia.</summary>
+    void BotyPrzygotuj()
+    {
+        int f = KluczeFoteli.IndexOf("engineer");
+        if (!wn.Jest || f < 0) return;
+        boty.FotelMechanika = new W3(Fotele[f].X, Fotele[f].Y - 0.78, Fotele[f].Z);
+        boty.Chod = new ChodBota(geo.Wnetrze)
+        {
+            Yaw = KierFoteli[f],
+            KtosNaKlapie = _ =>
+            {
+                foreach (var g in siec.Gracze.Values) if (g.Fotel < 0 && wn.WOtworzePokladu(g.Poz.X, g.Poz.Z, 0.15)) return true;
+                return false;
+            },
+            Mnoznik = p =>
+            {
+                double mn = Systemy.ChodWWodzie(Systemy.GlebokoscWody(p.Z, p.Y, k => sys.Woda[k]));
+                foreach (var g in siec.Gracze.Values)
+                    if (g.Fotel < 0 && g.Postawa == 0 && (V3(p) - g.Poz).Length() < 0.45f) return mn * 0.35;
+                return mn;
+            },
+        };
     }
 
     /// <summary>Host, w fizyce: przydział botów i krok ich logiki (przed krokiem systemów).</summary>
@@ -65,7 +90,12 @@ public partial class Gra
             int f = KluczeFoteli.IndexOf(st);
             if (!siec.Boty.TryGetValue(f, out var b)) { b = new InfoGracza { Id = Siec.IdBota(f), Nazwa = "bot", Fotel = f, Yaw = KierFoteli[f] }; siec.Boty[f] = b; }
             b.Fotel = f;
-            if (st == "engineer" && boty.MiejsceNaprawy is W3 m)
+            if (st == "engineer" && boty.Chod != null)
+            {   // mechanik chodzi do napraw (Sim/ChodBota.cs)
+                if (boty.Chod.PozaFotelem) { b.Fotel = -1; b.Poz = V3(boty.Chod.Poz); b.Yaw = (float)boty.Chod.Yaw; b.Pitch = 0; }
+                else b.Yaw = KierFoteli[f];
+            }
+            else if (st == "engineer" && boty.MiejsceNaprawy is W3 m)
             {   // mechanik przy naprawie: stoi przy miejscu pracy (najniżej na podłodze pokładu)
                 b.Fotel = -1;
                 // stoi na podłodze najbliżej miejsca pracy (w ogonie i przy burtach miejsce trafienia bywa poza przejściem,

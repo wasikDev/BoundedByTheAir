@@ -329,6 +329,9 @@ public partial class Hud : CanvasLayer
         meldunkiL.Text = sb.ToString();
     }
 
+    /// <summary>Podpowiedź ważniejsza niż zwykła z Pokaz (wołać po nim).</summary>
+    public void Podpowiedz(string t) => podpowiedz.Text = t;
+
     public void Pokaz(float[]? t, Siec siec, int fotel, InfoGracza ja, bool zewn, string komunikat, int bliskiFotel = -1, bool wazny = false)
     {
         kom.Text = komunikat;

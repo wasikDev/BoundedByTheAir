@@ -66,6 +66,9 @@ public class Samolot
     public double Zwichrzenie = -2.0 * Jedn.Deg;
     public double Alfa0 = -1.5 * Jedn.Deg;
     public double ClMax = 1.55;
+    /// <summary>Największa ujemna siła nośna skrzydła względem ClMax: profil wypukły na odwróconym opływie daje ok. 2/3
+    /// (profile NACA 230xx: ok. −1,0 wobec +1,5). Klapy jej nie zwiększają. Usterzenie ma profil symetryczny (1,0).</summary>
+    public const double ClMinSkrzydla = 0.67;
     public double Cd0Profil = 0.0085;
     public const double PoleOporuCale = 2.35;
     public double PoleOporuKadluba = PoleOporuCale;            // m² (kadłub, pływaki, gondole, zastrzały, wieżyczki)
@@ -189,7 +192,9 @@ public class Samolot
         Inicjacje++;
         MasaPaliwaKg = Math.Max(0, (masaLb - MasaPustaLb - 4500) * Jedn.Lb);
         double k = Masa / (50000 * Jedn.Lb);
-        Inercja = new W3(6.2e5 * k, 1.15e6 * k, 6.0e5 * k);
+        // Przechylanie nie zależy od załadunku: robią je skrzydła, silniki i pływaki, a paliwo i ładunek leżą przy osi kadłuba.
+        // Suma mas z Urwij() i LiniaUgiecia: ok. 6,0e5 kg·m². (Skalowane masą dawało przy 44 klb ujemną wartość po stracie obu skrzydeł.)
+        Inercja = new W3(6.2e5 * k, 1.15e6 + 6.2e5 * (k - 1), 6.0e5);
     }
 
     void PrzygotujAero()
@@ -459,7 +464,7 @@ public class Samolot
             double vs = pas.Silnik >= 0 ? vStrumienia[pas.Silnik] * 0.9 : 0;
             double hp = Math.Max(0.5, wysNadWoda + pas.Poz.Y);
             double fiGe = Math.Pow(16 * hp / SpanS, 2); fiGe /= 1 + fiGe;
-            var f = SilaPasa(pas, vb, rho, vs, dAlfa, dCl, dClMax, dCd, cm, fiGe, out var mPas, aspect: 9.9, ia: Ia, clMax: ClMax);
+            var f = SilaPasa(pas, vb, rho, vs, dAlfa, dCl, dClMax, dCd, cm, fiGe, out var mPas, aspect: 9.9, ia: Ia, clMax: ClMax, ujemne: ClMinSkrzydla);
             F += f; M += W3.Cross(pas.Poz, f) + mPas;
             pas.Sila = f;
             double l = W3.Dot(f, pas.Normalna);
@@ -472,6 +477,9 @@ public class Samolot
 
         // usterzenie: odchylenie strumienia za skrzydłem
         double eps = 2 * ClSkrzydla / (Math.PI * 9.9) * 1.0;
+        // instrukcja, sekcja II § 8b: przy kołowaniu poza redanem wypuszczone klapy całkowicie zasłaniają stery kierunku;
+        // przy klapach 20° tylko osłabiają, na redanie nie przeszkadzają (kształt zaniku z klapami i prędkością przyjęty)
+        double cienKlap = NaWodzie ? 1 - Jedn.Smooth(0.1, 1.0, KlapyKat) * (1 - Jedn.Smooth(25, 45, IasKt)) : 1;
         foreach (var pas in Usterzenie)
         {
             double vs = pas.Silnik >= 0 ? vStrumienia[pas.Silnik] * 0.75 : 0;
@@ -479,7 +487,7 @@ public class Samolot
             if (pas.Nr < 200)
                 f = SilaPasa(pas, vb, rho, vs, KatUsterzenia - eps - SterWys * 0.52, 0, 0, 0, 0, 1, out mP, aspect: 3.4, ia: 3.9, clMax: 1.0);
             else
-                f = SilaPasa(pas, vb, rho, vs, -SterKier * 0.55, 0, 0, 0, 0, 1, out mP, aspect: 2.4, ia: 3.0, clMax: 1.1);
+                f = SilaPasa(pas, vb, rho, vs * cienKlap, -SterKier * 0.55 * cienKlap, 0, 0, 0, 0, 1, out mP, aspect: 2.4, ia: 3.0, clMax: 1.1);
             F += f; M += W3.Cross(pas.Poz, f) + mP;
             pas.Sila = f;
         }
@@ -502,8 +510,11 @@ public class Samolot
         KotwicaSily(dt, ref F, ref M);
 
         // grawitacja (ze zmianą środka masy po utracie części)
+        // Siły liczone są względem środka masy całego samolotu; po jego przesunięciu moment bierze się od nich, nie od ciężaru:
+        // sam ciężar nie obraca swobodnie spadającej bryły (w ustalonym locie i na wodzie wychodzi to samo, bo F = −ciężar).
+        M += W3.Cross(F, PrzesuniecieMasy);
         var g = Q.OdwrocObroc(new W3(0, -Masa * Jedn.G, 0));
-        F += g; M += W3.Cross(PrzesuniecieMasy, g);
+        F += g;
 
         // przeciążenie (bez grawitacji) w osi pionowej samolotu
         var fBezG = F - g;
@@ -534,7 +545,7 @@ public class Samolot
 
     /// <summary>Siła na pasie nośnym (skrzydło lub usterzenie), układ ciała.</summary>
     W3 SilaPasa(Pas pas, W3 vb, double rho, double vStr, double dAlfa, double dCl, double dClMax, double dCd, double cm, double fiGe,
-                out W3 moment, double aspect, double ia, double clMax)
+                out W3 moment, double aspect, double ia, double clMax, double ujemne = 1)
     {
         moment = W3.Zero;
         var vl = vb + W3.Cross(Om, pas.Poz);
@@ -545,7 +556,7 @@ public class Samolot
         if (v2 < 0.25) { pas.Alfa = 0; pas.Cl = 0; return W3.Zero; }
         double alfa = Math.Atan2(-vn, vf) + dAlfa;
         pas.Alfa = alfa;
-        double cl = Cl(alfa, ia, clMax + dClMax, dCl);
+        double cl = Cl(alfa, ia, clMax + dClMax, dCl, clMax * ujemne);
         double s = Jedn.Smooth(clMax / ia + 0.10, clMax / ia + 0.35, Math.Abs(alfa));
         double cd = Cd0Profil + dCd + cl * cl / (Math.PI * 0.8 * aspect) * fiGe + s * 1.6 * Math.Pow(Math.Sin(alfa), 2);
         pas.Cl = cl;
@@ -560,9 +571,10 @@ public class Samolot
         return f;
     }
 
-    static double Cl(double alfa, double ia, double clMax, double dCl)
+    static double Cl(double alfa, double ia, double clMax, double dCl, double clMin)
     {
         double lin = ia * alfa + dCl;
+        if (lin < 0) clMax = clMin;
         double plaska = 1.05 * Math.Sin(2 * alfa);
         // łagodne przejście w przeciągnięcie (instrukcja: łagodne, bez opadania skrzydła)
         double x = Math.Abs(lin) / clMax;
@@ -709,8 +721,10 @@ public class Samolot
         }
 
         // kontakt końcówek skrzydeł i ogona z wodą: duży opór (zahaczenie)
-        foreach (var r in punktyKontaktu)
+        for (int ip = 0; ip < punktyKontaktu.Length; ip++)
         {
+            var r = punktyKontaktu[ip];
+            if (ip < 2 && Urwane[ip]) r.X = (ip == 0 ? -1 : 1) * XZlomu;   // urwane skrzydło kończy się na złomie, nie na dawnej końcówce
             var pw = Poz + Q.Obroc(r);
             KontaktDna(pw, r, 0.5, ref F, ref M);
             double d = Ocean.Wysokosc(pw.X, pw.Z, Czas) - pw.Y;
@@ -839,17 +853,29 @@ public class Samolot
         if (Urwane[strona]) return;
         Urwane[strona] = true;
         int zn = strona == 0 ? -1 : 1;
-        double masaCz = 1500;  // zewnętrzna część skrzydła z pływakiem i lotką (szacunek)
+        // masa oderwanej części z tego samego rozkładu, z którego liczone jest gięcie skrzydła (LiniaUgiecia);
+        // pływak tylko wtedy, gdy jeszcze wisi (UrwijPlywak odjął go już raz)
+        double masaCz = 0, mx = 0, mx2 = 0;
+        void Dodaj(double m, double x) { masaCz += m; mx += m * x; mx2 += m * x * x; }
+        for (int k = 0; k < xPasa.Length; k++) if (xPasa[k] > XZlomu) Dodaj(mPasa[k], xPasa[k]);
+        if (!PlywakUrwany[strona]) { Dodaj(MasaPlywaka, XPlywaka); PoleOporuKadluba -= OporPlywaka; }
         foreach (var p in Pasy)
             if (p.Strona == zn && Math.Abs(p.Poz.X) > XZlomu) p.Aktywny = false;
-        double m0 = Masa;
-        Masa -= masaCz;
         // środek masy przesuwa się na stronę zdrowego skrzydła
-        PrzesuniecieMasy = PrzesuniecieMasy + new W3(-zn * masaCz * 13.5 / Masa, 0, 0);
-        Inercja = new W3(Inercja.X - masaCz * 1, Inercja.Y - masaCz * 13.5 * 13.5, Inercja.Z - masaCz * 13.5 * 13.5);
-        _ = m0;
+        OdejmijMase(masaCz, zn * mx, masaCz * 1, mx2);
         Zglos($"Skrzydło {(strona == 0 ? "lewe" : "prawe")} urwane!");
         SkrzydloUrwane?.Invoke(strona);
+    }
+
+    const double MasaPlywaka = 380, XPlywaka = 12.3, OporPlywaka = 0.12;   // pływak z zastrzałami: kg, m od osi, m² (szacunek)
+
+    /// <summary>Część odpadła: masa, jej moment statyczny w poprzek (kg·m) i udział w bezwładności (pochylanie, przechylanie i odchylanie).</summary>
+    void OdejmijMase(double m, double mx, double iX, double iZ)
+    {
+        double m0 = Masa;
+        Masa -= m;
+        PrzesuniecieMasy = (PrzesuniecieMasy * m0 - new W3(mx, 0, 0)) / Masa;
+        Inercja = new W3(Inercja.X - iX, Inercja.Y - iZ, Inercja.Z - iZ);
     }
 
     public void UrwijPlywak(int strona)
@@ -857,11 +883,8 @@ public class Samolot
         if (PlywakUrwany[strona] || Urwane[strona]) return;
         PlywakUrwany[strona] = true;
         int zn = strona == 0 ? -1 : 1;
-        double masaCz = 380;   // pływak z zastrzałami (szacunek)
-        Masa -= masaCz;
-        PrzesuniecieMasy = PrzesuniecieMasy + new W3(-zn * masaCz * 12.3 / Masa, 0, 0);
-        Inercja = new W3(Inercja.X - masaCz * 4, Inercja.Y - masaCz * 12.3 * 12.3, Inercja.Z - masaCz * 12.3 * 12.3);
-        PoleOporuKadluba -= 0.12;
+        OdejmijMase(MasaPlywaka, zn * MasaPlywaka * XPlywaka, MasaPlywaka * 4, MasaPlywaka * XPlywaka * XPlywaka);
+        PoleOporuKadluba -= OporPlywaka;
         Zglos($"Pływak {(strona == 0 ? "lewy" : "prawy")} oderwany!");
         PlywakOderwany?.Invoke(strona);
     }
