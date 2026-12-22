@@ -10,11 +10,15 @@
 //   - lot (etap 2): poniżej 0,35 g w podłogę ciało (kula r 0,3 m) odrywa się i leci pod działaniem G i siły Coriolisa
 //     (−2ω×v); odbicie e 0,25, tarcie przy kontakcie; ląduje (leży), gdy oprze się o podłogę przy >0,5 g i zwolni;
 //     uderzenie szybsze niż 4,5 m/s to możliwa rana (RanyZalogi.Uderzenie, liczy host).
-//   - chwyt (etap 3, Shift): w zasięgu ręki (0,85 m od barku / środka ciała) zawsze jest coś do złapania — wręgi i podłużnice
+//   - chwyt (etap 3, Shift): w zasięgu (1,3 m: ręka i krok; do 2026-12-22 0,85 m od barku / środka ciała) zawsze jest coś do złapania — wręgi i podłużnice
 //     poszycia, podłoga, strop, gródź z futryną, mebel (Wnetrze.Uchwyt). Stojący trzymający się nie zatacza się i nie upada,
 //     dopóki boczne g nie przekroczy siły chwytu; leżący i lecący (wolniej niż 4 m/s) łapie się i wisi (Stan.Trzyma),
 //     przesuwa się „ręka za ręką” 0,5 m/s w kierunku patrzenia, a gdy podłoga go dociska, podciąga się i wstaje.
 //     Siła chwytu (C): zdrowy 3 g, ranny 2 g, ciężko ranny 1 g; przekroczona przez 0,25 s — wyrywa z rąk.
+//   - powierzchnie (2026-12-22, prośba usera): z trzymanym Shiftem ciało samo dociąga się (1,5 m/s) do powierzchni, w którą
+//     ciągnie odczuwane g — burta, sufit, gródź — a przy prawie zerowym g do najbliższej; dotknąwszy jej staje na niej nogami
+//     i chodzi jak po podłodze (0,6 prędkości chodu), przełazi przez meble, a w grodzi trafia w drzwi. Gdy g wraca do podłogi, schodzi i staje.
+//     To chwyt rękami za wręgi, nie magnes: ponad siłę rąk (jak wyżej) i tak go wyrwie.
 // Siedzący w fotelu ma zapięty pas — tej klasy nie używa.
 using System;
 
@@ -55,13 +59,25 @@ public class PostawaZalogi
     public int Upadki;                  // licznik (komunikat w grze, testy)
     bool pierwszy = true;
     // chwyt (etap 3)
-    public const double Zasieg = 0.85, ZlapMaxV = 4.0, ChodTrzymajac = 0.6, Podciaganie = 0.8, PodciaganieCiezko = 2.0;
+    public const double Zasieg = 1.3, ZlapMaxV = 4.0, ChodTrzymajac = 0.6, Podciaganie = 0.8, PodciaganieCiezko = 2.0;
     public bool Chwyt;                  // wejście: gracz trzyma klawisz
     public double SilaChwytu = 3.0;     // g, ile ręce utrzymają (gra ustawia wg rany)
     public bool TrzymaSieStojac;        // stoi i trzyma się czegoś w zasięgu
     public W3 PunktChwytu;
     public int Wyrwania;                // licznik: siła chwytu przekroczona (komunikat w grze, testy)
-    double przeciazenieChwytu, podciaganie;
+    double przeciazenieChwytu, podciaganie, wspina;
+    // chodzenie po powierzchniach (Shift): kierunki w głąb powierzchni, układ modelu
+    public static readonly W3[] Osie = { new(0, -1, 0), new(0, 1, 0), new(-1, 0, 0), new(1, 0, 0), new(0, 0, -1), new(0, 0, 1) };   // podłoga, sufit, burta L, P, gródź przód, tył
+    public const double Przyciaganie = 1.5;      // m/s (C)
+    public const double BokNaBurte = 1.2;        // tg: powyżej ~50° od pionu podłogi stojący z chwytem przechodzi na burtę / gródź
+    const double BokNaPodloge = 0.9;             // i wraca na nogi dopiero poniżej ~42°
+    const double MinCiag = 0.12;                 // g, słabiej — ważniejsza odległość niż kierunek g
+    const double OczyStojac = 1.55;              // m nad powierzchnią
+    public int Pow = -1;                         // powierzchnia (indeks Osie), do której się dociąga; −1 = tylko wisi na rękach
+    public bool NaPow;                           // stoi na niej nogami
+    public double OczyNad = 0.12;                // m, oczy nad środkiem ciała (od powierzchni), płynnie
+    /// <summary>Postawa do sieci: Stan, a stojący na powierzchni 4 + indeks Osie.</summary>
+    public byte Kod => S == Stan.Trzyma && NaPow && Pow >= 0 ? (byte)(4 + Pow) : (byte)S;
     /// <summary>Zabity: nogi i ręce nie trzymają — ciało leży, ślizga się i lata jak każde inne, ale nie wstaje i się nie chwyta.</summary>
     public bool Bezwladny;
 
@@ -94,10 +110,10 @@ public class PostawaZalogi
             if (wn.Uchwyt(bark.X, bark.Y, bark.Z, out var pk) <= Zasieg)
             {
                 PunktChwytu = pk;
-                if (S == Stan.Upadl || Pion < MinPion)
+                if (S == Stan.Upadl || Pion < MinPion || Bok > BokNaBurte && poz > MinCiag)
                 {   // leżący łapie się i podciąga / nogi tracą podłogę, ale ręce trzymają — wisi zamiast lecieć
                     Srodek = sp0 + new W3(0, S == Stan.Stoi && ObnizenieOczu < 0.8 ? 0.9 : R + 0.02, 0);
-                    S = Stan.Trzyma;
+                    S = Stan.Trzyma; Pow = 0; NaPow = false;
                     V = W3.Zero; VX = VS = 0; podciaganie = 0; przeciazenieChwytu = 0;
                     return (0, 0);
                 }
@@ -175,7 +191,7 @@ public class PostawaZalogi
     /// <summary>Gra po ruchu z kolizjami: ściana zatrzymała przesunięcie — zgaś tę składową prędkości.</summary>
     public void Zatrzymane(bool x, bool s) { if (x) VX = 0; if (s) VS = 0; }
 
-    public void Reset() { S = Stan.Stoi; zsuwaDo = null; bezruch = ladowanie = 0; OstatnieUderzenie = 0; VX = VS = 0; V = W3.Zero; TrzymaSieStojac = false; przeciazenieChwytu = podciaganie = 0; Spokoj = 0; ObnizenieOczu = 0; MnoznikChodu = 1; pierwszy = true; }
+    public void Reset() { S = Stan.Stoi; zsuwaDo = null; bezruch = ladowanie = 0; Pow = -1; NaPow = false; OczyNad = 0.12; OstatnieUderzenie = 0; VX = VS = 0; V = W3.Zero; TrzymaSieStojac = false; przeciazenieChwytu = podciaganie = 0; Spokoj = 0; ObnizenieOczu = 0; MnoznikChodu = 1; pierwszy = true; }
 
     // ---------------- etap 2: lot po wnętrzu ----------------
     public const double R = 0.30;            // promień kuli ciała, m
@@ -206,7 +222,7 @@ public class PostawaZalogi
         if (Bezwladny) Chwyt = false;
         if (Chwyt && V.Dl < ZlapMaxV && wn.Uchwyt(Srodek.X, Srodek.Y, Srodek.Z, out var pk) <= Zasieg)
         {   // złapał się w locie
-            PunktChwytu = pk; S = Stan.Trzyma; V = W3.Zero; zsuwaDo = null; podciaganie = 0; przeciazenieChwytu = 0;
+            PunktChwytu = pk; S = Stan.Trzyma; Pow = -1; NaPow = false; OczyNad = 0.12; V = W3.Zero; zsuwaDo = null; podciaganie = 0; przeciazenieChwytu = 0;
             return Stopy(wn);
         }
         if (zsuwaDo is W3 cel)
@@ -260,8 +276,26 @@ public class PostawaZalogi
         return stopy;
     }
 
-    /// <summary>Wiszący na rękach (Stan.Trzyma): ciało nieruchome względem kadłuba, ruch „ręka za ręką” (ruch, m/s, układ modelu;
-    /// gra daje 0,5 m/s w kierunku patrzenia), dopóki ręce sięgają do czegoś. Puszczenie: przy podłodze i >0,6 g staje,
+    /// <summary>Do której powierzchni dociąga: w stronę g, przy prawie zerowym g — najbliższa. Trzyma się poprzedniej, dopóki
+    /// nowa nie jest wyraźnie lepsza (bez migotania na skosie). −1 = nic odpowiedniego w pobliżu.</summary>
+    int WybierzPow(Wnetrze wn)
+    {
+        double g = G.Dl / Jedn.G, bw = -1e9; int best = -1;
+        for (int i = 0; i < Osie.Length; i++)
+        {
+            double ciag = g > 1e-6 ? W3.Dot(G, Osie[i]) / (g * Jedn.G) : 0;
+            if (g >= MinCiag && ciag < 0.5) continue;
+            double d = wn.Odleglosc(Srodek, Osie[i], 3.0);
+            if (d >= 3.0) continue;
+            double w = g >= MinCiag ? ciag : -d;
+            if (i == Pow) w += g >= MinCiag ? 0.15 : 1.0;
+            if (w > bw) { bw = w; best = i; }
+        }
+        return best;
+    }
+
+    /// <summary>Wiszący na rękach albo stojący na burcie / suficie (Stan.Trzyma): dociąga się do powierzchni Pow i chodzi po niej
+    /// (ruch, m/s, układ modelu; składową prostopadłą pomija). Bez powierzchni w stronę g: „ręka za ręką”, dopóki ręce sięgają do czegoś. Puszczenie: przy podłodze i >0,6 g staje,
     /// inaczej leci. Zwraca stopy.</summary>
     public W3 KrokTrzymania(double dt, W3 f, W3 om, W3 eps, W3 cm, Wnetrze wn, W3 ruch, bool ciezkoRanny = false)
     {
@@ -271,37 +305,90 @@ public class PostawaZalogi
         if (Bezwladny) Chwyt = false;
         double? podl = wn.Podloga(Srodek.X, Srodek.Z, Srodek.Y - Wnetrze.Krok);
         double nadPodl = podl is double fl ? Srodek.Y - fl : 99;
-        ObnizenieOczu += (ObnizenieLezacy - ObnizenieOczu) * Math.Min(1, dt / 0.3);
+        if (!NaPow) ObnizenieOczu += (ObnizenieLezacy - ObnizenieOczu) * Math.Min(1, dt / 0.3);
         if (!Chwyt)
         {   // puścił
+            Pow = -1; NaPow = false;
             if (!Bezwladny && Pion > 0.6 && nadPodl < 1.05 && MiejsceNaNogi(wn) is W3 mn) { S = Stan.Stoi; Spokoj = 0; return mn; }
             S = Stan.Leci; V = W3.Zero; return Stopy(wn);
         }
-        // ile muszą utrzymać ręce: podłoga pod spodem przejmuje nacisk w dół (i tarcie w bok), reszta na rękach
+        int nowa = WybierzPow(wn);
+        if (nowa != Pow) { Pow = nowa; NaPow = false; }
+        var n = Pow >= 0 ? Osie[Pow] : W3.Zero;
+        // ile muszą utrzymać ręce: powierzchnia pod nogami przejmuje nacisk (i tarcie w bok), reszta na rękach
         double wymagane = G.Dl / Jedn.G;
-        if (nadPodl < R + 0.06 && G.Y < 0)
+        if (NaPow)
+        {
+            double nacisk = Math.Max(0, W3.Dot(G, n));
+            var bok = G - n * W3.Dot(G, n);
+            wymagane = Math.Sqrt(Math.Pow(Math.Max(0, bok.Dl - Tarcie * nacisk), 2) + Math.Pow(Math.Max(0, -W3.Dot(G, n)), 2)) / Jedn.G;
+        }
+        else if (nadPodl < R + 0.06 && G.Y < 0)
         {
             double poz = Math.Sqrt(G.X * G.X + G.Z * G.Z);
             wymagane = Math.Max(0, poz - Tarcie * -G.Y) / Jedn.G;
         }
         przeciazenieChwytu = wymagane > SilaChwytu ? przeciazenieChwytu + dt : 0;
-        if (przeciazenieChwytu > 0.25) { S = Stan.Leci; V = W3.Zero; Wyrwania++; przeciazenieChwytu = 0; return Stopy(wn); }
-        // ręka za ręką
-        if (ruch.Dl > 1e-6)
+        if (przeciazenieChwytu > 0.25) { S = Stan.Leci; V = W3.Zero; NaPow = false; Wyrwania++; przeciazenieChwytu = 0; return Stopy(wn); }
+        if (Pow >= 0)
         {
+            var krok = (ruch - n * W3.Dot(ruch, n)) * dt;
+            bool wDrzwiach = false;
+            if (Math.Abs(krok.Z) > Math.Max(Math.Abs(krok.X), Math.Abs(krok.Y)) && Math.Abs(krok.Z) > 1e-9
+                && wn.DrzwiPrzy(Srodek, Math.Sign(krok.Z)) is W3 dr)
+            {   // gródź: przeciąga się w bok do drzwi i dopiero przez nie; w drzwiach nic nie dociąga do burty
+                wDrzwiach = true;
+                var bok = new W3(dr.X - Srodek.X, dr.Y - Srodek.Y, 0);
+                double mk = Math.Max(Math.Abs(krok.Z), 0.3 * dt);
+                if (bok.Dl > 0.005) krok = new W3(0, 0, Math.Abs(dr.Z - Srodek.Z) > R + 0.1 ? krok.Z : 0) + bok * Math.Min(1, mk / bok.Dl);
+            }
             var przed = Srodek;
-            V = ruch; Srodek += ruch * dt;
+            if (krok.Dl > 1e-9)
+            {
+                Srodek += krok; V = krok / dt; Kolizje(wn, przed, dt); V = W3.Zero;
+            }
+            double zrobione = krok.Dl > 1e-9 ? W3.Dot(Srodek - przed, krok) / (krok.Dl * krok.Dl) : 1;
+            double d = wn.Odleglosc(Srodek, n, 3.0);
+            if (wDrzwiach) { }
+            else if ((wspina = zrobione < 0.75 ? 0.15 : Math.Max(0, wspina - dt)) > 0)
+            {   // mebel na drodze: wspina się na niego (najwyżej ok. 1 m), nie na drugą stronę kadłuba
+                var p2 = Srodek;
+                double wys = R + (Pow == 0 ? 0.5 : 1.0);   // nad podłogą niżej: przed ślepą grodzią i tak ma wstać
+                if (d < wys) { Srodek -= n * (0.8 * dt); V = -n; Kolizje(wn, p2, dt); V = W3.Zero; }
+                else if (d > wys + 0.05) { Srodek += n * (Przyciaganie * dt); V = n * Przyciaganie; Kolizje(wn, p2, dt); V = W3.Zero; }
+            }
+            else if (d > R + 0.01)
+            {
+                var p2 = Srodek; double v = Math.Min(Przyciaganie, (d - R) / dt);
+                Srodek += n * (v * dt); V = n * v; Kolizje(wn, p2, dt); V = W3.Zero;
+            }
+            d = wn.Odleglosc(Srodek, n, 3.0);
+            NaPow = NaPow ? d < R + 1.1 : d < R + 0.06;   // nad meblem i w drzwiach dalej idzie, nie leci
+            PunktChwytu = Srodek + n * Math.Min(d, R);
+            // chód cięższy przy dużym g, jak na podłodze
+            double na = Math.Max(0, W3.Dot(G, n)) / Jedn.G;
+            MnoznikChodu = ChodTrzymajac * (na > 1.5 ? Math.Max(0.25, 1 - 0.75 * (na - 1.5) / 2.0) : 1);
+        }
+        else if (ruch.Dl > 1e-6)
+        {   // ręka za ręką, wolniej
+            var przed = Srodek;
+            double v = Math.Min(1, 0.5 / ruch.Dl);
+            V = ruch * v; Srodek += V * dt;
             Kolizje(wn, przed, dt);
             V = W3.Zero;
             if (wn.Uchwyt(Srodek.X, Srodek.Y, Srodek.Z, out var pk) <= Zasieg) PunktChwytu = pk; else Srodek = przed;   // dalej nie sięga
         }
+        double oczy = NaPow ? Math.Clamp(Math.Min(OczyStojac - R, wn.Odleglosc(Srodek, -n, 2.0) - 0.15), 0.12, 2) : 0.12;
+        OczyNad += (oczy - OczyNad) * Math.Min(1, dt / 0.25);
+        if (NaPow) ObnizenieOczu += (Math.Max(0, 1.62 - R - OczyNad) - ObnizenieOczu) * Math.Min(1, dt / 0.15);
         // podłoga dociska — podciąga się i wstaje (dalej trzymając się)
         podl = wn.Podloga(Srodek.X, Srodek.Z, Srodek.Y - Wnetrze.Krok);
         nadPodl = podl is double fl2 ? Srodek.Y - fl2 : 99;
-        podciaganie = Pion > 0.6 && Pion < 2.5 && nadPodl < 1.05 ? podciaganie + dt : 0;
+        double poziom = Math.Sqrt(G.X * G.X + G.Z * G.Z) / Jedn.G;
+        podciaganie = Pion > 0.6 && poziom < BokNaPodloge * Pion && Pion < 2.5 && nadPodl < 1.05 ? podciaganie + dt : 0;
         if (podciaganie > (ciezkoRanny ? PodciaganieCiezko : Podciaganie) && MiejsceNaNogi(wn) is W3 ms)
         {
-            S = Stan.Stoi; Spokoj = 0; podciaganie = 0;
+            S = Stan.Stoi; Spokoj = 0; podciaganie = 0; Pow = -1; NaPow = false; MnoznikChodu = ChodTrzymajac;
             return ms;
         }
         return Stopy(wn);

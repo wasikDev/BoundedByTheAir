@@ -169,6 +169,8 @@ public partial class Kokpit : Node3D
     OmniLight3D? podswDol, podswGora;
     /// <summary>Adaptacja oka z Swiat (1 dzień … 3,5 noc): lampy kabinowe świecą słabiej, gdy ekspozycja jest podbita.</summary>
     public float Adaptacja = 1;
+    /// <summary>Całe podbicie ekspozycji obrazu (noc × wnętrze kadłuba) — do znaków świecących, które mają wyglądać zawsze tak samo.</summary>
+    public float Ekspozycja = 1;
     /// <summary>Kolor × energia lamp kokpitu (UV, podświetlenie, reflektorki) — słabe odbicie w szybach od środka.</summary>
     public Vector3 SwiatloLamp;
     StandardMaterial3D? tarcze;
@@ -589,6 +591,7 @@ public partial class Kokpit : Node3D
     const string ShaderNauki = @"shader_type spatial;
 render_mode unshaded, depth_test_disabled, cull_disabled, blend_add, fog_disabled;
 uniform float puls = 1.0;
+uniform float jasnosc = 1.0;
 void vertex() {
     // billboard: kwadrat zawsze przodem do kamery
     MODELVIEW_MATRIX = VIEW_MATRIX * mat4(INV_VIEW_MATRIX[0], INV_VIEW_MATRIX[1], INV_VIEW_MATRIX[2], MODEL_MATRIX[3]);
@@ -600,7 +603,7 @@ void fragment() {
     float srodek = (1.0 - smoothstep(0.0, 0.6, r)) * 0.12;
     ALBEDO = vec3(1.0, 0.82, 0.35);
     ALPHA = (pierscien * (0.45 + 0.55 * puls) + srodek * puls);
-    ALBEDO *= ALPHA * 1.8;
+    ALBEDO *= ALPHA * 1.8 * jasnosc;
 }";
 
     /// <summary>Tryb nauki: pulsujący pierścień na elemencie, który teraz trzeba przestawić (−1 = schowaj).</summary>
@@ -619,6 +622,7 @@ void fragment() {
         znacznikNauki.GlobalPosition = e.Kotwica!.GlobalPosition;
         float r = Mathf.Max(0.05f, e.Promien * 4f);
         znacznikNauki.Scale = Vector3.One * r;
+        matNauki!.SetShaderParameter("jasnosc", 1f / Math.Max(1f, Ekspozycja));   // przy oku przyzwyczajonym do ciemności pierścień był biały i oślepiał
         matNauki!.SetShaderParameter("puls", 0.5f + 0.5f * Mathf.Sin((float)czas * 5f));
     }
 }

@@ -370,6 +370,7 @@ public partial class Gra : Node3D
         {
             // tryb zrzutów (do sprawdzania wyglądu bez okna): --zrzut=plik.png --czekaj=s --kamera=zewn --start=powietrze --orbita=yaw,pitch,odl
             if (a.StartsWith("--zrzut=")) zrzut = a[8..];
+            else if (a.StartsWith("--ujecia=")) WczytajUjecia(a[9..]);   // zrzuty: wiele stanowisk w jednym uruchomieniu (GraUjecia.cs)
             else if (a == "--pauza") pauzaZrzut = true;
             else if (a == "--siec-stat") siecStat = true;
             else if (a.StartsWith("--test-zerwij=")) testZerwij = double.Parse(a[14..], System.Globalization.CultureInfo.InvariantCulture);
@@ -422,6 +423,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--awaria=")) awarieStart = a[9..];   // awarie na start (do zrzutów i testów), np. PozarKadluba:2 (miejsce),PrzeciekKadluba
             else if (a == "--start=powietrze") { startZimny = false; sim.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), Sim.Pogoda.WiatrZ * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.Gotowy(sim, true); }
             else if (a == "--zimny") zimny = true;
+            else if (a == "--start=chmura") { startZimny = false; startChmura = true; }   // zrzuty: lot w środku najbliższej grubej chmury
             else if (a.StartsWith("--pogoda_ziarno=")) ziarnoPogody = int.Parse(a[16..]);
             else if (a == "--bez_oceanu") swiat.BezOceanu();   // pomiar kosztu oceanu
             else if (a.StartsWith("--kilwater=")) swiat.DemoKilwaterV = double.Parse(a[11..], System.Globalization.CultureInfo.InvariantCulture);   // zrzuty: kilwater rozbiegu z prędkością [m/s]
@@ -445,7 +447,7 @@ public partial class Gra : Node3D
                     if (Kabina.Jest(p[0])) sys.K.Ustaw(Kabina.I(p[0]), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture));
                 }
         }
-        FlagiProby(); WczytajUjecia();   // próby sieci (SiecProba.cs)
+        FlagiProby(); WczytajUjeciaWalki();   // próby sieci (SiecProba.cs)
         foreach (var a in OS.GetCmdlineUserArgs())
         {
             if (a == "--solo") Rozpocznij(0, "");
@@ -496,6 +498,19 @@ public partial class Gra : Node3D
     }
 
     // ---------------- pogoda i pora dnia (Sim/Pogoda.cs, Gra/SwiatPogoda.cs) ----------------
+    bool startChmura;
+
+    /// <summary>Zrzuty (--start=chmura): samolot w locie w najgęstszym miejscu pola pogody w promieniu 8 km, 250 m nad podstawą.</summary>
+    void UstawWChmurze()
+    {
+        double naj = -1, nx = 0, nz = 0;
+        for (double x = -8000; x <= 8000; x += 250)
+            for (double z = -8000; z <= 8000; z += 250)
+                if (Sim.Pogoda.Gestosc(x, z, 0) is var g && g > naj) { naj = g; nx = x; nz = z; }
+        sim.UstawWPowietrzu(new W3(nx, Sim.Pogoda.Podstawa + 250, nz), Sim.Pogoda.WiatrZ * Jedn.Deg, 140);
+        prevPoz = sim.Poz; prevQ = sim.Q; sys.Gotowy(sim, true);
+    }
+
     int poraStart = -2, pogodaStart = -2;   // −2 = z menu, −1 = losowo; --pora=, --pogoda= nadpisują
     double poraGodz = -1;
 
@@ -506,6 +521,7 @@ public partial class Gra : Node3D
         int pg = pogodaStart >= -1 ? pogodaStart : hud.WybranaPogoda;
         if (pg < 0) pg = los.NextDouble() switch { < 0.40 => 0, < 0.70 => 1, < 0.90 => 2, _ => 3 };   // styczeń: najczęściej pasat
         Sim.Pogoda.Ustaw((RodzajPogody)Math.Clamp(pg, 0, 3), ziarnoPogody > 0 ? ziarnoPogody : los.Next(1, 1 << 23));
+        if (startChmura) UstawWChmurze();
         double godz = poraGodz >= 0 ? poraGodz : -1;
         if (godz < 0)
         {
@@ -553,7 +569,7 @@ public partial class Gra : Node3D
         }
         else mojeSteryZainicjowane = false;
 
-        ja.Postawa = (byte)postawa.S; ja.Srodek = V3(PrzyKmBurtowym() ? pas.Wychylenie : postawa.Srodek); ja.Obnizenie = (float)postawa.ObnizenieOczu;
+        ja.Postawa = postawa.Kod; ja.Srodek = V3(PrzyKmBurtowym() ? pas.Wychylenie : postawa.Srodek); ja.Obnizenie = (float)postawa.ObnizenieOczu;
         if (siec.JestHostem && siec.Gracze.TryGetValue(siec.MojeId, out var mojeInfo))
         { mojeInfo.Poz = ja.Poz; mojeInfo.Yaw = ja.Yaw; mojeInfo.Pitch = ja.Pitch; mojeInfo.Postawa = ja.Postawa; mojeInfo.Srodek = ja.Srodek; mojeInfo.Obnizenie = ja.Obnizenie; mojeInfo.Latarka = ja.Latarka; }
         if (siec.JestHostem)
@@ -1078,7 +1094,7 @@ public partial class Gra : Node3D
         Atmosfera.Stan(s.Poz.Y, out _, out _, out double tPow); t[Tel.TempPow] = (float)(tPow - 273.15);
         t[Tel.OlejAp] = (float)y.OlejAp; t[Tel.ApWl] = y.ApWlaczony ? 1 : 0;
         int lp = 0; for (int i = 0; i < 4; i++) if (y.LampkiPaliwa[i]) lp |= 1 << i; t[Tel.LampkiPaliwa] = lp;
-        t[Tel.DrPoch] = (float)s.Ster.Pochylenie; t[Tel.DrPrze] = (float)s.Ster.Przechylenie;
+        t[Tel.DrPoch] = (float)s.WolantPoch; t[Tel.DrPrze] = (float)s.WolantPrze;
         t[Tel.CisnOl0] = (float)y.CisnOleju[0]; t[Tel.CisnOl1] = (float)y.CisnOleju[1]; t[Tel.TempOl0] = (float)y.TempOleju[0]; t[Tel.TempOl1] = (float)y.TempOleju[1];
         t[Tel.CisnPal0] = (float)y.CisnPaliwa[0]; t[Tel.CisnPal1] = (float)y.CisnPaliwa[1]; t[Tel.Akum] = (float)y.Akumulator;
         t[Tel.Dziala0] = y.Dziala[0] ? 1 : 0; t[Tel.Dziala1] = y.Dziala[1] ? 1 : 0;
@@ -1250,14 +1266,15 @@ public partial class Gra : Node3D
                 }
                 wyslijTest = "";
             }
-            KrokUjec();   // --ujecia=plik: lista zrzutów efektów (GraUjecia.cs)
+            KrokUjecWalki();   // --ujecia_walki=plik: lista zrzutów efektów (GraUjeciaWalki.cs)
             if (zrzut != "")
             {   // pomiar czasu rysowania klatki (zrzuty): średnia z ostatnich 4 s przed zrzutem
                 var vr = GetViewport().GetViewportRid();
                 RenderingServer.ViewportSetMeasureRenderTime(vr, true);
                 if (czasGry > czekaj - 4) { pomGpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(vr); pomCpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(vr); pomN++; }
             }
-            if (zrzut != "" && czasGry > czekaj && kameraSwiatNr < kameraSwiat.Count && wyspy.Gotowe && pomN >= 12)
+            if (KrokUjec(delta)) { }
+            else if (zrzut != "" && czasGry > czekaj && kameraSwiatNr < kameraSwiat.Count && wyspy.Gotowe && pomN >= 12)
             {
                 GetViewport().GetTexture().GetImage().SavePng(zrzut.Replace(".png", $"_{++kameraSwiatNr}.png"));
                 GD.Print($"UJECIE {kameraSwiatNr} gpu_ms={pomGpu / Math.Max(1, pomN):F1}"); pomGpu = pomCpu = 0; pomN = 0;
@@ -1312,7 +1329,7 @@ public partial class Gra : Node3D
                 kom = sw.UrwaneL || sw.UrwaneR ? "Skrzydło urwane!" : sw.PlywakL || sw.PlywakR ? "Pływak oderwany!" : "Przeciążenie! Skrzydło pogięte";
         }
 
-        tel = TelUjecia(tel, poz, q);   // --ujecia: ustawiony Zero (GraUjecia.cs)
+        tel = TelUjeciaWalki(tel, poz, q);   // --ujecia_walki: ustawiony Zero (GraUjeciaWalki.cs)
         pozKlatki = poz; qKlatki = q; vKlatki = vSam;
         DrzenieRany(czasGry);
         if (KomunikatRany() is { Length: > 0 } kr) kom = kom == "" ? kr : kom + "\n" + kr;
@@ -1329,14 +1346,14 @@ public partial class Gra : Node3D
         var qG = SamolotWizual.Kwat(q);
         Drgania.Krok(tel, delta);
         W3 kamSw; Basis kamBaza;
-        var oczyModel = OczyModel();
+        var oczyModel = OczyModel() + ujeciePrzes;
         if (widok3)
         {
             (kamSw, kamBaza) = KameraPoscig(poz, qG, czas, (float)delta);
         }
         else if (!kameraZewn)
         {
-            var lok = new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch);
+            var lok = ObrotCiala((float)delta) * new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch);
             var wzgl = new W3(oczyModel.X, oczyModel.Y, oczyModel.Z) - sim.SrodekMasyModelu;
             kamSw = poz + q.Obroc(wzgl);
             kamBaza = new Basis(qG) * lok * Drgania.Glowa() * PrzechylKamery((float)delta);   // drżenie głowy: silniki, fale, trzepotanie (Drgania.cs)
@@ -1438,6 +1455,7 @@ public partial class Gra : Node3D
             swiat.UstawKilwater(redan, Math.Sqrt(vSam.X * vSam.X + vSam.Z * vSam.Z), wWodzie, czas, q.Obroc(new W3(0, 0, 1)));
             bryzgi.Aktualizuj(tel, poz, q, sim.SrodekMasyModelu, vSam, poczatek, czas);
         }
+        swiat.UstawWidokZKabiny(!Zewnatrz);
         swiat.Aktualizuj(kamera.Position, poczatek, czas);
         // adaptacja oka we wnętrzu (kamera w kadłubie: nie z zewnątrz, nie z pościgu); wieżyczki mają oszklenie dookoła → bez
         swiat.CelAdaptacjiWnetrza = Zewnatrz || WWiezyczce() ? 1f : SwiatloKabiny.AdaptacjaPrzedzialu(OczyModel().Z);
@@ -1447,6 +1465,8 @@ public partial class Gra : Node3D
             var sl = swiat.Slonce.LightColor * swiat.Slonce.LightEnergy;
             swiatloKabiny.Aktualizuj(swiat.SwiatloNieba, sl, swiat.BlyskTeraz, delta);
             kokpit.Adaptacja = swiat.Adaptacja;
+            kokpit.Ekspozycja = swiat.Adaptacja * swiat.AdaptacjaWnetrza;
+            SamolotWizual.UstawCelownik(swiat.Adaptacja);
             wiz.UstawWnetrze(swiatloKabiny.Kolory, GraniceKabiny, !Zewnatrz, kokpit.SwiatloLamp, swiat.Slonce.GlobalBasis.Z.Normalized(), new Vector3(sl.R, sl.G, sl.B));
         }
         okrety.Aktualizuj(poczatek, ostatniaTel, czas);
@@ -1483,7 +1503,7 @@ public partial class Gra : Node3D
         celEl = -1;
         if (!Zewnatrz && !hud.MenuWidoczne)
         {
-            var lokB = new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch);
+            var lokB = new Basis(cialoQ) * new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch);
             var dir = lokB * Vector3.Forward;
             pozKursora = GetViewport().GetVisibleRect().Size / 2;
             if (kursor && !kameraZewn && !widok3)
@@ -1560,7 +1580,7 @@ public partial class Gra : Node3D
         if (f < 0) oczy = Mathf.Max(0.3f, oczy - (float)postawa.ObnizenieOczu);   // przykucnięty przy dużym g albo leży
         var baza = f >= 0 ? Fotele[f] : ja.Poz + new Vector3(0, oczy, 0);
         if (f < 0 && postawa.S is PostawaZalogi.Stan.Leci or PostawaZalogi.Stan.Trzyma)   // w locie i wisząc oczy w kuli ciała (nie wychodzą przez poszycie)
-            baza = new Vector3((float)postawa.Srodek.X, (float)postawa.Srodek.Y + 0.12f, (float)postawa.Srodek.Z);
+            baza = OczyWCiele();
         if (f >= 0 && BronStanowiska.TryGetValue(KluczeFoteli[f], out var bk) && bk.StartsWith("WAIST") && strz.St.TryGetValue(bk, out var km))
         {   // strzelec burtowy stoi za rękojeściami km: oko na linii celownika (pierścień ~14 cm nad osią lufy), 0,78 m za łożem;
             // celując w górę przykuca, w dół prostuje się (oczy 1,0–1,62 m nad podłogą)
@@ -1609,7 +1629,7 @@ public partial class Gra : Node3D
     Vector3 PrzesunGlowe(Vector3 oczy, float yawTulowia)
     {
         if (GlowaPrzes == Vector2.Zero) return oczy;
-        var w = new Basis(Vector3.Up, yawTulowia) * new Vector3(GlowaPrzes.X, GlowaPrzes.Y, 0);
+        var w = new Basis(MojFotel() < 0 ? cialoQ : Quaternion.Identity) * new Basis(Vector3.Up, yawTulowia) * new Vector3(GlowaPrzes.X, GlowaPrzes.Y, 0);
         if (!wn.Jest) return oczy + w;
         double t = wn.PrzesunGlowe(oczy.X, oczy.Y, oczy.Z, w.X, w.Y, w.Z, MojFotel() < 0 ? ja.Poz.Y : null);
         return oczy + w * (float)t;
@@ -1738,9 +1758,35 @@ public partial class Gra : Node3D
 
     Vector3 oczyDojscie;   // przesunięcie oczu gasnące w ~0,3 s: wejście na stopień, oderwanie od podłogi i wstanie bez skoku kamery
 
+    // chodzenie po burcie / suficie (Shift, Sim/PostawaZalogi.cs): obrót ciała, przy którym powierzchnia jest „podłogą”
+    Quaternion cialoQ = Quaternion.Identity;
+
+    /// <summary>Najkrótszy obrót z postawy na podłodze na powierzchnię os (indeks PostawaZalogi.Osie); sufit — przez bok.</summary>
+    static Quaternion ObrotNaPow(int os) => os <= 0 || os >= PostawaZalogi.Osie.Length ? Quaternion.Identity
+        : os == 1 ? new Quaternion(Vector3.Back, Mathf.Pi) : new Quaternion(Vector3.Up, V3(-PostawaZalogi.Osie[os]));
+
+    int MojaPow() => MojFotel() < 0 && postawa.S == PostawaZalogi.Stan.Trzyma ? postawa.Pow : -1;
+
+    /// <summary>Kamera obraca się na nową powierzchnię w ~0,5 s. Komfort kamery tego nie wyłącza: W/S/A/D idą wzdłuż tego, co widać.</summary>
+    Basis ObrotCiala(float dt)
+    {
+        var cel = MojFotel() >= 0 ? Quaternion.Identity : ObrotNaPow(MojaPow());
+        cialoQ = MojFotel() >= 0 || cialoQ.AngleTo(cel) < 1e-3f ? cel : cialoQ.Slerp(cel, 1 - Mathf.Exp(-dt / 0.18f)).Normalized();
+        return new Basis(cialoQ);
+    }
+
+    /// <summary>Oczy lecącego, wiszącego i stojącego na burcie: od środka ciała „w górę” względem powierzchni.</summary>
+    Vector3 OczyWCiele()
+    {
+        var gora = new Basis(cialoQ).Y;
+        // w trakcie obrotu niżej, żeby oczy nie wyszły przez poszycie
+        float zgodnosc = postawa.Pow >= 0 ? Mathf.Clamp(gora.Dot(V3(-PostawaZalogi.Osie[postawa.Pow])), 0, 1) : 0;
+        return V3(postawa.Srodek) + gora * Mathf.Lerp(0.12f, (float)postawa.OczyNad, zgodnosc);
+    }
+
     /// <summary>Oczy poza fotelem bez wygładzania (do liczenia skoku między stanami).</summary>
     Vector3 OczyPozaFotelem() => postawa.S is PostawaZalogi.Stan.Leci or PostawaZalogi.Stan.Trzyma
-        ? new Vector3((float)postawa.Srodek.X, (float)postawa.Srodek.Y + 0.12f, (float)postawa.Srodek.Z)
+        ? OczyWCiele()
         : ja.Poz + new Vector3(0, Mathf.Max(0.3f, (wn.Jest ? (float)wn.Oczy(ja.Poz.X, ja.Poz.Z, ja.Poz.Y, Oczy) : Oczy) - (float)postawa.ObnizenieOczu), 0);
 
     void RuchCiala(double dt, int fotel)
@@ -1770,14 +1816,19 @@ public partial class Gra : Node3D
             postawa.NaWodzie = tp[Tel.NaWodzie] > 0.5f;
             postawa.SilaChwytu = MojaRana() switch { 1 => 2.0, 2 => 1.0, _ => 3.0 };
             if (postawa.S == PostawaZalogi.Stan.Trzyma && wn.Jest)
-            {   // ręka za ręką w kierunku patrzenia (także w górę/w dół), 0,5 m/s
+            {   // na powierzchni: chód wzdłuż niej; bez niej ręka za ręką w kierunku patrzenia (także w górę/w dół), 0,5 m/s
+                var cialoPrzed = postawa.Srodek; bool naPow = postawa.NaPow;
                 var c = hud.Pisze || hud.MenuWidoczne || Zewnatrz ? Vector2.Zero : Wejscie.Chod();
                 var kier = new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch) * new Vector3(c.X, 0, c.Y);
                 if (kier.LengthSquared() > 1) kier = kier.Normalized();
                 kier *= 0.5f * ChodRany(MojaRana());
+                if (MojaPow() is int mp && mp >= 0)
+                    kier = new Basis(ObrotNaPow(mp)) * new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * ChodRany(MojaRana()) * postawa.MnoznikChodu);
                 var st = postawa.KrokTrzymania(dt, new W3(tp[Tel.SilaX], tp[Tel.SilaY], tp[Tel.SilaZ]), new W3(tp[Tel.OmX], tp[Tel.OmY], tp[Tel.OmZ]),
                     new W3(tp[Tel.EpsX], tp[Tel.EpsY], tp[Tel.EpsZ]), sim.SrodekMasyModelu, wn, new W3(kier.X, kier.Y, kier.Z), MojaRana() >= RanyZalogi.Ciezko);
                 ja.Poz = new Vector3((float)st.X, (float)st.Y, (float)st.Z);
+                if (postawa.NaPow && !naPow) dzwiek.Krok();
+                if (postawa.NaPow && c != Vector2.Zero) { droga += (float)(postawa.Srodek - cialoPrzed).Dl; if (droga > 0.7f) { droga = 0; dzwiek.Krok(); } }
             }
             else if (postawa.S == PostawaZalogi.Stan.Leci && wn.Jest)
             {   // swobodny lot po wnętrzu (etap 2): kula ciała odbija się od kadłuba, stopy pod nią
@@ -1873,7 +1924,7 @@ public partial class Gra : Node3D
             float st = Mathf.DegToRad(postawa.S switch { PostawaZalogi.Stan.Stoi => 8, PostawaZalogi.Stan.Trzyma => 10, PostawaZalogi.Stan.Upadl => 18, _ => 30 });
             cel = postawa.S == PostawaZalogi.Stan.Upadl ? st * (prawo >= 0 ? 1 : -1) * Mathf.Min(1, 0.4f + Mathf.Abs(prawo))
                 : Mathf.Clamp(prawo * st * 2, -st, st);
-            if (postawa.S == PostawaZalogi.Stan.Stoi && postawa.Bok < 0.15) cel = 0;
+            if (postawa.S == PostawaZalogi.Stan.Stoi && postawa.Bok < 0.15 || MojaPow() >= 0) cel = 0;
         }
         kamPrzechyl += (cel - kamPrzechyl) * Mathf.Min(1, dt / 0.35f);
         return Mathf.Abs(kamPrzechyl) < 1e-4f ? Basis.Identity : new Basis(new Vector3(0, 0, 1), -kamPrzechyl);
@@ -2150,7 +2201,8 @@ public partial class Gra : Node3D
                 awatary[g.Id] = a;
             }
             var przed = a.Position;
-            if (!RagdollAwatara(a, g.Fotel < 0 ? g.Postawa : (byte)0, g.Poz, g.Srodek, g.Yaw))
+            if (g.Fotel < 0 && g.Postawa >= 4) AwatarNaPow(a, g.Postawa - 4, g.Srodek, g.Yaw, g.Pitch, g.Obnizenie);
+            else if (!RagdollAwatara(a, g.Fotel < 0 ? g.Postawa : (byte)0, g.Poz, g.Srodek, g.Yaw))
             {   // stojący: przykucnięty przy dużym g (InfoGracza.Obnizenie)
                 UstawAwatar(a, g.Fotel, g.Poz, g.Yaw, g.Pitch, true, Mathf.Max(0.9f, OczyAwatara(g.Poz) - (g.Fotel < 0 ? g.Obnizenie : 0)));
                 // pozy przychodzą ok. 20 razy/s: chodzącego wygładzamy, żeby nie skakał (skok > 2 m = przejście do fotela, bez wygładzania)
@@ -2183,13 +2235,30 @@ public partial class Gra : Node3D
         if (mojAwatar != null)
         {
             mojAwatar.Visible = widac;
-            if (widac && !RagdollAwatara(mojAwatar, MojFotel() < 0 ? (byte)postawa.S : (byte)0, ja.Poz, ja.Srodek, ja.Yaw))
+            if (widac && MojFotel() < 0 && postawa.Kod >= 4) AwatarNaPow(mojAwatar, postawa.Kod - 4, V3(postawa.Srodek), ja.Yaw, ja.Pitch, (float)postawa.ObnizenieOczu);
+            else if (widac && !RagdollAwatara(mojAwatar, MojFotel() < 0 ? (byte)postawa.S : (byte)0, ja.Poz, ja.Srodek, ja.Yaw))
                 UstawAwatar(mojAwatar, MojFotel(), ja.Poz, ja.Yaw, ja.Pitch, true, Mathf.Max(0.9f, OczyAwatara(ja.Poz) - (MojFotel() < 0 ? (float)postawa.ObnizenieOczu : 0)));
             Latarka.Ustaw(mojAwatar.GetNodeOrNull<SpotLight3D>("Biodra/Glowa/Latarka"), widac ? ja.Latarka : Latarka.Wylaczona, swiat.Adaptacja);
         }
         // własna latarka w widoku z oczu: przy kamerze (świeci tam, gdzie patrzysz, także przy rozglądaniu Alt)
         latarkaOczu ??= Latarka.Zrob(kamera, false);
         Latarka.Ustaw(latarkaOczu, widac ? Latarka.Wylaczona : ja.Latarka, swiat.Adaptacja);
+    }
+
+    /// <summary>Awatar stojący na burcie, suficie albo grodzi: zwykła postać z krokami, obrócona razem z powierzchnią.</summary>
+    void AwatarNaPow(Node3D a, int os, Vector3 srodek, float yaw, float pitch, float obnizenie)
+    {
+        if (os >= PostawaZalogi.Osie.Length) return;
+        if (ragdolle.Remove(a)) PrzywrocCzesci(a);
+        var poz = a.Position; var q = a.Basis.GetRotationQuaternion();
+        UstawAwatar(a, -1, Vector3.Zero, yaw, pitch, true, Mathf.Max(0.62f, Oczy - obnizenie));
+        float k = 1 - Mathf.Exp(-10f * (float)GetProcessDeltaTime());
+        var celQ = ObrotNaPow(os) * new Quaternion(Vector3.Up, yaw);
+        var cel = srodek + V3(PostawaZalogi.Osie[os]) * (float)PostawaZalogi.R;
+        bool blisko = poz.DistanceTo(cel) < 2;
+        a.Basis = new Basis(blisko ? q.Slerp(celQ, k).Normalized() : celQ);
+        a.Position = blisko ? poz.Lerp(cel, k) : cel;
+        KrokiAwatara(a, blisko ? poz.DistanceTo(a.Position) : 0);
     }
 
     readonly Dictionary<Node3D, (float Faza, float Wychylenie)> kroki = new();

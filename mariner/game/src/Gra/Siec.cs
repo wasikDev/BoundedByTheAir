@@ -17,7 +17,7 @@ public class InfoGracza
     public Vector3 Poz;              // układ modelu
     public float Yaw, Pitch;
     public int Rana;                 // 0 zdrowy, 1 ranny, 2 ciężko ranny, 3 zabity (Sim/RanyZalogi.cs; liczy host)
-    // od 2026-12-21: postawa przy przeciążeniach (Sim/PostawaZalogi.cs): 0 stoi, 1 leży, 2 leci, 3 wisi na rękach;
+    // od 2026-12-21: postawa przy przeciążeniach (Sim/PostawaZalogi.cs): 0 stoi, 1 leży, 2 leci, 3 wisi na rękach, 4–9 stoi na powierzchni (PostawaZalogi.Kod);
     // środek ciała (kula) w układzie modelu i obniżenie oczu stojącego (przykucnięcie przy dużym g)
     public byte Postawa;
     public Vector3 Srodek;
@@ -129,7 +129,7 @@ public partial class Siec : Node
     }
 
     /// <summary>Zgodność danych sieciowych hosta i klienta: podnieś Protokol przy zmianie RPC; resztę liczy się z układu telemetrii, kabiny i foteli.</summary>
-    const int Protokol = 1;
+    const int Protokol = 2;   // 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
     static string WersjaSieci
     {
         get
@@ -475,15 +475,16 @@ public partial class Siec : Node
     /// <summary>Host: łączy stery obu foteli (wolanty i pedały sprzężone mechanicznie, dźwignie wspólne).</summary>
     public void ZlozStery(Sterowanie cel)
     {
+        // siły się dodają (do ±2): przy dużej prędkości dwóch wychyli ster dalej niż jeden (Samolot.Wychylenie)
         // ranny pilot steruje słabiej (0,75 / 0,45 siły), zabity wcale (Sim/RanyZalogi.cs)
         double ka = SilaPilota(0), kb = SilaPilota(1);
         // pilot, którego sieć zamilkła, puszcza stery po 1 s (zerwanie host widzi dopiero po 5–30 s)
         bool a = SteryAktywne[0] && ka > 0 && Teraz() - sterySlyszane[0] < 1, b = SteryAktywne[1] && kb > 0 && Teraz() - sterySlyszane[1] < 1;
         if (!a && !b) { cel.Pochylenie = cel.Przechylenie = cel.Kierunek = 0; return; }
         var s0 = SteryFoteli[0]; var s1 = SteryFoteli[1];
-        cel.Pochylenie = Math.Clamp((a ? s0.Pochylenie * ka : 0) + (b ? s1.Pochylenie * kb : 0), -1, 1);
-        cel.Przechylenie = Math.Clamp((a ? s0.Przechylenie * ka : 0) + (b ? s1.Przechylenie * kb : 0), -1, 1);
-        cel.Kierunek = Math.Clamp((a ? s0.Kierunek * ka : 0) + (b ? s1.Kierunek * kb : 0), -1, 1);
+        cel.Pochylenie = (a ? s0.Pochylenie * ka : 0) + (b ? s1.Pochylenie * kb : 0);
+        cel.Przechylenie = (a ? s0.Przechylenie * ka : 0) + (b ? s1.Przechylenie * kb : 0);
+        cel.Kierunek = (a ? s0.Kierunek * ka : 0) + (b ? s1.Kierunek * kb : 0);
         // dźwignie silników, klapy, trymery i zapłon nie idą stąd: są w stanie kabiny (Kabina.cs, od 2026-12-09)
     }
 

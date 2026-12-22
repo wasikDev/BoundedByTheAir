@@ -145,7 +145,7 @@ static class AwarieFTest
         (s, y) = Nowy(geo, true, 3000, 100);
         y.Wywolaj(Awaria.SilnikKlap, s);
         y.K.Ustaw(I("KLAPY"), 1); y.K.Ustaw(I("KLAPY_KORBA"), 1); y.K.Ustaw(I("KLAPY_KORBA_KREC"), 1);
-        Krok(s, y, 30);
+        var sk = s; Krok(s, y, 30, () => sk.Ster.Pochylenie += 0.6);   // nos wyżej: zostać poniżej 108 kt, szybciej klapy się niszczą
         S("30 s kręcenia opuszcza klapy o ok. 40 %", s.KlapyKat, 0.3, 0.5);
         y.K.Ustaw(I("KLAPY_KORBA_KREC"), 0); double kk = s.KlapyKat; Krok(s, y, 5);
         S("bez kręcenia klapy stoją", Math.Abs(s.KlapyKat - kk), 0, 0.001);

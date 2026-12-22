@@ -13,6 +13,7 @@ public partial class Swiat
 {
     /// <summary>Gęstość mgły z ustawień grafiki (zasięg widoczności); pogoda może tylko zagęścić.</summary>
     public float MglaUstawien = 0.000045f;
+    const float MglaKabiny = 0.001f;
     /// <summary>0 noc … 1 pełny dzień (wysokość słońca) — m.in. jasność smug pocisków (Strzelanie).</summary>
     public static float DzienTeraz = 1;
     public float WysWierzchow = 1500;
@@ -277,7 +278,11 @@ public partial class Swiat
         // --- otoczenie: mgła, ekspozycja ---
         var env = Otoczenie.Environment;
         double widz = Pogoda.WidzialnoscW(kamSw, czas);
-        env.FogDensity = Math.Max(MglaUstawien, (float)(3.0 / widz));
+        // mgła sceny liczy się od oka, więc w chmurze (0,05 1/m) wypełniałaby też kabinę. Z kabiny dostaje najwyżej MglaKabiny
+        // (2 % na 20 m), a resztę dokłada shader chmur, dopiero za własnym samolotem
+        float gestMgly = Math.Max(MglaUstawien, (float)(3.0 / widz));
+        env.FogDensity = widokZKabiny && chmury.Visible ? Math.Min(gestMgly, Math.Max(MglaKabiny, MglaUstawien)) : gestMgly;
+        matChmury.SetShaderParameter("mgla_za_kabina", gestMgly - env.FogDensity);
         var mgla = kolHoryzont;
         // w chmurze: biel tylko w jasnym cumulusie; w burzowej chmurze ciemnoszaro (AgX i adaptacja nie mogą jej rozjaśnić do bieli)
         if (ChmuraTu > 0) mgla = mgla.Lerp(new Color(0.75f, 0.77f, 0.8f) * (0.15f + 0.85f * dzien) * (1 - 0.85f * zachm * zachm * zachm) / adaptacja, ChmuraTu);
@@ -307,13 +312,13 @@ public partial class Swiat
         matChmury.SetShaderParameter("kolor_nieba", kolNieba);
         matChmury.SetShaderParameter("kolor_dolu", kolDolu);
         matChmury.SetShaderParameter("kolor_mgly", mgla);
-        matChmury.SetShaderParameter("gestosc_mgly", env.FogDensity);
+        matChmury.SetShaderParameter("gestosc_mgly", gestMgly);
         matChmury.SetShaderParameter("zachm", zachm);
         if (panTeraz)
         {   // spód chmury w odbiciu: światło od morza i nieba + trochę rozproszonego słońca (proporcje zgadnięte, jak chmury.gdshader u podstawy)
             panTeraz = false;
             var kolChm = kolDolu * 0.85f + kolNieba * 0.15f + kolSl * 0.1f;
-            OdswiezPanorame(panSk, hKam, panNz, panNh, panZachm, kamSw, czas, kolChm, mgla, env.FogDensity);
+            OdswiezPanorame(panSk, hKam, panNz, panNh, panZachm, kamSw, czas, kolChm, mgla, gestMgly);
         }
         // cienie chmur na wodzie: przesunięcie wzdłuż promienia słońca do podstawy (słońce nisko = długie cienie)
         matOcean.SetShaderParameter("cien_przes", new Vector2(kier.X, kier.Z) / Math.Max(kier.Y, 0.15f) * (float)Pogoda.Podstawa);

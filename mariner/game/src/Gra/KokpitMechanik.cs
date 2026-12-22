@@ -31,10 +31,28 @@ public partial class Kokpit
             if (sc.EndsWith("NADRUKI_STANOWISK.glb"))
                 foreach (var wzor in new[] { "NADRUK_RADAR_*", "NADRUK_GO9_*", "NADRUK_RL24_*", "NADRUK_RADIO_KLUCZ*" })
                     foreach (var c in n.FindChildren(wzor, "", true, false)) c.QueueFree();
+            if (sc.EndsWith("STATION_FE.glb")) PoprawNapisyMechanika(n);
             AddChild(n);
             lista.Add(n);
         }
         return lista;
+    }
+
+    /// <summary>Tabliczki kwadrantu (CARBURETOR AIR, MIXTURE CONTROL, SUPERCHARGER SPEED) i tablicy paliwa mają w modelu kolor
+    /// 0,004 mnożony przez atlas napisów, więc były czarne na czarnym (przegląd 2026-12-22). Napis bierze się wprost z atlasu;
+    /// puste tabliczki paliwa dostają położenia zaworów (tools/models/napisy_paliwa_fe.py).</summary>
+    static void PoprawNapisyMechanika(Node n)
+    {
+        const string paliwo = "res://assets/stanowiska/FE_PALIWO_NAPISY.png";
+        foreach (var mi in Siatki(n))
+            for (int s = 0; s < (mi.Mesh?.GetSurfaceCount() ?? 0); s++)
+                if (mi.Mesh!.SurfaceGetMaterial(s) is StandardMaterial3D m && m.ResourceName is "MAT_FE_EngineLabels" or "MAT_FE_Fuel_Labels")
+                {
+                    var k = (StandardMaterial3D)mi.Mesh.SurfaceGetMaterial(s).Duplicate();
+                    k.AlbedoColor = Colors.White;
+                    if (k.ResourceName == "MAT_FE_Fuel_Labels" && ResourceLoader.Exists(paliwo)) k.AlbedoTexture = GD.Load<Texture2D>(paliwo);
+                    mi.SetSurfaceOverrideMaterial(s, k);
+                }
     }
 
     // przełączniki dźwigienkowe: w modelu dźwigienka w spoczynku 45° w dół; +90° wokół lokalnego X = do góry

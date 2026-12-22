@@ -1,16 +1,9 @@
-// Ujęcia efektów walki do porównań „przed/po” (narzędzie, nie rozgrywka): jedno uruchomienie robi całą listę zrzutów.
-// Flaga --ujecia=plik.txt (razem z --solo --start=powietrze i silnikowym --fixed-fps 30). Wiersz pliku:
-//   czas nazwa klucz=wartość …     czas = najwcześniejsza sekunda gry; zapis do katalogu pliku jako nazwa.png
-//   kamera=oczy|zewn|wrog  orbita=yaw,pitch,odl  cel=x,y,z (punkt modelu)  stanowisko=turret_dorsal  patrz=yaw,pitch (od osi fotela)
-//   fov=40  pora=22 (godzina)  ogien=0|1  klatki=2 (tyle kolejnych klatek)
-//   zero=x,y,z[,odchylenie°]  pierwszy Zero leci w szyku w tym miejscu (m od naszego środka masy: + w prawo, w górę, do tyłu)
-//   zero_fl=8  jego flagi (1 dymi, 2 pali się, 4 spada, 8 strzela, 16 paliwo)  wpadl=1  Zero wpada do wody 150 m przed nami
-// Między ujęciami scena 3D nie jest rysowana (na karcie programowej klatka trwa sekundy), symulacja i cząstki liczą się dalej.
+// Zrzuty wielu stanowisk w jednym uruchomieniu (przeglądy wyglądu): --ujecia=plik.txt razem z --solo i --zrzut=katalog/x.png.
+// Wiersz: nazwa stanowisko yaw pitch fov [dx dy dz] [ID:wartość,…]; kąty w radianach względem kierunku fotela, przesunięcie oczu w metrach
+// w układzie modelu, elementy kabiny jak w --kabina=. Stanowisko „-” = bez zmiany fotela. Wiersze z # pomijane.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
-using System.IO;
-using System.Linq;
 using Godot;
 using Mariner.Sim;
 
@@ -18,72 +11,46 @@ namespace Mariner.Gra;
 
 public partial class Gra
 {
-    sealed record Ujecie(double Czas, string Nazwa, Dictionary<string, string> P);
-    readonly Queue<Ujecie> ujecia = new();
-    string ujeciaKatalog = ""; int ujecieKlatka;
-    const int UjecieRozgrzewka = 10;   // klatki 3D przed zapisem (ekspozycja, chmury i SSAO zbierają się z kilku klatek)
+    readonly List<string[]> ujecia = new();
+    int ujecieNr = -1, ujecieKlatki;
+    double ujecieCzas;
+    const int UjecieKlatek = 5;      // tyle klatek po zmianie widoku: wskazówki, cienie, wygładzanie krawędzi
+    const double UjecieSekund = 0.6; // i co najmniej tyle czasu gry: adaptacja oka
 
-    void WczytajUjecia()
+    void WczytajUjecia(string plik)
     {
-        foreach (var a in OS.GetCmdlineUserArgs())
+        foreach (var w in System.IO.File.ReadAllLines(plik))
+            if (w.Trim() is { Length: > 0 } t && t[0] != '#') ujecia.Add(t.Split(' ', StringSplitOptions.RemoveEmptyEntries));
+    }
+
+    static float Lf(string s) => float.Parse(s, CultureInfo.InvariantCulture);
+
+    /// <summary>Kolejne ujęcia; false = lista skończona albo jej nie ma.</summary>
+    bool KrokUjec(double delta)
+    {
+        if (ujecia.Count == 0 || zrzut == "" || czasGry < czekaj) return ujecia.Count > 0;
+        ujecieKlatki++; ujecieCzas += delta;
+        if (ujecieNr >= 0 && (ujecieKlatki < UjecieKlatek || ujecieCzas < UjecieSekund)) return true;
+        if (ujecieNr >= 0)
         {
-            if (!a.StartsWith("--ujecia=")) continue;
-            ujeciaKatalog = Path.GetDirectoryName(Path.GetFullPath(a[9..]))!;
-            foreach (var l in File.ReadAllLines(a[9..]))
-            {
-                var p = l.Split(' ', StringSplitOptions.RemoveEmptyEntries);
-                if (p.Length < 2 || p[0].StartsWith('#')) continue;
-                ujecia.Enqueue(new(double.Parse(p[0], CultureInfo.InvariantCulture), p[1], p[2..].Select(x => x.Split('=', 2)).ToDictionary(x => x[0], x => x[1])));
-            }
+            string plik = System.IO.Path.Combine(System.IO.Path.GetDirectoryName(zrzut) ?? ".", ujecia[ujecieNr][0] + ".png");
+            GetViewport().GetTexture().GetImage().SavePng(plik);
+            GD.Print($"UJECIE {plik} fotel={MojFotel()}");
         }
+        if (++ujecieNr >= ujecia.Count) return false;
+        var u = ujecia[ujecieNr];
+        ujecieKlatki = 0; ujecieCzas = 0;
+        int f = KluczeFoteli.IndexOf(u[1]);
+        if (f >= 0 && f != MojFotel()) siec.ProsbaOFotel(f);
+        if (f < 0) f = MojFotel();
+        ja.Yaw = (f >= 0 ? KierFoteli[f] : 0) + Lf(u[2]); ja.Pitch = Lf(u[3]);
+        fovZrzutu = Lf(u[4]);
+        ujeciePrzes = u.Length > 7 ? new Vector3(Lf(u[5]), Lf(u[6]), Lf(u[7])) : Vector3.Zero;
+        if (u.Length > 8)
+            foreach (var kv in u[8].Split(','))
+                if (kv.Split(':') is { Length: 2 } p && Kabina.Jest(p[0])) UstawElement(Kabina.I(p[0]), Lf(p[1]));
+        return true;
     }
 
-    static float[] Liczby(string s) => s.Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();
-
-    void KrokUjec()
-    {
-        if (ujeciaKatalog == "") return;
-        if (ujecia.Count == 0) { GD.Print("UJECIA KONIEC"); ujeciaKatalog = ""; GetTree().Quit(); return; }
-        var u = ujecia.Peek();
-        if (ujecieKlatka == 0)
-        {
-            GetViewport().Disable3D = true;
-            if (u.P.TryGetValue("ogien", out var og)) ogienTest = og == "1";
-            if (u.P.TryGetValue("stanowisko", out var st) && siec.Gracze.ContainsKey(siec.MojeId)) { int f = KluczeFoteli.IndexOf(st); if (f >= 0 && MojFotel() != f) siec.ProsbaOFotel(f); }
-            if (czasGry < u.Czas) return;
-            string kam = u.P.GetValueOrDefault("kamera", "oczy");
-            kameraZewn = kam != "oczy"; kameraWrog = kam == "wrog"; orbitaCel = null;
-            if (u.P.TryGetValue("orbita", out var o)) { var v = Liczby(o); (orbitaYaw, orbitaPitch, orbitaOdl) = (v[0], v[1], v[2]); }
-            if (u.P.TryGetValue("cel", out var c)) { var v = Liczby(c); orbitaCel = new W3(v[0], v[1], v[2]); }
-            if (u.P.TryGetValue("pora", out var g)) sys.Zegar = double.Parse(g, CultureInfo.InvariantCulture) * 3600;
-            fovZrzutu = u.P.TryGetValue("fov", out var fo) ? Liczby(fo)[0] : 0;
-            GetViewport().Disable3D = false;
-        }
-        if (u.P.TryGetValue("patrz", out var pa)) { var v = Liczby(pa); ja.Yaw = v[0] + (MojFotel() is int mf && mf >= 0 ? KierFoteli[mf] : 0); ja.Pitch = v[1]; }
-        int ile = u.P.TryGetValue("klatki", out var k) ? int.Parse(k) : 1, nr = ++ujecieKlatka - UjecieRozgrzewka;
-        if (nr < 1) return;
-        GetViewport().GetTexture().GetImage().SavePng(Path.Combine(ujeciaKatalog, u.Nazwa + (ile > 1 ? $"_{nr}" : "") + ".png"));
-        if (nr < ile) return;
-        GD.Print($"UJECIE {u.Nazwa} t={czasGry:F1} smug={strz.Smug} pociskow={strz.Pociskow}");
-        ujecia.Dequeue(); ujecieKlatka = 0;
-    }
-
-    bool ujecieWpadl;
-    /// <summary>Podstawia pierwszego Zero w telemetrii do rysowania (tylko obraz, symulacja bez zmian).</summary>
-    float[] TelUjecia(float[] t, W3 poz, Kw q)
-    {
-        if (ujecia.Count == 0 || t.Length < Tel.Ile) return t;
-        var u = ujecia.Peek();
-        if (u.P.ContainsKey("wpadl") && !ujecieWpadl) { ujecieWpadl = true; var w = poz + q.Obroc(new W3(0, 0, -150)); walka.Wpadl(new W3(w.X, Ocean.Wysokosc(w.X, w.Z, 0), w.Z), poczatek); }
-        if (!u.P.TryGetValue("zero", out var z)) return t;
-        var v = Liczby(z);
-        t = (float[])t.Clone();
-        var p = poz + q.Obroc(new W3(v[0], v[1], v[2]));
-        var kw = SamolotWizual.Kwat(q) * new Quaternion(Vector3.Up, Mathf.DegToRad(v.Length > 3 ? v[3] : 0));
-        int b = Tel.Wr0;
-        t[b + Tel.WrEtap] = (float)EtapWroga.Atak; t[b + Tel.WrX] = (float)p.X; t[b + Tel.WrY] = (float)p.Y; t[b + Tel.WrZ] = (float)p.Z;
-        t[b + Tel.WrQW] = kw.W; t[b + Tel.WrQX] = kw.X; t[b + Tel.WrQY] = kw.Y; t[b + Tel.WrQZ] = kw.Z;
-        t[b + Tel.WrFlagi] = u.P.TryGetValue("zero_fl", out var f) ? int.Parse(f) : 0;
-        return t;
-    }
+    Vector3 ujeciePrzes;
 }

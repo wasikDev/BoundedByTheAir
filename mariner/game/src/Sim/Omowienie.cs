@@ -31,7 +31,7 @@ public class DziennikLotu
     public bool Przyziemienie;
     public double PrzyzCzas = -1, PrzyzVyFpm, PrzyzIasKt, PrzyzPochDeg, PrzyzPrzeDeg, PrzyzG, PrzyzOdlBazyM;
     public int Odbicia;
-    double odbicieOd = -1;
+    double odbicieOd = -1, odbicieWys;
     bool naWodziePoprz = true;
     public readonly List<WpisAwarii> Awarie = new();
     readonly HashSet<Awaria> poprz = new();
@@ -62,11 +62,12 @@ public class DziennikLotu
             s.MaxUderzenieG = 0;
         }
         if (Przyziemienie && czas - PrzyzCzas < 4) PrzyzG = Math.Max(PrzyzG, s.MaxUderzenieG);
-        // odbicie: samolot znów w powietrzu na ponad 0,5 s w ciągu 30 s od przyziemienia
+        // odbicie: stępka co najmniej 0,5 m nad wodą i ponad 0,5 s w powietrzu, w ciągu 30 s od przyziemienia. Do 2026-12-22 liczyło się
+        // każde pół sekundy bez wody, więc samo muskanie grzbietów fal (przerwy 10–20 cm) dawało kilka „odbić”
         if (Przyziemienie && czas - PrzyzCzas < 30)
         {
-            if (!naWodzie && s.WysNadWoda > 0.3) { if (odbicieOd < 0) odbicieOd = czas; }
-            else { if (odbicieOd >= 0 && czas - odbicieOd > 0.5) Odbicia++; odbicieOd = -1; }
+            if (!naWodzie) { if (odbicieOd < 0) { odbicieOd = czas; odbicieWys = 0; } odbicieWys = Math.Max(odbicieWys, s.PrzeswitDna); }
+            else { if (odbicieOd >= 0 && czas - odbicieOd > 0.5 && odbicieWys > 0.5) Odbicia++; odbicieOd = -1; }
         }
         naWodziePoprz = naWodzie;
         // awarie: nowe, usunięte, opanowane
