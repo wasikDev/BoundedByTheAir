@@ -17,7 +17,7 @@ public class InfoGracza
     public Vector3 Poz;              // układ modelu
     public float Yaw, Pitch;
     public int Rana;                 // 0 zdrowy, 1 ranny, 2 ciężko ranny, 3 zabity (Sim/RanyZalogi.cs; liczy host)
-    // od 2026-12-21: postawa przy przeciążeniach (Sim/PostawaZalogi.cs): 0 stoi, 1 leży, 2 leci, 3 wisi na rękach, 4–9 stoi na powierzchni (PostawaZalogi.Kod);
+    // od 2026-12-21: postawa przy przeciążeniach (Sim/PostawaZalogi.cs): 0 stoi, 1 leży, 2 leci, 3 wisi na rękach, 4–9 stoi na powierzchni (PostawaZalogi.Kod), 10–12 poza samolotem (PozaSamolotem.Kod);
     // środek ciała (kula) w układzie modelu i obniżenie oczu stojącego (przykucnięcie przy dużym g)
     public byte Postawa;
     public Vector3 Srodek;
@@ -129,7 +129,7 @@ public partial class Siec : Node
     }
 
     /// <summary>Zgodność danych sieciowych hosta i klienta: podnieś Protokol przy zmianie RPC; resztę liczy się z układu telemetrii, kabiny i foteli.</summary>
-    const int Protokol = 2;   // 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
+    const int Protokol = 3;   // 3: postawa 10–12 = poza samolotem (Sim/PozaSamolotem.cs), PolRyba; 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
     static string WersjaSieci
     {
         get
@@ -764,7 +764,7 @@ public partial class Siec : Node
     public const int ZdReset = 1, ZdUrwanie = 2, ZdPlywak = 3, ZdNamiar = 4, ZdKontakt = 5;
     public const int PolResetWoda = 1, PolResetPowietrze = 2, PolMasa = 3, PolMorze = 4, PolPauza = 5,
         PolRozruch = 6, PolAwarieLosowe = 7, PolAwariaTeraz = 8, PolNapraw = 9, PolZimnyStart = 10, PolPokazAwarie = 11, PolDepesza = 12, PolNamiar = 13, PolKontakt = 14,
-        PolWrog = 15, PolCelownik = 16, PolKotwica = 17, PolPonton = 18, PolPontonOdczep = 19, PolOpusc = 20, PolUderzenie = 21, PolZdejmij = 22;   // 22: zdjęcie zabitego z fotela (arg = fotel)
+        PolWrog = 15, PolCelownik = 16, PolKotwica = 17, PolPonton = 18, PolPontonOdczep = 19, PolOpusc = 20, PolUderzenie = 21, PolZdejmij = 22, PolRyba = 23;   // 22: zdjęcie zabitego z fotela (arg = fotel)
 
     public void WyslijZdarzenie(int rodzaj, int arg)
     {
