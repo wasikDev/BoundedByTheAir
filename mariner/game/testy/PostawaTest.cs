@@ -125,6 +125,8 @@ static class PostawaTest
         Ocean.UstawStan(1.0);
         Lot2(geo);
         Chwyt3(geo);
+        Powierzchnie(geo);
+        LotBokiem(geo);
         Ragdoll4(geo);
         MiejscaNaprawy(geo);
         Szarpniecia(geo);
@@ -299,13 +301,13 @@ static class PostawaTest
             S("0 g z chwytem: wisi na rękach (3 = trzyma)", (int)p.S, 3, 3);
             var c0 = p.Srodek;
             for (int i = 0; i < 120 * 3; i++) p.KrokTrzymania(Dt, F(0, 1, 0), W3.Zero, W3.Zero, cm, wn, W3.Zero);
-            S("na plecach (1 g w górę) trzyma się, ciało w miejscu", (p.Srodek - c0).Dl + (p.S == PostawaZalogi.Stan.Trzyma ? 0 : 9), 0, 0.01, "m");
+            S("na plecach (1 g w górę) staje na suficie (kod 5)", p.Kod, 5, 5);
             // ręka za ręką do przodu 0,5 m/s przez 3 s (wciąż w nieważkości)
             for (int i = 0; i < 120 * 3; i++) p.KrokTrzymania(Dt, F(0, 0, 0), W3.Zero, W3.Zero, cm, wn, new W3(0, 0, -0.5));
             Console.WriteLine($"  ręka za ręką 3 s do przodu: s {c0.Z:F2} → {p.Srodek.Z:F2}, h {p.Srodek.Y:F2}");
             S("ręka za ręką: przesunął się do przodu (gródź 24 na s 12,03 zatrzymuje)", c0.Z - p.Srodek.Z, 1.0, 1.6, "m");
             int w0 = p.Wyrwania;
-            for (int i = 0; i < 120 && p.S == PostawaZalogi.Stan.Trzyma; i++) p.KrokTrzymania(Dt, F(4, 0, 0), W3.Zero, W3.Zero, cm, wn, W3.Zero);
+            for (int i = 0; i < 120 && p.S == PostawaZalogi.Stan.Trzyma; i++) p.KrokTrzymania(Dt, F(-4, 0, 0), W3.Zero, W3.Zero, cm, wn, W3.Zero);
             S("4 g w bok: wyrywa z rąk (2 = leci)", (int)p.S, 2, 2);
             S("4 g w bok: licznik wyrwań", p.Wyrwania - w0, 1, 1);
         }
@@ -330,6 +332,118 @@ static class PostawaTest
             var q = new PostawaZalogi(); q.Reset(); q.S = PostawaZalogi.Stan.Leci; q.Srodek = new W3(0, 2.0, 13.6); q.V = new W3(0, 0, -6); q.Chwyt = true;
             q.KrokLotu(Dt, F(0, 0, 0), W3.Zero, W3.Zero, cm, wn);
             S("6 m/s: nie złapie się (2 = leci)", (int)q.S, 2, 2);
+        }
+    }
+
+    // ---------------- Shift: chodzenie po burcie, suficie i grodzi ----------------
+    static void Powierzchnie(Geometria geo)
+    {
+        var wn = new Wnetrze(geo.Wnetrze);
+        if (!wn.Jest) return;
+        var cm = new Samolot(geo, 50000).SrodekMasyModelu;
+        W3 F(double gx, double gy, double gz) => new(-gx * Jedn.G, -gy * Jedn.G, -gz * Jedn.G);
+        // stojący na pokładzie, samolot kładzie się na burtę: Krok, a po oderwaniu KrokTrzymania
+        (PostawaZalogi, W3) Poloz(W3 stopy, W3 g, double t = 3)
+        {
+            var p = new PostawaZalogi { Chwyt = true }; var st = stopy;
+            for (int i = 0; i < 120 * t; i++)
+            {
+                double k = Math.Min(1, i / 60.0);
+                var gg = new W3(0, -1, 0) * (1 - k) + g * k;
+                if (p.S == PostawaZalogi.Stan.Trzyma) st = p.KrokTrzymania(Dt, F(gg.X, gg.Y, gg.Z), W3.Zero, W3.Zero, cm, wn, W3.Zero);
+                else p.Krok(Dt, gg * Jedn.G, false, st, wn);
+            }
+            return (p, st);
+        }
+        foreach (var (opis, st, g, kod) in new[] {
+            ("na lewej burcie, pokład główny", new W3(0, 1.05, 13.6), new W3(-1, 0, 0), 6), ("na prawej burcie, pokład główny", new W3(0, 1.05, 13.6), new W3(1, 0, 0), 7),
+            ("na lewej burcie, pokład lotniczy", new W3(0, 2.25, 4.6), new W3(-1, 0, 0), 6), ("na lewej burcie, między kojami", new W3(0, 1.05, 9.0), new W3(-1, 0, 0), 6),
+            ("na suficie, pokład główny", new W3(0, 1.05, 13.6), new W3(0, 1, 0), 5), ("na burcie przy 70° przechyłu", new W3(0, 1.05, 13.6), new W3(0.94, -0.34, 0), 7) })
+        {
+            var (p, _) = Poloz(st, g);
+            S($"Shift, stoi {opis} (kod {kod})", p.Kod, kod, kod);
+            Console.WriteLine($"  {opis}: x {p.Srodek.X:F2} h {p.Srodek.Y:F2} s {p.Srodek.Z:F2}, oczy {p.OczyNad + PostawaZalogi.R:F2} m nad powierzchnią");
+        }
+        {   // chód po lewej burcie: 3 s do tyłu, potem do przodu przez gródź 24 (drzwi w osi), wciąż w kadłubie
+            var (p, _) = Poloz(new W3(0, 1.05, 13.2), new W3(-1, 0, 0));
+            double z0 = p.Srodek.Z, v = 1.4 * p.MnoznikChodu; bool wKadlubie = true;
+            void Idz(double t, W3 r)
+            {
+                for (int i = 0; i < 120 * t; i++)
+                {
+                    p.KrokTrzymania(Dt, F(-1, 0, 0), W3.Zero, W3.Zero, cm, wn, r);
+                    wKadlubie &= Math.Abs(p.Srodek.X) < wn.PolSzer(p.Srodek.Z, p.Srodek.Y) && double.IsFinite(p.Srodek.Dl);
+                }
+            }
+            Idz(1.5, new W3(0, 0, v)); S("chód po burcie do tyłu 1,5 s", p.Srodek.Z - z0, 0.7, 1.4, "m");
+            Idz(14, new W3(0, 0, -v));
+            Console.WriteLine($"  po burcie do przodu: s {p.Srodek.Z:F2} x {p.Srodek.X:F2} h {p.Srodek.Y:F2}, kod {p.Kod}");
+            S("po burcie przez drzwi grodzi 24 (s < 11,5)", p.Srodek.Z, 0, 11.5, "m");
+            S("cały czas w kadłubie", wKadlubie ? 1 : 0, 1, 1);
+            // samolot wraca do poziomu: schodzi z burty i staje na podłodze
+            W3 st = default; for (int i = 0; i < 120 * 6 && p.S == PostawaZalogi.Stan.Trzyma; i++) st = p.KrokTrzymania(Dt, F(0, -1, 0), W3.Zero, W3.Zero, cm, wn, W3.Zero);
+            S("po wyrównaniu staje na podłodze (0)", p.Kod, 0, 0);
+        }
+        {   // skoki: g kręci się dookoła (beczka) co 6 s — trzymający nie spada ani nie przeskakuje
+            var (p, st) = Poloz(new W3(0, 1.05, 13.6), new W3(0, -1, 0), 1);
+            double maxSkok = 0; int lotow = 0; var pop = p.Srodek; bool byl = false;
+            for (int i = 0; i < 120 * 12; i++)
+            {
+                double k = i / 720.0 * 2 * Math.PI; var g = new W3(Math.Sin(k), -Math.Cos(k), 0);
+                if (p.S == PostawaZalogi.Stan.Trzyma)
+                {
+                    st = p.KrokTrzymania(Dt, F(g.X, g.Y, 0), W3.Zero, W3.Zero, cm, wn, W3.Zero);
+                    if (byl) maxSkok = Math.Max(maxSkok, (p.Srodek - pop).Dl);
+                    byl = true; pop = p.Srodek;
+                }
+                else { p.Krok(Dt, g * Jedn.G, false, st, wn); byl = false; }
+                if (p.S is PostawaZalogi.Stan.Leci or PostawaZalogi.Stan.Upadl) lotow++;
+            }
+            S("beczka z Shiftem: klatek w locie albo leżąc", lotow, 0, 0);
+            S("beczka z Shiftem: największy skok ciała w klatce", maxSkok, 0, 0.06, "m");
+        }
+        // po każdej burcie i suficie wzdłuż pokładu głównego w obie strony, w kierunkach z patrzenia: nigdzie nie klinuje się na stałe
+        foreach (var (opis, g, s0, s1) in new[] { ("lewa burta", new W3(-1, 0, 0), 15.5, 6.3), ("prawa burta", new W3(1, 0, 0), 15.5, 6.3), ("sufit", new W3(0, 1, 0), 15.5, 8.6),
+                                                  ("lewa burta", new W3(-1, 0, 0), 8.6, 15.5), ("prawa burta", new W3(1, 0, 0), 8.6, 15.5), ("sufit", new W3(0, 1, 0), 8.6, 15.5) })
+        {
+            var (p, _) = Poloz(new W3(0, 1.05, s0), g); double v = Math.Sign(s1 - s0) * 0.84, t = 0;
+            for (; t < 60 && (p.Srodek.Z - s1) * v < 0; t += Dt) p.KrokTrzymania(Dt, F(g.X, g.Y, 0), W3.Zero, W3.Zero, cm, wn, new W3(0, 0, v));
+            S($"{opis}: z s {s0} do {s1} (utknął na s {p.Srodek.Z:F2} x {p.Srodek.X:F2} h {p.Srodek.Y:F2} przy 60 s)", t, 5, 40, "s");
+        }
+        {   // puszczenie na burcie: odpada
+            var (p, _) = Poloz(new W3(0, 1.05, 13.6), new W3(-1, 0, 0)); p.Chwyt = false;
+            p.KrokTrzymania(Dt, F(-1, 0, 0), W3.Zero, W3.Zero, cm, wn, W3.Zero);
+            S("puszczony Shift na burcie: leci (2)", p.Kod, 2, 2);
+        }
+    }
+
+    /// <summary>Prawdziwy lot bokiem (80–90° przechyłu): dokąd ciągnie g i gdzie stoi załogant z trzymanym Shiftem.</summary>
+    static void LotBokiem(Geometria geo)
+    {
+        var wn = new Wnetrze(geo.Wnetrze);
+        if (!wn.Jest) return;
+        foreach (var (opis, drazek, noga) in new[] { ("drążek w neutrum", 0.0, 0.0), ("drążek oddany, noga przeciwna", -0.35, -1.0), ("noga przeciwna", 0.0, -1.0), ("ciasny zakręt, drążek ściągnięty", 0.5, 0.0) })
+        {
+            var s = Lot(); iP = 0;
+            for (int i = 0; i < 120 * 5; i++) { Autopilot(s, 0); s.Krok(Dt); }
+            var p = new PostawaZalogi { Chwyt = true }; var st = new W3(0, 1.05, 13.6); var kody = new double[10];
+            W3 suma = W3.Zero; int n = 0;
+            for (int i = 0; i < 120 * 14; i++)
+            {
+                s.Q.Katy(out _, out _, out double prze);
+                s.Ster.Przechylenie = Math.Clamp(1.5 * (85 * Jedn.Deg - prze) + 0.8 * s.Om.Z, -1, 1);
+                bool bokiem = prze > 70 * Jedn.Deg;
+                s.Ster.Pochylenie = bokiem ? drazek : 0.1; s.Ster.Kierunek = bokiem ? noga : 0;
+                s.Krok(Dt);
+                if (p.S == PostawaZalogi.Stan.Trzyma) st = p.KrokTrzymania(Dt, s.SilaWlasciwa, s.Om, s.Eps, s.SrodekMasyModelu, wn, W3.Zero);
+                else if (p.S == PostawaZalogi.Stan.Leci) st = p.KrokLotu(Dt, s.SilaWlasciwa, s.Om, s.Eps, s.SrodekMasyModelu, wn);
+                else p.Krok(Dt, PostawaZalogi.Odczuwana(s.SilaWlasciwa, s.Om, s.Eps, st + new W3(0, 1, 0) - s.SrodekMasyModelu), false, st, wn);
+                if (bokiem) { kody[p.Kod] += Dt; suma += PostawaZalogi.Odczuwana(s.SilaWlasciwa, s.Om, s.Eps, st - s.SrodekMasyModelu); n++; }
+            }
+            var sr = suma / Math.Max(1, n) / Jedn.G;
+            Console.WriteLine($"  bokiem, {opis}: {n * Dt:F1} s, średnie g w prawo {sr.X:F2}, w górę {sr.Y:F2}, do tyłu {sr.Z:F2}; stoi {kody[0]:F1} s, wisi {kody[3]:F1}, podłoga {kody[4]:F1}, sufit {kody[5]:F1}, burty {kody[6]:F1}/{kody[7]:F1}, grodzie {kody[8]:F1}/{kody[9]:F1}, leci {kody[2]:F1}");
+            if (drazek < 0) S("lot bokiem w ześlizgu: staje na burcie", kody[6] + kody[7], 0.5, 9, "s");
+            if (drazek > 0) S("skoordynowany zakręt 75°: dalej stoi na podłodze", kody[0] / (n * Dt), 0.95, 1.05);
         }
     }
 
