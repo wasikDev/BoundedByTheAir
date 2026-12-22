@@ -1,7 +1,7 @@
-# Otwierane włazy i boczna szybka pilota — stan prac (2026-12-22, wstrzymane)
+# Otwierane włazy i boczna szybka pilota — stan prac (2026-12-22, czeka na akceptację renderów)
 
 **Zrobione:** `tools/models/wlazy.py` tworzy `WLAZY.glb` (szybki L/P, dwa włazy ewakuacyjne w dachu kabiny, dwa włazy dziobu).
-Skrypt się wykonuje, ale kształtów nikt jeszcze nie obejrzał na renderze. Pliku GLB nie ma w grze ani w repo.
+Rendery obejrzane i pokazane użytkownikowi (pliki projektu: pbm3d/wlazy/; granice wycięć w podglad_render/main.js, CUT).
 
 ## Co się otwierało
 | Element | Źródło | Położenie (s od nosa, h nad stępką) |

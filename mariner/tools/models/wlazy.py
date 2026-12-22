@@ -173,8 +173,8 @@ def main(wej, wyj):
         s0 = np.array([X(SZ_S, dol(SZ_S)), dol(SZ_S), SZ_S]); s1 = np.array([X(SZ_S, gora(SZ_S)), gora(SZ_S), SZ_S]); d = (s1 - s0) / 2
         f.pudlo("WL_farba", (s0 + s1) / 2 + n * .003 + [0, 0, .012], d, [0, 0, .013], n * .006)
         for fh, dh in ((dol, -.012), (gora, .012)):
-            q = [np.array([X(s, fh(s)), fh(s) + dh, s]) - n * .032 for s in np.linspace(3.36 if dh > 0 else 3.18, 4.08, 5)]
-            for a, c_ in zip(q, q[1:]): f.pret("WL_alu", a, c_, .006, 8)
+            q = [np.array([X(s, fh(s)), fh(s) + dh, s]) - n * .032 for s in np.linspace(3.40 if dh > 0 else 3.22, 4.08, 5)]
+            for a, c_ in zip(q, q[1:]): f.pret("WL_alu", a, c_, .0035, 8)
         wezly.append((f"SZYBKA_SLUPEK_{st}", np.zeros(3), f))
 
         # ---------- właz ewakuacyjny w dachu: środkowa tafla
@@ -210,9 +210,9 @@ def main(wej, wyj):
         for p, I in prym("STATYKA", "MAT_Hull"):
             if "TEXCOORD_0" not in p["attributes"]: continue
             P = A(p, "POSITION"); N = A(p, "NORMAL"); U = A(p, "TEXCOORD_0")
-            q = (P[I][:, :, 0] * zn > .8).all(1) & (P[I][:, :, 2].min(1) < 2.06) & (P[I][:, :, 2].max(1) > 1.38) & (P[I][:, :, 1].max(1) > 1.36) & (P[I][:, :, 1].min(1) < 2.55)
+            q = (P[I][:, :, 0] * zn > .5).all(1) & (P[I][:, :, 2].min(1) < 2.06) & (P[I][:, :, 2].max(1) > 1.38) & (P[I][:, :, 1].max(1) > 1.36) & (P[I][:, :, 1].min(1) < 2.55)
             # tylko poszycie, bez tylnej strony blachy
-            q &= N[I].mean(1)[:, 0] * zn > .3
+            q &= N[I].mean(1)[:, 0] * zn > .1
             if q.any(): cz.append(przytnij(P[I[q]], np.concatenate([N[I[q]], U[I[q]]], 2), we.tolist()))
         Z = np.concatenate([x for x in cz if len(x)])
         TP, TN, TU = Z[:, :, :3], Z[:, :, 3:6], Z[:, :, 6:8]
@@ -227,7 +227,7 @@ def main(wej, wyj):
         for i in range(len(we3)):
             a, c_ = we3[i], we3[(i + 1) % len(we3)]; q = [a, c_, c_ - n * GR, a - n * GR]
             nn = np.cross(q[1] - q[0], q[2] - q[0]); sr = we3.mean(0)
-            m.quad("WL_ziel", *(q if nn @ (a - sr) > 0 else q[::-1]))
+            m.quad("WL_guma", *(q if nn @ (a - sr) > 0 else q[::-1]))   # uszczelka na obwodzie
         m.rama("WL_guma", we3 - n * GR, n, .02, -.006, 0)
         for h in (1.75, 2.02, 2.29):   # żebra od środka
             a, c_ = (np.array([X(s, h), h, s]) - n * (GR + .012) for s in (1.46, 1.98)); m.pudlo("WL_ziel", (a + c_) / 2, (c_ - a) / 2, [0, .012, 0], n * .012)
@@ -242,7 +242,7 @@ def main(wej, wyj):
         wezly.append((f"PIV_WLAZ_DZIOB_{st}", (z0 + z1) / 2, m))
         raport[f"dziob_{st}"] = {"os": np.round(kier, 4).tolist(), "obrys": np.round(ze[::4], 3).tolist()}
         f = Siatka(); zz = c + (ze - c) * (1 + .004 / np.linalg.norm(ze - c, axis=1))[:, None]
-        f.rama("WL_ziel", [[X(s, h), h, s] for s, h in zz], n, .016, -.05, -.002)   # ościeżnica
+        f.rama("WL_ziel", [[X(s, h), h, s] for s, h in zz], n, .016, -.012, -.002); f.rama("WL_ziel", [[X(s, h), h, s] for s, h in zz], n, .018, -.040, -.012); f.rama("WL_guma", [[X(s, h), h, s] for s, h in zz], n, .045, -.044, -.040); f.rama("WL_ziel", [[X(s, h), h, s] for s, h in zz], n, .046, -.056, -.044)   # ościeżnica: ciemna z zewnątrz, zielona od środka
         wezly.append((f"OSCIEZNICA_DZIOB_{st}", np.zeros(3), f))
 
     # ---------- zapis GLB
