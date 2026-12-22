@@ -36,7 +36,7 @@ Stan km liczy komputer strzelca. Do innych (przez hosta) idzie tylko zmiana spus
 komputer rysuje te same serie u siebie, bez wysyłania pocisków. Trafienia w Zero (od 2026-12-22): gracz-strzelec
 u klienta rozstrzyga je na swoim ekranie i zgłasza hostowi (`Siec.WyslijTrafienie`: numer Zero i miejsce w jego układzie), skutki liczy host.
 Klient widzi Zero opóźnione o sieć i bufor, więc te same serie liczone u hosta (jak dotąd) mijały cel: w próbie na 4 strzelców
-z opóźnieniem 50 ms strzelcy trafili 27 razy, a host naliczyłby 13. Km hosta i botów rozstrzyga host.
+z opóźnieniem 50 ms strzelcy trafili 27 i 70 razy (dwa przebiegi), a host naliczyłby 13 i 12. Km hosta i botów rozstrzyga host.
 
 ## Flagi do prób
 
