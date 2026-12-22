@@ -302,7 +302,7 @@ void fragment() {
     znak = max(znak, linia(r - 0.050, 0.0011, px));
     float dl = step(0.050, r) * step(r, 0.072);
     znak = max(znak, dl * max(linia(a.x, 0.0010, px), linia(a.y, 0.0010, px)));
-    ALBEDO = mix(vec3(0.75, 0.80, 0.78) * 0.25, vec3(1.0, 0.33, 0.05) * 1.3 * jasnosc, znak);
+    ALBEDO = mix(vec3(0.75, 0.80, 0.78) * 0.25 * pow(jasnosc, 4.0), vec3(1.0, 0.33, 0.05) * 1.3 * jasnosc, znak);
     ALPHA = mix(0.05, 0.95, znak);
 }
 ";

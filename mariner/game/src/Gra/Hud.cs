@@ -194,6 +194,7 @@ public partial class Hud : CanvasLayer
         float lewy = tel.Visible && tel.Text != "" ? Mathf.Min(tel.GetMinimumSize().X + 40, szer * 0.45f) - szer / 2 : -500;
         meldunkiL.OffsetLeft = Mathf.Max(-500, lewy);
         meldunkiL.OffsetBottom = panel ? -Mathf.Max(190, radioL.Size.Y + 34) : -190;
+        siecInfo.OffsetBottom = podpowiedz.Visible && podpowiedz.Text != "" ? -88 : -12;   // nad wierszem podpowiedzi
         siecInfo.OffsetRight = Mathf.Max(400, szer * 0.28f);   // zawija się na lewo od podpowiedzi F / stanu km i panelu radia
     }
 
