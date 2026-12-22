@@ -19,7 +19,7 @@ public partial class Kokpit : Node3D
     public const string SciezkaNadrukow = "res://assets/kokpit/NADRUKI_PILOTOW.glb";
 
     // ruch części: obrót wokół osi lokalnej (stopnie) albo przesuw wzdłuż osi lokalnej (m)
-    record Ruch(string Wezel, Vector3 Os, bool Przesuw, float[] Wartosci);   // Wartosci: dla stanów — kąt/przesuw każdego stanu; dla ciągłych — [przy Min, przy Max]
+    record Ruch(string Wezel, Vector3 Os, bool Przesuw, float[] Wartosci, bool Dzwignia = false);   // Wartosci: dla stanów — kąt/przesuw każdego stanu; dla ciągłych — [przy Min, przy Max]
 
     class ElWiz
     {
@@ -28,6 +28,7 @@ public partial class Kokpit : Node3D
         public Node3D? Kotwica;
         public readonly List<Node3D> Kotwice = new();   // dodatkowe miejsca chwytu (np. przepustnice mechanika pod sufitem)
         public float Promien = 0.012f;
+        public Vector3? Chwyt;   // dźwigienka: punkt celowania w połowie jej długości (układ kokpitu), nie na płycie
     }
 
     readonly List<ElWiz> elementy = new();
@@ -38,6 +39,13 @@ public partial class Kokpit : Node3D
     static readonly Vector3 Z = new(0, 0, 1), X = new(1, 0, 0);
     static Ruch Rz(string w, params float[] k) => new(w, Z, false, k);
     static Ruch Rx(string w, params float[] k) => new(w, X, false, k);
+    /// <summary>Dźwigienka pulpitu: oś pivota w modelu jest obrócona o 90° wokół Y, więc ruch góra/dół to obrót wokół lokalnego Z.
+    /// <paramref name="spocz"/> = wychylenie z modelu, <paramref name="wGore"/> = wychylenia dla stanów; oba w stopniach w górę od normalnej panelu.</summary>
+    static Ruch Dzw(string w, float spocz, params float[] wGore) => new(w, Z, false, Array.ConvertAll(wGore, a => spocz - a), true);
+    const float ChwytDzw = 0.012f;                             // [m] nad płytą: kursor na czubku dźwigienki trafia w nią przy każdym wychyleniu
+    const float SpGora = 39.5f, SpDol = -43, SpKrotka = -16;   // spoczynek trzech wzorów dźwigienek w PANEL_v1.2 (zmierzone z siatek)
+    /// <summary>Klapka ochronna pulpitu: zawias u góry, otwiera się w stronę pilota i w górę.</summary>
+    static Ruch Oslona(string w) => new(w, Z, false, new float[] { 0, -100 });
     static Ruch Pz(string w, params float[] d) => new(w, Z, true, d);
     static Ruch Py(string w, params float[] d) => new(w, new Vector3(0, 1, 0), true, d);
 
@@ -51,49 +59,49 @@ public partial class Kokpit : Node3D
         ["ATA_KANAL"] = (new[] { Rz("PIV_PED_02_control_1", -60, -20, 20, 60) }, "", 0.012f),
         ["ATA_GLOS"] = (new[] { Rz("PIV_PED_02_control_2", 90, -90) }, "", 0.012f),
         ["FILTR"] = (new[] { Rz("PIV_PED_23_control", 45, 0, -45) }, "", 0.012f),
-        ["TEST_PALIWA"] = (new[] { Rx("PIV_PED_24_control", 0, -20) }, "", 0.010f),
-        ["ROZP_1"] = (new[] { Rx("PIV_PED_04_control_1", -25, 0, 25) }, "", 0.009f),
-        ["ROZP_2"] = (new[] { Rx("PIV_PED_04_control_2", -25, 0, 25) }, "", 0.009f),
-        ["ROZP_3"] = (new[] { Rx("PIV_PED_04_control_3", -25, 0, 25) }, "", 0.009f),
-        ["ROZP_4"] = (new[] { Rx("PIV_PED_04_control_4", -25, 0, 25) }, "", 0.009f),
-        ["WYCIER_L"] = (new[] { Rx("PIV_PED_05_control_1", 25, -25) }, "", 0.009f),
-        ["WYCIER_P"] = (new[] { Rx("PIV_PED_05_control_2", 25, -25) }, "", 0.009f),
-        ["KLUCZ_SYG"] = (new[] { Rx("PIV_PED_16_control", 0, -20) }, "", 0.009f),
-        ["RADIO_ZAS"] = (new[] { Rx("PIV_PED_06_control", 25, -25) }, "", 0.010f),
+        ["TEST_PALIWA"] = (new[] { Px("PIV_PED_24_control", 0, 0.003f) }, "", 0.010f),
+        ["ROZP_1"] = (new[] { Dzw("PIV_PED_04_control_1", SpGora, 25, 0, -25) }, "", 0.009f),
+        ["ROZP_2"] = (new[] { Dzw("PIV_PED_04_control_2", SpGora, 25, 0, -25) }, "", 0.009f),
+        ["ROZP_3"] = (new[] { Dzw("PIV_PED_04_control_3", SpGora, 25, 0, -25) }, "", 0.009f),
+        ["ROZP_4"] = (new[] { Dzw("PIV_PED_04_control_4", SpGora, 25, 0, -25) }, "", 0.009f),
+        ["WYCIER_L"] = (new[] { Dzw("PIV_PED_05_control_1", SpGora, -25, 25) }, "", 0.009f),
+        ["WYCIER_P"] = (new[] { Dzw("PIV_PED_05_control_2", SpGora, -25, 25) }, "", 0.009f),
+        ["KLUCZ_SYG"] = (new[] { Px("PIV_PED_16_control", 0, 0.003f) }, "", 0.009f),
+        ["RADIO_ZAS"] = (new[] { Dzw("PIV_PED_06_control", SpGora, -25, 25) }, "", 0.010f),
         ["SMIG_TRYB_L"] = (new[] { Rz("PIV_PED_07_control", 90, 30, -30, -90) }, "", 0.011f),
         ["SMIG_BEZP_L"] = (Array.Empty<Ruch>(), "PED_08", 0.010f),
-        ["CHOR_OSL_L"] = (new[] { Rx("PIV_PED_17_guard_1", 0, -90) }, "", 0.010f),
+        ["CHOR_OSL_L"] = (new[] { Oslona("PIV_PED_17_guard_1") }, "", 0.010f),
         ["CHOR_L"] = (new[] { Pz("PIV_PED_17_control", 0, -0.003f) }, "", 0.008f),
         ["AP_BLOKADA"] = (new[] { Rz("PIV_PED_20_control", 0, -90) }, "", 0.014f),
         ["PRZELICZNIK"] = (new[] { Rz("PIV_PED_19_control", 90, -90) }, "", 0.012f),
-        ["FLARY_OSL_1"] = (new[] { Rx("PIV_PED_22_guard_1", 0, -90) }, "", 0.009f),
-        ["FLARY_1"] = (new[] { Rx("PIV_PED_22_control_1", 25, -25) }, "", 0.007f),
-        ["FLARY_OSL_2"] = (new[] { Rx("PIV_PED_22_guard_2", 0, -90) }, "", 0.009f),
-        ["FLARY_2"] = (new[] { Rx("PIV_PED_22_control_2", 25, -25) }, "", 0.007f),
+        ["FLARY_OSL_1"] = (new[] { Oslona("PIV_PED_22_guard_1") }, "", 0.009f),
+        ["FLARY_1"] = (new[] { Dzw("PIV_PED_22_control_1", SpDol, -40, 25) }, "", 0.007f),
+        ["FLARY_OSL_2"] = (new[] { Oslona("PIV_PED_22_guard_2") }, "", 0.009f),
+        ["FLARY_2"] = (new[] { Dzw("PIV_PED_22_control_2", SpDol, -40, 25) }, "", 0.007f),
         ["BEZP25_1"] = (new[] { Pz("PIV_PED_25_control_1", 0, -0.003f) }, "", 0.009f),
         ["BEZP25_2"] = (new[] { Pz("PIV_PED_25_control_2", 0, -0.003f) }, "", 0.009f),
         ["BEZP25_3"] = (new[] { Pz("PIV_PED_25_control_3", 0, -0.003f) }, "", 0.009f),
         ["BEZP25_4"] = (new[] { Pz("PIV_PED_25_control_4", 0, -0.003f) }, "", 0.009f),
-        ["CHOR_OSL_P"] = (new[] { Rx("PIV_PED_21_guard_1", 0, -90) }, "", 0.010f),
+        ["CHOR_OSL_P"] = (new[] { Oslona("PIV_PED_21_guard_1") }, "", 0.010f),
         ["CHOR_P"] = (new[] { Pz("PIV_PED_21_control", 0, -0.003f) }, "", 0.008f),
-        ["KLAPY"] = (new[] { Rx("PIV_PED_26_control", 25, 0, -25) }, "", 0.012f),
+        ["KLAPY"] = (new[] { Dzw("PIV_PED_26_control", SpGora, 25, 0, -25) }, "", 0.012f),
         ["SMIG_TRYB_P"] = (new[] { Rz("PIV_PED_27_control", 90, 30, -30, -90) }, "", 0.011f),
         ["SMIG_BEZP_P"] = (Array.Empty<Ruch>(), "PED_28", 0.010f),
         ["PODSW_DOL"] = (new[] { Rz("PIV_PED_09_control", 90, -90) }, "", 0.012f),
         ["PODSW_GORA"] = (new[] { Rz("PIV_PED_30_control", 90, -90) }, "", 0.012f),
-        ["PDI"] = (new[] { Rx("PIV_PED_34_control", 25, -25) }, "", 0.009f),
-        ["CELOWNIK"] = (new[] { Rx("PIV_PED_35_control", 25, -25) }, "", 0.009f),
+        ["PDI"] = (new[] { Dzw("PIV_PED_34_control", SpDol, -25, 25) }, "", 0.009f),
+        ["CELOWNIK"] = (new[] { Dzw("PIV_PED_35_control", SpDol, -25, 25) }, "", 0.009f),
         ["UV_L"] = (new[] { Rz("PIV_PED_11_control", 90, -90) }, "", 0.012f),
         ["UV_P"] = (new[] { Rz("PIV_PED_31_control", 90, -90) }, "", 0.012f),
         ["GNIAZDO"] = (new[] { Pz("PIV_PED_10_switch", 0, -0.003f) }, "", 0.009f),
-        ["AP"] = (new[] { Rx("PIV_PED_29_control", 25, -25) }, "", 0.010f),
-        ["KAMERA"] = (new[] { Rx("PIV_PED_33_control", 25, -25) }, "", 0.009f),
+        ["AP"] = (new[] { Dzw("PIV_PED_29_control", SpDol, -25, 25) }, "", 0.010f),
+        ["KAMERA"] = (new[] { Dzw("PIV_PED_33_control", SpDol, -25, 25) }, "", 0.009f),
         ["KLUCZ_TORP"] = (Array.Empty<Ruch>(), "PED_13", 0.014f),
         ["KLUCZ_BOMB"] = (Array.Empty<Ruch>(), "PED_32", 0.014f),
-        ["TORP_OSL_1"] = (new[] { Rx("PIV_PED_14_guard_1", 0, -90) }, "", 0.009f),
-        ["TORP_1"] = (new[] { Rx("PIV_PED_14_control_1", 25, -25) }, "", 0.007f),
-        ["TORP_OSL_2"] = (new[] { Rx("PIV_PED_14_guard_2", 0, -90) }, "", 0.009f),
-        ["TORP_2"] = (new[] { Rx("PIV_PED_14_control_2", 25, -25) }, "", 0.007f),
+        ["TORP_OSL_1"] = (new[] { Oslona("PIV_PED_14_guard_1") }, "", 0.009f),
+        ["TORP_1"] = (new[] { Dzw("PIV_PED_14_control_1", 0, -40, 25) }, "", 0.007f),
+        ["TORP_OSL_2"] = (new[] { Oslona("PIV_PED_14_guard_2") }, "", 0.009f),
+        ["TORP_2"] = (new[] { Dzw("PIV_PED_14_control_2", 0, -40, 25) }, "", 0.007f),
         ["ICS_1"] = (new[] { Rz("PIV_PED_15_control_1", 90, -90) }, "", 0.012f),
         ["ICS_2"] = (new[] { Rz("PIV_PED_15_control_2", 90, -90) }, "", 0.012f),
         ["ICS_PULL"] = (new[] { Pz("PIV_PED_15_pull_handle", 0, 0.008f) }, "", 0.012f),
@@ -136,11 +144,11 @@ public partial class Kokpit : Node3D
         ["REFL_P_EL"] = (new[] { new Ruch("PIV_SPOT_R_pitch", new Vector3(-1, 0, 0), false, new[] { -20f, 70f }) }, "", 0f),
         ["STACJA_P"] = (new[] { Rz("PIV_STATION_R_volume", 0, 270) }, "", 0.014f),
         ["TECZKA_P"] = (new[] { new Ruch("PIV_MAP_CASE_R_lid", new Vector3(-1, 0, 0), false, new[] { 0f, 100f }) }, "", 0.05f),
-        ["IFF_OSL_1"] = (new[] { Rx("PIV_IFF_guard_1", 0, 90) }, "", 0.008f),
+        ["IFF_OSL_1"] = (new[] { Rx("PIV_IFF_guard_1", 0, -100) }, "", 0.008f),
         ["IFF_1"] = (new[] { Rx("PIV_IFF_sw_1", 20, -20) }, "", 0.007f),
-        ["IFF_OSL_2"] = (new[] { Rx("PIV_IFF_guard_2", 0, 90) }, "", 0.008f),
+        ["IFF_OSL_2"] = (new[] { Rx("PIV_IFF_guard_2", 0, -100) }, "", 0.008f),
         ["IFF_2"] = (new[] { Rx("PIV_IFF_sw_2", 20, -20) }, "", 0.007f),
-        ["IFF_OSL_3"] = (new[] { Rx("PIV_IFF_guard_3", 0, 90) }, "", 0.008f),
+        ["IFF_OSL_3"] = (new[] { Rx("PIV_IFF_guard_3", 0, -100) }, "", 0.008f),
         ["IFF_3"] = (new[] { Rx("PIV_IFF_sw_3", 20, -20) }, "", 0.007f),
         ["IFF_TRYB"] = (new[] { Rz("PIV_IFF_mode", 0, 40, 80, 120) }, "", 0.012f),
     };
@@ -191,9 +199,11 @@ public partial class Kokpit : Node3D
                 e.Promien = w.R;
                 if (w.Kotwica != "") e.Kotwica = wezly.GetValueOrDefault(w.Kotwica);
             }
-            else if (d.Id.StartsWith("SWIATLA_")) { int k = int.Parse(d.Id[8..]) - 1; Dodaj(e, Rx(NazwySwiatel[k], 25, -25)); e.Promien = 0.008f; }
-            else if (d.Id.StartsWith("BEZP12_")) { int k = int.Parse(d.Id[7..]) - 1; Dodaj(e, Rx(NazwyBezp12[k], 25, -25)); e.Promien = 0.008f; }
+            else if (d.Id.StartsWith("SWIATLA_")) { int k = int.Parse(d.Id[8..]) - 1; Dodaj(e, Dzw(NazwySwiatel[k], k is 0 or 6 or 7 ? SpKrotka : SpDol, -25, 25)); e.Promien = 0.008f; }
+            else if (d.Id.StartsWith("BEZP12_")) { int k = int.Parse(d.Id[7..]) - 1; Dodaj(e, Dzw(NazwyBezp12[k], k is 3 or 5 ? SpKrotka : SpDol, -25, 25)); e.Promien = 0.008f; }
             e.Kotwica ??= e.Czesci.Count > 0 ? e.Czesci[0].N : null;
+            if (d.Oslona == "" && e.Czesci.Count == 1 && e.Czesci[0] is var (dzw, td, rd) && rd.Dzwignia)
+                e.Chwyt = ToLocal(dzw.GetParentNode3D().GlobalTransform * (td * new Vector3(-ChwytDzw, 0, 0)));
             if (WizDod.TryGetValue(d.Id, out var dod))
                 foreach (var r in dod) { int przed = e.Czesci.Count; Dodaj(e, r); if (e.Czesci.Count > przed) e.Kotwice.Add(e.Czesci[^1].N); }
             if (e.Kotwica != null && e.Promien > 0) elementy.Add(e);
@@ -553,7 +563,7 @@ public partial class Kokpit : Node3D
             zasieg = e.Idx == klapa ? 2.1f : e.Idx == ogien ? 2.6f : zasRek;
             for (int k = -1; k < e.Kotwice.Count; k++)
             {
-                var p = ToLocal((k < 0 ? e.Kotwica : e.Kotwice[k]).GlobalPosition);
+                var p = k < 0 && e.Chwyt is Vector3 chw ? chw : ToLocal((k < 0 ? e.Kotwica : e.Kotwice[k]).GlobalPosition);
                 var d = p - poczatek;
                 float t = d.Dot(kierunek);
                 if (t < 0.05f || t > zasieg) continue;
