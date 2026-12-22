@@ -198,6 +198,9 @@ public class Misja
         return null;
     }
 
+    /// <summary>Próby i zrzuty (--rozkaz_ataku): meldunek o okręcie jest już potwierdzony, rozkaz przychodzi od razu.</summary>
+    public void ProbaRozkazu() { Etap = EtapMisji.Kontakt; potwierdzeniaPrzyKontakcie = -1; }
+
     string RozkazAtaku(double odlCelu, Systemy y)
     {
         Atak = StanAtaku.Trwa; najblizejCelu = odlCelu; wynikiPrzed = y.MeldunkiWyniku;
