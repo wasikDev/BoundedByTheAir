@@ -50,7 +50,7 @@ static class GlosyTest
             ("Pogoda: od zachodu napływa zachmurzenie, widzialność spada (przelotny deszcz).", 1), ("Pogoda: przechodzi front szkwałowy — chmury się piętrzą.", 1),
             ("Pogoda: zaburzenie tropikalne — zwarta chmura Cb.", 1), ("Pogoda: przejaśnia się, wiatr słabnie.", 1),
             ("Misja: koniec. Zakotwiczono przy tenderze po 40 min.", 1),
-            ("Kowalski — ciężko ranny!", 1), ("Kowalski nie żyje!", 1), ("Wszystkie awarie naprawione.", 0),
+            ("Kowalski — ciężko ranny w lewą nogę!", 1), ("Kowalski nie żyje!", 1), ("Wszystkie awarie naprawione.", 0),
         };
         foreach (var (tekst, ile) in interkom) przyklady = [.. przyklady, (tekst, ile)];
         foreach (var (tekst, ile) in przyklady)

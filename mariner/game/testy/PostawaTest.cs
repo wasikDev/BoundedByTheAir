@@ -232,7 +232,7 @@ static class PostawaTest
         double Rozciagniecie(RagdollZalogi r)
         {   // największa zmiana długości kości (udo, łydka, ręka) względem postawy stojącej, m
             double m = 0;
-            foreach (var (a, b, l) in new[] { (RagdollZalogi.BiodroL, RagdollZalogi.KolanoL, 0.45), (RagdollZalogi.KolanoP, RagdollZalogi.StopaP, 0.45), (RagdollZalogi.BarkL, RagdollZalogi.DlonL, 0.59) })
+            foreach (var (a, b, l) in new[] { (RagdollZalogi.BiodroL, RagdollZalogi.KolanoL, 0.45), (RagdollZalogi.KolanoP, RagdollZalogi.StopaP, 0.45), (RagdollZalogi.BarkL, RagdollZalogi.LokiecL, 0.291) })
                 m = Math.Max(m, Math.Abs((r.P[a] - r.P[b]).Dl - l));
             return m;
         }
