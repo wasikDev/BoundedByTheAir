@@ -243,13 +243,13 @@ public partial class Hud : CanvasLayer
         int kotw = t.Length > Tel.Kotwica ? (int)t[Tel.Kotwica] : 0;   // bit 0 opuszczona, 1 napięta, 2 wodowano (czeka kotwiczenie)
         if (etap == Mariner.Sim.EtapMisji.Powrot && (kotw & 4) != 0)
             wspolne = (kotw & 1) != 0 ? "kotwica rzucona — silniki na stop i stać 15 s przy tenderze (≤ 1,2 km)"
-                : "wodowano — podejść do tendera (≤ 1,2 km), zwolnić < 6 kt, rzucić kotwicę (Insert)";
+                : "wodowano — podejść do tendera (≤ 1,2 km), zwolnić < 6 kt, rzucić kotwicę (4 lub Insert)";
         int awar = t.Length > Tel.Awaryjne ? (int)t[Tel.Awaryjne] : 0;   // 1 wodowanie awaryjne, 2 kadłub zalewa, 4 załoga w pontonie, 8 samolot zatonął
         if ((awar & 1) != 0 && etap != Mariner.Sim.EtapMisji.Koniec)
         {
             float za = t[Tel.RatunekZa];
             string rat = za < 0 ? "SOS nie potwierdzony (radio: SOS DITCHING 4235 kHz)" : $"Dumbo za {(int)(za / 60)}:{(int)(za % 60):00}";
-            wspolne = $"WODOWANIE AWARYJNE — {rat}" + ((awar & 8) != 0 ? ", samolot zatonął" : (awar & 2) != 0 ? ", KADŁUB ZALEWA: ponton End, opuść Kp0" : (awar & 4) != 0 ? "" : "; ponton End, opuszczenie Kp0");
+            wspolne = $"WODOWANIE AWARYJNE — {rat}" + ((awar & 8) != 0 ? ", samolot zatonął" : (awar & 2) != 0 ? ", KADŁUB ZALEWA: ponton 5 (End), opuść 0 (num. 0)" : (awar & 4) != 0 ? "" : "; ponton End, opuszczenie Kp0");
         }
         bool szukanie = etap is Mariner.Sim.EtapMisji.Odprawa or Mariner.Sim.EtapMisji.Patrol;
         bool powrot = !wAtaku && etap is Mariner.Sim.EtapMisji.Zameldowano or Mariner.Sim.EtapMisji.Powrot;
@@ -273,7 +273,7 @@ public partial class Hud : CanvasLayer
                 : "klapy i mieszankę po starcie sprawdź z mechanikiem, czytaj prędkość i wysokość, zmieniaj pilota przy sterach, wypatruj samolotów",
             "pilot" or "copilot" => szukanie ? $"start pod wiatr ({Mariner.Sim.Pogoda.WiatrZ:000}°), kurs od nawigatora, 1000–2000 ft, przelot 30 inHg / 2300 obr/min"
                 : kontakt ? "trzymaj kurs i wysokość, czekaj na meldunek radia"
-                : powrot && (kotw & 4) != 0 ? "kołuj do tendera (ok. 790 m od bazy), mała prędkość, Insert — kotwica; po zakotwiczeniu silniki na stop"
+                : powrot && (kotw & 4) != 0 ? "kołuj do tendera (ok. 790 m od bazy), mała prędkość, 4 (Insert) — kotwica; po zakotwiczeniu silniki na stop"
                 : powrot ? "kurs na bazę od nawigatora, wodowanie pod wiatr, klapy ≤ 108 kt"
                 : "F2 — nowy lot od bazy",
             "navigator" => szukanie ? (etap == Mariner.Sim.EtapMisji.Patrol ? "M: trasa do sektora, znos z dryfometru; czerwone linie od radia = namiar okrętu — dwie się przetną, tam kurs" : "M: wykreśl trasę do sektora, podaj kurs pilotom, sprawdzaj znos (dryfometr)")

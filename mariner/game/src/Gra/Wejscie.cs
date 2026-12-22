@@ -53,11 +53,11 @@ public static class Wejscie
         ("awaria_teraz", new[] { Key.F7 }),
         ("napraw", new[] { Key.F8 }),
         ("zimny_start", new[] { Key.F9 }),
-        ("wrog_teraz", new[] { Key.Home }),              // test: para Zero atakuje od razu (piloci/host)
-        ("kotwica", new[] { Key.Insert }),               // piloci: rzuć / podnieś kotwicę (na wodzie, < 6 kt)
-        ("ponton", new[] { Key.End }),                   // piloci: rzuć / zbierz ponton (tratwę ratunkową)
-        ("ponton_odczep", new[] { Key.Delete }),         // odetnij linę pontonu
-        ("opusc_samolot", new[] { Key.Kp0 }),            // piloci: cała załoga do pontonu (wodowanie awaryjne)
+        ("wrog_teraz", new[] { Key.Home, Key.Key7 }),              // test: para Zero atakuje od razu (piloci/host)
+        ("kotwica", new[] { Key.Insert, Key.Key4 }),               // piloci: rzuć / podnieś kotwicę (na wodzie, < 6 kt)
+        ("ponton", new[] { Key.End, Key.Key5 }),                   // piloci: rzuć / zbierz ponton (tratwę ratunkową)
+        ("ponton_odczep", new[] { Key.Delete, Key.Key6 }),         // odetnij linę pontonu
+        ("opusc_samolot", new[] { Key.Kp0, Key.Key0 }),            // piloci: cała załoga do pontonu (wodowanie awaryjne)
         ("hud_tel", new[] { Key.F10 }),
         ("hud_caly", new[] { Key.N }),                   // czysty ekran: chowa cały HUD (F10 dalej tylko telemetrię)
         ("pokaz_awarie", new[] { Key.F11 }),

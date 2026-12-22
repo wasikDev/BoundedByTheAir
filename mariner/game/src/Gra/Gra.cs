@@ -2066,7 +2066,7 @@ public partial class Gra : Node3D
         if (siec.Gracze.Count > 1 && MojFotel() is not (0 or 1) && (Input.IsActionJustPressed("reset_woda") || Input.IsActionJustPressed("reset_powietrze")
             || Input.IsActionJustPressed("masa") || Input.IsActionJustPressed("stan_morza") || Input.IsActionJustPressed("pauza")
             || Input.IsActionJustPressed("awarie_losowe") || Input.IsActionJustPressed("awaria_teraz") || Input.IsActionJustPressed("napraw") || Input.IsActionJustPressed("zimny_start") || Input.IsActionJustPressed("wrog_teraz")))
-            meldunki.Add(("Polecenia testowe (F2–F9, Home, P) działają tylko z fotela pilota lub drugiego pilota.", czasGry));
+            meldunki.Add(("Polecenia testowe (F2–F9, 7/Home, P) działają tylko z fotela pilota lub drugiego pilota.", czasGry));
         if (siec.Gracze.Count > 1 && MojFotel() is not (0 or 1) && (Input.IsActionJustPressed("kotwica") || Input.IsActionJustPressed("ponton")
             || Input.IsActionJustPressed("opusc_samolot") || Input.IsActionJustPressed("ponton_odczep")))
             meldunki.Add(("Kotwicę, ponton i opuszczenie samolotu zarządza pilot albo drugi pilot (z fotela).", czasGry));

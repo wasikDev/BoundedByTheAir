@@ -124,7 +124,7 @@ public class PozaSamolotem
 
     /// <summary>Czemu nie można teraz wyjść; "" = można.</summary>
     public static string Przeszkoda(bool naWodzie, double predkosc, bool kotwica, double obrotyMax) =>
-        !naWodzie ? "samolot nie stoi na wodzie" : obrotyMax > 30 ? "najpierw zatrzymajcie silniki" : !kotwica ? "najpierw rzućcie kotwicę (pilot, Insert)"
+        !naWodzie ? "samolot nie stoi na wodzie" : obrotyMax > 30 ? "najpierw zatrzymajcie silniki" : !kotwica ? "najpierw rzućcie kotwicę (pilot, klawisz 4 lub Insert)"
         : predkosc > PredkoscWlazu ? "samolot jeszcze płynie" : "";
 
     public void Wyjdz(WlazZalogi w, Rama r)
