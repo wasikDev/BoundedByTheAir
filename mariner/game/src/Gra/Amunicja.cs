@@ -25,16 +25,26 @@ public partial class Gra
 
     static bool PrzyStojaku(Vector3 p, float zas) => Mathf.Abs(p.Y - Stojak.Y) < 0.6f && new Vector2(p.X - Stojak.X, p.Z - Stojak.Z).Length() < zas;
 
-    /// <summary>Km w zasięgu stojącego (numer w Strzelanie.Bronie; też gdy ktoś przy nim siedzi), −1 = żaden.</summary>
+    /// <summary>Odległość w poziomie od stojącego do stanowiska km b; nieskończoność = przez podłogę albo brak stanowiska.</summary>
+    float OdlKm(Vector3 p, int b)
+    {
+        for (int i = 0; i < Fotele.Count; i++)
+            if (BronFotela(i) == b && (!wn.Jest || wn.FotelDostepny(p.Y, Fotele[i].X, Fotele[i].Y, Fotele[i].Z)))
+                return new Vector2(p.X - Fotele[i].X, p.Z - Fotele[i].Z).Length();
+        return float.PositiveInfinity;
+    }
+
+    /// <summary>Km w zasięgu stojącego (też gdy ktoś przy nim siedzi), −1 = żaden. Najbliższy, który przyjmie skrzynkę:
+    /// stanowiska burtowe są tuż przy wejściu do wieżyczki grzbietowej i pełny km nie może zasłaniać sąsiedniego.</summary>
     int KmObok(Vector3 p, float zas)
     {
-        int best = -1;
-        for (int i = 0; i < Fotele.Count; i++)
+        int best = -1; float bd = float.PositiveInfinity;
+        for (int b = 0; b < Strzelanie.Bronie.Length; b++)
         {
-            int b = BronFotela(i);
-            if (b < 0 || wn.Jest && !wn.FotelDostepny(p.Y, Fotele[i].X, Fotele[i].Y, Fotele[i].Z)) continue;
-            float d = new Vector2(p.X - Fotele[i].X, p.Z - Fotele[i].Z).Length();
-            if (d < zas) { zas = d; best = b; }
+            float d = OdlKm(p, b);
+            if (d >= zas || KmNr(b) is not { } km) continue;
+            if (!km.PrzyjmieSkrzynke) d += 100;
+            if (d < bd) { bd = d; best = b; }
         }
         return best;
     }
@@ -96,7 +106,7 @@ public partial class Gra
         }
         else
         {
-            if (KmNr(arg) is not { PrzyjmieSkrzynke: true } || KmObok(g.Poz, ZasiegKm + 0.5f) != arg) return;
+            if (KmNr(arg) is not { PrzyjmieSkrzynke: true } || OdlKm(g.Poz, arg) > ZasiegKm + 0.5f) return;
             g.Niesie = false;
             siec.WyslijZdarzenie(Siec.ZdAmunicja, arg);
             siec.WyslijMeldunek($"{g.Nazwa} przyniósł amunicję: {NazwyKm[arg]}.");
@@ -194,12 +204,13 @@ public partial class Gra
         if (wRekach && skrzynkaWRekach == null)
         {
             skrzynkaWRekach = ZrobSkrzynke();
-            skrzynkaWRekach.Position = new Vector3(0, -0.62f, -0.52f); skrzynkaWRekach.Rotation = new Vector3(0, Mathf.Pi / 2, 0);
+            skrzynkaWRekach.Position = new Vector3(0, -0.56f, -0.55f); skrzynkaWRekach.Rotation = new Vector3(0, Mathf.Pi / 2, 0);
             kamera.AddChild(skrzynkaWRekach);
         }
         if (skrzynkaWRekach != null) skrzynkaWRekach.Visible = wRekach;
         foreach (var (id, a) in awatary) if (siec.Gracze.TryGetValue(id, out var g)) SkrzynkaAwatara(a, g.Niesie && g.Fotel < 0);
         if (mojAwatar != null) SkrzynkaAwatara(mojAwatar, NioseSkrzynke() && MojFotel() < 0);
+        if (awatarTest != null) SkrzynkaAwatara(awatarTest, skrzynkaTest);
     }
 
     static void SkrzynkaAwatara(Node3D a, bool niesie)
