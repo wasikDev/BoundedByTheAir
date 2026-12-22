@@ -48,3 +48,5 @@ Samolot siada na wodzie > 5 km od bazy w trakcie misji (po min. 60 s) → tryb a
 - **Ponton**: End rzuca tratwę, **Kp0** — cała załoga (5) przechodzi do pontonu (musi być ≤ 15 m od samolotu; lina odcięta). Załoga w pontonie przeżywa zatonięcie; bez niej → ZATONĘLI.
 - Koniec: Dumbo (URATOWANI), zatonięcie bez pontonu (ZATONĘLI) albo brak SOS (NIEODNALEZIENI). HUD: Tel.Awaryjne 264 (bity: awaryjne, zalewa, w pontonie, zatonął), Tel.RatunekZa 265, `Ile` = 266. Test: `awaryjne`.
 Wartości zgadnięte: próg wody 7 t, 240 s do zatonięcia, 60 min bez SOS. Awatary nie przenoszą się fizycznie do tratwy (abstrakcja). F2 w locie nad morzem też wywoła tryb awaryjny (reset w miejscu).
+
+Klawisze zastępcze (od 2026-12-22): 4 = Insert, 5 = End, 6 = Delete, 7 = Home, 0 = Kp0.
