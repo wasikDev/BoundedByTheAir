@@ -22,7 +22,11 @@ def siec(P, zam_u=False, zam_v=False):
 def bryla(P, N, gr, zam_u=False):
     """Dwustronna płachta o grubości gr (skalar lub [u,v]) z zamkniętymi brzegami: przekrój v idzie górą i wraca dołem."""
     gr = np.broadcast_to(np.asarray(gr, float), P.shape[:2])[..., None]
-    return siec(np.concatenate([P + N * gr, P[:, ::-1]], 1), zam_u=zam_u, zam_v=True)
+    v, f = siec(np.concatenate([P + N * gr, P[:, ::-1]], 1), zam_u=zam_u, zam_v=True)
+    if not zam_u:      # zamknięte końce
+        V = P.shape[1]; k = (P.shape[0] - 1) * 2 * V
+        for j in range(V - 1): f += [[j, j + 1, 2 * V - 2 - j, 2 * V - 1 - j], [k + 2 * V - 1 - j, k + 2 * V - 2 - j, k + j + 1, k + j]]
+    return v, f
 
 def norm_sieci(P, zam_u=False):
     du = (np.roll(P, -1, 0) - np.roll(P, 1, 0)) if zam_u else np.gradient(P, axis=0); dv = np.gradient(P, axis=1)
@@ -30,7 +34,7 @@ def norm_sieci(P, zam_u=False):
 
 def rura(pts, r, n=8, zam=False):
     pts = np.asarray(pts, float); T = (np.roll(pts, -1, 0) - np.roll(pts, 1, 0)) if zam else np.gradient(pts, axis=0)
-    T /= np.linalg.norm(T, axis=1, keepdims=True); ref = np.array([0, 0, 1.0]) if abs(T[:, 2]).mean() < .8 else np.array([1.0, 0, 0])
+    T /= np.linalg.norm(T, axis=1, keepdims=True); ref = np.array([.13, .05, 1.0]) if abs(T[:, 2]).mean() < .7 else np.array([1.0, 0, 0])
     A = np.cross(T, ref); A /= np.linalg.norm(A, axis=1, keepdims=True); B = np.cross(T, A)
     a = np.linspace(0, 2 * np.pi, n, endpoint=False)
     P = pts[:, None] + np.broadcast_to(np.asarray(r, float), (len(pts),))[:, None, None] * (np.cos(a)[None, :, None] * A[:, None] + np.sin(a)[None, :, None] * B[:, None])
@@ -64,7 +68,7 @@ def promien_glowy(twarze, nth=96, nph=40, ph0=-50):
     """R[θ,φ]: θ od przodu w lewo (−X), φ elewacja [°]; największy z podanych twarzy (nakrycia pasują na każdą)."""
     th = np.linspace(0, 360, nth, endpoint=False); ph = np.linspace(ph0, 90, nph); R = np.zeros((nth, nph))
     for t in twarze:
-        v = cialo.do_metrow(cialo.ksztalt(t)); vv, f, _, _ = wytnij(v, cialo.baza()[2]["body"]); B = bvh(vv, f)
+        v = cialo.do_metrow(cialo.ksztalt(t)); vv, f, _, _ = wytnij(v, [q for q in cialo.baza()[2]["body"] if v[q[0]][:, 2].min() > 1.455]); B = bvh(vv, f)
         for i, a in enumerate(np.radians(th)):
             for j, e in enumerate(np.radians(ph)):
                 d = np.array([-np.sin(a) * np.cos(e), np.cos(a) * np.cos(e), np.sin(e)])
@@ -89,7 +93,7 @@ class Glowa:
         th = np.linspace(0, 360, nu, endpoint=False); t = np.linspace(0, 1, nv) ** 0.9
         TH, T = np.meshgrid(th, t, indexing="ij"); D = np.array([dol(x if x <= 180 else 360 - x) for x in th])[:, None]
         P = self.p(TH, D + (gora - 0.8 - D) * T, dr(np.minimum(TH, 360 - TH), T))
-        w = self.p(th[:, None], D, 0.0005)       # zawinięty brzeg
+        w = self.p(th[:, None], D, -0.004)       # zawinięty brzeg
         P = np.concatenate([w, P], 1)
         v, f = siec(P, zam_u=True); n = P.shape[1]
         v = np.vstack([v, P[:, -1].mean(0)]); f = [q[::-1] for q in f] + [[((i + 1) % nu) * n + n - 1, i * n + n - 1, len(v) - 1][::1] for i in range(nu)]
@@ -100,8 +104,8 @@ def _sin(xs, ys):
     from scipy.interpolate import PchipInterpolator; q = PchipInterpolator(xs, ys); return lambda x: float(q(x))
 
 def wlosy(G):
-    linia = _sin([0, 30, 48, 62, 75, 88, 100, 115, 140, 180], [46, 45, 38, 14, -4, 12, 12, -14, -34, -38])
-    return [("Wlosy", *G.czasza(linia, lambda th, t: 0.001 + 0.008 * gladki(t, 0.02, 0.5) + 0.004 * gladki(t, .4, .9), 72, 14))]
+    linia = _sin([0, 30, 48, 62, 75, 88, 100, 115, 140, 180], [39, 38, 33, 14, -8, 8, 10, -14, -34, -38])
+    return [("Wlosy", *G.czasza(linia, lambda th, t: 0.0025 + 0.007 * gladki(t, 0.02, 0.5) + 0.004 * gladki(t, .4, .9), 72, 14))]
 
 def czapka(G, kolor="Czapka"):
     """Czapka z krótkim daszkiem, sześć klinów (typ używany przez obsługę i załogi)."""
@@ -118,7 +122,7 @@ def czapka(G, kolor="Czapka"):
 
 def helm(G):
     """Letni hełm AN-H-15: khaki bawełna, skórzane wzmocnienia i pasek podbródkowy, czarne gumowe osłony słuchawek."""
-    linia = _sin([0, 35, 55, 70, 82, 95, 115, 145, 180], [35, 33, 20, -6, -34, -40, -36, -34, -34])
+    linia = _sin([0, 35, 55, 70, 82, 95, 115, 145, 180], [35, 33, 20, -4, -27, -33, -34, -36, -36])
     cz = [("Helm", *G.czasza(linia, lambda th, t: 0.005 + 0.003 * gladki(t, 0, .15), 80, 18))]
     # szew środkowy i pasy skórzane na obwodzie
     for d in (-9, 9):
@@ -127,18 +131,18 @@ def helm(G):
         c = G.p(np.array([s * 88.]), -4., 0.004)[0]; M = baza_osi([-s, 0.06, 0.0])
         cz.append(("Guma", *obrot([(.040, -.012), (.043, .002), (.041, .013), (.033, .021), (.018, .025), (.016, .021), (.001, .021)], c, M, 24)))
     # pasek pod brodą
-    a = np.linspace(-1, 1, 25); k = G.p(np.array([74.]), -24., 0.008)[0]; k2 = k * [-1, 1, 1]; dol = min(G.p(np.array([0.]), -50., 0)[0][2], 1.545)
+    a = np.linspace(-1, 1, 25); k = G.p(np.array([78.]), -24., 0.006)[0]; k2 = k * [-1, 1, 1]; dol = min(G.p(np.array([0.]), -50., 0)[0][2], 1.545)
     p = np.array([[k[0] * x * -1 * (1 if True else 1), k[1] - 0.028 * (1 - abs(x) ** 3) * 0 + 0.012 * (1 - x * x), dol - .004 + (k[2] - dol) * abs(x) ** 3.2] for x in a])
     szer = np.array([0, 1.0, 0]) * 0.009; P = np.stack([p - szer, p, p + szer], 1); N = norm_sieci(P); mid = p.mean(0); N *= np.sign(((P - [0, k[1], dol + .07]) * N).sum(-1, keepdims=True))
     cz.append(("Skora", *bryla(P, N, 0.002)))
     return cz
 
-def gogle(G, th_ph=(0, 47)):
+def gogle(G, th_ph=(0, 42)):
     """Gogle AN6530 podniesione na czoło: dwie metalowe oprawy na gumie, zielonkawe szkła, taśma."""
     cz = []; e0 = th_ph[1]
     for s in (1, -1):
-        c = G.p(np.array([s * 17.5]), e0, 0.022)[0]; n = c - SR; n = n + np.array([0, 0.05, -0.01]); M = baza_osi(n)
-        a = np.linspace(0, 2 * np.pi, 32, endpoint=False); x = 0.033 * np.cos(a); y = 0.024 * np.sin(a) * (1 + 0.10 * np.cos(a) * s) - 0.003 * np.cos(2 * a)
+        c = G.p(np.array([s * 16.5]), e0, 0.022)[0]; n = c - SR; n = n + np.array([0, 0.05, -0.01]); M = baza_osi(n)
+        a = np.linspace(0, 2 * np.pi, 32, endpoint=False); x = 0.030 * np.cos(a); y = 0.0215 * np.sin(a) * (1 + 0.10 * np.cos(a) * s) - 0.003 * np.cos(2 * a)
         ob = np.stack([x, y], 1); L = lambda k, h: np.concatenate([ob * k, np.full((32, 1), h)], 1) @ M.T + c
         v, f = siec(np.array([L(1.18, -.016), L(1.14, -.002), L(1.04, .002)]), zam_v=True); cz.append(("Guma", v, [q[::-1] for q in f]))
         cz.append(("Metal", *rura(L(1.03, .003), 0.0030, 8, True)))
@@ -150,7 +154,7 @@ def gogle(G, th_ph=(0, 47)):
 
 def sluchawki(G, na_czapce=True):
     """Zestaw słuchawkowy marynarki: stalowy pałąk w skórze, dwa czarne odbiorniki z poduszkami."""
-    cz = []; dr = 0.026 if na_czapce else 0.014; h = -3.
+    cz = []; dr = 0.026 if na_czapce else 0.013; h = -3.
     e = np.concatenate([np.linspace(16, 90, 16), np.linspace(90, 16, 16)[1:]]); th = np.r_[np.full(16, 90.), np.full(15, 270.)]
     p = np.stack([G.p(th, e, dr) + [0, d, 0] for d in (-.008, 0, .008)], 1); N = norm_sieci(p); N *= np.sign(((p - SR) * N).sum(-1, keepdims=True))
     cz.append(("Skora", *bryla(p, N, 0.003)))
@@ -195,13 +199,13 @@ def pas(U, mat="Pas", klamra=True):
 def kolnierz(U, mat, otwarty=18):
     """Wykładany kołnierz koszulowy, rozpięty pod szyją."""
     th = np.linspace(otwarty, 360 - otwarty, 56); a = np.radians(th); d = np.stack([-np.sin(a), np.cos(a), 0 * a], 1); prz = np.exp(-(np.minimum(th, 360 - th) / 55) ** 2)
-    os_ = np.array([0, 0.004, 0]); brz = U.v[(np.hypot(U.v[:, 0], U.v[:, 1] * .85) < .095) & (U.v[:, 2] > 1.36)]
-    bt = np.degrees(np.arctan2(-brz[:, 0], brz[:, 1] - .004)) % 360; o = np.argsort(bt)
-    rr = np.interp(th, bt[o], np.hypot(brz[:, 0], brz[:, 1] - .004)[o], period=360); zz = np.interp(th, bt[o], brz[:, 2][o], period=360)
+    os_ = np.array([0, 0.018, 0]); brz = U.v[(np.hypot(U.v[:, 0], U.v[:, 1] - .018) < .096) & (U.v[:, 2] > 1.36)]
+    bt = np.degrees(np.arctan2(-brz[:, 0], brz[:, 1] - .018)) % 360; o = np.argsort(bt)
+    rr = np.interp(th, bt[o], np.hypot(brz[:, 0], brz[:, 1] - .018)[o], period=360); zz = np.interp(th, bt[o], brz[:, 2][o], period=360)
     rr = gaussian_filter1d(rr, 3); zz = gaussian_filter1d(zz, 3)
     wys = 0.030 - 0.012 * prz; pr = [(-.002, -.012, 0), (-.002, 0, 0), (-.006, .55, 0), (-.007, 1, 0), (-.002, 1.10, 0), (.004, .95, 0)]
     P = [os_ + d * (rr + x)[:, None] + np.stack([0 * a, 0 * a, zz + (z * wys if abs(z) > .1 else z)], 1) for x, z, _ in pr]
-    dl = 0.050 + 0.030 * prz; k0 = P[-1]
+    dl = 0.034 + 0.030 * prz; k0 = P[-1]
     for t in (.35, .7, 1.0):
         q = os_ + d * (rr + .004 + dl * t)[:, None]; q[:, 2] = k0[:, 2]
         q[:, 0] *= 1 - .10 * prz * t; q = q + np.stack([0 * a, 0 * a, -wys * t], 1)
@@ -213,10 +217,16 @@ def kolnierz(U, mat, otwarty=18):
     P = np.stack(P, 1); P[:, 5:] = gaussian_filter1d(P[:, 5:], 1.2, axis=0); N = norm_sieci(P)
     return [(mat, *bryla(P, N, .0022))]
 
+def z_kolnierzem(U, cz):
+    """Powierzchnia ubrania razem z kołnierzem: kamizelka leży na wierzchu."""
+    v, f = U.v, list(U.f)
+    for _, a, b in cz: f += [[i + len(v) for i in q] for q in b]; v = np.vstack([v, a])
+    return Ubranie(v, f)
+
 def kamizelka(U):
     """Kamizelka ratunkowa AN6519-1 nienapompowana: żółty gumowany materiał, dwa płaty z przodu schodzące się na karku, pas, butle CO2, rurki."""
     # oś płata (lewa strona): od pasa w górę piersi, przez bark, do karku; szerokość; (x, y-podpowiedź, z)
-    oś = np.array([[-.082, .20, 1.045], [-.086, .20, 1.12], [-.092, .20, 1.22], [-.094, .18, 1.32], [-.090, .13, 1.40], [-.082, .06, 1.455], [-.070, -.02, 1.468], [-.045, -.075, 1.455], [0, -.10, 1.448]])
+    oś = np.array([[-.082, .20, 1.045], [-.086, .20, 1.12], [-.092, .20, 1.22], [-.094, .18, 1.32], [-.090, .13, 1.40], [-.082, .06, 1.455], [-.070, -.02, 1.468], [-.050, -.090, 1.462], [0, -.112, 1.452]])
     sz = np.array([.120, .150, .158, .138, .098, .078, .076, .080, .084])
     from scipy.interpolate import CubicSpline
     s = np.r_[0, np.cumsum(np.linalg.norm(np.diff(oś, axis=0), axis=1))]; t = np.linspace(0, s[-1], 34)
@@ -225,8 +235,9 @@ def kamizelka(U):
     q, n = U.blisko(C, np.zeros(len(C))); n = gaussian_filter1d(n, 2, axis=0); n[-1] = [0, -1, .3]; n /= np.linalg.norm(n, axis=1, keepdims=True)
     B = np.cross(n, T); B /= np.linalg.norm(B, axis=1, keepdims=True)
     w = np.linspace(-1, 1, 13); G0 = q[:, None] + (w[None, :, None] * W[:, None, None] / 2) * B[:, None]
-    P, N = U.blisko(G0, np.full(G0.shape[:2], .006))
+    P, N = U.blisko(G0, np.broadcast_to(.008 + .007 * gladki(np.arange(34), 7, 12)[:, None], G0.shape[:2]))
     P = gaussian_filter(P, (1.4, 1.0, 0), mode="nearest"); N = gaussian_filter(N, (2, 2, 0), mode="nearest"); N /= np.linalg.norm(N, axis=2, keepdims=True)
+    P[-1, :, 0] = 0; N[-1, :, 0] = 0
     brz = np.minimum(1, 6 * np.minimum(np.arange(34), 40)[:, None] / 34 + .1)
     rng = np.random.default_rng(3); fal = gaussian_filter(rng.normal(size=(34, 13)), (1.6, 2.2)); fal /= np.abs(fal).max()
     gr = .004 + (.015 * np.sqrt(np.clip(1 - w ** 4, 0, 1))[None] + .004 * fal) * brz
@@ -253,11 +264,12 @@ def buty():
     z = vv[:, 2]; y0, y1 = vv[:, 1].min(), vv[:, 1].max(); t = (vv[:, 1] - y0) / (y1 - y0)
     vv = vv + nn * (.007 + .004 * gladki(t, .55, .9))[:, None]; vv[:, 2] = np.maximum(vv[:, 2], .002) + .012 * gladki(t, .72, 1) * gladki(.09 - z, 0, .05)
     vv[:, 1] += .012 * gladki(t, .7, 1)
+    osx = np.interp(vv[:, 1], [y0, y1], [vv[vv[:, 1] < y0 + .05][:, 0].mean(), vv[vv[:, 1] > y1 - .05][:, 0].mean()]); vv[:, 0] = osx + (vv[:, 0] - osx) * np.where(z < .10, .90, .96)
     v3, f3 = _wygladz(vv, ff, 1)
     # podeszwa: obrys rzutu buta
     dol = v3[v3[:, 2] < .05]; ys = np.linspace(dol[:, 1].min() + .001, dol[:, 1].max() - .001, 22); L, Rr = [], []
     for y in ys: x = dol[np.abs(dol[:, 1] - y) < .010][:, 0]; L.append(x.min()); Rr.append(x.max())
-    L, Rr = gaussian_filter1d(L, 1), gaussian_filter1d(Rr, 1); k = np.sin(np.arccos(np.clip(np.linspace(-1, 1, 22), -1, 1))) ** .45; m = (L + Rr) / 2; h = (Rr - L) / 2 * np.maximum(k, .25) + .004
+    L, Rr = gaussian_filter1d(L, 1), gaussian_filter1d(Rr, 1); k = np.sin(np.arccos(np.clip(np.linspace(-1, 1, 22), -1, 1))) ** .45; m = (L + Rr) / 2; h = (Rr - L) / 2 * np.maximum(k, .25) + .0015
     ys = ys + np.linspace(-.005, .006, 22)
     ob = np.concatenate([np.stack([m - h, ys], 1), np.stack([m + h, ys], 1)[::-1]]); tt = (ob[:, 1] - ys[0]) / (ys[-1] - ys[0])
     gora = .014 + .012 * gladki(tt, .74, 1); dolz = -.022 + .010 * gladki(tt, .30, .36) * (1 - gladki(tt, .42, .56)) + .016 * gladki(tt, .8, 1)
