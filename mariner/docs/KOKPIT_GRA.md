@@ -209,7 +209,7 @@ stanu kabiny, więc słychać też ruchy innych graczy w pobliżu, bez dodatkowe
 w jednej klatce (reset, dołączenie do gry) = cisza. Odsłuch: `testy: dotnet run -c Release -- kliki _ kliki.wav`.
 
 ## Dorobione 2026-12-19 (PR 152): reszta pulpitu pilotów
-- **Uzbrojenie** (`Sim/SystemyUzbrojenie.cs`, `Gra/UzbrojenieWizual.cs`): 2 torpedy Mk 13 pod skrzydłami, 4 bomby 500 lb w gondolach.
+- **Uzbrojenie** (`Sim/SystemyUzbrojenie.cs`, `Gra/UzbrojenieWizual.cs`): 2 torpedy Mk 13 na belkach między kadłubem a gondolą, 4 bomby 500 lb na dolnych zaczepach komór w gondolach (4 zaczepy na komorę, górne puste). Wygląd komór, drzwi L/P i ładunku: `Gra/KomoryBombowe.cs`, model `KOMORY_BOMBOWE.glb` z `tools/models/komory_bombowe.py`; otwór w gondoli wycina `samolot.gdshader`. Flaga zrzutów `--drzwi_bomb=0..1`.
   Torpeda: klucz w gnieździe (pulpit 13) + osłona + ZRZUT (pulpit 14). Dobry zrzut do 800 ft i 200 kt; bieg 33,5 kt, 6300 jardów,
   uzbraja się po 350 m. Bomby od pilotów tylko salwą: gałka awaryjnego zrzutu (tablica 24); z kluczem bomb (pulpit 32) uzbrojone.
   Od 2026-12-22 bombardier ma własną tablicę bomb — zob. `STANOWISKO_BOMBARDIERA.md`.
