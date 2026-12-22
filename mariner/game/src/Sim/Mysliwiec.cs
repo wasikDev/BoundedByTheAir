@@ -4,7 +4,7 @@
 // od dołu z tyłu, z przodu-góry (stromo), z boku na naszej wysokości; ogień tylko do przodu (całym samolotem), z wyprzedzeniem;
 // po przejściu odejście i nawrót. Para działa razem (szyk, kleszcze z dwóch burt albo ataki rozdzielne), każdy pilot ma
 // własne umiejętności, gęsty ogień obrony psuje mu celowanie i może przerwać nalot, a kierunki, z których dostał ogniem,
-// wybiera potem rzadziej. Odchodzi po uszkodzeniach, ranie, braku amunicji; słabszy pilot czasem po stracie partnera.
+// wybiera potem rzadziej. Odchodzi po uszkodzeniach, ranie, braku amunicji, po dłuższym ogniu obrony; słabszy pilot czasem po stracie partnera.
 // Uzbrojenie A6M5: 2 × 20 mm Typ 99-2 w skrzydłach (125 nab./lufę), 2 × 7,7 mm Typ 97 w kadłubie (700 nab./lufę).
 // Wrażliwy: bez osłon zbiorników i pancerza (A6M5 do połowy 1944) — trafienia w zbiorniki skrzydeł łatwo kończą się pożarem.
 using System;
@@ -66,6 +66,12 @@ public class Mysliwiec
     public double Umiejetnosc = 0.6;
     /// <summary>Ogień obrony wokół myśliwca (smugi blisko, trafienia); zanika w kilka sekund. 1 ≈ gęsta seria tuż obok.</summary>
     public double Presja;
+    /// <summary>Ogień obrony zebrany we wszystkich nalotach (Presja × s); powyżej NerwyMin + NerwyU·u pilot rezygnuje z walki.
+    /// Bez obrony zostaje 0, więc niebroniony samolot jest atakowany tak samo długo jak dotąd.</summary>
+    public double Nerwy;
+    // Balans po osłabieniu botów (2026-12-21), wartości zgadnięte i dobrane testem boty_celnosc: przyrost presji z bliskiego
+    // pocisku (było 0,06), wpływ presji na rozrzut (było 0,9), próg rezygnacji (nie było)
+    const double PresjaPocisku = 0.10, PresjaRozrzut = 2.0, NerwyMin = 0.5, NerwyU = 1.0;
     public TaktykaPary Taktyka;
     public int Strona = 1;                // +1 prawa, −1 lewa burta (względem naszego kursu)
     /// <summary>Ustawione przy wejściu w nalot (do okrzyku załogi „Zero z godziny …”); kasuje Systemy.</summary>
@@ -99,7 +105,7 @@ public class Mysliwiec
         Vw = d * VPrzelot;
         Etap = EtapWroga.Ustawienie; czasEtapu = 0; Ataki = 0;
         Umiejetnosc = Nr == 0 ? 0.45 + 0.55 * los.NextDouble() : 0.15 + 0.7 * los.NextDouble();
-        Presja = presjaNalotu = 0; gotowy = false; sprawdzilPartnera = false; NowyNalot = false;
+        Presja = presjaNalotu = Nerwy = 0; gotowy = false; sprawdzilPartnera = false; NowyNalot = false;
         for (int i = 0; i < WagaAtaku.Length; i++) WagaAtaku[i] = 1;
         Atak = RodzajAtaku.ZGoryZBoku; Strona = 1; Taktyka = TaktykaPary.Rozdzielne;
         planDoZrobienia = true;
@@ -198,7 +204,7 @@ public class Mysliwiec
     }
 
     /// <summary>Pocisk obrony przeleciał w odległości d [m] (≤ 35) albo trafił (d = 0) — rośnie presja.</summary>
-    public void Swist(double d) => Presja = Math.Min(2.5, Presja + (d <= 0 ? 0.25 : 0.06 * (1 - d / 35)));
+    public void Swist(double d) => Presja = Math.Min(2.5, Presja + (d <= 0 ? 0.25 : PresjaPocisku * (1 - d / 35)));
 
     /// <summary>Krok: zachowanie, lot, celowanie i ogień. Strzały (lufa, wylot, prędkość pocisku, smuga) dopisuje do listy.</summary>
     public void Krok(double dt, W3 nasP, W3 nasV, List<(int Lufa, W3 Wylot, W3 Vpocisku, bool Smuga)> strzaly)
@@ -261,7 +267,8 @@ public class Mysliwiec
                     bool koniec = AmunicjaRazem < 60 || Amunicja[0] + Amunicja[1] == 0 && Ataki >= 3 || Silnik > 0.5 || Wyciek || RannyPilot > 0
                         || Ataki >= 5 + (int)(2.5 * u)
                         || Skrzydlo[0] + Skrzydlo[1] > 0.3 + 0.35 * u                  // poszarpane skrzydło: nie ryzykuje dalej
-                        || Trafien > 10 + 18 * u;
+                        || Trafien > 10 + 18 * u
+                        || Nerwy > NerwyMin + NerwyU * u;                              // dość ognia obrony jak na tego pilota
                     if (!sprawdzilPartnera && Partner is { } pa && (pa.Etap is EtapWroga.Spada or EtapWroga.Zniszczony))
                     {   // partner zestrzelony: słabszy pilot zwykle rezygnuje, weteran walczy dalej
                         sprawdzilPartnera = true;
@@ -333,7 +340,7 @@ public class Mysliwiec
 
         // ---- ogień: nos na punkt wyprzedzenia (z błędem pilota), zasięg ≤ 600 m ----
         // drgania, ślizg, ocena wyprzedzenia; słabszy pilot rozrzuca bardziej, a ogień obrony psuje celowanie (bardziej nowicjuszowi)
-        double sig = (SigmaCelowania * (1.37 - 0.6 * u) + 0.008 * Math.Abs(Prze)) * (1 + 0.9 * Math.Min(Presja, 1.5) * (1.2 - u));
+        double sig = (SigmaCelowania * (1.37 - 0.6 * u) + 0.008 * Math.Abs(Prze)) * (1 + PresjaRozrzut * Math.Min(Presja, 1.5) * (1.2 - u));
         bladAz += -bladAz / 1.5 * dt + sig * Math.Sqrt(dt) * Gauss();
         bladEl += -bladEl / 1.5 * dt + sig * Math.Sqrt(dt) * Gauss();
         var doWyprz = (wyprz - P).Norm();
@@ -376,6 +383,7 @@ public class Mysliwiec
         int a = (int)Atak;
         WagaAtaku[a] = Math.Max(0.25, WagaAtaku[a] * Math.Exp(-kara));
         for (int i = 0; i < WagaAtaku.Length; i++) if (i != a) WagaAtaku[i] = Math.Min(1, WagaAtaku[i] + 0.1);
+        Nerwy += presjaNalotu;
         presjaNalotu = 0; trafienPrzedNalotem = Trafien;
     }
 
