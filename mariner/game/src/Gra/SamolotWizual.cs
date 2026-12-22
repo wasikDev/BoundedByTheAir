@@ -529,7 +529,7 @@ void fragment() {
     /// <summary>Kolumny i wolanty (sprzężone): drążek −1..1 (+ do siebie), lotki −1..1 (+ w prawo).</summary>
     public void UstawWolanty(float drazek, float lotki)
     {
-        float kat = -drazek * 0.16f;              // ok. ±9° wychylenia kolumny przy podłodze (od siebie = góra do przodu)
+        float kat = drazek * 0.16f;               // ok. ±9° wychylenia kolumny przy podłodze; +X: góra do tyłu, czyli do pilota (przód samolotu = −Z)
         var rk = new Basis(Vector3.Right, kat);
         for (int i = 0; i < 2; i++)
         {
@@ -538,7 +538,8 @@ void fragment() {
             {
                 var piv = kolumna0[i].Origin;
                 var o = piv + rk * (wolant0[i].Origin - piv);
-                w.Transform = new Transform3D(rk * new Basis(osWolantu[i], -lotki * 1.4f) * wolant0[i].Basis, o);
+                // oś do przodu: dodatni kąt = zgodnie z zegarem dla pilota (w prawo)
+                w.Transform = new Transform3D(rk * new Basis(osWolantu[i], lotki * 1.4f) * wolant0[i].Basis, o);
             }
         }
     }

@@ -104,7 +104,7 @@ public static class Wejscie
             jy = Strefa(Input.GetJoyAxis(0, JoyAxis.LeftY));
             jz = Strefa(Input.GetJoyAxis(0, JoyAxis.RightX));
         }
-        s.Pochylenie = Math.Clamp(kp - jy, -1, 1);
+        s.Pochylenie = Math.Clamp(kp + jy, -1, 1);   // LeftY w Godocie: + = do siebie (nos w górę)
         s.Przechylenie = Math.Clamp(kr + jx, -1, 1);
         s.Kierunek = Math.Clamp(kk + jz, -1, 1);
 
