@@ -18,5 +18,5 @@ Każdy gracz liczy siebie, do innych idzie zwykła poza: postawa 10 stoi, 11 ło
 - Kształty i barwy ryb, długość z masy, 6 s trzymania ryby w ręku.
 
 ## Uproszczenia
-- W modelu nie ma otwieranych włazów w dachu, dlatego przejście to krótkie ściemnienie. Właz burtowy otwiera się pływakowi.
+- Przejście przez właz to krótkie ściemnienie. Klawisz E sam otwiera pokrywę włazu w kabinie i włazu burtowego (`Sim/Wlazy.cs`) i zostawia ją otwartą. Włazy w dachu przy s 9,5 i 13,0 nie mają pokryw w modelu. Pływakowi właz burtowy otwiera się z bliska.
 - Fizyka samolotu nie czuje ciężaru ludzi na skrzydle.

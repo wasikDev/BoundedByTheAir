@@ -1,7 +1,8 @@
 // Próby sieci bez ludzi: kilka kopii gry na jednym komputerze zapisuje swój obraz stanu, a skrypt je porównuje
 // (tools/siec/proba_sieci.sh). Flagi: --slad=plik.jsonl (co 1 s czasu symulacji: gracze, boty, kabina, telemetria, km, dziury, pogoda),
 // --ran_kogo=G1;Glowa:2;krew=0.58 (host rani gracza o 14 s), --pomoc=G2 (ten gracz ściąga go z fotela i opatruje, trzymając F i J),
-// --wrog_ciagle (host: nowa para Zero, gdy nie ma żadnego), --celuj (lokalny strzelec sam celuje z wyprzedzeniem w najbliższe Zero i trzyma spust, gdy lufa doszła).
+// --wrog_ciagle (host: nowa para Zero, gdy nie ma żadnego), --celuj (lokalny strzelec sam celuje z wyprzedzeniem w najbliższe Zero i trzyma spust, gdy lufa doszła),
+// --wlazy (gracze G1–G4 klikają po dwa włazy lub szybki: otwarcie, zamknięcie, ponowne otwarcie; wynik wypisuje porownaj_slady.py).
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -18,6 +19,18 @@ public partial class Gra
 
     readonly Dictionary<int, W3> vCelu = new();
     bool donosTest, skrzynkaTest, zapasZero; double donosNast = 8;
+
+    bool wlazyTest; int wlazySek = -1;
+
+    /// <summary>Próba --wlazy: co wykonaną sekundę śladu; gracz Gn klika elementy 2n−2 i 2n−1 z Wlazy.Def tą samą drogą co kursorem.</summary>
+    void KlikajWlazy()
+    {
+        wlazySek++;
+        if (!wlazyTest || siec.JestHostem || !int.TryParse(siec.NazwaLokalna.AsSpan(1), out int n) || n < 1 || n > 4) return;
+        if (wlazySek - n is not (5 or 20 or 30)) return;
+        for (int i = 2 * n - 2; i < 2 * n; i++) KlikKabiny(Kabina.I(Wlazy.Def[i].Id), 1, true);
+        GD.Print($"WLAZY klik {Wlazy.Def[2 * n - 2].Id} {Wlazy.Def[2 * n - 1].Id} s={wlazySek}");
+    }
 
     void KrokDonoszenia()
     {
@@ -72,6 +85,7 @@ public partial class Gra
             if (a.StartsWith("--slad=")) sladPlik = a[7..];
             else if (a == "--celuj") celujTest = true;
             else if (a == "--wrog_ciagle") wrogCiagle = true;
+            else if (a == "--wlazy") wlazyTest = true;
             else if (a == "--donos") donosTest = true;      // gracz sam nosi skrzynki ze stojaka do prawego km (przeskakuje między miejscami)
             else if (a == "--zapas0") zapasZero = true;     // km zaczynają bez zapasowych skrzynek
             else if (a.StartsWith("--ran_kogo=")) ranKogo = a[11..];   // host: --ran_kogo=G1;Glowa:2;krew=0.58
@@ -88,6 +102,7 @@ public partial class Gra
         if (czas < sladNast) return;
         if (wrogCiagle && siec.JestHostem && !sys.WrogJest && czas > 5) sys.WrogTeraz(sim);
         double nr = sladNast; sladNast = Math.Floor(czas) + 1;
+        KlikajWlazy();
         var o = new Dictionary<string, object>
         {
             ["t"] = nr, ["zegar"] = Time.GetTicksMsec() / 1000.0, ["czas"] = czas, ["ja"] = siec.NazwaLokalna, ["host"] = siec.JestHostem,
@@ -98,6 +113,7 @@ public partial class Gra
             ["kabina"] = sys.K.W.Select(v => MathF.Round(v, 4)).ToArray(),
             ["tel"] = tel.Select(v => float.IsFinite(v) ? v : -9999f).ToArray(),
             ["poza"] = siec.Gracze.Values.Where(g => g.Fotel < 0).Select(g => $"{g.Nazwa}:{(g.Id == siec.MojeId ? ja.Postawa : g.Postawa)}:{(g.Id == siec.MojeId ? ja.Poz : g.Poz).Round()}").OrderBy(x => x, StringComparer.Ordinal).ToArray(),   // stojący i ci na zewnątrz
+            ["wlazy"] = Wlazy.Def.ToDictionary(w => w.Id, w => sys.K.Poz(Kabina.I(w.Id))),
             ["dziury"] = dziury.Count,
             ["amunicja"] = new object[] { siec.StojakAmunicji, siec.Gracze.Values.Count(g => g.Niesie) },
             ["km"] = strz.St.Values.ToDictionary(k => k.Klucz, k => new object[] { k.Spust, (int)k.Km.Stan, k.Km.Amunicja, k.Km.Skrzynki, Math.Round(k.Az, 3), Math.Round(k.El, 3) }),

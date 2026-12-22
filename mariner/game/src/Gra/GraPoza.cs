@@ -86,6 +86,7 @@ public partial class Gra
             if (!klawisze || postawa.S != PostawaZalogi.Stan.Stoi || !Input.IsActionJustPressed("wlaz") || zew.WlazObok(W(ja.Poz)) is not { } w) return;
             string p = CzemuNieWyjdzie();
             if (p != "") { Meldunek($"{Duza(w.Nazwa)}: {p}."); return; }
+            OtworzWlaz(w);
             ZacznijPrzejscie(() =>
             {
                 zew.Wyjdz(w, RamaKlatki()); GlowaPrzes = Vector2.Zero; postawa.Reset(); oczyDojscie = Vector3.Zero;
@@ -133,6 +134,15 @@ public partial class Gra
                 if (zWody) Meldunek("Wciągasz się przez właz na pokład. Kapie z ciebie.");
             });
         }
+    }
+
+    /// <summary>Wychodzący otwiera pokrywę włazu, jeśli jest zamknięta (Sim/Wlazy.cs); przy s 9,5 i 13,0 model pokryw nie ma.</summary>
+    void OtworzWlaz(WlazZalogi w)
+    {
+        string id = w.DoWody ? "WLAZ_BURTA_" : w.Zewn.Z < 4.5 ? "WLAZ_62_" : "";
+        if (id == "") return;
+        id += (w.DoWody ? w.Zewn.X : ja.Poz.X) < 0 ? "L" : "P";
+        if (sys.K.Poz(Kabina.I(id)) == 0) UstawElement(Kabina.I(id), 1);
     }
 
     string CzemuNieWyjdzie() => ostatniaTel is not { } t || t.Length < Tel.Ile ? "chwila…"

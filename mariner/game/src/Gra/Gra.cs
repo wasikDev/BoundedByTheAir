@@ -665,7 +665,7 @@ public partial class Gra : Node3D
                 if (burta && wlaz < 1) { azC = az; elC = el; }          // najpierw odsuń właz
                 wlaz = Mathf.Min(1, wlaz + dt * 1.5f);
             }
-            else if (burta && WlazDlaPlywaka(lewy)) wlaz = Mathf.Min(1, wlaz + dt * 1.5f);
+            else if (burta && (WlazDlaPlywaka(lewy) || sys.K.Poz(Kabina.I(lewy ? "WLAZ_BURTA_L" : "WLAZ_BURTA_P")) != 0)) wlaz = Mathf.Min(1, wlaz + dt * 1.5f);   // otwarty ręcznie (Sim/Wlazy.cs)
             else if (burta)
             {
                 if (Mathf.Abs(az) < 0.05f && Mathf.Abs(el) < 0.05f) wlaz = Mathf.Max(0, wlaz - dt * 1.5f);   // złożony: zamknij właz
@@ -1417,6 +1417,8 @@ public partial class Gra : Node3D
         efekty.AktualizujNagrania(tel, sys.K, delta);
         if (bezWolantu) wiz.UkryjWolanty();
         kokpit.PokazStan(sys.K);
+        kokpit.RuszWlazy(sys.K, (float)delta);
+        dzwiek.Przewiew = Zewnatrz ? 0 : kokpit.Przewiew(oczyModel);
         Kabina.DoOpisu = sys.K;
         {   // radar: echa atoli liczy każdy gracz ze swojej pozycji
             var dziob = q.Obroc(new W3(0, 0, -1));
