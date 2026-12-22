@@ -100,7 +100,9 @@ public partial class SwiatloKabiny : Node3D
         uint w = 1u | (1u << (int)(WarstwaWnetrza - 1));
         void Idz(Node n)
         {
-            if (n is VisualInstance3D v && n is not Light3D && n is not ReflectionProbe) v.Layers = w | v.Layers & SladyRan.Warstwa;   // warstwa plam krwi zostaje
+            if (n is VisualInstance3D v && n is not Light3D && n is not ReflectionProbe
+                && !n.Name.ToString().StartsWith("PIV_WLAZ_DZIOB"))   // skrzydła włazów dziobu to poszycie: światło z zewnątrz
+                v.Layers = w | v.Layers & SladyRan.Warstwa;   // warstwa plam krwi zostaje
             foreach (var c in n.GetChildren()) Idz(c);
         }
         if (korzen != null) Idz(korzen);
