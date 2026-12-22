@@ -36,6 +36,7 @@ public partial class Hud : CanvasLayer
     public bool Czysty;
     /// <summary>Stan km na stanowisku strzelca (amunicja, zacięcie) — w miejscu podpowiedzi, gdy gracz stoi przy broni.</summary>
     public string KmOpis = "";
+    public string AmunicjaOpis = "";  // skrzynki amunicji (Gra.AmunicjaLokalna)
     public string NaprawaOpis = "";   // naprawa instalacji w locie (Gra.NaprawaLokalna)
 
     public override void _Ready()
@@ -356,7 +357,7 @@ public partial class Hud : CanvasLayer
     {
         kom.Text = komunikat;
         kom.Visible = !Czysty || wazny;   // stan połączenia (ponawianie, czekanie na hosta) widać też na czystym ekranie
-        podpowiedz.Text = fotel < 0 && NaprawaOpis != "" ? NaprawaOpis : bliskiFotel >= 0 ? $"F — {(Gra.KluczeFoteli[bliskiFotel].StartsWith("waist") ? "stań przy km" : "usiądź")} ({Gra.NazwyFoteli[bliskiFotel]})"
+        podpowiedz.Text = fotel < 0 && NaprawaOpis != "" ? NaprawaOpis : fotel < 0 && AmunicjaOpis != "" ? AmunicjaOpis + (bliskiFotel >= 0 ? $"   ·   F — {Gra.NazwyFoteli[bliskiFotel]}" : "") : bliskiFotel >= 0 ? $"F — {(Gra.KluczeFoteli[bliskiFotel].StartsWith("waist") ? "stań przy km" : "usiądź")} ({Gra.NazwyFoteli[bliskiFotel]})"
             : fotel >= 0 ? KmOpis : "Chodzisz po kadłubie (WASD). Podejdź do stanowiska (fotel pilota, radio, nawigator, wieżyczki…) i naciśnij F.  C — kamera zewnętrzna,  V — widok z 3. osoby";
         odswiez -= GetProcessDeltaTime();
         if (odswiez > 0) return;
