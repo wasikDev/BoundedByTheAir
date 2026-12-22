@@ -150,6 +150,7 @@ void fragment() {
         for (int j = 0; j < xw.Length && j < xWezla.Length; j++) xw[j] = (float)xWezla[j];
         foreach (var sm in materialy.Values) sm.SetShaderParameter("x_wezla", xw);
         ZbudujBron();
+        foreach (var (m, sm) in materialy) if (m.ResourceName == "MAT_Hull" && sm.GetShaderParameter("ma_kolor").AsSingle() > 0.5f) MatKadluba = sm;
         ZbudujKomory();
         GD.Print($"Model: części {czesci.Count}, wieżyczki i km: {string.Join(",", bron.Keys)}, szkielet skrzydła: {(szkielet != null ? "tak" : "nie")}, skóra: {skora?.Name}, FRG: {(frgL != null && frgR != null ? "tak" : "nie")}, ZEWN: {(zewnL != null ? "tak" : "nie")}");
     }
@@ -383,7 +384,15 @@ float pioro(vec2 q, vec2 os, float kat) {
     return (1.0 - smoothstep(0.004, 0.008, length(d - k * t))) * step(0.08, t);
 }
 void vertex() { lp = VERTEX; ln = NORMAL; }
+// miejsca po przesuwnej szybce bocznej (przednia połowa) i po włazach w dachu kabiny: ich szkło jest w WLAZY.glb (tools/models/wlazy.py)
+bool w_szybce(vec3 p) {
+    if (p.y < 3.3 || p.z < 3.14 || p.z > 3.90) return false;
+    float gora = 3.768 - 0.148 * (p.z - 3.36);
+    if (p.y > gora + 0.012) return p.z > 3.345 && p.z < 3.877;
+    return abs(p.x) > 0.78 && p.z > 3.151 + (p.y - 3.366) * 0.49 && p.z < 3.68;
+}
 void fragment() {
+    if (w_szybce(lp)) discard;
     vec3 an = abs(ln);
     // współrzędne na szkle (m): rzut na płaszczyznę najbliższą szybie; „góra” szyby = +y (boczne i przednie) albo +z (dachowe)
     vec2 q = an.z > max(an.x, an.y) ? lp.xy : an.x > an.y ? vec2(lp.z * sign(ln.x), lp.y) : vec2(lp.x, lp.z);
@@ -473,10 +482,14 @@ void fragment() {
 }";
     static ShaderMaterial? szyba;
 
+    /// <summary>Wspólny materiał oszklenia (krople, szron, odbicia) — też dla szkła włazów (KokpitWlazy.cs).</summary>
+    public static ShaderMaterial MatSzyby => szyba ??= new ShaderMaterial { Shader = new Shader { Code = ShaderSzyby } };
+    /// <summary>Materiał poszycia kadłuba z mapami — skrzydła włazów dziobu mają tę samą farbę i nity.</summary>
+    public static ShaderMaterial? MatKadluba { get; private set; }
+
     public static void ZrobSzybe(MeshInstance3D mi)
     {
-        szyba ??= new ShaderMaterial { Shader = new Shader { Code = ShaderSzyby } };
-        var m = szyba;
+        var m = MatSzyby;
         mi.MaterialOverride = m;
         mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
     }
