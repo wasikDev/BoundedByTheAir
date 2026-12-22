@@ -66,7 +66,7 @@ public partial class Systemy
     {
         if (!BombaJest[b]) return;
         BombaJest[b] = false;
-        var p = PunktModelu(s, (b % 2 == 0 ? -1 : 1) * 3.59, 3.2, 9.0 + (b / 2) * 0.9);
+        var p = PunktModelu(s, PunktBomby(b));
         spadajace.Add(new Bomba { Poz = p, V = s.V + new W3(0, -1, 0), Uzbrojona = uzbrojona });
         s.Masa -= MasaBombyKg; zrzuconaMasa += MasaBombyKg;
     }
