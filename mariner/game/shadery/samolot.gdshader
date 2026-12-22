@@ -21,7 +21,7 @@ uniform float ma_ao = 0.0;
 uniform float ma_normal = 0.0;
 uniform float sila_normal = 1.0;
 uniform float kolor_wierzch = 0.0;   // kolory wierzchołków (napęd R-2600 w RC5A)
-uniform vec3 kolor_wnetrza : source_color = vec3(0.435, 0.478, 0.29);   // #6f7a4a Interior Green
+uniform vec3 kolor_wnetrza : source_color = vec3(0.435, 0.498, 0.385);   // Interior Green #687552 rozjaśniony o odbicia, które ma sprzęt z sond; jak wykładzina burt (KokpitMechanik.UjednolicWnetrze)
 uniform float x_nasady = 1.25;
 uniform float z_skrzydla_max = 16.0;
 uniform float x_zlomu = 9.6;
@@ -55,6 +55,7 @@ uniform vec3 amb_kol[5];
 uniform float amb_jest = 0.0;
 
 instance uniform float drzwi_komory = 0.0;   // 1 = skrzydło drzwi komory bombowej (KOMORY_BOMBOWE.glb): węzeł już ugięty, bez wycinania
+uniform float ramy_wlazow = 0.0;   // 1 = materiał ram iluminatorów: ramy przy włazach H03 rysuje SamolotWizual na włazie
 instance uniform float dziob_stary = 0.0;   // 1 = siatka WNETRZE: zastępcze bryły w dziobie ukryte (jest STATION_BOMBARDIER.glb)
 
 varying vec3 poz_m;
@@ -117,9 +118,13 @@ bool otwor_dziobu(vec3 p) {
 
 void fragment() {
 	if (komory > 0.5 && drzwi_komory < 0.5 && tryb < 0.5 && w_komorze(poz_m, szkielet > 0.5)) discard;
+	if (ramy_wlazow > 0.5 && abs(poz_m.x) > 1.12 && poz_m.z > 13.80 && poz_m.z < 14.50 && poz_m.y > 2.15 && poz_m.y < 2.42) discard;
 	if (tryb < 0.5) {
 		if (dziob_stary > 0.5) {
 			if (poz_m.z > 0.85 && poz_m.z < 2.05 && poz_m.y > (n_y < -0.5 ? 0.88 : 0.905) && poz_m.y < 2.0 && abs(poz_m.x) < 0.70) discard;
+			// bryły zastępcze z tyłu (jest SZKIELET_TYL.glb): pomost i pudełka w tunelu, półka wisząca w przejściu strzelców
+			if (poz_m.z > 16.18 && poz_m.z < 22.95 && !(poz_m.y > 2.05 && poz_m.x < -0.10 && poz_m.z > 18.05 && poz_m.z < 18.50)) discard;
+			if (poz_m.z > 14.69 && poz_m.z < 15.23 && poz_m.y > 1.78 && poz_m.y < 1.87 && abs(poz_m.x) < 0.47) discard;
 		} else if (otwor_dziobu(poz_m)) discard;
 	}
 	bool lewe = poz_m.x < 0.0;
