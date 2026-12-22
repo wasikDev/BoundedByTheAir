@@ -302,6 +302,7 @@ public partial class Gra : Node3D
         };
 
         hud = new Hud { Name = "Hud" };
+        AddChild(ranyEkran);   // obraz rannego, pod napisami HUD
         AddChild(hud);
         PrzygotujPomiar();   // licznik wydajności i test (GraPomiar.cs)
         pulpitEkran = new PulpitEkran { Name = "PulpitEkran" };
@@ -412,6 +413,8 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--wychyl=")) wychylPokaz = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--bez_hud") hudTel = false;
             else if (a == "--ogien") ogienTest = true;
+            else if (a.StartsWith("--pacjent=")) pacjenciTest.Add(a[10..]);   // zrzuty: ranny członek załogi (Rany.cs)
+            else if (a.StartsWith("--moje_rany=")) mojeRanyTest = a[12..];
             else if (a == "--wrog_pali") wrogPaliTest = true;   // zrzuty: pierwszy Zero zapala się po 4 s walki
             else if (a.StartsWith("--dziury=")) dziuryTest = int.Parse(a[9..]);   // zrzuty: tyle trafień (L burta, góra skrzydeł) po 0,5 s
             else if (a == "--test-trafienia") testTrafienia = true;   // zrzuty: co 0,25 s trafienie w kadłub/skrzydło (co trzecie 20 mm)
@@ -565,7 +568,7 @@ public partial class Gra : Node3D
         if (siedze)
         {
             if (!mojeSteryZainicjowane) { mojeStery.Kopiuj(siec.JestHostem ? sim.Ster : SteryZTelemetrii()); mojeSteryZainicjowane = true; }
-            if (!hud.Pisze && MojaRana() < RanyZalogi.Zabity) Wejscie.CzytajStery(mojeStery, delta);
+            if (!hud.Pisze && Sprawny()) Wejscie.CzytajStery(mojeStery, delta);
             if (!hud.MenuWidoczne) Wejscie.Dzwignie(sys.K, delta, UstawElement, i => siec.WyslijPolecenie(Siec.PolRozruch, i));
             if (siec.JestHostem || licznik % 2 == 0) siec.WyslijStery(MojFotel(), mojeStery);
         }
@@ -580,7 +583,7 @@ public partial class Gra : Node3D
             prevPoz = sim.Poz; prevQ = sim.Q;
             sys.MechanikAI = !CzlowiekPrzyMechaniku();
             BotyHost(delta);   // boty na wolnych stanowiskach (Gra/Boty.cs, Sim/BotyZalogi.cs)
-            if (!pauza) { sys.Krok(delta, sim); sim.Krok(delta); PogodaPrzejscie(delta); }
+            if (!pauza) { sys.Krok(delta, sim); sim.Krok(delta); PogodaPrzejscie(delta); ZdrowieHost(delta); }
             DziuryHost();
             foreach (var m in sys.Meldunki) siec.WyslijMeldunek(m);
             sys.Meldunki.Clear();
@@ -725,7 +728,7 @@ public partial class Gra : Node3D
             if (!s.Moja || s.Bot) continue;
             moja = k;
             if (moja != bronPoprz) { bronPoprz = moja; spustWyslany = false; stanWyslany = -1; }   // nowe stanowisko: inni znają stan innego km
-            bool mozna = !hud.MenuWidoczne && !hud.Pisze && !Zewnatrz && Input.MouseMode == Input.MouseModeEnum.Captured && MojaRana() < RanyZalogi.Zabity;
+            bool mozna = !hud.MenuWidoczne && !hud.Pisze && !Zewnatrz && Input.MouseMode == Input.MouseModeEnum.Captured && Sprawny();
             if (k.StartsWith("WAIST") && pas.WisiNaPasie) mozna = false;   // wisi na pasie: ręce puściły spust
             if (celujTest) CelujProba(s, vKlatki);
             s.Spust = celujTest && celujOgien || ogienTest && czasGry > 2 || mozna && Input.IsMouseButtonPressed(MouseButton.Left);
@@ -1334,7 +1337,9 @@ public partial class Gra : Node3D
         tel = TelUjeciaWalki(tel, poz, q);   // --ujecia_walki: ustawiony Zero (GraUjeciaWalki.cs)
         if (ujeciaKatalog != "") ostatniaTel = tel;
         pozKlatki = poz; qKlatki = q; vKlatki = vSam;
+        if (mojeRanyTest != "" && czasGry > 0.5) MojeRanyTest();
         DrzenieRany(czasGry);
+        ranyEkran.Aktualizuj(MojeZdrowie(), !Zewnatrz, delta, dzwiek);
         if (KomunikatRany() is { Length: > 0 } kr) kom = kom == "" ? kr : kom + "\n" + kr;
         RuchGracza(delta);
         KlawiszeGlowy(delta);
@@ -1522,6 +1527,7 @@ public partial class Gra : Node3D
         while (meldunki.Count > 0 && czasGry - meldunki[0].Czas > 14) meldunki.RemoveAt(0);
         hud.PokazKabine(celEl, sys.K, Zewnatrz, meldunki, pozKursora, kursor);
         hud.Pokaz(hudTel ? tel : null, siec, MojFotel(), ja, Zewnatrz, kom, BliskiFotel());
+        if (pomocOpis != "" && MojFotel() >= 0) hud.Podpowiedz(pomocOpis);
         if (ZabityObok() is int zb && zb >= 0) hud.Podpowiedz($"F (trzymaj) — ściągnij z fotela: {KtoSiedzi(zb)} ({NazwyFoteli[zb]}){(zdejmujeT > 0.2 ? $"  {zdejmujeT:F1}/{CzasZdejmowania:F1} s" : "")}");
     }
 
@@ -1682,12 +1688,12 @@ public partial class Gra : Node3D
         if (Input.IsActionJustPressed("kamera")) kameraZewn = !kameraZewn;
         if (Input.IsActionJustPressed("widok3")) { widok3 = !widok3; kameraZewn = false; poscigStart = true; poscigYaw = 0; poscigPitch = -0.12f; }
         if (Input.IsActionJustPressed("kamera") && kameraZewn) widok3 = false;
-        if (Input.IsActionJustPressed("latarka") && MojaRana() < RanyZalogi.Zabity)
+        if (Input.IsActionJustPressed("latarka") && Sprawny())
         {   // Gra/Latarka.cs: wyłączona → czerwona → biała
             ja.Latarka = Latarka.Nastepny(ja.Latarka);
             meldunki.Add((Latarka.Opis(ja.Latarka), czasGry)); if (meldunki.Count > 5) meldunki.RemoveAt(0);
         }
-        if (Input.IsActionJustPressed("usiadz") && MojaRana() < RanyZalogi.Zabity && (fotel >= 0 || postawa.S == PostawaZalogi.Stan.Stoi))   // leżący/lecący nie siada
+        if (Input.IsActionJustPressed("usiadz") && Sprawny() && (fotel >= 0 || postawa.S == PostawaZalogi.Stan.Stoi))   // leżący/lecący nie siada
         {
             GlowaPrzes = Vector2.Zero;   // nowe miejsce — głowa na środku
             if (fotel >= 0)
@@ -1720,9 +1726,9 @@ public partial class Gra : Node3D
     /// <summary>Zabity w fotelu w zasięgu ręki (−1 = nie ma).</summary>
     int ZabityObok()
     {
-        if (MojFotel() >= 0 || MojaRana() >= RanyZalogi.Zabity || postawa.S != PostawaZalogi.Stan.Stoi) return -1;
+        if (MojFotel() >= 0 || !Sprawny() || postawa.S != PostawaZalogi.Stan.Stoi) return -1;
         foreach (var g in siec.Gracze.Values)
-            if (g.Fotel >= 0 && g.Fotel < Fotele.Count && g.Rana >= RanyZalogi.Zabity && new Vector2(ja.Poz.X - Fotele[g.Fotel].X, ja.Poz.Z - Fotele[g.Fotel].Z).Length() < 0.9f
+            if (g.Fotel >= 0 && g.Fotel < Fotele.Count && !g.Sprawny && new Vector2(ja.Poz.X - Fotele[g.Fotel].X, ja.Poz.Z - Fotele[g.Fotel].Z).Length() < 0.9f
                 && (!wn.Jest || wn.FotelDostepny(ja.Poz.Y, Fotele[g.Fotel].X, Fotele[g.Fotel].Y, Fotele[g.Fotel].Z)) && Mathf.Abs(Fotele[g.Fotel].Y - ja.Poz.Y - Oczy) < 2.2f) return g.Fotel;
         return -1;
     }
@@ -1799,15 +1805,15 @@ public partial class Gra : Node3D
         var oczyPrzed = OczyPozaFotelem(); var stanKlatki = postawa.S; float hPrzed = ja.Poz.Y;
         // ciężki oddech przy dużym przeciążeniu (siedzący też); rzadko, żeby nie męczył
         oddechCd -= dt;
-        if (ostatniaTel is { } to && to.Length >= Tel.Ile && to[Tel.Pauza] < 0.5f && oddechCd <= 0 && MojaRana() < RanyZalogi.Zabity)
+        if (ostatniaTel is { } to && to.Length >= Tel.Ile && to[Tel.Pauza] < 0.5f && oddechCd <= 0 && Sprawny())
         {
             float gl = new Vector3(to[Tel.SilaX], to[Tel.SilaY], to[Tel.SilaZ]).Length() / 9.81f;
             if (gl > 2.5f) { dzwiek.Efekt("oddech_przeciazenie", Math.Clamp((gl - 1.5) / 3, 0.3, 0.9)); oddechCd = 7; }
         }
         // przeciążenia: stojący zatacza się, przewraca, ślizga (Sim/PostawaZalogi.cs); siedzący ma pas
         double pdx = 0, pds = 0;
-        // zabity poza fotelem: ciało bezwładne (pada, ślizga się, lata), do 2026-12-21 stało wyprostowane
-        postawa.Bezwladny = MojaRana() >= RanyZalogi.Zabity;
+        // nieprzytomny albo zabity poza fotelem: ciało bezwładne (pada, ślizga się, lata), do 2026-12-21 stało wyprostowane
+        postawa.Bezwladny = !Sprawny();
         if (fotel >= 0) postawa.Reset();
         else if (ostatniaTel is { } tp && tp.Length >= Tel.Ile && tp[Tel.Pauza] < 0.5f && dt > 0)
         {
@@ -1819,16 +1825,16 @@ public partial class Gra : Node3D
             // chwyt (Shift): trzymaj się czegoś w zasięgu ręki; siła rąk zależy od rany
             postawa.Chwyt = Input.IsActionPressed("chwyt") && !hud.Pisze && !hud.MenuWidoczne && !Zewnatrz;
             postawa.NaWodzie = tp[Tel.NaWodzie] > 0.5f;
-            postawa.SilaChwytu = MojaRana() switch { 1 => 2.0, 2 => 1.0, _ => 3.0 };
+            postawa.SilaChwytu = Math.Max(1, 3 * MojeZdrowie().SilaRak);
             if (postawa.S == PostawaZalogi.Stan.Trzyma && wn.Jest)
             {   // na powierzchni: chód wzdłuż niej; bez niej ręka za ręką w kierunku patrzenia (także w górę/w dół), 0,5 m/s
                 var cialoPrzed = postawa.Srodek; bool naPow = postawa.NaPow;
                 var c = hud.Pisze || hud.MenuWidoczne || Zewnatrz ? Vector2.Zero : Wejscie.Chod();
                 var kier = new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch) * new Vector3(c.X, 0, c.Y);
                 if (kier.LengthSquared() > 1) kier = kier.Normalized();
-                kier *= 0.5f * ChodRany(MojaRana());
+                kier *= 0.5f * (float)MojeZdrowie().Chod;
                 if (MojaPow() is int mp && mp >= 0)
-                    kier = new Basis(ObrotNaPow(mp)) * new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * ChodRany(MojaRana()) * postawa.MnoznikChodu);
+                    kier = new Basis(ObrotNaPow(mp)) * new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * MojeZdrowie().Chod * postawa.MnoznikChodu);
                 var st = postawa.KrokTrzymania(dt, new W3(tp[Tel.SilaX], tp[Tel.SilaY], tp[Tel.SilaZ]), new W3(tp[Tel.OmX], tp[Tel.OmY], tp[Tel.OmZ]),
                     new W3(tp[Tel.EpsX], tp[Tel.EpsY], tp[Tel.EpsZ]), sim.SrodekMasyModelu, wn, new W3(kier.X, kier.Y, kier.Z), MojaRana() >= RanyZalogi.Ciezko);
                 ja.Poz = new Vector3((float)st.X, (float)st.Y, (float)st.Z);
@@ -1865,7 +1871,7 @@ public partial class Gra : Node3D
         if (fotel < 0 && postawa.S is PostawaZalogi.Stan.Stoi or PostawaZalogi.Stan.Upadl && (!Zewnatrz && !hud.MenuWidoczne || pdx != 0 || pds != 0))
         {
             var c = Zewnatrz || hud.MenuWidoczne || hud.Pisze ? Vector2.Zero : Wejscie.Chod();
-            var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * dt * ChodRany(MojaRana()) * postawa.MnoznikChodu);
+            var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * dt * MojeZdrowie().Chod * postawa.MnoznikChodu);
             if (postawa.S == PostawaZalogi.Stan.Stoi)
             {   // brodzenie w wodzie i mijanie innych stojących (ludzi i chodzącego bota)
                 if (ostatniaTel is { } tw && tw.Length >= Tel.Ile) ruch *= (float)Systemy.ChodWWodzie(Systemy.GlebokoscWody(ja.Poz.Z, ja.Poz.Y, k => tw[Tel.Woda0 + k]));
@@ -1931,8 +1937,11 @@ public partial class Gra : Node3D
                 : Mathf.Clamp(prawo * st * 2, -st, st);
             if (postawa.S == PostawaZalogi.Stan.Stoi && postawa.Bok < 0.15 || MojaPow() >= 0) cel = 0;
         }
+        if (!Sprawny() && !Ustawienia.D.KomfortKamery)   // bezwładna głowa opada na bok
+            cel = Mathf.DegToRad(MojFotel() >= 0 ? 24 : 55) * (kamPrzechyl < 0 ? -1 : 1);
         kamPrzechyl += (cel - kamPrzechyl) * Mathf.Min(1, dt / 0.35f);
-        return Mathf.Abs(kamPrzechyl) < 1e-4f ? Basis.Identity : new Basis(new Vector3(0, 0, 1), -kamPrzechyl);
+        float kop = Ustawienia.D.KomfortKamery ? 0 : ranyEkran.Kopniecie;
+        return Mathf.Abs(kamPrzechyl) < 1e-4f && kop < 1e-4f ? Basis.Identity : new Basis(new Vector3(0, 0, 1), -kamPrzechyl - kop) * new Basis(Vector3.Right, -kop);
     }
     readonly PostawaZalogi postawa = new();
     double oddechCd;
@@ -1943,7 +1952,7 @@ public partial class Gra : Node3D
     {
         if (!gra || hud.MenuWidoczne) return;
         if (CelownikWejscie(e)) return;
-        if (MojaRana() >= RanyZalogi.Zabity && e is InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right }) return;   // zabity nie klika
+        if (!Sprawny() && e is InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right }) return;   // nieprzytomny i zabity nie klika
         // kabina: LPM klik / przeciąganie dźwigni, PPM w dół, kółko ±
         if (e is InputEventMouseButton kb && !Zewnatrz)
         {
@@ -2063,11 +2072,12 @@ public partial class Gra : Node3D
     void NaPolecenie(int rodzaj, int arg, long kto)
     {
         // polecenia testowe (F2–F9, P) tylko z foteli pilotów: przy 5 graczach ktoś przy radiu mógłby przypadkiem zresetować lot
-        if (rodzaj is not (Siec.PolUderzenie or Siec.PolZdejmij or Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik) && siec.Gracze.Count > 1
+        if (rodzaj is not (Siec.PolUderzenie or Siec.PolZdejmij or Siec.PolOpatrz or Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik) && siec.Gracze.Count > 1
             && !(siec.Gracze.TryGetValue(kto, out var gk) && gk.Fotel is 0 or 1)) return;
         switch (rodzaj)
         {
             case Siec.PolZdejmij: ZdejmijZabitego(kto, arg); break;
+            case Siec.PolOpatrz: OpatrzHost(kto, arg); break;
             case Siec.PolUderzenie: RanyUderzenie(kto, arg / 100.0); break;
             case Siec.PolResetWoda:
                 if (sys.Misja.Etap == EtapMisji.Koniec)   // po wykonanej misji: nowy lot od bazy, nowy sektor
@@ -2194,8 +2204,12 @@ public partial class Gra : Node3D
     }
 
     // ---------------- awatary graczy (inni zawsze, własny w widoku z 3. osoby i z zewnątrz) ----------------
+    readonly SladyRan slady = new();
+    bool byliRanni;
     void AktualizujAwatary()
     {
+        bool ranni = MojaRana() > 0;
+        PacjenciTest();
         foreach (var g in siec.Gracze.Values.Concat(siec.Boty.Values))
         {
             if (g.Id == siec.MojeId) continue;
@@ -2207,15 +2221,18 @@ public partial class Gra : Node3D
             }
             var przed = a.Position;
             if (g.Fotel < 0 && g.Postawa >= 4) AwatarNaPow(a, g.Postawa - 4, g.Srodek, g.Yaw, g.Pitch, g.Obnizenie);
-            else if (!RagdollAwatara(a, g.Fotel < 0 ? g.Postawa : (byte)0, g.Poz, g.Srodek, g.Yaw))
+            else if (!RagdollAwatara(a, g.Fotel < 0 ? g.Postawa : (byte)0, g.Poz, g.Srodek, g.Yaw, g.Sprawny, g.Fotel, g.Pitch))
             {   // stojący: przykucnięty przy dużym g (InfoGracza.Obnizenie)
                 UstawAwatar(a, g.Fotel, g.Poz, g.Yaw, g.Pitch, true, Mathf.Max(0.9f, OczyAwatara(g.Poz) - (g.Fotel < 0 ? g.Obnizenie : 0)));
                 // pozy przychodzą ok. 20 razy/s: chodzącego wygładzamy, żeby nie skakał (skok > 2 m = przejście do fotela, bez wygładzania)
                 bool idzie = g.Fotel < 0 && przed.DistanceTo(a.Position) < 2;
                 if (idzie) a.Position = przed.Lerp(a.Position, 1 - Mathf.Exp(-14f * (float)GetProcessDeltaTime()));
                 if (g.Id > 0 && g.Fotel >= 0 && g.Fotel < KluczeFoteli.Count && KluczeFoteli[g.Fotel].StartsWith("waist") && g.Srodek.Length() < 0.5f) a.Position += g.Srodek;   // strzelec na pasie
-                KrokiAwatara(a, idzie ? przed.DistanceTo(a.Position) : 0);
+                KrokiAwatara(a, idzie ? przed.DistanceTo(a.Position) : 0, g.Zdr.Utyka);
+                PozaRannego(a, g.Zdr);
             }
+            slady.Postaci(a, g, wnetrze, wn, (float)GetProcessDeltaTime());
+            if (g.Zdr.Stopien > 0) ranni = true;
             Latarka.Ustaw(a.GetNodeOrNull<SpotLight3D>("Biodra/Glowa/Latarka"), g.Latarka, swiat.Adaptacja);
             if (a.GetNodeOrNull<Label3D>("Nazwa") is Label3D l)
             {
@@ -2226,7 +2243,10 @@ public partial class Gra : Node3D
             }
         }
         foreach (var id in new List<long>(awatary.Keys))
-            if (!siec.Gracze.ContainsKey(id) && !(id < 0 && siec.Boty.ContainsKey((int)(-100 - id))) || id == siec.MojeId) { ragdolle.Remove(awatary[id]); kroki.Remove(awatary[id]); awatary[id].QueueFree(); awatary.Remove(id); }
+            if (!siec.Gracze.ContainsKey(id) && !(id < 0 && siec.Boty.ContainsKey((int)(-100 - id))) || id == siec.MojeId) { ragdolle.Remove(awatary[id]); slady.Zapomnij(awatary[id]); kroki.Remove(awatary[id]); awatary[id].QueueFree(); awatary.Remove(id); }
+
+        if (byliRanni && !ranni) slady.Sprzatnij();
+        byliRanni = ranni;
 
         if (awatarTestPoz is Vector3 tp)
         {
@@ -2241,10 +2261,11 @@ public partial class Gra : Node3D
         {
             mojAwatar.Visible = widac;
             if (widac && MojFotel() < 0 && postawa.Kod >= 4) AwatarNaPow(mojAwatar, postawa.Kod - 4, V3(postawa.Srodek), ja.Yaw, ja.Pitch, (float)postawa.ObnizenieOczu);
-            else if (widac && !RagdollAwatara(mojAwatar, MojFotel() < 0 ? (byte)postawa.S : (byte)0, ja.Poz, ja.Srodek, ja.Yaw))
+            else if (widac && !RagdollAwatara(mojAwatar, MojFotel() < 0 ? (byte)postawa.S : (byte)0, ja.Poz, ja.Srodek, ja.Yaw, Sprawny(), MojFotel(), ja.Pitch))
                 UstawAwatar(mojAwatar, MojFotel(), ja.Poz, ja.Yaw, ja.Pitch, true, Mathf.Max(0.9f, OczyAwatara(ja.Poz) - (MojFotel() < 0 ? (float)postawa.ObnizenieOczu : 0)));
             Latarka.Ustaw(mojAwatar.GetNodeOrNull<SpotLight3D>("Biodra/Glowa/Latarka"), widac ? ja.Latarka : Latarka.Wylaczona, swiat.Adaptacja);
         }
+        if (mojAwatar != null && widac && siec.Gracze.TryGetValue(siec.MojeId, out var mg)) slady.Postaci(mojAwatar, mg, wnetrze, wn, (float)GetProcessDeltaTime());
         // własna latarka w widoku z oczu: przy kamerze (świeci tam, gdzie patrzysz, także przy rozglądaniu Alt)
         latarkaOczu ??= Latarka.Zrob(kamera, false);
         Latarka.Ustaw(latarkaOczu, widac ? Latarka.Wylaczona : ja.Latarka, swiat.Adaptacja);
@@ -2270,7 +2291,7 @@ public partial class Gra : Node3D
 
     /// <summary>Idący awatar stawia kroki (krok 0,7 m, noga ±0,4 rad, ręce naprzemiennie) z drogi przebytej w tej klatce;
     /// po zatrzymaniu nogi wracają do pionu. Wywołać po UstawAwatar (dokłada się do pozy stojącej/schylonej).</summary>
-    void KrokiAwatara(Node3D a, float droga)
+    void KrokiAwatara(Node3D a, float droga, int utyka = 0)
     {
         float dt = (float)GetProcessDeltaTime();
         var (faza, wych) = kroki.GetValueOrDefault(a);
@@ -2279,10 +2300,13 @@ public partial class Gra : Node3D
         wych += (0.4f * Mathf.Clamp(v / 1.0f, 0, 1) - wych) * Mathf.Min(1, dt / 0.15f);
         kroki[a] = (faza, wych);
         if (wych < 0.01f) return;
+        if (utyka != 0 && a.GetNodeOrNull<Node3D>("Biodra") is Node3D bi)   // tułów przechyla się na zdrową nogę, gdy ranna jest obciążona
+            bi.RotateObjectLocal(Vector3.Back, 0.16f * utyka * (wych / 0.4f) * Mathf.Max(0, Mathf.Sin(faza) * utyka));
         foreach (var (lit, zn) in new[] { ("L", 1f), ("P", -1f) })
         {
             float w = Mathf.Sin(faza) * zn;                                   // + = noga do przodu
             float ugiecie = Mathf.Max(0, Mathf.Cos(faza) * zn);               // noga przenoszona do przodu zgina kolano
+            if (utyka != 0 && (utyka < 0) == (lit == "L")) { w *= 0.45f; ugiecie *= 0.3f; }   // ranna noga: krótki krok, sztywne kolano
             if (a.GetNodeOrNull<Node3D>("Udo" + lit) is Node3D ud) ud.RotateX(w * wych);
             if (a.GetNodeOrNull<Node3D>("Udo" + lit + "/Lydka") is Node3D ly) ly.RotateX(-ugiecie * wych * 1.5f);
             if (a.GetNodeOrNull<Node3D>("Biodra/Reka" + lit) is Node3D rk) rk.RotateX(-w * wych * 0.8f);
@@ -2315,7 +2339,7 @@ public partial class Gra : Node3D
         float kat = Mathf.Acos(1 - zKolan / 0.9f), pochyl = Mathf.Acos(Mathf.Clamp(1 - (spadek - zKolan) / BiodraOczy, -1, 1));
         if (fotel < 0) { nogi = kat; lydki = -2 * kat; rece = 0.08f + pochyl * 0.6f; }
         if (fotel >= 0 && KluczeFoteli[fotel] == "turret_bow") lydki = -2.75f;   // stopy na podnóżku wieżyczki, nad workiem ociekowym (nie w oknie bombardiera)
-        foreach (var (n, k) in new[] { ("UdoL", nogi), ("UdoP", nogi), ("UdoL/Lydka", lydki), ("UdoP/Lydka", lydki), ("Biodra/RekaL", rece), ("Biodra/RekaP", rece) })
+        foreach (var (n, k) in new[] { ("UdoL", nogi), ("UdoP", nogi), ("UdoL/Lydka", lydki), ("UdoP/Lydka", lydki), ("Biodra/RekaL", rece), ("Biodra/RekaP", rece), ("Biodra/RekaL/Przedramie", siedzi ? 0 : 0.12f), ("Biodra/RekaP/Przedramie", siedzi ? 0 : 0.12f) })
             if (a.GetNodeOrNull<Node3D>(n) is Node3D w) w.Rotation = new Vector3(k, 0, 0);
         foreach (var n in new[] { "UdoL", "UdoP" })
             if (a.GetNodeOrNull<Node3D>(n) is Node3D w) w.Position = new Vector3(w.Position.X, HBiodra - zKolan, 0);
@@ -2350,7 +2374,13 @@ public partial class Gra : Node3D
         {
             var reka = new Node3D { Name = "Reka" + lit, Position = new Vector3(0.23f * zn, 0.56f, 0) };
             biodra.AddChild(reka);
-            reka.AddChild(Kaps(0.055f, 0.60f, kombinezon, new Vector3(0, -0.27f, 0)));
+            reka.AddChild(Kaps(0.055f, 0.36f, kombinezon, new Vector3(0, -0.135f, 0)));
+            var przedramie = new Node3D { Name = "Przedramie", Position = new Vector3(0, -0.29f, 0) };   // łokieć (te same nazwy ma szkielet nowych modeli)
+            reka.AddChild(przedramie);
+            przedramie.AddChild(Kaps(0.050f, 0.32f, kombinezon, new Vector3(0, -0.125f, 0)));
+            var dlon = new Node3D { Name = "Dlon", Position = new Vector3(0, -0.26f, 0) };
+            przedramie.AddChild(dlon);
+            dlon.AddChild(Kaps(0.038f, 0.11f, skora, new Vector3(0, -0.03f, 0)));
             var udo = new Node3D { Name = "Udo" + lit, Position = new Vector3(0.10f * zn, HBiodra, 0) };
             n.AddChild(udo);
             udo.AddChild(Kaps(0.08f, 0.50f, kombinezon, new Vector3(0, -0.22f, 0)));
@@ -2359,6 +2389,7 @@ public partial class Gra : Node3D
             lydka.AddChild(Kaps(0.065f, 0.46f, kombinezon, new Vector3(0, -0.21f, 0)));
             lydka.AddChild(Klocek(new Vector3(0.11f, 0.08f, 0.26f), buty, new Vector3(0, -0.44f, -0.05f)));
         }
+        foreach (var mi in n.FindChildren("*", "MeshInstance3D", true, false)) ((MeshInstance3D)mi).Layers = 1 | SladyRan.Warstwa;   // plamy krwi tylko na postaciach
         if (nazwa != "")
             n.AddChild(new Label3D { Name = "Nazwa", Text = nazwa, FontSize = 36, OutlineSize = 8, Modulate = new Color(1, 1, 1, 0.85f), Position = new Vector3(0, 1.85f, 0), PixelSize = 0.0011f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = false });
         return n;

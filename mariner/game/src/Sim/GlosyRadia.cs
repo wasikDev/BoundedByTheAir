@@ -131,7 +131,7 @@ public static class GlosyRadia
         else if (t.StartsWith("Drugie Zero wpadło")) w.Add((S, "zestrzelony_2"));
         else if (t.Contains("Zero odleciało")) w.Add((S, "odlatuje"));
         else if (t.EndsWith(" nie żyje!")) w.Add((S, "zabity"));
-        else if (t.EndsWith(" — ranny!") || t.EndsWith(" — ciężko ranny!")) w.Add((S, "ranny"));
+        else if (t.EndsWith("!") && (t.Contains(" — ranny ") || t.Contains(" — ciężko ranny "))) w.Add((S, "ranny"));
         return w;
     }
 }

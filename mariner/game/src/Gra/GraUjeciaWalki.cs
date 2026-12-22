@@ -24,7 +24,7 @@ public partial class Gra
     sealed record Ujecie(double Czas, string Nazwa, Dictionary<string, string> P);
     readonly Queue<Ujecie> ujeciaW = new();
     string ujeciaKatalog = ""; int ujecieKlatkaW;
-    const int UjecieRozgrzewka = 10;   // klatki 3D przed zapisem (ekspozycja, chmury i SSAO zbierają się z kilku klatek)
+    static readonly int UjecieRozgrzewka = int.TryParse(System.Environment.GetEnvironmentVariable("UJECIE_ROZGRZEWKA"), out int ur) ? ur : 10;   // klatki 3D przed zapisem (ekspozycja, chmury i SSAO zbierają się z kilku klatek)
 
     void WczytajUjeciaWalki()
     {
