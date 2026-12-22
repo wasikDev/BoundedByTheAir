@@ -404,6 +404,7 @@ public partial class Gra : Node3D
                 orbitaCel = new W3(double.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), double.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), double.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture));
             }
             else if (a.StartsWith("--patrz=")) { var p = a[8..].Split(','); ja.Yaw = float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture); ja.Pitch = float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture); }
+            else if (a.StartsWith("--przechyl=")) przechylTest = double.Parse(a[11..], System.Globalization.CultureInfo.InvariantCulture);   // zrzuty: lot z zadanym przechyleniem (stopnie)
             else if (a == "--fotel") startFotel = true;
             else if (a == "--pomiar_wyjdz") pomiarWyjdz = true;   // test wydajności, potem zamknięcie gry (GraPomiar.cs)
             else if (a == "--bez-drgan") { Ustawienia.BezDrgan = true; Drgania.Sila = 0; }
@@ -588,7 +589,7 @@ public partial class Gra : Node3D
             prevPoz = sim.Poz; prevQ = sim.Q;
             sys.MechanikAI = !CzlowiekPrzyMechaniku();
             BotyHost(delta);   // boty na wolnych stanowiskach (Gra/Boty.cs, Sim/BotyZalogi.cs)
-            if (!pauza) { sys.Krok(delta, sim); sim.Krok(delta); PogodaPrzejscie(delta); ZdrowieHost(delta); }
+            if (!pauza) { sys.Krok(delta, sim); sim.Krok(delta); if (przechylTest is double pt) { sim.Q.Katy(out double kursT, out _, out _); sim.Q = Kw.ZKatow(kursT, 0, pt * Jedn.Deg); sim.Om = W3.Zero; } PogodaPrzejscie(delta); ZdrowieHost(delta); }
             DziuryHost();
             AmunicjaHost();
             foreach (var m in sys.Meldunki) siec.WyslijMeldunek(m);
@@ -2280,6 +2281,7 @@ public partial class Gra : Node3D
         {
             if (awatarTest == null) { awatarTest = ZrobAwatar("test"); wnetrze.AddChild(awatarTest); }
             UstawAwatar(awatarTest, -1, tp, Mathf.Pi, 0, true, OczyAwatara(tp));
+            Balans(awatarTest, -1, tp);
             Latarka.Ustaw(awatarTest.GetNodeOrNull<SpotLight3D>("Biodra/Glowa/Latarka"), ja.Latarka, swiat.Adaptacja);
         }
 
@@ -2321,6 +2323,7 @@ public partial class Gra : Node3D
     }
 
     readonly Dictionary<Node3D, Vector2> balans = new();
+    double? przechylTest;
 
     /// <summary>Widać, że samolot się kładzie: stojący balansuje całym ciałem przeciw przechyłowi (do 22°), siedzącego w pasach
     /// przegina tułowiem w stronę, w którą ciągnie (do 14°). Kąty i czas zgadnięte. Strzelców w wieżyczkach nie rusza —
