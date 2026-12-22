@@ -1,5 +1,6 @@
 // Dźwięki z biblioteki nagrań (ElevenLabs, 2026-12-19; przygotowanie: tools/audio/przygotuj_biblioteke.py → assets/audio/biblioteka/).
 // Wszystko sterowane telemetrią, jak reszta dźwięku samolotu: host i klienci słyszą to samo bez dodatkowego ruchu w sieci.
+// Zdrowy silnik ze śmigłem od 2026-12-22 gra z pętli R-2600 (DzwiekSilniki.cs); bez ich plików wraca dawny sposób:
 // Silnik: trzy barwy (jałowy / przelot / start) przenikane wg obrotów i strojone obrotami — pomiar pokazał, że nagrania
 // „600…2600 obr/min” mają tę samą wysokość, więc wysokość daje strojenie. Synteza samolotu wyłączona (prośba użytkownika).
 // Do tego szarpanie i przerywanie przy spadku sprawności, wiatrak bez zapłonu, rozrusznik, zaskok, wyłączenie, awaria,
@@ -70,6 +71,8 @@ public partial class Dzwiek
         for (int k = 0; k < IleWarstw; k++) st[k] = Nagranie(nazwy[k], true);
         biblioteka = st[1] != null && st[6] != null;
         if (!biblioteka) return;
+        petleSilnika = PetlaR2600("r2600_kab_2200_mocno") != null && PetlaR2600("r2600_zewn_2200_mocno") != null;
+        if (petleSilnika) st[0] = st[1] = st[2] = null;   // zdrowy silnik gra z pętli R-2600 (DzwiekSilniki.cs)
         string[] strony = { "L", "R" };
         for (int i = 0; i < 2; i++)
         {
@@ -79,6 +82,7 @@ public partial class Dzwiek
                 warstwa[i, k] = Gracz3DB(st[k], k >= 5 ? poz - new Vector3(0, 0, 1.5f) : poz, Ustawienia.SzynaSamolot);
                 if (st[k] != null) warstwa[i, k].Play(i == 0 ? 0 : 3.7f);   // drugi silnik od innego miejsca nagrania, żeby nie dudniły identycznie
             }
+            ZbudujPetleSilnika(i, poz);
             rozrusznik[i] = Gracz3DB(null, poz, Ustawienia.SzynaSamolot);
             zdarzenie[i] = Gracz3DB(null, poz, Ustawienia.SzynaSamolot);
         }
@@ -166,6 +170,12 @@ public partial class Dzwiek
             UstawW(i, 3, obr / 1800, g * kab * szarp, dt);
             UstawW(i, 4, obr / 1800, g * kab * przer, dt);
             Miks.Smiglo(obr, moc, out _, out double gs);
+            if (petleSilnika)
+            {   // wydech i śmigło razem; głośność = suma mocy dawnych dwóch warstw, żeby proporcje do reszty gry zostały
+                double gp = dziala ? Math.Sqrt(0.64 * g * g + 1.44 * gs * gs) * zdrowy : 0.8 * g;
+                PetleSilnika(i, obr, moc, gp * kab, wKabinie, dt);
+                if (dziala) gs = 0;   // osobne śmigło tylko przy stojącym silniku
+            }
             for (int k = 0; k < 3; k++) UstawW(i, 5 + k, obr / ObrSmigla[k], gs * kab * 1.2 * Waga(ObrSmigla, k, obr), dt);
             UstawW(i, 8, Math.Max(0.5, obr / 1200), !dziala && obr > 100 ? Math.Clamp(obr / 1200, 0, 1) * 0.5 * kab : 0, dt);
 
