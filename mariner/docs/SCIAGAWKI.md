@@ -197,6 +197,15 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
   stron i strzelają krótko z 400–150 m — wtedy masz szansę. Celuj w silnik i nasady skrzydeł (zbiorniki bez osłon).
   Trafione Zero dymi albo się pali i spada; meldunki o trafieniach w nas idą do pilotów i mechanika.
 
+## Poza samolotem: skrzydło, pływanie, ryby (każdy, kto stoi)
+
+Tylko na wodzie, z rzuconą kotwicą (Insert) i zatrzymanymi śmigłami.
+
+- **E przy włazie** — wyjdź na skrzydło albo grzbiet kadłuba (kabina pilotów, przy dźwigarze, za skrzydłem) lub prosto do wody (właz burtowy). E przy tym samym miejscu z zewnątrz — wejdź. Pokrywa otwiera się sama i zostaje otwarta: przed startem zamknij ją kliknięciem w uchwyt.
+- WASD chodzenie, **Spacja** skok; przy krawędzi skok do wody. Gdy samolot ruszy, spadasz.
+- **W wodzie:** WASD, Shift szybciej. Na pokład wraca się włazem burtowym za skrzydłem (E). Kto odpłynie dalej niż 200 m, tego przywozi motorówka z tendra.
+- **R** — linka ręczna. Przytrzymaj **LPM** i puść: rzut. Gdy bierze, kliknij LPM: zacięcie. Potem trzymaj LPM, żeby ciągnąć, i puść, gdy ryba odjeżdża, bo linka pęknie. Najlepiej bierze o świcie i o zmierzchu.
+
 ## Donoszenie amunicji (każdy, kto stoi)
 
 - Stojak z 8 skrzynkami (po 300 szt.) stoi przy prawej burcie, tuż przed prawym włazem strzelca. Stan jest wspólny dla całej załogi.
