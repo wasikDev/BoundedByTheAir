@@ -164,6 +164,8 @@ public partial class Gra : Node3D
         swiat.UstawMaskeKadluba(geo.Wnetrze.Polszer);
         Czastki.Kotwica = new Node3D { Name = "KotwicaCzastek" };
         AddChild(Czastki.Kotwica);
+        Czastki.Powietrze = new Node3D { Name = "Powietrze" };
+        Czastki.Kotwica.AddChild(Czastki.Powietrze);
         wiz = new SamolotWizual { Name = "Samolot" };
         AddChild(wiz);
         wiz.Zbuduj(sim.SrodekMasyModelu, sim.XWezla, geo.Wezly);
@@ -1406,6 +1408,10 @@ public partial class Gra : Node3D
         if (Math.Abs(d.X) > 1500 || Math.Abs(d.Z) > 1500 || Math.Abs(d.Y) > 1500)
             poczatek = new W3(Math.Round(kamSw.X), 0, Math.Round(kamSw.Z));
         Czastki.Kotwica!.Position = SamolotWizual.Wek(new W3(0, 0, 0) - poczatek);   // cząstki w powietrzu zostają w miejscu świata
+        {   // dym i mgiełki płyną z wiatrem na wysokości samolotu (bez porywów)
+            var w = sim.Wiatr.Sredni(poz.Y) * (tel.Length > Tel.Pauza && tel[Tel.Pauza] > 0.5f ? 0 : delta);
+            Czastki.Powietrze!.Position += new Vector3((float)w.X, 0, (float)w.Z);
+        }
 
         wiz.Position = SamolotWizual.Wek(poz - poczatek);
         wiz.Quaternion = qG;

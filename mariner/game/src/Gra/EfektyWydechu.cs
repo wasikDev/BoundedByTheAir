@@ -85,7 +85,7 @@ public partial class EfektyWydechu : Node3D
                 ColorRamp = grDym, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
             };
             Czastki.Obrot(dym, 20);
-            e.Dym = new Slad(dym);
+            e.Dym = new Slad(dym, true);
 
             e.Swiatlo = new OmniLight3D
             {

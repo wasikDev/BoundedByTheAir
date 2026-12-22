@@ -118,12 +118,19 @@ public class Wiatr
     public double PredkoscKt = 12;
     public double Turbulencja = 0.6;   // m/s RMS przy ziemi
 
+    /// <summary>Średnia prędkość wiatru [kt] na wysokości [m]; PredkoscKt (HUD, depesze, wieża) to wiatr przy wodzie, 10 m.</summary>
+    public double NaWysokosciKt(double wys) => PredkoscKt * Math.Pow(Math.Clamp(wys, 1, 3000) / 10.0, 0.11);
+
+    /// <summary>Średni wiatr [m/s] na wysokości, bez porywów i prądów pionowych: wektor ruchu powietrza.</summary>
+    public W3 Sredni(double wys)
+    {
+        double a = ZKierunku * Jedn.Deg, v = NaWysokosciKt(wys) * Jedn.Kt;
+        return new W3(-Math.Sin(a) * v, 0, Math.Cos(a) * v);   // wieje Z kierunku, więc powietrze płynie w przeciwną stronę
+    }
+
     public W3 Wektor(double wys, double t, W3 poz)
     {
-        double a = ZKierunku * Jedn.Deg;
-        // wiatr wieje Z kierunku -> wektor ruchu powietrza w przeciwną stronę
-        double v = PredkoscKt * Jedn.Kt * Math.Pow(Math.Clamp(wys, 1, 3000) / 10.0, 0.11);
-        var w = new W3(-Math.Sin(a) * v, 0, Math.Cos(a) * v);
+        var w = Sredni(wys);
         // pogoda (Pogoda.cs): noszenie pod cumulusem, prąd zstępujący w deszczu, rzucanie w chmurze
         Pogoda.Lokalnie(poz, t, out double wPion, out double mnTurb);
         w.Y += wPion;
