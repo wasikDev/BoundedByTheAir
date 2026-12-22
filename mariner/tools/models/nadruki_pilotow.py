@@ -26,7 +26,7 @@ GORA, DOL, SPOD, TAB = (0.766, 0.643), (0.7071, 0.7071), (0.6, 0.8), (0.14, 0.99
 wpisy = []
 
 def P(x, h, s, szer, wys, *teksty, dx=0, dy=0, n=None):
-    """teksty: "NAPIS" albo (dx_mm, "NAPIS|DRUGA LINIA", wysokość liter mm[, dy_mm])"""
+    """teksty: "NAPIS" albo (dx_mm, "NAPIS|DRUGA LINIA", wysokość liter mm[, dy_mm]); wiersz "<X" do lewej, ">X" do prawej"""
     wpisy.append(dict(typ="P", p=(x, h, s), n=n, szer=szer, wys=wys, dx=dx, dy=dy, t=list(teksty)))
 def E(id, dx, dy, tekst, h, n):
     wpisy.append(dict(typ="E", id=id, dx=dx, dy=dy, n=n, t=[(0, tekst, h)]))
@@ -62,6 +62,7 @@ for s, x, x8, h8, s8, x17 in (("L", -0.118, -0.118, 2.832, 2.962, -0.057), ("P",
     P(x8, h8, s8, 33, 6.2, (0, "PUSH TO RESET", 2.6), n=GORA)
     P(x17, 2.848, 2.943, 28, 10, (0, f"{b}|FEATHER", 3.2), n=GORA)
 P(0.197, 2.854, 2.936, 35.2, 10, (0, "WING FLAPS", 3.7), n=GORA)
+E("KLAPY", -17, 0, "UP|OFF|DOWN", 2.8, GORA)
 # ---- światła zewnętrzne, podświetlenie, autopilot, celownik, P.D.I. (9, 18, 29, 30, 34, 35)
 SW = ("LAND LT|LEFT", "LAND LT|RIGHT", "SECTION|LIGHTS", "FORMATION|LIGHTS", "RUN LTS|WING", "RUN LTS|TAIL",
       "ANCHOR|LIGHT", "BOW|LIGHT", "TAXI|LIGHT", "BOMB|SIGHT", "P.D.I.")
@@ -95,6 +96,17 @@ E("KURS_AP", 0, -18, "COURSE SET", 3.0, TAB)
 E("AP_KLATKA_K", 0, -26, "COURSE GYRO CAGE", 3.4, TAB); E("AP_KLATKA_H", 0, -26, "BANK & CLIMB CAGE", 3.4, TAB)
 for i, k in enumerate(("AILERON", "ELEVATOR", "RUDDER")): E(f"AP_ZAWOR_{i+1}", 0, -23, k, 3.4, TAB)
 E("AP_ZAWOR_2", 0, -36, "SERVO SPEED VALVES", 3.8, TAB)
+# duże tabliczki modelu: treść z AN 01-35ED-1 (rozdz. II, pkt 4, 9, 17, 18 i autopilot); układ i podział na tabliczki przypuszczalne
+P(-0.56, 3.186, 2.713, 78, 24, (0, "MAX. SPEED|<52000 LB|<56000 LB|<FLAPS DOWN", 4.0), (0, "|>210 KTS|>195 KTS|>108 KTS", 4.0), n=TAB)
+P(-0.568, 2.932, 2.748, 110, 55, (0, "TAKE-OFF CHECK LIST", 4.6, 22.5), (0, "<1 C.G. NOT FORWARD OF 28% M.A.C.|<2 MOORING GEAR SECURED|<3 BOMBSIGHT DOORS, HATCHES CLOSED"
+  "|<4 FLYING CONTROLS UNLOCKED|<5 PROPS AUTO 2800 RPM, FULL INC.|<6 CIRCUIT BREAKERS CHECKED|<7 FLAPS 30, TABS E 4-5 UP, R 2 RIGHT|<8 CREW AT STATIONS, BELTS FASTENED", 4.0, -4), n=TAB)
+P(-0.452, 2.932, 2.748, 100, 55, (0, "LANDING CHECK LIST", 4.6, 22.5), (0, "<1 BOMBSIGHT DOORS LOCKED|<2 WATERTIGHT DOORS CLOSED|<3 WING FLAPS DOWN AS DESIRED"
+  "|<4 PROPS AUTO 2250 RPM|<5 CREW AT STATIONS, BELTS ON|<6 TRAILING ANTENNA IN, LOCKED|<7 DRIFTMETER RETRACTED|<8 GUNS, HATCHES, BOMB DOORS", 4.0, -4), n=TAB)
+P(-0.444, 3.04, 2.733, 94, 38, (0, "CAUTION", 5.0, 12.5), (0, "DO NOT TAKE OFF WITH|CENTER OF GRAVITY FORWARD|OF 28 PERCENT M.A.C.", 4.2, -4), n=TAB)
+P(-0.346, 3.04, 2.733, 68, 61, (0, "WARNING", 5.0, 23), (0, "ACROBATIC MANEUVERS|PROHIBITED| |BANKS UP TO 60 DEG|TO 48000 LB. ABOVE|48000 LB GENTLE|TURNS ONLY", 4.0, -5), n=TAB)
+P(0.129, 3.176, 2.714, 42, 45, (0, "AUTO PILOT", 4.0, 17.5), (0, "VACUUM|3.5 - 5 IN. HG|OIL 140 LB|SERVO VALVES|1 - 3 TURNS|ALIGN, ENGAGE", 3.4, -4), n=TAB)
+P(0.272, 3.18, 2.714, 77, 20, (0, "RAISE FLAPS AT 105 KTS|CLIMB AT 120 KTS", 4.2), n=TAB)
+P(0.395, 3.001, 2.739, 95, 23, (0, "DO NOT LOWER WING FLAPS|ABOVE 108 KNOTS I.A.S.", 4.6), n=TAB)
 # ---- trymery (rys. 14)
 W_DOL, DZIOB = (0, -1, 0), (0, 0, -1)
 R((-0.165, 3.4, 3.582), W_DOL, DZIOB, [(0, "ELEVATOR|TAB", 5.0)]); R((0.155, 3.4, 3.582), W_DOL, DZIOB, [(0, "RUDDER|TAB", 5.0)])
@@ -111,7 +123,7 @@ for z, st, tecz in ((-1, "STACJA_L", "DATA CASE"), (1, "STACJA_P", "MAP CASE")):
     k, g = (z, 0, 0), (0, 1, 0)
     wpisy.append(dict(typ="B", id=st, dx=0, dy=0, kier=k, gora=g, t=[(0, "INTERPHONE VOLUME", 3.2)], poz=(0, -0.035)))
     wpisy.append(dict(typ="B", id="REFL_L" if z < 0 else "REFL_P", dx=0, dy=0, kier=k, gora=g, t=[(0, "SPOTLIGHT", 4.5)], poz=(0, -0.041)))
-    R((z * 0.8, 2.816, 3.49), k, g, [(0, tecz, 6.0)])
+    R((z * 0.8, 2.655, 3.49), k, g, [(0, tecz, 9.0)])                       # przód teczki, pod wiekiem
 IFF = (0.8, -0.6, 0)
 for i, t in enumerate(("I.F.F.|POWER", "I.F.F.|TRANSMIT", "DESTRUCT")):
     wpisy.append(dict(typ="B", id=f"IFF_{i+1}", dx=0, dy=0, kier=IFF, gora=(0.6, 0.8, 0), t=[(0, t, 3.2)], poz=(0, 0.023)))
@@ -204,8 +216,14 @@ for t in tab:
         fn = ImageFont.truetype(FONT, round(hp / 0.729))                 # wysokość wersalików DejaVu = 0,729 em
         cel = szer_t(s, h) * PX_MM - 0.6 * hp
         tw = max(dr.textlength(l, font=fn) for l in linie)
+        lista = "<" in s or ">" in s                        # wiersze "<..." do lewej, ">..." do prawej krawędzi tabliczki
+        if lista: linie = [l.lstrip("<") for l in linie]; cel = pw - 1.6 * hp; tw = max(tw, cel)
         obraz = Image.new("L", (int(tw) + 4, round(hp * 1.5 * len(linie)) + 8), 0); d2 = ImageDraw.Draw(obraz)
-        for k, l in enumerate(linie): d2.text((obraz.width / 2, hp * (0.75 + 1.5 * k)), l, font=fn, fill=255, anchor="mm")
+        for k, l in enumerate(linie):
+            kot = "r" if l.startswith(">") else "l" if lista and "<" + l in s else "m"
+            l = l.lstrip(">")
+            d2.text(({"l": 2, "m": obraz.width / 2, "r": obraz.width - 2}[kot], hp * (0.75 + 1.5 * k)), l, font=fn, fill=255, anchor=kot + "m")
+        if lista and cel < 0.6 * tw: uwagi.append(f"za ciasny napis: {linie[0]}")
         wy = wys_t(s, h) * PX_MM
         obraz = obraz.resize((round(min(cel, obraz.width)), obraz.height), Image.LANCZOS)
         if len(linie) > 1 and obraz.height > wy: obraz = obraz.resize((obraz.width, round(wy)), Image.LANCZOS)
