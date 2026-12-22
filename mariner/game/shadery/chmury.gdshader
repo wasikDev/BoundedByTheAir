@@ -8,7 +8,7 @@
 // Wydajność: puste kroki to jedno odczytanie pola 2D (długość kroku z odległości do brzegu chmury); pełny krok = 2 odczyty szumu
 // + 1 próbka ku słońcu (dalej niż 15 km — bez); wejście w chmurę = 3 dodatkowe próbki (połowienie, żeby brzeg nie był ziarnisty).
 shader_type spatial;
-render_mode unshaded, cull_disabled, depth_test_disabled, depth_draw_never, blend_premul_alpha, fog_disabled, shadows_disabled;
+render_mode unshaded, cull_disabled, depth_draw_never, blend_premul_alpha, fog_disabled, shadows_disabled;
 
 uniform sampler2D pole : filter_linear, repeat_enable;      // percentyl 0..1 (R)
 uniform sampler3D szum3 : filter_linear, repeat_enable;
@@ -28,33 +28,42 @@ uniform vec3 kolor_nieba : source_color = vec3(0.35, 0.5, 0.75);    // światło
 uniform vec3 kolor_dolu : source_color = vec3(0.12, 0.16, 0.2);     // odbite od morza (spody)
 uniform vec3 kolor_mgly : source_color = vec3(0.70, 0.80, 0.92);
 uniform float gestosc_mgly = 0.000045;
+uniform float mgla_za_kabina = 0.0; // 1/m: część mgły sceny, której silnik nie rysuje w widoku z kabiny (SwiatPogoda.cs)
 uniform float zasieg = 38000.0;
 uniform float zachm = 0.0;          // 0..1: pod pełną pokrywą chmury ciemne i jednolite
 uniform float gestosc = 0.014;      // współczynnik wygaszania w pełnej chmurze [1/m] (C: dobrane do obrazu; cumulus realnie ~0,05, ale przy krokach 20–400 m daje twarde, ziarniste brzegi)
 uniform int kroki = 40;
+uniform float odstep = 0.1;         // m: prostokąt chmur stoi tak daleko od kamery; bliższe bryły (wnętrze własnego samolotu) zasłania test głębi
 
 // największe nachylenie pola pogody [1/m] (policzone dla 40 ziaren: do 0,00166 pogodnie, 0,0012 w burzy)
 const float NACHYLENIE = 0.0017;
+const float ZWIS = 60.0;   // m: o tyle strzępy spodu schodzą najniżej pod podstawę (średni poziom spodu zostaje przy podstawie, jak w fizyce)
 
 // przesunięcie w pikselu: równomierny wzór (interleaved gradient noise), nie biały szum — sąsiednie piksele się uśredniają, nie sypią kropkami
 float ign(vec2 p) { return fract(52.9829189 * fract(dot(p, vec2(0.06711056, 0.00583715)))); }
 
 void vertex() {
-	POSITION = vec4(VERTEX.xy * 2.0, 0.0, 1.0);
+	// głębia płaszczyzny „odstep”: ściana kabiny jest bliżej, więc chmura na niej się nie rysuje (także na krawędziach przy MSAA)
+	vec4 pl = PROJECTION_MATRIX * vec4(0.0, 0.0, -odstep, 1.0);
+	POSITION = vec4(VERTEX.xy * 2.0, pl.z / pl.w, 1.0);
 }
 
 // gęstość 0..1 w punkcie (współrzędne sceny); g = pole na tej kolumnie, dd = udział drobnych kłębów (z bliska)
 float gest(vec3 p, float g, float dd) {
 	float hf = clamp((p.y - podstawa) / max(wierzch - podstawa, 1.0), 0.0, 1.0);
-	if (hf <= 0.0 || hf >= 1.0) return 0.0;
+	if (p.y <= podstawa - ZWIS || hf >= 1.0) return 0.0;
 	vec3 q = vec3(p.x + przesuniecie.x - dryf.x * czas, p.y, p.z + przesuniecie.y - dryf.y * czas);
 	float n1 = textureLod(szum3, q * vec3(0.00045, 0.0008, 0.00045), 0.0).r;
 	// wieża tym wyższa, im „grubsze” pole, z garbami z szumu; płaska podstawa, zaokrąglony wierzch
 	float szczyt = clamp(0.08 + g * 0.75 + (n1 - 0.5) * 0.6 * g, 0.0, 1.0);
-	float profil = smoothstep(0.0, 0.04, hf) * (1.0 - smoothstep(szczyt * 0.5, szczyt, hf));
+	// spód: ogólnie na poziomie kondensacji, ale pofalowany (garby ~500 m, strzępy ~100 m), cienkie brzegi chmury wyżej; amplitudy zgadnięte
+	float h = p.y - podstawa - (n1 - 0.5) * 400.0 - 60.0 * (1.0 - smoothstep(0.0, 0.45, g)) + 12.0;
+	if (h < -70.0) return 0.0;
+	float n2 = dd > 0.0 ? textureLod(szum3, q * 0.0024 + vec3(0.3, czas * 0.002, 0.7), 0.0).r : 0.5;
+	h -= (mix(0.5, n2, dd) - 0.5) * 230.0;
+	float profil = smoothstep(-10.0, 105.0, h) * (1.0 - smoothstep(szczyt * 0.5, szczyt, hf));
 	float baza = clamp(g * 1.6, 0.0, 1.0) * profil;
 	if (baza <= 0.001) return 0.0;
-	float n2 = dd > 0.0 ? textureLod(szum3, q * 0.0024 + vec3(0.3, czas * 0.002, 0.7), 0.0).r : 0.5;
 	float n = n1 * 0.6 + mix(0.5, n2, dd) * 0.4;
 	// wygryzanie kłębów: bardziej przy brzegach i na górze, środek wieży zostaje pełny
 	float e = (1.0 - n) * mix(0.55, 0.95, hf);
@@ -81,13 +90,16 @@ void fragment() {
 	if (z <= 0.00001) dsc = 1e9;   // niebo (odwrócona głębia: 0 = daleko)
 	// przecięcie z warstwą
 	float t0, t1;
-	if (abs(rd.y) < 1e-4) { t0 = (ro.y > podstawa && ro.y < wierzch) ? 0.0 : 1e9; t1 = 1e9; }
+	if (abs(rd.y) < 1e-4) { t0 = (ro.y > podstawa - ZWIS && ro.y < wierzch) ? 0.0 : 1e9; t1 = 1e9; }
 	else {
-		float ta = (podstawa - ro.y) / rd.y, tb = (wierzch - ro.y) / rd.y;
+		float ta = (podstawa - ZWIS - ro.y) / rd.y, tb = (wierzch - ro.y) / rd.y;
 		t0 = max(min(ta, tb), 0.0); t1 = max(ta, tb);
 	}
 	t1 = min(min(t1, dsc), min(t0 + 45000.0, zasieg));
-	if (t1 <= t0) discard;
+	// gęsta mgła za własnym samolotem (nieba, jak mgła sceny, nie zasłania)
+	float mgla = z > 0.00001 ? 1.0 - exp(-mgla_za_kabina * max(dsc - odstep, 0.0)) : 0.0;
+	if (t1 <= t0 && mgla < 0.003) discard;
+	t1 = max(t1, t0);   // sama mgła: pętla po chmurze kończy się od razu
 	int n = kroki;
 	float j = ign(FRAGCOORD.xy);
 	vec3 s = normalize(kier_slonca);
@@ -151,6 +163,7 @@ void fragment() {
 		float deszcz = clamp((textureLod(pole, (p.xz + przesuniecie - dryf * czas) / okres, 0.0).r - prog_deszczu) / 0.12, 0.0, 1.0);
 		vec3 sl = kolor_slonca * (exp(-od) + 0.3 * exp(-od * 0.1)) * mix(0.5, 1.0, puder) * faza * 4.0 * PI;
 		vec3 amb = mix(kolor_dolu, kolor_nieba, smoothstep(0.0, 0.9, hf)) * (1.0 - 0.55 * deszcz * (1.0 - hf));
+		amb *= 1.0 - 0.30 * smoothstep(0.15, 0.7, g) * (1.0 - smoothstep(0.0, 0.22, hf));   // środek spodu ciemniejszy niż brzegi
 		vec3 L = (sl * (1.0 - 0.8 * zachm) + amb) * (1.0 - 0.45 * deszcz * (1.0 - hf));
 		float a = exp(-sig * (t - tp));
 		sw += T * L * (1.0 - a);
@@ -161,13 +174,14 @@ void fragment() {
 		if (T < 0.02) break;
 	}
 	float alfa = 1.0 - T;
-	if (alfa < 0.003) discard;
+	if (alfa < 0.003 && mgla < 0.003) discard;
 	// mgiełka w oddali: ta sama gęstość co mgła sceny, w średniej odległości chmury
 	float tm = wWaz > 0.0 ? tWaz / wWaz : t0;
 	float m = 1.0 - exp(-tm * gestosc_mgly);
 	m = max(m, smoothstep(zasieg * 0.6, zasieg, tm));
 	sw = mix(sw, kolor_mgly * alfa, m);
-	ALBEDO = sw;
-	ALPHA = alfa * (1.0 - smoothstep(zasieg * 0.85, zasieg, tm));
-	ALBEDO *= ALPHA / max(alfa, 1e-4);
+	float zanik = 1.0 - smoothstep(zasieg * 0.85, zasieg, tm);
+	float zaChmura = (1.0 - alfa * zanik) * mgla;   // mgła widoczna przez to, co przepuszcza chmura
+	ALBEDO = sw * zanik + kolor_mgly * zaChmura;
+	ALPHA = alfa * zanik + zaChmura;
 }
