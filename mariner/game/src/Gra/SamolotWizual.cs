@@ -282,6 +282,7 @@ void fragment() {
             {
                 sm = new ShaderMaterial { Shader = shader };
                 if (mat.ResourceName == "PBM3C | Blue Gray") sm.SetShaderParameter("ramy_wlazow", 1f);
+                if (mat.ResourceName is "PBM3C | Blue Gray.001" or "MAT_Gunmetal" or "MAT_Brushed_alloy") sm.SetShaderParameter("rama_h02", 1f);
                 if (mat is BaseMaterial3D b)
                 {
                     sm.SetShaderParameter("kolor", b.AlbedoColor);

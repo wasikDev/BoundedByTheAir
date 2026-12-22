@@ -20,3 +20,15 @@ części tunelu, wyposażenie kuchni i koi, kolor i grubość ramek okienek.
 
 **Zostało:** karabiny wieżyczki dziobowej (stary model), duża skrzynka amunicji pod sufitem z rys. 64 i płyta pancerna przy
 włazie, skrzynia kamery na początku tunelu bez faktury.
+
+## Poprawki po uwagach z 2026-12-22 (gaśnice, drabinka, tablica pilotów, strzelcy)
+
+| Co | Źródło i miejsce |
+|---|---|
+| Drabinka 85 | SAD s. 85: „wing access ladder” do otworu 27; AN: włazy są w spodniej blasze skrzydła. Na rzucie w przejściu między kojami jej nie ma, więc stoi złożona na grodzi przedniego dźwigara. Miejsce zgadnięte |
+| Stopień w suficie kuchni | SAD s. 85: podest pilotów jest wyżej niż pokład lotniczy i z kuchni widać ten uskok. Zostaje; 30 cm z odczytu rysunku |
+| Gaśnice | AN: bombardier, mechanik, przejście (5 lb), tył przed wieżyczką grzbietową. Każda na ścianie, dokładne punkty zgadnięte |
+| Rama iluminatora H02 (lewa) | w `PBM3D_gra.glb` stoi na osi kadłuba; przesuwa ją `samolot.gdshader` (`rama_h02`). Do poprawy w modelu |
+| Gródź za tablicą pilotów | `KokpitAwarie.PrzedzialyDrobne`, obrys z poszycia na st. 2,435. Kształt zgadnięty |
+| Siedzisko grzbietowe | `SamolotWizual.SiedziskoGrzbietowe`, wymiary dobrane do postaci |
+| Sufit tunelu ogonowego | `tools/models/polszer_ogon.py`; po zmianie kadłuba uruchomić ponownie |

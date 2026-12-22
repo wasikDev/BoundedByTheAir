@@ -56,6 +56,7 @@ uniform float amb_jest = 0.0;
 
 instance uniform float drzwi_komory = 0.0;   // 1 = skrzydło drzwi komory bombowej (KOMORY_BOMBOWE.glb): węzeł już ugięty, bez wycinania
 uniform float ramy_wlazow = 0.0;   // 1 = materiał ram iluminatorów: ramy przy włazach H03 rysuje SamolotWizual na włazie
+uniform float rama_h02 = 0.0;   // 1 = materiał ram i śrub iluminatora H02
 instance uniform float dziob_stary = 0.0;   // 1 = siatka WNETRZE: zastępcze bryły w dziobie ukryte (jest STATION_BOMBARDIER.glb)
 
 varying vec3 poz_m;
@@ -101,6 +102,9 @@ float ugiecie(float ax, bool lewe) {
 }
 
 void vertex() {
+	// rama lewego iluminatora H02 stoi w modelu na osi kadłuba (x −0,01) zamiast na lewej burcie: niebieski pierścień w powietrzu
+	vec3 p0 = VERTEX + poczatek;
+	if (rama_h02 > 0.5 && abs(p0.x) < 0.03 && p0.z > 7.5 && p0.z < 7.9 && p0.y > 1.85 && p0.y < 2.25) VERTEX.x -= 1.219;
 	poz_m = VERTEX + poczatek;
 	n_y = NORMAL.y;
 	if (poz_m.z < z_skrzydla_max && tryb < 0.5 && szkielet < 0.5 && drzwi_komory < 0.5) {
@@ -133,6 +137,8 @@ void fragment() {
 			// bryły zastępcze z tyłu (jest SZKIELET_TYL.glb): pomost i pudełka w tunelu, półka wisząca w przejściu strzelców
 			if (poz_m.z > 16.18 && poz_m.z < 22.95 && !(poz_m.y > 2.05 && poz_m.x < -0.10 && poz_m.z > 18.05 && poz_m.z < 18.50)) discard;
 			if (poz_m.z > 14.69 && poz_m.z < 15.23 && poz_m.y > 1.78 && poz_m.y < 1.87 && abs(poz_m.x) < 0.47) discard;
+			// drabinka 85 stała na środku przejścia między kojami (KokpitAwarie.PrzedzialyDrobne: złożona na grodzi)
+			if (poz_m.z > 9.39 && poz_m.z < 9.51 && poz_m.y > 1.07 && poz_m.y < 3.095 && abs(poz_m.x) < 0.23) discard;
 			// siedzisko i podnóżek wieżyczki grzbietowej: obracają się z nią (SamolotWizual.SiedziskoGrzbietowe)
 			if (poz_m.z > 13.88 && poz_m.z < 14.70 && poz_m.y > 3.33 && poz_m.y < 4.35 && abs(poz_m.x) < 0.27) discard;
 		} else if (otwor_dziobu(poz_m) || w_wlazie(poz_m)) discard;
