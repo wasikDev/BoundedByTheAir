@@ -35,7 +35,7 @@ public partial class EfektyWalki : Node3D
         wybuchN = N("zero_wybuch"); torpedaN = N("torpeda_wybuch"); pluskN = N("zero_plusk"); dalekiN = N("wybuch_odlegly"); woda1N = N("woda_uderzenie");
         for (int i = 0; i < glosy.Length; i++)
         {
-            glosy[i] = new AudioStreamPlayer3D { Bus = Ustawienia.SzynaEfekty, UnitSize = 6, MaxDistance = 400 };
+            glosy[i] = new AudioStreamPlayer3D { Bus = Ustawienia.SzynaEfekty, UnitSize = 6, MaxDb = 8, MaxDistance = 400 };
             AddChild(glosy[i]);
         }
         mBlysk = Czastki.Mat(Colors.White, true, true);
@@ -97,7 +97,7 @@ public partial class EfektyWalki : Node3D
         var iskra = new QuadMesh { Size = new Vector2(0.07f, 0.07f), Material = mBlysk };
         if (dzialko)
         {
-            Graj(huk20N ?? huk20, lok, Wiz, 4, (huk20N != null ? 0.7f : 0.9f) + 0.2f * GD.Randf());
+            Graj(huk20N ?? huk20, lok, Wiz, 9, (huk20N != null ? 0.7f : 0.9f) + 0.2f * GD.Randf());
             Wyrzut(m, true, 5, 0.08f, new QuadMesh { Size = new Vector2(0.9f, 0.9f), Material = mBlysk }, grBlysk, 0, 1, Vector3.Zero, 1f);
             Wyrzut(sw, false, 24, 0.35f, iskra, grBlysk, 8, 22, new Vector3(0, -9.8f, 0), 1f, 1f, null, 180, 3);
             // kłąb dymu zostaje w powietrzu w miejscu wybuchu (samolot od niego odlatuje, więc „ciągnie się” do tyłu).
@@ -114,7 +114,7 @@ public partial class EfektyWalki : Node3D
             if (teraz - ostatniPyk > 0.035)   // seria 7,7 mm: najwyżej ~30 „pyk” na sekundę
             {
                 ostatniPyk = teraz;
-                Graj(pykN ?? (GD.Randf() < 0.5f ? pyk : pyk2), lok, Wiz, -2, (pykN != null ? 1.15f : 0.85f) + 0.35f * GD.Randf());
+                Graj(pykN ?? (GD.Randf() < 0.5f ? pyk : pyk2), lok, Wiz, 3, (pykN != null ? 1.15f : 0.85f) + 0.35f * GD.Randf());
             }
         }
     }

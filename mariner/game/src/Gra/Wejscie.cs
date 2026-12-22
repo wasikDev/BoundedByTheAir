@@ -71,6 +71,8 @@ public static class Wejscie
         ("namiar_dz", new[] { Key.B }),                  // radio: namiar z ramy DZ dla nawigatora (linia na arkuszu M)   // nadaj wybraną kluczem automatycznym
         ("napraw_inst", new[] { Key.J }),                // naprawa instalacji w locie (stoisz przy uszkodzeniu, trzymasz)
         ("km_obsluga", new[] { Key.R }),                 // strzelec: rączka zamka przy zacięciu / nowa skrzynka amunicji
+        ("wlaz", new[] { Key.E }),                       // stojąc: wyjdź / wejdź włazem na kotwicy (Gra/GraPoza.cs); w fotelu pilota E = pedał
+        ("skok", new[] { Key.Space }),                   // na skrzydle i grzbiecie kadłuba: skok
         ("zgloszenie", new[] { Key.F12 }),               // notatka testera / zgłoszenie błędu                       // arkusz nawigatora (przy stole nawigatora)
     };
 
