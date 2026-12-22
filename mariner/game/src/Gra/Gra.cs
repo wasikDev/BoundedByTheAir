@@ -604,7 +604,7 @@ public partial class Gra : Node3D
         }
         if (licznik % 6 == 0) siec.WyslijPoze(ja);
         NaprawaLokalna((float)delta);
-        AmunicjaLokalna(); KrokDonoszenia();
+        AmunicjaLokalna(); KrokDonoszenia(); KrokPomocy();
         if (doWyslania.Count > 0 && Time.GetTicksMsec() / 1000.0 - wyslanoElementy > 0.05) WyslijElementy();
     }
 
