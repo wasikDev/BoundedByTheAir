@@ -102,7 +102,7 @@ public partial class SwiatloKabiny : Node3D
         {
             if (n is VisualInstance3D v && n is not Light3D && n is not ReflectionProbe
                 && !n.Name.ToString().StartsWith("PIV_WLAZ_DZIOB"))   // skrzydła włazów dziobu to poszycie: światło z zewnątrz
-                v.Layers = w;
+                v.Layers = w | v.Layers & SladyRan.Warstwa;   // warstwa plam krwi zostaje
             foreach (var c in n.GetChildren()) Idz(c);
         }
         if (korzen != null) Idz(korzen);

@@ -55,7 +55,7 @@ public partial class Gra
     void AmunicjaLokalna()
     {
         hud.AmunicjaOpis = "";
-        if (MojFotel() >= 0 || Zewnatrz || MojaRana() >= RanyZalogi.Zabity || postawa.S != PostawaZalogi.Stan.Stoi) return;
+        if (MojFotel() >= 0 || Zewnatrz || !MojeZdrowie().Sprawny || postawa.S != PostawaZalogi.Stan.Stoi) return;
         bool r = !hud.Pisze && !hud.MenuWidoczne && Input.IsActionJustPressed("km_obsluga");
         bool stojak = PrzyStojaku(ja.Poz, ZasiegStojaka);
         if (!NioseSkrzynke())
@@ -92,7 +92,7 @@ public partial class Gra
     /// <summary>Host: gracz bierze, odkłada albo oddaje skrzynkę. Zasięg z zapasem na opóźnienie pozycji.</summary>
     void PolecenieAmunicji(long kto, int arg)
     {
-        if (!siec.Gracze.TryGetValue(kto, out var g) || g.Rana >= RanyZalogi.Zabity || g.Fotel >= 0) return;
+        if (!siec.Gracze.TryGetValue(kto, out var g) || !g.Zdr.Sprawny || g.Fotel >= 0) return;
         if (arg == PolWez)
         {
             if (g.Niesie || siec.StojakAmunicji <= 0 || !PrzyStojaku(g.Poz, ZasiegStojaka + 0.5f)) return;
@@ -123,12 +123,12 @@ public partial class Gra
         if (s.Moja || siec.JestHostem && !StrzelaZdalny(b)) siec.WyslijOgien(b, s.Spust, km.Pakuj());
     }
 
-    /// <summary>Host: skrzynka zabitego albo siedzącego wraca do stojaka; meldunek, gdy któryś km zużył cały zapas.</summary>
+    /// <summary>Host: skrzynka zabitego, nieprzytomnego albo siedzącego wraca do stojaka; meldunek, gdy któryś km zużył cały zapas.</summary>
     void AmunicjaHost()
     {
         bool zmiana = false;
         foreach (var g in siec.Gracze.Values)
-            if (g.Niesie && (g.Rana >= RanyZalogi.Zabity || g.Fotel >= 0)) { g.Niesie = false; siec.StojakAmunicji++; zmiana = true; }
+            if (g.Niesie && (!g.Zdr.Sprawny || g.Fotel >= 0)) { g.Niesie = false; siec.StojakAmunicji++; zmiana = true; }
         if (zmiana) siec.WyslijListe();
         for (int b = 0; b < zapasPoprz.Length; b++)
         {
