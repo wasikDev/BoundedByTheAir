@@ -626,14 +626,14 @@ static class Program
         s.SkrzydloUrwane += _ => { urw = true; nPrzy = s.Nz; };
         for (int i = 0; i < 120 * 6 && !urw; i++)
         {
-            s.Ster.Pochylenie = Math.Min(1, i * Dt * 0.5);
+            s.Ster.Pochylenie = Math.Min(2, i * Dt);   // obaj piloci ciągną z całej siły (jeden sam: test przeglad)
             s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = 0.9;
             s.Krok(Dt);
             if (nLim == 0 && s.Ugiecie[1] > Samolot.UgiecieLimit) nLim = s.Nz;
         }
         Console.WriteLine($"  ostre wyrwanie 210 kt: limit ugięcia przy {nLim:F2} g, urwanie: {urw} przy {nPrzy:F2} g, maks. {s.PrzeciazenieMax:F2} g");
         Sprawdz("limit przy n·W ≈ 133 klb (2,66 g przy 50 klb)", nLim, 2.3, 3.0, "g");
-        Sprawdz("pilot może urwać skrzydło", urw ? 1 : 0, 1, 1);
+        Sprawdz("piloci mogą urwać skrzydło", urw ? 1 : 0, 1, 1);
     }
 
     static void PlywakTest()

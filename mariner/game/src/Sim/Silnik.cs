@@ -15,6 +15,7 @@ public class Silnik
     public const double ObrotyMin = 1200;          // najniższe nastawienie regulatora
     public const double MpStart = 52.5;            // cal Hg — limit startowy (instrukcja: nie przekraczać 52,5)
     public const double Przekladnia = 0.5625;      // reduktor R-2600
+    public const double SprezNiski = 1.14, SprezWysoki = 2.0;   // przyrost ciśnienia (× otoczenia) przy 2800 obr/min
     public const double BetaMin = 15, BetaMax = 62, BetaChor = 88; // stopnie na 0,75 R
     public double Srednica = 4.08;                 // z modelu (do potwierdzenia źródłem)
     public double Bezwladnosc = 95;                // kg·m² na wale śmigła (śmigło + wirujące części silnika)
@@ -63,8 +64,9 @@ public class Silnik
         // ciśnienie ładowania: sprężarka napędzana od wału (niski bieg), przepustnica dławi
         double pInHg = p / Jedn.InHg;
         // bieg wysoki: wyższy spręż (lepsze ładowanie na wysokości), ale przy ziemi łatwo przekroczyć 52,5 inHg —
-        // ograniczenie daje tylko przepustnica (szacunek C: spręż biegu wysokiego ~1,55 wobec 0,95 niskiego)
-        double spr = BiegWysoki ? 1.55 : 0.95;
+        // ograniczenie daje tylko przepustnica. Dobrane do danych R-2600 (en.wikipedia.org/wiki/Wright_R-2600_Twin_Cyclone):
+        // 1750 KM na 3200 ft i 1450 KM na 15 000 ft przy 2600 obr/min; przełożenia sprężarki 7,06 i 10,06
+        double spr = BiegWysoki ? SprezWysoki : SprezNiski;
         double mpMax = Math.Min(pInHg * (1.0 + spr * wsp * wsp) * (PowietrzeAlternatywne ? 0.97 : 1.0) * (1 - 0.35 * Math.Clamp(Oblodzenie, 0, 1)),
                                 BiegWysoki ? 66 : MpStart + 0.5);
         double mpMin = Math.Max(9.0, pInHg * (0.30 + 0.10 * wsp));

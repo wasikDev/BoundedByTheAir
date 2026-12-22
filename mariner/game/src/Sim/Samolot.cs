@@ -9,6 +9,8 @@ namespace Mariner.Sim;
 
 public class Sterowanie
 {
+    // Wolanty i pedały: siła na sterze w „pilotach” (1 = jeden pilot z całej siły, dwóch razem do ±2);
+    // jakie wychylenie z tego wyjdzie, zależy od prędkości (Samolot.Wychylenie).
     public double Pochylenie;      // −1..1, + = drążek do siebie (nos w górę)
     public double Przechylenie;    // −1..1, + = w prawo
     public double Kierunek;        // −1..1, + = prawy pedał
@@ -43,6 +45,7 @@ public class Pas
     public bool Klapa, Lotka;
     public bool Aktywny = true;
     public int Silnik = -1;     // indeks silnika, w którego strumieniu leży pas
+    public double Dziury;       // 0..1 poszarpanie od trafień (Samolot.Postrzel): mniej siły nośnej, więcej oporu, słabsze skrzydło
     public double Alfa, Cl;     // ostatnie wartości (do HUD i testów)
     public W3 Sila;
 }
@@ -52,7 +55,16 @@ public class Samolot
     // ---------------- dane ----------------
     public const double MasaPustaLb = 33175;
     public const double WrefLb = 50000;               // masa odniesienia ugięcia skrzydła
-    public const double VneKt = 210, VklapKt = 108;
+    public const double VklapKt = 108;
+    /// <summary>Prędkość dopuszczalna [kt IAS] zależnie od masy (AN 01-35ED-1 § 17): 210 do 52 000 lb, 205 przy 54 000, 195 przy 56 000;
+    /// powyżej 56 000 lb ta sama pochyłość (przyjęte).</summary>
+    public static double VneKt(double masaLb) =>
+        masaLb <= 52000 ? 210 : masaLb <= 54000 ? 210 - (masaLb - 52000) / 400 : Math.Max(180, 205 - (masaLb - 54000) / 200);
+    public double Vne => VneKt(Masa / Jedn.Lb);
+    // Siły na sterach (bez wspomagania) rosną z kwadratem prędkości: do tej prędkości jeden pilot wychyla ster do oporu,
+    // wyżej tylko część (Vs/V)². Wartości zgadnięte; instrukcja mówi tylko, że siły bywają za duże dla jednego pilota.
+    public double VPelnySterWys = 115, VPelneLotki = 125, VPelnySterKier = 125;
+    public double SkutecznoscLotek = 0.27;            // przyrost kąta natarcia na radian lotki; pb/2V ok. 0,07–0,08 przy pełnych lotkach
     public const double UgiecieNorm = 0.45, UgiecieLimit = 1.2, UgiecieZlom = 1.8;   // m na końcówce, decyzje 2026-12-05
     public const double ProgPogiecia = 1.0;           // × limitu: od limitu do 1,5× trwałe pogięcie
     public const double Ia = 5.0;                     // nachylenie krzywej siły nośnej skrzydła 3D [1/rad]
@@ -73,6 +85,7 @@ public class Samolot
     public const double PoleOporuCale = 2.35;
     public double PoleOporuKadluba = PoleOporuCale;            // m² (kadłub, pływaki, gondole, zastrzały, wieżyczki)
     public double PoleOporuDodatkowe;                          // m²: otwarte osłony silników i klapy chłodnic oleju (Systemy)
+    public double EpsMocy = 0.48, EpsMocyMax = 0.07;  // zejście strumienia śmigieł na usterzeniu [rad]
     public double KatUsterzenia = -1.0 * Jedn.Deg;    // zaklinowanie statecznika poziomego
     public double MaxSterWys = 25 * Jedn.Deg, MaxLotki = 20 * Jedn.Deg, MaxSterKier = 25 * Jedn.Deg;
     // linki sterów (Systemy.Instalacje): 1 = cała, 0,6 = poszarpana (luz), 0 = przerwana; trymery mają osobne linki
@@ -138,6 +151,7 @@ public class Samolot
     public double Zanurzenie, ZanurzenieKadluba, SilaWyporu, SilaHydro, KatTrymu;
     public double OporGarbu, OporTarcia, OporNormalny, SilaRufy;   // rozkład oporu wody (N, dodatni = hamuje) i siła wody za redanem — do testów
     public bool NaWodzie;
+    public double PrzeswitDna = 99;         // m, najmniejszy odstęp stępki od wody (ujemny = zanurzona)
     // ---- kotwica (dziób, lina 48 m, głębokość 12 m; trzyma do 18 kN, potem ciągnie się po dnie) ----
     public bool KotwicaOp;                  // opuszczona (w wodzie)
     public double KotwicaX, KotwicaZ;       // świat [m], na dnie
@@ -388,7 +402,8 @@ public class Samolot
         for (int i = 0; i < 2; i++) { Ugiecie[i] = UgiecieV[i] = Pogiecie[i] = 0; Urwane[i] = false; PlywakUrwany[i] = false; }
         WyporKadluba = 1;
         MaxSilaPlywaka = 0; PoleOporuKadluba = PoleOporuCale;
-        foreach (var p in Pasy) p.Aktywny = true;
+        foreach (var p in Pasy) { p.Aktywny = true; p.Dziury = 0; }
+        foreach (var p in Usterzenie) p.Dziury = 0;
         PrzesuniecieMasy = W3.Zero;
         MaxUderzenieG = 0; PrzeciazenieMax = 0; GDnaKadluba = 0; NaMieliznie = false; SilaDna = 0; PredkoscKontaktuDna = 0;
         Inicjuj(MasaStartLb);
@@ -407,13 +422,24 @@ public class Samolot
         if (KomunikatCzas > 0) KomunikatCzas -= dt;
     }
 
+    /// <summary>Wychylenie −1..1 ze siły pilotów (w „pilotach”) przy bieżącej prędkości; vPelne = do tej prędkości jeden wychyla do oporu.</summary>
+    public double Wychylenie(double sila, double vPelne)
+    {
+        double v = Math.Max(IasKt, 1);
+        return Math.Clamp(sila * Math.Min(1, vPelne * vPelne / (v * v)), -1, 1);
+    }
+    /// <summary>Położenie wolantu (dla wyglądu kolumny): to, co naprawdę wychylili piloci.</summary>
+    public double WolantPoch => Wychylenie(Ster.Pochylenie, VPelnySterWys);
+    public double WolantPrze => Wychylenie(Ster.Przechylenie, VPelneLotki);
+
     void Podkrok(double dt)
     {
         Czas += dt;
         // powierzchnie sterowe z ograniczoną prędkością siłowników/linek
-        SterWys = Jedn.Ku(SterWys, (Ster.Pochylenie * SprawnoscSterWys + Ster.TrymWys * 0.35) * MaxSterWys, 1.2 * dt);
-        Lotki = Jedn.Ku(Lotki, Ster.Przechylenie * SprawnoscLotek * MaxLotki, 1.4 * dt);
-        SterKier = Jedn.Ku(SterKier, (Ster.Kierunek * SprawnoscSterKier + Ster.TrymKier * 0.3) * MaxSterKier, 1.2 * dt);
+        // pilot ciągnie od położenia trymera (tam siła na wolancie jest zerowa), więc trymer zdejmuje z niego obciążenie
+        SterWys = Jedn.Ku(SterWys, (Wychylenie(Ster.Pochylenie, VPelnySterWys) * SprawnoscSterWys + Ster.TrymWys * 0.35) * MaxSterWys, 1.2 * dt);
+        Lotki = Jedn.Ku(Lotki, Wychylenie(Ster.Przechylenie, VPelneLotki) * SprawnoscLotek * MaxLotki, 1.4 * dt);
+        SterKier = Jedn.Ku(SterKier, (Wychylenie(Ster.Kierunek, VPelnySterKier) * SprawnoscSterKier + Ster.TrymKier * 0.3) * MaxSterKier, 1.2 * dt);
         KlapyKat = Jedn.Ku(KlapyKat, Ster.Klapy, dt / 12.0);  // klapy: ok. 12 s pełny skok
 
         Atmosfera.Stan(Poz.Y, out double rho, out double p, out double t);
@@ -460,7 +486,7 @@ public class Samolot
             double dAlfa = pas.Zwichrzenie + KatZaklinowania;
             double dCl = 0, dClMax = 0, dCd = 0, cm = -0.01;
             if (pas.Klapa && klapy > 0) { dCl = 0.85 * klapy; dClMax = 0.6 * klapy; dCd = 0.045 * klapy * klapy; cm -= 0.10 * klapy; }
-            if (pas.Lotka) dAlfa += -pas.Strona * Lotki * 0.45;
+            if (pas.Lotka) dAlfa += -pas.Strona * Lotki * SkutecznoscLotek;
             double vs = pas.Silnik >= 0 ? vStrumienia[pas.Silnik] * 0.9 : 0;
             double hp = Math.Max(0.5, wysNadWoda + pas.Poz.Y);
             double fiGe = Math.Pow(16 * hp / SpanS, 2); fiGe /= 1 + fiGe;
@@ -477,6 +503,12 @@ public class Samolot
 
         // usterzenie: odchylenie strumienia za skrzydłem
         double eps = 2 * ClSkrzydla / (Math.PI * 9.9) * 1.0;
+        // strumień śmigieł przyspieszony nad skrzydłem i klapami schodzi za płatem w dół i spycha ogon: po dodaniu gazu nos idzie w górę
+        // (instrukcja, sekcja II: po oderwaniu trymer ok. 5° w dół; pełna moc przy odejściu z trymerem 0 grozi przeciągnięciem).
+        // Tuż nad wodą zejście strumienia jest mniejsze. Wielkość dobrana do tych 5° trymera, nie z pomiaru.
+        double vsSr = 0.5 * (vStrumienia[0] + vStrumienia[1]);
+        double hSl = Math.Pow(8 * Math.Max(0.5, wysNadWoda) / SpanS, 2);
+        eps += Math.Min(EpsMocyMax, EpsMocy * vsSr / (vt + vsSr + 1) * (0.4 + 1.2 * KlapyKat)) * hSl / (1 + hSl);
         // instrukcja, sekcja II § 8b: przy kołowaniu poza redanem wypuszczone klapy całkowicie zasłaniają stery kierunku;
         // przy klapach 20° tylko osłabiają, na redanie nie przeszkadzają (kształt zaniku z klapami i prędkością przyjęty)
         double cienKlap = NaWodzie ? 1 - Jedn.Smooth(0.1, 1.0, KlapyKat) * (1 - Jedn.Smooth(25, 45, IasKt)) : 1;
@@ -560,6 +592,7 @@ public class Samolot
         double s = Jedn.Smooth(clMax / ia + 0.10, clMax / ia + 0.35, Math.Abs(alfa));
         double cd = Cd0Profil + dCd + cl * cl / (Math.PI * 0.8 * aspect) * fiGe + s * 1.6 * Math.Pow(Math.Sin(alfa), 2);
         pas.Cl = cl;
+        if (pas.Dziury > 0) { cl *= 1 - 0.5 * pas.Dziury; cd += 0.05 * pas.Dziury; }
         double q = 0.5 * rho * v2 * pas.S;
         double inv = 1 / Math.Sqrt(v2);
         double uf = -vf * inv, un = -vn * inv;           // kierunek opływu (powietrze względem pasa) w (przód, normalna)
@@ -639,7 +672,7 @@ public class Samolot
         double wypor = 0, hydro = 0, zanMax = 0, zanKad = 0;
         double sumZ = 0, sumW = 0;
         double oTar = 0, oNorm = 0, oGarb = 0, fRufa = 0, hydroKad = 0;
-        NaWodzie = false;
+        NaWodzie = false; PrzeswitDna = 99;
         var cm = SrodekMasyModelu;
         SilaPlywaka[0] = SilaPlywaka[1] = 0;
         // Wgłębienie wody za redanem: przy ślizgu strumień odrywa się od krawędzi redanu i opada,
@@ -659,6 +692,7 @@ public class Samolot
             if (!st.Plywak) hydroKad += KontaktDna(pw, rb, st.Dz * 2.0, ref F, ref M);
             else KontaktDna(pw, rb, st.Dz * 0.8, ref F, ref M);
             double eta = Ocean.Wysokosc(pw.X, pw.Z, Czas);
+            if (!st.Plywak) PrzeswitDna = Math.Min(PrzeswitDna, pw.Y - eta);
             double d = (eta - pw.Y) * cosNach;   // zanurzenie mierzone wzdłuż osi pionowej kadłuba
             if (!st.Plywak && zRedanu > 0 && st.Z > zRedanu) d -= (st.Z - zRedanu) * spadekZaRedanem;
             if (d <= 0) continue;
@@ -777,6 +811,37 @@ public class Samolot
         return fn;
     }
 
+    // ---------------- trafienia ----------------
+    /// <summary>Trafienie w skrzydło lub usterzenie: g w układzie modelu, ubytek 0..1 w trafionym pasie (połowa w sąsiednich).
+    /// Skrzydło traci siłę nośną i wytrzymałość, usterzenie tylko skuteczność (w modelu gry nie ma odrywanego ogona).</summary>
+    public void Postrzel(W3 g, double ubytek)
+    {
+        int st = g.X < 0 ? -1 : 1;
+        bool ogon = g.Z > 21, pion = ogon && g.Y > 5.0;
+        Pas? naj = null; double best = 1e9;
+        foreach (var p in ogon ? Usterzenie : Pasy)
+        {
+            if (p.Strona != st || !p.Aktywny || ogon && pion != (p.Nr >= 200)) continue;
+            double d = Math.Abs(p.Poz.X - g.X);
+            if (d < best) { best = d; naj = p; }
+        }
+        if (naj == null) return;
+        naj.Dziury = Math.Min(1, naj.Dziury + ubytek);
+        if (!ogon)
+            foreach (var p in Pasy)
+                if (p.Strona == st && p.Aktywny && Math.Abs(p.Nr - naj.Nr) == 1) p.Dziury = Math.Min(1, p.Dziury + 0.5 * ubytek);
+    }
+
+    /// <summary>Ile zostało z wytrzymałości skrzydła (1 = całe, najmniej 0,35): decyduje najsłabszy odcinek;
+    /// za miejscem złomu moment gnący jest mniejszy, więc dziury liczą się tam w połowie.</summary>
+    public double WytrzymaloscSkrzydla(int strona)
+    {
+        double w = 1;
+        foreach (var p in Pasy)
+            if ((p.Strona < 0 ? 0 : 1) == strona && p.Aktywny) w = Math.Min(w, 1 - 0.8 * p.Dziury * (Math.Abs(p.Poz.X) > XZlomu ? 0.5 : 1));
+        return Math.Max(0.35, w);
+    }
+
     // ---------------- obciążenia skrzydeł ----------------
     void Struktura(double dt)
     {
@@ -791,15 +856,15 @@ public class Samolot
             Ugiecie[i] += UgiecieV[i] * dt;
             double u = Ugiecie[i];
             double lim = u >= 0 ? UgiecieLimit : -UgiecieLimit * 0.5;   // −1,5 g wobec +3,0 g
-            double r = u / lim;
+            double r = u / (lim * WytrzymaloscSkrzydla(i));
             if (r > 1.0)
             {
-                double nowe = (Math.Abs(u) - Math.Abs(lim)) * 0.3;
+                double nowe = Math.Abs(u) * (1 - 1 / r) * 0.3;
                 if (nowe > Math.Abs(Pogiecie[i])) { Pogiecie[i] = Math.Sign(u) * nowe; Zglos($"Przeciążenie! Skrzydło {(i == 0 ? "lewe" : "prawe")} pogięte"); }
             }
             if (r > UgiecieZlom / UgiecieLimit) Urwij(i);
         }
-        if (IasKt > VneKt * 1.25 && !Urwane[0] && !Urwane[1]) Urwij(Czas % 2 < 1 ? 0 : 1);   // flatter przy dużym przekroczeniu Vne
+        if (IasKt > Vne * 1.25 && !Urwane[0] && !Urwane[1]) Urwij(Czas % 2 < 1 ? 0 : 1);   // flatter przy dużym przekroczeniu Vne
         LiniaUgiecia(dt);
     }
 

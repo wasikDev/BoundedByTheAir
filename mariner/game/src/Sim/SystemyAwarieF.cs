@@ -241,9 +241,13 @@ public partial class Systemy
         }
 
         // ---------------- klapy: przekroczenie 108 kt (AN) i ręczna korba (rys. 41) ----------------
-        if (s.KlapyKat > 0.05 && s.IasKt > Samolot.VklapKt + 17) KlapyNadPredkosc += dt * (1 + (s.IasKt - Samolot.VklapKt - 17) / 10);
+        if (s.KlapyKat > 0.05 && s.IasKt > Samolot.VklapKt + 2) KlapyNadPredkosc += dt * (s.IasKt - Samolot.VklapKt - 2) / 8;   // 115 kt: ok. 6 s, 125 kt: ok. 2 s
         else KlapyNadPredkosc = Math.Max(0, KlapyNadPredkosc - dt * 0.2);
-        if (s.KlapyKat > 0.05 && s.IasKt > Samolot.VklapKt + 5) Melduj("klapy_v", $"Klapy wysunięte przy {s.IasKt:F0} kt — drgają! Limit 108 kt.", 10);
+        if (s.KlapyKat > 0.05 && s.IasKt > Samolot.VklapKt + 1) Melduj("klapy_v", $"Klapy wysunięte przy {s.IasKt:F0} kt — drgają! Limit 108 kt.", 10);
+        if (s.IasKt > s.Vne) Melduj("vne", $"Za szybko! {s.IasKt:F0} kt, dopuszczalne {s.Vne:F0} kt przy tej masie — wyrównać i zdjąć gaz.", 10);
+        for (int i = 0; i < 2; i++)
+            if (!s.Urwane[i] && s.WytrzymaloscSkrzydla(i) < 0.75)
+                Melduj($"skrz_{i}", $"Skrzydło {(i == 0 ? "lewe" : "prawe")} mocno postrzelane — nie przeciążać, łagodne zakręty!", 180);
         if (KlapyNadPredkosc > 4 && !Awarie.Contains(Awaria.KlapyUszkodzone)) Wywolaj(Awaria.KlapyUszkodzone, s);
         var ster = s.Ster;
         if (Awarie.Contains(Awaria.KlapyUszkodzone)) ster.Klapy = s.KlapyKat;

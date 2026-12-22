@@ -33,7 +33,7 @@ pilota albo drugiego pilota (oba wolanty sprzężone, dźwignie wspólne).
 | Śmigła | stałoobrotowe, 4 łopaty Ø 4,08 m (z modelu), przekrój łopaty na 0,75 R + prędkość indukowana; regulator obrotów, chorągiewka, wiatrakowanie; reakcja momentu | — |
 | Woda | przekroje kadłuba co 0,5 m wyciągnięte z bryły (półszerokość na 26 wysokościach): wypór, ślizg z nachyleniem stępki (dziób nabiega na wodę, redan), uderzenie, tarcie, opór boczny, „garb” oporu; 2 pływaki | AN 01-35ED-1 s. 36–41 (kołowanie, garb, redan, morświnowanie) |
 | Fale | 14 fal wiatrowych + 2 martwe fale, Gerstner, ziarno stałe — fizyka, shader i klienci liczą to samo morze | Hs ≈ 0,9 m, pasat z 070° 12 kt |
-| Obciążenia | ugięcie końcówki z siły nośnej skrzydła (oscylator 2,5 Hz); 0,45 m przy 1 g/50 klb, limit 1,2 m (pogięcie trwałe), złom 1,8 m → urwanie zewnętrznej części skrzydła z pływakiem, utrata siły nośnej i masy, oderwany kawałek spada do wody; przekroczenie Vne o 25% → flatter | decyzje użytkownika 2026-12-05, limity g z AN 01-35ED-1 §17 |
+| Obciążenia | ugięcie końcówki z siły nośnej skrzydła (oscylator 2,5 Hz); 0,45 m przy 1 g/50 klb, limit 1,2 m (pogięcie trwałe), złom 1,8 m → urwanie zewnętrznej części skrzydła z pływakiem, utrata siły nośnej i masy, oderwany kawałek spada do wody; przekroczenie Vne (zależnej od masy) o 25% → flatter | decyzje użytkownika 2026-12-05, limity g z AN 01-35ED-1 §17 |
 
 Wyniki testów konsolowych (`cd mariner/game/testy && dotnet run -c Release`), 22/22 zgodnych:
 
@@ -62,6 +62,23 @@ Test `przeglad` pilnuje poprawionych błędów:
 
 Wartości przyjęte, bez pomiaru PBM: 0,67 (typowe dla profili NACA 230xx), zanik zasłaniania sterów z klapami (10–100%) i prędkością
 (25–45 kt), bezwładność przechylania 6,0·10⁵ kg·m², pływak 380 kg.
+
+### Siły na sterach, trafienia, moc (2026-12-22)
+
+| Zmiana | Wynik w grze | Skąd |
+| --- | --- | --- |
+| Moc na wysokości (`Silnik.SprezNiski`, `SprezWysoki`) | 1757 KM na 3200 ft, 1453 KM na 15 000 ft (2600 obr/min); 188 kt i +305 ft/min na 16 100 ft, prawie zero wznoszenia na 19 800 ft (51 330 lb) | [R-2600](https://en.wikipedia.org/wiki/Wright_R-2600_Twin_Cyclone): 1750 KM / 3200 ft, 1450 KM / 15 000 ft, bez podanego wariantu; źródło wtórne PBM-3D: 183 kt na 16 100 ft, pułap 19 800 ft |
+| Siły na sterach (`Samolot.Wychylenie`) | jeden pilot wychyla do oporu do 115 kt (ster wysokości) lub 125 kt (lotki, kierunek), wyżej (V₀/V)² tego; siły dwóch pilotów się dodają; trymer zdejmuje siłę | instrukcja: siły bywają za duże dla jednego pilota; prędkości zgadnięte |
+| Wyrwanie z 210 kt | jeden pilot pogina skrzydło, dwóch albo jeden z pełnym trymerem do góry je urywa | decyzja 2026-12-05: skrzydło da się urwać |
+| Przechylanie (`SkutecznoscLotek` 0,27, było 0,45) | 16°/s przy 120 kt (było 27), 13°/s przy 180 kt (było 43) | typowe kryterium pb/2V ok. 0,07; brak danych PBM |
+| Vne (`Samolot.VneKt`) | 210 kt do 52 000 lb, 205 przy 54 000, 195 przy 56 000; flatter dalej przy 1,25 × | AN 01-35ED-1 § 17 |
+| Klapy | niszczą się powyżej 110 kt: 115 kt po ok. 6 s, 125 kt po ok. 2 s | limit 108–110 kt z instrukcji, czasy zgadnięte |
+| Zadzieranie po dodaniu gazu (`EpsMocy`) | klapy 20°, pełna moc, 100 kt: ster o ok. 7–8° niżej niż bez mocy; bez klap w przelocie prawie nic | instrukcja: po oderwaniu trymer ok. 5° w dół; wielkość dobrana |
+| Trafienia (`Samolot.Postrzel`) | pas skrzydła traci do 50% siły nośnej i do 80% wytrzymałości (całe skrzydło najmniej 35%), usterzenie do 50% skuteczności; trafienie 20 mm = 0,126, 7,7 mm = 0,017 | zgadnięte |
+
+Złom skrzydła jest dalej w jednym miejscu (9,6 m od osi), a ogon się nie odrywa, bo model nie ma na to części.
+Odbicie w omówieniu liczy się od 0,5 m prześwitu pod stępką; wcześniej liczyło się samo muskanie fal.
+**Na później (decyzja 2026-12-22):** ruchomy środek ciężkości od załogi, paliwa i ładunku.
 
 ## Świat (`game/src/Gra/Swiat.cs`, `game/shadery/`)
 - Ocean: jedna siatka pierścieniowa wokół kamery (od 5 cm przy kamerze do 60 km), fale w shaderze wierzchołków,
