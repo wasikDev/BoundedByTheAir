@@ -55,7 +55,9 @@ static class PostawaTest
         s.Q.Katy(out _, out double poch, out double prze);
         double e = -s.Vy; iP = Math.Clamp(iP + e * Dt, -30, 30);
         double celPoch = Math.Clamp(1.0 * e + 0.3 * iP, -10, 15);
-        s.Ster.Pochylenie = Math.Clamp(0.15 * (celPoch - poch / Jedn.Deg) - 2.0 * s.Om.X + 0.02 * Math.Abs(celPrzeDeg), -1, 1);
+        // pilot dobiera wychylenie steru; od 115 kt potrzebuje na nie więcej siły (Samolot.Wychylenie), najwyżej tyle, ile ma jeden człowiek
+        double opor = Math.Max(1, s.IasKt * s.IasKt / (s.VPelnySterWys * s.VPelnySterWys));
+        s.Ster.Pochylenie = Math.Clamp(opor * (0.15 * (celPoch - poch / Jedn.Deg) - 2.0 * s.Om.X + 0.02 * Math.Abs(celPrzeDeg)), -1, 1);
         s.Ster.Przechylenie = Math.Clamp(1.5 * (celPrzeDeg * Jedn.Deg - prze) + 0.8 * s.Om.Z, -1, 1);
         s.Ster.Kierunek = Math.Clamp(3 * s.Beta, -1, 1);
     }
