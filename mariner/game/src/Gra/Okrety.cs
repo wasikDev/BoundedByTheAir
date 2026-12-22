@@ -9,6 +9,9 @@ namespace Mariner.Gra;
 public partial class Okrety : Node3D
 {
     Node3D tender = null!, cel = null!, ponton = null!;
+    /// <summary>Kadłuby do przyczepienia pożaru po trafieniu (null: okrętu nie ma albo zatonął).</summary>
+    public Node3D? Cel => celJest ? cel : null;
+    public Node3D Tender => tender;
     public static readonly W3 PozTendera = new(450, 0, -650);   // na północny wschód od miejsca startu, dziobem na 070°
     const float KursTendera = 70;
 
