@@ -3,7 +3,7 @@
 // bot ustępuje od razu, gdy człowiek siada, i wraca po chwili, gdy wstanie.
 // Bot przełącza to samo, co gracz (stan kabiny idzie do wszystkich), w tempie człowieka: jeden ruch co 0,8–2 s.
 // Kolejność i cele ruchów biorą się z list wiersza TY (ListaRozruchu.cs), więc bot i tryb nauki mówią to samo.
-//   mechanik  — rozruch z zimnego, rozruch silników po „BOTH” pilotów, dalej mechanik komputerowy (SystemyMechanik.cs); naprawy instalacji 2× wolniej
+//   mechanik  — rozruch z zimnego, rozruch silników po „BOTH” pilotów, dalej mechanik komputerowy (SystemyMechanik.cs); do napraw instalacji idzie pieszo (ChodBota.cs)
 //   radio     — rozruch, nasłuch bazy, GO-9; po kontakcie meldunek CONTACT kluczem automatycznym; DZ na BZ i antena przy powrocie; SOS po wodowaniu awaryjnym
 //   radar     — rozruch, SEARCH w patrolu (meldunki echa), BEACON w drodze powrotnej (namiar bazy)
 //   nawigator — kompas; kursy dla pilotów (sektor → przeszukanie „rosnącym kwadratem” → okręt → baza) z poprawką na wiatr i błędem zliczenia
@@ -24,7 +24,7 @@ public class BotyZalogi
 
     // (zgadnięte) tempo człowieka przy pulpicie
     public const double RuchMin = 0.8, RuchMax = 2.0;
-    public const double CzasNaprawyMnoznik = 2.0;   // bot-mechanik naprawia 2× wolniej niż gracz (nie chodzi, nie widzi miejsca)
+    public const double CzasNaprawyMnoznik = 1.5;   // (zgadnięte) bot naprawia 1,5× wolniej niż gracz; do 2026-12-22 było 2×, ale bez dojścia
 
     /// <summary>Stanowiska obsadzone teraz przez boty (Gra ustawia co klatkę).</summary>
     public readonly HashSet<string> Aktywne = new();
@@ -55,7 +55,7 @@ public class BotyZalogi
             if (t > 0) { zaIle[st] = t; continue; }
             bool ruszyl = st switch
             {
-                "engineer" => Mechanik(s, y, w),
+                "engineer" => !(Chod?.PozaFotelem ?? false) && Mechanik(s, y, w),   // przy naprawie pulpit jest pusty
                 "radio" => RadioOp(s, y, w),
                 "radar" => Radar(s, y, w),
                 "navigator" => Nawigator(s, y, w),
@@ -68,7 +68,7 @@ public class BotyZalogi
         if (Aktywne.Contains("navigator")) NawigatorMeldunki(dt, s, y);
         if (Aktywne.Contains("radar")) RadarMeldunki(dt, s, y);
         if (Aktywne.Contains("copilot")) DrugiPilotWywolania(s, y);
-        if (Aktywne.Contains("engineer")) Naprawy(dt, s, y); else naprawa = -1;
+        if (Aktywne.Contains("engineer")) Naprawy(dt, s, y); else { naprawa = -1; Chod?.Reset(y.K); }
     }
 
     bool Ustaw(Systemy y, ListaRozruchu.Ruch r) => r.Element >= 0 && y.K.Ustaw(r.Element, r.Wartosc);
@@ -101,6 +101,17 @@ public class BotyZalogi
     public int Naprawa => naprawa;
     public W3? MiejsceNaprawy => naprawa >= 0 ? y_?.Instalacje[naprawa].MiejscePracy() : null;
     Systemy? y_;
+    /// <summary>Chód mechanika (Gra ustawia, gdy model ma wnętrze); null = dawny sposób, naprawa bez dojścia.</summary>
+    public ChodBota? Chod;
+    public W3 FotelMechanika;    // siedzenie, układ modelu
+
+    /// <summary>Bot idzie, gdy samolotem nie rzuca; inaczej staje i trzyma się.</summary>
+    bool MozeIsc(Samolot s)
+    {
+        var g = PostawaZalogi.Odczuwana(s.SilaWlasciwa, s.Om, s.Eps, Chod!.Poz + new W3(0, 1, 0) - s.SrodekMasyModelu);
+        double pion = -g.Y / Jedn.G;
+        return pion > 0.6 && pion < 2 && Math.Sqrt(g.X * g.X + g.Z * g.Z) < 0.3 * Jedn.G * pion;
+    }
     void Naprawy(double dt, Samolot s, Systemy y)
     {
         y_ = y;
@@ -108,6 +119,12 @@ public class BotyZalogi
         {
             var ins = y.Instalacje[naprawa];
             if (ins.Stan == StanInstalacji.Sprawna || ins.MiejscePracy() is not W3 m) { naprawa = -1; return; }
+            if (Chod != null && Chod.Stanie(m) is W3 stanie)
+            {
+                Chod.Wstan(FotelMechanika);
+                if (Chod.PozaFotelem && !Chod.Idz(dt, stanie, y.K, MozeIsc(s))) return;
+                if (Math.Abs(m.X - Chod.Poz.X) + Math.Abs(m.Z - Chod.Poz.Z) > 0.1) Chod.Obroc(Math.Atan2(-(m.X - Chod.Poz.X), -(m.Z - Chod.Poz.Z)), dt);
+            }
             naprawaT += dt;
             if (naprawaT >= ins.CzasNaprawy * CzasNaprawyMnoznik) { y.NaprawInstalacje(naprawa, m, s); naprawa = -1; }
             return;
@@ -119,10 +136,14 @@ public class BotyZalogi
             if (ins.Stan == StanInstalacji.Sprawna || ins.CzasNaprawy <= 0 || ins.MiejscePracy() == null) continue;
             if (best < 0 || ins.Stan == StanInstalacji.Przerwana && y.Instalacje[best].Stan != StanInstalacji.Przerwana) best = i;
         }
-        if (best < 0) return;
+        if (best < 0)
+        {   // nic do naprawy: wraca na stanowisko
+            if (Chod is { PozaFotelem: true } && (Chod.Stanie(FotelMechanika) is not W3 dom || Chod.Idz(dt, dom, y.K, MozeIsc(s)))) Chod.Reset(y.K);
+            return;
+        }
         naprawa = best; naprawaT = 0;
         var b = y.Instalacje[best];
-        y.Meldunki.Add($"Mechanik: idę naprawić — {b.Nazwa} ({(b.Stan == StanInstalacji.Przerwana ? "przerwana" : "uszkodzona")}), ok. {b.CzasNaprawy * CzasNaprawyMnoznik:F0} s.");
+        y.Meldunki.Add($"Mechanik: idę naprawić — {b.Nazwa} ({(b.Stan == StanInstalacji.Przerwana ? "przerwana" : "uszkodzona")}), ok. {b.CzasNaprawy * CzasNaprawyMnoznik:F0} s na miejscu.");
     }
 
     // ---------------- radio ----------------

@@ -31,7 +31,7 @@ static class AwarieFTest
             s.Q.Katy(out _, out double poch, out double prze);
             s.Ster.Pochylenie = Math.Clamp(0.15 * (2 - poch / Jedn.Deg) - 2.0 * s.Om.X, -1, 1);
             s.Ster.Przechylenie = Math.Clamp(-1.5 * prze + 0.8 * s.Om.Z, -1, 1);
-            s.Ster.Kierunek = Math.Clamp(-3 * s.Beta, -1, 1);
+            s.Ster.Kierunek = Math.Clamp(3 * s.Beta, -1, 1);
             co?.Invoke();
             y.Krok(Dt, s);
             s.Krok(Dt);
