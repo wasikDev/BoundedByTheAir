@@ -24,7 +24,8 @@ włazy dziobu otwierane na zewnątrz na przednim zawiasie (okucia modelu GPT); k
   (`w_wlazie`, `w_szybce`); po zmianie modelu od GPT uruchomić `wlazy.py` i sprawdzić te granice.
 - Przy otwartym otworze głośniejsze silniki i wiatr. Krople deszczu zostają na szkle, więc przez otwartą szybkę widać czysto.
 - Woda: przelew, gdy fala sięga ponad próg włazu, i bryzgi przez włazy dziobu przy kołowaniu. Szybki i dach nie przepuszczają wody.
-- Test: `testy` → `wlazy`.
+- Test: `testy` → `wlazy`. Sieć: `tools/siec/proba_sieci.sh` z flagą klientów `--wlazy` (gracze G1–G4 klikają po dwa elementy). W locie włazy dziobu
+  zatrzaskuje host, więc klikający widzi je otwarte najwyżej ok. sekundy, a skrypt pisze przy nich „RÓŻNE”; to poprawne.
 
 **Wartości zgadnięte:** opór otwartych (0,01 m² szybka, 0,12 dach, 0,25 dziób, 0,05 burta), bryzgi do 10 L/s, zatrzaskiwanie włazów
 dziobu powyżej 60 kt, czasy ruchu 0,6–1 s, zasięg dźwięku ok. 2,5 m.

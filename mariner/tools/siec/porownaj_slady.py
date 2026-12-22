@@ -48,3 +48,17 @@ for n, w in slady.items():
         print(f"  trafienia w Zero z własnego km: {ost['trafLok']}")
 w = slady[host][-1]
 print(f"\n== {host} (host): trafienia przyjęte od strzelców-klientów {w['trafZdal']}, te same serie liczone u hosta dałyby {w['trafZdalHost']}")
+
+# włazy i szybki (flaga --wlazy): kolejne stany każdego elementu u hosta i u klientów
+for e in w.get("wlazy", {}):
+    prz = {}
+    for n, s in slady.items():
+        l = []
+        for x in s:
+            if not l or l[-1][1] != x["wlazy"][e]:
+                l.append((round(x["t"]), x["wlazy"][e]))
+        prz[n] = l
+    ruchy = {n: [v for _, v in l] for n, l in prz.items()}
+    if any(len(r) > 1 for r in ruchy.values()):
+        ta_sama = all(r == ruchy[host] for r in ruchy.values())
+        print(f"  {e}: host (sekunda, stan) {prz[host]};", "ta sama kolejność u wszystkich" if ta_sama else f"RÓŻNE: {prz}")
