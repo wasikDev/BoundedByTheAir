@@ -2380,7 +2380,7 @@ public partial class Gra : Node3D
     /// <summary>Wysokość oczu stojącej postaci nad stopami: pod stropem, w drzwiach grodzi i pod kanałem schylona (jak kamera).</summary>
     float OczyAwatara(Vector3 stopy) => wn.Jest ? (float)wn.Oczy(stopy.X, stopy.Z, stopy.Y, Oczy) : Oczy;
 
-    // Postać w ogólnych bryłach (kombinezon lotniczy, kamizelka ratunkowa, czapka); stoi albo siedzi (uda do przodu, ręce na sterach/rękojeściach).
+    // Postać: węzły ruchu; wygląd w PostacModel.cs. Stoi albo siedzi (uda do przodu, ręce na sterach/rękojeściach).
     // Korzeń = stopy; biodra 0,95 m nad stopami, oczy 1,62 m.
     const float HBiodra = 0.95f, BiodraOczy = 0.67f;
     const float OczyStrzelcaBurty = 1.37f;   // oczy strzelca burtowego nad podłogą (tak liczone są Fotele)
@@ -2403,6 +2403,7 @@ public partial class Gra : Node3D
             }
         }
         else { tulow = yaw; a.Position = pozStop; }
+        if (fotel >= 0 && a.GetNodeOrNull<PostacModel>("Model") is { } pm) pm.Siedzi(KluczeFoteli[fotel], siedzi);
         a.Rotation = new Vector3(0, tulow, 0);
         float nogi = siedzi ? Mathf.Pi / 2 : 0, rece = siedzi ? 1.1f : 0.08f, lydki = -nogi;
         // schylony (2026-12-14: inni gracze szli wyprostowani przez nadproża i strop kuchni): najpierw ugięte kolana
@@ -2426,47 +2427,22 @@ public partial class Gra : Node3D
         }
     }
 
+    /// <summary>Węzły ruchu postaci (bez siatek) i model ze szkieletem, który za nimi idzie (PostacModel.cs).</summary>
     static Node3D ZrobAwatar(string nazwa)
     {
-        StandardMaterial3D M(float r, float g, float b, float ro = 0.9f) => new() { AlbedoColor = new Color(r, g, b), Roughness = ro };
-        var kombinezon = M(0.42f, 0.37f, 0.25f); var kamizelka = M(0.78f, 0.62f, 0.16f); var skora = M(0.80f, 0.62f, 0.50f);
-        var czapka = M(0.30f, 0.27f, 0.18f); var buty = M(0.20f, 0.13f, 0.08f, 0.7f);
-        MeshInstance3D Kaps(float r, float h, StandardMaterial3D m, Vector3 p) => new() { Mesh = new CapsuleMesh { Radius = r, Height = h, Material = m }, Position = p };
-        MeshInstance3D Klocek(Vector3 w, StandardMaterial3D m, Vector3 p) => new() { Mesh = new BoxMesh { Size = w, Material = m }, Position = p };
-
+        static Node3D Wezel(Node3D rodzic, string nazwa, Vector3 p) { var w = new Node3D { Name = nazwa, Position = p }; rodzic.AddChild(w); return w; }
         var n = new Node3D();
-        var biodra = new Node3D { Name = "Biodra", Position = new Vector3(0, HBiodra, 0) };
-        n.AddChild(biodra);
-        biodra.AddChild(Kaps(0.17f, 0.66f, kombinezon, new Vector3(0, 0.30f, 0)));                        // tułów
-        biodra.AddChild(Klocek(new Vector3(0.36f, 0.26f, 0.24f), kamizelka, new Vector3(0, 0.40f, -0.01f)));   // kamizelka ratunkowa
-        var glowa = new Node3D { Name = "Glowa", Position = new Vector3(0, BiodraOczy, 0) };
-        biodra.AddChild(glowa);
-        glowa.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.11f, Height = 0.24f, Material = skora }, Position = new Vector3(0, 0.02f, 0) });
-        glowa.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = 0.115f, BottomRadius = 0.12f, Height = 0.07f, Material = czapka }, Position = new Vector3(0, 0.10f, 0.01f) });
-        glowa.AddChild(Klocek(new Vector3(0.20f, 0.015f, 0.08f), czapka, new Vector3(0, 0.075f, -0.13f)));     // daszek
+        var biodra = Wezel(n, "Biodra", new Vector3(0, HBiodra, 0));
+        var glowa = Wezel(biodra, "Glowa", new Vector3(0, BiodraOczy, 0));
         Latarka.Zrob(glowa, true);   // latarka w ręce (widać tylko zapaloną; Gra/Latarka.cs)
         foreach (var (zn, lit) in new[] { (-1f, "L"), (1f, "P") })
         {
-            var reka = new Node3D { Name = "Reka" + lit, Position = new Vector3(0.23f * zn, 0.56f, 0) };
-            biodra.AddChild(reka);
-            reka.AddChild(Kaps(0.055f, 0.36f, kombinezon, new Vector3(0, -0.135f, 0)));
-            var przedramie = new Node3D { Name = "Przedramie", Position = new Vector3(0, -0.29f, 0) };   // łokieć (te same nazwy ma szkielet nowych modeli)
-            reka.AddChild(przedramie);
-            przedramie.AddChild(Kaps(0.050f, 0.32f, kombinezon, new Vector3(0, -0.125f, 0)));
-            var dlon = new Node3D { Name = "Dlon", Position = new Vector3(0, -0.26f, 0) };
-            przedramie.AddChild(dlon);
-            dlon.AddChild(Kaps(0.038f, 0.11f, skora, new Vector3(0, -0.03f, 0)));
-            var udo = new Node3D { Name = "Udo" + lit, Position = new Vector3(0.10f * zn, HBiodra, 0) };
-            n.AddChild(udo);
-            udo.AddChild(Kaps(0.08f, 0.50f, kombinezon, new Vector3(0, -0.22f, 0)));
-            var lydka = new Node3D { Name = "Lydka", Position = new Vector3(0, -0.45f, 0) };
-            udo.AddChild(lydka);
-            lydka.AddChild(Kaps(0.065f, 0.46f, kombinezon, new Vector3(0, -0.21f, 0)));
-            var stopa = new Node3D { Name = "Stopa", Position = new Vector3(0, -0.42f, 0) };   // kostka
-            lydka.AddChild(stopa);
-            stopa.AddChild(Klocek(new Vector3(0.11f, 0.08f, 0.26f), buty, new Vector3(0, -0.02f, -0.05f)));
+            var reka = Wezel(biodra, "Reka" + lit, new Vector3(0.23f * zn, 0.56f, 0));
+            Wezel(Wezel(reka, "Przedramie", new Vector3(0, -0.29f, 0)), "Dlon", new Vector3(0, -0.26f, 0));
+            var udo = Wezel(n, "Udo" + lit, new Vector3(0.10f * zn, HBiodra, 0));
+            Wezel(Wezel(udo, "Lydka", new Vector3(0, -0.45f, 0)), "Stopa", new Vector3(0, -0.42f, 0));   // kostka
         }
-        foreach (var mi in n.FindChildren("*", "MeshInstance3D", true, false)) ((MeshInstance3D)mi).Layers = 1 | SladyRan.Warstwa;   // plamy krwi tylko na postaciach
+        n.AddChild(PostacModel.Zrob(nazwa));
         if (nazwa != "")
             n.AddChild(new Label3D { Name = "Nazwa", Text = nazwa, FontSize = 36, OutlineSize = 8, Modulate = new Color(1, 1, 1, 0.85f), Position = new Vector3(0, 1.85f, 0), PixelSize = 0.0011f, Billboard = BaseMaterial3D.BillboardModeEnum.Enabled, NoDepthTest = false });
         return n;
