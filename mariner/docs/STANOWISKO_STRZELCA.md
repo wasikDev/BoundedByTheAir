@@ -33,7 +33,10 @@ na zewnątrz. Gdy nikt nie stoi przy km, lufa wraca wzdłuż burty i właz się 
 
 Stan km liczy komputer strzelca. Do innych (przez hosta) idzie tylko zmiana spustu i stan skrzynki/zacięcia
 (`Siec.WyslijOgien`, kanał niezawodny 4). Kąty lufy u innych wynikają z pozy strzelca (yaw/pitch, ~10 razy/s), więc każdy
-komputer rysuje te same serie u siebie, bez wysyłania pocisków. Trafienia rozstrzyga host (`Strzelanie.Trafienie`).
+komputer rysuje te same serie u siebie, bez wysyłania pocisków. Trafienia w Zero (od 2026-12-22): gracz-strzelec
+u klienta rozstrzyga je na swoim ekranie i zgłasza hostowi (`Siec.WyslijTrafienie`: numer Zero i miejsce w jego układzie), skutki liczy host.
+Klient widzi Zero opóźnione o sieć i bufor, więc te same serie liczone u hosta (jak dotąd) mijały cel: w próbie na 4 strzelców
+z opóźnieniem 50 ms strzelcy trafili 27 razy, a host naliczyłby 13. Km hosta i botów rozstrzyga host.
 
 ## Flagi do prób
 

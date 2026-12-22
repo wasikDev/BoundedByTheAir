@@ -62,6 +62,12 @@ klienci rysują z interpolacją 100 ms. Stery i dźwignie z foteli 60 Hz do host
 Fotele przydziela host (jeden gracz na fotel). Zdarzenia (reset, urwanie skrzydła) idą niezawodnie.
 Przepływ ok. 6 kB/s na klienta. Przewidywania lotu u pilota-klienta na razie brak (decyzja 2026-12-05: dopiero gdy opóźnienie zacznie przeszkadzać).
 
+**Od 2026-12-22 (przegląd na 5 graczy):** gracza poznaje się po znaku instalacji (`user://znak_gracza.txt`) i imieniu; gdy wraca, zanim host
+zauważy zerwanie, stare milczące połączenie jest zwalniane. Host sprawdza `Siec.WersjaSieci` (układ telemetrii, kabiny, foteli; przy zmianie
+wywołań RPC podnieś `Protokol`). Pilot, którego sieć zamilkła, puszcza stery po 1 s. Pozycje i czasy w telemetrii, którym nie wystarcza
+Half, są w `Siec.Dokladne` — nowe pole z pozycją w metrach albo czasem dopisz tam.
+Próba bez ludzi: `tools/siec/proba_sieci.sh` (host + 4 klientów bez okien, porównanie całego stanu co sekundę).
+
 ## Model tymczasowy i podmiana
 Gra czyta tylko `game/assets/samolot/PBM3D_gra.glb` i `PBM3D_geometria.json`. Oba robi narzędzie
 [`tools/models/przygotuj_do_gry.py`](../tools/models/przygotuj_do_gry.py) (Blender 5.3 / bpy) z dowolnej wersji modelu:

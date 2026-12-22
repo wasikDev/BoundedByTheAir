@@ -53,6 +53,7 @@ public partial class Gra
     {
         bool zmiana = false;
         foreach (var g in siec.Gracze.Values) if (g.Rana != 0) { g.Rana = 0; zmiana = true; }
+        siec.LeczRezerwacje();
         if (zmiana) siec.WyslijListe();
     }
 
