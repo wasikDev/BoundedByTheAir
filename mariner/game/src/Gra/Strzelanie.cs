@@ -44,7 +44,7 @@ public partial class Strzelanie : Node3D
     }
 
     // Prawdziwe strzały AN/M2 (nagranie qubodup, freesound 183656, CC0 — pocięte w projekcie B-17, assets/audio/m2/CREDITS.md):
-    // + warstwa uderzenia z paczki „M2 Aircraft Turret V3” (synteza, CREDITS.md). turret = we własnej wieżyczce,
+    // od 2026-12-22 tylko jako warstwa trzasku, reszta strzału to synteza (tools/audio/m2_50.py, CREDITS.md). turret = we własnej wieżyczce,
     // ext_near = przy km burtowym (otwarty właz), cab_near = cudza wieżyczka przez kadłub (stłumione, ciszej), ext_far = z daleka; *_tail = wybrzmienie
     AudioStream[] m2Wieza = Array.Empty<AudioStream>(), m2Blisko = Array.Empty<AudioStream>(), m2Kadlub = Array.Empty<AudioStream>(), m2Daleko = Array.Empty<AudioStream>();
     AudioStream[] ogonBlisko = Array.Empty<AudioStream>(), ogonKadlub = Array.Empty<AudioStream>(), ogonDaleko = Array.Empty<AudioStream>();
@@ -150,9 +150,9 @@ void fragment() {
                 Direction = new Vector3(0, -1, 0), Spread = 25, InitialVelocityMin = 1.2f, InitialVelocityMax = 2f,
                 Gravity = new Vector3(0, -9.8f, 0), AngularVelocityMin = -720, AngularVelocityMax = 720,
             };
-            s.Huk = new AudioStreamPlayer3D { Stream = strzal, Bus = Ustawienia.SzynaEfekty, UnitSize = 8, MaxPolyphony = 6, MaxDistance = 3000, Position = s.Os };
-            s.Huk.MaxPolyphony = 6; s.Huk.UnitSize = 10;   // strzał z warstwą uderzenia trwa ~0,35 s
-            s.Huk2 = new AudioStreamPlayer3D { Stream = strzal, Bus = Ustawienia.SzynaEfekty, UnitSize = 10, MaxPolyphony = 6, MaxDistance = 3000, Position = s.Os };
+            s.Huk = new AudioStreamPlayer3D { Stream = strzal, Bus = Ustawienia.SzynaEfekty, UnitSize = 8, MaxPolyphony = 10, MaxDistance = 3000, Position = s.Os };
+            s.Huk.UnitSize = 10;   // strzał trwa ~0,62 s, więc przy 800/min nakłada się 8–9; mniejsza polifonia ucinałaby wybrzmienia
+            s.Huk2 = new AudioStreamPlayer3D { Stream = strzal, Bus = Ustawienia.SzynaEfekty, UnitSize = 10, MaxPolyphony = 10, MaxDistance = 3000, Position = s.Os };
             s.Ogon = new AudioStreamPlayer3D { Bus = Ustawienia.SzynaEfekty, UnitSize = 10, MaxDistance = 3000, Position = s.Os };
             // bez tego Godot ucina wszystko do +3 dB i własny km grał ok. 9 dB ciszej niż silniki w kabinie
             s.Huk.MaxDb = s.Huk2.MaxDb = s.Ogon.MaxDb = WzmHuku;
