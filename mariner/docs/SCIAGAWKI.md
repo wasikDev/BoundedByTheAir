@@ -165,8 +165,12 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
 
 - **B** = widok przez celownik (okular pod dziobem). Mysz przesuwa linię celowania, kółko powiększa.
 - **LPM** na wodzie = cel (blisko okrętu celownik sam go śledzi), **PPM** = skasuj. Piloci muszą włączyć celownik (pulpit 35) i P.D.I. (34).
-- Celownik pokazuje czas do zrzutu i poprawkę, sam otwiera drzwi komór i zrzuca **parę** bomb (4 bomby = 2 podejścia).
-  Bez klucza bomb u pilotów (pulpit 32) bomby nie wybuchają. Minięcie celu o ponad 400 m w bok — nie zrzuca, nowe podejście.
+- **Tablica bomb (lewa burta), przed nalotem:** MASTER ON, STABIL. ON, szyny ON, dźwignia zamków w górę, BOMB FUSING na NOSE & TAIL,
+  podnieś osłonę i AUTO. ON. Bez tego celownik nie zrzuci; gra pisze, czego brakuje.
+- Celownik pokazuje czas do zrzutu i poprawkę, sam otwiera drzwi komór i zrzuca serię (domyślnie 2 bomby, 4 bomby = 2 podejścia).
+- **Bez celownika:** osłona i MANUAL ON, klucz zrzutu na przewodzie: pierwsze naciśnięcie otwiera drzwi, drugie zrzuca.
+- **Awaryjnie:** czerwony przycisk w rurce = wszystkie bomby, zawsze uzbrojone (zamki muszą być UNLOCK).
+- Bez klucza bomb u pilotów (pulpit 32) bomby nie wybuchają. Minięcie celu o ponad 400 m w bok — nie zrzuca, nowe podejście.
 
 ## Strzelcy burtowi (lewy i prawy)
 
