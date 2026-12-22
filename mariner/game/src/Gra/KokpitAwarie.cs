@@ -35,9 +35,11 @@ public partial class Kokpit
         ["WLAZ_53"] = (new[] { new Ruch("AW_WLAZ_53", new Vector3(1, 0, 0), false, new[] { 0f, -95f }) }, "AW_WLAZ_53_UCHWYT", 0.12f),
     };
 
-    // uchwyty gaśnic (AN: bombardier, mechanik, przejście przy pokładzie lotniczym 5 lb, kadłub tylny przy wieżyczce)
-    static readonly Vector3[] PozGasnic = { new(0.55f, 1.30f, 1.90f), new(0.95f, 2.55f, 6.30f), new(-0.55f, 1.45f, 7.30f), new(0.62f, 1.40f, 13.90f) };
-    static readonly Vector3 PozPrzekladni = new(0.0f, 3.02f, 9.95f), PozKorbyUchwyt = new(-0.70f, 1.75f, 9.85f);
+    // uchwyty gaśnic (AN: bombardier, mechanik, przejście przy pokładzie lotniczym 5 lb, kadłub tylny przed wieżyczką grzbietową;
+    // rys. SAD s. 85 poz. 29), każda na ścianie: gródź 5, prawa burta, gródź 11, gródź 24. Do 2026-12-22 wisiały w powietrzu, a 3. w drzwiach.
+    static readonly Vector3[] PozGasnic = { new(0.60f, 1.35f, 2.76f), new(1.115f, 2.55f, 6.30f), new(0.03f, 1.45f, 5.755f), new(0.36f, 1.85f, 12.12f) };
+    static readonly Vector3[] SciankaGasnic = { Vector3.Back, Vector3.Right, Vector3.Forward, Vector3.Forward };   // w którą stronę jest ściana
+    static readonly Vector3 PozPrzekladni = new(0.0f, 3.02f, 9.95f), PozKorbyUchwyt = new(-0.70f, 1.75f, 9.94f);
 
     readonly Node3D?[] gasnice = new Node3D?[4];
     Node3D? korba, ogienWezel, przeciekWezel;
@@ -66,6 +68,55 @@ public partial class Kokpit
         return n;
     }
 
+    // obrys poszycia na st. 2,435 (wysokość, półszerokość), zmierzony z PBM3D_gra.glb minus 5 mm
+    static readonly Vector2[] ObrysGrodziTablicy =
+    {
+        new(2.50f, 1.077f), new(2.65f, 1.075f), new(2.80f, 1.064f), new(2.90f, 1.047f), new(3.00f, 1.017f), new(3.07f, 0.984f), new(3.15f, 0.943f), new(3.22f, 0.896f), new(3.28f, 0.840f),
+        new(3.34f, 0.776f), new(3.38f, 0.710f), new(3.41f, 0.646f), new(3.45f, 0.552f), new(3.48f, 0.473f), new(3.51f, 0.392f), new(3.55f, 0.247f), new(3.57f, 0.160f), new(3.59f, 0.020f),
+    };
+
+    /// <summary>Gródź za tablicą pilotów (z dziobu widać było jej tył i szpary do kabiny) i drabinka na skrzydło w uchwytach.</summary>
+    void PrzedzialyDrobne(Material zielen, Material stal)
+    {
+        var sciana = new StandardMaterial3D { AlbedoColor = new Color("687552"), Roughness = 0.75f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
+        const float s = 2.435f;
+        var st = new SurfaceTool();
+        st.Begin(Mesh.PrimitiveType.Triangles);
+        st.SetNormal(Vector3.Forward);
+        for (int i = 0; i + 1 < ObrysGrodziTablicy.Length; i++)
+        {
+            var (a, b) = (ObrysGrodziTablicy[i], ObrysGrodziTablicy[i + 1]);
+            Vector3 al = new(-a.Y, a.X, s), ap = new(a.Y, a.X, s), bl = new(-b.Y, b.X, s), bp = new(b.Y, b.X, s);
+            foreach (var v in new[] { al, ap, bp, al, bp, bl }) st.AddVertex(v);
+        }
+        Bryla(this, st.Commit(), sciana, Vector3.Zero, null, "GRODZ_TABLICY");
+        Bryla(this, new BoxMesh { Size = new Vector3(2.10f, 0.012f, 0.175f) }, sciana, new Vector3(0, 2.506f, 2.522f));   // zamknięcie do krawędzi podestu
+        foreach (float x in new[] { -0.72f, -0.36f, 0f, 0.36f, 0.72f })   // usztywnienia od strony dziobu
+        {
+            float gora = 2.52f;
+            for (float h = 2.52f; h < 3.58f && PolObrysu(h) > Mathf.Abs(x) + 0.03f; h += 0.01f) gora = h;
+            Bryla(this, new BoxMesh { Size = new Vector3(0.022f, gora - 2.52f, 0.018f) }, sciana, new Vector3(x, (gora + 2.52f) / 2, s - 0.009f));
+        }
+        Bryla(this, new BoxMesh { Size = new Vector3(2.06f, 0.022f, 0.016f) }, sciana, new Vector3(0, 2.86f, s - 0.008f));
+
+        // drabinka 85 do otworu 27 w spodzie skrzydła: złożona w uchwytach na grodzi przedniego dźwigara (st. 8,015), lewa strona
+        const float xd = -0.62f, z = 7.978f;
+        foreach (int zn in new[] { -1, 1 })
+        {
+            Bryla(this, new CylinderMesh { TopRadius = 0.016f, BottomRadius = 0.016f, Height = 1.86f, RadialSegments = 10 }, stal, new Vector3(xd + 0.17f * zn, 2.00f, z));
+            foreach (float h in new[] { 1.45f, 2.55f }) Bryla(this, new BoxMesh { Size = new Vector3(0.06f, 0.03f, 0.05f) }, zielen, new Vector3(xd + 0.17f * zn, h, z + 0.008f));   // uchwyty
+        }
+        for (int k = 0; k < 7; k++)
+            Bryla(this, new CylinderMesh { TopRadius = 0.011f, BottomRadius = 0.011f, Height = 0.34f, RadialSegments = 8 }, stal, new Vector3(xd, 1.17f + 0.27f * k, z), new Vector3(0, 0, 90));
+    }
+
+    static float PolObrysu(float h)
+    {
+        var o = ObrysGrodziTablicy;
+        for (int i = 0; i + 1 < o.Length; i++) if (h <= o[i + 1].X) return Mathf.Lerp(o[i].Y, o[i + 1].Y, (h - o[i].X) / (o[i + 1].X - o[i].X));
+        return 0;
+    }
+
     /// <summary>Tworzy węzły i bryły elementów awarii (przed mapowaniem elementów w Zbuduj).</summary>
     void ZbudujAwarieWezly()
     {
@@ -75,6 +126,7 @@ public partial class Kokpit
         var zielen = Mat(new Color(0.30f, 0.34f, 0.24f), 0.2f, 0.7f);   // Interior Green
         var khaki = Mat(new Color(0.48f, 0.42f, 0.28f), 0.0f, 0.9f);
 
+        var obejma = Mat(new Color(0.55f, 0.56f, 0.58f), 0.8f, 0.35f); obejma.CullMode = BaseMaterial3D.CullModeEnum.Disabled;
         // gaśnice CO₂ w uchwytach: czerwona butla z czarną głowicą i lejkiem
         for (int i = 0; i < 4; i++)
         {
@@ -85,8 +137,11 @@ public partial class Kokpit
             Bryla(butla, new CylinderMesh { TopRadius = r, BottomRadius = r, Height = h, RadialSegments = 16 }, czerwony, Vector3.Zero);
             Bryla(butla, new CylinderMesh { TopRadius = 0.02f, BottomRadius = 0.03f, Height = 0.07f, RadialSegments = 10 }, czarny, new Vector3(0, h / 2 + 0.035f, 0));
             Bryla(butla, new CylinderMesh { TopRadius = 0.045f, BottomRadius = 0.012f, Height = 0.14f, RadialSegments = 10 }, czarny, new Vector3(0.06f, h / 2 + 0.02f, 0), new Vector3(0, 0, -60));
-            Bryla(n, new BoxMesh { Size = new Vector3(0.16f, 0.03f, 0.03f) }, stal, new Vector3(0, -h * 0.2f, 0.0f));   // obejma
-            Bryla(n, new BoxMesh { Size = new Vector3(0.16f, 0.03f, 0.03f) }, stal, new Vector3(0, h * 0.25f, 0.0f));
+            var sc = SciankaGasnic[i]; bool wBok = Mathf.Abs(sc.X) > 0.5f;
+            Bryla(n, new BoxMesh { Size = wBok ? new Vector3(0.012f, h * 0.8f, 0.10f) : new Vector3(0.10f, h * 0.8f, 0.012f) }, zielen, sc * (r + 0.010f));   // płyta na ścianie
+            foreach (float y in new[] { -h * 0.2f, h * 0.25f })   // obejmy
+                Bryla(n, new CylinderMesh { TopRadius = r + 0.004f, BottomRadius = r + 0.004f, Height = 0.025f, RadialSegments = 16, CapTop = false, CapBottom = false }, obejma, new Vector3(0, y, 0));
+            Bryla(n, new BoxMesh { Size = new Vector3(r * 1.6f, 0.02f, r * 1.6f) }, stal, new Vector3(0, -h / 2 - 0.01f, 0));   // półeczka pod butlą
             gasnice[i] = butla;
         }
 
@@ -122,6 +177,7 @@ public partial class Kokpit
         {
             var p = Wezel(nazwa, poz);
             Bryla(p, new CylinderMesh { TopRadius = 0.05f, BottomRadius = 0.05f, Height = 0.30f, RadialSegments = 14 }, kolor, Vector3.Zero);
+            Bryla(p, new CylinderMesh { TopRadius = 0.08f, BottomRadius = 0.08f, Height = 0.02f, RadialSegments = 16 }, stal, new Vector3(0, -0.155f, 0));   // stopa na podłodze
             var dz = Wezel(nazwa == "AW_POMPA" ? "AW_POMPA_DZWIGNIA" : "AW_ZEZA_DZWIGNIA", new Vector3(0, 0.15f, 0), p);
             Bryla(dz, new BoxMesh { Size = new Vector3(0.025f, 0.025f, 0.38f) }, stal, new Vector3(0, 0.02f, 0.17f));
             Bryla(dz, new CylinderMesh { TopRadius = 0.02f, BottomRadius = 0.02f, Height = 0.10f, RadialSegments = 8 }, czarny, new Vector3(0, 0.02f, 0.36f), new Vector3(0, 0, 90));
@@ -129,6 +185,9 @@ public partial class Kokpit
         var zaw = Wezel("AW_ZEZA_ZAWOR", new Vector3(-0.36f, 1.40f, 8.42f));
         Bryla(zaw, new CylinderMesh { TopRadius = 0.06f, BottomRadius = 0.06f, Height = 0.02f, RadialSegments = 16 }, czarny, Vector3.Zero, new Vector3(90, 0, 0));
         Bryla(zaw, new BoxMesh { Size = new Vector3(0.02f, 0.10f, 0.02f) }, stal, new Vector3(0, 0.04f, 0.02f));
+        Bryla(zaw, new CylinderMesh { TopRadius = 0.016f, BottomRadius = 0.016f, Height = 0.34f, RadialSegments = 10 }, stal, new Vector3(0, -0.17f, -0.026f));   // rura zaworu do podłogi
+
+        PrzedzialyDrobne(zielen, stal);
 
         // płytka zrzutu paliwa, odladzaczy i rączka CO₂ pod tablicą przełączników mechanika (tablica patrzy do przodu, −s)
         var plyta = Wezel("AW_PLYTA_FE", new Vector3(0.42f, 2.90f, 6.925f));

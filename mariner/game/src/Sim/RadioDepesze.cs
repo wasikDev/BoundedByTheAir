@@ -8,7 +8,7 @@ using System.Collections.Generic;
 
 namespace Mariner.Sim;
 
-public enum RodzajDepeszy { Kontakt, Pozycja, Pogoda, Paliwo, Awaria, Powrot, Rutyna, Pytanie, Ratunek }
+public enum RodzajDepeszy { Kontakt, Pozycja, Pogoda, Paliwo, Awaria, Powrot, Rutyna, Pytanie, Ratunek, Wynik }
 
 public class Depesza
 {
@@ -74,7 +74,7 @@ public static class RadioDepesze
         D(RodzajDepeszy.Kontakt, "ENEMY SHIP SIGHTED BY RADAR", "ENEMY RADAR",
             "R RADAR CONTACT RCVD GIVE COURSE SPEED", "R ROGER RADAR CONTACT DF BEARING {QTE}", "R RCVD STAND BY FOR ORDERS");
         D(RodzajDepeszy.Kontakt, "ENEMY SHIP SIGHTED VISUAL", "SIGHTED VISUAL",
-            "R VISUAL CONTACT RCVD WHAT TYPE", "R ROGER SIGHTING REPORT TYPE AND COURSE", "R RCVD DO NOT ATTACK SHADOW ONLY");
+            "R VISUAL CONTACT RCVD WHAT TYPE", "R ROGER SIGHTING REPORT TYPE AND COURSE", "R RCVD ATTACK WHEN ORDERED");
         D(RodzajDepeszy.Kontakt, "ONE DESTROYER COURSE NORTH SPEED 15", "DESTROYER",
             "R ONE DD NORTH 15 KNOTS RCVD", "R DESTROYER ROGER TRACK HIM", "R DD RCVD AVOID HIS GUNS");
         D(RodzajDepeszy.Kontakt, "ONE TRANSPORT COURSE SOUTH SPEED 8", "TRANSPORT",
@@ -165,6 +165,13 @@ public static class RadioDepesze
             "R RCVD MAYDAY YOUR POSIT {QTE} {NM} MILES", "R RESCUE LAUNCHED ETA {ETAR}", "R GIVE POSITION");
         D(RodzajDepeszy.Ratunek, "SURVIVORS IN WATER", "SURVIVORS",
             "R DROP RAFT AND MARK", "R RCVD RESCUE VESSEL SENT TO {QTE} {NM} MILES", "R CIRCLE AND REPORT");
+        // ---- wynik ataku na okręt (kończy zadanie bombardiera, Misja.KrokAtaku) ----
+        D(RodzajDepeszy.Wynik, "ENEMY SHIP SUNK", "SUNK",
+            "R SHIP SUNK WELL DONE STEER {QDM} FOR BASE", "R SUNK RCVD CONGRATULATIONS ALL HANDS", "R BRAVO RETURN TO BASE {NM} MILES");
+        D(RodzajDepeszy.Wynik, "ENEMY SHIP DAMAGED", "DAMAGED",
+            "R DAMAGED RCVD RETURN TO BASE STEER {QDM}", "R ROGER GOOD HIT COME HOME", "R DAMAGED ROGER SURFACE FORCE WILL FINISH HIM");
+        D(RodzajDepeszy.Wynik, "ATTACK MADE NO HITS", "NO HITS",
+            "R NO HITS RCVD RETURN TO BASE STEER {QDM}", "R ROGER BETTER LUCK NEXT TIME", "R RCVD STRIKE GROUP WILL TAKE OVER");
 
         string[] opisy =
         {
@@ -213,6 +220,9 @@ public static class RadioDepesze
             "SOS, wodujemy awaryjnie",
             "Mayday, spadamy",
             "Rozbitkowie w wodzie",
+            "Wynik ataku: okręt zatopiony",
+            "Wynik ataku: okręt uszkodzony",
+            "Wynik ataku: bez trafień",
         };
         for (int i = 0; i < Lista.Count && i < opisy.Length; i++) Lista[i].Opis = opisy[i];
 

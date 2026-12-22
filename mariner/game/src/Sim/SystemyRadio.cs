@@ -303,6 +303,7 @@ public partial class Systemy
                     PotwierdzeniaBazy++;
                     if (odpRodzaj == (int)RodzajDepeszy.Kontakt) MeldunkiKontaktu++;
                     if (odpRodzaj == (int)RodzajDepeszy.Ratunek) MeldunkiSos++;
+                    if (odpRodzaj == (int)RodzajDepeszy.Wynik) MeldunkiWyniku++;
                     Komunikat("baza potwierdza odbiór (R) — słychać na 4235 kHz");
                 }
                 else Komunikat("baza nie zrozumiała depeszy — prosi o powtórzenie (AGN)");

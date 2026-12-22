@@ -17,8 +17,11 @@ public partial class Systemy
     public static double? WrogWymuszony;      // --wrog=s: po s sekundach lotu niezależnie od etapu (próby, zrzuty)
     public static double WrogOdleglosc = 8000;
     public bool WrogJest { get { foreach (var w in Wrogowie) if (w.Jest) return true; return false; } }
-    /// <summary>Skutki jednego trafienia Zero (awarie, instalacje, rany): 1,4 od 2026-12-15 (było 1).</summary>
-    public static double MnoznikObrazen = 1.4;
+    /// <summary>Skutki jednego trafienia Zero w samolocie (awarie, instalacje, dziury w skrzydłach): 3 od 2026-12-22 (wcześniej 1,4).
+    /// Po PR 195 mamy ok. 11–13 trafień na 4 min walki; przy 1,4 poza przeciekiem dna coś psuło się w 9 z 24 walk, przy 3 w 16 z 24. Zgadnięte.</summary>
+    public static double MnoznikObrazen = 3.0;
+    /// <summary>To samo dla ran załogi (RanyZalogi.Skutek) — osobno, żeby mocniejsze uszkodzenia samolotu nie zabijały częściej ludzi.</summary>
+    public static double MnoznikRan = 1.4;
     public int TrafienWNas, TrafienWroga, Zestrzelone, PociskowWroga, Trafien20WNas;
     Misja? misjaWroga;
     readonly List<Pocisk> pociskiWroga = new();
@@ -189,7 +192,7 @@ public partial class Systemy
         trafienOdMeldunku++;
         // 20 mm z zapalnikiem i odłamkami vs 7,7 mm; × MnoznikObrazen (2026-12-15: mniej trafień, każde groźniejsze)
         double sila = (r == RodzajBroni.Dzialko20 ? 1 : 0.25) * MnoznikObrazen;
-        double ubytek = (r == RodzajBroni.Dzialko20 ? 0.09 : 0.012) * MnoznikObrazen;   // zgadnięte: ok. 6–8 trafień 20 mm w jedno miejsce niszczy odcinek
+        double ubytek = (r == RodzajBroni.Dzialko20 ? 0.09 : 0.012) * MnoznikObrazen;   // zgadnięte: ok. 4 trafienia 20 mm w jedno miejsce niszczą odcinek
         string gdzie;
         int sil = GondolaSilnika(g);
         if (sil >= 0)

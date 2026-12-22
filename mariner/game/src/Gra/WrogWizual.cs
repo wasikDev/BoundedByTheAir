@@ -43,6 +43,7 @@ public partial class WrogWizual : Node3D
     readonly AudioStream[,][] hukZero = new AudioStream[2, 4][];
     /// <summary>Granica bliski/daleki dźwięk strzału (m).</summary>
     public const double ZeroBlisko = 350;
+    const float WzmHuku = 8;   // dB, broń Zero przebija się przez nasze silniki z ok. 100 m (zgadnięte, 2026-12-22)
     static AudioStream[] WczytajZero(string nazwa)
     {
         var l = new System.Collections.Generic.List<AudioStream>();
@@ -217,9 +218,9 @@ public partial class WrogWizual : Node3D
                     {   // nagrania mają już barwę broni — wysokość tylko z Dopplera i drobnego rozrzutu
                         huk.Stream = zestaw[los.Next(zestaw.Length)];
                         huk.PitchScale = j.Dopp * (0.97f + 0.06f * (float)los.NextDouble());
-                        huk.VolumeDb = pers % 2 == 1 ? 4 : 0;   // „daleko” jest w pliku ~6 dB ciszej, a odległość i tak tłumi
+                        huk.VolumeDb = WzmHuku + (pers % 2 == 1 ? 4 : 0);   // „daleko” jest w pliku ~6 dB ciszej, a odległość i tak tłumi
                     }
-                    else { huk.Stream = strzal; huk.PitchScale = dz ? 0.7f : 1.2f; huk.VolumeDb = 0; }
+                    else { huk.Stream = strzal; huk.PitchScale = dz ? 0.7f : 1.2f; huk.VolumeDb = WzmHuku; }
                     huk.Play();
                 }
             }

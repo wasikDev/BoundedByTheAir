@@ -15,6 +15,8 @@ public static class ListaRozruchu
         public double Napiecie, Go9Grzanie, RadarGrzanie, ApuCisnOleju;
         public bool DzialaL, DzialaP, PradPrzyrz;
         public double AntenaWl, BazaOdlM;   // antena wleczona 0..1, odległość od bazy [m]
+        public bool Atak;                   // trwa rozkaz ataku na okręt (Misja.AtakTrwa)
+        public int KodIff;                  // tryb IFF dnia z rozkazu (1–4)
         public bool Noc;                    // Pogoda.Ciemno(zegar): lampki stanowisk i czerwone światło przedziałów
     }
 
@@ -205,9 +207,23 @@ public static class ListaRozruchu
         new("tablica bomb: MASTER ON, stabilizator celownika ON", new[] { Czekaj((k, w) => Prad(w) && Kabina.ObwodWl(k, 6), "prąd na dziobie (mechanik: szyna, obwód G7)"),
             On("BOM_GLOWNY", "MASTER ON"), On("BOM_STABILIZATOR", "STABIL. POWER ON") }),
         new("szyny bomb ON, zamki UNLOCK, zapalniki NOSE & TAIL",
-            new[] { new War("BOM_SZYNA_1", (k, w) => W(k, "BOM_SZYNA_1") || W(k, "BOM_SZYNA_2") || W(k, "BOM_SZYNA_3") || W(k, "BOM_SZYNA_4"), "co najmniej jedna szyna ON", k => 1),
+            new[] { On("BOM_SZYNA_1", "szyna 1 ON"), On("BOM_SZYNA_2", "szyna 2 ON"), On("BOM_SZYNA_3", "szyna 3 ON"), On("BOM_SZYNA_4", "szyna 4 ON"),
                     On("BOM_ZAMKI", "dźwignia zamków w górę"), On("BOM_ZAPALNIKI", "BOMB FUSING na NOSE & TAIL") }),
         new("podnieś osłonę i włącz BOMB RELEASE AUTO.", new[] { On("BOM_AUTOMAT_OSL", "osłona AUTO."), On("BOM_AUTOMAT", "AUTO. ON") }),
+    };
+
+    // piloci: to, bez czego celownik i bomby nie działają (SystemyPulpit.cs)
+    static readonly Krok[] pilotAtak =
+    {
+        new("do ataku: CELOWNIK (pulpit 35), P.D.I. (34), klucz bomb w gnieździe (32)",
+            new[] { On("CELOWNIK", "CELOWNIK ON"), On("PDI", "P.D.I. ON"), On("KLUCZ_BOMB", "klucz bomb w gnieździe 32 (bez niego bomby nie wybuchają)") }),
+    };
+
+    static Krok[] PilotPowrot(int kod) => new Krok[]
+    {
+        new($"IFF na powrót: zasilanie, nadawanie, tryb {kod} (kod dnia), inaczej baza weźmie nas za obcych",
+            new[] { On("BEZP12_4", "wyłącznik IFF i ATA (pulpit 12)"), On("IFF_OSL_1", "osłona IFF 1"), On("IFF_1", "IFF zasilanie"),
+                    On("IFF_OSL_2", "osłona IFF 2"), On("IFF_2", "IFF nadawanie"), Poz("IFF_TRYB", kod - 1, $"IFF tryb {kod}") }),
     };
 
     static Krok[]? Lista(string stanowisko) => stanowisko switch
@@ -221,8 +237,15 @@ public static class ListaRozruchu
     };
 
     /// <summary>Procedury w locie (radar, radio i bombardier; reszta stanowisk ma ogólne zadanie w Hud).</summary>
-    static Krok[]? ListaLotu(string stanowisko, EtapMisji etap) => (stanowisko, etap) switch
+    static Krok[]? ListaLotu(string stanowisko, EtapMisji etap, Wsk w) => (stanowisko, etap) switch
     {
+        ("pilot" or "copilot", EtapMisji.Kontakt) => pilotAtak,
+        ("pilot" or "copilot", EtapMisji.Zameldowano) when w.Atak => pilotAtak,
+        ("pilot" or "copilot", EtapMisji.Zameldowano or EtapMisji.Powrot) when w.KodIff > 0 => PilotPowrot(w.KodIff),
+        ("bombardier", EtapMisji.Zameldowano) when w.Atak => bombardier,
+        ("radar", EtapMisji.Kontakt) => radarPatrol,
+        ("radar", EtapMisji.Zameldowano) when w.Atak => radarPatrol,
+        ("radio", EtapMisji.Zameldowano) when w.Atak => radioPatrol,
         ("radar", EtapMisji.Patrol) => radarPatrol,
         ("radar", EtapMisji.Zameldowano or EtapMisji.Powrot) => radarPowrot,
         ("radio", EtapMisji.Patrol) => radioPatrol,
@@ -249,7 +272,7 @@ public static class ListaRozruchu
     public static Podpowiedz? Rozruch(string stanowisko, StanKabiny k, Wsk w) => Pierwszy(Lista(stanowisko), "ROZRUCH", k, w, true);
 
     /// <summary>Pierwszy niewykonany krok procedury radaru / radia na danym etapie lotu albo null.</summary>
-    public static Podpowiedz? WLocie(string stanowisko, EtapMisji etap, StanKabiny k, Wsk w) => Pierwszy(ListaLotu(stanowisko, etap), "PROCEDURA", k, w, false);
+    public static Podpowiedz? WLocie(string stanowisko, EtapMisji etap, StanKabiny k, Wsk w) => Pierwszy(ListaLotu(stanowisko, etap, w), "PROCEDURA", k, w, false);
 
     /// <summary>Pierwszy niewykonany krok („ROZRUCH 3/9: …”) albo null, gdy stanowisko gotowe (albo nie ma listy).</summary>
     public static string? NastepnyKrok(string stanowisko, StanKabiny k, Wsk w) => Rozruch(stanowisko, k, w)?.Tekst;
@@ -285,7 +308,7 @@ public static class ListaRozruchu
     public static Ruch RuchRozruchu(string stanowisko, StanKabiny k, Wsk w, int maxKrokow = 99) => NastepnyRuch(Lista(stanowisko), k, w, maxKrokow);
 
     /// <summary>Bot: następny ruch procedury w locie (radar, radio) na danym etapie misji.</summary>
-    public static Ruch RuchWLocie(string stanowisko, EtapMisji etap, StanKabiny k, Wsk w) => NastepnyRuch(ListaLotu(stanowisko, etap), k, w, 99);
+    public static Ruch RuchWLocie(string stanowisko, EtapMisji etap, StanKabiny k, Wsk w) => NastepnyRuch(ListaLotu(stanowisko, etap, w), k, w, 99);
 
     /// <summary>Bot radia: gotowość nadajnika do meldunku (procedura z etapu kontaktu, też przy wodowaniu awaryjnym).</summary>
     public static Ruch RuchNadajnika(StanKabiny k, Wsk w) => NastepnyRuch(radioKontakt, k, w, 3);
@@ -293,7 +316,7 @@ public static class ListaRozruchu
     /// <summary>Do testów: wszystkie elementy kabiny, które listy sprawdzają (muszą istnieć w Kabina).</summary>
     public static IEnumerable<string> Elementy()
     {
-        foreach (var l in new[] { mechanik, pilot, radio, radioPatrol, radioKontakt, radioPowrot, radar, radarPatrol, radarPowrot, nawigator, bombardier })
+        foreach (var l in new[] { mechanik, pilot, radio, radioPatrol, radioKontakt, radioPowrot, radar, radarPatrol, radarPowrot, nawigator, bombardier, pilotAtak, PilotPowrot(1) })
             foreach (var k in l) foreach (var w in k.W) if (w.Id != null) yield return w.Id;
     }
 

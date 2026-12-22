@@ -1,7 +1,8 @@
 // Rany załogi (od 2026-12-15): pocisk, który przebił poszycie (Systemy.NoweTrafienia: wlot, kierunek, broń), może trafić
 // członka załogi stojącego albo siedzącego na torze. Ciało = odcinek (biodra–barki) o promieniu ~0,2 m.
 // 7,7 mm: przelot 2,5 m za poszyciem; 20 mm: wybuch 0,15 m za poszyciem, odłamki do ~0,9 m.
-// Stopnie: 0 zdrowy, 1 ranny, 2 ciężko ranny, 3 zabity. Skutki w grze (Gra/Rany.cs): wolniejszy chód, drżące ręce
+// Od 2026-12-22 trafienie rani jedną z 7 części ciała, a krew, ból i omdlenia prowadzi Sim/ZdrowieZalogi.cs.
+// Stopnie ogólne: 0 zdrowy, 1 ranny, 2 ciężko ranny, 3 zabity. Skutki w grze (Gra/Rany.cs): wolniejszy chód, drżące ręce
 // (celowanie, klikanie), słabsze stery u rannego pilota; zabity nie rusza się, nie klika, nie steruje, nie strzela.
 // Liczby są założeniem gry (C) — do kalibracji po testach.
 using System;
@@ -23,6 +24,8 @@ public static class RanyZalogi
     public static (W3 Dol, W3 Gora) Cialo(W3 stopy, W3 srodek, PostawaZalogi.Stan postawa, double yaw)
     {
         if (postawa == PostawaZalogi.Stan.Stoi) return Cialo(stopy);
+        if ((int)postawa == PozaSamolotem.KodPlywa) return (stopy - new W3(0, 0.6, 0), stopy + new W3(0, 0.15, 0));   // stopy = woda przy głowie
+        if ((int)postawa is PozaSamolotem.KodStoi or PozaSamolotem.KodLowi or PozaSamolotem.KodRyba) return Cialo(stopy);
         if ((int)postawa is >= 4 and < 10)
         {   // stoi na burcie, suficie albo grodzi
             var n = PostawaZalogi.Osie[(int)postawa - 4];
@@ -34,23 +37,50 @@ public static class RanyZalogi
         return (c - k, c + k);
     }
 
-    /// <summary>O ile stopni (0–3) rośnie rana; 3 = zabity od razu.</summary>
-    public static int Skutek(W3 wlot, W3 kier, RodzajBroni r, W3 dol, W3 gora, Random los)
+    /// <summary>Skutek pocisku: rana o stopniu 1–3 (0 = nic) i trafiona część ciała (miejsce na osi ciała i strona).
+    /// Od 2026-12-22 pocisk nie zabija losowo: zabija krytyczna rana głowy, klatki albo brzucha ponad miarę (ZdrowieZalogi.Zran) i wykrwawienie.
+    /// siedzi: oś ciała siedzącego kończy się na biodrach, nogi są przed nią (najniższa ćwiartka = uda).</summary>
+    public static (int Stopien, CzescCiala Czesc) Skutek(W3 wlot, W3 kier, RodzajBroni r, W3 dol, W3 gora, Random los, bool siedzi = false)
     {
-        double m = Systemy.MnoznikObrazen;
+        double m = Systemy.MnoznikRan;
         if (r == RodzajBroni.Dzialko20)
-        {
-            double d = OdlPunktu(wlot + kier * 0.15, dol, gora);
-            if (d < 0.35) return los.NextDouble() < 0.5 ? Zabity : Ciezko;
-            if (d < 0.9 && los.NextDouble() < 0.35 * m) return los.NextDouble() < 0.25 ? Ciezko : Ranny;
-            return 0;
+        {   // odłamki: najbliższa część ciała
+            var w = wlot + kier * 0.15;
+            var (d, t, bok) = Najblizej(w, dol, gora);
+            var c = Czesc(t, bok, siedzi, los);
+            if (d < 0.35) return (los.NextDouble() < 0.4 ? 4 : 3, c);
+            if (d < 0.9 && los.NextDouble() < 0.35 * m) return (los.NextDouble() < 0.3 ? 2 : 1, c);
+            return (0, c);
         }
         // 7,7 mm: najbliższe podejście toru (próbki co 5 cm) do osi ciała
-        double best = 1e9;
-        for (int i = 0; i <= 50; i++) best = Math.Min(best, OdlPunktu(wlot + kier * (0.05 * i), dol, gora));
-        if (best > PromienCiala) return 0;
+        double best = 1e9, bt = 0, bb = 0;
+        for (int i = 0; i <= 50; i++)
+        {
+            var (d, t, bok) = Najblizej(wlot + kier * (0.05 * i), dol, gora);
+            if (d < best) { best = d; bt = t; bb = bok; }
+        }
+        var cz = Czesc(bt, bb, siedzi, los);
+        if (best > PromienCiala) return (0, cz);
         double u = los.NextDouble();
-        return u < 0.10 * m ? Zabity : u < 0.35 * m ? Ciezko : Ranny;
+        return (u < 0.12 * m ? 3 : u < 0.50 * m ? 2 : 1, cz);
+    }
+
+    /// <summary>Część ciała z położenia na osi (0 = dół, 1 = barki/oczy) i strony (znak: − lewa, + prawa).</summary>
+    static CzescCiala Czesc(double t, double bok, bool siedzi, Random los)
+    {
+        bool lewa = Math.Abs(bok) < 0.02 ? los.NextDouble() < 0.5 : bok < 0;
+        if (t > 0.88) return CzescCiala.Glowa;
+        double nogi = siedzi ? 0.25 : 0.50, brzuch = siedzi ? 0.48 : 0.66;
+        if (t < nogi) return lewa ? CzescCiala.NogaL : CzescCiala.NogaP;
+        if (Math.Abs(bok) > 0.11 || los.NextDouble() < 0.25) return lewa ? CzescCiala.RekaL : CzescCiala.RekaP;
+        return t < brzuch ? CzescCiala.Brzuch : CzescCiala.Klatka;
+    }
+
+    /// <summary>Uderzenie o kadłub: która część ciała (głowa najgroźniejsza, kończyny najczęściej).</summary>
+    public static CzescCiala CzescUderzenia(Random los)
+    {
+        double u = los.NextDouble();
+        return u < 0.22 ? CzescCiala.Glowa : u < 0.42 ? CzescCiala.Klatka : (CzescCiala)(3 + los.Next(4));
     }
 
     /// <summary>Uderzenie ciałem o wnętrze kadłuba (Sim/PostawaZalogi, od 2026-12-21): v = prędkość uderzenia, m/s.
@@ -65,12 +95,12 @@ public static class RanyZalogi
         return u < Math.Clamp((v - 4.5) / 5, 0, 1) ? Ranny : 0;
     }
 
-    public static int Dodaj(int stary, int skutek) => skutek >= Zabity ? Zabity : Math.Min(Zabity, stary + skutek);
-
-    static double OdlPunktu(W3 p, W3 a, W3 b)
+    /// <summary>Odległość punktu od osi ciała, miejsce na osi 0..1 i przesunięcie w prawo (oś X modelu).</summary>
+    static (double D, double T, double Bok) Najblizej(W3 p, W3 a, W3 b)
     {
         var ab = b - a;
         double t = Math.Clamp(W3.Dot(p - a, ab) / Math.Max(1e-9, W3.Dot(ab, ab)), 0, 1);
-        return (p - (a + ab * t)).Dl;
+        var d = p - (a + ab * t);
+        return (d.Dl, t, d.X);
     }
 }

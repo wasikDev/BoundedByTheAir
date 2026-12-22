@@ -28,7 +28,7 @@ public partial class KartkaDepesz : Control
         Tusz = new(0.13f, 0.12f, 0.12f), Druk = new(0.32f, 0.30f, 0.27f), Pieczec = new(0.68f, 0.10f, 0.08f, 0.85f),
         Olowek = new(0.15f, 0.22f, 0.50f), Zakres = new(0.85f, 0.75f, 0.35f, 0.45f);
 
-    const float W = 760, H = 1000, Gora = 124, Wiersz = 33f;
+    const float W = 760, H = 1000, Gora = 124, Wiersz = 31.5f;
     static int NaKolumne => (RadioDepesze.Lista.Count + 1) / 2;
 
     public override void _Ready()
@@ -117,7 +117,7 @@ public partial class KartkaDepesz : Control
 
         float yd = Gora + NaKolumne * Wiersz + 8;
         L(30, yd, 730, yd, Ramka, 1.2f);
-        T(30, yd + 20, "✓ = meldunek o kontakcie — zalicza zadanie misji.", 11, Pieczec, fontO);
+        T(30, yd + 20, "✓ = meldunek o kontakcie, zalicza zadanie misji. Na końcu listy: wynik ataku na okręt.", 11, Pieczec, fontO);
         T(30, yd + 38, "Odpowiedź: VP2 DE NBZ R ... K. Baza podaje namiar (QTE) i odległość z namierzania, kurs do bazy,", 10, Druk);
         T(30, yd + 52, "wiatr, stan morza, godzinę, ETA. Niezrozumiałe: AGN / SAY AGAIN — nadaj jeszcze raz.", 10, Druk);
         if (Nakladka) RysujPrzyciski();

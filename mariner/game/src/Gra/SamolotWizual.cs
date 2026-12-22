@@ -19,6 +19,7 @@ public partial class SamolotWizual : Node3D
     // od M05.31: kolumny sterowe i wolanty pilotów (ruch z drążka i lotek)
     readonly Node3D?[] kolumna = new Node3D?[2], wolant = new Node3D?[2];
     readonly Transform3D[] kolumna0 = new Transform3D[2], wolant0 = new Transform3D[2];
+    readonly Node3D?[] pedalL = new Node3D?[2], pedalP = new Node3D?[2];   // tools/models/rc5a_pedaly.py
     readonly Vector3[] osWolantu = { Vector3.Forward, Vector3.Forward };
     // wszystkie nieprzezroczyste siatki z położeniem w układzie modelu (statyka + ruchome części):
     // shader dostaje ich początek, więc maski urwania i ugięcie działają też na lotkach i klapach
@@ -84,6 +85,8 @@ void fragment() {
         {
             kolumna[i] = model.FindChild("PIV_KOLUMNA_" + fot[i]) as Node3D;
             wolant[i] = model.FindChild("PIV_WOLANT_" + fot[i]) as Node3D;
+            pedalL[i] = model.FindChild($"PIV_PEDAL_{fot[i]}_L") as Node3D;
+            pedalP[i] = model.FindChild($"PIV_PEDAL_{fot[i]}_P") as Node3D;
             if (kolumna[i] != null) kolumna0[i] = kolumna[i]!.Transform;
             if (wolant[i] != null) wolant0[i] = wolant[i]!.Transform;
         }
@@ -147,6 +150,8 @@ void fragment() {
         for (int j = 0; j < xw.Length && j < xWezla.Length; j++) xw[j] = (float)xWezla[j];
         foreach (var sm in materialy.Values) sm.SetShaderParameter("x_wezla", xw);
         ZbudujBron();
+        foreach (var (m, sm) in materialy) if (m.ResourceName == "MAT_Hull" && sm.GetShaderParameter("ma_kolor").AsSingle() > 0.5f) MatKadluba = sm;
+        ZbudujKomory();
         GD.Print($"Model: części {czesci.Count}, wieżyczki i km: {string.Join(",", bron.Keys)}, szkielet skrzydła: {(szkielet != null ? "tak" : "nie")}, skóra: {skora?.Name}, FRG: {(frgL != null && frgR != null ? "tak" : "nie")}, ZEWN: {(zewnL != null ? "tak" : "nie")}");
     }
 
@@ -231,6 +236,7 @@ void fragment() {
     static ShaderMaterial? ukryty;
     static ShaderMaterial Ukryty() => ukryty ??= new ShaderMaterial { Shader = new Shader { Code = "shader_type spatial; render_mode unshaded; void fragment() { discard; }" } };
     static ShaderMaterial? celownik;
+    static StandardMaterial3D? malowane;
 
     static bool WWiezyczceDziobowej(Node n)
     {
@@ -252,6 +258,12 @@ void fragment() {
                 mi.SetSurfaceOverrideMaterial(s, Ukryty());
                 continue;
             }
+            // gładkie km z bryły M05.28 zastępuje model AN-M2 (KM_M2.glb, DolozKm); dziób ma inny układ i zostaje na razie po staremu
+            if (mat.ResourceName == "MAT_KM_Stal" && WezelKm(mi.Name.ToString()) != "" && KmM2() != null)
+            {
+                mi.SetSurfaceOverrideMaterial(s, Ukryty());
+                continue;
+            }
             // wieżyczki: szyba pancerna przed strzelcem i szybka celownika kolimatorowego są szkłem (w modelu kryte jak blacha)
             if (mi.Name.ToString().StartsWith("WIEZ_") && mat.ResourceName is "MAT_Pancerz" or "MAT_Celownik_szybka")
             {
@@ -260,9 +272,17 @@ void fragment() {
                 mi.SetSurfaceOverrideMaterial(s, mat.ResourceName == "MAT_Pancerz" ? szyba : celownik);
                 continue;
             }
+            // pompa, rękojeści i podstawa w wieżyczkach: malowane, a nie polerowana blacha
+            if (mat.ResourceName == "MAT_INT_Aluminium" && mi.Name.ToString().StartsWith("WIEZ_"))
+            {
+                mi.SetSurfaceOverrideMaterial(s, malowane ??= new StandardMaterial3D { AlbedoColor = new Color(0.33f, 0.37f, 0.27f), Metallic = 0.1f, Roughness = 0.7f });
+                continue;
+            }
             if (!materialy.TryGetValue(mat, out var sm))
             {
                 sm = new ShaderMaterial { Shader = shader };
+                if (mat.ResourceName == "PBM3C | Blue Gray") sm.SetShaderParameter("ramy_wlazow", 1f);
+                if (mat.ResourceName is "PBM3C | Blue Gray.001" or "MAT_Gunmetal" or "MAT_Brushed_alloy") sm.SetShaderParameter("rama_h02", 1f);
                 if (mat is BaseMaterial3D b)
                 {
                     sm.SetShaderParameter("kolor", b.AlbedoColor);
@@ -365,7 +385,15 @@ float pioro(vec2 q, vec2 os, float kat) {
     return (1.0 - smoothstep(0.004, 0.008, length(d - k * t))) * step(0.08, t);
 }
 void vertex() { lp = VERTEX; ln = NORMAL; }
+// miejsca po przesuwnej szybce bocznej (przednia połowa) i po włazach w dachu kabiny: ich szkło jest w WLAZY.glb (tools/models/wlazy.py)
+bool w_szybce(vec3 p) {
+    if (p.y < 3.3 || p.z < 3.14 || p.z > 3.90) return false;
+    float gora = 3.768 - 0.148 * (p.z - 3.36);
+    if (p.y > gora + 0.012) return p.z > 3.345 && p.z < 3.877;
+    return abs(p.x) > 0.78 && p.z > 3.151 + (p.y - 3.366) * 0.49 && p.z < 3.68;
+}
 void fragment() {
+    if (w_szybce(lp)) discard;
     vec3 an = abs(ln);
     // współrzędne na szkle (m): rzut na płaszczyznę najbliższą szybie; „góra” szyby = +y (boczne i przednie) albo +z (dachowe)
     vec2 q = an.z > max(an.x, an.y) ? lp.xy : an.x > an.y ? vec2(lp.z * sign(ln.x), lp.y) : vec2(lp.x, lp.z);
@@ -455,10 +483,14 @@ void fragment() {
 }";
     static ShaderMaterial? szyba;
 
+    /// <summary>Wspólny materiał oszklenia (krople, szron, odbicia) — też dla szkła włazów (KokpitWlazy.cs).</summary>
+    public static ShaderMaterial MatSzyby => szyba ??= new ShaderMaterial { Shader = new Shader { Code = ShaderSzyby } };
+    /// <summary>Materiał poszycia kadłuba z mapami — skrzydła włazów dziobu mają tę samą farbę i nity.</summary>
+    public static ShaderMaterial? MatKadluba { get; private set; }
+
     public static void ZrobSzybe(MeshInstance3D mi)
     {
-        szyba ??= new ShaderMaterial { Shader = new Shader { Code = ShaderSzyby } };
-        var m = szyba;
+        var m = MatSzyby;
         mi.MaterialOverride = m;
         mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
     }
@@ -553,6 +585,18 @@ void fragment() {
                 // oś do przodu: dodatni kąt = zgodnie z zegarem dla pilota (w prawo)
                 w.Transform = new Transform3D(rk * new Basis(osWolantu[i], lotki * 1.4f) * wolant0[i].Basis, o);
             }
+        }
+    }
+
+    /// <summary>Pedały obu pilotów (sprzężone): −1..1, + = prawy wciśnięty (do przodu), lewy wraca do pilota.
+    /// W modelu stoją oparte o grodź, więc to położenie jest pełnym wciśnięciem, a neutrum jest cofnięte (kąt zgadnięty, ok. ±5 cm).</summary>
+    public void UstawPedaly(float noga)
+    {
+        const float skok = 0.2f;
+        for (int i = 0; i < 2; i++)
+        {
+            if (pedalL[i] is { } l) l.Basis = new Basis(Vector3.Right, skok * (1 + noga));
+            if (pedalP[i] is { } p) p.Basis = new Basis(Vector3.Right, skok * (1 - noga));
         }
     }
 
@@ -706,12 +750,79 @@ void fragment() {
             b.PEl = b.El.Position;
             b.PAz = b.Az?.Position ?? b.PEl;
             bron[g] = b;
+            DolozKm(b.El, b.Tyl);
+            if (g == "DORSAL" && b.Az != null) b.Az.AddChild(SiedziskoGrzbietowe(b.PAz));
         }
         foreach (var lewy in new[] { true, false })
         {
             var n = model.FindChild(lewy ? "WLAZ_H03_L" : "WLAZ_H03_P") as Node3D;
+            if (n != null && KmM2() != null)   // rama okienka jedzie z włazem (w modelu stała w kadłubie i wisiała w otwartym włazie)
+                n.AddChild(new MeshInstance3D
+                {
+                    Name = "RAMA_OKIENKA", Position = new Vector3(0, 0.031f, 0.0245f), RotationDegrees = new Vector3(0, 0, 90), Scale = new Vector3(1, 0.9f, 1),
+                    Mesh = new TorusMesh { InnerRadius = 0.100f, OuterRadius = 0.122f, Rings = 32, RingSegments = 8 },
+                    MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.36f, 0.41f, 0.44f), Roughness = 0.6f },
+                });
             if (n != null) wlazy[lewy] = (n, model.FindChild(lewy ? "SZYBY_WLAZ_H03_L" : "SZYBY_WLAZ_H03_P") as Node3D, n.Position);
         }
+    }
+
+    /// <summary>Oczy strzelca grzbietowego tyle za osią obrotu wieżyczki (SEAT_turret_dorsal w modelu, m).</summary>
+    public const float OkoZaOsiaGrzbietowej = 0.05f;
+
+    /// <summary>Siedzisko i podnóżek wieżyczki grzbietowej, podwieszone rurami do jej pierścienia i obracane z nią. W modelu
+    /// siedzisko stało w miejscu, a podnóżek wisiał w powietrzu (ukryte w samolot.gdshader, dziob_stary). Wymiary dobrane do
+    /// postaci siedzącej (uda 3,89, podeszwy 3,49 m), nie z rysunku.</summary>
+    static Node3D SiedziskoGrzbietowe(Vector3 os)
+    {
+        var n = new Node3D { Name = "SIEDZISKO_GRZBIET" };
+        var zielony = new StandardMaterial3D { AlbedoColor = new Color(0.36f, 0.40f, 0.26f), Roughness = 0.7f };
+        var rura = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.56f, 0.55f), Metallic = 0.6f, Roughness = 0.45f };
+        var khaki = new StandardMaterial3D { AlbedoColor = new Color(0.40f, 0.36f, 0.24f), Roughness = 0.95f };
+        void Klocek(Vector3 w, Vector3 p, Material m) => n.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = w, Material = m }, Position = p - os });
+        void Rura(Vector3 a, Vector3 b)
+        {
+            var d = b - a;
+            n.AddChild(new MeshInstance3D
+            {
+                Mesh = new CylinderMesh { TopRadius = 0.013f, BottomRadius = 0.013f, Height = d.Length(), RadialSegments = 10, Rings = 1, Material = rura },
+                Transform = new Transform3D(new Basis(new Quaternion(Vector3.Up, d.Normalized())), (a + b) / 2 - os),
+            });
+        }
+        float s = os.Z;
+        Klocek(new(0.38f, 0.02f, 0.36f), new(0, 3.835f, s + 0.07f), zielony);     // miska
+        Klocek(new(0.34f, 0.045f, 0.32f), new(0, 3.867f, s + 0.07f), khaki);       // poduszka
+        Klocek(new(0.34f, 0.30f, 0.02f), new(0, 4.02f, s + 0.26f), zielony);      // oparcie
+        Klocek(new(0.52f, 0.02f, 0.24f), new(0, 3.475f, s - 0.46f), zielony);     // podnóżek
+        foreach (int zn in new[] { -1, 1 })
+        {
+            Rura(new(0.19f * zn, 3.835f, s + 0.24f), new(0.24f * zn, 4.00f, s + 0.43f));   // miska → pierścień (r 0,50) z tyłu
+            Rura(new(0.19f * zn, 3.835f, s - 0.09f), new(0.49f * zn, 4.00f, s - 0.09f));   // miska → pierścień z boku
+            Rura(new(0.24f * zn, 3.475f, s - 0.44f), new(0.24f * zn, 4.00f, s - 0.44f));   // podnóżek → pierścień z przodu
+            Rura(new(0.24f * zn, 3.485f, s - 0.36f), new(0.19f * zn, 3.835f, s - 0.09f));  // zastrzał podnóżka do miski
+        }
+        return n;
+    }
+
+    // model km AN-M2 (tools/models/km_m2.py): węzły w osi elewacji, −z = lufa
+    static PackedScene? kmM2;
+    static PackedScene? KmM2() => kmM2 ??= ResourceLoader.Exists("res://assets/stanowiska/KM_M2.glb") ? GD.Load<PackedScene>("res://assets/stanowiska/KM_M2.glb") : null;
+
+    static string WezelKm(string wezel) => wezel switch
+    {
+        "WIEZ_DORSAL_EL" or "WIEZ_TAIL_EL" => "KM_WIEZA",
+        "WIEZ_WAIST_L_EL" or "WIEZ_WAIST_P_EL" => "KM_BURTA",
+        _ => "",
+    };
+
+    static void DolozKm(Node3D el, bool tyl)
+    {
+        string w = WezelKm(el.Name.ToString());
+        if (w == "" || KmM2() is not { } sc) return;
+        var n = sc.Instantiate<Node3D>();
+        foreach (var c in n.GetChildren()) if (c.Name != w) { n.RemoveChild(c); c.Free(); }
+        if (tyl) n.RotateY(Mathf.Pi);   // ogon: km do tyłu
+        el.AddChild(n);
     }
 
     /// <summary>Obrót wieżyczki / km: azymut wokół pionu, elewacja w górę (rad), względem położenia w modelu.</summary>

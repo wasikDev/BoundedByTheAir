@@ -21,7 +21,7 @@ uniform float ma_ao = 0.0;
 uniform float ma_normal = 0.0;
 uniform float sila_normal = 1.0;
 uniform float kolor_wierzch = 0.0;   // kolory wierzchołków (napęd R-2600 w RC5A)
-uniform vec3 kolor_wnetrza : source_color = vec3(0.435, 0.478, 0.29);   // #6f7a4a Interior Green
+uniform vec3 kolor_wnetrza : source_color = vec3(0.435, 0.498, 0.385);   // Interior Green #687552 rozjaśniony o odbicia, które ma sprzęt z sond; jak wykładzina burt (KokpitMechanik.UjednolicWnetrze)
 uniform float x_nasady = 1.25;
 uniform float z_skrzydla_max = 16.0;
 uniform float x_zlomu = 9.6;
@@ -54,6 +54,9 @@ uniform float amb_z[6];
 uniform vec3 amb_kol[5];
 uniform float amb_jest = 0.0;
 
+instance uniform float drzwi_komory = 0.0;   // 1 = skrzydło drzwi komory bombowej (KOMORY_BOMBOWE.glb): węzeł już ugięty, bez wycinania
+uniform float ramy_wlazow = 0.0;   // 1 = materiał ram iluminatorów: ramy przy włazach H03 rysuje SamolotWizual na włazie
+uniform float rama_h02 = 0.0;   // 1 = materiał ram i śrub iluminatora H02
 instance uniform float dziob_stary = 0.0;   // 1 = siatka WNETRZE: zastępcze bryły w dziobie ukryte (jest STATION_BOMBARDIER.glb)
 
 varying vec3 poz_m;
@@ -75,6 +78,17 @@ bool w_plywaku(vec3 p) {
 	return ax > plywak_min.x && ax < plywak_max.x && p.y > plywak_min.y && p.y < plywak_max.y && p.z > plywak_min.z && p.z < plywak_max.z;
 }
 
+// otwór komory bombowej w gondoli (te same liczby co tools/models/komory_bombowe.py): dno gondoli pod linią zawiasów
+// i spód skrzydła wewnątrz komory; w tym miejscu są ruchome drzwi i wnętrze z KOMORY_BOMBOWE.glb
+uniform float komory = 0.0;
+bool w_komorze(vec3 p, bool skora) {
+	float t = (p.z - 9.14) / 2.52;
+	float dx = abs(abs(p.x) - 3.594);
+	if (t < 0.0 || t > 1.0 || dx > 0.9 || p.y < 2.9) return false;
+	float zawias = 3.57 + 0.29 * t;
+	return skora ? (dx < 0.72 && p.y > zawias && p.y < 4.46 - 0.26 * t) : p.y < zawias;
+}
+
 float ugiecie(float ax, bool lewe) {
 	if (ax <= x_wezla[0]) return 0.0;
 	for (int i = 0; i < 12; i++) {
@@ -88,9 +102,12 @@ float ugiecie(float ax, bool lewe) {
 }
 
 void vertex() {
+	// rama lewego iluminatora H02 stoi w modelu na osi kadłuba (x −0,01) zamiast na lewej burcie: niebieski pierścień w powietrzu
+	vec3 p0 = VERTEX + poczatek;
+	if (rama_h02 > 0.5 && abs(p0.x) < 0.03 && p0.z > 7.5 && p0.z < 7.9 && p0.y > 1.85 && p0.y < 2.25) VERTEX.x -= 1.219;
 	poz_m = VERTEX + poczatek;
 	n_y = NORMAL.y;
-	if (poz_m.z < z_skrzydla_max && tryb < 0.5 && szkielet < 0.5) {
+	if (poz_m.z < z_skrzydla_max && tryb < 0.5 && szkielet < 0.5 && drzwi_komory < 0.5) {
 		VERTEX.y += ugiecie(abs(poz_m.x), poz_m.x < 0.0);
 	}
 }
@@ -103,11 +120,28 @@ bool otwor_dziobu(vec3 p) {
 	return abs(p.x) > 0.30 && distance(p.yz, vec2(1.760, 0.470)) < 0.095;
 }
 
+// otwory włazów w dziobie (tools/models/wlazy.py; pas szwu MAT_HATCH_SEAM w modelu): zaokrąglony prostokąt s × h, dół lekko skośny.
+// Skrzydła włazów i ościeżnice są w assets/samolot/WLAZY.glb (Gra/KokpitWlazy.cs)
+bool w_wlazie(vec3 p) {
+	if (abs(p.x) < 0.8 || p.z < 1.40 || p.z > 2.04 || p.y > 2.528 || p.y < 1.383 + (p.z - 1.49) * 0.06) return false;
+	vec2 q = abs(vec2(p.z - 1.72, p.y - 1.957)) - vec2(0.23, 0.481);
+	return length(max(q, vec2(0.0))) < 0.09;
+}
+
 void fragment() {
+	if (komory > 0.5 && drzwi_komory < 0.5 && tryb < 0.5 && w_komorze(poz_m, szkielet > 0.5)) discard;
+	if (ramy_wlazow > 0.5 && abs(poz_m.x) > 1.12 && poz_m.z > 13.80 && poz_m.z < 14.50 && poz_m.y > 2.15 && poz_m.y < 2.42) discard;
 	if (tryb < 0.5) {
 		if (dziob_stary > 0.5) {
 			if (poz_m.z > 0.85 && poz_m.z < 2.05 && poz_m.y > (n_y < -0.5 ? 0.88 : 0.905) && poz_m.y < 2.0 && abs(poz_m.x) < 0.70) discard;
-		} else if (otwor_dziobu(poz_m)) discard;
+			// bryły zastępcze z tyłu (jest SZKIELET_TYL.glb): pomost i pudełka w tunelu, półka wisząca w przejściu strzelców
+			if (poz_m.z > 16.18 && poz_m.z < 22.95 && !(poz_m.y > 2.05 && poz_m.x < -0.10 && poz_m.z > 18.05 && poz_m.z < 18.50)) discard;
+			if (poz_m.z > 14.69 && poz_m.z < 15.23 && poz_m.y > 1.78 && poz_m.y < 1.87 && abs(poz_m.x) < 0.47) discard;
+			// drabinka 85 stała na środku przejścia między kojami (KokpitAwarie.PrzedzialyDrobne: złożona na grodzi)
+			if (poz_m.z > 9.39 && poz_m.z < 9.51 && poz_m.y > 1.07 && poz_m.y < 3.095 && abs(poz_m.x) < 0.23) discard;
+			// siedzisko i podnóżek wieżyczki grzbietowej: obracają się z nią (SamolotWizual.SiedziskoGrzbietowe)
+			if (poz_m.z > 13.88 && poz_m.z < 14.70 && poz_m.y > 3.33 && poz_m.y < 4.35 && abs(poz_m.x) < 0.27) discard;
+		} else if (otwor_dziobu(poz_m) || w_wlazie(poz_m)) discard;
 	}
 	bool lewe = poz_m.x < 0.0;
 	float ax = abs(poz_m.x);

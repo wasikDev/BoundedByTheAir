@@ -1,8 +1,10 @@
-// Rany załogi w grze (od 2026-12-15). Host: każde przebicie poszycia (Systemy.NoweTrafienia) sprawdza ciała graczy
-// (Sim/RanyZalogi.cs), stopień rany idzie w liście graczy (Siec.WyslijListe) do wszystkich. Naprawa wszystkiego (F8, nowa misja) leczy.
-// Skutki u siebie: ranny chodzi wolniej i ręce mu drżą (wzrok/kursor się kołysze), ranny pilot słabiej steruje (Siec.ZlozStery);
-// zabity nie chodzi, nie klika, nie steruje i nie strzela — zostaje mu patrzenie.
+// Rany załogi w grze (od 2026-12-15; rozbudowa 2026-12-22: części ciała, krwawienie, omdlenia, pierwsza pomoc — Sim/ZdrowieZalogi.cs).
+// Host: każde przebicie poszycia (Systemy.NoweTrafienia) sprawdza ciała graczy (Sim/RanyZalogi.cs), potem co klatkę fizyki liczy krew, ból
+// i przytomność; stan idzie do wszystkich w liście graczy i w pozach. Naprawa wszystkiego (F8, nowa misja) leczy.
+// Skutki u siebie: ranny chodzi wolniej i drżą mu ręce, ranny pilot słabiej steruje (Siec.ZlozStery); nieprzytomny i zabity nie chodzi,
+// nie klika, nie steruje i nie strzela, a poza fotelem leży bezwładnie. Wygląd: RanyEkran.cs (własny obraz), SladyRan.cs (postacie), Ragdoll.cs.
 using System;
+using System.Collections.Generic;
 using Godot;
 using Mariner.Sim;
 
@@ -12,8 +14,12 @@ public partial class Gra
 {
     readonly Random losRan = new(4242);
     float drzenieYaw, drzeniePitch;
+    static readonly ZdrowieZalogi zdrowy = new();
 
-    int MojaRana() => siec.Gracze.TryGetValue(siec.MojeId, out var g) ? g.Rana : 0;
+    ZdrowieZalogi MojeZdrowie() => siec.Gracze.TryGetValue(siec.MojeId, out var g) ? g.Zdr : zdrowy;
+    int MojaRana() => MojeZdrowie().Stopien;
+    /// <summary>Żyję i jestem przytomny.</summary>
+    bool Sprawny() => MojeZdrowie().Sprawny;
 
     /// <summary>Host: jedno przebicie poszycia (układ modelu) — czy kogoś trafiło.</summary>
     void RanyHost(W3 wlot, W3 kier, RodzajBroni r)
@@ -21,41 +27,118 @@ public partial class Gra
         bool zmiana = false;
         foreach (var g in siec.Gracze.Values)
         {
-            if (g.Rana >= RanyZalogi.Zabity) continue;
-            var (dol, gora) = g.Fotel >= 0 && g.Fotel < Fotele.Count
-                ? RanyZalogi.CialoSiedzacy(new W3(Fotele[g.Fotel].X, Fotele[g.Fotel].Y, Fotele[g.Fotel].Z))
+            if (g.Zdr.Zabity) continue;
+            bool fotel = g.Fotel >= 0 && g.Fotel < Fotele.Count, siedzi = fotel && !KluczeFoteli[g.Fotel].StartsWith("waist");
+            var (dol, gora) = siedzi ? RanyZalogi.CialoSiedzacy(W(Fotele[g.Fotel]))
+                : fotel ? RanyZalogi.Cialo(W(Fotele[g.Fotel]) - new W3(0, Oczy, 0))
                 : RanyZalogi.Cialo(W(g.Poz), W(g.Srodek), (PostawaZalogi.Stan)g.Postawa, g.Yaw);
-            int sk = RanyZalogi.Skutek(wlot, kier, r, dol, gora, losRan);
-            if (sk == 0) continue;
-            int nowa = RanyZalogi.Dodaj(g.Rana, sk);
-            if (nowa == g.Rana) continue;
-            g.Rana = nowa; zmiana = true;
-            siec.WyslijMeldunek(nowa == RanyZalogi.Zabity ? $"{g.Nazwa} nie żyje!" : $"{g.Nazwa} — {RanyZalogi.Stopnie[nowa]}!");
+            var (st, cz) = RanyZalogi.Skutek(wlot, kier, r, dol, gora, losRan, siedzi);
+            if (st == 0) continue;
+            Zran(g, cz, st, true); zmiana = true;
         }
         if (zmiana) siec.WyslijListe();
     }
 
-    /// <summary>Host: gracz uderzył ciałem o wnętrze kadłuba z prędkością v (m/s) — może być ranny (RanyZalogi.Uderzenie).</summary>
+    void Zran(InfoGracza g, CzescCiala cz, int stopien, bool pocisk)
+    {
+        bool przytomny = g.Zdr.Sprawny;
+        g.Zdr.Zran(cz, stopien, pocisk, losRan);
+        siec.WyslijMeldunek(g.Zdr.Zabity ? $"{g.Nazwa} — trafiony {ZdrowieZalogi.Gdzie[(int)cz]}, nie żyje!"
+            : $"{g.Nazwa} — {(g.Zdr.Rana[(int)cz] >= 2 ? "ciężko ranny" : "ranny")} {ZdrowieZalogi.Gdzie[(int)cz]}{(przytomny && !g.Zdr.Sprawny ? ", stracił przytomność" : "")}!");
+    }
+
+    /// <summary>Host: gracz uderzył ciałem o wnętrze kadłuba z prędkością v (m/s) — może być ranny (stłuczenie, bez krwi).</summary>
     void RanyUderzenie(long kto, double v)
     {
-        if (!siec.Gracze.TryGetValue(kto, out var g) || g.Rana >= RanyZalogi.Zabity) return;
+        if (!siec.Gracze.TryGetValue(kto, out var g) || g.Zdr.Zabity) return;
         int sk = RanyZalogi.Uderzenie(v, losRan);
         if (sk == 0) return;
-        int nowa = RanyZalogi.Dodaj(g.Rana, sk);
-        if (nowa == g.Rana) return;
-        g.Rana = nowa;
-        siec.WyslijMeldunek(nowa == RanyZalogi.Zabity ? $"{g.Nazwa} zginął, rzucony o kadłub!" : $"{g.Nazwa} uderzył o kadłub — {RanyZalogi.Stopnie[nowa]}!");
+        if (sk >= RanyZalogi.Zabity) { g.Zdr.Zabij(); siec.WyslijMeldunek($"{g.Nazwa} — rzucony o kadłub, nie żyje!"); }
+        else Zran(g, RanyZalogi.CzescUderzenia(losRan), sk, false);
         siec.WyslijListe();
     }
 
-    /// <summary>Host: gracz kto ściąga zabitego z fotela f (2026-12-22; dotąd ciało blokowało stanowisko do końca lotu).</summary>
+    readonly Dictionary<long, double> pomocBota = new();
+    const double CzasPomocyBota = 20;   // s (C)
+
+    /// <summary>Host, w fizyce: krew, ból, przytomność; bot opatruje nieprzytomnego, gdy nie ma innego sprawnego gracza.</summary>
+    void ZdrowieHost(double dt)
+    {
+        double g1 = sim.SilaWlasciwa.Y / Jedn.G;
+        bool zmiana = false;
+        foreach (var g in siec.Gracze.Values)
+        {
+            var z = g.Zdr;
+            if (z.Zabity) continue;
+            bool sprawny = z.Sprawny;
+            z.Krok(dt, g1);
+            if (z.Zabity) { siec.WyslijMeldunek($"{g.Nazwa} — wykrwawił się, nie żyje!"); zmiana = true; continue; }
+            if (sprawny != z.Sprawny) { siec.WyslijMeldunek(z.Sprawny ? $"{g.Nazwa} odzyskał przytomność." : $"{g.Nazwa} stracił przytomność!"); zmiana = true; }
+            bool sam = !z.Sprawny && z.Krwawiacy && siec.Boty.Count > 0;
+            if (sam) foreach (var x in siec.Gracze.Values) if (x != g && x.Sprawny) { sam = false; break; }
+            if (!sam) { pomocBota.Remove(g.Id); continue; }
+            double t = pomocBota.GetValueOrDefault(g.Id) + dt;
+            if (t > CzasPomocyBota) { t = 0; int nr = z.Opatrz(); siec.WyslijMeldunek($"Bot opatrzył: {g.Nazwa}, {ZdrowieZalogi.Nazwy[nr]}."); zmiana = true; }
+            pomocBota[g.Id] = t;
+        }
+        if (zmiana) siec.WyslijListe();
+    }
+
+    // ---------------- pierwsza pomoc (J) ----------------
+    const double ZasiegPomocy = 1.4;
+    long pacjent = -1; double pomocT; string pomocOpis = "";
+
+    static Vector3 Tulow(InfoGracza g) => g.Fotel >= 0 && g.Fotel < Fotele.Count ? Fotele[g.Fotel] - new Vector3(0, 0.6f, 0)
+        : g.Postawa is 0 or 1 ? g.Poz + new Vector3(0, g.Postawa == 0 ? 1.0f : 0.2f, 0) : g.Srodek;
+
+    /// <summary>J przy rannym, który krwawi: opatrunek. Bez rannego obok — sam sobie (także siedząc). True = J zajęte.</summary>
+    bool PierwszaPomoc(double dt)
+    {
+        pomocOpis = "";
+        if (!Sprawny() || Zewnatrz || postawa.S == PostawaZalogi.Stan.Leci) { pacjent = -1; return false; }
+        InfoGracza? cel = null; double bd = ZasiegPomocy;
+        if (MojFotel() < 0)
+            foreach (var g in siec.Gracze.Values)
+            {
+                if (g.Id == siec.MojeId || g.Zdr.DoOpatrzenia() < 0) continue;
+                var d = Tulow(g) - ja.Poz; double poz = new Vector2(d.X, d.Z).Length();
+                if (poz < bd && d.Y > -0.6f && d.Y < 2.0f) { bd = poz; cel = g; }
+            }
+        bool sam = cel == null && MojeZdrowie().DoOpatrzenia() >= 0;
+        long id = sam ? siec.MojeId : cel?.Id ?? -1;
+        if (id != pacjent) { pacjent = id; pomocT = 0; }
+        if (id < 0) return false;
+        int nr = (sam ? MojeZdrowie() : cel!.Zdr).DoOpatrzenia();
+        double czas = sam ? ZdrowieZalogi.CzasOpatrunkuSam : ZdrowieZalogi.CzasOpatrunku;
+        bool trzyma = !hud.Pisze && !hud.MenuWidoczne && Input.IsActionPressed("napraw_inst");
+        pomocT = trzyma ? pomocT + dt : 0;
+        string kogo = sam ? $"swoją ranę ({ZdrowieZalogi.Nazwy[nr]})" : $"ranę: {cel!.Nazwa}, {ZdrowieZalogi.Nazwy[nr]}{(cel.Sprawny ? "" : ", NIEPRZYTOMNY")}";
+        pomocOpis = trzyma ? $"Opatruję {kogo}  {pomocT:F1}/{czas:F0} s" : $"J (trzymaj) — opatrz {kogo}";
+        if (pomocT > czas) { pomocT = 0; siec.WyslijPolecenie(Siec.PolOpatrz, sam ? 0 : (int)id); }
+        return true;
+    }
+
+    /// <summary>Host: kto opatrzył kogo (0 = siebie).</summary>
+    void OpatrzHost(long kto, long kogo)
+    {
+        if (kogo == 0) kogo = kto;
+        if (!siec.Gracze.TryGetValue(kto, out var a) || !siec.Gracze.TryGetValue(kogo, out var b) || !a.Sprawny) return;
+        var d = Tulow(b) - Tulow(a);
+        if (kto != kogo && (a.Fotel >= 0 || new Vector2(d.X, d.Z).Length() > 2.2f || Mathf.Abs(d.Y) > 2.2f)) return;
+        int nr = b.Zdr.Opatrz();
+        if (nr < 0) return;
+        siec.WyslijMeldunek(kto == kogo ? $"{a.Nazwa} opatrzył sobie: {ZdrowieZalogi.Nazwy[nr]}." : $"{a.Nazwa} opatrzył: {b.Nazwa}, {ZdrowieZalogi.Nazwy[nr]}.");
+        siec.WyslijListe();
+    }
+
+    /// <summary>Host: gracz kto ściąga nieprzytomnego albo zabitego z fotela f (2026-12-22; dotąd ciało blokowało stanowisko do końca lotu).</summary>
     void ZdejmijZabitego(long kto, int f)
     {
-        if (f < 0 || f >= Fotele.Count || !siec.Gracze.TryGetValue(kto, out var g) || g.Rana >= RanyZalogi.Zabity || g.Fotel >= 0) return;
+        if (f < 0 || f >= Fotele.Count || !siec.Gracze.TryGetValue(kto, out var g) || !g.Sprawny || g.Fotel >= 0) return;
         if (new Vector2(g.Poz.X - Fotele[f].X, g.Poz.Z - Fotele[f].Z).Length() > 1.3f || wn.Jest && !wn.FotelDostepny(g.Poz.Y, Fotele[f].X, Fotele[f].Y, Fotele[f].Z)) return;
         foreach (var z in siec.Gracze.Values)
         {
-            if (z.Fotel != f || z.Rana < RanyZalogi.Zabity) continue;
+            if (z.Fotel != f || z.Sprawny) continue;
             siec.ZwolnijFotel(z.Id);
             siec.WyslijMeldunek($"{g.Nazwa} ściąga {z.Nazwa} z fotela ({NazwyFoteli[f]}). Stanowisko wolne.");
             return;
@@ -66,30 +149,75 @@ public partial class Gra
     void RanyLecz()
     {
         bool zmiana = false;
-        foreach (var g in siec.Gracze.Values) if (g.Rana != 0) { g.Rana = 0; zmiana = true; }
+        foreach (var g in siec.Gracze.Values) if (!g.Zdr.Zdrowy) { g.Zdr.Ulecz(); zmiana = true; }
         siec.LeczRezerwacje();
         if (zmiana) siec.WyslijListe();
     }
 
-    /// <summary>Mnożnik prędkości chodu dla rany.</summary>
-    static float ChodRany(int rana) => rana switch { 1 => 0.65f, 2 => 0.35f, >= 3 => 0f, _ => 1f };
+    /// <summary>Mój mnożnik chodu: rany i niesiona skrzynka amunicji.</summary>
+    float MojChod() => (float)MojeZdrowie().Chod * (NioseSkrzynke() ? ChodZeSkrzynka : 1f);
 
-    /// <summary>Drżenie rąk rannego: wolne kołysanie wzroku (i promienia klikania), ciężko ranny mocniej.</summary>
+    /// <summary>Drżenie rąk rannego: wolne kołysanie wzroku (i promienia klikania), mocniejsze przy bólu i ranie ręki.</summary>
     void DrzenieRany(double czas)
     {
-        int rana = MojaRana();
-        float a = rana == 1 ? 0.006f : rana == 2 ? 0.016f : 0f;
+        float a = (float)MojeZdrowie().Drzenie;
         float ny = a * (Mathf.Sin((float)czas * 1.7f) * 0.6f + Mathf.Sin((float)czas * 4.3f) * 0.4f);
         float np = a * (Mathf.Sin((float)czas * 1.3f + 1f) * 0.6f + Mathf.Sin((float)czas * 3.7f) * 0.4f);
         ja.Yaw += ny - drzenieYaw; ja.Pitch += np - drzeniePitch;
         drzenieYaw = ny; drzeniePitch = np;
     }
 
-    string KomunikatRany() => MojaRana() switch
+    string KomunikatRany()
     {
-        1 => "Jesteś RANNY — chodzisz wolniej, ręce drżą.",
-        2 => "Jesteś CIĘŻKO RANNY — ledwo chodzisz, ręce mocno drżą, stery słabo.",
-        >= 3 => "ZGINĄŁEŚ — możesz tylko patrzeć (F8 / nowa misja przywraca załogę).",
-        _ => "",
-    };
+        var z = MojeZdrowie();
+        if (z.Zabity) return "ZGINĄŁEŚ — możesz tylko patrzeć (F8 / nowa misja przywraca załogę).";
+        if (z.Nieprzytomny) return z.Krwawiacy ? "STRACIŁEŚ PRZYTOMNOŚĆ — krwawisz, ktoś musi cię opatrzyć (J)." : "STRACIŁEŚ PRZYTOMNOŚĆ — zaraz się ockniesz.";
+        if (z.Stopien == 0) return "";
+        var l = new List<string>();
+        for (int i = 0; i < ZdrowieZalogi.Czesci; i++) if (z.Rana[i] > 0) l.Add(ZdrowieZalogi.Nazwy[i] + (z.Krwawi[i] ? " (krwawi)" : z.Opatrzona[i] ? " (opatrzona)" : ""));
+        return $"{(z.Stopien >= 2 ? "CIĘŻKO RANNY" : "RANNY")}: {string.Join(", ", l)}{(z.Krwawiacy ? $". Krew {z.Krew * 100:F0}% — opatrz ranę (J)." : ".")}";
+    }
+
+    // ---------------- zrzuty: --pacjent=x,y,z|stanowisko;NogaL:2,Klatka:1;omdlaly (kilka flag = kilka postaci) ----------------
+    // --moje_rany=NogaL:2,…[;krew=0.7][;omdlaly]: to samo dla siebie
+    readonly RanyEkran ranyEkran = new();
+    string mojeRanyTest = "";
+    void MojeRanyTest()
+    {
+        if (!siec.Gracze.TryGetValue(siec.MojeId, out var g)) return;
+        foreach (var c in mojeRanyTest.Split(';', ','))
+            if (c.StartsWith("krew=")) g.Zdr.Krew = Lf(c[5..]);
+            else if (c == "omdlaly") g.Zdr.Zemdlej(3);
+            else if (c.Split(':') is { Length: 2 } p) g.Zdr.Zran(Enum.Parse<CzescCiala>(p[0]), int.Parse(p[1]), true, losRan);
+        mojeRanyTest = "";
+    }
+
+    /// <summary>Ranną rękę trzyma zgiętą przy brzuchu (stojący i siedzący); po UstawAwatar.</summary>
+    static void PozaRannego(Node3D a, ZdrowieZalogi z)
+    {
+        foreach (var (lit, cz, zn) in new[] { ("L", CzescCiala.RekaL, -1f), ("P", CzescCiala.RekaP, 1f) })
+        {
+            if (z.Rana[(int)cz] < 1 || a.GetNodeOrNull<Node3D>("Biodra/Reka" + lit) is not Node3D rk) continue;
+            rk.Rotation = new Vector3(0.25f, 0, 0);
+            if (rk.GetNodeOrNull<Node3D>("Przedramie") is Node3D p) p.Basis = new Basis(Vector3.Up, zn * 1.0f) * new Basis(Vector3.Right, 1.75f);
+        }
+    }
+
+    readonly List<string> pacjenciTest = new();
+    void PacjenciTest()
+    {
+        foreach (var opis in pacjenciTest)
+        {
+            var p = opis.Split(';'); long id = 900 + siec.Gracze.Count;
+            var g = new InfoGracza { Id = id, Nazwa = "Kowalski", Fotel = KluczeFoteli.IndexOf(p[0]) };
+            g.Yaw = Mathf.Pi;
+            if (g.Fotel < 0) { var v = p[0].Split(','); g.Poz = new Vector3(Lf(v[0]), Lf(v[1]), Lf(v[2])); g.Srodek = g.Poz + new Vector3(0, 0.3f, 0); }
+            if (p.Length > 1) foreach (var r in p[1].Split(',')) if (r.Split(':') is { Length: 2 } c) { int i = (int)Enum.Parse<CzescCiala>(c[0]); g.Zdr.Rana[i] = byte.Parse(c[1]); g.Zdr.Krwawi[i] = true; }
+            if (p.Length > 2 && p[2] == "opatrzony") while (g.Zdr.Opatrz() >= 0) { }
+            if (p.Length > 2 && p[2] == "omdlaly") g.Zdr.Zemdlej(9999);
+            siec.Gracze[id] = g;
+        }
+        pacjenciTest.Clear();
+        foreach (var g in siec.Gracze.Values) if (g.Id >= 900 && !g.Sprawny && g.Fotel < 0 && czasGry > 1.5) g.Postawa = 1;
+    }
 }

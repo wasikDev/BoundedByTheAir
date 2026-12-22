@@ -16,13 +16,17 @@ public class InfoGracza
     public int Fotel = -1;           // −1 stoi, 0 pilot, 1 drugi pilot, 2+ pozostałe stanowiska (bez sterów lotu)
     public Vector3 Poz;              // układ modelu
     public float Yaw, Pitch;
-    public int Rana;                 // 0 zdrowy, 1 ranny, 2 ciężko ranny, 3 zabity (Sim/RanyZalogi.cs; liczy host)
-    // od 2026-12-21: postawa przy przeciążeniach (Sim/PostawaZalogi.cs): 0 stoi, 1 leży, 2 leci, 3 wisi na rękach, 4–9 stoi na powierzchni (PostawaZalogi.Kod);
+    public readonly ZdrowieZalogi Zdr = new();   // rany, krew, ból, przytomność (liczy host, idzie w liście i w pozach)
+    public int Rana => Zdr.Stopien;  // 0 zdrowy, 1 ranny, 2 ciężko ranny, 3 zabity
+    /// <summary>Żywy i przytomny: może chodzić, klikać, sterować i strzelać.</summary>
+    public bool Sprawny => Zdr.Sprawny;
+    // od 2026-12-21: postawa przy przeciążeniach (Sim/PostawaZalogi.cs): 0 stoi, 1 leży, 2 leci, 3 wisi na rękach, 4–9 stoi na powierzchni (PostawaZalogi.Kod), 10–13 poza samolotem (PozaSamolotem.Kod);
     // środek ciała (kula) w układzie modelu i obniżenie oczu stojącego (przykucnięcie przy dużym g)
     public byte Postawa;
     public Vector3 Srodek;
     public float Obnizenie;
     public byte Latarka;             // Gra/Latarka.cs: 0 wyłączona, 1 czerwona, 2 biała
+    public bool Niesie;              // niesie skrzynkę amunicji (Gra/Amunicja.cs; ustala host)
     // tylko u hosta: kto to jest (Siec.Znak + imię; po tym poznaje się wracającego) i kiedy ostatnio przyszła jego poza
     public string Klucz = "";
     public double Slyszany;
@@ -112,7 +116,7 @@ public partial class Siec : Node
     public const double RezerwacjaS = 180;          // jak długo stanowisko czeka na gracza po zerwaniu
     public const double PonawiajS = 120;            // jak długo klient próbuje wrócić
     /// <summary>Host: miejsce, rana i imię gracza po zerwaniu, klucz = InfoGracza.Klucz.</summary>
-    public readonly Dictionary<string, (int Fotel, int Rana, string Nazwa, double Czas)> Rezerwacje = new();
+    public readonly Dictionary<string, (int Fotel, byte[] Zdr, string Nazwa, double Czas)> Rezerwacje = new();
     readonly Dictionary<long, double> nieprzedstawieni = new();           // host: połączeni, którzy jeszcze nie podali imienia
     readonly Dictionary<long, HashSet<int>> wcisniete = new();            // host: przyciski chwilowe trzymane przez gracza
 
@@ -129,7 +133,7 @@ public partial class Siec : Node
     }
 
     /// <summary>Zgodność danych sieciowych hosta i klienta: podnieś Protokol przy zmianie RPC; resztę liczy się z układu telemetrii, kabiny i foteli.</summary>
-    const int Protokol = 2;   // 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
+    const int Protokol = 5;   // 5: postawa 10–13 = poza samolotem (Sim/PozaSamolotem.cs), PolRyba; 4: zdrowie w liście i pozach (ZdrowieZalogi.Pakuj); 3: skrzynki amunicji w liście graczy; 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
     static string WersjaSieci
     {
         get
@@ -146,15 +150,16 @@ public partial class Siec : Node
     void UsunGracza(InfoGracza g)
     {
         Gracze.Remove(g.Id);
+        if (g.Niesie) { g.Niesie = false; StojakAmunicji++; }
         if (g.Fotel is 0 or 1) SteryAktywne[g.Fotel] = false;   // inaczej samolot leciałby na ostatnim wychyleniu
         if (wcisniete.Remove(g.Id, out var w)) foreach (int i in w) KabinaZmieniona?.Invoke(i, 0);   // np. klucz telegraficzny
-        if (g.Klucz != "") Rezerwacje[g.Klucz] = (g.Fotel, g.Rana, g.Nazwa, Teraz());
+        if (g.Klucz != "") Rezerwacje[g.Klucz] = (g.Fotel, g.Zdr.Bajty(), g.Nazwa, Teraz());
     }
 
     /// <summary>Host: wszyscy wyleczeni — także ci, którzy właśnie stracili połączenie.</summary>
     public void LeczRezerwacje()
     {
-        foreach (var k in new List<string>(Rezerwacje.Keys)) { var r = Rezerwacje[k]; Rezerwacje[k] = (r.Fotel, 0, r.Nazwa, r.Czas); }
+        foreach (var k in new List<string>(Rezerwacje.Keys)) { var r = Rezerwacje[k]; Rezerwacje[k] = (r.Fotel, new ZdrowieZalogi().Bajty(), r.Nazwa, r.Czas); }
     }
     string ostatniAdres = ""; bool bylPolaczony, ponawiam; double ponawiamDo, nastepnaProba;
     public bool Ponawiam => ponawiam;
@@ -226,7 +231,7 @@ public partial class Siec : Node
     public void Solo()
     {
         Multiplayer.MultiplayerPeer = new OfflineMultiplayerPeer();
-        Gracze.Clear(); Boty.Clear();
+        Gracze.Clear(); Boty.Clear(); StojakAmunicji = PelnyStojak;
         Gracze[1] = new InfoGracza { Id = 1, Nazwa = NazwaLokalna };
         Status = "Lot solo";
     }
@@ -238,7 +243,7 @@ public partial class Siec : Node
         if (e != Error.Ok) { Status = $"Nie można otworzyć portu {port}: {e}"; return e; }
         p.Host.Compress(ENetConnection.CompressionMode.RangeCoder);
         Multiplayer.MultiplayerPeer = p;
-        Gracze.Clear(); Boty.Clear(); Rezerwacje.Clear();
+        Gracze.Clear(); Boty.Clear(); Rezerwacje.Clear(); StojakAmunicji = PelnyStojak;
         Gracze[1] = new InfoGracza { Id = 1, Nazwa = NazwaLokalna };
         Status = $"Host na porcie {port}";
         return Error.Ok;
@@ -285,7 +290,7 @@ public partial class Siec : Node
         UsunStareRezerwacje();
         bool wrocil = Rezerwacje.Remove(klucz, out var rez);
         var g = new InfoGracza { Id = id, Nazwa = WolnaNazwa(wrocil ? rez.Nazwa : nazwa), Klucz = klucz, Slyszany = Teraz(), Poz = new Vector3(0, 2.1f, 6f) };
-        if (wrocil) { g.Rana = rez.Rana; if (rez.Fotel >= 0 && !Zajety(rez.Fotel)) g.Fotel = rez.Fotel; }
+        if (wrocil) { g.Zdr.Rozpakuj(rez.Zdr); if (rez.Fotel >= 0 && !Zajety(rez.Fotel)) g.Fotel = rez.Fotel; }
         Gracze[id] = g;
         WyslijListe();
         WyslijMeldunek(!wrocil ? $"{g.Nazwa} dołączył do załogi." : g.Fotel >= 0 ? $"{g.Nazwa} wrócił na stanowisko." : $"{g.Nazwa} wrócił do gry.");
@@ -310,13 +315,18 @@ public partial class Siec : Node
         Callable.From(() => { Gracze.Clear(); Boty.Clear(); Zamknij(); Rozlaczono?.Invoke(powod); }).CallDeferred();   // nie zamykać połączenia w środku odbioru
     }
 
+    /// <summary>Skrzynki amunicji w stojaku (Gra/Amunicja.cs); prowadzi host, klienci dostają w liście graczy.</summary>
+    public const int PelnyStojak = 8;
+    public int StojakAmunicji = PelnyStojak;
+
     public void WyslijListe()
     {
         var ms = new MemoryStream(); var w = new BinaryWriter(ms);
         w.Write(Gracze.Count);
-        foreach (var g in Gracze.Values) { w.Write(g.Id); w.Write(g.Nazwa); w.Write(g.Fotel); w.Write((byte)g.Rana); }
+        foreach (var g in Gracze.Values) { w.Write(g.Id); w.Write(g.Nazwa); w.Write(g.Fotel); w.Write(g.Zdr.Bajty()); w.Write(g.Niesie); }
         w.Write(Boty.Count);
         foreach (var f in Boty.Keys) w.Write(f);
+        w.Write((byte)StojakAmunicji);
         if (Polaczony) Rpc(MethodName.ListaGraczy, ms.ToArray());
     }
 
@@ -328,16 +338,17 @@ public partial class Siec : Node
         var ids = new HashSet<long>();
         for (int i = 0; i < n; i++)
         {
-            long id = r.ReadInt64(); string nazwa = r.ReadString(); int fotel = r.ReadInt32(); int rana = r.ReadByte();
+            long id = r.ReadInt64(); string nazwa = r.ReadString(); int fotel = r.ReadInt32(); var zdr = r.ReadBytes(ZdrowieZalogi.Bajtow); bool niesie = r.ReadBoolean();
             ids.Add(id);
             if (!Gracze.TryGetValue(id, out var g)) { g = new InfoGracza { Id = id }; Gracze[id] = g; }
-            g.Nazwa = nazwa; g.Fotel = fotel; g.Rana = rana;
+            g.Nazwa = nazwa; g.Fotel = fotel; g.Zdr.Rozpakuj(zdr); g.Niesie = niesie;
         }
         foreach (var id in new List<long>(Gracze.Keys)) if (!ids.Contains(id)) Gracze.Remove(id);
         if (r.BaseStream.Position >= r.BaseStream.Length) return;
         int nb = r.ReadInt32();
         var fotele = new HashSet<int>();
         for (int i = 0; i < nb; i++) fotele.Add(r.ReadInt32());
+        StojakAmunicji = r.ReadByte();
         foreach (var f in new List<int>(Boty.Keys)) if (!fotele.Contains(f)) Boty.Remove(f);
         foreach (var f in fotele) if (!Boty.ContainsKey(f)) Boty[f] = new InfoGracza { Id = IdBota(f), Nazwa = "bot", Fotel = f };
     }
@@ -366,7 +377,7 @@ public partial class Siec : Node
         foreach (var g in Gracze.Values)
         {
             w.Write(g.Id); w.Write(g.Poz.X); w.Write(g.Poz.Y); w.Write(g.Poz.Z); w.Write(g.Yaw); w.Write(g.Pitch);
-            w.Write(g.Postawa); w.Write(g.Srodek.X); w.Write(g.Srodek.Y); w.Write(g.Srodek.Z); w.Write((Half)g.Obnizenie); w.Write(g.Latarka);
+            w.Write(g.Postawa); w.Write(g.Srodek.X); w.Write(g.Srodek.Y); w.Write(g.Srodek.Z); w.Write((Half)g.Obnizenie); w.Write(g.Latarka); w.Write(g.Zdr.Bajty());
         }
         w.Write(Boty.Count);   // boty: fotel (−1 = stoi przy naprawie), pozycja, wzrok (strzelcy: lufa idzie za wzrokiem)
         foreach (var (f, b) in Boty) { w.Write(f); w.Write(b.Fotel); w.Write(b.Poz.X); w.Write(b.Poz.Y); w.Write(b.Poz.Z); w.Write(b.Yaw); w.Write(b.Pitch); }
@@ -381,7 +392,8 @@ public partial class Siec : Node
         for (int i = 0; i < n; i++)
         {
             long id = r.ReadInt64(); var p = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); float y = r.ReadSingle(), pi = r.ReadSingle();
-            byte po = r.ReadByte(); var sr = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); float ob = (float)r.ReadHalf(); byte la = r.ReadByte();
+            byte po = r.ReadByte(); var sr = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); float ob = (float)r.ReadHalf(); byte la = r.ReadByte(); var zd = r.ReadBytes(ZdrowieZalogi.Bajtow);
+            if (Gracze.TryGetValue(id, out var gz)) gz.Zdr.Rozpakuj(zd);   // także moje: zdrowie liczy host
             if (id == MojeId) continue;
             if (Gracze.TryGetValue(id, out var g)) { g.Poz = p; g.Yaw = y; g.Pitch = pi; g.Postawa = po; g.Srodek = sr; g.Obnizenie = ob; g.Latarka = la; }
         }
@@ -476,7 +488,7 @@ public partial class Siec : Node
     public void ZlozStery(Sterowanie cel)
     {
         // siły się dodają (do ±2): przy dużej prędkości dwóch wychyli ster dalej niż jeden (Samolot.Wychylenie)
-        // ranny pilot steruje słabiej (0,75 / 0,45 siły), zabity wcale (Sim/RanyZalogi.cs)
+        // ranny pilot steruje słabiej (rany rąk, krew, ból: ZdrowieZalogi.SilaRak), nieprzytomny i zabity wcale
         double ka = SilaPilota(0), kb = SilaPilota(1);
         // pilot, którego sieć zamilkła, puszcza stery po 1 s (zerwanie host widzi dopiero po 5–30 s)
         bool a = SteryAktywne[0] && ka > 0 && Teraz() - sterySlyszane[0] < 1, b = SteryAktywne[1] && kb > 0 && Teraz() - sterySlyszane[1] < 1;
@@ -490,7 +502,7 @@ public partial class Siec : Node
 
     double SilaPilota(int fotel)
     {
-        foreach (var g in Gracze.Values) if (g.Fotel == fotel) return g.Rana switch { 0 => 1, 1 => 0.75, 2 => 0.45, _ => 0 };
+        foreach (var g in Gracze.Values) if (g.Fotel == fotel) return g.Zdr.SilaRak;
         return 0;
     }
 
@@ -761,10 +773,11 @@ public partial class Siec : Node
     void Nawigacja_(float[] dane) { if (JestHostem && dane.Length >= 5) NawigacjaOdebrana?.Invoke(Multiplayer.GetRemoteSenderId(), dane); }
 
     // ---------------- zdarzenia i polecenia ----------------
-    public const int ZdReset = 1, ZdUrwanie = 2, ZdPlywak = 3, ZdNamiar = 4, ZdKontakt = 5;
+    public const int ZdReset = 1, ZdUrwanie = 2, ZdPlywak = 3, ZdNamiar = 4, ZdKontakt = 5, ZdAmunicja = 6;   // 6: do km (arg) doszła skrzynka
     public const int PolResetWoda = 1, PolResetPowietrze = 2, PolMasa = 3, PolMorze = 4, PolPauza = 5,
         PolRozruch = 6, PolAwarieLosowe = 7, PolAwariaTeraz = 8, PolNapraw = 9, PolZimnyStart = 10, PolPokazAwarie = 11, PolDepesza = 12, PolNamiar = 13, PolKontakt = 14,
-        PolWrog = 15, PolCelownik = 16, PolKotwica = 17, PolPonton = 18, PolPontonOdczep = 19, PolOpusc = 20, PolUderzenie = 21, PolZdejmij = 22;   // 22: zdjęcie zabitego z fotela (arg = fotel)
+        PolWrog = 15, PolCelownik = 16, PolKotwica = 17, PolPonton = 18, PolPontonOdczep = 19, PolOpusc = 20, PolUderzenie = 21, PolZdejmij = 22,   // 22: zdjęcie nieprzytomnego albo zabitego z fotela (arg = fotel)
+        PolAmunicja = 23, PolRyba = 24, PolOpatrz = 30;   // opatrzenie rany: arg = id gracza (0 = sam siebie)
 
     public void WyslijZdarzenie(int rodzaj, int arg)
     {

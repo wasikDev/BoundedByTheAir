@@ -31,7 +31,8 @@ public partial class Gra
         foreach (var g in siec.Gracze.Values)
         {
             if (g.Fotel == f) return true;
-            if (g.Rana >= RanyZalogi.Zabity) continue;   // ciało obok fotela nie obsadza stanowiska
+            if (g.Postawa >= PozaSamolotem.KodStoi) continue;   // stoi na dachu albo pływa, nie przy pulpicie
+            if (!g.Sprawny) continue;   // nieprzytomny albo ciało obok fotela nie obsadza stanowiska
             if (g.Fotel < 0 && new Vector2(g.Poz.X - p.X, g.Poz.Z - p.Z).Length() < 0.9f && Mathf.Abs(g.Poz.Y - p.Y) < 2.0f) stoi = true;
         }
         if (!stoi) { stoiPrzyOd.Remove(f); return false; }
@@ -50,7 +51,7 @@ public partial class Gra
             Yaw = KierFoteli[f],
             KtosNaKlapie = _ =>
             {
-                foreach (var g in siec.Gracze.Values) if (g.Fotel < 0 && wn.WOtworzePokladu(g.Poz.X, g.Poz.Z, 0.15)) return true;
+                foreach (var g in siec.Gracze.Values) if (g.Fotel < 0 && g.Postawa < PozaSamolotem.KodStoi && wn.WOtworzePokladu(g.Poz.X, g.Poz.Z, 0.15)) return true;
                 return false;
             },
             Mnoznik = p =>

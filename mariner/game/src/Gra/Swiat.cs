@@ -260,6 +260,28 @@ public partial class Swiat : Node3D
         matDeszczu.SetShaderParameter("kadlub_odwr", new Projection(odwr));
     }
 
+    readonly System.Collections.Generic.List<(double x, double z, double t, float r)> pianaWyb = new();
+    const int MaxPianWyb = 8; const double PianaWybTrwa = 90;
+    double czasOceanu;
+
+    /// <summary>Plama spienionej wody po wybuchu albo wpadnięciu ładunku: promień końcowy r [m], blednie przez 90 s.</summary>
+    public void DodajPianeWybuchu(W3 gdzie, float r)
+    {
+        if (pianaWyb.Count >= MaxPianWyb) pianaWyb.RemoveAt(0);
+        pianaWyb.Add((gdzie.X, gdzie.Z, czasOceanu, r));
+    }
+
+    void PianaWybuchow(double czas)
+    {
+        czasOceanu = czas;
+        if (pianaWyb.Count == 0) return;
+        pianaWyb.RemoveAll(w => czas < w.t - 1 || czas - w.t > PianaWybTrwa);
+        var tab = new Vector4[MaxPianWyb];
+        for (int i = 0; i < pianaWyb.Count; i++) { var w = pianaWyb[i]; tab[i] = new Vector4((float)w.x, (float)w.z, w.r, (float)Math.Max(0, czas - w.t)); }
+        matOcean.SetShaderParameter("wybuchy", tab);
+        matOcean.SetShaderParameter("wybuchy_n", pianaWyb.Count);
+    }
+
     /// <summary>Co klatkę: ocean i chmury podążają za kamerą, czas fal = czas symulacji hosta.</summary>
     public void Aktualizuj(Vector3 kameraLok, W3 poczatek, double czas)
     {
@@ -271,6 +293,7 @@ public partial class Swiat : Node3D
         poczatekY = poczatek.Y; przesKurtyn = prz;
         // czas fal modulo okres wspólny nie jest potrzebny: float ma dość precyzji na kilka godzin lotu
         matOcean.SetShaderParameter("czas", (float)czas);
+        PianaWybuchow(czas);
         matOcean.SetShaderParameter("przesuniecie", prz);
         chmury.Position = kameraLok;   // przy kamerze: kolejność przezroczystych i tak ustala RenderPriority
         matChmury.SetShaderParameter("przesuniecie", prz);

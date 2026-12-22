@@ -36,6 +36,7 @@ public partial class Hud : CanvasLayer
     public bool Czysty;
     /// <summary>Stan km na stanowisku strzelca (amunicja, zacięcie) — w miejscu podpowiedzi, gdy gracz stoi przy broni.</summary>
     public string KmOpis = "";
+    public string AmunicjaOpis = "";  // skrzynki amunicji (Gra.AmunicjaLokalna)
     public string NaprawaOpis = "";   // naprawa instalacji w locie (Gra.NaprawaLokalna)
 
     public override void _Ready()
@@ -228,16 +229,20 @@ public partial class Hud : CanvasLayer
         int e = (int)t[Tel.MisjaEtap];
         var etap = (Mariner.Sim.EtapMisji)e;
         string sektor = $"sektor {t[Tel.SektorNam]:000}° od bazy, {t[Tel.SektorOdl]:F0} km (±15 km)";
+        int stan = (int)t[Tel.Atak], kodIff = stan >> 4, atak = stan & 7;   // Misja.StanAtaku; bit 3 = wynik czeka na depeszę
+        bool wAtaku = etap == Mariner.Sim.EtapMisji.Zameldowano && atak == (int)Mariner.Sim.StanAtaku.Trwa, wynik = (stan & 8) != 0 && etap != Mariner.Sim.EtapMisji.Koniec;
+        string poAtaku = atak >= (int)Mariner.Sim.StanAtaku.Zatopiony ? Mariner.Sim.Misja.OpisAtaku(atak) + (wynik ? " (radio: zameldować wynik) · " : " · ") : "";
         string wspolne = etap switch
         {
+            Mariner.Sim.EtapMisji.Zameldowano when wAtaku => "ATAK NA OKRĘT: bombardier celuje, piloci lecą wg P.D.I.; rezygnacja = odlecieć 11 Mm od okrętu",
             Mariner.Sim.EtapMisji.Odprawa or Mariner.Sim.EtapMisji.Patrol => sektor,
             Mariner.Sim.EtapMisji.Kontakt => "kontakt radarowy — zameldować bazie",
-            Mariner.Sim.EtapMisji.Zameldowano or Mariner.Sim.EtapMisji.Powrot => "powrót do bazy, wodowanie ≤ 5 km od tendera",
+            Mariner.Sim.EtapMisji.Zameldowano or Mariner.Sim.EtapMisji.Powrot => poAtaku + "powrót do bazy, wodowanie ≤ 5 km od tendera",
             _ => "koniec lotu",
         };
         int kotw = t.Length > Tel.Kotwica ? (int)t[Tel.Kotwica] : 0;   // bit 0 opuszczona, 1 napięta, 2 wodowano (czeka kotwiczenie)
         if (etap == Mariner.Sim.EtapMisji.Powrot && (kotw & 4) != 0)
-            wspolne = (kotw & 2) != 0 ? "kotwica trzyma — utrzymać 15 s przy tenderze" : (kotw & 1) != 0 ? "kotwica rzucona, lina luźna — poczekać na napięcie"
+            wspolne = (kotw & 1) != 0 ? "kotwica rzucona — silniki na stop i stać 15 s przy tenderze (≤ 1,2 km)"
                 : "wodowano — podejść do tendera (≤ 1,2 km), zwolnić < 6 kt, rzucić kotwicę (Insert)";
         int awar = t.Length > Tel.Awaryjne ? (int)t[Tel.Awaryjne] : 0;   // 1 wodowanie awaryjne, 2 kadłub zalewa, 4 załoga w pontonie, 8 samolot zatonął
         if ((awar & 1) != 0 && etap != Mariner.Sim.EtapMisji.Koniec)
@@ -247,10 +252,25 @@ public partial class Hud : CanvasLayer
             wspolne = $"WODOWANIE AWARYJNE — {rat}" + ((awar & 8) != 0 ? ", samolot zatonął" : (awar & 2) != 0 ? ", KADŁUB ZALEWA: ponton End, opuść Kp0" : (awar & 4) != 0 ? "" : "; ponton End, opuszczenie Kp0");
         }
         bool szukanie = etap is Mariner.Sim.EtapMisji.Odprawa or Mariner.Sim.EtapMisji.Patrol;
-        bool powrot = etap is Mariner.Sim.EtapMisji.Zameldowano or Mariner.Sim.EtapMisji.Powrot;
+        bool powrot = !wAtaku && etap is Mariner.Sim.EtapMisji.Zameldowano or Mariner.Sim.EtapMisji.Powrot;
         bool kontakt = etap == Mariner.Sim.EtapMisji.Kontakt;
-        string ty = stanowisko switch
+        string? tyAtak = !wAtaku ? null : stanowisko switch
         {
+            "pilot" => "kurs na okręt od nawigatora i radaru, ok. 1000 ft, 140 kt; gdy bombardier zaznaczy cel: skrzydła poziomo, wskazówka P.D.I. na środek. Torpeda: ≤ 800 ft, ≤ 200 kt, z boku, z ok. 1000 m",
+            "copilot" => "czytaj pilotowi wysokość i prędkość; torpedy: klucz (pulpit 13), osłona i ZRZUT (pulpit 14)",
+            "bombardier" => "tablica gotowa: B — celownik, LPM na okręcie = cel; zrzut idzie sam, seria domyślna 2 bomby. Po pudle nowe podejście",
+            "navigator" => "M: kurs na okręt z namiaru radaru; po ataku od razu kurs do bazy",
+            "radar" => "SEARCH: podawaj pilotom namiar i odległość okrętu (B = przekaż), zmniejszaj zakres przy zbliżaniu",
+            "radio" => "GO-9 gotowy na kanale 2: po ataku depesza o wyniku (koniec listy: SUNK / DAMAGED / NO HITS)",
+            "engineer" => "obwód G7 i prąd dla tablicy bomb; pilnuj temperatur na małej wysokości",
+            "waist_L" or "waist_P" or "turret_bow" or "turret_dorsal" or "turret_tail" => "wypatruj okrętu i myśliwców, podawaj „na godzinie”; LPM — ogień, R — zacięcie",
+            _ => null,
+        };
+        string ty = tyAtak ?? stanowisko switch
+        {
+            "radio" when wynik => $"depesza o wyniku ataku do bazy ({(atak == 2 ? "ENEMY SHIP SUNK" : atak == 3 ? "ENEMY SHIP DAMAGED" : "ATTACK MADE NO HITS")}): kartka M, koniec listy, Enter; potem radiolatarnia BZ 355 kHz",
+            "copilot" when szukanie || kontakt => etap == Mariner.Sim.EtapMisji.Odprawa ? "pulpit z pilotem; QNH na wysokościomierzu, klapy na rozbieg, czytaj prędkość pilotowi"
+                : "klapy i mieszankę po starcie sprawdź z mechanikiem, czytaj prędkość i wysokość, zmieniaj pilota przy sterach, wypatruj samolotów",
             "pilot" or "copilot" => szukanie ? $"start pod wiatr ({Mariner.Sim.Pogoda.WiatrZ:000}°), kurs od nawigatora, 1000–2000 ft, przelot 30 inHg / 2300 obr/min"
                 : kontakt ? "trzymaj kurs i wysokość, czekaj na meldunek radia"
                 : powrot && (kotw & 4) != 0 ? "kołuj do tendera (ok. 790 m od bazy), mała prędkość, Insert — kotwica; po zakotwiczeniu silniki na stop"
@@ -288,7 +308,7 @@ public partial class Hud : CanvasLayer
             {
                 Napiecie = t[Tel.Napiecie], Go9Grzanie = t[Tel.Go9Grzanie], RadarGrzanie = t[Tel.RadarGrzanie], ApuCisnOleju = t[Tel.ApuCisnOl],
                 DzialaL = t[Tel.Dziala0] > 0.5f, DzialaP = t[Tel.Dziala1] > 0.5f, PradPrzyrz = t[Tel.PradPrzyrz] > 0.5f,
-                AntenaWl = t[Tel.AntenaWl], BazaOdlM = t[Tel.BazaOdl], Noc = Mariner.Sim.Pogoda.Ciemno(t[Tel.Zegar]),
+                AntenaWl = t[Tel.AntenaWl], BazaOdlM = t[Tel.BazaOdl], Atak = wAtaku, KodIff = kodIff, Noc = Mariner.Sim.Pogoda.Ciemno(t[Tel.Zegar]),
             };
             ListaRozruchu.Podpowiedz? p = null;
             if (etap == Mariner.Sim.EtapMisji.Odprawa)
@@ -296,7 +316,7 @@ public partial class Hud : CanvasLayer
                 if (!(w.DzialaL && w.DzialaP)) wspolne = "rozruch z zimnego samolotu · " + wspolne;
                 p = ListaRozruchu.Rozruch(stanowisko, kab, w);
             }
-            else if (Ustawienia.D.TrybNauki) p = ListaRozruchu.WLocie(stanowisko, etap, kab, w);
+            else if (Ustawienia.D.TrybNauki && !(wynik && stanowisko == "radio")) p = ListaRozruchu.WLocie(stanowisko, etap, kab, w);
             if (p is { } pp)
             {
                 ty = Ustawienia.D.TrybNauki ? pp.Pelna : pp.Tekst;
@@ -356,20 +376,20 @@ public partial class Hud : CanvasLayer
     {
         kom.Text = komunikat;
         kom.Visible = !Czysty || wazny;   // stan połączenia (ponawianie, czekanie na hosta) widać też na czystym ekranie
-        podpowiedz.Text = fotel < 0 && NaprawaOpis != "" ? NaprawaOpis : bliskiFotel >= 0 ? $"F — {(Gra.KluczeFoteli[bliskiFotel].StartsWith("waist") ? "stań przy km" : "usiądź")} ({Gra.NazwyFoteli[bliskiFotel]})"
+        podpowiedz.Text = fotel < 0 && NaprawaOpis != "" ? NaprawaOpis : fotel < 0 && AmunicjaOpis != "" ? AmunicjaOpis + (bliskiFotel >= 0 ? $"   ·   F — {Gra.NazwyFoteli[bliskiFotel]}" : "") : bliskiFotel >= 0 ? $"F — {(Gra.KluczeFoteli[bliskiFotel].StartsWith("waist") ? "stań przy km" : "usiądź")} ({Gra.NazwyFoteli[bliskiFotel]})"
             : fotel >= 0 ? KmOpis : "Chodzisz po kadłubie (WASD). Podejdź do stanowiska (fotel pilota, radio, nawigator, wieżyczki…) i naciśnij F.  C — kamera zewnętrzna,  V — widok z 3. osoby";
         odswiez -= GetProcessDeltaTime();
         if (odswiez > 0) return;
         odswiez = 0.1;
         var sb = new StringBuilder();
         foreach (var g in siec.Gracze.Values)
-            sb.Append($"{g.Nazwa}{(g.Id == siec.MojeId ? " (ty)" : "")}{(g.Fotel >= 0 ? " — " + Gra.NazwyFoteli[g.Fotel] : "")}\n");
+            sb.Append($"{g.Nazwa}{(g.Id == siec.MojeId ? " (ty)" : "")}{(g.Fotel >= 0 ? " — " + Gra.NazwyFoteli[g.Fotel] : "")}{(g.Zdr.Zabity ? " · NIE ŻYJE" : !g.Sprawny ? " · NIEPRZYTOMNY" : g.Zdr.Krwawiacy ? " · KRWAWI" : g.Rana > 0 ? " · ranny" : "")}\n");
         if (siec.Gracze.Count > 1)
         {   // wolne stanowiska pre-alfy (żeby dołączający wiedział, gdzie iść)
             var zajete = new System.Collections.Generic.HashSet<int>();
             foreach (var g in siec.Gracze.Values) zajete.Add(g.Fotel);
             var wolne = new System.Collections.Generic.List<string>();
-            foreach (var k in new[] { "pilot", "copilot", "engineer", "radio", "navigator", "radar" })
+            foreach (var k in new[] { "pilot", "copilot", "engineer", "radio", "navigator", "radar", "bombardier" })
             {
                 int i = Gra.KluczeFoteli.IndexOf(k);
                 if (i >= 0 && !zajete.Contains(i)) wolne.Add(Gra.NazwyFoteli[i]);
