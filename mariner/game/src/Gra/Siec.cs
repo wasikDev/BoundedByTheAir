@@ -17,7 +17,7 @@ public class InfoGracza
     public Vector3 Poz;              // układ modelu
     public float Yaw, Pitch;
     public int Rana;                 // 0 zdrowy, 1 ranny, 2 ciężko ranny, 3 zabity (Sim/RanyZalogi.cs; liczy host)
-    // od 2026-12-21: postawa przy przeciążeniach (Sim/PostawaZalogi.cs): 0 stoi, 1 leży, 2 leci, 3 wisi na rękach;
+    // od 2026-12-21: postawa przy przeciążeniach (Sim/PostawaZalogi.cs): 0 stoi, 1 leży, 2 leci, 3 wisi na rękach, 4–9 stoi na powierzchni (PostawaZalogi.Kod);
     // środek ciała (kula) w układzie modelu i obniżenie oczu stojącego (przykucnięcie przy dużym g)
     public byte Postawa;
     public Vector3 Srodek;
@@ -129,7 +129,7 @@ public partial class Siec : Node
     }
 
     /// <summary>Zgodność danych sieciowych hosta i klienta: podnieś Protokol przy zmianie RPC; resztę liczy się z układu telemetrii, kabiny i foteli.</summary>
-    const int Protokol = 1;
+    const int Protokol = 2;   // 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
     static string WersjaSieci
     {
         get

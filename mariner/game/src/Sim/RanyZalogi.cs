@@ -23,6 +23,11 @@ public static class RanyZalogi
     public static (W3 Dol, W3 Gora) Cialo(W3 stopy, W3 srodek, PostawaZalogi.Stan postawa, double yaw)
     {
         if (postawa == PostawaZalogi.Stan.Stoi) return Cialo(stopy);
+        if ((int)postawa is >= 4 and < 10)
+        {   // stoi na burcie, suficie albo grodzi
+            var n = PostawaZalogi.Osie[(int)postawa - 4];
+            return (srodek + n * 0.05, srodek - n * 1.2);
+        }
         if (postawa != PostawaZalogi.Stan.Upadl) return (srodek - new W3(0, 0.6, 0), srodek + new W3(0, 0.6, 0));
         var k = new W3(-Math.Sin(yaw), 0, -Math.Cos(yaw)) * 0.62;
         var c = stopy + new W3(0, 0.16, 0);
