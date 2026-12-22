@@ -1,0 +1,96 @@
+// Błędy znalezione w przeglądzie modelu lotu i wytrzymałości (2026-12-21): test, żeby nie wróciły.
+using System;
+using Mariner.Sim;
+
+static class PrzegladFizykiTest
+{
+    public static int Bledy;
+    const double Dt = 1.0 / 120;
+
+    static void S(string co, double v, double min, double max, string jedn = "")
+    {
+        bool ok = v >= min && v <= max;
+        if (!ok) Bledy++;
+        Console.WriteLine($"  [{(ok ? "OK" : "!!")}] {co}: {v:F2} {jedn} (oczekiwane {min}…{max})");
+    }
+
+    static Samolot Nowy(Geometria geo, double lb)
+    {
+        var s = new Samolot(geo, lb); s.Wiatr.Turbulencja = 0; s.Wiatr.PredkoscKt = 0;
+        return s;
+    }
+
+    public static void Uruchom(Geometria geo)
+    {
+        // 1. utrata obu skrzydeł (i wcześniej pływaków): bezwładność dodatnia, wrak spada bez rozpędzania obrotu do nieskończoności
+        foreach (var lb in new[] { 38000.0, 44000, 56000 })
+        {
+            var s = Nowy(geo, lb);
+            s.UstawWPowietrzu(new W3(0, 2400, 0), 0, 140);
+            double m0 = s.Masa;
+            s.UrwijPlywak(0); s.Urwij(0); s.Urwij(1);
+            S($"{lb:F0} lb bez obu skrzydeł: bezwładność przechylania", s.Inercja.Z / 1000, 100, 600, "t·m²");
+            S($"{lb:F0} lb: ubyło masy (pływak odjęty raz)", m0 - s.Masa, 2000, 3500, "kg");
+            S($"{lb:F0} lb: środek masy znów na osi", Math.Abs(s.PrzesuniecieMasy.X), 0, 0.02, "m");
+            double om = 0;
+            for (int i = 0; i < 120 * 20 && double.IsFinite(s.Om.Dl); i++) { s.Krok(Dt); om = Math.Max(om, s.Om.Dl / Jedn.Deg); }
+            S($"{lb:F0} lb: obrót wraku w 20 s", double.IsFinite(s.Om.Dl) ? om : 1e9, 0, 200, "°/s");
+        }
+        // 2. autopilot kasuje ślizg pedałem we właściwą stronę
+        {
+            var s = Nowy(geo, 48000); s.UstawWPowietrzu(new W3(0, 1200, 0), 0, 140);
+            var y = new Systemy { LosoweAwarie = false }; y.PoUstawieniu(s, true);
+            foreach (var (id, v) in new[] { ("AP_KLATKA_K", 1f), ("AP_KLATKA_H", 1f), ("AP_ZAWOR_1", 1.5f), ("AP_ZAWOR_2", 1.5f), ("AP_ZAWOR_3", 1.5f), ("AP_BLOKADA", 1f), ("AP", 1f), ("KURS_AP", 0f) })
+                y.K.Ustaw(Kabina.I(id), v);
+            void Lec(double sek) { for (int i = 0; i < sek * 120; i++) { s.Ster.Pochylenie = s.Ster.Przechylenie = s.Ster.Kierunek = 0; y.Krok(Dt, s); s.Krok(Dt); } }
+            Lec(10);
+            S("autopilot włączony", y.ApWlaczony ? 1 : 0, 1, 1);
+            y.K.Ustaw(Kabina.I("ZAP_L"), 0); y.K.Ustaw(Kabina.I("CHOR_OSL_L"), 1); y.K.Ustaw(Kabina.I("CHOR_L"), 1);
+            Lec(40);
+            S("autopilot bez lewego silnika: prawy pedał", s.Ster.Kierunek, 0.005, 0.5);
+            S("autopilot bez lewego silnika: ślizg (było 1,6°)", s.Beta / Jedn.Deg, 0, 1.0, "°");
+        }
+        // 3. drążek od siebie: skrzydło na ujemnym kącie ma mniejszą siłę nośną niż na dodatnim
+        {
+            double Szczyt(double drazek)
+            {
+                var s = Nowy(geo, 44000); s.UstawWPowietrzu(new W3(0, 1500, 0), 0, 120);
+                double cl = 0;
+                for (int i = 0; i < 120 * 2.5; i++) { s.Ster.Pochylenie = drazek; s.Krok(Dt); cl = Math.Max(cl, Math.Sign(drazek) * s.ClSkrzydla); }
+                return cl;
+            }
+            double plus = Szczyt(1), minus = Szczyt(-1);
+            S("największe CL ujemne / dodatnie", minus / plus, 0.5, 0.85);
+        }
+        // 4. urwane skrzydło nie opiera się o wodę nieistniejącą końcówką: ten sam przechył, siła tylko od złomu
+        {
+            W3 Sila(bool urwane, double wys)
+            {   // przechył 40° w lewo, bez prędkości: na 7,5 m dawna końcówka jest pod wodą, złom i kadłub nad nią
+                var s = Nowy(geo, 48000); Ocean.UstawStan(0);
+                s.UstawWPowietrzu(new W3(0, wys, 0), 0, 100);
+                if (urwane) s.Urwij(0);
+                s.Q = s.Q * Kw.Os(new W3(0, 0, 1), 40 * Jedn.Deg); s.V = W3.Zero;
+                s.Krok(1e-6);
+                Ocean.UstawStan(1.0);
+                return s.SilaWlasciwa;
+            }
+            S("całe skrzydło: woda podpiera końcówkę", (Sila(false, 7.5) - Sila(false, 60)).Dl, 0.1, 10, "m/s²");
+            S("urwane skrzydło: brak siły w miejscu dawnej końcówki", (Sila(true, 7.5) - Sila(true, 60)).Dl, 0, 0.05, "m/s²");
+        }
+        // 5. kołowanie: klapy zasłaniają stery kierunku (AN 01-35ED-1, sekcja II § 8b)
+        {
+            double Skret(double klapy)
+            {
+                double Kurs(double pedal)
+                {
+                    var s = Nowy(geo, 48000); s.UstawNaWodzie(W3.Zero, 0); s.Ster.Klapy = s.KlapyKat = klapy;
+                    for (int i = 0; i < 120 * 20; i++) { s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = 0.2; s.Ster.Kierunek = i > 600 ? pedal : 0; s.Krok(Dt); }
+                    return s.KursDeg;
+                }
+                return Math.Abs(Math.IEEERemainder(Kurs(1) - Kurs(-1), 360));
+            }
+            S("kołowanie z klapami schowanymi: stery kierunku działają", Skret(0), 15, 180, "°");
+            S("kołowanie z klapami wypuszczonymi: stery kierunku martwe", Skret(1), 0, 3, "°");
+        }
+    }
+}

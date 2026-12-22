@@ -21,7 +21,7 @@ static class WrogTest
         s.Q.Katy(out _, out double poch, out double prze);
         s.Ster.Pochylenie = Math.Clamp(0.15 * (1 - poch / Jedn.Deg) - 2.0 * s.Om.X, -1, 1);
         s.Ster.Przechylenie = Math.Clamp(-1.5 * prze + 0.8 * s.Om.Z, -1, 1);
-        s.Ster.Kierunek = Math.Clamp(-3 * s.Beta, -1, 1);
+        s.Ster.Kierunek = Math.Clamp(3 * s.Beta, -1, 1);
     }
 
     public static void Uruchom(Geometria geo)
@@ -87,43 +87,49 @@ static class WrogTest
             Systemy.ZiarnoWrogow = 2026;
 
             // 2. strzelec: celuje idealnie w najbliższe Zero ≤500 m, seria 13/s, rozrzut 3 mrad; pociski z km
-            s = new Samolot(geo, 50000);
-            y = new Systemy { LosoweAwarie = false };
-            s.UstawWPowietrzu(new W3(0, 3000 * Jedn.Ft, 0), 90 * Jedn.Deg, 140);
-            y.PoUstawieniu(s, true);
-            y.Misja = new Misja(4322);
-            var los = new Random(5);
-            var pociski = new System.Collections.Generic.List<Pocisk>();
-            double ul = 0; int wystrz = 0;
-            for (int i = 0; i < 300 * 120 && y.Zestrzelone == 0; i++)
+            // jedna walka 5 min kończy się zestrzeleniem mniej więcej w połowie przypadków (24 ziarna), stąd do 4 walk
+            int wystrz = 0, trafZero = 0;
+            for (int walka = 0; walka < 4 && (walka == 0 || y.Zestrzelone == 0); walka++)
             {
-                Ster(s); y.Krok(Dt, s); s.Krok(Dt);
-                Mysliwiec? cel = null; double best = 500;
-                foreach (var w in y.Wrogowie)
-                    if (w.Walczy && (w.P - s.Poz).Dl < best) { best = (w.P - s.Poz).Dl; cel = w; }
-                if (cel != null)
+                s = new Samolot(geo, 50000);
+                y = new Systemy { LosoweAwarie = false };
+                s.UstawWPowietrzu(new W3(0, 3000 * Jedn.Ft, 0), 90 * Jedn.Deg, 140);
+                y.PoUstawieniu(s, true);
+                y.Misja = new Misja(4322 + walka);
+                var los = new Random(5 + walka);
+                var pociski = new System.Collections.Generic.List<Pocisk>();
+                double ul = 0;
+                for (int i = 0; i < 300 * 120 && y.Zestrzelone == 0; i++)
                 {
-                    ul += 800.0 / 60 * Dt;
-                    while (ul >= 1)
+                    Ster(s); y.Krok(Dt, s); s.Krok(Dt);
+                    Mysliwiec? cel = null; double best = 500;
+                    foreach (var w in y.Wrogowie)
+                        if (w.Walczy && (w.P - s.Poz).Dl < best) { best = (w.P - s.Poz).Dl; cel = w; }
+                    if (cel != null)
                     {
-                        ul -= 1; wystrz++;
-                        var r = cel.P - s.Poz;
-                        double t = r.Dl / 860;
-                        var kier = (r + (cel.Vw - s.V) * t + new W3(0, 4.9 * t * t, 0)).Norm();
-                        kier = (kier + new W3(los.NextDouble() - 0.5, los.NextDouble() - 0.5, los.NextDouble() - 0.5) * 0.006).Norm();
-                        pociski.Add(new Pocisk { P = s.Poz, V = s.V + kier * Km.V0 });
+                        ul += 800.0 / 60 * Dt;
+                        while (ul >= 1)
+                        {
+                            ul -= 1; wystrz++;
+                            var r = cel.P - s.Poz;
+                            double t = r.Dl / 860;
+                            var kier = (r + (cel.Vw - s.V) * t + new W3(0, 4.9 * t * t, 0)).Norm();
+                            kier = (kier + new W3(los.NextDouble() - 0.5, los.NextDouble() - 0.5, los.NextDouble() - 0.5) * 0.006).Norm();
+                            pociski.Add(new Pocisk { P = s.Poz, V = s.V + kier * Km.V0 });
+                        }
+                    }
+                    for (int k = pociski.Count - 1; k >= 0; k--)
+                    {
+                        var p = pociski[k]; var a = p.P; p.Krok(Dt);
+                        if (y.NaszPocisk(a, p.P) || p.T > 2) pociski.RemoveAt(k); else pociski[k] = p;
                     }
                 }
-                for (int k = pociski.Count - 1; k >= 0; k--)
-                {
-                    var p = pociski[k]; var a = p.P; p.Krok(Dt);
-                    if (y.NaszPocisk(a, p.P) || p.T > 2) pociski.RemoveAt(k); else pociski[k] = p;
-                }
+                trafZero += y.TrafienWroga;
+                Console.WriteLine($"    walka {walka + 1}: trafień w Zero {y.TrafienWroga}, w nas {y.TrafienWNas}, zestrzelone {y.Zestrzelone}");
             }
-            Console.WriteLine($"    wystrzałów {wystrz}, trafień w Zero {y.TrafienWroga}, w nas {y.TrafienWNas}");
-            S("trafienia w Zero", y.TrafienWroga, 1, 100000);
-            S("zestrzelone przy obronie (≤5 min)", y.Zestrzelone, 1, 2);
-            S("celność strzelca idealnego", wystrz > 0 ? 100.0 * y.TrafienWroga / wystrz : 0, 0.5, 60, "%");
+            S("trafienia w Zero", trafZero, 1, 100000);
+            S("zestrzelone przy obronie (do 4 walk po 5 min)", y.Zestrzelone, 1, 2);
+            S("celność strzelca idealnego", wystrz > 0 ? 100.0 * trafZero / wystrz : 0, 0.5, 60, "%");
 
             // 3. instalacje: skutki i naprawy
             Instalacje(geo);

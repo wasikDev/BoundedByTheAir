@@ -21,7 +21,7 @@ static class BotyCelnoscTest
         s.Q.Katy(out _, out double poch, out double prze);
         s.Ster.Pochylenie = Math.Clamp(0.15 * (1 - poch / Jedn.Deg) - 2.0 * s.Om.X, -1, 1);
         s.Ster.Przechylenie = Math.Clamp(-1.5 * prze + 0.8 * s.Om.Z, -1, 1);
-        s.Ster.Kierunek = Math.Clamp(-3 * s.Beta, -1, 1);
+        s.Ster.Kierunek = Math.Clamp(3 * s.Beta, -1, 1);
     }
 
     // (położenie względem środka masy, oś pola ostrzału) w układzie modelu: X prawo, Y góra, Z do tyłu
@@ -43,8 +43,8 @@ static class BotyCelnoscTest
         try
         {
             long strzaly = 0, trafienia = 0; int zestrzelone = 0, ataki = 0, trafWNas = 0;
-            int[] ziarna = { 11, 23, 37, 41, 53, 67 };
-            // BOTY_ZIARNA="101,102,…": inne walki (6 ziaren daje duży rozrzut — do strojenia brać kilkadziesiąt)
+            int[] ziarna = { 11, 23, 37, 41, 53, 67, 101, 102, 103, 104, 105, 106 };
+            // BOTY_ZIARNA="101,102,…": inne walki (12 ziaren daje nadal spory rozrzut — do strojenia brać kilkadziesiąt)
             if (Environment.GetEnvironmentVariable("BOTY_ZIARNA") is { Length: > 0 } inne) ziarna = Array.ConvertAll(inne.Split(','), int.Parse);
             foreach (int z in ziarna)
             {
@@ -89,7 +89,7 @@ static class BotyCelnoscTest
             Console.WriteLine($"    {ziarna.Length}×4 min, 5 botów: strzałów {strzaly}, trafień w Zero {trafienia} ({proc:F2}%), zestrzelonych {zestrzelone}, nalotów {ataki}, trafień Zero w nas {trafWNas}");
             S("celność botów (trafienia / strzały)", proc, 0.3, 2.0, "%");
             S("zestrzeleń na 4 min walki", (double)zestrzelone / ziarna.Length, 0, 0.7);
-            S("trafień Zero w nas na 6 walk", 6.0 * trafWNas / ziarna.Length, 30, 105);   // 66 przed osłabieniem botów, potem 141
+            S("trafień Zero w nas na 6 walk", 6.0 * trafWNas / ziarna.Length, 30, 120);   // średnia z 30 walk ok. 84; próbki po 6 walk dawały 46–117; przed PR 195 ok. 140
         }
         finally { Systemy.ZiarnoWrogow = null; Systemy.WrogWymuszony = null; Systemy.WrogOdleglosc = 8000; }
     }

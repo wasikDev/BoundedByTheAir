@@ -27,7 +27,7 @@ static class OmowienieTest
             iPoch = Math.Clamp(iPoch + e * Dt, -40, 40);
             s.Ster.Pochylenie = Math.Clamp(0.15 * e + 0.08 * iPoch - 2.0 * s.Om.X, -1, 1);
             s.Ster.Przechylenie = Math.Clamp(-1.5 * prze + 0.8 * s.Om.Z, -1, 1);
-            s.Ster.Kierunek = Math.Clamp(-3 * s.Beta, -1, 1);
+            s.Ster.Kierunek = Math.Clamp(3 * s.Beta, -1, 1);
             y.Krok(Dt, s);
             s.Krok(Dt);
             if (stop != null && stop()) return;
@@ -35,25 +35,25 @@ static class OmowienieTest
     }
 
     /// <summary>Podejście i wodowanie: zadane opadanie przy wodzie, mały gaz, aż samolot stanie.</summary>
-    static void Wodowanie(Samolot s, Systemy y, double vyBlisko)
+    static void Wodowanie(Samolot s, Systemy y, double vyBlisko, double klapy = 0.75, double kt = 90, double pochPo = 3.5)
     {
         iPoch = 0;
-        s.KlapyKat = 0.75; y.K.Ustaw(I("KLAPY"), 1);   // klapy 30°, przełącznik w środku (stoją)
+        s.KlapyKat = klapy; y.K.Ustaw(I("KLAPY"), 1);   // przełącznik w środku (klapy stoją)
         for (int i = 0; i < 120 * 120 && y.Misja.Etap != EtapMisji.Koniec; i++)
         {
             bool woda = y.Misja.Dziennik.Przyziemienie;
             double celVy = s.WysNadWoda > 12 ? -2.5 : vyBlisko;
             double eVy = celVy - s.Vy;
-            float gaz = woda ? 0 : (float)Math.Clamp(0.35 + 0.05 * (90 - s.IasKt), 0.05, 1);
+            float gaz = woda ? 0 : (float)Math.Clamp(0.35 + 0.05 * (kt - s.IasKt), 0.05, 1);
             y.K.Ustaw(I("PRZEP_L"), gaz); y.K.Ustaw(I("PRZEP_P"), gaz);
-            Krok(s, y, Dt, woda ? 3.5 : Math.Clamp(3 + 0.8 * eVy, -1, 8));
+            Krok(s, y, Dt, woda ? pochPo : Math.Clamp(3 + 0.8 * eVy, -1, 8));
             if (Environment.GetEnvironmentVariable("OM_DBG") != null && i % 60 == 0) Console.WriteLine($"    t={i * Dt:F1} h={s.WysNadWoda:F1} vy={s.Vy:F2} ias={s.IasKt:F0} woda={s.NaWodzie}");
         }
     }
 
     public static void Uruchom(Geometria geo)
     {
-        var s = new Samolot(geo, 48000); s.Wiatr.Turbulencja = 0; s.Wiatr.PredkoscKt = 0;
+        var s = new Samolot(geo, 42000); s.Wiatr.Turbulencja = 0; s.Wiatr.PredkoscKt = 0;
         var y = new Systemy { LosoweAwarie = false };
         Misja.WymagajKotwicy = false;   // ten test kończy się na wodowaniu; kotwiczenie ma osobny test (kotwica)
         s.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140);
@@ -83,7 +83,8 @@ static class OmowienieTest
         s.UstawWPowietrzu(new W3(1500, 60, 1500), 0, 95);
         Krok(s, y, 0.2);
         S("podejście", (int)y.Misja.Etap, 4, 4);
-        Wodowanie(s, y, -0.6);
+        // klapy 40° i 85 kt: przy 30°/90 kt i 48 000 lb pilot testowy odbija się od wody w 23 próbach na 24 (także przed zmianami z 2026-12-21)
+        Wodowanie(s, y, -0.6, 1, 85, 5);
         S("misja zakończona wodowaniem", (int)y.Misja.Etap, 5, 5);
         S("przyziemienie: opadanie (cel ~120 ft/min, prosty regulator)", d.PrzyzVyFpm, 40, 450, "ft/min");
         S("przyziemienie: uderzenie wody", d.PrzyzG, 0.5, 1.8, "g");
