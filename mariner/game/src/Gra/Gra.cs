@@ -439,6 +439,7 @@ public partial class Gra : Node3D
                 double km = double.Parse(a[12..], System.Globalization.CultureInfo.InvariantCulture);
                 startZimny = false; sim.UstawWPowietrzu(new W3(sys.Misja.CelX - km * 1000, 1500 * Jedn.Ft, sys.Misja.CelZ), 90 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.Gotowy(sim, true);
             }
+            else if (a == "--rozkaz_ataku") sys.Misja.ProbaRozkazu();   // zrzuty/próby: po --przy_celu, od razu etap ataku na okręt
             else if (a.StartsWith("--mysz=")) { var p = a[7..].Split(','); myszTest = new Vector2(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture)); }
             else if (a.StartsWith("--wyslij=")) wyslijTest = a[9..];   // próba sieci (klient): --wyslij=ID:wartość,...
             else if (a.StartsWith("--fov=")) fovZrzutu = float.Parse(a[6..], System.Globalization.CultureInfo.InvariantCulture);   // zimny start: silniki stoją
@@ -1109,6 +1110,7 @@ public partial class Gra : Node3D
         for (int i = 0; i < 2; i++) { var tp = y.Torpedy[i]; t[Tel.Torp0 + 3 * i] = tp.Stan; t[Tel.Torp0 + 3 * i + 1] = (float)tp.Poz.X; t[Tel.Torp0 + 3 * i + 2] = (float)tp.Poz.Z; }
         t[Tel.WybNr] = y.WybuchNr; t[Tel.WybX] = (float)y.WybuchPoz.X; t[Tel.WybZ] = (float)y.WybuchPoz.Z; t[Tel.WybRodzaj] = y.WybuchRodzaj;
         t[Tel.CelTonie] = (float)y.CelTonie;
+        t[Tel.Atak] = (int)y.Misja.Atak + (y.Misja.WynikDoZameldowania ? 8 : 0) + 16 * y.Misja.KodIff;   // stan ataku, wynik czeka na depeszę, kod IFF dnia
         t[Tel.Qnh] = (float)y.Qnh; t[Tel.Pitot] = (float)y.Pitot; t[Tel.Mokro] = (float)y.Mokro; t[Tel.Szron] = (float)y.Szron;
         t[Tel.Wycier] = (y.Wycieraczka[0] ? 1 : 0) | (y.Wycieraczka[1] ? 2 : 0);
         t[Tel.IcsNr] = y.IcsNr; t[Tel.IcsOd] = y.IcsOd; t[Tel.IcsMowi] = y.IcsMowi;
@@ -2510,7 +2512,7 @@ public static class Tel
         SilaX = 266, SilaY = 267, SilaZ = 268, OmX = 269, OmY = 270, OmZ = 271, EpsX = 272, EpsY = 273, EpsZ = 274,
         // od 2026-12-22: drzwi prawej komory osobno (DrzwiBomb = lewa); przełączniki bombardiera ruszają każdą z nich
         DrzwiBombP = 275,
-        DrKier = 276, Ile = 277;   // pedały −1..1 (+ = prawy)
+        DrKier = 276, Atak = 277, Ile = 278;   // pedały −1..1 (+ = prawy)
     public const int CelZas = 1, CelMa = 2, CelPdi = 4, CelSeria = 8;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;
     public const int EfOlejL = 1, EfOlejP = 2, EfPaliwoKad = 4, EfZrzut = 8;
