@@ -73,6 +73,10 @@ public sealed class BryzgiWody
         ogon.P.Spread = 12;
     }
 
+    float wybuch; double poprzCzas;
+    /// <summary>Dno uderzyło o falę (Drgania.Dno): przez ułamek sekundy bryzgi spod dziobu i redanu biją wyżej i gęściej.</summary>
+    public void Uderzenie(float sila) => wybuch = Mathf.Min(1.2f, Mathf.Max(wybuch, 0.35f + sila));
+
     static float Rampa(double x, double a, double b) => (float)Math.Clamp((x - a) / (b - a), 0, 1);
 
     /// <summary>Połowa szerokości kadłuba na stacji st na wysokości h nad kilem (m).</summary>
@@ -101,6 +105,8 @@ public sealed class BryzgiWody
         if (przod.LengthSquared() > 1e-4f) przod = przod.Normalized();
         if (prawo.LengthSquared() > 1e-4f) prawo = prawo.Normalized();
 
+        float dt = (float)Math.Clamp(czas - poprzCzas, 0, 0.1); poprzCzas = czas;
+        wybuch *= Mathf.Exp(-dt / 0.28f);
         // --- dziób: najbardziej wysunięta do przodu stacja, której kil jest pod wodą (przed redanem) ---
         float silaDziob = 0; double zStyk = 0, glebStyk = 0; GeoStacja? stStyk = null;
         if (naWodzie && kt > 2)
@@ -120,6 +126,7 @@ public sealed class BryzgiWody
         {
             var e = dziob[s];
             float sila = silaDziob * Mathf.Lerp(0.8f, 1.25f, Mathf.Clamp(morze - 0.5f, 0, 1));
+            if (stStyk != null) sila += 0.7f * wybuch;
             e.Sila += (sila - e.Sila) * 0.25f;
             bool wl = e.Sila > 0.03f && stStyk != null;   // po oderwaniu Sila jeszcze opada, a styku z wodą już nie ma
             if (e.P.Emitting != wl) e.P.Emitting = wl;
@@ -155,7 +162,7 @@ public sealed class BryzgiWody
             var punkt = G(new W3(k.X, Ocean.Wysokosc(k.X, k.Z, czas), k.Z));
             e.Krok(punkt, prawo * (float)zn * 0.9f + gora * 0.3f - przod * 0.15f, przod, 0.5f, los);
             float vm = (float)vPoz;
-            e.P.InitialVelocityMin = 1 + 0.15f * vm; e.P.InitialVelocityMax = 2 + 0.3f * vm;
+            e.P.InitialVelocityMin = 1 + (0.15f + 0.08f * wybuch) * vm; e.P.InitialVelocityMax = 2 + (0.3f + 0.22f * wybuch) * vm;
             e.P.Color = new Color(jas, jas, jas, Mathf.Clamp(e.Sila * 0.85f, 0, 1));
         }
 

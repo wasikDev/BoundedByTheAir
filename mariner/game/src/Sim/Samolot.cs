@@ -515,9 +515,12 @@ public class Samolot
         double sumaL = 0;
         SilaNosnaStrony[0] = SilaNosnaStrony[1] = 0;
         double klapy = KlapyKat;
+        Wiatr.Podrzuty(wysNadWoda, Czas, Poz, out double pdPion, out double pdPrzechyl);
         foreach (var pas in Pasy)
         {
             if (!pas.Aktywny) continue;
+            var vbPas = vb;
+            vbPas.Y -= pdPion + pdPrzechyl * pas.Poz.X / (0.5 * SpanS);
             double dAlfa = pas.Zwichrzenie + KatZaklinowania;
             double dCl = 0, dClMax = 0, dCd = 0, cm = -0.01;
             if (pas.Klapa && klapy > 0) { dCl = 0.85 * klapy; dClMax = 0.6 * klapy; dCd = 0.045 * klapy * klapy; cm -= 0.10 * klapy; }
@@ -525,7 +528,7 @@ public class Samolot
             double vs = pas.Silnik >= 0 ? vStrumienia[pas.Silnik] * 0.9 : 0;
             double hp = Math.Max(0.5, wysNadWoda + pas.Poz.Y);
             double fiGe = Math.Pow(16 * hp / SpanS, 2); fiGe /= 1 + fiGe;
-            var f = SilaPasa(pas, vb, rho, vs, dAlfa, dCl, dClMax, dCd, cm, fiGe, out var mPas, aspect: 9.9, ia: Ia, clMax: ClMax, ujemne: ClMinSkrzydla);
+            var f = SilaPasa(pas, vbPas, rho, vs, dAlfa, dCl, dClMax, dCd, cm, fiGe, out var mPas, aspect: 9.9, ia: Ia, clMax: ClMax, ujemne: ClMinSkrzydla);
             F += f; M += W3.Cross(pas.Poz, f) + mPas;
             pas.Sila = f;
             double l = W3.Dot(f, pas.Normalna);

@@ -50,7 +50,7 @@ public static class Ustawienia
         AudioServer.SetBusName(b, nazwa);
         AudioServer.SetBusSend(b, "Master");
         // serie km i trafienia nakładają się: ogranicznik zamiast trzasków przesterowania
-        if (nazwa == SzynaEfekty) AudioServer.AddBusEffect(b, new AudioEffectHardLimiter { CeilingDb = -1f });
+        if (nazwa == SzynaEfekty || nazwa == SzynaSamolot) AudioServer.AddBusEffect(b, new AudioEffectHardLimiter { CeilingDb = -1f });
         return b;
     }
 
