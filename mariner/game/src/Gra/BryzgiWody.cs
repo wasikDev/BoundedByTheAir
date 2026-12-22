@@ -121,7 +121,7 @@ public sealed class BryzgiWody
             var e = dziob[s];
             float sila = silaDziob * Mathf.Lerp(0.8f, 1.25f, Mathf.Clamp(morze - 0.5f, 0, 1));
             e.Sila += (sila - e.Sila) * 0.25f;
-            bool wl = e.Sila > 0.03f;
+            bool wl = e.Sila > 0.03f && stStyk != null;   // po oderwaniu Sila jeszcze opada, a styku z wodą już nie ma
             if (e.P.Emitting != wl) e.P.Emitting = wl;
             if (!wl) { e.Przerwij(); continue; }
             double zn = s == 0 ? -1 : 1;
