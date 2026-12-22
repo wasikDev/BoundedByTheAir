@@ -29,7 +29,7 @@ public partial class Gra
         r.Kotwy = null;   // ściągnięty z fotela: dalej z tego miejsca
         var g = new W3(0, -Jedn.G, 0);
         if (ostatniaTel is { } tp && tp.Length >= Tel.Ile)
-            g = PostawaZalogi.Odczuwana(new W3(tp[Tel.SilaX], tp[Tel.SilaY], tp[Tel.SilaZ]), new W3(tp[Tel.OmX], tp[Tel.OmY], tp[Tel.OmZ]),
+            g = PostawaZalogi.Odczuwana(PostawaZalogi.Sila(new W3(tp[Tel.SilaX], tp[Tel.SilaY], tp[Tel.SilaZ]), qKlatki), new W3(tp[Tel.OmX], tp[Tel.OmY], tp[Tel.OmZ]),
                 new W3(tp[Tel.EpsX], tp[Tel.EpsY], tp[Tel.EpsZ]), W(srodek) - sim.SrodekMasyModelu);
         W3 cel = W(srodek); double k = 0.25; W3? reka = null;
         if (postawa == (byte)PostawaZalogi.Stan.Upadl) { cel = W(stopy) + new W3(0, 0.16, 0); k = sprawny ? 0.06 : 0.002 + 0.03 * Math.Clamp((r.Wiek - 0.7) / 1.5, 0, 1); }
@@ -97,7 +97,7 @@ public partial class Gra
         var srodek = Fotele[fotel] - new Vector3(0, 0.5f, 0);
         var g = new W3(0, -Jedn.G, 0);
         if (ostatniaTel is { } tp && tp.Length >= Tel.Ile)
-            g = PostawaZalogi.Odczuwana(new W3(tp[Tel.SilaX], tp[Tel.SilaY], tp[Tel.SilaZ]), new W3(tp[Tel.OmX], tp[Tel.OmY], tp[Tel.OmZ]),
+            g = PostawaZalogi.Odczuwana(PostawaZalogi.Sila(new W3(tp[Tel.SilaX], tp[Tel.SilaY], tp[Tel.SilaZ]), qKlatki), new W3(tp[Tel.OmX], tp[Tel.OmY], tp[Tel.OmZ]),
                 new W3(tp[Tel.EpsX], tp[Tel.EpsY], tp[Tel.EpsZ]), W(srodek) - sim.SrodekMasyModelu);
         r.Krok(GetProcessDeltaTime(), g, r.P[0], 0, null, stoi && wn.Jest ? wn : null);
         if (!r.Skonczone()) { ragdolle.Remove(a); PrzywrocCzesci(a); return; }

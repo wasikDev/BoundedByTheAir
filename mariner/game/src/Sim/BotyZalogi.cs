@@ -108,7 +108,7 @@ public class BotyZalogi
     /// <summary>Bot idzie, gdy samolotem nie rzuca; inaczej staje i trzyma się.</summary>
     bool MozeIsc(Samolot s)
     {
-        var g = PostawaZalogi.Odczuwana(s.SilaWlasciwa, s.Om, s.Eps, Chod!.Poz + new W3(0, 1, 0) - s.SrodekMasyModelu);
+        var g = PostawaZalogi.Odczuwana(PostawaZalogi.Sila(s.SilaWlasciwa, s.Q), s.Om, s.Eps, Chod!.Poz + new W3(0, 1, 0) - s.SrodekMasyModelu);
         double pion = -g.Y / Jedn.G;
         return pion > 0.6 && pion < 2 && Math.Sqrt(g.X * g.X + g.Z * g.Z) < 0.3 * Jedn.G * pion;
     }

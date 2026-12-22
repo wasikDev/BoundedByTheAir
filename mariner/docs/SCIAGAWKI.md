@@ -10,8 +10,8 @@ przy prawie zerowym g (popchnięcie drążka, lot na plecach) lecisz po kadłubi
 **Shift (trzymaj) = trzymaj się powierzchni:** nie upadasz i nie odlatujesz. Postać sama dociąga się tam, gdzie ciągnie g: do burty,
 sufitu albo grodzi (przy prawie zerowym g do najbliższej), staje na niej i **W/S/A/D chodzi jak po podłodze**, wolniej niż zwykle; przez meble
 przełazi, w drzwi grodzi trafia sama. Kamera obraca się razem z nią. Gdy samolot wraca do poziomu, schodzi na podłogę; puścisz Shift — odpadasz.
-Przy ponad ~3 g (ranny 2 g, ciężko ranny 1 g) wyrywa z rąk. W czystym zakręcie, nawet bardzo stromym, g dalej ciągnie w podłogę — na burtę
-trafia się dopiero w ześlizgu bokiem, na sufit na plecach. W fotelu masz zapięty pas.
+Przy ponad ~3 g (ranny 2 g, ciężko ranny 1 g) wyrywa z rąk. **Przechył:** do ok. 45° stoisz,
+przy 60° zatacza cię na niższą burtę i przewraca, prawie bokiem lecisz na nią; z Shiftem stajesz na niej nogami, na plecach na suficie. W fotelu masz zapięty pas.
 Przy zataczaniu, upadku i lataniu kamera przechyla się w stronę rzutu; **Ustawienia → Komfort kamery** to wyłącza.
 Kto upadnie na koję, stół albo w zęzę, sam zsuwa się na wolne miejsce i tam wstaje. Otwarta klapa schodków pod nogami = upadek do kuchni.
 Do drzwi grodzi wystarczy iść mniej więcej prosto — postać sama trafia w otwór. Na stromych schodkach idzie się wolniej.

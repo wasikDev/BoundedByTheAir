@@ -15,10 +15,13 @@
 //     dopóki boczne g nie przekroczy siły chwytu; leżący i lecący (wolniej niż 4 m/s) łapie się i wisi (Stan.Trzyma),
 //     przesuwa się „ręka za ręką” 0,5 m/s w kierunku patrzenia, a gdy podłoga go dociska, podciąga się i wstaje.
 //     Siła chwytu (C): zdrowy 3 g, ranny 2 g, ciężko ranny 1 g; przekroczona przez 0,25 s — wyrywa z rąk.
-//   - powierzchnie (2026-12-22, prośba usera): z trzymanym Shiftem ciało samo dociąga się (1,5 m/s) do powierzchni, w którą
+//   - powierzchnie (2026-12-22, prośba usera): z trzymanym Shiftem ciało samo dociąga się (do 4 m/s) do powierzchni, w którą
 //     ciągnie odczuwane g — burta, sufit, gródź — a przy prawie zerowym g do najbliższej; dotknąwszy jej staje na niej nogami
 //     i chodzi jak po podłodze (0,6 prędkości chodu), przełazi przez meble, a w grodzi trafia w drzwi. Gdy g wraca do podłogi, schodzi i staje.
 //     To chwyt rękami za wręgi, nie magnes: ponad siłę rąk (jak wyżej) i tak go wyrwie.
+//   - przechył (2026-12-22, uwaga usera „samolot leci prawie bokiem, a załoga przyklejona do podłogi”): ODSTĘPSTWO OD FIZYKI.
+//     W skoordynowanym zakręcie odczuwane g zawsze ciągnie w podłogę, więc nawet przy 85° nikt się nie ruszał. Od 35° przechyłu
+//     albo pochylenia do g dokładamy zwykły ciężar „w dół świata” (Sila): do 45° prawie nic, przy 60° połowa, od 75° trzy czwarte.
 // Siedzący w fotelu ma zapięty pas — tej klasy nie używa.
 using System;
 
@@ -68,9 +71,12 @@ public class PostawaZalogi
     double przeciazenieChwytu, podciaganie, wspina;
     // chodzenie po powierzchniach (Shift): kierunki w głąb powierzchni, układ modelu
     public static readonly W3[] Osie = { new(0, -1, 0), new(0, 1, 0), new(-1, 0, 0), new(1, 0, 0), new(0, 0, -1), new(0, 0, 1) };   // podłoga, sufit, burta L, P, gródź przód, tył
-    public const double Przyciaganie = 1.5;      // m/s (C)
-    public const double BokNaBurte = 1.2;        // tg: powyżej ~50° od pionu podłogi stojący z chwytem przechodzi na burtę / gródź
-    const double BokNaPodloge = 0.9;             // i wraca na nogi dopiero poniżej ~42°
+    public const double Przyciaganie = 4.0;      // m/s (C), największa prędkość dociągania (do 2026-12-22 stałe 1,5)
+    const double PrzyspCiagu = 14;               // m/s² (C): rusza z 1 m/s i przyspiesza — czuć szarpnięcie, a nie zsuwanie
+    const double HamowanieChwytu = 30;           // m/s² (C): lecący z Shiftem łapie po drodze, co się da, i wytraca prędkość aż do chwytu
+    double vCiagu = 1;
+    public const double BokNaBurte = 0.85;       // tg: powyżej ~40° od pionu podłogi stojący z chwytem przechodzi na burtę / gródź
+    const double BokNaPodloge = 0.55;            // i wraca na nogi dopiero poniżej ~29°
     const double MinCiag = 0.12;                 // g, słabiej — ważniejsza odległość niż kierunek g
     const double OczyStojac = 1.55;              // m nad powierzchnią
     public int Pow = -1;                         // powierzchnia (indeks Osie), do której się dociąga; −1 = tylko wisi na rękach
@@ -82,6 +88,19 @@ public class PostawaZalogi
     public bool Bezwladny;
 
     public static W3 Odczuwana(W3 f, W3 om, W3 eps, W3 r) => -(f + W3.Cross(eps, r) + W3.Cross(om, W3.Cross(om, r)));
+
+    // udział ciężaru w dół świata zamiast odczuwanego g (C, dla odczucia, nie fizyka)
+    public const double PrzechylOd = 35 * Jedn.Deg, PrzechylDo = 75 * Jedn.Deg, PrzechylUdzial = 0.75;
+
+    /// <summary>Siła właściwa f do ruchu ludzi po kadłubie: przy dużym przechyle domieszana grawitacja świata (q = położenie samolotu).
+    /// W locie prostym i na postoju nic nie zmienia. Tylko dla załogi — nie dla lotu, obciążeń ani przyrządów.</summary>
+    public static W3 Sila(W3 f, Kw q)
+    {
+        var dol = q.OdwrocObroc(new W3(0, -Jedn.G, 0));
+        double kat = Math.Acos(Math.Clamp(-dol.Y / Jedn.G, -1, 1));
+        double w = PrzechylUdzial * Jedn.Smooth(PrzechylOd, PrzechylDo, kat);
+        return f * (1 - w) - dol * w;
+    }
 
     /// <summary>Jeden krok: gSurowe = Odczuwana(...) w miejscu gracza (bez filtra). Zwraca przesunięcie (dx, ds) w metrach,
     /// które gra ma dodać do ruchu gracza (zataczanie, ślizg); ciezkoRanny wydłuża wstawanie.</summary>
@@ -225,6 +244,8 @@ public class PostawaZalogi
             PunktChwytu = pk; S = Stan.Trzyma; Pow = -1; NaPow = false; OczyNad = 0.12; V = W3.Zero; zsuwaDo = null; podciaganie = 0; przeciazenieChwytu = 0;
             return Stopy(wn);
         }
+        if (Chwyt && V.Dl >= ZlapMaxV && wn.Uchwyt(Srodek.X, Srodek.Y, Srodek.Z, out _) <= Zasieg)
+            V = V * (Math.Max(0, V.Dl - HamowanieChwytu * dt) / V.Dl);   // za szybko na chwyt: hamuje rękami o wręgi
         if (zsuwaDo is W3 cel)
         {
             G += (Odczuwana(f, om, eps, Srodek - cm) - G) * Math.Min(1, dt / TauG);
@@ -289,6 +310,7 @@ public class PostawaZalogi
             if (d >= 3.0) continue;
             double w = g >= MinCiag ? ciag : -d;
             if (i == Pow) w += g >= MinCiag ? 0.15 : 1.0;
+            if (i == 0 && g >= MinCiag) w -= 0.3;   // burta wygrywa z podłogą już od ~40° (ta sama granica co BokNaBurte)
             if (w > bw) { bw = w; best = i; }
         }
         return best;
@@ -314,6 +336,7 @@ public class PostawaZalogi
         }
         int nowa = WybierzPow(wn);
         if (nowa != Pow) { Pow = nowa; NaPow = false; }
+        vCiagu = NaPow ? 1 : Math.Min(Przyciaganie, vCiagu + PrzyspCiagu * dt);
         var n = Pow >= 0 ? Osie[Pow] : W3.Zero;
         // ile muszą utrzymać ręce: powierzchnia pod nogami przejmuje nacisk (i tarcie w bok), reszta na rękach
         double wymagane = G.Dl / Jedn.G;
@@ -355,11 +378,11 @@ public class PostawaZalogi
                 var p2 = Srodek;
                 double wys = R + (Pow == 0 ? 0.5 : 1.0);   // nad podłogą niżej: przed ślepą grodzią i tak ma wstać
                 if (d < wys) { Srodek -= n * (0.8 * dt); V = -n; Kolizje(wn, p2, dt); V = W3.Zero; }
-                else if (d > wys + 0.05) { Srodek += n * (Przyciaganie * dt); V = n * Przyciaganie; Kolizje(wn, p2, dt); V = W3.Zero; }
+                else if (d > wys + 0.05) { Srodek += n * (1.5 * dt); V = n * 1.5; Kolizje(wn, p2, dt); V = W3.Zero; }
             }
             else if (d > R + 0.01)
             {
-                var p2 = Srodek; double v = Math.Min(Przyciaganie, (d - R) / dt);
+                var p2 = Srodek; double v = Math.Min(NaPow ? 1.5 : vCiagu, (d - R) / dt);
                 Srodek += n * (v * dt); V = n * v; Kolizje(wn, p2, dt); V = W3.Zero;
             }
             d = wn.Odleglosc(Srodek, n, 3.0);
