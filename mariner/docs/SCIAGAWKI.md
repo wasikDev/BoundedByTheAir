@@ -10,8 +10,8 @@ przy prawie zerowym g (popchnięcie drążka, lot na plecach) lecisz po kadłubi
 **Shift (trzymaj) = trzymaj się powierzchni:** nie upadasz i nie odlatujesz. Postać sama dociąga się tam, gdzie ciągnie g: do burty,
 sufitu albo grodzi (przy prawie zerowym g do najbliższej), staje na niej i **W/S/A/D chodzi jak po podłodze**, wolniej niż zwykle; przez meble
 przełazi, w drzwi grodzi trafia sama. Kamera obraca się razem z nią. Gdy samolot wraca do poziomu, schodzi na podłogę; puścisz Shift — odpadasz.
-Przy ponad ~3 g (ranny 2 g, ciężko ranny 1 g) wyrywa z rąk. **Przechył:** do ok. 45° stoisz,
-przy 60° zatacza cię na niższą burtę i przewraca, prawie bokiem lecisz na nią; z Shiftem stajesz na niej nogami, na plecach na suficie. W fotelu masz zapięty pas.
+Przy ponad ~3 g (ranny 2 g, ciężko ranny 1 g) wyrywa z rąk. **Przechył:** od ok. 30° ciągnie cię w bok i kamera się przechyla,
+przy 45° zataczasz się na niższą burtę, od 50° przewracasz się i zjeżdżasz na nią; z Shiftem stajesz na niej nogami, na plecach na suficie. W fotelu masz zapięty pas.
 Przy zataczaniu, upadku i lataniu kamera przechyla się w stronę rzutu; **Ustawienia → Komfort kamery** to wyłącza.
 Kto upadnie na koję, stół albo w zęzę, sam zsuwa się na wolne miejsce i tam wstaje. Otwarta klapa schodków pod nogami = upadek do kuchni.
 Do drzwi grodzi wystarczy iść mniej więcej prosto — postać sama trafia w otwór. Na stromych schodkach idzie się wolniej.
@@ -86,6 +86,7 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
 - Dodanie gazu zadziera nos (przy klapach 20° i pełnej mocy ok. 7–8° steru): przy starcie z wody od razu trymer albo drążek.
 - Kurs dostajecie od nawigatora (kurs rzeczywisty = kompas przy deklinacji ustawionej na 8° E).
 - Wodowanie: pod wiatr (wiatr 070°), klapy, ok. 80 kt, łagodnie.
+- **4** kotwica (na wodzie, poniżej 6 kt), **5** ponton, **6** odcięcie liny pontonu, **0** cała załoga do pontonu. Działają też Insert, End, Delete i 0 na klawiaturze numerycznej.
 - Awaria silnika: chorągiewka (K), zapłon OFF (I), meldunek mechanika mówi, co się stało.
 - **Wysokościomierze**: przed startem nastaw ciśnienie z rozkazu (QNH) — wieża podaje je też na **ATA kanał 1** (RADIO_ZAS ON, głośność ATA w górę).
 - **IFF** przed powrotem: przełącznik 1 i 2 ON, tryb = kod dnia z rozkazu — inaczej baza ogłasza alarm.
@@ -199,9 +200,9 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
 
 ## Poza samolotem: skrzydło, pływanie, ryby (każdy, kto stoi)
 
-Tylko na wodzie, z rzuconą kotwicą (Insert) i zatrzymanymi śmigłami.
+Tylko na wodzie, z rzuconą kotwicą (4 lub Insert) i zatrzymanymi śmigłami.
 
-- **E przy włazie** — wyjdź na skrzydło albo grzbiet kadłuba (kabina pilotów, przy dźwigarze, za skrzydłem) lub prosto do wody (właz burtowy). E przy tym samym miejscu z zewnątrz — wejdź. Pokrywa otwiera się sama i zostaje otwarta: przed startem zamknij ją kliknięciem w uchwyt.
+- **E przy włazie** — wyjdź na skrzydło albo grzbiet kadłuba (kabina pilotów, przy dźwigarze, za skrzydłem) lub prosto do wody (właz burtowy przy strzelcach albo wejściowy w dziobie). E przy tym samym miejscu z zewnątrz — wejdź. Pokrywa otwiera się sama i zostaje otwarta: przed startem zamknij ją kliknięciem w uchwyt.
 - WASD chodzenie, **Spacja** skok; przy krawędzi skok do wody. Gdy samolot ruszy, spadasz.
 - **W wodzie:** WASD, Shift szybciej. Na pokład wraca się włazem burtowym za skrzydłem (E). Kto odpłynie dalej niż 200 m, tego przywozi motorówka z tendra.
 - **R** — linka ręczna. Przytrzymaj **LPM** i puść: rzut. Gdy bierze, kliknij LPM: zacięcie. Potem trzymaj LPM, żeby ciągnąć, i puść, gdy ryba odjeżdża, bo linka pęknie. Najlepiej bierze o świcie i o zmierzchu.
@@ -232,4 +233,4 @@ Tylko na wodzie, z rzuconą kotwicą (Insert) i zatrzymanymi śmigłami.
 - Nieprzytomny nie steruje i nie strzela. Z fotela ściągniesz go, trzymając **F**. Gdy lecisz sam z botami, bot opatrzy cię po 20 s.
 - Długie przeciążenie ponad ok. 4 g zamracza, a wykrwawionego szybciej. **F8** leczy wszystkich.
 
-**Home** = próbny atak pary Zero teraz (4 km, z losowej strony; w locie, gdy nie ma już myśliwców; przy kilku graczach tylko piloci).
+**7 lub Home** = próbny atak pary Zero teraz (4 km, z losowej strony; w locie, gdy nie ma już myśliwców; przy kilku graczach tylko piloci).
