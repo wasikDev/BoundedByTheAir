@@ -79,11 +79,16 @@ public partial class Gra
         KrokPrzejscia(dt);
         PozaProba();
         float kurs = KursKlatki(), dKurs = Mathf.Wrap(kurs - kursPoprz, -Mathf.Pi, Mathf.Pi); kursPoprz = kurs;
-        if (MojFotel() >= 0) { if (NaZewnatrz) { zew.Reset(); wed.Schowaj(); } return; }
+        if (MojFotel() >= 0)
+        {
+            if (NaZewnatrz) { zew.Reset(); wed.Schowaj(); }
+            else if (MojFotel() < KluczeFoteli.Count && KluczeFoteli[MojFotel()].StartsWith("waist") && !hud.Pisze && !hud.MenuWidoczne && Input.IsActionJustPressed("wlaz")) Meldunek("Najpierw odejdź od karabinu (F), potem E przy włazie.");
+            return;
+        }
         bool klawisze = !hud.Pisze && !hud.MenuWidoczne && !Zewnatrz && przejscieT < 0 && Sprawny();
         if (!NaZewnatrz)
         {
-            if (!klawisze || postawa.S != PostawaZalogi.Stan.Stoi || !Input.IsActionJustPressed("wlaz") || zew.WlazObok(W(ja.Poz)) is not { } w) return;
+            if (!klawisze || postawa.S != PostawaZalogi.Stan.Stoi || !Input.IsActionJustPressed("wlaz") || zew.WlazObok(W(ja.Poz), Wzrok()) is not { } w) return;
             string p = CzemuNieWyjdzie();
             if (p != "") { Meldunek($"{Duza(w.Nazwa)}: {p}."); return; }
             OtworzWlaz(w);
@@ -124,12 +129,12 @@ public partial class Gra
             if (od.Dl > PozaSamolotem.ZaDaleko)
                 ZacznijPrzejscie(() => { PozaReset(); Meldunek("Motorówka z tendra wyłowiła cię i odwiozła na pokład."); });
         }
-        if (klawisze && Input.IsActionJustPressed("wlaz") && zew.WlazObok(zew.M) is { } we)
+        if (klawisze && Input.IsActionJustPressed("wlaz") && zew.WlazObok(zew.M, Wzrok()) is { } we)
         {
             if (Math.Sqrt(vKlatki.X * vKlatki.X + vKlatki.Z * vKlatki.Z) > PozaSamolotem.PredkoscWlazu) Meldunek("Samolot płynie za szybko, nie dasz rady się chwycić.");
             else ZacznijPrzejscie(() =>
             {
-                bool zWody = zew.S == PozaSamolotem.Stan.Plywa;
+                bool zWody = zew.S == PozaSamolotem.Stan.Plywa; if (zWody) OtworzWlaz(we);
                 ja.Poz = V3(zew.Wejdz(we)); wed.Schowaj(); postawa.Reset(); oczyDojscie = Vector3.Zero; ja.Pitch = 0;
                 if (zWody) Meldunek("Wciągasz się przez właz na pokład. Kapie z ciebie.");
             });
@@ -139,11 +144,14 @@ public partial class Gra
     /// <summary>Wychodzący otwiera pokrywę włazu, jeśli jest zamknięta (Sim/Wlazy.cs); przy s 9,5 i 13,0 model pokryw nie ma.</summary>
     void OtworzWlaz(WlazZalogi w)
     {
-        string id = w.DoWody ? "WLAZ_BURTA_" : w.Zewn.Z < 4.5 ? "WLAZ_62_" : "";
+        string id = w.DoWody ? w.Zewn.Z < 5 ? "WLAZ_DZIOB_" : "WLAZ_BURTA_" : w.Zewn.Z < 4.5 ? "WLAZ_62_" : "";
         if (id == "") return;
         id += (w.DoWody ? w.Zewn.X : ja.Poz.X) < 0 ? "L" : "P";
         if (sys.K.Poz(Kabina.I(id)) == 0) UstawElement(Kabina.I(id), 1);
     }
+
+    /// <summary>Poziomy kierunek patrzenia w układzie modelu (pływak ma yaw w świecie: bez kierunku).</summary>
+    W3 Wzrok() => zew!.S == PozaSamolotem.Stan.Plywa ? W3.Zero : W(new Basis(Vector3.Up, ja.Yaw) * Vector3.Forward);
 
     string CzemuNieWyjdzie() => ostatniaTel is not { } t || t.Length < Tel.Ile ? "chwila…"
         : PozaSamolotem.Przeszkoda(t[Tel.NaWodzie] > 0.5f, Math.Sqrt(vKlatki.X * vKlatki.X + vKlatki.Z * vKlatki.Z), ((int)t[Tel.Kotwica] & 1) != 0, Math.Max(Math.Abs(t[Tel.Obr0]), Math.Abs(t[Tel.Obr1])));
@@ -210,18 +218,18 @@ public partial class Gra
         if (zew == null || MojFotel() >= 0) return;
         if (!NaZewnatrz)
         {
-            if (postawa.S != PostawaZalogi.Stan.Stoi || hud.NaprawaOpis != "" || zew.WlazObok(W(ja.Poz)) is not { } w) return;
+            if (postawa.S != PostawaZalogi.Stan.Stoi || hud.NaprawaOpis != "" || zew.WlazObok(W(ja.Poz), Wzrok()) is not { } w) return;
             string p = CzemuNieWyjdzie(); int bf = BliskiFotel();
             hud.Podpowiedz((p == "" ? $"E — wyjdź: {w.Nazwa}{(w.DoWody ? " (do wody)" : "")}" : $"{Duza(w.Nazwa)} — {p}") + (bf >= 0 ? $"   ·   F — {NazwyFoteli[bf]}" : ""));
             return;
         }
-        var wl = zew.WlazObok(zew.M);
+        var wl = zew.WlazObok(zew.M, Wzrok());
         string wej = wl != null ? $"E — wejdź: {wl.Nazwa}   ·   " : "";
         if (zew.S == PozaSamolotem.Stan.Plywa)
         {
             var m = zew.M; double d = 1e9;
             foreach (var x in zew.Wlazy) if (x.DoWody) d = Math.Min(d, Math.Sqrt((x.Zewn.X - m.X) * (x.Zewn.X - m.X) + (x.Zewn.Z - m.Z) * (x.Zewn.Z - m.Z)));
-            hud.Podpowiedz(wej + $"Płyniesz: WASD, Shift — szybciej.{(wl == null ? $"  Do włazu burtowego {d:F0} m." : "")}"); return;
+            hud.Podpowiedz(wej + $"Płyniesz: WASD, Shift — szybciej.{(wl == null ? $"  Do najbliższego włazu {d:F0} m." : "")}"); return;
         }
         hud.Podpowiedz(wed.E switch
         {

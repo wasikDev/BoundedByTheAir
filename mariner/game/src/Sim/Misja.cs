@@ -142,7 +142,7 @@ public class Misja
         {
             Awaryjne = true; CzasAwaryjnego = Czas; PaliwoKoniec = paliwo; CzasWodowania = Czas; sosPrzyAwarii = y.MeldunkiSos;
             Dziennik.Zamknij(Czas, s, y);
-            return $"Misja: WODOWANIE AWARYJNE na morzu, {odlBazy / 1852:F0} Mm od bazy. Radio: SOS DITCHING na 4235 kHz (baza wyśle Dumbo). Piloci: ponton End, a gdy kadłub nabiera wody — opuścić samolot (Kp0). Mechanik: pompa zęzowa, uszczelnianie.";
+            return $"Misja: WODOWANIE AWARYJNE na morzu, {odlBazy / 1852:F0} Mm od bazy. Radio: SOS DITCHING na 4235 kHz (baza wyśle Dumbo). Piloci: ponton 5 (End), a gdy kadłub nabiera wody — opuścić samolot (0 lub num. 0). Mechanik: pompa zęzowa, uszczelnianie.";
         }
         // powrót bez kontaktu albo bez meldunku: wodowanie przy bazie też kończy lot (raport: zadanie wykonane częściowo);
         // do 2026-12-22 misja wisiała wtedy bez końca w etapie patrolu lub kontaktu
@@ -175,7 +175,7 @@ public class Misja
                     Dziennik.Zamknij(Czas, s, y);
                     if (!WymagajKotwicy) { Etap = EtapMisji.Koniec; return Podsumowanie(); }
                     Wodowano = true;
-                    return "Misja: wodowanie zaliczone. Teraz kotwiczenie: podejść do tendera (do 1,2 km), zwolnić poniżej 6 kt i rzucić kotwicę (Insert, piloci). Silniki można wyłączyć.";
+                    return "Misja: wodowanie zaliczone. Teraz kotwiczenie: podejść do tendera (do 1,2 km), zwolnić poniżej 6 kt i rzucić kotwicę (4 lub Insert, piloci). Silniki można wyłączyć.";
                 }
                 if (Wodowano)
                 {
@@ -255,7 +255,7 @@ public class Misja
         bool zagrozony = !Zatonal && (woda > ProgWodyT || y.KadlubRozbity);
         double przed = Zagrozenie;
         Zagrozenie = zagrozony ? Zagrozenie + dt : Math.Max(0, Zagrozenie - dt);
-        if (przed == 0 && Zagrozenie > 0) m = $"Misja: kadłub nabiera wody — zatonie za {CzasDoZatoniecia / 60:F0} min! Pompa zęzowa, uszczelnić przeciek albo opuścić samolot (Kp0, ponton End).";
+        if (przed == 0 && Zagrozenie > 0) m = $"Misja: kadłub nabiera wody — zatonie za {CzasDoZatoniecia / 60:F0} min! Pompa zęzowa, uszczelnić przeciek albo opuścić samolot (0 lub num. 0, ponton 5 (End)).";
         else if (przed < CzasDoZatoniecia - 60 && Zagrozenie >= CzasDoZatoniecia - 60) m = "Misja: kadłub zalany — zatonie za minutę!";
         double odlBazy = Math.Sqrt(s.Poz.X * s.Poz.X + s.Poz.Z * s.Poz.Z);
         if (CzasRatunku < 0 && y.MeldunkiSos > sosPrzyAwarii)

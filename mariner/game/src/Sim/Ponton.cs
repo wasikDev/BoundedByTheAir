@@ -28,7 +28,7 @@ public class Ponton
                 var l = LukSwiat(s);
                 s.Q.Katy(out double kurs, out _, out _);
                 X = l.X + 4 * Math.Cos(kurs); Z = l.Z + 4 * Math.Sin(kurs); Kurs = kurs; Stan = StanPontonu.Przy;
-                return "Ponton nadmuchany i rzucony prawą burtą (lina 12 m). Odczepić: klawisz Delete; zebrać: End.";
+                return "Ponton nadmuchany i rzucony prawą burtą (lina 12 m). Odczepić: klawisz 6 (Delete); zebrać: 5 (End).";
             case StanPontonu.Przy:
                 Stan = StanPontonu.Schowany; ZalogaNaPontonie = 0;
                 return "Ponton wciągnięty i spuszczony z powietrza.";
@@ -43,7 +43,7 @@ public class Ponton
     /// <summary>Opuszczenie samolotu: cała załoga przechodzi do pontonu (musi być przy burcie, w zasięgu 15 m); lina odcięta, żeby tonący kadłub nie ściągnął tratwy.</summary>
     public string Opusc(Samolot s, int zaloga)
     {
-        if (Stan is not (StanPontonu.Przy or StanPontonu.Dryfuje)) return "Brak pontonu — najpierw rzucić (End).";
+        if (Stan is not (StanPontonu.Przy or StanPontonu.Dryfuje)) return "Brak pontonu — najpierw rzucić (5 lub End).";
         if (Odleglosc(s) > ZasiegZebrania) return "Ponton za daleko od samolotu.";
         ZalogaNaPontonie = Math.Max(1, zaloga); Stan = StanPontonu.Dryfuje;
         return $"Załoga ({ZalogaNaPontonie}) opuściła samolot i wsiadła do pontonu; lina odcięta.";

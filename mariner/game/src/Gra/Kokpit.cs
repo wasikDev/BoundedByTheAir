@@ -566,15 +566,17 @@ public partial class Kokpit : Node3D
             // klapa schodków leży na podłodze: stojący ma do niej ok. 1,7 m od oczu (schyla się po nią) — większy zasięg
             // ogień w kadłubie pali się nisko (0,25–0,4 m nad podłogą): z oczu stojącego to 1,3–1,5 m — poza zasięgiem ręki 1,25 m,
             // przez co gaszenie nigdy nie łapało celu (zgłoszenie 2026-12-15). Strumień CO₂ z lejka sięga ok. 1 m dalej niż ręka.
-            zasieg = e.Idx == klapa ? 2.1f : e.Idx == ogien ? 2.6f : zasRek;
+            bool wlaz = Array.IndexOf(iWl, e.Idx) >= 2;   // włazy: krok do framugi wlicza się w zasięg ręki
+            var otw = wlaz ? UchwytOtwartego(e.Idx) : null;
+            zasieg = e.Idx == klapa ? 2.1f : e.Idx == ogien ? 2.6f : wlaz ? 1.7f : zasRek;
             for (int k = -1; k < e.Kotwice.Count; k++)
             {
-                var p = k < 0 && e.Chwyt is Vector3 chw ? chw : ToLocal((k < 0 ? e.Kotwica : e.Kotwice[k]).GlobalPosition);
+                var p = k < 0 && otw is { } uo ? uo : k < 0 && e.Chwyt is Vector3 chw ? chw : ToLocal((k < 0 ? e.Kotwica : e.Kotwice[k]).GlobalPosition);
                 var d = p - poczatek;
                 float t = d.Dot(kierunek);
                 if (t < 0.05f || t > zasieg) continue;
                 float odl = (d - kierunek * t).Length();
-                float r = e.Promien + t * 0.004f;   // dalsze elementy trochę łatwiej trafić
+                float r = (otw != null ? 0.20f : e.Promien) + t * 0.004f;   // dalsze elementy trochę łatwiej trafić
                 if (odl > r) continue;
                 float q = t + odl * 8;   // bliżej osi promienia ważniejsze niż odległość
                 if (q < bq) { bq = q; best = e.Idx; }

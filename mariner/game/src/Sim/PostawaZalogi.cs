@@ -20,8 +20,9 @@
 //     i chodzi jak po podłodze (0,6 prędkości chodu), przełazi przez meble, a w grodzi trafia w drzwi. Gdy g wraca do podłogi, schodzi i staje.
 //     To chwyt rękami za wręgi, nie magnes: ponad siłę rąk (jak wyżej) i tak go wyrwie.
 //   - przechył (2026-12-22, uwaga usera „samolot leci prawie bokiem, a załoga przyklejona do podłogi”): ODSTĘPSTWO OD FIZYKI.
-//     W skoordynowanym zakręcie odczuwane g zawsze ciągnie w podłogę, więc nawet przy 85° nikt się nie ruszał. Od 35° przechyłu
-//     albo pochylenia do g dokładamy zwykły ciężar „w dół świata” (Sila): do 45° prawie nic, przy 60° połowa, od 75° trzy czwarte.
+//     W skoordynowanym zakręcie odczuwane g zawsze ciągnie w podłogę, więc nawet przy 85° nikt się nie ruszał. Od 20° przechyłu
+//     albo pochylenia do g dokładamy zwykły ciężar „w dół świata” (Sila): przy 40° połowa tego (zatacza), od ok. 50° przewraca, od 60° prawie cały (85 %).
+//     Pierwsza wersja (35–75°) była za słaba: user przy ok. 50° nic nie czuł.
 // Siedzący w fotelu ma zapięty pas — tej klasy nie używa.
 using System;
 
@@ -90,7 +91,7 @@ public class PostawaZalogi
     public static W3 Odczuwana(W3 f, W3 om, W3 eps, W3 r) => -(f + W3.Cross(eps, r) + W3.Cross(om, W3.Cross(om, r)));
 
     // udział ciężaru w dół świata zamiast odczuwanego g (C, dla odczucia, nie fizyka)
-    public const double PrzechylOd = 35 * Jedn.Deg, PrzechylDo = 75 * Jedn.Deg, PrzechylUdzial = 0.75;
+    public const double PrzechylOd = 20 * Jedn.Deg, PrzechylDo = 60 * Jedn.Deg, PrzechylUdzial = 0.85;
 
     /// <summary>Siła właściwa f do ruchu ludzi po kadłubie: przy dużym przechyle domieszana grawitacja świata (q = położenie samolotu).
     /// W locie prostym i na postoju nic nie zmienia. Tylko dla załogi — nie dla lotu, obciążeń ani przyrządów.</summary>

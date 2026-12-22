@@ -20,7 +20,22 @@ static class PozaSamolotemTest
         double Woda(double x, double z) => 0;
         var p = new PozaSamolotem(g, geo, wn);
         foreach (var w in p.Wlazy) Console.WriteLine($"  {w.Nazwa}: wewn {w.Wewn.X:F2},{w.Wewn.Y:F2},{w.Wewn.Z:F2}  zewn {w.Zewn.X:F2},{w.Zewn.Y:F2},{w.Zewn.Z:F2}, {r.Swiat(w.Zewn).Y:F2} m nad wodą");
-        Spr("pięć włazów", p.Wlazy.Count == 5);
+        Spr("siedem włazów", p.Wlazy.Count == 7);
+        // z każdego miejsca, gdzie stoi się w drzwiach (do 1 m od otworu burtowego lub dziobowego), E musi łapać
+        foreach (var w in p.Wlazy) if (w.DoWody)
+        {
+            int ile = 0, lapie = 0; double naj = 9; W3 zly = default;
+            for (double x = -1.2; x <= 1.2; x += 0.05) for (double z = w.Zewn.Z - 1; z <= w.Zewn.Z + 1; z += 0.05)
+            {
+                if (wn.MiejsceDoStania(new W3(x, w.Wewn.Y, z)) is not W3 m || Math.Abs(m.X - x) > 1e-6 || Math.Abs(m.Z - z) > 1e-6) continue;
+                double d = Math.Sqrt((x - w.Zewn.X) * (x - w.Zewn.X) + (z - w.Zewn.Z) * (z - w.Zewn.Z)); naj = Math.Min(naj, d);
+                if (d > 1.0) continue;
+                double kl = Math.Max(d, 0.01);
+                ile++; if (p.WlazObok(m, new W3((w.Zewn.X - x) / kl, 0, (w.Zewn.Z - z) / kl)) == w) lapie++; else zly = m;
+            }
+            Console.WriteLine($"  {w.Nazwa}: najbliżej otworu staje się {naj:F2} m, miejsc do 1 m: {ile}, E łapie {lapie}, np. nie: {zly.X:F2},{zly.Y:F2},{zly.Z:F2}");
+            Spr($"{w.Nazwa}: E działa wszędzie w drzwiach", ile > 0 && ile == lapie);
+        }
         foreach (var w in p.Wlazy) if (w.DoWody) Spr($"{w.Nazwa}: środek 0,3–1,6 m nad wodą", r.Swiat(w.Zewn).Y is > 0.3 and < 1.6);
         var skrz = p.Wlazy.Find(w => w.Nazwa.Contains("skrzydło"))!;
         Spr("właz na skrzydło w zasięgu stojącego pod nim", p.WlazObok(skrz.Wewn) == skrz);

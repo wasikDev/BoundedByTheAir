@@ -94,12 +94,17 @@ public class PozaSamolotem
         foreach (var (k, n) in new[] { ("WLAZ_H03_L", "lewy właz burtowy"), ("WLAZ_H03_P", "prawy właz burtowy") })
             if (geo.Bron.TryGetValue(k, out var p) && wn.MiejsceDoStania(new W3(p[0] * 0.5, 1.05, p[2])) is W3 w)
                 Wlazy.Add(new(n, w, new W3(p[0], p[1], p[2]), true));
+        foreach (var (id, n) in new[] { ("WLAZ_DZIOB_L", "właz kotwiczny w dziobie"), ("WLAZ_DZIOB_P", "właz wejściowy w dziobie") })
+        {
+            var o = Array.Find(Sim.Wlazy.Def, d => d.Id == id).Poz;
+            if (wn.MiejsceDoStania(new W3(o.X * 0.5, 1.05, o.Z)) is W3 w && Math.Abs(w.Z - o.Z) < 1.2) Wlazy.Add(new(n, w, o, true));
+        }
     }
 
     public bool Na => S != Stan.Wewnatrz;
 
-    /// <summary>Właz w zasięgu: stojącego w środku (stopy, układ modelu) albo będącego na zewnątrz; null = żaden.</summary>
-    public WlazZalogi? WlazObok(W3 stopy)
+    /// <summary>Właz w zasięgu: stojącego w środku (stopy, układ modelu) albo będącego na zewnątrz; null = żaden. Z kilku ten, na który patrzy (kier).</summary>
+    public WlazZalogi? WlazObok(W3 stopy, W3 kier = default)
     {
         WlazZalogi? best = null; double bd = 1e9;
         foreach (var w in Wlazy)
@@ -108,14 +113,18 @@ public class PozaSamolotem
             var c = S == Stan.Wewnatrz ? w.Wewn : w.Zewn;
             double dx = stopy.X - c.X, dz = stopy.Z - c.Z, d = Math.Sqrt(dx * dx + dz * dz);
             if (S == Stan.Wewnatrz && Math.Abs(stopy.Y - c.Y) > 0.5) continue;
-            if (d < (S == Stan.Plywa ? ZasiegZWody : ZasiegWlazu) && d < bd) { bd = d; best = w; }
+            double ox = w.Zewn.X - stopy.X, oz = w.Zewn.Z - stopy.Z, od = Math.Sqrt(ox * ox + oz * oz);
+            if (S == Stan.Wewnatrz && w.DoWody) d = Math.Min(d, od * 0.85);   // w drzwiach: liczy się też odległość od otworu
+            if (d >= (S == Stan.Plywa ? ZasiegZWody : ZasiegWlazu)) continue;
+            if (w.DoWody && od > 0.05) d -= 0.5 * (ox * kier.X + oz * kier.Z) / od;
+            if (d < bd) { bd = d; best = w; }
         }
         return best;
     }
 
     /// <summary>Czemu nie można teraz wyjść; "" = można.</summary>
     public static string Przeszkoda(bool naWodzie, double predkosc, bool kotwica, double obrotyMax) =>
-        !naWodzie ? "samolot nie stoi na wodzie" : obrotyMax > 30 ? "najpierw zatrzymajcie silniki" : !kotwica ? "najpierw rzućcie kotwicę (pilot, Insert)"
+        !naWodzie ? "samolot nie stoi na wodzie" : obrotyMax > 30 ? "najpierw zatrzymajcie silniki" : !kotwica ? "najpierw rzućcie kotwicę (pilot, klawisz 4 lub Insert)"
         : predkosc > PredkoscWlazu ? "samolot jeszcze płynie" : "";
 
     public void Wyjdz(WlazZalogi w, Rama r)
