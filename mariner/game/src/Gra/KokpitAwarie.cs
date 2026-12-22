@@ -45,7 +45,7 @@ public partial class Kokpit
     Node3D? korba, ogienWezel, przeciekWezel;
     CpuParticles3D? ogienPlomien, ogienDym, przeciekStrumien;
     OmniLight3D? ogienSwiatlo;
-    readonly MeshInstance3D?[] woda = new MeshInstance3D?[5];
+    readonly MeshInstance3D?[] woda = new MeshInstance3D?[5]; readonly float[] wodaPoziom = new float[5];
     Vector3[] silnikiModel = { new(-3.6f, 3.6f, 6.5f), new(3.6f, 3.6f, 6.5f) };
     float czasEf;
 
@@ -237,12 +237,11 @@ public partial class Kokpit
         przeciekStrumien.MaterialOverride = Mat(new Color(0.55f, 0.7f, 0.8f, 0.7f), 0, 0.1f);
         przeciekWezel.AddChild(przeciekStrumien);
 
-        // woda w przedziałach: półprzezroczysta tafla na poziomie wody
+        // woda w przedziałach: półprzezroczysta tafla na poziomie wody, przycięta do kadłuba (TaflaWody)
         var wodaMat = new StandardMaterial3D { AlbedoColor = new Color(0.12f, 0.28f, 0.32f, 0.55f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha, Roughness = 0.05f, Metallic = 0.2f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
         for (int k = 0; k < 5; k++)
         {
-            float s0 = (float)Systemy.PrzedzialS[k], s1 = (float)Systemy.PrzedzialS[k + 1];
-            woda[k] = Bryla(this, new PlaneMesh { Size = new Vector2(1.9f, s1 - s0 - 0.04f) }, wodaMat, new Vector3(0, -50, (s0 + s1) / 2), null, $"AW_WODA_{k}");
+            woda[k] = Bryla(this, new ArrayMesh(), wodaMat, Vector3.Zero, null, $"AW_WODA_{k}");
             woda[k]!.Visible = false;
         }
     }
@@ -319,8 +318,32 @@ public partial class Kokpit
             if (woda[kk] == null) continue;
             float v = t[Tel.Woda0 + kk];
             float dl = (float)(Systemy.PrzedzialS[kk + 1] - Systemy.PrzedzialS[kk]);
-            woda[kk]!.Visible = v > 0.02f;
-            if (v > 0.02f) woda[kk]!.Position = new Vector3(0, 0.25f + v / (dl * 1.6f), woda[kk]!.Position.Z);
+            float y = 0.25f + v / (dl * 1.6f);
+            if (v > 0.02f && Math.Abs(y - wodaPoziom[kk]) > 0.005f) { TaflaWody((ArrayMesh)woda[kk]!.Mesh, kk, y); wodaPoziom[kk] = y; }
+            woda[kk]!.Visible = v > 0.02f && ((ArrayMesh)woda[kk]!.Mesh).GetSurfaceCount() > 0;
         }
+    }
+
+    /// <summary>Tafla przedziału k na wysokości y w obrysie kadłuba. Prostokąt wystawał pod dziobem i ogonem, gdzie dno jest wyżej niż woda.</summary>
+    static void TaflaWody(ArrayMesh m, int k, float y)
+    {
+        m.ClearSurfaces();
+        double s0 = Systemy.PrzedzialS[k] + 0.02, s1 = Systemy.PrzedzialS[k + 1] - 0.02;
+        var st = new List<double> { s0 };
+        foreach (double s in ObrysKadluba.Stacje) if (s > s0 && s < s1) st.Add(s);
+        st.Add(s1);
+        var w = new List<Vector3>(); var n = new List<Vector3>();
+        void P(float x, double s) { w.Add(new Vector3(x, y, (float)s)); n.Add(Vector3.Up); }
+        for (int i = 0; i + 1 < st.Count; i++)
+        {
+            float a = (float)ObrysKadluba.Polszerokosc(st[i], y), b = (float)ObrysKadluba.Polszerokosc(st[i + 1], y);
+            if (a <= 0 && b <= 0) continue;
+            P(-a, st[i]); P(a, st[i]); P(b, st[i + 1]);
+            P(-a, st[i]); P(b, st[i + 1]); P(-b, st[i + 1]);
+        }
+        if (w.Count == 0) return;
+        var tab = new Godot.Collections.Array(); tab.Resize((int)Mesh.ArrayType.Max);
+        tab[(int)Mesh.ArrayType.Vertex] = w.ToArray(); tab[(int)Mesh.ArrayType.Normal] = n.ToArray();
+        m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, tab);
     }
 }

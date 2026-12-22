@@ -73,6 +73,7 @@ public partial class Gra : Node3D
     double wyslanoElementy;
     StanWizualny ostatniStan;
     bool poprzNaWodzie;
+    (int k, double m3)? wodaTest;
     string zniszcz = "", awarieStart = "";
     double wychylPokaz = 0;   // --wychyl=1: pełne wychylenie sterów, lotek i klap na zrzutach (tylko obraz)
 
@@ -428,6 +429,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--drzwi_bomb=")) SamolotWizual.DrzwiPokaz = float.Parse(a[13..], System.Globalization.CultureInfo.InvariantCulture);   // zrzuty: drzwi komór 0..1
             else if (a == "--bez_wolantu") bezWolantu = true;
             else if (a.StartsWith("--zniszcz=")) zniszcz = a[10..];   // pokaz destrukcji: skrzydlo, plywak, pogiecie (do zrzutów)
+            else if (a.StartsWith("--woda=")) { var p = a[7..].Split(':'); wodaTest = (int.Parse(p[0]), double.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture)); }   // zrzuty: --woda=przedział:m³
             else if (a.StartsWith("--awaria=")) awarieStart = a[9..];   // awarie na start (do zrzutów i testów), np. PozarKadluba:2 (miejsce),PrzeciekKadluba
             else if (a == "--start=powietrze") { startZimny = false; sim.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), Sim.Pogoda.WiatrZ * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.Gotowy(sim, true); }
             else if (a == "--zimny") zimny = true;
@@ -1249,6 +1251,7 @@ public partial class Gra : Node3D
                 if (f >= 0) { siec.ProsbaOFotel(f); ja.Yaw = KierFoteli[f] + ja.Yaw; }
                 startFotel = false;
             }
+            if (wodaTest is { } wt) sys.Woda[wt.k] = wt.m3;
             if (awarieStart != "" && czasGry > 0.5 && siec.JestHostem)
             {
                 foreach (var n in awarieStart.Split(','))
