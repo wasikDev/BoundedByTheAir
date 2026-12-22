@@ -196,26 +196,36 @@ for zn in (-1,):
             for h in (2.94, 3.06): W.nit("nit", np.array([x + .0825, h, z]), (1, 0, 0), (0, 0, 1), .006, .003)
         for z in (13.55, 13.68): W.rurka("aluminium", [(x + .045, 3.07, z), (x + .06, 3.12, z), (x + .13, 3.22, z)], .009, 8)
 
+def szer(z, y):
+    """Połowa szerokości wnętrza kadłuba na wysokości y (dno tunelu jest w kształcie V)."""
+    O = przekroj(z); a = O[:, 0, 1] - y; b = O[:, 1, 1] - y; k = (a < 0) != (b < 0)
+    x = np.abs(O[k, 0, 0] + a[k] / (a[k] - b[k]) * (O[k, 1, 0] - O[k, 0, 0]))
+    return float(x.max()) if len(x) else 0.0
+
+
 # pomost 76 w tunelu: ryflowana blacha na dwóch ceownikach, stopnie przy stromym odcinku (poprzedni miał pokrzyżowane trójkąty)
 zs = np.arange(16.20, 22.90, 0.10); hs = np.array([podloga(z) for z in zs])
-prof = [[(-.27, h - .05, z), (-.27, h + .012, z), (-.245, h + .012, z), (-.245, h + .004, z), (.245, h + .004, z), (.245, h + .012, z), (.27, h + .012, z), (.27, h - .05, z)] for z, h in zip(zs, hs)]
+polowa = np.array([np.clip(szer(z, h - .02) - .025, .06, .27) for z, h in zip(zs, hs)])                  # w wąskim dnie V pomost się zwęża
+polowa = np.array([polowa[max(0, i - 1):i + 2].min() for i in range(len(zs))]); boki = np.interp(polowa, [.20, .27], [.012, .05])
+prof = [[(-s, h - d, z), (-s, h + .012, z), (-s + .02, h + .012, z), (-s + .02, h + .004, z), (s - .02, h + .004, z), (s - .02, h + .012, z), (s, h + .012, z), (s, h - d, z)] for z, h, s, d in zip(zs, hs, polowa, boki)]
 W.pasek("pomost", prof)
 for z in np.arange(16.25, 22.85, 0.075):
     h = podloga(z); n = np.array([0, .02, podloga(z - .01) - podloga(z + .01)]); n = n / np.linalg.norm(n); T = np.cross((1, 0, 0), n)
-    W.klocek("ryfel", (0, h + .007, z), (.46, .006, .012), .002, None, [(1, 0, 0), n, T])
+    W.klocek("ryfel", (0, h + .007, z), (2 * float(np.interp(z, zs, polowa)) - .06, .006, .012), .002, None, [(1, 0, 0), n, T])
 
 # prowadnice amunicji wieżyczki ogonowej po obu stronach pomostu (AN rozdz. V par. 5e: taśma ciągnięta po rolkach do wieżyczki)
 for zn in (-1, 1):
     zt = np.arange(17.45, 22.75, 0.0235 * 2); tor = []
     for z in zt:
-        h = podloga(z - .15) * .5 + podloga(z + .15) * .5 + .17
-        r = lico(z, np.array([np.arctan2(h - osrodek(z), zn * .5)]), osrodek(z))[0]
-        gr = abs(r * np.cos(np.arctan2(h - osrodek(z), .5))) if not np.isnan(r) else .5
-        tor.append((zn * min(.40, max(.33, gr - .15)), h, z))
+        h = podloga(z - .15) * .5 + podloga(z + .15) * .5 + float(np.interp(z, [18.3, 19.0], [.55, .17]))   # nad wąskim dnem V tor idzie wyżej, przy burcie
+        tor.append((zn * min(.40, szer(z, h - .03) - .11), h, z))
     tor = np.array(tor); g = np.ones(9) / 9
     for i in (0, 1): tor[:, i] = np.convolve(np.pad(tor[:, i], 4, "edge"), g, "valid")
     pasek_ = [[p + (-.082, .035, 0), p + (-.082, -.022, 0), p + (.082, -.022, 0), p + (.082, .035, 0)] for p in tor[::3]]; W.pasek("blacha", pasek_)
-    for p in tor[::12]: K("blacha", p + (0, -.075, 0), (.020, .110, .020), .002)
+    for p in tor[::12]:
+        if p[2] > 19.0: K("blacha", p + (0, -.075, 0), (.020, .110, .020), .002)
+        else:                                                         # wspornik do burty
+            b = szer(p[2], p[1] - .035) - .012; K("blacha", (zn * (b + abs(p[0])) / 2, p[1] - .029, p[2]), (b - abs(p[0]), .012, .025), .002)
     for p, q in zip(tor[:-1], tor[1:]):
         for c in (p, (p + q) / 2):                                    # nabój w poprzek prowadnicy
             W.rurka("mosiadz", [c + (-.066, 0, 0), c + (.020, 0, 0)], .0095, 6); W.rurka("miedz", [c + (.020, 0, 0), c + (.064, 0, 0)], np.array([.0065, .0015]), 6)
@@ -280,8 +290,9 @@ zapisz(OUT, {"SZKIELET_TYL": S, "WYPOSAZENIE_TYL": W}, {
     "tasma": ("MAT_WYP_tasma", (142, 134, 102), 0, .9), "emalia": ("MAT_WYP_emalia", (212, 210, 198), 0, .3), "sklejka": ("MAT_WYP_sklejka", (150, 116, 74), 0, .65),
     "etykieta": ("MAT_WYP_etykieta", (150, 62, 44), 0, .8)})
 
-# kontrola: nic ze szkieletu nie wystaje przez poszycie na zewnątrz (środki ścianek co 2 cm stacji)
-M = np.concatenate([a.mean(0, keepdims=True) for q in S.G.values() for a, _ in q] + [a for q in S.G.values() for a, _ in q])
+# kontrola: nic ze szkieletu ani wyposażenia nie wystaje przez poszycie na zewnątrz (środki ścianek co 2 cm stacji)
+SW = list(S.G.values()) + list(W.G.values())
+M = np.concatenate([a.mean(0, keepdims=True) for q in SW for a, _ in q] + [a for q in SW for a, _ in q])
 naj = 0.0; zle = 0
 TRI = siatki(f"{GRA}/samolot/PBM3D_gra.glb", {"MAT_Hull", "MAT_HATCH_SEAM"}, 2.9, 23.2)   # samo poszycie
 for zb in np.arange(np.floor(M[:, 2].min() * 50) / 50, M[:, 2].max(), 0.02):
