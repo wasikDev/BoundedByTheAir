@@ -7,3 +7,4 @@ assets/stanowiska/*.png -filter -diff -merge -text
 assets/wrog/*.glb -filter -diff -merge -text
 assets/samolot/*.png -filter -diff -merge -text
 assets/samolot/*.jpg -filter -diff -merge -text
+assets/wedkarstwo/*.glb -filter -diff -merge -text

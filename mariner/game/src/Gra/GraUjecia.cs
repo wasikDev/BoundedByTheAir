@@ -1,6 +1,6 @@
 // Zrzuty wielu stanowisk w jednym uruchomieniu (przeglądy wyglądu): --ujecia=plik.txt razem z --solo i --zrzut=katalog/x.png.
 // Wiersz: nazwa stanowisko yaw pitch fov [dx dy dz] [ID:wartość,…]; kąty w radianach względem kierunku fotela, przesunięcie oczu w metrach
-// w układzie modelu, elementy kabiny jak w --kabina=. Stanowisko „-” = bez zmiany fotela. Wiersze z # pomijane.
+// w układzie modelu, elementy kabiny jak w --kabina=. Stanowisko „-” = bez zmiany fotela, „@x,h,s” = oczy w punkcie modelu. Wiersze z # pomijane.
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -41,8 +41,16 @@ public partial class Gra
         var u = ujecia[ujecieNr];
         ujecieKlatki = 0; ujecieCzas = 0;
         int f = KluczeFoteli.IndexOf(u[1]);
-        if (f >= 0 && f != MojFotel()) siec.ProsbaOFotel(f);
-        if (f < 0) f = MojFotel();
+        ujecieOczy = null;
+        if (u[1][0] == '@')   // dowolne miejsce: oczy w punkcie modelu x,h,s, kąty względem dziobu
+        {
+            var o = u[1][1..].Split(',');
+            ujecieOczy = new Vector3(Lf(o[0]), Lf(o[1]), Lf(o[2]));
+            if (MojFotel() >= 0) siec.ProsbaOFotel(-1);
+            ja.Poz = ujecieOczy.Value - new Vector3(0, Oczy, 0);
+        }
+        else if (f >= 0 && f != MojFotel()) siec.ProsbaOFotel(f);
+        if (f < 0 && ujecieOczy == null) f = MojFotel();
         ja.Yaw = (f >= 0 ? KierFoteli[f] : 0) + Lf(u[2]); ja.Pitch = Lf(u[3]);
         fovZrzutu = Lf(u[4]);
         ujeciePrzes = u.Length > 7 ? new Vector3(Lf(u[5]), Lf(u[6]), Lf(u[7])) : Vector3.Zero;
@@ -53,4 +61,5 @@ public partial class Gra
     }
 
     Vector3 ujeciePrzes;
+    Vector3? ujecieOczy;
 }

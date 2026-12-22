@@ -79,12 +79,17 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
 - Start: klapy 20°, trymer lekko na nos w górę, 52,5 inHg i 2800 obr/min, oderwanie ok. 70–80 kt.
   Na redanie trzymaj nos ok. 4–5° (sztuczny horyzont) — tak przyspiesza najlepiej. Nos za wysoko (8°+) albo opadnięty „przez redan” = galopowanie.
 - Przelot: ok. 30 inHg / 2300 obr/min, 140 kt. **Klapy ≤ 108 kt, Vne 210 kt.** Obroty > 3100 niszczą silnik.
+- **Siła na sterach:** do ok. 115 kt (wysokość) / 125 kt (lotki, kierunek) jeden pilot wychyla ster do oporu; szybciej ster
+  „ciężki” — wychylenie maleje z kwadratem prędkości. **Obaj piloci naraz** dodają siły, **trymer** zdejmuje je całkiem. Wolant, kolumna
+  i pedały ruszają się razem ze sterami (W/S/A/D, Q/E). Autopilot steruje siłą, więc szybko jest słabszy — nie polegaj na nim w 200 kt.
+- Dodanie gazu zadziera nos (przy klapach 20° i pełnej mocy ok. 7–8° steru): przy starcie z wody od razu trymer albo drążek.
 - Kurs dostajecie od nawigatora (kurs rzeczywisty = kompas przy deklinacji ustawionej na 8° E).
 - Wodowanie: pod wiatr (wiatr 070°), klapy, ok. 80 kt, łagodnie.
 - Awaria silnika: chorągiewka (K), zapłon OFF (I), meldunek mechanika mówi, co się stało.
 - **Wysokościomierze**: przed startem nastaw ciśnienie z rozkazu (QNH) — wieża podaje je też na **ATA kanał 1** (RADIO_ZAS ON, głośność ATA w górę).
 - **IFF** przed powrotem: przełącznik 1 i 2 ON, tryb = kod dnia z rozkazu — inaczej baza ogłasza alarm.
 - **W chmurze**: grzanie szyb (BEZP12_5) i rurki Pitota (BEZP12_7) ON, inaczej szron i martwy prędkościomierz. Wycieraczki (pulpit 5) przy rozbiegu.
+- **Klapy**: powyżej 110 kt zaczynają się niszczyć (115 kt po ok. 6 s, 125 kt po ok. 2 s) — chowajcie wcześnie.
 - **Interkom**: przycisk wywołania (pulpit 15) = brzęczyk u całej załogi.
 - **Bombardowanie**: pulpit 35 CELOWNIK i 34 P.D.I. ON, klucz bomb (pulpit 32). Leć wg zegara P.D.I. (wskazówka w prawo = skręcaj w prawo).
 
@@ -123,6 +128,9 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
 ## Radiooperator
 
 - Na starcie radio jest wyłączone: poproś mechanika o RADIO POWER i szynę 11, potem RAX M (CW, TEL B), RAX L (MCW), GO-9 FILAMENT ON.
+- Trzy odbiorniki RAX nad stołem: **LOW** 200–1500 kHz (najniżej, na stole), **MEDIUM** 1,5–9 MHz, **HIGH** 7–27 MHz. Po zmianie zakresu
+  albo dużej zmianie strojenia **ANT. TRIM** na najgłośniej (rozstrojony daje ok. 1/4 sygnału). Przełączniki: MCW/CW = rodzaj odbioru
+  (CW dopiero słychać telegrafię bazy), TEL B = Twoje słuchawki, AVC wyrównuje głośność.
 - Słuchaj na odbiorniku MEDIUM (**CW**, zakres 3, strojenie ok. 20 %, TEL B) **4235 kHz** baza, LOW (MCW, zakres 2) **355 kHz** radiolatarnia „BZ” (namiar ramą DZ: LOOP, minimum).
 - Nadajnik: GO-9 zasilanie ON, ~30 s grzania, **kanał 2**, antena, wysokie napięcie ON, z kluczem wciśniętym: stopień mocy
   na spadek prądu anody, antena na największy prąd anteny.
@@ -131,6 +139,8 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
   Morse'em na RAX (różne odpowiedzi; na niezrozumiałą: „AGN”). Lista depesz: kartka na stole radia (**M** przy radiu, klik w wiersz = wybór) i docs/DEPESZE.md.
   Pod wybraną depeszą jest jej znaczenie po polsku. Baza podaje prawdziwe dane: **QTH?** = twój namiar i odległość od bazy,
   **LOST** = kurs do bazy, pogoda = wiatr i stan morza, **ETA** = godzina przylotu, SOS = kiedy przyleci ratunek.
+- Tarcza **LM-7** (miernik częstotliwości): w zakresie LOW pokazuje kHz − 400 (4235 kHz = 3835), jak w tabelce FREQ. CHECK na szafie GO-9.
+- Przy radiu i u mechanika są lampki na giętkim ramieniu — mechanik włącza oświetlenie przedziału (RED nocą).
 - Antena wleczona daje zasięg ~3000 km, ale **zwiń ją przed wodowaniem** (zrywa się na wodzie i nisko).
 - Zamelduj kontakt depeszą **CONTACT** (nr 1–7 na liście) — dopiero to zalicza etap misji.
 - **Nasłuch wroga i namiar dla nawigatora.** Japoński okręt z misji nadaje telegrafią na **380–520 kHz** (rozkaz podaje pasmo,
@@ -185,6 +195,23 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
 - **Myśliwce Zero** przychodzą parą w połowie patrolu; załoga melduje je „na godzinie”. Atakują nalotami z różnych
   stron i strzelają krótko z 400–150 m — wtedy masz szansę. Celuj w silnik i nasady skrzydeł (zbiorniki bez osłon).
   Trafione Zero dymi albo się pali i spada; meldunki o trafieniach w nas idą do pilotów i mechanika.
+
+## Poza samolotem: skrzydło, pływanie, ryby (każdy, kto stoi)
+
+Tylko na wodzie, z rzuconą kotwicą (Insert) i zatrzymanymi śmigłami.
+
+- **E przy włazie** — wyjdź na skrzydło albo grzbiet kadłuba (kabina pilotów, przy dźwigarze, za skrzydłem) lub prosto do wody (właz burtowy). E przy tym samym miejscu z zewnątrz — wejdź.
+- WASD chodzenie, **Spacja** skok; przy krawędzi skok do wody. Gdy samolot ruszy, spadasz.
+- **W wodzie:** WASD, Shift szybciej. Na pokład wraca się włazem burtowym za skrzydłem (E). Kto odpłynie dalej niż 200 m, tego przywozi motorówka z tendra.
+- **R** — linka ręczna. Przytrzymaj **LPM** i puść: rzut. Gdy bierze, kliknij LPM: zacięcie. Potem trzymaj LPM, żeby ciągnąć, i puść, gdy ryba odjeżdża, bo linka pęknie. Najlepiej bierze o świcie i o zmierzchu.
+
+## Donoszenie amunicji (każdy, kto stoi)
+
+- Stojak z 8 skrzynkami (po 300 szt.) stoi przy prawej burcie, tuż przed prawym włazem strzelca. Stan jest wspólny dla całej załogi.
+- **R** przy stojaku — weź skrzynkę (jedna naraz, idziesz wolniej). **R** przy km albo wieżyczce — oddaj ją. **R** przy stojaku — odłóż.
+- **F** przy km ze skrzynką w rękach: oddajesz ją i od razu stajesz przy broni. Na innym stanowisku nie siądziesz, dopóki ją niesiesz.
+- Przy broni mieszczą się 3 zapasowe skrzynki. Gdy któraś zużyje wszystkie, załoga dostaje meldunek.
+- Wieżyczka: z jednej doniesionej skrzynki 300 szt. w ok. 8 s, z trzech pełne 800 szt. w 25 s. Boty nie donoszą, ale doniesione ładują.
 
 ## Wieżyczki (dziobowa, grzbietowa, ogonowa)
 

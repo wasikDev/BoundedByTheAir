@@ -260,6 +260,7 @@ public partial class Gra : Node3D
         wrog.Wpadl += p => { Rozbryzg(p, 1.6f); walka.Wpadl(p, poczatek); };
         wrog.Nadlatuja += () => dzwiek.Alarm();
         walka = new EfektyWalki { Name = "Walka", Wiz = wiz, Model = wnetrze };
+        walka.Okrety = okrety; walka.Piana = swiat.DodajPianeWybuchu;
         AddChild(walka);
         uzbrWiz = new UzbrojenieWizual { Name = "Uzbrojenie", Model = wnetrze, Walka = walka };   // torpedy, bomby, wybuchy
         AddChild(uzbrWiz);
@@ -420,6 +421,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--wrog_odl=")) Systemy.WrogOdleglosc = double.Parse(a[11..], System.Globalization.CultureInfo.InvariantCulture);   // zrzuty/próby: strzelec trzyma spust od 2 s
             else if (a == "--czysty") hud.Czysty = true;   // czysty ekran od startu (jak klawisz N)
             else if (a.StartsWith("--kal=")) Kokpit.Kalibracja = float.Parse(a[6..], System.Globalization.CultureInfo.InvariantCulture);
+            else if (a.StartsWith("--drzwi_bomb=")) SamolotWizual.DrzwiPokaz = float.Parse(a[13..], System.Globalization.CultureInfo.InvariantCulture);   // zrzuty: drzwi komór 0..1
             else if (a == "--bez_wolantu") bezWolantu = true;
             else if (a.StartsWith("--zniszcz=")) zniszcz = a[10..];   // pokaz destrukcji: skrzydlo, plywak, pogiecie (do zrzutów)
             else if (a.StartsWith("--awaria=")) awarieStart = a[9..];   // awarie na start (do zrzutów i testów), np. PozarKadluba:2 (miejsce),PrzeciekKadluba
@@ -439,6 +441,7 @@ public partial class Gra : Node3D
                 double km = double.Parse(a[12..], System.Globalization.CultureInfo.InvariantCulture);
                 startZimny = false; sim.UstawWPowietrzu(new W3(sys.Misja.CelX - km * 1000, 1500 * Jedn.Ft, sys.Misja.CelZ), 90 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.Gotowy(sim, true);
             }
+            else if (a == "--rozkaz_ataku") sys.Misja.ProbaRozkazu();   // zrzuty/próby: po --przy_celu, od razu etap ataku na okręt
             else if (a.StartsWith("--mysz=")) { var p = a[7..].Split(','); myszTest = new Vector2(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture)); }
             else if (a.StartsWith("--wyslij=")) wyslijTest = a[9..];   // próba sieci (klient): --wyslij=ID:wartość,...
             else if (a.StartsWith("--fov=")) fovZrzutu = float.Parse(a[6..], System.Globalization.CultureInfo.InvariantCulture);   // zimny start: silniki stoją
@@ -572,8 +575,8 @@ public partial class Gra : Node3D
         }
         else mojeSteryZainicjowane = false;
 
-        ja.Postawa = NaZewnatrz ? zew!.Kod(wed.WWodzie || wed.E == Wedkowanie.Etap.Leci) : postawa.Kod;
-        ja.Srodek = V3(NaZewnatrz ? RamaKlatki().Model(wed.Haczyk) : PrzyKmBurtowym() ? pas.Wychylenie : postawa.Srodek); ja.Obnizenie = (float)postawa.ObnizenieOczu;
+        ja.Postawa = NaZewnatrz && rybaT > 0 ? PozaSamolotem.KodRyba : NaZewnatrz ? zew!.Kod(wed.WWodzie || wed.E == Wedkowanie.Etap.Leci) : postawa.Kod;
+        ja.Srodek = V3(NaZewnatrz ? rybaT > 0 ? new W3(rybaNr, rybaKg, 0) : RamaKlatki().Model(wed.Haczyk) : PrzyKmBurtowym() ? pas.Wychylenie : postawa.Srodek); ja.Obnizenie = (float)postawa.ObnizenieOczu;
         if (siec.JestHostem && siec.Gracze.TryGetValue(siec.MojeId, out var mojeInfo))
         { mojeInfo.Poz = ja.Poz; mojeInfo.Yaw = ja.Yaw; mojeInfo.Pitch = ja.Pitch; mojeInfo.Postawa = ja.Postawa; mojeInfo.Srodek = ja.Srodek; mojeInfo.Obnizenie = ja.Obnizenie; mojeInfo.Latarka = ja.Latarka; }
         if (siec.JestHostem)
@@ -584,6 +587,7 @@ public partial class Gra : Node3D
             BotyHost(delta);   // boty na wolnych stanowiskach (Gra/Boty.cs, Sim/BotyZalogi.cs)
             if (!pauza) { sys.Krok(delta, sim); sim.Krok(delta); PogodaPrzejscie(delta); }
             DziuryHost();
+            AmunicjaHost();
             foreach (var m in sys.Meldunki) siec.WyslijMeldunek(m);
             sys.Meldunki.Clear();
             if (sys.Misja != misjaRaportu) { misjaRaportu = sys.Misja; raportWyslany = false; raportBajty = null; }
@@ -601,6 +605,7 @@ public partial class Gra : Node3D
         }
         if (licznik % 6 == 0) siec.WyslijPoze(ja);
         NaprawaLokalna((float)delta);
+        AmunicjaLokalna(); KrokDonoszenia();
         if (doWyslania.Count > 0 && Time.GetTicksMsec() / 1000.0 - wyslanoElementy > 0.05) WyslijElementy();
     }
 
@@ -1114,6 +1119,7 @@ public partial class Gra : Node3D
         for (int i = 0; i < 2; i++) { var tp = y.Torpedy[i]; t[Tel.Torp0 + 3 * i] = tp.Stan; t[Tel.Torp0 + 3 * i + 1] = (float)tp.Poz.X; t[Tel.Torp0 + 3 * i + 2] = (float)tp.Poz.Z; }
         t[Tel.WybNr] = y.WybuchNr; t[Tel.WybX] = (float)y.WybuchPoz.X; t[Tel.WybZ] = (float)y.WybuchPoz.Z; t[Tel.WybRodzaj] = y.WybuchRodzaj;
         t[Tel.CelTonie] = (float)y.CelTonie;
+        t[Tel.Atak] = (int)y.Misja.Atak + (y.Misja.WynikDoZameldowania ? 8 : 0) + 16 * y.Misja.KodIff;   // stan ataku, wynik czeka na depeszę, kod IFF dnia
         t[Tel.Qnh] = (float)y.Qnh; t[Tel.Pitot] = (float)y.Pitot; t[Tel.Mokro] = (float)y.Mokro; t[Tel.Szron] = (float)y.Szron;
         t[Tel.Wycier] = (y.Wycieraczka[0] ? 1 : 0) | (y.Wycieraczka[1] ? 2 : 0);
         t[Tel.IcsNr] = y.IcsNr; t[Tel.IcsOd] = y.IcsOd; t[Tel.IcsMowi] = y.IcsMowi;
@@ -1280,7 +1286,7 @@ public partial class Gra : Node3D
                 RenderingServer.ViewportSetMeasureRenderTime(vr, true);
                 if (czasGry > czekaj - 4) { pomGpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(vr); pomCpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(vr); pomN++; }
             }
-            if (KrokUjec(delta)) { }
+            if (KrokUjec(delta) || pozaTest != "") { }
             else if (zrzut != "" && czasGry > czekaj && kameraSwiatNr < kameraSwiat.Count && wyspy.Gotowe && pomN >= 12)
             {
                 GetViewport().GetTexture().GetImage().SavePng(zrzut.Replace(".png", $"_{++kameraSwiatNr}.png"));
@@ -1337,6 +1343,7 @@ public partial class Gra : Node3D
         }
 
         tel = TelUjeciaWalki(tel, poz, q);   // --ujecia_walki: ustawiony Zero (GraUjeciaWalki.cs)
+        if (ujeciaKatalog != "") ostatniaTel = tel;
         pozKlatki = poz; qKlatki = q; vKlatki = vSam; czasFal = czas;
         DrzenieRany(czasGry);
         if (KomunikatRany() is { Length: > 0 } kr) kom = kom == "" ? kr : kom + "\n" + kr;
@@ -1353,7 +1360,7 @@ public partial class Gra : Node3D
         var qG = SamolotWizual.Kwat(q);
         Drgania.Krok(tel, delta);
         W3 kamSw; Basis kamBaza;
-        var oczyModel = OczyModel() + ujeciePrzes;
+        var oczyModel = (ujecieOczy ?? OczyModel()) + ujeciePrzes;
         if (widok3)
         {
             (kamSw, kamBaza) = KameraPoscig(poz, qG, czas, (float)delta);
@@ -1452,7 +1459,7 @@ public partial class Gra : Node3D
                       vSam, poczatek, kamSw, czas, !KameraPoza, siec.JestHostem || siec.Gracze.Count <= 1);
         }
         AktualizujAwatary();
-        RysujLinki();
+        RysujLinki(); RysujSprzet();
         AktualizujKawalki(kawalki, delta, czas);
         AktualizujKawalki(odlamki, delta, czas);
         for (int i = odlamki.Count - 1; i >= 0; i--)
@@ -1482,6 +1489,7 @@ public partial class Gra : Node3D
         wyspy.Aktualizuj(kamSw, poczatek);
         flary.Aktualizuj(sys.K, ostatniaTel, poz, vSam, poczatek, delta, czas);   // zrzut flar (pulpit 22, obwód 28-22 G13)
         if (flary.Komunikat != null) { if (siec.JestHostem || siec.Gracze.Count <= 1) siec.WyslijMeldunek(flary.Komunikat); flary.Komunikat = null; }
+        wiz.KomoryAktualizuj(ostatniaTel);
         uzbrWiz.Aktualizuj(ostatniaTel, poz, q, sim.SrodekMasyModelu, vSam, poczatek, delta, czas);
         swiatlaZewn.Aktualizuj(sys.K, ostatniaTel, delta);
         checklisty.Aktualizuj(sys.K, ostatniaTel, MojFotel(), mapa.Visible || kartka.Visible);
@@ -1710,6 +1718,7 @@ public partial class Gra : Node3D
                 int b = BliskiFotel(), zab = ZabityObok();
                 float Odl(int i) => new Vector2(ja.Poz.X - Fotele[i].X, ja.Poz.Z - Fotele[i].Z).Length();
                 if (b >= 0 && zab >= 0 && Odl(zab) < Odl(b)) b = -1;   // bliżej jest zabity — F go ściąga, a nie sadza obok
+                if (b >= 0 && !MozeSiascZeSkrzynka(b)) return;
                 if (b >= 0) { siec.ProsbaOFotel(b); ja.Yaw = KierFoteli[b]; ja.Pitch = 0; }
                 else if (zab < 0 && BliskiFotel(true) is int z && z >= 0) meldunki.Add(($"Stanowisko zajęte: {NazwyFoteli[z]} — {KtoSiedzi(z)}.", czasGry));
             }
@@ -1833,9 +1842,9 @@ public partial class Gra : Node3D
                 var c = hud.Pisze || hud.MenuWidoczne || Zewnatrz ? Vector2.Zero : Wejscie.Chod();
                 var kier = new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch) * new Vector3(c.X, 0, c.Y);
                 if (kier.LengthSquared() > 1) kier = kier.Normalized();
-                kier *= 0.5f * ChodRany(MojaRana());
+                kier *= 0.5f * MojChod();
                 if (MojaPow() is int mp && mp >= 0)
-                    kier = new Basis(ObrotNaPow(mp)) * new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * ChodRany(MojaRana()) * postawa.MnoznikChodu);
+                    kier = new Basis(ObrotNaPow(mp)) * new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * MojChod() * postawa.MnoznikChodu);
                 var st = postawa.KrokTrzymania(dt, new W3(tp[Tel.SilaX], tp[Tel.SilaY], tp[Tel.SilaZ]), new W3(tp[Tel.OmX], tp[Tel.OmY], tp[Tel.OmZ]),
                     new W3(tp[Tel.EpsX], tp[Tel.EpsY], tp[Tel.EpsZ]), sim.SrodekMasyModelu, wn, new W3(kier.X, kier.Y, kier.Z), MojaRana() >= RanyZalogi.Ciezko);
                 ja.Poz = new Vector3((float)st.X, (float)st.Y, (float)st.Z);
@@ -1872,7 +1881,7 @@ public partial class Gra : Node3D
         if (fotel < 0 && postawa.S is PostawaZalogi.Stan.Stoi or PostawaZalogi.Stan.Upadl && (!Zewnatrz && !hud.MenuWidoczne || pdx != 0 || pds != 0))
         {
             var c = Zewnatrz || hud.MenuWidoczne || hud.Pisze ? Vector2.Zero : Wejscie.Chod();
-            var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * dt * ChodRany(MojaRana()) * postawa.MnoznikChodu);
+            var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * dt * MojChod() * postawa.MnoznikChodu);
             if (postawa.S == PostawaZalogi.Stan.Stoi)
             {   // brodzenie w wodzie i mijanie innych stojących (ludzi i chodzącego bota)
                 if (ostatniaTel is { } tw && tw.Length >= Tel.Ile) ruch *= (float)Systemy.ChodWWodzie(Systemy.GlebokoscWody(ja.Poz.Z, ja.Poz.Y, k => tw[Tel.Woda0 + k]));
@@ -2070,12 +2079,13 @@ public partial class Gra : Node3D
     void NaPolecenie(int rodzaj, int arg, long kto)
     {
         // polecenia testowe (F2–F9, P) tylko z foteli pilotów: przy 5 graczach ktoś przy radiu mógłby przypadkiem zresetować lot
-        if (rodzaj is not (Siec.PolRyba or Siec.PolUderzenie or Siec.PolZdejmij or Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik) && siec.Gracze.Count > 1
+        if (rodzaj is not (Siec.PolRyba or Siec.PolUderzenie or Siec.PolZdejmij or Siec.PolAmunicja or Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik) && siec.Gracze.Count > 1
             && !(siec.Gracze.TryGetValue(kto, out var gk) && gk.Fotel is 0 or 1)) return;
         switch (rodzaj)
         {
             case Siec.PolRyba: RybaHost(kto, arg); break;
             case Siec.PolZdejmij: ZdejmijZabitego(kto, arg); break;
+            case Siec.PolAmunicja: PolecenieAmunicji(kto, arg); break;
             case Siec.PolUderzenie: RanyUderzenie(kto, arg / 100.0); break;
             case Siec.PolResetWoda:
                 if (sys.Misja.Etap == EtapMisji.Koniec)   // po wykonanej misji: nowy lot od bazy, nowy sektor
@@ -2159,7 +2169,9 @@ public partial class Gra : Node3D
             foreach (var k in odlamki) k.Wezel.QueueFree();
             kawalki.Clear(); odlamki.Clear(); mojeSteryZainicjowane = false;
             PozaReset();
+            ResetAmunicji();
         }
+        if (rodzaj == Siec.ZdAmunicja) DostawaAmunicji(arg);
         if (rodzaj == Siec.ZdUrwanie) { DodajKawalek(arg, 0); dzwiek.Trzask(1.0f); }
         if (rodzaj == Siec.ZdPlywak) { DodajKawalek(arg, 1); dzwiek.Trzask(0.6f); }
         if (rodzaj == Siec.ZdKontakt)   // punkt kontaktu radarowego od pozycji zliczonej (nawigator) i dane dla radia
@@ -2258,6 +2270,7 @@ public partial class Gra : Node3D
                 UstawAwatar(mojAwatar, MojFotel(), ja.Poz, ja.Yaw, ja.Pitch, true, Mathf.Max(0.9f, OczyAwatara(ja.Poz) - (MojFotel() < 0 ? (float)postawa.ObnizenieOczu : 0)));
             Latarka.Ustaw(mojAwatar.GetNodeOrNull<SpotLight3D>("Biodra/Glowa/Latarka"), widac ? ja.Latarka : Latarka.Wylaczona, swiat.Adaptacja);
         }
+        AmunicjaWidok();
         // własna latarka w widoku z oczu: przy kamerze (świeci tam, gdzie patrzysz, także przy rozglądaniu Alt)
         latarkaOczu ??= Latarka.Zrob(kamera, false);
         Latarka.Ustaw(latarkaOczu, widac ? Latarka.Wylaczona : ja.Latarka, swiat.Adaptacja);
@@ -2523,7 +2536,7 @@ public static class Tel
         SilaX = 266, SilaY = 267, SilaZ = 268, OmX = 269, OmY = 270, OmZ = 271, EpsX = 272, EpsY = 273, EpsZ = 274,
         // od 2026-12-22: drzwi prawej komory osobno (DrzwiBomb = lewa); przełączniki bombardiera ruszają każdą z nich
         DrzwiBombP = 275,
-        DrKier = 276, Ile = 277;   // pedały −1..1 (+ = prawy)
+        DrKier = 276, Atak = 277, Ile = 278;   // pedały −1..1 (+ = prawy)
     public const int CelZas = 1, CelMa = 2, CelPdi = 4, CelSeria = 8;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;
     public const int EfOlejL = 1, EfOlejP = 2, EfPaliwoKad = 4, EfZrzut = 8;

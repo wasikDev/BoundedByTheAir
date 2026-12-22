@@ -26,10 +26,14 @@ na zewnątrz. Gdy nikt nie stoi przy km, lufa wraca wzdłuż burty i właz się 
 | smugi | co 5. nabój, świeci 2,6 s (~1 800 m) | typowe ładowanie taśm |
 | rozrzut | σ ≈ 1,5 mrad | łoże ręczne |
 | skrzynka / zapas | 300 szt. + 3 skrzynki na burtę | **przypuszczalne** — AN 01-35ED-1 tego nie podaje |
+| stojak (donoszenie, `Gra/Amunicja.cs`) | 8 skrzynek, prawa burta z 13,0–13,95; chód ze skrzynką ×0,6 | **zgadnięte**, także wymiary skrzynki 16 × 28 × 44 cm |
 | nagrzewanie | +1/150 na strzał, stygnie τ = 40 s | zacięcie rzadkie na zimno, prawie pewne przy całej skrzynce jedną serią |
 | granice lufy | elipsa ±50° poziomo, ±45° pionowo od prostopadłej | otwór 0,66 × 0,76 m, 0,22 m od osi łoża |
 
 ## Sieć
+
+Stojak i to, kto niesie skrzynkę, prowadzi host (lista graczy); dostawę dostają wszyscy (`Siec.ZdAmunicja`), stan km potwierdza jego
+właściciel. Próba: flagi `--zapas0` (km bez zapasu) i `--donos` (gracz sam nosi skrzynki do prawego km).
 
 Stan km liczy komputer strzelca. Do innych (przez hosta) idzie tylko zmiana spustu i stan skrzynki/zacięcia
 (`Siec.WyslijOgien`, kanał niezawodny 4). Kąty lufy u innych wynikają z pozy strzelca (yaw/pitch, ~10 razy/s), więc każdy

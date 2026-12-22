@@ -33,6 +33,7 @@ public partial class Systemy
     public int IcsMowi;                  // bity: 1 piloci (PULL), 2 radio (RL-24)
     public int IffStan;                  // 0 wył., 1 czuwa, 2 odpowiada (dobry kod), 3 zły kod, 4 zniszczony
     bool iffZniszczony, iffSprawdzony, iffAlarm;
+    double iffCzeka;                     // s w zasięgu radaru bazy w drodze powrotnej
     public bool CelownikZasilony, PdiZasilony, CelownikMaCel;
     public double Pdi;                   // −1 (w lewo) … +1 (w prawo)
     public double CelownikT = -1;        // s do zrzutu
@@ -115,8 +116,10 @@ public partial class Systemy
         bool iffZas = prad && K.Wl(i_("IFF_1")) && K.Wl(i_("BEZP12_4"));
         IffStan = iffZniszczony ? 4 : !iffZas ? 0 : !K.Wl(i_("IFF_2")) ? 1 : K.Poz(i_("IFF_TRYB")) + 1 == Misja.KodIff ? 2 : 3;
         double odlBazy = Math.Sqrt(s.Poz.X * s.Poz.X + s.Poz.Z * s.Poz.Z);
-        bool wraca = Misja.Etap >= EtapMisji.Kontakt && wLocie;
-        if (wraca && odlBazy < 25 * 1852 && !iffSprawdzony)
+        bool wraca = Misja.Etap >= EtapMisji.Zameldowano && !Misja.AtakTrwa && wLocie;   // nie przy kontakcie: bliski sektor leży w zasięgu radaru bazy, a samolot dopiero leci na okręt
+        // minuta na włączenie IFF: przy bliskim sektorze samolot po ataku od razu jest w zasięgu radaru bazy
+        iffCzeka = wraca && odlBazy < 25 * 1852 ? iffCzeka + dt : 0;
+        if (iffCzeka > 0 && (IffStan == 2 || iffCzeka > 60) && !iffSprawdzony)
         {
             iffSprawdzony = true;
             if (IffStan == 2) Meldunki.Add("Baza: radar bazy widzi waszą odpowiedź IFF — rozpoznani jako swoi.");

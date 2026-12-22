@@ -56,7 +56,7 @@ public class PozaSamolotem
     public enum Stan { Wewnatrz, Stoi, Spada, Plywa }
 
     // postawa w sieci (InfoGracza.Postawa); 0–9 zajmuje PostawaZalogi.Kod
-    public const byte KodStoi = 10, KodLowi = 11, KodPlywa = 12;
+    public const byte KodStoi = 10, KodLowi = 11, KodPlywa = 12, KodRyba = 13;   // 13: stoi i trzyma rybę
 
     public const double Chod = 1.2;              // m/s, mokra blacha — wolniej niż w kadłubie (1,4)
     public const double Plywanie = 0.9, Kraul = 1.5;   // m/s, w kamizelce i kombinezonie

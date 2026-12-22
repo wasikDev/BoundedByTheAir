@@ -24,7 +24,7 @@ public static class RanyZalogi
     {
         if (postawa == PostawaZalogi.Stan.Stoi) return Cialo(stopy);
         if ((int)postawa == PozaSamolotem.KodPlywa) return (stopy - new W3(0, 0.6, 0), stopy + new W3(0, 0.15, 0));   // stopy = woda przy głowie
-        if ((int)postawa is PozaSamolotem.KodStoi or PozaSamolotem.KodLowi) return Cialo(stopy);
+        if ((int)postawa is PozaSamolotem.KodStoi or PozaSamolotem.KodLowi or PozaSamolotem.KodRyba) return Cialo(stopy);
         if ((int)postawa is >= 4 and < 10)
         {   // stoi na burcie, suficie albo grodzi
             var n = PostawaZalogi.Osie[(int)postawa - 4];

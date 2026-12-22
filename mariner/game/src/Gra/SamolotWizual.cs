@@ -150,6 +150,7 @@ void fragment() {
         for (int j = 0; j < xw.Length && j < xWezla.Length; j++) xw[j] = (float)xWezla[j];
         foreach (var sm in materialy.Values) sm.SetShaderParameter("x_wezla", xw);
         ZbudujBron();
+        ZbudujKomory();
         GD.Print($"Model: części {czesci.Count}, wieżyczki i km: {string.Join(",", bron.Keys)}, szkielet skrzydła: {(szkielet != null ? "tak" : "nie")}, skóra: {skora?.Name}, FRG: {(frgL != null && frgR != null ? "tak" : "nie")}, ZEWN: {(zewnL != null ? "tak" : "nie")}");
     }
 
@@ -234,6 +235,7 @@ void fragment() {
     static ShaderMaterial? ukryty;
     static ShaderMaterial Ukryty() => ukryty ??= new ShaderMaterial { Shader = new Shader { Code = "shader_type spatial; render_mode unshaded; void fragment() { discard; }" } };
     static ShaderMaterial? celownik;
+    static StandardMaterial3D? malowane;
 
     static bool WWiezyczceDziobowej(Node n)
     {
@@ -255,6 +257,12 @@ void fragment() {
                 mi.SetSurfaceOverrideMaterial(s, Ukryty());
                 continue;
             }
+            // gładkie km z bryły M05.28 zastępuje model AN-M2 (KM_M2.glb, DolozKm); dziób ma inny układ i zostaje na razie po staremu
+            if (mat.ResourceName == "MAT_KM_Stal" && WezelKm(mi.Name.ToString()) != "" && KmM2() != null)
+            {
+                mi.SetSurfaceOverrideMaterial(s, Ukryty());
+                continue;
+            }
             // wieżyczki: szyba pancerna przed strzelcem i szybka celownika kolimatorowego są szkłem (w modelu kryte jak blacha)
             if (mi.Name.ToString().StartsWith("WIEZ_") && mat.ResourceName is "MAT_Pancerz" or "MAT_Celownik_szybka")
             {
@@ -263,9 +271,16 @@ void fragment() {
                 mi.SetSurfaceOverrideMaterial(s, mat.ResourceName == "MAT_Pancerz" ? szyba : celownik);
                 continue;
             }
+            // pompa, rękojeści i podstawa w wieżyczkach: malowane, a nie polerowana blacha
+            if (mat.ResourceName == "MAT_INT_Aluminium" && mi.Name.ToString().StartsWith("WIEZ_"))
+            {
+                mi.SetSurfaceOverrideMaterial(s, malowane ??= new StandardMaterial3D { AlbedoColor = new Color(0.33f, 0.37f, 0.27f), Metallic = 0.1f, Roughness = 0.7f });
+                continue;
+            }
             if (!materialy.TryGetValue(mat, out var sm))
             {
                 sm = new ShaderMaterial { Shader = shader };
+                if (mat.ResourceName == "PBM3C | Blue Gray") sm.SetShaderParameter("ramy_wlazow", 1f);
                 if (mat is BaseMaterial3D b)
                 {
                     sm.SetShaderParameter("kolor", b.AlbedoColor);
@@ -721,12 +736,41 @@ void fragment() {
             b.PEl = b.El.Position;
             b.PAz = b.Az?.Position ?? b.PEl;
             bron[g] = b;
+            DolozKm(b.El, b.Tyl);
         }
         foreach (var lewy in new[] { true, false })
         {
             var n = model.FindChild(lewy ? "WLAZ_H03_L" : "WLAZ_H03_P") as Node3D;
+            if (n != null && KmM2() != null)   // rama okienka jedzie z włazem (w modelu stała w kadłubie i wisiała w otwartym włazie)
+                n.AddChild(new MeshInstance3D
+                {
+                    Name = "RAMA_OKIENKA", Position = new Vector3(0, 0.031f, 0.0245f), RotationDegrees = new Vector3(0, 0, 90), Scale = new Vector3(1, 0.9f, 1),
+                    Mesh = new TorusMesh { InnerRadius = 0.100f, OuterRadius = 0.122f, Rings = 32, RingSegments = 8 },
+                    MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.36f, 0.41f, 0.44f), Roughness = 0.6f },
+                });
             if (n != null) wlazy[lewy] = (n, model.FindChild(lewy ? "SZYBY_WLAZ_H03_L" : "SZYBY_WLAZ_H03_P") as Node3D, n.Position);
         }
+    }
+
+    // model km AN-M2 (tools/models/km_m2.py): węzły w osi elewacji, −z = lufa
+    static PackedScene? kmM2;
+    static PackedScene? KmM2() => kmM2 ??= ResourceLoader.Exists("res://assets/stanowiska/KM_M2.glb") ? GD.Load<PackedScene>("res://assets/stanowiska/KM_M2.glb") : null;
+
+    static string WezelKm(string wezel) => wezel switch
+    {
+        "WIEZ_DORSAL_EL" or "WIEZ_TAIL_EL" => "KM_WIEZA",
+        "WIEZ_WAIST_L_EL" or "WIEZ_WAIST_P_EL" => "KM_BURTA",
+        _ => "",
+    };
+
+    static void DolozKm(Node3D el, bool tyl)
+    {
+        string w = WezelKm(el.Name.ToString());
+        if (w == "" || KmM2() is not { } sc) return;
+        var n = sc.Instantiate<Node3D>();
+        foreach (var c in n.GetChildren()) if (c.Name != w) { n.RemoveChild(c); c.Free(); }
+        if (tyl) n.RotateY(Mathf.Pi);   // ogon: km do tyłu
+        el.AddChild(n);
     }
 
     /// <summary>Obrót wieżyczki / km: azymut wokół pionu, elewacja w górę (rad), względem położenia w modelu.</summary>

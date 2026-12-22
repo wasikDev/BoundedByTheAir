@@ -11,6 +11,7 @@ W locie **O** pokazuje **raport wstępny** (stan na teraz, z pieczątką „LOT 
 2. **Przebieg lotu** — start, kontakt (radar czy wzrok, odległość, wysokość), meldunek (czas od kontaktu), wodowanie, paliwo.
 3. **Ocena stanowisk** — gracz z fotela, ocena i uwagi:
    - **piloci**: wodowanie — opadanie przy przyziemieniu (ft/min), uderzenie wody (g, przez 4 s), prędkość, przechylenie, pochylenie, odbicia; przeciążenia i maks. prędkość w locie;
+   - **bombardier**: wynik ataku na okręt (bomby i torpedy zrzucone, trafione, przy burcie), czy wynik zameldowano;
    - **radiooperator**: czas od kontaktu do potwierdzenia bazy (R), liczba potwierdzeń, zużyte lampy;
    - **nawigator**: błąd pozycji zliczonej przy kontakcie (to, co podałby w meldunku), średni i największy błąd zliczenia (co 15 s lotu), błąd na wodowaniu, liczba fixów. Liczy to komputer nawigatora (arkusz jest lokalny) i wysyła hostowi;
    - **operator radaru**: odległość wykrycia wobec możliwego zasięgu (horyzont radarowy), albo „radar nie wykrył — z okien”;

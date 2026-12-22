@@ -1,6 +1,7 @@
 // Załoga poza samolotem (od 2026-12-22): wyjście włazem na skrzydło i grzbiet kadłuba, skok, pływanie, łowienie linką ręczną
 // i powrót na pokład. Ruch i zasady: Sim/PozaSamolotem.cs, Sim/Wedkowanie.cs. Każdy gracz liczy siebie; do innych idzie
-// zwykła poza (InfoGracza): Postawa 10 stoi na zewnątrz, 11 łowi (Srodek = haczyk), 12 pływa (Poz = woda przy głowie).
+// zwykła poza (InfoGracza): Postawa 10 stoi na zewnątrz, 11 łowi (Srodek = haczyk), 12 pływa (Poz = woda przy głowie),
+// 13 trzyma rybę (GraRyby.cs).
 using System;
 using System.Collections.Generic;
 using Godot;
@@ -169,6 +170,7 @@ public partial class Gra
             case Wedkowanie.Zdarzenie.Zerwana: Meldunek($"Linka pękła{(ryba != null && kg > 3 ? " — to była duża sztuka" : "")}. Popuszczaj, gdy ryba odjeżdża."); dzwiek.Efekt("lina_napieta", 0.4); break;
             case Wedkowanie.Zdarzenie.Zlowiona:
                 dzwiek.Efekt("zero_plusk", 0.12);
+                rybaNr = Array.IndexOf(Wedkowanie.Ryby, wed.Ryba); rybaKg = wed.Kg; rybaT = CzasRyby;
                 siec.WyslijPolecenie(Siec.PolRyba, Array.IndexOf(Wedkowanie.Ryby, wed.Ryba) * 10000 + (int)Math.Round(wed.Kg * 100)); break;
         }
     }
@@ -251,7 +253,7 @@ public partial class Gra
             UstawAwatar(a, -1, poz, yaw, pitch, true);
             if (przed.DistanceTo(poz) < 2) a.Position = przed.Lerp(poz, 1 - Mathf.Exp(-14f * dt));
             KrokiAwatara(a, przed.DistanceTo(a.Position) < 2 ? przed.DistanceTo(a.Position) : 0);
-            if (postawa == PozaSamolotem.KodLowi)
+            if (postawa is PozaSamolotem.KodLowi or PozaSamolotem.KodRyba)
                 foreach (var (n, k) in new[] { ("Biodra/RekaP", 1.15f), ("Biodra/RekaL", 0.8f) })
                     if (a.GetNodeOrNull<Node3D>(n) is Node3D rk) rk.Rotation = new Vector3(k, 0, 0);
             return;
@@ -295,7 +297,7 @@ public partial class Gra
             }
             matLinki!.AlbedoColor = new Color(0.80f, 0.76f, 0.62f) * Mathf.Clamp(swiat.SwiatloNieba.Luminance * 1.5f, 0.02f, 1f);
             var im = (ImmediateMesh)mi.Mesh; im.ClearSurfaces(); im.SurfaceBegin(Mesh.PrimitiveType.LineStrip, matLinki);
-            float zwis = a.DistanceTo(b) * 0.12f * (1 - Mathf.Clamp(nap * 1.6f, 0, 1));
+            float zwis = a.DistanceTo(b) * 0.04f * (1 - Mathf.Clamp(nap * 1.6f, 0, 1));
             for (int i = 0; i <= 20; i++)
             {
                 float u = i / 20f; var p = a.Lerp(b, u);
@@ -311,22 +313,46 @@ public partial class Gra
                 : OczyPoza() + new Basis(Vector3.Up, ja.Yaw) * new Vector3(0.22f, -0.38f, -0.50f);
             Linka(siec.MojeId, dlon, V3(RamaKlatki().Model(wed.Haczyk)), (float)wed.Napiecie, (float)wed.Szarpniecie);
         }
+        foreach (var (kod, p, yaw) in pozaObok) if (kod == PozaSamolotem.KodLowi) Linka(-100 - p.GetHashCode(), DlonModel(p, yaw), p + new Basis(Vector3.Up, yaw) * new Vector3(0, -p.Y + 1.2f, -11), 0.3f, 0);
         foreach (var g in siec.Gracze.Values)
             if (g.Id != siec.MojeId && g.Fotel < 0 && g.Postawa == PozaSamolotem.KodLowi) Linka(g.Id, DlonModel(g.Poz, g.Yaw), g.Srodek, 0.3f, 0);
         foreach (var id in new List<long>(linki.Keys)) if (!teraz.Contains(id)) { linki[id].QueueFree(); linki.Remove(id); }
     }
 
-    /// <summary>Zrzuty i próby: --poza=stoi|lowi|plywa,x,z (układ modelu) ustawia gracza na zewnątrz po 0,5 s, bez kotwicy.</summary>
+    readonly List<(byte Kod, Vector3 Poz, float Yaw)> pozaObok = new();   // zrzuty: ustawieni ludzie na zewnątrz
+    readonly List<Node3D> pozaObokA = new();
+    int pozaNr = -1, pozaKlatki;
+
+    /// <summary>Zrzuty: --poza=tryb,x,z,yaw,pitch[;…] (układ modelu, radiany; bez kotwicy). Tryby gracza: stoi, lowi, ryba, plywa — każdy
+    /// z --zrzut=plik.png zapisuje plik_N.png; tryb „obok-…” na początku listy stawia drugiego człowieka (awatar).</summary>
     void PozaProba()
     {
-        if (pozaTest == "" || czasGry < 0.5) return;
-        var p = pozaTest.Split(','); pozaTest = "";
-        double x = double.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), z = double.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture);
-        zew!.Postaw(x, z, p[0] == "plywa", RamaKlatki(), Fala);
-        if (p[0] == "lowi")
+        if (pozaTest == "" || czasGry < Math.Max(0.5, czekaj - 1)) return;
+        if (zrzut != "") hud.Visible = false;
+        for (int i = 0; i < pozaObok.Count; i++)
         {
-            var r = RamaKlatki(); wed.Przelacz(); wed.E = Wedkowanie.Etap.Czeka;
-            var h = r.Swiat(W(ja.Poz = V3(zew.M)) + W(new Basis(Vector3.Up, ja.Yaw) * new Vector3(0, 0, -11))); h.Y = Fala(h.X, h.Z); wed.Haczyk = h;
+            if (i >= pozaObokA.Count) { var n = ZrobAwatar("Kowalski"); wnetrze.AddChild(n); pozaObokA.Add(n); }
+            AwatarPoza(pozaObokA[i], pozaObok[i].Kod, pozaObok[i].Poz, pozaObok[i].Yaw, 0);
         }
+        if (pozaNr >= 0 && ++pozaKlatki < 6) { if (rybaT > 0) rybaT = CzasRyby; return; }
+        var l = pozaTest.Split(';');
+        if (pozaNr >= 0 && zrzut != "") { GetViewport().GetTexture().GetImage().SavePng(zrzut.Replace(".png", $"_{pozaNr}.png")); GD.Print($"UJECIE {pozaNr} {l[pozaNr]}"); }
+        pozaKlatki = 0; rybaT = 0; wed.Schowaj();
+        while (++pozaNr < l.Length)
+        {
+            var p = l[pozaNr].Split(','); float L(int k) => p.Length > k ? float.Parse(p[k], System.Globalization.CultureInfo.InvariantCulture) : 0;
+            bool plywa = p[0].EndsWith("plywa"); ja.Yaw = L(3); ja.Pitch = L(4);
+            zew!.Postaw(L(1), L(2), plywa, RamaKlatki(), Fala); ja.Poz = V3(zew.M);
+            byte kod = p[0].EndsWith("lowi") ? PozaSamolotem.KodLowi : p[0].EndsWith("ryba") ? PozaSamolotem.KodRyba : plywa ? PozaSamolotem.KodPlywa : PozaSamolotem.KodStoi;
+            if (p[0].StartsWith("obok-")) { pozaObok.Add((kod, ja.Poz, ja.Yaw)); continue; }
+            if (kod == PozaSamolotem.KodRyba) { rybaNr = pozaNr % PlikiRyb.Length; rybaKg = 3; rybaT = CzasRyby; }
+            if (kod == PozaSamolotem.KodLowi)
+            {
+                var r = RamaKlatki(); wed.Przelacz(); wed.E = Wedkowanie.Etap.Czeka;
+                var h = r.Swiat(W(ja.Poz) + W(new Basis(Vector3.Up, ja.Yaw) * new Vector3(0, 0, -11))); h.Y = Fala(h.X, h.Z); wed.Haczyk = h;
+            }
+            return;
+        }
+        pozaTest = "";
     }
 }
