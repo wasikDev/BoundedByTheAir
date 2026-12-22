@@ -10,7 +10,7 @@ namespace Mariner.Gra;
 
 public partial class Gra
 {
-    static readonly Vector3 Stojak = new(1.0f, 1.05f, 13.62f);   // środek podstawy (układ modelu), prawa burta przed włazem
+    static readonly Vector3 Stojak = new(0.95f, 1.05f, 13.48f);   // środek podstawy (układ modelu): prawa burta, z 13,0–13,95; dalej jest właz H03 (od 14,00), za plecami miejsce na wręgi
     const float ZasiegStojaka = 1.1f, ZasiegKm = 1.2f;            // m, w poziomie
     const float ChodZeSkrzynka = 0.6f;                            // pełna skrzynka 300 szt. waży ok. 40 kg
     const int PolWez = 100, PolOdloz = 101;                       // argument PolAmunicja; 0–4 = oddaj do km (Strzelanie.Bronie)
