@@ -56,6 +56,7 @@ public static partial class Kabina
         P("BOM_JB_WIEZYCZKA", "Zasilanie wieżyczki dziobowej (rys. 45)", 1, "OFF", "ON");
         P("BOM_JB_GNIAZDO", "Gniazdo użytkowe nad drzwiami (rys. 45)", 0, "OFF", "ON");
         C("BOM_GLOSNOSC", "Interkom bombardiera — głośność", 0, 1, 0.6f, Proc);
+        M("BOM_IC_PRZYCISK", "Interkom bombardiera — przycisk wywołania (brzęczyk u załogi)");   // guzik pod pokrętłem głośności (rys. 45)
         for (int i = od; i < Def.Count; i++)
         {
             Def[i].Stanowisko = "bombardier";
