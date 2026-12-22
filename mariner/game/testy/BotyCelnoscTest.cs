@@ -87,7 +87,7 @@ static class BotyCelnoscTest
             }
             double proc = 100.0 * trafienia / Math.Max(1, strzaly);
             Console.WriteLine($"    {ziarna.Length}×4 min, 5 botów: strzałów {strzaly}, trafień w Zero {trafienia} ({proc:F2}%), zestrzelonych {zestrzelone}, nalotów {ataki}, trafień Zero w nas {trafWNas}");
-            S("celność botów (trafienia / strzały)", proc, 0.3, 2.0, "%");
+            S("celność botów (trafienia / strzały)", proc, 0.3, 2.5, "%");   // średnio ok. 1,5 % (24 walki); próbki po 6 walk dają 0,9–2,5, więc granica 2,0 padała od samego szumu
             S("zestrzeleń na 4 min walki", (double)zestrzelone / ziarna.Length, 0, 0.7);
             S("trafień Zero w nas na 6 walk", 6.0 * trafWNas / ziarna.Length, 30, 130);   // średnia ok. 80 na 6 walk (24 inne walki: 79 przed zmianami fizyki z 2026-12-22, 80 po nich); próbki po 12 walk dawały 55–122; przed PR 195 ok. 140
         }
