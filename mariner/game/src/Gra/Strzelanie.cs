@@ -48,6 +48,10 @@ public partial class Strzelanie : Node3D
     // ext_near = przy km burtowym (otwarty właz), cab_near = cudza wieżyczka przez kadłub (stłumione, ciszej), ext_far = z daleka; *_tail = wybrzmienie
     AudioStream[] m2Wieza = Array.Empty<AudioStream>(), m2Blisko = Array.Empty<AudioStream>(), m2Kadlub = Array.Empty<AudioStream>(), m2Daleko = Array.Empty<AudioStream>();
     AudioStream[] ogonBlisko = Array.Empty<AudioStream>(), ogonKadlub = Array.Empty<AudioStream>(), ogonDaleko = Array.Empty<AudioStream>();
+    /// <summary>Wzmocnienie nagrań .50 (dB). Nagrania są ciche: seria ok. −25 dBFS RMS, szczyt −14; dwa silniki w przelocie
+    /// w kabinie ok. −14 dBFS RMS. Przy +13 seria własnej wieżyczki ma ok. −9, burtowy −13. Policzone z plików, nieodsłuchane.</summary>
+    const float WzmHuku = 13;
+
     static AudioStream[] WczytajM2(string nazwa, int ile)
     {
         var l = new List<AudioStream>();
@@ -150,6 +154,8 @@ void fragment() {
             s.Huk.MaxPolyphony = 6; s.Huk.UnitSize = 10;   // strzał z warstwą uderzenia trwa ~0,35 s
             s.Huk2 = new AudioStreamPlayer3D { Stream = strzal, Bus = Ustawienia.SzynaEfekty, UnitSize = 10, MaxPolyphony = 6, MaxDistance = 3000, Position = s.Os };
             s.Ogon = new AudioStreamPlayer3D { Bus = Ustawienia.SzynaEfekty, UnitSize = 10, MaxDistance = 3000, Position = s.Os };
+            // bez tego Godot ucina wszystko do +3 dB i własny km grał ok. 9 dB ciszej niż silniki w kabinie
+            s.Huk.MaxDb = s.Huk2.MaxDb = s.Ogon.MaxDb = WzmHuku;
             wnetrze.AddChild(s.Swiatlo); wnetrze.AddChild(s.Luski); wnetrze.AddChild(s.Huk);
             wnetrze.AddChild(s.Huk2); wnetrze.AddChild(s.Ogon);
             St[k] = s;
@@ -228,7 +234,7 @@ void fragment() {
                 huk.Stream = zestaw.Length > 0 ? zestaw[los.Next(zestaw.Length)] : zapas;
                 huk.Position = wl;
                 huk.PitchScale = 0.96f + 0.08f * (float)los.NextDouble();
-                huk.VolumeDb = s.Wieza && s.Lufa == 1 ? -1.5f : 0;
+                huk.VolumeDb = WzmHuku - (s.Wieza && s.Lufa == 1 ? 1.5f : 0);
                 huk.Play();
                 s.Strzelal = true;
                 if (wlasna) Odrzut?.Invoke();
@@ -237,7 +243,7 @@ void fragment() {
             {   // koniec serii: wybrzmienie (echo, pogłos kadłuba)
                 s.Strzelal = false;
                 var ogony = !zKabiny ? ogonDaleko : s.Moja && !s.Bot || !s.Wieza ? ogonBlisko : ogonKadlub;
-                if (ogony.Length > 0) { s.Ogon.Stream = ogony[los.Next(ogony.Length)]; s.Ogon.Position = wylot; s.Ogon.Play(); }
+                if (ogony.Length > 0) { s.Ogon.Stream = ogony[los.Next(ogony.Length)]; s.Ogon.Position = wylot; s.Ogon.VolumeDb = WzmHuku; s.Ogon.Play(); }
             }
             s.Blysk += dt;
             // światło błysku przed wylotem (lampa bez cieni: przy samej lufie świeciła przez kadłub na wnętrze wieżyczki)
