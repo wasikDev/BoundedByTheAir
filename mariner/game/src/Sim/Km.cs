@@ -19,7 +19,7 @@ public class Km
     public const double CzasWymiany = 7.0, CzasPrzeladowania = 1.6;   // s: nowa taśma; szarpnięcie rączki zamka
 
     // wieżyczki Martin 250 (dziób, grzbiet, ogon): dwa km na wspólnym spuście, skrzynki w wieżyczce (przypuszczalnie 2 × 400 szt.),
-    // zapas donosi się z kadłuba (długo) — Lufy = 2, Poj = 800, ZapasSkrz = 1, Wymiana = 25 s
+    // zapas 3 skrzynki po 300 szt.: pusta wieżyczka bierze wszystkie (25 s), z jednej doniesionej dostaje 300 szt. (8 s)
     public int Lufy = 1, Poj = Skrzynka;
     public double Wymiana = CzasWymiany;
     public int Amunicja = Skrzynka, Skrzynki = Zapas;
@@ -39,7 +39,14 @@ public class Km
     public Km(int ziarno = 1) { los = new Random(ziarno); }
 
     /// <summary>Podwójny km wieżyczki.</summary>
-    public static Km Wiezyczka(int ziarno) => new(ziarno) { Lufy = 2, Poj = 800, Amunicja = 800, Skrzynki = 1, Wymiana = 25 };
+    public static Km Wiezyczka(int ziarno) => new(ziarno) { Lufy = 2, Poj = 800, Amunicja = 800, Wymiana = 25.0 / 3 };
+
+    /// <summary>Donoszenie (Gra/Amunicja.cs): przy km mieszczą się 3 zapasowe skrzynki.</summary>
+    public bool PrzyjmieSkrzynke => Skrzynki < Zapas;
+    /// <summary>Ile skrzynek weźmie wymiana: km burtowy zmienia jedną, wieżyczka dosypuje do pełna z tego, co jest.</summary>
+    int IleSkrzynek => Lufy == 1 ? 1 : Math.Clamp((int)Math.Ceiling((Poj - Amunicja) / (double)Skrzynka), 1, Math.Max(1, Skrzynki));
+    /// <summary>Nowy lot: pełny km i zapas, zimna lufa.</summary>
+    public void Uzupelnij() { Amunicja = Poj; Skrzynki = Zapas; Stan = StanKm.Gotowy; Czynnosc = 0; Cieplo = 0; }
 
     /// <summary>Krok czasu: spust wciśnięty albo nie. Zwraca liczbę strzałów w tym kroku (0 przy zacięciu/pustej skrzynce).</summary>
     public int Krok(double dt, bool spust)
@@ -51,7 +58,7 @@ public class Km
             Czynnosc -= dt;
             if (Czynnosc <= 0)
             {
-                if (Stan == StanKm.WymianaSkrzynki) { Amunicja = Poj; Skrzynki--; }
+                if (Stan == StanKm.WymianaSkrzynki) { int ile = IleSkrzynek; Amunicja = Math.Min(Poj, (Lufy == 1 ? 0 : Amunicja) + ile * Skrzynka); Skrzynki = Math.Max(0, Skrzynki - ile); }
                 Stan = Amunicja > 0 ? StanKm.Gotowy : StanKm.Pusty;
                 Czynnosc = 0;
             }
@@ -99,8 +106,12 @@ public class Km
     public bool Obsluga()
     {
         if (Stan == StanKm.Zaciety) { Stan = StanKm.Przeladowanie; Czynnosc = CzasPrzeladowania; return true; }
-        if (Stan is StanKm.Gotowy or StanKm.Pusty && Skrzynki > 0 && Amunicja < Poj)
-        { Stan = StanKm.WymianaSkrzynki; Czynnosc = Wymiana; Amunicja = 0; return true; }
+        if (Stan is StanKm.Gotowy or StanKm.Pusty && Skrzynki > 0 && Poj - Amunicja >= (Lufy == 1 ? 1 : Skrzynka / 2))
+        {   // wieżyczka dokłada taśmę do reszty (przy prawie pełnej szkoda skrzynki), km burtowy zmienia całą skrzynkę
+            Stan = StanKm.WymianaSkrzynki; Czynnosc = Wymiana * IleSkrzynek;
+            if (Lufy == 1) Amunicja = 0;
+            return true;
+        }
         return false;
     }
 
@@ -113,7 +124,7 @@ public class Km
         StanKm.Zaciety => "ZACIĘCIE — R: rączka zamka",
         StanKm.Przeladowanie => $"przeładowanie… {Czynnosc:F1} s",
         StanKm.WymianaSkrzynki => $"nowa skrzynka… {Czynnosc:F0} s",
-        StanKm.Pusty => Skrzynki > 0 ? "PUSTO — R: nowa skrzynka" : "PUSTO — brak zapasu",
+        StanKm.Pusty => Skrzynki > 0 ? "PUSTO — R: nowa skrzynka" : "PUSTO — brak zapasu, trzeba donieść skrzynkę ze stojaka",
         _ => $"{Amunicja} szt. · zapas {Skrzynki} skrz.{(Cieplo > 0.8 ? " · LUFA GORĄCA" : Cieplo > 0.5 ? " · lufa ciepła" : "")}",
     };
 }

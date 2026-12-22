@@ -583,6 +583,7 @@ public partial class Gra : Node3D
             BotyHost(delta);   // boty na wolnych stanowiskach (Gra/Boty.cs, Sim/BotyZalogi.cs)
             if (!pauza) { sys.Krok(delta, sim); sim.Krok(delta); PogodaPrzejscie(delta); }
             DziuryHost();
+            AmunicjaHost();
             foreach (var m in sys.Meldunki) siec.WyslijMeldunek(m);
             sys.Meldunki.Clear();
             if (sys.Misja != misjaRaportu) { misjaRaportu = sys.Misja; raportWyslany = false; raportBajty = null; }
@@ -600,6 +601,7 @@ public partial class Gra : Node3D
         }
         if (licznik % 6 == 0) siec.WyslijPoze(ja);
         NaprawaLokalna((float)delta);
+        AmunicjaLokalna(); KrokDonoszenia();
         if (doWyslania.Count > 0 && Time.GetTicksMsec() / 1000.0 - wyslanoElementy > 0.05) WyslijElementy();
     }
 
@@ -1705,6 +1707,7 @@ public partial class Gra : Node3D
                 int b = BliskiFotel(), zab = ZabityObok();
                 float Odl(int i) => new Vector2(ja.Poz.X - Fotele[i].X, ja.Poz.Z - Fotele[i].Z).Length();
                 if (b >= 0 && zab >= 0 && Odl(zab) < Odl(b)) b = -1;   // bliżej jest zabity — F go ściąga, a nie sadza obok
+                if (b >= 0 && !MozeSiascZeSkrzynka(b)) return;
                 if (b >= 0) { siec.ProsbaOFotel(b); ja.Yaw = KierFoteli[b]; ja.Pitch = 0; }
                 else if (zab < 0 && BliskiFotel(true) is int z && z >= 0) meldunki.Add(($"Stanowisko zajęte: {NazwyFoteli[z]} — {KtoSiedzi(z)}.", czasGry));
             }
@@ -1828,9 +1831,9 @@ public partial class Gra : Node3D
                 var c = hud.Pisze || hud.MenuWidoczne || Zewnatrz ? Vector2.Zero : Wejscie.Chod();
                 var kier = new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch) * new Vector3(c.X, 0, c.Y);
                 if (kier.LengthSquared() > 1) kier = kier.Normalized();
-                kier *= 0.5f * ChodRany(MojaRana());
+                kier *= 0.5f * MojChod();
                 if (MojaPow() is int mp && mp >= 0)
-                    kier = new Basis(ObrotNaPow(mp)) * new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * ChodRany(MojaRana()) * postawa.MnoznikChodu);
+                    kier = new Basis(ObrotNaPow(mp)) * new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * MojChod() * postawa.MnoznikChodu);
                 var st = postawa.KrokTrzymania(dt, new W3(tp[Tel.SilaX], tp[Tel.SilaY], tp[Tel.SilaZ]), new W3(tp[Tel.OmX], tp[Tel.OmY], tp[Tel.OmZ]),
                     new W3(tp[Tel.EpsX], tp[Tel.EpsY], tp[Tel.EpsZ]), sim.SrodekMasyModelu, wn, new W3(kier.X, kier.Y, kier.Z), MojaRana() >= RanyZalogi.Ciezko);
                 ja.Poz = new Vector3((float)st.X, (float)st.Y, (float)st.Z);
@@ -1867,7 +1870,7 @@ public partial class Gra : Node3D
         if (fotel < 0 && postawa.S is PostawaZalogi.Stan.Stoi or PostawaZalogi.Stan.Upadl && (!Zewnatrz && !hud.MenuWidoczne || pdx != 0 || pds != 0))
         {
             var c = Zewnatrz || hud.MenuWidoczne || hud.Pisze ? Vector2.Zero : Wejscie.Chod();
-            var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * dt * ChodRany(MojaRana()) * postawa.MnoznikChodu);
+            var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * dt * MojChod() * postawa.MnoznikChodu);
             if (postawa.S == PostawaZalogi.Stan.Stoi)
             {   // brodzenie w wodzie i mijanie innych stojących (ludzi i chodzącego bota)
                 if (ostatniaTel is { } tw && tw.Length >= Tel.Ile) ruch *= (float)Systemy.ChodWWodzie(Systemy.GlebokoscWody(ja.Poz.Z, ja.Poz.Y, k => tw[Tel.Woda0 + k]));
@@ -2065,11 +2068,12 @@ public partial class Gra : Node3D
     void NaPolecenie(int rodzaj, int arg, long kto)
     {
         // polecenia testowe (F2–F9, P) tylko z foteli pilotów: przy 5 graczach ktoś przy radiu mógłby przypadkiem zresetować lot
-        if (rodzaj is not (Siec.PolUderzenie or Siec.PolZdejmij or Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik) && siec.Gracze.Count > 1
+        if (rodzaj is not (Siec.PolUderzenie or Siec.PolZdejmij or Siec.PolAmunicja or Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik) && siec.Gracze.Count > 1
             && !(siec.Gracze.TryGetValue(kto, out var gk) && gk.Fotel is 0 or 1)) return;
         switch (rodzaj)
         {
             case Siec.PolZdejmij: ZdejmijZabitego(kto, arg); break;
+            case Siec.PolAmunicja: PolecenieAmunicji(kto, arg); break;
             case Siec.PolUderzenie: RanyUderzenie(kto, arg / 100.0); break;
             case Siec.PolResetWoda:
                 if (sys.Misja.Etap == EtapMisji.Koniec)   // po wykonanej misji: nowy lot od bazy, nowy sektor
@@ -2150,7 +2154,9 @@ public partial class Gra : Node3D
             foreach (var k in kawalki) k.Wezel.QueueFree();
             foreach (var k in odlamki) k.Wezel.QueueFree();
             kawalki.Clear(); odlamki.Clear(); mojeSteryZainicjowane = false;
+            ResetAmunicji();
         }
+        if (rodzaj == Siec.ZdAmunicja) DostawaAmunicji(arg);
         if (rodzaj == Siec.ZdUrwanie) { DodajKawalek(arg, 0); dzwiek.Trzask(1.0f); }
         if (rodzaj == Siec.ZdPlywak) { DodajKawalek(arg, 1); dzwiek.Trzask(0.6f); }
         if (rodzaj == Siec.ZdKontakt)   // punkt kontaktu radarowego od pozycji zliczonej (nawigator) i dane dla radia
@@ -2247,6 +2253,7 @@ public partial class Gra : Node3D
                 UstawAwatar(mojAwatar, MojFotel(), ja.Poz, ja.Yaw, ja.Pitch, true, Mathf.Max(0.9f, OczyAwatara(ja.Poz) - (MojFotel() < 0 ? (float)postawa.ObnizenieOczu : 0)));
             Latarka.Ustaw(mojAwatar.GetNodeOrNull<SpotLight3D>("Biodra/Glowa/Latarka"), widac ? ja.Latarka : Latarka.Wylaczona, swiat.Adaptacja);
         }
+        AmunicjaWidok();
         // własna latarka w widoku z oczu: przy kamerze (świeci tam, gdzie patrzysz, także przy rozglądaniu Alt)
         latarkaOczu ??= Latarka.Zrob(kamera, false);
         Latarka.Ustaw(latarkaOczu, widac ? Latarka.Wylaczona : ja.Latarka, swiat.Adaptacja);

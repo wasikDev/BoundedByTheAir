@@ -196,6 +196,14 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
   stron i strzelają krótko z 400–150 m — wtedy masz szansę. Celuj w silnik i nasady skrzydeł (zbiorniki bez osłon).
   Trafione Zero dymi albo się pali i spada; meldunki o trafieniach w nas idą do pilotów i mechanika.
 
+## Donoszenie amunicji (każdy, kto stoi)
+
+- Stojak z 8 skrzynkami (po 300 szt.) stoi przy prawej burcie, tuż przed prawym włazem strzelca. Stan jest wspólny dla całej załogi.
+- **R** przy stojaku — weź skrzynkę (jedna naraz, idziesz wolniej). **R** przy km albo wieżyczce — oddaj ją. **R** przy stojaku — odłóż.
+- **F** przy km ze skrzynką w rękach: oddajesz ją i od razu stajesz przy broni. Na innym stanowisku nie siądziesz, dopóki ją niesiesz.
+- Przy broni mieszczą się 3 zapasowe skrzynki. Gdy któraś zużyje wszystkie, załoga dostaje meldunek.
+- Wieżyczka: z jednej doniesionej skrzynki 300 szt. w ok. 8 s, z trzech pełne 800 szt. w 25 s. Boty nie donoszą, ale doniesione ładują.
+
 ## Wieżyczki (dziobowa, grzbietowa, ogonowa)
 
 - Usiądź w wieżyczce (**F**). Wieżyczka idzie za wzrokiem (mysz) w swoich granicach: dziób ±79°, −33…+87°;

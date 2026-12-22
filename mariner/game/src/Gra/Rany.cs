@@ -74,6 +74,9 @@ public partial class Gra
     /// <summary>Mnożnik prędkości chodu dla rany.</summary>
     static float ChodRany(int rana) => rana switch { 1 => 0.65f, 2 => 0.35f, >= 3 => 0f, _ => 1f };
 
+    /// <summary>Mój mnożnik chodu: rana i niesiona skrzynka amunicji.</summary>
+    float MojChod() => ChodRany(MojaRana()) * (NioseSkrzynke() ? ChodZeSkrzynka : 1f);
+
     /// <summary>Drżenie rąk rannego: wolne kołysanie wzroku (i promienia klikania), ciężko ranny mocniej.</summary>
     void DrzenieRany(double czas)
     {
