@@ -23,7 +23,7 @@ Szkody: > 3 kt przebicie dna w przedziale, > 40 kt na rafie / > 25 kt w ląd —
 stałe nierówności do 5 m na odcinkach > 25 m (rafa > 45 m). Zmienione są dane, więc fizyka, radar i mapa widzą ten sam brzeg.
 
 **Obraz (Gra/Wyspy.cs, shadery/wyspy.gdshader).** Teren do 70 km jako siatka wysokości z odległości od brzegu: kafle 1/4/16 km
-o oczku 8/16/40 m (do 2,8 km / 9 km / dalej), nowy zestaw podmieniany w całości. Plaża 11 m, dalej krzewy (co ~4,5 m) i las;
+o oczku 8/16/40 m (do 2,8 km / 9 km / dalej), nowy zestaw podmieniany w całości. Plaża 11 m, dalej krzewy (co ~4,5 m; do 260 m z kępkami liści, 324 trójkąty, dalej kopuła 24) i las;
 z daleka bryła lasu do ~17 m o nierównym wierzchu, niska przy brzegu, od 2,1–2,5 km zastępowana palmami (co ~8 m, 12–21 m;
 do 380 m siatka 220 trójkątów, dalej 40) — tylko poniżej 2,5 km wysokości.
 **Woda (ocean.gdshader).** Dwie mapy (16 m/px w oknie 16 km, 128 m/px w 131 km): R odległość od krawędzi rafy/lądu, G laguna,
@@ -32,7 +32,7 @@ a kolor to dno widziane przez wodę (Beer–Lambert). Krawędź rafy w obrazie d
 Przybój na krawędzi rafy od oceanu, mocniejszy od nawietrznej. Wzorzec: zdjęcia lotnicze Kwajalein, USGS (domena publiczna):
 usgs.gov/media/images/coral-reefs-kwajalein-atoll-republic-marshall-islands-2 i -3.
 **Zgadnięte:** szerokość i nachylenie plaż, rozstaw i wysokość roślin, udział polan (~1/8), profil głębokości, barwy dna
-(piasek, glony, koral), pochłanianie 0,42/0,085/0,055 1/m, siła przyboju.
+(piasek, glony, koral), pochłanianie 0,60/0,075/0,060 1/m, turkus płytkiej wody, siła przyboju.
 
 **Radar**: echa wysepek do horyzontu √h + √24 m, przybój słabo; liczone u każdego
 gracza z własnej pozycji. **Arkusz nawigatora**: zarysy wysepek i rafy, nazwy z przynależnością, Darrit.

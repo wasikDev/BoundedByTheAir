@@ -53,7 +53,7 @@ static class OmowienieTest
 
     public static void Uruchom(Geometria geo)
     {
-        var s = new Samolot(geo, 42000); s.Wiatr.Turbulencja = 0; s.Wiatr.PredkoscKt = 0;
+        var s = new Samolot(geo, 48000); s.Wiatr.Turbulencja = 0; s.Wiatr.PredkoscKt = 0;
         var y = new Systemy { LosoweAwarie = false };
         Misja.WymagajKotwicy = false;   // ten test kończy się na wodowaniu; kotwiczenie ma osobny test (kotwica)
         s.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140);
@@ -83,8 +83,7 @@ static class OmowienieTest
         s.UstawWPowietrzu(new W3(1500, 60, 1500), 0, 95);
         Krok(s, y, 0.2);
         S("podejście", (int)y.Misja.Etap, 4, 4);
-        // klapy 40° i 85 kt: przy 30°/90 kt i 48 000 lb pilot testowy odbija się od wody w 23 próbach na 24 (także przed zmianami z 2026-12-21)
-        Wodowanie(s, y, -0.6, 1, 85, 5);
+        Wodowanie(s, y, -0.6);
         S("misja zakończona wodowaniem", (int)y.Misja.Etap, 5, 5);
         S("przyziemienie: opadanie (cel ~120 ft/min, prosty regulator)", d.PrzyzVyFpm, 40, 450, "ft/min");
         S("przyziemienie: uderzenie wody", d.PrzyzG, 0.5, 1.8, "g");
@@ -118,7 +117,7 @@ static class OmowienieTest
         s.UstawWPowietrzu(new W3(1500, 60, 1500), 0, 95); y.PoUstawieniu(s, true);
         y.Misja = new Misja(7); y.Misja.Etap = EtapMisji.Powrot;
         Krok(s, y, 0.1);
-        Wodowanie(s, y, -4.6);
+        Wodowanie(s, y, -6);
         r = RaportMisji.Z(y.Misja, s, y);
         Console.WriteLine($"    twarde: {r.PrzyzVyFpm:F0} ft/min, {r.PrzyzG:F2} g, odbicia {r.Odbicia}, {r.OpisWodowania()}, woda {r.WodaT:F1} t");
         S("twarde wodowanie: opadanie", r.PrzyzVyFpm, 600, 1200, "ft/min");

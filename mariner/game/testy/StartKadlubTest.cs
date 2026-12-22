@@ -47,7 +47,7 @@ static class StartKadlubTest
             s.Q.Katy(out _, out double poch, out double prze);
             double cel = tOd > 0 ? 5 : 4.5;
             calka = Math.Clamp(calka + 0.03 * (cel - poch / Jedn.Deg) * Dt, -0.6, 0.6);
-            s.Ster.Pochylenie = zle && tOd < 0 ? -0.4 : Math.Clamp(0.25 * (cel - poch / Jedn.Deg) + calka - 2.0 * s.Om.X, -1, 1);
+            s.Ster.Pochylenie = zle && tOd < 0 ? -0.5 : Math.Clamp(0.25 * (cel - poch / Jedn.Deg) + calka - 2.0 * s.Om.X, -1, 1);
             s.Ster.Przechylenie = Math.Clamp(-1.5 * prze, -1, 1);
             s.Ster.Kierunek = Math.Clamp(-2 * s.Om.Y, -1, 1);
             y.Krok(Dt, s); s.Krok(Dt);

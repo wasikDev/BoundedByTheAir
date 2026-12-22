@@ -27,10 +27,11 @@ uniform vec2 fale_tl[MAX_FAL];   // tłumienie fali: x w lagunie, y na rafie (At
 const float ATOL_ZAS0 = 256.0, ATOL_ZAS1 = 2048.0;   // m (Wyspy.ZasiegMapy)
 uniform vec3 kolor_laguny : source_color = vec3(0.035, 0.20, 0.33);
 // dno i pochłanianie w płytkiej wodzie: kolory i współczynniki zgadnięte, dopasowane do zdjęć lotniczych Kwajalein (USGS)
-uniform vec3 dno_piasek : source_color = vec3(0.64, 0.62, 0.49);
+uniform vec3 dno_piasek : source_color = vec3(0.62, 0.61, 0.48);
 uniform vec3 dno_rafa : source_color = vec3(0.44, 0.37, 0.23);      // płaskowyż: glony i martwy koral
 uniform vec3 dno_koral : source_color = vec3(0.26, 0.25, 0.19);     // głowy koralowe, skała plażowa
-uniform vec3 pochlanianie = vec3(0.42, 0.085, 0.055);               // 1/m, droga światła w dół i w górę razem
+uniform vec3 kolor_plycizny : source_color = vec3(0.16, 0.56, 0.55);   // zgadnięte
+uniform vec3 pochlanianie = vec3(0.60, 0.075, 0.060);               // 1/m, droga światła w dół i w górę razem
 uniform float czas = 0.0;
 uniform vec2 przesuniecie = vec2(0.0);  // początek układu świata (pływający początek)
 uniform vec3 kolor_glebi : source_color = vec3(0.03, 0.10, 0.19);
@@ -367,7 +368,9 @@ void fragment() {
 	// płycizny: jasne dno widziane przez warstwę wody (Beer–Lambert) — czerwień ginie pierwsza, stąd piasek → turkus → granat
 	if (glebia < 100.0) {
 		vec3 tr = exp(-pochlanianie * glebia * (1.0 + 0.5 * wzburzenie));
-		kol = mix(kol, dno, tr);
+		// płytka woda nad jasnym dnem świeci turkusem (światło rozproszone między dnem a powierzchnią)
+		vec3 kolP = mix(kol, kolor_plycizny, exp(-glebia * 0.16) * 0.8);
+		kol = mix(kolP, dno, tr);
 	}
 	ALBEDO = mix(kol, kolor_piany, piana);
 	float cien = 0.0;

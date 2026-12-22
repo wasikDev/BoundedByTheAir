@@ -92,5 +92,77 @@ static class PrzegladFizykiTest
             S("kołowanie z klapami schowanymi: stery kierunku działają", Skret(0), 15, 180, "°");
             S("kołowanie z klapami wypuszczonymi: stery kierunku martwe", Skret(1), 0, 3, "°");
         }
+        // 6. moc na wysokości: R-2600 1750 KM na 3200 ft (bieg niski) i 1450 KM na 15 000 ft (wysoki), 2600 obr/min
+        {
+            double Moc(double ft, bool wysoki)
+            {
+                var sil = new Silnik { BiegWysoki = wysoki, Mp = 45 };
+                Atmosfera.Stan(ft * Jedn.Ft, out double rho, out double p, out double t);
+                for (int i = 0; i < 240; i++) { sil.UstawObroty(2600); sil.Krok(Dt, 1, 1, rho, p, t, 80); }
+                return sil.MocW / Jedn.Hp;
+            }
+            S("moc 3200 ft, bieg niski", Moc(3200, false), 1680, 1820, "KM");
+            S("moc 15 000 ft, bieg wysoki", Moc(15000, true), 1390, 1510, "KM");
+        }
+        // 7. siły na sterach: przy 210 kt jeden pilot najwyżej pogina skrzydło, z trymerem na nos w górę albo we dwóch je urywa
+        {
+            bool Urywa(double kt, double sila, double trym)
+            {
+                var s = Nowy(geo, 50000); s.UstawWPowietrzu(new W3(0, 1500, 0), 0, kt); s.Ster.TrymWys = 0;
+                for (int i = 0; i < 120 * 4; i++) { s.Ster.Pochylenie = sila; s.Ster.TrymWys = trym; s.Krok(Dt); }
+                return s.Urwane[0] || s.Urwane[1];
+            }
+            S("210 kt, jeden pilot ciągnie: skrzydło urwane", Urywa(210, 1, 0) ? 1 : 0, 0, 0);
+            S("210 kt, jeden pilot i pełny trymer do góry: urwane", Urywa(210, 1, 1) ? 1 : 0, 1, 1);
+            S("210 kt, dwóch pilotów: urwane", Urywa(210, 2, 0) ? 1 : 0, 1, 1);
+            S("140 kt, dwóch pilotów: urwane", Urywa(140, 2, 0) ? 1 : 0, 0, 0);
+        }
+        // 8. przechylanie przy pełnych lotkach
+        {
+            var s = Nowy(geo, 48000); s.UstawWPowietrzu(new W3(0, 1500, 0), 0, 120);
+            double om = 0;
+            for (int i = 0; i < 360; i++) { s.Ster.Przechylenie = 1; s.Krok(Dt); om = Math.Max(om, Math.Abs(s.Om.Z) / Jedn.Deg); }
+            S("prędkość przechylania, 120 kt", om, 12, 20, "°/s");
+        }
+        // 9. prędkość dopuszczalna z tabeli § 17
+        S("Vne 50 000 lb", Samolot.VneKt(50000), 210, 210, "kt");
+        S("Vne 54 000 lb", Samolot.VneKt(54000), 205, 205, "kt");
+        S("Vne 56 000 lb", Samolot.VneKt(56000), 195, 195, "kt");
+        // 10. trafienia: postrzelane skrzydło pęka przy wyrwaniu, które całe wytrzymuje; tylko po trafionej stronie
+        {
+            Samolot Wyrwij(int trafien)
+            {
+                var s = Nowy(geo, 50000); s.UstawWPowietrzu(new W3(0, 1500, 0), 0, 160); s.Ster.TrymWys = 0;
+                for (int i = 0; i < trafien; i++) s.Postrzel(new W3(-7, 5, 8), 0.126);   // 20 mm × 1,4
+                for (int i = 0; i < 120 * 3; i++) { s.Ster.Pochylenie = 1; s.Krok(Dt); }
+                return s;
+            }
+            var caly = Wyrwij(0); var dziury = Wyrwij(6);
+            S("wyrwanie ze 160 kt: całe skrzydło trzyma", caly.Urwane[0] ? 1 : 0, 0, 0);
+            S("to samo po 6 trafieniach 20 mm w lewe: urwane lewe", dziury.Urwane[0] ? 1 : 0, 1, 1);
+            S("prawe zostaje", dziury.Urwane[1] ? 1 : 0, 0, 0);
+            var lot = Nowy(geo, 50000); lot.UstawWPowietrzu(new W3(0, 1500, 0), 0, 140);
+            for (int i = 0; i < 6; i++) lot.Postrzel(new W3(-7, 5, 8), 0.126);
+            double prz = 0;
+            for (int i = 0; i < 360; i++) { lot.Krok(Dt); lot.Q.Katy(out _, out _, out prz); }
+            S("lot poziomy po 6 trafieniach: skrzydło trzyma", lot.Urwane[0] ? 1 : 0, 0, 0);
+            S("i samolot ściąga w lewo", prz / Jedn.Deg, -40, -1, "°");
+        }
+        // 11. dodanie gazu przy klapach 40° i trymerze 0 zadziera nos (odejście na drugi krąg)
+        {
+            double Nos(double gaz)
+            {
+                var s = Nowy(geo, 48000); s.UstawWPowietrzu(new W3(0, 900, 0), 0, 98); s.Ster.Klapy = s.KlapyKat = 1; s.Ster.TrymWys = 0;
+                double p = 0;
+                for (int i = 0; i < 120 * 26; i++)
+                {
+                    s.Q.Katy(out _, out p, out double r);
+                    s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = i > 120 * 20 ? gaz : 0;
+                    s.Ster.Przechylenie = Math.Clamp(-1.5 * r + 0.8 * s.Om.Z, -1, 1); s.Krok(Dt);
+                }
+                return p / Jedn.Deg;
+            }
+            S("nos po 6 s pełnej mocy względem lotu bez mocy", Nos(1) - Nos(0), 8, 45, "°");
+        }
     }
 }

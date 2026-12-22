@@ -118,6 +118,15 @@ public partial class Swiat : Node3D
         ZbudujPogode();
     }
 
+    /// <summary>Z kabiny chmury rysują się dopiero za własnym samolotem (30 m: ogon, końce skrzydeł, dziób z każdego stanowiska),
+    /// żeby w locie przez chmurę nie wypełniały kadłuba; z zewnątrz od samej kamery. Tak samo gęsta mgła (SwiatPogoda.cs).</summary>
+    public void UstawWidokZKabiny(bool kabina)
+    {
+        widokZKabiny = kabina;
+        matChmury.SetShaderParameter("odstep", kabina ? 30f : 0.1f);
+    }
+    bool widokZKabiny;
+
     public void BezOceanu() => ocean.Visible = false;
 
     /// <summary>Mapa atoli dla oceanu (Gra/Wyspy.cs): poziom 0 = dokładna, 1 = zgrubna; okno = (x0, z0, rozmiar) w świecie.</summary>

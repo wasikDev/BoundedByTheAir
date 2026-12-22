@@ -17,13 +17,14 @@ public partial class Wyspy : Node3D
 {
     Swiat swiat = null!;
     ShaderMaterial mat = null!;
-    StandardMaterial3D matPalm = null!;
+    StandardMaterial3D matPalm = null!, matKrzew = null!;
     ArrayMesh palma = null!, palmaDaleka = null!;
 
     const float WysLasu = 17f;                // m: wierzch bryły lasu z daleka (palmy 13–21 m); przy brzegu niżej
     const double PasPlazy = 11;               // m od linii wody: goły piasek, dalej krzewy i las (zgadnięte, na zdjęciach 5–20 m)
     const double ZasiegTerenu = 70000;        // m: dalej wysepek nie rysujemy
     const float PalmyBlisko = 380;           // m: dalej palmy uproszczone (40 zamiast 220 trójkątów)
+    const float KrzewyBlisko = 260;          // m: dalej krzew to zwykła kopuła (24 zamiast 324 trójkątów)
     const double ZasiegPalm = 2600, KafelPalm = 1000;
     // poziomy szczegółów: bok kafla, oczko, rysuj do odległości [m]
     static readonly (double Bok, double Krok, double Do)[] Lod = { (1000, 8, 2800), (4000, 16, 9000), (16000, 40, 1e9) };
@@ -32,9 +33,9 @@ public partial class Wyspy : Node3D
     readonly Dictionary<(int, int, int), Kafel> teren = new();
     HashSet<(int, int, int)> pokazane = new(), nastepne = new();
     readonly Dictionary<long, (Node3D? Mi, Task<Rosliny>? Zad, double X, double Z)> palmy = new();
-    sealed record Rosliny(Transform3D[] Palmy, Color[] KolPalm, Transform3D[] Krzewy, Color[] KolKrzewow, int[][] Czesc);
+    sealed record Rosliny(Transform3D[] Palmy, Color[] KolPalm, Transform3D[] Krzewy, Color[] KolKrzewow, int[][] Czesc, int[][] CzescKrz);
     const int Czesci = 4;                    // podział kafla 1 km na grupy palm 250 m
-    ArrayMesh krzew = null!;
+    ArrayMesh krzew = null!, krzewDaleki = null!;
     Node3D baza = null!;
     W3 pozBazy;
 
@@ -54,8 +55,10 @@ public partial class Wyspy : Node3D
             // odwrócone zanikanie (min > max): palmy znikają z rozproszeniem 2,1–2,5 km, dalej jest bryła koron
             DistanceFadeMode = BaseMaterial3D.DistanceFadeModeEnum.PixelDither, DistanceFadeMinDistance = 2500, DistanceFadeMaxDistance = 2100,
         };
+        matKrzew = (StandardMaterial3D)matPalm.Duplicate();
+        matKrzew.CullMode = BaseMaterial3D.CullModeEnum.Back;   // kępki liści widziane od tyłu miałyby odwróconą normalną i czarne plamy
         palma = SiatkaPalmy(true); palmaDaleka = SiatkaPalmy(false);
-        krzew = SiatkaKrzewu();
+        krzew = SiatkaKrzewu(true); krzewDaleki = SiatkaKrzewu(false);
         baza = BazaNaLadzie();
         AddChild(baza);
     }
@@ -98,9 +101,10 @@ public partial class Wyspy : Node3D
                     {
                         var wyb = t.Czesc[c];
                         Zbiorcza(mi, palma, t.Palmy, t.KolPalm, wyb, 0, PalmyBlisko, true);
-                        Zbiorcza(mi, palmaDaleka, t.Palmy, t.KolPalm, wyb, PalmyBlisko, 0, false);   // cienie słońca i tak sięgają najwyżej kilkuset metrów
+                        Zbiorcza(mi, palmaDaleka, t.Palmy, t.KolPalm, wyb, PalmyBlisko, 0, false);
+                        Zbiorcza(mi, krzew, t.Krzewy, t.KolKrzewow, t.CzescKrz[c], 0, KrzewyBlisko, false);
+                        Zbiorcza(mi, krzewDaleki, t.Krzewy, t.KolKrzewow, t.CzescKrz[c], KrzewyBlisko, 0, false);   // cienie słońca i tak sięgają najwyżej kilkuset metrów
                     }
-                    Zbiorcza(mi, krzew, t.Krzewy, t.KolKrzewow, null, 0, 0, false);
                 }
                 palmy[kl] = (mi, null, p.X, p.Z);
             }
@@ -120,7 +124,7 @@ public partial class Wyspy : Node3D
         for (int k = 0; k < n; k++) { int w = wyb == null ? k : wyb[k]; mm.SetInstanceTransform(k, t[w]); mm.SetInstanceColor(k, kol[w]); }
         rodzic.AddChild(new MultiMeshInstance3D
         {
-            Multimesh = mm, MaterialOverride = matPalm, VisibilityRangeBegin = od, VisibilityRangeEnd = doo,
+            Multimesh = mm, MaterialOverride = siatka == krzew || siatka == krzewDaleki ? matKrzew : matPalm, VisibilityRangeBegin = od, VisibilityRangeEnd = doo,
             CastShadow = cien ? GeometryInstance3D.ShadowCastingSetting.On : GeometryInstance3D.ShadowCastingSetting.Off,
         });
     }
@@ -324,36 +328,62 @@ public partial class Wyspy : Node3D
                 float j = (float)(0.65 + 0.6 * r2);
                 kk.Add(new Color(j * (float)(0.85 + 0.4 * r3), j, j * 0.85f));
             }
-        var cz = new List<int>[Czesci * Czesci];
-        for (int c = 0; c < cz.Length; c++) cz[c] = new List<int>();
-        for (int k = 0; k < tp.Count; k++)
+        return new Rosliny(tp.ToArray(), kp.ToArray(), tk.ToArray(), kk.ToArray(), Podziel(tp), Podziel(tk));
+
+        static int[][] Podziel(List<Transform3D> t)
         {
-            int Nr(float v) => Math.Clamp((int)(v / (KafelPalm / Czesci)), 0, Czesci - 1);
-            cz[Nr(tp[k].Origin.Z) * Czesci + Nr(tp[k].Origin.X)].Add(k);
+            var cz = new List<int>[Czesci * Czesci];
+            for (int c = 0; c < cz.Length; c++) cz[c] = new List<int>();
+            for (int k = 0; k < t.Count; k++)
+            {
+                static int Nr(float v) => Math.Clamp((int)(v / (KafelPalm / Czesci)), 0, Czesci - 1);
+                cz[Nr(t[k].Origin.Z) * Czesci + Nr(t[k].Origin.X)].Add(k);
+            }
+            return Array.ConvertAll(cz, c => c.ToArray());
         }
-        return new Rosliny(tp.ToArray(), kp.ToArray(), tk.ToArray(), kk.ToArray(), Array.ConvertAll(cz, c => c.ToArray()));
     }
 
-    /// <summary>Krzew: nierówna kopuła o promieniu i wysokości 1 (8 boków, 2 pierścienie, 24 trójkąty); od dołu ciemniejszy.</summary>
-    static ArrayMesh SiatkaKrzewu()
+    /// <summary>Krzew o promieniu i wysokości ok. 1. Daleki: nierówna kopuła (24 trójkąty). Bliski: mniejsza, ciemna kopuła w środku
+    /// i 150 sterczących kępek liści; normalne jak na kopule, więc całość ma miękkie światło bez graniastych ścian.</summary>
+    static ArrayMesh SiatkaKrzewu(bool bliski)
     {
         var st = new SurfaceTool();
         st.Begin(Mesh.PrimitiveType.Triangles);
         const int B = 8;
+        float sk = bliski ? 0.80f : 1f, jas = bliski ? 0.70f : 1f;
         Vector3 P(int pier, int k)
         {
             k %= B;
-            if (pier == 2) return new Vector3(0.05f, 1, -0.04f);
+            if (pier == 2) return new Vector3(0.05f, 1, -0.04f) * sk;
             float a = k * Mathf.Tau / B + pier * 0.4f, r = (pier == 0 ? 1f : 0.72f) * (0.82f + 0.36f * Mathf.PosMod(k * 0.618f + pier * 0.37f, 1));
-            return new Vector3(Mathf.Cos(a) * r, pier == 0 ? 0 : 0.62f + 0.2f * Mathf.PosMod(k * 0.382f, 1), Mathf.Sin(a) * r);
+            return new Vector3(Mathf.Cos(a) * r, pier == 0 ? 0 : 0.62f + 0.2f * Mathf.PosMod(k * 0.382f, 1), Mathf.Sin(a) * r) * sk;
         }
         Color C(Vector3 p) => new Color(0.045f, 0.08f, 0.025f).Lerp(new Color(0.10f, 0.155f, 0.05f), Mathf.Clamp(p.Y, 0, 1));
         Vector3 N(Vector3 p) => new Vector3(p.X, 0.35f + p.Y * 0.8f, p.Z).Normalized();
-        void T(Vector3 a, Vector3 b, Vector3 c) => Trojkat(st, C((a + b + c) / 3), a, b, c, N(a), N(b), N(c));
+        void T(Vector3 a, Vector3 b, Vector3 c) => Trojkat(st, C((a + b + c) / 3) * jas, a, b, c, N(a), N(b), N(c));
         for (int k = 0; k < B; k++)
         {
             T(P(0, k), P(1, k), P(0, k + 1)); T(P(0, k + 1), P(1, k), P(1, k + 1));
             T(P(1, k), P(2, 0), P(1, k + 1));
+        }
+        if (!bliski) return st.Commit();
+        var los = new Random(1944);
+        float L() => (float)los.NextDouble();
+        const int Kep = 150;
+        for (int i = 0; i < Kep; i++)
+        {
+            // równomiernie po półkuli (złoty kąt), z trzema garbami, żeby obrys nie był kołem
+            float y = (i + 0.5f) / Kep, a = i * 2.39996f, r = Mathf.Sqrt(1 - y * y);
+            float garb = 0.80f + 0.16f * Mathf.Sin(a * 3 + 1) + 0.14f * Mathf.Sin(a * 5 + y * 6);
+            var kier = new Vector3(Mathf.Cos(a) * r, y, Mathf.Sin(a) * r);
+            var srod = kier * garb * (0.86f + 0.2f * L()); srod.Y = Mathf.Max(srod.Y, 0.03f);
+            var n = N(kier);
+            var osL = (kier + new Vector3(L() - 0.5f, 0.35f + 0.5f * L(), L() - 0.5f) * 1.1f).Normalized();   // liść wznosi się na zewnątrz
+            var bok = osL.Cross(new Vector3(L() - 0.5f, L() - 0.5f, L() - 0.5f)).Normalized();
+            float dl = 0.17f + 0.13f * L(), sz = 0.07f + 0.05f * L();
+            var kol = C(srod) * (0.80f + 0.35f * L());
+            Vector3 p0 = srod - osL * dl * 0.5f, p1 = srod + bok * sz, p2 = srod + osL * dl * 0.6f, p3 = srod - bok * sz;
+            Trojkat(st, kol, p0, p1, p2, n, n, n); Trojkat(st, kol, p0, p2, p3, n, n, n);
         }
         return st.Commit();
     }
