@@ -73,7 +73,7 @@ def prost(a, b, x0, x1, y0, y1, r=.004):
 
 def ubranie(nazwa, sym, wyj, n=2048):
     d = np.load(f"{sym}/{nazwa}.npz"); v, f = d["v"], d["f"].tolist(); hi = siatka("hi", v, f)
-    o = uprosc(v, f, dict(kombinezon=9000, koszula=4500, spodnie=5000)[nazwa]); uv_ubrania(o)
+    o = uprosc(v, f, dict(kombinezon=6500, koszula=3600, spodnie=3800)[nazwa]); uv_ubrania(o)
     nor = wypal(o, "NORMAL", n, hi, 1, .5); hi.hide_render = True; nor[nor.sum(2) < .1] = [.5, .5, 1]
     P = wypal(o, "POSITION", n, probki=1); ao = gaussian_filter(wypal(o, "AO", n // 2, probki=24, tlo=1)[..., 0], 1); ao = zoom(ao, 2, order=1)
     x, y, z = P[..., 0], P[..., 1], P[..., 2]; ax = np.abs(x); przod = y > .02
@@ -127,13 +127,17 @@ MAT = dict(  # kolor liniowy, chropowatość, metal, siła plam
     Szklo=(.007, .016, .011, .10, 0, 0), Tasma=(.42, .36, .23, .92, 0, .25), Poduszka=(.26, .14, .06, .7, 0, .4), Bakelit=(.012, .012, .012, .35, 0, .2), Pas=(.36, .30, .185, .9, 0, .25), Kamizelka=(.68, .36, .025, .62, 0, .28),
     Sznurek=(.33, .26, .16, .95, 0, .2), But=(.095, .048, .024, .93, 0, .5), Podeszwa=(.030, .022, .017, .85, 0, .3), Kombinezon=(.335, .262, .150, .92, 0, .2), Koszula=(.215, .290, .395, .92, 0, .2), Khaki=(.375, .300, .180, .92, 0, .2))
 
+UPROSC = dict(helm=.60, buty=.55, kamizelka=.62, kolnierz=.55, wlosy=.65, czapka=.7)   # część trójkątów, która zostaje w grze
 def dodatek(nazwa, cz, wyj, n=1024, popraw=None):
     V, F, mi, naz, k = [], [], [], sorted({c[0] for c in cz}), 0
     for m, v, f in cz: V.append(v); F += [[i + k for i in q] for q in f]; mi += [naz.index(m)] * len(f); k += len(v)
     o = siatka(nazwa, np.vstack(V), F); o.data.polygons.foreach_set("material_index", mi); mats = []
     for m in naz:
         x = bpy.data.materials.new(m); x.use_nodes = True; t = x.node_tree; e = t.nodes.new("ShaderNodeEmission"); e.name = "E"; t.links.new(e.outputs[0], t.nodes["Material Output"].inputs[0]); o.data.materials.append(x); mats.append(x)
-    aktywny(o); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode="OBJECT"); uv_auto(o)
+    aktywny(o); bpy.ops.object.mode_set(mode="EDIT"); bpy.ops.mesh.select_all(action="SELECT"); bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode="OBJECT")
+    q = UPROSC.get(nazwa.split("_")[0], 1)
+    if q < 1: m = o.modifiers.new("D", "DECIMATE"); m.ratio = q; bpy.ops.object.modifier_apply(modifier="D")
+    uv_auto(o)
     def em(fn):
         for m, x in zip(naz, mats): x.node_tree.nodes["E"].inputs[0].default_value = (*fn(MAT[m]), 1)
         return wypal(o, "EMIT", n, probki=1)
@@ -151,7 +155,7 @@ def twarz(t, wyj, n=2048):
     vb = cialo.do_metrow(cialo.ksztalt(t)); g = cialo.baza()[2]; W = cialo.wagi_gry(); rk = sum(W[k + s] for k in ("Przedramie", "Dlon", "Palce1", "Palce2", "Kciuk1", "Kciuk2") for s in ("_L", "_P")); ram = W["Ramie_L"] + W["Ramie_P"]
     sr_ = U.osie(vb); rr = U.wzdluz(vb, sr_["bark"], sr_["lokiec"], sr_["nadg"])
     fa = [q for q in g["body"] if (vb[q[0]][:, 2].min() > 1.40 and np.hypot(vb[q[0]][:, 0], vb[q[0]][:, 1] - .012).max() < .105 or vb[q[0]][:, 2].min() > 1.49) or ((rk + ram)[q[0]].min() > .5 and vb[q[0]][:, 2].max() < 1.335 and rr[q[0]].max() > .62)]
-    v, f, _, uvf = wytnij(vb, fa); o = siatka("c", v, f, cialo.baza()[1], uvf); m = o.modifiers.new("D", "DECIMATE"); m.ratio = .62; aktywny(o); bpy.ops.object.modifier_apply(modifier="D")
+    v, f, _, uvf = wytnij(vb, fa); o = siatka("c", v, f, cialo.baza()[1], uvf); m = o.modifiers.new("D", "DECIMATE"); m.ratio = .38; aktywny(o); bpy.ops.object.modifier_apply(modifier="D")
     P = wypal(o, "POSITION", n, probki=1); ao = gaussian_filter(wypal(o, "AO", n // 2, probki=32, tlo=1)[..., 0], 1); ao = zoom(ao, 2, order=1)
     x, y, z = P[..., 0], P[..., 1], P[..., 2]; ax = np.abs(x); gl = z > 1.42
     ok = np.array([vb[np.unique([i for q, _ in g[f"helper-{s}-eye"] for i in q])].mean(0) for s in "lr"]); ex, ey, ez = abs(ok[0, 0]), ok[0, 1], ok[0, 2]
@@ -173,7 +177,7 @@ def twarz(t, wyj, n=2048):
     th, ph = katy(P); lin = np.interp(np.minimum(th, 360 - th), [0, 30, 48, 62, 75, 88, 100, 115, 140, 180], [39, 38, 33, 14, -8, 8, 10, -14, -34, -38]); hw = gladki(ph - lin + 2.5 * n2 + 2 * n3, -3, 3) * gl
     c = c * (1 - .9 * hw[..., None]) + np.array(wl) * .9 * hw[..., None]
     c *= (.45 + .55 * np.clip(ao * 1.08, 0, 1))[..., None]; zapisz(f"{wyj}/cialo_{t}_kolor.jpg", srgb(c), 91)
-    nor = np.zeros((n, n, 3)) + [.5, .5, 1.]; hh = .00010 * n3 + .00012 * n2 + .0004 * b; zapisz(f"{wyj}/cialo_{t}_normal.jpg", z_wysokosci(nor, gaussian_filter(hh, .8), 900), 92); eksport(o, wyj, f"cialo_{t}")
+    nor = np.zeros((n, n, 3)) + [.5, .5, 1.]; hh = .00010 * n3 + .00012 * n2 + .0004 * b; zapisz(f"{wyj}/cialo_{t}_normal.jpg", z_wysokosci(nor, gaussian_filter(hh, .8), 900)[::2, ::2], 92); eksport(o, wyj, f"cialo_{t}")
     # oczy: rzut od przodu
     V, T, UV = [], [], []; k = 0
     for i, s in enumerate("lr"):
@@ -199,7 +203,7 @@ if __name__ == "__main__":
         for n, u in (("", ub("kombinezon")), ("_koszula", ub("koszula"))):
             def popraw(c, h, P, r):   # przeszycia przy brzegu widać z AO; stempel i plamy soli
                 s = gladki(szum(P, .035, 21), .8, 2.2) * .22 * (c[..., 0] > .2); return c * (1 - s[..., None]) + .55 * s[..., None], h + .0010 * szum(P, .016, 22) * (c[..., 0] > .15)
-            scena.czysto(); dodatek("kamizelka" + n, D.kamizelka(D.z_kolnierzem(u, D.kolnierz(u, "Khaki"))), wyj, 2048, popraw)
+            scena.czysto(); dodatek("kamizelka" + n, D.kamizelka(D.z_kolnierzem(u, D.kolnierz(u, "Khaki"))), wyj, 1024, popraw)
     elif co == "buty": dodatek("buty", D.buty(), wyj)
     elif co == "wlosy":
         def pasma(c, h, P, r):

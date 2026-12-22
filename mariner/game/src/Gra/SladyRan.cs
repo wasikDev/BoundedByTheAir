@@ -18,10 +18,10 @@ public class SladyRan
         ("Biodra/Glowa", new(0.05f, 0.045f, -0.10f), 0.07f, 0.05f, 0.117f, 0.045f),
         ("Biodra", new(0.07f, 0.44f, -0.13f), 0.13f, 0.44f, 0.200f, 0.12f),
         ("Biodra", new(-0.05f, 0.16f, -0.15f), 0.13f, 0.16f, 0.180f, 0.13f),
-        ("Biodra/RekaL", new(0, -0.17f, -0.04f), 0.08f, -0.17f, 0.063f, 0.11f),
-        ("Biodra/RekaP", new(0, -0.17f, -0.04f), 0.08f, -0.17f, 0.063f, 0.11f),
-        ("UdoL", new(0, -0.22f, -0.07f), 0.10f, -0.22f, 0.088f, 0.13f),
-        ("UdoP", new(0, -0.22f, -0.07f), 0.10f, -0.22f, 0.088f, 0.13f),
+        ("Biodra/RekaL", new(0, -0.15f, -0.04f), 0.08f, -0.15f, 0.078f, 0.10f),
+        ("Biodra/RekaP", new(0, -0.15f, -0.04f), 0.08f, -0.15f, 0.078f, 0.10f),
+        ("UdoL", new(0, -0.22f, -0.07f), 0.10f, -0.22f, 0.108f, 0.13f),
+        ("UdoP", new(0, -0.22f, -0.07f), 0.10f, -0.22f, 0.108f, 0.13f),
     };
     class Postac { public readonly Decal?[] Plama = new Decal?[7]; public readonly MeshInstance3D?[] Opaska = new MeshInstance3D?[7]; public readonly float[] Wzrost = new float[7]; public readonly byte[] Rana = new byte[7]; public bool Znana; public Vector3 Ostatnia; public Decal? Kaluza; public float KaluzaR; }
     readonly Dictionary<Node3D, Postac> postacie = new();
@@ -68,9 +68,9 @@ public class SladyRan
         {
             var m = Miejsca[i];
             bool krew = z.Krwawi[i] || z.Opatrzona[i];
-            if (z.Rana[i] > p.Rana[i] && p.Znana && z.Krwawi[i] && a.GetNodeOrNull<Node3D>(m.Wezel) is Node3D wr) Trysnij(wr, m.P);
+            if (z.Rana[i] > p.Rana[i] && p.Znana && z.Krwawi[i] && PostacModel.Kotwica(a, m.Wezel) is Node3D wr) Trysnij(wr, m.P);
             p.Rana[i] = z.Rana[i];
-            if (krew && p.Plama[i] == null && a.GetNodeOrNull<Node3D>(m.Wezel) is Node3D w)
+            if (krew && p.Plama[i] == null && PostacModel.Kotwica(a, m.Wezel) is Node3D w)
             {
                 var d = Plama(Warstwa, i is 1 or 2 ? 0.26f : 0.13f);
                 d.Transform = new Transform3D(new Basis(Vector3.Right, -Mathf.Pi / 2) * new Basis(Vector3.Up, (float)(los.NextDouble() * Math.Tau)), m.P);
@@ -83,7 +83,7 @@ public class SladyRan
                 float r = m.R * (0.5f + 0.35f * z.Rana[i]) * (0.35f + 0.65f * p.Wzrost[i]) * 2;
                 pl.Size = new Vector3(r, pl.Size.Y, r * 1.25f);
             }
-            if (z.Opatrzona[i] && p.Opaska[i] == null && a.GetNodeOrNull<Node3D>(m.Wezel) is Node3D wo)
+            if (z.Opatrzona[i] && p.Opaska[i] == null && PostacModel.Kotwica(a, m.Wezel) is Node3D wo)
             {
                 bandaz ??= new StandardMaterial3D { AlbedoColor = new Color(0.80f, 0.77f, 0.68f), Roughness = 1 };
                 var o = new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = m.OpR, BottomRadius = m.OpR * 1.02f, Height = m.OpH, RadialSegments = 20, Rings = 1, Material = bandaz }, Position = new Vector3(0, m.OpY, i == 0 ? 0.005f : 0), Layers = 1 | Warstwa };

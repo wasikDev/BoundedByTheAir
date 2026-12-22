@@ -50,15 +50,25 @@ if __name__ == "__main__":
     kat, wyj = sys.argv[1:3]; scena.czysto(); arm = szkielet(); razem = 0
     for n, (kol, nor, orm, ro) in CZESCI.items():
         d = np.load(f"{kat}/{n}.npz"); v, t, uv = d["v"], d["t"], d["uv"]; razem += len(t)
-        def dodaj(nn, mat):
-            o = scena.siatka(nn, v, t.tolist(), uv.reshape(-1, 2), np.arange(len(t) * 3).reshape(-1, 3), mat); o.parent = arm; o.modifiers.new("A", "ARMATURE").object = arm
+        fn = np.cross(v[t[:, 1]] - v[t[:, 0]], v[t[:, 2]] - v[t[:, 0]]); nv = np.zeros_like(v); [np.add.at(nv, t[:, i], fn) for i in range(3)]; nv /= np.linalg.norm(nv, axis=1, keepdims=True) + 1e-12
+        def dodaj(nn, mat, maska=None):
+            T, uw = (t, uv.reshape(-1, 3, 2)) if maska is None else (t[maska], uv.reshape(-1, 3, 2)[maska])
+            o = scena.siatka(nn, v, T.tolist(), uw.reshape(-1, 2), np.arange(len(T) * 3).reshape(-1, 3), mat);
+            if maska is not None: o.data.normals_split_custom_set_from_vertices(nv.tolist())   # bez szwu w cieniowaniu
+            o.parent = arm; o.modifiers.new("A", "ARMATURE").object = arm
             W = wagi(n, v); K = list(W); M = np.stack([np.broadcast_to(W[k], (len(v),)) for k in K], 1).copy()
             if M.shape[1] > 4: M[M < np.sort(M, 1)[:, [-4]]] = 0
             M /= M.sum(1, keepdims=True)
             for j, k in enumerate(K):
                 g = o.vertex_groups.new(name=k)
                 for i in np.nonzero(M[:, j] > .004)[0]: g.add([int(i)], float(M[i, j]), "REPLACE")
-        dodaj(n, material(kat, n, kol, nor, orm, ro))
+        if n.startswith("cialo"):   # ramiona do 70% przedramienia osobno (rece_A..D): pod kombinezonem wyłączone, nie przebijają przez rękaw
+            st = {k: np.array(x[0]) for k, x in cialo.stawy_gry(cialo.do_metrow(cialo.ksztalt(None))).items()}; W = U.wagi_z_ciala(v, 2); m = np.zeros(len(v), bool)
+            for s in "LP":
+                a, b = st[f"Przedramie_{s}"], st[f"Dlon_{s}"]; u = (v - a) @ (b - a) / ((b - a) @ (b - a)); r = W[f"Ramie_{s}"] + W[f"Przedramie_{s}"] + W[f"Dlon_{s}"]
+                m |= (r > .5) & (u < .70)
+            m = m[t].all(1); M0 = material(kat, n, kol, nor, orm, ro); dodaj(n, M0, ~m); dodaj("rece" + n[5:], M0, m); print(n, "ręce", m.sum(), "tr")
+        else: dodaj(n, material(kat, n, kol, nor, orm, ro))
         for w, b in WARIANTY.items():
             if b == n: dodaj(w, material(kat, w, w, nor, orm, ro))
     bpy.ops.export_scene.gltf(filepath=wyj, export_format="GLB", export_yup=True, export_apply=False, export_animations=False, export_image_format="JPEG", export_jpeg_quality=90, export_tangents=True)
