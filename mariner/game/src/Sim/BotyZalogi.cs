@@ -304,7 +304,7 @@ public class BotyZalogi
         double dx = cx - s.Poz.X, dz = cz - s.Poz.Z;
         double odlKm = Math.Sqrt(dx * dx + dz * dz) / 1000;
         double droga = Math.Atan2(dx, -dz) / Jedn.Deg;
-        double kurs = KursZWiatrem(droga, s.TasKt, s.Wiatr.ZKierunku, s.Wiatr.PredkoscKt) + nawBlad;
+        double kurs = KursZWiatrem(droga, s.TasKt, s.Wiatr.ZKierunku, s.Wiatr.NaWysokosciKt(s.NaWodzie ? 450 : s.Poz.Y)) + nawBlad;
         kurs = (Math.Round(kurs) % 360 + 360) % 360;
         double roz = Math.Abs(((kurs - nawKurs) % 360 + 540) % 360 - 180);
         bool nowy = m.Etap != nawEtap || m.AtakTrwa != nawAtak;

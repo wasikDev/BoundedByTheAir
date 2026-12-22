@@ -68,7 +68,7 @@ public partial class EfektyWyciekow : Node3D
         Czastki.Obrot(p, 25);
         var bb = pudlo ?? new Vector3(0.05f, 0.05f, 0.05f);
         var e = new Emiter { P = p, Poz = poz, Pudlo = bb, Stoi = !wPowietrzu };
-        if (wPowietrzu) e.S = new Slad(p);
+        if (wPowietrzu) e.S = new Slad(p, true);
         else { p.LocalCoords = true; p.EmissionShape = CpuParticles3D.EmissionShapeEnum.Box; p.EmissionBoxExtents = bb; AddChild(p); }
         wszystkie.Add(e);
         return e;

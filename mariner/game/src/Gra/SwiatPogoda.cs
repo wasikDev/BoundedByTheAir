@@ -332,7 +332,9 @@ public partial class Swiat
         bool pada = DeszczTu > 0.02 && deszczWl;
         if (pada)
         {
-            var wiatr = new Vector3((float)Pogoda.DryfX * 0.8f, -9f, (float)Pogoda.DryfZ * 0.8f);
+            // wiatr bieżący, nie dryf pola chmur: dryf po froncie zostaje z układu startowego (Pogoda.Ustaw)
+            double kierW = Pogoda.WiatrZ * Jedn.Deg, vW = Pogoda.WiatrKt * Jedn.Kt;
+            var wiatr = new Vector3((float)(-Math.Sin(kierW) * vW), -9f, (float)(Math.Cos(kierW) * vW));
             var wzgl = wiatr - new Vector3((float)vSam.X, (float)vSam.Y, (float)vSam.Z);
             float v = Math.Max(wzgl.Length(), 1f);
             double zycie = Math.Clamp(36 / v, 0.3, 1.6);

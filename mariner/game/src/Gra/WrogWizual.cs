@@ -105,7 +105,7 @@ public partial class WrogWizual : Node3D
             j.Huk20 = new AudioStreamPlayer3D { Stream = strzal, Bus = Ustawienia.SzynaEfekty, UnitSize = 30, MaxPolyphony = 6, MaxDistance = 3500 };
             // błyski wylotowe przy każdej lufie: 20 mm w skrzydłach większe, 7,7 mm nad silnikiem małe (wymiary zgadnięte)
             for (int i = 0; i < 4; i++) j.Blyski[i] = Mysliwiec.Lufy[i].Bron == RodzajBroni.Dzialko20 ? new BlyskLufy(j.Wezel, 0.9f, 0.55f) : new BlyskLufy(j.Wezel, 0.4f, 0.24f);
-            j.SladDymu = new Slad(j.Dym);   // dym zostaje w powietrzu (kotwica świata), punkty emisji za silnikiem
+            j.SladDymu = new Slad(j.Dym, true);   // dym zostaje w powietrzu (kotwica świata), punkty emisji za silnikiem
             j.Wezel.AddChild(j.Ogien); j.Wezel.AddChild(j.Silnik); j.Wezel.AddChild(j.Huk); j.Wezel.AddChild(j.Huk20);
             AddChild(j.Wezel);
             samoloty[k] = j;

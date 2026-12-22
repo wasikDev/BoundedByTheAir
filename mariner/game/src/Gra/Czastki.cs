@@ -236,6 +236,9 @@ void fragment() {
     /// cząstki w układzie globalnym Godota zostawały w starym miejscu i po przesunięciu początku (co 1,5 km lotu)
     /// pojawiały się „losowo w powietrzu” do 1,5 km od samolotu.</summary>
     public static Node3D? Kotwica;
+    /// <summary>Węzeł płynący z powietrzem (dziecko kotwicy, Gra przesuwa go o wiatr·dt): dym i mgiełki zostawione w powietrzu
+    /// znosi ten sam wiatr, który znosi samolot, więc smuga biegnie prosto za ogonem, a nie wzdłuż śladu na wodzie.</summary>
+    public static Node3D? Powietrze;
 
     /// <summary>Jednorazowy wyrzut w powietrzu (świat) w miejscu global: dziecko kotwicy.</summary>
     public static void WKotwicy(CpuParticles3D p, Vector3 global)
@@ -255,15 +258,19 @@ public sealed class Slad
     readonly Vector3[] pkt = new Vector3[12];
     Vector3 poprz; bool maPoprz;
     readonly System.Random los = new(11);
+    readonly Node3D k;
 
-    public Slad(CpuParticles3D p)
+    /// <summary>zWiatrem: smuga płynie z powietrzem (dym za samolotem); inaczej stoi w miejscu świata (źródła na wodzie, które
+    /// wiatr mają już w swojej prędkości i grawitacji cząstek).</summary>
+    public Slad(CpuParticles3D p, bool zWiatrem = false)
     {
         P = p;
         p.LocalCoords = true;
         p.Position = Vector3.Zero;
         p.EmissionShape = CpuParticles3D.EmissionShapeEnum.Points;
         p.EmissionPoints = new Vector3[1];
-        (Czastki.Kotwica ?? throw new System.InvalidOperationException("brak kotwicy cząstek")).AddChild(p);
+        k = (zWiatrem ? Czastki.Powietrze : Czastki.Kotwica) ?? throw new System.InvalidOperationException("brak kotwicy cząstek");
+        k.AddChild(p);
     }
 
     float R() => (float)(los.NextDouble() * 2 - 1);
@@ -271,7 +278,6 @@ public sealed class Slad
     /// <summary>zrodlo: węzeł, w którego układzie podano punkt lok, pole pudlo (pół-wymiary) i kierunek wyrzutu kierLok.</summary>
     public void Krok(Node3D zrodlo, Vector3 lok, Vector3 pudlo, Vector3 kierLok)
     {
-        var k = Czastki.Kotwica!;
         var b = k.GlobalBasis.Inverse() * zrodlo.GlobalBasis;
         var a = k.ToLocal(zrodlo.ToGlobal(lok));
         if (!maPoprz || (a - poprz).Length() > 60) poprz = a;
