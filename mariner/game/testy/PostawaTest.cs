@@ -28,7 +28,7 @@ static class PostawaTest
             {
                 var r = Miejsca[i].Stopy + new W3(0, 1.0, 0) - s.SrodekMasyModelu;
                 P[i].NaWodzie = s.NaWodzie;
-                P[i].Krok(Dt, PostawaZalogi.Odczuwana(s.SilaWlasciwa, s.Om, s.Eps, r));
+                P[i].Krok(Dt, PostawaZalogi.Odczuwana(PostawaZalogi.Sila(s.SilaWlasciwa, s.Q), s.Om, s.Eps, r));
                 MinPion = Math.Min(MinPion, P[i].Pion); MaxPion = Math.Max(MaxPion, P[i].Pion);
                 MaxBok = Math.Max(MaxBok, P[i].Bok); MinChod = Math.Min(MinChod, P[i].MnoznikChodu);
             }
@@ -127,6 +127,7 @@ static class PostawaTest
         Chwyt3(geo);
         Powierzchnie(geo);
         LotBokiem(geo);
+        PrzechylBezChwytu(geo);
         Ragdoll4(geo);
         MiejscaNaprawy(geo);
         Szarpniecia(geo);
@@ -154,7 +155,7 @@ static class PostawaTest
                 for (int k = 0; k < 3; k++)
                 {
                     var st = miejsca[k].Item2;
-                    var g = PostawaZalogi.Odczuwana(s.SilaWlasciwa, s.Om, s.Eps, st + new W3(0, 1, 0) - s.SrodekMasyModelu);
+                    var g = PostawaZalogi.Odczuwana(PostawaZalogi.Sila(s.SilaWlasciwa, s.Q), s.Om, s.Eps, st + new W3(0, 1, 0) - s.SrodekMasyModelu);
                     bez[k].Krok(Dt, g);
                     if (k != 1) trz[k].Krok(Dt, g, false, st, wn);   // przy burtach ze środka nie ma czego się złapać
                     maks[k] = Math.Max(maks[k], bez[k].Szarpniecie);
@@ -307,9 +308,9 @@ static class PostawaTest
             Console.WriteLine($"  ręka za ręką 3 s do przodu: s {c0.Z:F2} → {p.Srodek.Z:F2}, h {p.Srodek.Y:F2}");
             S("ręka za ręką: przesunął się do przodu (gródź 24 na s 12,03 zatrzymuje)", c0.Z - p.Srodek.Z, 1.0, 1.6, "m");
             int w0 = p.Wyrwania;
-            for (int i = 0; i < 120 && p.S == PostawaZalogi.Stan.Trzyma; i++) p.KrokTrzymania(Dt, F(-4, 0, 0), W3.Zero, W3.Zero, cm, wn, W3.Zero);
-            S("4 g w bok: wyrywa z rąk (2 = leci)", (int)p.S, 2, 2);
-            S("4 g w bok: licznik wyrwań", p.Wyrwania - w0, 1, 1);
+            for (int i = 0; i < 120 && p.S == PostawaZalogi.Stan.Trzyma; i++) p.KrokTrzymania(Dt, F(0, 0, 4), W3.Zero, W3.Zero, cm, wn, W3.Zero);   // do tyłu: daleko do grodzi, trzymają same ręce
+            S("4 g do tyłu: wyrywa z rąk (2 = leci)", (int)p.S, 2, 2);
+            S("4 g do tyłu: licznik wyrwań", p.Wyrwania - w0, 1, 1);
         }
         {   // złapanie się w locie i wstanie: leci wolno, Shift — wisi; potem 1 g — podciąga się i staje
             var stopy = new W3(0.5, 1.05, 13.6);
@@ -435,15 +436,44 @@ static class PostawaTest
                 bool bokiem = prze > 70 * Jedn.Deg;
                 s.Ster.Pochylenie = bokiem ? drazek : 0.1; s.Ster.Kierunek = bokiem ? noga : 0;
                 s.Krok(Dt);
-                if (p.S == PostawaZalogi.Stan.Trzyma) st = p.KrokTrzymania(Dt, s.SilaWlasciwa, s.Om, s.Eps, s.SrodekMasyModelu, wn, W3.Zero);
-                else if (p.S == PostawaZalogi.Stan.Leci) st = p.KrokLotu(Dt, s.SilaWlasciwa, s.Om, s.Eps, s.SrodekMasyModelu, wn);
-                else p.Krok(Dt, PostawaZalogi.Odczuwana(s.SilaWlasciwa, s.Om, s.Eps, st + new W3(0, 1, 0) - s.SrodekMasyModelu), false, st, wn);
-                if (bokiem) { kody[p.Kod] += Dt; suma += PostawaZalogi.Odczuwana(s.SilaWlasciwa, s.Om, s.Eps, st - s.SrodekMasyModelu); n++; }
+                if (p.S == PostawaZalogi.Stan.Trzyma) st = p.KrokTrzymania(Dt, PostawaZalogi.Sila(s.SilaWlasciwa, s.Q), s.Om, s.Eps, s.SrodekMasyModelu, wn, W3.Zero);
+                else if (p.S == PostawaZalogi.Stan.Leci) st = p.KrokLotu(Dt, PostawaZalogi.Sila(s.SilaWlasciwa, s.Q), s.Om, s.Eps, s.SrodekMasyModelu, wn);
+                else p.Krok(Dt, PostawaZalogi.Odczuwana(PostawaZalogi.Sila(s.SilaWlasciwa, s.Q), s.Om, s.Eps, st + new W3(0, 1, 0) - s.SrodekMasyModelu), false, st, wn);
+                if (bokiem) { kody[p.Kod] += Dt; suma += PostawaZalogi.Odczuwana(PostawaZalogi.Sila(s.SilaWlasciwa, s.Q), s.Om, s.Eps, st - s.SrodekMasyModelu); n++; }
             }
             var sr = suma / Math.Max(1, n) / Jedn.G;
             Console.WriteLine($"  bokiem, {opis}: {n * Dt:F1} s, średnie g w prawo {sr.X:F2}, w górę {sr.Y:F2}, do tyłu {sr.Z:F2}; stoi {kody[0]:F1} s, wisi {kody[3]:F1}, podłoga {kody[4]:F1}, sufit {kody[5]:F1}, burty {kody[6]:F1}/{kody[7]:F1}, grodzie {kody[8]:F1}/{kody[9]:F1}, leci {kody[2]:F1}");
-            if (drazek < 0) S("lot bokiem w ześlizgu: staje na burcie", kody[6] + kody[7], 0.5, 9, "s");
-            if (drazek > 0) S("skoordynowany zakręt 75°: dalej stoi na podłodze", kody[0] / (n * Dt), 0.95, 1.05);
+            S($"bokiem, {opis}: z Shiftem na burcie", kody[6] + kody[7], drazek < 0 ? 3 : 5, 9, "s");
+        }
+    }
+
+    /// <summary>Skoordynowany zakręt o danym przechyle, bez Shiftu: do 45° stoi, przy 60° się zatacza, prawie bokiem leży albo leci na burtę.</summary>
+    static void PrzechylBezChwytu(Geometria geo)
+    {
+        var wn = new Wnetrze(geo.Wnetrze);
+        if (!wn.Jest) return;
+        foreach (int kat in new[] { 30, 45, 60, 85 })
+        {
+            var s = Lot(); iP = 0; var p = new PostawaZalogi(); var st = new W3(0, 1.05, 13.6); double bok = 0, stoi = 0, maxX = 0, chodzi = 0; int n = 0;
+            for (int i = 0; i < 120 * 12; i++)
+            {
+                s.Q.Katy(out _, out _, out double prze);
+                s.Ster.Przechylenie = i < 240 ? 0 : Math.Clamp(1.5 * (kat * Jedn.Deg - prze) + 0.8 * s.Om.Z, -1, 1);
+                s.Ster.Pochylenie = i < 240 ? 0.1 : 0.3; s.Krok(Dt);
+                var f = PostawaZalogi.Sila(s.SilaWlasciwa, s.Q);
+                if (p.S == PostawaZalogi.Stan.Leci) st = p.KrokLotu(Dt, f, s.Om, s.Eps, s.SrodekMasyModelu, wn);
+                else
+                {
+                    var (dx, ds) = p.Krok(Dt, PostawaZalogi.Odczuwana(f, s.Om, s.Eps, st + new W3(0, 1, 0) - s.SrodekMasyModelu), false, st, wn);
+                    if (p.S != PostawaZalogi.Stan.Leci) { var (x, h, z) = wn.Ruch(st.X, st.Y, st.Z, dx, ds); chodzi += Math.Abs(x - st.X); st = new W3(x, h, z); }
+                }
+                if (Math.Abs(prze) < (kat - 5) * Jedn.Deg) continue;
+                n++; bok += p.Bok; stoi += p.S == PostawaZalogi.Stan.Stoi ? 1 : 0; maxX = Math.Max(maxX, st.X);
+            }
+            Console.WriteLine($"  przechył {kat}°: {n * Dt:F1} s, stoi {100 * stoi / n:F0}%, tg odchylenia śr. {bok / n:F2}, zepchnięty do x {maxX:F2} m, upadki {p.Upadki}");
+            if (kat <= 45) S($"przechył {kat}°: nikt nie upada", p.Upadki, 0, 0);
+            if (kat == 60) S("przechył 60°: spycha w stronę niższej burty", maxX, 0.3, 1.3, "m");
+            if (kat == 85) { S("przechył 85° bez Shiftu: na nogach (ułamek czasu)", stoi / n, 0, 0.3); S("przechył 85°: ląduje przy niższej burcie", maxX, 0.6, 1.3, "m"); }
         }
     }
 
@@ -561,8 +591,8 @@ static class PostawaTest
                 if (i < 120 * 3) s.Ster.Pochylenie = -1; else Autopilot(s, 0);
                 s.Krok(Dt);
                 var stan = p.S;
-                if (p.S == PostawaZalogi.Stan.Leci) stopy = p.KrokLotu(Dt, s.SilaWlasciwa, s.Om, s.Eps, s.SrodekMasyModelu, wn);
-                else p.Krok(Dt, PostawaZalogi.Odczuwana(s.SilaWlasciwa, s.Om, s.Eps, stopy + new W3(0, 1, 0) - s.SrodekMasyModelu), false, stopy);
+                if (p.S == PostawaZalogi.Stan.Leci) stopy = p.KrokLotu(Dt, PostawaZalogi.Sila(s.SilaWlasciwa, s.Q), s.Om, s.Eps, s.SrodekMasyModelu, wn);
+                else p.Krok(Dt, PostawaZalogi.Odczuwana(PostawaZalogi.Sila(s.SilaWlasciwa, s.Q), s.Om, s.Eps, stopy + new W3(0, 1, 0) - s.SrodekMasyModelu), false, stopy);
                 if (stan != PostawaZalogi.Stan.Leci && p.S == PostawaZalogi.Stan.Leci) loty++;
                 maxUd = Math.Max(maxUd, p.MaxUderzenie);
                 if (p.S == PostawaZalogi.Stan.Leci) Sprawdz(p);
