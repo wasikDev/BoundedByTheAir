@@ -66,6 +66,10 @@ uniform vec4 slad[MAX_SLAD];
 uniform int slad_n = 0;
 uniform vec3 slad_obszar = vec3(0.0, 0.0, -1.0);   // środek x, z i promień obszaru śladu (szybkie odrzucenie)
 // cienie chmur (Sim/Pogoda.cs): pole chmur przesunięte wzdłuż promienia słońca do wysokości podstawy
+const int MAX_WYB = 8;
+uniform vec4 wybuchy[MAX_WYB];     // x, z, promień końcowy [m], wiek [s]: plamy piany po wybuchach (Swiat.DodajPianeWybuchu)
+uniform int wybuchy_n = 0;
+
 uniform sampler2D pole_chmur : filter_linear, repeat_enable;
 uniform float chmury_okres = 32000.0;
 uniform vec2 chmury_dryf = vec2(0.0);
@@ -295,6 +299,20 @@ void fragment() {
 			kil = max(kil, max(pas, ram * step(dd, 0.36 * s + 3.0)));
 		}
 		kil = kil * smoothstep(0.42, 0.62, koronka + 0.25 * kil) * 1.2;
+	}
+	// 5) wybuchy w wodzie: pierścień rozchodzący się po powierzchni, potem spieniona plama, która rwie się na płaty i blednie
+	for (int i = 0; i < MAX_WYB; i++) {
+		if (i >= wybuchy_n) break;
+		vec4 w = wybuchy[i];
+		float dw = distance(p, w.xy);
+		if (dw > w.z * 3.5) continue;
+		float nierowny = dw * (0.35 + 0.9 * texture(szum_s, p * 0.35 / w.z).r + 0.5 * texture(szum_s, p * 0.05).r);   // brzeg poszarpany
+		float rw = w.z * (0.35 + 0.65 * (1.0 - exp(-w.w / 2.5))) + 0.05 * w.w;
+		float plama = (1.0 - smoothstep(rw * 0.25, rw, nierowny)) * exp(-w.w / 32.0);
+		float rp = 14.0 * w.w + 0.3 * w.z;
+		float pier = exp(-pow((nierowny - rp) / (1.0 + 1.6 * w.w), 2.0)) * exp(-w.w / 1.1) * 0.7;
+		float ob = 1.0 - smoothstep(1.5, 6.0, slad_px);
+		kil = max(kil, max(plama * mix(0.75, smoothstep(0.30, 0.62, koronka + 0.55 * plama), ob), pier));
 	}
 	float drobna = texture(szum_s, p * 0.33 + czas * 0.01).r;
 	piana = max(piana * smoothstep(0.35, 0.7, drobna), 0.0);

@@ -172,7 +172,7 @@ public class DziennikLotu
 /// <summary>Raport z lotu dla całej załogi: zamrożony dziennik + załoga + nawigacja. Pakowany do sieci.</summary>
 public class RaportMisji
 {
-    public const int Wersja = 2;
+    public const int Wersja = 3;
     public bool Koncowy;                    // misja zakończona (false = raport wstępny w trakcie lotu)
     public int Etap;
     public int Ziarno;
@@ -192,6 +192,9 @@ public class RaportMisji
     public double PogiecieCm, WodaT;
     public int Depesze, LampyZuzyte;
     public bool RadarSlaby;
+    // atak na okręt (Misja.KrokAtaku)
+    public StanAtaku Atak; public bool WynikZameldowany;
+    public int BombyZrzucone, BombyTrafione, BombyBliskie, TorpedyZrzucone, TorpedyTrafione;
     public readonly List<(int A, double Od, double Usunieta, double Opanowana, string Skutek)> Awarie = new();
     public readonly List<(string Stanowisko, string Nazwa)> Zaloga = new();
     // nawigator (liczy jego komputer)
@@ -220,6 +223,8 @@ public class RaportMisji
             KadlubRozbity = y.KadlubRozbity, SilnikiZniszczone = (y.SilnikZniszczony[0] ? 1 : 0) + (y.SilnikZniszczony[1] ? 1 : 0),
             PogiecieCm = Math.Max(s.Pogiecie[0], s.Pogiecie[1]) * 100, WodaT = DziennikLotu.SumaWody(y),
             Depesze = d.Depesze, LampyZuzyte = 3 - y.LampyZapasowe, RadarSlaby = y.RadarJakosc < 0.9,
+            Atak = m.Atak, WynikZameldowany = m.WynikZameldowany, BombyZrzucone = y.ZrzuconeBomby, BombyTrafione = y.TrafieniaBomb, BombyBliskie = y.BliskieBomby,
+            TorpedyZrzucone = y.ZrzuconeTorpedy, TorpedyTrafione = y.TrafieniaTorped,
         };
         double start = m.PaliwoStart < 0 ? r.PaliwoZostaloGal : m.PaliwoStart;
         r.PaliwoZuzyteGal = Math.Max(0, start - r.PaliwoZostaloGal);
@@ -266,6 +271,15 @@ public class RaportMisji
         double min = (CzasMeldunku - CzasKontaktu) / 60;
         return min <= 5 ? Ocena.BardzoDobrze : min <= 10 ? Ocena.Dobrze : min <= 20 ? Ocena.Dostatecznie : Ocena.Niedostatecznie;
     }
+
+    /// <summary>Atak na okręt: zatopiony, trafiony bezpośrednio, tylko bliskie wybuchy, bez trafień; zaniechany = bez oceny.</summary>
+    public Ocena OcenaAtaku() => Atak switch
+    {
+        StanAtaku.Zatopiony => Ocena.BardzoDobrze,
+        StanAtaku.Uszkodzony => BombyTrafione + TorpedyTrafione > 0 ? Ocena.Dobrze : Ocena.Dostatecznie,
+        StanAtaku.Chybiony => Ocena.Niedostatecznie,
+        _ => Ocena.Brak,
+    };
 
     public Ocena OcenaNawigacji()
     {
@@ -339,6 +353,9 @@ public class RaportMisji
         }
         if (CzasKontaktu >= 0 && (CzasMeldunku < 0 || CzasMeldunku - CzasKontaktu > 600))
             l.Add("Meldunek o kontakcie za późno: nadajnik GO-9 rozgrzany i dostrojony na 4235 kHz przed wejściem w sektor.");
+        if (Atak == StanAtaku.Chybiony) l.Add("Atak bez trafień: ok. 1000 ft, 20–30 s prosto i poziomo przed zrzutem, wskazówka P.D.I. na środku, stabilizator celownika ON.");
+        else if (Atak == StanAtaku.Zaniechany && Koncowy) l.Add("Okręt nie został zaatakowany: tablicę bomb, celownik i klucz bomb przygotować w drodze do celu.");
+        if (Koncowy && !WynikZameldowany && (Atak is StanAtaku.Zatopiony or StanAtaku.Uszkodzony or StanAtaku.Chybiony)) l.Add("Wynik ataku niezameldowany: depesza SUNK, DAMAGED albo NO HITS (koniec listy).");
         if (CzasStartu >= 0 && CzasKontaktu < 0 && Koncowy) l.Add("Okrętu nie znaleziono: radar SEARCH, strojenie ok. 30%, zakres 50 Mm; wyżej = dalej widać (horyzont).");
         if (Wykrycie == "wzrok") l.Add("Radar nie wykrył okrętu: SEARCH, strojenie ok. 30%, zakres 50 Mm, nadawanie włączone.");
         if (NawJest && NawSredniKm > 8) l.Add($"Zliczenie drogi odpływało średnio o {NawSredniKm:F0} km: częściej fix (BEACON radaru, namiar radiolatarni), znos z dryfometru.");
@@ -368,6 +385,7 @@ public class RaportMisji
             w.Write((float)v);
         w.Write(Wykrycie); w.Write(Przyziemienie); w.Write(Odbicia); w.Write(SkrzydloUrwane); w.Write(PlywakUrwany); w.Write(KadlubRozbity); w.Write(SilnikiZniszczone);
         w.Write(Depesze); w.Write(LampyZuzyte); w.Write(RadarSlaby);
+        w.Write((int)Atak); w.Write(WynikZameldowany); foreach (int n in new[] { BombyZrzucone, BombyTrafione, BombyBliskie, TorpedyZrzucone, TorpedyTrafione }) w.Write(n);
         w.Write(Awarie.Count);
         foreach (var a in Awarie) { w.Write(a.A); w.Write((float)a.Od); w.Write((float)a.Usunieta); w.Write((float)a.Opanowana); w.Write(a.Skutek); }
         w.Write(Zaloga.Count);
@@ -390,6 +408,8 @@ public class RaportMisji
             x.PrzyzG = F(); x.PrzyzOdlBazyKm = F(); x.PogiecieCm = F(); x.WodaT = F();
             x.Wykrycie = r.ReadString(); x.Przyziemienie = r.ReadBoolean(); x.Odbicia = r.ReadInt32(); x.SkrzydloUrwane = r.ReadBoolean(); x.PlywakUrwany = r.ReadBoolean(); x.KadlubRozbity = r.ReadBoolean(); x.SilnikiZniszczone = r.ReadInt32();
             x.Depesze = r.ReadInt32(); x.LampyZuzyte = r.ReadInt32(); x.RadarSlaby = r.ReadBoolean();
+            x.Atak = (StanAtaku)r.ReadInt32(); x.WynikZameldowany = r.ReadBoolean();
+            x.BombyZrzucone = r.ReadInt32(); x.BombyTrafione = r.ReadInt32(); x.BombyBliskie = r.ReadInt32(); x.TorpedyZrzucone = r.ReadInt32(); x.TorpedyTrafione = r.ReadInt32();
             int n = r.ReadInt32();
             for (int i = 0; i < n && i < 64; i++) x.Awarie.Add((r.ReadInt32(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadString()));
             n = r.ReadInt32();

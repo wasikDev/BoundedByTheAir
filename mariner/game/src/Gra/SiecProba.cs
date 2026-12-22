@@ -16,6 +16,24 @@ public partial class Gra
     int trafienLokalnie, trafienZdalnie, trafienZdalnieUHosta, meldunkowRazem;   // trafienia w Zero: własnego km u klienta; przyjęte u hosta od strzelców-graczy; te same serie policzone u hosta
 
     readonly Dictionary<int, W3> vCelu = new();
+    bool donosTest, skrzynkaTest, zapasZero; double donosNast = 8;
+
+    void KrokDonoszenia()
+    {
+        if (skrzynkaTest && siec.Gracze.TryGetValue(siec.MojeId, out var m) && siec.JestHostem) m.Niesie = true;
+        if (zapasZero && strz.St.Count > 0) { zapasZero = false; foreach (var k in strz.St.Values) k.Km.Skrzynki = 0; }
+        if (!donosTest || czasGry < donosNast) return;
+        donosNast = czasGry + 1.5;
+        if (MojFotel() >= 0) { siec.ProsbaOFotel(-1); return; }
+        int nr = System.Array.IndexOf(Strzelanie.Bronie, "WAIST_P"), f = KluczeFoteli.IndexOf("waist_P");
+        if (!NioseSkrzynke())
+        {
+            if (PrzyStojaku(ja.Poz, ZasiegStojaka)) siec.WyslijPolecenie(Siec.PolAmunicja, PolWez);
+            else ja.Poz = Stojak + new Vector3(-0.6f, 0, 0);
+        }
+        else if (KmObok(ja.Poz, ZasiegKm) != nr) ja.Poz = new Vector3(0.5f, Stojak.Y, Fotele[f].Z);
+        else if (KmNr(nr) is { PrzyjmieSkrzynke: true }) { siec.WyslijPolecenie(Siec.PolAmunicja, nr); GD.Print($"DONOS oddaje, stojak={siec.StojakAmunicji}"); }
+    }
 
     void FlagiProby()
     {
@@ -24,6 +42,9 @@ public partial class Gra
             if (a.StartsWith("--slad=")) sladPlik = a[7..];
             else if (a == "--celuj") celujTest = true;
             else if (a == "--wrog_ciagle") wrogCiagle = true;
+            else if (a == "--donos") donosTest = true;      // gracz sam nosi skrzynki ze stojaka do prawego km (przeskakuje między miejscami)
+            else if (a == "--zapas0") zapasZero = true;     // km zaczynają bez zapasowych skrzynek
+            else if (a == "--skrzynka") skrzynkaTest = true;   // zrzuty: skrzynka w rękach
         }
         if (sladPlik != "") siec.MeldunekOdebrany += _ => meldunkowRazem++;
     }
@@ -44,6 +65,7 @@ public partial class Gra
             ["kabina"] = sys.K.W.Select(v => MathF.Round(v, 4)).ToArray(),
             ["tel"] = tel.Select(v => float.IsFinite(v) ? v : -9999f).ToArray(),
             ["dziury"] = dziury.Count,
+            ["amunicja"] = new object[] { siec.StojakAmunicji, siec.Gracze.Values.Count(g => g.Niesie) },
             ["km"] = strz.St.Values.ToDictionary(k => k.Klucz, k => new object[] { k.Spust, (int)k.Km.Stan, k.Km.Amunicja, k.Km.Skrzynki, Math.Round(k.Az, 3), Math.Round(k.El, 3) }),
             ["pogoda"] = new object[] { Sim.Pogoda.Kod, Sim.Pogoda.Ziarno, Math.Round(Sim.Pogoda.WiatrZ, 1), Math.Round(Sim.Pogoda.WiatrKt, 1) },
             ["morze"] = Math.Round(Ocean.Stan, 3), ["fala"] = Math.Round(Ocean.Wysokosc(100, 200, nr), 3),

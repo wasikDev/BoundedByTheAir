@@ -18,6 +18,7 @@ public partial class Kokpit
         "res://assets/stanowiska/STATION_RADIO.glb", "res://assets/stanowiska/KONSTRUKCJA_PRZEDZIAL.glb",
         "res://assets/stanowiska/STATION_NAV.glb", "res://assets/stanowiska/STATION_RADAR.glb", "res://assets/stanowiska/NADRUKI_STANOWISK.glb",
         "res://assets/stanowiska/NAPED_RAMY_DZ.glb", "res://assets/stanowiska/SRODEK_TYL_WYPOSAZENIE.glb",
+        "res://assets/stanowiska/SZKIELET_TYL.glb",   // wręgi i podłużnice od środka: tools/models/szkielet_tylu.py
         "res://assets/stanowiska/STATION_BOMBARDIER.glb",   // dziób: tools/models/dziob_bombardiera.py
     };
 
@@ -33,6 +34,7 @@ public partial class Kokpit
                 foreach (var wzor in new[] { "NADRUK_RADAR_*", "NADRUK_GO9_*", "NADRUK_RL24_*", "NADRUK_RADIO_KLUCZ*" })
                     foreach (var c in n.FindChildren(wzor, "", true, false)) c.QueueFree();
             if (sc.EndsWith("STATION_FE.glb")) PoprawNapisyMechanika(n);
+            if (sc.EndsWith("SRODEK_TYL_WYPOSAZENIE.glb")) UjednolicWnetrze(n);
             foreach (var szyby in Siatki(n))
                 if (szyby.Name.ToString().StartsWith("SZYBY")) SamolotWizual.ZrobSzybe(szyby);   // to samo szkło co reszta oszklenia
             AddChild(n);
@@ -56,6 +58,43 @@ public partial class Kokpit
                     if (k.ResourceName == "MAT_FE_Fuel_Labels" && ResourceLoader.Exists(paliwo)) k.AlbedoTexture = GD.Load<Texture2D>(paliwo);
                     mi.SetSurfaceOverrideMaterial(s, k);
                 }
+    }
+
+    // średni kolor tekstur wykładziny środka i tyłu (pomiar) — dzielony do wspólnego Interior Green #687552
+    static readonly Dictionary<string, Color> KolorTekstury = new()
+    {
+        ["MID_V06_liner_paint"] = new(119 / 255f, 133 / 255f, 101 / 255f), ["MAT_SRODEK_TYL_ATLAS_0"] = new(119 / 255f, 132 / 255f, 100 / 255f),
+        ["MID08_CEILING_INNER_ONLY"] = new(144 / 255f, 155 / 255f, 122 / 255f), ["MID11_PAINT_EDGE"] = new(110 / 255f, 121 / 255f, 90 / 255f),
+    };
+
+    /// <summary>Środek i tył kadłuba: wykładzina, sufit, gródź tunelu i rama włazów w jednym Interior Green z poszyciem (2026-12-22).
+    /// Części bez tekstur mają w pliku liczby sRGB wpisane jako liniowe (guma i ciemne okucia wychodziły szare, profile grodzi
+    /// i nity prawie białe), więc te same liczby bierzemy jako sRGB. Osprzęt MID17/MID18 ma kolory liniowe i zostaje.</summary>
+    static void UjednolicWnetrze(Node n)
+    {
+        var cel = new Color(104 / 255f, 117 / 255f, 82 / 255f);
+        var gotowe = new Dictionary<Material, StandardMaterial3D>();
+        foreach (var mi in Siatki(n))
+            for (int s = 0; s < (mi.Mesh?.GetSurfaceCount() ?? 0); s++)
+            {
+                if (mi.Mesh!.SurfaceGetMaterial(s) is not StandardMaterial3D m) continue;
+                if (!gotowe.TryGetValue(m, out var k))
+                {
+                    if (KolorTekstury.TryGetValue(m.ResourceName, out var sr))
+                    {
+                        k = (StandardMaterial3D)m.Duplicate();
+                        k.AlbedoColor = new Color(cel.R / sr.R, cel.G / sr.G, cel.B / sr.B);
+                    }
+                    else if (m.AlbedoTexture == null && !m.ResourceName.StartsWith("MID17") && !m.ResourceName.StartsWith("MID18"))
+                    {
+                        k = (StandardMaterial3D)m.Duplicate();
+                        k.AlbedoColor = m.AlbedoColor.SrgbToLinear();   // Godot trzyma sRGB: wartość z pliku wraca jako sRGB
+                    }
+                    else continue;
+                    gotowe[m] = k;
+                }
+                mi.SetSurfaceOverrideMaterial(s, k);
+            }
     }
 
     // przełączniki dźwigienkowe: w modelu dźwigienka w spoczynku 45° w dół; +90° wokół lokalnego X = do góry

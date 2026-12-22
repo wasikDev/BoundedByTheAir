@@ -20,7 +20,7 @@ public partial class Systemy
     /// <summary>Czy echo okrętu z misji jest na ekranie (SEARCH, strojenie, zakres, horyzont) — jak w Gra/KokpitRadar.cs.</summary>
     public bool CelNaRadarze(Samolot s)
     {
-        if (!RadarNadaje || RadarBeacon) return false;
+        if (!RadarNadaje || RadarBeacon || CelTonie >= 1) return false;   // zatopiony okręt nie daje echa
         double odl = Misja.OdlCelu(s.Poz);
         double zakres = Kabina.ZakresyRadaru[K.Poz(i_("RADAR_ZAKRES"))] * 1852;
         bool afc = K.Wl(i_("RADAR_SW_5"));
