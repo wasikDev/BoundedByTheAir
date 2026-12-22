@@ -3,7 +3,7 @@
 // Liczy host (Systemy.Krok → MisjaKrok); klienci dostają stan w telemetrii (Tel.Uzbr…), wybuchy jako licznik WybNr.
 //
 // Założenia gry (C), opis w docs/KOKPIT_GRA.md:
-// - ładunek patrolu: 2 torpedy Mk 13 (po 2216 lb, zaczepy pod skrzydłem między gondolą a pływakiem) i 4 bomby 500 lb
+// - ładunek patrolu: 2 torpedy Mk 13 (po 2216 lb, belki pod skrzydłem między kadłubem a gondolą) i 4 bomby 500 lb
 //   AN-M64 w komorach gondol (po 2). PBM-3D nosił do 2 torped albo do 8000 lb bomb/bomb głębinowych w gondolach.
 // - TORPEDA: klucz odpalania w gnieździe (pulpit 13) + osłona podniesiona + przełącznik ZRZUT (pulpit 14) przy prądzie.
 //   Mk 13 z pierścieniem ogonowym (1944): zrzut do ok. 800 ft i 200 kt — wyżej/szybciej coraz częściej tonie albo
@@ -61,6 +61,11 @@ public partial class Systemy
         uzbrInit = false;
     }
 
+    /// <summary>Miejsca ładunku w układzie modelu (tools/models/komory_bombowe.py): bomby 0 = L zewn., 1 = P zewn., 2 = L wewn.,
+    /// 3 = P wewn. na dolnych zaczepach komór w gondolach; torpedy na belkach między kadłubem a gondolą (0 = L, 1 = P).</summary>
+    public static W3 PunktBomby(int b) => new((b % 2 == 0 ? -1 : 1) * (3.594 + (b < 2 ? 0.31 : -0.31)), 3.66, 10.05);
+    public static W3 PunktTorpedy(int i) => new(i == 0 ? -2.19 : 2.19, 2.96, 8.9);
+    W3 PunktModelu(Samolot s, W3 p) => PunktModelu(s, p.X, p.Y, p.Z);
     W3 PunktModelu(Samolot s, double x, double y, double z) => s.Poz + s.Q.Obroc(new W3(x, y, z) - s.SrodekMasyModelu);
 
     void UzbrojenieKrok(double dt, Samolot s)
@@ -143,7 +148,7 @@ public partial class Systemy
     {
         var t = Torpedy[i];
         t.Stan = 2; t.Czas = 0; t.Droga = 0;
-        t.Poz = PunktModelu(s, i == 0 ? -6.1 : 6.1, 3.9, 8.6);
+        t.Poz = PunktModelu(s, PunktTorpedy(i));
         t.V = s.V + s.Q.Obroc(new W3(0, -1.5, 0));
         t.Kurs = Math.Atan2(s.V.X, -s.V.Z);
         t.IasZrzutu = s.IasKt; t.WysZrzutu = s.Poz.Y;
