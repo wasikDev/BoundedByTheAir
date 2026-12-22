@@ -196,6 +196,20 @@ public class Wnetrze
         return false;
     }
 
+    /// <summary>Czy (x, s) leży nad/pod otworem schodków w pokładzie, z zapasem m.</summary>
+    public bool WOtworzePokladu(double x, double s, double m)
+    {
+        foreach (var o in d.OtworyPodlog) if (x > o.X[0] - m && x < o.X[1] + m && s > o.S[0] - m && s < o.S[1] + m) return true;
+        return false;
+    }
+
+    /// <summary>Na schodkach pod otworem, ale bliżej niż m od ich bocznej krawędzi (stamtąd spada się obok).</summary>
+    public bool PrzyKrawedziSchodkow(double x, double s, double m)
+    {
+        foreach (var o in d.OtworyPodlog) if (s > o.S[0] && s < o.S[1] && (Math.Abs(x - o.X[0]) < m || Math.Abs(x - o.X[1]) < m)) return true;
+        return false;
+    }
+
     bool WOtworze(string podl, double x, double s)
     {
         if (KlapaZamknieta?.Invoke() == true) return false;

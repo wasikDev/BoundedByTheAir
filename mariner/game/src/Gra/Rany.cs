@@ -48,11 +48,26 @@ public partial class Gra
         siec.WyslijListe();
     }
 
+    /// <summary>Host: gracz kto ściąga zabitego z fotela f (2026-12-22; dotąd ciało blokowało stanowisko do końca lotu).</summary>
+    void ZdejmijZabitego(long kto, int f)
+    {
+        if (f < 0 || f >= Fotele.Count || !siec.Gracze.TryGetValue(kto, out var g) || g.Rana >= RanyZalogi.Zabity || g.Fotel >= 0) return;
+        if (new Vector2(g.Poz.X - Fotele[f].X, g.Poz.Z - Fotele[f].Z).Length() > 1.3f || wn.Jest && !wn.FotelDostepny(g.Poz.Y, Fotele[f].X, Fotele[f].Y, Fotele[f].Z)) return;
+        foreach (var z in siec.Gracze.Values)
+        {
+            if (z.Fotel != f || z.Rana < RanyZalogi.Zabity) continue;
+            siec.ZwolnijFotel(z.Id);
+            siec.WyslijMeldunek($"{g.Nazwa} ściąga {z.Nazwa} z fotela ({NazwyFoteli[f]}). Stanowisko wolne.");
+            return;
+        }
+    }
+
     /// <summary>Host: naprawa wszystkiego / nowa misja — wszyscy zdrowi.</summary>
     void RanyLecz()
     {
         bool zmiana = false;
         foreach (var g in siec.Gracze.Values) if (g.Rana != 0) { g.Rana = 0; zmiana = true; }
+        siec.LeczRezerwacje();
         if (zmiana) siec.WyslijListe();
     }
 

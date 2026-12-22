@@ -13,6 +13,11 @@ Na szerokim pokładzie przy burtach ze środka nic nie sięgniesz — podejdź d
 Przy zataczaniu, upadku i lataniu kamera przechyla się w stronę rzutu; **Ustawienia → Komfort kamery** to wyłącza.
 Kto upadnie na koję, stół albo w zęzę, sam zsuwa się na wolne miejsce i tam wstaje. Otwarta klapa schodków pod nogami = upadek do kuchni.
 Do drzwi grodzi wystarczy iść mniej więcej prosto — postać sama trafia w otwór. Na stromych schodkach idzie się wolniej.
+**Burza rzuca stojącymi:** nagły podmuch wybija z równowagi, najmocniej w ogonie, w kabinie prawie wcale. Trzymaj Shift albo usiądź.
+**Zabity w fotelu:** stań obok i trzymaj **F** ok. 2,5 s, żeby go ściągnąć; potem F — siadasz. Stanowisko (poza pilotem) może też przejąć bot.
+**Strzelec burtowy** ma pas: rzuty wychylają go i zbijają celowanie, a przy prawie zerowym g wisi i nie strzela.
+Woda w kadłubie spowalnia (po pas ok. 2,5 raza). Obok innego gracza w przejściu można się przecisnąć, ale wolno.
+**Bot-mechanik** idzie do naprawy pieszo (do ogona ok. 20 s), otwiera i zamyka klapę schodków; w tym czasie nikt nie obsługuje jego pulpitu.
 Leżący, lecący i wiszący gracze wyglądają u innych jak bezwładne ciało (ragdoll liczony u każdego tylko do wyglądu).
 
 ## Połączenie (Hamachi) i głos
@@ -21,6 +26,9 @@ Leżący, lecący i wiszący gracze wyglądają u innych jak bezwładne ciało (
 2. Przy pierwszym uruchomieniu Windows pyta o zaporę: **zezwolić** (sieci prywatne i publiczne).
 3. Głos przez Discord (jeden kanał). Mówcie, kto mówi: „Pilot do nawigatora…”.
 4. Host liczy fizykę. Jeśli host wyjdzie, gra kończy się u wszystkich.
+   **Wszyscy muszą mieć ten sam plik gry** — host nie wpuszcza innej wersji i mówi o tym.
+   **Zerwane połączenie:** gra łączy się sama przez 2 min; można też zamknąć grę, włączyć ją i dołączyć z tym samym imieniem.
+   Stanowisko czeka 3 min, rana zostaje. Dwóch graczy z tym samym imieniem dostaje numery („Pilot”, „Pilot 2”).
 5. **Słabszy komputer:** menu (Esc) → **Ustawienia** → Jakość grafiki **Niskie**. Tam też czułość myszy, odwrócenie osi
    i głośność (silniki, efekty, radio). Ustawienia zapisują się między uruchomieniami (`%APPDATA%\Godot\app_userdata\Mariner PBM-3D\ustawienia.cfg`).
 

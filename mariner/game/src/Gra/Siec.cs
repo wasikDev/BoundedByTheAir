@@ -23,6 +23,9 @@ public class InfoGracza
     public Vector3 Srodek;
     public float Obnizenie;
     public byte Latarka;             // Gra/Latarka.cs: 0 wyłączona, 1 czerwona, 2 biała
+    // tylko u hosta: kto to jest (Siec.Znak + imię; po tym poznaje się wracającego) i kiedy ostatnio przyszła jego poza
+    public string Klucz = "";
+    public double Slyszany;
 }
 
 public struct Migawka
@@ -61,6 +64,7 @@ public partial class Siec : Node
     public event Action<long, float[]>? NawigacjaOdebrana;    // host: wynik arkusza nawigatora do raportu
     public event Action<int, bool, int>? OgienOdebrany;       // wszyscy: km nr, spust, stan skrzynki (Km.Pakuj) od innego strzelca
     public event Action<float[]>? DziuryOdebrane;             // klienci: lista dziur w poszyciu od hosta (x, y, z, promień)
+    public event Action<int, int, Vector3>? TrafienieOdebrane;   // host: gracz trafił Zero (nr broni, nr myśliwca, miejsce w jego układzie)
     public event Action<long, int, Vector3>? NaprawaOdebrana;  // host: gracz skończył naprawę instalacji nr w miejscu
     public event Action? NowyGracz;                          // host: ktoś dołączył (wyślij mu stan kabiny)
     public event Action<string>? Rozlaczono;                  // klient: host zniknął albo nie udało się połączyć (powrót do menu)
@@ -73,28 +77,21 @@ public partial class Siec : Node
 
     public override void _Ready()
     {
-        Multiplayer.PeerConnected += id => { if (JestHostem) { Status = $"Dołączył gracz {id}"; NowyGracz?.Invoke(); } };
+        Multiplayer.PeerConnected += id => { if (JestHostem) { Status = $"Dołączył gracz {id}"; nieprzedstawieni[id] = Teraz(); NowyGracz?.Invoke(); } };
         Multiplayer.PeerDisconnected += id =>
         {
             if (!JestHostem) return;
-            if (Gracze.TryGetValue(id, out var g))
-            {   // fotel pilota zwolniony: jego stery przestają działać (inaczej samolot leciałby na ostatnim wychyleniu)
-                if (g.Fotel is 0 or 1) SteryAktywne[g.Fotel] = false;
-                if (g.Fotel >= 0)
-                {   // zerwane połączenie (np. Hamachi): stanowisko czeka na tego samego gracza (po nazwie)
-                    Rezerwacje[g.Nazwa.ToLowerInvariant()] = (g.Fotel, Teraz());
-                    WyslijMeldunek($"{g.Nazwa} stracił połączenie — stanowisko czeka {RezerwacjaS / 60:F0} min.");
-                }
-                else WyslijMeldunek($"{g.Nazwa} opuścił grę.");
-            }
-            Gracze.Remove(id);
+            nieprzedstawieni.Remove(id);
+            if (!Gracze.TryGetValue(id, out var g)) return;   // już usunięty (wrócił nowym połączeniem) albo nigdy się nie przedstawił
+            UsunGracza(g);
+            WyslijMeldunek(g.Fotel >= 0 ? $"{g.Nazwa} stracił połączenie — stanowisko czeka {RezerwacjaS / 60:F0} min." : $"{g.Nazwa} opuścił grę.");
             WyslijListe();
         };
         Multiplayer.ConnectedToServer += () =>
         {
             Status = ponawiam ? "Połączono ponownie" : "Połączono z hostem";
             ponawiam = false; bylPolaczony = true;
-            RpcId(1, MethodName.Przedstaw, NazwaLokalna);
+            RpcId(1, MethodName.Przedstaw, NazwaLokalna, Znak, WersjaSieci);
         };
         Multiplayer.ConnectionFailed += () =>
         {
@@ -114,7 +111,51 @@ public partial class Siec : Node
     // ---------------- ponowne dołączenie ----------------
     public const double RezerwacjaS = 180;          // jak długo stanowisko czeka na gracza po zerwaniu
     public const double PonawiajS = 120;            // jak długo klient próbuje wrócić
-    public readonly Dictionary<string, (int Fotel, double Czas)> Rezerwacje = new();
+    /// <summary>Host: miejsce, rana i imię gracza po zerwaniu, klucz = InfoGracza.Klucz.</summary>
+    public readonly Dictionary<string, (int Fotel, int Rana, string Nazwa, double Czas)> Rezerwacje = new();
+    readonly Dictionary<long, double> nieprzedstawieni = new();           // host: połączeni, którzy jeszcze nie podali imienia
+    readonly Dictionary<long, HashSet<int>> wcisniete = new();            // host: przyciski chwilowe trzymane przez gracza
+
+    /// <summary>Znak tej instalacji gry (losowy, zapisany w user://): odróżnia dwóch „Pilotów” i pozwala wrócić po ponownym uruchomieniu gry.</summary>
+    public static readonly string Znak = WczytajZnak();
+    static string WczytajZnak()
+    {
+        const string plik = "user://znak_gracza.txt";
+        if (Godot.FileAccess.FileExists(plik) && Godot.FileAccess.GetFileAsString(plik).Trim() is { Length: 32 } z) return z;
+        string n = Guid.NewGuid().ToString("N");
+        using var f = Godot.FileAccess.Open(plik, Godot.FileAccess.ModeFlags.Write);
+        f?.StoreString(n);
+        return n;
+    }
+
+    /// <summary>Zgodność danych sieciowych hosta i klienta: podnieś Protokol przy zmianie RPC; resztę liczy się z układu telemetrii, kabiny i foteli.</summary>
+    const int Protokol = 1;
+    static string WersjaSieci
+    {
+        get
+        {
+            uint h = 2166136261;
+            void Dodaj(string s) { foreach (char c in s) h = (h ^ c) * 16777619; h = (h ^ '|') * 16777619; }
+            foreach (var d in Kabina.Def) Dodaj(d.Id + d.N);
+            foreach (var k in Gra.KluczeFoteli) Dodaj(k);
+            return $"{Protokol}-{Tel.Ile}-{Kabina.Ile}-{RadioDepesze.Lista.Count}-{h:x8}";
+        }
+    }
+
+    /// <summary>Host: gracz znika z listy — stery i trzymane przyciski puszczone, miejsce i rana zapamiętane na powrót.</summary>
+    void UsunGracza(InfoGracza g)
+    {
+        Gracze.Remove(g.Id);
+        if (g.Fotel is 0 or 1) SteryAktywne[g.Fotel] = false;   // inaczej samolot leciałby na ostatnim wychyleniu
+        if (wcisniete.Remove(g.Id, out var w)) foreach (int i in w) KabinaZmieniona?.Invoke(i, 0);   // np. klucz telegraficzny
+        if (g.Klucz != "") Rezerwacje[g.Klucz] = (g.Fotel, g.Rana, g.Nazwa, Teraz());
+    }
+
+    /// <summary>Host: wszyscy wyleczeni — także ci, którzy właśnie stracili połączenie.</summary>
+    public void LeczRezerwacje()
+    {
+        foreach (var k in new List<string>(Rezerwacje.Keys)) { var r = Rezerwacje[k]; Rezerwacje[k] = (r.Fotel, 0, r.Nazwa, r.Czas); }
+    }
     string ostatniAdres = ""; bool bylPolaczony, ponawiam; double ponawiamDo, nastepnaProba;
     public bool Ponawiam => ponawiam;
     static double Teraz() => Time.GetTicksMsec() / 1000.0;
@@ -137,6 +178,9 @@ public partial class Siec : Node
 
     public override void _Process(double delta)
     {
+        if (nieprzedstawieni.Count > 0 && JestHostem)
+            foreach (var (id, t) in new Dictionary<long, double>(nieprzedstawieni))
+                if (Teraz() - t > 8) { nieprzedstawieni.Remove(id); Status = "Ktoś się połączył, ale nie może wejść — ma inną wersję gry"; }
         if (!ponawiam || Teraz() < nastepnaProba) return;
         if (Teraz() > ponawiamDo) { ponawiam = false; Status = "Nie udało się wrócić do gry (host niedostępny)"; Rozlaczono?.Invoke(Status); return; }
         nastepnaProba = Teraz() + 6;   // ENet sam zgłosi porażkę; to tylko zabezpieczenie
@@ -176,6 +220,7 @@ public partial class Siec : Node
         Multiplayer.MultiplayerPeer = new OfflineMultiplayerPeer();
         Bufor.Clear(); PrzesuniecieUstalone = false;
         SteryAktywne[0] = SteryAktywne[1] = false;
+        nieprzedstawieni.Clear(); wcisniete.Clear();
     }
 
     public void Solo()
@@ -193,7 +238,7 @@ public partial class Siec : Node
         if (e != Error.Ok) { Status = $"Nie można otworzyć portu {port}: {e}"; return e; }
         p.Host.Compress(ENetConnection.CompressionMode.RangeCoder);
         Multiplayer.MultiplayerPeer = p;
-        Gracze.Clear(); Boty.Clear();
+        Gracze.Clear(); Boty.Clear(); Rezerwacje.Clear();
         Gracze[1] = new InfoGracza { Id = 1, Nazwa = NazwaLokalna };
         Status = $"Host na porcie {port}";
         return Error.Ok;
@@ -214,26 +259,55 @@ public partial class Siec : Node
 
     // ---------------- gracze ----------------
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
-    void Przedstaw(string nazwa)
+    void Przedstaw(string nazwa, string znak, string wersja)
     {
         if (!JestHostem) return;
         long id = Multiplayer.GetRemoteSenderId();
-        Gracze[id] = new InfoGracza { Id = id, Nazwa = nazwa.Length > 24 ? nazwa[..24] : nazwa, Poz = new Vector3(0, 2.1f, 6f) };
-        string klucz = Gracze[id].Nazwa.ToLowerInvariant();
-        UsunStareRezerwacje();
-        if (Rezerwacje.TryGetValue(klucz, out var rez) && !Zajety(rez.Fotel))
+        nieprzedstawieni.Remove(id);
+        if (wersja != WersjaSieci)
         {
-            Gracze[id].Fotel = rez.Fotel;
-            Rezerwacje.Remove(klucz);
-            WyslijListe();
-            WyslijMeldunek($"{Gracze[id].Nazwa} wrócił na stanowisko.");
-            Status = $"Wrócił: {Gracze[id].Nazwa}";
-            NowyGracz?.Invoke();
+            RpcId(id, MethodName.Odmowa, "Host ma inną wersję gry — wszyscy muszą mieć ten sam plik gry.");
+            Status = $"{nazwa} ma inną wersję gry — nie może wejść";
             return;
         }
+        nazwa = nazwa.Trim();
+        if (nazwa == "") nazwa = "Pilot";
+        if (nazwa.Length > 24) nazwa = nazwa[..24];
+        string klucz = znak + "|" + nazwa.ToLowerInvariant();
+        // Ten sam gracz wrócił, zanim host zauważył zerwanie (ENet: 5–30 s): stare połączenie milczy, więc zwalniamy jego miejsce.
+        // Gdy stare żyje, to druga kopia gry na tym samym komputerze — osobny gracz.
+        foreach (var x in new List<InfoGracza>(Gracze.Values))
+            if (x.Klucz == klucz)
+            {
+                if (Teraz() - x.Slyszany > 1.5) { UsunGracza(x); (Multiplayer.MultiplayerPeer as ENetMultiplayerPeer)?.DisconnectPeer((int)x.Id, true); }
+                else klucz += "|" + id;
+            }
+        UsunStareRezerwacje();
+        bool wrocil = Rezerwacje.Remove(klucz, out var rez);
+        var g = new InfoGracza { Id = id, Nazwa = WolnaNazwa(wrocil ? rez.Nazwa : nazwa), Klucz = klucz, Slyszany = Teraz(), Poz = new Vector3(0, 2.1f, 6f) };
+        if (wrocil) { g.Rana = rez.Rana; if (rez.Fotel >= 0 && !Zajety(rez.Fotel)) g.Fotel = rez.Fotel; }
+        Gracze[id] = g;
         WyslijListe();
-        WyslijMeldunek($"{Gracze[id].Nazwa} dołączył do załogi.");
-        Status = $"Dołączył: {Gracze[id].Nazwa}";
+        WyslijMeldunek(!wrocil ? $"{g.Nazwa} dołączył do załogi." : g.Fotel >= 0 ? $"{g.Nazwa} wrócił na stanowisko." : $"{g.Nazwa} wrócił do gry.");
+        Status = $"{(wrocil ? "Wrócił" : "Dołączył")}: {g.Nazwa}";
+    }
+
+    /// <summary>Dwóch graczy z tym samym imieniem (np. domyślne „Pilot”): drugi dostaje numer.</summary>
+    string WolnaNazwa(string n)
+    {
+        bool Jest(string x) { foreach (var g in Gracze.Values) if (string.Equals(g.Nazwa, x, StringComparison.OrdinalIgnoreCase)) return true; return false; }
+        if (!Jest(n)) return n;
+        int i = 2;
+        while (Jest($"{n} {i}")) i++;
+        return $"{n} {i}";
+    }
+
+    /// <summary>Host nie wpuszcza (inna wersja gry): powrót do menu z powodem, bez prób ponownego łączenia.</summary>
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void Odmowa(string powod)
+    {
+        Status = powod; bylPolaczony = false; ponawiam = false;
+        Callable.From(() => { Gracze.Clear(); Boty.Clear(); Zamknij(); Rozlaczono?.Invoke(powod); }).CallDeferred();   // nie zamykać połączenia w środku odbioru
     }
 
     public void WyslijListe()
@@ -281,7 +355,7 @@ public partial class Siec : Node
     {
         if (!JestHostem) return;
         if (Gracze.TryGetValue(Multiplayer.GetRemoteSenderId(), out var g))
-        { g.Poz = poz; g.Yaw = yaw; g.Pitch = pitch; g.Postawa = (byte)postawa; g.Srodek = srodek; g.Obnizenie = obnizenie; g.Latarka = (byte)latarka; }
+        { g.Poz = poz; g.Yaw = yaw; g.Pitch = pitch; g.Postawa = (byte)postawa; g.Srodek = srodek; g.Obnizenie = obnizenie; g.Latarka = (byte)latarka; g.Slyszany = Teraz(); }
     }
 
     public void WyslijPozy()
@@ -350,14 +424,25 @@ public partial class Siec : Node
     void ObsluzFotel(long id, int fotel)
     {
         if (!Gracze.TryGetValue(id, out var g)) return;
-        if (fotel >= 0 && RezerwacjaFotela(fotel) is string r && r != g.Nazwa.ToLowerInvariant()) return;   // czeka na gracza, który stracił połączenie
-        if (fotel >= 0) foreach (var x in Gracze.Values) if (x.Fotel == fotel && x.Id != id) return; // zajęty
+        if (fotel < -1 || fotel >= Gra.Fotele.Count) return;
+        if (fotel >= 0 && RezerwacjaFotela(fotel) is string r && r != g.Klucz)
+        {   // czeka na gracza, który stracił połączenie
+            Powiedz(id, $"Stanowisko {Gra.NazwyFoteli[fotel]} czeka na gracza {Rezerwacje[r].Nazwa}, który stracił połączenie.");
+            return;
+        }
+        if (fotel >= 0)
+            foreach (var x in Gracze.Values)
+                if (x.Fotel == fotel && x.Id != id) { Powiedz(id, $"Stanowisko zajęte: {Gra.NazwyFoteli[fotel]} — {x.Nazwa}."); return; }
         if (g.Fotel is 0 or 1) SteryAktywne[g.Fotel] = false;
         g.Fotel = fotel;
         WyslijListe();
     }
 
+    /// <summary>Host: opróżnia fotel (zabity zdjęty przez kolegę).</summary>
+    public void ZwolnijFotel(long id) { if (JestHostem) ObsluzFotel(id, -1); }
+
     // ---------------- stery ----------------
+    readonly double[] sterySlyszane = { 0, 0 };
     public void WyslijStery(int fotel, Sterowanie s)
     {
         if (JestHostem) { PrzyjmijStery(fotel, s); return; }
@@ -384,7 +469,7 @@ public partial class Siec : Node
                       || poprz.Zaplon[0] != s.Zaplon[0] || poprz.Zaplon[1] != s.Zaplon[1];
         if (zmiana) ZmianaDzwigni[fotel] = Time.GetTicksMsec() / 1000.0;
         poprz.Kopiuj(s);
-        SteryAktywne[fotel] = true;
+        SteryAktywne[fotel] = true; sterySlyszane[fotel] = Teraz();
     }
 
     /// <summary>Host: łączy stery obu foteli (wolanty i pedały sprzężone mechanicznie, dźwignie wspólne).</summary>
@@ -393,7 +478,8 @@ public partial class Siec : Node
         // siły się dodają (do ±2): przy dużej prędkości dwóch wychyli ster dalej niż jeden (Samolot.Wychylenie)
         // ranny pilot steruje słabiej (0,75 / 0,45 siły), zabity wcale (Sim/RanyZalogi.cs)
         double ka = SilaPilota(0), kb = SilaPilota(1);
-        bool a = SteryAktywne[0] && ka > 0, b = SteryAktywne[1] && kb > 0;
+        // pilot, którego sieć zamilkła, puszcza stery po 1 s (zerwanie host widzi dopiero po 5–30 s)
+        bool a = SteryAktywne[0] && ka > 0 && Teraz() - sterySlyszane[0] < 1, b = SteryAktywne[1] && kb > 0 && Teraz() - sterySlyszane[1] < 1;
         if (!a && !b) { cel.Pochylenie = cel.Przechylenie = cel.Kierunek = 0; return; }
         var s0 = SteryFoteli[0]; var s1 = SteryFoteli[1];
         cel.Pochylenie = (a ? s0.Pochylenie * ka : 0) + (b ? s1.Pochylenie * kb : 0);
@@ -460,7 +546,11 @@ public partial class Siec : Node
         for (int i = 0; i < n; i++) { if ((maska[i / 8] & (1 << (i % 8))) != 0) w.Write(tel[i]); else w.Write((Half)tel[i]); }
     }
 
-    static bool PotrzebaFloat(int i, float v) => i == Tel.Wys || i == Tel.Zegar || i == Tel.WrogNadT || i >= Tel.Wr0 && i < Tel.Wr0 + Tel.WrIle * Systemy.IleWrogow && (i - Tel.Wr0) % Tel.WrIle is >= Tel.WrX and <= Tel.WrZ || !(Math.Abs(v) < 1000);   // + czas depeszy okrętu (kluczowanie 60 ms); NaN/∞ też jako float
+    // Half ma 11 bitów: przy 256–1000 skok 0,25–0,5 (ponton i torpeda skakały), przy 64 s czasu depeszy 0,06 s (tyle co kropka Morse'a)
+    static readonly HashSet<int> Dokladne = new() { Tel.Wys, Tel.Zegar, Tel.WrogNadT, Tel.RadioOdpT, Tel.Kurs, Tel.ZyroKurs, Tel.Qnh, Tel.PontonX, Tel.PontonZ,
+        Tel.CelX, Tel.CelZ, Tel.Torp0 + 1, Tel.Torp0 + 2, Tel.Torp0 + 4, Tel.Torp0 + 5, Tel.WybX, Tel.WybZ, Tel.CelownikX, Tel.CelownikZ };
+
+    static bool PotrzebaFloat(int i, float v) => Dokladne.Contains(i) || i >= Tel.Wr0 && i < Tel.Wr0 + Tel.WrIle * Systemy.IleWrogow && (i - Tel.Wr0) % Tel.WrIle is >= Tel.WrX and <= Tel.WrZ || !(Math.Abs(v) < 1000);   // + czas depeszy okrętu (kluczowanie 60 ms); NaN/∞ też jako float
 
     static float[] CzytajTelemetrie(BinaryReader r)
     {
@@ -523,6 +613,7 @@ public partial class Siec : Node
             rozrzut += (Math.Abs(off - PrzesuniecieZegara) - rozrzut) * 0.05;
             PrzesuniecieZegara += (off - PrzesuniecieZegara) * 0.05;
         }
+        if (Bufor.Count > 0 && m.Czas == Bufor[^1].Czas) { Bufor[^1] = m; return; }   // pauza: czas stoi, ale napis PAUZA i przyrządy mają dojść
         if (Bufor.Count > 0 && m.Czas <= Bufor[^1].Czas) { if (m.Czas < Bufor[^1].Czas - 1) Bufor.Clear(); else return; }
         Bufor.Add(m);
         if (Bufor.Count > 40) Bufor.RemoveRange(0, Bufor.Count - 40);
@@ -568,6 +659,9 @@ public partial class Siec : Node
                         var e = ea.Slerp(eb, (float)u);
                         t2[o + Tel.WrQW] = e.W; t2[o + Tel.WrQX] = e.X; t2[o + Tel.WrQY] = e.Y; t2[o + Tel.WrQZ] = e.Z;
                     }
+                    // czas depeszy w eterze: bez interpolacji klucz Morse'a „drżał” o cały odstęp migawek (33 ms)
+                    foreach (int k in new[] { Tel.RadioOdpT, Tel.WrogNadT })
+                        if (a.Tel[k] >= 0 && b.Tel[k] >= a.Tel[k]) t2[k] = (float)(a.Tel[k] + (b.Tel[k] - a.Tel[k]) * u);
                     wynik.Tel = t2;
                 }
                 return true;
@@ -591,7 +685,13 @@ public partial class Siec : Node
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 3)]
     void Element(int idx, float v)
     {
-        if (!JestHostem || idx < 0 || idx >= Kabina.Ile || !Gracze.ContainsKey(Multiplayer.GetRemoteSenderId())) return;
+        long id = Multiplayer.GetRemoteSenderId();
+        if (!JestHostem || idx < 0 || idx >= Kabina.Ile || !Gracze.ContainsKey(id)) return;
+        if (Kabina.Def[idx].Rodzaj == RodzajEl.Chwilowy)
+        {   // zapamiętaj trzymane przyciski: po zerwaniu połączenia trzeba je puścić (UsunGracza)
+            if (!wcisniete.TryGetValue(id, out var w)) wcisniete[id] = w = new HashSet<int>();
+            if (v > 0.5f) w.Add(idx); else w.Remove(idx);
+        }
         KabinaZmieniona?.Invoke(idx, v);
     }
 
@@ -616,6 +716,13 @@ public partial class Siec : Node
     {
         MeldunekOdebrany?.Invoke(tekst);
         if (Polaczony && JestHostem) Rpc(MethodName.Meldunek, tekst);
+    }
+
+    /// <summary>Host: meldunek tylko dla jednego gracza.</summary>
+    void Powiedz(long id, string tekst)
+    {
+        if (id == MojeId) MeldunekOdebrany?.Invoke(tekst);
+        else RpcId(id, MethodName.Meldunek, tekst);
     }
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 3)]
@@ -657,7 +764,7 @@ public partial class Siec : Node
     public const int ZdReset = 1, ZdUrwanie = 2, ZdPlywak = 3, ZdNamiar = 4, ZdKontakt = 5;
     public const int PolResetWoda = 1, PolResetPowietrze = 2, PolMasa = 3, PolMorze = 4, PolPauza = 5,
         PolRozruch = 6, PolAwarieLosowe = 7, PolAwariaTeraz = 8, PolNapraw = 9, PolZimnyStart = 10, PolPokazAwarie = 11, PolDepesza = 12, PolNamiar = 13, PolKontakt = 14,
-        PolWrog = 15, PolCelownik = 16, PolKotwica = 17, PolPonton = 18, PolPontonOdczep = 19, PolOpusc = 20, PolUderzenie = 21;
+        PolWrog = 15, PolCelownik = 16, PolKotwica = 17, PolPonton = 18, PolPontonOdczep = 19, PolOpusc = 20, PolUderzenie = 21, PolZdejmij = 22;   // 22: zdjęcie zabitego z fotela (arg = fotel)
 
     public void WyslijZdarzenie(int rodzaj, int arg)
     {
@@ -684,8 +791,8 @@ public partial class Siec : Node
         if (!JestHostem) return;
         long id = Multiplayer.GetRemoteSenderId();
         // polecenia testowe może wydać tylko gracz w fotelu pilota lub drugiego pilota
-        // wyjątek: uderzenie ciałem o kadłub zgłasza stojący (Sim/PostawaZalogi.cs, rana liczy host)
-        if (Gracze.TryGetValue(id, out var g) && (g.Fotel >= 0 || rodzaj == PolUderzenie)) PolecenieOdebrane?.Invoke(rodzaj, arg, id);
+        // (Gra.NaPolecenie); radio, radar i lista awarii działają też na stojąco przy pulpicie, a uderzenie o kadłub zgłasza stojący
+        if (Gracze.ContainsKey(id)) PolecenieOdebrane?.Invoke(rodzaj, arg, id);
     }
 
     // ---------------- ogień km (strzelcy): początek/koniec serii i stan skrzynki; host rozsyła dalej ----------------
@@ -709,6 +816,19 @@ public partial class Siec : Node
     void Ogien_(long od, int bron, bool spust, int stan)
     {
         if (od != MojeId) OgienOdebrany?.Invoke(bron, spust, stan);
+    }
+
+    /// <summary>Strzelec → host: mój pocisk trafił Zero (miejsce w układzie myśliwca). Rozstrzyga ekran strzelca: widzi Zero opóźnione
+    /// o bufor i sieć (0,1–0,3 s = kilkanaście metrów), więc te same serie liczone u hosta przechodziły obok.</summary>
+    public void WyslijTrafienie(int bron, int nr, Vector3 gdzie)
+    {
+        if (Polaczony && !JestHostem) RpcId(1, MethodName.TrafienieDoHosta, bron, nr, gdzie);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 4)]
+    void TrafienieDoHosta(int bron, int nr, Vector3 gdzie)
+    {
+        if (JestHostem && Gracze.TryGetValue(Multiplayer.GetRemoteSenderId(), out var g) && Gra.BronFotela(g.Fotel) == bron) TrafienieOdebrane?.Invoke(bron, nr, gdzie);
     }
 
     // ---------------- dziury w poszyciu (host → wszyscy) i naprawy instalacji (gracz → host) ----------------

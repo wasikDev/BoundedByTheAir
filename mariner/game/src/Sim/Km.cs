@@ -1,7 +1,7 @@
 // Karabin maszynowy Browning M2 .50 (AN-M2 lotniczy) na stanowiskach strzeleckich: kadencja, amunicja w skrzynce,
 // nagrzewanie lufy i zacięcia, wymiana skrzynki; pocisk z oporem powietrza i grawitacją. Bez Godota (testy w konsoli).
 // Stan km liczy komputer strzelca (jego spust, jego skrzynka); pozostali dostają tylko zdarzenia „ognia” (Siec.Ogien)
-// i rysują te same serie u siebie. Trafienia rozstrzyga host (od PR z samolotem nieprzyjaciela).
+// i rysują te same serie u siebie. Trafienia w Zero zgłasza hostowi komputer strzelca (od 2026-12-22, Siec.WyslijTrafienie), skutki liczy host.
 using System;
 
 namespace Mariner.Sim;
