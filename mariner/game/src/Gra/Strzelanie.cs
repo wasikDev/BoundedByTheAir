@@ -34,6 +34,8 @@ public partial class Strzelanie : Node3D
         public double Ulamek;                  // zdalne serie: akumulator kadencji
         public int Nr;                         // zdalne serie: numer naboju (smugi)
         public double Blysk;                   // czas od ostatniego strzału (płomień)
+        public Vector2 Drzenie;                // drżenie łoża po ostatnim strzale (rad: azymut, elewacja), tylko obraz
+        public Slad Dym = null!;               // dym prochowy z luf, zostaje w powietrzu
         public OmniLight3D Swiatlo = null!;
         public readonly BlyskLufy[] Blyski = new BlyskLufy[2];   // na każdą lufę
         public CpuParticles3D Luski = null!;
@@ -113,7 +115,7 @@ void fragment() {
     /// <summary>Wszyscy: czy w tym miejscu stoi okręt (iskry zamiast rozbryzgu).</summary>
     public Func<W3, bool>? JestOkret;
     /// <summary>Lokalny strzelec oddał strzał (odrzut kamery).</summary>
-    public event Action? Odrzut;
+    public event Action<bool>? Odrzut;   // true = wieżyczka
 
     public void Zbuduj(Node3D wnetrzeModelu, Geometria geo)
     {
@@ -133,7 +135,8 @@ void fragment() {
         matIskry = Czastki.Mat(new Color(1f, 0.7f, 0.3f, 0.8f), true, true);   // świecący punkt zamiast kwadratu
         matPyl = Czastki.MatDym();
         grPyl = Czastki.Grad((0, new Color(0.6f, 0.58f, 0.55f, 0.5f)), (1, new Color(0.7f, 0.7f, 0.7f, 0)));
-        for (int t = 0; t < trafienia.Length; t++) trafienia[t] = new BlyskLufy(Czastki.Kotwica!, 0, 0.5f);
+        var grProch = Czastki.Grad((0, new Color(0.78f, 0.77f, 0.75f, 0)), (0.06f, new Color(0.78f, 0.77f, 0.75f, 0.26f)), (0.4f, new Color(0.82f, 0.82f, 0.82f, 0.15f)), (1, new Color(0.85f, 0.85f, 0.85f, 0)));
+        for (int t = 0; t < trafienia.Length; t++) trafienia[t] = new BlyskLufy(Czastki.Kotwica!, 0, 0.9f, 0.05, 0.005f);   // rozmiar, 0,05 s i 5 mrad z daleka: zgadnięte, żeby strzelec widział, że trafia
         var matLuski = new StandardMaterial3D { AlbedoColor = new Color(0.78f, 0.6f, 0.25f), Metallic = 0.8f, Roughness = 0.35f };
         int i = 0;
         foreach (var k in Bronie)
@@ -141,8 +144,8 @@ void fragment() {
             if (!geo.Bron.TryGetValue($"WIEZ_{k}_EL", out var p)) continue;
             bool wieza = Wieza(k);
             var s = new Stanowisko { Klucz = k, Os = new Vector3((float)p[0], (float)p[1], (float)p[2]), Km = wieza ? Km.Wiezyczka(11 + i++) : new Km(11 + i++), Wieza = wieza };
-            s.Swiatlo = new OmniLight3D { LightColor = new Color(1f, 0.7f, 0.35f), LightEnergy = 0, OmniRange = 3.5f, OmniAttenuation = 1.5f, LightSpecular = 0.15f, LightVolumetricFogEnergy = 0, ShadowEnabled = false };
-            for (int l = 0; l < 2; l++) s.Blyski[l] = new BlyskLufy(wnetrze, 0.5f, 0.26f);   // .50: ok. 0,5 m (zgadnięte)
+            s.Swiatlo = new OmniLight3D { LightColor = new Color(1f, 0.7f, 0.35f), LightEnergy = 0, OmniRange = 4.5f, OmniAttenuation = 1.5f, LightSpecular = 0.15f, LightVolumetricFogEnergy = 0, ShadowEnabled = false };
+            for (int l = 0; l < 2; l++) s.Blyski[l] = new BlyskLufy(wnetrze, 0.7f, 0.34f);   // .50: ok. 0,7 m (zgadnięte)
             s.Luski = new CpuParticles3D
             {
                 Emitting = false, Amount = 9, Lifetime = 0.7, LocalCoords = true, OneShot = false,
@@ -150,6 +153,15 @@ void fragment() {
                 Direction = new Vector3(0, -1, 0), Spread = 25, InitialVelocityMin = 1.2f, InitialVelocityMax = 2f,
                 Gravity = new Vector3(0, -9.8f, 0), AngularVelocityMin = -720, AngularVelocityMax = 720,
             };
+            // dym prochowy: jasny, rzadki kłąb przy wylotach, zostaje w powietrzu za samolotem (gęstość i czas zgadnięte)
+            var dym = new CpuParticles3D
+            {
+                Emitting = false, Amount = 140, Lifetime = 0.9, Spread = 14, InitialVelocityMin = 5, InitialVelocityMax = 14, DampingMin = 10, DampingMax = 18,
+                Mesh = new QuadMesh { Size = new Vector2(1.5f, 1.5f), Material = matPyl }, Gravity = new Vector3(0, 0.3f, 0),
+                ScaleAmountMin = 0.6f, ScaleAmountMax = 1.1f, ScaleAmountCurve = Czastki.Rosnie(0.2f), ColorRamp = grProch, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+            };
+            Czastki.Obrot(dym, 40);
+            s.Dym = new Slad(dym, true);
             s.Huk = new AudioStreamPlayer3D { Stream = strzal, Bus = Ustawienia.SzynaEfekty, UnitSize = 8, MaxPolyphony = 10, MaxDistance = 3000, Position = s.Os };
             s.Huk.UnitSize = 10;   // strzał trwa ~0,62 s, więc przy 800/min nakłada się 8–9; mniejsza polifonia ucinałaby wybrzmienia
             s.Huk2 = new AudioStreamPlayer3D { Stream = strzal, Bus = Ustawienia.SzynaEfekty, UnitSize = 10, MaxPolyphony = 10, MaxDistance = 3000, Position = s.Os };
@@ -237,7 +249,8 @@ void fragment() {
                 huk.VolumeDb = WzmHuku - (s.Wieza && s.Lufa == 1 ? 1.5f : 0);
                 huk.Play();
                 s.Strzelal = true;
-                if (wlasna) Odrzut?.Invoke();
+                s.Drzenie = new Vector2((float)Gauss(), (float)Gauss()) * (s.Wieza ? 0.0022f : 0.004f);
+                if (wlasna) Odrzut?.Invoke(s.Wieza);
             }
             if (s.Strzelal && !ognia)
             {   // koniec serii: wybrzmienie (echo, pogłos kadłuba)
@@ -248,9 +261,12 @@ void fragment() {
             s.Blysk += dt;
             // światło błysku przed wylotem (lampa bez cieni: przy samej lufie świeciła przez kadłub na wnętrze wieżyczki)
             s.Swiatlo.Position = wylot + kier * 0.6f;
-            s.Swiatlo.LightEnergy = s.Blysk < 0.03 ? Mathf.Lerp(1.6f, 0.4f, SwiatPogody()) : 0;
+            s.Swiatlo.LightEnergy = s.Blysk < 0.03 ? Mathf.Lerp(3f, 1.5f, SwiatPogody()) : 0;
+            bool pali = ognia && s.Km.Stan == StanKm.Gotowy;
+            s.Dym.P.Emitting = pali;
+            if (pali) s.Dym.Krok(wnetrze, wylot + kier * 0.35f, new Vector3(0.12f, 0.08f, 0.12f), kier); else s.Dym.Przerwij();
             s.Luski.Position = s.Os - kier * 0.25f;
-            s.Luski.Emitting = ognia && s.Km.Stan == StanKm.Gotowy && !s.Wieza;   // wieżyczki: łuski do zsypu pod wieżyczką
+            s.Luski.Emitting = pali && !s.Wieza;   // wieżyczki: łuski do zsypu pod wieżyczką
         }
 
         // lot pocisków; podkroki, żeby trafić w okręt i wodę (866 m/s = 14 m na klatkę przy 60 fps)
@@ -325,8 +341,8 @@ void fragment() {
         var p = new CpuParticles3D
         {
             Emitting = true, OneShot = true, Amount = 16, Lifetime = 1.0, Explosiveness = 0.95f,
-            Mesh = new QuadMesh { Size = new Vector2(0.35f, 0.35f), Material = matPiany },
-            Direction = Vector3.Up, Spread = 16, InitialVelocityMin = 4, InitialVelocityMax = 10,
+            Mesh = new QuadMesh { Size = new Vector2(0.8f, 0.8f), Material = matPiany },
+            Direction = Vector3.Up, Spread = 10, InitialVelocityMin = 4, InitialVelocityMax = 10,
             Gravity = new Vector3(0, -9.8f, 0), ScaleAmountMin = 0.6f, ScaleAmountMax = 1.5f,
             Position = SamolotWizual.Wek(gdzie - poczatek),
         };
@@ -357,11 +373,14 @@ void fragment() {
         if (efektow > 30) return;
         Dodaj(new CpuParticles3D
         {
-            Emitting = true, OneShot = true, Amount = 3, Lifetime = 0.7, Explosiveness = 1f, Spread = 180, InitialVelocityMin = 1, InitialVelocityMax = 3,
-            Mesh = new QuadMesh { Size = new Vector2(1.1f, 1.1f), Material = matPyl }, Gravity = Vector3.Zero, AnimOffsetMax = 1,
+            Emitting = true, OneShot = true, Amount = 5, Lifetime = 1.1, Explosiveness = 1f, Spread = 180, InitialVelocityMin = 1, InitialVelocityMax = 3,
+            Mesh = new QuadMesh { Size = new Vector2(1.8f, 1.8f), Material = matPyl }, Gravity = Vector3.Zero, AnimOffsetMax = 1,
             ScaleAmountCurve = Czastki.Rosnie(0.3f), ColorRamp = grPyl, Position = SamolotWizual.Wek(gdzie - poczatek),
         });
     }
+
+    /// <summary>Samo trafienie w Zero na obrazie (ujęcia, GraUjeciaWalki.cs).</summary>
+    public void PokazTrafienie(W3 gdzie, W3 poczatek) { Iskry(gdzie, poczatek); BlyskTrafienia(gdzie, poczatek); }
 
     void Dodaj(CpuParticles3D p)
     {

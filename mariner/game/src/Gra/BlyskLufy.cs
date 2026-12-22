@@ -8,21 +8,22 @@ namespace Mariner.Gra;
 
 public sealed class BlyskLufy
 {
-    const double Trwa = 0.02;   // s
+    readonly double trwa;   // s
     static ShaderMaterial? matStozek, matTarcza;
     readonly MeshInstance3D? stozek;
     readonly MeshInstance3D tarcza;
     readonly float dl, szer;
     double t = 1;
 
-    /// <summary>dl, szer: stożek płomienia (m); dl = 0: sama tarcza (błysk trafienia).</summary>
-    public BlyskLufy(Node3D rodzic, float dl, float szer)
+    /// <summary>dl, szer: stożek płomienia (m); dl = 0: sama tarcza (błysk trafienia). minKat: najmniejsza szerokość z daleka (rad).</summary>
+    public BlyskLufy(Node3D rodzic, float dl, float szer, double trwa = 0.02, float minKat = 0.002f)
     {
-        this.dl = dl; this.szer = szer;
+        this.dl = dl; this.szer = szer; this.trwa = trwa;
         MeshInstance3D Nowy(ShaderMaterial m) { var i = new MeshInstance3D { Mesh = new QuadMesh { Size = Vector2.One, Material = m }, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, ExtraCullMargin = 4 }; rodzic.AddChild(i); return i; }
         matStozek ??= Mat(true); matTarcza ??= Mat(false);
         if (dl > 0) stozek = Nowy(matStozek);
         tarcza = Nowy(matTarcza);
+        tarcza.SetInstanceShaderParameter("min_kat", minKat);
     }
 
     static ShaderMaterial Mat(bool stozek)
@@ -54,7 +55,7 @@ public sealed class BlyskLufy
     public void Krok(double dt)
     {
         t += dt;
-        if (t < Trwa || !tarcza.Visible) return;
+        if (t < trwa || !tarcza.Visible) return;
         tarcza.Visible = false;
         if (stozek != null) stozek.Visible = false;
     }
@@ -65,10 +66,11 @@ render_mode unshaded, blend_premul_alpha, cull_disabled, depth_draw_never, shado
 uniform sampler2D szum : filter_linear_mipmap, repeat_enable;
 uniform float jasnosc = 1.5;
 instance uniform float ziarno = 0.0;
+instance uniform float min_kat = 0.002;
 void vertex() {
     vec3 o = MODEL_MATRIX[3].xyz;
     vec3 dk = INV_VIEW_MATRIX[3].xyz - o;
-    float mi = length(dk) * 0.002;
+    float mi = length(dk) * min_kat;
     float sx = max(length(MODEL_MATRIX[0].xyz), mi);
 #ifdef STOZEK
     vec3 y = MODEL_MATRIX[1].xyz;

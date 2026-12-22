@@ -291,7 +291,7 @@ public partial class Gra : Node3D
                 }
             return false;
         };
-        strz.Odrzut += () => Drgania.Odrzut += 1;
+        strz.Odrzut += wieza => wstrzas.Strzal(wieza);
         UstawDziurySieci();
         siec.TrafienieOdebrane += (bron, nr, g) => { sys.TrafienieStrzelca(nr, W(g)); trafienZdalnie++; };
         siec.NowyGracz += () =>   // zacięcia, puste skrzynki i trwające serie u dołączającego jak u reszty
@@ -639,6 +639,7 @@ public partial class Gra : Node3D
     }
     readonly Dictionary<string, (float Az, float El)> katBroni = new();
     float wlazL, wlazP;
+    readonly WstrzasStrzelca wstrzas = new();
 
     void AktualizujBron(float dt)
     {
@@ -689,9 +690,10 @@ public partial class Gra : Node3D
                 km.Gotowa = zasilana && (!burta || wlaz >= 1 && Mathf.Abs(azC - az) < 0.25f && Mathf.Abs(elC - el) < 0.25f);
                 km.Moja = strzelcy.TryGetValue(g, out var w_) && w_.Ja;
                 if (!strzelcy.ContainsKey(g)) km.Spust = false;
-                // odrzut: lufa cofa się o ~2 cm przy strzale
-                float cof = km.Blysk < 0.04 ? 0.02f * (1 - (float)km.Blysk / 0.04f) : 0;
-                wiz.UstawBron(g, az, el, cof);
+                // odrzut: broń cofa się o 3 cm i wraca w 0,07 s, a łoże drży (tylko obraz; tor pocisku liczy Strzelanie z Az/El)
+                float cof = km.Blysk < 0.07 ? 0.03f * (1 - (float)km.Blysk / 0.07f) : 0;
+                var drz = km.Drzenie * Mathf.Exp(-(float)km.Blysk * 25);
+                wiz.UstawBron(g, az + drz.X, el + drz.Y, cof);
             }
             else wiz.UstawBron(g, az, el);
             if (burta)
@@ -1371,6 +1373,7 @@ public partial class Gra : Node3D
         // kamera w świecie (podwójna precyzja), potem pływający początek
         var qG = SamolotWizual.Kwat(q);
         Drgania.Krok(tel, delta);
+        wstrzas.Krok((float)delta);   // odrzut własnego km (WstrzasStrzelca.cs)
         W3 kamSw; Basis kamBaza;
         var oczyModel = (ujecieOczy ?? OczyModel()) + ujeciePrzes;
         if (widok3)
@@ -1380,9 +1383,10 @@ public partial class Gra : Node3D
         else if (!kameraZewn)
         {
             var lok = ObrotCiala((float)delta) * new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch);
-            var wzgl = new W3(oczyModel.X, oczyModel.Y, oczyModel.Z) - sim.SrodekMasyModelu;
+            var oko = oczyModel + lok * wstrzas.Przesuniecie(Ustawienia.D.KomfortKamery);
+            var wzgl = new W3(oko.X, oko.Y, oko.Z) - sim.SrodekMasyModelu;
             kamSw = poz + q.Obroc(wzgl);
-            kamBaza = NaZewnatrz && zew!.S == PozaSamolotem.Stan.Plywa ? KameraPlywaka() : new Basis(qG) * lok * Drgania.Glowa() * PrzechylKamery((float)delta);   // drżenie głowy: silniki, fale, trzepotanie (Drgania.cs)
+            kamBaza = NaZewnatrz && zew!.S == PozaSamolotem.Stan.Plywa ? KameraPlywaka() : new Basis(qG) * lok * Drgania.Glowa() * wstrzas.Obrot(Ustawienia.D.KomfortKamery, fovAkt) * PrzechylKamery((float)delta);   // drżenie głowy: silniki, fale, trzepotanie (Drgania.cs)
         }
         else
         {
