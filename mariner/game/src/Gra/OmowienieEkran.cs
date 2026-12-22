@@ -88,6 +88,7 @@ public partial class OmowienieEkran : Control
             : $"T+ {RaportMisji.Mm(R.CzasKontaktu)}   {(R.Wykrycie == "radar" ? "RADAR" : "WZROKOWO")}, {R.OdlWykryciaKm:F1} km, {R.WysWykryciaFt:F0} ft"); y += 18;
         Wiersz(y, "meldunek do bazy (R)", R.CzasMeldunku < 0 ? (R.CzasKontaktu < 0 ? "—" : "NIE ZAMELDOWANO")
             : $"T+ {RaportMisji.Mm(R.CzasMeldunku)}   {RaportMisji.Mm(R.CzasMeldunku - R.CzasKontaktu)} od kontaktu"); y += 18;
+        Wiersz(y, "atak na okręt", R.Atak == StanAtaku.Brak ? "—" : Misja.OpisAtaku((int)R.Atak) + (R.Atak is StanAtaku.Zaniechany or StanAtaku.Trwa ? "" : R.WynikZameldowany ? ", wynik zameldowany" : ", wynik NIEZAMELDOWANY")); y += 18;
         Wiersz(y, "wodowanie", !R.Przyziemienie ? "—" : $"{R.OpisWodowania()}, {R.PrzyzOdlBazyKm:F1} km od bazy" + (R.CzasWodowania >= 0 ? $", koniec T+ {RaportMisji.Mm(R.CzasWodowania)}" : "")); y += 18;
         Wiersz(y, "paliwo", $"zużyto {R.PaliwoZuzyteGal:F0} gal, zostało {R.PaliwoZostaloGal:F0} gal" + (R.ZrzuconoGal > 1 ? $", zrzucono {R.ZrzuconoGal:F0} gal" : "")); y += 18;
 
@@ -121,6 +122,11 @@ public partial class OmowienieEkran : Control
         {
             R.CzasKontaktu < 0 ? "brak echa celu" : R.Wykrycie == "radar" ? $"echo z {R.OdlWykryciaKm:F1} km (możliwe {R.ZasiegRadaruKm:F0} km)" : "radar nie wykrył — okręt zobaczono z okien",
             R.RadarSlaby ? "słaby magnetron (zasięg o połowę)" : "",
+        });
+        if (R.Atak != StanAtaku.Brak) y = Stanowisko(y, "bombardier", Gracz("bombardier"), R.OcenaAtaku(), new[]
+        {
+            $"bomby: {R.BombyZrzucone} zrzucone, {R.BombyTrafione} trafione, {R.BombyBliskie} przy burcie",
+            $"torpedy: {R.TorpedyZrzucone} zrzucone, {R.TorpedyTrafione} trafione",
         });
         y = Stanowisko(y, "mechanik", Gracz("mechanik"), R.OcenaAwarii("MECH"), new[]
         {

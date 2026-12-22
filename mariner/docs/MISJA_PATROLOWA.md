@@ -9,6 +9,11 @@ Cel: dać całej załodze wspólne zadanie na jeden lot.
    nawigator dostaje linię namiaru na arkuszu i z dwóch namiarów wyznacza kurs na okręt (`STANOWISKO_RADIA.md`, `src/Sim/NasluchWroga.cs`).
 3. **Kontakt** – echo okrętu na PPI (zasięg zależy od wysokości: horyzont radarowy) albo okręt w odległości < 9 km.
 4. **Zameldowano** – radiooperator wysyła depeszę do bazy (4235 kHz) i dostaje odpowiedź.
+   **Atak na okręt**: razem z potwierdzeniem przychodzi ROZKAZ ATAKU (`Misja.KrokAtaku`, `Sim/SystemyAtak.cs`). Piloci włączają celownik (pulpit 35), P.D.I. (34) i wkładają klucz bomb (32),
+   bombardier przygotowuje tablicę i zaznacza okręt (B, LPM), pilot leci wg P.D.I.; można też użyć torped. Po każdym zrzucie jest ocena: trafienie, wybuch przy burcie albo pudło z odległością i kierunkiem.
+   Atak kończy się, gdy okręt tonie, gdy nie ma już bomb ani torped, albo po odejściu 20 km (11 Mm) od okrętu (bez zrzutu = „atak zaniechany”).
+   Radiooperator melduje wynik (SUNK / DAMAGED / NO HITS, koniec listy depesz). Wynik jest w raporcie z lotu. Bota-bombardiera nie ma.
+   Sieć: `Tel.Atak` (277) = stan + 8 (wynik czeka na depeszę) + 16·kod IFF. Test: `misja_cala`. Zgadnięte: 20 km, progi ocen.
 5. **Powrót** – baza bliżej niż 30 km (radiolatarnia BZ 355 kHz albo BEACON radaru).
 6. **Kotwiczenie** – po wodowaniu (< 5 km od bazy, < 10 kt; tu zamykany jest raport lądowania) trzeba podejść do tendera (≤ 1,2 km), zwolnić poniżej 6 kt i rzucić kotwicę (**Insert**, piloci; ponownie = podniesienie). Gdy kotwica leży i samolot stoi (< 3 kt; lina może być luźna), po 15 s misja się kończy.
 7. **Koniec** – podsumowanie: czasy etapów, zużyte paliwo, a u wszystkich raport z lotu (klawisz O, `OMOWIENIE_PO_MISJI.md`).

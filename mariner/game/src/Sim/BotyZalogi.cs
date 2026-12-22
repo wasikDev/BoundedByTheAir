@@ -40,7 +40,7 @@ public class BotyZalogi
     {
         Napiecie = y.Napiecie, Go9Grzanie = y.Go9Grzanie, RadarGrzanie = y.RadarGrzanie, ApuCisnOleju = y.ApuCisnOleju,
         DzialaL = y.Dziala[0], DzialaP = y.Dziala[1], PradPrzyrz = y.PradDlaPrzyrzadow,
-        AntenaWl = y.AntenaUrwana ? -1 : y.AntenaWleczona, BazaOdlM = y.BazaOdlM, Noc = Pogoda.Ciemno(y.Zegar),
+        AntenaWl = y.AntenaUrwana ? -1 : y.AntenaWleczona, BazaOdlM = y.BazaOdlM, Atak = y.Misja.AtakTrwa, KodIff = y.Misja.KodIff, Noc = Pogoda.Ciemno(y.Zegar),
     };
 
     // ------------------------------------------------------------------------------------------------
@@ -148,12 +148,12 @@ public class BotyZalogi
 
     // ---------------- radio ----------------
     Misja? misja;
-    double ostatniKontakt = -999, ostatniSos = -999;
+    double ostatniKontakt = -999, ostatniSos = -999, ostatniWynik = -999;
     int sosNaStart = -1;
     void NowaMisja(Systemy y)
     {
         misja = y.Misja;
-        ostatniKontakt = ostatniSos = -999; sosNaStart = -1;
+        ostatniKontakt = ostatniSos = ostatniWynik = -999; sosNaStart = -1;
         nawEtap = (EtapMisji)(-1); nawKurs = -999; nawCzas = -999; nawPunkt = 0; nawSektorOsiagniety = false;
         nawBlad = (los.NextDouble() * 2 - 1) * 3;   // (zgadnięte) błąd zliczenia nawigatora ±3°
         radarCzas = -999; wywolania.Clear();
@@ -178,6 +178,15 @@ public class BotyZalogi
         var r = ListaRozruchu.RuchRozruchu("radio", y.K, w);
         if (Ustaw(y, r)) return true;
         if (r.Czeka != "") return false;
+        if (m.WynikDoZameldowania && m.Etap is EtapMisji.Zameldowano or EtapMisji.Powrot && !s.NaWodzie)
+        {   // wynik ataku na okręt, ponawiany jak meldunek o kontakcie
+            var rn = ListaRozruchu.RuchNadajnika(y.K, w);
+            if (Ustaw(y, rn)) return true;
+            if (rn.Czeka != "" || y.NadajeAutomat || y.OdpowiedzZa > 0 || m.Czas - ostatniWynik < 50) return false;
+            y.NadajDepesze(Depesza(RodzajDepeszy.Wynik) + (int)(m.Atak - StanAtaku.Zatopiony)); ostatniWynik = m.Czas;   // kolejność depesz jak StanAtaku
+            y.Meldunki.Add("Radio: nadaję do bazy wynik ataku.");
+            return true;
+        }
         var rl = ListaRozruchu.RuchWLocie("radio", m.Etap, y.K, w);
         if (Ustaw(y, rl)) return true;
         if (m.Etap == EtapMisji.Kontakt && rl.Gotowe && !y.NadajeAutomat && y.OdpowiedzZa <= 0 && m.Czas - ostatniKontakt > 50)
@@ -210,7 +219,7 @@ public class BotyZalogi
     void RadarMeldunki(double dt, Samolot s, Systemy y)
     {
         var m = y.Misja;
-        if (m.Czas - radarCzas < 60) return;   // (zgadnięte) meldunek co minutę
+        if (m.Czas - radarCzas < (m.AtakTrwa ? 30 : 60)) return;   // (zgadnięte) meldunek co minutę
         if (m.Etap is EtapMisji.Kontakt or EtapMisji.Zameldowano && !y.RadarBeacon && y.CelNaRadarze(s))
         {
             double nam = y.CelNamiarDeg + (los.NextDouble() * 2 - 1) * 3, odl = y.CelOdlM / 1852 * (1 + (los.NextDouble() * 2 - 1) * 0.05);
@@ -229,7 +238,7 @@ public class BotyZalogi
     static string Strona(double nam) => Math.Abs(nam) > 175 ? "prosto za ogonem" : Math.Abs(nam) < 3 ? "prosto przed dziobem" : $"{Math.Abs(nam):F0}° w {(nam > 0 ? "prawo" : "lewo")}";
 
     // ---------------- nawigator ----------------
-    EtapMisji nawEtap; double nawKurs, nawCzas, nawBlad; int nawPunkt; bool nawSektorOsiagniety;
+    EtapMisji nawEtap; bool nawAtak; double nawKurs, nawCzas, nawBlad; int nawPunkt; bool nawSektorOsiagniety;
     bool Nawigator(Samolot s, Systemy y, ListaRozruchu.Wsk w) => Ustaw(y, ListaRozruchu.RuchRozruchu("navigator", y.K, w));
 
     /// <summary>Punkt, do którego nawigator prowadzi teraz samolot (świat, m) i opis; null = nic do podania.</summary>
@@ -256,6 +265,9 @@ public class BotyZalogi
             }
             case EtapMisji.Kontakt:
                 return (m.CelX, m.CelZ, "do okrętu (radio melduje kontakt)");
+            case EtapMisji.Zameldowano when m.AtakTrwa:
+                if (m.OdlCelu(s.Poz) < 6000) return null;   // blisko okrętu prowadzi bombardier (P.D.I.)
+                return (m.CelX, m.CelZ, "na okręt (atak)");
             case EtapMisji.Zameldowano:
             case EtapMisji.Powrot:
                 return (Misja.PozTenderaX, Misja.PozTenderaZ, "do bazy (tender)");
@@ -295,10 +307,10 @@ public class BotyZalogi
         double kurs = KursZWiatrem(droga, s.TasKt, s.Wiatr.ZKierunku, s.Wiatr.PredkoscKt) + nawBlad;
         kurs = (Math.Round(kurs) % 360 + 360) % 360;
         double roz = Math.Abs(((kurs - nawKurs) % 360 + 540) % 360 - 180);
-        bool nowy = m.Etap != nawEtap;
+        bool nowy = m.Etap != nawEtap || m.AtakTrwa != nawAtak;
         // (zgadnięte) nowy kurs, gdy zmiana > 5°, co najmniej co 3 min przypomnienie, nie częściej niż co 20 s
         if (!nowy && (m.Czas - nawCzas < 20 || roz < 5 && m.Czas - nawCzas < 180)) return;
-        nawEtap = m.Etap; nawKurs = kurs; nawCzas = m.Czas;
+        nawAtak = m.AtakTrwa; nawEtap = m.Etap; nawKurs = kurs; nawCzas = m.Czas;
         double v = Math.Max(110, s.NaWodzie ? 140 : s.TasKt) * Jedn.Kt;
         y.Meldunki.Add($"Nawigator: kurs {kurs:000}°, {opis}, {odlKm * 1000 / 1852:F0} Mm (ok. {odlKm * 1000 / v / 60:F0} min).");
     }
@@ -308,6 +320,7 @@ public class BotyZalogi
     {
         // przygotowanie pulpitu (kroki 1–2 listy pilota); zapłon i przepustnice zostawia pilotowi
         if (Ustaw(y, ListaRozruchu.RuchRozruchu("pilot", y.K, w, 2))) return true;
+        if (Ustaw(y, ListaRozruchu.RuchWLocie("copilot", y.Misja.Etap, y.K, w))) return true;   // celownik, P.D.I., klucz bomb; IFF na powrót
         // wysokościomierze na ciśnienie z rozkazu (QNH)
         foreach (var b in new[] { "BARO_L", "BARO_P" })
         {
