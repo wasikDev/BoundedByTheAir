@@ -62,6 +62,13 @@ static class KmTest
         double t = 0; while (kp.Stan == StanKm.WymianaSkrzynki) { kp.Krok(dt, false); t += dt; }
         S("czas wymiany skrzynki", t, 6.9, 7.1, "s");
         S("po wymianie w skrzynce", kp.Amunicja, 300, 300, "szt.");
+        var kt = Km.Wiezyczka(5); kt.Amunicja = 0; kt.Stan = StanKm.Pusty;
+        double Laduj(Km k) { double c = 0; k.Obsluga(); while (k.Stan == StanKm.WymianaSkrzynki) { k.Krok(dt, false); c += dt; } return c; }
+        S("wieżyczka: pusta → pełna z 3 skrzynek", Laduj(kt), 24.5, 25.5, "s"); S("  naboje", kt.Amunicja, 800, 800); S("  zapas", kt.Skrzynki, 0, 0);
+        kt.Amunicja = 0; kt.Stan = StanKm.Pusty; S("  bez zapasu nie ładuje", Laduj(kt), 0, 0);
+        kt.Skrzynki++; S("  jedna doniesiona skrzynka", Laduj(kt), 8, 9, "s"); S("  naboje", kt.Amunicja, 300, 300);
+        kt.Skrzynki++; kt.Amunicja = 250; Laduj(kt); S("  dokłada do reszty taśmy", kt.Amunicja, 550, 550);
+        S("  pełny zapas nie przyjmuje", new Km(1).PrzyjmieSkrzynke ? 1 : 0, 0, 0);
         var kr = new Km(4); kr.Rozpakuj(new Km(7) { Amunicja = 123, Skrzynki = 2, Stan = StanKm.Zaciety }.Pakuj());
         S("pakowanie stanu (amunicja)", kr.Amunicja, 123, 123); S("pakowanie stanu (zacięty)", kr.Stan == StanKm.Zaciety ? 1 : 0, 1, 1);
 

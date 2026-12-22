@@ -35,6 +35,17 @@ static class MisjaCalaTest
             Y.K.Ustaw(I("PRZEP_L"), g); Y.K.Ustaw(I("PRZEP_P"), g);
         }
 
+        readonly System.Diagnostics.Stopwatch sw = System.Diagnostics.Stopwatch.StartNew(); double tPoprz;
+        /// <summary>Koszt symulacji odcinka: s zegara na minutę lotu.</summary>
+        public void T0(string co) { Console.WriteLine($"  czas liczenia ({co}): {sw.Elapsed.TotalSeconds / Math.Max(0.1, (T - tPoprz) / 60):F1} s na minutę lotu"); sw.Restart(); tPoprz = T; }
+
+        /// <summary>Skrót: ten sam lot, tylko w odległości km od okrętu na dotychczasowym namiarze (nudny przelot nic nie sprawdza).</summary>
+        public void OdOkretu(double km)
+        {
+            double dx = S.Poz.X - Y.Misja.CelX, dz = S.Poz.Z - Y.Misja.CelZ, d = Math.Sqrt(dx * dx + dz * dz), k = km * 1000 / d;
+            S.Poz = new W3(Y.Misja.CelX + dx * k, S.Poz.Y, Y.Misja.CelZ + dz * k);
+        }
+
         public void Krok(bool pilot = true)
         {
             if (pilot) Pilot();
@@ -115,13 +126,41 @@ static class MisjaCalaTest
         S("w powietrzu, etap patrol", y.Misja.Etap == EtapMisji.Patrol);
         s.KlapyKat = 0;
         Console.WriteLine($"  -- lot do sektora {y.Misja.SektorNamiarDeg:000}° {y.Misja.SektorOdlKm:F0} km");
+        l.Az(1, () => false); l.OdOkretu(48);
         S("kontakt z okrętem", l.Az(60, () => y.Misja.Etap == EtapMisji.Kontakt));
+        l.T0("rozruch, start, lot do sektora");
         S("baza potwierdziła meldunek bota", l.Az(10, () => y.Misja.Etap == EtapMisji.Zameldowano));
-        Console.WriteLine($"  okręt {y.Misja.OdlCelu(s.Poz) / 1000:F1} km, baza {y.BazaOdlM / 1000:F0} km");
+        Console.WriteLine($"  -- atak: okręt {y.Misja.OdlCelu(s.Poz) / 1000:F1} km, baza {y.BazaOdlM / 1000:F0} km");
+        S("rozkaz ataku", y.Misja.AtakTrwa);
+        l.WysM = 305; l.OdOkretu(12); int podejscie = 0, krok = 0; bool daleko = true; l.Pdi = true;
+        bool wynik = l.Az(40, () =>
+        {
+            if (++krok % 12 != 0) return !y.Misja.AtakTrwa;
+            if (y.Bomby == 0 && !y.BombyLeca) { l.Pdi = false; l.Kurs = 350; }   // komory puste: do bazy mimo nawigatora
+            // bombardier ze skryptu: tablica wg listy wiersza TY, cel zaznacza z 4,5 km; po pudle samolot odchodzi i wraca
+            double odl = y.Misja.OdlCelu(s.Poz);
+            var r = ListaRozruchu.RuchWLocie("bombardier", y.Misja.Etap, y.K, BotyZalogi.Wskazania(y));
+            if (r.Element >= 0) y.K.Ustaw(r.Element, r.Wartosc);
+            if (odl > 6500) daleko = true;
+            if (daleko && y.Bomby > 0 && !y.CelownikMaCel && odl < 4500)
+            { daleko = false; podejscie++; Console.WriteLine($"    podejście {podejscie}: " + y.UstawCelownik(Systemy.KodujCel(y.Misja.CelX - s.Poz.X, y.Misja.CelZ - s.Poz.Z), s)); }
+            if (y.Bomby == 0 && !y.BombyLeca && odl > 2000 && odl < 20000 && y.Misja.AtakTrwa) l.OdOkretu(27);
+            return !y.Misja.AtakTrwa;
+        });
+        l.Pdi = false; l.WysM = 450; l.T0("atak");
+        Console.WriteLine($"  po {podejscie} podejściach: {Misja.OpisAtaku((int)y.Misja.Atak)}, uszkodzenie {y.CelUszkodzenie:F2}, bomby {y.Bomby}, torpedy {2 - y.ZrzuconeTorpedy}");
+        S("piloci (bot) przygotowali celownik i klucz bomb", y.K.Wl(I("CELOWNIK")) && y.K.Wl(I("PDI")) && y.K.Wl(I("KLUCZ_BOMB")));
+        S("bomby spadły przy okręcie", y.TrafieniaBomb + y.BliskieBomby > 0);
+        S("po odejściu od celu jest wynik ataku", wynik && y.Misja.Atak is StanAtaku.Uszkodzony or StanAtaku.Zatopiony);
+        S("bot radia zameldował wynik", l.Az(4, () => y.Misja.WynikZameldowany));
+        l.OdOkretu(38);
         S("podejście do bazy", l.Az(60, () => y.Misja.Etap == EtapMisji.Powrot));
         S("wywołania wysokości dopiero przy podejściu", !l.Meldunki.Exists(m => m.StartsWith("Drugi pilot: 500 stóp")));
         S("baza nie bierze samolotu za obcy przed powrotem", l.Meldunki.FindIndex(m => m.StartsWith("Baza: NIEZID")) is int nr && (nr < 0 || nr > l.Meldunki.FindIndex(m => m.StartsWith("Misja: baza potwierdziła"))));
         Console.WriteLine($"  koniec lotu po {l.T / 60:F0} min");
+        S("IFF włączony z kodem dnia przed bazą", y.IffStan == 2);
+        var rap = RaportMisji.Rozpakuj(RaportMisji.Z(y.Misja, s, y).Pakuj())!;
+        S($"raport po sieci: {Misja.OpisAtaku((int)rap.Atak)}, ocena {RaportMisji.Slownie(rap.OcenaAtaku())}", rap.Atak == y.Misja.Atak && rap.BombyZrzucone == y.ZrzuconeBomby && rap.WynikZameldowany);
         Misja.WymagajKotwicy = false; Misja.ZmianaPogodyPo = null;
     }
 }

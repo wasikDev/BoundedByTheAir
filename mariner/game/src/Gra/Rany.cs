@@ -154,6 +154,9 @@ public partial class Gra
         if (zmiana) siec.WyslijListe();
     }
 
+    /// <summary>Mój mnożnik chodu: rany i niesiona skrzynka amunicji.</summary>
+    float MojChod() => (float)MojeZdrowie().Chod * (NioseSkrzynke() ? ChodZeSkrzynka : 1f);
+
     /// <summary>Drżenie rąk rannego: wolne kołysanie wzroku (i promienia klikania), mocniejsze przy bólu i ranie ręki.</summary>
     void DrzenieRany(double czas)
     {

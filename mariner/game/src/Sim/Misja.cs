@@ -7,8 +7,18 @@ namespace Mariner.Sim;
 
 public enum EtapMisji { Odprawa = 0, Patrol = 1, Kontakt = 2, Zameldowano = 3, Powrot = 4, Koniec = 5 }
 
+/// <summary>Rozkaz ataku na okręt po przyjętym meldunku i jego wynik.</summary>
+public enum StanAtaku { Brak = 0, Trwa = 1, Zatopiony = 2, Uszkodzony = 3, Chybiony = 4, Zaniechany = 5 }
+
 public class Misja
 {
+    // ---- atak na okręt (SystemyAtak.cs, SystemyBombardier.cs) ----
+    public StanAtaku Atak = StanAtaku.Brak;
+    public bool WynikZameldowany;
+    public bool AtakTrwa => Atak == StanAtaku.Trwa;
+    public bool WynikDoZameldowania => Atak is StanAtaku.Zatopiony or StanAtaku.Uszkodzony or StanAtaku.Chybiony && !WynikZameldowany;
+    public const double OdejscieOdCelu = 20000;  // m (zgadnięte): o tyle dalej niż najbliżej celu = atak zakończony
+    double najblizejCelu; int wynikiPrzed; bool komoryPuste;
     public EtapMisji Etap = EtapMisji.Odprawa;
     public double CelX, CelZ;            // świat [m]: X wschód, Z południe (północ = −Z)
     public double CelKursDeg, CelKt = 8; // okręt idzie powoli
@@ -67,7 +77,7 @@ public class Misja
         Qnh = Math.Round(29.72 + r.NextDouble() * 0.40, 2);
         KodIff = 1 + r.Next(4);
         Rozkaz = $"ROZKAZ: patrol w sektorze {SektorNamiarDeg:000}° od bazy, {SektorOdlKm:F0} km (±15 km). "
-               + "Meldunek z wywiadu: nieprzyjacielski okręt. Znaleźć (radar SEARCH), zameldować kontakt bazie na 4235 kHz, "
+               + "Meldunek z wywiadu: nieprzyjacielski okręt. Znaleźć (radar SEARCH), zameldować kontakt bazie na 4235 kHz, po potwierdzeniu zaatakować bombami lub torpedami, zameldować wynik, "
                + "wrócić na radiolatarnię BZ 355 kHz i wodować przy bazie. "
                + "Wywiad radiowy: okręty nieprzyjaciela pracują telegrafią na 380–520 kHz — nasłuch RAX LOW, namiar ramą DZ. "
                + $"IFF dnia: tryb {KodIff}. Ciśnienie przy bazie {Qnh:F2} inHg (wieża na ATA kanał 1)." + OpisRejonu(nam, odl);
@@ -111,7 +121,7 @@ public class Misja
         }
         double kurs = CelKursDeg * Math.PI / 180, v = CelKt * Jedn.Kt;
         CelX += Math.Sin(kurs) * v * dt; CelZ -= Math.Cos(kurs) * v * dt;
-        Nadawanie.Krok(dt, s, OdlCelu(s.Poz), Etap == EtapMisji.Koniec);
+        Nadawanie.Krok(dt, s, OdlCelu(s.Poz), Etap == EtapMisji.Koniec || y.CelTonie > 0);
         double paliwo = 0; foreach (var z in y.ZbiornikGal) paliwo += z;
         if (PaliwoStart < 0) PaliwoStart = paliwo;
         bool naWodzie = s.NaWodzie;
@@ -125,6 +135,7 @@ public class Misja
             NowaPogoda = WybierzNowaPogode(new Random(Ziarno + 77), Pogoda.Cel);
             if (Pogoda.Zmien(NowaPogoda)) return OpisZmianyPogody(NowaPogoda);
         }
+        if (Etap != EtapMisji.Koniec && KrokAtaku(odlCelu, y) is string wa) return wa;
         if (Awaryjne && Etap != EtapMisji.Koniec) return KrokAwaryjny(dt, s, y, paliwo);
         if (!Awaryjne && Etap is EtapMisji.Patrol or EtapMisji.Kontakt or EtapMisji.Zameldowano or EtapMisji.Powrot
             && !Wodowano && naWodzie && odlBazy >= PromienBazy && s.V.Dl < 10 * Jedn.Kt && Czas > 60)
@@ -152,10 +163,10 @@ public class Misja
                 if (odlCelu < Pogoda.ZasiegObserwacji(s.Poz, s.Czas, y.Zegar, ZasiegWzroku) && !naWodzie) { WykrytyWzrokiem = true; Dziennik.Wykrycie(s, y, this); return Kontakt("obserwacja: okręt na wodzie", y); }
                 break;
             case EtapMisji.Kontakt:
-                if (y.MeldunkiKontaktu > potwierdzeniaPrzyKontakcie) { Etap = EtapMisji.Zameldowano; CzasMeldunku = Czas; return "Misja: baza potwierdziła meldunek. Wracać do bazy."; }
+                if (y.MeldunkiKontaktu > potwierdzeniaPrzyKontakcie) { Etap = EtapMisji.Zameldowano; CzasMeldunku = Czas; return "Misja: baza potwierdziła meldunek. " + RozkazAtaku(odlCelu, y); }
                 break;
             case EtapMisji.Zameldowano:
-                if (odlBazy < 30000) { Etap = EtapMisji.Powrot; return "Misja: baza w zasięgu 30 km. Przygotować wodowanie."; }
+                if (odlBazy < 30000 && !AtakTrwa) { Etap = EtapMisji.Powrot; return "Misja: baza w zasięgu 30 km. Przygotować wodowanie."; }
                 break;
             case EtapMisji.Powrot:
                 if (!Wodowano && naWodzie && odlBazy < PromienBazy && s.V.Dl < 10 * Jedn.Kt)
@@ -186,6 +197,56 @@ public class Misja
         }
         return null;
     }
+
+    /// <summary>Próby i zrzuty (--rozkaz_ataku): meldunek o okręcie jest już potwierdzony, rozkaz przychodzi od razu.</summary>
+    public void ProbaRozkazu() { Etap = EtapMisji.Kontakt; potwierdzeniaPrzyKontakcie = -1; }
+
+    string RozkazAtaku(double odlCelu, Systemy y)
+    {
+        Atak = StanAtaku.Trwa; najblizejCelu = odlCelu; wynikiPrzed = y.MeldunkiWyniku;
+        if (KrokAtaku(odlCelu, y) is string juz) return juz.Replace("Misja: ", "");   // okręt tonie albo komory puste już przed rozkazem
+        return "ROZKAZ ATAKU: zniszczyć okręt bombami lub torpedami. Piloci: celownik, P.D.I. i klucz bomb; bombardier: tablica bomb, B i cel na okręcie. "
+             + $"Rezygnacja: odlecieć {OdejscieOdCelu / 1852:F0} Mm od okrętu.";
+    }
+
+    /// <summary>Wynik ataku: okręt tonie, brak uzbrojenia albo samolot odleciał. Późniejsze zatopienie poprawia wynik.</summary>
+    string? KrokAtaku(double odlCelu, Systemy y)
+    {
+        if (Atak == StanAtaku.Brak) return null;
+        if (Atak != StanAtaku.Trwa)
+        {
+            if (Atak != StanAtaku.Zatopiony && y.CelTonie > 0) { WynikZameldowany = false; wynikiPrzed = y.MeldunkiWyniku; Atak = StanAtaku.Zatopiony; return OpisWyniku(y); }
+            if (WynikDoZameldowania && y.MeldunkiWyniku > wynikiPrzed) { WynikZameldowany = true; return "Misja: baza przyjęła meldunek o wyniku ataku."; }
+            return null;
+        }
+        najblizejCelu = Math.Min(najblizejCelu, odlCelu);
+        bool odlecial = odlCelu > najblizejCelu + OdejscieOdCelu || Awaryjne;
+        if (y.CelTonie > 0) Atak = StanAtaku.Zatopiony;
+        else if (y.KoniecUzbrojenia || odlecial)
+            Atak = y.CelUszkodzenie > 0 ? StanAtaku.Uszkodzony : y.ZrzuconeBomby + y.ZrzuconeTorpedy > 0 ? StanAtaku.Chybiony : StanAtaku.Zaniechany;
+        else
+        {
+            if (y.Bomby > 0 || y.BombyLeca || komoryPuste) return null;
+            komoryPuste = true;
+            return $"Misja: bomby zużyte, okręt jeszcze pływa. Zostały torpedy ({2 - y.ZrzuconeTorpedy}): atak z boku, ≤ 800 ft, ≤ 200 kt, albo powrót (odlecieć {OdejscieOdCelu / 1852:F0} Mm od okrętu).";
+        }
+        wynikiPrzed = y.MeldunkiWyniku;
+        return OpisWyniku(y);
+    }
+
+    string OpisWyniku(Systemy y)
+    {
+        if (Atak == StanAtaku.Zaniechany) return "Misja: atak zaniechany, okręt płynie dalej. Wracać do bazy.";
+        string depesza = Atak switch { StanAtaku.Zatopiony => "ENEMY SHIP SUNK", StanAtaku.Uszkodzony => "ENEMY SHIP DAMAGED", _ => "ATTACK MADE NO HITS" };
+        return $"Misja: WYNIK ATAKU: {OpisAtaku((int)Atak)}. Bomby: zrzucone {y.ZrzuconeBomby}, trafione {y.TrafieniaBomb}, tuż przy burcie {y.BliskieBomby}; "
+             + $"torpedy: zrzucone {y.ZrzuconeTorpedy}, trafione {y.TrafieniaTorped}. Radio: depesza {depesza}. Wracać do bazy.";
+    }
+
+    public static string OpisAtaku(int a) => (StanAtaku)a switch
+    {
+        StanAtaku.Trwa => "atak trwa", StanAtaku.Zatopiony => "okręt zatopiony", StanAtaku.Uszkodzony => "okręt uszkodzony",
+        StanAtaku.Chybiony => "bez trafień", StanAtaku.Zaniechany => "atak zaniechany", _ => "bez rozkazu ataku",
+    };
 
     string? KrokAwaryjny(double dt, Samolot s, Systemy y, double paliwo)
     {
@@ -252,6 +313,7 @@ public class Misja
         return (CzasMeldunku >= 0 ? "Misja wykonana." : "Koniec lotu, zadanie wykonane częściowo.") + $" Czas {Mm(CzasWodowania)}, "
              + (CzasKontaktu < 0 ? "okrętu nie znaleziono," : $"kontakt po {Mm(CzasKontaktu)} ({(WykrytyRadarem ? "radar" : "wzrok")}), "
                 + (CzasMeldunku < 0 ? "niezameldowany," : $"meldunek po {Mm(CzasMeldunku)},")) + $" paliwo zużyte {PaliwoStart - PaliwoKoniec:F0} gal."
+             + (Atak >= StanAtaku.Zatopiony ? $" Atak: {OpisAtaku((int)Atak)}." : "")
              + (CzasKotwicy >= 0 ? $" Zakotwiczono przy tenderze po {Mm(CzasKotwicy)}." : "")
              + (NamiaryOkretu > 0 ? $" Namiary radiowe okrętu: {NamiaryOkretu} (najlepszy ±{NajlepszyNamiarBlad:F0}°)." : "")
              + " Omówienie: klawisz O.";
@@ -262,7 +324,7 @@ public class Misja
         EtapMisji.Odprawa => "odprawa (na wodzie przy bazie)",
         EtapMisji.Patrol => "patrol: szukać okrętu w sektorze",
         EtapMisji.Kontakt => "kontakt! zameldować bazie (4235 kHz)",
-        EtapMisji.Zameldowano => "meldunek przyjęty: powrót do bazy",
+        EtapMisji.Zameldowano => "meldunek przyjęty",
         EtapMisji.Powrot => "podejście: wodować przy bazie i zakotwiczyć przy tenderze",
         EtapMisji.Koniec => "koniec lotu, omówienie: O",
         _ => "",

@@ -57,7 +57,7 @@ public partial class Systemy
         BombardierOdNowa(); spadajace.Clear(); drzwiDoZamkniecia = 0; salwaCzeka = salwaBom = false;
         if (s.Inicjacje == inicjacjeUzbr) s.Masa += zrzuconaMasa;   // po Inicjuj() masa jest już pełna
         zrzuconaMasa = 0; inicjacjeUzbr = s.Inicjacje;
-        CelUszkodzenie = CelTonie = 0; trafieniaTorped = trafieniaBomb = 0;
+        CelUszkodzenie = CelTonie = 0; trafieniaTorped = trafieniaBomb = 0; AtakOdNowa();
         uzbrInit = false;
     }
 
@@ -129,6 +129,7 @@ public partial class Systemy
                 Wybuch(gdzie, WybBombaWoda);
                 if (dCel < 15 && CelTonie < 1) { CelUszkodzenie += 0.12; Melduj("bomba_blisko", "Bliskie trafienie — wybuch tuż przy burcie okrętu.", 2); }
             }
+            OcenBombe(gdzie, dCel, b.V);
         }
 
         // torpedy

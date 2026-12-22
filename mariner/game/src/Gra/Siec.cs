@@ -26,6 +26,7 @@ public class InfoGracza
     public Vector3 Srodek;
     public float Obnizenie;
     public byte Latarka;             // Gra/Latarka.cs: 0 wyłączona, 1 czerwona, 2 biała
+    public bool Niesie;              // niesie skrzynkę amunicji (Gra/Amunicja.cs; ustala host)
     // tylko u hosta: kto to jest (Siec.Znak + imię; po tym poznaje się wracającego) i kiedy ostatnio przyszła jego poza
     public string Klucz = "";
     public double Slyszany;
@@ -132,7 +133,7 @@ public partial class Siec : Node
     }
 
     /// <summary>Zgodność danych sieciowych hosta i klienta: podnieś Protokol przy zmianie RPC; resztę liczy się z układu telemetrii, kabiny i foteli.</summary>
-    const int Protokol = 3;   // 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod); 3: zdrowie w liście i pozach (ZdrowieZalogi.Pakuj)
+    const int Protokol = 4;   // 4: zdrowie w liście i pozach (ZdrowieZalogi.Pakuj); 3: skrzynki amunicji w liście graczy; 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
     static string WersjaSieci
     {
         get
@@ -149,6 +150,7 @@ public partial class Siec : Node
     void UsunGracza(InfoGracza g)
     {
         Gracze.Remove(g.Id);
+        if (g.Niesie) { g.Niesie = false; StojakAmunicji++; }
         if (g.Fotel is 0 or 1) SteryAktywne[g.Fotel] = false;   // inaczej samolot leciałby na ostatnim wychyleniu
         if (wcisniete.Remove(g.Id, out var w)) foreach (int i in w) KabinaZmieniona?.Invoke(i, 0);   // np. klucz telegraficzny
         if (g.Klucz != "") Rezerwacje[g.Klucz] = (g.Fotel, g.Zdr.Bajty(), g.Nazwa, Teraz());
@@ -229,7 +231,7 @@ public partial class Siec : Node
     public void Solo()
     {
         Multiplayer.MultiplayerPeer = new OfflineMultiplayerPeer();
-        Gracze.Clear(); Boty.Clear();
+        Gracze.Clear(); Boty.Clear(); StojakAmunicji = PelnyStojak;
         Gracze[1] = new InfoGracza { Id = 1, Nazwa = NazwaLokalna };
         Status = "Lot solo";
     }
@@ -241,7 +243,7 @@ public partial class Siec : Node
         if (e != Error.Ok) { Status = $"Nie można otworzyć portu {port}: {e}"; return e; }
         p.Host.Compress(ENetConnection.CompressionMode.RangeCoder);
         Multiplayer.MultiplayerPeer = p;
-        Gracze.Clear(); Boty.Clear(); Rezerwacje.Clear();
+        Gracze.Clear(); Boty.Clear(); Rezerwacje.Clear(); StojakAmunicji = PelnyStojak;
         Gracze[1] = new InfoGracza { Id = 1, Nazwa = NazwaLokalna };
         Status = $"Host na porcie {port}";
         return Error.Ok;
@@ -313,13 +315,18 @@ public partial class Siec : Node
         Callable.From(() => { Gracze.Clear(); Boty.Clear(); Zamknij(); Rozlaczono?.Invoke(powod); }).CallDeferred();   // nie zamykać połączenia w środku odbioru
     }
 
+    /// <summary>Skrzynki amunicji w stojaku (Gra/Amunicja.cs); prowadzi host, klienci dostają w liście graczy.</summary>
+    public const int PelnyStojak = 8;
+    public int StojakAmunicji = PelnyStojak;
+
     public void WyslijListe()
     {
         var ms = new MemoryStream(); var w = new BinaryWriter(ms);
         w.Write(Gracze.Count);
-        foreach (var g in Gracze.Values) { w.Write(g.Id); w.Write(g.Nazwa); w.Write(g.Fotel); w.Write(g.Zdr.Bajty()); }
+        foreach (var g in Gracze.Values) { w.Write(g.Id); w.Write(g.Nazwa); w.Write(g.Fotel); w.Write(g.Zdr.Bajty()); w.Write(g.Niesie); }
         w.Write(Boty.Count);
         foreach (var f in Boty.Keys) w.Write(f);
+        w.Write((byte)StojakAmunicji);
         if (Polaczony) Rpc(MethodName.ListaGraczy, ms.ToArray());
     }
 
@@ -331,16 +338,17 @@ public partial class Siec : Node
         var ids = new HashSet<long>();
         for (int i = 0; i < n; i++)
         {
-            long id = r.ReadInt64(); string nazwa = r.ReadString(); int fotel = r.ReadInt32(); var zdr = r.ReadBytes(ZdrowieZalogi.Bajtow);
+            long id = r.ReadInt64(); string nazwa = r.ReadString(); int fotel = r.ReadInt32(); var zdr = r.ReadBytes(ZdrowieZalogi.Bajtow); bool niesie = r.ReadBoolean();
             ids.Add(id);
             if (!Gracze.TryGetValue(id, out var g)) { g = new InfoGracza { Id = id }; Gracze[id] = g; }
-            g.Nazwa = nazwa; g.Fotel = fotel; g.Zdr.Rozpakuj(zdr);
+            g.Nazwa = nazwa; g.Fotel = fotel; g.Zdr.Rozpakuj(zdr); g.Niesie = niesie;
         }
         foreach (var id in new List<long>(Gracze.Keys)) if (!ids.Contains(id)) Gracze.Remove(id);
         if (r.BaseStream.Position >= r.BaseStream.Length) return;
         int nb = r.ReadInt32();
         var fotele = new HashSet<int>();
         for (int i = 0; i < nb; i++) fotele.Add(r.ReadInt32());
+        StojakAmunicji = r.ReadByte();
         foreach (var f in new List<int>(Boty.Keys)) if (!fotele.Contains(f)) Boty.Remove(f);
         foreach (var f in fotele) if (!Boty.ContainsKey(f)) Boty[f] = new InfoGracza { Id = IdBota(f), Nazwa = "bot", Fotel = f };
     }
@@ -765,11 +773,11 @@ public partial class Siec : Node
     void Nawigacja_(float[] dane) { if (JestHostem && dane.Length >= 5) NawigacjaOdebrana?.Invoke(Multiplayer.GetRemoteSenderId(), dane); }
 
     // ---------------- zdarzenia i polecenia ----------------
-    public const int ZdReset = 1, ZdUrwanie = 2, ZdPlywak = 3, ZdNamiar = 4, ZdKontakt = 5;
+    public const int ZdReset = 1, ZdUrwanie = 2, ZdPlywak = 3, ZdNamiar = 4, ZdKontakt = 5, ZdAmunicja = 6;   // 6: do km (arg) doszła skrzynka
     public const int PolResetWoda = 1, PolResetPowietrze = 2, PolMasa = 3, PolMorze = 4, PolPauza = 5,
         PolRozruch = 6, PolAwarieLosowe = 7, PolAwariaTeraz = 8, PolNapraw = 9, PolZimnyStart = 10, PolPokazAwarie = 11, PolDepesza = 12, PolNamiar = 13, PolKontakt = 14,
         PolWrog = 15, PolCelownik = 16, PolKotwica = 17, PolPonton = 18, PolPontonOdczep = 19, PolOpusc = 20, PolUderzenie = 21, PolZdejmij = 22,   // 22: zdjęcie nieprzytomnego albo zabitego z fotela (arg = fotel)
-        PolOpatrz = 30;   // opatrzenie rany: arg = id gracza (0 = sam siebie)
+        PolAmunicja = 23, PolOpatrz = 30;   // opatrzenie rany: arg = id gracza (0 = sam siebie)
 
     public void WyslijZdarzenie(int rodzaj, int arg)
     {
