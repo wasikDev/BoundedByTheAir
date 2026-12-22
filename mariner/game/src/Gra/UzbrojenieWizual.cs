@@ -91,7 +91,15 @@ public partial class UzbrojenieWizual : Node3D
         if (poprzWyb >= 0 && wyb != poprzWyb)
         {
             var p = new W3(tel[Tel.WybX], 0, tel[Tel.WybZ]);
-            Walka.Wybuch(new W3(p.X, Ocean.Wysokosc(p.X, p.Z, czas), p.Z), (int)tel[Tel.WybRodzaj], poczatek, pozSam);
+            // salwa: telemetria niesie tylko ostatnie miejsce, więc pozostałe bomby padają obok (rozrzut zgadnięty), dźwięk jeden
+            int ile = Math.Clamp(wyb - poprzWyb, 1, 4);
+            for (int n = 0; n < ile; n++)
+            {
+                double kat = n * 2.4 + wyb, r = n == 0 ? 0 : 9 + 5 * n;
+                var g = new W3(p.X + r * Math.Sin(kat), 0, p.Z + r * Math.Cos(kat));
+                g.Y = Ocean.Wysokosc(g.X, g.Z, czas);
+                Walka.Wybuch(g, (int)tel[Tel.WybRodzaj], poczatek, pozSam, n == 0);
+            }
         }
         poprzWyb = wyb;
         // silnik drzwi komór bombowych

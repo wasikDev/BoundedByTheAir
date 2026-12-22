@@ -259,6 +259,7 @@ public partial class Gra : Node3D
         wrog.Wpadl += p => { Rozbryzg(p, 1.6f); walka.Wpadl(p, poczatek); };
         wrog.Nadlatuja += () => dzwiek.Alarm();
         walka = new EfektyWalki { Name = "Walka", Wiz = wiz, Model = wnetrze };
+        walka.Okrety = okrety; walka.Piana = swiat.DodajPianeWybuchu;
         AddChild(walka);
         uzbrWiz = new UzbrojenieWizual { Name = "Uzbrojenie", Model = wnetrze, Walka = walka };   // torpedy, bomby, wybuchy
         AddChild(uzbrWiz);
@@ -1333,6 +1334,7 @@ public partial class Gra : Node3D
         }
 
         tel = TelUjeciaWalki(tel, poz, q);   // --ujecia_walki: ustawiony Zero (GraUjeciaWalki.cs)
+        if (ujeciaKatalog != "") ostatniaTel = tel;
         pozKlatki = poz; qKlatki = q; vKlatki = vSam;
         DrzenieRany(czasGry);
         if (KomunikatRany() is { Length: > 0 } kr) kom = kom == "" ? kr : kom + "\n" + kr;
