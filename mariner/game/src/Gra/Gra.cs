@@ -349,6 +349,7 @@ public partial class Gra : Node3D
         {
             // tryb zrzutów (do sprawdzania wyglądu bez okna): --zrzut=plik.png --czekaj=s --kamera=zewn --start=powietrze --orbita=yaw,pitch,odl
             if (a.StartsWith("--zrzut=")) zrzut = a[8..];
+            else if (a.StartsWith("--ujecia=")) WczytajUjecia(a[9..]);   // zrzuty: wiele stanowisk w jednym uruchomieniu (GraUjecia.cs)
             else if (a == "--pauza") pauzaZrzut = true;
             else if (a == "--siec-stat") siecStat = true;
             else if (a.StartsWith("--test-zerwij=")) testZerwij = double.Parse(a[14..], System.Globalization.CultureInfo.InvariantCulture);
@@ -1208,7 +1209,8 @@ public partial class Gra : Node3D
                 RenderingServer.ViewportSetMeasureRenderTime(vr, true);
                 if (czasGry > czekaj - 4) { pomGpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(vr); pomCpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(vr); pomN++; }
             }
-            if (zrzut != "" && czasGry > czekaj && kameraSwiatNr < kameraSwiat.Count && wyspy.Gotowe && pomN >= 12)
+            if (KrokUjec(delta)) { }
+            else if (zrzut != "" && czasGry > czekaj && kameraSwiatNr < kameraSwiat.Count && wyspy.Gotowe && pomN >= 12)
             {
                 GetViewport().GetTexture().GetImage().SavePng(zrzut.Replace(".png", $"_{++kameraSwiatNr}.png"));
                 GD.Print($"UJECIE {kameraSwiatNr} gpu_ms={pomGpu / Math.Max(1, pomN):F1}"); pomGpu = pomCpu = 0; pomN = 0;
@@ -1278,7 +1280,7 @@ public partial class Gra : Node3D
         var qG = SamolotWizual.Kwat(q);
         Drgania.Krok(tel, delta);
         W3 kamSw; Basis kamBaza;
-        var oczyModel = OczyModel();
+        var oczyModel = OczyModel() + ujeciePrzes;
         if (widok3)
         {
             (kamSw, kamBaza) = KameraPoscig(poz, qG, czas, (float)delta);
@@ -1396,6 +1398,8 @@ public partial class Gra : Node3D
             var sl = swiat.Slonce.LightColor * swiat.Slonce.LightEnergy;
             swiatloKabiny.Aktualizuj(swiat.SwiatloNieba, sl, swiat.BlyskTeraz, delta);
             kokpit.Adaptacja = swiat.Adaptacja;
+            kokpit.Ekspozycja = swiat.Adaptacja * swiat.AdaptacjaWnetrza;
+            SamolotWizual.UstawCelownik(swiat.Adaptacja);
             wiz.UstawWnetrze(swiatloKabiny.Kolory, GraniceKabiny, !Zewnatrz, kokpit.SwiatloLamp, swiat.Slonce.GlobalBasis.Z.Normalized(), new Vector3(sl.R, sl.G, sl.B));
         }
         okrety.Aktualizuj(poczatek, ostatniaTel, czas);

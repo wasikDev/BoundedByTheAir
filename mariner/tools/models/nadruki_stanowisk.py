@@ -158,7 +158,8 @@ for e in wiz:
     if norm:
         n = max(norm, key=lambda m: sum(1 for k in norm if k.dot(m) > 0.996))
     gora = Vector((0, 0, 1)) - n * n.z
-    if gora.length < 0.3: gora = (oko - hit[0]) - n * n.dot(oko - hit[0])     # panel poziomy: „góra” = od operatora
+    if gora.length < 0.3:      # panel poziomy: na stole „góra” napisu = od operatora, na suficie = do operatora
+        d = (oko - hit[0]) * (-1 if n.z > 0 else 1); gora = d - n * n.dot(d)
     gora.normalize(); prawo = gora.cross(n).normalized()
     d0 = n.dot(hit[0])
     u0, u1, v0, v1 = obrys(e["wezel"], P, prawo, gora)
