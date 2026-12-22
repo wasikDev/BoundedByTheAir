@@ -1,0 +1,75 @@
+# Stanowisko bombardiera (gra)
+
+Model: `game/assets/stanowiska/STATION_BOMBARDIER.glb` (Claude, 2026-12-22, skrypt `tools/models/dziob_bombardiera.py`, ok. 123 tys. trójkątów).
+Zastąpił bryły zastępcze M05.25. Okna dziobu są wycięte w poszyciu w `samolot.gdshader`.
+Kod: `src/Sim/KabinaBombardier.cs` (elementy), `src/Sim/SystemyBombardier.cs` (tablica bomb, drzwi, zrzut), `src/Gra/KokpitBombardier.cs`
+(dźwigienki, lampki, wskazówki, światła). Celownik i P.D.I.: `src/Sim/SystemyPulpit.cs`. Test: `testy: dotnet run -c Release -- uzbrojenie`.
+
+## Procedura
+
+Prąd na dziobie daje mechanik (szyna i obwód G7). Piloci: CELOWNIK (pulpit 35), P.D.I. (34), klucz bomb (32).
+
+1. MASTER ON, STABIL. POWER ON.
+2. Szyny ON (lampki pokazują, gdzie wisi bomba), dźwignia zamków w górę (UNLOCK), BOMB FUSING na NOSE & TAIL.
+3. Interwałomierz: TRAIN = seria (liczba bomb i odstęp), SELECT = po jednej. Domyślnie seria 2 bomb co 20 ft.
+4. **Z celownika**: osłona i BOMB RELEASE AUTO ON. Drzwi otwierają się ok. 8 s przed zrzutem, środek serii idzie w cel.
+   **Kluczem**: osłona i MANUAL ON; pierwsze naciśnięcie klucza otwiera drzwi komór (na 30 s), następne zrzuca.
+5. Drzwi przełącznikami L i P: OPEN otwiera i zostawia otwarte, CLOSE trzeba trzymać do zamknięcia.
+6. Awaryjnie: czerwony przycisk w rurce — wszystkie bomby, zawsze uzbrojone; zamki muszą być odblokowane.
+
+Gdy czegoś brakuje, gra pisze czego (np. „brak: MASTER ON”). Awaryjny zrzut pilotów (tablica 24) i torpedy działają jak dawniej.
+
+## Źródła
+
+- **AN 01-35ED-1** (PBM-5), rozdz. V par. 1b–1g i rys. 43–47, 56, 57: tablica bomb, zamki, interwałomierz, tablica przyrządów, okna, skrzynka nad drzwiami.
+- Rys. 2 tej instrukcji: miejsce obu tablic na lewej burcie, nagrzewnica, inklinometr.
+- Norden Mk 15: wymiary egzemplarza kolekcjonerskiego, bez zdjęcia z PBM.
+
+## Założenia (zgadnięte, do poprawienia, gdy znajdzie się źródło)
+
+- Model: wymiary tablic (z proporcji rysunków), dokładne położenia, nieczytelne w skanie napisy, treść tablicy WARNING, kolory lampek,
+  przebieg kabli, kształt rączki klucza zrzutu, lina i torba na prawej burcie.
+- Jedna bomba 500 lb na szynę; kolejność: zewnętrzna L, zewnętrzna P, wewnętrzna L, wewnętrzna P. Podział „przednia/tylna” w komorze.
+- Podziałka odstępu 20–500 ft, domyślna seria 2 bomb co 20 ft. Czas otwarcia drzwi 3 s, otwarcie po kluczu na 30 s.
+- Uzbrojenie wymaga jednocześnie NOSE & TAIL i klucza pilotów. Bez stabilizatora celownik myli się o przechył i pochylenie samolotu.
+
+## Czego nie ma
+
+- Gniazda użytkowe, zasilanie wieżyczki dziobowej ze skrzynki, pokrętła Nordena i dolna pokrywa okna nie działają.
+- Bombardier nie steruje samolotem: pilot leci według P.D.I.
+- Płynność na prawdziwej karcie graficznej niezmierzona.
+
+## Elementy
+
+| Element | Opis | Położenia | Na początku |
+|---|---|---|---|
+| `BOM_WSKAZNIKI` | Lampki tablicy bomb (rys. 46-2) | ON / DIM (przyciemnione) / TEST (świecą wszystkie) | ON |
+| `BOM_SZYNA_1` | Wybór szyny bomb: lewa komora, zewnętrzna (rys. 46-21) | OFF / ON | OFF |
+| `BOM_SZYNA_2` | Wybór szyny bomb: lewa komora, wewnętrzna (rys. 46-21) | OFF / ON | OFF |
+| `BOM_SZYNA_3` | Wybór szyny bomb: prawa komora, wewnętrzna (rys. 46-21) | OFF / ON | OFF |
+| `BOM_SZYNA_4` | Wybór szyny bomb: prawa komora, zewnętrzna (rys. 46-21) | OFF / ON | OFF |
+| `BOM_GLOWNY` | MASTER — wyłącznik główny tablicy bomb (rys. 46-5) | OFF / ON | OFF |
+| `BOM_RECZNY_OSL` | Osłona wyłącznika zrzutu ręcznego | zamknięta / podniesiona | zamknięta |
+| `BOM_RECZNY` | Zrzut RĘCZNY — kluczem zrzutu (rys. 46-6) (pod osłoną `BOM_RECZNY_OSL`) | OFF / ON | OFF |
+| `BOM_AUTOMAT_OSL` | Osłona wyłącznika zrzutu automatycznego | zamknięta / podniesiona | zamknięta |
+| `BOM_AUTOMAT` | Zrzut AUTOMATYCZNY — z celownika (rys. 46-7) (pod osłoną `BOM_AUTOMAT_OSL`) | OFF / ON | OFF |
+| `BOM_DRZWI_L` | Drzwi lewej komory bombowej (rys. 46-8) | CLOSE (trzymaj) / stoją / OPEN | stoją |
+| `BOM_DRZWI_P` | Drzwi prawej komory bombowej (rys. 46-8) | CLOSE (trzymaj) / stoją / OPEN | stoją |
+| `BOM_STABILIZATOR` | Stabilizator celownika — zasilanie (rys. 46-17) | OFF / ON | OFF |
+| `BOM_SWIATLO_TABLICY` | Podświetlenie tablicy bomb (rys. 46-18) | WYŁ. … wł., 100% | WYŁ. |
+| `BOM_SALWA` | ZRZUT AWARYJNY — przycisk w rurce, wszystkie bomby naraz, UZBROJONE (rys. 46-10) | puszczony / wciśnięty | puszczony |
+| `BOM_ZAPALNIKI` | Zapalniki bomb (rys. 46-15) | SAFE / NOSE & TAIL (uzbrojone) | SAFE |
+| `BOM_GNIAZDO` | Gniazdo użytkowe bombardiera (rys. 46-14) — *nieaktywny* | OFF / ON | OFF |
+| `BOM_KLUCZ` | Klucz zrzutu na przewodzie (firing key, rys. 46-11): 1. naciśnięcie otwiera drzwi, następne zrzuca | puszczony / wciśnięty | puszczony |
+| `BOM_ZAMKI` | Zamki szyn bombowych (rys. 46-23) | LOCK (zablokowane) / UNLOCK (dźwignia w górę) | LOCK (zablokowane) |
+| `BOM_SELECT_TRAIN` | Interwałomierz (rys. 46-24) | TRAIN (seria) / SELECT (po jednej) | TRAIN (seria) |
+| `BOM_LICZBA` | Interwałomierz — liczba bomb w serii | 0 … 50 | 2 |
+| `BOM_ODSTEP` | Interwałomierz — odstęp bomb w serii | 20 ft … 500 ft | 20 ft |
+| `BOM_CISNIENIE` | Wysokościomierz bombardiera — nastawa ciśnienia (rys. 47-3) | 28.50 inHg … 31.00 inHg | 29.92 inHg |
+| `BOM_SWIATLO_PRZYRZADOW` | Podświetlenie tablicy przyrządów (rys. 47-6) | WYŁ. … wł., 100% | WYŁ. |
+| `BOM_REFLEKTOREK` | Reflektorek bombardiera (rys. 47-5) | OFF / ON | OFF |
+| `BOM_TERMOMETR` | Termometr powietrza — wyłącznik (rys. 47-4) | OFF / ON | ON |
+| `BOM_JB_SWIATLO` | Lampa przedziału bombardiera (rys. 45) | OFF / ON | OFF |
+| `BOM_JB_WIEZYCZKA` | Zasilanie wieżyczki dziobowej (rys. 45) — *nieaktywny* | OFF / ON | ON |
+| `BOM_JB_GNIAZDO` | Gniazdo użytkowe nad drzwiami (rys. 45) — *nieaktywny* | OFF / ON | OFF |
+| `BOM_GLOSNOSC` | Interkom bombardiera — głośność | 0% … 100% | 60% |

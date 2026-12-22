@@ -127,9 +127,21 @@ void fragment() {
             if (mi == zaslepkaL || mi == zaslepkaR) continue;
             if (mi == frgL || mi == frgR) { ZamienMaterialy(mi); mi.Visible = false; continue; }
             bool szyba = mi.Name.ToString().StartsWith("SZYBY");
-            if (szyba) { ZrobSzybe(mi); continue; }
+            if (szyba)
+            {
+                ZrobSzybe(mi);
+                // stara szyba dziobu bombardiera leżała kilka cm za nierozciętym poszyciem; szyby okna są w STATION_BOMBARDIER.glb
+                if (mi.Name == "SZYBY")
+                {
+                    mi.MaterialOverride = null;
+                    for (int s = 0; s < mi.Mesh.GetSurfaceCount(); s++)
+                        mi.SetSurfaceOverrideMaterial(s, mi.Mesh.SurfaceGetMaterial(s)?.ResourceName == "MAT_GLASS_TURRET" ? Ukryty() : SamolotWizual.szyba);
+                }
+                continue;
+            }
             ZamienMaterialy(mi);
             var t = odwr * mi.GlobalTransform;
+            if (mi.Name == "WNETRZE") mi.SetInstanceShaderParameter("dziob_stary", 1f);   // zastępcze bryły dziobu (samolot.gdshader)
             mi.SetInstanceShaderParameter("poczatek", mi == skora ? Vector3.Zero : t.Origin);
             if (mi == skora) { mi.SetInstanceShaderParameter("szkielet", 1f); continue; }   // skóry nie kopiujemy do kawałków
             czesci.Add((mi, t));
@@ -220,6 +232,7 @@ void fragment() {
     }
 
     static ShaderMaterial? ukryty;
+    static ShaderMaterial Ukryty() => ukryty ??= new ShaderMaterial { Shader = new Shader { Code = "shader_type spatial; render_mode unshaded; void fragment() { discard; }" } };
     static ShaderMaterial? celownik;
 
     static bool WWiezyczceDziobowej(Node n)
@@ -239,8 +252,7 @@ void fragment() {
             // wyjątek: skrzynki w wieżyczce dziobowej (WIEZ_BOW_*) — tam nie ma nic od GPT, więc zostają widoczne
             if (mat.ResourceName == "MAT_INT_Amunicja" && !WWiezyczceDziobowej(mi))
             {
-                ukryty ??= new ShaderMaterial { Shader = new Shader { Code = "shader_type spatial; render_mode unshaded; void fragment() { discard; }" } };
-                mi.SetSurfaceOverrideMaterial(s, ukryty);
+                mi.SetSurfaceOverrideMaterial(s, Ukryty());
                 continue;
             }
             // wieżyczki: szyba pancerna przed strzelcem i szybka celownika kolimatorowego są szkłem (w modelu kryte jak blacha)
@@ -446,7 +458,7 @@ void fragment() {
 }";
     static ShaderMaterial? szyba;
 
-    static void ZrobSzybe(MeshInstance3D mi)
+    public static void ZrobSzybe(MeshInstance3D mi)
     {
         szyba ??= new ShaderMaterial { Shader = new Shader { Code = ShaderSzyby } };
         var m = szyba;
