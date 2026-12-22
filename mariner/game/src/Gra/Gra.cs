@@ -1944,7 +1944,7 @@ public partial class Gra : Node3D
     float kamPrzechyl;
 
     /// <summary>Przechył głowy stojącego/leżącego/lecącego w stronę, w którą ciągnie odczuwane g (Sim/PostawaZalogi.cs):
-    /// zataczanie do 8°, wiszący 10°, leżący na boku 18°, lecący do 30°. Ustawienia → Komfort kamery wyłącza.</summary>
+    /// stojący w przechyle i przy zataczaniu do 20°, wiszący 10°, leżący na boku 18°, lecący do 30°. Ustawienia → Komfort kamery wyłącza.</summary>
     Basis PrzechylKamery(float dt)
     {
         float cel = 0;
@@ -1952,10 +1952,10 @@ public partial class Gra : Node3D
         {
             var g = postawa.G;
             float prawo = (float)((g.X * Math.Cos(ja.Yaw) - g.Z * Math.Sin(ja.Yaw)) / Jedn.G);   // g w prawo względem patrzenia
-            float st = Mathf.DegToRad(postawa.S switch { PostawaZalogi.Stan.Stoi => 8, PostawaZalogi.Stan.Trzyma => 10, PostawaZalogi.Stan.Upadl => 18, _ => 30 });
+            float st = Mathf.DegToRad(postawa.S switch { PostawaZalogi.Stan.Stoi => 20, PostawaZalogi.Stan.Trzyma => 10, PostawaZalogi.Stan.Upadl => 18, _ => 30 });
             cel = postawa.S == PostawaZalogi.Stan.Upadl ? st * (prawo >= 0 ? 1 : -1) * Mathf.Min(1, 0.4f + Mathf.Abs(prawo))
                 : Mathf.Clamp(prawo * st * 2, -st, st);
-            if (postawa.S == PostawaZalogi.Stan.Stoi && postawa.Bok < 0.15 || MojaPow() >= 0) cel = 0;
+            if (postawa.S == PostawaZalogi.Stan.Stoi && postawa.Bok < (postawa.NaWodzie ? 0.15 : 0.08) || MojaPow() >= 0) cel = 0;
         }
         if (!Sprawny() && !Ustawienia.D.KomfortKamery)   // bezwładna głowa opada na bok
             cel = Mathf.DegToRad(MojFotel() >= 0 ? 24 : 55) * (kamPrzechyl < 0 ? -1 : 1);
