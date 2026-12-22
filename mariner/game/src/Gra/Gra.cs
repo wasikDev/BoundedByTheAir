@@ -402,6 +402,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--awaria=")) awarieStart = a[9..];   // awarie na start (do zrzutów i testów), np. PozarKadluba:2 (miejsce),PrzeciekKadluba
             else if (a == "--start=powietrze") { startZimny = false; sim.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), Sim.Pogoda.WiatrZ * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.Gotowy(sim, true); }
             else if (a == "--zimny") zimny = true;
+            else if (a == "--start=chmura") { startZimny = false; startChmura = true; }   // zrzuty: lot w środku najbliższej grubej chmury
             else if (a.StartsWith("--pogoda_ziarno=")) ziarnoPogody = int.Parse(a[16..]);
             else if (a == "--bez_oceanu") swiat.BezOceanu();   // pomiar kosztu oceanu
             else if (a.StartsWith("--kilwater=")) swiat.DemoKilwaterV = double.Parse(a[11..], System.Globalization.CultureInfo.InvariantCulture);   // zrzuty: kilwater rozbiegu z prędkością [m/s]
@@ -475,6 +476,19 @@ public partial class Gra : Node3D
     }
 
     // ---------------- pogoda i pora dnia (Sim/Pogoda.cs, Gra/SwiatPogoda.cs) ----------------
+    bool startChmura;
+
+    /// <summary>Zrzuty (--start=chmura): samolot w locie w najgęstszym miejscu pola pogody w promieniu 8 km, 250 m nad podstawą.</summary>
+    void UstawWChmurze()
+    {
+        double naj = -1, nx = 0, nz = 0;
+        for (double x = -8000; x <= 8000; x += 250)
+            for (double z = -8000; z <= 8000; z += 250)
+                if (Sim.Pogoda.Gestosc(x, z, 0) is var g && g > naj) { naj = g; nx = x; nz = z; }
+        sim.UstawWPowietrzu(new W3(nx, Sim.Pogoda.Podstawa + 250, nz), Sim.Pogoda.WiatrZ * Jedn.Deg, 140);
+        prevPoz = sim.Poz; prevQ = sim.Q; sys.Gotowy(sim, true);
+    }
+
     int poraStart = -2, pogodaStart = -2;   // −2 = z menu, −1 = losowo; --pora=, --pogoda= nadpisują
     double poraGodz = -1;
 
@@ -485,6 +499,7 @@ public partial class Gra : Node3D
         int pg = pogodaStart >= -1 ? pogodaStart : hud.WybranaPogoda;
         if (pg < 0) pg = los.NextDouble() switch { < 0.40 => 0, < 0.70 => 1, < 0.90 => 2, _ => 3 };   // styczeń: najczęściej pasat
         Sim.Pogoda.Ustaw((RodzajPogody)Math.Clamp(pg, 0, 3), ziarnoPogody > 0 ? ziarnoPogody : los.Next(1, 1 << 23));
+        if (startChmura) UstawWChmurze();
         double godz = poraGodz >= 0 ? poraGodz : -1;
         if (godz < 0)
         {
@@ -1389,6 +1404,7 @@ public partial class Gra : Node3D
             swiat.UstawKilwater(redan, Math.Sqrt(vSam.X * vSam.X + vSam.Z * vSam.Z), wWodzie, czas, q.Obroc(new W3(0, 0, 1)));
             bryzgi.Aktualizuj(tel, poz, q, sim.SrodekMasyModelu, vSam, poczatek, czas);
         }
+        swiat.UstawWidokZKabiny(!Zewnatrz);
         swiat.Aktualizuj(kamera.Position, poczatek, czas);
         // adaptacja oka we wnętrzu (kamera w kadłubie: nie z zewnątrz, nie z pościgu); wieżyczki mają oszklenie dookoła → bez
         swiat.CelAdaptacjiWnetrza = Zewnatrz || WWiezyczce() ? 1f : SwiatloKabiny.AdaptacjaPrzedzialu(OczyModel().Z);

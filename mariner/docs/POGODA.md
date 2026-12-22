@@ -72,3 +72,11 @@ chmury, kurtyny deszczu widoczne z daleka, zmiana pogody w trakcie lotu.
 - Wartości dobrane na oko (C): Mie 2,0e-5 (wilgotne powietrze), natężenie słońca 24, wygaszanie w chmurze 0,014/m
   (realny cumulus ~0,05/m, ale przy tych krokach brzegi wychodziły ziarniste), ograniczenie fazy do przodu, 50 % szarości
   w świetle chmur przy niskim słońcu, adaptacja oka.
+
+**Spody chmur (2026-12-22, chmury.gdshader).** Średni poziom zostaje przy `Pogoda.Podstawa` (fizyka „w chmurze” bez zmian), ale obraz
+faluje: garby co ~500 m i strzępy co ~100 m (najniżej 60 m pod podstawą), cienkie brzegi do 60 m wyżej, środek spodu o 30 % ciemniejszy.
+Amplitudy zgadnięte.
+
+**Chmura w kadłubie (2026-12-22).** Mgła sceny liczy się od oka, a w chmurze widzialność spada do 60 m, więc wnętrze bielało (ok. 40 %
+na 10 m). Z kabiny silnik dostaje najwyżej 0,001 1/m, resztę dokłada `chmury.gdshader` od 30 m, za własnym samolotem; od 30 m zaczynają się też
+same chmury (test głębi). Z zewnątrz bez zmian. Zrzuty: `--start=chmura`.
