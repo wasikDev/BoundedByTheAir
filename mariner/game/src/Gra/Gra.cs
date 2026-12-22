@@ -271,6 +271,7 @@ public partial class Gra : Node3D
         {
             if (bron >= 100)   // ogień myśliwców: iskry na naszym samolocie (szkody liczy host w Systemy)
                 return SystemyTrafiaNas(a, b);
+            foreach (var l in wrog.Lustra) if (l.Przecina(a, b, out var wZero)) { strz.MiejsceTrafienia = wZero; break; }
             if (siec.JestHostem || siec.Gracze.Count <= 1)
             {
                 bool zdalny = StrzelaZdalny(bron), trafil = sys.NaszPocisk(a, b, !zdalny);
@@ -446,7 +447,7 @@ public partial class Gra : Node3D
                     if (Kabina.Jest(p[0])) sys.K.Ustaw(Kabina.I(p[0]), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture));
                 }
         }
-        FlagiProby();   // próby sieci (SiecProba.cs)
+        FlagiProby(); WczytajUjeciaWalki();   // próby sieci (SiecProba.cs)
         foreach (var a in OS.GetCmdlineUserArgs())
         {
             if (a == "--solo") Rozpocznij(0, "");
@@ -696,7 +697,19 @@ public partial class Gra : Node3D
         return (srodek + Mathf.Atan(th * WlazTanPoz), Mathf.Atan(tv * WlazTanPion));
     }
 
-    bool SystemyTrafiaNas(W3 a, W3 b) => Systemy.TrafiaNas(pozKlatki, qKlatki, sim.SrodekMasyModelu, a, b, out _);
+    bool SystemyTrafiaNas(W3 a, W3 b)
+    {
+        if (!Systemy.TrafiaNas(pozKlatki, qKlatki, sim.SrodekMasyModelu, a, b, out var g)) return false;
+        strz.MiejsceTrafienia = NaPoszyciu(a, g + (b - a).Norm() * 1.5) ?? g;
+        return true;
+    }
+
+    /// <summary>Gdzie odcinek a→b (świat) wchodzi w poszycie Marinera; null = mija siatkę. Tylko do efektów.</summary>
+    W3? NaPoszyciu(W3 a, W3 b)
+    {
+        Vector3 M(W3 w) => SamolotWizual.Wek(qKlatki.OdwrocObroc(w - pozKlatki) + sim.SrodekMasyModelu);
+        return wiz.Przebicie(M(a), M(b), out var p) ? pozKlatki + qKlatki.Obroc(new W3(p.X, p.Y, p.Z) - sim.SrodekMasyModelu) : null;
+    }
 
     // ---- strzelec lokalny: spust (LPM), R — obsługa km; do innych idzie tylko zmiana spustu i stan skrzynki ----
     int dziuryTest;
@@ -1253,6 +1266,7 @@ public partial class Gra : Node3D
                 }
                 wyslijTest = "";
             }
+            KrokUjecWalki();   // --ujecia_walki=plik: lista zrzutów efektów (GraUjeciaWalki.cs)
             if (zrzut != "")
             {   // pomiar czasu rysowania klatki (zrzuty): średnia z ostatnich 4 s przed zrzutem
                 var vr = GetViewport().GetViewportRid();
@@ -1315,6 +1329,7 @@ public partial class Gra : Node3D
                 kom = sw.UrwaneL || sw.UrwaneR ? "Skrzydło urwane!" : sw.PlywakL || sw.PlywakR ? "Pływak oderwany!" : "Przeciążenie! Skrzydło pogięte";
         }
 
+        tel = TelUjeciaWalki(tel, poz, q);   // --ujecia_walki: ustawiony Zero (GraUjeciaWalki.cs)
         pozKlatki = poz; qKlatki = q; vKlatki = vSam;
         DrzenieRany(czasGry);
         if (KomunikatRany() is { Length: > 0 } kr) kom = kom == "" ? kr : kom + "\n" + kr;
@@ -1422,8 +1437,8 @@ public partial class Gra : Node3D
             if (testTrafienia && (testTrafCzas += delta) > 0.25)
             {
                 testTrafCzas = 0; testTrafNr++;
-                var m = new W3(-1.2 - 3 * (testTrafNr % 4), 4.4, 6.5 + 0.4 * (testTrafNr % 5));   // lewe skrzydło przy gondoli
-                walka.TrafilNas(pozS + qS.Obroc(m - srodekM), (byte)(testTrafNr % 3 == 0 ? RodzajBroni.Dzialko20 : RodzajBroni.Km77), poczatek);
+                W3 S(double y) => pozS + qS.Obroc(new W3(-1.2 - 3 * (testTrafNr % 4), y, 6.5 + 0.4 * (testTrafNr % 5)) - srodekM);   // z góry w lewe skrzydło przy gondoli
+                walka.TrafilNas(NaPoszyciu(S(9), S(2)) ?? S(4.4), (byte)(testTrafNr % 3 == 0 ? RodzajBroni.Dzialko20 : RodzajBroni.Km77), poczatek);
             }
             strz.Krok(delta, v => pozS + qS.Obroc(new W3(v.X, v.Y, v.Z) - srodekM), v => qS.Obroc(new W3(v.X, v.Y, v.Z)),
                       vSam, poczatek, kamSw, czas, !Zewnatrz, siec.JestHostem || siec.Gracze.Count <= 1);
