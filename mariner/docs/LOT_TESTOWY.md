@@ -244,3 +244,18 @@ M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owi
   wysokości bioder liczona z poszycia (wcześniej 0 w otworach okien, z boku podestu nie dało się chodzić).
   **Fotele bez kolizji** (decyzja użytkownika 2026-12-09): z przeszkód znikają wszystkie fotele i stołki (`CHAIR_*`).
   W grze od M05.32 (klikalny kokpit, [KOKPIT_GRA.md](KOKPIT_GRA.md)).
+
+## Ciężar sterów i ruch głowy (uwaga z testu we czwórkę, 2026-12-22)
+
+- **Wolant, kolumna i pedały** (`Samolot.KrokWolantow`): masa na sprężynie (9 rad/s, tłumienie 0,55), 90 % wychylenia po ok. 0,24 s i 12 % przelotu.
+  Porywy szarpią nimi seriami, tym mocniej, im szybciej i im większa turbulencja: pogodnie do ok. 7° obrotu wolantu, burza 15°, chmura burzowa 30°.
+  To obraz i dźwięk linek. Sam ster nie ma tej zwłoki (z nią pilot testowy rozbujywał samolot i wodował przy 5,6 g zamiast poniżej 2,9 g),
+  a z szarpnięcia dostaje 10 %.
+- **Opór**: klawisz dochodzi do pełnej siły w 0,6 s przy małej prędkości i w ok. 1 s przy 150 kt; joystick (bez force feedbacku) idzie za ręką
+  z szybkością 6 → 2,5 pełnego wychylenia na sekundę. Ograniczenie wychylenia przy dużej prędkości bez zmian (`Samolot.Wychylenie`).
+- **Drżenie wolantu** (`Drgania.Wolant`, tylko obraz): silniki, rozruch, dno o fale, trzepotanie przed przeciągnięciem, zaparte ręce.
+- **Piloci**: dłonie trzymają obręcz i idą za wolantem, tułów pracuje (`PostacModel.DlonNaWolancie`, `TulowPilota`). Wcześniej ręce wisiały w miejscu.
+- **Głowa** (`Sim/GlowaZalogi.cs`): kamera z oczu na sprężystej szyi (11 rad/s, tłumienie 0,42), liczona z telemetrii w miejscu siedzenia:
+  1 g to ok. 5 cm i 2°, spóźnienie za obrotem 0,1 s, 8 % przechyłu prostowane ku horyzontowi, najwyżej 7 cm i 4°. Przy km 25 %, stojąc 50 %,
+  w celowniku bombowym 0. Suwak „Drgania kabiny” skaluje całość, „Komfort kamery” wyłącza ruch głowy i zostawia 35 % drgań.
+- Wszystkie te wartości są dobrane na oko; brak danych o siłach na sterach PBM. Test: `dotnet run -c Release -- czucie`.
