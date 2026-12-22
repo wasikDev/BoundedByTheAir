@@ -42,7 +42,7 @@ public static class RanyZalogi
     /// siedzi: oś ciała siedzącego kończy się na biodrach, nogi są przed nią (najniższa ćwiartka = uda).</summary>
     public static (int Stopien, CzescCiala Czesc) Skutek(W3 wlot, W3 kier, RodzajBroni r, W3 dol, W3 gora, Random los, bool siedzi = false)
     {
-        double m = Systemy.MnoznikObrazen;
+        double m = Systemy.MnoznikRan;
         if (r == RodzajBroni.Dzialko20)
         {   // odłamki: najbliższa część ciała
             var w = wlot + kier * 0.15;
