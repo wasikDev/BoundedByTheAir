@@ -44,6 +44,8 @@ static class BotyCelnoscTest
         {
             long strzaly = 0, trafienia = 0; int zestrzelone = 0, ataki = 0, trafWNas = 0;
             int[] ziarna = { 11, 23, 37, 41, 53, 67 };
+            // BOTY_ZIARNA="101,102,…": inne walki (6 ziaren daje duży rozrzut — do strojenia brać kilkadziesiąt)
+            if (Environment.GetEnvironmentVariable("BOTY_ZIARNA") is { Length: > 0 } inne) ziarna = Array.ConvertAll(inne.Split(','), int.Parse);
             foreach (int z in ziarna)
             {
                 Systemy.ZiarnoWrogow = z;
@@ -87,6 +89,7 @@ static class BotyCelnoscTest
             Console.WriteLine($"    {ziarna.Length}×4 min, 5 botów: strzałów {strzaly}, trafień w Zero {trafienia} ({proc:F2}%), zestrzelonych {zestrzelone}, nalotów {ataki}, trafień Zero w nas {trafWNas}");
             S("celność botów (trafienia / strzały)", proc, 0.3, 2.0, "%");
             S("zestrzeleń na 4 min walki", (double)zestrzelone / ziarna.Length, 0, 0.7);
+            S("trafień Zero w nas na 6 walk", 6.0 * trafWNas / ziarna.Length, 30, 105);   // 66 przed osłabieniem botów, potem 141
         }
         finally { Systemy.ZiarnoWrogow = null; Systemy.WrogWymuszony = null; Systemy.WrogOdleglosc = 8000; }
     }

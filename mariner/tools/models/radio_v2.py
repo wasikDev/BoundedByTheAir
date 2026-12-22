@@ -565,14 +565,17 @@ s.kreski([(-.018, .0535), (-.018, .0465)], .0005); s.wytarcie(110, gr=.0018); s.
 d = ark("LM_D", .0880, .0880, 7000, TAR, (15, 15, 14, 255))
 for i in range(100): d.tik(0, 0, .0345, .0385 if i % 5 == 0 else .0368, 3.6 * i, .0004)
 for i in range(10): d.txt(.0307 * math.sin(rad(36 * i)), .0307 * math.cos(rad(36 * i)), str(i * 10), 2.8, ang=36 * i)
-s = ark("LM_BEB", .012, .038, 9000, TAR, (92, 78, 44, 255))
-for i in range(-12, 13): s.kreski([(.0055, i * .0015), (.0025 if i % 5 else .0008, i * .0015)], .0003, (30, 26, 16, 255))
-for i, t in ((-10, "30"), (0, "25"), (10, "20")): s.txt(-.0028, i * .0015, t, 2.5, (26, 22, 14, 255))
+# bęben setek: 50 podziałek na obwodzie (jak 50 obrotów tarczy jednostek), 20 płaskich ścianek po 2,5 podziałki
+LM_R = 50 * .0015 / (2 * math.pi)
+for k in range(20):
+    s = ark(f"LM_B{k}", .012, .0038, 9000, TAR, (92, 78, 44, 255)); c = 2.5 * k
+    for h in range(math.ceil(c - 1.25), math.floor(c + 1.25) + 1): s.kreski([(.0055, (c - h) * .0015), (.0008 if h % 5 == 0 else .0025, (c - h) * .0015)], .0003, (30, 26, 16, 255))
+    if k % 2 == 0: s.txt(-.0028, 0, str(int(c)), 2.5, (26, 22, 14, 255))
 s = ark("LM_SZYLD", .148, .021, 6000, TAR, (18, 18, 17, 255)); s.prost(-.073, -.0095, .073, .0095, outline=(150, 146, 134, 255)); s.txt(0, .0035, "HETERODYNE FREQUENCY METER   LM-7", 2.7); s.txt(0, -.0035, "BENDIX RADIO     U.S. NAVY - BUREAU OF SHIPS     SERIAL 2148", 1.7)
 
 
 def zrob_lm():
-    F = LMF; box(None, "RADIO_kreda", F, (-.105, 0, 0), (.198, LW - .004, LW - .004), .008, 3); plyta(None, "RADIO_kreda", F, pros(LW, LW, .007), -.008, 0, faz=.002); nadruk(None, "LM_P", F)
+    F = LMF; box(None, "RADIO_kreda", F, (-.105, 0, 0), (.198, LW - .004, LW - .004), .008, 3); plyta(None, "RADIO_kreda", F, pros(LW, LW, .007), -.008, 0, [pros(.0125, .0235, 0, 3, -.071, .041)], faz=.002); nadruk(None, "LM_P", F)
     box(None, "RADIO_ciemny", F, (.0008, -.018, .083), (.0016, .154, .024), .0005); nadruk(None, "LM_SZYLD", F, .0018, -.018, .083, TAR)
     for (u, v) in ((-.091, .083), (.055, .083)): wkret(F, u, v, .002, n=.0017)
     for (u, v) in ((-.0925, .031), (.089, -.0185), (-.0915, -.019), (.077, -.0285), (.018, -.028), (-.03, -.094), (.03, -.094), (.092, .092), (.092, -.094), (-.094, -.094)): wkret(F, u, v, .0032, "RADIO_ciemnystal")
@@ -581,7 +584,9 @@ def zrob_lm():
     k = "PIV_AUX_KNOB0"; tarcza(k, "LM_D", m @ T(.003, 0, 0), .0386, 56, r0=.02); toc(k, "RADIO_bakelit", m, [(.0032, .025), (.014, .0245), (.016, .023), (.0162, 0)], 56, fl=lambda i: 1 if i % 2 else .985)
     for a in (120, 240, 0): wkret(m, .008 * math.sin(rad(a)), .008 * math.cos(rad(a)), .0028, "RADIO_nikiel", .0162, k)
     korba(k, m, .0165, 0, .016, 20)
-    plyta(None, "RADIO_ciemnystal", F, pros(.0165, .043, .002, 3, -.071, .041), 0, .003, [pros(.011, .036, 0, 3, -.071, .041)], faz=.0008); nadruk(None, "LM_BEB", F, .0008, -.071, .041, TAR); box(None, "RADIO_biel", F, (.0016, -.0665, .041), (.0004, .004, .0006), 0)
+    plyta(None, "RADIO_ciemnystal", F, pros(.0165, .029, .002, 3, -.071, .041), 0, .003, [pros(.011, .022, 0, 3, -.071, .041)], faz=.0008); box(None, "RADIO_biel", F, (.0024, -.0675, .041), (.0004, .004, .0005), 0)
+    m = F @ T(.0018 - LM_R, -.071, .041); pivot("PIV_LM7_HUNDREDS", m)
+    for q in range(20): nadruk("PIV_LM7_HUNDREDS", f"LM_B{q}", m @ Matrix.Rotation(rad(18 * q), 4, 'Y'), LM_R, atlas=TAR)
     m = F @ T(0, .0715, .043); pivot("PIV_LM7_CORRECTOR", m); wskaznik("PIV_LM7_CORRECTOR", m, .0125, -90, s=.85)
     m = F @ T(0, .0605, -.0105); pivot("PIV_LM7_BAND", m); wskaznik("PIV_LM7_BAND", m, .0155, -26, s=.85)
     wskaznik(None, F @ T(0, -.048, -.066), .0145, 200, s=.85); wskaznik(None, F @ T(0, .030, -.066), .0145, -20, s=.85); s2 = None
@@ -871,9 +876,11 @@ def reszta():
     k = [stojak(F @ T(0, u, .005), .030, .0125) for u in (-.062, 0, .062)]
     G = Matrix(((0, 0, 1, .765), (0, -1, 0, -5.398), (1, 0, 0, 3.2135), (0, 0, 0, 1))); w = stojak(G, .040, .017)
     q = rurka(None, "RADIO_miedz", [w, w + Vector((-.012, .004, .035)), k[0] + Vector((-.020, .004, -.018)), k[0]], .0009, 6); koralik(q)
-    for i, (e, m) in enumerate(((B(1.055, 3.56, 5.36), .10), (B(1.06, 3.50, 5.47), .08), (B(.85, 3.41, 5.21), .06))):
+    # izolatory przepustowe na poszyciu (ściana zmierzona w PBM3D_gra.glb), oś prostopadle do pochylonej burty
+    Q = Vector((1, 0, 0)).rotation_difference(Vector((-.84, 0, -.545))).to_matrix().to_4x4()
+    sc = [stojak(Matrix.Translation(b) @ Q, .04, .022) for b in (B(1.011, 3.56, 5.36), B(1.050, 3.50, 5.47))]
+    for i, (e, m) in enumerate(((sc[0], .10), (sc[1], .08), (B(.70, 3.60, 4.72), .06))):
         a = k[i]; rurka(None, "RADIO_oplot", [a, a + Vector((-.012, 0, .03)), a + Vector((.02, 0, m)), (a + e) / 2 + Vector((0, 0, .06)), e], .0024, 8)
-    for e in (B(1.055, 3.56, 5.36), B(1.06, 3.50, 5.47)): stojak(Matrix.Translation(e + Vector((.045, 0, 0))) @ Matrix.Rotation(math.pi, 4, 'Z'), .04, .022)
     # klucz (oś dźwigni wzdłuż x, gałka do operatora)
     M = rama(.800, 2.989, 4.830); X = lambda x, y, z: (.800 - x, z - 4.830, y - 2.989)
     G = Matrix(((0, 0, 1, .795), (0, -1, 0, -4.830), (1, 0, 0, 2.989), (0, 0, 0, 1)))

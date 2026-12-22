@@ -391,6 +391,9 @@ public class Samolot
 
     // ---------------- krok symulacji ----------------
     public const int Podkroki = 2;
+    /// <summary>Granice stabilności rachunku (m/s, rad/s), daleko poza lotem (Vne 108 m/s). Wrak bez obu skrzydeł po uderzeniu
+    /// w wodę rozpędzał obrót do nieskończoności i fizyka kończyła na NaN.</summary>
+    const double VMaxRachunku = 250, OmMaxRachunku = 6;
 
     public void Krok(double dt)
     {
@@ -513,6 +516,7 @@ public class Samolot
         // całkowanie (półjawny Euler)
         var a = Q.Obroc(F) / Masa;
         V += a * dt;
+        if (V.Dl > VMaxRachunku) V = V.Norm() * VMaxRachunku;
         Poz += V * dt;
         Vy = V.Y;
         var I = Inercja;
@@ -520,6 +524,7 @@ public class Samolot
         var dOm = M - W3.Cross(Om, Iw);
         Eps = new W3(dOm.X / I.X, dOm.Y / I.Y, dOm.Z / I.Z);
         Om += Eps * dt;
+        if (Om.Dl > OmMaxRachunku) Om = Om.Norm() * OmMaxRachunku;
         var qo = new Kw(0, Om.X, Om.Y, Om.Z);
         var dq = Q * qo;
         Q = new Kw(Q.W + 0.5 * dq.W * dt, Q.X + 0.5 * dq.X * dt, Q.Y + 0.5 * dq.Y * dt, Q.Z + 0.5 * dq.Z * dt).Norm();
