@@ -112,6 +112,7 @@ public partial class Gra
             ["boty"] = siec.Boty.Select(b => $"{b.Key}:{b.Value.Fotel}").OrderBy(x => x, StringComparer.Ordinal).ToArray(),
             ["kabina"] = sys.K.W.Select(v => MathF.Round(v, 4)).ToArray(),
             ["tel"] = tel.Select(v => float.IsFinite(v) ? v : -9999f).ToArray(),
+            ["poza"] = siec.Gracze.Values.Where(g => g.Fotel < 0).Select(g => $"{g.Nazwa}:{(g.Id == siec.MojeId ? ja.Postawa : g.Postawa)}:{(g.Id == siec.MojeId ? ja.Poz : g.Poz).Round()}").OrderBy(x => x, StringComparer.Ordinal).ToArray(),   // stojący i ci na zewnątrz
             ["wlazy"] = Wlazy.Def.ToDictionary(w => w.Id, w => sys.K.Poz(Kabina.I(w.Id))),
             ["dziury"] = dziury.Count,
             ["amunicja"] = new object[] { siec.StojakAmunicji, siec.Gracze.Values.Count(g => g.Niesie) },

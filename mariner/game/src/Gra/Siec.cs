@@ -20,7 +20,7 @@ public class InfoGracza
     public int Rana => Zdr.Stopien;  // 0 zdrowy, 1 ranny, 2 ciężko ranny, 3 zabity
     /// <summary>Żywy i przytomny: może chodzić, klikać, sterować i strzelać.</summary>
     public bool Sprawny => Zdr.Sprawny;
-    // od 2026-12-21: postawa przy przeciążeniach (Sim/PostawaZalogi.cs): 0 stoi, 1 leży, 2 leci, 3 wisi na rękach, 4–9 stoi na powierzchni (PostawaZalogi.Kod);
+    // od 2026-12-21: postawa przy przeciążeniach (Sim/PostawaZalogi.cs): 0 stoi, 1 leży, 2 leci, 3 wisi na rękach, 4–9 stoi na powierzchni (PostawaZalogi.Kod), 10–13 poza samolotem (PozaSamolotem.Kod);
     // środek ciała (kula) w układzie modelu i obniżenie oczu stojącego (przykucnięcie przy dużym g)
     public byte Postawa;
     public Vector3 Srodek;
@@ -133,7 +133,7 @@ public partial class Siec : Node
     }
 
     /// <summary>Zgodność danych sieciowych hosta i klienta: podnieś Protokol przy zmianie RPC; resztę liczy się z układu telemetrii, kabiny i foteli.</summary>
-    const int Protokol = 4;   // 4: zdrowie w liście i pozach (ZdrowieZalogi.Pakuj); 3: skrzynki amunicji w liście graczy; 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
+    const int Protokol = 5;   // 5: postawa 10–13 = poza samolotem (Sim/PozaSamolotem.cs), PolRyba; 4: zdrowie w liście i pozach (ZdrowieZalogi.Pakuj); 3: skrzynki amunicji w liście graczy; 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
     static string WersjaSieci
     {
         get
@@ -777,7 +777,7 @@ public partial class Siec : Node
     public const int PolResetWoda = 1, PolResetPowietrze = 2, PolMasa = 3, PolMorze = 4, PolPauza = 5,
         PolRozruch = 6, PolAwarieLosowe = 7, PolAwariaTeraz = 8, PolNapraw = 9, PolZimnyStart = 10, PolPokazAwarie = 11, PolDepesza = 12, PolNamiar = 13, PolKontakt = 14,
         PolWrog = 15, PolCelownik = 16, PolKotwica = 17, PolPonton = 18, PolPontonOdczep = 19, PolOpusc = 20, PolUderzenie = 21, PolZdejmij = 22,   // 22: zdjęcie nieprzytomnego albo zabitego z fotela (arg = fotel)
-        PolAmunicja = 23, PolOpatrz = 30;   // opatrzenie rany: arg = id gracza (0 = sam siebie)
+        PolAmunicja = 23, PolRyba = 24, PolOpatrz = 30;   // opatrzenie rany: arg = id gracza (0 = sam siebie)
 
     public void WyslijZdarzenie(int rodzaj, int arg)
     {

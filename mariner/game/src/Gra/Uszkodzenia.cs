@@ -103,8 +103,8 @@ public partial class Gra
     void NaprawaLokalna(float dt)
     {
         string opis = "";
-        if (PierwszaPomoc(dt)) { naprawaNr = -1; naprawaPostep = 0; dzwiek.Naprawa(false); hud.NaprawaOpis = pomocOpis; return; }   // Rany.cs: ranny przed instalacją
-        if (MojFotel() < 0 && !Zewnatrz && Sprawny() && postawa.S is PostawaZalogi.Stan.Stoi or PostawaZalogi.Stan.Trzyma)
+        if (!NaZewnatrz && PierwszaPomoc(dt)) { naprawaNr = -1; naprawaPostep = 0; dzwiek.Naprawa(false); hud.NaprawaOpis = pomocOpis; return; }   // Rany.cs: ranny przed instalacją
+        if (MojFotel() < 0 && !KameraPoza && Sprawny() && postawa.S is PostawaZalogi.Stan.Stoi or PostawaZalogi.Stan.Trzyma)
         {   // leżący, lecący i zabity nie naprawia
             var rece = MojaPow() >= 0 ? postawa.Srodek - PostawaZalogi.Osie[MojaPow()] * 0.6 : new W3(ja.Poz.X, ja.Poz.Y + 1.2, ja.Poz.Z);
             int best = -1; double bd = 1.6;
