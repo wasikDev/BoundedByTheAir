@@ -47,7 +47,7 @@ public partial class UzbrojenieWizual : Node3D
     {
         if (tel == null || tel.Length < Tel.Ile) return;
         int uz = (int)tel[Tel.Uzbr];
-        for (int i = 0; i < 2; i++) naZaczepie[i].Visible = (uz & (1 << i)) != 0;
+        for (int i = 0; i < 2; i++) naZaczepie[i].Visible = !SamolotWizual.SaKomory && (uz & (1 << i)) != 0;
         if (poprzUzbr >= 0)
         {
             int zniklo = poprzUzbr & ~uz;

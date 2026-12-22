@@ -135,6 +135,7 @@ void fragment() {
         for (int j = 0; j < xw.Length && j < xWezla.Length; j++) xw[j] = (float)xWezla[j];
         foreach (var sm in materialy.Values) sm.SetShaderParameter("x_wezla", xw);
         ZbudujBron();
+        ZbudujKomory();
         GD.Print($"Model: części {czesci.Count}, wieżyczki i km: {string.Join(",", bron.Keys)}, szkielet skrzydła: {(szkielet != null ? "tak" : "nie")}, skóra: {skora?.Name}, FRG: {(frgL != null && frgR != null ? "tak" : "nie")}, ZEWN: {(zewnL != null ? "tak" : "nie")}");
     }
 

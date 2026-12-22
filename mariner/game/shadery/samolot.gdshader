@@ -54,6 +54,8 @@ uniform float amb_z[6];
 uniform vec3 amb_kol[5];
 uniform float amb_jest = 0.0;
 
+instance uniform float drzwi_komory = 0.0;   // 1 = skrzydło drzwi komory bombowej (KOMORY_BOMBOWE.glb): węzeł już ugięty, bez wycinania
+
 varying vec3 poz_m;
 
 float hash(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
@@ -72,6 +74,17 @@ bool w_plywaku(vec3 p) {
 	return ax > plywak_min.x && ax < plywak_max.x && p.y > plywak_min.y && p.y < plywak_max.y && p.z > plywak_min.z && p.z < plywak_max.z;
 }
 
+// otwór komory bombowej w gondoli (te same liczby co tools/models/komory_bombowe.py): dno gondoli pod linią zawiasów
+// i spód skrzydła wewnątrz komory; w tym miejscu są ruchome drzwi i wnętrze z KOMORY_BOMBOWE.glb
+uniform float komory = 0.0;
+bool w_komorze(vec3 p, bool skora) {
+	float t = (p.z - 9.14) / 2.52;
+	float dx = abs(abs(p.x) - 3.594);
+	if (t < 0.0 || t > 1.0 || dx > 0.9 || p.y < 2.9) return false;
+	float zawias = 3.57 + 0.29 * t;
+	return skora ? (dx < 0.72 && p.y > zawias && p.y < 4.46 - 0.26 * t) : p.y < zawias;
+}
+
 float ugiecie(float ax, bool lewe) {
 	if (ax <= x_wezla[0]) return 0.0;
 	for (int i = 0; i < 12; i++) {
@@ -86,12 +99,13 @@ float ugiecie(float ax, bool lewe) {
 
 void vertex() {
 	poz_m = VERTEX + poczatek;
-	if (poz_m.z < z_skrzydla_max && tryb < 0.5 && szkielet < 0.5) {
+	if (poz_m.z < z_skrzydla_max && tryb < 0.5 && szkielet < 0.5 && drzwi_komory < 0.5) {
 		VERTEX.y += ugiecie(abs(poz_m.x), poz_m.x < 0.0);
 	}
 }
 
 void fragment() {
+	if (komory > 0.5 && drzwi_komory < 0.5 && tryb < 0.5 && w_komorze(poz_m, szkielet > 0.5)) discard;
 	bool lewe = poz_m.x < 0.0;
 	float ax = abs(poz_m.x);
 	bool w_obszarze_skrzydla = poz_m.z < z_skrzydla_max;
