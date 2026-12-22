@@ -83,11 +83,11 @@ static class PostawaTest
         {
             var s = Lot(); var o = new Obs(); iP = 0;
             for (int i = 0; i < 120 * 5; i++) { Autopilot(s, 0); s.Krok(Dt); }
-            for (int i = 0; i < 120 * 30; i++) { Autopilot(s, 45); s.Krok(Dt); if (i > 120 * 8) o.Krok(s); }
+            for (int i = 0; i < 120 * 30; i++) { Autopilot(s, 30); s.Krok(Dt); if (i > 120 * 8) o.Krok(s); }
             s.Q.Katy(out _, out _, out double prze);
             Console.WriteLine($"  zakręt skoordynowany (przechylenie {prze / Jedn.Deg:F0}°, ślizg {s.Beta / Jedn.Deg:F1}°): {o}");
-            S("zakręt 45° skoordynowany: nikt się nie przewraca", o.Upadki, 0, 0);
-            S("zakręt 45°: g w podłogę", o.MaxPion, 1.25, 1.6, "g");
+            S("zakręt 30° skoordynowany: nikt się nie przewraca", o.Upadki, 0, 0);
+            S("zakręt 30°: g w podłogę", o.MaxPion, 1.05, 1.3, "g");
         }
         {
             var s = Lot(); var o = new Obs(); iP = 0;
@@ -128,6 +128,7 @@ static class PostawaTest
         Powierzchnie(geo);
         LotBokiem(geo);
         PrzechylBezChwytu(geo);
+        KazdePolozenie(geo);
         Ragdoll4(geo);
         MiejscaNaprawy(geo);
         Szarpniecia(geo);
@@ -447,19 +448,46 @@ static class PostawaTest
         }
     }
 
-    /// <summary>Skoordynowany zakręt o danym przechyle, bez Shiftu: do 45° stoi, przy 60° się zatacza, prawie bokiem leży albo leci na burtę.</summary>
+    /// <summary>Każde położenie samolotu (przechył do 180°, nos do −60°), 1 g w podłogę jak w skoordynowanym locie: po 3 s nie stoi spokojnie.</summary>
+    static void KazdePolozenie(Geometria geo)
+    {
+        var wn = new Wnetrze(geo.Wnetrze);
+        if (!wn.Jest) return;
+        int stoi = 0;
+        foreach (int nos in new[] { 0, -30, -60 })
+        {
+            string w = "";
+            foreach (int kat in new[] { 0, 30, 40, 50, 60, 90, 120, 150, 180 })
+            {
+                var q = Kw.ZKatow(0, nos * Jedn.Deg, kat * Jedn.Deg); var f = PostawaZalogi.Sila(new W3(0, Jedn.G, 0), q);
+                var p = new PostawaZalogi(); var st = new W3(0, 2.25, 4.6); var cm = new W3(0, 3, 9);
+                for (int i = 0; i < 360; i++)
+                    if (p.S == PostawaZalogi.Stan.Leci) st = p.KrokLotu(Dt, f, W3.Zero, W3.Zero, cm, wn);
+                    else { var (dx, ds) = p.Krok(Dt, -f, false, st, wn); if (p.S != PostawaZalogi.Stan.Leci) { var (x, h, z) = wn.Ruch(st.X, st.Y, st.Z, dx, ds); st = new W3(x, h, z); } }
+                w += $" {kat}°:{p.S}/{p.Bok:F2}";
+                if (kat >= 50 && p.S == PostawaZalogi.Stan.Stoi) stoi++;
+            }
+            Console.WriteLine($"  nos {nos}°:{w}");
+        }
+        S("przechył od 50° w każdym położeniu: nikt nie stoi", stoi, 0, 0);
+    }
+
+    /// <summary>Skoordynowany zakręt o danym przechyle, bez Shiftu: przy 30° stoi, przy 45° się zatacza, od 50° leży albo leci na burtę. Kabina pilotów i pokład główny.</summary>
     static void PrzechylBezChwytu(Geometria geo)
     {
         var wn = new Wnetrze(geo.Wnetrze);
         if (!wn.Jest) return;
-        foreach (int kat in new[] { 30, 45, 60, 85 })
+        foreach (var (gdzie, start) in new[] { ("pokład główny", new W3(0, 1.05, 13.6)), ("kabina", new W3(0, 2.25, 4.6)) })
+        foreach (int kat in new[] { 30, 45, 55, 85 })
         {
-            var s = Lot(); iP = 0; var p = new PostawaZalogi(); var st = new W3(0, 1.05, 13.6); double bok = 0, stoi = 0, maxX = 0, chodzi = 0; int n = 0;
+            var s = Lot(); iP = 0; var p = new PostawaZalogi(); var st = start; double maxPrze = 0, bok = 0, stoi = 0, maxX = 0, chodzi = 0; int n = 0;
             for (int i = 0; i < 120 * 12; i++)
             {
                 s.Q.Katy(out _, out _, out double prze);
                 s.Ster.Przechylenie = i < 240 ? 0 : Math.Clamp(1.5 * (kat * Jedn.Deg - prze) + 0.8 * s.Om.Z, -1, 1);
-                s.Ster.Pochylenie = i < 240 ? 0.1 : 0.3; s.Krok(Dt);
+                s.Ster.Pochylenie = i < 240 ? 0.1 : 0.3;
+                if (kat <= 55) Autopilot(s, i < 240 ? 0 : kat);   // zakręt skoordynowany; 85° autopilot już nie utrzyma
+                s.Krok(Dt); maxPrze = Math.Max(maxPrze, prze / Jedn.Deg);
                 var f = PostawaZalogi.Sila(s.SilaWlasciwa, s.Q);
                 if (p.S == PostawaZalogi.Stan.Leci) st = p.KrokLotu(Dt, f, s.Om, s.Eps, s.SrodekMasyModelu, wn);
                 else
@@ -470,10 +498,11 @@ static class PostawaTest
                 if (Math.Abs(prze) < (kat - 5) * Jedn.Deg) continue;
                 n++; bok += p.Bok; stoi += p.S == PostawaZalogi.Stan.Stoi ? 1 : 0; maxX = Math.Max(maxX, st.X);
             }
-            Console.WriteLine($"  przechył {kat}°: {n * Dt:F1} s, stoi {100 * stoi / n:F0}%, tg odchylenia śr. {bok / n:F2}, zepchnięty do x {maxX:F2} m, upadki {p.Upadki}");
-            if (kat <= 45) S($"przechył {kat}°: nikt nie upada", p.Upadki, 0, 0);
-            if (kat == 60) S("przechył 60°: spycha w stronę niższej burty", maxX, 0.3, 1.3, "m");
-            if (kat == 85) { S("przechył 85° bez Shiftu: na nogach (ułamek czasu)", stoi / n, 0, 0.3); S("przechył 85°: ląduje przy niższej burcie", maxX, 0.6, 1.3, "m"); }
+            Console.WriteLine($"  {gdzie}, przechył {kat}° (maks. {maxPrze:F0}°): {n * Dt:F1} s, stoi {100 * stoi / n:F0}%, tg odchylenia śr. {bok / n:F2}, zepchnięty do x {maxX:F2} m, upadki {p.Upadki}");
+            if (kat <= 30) S($"{gdzie}, ustalony przechył {kat}°: stoi (ułamek czasu)", stoi / n, 0.99, 1);
+            if (kat == 45) S($"{gdzie}, 45°: spycha w stronę niższej burty", maxX, 0.2, 1.3, "m");
+            if (kat == 55) S($"{gdzie}, 55°: na nogach (ułamek czasu)", stoi / n, 0, 0.3);
+            if (kat == 85) { S("przechył 85° bez Shiftu: na nogach (ułamek czasu)", stoi / n, 0, 0.3); S("przechył 85°: ląduje przy niższej burcie", maxX, 0.3, 1.3, "m"); }
         }
     }
 
