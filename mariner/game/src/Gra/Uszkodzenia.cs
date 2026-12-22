@@ -105,7 +105,7 @@ public partial class Gra
         string opis = "";
         if (MojFotel() < 0 && !Zewnatrz && MojaRana() < RanyZalogi.Zabity && postawa.S is PostawaZalogi.Stan.Stoi or PostawaZalogi.Stan.Trzyma)
         {   // leżący, lecący i zabity nie naprawia
-            var rece = new W3(ja.Poz.X, ja.Poz.Y + 1.2, ja.Poz.Z);
+            var rece = MojaPow() >= 0 ? postawa.Srodek - PostawaZalogi.Osie[MojaPow()] * 0.6 : new W3(ja.Poz.X, ja.Poz.Y + 1.2, ja.Poz.Z);
             int best = -1; double bd = 1.6;
             for (int i = 0; i < sys.Instalacje.Length; i++)
             {

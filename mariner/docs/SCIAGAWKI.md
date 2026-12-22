@@ -7,9 +7,11 @@ Klawisze wspólne: **F** usiądź/wstań, **F1** pomoc, **Alt** rozglądanie w f
 **F10** chowa dane lotu, **N = czysty ekran**: chowa wszystkie napisy, celownik, tabliczki i podpisy nad postaciami (klikanie w kabinie działa dalej, N przywraca).
 **Przeciążenia (stojący):** przy dużym g idziesz wolniej i przykucasz, przy mocnym rzucie w bok zataczasz się i upadasz,
 przy prawie zerowym g (popchnięcie drążka, lot na plecach) lecisz po kadłubie; uderzenie powyżej ~4,5 m/s może zranić.
-**Shift (trzymaj) = chwyć się** czegoś w zasięgu ręki (burta, wręgi, podłoga, sufit, gródź, mebel): nie upadasz, nie odlatujesz,
-W/S/A/D przesuwa „ręka za ręką” w kierunku patrzenia; przy ponad ~3 g (ranny 2 g, ciężko ranny 1 g) wyrywa z rąk.
-Na szerokim pokładzie przy burtach ze środka nic nie sięgniesz — podejdź do burty. W fotelu masz zapięty pas.
+**Shift (trzymaj) = trzymaj się powierzchni:** nie upadasz i nie odlatujesz. Postać sama dociąga się tam, gdzie ciągnie g: do burty,
+sufitu albo grodzi (przy prawie zerowym g do najbliższej), staje na niej i **W/S/A/D chodzi jak po podłodze**, wolniej niż zwykle; przez meble
+przełazi, w drzwi grodzi trafia sama. Kamera obraca się razem z nią. Gdy samolot wraca do poziomu, schodzi na podłogę; puścisz Shift — odpadasz.
+Przy ponad ~3 g (ranny 2 g, ciężko ranny 1 g) wyrywa z rąk. W czystym zakręcie, nawet bardzo stromym, g dalej ciągnie w podłogę — na burtę
+trafia się dopiero w ześlizgu bokiem, na sufit na plecach. W fotelu masz zapięty pas.
 Przy zataczaniu, upadku i lataniu kamera przechyla się w stronę rzutu; **Ustawienia → Komfort kamery** to wyłącza.
 Kto upadnie na koję, stół albo w zęzę, sam zsuwa się na wolne miejsce i tam wstaje. Otwarta klapa schodków pod nogami = upadek do kuchni.
 Do drzwi grodzi wystarczy iść mniej więcej prosto — postać sama trafia w otwór. Na stromych schodkach idzie się wolniej.

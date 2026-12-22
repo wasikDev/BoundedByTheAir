@@ -374,6 +374,50 @@ public class Wnetrze
         return best;
     }
 
+    /// <summary>Odległość od punktu p wzdłuż osi modelu n (±x, ±y albo ±z) do pierwszej przeszkody: poszycie, podłoga, strop,
+    /// gródź (drzwi przepuszczają) albo mebel; najwyżej max. Od 2026-12-22 (chodzenie po burcie i suficie).</summary>
+    public double Odleglosc(W3 p, W3 n, double max)
+    {
+        double best = max;
+        if (n.X != 0) best = Math.Min(best, Math.Max(0, PolSzer(p.Z, p.Y) - Math.Sign(n.X) * p.X));
+        else if (n.Y < 0) { if (Podloga(p.X, p.Z, p.Y - Krok) is double fl) best = Math.Min(best, Math.Max(0, p.Y - fl)); }
+        else if (n.Y > 0) { if (Strop(p.X, p.Z, p.Y - 0.5) is double st) best = Math.Min(best, Math.Max(0, st - p.Y)); }
+        if (n.X == 0)
+            for (double q = 0.02; q < best; q += 0.02)
+                if (PolSzer(p.Z + n.Z * q, p.Y + n.Y * q) < Math.Abs(p.X) + 0.02 || n.Z != 0 && !Przejscie(p.X, p.Z, p.Z + n.Z * q, p.Y - 0.4)) { best = q; break; }
+        foreach (var b in d.Przeszkody)
+        {   // promień wzdłuż osi: pozostałe dwie współrzędne w pudle
+            bool wx = p.X > b[0] && p.X < b[1], ws = p.Z > b[2] && p.Z < b[3], wy = p.Y > b[4] && p.Y < b[5];
+            double q = n.X != 0 ? (wy && ws ? (n.X > 0 ? b[0] - p.X : p.X - b[1]) : -1)
+                     : n.Y != 0 ? (wx && ws ? (n.Y > 0 ? b[4] - p.Y : p.Y - b[5]) : -1)
+                     : wx && wy ? (n.Z > 0 ? b[2] - p.Z : p.Z - b[3]) : -1;
+            if (q >= 0 && q < best) best = q;
+        }
+        return best;
+    }
+
+    /// <summary>Gródź najwyżej 0,6 m przed ciałem o środku p (w stronę kier = ±1 wzdłuż kadłuba) albo tuż za nim:
+    /// punkt, w którym ciało mieści się w najbliższych drzwiach; null = nie ma grodzi albo drzwi. Od 2026-12-22.</summary>
+    public W3? DrzwiPrzy(W3 p, int kier)
+    {
+        W3? best = null; double bd = 1e9;
+        foreach (var g in d.Grodzie)
+        {
+            double przed = (g.S - p.Z) * kier, h = p.Y - 0.4;
+            if (przed > 0.6 || przed < -0.32 || h > g.H[1] - 0.05 || h + Schylony < g.H[0]) continue;
+            foreach (var dr in g.Drzwi)
+            {
+                double pol = Math.Max(0, dr[1] / 2 - Promien * 0.6 - 0.03), dol = dr[2] + 0.3, gora = Math.Max(dol, dr[2] + dr[3] - 0.3);
+                var c = new W3(Math.Clamp(p.X, dr[0] - pol, dr[0] + pol), Math.Clamp(p.Y, dol, Math.Min(gora, dr[2] + dr[3] - 0.15)), g.S);
+                // nad drzwiami dźwigara wisi druga gródź: niżej, aż przejdzie pod nią
+                while (c.Y > dol && !Przejscie(c.X, g.S - 0.01, g.S + 0.01, c.Y - 0.4)) c = new W3(c.X, c.Y - 0.05, c.Z);
+                double k = Math.Abs(c.X - p.X) + Math.Abs(c.Y - p.Y);
+                if (k < bd) { bd = k; best = c; }
+            }
+        }
+        return best;
+    }
+
     /// <summary>Czy ciało (walec o promieniu Promien, od stóp h + 0,3 do h + 1,7) w (x, s) wchodzi w mebel.</summary>
     public bool Kolizja(double x, double s, double h)
     {
