@@ -32,7 +32,7 @@ public partial class Gra
         {
             if (g.Fotel == f) return true;
             if (g.Postawa >= PozaSamolotem.KodStoi) continue;   // stoi na dachu albo pływa, nie przy pulpicie
-            if (g.Rana >= RanyZalogi.Zabity) continue;   // ciało obok fotela nie obsadza stanowiska
+            if (!g.Sprawny) continue;   // nieprzytomny albo ciało obok fotela nie obsadza stanowiska
             if (g.Fotel < 0 && new Vector2(g.Poz.X - p.X, g.Poz.Z - p.Z).Length() < 0.9f && Mathf.Abs(g.Poz.Y - p.Y) < 2.0f) stoi = true;
         }
         if (!stoi) { stoiPrzyOd.Remove(f); return false; }

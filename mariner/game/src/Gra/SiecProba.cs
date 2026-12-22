@@ -1,5 +1,6 @@
 // Próby sieci bez ludzi: kilka kopii gry na jednym komputerze zapisuje swój obraz stanu, a skrypt je porównuje
 // (tools/siec/proba_sieci.sh). Flagi: --slad=plik.jsonl (co 1 s czasu symulacji: gracze, boty, kabina, telemetria, km, dziury, pogoda),
+// --ran_kogo=G1;Glowa:2;krew=0.58 (host rani gracza o 14 s), --pomoc=G2 (ten gracz ściąga go z fotela i opatruje, trzymając F i J),
 // --wrog_ciagle (host: nowa para Zero, gdy nie ma żadnego), --celuj (lokalny strzelec sam celuje z wyprzedzeniem w najbliższe Zero i trzyma spust, gdy lufa doszła).
 using System;
 using System.Collections.Generic;
@@ -35,6 +36,35 @@ public partial class Gra
         else if (KmNr(nr) is { PrzyjmieSkrzynke: true }) { siec.WyslijPolecenie(Siec.PolAmunicja, nr); GD.Print($"DONOS oddaje, stojak={siec.StojakAmunicji}"); }
     }
 
+    string ranKogo = ""; bool pomocTest;
+    /// <summary>Próba omdlenia i pomocy: host o 14 s rani wskazanego gracza; ratownik wstaje, podchodzi do nieprzytomnego
+    /// i trzyma prawdziwe klawisze: F (z fotela), potem J (opatrunek).</summary>
+    void KrokPomocy()
+    {
+        if (ranKogo != "" && siec.JestHostem && czasGry > 14)
+        {
+            var c = ranKogo.Split(';');
+            foreach (var g in siec.Gracze.Values)
+                if (g.Nazwa == c[0])
+                {
+                    ranKogo = "";
+                    foreach (var x in c.Skip(1))
+                        if (x.StartsWith("krew=")) g.Zdr.Krew = Lf(x[5..]);
+                        else if (x.Split(':') is { Length: 2 } p) g.Zdr.Zran(Enum.Parse<CzescCiala>(p[0]), int.Parse(p[1]), true, losRan);
+                    siec.WyslijListe();
+                    break;
+                }
+        }
+        if (!pomocTest) return;
+        if (MojFotel() >= 0) { if (czasGry > donosNast) { donosNast = czasGry + 1.5; siec.ProsbaOFotel(-1); } return; }
+        InfoGracza? r = null;
+        foreach (var g in siec.Gracze.Values) if (g.Id != siec.MojeId && !g.Sprawny && !g.Zdr.Zabity) r = g;
+        void Trzymaj(string a, bool t) { if (t) Input.ActionPress(a); else Input.ActionRelease(a); }
+        bool f = r is { Fotel: >= 0 }, j = r is { Fotel: < 0 } && r.Zdr.DoOpatrzenia() >= 0;
+        if (f && ZabityObok() < 0 && czasGry > donosNast) { donosNast = czasGry + 1.5; StanPrzyFotelu(r!.Fotel); }
+        Trzymaj("usiadz", f); Trzymaj("napraw_inst", j);
+    }
+
     void FlagiProby()
     {
         foreach (var a in OS.GetCmdlineUserArgs())
@@ -44,6 +74,8 @@ public partial class Gra
             else if (a == "--wrog_ciagle") wrogCiagle = true;
             else if (a == "--donos") donosTest = true;      // gracz sam nosi skrzynki ze stojaka do prawego km (przeskakuje między miejscami)
             else if (a == "--zapas0") zapasZero = true;     // km zaczynają bez zapasowych skrzynek
+            else if (a.StartsWith("--ran_kogo=")) ranKogo = a[11..];   // host: --ran_kogo=G1;Glowa:2;krew=0.58
+            else if (a.StartsWith("--pomoc=")) pomocTest = a[8..] == siec.NazwaLokalna;         // gracz ściąga nieprzytomnego z fotela (F) i opatruje go (J)
             else if (a == "--skrzynka") skrzynkaTest = true;   // zrzuty: skrzynka w rękach
         }
         if (sladPlik != "") siec.MeldunekOdebrany += _ => meldunkowRazem++;
@@ -61,9 +93,11 @@ public partial class Gra
             ["t"] = nr, ["zegar"] = Time.GetTicksMsec() / 1000.0, ["czas"] = czas, ["ja"] = siec.NazwaLokalna, ["host"] = siec.JestHostem,
             ["poz"] = new[] { poz.X, poz.Y, poz.Z },
             ["gracze"] = siec.Gracze.Values.Select(g => $"{g.Nazwa}:{g.Fotel}:{g.Rana}").OrderBy(x => x, StringComparer.Ordinal).ToArray(),
+            ["zdrowie"] = siec.Gracze.Values.Select(g => $"{g.Nazwa}:{(g.Zdr.Zabity ? "zabity" : g.Sprawny ? "sprawny" : "nieprzytomny")}:krew={g.Zdr.Krew:F2}:krwawi={g.Zdr.Krwawiacy}:opatrzona={g.Zdr.Opatrzona.Count(x => x)}:postawa={g.Postawa}").OrderBy(x => x, StringComparer.Ordinal).ToArray(),
             ["boty"] = siec.Boty.Select(b => $"{b.Key}:{b.Value.Fotel}").OrderBy(x => x, StringComparer.Ordinal).ToArray(),
             ["kabina"] = sys.K.W.Select(v => MathF.Round(v, 4)).ToArray(),
             ["tel"] = tel.Select(v => float.IsFinite(v) ? v : -9999f).ToArray(),
+            ["poza"] = siec.Gracze.Values.Where(g => g.Fotel < 0).Select(g => $"{g.Nazwa}:{(g.Id == siec.MojeId ? ja.Postawa : g.Postawa)}:{(g.Id == siec.MojeId ? ja.Poz : g.Poz).Round()}").OrderBy(x => x, StringComparer.Ordinal).ToArray(),   // stojący i ci na zewnątrz
             ["dziury"] = dziury.Count,
             ["amunicja"] = new object[] { siec.StojakAmunicji, siec.Gracze.Values.Count(g => g.Niesie) },
             ["km"] = strz.St.Values.ToDictionary(k => k.Klucz, k => new object[] { k.Spust, (int)k.Km.Stan, k.Km.Amunicja, k.Km.Skrzynki, Math.Round(k.Az, 3), Math.Round(k.El, 3) }),

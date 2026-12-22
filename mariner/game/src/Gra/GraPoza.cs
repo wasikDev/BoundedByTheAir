@@ -80,7 +80,7 @@ public partial class Gra
         PozaProba();
         float kurs = KursKlatki(), dKurs = Mathf.Wrap(kurs - kursPoprz, -Mathf.Pi, Mathf.Pi); kursPoprz = kurs;
         if (MojFotel() >= 0) { if (NaZewnatrz) { zew.Reset(); wed.Schowaj(); } return; }
-        bool klawisze = !hud.Pisze && !hud.MenuWidoczne && !Zewnatrz && przejscieT < 0 && MojaRana() < RanyZalogi.Zabity;
+        bool klawisze = !hud.Pisze && !hud.MenuWidoczne && !Zewnatrz && przejscieT < 0 && Sprawny();
         if (!NaZewnatrz)
         {
             if (!klawisze || postawa.S != PostawaZalogi.Stan.Stoi || !Input.IsActionJustPressed("wlaz") || zew.WlazObok(W(ja.Poz)) is not { } w) return;
@@ -101,7 +101,7 @@ public partial class Gra
         if (wed.E is Wedkowanie.Etap.Branie or Wedkowanie.Etap.Hol) c = Vector2.Zero;   // stoi i trzyma linkę
         float yaw = ja.Yaw + (stan == PozaSamolotem.Stan.Plywa ? kurs : 0);
         var ruch = new Basis(Vector3.Up, yaw) * new Vector3(c.X, 0, c.Y);
-        zew.Krok(dt, r, W(ruch), klawisze && Input.IsActionJustPressed("skok"), Input.IsActionPressed("chwyt"), klawisze ? ChodRany(MojaRana()) : 0, Fala);
+        zew.Krok(dt, r, W(ruch), klawisze && Input.IsActionJustPressed("skok"), Input.IsActionPressed("chwyt"), klawisze ? MojChod() : 0, Fala);
         ja.Poz = V3(zew.M);
         if (zew.Zrzucony) Meldunek("Samolot ruszył — spadasz do wody!");
         if (zew.Plusk > 0)
@@ -321,23 +321,24 @@ public partial class Gra
 
     readonly List<(byte Kod, Vector3 Poz, float Yaw)> pozaObok = new();   // zrzuty: ustawieni ludzie na zewnątrz
     readonly List<Node3D> pozaObokA = new();
-    int pozaNr = -1, pozaKlatki;
+    int pozaNr = -1, pozaKlatki; double pozaDo;
 
     /// <summary>Zrzuty: --poza=tryb,x,z,yaw,pitch[;…] (układ modelu, radiany; bez kotwicy). Tryby gracza: stoi, lowi, ryba, plywa — każdy
     /// z --zrzut=plik.png zapisuje plik_N.png; tryb „obok-…” na początku listy stawia drugiego człowieka (awatar).</summary>
     void PozaProba()
     {
-        if (pozaTest == "" || czasGry < Math.Max(0.5, czekaj - 1)) return;
+        if (pozaTest == "" || czasGry < (DisplayServer.GetName() == "headless" ? 15 : Math.Max(0.5, czekaj - 1))) return;
         if (zrzut != "") hud.Visible = false;
         for (int i = 0; i < pozaObok.Count; i++)
         {
             if (i >= pozaObokA.Count) { var n = ZrobAwatar("Kowalski"); wnetrze.AddChild(n); pozaObokA.Add(n); }
             AwatarPoza(pozaObokA[i], pozaObok[i].Kod, pozaObok[i].Poz, pozaObok[i].Yaw, 0);
         }
-        if (pozaNr >= 0 && ++pozaKlatki < 6) { if (rybaT > 0) rybaT = CzasRyby; return; }
+        bool bezOkna = DisplayServer.GetName() == "headless";   // próba sieci: bez zdjęć, każda poza 6 s
+        if (pozaNr >= 0 && (bezOkna ? czasGry < pozaDo : ++pozaKlatki < 6)) { if (rybaT > 0) rybaT = CzasRyby; return; }
         var l = pozaTest.Split(';');
-        if (pozaNr >= 0 && zrzut != "") { GetViewport().GetTexture().GetImage().SavePng(zrzut.Replace(".png", $"_{pozaNr}.png")); GD.Print($"UJECIE {pozaNr} {l[pozaNr]}"); }
-        pozaKlatki = 0; rybaT = 0; wed.Schowaj();
+        if (pozaNr >= 0 && zrzut != "" && !bezOkna) { GetViewport().GetTexture().GetImage().SavePng(zrzut.Replace(".png", $"_{pozaNr}.png")); GD.Print($"UJECIE {pozaNr} {l[pozaNr]}"); }
+        pozaKlatki = 0; pozaDo = czasGry + 6; rybaT = 0; wed.Schowaj();
         while (++pozaNr < l.Length)
         {
             var p = l[pozaNr].Split(','); float L(int k) => p.Length > k ? float.Parse(p[k], System.Globalization.CultureInfo.InvariantCulture) : 0;
@@ -345,7 +346,7 @@ public partial class Gra
             zew!.Postaw(L(1), L(2), plywa, RamaKlatki(), Fala); ja.Poz = V3(zew.M);
             byte kod = p[0].EndsWith("lowi") ? PozaSamolotem.KodLowi : p[0].EndsWith("ryba") ? PozaSamolotem.KodRyba : plywa ? PozaSamolotem.KodPlywa : PozaSamolotem.KodStoi;
             if (p[0].StartsWith("obok-")) { pozaObok.Add((kod, ja.Poz, ja.Yaw)); continue; }
-            if (kod == PozaSamolotem.KodRyba) { rybaNr = pozaNr % PlikiRyb.Length; rybaKg = 3; rybaT = CzasRyby; }
+            if (kod == PozaSamolotem.KodRyba) { rybaNr = pozaNr % PlikiRyb.Length; rybaKg = 3; rybaT = CzasRyby; if (bezOkna) siec.WyslijPolecenie(Siec.PolRyba, rybaNr * 10000 + 300); }
             if (kod == PozaSamolotem.KodLowi)
             {
                 var r = RamaKlatki(); wed.Przelacz(); wed.E = Wedkowanie.Etap.Czeka;

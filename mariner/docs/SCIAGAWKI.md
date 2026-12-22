@@ -222,4 +222,13 @@ Tylko na wodzie, z rzuconą kotwicą (Insert) i zatrzymanymi śmigłami.
 - Napęd jest elektryczny: przerwany kabel wieżyczki (albo główna wiązka dla grzbietowej i ogonowej) = wieżyczka stoi,
   aż mechanik naprawi (J).
 
+## Rany i pierwsza pomoc
+
+- Trafienie rani jedną część ciała (głowa, klatka, brzuch, ręce, nogi). Ranna ręka = słabsze stery i drżenie, ranna noga = wolny chód.
+  Rana od pocisku **krwawi**; uderzenie o kadłub tylko boli. Lista graczy pokazuje: ranny / KRWAWI / NIEPRZYTOMNY.
+- **J** (trzymaj) przy krwawiącym koledze — opatrunek, 4 s na ranę (najgorsza najpierw). Bez rannego obok opatrujesz siebie, 8 s, także w fotelu.
+- Nieopatrzona ciężka rana: omdlenie po ok. 3 min, śmierć po ok. 5. Opatrzony budzi się po ok. 20 s. Mocny cios albo ból może ogłuszyć na 6–16 s.
+- Nieprzytomny nie steruje i nie strzela. Z fotela ściągniesz go, trzymając **F**. Gdy lecisz sam z botami, bot opatrzy cię po 20 s.
+- Długie przeciążenie ponad ok. 4 g zamracza, a wykrwawionego szybciej. **F8** leczy wszystkich.
+
 **Home** = próbny atak pary Zero teraz (4 km, z losowej strony; w locie, gdy nie ma już myśliwców; przy kilku graczach tylko piloci).
