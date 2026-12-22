@@ -2177,6 +2177,7 @@ public partial class Gra : Node3D
         float spadek = fotel < 0 ? Mathf.Clamp(Oczy - oczy, 0, 1.0f) : 0, zKolan = Mathf.Min(spadek, 0.30f);
         float kat = Mathf.Acos(1 - zKolan / 0.9f), pochyl = Mathf.Acos(Mathf.Clamp(1 - (spadek - zKolan) / BiodraOczy, -1, 1));
         if (fotel < 0) { nogi = kat; lydki = -2 * kat; rece = 0.08f + pochyl * 0.6f; }
+        if (fotel >= 0 && KluczeFoteli[fotel] == "turret_bow") lydki = -2.75f;   // stopy na podnóżku wieżyczki, nad workiem ociekowym (nie w oknie bombardiera)
         foreach (var (n, k) in new[] { ("UdoL", nogi), ("UdoP", nogi), ("UdoL/Lydka", lydki), ("UdoP/Lydka", lydki), ("Biodra/RekaL", rece), ("Biodra/RekaP", rece) })
             if (a.GetNodeOrNull<Node3D>(n) is Node3D w) w.Rotation = new Vector3(k, 0, 0);
         foreach (var n in new[] { "UdoL", "UdoP" })

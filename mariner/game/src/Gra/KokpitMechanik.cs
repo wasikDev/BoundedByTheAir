@@ -18,6 +18,7 @@ public partial class Kokpit
         "res://assets/stanowiska/STATION_RADIO.glb", "res://assets/stanowiska/KONSTRUKCJA_PRZEDZIAL.glb",
         "res://assets/stanowiska/STATION_NAV.glb", "res://assets/stanowiska/STATION_RADAR.glb", "res://assets/stanowiska/NADRUKI_STANOWISK.glb",
         "res://assets/stanowiska/NAPED_RAMY_DZ.glb", "res://assets/stanowiska/SRODEK_TYL_WYPOSAZENIE.glb",
+        "res://assets/stanowiska/STATION_BOMBARDIER.glb",   // dziób: tools/models/dziob_bombardiera.py
     };
 
     List<Node3D> WczytajStanowiska()
@@ -32,6 +33,8 @@ public partial class Kokpit
                 foreach (var wzor in new[] { "NADRUK_RADAR_*", "NADRUK_GO9_*", "NADRUK_RL24_*", "NADRUK_RADIO_KLUCZ*" })
                     foreach (var c in n.FindChildren(wzor, "", true, false)) c.QueueFree();
             if (sc.EndsWith("STATION_FE.glb")) PoprawNapisyMechanika(n);
+            foreach (var szyby in Siatki(n))
+                if (szyby.Name.ToString().StartsWith("SZYBY")) SamolotWizual.ZrobSzybe(szyby);   // to samo szkło co reszta oszklenia
             AddChild(n);
             lista.Add(n);
         }
