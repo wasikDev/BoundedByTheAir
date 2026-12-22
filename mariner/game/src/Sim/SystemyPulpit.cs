@@ -115,7 +115,7 @@ public partial class Systemy
         bool iffZas = prad && K.Wl(i_("IFF_1")) && K.Wl(i_("BEZP12_4"));
         IffStan = iffZniszczony ? 4 : !iffZas ? 0 : !K.Wl(i_("IFF_2")) ? 1 : K.Poz(i_("IFF_TRYB")) + 1 == Misja.KodIff ? 2 : 3;
         double odlBazy = Math.Sqrt(s.Poz.X * s.Poz.X + s.Poz.Z * s.Poz.Z);
-        bool wraca = Misja.Etap >= EtapMisji.Kontakt && wLocie;
+        bool wraca = Misja.Etap >= EtapMisji.Zameldowano && wLocie;   // nie przy kontakcie: bliski sektor leży w zasięgu radaru bazy, a samolot dopiero leci na okręt
         if (wraca && odlBazy < 25 * 1852 && !iffSprawdzony)
         {
             iffSprawdzony = true;

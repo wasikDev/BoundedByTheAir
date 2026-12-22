@@ -49,6 +49,8 @@ static class Program
             ["start_kadlub"] = () => StartKadlubTest.Uruchom(geo),   // pękanie dna przy rozbiegu (warunki jak w grze)
             ["boty"] = () => BotyTest.Uruchom(geo),   // boty na wolnych stanowiskach
             ["boty_celnosc"] = () => BotyCelnoscTest.Uruchom(geo),   // celność botów strzelców przeciw A6M
+            ["misja_cala"] = () => MisjaCalaTest.Uruchom(geo),   // cała misja: rozruch, sektor, meldunek, atak, powrót, kotwica
+            ["misja_powrot"] = () => MisjaCalaTest.BezMeldunku(geo),   // powrót bez kontaktu albo meldunku kończy lot
             ["depesze_md"] = () =>   // docs/DEPESZE.md
             {
                 Console.WriteLine("| Nr | Grupa | Depesza (klucz automatyczny) | Znaczenie | Wystarczy nadać | Odpowiedzi bazy |");
@@ -74,7 +76,7 @@ static class Program
             if ((co == "wszystko" && kv.Key != "odsluch" && kv.Key != "silnik_podglad") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
         bledy += SystemyTest.Bledy + AwarieFTest.Bledy + UstawieniaTest.Bledy;
         bledy += PrzegladFizykiTest.Bledy;
-        bledy += OmowienieTest.Bledy + ZimnyTest.Bledy + MorseTest.Bledy + NasluchTest.Bledy + KmTest.Bledy + WrogTest.Bledy + UzbrojenieTest.Bledy + StartKadlubTest.Bledy + PostawaTest.Bledy + GlosyTest.Bledy + PrzelacznikiTest.Bledy + BotyTest.Bledy + AtoleTest.Bledy;
+        bledy += OmowienieTest.Bledy + ZimnyTest.Bledy + MorseTest.Bledy + NasluchTest.Bledy + KmTest.Bledy + WrogTest.Bledy + UzbrojenieTest.Bledy + StartKadlubTest.Bledy + PostawaTest.Bledy + GlosyTest.Bledy + PrzelacznikiTest.Bledy + BotyTest.Bledy + AtoleTest.Bledy + MisjaCalaTest.Bledy;
         Console.WriteLine(bledy == 0 ? "WYNIK: OK" : $"WYNIK: {bledy} niezgodności");
         return bledy == 0 ? 0 : 1;
     }

@@ -226,7 +226,7 @@ public class BotyZalogi
         }
     }
 
-    static string Strona(double nam) => Math.Abs(nam) < 3 ? "prosto przed dziobem" : $"{Math.Abs(nam):F0}° w {(nam > 0 ? "prawo" : "lewo")}";
+    static string Strona(double nam) => Math.Abs(nam) > 175 ? "prosto za ogonem" : Math.Abs(nam) < 3 ? "prosto przed dziobem" : $"{Math.Abs(nam):F0}° w {(nam > 0 ? "prawo" : "lewo")}";
 
     // ---------------- nawigator ----------------
     EtapMisji nawEtap; double nawKurs, nawCzas, nawBlad; int nawPunkt; bool nawSektorOsiagniety;
@@ -322,6 +322,7 @@ public class BotyZalogi
     }
 
     readonly HashSet<string> wywolania = new();
+    bool byloWysoko;
     void DrugiPilotWywolania(Samolot s, Systemy y)
     {
         void Raz(string klucz, string tekst) { if (wywolania.Add(klucz)) y.Meldunki.Add("Drugi pilot: " + tekst); }
@@ -332,7 +333,8 @@ public class BotyZalogi
             if (ias < 15) { wywolania.Remove("r40"); wywolania.Remove("r60"); wywolania.Remove("r75"); }
         }
         // podejście: wysokość nad wodą przy opadaniu z klapami
-        if (!s.NaWodzie && s.KlapyKat > 0.2 && s.Vy < -1)
+        if (h > 800) byloWysoko = true; else if (s.NaWodzie && ias < 15) byloWysoko = false;   // odbicie na rozbiegu to nie podejście
+        if (byloWysoko && !s.NaWodzie && s.KlapyKat > 0.2 && s.Vy < -1)
             foreach (var p in new[] { 500, 200, 100, 50 }) if (h < p) Raz($"h{p}", $"{p} stóp, {ias:F0} węzłów.");
         if (h > 800) foreach (var p in new[] { 500, 200, 100, 50 }) wywolania.Remove($"h{p}");
         // ostrzeżenia (limity z instrukcji: klapy ≤ 108 kt, Vne 210 kt)
