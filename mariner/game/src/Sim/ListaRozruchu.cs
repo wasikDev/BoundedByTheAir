@@ -199,6 +199,17 @@ public static class ListaRozruchu
             new[] { On("NAV_KOMPAS_ZAS", "wzmacniacz kompasu ON"), Off("NAV_KOMPAS_ARETAZ", "aretaż kompasu zwolniony") }),
     };
 
+    // tablica bomb do zrzutu z celownika (AN rozdz. V par. 1c–1e; BOMB AUTO zamiast klucza)
+    static readonly Krok[] bombardier =
+    {
+        new("tablica bomb: MASTER ON, stabilizator celownika ON", new[] { Czekaj((k, w) => Prad(w) && Kabina.ObwodWl(k, 6), "prąd na dziobie (mechanik: szyna, obwód G7)"),
+            On("BOM_GLOWNY", "MASTER ON"), On("BOM_STABILIZATOR", "STABIL. POWER ON") }),
+        new("szyny bomb ON, zamki UNLOCK, zapalniki NOSE & TAIL",
+            new[] { new War("BOM_SZYNA_1", (k, w) => W(k, "BOM_SZYNA_1") || W(k, "BOM_SZYNA_2") || W(k, "BOM_SZYNA_3") || W(k, "BOM_SZYNA_4"), "co najmniej jedna szyna ON", k => 1),
+                    On("BOM_ZAMKI", "dźwignia zamków w górę"), On("BOM_ZAPALNIKI", "BOMB FUSING na NOSE & TAIL") }),
+        new("podnieś osłonę i włącz BOMB RELEASE AUTO.", new[] { On("BOM_AUTOMAT_OSL", "osłona AUTO."), On("BOM_AUTOMAT", "AUTO. ON") }),
+    };
+
     static Krok[]? Lista(string stanowisko) => stanowisko switch
     {
         "pilot" or "copilot" => pilot,
@@ -209,7 +220,7 @@ public static class ListaRozruchu
         _ => null,
     };
 
-    /// <summary>Procedury w locie (tylko radar i radio; reszta stanowisk ma ogólne zadanie w Hud).</summary>
+    /// <summary>Procedury w locie (radar, radio i bombardier; reszta stanowisk ma ogólne zadanie w Hud).</summary>
     static Krok[]? ListaLotu(string stanowisko, EtapMisji etap) => (stanowisko, etap) switch
     {
         ("radar", EtapMisji.Patrol) => radarPatrol,
@@ -217,6 +228,7 @@ public static class ListaRozruchu
         ("radio", EtapMisji.Patrol) => radioPatrol,
         ("radio", EtapMisji.Kontakt) => radioKontakt,
         ("radio", EtapMisji.Zameldowano or EtapMisji.Powrot) => radioPowrot,
+        ("bombardier", EtapMisji.Kontakt) => bombardier,
         _ => null,
     };
 
@@ -281,7 +293,7 @@ public static class ListaRozruchu
     /// <summary>Do testów: wszystkie elementy kabiny, które listy sprawdzają (muszą istnieć w Kabina).</summary>
     public static IEnumerable<string> Elementy()
     {
-        foreach (var l in new[] { mechanik, pilot, radio, radioPatrol, radioKontakt, radioPowrot, radar, radarPatrol, radarPowrot, nawigator })
+        foreach (var l in new[] { mechanik, pilot, radio, radioPatrol, radioKontakt, radioPowrot, radar, radarPatrol, radarPowrot, nawigator, bombardier })
             foreach (var k in l) foreach (var w in k.W) if (w.Id != null) yield return w.Id;
     }
 

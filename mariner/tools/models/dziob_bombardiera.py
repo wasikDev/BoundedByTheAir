@@ -781,8 +781,7 @@ for h in (1.245, 1.442):
 KO = frame(W(0.0, 0.800, 1.265), (0, -0.80, 0.60), (1, 0, 0))
 lathe("BOM_korba_tarcza", [(-0.030, 0.0), (-0.030, 0.060), (-0.022, 0.078), (0, 0.080), (0.004, 0.077), (0.005, 0.0)], 40, M_GREEN, KO, cap0=False, cap1=False)
 for i in range(18):
-    t = math.radians(20 * i); box("BOM_korba_zab", (0.007, 0.043 * math.sin(t), 0.043 * math.cos(t)), (0.006, 0.005, 0.014), M_NICKEL, 0.001, 1, KO) if False else \
-        bm_to("BOM_korba_zab", box_bm(0.006, 0.005, 0.014, 0.001, 1), M_NICKEL, KO @ Matrix.Rotation(-t, 4, 'X') @ T(0, 0.043, 0.007))
+    t = math.radians(20 * i); bm_to("BOM_korba_zab", box_bm(0.006, 0.005, 0.014, 0.001, 1), M_NICKEL, KO @ Matrix.Rotation(-t, 4, 'X') @ T(0, 0.043, 0.007))
 kp = pivot("PIV_BOM_KORBA", KO @ T(0, 0, 0.010))
 Rk = Matrix.Rotation(math.radians(-14), 4, 'X')
 bm_to("BOM_korba_ramie", box_bm(0.016, 0.032, 0.120, 0.006, 2), M_KNOB, Rk @ T(0, 0.045, 0.010), parent=kp)
@@ -914,11 +913,18 @@ lathe("BOM_salwa_podst", [(0, 0.0225), (0.006, 0.0225), (0.008, 0.019), (0.012, 
 tube("BOM_salwa_rurka", 0.0165, 0.0135, 0.010, 0.046, 28, M_NICKEL, SW @ T(-0.112, -0.176))
 sp = pivot("PIV_BOM_SALWA", SW @ T(-0.112, -0.176, 0.012)); lathe("BOM_salwa_guzik", [(0, 0.012), (0.014, 0.012), (0.017, 0.009)], 20, M_RED, Matrix(), parent=sp)
 gniazdo(SW, -0.078, -0.226)
-box("BOM_karta_ramka", (0.003, 0.003, -0.200), (0.006, 0.066, 0.070), M_CRINKLE, 0.001, 1, SW) if False else None
 pokretlo_strzalka("PIV_BOM_ZAPALNIKI", SW, 0.114, -0.171, 0.030)
 dzwigienka("PIV_BOM_GNIAZDO", SW, 0.114, -0.208); gniazdo(SW, 0.114, -0.236)
-# klucz zrzutu (firing key) wpięty w gniazdo, na haku pod tablicą, na przewodzie
-hk = SW @ Vector((0.02, -0.150, -0.255))
+# klucz zrzutu (firing key): rączka z przyciskiem na haku pod tablicą, przewód wpięty w gniazdo z rys. 46 poz. 11.
+# Instrukcja opisuje klucz, ale go nie rysuje: kształt rączki i hak zgadnięte.
+KL = SW @ T(0.052, -0.300, 0.020) @ Matrix.Rotation(math.radians(-90), 4, 'Y')      # oś X = w górę
+lathe("BOM_klucz_raczka", [(-0.112, 0.007), (-0.106, 0.0125), (-0.080, 0.0145), (-0.045, 0.0135), (-0.012, 0.0155), (0.0, 0.0155), (0.003, 0.0125), (0.003, 0.0085)], 24, M_KNOB, KL, cap1=False,
+      flute=lambda i: 1.0 if i % 2 else 0.97)
+e = pivot("PIV_BOM_KLUCZ", KL @ T(0, 0, 0.002)); lathe("BOM_klucz_przycisk", [(0, 0.0080), (0.008, 0.0080), (0.0105, 0.0062), (0.011, 0.0)], 18, M_RED, Matrix(), parent=e, cap0=False, cap1=False)
+box("BOM_klucz_hak", (0.0105, 0.052, -0.290), (0.028, 0.012, 0.004), M_NICKEL, 0.001, 1, SW @ T(0, 0, -0.022)); box("BOM_klucz_hak", (0.0, 0.052, -0.283), (0.004, 0.012, 0.018), M_NICKEL, 0.001, 1, SW @ T(0, 0, -0.008))
+tube("BOM_klucz_obejma", 0.0180, 0.0158, -0.016, -0.008, 20, M_NICKEL, KL)
+lathe("BOM_klucz_wtyk", [(0.004, 0.0100), (0.030, 0.0100), (0.034, 0.0080), (0.050, 0.0065)], 18, M_KNOB, SW @ T(-0.078, -0.226), cap0=False, flute=lambda i: 1.0 if i % 2 else 0.95)
+kabel("BOM_klucz_przewod", [SW @ Vector((n, u, v)) for n, u, v in ((0.048, -0.078, -0.226), (0.066, -0.070, -0.262), (0.056, -0.030, -0.390), (0.034, 0.020, -0.455), (0.022, 0.050, -0.440), (0.020, 0.052, -0.410))], 0.0042)
 # wspornik tablicy: rama do wręg i nogi do podłużnicy
 for u in (-0.14, 0.14):
     a = SW @ Vector((-SW_D - 0.002, u, -0.20)); s = -a.y; cyl_between("BOM_sw_wsp", a, W(-(X_burta(s, 1.34) - 0.01), s, 1.34), 0.010, M_GREEN)
@@ -1030,7 +1036,7 @@ galka("PIV_BOM_OSTROSC", frame(LU @ Vector((0.060, 0.024, 0)), (1, 0, 0), (0, 1,
 # prawa strona: tarcza prędkości (disc speed), ramię odchyłki (trail), pokrętła RATE / DISPLACEMENT współosiowe
 PR = frame(GL @ Vector((0.0, 0.122, 0.085)), (1, 0, 0), (0, 1, 0))
 lathe("BOM_tarcza_obud", [(0, 0.062), (0.022, 0.062), (0.028, 0.056)], 44, M_CRACKLE, PR @ T(0.018, 0.020))
-e = pivot("PIV_BOM_TARCZA", PR @ T(0.018, 0.020, 0.029)); quad_uv_disc = None
+e = pivot("PIV_BOM_TARCZA", PR @ T(0.018, 0.020, 0.029)); 
 V = [(0, 0, 0)] + [(0, 0.050 * math.sin(2 * math.pi * i / 48), 0.050 * math.cos(2 * math.pi * i / 48)) for i in range(48)]
 od = mk("BOM_tarcza_skala", V, [[0, 1 + (i + 1) % 48, 1 + i] for i in range(48)], M_PANEL, Matrix(), e)
 uvl = od.data.uv_layers.new(name="UVMap"); X0, Y0, rw, rh, ppm = REG["DISC"]
@@ -1059,7 +1065,7 @@ for i in range(2):
     for j_ in range(2):
         lathe("BOM_guzik", [(0, 0.011), (0.003, 0.010), (0.004, 0.0)], 14, M_BELT, Matrix.Translation(W(-0.12 + 0.24 * i, 1.64 + 0.20 * j_, 0.9595)) @ UP, cap0=False, cap1=False)
 for x in (-0.19, 0.19):
-    boxw("BOM_pasek", (x - 0.016, 1.505, 0.914), (x + 0.016, 1.975, 0.9625), M_BELT, 0.006, 2) if False else boxw("BOM_pasek", (x - 0.014, 1.512, 0.9135), (x + 0.014, 1.524, 0.952), M_BELT, 0.003, 1)
+    boxw("BOM_pasek", (x - 0.014, 1.512, 0.9135), (x + 0.014, 1.524, 0.952), M_BELT, 0.003, 1)
 
 # ================================================================ worek ociekowy pod wieżyczką (rys. 57)
 BC = (0.0, 0.577)                     # oś wieżyczki (x, s); worek zamyka od dołu jej kulistą wnękę (R 0,565 na h 2,864)
@@ -1136,8 +1142,6 @@ def karbowana(name, pts, r, m, krok=0.007, n=16, amp=0.10):
 
 karbowana("BOM_rura", [W(HX, HS - 0.22, HH), W(-0.62, 1.90, 2.76), W(-0.72, 1.55, 2.66), W(-0.70, 1.24, 2.46), W(-0.66, 0.98, 2.24), W(-0.58, 0.72, 2.12)], 0.045, M_PLOTNO2)
 lathe("BOM_nawiew", [(0, 0.047), (0.02, 0.050), (0.05, 0.040), (0.09, 0.055), (0.09, 0.050), (0.055, 0.034)], 24, M_ALUFARBA, frame(W(-0.58, 0.725, 2.122), (0.45, 0.80, -0.42), (0, 0, 1)), cap1=False)
-for s, h, x in ((1.60, 2.675, -0.705), (1.02, 2.28, -0.67)):
-    pass
 
 # ================================================================ kable i rurki (za tablicami, do skrzynek)
 def rurka(pts, r=0.008, m=None):
@@ -1157,7 +1161,7 @@ for k in range(3):                    # rurki ciśnień i przewód termometru: o
     a = IP @ Vector((-IP_D * 0.9, 0.12 - 0.03 * k, -0.08)); s = 0.72 + 0.022 * k
     kabel("BOM_rurka", [a, W(-(X_burta(s, 1.70) - 0.045), s, 1.70), W(-(X_burta(s + 0.1, 1.42) - 0.04), s + 0.1, 1.42), W(-(X_burta(1.0, 1.10) - 0.05), 1.0 + 0.02 * k, 1.10)], 0.0045, M_ALU)
 for k in range(5):                    # wiązka rurek z rys. 45, wzdłuż prawej burty ponad podłużnicą
-    h = 2.40 + 0.022 * k; kabel("BOM_wiazka", [W(X_burta(s, h) - 0.052, s, h) for s in (1.02, 1.30, 1.60, 1.90, 2.20, 2.54)] if False else [W(X_burta(s, 2.66 + 0.022 * k) - 0.052, s, 2.66 + 0.022 * k) for s in (1.40, 1.70, 2.00, 2.30, 2.55)], 0.0065, M_ALU if k % 2 else M_GREEN)
+    kabel("BOM_wiazka", [W(X_burta(s, 2.66 + 0.022 * k) - 0.052, s, 2.66 + 0.022 * k) for s in (1.40, 1.70, 2.00, 2.30, 2.55)], 0.0065, M_ALU if k % 2 else M_GREEN)
 for s in (1.60, 2.095, 2.42):
     boxw("BOM_obejma", (X_burta(s, 2.70) - 0.063, s - 0.012, 2.645), (X_burta(s, 2.70) - 0.058, s + 0.012, 2.765), M_ALU, 0.001, 1)
 q = MS @ Vector((-0.105, -0.222, -0.03)); lathe("BOM_wtyk", [(0, 0.018), (0.012, 0.018), (0.014, 0.015), (0.042, 0.015), (0.050, 0.011)], 16, M_CADM, Matrix.Translation(q) @ Matrix.Rotation(math.radians(180), 4, 'Z'), flute=lambda i: 1.0 if i % 2 else 0.95)
@@ -1197,7 +1201,7 @@ for M_, d in ((TL, 0.05), (TB, 0.05)):
 # lampa przedziału pod stropem (przełącznik na skrzynce rozdzielczej)
 LP = Matrix.Translation(W(0, 1.95, (promien((0, 1.95, 1.95), (0, 1, 0)) or 1.5) + 1.95 - 0.055)) @ Matrix.Rotation(math.radians(90), 4, 'Y')
 lathe("BOM_lampa_oprawa", [(-0.03, 0.055), (0, 0.055), (0.006, 0.050), (0.008, 0.044)], 28, M_ALUFARBA, LP, cap1=False)
-lathe("LAMPA_BOM_klosz", [(0.006, 0.044), (0.020, 0.040), (0.032, 0.026), (0.036, 0.0)], 28, M_ZAROWKA, LP, cap0=False, cap1=False)
+lathe("LAMPA_BOM_klosz", [(0.006, 0.044), (0.020, 0.040), (0.032, 0.026), (0.036, 0.0)], 28, M_ZAROWKA, Matrix(), parent=pivot("LAMPA_BOM", LP), cap0=False, cap1=False)
 
 mk("BOM_nity", NITY_V, NITY_F, M_GREEN, Matrix(), None, 25)
 

@@ -104,7 +104,7 @@ public partial class UzbrojenieWizual : Node3D
         }
         poprzWyb = wyb;
         // silnik drzwi komór bombowych
-        float d = tel[Tel.DrzwiBomb];
+        float d = tel[Tel.DrzwiBomb] + tel[Tel.DrzwiBombP];
         bool rusza = Math.Abs(d - poprzDrzwi) > 1e-4f;
         if (rusza && !drzwi.Playing && drzwi.Stream != null) drzwi.Play();
         if (!rusza && drzwi.Playing) drzwi.Stop();

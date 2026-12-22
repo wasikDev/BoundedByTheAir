@@ -1089,15 +1089,15 @@ public partial class Gra : Node3D
             | (y.PompaPrzetlPracuje[0] || y.PompaPrzetlPracuje[1] ? Tel.DzPompa : 0);
         for (int i = 0; i < 2; i++) t[Tel.Spraw0 + i] = s.Silniki[i].Zatarty ? 0 : (float)Math.Clamp(s.Silniki[i].Sprawnosc, 0, 1);
         int uz = 0; for (int i = 0; i < 2; i++) if (y.Torpedy[i].Stan == 1) uz |= 1 << i;
-        for (int i = 0; i < y.Bomby; i++) uz |= 4 << i;
-        t[Tel.Uzbr] = uz; t[Tel.DrzwiBomb] = (float)y.DrzwiBomb;
+        for (int i = 0; i < 4; i++) if (y.BombaJest[i]) uz |= 4 << i;
+        t[Tel.Uzbr] = uz; t[Tel.DrzwiBomb] = (float)y.DrzwiKomor[0]; t[Tel.DrzwiBombP] = (float)y.DrzwiKomor[1];
         for (int i = 0; i < 2; i++) { var tp = y.Torpedy[i]; t[Tel.Torp0 + 3 * i] = tp.Stan; t[Tel.Torp0 + 3 * i + 1] = (float)tp.Poz.X; t[Tel.Torp0 + 3 * i + 2] = (float)tp.Poz.Z; }
         t[Tel.WybNr] = y.WybuchNr; t[Tel.WybX] = (float)y.WybuchPoz.X; t[Tel.WybZ] = (float)y.WybuchPoz.Z; t[Tel.WybRodzaj] = y.WybuchRodzaj;
         t[Tel.CelTonie] = (float)y.CelTonie;
         t[Tel.Qnh] = (float)y.Qnh; t[Tel.Pitot] = (float)y.Pitot; t[Tel.Mokro] = (float)y.Mokro; t[Tel.Szron] = (float)y.Szron;
         t[Tel.Wycier] = (y.Wycieraczka[0] ? 1 : 0) | (y.Wycieraczka[1] ? 2 : 0);
         t[Tel.IcsNr] = y.IcsNr; t[Tel.IcsOd] = y.IcsOd; t[Tel.IcsMowi] = y.IcsMowi;
-        t[Tel.Celownik] = (y.CelownikZasilony ? Tel.CelZas : 0) | (y.CelownikMaCel ? Tel.CelMa : 0) | (y.PdiZasilony ? Tel.CelPdi : 0);
+        t[Tel.Celownik] = (y.CelownikZasilony ? Tel.CelZas : 0) | (y.CelownikMaCel ? Tel.CelMa : 0) | (y.PdiZasilony ? Tel.CelPdi : 0) | (y.SeriaBomb ? Tel.CelSeria : 0);
         t[Tel.Pdi] = (float)y.Pdi; t[Tel.CelT] = (float)y.CelownikT; t[Tel.Iff] = y.IffStan;
         t[Tel.CelownikX] = (float)y.CelownikCel.X; t[Tel.CelownikZ] = (float)y.CelownikCel.Z;
         t[Tel.Awarie] = y.Awarie.Count; t[Tel.LosoweAwarie] = y.LosoweAwarie ? 1 : 0;
@@ -2438,8 +2438,10 @@ public static class Tel
         // od 2026-12-19: pogoda (Sim/Pogoda.cs): rodzaj układu i ziarno pola chmur; reszta liczy się u każdego z zegara i czasu
         Pogoda = 256, PogodaZiarno = 257, PogodaPostep = 258, Kotwica = 259, Ponton = 260, PontonX = 261, PontonZ = 262, PontonKurs = 263, Awaryjne = 264, RatunekZa = 265,
         // od 2026-12-21: odczuwana grawitacja dla stojącej załogi (Sim/PostawaZalogi.cs): siła właściwa w środku masy, ω i ε, układ ciała
-        SilaX = 266, SilaY = 267, SilaZ = 268, OmX = 269, OmY = 270, OmZ = 271, EpsX = 272, EpsY = 273, EpsZ = 274, Ile = 275;
-    public const int CelZas = 1, CelMa = 2, CelPdi = 4;
+        SilaX = 266, SilaY = 267, SilaZ = 268, OmX = 269, OmY = 270, OmZ = 271, EpsX = 272, EpsY = 273, EpsZ = 274,
+        // od 2026-12-22: drzwi prawej komory osobno (DrzwiBomb = lewa); przełączniki bombardiera ruszają każdą z nich
+        DrzwiBombP = 275, Ile = 276;
+    public const int CelZas = 1, CelMa = 2, CelPdi = 4, CelSeria = 8;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;
     public const int EfOlejL = 1, EfOlejP = 2, EfPaliwoKad = 4, EfZrzut = 8;
     public const int InstIle = 4, InstLiczba = 13;
