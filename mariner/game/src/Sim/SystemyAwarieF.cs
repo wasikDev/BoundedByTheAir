@@ -34,6 +34,16 @@ public partial class Systemy
     public double Uszczelnienie => uszczelnianie;   // 0..1 (omówienie po misji)
     double balastMasa; W3 balastMoment;                        // ile masy i momentu dodaliśmy do Samolotu (woda, lód, zmiana paliwa)
     int inicjacje = -1; double paliwoBaza;
+    /// <summary>Głębokość wody nad stopami (stacja s, stopy na wysokości h), m; poziom jak rysowany w Gra/KokpitAwarie.cs.</summary>
+    public static double GlebokoscWody(double s, double h, Func<int, double> woda)
+    {
+        int k = 0; while (k < 4 && s > PrzedzialS[k + 1]) k++;
+        double v = woda(k);
+        return v > 0.02 ? Math.Max(0, 0.25 + v / ((PrzedzialS[k + 1] - PrzedzialS[k]) * 1.6) - h) : 0;
+    }
+    /// <summary>Brodzenie: do kostek bez zmian, po pas (0,9 m) i głębiej 0,35 prędkości (C).</summary>
+    public static double ChodWWodzie(double glebokosc) => 1 - 0.65 * Math.Clamp((glebokosc - 0.15) / 0.75, 0, 1);
+
     public static double PojemnoscPrzedzialu(int k) => (PrzedzialS[k + 1] - PrzedzialS[k]) * 1.9 * (k == 4 ? 0.8 : 1.4);
     public static readonly double[] PozycjePrzeciekow = { 0.0, 1.0, 1.4, 0.0, 1.0, 4.5, 0.0, 1.1, 9.9, 0.0, 1.1, 14.1, 0.0, 1.2, 18.5 };   // x, h, s po kolei
 

@@ -27,6 +27,7 @@ static class PostawaTest
             for (int i = 0; i < P.Length; i++)
             {
                 var r = Miejsca[i].Stopy + new W3(0, 1.0, 0) - s.SrodekMasyModelu;
+                P[i].NaWodzie = s.NaWodzie;
                 P[i].Krok(Dt, PostawaZalogi.Odczuwana(s.SilaWlasciwa, s.Om, s.Eps, r));
                 MinPion = Math.Min(MinPion, P[i].Pion); MaxPion = Math.Max(MaxPion, P[i].Pion);
                 MaxBok = Math.Max(MaxBok, P[i].Bok); MinChod = Math.Min(MinChod, P[i].MnoznikChodu);
@@ -124,6 +125,69 @@ static class PostawaTest
         Chwyt3(geo);
         Ragdoll4(geo);
         MiejscaNaprawy(geo);
+        Szarpniecia(geo);
+        PasWodaMijanie(geo);
+    }
+
+    /// <summary>2026-12-22: rzucanie samolotem w chmurze burzowej wybija stojących z równowagi, pasat i szkwały nie; Shift trzyma.</summary>
+    static void Szarpniecia(Geometria geo)
+    {
+        var wn = new Wnetrze(geo.Wnetrze);
+        var miejsca = new[] { ("pokład lotniczy", new W3(0, 2.25, 4.6)), ("burty", new W3(0, 1.05, 14.4)), ("tunel ogonowy", new W3(0, 3.6, 21.5)) };
+        foreach (var rp in new[] { RodzajPogody.Pogodnie, RodzajPogody.Szkwaly, RodzajPogody.Burza })
+        {
+            Pogoda.Ustaw(rp, 5);
+            var s = new Samolot(geo, 50000); iP = 0;
+            s.Wiatr.PredkoscKt = Pogoda.WiatrKt; s.Wiatr.Turbulencja = Pogoda.Turb;
+            s.UstawWPowietrzu(new W3(0, 900, 0), 0, 140);
+            s.Ster.Obroty[0] = s.Ster.Obroty[1] = 0.69; s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = 0.7;
+            var bez = new PostawaZalogi[3]; var trz = new PostawaZalogi[3]; var chwieje = new double[3]; var maks = new double[3];
+            for (int k = 0; k < 3; k++) { bez[k] = new PostawaZalogi(); trz[k] = new PostawaZalogi { Chwyt = true }; }
+            for (int i = 0; i < 120 * 125; i++)
+            {
+                Autopilot(s, 0); s.Krok(Dt);
+                if (i < 600) continue;
+                for (int k = 0; k < 3; k++)
+                {
+                    var st = miejsca[k].Item2;
+                    var g = PostawaZalogi.Odczuwana(s.SilaWlasciwa, s.Om, s.Eps, st + new W3(0, 1, 0) - s.SrodekMasyModelu);
+                    bez[k].Krok(Dt, g);
+                    if (k != 1) trz[k].Krok(Dt, g, false, st, wn);   // przy burtach ze środka nie ma czego się złapać
+                    maks[k] = Math.Max(maks[k], bez[k].Szarpniecie);
+                    if (bez[k].Szarpniecie > PostawaZalogi.SzarpZatacza) chwieje[k] += Dt;
+                }
+            }
+            for (int k = 0; k < 3; k++) Console.WriteLine($"  {rp}, {miejsca[k].Item1}: 2 min, upadki {bez[k].Upadki}, chwieje się {chwieje[k]:F0} s, szarpnięcie maks. {maks[k]:F2}; z chwytem {trz[k].Upadki}");
+            int u = bez[0].Upadki + bez[1].Upadki + bez[2].Upadki;
+            if (rp == RodzajPogody.Burza) { S("burza: z tyłu upada bez chwytu", bez[1].Upadki + bez[2].Upadki, 2, 25); S("burza: trzymający się stoi", trz[0].Upadki + trz[2].Upadki, 0, 0); }
+            else S($"{rp}: nikt nie upada", u, 0, 0);
+        }
+        Pogoda.Ustaw(RodzajPogody.Pogodnie, 1944, false);
+    }
+
+    /// <summary>2026-12-22: strzelec burtowy na pasie, brodzenie w wodzie, mijanie się.</summary>
+    static void PasWodaMijanie(Geometria geo)
+    {
+        var p = new PasStrzelca();
+        for (int i = 0; i < 240; i++) p.Krok(Dt, new W3(0, -Jedn.G, 0));
+        S("pas: w spokojnym locie stoi prosto", p.Wychylenie.Dl, 0, 0.001, "m");
+        for (int i = 0; i < 240; i++) p.Krok(Dt, new W3(0.25 * Jedn.G, -Jedn.G, 0));
+        S("pas: 0,25 g w bok wychyla", p.Wychylenie.X, 0.08, 0.2, "m"); S("pas: przy 0,25 g dalej strzela", p.WisiNaPasie ? 1 : 0, 0, 0);
+        double mx = 0; for (int i = 0; i < 240; i++) { p.Krok(Dt, new W3(3 * Jedn.G, 1 * Jedn.G, 0)); mx = Math.Max(mx, p.Wychylenie.Dl); }
+        S("pas: 3 g w bok na plecach — nie dalej niż luz", mx, 0.3, PasStrzelca.Luz + 0.001, "m"); S("pas: wisi, nie strzela", p.WisiNaPasie ? 1 : 0, 1, 1);
+        for (int i = 0; i < 360; i++) p.Krok(Dt, new W3(0, -Jedn.G, 0));
+        S("pas: po uspokojeniu wraca do km", p.Wychylenie.Dl + (p.WisiNaPasie ? 9 : 0), 0, 0.02, "m");
+        double sucho = Systemy.ChodWWodzie(Systemy.GlebokoscWody(9, 1.05, _ => 0)), pas = Systemy.GlebokoscWody(9, 1.05, k => k == 2 ? 13 : 0);
+        S("woda: na sucho bez zmian", sucho, 1, 1); S("woda: 13 m³ w przedziale środkowym, głębokość nad pokładem", pas, 0.75, 0.95, "m");
+        S("woda: po pas idzie się wolno", Systemy.ChodWWodzie(pas), 0.34, 0.5); S("woda: na pokładzie lotniczym nad zalaną kuchnią sucho", Systemy.GlebokoscWody(5, 2.25, _ => 5), 0, 0, "m");
+        // dwóch idzie na siebie w osi, przejście między kojami: miną się, ale wolno
+        var wn = new Wnetrze(geo.Wnetrze); var a = new W3(0, 1.05, 8.6); var b = new W3(0.01, 1.05, 9.6); double t = 0;
+        for (; t < 20 && a.Z < 9.5; t += Dt)
+        {
+            W3 Krok(W3 ja, double ds, W3 inny) { var (m, x, z) = PostawaZalogi.Mijanie(ja, 0, ds, inny); var (nx, h, ns) = wn.Ruch(ja.X, ja.Y, ja.Z, x * Dt, ds * m + z * Dt); return new W3(nx, h, ns); }
+            var a2 = Krok(a, 1.4 * Dt, b); b = Krok(b, -1.4 * Dt, a); a = a2;
+        }
+        S("mijanie w przejściu między kojami: przechodzą, wolniej niż w pustym (0,64 s)", t, 0.7, 4, "s");
     }
 
     /// <summary>2026-12-21: bot-mechanik przy kablu wieżyczki ogonowej stał pod kadłubem w powietrzu. Każde miejsce pracy
