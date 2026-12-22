@@ -143,7 +143,7 @@ public partial class Gra : Node3D
         {
             if (n is "pilot" or "copilot" || p.Length < 3 || NazwyFoteli.Contains(NazwyStanowisk.GetValueOrDefault(n, n))) continue;
             // strzelcy burtowi stoją (punkt na podłodze), pochyleni do celownika km: oko 1,37 m nad podłogą (od M05.28)
-            float oczyNad = n.StartsWith("waist") ? 1.37f : 0.78f;
+            float oczyNad = n.StartsWith("waist") ? OczyStrzelcaBurty : 0.78f;
             Fotele.Add(new Vector3((float)p[0], (float)p[1] + oczyNad, (float)p[2]));
             NazwyFoteli.Add(NazwyStanowisk.GetValueOrDefault(n, n));
             KluczeFoteli.Add(n);
@@ -672,6 +672,7 @@ public partial class Gra : Node3D
             el += Mathf.Clamp(elC - el, -krok, krok);
             if (gr.AzMin < -100) az = Mathf.Wrap(az, -Mathf.Pi, Mathf.Pi);
             katBroni[g] = (az, el);
+            if (g == "DORSAL") azGrzbietowej = az;
             if (strz.St.TryGetValue(g, out var km))
             {
                 km.Az = az; km.El = el;
@@ -2328,6 +2329,8 @@ public partial class Gra : Node3D
     // Postać w ogólnych bryłach (kombinezon lotniczy, kamizelka ratunkowa, czapka); stoi albo siedzi (uda do przodu, ręce na sterach/rękojeściach).
     // Korzeń = stopy; biodra 0,95 m nad stopami, oczy 1,62 m.
     const float HBiodra = 0.95f, BiodraOczy = 0.67f;
+    const float OczyStrzelcaBurty = 1.37f;   // oczy strzelca burtowego nad podłogą (tak liczone są Fotele)
+    static float azGrzbietowej = Mathf.Pi;   // azymut wieżyczki grzbietowej: siedzisko i strzelec obracają się z nią
     static void UstawAwatar(Node3D a, int fotel, Vector3 pozStop, float yaw, float pitch, bool glowa, float oczy = Oczy)
     {
         bool siedzi = fotel >= 0 && !KluczeFoteli[fotel].StartsWith("waist");   // strzelcy burtowi stoją
@@ -2336,20 +2339,29 @@ public partial class Gra : Node3D
         {
             tulow = KierFoteli[fotel];
             var oko = Fotele[fotel];
-            a.Position = siedzi ? oko - new Vector3(0, BiodraOczy + HBiodra, 0) : oko - new Vector3(0, Oczy, 0);
-            if (KluczeFoteli[fotel] == "turret_dorsal") tulow = yaw;   // grzbietowa obraca się razem ze strzelcem
+            a.Position = oko - new Vector3(0, siedzi ? BiodraOczy + HBiodra : OczyStrzelcaBurty, 0);
+            if (!siedzi) a.Position -= new Vector3(0.06f * Mathf.Sign(oko.X), 0, 0);   // czubki butów nie wchodzą w poszycie przy podłodze
+            if (KluczeFoteli[fotel] == "turret_dorsal")
+            {   // siedzisko wisi pod pierścieniem i jedzie z wieżyczką (SamolotWizual.SiedziskoGrzbietowe), strzelec razem z nim
+                tulow = azGrzbietowej;
+                var wOsi = new Vector3(0, 0, SamolotWizual.OkoZaOsiaGrzbietowej);
+                a.Position += new Basis(Vector3.Up, tulow) * wOsi - wOsi;
+            }
         }
         else { tulow = yaw; a.Position = pozStop; }
         a.Rotation = new Vector3(0, tulow, 0);
         float nogi = siedzi ? Mathf.Pi / 2 : 0, rece = siedzi ? 1.1f : 0.08f, lydki = -nogi;
         // schylony (2026-12-14: inni gracze szli wyprostowani przez nadproża i strop kuchni): najpierw ugięte kolana
         // (biodra niżej, do 0,30 m), resztę daje pochylenie tułowia do przodu
-        float spadek = fotel < 0 ? Mathf.Clamp(Oczy - oczy, 0, 1.0f) : 0, zKolan = Mathf.Min(spadek, 0.30f);
+        if (fotel >= 0) oczy = siedzi ? Oczy : OczyStrzelcaBurty;   // strzelec burtowy: stopy na podłodze, ugięte kolana
+        float spadek = Mathf.Clamp(Oczy - oczy, 0, 1.0f), zKolan = Mathf.Min(spadek, 0.30f);
         float kat = Mathf.Acos(1 - zKolan / 0.9f), pochyl = Mathf.Acos(Mathf.Clamp(1 - (spadek - zKolan) / BiodraOczy, -1, 1));
-        if (fotel < 0) { nogi = kat; lydki = -2 * kat; rece = 0.08f + pochyl * 0.6f; }
+        if (!siedzi) { nogi = kat; lydki = -2 * kat; rece = 0.08f + pochyl * 0.6f; }
         if (fotel >= 0 && KluczeFoteli[fotel] == "turret_bow") lydki = -2.75f;   // stopy na podnóżku wieżyczki, nad workiem ociekowym (nie w oknie bombardiera)
         foreach (var (n, k) in new[] { ("UdoL", nogi), ("UdoP", nogi), ("UdoL/Lydka", lydki), ("UdoP/Lydka", lydki), ("Biodra/RekaL", rece), ("Biodra/RekaP", rece), ("Biodra/RekaL/Przedramie", siedzi ? 0 : 0.12f), ("Biodra/RekaP/Przedramie", siedzi ? 0 : 0.12f) })
             if (a.GetNodeOrNull<Node3D>(n) is Node3D w) w.Rotation = new Vector3(k, 0, 0);
+        foreach (var n in new[] { "UdoL/Lydka/Stopa", "UdoP/Lydka/Stopa" })   // przy ugiętych kolanach stopa płasko na podłodze (czubki butów wystawały pod kadłubem)
+            if (a.GetNodeOrNull<Node3D>(n) is Node3D w) w.Rotation = new Vector3(siedzi ? 0 : -(nogi + lydki), 0, 0);
         foreach (var n in new[] { "UdoL", "UdoP" })
             if (a.GetNodeOrNull<Node3D>(n) is Node3D w) w.Position = new Vector3(w.Position.X, HBiodra - zKolan, 0);
         if (a.GetNodeOrNull<Node3D>("Biodra") is Node3D bi) { bi.Position = new Vector3(0, HBiodra - zKolan, 0); bi.Rotation = new Vector3(-pochyl, 0, 0); }
@@ -2396,7 +2408,9 @@ public partial class Gra : Node3D
             var lydka = new Node3D { Name = "Lydka", Position = new Vector3(0, -0.45f, 0) };
             udo.AddChild(lydka);
             lydka.AddChild(Kaps(0.065f, 0.46f, kombinezon, new Vector3(0, -0.21f, 0)));
-            lydka.AddChild(Klocek(new Vector3(0.11f, 0.08f, 0.26f), buty, new Vector3(0, -0.44f, -0.05f)));
+            var stopa = new Node3D { Name = "Stopa", Position = new Vector3(0, -0.42f, 0) };   // kostka
+            lydka.AddChild(stopa);
+            stopa.AddChild(Klocek(new Vector3(0.11f, 0.08f, 0.26f), buty, new Vector3(0, -0.02f, -0.05f)));
         }
         foreach (var mi in n.FindChildren("*", "MeshInstance3D", true, false)) ((MeshInstance3D)mi).Layers = 1 | SladyRan.Warstwa;   // plamy krwi tylko na postaciach
         if (nazwa != "")
