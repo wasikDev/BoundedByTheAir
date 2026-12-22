@@ -1353,7 +1353,7 @@ public partial class Gra : Node3D
         var qG = SamolotWizual.Kwat(q);
         Drgania.Krok(tel, delta);
         W3 kamSw; Basis kamBaza;
-        var oczyModel = OczyModel() + ujeciePrzes;
+        var oczyModel = (ujecieOczy ?? OczyModel()) + ujeciePrzes;
         if (widok3)
         {
             (kamSw, kamBaza) = KameraPoscig(poz, qG, czas, (float)delta);
