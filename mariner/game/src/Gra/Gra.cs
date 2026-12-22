@@ -1081,7 +1081,7 @@ public partial class Gra : Node3D
         Atmosfera.Stan(s.Poz.Y, out _, out _, out double tPow); t[Tel.TempPow] = (float)(tPow - 273.15);
         t[Tel.OlejAp] = (float)y.OlejAp; t[Tel.ApWl] = y.ApWlaczony ? 1 : 0;
         int lp = 0; for (int i = 0; i < 4; i++) if (y.LampkiPaliwa[i]) lp |= 1 << i; t[Tel.LampkiPaliwa] = lp;
-        t[Tel.DrPoch] = (float)s.WolantPoch; t[Tel.DrPrze] = (float)s.WolantPrze;
+        t[Tel.DrPoch] = (float)s.WolantPoch; t[Tel.DrPrze] = (float)s.WolantPrze; t[Tel.DrKier] = (float)s.PedalyKier;
         t[Tel.CisnOl0] = (float)y.CisnOleju[0]; t[Tel.CisnOl1] = (float)y.CisnOleju[1]; t[Tel.TempOl0] = (float)y.TempOleju[0]; t[Tel.TempOl1] = (float)y.TempOleju[1];
         t[Tel.CisnPal0] = (float)y.CisnPaliwa[0]; t[Tel.CisnPal1] = (float)y.CisnPaliwa[1]; t[Tel.Akum] = (float)y.Akumulator;
         t[Tel.Dziala0] = y.Dziala[0] ? 1 : 0; t[Tel.Dziala1] = y.Dziala[1] ? 1 : 0;
@@ -1376,7 +1376,8 @@ public partial class Gra : Node3D
         if (wychylPokaz != 0) { sw.SterWys = 0.35 * wychylPokaz; sw.SterKier = 0.44 * wychylPokaz; sw.Lotki = 0.35 * wychylPokaz; sw.Klapy = 1; }
         wiz.Pokaz(sw, delta);
         ostatniStan = sw;
-        if (tel.Length >= Tel.Ile) wiz.UstawWolanty(tel[Tel.DrPoch], tel[Tel.DrPrze]);
+        if (wychylPokaz != 0) { wiz.UstawWolanty((float)wychylPokaz, (float)wychylPokaz); wiz.UstawPedaly((float)wychylPokaz); }
+        else if (tel.Length >= Tel.Ile) { wiz.UstawWolanty(tel[Tel.DrPoch], tel[Tel.DrPrze]); wiz.UstawPedaly(tel[Tel.DrKier]); }
         efekty.Aktualizuj(tel);
         wydechy.Aktualizuj(tel, delta);
         efekty.AktualizujNagrania(tel, sys.K, delta);
@@ -2486,7 +2487,8 @@ public static class Tel
         // od 2026-12-19: pogoda (Sim/Pogoda.cs): rodzaj układu i ziarno pola chmur; reszta liczy się u każdego z zegara i czasu
         Pogoda = 256, PogodaZiarno = 257, PogodaPostep = 258, Kotwica = 259, Ponton = 260, PontonX = 261, PontonZ = 262, PontonKurs = 263, Awaryjne = 264, RatunekZa = 265,
         // od 2026-12-21: odczuwana grawitacja dla stojącej załogi (Sim/PostawaZalogi.cs): siła właściwa w środku masy, ω i ε, układ ciała
-        SilaX = 266, SilaY = 267, SilaZ = 268, OmX = 269, OmY = 270, OmZ = 271, EpsX = 272, EpsY = 273, EpsZ = 274, Ile = 275;
+        SilaX = 266, SilaY = 267, SilaZ = 268, OmX = 269, OmY = 270, OmZ = 271, EpsX = 272, EpsY = 273, EpsZ = 274,
+        DrKier = 275, Ile = 276;   // od 2026-12-22: pedały −1..1 (+ = prawy)
     public const int CelZas = 1, CelMa = 2, CelPdi = 4;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;
     public const int EfOlejL = 1, EfOlejP = 2, EfPaliwoKad = 4, EfZrzut = 8;

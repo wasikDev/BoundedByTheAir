@@ -7,6 +7,7 @@ sufitowy, trymery; `tools/models/m05_31_panel_v12.py`) i **panele boczne v1.1** 
 → test `test_wnetrze_w_kadlubie.py` → `przygotuj_do_gry.py`. M05.32 usuwa stare bryły zastępcze
 (`COCKPIT_PANEL`, `COCKPIT_PEDESTAL`, `QUAD_overhead`, `COCKPIT_SIDE_PANELS`) i dodaje osie kolumn i wolantów
 (`PIV_COLUMN_*`, `PIV_WHEEL_*`), więc wolanty i kolumny ruszają się razem ze sterami.
+Pedały w RC5A są wtopione w `WNETRZE`; `tools/models/rc5a_pedaly.py` wycina je do `PIV_PEDAL_<pilot|copilot>_<L|P>`.
 
 Kod: `game/src/Sim/Kabina.cs` (lista elementów i wspólny stan), `game/src/Sim/Systemy.cs` (instalacje i awarie,
 czyste C#, testowane w `testy/`), `game/src/Gra/Kokpit.cs` (ruch dźwigni, wskazówki, lampki, celowanie).
