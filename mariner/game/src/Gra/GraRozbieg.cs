@@ -9,7 +9,7 @@ namespace Mariner.Gra;
 public partial class Gra
 {
     double? rozbiegKt;
-    double rozbiegCalka; bool rozbiegPrzewiniety;
+    double rozbiegCalka; bool rozbiegPrzewiniety, rozbiegNaWodzie = true;
 
     /// <summary>Host, po złożeniu sterów załogi, przed krokiem fizyki.</summary>
     void RozbiegProba(double delta)
@@ -18,13 +18,14 @@ public partial class Gra
         if (!rozbiegPrzewiniety)
         {
             rozbiegPrzewiniety = true;
-            sim.KlapyKat = 0.5; sim.Ster.TrymWys = 0.3;
+            sim.KlapyKat = 0.5; sys.K.Ustaw(Kabina.I("KLAPY"), 2); sim.Ster.TrymWys = 0.3;
             for (int i = 0; i < 120 * 90 && sim.IasKt < kt; i++) { RozbiegStery(1.0 / 120); sys.Krok(1.0 / 120, sim); sim.Krok(1.0 / 120); }
             prevPoz = sim.Poz; prevQ = sim.Q;
             GD.Print($"ROZBIEG przewinięty: {sim.IasKt:F0} kt, t {sim.Czas:F1} s, mokro {sys.Mokro:F2}");
         }
         RozbiegStery(delta);
         if (Drgania.Dno.Nowe > 0) GD.Print($"ROZBIEG uderzenie {Drgania.Dno.Nowe:F2} przy {sim.IasKt:F0} kt, t {sim.Czas:F1} s");
+        if (rozbiegNaWodzie != sim.NaWodzie && (rozbiegNaWodzie = sim.NaWodzie) is var w) GD.Print($"ROZBIEG {(w ? "woda" : "powietrze")} {sim.IasKt:F0} kt, klapy {sim.KlapyKat:F2}, t {sim.Czas:F1} s");
     }
 
     void RozbiegStery(double dt)

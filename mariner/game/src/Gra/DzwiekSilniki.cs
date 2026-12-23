@@ -21,7 +21,7 @@ public partial class Dzwiek
     // pilota samo zbliżenie daje +14 dB: wszystko powyżej ok. 45 % mocy grało równie głośno i dodanie gazu do startu nie robiło różnicy
     // (zmierzone 2026-12-22). Pętle kabinowe mają więc mały UnitSize, start zostaje tak głośny jak był, a mniejszy gaz jest cichszy.
     const float JednKabiny = 8;
-    const double GlosStart = 0.8, DbStart = 1.0, Rozpietosc = 0.85;   // głośność przy pełnej mocy przed zmianą; dB źródła; ściśnięcie skali
+    const double GlosStart = 0.8, DbStart = 1.0, Rozpietosc = 0.75;   // głośność przy pełnej mocy przed zmianą; dB źródła; ściśnięcie skali
     static double GlosKabiny(double g) => g <= 1e-4 ? 0 : Math.Pow(10, DbStart / 20) * Math.Pow(g / GlosStart, Rozpietosc);
 
     // [silnik, 0 kabina / 1 zewnątrz, zakres, 0 lekko / 1 mocno]

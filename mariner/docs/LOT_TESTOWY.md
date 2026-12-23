@@ -269,12 +269,16 @@ Punkt wyjścia: użytkownik wybrał „Ruch i odczucie lotu” jako to, co najba
   przypadkowym szumem 3 Hz, niezwiązanym z falami. Teraz jedno zdarzenie wywołuje huk (`UderzenieFali`), wstrząs kabiny i wskazówek (`Drgania`),
   bryzg (`BryzgiWody.Uderzenie`) i wodę na szybie. Liczone z telemetrii, więc klienci mają to samo.
 - **Głośność silników w kabinie** (`DzwiekSilniki.GlosKabiny`): Godot obcina głośność źródła na +6 dB już po uwzględnieniu odległości, a pętle miały UnitSize 25
-  przy silniku 5 m od pilota (+14 dB). Od ok. 45 % mocy w górę silniki grały więc stale tak samo głośno. Teraz pełna moc jest tak głośna jak była,
-  przelot ok. 4 dB cichszy, wolne obroty ok. 2 dB cichsze. Na szynie „Samolot” jest ogranicznik (−1 dB).
+  przy silniku 5 m od pilota (+14 dB). Od ok. 45 % mocy w górę silniki grały więc stale tak samo głośno. Pomiar szyny w Godocie: przelot −6,3 dB, start −6,2 dB,
+  czyli dodanie gazu nic nie zmieniało. Teraz start zostaje tak głośny jak był, a przelot jest ok. 5 dB cichszy, kołowanie ok. 3 dB. Na szynie „Samolot” jest ogranicznik (−1 dB).
 - **Rozruch** (`Systemy.Kaszel`): po zaskoczeniu wypadają zapłony, zimny silnik wyrównuje do ok. 7 s, ciepły ok. 2,5 s. Ze sprawności w telemetrii idą też strzały, dym i dźwięk przerywania.
 - **Drgania od silników** (`Drgania.Kabina`): przesuwają oczy względem kabiny (do ok. 1,5 mm), a nie obracają obrazu, więc tablica drży, a horyzont stoi.
   Falują w rytmie różnicy obrotów śmigieł, tej samej, która stroi dźwięk prawego silnika. Szorstko ok. 1150 obr/min.
 - **Podrzuty w powietrzu** (`Wiatr.Podrzuty`): najszybsza składowa turbulencji miała ok. 0,4 Hz, więc kabina w locie stała nieruchomo. Doszły fale powietrza 25–47 m,
   łatami, także przechylające. Pogodnie 0,021 g RMS powyżej 0,7 Hz (było 0,012). Do 15 m nad wodą wyłączone: rozbieg i wodowanie bez zmian.
 - **Szyba**: bryzg zalewa ją na garbie oporu (20–42 kt), potem mokną ją tylko uderzenia o fale, a po oderwaniu pęd powietrza osusza ją w niecałe 20 s (było ponad minutę).
+  Woda spływa po szybie smugami (`film`). Droga kropel jest teraz sumowana (`droga_pod`, `droga_spad`); wcześniej liczyła się jako prędkość × czas,
+  więc krople przeskakiwały przy każdej zmianie prędkości. W nocy film prawie nie odbija światła lamp kabiny (`dzien`).
+- **Bryzg spod dziobu** (`BryzgiWody`): brał pierwszą ledwie mokrą stację kadłuba, więc jego siła była bliska zera. Teraz liczy się w miejscu,
+  gdzie dno jest ok. 0,3 m pod wodą. Jest też gęstszy.
 - Wszystkie siły, czasy i częstotliwości są dobrane na oko; nie ma danych o drganiach PBM.
