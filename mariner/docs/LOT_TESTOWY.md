@@ -177,6 +177,19 @@ M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owi
 - Pozostałe stanowiska w bryłach (M05.25, `tools/models/m05_25_stanowiska.py`): radio, radar, nawigator, mechanik, kuchnia, toaleta, 8 koi,
   bombardier, stanowiska burtowe, amunicja, IFF; puste `SEAT_*` (też punkty stania `SEAT_waist_L/P`). Meble jeszcze nie blokują chodzenia.
 
+### Płynniejsze chodzenie (2026-12-23, uwaga z testu we czwórkę)
+
+`game/src/Sim/ChodGracza.cs`, test `chod`, próba w grze `--proba_chodu` (`game/src/Gra/GraChodProba.cs`). Wartości dobrane na oko:
+
+| Co | Było | Jest |
+|---|---|---|
+| Prędkość chodu | 1,4 m/s | 1,8 m/s (w pionie na schodkach nadal najwyżej 0,7 m/s) |
+| Ruszanie / zatrzymanie | w jednej klatce | ok. 0,2 s; po puszczeniu klawisza jeszcze 8 cm |
+| Róg mebla, zwężająca się burta | zatrzymuje | obchodzi do 60° w bok; idąc prosto w ścianę nadal się stoi |
+| Głowa w chodzie | jedzie jak po szynach | ±1,2 cm w pionie, ±0,8 cm w bok, w rytm dźwięku kroków; „Komfort kamery” wyłącza |
+| Prostowanie się za niskimi drzwiami | tak szybko, jak się idzie | płynnie, τ 0,18 s; schylanie bez zmian, żeby kamera nie wchodziła w nadproże |
+| Siadanie i wstawanie | skok kamery w jednej klatce | 0,4 s |
+
 ## Siadanie na stanowiskach i kolizje z meblami (od M05.26)
 
 - `F` przy dowolnym stanowisku (do 0,9 m) = usiądź, drugi raz = wstań. Miejsca z pustych `SEAT_*` w modelu (12):

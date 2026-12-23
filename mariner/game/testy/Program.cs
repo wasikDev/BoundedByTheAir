@@ -46,6 +46,7 @@ static class Program
             ["wrog_taktyka"] = () => WrogTaktykaTest.Uruchom(geo),
             ["uzbrojenie"] = () => UzbrojenieTest.Uruchom(geo),
             ["postawa"] = () => PostawaTest.Uruchom(geo),   // załoga stojąca przy przeciążeniach
+            ["chod"] = () => ChodTest.Uruchom(geo),   // chód gracza: rozpęd, omijanie narożników, kołysanie
             ["rany"] = () => RanyTest.Uruchom(geo),   // rany, krwawienie, omdlenia, pierwsza pomoc
             ["atole"] = () => AtoleTest.Uruchom(geo),   // atole Marshalla: laguna bazy, fale, rafa
             ["start_kadlub"] = () => StartKadlubTest.Uruchom(geo),   // pękanie dna przy rozbiegu (warunki jak w grze)
@@ -84,7 +85,7 @@ static class Program
         return bledy == 0 ? 0 : 1;
     }
 
-    static void Sprawdz(string co, double v, double min, double max, string jedn = "")
+    public static void Sprawdz(string co, double v, double min, double max, string jedn = "")
     {
         bool ok = v >= min && v <= max;
         if (!ok) bledy++;
