@@ -161,13 +161,25 @@ public partial class Systemy
         if (K.Wart(i_("PRZELICZNIK")) > 0.05 && Napiecie > 18)
         {
             double odl = Misja.OdlCelu(s.Poz);
-            double celKurs = Misja.CelKursDeg * Math.PI / 180;
             double namiar = Math.Atan2(Misja.CelX - s.Poz.X, -(Misja.CelZ - s.Poz.Z));
-            double katCelu = celKurs - namiar;   // kąt kursu celu względem linii namiaru
-            double wyprz = Math.Asin(Math.Clamp(Misja.CelKt * Jedn.Kt / TorpedaVms * Math.Sin(katCelu), -1, 1)) * 180 / Math.PI;
+            double wyprz = WyprzedzenieTorpedy(Misja.CelKursDeg, Misja.CelKt, namiar / Jedn.Deg, odl, s.V.Dl, s.Poz.Y);
             msg += odl < 15000 ? $" Przelicznik: cel {odl / 0.9144:F0} jardów, wyprzedzenie {Math.Abs(wyprz):F0}° {(wyprz >= 0 ? "w prawo" : "w lewo")}." : " Przelicznik: cel poza zasięgiem.";
         }
         Meldunki.Add(msg);
+    }
+
+    /// <summary>O ile stopni w bok od namiaru na okręt celować (+ = w prawo), żeby torpeda i okręt się spotkały.</summary>
+    /// Pierwszy kawałek torpeda leci w powietrzu z prędkością samolotu, dopiero potem płynie 33,5 kt.
+    public static double WyprzedzenieTorpedy(double celKursDeg, double celKt, double namiarDeg, double odlM, double vMs, double wysM)
+    {
+        double k = (celKursDeg - namiarDeg) * Jedn.Deg, vc = celKt * Jedn.Kt, tLot = Math.Sqrt(2 * Math.Max(0, wysM) / 9.81), droga = vMs * tLot;
+        double bok = 0, dal = odlM;   // punkt spotkania w układzie linii namiaru
+        for (int i = 0; i < 4; i++)
+        {
+            double t = tLot + Math.Max(0, Math.Sqrt(bok * bok + dal * dal) - droga) / TorpedaVms;
+            bok = Math.Sin(k) * vc * t; dal = odlM + Math.Cos(k) * vc * t;
+        }
+        return Math.Atan2(bok, dal) / Jedn.Deg;
     }
 
     void KrokTorpedy(int i, Torpeda t, double dt, Samolot s)

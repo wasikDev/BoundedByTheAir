@@ -75,6 +75,11 @@ mechanik rozruch L i P → prądnice. Radio i radar ruszają, gdy mechanik da im
 Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) → radar łapie **okręt** → radio **melduje bazie**
 → powrót na radiolatarnię → **wodowanie ≤ 5 km od bazy**, < 10 kt → podsumowanie. **F2** po końcu = nowy lot i sektor.
 
+**L = podkładka przez cały lot:** strona „Rozkaz i zadania” (sektor, IFF, QNH, odhaczone etapy, kto zrzuca bomby, a kto torpedy) i instrukcja
+Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dziobu („30° w lewo, 25 Mm”), a wiersz **TY**, co masz teraz zrobić (tryb nauki).
+
+**Kto co zrzuca:** **bomby = bombardier**, **torpedy = piloci**. Rozkaz ataku przychodzi dopiero, gdy baza potwierdzi depeszę CONTACT.
+
 ## Pilot i drugi pilot
 
 - Rozruch: śmigła AUTO, obroty INC RPM (do przodu), czekaj na prąd, przepustnice lekko otwarte, zapłon L i P **BOTH**,
@@ -97,6 +102,9 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
 - **Klapy**: powyżej 110 kt zaczynają się niszczyć (115 kt po ok. 6 s, 125 kt po ok. 2 s) — chowajcie wcześnie.
 - **Interkom**: przycisk wywołania (pulpit 15) = brzęczyk u całej załogi.
 - **Bombardowanie**: pulpit 35 CELOWNIK i 34 P.D.I. ON, klucz bomb (pulpit 32). Leć wg zegara P.D.I. (wskazówka w prawo = skręcaj w prawo).
+- **Torpedy** (zrzucają piloci; wiersz TY drugiego pilota prowadzi po kolei): przelicznik torpedowy (pulpit 19) ON, klucz odpalania w gnieździe
+  (pulpit 13), osłona i przełącznik ZRZUT L albo P (pulpit 14). Podejście z boku okrętu, najwyżej 800 ft i 200 kt, lot poziomy, zrzut z 900–1500 m.
+  Celuje się przed dziób okrętu: wiersz TY podaje, o ile stopni skręcić, i pisze „ZRZUCAJ”, gdy wszystko się zgadza.
 
 ## Mechanik
 
@@ -170,7 +178,8 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
   odmierz linijką (PPM) od bazy i postaw fix (Shift+LPM).
 - Szukanie okrętu: tryb **SEARCH**, strojenie ~30 %, nadajnik OPERATE, antena ROTATE, zakres 20–50 Mm. Echo okrętu widać
   do ok. 55 km (30 Mm), bardzo nisko mniej (horyzont radarowy).
-- Po kontakcie podaj radiu i pilotom: namiar od dziobu i odległość.
+- Na ekranie środek to Wy, góra to dziób. Okręt to jasna kropka, która przy każdym obrocie wraca w to samo miejsce; plamki przy środku to fale.
+- Po kontakcie: **B** = namiar od dziobu i odległość dla całej załogi. W ataku powtarzaj co minutę i zmniejszaj zakres.
 - **Namiary od radia** (radiooperator naciska B): czerwona linia = okręt, fioletowa = radiolatarnia BZ. Linia wychodzi z Twojej
   pozycji zliczonej w chwili namiaru i biegnie w obie strony (rama nie rozróżnia przodu i tyłu); przerywana = minimum niewyraźne.
   Dwie linie na okręt z różnych miejsc przecinają się na okręcie — wyznacz tam kurs (LPM) i podaj pilotom, zanim złapie go radar
@@ -178,6 +187,7 @@ Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) 
 
 ## Bombardier (fotel w dziobie)
 
+- Zrzucasz **bomby**. Torped z dziobu się nie zrzuca, robią to piloci (pulpit 13 i 14).
 - **B** = widok przez celownik (okular pod dziobem). Mysz przesuwa linię celowania, kółko powiększa.
 - **LPM** na wodzie = cel (blisko okrętu celownik sam go śledzi), **PPM** = skasuj. Piloci muszą włączyć celownik (pulpit 35) i P.D.I. (34).
 - **Tablica bomb (lewa burta), przed nalotem:** MASTER ON, STABIL. ON, szyny ON, dźwignia zamków w górę, BOMB FUSING na NOSE & TAIL,

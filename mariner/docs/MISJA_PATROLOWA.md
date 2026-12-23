@@ -36,6 +36,12 @@ Dziób (oczko 1,3 m nad stępką), lina 48 m, głębokość 12 m, sprężyna 15 
 Wartości zgadnięte (brak danych kotwicznych w instrukcji). Rzucić można tylko na wodzie poniżej 6 kt; oderwanie od wody zwija kotwicę. Tel.Kotwica (259): bit 0 opuszczona, 1 napięta, 2 „wodowano”. Test: `kotwica`.
 Wiatr na kadłub na wodzie daje w modelu małe siły (70 kt przesuwa samolot o ok. 14 m), więc napięcie liny bierze się głównie z szarpnięć i fali.
 
+## Prowadzenie załogi (Sim/Prowadzenie.cs)
+Tryb nauki: po zrobieniu listy stanowiska wiersz TY podaje bieżące zadanie radaru, radia, bombardiera i pilotów, a wiersz MISJA położenie sektora względem dziobu.
+Położenie okrętu jest podawane tylko, gdy ma go radar na ekranie albo widać go z okien. Rozkaz i instrukcje stanowisk: klawisz L (`Gra/Checklisty.cs`).
+Tel.CelKt 278 (prędkość okrętu do wyprzedzenia torpedy), `Ile` = 279. Test: `prowadzenie`. Zrzuty: `--checklista=N` otwiera stronę N (od 0).
+Zgadnięte: okno zrzutu torpedy 900–1500 m, celność ±2°, podejście bombardiera od 8 km.
+
 ## Ponton ratunkowy (Sim/Ponton.cs)
 Piloci: **End** — rzut tratwy prawą burtą (tylko na wodzie < 6 kt; lina 12 m) albo zebranie (przy samolocie lub w promieniu 15 m); **Delete** — odcięcie liny (tratwa dryfuje z wiatrem, ok. 3,5 % jego prędkości).
 Ruszenie z pontonem na holu (> 8 kt) zrywa linę i ponton jest stracony. Bryła proceduralna (Gra/Okrety.cs), Tel 260–263 (stan, X, Z, kurs), `Ile` = 264. Test: `ponton`.

@@ -914,6 +914,7 @@ public partial class Gra : Node3D
                     double f = Radio.Czestotliwosc(odb, sys.K.Poz(Kabina.I($"RAX_{r}_ZAKRES")), sys.K.Wart(Kabina.I($"RAX_{r}_STROJ")));
                     var (ns, df) = Radio.NajblizszaStacja(f);
                     if (ns < 0) continue;
+                    if (r == "LOW" && sys.K.Poz(Kabina.I("RAX_LOW_WL")) == 2 && f is > 375 and < 525) { sb.Append($"   RAX L: {f:F0} kHz, szukasz obcej telegrafii"); break; }   // nasłuch wroga, nie radiolatarnia
                     var s0 = Radio.Stacje[ns];
                     string tryb = !s0.Ton && sys.K.Poz(Kabina.I($"RAX_{r}_WL")) != 2 ? " (ta stacja nadaje CW — przełącz na CW)" : "";
                     sb.Append(Math.Abs(df) < 80
@@ -1162,7 +1163,7 @@ public partial class Gra : Node3D
         t[Tel.BazaOdl] = (float)y.BazaOdlM; t[Tel.BazaNam] = (float)y.BazaNamiarDeg;
         var mi = y.Misja;
         t[Tel.MisjaEtap] = (int)mi.Etap; t[Tel.CelOdl] = (float)y.CelOdlM; t[Tel.CelNam] = (float)y.CelNamiarDeg;
-        t[Tel.CelX] = (float)mi.CelX; t[Tel.CelZ] = (float)mi.CelZ; t[Tel.CelKurs] = (float)mi.CelKursDeg;
+        t[Tel.CelX] = (float)mi.CelX; t[Tel.CelZ] = (float)mi.CelZ; t[Tel.CelKurs] = (float)mi.CelKursDeg; t[Tel.CelKt] = (float)mi.CelKt;
         t[Tel.SektorNam] = (float)mi.SektorNamiarDeg; t[Tel.SektorOdl] = (float)mi.SektorOdlKm;
         t[Tel.PozarL] = (float)y.PozarSilnika[0]; t[Tel.PozarP] = (float)y.PozarSilnika[1];
         t[Tel.PozarKad] = (float)y.PozarKadluba; t[Tel.PozarMiejsce] = y.PozarMiejsce;
@@ -2658,7 +2659,7 @@ public static class Tel
         SilaX = 266, SilaY = 267, SilaZ = 268, OmX = 269, OmY = 270, OmZ = 271, EpsX = 272, EpsY = 273, EpsZ = 274,
         // od 2026-12-22: drzwi prawej komory osobno (DrzwiBomb = lewa); przełączniki bombardiera ruszają każdą z nich
         DrzwiBombP = 275,
-        DrKier = 276, Atak = 277, Ile = 278;   // pedały −1..1 (+ = prawy)
+        DrKier = 276, Atak = 277, CelKt = 278, Ile = 279;   // pedały −1..1 (+ = prawy)
     public const int CelZas = 1, CelMa = 2, CelPdi = 4, CelSeria = 8;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;
     public const int EfOlejL = 1, EfOlejP = 2, EfPaliwoKad = 4, EfZrzut = 8;

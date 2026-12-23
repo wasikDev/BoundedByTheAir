@@ -18,7 +18,7 @@ Prąd na dziobie daje mechanik (szyna i obwód G7). Piloci: CELOWNIK (pulpit 35)
 6. Awaryjnie: czerwony przycisk w rurce — wszystkie bomby, zawsze uzbrojone; zamki muszą być odblokowane.
 
 W misji cel dostaje się rozkazem ataku po potwierdzonym meldunku o okręcie; po każdym zrzucie gra podaje ocenę bomb (`docs/MISJA_PATROLOWA.md`).
-Gdy czegoś brakuje, gra pisze czego (np. „brak: MASTER ON”). Awaryjny zrzut pilotów (tablica 24) i torpedy działają jak dawniej.
+Gdy czegoś brakuje, gra pisze czego (np. „brak: MASTER ON”). Awaryjny zrzut pilotów (tablica 24) działa jak dawniej. Torpedy zrzucają piloci (klucz pulpit 13, zrzut pulpit 14), nie bombardier.
 
 ## Źródła
 

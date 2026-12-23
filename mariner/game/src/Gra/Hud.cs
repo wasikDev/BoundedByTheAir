@@ -240,7 +240,7 @@ public partial class Hud : CanvasLayer
         string poAtaku = atak >= (int)Mariner.Sim.StanAtaku.Zatopiony ? Mariner.Sim.Misja.OpisAtaku(atak) + (wynik ? " (radio: zameldować wynik) · " : " · ") : "";
         string wspolne = etap switch
         {
-            Mariner.Sim.EtapMisji.Zameldowano when wAtaku => "ATAK NA OKRĘT: bombardier celuje, piloci lecą wg P.D.I.; rezygnacja = odlecieć 11 Mm od okrętu",
+            Mariner.Sim.EtapMisji.Zameldowano when wAtaku => "ATAK NA OKRĘT: bomby zrzuca bombardier, torpedy piloci; rezygnacja = odlecieć 11 Mm od okrętu",
             Mariner.Sim.EtapMisji.Odprawa or Mariner.Sim.EtapMisji.Patrol => sektor,
             Mariner.Sim.EtapMisji.Kontakt => "kontakt radarowy — zameldować bazie",
             Mariner.Sim.EtapMisji.Zameldowano or Mariner.Sim.EtapMisji.Powrot => poAtaku + "powrót do bazy, wodowanie ≤ 5 km od tendera",
@@ -260,6 +260,9 @@ public partial class Hud : CanvasLayer
         bool szukanie = etap is Mariner.Sim.EtapMisji.Odprawa or Mariner.Sim.EtapMisji.Patrol;
         bool powrot = !wAtaku && etap is Mariner.Sim.EtapMisji.Zameldowano or Mariner.Sim.EtapMisji.Powrot;
         bool kontakt = etap == Mariner.Sim.EtapMisji.Kontakt;
+        // gdzie teraz jest sektor i okręt, i co dalej (Sim/Prowadzenie.cs); tylko w trybie nauki
+        var syt = Sytuacja(t, etap, wAtaku, kab);
+        if (Ustawienia.D.TrybNauki && etap == Mariner.Sim.EtapMisji.Patrol) wspolne = $"sektor {t[Tel.SektorNam]:000}° / {t[Tel.SektorOdl]:F0} km od bazy, {Prowadzenie.GdzieSektor(syt)}";
         string? tyAtak = !wAtaku ? null : stanowisko switch
         {
             "pilot" => "kurs na okręt od nawigatora i radaru, ok. 1000 ft, 140 kt; gdy bombardier zaznaczy cel: skrzydła poziomo, wskazówka P.D.I. na środek. Torpeda: ≤ 800 ft, ≤ 200 kt, z boku, z ok. 1000 m",
@@ -314,7 +317,8 @@ public partial class Hud : CanvasLayer
             {
                 Napiecie = t[Tel.Napiecie], Go9Grzanie = t[Tel.Go9Grzanie], RadarGrzanie = t[Tel.RadarGrzanie], ApuCisnOleju = t[Tel.ApuCisnOl],
                 DzialaL = t[Tel.Dziala0] > 0.5f, DzialaP = t[Tel.Dziala1] > 0.5f, PradPrzyrz = t[Tel.PradPrzyrz] > 0.5f,
-                AntenaWl = t[Tel.AntenaWl], BazaOdlM = t[Tel.BazaOdl], Atak = wAtaku, KodIff = kodIff, Noc = Mariner.Sim.Pogoda.Ciemno(t[Tel.Zegar]),
+                AntenaWl = t[Tel.AntenaWl], BazaOdlM = t[Tel.BazaOdl], Atak = wAtaku, KodIff = kodIff, Bomby = syt.Bomby,
+                OkretKhz = etap == Mariner.Sim.EtapMisji.Patrol ? t[Tel.WrogKhz] : 0, OkretKat = t[Tel.CelNam], OkretNadaje = t[Tel.WrogNadT] >= 0, Noc = Mariner.Sim.Pogoda.Ciemno(t[Tel.Zegar]),
             };
             ListaRozruchu.Podpowiedz? p = null;
             if (etap == Mariner.Sim.EtapMisji.Odprawa)
@@ -328,9 +332,28 @@ public partial class Hud : CanvasLayer
                 ty = Ustawienia.D.TrybNauki ? pp.Pelna : pp.Tekst;
                 if (Ustawienia.D.TrybNauki) el = pp.Element;
             }
+            else if (Ustawienia.D.TrybNauki && !(wynik && stanowisko == "radio") && Prowadzenie.Zadanie(stanowisko, syt, kab) is { } z) (ty, el) = z;
         }
-        misjaL.Text = $"MISJA: {Mariner.Sim.Misja.OpisEtapu(e)} · {wspolne}\nTY: {ty}";
+        misjaL.Text = $"MISJA: {Mariner.Sim.Misja.OpisEtapu(e)} · {wspolne}\nTY: {ty}" + (Ustawienia.D.TrybNauki && etap != Mariner.Sim.EtapMisji.Koniec ? "   (L: rozkaz i instrukcja)" : "");
         return el;
+    }
+
+    /// <summary>Położenie sektora i okrętu względem samolotu z telemetrii (Sim/Prowadzenie.cs).</summary>
+    public static Prowadzenie.Sytuacja Sytuacja(float[] t, EtapMisji etap, bool atak, StanKabiny? kab)
+    {
+        double kurs = t[Tel.Kurs] / Jedn.Deg, zasieg = Systemy.ZasiegEcha(t[Tel.Wys]) * (t[Tel.RadarJakosc] > 0 ? t[Tel.RadarJakosc] : 1);
+        var (so, sk) = Prowadzenie.Sektor(t[Tel.BazaOdl], t[Tel.BazaNam], kurs, t[Tel.SektorNam], t[Tel.SektorOdl]);
+        int uz = (int)t[Tel.Uzbr], bomby = 0;
+        for (int i = 2; i < 6; i++) bomby += uz >> i & 1;
+        return new Prowadzenie.Sytuacja
+        {
+            Etap = etap, Atak = atak, SektorOdlM = so, SektorKat = sk, ZasiegEchaM = zasieg,
+            Echo = kab != null && t[Tel.CelTonie] < 1 && Systemy.EchoCelu(kab, t[Tel.RadarNadaje] > 0.5f, t[Tel.CelOdl], t[Tel.CelNam], zasieg),
+            // samo pole widzialności bez chmur po drodze: nocą i we mgle bliżej
+            WidacOkret = t[Tel.CelOdl] < Mariner.Sim.Misja.ZasiegWzroku * (Mariner.Sim.Pogoda.Ciemno(t[Tel.Zegar]) ? 0.3 : 1),
+            CelOdlM = t[Tel.CelOdl], CelKat = t[Tel.CelNam], CelKurs = t[Tel.CelKurs], CelKt = t[Tel.CelKt], KursDeg = kurs, WysM = t[Tel.Wys], Kt = t[Tel.Ias],
+            CelownikMaCel = ((int)t[Tel.Celownik] & Tel.CelMa) != 0, CelownikT = t[Tel.CelT], Bomby = bomby, Torpedy = uz & 3,
+        };
     }
 
     public void PokazKabine(int el, StanKabiny k, bool zewn, System.Collections.Generic.List<Komunikat> meldunki, string stanowisko, double czasGry, Vector2 poz, bool kursor)
