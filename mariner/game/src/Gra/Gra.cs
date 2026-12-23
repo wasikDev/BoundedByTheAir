@@ -271,7 +271,7 @@ public partial class Gra : Node3D
         AddChild(uzbrWiz);
         swiatlaZewn = new SwiatlaZewnetrzne { Name = "SwiatlaZewn" };   // światła pozycyjne, reflektory, rozpoznawcze
         wnetrze.AddChild(swiatlaZewn);
-        checklisty = new Checklisty { Name = "Checklisty" };            // L: checklisty na podkładce
+        checklisty = new Checklisty { Name = "Checklisty" };            // kropka: checklisty na podkładce
         AddChild(checklisty);
         walka.Swiat = strz.Odpryski;
         strz.TrafilNas += (p, v, r, pocz) => walka.TrafilNas(p, v, vKlatki, (byte)Bronie.Skutek((RodzajBroni)r), pocz);
@@ -465,6 +465,7 @@ public partial class Gra : Node3D
                 double km = double.Parse(a[12..], System.Globalization.CultureInfo.InvariantCulture);
                 startZimny = false; sim.UstawWPowietrzu(new W3(sys.Misja.CelX - km * 1000, 1500 * Jedn.Ft, sys.Misja.CelZ), 90 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.Gotowy(sim, true);
             }
+            else if (a.StartsWith("--kolo=")) { var p = a[7..].Split(','); koloZrzutOn = true; koloZrzut = int.Parse(p[0]); if (p.Length > 1) koloZrzutN = int.Parse(p[1]); }   // zrzuty: kołowe menu rozkazów: rola (−1 = poziom ról)[,wybór]
             else if (a == "--rozkaz_ataku") sys.Misja.ProbaRozkazu();   // zrzuty/próby: po --przy_celu, od razu etap ataku na okręt
             else if (a.StartsWith("--drazek=")) { var p = a[9..].Split(','); drazekTest = new Vector2(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture)); }
             else if (a.StartsWith("--mysz=")) { var p = a[7..].Split(','); myszTest = new Vector2(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture)); }
@@ -1260,7 +1261,8 @@ public partial class Gra : Node3D
         }
         if (Input.IsActionJustPressed("pomoc") && !hud.Pisze) hud.PrzelaczPomoc();
         if (gra) DrazekKrok();
-        if (gra && !hud.MenuWidoczne)
+        KoloRozkazowKrok();
+        if (gra && !hud.MenuWidoczne && !hud.Kolo.Otwarte)
         {   // w fotelu (poza wieżyczkami i burtami) kursor do klikania; Alt trzymany = rozglądanie myszą
             int mf = MojFotel();
             bool stanowiskoBroni = mf >= 0 && (KluczeFoteli[mf].StartsWith("turret") || KluczeFoteli[mf].StartsWith("waist")) || celownikWidok;
@@ -1776,7 +1778,7 @@ public partial class Gra : Node3D
         if (Input.IsActionJustPressed("kamera")) kameraZewn = !kameraZewn;
         if (Input.IsActionJustPressed("widok3")) { widok3 = !widok3; kameraZewn = false; poscigStart = true; poscigYaw = 0; poscigPitch = -0.12f; }
         if (Input.IsActionJustPressed("kamera") && kameraZewn) widok3 = false;
-        if (Input.IsActionJustPressed("latarka") && Sprawny())
+        if (Input.IsActionJustPressed("latarka") && Sprawny() && !mapa.Visible)   // L przy arkuszu nawigatora czyści namiary
         {   // Gra/Latarka.cs: wyłączona → czerwona → biała
             ja.Latarka = Latarka.Nastepny(ja.Latarka);
             meldunki.Add((Latarka.Opis(ja.Latarka), czasGry)); if (meldunki.Count > MaksKomunikatow) meldunki.RemoveAt(0);
@@ -2238,11 +2240,12 @@ public partial class Gra : Node3D
     void NaPolecenie(int rodzaj, int arg, long kto)
     {
         // polecenia testowe (F2–F9, P) tylko z foteli pilotów: przy 5 graczach ktoś przy radiu mógłby przypadkiem zresetować lot
-        if (rodzaj is not (Siec.PolRyba or Siec.PolUderzenie or Siec.PolZdejmij or Siec.PolOpatrz or Siec.PolAmunicja or Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik) && siec.Gracze.Count > 1
+        if (rodzaj is not (Siec.PolRyba or Siec.PolUderzenie or Siec.PolZdejmij or Siec.PolOpatrz or Siec.PolAmunicja or Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik or Siec.PolBot) && siec.Gracze.Count > 1
             && !(siec.Gracze.TryGetValue(kto, out var gk) && gk.Fotel is 0 or 1)) return;
         switch (rodzaj)
         {
             case Siec.PolRyba: RybaHost(kto, arg); break;
+            case Siec.PolBot: if (arg >= 0 && arg < BotyRozkazy.Wszystkie.Length) boty.Rozkaz(arg, sys); break;
             case Siec.PolZdejmij: ZdejmijZabitego(kto, arg); break;
             case Siec.PolOpatrz: OpatrzHost(kto, arg); break;
             case Siec.PolAmunicja: PolecenieAmunicji(kto, arg); break;

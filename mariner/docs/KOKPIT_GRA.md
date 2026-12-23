@@ -194,8 +194,8 @@ Tabela generowana: `cd game/testy && dotnet run -c Release -- kabina_md`.
 | `IFF_OSL_3` | IFF — osłona przełącznika 3 | zamknięta / podniesiona | zamknięta |
 | `IFF_3` | IFF — przełącznik 3 (DESTRUCT) (pod osłoną `IFF_OSL_3`) | OFF / ON | OFF |
 | `IFF_TRYB` | IFF — tryb | 1 / 2 / 3 / 4 | 1 |
-| `PODKLADKA_L` | Podkładka z checklistą (lewa burta, pilot) — klik: kolejna strona, po ostatniej chowa (jak L) | puszczony / wciśnięty | puszczony |
-| `PODKLADKA_P` | Podkładka z checklistą (prawa burta, drugi pilot) — klik: kolejna strona, po ostatniej chowa (jak L) | puszczony / wciśnięty | puszczony |
+| `PODKLADKA_L` | Podkładka z checklistą (lewa burta, pilot) — klik: kolejna strona, po ostatniej chowa (jak kropka) | puszczony / wciśnięty | puszczony |
+| `PODKLADKA_P` | Podkładka z checklistą (prawa burta, drugi pilot) — klik: kolejna strona, po ostatniej chowa (jak kropka) | puszczony / wciśnięty | puszczony |
 WYNIK: OK
 
 ## Dźwięki elementów (2026-12-13)
@@ -263,7 +263,7 @@ Wszystkie opisy skutków to **założenia gry (C)** — instrukcje obsługi tych
   dziura bez ech i szumu o promieniu do 15 % zakresu (domyślnie wył.). POKR_10 sektor = antena omiata tylko wycinek przed dziobem (±27° przy
   maksimum, ta sama prędkość kątowa, wahadło „piłą”), echo poza sektorem nie jest malowane ani przekazywane klawiszem B.
 - **Podkładki z checklistą** (`PODKLADKA_L/P`): deska z papierem na burtach przy fotelach pilotów (x ±1,075, h 3,30, s 3,78 — miejsce zgadnięte,
-  do sprawdzenia w Godocie); klik = kolejna strona (jak L), po ostatniej chowa. Nowa strona pilotów „PULPIT: SZYBY, ŁĄCZNOŚĆ, ŚWIATŁA”.
+  do sprawdzenia w Godocie); klik = kolejna strona (jak kropka), po ostatniej chowa. Nowa strona pilotów „PULPIT: SZYBY, ŁĄCZNOŚĆ, ŚWIATŁA”.
 - Test: `dotnet run -c Release -- przelaczniki`.
 
 ## Sprawdzanie klikalności

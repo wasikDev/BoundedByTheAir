@@ -77,7 +77,7 @@ public class Misja
         Rozkaz = $"ROZKAZ: patrol w sektorze {SektorNamiarDeg:000}° od bazy, {SektorOdlKm:F0} km (±15 km). "
                + "Znaleźć nieprzyjacielski okręt, zameldować bazie na 4235 kHz, po potwierdzeniu zaatakować, zameldować wynik i wrócić. "
                + "Okręt nadaje telegrafią na 380–520 kHz (radio: nasłuch i namiar). "
-               + $"IFF dnia: tryb {KodIff}. Ciśnienie przy bazie {Qnh:F2} inHg." + OpisRejonu(nam, odl) + " Rozkaz pod klawiszem L przez cały lot.";
+               + $"IFF dnia: tryb {KodIff}. Ciśnienie przy bazie {Qnh:F2} inHg." + OpisRejonu(nam, odl) + " Rozkaz pod kropką przez cały lot.";
     }
 
     /// <summary>Rozkaz: najbliższy atol przy środku sektora (do 60 km) i jego przynależność w lutym 1944.</summary>

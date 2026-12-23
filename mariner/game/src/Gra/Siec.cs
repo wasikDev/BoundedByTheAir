@@ -777,7 +777,9 @@ public partial class Siec : Node
     public const int PolResetWoda = 1, PolResetPowietrze = 2, PolMasa = 3, PolMorze = 4, PolPauza = 5,
         PolRozruch = 6, PolAwarieLosowe = 7, PolAwariaTeraz = 8, PolNapraw = 9, PolZimnyStart = 10, PolPokazAwarie = 11, PolDepesza = 12, PolNamiar = 13, PolKontakt = 14,
         PolWrog = 15, PolCelownik = 16, PolKotwica = 17, PolPonton = 18, PolPontonOdczep = 19, PolOpusc = 20, PolUderzenie = 21, PolZdejmij = 22,   // 22: zdjęcie nieprzytomnego albo zabitego z fotela (arg = fotel)
-        PolAmunicja = 23, PolRyba = 24, PolOkretBlisko = 25, PolOpatrz = 30;   // opatrzenie rany: arg = id gracza (0 = sam siebie)
+        PolAmunicja = 23, PolRyba = 24, PolOkretBlisko = 25,   // 25: okręt wroga przed dziobem (próba z menu)
+        PolOpatrz = 30,   // opatrzenie rany: arg = id gracza (0 = sam siebie)
+        PolBot = 31;      // rozkaz dla botów z kołowego menu: arg = numer z BotyRozkazy.Lista
 
     public void WyslijZdarzenie(int rodzaj, int arg)
     {
