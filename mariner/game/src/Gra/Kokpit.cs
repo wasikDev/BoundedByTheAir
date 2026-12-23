@@ -187,6 +187,9 @@ public partial class Kokpit : Node3D
         var stanowiska = WczytajStanowiska();
         WczytajWlazy();   // KokpitWlazy.cs
         ZbudujLampyRamion();   // KokpitLampki.cs — przed Zbieraj, żeby klosze były kotwicami kliku
+        // guzik wywołania na skrzynce interkomu bombardiera jest w modelu w bryle zbiorczej (bez własnego węzła): kotwica 8,1 cm pod pokrętłem (w układzie spoczynkowym pivota) głośności
+        // (tools/models/dziob_bombardiera.py: pokrętło T(0, 0.014), guzik T(0, −0.067); układ pivota: X = normalna płyty, Y = w górę)
+        if (FindChild("PIV_BOM_GLOSNOSC", true, false) is Node3D glosn) glosn.GetParent().AddChild(new Node3D { Name = "KOTW_BOM_IC_PRZYCISK", Transform = new Transform3D(glosn.Basis, glosn.Position + glosn.Basis * new Vector3(0.006f, -0.081f, 0)) });   // brat pokrętła, nie dziecko: pokrętło się obraca
         Zbieraj(this);
         ZbudujAwarieWezly();
         foreach (var mi in Siatki(this)) PoprawMaterial(mi);

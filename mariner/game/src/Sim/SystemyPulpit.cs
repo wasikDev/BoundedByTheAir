@@ -29,7 +29,7 @@ public partial class Systemy
     public double Pitot;                 // 0..1 zatkanie rurki Pitota lodem
     public double Mokro, Szron;          // 0..1 woda i szron na przedniej szybie
     public bool[] Wycieraczka = new bool[2];
-    public int IcsNr, IcsOd;             // licznik wywołań interkomem i kto wołał (0 piloci, 1 radio)
+    public int IcsNr, IcsOd;             // licznik wywołań interkomem i kto wołał (0 piloci, 1 radio, 2 bombardier)
     public int IcsMowi;                  // bity: 1 piloci (PULL), 2 radio (RL-24)
     public int IffStan;                  // 0 wył., 1 czuwa, 2 odpowiada (dobry kod), 3 zły kod, 4 zniszczony
     bool iffZniszczony, iffSprawdzony, iffAlarm;
@@ -40,7 +40,7 @@ public partial class Systemy
     public W3 CelownikCel, CelownikUpadek;
     bool celownikOkret, celownikDrzwi;
     double celownikPoprzAlong = double.MaxValue, celownikLiczT;
-    bool poprzIcsPrz, poprzRl24, poprzIff3, pulpitInit;
+    bool poprzIcsPrz, poprzRl24, poprzIff3, poprzIcsBom, pulpitInit;
     double ataCzas;                      // s do następnego komunikatu ATA
     int ataEtap = -1, ataTender;
     readonly Random losPulpit = new(19);
@@ -78,7 +78,9 @@ public partial class Systemy
         bool icsPrz = K.Wl(i_("ICS_PRZYCISK")), rl24 = K.Wl(i_("RL24_PTT"));
         if (ics && icsPrz && !poprzIcsPrz) { IcsNr++; IcsOd = 0; }
         if (ics && rl24 && !poprzRl24) { IcsNr++; IcsOd = 1; }
-        poprzIcsPrz = icsPrz; poprzRl24 = rl24;
+        bool icsBom = K.Wl(i_("BOM_IC_PRZYCISK"));
+        if (ics && icsBom && !poprzIcsBom) { IcsNr++; IcsOd = 2; }   // przycisk interkomu bombardiera (zasilanie jak reszta: BEZP12_2)
+        poprzIcsPrz = icsPrz; poprzRl24 = rl24; poprzIcsBom = icsBom;
         IcsMowi = ics ? (K.Wl(i_("ICS_PULL")) ? 1 : 0) | (rl24 ? 2 : 0) : 0;
 
         // ---------- szyby: woda, szron, wycieraczki ----------

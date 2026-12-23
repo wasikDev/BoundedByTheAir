@@ -36,6 +36,7 @@ Gdy czegoś brakuje, gra pisze czego (np. „brak: MASTER ON”). Awaryjny zrzut
 
 ## Czego nie ma
 
+- Guzik CALL interkomu jest w modelu częścią bryły zbiorczej (bez węzła) — klika się go, ale się nie wciska wizualnie.
 - Gniazda użytkowe, zasilanie wieżyczki dziobowej ze skrzynki, pokrętła Nordena i dolna pokrywa okna nie działają.
 - Bombardier nie steruje samolotem: pilot leci według P.D.I.
 - Płynność na prawdziwej karcie graficznej niezmierzona.
@@ -74,3 +75,4 @@ Gdy czegoś brakuje, gra pisze czego (np. „brak: MASTER ON”). Awaryjny zrzut
 | `BOM_JB_WIEZYCZKA` | Zasilanie wieżyczki dziobowej (rys. 45) — *nieaktywny* | OFF / ON | ON |
 | `BOM_JB_GNIAZDO` | Gniazdo użytkowe nad drzwiami (rys. 45) — *nieaktywny* | OFF / ON | OFF |
 | `BOM_GLOSNOSC` | Interkom bombardiera — głośność | 0% … 100% | 60% |
+| `BOM_IC_PRZYCISK` | Interkom bombardiera — guzik CALL pod pokrętłem (brzęczyk u załogi, zasilanie BEZP12_2) | puszczony / wciśnięty | puszczony |
