@@ -329,6 +329,11 @@ public partial class Gra : Node3D
         BotyPrzygotuj();
         hud.UstawStanowiska(KluczeFoteli.ToArray(), NazwyFoteli.ToArray());   // wybór stanowiska w menu
         hud.WyjdzDoMenu += WyjdzDoMenuGlownego;
+        hud.OkretBlisko += () =>
+        {
+            if (siec.Gracze.Count > 1 && MojFotel() is not (0 or 1)) meldunki.Add(("Okręt do testu może wezwać tylko pilot albo drugi pilot (z fotela).", czasGry));
+            else siec.WyslijPolecenie(Siec.PolOkretBlisko, 0);
+        };
         // ustawienia gracza (user://ustawienia.cfg): grafika, mysz, dźwięk — po zbudowaniu świata, kamery i szyn dźwięku
         Ustawienia.Wczytaj();
         Ustawienia.Zastosuj(this);
@@ -382,6 +387,7 @@ public partial class Gra : Node3D
             if (a.StartsWith("--zrzut=")) zrzut = a[8..];
             else if (a.StartsWith("--ujecia=")) WczytajUjecia(a[9..]);   // zrzuty: wiele stanowisk w jednym uruchomieniu (GraUjecia.cs)
             else if (a == "--pauza") pauzaZrzut = true;
+            else if (a == "--okret_blisko") okretBliskoZrzut = true;   // jak przycisk w menu pauzy, po 2 s
             else if (a == "--siec-stat") siecStat = true;
             else if (a.StartsWith("--test-zerwij=")) testZerwij = double.Parse(a[14..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a.StartsWith("--siec-bufor=")) siec.StalyBufor = double.Parse(a[13..], System.Globalization.CultureInfo.InvariantCulture) / 1000;
@@ -1233,7 +1239,7 @@ public partial class Gra : Node3D
     }
 
     // ---------------- obraz ----------------
-    double menuZrzutCzas; bool pauzaZrzut;   // zrzuty menu: --zrzut= bez gry (menu główne) albo --pauza (menu w locie)
+    double menuZrzutCzas; bool pauzaZrzut, okretBliskoZrzut;   // zrzuty menu: --zrzut= bez gry (menu główne) albo --pauza (menu w locie)
     public override void _Process(double delta)
     {
         PomiarWydajnosci.Dostepny = !gra;
@@ -1241,6 +1247,7 @@ public partial class Gra : Node3D
         {
             GetViewport().GetTexture().GetImage().SavePng(zrzut); GD.Print($"ZRZUT {zrzut} menu"); GetTree().Quit(); zrzut = "";
         }
+        if (gra && okretBliskoZrzut && czasGry > 2) { okretBliskoZrzut = false; siec.WyslijPolecenie(Siec.PolOkretBlisko, 0); }
         if (gra && pauzaZrzut && czasGry > 1) { pauzaZrzut = false; hud.PokazMenu(true, siec.Status, true); Input.MouseMode = Input.MouseModeEnum.Visible; }
         if (hud.Pisze && Input.IsActionJustPressed("menu")) { hud.ZamknijZgloszenie(); Input.MouseMode = Input.MouseModeEnum.Captured; kursor = false; }
         else if (Input.IsActionJustPressed("zgloszenie") && gra && !hud.MenuWidoczne) hud.OtworzZgloszenie();
@@ -2267,6 +2274,10 @@ public partial class Gra : Node3D
                 break;
             case Siec.PolWrog:
                 siec.WyslijMeldunek(sys.WrogTeraz(sim)); break;
+            case Siec.PolOkretBlisko:
+                if (sys.Misja.Etap == EtapMisji.Koniec) { sys.Misja = new Misja(System.Environment.TickCount); sys.Ponton.Reset(); }
+                if (sim.NaWodzie) { sim.UstawWPowietrzu(new W3(sim.Poz.X, 1500 * Jedn.Ft, sim.Poz.Z), Sim.Pogoda.WiatrZ * Jedn.Deg, 140); sys.Gotowy(sim, true); Reset(); }
+                siec.WyslijMeldunek(sys.Misja.OkretWPoblizu(sim, sys)); break;
             case Siec.PolNapraw:
                 sys.Napraw(sim); sim.Napraw(); siec.WyslijMeldunek("Wszystkie awarie naprawione."); break;
             case Siec.PolZimnyStart:

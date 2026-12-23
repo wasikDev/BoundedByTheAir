@@ -62,6 +62,32 @@ static class ObronaTest
         return new(y.TrafienZOkretu, t25, y.Obrona.OdlamkiWNas, y.Obrona.Granaty, y.Obrona.PociskiMale, cicho, spadl, y.Awarie.Count, meld);
     }
 
+    /// <summary>Polecenie testowe z menu: zatopiony okręt i puste komory → nowy, cały okręt przed dziobem, który sam otwiera ogień.</summary>
+    public static void OkretBlisko(Geometria geo)
+    {
+        var s = new Samolot(geo, 50000); s.Wiatr.Turbulencja = 0; s.Wiatr.PredkoscKt = 0;
+        s.UstawWPowietrzu(new W3(2000, 460, -3000), 70 * Jedn.Deg, 140);
+        var y = new Systemy { LosoweAwarie = false }; y.PoUstawieniu(s, true); y.Misja = new Misja(5); y.Zegar = 12 * 3600;
+        void Lot(double sek) { for (int i = 0; i < sek / Dt; i++) { y.WrogCzas = -1; y.Krok(Dt, s); s.Krok(Dt); y.Meldunki.Clear(); y.NoweTrafienia.Clear(); } }
+        Lot(1);
+        double masa = s.Masa;
+        y.K.Ustaw(Kabina.I("ZRZUT_AWAR"), 1); Lot(8); y.CelTonie = 1;
+        S("przed: bomby po zrzucie", y.Bomby, 0, 0);
+        Console.WriteLine("  " + y.Misja.OkretWPoblizu(s, y));
+        s.Q.Katy(out double kurs, out _, out _);
+        double dx = y.Misja.CelX - s.Poz.X, dz = y.Misja.CelZ - s.Poz.Z;
+        S("odległość okrętu [m]", y.Misja.OdlCelu(s.Poz), 6900, 7100);
+        S("kąt od dziobu [°]", Math.Abs(Math.IEEERemainder(Math.Atan2(dx, -dz) - kurs, 2 * Math.PI)) / Jedn.Deg, 0, 1);
+        S("bomby uzupełnione", y.Bomby, 4, 4); S("torpedy uzupełnione", y.Torpedy.Count(t => t.Stan == 1), 2, 2);
+        S("masa jak przed zrzutem [kg]", s.Masa - masa, -60, 5);
+        S("okręt cały", y.CelTonie + y.CelUszkodzenie, 0, 0); S("atak trwa", y.Misja.AtakTrwa ? 1 : 0, 1, 1);
+        Lot(1); S("bomby zostają (przełącznik awaryjny dalej wciśnięty)", y.Bomby, 4, 4);
+        for (int k = 0; k < 60 && y.Obrona.Granaty == 0; k++)
+        { s.Poz = new W3(y.Misja.CelX - dx * 0.6, 460, y.Misja.CelZ - dz * 0.6); Lot(1); }   // trzymany ok. 4 km od okrętu
+        S("okręt otwiera ogień (granaty)", y.Obrona.Granaty, 1, 100);
+        S("atak nadal trwa", y.Misja.AtakTrwa ? 1 : 0, 1, 1);
+    }
+
     public static void Uruchom(Geometria geo)
     {
         int stale = int.TryParse(Environment.GetEnvironmentVariable("OBRONA_ILE"), out int n) ? n : 0;

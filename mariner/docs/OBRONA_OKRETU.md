@@ -20,6 +20,11 @@ Wzór: japońska kanonierka pomocnicza, przerobiony frachtowiec ok. 2700 BRT, Ma
 - Nasze km przygniatają obsługę dział. Bomby i torpedy niszczą działa, a na tonącym okręcie milkną one po kolei.
 - W nocy okręt zauważa nas później.
 
+## Szybki test w grze
+
+Esc → „Test: okręt wroga przed dziobem”: okręt staje 7 km (ok. 4 Mm) przed nami, cały i z pełną obsadą, rozkaz ataku jest wydany, bomby i torpedy uzupełnione.
+Z wody samolot od razu trafia w powietrze (1500 ft, silniki pracują). Można powtarzać. Przy kilku graczach tylko piloci z foteli. Flaga: `--okret_blisko`, test: `okret_blisko`.
+
 ## Wynik testu `obrona`
 
 Średnia trafień na jeden nalot (8 przelotów prosto i z unikami, 4 z ogniem km, 2 w pozostałych, więc wartości orientacyjne):
