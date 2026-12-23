@@ -74,9 +74,127 @@ public static class Wejscie
         ("km_obsluga", new[] { Key.R }),                 // strzelec: rączka zamka przy zacięciu / nowa skrzynka amunicji
         ("wlaz", new[] { Key.E }),                       // stojąc: wyjdź / wejdź włazem na kotwicy (Gra/GraPoza.cs); w fotelu pilota E = pedał
         ("skok", new[] { Key.Space }),                   // na skrzydle i grzbiecie kadłuba: skok
+        ("checklista_dalej", new[] { Key.Period }),           // kartka checklisty na podkładce: następny punkt (Gra/Checklisty.cs)
+        ("mapa_czysc", new[] { Key.L }),                 // arkusz nawigatora: wyczyść namiary i kontakty (Gra/MapaNawigatora.cs)
         ("kolo_rozkazow", new[] { Key.Tab, Key.KpAdd }),   // trzymaj (Tab albo Num +): kołowe menu rozkazów dla botów (Gra/KoloRozkazow.cs)
         ("zgloszenie", new[] { Key.F12 }),               // notatka testera / zgłoszenie błędu                       // arkusz nawigatora (przy stole nawigatora)
     };
+
+    public const string PlikKlawiszy = "user://klawisze.cfg";
+
+    /// <summary>Akcje, które gracz może przypisać w Ustawienia → Klawisze (kolejność i polskie nazwy). Esc (menu) i Alt (rozglądanie) są stałe.</summary>
+    public static readonly (string akcja, string opis)[] Przypisywalne =
+    {
+        ("ster_dol", "Drążek od siebie (nos w dół)"), ("ster_gora", "Drążek do siebie (nos w górę)"),
+        ("ster_lewo", "Przechył w lewo"), ("ster_prawo", "Przechył w prawo"),
+        ("pedal_lewo", "Pedał lewy"), ("pedal_prawo", "Pedał prawy"),
+        ("drazek_mysz", "Drążek myszą wł./wył."),
+        ("gaz_plus", "Gaz więcej"), ("gaz_minus", "Gaz mniej"), ("chwyt", "Trzymaj się (stojąc, w locie)"),
+        ("obroty_plus", "Obroty śmigła więcej"), ("obroty_minus", "Obroty śmigła mniej"),
+        ("klapy_dol", "Klapy w dół"), ("klapy_gora", "Klapy w górę"),
+        ("trym_gora", "Trymer nos w górę"), ("trym_dol", "Trymer nos w dół"),
+        ("trym_kier_l", "Trymer kierunku w lewo"), ("trym_kier_p", "Trymer kierunku w prawo"),
+        ("silnik_1", "Wybierz silnik 1"), ("silnik_2", "Wybierz silnik 2"), ("silnik_oba", "Wybierz oba silniki"),
+        ("choragiewka", "Chorągiewka"), ("zaplon", "Zapłon"), ("rozruch", "Rozruch silnika (mechanik)"),
+        ("usiadz", "Usiądź / wstań"), ("wlaz", "Właz (stojąc)"), ("skok", "Skok"),
+        ("latarka", "Latarka"), ("kamera", "Kamera"), ("widok3", "Widok zewnętrzny"),
+        ("glowa_gora", "Głowa w górę"), ("glowa_dol", "Głowa w dół"), ("glowa_lewo", "Głowa w lewo"), ("glowa_prawo", "Głowa w prawo"), ("glowa_srodek", "Głowa na środek"),
+        ("mapa", "Mapa / arkusz nawigatora"), ("mapa_czysc", "Arkusz: wyczyść namiary"), ("checklista_dalej", "Checklista: następny punkt"),
+        ("klucz", "Klucz telegraficzny"), ("depesza_poprz", "Depesza poprzednia"), ("depesza_nast", "Depesza następna"),
+        ("depesza_nadaj", "Nadaj depeszę"), ("depesza_stop", "Przerwij nadawanie"), ("namiar_dz", "Namiar z ramy DZ"),
+        ("napraw_inst", "Napraw instalację (trzymaj)"), ("km_obsluga", "Obsługa km (zamek, skrzynka)"),
+        ("kotwica", "Kotwica"), ("ponton", "Ponton"), ("ponton_odczep", "Odetnij linę pontonu"), ("opusc_samolot", "Opuść samolot"),
+        ("wrog_teraz", "Atak Zero (test)"), ("omowienie", "Omówienie lotu"),
+        ("pauza", "Pauza"), ("hud_tel", "Telemetria"), ("hud_caly", "Ukryj cały HUD"), ("pokaz_awarie", "Lista awarii"),
+        ("kolo_rozkazow", "Koło rozkazów dla botów (trzymaj)"),
+        ("pomoc", "Ściągawka"), ("zgloszenie", "Zgłoszenie błędu"),
+        ("reset_woda", "Test: start na wodzie"), ("reset_powietrze", "Test: start w powietrzu"), ("masa", "Test: masa"), ("stan_morza", "Test: stan morza"),
+        ("awarie_losowe", "Test: losowe awarie"), ("awaria_teraz", "Test: awaria teraz"), ("napraw", "Test: napraw wszystko / lecz"), ("zimny_start", "Test: zimny start"),
+    };
+
+    /// <summary>Gdy trwa przypisywanie klawisza, Esc kończy tylko przypisywanie (nie otwiera menu).</summary>
+    public static bool Przechwytuje;
+
+    public static Key[] Domyslne(string akcja)
+    {
+        foreach (var (a, k) in Mapa) if (a == akcja) return k;
+        return Array.Empty<Key>();
+    }
+
+    /// <summary>Klawisze akcji (do dwóch) w kolejności przypisania.</summary>
+    public static Key[] Klawisze(string akcja)
+    {
+        var w = new System.Collections.Generic.List<Key>();
+        if (InputMap.HasAction(akcja))
+            foreach (var e in InputMap.ActionGetEvents(akcja))
+                if (e is InputEventKey ek) w.Add(ek.PhysicalKeycode != Key.None ? ek.PhysicalKeycode : ek.Keycode);
+        return w.ToArray();
+    }
+
+    public static string Nazwa(Key k) => k == Key.None ? "—" : OS.GetKeycodeString(k);
+
+    /// <summary>Inne akcje, które mają ten sam klawisz (część par jest celowa: E pedał/właz, Shift gaz/chwyt, L checklista/arkusz).</summary>
+    public static string[] Wspoldzielone(string akcja, Key k)
+    {
+        var l = new System.Collections.Generic.List<string>();
+        foreach (var (a, o) in Przypisywalne)
+            if (a != akcja && Array.IndexOf(Klawisze(a), k) >= 0) l.Add(o);
+        return l.ToArray();
+    }
+
+    /// <summary>Ustawia klawisze akcji w działającej grze i zapisuje do pliku. Pusta lista = akcja bez klawisza.</summary>
+    public static void Przypisz(string akcja, Key[] klawisze)
+    {
+        UstawEventy(akcja, klawisze);
+        ZapiszKlawisze();
+    }
+
+    public static void PrzywrocDomyslne()
+    {
+        foreach (var (a, _) in Przypisywalne) UstawEventy(a, Domyslne(a));
+        ZapiszKlawisze();
+    }
+
+    static void UstawEventy(string akcja, Key[] klawisze)
+    {
+        if (!InputMap.HasAction(akcja)) InputMap.AddAction(akcja);
+        InputMap.ActionEraseEvents(akcja);
+        foreach (var k in klawisze) InputMap.ActionAddEvent(akcja, new InputEventKey { PhysicalKeycode = k });
+    }
+
+    /// <summary>Zapisuje tylko akcje różne od domyślnych (po zmianie domyślnych w nowej wersji reszta idzie za nimi).</summary>
+    static void ZapiszKlawisze()
+    {
+        var sb = new System.Text.StringBuilder();
+        foreach (var (a, _) in Przypisywalne)
+        {
+            var k = Klawisze(a);
+            if (k.AsSpan().SequenceEqual(Domyslne(a))) continue;
+            sb.Append(a).Append('=').Append(string.Join(",", Array.ConvertAll(k, x => OS.GetKeycodeString(x)))).Append('\n');
+        }
+        using var f = FileAccess.Open(PlikKlawiszy, FileAccess.ModeFlags.Write);
+        if (f == null) { GD.PushWarning($"Klawisze: nie mogę zapisać {PlikKlawiszy}"); return; }
+        f.StoreString(sb.ToString());
+    }
+
+    static void WczytajKlawisze()
+    {
+        if (!FileAccess.FileExists(PlikKlawiszy)) return;
+        foreach (var wiersz in FileAccess.GetFileAsString(PlikKlawiszy).Split('\n'))
+        {
+            int r = wiersz.IndexOf('=');
+            if (r <= 0) continue;
+            string akcja = wiersz[..r].Trim();
+            if (Array.FindIndex(Przypisywalne, p => p.akcja == akcja) < 0) continue;
+            var k = new System.Collections.Generic.List<Key>();
+            foreach (var n in wiersz[(r + 1)..].Split(',', StringSplitOptions.RemoveEmptyEntries))
+            {
+                var kk = OS.FindKeycodeFromString(n.Trim());
+                if (kk != Key.None && kk != Key.Escape) k.Add(kk);
+            }
+            UstawEventy(akcja, k.ToArray());
+        }
+    }
 
     public static void Zarejestruj()
     {
@@ -86,6 +204,7 @@ public static class Wejscie
             InputMap.AddAction(akcja);
             foreach (var k in klawisze) InputMap.ActionAddEvent(akcja, new InputEventKey { PhysicalKeycode = k });
         }
+        WczytajKlawisze();
     }
 
     public static int WybranySilnik = 2;   // 0, 1 albo 2 = oba

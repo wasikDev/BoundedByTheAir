@@ -214,7 +214,7 @@ public partial class Checklisty : CanvasLayer
 
     public override void _UnhandledInput(InputEvent e)
     {
-        if (zablokowane || e is not InputEventKey { Pressed: true, Echo: false } k || k.PhysicalKeycode != Key.Period) return;
+        if (zablokowane || e is not InputEventKey { Pressed: true, Echo: false } || !e.IsAction("checklista_dalej")) return;
         Dalej();
         GetViewport().SetInputAsHandled();
     }
