@@ -1,7 +1,7 @@
 # Nadruki (tabliczki z opisem) na panelach pilotów: tablica, pulpit, trymery, kwadrant sufitowy, ściany boczne.
 #
 # Model kokpitu (KOKPIT_1_0.glb, wcześniej PANEL_v1.2 i PANELE_BOCZNE_v1.1) zostaje bez zmian. Atlas w grze powstał na starych panelach
-# (płyty i zaczepy są w tych samych miejscach); na KOKPIT_1_0 skrypt nie był jeszcze uruchamiany. Skrypt tworzy osobny NADRUKI_PILOTOW.glb
+# (płyty i zaczepy są w tych samych miejscach); od 2026-12-23 liczony na KOKPIT_1_0. Skrypt tworzy osobny NADRUKI_PILOTOW.glb
 # (jedna siatka + atlas napisów), który gra wczytuje razem z nimi. Styl jak nadruki_stanowisk.py.
 #
 # Trzy rodzaje wpisów:
@@ -13,14 +13,14 @@
 #
 # Użycie (bpy 5.3): python3 -I nadruki_pilotow.py <katalog assets/kokpit> <wiz.json> <wyjście.glb>
 # wiz.json: Godot --headless --path game -- --solo --wiz-json=plik
-import bpy, json, math, os, sys
+import bpy, json, math, os, re, sys
 from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 from PIL import Image, ImageDraw, ImageFont
 
 KAT, WIZ, WYJ = sys.argv[1:4]
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
-TLO, LITERY, RAMKA = (30, 31, 28, 255), (226, 220, 196, 255), (120, 118, 104, 255)
+TLO, LITERY, RAMKA = (30, 31, 28, 255), (244, 240, 222, 255), (120, 118, 104, 255)
 PX_MM = 10                                             # rozdzielczość atlasu [px/mm]
 
 GORA, DOL, SPOD, TAB = (0.766, 0.643), (0.7071, 0.7071), (0.6, 0.8), (0.14, 0.99)     # normalne płyt (h, s)
@@ -153,6 +153,24 @@ for o in bpy.data.objects:
     tr += [tuple(b + i for i in t.vertices) for t in o.data.loop_triangles]
 stale = BVHTree.FromPolygons(v, tr)
 
+# Czytelność (uwaga usera 2026-12-23): litery rosną do granic tabliczki, najwyżej o 35 %. Tabliczki modelu mają stały wymiar, więc liczy się
+# wysokość i odstęp od sąsiedniego napisu; nowe tabliczki (E, B) rosną razem z literami, dopóki nie dotkną sąsiada albo dźwigienki.
+def powieksz(w):
+    tx = [t if len(t) > 3 else (*t, 0) for t in w["t"]]
+    if not (w.get("szer") and w.get("wys")) or any("<" in t[1] or ">" in t[1] for t in tx): return
+    def miesci(m):
+        for i, (dx, s, h, dy) in enumerate(tx):
+            a, b = szer_t(s, h * m) / 2, wys_t(s, h * m) / 2
+            if abs(dx) + a > w["szer"] / 2 or abs(dy) + b > w["wys"] / 2 * 1.04: return False
+            for dx2, s2, h2, dy2 in tx[i + 1:]:
+                if abs(dx - dx2) < a + szer_t(s2, h2 * m) / 2 and abs(dy - dy2) < b + wys_t(s2, h2 * m) / 2: return False
+        return True
+    m = 1.0
+    while m < 1.35 and miesci(m + 0.05): m += 0.05
+    w["t"] = [(t[0], t[1], t[2] * m, t[3]) for t in tx]
+
+for w in wpisy: powieksz(w)
+
 tab, uwagi = [], []
 for w in wpisy:
     nazwa = w["t"][0][1] if w["t"] else "(puste)"
@@ -189,11 +207,42 @@ for w in wpisy:
         if not jest: uwagi.append(f"POZA PANELEM {nazwa}"); continue
         if w["typ"] == "P" and w["szer"]: gora_gl = n.dot(A) - n.dot(C)    # nakładka: na wysokości tabliczki modelu
         else:
-            gora_gl = max(jest)
+            sr = sorted(jest)[len(jest) // 2]
+            gora_gl = max(g for g in jest if g < sr + 0.010)              # promień w dźwignię albo ramę obok nie podnosi tabliczki
             if len(jest) < len(gl) or max(jest) - min(jest) > 0.0015:
                 uwagi.append(f"nierówno {nazwa}: {1000*(max(jest)-min(jest)):.1f} mm, poza {len(gl)-len(jest)}/{len(gl)}")
         C = C + n * (gora_gl + (0.0008 if w["typ"] == "P" else 0.0005))
-    tab.append(dict(C=C, n=n, gora=gora, prawo=prawo, szer=szer, wys=wys, tx=tx, nakl=w["typ"] == "P" and bool(w["szer"])))
+    tab.append(dict(C=C, n=n, gora=gora, prawo=prawo, szer=szer, wys=wys, tx=tx, nakl=w["typ"] == "P" and bool(w["szer"]), stala=bool(w.get("szer")), rzad=re.sub(r"_?(\d|L|P)$", "", w["id"]) + f"/{w['t'][0][2]}/{w['dy']}" if "id" in w else len(tab)))
+
+# nowe tabliczki: wzrost, dopóki prostokąt nie zbliży się do innej tabliczki ani do punktu chwytania elementu (promień gałki ok. 7 mm)
+kotwice = [M(p) for p in wiz.values()]
+def koliduje(a, m):
+    for b in tab:
+        if b is a or a["n"].dot(b["n"]) < 0.95: continue
+        d = b["C"] - a["C"]
+        if abs(d.dot(a["n"])) < 0.02 and abs(d.dot(a["prawo"])) * 1000 < (a["szer"] * m + b["szer"]) / 2 + 0.6 and abs(d.dot(a["gora"])) * 1000 < (a["wys"] * m + b["wys"]) / 2 + 0.6: return True
+    for k in kotwice:
+        d = k - a["C"]
+        if -0.01 < d.dot(a["n"]) < 0.04 and abs(d.dot(a["prawo"])) * 1000 < a["szer"] * m / 2 + 7 and abs(d.dot(a["gora"])) * 1000 < a["wys"] * m / 2 + 7: return True
+    return False
+def plasko(a, m):
+    for i in range(-3, 4):
+        for j in (-1, 1):
+            q = a["C"] + a["prawo"] * i * a["szer"] * m / 6000 + a["gora"] * j * a["wys"] * m / 2000
+            r = stale.ray_cast(q + a["n"] * 0.012, -a["n"], 0.05)
+            if r[0] is None or not -0.0025 < a["n"].dot(r[0] - a["C"]) < 0.0003: return False
+    return True
+wzrost = {}                                            # tabliczki jednego rzędu (WHITE, RED…) rosną tak samo: tyle, ile może najciaśniejsza
+for a in tab:
+    if a["stala"]: continue
+    m = 1.0
+    while m < 1.35 and not koliduje(a, m + 0.05) and plasko(a, m + 0.05): m += 0.05
+    wzrost[a["rzad"]] = min(m, wzrost.get(a["rzad"], m))
+for a in tab:
+    if a["stala"]: continue
+    m = wzrost[a["rzad"]]
+    a["szer"] *= m; a["wys"] *= m; a["tx"] = [(dx * m, s, h * m, dy * m) for dx, s, h, dy in a["tx"]]
+    if m > 1: print(f"  większa {a['tx'][0][1]}: ×{m:.2f}")
 
 # nachodzenie na siebie
 for i, a in enumerate(tab):

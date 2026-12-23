@@ -112,7 +112,7 @@ REG = {  # x0, y0, szer m, wys m, ppm
     "LIST": (820, 2260, 0.20, 0.26, 3000), "COVER": (1460, 1980, 0.20, 0.05, PPM),
 }
 BLACK = (15, 15, 14)
-WHITE = (226, 222, 208)
+WHITE = (240, 236, 222)
 CREAM = (204, 198, 178)
 atlas = Image.new("RGB", (AT_W, AT_H), BLACK)
 dr = ImageDraw.Draw(atlas)
@@ -131,9 +131,32 @@ def P(reg, u, v):
     return (x0 + (u + w / 2) * ppm, y0 + (h / 2 - v) * ppm)
 
 
+_napisy = []                       # rysowane na końcu (napisy_na_atlas), żeby litery mogły urosnąć do wolnego miejsca
+
+
 def txt(reg, u, v, s, mm=2.4, col=WHITE, mono=False, anchor="mm"):
-    ppm = REG[reg][4]
-    dr.text(P(reg, u, v), s, font=F(max(8, int(1.4 * mm / 1000 * ppm)), mono), fill=col, anchor=anchor)
+    if s: _napisy.append(dict(p=P(reg, u, v), s=s, px=1.4 * mm / 1000 * REG[reg][4], mm=mm, col=col, mono=mono, anchor=anchor, m=1.0))
+
+
+def napisy_na_atlas(granica_mm=3.2, najwiecej=1.6):
+    """Czytelność (uwaga usera 2026-12-23): drobne litery (do 3,2 mm) rosną najwyżej ×1,6, dopóki nie dotkną innego napisu, ramki ani kreski."""
+    szary = atlas.convert("L")
+    font = lambda t, m: F(max(8, int(t["px"] * m)), t["mono"])
+    def pole(t, m, zapas=0):
+        a = dr.textbbox(t["p"], t["s"], font=font(t, m), anchor=t["anchor"])
+        return a[0] - zapas, a[1] - zapas, a[2] + zapas, a[3] + zapas
+    def tlo(b): lo, hi = szary.crop(tuple(map(int, b))).getextrema(); return hi - lo
+    for t in _napisy: t["b"] = pole(t, 1.0); t["t0"] = tlo(t["b"]); t["rosnie"] = t["mm"] <= granica_mm and not t["mono"] and t["anchor"] == "mm" and not t["s"].isdigit()   # cyfry tarcz: równe
+    while any(t["rosnie"] for t in _napisy):                # wszystkie po trochu, żeby sąsiedzi dzielili się miejscem po równo
+        for t in _napisy:
+            if not t["rosnie"]: continue
+            m = t["m"] + 0.05; b = pole(t, m, 5)
+            if m > najwiecej + 1e-6 or tlo(b) > t["t0"] + 12 or any(
+                    o is not t and b[0] < o["b"][2] and o["b"][0] < b[2] and b[1] < o["b"][3] and o["b"][1] < b[3] for o in _napisy):
+                t["rosnie"] = False; continue
+            t["m"], t["b"] = m, pole(t, m)
+    for t in _napisy: dr.text(t["p"], t["s"], font=font(t, t["m"]), fill=t["col"], anchor=t["anchor"])
+    print("napisy:", len(_napisy), "większe:", sum(t["m"] > 1 for t in _napisy), "średnio ×%.2f" % (sum(t["m"] for t in _napisy) / len(_napisy)))
 
 
 def arc_scale(reg, u, v, r, a0, a1, n, labels=None, mm=2.6, major=None, out=True, lab_r=0.0105, col=WHITE):
@@ -356,6 +379,7 @@ for i in range(16):     # czas spadania w próżni i prędkość tarczy 5300/T �
     alt = 500 + 500 * i; T = math.sqrt(2 * alt * 0.3048 / 9.81)
     for u, s in zip((-0.069, -0.023, 0.023, 0.069), (str(alt), f"{T:.1f}", f"{5300 / T:.0f}", f"{8 + 2 * i}")):
         txt("LIST", u, 0.0783 - i * 0.0118, s, 2.7, INK, mono=True)
+napisy_na_atlas()
 atlas_path = os.path.join(OUT, "DZIOB_NAPISY.png")
 atlas.crop((0, 0, AT_W, 3072)).resize((4096, 3072)).save(atlas_path)
 AT_H = 3072
