@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://lagydxr06uq8"
-path="res://.godot/imported/PANEL_v1_glass_smudge.png-2a4edcd9b86877bfcb6317fb6a948550.ctex"
+uid="uid://bdiv1nsk3pqv2"
+path="res://.godot/imported/KOKPIT_1_0_FlightLabels.jpg-06261bdbd973163dba99786e2f5f4c5d.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "bdb42c381d5acdfdaa6dbd1483eec2c0"
+"md5": "2486e97d0a185abc2fc5901c74a053e1"
 }
 
 [deps]
 
-source_file="res://assets/kokpit/PANEL_v1_glass_smudge.png"
-dest_files=["res://.godot/imported/PANEL_v1_glass_smudge.png-2a4edcd9b86877bfcb6317fb6a948550.ctex"]
+source_file="res://assets/kokpit/KOKPIT_1_0_FlightLabels.jpg"
+dest_files=["res://.godot/imported/KOKPIT_1_0_FlightLabels.jpg-06261bdbd973163dba99786e2f5f4c5d.ctex"]
 
 [params]
 

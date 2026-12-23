@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://clk2lqu3mrf18"
-path="res://.godot/imported/PANEL_v1_LIB_normal_2048.png-e276fe4b969cc4ec939a690701b7ca2e.ctex"
+uid="uid://bnt7gggcr6i0e"
+path="res://.godot/imported/KOKPIT_1_0_PBM_RC1_Deck.jpg-184f172e8179895ce4373f443f83824f.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "ce5bdc1634e72025505080269f81984a"
+"md5": "6d9025db17b2085bd40c99b24ff8ae25"
 }
 
 [deps]
 
-source_file="res://assets/kokpit/PANEL_v1_LIB_normal_2048.png"
-dest_files=["res://.godot/imported/PANEL_v1_LIB_normal_2048.png-e276fe4b969cc4ec939a690701b7ca2e.ctex"]
+source_file="res://assets/kokpit/KOKPIT_1_0_PBM_RC1_Deck.jpg"
+dest_files=["res://.godot/imported/KOKPIT_1_0_PBM_RC1_Deck.jpg-184f172e8179895ce4373f443f83824f.ctex"]
 
 [params]
 

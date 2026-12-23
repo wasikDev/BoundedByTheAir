@@ -1,6 +1,7 @@
 # Nadruki (tabliczki z opisem) na panelach pilotów: tablica, pulpit, trymery, kwadrant sufitowy, ściany boczne.
 #
-# Modele GPT (PANEL_v1.2, PANELE_BOCZNE_v1.1) zostają bez zmian. Skrypt tworzy osobny NADRUKI_PILOTOW.glb
+# Model kokpitu (KOKPIT_1_0.glb, wcześniej PANEL_v1.2 i PANELE_BOCZNE_v1.1) zostaje bez zmian. Atlas w grze powstał na starych panelach
+# (płyty i zaczepy są w tych samych miejscach); na KOKPIT_1_0 skrypt nie był jeszcze uruchamiany. Skrypt tworzy osobny NADRUKI_PILOTOW.glb
 # (jedna siatka + atlas napisów), który gra wczytuje razem z nimi. Styl jak nadruki_stanowisk.py.
 #
 # Trzy rodzaje wpisów:
@@ -136,7 +137,7 @@ def wys_t(t, h): return (1.9 + 1.15 * t.count("|")) * h
 
 wiz = {e["id"]: e["p"] for e in json.load(open(WIZ))}
 bpy.ops.wm.read_factory_settings(use_empty=True)
-for f in ("PANEL_v1.2.glb", "PANELE_BOCZNE_v1.1.glb"): bpy.ops.import_scene.gltf(filepath=os.path.join(KAT, f))
+for f in ("KOKPIT_1_0.glb",): bpy.ops.import_scene.gltf(filepath=os.path.join(KAT, f))
 bpy.context.view_layer.update()
 
 def ruchomy(o):
