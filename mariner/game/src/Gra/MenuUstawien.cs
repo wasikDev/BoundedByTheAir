@@ -98,6 +98,8 @@ public partial class MenuUstawien : CenterContainer
         var s = Zakladka("Sterowanie");
         Suwak(s, "Czułość myszy (rozglądanie)", 20, 300, 5, () => u.CzuloscMyszy * 100, x => u.CzuloscMyszy = x / 100, x => $"{x / 100:F2}×", false);
         Przelacznik(s, "Odwróć oś pionową myszy", () => u.OdwrocY, b => u.OdwrocY = b, false);
+        Suwak(s, "Czułość drążka myszą (` lub 8 w fotelu pilota)", 20, 300, 5, () => u.CzuloscDrazka * 100, x => u.CzuloscDrazka = x / 100, x => $"{x / 100:F2}×", false);
+        Przelacznik(s, "Drążek myszą: mysz do siebie = nos w dół", () => u.OdwrocDrazek, b => u.OdwrocDrazek = b, false);
         Suwak(s, "Pole widzenia z oczu", 45, 75, 1, () => u.PoleWidzenia, x => u.PoleWidzenia = (int)x, x => $"{x:F0}°", false);
         Suwak(s, "Drgania kabiny (0 = brak)", 0, 150, 10, () => u.SilaDrgan, x => u.SilaDrgan = (int)x, x => $"{x:F0} %", false);
 

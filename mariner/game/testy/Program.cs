@@ -47,6 +47,7 @@ static class Program
             ["wrog_taktyka"] = () => WrogTaktykaTest.Uruchom(geo),
             ["uzbrojenie"] = () => UzbrojenieTest.Uruchom(geo),
             ["postawa"] = () => PostawaTest.Uruchom(geo),   // załoga stojąca przy przeciążeniach
+            ["drazek"] = () => DrazekTest.Uruchom((co, ok) => Spr(co, ok)),   // drążek myszą
             ["czucie"] = () => CzucieTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok)),   // ciężar sterów i ruch głowy pilota
             ["przebieg"] = () => PrzebiegTest.Uruchom(geo),   // na żądanie: rozruch, rozbieg i wznoszenie w liczbach
             ["odczucie"] = () => OdczucieTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok)),   // rozruch, uderzenia dna, szyba, podrzuty

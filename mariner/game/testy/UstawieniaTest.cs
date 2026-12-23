@@ -18,10 +18,11 @@ static class UstawieniaTest
         var n = new UstawieniaDane(); n.ZastosujPreset(Preset.Niskie);
         S("Niskie: bez cieni, render 70 %, rzadki ocean, 60 kl./s", n.Cienie == 0 && Math.Abs(n.SkalaRenderu - 0.7) < 1e-9 && n.Ocean == 0 && n.LimitFps == 60);
         S("Niskie rozpoznane z wartości", n.RozpoznajPreset() == Preset.Niskie);
-        n.CzuloscMyszy = 2.25; n.SilaDrgan = 0; n.OdwrocY = true; n.GlosRadio = 40; n.PelnyEkran = true; n.OknoSzer = 1920; n.OknoWys = 1080;
+        n.CzuloscMyszy = 2.25; n.SilaDrgan = 0; n.CzuloscDrazka = 0.6; n.OdwrocDrazek = true; n.OdwrocY = true; n.GlosRadio = 40; n.PelnyEkran = true; n.OknoSzer = 1920; n.OknoWys = 1080;
         var w = UstawieniaDane.Wczytaj(n.Zapisz());
         S("zapis → odczyt zachowuje wszystko", w.Zapisz() == n.Zapisz());
         S("mysz, radio, okno po odczycie", Math.Abs(w.CzuloscMyszy - 2.25) < 1e-9 && w.OdwrocY && w.GlosRadio == 40 && w.PelnyEkran && w.OknoSzer == 1920);
+        S("drążek myszą: czułość i oś po odczycie, stary plik = domyślne", Math.Abs(w.CzuloscDrazka - 0.6) < 1e-9 && w.OdwrocDrazek && UstawieniaDane.Wczytaj("czulosc_myszy=2").CzuloscDrazka == 1.0);
         S("drgania kabiny 0 % zapisane i odczytane (domyślnie 100 %)", w.SilaDrgan == 0 && new UstawieniaDane().SilaDrgan == 100);
         S("drgania kabiny przycięte do 0…150 %", UstawieniaDane.Wczytaj("sila_drgan=400").SilaDrgan == 150 && UstawieniaDane.Wczytaj("sila_drgan=-3").SilaDrgan == 0);
         var z = UstawieniaDane.Wczytaj("preset=wysokie\ncienie=1\nczulosc_myszy=9\nglos_ogolna=-5\nskala_renderu=0,62\nzasieg_km=abc\nnieznany=1\nokno=zle");
