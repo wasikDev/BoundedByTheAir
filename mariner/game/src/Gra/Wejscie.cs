@@ -74,7 +74,7 @@ public static class Wejscie
         ("km_obsluga", new[] { Key.R }),                 // strzelec: rączka zamka przy zacięciu / nowa skrzynka amunicji
         ("wlaz", new[] { Key.E }),                       // stojąc: wyjdź / wejdź włazem na kotwicy (Gra/GraPoza.cs); w fotelu pilota E = pedał
         ("skok", new[] { Key.Space }),                   // na skrzydle i grzbiecie kadłuba: skok
-        ("checklista_dalej", new[] { Key.L }),           // kartka checklisty na podkładce: następny punkt (Gra/Checklisty.cs)
+        ("checklista_dalej", new[] { Key.Period }),           // kartka checklisty na podkładce: następny punkt (Gra/Checklisty.cs)
         ("mapa_czysc", new[] { Key.L }),                 // arkusz nawigatora: wyczyść namiary i kontakty (Gra/MapaNawigatora.cs)
         ("kolo_rozkazow", new[] { Key.Tab, Key.KpAdd }),   // trzymaj (Tab albo Num +): kołowe menu rozkazów dla botów (Gra/KoloRozkazow.cs)
         ("zgloszenie", new[] { Key.F12 }),               // notatka testera / zgłoszenie błędu                       // arkusz nawigatora (przy stole nawigatora)
