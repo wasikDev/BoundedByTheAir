@@ -74,7 +74,7 @@ public static class Wejscie
         ("km_obsluga", new[] { Key.R }),                 // strzelec: rączka zamka przy zacięciu / nowa skrzynka amunicji
         ("wlaz", new[] { Key.E }),                       // stojąc: wyjdź / wejdź włazem na kotwicy (Gra/GraPoza.cs); w fotelu pilota E = pedał
         ("skok", new[] { Key.Space }),                   // na skrzydle i grzbiecie kadłuba: skok
-        ("kolo_rozkazow", new[] { Key.Semicolon }),      // trzymaj: kołowe menu rozkazów dla botów (Gra/KoloRozkazow.cs)
+        ("kolo_rozkazow", new[] { Key.Period, Key.KpAdd }),   // trzymaj („.” albo Num +): kołowe menu rozkazów dla botów (Gra/KoloRozkazow.cs)
         ("zgloszenie", new[] { Key.F12 }),               // notatka testera / zgłoszenie błędu                       // arkusz nawigatora (przy stole nawigatora)
     };
 

@@ -457,6 +457,7 @@ public partial class Gra : Node3D
                 double km = double.Parse(a[12..], System.Globalization.CultureInfo.InvariantCulture);
                 startZimny = false; sim.UstawWPowietrzu(new W3(sys.Misja.CelX - km * 1000, 1500 * Jedn.Ft, sys.Misja.CelZ), 90 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.Gotowy(sim, true);
             }
+            else if (a.StartsWith("--kolo=")) { var p = a[7..].Split(','); koloZrzutOn = true; koloZrzut = int.Parse(p[0]); if (p.Length > 1) koloZrzutN = int.Parse(p[1]); }   // zrzuty: kołowe menu rozkazów: rola (−1 = poziom ról)[,wybór]
             else if (a == "--rozkaz_ataku") sys.Misja.ProbaRozkazu();   // zrzuty/próby: po --przy_celu, od razu etap ataku na okręt
             else if (a.StartsWith("--drazek=")) { var p = a[9..].Split(','); drazekTest = new Vector2(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture)); }
             else if (a.StartsWith("--mysz=")) { var p = a[7..].Split(','); myszTest = new Vector2(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture)); }
@@ -2170,7 +2171,7 @@ public partial class Gra : Node3D
         switch (rodzaj)
         {
             case Siec.PolRyba: RybaHost(kto, arg); break;
-            case Siec.PolBot: if (arg >= 0 && arg < BotyRozkazy.Lista.Length) boty.Rozkaz(arg, sys); break;
+            case Siec.PolBot: if (arg >= 0 && arg < BotyRozkazy.Wszystkie.Length) boty.Rozkaz(arg, sys); break;
             case Siec.PolZdejmij: ZdejmijZabitego(kto, arg); break;
             case Siec.PolOpatrz: OpatrzHost(kto, arg); break;
             case Siec.PolAmunicja: PolecenieAmunicji(kto, arg); break;

@@ -26,11 +26,23 @@ static class BotyTest
         b.Rozkaz(BotyRozkazy.WstrzymajOgien, y); b.Rozkaz(BotyRozkazy.CiszaRadiowa, y); b.Rozkaz(BotyRozkazy.MechanikPrzyPulpicie, y);
         T("flagi ustawione", b.WstrzymanyOgien && b.CiszaRadio && b.MechanikPrzyPulpicie);
         T("3 meldunki zwrotne", y.Meldunki.Count == 3);
-        y.Meldunki.Clear(); b.Rozkaz(BotyRozkazy.Raport, y);
+        y.Meldunki.Clear(); b.Rozkaz(BotyRozkazy.RaportMechanika, y);
+        T("raport roli: tylko mechanik", y.Meldunki.Count == 1 && y.Meldunki[0].StartsWith("Mechanik"));
+        y.Meldunki.Clear(); b.Rozkaz(BotyRozkazy.RaportZalogi, y);
+        y.Meldunki.Clear(); b.Rozkaz(BotyRozkazy.RaportZalogi, y);
         T("raport: mechanik, radio, strzelcy", y.Meldunki.Count == 3 && y.Meldunki[1].Contains("cisza") && y.Meldunki[2].Contains("wstrzymany"));
         y.Meldunki.Clear(); b.Rozkaz(BotyRozkazy.Odwolaj, y);
         T("odwołanie zeruje flagi", !b.WstrzymanyOgien && !b.CiszaRadio && !b.MechanikPrzyPulpicie);
-        T("każdy rozkaz ma nazwę i opis", System.Linq.Enumerable.All(BotyRozkazy.Lista, r => r.Nazwa != "" && r.Opis != ""));
+        T("każdy rozkaz ma nazwę, opis i rolę", System.Linq.Enumerable.All(BotyRozkazy.Wszystkie, r => r.Nazwa != "" && r.Opis != "" && r.Rola >= 0 && r.Rola < BotyRozkazy.Role.Length));
+        T("każda rola ma rozkazy", System.Linq.Enumerable.All(System.Linq.Enumerable.Range(0, BotyRozkazy.Role.Length), r => BotyRozkazy.DlaRoli(r).Length > 0));
+        y.Meldunki.Clear(); b.Aktywne.Add("turret_bow"); b.Rozkaz(BotyRozkazy.TylkoWiezyczki, y);
+        T("tylko wieżyczki: burtowy wstrzymany, dziobowa strzela", b.OgienWstrzymany("waist_L") && !b.OgienWstrzymany("turret_bow"));
+        b.Rozkaz(BotyRozkazy.TylkoBurtowi, y);
+        T("tylko burtowi: odwrotnie", !b.OgienWstrzymany("waist_L") && b.OgienWstrzymany("turret_bow"));
+        b.Rozkaz(BotyRozkazy.RadarCisza, y); b.Rozkaz(BotyRozkazy.PilotCisza, y);
+        T("radar/2. pilot cicho ustawione", b.RadarCicho && b.PilotCicho);
+        b.Rozkaz(BotyRozkazy.Odwolaj, y);
+        T("odwołanie zeruje też nowe flagi", !b.RadarCicho && !b.PilotCicho && !b.OgienWstrzymany("turret_bow"));
     }
 
     public static void Uruchom(Geometria geo)

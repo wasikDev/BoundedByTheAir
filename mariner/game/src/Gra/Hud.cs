@@ -492,7 +492,7 @@ public partial class Hud : CanvasLayer
  Enter          radio: NADAJ wybraną depeszę kluczem automatycznym; Backspace = przerwij
  O              omówienie lotu (raport dla całej załogi; w locie wstępny)
  F12            zgłoszenie błędu / notatka (zapis + zrzut ekranu)
- ł (;)           trzymaj: kołowe menu rozkazów dla botów (ognia / cisza radiowa / mechanik / raport)
+ .  (albo Num +)  trzymaj: kołowe menu rozkazów dla botów — rola, potem rozkaz (ogień, radio, mechanik, raport)
 
 KABINA (w fotelu kursor myszy, stojąc celownik na środku ekranu)
  Alt (trzymaj)  w fotelu: rozglądanie myszą
