@@ -48,6 +48,7 @@ static class Program
             ["uzbrojenie"] = () => UzbrojenieTest.Uruchom(geo),
             ["obrona"] = () => ObronaTest.Uruchom(geo),   // działa przeciwlotnicze okrętu
             ["postawa"] = () => PostawaTest.Uruchom(geo),   // załoga stojąca przy przeciążeniach
+            ["chod"] = () => ChodTest.Uruchom(geo),   // chód gracza: rozpęd, omijanie narożników, kołysanie
             ["drazek"] = () => DrazekTest.Uruchom((co, ok) => Spr(co, ok)),   // drążek myszą
             ["czucie"] = () => CzucieTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok)),   // ciężar sterów i ruch głowy pilota
             ["przebieg"] = () => PrzebiegTest.Uruchom(geo),   // na żądanie: rozruch, rozbieg i wznoszenie w liczbach
@@ -91,7 +92,7 @@ static class Program
         return bledy == 0 ? 0 : 1;
     }
 
-    static void Sprawdz(string co, double v, double min, double max, string jedn = "")
+    public static void Sprawdz(string co, double v, double min, double max, string jedn = "")
     {
         bool ok = v >= min && v <= max;
         if (!ok) bledy++;
