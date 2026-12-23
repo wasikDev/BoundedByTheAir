@@ -46,10 +46,10 @@ public sealed class BryzgiWody
         geo = g;
         var mat = Czastki.Mat(Colors.White);
         // kropelki i strzępy piany: białe, półprzezroczyste, rozwiewają się w mgiełkę
-        var gr = Czastki.Grad((0, new Color(0.9f, 0.94f, 1f, 0)), (0.06f, new Color(0.93f, 0.96f, 1f, 0.7f)),
-            (0.5f, new Color(0.95f, 0.97f, 1f, 0.4f)), (1, new Color(1, 1, 1, 0)));
-        Strumien Nowy(int ile, float zycie, float rozmiar, float start)
+        Strumien Nowy(int ile, float zycie, float rozmiar, float start, float krycie = 0.7f)
         {
+            var gr = Czastki.Grad((0, new Color(0.9f, 0.94f, 1f, 0)), (0.06f, new Color(0.93f, 0.96f, 1f, krycie)),
+                (0.5f, new Color(0.95f, 0.97f, 1f, 0.55f * krycie)), (1, new Color(1, 1, 1, 0)));
             var p = new CpuParticles3D
             {
                 Emitting = false, Amount = ile, Lifetime = zycie, LocalCoords = true,
@@ -65,13 +65,17 @@ public sealed class BryzgiWody
         }
         for (int i = 0; i < 2; i++)
         {
-            dziob[i] = Nowy(320, 1.7f, 1.6f, 0.3f);
-            redan[i] = Nowy(180, 1.1f, 1.1f, 0.35f);
+            dziob[i] = Nowy(620, 1.7f, 1.9f, 0.4f, 0.85f);
+            redan[i] = Nowy(240, 1.1f, 1.2f, 0.35f, 0.85f);
             redan[i].P.Spread = 10;
         }
         ogon = Nowy(140, 1.4f, 1.4f, 0.4f);
         ogon.P.Spread = 12;
     }
+
+    float wybuch; double poprzCzas;
+    /// <summary>Dno uderzyło o falę (Drgania.Dno): przez ułamek sekundy bryzgi spod dziobu i redanu biją wyżej i gęściej.</summary>
+    public void Uderzenie(float sila) => wybuch = Mathf.Min(1.2f, Mathf.Max(wybuch, 0.35f + sila));
 
     static float Rampa(double x, double a, double b) => (float)Math.Clamp((x - a) / (b - a), 0, 1);
 
@@ -90,7 +94,7 @@ public sealed class BryzgiWody
     {
         bool naWodzie = t != null && t.Length > Tel.NaWodzie && t[Tel.NaWodzie] > 0.5f;
         double vPoz = Math.Sqrt(v.X * v.X + v.Z * v.Z), kt = vPoz / Kt;
-        float jas = 0.1f + 0.9f * Mathf.Clamp(Swiat.DzienTeraz, 0, 1);
+        float jas = 0.03f + 0.97f * Mathf.Clamp(Swiat.DzienTeraz, 0, 1);
         float morze = t != null && t.Length > Tel.Morze ? Mathf.Clamp(t[Tel.Morze], 0.3f, 2.5f) : 1;
         W3 Swiat_(double x, double y, double z) => poz + q.Obroc(new W3(x, y, z) - srodekM);
         Vector3 G(W3 w) => SamolotWizual.Wek(w - poczatek);
@@ -101,6 +105,8 @@ public sealed class BryzgiWody
         if (przod.LengthSquared() > 1e-4f) przod = przod.Normalized();
         if (prawo.LengthSquared() > 1e-4f) prawo = prawo.Normalized();
 
+        float dt = (float)Math.Clamp(czas - poprzCzas, 0, 0.1); poprzCzas = czas;
+        wybuch *= Mathf.Exp(-dt / 0.28f);
         // --- dziób: najbardziej wysunięta do przodu stacja, której kil jest pod wodą (przed redanem) ---
         float silaDziob = 0; double zStyk = 0, glebStyk = 0; GeoStacja? stStyk = null;
         if (naWodzie && kt > 2)
@@ -109,7 +115,10 @@ public sealed class BryzgiWody
                 if (st.Z < 1.0 || st.Z > ZRedanu - 0.5) continue;
                 var k = Swiat_(0, st.Kil, st.Z);
                 double gl = Ocean.Wysokosc(k.X, k.Z, czas) - k.Y;
-                if (gl > 0.05) { zStyk = st.Z; glebStyk = gl; stStyk = st; break; }
+                // Bryzg wychodzi tam, gdzie dno jest już ok. 0,3 m pod wodą. Wcześniej brana była pierwsza mokra stacja, z definicji
+                // ledwo zanurzona, więc siła wychodziła bliska zera i na garbie bryzgu prawie nie było widać.
+                if (gl > 0.05 && gl > glebStyk) { zStyk = st.Z; glebStyk = gl; stStyk = st; }
+                if (gl > 0.30) break;
             }
         if (stStyk != null)
         {
@@ -120,6 +129,7 @@ public sealed class BryzgiWody
         {
             var e = dziob[s];
             float sila = silaDziob * Mathf.Lerp(0.8f, 1.25f, Mathf.Clamp(morze - 0.5f, 0, 1));
+            if (stStyk != null) sila += 0.7f * wybuch;
             e.Sila += (sila - e.Sila) * 0.25f;
             bool wl = e.Sila > 0.03f && stStyk != null;   // po oderwaniu Sila jeszcze opada, a styku z wodą już nie ma
             if (e.P.Emitting != wl) e.P.Emitting = wl;
@@ -130,9 +140,9 @@ public sealed class BryzgiWody
             var punkt = G(new W3(k.X, Ocean.Wysokosc(k.X, k.Z, czas), k.Z));
             var bok = prawo * (float)zn;
             // na boki i w górę, lekko do przodu (kadłub wbiega w niego: na garbie dolatuje do śmigieł)
-            e.Krok(punkt, bok * 0.72f + gora * 0.66f + przod * 0.08f, przod, 0.6f, los);
+            e.Krok(punkt - przod * 0.8f, bok * 0.66f + gora * 0.74f + przod * 0.10f, przod, 1.4f, los);
             float vm = (float)vPoz;
-            e.P.InitialVelocityMin = 1 + 0.35f * vm * e.Sila; e.P.InitialVelocityMax = 2 + 0.68f * vm * e.Sila;
+            e.P.InitialVelocityMin = 1 + 0.32f * vm * e.Sila; e.P.InitialVelocityMax = 2 + 0.78f * vm * e.Sila;
             e.P.Color = new Color(jas, jas, jas, Mathf.Clamp(e.Sila, 0, 1));
         }
 
@@ -155,7 +165,7 @@ public sealed class BryzgiWody
             var punkt = G(new W3(k.X, Ocean.Wysokosc(k.X, k.Z, czas), k.Z));
             e.Krok(punkt, prawo * (float)zn * 0.9f + gora * 0.3f - przod * 0.15f, przod, 0.5f, los);
             float vm = (float)vPoz;
-            e.P.InitialVelocityMin = 1 + 0.15f * vm; e.P.InitialVelocityMax = 2 + 0.3f * vm;
+            e.P.InitialVelocityMin = 1 + (0.15f + 0.08f * wybuch) * vm; e.P.InitialVelocityMax = 2 + (0.3f + 0.22f * wybuch) * vm;
             e.P.Color = new Color(jas, jas, jas, Mathf.Clamp(e.Sila * 0.85f, 0, 1));
         }
 

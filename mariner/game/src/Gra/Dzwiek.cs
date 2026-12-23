@@ -16,7 +16,7 @@ public partial class Dzwiek : Node3D
     AudioStreamWav trzask = null!, plusk = null!;
     AudioEffectLowPassFilter filtr = null!;
     readonly double[] gl = new double[6];
-    bool poprzNaWodzie;
+    bool poprzNaWodzie; double wPowietrzuS;
 
     public void Zbuduj(Geometria geo)
     {
@@ -120,7 +120,7 @@ public partial class Dzwiek : Node3D
         bool naWodzie = tel[Tel.NaWodzie] > 0.5f;
         Miks.Woda(naWodzie, tel[Tel.Ias], out double wo, out double go);
         Ustaw(5, woda, wo, biblioteka ? 0 : go, dt);
-        if (naWodzie && !poprzNaWodzie && tel[Tel.Ias] > 30)
+        if (naWodzie && !poprzNaWodzie && wPowietrzuS > 1.5 && tel[Tel.Ias] > 30)   // krótkie skoki po falach: UderzenieFali
         {
             Plusk(GlobalPosition, Math.Clamp(-tel[Tel.Vy] / 3f, 0.3f, 1.2f));
             UderzenieDna(Math.Clamp(-tel[Tel.Vy] / 3f, 0.3f, 1.2f));
@@ -130,6 +130,7 @@ public partial class Dzwiek : Node3D
         linaCd -= dt; wioslaCd -= dt;
         if (((int)tel[Tel.Kotwica] & 2) != 0 && linaCd <= 0) { Efekt("lina_napieta", 0.5); linaCd = 7; }
         if (((int)tel[Tel.Awaryjne] & 4) != 0 && naWodzie && wioslaCd <= 0) { Efekt("wiosla", 0.35); wioslaCd = 5.5; }
+        wPowietrzuS = naWodzie ? 0 : wPowietrzuS + dt;
         AktualizujBiblioteke(tel, wKabinie, kab, dt);
         poprzNaWodzie = naWodzie;
         float cel = wKabinie ? 2200 + 7000 * Przewiew : 20000;

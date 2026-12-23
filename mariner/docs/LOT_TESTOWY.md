@@ -259,3 +259,26 @@ M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owi
   1 g to ok. 5 cm i 2°, spóźnienie za obrotem 0,1 s, 8 % przechyłu prostowane ku horyzontowi, najwyżej 7 cm i 4°. Przy km 25 %, stojąc 50 %,
   w celowniku bombowym 0. Suwak „Drgania kabiny” skaluje całość, „Komfort kamery” wyłącza ruch głowy i zostawia 35 % drgań.
 - Wszystkie te wartości są dobrane na oko; brak danych o siłach na sterach PBM. Test: `dotnet run -c Release -- czucie`.
+
+## Odcinek od rozruchu do wznoszenia (2026-12-23)
+
+Punkt wyjścia: użytkownik wybrał „Ruch i odczucie lotu” jako to, co najbardziej psuje wrażenie. Przebieg w liczbach: `dotnet run -c Release -- przebieg`
+(rozruch, kołowanie, rozbieg, wznoszenie co 2 s), test: `-- odczucie`. W grze: `--start=gotowy --rozbieg=kt` przewija rozbieg i prowadzi go pilot testowy.
+
+- **Uderzenia o fale** (`Sim/UderzeniaDna.cs`): fizyka już wcześniej dawała na rozbiegu kilkanaście uderzeń po 1,2–2,3 g, ale huku nie było, a kabina drżała
+  przypadkowym szumem 3 Hz, niezwiązanym z falami. Teraz jedno zdarzenie wywołuje huk (`UderzenieFali`), wstrząs kabiny i wskazówek (`Drgania`),
+  bryzg (`BryzgiWody.Uderzenie`) i wodę na szybie. Liczone z telemetrii, więc klienci mają to samo.
+- **Głośność silników w kabinie** (`DzwiekSilniki.GlosKabiny`): Godot obcina głośność źródła na +6 dB już po uwzględnieniu odległości, a pętle miały UnitSize 25
+  przy silniku 5 m od pilota (+14 dB). Od ok. 45 % mocy w górę silniki grały więc stale tak samo głośno. Pomiar szyny w Godocie: przelot −6,3 dB, start −6,2 dB,
+  czyli dodanie gazu nic nie zmieniało. Teraz start zostaje tak głośny jak był, a przelot jest ok. 5 dB cichszy, kołowanie ok. 3 dB. Na szynie „Samolot” jest ogranicznik (−1 dB).
+- **Rozruch** (`Systemy.Kaszel`): po zaskoczeniu wypadają zapłony, zimny silnik wyrównuje do ok. 7 s, ciepły ok. 2,5 s. Ze sprawności w telemetrii idą też strzały, dym i dźwięk przerywania.
+- **Drgania od silników** (`Drgania.Kabina`): przesuwają oczy względem kabiny (do ok. 1,5 mm), a nie obracają obrazu, więc tablica drży, a horyzont stoi.
+  Falują w rytmie różnicy obrotów śmigieł, tej samej, która stroi dźwięk prawego silnika. Szorstko ok. 1150 obr/min.
+- **Podrzuty w powietrzu** (`Wiatr.Podrzuty`): najszybsza składowa turbulencji miała ok. 0,4 Hz, więc kabina w locie stała nieruchomo. Doszły fale powietrza 25–47 m,
+  łatami, także przechylające. Pogodnie 0,021 g RMS powyżej 0,7 Hz (było 0,012). Do 15 m nad wodą wyłączone: rozbieg i wodowanie bez zmian.
+- **Szyba**: bryzg zalewa ją na garbie oporu (20–42 kt), potem mokną ją tylko uderzenia o fale, a po oderwaniu pęd powietrza osusza ją w niecałe 20 s (było ponad minutę).
+  Woda spływa po szybie smugami (`film`). Droga kropel jest teraz sumowana (`droga_pod`, `droga_spad`); wcześniej liczyła się jako prędkość × czas,
+  więc krople przeskakiwały przy każdej zmianie prędkości. W nocy film prawie nie odbija światła lamp kabiny (`dzien`).
+- **Bryzg spod dziobu** (`BryzgiWody`): brał pierwszą ledwie mokrą stację kadłuba, więc jego siła była bliska zera. Teraz liczy się w miejscu,
+  gdzie dno jest ok. 0,3 m pod wodą. Jest też gęstszy.
+- Wszystkie siły, czasy i częstotliwości są dobrane na oko; nie ma danych o drganiach PBM.

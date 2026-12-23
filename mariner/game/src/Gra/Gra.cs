@@ -440,6 +440,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--pogoda_ziarno=")) ziarnoPogody = int.Parse(a[16..]);
             else if (a == "--bez_oceanu") swiat.BezOceanu();   // pomiar kosztu oceanu
             else if (a.StartsWith("--kilwater=")) swiat.DemoKilwaterV = double.Parse(a[11..], System.Globalization.CultureInfo.InvariantCulture);   // zrzuty: kilwater rozbiegu z prędkością [m/s]
+            else if (a.StartsWith("--rozbieg=")) rozbiegKt = double.Parse(a[10..], System.Globalization.CultureInfo.InvariantCulture);   // zrzuty/próby: rozbieg od tej prędkości [kt] (GraRozbieg.cs); z --start=gotowy
             else if (a.StartsWith("--mokro=")) { var p = a[8..].Split(','); sys.Mokro = double.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture); if (p.Length > 1) sys.Szron = double.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture); }   // zrzuty: woda (i szron) na szybach od startu
             else if (a.StartsWith("--zmiana_pogody=")) Misja.ZmianaPogodyPo = double.Parse(a[16..], System.Globalization.CultureInfo.InvariantCulture);   // s misji do frontu
             else if (a.StartsWith("--pogoda=")) pogodaStart = int.Parse(a[9..]);   // 0 pogodnie, 1 zachmurzenie, 2 szkwały, 3 burza, −1 losowo
@@ -594,7 +595,7 @@ public partial class Gra : Node3D
             prevPoz = sim.Poz; prevQ = sim.Q;
             sys.MechanikAI = !CzlowiekPrzyMechaniku();
             BotyHost(delta);   // boty na wolnych stanowiskach (Gra/Boty.cs, Sim/BotyZalogi.cs)
-            if (!pauza) { sys.Krok(delta, sim); sim.Krok(delta); if (przechylTest is double pt) { sim.Q.Katy(out double kursT, out _, out _); sim.Q = Kw.ZKatow(kursT, 0, pt * Jedn.Deg); sim.Om = W3.Zero; } PogodaPrzejscie(delta); ZdrowieHost(delta); }
+            if (!pauza) { RozbiegProba(delta); sys.Krok(delta, sim); sim.Krok(delta); if (przechylTest is double pt) { sim.Q.Katy(out double kursT, out _, out _); sim.Q = Kw.ZKatow(kursT, 0, pt * Jedn.Deg); sim.Om = W3.Zero; } PogodaPrzejscie(delta); ZdrowieHost(delta); }
             DziuryHost();
             AmunicjaHost();
             foreach (var m in sys.Meldunki) siec.WyslijMeldunek(m);
@@ -1388,6 +1389,7 @@ public partial class Gra : Node3D
             var oko = oczyModel + lok * wstrzas.Przesuniecie(Ustawienia.D.KomfortKamery);
             var wzgl = new W3(oko.X, oko.Y, oko.Z) - sim.SrodekMasyModelu;
             float ruchGlowy = SilaRuchuGlowy();
+            if (!NaZewnatrz) { var dk = Drgania.Kabina() * (celownikWidok ? 0 : MojFotel() >= 0 && BronFotela(MojFotel()) >= 0 ? 0.3f : 1); wzgl += new W3(dk.X, dk.Y, dk.Z); }   // drży kabina, horyzont stoi
             kamSw = poz + q.Obroc(wzgl + glowaCiala.Poz * ruchGlowy);
             var kg = V3(glowaCiala.Kat) * ruchGlowy;
             kamBaza = NaZewnatrz && zew!.S == PozaSamolotem.Stan.Plywa ? KameraPlywaka() : new Basis(qG) * Basis.FromEuler(kg) * lok * Drgania.Glowa() * wstrzas.Obrot(Ustawienia.D.KomfortKamery, fovAkt) * PrzechylKamery((float)delta);   // drżenie głowy: silniki, fale, trzepotanie (Drgania.cs)
@@ -1465,7 +1467,10 @@ public partial class Gra : Node3D
             if (przyRadiu && ki >= 0 && ki < Radio.Komunikaty.Length) meldunki.Add(("Radio: " + Radio.Komunikaty[ki], czasGry));
         }
         bool naWodzie = tel.Length > Tel.NaWodzie && tel[Tel.NaWodzie] > 0.5f;
-        if (naWodzie && !poprzNaWodzie && tel[Tel.Ias] > 30)   // przyziemienie: rozbryzg spod redanu
+        if (Drgania.Dno.Nowe > 0) bryzgi.Uderzenie((float)Drgania.Dno.Nowe);
+        bool przyziemienie = naWodzie && !poprzNaWodzie && poprzWPowietrzu > 1.5;   // skoki po falach na rozbiegu liczy Drgania.Dno
+        poprzWPowietrzu = Drgania.Dno.WPowietrzu;
+        if (przyziemienie && tel[Tel.Ias] > 30)   // przyziemienie: rozbryzg spod redanu
         {
             var red = poz + q.Obroc(new W3(0, 0, 11.5) - sim.SrodekMasyModelu);
             Rozbryzg(new W3(red.X, Ocean.Wysokosc(red.X, red.Z, czas), red.Z), Math.Clamp(tel[Tel.Ias] / 80f, 0.4f, 1.3f));
@@ -1966,6 +1971,7 @@ public partial class Gra : Node3D
     float droga;
     float kamPrzechyl;
 
+    double poprzWPowietrzu;
     readonly GlowaZalogi glowaCiala = new();
 
     /// <summary>Ruch głowy od przeciążeń, uderzeń o wodę i siłowania się ze sterami (Sim/GlowaZalogi.cs) oraz wysiłek własnego pilota.</summary>
