@@ -16,6 +16,10 @@ jobs:
   mariner-sim:
     runs-on: ubuntu-latest
     timeout-minutes: 15
+    strategy:
+      fail-fast: false
+      matrix:
+        czesc: [walka, reszta]   # razem = „wszystko”; w jednym zadaniu nie mieściły się w 15 min
     defaults:
       run:
         working-directory: mariner/game/testy
@@ -35,11 +39,11 @@ jobs:
       - name: Testy Marinera
         run: |
           set -o pipefail
-          dotnet run -c Release --no-build -- wszystko 2>&1 | tee wynik_testow.txt
+          dotnet run -c Release --no-build -- ${{ matrix.czesc }} 2>&1 | tee wynik_testow.txt
 
       - name: Raport
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: wynik-testow-mariner
+          name: wynik-testow-mariner-${{ matrix.czesc }}
           path: mariner/game/testy/wynik_testow.txt

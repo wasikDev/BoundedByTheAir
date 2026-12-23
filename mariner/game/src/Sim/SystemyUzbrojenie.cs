@@ -57,7 +57,7 @@ public partial class Systemy
         BombardierOdNowa(); spadajace.Clear(); drzwiDoZamkniecia = 0; salwaCzeka = salwaBom = false;
         if (s.Inicjacje == inicjacjeUzbr) s.Masa += zrzuconaMasa;   // po Inicjuj() masa jest już pełna
         zrzuconaMasa = 0; inicjacjeUzbr = s.Inicjacje;
-        CelUszkodzenie = CelTonie = 0; trafieniaTorped = trafieniaBomb = 0; AtakOdNowa();
+        CelUszkodzenie = CelTonie = 0; trafieniaTorped = trafieniaBomb = 0; AtakOdNowa(); ObronaOdNowa();
         uzbrInit = false;
     }
 
@@ -233,7 +233,12 @@ public partial class Systemy
         }
     }
 
-    void Wybuch(W3 p, int rodzaj) { WybuchNr++; WybuchPoz = p; WybuchRodzaj = rodzaj; }
+    void Wybuch(W3 p, int rodzaj)
+    {
+        WybuchNr++; WybuchPoz = p; WybuchRodzaj = rodzaj;
+        if (rodzaj is WybTorpedaCel or WybBombaCel or WybBombaWoda
+            && Obrona.Wybuch(p, new W3(Misja.CelX, 0, Misja.CelZ), Misja.CelKursDeg, rodzaj != WybBombaWoda, rodzaj == WybTorpedaCel) is string m) Meldunki.Add(m);
+    }
 
     /// <summary>Ujemne/zero = punkt w obrysie okrętu (prostokąt z zaostrzonym dziobem i rufą), dodatnie = odległość od burty [m].</summary>
     public static double OdlOkretu(W3 p, double ox, double oz, double kursDeg, double dl, double szer)

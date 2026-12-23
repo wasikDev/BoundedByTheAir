@@ -136,13 +136,16 @@ public struct Pocisk
     public double T;
     public bool Smuga;
     public bool Odbity;    // rykoszet od wody: tylko obraz, już w nic nie trafia
-    public int Bron;       // indeks km (do rozstrzygania trafień i statystyk); 100+ = stanowiska Emily
-    public byte Rodzaj;    // 0 = .50 M2, 1 = 20 mm Typ 99, 2 = 7,7 mm Typ 92 (Emily.Rodzaj)
+    public int Bron;       // indeks km (do rozstrzygania trafień i statystyk); 100+ = myśliwce, 200+ = okręt
+    public byte Rodzaj;    // 0 = .50 M2, 1 = 20 mm Typ 99, 2 = 7,7 mm, 3 = 25 mm, 4 = 13,2 mm (RodzajBroni)
 
     // M2 ball: m 45,9 g, Ø 12,7 mm, Cd ≈ 0,30 (naddźwiękowo) → k = ½ρ·Cd·A/m
     public const double Masa = 0.0459, Cd = 0.30, Pole = 1.267e-4;
     // k/ρ dla rodzajów: .50 (45,9 g), 20 mm Typ 99 mod. 1 (128 g, Cd 0,35, Ø 20), 7,7 mm (11,8 g, Ø 7,7)
-    static readonly double[] KPrzezRho = { 0.5 * Cd * Pole / Masa, 0.5 * 0.35 * 3.14e-4 / 0.128, 0.5 * 0.30 * 4.66e-5 / 0.0118 };
+    static readonly double[] KPrzezRho = { 0.5 * Cd * Pole / Masa, 0.5 * 0.35 * 3.14e-4 / 0.128, 0.5 * 0.30 * 4.66e-5 / 0.0118,
+        // okręt: 25 mm typ 96 (250 g, Cd 0,35), 13,2 mm typ 93 (52 g, Cd 0,30)
+        0.5 * 0.35 * 4.91e-4 / 0.25, 0.5 * 0.30 * 1.37e-4 / 0.052 };
+    public static double OporPrzezRho(RodzajBroni r) => KPrzezRho[(int)r];
     public const double CzasZycia = 4.0, SmugaPali = 2.6;   // s; smuga M17 gaśnie ok. 1 800 m
 
     /// <summary>Krok lotu: opór (gęstość z wysokości) i ciążenie.</summary>

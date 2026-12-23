@@ -272,6 +272,7 @@ public partial class Systemy
         RadarKrok(dt, s);
         MisjaKrok(dt, s);
         PulpitKrok(dt, s, tPowK - 273.15, wLocie);   // SystemyPulpit.cs: ATA, interkom, IFF, szyby, Pitot, celownik
+        KrokObrony(dt, s);   // ObronaOkretu.cs: okręt strzela do nas (przed KrokWroga, wspólna lista pocisków)
         KrokWroga(dt, s);
         KrokInstalacji(dt, s); SkutkiInstalacji(s);
 
