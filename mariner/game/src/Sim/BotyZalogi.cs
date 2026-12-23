@@ -88,6 +88,8 @@ public class BotyZalogi
         var r = ListaRozruchu.RuchRozruchu("engineer", y.K, w);
         for (int p = 0; p < 2; p++)   // lista rozruchu chce zawór SERVICE TANK i rozrusznik — nie przy ogniu
             if (y.PozarSilnika[p] > 0 && (r.Akcja == (p == 0 ? "rozruch_L" : "rozruch_P") || r.Element == Kabina.I(p == 0 ? "FE_PAL_SIL_L" : "FE_PAL_SIL_P"))) return false;
+        for (int p = 0; p < 2; p++)   // zatarty silnik nie ruszy: bez prób i meldunku co kilka sekund
+            if (s.Silniki[p].Zatarty && r.Akcja == (p == 0 ? "rozruch_L" : "rozruch_P")) return false;
         if (Ustaw(y, r)) return true;
         switch (r.Akcja)
         {
