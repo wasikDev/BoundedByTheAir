@@ -27,6 +27,7 @@ public partial class Kokpit : Node3D
         public readonly List<(Node3D N, Transform3D T0, Ruch R)> Czesci = new();
         public Node3D? Kotwica;
         public readonly List<Node3D> Kotwice = new();   // dodatkowe miejsca chwytu (np. przepustnice mechanika pod sufitem)
+        public readonly List<BrylaKlik> Bryly = new();   // siatki, w które można kliknąć (KokpitTrafienie.cs)
         public float Promien = 0.012f;
         public Vector3? Chwyt;   // dźwigienka: punkt celowania w połowie jej długości (układ kokpitu), nie na płycie
     }
@@ -193,6 +194,7 @@ public partial class Kokpit : Node3D
         Zbieraj(this);
         ZbudujAwarieWezly();
         foreach (var mi in Siatki(this)) PoprawMaterial(mi);
+        ZbierzNapisy();   // KokpitNapisy.cs: ostrość z ukosa i doświetlenie liter
         MaterialyWlazow();
         // duże bryły kabiny (fotele, ściany, podłoga) i wolanty rzucają cień; drobny osprzęt nie
         foreach (var nazwa in new[] { "KOKPIT_BAZA", "PIV_WOLANT_pilot", "PIV_WOLANT_copilot" })
@@ -228,6 +230,7 @@ public partial class Kokpit : Node3D
         ZbudujRadar();
         ZbudujBombardiera();
         ZbudujDzwiekiKabiny();
+        ZbudujTrafienia();
         Wczytany = wezly.Count > 0;
         foreach (var a in OS.GetCmdlineUserArgs())
             if (a.StartsWith("--wiz-json=")) ZapiszWiz(a[11..]);
@@ -323,7 +326,6 @@ public partial class Kokpit : Node3D
             }
             if (nm.Contains("INST_Tarcza")) tarcze = m;
             if (nm == "MAT_INST_Wskazowka") wskazowki = m;
-            if (nm.Contains("NADRUKI_PILOTOW")) m.TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic;   // pulpit widać z ukosa
         }
     }
 
@@ -552,10 +554,11 @@ public partial class Kokpit : Node3D
         float pr = prad && Kabina.ObwodWl(k, 14) && k.Wl(Kabina.I("BEZP12_1")) ? 1 : 0;   // 28-22 D1 i pulpit 12-1: oświetlenie tablicy pilotów i UV
         if (uvL != null) uvL.LightEnergy = pr * k.W[Kabina.I("UV_L")] * 1.5f;
         if (uvP != null) uvP.LightEnergy = pr * k.W[Kabina.I("UV_P")] * 1.5f;
+        OswietlNapisy();
         if (tarcze != null)
         {
             float uv = pr * Mathf.Max(k.W[Kabina.I("UV_L")], k.W[Kabina.I("UV_P")]);
-            tarcze.EmissionEnabled = uv > 0.01f;
+            if (uv * 0.5f < tarcze.EmissionEnergyMultiplier && tarcze.EmissionEnabled) uv = 0;   // w dzień zostaje doświetlenie z OswietlNapisy
             // farba fluorescencyjna cyfr i wskazówek pod UV świeci bladą zielenią (dawniej niebieskawa biel; kolor = ocena)
             if (uv > 0.01f) { tarcze.EmissionTexture = tarcze.AlbedoTexture; tarcze.EmissionOperator = BaseMaterial3D.EmissionOperatorEnum.Multiply; tarcze.Emission = new Color(0.55f, 0.85f, 0.5f); tarcze.EmissionEnergyMultiplier = uv * 0.5f; }
         }
@@ -588,10 +591,13 @@ public partial class Kokpit : Node3D
 
     // ------------------------------------------------------------------ celowanie
     /// <summary>Element pod promieniem (układ modelu); −1 gdy nic w zasięgu ręki.</summary>
-    public int Celuj(Vector3 poczatek, Vector3 kierunek, float zasieg = 1.25f)
+    public const float ZasiegReki = 1.45f;   // [m] od oczu: ręka plus pochylenie tułowia (przy 1,25 dół pulpitu i nadajnika GO-9 był poza zasięgiem)
+
+    public int Celuj(Vector3 poczatek, Vector3 kierunek, float zasieg = ZasiegReki)
     {
         int best = -1, klapa = Kabina.Jest("WLAZ_53") ? Kabina.I("WLAZ_53") : -1, ogien = Kabina.Jest("OGIEN") ? Kabina.I("OGIEN") : -1;
-        float bq = 1e9f, zasRek = zasieg;
+        float bq = 1e9f, zasRek = zasieg, q0 = 0;
+        bool bezBryly = false;
         foreach (var e in elementy)
         {
             if (e.Kotwica == null || e.Promien <= 0) continue;
@@ -611,9 +617,11 @@ public partial class Kokpit : Node3D
                 float r = (otw != null ? 0.20f : e.Promien) + t * 0.004f;   // dalsze elementy trochę łatwiej trafić
                 if (odl > r) continue;
                 float q = t + odl * 8;   // bliżej osi promienia ważniejsze niż odległość
-                if (q < bq) { bq = q; best = e.Idx; }
+                if (q < bq) { bq = q; best = e.Idx; q0 = t; bezBryly = e.Bryly.Count == 0; }
             }
         }
+        // bryła wygrywa z punktem osi; element bez własnej siatki wygrywa tylko wtedy, gdy leży wyraźnie bliżej niż trafiona bryła
+        if (TrafionyBryla(poczatek, kierunek, zasRek) is var (el, tb) && (best < 0 || !bezBryly || q0 > tb - 0.03f)) return el;
         return best;
     }
 

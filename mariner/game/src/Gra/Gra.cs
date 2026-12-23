@@ -104,7 +104,7 @@ public partial class Gra : Node3D
     readonly Sterowanie mojeStery = new();
     double pomGpu, pomCpu; int pomN;
     int ziarnoPogody;   // zrzuty: --pogoda_ziarno=N (te same chmury przy porównaniach)   // zrzuty: pomiar czasu klatki
-    string zrzut = "", wyslijTest = ""; double czekaj = 3; bool startFotel; double czasGry;
+    string audytKlikow = "", zrzut = "", wyslijTest = ""; double czekaj = 3; bool startFotel; double czasGry;
     bool mojeSteryZainicjowane;
 
     // gracz lokalny (układ modelu: X w prawo, Y od stępki, Z od nosa do tyłu)
@@ -390,6 +390,8 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--kartka")) { kartkaStart = true; if (a == "--kartka=demo") { Dziennik(null, "NAD", "NBZ DE VP2 QTE? K"); Dziennik(null, "ODB", "VP2 DE NBZ R QTE 245 NM 38 K"); Dziennik(null, "OBCA", "obca telegrafia (kana) — okręt nadaje; namierz ramą DZ (B)"); Dziennik(null, "DZ", "namiar OKRĘT 062°/242°"); Dziennik(null, "RDR", "kontakt radarowy: okręt 095° rzecz., 14.7 Mm (od dziobu 009°)"); Dziennik(null, "NAD", "NBZ DE VP2 CONTACT ENEMY SHIP K"); Dziennik(null, "ODB", "VP2 DE NBZ R CONTACT RECEIVED RETURN TO BASE K"); } }   // zrzuty: spis depesz otwarty
             else if (a.StartsWith("--mapa_widok=")) { var p = a[13..].Split(','); MapaNawigatora.ZrzutWidok = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // zrzuty: wysokość widoku arkusza, środek x, z [km]
             else if (a.StartsWith("--mapa")) { mapaStart = true; if (a == "--mapa=demo") { nawig.Trasa.Add(new Vector2(20000, -30000)); nawig.Trasa.Add(new Vector2(60000, -20000)); nawig.Zliczona = new Vector2(20000, -30000); nawig.DodajNamiar(62, 2, true, 27900); nawig.Zliczona = new Vector2(45000, -25000); nawig.DodajNamiar(28, 2, false, 28260); nawig.DodajKontakt(95, 14.7f, 28280); nawig.Zliczona = Vector2.Zero; nawig.DodajNamiar(245, 0, true, 28300); } }   // zrzuty: arkusz nawigatora otwarty
+            else if (a.StartsWith("--audyt-klikow=")) audytKlikow = a[15..];
+            else if (a == "--stary-klik") Kokpit.KlikWBryle = false;
             else if (a.StartsWith("--czekaj=")) czekaj = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--kamera=zewn") kameraZewn = true;
             else if (a == "--kamera=wrog") { kameraZewn = true; kameraWrog = true; }   // zrzuty: orbita wokół pierwszego myśliwca
@@ -1563,6 +1565,7 @@ public partial class Gra : Node3D
             int nauka = hud.PokazMisje(ostatniaTel, mfm >= 0 && mfm < KluczeFoteli.Count ? KluczeFoteli[mfm] : "", sys.K);
             kokpit.Podswietl(KameraPoza || hud.Czysty || hud.MenuWidoczne ? -1 : nauka, czasGry);
         }
+        if (audytKlikow != "" && czasGry > 2) { kokpit.AudytKlikow(audytKlikow, Fotele, KluczeFoteli); audytKlikow = ""; GetTree().Quit(); }
         // celownik: element kabiny pod wzrokiem (stojąc też — zasada: przyciski klikalne bez „wchodzenia na stanowisko”)
         celEl = -1;
         if (!KameraPoza && !hud.MenuWidoczne)

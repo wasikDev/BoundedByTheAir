@@ -12,7 +12,7 @@ czyste C#, testowane w `testy/`), `game/src/Gra/Kokpit.cs` (ruch dźwigni, wskaz
 
 ## Obsługa
 - W fotelu widać kursor myszy (Alt trzymany = rozglądanie myszą); stojąc celownik na środku ekranu.
-  Najedź na element (do 1,25 m od oczu) — nad kursorem pojawia się tabliczka: nazwa, miejsce, stan i podpowiedź.
+  Najedź na element (do 1,45 m od oczu; liczy się cała widoczna bryła przełącznika, `KokpitTrafienie.cs`) — nad kursorem pojawia się tabliczka: nazwa, miejsce, stan i podpowiedź.
 - Kółko myszy przybliża i oddala widok (pole widzenia 15–70°, środkowy przycisk = bez przybliżenia).
 - **LPM** przełącza (dwa stany) albo daje następny stan; **PPM** poprzedni stan. Przyciski chwilowe działają, póki trzymasz LPM.
 - Dźwignie i gałki (przepustnice, obroty, trymery, pokrętła): **przeciągnij z LPM**; kółko w trakcie przeciągania = dokładne ustawianie.
@@ -265,3 +265,9 @@ Wszystkie opisy skutków to **założenia gry (C)** — instrukcje obsługi tych
 - **Podkładki z checklistą** (`PODKLADKA_L/P`): deska z papierem na burtach przy fotelach pilotów (x ±1,075, h 3,30, s 3,78 — miejsce zgadnięte,
   do sprawdzenia w Godocie); klik = kolejna strona (jak L), po ostatniej chowa. Nowa strona pilotów „PULPIT: SZYBY, ŁĄCZNOŚĆ, ŚWIATŁA”.
 - Test: `dotnet run -c Release -- przelaczniki`.
+
+## Sprawdzanie klikalności
+
+`Godot --headless --path game -- --solo --audyt-klikow=plik.tsv` liczy dla każdego elementu i fotela, jaka część widocznej bryły łapie
+klik i co łapie zamiast niej; `plik.tsv.wolne` wymienia ruchome węzły modelu bez elementu gry. `--stary-klik` włącza dawne celowanie w punkt
+(do porównań).
