@@ -100,7 +100,7 @@ static class MisjaCalaTest
 
     public static void Uruchom(Geometria geo)
     {
-        Systemy.ObronaWlaczona = false;   // pilot ze skryptu nie robi uników i nie gasi pożarów; ogień okrętu sprawdza test „obrona”
+        Systemy.ObronaWlaczona = Environment.GetEnvironmentVariable("MISJA_OBRONA") == "1";   // zwykle wyłączona: pilot ze skryptu nie robi uników; ogień okrętu sprawdza test „obrona”
         try { CalaMisja(geo); } finally { Systemy.ObronaWlaczona = true; }
     }
 

@@ -30,7 +30,7 @@ Z wody samolot od razu trafia w powietrze (1500 ft, silniki pracują). Można po
 Średnia trafień na jeden nalot (8 przelotów prosto i z unikami, 4 z ogniem km, 2 w pozostałych, więc wartości orientacyjne):
 prosto na 1000 ft 11,9 (najwięcej 28), z unikami 3,9, z ogniem naszych km 5,5, nisko 6,0, torpeda 4,5, noc 3,5, ok. 4 Mm od okrętu 0.
 `OBRONA_PROFIL=Bomby OBRONA_ILE=12` liczy jeden profil z tyloma przelotami. Trudność zmienia jedna liczba: `ObronaOkretu.Niecelnosc`.
-Test `misja_cala` ma obronę wyłączoną: jego pilot ze skryptu nie robi uników i nie zamyka paliwa płonącego silnika.
+Test `misja_cala` ma obronę wyłączoną, bo jego pilot ze skryptu nie robi uników; `MISJA_OBRONA=1` ją włącza.
 
 ## Źródła
 
