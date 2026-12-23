@@ -272,12 +272,13 @@ public partial class Gra : Node3D
         wnetrze.AddChild(swiatlaZewn);
         checklisty = new Checklisty { Name = "Checklisty" };            // L: checklisty na podkładce
         AddChild(checklisty);
-        strz.TrafilNas += (p, r, pocz) => walka.TrafilNas(p, r, pocz);
+        walka.Swiat = strz.Odpryski;
+        strz.TrafilNas += (p, v, r, pocz) => walka.TrafilNas(p, v, vKlatki, r, pocz);
         strz.Trafienie = (a, b, bron) =>
         {
             if (bron >= 100)   // ogień myśliwców: iskry na naszym samolocie (szkody liczy host w Systemy)
                 return SystemyTrafiaNas(a, b);
-            foreach (var l in wrog.Lustra) if (l.Przecina(a, b, out var wZero)) { strz.MiejsceTrafienia = wZero; break; }
+            foreach (var l in wrog.Lustra) if (l.Przecina(a, b, out var wZero)) { strz.MiejsceTrafienia = wZero; strz.PredkoscTrafionego = l.Vw; break; }
             if (siec.JestHostem || siec.Gracze.Count <= 1)
             {
                 bool zdalny = StrzelaZdalny(bron), trafil = sys.NaszPocisk(a, b, !zdalny);
@@ -1495,8 +1496,10 @@ public partial class Gra : Node3D
             {
                 testTrafCzas = 0; testTrafNr++;
                 W3 S(double y) => pozS + qS.Obroc(new W3(-1.2 - 3 * (testTrafNr % 4), y, 6.5 + 0.4 * (testTrafNr % 5)) - srodekM);   // z góry w lewe skrzydło przy gondoli
-                walka.TrafilNas(NaPoszyciu(S(9), S(2)) ?? S(4.4), (byte)(testTrafNr % 3 == 0 ? RodzajBroni.Dzialko20 : RodzajBroni.Km77), poczatek);
+                walka.TrafilNas(NaPoszyciu(S(9), S(2)) ?? S(4.4), vSam + qS.Obroc(new W3(60, -500, -250)), vSam, (byte)(testTrafNr % 3 == 0 ? RodzajBroni.Dzialko20 : RodzajBroni.Km77), poczatek);
             }
+            TrafieniaUjecia(pozS, qS);
+            walka.Krok(delta);
             strz.Krok(delta, v => pozS + qS.Obroc(new W3(v.X, v.Y, v.Z) - srodekM), v => qS.Obroc(new W3(v.X, v.Y, v.Z)),
                       vSam, poczatek, kamSw, czas, !KameraPoza, siec.JestHostem || siec.Gracze.Count <= 1);
         }

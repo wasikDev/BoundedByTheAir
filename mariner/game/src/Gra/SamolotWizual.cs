@@ -136,6 +136,9 @@ void fragment() {
             if (mi == skora) { mi.SetInstanceShaderParameter("szkielet", 1f); continue; }   // skóry nie kopiujemy do kawałków
             czesci.Add((mi, t));
         }
+        matPlatkow = new ShaderMaterial { Shader = shader };
+        matPlatkow.SetShaderParameter("platki", 1f);
+        materialy[new StandardMaterial3D()] = matPlatkow;   // w tym słowniku dostaje ugięcie skrzydła jak reszta płatowca
         var xw = new float[Samolot.Wezly];
         for (int j = 0; j < xw.Length && j < xWezla.Length; j++) xw[j] = (float)xWezla[j];
         foreach (var sm in materialy.Values) sm.SetShaderParameter("x_wezla", xw);
@@ -150,9 +153,12 @@ void fragment() {
     readonly Vector4[] dziuryShader = new Vector4[Gra.MaxDziur];
 
     /// <summary>Pierwsze przecięcie odcinka a→b (układ modelu, siatka w spoczynku) z siatką samolotu.</summary>
-    public bool Przebicie(Vector3 a, Vector3 b, out Vector3 p)
+    public bool Przebicie(Vector3 a, Vector3 b, out Vector3 p) => Przebicie(a, b, out p, out _);
+
+    /// <summary>Jak wyżej; n = prostopadła do blachy zwrócona w stronę a.</summary>
+    public bool Przebicie(Vector3 a, Vector3 b, out Vector3 p, out Vector3 n)
     {
-        p = default;
+        p = default; n = (a - b).Normalized();
         if (siatkaTrafien == null)
         {   // raz, przy pierwszym trafieniu: wszystkie siatki statyki i skóra skrzydła w układzie modelu (~kilkaset ms)
             var sciany = new List<Vector3>();
@@ -165,6 +171,7 @@ void fragment() {
         var r = siatkaTrafien.IntersectSegment(a, b);
         if (r == null || r.Count == 0 || !r.ContainsKey("position")) return false;
         p = r["position"].AsVector3();
+        if (r.ContainsKey("normal") && r["normal"].AsVector3() is var nn && nn.LengthSquared() > 0.5f) n = nn.Dot(n) < 0 ? -nn : nn;
         return true;
     }
 
@@ -178,12 +185,60 @@ void fragment() {
         foreach (var sm in materialy.Values) sm.SetShaderParameter("olej_plamy", olejShader);
     }
 
-    public void UstawDziury(IReadOnlyList<Vector4> d)
+    readonly Vector4[] dziuryKShader = new Vector4[Gra.MaxDziur];
+    MeshInstance3D? platki; ShaderMaterial? matPlatkow;
+
+    /// <summary>Odgięte płatki rozdartej blachy (prawdziwa siatka, więc sterczą także z profilu i od środka): po 20 mm i przy wylotach.
+    /// Materiał płatowca z platki = 1: ugina się ze skrzydłem i znika z urwaną końcówką.</summary>
+    void PlatkiBlachy(IReadOnlyList<Vector4> d, IReadOnlyList<Vector4> kier)
+    {
+        if (platki == null) { platki = new MeshInstance3D { Name = "PlatkiBlachy", CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, MaterialOverride = matPlatkow }; model.AddChild(platki); }
+        var v = new List<Vector3>(); var nor = new List<Vector3>();
+        void Trojkat(Vector3 a, Vector3 b, Vector3 c) { var n = (b - a).Cross(c - a).Normalized(); v.Add(a); v.Add(b); v.Add(c); nor.Add(n); nor.Add(n); nor.Add(n); }
+        for (int i = 0; i < d.Count; i++)
+        {
+            if (kier[i].W < 0.5f) continue;
+            var s = new Vector3(d[i].X, d[i].Y, d[i].Z); var k = new Vector3(kier[i].X, kier[i].Y, kier[i].Z); float r = d[i].W;
+            if (!Przebicie(s - k * 0.08f, s + k * 0.08f, out _, out var n)) continue;   // n w stronę, z której przyleciał pocisk
+            bool duza = kier[i].W > 1.5f;
+            var los = new Random((int)(s.X * 1000) * 31 + (int)(s.Z * 1000));
+            float R() => (float)los.NextDouble();
+            var u = n.Cross(Mathf.Abs(n.Y) < 0.9f ? Vector3.Up : Vector3.Right).Normalized(); var w = n.Cross(u);
+            int ile = duza ? 7 + los.Next(4) : 4;
+            float a0 = R() * Mathf.Tau;
+            for (int j = 0; j < ile; j++)
+            {
+                if (R() < 0.2f) continue;   // ten płatek urwało
+                // 20 mm wybucha tuż za poszyciem i wypycha blachę na zewnątrz, część płatków zostaje wgięta; wylot zawsze na zewnątrz
+                var g = duza ? (R() < 0.75f ? n : -n) : -n;
+                float a = a0 + (j + 0.5f * R()) * Mathf.Tau / ile, sz = Mathf.Tau / ile * (0.25f + 0.2f * R()), dl = r * (0.45f + 0.75f * R()), skret = (R() - 0.5f) * 0.6f;
+                Vector3 P(float kat, float prom, float h)
+                {
+                    var e = u * Mathf.Cos(kat) + w * Mathf.Sin(kat); float c = e.Dot(k);
+                    return s + e * prom * Mathf.Min(2.5f, 1 / Mathf.Sqrt(1 - 0.91f * c * c)) + g * h;   // wzdłuż skosu dziura jest dłuższa (samolot.gdshader)
+                }
+                float zew = 1.02f * r;
+                var a1 = P(a - sz, zew, 0); var a2 = P(a + sz, zew, 0);
+                var b1 = P(a - sz * 0.75f + skret * 0.3f, zew + dl * 0.05f, dl * 0.55f); var b2 = P(a + sz * 0.7f + skret * 0.3f, zew + dl * 0.05f, dl * 0.5f);
+                var cz = P(a + skret, zew + dl * (0.25f + 0.35f * R()), dl * (0.8f + 0.2f * R()));
+                Trojkat(a1, a2, b1); Trojkat(b1, a2, b2); Trojkat(b1, b2, cz);
+            }
+        }
+        if (v.Count == 0) { platki.Mesh = null; return; }
+        var t = new Godot.Collections.Array(); t.Resize((int)Mesh.ArrayType.Max);
+        t[(int)Mesh.ArrayType.Vertex] = v.ToArray(); t[(int)Mesh.ArrayType.Normal] = nor.ToArray();
+        var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, t);
+        platki.Mesh = m;
+    }
+
+    /// <summary>d: środek i promień; kier: kierunek lotu pocisku i rodzaj (0 wlot 7,7 mm, 1 wylot lub odłamek, 2 wlot 20 mm).</summary>
+    public void UstawDziury(IReadOnlyList<Vector4> d, IReadOnlyList<Vector4> kier)
     {
         int n = Math.Min(d.Count, dziuryShader.Length);
         WersjaDziur++; IleDziur = n;
-        for (int i = 0; i < dziuryShader.Length; i++) dziuryShader[i] = i < n ? d[i] : Vector4.Zero;
-        foreach (var sm in materialy.Values) { sm.SetShaderParameter("dziury", dziuryShader); sm.SetShaderParameter("ile_dziur", n); }
+        for (int i = 0; i < dziuryShader.Length; i++) { dziuryShader[i] = i < n ? d[i] : Vector4.Zero; dziuryKShader[i] = i < n ? kier[i] : Vector4.Zero; }
+        PlatkiBlachy(d, kier);
+        foreach (var sm in materialy.Values) { sm.SetShaderParameter("dziury", dziuryShader); sm.SetShaderParameter("dziury_k", dziuryKShader); sm.SetShaderParameter("ile_dziur", n); }
     }
 
     /// <summary>Ugięcie linii skrzydła w danym miejscu rozpiętości (m), interpolacja jak w shaderze.</summary>

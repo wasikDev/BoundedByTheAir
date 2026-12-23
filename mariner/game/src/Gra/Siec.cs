@@ -67,7 +67,7 @@ public partial class Siec : Node
     public event Action<long>? RaportProszony;                // host: gracz chce raport wstępny (klawisz O w locie)
     public event Action<long, float[]>? NawigacjaOdebrana;    // host: wynik arkusza nawigatora do raportu
     public event Action<int, bool, int>? OgienOdebrany;       // wszyscy: km nr, spust, stan skrzynki (Km.Pakuj) od innego strzelca
-    public event Action<float[]>? DziuryOdebrane;             // klienci: lista dziur w poszyciu od hosta (x, y, z, promień)
+    public event Action<float[]>? DziuryOdebrane;             // klienci: lista dziur w poszyciu od hosta (x, y, z, promień, kierunek pocisku x, y, z, rodzaj)
     public event Action<int, int, Vector3>? TrafienieOdebrane;   // host: gracz trafił Zero (nr broni, nr myśliwca, miejsce w jego układzie)
     public event Action<long, int, Vector3>? NaprawaOdebrana;  // host: gracz skończył naprawę instalacji nr w miejscu
     public event Action? NowyGracz;                          // host: ktoś dołączył (wyślij mu stan kabiny)
