@@ -292,7 +292,7 @@ public partial class Gra : Node3D
                 }
             return false;
         };
-        strz.Odrzut += () => Drgania.Odrzut += 1;
+        strz.Odrzut += wieza => wstrzas.Strzal(wieza);
         UstawDziurySieci();
         siec.TrafienieOdebrane += (bron, nr, g) => { sys.TrafienieStrzelca(nr, W(g)); trafienZdalnie++; };
         siec.NowyGracz += () =>   // zacięcia, puste skrzynki i trwające serie u dołączającego jak u reszty
@@ -440,6 +440,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--pogoda_ziarno=")) ziarnoPogody = int.Parse(a[16..]);
             else if (a == "--bez_oceanu") swiat.BezOceanu();   // pomiar kosztu oceanu
             else if (a.StartsWith("--kilwater=")) swiat.DemoKilwaterV = double.Parse(a[11..], System.Globalization.CultureInfo.InvariantCulture);   // zrzuty: kilwater rozbiegu z prędkością [m/s]
+            else if (a.StartsWith("--rozbieg=")) rozbiegKt = double.Parse(a[10..], System.Globalization.CultureInfo.InvariantCulture);   // zrzuty/próby: rozbieg od tej prędkości [kt] (GraRozbieg.cs); z --start=gotowy
             else if (a.StartsWith("--mokro=")) { var p = a[8..].Split(','); sys.Mokro = double.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture); if (p.Length > 1) sys.Szron = double.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture); }   // zrzuty: woda (i szron) na szybach od startu
             else if (a.StartsWith("--zmiana_pogody=")) Misja.ZmianaPogodyPo = double.Parse(a[16..], System.Globalization.CultureInfo.InvariantCulture);   // s misji do frontu
             else if (a.StartsWith("--pogoda=")) pogodaStart = int.Parse(a[9..]);   // 0 pogodnie, 1 zachmurzenie, 2 szkwały, 3 burza, −1 losowo
@@ -578,7 +579,7 @@ public partial class Gra : Node3D
         if (siedze)
         {
             if (!mojeSteryZainicjowane) { mojeStery.Kopiuj(siec.JestHostem ? sim.Ster : SteryZTelemetrii()); mojeSteryZainicjowane = true; }
-            if (!hud.Pisze && Sprawny()) Wejscie.CzytajStery(mojeStery, delta);
+            if (!hud.Pisze && Sprawny()) Wejscie.CzytajStery(mojeStery, delta, ostatniaTel is { } tIas && tIas.Length >= Tel.Ile ? tIas[Tel.Ias] : 0);
             if (!hud.MenuWidoczne) Wejscie.Dzwignie(sys.K, delta, UstawElement, i => siec.WyslijPolecenie(Siec.PolRozruch, i));
             if (siec.JestHostem || licznik % 2 == 0) siec.WyslijStery(MojFotel(), mojeStery);
         }
@@ -594,7 +595,7 @@ public partial class Gra : Node3D
             prevPoz = sim.Poz; prevQ = sim.Q;
             sys.MechanikAI = !CzlowiekPrzyMechaniku();
             BotyHost(delta);   // boty na wolnych stanowiskach (Gra/Boty.cs, Sim/BotyZalogi.cs)
-            if (!pauza) { sys.Krok(delta, sim); sim.Krok(delta); if (przechylTest is double pt) { sim.Q.Katy(out double kursT, out _, out _); sim.Q = Kw.ZKatow(kursT, 0, pt * Jedn.Deg); sim.Om = W3.Zero; } PogodaPrzejscie(delta); ZdrowieHost(delta); }
+            if (!pauza) { RozbiegProba(delta); sys.Krok(delta, sim); sim.Krok(delta); if (przechylTest is double pt) { sim.Q.Katy(out double kursT, out _, out _); sim.Q = Kw.ZKatow(kursT, 0, pt * Jedn.Deg); sim.Om = W3.Zero; } PogodaPrzejscie(delta); ZdrowieHost(delta); }
             DziuryHost();
             AmunicjaHost();
             foreach (var m in sys.Meldunki) siec.WyslijMeldunek(m);
@@ -640,6 +641,7 @@ public partial class Gra : Node3D
     }
     readonly Dictionary<string, (float Az, float El)> katBroni = new();
     float wlazL, wlazP;
+    readonly WstrzasStrzelca wstrzas = new();
 
     void AktualizujBron(float dt)
     {
@@ -690,9 +692,10 @@ public partial class Gra : Node3D
                 km.Gotowa = zasilana && (!burta || wlaz >= 1 && Mathf.Abs(azC - az) < 0.25f && Mathf.Abs(elC - el) < 0.25f);
                 km.Moja = strzelcy.TryGetValue(g, out var w_) && w_.Ja;
                 if (!strzelcy.ContainsKey(g)) km.Spust = false;
-                // odrzut: lufa cofa się o ~2 cm przy strzale
-                float cof = km.Blysk < 0.04 ? 0.02f * (1 - (float)km.Blysk / 0.04f) : 0;
-                wiz.UstawBron(g, az, el, cof);
+                // odrzut: broń cofa się o 3 cm i wraca w 0,07 s, a łoże drży (tylko obraz; tor pocisku liczy Strzelanie z Az/El)
+                float cof = km.Blysk < 0.07 ? 0.03f * (1 - (float)km.Blysk / 0.07f) : 0;
+                var drz = km.Drzenie * Mathf.Exp(-(float)km.Blysk * 25);
+                wiz.UstawBron(g, az + drz.X, el + drz.Y, cof);
             }
             else wiz.UstawBron(g, az, el);
             if (burta)
@@ -1372,6 +1375,8 @@ public partial class Gra : Node3D
         // kamera w świecie (podwójna precyzja), potem pływający początek
         var qG = SamolotWizual.Kwat(q);
         Drgania.Krok(tel, delta);
+        KrokGlowy(tel, delta);
+        wstrzas.Krok((float)delta);   // odrzut własnego km (WstrzasStrzelca.cs)
         W3 kamSw; Basis kamBaza;
         var oczyModel = (ujecieOczy ?? OczyModel()) + ujeciePrzes;
         if (widok3)
@@ -1381,9 +1386,13 @@ public partial class Gra : Node3D
         else if (!kameraZewn)
         {
             var lok = ObrotCiala((float)delta) * new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch);
-            var wzgl = new W3(oczyModel.X, oczyModel.Y, oczyModel.Z) - sim.SrodekMasyModelu;
-            kamSw = poz + q.Obroc(wzgl);
-            kamBaza = NaZewnatrz && zew!.S == PozaSamolotem.Stan.Plywa ? KameraPlywaka() : new Basis(qG) * lok * Drgania.Glowa() * PrzechylKamery((float)delta);   // drżenie głowy: silniki, fale, trzepotanie (Drgania.cs)
+            var oko = oczyModel + lok * wstrzas.Przesuniecie(Ustawienia.D.KomfortKamery);
+            var wzgl = new W3(oko.X, oko.Y, oko.Z) - sim.SrodekMasyModelu;
+            float ruchGlowy = SilaRuchuGlowy();
+            if (!NaZewnatrz) { var dk = Drgania.Kabina() * (celownikWidok ? 0 : MojFotel() >= 0 && BronFotela(MojFotel()) >= 0 ? 0.3f : 1); wzgl += new W3(dk.X, dk.Y, dk.Z); }   // drży kabina, horyzont stoi
+            kamSw = poz + q.Obroc(wzgl + glowaCiala.Poz * ruchGlowy);
+            var kg = V3(glowaCiala.Kat) * ruchGlowy;
+            kamBaza = NaZewnatrz && zew!.S == PozaSamolotem.Stan.Plywa ? KameraPlywaka() : new Basis(qG) * Basis.FromEuler(kg) * lok * Drgania.Glowa() * wstrzas.Obrot(Ustawienia.D.KomfortKamery, fovAkt) * PrzechylKamery((float)delta);   // drżenie głowy: silniki, fale, trzepotanie (Drgania.cs)
         }
         else
         {
@@ -1422,8 +1431,14 @@ public partial class Gra : Node3D
         if (wychylPokaz != 0) { sw.SterWys = 0.35 * wychylPokaz; sw.SterKier = 0.44 * wychylPokaz; sw.Lotki = 0.35 * wychylPokaz; sw.Klapy = 1; }
         wiz.Pokaz(sw, delta);
         ostatniStan = sw;
-        if (wychylPokaz != 0) { wiz.UstawWolanty((float)wychylPokaz, (float)wychylPokaz); wiz.UstawPedaly((float)wychylPokaz); }
-        else if (tel.Length >= Tel.Ile) { wiz.UstawWolanty(tel[Tel.DrPoch], tel[Tel.DrPrze]); wiz.UstawPedaly(tel[Tel.DrKier]); }
+        if (wychylPokaz != 0) { wiz.UstawWolanty((float)wychylPokaz, (float)wychylPokaz); wiz.UstawPedaly((float)wychylPokaz); PostacModel.WolantPoch = PostacModel.WolantPrze = (float)wychylPokaz; }
+        else if (tel.Length >= Tel.Ile)
+        {
+            var dw = Drgania.Wolant();
+            float wp = Mathf.Clamp(tel[Tel.DrPoch] + dw.X, -1, 1), wr = Mathf.Clamp(tel[Tel.DrPrze] + dw.Y, -1, 1);
+            wiz.UstawWolanty(wp, wr); wiz.UstawPedaly(Mathf.Clamp(tel[Tel.DrKier] + dw.Z, -1, 1));
+            PostacModel.WolantPoch = wp; PostacModel.WolantPrze = wr;   // dłonie i tułów pilotów idą za wolantem
+        }
         efekty.Aktualizuj(tel);
         wydechy.Aktualizuj(tel, delta);
         efekty.AktualizujNagrania(tel, sys.K, delta);
@@ -1452,7 +1467,10 @@ public partial class Gra : Node3D
             if (przyRadiu && ki >= 0 && ki < Radio.Komunikaty.Length) meldunki.Add(("Radio: " + Radio.Komunikaty[ki], czasGry));
         }
         bool naWodzie = tel.Length > Tel.NaWodzie && tel[Tel.NaWodzie] > 0.5f;
-        if (naWodzie && !poprzNaWodzie && tel[Tel.Ias] > 30)   // przyziemienie: rozbryzg spod redanu
+        if (Drgania.Dno.Nowe > 0) bryzgi.Uderzenie((float)Drgania.Dno.Nowe);
+        bool przyziemienie = naWodzie && !poprzNaWodzie && poprzWPowietrzu > 1.5;   // skoki po falach na rozbiegu liczy Drgania.Dno
+        poprzWPowietrzu = Drgania.Dno.WPowietrzu;
+        if (przyziemienie && tel[Tel.Ias] > 30)   // przyziemienie: rozbryzg spod redanu
         {
             var red = poz + q.Obroc(new W3(0, 0, 11.5) - sim.SrodekMasyModelu);
             Rozbryzg(new W3(red.X, Ocean.Wysokosc(red.X, red.Z, czas), red.Z), Math.Clamp(tel[Tel.Ias] / 80f, 0.4f, 1.3f));
@@ -1953,6 +1971,37 @@ public partial class Gra : Node3D
     float droga;
     float kamPrzechyl;
 
+    double poprzWPowietrzu;
+    readonly GlowaZalogi glowaCiala = new();
+
+    /// <summary>Ruch głowy od przeciążeń, uderzeń o wodę i siłowania się ze sterami (Sim/GlowaZalogi.cs) oraz wysiłek własnego pilota.</summary>
+    void KrokGlowy(float[] t, double dt)
+    {
+        Drgania.Wysilek = 0;
+        if (t.Length < Tel.Ile) { glowaCiala.Reset(); return; }
+        if (t[Tel.Pauza] > 0.5f) return;
+        double ciag = 0, skret = 0;
+        if (MojFotel() is 0 or 1 && Sprawny())
+        {   // przy małej prędkości stery są lekkie, od ok. 120 kt pilot ciągnie całym ciałem
+            double opor = Math.Clamp((t[Tel.Ias] - 40) / 80, 0, 1);
+            ciag = mojeStery.Pochylenie * opor; skret = mojeStery.Przechylenie * opor;
+            Drgania.Wysilek = (float)Math.Clamp(Math.Max(Math.Abs(ciag), 0.7 * Math.Abs(skret)) * 1.3 - 0.3, 0, 1);
+        }
+        var o = OczyModel();
+        glowaCiala.Krok(dt, new W3(t[Tel.SilaX], t[Tel.SilaY], t[Tel.SilaZ]), new W3(t[Tel.OmX], t[Tel.OmY], t[Tel.OmZ]), new W3(t[Tel.EpsX], t[Tel.EpsY], t[Tel.EpsZ]),
+            new W3(o.X, o.Y, o.Z) - sim.SrodekMasyModelu, qKlatki, ciag, skret, t[Tel.NaWodzie] < 0.5f);
+    }
+
+    /// <summary>Ile ruchu głowy widać: suwak „Drgania kabiny” razy stanowisko; Komfort kamery, celownik bombowy i skrzydło = 0.</summary>
+    float SilaRuchuGlowy()
+    {
+        if (Ustawienia.D.KomfortKamery || celownikWidok || NaZewnatrz) return 0;
+        int f = MojFotel();
+        // przy km mało: oko musi zostać na linii celownika; stojący mniej, bo przechyla go PrzechylKamery, a leżący i lecący wcale
+        float st = f >= 0 ? BronFotela(f) >= 0 ? 0.25f : 1f : postawa.S == PostawaZalogi.Stan.Stoi ? 0.5f : 0f;
+        return st * Drgania.Sila;
+    }
+
     /// <summary>Przechył głowy stojącego/leżącego/lecącego w stronę, w którą ciągnie odczuwane g (Sim/PostawaZalogi.cs):
     /// stojący w przechyle i przy zataczaniu do 20°, wiszący 10°, leżący na boku 18°, lecący do 30°. Ustawienia → Komfort kamery wyłącza.</summary>
     Basis PrzechylKamery(float dt)
@@ -2429,7 +2478,8 @@ public partial class Gra : Node3D
             if (a.GetNodeOrNull<Node3D>(n) is Node3D w) w.Rotation = new Vector3(siedzi ? 0 : -(nogi + lydki), 0, 0);
         foreach (var n in new[] { "UdoL", "UdoP" })
             if (a.GetNodeOrNull<Node3D>(n) is Node3D w) w.Position = new Vector3(w.Position.X, HBiodra - zKolan, 0);
-        if (a.GetNodeOrNull<Node3D>("Biodra") is Node3D bi) { bi.Position = new Vector3(0, HBiodra - zKolan, 0); bi.Rotation = new Vector3(-pochyl, 0, 0); }
+        if (a.GetNodeOrNull<Node3D>("Biodra") is Node3D bi) { bi.Position = new Vector3(0, HBiodra - zKolan, 0); bi.Rotation = new Vector3(-pochyl, 0, 0);
+            if (fotel is 0 or 1) bi.Rotation = PostacModel.TulowPilota(); }
         if (a.GetNodeOrNull<Node3D>("Biodra/Glowa") is Node3D g)
         {
             g.Visible = glowa;

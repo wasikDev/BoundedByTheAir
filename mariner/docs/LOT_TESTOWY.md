@@ -244,3 +244,41 @@ M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owi
   wysokości bioder liczona z poszycia (wcześniej 0 w otworach okien, z boku podestu nie dało się chodzić).
   **Fotele bez kolizji** (decyzja użytkownika 2026-12-09): z przeszkód znikają wszystkie fotele i stołki (`CHAIR_*`).
   W grze od M05.32 (klikalny kokpit, [KOKPIT_GRA.md](KOKPIT_GRA.md)).
+
+## Ciężar sterów i ruch głowy (uwaga z testu we czwórkę, 2026-12-22)
+
+- **Wolant, kolumna i pedały** (`Samolot.KrokWolantow`): masa na sprężynie (9 rad/s, tłumienie 0,55), 90 % wychylenia po ok. 0,24 s i 12 % przelotu.
+  Porywy szarpią nimi seriami, tym mocniej, im szybciej i im większa turbulencja: pogodnie do ok. 7° obrotu wolantu, burza 15°, chmura burzowa 30°.
+  To obraz i dźwięk linek. Sam ster nie ma tej zwłoki (z nią pilot testowy rozbujywał samolot i wodował przy 5,6 g zamiast poniżej 2,9 g),
+  a z szarpnięcia dostaje 10 %.
+- **Opór**: klawisz dochodzi do pełnej siły w 0,6 s przy małej prędkości i w ok. 1 s przy 150 kt; joystick (bez force feedbacku) idzie za ręką
+  z szybkością 6 → 2,5 pełnego wychylenia na sekundę. Ograniczenie wychylenia przy dużej prędkości bez zmian (`Samolot.Wychylenie`).
+- **Drżenie wolantu** (`Drgania.Wolant`, tylko obraz): silniki, rozruch, dno o fale, trzepotanie przed przeciągnięciem, zaparte ręce.
+- **Piloci**: dłonie trzymają obręcz i idą za wolantem, tułów pracuje (`PostacModel.DlonNaWolancie`, `TulowPilota`). Wcześniej ręce wisiały w miejscu.
+- **Głowa** (`Sim/GlowaZalogi.cs`): kamera z oczu na sprężystej szyi (11 rad/s, tłumienie 0,42), liczona z telemetrii w miejscu siedzenia:
+  1 g to ok. 5 cm i 2°, spóźnienie za obrotem 0,1 s, 8 % przechyłu prostowane ku horyzontowi, najwyżej 7 cm i 4°. Przy km 25 %, stojąc 50 %,
+  w celowniku bombowym 0. Suwak „Drgania kabiny” skaluje całość, „Komfort kamery” wyłącza ruch głowy i zostawia 35 % drgań.
+- Wszystkie te wartości są dobrane na oko; brak danych o siłach na sterach PBM. Test: `dotnet run -c Release -- czucie`.
+
+## Odcinek od rozruchu do wznoszenia (2026-12-23)
+
+Punkt wyjścia: użytkownik wybrał „Ruch i odczucie lotu” jako to, co najbardziej psuje wrażenie. Przebieg w liczbach: `dotnet run -c Release -- przebieg`
+(rozruch, kołowanie, rozbieg, wznoszenie co 2 s), test: `-- odczucie`. W grze: `--start=gotowy --rozbieg=kt` przewija rozbieg i prowadzi go pilot testowy.
+
+- **Uderzenia o fale** (`Sim/UderzeniaDna.cs`): fizyka już wcześniej dawała na rozbiegu kilkanaście uderzeń po 1,2–2,3 g, ale huku nie było, a kabina drżała
+  przypadkowym szumem 3 Hz, niezwiązanym z falami. Teraz jedno zdarzenie wywołuje huk (`UderzenieFali`), wstrząs kabiny i wskazówek (`Drgania`),
+  bryzg (`BryzgiWody.Uderzenie`) i wodę na szybie. Liczone z telemetrii, więc klienci mają to samo.
+- **Głośność silników w kabinie** (`DzwiekSilniki.GlosKabiny`): Godot obcina głośność źródła na +6 dB już po uwzględnieniu odległości, a pętle miały UnitSize 25
+  przy silniku 5 m od pilota (+14 dB). Od ok. 45 % mocy w górę silniki grały więc stale tak samo głośno. Pomiar szyny w Godocie: przelot −6,3 dB, start −6,2 dB,
+  czyli dodanie gazu nic nie zmieniało. Teraz start zostaje tak głośny jak był, a przelot jest ok. 5 dB cichszy, kołowanie ok. 3 dB. Na szynie „Samolot” jest ogranicznik (−1 dB).
+- **Rozruch** (`Systemy.Kaszel`): po zaskoczeniu wypadają zapłony, zimny silnik wyrównuje do ok. 7 s, ciepły ok. 2,5 s. Ze sprawności w telemetrii idą też strzały, dym i dźwięk przerywania.
+- **Drgania od silników** (`Drgania.Kabina`): przesuwają oczy względem kabiny (do ok. 1,5 mm), a nie obracają obrazu, więc tablica drży, a horyzont stoi.
+  Falują w rytmie różnicy obrotów śmigieł, tej samej, która stroi dźwięk prawego silnika. Szorstko ok. 1150 obr/min.
+- **Podrzuty w powietrzu** (`Wiatr.Podrzuty`): najszybsza składowa turbulencji miała ok. 0,4 Hz, więc kabina w locie stała nieruchomo. Doszły fale powietrza 25–47 m,
+  łatami, także przechylające. Pogodnie 0,021 g RMS powyżej 0,7 Hz (było 0,012). Do 15 m nad wodą wyłączone: rozbieg i wodowanie bez zmian.
+- **Szyba**: bryzg zalewa ją na garbie oporu (20–42 kt), potem mokną ją tylko uderzenia o fale, a po oderwaniu pęd powietrza osusza ją w niecałe 20 s (było ponad minutę).
+  Woda spływa po szybie smugami (`film`). Droga kropel jest teraz sumowana (`droga_pod`, `droga_spad`); wcześniej liczyła się jako prędkość × czas,
+  więc krople przeskakiwały przy każdej zmianie prędkości. W nocy film prawie nie odbija światła lamp kabiny (`dzien`).
+- **Bryzg spod dziobu** (`BryzgiWody`): brał pierwszą ledwie mokrą stację kadłuba, więc jego siła była bliska zera. Teraz liczy się w miejscu,
+  gdzie dno jest ok. 0,3 m pod wodą. Jest też gęstszy.
+- Wszystkie siły, czasy i częstotliwości są dobrane na oko; nie ma danych o drganiach PBM.

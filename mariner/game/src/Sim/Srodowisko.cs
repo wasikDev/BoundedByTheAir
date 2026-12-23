@@ -128,6 +128,30 @@ public class Wiatr
         return new W3(-Math.Sin(a) * v, 0, Math.Cos(a) * v);   // wieje Z kierunku, więc powietrze płynie w przeciwną stronę
     }
 
+    /// <summary>Siła turbulencji w miejscu samolotu, m/s RMS (z chmurą i deszczem); do szarpania sterów.</summary>
+    public double Natezenie(double wys, double t, W3 poz)
+    {
+        if (Turbulencja <= 0) return 0;
+        Pogoda.Lokalnie(poz, t, out _, out double mnTurb);
+        return Turbulencja * mnTurb * Math.Clamp(1.2 - wys / 3000, 0.3, 1.2);
+    }
+
+    /// <summary>Krótkie podrzuty (fale powietrza 25–70 m, przy 90–130 kt ok. 1–2,5 Hz), których nie ma w Wektor: tam najszybsza składowa
+    /// ma ok. 0,4 Hz, więc samolot tylko powoli falował, a kabina stała nieruchomo. pion = m/s dla całego skrzydła, przechyl = różnica
+    /// między końcówką a osią, m/s. Przychodzą łatami; nisko nad wodą (do 15 m) znikają, żeby rozbieg i wodowanie zostały bez zmian.</summary>
+    public void Podrzuty(double wys, double t, W3 poz, out double pion, out double przechyl)
+    {
+        pion = przechyl = 0;
+        double s = Math.Min(Natezenie(wys, t, poz), 2.5) * SilaPodrzutow * Jedn.Smooth(15, 80, wys);
+        if (s <= 0) return;
+        double a = poz.X * 0.113 + poz.Z * 0.071, b = poz.Z * 0.127 - poz.X * 0.083, c = poz.X * 0.193 + poz.Z * 0.157;   // rad, długości 47, 41 i 25 m
+        double lata = 0.55 + 0.45 * Math.Sin(poz.X * 0.0061 + poz.Z * 0.0047 + 0.13 * t) + 0.35 * Math.Sin(poz.Z * 0.0103 - poz.X * 0.0071 + 0.21 * t);
+        s *= Math.Max(0.1, lata);
+        pion = s * (0.6 * Math.Sin(a + 0.5 * t) + 0.55 * Math.Sin(b + 1.9 - 0.7 * t) + 0.4 * Math.Sin(c + 0.6 + 0.9 * t));
+        przechyl = s * (0.7 * Math.Sin(b * 0.8 + 2.7 + 0.6 * t) + 0.5 * Math.Sin(a * 1.3 + 4.1 - 0.4 * t));
+    }
+    public double SilaPodrzutow = 0.65;   // ułamek turbulencji (zgadnięte)
+
     public W3 Wektor(double wys, double t, W3 poz)
     {
         var w = Sredni(wys);

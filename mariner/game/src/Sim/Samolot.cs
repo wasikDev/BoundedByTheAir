@@ -405,6 +405,7 @@ public class Samolot
         foreach (var p in Pasy) { p.Aktywny = true; p.Dziury = 0; }
         foreach (var p in Usterzenie) p.Dziury = 0;
         PrzesuniecieMasy = W3.Zero;
+        drLicz = 0; Array.Clear(drPol); Array.Clear(drPred);
         MaxUderzenieG = 0; PrzeciazenieMax = 0; GDnaKadluba = 0; NaMieliznie = false; SilaDna = 0; PredkoscKontaktuDna = 0;
         Inicjuj(MasaStartLb);
     }
@@ -428,19 +429,52 @@ public class Samolot
         double v = Math.Max(IasKt, 1);
         return Math.Clamp(sila * Math.Min(1, vPelne * vPelne / (v * v)), -1, 1);
     }
-    /// <summary>Położenie wolantu (dla wyglądu kolumny): to, co naprawdę wychylili piloci.</summary>
-    public double WolantPoch => Wychylenie(Ster.Pochylenie, VPelnySterWys);
-    public double WolantPrze => Wychylenie(Ster.Przechylenie, VPelneLotki);
-    public double PedalyKier => Wychylenie(Ster.Kierunek, VPelnySterKier);
+    /// <summary>Położenie kolumny, wolantu i pedałów −1..1: to, co naprawdę wychylili piloci (z bezwładnością i szarpaniem niżej).</summary>
+    public double WolantPoch => drPol[0];
+    public double WolantPrze => drPol[1];
+    public double PedalyKier => drPol[2];
+
+    // Kolumna, wolant i pedały z linkami i powierzchniami sterowymi to masa na sprężynie z powietrza: ruszają z oporem, lekko
+    // przelatują za cel, a porywy szarpią nimi (najbardziej lotkami) i piloci czują to w rękach. To obraz i dźwięk: sam ster idzie
+    // za siłą pilotów bez tej zwłoki (z nią pilot rozbujywał samolot i twardo wodował), a z szarpnięcia dostaje tylko DrNaSter.
+    // Wartości na oko (C): brak danych o siłach na sterach PBM. Kolejność: wysokość, lotki, kierunek.
+    public double SzarpanieSterow = 1;                         // mnożnik porywów na sterach (0 = brak, do testów)
+    const double DrCzest = 9, DrTlum = 0.55;                   // rad/s, ułamek tłumienia krytycznego
+    static readonly double[] DrPoryw = { 0.035, 0.07, 0.03 };  // wychylenie na 1 m/s RMS turbulencji przy 120 kt
+    static readonly double[] DrPorywMax = { 0.12, 0.25, 0.10 };
+    const double DrNaSter = 0.1;                               // resztę przejmują ręce i linki; od 0,2 fale przy wodowaniu wychodziły inaczej
+    readonly double[] drPol = new double[3], drPred = new double[3], drCel = new double[3];
+    double drTurb; int drLicz;
+
+    void KrokWolantow(double dt)
+    {
+        double q = Math.Clamp(IasKt * IasKt / (120.0 * 120.0), 0, 1.5), turb;
+        if (drLicz++ % 12 == 0) drTurb = Wiatr.Natezenie(Poz.Y, Czas, Poz);   // co 0,05 s wystarczy
+        turb = SzarpanieSterow * drTurb * q;
+        for (int i = 0; i < 3; i++)
+        {
+            double sila = i == 0 ? Ster.Pochylenie : i == 1 ? Ster.Przechylenie : Ster.Kierunek;
+            double cel = Wychylenie(sila, i == 0 ? VPelnySterWys : i == 1 ? VPelneLotki : VPelnySterKier);
+            // szarpnięcia przychodzą seriami: szybki szum razy wolna obwiednia
+            double f = i * 2.7, szum = (Math.Sin(4.3 * Czas + f) * 0.6 + Math.Sin(7.9 * Czas + 1.3 + f) * 0.5) * (0.55 + 0.45 * Math.Sin(0.83 * Czas + 2 * f) + 0.35 * Math.Sin(1.9 * Czas + f));
+            szum *= Math.Min(DrPorywMax[i], DrPoryw[i] * turb);
+            drCel[i] = Math.Clamp(cel + DrNaSter * szum, -1, 1);
+            cel += szum;
+            drPred[i] += (DrCzest * DrCzest * (cel - drPol[i]) - 2 * DrTlum * DrCzest * drPred[i]) * dt;
+            drPol[i] += drPred[i] * dt;
+            if (Math.Abs(drPol[i]) > 1) { drPol[i] = Math.Sign(drPol[i]); drPred[i] = 0; }   // opór
+        }
+    }
 
     void Podkrok(double dt)
     {
         Czas += dt;
+        KrokWolantow(dt);
         // powierzchnie sterowe z ograniczoną prędkością siłowników/linek
         // pilot ciągnie od położenia trymera (tam siła na wolancie jest zerowa), więc trymer zdejmuje z niego obciążenie
-        SterWys = Jedn.Ku(SterWys, (Wychylenie(Ster.Pochylenie, VPelnySterWys) * SprawnoscSterWys + Ster.TrymWys * 0.35) * MaxSterWys, 1.2 * dt);
-        Lotki = Jedn.Ku(Lotki, Wychylenie(Ster.Przechylenie, VPelneLotki) * SprawnoscLotek * MaxLotki, 1.4 * dt);
-        SterKier = Jedn.Ku(SterKier, (Wychylenie(Ster.Kierunek, VPelnySterKier) * SprawnoscSterKier + Ster.TrymKier * 0.3) * MaxSterKier, 1.2 * dt);
+        SterWys = Jedn.Ku(SterWys, (drCel[0] * SprawnoscSterWys + Ster.TrymWys * 0.35) * MaxSterWys, 1.2 * dt);
+        Lotki = Jedn.Ku(Lotki, drCel[1] * SprawnoscLotek * MaxLotki, 1.4 * dt);
+        SterKier = Jedn.Ku(SterKier, (drCel[2] * SprawnoscSterKier + Ster.TrymKier * 0.3) * MaxSterKier, 1.2 * dt);
         KlapyKat = Jedn.Ku(KlapyKat, Ster.Klapy, dt / 12.0);  // klapy: ok. 12 s pełny skok
 
         Atmosfera.Stan(Poz.Y, out double rho, out double p, out double t);
@@ -481,9 +515,12 @@ public class Samolot
         double sumaL = 0;
         SilaNosnaStrony[0] = SilaNosnaStrony[1] = 0;
         double klapy = KlapyKat;
+        Wiatr.Podrzuty(wysNadWoda, Czas, Poz, out double pdPion, out double pdPrzechyl);
         foreach (var pas in Pasy)
         {
             if (!pas.Aktywny) continue;
+            var vbPas = vb;
+            vbPas.Y -= pdPion + pdPrzechyl * pas.Poz.X / (0.5 * SpanS);
             double dAlfa = pas.Zwichrzenie + KatZaklinowania;
             double dCl = 0, dClMax = 0, dCd = 0, cm = -0.01;
             if (pas.Klapa && klapy > 0) { dCl = 0.85 * klapy; dClMax = 0.6 * klapy; dCd = 0.045 * klapy * klapy; cm -= 0.10 * klapy; }
@@ -491,7 +528,7 @@ public class Samolot
             double vs = pas.Silnik >= 0 ? vStrumienia[pas.Silnik] * 0.9 : 0;
             double hp = Math.Max(0.5, wysNadWoda + pas.Poz.Y);
             double fiGe = Math.Pow(16 * hp / SpanS, 2); fiGe /= 1 + fiGe;
-            var f = SilaPasa(pas, vb, rho, vs, dAlfa, dCl, dClMax, dCd, cm, fiGe, out var mPas, aspect: 9.9, ia: Ia, clMax: ClMax, ujemne: ClMinSkrzydla);
+            var f = SilaPasa(pas, vbPas, rho, vs, dAlfa, dCl, dClMax, dCd, cm, fiGe, out var mPas, aspect: 9.9, ia: Ia, clMax: ClMax, ujemne: ClMinSkrzydla);
             F += f; M += W3.Cross(pas.Poz, f) + mPas;
             pas.Sila = f;
             double l = W3.Dot(f, pas.Normalna);

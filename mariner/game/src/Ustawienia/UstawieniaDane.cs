@@ -43,7 +43,7 @@ public sealed class UstawieniaDane
     public int SilaDrgan = 100;            // drgania kabiny w widoku z oczu, 0…150 % (0 = brak)
     public bool Napisy = true;             // napisy meldunków (radio, interkom, ATA) na dole ekranu
     public int RozmiarNapisow = 1;         // 0 małe, 1 średnie, 2 duże
-    public bool KomfortKamery;             // bez przechyłu kamery przy zataczaniu, upadku i lataniu po kadłubie (choroba lokomocyjna)
+    public bool KomfortKamery;             // bez ruchu głowy od przeciążeń i bez przechyłu przy zataczaniu, upadku i lataniu; drgania 35 % (choroba lokomocyjna)
     public bool BotyNaWolnych = true;      // host: boty obsadzają stanowiska bez graczy (Sim/BotyZalogi.cs)
     public bool TrybNauki = true;          // wiersz TY mówi, czego brakuje, i podświetla następny element; wskaźniki przy stanowiskach
     // --- dźwięk (0…100 %) ---

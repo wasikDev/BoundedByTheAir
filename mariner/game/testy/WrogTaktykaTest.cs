@@ -33,8 +33,8 @@ static class WrogTaktykaTest
             var rodzaje = new int[6]; var taktyki = new int[3];
             int pociski = 0, trafienia = 0, ataki = 0, kleszczeRazem = 0, kleszczeProb = 0, okrzyki = 0;
             double umMin = 1, umMax = 0;
-            int[] ziarna = { 11, 23, 37, 41, 53, 67 };
-            // TAKTYKA_ZIARNA="101,102,…": inne walki (6 ziaren daje duży rozrzut)
+            int[] ziarna = { 11, 23, 37, 41, 53, 67, 201, 202, 203, 204, 205, 206 };
+            // TAKTYKA_ZIARNA="101,102,…": inne walki (6 ziaren dawało tak duży rozrzut, że każda drobna zmiana lotu mogła zapalić test; od 2026-12-22 jest 12)
             if (Environment.GetEnvironmentVariable("TAKTYKA_ZIARNA") is { Length: > 0 } inne) ziarna = Array.ConvertAll(inne.Split(','), int.Parse);
             foreach (int z in ziarna)
             {

@@ -5,6 +5,7 @@
 //   fov=40  pora=22 (godzina)  ogien=0|1  klatki=2 (tyle kolejnych klatek)
 //   zero=x,y,z[,odchylenie°]  pierwszy Zero leci w szyku w tym miejscu (m od naszego środka masy: + w prawo, w górę, do tyłu)
 //   zero_fl=8  jego flagi (1 dymi, 2 pali się, 4 spada, 8 strzela, 16 paliwo)  wpadl=1  Zero wpada do wody 150 m przed nami
+//   traf=1  nasze pociski trafiają Zero w tym miejscu (sam obraz, co klatkę jedno trafienie)
 //   wybuch=rodzaj,x,z[,ile]  wybuch uzbrojenia (Systemy.Wyb…) tyle m w prawo i do tyłu od samolotu; ile = liczba naraz
 //   okret=x,z,kurs°  okręt-cel stoi w tym miejscu względem wybuchu (świat)   tonie=0..1  jego zanurzenie
 //   swiat=x,y,z,kurs°,pochylenie°  kamera stoi w świecie, x i z względem wybuchu, y nad morzem
@@ -48,6 +49,7 @@ public partial class Gra
         if (ujeciaKatalog == "") return;
         if (ujeciaW.Count == 0) { GD.Print("UJECIA KONIEC"); ujeciaKatalog = ""; GetTree().Quit(); return; }
         var u = ujeciaW.Peek();
+        if (u.P.TryGetValue("patrz", out var pa)) { var v = Liczby(pa); ja.Yaw = v[0] + (MojFotel() is int mf && mf >= 0 ? KierFoteli[mf] : 0); ja.Pitch = v[1]; }   // od razu, żeby broń zdążyła się obrócić
         if (ujecieKlatkaW == 0)
         {
             GetViewport().Disable3D = true;
@@ -62,7 +64,6 @@ public partial class Gra
             fovZrzutu = u.P.TryGetValue("fov", out var fo) ? Liczby(fo)[0] : 0;
             GetViewport().Disable3D = false;
         }
-        if (u.P.TryGetValue("patrz", out var pa)) { var v = Liczby(pa); ja.Yaw = v[0] + (MojFotel() is int mf && mf >= 0 ? KierFoteli[mf] : 0); ja.Pitch = v[1]; }
         kameraSwiat.Clear(); kameraSwiatNr = 0;   // co klatkę: miejsce wybuchu ustala się dopiero w pierwszej klatce ujęcia
         if (u.P.TryGetValue("swiat", out var sw)) { var v = Liczby(sw); kameraSwiat.Add(new double[] { v[0] + ujecieWybuch.X, v[1], v[2] + ujecieWybuch.Z, v[3], v[4] }); }
         int ile = u.P.TryGetValue("klatki", out var k) ? int.Parse(k) : 1, nr = ++ujecieKlatkaW - UjecieRozgrzewka;
@@ -102,6 +103,7 @@ public partial class Gra
         int b = Tel.Wr0;
         t[b + Tel.WrEtap] = (float)EtapWroga.Atak; t[b + Tel.WrX] = (float)p.X; t[b + Tel.WrY] = (float)p.Y; t[b + Tel.WrZ] = (float)p.Z;
         t[b + Tel.WrQW] = kw.W; t[b + Tel.WrQX] = kw.X; t[b + Tel.WrQY] = kw.Y; t[b + Tel.WrQZ] = kw.Z;
+        if (u.P.ContainsKey("traf") && czasGry >= u.Czas) strz.PokazTrafienie(p + q.Obroc(new W3(GD.Randf() * 4 - 2, 0.3, GD.Randf() * 3 - 1.5)), poczatek);
         t[b + Tel.WrFlagi] = u.P.TryGetValue("zero_fl", out var f) ? int.Parse(f) : 0;
         return t;
     }
