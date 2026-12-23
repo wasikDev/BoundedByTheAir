@@ -51,7 +51,7 @@ public partial class Systemy
 
     void NowyLos(bool pierwszy) => DoAwarii = pierwszy ? 240 + los.NextDouble() * 360 : 420 + los.NextDouble() * 480;
 
-    int i_(string id) => Kabina.I(id);
+    static int i_(string id) => Kabina.I(id);
 
     /// <summary>Zimny start: silniki stoją, wszystko wyłączone poza zapłonem OFF.</summary>
     public void ZimnyStart(Samolot s)

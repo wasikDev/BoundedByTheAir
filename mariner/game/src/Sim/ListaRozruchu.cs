@@ -17,19 +17,24 @@ public static class ListaRozruchu
         public double AntenaWl, BazaOdlM;   // antena wleczona 0..1, odległość od bazy [m]
         public bool Atak;                   // trwa rozkaz ataku na okręt (Misja.AtakTrwa)
         public int KodIff;                  // tryb IFF dnia z rozkazu (1–4)
+        // nasłuch wroga i atak: tylko dla podpowiedzi gracza (boty tego nie dostają)
+        public double OkretKhz, OkretKat;   // częstotliwość okrętu (0 = nie prowadź), kąt okrętu od dziobu (do minimum ramy)
+        public bool OkretNadaje;
+        public int Bomby;
         public bool Noc;                    // Pogoda.Ciemno(zegar): lampki stanowisk i czerwone światło przedziałów
     }
 
     /// <summary>Co teraz zrobić: tekst kroku („ROZRUCH 3/9: …”), czego brakuje i który element podświetlić (−1 = żaden).</summary>
-    public readonly record struct Podpowiedz(string Tekst, string Brak, int Element)
+    public readonly record struct Podpowiedz(string Tekst, string Brak, int Element, bool Teraz = false)
     {
-        public string Pelna => Brak == "" ? Tekst : $"{Tekst} — BRAK: {Brak}";
+        public string Pelna => Brak == "" ? Tekst : $"{Tekst} — {(Teraz ? "TERAZ" : "BRAK")}: {Brak}";
     }
 
     /// <summary>Warunek kroku: element kabiny (null = tylko wskazanie, np. czekanie na lampy) i krótki opis braku.
     /// Cel = położenie, które spełnia warunek (bot na wolnym stanowisku ustawia je sam, Sim/BotyZalogi.cs);
     /// Akcja = co bot robi, gdy warunek to czekanie na coś, czego nie da się ustawić jednym elementem (linka agregatu, rozruch).</summary>
-    record War(string? Id, Func<StanKabiny, Wsk, bool> Ok, string Brak, Func<StanKabiny, float>? Cel = null, string? Akcja = null);
+    record War(string? Id, Func<StanKabiny, Wsk, bool> Ok, string Brak, Func<StanKabiny, float>? Cel = null, string? Akcja = null,
+        Func<StanKabiny, Wsk, string>? BrakTeraz = null);   // BrakTeraz: opis braku zależny od chwili (w którą stronę kręcić)
     record Krok(string Tekst, War[] W, Func<StanKabiny, Wsk, bool>? Pomin = null)
     {
         public War? PierwszyBrak(StanKabiny k, Wsk w)
@@ -139,6 +144,27 @@ public static class ListaRozruchu
                     Czekaj((k, w) => w.Go9Grzanie > 0.99, "lampy GO-9 się grzeją (ok. 30 s od FILAMENT)"), On("GO9_WN", "GO-9 PLATE ON (wysokie napięcie)") }),
     };
 
+    // nasłuch wroga (NasluchWroga.cs) krok po kroku; tylko gracz, bot namiarów nie robi
+    static double DoOkretu(StanKabiny k, Wsk w) => w.OkretKhz - Radio.Czestotliwosc(0, P(k, "RAX_LOW_ZAKRES"), V(k, "RAX_LOW_STROJ"));
+    static double DzDoOkretu(StanKabiny k, Wsk w) => w.OkretKhz - Radio.CzestDz(P(k, "DZ_ZAKRES"), V(k, "DZ_STROJ"));
+    /// <summary>O ile stopni obrócić ramę DZ do bliższego z dwóch minimów (+ = większa liczba na tarczy).</summary>
+    static double DoMinimum(StanKabiny k, Wsk w) { double d = ((w.OkretKat - V(k, "DZ_RAMA")) % 180 + 180) % 180; return d > 90 ? d - 180 : d; }
+
+    static readonly Krok[] nasluchWroga =
+    {
+        new("NASŁUCH WROGA 1/3: dolny odbiornik (RAX LOW) na CW", new[] { Poz("RAX_LOW_WL", 2, "RAX LOW na CW"), Poz("RAX_LOW_TEL", 2, "RAX LOW wyjście TEL B"),
+            new War("RAX_LOW_ZAKRES", (k, w) => P(k, "RAX_LOW_ZAKRES") == (w.OkretKhz < 500 ? 1 : 2), "", null, null, (k, w) => w.OkretKhz < 500 ? "zakres 2 (300–500 kHz)" : "zakres 3 (500–900 kHz)") }, (k, w) => w.OkretKhz <= 0),
+        new("NASŁUCH WROGA 2/3: strojeniem RAX LOW znajdź obcą telegrafię", new[] {
+            new War("RAX_LOW_STROJ", (k, w) => Math.Abs(DoOkretu(k, w)) <= 1, "", null, null, (k, w) => !w.OkretNadaje ? "okręt milczy, nadaje co kilka minut; czekaj"
+                : $"okręt NADAJE, kręć {(DoOkretu(k, w) > 0 ? "wyżej" : "niżej")} o ok. {Math.Max(1, Math.Abs(DoOkretu(k, w))):F0} kHz") }, (k, w) => w.OkretKhz <= 0),
+        new("NASŁUCH WROGA 3/3: namiernik DZ na tę samą częstotliwość, rama na ciszę", new[] {
+            On("DZ_ZAS", "DZ POWER ON"), new War("DZ_ZAKRES", (k, w) => P(k, "DZ_ZAKRES") == (w.OkretKhz < 400 ? 0 : 1), "", null, null, (k, w) => w.OkretKhz < 400 ? "DZ zakres 200–400 kHz" : "DZ zakres 400–800 kHz"),
+            Poz("DZ_TRYB", 1, "DZ SELECTOR na LOOP"), On("DZ_BFO", "DZ CW ON"),
+            new War("DZ_STROJ", (k, w) => Math.Abs(DzDoOkretu(k, w)) <= 0.8, "", null, null, (k, w) => $"DZ strojenie {w.OkretKhz:F0} kHz ({(DzDoOkretu(k, w) > 0 ? "wyżej" : "niżej")})"),
+            Czekaj((k, w) => w.OkretNadaje, "okręt milczy, czekaj na następną depeszę"),
+            new War("DZ_RAMA", (k, w) => Math.Abs(DoMinimum(k, w)) <= 6, "", null, null, (k, w) => $"kręć ramą {(DoMinimum(k, w) > 0 ? "w prawo" : "w lewo")}, aż sygnał zniknie") }, (k, w) => w.OkretKhz <= 0),
+    };
+
     static readonly Krok[] radioKontakt =
     {
         new("zasilanie radia", new[] { RadioPrad() }),
@@ -186,6 +212,12 @@ public static class ListaRozruchu
                     new War("RADAR_ZAKRES", (k, w) => P(k, "RADAR_ZAKRES") is 1 or 2, "zakres 20 albo 50 Mm", k => 2) }),
     };
 
+    static readonly Krok[] radarObraz =   // ustawienia, przy których echa nie widać, choć radar pracuje
+    {
+        new("obraz: jasność i wzmocnienie w górę, pełny obrót anteny", new[] { Min("RADAR_JASN", 0.35f, "INTENSITY wyżej", 0.6f), Min("RADAR_WZM", 0.3f, "RCVR GAIN wyżej", 0.5f),
+            new War("RADAR_POKR_10", (k, w) => V(k, "RADAR_POKR_10") < 0.05f, "SECTOR na zero (pełny obrót)"), new War("RADAR_POKR_9", (k, w) => V(k, "RADAR_POKR_9") < 0.3f, "OPEN CENTER na zero") }),
+    };
+
     static readonly Krok[] radarPowrot =
     {
         new("radar włączony: POWER, ROTATE, lampy nagrzane, OPERATE", radarWlaczony),
@@ -218,6 +250,28 @@ public static class ListaRozruchu
         new("do ataku: CELOWNIK (pulpit 35), P.D.I. (34), klucz bomb w gnieździe (32)",
             new[] { On("CELOWNIK", "CELOWNIK ON"), On("PDI", "P.D.I. ON"), On("KLUCZ_BOMB", "klucz bomb w gnieździe 32 (bez niego bomby nie wybuchają)") }),
     };
+
+    static readonly Krok[] torpeda =
+    {
+        new("torpedy zrzucają piloci: klucz w gnieździe (pulpit 13), przelicznik (19)",
+            new[] { On("KLUCZ_TORP", "klucz torpedy w gnieździe 13"), Min("PRZELICZNIK", 0.1f, "przelicznik torpedowy ON (pulpit 19)", 1) }),
+    };
+    static readonly Krok[] celownikPrad = { new("tablica bomb gotowa", new[] { Czekaj((k, w) => W(k, "CELOWNIK"), "piloci: CELOWNIK ON (pulpit 35)") }) };
+
+    static readonly Krok[] radioPatrolG = Razem(radioPatrol, nasluchWroga), radarPatrolG = Razem(radarPatrol, radarObraz),
+        bombardierG = Razem(bombardier, celownikPrad);
+
+    static Krok[] Razem(Krok[] a, Krok[] b) { var r = new Krok[a.Length + b.Length]; a.CopyTo(r, 0); b.CopyTo(r, a.Length); return r; }
+
+    /// <summary>Lista dla gracza: jak ListaLotu, z dodatkami, których bot nie robi (nasłuch wroga, torpedy, obraz radaru).</summary>
+    static Krok[]? ListaGracza(string stanowisko, EtapMisji etap, Wsk w)
+    {
+        var l = ListaLotu(stanowisko, etap, w);
+        if (stanowisko == "pilot" && w.Atak && w.Bomby == 0) return torpeda;
+        if (stanowisko == "bombardier" && w.Bomby == 0) return null;
+        return l == null ? null : l == radarPatrol ? radarPatrolG : l == bombardier ? bombardierG
+            : l == radioPatrol && etap == EtapMisji.Patrol ? radioPatrolG : l == pilotAtak && w.Atak && stanowisko == "copilot" ? torpeda : l;   // drugi pilot: torpedy, bomby przygotowuje pilot
+    }
 
     static Krok[] PilotPowrot(int kod) => new Krok[]
     {
@@ -262,8 +316,8 @@ public static class ListaRozruchu
         {
             var b = l[i].PierwszyBrak(k, w);
             if (b == null) continue;
-            string t = numer ? $"{naglowek} {i + 1}/{l.Length}: {l[i].Tekst}" : $"{naglowek}: {l[i].Tekst}";
-            return new Podpowiedz(t, b.Brak, b.Id == null ? -1 : Kabina.I(b.Id));
+            string t = numer ? $"{naglowek} {i + 1}/{l.Length}: {l[i].Tekst}" : l[i].Tekst.StartsWith("NASŁUCH") ? l[i].Tekst : $"{naglowek}: {l[i].Tekst}";
+            return new Podpowiedz(t, b.BrakTeraz?.Invoke(k, w) ?? b.Brak, b.Id == null ? -1 : Kabina.I(b.Id), b.BrakTeraz != null || b.Brak.StartsWith("okręt milczy"));
         }
         return null;
     }
@@ -272,7 +326,7 @@ public static class ListaRozruchu
     public static Podpowiedz? Rozruch(string stanowisko, StanKabiny k, Wsk w) => Pierwszy(Lista(stanowisko), "ROZRUCH", k, w, true);
 
     /// <summary>Pierwszy niewykonany krok procedury radaru / radia na danym etapie lotu albo null.</summary>
-    public static Podpowiedz? WLocie(string stanowisko, EtapMisji etap, StanKabiny k, Wsk w) => Pierwszy(ListaLotu(stanowisko, etap, w), "PROCEDURA", k, w, false);
+    public static Podpowiedz? WLocie(string stanowisko, EtapMisji etap, StanKabiny k, Wsk w) => Pierwszy(ListaGracza(stanowisko, etap, w), "PROCEDURA", k, w, false);
 
     /// <summary>Pierwszy niewykonany krok („ROZRUCH 3/9: …”) albo null, gdy stanowisko gotowe (albo nie ma listy).</summary>
     public static string? NastepnyKrok(string stanowisko, StanKabiny k, Wsk w) => Rozruch(stanowisko, k, w)?.Tekst;
@@ -316,7 +370,7 @@ public static class ListaRozruchu
     /// <summary>Do testów: wszystkie elementy kabiny, które listy sprawdzają (muszą istnieć w Kabina).</summary>
     public static IEnumerable<string> Elementy()
     {
-        foreach (var l in new[] { mechanik, pilot, radio, radioPatrol, radioKontakt, radioPowrot, radar, radarPatrol, radarPowrot, nawigator, bombardier, pilotAtak, PilotPowrot(1) })
+        foreach (var l in new[] { mechanik, pilot, radio, radioPatrol, radioKontakt, radioPowrot, radar, radarPatrol, radarPowrot, nawigator, bombardier, pilotAtak, PilotPowrot(1), nasluchWroga, radarObraz, torpeda, celownikPrad })
             foreach (var k in l) foreach (var w in k.W) if (w.Id != null) yield return w.Id;
     }
 

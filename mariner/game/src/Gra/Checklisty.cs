@@ -2,6 +2,7 @@
 // po ostatniej znika. Pierwsza strona to rozruch Twojego stanowiska z odhaczeniem na żywo (Sim/ListaRozruchu.cs),
 // dalej stałe fazy lotu wg AN 01-35ED-1 (uproszczone do tego, co ma gra). Przy otwartej mapie/kartce depesz L nie działa
 // (na arkuszu nawigatora L czyści namiary).
+using System;
 using System.Collections.Generic;
 using System.Text;
 using Godot;
@@ -14,6 +15,7 @@ public partial class Checklisty : CanvasLayer
     PanelContainer kartka = null!;
     RichTextLabel tekst = null!;
     int strona = -1;   // −1 schowane
+    int startStrona = -1;
     bool zablokowane;
     string stanowisko = "";
     StanKabiny? kab; float[]? tel;
@@ -39,9 +41,11 @@ public partial class Checklisty : CanvasLayer
             6. Paliwo: co 30 min stan zbiorników od mechanika
             """),
         ("ATAK TORPEDOWY / ZRZUT", """
+            Torpedy zrzucają PILOCI, bomby bombardier.
             1. Przelicznik torpedowy (pulpit 19) ON, kamera (pulpit 33) ON
             2. Klucz odpalania w gnieździe torpedy (pulpit 13)
-            3. Podejście z burty celu, ok. 1000–1500 jardów
+            3. Podejście z burty celu, zrzut z 900–1500 m;
+               celować przed dziób okrętu (wiersz TY podaje kąt)
             4. Zrzut: najwyżej 800 ft i 200 kt, lot poziomy, bez ślizgu
             5. Osłona w górę, przełącznik ZRZUT (pulpit 14) L lub P
             6. Odejście zakrętem, poza zasięg działek okrętu
@@ -104,6 +108,84 @@ public partial class Checklisty : CanvasLayer
             """),
     };
 
+    static readonly (string, string)[] radar =
+    {
+        ("SZUKANIE OKRĘTU", """
+            1. POWER, ANTENNA ROTATE, po 60 s TRANSMITTER OPERATE
+            2. FUNCTION na SEARCH, TUNING ok. 30, RANGE 50 Mm
+            3. Lot do sektora (wiersz MISJA mówi, gdzie jest)
+            4. Środek ekranu = my, góra = dziób. Okręt to kropka,
+               która wraca przy każdym obrocie w to samo miejsce.
+               Plamki koło środka to fale
+            5. Wyżej = dalej: z 1500 ft ok. 30 Mm, z 200 ft ok. 26 Mm
+            6. Jest echo: B = namiar i odległość dla całej załogi
+            7. W ataku: B co minutę, RANGE 20, potem 5 Mm
+            8. Powrót: FUNCTION BEACON, TUNING ok. 62 = baza
+            """),
+    };
+    static readonly (string, string)[] radio =
+    {
+        ("NASŁUCH I NAMIAR OKRĘTU", """
+            Okręt nadaje telegrafią na 380–520 kHz, co kilka minut
+            przez ok. 45 s. Namiar pomaga, zanim złapie go radar.
+            1. RAX LOW (dolny odbiornik): CW, TEL B, zakres 2 lub 3
+            2. Kręć strojeniem, aż usłyszysz obcą telegrafię;
+               odczytaj częstotliwość
+            3. DZ: POWER, zakres, ta sama częstotliwość, CW ON, LOOP
+            4. Kręć ramą (wał pod sufitem), aż sygnał zniknie
+            5. B = linia na mapie nawigatora
+            6. Po ok. 5 min drugi namiar: przecięcie = okręt
+            """),
+        ("MELDUNKI DO BAZY", """
+            1. GO-9: FILAMENT, 30 s, PLATE, kanał 2 (4235 kHz)
+            2. Kontakt: depesza CONTACT (nr 1–7), PgUp / PgDn, Enter
+            3. Odpowiedź bazy: RAX MEDIUM 4235 kHz.
+               Dopiero wtedy przychodzi rozkaz ataku
+            4. Po ataku: SUNK, DAMAGED albo NO HITS (koniec listy)
+            5. Powrót: DZ na 355 kHz, LOOP, minimum = namiar bazy
+            """),
+    };
+    static readonly (string, string)[] bombardier =
+    {
+        ("ATAK BOMBAMI", """
+            Zrzucasz BOMBY. TORPEDY: piloci (pulpit 13 i 14)
+            1. Piloci: CELOWNIK (35), P.D.I. (34), klucz bomb (32)
+            2. Tablica z lewej: MASTER, STABILIZER, 4 szyny ON
+            3. Dźwignia zamków w górę, FUSING na NOSE & TAIL
+            4. Osłona w górę, BOMB RELEASE AUTO ON
+            5. B = celownik. Mysz na okręt, kółko = powiększenie
+            6. LPM = cel zaznaczony, celownik śledzi okręt
+            7. Pilot leci wg P.D.I. Drzwi i zrzut idą same, 2 bomby
+            8. Pudło: PPM kasuje cel, nowe podejście, znów LPM
+            ---
+            Bez celownika: MANUAL ON, klucz na przewodzie:
+            pierwsze naciśnięcie otwiera drzwi, drugie zrzuca.
+            """),
+    };
+
+    /// <summary>Rozkaz do wglądu przez cały lot i kto co robi; kroki odhaczają się z etapu misji.</summary>
+    string StronaRozkazu()
+    {
+        if (tel == null || tel.Length < Tel.Ile) return "Brak rozkazu.\n";
+        var etap = (EtapMisji)(int)tel[Tel.MisjaEtap];
+        int stan = (int)tel[Tel.Atak], atak = stan & 7;
+        bool trwa = etap == EtapMisji.Zameldowano && atak == (int)StanAtaku.Trwa;
+        var s = Hud.Sytuacja(tel, etap, trwa, kab);
+        var sb = new StringBuilder();
+        sb.Append($"SEKTOR {tel[Tel.SektorNam]:000}° od bazy, {tel[Tel.SektorOdl]:F0} km ({tel[Tel.SektorOdl] / 1.852f:F0} Mm)\n");
+        if (etap == EtapMisji.Patrol && Ustawienia.D.TrybNauki) sb.Append($"[b]{Prowadzenie.GdzieSektor(s)}[/b]\n");
+        sb.Append($"IFF tryb {stan >> 4} · ciśnienie przy bazie {tel[Tel.Qnh]:F2}\nOkręt nadaje telegrafią na 380–520 kHz\n\n");
+        void K(bool ok, bool teraz, string t) => sb.Append(ok ? $"[color=#2d6a2d][X][/color] [color=#6b6358]{t}[/color]\n" : teraz ? $"[b][>] {t}[/b]\n" : $"[ ] {t}\n");
+        bool zameld = etap >= EtapMisji.Zameldowano && atak != 0;
+        K(etap > EtapMisji.Odprawa, etap == EtapMisji.Odprawa, "Rozruch i start");
+        K(etap > EtapMisji.Patrol, etap == EtapMisji.Patrol, "Lot do sektora i szukanie okrętu:\n    radar SEARCH, radio nasłuch i namiar,\n    nawigator kurs, reszta patrzy na morze");
+        K(zameld, etap == EtapMisji.Kontakt, "Radio: depesza CONTACT, czekać na bazę");
+        K(atak >= (int)StanAtaku.Zatopiony, trwa, "Atak na okręt\n    BOMBY: bombardier (tablica, B, LPM)\n    TORPEDY: piloci (pulpit 13 i 14)");
+        K(atak >= (int)StanAtaku.Zatopiony && (stan & 8) == 0, (stan & 8) != 0, "Radio: depesza o wyniku ataku");
+        K(etap == EtapMisji.Koniec, etap == EtapMisji.Powrot || etap == EtapMisji.Zameldowano && !trwa && (stan & 8) == 0, "Powrót: IFF, wodowanie, kotwica przy tenderze");
+        return sb.ToString();
+    }
+
     public override void _Ready()
     {
         Layer = 6;
@@ -112,13 +194,13 @@ public partial class Checklisty : CanvasLayer
         {
             BgColor = new Color(0.93f, 0.9f, 0.8f), BorderColor = new Color(0.36f, 0.26f, 0.16f), BorderWidthTop = 28, BorderWidthBottom = 10,
             BorderWidthLeft = 10, BorderWidthRight = 10, CornerRadiusTopLeft = 6, CornerRadiusTopRight = 6, CornerRadiusBottomLeft = 6, CornerRadiusBottomRight = 6,
-            ContentMarginLeft = 22, ContentMarginRight = 22, ContentMarginTop = 18, ContentMarginBottom = 16, ShadowSize = 12, ShadowColor = new Color(0, 0, 0, 0.45f),
+            ContentMarginLeft = 22, ContentMarginRight = 22, ContentMarginTop = 38, ContentMarginBottom = 20, ShadowSize = 12, ShadowColor = new Color(0, 0, 0, 0.45f),
         };
         kartka = new PanelContainer { Visible = false, MouseFilter = Control.MouseFilterEnum.Ignore };
         kartka.AddThemeStyleboxOverride("panel", styl);
         kartka.SetAnchorsPreset(Control.LayoutPreset.CenterRight);
         kartka.CustomMinimumSize = new Vector2(560, 0);
-        kartka.Position = new Vector2(-600, -280);
+        kartka.Position = new Vector2(-600, -240);
         tekst = new RichTextLabel { BbcodeEnabled = true, FitContent = true, ScrollActive = false, MouseFilter = Control.MouseFilterEnum.Ignore, CustomMinimumSize = new Vector2(516, 0) };
         tekst.AddThemeFontOverride("normal_font", new SystemFont { FontNames = nazwy, FontWeight = 500 });
         tekst.AddThemeFontOverride("bold_font", new SystemFont { FontNames = nazwy, FontWeight = 800 });
@@ -127,6 +209,7 @@ public partial class Checklisty : CanvasLayer
         tekst.AddThemeColorOverride("default_color", new Color(0.12f, 0.1f, 0.09f));
         kartka.AddChild(tekst);
         AddChild(kartka);
+        foreach (var f in OS.GetCmdlineUserArgs()) if (f.StartsWith("--checklista=")) startStrona = int.Parse(f[13..]);   // zrzuty: otwarta strona
     }
 
     public override void _UnhandledInput(InputEvent e)
@@ -148,6 +231,7 @@ public partial class Checklisty : CanvasLayer
     public void Aktualizuj(StanKabiny k, float[]? t, int fotel, bool zajete)
     {
         kab = k; tel = t;
+        if (startStrona >= 0 && t != null && t.Length >= Tel.Ile) { strona = Math.Min(startStrona, Strony().Count - 1); Odswiez(); }
         zablokowane = zajete;
         if (zajete && strona >= 0) { strona = -1; kartka.Visible = false; }
         // klik w podkładkę na burcie (PODKLADKA_L / _P w kabinie pilotów) działa jak L
@@ -156,14 +240,19 @@ public partial class Checklisty : CanvasLayer
         podPoprz = pod;
         string st = fotel >= 0 && fotel < Gra.KluczeFoteli.Count ? Gra.KluczeFoteli[fotel] : "pilot";
         if (st != stanowisko) { stanowisko = st; if (strona >= Strony().Count) strona = -1; }
-        if (strona == 0) Odswiez();   // rozruch odhacza się na żywo
+        if (strona >= 0 && Strony()[strona].Item1 is Rozruch or Rozkaz) Odswiez();   // odhaczają się na żywo
     }
+
+    const string Rozruch = "ROZRUCH", Rozkaz = "ROZKAZ I ZADANIA";
 
     List<(string, string)> Strony()
     {
-        var l = new List<(string, string)> { ("ROZRUCH", "") };
-        if (stanowisko is "pilot" or "copilot") l.AddRange(pilot);
-        else if (stanowisko == "engineer") l.AddRange(mechanik);
+        // na wodzie przed startem najpierw rozruch, w powietrzu rozkaz i instrukcja stanowiska
+        bool odprawa = tel == null || tel.Length < Tel.Ile || (int)tel[Tel.MisjaEtap] == (int)EtapMisji.Odprawa;
+        var l = new List<(string, string)> { (Rozkaz, "") };
+        l.Insert(odprawa ? 0 : 1, (Rozruch, ""));
+        var st = stanowisko switch { "pilot" or "copilot" => pilot, "engineer" => mechanik, "radar" => radar, "radio" => radio, "bombardier" => bombardier, _ => null };
+        if (st != null) l.InsertRange(odprawa ? 2 : 1, st);
         return l;
     }
 
@@ -175,7 +264,8 @@ public partial class Checklisty : CanvasLayer
         var (tyt, tresc) = strony[strona];
         var sb = new StringBuilder();
         sb.Append($"[b]PBM-3D · CHECKLISTA · {tyt}[/b]\n[color=#5a4a3a]{NazwaSt()} · strona {strona + 1}/{strony.Count} · L dalej[/color]\n\n");
-        if (strona == 0)
+        if (tyt == Rozkaz) sb.Append(StronaRozkazu());
+        else if (tyt == Rozruch)
         {
             int n = 0;
             if (kab != null && tel != null && tel.Length >= Tel.Ile)
@@ -198,6 +288,6 @@ public partial class Checklisty : CanvasLayer
     string NazwaSt() => stanowisko switch
     {
         "pilot" => "pilot", "copilot" => "drugi pilot", "engineer" => "mechanik", "radio" => "radiooperator",
-        "radar" => "radarzysta", "navigator" => "nawigator", _ => stanowisko,
+        "radar" => "radarzysta", "navigator" => "nawigator", "bombardier" => "bombardier", _ => stanowisko,
     };
 }
