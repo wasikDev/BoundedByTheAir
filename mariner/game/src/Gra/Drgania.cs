@@ -15,8 +15,6 @@ public static class Drgania
     public static float Silniki, Woda, Trzepot, Turbulencja, Rozruch;
     /// <summary>0..1: jak mocno własny pilot siłuje się ze sterami (ustawia Gra; poza fotelem pilota 0).</summary>
     public static float Wysilek;
-    /// <summary>Odrzut km przy oku strzelca (rośnie z każdym strzałem, gaśnie w ~0,1 s).</summary>
-    public static float Odrzut;
 
     static double t;
     static float nzPoprz = 1, nzSzum;
@@ -41,7 +39,6 @@ public static class Drgania
     public static void Krok(float[]? tel, double dt)
     {
         t += dt;
-        Odrzut *= Mathf.Exp(-(float)dt * 14);
         if (tel == null || tel.Length < Tel.Ile || tel[Tel.Pauza] > 0.5f) { Silniki = Woda = Trzepot = Turbulencja = Rozruch = 0; return; }
         float obr = Mathf.Max(tel[Tel.Obr0], tel[Tel.Obr1]);
         float moc = Mathf.Clamp((Mathf.Max(0, tel[Tel.Moc0]) + Mathf.Max(0, tel[Tel.Moc1])) / 3800f, 0, 1);
@@ -67,7 +64,7 @@ public static class Drgania
     /// <summary>Obrót głowy (pochylenie, odchylenie, przechylenie w radianach) do pomnożenia z bazą kamery z oczu.</summary>
     public static Basis Glowa()
     {
-        if (Sila <= 0 && Odrzut < 0.01f) return Basis.Identity;
+        if (Sila <= 0) return Basis.Identity;
         float ile = Sila * (Ustawienia.D.KomfortKamery ? 0.35f : 1);   // komfort kamery zostawia tylko ślad drgań
         // silniki: drobne brzęczenie (szybki szum ~ 25 Hz), woda: pojedyncze uderzenia ~ 3 Hz, trzepot ~ 8 Hz
         float s = Silniki * 0.0006f, w = Woda * 0.008f, b = Trzepot * 0.007f, tb = Turbulencja * 0.005f;
@@ -77,8 +74,6 @@ public static class Drgania
         // zimny silnik na małych obrotach kolebie gondolami, a z nimi kabiną; pilot, który się zapiera, trzęsie głową
         prze += Rozruch * 0.0016f * Szum(t * 7, 16); poch += Rozruch * 0.0008f * Szum(t * 6, 17) + Wysilek * 0.0016f * Szum(t * 9, 18);
         poch *= ile; odch *= ile; prze *= ile;
-        float o = Mathf.Min(Odrzut, 2.5f) * Sila;
-        poch += o * (0.0035f + 0.003f * Szum(t * 37, 13)); odch += o * 0.002f * Szum(t * 29, 14); prze += o * 0.0015f * Szum(t * 33, 15);
         return new Basis(Vector3.Up, odch) * new Basis(Vector3.Right, poch) * new Basis(Vector3.Back, prze);
     }
 
