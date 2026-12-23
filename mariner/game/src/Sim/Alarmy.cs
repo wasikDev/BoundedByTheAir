@@ -107,12 +107,12 @@ public sealed class Alarmy
     public static string Podpis(Alarm a) => a switch
     {
         Alarm.PozarL => "POŻAR L", Alarm.PozarP => "POŻAR P", Alarm.PozarKadluba => "POŻAR", Alarm.Woda => "WODA", Alarm.Zaloga => "RANNY",
-        Alarm.GlowiceL => "GŁOWICE L", Alarm.GlowiceP => "GŁOWICE P", Alarm.OlejCisnL => "CIŚN. OL. L", Alarm.OlejCisnP => "CIŚN. OL. P",
-        Alarm.OlejTempL => "TEMP. OL. L", Alarm.OlejTempP => "TEMP. OL. P", Alarm.PaliwoCisnL => "CIŚN. PAL. L", Alarm.PaliwoCisnP => "CIŚN. PAL. P",
-        Alarm.LadowanieL => "ŁADOW. L", Alarm.LadowanieP => "ŁADOW. P", Alarm.ObrotyL => "OBROTY L", Alarm.ObrotyP => "OBROTY P",
-        Alarm.PaliwoMalo => "MAŁO PAL.", Alarm.PompaL => "POMPA L", Alarm.PompaP => "POMPA P", Alarm.Prad => "PRĄD",
-        Alarm.PradnicaL => "PRĄDN. L", Alarm.PradnicaP => "PRĄDN. P", Alarm.Oblodzenie => "LÓD", Alarm.Predkosc => "PRĘDKOŚĆ",
-        Alarm.Podcisnienie => "PODCIŚN.", Alarm.KmZaciety => "ZACIĘCIE", Alarm.KmPusty => "AMUNICJA", Alarm.RadioOdbior => "BAZA NADAJE",
+        Alarm.GlowiceL => "GŁOWICE L", Alarm.GlowiceP => "GŁOWICE P", Alarm.OlejCisnL => "CIŚN. OLEJU L", Alarm.OlejCisnP => "CIŚN. OLEJU P",
+        Alarm.OlejTempL => "TEMP. OLEJU L", Alarm.OlejTempP => "TEMP. OLEJU P", Alarm.PaliwoCisnL => "CIŚN. PALIWA L", Alarm.PaliwoCisnP => "CIŚN. PALIWA P",
+        Alarm.LadowanieL => "ŁADOWANIE L", Alarm.LadowanieP => "ŁADOWANIE P", Alarm.ObrotyL => "OBROTY L", Alarm.ObrotyP => "OBROTY P",
+        Alarm.PaliwoMalo => "MAŁO PALIWA", Alarm.PompaL => "POMPA L", Alarm.PompaP => "POMPA P", Alarm.Prad => "PRĄD",
+        Alarm.PradnicaL => "PRĄDNICA L", Alarm.PradnicaP => "PRĄDNICA P", Alarm.Oblodzenie => "LÓD", Alarm.Predkosc => "PRĘDKOŚĆ",
+        Alarm.Podcisnienie => "PODCIŚNIENIE", Alarm.KmZaciety => "ZACIĘCIE", Alarm.KmPusty => "AMUNICJA", Alarm.RadioOdbior => "BAZA NADAJE",
         Alarm.RadarSlaby => "RADAR", _ => "",
     };
 }
