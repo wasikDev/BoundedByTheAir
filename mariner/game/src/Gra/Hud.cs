@@ -477,7 +477,7 @@ public partial class Hud : CanvasLayer
  A / D          lotki (przechylenie)
  Q / E          pedały (ster kierunku)
  ` albo 8       drążek myszą wł./wył.: mysz wychyla drążek (do siebie = nos w górę)
-                i zostaje, PPM = środek, Alt = rozglądanie i klikanie
+                i po chwili bez ruchu sam wraca, PPM = środek od razu, Alt = rozglądanie i klikanie
  Shift / Ctrl   przepustnice + / −
  1 / 2 / 3      przepustnica: lewy / prawy / oba
  Y / H          obroty śmigieł (regulator) + / −

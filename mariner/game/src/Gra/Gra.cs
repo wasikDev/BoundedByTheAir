@@ -1262,7 +1262,7 @@ public partial class Gra : Node3D
             Input.MouseMode = m || !gra ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
         }
         if (Input.IsActionJustPressed("pomoc") && !hud.Pisze) hud.PrzelaczPomoc();
-        if (gra) DrazekKrok();
+        if (gra) DrazekKrok(delta);
         KoloRozkazowKrok();
         if (gra && !hud.MenuWidoczne && !hud.Kolo.Otwarte)
         {   // w fotelu (poza wieżyczkami i burtami) kursor do klikania; Alt trzymany = rozglądanie myszą
