@@ -18,7 +18,8 @@ w fotelu **W/S** drążek, **A/D** lotki, **Q/E** pedały, **Shift/Ctrl** przepu
 **C** kamera zewnętrzna. Stojąc: **WASD** chodzenie po kadłubie, mysz rozglądanie.
 Lot testowy: **F2** na wodę, **F3** w powietrze (3000 ft, 140 kt), **F4** masa 44/50/56 tys. lb, **F5** stan morza, **P** pauza
 (w grze sieciowej: host albo gracz w fotelu pilota). Joystick: drążek = lotki i ster wysokości, prawa gałka X = pedały.
-**` albo 8** (fotel pilota): **drążek myszą**. Mysz wychyla wirtualny drążek i zostawia go tam, gdzie stanął; do siebie = nos w górę,
+**` albo 8** (fotel pilota): **drążek myszą**. Mysz wychyla wirtualny drążek, a po 0,6 s bez ruchu drążek sam wraca na środek (1,2 pełnego wychylenia na sekundę; oba na oko,
+zwłoka w Ustawieniach, 0 = nie wraca, z Altem stoi); do siebie = nos w górę,
 PPM = środek, Alt (trzymany) = rozglądanie i klikanie celownikiem na środku ekranu, pedały dalej Q/E. Mały wskaźnik na dole ekranu: kropka = ręka,
 kółko = drążek, który za nią dochodzi. Opór i bezwładność te same co przy joysticku. Wartości na oko: 300 px do oporu przy czułości 1,0,
 martwa strefa 3 %, krzywa 0,7x + 0,3x³ (`Sim/DrazekMyszy.cs`). Czułość i odwrócenie osi: Ustawienia, zakładka Sterowanie.
