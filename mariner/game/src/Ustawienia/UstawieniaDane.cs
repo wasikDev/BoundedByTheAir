@@ -40,6 +40,7 @@ public sealed class UstawieniaDane
     public double CzuloscMyszy = 1.0;      // mnożnik 0,2…3,0
     public bool OdwrocY;
     public double CzuloscDrazka = 1.0;     // drążek myszą (Sim/DrazekMyszy.cs), mnożnik 0,2…3,0
+    public double PowrotDrazka = 0.6;      // drążek myszą: po tylu s bez ruchu myszy wraca na środek, 0…3 (0 = nie wraca)
     public bool OdwrocDrazek;              // drążek myszą: mysz do siebie = nos w dół
     public int PoleWidzenia = 66;          // pionowe FOV z oczu, 45…75°
     public int SilaDrgan = 100;            // drgania kabiny w widoku z oczu, 0…150 % (0 = brak)
@@ -114,7 +115,7 @@ public sealed class UstawieniaDane
         Skalowanie = Math.Clamp(Skalowanie, 0, 1); JakoscChmur = Math.Clamp(JakoscChmur, 0, 4); Ssao = Math.Clamp(Ssao, 0, 2);
         Czastki = Math.Clamp(Czastki, 0, 2); LicznikFps = Math.Clamp(LicznikFps, 0, 2);
         CzuloscMyszy = Math.Clamp(CzuloscMyszy, 0.2, 3.0);
-        CzuloscDrazka = Math.Clamp(CzuloscDrazka, 0.2, 3.0);
+        CzuloscDrazka = Math.Clamp(CzuloscDrazka, 0.2, 3.0); PowrotDrazka = Math.Clamp(PowrotDrazka, 0, 3);
         PoleWidzenia = Math.Clamp(PoleWidzenia, 45, 75);
         SilaDrgan = Math.Clamp(SilaDrgan, 0, 150); RozmiarNapisow = Math.Clamp(RozmiarNapisow, 0, 2);
         GlosOgolna = Math.Clamp(GlosOgolna, 0, 100); GlosSamolot = Math.Clamp(GlosSamolot, 0, 100);
@@ -143,7 +144,7 @@ public sealed class UstawieniaDane
         W("ssao", Ssao.ToString(CultureInfo.InvariantCulture)); W("czastki", Czastki.ToString(CultureInfo.InvariantCulture));
         W("poswiata", B(Poswiata)); W("licznik_fps", LicznikFps.ToString(CultureInfo.InvariantCulture));
         W("czulosc_myszy", F(CzuloscMyszy)); W("odwroc_y", B(OdwrocY)); W("pole_widzenia", PoleWidzenia.ToString(CultureInfo.InvariantCulture));
-        W("czulosc_drazka", F(CzuloscDrazka)); W("odwroc_drazek", B(OdwrocDrazek));
+        W("czulosc_drazka", F(CzuloscDrazka)); W("odwroc_drazek", B(OdwrocDrazek)); W("powrot_drazka", F(PowrotDrazka));
         W("sila_drgan", SilaDrgan.ToString(CultureInfo.InvariantCulture));
         W("tryb_nauki", B(TrybNauki));
         W("boty", B(BotyNaWolnych)); W("ikony_alarmow", B(IkonyAlarmow)); W("kontrolki", B(Kontrolki));
@@ -188,7 +189,7 @@ public sealed class UstawieniaDane
         u.JakoscChmur = m.ContainsKey("jakosc_chmur") ? I("jakosc_chmur", u.JakoscChmur) : Bo("chmury", true) ? Math.Clamp(u.Ocean, 0, 2) + 1 : 0;
         u.Ssao = m.ContainsKey("ssao") ? I("ssao", u.Ssao) : m.ContainsKey("cienie") ? (u.Cienie >= 2 ? 1 : 0) : u.Ssao;
         u.CzuloscMyszy = D("czulosc_myszy", u.CzuloscMyszy); u.OdwrocY = Bo("odwroc_y", u.OdwrocY); u.PoleWidzenia = I("pole_widzenia", u.PoleWidzenia);
-        u.CzuloscDrazka = D("czulosc_drazka", u.CzuloscDrazka); u.OdwrocDrazek = Bo("odwroc_drazek", u.OdwrocDrazek);
+        u.CzuloscDrazka = D("czulosc_drazka", u.CzuloscDrazka); u.OdwrocDrazek = Bo("odwroc_drazek", u.OdwrocDrazek); u.PowrotDrazka = D("powrot_drazka", u.PowrotDrazka);
         u.SilaDrgan = I("sila_drgan", u.SilaDrgan);
         u.TrybNauki = Bo("tryb_nauki", u.TrybNauki);
         u.BotyNaWolnych = Bo("boty", u.BotyNaWolnych);
