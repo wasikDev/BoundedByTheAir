@@ -61,6 +61,22 @@ static class BotyTest
         S("prądnice silników włączone (ładują od ~1300 obr/min)", y.K.Wl(I("FE_GEN_L")) && y.K.Wl(I("FE_GEN_P")) ? 1 : 0, 1, 1);
         Console.WriteLine($"  meldunki: {meldunkiOpis(meld)}");
 
+        // 1b. pożar lewego silnika: bot-mechanik odcina paliwo (zawór OFF) i nie próbuje go znów uruchamiać
+        y.Wywolaj(Awaria.PozarSilnikaL, s);
+        double tZawor = -1; bool znowuOtwarty = false;
+        for (int i = 0; i < 150 * 120; i++)
+        {
+            b.Krok(Dt, s, y);
+            y.Krok(Dt, s); s.Krok(Dt);
+            meld.AddRange(y.Meldunki); y.Meldunki.Clear();
+            bool zam = y.K.Poz(I("FE_PAL_SIL_L")) == 0;
+            if (zam && tZawor < 0) tZawor = i * Dt;
+            if (tZawor >= 0 && !zam && y.PozarSilnika[0] > 0) znowuOtwarty = true;
+        }
+        S("pożar L: zawór paliwa OFF po (s)", tZawor, 0, 20, "s");
+        S("pożar L: zawór ponownie otwarty przez bota", znowuOtwarty ? 1 : 0, 0, 0);
+        S("pożar L: pożar zgasł po odcięciu paliwa", y.PozarSilnika[0], 0, 0.001);
+
         // 2. kontakt: bot radia stroi GO-9, nadaje CONTACT, baza potwierdza → etap Zameldowano
         y.Misja.Etap = EtapMisji.Kontakt;
         double tZam = -1;

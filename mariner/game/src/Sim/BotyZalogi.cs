@@ -78,7 +78,16 @@ public class BotyZalogi
     bool Mechanik(Samolot s, Systemy y, ListaRozruchu.Wsk w)
     {
         rozruchCzekaj -= 1;
+        // pożar silnika: najpierw odciąć paliwo (zawór OFF) i nie wracać do rozruchu tego silnika, dopóki się pali
+        for (int p = 0; p < 2; p++)
+        {
+            if (y.PozarSilnika[p] <= 0) continue;
+            int zaw = Kabina.I(p == 0 ? "FE_PAL_SIL_L" : "FE_PAL_SIL_P");
+            if (y.K.Poz(zaw) != 0) { y.K.Ustaw(zaw, 0); y.Meldunki.Add($"Mechanik: pożar {(p == 0 ? "lewego" : "prawego")} — odcinam paliwo."); return true; }
+        }
         var r = ListaRozruchu.RuchRozruchu("engineer", y.K, w);
+        for (int p = 0; p < 2; p++)   // lista rozruchu chce zawór SERVICE TANK i rozrusznik — nie przy ogniu
+            if (y.PozarSilnika[p] > 0 && (r.Akcja == (p == 0 ? "rozruch_L" : "rozruch_P") || r.Element == Kabina.I(p == 0 ? "FE_PAL_SIL_L" : "FE_PAL_SIL_P"))) return false;
         if (Ustaw(y, r)) return true;
         switch (r.Akcja)
         {
