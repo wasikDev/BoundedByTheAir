@@ -89,14 +89,16 @@ public static class Wejscie
     public static int WybranySilnik = 2;   // 0, 1 albo 2 = oba
 
     // płynne wychylenia z klawiatury (powrót do zera po puszczeniu)
-    static double kp, kr, kk;
+    static double kp, kr, kk, jp, jr, jk;
 
     /// <summary>Odczyt sterów lotu (tylko gdy gracz siedzi w fotelu pilota).</summary>
-    public static void CzytajStery(Sterowanie s, double dt)
+    public static void CzytajStery(Sterowanie s, double dt, double iasKt = 0)
     {
         double cel(string minus, string plus) => (Input.IsActionPressed(plus) ? 1 : 0) - (Input.IsActionPressed(minus) ? 1 : 0);
         double tp = cel("ster_dol", "ster_gora"), tr = cel("ster_lewo", "ster_prawo"), tk = cel("pedal_lewo", "pedal_prawo");
-        kp = Krok(kp, tp, dt); kr = Krok(kr, tr, dt); kk = Krok(kk, tk, dt);
+        // im szybciej, tym cięższe stery: pilot dłużej się zapiera (pełna siła po 0,6 s na wodzie, ok. 1 s przy 150 kt); puszczone cofa opływ
+        double narast = 1.6 - 0.8 * Math.Clamp((iasKt - 60) / 120, 0, 1);
+        kp = Krok(kp, tp, dt, narast); kr = Krok(kr, tr, dt, narast); kk = Krok(kk, tk, dt, narast);
 
         // joystick: lewa gałka / drążek; oś 2 lub prawa gałka X = pedały; oś przepustnicy (jeśli jest) = gaz
         double jx = 0, jy = 0, jz = 0;
@@ -106,6 +108,9 @@ public static class Wejscie
             jy = Strefa(Input.GetJoyAxis(0, JoyAxis.LeftY));
             jz = Strefa(Input.GetJoyAxis(0, JoyAxis.RightX));
         }
+        // drążek bez force feedbacku: ręka ruszy nim od razu, więc opór oddaje ster, który przy dużej prędkości dochodzi wolniej
+        double szybJ = 6 - 3.5 * Math.Clamp((iasKt - 60) / 120, 0, 1);
+        jx = jr = Jedn.Ku(jr, jx, szybJ * dt); jy = jp = Jedn.Ku(jp, jy, szybJ * dt); jz = jk = Jedn.Ku(jk, jz, szybJ * dt);
         s.Pochylenie = Math.Clamp(kp + jy, -1, 1);   // LeftY w Godocie: + = do siebie (nos w górę)
         s.Przechylenie = Math.Clamp(kr + jx, -1, 1);
         s.Kierunek = Math.Clamp(kk + jz, -1, 1);
@@ -154,9 +159,9 @@ public static class Wejscie
         ustaw(i, k.W[i] + (float)d);
     }
 
-    static double Krok(double v, double cel, double dt)
+    static double Krok(double v, double cel, double dt, double narast)
     {
-        double szyb = cel == 0 ? 3.0 : 1.6;   // na zero szybciej
+        double szyb = cel == 0 ? 3.0 : narast;   // na zero szybciej
         return Jedn.Ku(v, cel, szyb * dt);
     }
 

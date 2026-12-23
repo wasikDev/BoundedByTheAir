@@ -128,6 +128,14 @@ public class Wiatr
         return new W3(-Math.Sin(a) * v, 0, Math.Cos(a) * v);   // wieje Z kierunku, więc powietrze płynie w przeciwną stronę
     }
 
+    /// <summary>Siła turbulencji w miejscu samolotu, m/s RMS (z chmurą i deszczem); do szarpania sterów.</summary>
+    public double Natezenie(double wys, double t, W3 poz)
+    {
+        if (Turbulencja <= 0) return 0;
+        Pogoda.Lokalnie(poz, t, out _, out double mnTurb);
+        return Turbulencja * mnTurb * Math.Clamp(1.2 - wys / 3000, 0.3, 1.2);
+    }
+
     public W3 Wektor(double wys, double t, W3 poz)
     {
         var w = Sredni(wys);

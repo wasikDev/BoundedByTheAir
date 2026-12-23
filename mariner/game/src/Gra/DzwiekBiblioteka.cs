@@ -215,7 +215,7 @@ public partial class Dzwiek
         {
             double sPrze = Math.Abs(prze - pPrze) / dt, sPoch = Math.Abs(poch - pPoch) / dt, sKlap = Math.Abs(klapy - pKlapy) / dt;
             Glosnosc(mech[0], ref glM[0], Math.Clamp(sPrze / 1.5, 0, 1) * 0.5, 10, dt, 0.9 + 0.2 * Math.Clamp(sPrze / 1.5, 0, 1));
-            Glosnosc(mech[1], ref glM[1], Math.Clamp(sPoch / 1.5, 0, 1) * 0.5, 10, dt, 0.9 + 0.2 * Math.Clamp(sPoch / 1.5, 0, 1));
+            Glosnosc(mech[1], ref glM[1], Math.Max(Math.Clamp(sPoch / 1.5, 0, 1) * 0.5, wKabinie ? 0.18 * Drgania.Wysilek : 0), 10, dt, 0.9 + 0.2 * Math.Clamp(sPoch / 1.5, 0, 1));
             Glosnosc(mech[2], ref glM[2], sKlap > 0.01 ? 0.6 : 0, 5, dt);
         }
         Glosnosc(mech[3], ref glM[3], (flagi & Tel.DzPompa) != 0 ? 0.5 : 0, 3, dt);
