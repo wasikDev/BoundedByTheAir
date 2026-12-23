@@ -101,7 +101,6 @@ void fragment() {
     ALPHA = a * krycie;
 }";
     Node3D wnetrze = null!;
-    StandardMaterial3D matPiany = null!, matIskry = null!;
     ShaderMaterial matPyl = null!; Gradient grPyl = null!;
     AudioStreamWav strzal = null!, strzalOdl = null!;
     readonly Random los = new(5);
@@ -110,8 +109,13 @@ void fragment() {
     public Func<W3, W3, int, bool>? Trafienie;
     /// <summary>Ustawia Trafienie: dokładne miejsce na poszyciu. Podkrok lotu ma do 8 m, więc bez tego iskry i dym pojawiały się wewnątrz albo za samolotem.</summary>
     public W3? MiejsceTrafienia;
-    /// <summary>Pocisk myśliwca trafił nasz samolot (miejsce w świecie, rodzaj broni, początek układu) — dźwięk i odłamki.</summary>
-    public event Action<W3, byte, W3>? TrafilNas;
+    /// <summary>Razem z nim: prędkość trafionego Zero (odpryski lecą dalej razem z nim).</summary>
+    public W3 PredkoscTrafionego;
+    /// <summary>Iskry, blaszki i krople w świecie oraz słupy wody.</summary>
+    public readonly Odpryski Odpryski = new() { Name = "Odpryski" };
+    public readonly Pluski Pluski = new() { Name = "Pluski" };
+    /// <summary>Pocisk myśliwca trafił nasz samolot (miejsce i prędkość pocisku w świecie, rodzaj broni, początek układu) — dźwięk i odłamki.</summary>
+    public event Action<W3, W3, byte, W3>? TrafilNas;
     /// <summary>Wszyscy: czy w tym miejscu stoi okręt (iskry zamiast rozbryzgu).</summary>
     public Func<W3, bool>? JestOkret;
     /// <summary>Lokalny strzelec oddał strzał (odrzut kamery).</summary>
@@ -120,6 +124,7 @@ void fragment() {
     public void Zbuduj(Node3D wnetrzeModelu, Geometria geo)
     {
         wnetrze = wnetrzeModelu;
+        Czastki.Kotwica!.AddChild(Odpryski); Czastki.Kotwica.AddChild(Pluski);
         strzal = Strumien(Synteza.Strzal());
         strzalOdl = Strumien(Synteza.Strzal(22, true));
         m2Wieza = WczytajM2("turret", 12); m2Blisko = WczytajM2("ext_near", 12); m2Kadlub = WczytajM2("cab_near", 12); m2Daleko = WczytajM2("ext_far", 12);
@@ -131,8 +136,6 @@ void fragment() {
         mm.Mesh = new PlaneMesh { Size = new Vector2(1, 1), Material = matSmugi };
         smugi = new MultiMeshInstance3D { Multimesh = mm, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, ExtraCullMargin = 16000 };
         AddChild(smugi);
-        matPiany = Czastki.Mat(new Color(0.93f, 0.96f, 1f, 0.85f));
-        matIskry = Czastki.Mat(new Color(1f, 0.7f, 0.3f, 0.8f), true, true);   // świecący punkt zamiast kwadratu
         matPyl = Czastki.MatDym();
         grPyl = Czastki.Grad((0, new Color(0.6f, 0.58f, 0.55f, 0.5f)), (1, new Color(0.7f, 0.7f, 0.7f, 0)));
         var grProch = Czastki.Grad((0, new Color(0.78f, 0.77f, 0.75f, 0)), (0.06f, new Color(0.78f, 0.77f, 0.75f, 0.26f)), (0.4f, new Color(0.82f, 0.82f, 0.82f, 0.15f)), (1, new Color(0.85f, 0.85f, 0.85f, 0)));
@@ -276,6 +279,8 @@ void fragment() {
         matSmugi.SetShaderParameter("krycie", Mathf.Lerp(0.3f, 0.85f, dzien));
         BlyskLufy.UstawPore(dzien);
         foreach (var t in trafienia) t.Krok(dt);
+        Odpryski.Krok(dt, dzien, SamolotWizual.Wek(vSamolotu));   // kamera zewnętrzna też leci z samolotem
+         Pluski.Krok(dt, dzien);
         // najmniejsza szerokość liczona w pikselach ekranu: węższa smuga ginęła między pikselami (świecący środek < 1 piksela)
         var kam = GetViewport().GetCamera3D();
         double katPiksela = 2 * Math.Tan(Mathf.DegToRad(kam?.Fov ?? 60f) / 2) / Math.Max(200f, GetViewport().GetVisibleRect().Size.Y);
@@ -295,15 +300,22 @@ void fragment() {
                 if (p.P.Y <= eta)
                 {
                     var gdzie = new W3(p.P.X, eta, p.P.Z);
-                    if (JestOkret?.Invoke(gdzie) == true) Iskry(gdzie, poczatek); else Rozbryzg(gdzie, poczatek);
+                    bool okret = JestOkret?.Invoke(gdzie) == true;
+                    if (okret) Iskry(gdzie, p.V, poczatek); else Rozbryzg(gdzie, p.V, p.Rodzaj, poczatek);
                     koniec = true;
+                    double kat = -p.V.Y / Math.Max(1, p.V.Dl);
+                    if (!okret && p.Smuga && !p.Odbity && kat < 0.14 && los.NextDouble() < 0.65)
+                    {   // rykoszet: płasko wchodzący pocisk (< ok. 8°) odbija się od wody; tylko smugowe (innych nie widać) i tylko obraz
+                        p.Odbity = true; koniec = false; p.P = gdzie + new W3(0, 0.1, 0);
+                        p.V = new W3(p.V.X, 0, p.V.Z) * (0.35 + 0.25 * los.NextDouble()) + new W3(Gauss() * 12, Math.Abs(p.V.Y) * (0.5 + los.NextDouble()) + 8, Gauss() * 12);
+                    }
                 }
-                else if (JestOkret?.Invoke(p.P) == true) { Iskry(p.P, poczatek); koniec = true; }
+                else if (p.Odbity) { }
+                else if (JestOkret?.Invoke(p.P) == true) { Iskry(p.P, p.V, poczatek); koniec = true; }
                 else if (Trafienie?.Invoke(a, p.P, p.Bron) == true)
                 {
                     var gdzie = MiejsceTrafienia ?? p.P; MiejsceTrafienia = null; koniec = true;
-                    Iskry(gdzie, poczatek);
-                    if (p.Bron >= 100) TrafilNas?.Invoke(gdzie, p.Rodzaj, poczatek); else BlyskTrafienia(gdzie, poczatek);
+                    if (p.Bron >= 100) TrafilNas?.Invoke(gdzie, p.V, p.Rodzaj, poczatek); else BlyskTrafienia(gdzie, p.V, PredkoscTrafionego, poczatek);
                 }
             }
             if (koniec || p.T > Pocisk.CzasZycia) { pociski.RemoveAt(i); continue; }
@@ -335,52 +347,50 @@ void fragment() {
     }
 
     int efektow;
-    void Rozbryzg(W3 gdzie, W3 poczatek)
+    void Rozbryzg(W3 gdzie, W3 v, byte rodzaj, W3 poczatek)
     {
-        if (efektow > 40) return;
-        var p = new CpuParticles3D
-        {
-            Emitting = true, OneShot = true, Amount = 16, Lifetime = 1.0, Explosiveness = 0.95f,
-            Mesh = new QuadMesh { Size = new Vector2(0.8f, 0.8f), Material = matPiany },
-            Direction = Vector3.Up, Spread = 10, InitialVelocityMin = 4, InitialVelocityMax = 10,
-            Gravity = new Vector3(0, -9.8f, 0), ScaleAmountMin = 0.6f, ScaleAmountMax = 1.5f,
-            Position = SamolotWizual.Wek(gdzie - poczatek),
-        };
-        Dodaj(p);
+        var p = Czastki.Kotwica!.ToLocal(SamolotWizual.Wek(gdzie - poczatek));
+        float h = Pluski.Wysokosc(rodzaj);
+        var os = Pluski.Plusk(p, SamolotWizual.Wek(v), h);
+        float vs = Mathf.Sqrt(2 * 9.81f * h);
+        Odpryski.Snop(Odpryski.Kropla, 7, p, os, 0.35f, vs * 0.5f, vs * 1.25f, Vector3.Zero, 0.4f, 0.6f, 1.3f, 0.02f, 0.05f);
     }
 
-    void Iskry(W3 gdzie, W3 poczatek)
+    /// <summary>Pocisk w metalu okrętu: iskry odbite od burty, w stronę, z której przyleciał, i w górę.</summary>
+    void Iskry(W3 gdzie, W3 v, W3 poczatek)
     {
-        if (efektow > 40) return;
-        var p = new CpuParticles3D
-        {
-            Emitting = true, OneShot = true, Amount = 12, Lifetime = 0.35, Explosiveness = 1f,
-            Mesh = new QuadMesh { Size = new Vector2(0.16f, 0.16f), Material = matIskry }, ScaleAmountMin = 0.5f, ScaleAmountMax = 1.3f,
-            Spread = 180, InitialVelocityMin = 5, InitialVelocityMax = 14, Gravity = new Vector3(0, -9.8f, 0), DampingMin = 2, DampingMax = 6,
-            ColorRamp = Czastki.Grad((0, new Color(1, 0.95f, 0.7f, 1)), (0.5f, new Color(1, 0.6f, 0.2f, 0.9f)), (1, new Color(0.8f, 0.2f, 0.05f, 0))),
-            Position = SamolotWizual.Wek(gdzie - poczatek),
-        };
-        Dodaj(p);
+        var p = Czastki.Kotwica!.ToLocal(SamolotWizual.Wek(gdzie - poczatek));
+        var k = SamolotWizual.Wek(v.Norm());
+        var os = new Vector3(-k.X * 0.4f, Mathf.Abs(k.Y) + 0.5f, -k.Z * 0.4f).Normalized();
+        Odpryski.Snop(Odpryski.Iskra, 14, p, os, 0.8f, 8, 55, Vector3.Zero, 3, 0.2f, 0.7f, 0.02f, 0.04f);
     }
 
     readonly BlyskLufy[] trafienia = new BlyskLufy[12];
     int nrTrafienia;
     /// <summary>Pocisk .50 zapalający (M8/M20) w płatowcu Zero: krótki błysk i mały obłok, widoczne z kilkuset metrów.</summary>
-    void BlyskTrafienia(W3 gdzie, W3 poczatek)
+    void BlyskTrafienia(W3 gdzie, W3 v, W3 vCelu, W3 poczatek)
     {
         var k = Czastki.Kotwica!;
-        trafienia[nrTrafienia++ % trafienia.Length].Strzal(k.ToLocal(SamolotWizual.Wek(gdzie - poczatek)), Vector3.Up);
+        var p = k.ToLocal(SamolotWizual.Wek(gdzie - poczatek));
+        trafienia[nrTrafienia++ % trafienia.Length].Strzal(p, Vector3.Up);
+        // snop z blachy wraca w stronę strzelca, a wszystko, co odpadło, leci dalej z prędkością Zero i zostaje w tyle przez opór
+        var wlot = SamolotWizual.Wek((v - vCelu).Norm()); var vc = SamolotWizual.Wek(vCelu);
+        Odpryski.Snop(Odpryski.Iskra, 16, p, (Vector3.Up * 0.3f - wlot).Normalized(), 0.9f, 8, 60, vc, 3.5f, 0.15f, 0.55f, 0.02f, 0.035f);
+        Odpryski.Snop(Odpryski.Blaszka, 5, p, -wlot, 0.9f, 3, 16, vc, 2.2f, 0.7f, 1.8f, 0.05f, 0.16f);
         if (efektow > 30) return;
         Dodaj(new CpuParticles3D
         {
-            Emitting = true, OneShot = true, Amount = 5, Lifetime = 1.1, Explosiveness = 1f, Spread = 180, InitialVelocityMin = 1, InitialVelocityMax = 3,
+            Emitting = true, OneShot = true, Amount = 7, Lifetime = 1.1, Explosiveness = 1f, Spread = 14, Direction = vc.LengthSquared() > 1 ? vc.Normalized() : Vector3.Up,
+            InitialVelocityMin = vc.Length() * 0.25f, InitialVelocityMax = vc.Length() * 0.8f, DampingMin = 150, DampingMax = 220,   // obłok rozciągnięty wzdłuż lotu, zaraz staje w powietrzu
             Mesh = new QuadMesh { Size = new Vector2(1.8f, 1.8f), Material = matPyl }, Gravity = Vector3.Zero, AnimOffsetMax = 1,
             ScaleAmountCurve = Czastki.Rosnie(0.3f), ColorRamp = grPyl, Position = SamolotWizual.Wek(gdzie - poczatek),
         });
     }
 
     /// <summary>Samo trafienie w Zero na obrazie (ujęcia, GraUjeciaWalki.cs).</summary>
-    public void PokazTrafienie(W3 gdzie, W3 poczatek) { Iskry(gdzie, poczatek); BlyskTrafienia(gdzie, poczatek); }
+    public void PokazTrafienie(W3 gdzie, W3 v, W3 vCelu, W3 poczatek) => BlyskTrafienia(gdzie, v, vCelu, poczatek);
+
+    public void PokazRozbryzg(W3 gdzie, W3 v, byte rodzaj, W3 poczatek) => Rozbryzg(gdzie, v, rodzaj, poczatek);
 
     void Dodaj(CpuParticles3D p)
     {

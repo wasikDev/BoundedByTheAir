@@ -18,12 +18,13 @@ public partial class EfektyWalki : Node3D
     AudioStream? pykN, huk20N, wybuchN, pluskN, dalekiN, woda1N, torpedaN;
     StandardMaterial3D mBlysk = null!, mOdlamki = null!;
     ShaderMaterial mDym = null!, mKula = null!;
-    Gradient grDym = null!, grBlysk = null!, grOgienWody = null!;
+    Gradient grSmuga = null!, grDym = null!, grBlysk = null!, grOgienWody = null!;
     int aktywnych;
     double ostatniPyk;
 
     public override void _Ready()
     {
+        Model.AddChild(wnetrze);
         pyk = WrogWizual.Dzwiek(Synteza.Uderzenie(false, 31), false);
         pyk2 = WrogWizual.Dzwiek(Synteza.Uderzenie(false, 37), false);
         huk20 = WrogWizual.Dzwiek(Synteza.Uderzenie(true, 33), false);
@@ -41,12 +42,13 @@ public partial class EfektyWalki : Node3D
         mBlysk = Czastki.Mat(Colors.White, true, true);
         mDym = Czastki.MatDym();
         mKula = Czastki.MatDym(1.7f);   // kula ognia: świeci kolorem rampy, gasnąc robi się dymem
-        // odłamki: strzępy blachy (alfa z tekstury), metal, obracające się w locie
+        // odłamki bomb (EfektyWybuchow.cs): strzępy blachy (alfa z tekstury), metal, obracające się w locie
         mOdlamki = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.58f, 0.6f), AlbedoTexture = Czastki.Blaszka(), Metallic = 0.8f, Roughness = 0.35f,
             Transparency = BaseMaterial3D.TransparencyEnum.AlphaScissor, AlphaScissorThreshold = 0.5f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
         // kłąb po trafieniu: kilkanaście cząstek startuje w jednym punkcie, więc pojedyncza musi być rzadka (≤ 0,2) —
         // przy 0,45 nakładały się w nieprzezroczystą czarną kulę
         grDym = Czastki.Grad((0, new Color(0.5f, 0.48f, 0.45f, 0)), (0.12f, new Color(0.42f, 0.4f, 0.38f, 0.2f)), (0.5f, new Color(0.5f, 0.5f, 0.5f, 0.12f)), (1, new Color(0.6f, 0.6f, 0.6f, 0)));
+        grSmuga = Czastki.Grad((0, new Color(0.16f, 0.15f, 0.14f, 0.55f)), (0.15f, new Color(0.24f, 0.23f, 0.22f, 0.42f)), (0.5f, new Color(0.4f, 0.4f, 0.4f, 0.18f)), (1, new Color(0.55f, 0.55f, 0.55f, 0)));   // rozciągnięta wzdłuż lotu, więc może być gęstsza
         grOgienWody = Czastki.Grad((0, new Color(1, 0.6f, 0.2f, 0)), (0.04f, new Color(1, 0.42f, 0.09f, 0.85f)), (0.3f, new Color(0.75f, 0.2f, 0.03f, 0.7f)), (0.55f, new Color(0.12f, 0.04f, 0.02f, 0.55f)), (0.75f, new Color(0.04f, 0.035f, 0.03f, 0.4f)), (1, new Color(0.05f, 0.05f, 0.05f, 0)));
         grBlysk = Czastki.Grad((0, new Color(1, 0.97f, 0.85f, 1)), (0.35f, new Color(1, 0.65f, 0.2f, 0.9f)), (1, new Color(0.6f, 0.15f, 0.02f, 0)));
     }
@@ -85,38 +87,73 @@ public partial class EfektyWalki : Node3D
         return p;
     }
 
-    /// <summary>Pocisk myśliwca w naszym samolocie (świat). Efekt siedzi na poszyciu w miejscu trafienia: krótki błysk,
-    /// iskry i blaszki zostają w powietrzu za samolotem, dym po 20 mm ciągnie się strugą od dziury przez ~0,7 s.</summary>
-    public void TrafilNas(W3 gdzie, byte rodzaj, W3 poczatek)
+    /// <summary>Iskry i odpryski na zewnątrz (świat) i wewnątrz kadłuba (układ modelu).</summary>
+    public Odpryski Swiat = null!;
+    readonly Odpryski wnetrze = new() { Name = "OdpryskiWnetrze" };
+
+    public void Krok(double dt) => wnetrze.Krok(dt, Mathf.Lerp(0.25f, 0.8f, Mathf.Clamp(Mariner.Gra.Swiat.DzienTeraz, 0, 1)), Vector3.Zero);
+
+    /// <summary>Pocisk myśliwca w naszym samolocie (świat): v pocisku, vNas samolotu. Snop iskier i blaszek odbija się od poszycia zgodnie
+    /// z kątem trafienia i leci dalej z prędkością samolotu, aż wyhamuje go powietrze; do środka kadłuba wpada drugi snop wzdłuż toru
+    /// pocisku. Siły, liczby i rozmiary zgadnięte.</summary>
+    public void TrafilNas(W3 gdzie, W3 v, W3 vNas, byte rodzaj, W3 poczatek)
     {
         var sw = SamolotWizual.Wek(gdzie - poczatek);
         var lok = Wiz.ToLocal(sw);
         var m = Model.ToLocal(sw);   // punkt na poszyciu, układ modelu (+Z do tyłu)
+        var b = Model.GlobalBasis.Orthonormalized();
+        var k = b.Inverse() * SamolotWizual.Wek((v - vNas).Norm());   // kierunek względem nas, układ modelu
+        if (!Wiz.Przebicie(m - k * 0.3f, m + k * 0.3f, out _, out var n)) n = -k;
+        var odbicie = k - 2 * k.Dot(n) * n;
+        var os = b * (n * 0.7f + odbicie * 0.8f).Normalized();
+        var vn = SamolotWizual.Wek(vNas);
+        var p = Czastki.Kotwica!.ToLocal(sw);
         bool dzialko = rodzaj == (byte)RodzajBroni.Dzialko20;
+        bool kadlub = Mathf.Abs(m.X) < 1.35f && m.Y < 4.3f && m.Z < 22;
         double teraz = Time.GetTicksMsec() / 1000.0;
-        var iskra = new QuadMesh { Size = new Vector2(0.07f, 0.07f), Material = mBlysk };
+        var kam = GetViewport().GetCamera3D();
+        float odl = kam != null ? kam.GlobalPosition.DistanceTo(sw) : 10;
+        Drgania.Trafienie((dzialko ? 1f : 0.16f) / (1 + odl * odl / (dzialko ? 40f : 9f)) + (dzialko ? 0.12f : 0));
         if (dzialko)
         {
             Graj(huk20N ?? huk20, lok, Wiz, 9, (huk20N != null ? 0.7f : 0.9f) + 0.2f * GD.Randf());
-            Wyrzut(m, true, 5, 0.08f, new QuadMesh { Size = new Vector2(0.9f, 0.9f), Material = mBlysk }, grBlysk, 0, 1, Vector3.Zero, 1f);
-            Wyrzut(sw, false, 24, 0.35f, iskra, grBlysk, 8, 22, new Vector3(0, -9.8f, 0), 1f, 1f, null, 180, 3);
-            // kłąb dymu zostaje w powietrzu w miejscu wybuchu (samolot od niego odlatuje, więc „ciągnie się” do tyłu).
-            // Wcześniej strumień w układzie modelu: pierwsze klatki rysowały się jako czarna, nieprzezroczysta kula przy dziurze.
-            Wyrzut(sw, false, 10, 1.1f, new QuadMesh { Size = new Vector2(1.4f, 1.4f), Material = mDym }, grDym, 2, 6, new Vector3(0, 0.5f, 0), 1f, 0.9f, null, 180, 2);
-            Wyrzut(sw, false, 10, 1.8f, new QuadMesh { Size = new Vector2(0.07f, 0.05f), Material = mOdlamki, Orientation = PlaneMesh.OrientationEnum.Y }, null, 3, 9, new Vector3(0, -9.8f, 0), 1f);
+            Wyrzut(m + n * 0.1f, true, 5, 0.1f, new QuadMesh { Size = new Vector2(1.1f, 1.1f), Material = mBlysk }, grBlysk, 0, 1, Vector3.Zero, 1f);
+            Swiat.Snop(Odpryski.Iskra, 45, p, os, 0.95f, 10, 90, vn, 4, 0.15f, 0.65f, 0.015f, 0.035f);
+            Swiat.Snop(Odpryski.Blaszka, 22, p, os, 0.8f, 3, 26, vn, 2.0f, 0.8f, 2.2f, 0.03f, 0.13f);
+            // dym wybuchu: wyrwany z samolotu z jego prędkością, po ułamku sekundy stoi w powietrzu, więc rozciąga się w smugę
+            Smuga(sw, vn, 16, 1.6f, 1.7f);
+            if (kadlub)
+            {
+                wnetrze.Snop(Odpryski.Iskra, 26, m + k * 0.05f, k, 0.8f, 5, 40, Vector3.Zero, 3, 0.12f, 0.5f, 0.006f, 0.014f);
+                wnetrze.Snop(Odpryski.Blaszka, 18, m + k * 0.05f, k, 0.8f, 2, 12, Vector3.Zero, 1.5f, 0.5f, 1.3f, 0.01f, 0.04f);
+                Wyrzut(m + k * 0.25f, true, 9, 2.2f, new QuadMesh { Size = new Vector2(1.1f, 1.1f), Material = mDym }, grDym, 1, 4, new Vector3(0, 0.1f, 0), 1f, 0.95f, k, 45, 3);
+            }
         }
         else
         {
-            Wyrzut(sw, false, 8, 0.22f, iskra, grBlysk, 5, 14, new Vector3(0, -9.8f, 0), 0.8f, 1f, null, 180, 3);
-            // 2026-12-15: mały obłoczek pyłu/farby i kilka płatków blachy — przebicie widać też z daleka, nie tylko iskrę
-            Wyrzut(sw, false, 3, 0.6f, new QuadMesh { Size = new Vector2(0.35f, 0.35f), Material = mDym }, grDym, 1, 3, new Vector3(0, 0.3f, 0), 1f, 0.5f, null, 180, 2);
-            Wyrzut(sw, false, 4, 1.0f, new QuadMesh { Size = new Vector2(0.03f, 0.02f), Material = mOdlamki, Orientation = PlaneMesh.OrientationEnum.Y }, null, 2, 6, new Vector3(0, -9.8f, 0), 1f);
+            Swiat.Snop(Odpryski.Iskra, 13, p, os, 0.6f, 8, 60, vn, 5, 0.1f, 0.4f, 0.01f, 0.022f);
+            Swiat.Snop(Odpryski.Blaszka, 5, p, os, 0.7f, 2, 14, vn, 2.5f, 0.5f, 1.3f, 0.015f, 0.05f);
+            Smuga(sw, vn, 5, 0.7f, 0.45f);
+            if (kadlub)
+            {
+                wnetrze.Snop(Odpryski.Iskra, 7, m + k * 0.03f, k, 0.45f, 4, 25, Vector3.Zero, 4, 0.08f, 0.3f, 0.004f, 0.009f);
+                wnetrze.Snop(Odpryski.Blaszka, 6, m + k * 0.03f, k, 0.5f, 1, 7, Vector3.Zero, 1.5f, 0.4f, 1.0f, 0.004f, 0.014f);   // płatki farby i izolacji
+                Wyrzut(m + k * 0.1f, true, 4, 1.0f, new QuadMesh { Size = new Vector2(0.3f, 0.3f), Material = mDym }, grDym, 0.5f, 2, Vector3.Zero, 1f, 0.95f, k, 25, 3);
+                if (Wiz.Przebicie(m + k * 0.04f, m + k * 2.5f, out var wy)) wnetrze.Snop(Odpryski.Iskra, 5, wy - k * 0.02f, -k, 0.9f, 3, 14, Vector3.Zero, 4, 0.08f, 0.25f, 0.004f, 0.009f);
+            }
             if (teraz - ostatniPyk > 0.035)   // seria 7,7 mm: najwyżej ~30 „pyk” na sekundę
             {
                 ostatniPyk = teraz;
                 Graj(pykN ?? (GD.Randf() < 0.5f ? pyk : pyk2), lok, Wiz, 3, (pykN != null ? 1.15f : 0.85f) + 0.35f * GD.Randf());
             }
         }
+    }
+
+    void Smuga(Vector3 sw, Vector3 vn, int ile, float zycie, float rozmiar)
+    {
+        float s = vn.Length();
+        Wyrzut(sw, false, ile, zycie, new QuadMesh { Size = new Vector2(rozmiar, rozmiar), Material = mDym }, grSmuga, s * 0.1f + 1, s * 0.7f + 3, new Vector3(0, 0.4f, 0), 1f, 0.95f,
+            s > 1 ? vn / s : Vector3.Up, s > 1 ? 16 : 180, 160);
     }
 
     /// <summary>Kula ognia paliwa: kłęby startują z objętości (r m), nie z punktu, więc zlewają się w jedną bryłę, która gaśnie w czarny dym.</summary>

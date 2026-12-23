@@ -7,6 +7,8 @@
 //   zero_fl=8  jego flagi (1 dymi, 2 pali się, 4 spada, 8 strzela, 16 paliwo)  wpadl=1  Zero wpada do wody 150 m przed nami
 //   traf=1  nasze pociski trafiają Zero w tym miejscu (sam obraz, co klatkę jedno trafienie)
 //   wybuch=rodzaj,x,z[,ile]  wybuch uzbrojenia (Systemy.Wyb…) tyle m w prawo i do tyłu od samolotu; ile = liczba naraz
+//   woda=rodzaj,x,z  seria pocisków (Pocisk.Rodzaj) w wodę tyle m w prawo i do tyłu od samolotu   stoj=x,y,z  gracz stoi w tym miejscu modelu
+//   nas=x,y,z,kx,ky,kz,rodzaj  pociski Zero trafiają nasze poszycie przy tym punkcie modelu, lecąc w kierunku k (co 3. klatkę)
 //   okret=x,z,kurs°  okręt-cel stoi w tym miejscu względem wybuchu (świat)   tonie=0..1  jego zanurzenie
 //   swiat=x,y,z,kurs°,pochylenie°  kamera stoi w świecie, x i z względem wybuchu, y nad morzem
 // Między ujęciami scena 3D nie jest rysowana (na karcie programowej klatka trwa sekundy), symulacja i cząstki liczą się dalej.
@@ -50,6 +52,7 @@ public partial class Gra
         if (ujeciaW.Count == 0) { GD.Print("UJECIA KONIEC"); ujeciaKatalog = ""; GetTree().Quit(); return; }
         var u = ujeciaW.Peek();
         if (u.P.TryGetValue("patrz", out var pa)) { var v = Liczby(pa); ja.Yaw = v[0] + (MojFotel() is int mf && mf >= 0 ? KierFoteli[mf] : 0); ja.Pitch = v[1]; }   // od razu, żeby broń zdążyła się obrócić
+        if (u.P.TryGetValue("stoj", out var stj)) { var v = Liczby(stj); ja.Poz = new Vector3(v[0], v[1], v[2]); }
         if (ujecieKlatkaW == 0)
         {
             GetViewport().Disable3D = true;
@@ -74,7 +77,20 @@ public partial class Gra
         ujeciaW.Dequeue(); ujecieKlatkaW = 0;
     }
 
-    bool ujecieWpadl;
+    /// <summary>Po ustawieniu samolotu w tej klatce (wcześniej układ modelu jest o klatkę spóźniony).</summary>
+    void TrafieniaUjecia(W3 poz, Kw q)
+    {
+        if (ujeciaW.Count == 0) return;
+        var u = ujeciaW.Peek();
+        if (u.P.TryGetValue("nas", out var na) && czasGry >= u.Czas - 0.1 && ujecieNasNr++ % 3 == 0)
+        {
+            var a = Liczby(na); var kr = new W3(a[3], a[4], a[5]).Norm(); var w = new W3(a[0], a[1] + GD.Randf() * 0.5 - 0.25, a[2] + GD.Randf() * 0.8 - 0.4);
+            W3 S(W3 m) => poz + q.Obroc(m - sim.SrodekMasyModelu);
+            if (NaPoszyciu(S(w - kr * 2), S(w + kr * 2)) is W3 tr) { walka.TrafilNas(tr, vKlatki + q.Obroc(kr) * 600, vKlatki, (byte)a[6], poczatek); if (ujecieNasNr < 10) sys.NoweTrafienia.Add((w, kr, (RodzajBroni)(int)a[6])); }
+        }
+    }
+
+    bool ujecieWpadl; Ujecie? ujecieWodaOst; int ujecieWodaNr, ujecieNasNr;
     W3 ujecieWybuch; Ujecie? ujecieWybuchOst; float[]? ujecieOkret; int ujecieWybuchNr, ujecieWybuchRodzaj;
     /// <summary>Podstawia pierwszego Zero w telemetrii do rysowania (tylko obraz, symulacja bez zmian).</summary>
     float[] TelUjeciaWalki(float[] t, W3 poz, Kw q)
@@ -88,6 +104,15 @@ public partial class Gra
             ujecieWybuchOst = u;
             var a = Liczby(wy); ujecieWybuch = poz + q.Obroc(new W3(a[1], 0, a[2])); ujecieWybuch.Y = 0;
             ujecieWybuchNr += a.Length > 3 ? (int)a[3] : 1; ujecieWybuchRodzaj = (int)a[0];
+        }
+        if (u.P.TryGetValue("woda", out var wd) && czasGry >= u.Czas - 1)
+        {   // seria w wodę: rodzaj pocisku, m w prawo i do tyłu od samolotu; pada wzdłuż kursu, co klatkę jeden pocisk
+            var a = Liczby(wd);
+            if (u != ujecieWodaOst) { ujecieWodaOst = u; ujecieWodaNr = 0; ujecieWybuch = poz + q.Obroc(new W3(a[1], 0, a[2])); ujecieWybuch.Y = 0; }
+            double d = (ujecieWodaNr++ % 26) * 2.2;
+            var w = ujecieWybuch + new W3(GD.Randf() * 3 - 1.5, 0, -d + GD.Randf() * 2);
+            w.Y = Ocean.Wysokosc(w.X, w.Z, czasFal);
+            strz.PokazRozbryzg(w, new W3(60, -330, -700), (byte)a[0], poczatek);
         }
         t = (float[])t.Clone();
         if (ujecieWybuchNr > 0) { t[Tel.WybNr] = ujecieWybuchNr; t[Tel.WybX] = (float)ujecieWybuch.X; t[Tel.WybZ] = (float)ujecieWybuch.Z; t[Tel.WybRodzaj] = ujecieWybuchRodzaj; }
@@ -103,7 +128,7 @@ public partial class Gra
         int b = Tel.Wr0;
         t[b + Tel.WrEtap] = (float)EtapWroga.Atak; t[b + Tel.WrX] = (float)p.X; t[b + Tel.WrY] = (float)p.Y; t[b + Tel.WrZ] = (float)p.Z;
         t[b + Tel.WrQW] = kw.W; t[b + Tel.WrQX] = kw.X; t[b + Tel.WrQY] = kw.Y; t[b + Tel.WrQZ] = kw.Z;
-        if (u.P.ContainsKey("traf") && czasGry >= u.Czas) strz.PokazTrafienie(p + q.Obroc(new W3(GD.Randf() * 4 - 2, 0.3, GD.Randf() * 3 - 1.5)), poczatek);
+        if (u.P.ContainsKey("traf") && czasGry >= u.Czas) strz.PokazTrafienie(p + q.Obroc(new W3(GD.Randf() * 4 - 2, 0.3, GD.Randf() * 3 - 1.5)), vKlatki + q.Obroc(new W3(-600, -80, 400)), vKlatki, poczatek);
         t[b + Tel.WrFlagi] = u.P.TryGetValue("zero_fl", out var f) ? int.Parse(f) : 0;
         return t;
     }

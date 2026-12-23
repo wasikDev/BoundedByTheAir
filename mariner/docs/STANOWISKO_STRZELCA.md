@@ -69,6 +69,12 @@ Flagi: `--wrog=s` (para po s sekundach lotu), `--wrog_odl=m` (odległość pojaw
 
 ## Dziury i instalacje (od 2026-12-14)
 
+Od 2026-12-23: wlot 7,7 mm to czysty otwór, wylot i odłamek rozdarty, 20 mm wyrwa z odgiętymi płatkami blachy (siatka), pęknięciami
+i drobnymi przebiciami wokół (`shadery/samolot.gdshader`, `SamolotWizual.UstawDziury`). Lista dziur w sieci ma 8 liczb na dziurę
+(miejsce, promień, kierunek pocisku, rodzaj), więc host i klienci muszą mieć ten sam build. Iskry, blachę i krople rysuje
+`Gra/Odpryski.cs` (tor z prędkości pocisku i trafionego samolotu), słupy wody `Gra/Pluski.cs`. Smugowe pociski wchodzące w wodę
+płasko odbijają się (tylko obraz). Siły, wysokości i rozmiary zgadnięte.
+
 - Każde trafienie w nas zostawia **dziurę w poszyciu** (shader `samolot.gdshader`, lista do 64 dziur: 7,7 mm ~3 cm,
   20 mm ~15 cm z płatkami rozerwanej blachy). Wyrwa jest przezroczysta (widać niebo, przez dziurę wpada światło), brzeg z gołą
   blachą, wgniecenie i okopcenie. 7,7 mm robi też dziurę wylotową na tym, co trafi za poszyciem. Miejsce szuka host promieniem
