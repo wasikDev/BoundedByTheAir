@@ -62,7 +62,7 @@ public partial class Gra : Node3D
     readonly List<Komunikat> meldunki = new();   // Sim/Komunikaty.cs; na ekranie: Gra/PanelMeldunkow.cs
     bool zimny, hudTel, startZimny = true;
     float fovZrzutu;
-    float zoomFov = 58f, fovAkt = 58f;   // przybliżenie z oczu (kółko myszy), środkowy przycisk = bez przybliżenia
+    float zoomFov = 66f, fovAkt = 66f;   // przybliżenie z oczu (kółko myszy), środkowy przycisk = bez przybliżenia
     bool kursor;                          // w fotelu: widoczny kursor do klikania, z Altem swobodne rozglądanie
     Vector2 pozKursora;
     Vector2? myszTest;                    // zrzuty: --mysz=x,y udaje kursor w tym miejscu
@@ -1374,7 +1374,9 @@ public partial class Gra : Node3D
         DrzenieRany(czasGry);
         ranyEkran.Aktualizuj(MojeZdrowie(), !Zewnatrz, delta, dzwiek);
         if (KomunikatRany() is { Length: > 0 } kr) kom = kom == "" ? kr : kom + "\n" + kr;
+        KrokProbyChodu();
         RuchGracza(delta);
+        KrokSiadania((float)delta);
         KlawiszeGlowy(delta);
         Polecenia();
         BotyStrzelcy(delta);
@@ -1396,7 +1398,7 @@ public partial class Gra : Node3D
         }
         else if (!kameraZewn)
         {
-            var lok = ObrotCiala((float)delta) * new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch);
+            var lok = ObrotCiala((float)delta) * new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch) * new Basis(PatrzSiadania());
             var oko = oczyModel + lok * wstrzas.Przesuniecie(Ustawienia.D.KomfortKamery);
             var wzgl = new W3(oko.X, oko.Y, oko.Z) - sim.SrodekMasyModelu;
             float ruchGlowy = SilaRuchuGlowy();
@@ -1488,7 +1490,7 @@ public partial class Gra : Node3D
             Rozbryzg(new W3(red.X, Ocean.Wysokosc(red.X, red.Z, czas), red.Z), Math.Clamp(tel[Tel.Ias] / 80f, 0.4f, 1.3f));
         }
         poprzNaWodzie = naWodzie;
-        // pole widzenia (pionowe): z oczu 58° ≈ 80° w poziomie przy 16:9 — przy 70° (≈ 102°) wnętrze wyglądało na małe,
+        // pole widzenia (pionowe): z oczu 66° ≈ 98° w poziomie przy 16:9 (do 2026-12-23 58° ≈ 89°: ciasno, mało podłogi) — przy 70° (≈ 102°) wnętrze wyglądało na małe,
         // a gracz na za dużego; z zewnątrz szerzej
         fovAkt = Mathf.Lerp(fovAkt, zoomFov, 1 - Mathf.Exp(-12f * (float)delta));
         CelownikKamera(ref kamSw, ref kamBaza, poz, q, tel);   // GraCelownik.cs: widok przez celownik bombowy
@@ -1648,7 +1650,7 @@ public partial class Gra : Node3D
     {
         int f = MojFotel();
         if (f < 0 && NaZewnatrz) return OczyPoza();
-        float oczy = wn.Jest ? (float)wn.Oczy(ja.Poz.X, ja.Poz.Z, ja.Poz.Y, Oczy) : Oczy;
+        float oczy = oczyStoj;
         if (f < 0) oczy = Mathf.Max(0.3f, oczy - (float)postawa.ObnizenieOczu);   // przykucnięty przy dużym g albo leży
         var baza = f >= 0 ? Fotele[f] : ja.Poz + new Vector3(0, oczy, 0);
         if (f < 0 && postawa.S is PostawaZalogi.Stan.Leci or PostawaZalogi.Stan.Trzyma)   // w locie i wisząc oczy w kuli ciała (nie wychodzą przez poszycie)
@@ -1677,7 +1679,16 @@ public partial class Gra : Node3D
             var (przod, nad) = bw == "BOW" ? (0.27f, 0.22f) : (0.12f, 0.04f);
             baza = kw.Os + kier * (przod - 0.38f) + gora * nad;
         }
-        if (f < 0) baza += oczyDojscie;
+        if (f < 0)
+        {
+            baza += oczyDojscie;
+            if (!Ustawienia.D.KomfortKamery && postawa.S == PostawaZalogi.Stan.Stoi)
+            {   // kołysanie w rytm kroków
+                var (kp, kg) = chod.Kolysanie();
+                baza += new Basis(Vector3.Up, ja.Yaw) * new Vector3((float)kp, (float)kg, 0);
+            }
+        }
+        if (siadT < 1) baza += siadOczy * Reszta(siadT);
         return PrzesunGlowe(baza, f >= 0 ? KierFoteli[f] : ja.Yaw);
     }
 
@@ -1763,7 +1774,7 @@ public partial class Gra : Node3D
                 // wstajesz tam, skąd usiadłeś (pozycja stojąca nie zmienia się na stanowisku); model bez wnętrza: za fotelem.
                 // Kto zaczął lot od razu na stanowisku (menu, powrót po rozłączeniu), wstaje przy nim, a nie w kabinie pilotów.
                 StanPrzyFotelu(fotel);
-                ja.Yaw = KierFoteli[fotel];
+                ObrocPlynnie(KierFoteli[fotel], ja.Pitch);
                 siec.ProsbaOFotel(-1);
             }
             else
@@ -1772,7 +1783,7 @@ public partial class Gra : Node3D
                 float Odl(int i) => new Vector2(ja.Poz.X - Fotele[i].X, ja.Poz.Z - Fotele[i].Z).Length();
                 if (b >= 0 && zab >= 0 && Odl(zab) < Odl(b)) b = -1;   // bliżej jest zabity — F go ściąga, a nie sadza obok
                 if (b >= 0 && !MozeSiascZeSkrzynka(b)) return;
-                if (b >= 0) { siec.ProsbaOFotel(b); ja.Yaw = KierFoteli[b]; ja.Pitch = 0; }
+                if (b >= 0) { siec.ProsbaOFotel(b); ObrocPlynnie(KierFoteli[b], 0); }
                 else if (zab < 0 && BliskiFotel(true) is int z && z >= 0) meldunki.Add(($"Stanowisko zajęte: {NazwyFoteli[z]} — {KtoSiedzi(z)}.", czasGry));
             }
         }
@@ -1861,7 +1872,7 @@ public partial class Gra : Node3D
     /// <summary>Oczy poza fotelem bez wygładzania (do liczenia skoku między stanami).</summary>
     Vector3 OczyPozaFotelem() => postawa.S is PostawaZalogi.Stan.Leci or PostawaZalogi.Stan.Trzyma
         ? OczyWCiele()
-        : ja.Poz + new Vector3(0, Mathf.Max(0.3f, (wn.Jest ? (float)wn.Oczy(ja.Poz.X, ja.Poz.Z, ja.Poz.Y, Oczy) : Oczy) - (float)postawa.ObnizenieOczu), 0);
+        : ja.Poz + new Vector3(0, Mathf.Max(0.3f, oczyStoj - (float)postawa.ObnizenieOczu), 0);
 
     void RuchCiala(double dt, int fotel)
     {
@@ -1897,7 +1908,7 @@ public partial class Gra : Node3D
                 if (kier.LengthSquared() > 1) kier = kier.Normalized();
                 kier *= 0.5f * MojChod();
                 if (MojaPow() is int mp && mp >= 0)
-                    kier = new Basis(ObrotNaPow(mp)) * new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * MojChod() * postawa.MnoznikChodu);
+                    kier = new Basis(ObrotNaPow(mp)) * new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(ChodGracza.Predkosc * MojChod() * postawa.MnoznikChodu);
                 var st = postawa.KrokTrzymania(dt, PostawaZalogi.Sila(new W3(tp[Tel.SilaX], tp[Tel.SilaY], tp[Tel.SilaZ]), qKlatki), new W3(tp[Tel.OmX], tp[Tel.OmY], tp[Tel.OmZ]),
                     new W3(tp[Tel.EpsX], tp[Tel.EpsY], tp[Tel.EpsZ]), sim.SrodekMasyModelu, wn, new W3(kier.X, kier.Y, kier.Z), MojaRana() >= RanyZalogi.Ciezko);
                 ja.Poz = new Vector3((float)st.X, (float)st.Y, (float)st.Z);
@@ -1934,7 +1945,7 @@ public partial class Gra : Node3D
         if (fotel < 0 && postawa.S is PostawaZalogi.Stan.Stoi or PostawaZalogi.Stan.Upadl && (!Zewnatrz && !hud.MenuWidoczne || pdx != 0 || pds != 0))
         {
             var c = Zewnatrz || hud.MenuWidoczne || hud.Pisze ? Vector2.Zero : Wejscie.Chod();
-            var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(1.4 * dt * MojChod() * postawa.MnoznikChodu);
+            var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(ChodGracza.Predkosc * MojChod() * postawa.MnoznikChodu);   // m/s
             if (postawa.S == PostawaZalogi.Stan.Stoi)
             {   // brodzenie w wodzie i mijanie innych stojących (ludzi i chodzącego bota)
                 if (ostatniaTel is { } tw && tw.Length >= Tel.Ile) ruch *= (float)Systemy.ChodWWodzie(Systemy.GlebokoscWody(ja.Poz.Z, ja.Poz.Y, k => tw[Tel.Woda0 + k]));
@@ -1950,14 +1961,20 @@ public partial class Gra : Node3D
             if (wn.Jest && postawa.S == PostawaZalogi.Stan.Stoi)
             {   // strome schodki i próg tunelu ogonowego: w pionie najwyżej 0,7 m/s (C); przy grodzi ciało samo trafia w drzwi
                 double nach = wn.Nachylenie(ja.Poz.X, ja.Poz.Z, ja.Poz.Y);
-                if (nach > 0.5) ruch.Z *= (float)Math.Min(1, 0.5 / nach);
-                if (Mathf.Abs(ruch.Z) > Mathf.Abs(ruch.X) && Mathf.Abs(ruch.Z) > 1e-6f) ruch.X += (float)wn.KuDrzwiom(ja.Poz.X, ja.Poz.Y, ja.Poz.Z, ruch.Z);
+                if (nach > 0.5) ruch.Z *= (float)Math.Min(1, ChodGracza.PionSchodki / (ChodGracza.Predkosc * nach));
             }
+            if (postawa.S == PostawaZalogi.Stan.Stoi)
+            {   // rozpęd i hamowanie (Sim/ChodGracza.cs)
+                var (rx, rs) = chod.Rozped(dt, ruch.X, ruch.Z);
+                ruch = new Vector3((float)rx, 0, (float)rs);
+                if (wn.Jest && Mathf.Abs(ruch.Z) > Mathf.Abs(ruch.X) && Mathf.Abs(ruch.Z) > 1e-6f) ruch.X += (float)wn.KuDrzwiom(ja.Poz.X, ja.Poz.Y, ja.Poz.Z, ruch.Z);
+            }
+            else { chod.Reset(); ruch = Vector3.Zero; }
             ruch += new Vector3((float)pdx, 0, (float)pds);
             var przed = ja.Poz;
             if (wn.Jest)
             {
-                var (x, h, s) = wn.Ruch(ja.Poz.X, ja.Poz.Y, ja.Poz.Z, ruch.X, ruch.Z);
+                var (x, h, s) = chod.Krok(wn, ja.Poz.X, ja.Poz.Y, ja.Poz.Z, ruch.X, ruch.Z);
                 // ściana/mebel zatrzymał dryf — gaś prędkość w tej osi
                 if (postawa.VX != 0 || postawa.VS != 0) postawa.Zatrzymane(pdx != 0 && Math.Abs(x - przed.X) < Math.Abs(pdx) * 0.5, pds != 0 && Math.Abs(s - przed.Z) < Math.Abs(pds) * 0.5);
                 ja.Poz = new Vector3((float)x, (float)h, (float)s);
@@ -1972,9 +1989,15 @@ public partial class Gra : Node3D
                 ja.Poz = p;
             }
             // kroki z biblioteki: co ~0,7 m drogi (w poziomie)
-            if (postawa.S == PostawaZalogi.Stan.Stoi) droga += ja.Poz.DistanceTo(przed);   // ślizgający się po podłodze nie tupie
-            if (droga > 0.7f) { droga = 0; dzwiek.Krok(); }
+            if (chod.Kroki(dt, postawa.S == PostawaZalogi.Stan.Stoi ? ja.Poz.DistanceTo(przed) : 0)) dzwiek.Krok();   // ślizgający się po podłodze nie tupie
         }
+        else chod.Reset();
+        if (MojFotel() < 0 && wn.Jest)   // nie „fotel”: wstanie zmienia go w tej samej klatce
+        {   // schyla się od razu (nadproże), prostuje płynnie; do 2026-12-23 kamera wyskakiwała w górę tuż za drzwiami
+            float cel = (float)wn.Oczy(ja.Poz.X, ja.Poz.Z, ja.Poz.Y, Oczy);
+            oczyStoj = cel < oczyStoj ? cel : oczyStoj + (cel - oczyStoj) * (1 - Mathf.Exp(-(float)dt / 0.18f));
+        }
+        else oczyStoj = Oczy;
         // skok oczu w jednej klatce (stopień, zmiana postawy) rozłożony na ~0,3 s
         bool wPowietrzu(PostawaZalogi.Stan st) => st is PostawaZalogi.Stan.Leci or PostawaZalogi.Stan.Trzyma;
         if (fotel >= 0) oczyDojscie = Vector3.Zero;
@@ -1985,6 +2008,40 @@ public partial class Gra : Node3D
 
     float droga;
     float kamPrzechyl;
+    readonly ChodGracza chod = new();
+    float oczyStoj = Oczy;   // wysokość oczu stojącego nad stopami, płynnie w górę
+
+    // siadanie i wstawanie: oczy i kierunek patrzenia przechodzą z miejsca na miejsce w 0,4 s; do 2026-12-23 skok w jednej klatce
+    const float CzasSiadania = 0.4f;   // s (C)
+    Vector3 siadOczy; float siadT = 1;                              // przesunięcie oczu do starego miejsca
+    Quaternion obrotPatrz = Quaternion.Identity; float obrotT = 1;   // obrót do starego kierunku (u klienta zaczyna się przed zgodą hosta na fotel)
+    Vector3 oczyKlatki; int fotelKlatki = -2;
+
+    void ObrocPlynnie(float yaw, float pitch)
+    {
+        var bylo = Quaternion.FromEuler(new Vector3(ja.Pitch, ja.Yaw, 0)) * PatrzSiadania();
+        ja.Yaw = yaw; ja.Pitch = pitch;
+        obrotPatrz = (Quaternion.FromEuler(new Vector3(pitch, yaw, 0)).Inverse() * bylo).Normalized(); obrotT = 0;
+    }
+
+    /// <summary>Raz na klatkę, po ruchu gracza: zmiana fotela zaczyna przejście od tego, co było widać w poprzedniej klatce.</summary>
+    void KrokSiadania(float dt)
+    {
+        int f = MojFotel();
+        siadT = Mathf.Min(1, siadT + dt / CzasSiadania); obrotT = Mathf.Min(1, obrotT + dt / CzasSiadania);
+        if (fotelKlatki != -2 && f != fotelKlatki && !NaZewnatrz)
+        {
+            siadT = 1;
+            var skok = oczyKlatki - OczyModel();
+            // dalej to nie siadanie, tylko wybór stanowiska z menu albo zrzut
+            if (skok.Length() < 1.6f) { siadOczy = skok; siadT = 0; }
+        }
+        fotelKlatki = f;
+        oczyKlatki = OczyModel();
+    }
+
+    static float Reszta(float t) => 1 - Mathf.SmoothStep(0, 1, t);
+    Quaternion PatrzSiadania() => obrotT >= 1 ? Quaternion.Identity : Quaternion.Identity.Slerp(obrotPatrz, Reszta(obrotT));
 
     double poprzWPowietrzu;
     readonly GlowaZalogi glowaCiala = new();
@@ -2114,7 +2171,7 @@ public partial class Gra : Node3D
             }
             else
             {
-                float czul = 0.003f * fovAkt / 58f;   // przy przybliżeniu wolniej
+                float czul = 0.003f * fovAkt / Ustawienia.D.PoleWidzenia;   // przy przybliżeniu wolniej
                 ja.Yaw -= mysz.X * czul;
                 ja.Pitch = Mathf.Clamp(ja.Pitch - mysz.Y * czul, -1.4f, 1.4f);
                 if (MojFotel() is int f && f >= 0 && KluczeFoteli[f] != "turret_dorsal")   // grzbietowa: pełne 360°
