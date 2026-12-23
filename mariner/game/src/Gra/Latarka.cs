@@ -1,7 +1,7 @@
 // Latarka załogi (2026-12-21, user: „daj lampkę załodze, bo ciężko po ciemku coś włączyć”).
 // Wzór z epoki: kątowa latarka wojskowa (typu TL-122, dwie baterie D, żarówka ok. 2 W) z kapturkami filtrów
 // w podstawie; nocą w samolocie używano czerwonego filtra, żeby nie psuć adaptacji oka do ciemności.
-// Klawisz Tab: wyłączona → czerwona → biała → wyłączona. Widać ją u innych graczy (InfoGracza.Latarka).
+// Klawisz L: wyłączona → czerwona → biała → wyłączona. Widać ją u innych graczy (InfoGracza.Latarka).
 // Wszystkie liczby (energia, zasięg, kąt, kolory, miejsce w ręce) to OCENA, nie pomiar.
 using System;
 using Godot;

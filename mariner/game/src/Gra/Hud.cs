@@ -338,7 +338,7 @@ public partial class Hud : CanvasLayer
             }
             else if (Ustawienia.D.TrybNauki && !(wynik && stanowisko == "radio") && Prowadzenie.Zadanie(stanowisko, syt, kab) is { } z) (ty, el) = z;
         }
-        misjaL.Text = $"MISJA: {Mariner.Sim.Misja.OpisEtapu(e)} · {wspolne}\nTY: {ty}" + (Ustawienia.D.TrybNauki && etap != Mariner.Sim.EtapMisji.Koniec ? "   (L: rozkaz i instrukcja)" : "");
+        misjaL.Text = $"MISJA: {Mariner.Sim.Misja.OpisEtapu(e)} · {wspolne}\nTY: {ty}" + (Ustawienia.D.TrybNauki && etap != Mariner.Sim.EtapMisji.Koniec ? "   (kropka: rozkaz i instrukcja)" : "");
         return el;
     }
 
@@ -492,7 +492,7 @@ public partial class Hud : CanvasLayer
  Enter          radio: NADAJ wybraną depeszę kluczem automatycznym; Backspace = przerwij
  O              omówienie lotu (raport dla całej załogi; w locie wstępny)
  F12            zgłoszenie błędu / notatka (zapis + zrzut ekranu)
- .  (albo Num +)  trzymaj: kołowe menu rozkazów dla botów — rola, potem rozkaz (ogień, radio, mechanik, raport)
+ Tab (Num +)    trzymaj: kołowe menu rozkazów dla botów — rola, potem rozkaz (ogień, radio, mechanik, raport)
 
 KABINA (w fotelu kursor myszy, stojąc celownik na środku ekranu)
  Alt (trzymaj)  w fotelu: rozglądanie myszą
@@ -510,8 +510,8 @@ GRACZ
  C              kamera zewnętrzna (mysz obraca, kółko przybliża)
  V              widok z 3. osoby: za samolotem (mysz rozgląda się, kółko oddala, środkowy przycisk — za ogon)
  Esc            menu (tam: Ustawienia — grafika, mysz, dźwięk)
- Tab            latarka: czerwony filtr / białe światło / wyłącz (widzą ją inni)
- L              checklisty na podkładce (kolejne strony, po ostatniej chowa)
+ L              latarka: czerwony filtr / białe światło / wyłącz (widzą ją inni)
+ .              checklisty na podkładce (kolejne strony, po ostatniej chowa)
 
 LOT TESTOWY (pilot lub host)
  F2  na wodę     F3  w powietrze (3000 ft, 140 kt)

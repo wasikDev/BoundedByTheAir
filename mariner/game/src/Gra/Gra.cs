@@ -270,7 +270,7 @@ public partial class Gra : Node3D
         AddChild(uzbrWiz);
         swiatlaZewn = new SwiatlaZewnetrzne { Name = "SwiatlaZewn" };   // światła pozycyjne, reflektory, rozpoznawcze
         wnetrze.AddChild(swiatlaZewn);
-        checklisty = new Checklisty { Name = "Checklisty" };            // L: checklisty na podkładce
+        checklisty = new Checklisty { Name = "Checklisty" };            // kropka: checklisty na podkładce
         AddChild(checklisty);
         walka.Swiat = strz.Odpryski;
         strz.TrafilNas += (p, v, r, pocz) => walka.TrafilNas(p, v, vKlatki, r, pocz);
@@ -1761,7 +1761,7 @@ public partial class Gra : Node3D
         if (Input.IsActionJustPressed("kamera")) kameraZewn = !kameraZewn;
         if (Input.IsActionJustPressed("widok3")) { widok3 = !widok3; kameraZewn = false; poscigStart = true; poscigYaw = 0; poscigPitch = -0.12f; }
         if (Input.IsActionJustPressed("kamera") && kameraZewn) widok3 = false;
-        if (Input.IsActionJustPressed("latarka") && Sprawny())
+        if (Input.IsActionJustPressed("latarka") && Sprawny() && !mapa.Visible)   // L przy arkuszu nawigatora czyści namiary
         {   // Gra/Latarka.cs: wyłączona → czerwona → biała
             ja.Latarka = Latarka.Nastepny(ja.Latarka);
             meldunki.Add((Latarka.Opis(ja.Latarka), czasGry)); if (meldunki.Count > MaksKomunikatow) meldunki.RemoveAt(0);

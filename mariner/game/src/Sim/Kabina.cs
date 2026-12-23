@@ -153,8 +153,8 @@ public static partial class Kabina
             P($"IFF_{i}", $"IFF — przełącznik {i} ({(i == 3 ? "DESTRUCT" : i == 1 ? "zasilanie" : "nadawanie")})", 0, "OFF", "ON");
         }
         P("IFF_TRYB", "IFF — tryb", 0, "1", "2", "3", "4");
-        M("PODKLADKA_L", "Podkładka z checklistą (lewa burta, pilot) — klik: kolejna strona, po ostatniej chowa (jak L)");
-        M("PODKLADKA_P", "Podkładka z checklistą (prawa burta, drugi pilot) — klik: kolejna strona, po ostatniej chowa (jak L)");
+        M("PODKLADKA_L", "Podkładka z checklistą (lewa burta, pilot) — klik: kolejna strona, po ostatniej chowa (jak kropka)");
+        M("PODKLADKA_P", "Podkładka z checklistą (prawa burta, drugi pilot) — klik: kolejna strona, po ostatniej chowa (jak kropka)");
 
         Def[I("CHOR_L")].Oslona = "CHOR_OSL_L"; Def[I("CHOR_P")].Oslona = "CHOR_OSL_P";
         for (int i = 1; i <= 2; i++) { Def[I($"FLARY_{i}")].Oslona = $"FLARY_OSL_{i}"; Def[I($"TORP_{i}")].Oslona = $"TORP_OSL_{i}"; }
