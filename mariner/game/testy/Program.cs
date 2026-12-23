@@ -56,6 +56,7 @@ static class Program
             ["atole"] = () => AtoleTest.Uruchom(geo),   // atole Marshalla: laguna bazy, fale, rafa
             ["start_kadlub"] = () => StartKadlubTest.Uruchom(geo),   // pękanie dna przy rozbiegu (warunki jak w grze)
             ["poza_samolotem"] = () => PozaSamolotemTest.Uruchom(geo),   // wyjście na skrzydło, pływanie, łowienie
+            ["rozkazy"] = () => BotyTest.Rozkazy(),   // kołowe menu rozkazów dla botów, sekundy
             ["boty"] = () => BotyTest.Uruchom(geo),   // boty na wolnych stanowiskach
             ["boty_celnosc"] = () => BotyCelnoscTest.Uruchom(geo),   // celność botów strzelców przeciw A6M
             ["misja_cala"] = () => MisjaCalaTest.Uruchom(geo),   // cała misja: rozruch, sektor, meldunek, atak, powrót, kotwica
