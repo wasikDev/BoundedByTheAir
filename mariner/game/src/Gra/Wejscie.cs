@@ -34,7 +34,7 @@ public static class Wejscie
         ("choragiewka", new[] { Key.K }),
         ("zaplon", new[] { Key.I }),
         ("usiadz", new[] { Key.F }),
-        ("latarka", new[] { Key.Tab }),                  // latarka: wyłączona → czerwona → biała (Gra/Latarka.cs)
+        ("latarka", new[] { Key.L }),                     // latarka: wyłączona → czerwona → biała (Gra/Latarka.cs)
         ("kamera", new[] { Key.C }),
         ("widok3", new[] { Key.V }),
         ("glowa_gora", new[] { Key.Kp8 }),                // przesuwanie głowy (jak OpenTrack/TrackIR): numeryczna 8/2/4/6
@@ -76,6 +76,7 @@ public static class Wejscie
         ("skok", new[] { Key.Space }),                   // na skrzydle i grzbiecie kadłuba: skok
         ("checklista_dalej", new[] { Key.L }),           // kartka checklisty na podkładce: następny punkt (Gra/Checklisty.cs)
         ("mapa_czysc", new[] { Key.L }),                 // arkusz nawigatora: wyczyść namiary i kontakty (Gra/MapaNawigatora.cs)
+        ("kolo_rozkazow", new[] { Key.Tab, Key.KpAdd }),   // trzymaj (Tab albo Num +): kołowe menu rozkazów dla botów (Gra/KoloRozkazow.cs)
         ("zgloszenie", new[] { Key.F12 }),               // notatka testera / zgłoszenie błędu                       // arkusz nawigatora (przy stole nawigatora)
     };
 
@@ -105,7 +106,10 @@ public static class Wejscie
         ("kotwica", "Kotwica"), ("ponton", "Ponton"), ("ponton_odczep", "Odetnij linę pontonu"), ("opusc_samolot", "Opuść samolot"),
         ("wrog_teraz", "Atak Zero (test)"), ("omowienie", "Omówienie lotu"),
         ("pauza", "Pauza"), ("hud_tel", "Telemetria"), ("hud_caly", "Ukryj cały HUD"), ("pokaz_awarie", "Lista awarii"),
+        ("kolo_rozkazow", "Koło rozkazów dla botów (trzymaj)"),
         ("pomoc", "Ściągawka"), ("zgloszenie", "Zgłoszenie błędu"),
+        ("reset_woda", "Test: start na wodzie"), ("reset_powietrze", "Test: start w powietrzu"), ("masa", "Test: masa"), ("stan_morza", "Test: stan morza"),
+        ("awarie_losowe", "Test: losowe awarie"), ("awaria_teraz", "Test: awaria teraz"), ("napraw", "Test: napraw wszystko / lecz"), ("zimny_start", "Test: zimny start"),
     };
 
     /// <summary>Gdy trwa przypisywanie klawisza, Esc kończy tylko przypisywanie (nie otwiera menu).</summary>

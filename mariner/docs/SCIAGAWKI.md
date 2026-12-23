@@ -3,7 +3,9 @@
 Jedna kartka na stanowisko. Pełne opisy: `STANOWISKO_*.md`, `KOKPIT_GRA.md`, `MISJA_PATROLOWA.md`, `NARZEDZIA_NAWIGATORA.md`.
 Klawisze wspólne: **F** usiądź/wstań, **F1** pomoc, **Alt** rozglądanie w fotelu, kółko = zoom, **Num 8/2/4/6** przesuwa głowę (góra/dół/lewo/prawo, trzymaj), **Num 5** głowa na środek, **O = omówienie lotu**, **F12 = zgłoszenie błędu**
 (opisz, Enter; zapis z zrzutem ekranu w katalogu `zgloszenia` obok exe — po teście prześlijcie ten katalog).
-**Tab = latarka** (czerwony filtr → białe światło → wyłącz; inni widzą snop i soczewkę w twojej ręce; czerwona nie psuje oczu przyzwyczajonych do ciemności).
+**L = latarka** (czerwony filtr → białe światło → wyłącz; inni widzą snop i soczewkę w twojej ręce; czerwona nie psuje oczu przyzwyczajonych do ciemności).
+
+**Tab (albo Num +) trzymany = koło rozkazów dla botów:** wychyl kursor ku roli (strzelcy, radio, mechanik, nawigator, radar, 2. pilot, cała załoga) i dalej, potem ku rozkazowi, puść klawisz. Puszczenie w środku anuluje.
 **Komunikaty:** kartka po lewej = do twojego stanowiska, z czerwoną kreską = alarm całej załogi, wąski pasek papieru = sprawa innych.
 **Zawieszki pod wierszem misji:** duże z podpisem = twoje, małe = u innych; obrączka żółta = uwaga, czerwona = alarm, niebieska = informacja (L / P = strona).
 **Kontrolka przy wskaźniku** miga, gdy wskazanie wyszło poza zakres. U mechanika tarcze mają strefy: żółta = uważaj, czerwona = uszkodzenie. Zawieszki i kontrolki wyłącza się w Ustawienia > Komfort i napisy.
@@ -75,7 +77,7 @@ mechanik rozruch L i P → prądnice. Radio i radar ruszają, gdy mechanik da im
 Odprawa na wodzie → start → **sektor** z rozkazu (prawy górny róg ekranu) → radar łapie **okręt** → radio **melduje bazie**
 → powrót na radiolatarnię → **wodowanie ≤ 5 km od bazy**, < 10 kt → podsumowanie. **F2** po końcu = nowy lot i sektor.
 
-**L = podkładka przez cały lot:** strona „Rozkaz i zadania” (sektor, IFF, QNH, odhaczone etapy, kto zrzuca bomby, a kto torpedy) i instrukcja
+**Kropka = podkładka przez cały lot:** strona „Rozkaz i zadania” (sektor, IFF, QNH, odhaczone etapy, kto zrzuca bomby, a kto torpedy) i instrukcja
 Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dziobu („30° w lewo, 25 Mm”), a wiersz **TY**, co masz teraz zrobić (tryb nauki).
 
 **Kto co zrzuca:** **bomby = bombardier**, **torpedy = piloci**. Rozkaz ataku przychodzi dopiero, gdy baza potwierdzi depeszę CONTACT.

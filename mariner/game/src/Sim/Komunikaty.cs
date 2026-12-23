@@ -29,7 +29,7 @@ public static class Komunikaty
         ("Mechanik", "MECHANIK", Mech), ("Bombardier:", "BOMBARDIER", BombPiloci), ("Radio:", "RADIO", Radio), ("Radar:", "RADAR", RadarNawig),
         ("Nawigator:", "NAWIGATOR", NawigPiloci), ("Drugi pilot:", "DRUGI PILOT", Piloci), ("Słuchawki ATA", "ATA", Piloci), ("Baza:", "BAZA", BazaDo),
         ("IFF:", "IFF", Piloci), ("Kuchnia:", "KUCHNIA", Nikt), ("Misja:", "MISJA", BazaDo), ("Strzelec", "STRZELEC", Strzelcy),
-        ("ROZKAZ", "ROZKAZ", Wszyscy), ("Pilot:", "PILOT", Piloci), ("Piloci:", "PILOCI", Piloci), ("Załoga:", "ZAŁOGA", Piloci), ("Ogień:", "KADŁUB", Mech), ("Woda w kadłubie:", "KADŁUB", Mech),
+        ("ROZKAZ", "ROZKAZ", Wszyscy), ("Rozkaz:", "ROZKAZ", Wszyscy), ("Strzelcy:", "STRZELCY", Strzelcy), ("Raport:", "RAPORT", Wszyscy), ("Pilot:", "PILOT", Piloci), ("Piloci:", "PILOCI", Piloci), ("Załoga:", "ZAŁOGA", Piloci), ("Ogień:", "KADŁUB", Mech), ("Woda w kadłubie:", "KADŁUB", Mech),
     };
 
     // bez nadawcy: po słowie w treści

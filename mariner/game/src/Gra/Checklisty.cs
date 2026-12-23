@@ -1,4 +1,4 @@
-// Checklisty na podkładce (klawisz L, 2026-12-19): kartka maszynopisu przypięta do podkładki, kolejne strony co L,
+// Checklisty na podkładce (kropka, 2026-12-19; wcześniej L, które jest teraz latarką): kartka maszynopisu przypięta do podkładki, kolejne strony co kropkę,
 // po ostatniej znika. Pierwsza strona to rozruch Twojego stanowiska z odhaczeniem na żywo (Sim/ListaRozruchu.cs),
 // dalej stałe fazy lotu wg AN 01-35ED-1 (uproszczone do tego, co ma gra). Przy otwartej mapie/kartce depesz L nie działa
 // (na arkuszu nawigatora L czyści namiary).
@@ -214,7 +214,11 @@ public partial class Checklisty : CanvasLayer
 
     public override void _UnhandledInput(InputEvent e)
     {
+<<<<<<< HEAD
         if (zablokowane || e is not InputEventKey { Pressed: true, Echo: false } || !e.IsAction("checklista_dalej")) return;
+=======
+        if (zablokowane || e is not InputEventKey { Pressed: true, Echo: false } k || k.PhysicalKeycode != Key.Period) return;
+>>>>>>> origin/main
         Dalej();
         GetViewport().SetInputAsHandled();
     }

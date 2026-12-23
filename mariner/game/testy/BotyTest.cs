@@ -16,6 +16,35 @@ static class BotyTest
         Console.WriteLine($"  [{(ok ? "OK" : "!!")}] {co}: {v:F2} {j} (oczekiwane {min}…{max})");
     }
 
+    /// <summary>Rozkazy z kołowego menu (Sim/BotyRozkazy.cs): flagi, meldunki zwrotne, odwołanie. Sekundy.</summary>
+    public static void Rozkazy()
+    {
+        var y = new Systemy { LosoweAwarie = false };
+        var b = new BotyZalogi(3);
+        foreach (var st in new[] { "radio", "engineer", "turret_tail" }) b.Aktywne.Add(st);
+        void T(string co, bool ok) { if (!ok) Bledy++; Console.WriteLine($"  [{(ok ? "OK" : "!!")}] {co}"); }
+        b.Rozkaz(BotyRozkazy.WstrzymajOgien, y); b.Rozkaz(BotyRozkazy.CiszaRadiowa, y); b.Rozkaz(BotyRozkazy.MechanikPrzyPulpicie, y);
+        T("flagi ustawione", b.WstrzymanyOgien && b.CiszaRadio && b.MechanikPrzyPulpicie);
+        T("3 meldunki zwrotne", y.Meldunki.Count == 3);
+        y.Meldunki.Clear(); b.Rozkaz(BotyRozkazy.RaportMechanika, y);
+        T("raport roli: tylko mechanik", y.Meldunki.Count == 1 && y.Meldunki[0].StartsWith("Mechanik"));
+        y.Meldunki.Clear(); b.Rozkaz(BotyRozkazy.RaportZalogi, y);
+        y.Meldunki.Clear(); b.Rozkaz(BotyRozkazy.RaportZalogi, y);
+        T("raport: mechanik, radio, strzelcy", y.Meldunki.Count == 3 && y.Meldunki[1].Contains("cisza") && y.Meldunki[2].Contains("wstrzymany"));
+        y.Meldunki.Clear(); b.Rozkaz(BotyRozkazy.Odwolaj, y);
+        T("odwołanie zeruje flagi", !b.WstrzymanyOgien && !b.CiszaRadio && !b.MechanikPrzyPulpicie);
+        T("każdy rozkaz ma nazwę, opis i rolę", System.Linq.Enumerable.All(BotyRozkazy.Wszystkie, r => r.Nazwa != "" && r.Opis != "" && r.Rola >= 0 && r.Rola < BotyRozkazy.Role.Length));
+        T("każda rola ma rozkazy", System.Linq.Enumerable.All(System.Linq.Enumerable.Range(0, BotyRozkazy.Role.Length), r => BotyRozkazy.DlaRoli(r).Length > 0));
+        y.Meldunki.Clear(); b.Aktywne.Add("turret_bow"); b.Rozkaz(BotyRozkazy.TylkoWiezyczki, y);
+        T("tylko wieżyczki: burtowy wstrzymany, dziobowa strzela", b.OgienWstrzymany("waist_L") && !b.OgienWstrzymany("turret_bow"));
+        b.Rozkaz(BotyRozkazy.TylkoBurtowi, y);
+        T("tylko burtowi: odwrotnie", !b.OgienWstrzymany("waist_L") && b.OgienWstrzymany("turret_bow"));
+        b.Rozkaz(BotyRozkazy.RadarCisza, y); b.Rozkaz(BotyRozkazy.PilotCisza, y);
+        T("radar/2. pilot cicho ustawione", b.RadarCicho && b.PilotCicho);
+        b.Rozkaz(BotyRozkazy.Odwolaj, y);
+        T("odwołanie zeruje też nowe flagi", !b.RadarCicho && !b.PilotCicho && !b.OgienWstrzymany("turret_bow"));
+    }
+
     public static void Uruchom(Geometria geo)
     {
         Mechanik(geo);
@@ -60,6 +89,22 @@ static class BotyTest
         S("agregat wyłączony po rozruchu", y.K.Wl(I("FE_GEN_POM")) ? 1 : 0, 0, 0);
         S("prądnice silników włączone (ładują od ~1300 obr/min)", y.K.Wl(I("FE_GEN_L")) && y.K.Wl(I("FE_GEN_P")) ? 1 : 0, 1, 1);
         Console.WriteLine($"  meldunki: {meldunkiOpis(meld)}");
+
+        // 1b. pożar lewego silnika: bot-mechanik odcina paliwo (zawór OFF) i nie próbuje go znów uruchamiać
+        y.Wywolaj(Awaria.PozarSilnikaL, s);
+        double tZawor = -1; bool znowuOtwarty = false;
+        for (int i = 0; i < 150 * 120; i++)
+        {
+            b.Krok(Dt, s, y);
+            y.Krok(Dt, s); s.Krok(Dt);
+            meld.AddRange(y.Meldunki); y.Meldunki.Clear();
+            bool zam = y.K.Poz(I("FE_PAL_SIL_L")) == 0;
+            if (zam && tZawor < 0) tZawor = i * Dt;
+            if (tZawor >= 0 && !zam && y.PozarSilnika[0] > 0) znowuOtwarty = true;
+        }
+        S("pożar L: zawór paliwa OFF po (s)", tZawor, 0, 20, "s");
+        S("pożar L: zawór ponownie otwarty przez bota", znowuOtwarty ? 1 : 0, 0, 0);
+        S("pożar L: pożar zgasł po odcięciu paliwa", y.PozarSilnika[0], 0, 0.001);
 
         // 2. kontakt: bot radia stroi GO-9, nadaje CONTACT, baza potwierdza → etap Zameldowano
         y.Misja.Etap = EtapMisji.Kontakt;

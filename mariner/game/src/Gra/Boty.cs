@@ -17,6 +17,7 @@ public partial class Gra
     readonly Dictionary<string, (bool Spust, int Stan)> botOgienWyslany = new();
     const double PowrotBota = 10;   // (zgadnięte) s po odejściu gracza, zanim bot wróci na stanowisko
     int wersjaBotow = -1;
+    bool koloZrzutOn; int koloZrzut = -1, koloZrzutN = -1;   // --kolo=ROLA[,N] (zrzuty)
 
     static readonly Dictionary<string, string> BronBota = new()
         { ["turret_bow"] = "BOW", ["turret_dorsal"] = "DORSAL", ["turret_tail"] = "TAIL", ["waist_L"] = "WAIST_L", ["waist_P"] = "WAIST_P" };
@@ -153,6 +154,7 @@ public partial class Gra
             {   // brak celu: wzrok w stronę złożenia km (lufa wraca)
                 b.Yaw = KierFoteli[f]; b.Pitch = 0;
             }
+            if (boty.OgienWstrzymany(st)) spust = false;   // rozkaz z kołowego menu
             km.Spust = spust;
             int nr = Array.IndexOf(Strzelanie.Bronie, g);
             int stan = km.Km.Pakuj() / 10000;
@@ -176,4 +178,25 @@ public partial class Gra
         return (az, Mathf.Asin(Mathf.Clamp(d.Y, -1, 1)));
     }
 
+    /// <summary>Kołowe menu rozkazów (Gra/KoloRozkazow.cs): trzymany klawisz otwiera koło, puszczenie wysyła wybrany rozkaz do hosta.</summary>
+    void KoloRozkazowKrok()
+    {
+        var kolo = hud.Kolo;
+        if (koloZrzutOn)
+        {   // zrzuty: koło otwarte na stałe z wybranym rozkazem
+            if (gra && czasGry > 0.5 && !kolo.Otwarte) { kolo.Otworz(koloZrzut); kolo.Wymus = koloZrzutN; }
+            return;
+        }
+        bool wolno = gra && !hud.MenuWidoczne && !mapa.Visible && !kartka.Visible && !hud.Pisze;
+        if (!kolo.Otwarte)
+        {
+            if (wolno && Input.IsActionJustPressed("kolo_rozkazow")) kolo.Otworz();
+            return;
+        }
+        if (wolno && Input.IsActionPressed("kolo_rozkazow")) return;
+        int w = kolo.Zamknij();
+        kursor = false;   // pętla kursora sama przywróci tryb myszy i wyśrodkuje kursor
+        if (wolno) Input.MouseMode = Input.MouseModeEnum.Captured;
+        if (w >= 0 && wolno) siec.WyslijPolecenie(Siec.PolBot, w);
+    }
 }
