@@ -16,6 +16,7 @@ public static class Wejscie
         ("ster_prawo", new[] { Key.D, Key.Right }),
         ("pedal_lewo", new[] { Key.Q }),
         ("pedal_prawo", new[] { Key.E }),
+        ("drazek_mysz", new[] { Key.Quoteleft, Key.Key8 }),   // drążek myszą wł./wył. (Gra/GraDrazek.cs)
         ("gaz_plus", new[] { Key.Shift }),
         ("gaz_minus", new[] { Key.Ctrl }),
         ("chwyt", new[] { Key.Shift }),                  // stojący/leżący/lecący: trzymaj się (Sim/PostawaZalogi.cs); gaz tylko w fotelu pilota
@@ -90,6 +91,8 @@ public static class Wejscie
 
     // płynne wychylenia z klawiatury (powrót do zera po puszczeniu)
     static double kp, kr, kk, jp, jr, jk;
+    /// <summary>Drążek myszą (Gra/GraDrazek.cs); wyłączony stoi na środku.</summary>
+    public static readonly DrazekMyszy Drazek = new();
 
     /// <summary>Odczyt sterów lotu (tylko gdy gracz siedzi w fotelu pilota).</summary>
     public static void CzytajStery(Sterowanie s, double dt, double iasKt = 0)
@@ -108,6 +111,7 @@ public static class Wejscie
             jy = Strefa(Input.GetJoyAxis(0, JoyAxis.LeftY));
             jz = Strefa(Input.GetJoyAxis(0, JoyAxis.RightX));
         }
+        jx = Math.Clamp(jx + Drazek.Przechylenie, -1, 1); jy = Math.Clamp(jy + Drazek.Pochylenie, -1, 1);   // mysz: ten sam opór co joystick
         // drążek bez force feedbacku: ręka ruszy nim od razu, więc opór oddaje ster, który przy dużej prędkości dochodzi wolniej
         double szybJ = 6 - 3.5 * Math.Clamp((iasKt - 60) / 120, 0, 1);
         jx = jr = Jedn.Ku(jr, jx, szybJ * dt); jy = jp = Jedn.Ku(jp, jy, szybJ * dt); jz = jk = Jedn.Ku(jk, jz, szybJ * dt);

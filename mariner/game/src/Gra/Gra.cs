@@ -455,6 +455,7 @@ public partial class Gra : Node3D
                 startZimny = false; sim.UstawWPowietrzu(new W3(sys.Misja.CelX - km * 1000, 1500 * Jedn.Ft, sys.Misja.CelZ), 90 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.Gotowy(sim, true);
             }
             else if (a == "--rozkaz_ataku") sys.Misja.ProbaRozkazu();   // zrzuty/próby: po --przy_celu, od razu etap ataku na okręt
+            else if (a.StartsWith("--drazek=")) { var p = a[9..].Split(','); drazekTest = new Vector2(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture)); }
             else if (a.StartsWith("--mysz=")) { var p = a[7..].Split(','); myszTest = new Vector2(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture)); }
             else if (a.StartsWith("--wyslij=")) wyslijTest = a[9..];   // próba sieci (klient): --wyslij=ID:wartość,...
             else if (a.StartsWith("--fov=")) fovZrzutu = float.Parse(a[6..], System.Globalization.CultureInfo.InvariantCulture);   // zimny start: silniki stoją
@@ -1238,11 +1239,12 @@ public partial class Gra : Node3D
             Input.MouseMode = m || !gra ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
         }
         if (Input.IsActionJustPressed("pomoc") && !hud.Pisze) hud.PrzelaczPomoc();
+        if (gra) DrazekKrok();
         if (gra && !hud.MenuWidoczne)
         {   // w fotelu (poza wieżyczkami i burtami) kursor do klikania; Alt trzymany = rozglądanie myszą
             int mf = MojFotel();
             bool stanowiskoBroni = mf >= 0 && (KluczeFoteli[mf].StartsWith("turret") || KluczeFoteli[mf].StartsWith("waist")) || celownikWidok;
-            bool chce = mapa.Visible || kartka.Visible || mf >= 0 && !stanowiskoBroni && !Zewnatrz && !Input.IsKeyPressed(Key.Alt) && (zrzut == "" || myszTest != null);
+            bool chce = mapa.Visible || kartka.Visible || mf >= 0 && !stanowiskoBroni && !Zewnatrz && !DrazekMyszy && !Input.IsKeyPressed(Key.Alt) && (zrzut == "" || myszTest != null);
             if (chce != kursor || Input.MouseMode != (chce ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured))
             {
                 Input.MouseMode = chce ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
@@ -1570,7 +1572,7 @@ public partial class Gra : Node3D
                 var wr = kamera.ProjectRayNormal(pozKursora);
                 dir = (lokB * (kamera.GlobalTransform.Basis.Inverse() * wr)).Normalized();
             }
-            celEl = przeciagany >= 0 ? przeciagany : kokpit.Celuj(oczyModel, dir);
+            celEl = przeciagany >= 0 ? przeciagany : DrazekTrzyma ? -1 : kokpit.Celuj(oczyModel, dir);
         }
         while (meldunki.Count > 0 && czasGry - meldunki[0].Czas > 14) meldunki.RemoveAt(0);
         hud.PokazKabine(celEl, sys.K, KameraPoza, meldunki, mojeStanowisko, czasGry, pozKursora, kursor);
@@ -2034,7 +2036,7 @@ public partial class Gra : Node3D
     public override void _UnhandledInput(InputEvent e)
     {
         if (!gra || hud.MenuWidoczne) return;
-        if (CelownikWejscie(e)) return;
+        if (CelownikWejscie(e) || DrazekWejscie(e)) return;
         if (!Sprawny() && e is InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right }) return;   // nieprzytomny i zabity nie klika
         // kabina: LPM klik / przeciąganie dźwigni, PPM w dół, kółko ±
         if (e is InputEventMouseButton kb && !Zewnatrz)
@@ -2244,7 +2246,7 @@ public partial class Gra : Node3D
         {
             foreach (var k in kawalki) k.Wezel.QueueFree();
             foreach (var k in odlamki) k.Wezel.QueueFree();
-            kawalki.Clear(); odlamki.Clear(); mojeSteryZainicjowane = false;
+            kawalki.Clear(); odlamki.Clear(); mojeSteryZainicjowane = false; Wejscie.Drazek.Srodek();
             PozaReset();
             ResetAmunicji();
         }
