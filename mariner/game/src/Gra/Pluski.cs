@@ -31,7 +31,7 @@ public partial class Pluski : MultiMeshInstance3D
     float R() => (float)los.NextDouble();
 
     /// <summary>Wysokość słupa (m) dla Pocisk.Rodzaj: energia rośnie ok. 1 : 5 : 8 (7,7 mm, .50, 20 mm), wysokość wolniej.</summary>
-    public static float Wysokosc(byte rodzaj) => rodzaj switch { 1 => 4.5f, 2 => 1.3f, _ => 3.2f };
+    public static float Wysokosc(byte rodzaj) => rodzaj switch { 1 => 4.5f, 3 => 5.2f, 2 => 1.3f, _ => 3.2f };
 
     void Element(float rodzaj, Vector3 p, Vector3 os, float wys, float szer, float czas)
     {

@@ -160,6 +160,7 @@ public partial class Hud : CanvasLayer
         menu.Wznow += () => { menu.Visible = false; Input.MouseMode = Input.MouseModeEnum.Captured; };
         menu.Wyjscie += () => GetTree().Quit();
         menu.Pomoc += () => PrzelaczPomoc();
+        menu.OkretBlisko += () => OkretBlisko?.Invoke();
         menu.WyjdzDoMenu += () => WyjdzDoMenu?.Invoke();
         ustawienia = new MenuUstawien { Name = "MenuUstawien" };
         AddChild(ustawienia);
@@ -219,7 +220,7 @@ public partial class Hud : CanvasLayer
     public void UstawStanowiska(string[] klucze, string[] nazwy) => menu.UstawStanowiska(klucze, nazwy);
     public string WybraneStanowisko => menu.Stanowisko;
     public bool BotyWolne => menu.Boty;
-    public event Action? WyjdzDoMenu;
+    public event Action? WyjdzDoMenu, OkretBlisko;
     /// <summary>Indeks pory (Pogoda.PoryGodz) albo −1 = losowo.</summary>
     public int WybranaPora => menu.WybranaPora;
     /// <summary>RodzajPogody albo −1 = losowo.</summary>

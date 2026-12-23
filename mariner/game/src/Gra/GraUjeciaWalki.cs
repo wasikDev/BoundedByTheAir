@@ -11,6 +11,10 @@
 //   nas=x,y,z,kx,ky,kz,rodzaj  pociski Zero trafiają nasze poszycie przy tym punkcie modelu, lecąc w kierunku k (co 3. klatkę)
 //   okret=x,z,kurs°  okręt-cel stoi w tym miejscu względem wybuchu (świat)   tonie=0..1  jego zanurzenie
 //   swiat=x,y,z,kurs°,pochylenie°  kamera stoi w świecie, x i z względem wybuchu, y nad morzem
+//   dolot=m,stopy[,bok°[,s]]  s (domyślnie 6) przed ujęciem samolot staje tyle m od okrętu, kursem na niego (bok = odchylenie kursu)
+//   rozprysk=x,y,z  granat 8 cm okrętu pęka 1,5 s przed ujęciem tyle m w prawo, w górę i do tyłu od samolotu (kolejne trójki = kolejne granaty)
+//   smugi=4  ujęcie czeka, aż leci tyle smug (najwyżej 8 s)
+//   na_okret=stopnie_w_górę  pilot patrzy na okręt      okret_kam=x,y,z,kurs°,pochylenie°  kamera przy okręcie (jego układ: x prawa burta, −z dziób)
 // Między ujęciami scena 3D nie jest rysowana (na karcie programowej klatka trwa sekundy), symulacja i cząstki liczą się dalej.
 using System;
 using System.Collections.Generic;
@@ -53,12 +57,24 @@ public partial class Gra
         var u = ujeciaW.Peek();
         if (u.P.TryGetValue("patrz", out var pa)) { var v = Liczby(pa); ja.Yaw = v[0] + (MojFotel() is int mf && mf >= 0 ? KierFoteli[mf] : 0); ja.Pitch = v[1]; }   // od razu, żeby broń zdążyła się obrócić
         if (u.P.TryGetValue("stoj", out var stj)) { var v = Liczby(stj); ja.Poz = new Vector3(v[0], v[1], v[2]); }
+        if (u.P.TryGetValue("dolot", out var dl) && u != ujecieDolotOst && Liczby(dl) is var v0 && czasGry >= u.Czas - (v0.Length > 3 ? v0[3] : 6))
+        {   // zawsze od zachodu, jak --przy_celu
+            ujecieDolotOst = u; var v = v0;
+            sim.UstawWPowietrzu(new W3(sys.Misja.CelX - v[0], v[1] * Jedn.Ft, sys.Misja.CelZ), (90 + (v.Length > 2 ? v[2] : 0)) * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q;
+        }
+        if (u.P.TryGetValue("na_okret", out var no))
+        {
+            var w = sim.Q.OdwrocObroc(new W3(sys.Misja.CelX, 8, sys.Misja.CelZ) - sim.Poz);
+            ja.Yaw = (float)Math.Atan2(-w.X, -w.Z) + (MojFotel() is int nf && nf >= 0 ? KierFoteli[nf] : 0);
+            ja.Pitch = (float)Math.Atan2(w.Y, Math.Sqrt(w.X * w.X + w.Z * w.Z)) + Mathf.DegToRad(Liczby(no)[0]);
+        }
         if (ujecieKlatkaW == 0)
         {
             GetViewport().Disable3D = true;
             if (u.P.TryGetValue("ogien", out var og)) ogienTest = og == "1";
             if (u.P.TryGetValue("stanowisko", out var st) && siec.Gracze.ContainsKey(siec.MojeId)) { int f = KluczeFoteli.IndexOf(st); if (f >= 0 && MojFotel() != f) siec.ProsbaOFotel(f); }
             if (czasGry < u.Czas) return;
+            if (u.P.TryGetValue("smugi", out var ms) && strz.Smug < int.Parse(ms) && czasGry < u.Czas + 8) return;
             string kam = u.P.GetValueOrDefault("kamera", "oczy");
             kameraZewn = kam != "oczy"; kameraWrog = kam == "wrog"; orbitaCel = null;
             if (u.P.TryGetValue("orbita", out var o)) { var v = Liczby(o); (orbitaYaw, orbitaPitch, orbitaOdl) = (v[0], v[1], v[2]); }
@@ -69,6 +85,11 @@ public partial class Gra
         }
         kameraSwiat.Clear(); kameraSwiatNr = 0;   // co klatkę: miejsce wybuchu ustala się dopiero w pierwszej klatce ujęcia
         if (u.P.TryGetValue("swiat", out var sw)) { var v = Liczby(sw); kameraSwiat.Add(new double[] { v[0] + ujecieWybuch.X, v[1], v[2] + ujecieWybuch.Z, v[3], v[4] }); }
+        if (u.P.TryGetValue("okret_kam", out var ok2))
+        {
+            var v = Liczby(ok2); double k0 = sys.Misja.CelKursDeg * Jedn.Deg, c = Math.Cos(k0), si = Math.Sin(k0);
+            kameraSwiat.Add(new double[] { sys.Misja.CelX + v[0] * c - v[2] * si, v[1], sys.Misja.CelZ + v[0] * si + v[2] * c, sys.Misja.CelKursDeg + v[3], v[4] });
+        }
         int ile = u.P.TryGetValue("klatki", out var k) ? int.Parse(k) : 1, nr = ++ujecieKlatkaW - UjecieRozgrzewka;
         if (nr < 1) return;
         GetViewport().GetTexture().GetImage().SavePng(Path.Combine(ujeciaKatalog, u.Nazwa + (ile > 1 ? $"_{nr}" : "") + ".png"));
@@ -90,13 +111,14 @@ public partial class Gra
         }
     }
 
-    bool ujecieWpadl; Ujecie? ujecieWodaOst; int ujecieWodaNr, ujecieNasNr;
+    bool ujecieWpadl; Ujecie? ujecieDolotOst, ujecieRozpryskOst; Ujecie? ujecieWodaOst; int ujecieWodaNr, ujecieNasNr;
     W3 ujecieWybuch; Ujecie? ujecieWybuchOst; float[]? ujecieOkret; int ujecieWybuchNr, ujecieWybuchRodzaj;
     /// <summary>Podstawia pierwszego Zero w telemetrii do rysowania (tylko obraz, symulacja bez zmian).</summary>
     float[] TelUjeciaWalki(float[] t, W3 poz, Kw q)
     {
         if (ujeciaW.Count == 0 || t.Length < Tel.Ile) return t;
         var u = ujeciaW.Peek();
+        if (u.P.TryGetValue("rozprysk", out var rz) && u != ujecieRozpryskOst && czasGry >= u.Czas - 1.5) { ujecieRozpryskOst = u; var a = Liczby(rz); for (int i = 0; i + 2 < a.Length; i += 3) walka.Rozprysk(poz + q.Obroc(new W3(a[i], a[i + 1], a[i + 2])), poczatek, poz); }
         if (u.P.ContainsKey("wpadl") && !ujecieWpadl) { ujecieWpadl = true; var w = poz + q.Obroc(new W3(0, 0, -150)); walka.Wpadl(new W3(w.X, Ocean.Wysokosc(w.X, w.Z, 0), w.Z), poczatek); }
         if (u.P.TryGetValue("okret", out var ok)) ujecieOkret = Liczby(ok);
         if (u.P.TryGetValue("wybuch", out var wy) && u != ujecieWybuchOst && czasGry >= u.Czas)

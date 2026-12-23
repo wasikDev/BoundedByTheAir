@@ -69,9 +69,7 @@ public class Misja
         CelX = Math.Sin(nam) * odl + (r.NextDouble() - 0.5) * 24000;
         CelZ = -Math.Cos(nam) * odl + (r.NextDouble() - 0.5) * 24000;
         CelKursDeg = r.NextDouble() * 360;
-        // atole (Atole.cs): okręt nie może stać na rafie ani na lądzie — odsuwa się po spirali na wolną wodę
-        for (int k = 0; k < 200 && Atole.Rodzaj(CelX, CelZ) >= RodzajTerenu.Rafa; k++)
-        { double a = k * 0.7; CelX += Math.Cos(a) * 150 * (1 + k / 10.0); CelZ += Math.Sin(a) * 150 * (1 + k / 10.0); }
+        NaWolnaWode();
         Nadawanie = new NadawanieOkretu(ziarno);
         CzasZmianyPogody = ZmianaPogodyPo ?? 720 + r.NextDouble() * 780;
         Qnh = Math.Round(29.72 + r.NextDouble() * 0.40, 2);
@@ -200,6 +198,30 @@ public class Misja
     /// <summary>Próby i zrzuty (--rozkaz_ataku): meldunek o okręcie jest już potwierdzony, rozkaz przychodzi od razu.</summary>
     public void ProbaRozkazu() { Etap = EtapMisji.Kontakt; potwierdzeniaPrzyKontakcie = -1; }
 
+    /// <summary>Atole (Atole.cs): okręt nie może stać na rafie ani na lądzie — odsuwa się po spirali na wolną wodę.</summary>
+    void NaWolnaWode()
+    {
+        for (int k = 0; k < 200 && Atole.Rodzaj(CelX, CelZ) >= RodzajTerenu.Rafa; k++)
+        { double a = k * 0.7; CelX += Math.Cos(a) * 150 * (1 + k / 10.0); CelZ += Math.Sin(a) * 150 * (1 + k / 10.0); }
+    }
+
+    public const double OdlProbyOkretu = 7000;   // m: tuż poza zasięgiem dział 8 cm, ok. 1,5 min lotu
+    /// <summary>Polecenie testowe (menu pauzy, piloci/host): okręt przed dziobem, burtą do nas, cały i z obsadą dział od nowa;
+    /// rozkaz ataku już wydany, pełny ładunek bomb i torped. Samolot musi lecieć. Zwraca meldunek.</summary>
+    public string OkretWPoblizu(Samolot s, Systemy y)
+    {
+        s.Q.Katy(out double kurs, out _, out _);
+        CelX = s.Poz.X + Math.Sin(kurs) * OdlProbyOkretu; CelZ = s.Poz.Z - Math.Cos(kurs) * OdlProbyOkretu;
+        CelKursDeg = (kurs / Jedn.Deg + 90 + 360) % 360;
+        NaWolnaWode();
+        y.UzbrojenieOdNowa(s);
+        double odl = OdlCelu(s.Poz);
+        Etap = EtapMisji.Zameldowano; if (CzasKontaktu < 0) CzasKontaktu = Czas; if (CzasMeldunku < 0) CzasMeldunku = Czas;
+        WynikZameldowany = komoryPuste = false;
+        double nam = (Math.Atan2(CelX - s.Poz.X, -(CelZ - s.Poz.Z)) / Jedn.Deg + 360) % 360;
+        return $"Test: okręt nieprzyjaciela {odl / 1852:F1} Mm na {nam:000}°, bomby i torpedy uzupełnione. " + RozkazAtaku(odl, y);
+    }
+
     string RozkazAtaku(double odlCelu, Systemy y)
     {
         Atak = StanAtaku.Trwa; najblizejCelu = odlCelu; wynikiPrzed = y.MeldunkiWyniku;
@@ -302,7 +324,7 @@ public class Misja
     string Kontakt(string jak, Systemy y)
     {
         Etap = EtapMisji.Kontakt; CzasKontaktu = Czas; potwierdzeniaPrzyKontakcie = y.MeldunkiKontaktu;
-        return $"Misja: KONTAKT ({jak}). Radiooperator: depesza CONTACT do bazy na 4235 kHz (kanał 2; lista PgUp/PgDn, Enter), czekać na R.";
+        return $"Misja: KONTAKT ({jak}). Radiooperator: depesza CONTACT do bazy na 4235 kHz (kanał 2; lista PgUp/PgDn, Enter), czekać na R. Okręt ma działa przeciwlotnicze: do rozkazu trzymać się dalej niż 4 Mm od niego.";
     }
 
     public string Podsumowanie()

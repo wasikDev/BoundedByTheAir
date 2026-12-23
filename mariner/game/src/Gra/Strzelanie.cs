@@ -118,6 +118,8 @@ void fragment() {
     public event Action<W3, W3, byte, W3>? TrafilNas;
     /// <summary>Wszyscy: czy w tym miejscu stoi okręt (iskry zamiast rozbryzgu).</summary>
     public Func<W3, bool>? JestOkret;
+    /// <summary>Nasz pocisk uderzył w okręt (host: przygniata obsługę dział, Systemy.OstrzalOkretu).</summary>
+    public event Action<W3>? OkretOstrzelany;
     /// <summary>Lokalny strzelec oddał strzał (odrzut kamery).</summary>
     public event Action<bool>? Odrzut;   // true = wieżyczka
 
@@ -300,8 +302,8 @@ void fragment() {
                 if (p.P.Y <= eta)
                 {
                     var gdzie = new W3(p.P.X, eta, p.P.Z);
-                    bool okret = JestOkret?.Invoke(gdzie) == true;
-                    if (okret) Iskry(gdzie, p.V, poczatek); else Rozbryzg(gdzie, p.V, p.Rodzaj, poczatek);
+                    bool okret = p.Bron < ObronaOkretu.BronOkretu && JestOkret?.Invoke(gdzie) == true;   // pociski okrętu startują w jego obrysie
+                    if (okret) { Iskry(gdzie, p.V, poczatek); if (p.Bron < 100) OkretOstrzelany?.Invoke(gdzie); } else Rozbryzg(gdzie, p.V, p.Rodzaj, poczatek);
                     koniec = true;
                     double kat = -p.V.Y / Math.Max(1, p.V.Dl);
                     if (!okret && p.Smuga && !p.Odbity && kat < 0.14 && los.NextDouble() < 0.65)
@@ -311,7 +313,7 @@ void fragment() {
                     }
                 }
                 else if (p.Odbity) { }
-                else if (JestOkret?.Invoke(p.P) == true) { Iskry(p.P, p.V, poczatek); koniec = true; }
+                else if (p.Bron < ObronaOkretu.BronOkretu && JestOkret?.Invoke(p.P) == true) { Iskry(p.P, p.V, poczatek); if (p.Bron < 100) OkretOstrzelany?.Invoke(p.P); koniec = true; }
                 else if (Trafienie?.Invoke(a, p.P, p.Bron) == true)
                 {
                     var gdzie = MiejsceTrafienia ?? p.P; MiejsceTrafienia = null; koniec = true;
@@ -329,7 +331,7 @@ void fragment() {
                 var x = Mathf.Abs(z.Y) < 0.95f ? z.Cross(Vector3.Up).Normalized() : z.Cross(Vector3.Right).Normalized();
                 var y = z.Cross(x);
                 // cały kwadrat 5,5 piksela, świecący środek ok. 2 pikseli przy każdej rozdzielczości i przybliżeniu; z bliska najmniej 4 cm
-                float gr = (float)Math.Max(0.04, (p.P - kamera).Dl * minKat);
+                float gr = (float)Math.Max(0.04, (p.P - kamera).Dl * minKat) * (p.Rodzaj == (byte)RodzajBroni.Dzialko25 ? 2.2f : p.Rodzaj == (byte)RodzajBroni.Km132 ? 1.4f : 1);   // smugacz 25 mm świeci mocniej (krotność zgadnięta)
                 mm.SetInstanceTransform(widoczne, new Transform3D(new Basis(x * gr, y * gr, z * (float)dl), srodek));
                 // rozpala się na pierwszych ~50 m, dogasa pod koniec
                 float pal = Mathf.SmoothStep(0.01f, 0.06f, (float)p.T) * (1 - Mathf.SmoothStep(0.8f, 1f, (float)(p.T / Pocisk.SmugaPali)));

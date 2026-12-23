@@ -250,3 +250,4 @@ Tylko na wodzie, z rzuconą kotwicą (4 lub Insert) i zatrzymanymi śmigłami.
 - Długie przeciążenie ponad ok. 4 g zamracza, a wykrwawionego szybciej. **F8** leczy wszystkich.
 
 **7 lub Home** = próbny atak pary Zero teraz (4 km, z losowej strony; w locie, gdy nie ma już myśliwców; przy kilku graczach tylko piloci).
+**Esc → „Test: okręt wroga przed dziobem”** = okręt ok. 4 Mm przed nami, rozkaz ataku wydany, bomby i torpedy uzupełnione (z wody samolot od razu trafia w powietrze; przy kilku graczach tylko piloci).

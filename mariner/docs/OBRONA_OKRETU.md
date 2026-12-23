@@ -1,0 +1,52 @@
+# Obrona przeciwlotnicza okrętu nieprzyjaciela
+
+Okręt z misji patrolowej strzela do nas, gdy podejdziemy. Logikę liczy host (`src/Sim/ObronaOkretu.cs`), obraz i dźwięk każdy gracz
+u siebie z telemetrii (`src/Gra/ObronaOkretuWizual.cs`). **Host i klienci muszą mieć ten sam build** (nowe pola `Tel`).
+
+## Uzbrojenie
+
+Wzór: japońska kanonierka pomocnicza, przerobiony frachtowiec ok. 2700 BRT, Marshalle na początku 1944.
+
+| Broń | Ile | Otwarcie ognia | Działanie |
+|---|---|---|---|
+| 8 cm/40 typ 3 | 2 (dziób, rufa) | 6000 m | granat z zapalnikiem czasowym, czarny obłoczek, odłamki do 45 m; bliżej niż 600 m nie strzela |
+| 25 mm typ 96, podwójne | 2 (burty) | 2200 m | magazynek 15 nabojów, potem przerwa 3,8 s; smugowy co 5 |
+| 13,2 mm typ 93 | 2 (za mostkiem) | 1500 m | magazynek 30, przerwa 4 s; smugowy co 4 |
+
+## Jak się bronić
+
+- Do rozkazu ataku trzymać się dalej niż 4 Mm. Od zauważenia do obsadzenia dział mija 20 s.
+- Celowniczy zakłada, że polecimy dalej prosto. Zmiana kursu i wysokości psuje mu wyprzedzenie; prosto lecieć tylko do samego celowania.
+- Nasze km przygniatają obsługę dział. Bomby i torpedy niszczą działa, a na tonącym okręcie milkną one po kolei.
+- W nocy okręt zauważa nas później.
+
+## Szybki test w grze
+
+Esc → „Test: okręt wroga przed dziobem”: okręt staje 7 km (ok. 4 Mm) przed nami, cały i z pełną obsadą, rozkaz ataku jest wydany, bomby i torpedy uzupełnione.
+Z wody samolot od razu trafia w powietrze (1500 ft, silniki pracują). Można powtarzać. Przy kilku graczach tylko piloci z foteli. Flaga: `--okret_blisko`, test: `okret_blisko`.
+
+## Wynik testu `obrona`
+
+Średnia trafień na jeden nalot (8 przelotów prosto i z unikami, 4 z ogniem km, 2 w pozostałych, więc wartości orientacyjne):
+prosto na 1000 ft 11,9 (najwięcej 28), z unikami 3,9, z ogniem naszych km 5,5, nisko 6,0, torpeda 4,5, noc 3,5, ok. 4 Mm od okrętu 0.
+`OBRONA_PROFIL=Bomby OBRONA_ILE=12` liczy jeden profil z tyloma przelotami. Trudność zmienia jedna liczba: `ObronaOkretu.Niecelnosc`.
+Test `misja_cala` ma obronę wyłączoną, bo jego pilot ze skryptu nie robi uników; `MISJA_OBRONA=1` ją włącza.
+
+## Źródła
+
+- 25 mm typ 96: [Wikipedia](https://en.wikipedia.org/wiki/Type_96_25_mm_AT/AA_gun), [NavWeaps](https://navweaps.com/Weapons/WNJAP_25mm-60_mg.htm) (900 m/s, praktycznie 110–120 strz./min, 15 nabojów, wolny obrót)
+- 8 cm/40 typ 3: [Wikipedia](https://en.wikipedia.org/wiki/8_cm/40_3rd_Year_Type_naval_gun) (670–685 m/s, 13–20 strz./min, do +75°)
+- Okręty pomocnicze: [Heijo Maru](https://www.combinedfleet.com/HeijoM_t.htm), [Ikuta Maru](http://www.combinedfleet.com/Ikuta_t.htm), [Choun Maru](https://www.combinedfleet.com/ChounM_t.htm)
+- Ataki łodzi patrolowych: [USNI Proceedings, 1947](https://www.usni.org/magazines/proceedings/1947/september/role-patrol-bombers) (ostrzał z km dla uciszenia dział, straty nad dobrze bronionymi statkami)
+
+## Zgadnięte
+
+- Zestaw i rozmieszczenie dział na tym okręcie, ich kształty, podesty i kolory. Dane 13,2 mm (450 strz./min, magazynek 30, 800 m/s) są z pamięci, bez sprawdzonego źródła.
+- Celność: wszystkie błędy celownika, wyprzedzenia i zapalnika; 20 s alarmu; odległości otwarcia ognia; zauważenie w nocy od 700 m.
+- Odłamki: zasięg 45 m i ich liczba. Przygniatanie obsługi, szansa rannych przy dziale (6 % na bliskie trafienie), 40 s na zmianę obsługi.
+- Wygląd: rozmiar i czas obłoczka (ok. 12 m, 15 s), jasność i wielkość smug (25 mm 2,2 razy większe niż nasze .50), dym przy lufie.
+- Dźwięk 25 mm i 13,2 mm to nagrania działka Zero o zmienionej wysokości.
+
+## Zrzuty
+
+`--ujecia_walki` ma klucze `dolot`, `na_okret`, `okret_kam`, `rozprysk`, `smugi` (opis w `GraUjeciaWalki.cs`).

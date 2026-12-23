@@ -12,7 +12,7 @@ public partial class MenuGlowne : Control
 {
     // ---- zdarzenia dla Hud/Gra ----
     public event Action<int, string>? Start;      // 0 solo, 1 host, 2 dołącz (adres)
-    public event Action? OtworzUstawienia, Pomoc, Wznow, WyjdzDoMenu, Wyjscie;
+    public event Action? OtworzUstawienia, Pomoc, Wznow, WyjdzDoMenu, Wyjscie, OkretBlisko;
 
     // ---- wartości wybrane przez gracza ----
     public string Imie => nazwa.Text;
@@ -31,7 +31,7 @@ public partial class MenuGlowne : Control
     OptionButton poraWyb = null!, pogodaWyb = null!, stanowiskoWyb = null!, stanowiskoWyb2 = null!;
     CheckButton boty = null!, boty2 = null!;
     Label status = null!, tytulStrony = null!, uwagaPauza = null!;
-    Button wznow = null!, bWyjdz = null!, bNowa = null!, bDolacz = null!, bWyj = null!;
+    Button wznow = null!, bWyjdz = null!, bNowa = null!, bDolacz = null!, bWyj = null!, bOkret = null!;
     // muzyka menu głównego: dwa utwory (po 60 s) naprzemiennie, na szynie „Muzyka” (głośność w Ustawieniach → Dźwięk)
     static readonly string[] Utwory = { "res://assets/audio/menu/muzyka_menu_spokojna.ogg", "res://assets/audio/menu/muzyka_menu_napieta.ogg" };
     AudioStreamPlayer muzyka = null!;
@@ -93,6 +93,8 @@ public partial class MenuGlowne : Control
         bDolacz = Przycisk("Dołącz do gry", font); bDolacz.Pressed += () => Strona(2);
         var bUst = Przycisk("Ustawienia", font); bUst.Pressed += () => OtworzUstawienia?.Invoke();
         var bPom = Przycisk("Ściągawka (F1)", font); bPom.Pressed += () => Pomoc?.Invoke();
+        bOkret = Przycisk("Test: okręt wroga przed dziobem", font); bOkret.Pressed += () => { Wznow?.Invoke(); OkretBlisko?.Invoke(); };
+        bOkret.TooltipText = "Okręt ok. 4 Mm przed nami, rozkaz ataku i pełny ładunek. Z wody samolot od razu trafia w powietrze.";
         bWyjdz = Przycisk("Wyjdź do menu głównego", font); bWyjdz.Pressed += () => WyjdzDoMenu?.Invoke();
         bWyj = Przycisk("Wyjście z gry", font); bWyj.Pressed += () => Wyjscie?.Invoke();
         nazwa = new LineEdit { Text = "Pilot", PlaceholderText = "Twoje imię", MaxLength = 20 };
@@ -100,7 +102,7 @@ public partial class MenuGlowne : Control
         hImie.AddChild(Nap("Imię:", 15, Tekst, HorizontalAlignment.Left)); hImie.GetChild<Label>(0).CustomMinimumSize = new Vector2(70, 0);
         nazwa.SizeFlagsHorizontal = SizeFlags.ExpandFill; hImie.AddChild(nazwa);
         g.AddChild(hImie);
-        foreach (var b in new[] { wznow, bNowa, bDolacz, bUst, bPom, bWyjdz, bWyj }) g.AddChild(b);
+        foreach (var b in new[] { wznow, bNowa, bDolacz, bUst, bPom, bOkret, bWyjdz, bWyj }) g.AddChild(b);
         uwagaPauza = Nap("Pauza nie zatrzymuje lotu: świat działa dalej (także w sieci).", 12, Stal);
         g.AddChild(uwagaPauza);
         strony[0] = g; v.AddChild(g);
@@ -215,7 +217,7 @@ public partial class MenuGlowne : Control
         Visible = widoczne;
         status.Text = st ?? "";
         tlo.Color = new Color(0.06f, 0.08f, 0.06f, w ? 0.72f : 1f);
-        wznow.Visible = w; bWyjdz.Visible = w; uwagaPauza.Visible = w;
+        wznow.Visible = w; bWyjdz.Visible = w; bOkret.Visible = w; uwagaPauza.Visible = w;
         bNowa.Visible = bDolacz.Visible = !w;
         nazwa.Editable = !w;
         if (widoczne && !w) { if (!muzyka.Playing) GrajMuzyke(); }   // muzyka tylko w menu głównym, nie w pauzie ani w locie

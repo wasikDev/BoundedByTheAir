@@ -1,0 +1,333 @@
+// Obrona przeciwlotnicza okrętu nieprzyjaciela (2026-12-23). Liczy host; bez Godota (testy w konsoli: `obrona`).
+// Wzór: japońska kanonierka pomocnicza (tokusetsu hōkan), przerobiony frachtowiec ok. 2700 BRT, Marshalle na początku 1944.
+//   2 × 8 cm/40 typ 3 przeciwlotnicze (dziób, rufa): pocisk ok. 5,7 kg z zapalnikiem czasowym, 670–685 m/s, 13–20 strz./min, −5…+75°
+//   2 × 25 mm typ 96 podwójne (przed mostkiem, lewa i prawa burta): 900 m/s, 200–260 strz./min z lufy, ale magazynek 15 nabojów,
+//       więc w praktyce 110–120; smugowy co 4–5; Japończycy sami skarżyli się na wolny obrót, słabe celowniki i drgania
+//   2 × 13,2 mm typ 93 pojedyncze (za mostkiem): ok. 450 strz./min, magazynek 30
+// Źródła i lista wartości zgadniętych: docs/OBRONA_OKRETU.md. Rozmieszczenie dział i liczba luf są przypuszczalne.
+//
+// Celowniczy widzi samolot tam, gdzie jest, a prędkość ocenia z opóźnieniem i liczy, że dalej poleci prosto. Lot prosto i równo
+// jest więc najgroźniejszy, a zakręt albo zmiana wysokości w czasie lotu pocisku psuje mu wyprzedzenie. Obrót działa jest wolny:
+// samolot tuż nad wodą blisko burty ucieka spod luf. Ostrzał z naszych km przygniata obsługę, bomby i torpedy wyłączają działa.
+using System;
+using System.Collections.Generic;
+
+namespace Mariner.Sim;
+
+public enum TypDziala { Dz76, Dz25, Km13 }
+
+public sealed class DzialoOkretu
+{
+    public readonly string Nazwa; public readonly TypDziala Typ;
+    public readonly W3 Miejsce;                      // układ okrętu: X prawa burta, Y nad wodą, −Z dziób (jak Gra/Okrety.cs)
+    public readonly double SrodekDeg, PolDeg;        // sektor ostrzału: środek od dziobu w prawo i połowa szerokości
+    public double Az, El;                            // lufa względem okrętu [rad]: azymut od dziobu w prawo, podniesienie
+    public bool Ogien;                               // seria trwa (telemetria)
+    public int Strzaly;                              // 8 cm: licznik strzałów (błysk i huk u graczy)
+    public double Presja;                            // ogień naszych km wokół stanowiska; powyżej 0,8 obsługa kryje się
+    public bool Kryje, Zniszczone;
+    public double Nieczynne;                         // s: ranni przy dziale, czeka na zmianę obsługi albo otrząsa się po wybuchu
+    public int Straty;
+    internal double Zegar, Blad1, Blad2, Wyprz = 1; internal int Magazynek; internal W3 VOcena; internal bool Sledzi;
+    public DzialoOkretu(string nazwa, TypDziala typ, W3 miejsce, double srodek, double pol)
+    { Nazwa = nazwa; Typ = typ; Miejsce = miejsce; SrodekDeg = srodek; PolDeg = pol; OdNowa(); }
+    public bool Czynne => !Zniszczone && !Kryje && Nieczynne <= 0;
+    internal void OdNowa()
+    {
+        Az = SrodekDeg * Jedn.Deg; El = 0.35; Ogien = Kryje = Zniszczone = Sledzi = false; Presja = Nieczynne = Zegar = 0;
+        Strzaly = Straty = 0; Magazynek = ObronaOkretu.Dane(Typ).Magazynek;
+    }
+}
+
+public sealed class ObronaOkretu
+{
+    /// <summary>Dane broni: v0 [m/s], strz./s z lufy, magazynek, wymiana [s], lufy, zasięg otwarcia ognia [m], obrót i podniesienie [°/s],
+    /// podniesienie maks. [°], rozrzut jednego strzału [rad], co ile smugowy.</summary>
+    public readonly record struct DaneBroni(double V0, double Kad, int Magazynek, double Wymiana, int Lufy, double Zasieg, double ObrotDeg, double PodnDeg, double ElMaxDeg, double Rozrzut, int CoSmuga);
+    static readonly DaneBroni D76 = new(680, 12 / 60.0, 1, 5.0, 1, 6000, 9, 7, 75, 0.004, 0);
+    static readonly DaneBroni D25 = new(900, 220 / 60.0, 15, 3.8, 2, 2200, 18, 12, 85, 0.007, 5);
+    static readonly DaneBroni D13 = new(800, 450 / 60.0, 30, 4.0, 1, 1500, 35, 25, 85, 0.006, 4);
+    public static DaneBroni Dane(TypDziala t) => t == TypDziala.Dz76 ? D76 : t == TypDziala.Dz25 ? D25 : D13;
+    public static RodzajBroni Pocisk(TypDziala t) => t == TypDziala.Dz25 ? RodzajBroni.Dzialko25 : RodzajBroni.Km132;
+
+    /// <summary>Mnożnik błędu celowania wszystkich dział (1 = wartość z testu `obrona`; więcej = łatwiej dla nas).</summary>
+    public static double Niecelnosc = 1.0;
+    // zgadnięte: błąd ustawienia celownika na serię [rad], przybywa z odległością; ocena wyprzedzenia ±; opóźnienie oceny prędkości [s]
+    const double BladSerii = 0.036, BladNaKm = 0.006, BladWyprz = 0.22, TauOceny = 2.2;
+    // zgadnięte: granat 8 cm — błąd nastawy zapalnika (część odległości), przygotowanie strzału [s], odłamki
+    const double BladZapalnika = 0.05, CzasNastawy = 3.0, ZasiegOdlamkow = 45, OdlamkiK = 1300;
+    public const double MinZapalnika = 600;          // m: bliżej granat z zapalnikiem czasowym nie zdąży
+    public const double CzasAlarmu = 20;             // s od zauważenia do obsadzenia dział (zgadnięte)
+    const double ZasiegWzroku = 9000, NocneMinimum = 700;
+
+    public static DzialoOkretu[] NoweDziala() => new[]
+    {
+        new DzialoOkretu("działo dziobowe 8 cm", TypDziala.Dz76, new W3(0, 8.0, -38), 0, 140),
+        new DzialoOkretu("działo rufowe 8 cm", TypDziala.Dz76, new W3(0, 8.0, 40), 180, 140),
+        new DzialoOkretu("działka 25 mm przy lewej burcie", TypDziala.Dz25, new W3(-4.6, 10.2, -5), -75, 95),
+        new DzialoOkretu("działka 25 mm przy prawej burcie", TypDziala.Dz25, new W3(4.6, 10.2, -5), 75, 95),
+        new DzialoOkretu("km 13,2 mm przy lewej burcie", TypDziala.Km13, new W3(-3.6, 14.2, 11), -100, 90),
+        new DzialoOkretu("km 13,2 mm przy prawej burcie", TypDziala.Km13, new W3(3.6, 14.2, 11), 100, 90),
+    };
+    public const int IleDzial = 6;
+    public readonly DzialoOkretu[] Dziala = NoweDziala();
+
+    public bool Zauwazyl { get; private set; }
+    public double OdZauwazenia { get; private set; }
+    public double OstatniStrzal = -100;              // chwila (zegar obrony) ostatniego strzału dowolnego działa
+    public double Czas { get; private set; }
+    public int RozprysNr; public W3 RozprysPoz;       // licznik rozprysków 8 cm z ostatnim miejscem (telemetria)
+    public int Granaty, PociskiMale, Rozpryski, OdlamkiWNas;
+    double zgubiony;
+    readonly List<(double Za, W3 Gdzie)> wLocie = new();
+    Random los;
+
+    public ObronaOkretu(int ziarno) { los = new Random(ziarno); }
+    public void OdNowa(int ziarno)
+    {
+        los = new Random(ziarno); foreach (var d in Dziala) d.OdNowa();
+        Zauwazyl = false; OdZauwazenia = zgubiony = 0; OstatniStrzal = -100; wLocie.Clear();
+        Granaty = PociskiMale = Rozpryski = OdlamkiWNas = 0;
+    }
+    public bool Strzela => Czas - OstatniStrzal < 8;
+
+    double Gauss() { double u = 1 - los.NextDouble(), v = los.NextDouble(); return Math.Sqrt(-2 * Math.Log(u)) * Math.Cos(2 * Math.PI * v); }
+
+    // ---- geometria okrętu (jak Systemy.OdlOkretu): kurs od północy w prawo, −Z = północ ----
+    public static W3 DoSwiata(W3 l, double kursDeg)
+    { double k = kursDeg * Jedn.Deg, c = Math.Cos(k), s = Math.Sin(k); return new W3(l.X * c - l.Z * s, l.Y, l.X * s + l.Z * c); }
+    public static W3 DoOkretu(W3 w, double kursDeg)
+    { double k = kursDeg * Jedn.Deg, c = Math.Cos(k), s = Math.Sin(k); return new W3(w.X * c + w.Z * s, w.Y, -w.X * s + w.Z * c); }
+    public static W3 Kierunek(double az, double el) => new(Math.Sin(az) * Math.Cos(el), Math.Sin(el), -Math.Cos(az) * Math.Cos(el));
+    public static W3 MiejsceDziala(DzialoOkretu d, double celX, double celZ, double kursDeg) => new W3(celX, 0, celZ) + DoSwiata(d.Miejsce, kursDeg);
+    static double Zawin(double r) => r - 2 * Math.PI * Math.Round(r / (2 * Math.PI));
+
+    /// <summary>Czas lotu pocisku na odległość d przy oporze ~v².</summary>
+    public static double CzasLotu(double d, double v0, double k) => k * d > 3 ? 60 : (Math.Exp(k * d) - 1) / (k * v0);
+    static double OporK(TypDziala t) => t == TypDziala.Dz76 ? 1.4e-4 : 1.2 * Sim.Pocisk.OporPrzezRho(Pocisk(t));
+
+    /// <summary>Krok obrony. Nowe pociski małego kalibru dokłada do strzaly, rozpryski do rozpryski (miejsce w świecie).</summary>
+    public void Krok(double dt, W3 okret, double kursDeg, double wezly, double tonie, W3 cel, W3 vCelu, double zasiegWidzenia, List<Pocisk> strzaly, List<W3> rozpryski)
+    {
+        Czas += dt;
+        for (int i = wLocie.Count - 1; i >= 0; i--)
+        {
+            var g = wLocie[i]; g.Za -= dt;
+            if (g.Za > 0) { wLocie[i] = g; continue; }
+            wLocie.RemoveAt(i); rozpryski.Add(g.Gdzie); Rozpryski++; RozprysNr++; RozprysPoz = g.Gdzie;
+        }
+        double odlOkr = (cel - okret).Dl;
+        double widzi = Math.Max(NocneMinimum, Math.Min(ZasiegWzroku, zasiegWidzenia));
+        if (odlOkr < widzi) { Zauwazyl = true; zgubiony = 0; }
+        else if (Zauwazyl && odlOkr > 1.2 * widzi && (zgubiony += dt) > 15) { Zauwazyl = false; OdZauwazenia = CzasAlarmu * 0.7; }   // obsługa zostaje przy działach
+        if (Zauwazyl) OdZauwazenia += dt;
+        var vOkretu = DoSwiata(new W3(0, 0, -wezly * Jedn.Kt), kursDeg);
+        for (int i = 0; i < Dziala.Length; i++) KrokDziala(dt, Dziala[i], tonie > 0.03 + 0.03 * i, okret, kursDeg, vOkretu, cel, vCelu, strzaly);
+    }
+
+    void KrokDziala(double dt, DzialoOkretu d, bool opuszczone, W3 okret, double kursDeg, W3 vOkretu, W3 cel, W3 vCelu, List<Pocisk> strzaly)
+    {
+        d.Ogien = false;
+        d.Presja *= Math.Exp(-dt / 4);
+        if (d.Kryje ? d.Presja < 0.35 : d.Presja > 0.8) d.Kryje = !d.Kryje;
+        d.Nieczynne = Math.Max(0, d.Nieczynne - dt);
+        if (d.Zegar > 0) d.Zegar -= dt;
+        if (opuszczone || !d.Czynne || !Zauwazyl || OdZauwazenia < CzasAlarmu) { d.Sledzi = false; return; }
+        var b = Dane(d.Typ);
+        var skad = okret + DoSwiata(d.Miejsce, kursDeg);
+        var rel = cel - skad; double odl = rel.Dl;
+        if (odl > b.Zasieg * 1.15 || odl < 15) { d.Sledzi = false; return; }
+        if (!d.Sledzi) { d.Sledzi = true; d.VOcena = vCelu * 0.8; NowyBlad(d, odl, true); }
+        d.VOcena += (vCelu - d.VOcena) * Math.Min(1, dt / TauOceny);
+
+        // punkt spotkania: gdzie samolot będzie, jeśli poleci dalej tak samo
+        double k = OporK(d.Typ), nast = d.Typ == TypDziala.Dz76 ? CzasNastawy : 0, t = CzasLotu(odl, b.V0, k);
+        W3 punkt = rel;
+        for (int i = 0; i < 3; i++) { punkt = rel + (d.VOcena - vOkretu) * ((t + nast) * d.Wyprz); t = CzasLotu(punkt.Dl, b.V0, k); }
+        double dal = punkt.Dl;
+        var lok = DoOkretu((punkt + new W3(0, 4.9 * t * t, 0)).Norm(), kursDeg);
+        double azC = Math.Atan2(lok.X, -lok.Z) + d.Blad1, elC = Math.Asin(Math.Clamp(lok.Y, -1, 1)) + d.Blad2;
+        double wSekt = Zawin(azC - d.SrodekDeg * Jedn.Deg), pol = d.PolDeg * Jedn.Deg;
+        bool wPolu = Math.Abs(wSekt) < pol && elC > -5 * Jedn.Deg && elC < b.ElMaxDeg * Jedn.Deg;
+        // obrót nie przechodzi przez nadbudówkę: liczy się droga wewnątrz sektora
+        double azL = Zawin(d.Az - d.SrodekDeg * Jedn.Deg), cz = Math.Clamp(wSekt, -pol, pol);
+        double daz = cz - azL, elK = Math.Clamp(elC, -5 * Jedn.Deg, b.ElMaxDeg * Jedn.Deg), del = elK - d.El;
+        double mA = b.ObrotDeg * Jedn.Deg * dt, mE = b.PodnDeg * Jedn.Deg * dt;
+        d.Az = Zawin(d.Az + Math.Clamp(daz, -mA, mA)); d.El += Math.Clamp(del, -mE, mE);
+        bool wycelowane = wPolu && Math.Abs(daz) * Math.Cos(elK) < 0.03 && Math.Abs(del) < 0.03;
+
+        if (d.Typ == TypDziala.Dz76)
+        {
+            if (!wycelowane || d.Zegar > 0 || dal < MinZapalnika || dal > b.Zasieg) return;
+            d.Zegar = b.Wymiana * (0.9 + 0.3 * los.NextDouble()) * (1 + d.Presja);
+            // Blad1/Blad2 siedzą już w kierunku lufy; zapalnik dodaje błąd wzdłuż toru. Nastawa liczyła punkt o CzasNastawy dalej.
+            var kier = DoSwiata(Kierunek(d.Az + Gauss() * b.Rozrzut, d.El + Gauss() * b.Rozrzut), kursDeg);
+            var gdzie = skad + kier * (dal * (1 + BladZapalnika * Niecelnosc * Gauss())) - new W3(0, 4.9 * t * t, 0);
+            wLocie.Add((t + nast, gdzie.Y < 3 ? new W3(gdzie.X, 3, gdzie.Z) : gdzie));
+            d.Strzaly++; Granaty++; OstatniStrzal = Czas; NowyBlad(d, dal, false);
+            return;
+        }
+        if (d.Magazynek <= 0)
+        {
+            if (d.Zegar > 0) return;
+            d.Magazynek = b.Magazynek; NowyBlad(d, dal, false);
+        }
+        if (!wycelowane || dal > b.Zasieg) return;
+        d.Ogien = true; OstatniStrzal = Czas;
+        while (d.Zegar <= 0 && d.Magazynek > 0)
+        {
+            d.Zegar += 1 / b.Kad; d.Magazynek--;
+            for (int l = 0; l < b.Lufy; l++)
+            {
+                var kier = DoSwiata(Kierunek(d.Az + Gauss() * b.Rozrzut / Math.Max(0.3, Math.Cos(d.El)), d.El + Gauss() * b.Rozrzut), kursDeg);
+                strzaly.Add(new Pocisk { P = skad + kier * 2, V = vOkretu + kier * b.V0, Bron = BronOkretu, Rodzaj = (byte)Pocisk(d.Typ) });
+                PociskiMale++;
+            }
+        }
+        if (d.Magazynek <= 0) d.Zegar = b.Wymiana * (0.85 + 0.4 * los.NextDouble()) * (1 + d.Presja);
+    }
+    public const int BronOkretu = 200;               // Pocisk.Bron od okrętu (100+ = myśliwce)
+
+    void NowyBlad(DzialoOkretu d, double odl, bool pierwszy)
+    {   // kolejne serie poprawia po smugach i rozpryskach: połowa starego błędu zostaje, nowa część mniejsza
+        double sg = (BladSerii + BladNaKm * odl / 1000) * Niecelnosc * (1 + 1.5 * d.Presja), st = pierwszy ? 0 : 0.5, n = pierwszy ? 1.3 : 0.8;
+        d.Blad1 = st * d.Blad1 + n * sg * Gauss(); d.Blad2 = st * d.Blad2 + n * sg * Gauss();
+        d.Wyprz = 1 + st * (d.Wyprz - 1) + n * BladWyprz * Niecelnosc * Gauss();
+    }
+
+    /// <summary>Ilu odłamków granatu 8 cm spodziewać się w samolocie przy wybuchu w odległości d (zgadnięte: ok. 1300/d², do 45 m).</summary>
+    public int IleOdlamkow(double d)
+    {
+        if (d > ZasiegOdlamkow) return 0;
+        double sr = Math.Min(9, OdlamkiK / Math.Max(1, d * d)), p = Math.Exp(-sr), u = los.NextDouble(); int n = 0;
+        for (double s = p; u > s && n < 14; s += p) p *= sr / ++n;
+        OdlamkiWNas += n;
+        return n;
+    }
+
+    /// <summary>Nasz pocisk .50 uderzył w okręt. Zwraca meldunek, gdy działo zamilkło.</summary>
+    public string? Ostrzal(W3 gdzie, W3 okret, double kursDeg)
+    {
+        string? m = null;
+        foreach (var d in Dziala)
+        {
+            if (d.Zniszczone) continue;
+            double r = (okret + DoSwiata(d.Miejsce, kursDeg) - gdzie).Dl;
+            d.Presja = Math.Min(2, d.Presja + (r < 7 ? 0.12 : 0.01));
+            if (r > 4 || d.Nieczynne > 0 || los.NextDouble() > 0.06) continue;
+            d.Straty++; d.Nieczynne = 40;
+            if (d.Straty >= 3) d.Zniszczone = true;
+            m = d.Zniszczone ? $"Okręt: {d.Nazwa} — zniszczone!" : $"Okręt: {d.Nazwa} — obsługa trafiona, na chwilę milczy.";
+        }
+        return m;
+    }
+
+    /// <summary>Bomba albo torpeda: niszczy działa blisko wybuchu, resztę obsługi na chwilę ogłusza albo zalewa.</summary>
+    public string? Wybuch(W3 gdzie, W3 okret, double kursDeg, bool wOkret, bool torpeda)
+    {
+        string? m = null;
+        foreach (var d in Dziala)
+        {
+            double r = (okret + DoSwiata(d.Miejsce, kursDeg) - gdzie).Dl;
+            if (wOkret && r < (torpeda ? 14 : 20) && !d.Zniszczone) { d.Zniszczone = true; m = m == null ? d.Nazwa : m + ", " + d.Nazwa; }
+            double ogl = wOkret ? torpeda ? 20 : 12 : r < 60 ? 5 : 0;
+            d.Nieczynne = Math.Max(d.Nieczynne, ogl);
+        }
+        return m == null ? null : $"Okręt: wybuch zniszczył {m}!";
+    }
+}
+
+public partial class Systemy
+{
+    /// <summary>Testy innych rzeczy przy okręcie wyłączają jego obronę.</summary>
+    public static bool ObronaWlaczona = true;
+    public readonly ObronaOkretu Obrona = new((ZiarnoWrogow ?? Environment.TickCount) ^ 0x7A3);
+    public int TrafienZOkretu;
+    Misja? misjaObrony;
+    readonly List<Pocisk> strzalyOkretu = new();
+    readonly List<W3> rozpryskiOkretu = new();
+    bool okretStrzelal, okretSmugi, blisko76;
+    /// <summary>Cel zastępczy dla botów strzelców: czynne działo okrętu (BotStrzelca zna tylko myśliwce, używa miejsca i prędkości).</summary>
+    readonly Mysliwiec[] celNaOkrecie = { new(1, 0) };
+    /// <summary>Do czego strzelają boty: myśliwce, a gdy ich nie ma, okręt, który do nas strzela albo który atakujemy.</summary>
+    public Mysliwiec[] CeleStrzelcow => WrogJest || celNaOkrecie[0].Etap == EtapWroga.Brak ? Wrogowie : celNaOkrecie;
+
+    void ObronaOdNowa()
+    {
+        Obrona.OdNowa(ZiarnoWrogow is int z ? z ^ 0x7A3 : Environment.TickCount ^ 0x7A3);
+        TrafienZOkretu = 0; okretStrzelal = okretSmugi = blisko76 = false; misjaObrony = Misja;
+        celNaOkrecie[0].Etap = EtapWroga.Brak;
+    }
+
+    void KrokObrony(double dt, Samolot s)
+    {
+        if (misjaObrony != Misja) ObronaOdNowa();
+        var okret = new W3(Misja.CelX, 0, Misja.CelZ);
+        celNaOkrecie[0].Etap = EtapWroga.Brak;
+        double odl = (s.Poz - okret).Dl;
+        if (!ObronaWlaczona || CelTonie >= 1 || odl > 14000) return;
+        strzalyOkretu.Clear(); rozpryskiOkretu.Clear();
+        double widzi = Pogoda.ZasiegObserwacji(s.Poz, s.Czas, Zegar, 9000);
+        Obrona.Krok(dt, okret, Misja.CelKursDeg, Misja.CelKt, CelTonie, s.Poz, s.V, widzi, strzalyOkretu, rozpryskiOkretu);
+        pociskiWroga.AddRange(strzalyOkretu);
+        foreach (var g in rozpryskiOkretu) Rozprysk(s, g);
+
+        if (!okretStrzelal && Obrona.Strzela)
+        {
+            okretStrzelal = true;
+            Meldunki.Add($"Okręt strzela do nas! {odl / 1852:F1} Mm. " + (Misja.AtakTrwa ? "Piloci: zmieniać kurs i wysokość aż do celowania. Strzelcy: ogień po działach okrętu."
+                : "Czarne obłoczki to działa 8 cm: zmieniać kurs i wysokość, do rozkazu ataku trzymać się dalej niż 4 Mm."));
+        }
+        if (!okretSmugi && strzalyOkretu.Count > 0)
+        { okretSmugi = true; Meldunki.Add("Smugi z okrętu, działka 25 mm! Nie lecieć prosto dłużej niż trzeba. Dziób i burty: ogień po działach."); }
+        // boty: najbliższe czynne działo
+        if (odl < 1500 && CelTonie < 0.1 && (Misja.AtakTrwa || Obrona.Strzela))
+        {
+            double best = double.MaxValue; var c = celNaOkrecie[0];
+            foreach (var d in Obrona.Dziala)
+            {
+                if (d.Zniszczone) continue;
+                var p = ObronaOkretu.MiejsceDziala(d, okret.X, okret.Z, Misja.CelKursDeg);
+                double r = (p - s.Poz).Dl;
+                if (r < best) { best = r; c.P = p; c.Etap = EtapWroga.Ustawienie; }
+            }
+            c.Vw = ObronaOkretu.DoSwiata(new W3(0, 0, -Misja.CelKt * Jedn.Kt), Misja.CelKursDeg);
+        }
+    }
+
+    /// <summary>Granat 8 cm rozprysnął się w g (świat): odłamki w samolocie i szarpnięcie z bliska.</summary>
+    void Rozprysk(Samolot s, W3 g)
+    {
+        double d = (g - s.Poz).Dl;
+        if (d < 150 && !blisko76) { blisko76 = true; Meldunki.Add("Rozpryski tuż przy nas! Uskok w bok albo w dół!"); }
+        if (d > 80) return;
+        double sz = 0.10 * (1 - d / 80);             // rad/s (zgadnięte): podrzut od podmuchu
+        s.Om += new W3((los.NextDouble() - 0.5) * sz, (los.NextDouble() - 0.5) * sz, (los.NextDouble() - 0.5) * 2 * sz);
+        int ile = Obrona.IleOdlamkow(d);
+        for (int i = 0; i < ile; i++)
+        {
+            // odłamek leci w przypadkowe miejsce płatowca: kadłub, skrzydło, gondola albo usterzenie
+            double u = los.NextDouble(), a = los.NextDouble(), b = los.NextDouble() * 2 - 1;
+            var m = u < 0.45 ? new W3(b, 0.8 + 3 * los.NextDouble(), 1.5 + 18 * a)
+                  : u < 0.82 ? new W3(b * 16, 4.8, 8 + a)
+                  : u < 0.92 ? new W3((b < 0 ? -1 : 1) * 3.59, 4.3, 6 + 3 * a) : new W3(b * 4, 4.7, 22.5);
+            var cel = PunktModelu(s, m);
+            var kier = (cel - g).Norm();
+            if (TrafiaNas(s, g, cel + kier * 2, out var gdzie)) TrafZOkretu(s, gdzie, s.Q.OdwrocObroc(kier), RodzajBroni.Odlamek);
+        }
+    }
+
+    void TrafZOkretu(Samolot s, W3 gdzie, W3 kier, RodzajBroni r)
+    {
+        TrafienZOkretu++;
+        var sk = Bronie.Skutek(r);
+        Postrzal(s, gdzie, sk); TrafienieWnetrza(s, gdzie, kier, sk);
+    }
+
+    /// <summary>Host: pocisk naszego km uderzył w okręt nieprzyjaciela (Gra/Strzelanie.cs).</summary>
+    public void OstrzalOkretu(W3 gdzie)
+    {
+        if (CelTonie > 0.3 || OdlOkretu(gdzie, Misja.CelX, Misja.CelZ, Misja.CelKursDeg, 98, 13) > 5) return;
+        if (Obrona.Ostrzal(gdzie, new W3(Misja.CelX, 0, Misja.CelZ), Misja.CelKursDeg) is string m) Meldunki.Add(m);
+    }
+}

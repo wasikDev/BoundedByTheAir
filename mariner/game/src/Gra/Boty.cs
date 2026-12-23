@@ -139,7 +139,7 @@ public partial class Gra
                 if (g.StartsWith("WAIST")) { var (a2, e2) = OknoWlazu(az, el, g == "WAIST_L"); if (Mathf.Abs(a2 - az) > 0.03f || Mathf.Abs(e2 - el) > 0.03f) return false; }
                 return sys.WiezaZasilana(g);
             }
-            var (kier, spust, obsl) = bs.Krok(dt, wylot, sim.V, sys.Wrogowie, km.Km, Mozna);
+            var (kier, spust, obsl) = bs.Krok(dt, wylot, sim.V, sys.CeleStrzelcow, km.Km, Mozna);
             if (obsl) km.Km.Obsluga();
             if (kier is W3 k)
             {

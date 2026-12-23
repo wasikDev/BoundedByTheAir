@@ -560,7 +560,7 @@ public partial class Siec : Node
 
     // Half ma 11 bitów: przy 256–1000 skok 0,25–0,5 (ponton i torpeda skakały), przy 64 s czasu depeszy 0,06 s (tyle co kropka Morse'a)
     static readonly HashSet<int> Dokladne = new() { Tel.Wys, Tel.Zegar, Tel.WrogNadT, Tel.RadioOdpT, Tel.Kurs, Tel.ZyroKurs, Tel.Qnh, Tel.PontonX, Tel.PontonZ,
-        Tel.CelX, Tel.CelZ, Tel.Torp0 + 1, Tel.Torp0 + 2, Tel.Torp0 + 4, Tel.Torp0 + 5, Tel.WybX, Tel.WybZ, Tel.CelownikX, Tel.CelownikZ };
+        Tel.CelX, Tel.CelZ, Tel.Torp0 + 1, Tel.Torp0 + 2, Tel.Torp0 + 4, Tel.Torp0 + 5, Tel.WybX, Tel.WybZ, Tel.RozX, Tel.RozY, Tel.RozZ, Tel.CelownikX, Tel.CelownikZ };
 
     static bool PotrzebaFloat(int i, float v) => Dokladne.Contains(i) || i >= Tel.Wr0 && i < Tel.Wr0 + Tel.WrIle * Systemy.IleWrogow && (i - Tel.Wr0) % Tel.WrIle is >= Tel.WrX and <= Tel.WrZ || !(Math.Abs(v) < 1000);   // + czas depeszy okrętu (kluczowanie 60 ms); NaN/∞ też jako float
 
@@ -777,8 +777,9 @@ public partial class Siec : Node
     public const int PolResetWoda = 1, PolResetPowietrze = 2, PolMasa = 3, PolMorze = 4, PolPauza = 5,
         PolRozruch = 6, PolAwarieLosowe = 7, PolAwariaTeraz = 8, PolNapraw = 9, PolZimnyStart = 10, PolPokazAwarie = 11, PolDepesza = 12, PolNamiar = 13, PolKontakt = 14,
         PolWrog = 15, PolCelownik = 16, PolKotwica = 17, PolPonton = 18, PolPontonOdczep = 19, PolOpusc = 20, PolUderzenie = 21, PolZdejmij = 22,   // 22: zdjęcie nieprzytomnego albo zabitego z fotela (arg = fotel)
-        PolAmunicja = 23, PolRyba = 24, PolOpatrz = 30,
-        PolBot = 31;   // rozkaz dla botów z kołowego menu: arg = numer z BotyRozkazy.Lista   // opatrzenie rany: arg = id gracza (0 = sam siebie)
+        PolAmunicja = 23, PolRyba = 24, PolOkretBlisko = 25,   // 25: okręt wroga przed dziobem (próba z menu)
+        PolOpatrz = 30,   // opatrzenie rany: arg = id gracza (0 = sam siebie)
+        PolBot = 31;      // rozkaz dla botów z kołowego menu: arg = numer z BotyRozkazy.Lista
 
     public void WyslijZdarzenie(int rodzaj, int arg)
     {
