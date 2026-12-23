@@ -180,7 +180,10 @@ public class Wnetrze
         double ax = Math.Abs(x) + Glowa, h = od;
         if (PolSzer(s, h) < ax) return od;
         while (h < 6 && PolSzer(s, h + 0.05) >= ax) h += 0.05;
-        return h;
+        // dokładnie, nie co 5 cm: przy schylaniu kamera szła w dół skokami
+        double a = 0, b = 0.05;
+        for (int i = 0; i < 6; i++) { double m = (a + b) / 2; if (PolSzer(s, h + m) >= ax) a = m; else b = m; }
+        return h + a;
     }
 
     /// <summary>Czy (x, s) leży w którymś otworze podłogi; hOtw = wysokość tej podłogi.</summary>

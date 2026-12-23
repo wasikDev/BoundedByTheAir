@@ -12,7 +12,7 @@ public enum Preset { Niskie, Srednie, Wysokie, BardzoWysokie, Wlasne }
 
 public sealed class UstawieniaDane
 {
-    public const int Wersja = 2;   // 2 (2026-12-21): jakość chmur 0…4, SSAO, FFT oceanu, cząstki, FSR 1/2, licznik 0…2
+    public const int Wersja = 3;   // 2 (2026-12-21): jakość chmur 0…4, SSAO, FFT oceanu, cząstki, FSR 1/2, licznik 0…2
 
     // --- grafika ---
     public Preset Preset = Preset.Wysokie;
@@ -41,7 +41,7 @@ public sealed class UstawieniaDane
     public bool OdwrocY;
     public double CzuloscDrazka = 1.0;     // drążek myszą (Sim/DrazekMyszy.cs), mnożnik 0,2…3,0
     public bool OdwrocDrazek;              // drążek myszą: mysz do siebie = nos w dół
-    public int PoleWidzenia = 58;          // pionowe FOV z oczu, 45…75°
+    public int PoleWidzenia = 66;          // pionowe FOV z oczu, 45…75°
     public int SilaDrgan = 100;            // drgania kabiny w widoku z oczu, 0…150 % (0 = brak)
     public bool Napisy = true;             // napisy meldunków (radio, interkom, ATA) na dole ekranu
     public int RozmiarNapisow = 1;         // 0 małe, 1 średnie, 2 duże
@@ -204,6 +204,8 @@ public sealed class UstawieniaDane
             if (!m.ContainsKey("ocean_fft")) u.OceanFft = k.OceanFft;
             if (!m.ContainsKey("czastki")) u.Czastki = k.Czastki;
         }
+        // do wersji 2 domyślne pole widzenia było 58° i trafiało do każdego pliku: kto go nie ruszał, dostaje nowe
+        if (I("wersja", 1) < 3 && u.PoleWidzenia == 58) u.PoleWidzenia = new UstawieniaDane().PoleWidzenia;
         u.Popraw();
         return u;
     }
