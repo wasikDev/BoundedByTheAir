@@ -45,7 +45,7 @@ public partial class Systemy
         bool pora = WrogWymuszony is double wym ? czasLotu >= wym && WrogCzas >= 0
                   : WrogCzas >= 0 && Misja.Czas >= WrogCzas && Misja.Etap is EtapMisji.Patrol or EtapMisji.Kontakt or EtapMisji.Zameldowano;
         if (pora && !WrogJest && !s.NaWodzie) PojawWroga(s, new Random(Misja.Ziarno ^ 1234).NextDouble() * 2 * Math.PI, WrogOdleglosc);
-        if (!WrogJest && pociskiWroga.Count == 0) return;
+        if (!WrogJest && pociskiWroga.Count == 0 && trafienOdMeldunku == 0) return;
 
         for (int k = 0; k < Wrogowie.Length; k++)
         {
@@ -82,8 +82,9 @@ public partial class Systemy
             bool koniec = p.T > Pocisk.CzasZycia || p.P.Y < 0;
             if (!koniec && (p.P - s.Poz).Dl2 < 40 * 40 + p.V.Dl2 * dt * dt * 4 && TrafiaNas(s, a, p.P, out var gdzie))
             {
-                Postrzal(s, gdzie, (RodzajBroni)p.Rodzaj);
-                TrafienieWnetrza(s, gdzie, s.Q.OdwrocObroc(p.V.Norm()), (RodzajBroni)p.Rodzaj);
+                var kier = s.Q.OdwrocObroc(p.V.Norm());
+                if (p.Bron >= ObronaOkretu.BronOkretu) TrafZOkretu(s, gdzie, kier, (RodzajBroni)p.Rodzaj);
+                else { Postrzal(s, gdzie, (RodzajBroni)p.Rodzaj); TrafienieWnetrza(s, gdzie, kier, (RodzajBroni)p.Rodzaj); }
                 koniec = true;
             }
             if (koniec) pociskiWroga.RemoveAt(i); else pociskiWroga[i] = p;

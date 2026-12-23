@@ -12,6 +12,7 @@ Cel: dać całej załodze wspólne zadanie na jeden lot.
    **Atak na okręt**: razem z potwierdzeniem przychodzi ROZKAZ ATAKU (`Misja.KrokAtaku`, `Sim/SystemyAtak.cs`). Piloci włączają celownik (pulpit 35), P.D.I. (34) i wkładają klucz bomb (32),
    bombardier przygotowuje tablicę i zaznacza okręt (B, LPM), pilot leci wg P.D.I.; można też użyć torped. Po każdym zrzucie jest ocena: trafienie, wybuch przy burcie albo pudło z odległością i kierunkiem.
    Atak kończy się, gdy okręt tonie, gdy nie ma już bomb ani torped, albo po odejściu 20 km (11 Mm) od okrętu (bez zrzutu = „atak zaniechany”).
+   Okręt się broni: działa 8 cm od 6 km, 25 mm od 2,2 km (`OBRONA_OKRETU.md`, test `obrona`).
    Radiooperator melduje wynik (SUNK / DAMAGED / NO HITS, koniec listy depesz). Wynik jest w raporcie z lotu. Bota-bombardiera nie ma.
    Sieć: `Tel.Atak` (277) = stan + 8 (wynik czeka na depeszę) + 16·kod IFF. Test: `misja_cala`. Zgadnięte: 20 km, progi ocen.
 5. **Powrót** – baza bliżej niż 30 km (radiolatarnia BZ 355 kHz albo BEACON radaru).

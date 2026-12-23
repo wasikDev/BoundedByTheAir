@@ -17,10 +17,12 @@ public enum RodzajAtaku { ZGoryZBoku, OdTylu, OdPrzodu, ZDoluZTylu, OdPrzoduZGor
 /// <summary>Jak para rozgrywa najbliższy nalot: szyk (skrzydłowy 2–4 s za prowadzącym, ten sam kierunek),
 /// kleszcze (obaj naraz z przeciwnych burt — rozdziela ogień strzelców), rozdzielne (każdy z innej strony, w swoim czasie).</summary>
 public enum TaktykaPary { Szyk, Kleszcze, Rozdzielne }
-public enum RodzajBroni : byte { Km50 = 0, Dzialko20 = 1, Km77 = 2 }
+public enum RodzajBroni : byte { Km50 = 0, Dzialko20 = 1, Km77 = 2, Dzialko25 = 3, Km132 = 4, Odlamek = 5 }   // 3–5: okręt (ObronaOkretu.cs)
 
 public static class Bronie
 {
+    /// <summary>Skutki w samolocie (awarie, rany, dziury, dźwięk) znają tylko 20 mm i 7,7 mm: 25 mm typ 96 działa jak 20 mm, 13,2 mm i odłamek jak 7,7 mm.</summary>
+    public static RodzajBroni Skutek(RodzajBroni r) => r switch { RodzajBroni.Dzialko25 => RodzajBroni.Dzialko20, RodzajBroni.Km132 or RodzajBroni.Odlamek => RodzajBroni.Km77, _ => r };
     public static double Kadencja(RodzajBroni r) => r switch { RodzajBroni.Dzialko20 => 490 / 60.0, RodzajBroni.Km77 => 900 / 60.0, _ => Km.Kadencja };
     public static double V0(RodzajBroni r) => r switch { RodzajBroni.Dzialko20 => 750, RodzajBroni.Km77 => 745, _ => Km.V0 };
     public static int CoSmuga(RodzajBroni r) => r == RodzajBroni.Dzialko20 ? 3 : 4;

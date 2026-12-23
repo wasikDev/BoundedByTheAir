@@ -12,6 +12,8 @@ public partial class Okrety : Node3D
     /// <summary>Kadłuby do przyczepienia pożaru po trafieniu (null: okrętu nie ma albo zatonął).</summary>
     public Node3D? Cel => celJest ? cel : null;
     public Node3D Tender => tender;
+    /// <summary>Działa przeciwlotnicze na okręcie-celu.</summary>
+    public readonly ObronaOkretuWizual Obrona = new() { Name = "Obrona" };
     public static readonly W3 PozTendera = new(450, 0, -650);   // na północny wschód od miejsca startu, dziobem na 070°
     const float KursTendera = 70;
 
@@ -20,6 +22,7 @@ public partial class Okrety : Node3D
         tender = Statek(132, 17, new Color(0.55f, 0.58f, 0.6f), true);
         cel = Statek(98, 13, new Color(0.36f, 0.38f, 0.37f), false);
         AddChild(tender); AddChild(cel);
+        cel.AddChild(Obrona);
         cel.Visible = false;
         ponton = Tratwa();
         ponton.Visible = false;

@@ -264,6 +264,7 @@ public partial class Gra : Node3D
         wrog.Wpadl += p => { Rozbryzg(p, 1.6f); walka.Wpadl(p, poczatek); };
         wrog.Nadlatuja += () => dzwiek.Alarm();
         walka = new EfektyWalki { Name = "Walka", Wiz = wiz, Model = wnetrze };
+        okrety.Obrona.Walka = walka;
         walka.Okrety = okrety; walka.Piana = swiat.DodajPianeWybuchu;
         AddChild(walka);
         uzbrWiz = new UzbrojenieWizual { Name = "Uzbrojenie", Model = wnetrze, Walka = walka };   // torpedy, bomby, wybuchy
@@ -273,7 +274,8 @@ public partial class Gra : Node3D
         checklisty = new Checklisty { Name = "Checklisty" };            // L: checklisty na podkładce
         AddChild(checklisty);
         walka.Swiat = strz.Odpryski;
-        strz.TrafilNas += (p, v, r, pocz) => walka.TrafilNas(p, v, vKlatki, r, pocz);
+        strz.TrafilNas += (p, v, r, pocz) => walka.TrafilNas(p, v, vKlatki, (byte)Bronie.Skutek((RodzajBroni)r), pocz);
+        strz.OkretOstrzelany += p => { if (siec.JestHostem || siec.Gracze.Count <= 1) sys.OstrzalOkretu(p); };
         strz.Trafienie = (a, b, bron) =>
         {
             if (bron >= 100)   // ogień myśliwców: iskry na naszym samolocie (szkody liczy host w Systemy)
@@ -1186,6 +1188,13 @@ public partial class Gra : Node3D
             t[b + Tel.WrQW] = (float)w.Q.W; t[b + Tel.WrQX] = (float)w.Q.X; t[b + Tel.WrQY] = (float)w.Q.Y; t[b + Tel.WrQZ] = (float)w.Q.Z;
             t[b + Tel.WrFlagi] = w.Flagi();
         }
+        for (int k = 0; k < ObronaOkretu.IleDzial; k++)
+        {
+            var d = y.Obrona.Dziala[k]; int b = Tel.Okr0 + Tel.OkrIle * k;
+            t[b] = (float)d.Az; t[b + 1] = (float)d.El;
+            t[b + 2] = (d.Ogien ? Tel.OkrOgien : 0) | (d.Zniszczone ? Tel.OkrZniszczone : 0) | Tel.OkrStrzal * (d.Strzaly % 64);
+        }
+        t[Tel.RozNr] = y.Obrona.RozprysNr % 512; t[Tel.RozX] = (float)y.Obrona.RozprysPoz.X; t[Tel.RozY] = (float)y.Obrona.RozprysPoz.Y; t[Tel.RozZ] = (float)y.Obrona.RozprysPoz.Z;
         t[Tel.WrTrafienNas] = y.TrafienWNas; t[Tel.WrTrafien] = y.TrafienWroga; t[Tel.WrZestrzelone] = y.Zestrzelone;
         TelemetriaInstalacji(t);
         t[Tel.Efekty] = (y.Awarie.Contains(Awaria.WyciekOlejuL) ? Tel.EfOlejL : 0) | (y.Awarie.Contains(Awaria.WyciekOlejuP) ? Tel.EfOlejP : 0)
@@ -1535,6 +1544,7 @@ public partial class Gra : Node3D
             wiz.UstawWnetrze(swiatloKabiny.Kolory, GraniceKabiny, !KameraPoza, kokpit.SwiatloLamp, swiat.Slonce.GlobalBasis.Z.Normalized(), new Vector3(sl.R, sl.G, sl.B));
         }
         okrety.Aktualizuj(poczatek, ostatniaTel, czas);
+        okrety.Obrona.Aktualizuj(ostatniaTel, poczatek, poz, delta, strz);
         wyspy.Aktualizuj(kamSw, poczatek);
         flary.Aktualizuj(sys.K, ostatniaTel, poz, vSam, poczatek, delta, czas);   // zrzut flar (pulpit 22, obwód 28-22 G13)
         if (flary.Komunikat != null) { if (siec.JestHostem || siec.Gracze.Count <= 1) siec.WyslijMeldunek(flary.Komunikat); flary.Komunikat = null; }
@@ -2667,7 +2677,11 @@ public static class Tel
         SilaX = 266, SilaY = 267, SilaZ = 268, OmX = 269, OmY = 270, OmZ = 271, EpsX = 272, EpsY = 273, EpsZ = 274,
         // od 2026-12-22: drzwi prawej komory osobno (DrzwiBomb = lewa); przełączniki bombardiera ruszają każdą z nich
         DrzwiBombP = 275,
-        DrKier = 276, Atak = 277, CelKt = 278, Ile = 279;   // pedały −1..1 (+ = prawy)
+        DrKier = 276, Atak = 277, CelKt = 278,   // pedały −1..1 (+ = prawy)
+        // od 2026-12-23: działa przeciwlotnicze okrętu (Sim/ObronaOkretu.cs): na każde 3 wartości od Okr0 + 3·i (azymut i podniesienie lufy
+        // względem okrętu [rad], stan: bity OkrOgien, OkrZniszczone + OkrStrzal · licznik strzałów), licznik rozprysków 8 cm i miejsce ostatniego
+        Okr0 = 279, /* 279..296 */ RozNr = 297, RozX = 298, RozY = 299, RozZ = 300, Ile = 301;
+    public const int OkrIle = 3, OkrOgien = 1, OkrZniszczone = 2, OkrStrzal = 4;
     public const int CelZas = 1, CelMa = 2, CelPdi = 4, CelSeria = 8;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;
     public const int EfOlejL = 1, EfOlejP = 2, EfPaliwoKad = 4, EfZrzut = 8;

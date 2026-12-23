@@ -302,7 +302,7 @@ public class Misja
     string Kontakt(string jak, Systemy y)
     {
         Etap = EtapMisji.Kontakt; CzasKontaktu = Czas; potwierdzeniaPrzyKontakcie = y.MeldunkiKontaktu;
-        return $"Misja: KONTAKT ({jak}). Radiooperator: depesza CONTACT do bazy na 4235 kHz (kanał 2; lista PgUp/PgDn, Enter), czekać na R.";
+        return $"Misja: KONTAKT ({jak}). Radiooperator: depesza CONTACT do bazy na 4235 kHz (kanał 2; lista PgUp/PgDn, Enter), czekać na R. Okręt ma działa przeciwlotnicze: do rozkazu trzymać się dalej niż 4 Mm od niego.";
     }
 
     public string Podsumowanie()

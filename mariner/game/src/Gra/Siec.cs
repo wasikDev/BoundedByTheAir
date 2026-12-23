@@ -560,7 +560,7 @@ public partial class Siec : Node
 
     // Half ma 11 bitów: przy 256–1000 skok 0,25–0,5 (ponton i torpeda skakały), przy 64 s czasu depeszy 0,06 s (tyle co kropka Morse'a)
     static readonly HashSet<int> Dokladne = new() { Tel.Wys, Tel.Zegar, Tel.WrogNadT, Tel.RadioOdpT, Tel.Kurs, Tel.ZyroKurs, Tel.Qnh, Tel.PontonX, Tel.PontonZ,
-        Tel.CelX, Tel.CelZ, Tel.Torp0 + 1, Tel.Torp0 + 2, Tel.Torp0 + 4, Tel.Torp0 + 5, Tel.WybX, Tel.WybZ, Tel.CelownikX, Tel.CelownikZ };
+        Tel.CelX, Tel.CelZ, Tel.Torp0 + 1, Tel.Torp0 + 2, Tel.Torp0 + 4, Tel.Torp0 + 5, Tel.WybX, Tel.WybZ, Tel.RozX, Tel.RozY, Tel.RozZ, Tel.CelownikX, Tel.CelownikZ };
 
     static bool PotrzebaFloat(int i, float v) => Dokladne.Contains(i) || i >= Tel.Wr0 && i < Tel.Wr0 + Tel.WrIle * Systemy.IleWrogow && (i - Tel.Wr0) % Tel.WrIle is >= Tel.WrX and <= Tel.WrZ || !(Math.Abs(v) < 1000);   // + czas depeszy okrętu (kluczowanie 60 ms); NaN/∞ też jako float
 
