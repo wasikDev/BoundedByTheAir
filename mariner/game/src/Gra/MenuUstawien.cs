@@ -1,4 +1,4 @@
-// Okno ustawień (z menu głównego i z menu pod Esc w trakcie lotu): Grafika, Sterowanie, Dźwięk.
+// Okno ustawień (z menu głównego i z menu pod Esc w trakcie lotu): Grafika, Sterowanie, Komfort, Dźwięk, Klawisze.
 // Zmiany działają od razu (podgląd); „Zapisz” utrwala w user://ustawienia.cfg, „Anuluj” wraca do stanu sprzed otwarcia.
 using System;
 using System.Collections.Generic;
@@ -121,6 +121,13 @@ public partial class MenuUstawien : CenterContainer
         Suwak(d, "Muzyka w menu", 0, 100, 5, () => u.GlosMuzyka, x => u.GlosMuzyka = (int)x, x => $"{x:F0} %", false);
         Suwak(d, "Słuchawki radia", 0, 100, 5, () => u.GlosRadio, x => u.GlosRadio = (int)x, x => $"{x:F0} %", false);
 
+        // ---------- Klawisze (przypisywanie; zapis od razu w user://klawisze.cfg, osobno od „Zapisz i wróć”) ----------
+        var kl = Zakladka("Klawisze");
+        foreach (var (akcja, opis) in Wejscie.Przypisywalne) WierszKlawiszy(kl, akcja, opis);
+        var bKlDom = new Button { Text = "Przywróć domyślne klawisze" };
+        bKlDom.Pressed += () => { KoniecPrzypisania(); Wejscie.PrzywrocDomyslne(); Odswiez(); info.Text = "Przywrócono domyślne klawisze."; };
+        kl.GetParent<VBoxContainer>().AddChild(bKlDom);
+
         info = new Label { Text = "", HorizontalAlignment = HorizontalAlignment.Center, AutowrapMode = TextServer.AutowrapMode.Arbitrary, CustomMinimumSize = new Vector2(660, 0) };
         info.AddThemeFontSizeOverride("font_size", 12);
         info.AddThemeColorOverride("font_color", new Color(0.8f, 0.85f, 0.75f));
@@ -137,7 +144,77 @@ public partial class MenuUstawien : CenterContainer
         bZap.Pressed += () => Zamknij(true);
     }
 
-    /// <summary>Otwiera okno na wybranej zakładce (0 grafika, 1 sterowanie, 2 komfort i napisy, 3 dźwięk).</summary>
+    string? czekaAkcja; int czekaSlot; Button? czekaPrzycisk;
+
+    void WierszKlawiszy(GridContainer g, string akcja, string opis)
+    {
+        var h = new HBoxContainer();
+        h.AddThemeConstantOverride("separation", 6);
+        var b = new Button[2];
+        for (int i = 0; i < 2; i++)
+        {
+            int slot = i;
+            b[i] = new Button { CustomMinimumSize = new Vector2(100, 0), SizeFlagsHorizontal = SizeFlags.ExpandFill,
+                TooltipText = "Kliknij, potem naciśnij klawisz. Prawy przycisk myszy czyści. Esc przerywa." };
+            b[i].GuiInput += e =>
+            {
+                if (e is InputEventMouseButton { Pressed: true, ButtonIndex: MouseButton.Right })
+                { KoniecPrzypisania(); Zmien(akcja, slot, Key.None); b[slot].AcceptEvent(); }
+            };
+            b[i].Pressed += () =>
+            {
+                bool to = czekaPrzycisk == b[slot];
+                KoniecPrzypisania();
+                if (to) return;
+                czekaAkcja = akcja; czekaSlot = slot; czekaPrzycisk = b[slot]; Wejscie.Przechwytuje = true;
+                b[slot].Text = "naciśnij klawisz…";
+            };
+            h.AddChild(b[i]);
+        }
+        odswiez.Add(() =>
+        {
+            var k = Wejscie.Klawisze(akcja);
+            for (int i = 0; i < 2; i++) b[i].Text = i < k.Length ? Wejscie.Nazwa(k[i]) : "—";
+        });
+        Wiersz(g, opis, h);
+    }
+
+    void KoniecPrzypisania()
+    {
+        if (czekaAkcja == null) return;
+        czekaAkcja = null; czekaPrzycisk = null; Wejscie.Przechwytuje = false;
+        Odswiez();
+    }
+
+    void Zmien(string akcja, int slot, Key nowy)
+    {
+        var k = new List<Key>(Wejscie.Klawisze(akcja));
+        while (k.Count <= slot) k.Add(Key.None);
+        k[slot] = nowy;
+        k.RemoveAll(x => x == Key.None);
+        Wejscie.Przypisz(akcja, k.ToArray());
+        var wsp = nowy == Key.None ? System.Array.Empty<string>() : Wejscie.Wspoldzielone(akcja, nowy);
+        info.Text = wsp.Length == 0 ? "Zapisano klawisze."
+            : $"Uwaga: {Wejscie.Nazwa(nowy)} ma też: {string.Join(", ", wsp)} (bywa celowo: zależy od miejsca, w którym stoisz).";
+        Odswiez();
+    }
+
+    public override void _Input(InputEvent e)
+    {
+        if (czekaAkcja == null || e is not InputEventKey { Pressed: true } ek) return;
+        var k = ek.PhysicalKeycode != Key.None ? ek.PhysicalKeycode : ek.Keycode;
+        GetViewport().SetInputAsHandled();
+        if (ek.Echo) return;
+        string a = czekaAkcja; int slot = czekaSlot;
+        KoniecPrzypisania();
+        if (k == Key.Escape) return;
+        if (k == Key.Alt) { info.Text = "Alt jest zarezerwowany (rozglądanie i klikanie)."; return; }
+        Zmien(a, slot, k);
+    }
+
+    public override void _ExitTree() { Wejscie.Przechwytuje = false; }
+
+    /// <summary>Otwiera okno na wybranej zakładce (0 grafika, 1 sterowanie, 2 komfort i napisy, 3 dźwięk, 4 klawisze).</summary>
     public void Otworz(int zakladka = 0)
     {
         przed = Ustawienia.D.Kopia();
@@ -153,6 +230,7 @@ public partial class MenuUstawien : CenterContainer
     {
         if (!Visible) return;
         if (zapisz) Ustawienia.Zapisz();
+        KoniecPrzypisania();
         Visible = false;
         Zamkniete?.Invoke();
     }

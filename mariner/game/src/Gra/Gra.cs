@@ -1235,6 +1235,7 @@ public partial class Gra : Node3D
         if (gra && pauzaZrzut && czasGry > 1) { pauzaZrzut = false; hud.PokazMenu(true, siec.Status, true); Input.MouseMode = Input.MouseModeEnum.Visible; }
         if (hud.Pisze && Input.IsActionJustPressed("menu")) { hud.ZamknijZgloszenie(); Input.MouseMode = Input.MouseModeEnum.Captured; kursor = false; }
         else if (Input.IsActionJustPressed("zgloszenie") && gra && !hud.MenuWidoczne) hud.OtworzZgloszenie();
+        else if (Wejscie.Przechwytuje) { }   // Esc przy przypisywaniu klawisza tylko je przerywa
         else if (Input.IsActionJustPressed("menu") && hud.ZamknijUstawienia()) { }   // Esc w ustawieniach: zapis i powrót do menu
         else if (Input.IsActionJustPressed("menu"))
         {

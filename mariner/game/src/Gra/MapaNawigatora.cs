@@ -214,7 +214,7 @@ public partial class MapaNawigatora : Control
             else if (k.Keycode == Key.Delete) { N.Trasa.Clear(); pomiarA = null; AcceptEvent(); }
             else if (k.Keycode == Key.Space) { srodek = N.Zliczona; AcceptEvent(); }
             else if (k.Keycode == Key.B) { srodek = Vector2.Zero; AcceptEvent(); }
-            else if (k.Keycode == Key.L) { N.Namiary.Clear(); N.Kontakty.Clear(); AcceptEvent(); }
+            else if (k.IsAction("mapa_czysc")) { N.Namiary.Clear(); N.Kontakty.Clear(); AcceptEvent(); }
         }
     }
 
