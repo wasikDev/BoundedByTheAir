@@ -196,6 +196,8 @@ public partial class Dzwiek
             pRozr[i] = rozr; pDziala[i] = dziala; pChor[i] = chor;
         }
 
+        // uderzenia dna o fale (Drgania.Dno): każde ma swój huk, słabe niższe i stłumione przez kadłub, mocne z łoskotem
+        if (zdarzenia && Drgania.Dno.Nowe is > 0 and var ud) UderzenieFali((float)ud, wKabinie);
         // woda wg prędkości po wodzie
         bool naWodzie = tel[Tel.NaWodzie] > 0.5f;
         double v = Math.Max(0, tel[Tel.Ias]), wod = naWodzie ? 1 : 0;
@@ -204,7 +206,7 @@ public partial class Dzwiek
         Glosnosc(tlo[2], ref glT[2], wod * Math.Clamp((v - 28) / 25, 0, 1), 4, dt, 0.9 + 0.2 * Math.Clamp((v - 30) / 50, 0, 1));
         // kadłub skrzypi przy przeciążeniu i na wodzie przy prędkości; słychać tylko w środku
         double nz = Math.Abs(tel[Tel.Nz] - 1);
-        Glosnosc(tlo[3], ref glT[3], wKabinie ? Math.Clamp(nz / 1.5, 0, 1) * 0.6 + wod * Math.Clamp(v / 60, 0, 1) * 0.3 : 0, 3, dt);
+        Glosnosc(tlo[3], ref glT[3], wKabinie ? Math.Clamp(nz / 1.5, 0, 1) * 0.6 + wod * Math.Clamp(v / 60, 0, 1) * 0.3 + 0.35 * Math.Min(1, Drgania.Dno.Wstrzas) : 0, 3, dt);
         double vw = Math.Clamp(tel[Tel.Tas] / 170, 0, 1.6);
         Glosnosc(tlo[4], ref glT[4], wKabinie ? vw * vw * 0.5 * tlumSluch : 0, 6, dt, 0.85 + 0.3 * Math.Min(vw, 1));
         Glosnosc(tlo[5], ref glT[5], wKabinie ? vw * 0.7 * Przewiew * tlumSluch : vw * vw * 0.6, 6, dt, 0.85 + 0.3 * Math.Min(vw, 1));
@@ -215,7 +217,7 @@ public partial class Dzwiek
         {
             double sPrze = Math.Abs(prze - pPrze) / dt, sPoch = Math.Abs(poch - pPoch) / dt, sKlap = Math.Abs(klapy - pKlapy) / dt;
             Glosnosc(mech[0], ref glM[0], Math.Clamp(sPrze / 1.5, 0, 1) * 0.5, 10, dt, 0.9 + 0.2 * Math.Clamp(sPrze / 1.5, 0, 1));
-            Glosnosc(mech[1], ref glM[1], Math.Clamp(sPoch / 1.5, 0, 1) * 0.5, 10, dt, 0.9 + 0.2 * Math.Clamp(sPoch / 1.5, 0, 1));
+            Glosnosc(mech[1], ref glM[1], Math.Max(Math.Clamp(sPoch / 1.5, 0, 1) * 0.5, wKabinie ? 0.18 * Drgania.Wysilek : 0), 10, dt, 0.9 + 0.2 * Math.Clamp(sPoch / 1.5, 0, 1));
             Glosnosc(mech[2], ref glM[2], sKlap > 0.01 ? 0.6 : 0, 5, dt);
         }
         Glosnosc(mech[3], ref glM[3], (flagi & Tel.DzPompa) != 0 ? 0.5 : 0, 3, dt);
@@ -227,12 +229,32 @@ public partial class Dzwiek
     /// <summary>Jednorazowy efekt z biblioteki (assets/audio/biblioteka/&lt;nazwa&gt;.ogg) na szynie efektów; brak pliku = cisza.</summary>
     public void Efekt(string nazwa, double glosnosc = 0.8)
     {
-        if (!efekty.TryGetValue(nazwa, out var s)) efekty[nazwa] = s = Nagranie(nazwa, false);
+        var s = Nagr(nazwa);
         if (s == null) return;
         var p = new AudioStreamPlayer { Stream = s, Bus = Ustawienia.SzynaEfekty, VolumeDb = Db(glosnosc) };
         AddChild(p);
         p.Play();
         p.Finished += p.QueueFree;
+    }
+
+    void UderzenieFali(float sila, bool wKabinie)
+    {
+        var s = sila > 0.55f ? Nagr("woda_uderzenie_mocne") ?? sUderzenie : sUderzenie;
+        if (s == null) return;
+        var p = new AudioStreamPlayer
+        {   // szyna Samolot: w kabinie przechodzi przez filtr ścian kadłuba razem z silnikami
+            Stream = s, Bus = Ustawienia.SzynaSamolot, VolumeDb = Db(Math.Clamp(0.35 + 0.9 * sila, 0.4, 1.3)) + (wKabinie ? 3 : 0),
+            PitchScale = (float)((wKabinie ? 0.72 : 0.9) + 0.22 * losKrok.NextDouble() - 0.08 * Math.Min(1, sila)),
+        };
+        AddChild(p);
+        p.Play();
+        p.Finished += p.QueueFree;
+    }
+
+    AudioStream? Nagr(string nazwa)
+    {
+        if (!efekty.TryGetValue(nazwa, out var s)) efekty[nazwa] = s = Nagranie(nazwa, false);
+        return s;
     }
 
     /// <summary>Uderzenie dna o wodę przy przyziemieniu (siła 0,3–1,2).</summary>

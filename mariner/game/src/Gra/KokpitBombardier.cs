@@ -34,6 +34,7 @@ public partial class Kokpit
         A("BOM_ODSTEP", Rx("PIV_BOM_ODSTEP", 150, -150), 0.026f);
         A("BOM_CISNIENIE", Rx("PIV_BOM_CISNIENIE", 0, -720), 0.010f);
         A("BOM_GLOSNOSC", Rx("PIV_BOM_GLOSNOSC", 135, -135), 0.013f);
+        d["BOM_IC_PRZYCISK"] = (Array.Empty<Ruch>(), "KOTW_BOM_IC_PRZYCISK", 0.011f);
         return d;
     }
 

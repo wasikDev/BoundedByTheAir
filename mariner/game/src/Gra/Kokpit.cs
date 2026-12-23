@@ -1,8 +1,8 @@
-// Kabina pilotów w grze: wczytuje szczegółowe modele (panel v1.2: tablica, pulpit, kwadrant, trymery;
-// panele boczne v1.1), porusza przełącznikami, dźwigniami i wskazówkami według stanu kabiny i telemetrii,
+// Kabina pilotów w grze: wczytuje kokpit 1.0 (tablica, pulpit, kwadrant, trymery, ściany, fotele, stery;
+// tools/models/kokpit_1_0.py, docs/STANDARD_WNETRZA.md), porusza przełącznikami, dźwigniami i wskazówkami według stanu kabiny i telemetrii,
 // zapala lampki i światła, a celownik na środku ekranu wskazuje element pod wzrokiem (klikanie: Gra.cs).
 // Układ współrzędnych modeli kabiny = układ modelu samolotu (X w prawo, Y od stępki, Z od nosa do tyłu).
-// Kalibracje tarcz (kąty skal) odczytane z atlasu tarcz panelu (dials_4096.png).
+// Skale tarcz są rysowane z tych samych wzorów, co kąty wskazówek niżej (tools/models/kokpit_1_0_tarcze.py) — zmieniać razem.
 using System;
 using System.Collections.Generic;
 using Godot;
@@ -12,8 +12,8 @@ namespace Mariner.Gra;
 
 public partial class Kokpit : Node3D
 {
-    public const string SciezkaPanelu = "res://assets/kokpit/PANEL_v1.2.glb";
-    public const string SciezkaBocznych = "res://assets/kokpit/PANELE_BOCZNE_v1.1.glb";
+    public const string SciezkaKokpitu = "res://assets/kokpit/KOKPIT_1_0.glb";
+    const float ZasiegDetalu = 14;   // [m] nity, kable i śruby kokpitu (KOKPIT_DETAL) rysowane tylko z bliska, jak detale stanowisk
 
     /// <summary>Tabliczki z opisem przy przełącznikach pilotów (tools/models/nadruki_pilotow.py, docs/NADRUKI_PILOTOW.md).</summary>
     public const string SciezkaNadrukow = "res://assets/kokpit/NADRUKI_PILOTOW.glb";
@@ -43,7 +43,7 @@ public partial class Kokpit : Node3D
     /// <paramref name="spocz"/> = wychylenie z modelu, <paramref name="wGore"/> = wychylenia dla stanów; oba w stopniach w górę od normalnej panelu.</summary>
     static Ruch Dzw(string w, float spocz, params float[] wGore) => new(w, Z, false, Array.ConvertAll(wGore, a => spocz - a), true);
     const float ChwytDzw = 0.012f;                             // [m] nad płytą: kursor na czubku dźwigienki trafia w nią przy każdym wychyleniu
-    const float SpGora = 39.5f, SpDol = -43, SpKrotka = -16;   // spoczynek trzech wzorów dźwigienek w PANEL_v1.2 (zmierzone z siatek)
+    const float SpGora = 39.5f, SpDol = -43, SpKrotka = -16;   // spoczynek trzech wzorów dźwigienek w panelu v1.2 (zmierzone z siatek)
     /// <summary>Klapka ochronna pulpitu: zawias u góry, otwiera się w stronę pilota i w górę.</summary>
     static Ruch Oslona(string w) => new(w, Z, false, new float[] { 0, -100 });
     static Ruch Pz(string w, params float[] d) => new(w, Z, true, d);
@@ -173,11 +173,11 @@ public partial class Kokpit : Node3D
     public float Ekspozycja = 1;
     /// <summary>Kolor × energia lamp kokpitu (UV, podświetlenie, reflektorki) — słabe odbicie w szybach od środka.</summary>
     public Vector3 SwiatloLamp;
-    StandardMaterial3D? tarcze;
+    StandardMaterial3D? tarcze, wskazowki;
 
     public void Zbuduj()
     {
-        foreach (var sciezka in new[] { SciezkaPanelu, SciezkaBocznych, SciezkaNadrukow })
+        foreach (var sciezka in new[] { SciezkaKokpitu, SciezkaNadrukow })
         {
             if (!ResourceLoader.Exists(sciezka)) { GD.PrintErr("Kokpit: brak " + sciezka); continue; }
             var n = GD.Load<PackedScene>(sciezka).Instantiate<Node3D>();
@@ -187,10 +187,18 @@ public partial class Kokpit : Node3D
         var stanowiska = WczytajStanowiska();
         WczytajWlazy();   // KokpitWlazy.cs
         ZbudujLampyRamion();   // KokpitLampki.cs — przed Zbieraj, żeby klosze były kotwicami kliku
+        // guzik wywołania na skrzynce interkomu bombardiera jest w modelu w bryle zbiorczej (bez własnego węzła): kotwica 8,1 cm pod pokrętłem (w układzie spoczynkowym pivota) głośności
+        // (tools/models/dziob_bombardiera.py: pokrętło T(0, 0.014), guzik T(0, −0.067); układ pivota: X = normalna płyty, Y = w górę)
+        if (FindChild("PIV_BOM_GLOSNOSC", true, false) is Node3D glosn) glosn.GetParent().AddChild(new Node3D { Name = "KOTW_BOM_IC_PRZYCISK", Transform = new Transform3D(glosn.Basis, glosn.Position + glosn.Basis * new Vector3(0.006f, -0.081f, 0)) });   // brat pokrętła, nie dziecko: pokrętło się obraca
         Zbieraj(this);
         ZbudujAwarieWezly();
         foreach (var mi in Siatki(this)) PoprawMaterial(mi);
         MaterialyWlazow();
+        // duże bryły kabiny (fotele, ściany, podłoga) i wolanty rzucają cień; drobny osprzęt nie
+        foreach (var nazwa in new[] { "KOKPIT_BAZA", "PIV_WOLANT_pilot", "PIV_WOLANT_copilot" })
+            if (wezly.GetValueOrDefault(nazwa) is MeshInstance3D b) b.CastShadow = GeometryInstance3D.ShadowCastingSetting.On;
+        FarbaWlazow();
+        if (wezly.GetValueOrDefault("KOKPIT_DETAL") is MeshInstance3D det) det.VisibilityRangeEnd = ZasiegDetalu;
         foreach (var st in stanowiska) foreach (var mi in Siatki(st)) mi.VisibilityRangeEnd = 14;   // detale stanowisk tylko z bliska (wydajność)
 
         for (int i = 0; i < Kabina.Ile; i++)
@@ -215,6 +223,7 @@ public partial class Kokpit : Node3D
         }
         ZbudujLampki();
         ZbudujMechanika();
+        ZbudujKontrolki(); ZbudujStrefy();
         ZbudujNawigatora();
         ZbudujRadar();
         ZbudujBombardiera();
@@ -308,12 +317,29 @@ public partial class Kokpit : Node3D
             if (nm.Contains("Szklo") || nm.Contains("Lens") && m.Transparency != BaseMaterial3D.TransparencyEnum.Disabled)
             {   // szybki przyrządów: prawie przezroczyste, z odbiciem (bez tego tarcze były zamglone)
                 m.Transparency = BaseMaterial3D.TransparencyEnum.Alpha;
-                m.AlbedoColor = new Color(0.7f, 0.8f, 0.85f, 0.10f);
+                // ciemne szkło: jasny kolor (dawniej 0,7–0,85) kładł na tarcze szarą mgłę i zjadał kontrast cyfr
+                m.AlbedoColor = new Color(0.05f, 0.06f, 0.06f, 0.06f);
                 m.Roughness = 0.08f; m.MetallicSpecular = 0.8f;
             }
             if (nm.Contains("INST_Tarcza")) tarcze = m;
+            if (nm == "MAT_INST_Wskazowka") wskazowki = m;
             if (nm.Contains("NADRUKI_PILOTOW")) m.TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic;   // pulpit widać z ukosa
         }
+    }
+
+    /// <summary>Ramy szybek i włazów (WLAZY.glb) dostają tę samą farbę Interior Green z mapami, co ramy kokpitu (KP_rail).</summary>
+    void FarbaWlazow()
+    {
+        StandardMaterial3D? farba = null;
+        if (wezly.GetValueOrDefault("KOKPIT_DETAL") is MeshInstance3D { Mesh: { } mesh })
+            for (int s = 0; s < mesh.GetSurfaceCount(); s++)
+                if (mesh.SurfaceGetMaterial(s) is StandardMaterial3D { ResourceName: "KP_rail" } m) farba = m;
+        if (farba == null) { GD.PrintErr("Kokpit: brak farby KP_rail"); return; }
+        var tri = (StandardMaterial3D)farba.Duplicate();   // włazy nie mają UV: rzut z trzech stron w tej samej skali (0,56 m na powtórzenie)
+        tri.Uv1Triplanar = true; tri.Uv1Scale = Vector3.One / 0.56f; tri.VertexColorUseAsAlbedo = false;
+        foreach (var mi in Siatki(this))
+            for (int s = 0; mi.Mesh != null && s < mi.Mesh.GetSurfaceCount(); s++)
+                if (mi.Mesh.SurfaceGetMaterial(s)?.ResourceName == "WL_ziel") mi.SetSurfaceOverrideMaterial(s, tri);
     }
 
     // ------------------------------------------------------------------ lampki i światła
@@ -531,7 +557,13 @@ public partial class Kokpit : Node3D
             float uv = pr * Mathf.Max(k.W[Kabina.I("UV_L")], k.W[Kabina.I("UV_P")]);
             tarcze.EmissionEnabled = uv > 0.01f;
             // farba fluorescencyjna cyfr i wskazówek pod UV świeci bladą zielenią (dawniej niebieskawa biel; kolor = ocena)
-            if (uv > 0.01f) { tarcze.EmissionTexture = tarcze.AlbedoTexture; tarcze.Emission = new Color(0.55f, 0.85f, 0.5f); tarcze.EmissionEnergyMultiplier = uv * 0.5f; }
+            if (uv > 0.01f) { tarcze.EmissionTexture = tarcze.AlbedoTexture; tarcze.EmissionOperator = BaseMaterial3D.EmissionOperatorEnum.Multiply; tarcze.Emission = new Color(0.55f, 0.85f, 0.5f); tarcze.EmissionEnergyMultiplier = uv * 0.5f; }
+        }
+        if (wskazowki != null)
+        {   // ta sama farba na wskazówkach: bez tego nocą pod UV było widać skalę, a wskazówki nie
+            float uv = pr * Mathf.Max(k.W[Kabina.I("UV_L")], k.W[Kabina.I("UV_P")]);
+            wskazowki.EmissionEnabled = uv > 0.01f;
+            if (uv > 0.01f) { wskazowki.Emission = new Color(0.55f, 0.85f, 0.5f); wskazowki.EmissionEnergyMultiplier = uv * 0.5f; }
         }
         if (podswDol != null) podswDol.LightEnergy = pr * k.W[Kabina.I("PODSW_DOL")] * 0.6f;
         if (podswGora != null) podswGora.LightEnergy = pr * k.W[Kabina.I("PODSW_GORA")] * 0.6f;

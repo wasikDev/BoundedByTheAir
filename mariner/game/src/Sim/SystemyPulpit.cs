@@ -28,8 +28,9 @@ public partial class Systemy
     public double Qnh => Misja.Qnh;
     public double Pitot;                 // 0..1 zatkanie rurki Pitota lodem
     public double Mokro, Szron;          // 0..1 woda i szron na przedniej szybie
+    readonly UderzeniaDna dno = new();
     public bool[] Wycieraczka = new bool[2];
-    public int IcsNr, IcsOd;             // licznik wywołań interkomem i kto wołał (0 piloci, 1 radio)
+    public int IcsNr, IcsOd;             // licznik wywołań interkomem i kto wołał (0 piloci, 1 radio, 2 bombardier)
     public int IcsMowi;                  // bity: 1 piloci (PULL), 2 radio (RL-24)
     public int IffStan;                  // 0 wył., 1 czuwa, 2 odpowiada (dobry kod), 3 zły kod, 4 zniszczony
     bool iffZniszczony, iffSprawdzony, iffAlarm;
@@ -40,7 +41,7 @@ public partial class Systemy
     public W3 CelownikCel, CelownikUpadek;
     bool celownikOkret, celownikDrzwi;
     double celownikPoprzAlong = double.MaxValue, celownikLiczT;
-    bool poprzIcsPrz, poprzRl24, poprzIff3, pulpitInit;
+    bool poprzIcsPrz, poprzRl24, poprzIff3, poprzIcsBom, pulpitInit;
     double ataCzas;                      // s do następnego komunikatu ATA
     int ataEtap = -1, ataTender;
     readonly Random losPulpit = new(19);
@@ -78,19 +79,25 @@ public partial class Systemy
         bool icsPrz = K.Wl(i_("ICS_PRZYCISK")), rl24 = K.Wl(i_("RL24_PTT"));
         if (ics && icsPrz && !poprzIcsPrz) { IcsNr++; IcsOd = 0; }
         if (ics && rl24 && !poprzRl24) { IcsNr++; IcsOd = 1; }
-        poprzIcsPrz = icsPrz; poprzRl24 = rl24;
+        bool icsBom = K.Wl(i_("BOM_IC_PRZYCISK"));
+        if (ics && icsBom && !poprzIcsBom) { IcsNr++; IcsOd = 2; }   // przycisk interkomu bombardiera (zasilanie jak reszta: BEZP12_2)
+        poprzIcsPrz = icsPrz; poprzRl24 = rl24; poprzIcsBom = icsBom;
         IcsMowi = ics ? (K.Wl(i_("ICS_PULL")) ? 1 : 0) | (rl24 ? 2 : 0) : 0;
 
         // ---------- szyby: woda, szron, wycieraczki ----------
         bool chmura = ChmuraCzas > 0;
-        if (s.NaWodzie && s.IasKt > 12 && s.IasKt < 80) Mokro = Math.Min(1, Mokro + dt * (0.15 + 0.004 * s.IasKt) * (0.5 + 0.5 * Ocean.Stan / 3));
+        // bryzg dziobowy zalewa szybę na garbie oporu (najmocniej 20–42 kt); na redanie dochodzą już tylko bryzgi po uderzeniach o falę
+        dno.Krok(dt, s.SilaWlasciwa.Y, s.NaWodzie, s.IasKt);
+        if (s.NaWodzie && s.IasKt > 12)
+            Mokro = Math.Min(1, Mokro + dt * 0.45 * Jedn.Smooth(12, 24, s.IasKt) * (1 - 0.95 * Jedn.Smooth(40, 58, s.IasKt)) * (0.7 + 0.3 * Ocean.Stan));
+        if (dno.Nowe > 0) Mokro = Math.Min(1, Mokro + 0.35 * dno.Nowe);
         if (chmura && tPowC > 0) Mokro = Math.Min(1, Mokro + dt / 25);
         // deszcz z pogody (Pogoda.cs): pod chmurą deszczową; ulewa zalewa szybę szybciej, niż zbiera jedna wycieraczka (0,25/s)
         double deszcz = Pogoda.Aktywna && s.Poz.Y < Pogoda.Podstawa + 50 ? Pogoda.Deszcz(s.Poz.X, s.Poz.Z, s.Czas) : 0;
         if (deszcz > 0.02) Mokro = Math.Min(1, Mokro + dt * 0.35 * deszcz);
         for (int i = 0; i < 2; i++) Wycieraczka[i] = prad && K.Wl(i_(i == 0 ? "WYCIER_L" : "WYCIER_P"));
         int ileWyc = (Wycieraczka[0] ? 1 : 0) + (Wycieraczka[1] ? 1 : 0);
-        Mokro = Math.Max(0, Mokro - dt * (ileWyc * 0.25 + (wLocie && !chmura && deszcz < 0.02 ? 0.004 * Math.Max(0, s.IasKt - 60) / 10 : 0) + 0.005));
+        Mokro = Math.Max(0, Mokro - dt * (ileWyc * 0.25 + (wLocie && !chmura && deszcz < 0.02 ? 0.0018 * Math.Max(0, s.IasKt - 45) : 0) + 0.005));
         bool grzanieSzyb = prad && K.Wl(i_("BEZP12_5"));
         if (chmura && tPowC < 1 && wLocie) Szron = Math.Min(1, Szron + dt / 70);
         if (grzanieSzyb) Szron = Math.Max(0, Szron - dt / 30);

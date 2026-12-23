@@ -51,7 +51,7 @@ public partial class Systemy
 
     void NowyLos(bool pierwszy) => DoAwarii = pierwszy ? 240 + los.NextDouble() * 360 : 420 + los.NextDouble() * 480;
 
-    int i_(string id) => Kabina.I(id);
+    static int i_(string id) => Kabina.I(id);
 
     /// <summary>Zimny start: silniki stoją, wszystko wyłączone poza zapłonem OFF.</summary>
     public void ZimnyStart(Samolot s)
@@ -133,6 +133,26 @@ public partial class Systemy
         if (zgloszone.TryGetValue(klucz, out var t) && CzasLotu - t < odstep) return;
         zgloszone[klucz] = CzasLotu;
         Meldunki.Add(tekst);
+    }
+
+    // Rozruch gwiazdy: najpierw łapią pojedyncze cylindry, silnik kaszle, obroty skaczą i dopiero po kilku sekundach się wyrównują
+    // (zimny dłużej). Z telemetrii sprawności idą też strzały z wydechu, dym i dźwięk przerywania. Czasy i siła zgadnięte.
+    readonly double[] kaszelT = new double[2], kaszelDl = new double[2], kaszelZm = new double[2], kaszelP = { 1, 1 };
+    readonly bool[] kaszelDz = { true, true };
+    readonly Random losKaszlu = new(26);
+    double Kaszel(int i, double dt, double obr, bool krec)
+    {
+        if (Dziala[i] && !kaszelDz[i] && krec) { kaszelT[i] = 0; kaszelDl[i] = 2.5 + 4.5 * Math.Clamp((150 - TempGlowic[i]) / 120, 0, 1); kaszelZm[i] = 0; }
+        kaszelDz[i] = Dziala[i];
+        if (!Dziala[i] || kaszelDl[i] <= 0) return 1;
+        if ((kaszelT[i] += dt) > kaszelDl[i]) { kaszelDl[i] = 0; return 1; }
+        double u = kaszelT[i] / kaszelDl[i];
+        if ((kaszelZm[i] -= dt) <= 0)
+        {   // na początku więcej wypadających zapłonów niż pracy, potem coraz rzadsze potknięcia
+            kaszelP[i] = losKaszlu.NextDouble() < 0.75 - 0.6 * u ? 0.05 + 0.25 * losKaszlu.NextDouble() : 0.65 + 0.35 * losKaszlu.NextDouble();
+            kaszelZm[i] = 0.08 + 0.28 * losKaszlu.NextDouble();
+        }
+        return obr < 330 ? Math.Max(kaszelP[i], 0.8) : kaszelP[i];   // przy dławieniu łapie więcej cylindrów: rozruch ma być nierówny, nie loteryjny
     }
 
     /// <summary>Mechanik uruchamia silnik (polecenie pilota).</summary>
@@ -350,7 +370,7 @@ public partial class Systemy
             if (Dziala[i] && obr > 3100) Zuzycie[i] += dt * (obr - 3100) / 600 / 60;
             CieploSilnika(i, dt, s, prad, tPow - 273.15);
             st.Zaplon[i] = Dziala[i];
-            sil.Sprawnosc = sprawnoscIskry * glod * (1 - 0.3 * Math.Clamp(Zuzycie[i], 0, 1));
+            sil.Sprawnosc = sprawnoscIskry * glod * (1 - 0.3 * Math.Clamp(Zuzycie[i], 0, 1)) * Kaszel(i, dt, obr, krec);
 
             // śmigło Curtiss Electric: tryb z przełącznika, chorągiewka spod klapki, bezpiecznik termiczny
             int tryb = K.Poz(i_($"SMIG_TRYB_{L}"));

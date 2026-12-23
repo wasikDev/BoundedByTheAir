@@ -43,9 +43,11 @@ public sealed class UstawieniaDane
     public int SilaDrgan = 100;            // drgania kabiny w widoku z oczu, 0…150 % (0 = brak)
     public bool Napisy = true;             // napisy meldunków (radio, interkom, ATA) na dole ekranu
     public int RozmiarNapisow = 1;         // 0 małe, 1 średnie, 2 duże
-    public bool KomfortKamery;             // bez przechyłu kamery przy zataczaniu, upadku i lataniu po kadłubie (choroba lokomocyjna)
+    public bool KomfortKamery;             // bez ruchu głowy od przeciążeń i bez przechyłu przy zataczaniu, upadku i lataniu; drgania 35 % (choroba lokomocyjna)
     public bool BotyNaWolnych = true;      // host: boty obsadzają stanowiska bez graczy (Sim/BotyZalogi.cs)
     public bool TrybNauki = true;          // wiersz TY mówi, czego brakuje, i podświetla następny element; wskaźniki przy stanowiskach
+    public bool IkonyAlarmow = true;       // ikony alarmów w prawym górnym rogu
+    public bool Kontrolki = true;          // mrugające kontrolki przy wskaźnikach (ułatwienie, nie sprzęt PBM-3D)
     // --- dźwięk (0…100 %) ---
     public int GlosOgolna = 100, GlosSamolot = 100, GlosEfekty = 100, GlosRadio = 100, GlosMuzyka = 60;
 
@@ -140,7 +142,7 @@ public sealed class UstawieniaDane
         W("czulosc_myszy", F(CzuloscMyszy)); W("odwroc_y", B(OdwrocY)); W("pole_widzenia", PoleWidzenia.ToString(CultureInfo.InvariantCulture));
         W("sila_drgan", SilaDrgan.ToString(CultureInfo.InvariantCulture));
         W("tryb_nauki", B(TrybNauki));
-        W("boty", B(BotyNaWolnych));
+        W("boty", B(BotyNaWolnych)); W("ikony_alarmow", B(IkonyAlarmow)); W("kontrolki", B(Kontrolki));
         W("komfort_kamery", B(KomfortKamery)); W("napisy", B(Napisy)); W("rozmiar_napisow", RozmiarNapisow.ToString(CultureInfo.InvariantCulture));
         W("pora_dnia", PoraDnia.ToString(CultureInfo.InvariantCulture)); W("pogoda", Pogoda.ToString(CultureInfo.InvariantCulture));
         W("glos_ogolna", GlosOgolna.ToString(CultureInfo.InvariantCulture)); W("glos_samolot", GlosSamolot.ToString(CultureInfo.InvariantCulture));
@@ -185,6 +187,7 @@ public sealed class UstawieniaDane
         u.SilaDrgan = I("sila_drgan", u.SilaDrgan);
         u.TrybNauki = Bo("tryb_nauki", u.TrybNauki);
         u.BotyNaWolnych = Bo("boty", u.BotyNaWolnych);
+        u.IkonyAlarmow = Bo("ikony_alarmow", u.IkonyAlarmow); u.Kontrolki = Bo("kontrolki", u.Kontrolki);
         u.KomfortKamery = Bo("komfort_kamery", u.KomfortKamery); u.Napisy = Bo("napisy", u.Napisy); u.RozmiarNapisow = I("rozmiar_napisow", u.RozmiarNapisow);
         u.PoraDnia = I("pora_dnia", u.PoraDnia); u.Pogoda = I("pogoda", u.Pogoda);
         u.GlosOgolna = I("glos_ogolna", u.GlosOgolna); u.GlosSamolot = I("glos_samolot", u.GlosSamolot);

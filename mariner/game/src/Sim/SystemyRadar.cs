@@ -15,21 +15,28 @@ public partial class Systemy
     public double CelOdlM, CelNamiarDeg;
 
     /// <summary>Zasięg wykrycia okrętu [m]: horyzont radarowy (antena na wysokości lotu, nadbudówka ~15 m), najwyżej ok. 30 Mm.</summary>
-    public double ZasiegEchaCelu(Samolot s) => Math.Min(55000, 4120 * (Math.Sqrt(Math.Max(s.Poz.Y, 2)) + Math.Sqrt(15)));
+    public static double ZasiegEcha(double wysM) => Math.Min(55000, 4120 * (Math.Sqrt(Math.Max(wysM, 2)) + Math.Sqrt(15)));
+    public double ZasiegEchaCelu(Samolot s) => ZasiegEcha(s.Poz.Y);
 
     /// <summary>Czy echo okrętu z misji jest na ekranie (SEARCH, strojenie, zakres, horyzont) — jak w Gra/KokpitRadar.cs.</summary>
     public bool CelNaRadarze(Samolot s)
     {
-        if (!RadarNadaje || RadarBeacon || CelTonie >= 1) return false;   // zatopiony okręt nie daje echa
-        double odl = Misja.OdlCelu(s.Poz);
+        if (CelTonie >= 1) return false;   // zatopiony okręt nie daje echa
+        return EchoCelu(K, RadarNadaje, Misja.OdlCelu(s.Poz), NamiarWzgledny(s, new Radio.Stacja { X = Misja.CelX, Z = Misja.CelZ }), ZasiegEcha(s.Poz.Y) * RadarJakosc);
+    }
+
+    /// <summary>Ten sam warunek z samych liczb (klient ma je w telemetrii, Hud.PokazMisje).</summary>
+    public static bool EchoCelu(StanKabiny K, bool nadaje, double odl, double namWzgl, double zasieg)
+    {
+        if (!nadaje || K.Wl(i_("RADAR_TRYB"))) return false;
         double zakres = Kabina.ZakresyRadaru[K.Poz(i_("RADAR_ZAKRES"))] * 1852;
         bool afc = K.Wl(i_("RADAR_SW_5"));
         if (Math.Abs(K.Wart(i_("RADAR_STROJ")) - 0.30) >= Kabina.TolerancjaStrojeniaRadaru(afc)) return false;
         // SEKTOR: echo widać tylko w wahadle przed dziobem; OTWARTY ŚRODEK: dziura w obrazie wokół własnego samolotu
         double pol = Kabina.PolSektoraRadaru(K.Wart(i_("RADAR_POKR_10"))) / Jedn.Deg;
-        if (pol < 179 && Math.Abs(NamiarWzgledny(s, new Radio.Stacja { X = Misja.CelX, Z = Misja.CelZ })) > pol) return false;
+        if (pol < 179 && Math.Abs(namWzgl) > pol) return false;
         if (odl / zakres < 0.15 * K.Wart(i_("RADAR_POKR_9"))) return false;
-        return odl < ZasiegEchaCelu(s) * RadarJakosc && odl < zakres;
+        return odl < zasieg && odl < zakres;
     }
 
     void MisjaKrok(double dt, Samolot s)

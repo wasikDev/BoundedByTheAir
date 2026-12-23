@@ -36,6 +36,7 @@ static class Program
             ["ocean_widmo"] = OceanWidmoTest,
             ["morse"] = MorseTest.Uruchom,
             ["glosy"] = GlosyTest.Uruchom,
+            ["komunikaty"] = () => KomunikatyTest.Uruchom(Spr),
             ["nasluch"] = () => NasluchTest.Uruchom(geo),
             ["km"] = KmTest.Uruchom,
             ["pogoda_zmiana"] = PogodaZmianaTest,
@@ -47,6 +48,9 @@ static class Program
             ["uzbrojenie"] = () => UzbrojenieTest.Uruchom(geo),
             ["postawa"] = () => PostawaTest.Uruchom(geo),   // załoga stojąca przy przeciążeniach
             ["chod"] = () => ChodTest.Uruchom(geo),   // chód gracza: rozpęd, omijanie narożników, kołysanie
+            ["czucie"] = () => CzucieTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok)),   // ciężar sterów i ruch głowy pilota
+            ["przebieg"] = () => PrzebiegTest.Uruchom(geo),   // na żądanie: rozruch, rozbieg i wznoszenie w liczbach
+            ["odczucie"] = () => OdczucieTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok)),   // rozruch, uderzenia dna, szyba, podrzuty
             ["rany"] = () => RanyTest.Uruchom(geo),   // rany, krwawienie, omdlenia, pierwsza pomoc
             ["atole"] = () => AtoleTest.Uruchom(geo),   // atole Marshalla: laguna bazy, fale, rafa
             ["start_kadlub"] = () => StartKadlubTest.Uruchom(geo),   // pękanie dna przy rozbiegu (warunki jak w grze)
@@ -55,6 +59,7 @@ static class Program
             ["boty_celnosc"] = () => BotyCelnoscTest.Uruchom(geo),   // celność botów strzelców przeciw A6M
             ["misja_cala"] = () => MisjaCalaTest.Uruchom(geo),   // cała misja: rozruch, sektor, meldunek, atak, powrót, kotwica
             ["misja_powrot"] = () => MisjaCalaTest.BezMeldunku(geo),   // powrót bez kontaktu albo meldunku kończy lot
+            ["prowadzenie"] = () => ProwadzenieTest.Uruchom(geo),   // podpowiedzi misji: sektor, namiar, torpeda
             ["depesze_md"] = () =>   // docs/DEPESZE.md
             {
                 Console.WriteLine("| Nr | Grupa | Depesza (klucz automatyczny) | Znaczenie | Wystarczy nadać | Odpowiedzi bazy |");
@@ -77,10 +82,10 @@ static class Program
             },
         };
         foreach (var kv in t)
-            if ((co == "wszystko" && kv.Key != "odsluch" && kv.Key != "silnik_podglad") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
+            if ((co == "wszystko" && kv.Key != "odsluch" && kv.Key != "silnik_podglad" && kv.Key != "przebieg") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
         bledy += SystemyTest.Bledy + AwarieFTest.Bledy + UstawieniaTest.Bledy;
         bledy += PrzegladFizykiTest.Bledy;
-        bledy += OmowienieTest.Bledy + ZimnyTest.Bledy + MorseTest.Bledy + NasluchTest.Bledy + KmTest.Bledy + WrogTest.Bledy + UzbrojenieTest.Bledy + StartKadlubTest.Bledy + PostawaTest.Bledy + GlosyTest.Bledy + PrzelacznikiTest.Bledy + BotyTest.Bledy + AtoleTest.Bledy + MisjaCalaTest.Bledy + RanyTest.Bledy + WlazyTest.Bledy + PozaSamolotemTest.Bledy;
+        bledy += OmowienieTest.Bledy + ZimnyTest.Bledy + MorseTest.Bledy + NasluchTest.Bledy + KmTest.Bledy + WrogTest.Bledy + UzbrojenieTest.Bledy + StartKadlubTest.Bledy + PostawaTest.Bledy + GlosyTest.Bledy + PrzelacznikiTest.Bledy + BotyTest.Bledy + AtoleTest.Bledy + MisjaCalaTest.Bledy + RanyTest.Bledy + WlazyTest.Bledy + PozaSamolotemTest.Bledy + ProwadzenieTest.Bledy;
         Console.WriteLine(bledy == 0 ? "WYNIK: OK" : $"WYNIK: {bledy} niezgodności");
         return bledy == 0 ? 0 : 1;
     }

@@ -68,6 +68,31 @@ CHT ×3, ciśnienie oleju, MP, temp. oleju, obrotomierz, OAT, BMEP, pochyłomier
 przepływ paliwa (100–1000 lb/h), zegar, poziom paliwa wybranego zbiornika kadłuba, przyrządy APU, amperomierze
 i woltomierz z przełącznikiem 28-32.
 
+## Kontrolki przy wskaźnikach (ułatwienie gry, od 2026-12-23)
+
+Instrukcja AN 01-35ED-1 wymienia u mechanika tylko lampki FUEL TRANSFER (28-33), POWER-ON (28-28) i niskiego poziomu paliwa (27-12).
+Mrugające kontrolki przy pozostałych zegarach to dodatek gry po uwagach z testu we czwórkę; zgaszonych nie widać, wyłącza się je
+w Ustawieniach. Miejsca: `src/Gra/KokpitKontrolki.cs`.
+
+## Żółte i czerwone strefy na tarczach (od 2026-12-23)
+
+Namalowane na stałe (`src/Gra/KokpitStrefy.cs`). Granice są wspólne ze światełkami i zawieszkami: `Granice` w `src/Sim/Alarmy.cs`.
+
+| Zegar | Żółta | Czerwona | Skąd |
+|---|---|---|---|
+| Głowice (27-1) | 232–260 °C | > 260 °C | AN: przelot do 232, najwyżej 260 przez godzinę |
+| Ciśn. oleju (27-2) | 25–45 i > 100 psi | < 25 psi | AN: norma 85–90; 25 i 100 z symulacji; 45 dobrane |
+| Ładowanie (27-3) | 54–56 inHg | > 56 inHg | AN: start 52,5; 56 = detonacja w grze; 54 dobrane |
+| Temp. oleju (27-5/18) | < 40 i 85–110 °C | > 110 °C | AN: praca 60–85, od 40 wolno dać moc; 110 dobrane |
+| Obroty (27-6) | 2880–2950 | > 2950 | AN: start 2800; 2950 z symulacji; 2880 dobrane |
+| Temp. gaźnika (27-10) | −8…10 °C | brak | symulacja: oblodzenie gaźnika |
+| Ciśn. paliwa (27-16) | 10–13 psi | < 10 psi | AN: norma 17; 10 z symulacji; 13 dobrane |
+| Ciśn. oleju agregatu (27-26) | brak | < 20 psi | lista rozruchu w grze |
+| Woltomierz (28-23) | 18–26 V | < 18 V | AN: norma 28,5; 18 z symulacji; 26 dobrane |
+
+Bez światełka i zawieszki, sama strefa: zimny olej (< 40 °C), za gęsty olej (> 100 psi, jest meldunek), gaźnik, agregat.
+Bez stref, bo nie ma granic ani w instrukcji, ani w grze: temp. powietrza, BMEP, przepływ i poziom paliwa, temperatury agregatu, amperomierze.
+
 ## Założenia gry
 
 - Kierunki ruchu dźwigni u sufitu (przepustnice, obroty mechanika) przyjęte: do przodu = więcej.

@@ -43,6 +43,12 @@ public partial class PostacModel : Node3D
     readonly Dictionary<string, MeshInstance3D> siatki = new();
     readonly Dictionary<string, Node3D> kotwice = new();
     string twarz = "A"; string? rola;
+    /// <summary>Położenie wolantu w tej klatce, −1..1 (ustawia Gra): dłonie siedzących pilotów idą za nim.</summary>
+    public static float WolantPoch, WolantPrze;
+    float poprzPoch, poprzPrze;
+    bool Pilot => fotel is "pilot" or "copilot";
+    /// <summary>Pilot pracuje plecami: ciągnąc odchyla się na oparcie, pchając idzie za kolumną, przy lotkach przechyla bark w dół.</summary>
+    public static Vector3 TulowPilota() => new(WolantPoch > 0 ? WolantPoch * 0.05f : WolantPoch * 0.14f, 0, -WolantPrze * 0.07f);
     ulong klatkaFotela = ulong.MaxValue; string fotel = "";
 
     /// <summary>Model dla nowego awatara; twarz zależy od nazwy gracza (u wszystkich graczy ta sama).</summary>
@@ -133,6 +139,7 @@ public partial class PostacModel : Node3D
         // nic się nie ruszyło (siedzący, stojący w miejscu): kości zostają
         int stan = (wFotelu ? 1 : 0) + (swieci ? 2 : 0) + (wFotelu ? 4 * fotel.Length : 0); bool zmiana = stan != poprzStan; poprzStan = stan;
         for (int i = 0; i < poprz.Length; i++) { var t = sledzone[i].Transform; if (!t.IsEqualApprox(poprz[i])) { poprz[i] = t; zmiana = true; } }
+        if (wFotelu && Pilot && (Mathf.Abs(WolantPoch - poprzPoch) > 0.002f || Mathf.Abs(WolantPrze - poprzPrze) > 0.002f)) { poprzPoch = WolantPoch; poprzPrze = WolantPrze; zmiana = true; }
         if (!zmiana) return;
 
         const int mi = (int)K.Miednica, br = (int)K.Brzuch, kl = (int)K.Klatka, sz = (int)K.Szyja, gw = (int)K.Glowa;
@@ -175,7 +182,8 @@ public partial class PostacModel : Node3D
         if (swieci) { cel = gt * Latarka.PrzesuniecieWRece / Skala; chwyt = true; }
         else if (wFotelu && NieRuszone(reka[str]!, przedramie[str]!))
         {   // siedzący: dłonie na sterach / rękojeściach / blacie
-            cel = kt * CelSiedzacego(fotel, zn) / Skala;
+            // kolumna stoi na podłodze, więc cel dłoni pilota nie obraca się z tułowiem
+            cel = (Pilot ? kt.Origin + DlonNaWolancie(zn) : kt * CelSiedzacego(fotel, zn)) / Skala;
             chwyt = fotel is "pilot" or "copilot" || fotel.StartsWith("turret") || fotel.StartsWith("waist"); blat = !chwyt;
             zawias = kt.Basis * new Vector3(1, zn * 0.45f, 0);
         }
@@ -208,12 +216,20 @@ public partial class PostacModel : Node3D
     /// <summary>Gdzie siedzący trzyma dłonie, względem stawów biodrowych [m] (−Z = przód fotela).</summary>
     static Vector3 CelSiedzacego(string f, float zn) => f switch
     {
-        "pilot" or "copilot" => new(zn * 0.17f, 0.24f, -0.42f),           // wolant
         "turret_bow" or "turret_dorsal" or "turret_tail" => new(zn * 0.13f, 0.34f, -0.40f),
         "waist_L" or "waist_P" => new(zn * 0.10f, 0.38f, -0.40f),
         "engineer" => new(zn * 0.20f, 0.24f, -0.36f),
         _ => new(zn * 0.16f, 0.19f, -0.38f),                              // blat stołu
     };
+
+    /// <summary>Nadgarstek przy obręczy wolantu, względem stawów biodrowych: środek wolantu z modelu (PIV_WOLANT, 0,19 m wyżej i 0,40 m
+    /// przed biodrami), obręcz 0,20 m. Kolumna przesuwa ją o ±12 cm, a obrót niesie do ok. ±35°; dalej dłonie
+    /// ślizgają się po obręczy, bo dolna weszłaby w udo.</summary>
+    static Vector3 DlonNaWolancie(float zn)
+    {
+        float a = 0.6f * Mathf.Tanh(WolantPrze * 1.4f / 0.6f), x = zn * 0.20f, y = 0.02f, c = Mathf.Cos(a), s = Mathf.Sin(a);
+        return new Vector3(x * c + y * s, 0.19f + y * c - x * s, -0.40f + 0.08f + WolantPoch * 0.12f);
+    }
 
     void Noga(int str)
     {

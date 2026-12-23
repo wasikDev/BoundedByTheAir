@@ -240,10 +240,11 @@ public partial class Kokpit
         {
             float cht = t[Tel.Cht0 + i];
             // trzy podwójne wskaźniki głowic (rys. 27-1): cylinder najgorętszy na ziemi, przy kołowaniu i w locie (termopary — bez zasilania)
+            // „_needle_L” w modelu leży po PRAWEJ stronie tarczy (patrząc z fotela), więc lewy silnik = „_needle_R”
             float[] dod = { 6, 0, -8 };
             string[] nr = { "1a", "1b", "1c" };
             for (int c = 0; c < 3; c++)
-                WskFE($"PIV_FE_INST_{nr[c]}_needle_{LR[i]}", i == 0 ? Skala(cht + dod[c], 0, 350, -132, -48) : Skala(cht + dod[c], 0, 350, 132, 48));
+                WskFE($"PIV_FE_INST_{nr[c]}_needle_{LR[1 - i]}", i == 1 ? Skala(cht + dod[c], 0, 350, -132, -48) : Skala(cht + dod[c], 0, 350, 132, 48));
             string n = i == 0 ? "1" : "2";
             WskFE($"PIV_FE_INST_2_needle_{n}", Skala(t[Tel.CisnOl0 + i], 0, 150, -135, 135) * (prad ? 1 : 0) + (prad ? 0 : -135));
             WskFE($"PIV_FE_INST_3_needle_{n}", Skala(t[Tel.Mp0 + i], 10, 75, -135, 135));
@@ -253,7 +254,7 @@ public partial class Kokpit
             WskFE($"PIV_FE_INST_16_needle_{n}", prad ? Skala(t[Tel.CisnPal0 + i], 0, 25, -135, 135) : -135);
             WskFE($"PIV_FE_INST_20_needle_{n}", prad ? Skala(t[Tel.Ff0 + i], 100, 1000, -135, 135) : -135);
             bool tg = prad && Wl("FE_TGAZ");
-            WskFE($"PIV_FE_INST_10_needle_{LR[i]}", i == 0 ? Skala(tg ? t[Tel.Gaz0 + i] : -50, -50, 50, -132, -48) : Skala(tg ? t[Tel.Gaz0 + i] : -50, -50, 50, 132, 48));
+            WskFE($"PIV_FE_INST_10_needle_{LR[1 - i]}", i == 1 ? Skala(tg ? t[Tel.Gaz0 + i] : -50, -50, 50, -132, -48) : Skala(tg ? t[Tel.Gaz0 + i] : -50, -50, 50, 132, 48));
         }
         WskFE("PIV_FE_INST_5_needle_1", prad && Wl("FE_TOL_L") ? Skala(t[Tel.TempOl0], 0, 120, -60, 60) : -60);
         WskFE("PIV_FE_INST_18_needle_1", prad && Wl("FE_TOL_P") ? Skala(t[Tel.TempOl1], 0, 120, -60, 60) : -60);
@@ -276,7 +277,7 @@ public partial class Kokpit
         WskFE("PIV_FE_SW_8", Skala(t[Tel.PradGen0], 0, 300, -45, 45));
         WskFE("PIV_FE_SW_25", Skala(t[Tel.PradGen0 + 1], 0, 300, -45, 45));
         WskFE("PIV_FE_SW_24", Skala(t[Tel.PradAku], -150, 150, -45, 45));
-        WskFE("PIV_FE_SW_23", Skala(t[Tel.Woltomierz], 0, 30, -150, -25));
+        WskFE("PIV_FE_SW_23", Skala(t[Tel.Woltomierz], 0, 30, -113, -25));   // kąty końców nadrukowanej skali
         // pochyłomierz (rys. 27-9)
         if (wezly.ContainsKey("PIV_FE_INST_9_ball"))
         {

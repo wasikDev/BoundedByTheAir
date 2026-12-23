@@ -1,13 +1,11 @@
 # Kokpit w grze — elementy, instalacje, awarie, test dwóch pilotów (stan 2026-12-09)
 
-Kokpit pilotów jest złożony z modeli od GPT po poprawkach z M05.31: **panel v1.2** (tablica przyrządów, pulpit, kwadrant
-sufitowy, trymery; `tools/models/m05_31_panel_v12.py`) i **panele boczne v1.1** (ściany L/P, reflektorki, teczki;
-`m05_31_panele_boczne_v11.py`). Pliki: `game/assets/kokpit/`. Łańcuch modelu: M05.30 → `m05_31_zamkniecie_kokpitu.py`
-(stanowisko 25 cm do przodu, półka pod szybą, grodź, belka kwadrantu) → **M05.32** (`tools/models/m05_32_kokpit_ruchomy.py`)
-→ test `test_wnetrze_w_kadlubie.py` → `przygotuj_do_gry.py`. M05.32 usuwa stare bryły zastępcze
-(`COCKPIT_PANEL`, `COCKPIT_PEDESTAL`, `QUAD_overhead`, `COCKPIT_SIDE_PANELS`) i dodaje osie kolumn i wolantów
-(`PIV_COLUMN_*`, `PIV_WHEEL_*`), więc wolanty i kolumny ruszają się razem ze sterami.
-Pedały w RC5A są wtopione w `WNETRZE`; `tools/models/rc5a_pedaly.py` wycina je do `PIV_PEDAL_<pilot|copilot>_<L|P>`.
+**Od 2026-12-23: kokpit 1.0** (`game/assets/kokpit/KOKPIT_1_0.glb`), jeden moduł od GPT (Kokpit HD) przerobiony skryptem
+`tools/models/kokpit_1_0.py`; zasady wyglądu i budowy: [STANDARD_WNETRZA.md](STANDARD_WNETRZA.md). Zawiera tablicę, pulpit, kwadrant,
+ściany, fotele, podłogę, kolumny, wolanty i pedały (`PIV_KOLUMNA_*`, `PIV_WOLANT_*`, `PIV_PEDAL_*`); z `PBM3D_gra.glb` stary kokpit jest
+wycięty, zostają tam oszklenie, ramy szyb i wycieraczki. Skala każdej tarczy i ruch wskazówki muszą się zgadzać: atlas rysuje
+`tools/models/kokpit_1_0_tarcze.py` według wzorów z `Kokpit.cs`.
+Historia: panel v1.2 i panele boczne v1.1 (skrypty `m05_31_*`, `m05_32_*`) oraz `rc5a_pedaly.py` są już nieużywane w kabinie pilotów.
 
 Kod: `game/src/Sim/Kabina.cs` (lista elementów i wspólny stan), `game/src/Sim/Systemy.cs` (instalacje i awarie,
 czyste C#, testowane w `testy/`), `game/src/Gra/Kokpit.cs` (ruch dźwigni, wskazówki, lampki, celowanie).
@@ -24,7 +22,7 @@ czyste C#, testowane w `testy/`), `game/src/Gra/Kokpit.cs` (ruch dźwigni, wskaz
   **Y/H** obroty, **1/2/3** wybór silnika, **]/[** klapy (trzymasz DOWN/UP, puszczasz = OFF), **T/G**, **Z/X** trymery,
   **K** chorągiewka (podnosi też osłonę), **I** zapłon OFF/BOTH, **U** rozruch silnika (robi go mechanik).
 - Lot testowy: **F6** losowe awarie wł./wył., **F7** awaria teraz, **F8** napraw wszystko, **F9** zimny samolot
-  (wszystko wyłączone, jak na początku misji; szybki start z pracującymi silnikami: **F2** w trakcie lotu albo flaga `--start=gotowy`), **F10** telemetria, **N** czysty ekran (cały HUD), **F11** pokaż aktywne awarie (dla prowadzącego test).
+  (wszystko wyłączone, jak na początku misji; szybki start z pracującymi silnikami: **F2** w trakcie lotu albo flaga `--start=gotowy`), **F10** telemetria (od 2026-12-23 domyślnie schowana), **N** czysty ekran (cały HUD), **F11** pokaż aktywne awarie (dla prowadzącego test).
 
 ## Instalacje (uproszczone, ale spójne z przyrządami)
 - **Prąd 24 V**: dwie prądnice ładują powyżej 1300 obr/min silnika, akumulator 34 Ah. Obciążenie liczone z włączonych

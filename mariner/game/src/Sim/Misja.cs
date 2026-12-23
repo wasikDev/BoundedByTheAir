@@ -77,10 +77,9 @@ public class Misja
         Qnh = Math.Round(29.72 + r.NextDouble() * 0.40, 2);
         KodIff = 1 + r.Next(4);
         Rozkaz = $"ROZKAZ: patrol w sektorze {SektorNamiarDeg:000}° od bazy, {SektorOdlKm:F0} km (±15 km). "
-               + "Meldunek z wywiadu: nieprzyjacielski okręt. Znaleźć (radar SEARCH), zameldować kontakt bazie na 4235 kHz, po potwierdzeniu zaatakować bombami lub torpedami, zameldować wynik, "
-               + "wrócić na radiolatarnię BZ 355 kHz i wodować przy bazie. "
-               + "Wywiad radiowy: okręty nieprzyjaciela pracują telegrafią na 380–520 kHz — nasłuch RAX LOW, namiar ramą DZ. "
-               + $"IFF dnia: tryb {KodIff}. Ciśnienie przy bazie {Qnh:F2} inHg (wieża na ATA kanał 1)." + OpisRejonu(nam, odl);
+               + "Znaleźć nieprzyjacielski okręt, zameldować bazie na 4235 kHz, po potwierdzeniu zaatakować, zameldować wynik i wrócić. "
+               + "Okręt nadaje telegrafią na 380–520 kHz (radio: nasłuch i namiar). "
+               + $"IFF dnia: tryb {KodIff}. Ciśnienie przy bazie {Qnh:F2} inHg." + OpisRejonu(nam, odl) + " Rozkaz pod klawiszem L przez cały lot.";
     }
 
     /// <summary>Rozkaz: najbliższy atol przy środku sektora (do 60 km) i jego przynależność w lutym 1944.</summary>
@@ -205,7 +204,7 @@ public class Misja
     {
         Atak = StanAtaku.Trwa; najblizejCelu = odlCelu; wynikiPrzed = y.MeldunkiWyniku;
         if (KrokAtaku(odlCelu, y) is string juz) return juz.Replace("Misja: ", "");   // okręt tonie albo komory puste już przed rozkazem
-        return "ROZKAZ ATAKU: zniszczyć okręt bombami lub torpedami. Piloci: celownik, P.D.I. i klucz bomb; bombardier: tablica bomb, B i cel na okręcie. "
+        return "ROZKAZ ATAKU: zniszczyć okręt bombami lub torpedami. Piloci: celownik, P.D.I. i klucz bomb; bombardier: BOMBY (tablica, B i cel na okręcie). TORPEDY zrzucają piloci: pulpit 13 i 14. "
              + $"Rezygnacja: odlecieć {OdejscieOdCelu / 1852:F0} Mm od okrętu.";
     }
 

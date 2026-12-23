@@ -19,7 +19,7 @@ public partial class SamolotWizual : Node3D
     // od M05.31: kolumny sterowe i wolanty pilotów (ruch z drążka i lotek)
     readonly Node3D?[] kolumna = new Node3D?[2], wolant = new Node3D?[2];
     readonly Transform3D[] kolumna0 = new Transform3D[2], wolant0 = new Transform3D[2];
-    readonly Node3D?[] pedalL = new Node3D?[2], pedalP = new Node3D?[2];   // tools/models/rc5a_pedaly.py
+    readonly Node3D?[] pedalL = new Node3D?[2], pedalP = new Node3D?[2];   // węzły z KOKPIT_1_0.glb: PodepnijStery
     readonly Vector3[] osWolantu = { Vector3.Forward, Vector3.Forward };
     // wszystkie nieprzezroczyste siatki z położeniem w układzie modelu (statyka + ruchome części):
     // shader dostaje ich początek, więc maski urwania i ugięcie działają też na lotkach i klapach
@@ -80,16 +80,6 @@ void fragment() {
         klapaL = model.FindChild("PIV_KLAPA_L") as Node3D;
         klapaR = model.FindChild("PIV_KLAPA_R") as Node3D;
         ZnajdzWycieraczki();
-        string[] fot = { "pilot", "copilot" };
-        for (int i = 0; i < 2; i++)
-        {
-            kolumna[i] = model.FindChild("PIV_KOLUMNA_" + fot[i]) as Node3D;
-            wolant[i] = model.FindChild("PIV_WOLANT_" + fot[i]) as Node3D;
-            pedalL[i] = model.FindChild($"PIV_PEDAL_{fot[i]}_L") as Node3D;
-            pedalP[i] = model.FindChild($"PIV_PEDAL_{fot[i]}_P") as Node3D;
-            if (kolumna[i] != null) kolumna0[i] = kolumna[i]!.Transform;
-            if (wolant[i] != null) wolant0[i] = wolant[i]!.Transform;
-        }
         // osie zawiasów z modelu (skośne zawiasy lotek/klap, pochylone stateczniki); domyślnie osie gry
         Vector3 Os(string n, Vector3 dom) =>
             wezly != null && wezly.TryGetValue(n, out var w) && w.Os is { Length: 3 } o ? new Vector3((float)o[0], (float)o[1], (float)o[2]).Normalized() : dom;
@@ -352,6 +342,9 @@ uniform float wp = 0.0;
 uniform float pioro_shader = 1.0;   // 0 = pióra wycieraczek są w modelu (RC5A: PIV_WYCIER_L/P), shader rysuje tylko zbieranie wody
 uniform float czas = 0.0;
 uniform float pod = 0.0;          // pęd powietrza 0..1 (IAS)
+uniform float droga_pod = 0.0;    // całka po czasie z pod i z (1 - pod): przy zmianie prędkości krople płyną dalej, zamiast przeskakiwać
+uniform float droga_spad = 0.0;
+uniform float dzien = 1.0;        // w nocy woda na szybie nie świeci światłem lamp kabiny, tylko przyciemnia i faluje obraz
 uniform float wewnatrz = 0.0;     // kamera w kadłubie (Gra.Zewnatrz == false)
 uniform vec3 amb_kabiny = vec3(0.0);   // światło odbite w kokpicie (SwiatloKabiny)
 uniform vec3 lampy = vec3(0.0);        // lampy kabiny przy szybach (kolor × energia)
@@ -401,7 +394,7 @@ void fragment() {
     bool przod = lp.z < 3.45 && lp.y > 3.3 && an.z > 0.35;
     vec2 qp = vec2(lp.x, length(vec2(lp.y - 3.36, lp.z - 2.50)));
     if (przod) q = qp;
-    float woda = 0.0; vec2 nz = vec2(0.0); float wyc = 0.0;
+    float woda = 0.0; vec2 nz = vec2(0.0); float wyc = 0.0; float film = 0.0;
     if (mokro > 0.005) {
         float zwyc = 1.0;
         if (przod) {
@@ -417,8 +410,8 @@ void fragment() {
             vec2 g = q / rozm;
             float kol = floor(g.x);
             float ruch = h2(vec2(kol, float(w) * 7.0));
-            float v = mix(-0.35 * step(0.7, ruch), 6.0 * (0.4 + ruch), pod);   // w dół na postoju (co 3. kolumna), w górę w locie
-            g.y -= v * czas;
+            // w dół na postoju (co 3. kolumna), w górę w locie; zawinięcie co 4096 komórek, żeby nie tracić dokładności
+            g.y -= mod(6.0 * (0.4 + ruch) * droga_pod - 0.35 * step(0.7, ruch) * droga_spad, 4096.0);
             vec2 c = floor(g), f = fract(g) - 0.5;
             vec2 o = (vec2(h2(c), h2(c + 7.0)) - 0.5) * 0.5;
             float r = (0.13 + 0.22 * h2(c + 3.0)) * (w == 0 ? 1.0 : 0.85);
@@ -428,6 +421,14 @@ void fragment() {
             float k = (1.0 - smoothstep(r * 0.75, r, length(d))) * jest;
             woda = max(woda, k);
             nz += d / max(r, 0.01) * k * 1.1;                                   // soczewka: normalna rozchylona od środka kropli
+        }
+        // zalana szyba (bryzg na garbie oporu, ulewa): woda płynie strugami, przez które świat jest zamglony i pofalowany
+        float zalew = smoothstep(0.5, 1.0, mokro) * zwyc;
+        if (zalew > 0.0) {
+            float dr = 0.55 * droga_pod - 0.10 * droga_spad;
+            float st = 0.6 * sz3(vec3(q.x * 34.0, (q.y - dr) * 7.0, 3.0)) + 0.4 * sz3(vec3(q.x * 85.0, (q.y - 1.7 * dr) * 15.0, 9.0));
+            film = zalew * (0.25 + 0.75 * smoothstep(0.40, 0.72, st));
+            nz += vec2(st - 0.5, 0.15) * film * 1.2;
         }
         woda += mokro * 0.05 * zwyc;                                           // cienka warstwa wody
     }
@@ -465,8 +466,8 @@ void fragment() {
     // krycie = odbicie Fresnela (z zewnątrz) + brud, szron, woda; rozpraszają światło tylko brud i szron
     float brud = clamp(0.035 * smuga + 0.10 * sol + 0.10 * rysa, 0.0, 0.3);
     float baza = wewnatrz > 0.5 ? 0.015 + 0.10 * fr : 0.04 + 0.50 * fr;   // od środka odbicie wnętrza jest słabe i ciemne
-    float A = clamp(baza + brud + woda * 0.06 + lod * 0.8 + wyc * 0.9, 0.0, 0.95);
-    vec3 dif = vec3(0.55, 0.53, 0.48) * brud + vec3(0.9, 0.93, 0.96) * lod * 0.8;
+    float A = clamp(baza + brud + woda * 0.06 + film * mix(0.16, 0.42, dzien) + lod * 0.8 + wyc * 0.9, 0.0, 0.95);
+    vec3 dif = vec3(0.55, 0.53, 0.48) * brud + vec3(0.9, 0.93, 0.96) * lod * 0.8 + vec3(0.62, 0.70, 0.74) * film * mix(0.008, 0.42, dzien);
     ALBEDO = mix(min(dif / max(A, 0.001), vec3(1.0)), vec3(0.03), wyc);
     // blask pod słońce: kurz, sól i rysy rozpraszają światło do przodu (patrząc w stronę słońca szyba „zapala się”)
     vec3 ks = normalize((VIEW_MATRIX * vec4(slonce_kier, 0.0)).xyz);
@@ -482,6 +483,7 @@ void fragment() {
     ALPHA = A;
 }";
     static ShaderMaterial? szyba;
+    static double szybaCzas, drogaPod, drogaSpad;
 
     /// <summary>Wspólny materiał oszklenia (krople, szron, odbicia) — też dla szkła włazów (KokpitWlazy.cs).</summary>
     public static ShaderMaterial MatSzyby => szyba ??= new ShaderMaterial { Shader = new Shader { Code = ShaderSzyby } };
@@ -504,7 +506,13 @@ void fragment() {
         szyba.SetShaderParameter("wl", (wyc & 1) != 0 ? 1f : 0f);
         szyba.SetShaderParameter("wp", (wyc & 2) != 0 ? 1f : 0f);
         szyba.SetShaderParameter("czas", (float)(czas % 3600.0));
-        szyba.SetShaderParameter("pod", Mathf.Clamp((iasKt - 25f) / 60f, 0f, 1f));
+        float pod = Mathf.Clamp((iasKt - 25f) / 60f, 0f, 1f);
+        double dt = Math.Clamp(czas - szybaCzas, 0, 0.25); szybaCzas = czas;
+        drogaPod = (drogaPod + pod * dt) % 4000; drogaSpad = (drogaSpad + (1 - pod) * dt) % 4000;
+        szyba.SetShaderParameter("pod", pod);
+        szyba.SetShaderParameter("dzien", Mathf.Clamp(Swiat.DzienTeraz, 0f, 1f));
+        szyba.SetShaderParameter("droga_pod", (float)drogaPod);
+        szyba.SetShaderParameter("droga_spad", (float)drogaSpad);
         szyba.SetShaderParameter("pioro_shader", wycieraczki.Count > 0 ? 0f : 1f);
         RuszWycieraczki(wyc, czas);
     }
@@ -569,6 +577,21 @@ void fragment() {
 
     /// <summary>Siatka WNETRZE z modelu (ściany przedziałów) — warstwa sond odbić.</summary>
     public Node? WnetrzeModelu => model.FindChild("WNETRZE", true, false);
+
+    /// <summary>Stery pilotów są w modelu kokpitu (KOKPIT_1_0.glb, od 2026-12-23), nie w modelu samolotu; układ współrzędnych jest wspólny.</summary>
+    public void PodepnijStery(Node kokpit)
+    {
+        string[] fot = { "pilot", "copilot" };
+        Node3D? W(string n) => kokpit.FindChild(n, true, false) as Node3D;
+        for (int i = 0; i < 2; i++)
+        {
+            kolumna[i] = W("PIV_KOLUMNA_" + fot[i]); wolant[i] = W("PIV_WOLANT_" + fot[i]);
+            pedalL[i] = W($"PIV_PEDAL_{fot[i]}_L"); pedalP[i] = W($"PIV_PEDAL_{fot[i]}_P");
+            if (kolumna[i] != null) kolumna0[i] = kolumna[i]!.Transform;
+            if (wolant[i] != null) wolant0[i] = wolant[i]!.Transform;
+            if (kolumna[i] == null || wolant[i] == null || pedalL[i] == null || pedalP[i] == null) GD.PrintErr("Kokpit: brak sterów " + fot[i]);
+        }
+    }
 
     /// <summary>Kolumny i wolanty (sprzężone): drążek −1..1 (+ do siebie), lotki −1..1 (+ w prawo).</summary>
     public void UstawWolanty(float drazek, float lotki)
