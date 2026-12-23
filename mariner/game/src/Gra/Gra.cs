@@ -104,7 +104,7 @@ public partial class Gra : Node3D
     readonly Sterowanie mojeStery = new();
     double pomGpu, pomCpu; int pomN;
     int ziarnoPogody;   // zrzuty: --pogoda_ziarno=N (te same chmury przy porównaniach)   // zrzuty: pomiar czasu klatki
-    string zrzut = "", wyslijTest = ""; double czekaj = 3; bool startFotel; double czasGry;
+    string audytKlikow = "", zrzut = "", wyslijTest = ""; double czekaj = 3; bool startFotel; double czasGry;
     bool mojeSteryZainicjowane;
 
     // gracz lokalny (układ modelu: X w prawo, Y od stępki, Z od nosa do tyłu)
@@ -272,12 +272,13 @@ public partial class Gra : Node3D
         wnetrze.AddChild(swiatlaZewn);
         checklisty = new Checklisty { Name = "Checklisty" };            // L: checklisty na podkładce
         AddChild(checklisty);
-        strz.TrafilNas += (p, r, pocz) => walka.TrafilNas(p, r, pocz);
+        walka.Swiat = strz.Odpryski;
+        strz.TrafilNas += (p, v, r, pocz) => walka.TrafilNas(p, v, vKlatki, r, pocz);
         strz.Trafienie = (a, b, bron) =>
         {
             if (bron >= 100)   // ogień myśliwców: iskry na naszym samolocie (szkody liczy host w Systemy)
                 return SystemyTrafiaNas(a, b);
-            foreach (var l in wrog.Lustra) if (l.Przecina(a, b, out var wZero)) { strz.MiejsceTrafienia = wZero; break; }
+            foreach (var l in wrog.Lustra) if (l.Przecina(a, b, out var wZero)) { strz.MiejsceTrafienia = wZero; strz.PredkoscTrafionego = l.Vw; break; }
             if (siec.JestHostem || siec.Gracze.Count <= 1)
             {
                 bool zdalny = StrzelaZdalny(bron), trafil = sys.NaszPocisk(a, b, !zdalny);
@@ -389,6 +390,8 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--kartka")) { kartkaStart = true; if (a == "--kartka=demo") { Dziennik(null, "NAD", "NBZ DE VP2 QTE? K"); Dziennik(null, "ODB", "VP2 DE NBZ R QTE 245 NM 38 K"); Dziennik(null, "OBCA", "obca telegrafia (kana) — okręt nadaje; namierz ramą DZ (B)"); Dziennik(null, "DZ", "namiar OKRĘT 062°/242°"); Dziennik(null, "RDR", "kontakt radarowy: okręt 095° rzecz., 14.7 Mm (od dziobu 009°)"); Dziennik(null, "NAD", "NBZ DE VP2 CONTACT ENEMY SHIP K"); Dziennik(null, "ODB", "VP2 DE NBZ R CONTACT RECEIVED RETURN TO BASE K"); } }   // zrzuty: spis depesz otwarty
             else if (a.StartsWith("--mapa_widok=")) { var p = a[13..].Split(','); MapaNawigatora.ZrzutWidok = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // zrzuty: wysokość widoku arkusza, środek x, z [km]
             else if (a.StartsWith("--mapa")) { mapaStart = true; if (a == "--mapa=demo") { nawig.Trasa.Add(new Vector2(20000, -30000)); nawig.Trasa.Add(new Vector2(60000, -20000)); nawig.Zliczona = new Vector2(20000, -30000); nawig.DodajNamiar(62, 2, true, 27900); nawig.Zliczona = new Vector2(45000, -25000); nawig.DodajNamiar(28, 2, false, 28260); nawig.DodajKontakt(95, 14.7f, 28280); nawig.Zliczona = Vector2.Zero; nawig.DodajNamiar(245, 0, true, 28300); } }   // zrzuty: arkusz nawigatora otwarty
+            else if (a.StartsWith("--audyt-klikow=")) audytKlikow = a[15..];
+            else if (a == "--stary-klik") Kokpit.KlikWBryle = false;
             else if (a.StartsWith("--czekaj=")) czekaj = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--kamera=zewn") kameraZewn = true;
             else if (a == "--kamera=wrog") { kameraZewn = true; kameraWrog = true; }   // zrzuty: orbita wokół pierwszego myśliwca
@@ -455,6 +458,7 @@ public partial class Gra : Node3D
                 startZimny = false; sim.UstawWPowietrzu(new W3(sys.Misja.CelX - km * 1000, 1500 * Jedn.Ft, sys.Misja.CelZ), 90 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.Gotowy(sim, true);
             }
             else if (a == "--rozkaz_ataku") sys.Misja.ProbaRozkazu();   // zrzuty/próby: po --przy_celu, od razu etap ataku na okręt
+            else if (a.StartsWith("--drazek=")) { var p = a[9..].Split(','); drazekTest = new Vector2(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture)); }
             else if (a.StartsWith("--mysz=")) { var p = a[7..].Split(','); myszTest = new Vector2(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture)); }
             else if (a.StartsWith("--wyslij=")) wyslijTest = a[9..];   // próba sieci (klient): --wyslij=ID:wartość,...
             else if (a.StartsWith("--fov=")) fovZrzutu = float.Parse(a[6..], System.Globalization.CultureInfo.InvariantCulture);   // zimny start: silniki stoją
@@ -1239,11 +1243,12 @@ public partial class Gra : Node3D
             Input.MouseMode = m || !gra ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
         }
         if (Input.IsActionJustPressed("pomoc") && !hud.Pisze) hud.PrzelaczPomoc();
+        if (gra) DrazekKrok();
         if (gra && !hud.MenuWidoczne)
         {   // w fotelu (poza wieżyczkami i burtami) kursor do klikania; Alt trzymany = rozglądanie myszą
             int mf = MojFotel();
             bool stanowiskoBroni = mf >= 0 && (KluczeFoteli[mf].StartsWith("turret") || KluczeFoteli[mf].StartsWith("waist")) || celownikWidok;
-            bool chce = mapa.Visible || kartka.Visible || mf >= 0 && !stanowiskoBroni && !Zewnatrz && !Input.IsKeyPressed(Key.Alt) && (zrzut == "" || myszTest != null);
+            bool chce = mapa.Visible || kartka.Visible || mf >= 0 && !stanowiskoBroni && !Zewnatrz && !DrazekMyszy && !Input.IsKeyPressed(Key.Alt) && (zrzut == "" || myszTest != null);
             if (chce != kursor || Input.MouseMode != (chce ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured))
             {
                 Input.MouseMode = chce ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
@@ -1497,8 +1502,10 @@ public partial class Gra : Node3D
             {
                 testTrafCzas = 0; testTrafNr++;
                 W3 S(double y) => pozS + qS.Obroc(new W3(-1.2 - 3 * (testTrafNr % 4), y, 6.5 + 0.4 * (testTrafNr % 5)) - srodekM);   // z góry w lewe skrzydło przy gondoli
-                walka.TrafilNas(NaPoszyciu(S(9), S(2)) ?? S(4.4), (byte)(testTrafNr % 3 == 0 ? RodzajBroni.Dzialko20 : RodzajBroni.Km77), poczatek);
+                walka.TrafilNas(NaPoszyciu(S(9), S(2)) ?? S(4.4), vSam + qS.Obroc(new W3(60, -500, -250)), vSam, (byte)(testTrafNr % 3 == 0 ? RodzajBroni.Dzialko20 : RodzajBroni.Km77), poczatek);
             }
+            TrafieniaUjecia(pozS, qS);
+            walka.Krok(delta);
             strz.Krok(delta, v => pozS + qS.Obroc(new W3(v.X, v.Y, v.Z) - srodekM), v => qS.Obroc(new W3(v.X, v.Y, v.Z)),
                       vSam, poczatek, kamSw, czas, !KameraPoza, siec.JestHostem || siec.Gracze.Count <= 1);
         }
@@ -1560,6 +1567,7 @@ public partial class Gra : Node3D
             int nauka = hud.PokazMisje(ostatniaTel, mfm >= 0 && mfm < KluczeFoteli.Count ? KluczeFoteli[mfm] : "", sys.K);
             kokpit.Podswietl(KameraPoza || hud.Czysty || hud.MenuWidoczne ? -1 : nauka, czasGry);
         }
+        if (audytKlikow != "" && czasGry > 2) { kokpit.AudytKlikow(audytKlikow, Fotele, KluczeFoteli); audytKlikow = ""; GetTree().Quit(); }
         // celownik: element kabiny pod wzrokiem (stojąc też — zasada: przyciski klikalne bez „wchodzenia na stanowisko”)
         celEl = -1;
         if (!KameraPoza && !hud.MenuWidoczne)
@@ -1573,7 +1581,7 @@ public partial class Gra : Node3D
                 var wr = kamera.ProjectRayNormal(pozKursora);
                 dir = (lokB * (kamera.GlobalTransform.Basis.Inverse() * wr)).Normalized();
             }
-            celEl = przeciagany >= 0 ? przeciagany : kokpit.Celuj(oczyModel, dir);
+            celEl = przeciagany >= 0 ? przeciagany : DrazekTrzyma ? -1 : kokpit.Celuj(oczyModel, dir);
         }
         while (meldunki.Count > 0 && czasGry - meldunki[0].Czas > 14) meldunki.RemoveAt(0);
         hud.PokazKabine(celEl, sys.K, KameraPoza, meldunki, mojeStanowisko, czasGry, pozKursora, kursor);
@@ -2092,7 +2100,7 @@ public partial class Gra : Node3D
     public override void _UnhandledInput(InputEvent e)
     {
         if (!gra || hud.MenuWidoczne) return;
-        if (CelownikWejscie(e)) return;
+        if (CelownikWejscie(e) || DrazekWejscie(e)) return;
         if (!Sprawny() && e is InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right }) return;   // nieprzytomny i zabity nie klika
         // kabina: LPM klik / przeciąganie dźwigni, PPM w dół, kółko ±
         if (e is InputEventMouseButton kb && !Zewnatrz)
@@ -2302,7 +2310,7 @@ public partial class Gra : Node3D
         {
             foreach (var k in kawalki) k.Wezel.QueueFree();
             foreach (var k in odlamki) k.Wezel.QueueFree();
-            kawalki.Clear(); odlamki.Clear(); mojeSteryZainicjowane = false;
+            kawalki.Clear(); odlamki.Clear(); mojeSteryZainicjowane = false; Wejscie.Drazek.Srodek();
             PozaReset();
             ResetAmunicji();
         }

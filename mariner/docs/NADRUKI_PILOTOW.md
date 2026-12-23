@@ -36,3 +36,9 @@ punkcie na płycie kursor na czubku dźwigienki wychylonej w dół nie trafiał 
 są dobrane, nie zmierzone na oryginale.
 
 DATA CASE i MAP CASE są na przodzie teczek, pod wiekiem (miejsce przypuszczalne).
+
+## Czytelność (2026-12-23)
+
+Skrypt liczony na `KOKPIT_1_0.glb`. Litery rosną automatycznie do wolnego miejsca (najwyżej ×1,35), jeden rząd zawsze tak samo; są jaśniejsze.
+Promień, który trafia w dźwignię albo ramę obok, nie podnosi już tabliczki (BARO SET, PROP L). Doświetlenie i ostrość z ukosa: `Gra/KokpitNapisy.cs`,
+opis w NADRUKI_STANOWISK.md. Bombardier: to samo robi `napisy_na_atlas` w `dziob_bombardiera.py` (drobne litery najwyżej ×1,6).

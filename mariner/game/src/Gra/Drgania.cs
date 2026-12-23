@@ -22,6 +22,7 @@ public static class Drgania
     /// Ta sama liczba stroi dźwięk (DzwiekSilniki) i drgania kabiny, dlatego dudnienie słychać i widać razem.</summary>
     public static double RozstrojPrawego { get; private set; } = 1.004;
     static double fazaDudnienia;
+    static float trafienie; static double odTrafienia = 9;
     static float szarpniecie, obrP0, obrP1;
 
     static double t;
@@ -43,10 +44,18 @@ public static class Drgania
         return H(i, ziarno) * (1 - f) + H(i + 1, ziarno) * f;
     }
 
+    /// <summary>Pocisk uderzył w nasz samolot; sila 0..1 (20 mm tuż obok = 1). Szarpnięcie ok. 9 Hz, gaśnie w ćwierć sekundy (zgadnięte).</summary>
+    public static void Trafienie(float sila)
+    {
+        trafienie = Mathf.Min(1.3f, sila + 0.6f * trafienie * Mathf.Exp(-(float)odTrafienia * 9));
+        odTrafienia = 0;
+    }
+    static float Uderza(double hz, double faza = 0) => trafienie * (float)(Math.Exp(-odTrafienia * 9) * Math.Sin(2 * Math.PI * hz * odTrafienia + faza));
+
     /// <summary>Co klatkę, przed ustawieniem kamery: przelicza poziomy drgań z telemetrii.</summary>
     public static void Krok(float[]? tel, double dt)
     {
-        t += dt;
+        t += dt; odTrafienia += dt;
         if (tel == null || tel.Length < Tel.Ile || tel[Tel.Pauza] > 0.5f) { Silniki = Woda = Trzepot = Turbulencja = Rozruch = szarpniecie = 0; Dno.Nowe = 0; return; }
         float obr = Mathf.Max(tel[Tel.Obr0], tel[Tel.Obr1]);
         float moc = Mathf.Clamp((Mathf.Max(0, tel[Tel.Moc0]) + Mathf.Max(0, tel[Tel.Moc1])) / 3800f, 0, 1);
@@ -96,8 +105,8 @@ public static class Drgania
         float s = obr < 150 ? 0 : (0.0004f * Silniki + 0.0007f * szorstko + 0.0011f * Silniki * Silniki) * dudni;
         float r = Rozruch * 0.0012f + szarpniecie * 0.0045f, u = 0.006f, w = Woda * 0.0012f;
         return ile * new Vector3(
-            s * 0.7f * Szum(t * 24, 51) + r * Szum(t * 6.3, 52) + w * Szum(t * 9, 53) + 0.3f * u * Dzwoni(7.4, 1),
-            s * Szum(t * 28, 54) + 0.6f * r * Szum(t * 8.1, 55) + w * Szum(t * 11, 56) - u * Dzwoni(5.8),
+            s * 0.7f * Szum(t * 24, 51) + r * Szum(t * 6.3, 52) + w * Szum(t * 9, 53) + 0.3f * u * Dzwoni(7.4, 1) + 0.008f * Uderza(9.3, 0.6),
+            s * Szum(t * 28, 54) + 0.6f * r * Szum(t * 8.1, 55) + w * Szum(t * 11, 56) - u * Dzwoni(5.8) + 0.010f * Uderza(8.1),
             s * 0.4f * Szum(t * 21, 57) + 0.4f * r * Szum(t * 5.2, 58));
     }
 
@@ -114,6 +123,7 @@ public static class Drgania
         // zimny silnik na małych obrotach kolebie gondolami, a z nimi kabiną; pilot, który się zapiera, trzęsie głową
         prze += Rozruch * 0.0016f * Szum(t * 7, 16); poch += Rozruch * 0.0008f * Szum(t * 6, 17) + Wysilek * 0.0016f * Szum(t * 9, 18);
         poch -= 0.006f * Dzwoni(5.8); prze += 0.0025f * Dzwoni(4.6, 0.7);   // uderzenie dna
+        poch += 0.013f * Uderza(8.7); prze += 0.010f * Uderza(7.1, 0.9); odch += 0.006f * Uderza(9.9, 0.4);   // trafienie pociskiem
         poch *= ile; odch *= ile; prze *= ile;
         return new Basis(Vector3.Up, odch) * new Basis(Vector3.Right, poch) * new Basis(Vector3.Back, prze);
     }

@@ -85,6 +85,7 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 - Rozruch: śmigła AUTO, obroty INC RPM (do przodu), czekaj na prąd, przepustnice lekko otwarte, zapłon L i P **BOTH**,
   potem mechanik uruchamia silniki (bez gracza-mechanika: **1**/**2** wybór silnika i **U**).
 - W/S/A/D/Q/E stery, Shift/Ctrl gaz (1/2/3 = lewy/prawy/oba), Y/H obroty, ]/[ klapy, T/G trymer.
+- Drążek myszą: ` albo 8 włącza i wyłącza; mysz do siebie = nos w górę, PPM = środek, Alt (trzymaj) = rozglądanie i klikanie. Pedały dalej Q/E.
 - Start: klapy 20°, trymer lekko na nos w górę, 52,5 inHg i 2800 obr/min, oderwanie ok. 70–80 kt.
   Na redanie trzymaj nos ok. 4–5° (sztuczny horyzont) — tak przyspiesza najlepiej. Nos za wysoko (8°+) albo opadnięty „przez redan” = galopowanie.
 - Przelot: ok. 30 inHg / 2300 obr/min, 140 kt. **Klapy ≤ 108 kt, Vne 210 kt.** Obroty > 3100 niszczą silnik.

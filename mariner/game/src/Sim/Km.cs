@@ -135,6 +135,7 @@ public struct Pocisk
     public W3 P, V;
     public double T;
     public bool Smuga;
+    public bool Odbity;    // rykoszet od wody: tylko obraz, już w nic nie trafia
     public int Bron;       // indeks km (do rozstrzygania trafień i statystyk); 100+ = stanowiska Emily
     public byte Rodzaj;    // 0 = .50 M2, 1 = 20 mm Typ 99, 2 = 7,7 mm Typ 92 (Emily.Rodzaj)
 
