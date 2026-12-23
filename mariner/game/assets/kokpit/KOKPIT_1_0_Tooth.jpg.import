@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bnkgfgwrytslt"
-path="res://.godot/imported/PANEL_v1_dials_4096.png-29260dfe7bb33389b7ff7aa6da94aa55.ctex"
+uid="uid://ba1nsfvv6t0hw"
+path="res://.godot/imported/KOKPIT_1_0_Tooth.jpg-b871d0c66fef1cd7dfb1bc12470cba0a.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "a8fee060c7aedb4e4b472d167f6e9b77"
+"md5": "27211002492bf46749ef7999f72aa044"
 }
 
 [deps]
 
-source_file="res://assets/kokpit/PANEL_v1_dials_4096.png"
-dest_files=["res://.godot/imported/PANEL_v1_dials_4096.png-29260dfe7bb33389b7ff7aa6da94aa55.ctex"]
+source_file="res://assets/kokpit/KOKPIT_1_0_Tooth.jpg"
+dest_files=["res://.godot/imported/KOKPIT_1_0_Tooth.jpg-b871d0c66fef1cd7dfb1bc12470cba0a.ctex"]
 
 [params]
 

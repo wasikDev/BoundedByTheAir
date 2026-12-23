@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c7yt3a0lb0nuw"
-path="res://.godot/imported/PANELE_BOCZNE_v1_LIB_normal_2048.png-3b8967d46e4224afb7faa54a791b899a.ctex"
+uid="uid://iapv4ob6mumm"
+path="res://.godot/imported/KOKPIT_1_0_Paint.jpg-e3de0cdd09b2246d6c210542503756b6.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "ce5bdc1634e72025505080269f81984a"
+"md5": "dc76568d174abefe48a114add1279f20"
 }
 
 [deps]
 
-source_file="res://assets/kokpit/PANELE_BOCZNE_v1_LIB_normal_2048.png"
-dest_files=["res://.godot/imported/PANELE_BOCZNE_v1_LIB_normal_2048.png-3b8967d46e4224afb7faa54a791b899a.ctex"]
+source_file="res://assets/kokpit/KOKPIT_1_0_Paint.jpg"
+dest_files=["res://.godot/imported/KOKPIT_1_0_Paint.jpg-e3de0cdd09b2246d6c210542503756b6.ctex"]
 
 [params]
 

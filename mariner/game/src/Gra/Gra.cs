@@ -182,6 +182,7 @@ public partial class Gra : Node3D
         kokpit = new Kokpit { Name = "Kokpit" };
         wnetrze.AddChild(kokpit);
         kokpit.Zbuduj();
+        wiz.PodepnijStery(kokpit);
         kokpit.AddChild(KartkaDepesz.NaStole());
         kokpit.AddChild(MapaNawigatora.NaStole(nawig, () => ostatniaTel));
         {

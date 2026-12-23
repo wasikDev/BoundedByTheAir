@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b38egyqctpv6p"
-path="res://.godot/imported/PANEL_v1_labels_4096.png-fddc67f0f9e5a5218a62c1fd234f2d4b.ctex"
+uid="uid://uk3cgyuloifw"
+path="res://.godot/imported/KOKPIT_1_0_paint_orm_b.png-fa7da5e98e267641012eac0b9b47f5c1.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "b48eea509e33cc0f23a370e8052f962f"
+"md5": "c7aae3fe40c209b918ef07fe3d464eab"
 }
 
 [deps]
 
-source_file="res://assets/kokpit/PANEL_v1_labels_4096.png"
-dest_files=["res://.godot/imported/PANEL_v1_labels_4096.png-fddc67f0f9e5a5218a62c1fd234f2d4b.ctex"]
+source_file="res://assets/kokpit/KOKPIT_1_0_paint_orm_b.png"
+dest_files=["res://.godot/imported/KOKPIT_1_0_paint_orm_b.png-fa7da5e98e267641012eac0b9b47f5c1.ctex"]
 
 [params]
 

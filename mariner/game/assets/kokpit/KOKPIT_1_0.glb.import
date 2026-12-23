@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://dkkeume6vdoic"
-path="res://.godot/imported/PANEL_v1.2.glb-38da4f0aa227d763471203ac5d669ab9.scn"
+uid="uid://cau4q7xpxsfdl"
+path="res://.godot/imported/KOKPIT_1_0.glb-2cbeb58f04cf4fd505ca3dcc44a97d8f.scn"
 
 [deps]
 
-source_file="res://assets/kokpit/PANEL_v1.2.glb"
-dest_files=["res://.godot/imported/PANEL_v1.2.glb-38da4f0aa227d763471203ac5d669ab9.scn"]
+source_file="res://assets/kokpit/KOKPIT_1_0.glb"
+dest_files=["res://.godot/imported/KOKPIT_1_0.glb-2cbeb58f04cf4fd505ca3dcc44a97d8f.scn"]
 
 [params]
 

@@ -19,7 +19,7 @@ public partial class SamolotWizual : Node3D
     // od M05.31: kolumny sterowe i wolanty pilotów (ruch z drążka i lotek)
     readonly Node3D?[] kolumna = new Node3D?[2], wolant = new Node3D?[2];
     readonly Transform3D[] kolumna0 = new Transform3D[2], wolant0 = new Transform3D[2];
-    readonly Node3D?[] pedalL = new Node3D?[2], pedalP = new Node3D?[2];   // tools/models/rc5a_pedaly.py
+    readonly Node3D?[] pedalL = new Node3D?[2], pedalP = new Node3D?[2];   // węzły z KOKPIT_1_0.glb: PodepnijStery
     readonly Vector3[] osWolantu = { Vector3.Forward, Vector3.Forward };
     // wszystkie nieprzezroczyste siatki z położeniem w układzie modelu (statyka + ruchome części):
     // shader dostaje ich początek, więc maski urwania i ugięcie działają też na lotkach i klapach
@@ -80,16 +80,6 @@ void fragment() {
         klapaL = model.FindChild("PIV_KLAPA_L") as Node3D;
         klapaR = model.FindChild("PIV_KLAPA_R") as Node3D;
         ZnajdzWycieraczki();
-        string[] fot = { "pilot", "copilot" };
-        for (int i = 0; i < 2; i++)
-        {
-            kolumna[i] = model.FindChild("PIV_KOLUMNA_" + fot[i]) as Node3D;
-            wolant[i] = model.FindChild("PIV_WOLANT_" + fot[i]) as Node3D;
-            pedalL[i] = model.FindChild($"PIV_PEDAL_{fot[i]}_L") as Node3D;
-            pedalP[i] = model.FindChild($"PIV_PEDAL_{fot[i]}_P") as Node3D;
-            if (kolumna[i] != null) kolumna0[i] = kolumna[i]!.Transform;
-            if (wolant[i] != null) wolant0[i] = wolant[i]!.Transform;
-        }
         // osie zawiasów z modelu (skośne zawiasy lotek/klap, pochylone stateczniki); domyślnie osie gry
         Vector3 Os(string n, Vector3 dom) =>
             wezly != null && wezly.TryGetValue(n, out var w) && w.Os is { Length: 3 } o ? new Vector3((float)o[0], (float)o[1], (float)o[2]).Normalized() : dom;
@@ -569,6 +559,21 @@ void fragment() {
 
     /// <summary>Siatka WNETRZE z modelu (ściany przedziałów) — warstwa sond odbić.</summary>
     public Node? WnetrzeModelu => model.FindChild("WNETRZE", true, false);
+
+    /// <summary>Stery pilotów są w modelu kokpitu (KOKPIT_1_0.glb, od 2026-12-23), nie w modelu samolotu; układ współrzędnych jest wspólny.</summary>
+    public void PodepnijStery(Node kokpit)
+    {
+        string[] fot = { "pilot", "copilot" };
+        Node3D? W(string n) => kokpit.FindChild(n, true, false) as Node3D;
+        for (int i = 0; i < 2; i++)
+        {
+            kolumna[i] = W("PIV_KOLUMNA_" + fot[i]); wolant[i] = W("PIV_WOLANT_" + fot[i]);
+            pedalL[i] = W($"PIV_PEDAL_{fot[i]}_L"); pedalP[i] = W($"PIV_PEDAL_{fot[i]}_P");
+            if (kolumna[i] != null) kolumna0[i] = kolumna[i]!.Transform;
+            if (wolant[i] != null) wolant0[i] = wolant[i]!.Transform;
+            if (kolumna[i] == null || wolant[i] == null || pedalL[i] == null || pedalP[i] == null) GD.PrintErr("Kokpit: brak sterów " + fot[i]);
+        }
+    }
 
     /// <summary>Kolumny i wolanty (sprzężone): drążek −1..1 (+ do siebie), lotki −1..1 (+ w prawo).</summary>
     public void UstawWolanty(float drazek, float lotki)
