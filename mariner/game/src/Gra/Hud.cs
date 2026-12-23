@@ -13,6 +13,7 @@ public partial class Hud : CanvasLayer
     Label tel = null!, kom = null!, pomoc = null!, podpowiedz = null!, siecInfo = null!, celownikOpis = null!;
     PanelMeldunkow meldunkiP = null!;
     IkonyAlarmow ikony = null!;
+    static readonly Color PapierNoca = new(0.62f, 0.58f, 0.52f);
     Control celownik = null!;
     PanelContainer dymek = null!;          // podpowiedź nad kursorem: tabliczka jak papierowa etykieta z epoki
     ColorRect kreska = null!;
@@ -126,12 +127,12 @@ public partial class Hud : CanvasLayer
         misjaL.OffsetLeft = -640; misjaL.OffsetRight = -16; misjaL.OffsetTop = 10; misjaL.OffsetBottom = 130;
         misjaL.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         misjaL.AddThemeColorOverride("font_color", new Color(0.85f, 0.95f, 1f));
-        // meldunki (PanelMeldunkow.cs): środek dołu ekranu, 1000 px szerokości przez przesunięcia kotwic, rosną w górę
-        meldunkiP = new PanelMeldunkow { Name = "Meldunki", Czcionka = font };
-        meldunkiP.AnchorLeft = meldunkiP.AnchorRight = 0.5f; meldunkiP.AnchorTop = meldunkiP.AnchorBottom = 1f;
+        // meldunki (PanelMeldunkow.cs): kartki po lewej nad listą graczy, rosną w górę
+        meldunkiP = new PanelMeldunkow { Name = "Meldunki" };
+        meldunkiP.AnchorLeft = meldunkiP.AnchorRight = 0; meldunkiP.AnchorTop = meldunkiP.AnchorBottom = 1f;
         meldunkiP.GrowVertical = Control.GrowDirection.Begin;
         AddChild(meldunkiP);
-        ikony = new IkonyAlarmow { Name = "Ikony", Czcionka = font };
+        ikony = new IkonyAlarmow { Name = "Ikony" };
         ikony.AnchorLeft = ikony.AnchorRight = 1;
         ikony.OffsetLeft = -640; ikony.OffsetRight = -16;
         AddChild(ikony);
@@ -188,16 +189,16 @@ public partial class Hud : CanvasLayer
         meldunkiP.Rozmiar = Ustawienia.D.RozmiarNapisow switch { 0 => 15, 2 => 25, _ => 19 };
     }
 
-    /// <summary>Napisy nie nachodzą na siebie przy mniejszych oknach: meldunki na prawo od danych lotu (F10 je chowa) i nad panelem
-    /// radia/radaru, lista graczy i botów na lewo od podpowiedzi.</summary>
+    /// <summary>Napisy nie nachodzą na siebie przy mniejszych oknach: meldunki na prawo od danych lotu (F10 je chowa) i nad listą graczy,
+    /// lista graczy i botów na lewo od podpowiedzi.</summary>
     void Rozmiesc()
     {
         float szer = GetViewport().GetVisibleRect().Size.X;
-        bool panel = radioL.Visible && radioL.Text != "";
-        float lewy = tel.Visible && tel.Text != "" ? Mathf.Min(tel.GetMinimumSize().X + 40, szer * 0.45f) - szer / 2 : -500;
-        meldunkiP.OffsetLeft = Mathf.Max(-500, lewy);
-        meldunkiP.OffsetRight = Mathf.Min(500, szer / 2 - 16);
-        meldunkiP.OffsetBottom = panel ? -Mathf.Max(190, radioL.Size.Y + 34) : -190;
+        float lewy = tel.Visible && tel.Text != "" ? Mathf.Min(tel.GetMinimumSize().X + 40, szer * 0.45f) : 28;
+        meldunkiP.OffsetLeft = lewy;
+        meldunkiP.OffsetRight = lewy + Mathf.Min(560, szer * 0.42f);
+        float lista = siecInfo.Visible && siecInfo.Text != "" ? siecInfo.GetMinimumSize().Y - siecInfo.OffsetBottom + 14 : 0;
+        meldunkiP.OffsetBottom = -Mathf.Max(150, lista);
         meldunkiP.OffsetTop = meldunkiP.OffsetBottom - meldunkiP.GetCombinedMinimumSize().Y;
         ikony.OffsetTop = misjaL.Text == "" ? 12 : misjaL.OffsetTop + misjaL.GetMinimumSize().Y + 12;   // pod wierszem misji
         ikony.OffsetBottom = ikony.OffsetTop + 160;
@@ -374,7 +375,11 @@ public partial class Hud : CanvasLayer
     }
 
     /// <summary>Ikony alarmów w rogu (Sim/Alarmy.cs).</summary>
-    public void PokazAlarmy(Alarmy? a, string stanowisko) { ikony.Stan = a; ikony.Stanowisko = stanowisko; }
+    public void PokazAlarmy(Alarmy? a, string stanowisko, bool noc)
+    {
+        ikony.Stan = a; ikony.Stanowisko = stanowisko;
+        ikony.Modulate = meldunkiP.Modulate = ikony.Modulate.Lerp(noc ? PapierNoca : Colors.White, 0.03f);   // papier w ciemnej kabinie nie razi
+    }
 
     /// <summary>Podpowiedź ważniejsza niż zwykła z Pokaz (wołać po nim).</summary>
     public void Podpowiedz(string t) => podpowiedz.Text = t;

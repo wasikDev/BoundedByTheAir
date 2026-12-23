@@ -25,6 +25,21 @@ public struct WejscieAlarmow
     public bool PaliwoMalo, OdbiorBazy, KmZaciety, KmPusty, Ranny, Nieprzytomny;
 }
 
+/// <summary>Granice wspólne dla alarmów, kontrolek i kolorowych stref na zegarach mechanika (Gra/KokpitStrefy.cs), żeby zawsze się zgadzały.
+/// AN = z instrukcji AN 01-35ED-1, gra = próg z symulacji, dobrane = na wyczucie.</summary>
+public static class Granice
+{
+    public const double GlowiceUwaga = 232, GlowiceAlarm = 260;     // °C; AN: przelot do 232, najwyżej 260 (przez godzinę)
+    public const double OlejTempZimny = 40, OlejTempUwaga = 85, OlejTempAlarm = 110;   // °C; AN: praca 60–85, poniżej 40 nie przekraczać 1300 obr/min; 110 dobrane
+    public const double OlejCisnAlarm = 25, OlejCisnUwaga = 45, OlejCisnGesty = 100;   // psi; AN: norma 85–90; 25 (zacieranie) i 100 (za gęsty) gra; 45 dobrane
+    public const double PaliwoCisnAlarm = 10, PaliwoCisnUwaga = 13; // psi; AN: norma 17; 10 gra (meldunek), poniżej 12 silnik się dławi; 13 dobrane
+    public const double LadowanieUwaga = 54, LadowanieAlarm = 56;   // inHg; AN: start najwyżej 52,5 (zapas 1,5 dobrany); 56 = detonacja w grze
+    public const double ObrotyUwaga = 2880, ObrotyAlarm = 2950;     // AN: start 2800 (zapas dobrany); 2950 gra (meldunek o regulatorze)
+    public const double NapiecieAlarm = 18, NapiecieUwaga = 26;     // V; AN: norma 28,5; 18 gra (przyrządy gasną), 26 dobrane
+    public const double LodGaznikaOd = -8, LodGaznikaDo = 10;       // °C, gra: w tym zakresie gaźnik się oblodza
+    public const double ApuOlejMin = 20;                            // psi, gra: lista rozruchu uznaje agregat za pracujący powyżej 20
+}
+
 public sealed class Alarmy
 {
     public static readonly int Ile = Enum.GetValues<Alarm>().Length;
@@ -44,12 +59,12 @@ public sealed class Alarmy
             bool pr = w.Dziala[i];
             double obr = w.Obroty[i];
             Ustaw(S(Alarm.PozarL), w.Pozar[i] > 0.05 ? PoziomAlarmu.Alarm : PoziomAlarmu.Brak, dt, 0);
-            Prog(S(Alarm.GlowiceL), pr, w.Cht[i], 250, 260, 4, dt);          // > 260 °C zużywa silnik (SystemyMechanik.cs)
-            Prog(S(Alarm.OlejTempL), pr, w.OlejTemp[i], 95, 110, 3, dt);     // instrukcja: praca 60–85 °C
-            Prog(S(Alarm.OlejCisnL), pr && obr > 1000, -w.OlejCisn[i], -45, -25, 3, dt);   // < 25 psi zaciera silnik (Systemy.cs)
-            Prog(S(Alarm.PaliwoCisnL), pr, -w.PaliwoCisn[i], -13, -10, 0.5, dt);   // norma 17 psi, poniżej 12 silnik się dławi
-            Prog(S(Alarm.LadowanieL), pr, w.Mp[i], 54, 56, 0.5, dt);         // start 52,5 inHg, detonacja od 56
-            Prog(S(Alarm.ObrotyL), pr, obr, 2880, 2950, 30, dt);             // start 2800, komunikat o regulatorze od 2950
+            Prog(S(Alarm.GlowiceL), pr, w.Cht[i], Granice.GlowiceUwaga, Granice.GlowiceAlarm, 4, dt);   // > 260 °C zużywa silnik (SystemyMechanik.cs)
+            Prog(S(Alarm.OlejTempL), pr, w.OlejTemp[i], Granice.OlejTempUwaga, Granice.OlejTempAlarm, 3, dt);
+            Prog(S(Alarm.OlejCisnL), pr && obr > 1000, -w.OlejCisn[i], -Granice.OlejCisnUwaga, -Granice.OlejCisnAlarm, 3, dt);   // < 25 psi zaciera silnik (Systemy.cs)
+            Prog(S(Alarm.PaliwoCisnL), pr, -w.PaliwoCisn[i], -Granice.PaliwoCisnUwaga, -Granice.PaliwoCisnAlarm, 0.5, dt);   // norma 17 psi, poniżej 12 silnik się dławi
+            Prog(S(Alarm.LadowanieL), pr, w.Mp[i], Granice.LadowanieUwaga, Granice.LadowanieAlarm, 0.5, dt);         // start 52,5 inHg, detonacja od 56
+            Prog(S(Alarm.ObrotyL), pr, obr, Granice.ObrotyUwaga, Granice.ObrotyAlarm, 30, dt);             // start 2800, komunikat o regulatorze od 2950
             Ustaw(S(Alarm.PompaL), w.PompaSucha[i] ? PoziomAlarmu.Uwaga : PoziomAlarmu.Brak, dt);
             Ustaw(S(Alarm.PradnicaL), pr && obr > 1400 && w.PradGen[i] < 1 && w.PradGen[1 - i] > 20 ? PoziomAlarmu.Uwaga : PoziomAlarmu.Brak, dt, 5);
         }
@@ -59,7 +74,7 @@ public sealed class Alarmy
         Ustaw(Alarm.Zaloga, w.Nieprzytomny ? PoziomAlarmu.Alarm : w.Ranny ? PoziomAlarmu.Uwaga : PoziomAlarmu.Brak, dt, 0);
         Ustaw(Alarm.PaliwoMalo, w.PaliwoMalo ? PoziomAlarmu.Uwaga : PoziomAlarmu.Brak, dt);
         // na zimnym samolocie brak prądu to stan normalny, więc alarm dopiero przy pracującym silniku
-        Ustaw(Alarm.Prad, leci && w.Napiecie < 18 ? PoziomAlarmu.Alarm : szybko && w.Napiecie < 26 ? PoziomAlarmu.Uwaga : PoziomAlarmu.Brak, dt, 5);
+        Ustaw(Alarm.Prad, leci && w.Napiecie < Granice.NapiecieAlarm ? PoziomAlarmu.Alarm : szybko && w.Napiecie < Granice.NapiecieUwaga ? PoziomAlarmu.Uwaga : PoziomAlarmu.Brak, dt, 5);
         Prog(Alarm.Oblodzenie, true, w.Lod, 0.1, 0.4, 0.03, dt);
         double nadKlapy = w.Klapy > 0.05 ? w.Ias - 108 : -999;   // klapy ≤ 108 kt, Vne 210 kt
         Prog(Alarm.Predkosc, true, Math.Max(nadKlapy, w.Ias - 210), -5, 0, 2, dt);
@@ -107,12 +122,12 @@ public sealed class Alarmy
     public static string Podpis(Alarm a) => a switch
     {
         Alarm.PozarL => "POŻAR L", Alarm.PozarP => "POŻAR P", Alarm.PozarKadluba => "POŻAR", Alarm.Woda => "WODA", Alarm.Zaloga => "RANNY",
-        Alarm.GlowiceL => "GŁOWICE L", Alarm.GlowiceP => "GŁOWICE P", Alarm.OlejCisnL => "CIŚN. OL. L", Alarm.OlejCisnP => "CIŚN. OL. P",
-        Alarm.OlejTempL => "TEMP. OL. L", Alarm.OlejTempP => "TEMP. OL. P", Alarm.PaliwoCisnL => "CIŚN. PAL. L", Alarm.PaliwoCisnP => "CIŚN. PAL. P",
-        Alarm.LadowanieL => "ŁADOW. L", Alarm.LadowanieP => "ŁADOW. P", Alarm.ObrotyL => "OBROTY L", Alarm.ObrotyP => "OBROTY P",
-        Alarm.PaliwoMalo => "MAŁO PAL.", Alarm.PompaL => "POMPA L", Alarm.PompaP => "POMPA P", Alarm.Prad => "PRĄD",
-        Alarm.PradnicaL => "PRĄDN. L", Alarm.PradnicaP => "PRĄDN. P", Alarm.Oblodzenie => "LÓD", Alarm.Predkosc => "PRĘDKOŚĆ",
-        Alarm.Podcisnienie => "PODCIŚN.", Alarm.KmZaciety => "ZACIĘCIE", Alarm.KmPusty => "AMUNICJA", Alarm.RadioOdbior => "BAZA NADAJE",
+        Alarm.GlowiceL => "GŁOWICE L", Alarm.GlowiceP => "GŁOWICE P", Alarm.OlejCisnL => "CIŚN. OLEJU L", Alarm.OlejCisnP => "CIŚN. OLEJU P",
+        Alarm.OlejTempL => "TEMP. OLEJU L", Alarm.OlejTempP => "TEMP. OLEJU P", Alarm.PaliwoCisnL => "CIŚN. PALIWA L", Alarm.PaliwoCisnP => "CIŚN. PALIWA P",
+        Alarm.LadowanieL => "ŁADOWANIE L", Alarm.LadowanieP => "ŁADOWANIE P", Alarm.ObrotyL => "OBROTY L", Alarm.ObrotyP => "OBROTY P",
+        Alarm.PaliwoMalo => "MAŁO PALIWA", Alarm.PompaL => "POMPA L", Alarm.PompaP => "POMPA P", Alarm.Prad => "PRĄD",
+        Alarm.PradnicaL => "PRĄDNICA L", Alarm.PradnicaP => "PRĄDNICA P", Alarm.Oblodzenie => "LÓD", Alarm.Predkosc => "PRĘDKOŚĆ",
+        Alarm.Podcisnienie => "PODCIŚNIENIE", Alarm.KmZaciety => "ZACIĘCIE", Alarm.KmPusty => "AMUNICJA", Alarm.RadioOdbior => "BAZA NADAJE",
         Alarm.RadarSlaby => "RADAR", _ => "",
     };
 }

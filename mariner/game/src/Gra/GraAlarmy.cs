@@ -16,7 +16,7 @@ public partial class Gra
         int f = MojFotel();
         if (f >= 0 && f < KluczeFoteli.Count) mojeStanowisko = KluczeFoteli[f];
         if (meldunkiTest.Length > 0 && czasGry > Math.Max(1, czekaj - 1)) { foreach (var m in meldunkiTest) siec.WyslijMeldunek(m); meldunkiTest = Array.Empty<string>(); }
-        if (t.Length < Tel.Ile) { hud.PokazAlarmy(null, ""); return; }
+        if (t.Length < Tel.Ile) { hud.PokazAlarmy(null, "", false); return; }
         double[] D(int i) => new double[] { t[i], t[i + 1] };
         int lm = (int)t[Tel.LampkiMech];
         double woda = 0; for (int i = 0; i < 5; i++) woda += t[Tel.Woda0 + i];
@@ -34,7 +34,7 @@ public partial class Gra
             if (s.Moja && !s.Bot) { w.KmZaciety = s.Km.Stan == StanKm.Zaciety; w.KmPusty = s.Km.Stan == StanKm.Pusty || s.Km.Amunicja == 0; }
         foreach (var a in alarmyTest) if (Enum.TryParse<Alarm>(a, out var al)) Wymus(ref w, al);
         alarmy.Krok(w, dt);
-        hud.PokazAlarmy(alarmy, mojeStanowisko);
+        hud.PokazAlarmy(alarmy, mojeStanowisko, Pogoda.Ciemno(t[Tel.Zegar]));
         kokpit.PokazKontrolki(Ustawienia.D.Kontrolki && !hud.Czysty ? alarmy : null, t[Tel.Napiecie] > 18, czasGry);
     }
 
