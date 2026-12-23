@@ -189,6 +189,7 @@ M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owi
 | Głowa w chodzie | jedzie jak po szynach | ±1,2 cm w pionie, ±0,8 cm w bok, w rytm dźwięku kroków; „Komfort kamery” wyłącza |
 | Prostowanie się za niskimi drzwiami | tak szybko, jak się idzie | płynnie, τ 0,18 s; schylanie bez zmian, żeby kamera nie wchodziła w nadproże |
 | Siadanie i wstawanie | skok kamery w jednej klatce | 0,4 s |
+| Domyślne pole widzenia z oczu (pionowe) | 58° | 66°; suwak w Ustawieniach zostaje, nieruszane 58 ze starego pliku przechodzi na 66 |
 
 ## Siadanie na stanowiskach i kolizje z meblami (od M05.26)
 

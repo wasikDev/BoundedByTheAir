@@ -25,6 +25,12 @@ static class ChodTest
             Program.Sprawdz("kroków na 18 m", stopy, 25, 26);
             Program.Sprawdz("kołysanie w pionie, od dołu do góry", max - min, 0.015, 0.03, "m");
         }
+        {   // domyślne pole widzenia 66°: stary plik z nieruszanym 58 je dostaje, własny wybór zostaje
+            int P(string t) => Mariner.Ustawienia.UstawieniaDane.Wczytaj(t).PoleWidzenia;
+            Program.Sprawdz("pole widzenia: stary plik z 58", P("wersja=2\npole_widzenia=58"), 66, 66, "°");
+            Program.Sprawdz("pole widzenia: stary plik z 62", P("wersja=2\npole_widzenia=62"), 62, 62, "°");
+            Program.Sprawdz("pole widzenia: nowy plik z 58", P("wersja=3\npole_widzenia=58"), 58, 58, "°");
+        }
         // z każdego wolnego miejsca (siatka 10 cm) 0,5 s prosto wzdłuż i w poprzek kadłuba
         int prob = 0, stareStoi = 0, noweStoi = 0, gorzej = 0, wMeblu = 0, wBurcie = 0, szybko = 0, wbok = 0;
         foreach (double poziom in new[] { 0.9, 0.75, 1.05, 2.25, 2.55 })

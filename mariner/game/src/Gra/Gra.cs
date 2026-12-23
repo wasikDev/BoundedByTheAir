@@ -62,7 +62,7 @@ public partial class Gra : Node3D
     readonly List<(string Tekst, double Czas)> meldunki = new();
     bool zimny, hudTel = true, startZimny = true;
     float fovZrzutu;
-    float zoomFov = 58f, fovAkt = 58f;   // przybliżenie z oczu (kółko myszy), środkowy przycisk = bez przybliżenia
+    float zoomFov = 66f, fovAkt = 66f;   // przybliżenie z oczu (kółko myszy), środkowy przycisk = bez przybliżenia
     bool kursor;                          // w fotelu: widoczny kursor do klikania, z Altem swobodne rozglądanie
     Vector2 pozKursora;
     Vector2? myszTest;                    // zrzuty: --mysz=x,y udaje kursor w tym miejscu
@@ -1459,7 +1459,7 @@ public partial class Gra : Node3D
             Rozbryzg(new W3(red.X, Ocean.Wysokosc(red.X, red.Z, czas), red.Z), Math.Clamp(tel[Tel.Ias] / 80f, 0.4f, 1.3f));
         }
         poprzNaWodzie = naWodzie;
-        // pole widzenia (pionowe): z oczu 58° ≈ 80° w poziomie przy 16:9 — przy 70° (≈ 102°) wnętrze wyglądało na małe,
+        // pole widzenia (pionowe): z oczu 66° ≈ 98° w poziomie przy 16:9 (do 2026-12-23 58° ≈ 89°: ciasno, mało podłogi) — przy 70° (≈ 102°) wnętrze wyglądało na małe,
         // a gracz na za dużego; z zewnątrz szerzej
         fovAkt = Mathf.Lerp(fovAkt, zoomFov, 1 - Mathf.Exp(-12f * (float)delta));
         CelownikKamera(ref kamSw, ref kamBaza, poz, q, tel);   // GraCelownik.cs: widok przez celownik bombowy
@@ -2106,7 +2106,7 @@ public partial class Gra : Node3D
             }
             else
             {
-                float czul = 0.003f * fovAkt / 58f;   // przy przybliżeniu wolniej
+                float czul = 0.003f * fovAkt / Ustawienia.D.PoleWidzenia;   // przy przybliżeniu wolniej
                 ja.Yaw -= mysz.X * czul;
                 ja.Pitch = Mathf.Clamp(ja.Pitch - mysz.Y * czul, -1.4f, 1.4f);
                 if (MojFotel() is int f && f >= 0 && KluczeFoteli[f] != "turret_dorsal")   // grzbietowa: pełne 360°
