@@ -223,6 +223,7 @@ public partial class Kokpit : Node3D
         }
         ZbudujLampki();
         ZbudujMechanika();
+        ZbudujKontrolki();
         ZbudujNawigatora();
         ZbudujRadar();
         ZbudujBombardiera();

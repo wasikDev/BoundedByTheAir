@@ -107,6 +107,8 @@ public partial class MenuUstawien : CenterContainer
         Przelacznik(k, "Komfort kamery (bez kołysania głowy i przechyłów, słabsze drgania)", () => u.KomfortKamery, b => u.KomfortKamery = b, false);
         Przelacznik(k, "Boty na wolnych stanowiskach (ustawienie hosta)", () => u.BotyNaWolnych, b => u.BotyNaWolnych = b, false);
         Przelacznik(k, "Napisy meldunków (radio, interkom, ATA)", () => u.Napisy, b => u.Napisy = b, false);
+        Przelacznik(k, "Ikony alarmów w rogu ekranu", () => u.IkonyAlarmow, b => u.IkonyAlarmow = b, false);
+        Przelacznik(k, "Kontrolki przy wskaźnikach (ułatwienie, nie było ich w PBM-3D)", () => u.Kontrolki, b => u.Kontrolki = b, false);
         Wybor(k, "Rozmiar napisów", new[] { "Małe", "Średnie", "Duże" }, () => u.RozmiarNapisow, i => u.RozmiarNapisow = i, false);
 
         // ---------- Dźwięk ----------

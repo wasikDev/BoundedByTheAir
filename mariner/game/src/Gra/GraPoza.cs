@@ -47,7 +47,7 @@ public partial class Gra
     /// <summary>Kurs samolotu jako obrót wokół pionu, zgodny ze znakiem ja.Yaw.</summary>
     float KursKlatki() { var d = qKlatki.Obroc(new W3(0, 0, -1)); return (float)Math.Atan2(-d.X, -d.Z); }
 
-    void Meldunek(string t) { meldunki.Add((t, czasGry)); while (meldunki.Count > 5) meldunki.RemoveAt(0); }
+    void Meldunek(string t) { meldunki.Add((t, czasGry)); while (meldunki.Count > MaksKomunikatow) meldunki.RemoveAt(0); }
 
     /// <summary>Przejście przez właz: ekran gaśnie na chwilę (otwartego włazu w dachu nie ma w modelu).</summary>
     void ZacznijPrzejscie(Action co)

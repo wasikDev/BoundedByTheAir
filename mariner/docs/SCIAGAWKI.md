@@ -4,7 +4,10 @@ Jedna kartka na stanowisko. Pełne opisy: `STANOWISKO_*.md`, `KOKPIT_GRA.md`, `M
 Klawisze wspólne: **F** usiądź/wstań, **F1** pomoc, **Alt** rozglądanie w fotelu, kółko = zoom, **Num 8/2/4/6** przesuwa głowę (góra/dół/lewo/prawo, trzymaj), **Num 5** głowa na środek, **O = omówienie lotu**, **F12 = zgłoszenie błędu**
 (opisz, Enter; zapis z zrzutem ekranu w katalogu `zgloszenia` obok exe — po teście prześlijcie ten katalog).
 **Tab = latarka** (czerwony filtr → białe światło → wyłącz; inni widzą snop i soczewkę w twojej ręce; czerwona nie psuje oczu przyzwyczajonych do ciemności).
-**F10** chowa dane lotu, **N = czysty ekran**: chowa wszystkie napisy, celownik, tabliczki i podpisy nad postaciami (klikanie w kabinie działa dalej, N przywraca).
+**Komunikaty:** karta z bursztynowym paskiem = do twojego stanowiska, z czerwonym = alarm całej załogi, mały szary wiersz = sprawa innych.
+**Ikony pod wierszem misji:** duże z podpisem = twoje, małe = u innych; żółta = uwaga, czerwona migająca = alarm (L / P = strona).
+**Kontrolka przy wskaźniku** miga, gdy wskazanie wyszło poza zakres. Ikony i kontrolki wyłącza się w Ustawienia > Komfort i napisy.
+**F10** pokazuje / chowa dane lotu (domyślnie schowane), **N = czysty ekran**: chowa wszystkie napisy, celownik, tabliczki i podpisy nad postaciami (klikanie w kabinie działa dalej, N przywraca).
 **Przeciążenia (stojący):** przy dużym g idziesz wolniej i przykucasz, przy mocnym rzucie w bok zataczasz się i upadasz,
 przy prawie zerowym g (popchnięcie drążka, lot na plecach) lecisz po kadłubie; uderzenie powyżej ~4,5 m/s może zranić.
 **Shift (trzymaj) = trzymaj się powierzchni:** nie upadasz i nie odlatujesz. Postać sama dociąga się tam, gdzie ciągnie g: do burty,
