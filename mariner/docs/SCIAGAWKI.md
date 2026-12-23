@@ -6,7 +6,7 @@ Klawisze wspólne: **F** usiądź/wstań, **F1** pomoc, **Alt** rozglądanie w f
 **Tab = latarka** (czerwony filtr → białe światło → wyłącz; inni widzą snop i soczewkę w twojej ręce; czerwona nie psuje oczu przyzwyczajonych do ciemności).
 **Komunikaty:** kartka po lewej = do twojego stanowiska, z czerwoną kreską = alarm całej załogi, wąski pasek papieru = sprawa innych.
 **Zawieszki pod wierszem misji:** duże z podpisem = twoje, małe = u innych; obrączka żółta = uwaga, czerwona = alarm, niebieska = informacja (L / P = strona).
-**Kontrolka przy wskaźniku** miga, gdy wskazanie wyszło poza zakres. Zawieszki i kontrolki wyłącza się w Ustawienia > Komfort i napisy.
+**Kontrolka przy wskaźniku** miga, gdy wskazanie wyszło poza zakres. U mechanika tarcze mają strefy: żółta = uważaj, czerwona = uszkodzenie. Zawieszki i kontrolki wyłącza się w Ustawienia > Komfort i napisy.
 **F10** pokazuje / chowa dane lotu (domyślnie schowane), **N = czysty ekran**: chowa wszystkie napisy, celownik, tabliczki i podpisy nad postaciami (klikanie w kabinie działa dalej, N przywraca).
 **Przeciążenia (stojący):** przy dużym g idziesz wolniej i przykucasz, przy mocnym rzucie w bok zataczasz się i upadasz,
 przy prawie zerowym g (popchnięcie drążka, lot na plecach) lecisz po kadłubie; uderzenie powyżej ~4,5 m/s może zranić.

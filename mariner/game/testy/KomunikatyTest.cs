@@ -48,13 +48,17 @@ static class KomunikatyTest
         void Kroki(Alarmy x, WejscieAlarmow w, double s) { for (double t = 0; t < s; t += 0.05) x.Krok(w, 0.05); }
         var a = new Alarmy();
         Kroki(a, W(), 10); spr("zwykły przelot: żaden alarm", Zapalone(a) == 0);
-        var st = W(); st.Mp = new[] { 52.5, 52.5 }; st.Obroty = new[] { 2800.0, 2800 }; st.Cht = new[] { 245.0, 245 };
+        var st = W(); st.Mp = new[] { 52.5, 52.5 }; st.Obroty = new[] { 2800.0, 2800 }; st.Cht = new[] { 230.0, 230 };
         Kroki(a, st, 10); spr("moc startowa: żaden alarm", Zapalone(a) == 0);
+        st.Cht = new[] { 245.0, 245 }; Kroki(a, st, 3);   // AN: powyżej 232 °C tylko przez ograniczony czas
+        spr("głowice 245 °C: żółte u obu", a[Alarm.GlowiceL] == PoziomAlarmu.Uwaga && a[Alarm.GlowiceP] == PoziomAlarmu.Uwaga && Zapalone(a) == 2);
+        a = new(); Kroki(a, W(), 1);
         var g = W(); g.Cht[0] = 265;
         Kroki(a, g, 0.5); spr("krótkie przekroczenie jeszcze nie miga", a[Alarm.GlowiceL] == PoziomAlarmu.Brak);
         Kroki(a, g, 1); spr("głowice 265 °C: alarm tylko lewego", a[Alarm.GlowiceL] == PoziomAlarmu.Alarm && a[Alarm.GlowiceP] == PoziomAlarmu.Brak);
         g.Cht[0] = 258; Kroki(a, g, 3); spr("258 °C: histereza trzyma alarm", a[Alarm.GlowiceL] == PoziomAlarmu.Alarm);
-        g.Cht[0] = 240; Kroki(a, g, 3); spr("240 °C: gaśnie", a[Alarm.GlowiceL] == PoziomAlarmu.Brak);
+        g.Cht[0] = 240; Kroki(a, g, 3); spr("240 °C: czerwone przechodzi w żółte", a[Alarm.GlowiceL] == PoziomAlarmu.Uwaga);
+        g.Cht[0] = 225; Kroki(a, g, 3); spr("225 °C: gaśnie", a[Alarm.GlowiceL] == PoziomAlarmu.Brak);
         var z = W(); z.Dziala = new bool[2]; z.Obroty = new double[2]; z.OlejCisn = new double[2]; z.PaliwoCisn = new double[2]; z.PradGen = new double[2]; z.Napiecie = 0; z.Podcisnienie = 0; z.Ias = 0;
         a = new(); Kroki(a, z, 10); spr("zimny samolot: żaden alarm", Zapalone(a) == 0);
         var o = W(); o.OlejCisn[1] = 20; o.PaliwoCisn[1] = 8; a = new(); Kroki(a, o, 3);
