@@ -394,7 +394,7 @@ public partial class Hud : CanvasLayer
             var r = dymek.GetCombinedMinimumSize();
             var ekr = dymek.GetViewportRect().Size;
             var p = poz - new Vector2(r.X / 2, r.Y + (kursor ? 16 : 12));
-            dymek.Position = new Vector2(Mathf.Clamp(p.X, 6, ekr.X - r.X - 6), Mathf.Clamp(p.Y, 6, ekr.Y - r.Y - 6));
+            dymek.Position = new Vector2(Mathf.Clamp(p.X, 6, Mathf.Max(6, ekr.X - r.X - 6)), Mathf.Clamp(p.Y, 6, Mathf.Max(6, ekr.Y - r.Y - 6)));
         }
         else dymek.Visible = false;
         celownikOpis.Text = "";

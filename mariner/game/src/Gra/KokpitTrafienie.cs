@@ -73,6 +73,23 @@ public partial class Kokpit
         return best;
     }
 
+    /// <summary>Wyłączone tylko w przeglądzie klikania (--stary-zapas), do porównania.</summary>
+    public static bool PoprawionyZapas = true;
+
+    /// <summary>Środek widocznej bryły elementu leżący najbliżej promienia (układ modelu); null = element bez własnej siatki.</summary>
+    Vector3? SrodekBryly(ElWiz e, Vector3 poczatek, Vector3 kierunek)
+    {
+        Vector3? best = null; float bo = 1e9f;
+        foreach (var b in e.Bryly)
+        {
+            if (!b.M.IsVisibleInTree()) continue;
+            var p = ToLocal(b.M.GlobalTransform * b.Ramka.GetCenter());
+            float o = (p - poczatek).Cross(kierunek).Length();
+            if (o < bo) { bo = o; best = p; }
+        }
+        return best;
+    }
+
     /// <summary>Odległość [m] od początku promienia do bryły elementu; null = promień jej nie trafia.</summary>
     float? TrafionaBryla(ElWiz e, Vector3 od, Vector3 doo)
     {
