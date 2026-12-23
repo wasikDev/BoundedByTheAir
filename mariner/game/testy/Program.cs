@@ -36,6 +36,7 @@ static class Program
             ["ocean_widmo"] = OceanWidmoTest,
             ["morse"] = MorseTest.Uruchom,
             ["glosy"] = GlosyTest.Uruchom,
+            ["komunikaty"] = () => KomunikatyTest.Uruchom(Spr),
             ["nasluch"] = () => NasluchTest.Uruchom(geo),
             ["km"] = KmTest.Uruchom,
             ["pogoda_zmiana"] = PogodaZmianaTest,

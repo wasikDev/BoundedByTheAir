@@ -59,8 +59,8 @@ public partial class Gra : Node3D
     float przeciaganyV;
     int wersjaWyslana = -1;
     double wyslanoKabine;
-    readonly List<(string Tekst, double Czas)> meldunki = new();
-    bool zimny, hudTel = true, startZimny = true;
+    readonly List<Komunikat> meldunki = new();   // Sim/Komunikaty.cs; na ekranie: Gra/PanelMeldunkow.cs
+    bool zimny, hudTel, startZimny = true;
     float fovZrzutu;
     float zoomFov = 58f, fovAkt = 58f;   // przybliżenie z oczu (kółko myszy), środkowy przycisk = bez przybliżenia
     bool kursor;                          // w fotelu: widoczny kursor do klikania, z Altem swobodne rozglądanie
@@ -233,7 +233,7 @@ public partial class Gra : Node3D
             else if (GlosyRadia.Kwestie(t).Count > 0) { if (MojFotel() is 0 or 1) dzwiek.GlosRadia(t, 0.6f); }   // Dumbo, tender, wieża (front pogody)
             else dzwiek.GlosInterkom(t);   // meldunki załogi głosem (mechanik, strzelec, bombardier)
             if (GlosyRadia.Efekt(t) is { } efekt) dzwiek.Efekt(efekt);   // kotwica, ponton, tonięcie
-            meldunki.Add((t, czasGry)); if (meldunki.Count > 5) meldunki.RemoveAt(0); dzwiek.Trzask(0.05f);
+            meldunki.Add(new(t, czasGry, true)); if (meldunki.Count > MaksKomunikatow) meldunki.RemoveAt(0); dzwiek.Trzask(0.05f);
         };
         siec.ZmianyKabinyOdebrane += b =>
         {
@@ -312,7 +312,7 @@ public partial class Gra : Node3D
         PrzygotujPomiar();   // licznik wydajności i test (GraPomiar.cs)
         pulpitEkran = new PulpitEkran { Name = "PulpitEkran" };
         AddChild(pulpitEkran);
-        pulpitEkran.Meldunek += m => { meldunki.Add((m, czasGry)); if (meldunki.Count > 5) meldunki.RemoveAt(0); };
+        pulpitEkran.Meldunek += m => { meldunki.Add((m, czasGry)); if (meldunki.Count > MaksKomunikatow) meldunki.RemoveAt(0); };
         hud.Zgloszenie += ZapiszZgloszenie;
         mapa = new MapaNawigatora { Name = "Mapa", N = nawig };
         hud.AddChild(mapa);
@@ -419,6 +419,9 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--poza=")) pozaTest = a[7..];   // zrzuty: gracz na skrzydle / w wodzie (GraPoza.cs)
             else if (a.StartsWith("--wychyl=")) wychylPokaz = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--bez_hud") hudTel = false;
+            else if (a == "--dane_lotu") hudTel = true;   // blok danych lotu od startu (jak F10)
+            else if (a.StartsWith("--alarmy=")) alarmyTest = a[9..].Split(',');   // zrzuty: wymuszone alarmy (GraAlarmy.cs)
+            else if (a.StartsWith("--meldunki=")) meldunkiTest = a[11..].Split('|');   // zrzuty: komunikaty jak od załogi
             else if (a == "--ogien") ogienTest = true;
             else if (a.StartsWith("--pacjent=")) pacjenciTest.Add(a[10..]);   // zrzuty: ranny członek załogi (Rany.cs)
             else if (a.StartsWith("--moje_rany=")) mojeRanyTest = a[12..];
@@ -1452,6 +1455,7 @@ public partial class Gra : Node3D
             kokpit.PozWlasna = poz; kokpit.KursWlasny = Math.Atan2(dziob.X, -dziob.Z);
         }
         kokpit.PokazPrzyrzady(tel, sys.K, delta);
+        AlarmyKrok(tel, delta);
         dzwiek.Aktualizuj(tel, !KameraPoza, delta);
         bool przyRadiu = PrzyStanowisku("radio", 0.45f, 4.95f);
         dzwiek.Radio(tel, przyRadiu, delta, sys.K);
@@ -1569,7 +1573,7 @@ public partial class Gra : Node3D
             celEl = przeciagany >= 0 ? przeciagany : kokpit.Celuj(oczyModel, dir);
         }
         while (meldunki.Count > 0 && czasGry - meldunki[0].Czas > 14) meldunki.RemoveAt(0);
-        hud.PokazKabine(celEl, sys.K, KameraPoza, meldunki, pozKursora, kursor);
+        hud.PokazKabine(celEl, sys.K, KameraPoza, meldunki, mojeStanowisko, czasGry, pozKursora, kursor);
         hud.Pokaz(hudTel ? tel : null, siec, MojFotel(), ja, Zewnatrz, kom, BliskiFotel());
         PodpowiedzPoza();
         if (pomocOpis != "" && MojFotel() >= 0) hud.Podpowiedz(pomocOpis);
@@ -1738,7 +1742,7 @@ public partial class Gra : Node3D
         if (Input.IsActionJustPressed("latarka") && Sprawny())
         {   // Gra/Latarka.cs: wyłączona → czerwona → biała
             ja.Latarka = Latarka.Nastepny(ja.Latarka);
-            meldunki.Add((Latarka.Opis(ja.Latarka), czasGry)); if (meldunki.Count > 5) meldunki.RemoveAt(0);
+            meldunki.Add((Latarka.Opis(ja.Latarka), czasGry)); if (meldunki.Count > MaksKomunikatow) meldunki.RemoveAt(0);
         }
         if (Input.IsActionJustPressed("usiadz") && !NaZewnatrz && przejscieT < 0 && Sprawny() && (fotel >= 0 || postawa.S == PostawaZalogi.Stan.Stoi))   // leżący/lecący nie siada
         {
@@ -1965,7 +1969,7 @@ public partial class Gra : Node3D
         if (fotel >= 0) oczyDojscie = Vector3.Zero;
         else if (wPowietrzu(stanKlatki) != wPowietrzu(postawa.S)) oczyDojscie += oczyPrzed - OczyPozaFotelem();
         else if (!wPowietrzu(postawa.S) && Mathf.Abs(ja.Poz.Y - hPrzed) > 0.04f) oczyDojscie.Y += oczyPrzed.Y - OczyPozaFotelem().Y;
-        while (meldunki.Count > 5) meldunki.RemoveAt(0);
+        while (meldunki.Count > MaksKomunikatow) meldunki.RemoveAt(0);
     }
 
     float droga;

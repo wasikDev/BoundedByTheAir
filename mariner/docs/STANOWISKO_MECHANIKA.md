@@ -68,6 +68,14 @@ CHT ×3, ciśnienie oleju, MP, temp. oleju, obrotomierz, OAT, BMEP, pochyłomier
 przepływ paliwa (100–1000 lb/h), zegar, poziom paliwa wybranego zbiornika kadłuba, przyrządy APU, amperomierze
 i woltomierz z przełącznikiem 28-32.
 
+## Kontrolki przy wskaźnikach (ułatwienie gry, od 2026-12-23)
+
+Instrukcja AN 01-35ED-1 wymienia u mechanika tylko lampki FUEL TRANSFER (28-33), POWER-ON (28-28) i niskiego poziomu paliwa (27-12).
+Mrugające kontrolki przy pozostałych zegarach to dodatek gry po uwagach z testu we czwórkę; zgaszonych nie widać, wyłącza się je
+w Ustawieniach. Progi (`src/Sim/Alarmy.cs`), żółta / czerwona: głowice 250 / 260 °C, temp. oleju 95 / 110 °C, ciśn. oleju 45 / 25 psi,
+ciśn. paliwa 13 / 10 psi, ładowanie 54 / 56 inHg, obroty 2880 / 2950. Czerwone przy głowicach, ciśnieniu oleju i ładowaniu = progi zużycia silnika w symulacji,
+żółte i pozostałe są dobrane na oko. Miejsca: `src/Gra/KokpitKontrolki.cs`.
+
 ## Założenia gry
 
 - Kierunki ruchu dźwigni u sufitu (przepustnice, obroty mechanika) przyjęte: do przodu = więcej.

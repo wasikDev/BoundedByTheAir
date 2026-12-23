@@ -10,7 +10,9 @@ public partial class Hud : CanvasLayer
 {
     Label misjaL = null!;
     Label radioL = null!;   // stanowisko radia: Morse nadawany i odbierany, lista depesz
-    Label tel = null!, kom = null!, pomoc = null!, podpowiedz = null!, siecInfo = null!, celownikOpis = null!, meldunkiL = null!;
+    Label tel = null!, kom = null!, pomoc = null!, podpowiedz = null!, siecInfo = null!, celownikOpis = null!;
+    PanelMeldunkow meldunkiP = null!;
+    IkonyAlarmow ikony = null!;
     Control celownik = null!;
     PanelContainer dymek = null!;          // podpowiedź nad kursorem: tabliczka jak papierowa etykieta z epoki
     ColorRect kreska = null!;
@@ -124,15 +126,15 @@ public partial class Hud : CanvasLayer
         misjaL.OffsetLeft = -640; misjaL.OffsetRight = -16; misjaL.OffsetTop = 10; misjaL.OffsetBottom = 130;
         misjaL.AutowrapMode = TextServer.AutowrapMode.WordSmart;
         misjaL.AddThemeColorOverride("font_color", new Color(0.85f, 0.95f, 1f));
-        meldunkiL = L(new Vector2(-500, -260), 19, HorizontalAlignment.Center);
-        // kotwice w środku dołu ekranu, prostokąt 1000 px przez przesunięcia (samo Position po presecie dawało ujemne x
-        // przy innych rozdzielczościach — tekst wychodził za lewą krawędź); rośnie w górę, gdy meldunków przybywa
-        meldunkiL.AnchorLeft = meldunkiL.AnchorRight = 0.5f; meldunkiL.AnchorTop = meldunkiL.AnchorBottom = 1f;
-        meldunkiL.OffsetLeft = -500; meldunkiL.OffsetRight = 500; meldunkiL.OffsetTop = -360; meldunkiL.OffsetBottom = -190;   // nad panelami radia/radaru (prawy dół)
-        meldunkiL.GrowVertical = Control.GrowDirection.Begin;
-        meldunkiL.VerticalAlignment = VerticalAlignment.Bottom;
-        meldunkiL.AutowrapMode = TextServer.AutowrapMode.WordSmart;   // długie meldunki zawijają się zamiast wychodzić za ekran
-        meldunkiL.AddThemeColorOverride("font_color", new Color(1f, 0.92f, 0.6f));
+        // meldunki (PanelMeldunkow.cs): środek dołu ekranu, 1000 px szerokości przez przesunięcia kotwic, rosną w górę
+        meldunkiP = new PanelMeldunkow { Name = "Meldunki", Czcionka = font };
+        meldunkiP.AnchorLeft = meldunkiP.AnchorRight = 0.5f; meldunkiP.AnchorTop = meldunkiP.AnchorBottom = 1f;
+        meldunkiP.GrowVertical = Control.GrowDirection.Begin;
+        AddChild(meldunkiP);
+        ikony = new IkonyAlarmow { Name = "Ikony", Czcionka = font };
+        ikony.AnchorLeft = ikony.AnchorRight = 1;
+        ikony.OffsetLeft = -640; ikony.OffsetRight = -16;
+        AddChild(ikony);
         radioL = L(new Vector2(-660, -16), 16);
         radioL.SetAnchorsPreset(Control.LayoutPreset.BottomRight);
         radioL.OffsetLeft = -680; radioL.OffsetRight = -16; radioL.OffsetTop = -150; radioL.OffsetBottom = -16;
@@ -179,11 +181,11 @@ public partial class Hud : CanvasLayer
 
     public override void _Process(double delta)
     {
-        tel.Visible = siecInfo.Visible = podpowiedz.Visible = misjaL.Visible = meldunkiL.Visible = celownikOpis.Visible = !Czysty;
-        meldunkiL.Visible &= Ustawienia.D.Napisy;
+        tel.Visible = siecInfo.Visible = podpowiedz.Visible = misjaL.Visible = meldunkiP.Visible = celownikOpis.Visible = !Czysty;
+        meldunkiP.Visible &= Ustawienia.D.Napisy;
+        ikony.Visible = !Czysty && !menu.Visible && Ustawienia.D.IkonyAlarmow;
         Rozmiesc();
-        int rozm = Ustawienia.D.RozmiarNapisow switch { 0 => 15, 2 => 25, _ => 19 };
-        if (meldunkiL.GetThemeFontSize("font_size") != rozm) meldunkiL.AddThemeFontSizeOverride("font_size", rozm);
+        meldunkiP.Rozmiar = Ustawienia.D.RozmiarNapisow switch { 0 => 15, 2 => 25, _ => 19 };
     }
 
     /// <summary>Napisy nie nachodzą na siebie przy mniejszych oknach: meldunki na prawo od danych lotu (F10 je chowa) i nad panelem
@@ -193,8 +195,12 @@ public partial class Hud : CanvasLayer
         float szer = GetViewport().GetVisibleRect().Size.X;
         bool panel = radioL.Visible && radioL.Text != "";
         float lewy = tel.Visible && tel.Text != "" ? Mathf.Min(tel.GetMinimumSize().X + 40, szer * 0.45f) - szer / 2 : -500;
-        meldunkiL.OffsetLeft = Mathf.Max(-500, lewy);
-        meldunkiL.OffsetBottom = panel ? -Mathf.Max(190, radioL.Size.Y + 34) : -190;
+        meldunkiP.OffsetLeft = Mathf.Max(-500, lewy);
+        meldunkiP.OffsetRight = Mathf.Min(500, szer / 2 - 16);
+        meldunkiP.OffsetBottom = panel ? -Mathf.Max(190, radioL.Size.Y + 34) : -190;
+        meldunkiP.OffsetTop = meldunkiP.OffsetBottom - meldunkiP.GetCombinedMinimumSize().Y;
+        ikony.OffsetTop = misjaL.Text == "" ? 12 : misjaL.OffsetTop + misjaL.GetMinimumSize().Y + 12;   // pod wierszem misji
+        ikony.OffsetBottom = ikony.OffsetTop + 160;
         siecInfo.OffsetBottom = podpowiedz.Visible && podpowiedz.Text != "" ? -88 : -12;   // nad wierszem podpowiedzi
         siecInfo.OffsetRight = Mathf.Max(400, szer * 0.28f);   // zawija się na lewo od podpowiedzi F / stanu km i panelu radia
     }
@@ -327,7 +333,7 @@ public partial class Hud : CanvasLayer
         return el;
     }
 
-    public void PokazKabine(int el, StanKabiny k, bool zewn, System.Collections.Generic.List<(string Tekst, double Czas)> meldunki, Vector2 poz, bool kursor)
+    public void PokazKabine(int el, StanKabiny k, bool zewn, System.Collections.Generic.List<Komunikat> meldunki, string stanowisko, double czasGry, Vector2 poz, bool kursor)
     {
         celownik.Visible = !zewn && !menu.Visible && !kursor && !Czysty;
         celownik.Modulate = el >= 0 ? new Color(1f, 0.85f, 0.3f) : new Color(1, 1, 1, 0.5f);
@@ -364,10 +370,11 @@ public partial class Hud : CanvasLayer
         }
         else dymek.Visible = false;
         celownikOpis.Text = "";
-        var sb = new StringBuilder();
-        foreach (var (t, _) in meldunki) sb.Append(t).Append('\n');
-        meldunkiL.Text = sb.ToString();
+        meldunkiP.Pokaz(meldunki, stanowisko, czasGry);
     }
+
+    /// <summary>Ikony alarmów w rogu (Sim/Alarmy.cs).</summary>
+    public void PokazAlarmy(Alarmy? a, string stanowisko) { ikony.Stan = a; ikony.Stanowisko = stanowisko; }
 
     /// <summary>Podpowiedź ważniejsza niż zwykła z Pokaz (wołać po nim).</summary>
     public void Podpowiedz(string t) => podpowiedz.Text = t;
@@ -403,7 +410,7 @@ public partial class Hud : CanvasLayer
             l.Sort();
             sb.Append("boty: ").Append(string.Join(", ", l)).Append('\n');
         }
-        siecInfo.Text = $"{siec.Status} · graczy: {siec.Gracze.Count}\n{sb}";
+        siecInfo.Text = $"{siec.Status} · graczy: {siec.Gracze.Count}\n{sb}F1 — pomoc · F10 — dane lotu";
         if (t == null || t.Length < Tel.Ile) { tel.Text = ""; return; }
         string Wl(float x) => x > 0.5f ? "wł." : "WYŁ";
         string sil = Wejscie.WybranySilnik == 2 ? "oba" : (Wejscie.WybranySilnik == 0 ? "lewy" : "prawy");
@@ -429,7 +436,7 @@ public partial class Hud : CanvasLayer
             $"ugięcie końcówek L/P {t[Tel.UgL],5:F2} / {t[Tel.UgR],5:F2} m (limit 1,20; złom 1,80){(t[Tel.PogL] + t[Tel.PogR] != 0 ? "  POGIĘTE" : "")}\n" +
             (t[Tel.NaWodzie] > 0.5f ? $"NA WODZIE: zanurzenie {t[Tel.Zanurz]:F2} m   trym {t[Tel.Poch] / Jedn.Deg:F1}°   maks. uderzenie {t[Tel.Uderz]:F2} g\n" : $"nad wodą {t[Tel.NadWoda],6:F1} m\n") +
             $"stan morza ×{t[Tel.Morze]:F1}   wiatr {Mariner.Sim.Pogoda.WiatrZ:000}° {Mariner.Sim.Pogoda.WiatrKt:F0} kt   {Mariner.Sim.Pogoda.NazwyKrotkie[(int)Mariner.Sim.Pogoda.Rodzaj]}{(t[Tel.Pauza] > 0.5f ? "   PAUZA" : "")}\n" +
-            (fotel >= 0 ? $"\nsiedzisz: {Gra.NazwyFoteli[fotel]} (F — wstań)" : "\nstoisz") + (zewn ? "   [kamera zewnętrzna]" : "") + "   F1 — pomoc";
+            (fotel >= 0 ? $"\nsiedzisz: {Gra.NazwyFoteli[fotel]} (F — wstań)" : "\nstoisz") + (zewn ? "   [kamera zewnętrzna]" : "");
     }
 
     const string TekstPomocy =
@@ -476,7 +483,7 @@ LOT TESTOWY (pilot lub host)
  F2  na wodę     F3  w powietrze (3000 ft, 140 kt)
  F4  masa 44/50/56 tys. lb    F5  stan morza    P  pauza
  F6  losowe awarie wł./wył.   F7  awaria teraz   F8  napraw wszystko
- F9  zimny start (silniki stoją)   F10 dane na ekranie   F11 lista awarii
+ F9  zimny start (silniki stoją)   F10 dane lotu wł./wył.   F11 lista awarii
  N   czysty ekran: chowa wszystkie napisy (klikanie w kabinie działa dalej)
 
 START Z WODY wg instrukcji: klapy 20°, trymer lekko na nos w górę,
