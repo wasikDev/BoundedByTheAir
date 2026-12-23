@@ -16,6 +16,23 @@ static class BotyTest
         Console.WriteLine($"  [{(ok ? "OK" : "!!")}] {co}: {v:F2} {j} (oczekiwane {min}…{max})");
     }
 
+    /// <summary>Rozkazy z kołowego menu (Sim/BotyRozkazy.cs): flagi, meldunki zwrotne, odwołanie. Sekundy.</summary>
+    public static void Rozkazy()
+    {
+        var y = new Systemy { LosoweAwarie = false };
+        var b = new BotyZalogi(3);
+        foreach (var st in new[] { "radio", "engineer", "turret_tail" }) b.Aktywne.Add(st);
+        void T(string co, bool ok) { if (!ok) Bledy++; Console.WriteLine($"  [{(ok ? "OK" : "!!")}] {co}"); }
+        b.Rozkaz(BotyRozkazy.WstrzymajOgien, y); b.Rozkaz(BotyRozkazy.CiszaRadiowa, y); b.Rozkaz(BotyRozkazy.MechanikPrzyPulpicie, y);
+        T("flagi ustawione", b.WstrzymanyOgien && b.CiszaRadio && b.MechanikPrzyPulpicie);
+        T("3 meldunki zwrotne", y.Meldunki.Count == 3);
+        y.Meldunki.Clear(); b.Rozkaz(BotyRozkazy.Raport, y);
+        T("raport: mechanik, radio, strzelcy", y.Meldunki.Count == 3 && y.Meldunki[1].Contains("cisza") && y.Meldunki[2].Contains("wstrzymany"));
+        y.Meldunki.Clear(); b.Rozkaz(BotyRozkazy.Odwolaj, y);
+        T("odwołanie zeruje flagi", !b.WstrzymanyOgien && !b.CiszaRadio && !b.MechanikPrzyPulpicie);
+        T("każdy rozkaz ma nazwę i opis", System.Linq.Enumerable.All(BotyRozkazy.Lista, r => r.Nazwa != "" && r.Opis != ""));
+    }
+
     public static void Uruchom(Geometria geo)
     {
         Mechanik(geo);

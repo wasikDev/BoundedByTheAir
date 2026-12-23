@@ -35,6 +35,40 @@ public class BotyZalogi
 
     public bool Ma(string st) => Aktywne.Contains(st);
 
+    // ---------------- rozkazy z kołowego menu (Sim/BotyRozkazy.cs) ----------------
+    public bool WstrzymanyOgien, CiszaRadio, MechanikPrzyPulpicie;
+
+    /// <summary>Wykonuje rozkaz gracza; odpowiedź botów idzie meldunkiem do wszystkich.</summary>
+    public void Rozkaz(int nr, Systemy y)
+    {
+        void Mel(string t) => y.Meldunki.Add(t);
+        bool strz = false; foreach (var st in Aktywne) strz |= Strzelec(st);
+        switch (nr)
+        {
+            case BotyRozkazy.OgienSwobodny: WstrzymanyOgien = false; Mel(strz ? "Strzelcy: ognia swobodnie." : "Rozkaz: ognia swobodnie (strzelców-botów brak)."); break;
+            case BotyRozkazy.WstrzymajOgien: WstrzymanyOgien = true; Mel(strz ? "Strzelcy: wstrzymuję ogień." : "Rozkaz: wstrzymać ogień (strzelców-botów brak)."); break;
+            case BotyRozkazy.CiszaRadiowa: CiszaRadio = true; Mel(Ma("radio") ? "Radio: cisza radiowa, nie nadaję (SOS tylko po wodowaniu)." : "Rozkaz: cisza radiowa (radia-bota brak)."); break;
+            case BotyRozkazy.RadioNormalnie: CiszaRadio = false; Mel(Ma("radio") ? "Radio: wracam do normalnej łączności." : "Rozkaz: radio normalnie (radia-bota brak)."); break;
+            case BotyRozkazy.MechanikNaprawia: MechanikPrzyPulpicie = false; Mel(Ma("engineer") ? "Mechanik: będę naprawiał, co się popsuje." : "Rozkaz: mechanik naprawia (mechanika-bota brak)."); break;
+            case BotyRozkazy.MechanikPrzyPulpicie: MechanikPrzyPulpicie = true; Mel(Ma("engineer") ? "Mechanik: zostaję przy pulpicie." : "Rozkaz: mechanik przy pulpicie (mechanika-bota brak)."); break;
+            case BotyRozkazy.Odwolaj:
+                WstrzymanyOgien = CiszaRadio = MechanikPrzyPulpicie = false; Mel("Załoga: rozkazy odwołane, działamy normalnie."); break;
+            case BotyRozkazy.Raport: Raport(y); break;
+        }
+    }
+
+    void Raport(Systemy y)
+    {
+        if (Aktywne.Count == 0) { y.Meldunki.Add("Raport: nie ma botów — wszystkie stanowiska obsadzone przez ludzi (albo boty wyłączone w ustawieniach hosta)."); return; }
+        if (Ma("engineer")) y.Meldunki.Add($"Mechanik: silnik L {(y.Dziala[0] ? "pracuje" : "stoi")}, P {(y.Dziala[1] ? "pracuje" : "stoi")}" + (naprawa >= 0 ? ", idę naprawiać." : MechanikPrzyPulpicie ? ", przy pulpicie." : "."));
+        if (Ma("radio")) y.Meldunki.Add(CiszaRadio ? "Radio: cisza radiowa." : "Radio: nasłuch, łączność normalna.");
+        int ns = 0; foreach (var st in Aktywne) if (Strzelec(st)) ns++;
+        if (ns > 0) y.Meldunki.Add($"Strzelcy: {ns} na stanowiskach, {(WstrzymanyOgien ? "ogień wstrzymany" : "ognia swobodnie")}.");
+        if (Ma("navigator")) y.Meldunki.Add("Nawigator: prowadzę zliczenie, kurs na bieżąco.");
+        if (Ma("radar")) y.Meldunki.Add("Radar: obserwuję ekran.");
+        if (Ma("copilot")) y.Meldunki.Add("Drugi pilot: przy sterach, czekam na polecenia.");
+    }
+
     /// <summary>Wskazania dla list wiersza TY prosto z systemów (host ma je bez telemetrii).</summary>
     public static ListaRozruchu.Wsk Wskazania(Systemy y) => new()
     {
@@ -130,7 +164,7 @@ public class BotyZalogi
             return;
         }
         int best = -1;
-        for (int i = 0; i < y.Instalacje.Length; i++)
+        for (int i = 0; i < y.Instalacje.Length && !MechanikPrzyPulpicie; i++)
         {
             var ins = y.Instalacje[i];
             if (ins.Stan == StanInstalacji.Sprawna || ins.CzasNaprawy <= 0 || ins.MiejscePracy() == null) continue;
@@ -182,14 +216,14 @@ public class BotyZalogi
         {   // wynik ataku na okręt, ponawiany jak meldunek o kontakcie
             var rn = ListaRozruchu.RuchNadajnika(y.K, w);
             if (Ustaw(y, rn)) return true;
-            if (rn.Czeka != "" || y.NadajeAutomat || y.OdpowiedzZa > 0 || m.Czas - ostatniWynik < 50) return false;
+            if (CiszaRadio || rn.Czeka != "" || y.NadajeAutomat || y.OdpowiedzZa > 0 || m.Czas - ostatniWynik < 50) return false;
             y.NadajDepesze(Depesza(RodzajDepeszy.Wynik) + (int)(m.Atak - StanAtaku.Zatopiony)); ostatniWynik = m.Czas;   // kolejność depesz jak StanAtaku
             y.Meldunki.Add("Radio: nadaję do bazy wynik ataku.");
             return true;
         }
         var rl = ListaRozruchu.RuchWLocie("radio", m.Etap, y.K, w);
         if (Ustaw(y, rl)) return true;
-        if (m.Etap == EtapMisji.Kontakt && rl.Gotowe && !y.NadajeAutomat && y.OdpowiedzZa <= 0 && m.Czas - ostatniKontakt > 50)
+        if (m.Etap == EtapMisji.Kontakt && rl.Gotowe && !CiszaRadio && !y.NadajeAutomat && y.OdpowiedzZa <= 0 && m.Czas - ostatniKontakt > 50)
         {   // meldunek o kontakcie; jeśli baza nie potwierdzi (zasięg, zakłócenia), ponawia po ok. 50 s (zgadnięte)
             int d = Depesza(RodzajDepeszy.Kontakt);
             if (d < 0) return false;

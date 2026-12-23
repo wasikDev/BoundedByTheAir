@@ -13,6 +13,7 @@ public partial class Hud : CanvasLayer
     Label tel = null!, kom = null!, pomoc = null!, podpowiedz = null!, siecInfo = null!, celownikOpis = null!;
     PanelMeldunkow meldunkiP = null!;
     IkonyAlarmow ikony = null!;
+    public KoloRozkazow Kolo = null!;
     static readonly Color PapierNoca = new(0.62f, 0.58f, 0.52f);
     Control celownik = null!;
     PanelContainer dymek = null!;          // podpowiedź nad kursorem: tabliczka jak papierowa etykieta z epoki
@@ -136,6 +137,8 @@ public partial class Hud : CanvasLayer
         ikony.AnchorLeft = ikony.AnchorRight = 1;
         ikony.OffsetLeft = -640; ikony.OffsetRight = -16;
         AddChild(ikony);
+        Kolo = new KoloRozkazow { Name = "KoloRozkazow" };
+        AddChild(Kolo);
         radioL = L(new Vector2(-660, -16), 16);
         radioL.SetAnchorsPreset(Control.LayoutPreset.BottomRight);
         radioL.OffsetLeft = -680; radioL.OffsetRight = -16; radioL.OffsetTop = -150; radioL.OffsetBottom = -16;
@@ -489,6 +492,7 @@ public partial class Hud : CanvasLayer
  Enter          radio: NADAJ wybraną depeszę kluczem automatycznym; Backspace = przerwij
  O              omówienie lotu (raport dla całej załogi; w locie wstępny)
  F12            zgłoszenie błędu / notatka (zapis + zrzut ekranu)
+ ł (;)           trzymaj: kołowe menu rozkazów dla botów (ognia / cisza radiowa / mechanik / raport)
 
 KABINA (w fotelu kursor myszy, stojąc celownik na środku ekranu)
  Alt (trzymaj)  w fotelu: rozglądanie myszą

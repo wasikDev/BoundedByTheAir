@@ -153,6 +153,7 @@ public partial class Gra
             {   // brak celu: wzrok w stronę złożenia km (lufa wraca)
                 b.Yaw = KierFoteli[f]; b.Pitch = 0;
             }
+            if (boty.WstrzymanyOgien) spust = false;   // rozkaz z kołowego menu
             km.Spust = spust;
             int nr = Array.IndexOf(Strzelanie.Bronie, g);
             int stan = km.Km.Pakuj() / 10000;
@@ -176,4 +177,20 @@ public partial class Gra
         return (az, Mathf.Asin(Mathf.Clamp(d.Y, -1, 1)));
     }
 
+    /// <summary>Kołowe menu rozkazów (Gra/KoloRozkazow.cs): trzymany klawisz otwiera koło, puszczenie wysyła wybrany rozkaz do hosta.</summary>
+    void KoloRozkazowKrok()
+    {
+        var kolo = hud.Kolo;
+        bool wolno = gra && !hud.MenuWidoczne && !mapa.Visible && !kartka.Visible && !hud.Pisze;
+        if (!kolo.Otwarte)
+        {
+            if (wolno && Input.IsActionJustPressed("kolo_rozkazow")) kolo.Otworz();
+            return;
+        }
+        if (wolno && Input.IsActionPressed("kolo_rozkazow")) return;
+        int w = kolo.Zamknij();
+        kursor = false;   // pętla kursora sama przywróci tryb myszy i wyśrodkuje kursor
+        if (wolno) Input.MouseMode = Input.MouseModeEnum.Captured;
+        if (w >= 0 && wolno) siec.WyslijPolecenie(Siec.PolBot, w);
+    }
 }
