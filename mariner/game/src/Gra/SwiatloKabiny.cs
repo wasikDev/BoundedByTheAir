@@ -31,15 +31,15 @@ public partial class SwiatloKabiny : Node3D
         // 2026-12-21 (user: „za ciemno”, potem „powinno być tak ciemno w środku w południe?”): podniesione razem z adaptacją
         // oka (AdaptacjaPrzedzialow). Wszystkie liczby to OCENA, nie pomiar.
         // 2026-12-24: mniej otoczenia, resztę dokładają Okna.
-        (-0.6f, 4.20f, 0.38f, 0.062f),
-        (4.20f, 7.10f, 0.18f, 0.030f),
-        (7.10f, 12.03f, 0.18f, 0.030f),
-        (12.03f, 16.16f, 0.13f, 0.021f),
-        (16.16f, 25.5f, 0.11f, 0.018f),
+        (-0.6f, 4.20f, 0.34f, 0.055f),
+        (4.20f, 7.10f, 0.09f, 0.015f),
+        (7.10f, 12.03f, 0.06f, 0.010f),
+        (12.03f, 16.16f, 0.07f, 0.011f),
+        (16.16f, 25.5f, 0.035f, 0.006f),
     };
     // adaptacja oka w przedziale (mnożnik ekspozycji w dzień, OCENA): im mniej okien, tym szerzej otwarte oko.
     // Kokpit z dużym oszkleniem mało, ogon prawie bez okien najwięcej; za oknami niebo się prześwietla, jak w kabinie naprawdę.
-    public static readonly float[] AdaptacjaPrzedzialow = { 2.0f, 2.8f, 3.6f, 3.0f, 3.8f };
+    public static readonly float[] AdaptacjaPrzedzialow = { 2.0f, 2.6f, 3.0f, 2.6f, 3.2f };
 
     /// <summary>Cel adaptacji oka dla oczu na stacji z (model), płynnie między przedziałami (±0,4 m).</summary>
     public static float AdaptacjaPrzedzialu(float z)
@@ -71,20 +71,22 @@ public partial class SwiatloKabiny : Node3D
         new(new(0, 3.10f, 0.60f), new(0, -0.8f, 0.6f), 0.45f, 3.0f),           // wieżyczka dziobowa
         new(new(0, 3.75f, 2.75f), new(0, -0.55f, 0.85f), 0.60f, 4.5f),         // przednie szyby pilotów
         new(new(0, 4.10f, 3.75f), new(0, -0.75f, -0.65f), 0.50f, 2.6f),        // oszklenie w dachu kabiny: na tablicę i kolana
-        new(new(-1.10f, 3.30f, 4.65f), new(1, -0.25f, 0.15f), 0.75f, 3.6f),    // iluminatory pokładu lotniczego
-        new(new(1.10f, 3.30f, 4.65f), new(-1, -0.25f, 0.15f), 0.75f, 3.6f),
-        new(new(-1.17f, 1.70f, 4.65f), new(1, -0.15f, 0), 0.80f, 3.6f),        // kuchnia
-        new(new(1.17f, 1.70f, 4.65f), new(-1, -0.15f, 0), 0.80f, 3.6f),
-        new(new(-1.16f, 2.04f, 7.70f), new(1, -0.15f, 0.35f), 0.80f, 3.6f),    // koje
-        new(new(1.16f, 2.04f, 7.70f), new(-1, -0.15f, 0.35f), 0.80f, 3.6f),
-        new(new(-1.13f, 1.72f, 11.31f), new(1, 0, -0.35f), 0.80f, 3.6f),
-        new(new(1.13f, 1.72f, 11.31f), new(-1, 0, -0.35f), 0.80f, 3.6f),
-        new(new(-1.05f, 2.28f, 14.33f), new(1, 0.05f, 0), 1.20f, 4.5f, -1),    // włazy strzelców burtowych
-        new(new(1.05f, 2.28f, 14.33f), new(-1, 0.05f, 0), 1.20f, 4.5f, 1),
-        new(new(0, 4.55f, 14.36f), new(0, -1, 0), 1.00f, 4.0f),                // oszklenie wieżyczki grzbietowej
-        new(new(0, 5.05f, 23.10f), new(0, -0.25f, -1), 1.40f, 7.0f),           // oszklenie wieżyczki ogonowej: w głąb tunelu
+        new(new(-1.10f, 3.30f, 4.65f), new(1, -0.25f, 0.15f), 1.40f, 4.0f),    // iluminatory pokładu lotniczego
+        new(new(1.10f, 3.30f, 4.65f), new(-1, -0.25f, 0.15f), 1.40f, 4.0f),
+        new(new(-1.17f, 1.70f, 4.65f), new(1, -0.15f, 0), 1.60f, 4.0f),        // kuchnia
+        new(new(1.17f, 1.70f, 4.65f), new(-1, -0.15f, 0), 1.60f, 4.0f),
+        new(new(-1.16f, 2.04f, 7.70f), new(1, -0.15f, 0.35f), 1.60f, 4.0f),    // koje
+        new(new(1.16f, 2.04f, 7.70f), new(-1, -0.15f, 0.35f), 1.60f, 4.0f),
+        new(new(-1.13f, 1.72f, 11.31f), new(1, 0, -0.35f), 1.60f, 4.0f),
+        new(new(1.13f, 1.72f, 11.31f), new(-1, 0, -0.35f), 1.60f, 4.0f),
+        new(new(-1.05f, 2.28f, 14.33f), new(1, 0.05f, 0), 2.20f, 5.0f, -1),    // włazy strzelców burtowych
+        new(new(1.05f, 2.28f, 14.33f), new(-1, 0.05f, 0), 2.20f, 5.0f, 1),
+        new(new(0, 4.55f, 14.36f), new(0, -1, 0), 1.60f, 4.5f),                // oszklenie wieżyczki grzbietowej
+        new(new(0, 5.05f, 23.10f), new(0, -0.25f, -1), 3.00f, 8.0f),           // oszklenie wieżyczki ogonowej: w głąb tunelu
     };
     readonly SpotLight3D[] swiatlaOkien = new SpotLight3D[Okna.Length];
+
+    const float OdbicieLamp = 0.10f;   // część światła lampy wracająca od ścian i podłogi jako równe tło (ocena)
 
     readonly ReflectionProbe[] sondy = new ReflectionProbe[5];
     public readonly Vector3[] Kolory = new Vector3[5];
@@ -127,12 +129,13 @@ public partial class SwiatloKabiny : Node3D
         {
             var o = Okna[i];
             var l = new SpotLight3D
-            {   // 85° i zanik 1 ≈ płaska świecąca powierzchnia (cosinus kąta); bez cieni i prawie bez połysku
-                Name = $"Okno{i}", SpotRange = o.Zasieg, SpotAngle = 85, SpotAngleAttenuation = 1, SpotAttenuation = 1,
+            {   // 78° i zanik kątowy 1 ≈ płaska świecąca powierzchnia (cosinus kąta); prawie bez połysku
+                Name = $"Okno{i}", SpotRange = o.Zasieg, SpotAngle = 78, SpotAngleAttenuation = 1, SpotAttenuation = 1.4f,
                 LightSpecular = 0.25f, LightEnergy = 0, Visible = false, ShadowEnabled = false, LightVolumetricFogEnergy = 0,
             };
             var k = o.Kier.Normalized();
             l.Transform = new Transform3D(Basis.LookingAt(k, Mathf.Abs(k.Y) > 0.95f ? Vector3.Forward : Vector3.Up), o.Poz);
+            UstawCien(l);
             AddChild(l);
             swiatlaOkien[i] = l;
         }
@@ -152,6 +155,32 @@ public partial class SwiatloKabiny : Node3D
         }
         if (korzen != null) Idz(korzen);
         if (wnetrzeModelu != null) Idz(wnetrzeModelu);
+    }
+
+    /// <summary>Wspólne ustawienia cieni świateł w kadłubie. Cień rzuca tylko warstwa wnętrza (grodzie, podłogi, sprzęt, załoga):
+    /// poszycie z zewnątrz (ponad 400 tys. trójkątów) nic by tu nie zasłoniło, a kosztowałoby najwięcej.</summary>
+    public static void UstawCien(Light3D l)
+    {
+        l.ShadowCasterMask = 1u << (int)(WarstwaWnetrza - 1);
+        l.ShadowBias = 0.03f; l.ShadowNormalBias = 1f; l.ShadowBlur = 2.5f; l.ShadowOpacity = 0.95f;
+    }
+
+    /// <summary>Cienie dostaje „ile” świecących lamp najbliższych oczom (pierwsze „pomin” nigdy); reszta jest za grodziami, daleko.</summary>
+    public static void WybierzCienie(IReadOnlyList<Light3D> lampy, float zOczu, int ile, int pomin = 0)
+    {
+        for (int i = pomin; i < lampy.Count; i++)
+        {
+            float d = Mathf.Abs(lampy[i].Position.Z - zOczu);
+            int blizej = 0;
+            for (int j = pomin; j < lampy.Count; j++)
+            {
+                if (j == i || !lampy[j].Visible) continue;
+                float dj = Mathf.Abs(lampy[j].Position.Z - zOczu);
+                if (dj < d || dj == d && j < i) blizej++;
+            }
+            bool cien = lampy[i].Visible && !float.IsNaN(zOczu) && blizej < ile;
+            if (lampy[i].ShadowEnabled != cien) lampy[i].ShadowEnabled = cien;
+        }
     }
 
     /// <summary>Światło z okien: niebo + rozproszone słońce od tej strony, na którą świeci. zOczu = stacja oczu (NaN = kamera na zewnątrz,
@@ -175,10 +204,11 @@ public partial class SwiatloKabiny : Node3D
             l.LightColor = new Color(c.R / e, c.G / e, c.B / e).LinearToSrgb();
             l.LightEnergy = sila;
         }
+        WybierzCienie(swiatlaOkien, zOczu, Ustawienia.D.Cienie switch { 3 => 6, 2 => 4, 1 => 2, _ => 0 });
     }
 
-    /// <summary>Co klatkę: światło nieba z góry, słońce/księżyc (kolor × energia), błysk burzy.</summary>
-    public void Aktualizuj(Color niebo, Color slonce, float blysk, double dt)
+    /// <summary>Co klatkę: światło nieba z góry, słońce/księżyc (kolor × energia), błysk burzy, lampy sufitowe.</summary>
+    public void Aktualizuj(Color niebo, Color slonce, float blysk, Color lampy, double dt)
     {
         doPrzegladu -= dt;
         if (doPrzegladu <= 0) { doPrzegladu = 3; Oznacz(); }   // nowe postacie, kartki, efekty
@@ -190,6 +220,7 @@ public partial class SwiatloKabiny : Node3D
             float l = c.R * 0.3f + c.G * 0.55f + c.B * 0.15f;
             float lo = KolorOdbity.R * 0.3f + KolorOdbity.G * 0.55f + KolorOdbity.B * 0.15f;
             c = c.Lerp(KolorOdbity * (l / lo), UdzialOdbity[i]);
+            if (i > 0) c += lampy * KolorOdbity * OdbicieLamp;   // plama pod lampą odbija się od podłogi i ścian
             c.A = 1;
             // Godot bierze AmbientColor jako sRGB i linearyzuje, a c jest liniowe: podane wprost dawało sprzętowi ok. 10× mniej światła
             // niż poszyciu obok (czarne grodzie i tablice przy jasnych burtach, do 2026-12-24)
