@@ -77,6 +77,9 @@ void fragment() {
     }
 
     /// <param name="klucz">klucz fotela gracza (pilot, copilot, radio, bombardier…; "" = stoi)</param>
+    /// <summary>Napis o rozmowie głosowej (kto mówi, czemu nie nadajesz); ustawia Gra z Gra/InterkomGlosNode.cs.</summary>
+    public string GlosNapis = "";
+
     public void Aktualizuj(float[] t, StanKabiny k, string klucz, bool zewn, bool czysty, bool celownikWidok, double dt)
     {
         czas += dt;
@@ -124,6 +127,7 @@ void fragment() {
         string m = "";
         if ((mowi & 1) != 0 && !pilot) m = "INTERKOM: piloci mówią";
         if ((mowi & 2) != 0 && klucz != "radio") m = m == "" ? "INTERKOM: radiooperator mówi" : m + " · radiooperator mówi";
+        if (GlosNapis != "") m = m == "" ? GlosNapis : m + " · " + GlosNapis;
         napis.Text = czysty ? "" : m;
     }
 

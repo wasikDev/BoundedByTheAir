@@ -8,6 +8,10 @@ config/description="Lot testowy: ocean Pacyfiku, model lotu i pływania, sieć"
 run/main_scene="res://sceny/Gra.tscn"
 config/features=PackedStringArray("4.7", "C#", "Forward Plus")
 
+[audio]
+
+driver/enable_input=true
+
 [display]
 
 window/size/viewport_width=1600

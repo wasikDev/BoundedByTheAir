@@ -52,6 +52,9 @@ public sealed class UstawieniaDane
     public bool IkonyAlarmow = true;       // ikony alarmów w prawym górnym rogu
     public bool Kontrolki = true;          // mrugające kontrolki przy wskaźnikach (ułatwienie, nie sprzęt PBM-3D)
     // --- dźwięk (0…100 %) ---
+    public bool Interkom = true;           // rozmowa głosowa przez interkom (mikrofon i głosy innych graczy)
+    public int GlosInterkomu = 100;        // głośność głosów innych graczy, 0…150 %
+    public int CzuloscMikrofonu = 100;     // wzmocnienie mikrofonu, 25…400 %
     public int GlosOgolna = 100, GlosSamolot = 100, GlosEfekty = 100, GlosRadio = 100, GlosMuzyka = 60;
 
     public static readonly int[] LimityFps = { 0, 30, 45, 60, 75, 90, 120, 144, 165, 240 };
@@ -119,6 +122,7 @@ public sealed class UstawieniaDane
         PoleWidzenia = Math.Clamp(PoleWidzenia, 45, 75);
         SilaDrgan = Math.Clamp(SilaDrgan, 0, 150); RozmiarNapisow = Math.Clamp(RozmiarNapisow, 0, 2);
         GlosOgolna = Math.Clamp(GlosOgolna, 0, 100); GlosSamolot = Math.Clamp(GlosSamolot, 0, 100);
+        GlosInterkomu = Math.Clamp(GlosInterkomu, 0, 150); CzuloscMikrofonu = Math.Clamp(CzuloscMikrofonu, 25, 400);
         GlosEfekty = Math.Clamp(GlosEfekty, 0, 100); GlosRadio = Math.Clamp(GlosRadio, 0, 100); GlosMuzyka = Math.Clamp(GlosMuzyka, 0, 100);
         if (Preset != Preset.Wlasne && RozpoznajPreset() != Preset) Preset = Preset.Wlasne;
     }
@@ -152,6 +156,7 @@ public sealed class UstawieniaDane
         W("pora_dnia", PoraDnia.ToString(CultureInfo.InvariantCulture)); W("pogoda", Pogoda.ToString(CultureInfo.InvariantCulture));
         W("glos_ogolna", GlosOgolna.ToString(CultureInfo.InvariantCulture)); W("glos_samolot", GlosSamolot.ToString(CultureInfo.InvariantCulture));
         W("glos_efekty", GlosEfekty.ToString(CultureInfo.InvariantCulture)); W("glos_radio", GlosRadio.ToString(CultureInfo.InvariantCulture)); W("glos_muzyka", GlosMuzyka.ToString(CultureInfo.InvariantCulture));
+        W("interkom", B(Interkom)); W("glos_interkomu", GlosInterkomu.ToString(CultureInfo.InvariantCulture)); W("czulosc_mikrofonu", CzuloscMikrofonu.ToString(CultureInfo.InvariantCulture));
         return s.ToString();
     }
 
@@ -198,6 +203,7 @@ public sealed class UstawieniaDane
         u.PoraDnia = I("pora_dnia", u.PoraDnia); u.Pogoda = I("pogoda", u.Pogoda);
         u.GlosOgolna = I("glos_ogolna", u.GlosOgolna); u.GlosSamolot = I("glos_samolot", u.GlosSamolot);
         u.GlosEfekty = I("glos_efekty", u.GlosEfekty); u.GlosRadio = I("glos_radio", u.GlosRadio); u.GlosMuzyka = I("glos_muzyka", u.GlosMuzyka);
+        u.Interkom = Bo("interkom", u.Interkom); u.GlosInterkomu = I("glos_interkomu", u.GlosInterkomu); u.CzuloscMikrofonu = I("czulosc_mikrofonu", u.CzuloscMikrofonu);
         // stary plik (wersja 1) z presetem: pola, których wtedy nie było (FFT, cząstki), wg tego presetu — reszta zostaje z pliku
         if (I("wersja", 1) < 2 && u.Preset != Preset.Wlasne && m.ContainsKey("preset"))
         {

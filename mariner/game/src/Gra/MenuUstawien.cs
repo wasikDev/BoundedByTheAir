@@ -120,6 +120,9 @@ public partial class MenuUstawien : CenterContainer
         Suwak(d, "Silniki, wiatr, woda", 0, 100, 5, () => u.GlosSamolot, x => u.GlosSamolot = (int)x, x => $"{x:F0} %", false);
         Suwak(d, "Efekty (trzaski, pluski)", 0, 100, 5, () => u.GlosEfekty, x => u.GlosEfekty = (int)x, x => $"{x:F0} %", false);
         Suwak(d, "Muzyka w menu", 0, 100, 5, () => u.GlosMuzyka, x => u.GlosMuzyka = (int)x, x => $"{x:F0} %", false);
+        Przelacznik(d, "Interkom głosowy (mikrofon; mówisz klawiszem z zakładki Klawisze, domyślnie \\)", () => u.Interkom, b => u.Interkom = b, false);
+        Suwak(d, "Interkom: głośność głosów załogi", 0, 150, 5, () => u.GlosInterkomu, x => u.GlosInterkomu = (int)x, x => $"{x:F0} %", false);
+        Suwak(d, "Interkom: czułość mikrofonu", 25, 400, 5, () => u.CzuloscMikrofonu, x => u.CzuloscMikrofonu = (int)x, x => $"{x:F0} %", false);
         Suwak(d, "Słuchawki radia", 0, 100, 5, () => u.GlosRadio, x => u.GlosRadio = (int)x, x => $"{x:F0} %", false);
 
         // ---------- Klawisze (przypisywanie; zapis od razu w user://klawisze.cfg, osobno od „Zapisz i wróć”) ----------
