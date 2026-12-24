@@ -16,6 +16,7 @@ public partial class Gra
     readonly Dictionary<string, BotStrzelca> botyStrzelcy = new();
     readonly Dictionary<string, (bool Spust, int Stan)> botOgienWyslany = new();
     const double PowrotBota = 10;   // (zgadnięte) s po odejściu gracza, zanim bot wróci na stanowisko
+    const double PowrotDoSterow = 2;   // (zgadnięte) s, gdy samolot leci bez pilota
     int wersjaBotow = -1;
     bool koloZrzutOn; int koloZrzut = -1, koloZrzutN = -1;   // --kolo=ROLA[,N] (zrzuty)
 
@@ -40,6 +41,15 @@ public partial class Gra
         if (!stoi) { stoiPrzyOd.Remove(f); return false; }
         if (!stoiPrzyOd.ContainsKey(f)) stoiPrzyOd[f] = czasGry;
         return czasGry - stoiPrzyOd[f] > 2;
+    }
+
+    bool SiedziCzlowiek(int f) { foreach (var g in siec.Gracze.Values) if (g.Fotel == f) return true; return false; }
+
+    double wstanTest = -1, usiadzTest = -1;   // próby: --wstan=s wstaje z fotela, --usiadz=s wraca do fotela pilota
+    void ProbaFotela()
+    {
+        if (wstanTest > 0 && czasGry > wstanTest) { wstanTest = -1; if (MojFotel() is int f and >= 0) { StanPrzyFotelu(f); siec.ProsbaOFotel(-1); } }
+        if (usiadzTest > 0 && czasGry > usiadzTest) { usiadzTest = -1; siec.ProsbaOFotel(KluczeFoteli.IndexOf("pilot")); }
     }
 
     /// <summary>Przy starcie gry: bot-mechanik dostaje wnętrze do chodzenia.</summary>
@@ -70,17 +80,22 @@ public partial class Gra
     void BotyHost(double dt)
     {
         boty.Aktywne.Clear();
+        ProbaFotela();
         bool wl = Ustawienia.D.BotyNaWolnych;
         int fPilot = KluczeFoteli.IndexOf("pilot");
         bool pilotCzlowiek = fPilot >= 0 && CzlowiekNaStanowisku(fPilot);
+        // w locie bez pilota 2. pilot-bot siada do sterów po 2 s i nie ustępuje komuś, kto tylko stoi obok fotela
+        boty.BezPilota = !siec.KtosSteruje;
+        bool ratuj = boty.BezPilota && (!sim.NaWodzie || sim.PoWodzieKt > 10);
         foreach (var st in BotyZalogi.Stanowiska)
         {
             int f = KluczeFoteli.IndexOf(st);
             if (f < 0) continue;
-            bool wolne = wl && !CzlowiekNaStanowisku(f) && (st != "copilot" || pilotCzlowiek);
+            bool stery = ratuj && st == "copilot";
+            bool wolne = wl && (stery ? !SiedziCzlowiek(f) : !CzlowiekNaStanowisku(f) && (st != "copilot" || pilotCzlowiek));
             if (!wolne) { wolneOd.Remove(st); continue; }
             if (!wolneOd.ContainsKey(st)) wolneOd[st] = czasGry < 5 ? -PowrotBota : czasGry;   // na starcie od razu
-            if (czasGry - wolneOd[st] >= PowrotBota) boty.Aktywne.Add(st);
+            if (czasGry - wolneOd[st] >= (stery ? PowrotDoSterow : PowrotBota)) boty.Aktywne.Add(st);
         }
         if (!pauza) boty.Krok(dt, sim, sys);
         RuchyMechanikaHost();

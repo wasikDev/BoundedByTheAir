@@ -68,6 +68,7 @@ static class Program
             ["poza_samolotem"] = () => PozaSamolotemTest.Uruchom(geo),   // wyjście na skrzydło, pływanie, łowienie
             ["rozkazy"] = () => BotyTest.Rozkazy(),   // kołowe menu rozkazów dla botów, sekundy
             ["boty"] = () => BotyTest.Uruchom(geo),   // boty na wolnych stanowiskach
+            ["bot_pilot"] = () => BotPilotTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok)),   // 2. pilot-bot prowadzi, gdy pilot wstanie
             ["boty_celnosc"] = () => BotyCelnoscTest.Uruchom(geo),   // celność botów strzelców przeciw A6M
             ["misja_cala"] = () => MisjaCalaTest.Uruchom(geo),   // cała misja: rozruch, sektor, meldunek, atak, powrót, kotwica
             ["misja_powrot"] = () => MisjaCalaTest.BezMeldunku(geo),   // powrót bez kontaktu albo meldunku kończy lot

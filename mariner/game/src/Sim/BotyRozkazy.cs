@@ -15,7 +15,7 @@ public static class BotyRozkazy
         MechanikNaprawia = 4, MechanikPrzyPulpicie = 5, RaportZalogi = 6, Odwolaj = 7,
         TylkoWiezyczki = 8, TylkoBurtowi = 9, RadarCisza = 10, RadarMelduje = 11, NawigatorCisza = 12, NawigatorMelduje = 13,
         PilotCisza = 14, PilotWywoluje = 15, RaportStrzelcow = 16, RaportRadia = 17, RaportMechanika = 18, RaportNawigatora = 19,
-        RaportRadaru = 20, RaportPilota = 21;
+        RaportRadaru = 20, RaportPilota = 21, PilotKurs = 22, PilotNawigator = 23, PilotKrazy = 24;
 
     public static readonly Rozkaz[] Wszystkie =
     {
@@ -41,6 +41,9 @@ public static class BotyRozkazy
         new(RNawigator, "Raport nawigatora", "Nawigator-bot melduje stan."),
         new(RRadar, "Raport radaru", "Radar-bot melduje stan."),
         new(RPilot, "Raport 2. pilota", "2. pilot-bot melduje stan."),
+        new(RPilot, "Trzymaj kurs", "Bez pilota przy sterach 2. pilot-bot trzyma kurs, wysokość i prędkość."),
+        new(RPilot, "Kurs nawigatora", "Bez pilota przy sterach 2. pilot-bot leci kursami bota nawigatora."),
+        new(RPilot, "Krąż w miejscu", "Bez pilota przy sterach 2. pilot-bot krąży w lewo nad tym miejscem."),
     };
 
     /// <summary>Numery rozkazów danej roli, w kolejności na kole.</summary>
