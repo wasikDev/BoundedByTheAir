@@ -23,7 +23,7 @@ public partial class Kokpit
                 if (mi.GetActiveMaterial(s) is StandardMaterial3D { Transparency: not BaseMaterial3D.TransparencyEnum.Disabled }) szklo = true;
             if (!szklo && SiatkaTrafien(mi.Mesh) is { } t) zaslony.Add(new BrylaKlik(mi, t, mi.Mesh.GetAabb().Grow(0.001f)));
         }
-        var sb = new StringBuilder("id\tnazwa\tfotel\todl\tprob\twidoczne\ttrafione\ttrafia_w\trozmiar\tzaslania\n");
+        var sb = new StringBuilder("id\tnazwa\tfotel\todl\tprob\twidoczne\ttrafione\ttrafia_w\trozmiar\tzaslania\tgora_mm\tdol_mm\n");
         string F(float v) => v.ToString("0.000", CultureInfo.InvariantCulture);
         foreach (var e in elementy)
         {
@@ -61,7 +61,7 @@ public partial class Kokpit
                     if (c == e.Idx) traf++;
                     else { string n = c < 0 ? "-" : Kabina.Def[c].Id; inne[n] = inne.GetValueOrDefault(n) + 1; }
                 }
-                sb.Append($"{d.Id}\t{d.Nazwa}\t{nazwy[o]}\t{F(odl)}\t{punkty.Count}\t{wid}\t{traf}\t{string.Join(",", System.Linq.Enumerable.Select(inne, x => x.Key + ":" + x.Value))}\t{F(rozm)}\t{string.Join(",", System.Linq.Enumerable.Take(System.Linq.Enumerable.OrderByDescending(kto, x => x.Value), 2))}\n");
+                sb.Append($"{d.Id}\t{d.Nazwa}\t{nazwy[o]}\t{F(odl)}\t{punkty.Count}\t{wid}\t{traf}\t{string.Join(",", System.Linq.Enumerable.Select(inne, x => x.Key + ":" + x.Value))}\t{F(rozm)}\t{string.Join(",", System.Linq.Enumerable.Take(System.Linq.Enumerable.OrderByDescending(kto, x => x.Value), 2))}\t{Zapas(e, oczy[o])}\n");
             }
         }
         System.IO.File.WriteAllText(plik, sb.ToString());
@@ -79,5 +79,22 @@ public partial class Kokpit
         }
         System.IO.File.WriteAllText(plik + ".wolne", wolne.ToString());
         GD.Print("AUDYT zapisany: " + plik);
+    }
+
+    /// <summary>Ile milimetrów nad i pod widoczną częścią (w pionie ekranu, przez jej środek) klik jeszcze łapie ten element; równe = obszar nieprzesunięty.</summary>
+    string Zapas(ElWiz e, Vector3 oko)
+    {
+        if (e.Bryly.Count == 0 || (PozycjaElementu(e.Idx)!.Value - oko).Length() > 1.3f) return "\t";
+        var kier = ToLocal(e.Bryly[0].M.GlobalTransform * e.Bryly[0].Ramka.GetCenter()) - oko;
+        float odl = kier.Length(); kier /= odl;
+        var gora = kier.Cross(Vector3.Up).Cross(kier).Normalized();
+        int b0 = 999, b1 = -999, k0 = 999, k1 = -999;                 // [mm] zakres bryły i zakres kliku
+        for (int i = -60; i <= 60; i += 2)
+        {
+            var d = (kier * odl + gora * i * 0.001f).Normalized();
+            if (TrafionaBryla(e, ToGlobal(oko), ToGlobal(oko + d * ZasiegReki)) != null) { b0 = Math.Min(b0, i); b1 = Math.Max(b1, i); }
+            if (Celuj(oko, d) == e.Idx) { k0 = Math.Min(k0, i); k1 = Math.Max(k1, i); }
+        }
+        return b0 > b1 || k0 > k1 ? "\t" : $"{k1 - b1}\t{b0 - k0}";
     }
 }

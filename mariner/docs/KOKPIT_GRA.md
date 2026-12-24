@@ -271,3 +271,27 @@ Wszystkie opisy skutków to **założenia gry (C)** — instrukcje obsługi tych
 `Godot --headless --path game -- --solo --audyt-klikow=plik.tsv` liczy dla każdego elementu i fotela, jaka część widocznej bryły łapie
 klik i co łapie zamiast niej; `plik.tsv.wolne` wymienia ruchome węzły modelu bez elementu gry. `--stary-klik` włącza dawne celowanie w punkt
 (do porównań).
+
+`--stary-zapas` cofa samo wyśrodkowanie zapasu. Promień kliku wychodzi z prawdziwej kamery: przy przeciążeniu 1,2–1,4 g głowa siada
+o 16–27 mm i dawny promień (z nieruchomych oczu) trafiał o tyle wyżej niż kursor, więc trzeba było klikać poniżej przełącznika.
+
+## Osprzęt przy fotelach pilotów (2026-12-23, `Sim/KabinaPiloci.cs`, `Gra/KokpitPiloci.cs`)
+
+Bryły są w modelu od kokpitu 1.0, ale były scalone ze ścianami. `tools/models/kokpit_1_0_ruchome.py` wydziela je jako osie `PIV_*`;
+**uruchomić po każdym przebudowaniu `KOKPIT_1_0.glb`** skryptem `kokpit_1_0.py`. Każdy pilot ma własny komplet:
+
+| Element | Id (`_L` / `_P`) | Działanie |
+|---|---|---|
+| CABIN AIR | `NAWIEW` | otwarta kratka przyspiesza odszranianie szyb ciepłym powietrzem z nagrzewnicy (obie zamknięte: 20 % tempa) |
+| PANEL LIGHTS, pokrętło | `TABL_JASNOSC` | jasność światła tablicy tego pilota (zasilanie: pulpit 12-1 i obwód D1) |
+| PANEL LIGHTS, dwa przełączniki | `TABL_BIALE`, `TABL_CZERW` | światło białe (domyślnie ON) i czerwone; oba naraz = białe |
+| INTERPHONE, pokrętło bliżej fotela | `STACJA` | głośność interkomu (dawne pokrętło na płytce pod skrzynką obraca się razem z nim) |
+| INTERPHONE, pokrętło dalej | `ICS_RADIO` | głośność odbiorników ARA w słuchawkach |
+| INTERPHONE, wtyczki | `WTYK_TEL`, `WTYK_MIC` | bez wtyczki słuchawek nie słychać ARA ani brzęczyka; bez mikrofonu przycisk na wolancie nie nadaje |
+| Czerwony przycisk na wolancie | `WOLANT_PRZYCISK` | nadawanie przez interkom, jak rączka PULL |
+| SPOTLIGHT, oprawa lampki | `REFL_…_EL` | pochylenie; obrót (`REFL_…_AZ`) łapie się za wspornik |
+| Klamki prowadnicy okna | `SZYBKA` | przesuwają boczną szybkę |
+
+Przypuszczenia (brak źródła): podział ról dwóch pokręteł i dwóch wtyczek, znaczenie dwóch przełączników pod PANEL LIGHTS, rola
+przycisku na wolancie, wpływ kratek na szron, położenie i jasność światła tablicy. Bez funkcji zostają: dźwignia przy siedzisku fotela,
+okrągłe dysze nisko na burtach i trzy czarne gałki na burcie za fotelami.

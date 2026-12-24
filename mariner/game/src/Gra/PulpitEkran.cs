@@ -115,7 +115,7 @@ void fragment() {
         if (icsNr >= 0 && nr != icsNr)
         {
             int od = (int)t[Tel.IcsOd];
-            float gl = klucz == "pilot" ? k.W[Kabina.I("ICS_1")] * k.W[Kabina.I("STACJA_L")] * 2 : klucz == "copilot" ? k.W[Kabina.I("ICS_2")] * k.W[Kabina.I("STACJA_P")] * 2 : klucz == "bombardier" ? k.W[Kabina.I("BOM_GLOSNOSC")] * 1.33f : 0.8f;
+            float gl = klucz == "pilot" ? k.W[Kabina.I("ICS_1")] * k.W[Kabina.I("STACJA_L")] * 2 * Kabina.Sluchawki(k, "L") : klucz == "copilot" ? k.W[Kabina.I("ICS_2")] * k.W[Kabina.I("STACJA_P")] * 2 * Kabina.Sluchawki(k, "P") : klucz == "bombardier" ? k.W[Kabina.I("BOM_GLOSNOSC")] * 1.33f : 0.8f;
             if (gl > 0.02f) { brzeczyk.VolumeDb = Mathf.LinearToDb(Mathf.Clamp(gl, 0.02f, 1.2f)) - 4; brzeczyk.Play(); }
             Meldunek?.Invoke($"Interkom: wywołanie od {(od == 0 ? "pilotów" : od == 2 ? "bombardiera" : "radiooperatora")} — brzęczyk.");
         }

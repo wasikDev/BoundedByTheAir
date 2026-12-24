@@ -62,6 +62,15 @@ static class PrzelacznikiTest
         S("DZ AUDIO OFF: DZ nie gra", y.RadioSzum, 0, 0.001);
         U("DZ_ZAS", 0);
 
+        // 2a. osprzęt przy fotelach pilotów (KabinaPiloci.cs): przycisk na wolancie nadaje tylko z wtyczką mikrofonu
+        U("WOLANT_PRZYCISK_L", 1); Krok(s, y, 0.1);
+        S("przycisk na wolancie: piloci mówią", y.IcsMowi & 1, 1, 1);
+        U("WTYK_MIC_L", 0); Krok(s, y, 0.1);
+        S("wtyczka mikrofonu wyjęta: cisza", y.IcsMowi & 1, 0, 0);
+        U("WOLANT_PRZYCISK_P", 1); Krok(s, y, 0.1);
+        S("drugi pilot ma własną wtyczkę", y.IcsMowi & 1, 1, 1);
+        U("WOLANT_PRZYCISK_L", 0); U("WOLANT_PRZYCISK_P", 0); U("WTYK_MIC_L", 1);
+
         // 3. GO-9: pokrętła pomocnicze i falomierz LM-7
         U("GO9_ZAS", 1); U("GO9_WN", 1); U("GO9_KANAL", 1);
         Krok(s, y, 40);

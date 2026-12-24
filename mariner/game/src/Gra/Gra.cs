@@ -394,7 +394,8 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--mapa_widok=")) { var p = a[13..].Split(','); MapaNawigatora.ZrzutWidok = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // zrzuty: wysokość widoku arkusza, środek x, z [km]
             else if (a.StartsWith("--mapa")) { mapaStart = true; if (a == "--mapa=demo") { nawig.Trasa.Add(new Vector2(20000, -30000)); nawig.Trasa.Add(new Vector2(60000, -20000)); nawig.Zliczona = new Vector2(20000, -30000); nawig.DodajNamiar(62, 2, true, 27900); nawig.Zliczona = new Vector2(45000, -25000); nawig.DodajNamiar(28, 2, false, 28260); nawig.DodajKontakt(95, 14.7f, 28280); nawig.Zliczona = Vector2.Zero; nawig.DodajNamiar(245, 0, true, 28300); } }   // zrzuty: arkusz nawigatora otwarty
             else if (a.StartsWith("--audyt-klikow=")) audytKlikow = a[15..];
-            else if (a == "--stary-klik") Kokpit.KlikWBryle = false;
+            else if (a == "--stary-klik") Kokpit.KlikWBryle = Kokpit.PoprawionyZapas = false;
+            else if (a == "--stary-zapas") Kokpit.PoprawionyZapas = false;
             else if (a.StartsWith("--czekaj=")) czekaj = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--kamera=zewn") kameraZewn = true;
             else if (a == "--kamera=wrog") { kameraZewn = true; kameraWrog = true; }   // zrzuty: orbita wokół pierwszego myśliwca
@@ -1481,7 +1482,7 @@ public partial class Gra : Node3D
         dzwiek.Aktualizuj(tel, !KameraPoza, delta);
         bool przyRadiu = PrzyStanowisku("radio", 0.45f, 4.95f);
         dzwiek.Radio(tel, przyRadiu, delta, sys.K);
-        dzwiek.Ara(tel, !KameraPoza && MojFotel() is 0 or 1, delta, sys.K);   // odbiorniki ARA w słuchawkach pilotów
+        dzwiek.Ara(tel, KameraPoza ? null : MojFotel() switch { 0 => "L", 1 => "P", _ => null }, delta, sys.K);   // odbiorniki ARA w słuchawkach pilotów
         CelownikPrzelacz();
         if (tel.Length >= Tel.Ile) SamolotWizual.UstawSzyby(tel[Tel.Mokro], tel[Tel.Szron], (int)tel[Tel.Wycier], tel[Tel.Ias], czasGry);
         pulpitEkran.Aktualizuj(tel, sys.K, MojKlucz(), KameraPoza, hud.Czysty, celownikWidok, delta);   // szyba, P.D.I., interkom, celownik
@@ -1591,16 +1592,13 @@ public partial class Gra : Node3D
         celEl = -1;
         if (!KameraPoza && !hud.MenuWidoczne)
         {
-            var lokB = new Basis(cialoQ) * new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch);
-            var dir = lokB * Vector3.Forward;
-            pozKursora = GetViewport().GetVisibleRect().Size / 2;
-            if (kursor && !kameraZewn && !widok3)
-            {   // promień spod kursora: z kamery (świat) do układu modelu przez obrót głowy
-                pozKursora = myszTest ?? GetViewport().GetMousePosition();
-                var wr = kamera.ProjectRayNormal(pozKursora);
-                dir = (lokB * (kamera.GlobalTransform.Basis.Inverse() * wr)).Normalized();
-            }
-            celEl = przeciagany >= 0 ? przeciagany : DrazekTrzyma ? -1 : kokpit.Celuj(oczyModel, dir);
+            // promień z prawdziwej kamery (świat → układ modelu): głowa kiwa się i przechyla od przeciążeń (KrokGlowy, Drgania, PrzechylKamery),
+            // a promień z nieruchomych oczu trafiał wtedy obok kursora, zwykle poniżej tego, co widać (uwaga usera 2026-12-23)
+            pozKursora = kursor && !kameraZewn && !widok3 ? myszTest ?? GetViewport().GetMousePosition() : GetViewport().GetVisibleRect().Size / 2;
+            var doModelu = kokpit.GlobalTransform.AffineInverse();
+            var dir = (doModelu.Basis * kamera.ProjectRayNormal(pozKursora)).Normalized();
+            var oko = doModelu * kamera.GlobalPosition;
+            celEl = przeciagany >= 0 ? przeciagany : DrazekTrzyma ? -1 : kokpit.Celuj(oko, dir);
         }
         while (meldunki.Count > 0 && czasGry - meldunki[0].Czas > 14) meldunki.RemoveAt(0);
         hud.PokazKabine(celEl, sys.K, KameraPoza, meldunki, mojeStanowisko, czasGry, pozKursora, kursor);
