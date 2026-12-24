@@ -273,7 +273,8 @@ public partial class Gra : Node3D
         checklisty = new Checklisty { Name = "Checklisty" };            // kropka: checklisty na podkładce
         AddChild(checklisty);
         walka.Swiat = strz.Odpryski;
-        strz.TrafilNas += (p, v, r, pocz) => walka.TrafilNas(p, v, vKlatki, (byte)Bronie.Skutek((RodzajBroni)r), pocz);
+        strz.TrafilNas += (p, v, r, pocz) => walka.TrafilNas(p, v, vKlatki, r, pocz);
+        strz.TrafilismyWroga += walka.TrafilismyWroga;
         strz.OkretOstrzelany += p => { if (siec.JestHostem || siec.Gracze.Count <= 1) sys.OstrzalOkretu(p); };
         strz.Trafienie = (a, b, bron) =>
         {

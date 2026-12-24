@@ -231,7 +231,7 @@ void fragment() {
         platki.Mesh = m;
     }
 
-    /// <summary>d: środek i promień; kier: kierunek lotu pocisku i rodzaj (0 wlot 7,7 mm, 1 wylot lub odłamek, 2 wlot 20 mm).</summary>
+    /// <summary>d: środek i promień; kier: kierunek lotu pocisku i rodzaj (0 wlot km, 0,6 poszarpany wlot odłamka granatu, 1 wylot lub odłamek od środka, 2 wyrwa 20 i 25 mm).</summary>
     public void UstawDziury(IReadOnlyList<Vector4> d, IReadOnlyList<Vector4> kier)
     {
         int n = Math.Min(d.Count, dziuryShader.Length);

@@ -1,7 +1,7 @@
 // Dziury w poszyciu i naprawy instalacji w locie (od 2026-12-14).
 // Dziury: host zabiera z Systemy.NoweTrafienia wlot pocisku (układ modelu) i kierunek, szuka promieniem prawdziwego poszycia
 // w siatce modelu (SamolotWizual.Przebicie), dodaje dziurę wlotową, a dla 7,7 mm także wylotową (ściana, podłoga, druga burta);
-// odłamki 20 mm robią do 3 małych przebić w tym, co jest za wyrwą. Tylko wygląd, szkody liczy Sim/SystemyOstrzal.cs.
+// odłamki 20 i 25 mm robią kilka małych przebić w tym, co jest za wyrwą. Każdy rodzaj pocisku ma własny rozmiar dziury (DziuraPo). Tylko wygląd, szkody liczy Sim/SystemyOstrzal.cs.
 // Lista (do 64) idzie do shadera samolotu i — przy zmianie — do wszystkich graczy (Siec.WyslijDziury).
 // Naprawy: każdy stojący gracz przy uszkodzonej instalacji (≤1,6 m od miejsca pracy) trzyma J; po czasie naprawy host
 // łata instalację (Systemy.NaprawInstalacje). Stan instalacji dochodzi do klientów w telemetrii (Tel.Inst0).
@@ -20,12 +20,27 @@ public partial class Gra
     readonly Random losDziur = new(41);
     bool dziuryZmiana; double dziuryWyslane; int wersjaNaprawDziur = -1;
     int naprawaNr = -1; double naprawaPostep;
+    /// <summary>Rodzaj dziury w shaderze i w sieci: poszarpany wlot odłamka granatu 8 cm (reszta: SamolotWizual.UstawDziury).</summary>
+    const float DziuraOdlamka = 0.6f;
+    bool dziurySieciZnane;
+
+    /// <summary>Dziura wlotowa: promień (m) od–do, rodzaj w shaderze, promień wylotu od–do (0 = nie wylatuje), ile odłamków za wyrwą.
+    /// Rozmiary zgadnięte: kaliber plus rozdarcie, 25 mm typ 96 niesie ok. dwa razy cięższy pocisk niż 20 mm typ 99.</summary>
+    static (float Od, float Do, float Rodzaj, float WylotOd, float WylotDo, int Odlamki) DziuraPo(RodzajBroni r) => r switch
+    {
+        RodzajBroni.Dzialko20 => (0.065f, 0.100f, 2, 0, 0, 3),
+        RodzajBroni.Dzialko25 => (0.100f, 0.145f, 2, 0, 0, 5),
+        RodzajBroni.Km132 => (0.019f, 0.023f, 0, 0.022f, 0.029f, 0),
+        RodzajBroni.Odlamek => (0.010f, 0.027f, DziuraOdlamka, 0, 0, 0),
+        _ => (0.012f, 0.015f, 0, 0.014f, 0.022f, 0),
+    };
 
     void UstawDziurySieci()
     {
         siec.DziuryOdebrane += d =>
         {
             if (siec.JestHostem) return;
+            var stare = new HashSet<Vector4>(dziury);
             dziury.Clear(); dziuryK.Clear();
             for (int i = 0; i + 7 < d.Length && dziury.Count < MaxDziur; i += 8)
             {
@@ -33,15 +48,20 @@ public partial class Gra
                 dziuryK.Add(new Vector4(d[i + 4], d[i + 5], d[i + 6], d[i + 7]));
             }
             wiz.UstawDziury(dziury, dziuryK);
+            // odłamki losuje host, więc klient pokazuje ich uderzenia dopiero po nowych dziurach (nie przy pierwszej liście po dołączeniu)
+            for (int i = 0; dziurySieciZnane && i < dziury.Count; i++)
+                if (Mathf.Abs(dziuryK[i].W - DziuraOdlamka) < 0.01f && !stare.Contains(dziury[i]))
+                    walka.OdlamekTrafil(new Vector3(dziury[i].X, dziury[i].Y, dziury[i].Z), new Vector3(dziuryK[i].X, dziuryK[i].Y, dziuryK[i].Z), vKlatki);
+            dziurySieciZnane = true;
         };
         siec.NaprawaOdebrana += (id, nr, g) => sys.NaprawInstalacje(nr, new W3(g.X, g.Y, g.Z), sim);
         siec.NowyGracz += () => dziuryZmiana = true;
     }
 
-    void DodajDziure(Vector3 p, float r, Vector3 kier, int rodzaj)
+    void DodajDziure(Vector3 p, float r, Vector3 kier, float rodzaj)
     {
         if (dziury.Count >= MaxDziur)
-        {   // pełno: najpierw znika najstarsza mała (7,7 mm)
+        {   // pełno: najpierw znika najstarsza mała (od km albo odłamka)
             int k = Math.Max(0, dziury.FindIndex(d => d.W < 0.03f));
             dziury.RemoveAt(k); dziuryK.RemoveAt(k);
         }
@@ -65,13 +85,14 @@ public partial class Gra
             var (wlot, k, r) = sys.NoweTrafienia[n];
             var kier = SamolotWizual.Wek(k).Normalized();
             var w = SamolotWizual.Wek(wlot);
-            bool dzialko = r == RodzajBroni.Dzialko20;
-            RanyHost(wlot, k, r);
+            var dz = DziuraPo(r);
+            RanyHost(wlot, k, Bronie.Skutek(r));
             if (!wiz.Przebicie(w - kier * 3, w + kier * 1.5f, out var p)) p = w;
             float L() => (float)losDziur.NextDouble();
-            DodajDziure(p, dzialko ? 0.065f + 0.035f * L() : 0.012f + 0.003f * L(), kier, dzialko ? 2 : 0);
-            if (!dzialko && wiz.Przebicie(p + kier * 0.04f, p + kier * 2.5f, out var p2)) DodajDziure(p2, 0.014f + 0.008f * L(), kier, 1);
-            for (int i = 0; dzialko && i < 3; i++)
+            DodajDziure(p, Mathf.Lerp(dz.Od, dz.Do, L()), kier, dz.Rodzaj);
+            if (r == RodzajBroni.Odlamek) walka.OdlamekTrafil(p, kier, vKlatki);
+            if (dz.WylotDo > 0 && wiz.Przebicie(p + kier * 0.04f, p + kier * 2.5f, out var p2)) DodajDziure(p2, Mathf.Lerp(dz.WylotOd, dz.WylotDo, L()), kier, 1);
+            for (int i = 0; i < dz.Odlamki; i++)
             {   // odłamki: stożek ok. ±35° za wyrwą
                 var ko = (kier + new Vector3(L() - 0.5f, L() - 0.5f, L() - 0.5f) * 1.3f).Normalized();
                 if (wiz.Przebicie(p + ko * 0.06f, p + ko * 2.5f, out var po)) DodajDziure(po, 0.007f + 0.012f * L(), ko, 1);

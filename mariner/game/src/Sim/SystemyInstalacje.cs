@@ -97,7 +97,7 @@ public partial class Systemy
     void TrafienieWnetrza(Samolot s, W3 g, W3 kier, RodzajBroni r)
     {
         if (NoweTrafienia.Count < 256) NoweTrafienia.Add((g, kier, r));
-        bool dzialko = r == RodzajBroni.Dzialko20;
+        bool dzialko = Bronie.Skutek(r) == RodzajBroni.Dzialko20;
         foreach (var ins in Instalacje)
         {
             bool trafia = false; W3 gdzie = g;

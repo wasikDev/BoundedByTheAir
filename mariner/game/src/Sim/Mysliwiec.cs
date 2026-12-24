@@ -21,7 +21,8 @@ public enum RodzajBroni : byte { Km50 = 0, Dzialko20 = 1, Km77 = 2, Dzialko25 = 
 
 public static class Bronie
 {
-    /// <summary>Skutki w samolocie (awarie, rany, dziury, dźwięk) znają tylko 20 mm i 7,7 mm: 25 mm typ 96 działa jak 20 mm, 13,2 mm i odłamek jak 7,7 mm.</summary>
+    /// <summary>Skutki w samolocie (awarie, rany, przecieki) znają tylko 20 mm i 7,7 mm: 25 mm typ 96 działa jak 20 mm, 13,2 mm i odłamek jak 7,7 mm.
+    /// Wygląd i dźwięk trafienia ma każdy rodzaj własny (Gra/EfektyWalki.cs, Gra/Uszkodzenia.cs).</summary>
     public static RodzajBroni Skutek(RodzajBroni r) => r switch { RodzajBroni.Dzialko25 => RodzajBroni.Dzialko20, RodzajBroni.Km132 or RodzajBroni.Odlamek => RodzajBroni.Km77, _ => r };
     public static double Kadencja(RodzajBroni r) => r switch { RodzajBroni.Dzialko20 => 490 / 60.0, RodzajBroni.Km77 => 900 / 60.0, _ => Km.Kadencja };
     public static double V0(RodzajBroni r) => r switch { RodzajBroni.Dzialko20 => 750, RodzajBroni.Km77 => 745, _ => Km.V0 };

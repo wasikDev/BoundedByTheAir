@@ -117,7 +117,7 @@ public partial class ObronaOkretuWizual : Node3D
 public partial class EfektyWalki
 {
     /// <summary>Granat 8 cm z zapalnikiem czasowym: błysk ze środka, czarna kula dymu, która rozrasta się do ok. 12 m i odpływa z wiatrem.
-    /// Bliski rozprysk szarpie kamerą i słychać odłamki w blasze. Rozmiar, czas i barwa zgadnięte.</summary>
+    /// Bliski rozprysk szarpie kamerą; odłamki, które trafiły, słychać i widać osobno (OdlamekTrafil). Rozmiar, czas i barwa zgadnięte.</summary>
     public void Rozprysk(W3 gdzie, W3 poczatek, W3 pozSam)
     {
         var sw = SamolotWizual.Wek(gdzie - poczatek);
@@ -135,7 +135,6 @@ public partial class EfektyWalki
             if (odl < 350) Graj(huk20N ?? huk20, ToLocal(p != null && IsInstanceValid(p) ? p.GlobalPosition : sw), this, 12, 0.5f + 0.1f * GD.Randf(), 1500, 35);
             else Graj(dalekiN ?? wybuch, ToLocal(p != null && IsInstanceValid(p) ? p.GlobalPosition : sw), this, 8, 1.1f + 0.15f * GD.Randf(), 7000, 110);
         });
-        if (odl < 45) for (int i = 0; i < 3; i++) Pozniej(0.04 + 0.05 * i, () => Graj(pykN ?? pyk, new Vector3(GD.Randf() * 2 - 1, 2, GD.Randf() * 10 - 5), Wiz, 2, 1.2f + 0.5f * GD.Randf()));
     }
 
     /// <summary>Wystrzał działa 8 cm z okrętu: szary dym prochowy przy lufie i huk po czasie (błysk rysuje ObronaOkretuWizual).</summary>
