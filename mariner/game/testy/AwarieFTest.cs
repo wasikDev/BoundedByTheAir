@@ -173,13 +173,16 @@ static class AwarieFTest
         double gTw = Wodowanie(geo, -4.0, out y, out s);
         Console.WriteLine($"    twarde wodowanie (4 m/s): {gTw:F2} g");
         S("twarde wodowanie przebija dno", y.PrzeciekMiejsce, 1, 2);
+        // gładka woda: na fali zanurzenie w jednej chwili skacze o ±0,1 m, a przeciek daje kilka cm
+        Ocean.UstawStan(0);
         (s, y) = Nowy(geo, false);
-        Krok(s, y, 10);
+        Krok(s, y, 30);
         double z0 = s.ZanurzenieKadluba;
         y.Wywolaj(Awaria.PrzeciekKadluba, s);
         Krok(s, y, 120);
         S("2 min przecieku na wodzie: woda w kadłubie", y.Woda[1], 0.3, 1.0, "m³");
         S("samolot siedzi głębiej", s.ZanurzenieKadluba - z0, 0.005, 0.5, "m");
+        Ocean.UstawStan(1.0);
         double w0 = y.Woda[1];
         y.K.Ustaw(I("PRZECIEK"), 1); Krok(s, y, 26); y.K.Ustaw(I("PRZECIEK"), 0);
         y.K.Ustaw(I("ZEZA_WYBOR"), 2); y.K.Ustaw(I("ZEZA_POMPA"), 1); Krok(s, y, 120);
