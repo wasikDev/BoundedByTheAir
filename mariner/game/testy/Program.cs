@@ -43,6 +43,7 @@ static class Program
             ["nasluch"] = () => NasluchTest.Uruchom(geo),
             ["km"] = KmTest.Uruchom,
             ["pogoda_zmiana"] = PogodaZmianaTest,
+            ["pioruny"] = PiorunyTest,
             ["kotwica"] = KotwicaTest,
             ["ponton"] = PontonTest,
             ["awaryjne"] = AwaryjneTest,
@@ -614,6 +615,26 @@ static class Program
     }
 
     static void Spr(string co, bool ok) { Console.WriteLine($"  {(ok ? "OK  " : "BŁĄD")} {co}"); if (!ok) bledy++; }
+
+    /// <summary>Wyładowania: częstość, odległości, rodzaje i to, że dwa odczyty tej samej chwili dają to samo (host i klient).</summary>
+    static void PiorunyTest()
+    {
+        Pogoda.Ustaw(RodzajPogody.Burza, 1944, false);
+        var p = new Dictionary<int, Pogoda.Piorun>(); bool to_samo = true; double maks = 0;
+        for (double t = 0; t < 3600; t += 1 / 30.0)
+        {
+            double b = Pogoda.Blysk(t, out var a), b2 = Pogoda.Blysk(t, out var a2);
+            to_samo &= b == b2 && a == a2; maks = Math.Max(maks, b);
+            if (b > 0) p[a.Nr] = a;
+        }
+        var odl = p.Values.Select(x => x.Odl).OrderBy(x => x).ToList();
+        Spr($"pioruny: {p.Count} na godzinę, mediana {odl[odl.Count / 2]:F0} m", p.Count is > 380 and < 520 && odl[odl.Count / 2] is > 3000 and < 6500);
+        Spr($"pioruny: odległości {odl[0]:F0}–{odl[^1]:F0} m, bliżej niż 1,8 km {odl.Count(x => x < 1800)}", odl[0] >= 600 && odl[^1] <= 14600 && odl.Count(x => x < 1800) > p.Count / 7);
+        Spr("pioruny: rodzaje i strony świata", Enum.GetValues<Pogoda.TypPioruna>().All(k => p.Values.Count(x => x.Typ == k) > p.Count / 12) && Enumerable.Range(0, 4).All(k => p.Values.Count(x => (int)(x.Az / (Math.PI / 2)) == k) > p.Count / 7));
+        Spr("pioruny: to samo u hosta i klienta", to_samo && maks > 0.9);
+        Pogoda.Ustaw(RodzajPogody.Szkwaly, 1944, false);
+        Spr("pioruny: tylko w burzy", Enumerable.Range(0, 600).All(t => Pogoda.Blysk(t, out _) == 0));
+    }
 
     static void PogodaZmianaTest()
     {

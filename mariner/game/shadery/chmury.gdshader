@@ -35,6 +35,9 @@ uniform float gestosc = 0.014;      // współczynnik wygaszania w pełnej chmur
 uniform int kroki = 40;
 uniform float odstep = 0.1;         // m: prostokąt chmur stoi tak daleko od kamery; bliższe bryły (wnętrze własnego samolotu) zasłania test głębi
 
+uniform vec3 blysk_poz = vec3(0.0); // wyładowanie: miejsce w układzie sceny i światło, które daje chmurze wokół siebie (Gra/Pioruny.cs)
+uniform vec3 blysk_kol = vec3(0.0);
+
 // największe nachylenie pola pogody [1/m] (policzone dla 40 ziaren: do 0,00166 pogodnie, 0,0012 w burzy)
 const float NACHYLENIE = 0.0017;
 const float ZWIS = 60.0;   // m: o tyle strzępy spodu schodzą najniżej pod podstawę (średni poziom spodu zostaje przy podstawie, jak w fizyce)
@@ -165,6 +168,8 @@ void fragment() {
 		vec3 amb = mix(kolor_dolu, kolor_nieba, smoothstep(0.0, 0.9, hf)) * (1.0 - 0.55 * deszcz * (1.0 - hf));
 		amb *= 1.0 - 0.30 * smoothstep(0.15, 0.7, g) * (1.0 - smoothstep(0.0, 0.22, hf));   // środek spodu ciemniejszy niż brzegi
 		vec3 L = (sl * (1.0 - 0.8 * zachm) + amb) * (1.0 - 0.45 * deszcz * (1.0 - hf));
+		vec3 db = (p - blysk_poz) * vec3(1.0, 1.6, 1.0) / 650.0;   // kula światła spłaszczona: rozchodzi się wzdłuż warstwy (promień zgadnięty)
+		L += blysk_kol / (1.0 + dot(db, db) * (1.0 + dot(db, db))) * (0.55 + 0.45 * puder) * (1.0 - 0.5 * smoothstep(0.2, 0.9, d));
 		float a = exp(-sig * (t - tp));
 		sw += T * L * (1.0 - a);
 		tWaz += t * T * (1.0 - a); wWaz += T * (1.0 - a);

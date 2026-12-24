@@ -17,6 +17,8 @@
 //   rozprysk=x,y,z  granat 8 cm okrętu pęka 1,5 s przed ujęciem tyle m w prawo, w górę i do tyłu od samolotu (kolejne trójki = kolejne granaty)
 //   mokro=0..1[,szron]  woda (i szron) na szybach trzymane na tej wartości, dopóki trwa ujęcie
 //   chlust=wiek[,siła[,strona]]  płat wody na szybach zatrzymany w tym wieku (s od dolotu)
+//   piorun=m,stopnie[,typ[,nr]]  w pogodzie „burza”: wyładowanie stoi w szczycie błysku tyle m od kamery, stopnie w prawo od kursu
+//       (typ 0 do wody, 1 pod chmurą, 2 w chmurze; nr = inny kształt)
 //   lot=stopy[,węzły]  1 s przed ujęciem samolot leci na tej wysokości (w burzy podstawa chmur jest na 300 m: wyżej nie pada)
 //   ulewa=1  razem z lot=: w najbliższym miejscu, gdzie mocno pada
 //   osmol=0..1[,0..1]  osmolenie lewej i prawej osłony silnika (Systemy.Osmolenie)   osl_dziury=ile  tyle wyrw 20 mm w lewej osłonie od strony kadłuba (ujemne: od zewnątrz)
@@ -70,6 +72,12 @@ public partial class Gra
             ujecieOslOst = u;
             int wyrw = int.Parse(od), st = Math.Sign(wyrw);
             for (int i = 0; i < Math.Abs(wyrw); i++) sys.NoweTrafienia.Add((new W3(-3.594 + 0.85 * st, 4.35 + 0.22 * (i % 3), 6.4 + 0.5 * (i * 0.37 % 1)), new W3(-st, -0.15, -0.2).Norm(), RodzajBroni.Dzialko20));
+        }
+        swiat.PiorunProba = null;
+        if (u.P.TryGetValue("piorun", out var pio))
+        {
+            var v = Liczby(pio); var nos = sim.Q.Obroc(new W3(0, 0, -1));
+            swiat.PiorunProba = new((v.Length > 3 ? (int)v[3] : 1) + 1000 * u.Nazwa.Length, v[0], Math.Atan2(nos.X, -nos.Z) + v[1] * Jedn.Deg, (Sim.Pogoda.TypPioruna)(v.Length > 2 ? (int)v[2] : 0));
         }
         chlustProba = null;
         if (u.P.TryGetValue("chlust", out var ch)) { var v = Liczby(ch); chlustProba = v[0]; chlusty[0] = new Vector4(v[0], v.Length > 1 ? v[1] : 0.8f, 7.3f, v.Length > 2 ? v[2] : 0); }
