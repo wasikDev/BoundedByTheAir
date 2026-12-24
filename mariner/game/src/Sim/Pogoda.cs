@@ -27,6 +27,8 @@ public static class Pogoda
 
     // ---- parametry układu ----
     public static double Pokrycie, Podstawa, Grubosc, Widzialnosc, WiatrZ, WiatrKt, Turb, Morze, Deszczu;
+    /// <summary>Siła podmuchów osobnych na każde skrzydło (Wiatr.AmplitudaPorywow): burza 1, szkwały i chmury pasatowe słabiej (zgadnięte).</summary>
+    public static double Podmuchy;
     public static bool Wyladowania;
     public static double DryfX, DryfZ;                  // m/s, przesunięcie pola chmur (wiatr na wysokości podstawy)
 
@@ -35,13 +37,13 @@ public static class Pogoda
 
     static Pogoda() => Ustaw(RodzajPogody.Pogodnie, 1944, false);
 
-    static (double, double, double, double, double, double, double, double, double) Parametry(RodzajPogody r) => r switch
+    static (double, double, double, double, double, double, double, double, double, double) Parametry(RodzajPogody r) => r switch
     {
-        //                          pokrycie podstawa grubość widz.  z    kt   turb  morze deszcz
-        RodzajPogody.Zachmurzenie => (0.55, 560, 1500, 28000, 65, 16, 0.9, 1.3, 0.05),
-        RodzajPogody.Szkwaly      => (0.45, 480, 3200, 18000, 55, 20, 1.2, 1.7, 0.14),
-        RodzajPogody.Burza        => (0.97, 300, 8500, 6000, 40, 28, 1.4, 2.6, 0.45),
-        _                         => (0.24, 620, 900, 40000, 70, 12, 0.6, 1.0, 0.0),
+        //                          pokrycie podstawa grubość widz.  z    kt   turb  morze deszcz podmuchy
+        RodzajPogody.Zachmurzenie => (0.55, 560, 1500, 28000, 65, 16, 0.9, 1.3, 0.05, 0.35),
+        RodzajPogody.Szkwaly      => (0.45, 480, 3200, 18000, 55, 20, 1.2, 1.7, 0.14, 0.5),
+        RodzajPogody.Burza        => (0.97, 300, 8500, 6000, 40, 28, 1.4, 2.6, 0.45, 1.0),
+        _                         => (0.24, 620, 900, 40000, 70, 12, 0.6, 1.0, 0.0, 0.35),
     };
 
     // ---- zmiana pogody w locie: pole chmur zostaje (budowane z układu Baza), płynnie przechodzą parametry Zrodlo → Cel ----
@@ -99,7 +101,7 @@ public static class Pogoda
         var a = Parametry(Zrodlo); var b = Parametry(Cel);
         double L(double x, double y) => x + (y - x) * t;
         Pokrycie = L(a.Item1, b.Item1); Podstawa = L(a.Item2, b.Item2); Grubosc = L(a.Item3, b.Item3); Widzialnosc = L(a.Item4, b.Item4);
-        WiatrZ = L(a.Item5, b.Item5); WiatrKt = L(a.Item6, b.Item6); Turb = L(a.Item7, b.Item7); Morze = L(a.Item8, b.Item8); Deszczu = L(a.Item9, b.Item9);
+        WiatrZ = L(a.Item5, b.Item5); WiatrKt = L(a.Item6, b.Item6); Turb = L(a.Item7, b.Item7); Morze = L(a.Item8, b.Item8); Deszczu = L(a.Item9, b.Item9); Podmuchy = L(a.Item10, b.Item10);
         Rodzaj = Postep < 0.5 ? Zrodlo : Cel;
         Wyladowania = Rodzaj == RodzajPogody.Burza;
     }

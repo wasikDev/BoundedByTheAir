@@ -37,7 +37,9 @@ public class PostawaZalogi
     // szarpnięcia (2026-12-22): wolnozmienne g człowiek wyrównuje postawą (τ 0,7 s), szybkie wybija go z równowagi — prędkość tułowia
     // względem stóp gaśnie z τ 0,6 s. Progi (C) dobrane z pomiaru największych szarpnięć:
     // szkwały do 0,86, woda przy morzu 1,8 m do 0,83 (kabina, burty), chmura burzowa 0,63 w kabinie, 1,0 przy burtach, 1,3 w ogonie.
-    public const double SzarpZatacza = 0.50, SzarpUpadek = 0.78;
+    // 2026-12-24: podmuchy osobno na każde skrzydło rzucają mocniej, więc próg upadku 0,78 → 1,1 (przy 0,78 w burzy leżało się co 4 s):
+    // zatacza się częściej, a upada mniej więcej tyle razy co przedtem.
+    public const double SzarpZatacza = 0.50, SzarpUpadek = 1.10;
     public const double NaFali = 1.3;            // na wodzie progi wyżej: kołysanie jest regularne i widać je z góry, podmuch nie
     public bool NaWodzie;                        // wejście: samolot na wodzie
     const double TauPostawy = 0.7, TauRownowagi = 0.6;
