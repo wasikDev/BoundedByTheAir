@@ -45,7 +45,9 @@ Test `misja_cala` ma obronę wyłączoną, bo jego pilot ze skryptu nie robi uni
 - Celność: wszystkie błędy celownika, wyprzedzenia i zapalnika; 20 s alarmu; odległości otwarcia ognia; zauważenie w nocy od 700 m.
 - Odłamki: zasięg 45 m i ich liczba. Przygniatanie obsługi, szansa rannych przy dziale (6 % na bliskie trafienie), 40 s na zmianę obsługi.
 - Wygląd: rozmiar i czas obłoczka (ok. 12 m, 15 s), jasność i wielkość smug (25 mm 2,2 razy większe niż nasze .50), dym przy lufie.
-- Dźwięk 25 mm i 13,2 mm to nagrania działka Zero o zmienionej wysokości.
+- Dźwięk wystrzału 25 mm i 13,2 mm to nagrania działka Zero o zmienionej wysokości.
+- Trafienie 25 mm, 13,2 mm i odłamka w nas ma własny wygląd, dziurę, dźwięk i wstrząs (`EfektyWalki.OpisTrafienia`, `Uszkodzenia.DziuraPo`), wszystko zgadnięte;
+  obrażenia dalej jak 20 mm i 7,7 mm (`Bronie.Skutek`).
 
 ## Zrzuty
 

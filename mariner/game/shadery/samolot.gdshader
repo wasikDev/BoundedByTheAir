@@ -229,7 +229,7 @@ void fragment() {
 				// pęknięcia biegną dalej od końców rozdarć
 				if (k.w > 0.5) sadza = max(sadza, smoothstep(0.90, 0.97, fala) * (1.0 - smoothstep(0.15, 0.35 + 0.7 * n2, x)) * 0.95);
 				// wgniecenie: blacha wciągnięta (wlot) albo wypchnięta (wylot, 20 mm wybucha za poszyciem), z promienistymi fałdami
-				float zn = k.w < 0.5 ? 1.0 : -1.0;
+				float zn = k.w < 0.8 ? 1.0 : -1.0;
 				float faldy = duza ? 0.6 * (fala - 0.5) * exp(-1.1 * x) : 0.0;
 				wg += zn * (p / max(q, 1e-4)) * (duza ? 0.75 : 0.6) * exp(-1.6 * x) + cross(k.xyz, p / max(q, 1e-4)) * faldy;
 			}
