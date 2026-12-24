@@ -1,6 +1,6 @@
 // Pogoda i pora dnia w obrazie (dane: Sim/Pogoda.cs, zegar misji z telemetrii): słońce albo księżyc jako jedno światło
 // kierunkowe, kolory nieba (shadery/niebo.gdshader), mgła z widzialności (deszcz, wnętrze chmury), cienie chmur na wodzie
-// i na samolocie, krople deszczu wokół kamery, błyskawice w burzy. Wszystko liczone u każdego gracza z tych samych
+// i na samolocie, kreski deszczu wokół kamery, błyskawice w burzy. Wszystko liczone u każdego gracza z tych samych
 // danych (rodzaj pogody, ziarno, zegar, czas symulacji), więc w sieci nic dodatkowego nie płynie.
 // Wydajność: niebo (mapa odbić) przeliczane tylko przy wyraźnej zmianie, reszta to kilka uniformów na klatkę.
 using System;
@@ -40,7 +40,8 @@ public partial class Swiat
 
     ImageTexture? poleTex;
     int wersjaPola = -1;
-    CpuParticles3D deszcz = null!;
+    MeshInstance3D deszcz = null!;
+    W3 dryfDeszczu;
     ShaderMaterial matDeszczu = null!;
     float cienSlonca = 1, swiatloWyg = -1;
     double poczatekY;
@@ -53,17 +54,31 @@ public partial class Swiat
     void ZbudujPogode()
     {
         matDeszczu = new ShaderMaterial { Shader = GD.Load<Shader>("res://shadery/deszcz.gdshader") };
-        deszcz = new CpuParticles3D
-        {
-            Amount = 900, Lifetime = 0.8, Emitting = false, LocalCoords = true, Explosiveness = 0, Randomness = 0.1f,
-            EmissionShape = CpuParticles3D.EmissionShapeEnum.Box, EmissionBoxExtents = new Vector3(18, 12, 18),
-            Gravity = Vector3.Zero, InitialVelocityMin = 1, InitialVelocityMax = 1, Spread = 2,
-            ParticleFlagAlignY = true,
-            Mesh = new BoxMesh { Size = new Vector3(0.012f, 1f, 0.012f), Material = matDeszczu },
-            CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
-        };
-        deszcz.VisibilityAabb = new Aabb(new Vector3(-80, -80, -80), new Vector3(160, 160, 160));
+        deszcz = new MeshInstance3D { Mesh = SiatkaDeszczu(), MaterialOverride = matDeszczu, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
+        deszcz.CustomAabb = new Aabb(new Vector3(-50, -50, -50), new Vector3(100, 100, 100));
         AddChild(deszcz);
+    }
+
+    /// <summary>Kreski deszczu: miejsce w pudełku w VERTEX, rogi w UV, rozmiar pudełka i los w UV2 (deszcz.gdshader).</summary>
+    static ArrayMesh SiatkaDeszczu()
+    {
+        int[] ile = { 1100, 2200, 2700 };   // bliskie, średnie, dalekie (zgadnięte: gęsto, ale bez „zasłony”)
+        var los = new Random(1944);
+        var v = new System.Collections.Generic.List<Vector3>(); var uv = new System.Collections.Generic.List<Vector2>();
+        var uv2 = new System.Collections.Generic.List<Vector2>(); var idx = new System.Collections.Generic.List<int>();
+        for (int w = 0; w < 3; w++)
+            for (int i = 0; i < ile[w]; i++)
+            {
+                var c = new Vector3(los.NextSingle(), los.NextSingle(), los.NextSingle()); float r = los.NextSingle();
+                int b = v.Count;
+                for (int k = 0; k < 4; k++) { v.Add(c); uv.Add(new Vector2(k % 2 * 2 - 1, k / 2 * 2 - 1)); uv2.Add(new Vector2(w, r)); }
+                idx.AddRange(new[] { b, b + 1, b + 2, b + 1, b + 3, b + 2 });
+            }
+        var a = new Godot.Collections.Array(); a.Resize((int)Mesh.ArrayType.Max);
+        a[(int)Mesh.ArrayType.Vertex] = v.ToArray(); a[(int)Mesh.ArrayType.TexUV] = uv.ToArray();
+        a[(int)Mesh.ArrayType.TexUV2] = uv2.ToArray(); a[(int)Mesh.ArrayType.Index] = idx.ToArray();
+        var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, a);
+        return m;
     }
 
     void PrzeladujPole()
@@ -233,6 +248,7 @@ public partial class Swiat
             matNieba.SetShaderParameter("dol", hor * 0.12f);
             float lum = hor.R * 0.3f + hor.G * 0.55f + hor.B * 0.15f;
             kolHoryzont = hor.Lerp(new Color(lum, lum, lum * 1.05f) * (0.85f - 0.3f * zachm * zachm), zachm);
+            matNieba.SetShaderParameter("mgla", kolHoryzont);
             var skl = C(RozpraszanieNieba.Sklepienie(sk, Pogoda.Podstawa + 400)) + nz;
             float ls = skl.R * 0.3f + skl.G * 0.55f + skl.B * 0.15f;
             // adaptacja oka: o zmierzchu i w nocy ekspozycja rośnie (część spadku jasności nieba, nie całość)
@@ -330,32 +346,32 @@ public partial class Swiat
         // --- deszcz wokół kamery: krople spadają ~9 m/s z wiatrem; względem kamery dochodzi prędkość samolotu ---
         DeszczTu = kamSw.Y < Pogoda.Podstawa + 50 ? (float)Pogoda.Deszcz(kamSw.X, kamSw.Z, czas) : 0;
         bool pada = DeszczTu > 0.02 && deszczWl;
+        // wiatr bieżący, nie dryf pola chmur: dryf po froncie zostaje z układu startowego (Pogoda.Ustaw)
+        double kierW = Pogoda.WiatrZ * Jedn.Deg, vW = Pogoda.WiatrKt * Jedn.Kt;
+        var wiatr = new W3(-Math.Sin(kierW) * vW, -9, Math.Cos(kierW) * vW);
         if (pada)
         {
-            // wiatr bieżący, nie dryf pola chmur: dryf po froncie zostaje z układu startowego (Pogoda.Ustaw)
-            double kierW = Pogoda.WiatrZ * Jedn.Deg, vW = Pogoda.WiatrKt * Jedn.Kt;
-            var wiatr = new Vector3((float)(-Math.Sin(kierW) * vW), -9f, (float)(Math.Cos(kierW) * vW));
-            var wzgl = wiatr - new Vector3((float)vSam.X, (float)vSam.Y, (float)vSam.Z);
-            float v = Math.Max(wzgl.Length(), 1f);
-            double zycie = Math.Clamp(36 / v, 0.3, 1.6);
-            if (Math.Abs(deszcz.Lifetime - zycie) > 0.15) deszcz.Lifetime = zycie;
-            deszcz.Direction = wzgl / v;
-            deszcz.InitialVelocityMin = deszcz.InitialVelocityMax = v;
-            // układ kropli jedzie z kamerą (LocalCoords), więc prędkość kropli = względem kamery; pojawiają się „pod prąd”,
-            // żeby przelatywały przez okolice kamery
-            deszcz.Position = kameraLok - wzgl / v * (float)(v * zycie * 0.5);
-            int ile = Math.Max(60, (int)(900 * DeszczTu));
-            if (Math.Abs(ile - deszcz.Amount) > 150) deszcz.Amount = ile;   // zmiana liczby restartuje układ — rzadko
-            var bm = (BoxMesh)deszcz.Mesh;
-            float dl = Math.Clamp(v * 0.022f, 0.25f, 1.8f);
-            if (Math.Abs(bm.Size.Y - dl) > 0.1f) bm.Size = new Vector3(0.012f, dl, 0.012f);
-            matDeszczu.SetShaderParameter("kolor", mgla * 1.15f + new Color(0.05f, 0.05f, 0.05f) * dzien);
-            matDeszczu.SetShaderParameter("alfa", 0.12f + 0.16f * DeszczTu);
+            dryfDeszczu += wiatr * dt;
+            static float Zawin(double x) => (float)(x - 90 * Math.Floor(x / 90));   // 90 m = wspólna wielokrotność pudełek
+            var p = dryfDeszczu - kamSw;
+            deszcz.Position = kameraLok;
+            matDeszczu.SetShaderParameter("przes", new Vector3(Zawin(p.X), Zawin(p.Y), Zawin(p.Z)));
+            matDeszczu.SetShaderParameter("pred", new Vector3((float)(wiatr.X - vSam.X), (float)(wiatr.Y - vSam.Y), (float)(wiatr.Z - vSam.Z)));
+            matDeszczu.SetShaderParameter("ilosc", 0.15f + 0.85f * DeszczTu);
+            matDeszczu.SetShaderParameter("kolor", (mgla * 1.25f + new Color(0.06f, 0.06f, 0.06f) * dzien).Lerp(new Color(0.85f, 0.88f, 1f), BlyskTeraz));
+            matDeszczu.SetShaderParameter("alfa", 0.45f + 0.25f * DeszczTu);
         }
-        if (deszcz.Emitting != pada) deszcz.Emitting = pada;
-        // bez deszczu układ kropli ukryty: zatrzymany CPUParticles3D na programowym renderze (lavapipe) zalewał niebo
-        // białymi/czarnymi plamami w części kierunków (widoczne na zrzutach z zewnątrz już przed zmianą nieba)
-        if (deszcz.Visible != (pada || deszcz.Emitting && deszczWl)) deszcz.Visible = pada;
+        deszcz.Visible = pada;
+
+        // --- świat widziany przez wodę na szybach (szyby.gdshader) ---
+        var sz = SamolotWizual.MatSzyby;
+        if (panTex != null) { sz.SetShaderParameter("niebo_pan", panTex); sz.SetShaderParameter("niebo_pan_jest", true); }
+        sz.SetShaderParameter("niebo_energia", env.BackgroundEnergyMultiplier * (1 - 0.75f * zachm * zachm * zachm));
+        sz.SetShaderParameter("kol_mgly", mgla);
+        sz.SetShaderParameter("gest_mgly", gestMgly);
+        sz.SetShaderParameter("w_chmurze", Mathf.Clamp(ChmuraTu, 0, 1));
+        sz.SetShaderParameter("wys", (float)Math.Max(kamSw.Y, 2));
+        sz.SetShaderParameter("deszcz", DeszczTu);
     }
 
     // ---- kurtyny deszczu widoczne z daleka: dwa pierścienie wokół kamery (3,5 i 9 km), shader bierze deszcz z pola w miejscu,
