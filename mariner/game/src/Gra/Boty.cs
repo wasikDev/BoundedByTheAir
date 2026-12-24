@@ -32,6 +32,7 @@ public partial class Gra
         foreach (var g in siec.Gracze.Values)
         {
             if (g.Fotel == f) return true;
+            if (g.Id == siec.MojeId && ujecieOczy != null) continue;   // zrzuty: oczy w dowolnym punkcie to tylko kamera
             if (g.Postawa >= PozaSamolotem.KodStoi) continue;   // stoi na dachu albo pływa, nie przy pulpicie
             if (!g.Sprawny) continue;   // nieprzytomny albo ciało obok fotela nie obsadza stanowiska
             if (g.Fotel < 0 && new Vector2(g.Poz.X - p.X, g.Poz.Z - p.Z).Length() < 0.9f && Mathf.Abs(g.Poz.Y - p.Y) < 2.0f) stoi = true;
@@ -82,6 +83,7 @@ public partial class Gra
             if (czasGry - wolneOd[st] >= PowrotBota) boty.Aktywne.Add(st);
         }
         if (!pauza) boty.Krok(dt, sim, sys);
+        RuchyMechanikaHost();
 
         // lista botów dla sieci i postaci
         int wersja = 0;

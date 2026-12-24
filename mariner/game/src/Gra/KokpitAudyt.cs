@@ -11,7 +11,8 @@ namespace Mariner.Gra;
 
 public partial class Kokpit
 {
-    public void AudytKlikow(string plik, IReadOnlyList<Vector3> oczy, IReadOnlyList<string> nazwy)
+    /// <summary>Nieprzezroczyste siatki wnętrza, bez postaci załogi (boty siedzą w fotelach).</summary>
+    List<BrylaKlik> Zaslony()
     {
         var zaslony = new List<BrylaKlik>();
         foreach (var mi in Siatki(GetParent()))
@@ -23,6 +24,26 @@ public partial class Kokpit
                 if (mi.GetActiveMaterial(s) is StandardMaterial3D { Transparency: not BaseMaterial3D.TransparencyEnum.Disabled }) szklo = true;
             if (!szklo && SiatkaTrafien(mi.Mesh) is { } t) zaslony.Add(new BrylaKlik(mi, t, mi.Mesh.GetAabb().Grow(0.001f)));
         }
+        return zaslony;
+    }
+
+    List<BrylaKlik>? przeszkody;
+    /// <summary>Nazwy siatek, które przecina odcinek (układ wnętrza), bez samego elementu.</summary>
+    public void Przeszkody(Vector3 a, Vector3 b, int bezElementu, HashSet<string> wynik)
+    {
+        przeszkody ??= Zaslony();
+        var swoje = elementy.Find(x => x.Idx == bezElementu);
+        foreach (var z in przeszkody)
+        {
+            if (swoje != null && swoje.Bryly.Exists(x => x.M == z.M)) continue;
+            var inv = z.M.GlobalTransform.AffineInverse(); Vector3 p = inv * ToGlobal(a), k = inv * ToGlobal(b);
+            if (z.Ramka.IntersectsSegment(p, k) && z.Przeciecie(p, k) != null) wynik.Add(z.M.Name);
+        }
+    }
+
+    public void AudytKlikow(string plik, IReadOnlyList<Vector3> oczy, IReadOnlyList<string> nazwy)
+    {
+        var zaslony = Zaslony();
         var sb = new StringBuilder("id\tnazwa\tfotel\todl\tprob\twidoczne\ttrafione\ttrafia_w\trozmiar\tzaslania\tgora_mm\tdol_mm\n");
         string F(float v) => v.ToString("0.000", CultureInfo.InvariantCulture);
         foreach (var e in elementy)
