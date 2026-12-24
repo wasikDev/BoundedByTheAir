@@ -42,6 +42,7 @@ public partial class Gra : Node3D
     Checklisty checklisty = null!;
     bool testTrafienia; double testTrafCzas; int testTrafNr;
     Siec siec = null!;
+    InterkomGlosNode interkomGlos = null!;
     Hud hud = null!;
     Camera3D kamera = null!;
     SwiatloKabiny swiatloKabiny = null!;
@@ -203,6 +204,9 @@ public partial class Gra : Node3D
 
         siec = new Siec { Name = "Siec" };
         AddChild(siec);
+        interkomGlos = new InterkomGlosNode { Name = "InterkomGlos" };
+        AddChild(interkomGlos);
+        interkomGlos.Zbuduj(siec);
         siec.ZdarzenieOdebrane += NaZdarzenie;
         siec.PolecenieOdebrane += NaPolecenie;
         siec.Rozlaczono += st => { if (zrzut != "") { GD.Print($"ZRZUT {zrzut} rozlaczono status={st}"); GetTree().Quit(); } gra = false; poGrze = true; mapa.Otworz(false); kartka.Otworz(false); omow.Pokaz(false); raport = null; hud.ZamknijZgloszenie(); hud.PokazMenu(true, st); Input.MouseMode = Input.MouseModeEnum.Visible; };
@@ -1485,6 +1489,7 @@ public partial class Gra : Node3D
         dzwiek.Ara(tel, KameraPoza ? null : MojFotel() switch { 0 => "L", 1 => "P", _ => null }, delta, sys.K);   // odbiorniki ARA w słuchawkach pilotów
         CelownikPrzelacz();
         if (tel.Length >= Tel.Ile) SamolotWizual.UstawSzyby(tel[Tel.Mokro], tel[Tel.Szron], (int)tel[Tel.Wycier], tel[Tel.Ias], czasGry);
+        InterkomGlosKlatka(tel, delta);
         pulpitEkran.Aktualizuj(tel, sys.K, MojKlucz(), KameraPoza, hud.Czysty, celownikWidok, delta);   // szyba, P.D.I., interkom, celownik
         StanowiskoRadia(tel, przyRadiu, delta);
         if (tel.Length >= Tel.Ile && (int)tel[Tel.RadioKomNr] != radioKomNr)
