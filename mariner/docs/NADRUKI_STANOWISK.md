@@ -4,6 +4,10 @@ Każdy klikalny element stanowisk mechanika, radiooperatora, nawigatora i radaru
 z modelu GPT, albo nasz nadruk. Napisy są po angielsku, w stylu tabliczek z epoki (jasne litery na ciemnej
 tabliczce). Polska nazwa i stan są w tabliczce nad kursorem.
 
+**Od 2026-12-24** tablice mechanika i stanowisko nawigatora mają napisy grawerowane na płytach (`tools/models/mechanik_v2.py`,
+`nawigator_v2.py`), tak jak radio i radar. Gra ukrywa dawne nadruki tych stanowisk poza `NADRUK_FE_APU_LINKA`, a skrypty
+`nadruki_atlas_fe.py`, `tarcze_fe.py` i `napisy_paliwa_fe.py` dotyczą tylko starego modelu. Treści napisów (także przypuszczalne) zostały.
+
 ## Jak powstają
 
 1. `tools/models/nadruki_atlas_fe.py` wpisuje prawdziwe napisy w 24 puste miejsca atlasu tabliczek mechanika
@@ -24,7 +28,7 @@ Po zmianie modelu stanowiska: odtworzyć `wiz.json` i uruchomić oba skrypty pon
 ## Czytelność (2026-12-23)
 
 - Cyfry na zegarach mechanika wynikają ze skal wskazówek w grze (`KokpitMechanik.cs`), nie ze zdjęć tarcz. Zmiana skali
-  w grze wymaga zmiany w `tarcze_fe.py`. Kolorowe strefy (`KokpitStrefy.cs`) leżą na zewnątrz kresek.
+  w grze wymaga zmiany w `mechanik_v2.py` (dawniej `tarcze_fe.py`). Kolorowe strefy (`KokpitStrefy.cs`) leżą na zewnątrz kresek.
 - `Gra/KokpitNapisy.cs`: filtr anizotropowy na wszystkich materiałach z literami oraz doświetlenie liter w dzień
   (`Doswietlenie` = 0,22, ocena na zrzutach). W nocy wygasa do zera. To ułatwienie gry.
 
