@@ -258,22 +258,32 @@ public static class Pogoda
     public static double ZasiegObserwacji(W3 p, double t, double zegar, double limit) =>
         Math.Min(limit, WidzialnoscW(p, t) * 0.9) * Math.Clamp(Jasnosc(zegar) * 1.1, 0.05, 1);
 
-    /// <summary>Wyładowanie w chwili t (deterministycznie, co kilkanaście s w burzy): jasność błysku 0..1 i odległość [m].</summary>
-    public static double Blysk(double t, out double odl, out int nr)
+    public enum TypPioruna { DoWody, PodChmura, WChmurze }
+
+    /// <summary>Wyładowanie: numer, odległość [m] i kierunek [rad, od północy w prawo] od słuchacza oraz rodzaj (kanał do wody, pełznący pod chmurą, sam rozbłysk w chmurze).</summary>
+    public readonly record struct Piorun(int Nr, double Odl, double Az, TypPioruna Typ);
+
+    /// <summary>Wyładowanie w chwili t (deterministycznie, w burzy średnio co 8 s): jasność błysku 0..1. Rozkład odległości i rodzajów zgadnięty:
+    /// co czwarte bliżej niż ok. 1,8 km, połowa bliżej niż 4,6 km; 60 % do wody, 25 % pod chmurą, 15 % w chmurze.</summary>
+    public static double Blysk(double t, out Piorun p)
     {
-        odl = 0; nr = -1;
+        p = new Piorun(-1, 0, 0, TypPioruna.WChmurze);
         if (!Wyladowania) return 0;
-        const double okno = 9;
+        const double okno = 6;
         long k = (long)Math.Floor(t / okno);
-        uint h = (uint)(k * 2246822519L) ^ (uint)Ziarno * 3266489917u; h ^= h >> 15; h *= 2654435761u; h ^= h >> 13;
+        uint h = Mieszaj((uint)(k * 2246822519L) ^ (uint)Ziarno * 3266489917u);
         if ((h & 3) == 0) return 0;                        // co czwarte okno cisza
         double t0 = k * okno + (h >> 8 & 0xFF) / 255.0 * (okno - 1.5);
         double dt = t - t0;
-        odl = 1500 + (h >> 16 & 0xFFF) / 4095.0 * 14000;
-        nr = (int)(k & 0x7FFFFFFF);
+        uint h2 = Mieszaj(h ^ 0x9E3779B9u);
+        double los = (h2 >> 16 & 0xFF) / 256.0;
+        double odl = 600 + 14000 * Math.Pow((h >> 16 & 0xFFF) / 4095.0, 1.8);
+        p = new Piorun((int)(k & 0x7FFFFFFF), odl, (h2 & 0xFFF) / 4096.0 * 2 * Math.PI, los < 0.6 ? TypPioruna.DoWody : los < 0.85 ? TypPioruna.PodChmura : TypPioruna.WChmurze);
         if (dt < 0 || dt > 0.6) return 0;
         // dwa-trzy rozbłyski w ciągu pół sekundy
         double b = Math.Exp(-dt * 14) + 0.7 * Math.Exp(-Math.Pow((dt - 0.18) * 30, 2)) + ((h & 4) != 0 ? 0.5 * Math.Exp(-Math.Pow((dt - 0.33) * 30, 2)) : 0);
         return Math.Clamp(b, 0, 1) * Math.Clamp(9000 / odl, 0.25, 1);
     }
+
+    static uint Mieszaj(uint h) { h ^= h >> 15; h *= 2654435761u; h ^= h >> 13; return h; }
 }
