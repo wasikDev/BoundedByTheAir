@@ -3,7 +3,7 @@
 Gdy gracz albo bot rusza elementem kabiny, jego postać sięga do tego elementu, naciska go albo chwyta i wraca. Widzą to pozostali gracze.
 Własnych rąk w widoku z oczu nie widać (gra nie rysuje własnego ciała); własną postać widać w widoku z zewnątrz.
 
-- **Kto**: host zna sprawcę (`Siec.ReceHost`): gracz = nadawca zmiany, bot = `BotyZalogi.Ruchy` i `Systemy.RuchyMechanika`. Komunikat `Reka_` idzie tym samym kanałem co stan kabiny i przed nim. `Protokol` 7: host i klienci muszą mieć tę samą wersję.
+- **Kto**: host zna sprawcę (`Siec.ReceHost`): gracz = nadawca zmiany, bot = `BotyZalogi.Ruchy` i `Systemy.RuchyMechanika`. Komunikat `Reka_` idzie tym samym kanałem co stan kabiny i przed nim. `Protokol` 9: host i klienci muszą mieć tę samą wersję.
 - **Gdzie**: `Kokpit.MiejsceChwytu`: koniec dźwigni dłuższej niż 3,5 cm (chwyt całą dłonią), środek krótszej (palce).
 - **Ruch**: `PostacSieganie.cs`. Bliższa ręka; ranna i trzymająca latarkę odpada. Kolejność: sama ręka; wysunięty bark i pochylony tułów; na końcu całe ciało (`Przesun`): biodra zjeżdżają z miejsca, tułów pochyla się głębiej, a do elementów wysoko z tyłu postać wstaje i obraca się razem z nogami. Siedzący zgina się w pasie i prawie nie cofa bioder, bo za plecami ma oparcie (wyjątek: bombardier na poduszce). Stopy zostają na podłodze (`NogaDoStopy`), a gdy jest za daleko, robią krok. Kilka szybkich ruchów czeka w kolejce (do 3).
 - **Obraz elementu** (`KokpitChwyt.cs`): u patrzących przełącznik i jego dźwięk ruszają się, gdy dłoń dojdzie (0,24–0,5 s, w kolejce do 1,5 s). Stan kabiny działa od razu, a gracz klikający widzi swój przełącznik bez zwłoki.
