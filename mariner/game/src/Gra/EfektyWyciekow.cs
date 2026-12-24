@@ -205,6 +205,7 @@ public partial class EfektyWyciekow : Node3D
             {
                 if (olej[i].Wl) olejPlama[i] = Mathf.Min(1, olejPlama[i] + (float)GetProcessDeltaTime() / 180f);
                 float w = Mathf.Snapped(olejPlama[i], 0.02f);
+                Wiz.UstawOsmolenie(i, t[i == 0 ? Tel.OsmolL : Tel.OsmolP]);
                 Wiz.UstawOlej(i, new Vector4(olejMiejsce[i].X, olejMiejsce[i].Y, olejMiejsce[i].Z, w));
             }
         }

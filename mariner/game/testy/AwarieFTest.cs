@@ -116,6 +116,8 @@ static class AwarieFTest
         y.K.Ustaw(I("FE_PAL_SIL_L"), 0); y.K.Ustaw(I("CHOR_OSL_L"), 1); y.K.Ustaw(I("CHOR_L"), 1); y.K.Ustaw(I("ZAP_L"), 0);
         Krok(s, y, 40);
         S("po odcięciu paliwa pożar gaśnie", y.PozarSilnika[0], 0, 0);
+        S("po ugaszeniu osłona zostaje osmolona", y.Osmolenie[0], 0.05, 1);
+        S("druga osłona czysta", y.Osmolenie[1], 0, 0);
         S("awaria zdjęta z listy", y.Awarie.Contains(Awaria.PozarSilnikaL) ? 1 : 0, 0, 0);
         (s, y) = Nowy(geo, true);
         y.MechanikAI = false;
@@ -268,6 +270,6 @@ static class AwarieFTest
         for (int k = 0; k < 200; k++) { y.Napraw(s); var a = y.LosowaAwaria(s); if (a is Awaria.KlapyUszkodzone or Awaria.PrzeciekKadluba) zly = true; }
         S("klapy uszkodzone i przeciek nie z losowania", zly ? 1 : 0, 0, 0);
         y.Napraw(s);
-        S("F8 zeruje wodę i pożary", y.Woda[1] + y.PozarKadluba + y.PozarSilnika[0], 0, 0);
+        S("F8 zeruje wodę, pożary i osmolenie", y.Woda[1] + y.PozarKadluba + y.PozarSilnika[0] + y.Osmolenie[0] + y.Osmolenie[1], 0, 0);
     }
 }

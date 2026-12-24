@@ -50,6 +50,12 @@ uniform float platki = 0.0;   // 1 = siatka odgiętych płatków blachy wokół 
 uniform int ile_dziur = 0;
 // plamy oleju na gondolach (Gra/EfektyWyciekow.cs): xyz = spód osłony silnika (układ modelu), w = 0..1 (rośnie, gdy cieknie)
 uniform vec4 olej_plamy[2];
+// osłony silników (SamolotWizual.UstawOslony, 0 = lewa, 1 = prawa): x = osmolenie po pożarze 0..1 (zostaje po ugaszeniu),
+// y, z = kąt środka i połowa szerokości panelu zerwanego ostrzałem (rad, z = 0: panel jest na miejscu)
+uniform vec4 oslony[2];
+uniform float naped = 0.0;    // 1 = silnik i rury wydechu (MAT_R2600…)
+uniform float oslona = 0.0;   // 1 = blacha osłon i gondoli (MAT_Cowl): tylko ona się przepala i traci panel, silnik pod nią zostaje
+const vec3 OS_SILNIKA = vec3(3.594, 4.34, 0.0);
 // światło odbite w przedziałach (Gra/SwiatloKabiny.cs): granice przedziałów wzdłuż z i ich kolor otoczenia; wewnętrzna
 // strona poszycia dostaje to samo światło co sprzęt w przedziale (sondy odbić), zamiast pełnego nieba
 uniform float amb_z[6];
@@ -130,6 +136,13 @@ bool w_wlazie(vec3 p) {
 	return length(max(q, vec2(0.0))) < 0.09;
 }
 
+// panel osłony między pierścieniem przednim a klapkami: > 0 na zewnątrz ubytku, w metrach od poszarpanego brzegu
+float brzeg_panelu(vec3 d, vec4 o) {
+	float kat = abs(mod(atan(d.x, d.y) - o.y + PI, TAU) - PI);
+	float strzep = 0.09 * szum(vec2(d.z * 9.0, d.x * 9.0 + d.y * 7.0)) + 0.03 * szum(vec2(d.z * 31.0, d.x * 29.0 + d.y * 27.0));
+	return max((kat - o.z) * length(d.xy), abs(d.z - 6.66) - 0.30) + strzep;
+}
+
 void fragment() {
 	if (komory > 0.5 && drzwi_komory < 0.5 && tryb < 0.5 && w_komorze(poz_m, szkielet > 0.5)) discard;
 	if (ramy_wlazow > 0.5 && abs(poz_m.x) > 1.12 && poz_m.z > 13.80 && poz_m.z < 14.50 && poz_m.y > 2.15 && poz_m.y < 2.42) discard;
@@ -187,12 +200,13 @@ void fragment() {
 	float brzeg = 0.0;
 	float sadza = 0.0;
 	float podklad = 0.0;
+	float spalone = 0.0;
+	vec3 pr = poz_m;
+	if (szkielet > 0.5 && w_obszarze_skrzydla) pr.y -= ugiecie(ax, lewe);   // skóra już wygięta kośćmi
 	if (platki > 0.5) {
 		brzeg = 1.0;
 		sadza = 0.25 + 0.7 * smoothstep(0.3, 0.7, szum(poz_m.yz * 45.0 + poz_m.x * 30.0));   // okopcone, tylko miejscami błyszczą
 	} else if (ile_dziur > 0 && tryb < 0.5) {
-		vec3 pr = poz_m;
-		if (szkielet > 0.5 && w_obszarze_skrzydla) pr.y -= ugiecie(ax, lewe);   // skóra już wygięta kośćmi
 		vec3 wg = vec3(0.0);
 		for (int i = 0; i < 64; i++) {
 			if (i >= ile_dziur) break;
@@ -256,6 +270,38 @@ void fragment() {
 		if (dot(wg, wg) > 1e-6)   // wg w układzie modelu, NORMAL w układzie kamery; od środka to samo wgniecenie jest wypukłością
 			NORMAL = normalize(NORMAL - (FRONT_FACING ? 1.0 : -1.0) * mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX) * wg);
 	}
+	// osłony silników: zerwany panel i ślady pożaru. Ogień wychodzi klapkami osłony (z ok. 7,4) i idzie z opływem po gondoli i skrzydle
+	vec4 osl = oslony[lewe ? 0 : 1];
+	vec3 ds = pr - vec3(lewe ? -OS_SILNIKA.x : OS_SILNIKA.x, OS_SILNIKA.y, 0.0);
+	if (tryb < 0.5 && (osl.x > 0.001 || osl.z > 0.0) && abs(ds.x) < 1.7 && abs(ds.y) < 1.5 && ds.z > 5.8 && ds.z < 14.0) {
+		if (osl.z > 0.0 && oslona > 0.5) {
+			float b = brzeg_panelu(ds, osl);
+			if (b < 0.0) discard;
+			brzeg = max(brzeg, 1.0 - smoothstep(0.012, 0.03, b));
+			sadza = max(sadza, 0.55 * (1.0 - smoothstep(0.02, 0.22, b)) * szum(ds.xy * 11.0 + ds.z * 3.0));
+		}
+		if (osl.x > 0.001) {
+			float og = osl.x;
+			float smugi = 0.6 * szum(ds.xy * 5.0 + ds.z * 0.25) + 0.4 * szum(ds.xy * 17.0 + ds.z * 0.6);   // pasma wzdłuż opływu
+			float plamy = 0.5 * szum(vec2(ds.z * 3.0, ds.x * 4.0 + ds.y * 3.0)) + 0.3 * szum(vec2(ds.z * 11.0, ds.x * 13.0 + ds.y * 9.0)) + 0.2 * szum(vec2(ds.z * 37.0, ds.x * 41.0 + ds.y * 31.0));
+			float przod = mix(7.25, 5.9, smoothstep(0.25, 1.0, og)) + 0.7 * (plamy - 0.5);
+			float tyl = 8.2 + 5.0 * og;
+			float a = smoothstep(przod - 0.15, przod + 0.35, ds.z) * (1.0 - smoothstep(mix(7.6, tyl, 0.35), tyl, ds.z + 1.6 * (smugi - 0.5)))
+				* (1.0 - smoothstep(0.75, 1.0 + 0.35 * og, abs(ds.x) + 0.5 * (smugi - 0.5)));
+			a *= mix(smoothstep(0.2, 0.8, smugi) * 0.85, 1.0, clamp(1.35 * og - max(ds.z - 7.3, 0.0) / (1.0 + 3.5 * og), 0.0, 0.92)) * min(1.0, 0.5 + og);   // przy klapkach czarno, dalej pasma
+			// najgoręcej tuż za klapkami: farba spęczniała na popiół, w środku goła, przebarwiona blacha, przy pełnym pożarze przepalona na wylot
+			float zar = og * exp(-abs(ds.z - 7.55) * (ds.z < 7.55 ? 1.1 : 0.75)) * (1.0 - smoothstep(0.9, 1.3, abs(ds.x))) - 0.45 * plamy;
+			if (oslona > 0.5 && zar > 0.60) discard;
+			float popiol = smoothstep(0.20, 0.23, zar) * (1.0 - smoothstep(0.24, 0.27, zar)) * smoothstep(0.35, 0.6, szum(ds.xy * 23.0 + ds.z * 19.0));
+			spalone = smoothstep(0.24, 0.28, zar);
+			alb = mix(alb, vec3(0.38, 0.36, 0.33), popiol * 0.8);
+			alb = mix(alb, mix(vec3(0.33, 0.29, 0.25), vec3(0.20, 0.20, 0.24), szum(ds.zx * 6.0)), spalone);
+			a *= 1.0 - (0.25 + 0.45 * plamy) * max(spalone, popiol) * (1.0 - smoothstep(0.50, 0.60, zar));
+			sadza = max(sadza, min(a, 0.93));
+			rough = mix(rough, 0.75, spalone);
+			if (!FRONT_FACING) sadza = max(sadza, 0.9 * min(1.0, og * 2.0) * smoothstep(6.9, 7.4, ds.z));
+		}
+	}
 	// olej: ciemne, błyszczące zacieki z osłony silnika do tyłu po gondoli i spodzie skrzydła, smugi wzdłuż opływu
 	for (int i = 0; i < 2; i++) {
 		vec4 o = olej_plamy[i];
@@ -271,6 +317,8 @@ void fragment() {
 		rough = mix(rough, 0.18, a);
 	}
 	if (!FRONT_FACING && platki < 0.5) { alb = kolor_wnetrza; rough = 0.8; }   // wewnętrzna strona poszycia
+	// wnętrze osłony silnika i rury wydechu (w modelu ścianki rur są odwrócone, wychodziły w zieleni kabiny): przypalony metal
+	if (!FRONT_FACING && (naped > 0.5 || oslona > 0.5 && platki < 0.5 && poz_m.z < 8.6)) alb = mix(vec3(0.11, 0.085, 0.065), vec3(0.17, 0.12, 0.085), szum(poz_m.xz * 9.0 + poz_m.y * 7.0));
 	alb = mix(alb, vec3(0.36, 0.38, 0.17), podklad * (1.0 - brzeg));
 	alb = mix(alb, vec3(0.40, 0.41, 0.42), brzeg);   // goła blacha
 	alb = mix(alb, vec3(0.012, 0.011, 0.010), sadza * (FRONT_FACING ? 1.0 : 0.7));
@@ -293,6 +341,6 @@ void fragment() {
 		if (ma_normal > 0.5) { NORMAL_MAP = texture(tex_normal, UV).rgb; NORMAL_MAP_DEPTH = sila_normal; }
 		if (ma_ao > 0.5) AO = orm.r;
 	}
-	METALLIC = mix(mix(FRONT_FACING ? met : 0.05, 0.75, brzeg), 0.0, sadza);
+	METALLIC = mix(mix(FRONT_FACING ? mix(met, 0.6, spalone) : 0.05, 0.75, brzeg), 0.0, sadza);
 	ROUGHNESS = mix(mix(rough, 0.42, brzeg), 0.95, sadza);
 }

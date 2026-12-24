@@ -18,6 +18,7 @@
 //   chlust=wiek[,siła[,strona]]  płat wody na szybach zatrzymany w tym wieku (s od dolotu)
 //   lot=stopy[,węzły]  1 s przed ujęciem samolot leci na tej wysokości (w burzy podstawa chmur jest na 300 m: wyżej nie pada)
 //   ulewa=1  razem z lot=: w najbliższym miejscu, gdzie mocno pada
+//   osmol=0..1[,0..1]  osmolenie lewej i prawej osłony silnika (Systemy.Osmolenie)   osl_dziury=ile  tyle wyrw 20 mm w lewej osłonie od strony kadłuba (ujemne: od zewnątrz)
 //   smugi=4  ujęcie czeka, aż leci tyle smug (najwyżej 8 s)
 //   na_okret=stopnie_w_górę  pilot patrzy na okręt      okret_kam=x,y,z,kurs°,pochylenie°  kamera przy okręcie (jego układ: x prawa burta, −z dziób)
 // Między ujęciami scena 3D nie jest rysowana (na karcie programowej klatka trwa sekundy), symulacja i cząstki liczą się dalej.
@@ -62,6 +63,13 @@ public partial class Gra
         var u = ujeciaW.Peek();
         if (u.P.TryGetValue("patrz", out var pa)) { var v = Liczby(pa); ja.Yaw = v[0] + (MojFotel() is int mf && mf >= 0 ? KierFoteli[mf] : 0); ja.Pitch = v[1]; }   // od razu, żeby broń zdążyła się obrócić
         if (u.P.TryGetValue("mokro", out var mk)) { var v = Liczby(mk); sys.Mokro = v[0]; sys.Szron = v.Length > 1 ? v[1] : 0; }
+        if (u.P.TryGetValue("osmol", out var osm)) { var v = Liczby(osm); sys.Osmolenie[0] = v[0]; sys.Osmolenie[1] = v.Length > 1 ? v[1] : v[0]; }
+        if (u.P.TryGetValue("osl_dziury", out var od) && u != ujecieOslOst)
+        {
+            ujecieOslOst = u;
+            int wyrw = int.Parse(od), st = Math.Sign(wyrw);
+            for (int i = 0; i < Math.Abs(wyrw); i++) sys.NoweTrafienia.Add((new W3(-3.594 + 0.85 * st, 4.35 + 0.22 * (i % 3), 6.4 + 0.5 * (i * 0.37 % 1)), new W3(-st, -0.15, -0.2).Norm(), RodzajBroni.Dzialko20));
+        }
         chlustProba = null;
         if (u.P.TryGetValue("chlust", out var ch)) { var v = Liczby(ch); chlustProba = v[0]; chlusty[0] = new Vector4(v[0], v.Length > 1 ? v[1] : 0.8f, 7.3f, v.Length > 2 ? v[2] : 0); }
         if (u.P.TryGetValue("lot", out var lo) && u != ujecieLotOst && czasGry >= u.Czas - 1)
@@ -128,7 +136,7 @@ public partial class Gra
         }
     }
 
-    bool ujecieWpadl; Ujecie? ujecieDolotOst, ujecieLotOst, ujecieRozpryskOst, ujecieNasOst; Ujecie? ujecieWodaOst; int ujecieWodaNr, ujecieNasNr;
+    bool ujecieWpadl; Ujecie? ujecieDolotOst, ujecieLotOst, ujecieRozpryskOst, ujecieNasOst, ujecieOslOst; Ujecie? ujecieWodaOst; int ujecieWodaNr, ujecieNasNr;
     W3 ujecieWybuch; Ujecie? ujecieWybuchOst; float[]? ujecieOkret; int ujecieWybuchNr, ujecieWybuchRodzaj;
     /// <summary>Podstawia pierwszego Zero w telemetrii do rysowania (tylko obraz, symulacja bez zmian).</summary>
     float[] TelUjeciaWalki(float[] t, W3 poz, Kw q)
