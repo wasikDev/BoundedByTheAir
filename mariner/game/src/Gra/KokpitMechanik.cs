@@ -111,10 +111,13 @@ public partial class Kokpit
         void A(string id, Ruch r, float rad = 0.009f) => d[id] = (new[] { r }, "", rad);
         foreach (var (s, m) in new[] { ("L", "L"), ("P", "R") })
         {
-            // kwadrant (rys. 24): w modelu mieszanka u góry (IDLE CUT-OFF), powietrze i sprężarka u dołu (DIRECT, LOW)
-            A($"FE_MIES_{s}", Rx($"PIV_FE_ENGINE_MIX_{m}", -76, -38, 0), 0.03f);
-            A($"FE_POW_{s}", Rx($"PIV_FE_ENGINE_AIR_{m}", 0, 76), 0.03f);
-            A($"FE_SPR_{s}", Rx($"PIV_FE_ENGINE_BLOWER_{m}", 0, 76), 0.03f);
+            // kwadrant (rys. 24): w modelu mieszanka u góry (IDLE CUT-OFF), powietrze i sprężarka u dołu (DIRECT, LOW).
+            // Węzły PIV_FE_ENGINE_*_L/R w modelu GPT mają lewą/prawą stronę odwróconą względem napisów LEFT/RIGHT ENGINE na płycie
+            // (węzeł _L stoi pod napisem RIGHT ENGINE), więc dźwignię silnika L bierzemy z węzła _R i odwrotnie.
+            string mq = m == "L" ? "R" : "L";
+            A($"FE_MIES_{s}", Rx($"PIV_FE_ENGINE_MIX_{mq}", -76, -38, 0), 0.03f);
+            A($"FE_POW_{s}", Rx($"PIV_FE_ENGINE_AIR_{mq}", 0, 76), 0.03f);
+            A($"FE_SPR_{s}", Rx($"PIV_FE_ENGINE_BLOWER_{mq}", 0, 76), 0.03f);
             A($"FE_PAL_SIL_{s}", Zaw($"PIV_FE_FUEL_ENGINE_{m}", 5), 0.025f);
             A($"FE_BOOST_{s}", T3(s == "L" ? "PIV_FE_SW_4a" : "PIV_FE_SW_4b"));
             A($"FE_SMIG_{s}", T2(s == "L" ? "PIV_FE_SW_34a" : "PIV_FE_SW_34b"));

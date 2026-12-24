@@ -106,6 +106,21 @@ static class BotyTest
         S("pożar L: zawór ponownie otwarty przez bota", znowuOtwarty ? 1 : 0, 0, 0);
         S("pożar L: pożar zgasł po odcięciu paliwa", y.PozarSilnika[0], 0, 0.001);
 
+        // 1c. pożar prawego silnika, gdy bot-mechanik nie siedzi przy pulpicie (mechanik komputerowy sam odcina paliwo)
+        b.Aktywne.Remove("engineer");
+        y.Wywolaj(Awaria.PozarSilnikaP, s);
+        double tZawP = -1;
+        for (int i = 0; i < 150 * 120; i++)
+        {
+            b.Krok(Dt, s, y);
+            y.Krok(Dt, s); s.Krok(Dt);
+            meld.AddRange(y.Meldunki); y.Meldunki.Clear();
+            if (tZawP < 0 && y.K.Poz(I("FE_PAL_SIL_P")) == 0) tZawP = i * Dt;
+        }
+        b.Aktywne.Add("engineer");
+        S("pożar P bez bota przy pulpicie: zawór OFF po (s)", tZawP, 0, 5, "s");
+        S("pożar P bez bota przy pulpicie: pożar zgasł", y.PozarSilnika[1], 0, 0.001);
+
         // 2. kontakt: bot radia stroi GO-9, nadaje CONTACT, baza potwierdza → etap Zameldowano
         y.Misja.Etap = EtapMisji.Kontakt;
         double tZam = -1;
@@ -195,6 +210,21 @@ static class BotyTest
         S("mechanik: największy ruch w klatce (stopień 0,30 m, bez teleportu)", skok, 0, 0.32, "m");
         S("mechanik: otworzył klapę i zamknął za sobą (1)", otwarta && y.K.Poz(kl) == 0 ? 1 : 0, 1, 1);
         S("mechanik: nie przechodzi przez zamkniętą klapę (klatki)", wPodlodze, 0, 0);
+
+        // pożar w kadłubie (stanowisko radia): bot bierze gaśnicę, idzie do ognia i gasi; potem wraca na fotel
+        y.ZapalKadlub(1);
+        double tGasi = -1, tZgasl = -1, tDom = -1;
+        for (int i = 0; i < 300 * 120; i++)
+        {
+            s.Krok(Dt); b.Krok(Dt, s, y); y.Krok(Dt, s); y.Meldunki.Clear();
+            if (tGasi < 0 && y.K.Wl(Kabina.I("OGIEN"))) tGasi = i * Dt;
+            if (tZgasl < 0 && y.PozarMiejsce < 0) tZgasl = i * Dt;
+            if (tZgasl > 0 && !b.Chod!.PozaFotelem) { tDom = i * Dt; break; }
+        }
+        S("pożar w kadłubie: bot zaczął gasić po (s)", tGasi, 1, 120, "s");
+        S("pożar w kadłubie: ugaszony po (s)", tZgasl, 1, 200, "s");
+        S("pożar w kadłubie: bot wrócił na fotel po (s)", tDom, 1, 300, "s");
+        S("pożar w kadłubie: gaśnica odłożona", y.K.Wl(Kabina.I("GASNICA_2")) ? 1 : 0, 0, 0);
     }
 
     static string meldunkiOpis(System.Collections.Generic.List<string> m)

@@ -105,6 +105,7 @@ static class AwarieFTest
     {
         Console.WriteLine("F1. pożar silnika: odcięcie paliwa i chorągiewka gasi, zignorowany przepala skrzydło");
         var (s, y) = Nowy(geo, true);
+        y.MechanikAI = false;   // nikt nie reaguje na pożar: mechanik komputerowy sam odcinałby paliwo (sprawdza to test boty)
         Krok(s, y, 1);
         y.Wywolaj(Awaria.PozarSilnikaL, s);
         Krok(s, y, 20);
@@ -117,6 +118,7 @@ static class AwarieFTest
         S("druga osłona czysta", y.Osmolenie[1], 0, 0);
         S("awaria zdjęta z listy", y.Awarie.Contains(Awaria.PozarSilnikaL) ? 1 : 0, 0, 0);
         (s, y) = Nowy(geo, true);
+        y.MechanikAI = false;
         y.Wywolaj(Awaria.PozarSilnikaP, s);
         Krok(s, y, 200);
         S("zignorowany pożar: skrzydło urwane w ok. 3 min", s.Urwane[1] ? 1 : 0, 1, 1);
