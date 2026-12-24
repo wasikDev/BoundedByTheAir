@@ -304,7 +304,12 @@ public partial class Swiat
         if (ChmuraTu > 0) mgla = mgla.Lerp(new Color(0.75f, 0.77f, 0.8f) * (0.15f + 0.85f * dzien) * (1 - 0.85f * zachm * zachm * zachm) / adaptacja, ChmuraTu);
         // pod pełną pokrywą mgła ma kolor szarego światła, nie nieba w kierunku patrzenia (z góry morze wychodziło beżowe, z odbiciem słońca)
         env.FogAerialPerspective = 0.75f * (1 - zachm);
-        env.FogLightColor = mgla.Lerp(new Color(0.85f, 0.88f, 1f), BlyskTeraz);
+        // błyskawica rozjaśnia całą mgłę naraz i tyle samo co niebo (BackgroundEnergyMultiplier niżej): scenę, chmury w oddali i kurtyny deszczu.
+        // Do 2026-12-24 biała robiła się tylko mgła sceny, więc przy każdym błysku morze świeciło jasnym pasem pod czarnymi chmurami.
+        // Stały dodatek jest dla nocy, gdy sama mgła jest prawie czarna (wielkość zgadnięta)
+        mgla = mgla * (1 + 4 * BlyskTeraz) + new Color(0.85f, 0.88f, 1f) * (0.10f + 0.25f * (1 - dzien)) * BlyskTeraz;
+        mgla.A = 1;
+        env.FogLightColor = mgla;
         {   // wnętrze: cel z przedziału, słabnie, gdy noc już podbiła adaptację (3,5 = pełna noc → bez dodatku)
             float cel = 1 + (CelAdaptacjiWnetrza - 1) * Mathf.Clamp((3.5f - adaptacja) / 2.5f, 0, 1);
             adaptacjaWnetrza += (cel - adaptacjaWnetrza) * (float)(1 - Math.Exp(-dt / 1.5));
@@ -358,7 +363,7 @@ public partial class Swiat
             matDeszczu.SetShaderParameter("przes", new Vector3(Zawin(p.X), Zawin(p.Y), Zawin(p.Z)));
             matDeszczu.SetShaderParameter("pred", new Vector3((float)(wiatr.X - vSam.X), (float)(wiatr.Y - vSam.Y), (float)(wiatr.Z - vSam.Z)));
             matDeszczu.SetShaderParameter("ilosc", 0.15f + 0.85f * DeszczTu);
-            matDeszczu.SetShaderParameter("kolor", (mgla * 1.25f + new Color(0.06f, 0.06f, 0.06f) * dzien).Lerp(new Color(0.85f, 0.88f, 1f), BlyskTeraz));
+            matDeszczu.SetShaderParameter("kolor", (mgla * 1.25f + new Color(0.06f, 0.06f, 0.06f) * dzien).Lerp(new Color(0.85f, 0.88f, 1f), 0.4f * BlyskTeraz));
             matDeszczu.SetShaderParameter("alfa", 0.45f + 0.25f * DeszczTu);
         }
         deszcz.Visible = pada;

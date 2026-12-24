@@ -471,6 +471,20 @@ public class Samolot
         }
     }
 
+    // Odstępstwo od fizyki (dla gry): część podmuchu wspólna dla całego samolotu jest osłabiona, różnica między skrzydłami i ogonem zostaje cała.
+    // Bez tego przy przechyłach, które widać, stojąca załoga przewracała się co 4 s (test postawa), a ciężki samolot dochodził do granicy przeciążeń.
+    public double PorywWspolny = 0.5, PorywBok = 0.35;   // zgadnięte, dobrane testami burza i postawa
+    double porywSrodek;
+
+    /// <summary>Podmuch burzowy na pasie (układ ciała): w pionie z pola podmuchów w miejscu pasa, w bok na stateczniku pionowym.</summary>
+    W3 PorywNaPasie(Pas pas, double amp)
+    {
+        var p = Poz + Q.Obroc(pas.Poz);
+        double w = amp * (Wiatr.Poryw(p) - porywSrodek);
+        if (pas.Nr < 200) return Q.OdwrocObroc(new W3(0, w, 0));
+        return new W3(PorywBok * amp * Wiatr.Poryw(p + new W3(5000, 0, 9000)), 0, 0);   // boczny słabszy (zgadnięte): zarzuca ogonem
+    }
+
     void Podkrok(double dt)
     {
         Czas += dt;
@@ -521,11 +535,14 @@ public class Samolot
         SilaNosnaStrony[0] = SilaNosnaStrony[1] = 0;
         double klapy = KlapyKat;
         Wiatr.Podrzuty(wysNadWoda, Czas, Poz, out double pdPion, out double pdPrzechyl);
+        double ampPorywu = Wiatr.AmplitudaPorywow(wysNadWoda, Czas, Poz);   // burza: podmuch liczony osobno na każdym pasie skrzydła i usterzenia
+        porywSrodek = ampPorywu > 0 ? (1 - PorywWspolny) * Wiatr.Poryw(Poz) : 0;
         foreach (var pas in Pasy)
         {
             if (!pas.Aktywny) continue;
             var vbPas = vb;
             vbPas.Y -= pdPion + pdPrzechyl * pas.Poz.X / (0.5 * SpanS);
+            if (ampPorywu > 0) vbPas -= PorywNaPasie(pas, ampPorywu);
             double dAlfa = pas.Zwichrzenie + KatZaklinowania;
             double dCl = 0, dClMax = 0, dCd = 0, cm = -0.01;
             if (pas.Klapa && klapy > 0) { dCl = 0.85 * klapy; dClMax = 0.6 * klapy; dCd = 0.045 * klapy * klapy; cm -= 0.10 * klapy; }
@@ -559,10 +576,11 @@ public class Samolot
         {
             double vs = pas.Silnik >= 0 ? vStrumienia[pas.Silnik] * 0.75 : 0;
             W3 f, mP;
+            var vbPas = ampPorywu > 0 ? vb - PorywNaPasie(pas, ampPorywu) : vb;
             if (pas.Nr < 200)
-                f = SilaPasa(pas, vb, rho, vs, KatUsterzenia - eps - SterWys * 0.52, 0, 0, 0, 0, 1, out mP, aspect: 3.4, ia: 3.9, clMax: 1.0);
+                f = SilaPasa(pas, vbPas, rho, vs, KatUsterzenia - eps - SterWys * 0.52, 0, 0, 0, 0, 1, out mP, aspect: 3.4, ia: 3.9, clMax: 1.0);
             else
-                f = SilaPasa(pas, vb, rho, vs * cienKlap, -SterKier * 0.55 * cienKlap, 0, 0, 0, 0, 1, out mP, aspect: 2.4, ia: 3.0, clMax: 1.1);
+                f = SilaPasa(pas, vbPas, rho, vs * cienKlap, -SterKier * 0.55 * cienKlap, 0, 0, 0, 0, 1, out mP, aspect: 2.4, ia: 3.0, clMax: 1.1);
             F += f; M += W3.Cross(pas.Poz, f) + mP;
             pas.Sila = f;
         }
