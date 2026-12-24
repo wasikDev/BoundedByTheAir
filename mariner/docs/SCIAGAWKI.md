@@ -216,13 +216,14 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
   stron i strzelają krótko z 400–150 m — wtedy masz szansę. Celuj w silnik i nasady skrzydeł (zbiorniki bez osłon).
   Trafione Zero dymi albo się pali i spada; meldunki o trafieniach w nas idą do pilotów i mechanika.
 
-## Poza samolotem: skrzydło, pływanie, ryby (każdy, kto stoi)
+## Poza samolotem: spadochron, skrzydło, pływanie, ryby (każdy, kto stoi)
 
-Tylko na wodzie, z rzuconą kotwicą (4 lub Insert) i zatrzymanymi śmigłami.
+Wyjść można zawsze: na wodzie i w locie, silniki i kotwica nie mają znaczenia.
 
+- **W locie:** E przy włazie — skok. **Spacja** — spadochron (czasza wychodzi po minięciu ogona, skacz powyżej ok. 100 m). WASD — ściąganie linek. Po lądowaniu z dala od samolotu **E** — ratownicy odwożą cię na pokład.
 - **E przy włazie** — wyjdź na skrzydło albo grzbiet kadłuba (kabina pilotów, przy dźwigarze, za skrzydłem) lub prosto do wody (właz burtowy przy strzelcach albo wejściowy w dziobie). E przy tym samym miejscu z zewnątrz — wejdź. Pokrywa otwiera się sama i zostaje otwarta: przed startem zamknij ją kliknięciem w uchwyt.
-- WASD chodzenie, **Spacja** skok; przy krawędzi skok do wody. Gdy samolot ruszy, spadasz.
-- **W wodzie:** WASD, Shift szybciej. Na pokład wraca się włazem burtowym za skrzydłem (E). Kto odpłynie dalej niż 200 m, tego przywozi motorówka z tendra.
+- WASD chodzenie, **Spacja** skok; przy krawędzi skok do wody. Gdy samolot rozpędzi się powyżej ok. 15 kt, pęd powietrza cię zrywa.
+- **W wodzie:** WASD, Shift szybciej. Na pokład wraca się włazem burtowym za skrzydłem (E). Dalej niż 200 m od samolotu E wzywa ratowników.
 - **R** — linka ręczna. Przytrzymaj **LPM** i puść: rzut. Gdy bierze, kliknij LPM: zacięcie. Potem trzymaj LPM, żeby ciągnąć, i puść, gdy ryba odjeżdża, bo linka pęknie. Najlepiej bierze o świcie i o zmierzchu.
 
 ## Donoszenie amunicji (każdy, kto stoi)

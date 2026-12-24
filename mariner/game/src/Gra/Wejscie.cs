@@ -73,8 +73,8 @@ public static class Wejscie
         ("namiar_dz", new[] { Key.B }),                  // radio: namiar z ramy DZ dla nawigatora (linia na arkuszu M)   // nadaj wybraną kluczem automatycznym
         ("napraw_inst", new[] { Key.J }),                // naprawa instalacji w locie (stoisz przy uszkodzeniu, trzymasz)
         ("km_obsluga", new[] { Key.R }),                 // strzelec: rączka zamka przy zacięciu / nowa skrzynka amunicji
-        ("wlaz", new[] { Key.E }),                       // stojąc: wyjdź / wejdź włazem na kotwicy (Gra/GraPoza.cs); w fotelu pilota E = pedał
-        ("skok", new[] { Key.Space }),                   // na skrzydle i grzbiecie kadłuba: skok
+        ("wlaz", new[] { Key.E }),                       // stojąc: wyjdź / wejdź włazem, w locie skok (Gra/GraPoza.cs); w fotelu pilota E = pedał
+        ("skok", new[] { Key.Space }),                   // na skrzydle i grzbiecie kadłuba: skok; w powietrzu: spadochron
         ("checklista_dalej", new[] { Key.Period }),           // kartka checklisty na podkładce: następny punkt (Gra/Checklisty.cs)
         ("mapa_czysc", new[] { Key.L }),                 // arkusz nawigatora: wyczyść namiary i kontakty (Gra/MapaNawigatora.cs)
         ("interkom_ptt", new[] { Key.Backslash }),         // trzymaj: mówisz przez interkom do reszty załogi (Gra/InterkomGlos.cs)
@@ -98,7 +98,7 @@ public static class Wejscie
         ("trym_kier_l", "Trymer kierunku w lewo"), ("trym_kier_p", "Trymer kierunku w prawo"),
         ("silnik_1", "Wybierz silnik 1"), ("silnik_2", "Wybierz silnik 2"), ("silnik_oba", "Wybierz oba silniki"),
         ("choragiewka", "Chorągiewka"), ("zaplon", "Zapłon"), ("rozruch", "Rozruch silnika (mechanik)"),
-        ("usiadz", "Usiądź / wstań"), ("wlaz", "Właz (stojąc)"), ("skok", "Skok"),
+        ("usiadz", "Usiądź / wstań"), ("wlaz", "Właz (stojąc)"), ("skok", "Skok / spadochron"),
         ("latarka", "Latarka"), ("lornetka", "Lornetka"), ("kamera", "Kamera"), ("widok3", "Widok zewnętrzny"),
         ("glowa_gora", "Głowa w górę"), ("glowa_dol", "Głowa w dół"), ("glowa_lewo", "Głowa w lewo"), ("glowa_prawo", "Głowa w prawo"), ("glowa_srodek", "Głowa na środek"),
         ("mapa", "Mapa / arkusz nawigatora"), ("mapa_czysc", "Arkusz: wyczyść namiary"), ("checklista_dalej", "Checklista: następny punkt"),

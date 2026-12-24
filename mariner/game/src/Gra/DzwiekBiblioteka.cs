@@ -200,7 +200,7 @@ public partial class Dzwiek
         if (zdarzenia && Drgania.Dno.Nowe is > 0 and var ud) UderzenieFali((float)ud, wKabinie);
         // woda wg prędkości po wodzie
         bool naWodzie = tel[Tel.NaWodzie] > 0.5f;
-        double v = tel[Tel.PoWodzie], wod = naWodzie ? 1 : 0;
+        double v = tel[Tel.PoWodzie], wod = naWodzie ? 1 / (1 + odSamolotu / 25) : 0;
         Glosnosc(tlo[0], ref glT[0], wod * 0.45 * Math.Clamp(1 - v / 10, 0, 1), 4, dt);
         Glosnosc(tlo[1], ref glT[1], wod * 0.7 * Math.Clamp(v / 8, 0, 1) * Math.Clamp((50 - v) / 20, 0, 1), 4, dt, 0.85 + 0.3 * Math.Clamp(v / 40, 0, 1));
         Glosnosc(tlo[2], ref glT[2], wod * Math.Clamp((v - 28) / 25, 0, 1), 4, dt, 0.9 + 0.2 * Math.Clamp((v - 30) / 50, 0, 1));
@@ -209,7 +209,7 @@ public partial class Dzwiek
         Glosnosc(tlo[3], ref glT[3], wKabinie ? Math.Clamp(nz / 1.5, 0, 1) * 0.6 + wod * Math.Clamp(v / 60, 0, 1) * 0.3 + 0.35 * Math.Min(1, Drgania.Dno.Wstrzas) : 0, 3, dt);
         double vw = Math.Clamp(tel[Tel.Tas] / 170, 0, 1.6);
         Glosnosc(tlo[4], ref glT[4], wKabinie ? vw * vw * 0.5 * tlumSluch : 0, 6, dt, 0.85 + 0.3 * Math.Min(vw, 1));
-        Glosnosc(tlo[5], ref glT[5], wKabinie ? vw * 0.7 * Przewiew * tlumSluch : vw * vw * 0.6, 6, dt, 0.85 + 0.3 * Math.Min(vw, 1));
+        Glosnosc(tlo[5], ref glT[5], wKabinie ? vw * 0.7 * Przewiew * tlumSluch : (odSamolotu > 0 ? Math.Pow(Math.Clamp(pedSkoczka / 55, 0, 1.4), 2) * 0.8 + 0.05 : vw * vw * 0.6), 6, dt, 0.85 + 0.3 * Math.Min(vw, 1));
 
         // linki sterów: z szybkości ruchu wolantu (przechylenie) i kolumny (pochylenie)
         float prze = tel[Tel.DrPrze], poch = tel[Tel.DrPoch], klapy = tel[Tel.KlapyKat];
@@ -223,6 +223,10 @@ public partial class Dzwiek
         Glosnosc(mech[3], ref glM[3], (flagi & Tel.DzPompa) != 0 ? 0.5 : 0, 3, dt);
         pPrze = prze; pPoch = poch; pKlapy = klapy;
     }
+
+    double odSamolotu, pedSkoczka;
+    /// <summary>Słuchacz poza samolotem: odległość (m, 0 = na pokładzie) ścisza wodę przy kadłubie, wiatr szumi od jego własnej prędkości.</summary>
+    public void PozaPokladem(double odl, double ped) { odSamolotu = odl; pedSkoczka = ped; }
 
     readonly System.Collections.Generic.Dictionary<string, AudioStream?> efekty = new();
 

@@ -1,5 +1,6 @@
-// Załoga poza samolotem na kotwicy (od 2026-12-22): wyjście włazem na skrzydło i grzbiet kadłuba, skok do wody, pływanie
-// i powrót włazem burtowym. Bez Godota (testy: testy/PozaSamolotemTest.cs).
+// Załoga poza samolotem (od 2026-12-22): wyjście włazem na skrzydło i grzbiet kadłuba, skok do wody, pływanie i powrót włazem
+// burtowym. Od 2026-12-24 wychodzi się zawsze, także z pracującymi silnikami i w locie: pęd powietrza zrywa z kadłuba, a w powietrzu
+// jest spadochron (docs/POZA_SAMOLOTEM.md). Bez Godota (testy: testy/PozaSamolotemTest.cs).
 // Powierzchnia do chodzenia = mapa wysokości z modelu (assets/samolot/PBM3D_gora.bin, tools/models/powierzchnia_gora.py).
 // Stojący i chodzący liczony jest w układzie modelu (jedzie z samolotem), spadający i pływający w świecie (samolot
 // wodzi się na linie kotwicznej niezależnie od pływaka). Położenia włazów 27, 42, 62: docs/Z1_PLAN_WNETRZA.md.
@@ -53,22 +54,44 @@ public readonly record struct Rama(W3 Poz, Kw Q, W3 Cm, W3 V)
 
 public class PozaSamolotem
 {
-    public enum Stan { Wewnatrz, Stoi, Spada, Plywa }
+    public enum Stan { Wewnatrz, Stoi, Spada, Plywa, NaLadzie }
 
     // postawa w sieci (InfoGracza.Postawa); 0–9 zajmuje PostawaZalogi.Kod
     public const byte KodStoi = 10, KodLowi = 11, KodPlywa = 12, KodRyba = 13;   // 13: stoi i trzyma rybę
+    public const byte KodSpada = 14, KodSpadochron = 15, KodLad = 16;   // 12, 14–16: położenie w świecie (InfoGracza.Srodek), nie w układzie samolotu
+    public static bool KodSwiata(byte kod) => kod is KodPlywa or >= KodSpada;
 
     public const double Chod = 1.2;              // m/s, mokra blacha — wolniej niż w kadłubie (1,4)
     public const double Plywanie = 0.9, Kraul = 1.5;   // m/s, w kamizelce i kombinezonie
     public const double Stopien = 0.35;          // m, najwyższy próg (na 25 cm drogi); stromiej = krawędź
     public const double SkokGora = 2.4, SkokPrzod = 1.8;   // m/s
     public const double OczyPlywaka = 0.22;      // m nad wodą
-    public const double PredkoscZrzutu = 3.0;    // m/s: szybszy samolot zrzuca stojących do wody
-    public const double PredkoscWlazu = 1.5;     // m/s: szybszego samolotu nie da się opuścić ani dogonić
-    public const double ZaDaleko = 200;          // m od samolotu: podpływa motorówka z tendra
+    public const double PredkoscZrzutu = 8.0;    // m/s (ok. 15 kt): przy szybszym samolocie pęd powietrza zrywa stojących
+    public const double PredkoscWlazu = 1.5;     // m/s: szybszego samolotu pływak się nie chwyci
+    public const double ZaDaleko = 200;          // m od samolotu: E wzywa ratowników, którzy odwożą na pokład
     public const double ZasiegWlazu = 0.9, ZasiegZWody = 1.8;
 
+    // spadochron: czasza płaska 24 stopy, człowiek ze sprzętem ok. 90 kg → opadanie z równowagi oporu (Cd 0,78) ok. 6,7 m/s
+    public const double Vgraniczna = 55;         // m/s, spadanie bez spadochronu
+    public const double Vopadania = 6.7;         // m/s
+    public const double CzasLinek = 0.9, CzasCzaszy = 1.6;   // s: wyciąganie czaszy i linek, napełnianie
+    public const double Dryf = 1.5, DryfSpadania = 4;        // m/s: ściąganie linek; ułożenie ciała w spadaniu
+    public const double MinWysokosc = 25;        // m: niżej linka nic nie da (zwykły skok ze skrzydła do wody)
+    public const double ChodLad = 1.4, Brod = 0.9;   // m/s; m głębokości, do której się brodzi
+
     public Stan S = Stan.Wewnatrz;
+    public bool Linka;           // wyrwana linka spadochronu
+    public double CzasOtwarcia;  // s od chwili, gdy czasza zaczęła wychodzić (po minięciu samolotu)
+    public double Wypelnienie => S == Stan.Spada && Linka ? Math.Clamp((CzasOtwarcia - CzasLinek) / CzasCzaszy, 0, 1) : 0;
+    public bool Otwarty => Linka && S == Stan.Spada && CzasOtwarcia > 0;
+    public double Uderzenie;     // m/s: groźna część uderzenia o wodę albo ląd w tej klatce (skala RanyZalogi.Uderzenie), 0 = nic
+    public double Wysokosc;      // m nad wodą albo lądem (Spada)
+    public double PrzeciazenieLinek;   // m/s², siła powietrza na skoczka w tej klatce
+    /// <summary>Wiatr na wysokości [m/s] i wysokość lądu albo rafy nad poziomem morza (null = głęboka woda).</summary>
+    public Func<double, W3> Wiatr = _ => W3.Zero;
+    public Func<double, double, double?> Lad = (_, _) => null;
+    public bool WSwiecie => S is Stan.Spada or Stan.Plywa or Stan.NaLadzie;
+    bool zGory;                  // zerwany z grzbietu albo skrzydła: ślizga się po poszyciu, dopóki nie minie samolotu
     public W3 M;                 // stopy (Stoi) — układ modelu; w wodzie i w powietrzu przeliczane z Swiat
     public W3 Swiat;             // Spada: stopy, Plywa: punkt na powierzchni przy głowie; świat
     public W3 V;                 // świat, m/s
@@ -103,33 +126,33 @@ public class PozaSamolotem
 
     public bool Na => S != Stan.Wewnatrz;
 
-    /// <summary>Właz w zasięgu: stojącego w środku (stopy, układ modelu) albo będącego na zewnątrz; null = żaden. Z kilku ten, na który patrzy (kier).</summary>
-    public WlazZalogi? WlazObok(W3 stopy, W3 kier = default)
+    /// <summary>Właz w zasięgu: stojącego w środku (stopy, układ modelu) albo będącego na zewnątrz; null = żaden. Z kilku ten, na który patrzy (kier).
+    /// Lezy: przewrócony albo rzucany po kadłubie, więc wysokość stóp się nie liczy.</summary>
+    public WlazZalogi? WlazObok(W3 stopy, W3 kier = default, bool lezy = false)
     {
         WlazZalogi? best = null; double bd = 1e9;
         foreach (var w in Wlazy)
         {
-            if (S is Stan.Stoi && w.DoWody || S == Stan.Plywa && !w.DoWody || S == Stan.Spada) continue;
+            if (S is Stan.Stoi && w.DoWody || S is Stan.Plywa or Stan.NaLadzie && !w.DoWody || S == Stan.Spada) continue;
             var c = S == Stan.Wewnatrz ? w.Wewn : w.Zewn;
             double dx = stopy.X - c.X, dz = stopy.Z - c.Z, d = Math.Sqrt(dx * dx + dz * dz);
-            if (S == Stan.Wewnatrz && Math.Abs(stopy.Y - c.Y) > 0.5) continue;
+            if (S == Stan.Wewnatrz && Math.Abs(stopy.Y - c.Y) > (lezy ? 1.8 : 0.5)) continue;
             double ox = w.Zewn.X - stopy.X, oz = w.Zewn.Z - stopy.Z, od = Math.Sqrt(ox * ox + oz * oz);
             if (S == Stan.Wewnatrz && w.DoWody) d = Math.Min(d, od * 0.85);   // w drzwiach: liczy się też odległość od otworu
-            if (d >= (S == Stan.Plywa ? ZasiegZWody : ZasiegWlazu)) continue;
+            if (d >= (S is Stan.Plywa or Stan.NaLadzie ? ZasiegZWody : ZasiegWlazu)) continue;
             if (w.DoWody && od > 0.05) d -= 0.5 * (ox * kier.X + oz * kier.Z) / od;
             if (d < bd) { bd = d; best = w; }
         }
         return best;
     }
 
-    /// <summary>Czemu nie można teraz wyjść; "" = można.</summary>
-    public static string Przeszkoda(bool naWodzie, double predkosc, bool kotwica, double obrotyMax) =>
-        !naWodzie ? "samolot nie stoi na wodzie" : obrotyMax > 30 ? "najpierw zatrzymajcie silniki" : !kotwica ? "najpierw rzućcie kotwicę (pilot, klawisz 4 lub Insert)"
-        : predkosc > PredkoscWlazu ? "samolot jeszcze płynie" : "";
+    /// <summary>Samolot jedzie albo leci tak szybko, że pęd powietrza zrywa stojącego na zewnątrz.</summary>
+    public static bool Zrywa(W3 v) => Math.Sqrt(v.X * v.X + v.Z * v.Z) > PredkoscZrzutu || Math.Abs(v.Y) > PredkoscZrzutu;
 
+    /// <summary>Wyjście włazem; działa zawsze (silniki, kotwica i prędkość nie mają znaczenia).</summary>
     public void Wyjdz(WlazZalogi w, Rama r)
     {
-        V = r.V; Plusk = 0;
+        V = r.V; Plusk = Uderzenie = 0; Linka = false; CzasOtwarcia = 0; zGory = false;
         if (w.DoWody)
         {   // przez burtę: głową na zewnątrz poszycia i skok
             S = Stan.Spada;
@@ -137,11 +160,32 @@ public class PozaSamolotem
             M = new W3(w.Zewn.X + zn * 0.45, w.Zewn.Y - 0.3, w.Zewn.Z);
             Swiat = r.Swiat(M); V += r.Q.Obroc(new W3(zn * 1.0, 0.3, 0));
         }
-        else { S = Stan.Stoi; M = w.Zewn; Swiat = r.Swiat(M); }
+        else
+        {
+            S = Stan.Stoi; M = w.Zewn; Swiat = r.Swiat(M);
+            if (Zrywa(r.V)) Zerwij(r);
+        }
     }
 
+    /// <summary>Pęd powietrza podrywa człowieka z poszycia i niesie do tyłu, nad ogonem.</summary>
+    void Zerwij(Rama r)
+    {
+        S = Stan.Spada; zGory = true; Linka = false; CzasOtwarcia = 0;
+        V = r.V + r.Q.Obroc(new W3(0, 2.0, 5.0));
+    }
+
+    /// <summary>Wyrwanie linki spadochronu. Czasza wychodzi dopiero po minięciu samolotu: instrukcja AN 01-35ED-1 (sekcja IV)
+    /// ostrzega, że otwarta za wcześnie przy przednich wyjściach owija się o kadłub.</summary>
+    public bool Pociagnij()
+    {
+        if (S != Stan.Spada || Linka || Wysokosc < MinWysokosc) return false;
+        Linka = true; CzasOtwarcia = 0; return true;
+    }
+
+    bool Minal(W3 m) => m.Z > geo.Kadlub.Dlugosc + 1 || m.Z < -8 || Math.Abs(m.X) > 21 || m.Y < -5 || m.Y > 14;
+
     /// <summary>Wraca do środka przez właz; zwraca stopy w kadłubie.</summary>
-    public W3 Wejdz(WlazZalogi w) { S = Stan.Wewnatrz; V = W3.Zero; return w.Wewn; }
+    public W3 Wejdz(WlazZalogi w) { Reset(); return w.Wewn; }
     /// <summary>Punkt modelu tuż pod poszyciem skrzydła lub kadłuba (haczyk rzucony na samolot).</summary>
     public bool NaPoszyciu(W3 m) => Gora(m.X, m.Z) is > 0 and double g && m.Y < g && m.Y > g - 0.6;
 
@@ -152,7 +196,14 @@ public class PozaSamolotem
         if (wWodzie) { Swiat = new W3(Swiat.X, woda(Swiat.X, Swiat.Z), Swiat.Z); M = r.Model(Swiat); }
     }
 
-    public void Reset() { S = Stan.Wewnatrz; V = W3.Zero; }
+    public void Reset() { S = Stan.Wewnatrz; V = W3.Zero; Linka = zGory = false; CzasOtwarcia = Plusk = Uderzenie = 0; }
+
+    /// <summary>Próby i zrzuty: w powietrzu w punkcie m układu modelu, z czaszą otwartą albo bez.</summary>
+    public void PostawWPowietrzu(W3 m, bool czasza, Rama r)
+    {
+        Reset(); S = Stan.Spada; M = m; Swiat = r.Swiat(m); Linka = czasza; CzasOtwarcia = czasza ? 20 : 0; Wysokosc = Swiat.Y;
+        V = Wiatr(Swiat.Y) + new W3(0, czasza ? -Vopadania : -Vgraniczna, 0);
+    }
 
     double Gora(double x, double z) { double h = gora.H(x, z); return h > 0 ? h + Ugiecie(x) : 0; }
 
@@ -170,10 +221,11 @@ public class PozaSamolotem
     /// mnoznik = rana; woda(x, z) = wysokość fali w świecie.</summary>
     public void Krok(double dt, Rama r, W3 ruch, bool skok, bool szybko, double mnoznik, Func<double, double, double> woda)
     {
-        Plusk = 0; Zrzucony = false; Droga = 0;
+        Plusk = Uderzenie = PrzeciazenieLinek = 0; Zrzucony = false; Droga = 0;
         if (S == Stan.Wewnatrz || dt <= 0) return;
         if (S == Stan.Stoi) KrokStoi(dt, r, ruch, skok, mnoznik, woda);
-        else if (S == Stan.Spada) KrokSpada(dt, r, woda);
+        else if (S == Stan.Spada) KrokSpada(dt, r, ruch, mnoznik, woda);
+        else if (S == Stan.NaLadzie) KrokLad(dt, r, ruch, mnoznik, woda);
         else KrokPlywa(dt, r, ruch, szybko, mnoznik, woda);
     }
 
@@ -198,22 +250,35 @@ public class PozaSamolotem
         if (skok && mn > 0)
         {
             var k = ruch.Dl > 0.1 ? ruch * (1 / ruch.Dl) : W3.Zero;
-            S = Stan.Spada; V = r.V + r.Q.Obroc(k * SkokPrzod) + new W3(0, SkokGora, 0);
+            S = Stan.Spada; zGory = Linka = false; CzasOtwarcia = 0; V = r.V + r.Q.Obroc(k * SkokPrzod) + new W3(0, SkokGora, 0);
         }
-        else if (Math.Sqrt(r.V.X * r.V.X + r.V.Z * r.V.Z) > PredkoscZrzutu) { S = Stan.Spada; V = r.V + new W3(0, 1, 0); Zrzucony = true; }
+        else if (Zrywa(r.V)) { Zerwij(r); Zrzucony = true; }
         else if (Swiat.Y < woda(Swiat.X, Swiat.Z) - 0.6) Wpadl(woda);   // samolot tonie albo końcówka skrzydła pod wodą
     }
 
-    void KrokSpada(double dt, Rama r, Func<double, double, double> woda)
+    void KrokSpada(double dt, Rama r, W3 ruch, double mn, Func<double, double, double> woda)
     {
         int n = Math.Max(1, (int)Math.Ceiling(dt / 0.01)); double h = dt / n;
         for (int i = 0; i < n; i++)
         {
-            double yPrzed = r.Model(Swiat).Y;
-            V += new W3(0, -Jedn.G, 0) * h;
+            var m0 = r.Model(Swiat); double yPrzed = m0.Y;
+            if (Linka && (CzasOtwarcia > 0 || Minal(m0))) CzasOtwarcia += h;
+            // opór powietrza: współczynnik rośnie z napełnieniem czaszy; WASD przesuwa skoczka względem powietrza
+            double nap = Wypelnienie, kr = Jedn.G / (Vgraniczna * Vgraniczna), ko = Jedn.G / (Vopadania * Vopadania), k = kr + (ko - kr) * nap * nap;
+            var vr = V - Wiatr(Swiat.Y) - ruch * ((nap > 0.5 ? Dryf : DryfSpadania) * mn);
+            var opor = vr * (-k * vr.Dl); PrzeciazenieLinek = Math.Max(PrzeciazenieLinek, opor.Dl);
+            V += (opor + new W3(0, -Jedn.G, 0)) * h;
             Swiat += V * h;
             var m = r.Model(Swiat); double g = Gora(m.X, m.Z);
-            if (g > 0 && m.Y <= g && yPrzed >= g - 0.15 && (V - r.V).Y < 0)
+            if (zGory && g > 0)
+            {   // zerwany przez pęd powietrza: ślizga się po grzbiecie i nad statecznikiem, nie wpada w głąb modelu
+                if (m.Y <= g)
+                {
+                    Swiat = r.Swiat(new W3(m.X, g + 0.02, m.Z));
+                    var vm = r.Q.Sprzezony.Obroc(V - r.V); V = r.V + r.Q.Obroc(new W3(vm.X, Math.Max(vm.Y, 0.5), Math.Max(vm.Z, 3)));
+                }
+            }
+            else if (g > 0 && m.Y <= g && yPrzed >= g - 0.15 && (V - r.V).Y < 0)
             {   // stopy na poszyciu: płasko — staje, na stromej burcie zsuwa się dalej na zewnątrz
                 if (Plaskie(m.X, m.Z)) { S = Stan.Stoi; M = new W3(m.X, g, m.Z); Swiat = r.Swiat(M); V = W3.Zero; return; }
                 double hx = 0.1, gx = (Gora(m.X - hx, m.Z) is > 0 and double a ? a : g - 0.2) - (Gora(m.X + hx, m.Z) is > 0 and double b ? b : g - 0.2);
@@ -223,14 +288,31 @@ public class PozaSamolotem
                 Swiat = r.Swiat(new W3(m.X, g + 0.01, m.Z) + bok * 0.02);
                 V = r.V + r.Q.Obroc(bok * 1.2) + new W3(0, -0.6, 0);
             }
-            if (Swiat.Y < woda(Swiat.X, Swiat.Z) - 0.5) { Plusk = Math.Max(0.5, r.V.Y - V.Y); Wpadl(woda); return; }
+            if (zGory && Minal(m)) zGory = false;
+            double eta = woda(Swiat.X, Swiat.Z);
+            if (Swiat.Y < 40 && Lad(Swiat.X, Swiat.Z) is double lad && lad > eta - Brod && Swiat.Y <= lad)
+            {
+                Uderzenie = Math.Max(0, V.Dl - (Vopadania + 1)) * 1.6;   // pod czaszą bez szkody; upadek na piasek boli szybciej niż woda
+                S = Stan.NaLadzie; V = W3.Zero; Swiat = new W3(Swiat.X, lad, Swiat.Z); M = r.Model(Swiat); return;
+            }
+            if (Swiat.Y < eta - 0.5) { Plusk = Math.Max(0.5, r.V.Y - V.Y); Uderzenie = Math.Max(0, V.Dl - 14) * 0.75; Wpadl(woda); return; }
         }
         M = r.Model(Swiat);
+        Wysokosc = Swiat.Y - Math.Max(woda(Swiat.X, Swiat.Z), Lad(Swiat.X, Swiat.Z) ?? -99);
     }
 
     /// <summary>Da się stać: w promieniu 25 cm w którąś stronę da się postawić krok w obie strony tej osi.</summary>
     bool Plaskie(double x, double z) =>
         Krok1(x, z, 0.01, 0, out _) && Krok1(x, z, -0.01, 0, out _) || Krok1(x, z, 0, 0.01, out _) && Krok1(x, z, 0, -0.01, out _);
+
+    /// <summary>Chodzenie po wysepce i brodzenie po rafie; głębiej płynie.</summary>
+    void KrokLad(double dt, Rama r, W3 ruch, double mn, Func<double, double, double> woda)
+    {
+        double x = Swiat.X + ruch.X * ChodLad * mn * dt, z = Swiat.Z + ruch.Z * ChodLad * mn * dt, eta = woda(x, z);
+        if (Lad(x, z) is not double h || h < eta - Brod - 0.1) { S = Stan.Plywa; V = W3.Zero; Swiat = new W3(x, eta, z); M = r.Model(Swiat); return; }
+        Droga = Math.Sqrt((x - Swiat.X) * (x - Swiat.X) + (z - Swiat.Z) * (z - Swiat.Z));
+        Swiat = new W3(x, Swiat.Y + (h - Swiat.Y) * Math.Min(1, dt / 0.1), z); M = r.Model(Swiat);
+    }
 
     void Wpadl(Func<double, double, double> woda)
     {
@@ -245,6 +327,7 @@ public class PozaSamolotem
         double x = Swiat.X + V.X * dt, z = Swiat.Z + V.Z * dt;
         Droga = Math.Sqrt(V.X * V.X + V.Z * V.Z) * dt;
         double eta = woda(x, z);
+        if (Lad(x, z) is double dno && dno > eta - Brod) { S = Stan.NaLadzie; V = W3.Zero; Swiat = new W3(x, dno, z); M = r.Model(Swiat); return; }
         double y = Swiat.Y + (eta - Swiat.Y) * Math.Min(1, dt / 0.25);   // kamizelka: idzie z falą
         Swiat = new W3(x, y, z);
         M = r.Model(Swiat);
@@ -290,5 +373,5 @@ public class PozaSamolotem
     }
 
     /// <summary>Kod postawy do sieci (0 = w środku).</summary>
-    public byte Kod(bool lowi) => S switch { Stan.Wewnatrz => 0, Stan.Plywa => KodPlywa, _ => lowi ? KodLowi : KodStoi };
+    public byte Kod(bool lowi) => S switch { Stan.Wewnatrz => 0, Stan.Plywa => KodPlywa, Stan.NaLadzie => KodLad, Stan.Spada => Otwarty ? KodSpadochron : KodSpada, _ => lowi ? KodLowi : KodStoi };
 }
