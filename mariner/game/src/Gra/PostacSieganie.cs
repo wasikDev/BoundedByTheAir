@@ -68,7 +68,7 @@ public partial class PostacModel
     {
         kolejka.Clear();
         foreach (var r in rece) if (r.Czynna) { r.Czynna = false; r.Idx = -1; r.K = 0; poprzStan = -1; }
-        sklon = Quaternion.Identity; wyciag = 0; prowadzi = -1;
+        sklon = Quaternion.Identity; wyciag = 0; przes = Vector3.Zero; prowadzi = -1;
     }
 
     float? Zacznij(int idx, float trzymaj)
@@ -80,8 +80,9 @@ public partial class PostacModel
         var c = Cel(idx)!.Value;
         r.Czynna = true; r.Idx = idx; r.Chwyt = c.Chwyt; r.Start = r.Pos; r.KStart = r.K; r.ZawiasStart = r.Zawias;
         r.T0 = zegar; r.OstatniRuch = zegar; r.Trzymaj = trzymaj;
-        r.T = Mathf.Clamp(0.16f + 0.55f * r.Pos.DistanceTo(c.P), DojazdMin, DojazdMax);
-        prowadzi = s; sklonStart = sklon; wyciagStart = wyciag;
+        r.T = Mathf.Clamp(0.16f + 0.55f * r.Pos.DistanceTo(c.P), DojazdMin, DojazdMax)
+            + 0.7f * Mathf.Max(0, Sklon(Oczysc(biodra!.Transform), s, c.P, c.Chwyt).Przes.DistanceTo(przes));   // całe ciało rusza się wolniej niż sama ręka
+        prowadzi = s; sklonStart = sklon; wyciagStart = wyciag; przesStart = przes;
         return r.T;
     }
 
@@ -101,7 +102,7 @@ public partial class PostacModel
         int s = l.X >= 0 ? 1 : 0;
         if (!Wolna(s)) s = 1 - s;
         if (!Wolna(s)) return -1;
-        var (q, u) = Sklon(kt, s, c.P, c.Chwyt); var bark = Bark(kt, s, q, c.P, u);
+        var (q, u, pr) = Sklon(kt, s, c.P, c.Chwyt); var bark = Bark(new Transform3D(kt.Basis, kt.Origin + pr), s, q, c.P, u);
         return bark.DistanceTo(c.P) - Zasieg(s, c.Chwyt) > NajdalejBrakuje ? -1 : s;
     }
 
@@ -125,10 +126,10 @@ public partial class PostacModel
     }
 
     /// <summary>Najmniejsze pochylenie i skręt tułowia, przy którym ręka dosięga (układ bioder).</summary>
-    (Quaternion Q, float U) Sklon(Transform3D kt, int s, Vector3 p, bool chwyt)
+    (Quaternion Q, float U, Vector3 Przes) Sklon(Transform3D kt, int s, Vector3 p, bool chwyt)
     {
         float zas = Zasieg(s, chwyt);
-        if (Bark(kt, s, Quaternion.Identity, p, 0).DistanceTo(p) <= zas) return (Quaternion.Identity, 0);
+        if (Bark(kt, s, Quaternion.Identity, p, 0).DistanceTo(p) <= zas) return (Quaternion.Identity, 0, Vector3.Zero);
         var l = kt.Basis.Inverse() * (p - kt.Origin / Skala);
         var poz = new Vector3(l.X, 0, l.Z);
         var k = poz.LengthSquared() > 1e-4f ? poz.Normalized() : Vector3.Forward;
@@ -140,11 +141,51 @@ public partial class PostacModel
         var os = Vector3.Up.Cross(k).Normalized();
         Quaternion Q(float u) => new Quaternion(os, maks * u) * new Quaternion(Vector3.Up, skret * u);
         // element nad głową: pochylenie oddala bark, wystarczy sam wysunięty bark
-        if (Bark(kt, s, Quaternion.Identity, p, 1).DistanceTo(p) is var prosto && (prosto <= zas || prosto <= Bark(kt, s, Q(1), p, 1).DistanceTo(p))) return (Quaternion.Identity, 1);
-        if (Bark(kt, s, Q(1), p, 1).DistanceTo(p) > zas) return (Q(1), 1);
+        var qm = Q(1);
+        if (Bark(kt, s, Quaternion.Identity, p, 1).DistanceTo(p) is var prosto && prosto <= Bark(kt, s, qm, p, 1).DistanceTo(p)) qm = Quaternion.Identity;
+        if (prosto <= zas) return (Quaternion.Identity, 1, Vector3.Zero);
+        if (Bark(kt, s, qm, p, 1).DistanceTo(p) > zas) return Przesun(kt, s, p, zas, qm, siedzi);
         float a = 0, b = 1;
         for (int i = 0; i < 9; i++) { float m = (a + b) / 2; if (Bark(kt, s, Q(m), p, m).DistanceTo(p) > zas) a = m; else b = m; }
-        return (Q(b), b);
+        return (Q(b), b, Vector3.Zero);
+    }
+
+    const float PrzesFotel = 0.36f, PrzesStoi = 0.40f, PrzesWstaje = 0.75f, ObrotOd = 1.2f, ObrotMaks = 1.3f, ObrotStojac = 2.3f, DoTylu = 0.06f;     // [m] o tyle najwyżej przesuną się biodra; stopy zostają na miejscu
+    Vector3 przesStart, przes;               // przesunięcie bioder (układ awatara, m)
+    /// <summary>Samo pochylenie nie wystarcza: tułów schyla się głębiej, a biodra przesuwają się w stronę elementu (do wysokiego siedzący unosi się
+    /// z fotela, do niskiego stojący przykuca). Pierwszy taki układ, który dosięga; gdy żaden, najbliższy.</summary>
+    (Quaternion, float, Vector3) Przesun(Transform3D kt, int s, Vector3 p, float zas, Quaternion q, bool siedzi)
+    {
+        bool ciasno = fotelTeraz.StartsWith("turret");
+        var d = p - Bark(kt, s, q, p, 1); float poziom = new Vector2(d.X, d.Z).Length();
+        d.Y = siedzi ? Mathf.Clamp(d.Y, 0.12f * poziom, 0.7f * poziom + 0.1f) : Mathf.Max(d.Y, -poziom - 0.1f);   // siedzący: poduszka pod spodem
+        d = d.Normalized(); float wstaje = siedzi && !ciasno ? Mathf.Clamp((d.Y - 0.2f) / 0.15f, 0, 1) : 0;
+        d *= ciasno ? 0.10f : siedzi ? Mathf.Lerp(PrzesFotel, PrzesWstaje, wstaje) : PrzesStoi;
+        // element z tyłu: obraca się do niego cały tułów
+        var l = kt.Basis.Inverse() * (p - kt.Origin / Skala);
+        float kat = Mathf.Atan2(-l.X, -l.Z), obrot = ciasno ? 0 : Mathf.Sign(kat) * Mathf.Clamp(Mathf.Abs(kat) - ObrotOd * (1 - wstaje), 0, Mathf.Lerp(ObrotMaks, ObrotStojac, wstaje));
+        float glebiej = ciasno ? 0 : Mathf.Lerp(siedzi ? 0.7f : 0.5f, -0.85f, wstaje);   // gdy wstaje do wysokiego elementu, prostuje się
+        (Quaternion Q, Vector3 D) U(float t) => ((Quaternion.Identity.Slerp(q, 1 + glebiej * t) * new Quaternion(Vector3.Up, obrot * t)).Normalized(), DoOparcia(d * t));
+        // za plecami jest oparcie: siedzący przesuwa biodra na bok i do przodu, do tyłu tylko tyle, ile zwolniło pochylenie
+        Vector3 DoOparcia(Vector3 v)
+        {
+            if (!siedzi || wstaje >= 1 || fotelTeraz == "bombardier") return v;   // bombardier siedzi na poduszce bez oparcia
+            var w = kt.Basis.Inverse() * v; w.Z = Mathf.Min(w.Z, Mathf.Lerp(DoTylu, 1, wstaje)); return kt.Basis * w;
+        }
+        float Odl(float t) { var (qt, dt) = U(t); return Bark(new Transform3D(kt.Basis, kt.Origin + dt), s, qt, p, 1).DistanceTo(p); }
+        const int N = 12; float naj = 0, odl = Odl(0);
+        for (int k = 1; k <= N; k++)
+        {
+            float t = k / (float)N, o = Odl(t);
+            if (o <= zas)
+            {
+                float a = t - 1f / N, b = t;
+                for (int i = 0; i < 7; i++) { float m = (a + b) / 2; if (Odl(m) > zas) a = m; else b = m; }
+                var (qb, db) = U(b); return (qb, 1, db);
+            }
+            if (o < odl) { odl = o; naj = t; }
+        }
+        var (qn, dn) = U(naj); return (qn, 1, dn);
     }
     string fotelTeraz => klatkaFotela + 1 >= Engine.GetProcessFrames() ? fotel : "";
 
@@ -162,7 +203,7 @@ public partial class PostacModel
     /// <summary>Co klatkę przed ułożeniem kości: koniec trzymania, kolejka, powrót; daje pochylenie tułowia.</summary>
     Quaternion KrokSiegania(Transform3D kt)
     {
-        if (!Siega) return Quaternion.Identity;
+        if (!Siega) { przes = Vector3.Zero; return Quaternion.Identity; }
         for (int s = 0; s < 2; s++)
         {
             var r = rece[s];
@@ -173,14 +214,14 @@ public partial class PostacModel
             bool dalej = kolejka.Count > 0 && odDotyku > DotykKolejki && zegar - r.OstatniRuch > DotykKolejki;
             bool koniec = odDotyku > Dotyk && zegar - r.OstatniRuch > r.Trzymaj && !(Wcisniety?.Invoke(r.Idx) ?? false);
             if (!dalej && !koniec && Wolna(s)) continue;
-            r.Idx = -1; r.Start = r.Pos; r.KStart = r.K; r.ZawiasStart = r.Zawias; r.T0 = zegar; r.T = Powrot; sklonStart = sklon; wyciagStart = wyciag;
+            r.Idx = -1; r.Start = r.Pos; r.KStart = r.K; r.ZawiasStart = r.Zawias; r.T0 = zegar; r.T = Powrot + 0.7f * przes.Length(); sklonStart = sklon; wyciagStart = wyciag; przesStart = przes;
             while (kolejka.Count > 0 && Zacznij(kolejka.Dequeue(), 0) == null) { }
         }
         if (prowadzi < 0) return Quaternion.Identity;
         var p = rece[prowadzi];
         float u = p.Czynna ? Gladko(Mathf.Clamp((float)((zegar - p.T0) / p.T), 0, 1)) : 1;
-        var (cel, wyc) = p.Idx >= 0 && Cel(p.Idx) is { } c ? Sklon(kt, prowadzi, c.P, c.Chwyt) : (Quaternion.Identity, 0f);
-        wyciag = Mathf.Lerp(wyciagStart, wyc, u);
+        var (cel, wyc, prz) = p.Idx >= 0 && Cel(p.Idx) is { } c ? Sklon(kt, prowadzi, c.P, c.Chwyt) : (Quaternion.Identity, 0f, Vector3.Zero);
+        wyciag = Mathf.Lerp(wyciagStart, wyc, u); przes = przesStart.Lerp(prz, u);
         return sklon = sklonStart.Slerp(cel, u).Normalized();
     }
 
@@ -213,11 +254,47 @@ public partial class PostacModel
         cel = r.Pos; zawias = r.Zawias;
     }
 
+    /// <summary>0 = siedzi, 1 = podniósł się z fotela, żeby dosięgnąć.</summary>
+    float Wstal => Mathf.Clamp((przes.Y - 0.12f) / 0.2f, 0, 1);
+
+    /// <summary>Wstając do elementu z tyłu, postać obraca się razem z nogami.</summary>
+    Basis ObrotNog()
+    {
+        float w = Wstal; if (w <= 0) return Basis.Identity;
+        var f = new Basis(sklon) * Vector3.Forward;
+        return new Basis(Vector3.Up, Mathf.Atan2(-f.X, -f.Z) * w);
+    }
+
+    /// <summary>Miednica idzie za tułowiem częściowo; u siedzącego nie skręca się, bo biodro weszłoby w oparcie.</summary>
+    Quaternion ObrotMiednicy(Quaternion skl)
+    {
+        var skret = new Quaternion(0, skl.Y, 0, skl.W); if (skret.LengthSquared() < 1e-6f) return skl;
+        bool siedzi = Mathf.Abs(udo[0]!.Rotation.X) > 1.2f;
+        var nogi = ObrotNog().GetRotationQuaternion();
+        return nogi.Slerp(siedzi && Wstal < 1 ? nogi * (skl * skret.Normalized().Inverse()) : skl, 0.35f);
+    }
+    /// <summary>Przegląd: o ile [m] pośladki są dalej w tył niż przy siedzeniu prosto.</summary>
+    public float TylMiednicy { get; private set; }
+
+    /// <summary>Biodra odjechały, stopa zostaje: udo i łydka zginają się tak, żeby stopa była tam, gdzie przedtem (obroty całych kości).</summary>
+    (Vector3 Udo, Vector3 Lydka) NogaDoStopy(Vector3 biodro, Vector3 stopaCel, Vector3 kolanoPrzed, float l1, float l2)
+    {
+        // biodra za daleko od stopy: stopa robi krok po podłodze za nimi
+        float zas = (l1 + l2) * 0.97f, h = biodro.Y - stopaCel.Y;
+        var bok = new Vector3(stopaCel.X - biodro.X, 0, stopaCel.Z - biodro.Z); float r = Mathf.Sqrt(Mathf.Max(0, zas * zas - h * h));
+        if (bok.Length() > r) stopaCel = new Vector3(biodro.X, stopaCel.Y, biodro.Z) + bok.Normalized() * r;
+        var d = stopaCel - biodro; float dl = Mathf.Clamp(d.Length(), 0.15f, (l1 + l2) * 0.998f); d = d.Normalized();
+        var w = kolanoPrzed - biodro; w -= d * w.Dot(d); w = w.LengthSquared() > 1e-5f ? w.Normalized() : Vector3.Forward;
+        float c = Mathf.Clamp((l1 * l1 + dl * dl - l2 * l2) / (2 * l1 * dl), -1, 1);
+        var kolano = biodro + (d * c + w * Mathf.Sqrt(1 - c * c)) * l1;
+        return ((kolano - biodro).Normalized(), (biodro + d * dl - kolano).Normalized());
+    }
+
     Vector3 SpoczynekNadgarstka(int s) => ostatniNadgarstek[s];
     readonly Vector3[] ostatniNadgarstek = new Vector3[2];
 
     /// <summary>Przegląd (--audyt-siegania): od razu ułożona ręka na elemencie; punkty w układzie awatara [m]: bark, łokieć, nadgarstek, palce i brakująca odległość.</summary>
-    public (int Reka, Vector3 Bark, Vector3 Lokiec, Vector3 Nadg, Vector3 Palce, float Brak, float Sklon)? Sprawdz(int idx, float ulamek = 1)
+    public (int Reka, Vector3 Bark, Vector3 Lokiec, Vector3 Nadg, Vector3 Palce, float Brak, float Sklon, Vector3 Biodra, Vector3 Oczy, float Przes)? Sprawdz(int idx, float ulamek = 1)
     {
         PrzerwijSieganie(); _Process(0);
         if (Zacznij(idx, 9) == null) return null;
@@ -226,6 +303,6 @@ public partial class PostacModel
         var c = Cel(idx)!.Value; int d = I(K.Dlon, s);
         float dl = c.Chwyt ? DlonDoChwytu : DlonDoPalcow;
         var pd = poza[I(K.Przedramie, s)].Origin; var palce = poza[d].Origin + (poza[d].Origin - pd).Normalized() * dl;
-        return (s, poza[I(K.Ramie, s)].Origin * Skala, pd * Skala, poza[d].Origin * Skala, palce * Skala, palce.DistanceTo(c.P) * Skala, 2 * Mathf.Acos(Mathf.Clamp(Mathf.Abs(sklon.W), 0, 1)));
+        return (s, poza[I(K.Ramie, s)].Origin * Skala, pd * Skala, poza[d].Origin * Skala, palce * Skala, palce.DistanceTo(c.P) * Skala, 2 * Mathf.Acos(Mathf.Clamp(Mathf.Abs(sklon.W), 0, 1)), poza[(int)K.Miednica].Origin * Skala, poza[(int)K.Glowa].Origin * Skala + Vector3.Up * 0.08f, przes.Length());
     }
 }

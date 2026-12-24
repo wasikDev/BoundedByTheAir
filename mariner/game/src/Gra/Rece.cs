@@ -75,8 +75,8 @@ public partial class Gra
                 if ((siec.Gracze.GetValueOrDefault(id) ?? siec.Boty.GetValueOrDefault((int)(-100 - id)))?.Fotel == f && MozeSiegac(id)) a.GetNodeOrNull<PostacModel>("Model")?.Siegnij(Kabina.I("RADIO_KLUCZ"), 3f);
         }
         if (siegaTest != "" && czasGry > 1)
-            foreach (var kv in siegaTest.Split(','))   // zrzuty: --siega=stanowisko:ELEMENT,… dłoń bota leży na elemencie
-                if (kv.Split(':') is { Length: 2 } p && Kabina.Jest(p[1])) Dlon(Siec.IdBota(KluczeFoteli.IndexOf(p[0])), Kabina.I(p[1]));
+            foreach (var kv in siegaTest.Split(','))   // zrzuty: --siega=stanowisko:ELEMENT,… dłoń siedzącego leży na elemencie
+                if (kv.Split(':') is { Length: 2 } p && Kabina.Jest(p[1])) Dlon(siec.Gracze.Values.FirstOrDefault(g => g.Id != siec.MojeId && g.Fotel == KluczeFoteli.IndexOf(p[0]))?.Id ?? Siec.IdBota(KluczeFoteli.IndexOf(p[0])), Kabina.I(p[1]));
         if (audytSiegania != "" && czasGry > 2) { AudytSiegania(audytSiegania); audytSiegania = ""; GetTree().Quit(); }
     }
 
@@ -87,7 +87,7 @@ public partial class Gra
         var a = ZrobAwatar("bot"); wnetrze.AddChild(a);
         var pm = a.GetNode<PostacModel>("Model");
         string F(float v) => v.ToString("0.000", CultureInfo.InvariantCulture);
-        var sb = new StringBuilder("stanowisko\tid\todl_oczu\treka\tbrak\tsklon_st\tkolizje\tkolizje_droga\tpalce\n");
+        var sb = new StringBuilder("stanowisko\tid\todl_oczu\treka\tbrak\tsklon_st\tkolizje\tkolizje_droga\tpalce\tprzes\ttulow\ttyl\n");
         for (int f = 0; f < Fotele.Count; f++)
         {
             UstawAwatar(a, f, Vector3.Zero, KierFoteli[f], 0, true);
@@ -99,17 +99,20 @@ public partial class Gra
                 bool blizej = false; for (int g = 0; g < Fotele.Count; g++) if (g != f && kokpit.MiejsceChwytu(i, Fotele[g]) is { } mg && mg.P.DistanceTo(Fotele[g]) < odl - 0.15f) blizej = true;
                 if (blizej) continue;
                 pm.Siedzi(KluczeFoteli[f], true);
-                string Kol((int Reka, Vector3 Bark, Vector3 Lokiec, Vector3 Nadg, Vector3 Palce, float Brak, float Sklon) r)
+                string Kol((int Reka, Vector3 Bark, Vector3 Lokiec, Vector3 Nadg, Vector3 Palce, float Brak, float Sklon, Vector3 Biodra, Vector3 Oczy, float Przes) r)
                 {
                     var t = a.Transform; var k = (r.Palce - r.Nadg).Normalized();
                     var s = new HashSet<string>();
                     kokpit.Przeszkody(t * r.Bark, t * r.Lokiec, i, s); kokpit.Przeszkody(t * r.Lokiec, t * r.Nadg, i, s); kokpit.Przeszkody(t * r.Nadg, t * (r.Palce - k * 0.03f), i, s);
                     return string.Join(",", s);
                 }
-                if (pm.Sprawdz(i) is not { } w) { sb.Append($"{KluczeFoteli[f]}\t{Kabina.Def[i].Id}\t{F(odl)}\t-\t9\t0\t\t\t\n"); continue; }
+                if (pm.Sprawdz(i) is not { } w) { sb.Append($"{KluczeFoteli[f]}\t{Kabina.Def[i].Id}\t{F(odl)}\t-\t9\t0\t\t\t\t0\t\t0\n"); continue; }
+                float tyl = pm.TylMiednicy;
                 string k1 = Kol(w), k2 = pm.Sprawdz(i, 0.5f) is { } w2 ? Kol(w2) : "";
+                var ciasno = new HashSet<string>();   // tułów i głowa
+                if (w.Przes > 0.01f) { pm.Sprawdz(i); kokpit.Przeszkody(a.Transform * (w.Biodra + Vector3.Up * 0.15f), a.Transform * w.Oczy, i, ciasno); }
                 var pp = a.Transform * w.Palce;
-                sb.Append($"{KluczeFoteli[f]}\t{Kabina.Def[i].Id}\t{F(odl)}\t{"LP"[w.Reka]}\t{F(w.Brak)}\t{Mathf.RadToDeg(w.Sklon):0}\t{k1}\t{k2}\t{F(pp.X)},{F(pp.Y)},{F(pp.Z)}\n");
+                sb.Append($"{KluczeFoteli[f]}\t{Kabina.Def[i].Id}\t{F(odl)}\t{"LP"[w.Reka]}\t{F(w.Brak)}\t{Mathf.RadToDeg(w.Sklon):0}\t{k1}\t{k2}\t{F(pp.X)},{F(pp.Y)},{F(pp.Z)}\t{F(w.Przes)}\t{string.Join(",", ciasno)}\t{F(tyl)}\n");
             }
         }
         System.IO.File.WriteAllText(plik, sb.ToString());

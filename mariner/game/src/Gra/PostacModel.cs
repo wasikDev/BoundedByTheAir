@@ -146,12 +146,15 @@ public partial class PostacModel : Node3D
         const int mi = (int)K.Miednica, br = (int)K.Brzuch, kl = (int)K.Klatka, sz = (int)K.Szyja, gw = (int)K.Glowa;
         var kt0 = Oczysc(poprz[0]); var kt = kt0;
         var skl = KrokSiegania(kt0);                       // sięga do przełącznika: tułów się pochyla (PostacSieganie.cs)
-        kt.Basis *= new Basis(skl);
+        kt.Basis *= new Basis(skl); kt.Origin += przes;
         // miednica: środek stawów biodrowych w węźle Biodra
         var srBioder = (staw[I(K.Udo)] + staw[I(K.Udo, 1)]) / 2;
-        var bm = kt.Basis * spocz[mi];
-        var pm = kt.Origin / Skala + kt.Basis * (staw[mi] - srBioder);
+        // sięgając, zgina się w pasie: miednica idzie tylko częściowo za tułowiem, a jej przesunięcie zostawia klatkę i bark tam, gdzie liczy je Sklon
+        var bMied = kt0.Basis * new Basis(ObrotMiednicy(skl)); var pas = staw[br] - srBioder;
+        var bm = bMied * spocz[mi];
+        var pm = kt.Origin / Skala + kt.Basis * pas + bMied * (staw[mi] - staw[br]);
         poza[mi] = new Transform3D(bm, pm);
+        TylMiednicy = 0; for (int str = 0; str < 2; str++) TylMiednicy = Mathf.Max(TylMiednicy, (kt0.Basis.Inverse() * ((pm + bMied * (staw[I(K.Udo, str)] - staw[mi] + new Vector3(0, 0, 0.12f))) - kt0.Origin / Skala)).Z - 0.12f);
         sk.SetBonePoseRotation(kosc[mi], bm.GetRotationQuaternion());
         sk.SetBonePosePosition(kosc[mi], pm);
         Ustaw(br, mi, kt.Basis * spocz[br]);
@@ -161,7 +164,7 @@ public partial class PostacModel : Node3D
         var pol = kt.Basis.GetRotationQuaternion().Slerp(gt.Basis.GetRotationQuaternion(), 0.45f);
         Ustaw(sz, kl, new Basis(pol) * spocz[sz]);
         Ustaw(gw, sz, gt.Basis * spocz[gw]);
-        for (int str = 0; str < 2; str++) { Reka(str, kt, kt0, gt, wFotelu, swieci && str == 1); Noga(str); }
+        for (int str = 0; str < 2; str++) { Reka(str, kt, kt0, gt, wFotelu, swieci && str == 1); Noga(str, kt0); }
         Kotw("Biodra", kt.Basis, kt.Origin / Skala);
         Kotw("Biodra/Glowa", gt.Basis, poza[gw].Origin + gt.Basis * new Vector3(0, 0.040f, -0.045f));
     }
@@ -187,7 +190,7 @@ public partial class PostacModel : Node3D
         var o = poza[ob]; var bark = o.Origin + o.Basis * (odwr[ob] * (staw[ra] - staw[ob]));
         var cel = dlonW / Skala; var barkW = tr.Origin / Skala;
         cel += (bark - barkW) * wDol + kt.Basis * new Vector3(zn * 0.055f * wDol, 0, 0);     // wisząca ręka: obok biodra, nie w kamizelce
-        var zawias = tp.Basis.X; bool chwyt = false, blat = false;
+        var zawias = tp.Basis.X; bool chwyt = false, blat = false; float luzno = 0;
         if (swieci) { cel = gt * Latarka.PrzesuniecieWRece / Skala; chwyt = true; }
         else if (wFotelu && NieRuszone(reka[str]!, przedramie[str]!))
         {   // siedzący: dłonie na sterach / rękojeściach / blacie
@@ -195,6 +198,7 @@ public partial class PostacModel : Node3D
             cel = (Pilot ? kt.Origin + DlonNaWolancie(zn) : kt0 * CelSiedzacego(fotel, zn)) / Skala;
             chwyt = fotel is "pilot" or "copilot" || fotel.StartsWith("turret") || fotel.StartsWith("waist"); blat = !chwyt;
             zawias = kt.Basis * new Vector3(1, zn * 0.45f, 0);
+            if (!Pilot && Wstal > 0) { luzno = Wstal; cel = cel.Lerp(bark + kt.Basis * new Vector3(zn * 0.10f, -0.50f, -0.08f), luzno); }   // wstał: wolna ręka opada
         }
         // ramię i przedramię: trójkąt o znanych bokach, łokieć w płaszczyźnie prostopadłej do zawiasu
         float l1 = staw[ra].DistanceTo(staw[pd]), l2 = staw[pd].DistanceTo(staw[dn]);
@@ -210,7 +214,7 @@ public partial class PostacModel : Node3D
         var bp = Rama(d2, osZ) * Rama(r2, rz).Inverse();
         Ustaw(pd, ra, bp * spocz[pd]);
         // na blacie dłoń obraca się wnętrzem w dół, przy chwycie i luźno zostaje kciukiem do przodu
-        if (blat) bp = new Basis(d2, -zn * 0.9f * (1 - sieg)) * bp;
+        if (blat) bp = new Basis(d2, -zn * 0.9f * (1 - sieg) * (1 - luzno)) * bp;
         Ustaw(dn, pd, bp * spocz[dn]);
         // palce: lekko zgięte, przy chwycie mocno; oś zgięcia w poprzek dłoni (od kciuka)
         var os = staw[kc] - staw[p1]; var dp = staw[p1] - staw[dn]; os = (os - dp * os.Dot(dp) / dp.LengthSquared()).Normalized() * zn;
@@ -244,13 +248,24 @@ public partial class PostacModel : Node3D
         return new Vector3(x * c + y * s, 0.19f + y * c - x * s, -0.40f + 0.08f + WolantPoch * 0.12f);
     }
 
-    void Noga(int str)
+    void Noga(int str, Transform3D kt0)
     {
         float zn = str == 0 ? -1 : 1; int u = I(K.Udo, str), l = I(K.Lydka, str), s = I(K.Stopa, str), ps = I(K.PalceStopy, str);
         var tu = Oczysc(poprz[6 + str]); var tl = tu * Oczysc(poprz[8 + str]);
-        Ustaw(u, (int)K.Miednica, Rama(tu.Basis * new Vector3(zn * 0.03f, -1, 0), tu.Basis.X) * Rama(staw[l] - staw[u], Vector3.Right).Inverse() * spocz[u]);
-        Ustaw(l, u, Rama(tl.Basis * new Vector3(zn * 0.02f, -1, 0), tl.Basis.X) * Rama(staw[s] - staw[l], Vector3.Right).Inverse() * spocz[l]);
-        var bs = tl.Basis * poprz[10 + str].Basis.Orthonormalized() * new Basis(Vector3.Up, -zn * 0.12f);     // stopy lekko na zewnątrz
+        Vector3 ku = tu.Basis * new Vector3(zn * 0.03f, -1, 0), kl = tl.Basis * new Vector3(zn * 0.02f, -1, 0);
+        var osX = tu.Basis.X; var stopaObr = Basis.Identity;
+        if (Siega)
+        {   // sięga daleko: biodra przesunięte, stopa stoi tam, gdzie stała (PostacSieganie.cs)
+            float l1 = staw[u].DistanceTo(staw[l]), l2 = staw[l].DistanceTo(staw[s]); const int mi = (int)K.Miednica;
+            var on = kt0.Basis * ObrotNog() * kt0.Basis.Inverse(); osX = on * osX; stopaObr = on; ku = on * ku; kl = on * kl;
+            var b0 = kt0.Origin / Skala + on * kt0.Basis * (staw[u] - (staw[I(K.Udo)] + staw[I(K.Udo, 1)]) / 2);
+            var k0 = b0 + ku.Normalized() * l1;
+            var bt = poza[mi].Origin + poza[mi].Basis * (odwr[mi] * (staw[u] - staw[mi]));
+            (ku, kl) = NogaDoStopy(bt, k0 + kl.Normalized() * l2, k0, l1, l2);
+        }
+        Ustaw(u, (int)K.Miednica, Rama(ku, osX) * Rama(staw[l] - staw[u], Vector3.Right).Inverse() * spocz[u]);
+        Ustaw(l, u, Rama(kl, osX) * Rama(staw[s] - staw[l], Vector3.Right).Inverse() * spocz[l]);
+        var bs = stopaObr * tl.Basis * poprz[10 + str].Basis.Orthonormalized() * new Basis(Vector3.Up, -zn * 0.12f);     // stopy lekko na zewnątrz
         Ustaw(s, l, bs * spocz[s]);
         Ustaw(ps, s, bs * spocz[ps]);
         Kotw(str == 0 ? "UdoL" : "UdoP", tu.Basis, poza[u].Origin);
