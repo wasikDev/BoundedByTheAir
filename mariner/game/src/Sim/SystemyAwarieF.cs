@@ -34,6 +34,29 @@ public partial class Systemy
     public double Uszczelnienie => uszczelnianie;   // 0..1 (omówienie po misji)
     double balastMasa; W3 balastMoment;                        // ile masy i momentu dodaliśmy do Samolotu (woda, lód, zmiana paliwa)
     int inicjacje = -1; double paliwoBaza;
+    /// <summary>Ręczna pompa zęzowa, L/s: 120 ruchów/min (AN II-3i) po 2 L (C). Przy 1,3 L/s tona wody schodziła 13 minut.</summary>
+    public const double PompaZezyLs = 4;
+    public const double WodaSucho = 0.005;                    // m³, poniżej pompa ciągnie powietrze
+
+    /// <summary>Opis pod celownikiem zaworu i pompy zęzowej: ile wody jest w wybranym przedziale i gdzie jeszcze.</summary>
+    public static string OpisZezy(int zawor, Func<int, double> woda)
+    {
+        string t = zawor <= 0 ? "OFF" : $"{zawor} {NazwyPrzedzialow[zawor - 1]}: {(woda(zawor - 1) > WodaSucho ? $"{woda(zawor - 1) * 1000:F0} L wody" : "sucho")}";
+        for (int k = 0; k < 5; k++) if (k != zawor - 1 && woda(k) > WodaSucho) t += $"  ·  {k + 1} {NazwyPrzedzialow[k]}: {woda(k) * 1000:F0} L";
+        return t;
+    }
+
+    /// <summary>Dlaczego ręczna pompa paliwa nie tłoczy; null = tłoczy.</summary>
+    string? BrakPompyPaliwa()
+    {
+        int zk = Pz("FE_PAL_KADL") > 0 ? 1 + Pz("FE_PAL_KADL") : -1;
+        if (Pz("FE_PAL_KRZYZ") != 1) return "nie tłoczy — mechanik musi przestawić zawór krzyżowy na CROSSOVER.";
+        if (zk < 0) return "nie ma skąd ciągnąć — mechanik musi wybrać zbiornik kadłubowy.";
+        if (ZbiornikGal[zk] <= 0.01) return "wybrany zbiornik kadłubowy pusty.";
+        int cel = ZbiornikGal[0] <= ZbiornikGal[1] ? 0 : 1;
+        return ZbiornikGal[cel] >= PojemnoscGal[cel] - 0.01 ? "zbiorniki w skrzydłach pełne." : null;
+    }
+
     /// <summary>Głębokość wody nad stopami (stacja s, stopy na wysokości h), m; poziom jak rysowany w Gra/KokpitAwarie.cs.</summary>
     public static double GlebokoscWody(double s, double h, Func<int, double> woda)
     {
@@ -118,7 +141,7 @@ public partial class Systemy
         Przeciek[przedzial] = Math.Max(Przeciek[przedzial], lps);
         if (PrzeciekMiejsce < 0) { PrzeciekMiejsce = przedzial; uszczelnianie = 0; }
         Awarie.Add(Awaria.PrzeciekKadluba);
-        Meldunki.Add($"Woda w kadłubie! Przeciek w przedziale {NazwyPrzedzialow[przedzial]} (ok. {lps:F0} L/s). Uszczelnić, pompa zęzowa!");
+        Meldunki.Add($"Woda w kadłubie! Przeciek w przedziale {NazwyPrzedzialow[przedzial]} (ok. {lps:F0} L/s). Uszczelnić, pompa zęzowa (pod tablicą mechanika, za schodkami)!");
     }
 
     /// <summary>
@@ -239,7 +262,8 @@ public partial class Systemy
         }
 
         // ---------------- awaryjna ręczna pompa paliwa (rys. 29): CROSSOVER, z kadłuba do skrzydeł ----------------
-        if (K.Wl(i_("POMPA_PAL_RECZNA")) && Pz("FE_PAL_KRZYZ") == 1)
+        if (K.Wl(i_("POMPA_PAL_RECZNA")) && BrakPompyPaliwa() is { } czemu) Melduj("pompapal", "Ręczna pompa paliwa: " + czemu, 8);
+        else if (K.Wl(i_("POMPA_PAL_RECZNA")))
         {
             int zk = Pz("FE_PAL_KADL") > 0 ? 1 + Pz("FE_PAL_KADL") : -1;
             int cel = ZbiornikGal[0] <= ZbiornikGal[1] ? 0 : 1;
@@ -330,7 +354,7 @@ public partial class Systemy
             if (s.NaWodzie) Woda[k] += q * zanurz * dt;
             else Woda[k] -= Math.Min(Woda[k], q * 1.5 * dt);   // w locie woda wycieka tą samą dziurą
             Woda[k] += WodaPrzezWlazy(s, k) * dt;
-            if (pompaZezy && zeza == k) Woda[k] = Math.Max(0, Woda[k] - 1.3 / 1000 * dt);
+            if (pompaZezy && zeza == k) Woda[k] = Math.Max(0, Woda[k] - PompaZezyLs / 1000 * dt);
             // przelewanie przez drzwi grodzi, gdy przedział pełny
             double poj = PojemnoscPrzedzialu(k);
             if (Woda[k] > poj) { double nad = Woda[k] - poj; Woda[k] = poj; if (k < 4) Woda[k + 1] += nad * 0.5; if (k > 0) Woda[k - 1] += nad * 0.5; }
@@ -338,6 +362,13 @@ public partial class Systemy
             masaW += m;
             double sMid = 0.5 * (PrzedzialS[k] + PrzedzialS[k + 1]);
             mom = mom + new W3(0, 0.5 - cm.Y, sMid - cm.Z) * m;
+        }
+        if (pompaZezy && (zeza < 0 || Woda[zeza] <= WodaSucho))
+        {   // pompa nic nie ciągnie: powiedzieć dlaczego (do 2026-12-24 milczała i wyglądała na zepsutą)
+            int gdzie = 0;
+            for (int k = 1; k < 5; k++) if (Woda[k] > Woda[gdzie]) gdzie = k;
+            string rada = Woda[gdzie] > WodaSucho ? $" Najwięcej wody: {NazwyPrzedzialow[gdzie]} — przestawić zawór na {gdzie + 1}." : " Kadłub suchy.";
+            Melduj("pompazezy", "Pompa zęzowa: " + (zeza < 0 ? "zawór wyboru na OFF." : $"przedział {NazwyPrzedzialow[zeza]} suchy.") + rada, 8);
         }
         if (K.Wl(i_("PRZECIEK")) && PrzeciekMiejsce >= 0 && uszczelnianie < 1)
         {

@@ -188,6 +188,12 @@ static class AwarieFTest
         y.K.Ustaw(I("ZEZA_WYBOR"), 2); y.K.Ustaw(I("ZEZA_POMPA"), 1); Krok(s, y, 120);
         S("uszczelnione + pompa: wody ubywa", y.Woda[1] - (w0 + 0.006 * 26), -1, 0, "m³");
 
+        double wPrzed = y.Woda[1];
+        y.K.Ustaw(I("PRZECIEK"), 0); y.K.Ustaw(I("ZEZA_WYBOR"), 0); y.Meldunki.Clear(); Krok(s, y, 1);
+        S("zawór na OFF: pompa mówi dlaczego i dokąd przestawić", y.Meldunki.Exists(m => m.StartsWith("Pompa zęzowa: zawór wyboru na OFF") && m.Contains("przestawić zawór na")) ? 1 : 0, 1, 1);
+        y.K.Ustaw(I("ZEZA_POMPA"), 0); y.K.Ustaw(I("FE_PAL_KRZYZ"), 0); y.K.Ustaw(I("POMPA_PAL_RECZNA"), 1); y.Meldunki.Clear(); Krok(s, y, 1);
+        S("ręczna pompa paliwa bez CROSSOVER mówi dlaczego nie tłoczy", y.Meldunki.Exists(m => m.Contains("CROSSOVER")) ? 1 : 0, 1, 1);
+        y.K.Ustaw(I("POMPA_PAL_RECZNA"), 0);
         Console.WriteLine("F9. pompa podciśnienia jednej strony");
         (s, y) = Nowy(geo, true);
         y.Wywolaj(Awaria.PompaPodcisnienia, s); Krok(s, y, 10);

@@ -391,7 +391,7 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
 - Dopełnienie A6 (silnik klap) i B11 (brak prądu); nie pomaga przy F11 (klapy zaklinowane).
 
 ### F4. Awaryjna ręczna pompa paliwa — `POMPA_PAL_RECZNA`
-- Czerwona pompa z dźwignią w przejściu między kojami (prawa strona). **Działa tylko przy zaworze krzyżowym CROSSOVER**
+- Kozioł z długą dźwignią i uchem na podłodze pod tablicą mechanika, za schodkami (AN rys. 29). **Działa tylko przy zaworze krzyżowym CROSSOVER**
   (`FE_PAL_KRZYZ`), pompuje z wybranego zbiornika kadłubowego (`FE_PAL_KADL`) do uboższego skrzydła, ok. **8 gal/min** trzymania.
 - Na awarię obu pomp przetłaczających (A9 ×2): bez niej paliwo z kadłuba jest niedostępne. Zadanie dla wolnego gracza.
 
@@ -409,8 +409,14 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
   dość wody = kadłub tonie (wypór się kończy). 5 przedziałów wodoszczelnych: dziobowy, kabina, środkowy, tylny, ogonowy.
 - **Objawy:** strumień wody z dna w miejscu przecieku, tafla wody w przedziale (gdy wyżej niż podłoga), meldunek co minutę ile ton.
 - **Procedura (2 graczy):** jeden **trzyma LPM na przecieku** (`PRZECIEK`, ok. 25 s) — dziura uszczelniona, cieknie o 85 % mniej;
-  drugi ustawia **zawór zęzy** (`ZEZA_WYBOR`, przedział) i **trzyma pompę zęzową** (`ZEZA_POMPA`, ok. 1,3 L/s). Uwaga: sama pompa
-  nie nadąży za nieuszczelnionym przeciekiem.
+  drugi ustawia **zawór zęzy** (`ZEZA_WYBOR`, przedział) i **trzyma pompę zęzową** (`ZEZA_POMPA`, ok. 4 L/s). Uwaga: sama pompa
+  nie nadąży za dużym nieuszczelnionym przeciekiem.
+- **Pompy ręczne** (2026-12-24): model `POMPY.glb` ← `tools/models/pompy.py` (tylko numpy), ruch i napisy `Gra/KokpitPompy.cs`.
+  Stoją na grodzi pod tablicą mechanika (st. 7,1, wejście przez drzwi grodzi albo schodkami 53). Celownik na pompie albo zaworze
+  pokazuje litry wody w przedziałach; pompa, która nic nie ciągnie, mówi dlaczego (zawór OFF, suchy przedział, brak CROSSOVER).
+  Źródła: AN rys. 29 i 32, rozdz. II 3i (pompa w „fuel trunk section”, 120 ruchów/min), SAD s. 85 poz. 66.
+  Uproszczenie: według AN pompa z rys. 32 odwadnia zbiorniki paliwa w kadłubie; wodę z zęz usuwały przenośne pompy elektryczne
+  z gniazd 24 V (AN V-8), których gra nie ma. **Zgadnięte:** 4 L/s, wymiary, barwy, numery przedziałów na tarczy, dokładne miejsce na grodzi.
 
 ### F7. Lot na jednym silniku z ciężkim samolotem
 - Nie osobna awaria, tylko połączenie: F1/A1 + masa (F4, klawisz masy) + zrzut paliwa (F5) + chorągiewka i osłony.
