@@ -35,12 +35,29 @@ public partial class Kokpit
                     foreach (var c in n.FindChildren(wzor, "", true, false)) c.QueueFree();
             if (sc.EndsWith("STATION_FE.glb")) PoprawNapisyMechanika(n);
             if (sc.EndsWith("SRODEK_TYL_WYPOSAZENIE.glb")) UjednolicWnetrze(n);
+            if (sc.EndsWith("SZKIELET_TYL.glb")) CienSzkieletu(n);
             foreach (var szyby in Siatki(n))
                 if (szyby.Name.ToString().StartsWith("SZYBY")) SamolotWizual.ZrobSzybe(szyby);   // to samo szkło co reszta oszklenia
             AddChild(n);
             lista.Add(n);
         }
         return lista;
+    }
+
+    /// <summary>Wręgi, podłużnice i nity z cieniem słońca liczonym bliżej osi kadłuba (szkielet.gdshader).</summary>
+    static void CienSzkieletu(Node n)
+    {
+        var shader = GD.Load<Shader>("res://shadery/szkielet.gdshader");
+        foreach (var mi in Siatki(n))
+            for (int s = 0; s < (mi.Mesh?.GetSurfaceCount() ?? 0); s++)
+                if (mi.Mesh!.SurfaceGetMaterial(s) is StandardMaterial3D { ResourceName: "MAT_SZK_wrega" or "MAT_SZK_podluznica" or "MAT_SZK_nit" } m)
+                {
+                    var k = new ShaderMaterial { Shader = shader };
+                    k.SetShaderParameter("kolor", m.AlbedoColor);
+                    k.SetShaderParameter("metal", m.Metallic);
+                    k.SetShaderParameter("szorstkosc", m.Roughness);
+                    mi.SetSurfaceOverrideMaterial(s, k);
+                }
     }
 
     /// <summary>Tabliczki kwadrantu (CARBURETOR AIR, MIXTURE CONTROL, SUPERCHARGER SPEED) i tablicy paliwa mają w modelu kolor
@@ -177,7 +194,6 @@ public partial class Kokpit
     readonly MeshInstance3D?[] lampyPrzetl = new MeshInstance3D?[2];
     MeshInstance3D? lampkaZasil;
     OmniLight3D? podswMech;
-    public readonly List<OmniLight3D> LampyPrzedzialow = new();
     float synchroFE;
 
     void ZbudujMechanika()
@@ -291,15 +307,6 @@ public partial class Kokpit
         Swiec(lampyPaliwa, (lm & 8) != 0);
         for (int i = 0; i < 2; i++) if (lampyPrzetl[i] != null) lampyPrzetl[i]!.Visible = (lm & (2 << i)) != 0;
         if (podswMech != null) podswMech.LightEnergy = prad && Kabina.ObwodWl(k, 13) ? 0.5f * Mathf.Max(k.W[Kabina.I("FE_PODSW_1")], k.W[Kabina.I("FE_PODSW_2")]) : 0;
-        // oświetlenie przedziałów (szyna 28-15 nr 8, obwód D2, pokrętło 37): FULL / DIM / RED / OFF. Bez prądu zostaje
-        // tylko dzienne światło z okien i włazów (słabe, ciepłe), żeby przy zimnym starcie dało się chodzić.
-        int tryb = k.Poz(Kabina.I("FE_POKRETLO_37"));
-        // Od 2026-12-20 bez prądu lampy GASNĄ (dawne 0,18 białego „światła dziennego” świeciło też w nocy) — światło z okien
-        // daje teraz SwiatloKabiny (sondy odbić, zależne od pory dnia). Przy podbitej nocnej ekspozycji lampy słabsze (1/√adaptacji),
-        // a RED to głęboka czerwień filtra (mniej zieleni), żeby nie psuć nocnego widzenia.
-        bool lampy = prad && k.Wl(Kabina.I("FE_SZYNA_8")) && tryb != 3;
-        float en = !lampy ? 0f : (tryb == 0 ? 0.55f : tryb == 1 ? 0.22f : 0.30f) / Mathf.Sqrt(Math.Max(1f, Adaptacja));
-        var kol = tryb == 2 ? new Color(1f, 0.10f, 0.05f) : tryb == 1 ? new Color(1f, 0.80f, 0.58f) : new Color(1f, 0.88f, 0.72f);
-        foreach (var l in LampyPrzedzialow) { l.LightEnergy = en; l.LightColor = kol; l.Visible = en > 0; }
+        ZarzLampyPrzedzialow(k, prad);
     }
 }
