@@ -3,6 +3,8 @@
 Jedna kartka na stanowisko. Pełne opisy: `STANOWISKO_*.md`, `KOKPIT_GRA.md`, `MISJA_PATROLOWA.md`, `NARZEDZIA_NAWIGATORA.md`.
 Klawisze wspólne: **F** usiądź/wstań, **F1** pomoc, **Alt** rozglądanie w fotelu, kółko = zoom, **Num 8/2/4/6** przesuwa głowę (góra/dół/lewo/prawo, trzymaj), **Num 5** głowa na środek, **O = omówienie lotu**, **F12 = zgłoszenie błędu**
 (opisz, Enter; zapis z zrzutem ekranu w katalogu `zgloszenia` obok exe — po teście prześlijcie ten katalog).
+**B = lornetka 7×50** (każdy, siedząc i stojąc): mysz patrzy, **B** chowa. Przełączniki i spust wtedy nie działają, stery z klawiatury i joysticka tak.
+W fotelu radia, radaru i bombardiera **B** działa jak dotąd (namiar, kontakt, celownik), na stojąco wszędzie wyciąga lornetkę; osobny klawisz ustawisz w Ustawienia → Klawisze.
 **L = latarka** (czerwony filtr → białe światło → wyłącz; inni widzą snop i soczewkę w twojej ręce; czerwona nie psuje oczu przyzwyczajonych do ciemności).
 
 **Tab (albo Num +) trzymany = koło rozkazów dla botów:** wychyl kursor ku roli (strzelcy, radio, mechanik, nawigator, radar, 2. pilot, cała załoga) i dalej, potem ku rozkazowi, puść klawisz. Puszczenie w środku anuluje.

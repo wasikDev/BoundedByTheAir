@@ -35,6 +35,8 @@ public partial class Hud : CanvasLayer
     }
     public void ZamknijZgloszenie() { zgl.Visible = false; zglTekst.ReleaseFocus(); }
     public event Action<int, string>? Start;
+    /// <summary>Lornetka przy oczach: bez kropki celownika na środku.</summary>
+    public bool Lornetka;
     /// <summary>Czysty ekran (N): bez telemetrii, misji, graczy, komunikatów, meldunków, celownika, tabliczek i podpisów nad postaciami.
     /// Klikanie w kabinie działa dalej. Menu, ustawienia, pomoc F1, F12, mapa i omówienie otwierane ręcznie pokazują się normalnie.</summary>
     public bool Czysty;
@@ -363,7 +365,7 @@ public partial class Hud : CanvasLayer
 
     public void PokazKabine(int el, StanKabiny k, bool zewn, System.Collections.Generic.List<Komunikat> meldunki, string stanowisko, double czasGry, Vector2 poz, bool kursor, string stan = "")
     {
-        celownik.Visible = !zewn && !menu.Visible && !kursor && !Czysty;
+        celownik.Visible = !zewn && !Lornetka && !menu.Visible && !kursor && !Czysty;
         celownik.Modulate = el >= 0 ? new Color(1f, 0.85f, 0.3f) : new Color(1, 1, 1, 0.5f);
         if (el >= 0 && !Czysty)
         {
@@ -511,6 +513,7 @@ GRACZ
  C              kamera zewnętrzna (mysz obraca, kółko przybliża)
  V              widok z 3. osoby: za samolotem (mysz rozgląda się, kółko oddala, środkowy przycisk — za ogon)
  Esc            menu (tam: Ustawienia — grafika, mysz, dźwięk)
+ B              lornetka 7×50 (mysz patrzy, B chowa); w fotelu radia, radaru i bombardiera B działa jak dotąd
  L              latarka: czerwony filtr / białe światło / wyłącz (widzą ją inni)
  .              checklisty na podkładce (kolejne strony, po ostatniej chowa)
 

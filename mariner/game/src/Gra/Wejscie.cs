@@ -35,6 +35,7 @@ public static class Wejscie
         ("zaplon", new[] { Key.I }),
         ("usiadz", new[] { Key.F }),
         ("latarka", new[] { Key.L }),                     // latarka: wyłączona → czerwona → biała (Gra/Latarka.cs)
+        ("lornetka", new[] { Key.B }),                    // lornetka; w fotelu radia, radaru i bombardiera B = namiar_dz (Gra/GraLornetka.cs)
         ("kamera", new[] { Key.C }),
         ("widok3", new[] { Key.V }),
         ("glowa_gora", new[] { Key.Kp8 }),                // przesuwanie głowy (jak OpenTrack/TrackIR): numeryczna 8/2/4/6
@@ -98,7 +99,7 @@ public static class Wejscie
         ("silnik_1", "Wybierz silnik 1"), ("silnik_2", "Wybierz silnik 2"), ("silnik_oba", "Wybierz oba silniki"),
         ("choragiewka", "Chorągiewka"), ("zaplon", "Zapłon"), ("rozruch", "Rozruch silnika (mechanik)"),
         ("usiadz", "Usiądź / wstań"), ("wlaz", "Właz (stojąc)"), ("skok", "Skok"),
-        ("latarka", "Latarka"), ("kamera", "Kamera"), ("widok3", "Widok zewnętrzny"),
+        ("latarka", "Latarka"), ("lornetka", "Lornetka"), ("kamera", "Kamera"), ("widok3", "Widok zewnętrzny"),
         ("glowa_gora", "Głowa w górę"), ("glowa_dol", "Głowa w dół"), ("glowa_lewo", "Głowa w lewo"), ("glowa_prawo", "Głowa w prawo"), ("glowa_srodek", "Głowa na środek"),
         ("mapa", "Mapa / arkusz nawigatora"), ("mapa_czysc", "Arkusz: wyczyść namiary"), ("checklista_dalej", "Checklista: następny punkt"),
         ("klucz", "Klucz telegraficzny"), ("depesza_poprz", "Depesza poprzednia"), ("depesza_nast", "Depesza następna"),
@@ -135,7 +136,7 @@ public static class Wejscie
 
     public static string Nazwa(Key k) => k == Key.None ? "—" : OS.GetKeycodeString(k);
 
-    /// <summary>Inne akcje, które mają ten sam klawisz (część par jest celowa: E pedał/właz, Shift gaz/chwyt, L checklista/arkusz).</summary>
+    /// <summary>Inne akcje, które mają ten sam klawisz (część par jest celowa: E pedał/właz, Shift gaz/chwyt, B lornetka/namiar, L checklista/arkusz).</summary>
     public static string[] Wspoldzielone(string akcja, Key k)
     {
         var l = new System.Collections.Generic.List<string>();

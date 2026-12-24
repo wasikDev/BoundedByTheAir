@@ -2,6 +2,7 @@
 // Flaga --ujecia_walki=plik.txt (razem z --solo --start=powietrze i silnikowym --fixed-fps 30). Wiersz pliku:
 //   czas nazwa klucz=wartość …     czas = najwcześniejsza sekunda gry; zapis do katalogu pliku jako nazwa.png
 //   kamera=oczy|zewn|wrog  orbita=yaw,pitch,odl  cel=x,y,z (punkt modelu)  stanowisko=turret_dorsal  patrz=yaw,pitch (od osi fotela)
+//   lornetka=1  przez lornetkę (bez fov=)
 //   fov=40  pora=22 (godzina)  ogien=0|1  klatki=2 (tyle kolejnych klatek)
 //   zero=x,y,z[,odchylenie°]  pierwszy Zero leci w szyku w tym miejscu (m od naszego środka masy: + w prawo, w górę, do tyłu)
 //   zero_fl=8  jego flagi (1 dymi, 2 pali się, 4 spada, 8 strzela, 16 paliwo)  wpadl=1  Zero wpada do wody 150 m przed nami
@@ -104,6 +105,7 @@ public partial class Gra
             if (u.P.TryGetValue("orbita", out var o)) { var v = Liczby(o); (orbitaYaw, orbitaPitch, orbitaOdl) = (v[0], v[1], v[2]); }
             if (u.P.TryGetValue("cel", out var c)) { var v = Liczby(c); orbitaCel = new W3(v[0], v[1], v[2]); }
             if (u.P.TryGetValue("pora", out var g)) sys.Zegar = double.Parse(g, CultureInfo.InvariantCulture) * 3600;
+            lornetkaZrzut = u.P.ContainsKey("lornetka") ? true : null; if (lornetkaZrzut == null) lornetka = false;
             fovZrzutu = u.P.TryGetValue("fov", out var fo) ? Liczby(fo)[0] : 0;
             GetViewport().Disable3D = false;
         }
