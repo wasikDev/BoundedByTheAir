@@ -57,6 +57,10 @@ uniform vec4 oslony[2];
 uniform float naped = 0.0;    // 1 = silnik i rury wydechu (MAT_R2600…)
 uniform float oslona = 0.0;   // 1 = blacha osłon i gondoli (MAT_Cowl): tylko ona się przepala i traci panel, silnik pod nią zostaje
 const vec3 OS_SILNIKA = vec3(3.594, 4.34, 0.0);
+// klapki chłodzenia (18 na silnik, osobne blachy w siatce RC5A, co 20° od góry, zawias z = 6,80): 0 = cała, 0..1 = wygięta
+// na zewnątrz, 2 = urwana. Pierwsze 18 = lewy silnik (SamolotWizual.UszkodzoneKlapki)
+uniform float klapki[36];
+varying float klapka;
 // światło odbite w przedziałach (Gra/SwiatloKabiny.cs): granice przedziałów wzdłuż z i ich kolor otoczenia; wewnętrzna
 // strona poszycia dostaje to samo światło co sprzęt w przedziale (sondy odbić), zamiast pełnego nieba
 uniform float amb_z[6];
@@ -116,6 +120,32 @@ void vertex() {
 	if (rama_h02 > 0.5 && abs(p0.x) < 0.03 && p0.z > 7.5 && p0.z < 7.9 && p0.y > 1.85 && p0.y < 2.25) VERTEX.x -= 1.219;
 	poz_m = VERTEX + poczatek;
 	n_y = NORMAL.y;
+	klapka = 0.0;
+	if ((oslona > 0.5 && platki < 0.5 || naped > 0.5) && poz_m.z > 6.7975 && poz_m.z < 7.0585 && tryb < 0.5 && szkielet < 0.5) {
+		vec3 os = vec3(poz_m.x < 0.0 ? -OS_SILNIKA.x : OS_SILNIKA.x, OS_SILNIKA.y, 0.0);
+		vec2 d = poz_m.xy - os.xy;
+		float rk = length(d);
+		// ten sam pas z ma też brzeg osłony pod klapkami (promień do 0,806) i krawędź gondoli (z 7,05, promień do 0,81)
+		if (rk > 0.8005 && rk < 0.88 && !(poz_m.z < 6.812 && rk < 0.8065) && !(poz_m.z > 7.0 && rk < 0.83)) {
+			int nr = int(round(atan(d.x, d.y) / TAU * 18.0) + 18.0) % 18;
+			klapka = klapki[nr + (poz_m.x < 0.0 ? 0 : 18)];
+			if (klapka > 0.01 && klapka < 1.5) {
+				float ak = float(nr) / 18.0 * TAU;
+				vec3 er = vec3(sin(ak), cos(ak), 0.0);
+				vec3 et = vec3(er.y, -er.x, 0.0);
+				float skos = 0.5 * (hash(vec2(float(nr), 3.0)) - 0.5);        // przekrzywiona: jeden róg wyżej
+				float zg = klapka * 1.15 * (1.0 + skos * dot(vec3(d, 0.0), et) / 0.14) + 0.05 * klapka * sin(TIME * 47.0 + float(nr) * 2.3);
+				float c = cos(zg); float sn = sin(zg);
+				float h = dot(d, er.xy) - 0.805; float zz = poz_m.z - 6.80;
+				VERTEX += er * (zz * sn + h * c - h) + vec3(0.0, 0.0, zz * c - h * sn - zz);
+				float nh = dot(NORMAL, er); float nz = NORMAL.z;
+				NORMAL += er * (nz * sn + nh * c - nh) + vec3(0.0, 0.0, nz * c - nh * sn - nz);
+				float th = dot(TANGENT, er); float tz = TANGENT.z;
+				TANGENT += er * (tz * sn + th * c - th) + vec3(0.0, 0.0, tz * c - th * sn - tz);
+				BINORMAL = cross(NORMAL, TANGENT) * sign(dot(cross(NORMAL, TANGENT), BINORMAL) + 1e-6);
+			}
+		}
+	}
 	if (poz_m.z < z_skrzydla_max && tryb < 0.5 && szkielet < 0.5 && drzwi_komory < 0.5) {
 		VERTEX.y += ugiecie(abs(poz_m.x), poz_m.x < 0.0);
 	}
@@ -145,6 +175,7 @@ float brzeg_panelu(vec3 d, vec4 o) {
 }
 
 void fragment() {
+	if (klapka > 1.5) discard;
 	if (komory > 0.5 && drzwi_komory < 0.5 && tryb < 0.5 && w_komorze(poz_m, szkielet > 0.5)) discard;
 	if (ramy_wlazow > 0.5 && abs(poz_m.x) > 1.12 && poz_m.z > 13.80 && poz_m.z < 14.50 && poz_m.y > 2.15 && poz_m.y < 2.42) discard;
 	if (tryb < 0.5) {
@@ -205,8 +236,11 @@ void fragment() {
 	vec3 pr = poz_m;
 	if (szkielet > 0.5 && w_obszarze_skrzydla) pr.y -= ugiecie(ax, lewe);   // skóra już wygięta kośćmi
 	if (platki > 0.5) {
-		brzeg = 1.0;
-		sadza = 0.45 + 0.5 * smoothstep(0.3, 0.7, szum(poz_m.yz * 45.0 + poz_m.x * 30.0));   // okopcone, tylko miejscami błyszczą
+		// przód = malowana strona poszycia (barwa w COLOR), tył = goła blacha okopcona wybuchem
+		float sz = szum(poz_m.yz * 60.0 + poz_m.x * 47.0);
+		float sd = 0.6 * szum(poz_m.zy * 9.0 + poz_m.x * 7.0) + 0.4 * szum(poz_m.zx * 31.0 + poz_m.y * 23.0);
+		if (FRONT_FACING) { alb = COLOR.rgb; brzeg = 0.8 * smoothstep(0.80, 0.86, sz); sadza = 0.6 * sd; }
+		else { brzeg = 1.0; sadza = 0.30 + 0.55 * sd; }
 	} else if (ile_dziur > 0 && tryb < 0.5) {
 		vec3 wg = vec3(0.0);
 		for (int i = 0; i < 64; i++) {
@@ -247,7 +281,7 @@ void fragment() {
 			if (q < rj) discard;
 			float x = (q - rj) / r;
 			float s2 = szum(pl / r * 3.0 + z0);
-			if (dl < r * 5.0) {
+			if (dl < r * (duza ? 6.0 : 5.0)) {
 				// goła blacha tam, gdzie odprysła farba, dalej wąski pas podkładu (chromian cynku)
 				// (postrzępiony i przerywany: równa jasna obwódka wyglądała jak naklejka)
 				float sz = (duza ? 0.02 + 0.40 * s2 * s3 : 0.55 * max(s2 * 1.3 + s3 * 0.7 - 0.75, 0.0)) * (0.5 + 0.6 * n);
@@ -258,7 +292,7 @@ void fragment() {
 				// wgniecenie: blacha wciągnięta (wlot) albo wypchnięta (wylot, 20 mm wybucha za poszyciem), z promienistymi fałdami
 				float zn = k.w < 0.8 ? 1.0 : -1.0;
 				float faldy = duza ? 0.6 * (fala - 0.5) * exp(-1.1 * x) : 0.0;
-				wg += zn * (p / max(q, 1e-4)) * (duza ? 0.75 : 0.6) * exp(-1.6 * x) + cross(nb, p / max(q, 1e-4)) * faldy;
+				wg += zn * (p / max(q, 1e-4)) * (duza ? 1.0 : 0.6) * exp(-(duza ? 1.0 : 1.6) * x) + cross(nb, p / max(q, 1e-4)) * faldy;
 			}
 			if (duza) {
 				// przebicia od odłamków wokół wyrwy, wydłużone od środka
@@ -277,7 +311,7 @@ void fragment() {
 			// okopcenie: przy brzegu i smuga do tyłu
 			float bok = length(o.xy);
 			float smuga = o.z > 0.0 ? exp(-o.z / (r * (duza ? 5.0 : 4.0))) * (1.0 - smoothstep(r * 0.35, r * 1.1 + o.z * 0.10, bok)) * (0.45 + 0.55 * szum(vec2(o.y * 9.0 + o.x * 9.0, o.z * 1.2) / r * 0.2 + z0)) : 0.0;
-			float wokol = exp(-max(x, 0.0) * (duza ? 1.7 : 2.4)) * (0.35 + 0.65 * s2);
+			float wokol = exp(-max(x, 0.0) * (duza ? 1.1 : 2.4)) * (0.35 + 0.65 * s2);
 			sadza = max(sadza, duza ? max(wokol * 0.95, smuga * 0.75) : max(wokol * 0.35, smuga * 0.25));
 		}
 		if (dot(wg, wg) > 1e-6)   // wg w układzie modelu, NORMAL w układzie kamery; od środka to samo wgniecenie jest wypukłością
@@ -287,7 +321,7 @@ void fragment() {
 	vec4 osl = oslony[lewe ? 0 : 1];
 	vec3 ds = pr - vec3(lewe ? -OS_SILNIKA.x : OS_SILNIKA.x, OS_SILNIKA.y, 0.0);
 	if (tryb < 0.5 && (osl.x > 0.001 || osl.z > 0.0) && abs(ds.x) < 1.7 && abs(ds.y) < 1.5 && ds.z > 5.8 && ds.z < 14.0) {
-		if (osl.z > 0.0 && oslona > 0.5) {
+		if (osl.z > 0.0 && oslona > 0.5 && (platki < 0.5 || COLOR.a < 0.5)) {
 			float b = brzeg_panelu(ds, osl);
 			if (b < 0.0) discard;
 			brzeg = max(brzeg, 1.0 - smoothstep(0.012, 0.03, b));
@@ -344,7 +378,7 @@ void fragment() {
 			a += amb_kol[i] * w; ws += w;
 		}
 		a = ws > 0.001 ? a / ws : amb_kol[4];
-		if (abs(poz_m.x) > 1.6 && (oslona > 0.5 || naped > 0.5)) a *= 0.2;   // pod osłoną silnika jest ciemno, granice przedziałów dotyczą kadłuba
+		if (abs(poz_m.x) > 1.6 && platki < 0.5 && (oslona > 0.5 || naped > 0.5)) a *= 0.2;   // pod osłoną silnika jest ciemno, granice przedziałów dotyczą kadłuba
 		// zamiast nieba: światło przedziału. Jako otoczenie (dawniej EMISSION), więc SSAO kładzie cienie kontaktowe także na ścianach
 		IRRADIANCE = vec4(a, 1.0);
 		RADIANCE = vec4(a * 0.5, 1.0);

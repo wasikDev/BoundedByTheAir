@@ -202,7 +202,7 @@ void fragment() {
 
     readonly Vector4[] oslonyShader = new Vector4[2];
     /// <summary>Tyle wyrw 20 i 25 mm w osłonie silnika zrywa z niej panel (zgadnięte).</summary>
-    const int WyrwNaPanel = 3;
+    const int WyrwNaPanel = 2;
 
     /// <summary>Osmolenie osłony i gondoli po pożarze silnika (0 = lewa, 1 = prawa), 0..1.</summary>
     public void UstawOsmolenie(int i, float o)
@@ -220,14 +220,14 @@ void fragment() {
         {
             var srodek = Vector2.Zero; int ile = 0;
             for (int k = 0; k < d.Count && ile < WyrwNaPanel; k++)
-            {   // pierwsze trzy wyrwy: dalsze trafienia nie przesuwają ubytku
+            {   // pierwsze wyrwy: dalsze trafienia nie przesuwają ubytku
                 var r = new Vector2(d[k].X - (i == 0 ? -3.594f : 3.594f), d[k].Y - 4.34f);   // OS_SILNIKA w samolot.gdshader
                 if (kier[k].W < 1.5f || r.Length() > 1.15f || d[k].Z < 5.9f || d[k].Z > 7.3f) continue;
                 srodek += r.Normalized(); ile++;
             }
             bool zerwany = ile >= WyrwNaPanel;
             oslonyShader[i].Y = zerwany ? Mathf.Atan2(srodek.X, srodek.Y) : 0;
-            oslonyShader[i].Z = zerwany ? 0.48f : 0;
+            oslonyShader[i].Z = zerwany ? PolPanelu : 0;
         }
         foreach (var sm in materialy.Values) sm.SetShaderParameter("oslony", oslonyShader);
     }
@@ -236,13 +236,65 @@ void fragment() {
     readonly bool[] dziuraStala = new bool[Gra.MaxDziur];   // na blasze nieruchomej: tylko tam rysujemy płatki
     MeshInstance3D? platki; ShaderMaterial? matPlatkow;
 
-    /// <summary>Odgięte płatki rozdartej blachy (prawdziwa siatka, więc sterczą także z profilu i od środka): po 20 mm i przy wylotach.
-    /// Materiał płatowca z platki = 1: ugina się ze skrzydłem i znika z urwaną końcówką.</summary>
+    const float PolPanelu = 0.55f;   // połowa szerokości zerwanego panelu osłony (rad)
+    readonly float[] klapki = new float[36];
+
+    /// <summary>Klapki chłodzenia za osłoną (osobne blachy w modelu, 18 na silnik): wyrwa obok urywa klapkę, dalsze i mniejsze trafienia ją wyginają.
+    /// Liczone z listy dziur, jak panele. Zasięgi zgadnięte.</summary>
+    void UszkodzoneKlapki(IReadOnlyList<Vector4> d, IReadOnlyList<Vector4> kier)
+    {
+        for (int i = 0; i < klapki.Length; i++)
+        {
+            int st = i / 18; float a = i % 18 * Mathf.Tau / 18, stan = 0;
+            var s = new Vector3((st == 0 ? -3.594f : 3.594f) + 0.83f * Mathf.Sin(a), 4.34f + 0.83f * Mathf.Cos(a), 6.93f);
+            for (int k = 0; k < IleDziur; k++)
+            {
+                float o = s.DistanceTo(new Vector3(d[k].X, d[k].Y, d[k].Z));
+                if (kier[k].W > 1.5f) stan = Mathf.Max(stan, o < 0.20f ? 2 : o < 0.55f ? Mathf.Min(1, (0.62f - o) / 0.35f) : 0);
+                else if (o < 0.16f) stan = Mathf.Max(stan, Mathf.Min(stan + 0.35f, 1));
+            }
+            // panel zerwany przed klapkami zabiera środkowe, a skrajne wygina
+            if (oslonyShader[st].Z > 0 && Mathf.Abs(Mathf.AngleDifference(a, oslonyShader[st].Y)) is var r && r < PolPanelu + 0.35f)
+                stan = Mathf.Max(stan, r < PolPanelu * 0.75f ? 2 : 0.95f - (r - PolPanelu * 0.75f));
+            klapki[i] = stan;
+        }
+        foreach (var sm in materialy.Values) sm.SetShaderParameter("klapki", klapki);
+    }
+
+    /// <summary>Farba po zewnętrznej stronie odgiętej blachy, na oko z malowania modelu: góra granatowa, boki niebieskie, spód biały.</summary>
+    static Color FarbaPoszycia(Vector3 n) => n.Y < -0.35f ? new Color(0.50f, 0.51f, 0.50f)
+        : new Color(0.10f, 0.15f, 0.20f).Lerp(new Color(0.035f, 0.05f, 0.075f), Mathf.Clamp(n.Y * 1.6f, 0, 1));
+
+    /// <summary>Odgięta, rozdarta blacha (prawdziwa siatka, więc sterczy także z profilu i od środka): zawinięte płatki wokół wyrw i wylotów
+    /// i duże płaty na brzegach zerwanych paneli osłon. Materiał płatowca z platki = 1: ugina się ze skrzydłem i znika z urwaną końcówką.</summary>
     void PlatkiBlachy(IReadOnlyList<Vector4> d, IReadOnlyList<Vector4> kier)
     {
         if (platki == null) { platki = new MeshInstance3D { Name = "PlatkiBlachy", CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, MaterialOverride = matPlatkow }; model.AddChild(platki); }
-        var v = new List<Vector3>(); var nor = new List<Vector3>();
-        void Trojkat(Vector3 a, Vector3 b, Vector3 c) { var n = (b - a).Cross(c - a).Normalized(); v.Add(a); v.Add(b); v.Add(c); nor.Add(n); nor.Add(n); nor.Add(n); }
+        var v = new List<Vector3>(); var nor = new List<Vector3>(); var kol = new List<Color>();
+        // pas blachy przyczepiony w s, idzie w stronę e i zwija się ku n: kat0 → kat1 (rad), szerokość szer zwęża się w postrzępiony czubek
+        void Plat(Random los, Vector3 s, Vector3 e, Vector3 n, float szer, float dl, float kat0, float kat1, float czubek, Color farba)
+        {
+            const int Rz = 5;
+            var bok = e.Cross(n); float R() => (float)los.NextDouble();
+            float skret = (R() - 0.5f) * 0.7f;
+            var p = s; Vector3 l0 = default, r0 = default, n0 = default;
+            for (int i = 0; i <= Rz; i++)
+            {
+                float t = i / (float)Rz, k = Mathf.Lerp(kat0, kat1, t);
+                var kier2 = e * Mathf.Cos(k) + n * Mathf.Sin(k); var nn = n * Mathf.Cos(k) - e * Mathf.Sin(k);
+                if (i > 0) p += kier2 * (dl / Rz);
+                float w = szer * 0.5f * Mathf.Lerp(1, czubek, t * t);
+                var skos = bok * Mathf.Cos(skret * t) + nn * Mathf.Sin(skret * t);
+                var l = p - skos * w * (0.7f + 0.5f * R()) + kier2 * (R() - 0.5f) * dl * 0.12f * t; var r = p + skos * w * (0.7f + 0.5f * R()) + kier2 * (R() - 0.5f) * dl * 0.12f * t;
+                if (i > 0) { Sciana(l0, r0, r, n0, n0, nn); Sciana(l0, r, l, n0, nn, nn); }
+                (l0, r0, n0) = (l, r, nn);
+            }
+            void Sciana(Vector3 a, Vector3 b, Vector3 c, Vector3 na, Vector3 nb, Vector3 nc)
+            {   // przód (kolejność zgodna z zegarem) po malowanej stronie
+                if ((b - a).Cross(c - a).Dot(na) > 0) { (b, c) = (c, b); (nb, nc) = (nc, nb); }
+                v.Add(a); v.Add(b); v.Add(c); nor.Add(na); nor.Add(nb); nor.Add(nc); kol.Add(farba); kol.Add(farba); kol.Add(farba);
+            }
+        }
         for (int i = 0; i < IleDziur; i++)
         {
             if (kier[i].W < 0.5f || !dziuraStala[i]) continue;
@@ -253,30 +305,41 @@ void fragment() {
             var los = new Random((int)(s.X * 1000) * 31 + (int)(s.Z * 1000));
             float R() => (float)los.NextDouble();
             var u = n.Cross(Mathf.Abs(n.Y) < 0.9f ? Vector3.Up : Vector3.Right).Normalized(); var w = n.Cross(u);
-            int ile = duza ? 7 + los.Next(4) : 4;
+            var farba = FarbaPoszycia(duza ? n : -n); farba.A = 0;
+            int ile = duza ? 6 + los.Next(3) : 4;
             float a0 = R() * Mathf.Tau;
             for (int j = 0; j < ile; j++)
             {
-                if (R() < 0.2f) continue;   // ten płatek urwało
+                if (R() < 0.15f) continue;   // ten płatek urwało
                 // 20 mm wybucha tuż za poszyciem i wypycha blachę na zewnątrz, część płatków zostaje wgięta; wylot zawsze na zewnątrz
-                var g = duza ? (R() < 0.75f ? n : -n) : -n;
-                float a = a0 + (j + 0.5f * R()) * Mathf.Tau / ile, sz = Mathf.Tau / ile * (0.25f + 0.2f * R()), dl = r * (0.45f + 0.75f * R()), skret = (R() - 0.5f) * 0.6f;
-                Vector3 P(float kat, float prom, float h)
-                {
-                    var e = u * Mathf.Cos(kat) + w * Mathf.Sin(kat); float c = e.Dot(kt);
-                    return s + e * prom / Mathf.Sqrt(1 - (1 - 1 / (wydl * wydl)) * c * c) + g * h;   // wzdłuż skosu dziura jest dłuższa (samolot.gdshader)
-                }
-                // nasada schowana tuż pod blachą, bo brzeg wyrwy jest nierówny; płatki leżą nisko, wywinięte na boki
-                float zew = 0.95f * r, wst = -0.04f * r;
-                var a1 = P(a - sz, zew, wst); var a2 = P(a + sz, zew, wst);
-                var b1 = P(a - sz * 0.8f + skret * 0.3f, zew + dl * 0.18f, dl * 0.32f); var b2 = P(a + sz * 0.6f + skret * 0.3f, zew + dl * 0.24f, dl * 0.26f);
-                var cz = P(a + skret, zew + dl * (0.45f + 0.35f * R()), dl * (0.30f + 0.30f * R()));
-                Trojkat(a1, a2, b1); Trojkat(b1, a2, b2); Trojkat(b1, b2, cz);
+                var g = duza ? (R() < 0.8f ? n : -n) : -n;
+                float a = a0 + (j + 0.4f * R()) * Mathf.Tau / ile, c0 = (u * Mathf.Cos(a) + w * Mathf.Sin(a)).Dot(kt);
+                var e = u * Mathf.Cos(a) + w * Mathf.Sin(a);
+                // nasada schowana tuż pod blachą, bo brzeg wyrwy jest nierówny
+                var nas = s + e * 0.90f * r / Mathf.Sqrt(1 - (1 - 1 / (wydl * wydl)) * c0 * c0) - g * 0.04f * r;
+                Plat(los, nas, e, g, Mathf.Tau * r / ile * (0.9f + 0.5f * R()), r * (0.5f + 0.6f * R()), 0.2f, 1.0f + 1.6f * R(), 0.35f + 0.45f * R(), farba);
+            }
+        }
+        for (int i = 0; i < 2; i++)
+        {   // zerwany panel: wyrwane z nitów płaty na tylnym brzegu (opływ odwija je do tyłu) i po bokach
+            if (oslonyShader[i].Z <= 0) continue;
+            float y = oslonyShader[i].Y; var los = new Random(17 + i + (int)(y * 100)); float R() => (float)los.NextDouble();
+            var srodek = new Vector3(i == 0 ? -3.594f : 3.594f, 4.34f, 0);
+            Vector3 Er(float a) => new(Mathf.Sin(a), Mathf.Cos(a), 0);
+            for (int j = 0; j < 3; j++)
+            {
+                float a = y + (j - 1) * PolPanelu * 0.62f + (R() - 0.5f) * 0.12f; var n = Er(a); var f = FarbaPoszycia(n); f.A = 1;
+                Plat(los, srodek + n * 0.80f + Vector3.Back * 6.93f, Vector3.Back, n, 0.17f + 0.10f * R(), 0.14f + 0.16f * R(), 0.5f + 0.4f * R(), 1.1f + 0.9f * R(), 0.45f, f);
+            }
+            for (int st = -1; st <= 1; st += 2)
+            {
+                float a = y + st * (PolPanelu + 0.02f); var n = Er(a); var f = FarbaPoszycia(n); f.A = 1;
+                Plat(los, srodek + n * 0.80f + Vector3.Back * (6.55f + 0.2f * R()), new Vector3(n.Y, -n.X, 0) * st, n, 0.26f + 0.12f * R(), 0.16f + 0.12f * R(), 0.6f, 1.6f + 0.8f * R(), 0.5f, f);
             }
         }
         if (v.Count == 0) { platki.Mesh = null; return; }
         var t = new Godot.Collections.Array(); t.Resize((int)Mesh.ArrayType.Max);
-        t[(int)Mesh.ArrayType.Vertex] = v.ToArray(); t[(int)Mesh.ArrayType.Normal] = nor.ToArray();
+        t[(int)Mesh.ArrayType.Vertex] = v.ToArray(); t[(int)Mesh.ArrayType.Normal] = nor.ToArray(); t[(int)Mesh.ArrayType.Color] = kol.ToArray();
         var m = new ArrayMesh(); m.AddSurfaceFromArrays(Mesh.PrimitiveType.Triangles, t);
         platki.Mesh = m;
     }
@@ -295,8 +358,9 @@ void fragment() {
             float wydl = Mathf.Min(kier[i].W > 1.5f ? 1.35f : kier[i].W > 0.5f ? 1.6f : 1.9f, 1 / Mathf.Max(Mathf.Abs(nb.Dot(k)), 0.2f));
             dziuryNShader[i] = new Vector4(nb.X, nb.Y, nb.Z, wydl);
         }
-        PlatkiBlachy(d, kier);
         PaneleOslon(d, kier);
+        UszkodzoneKlapki(d, kier);
+        PlatkiBlachy(d, kier);
         foreach (var sm in materialy.Values) { sm.SetShaderParameter("dziury", dziuryShader); sm.SetShaderParameter("dziury_k", dziuryKShader); sm.SetShaderParameter("dziury_n", dziuryNShader); sm.SetShaderParameter("ile_dziur", n); }
     }
 

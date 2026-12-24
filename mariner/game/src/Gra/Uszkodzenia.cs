@@ -25,14 +25,14 @@ public partial class Gra
     bool dziurySieciZnane;
 
     /// <summary>Dziura wlotowa: promień (m) od–do, rodzaj w shaderze, promień wylotu od–do (0 = nie wylatuje), ile odłamków za wyrwą.
-    /// Rozmiary zgadnięte: kaliber plus rozdarcie, 25 mm typ 96 niesie ok. dwa razy cięższy pocisk niż 20 mm typ 99.</summary>
+    /// Rozmiary zgadnięte: kaliber plus rozdarcie, powiększone 2026-12-24 (user: „zbyt delikatne”), 25 mm typ 96 niesie ok. dwa razy cięższy pocisk niż 20 mm typ 99.</summary>
     static (float Od, float Do, float Rodzaj, float WylotOd, float WylotDo, int Odlamki) DziuraPo(RodzajBroni r) => r switch
     {
-        RodzajBroni.Dzialko20 => (0.065f, 0.100f, 2, 0, 0, 3),
-        RodzajBroni.Dzialko25 => (0.100f, 0.145f, 2, 0, 0, 5),
-        RodzajBroni.Km132 => (0.019f, 0.023f, 0, 0.022f, 0.029f, 0),
-        RodzajBroni.Odlamek => (0.010f, 0.027f, DziuraOdlamka, 0, 0, 0),
-        _ => (0.012f, 0.015f, 0, 0.014f, 0.022f, 0),
+        RodzajBroni.Dzialko20 => (0.105f, 0.165f, 2, 0, 0, 5),
+        RodzajBroni.Dzialko25 => (0.150f, 0.220f, 2, 0, 0, 7),
+        RodzajBroni.Km132 => (0.022f, 0.028f, 0, 0.032f, 0.045f, 0),
+        RodzajBroni.Odlamek => (0.014f, 0.036f, DziuraOdlamka, 0, 0, 0),
+        _ => (0.015f, 0.019f, 0, 0.022f, 0.032f, 0),
     };
 
     void UstawDziurySieci()
@@ -62,7 +62,7 @@ public partial class Gra
     {
         if (dziury.Count >= MaxDziur)
         {   // pełno: najpierw znika najstarsza mała (od km albo odłamka)
-            int k = Math.Max(0, dziury.FindIndex(d => d.W < 0.03f));
+            int k = Math.Max(0, dziuryK.FindIndex(k => k.W < 1.5f));
             dziury.RemoveAt(k); dziuryK.RemoveAt(k);
         }
         dziury.Add(new Vector4(p.X, p.Y, p.Z, r));
@@ -95,7 +95,7 @@ public partial class Gra
             for (int i = 0; i < dz.Odlamki; i++)
             {   // odłamki: stożek ok. ±35° za wyrwą
                 var ko = (kier + new Vector3(L() - 0.5f, L() - 0.5f, L() - 0.5f) * 1.3f).Normalized();
-                if (wiz.Przebicie(p + ko * 0.06f, p + ko * 2.5f, out var po)) DodajDziure(po, 0.007f + 0.012f * L(), ko, 1);
+                if (wiz.Przebicie(p + ko * 0.06f, p + ko * 2.5f, out var po)) DodajDziure(po, 0.012f + 0.020f * L(), ko, 1);
             }
         }
         if (ile > 0) sys.NoweTrafienia.RemoveRange(0, ile);
