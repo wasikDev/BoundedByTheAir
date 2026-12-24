@@ -36,7 +36,7 @@ public static class Komunikaty
     static readonly (string Slowo, string Etykieta, string[] Dla)[] Tematy =
     {
         ("silnik", "SILNIKI", MechPiloci), ("Agregat", "MECHANIK", Mech), ("Przerwane:", "INSTALACJE", Mech), ("Uszkodzone:", "INSTALACJE", Mech),
-        ("Klapy", "PŁATOWIEC", MechPiloci), ("szyba", "PŁATOWIEC", Piloci), ("Przeciek", "KADŁUB", Mech), ("Gaśnica", "KADŁUB", Nikt),
+        ("Klapy", "PŁATOWIEC", MechPiloci), ("szyba", "PŁATOWIEC", Piloci), ("Przeciek", "KADŁUB", Mech), ("Pompa zęzowa", "KADŁUB", Nikt), ("Ręczna pompa paliwa", "PALIWO", Mech), ("Gaśnica", "KADŁUB", Nikt),
         ("zrzut", "UZBROJENIE", BombPiloci), ("Zrzucono", "UZBROJENIE", BombPiloci), ("orped", "UZBROJENIE", BombPiloci), ("trafienie", "UZBROJENIE", BombPiloci),
         ("amunicj", "AMUNICJA", Strzelcy), ("Zero", "STRZELCY", Strzelcy), ("Zameldować bazie", "MISJA", BazaDo), ("otwic", "KOTWICA", Piloci), ("onton", "PONTON", Piloci),
     };

@@ -35,7 +35,7 @@ public partial class EfektyWyciekow
         }
         gasnicaDzw = G("gasnica", new Vector3(0, 2.6f, 6f), 2, 40);
         przeciekDzw = G("woda_przeciek", new Vector3(0, 0.9f, 8f), 0, 40);
-        pompaDzw = G("pompa_zezowa", new Vector3(-0.28f, 1.22f, 8.60f), -2, 30);   // dźwignia pompy przy AW_ZEZA (KokpitAwarie)
+        pompaDzw = G("pompa_zezowa", Kokpit.OsPompyZezy, -2, 30);   // jedno nagranie dla obu pomp ręcznych (KokpitPompy.cs)
     }
 
     /// <summary>Co klatkę, po Aktualizuj: gaśnica (ubywa CO2), przeciek (przybywa wody w przedziale przecieku), pompa zęzowa (dźwignia).</summary>
@@ -59,6 +59,11 @@ public partial class EfektyWyciekow
             if (pm >= 0 && pm < 5) przeciekDzw.Position = new Vector3(0, 0.9f, (float)(0.5 * (Systemy.PrzedzialS[pm] + Systemy.PrzedzialS[pm + 1])));
             Gra(przeciekDzw, leciCzas > 0);
         }
-        if (pompaDzw != null && k != null) Gra(pompaDzw, k.Wl(Kabina.I("ZEZA_POMPA")));
+        if (pompaDzw != null && k != null)
+        {
+            bool zeza = k.Wl(Kabina.I("ZEZA_POMPA")), paliwo = k.Wl(Kabina.I("POMPA_PAL_RECZNA"));
+            if (zeza || paliwo) pompaDzw.Position = zeza ? Kokpit.OsPompyZezy : Kokpit.OsPompyPaliwa;
+            Gra(pompaDzw, zeza || paliwo);
+        }
     }
 }

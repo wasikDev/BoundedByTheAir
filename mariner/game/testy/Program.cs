@@ -153,6 +153,16 @@ static class Program
             dp = Idz(dp, 0, 0.02, 60);
             Sprawdz("drugi pilot wychodzi z fotela na pokład lotniczy, stacja", dp.s, 4.5, 6, "m");
         }
+        {   // pompy ręczne pod tablicą mechanika (POMPY.glb): dojście z kuchni obok schodków, dźwignie w zasięgu ręki
+            var pp = Idz((-0.4, 0.75, 6.0), 0, 0.02, 32);
+            pp = Idz(pp, 0.02, 0, 60);
+            double oczy = w.Oczy(pp.x, pp.s, pp.h, 1.62) + pp.h;
+            double Do(double x, double h, double z) => Math.Sqrt((x - pp.x) * (x - pp.x) + (h - oczy) * (h - oczy) + (z - pp.s) * (z - pp.s));
+            Console.WriteLine($"    przy pompach: x {pp.x:F2} h {pp.h:F2} s {pp.s:F2}, oczy {oczy:F2}");
+            Sprawdz("dojście do pomp ręcznych, x", pp.x, 0.35, 0.6, "m");
+            Sprawdz("zawór pompy zęzowej w zasięgu ręki", Do(0.44, 1.595, 6.85), 0.2, 1.3, "m");
+            Sprawdz("dźwignia pompy paliwa w zasięgu ręki", Do(0.70, 1.6, 6.66), 0.2, 1.3, "m");
+        }
         var a = Idz((0, 1.05, 9.0), 0, 0.02, 125);       // między kojami do s 11,5
         a = Idz(a, -0.02, 0, 13);                         // do drzwi 24 (x −0,25)
         a = Idz(a, 0, 0.02, 75);                          // przez gródź 24 do s 13

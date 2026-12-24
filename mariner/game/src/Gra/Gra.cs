@@ -1609,7 +1609,8 @@ public partial class Gra : Node3D
             celEl = przeciagany >= 0 ? przeciagany : DrazekTrzyma ? -1 : kokpit.Celuj(oko, dir);
         }
         while (meldunki.Count > 0 && czasGry - meldunki[0].Czas > 14) meldunki.RemoveAt(0);
-        hud.PokazKabine(celEl, sys.K, KameraPoza, meldunki, mojeStanowisko, czasGry, pozKursora, kursor);
+        hud.PokazKabine(celEl, sys.K, KameraPoza, meldunki, mojeStanowisko, czasGry, pozKursora, kursor,
+            celEl >= 0 && ostatniaTel is { } tw && tw.Length >= Tel.Ile && Kabina.Def[celEl].Id is "ZEZA_WYBOR" or "ZEZA_POMPA" ? Systemy.OpisZezy(sys.K.Poz(Kabina.I("ZEZA_WYBOR")), i => tw[Tel.Woda0 + i]) : "");
         hud.Pokaz(hudTel ? tel : null, siec, MojFotel(), ja, Zewnatrz, kom, BliskiFotel());
         PodpowiedzPoza();
         if (pomocOpis != "" && MojFotel() >= 0) hud.Podpowiedz(pomocOpis);
