@@ -190,7 +190,20 @@ static class AwarieFTest
         y.K.Ustaw(I("ZEZA_WYBOR"), 2); y.K.Ustaw(I("ZEZA_POMPA"), 1); Krok(s, y, 120);
         S("uszczelnione + pompa: wody ubywa", y.Woda[1] - (w0 + 0.006 * 26), -1, 0, "m³");
 
-        double wPrzed = y.Woda[1];
+        S("wszystko uszczelnione", y.Uszczelnienie, 1, 1);
+        {   // dziury w kilku przedziałach naraz: uszczelnia się je po kolei, od największej
+            y.Przeciek[3] = 5; y.Przeciek[2] = Math.Max(y.Przeciek[2], 0) + 2; y.PrzeciekMiejsce = 3;
+            y.K.Ustaw(I("PRZECIEK"), 1); Krok(s, y, 26);
+            S("po pierwszej dziurze kolej na następną", y.PrzeciekMiejsce, 2, 2);
+            Krok(s, y, 26);
+            S("bez nowego chwytu druga dziura cieknie dalej", y.Uszczelnienie, 0, 0);
+            y.K.Ustaw(I("PRZECIEK"), 1); Krok(s, y, 26);
+            S("obie dziury uszczelnione", y.Uszczelnienie, 1, 1);
+            S("po uszczelnieniu cieknie 15%", y.Przeciek[3], 0.74, 0.76, "L/s");
+            y.Przeciek[3] += 2.5; y.PrzeciekMiejsce = 3;
+            S("nowa dziura w tym samym przedziale znowu do uszczelnienia", y.Uszczelnienie, 0, 0);
+            y.K.Ustaw(I("PRZECIEK"), 1); Krok(s, y, 26); y.K.Ustaw(I("PRZECIEK"), 0);
+        }
         y.K.Ustaw(I("PRZECIEK"), 0); y.K.Ustaw(I("ZEZA_WYBOR"), 0); y.Meldunki.Clear(); Krok(s, y, 1);
         S("zawór na OFF: pompa mówi dlaczego i dokąd przestawić", y.Meldunki.Exists(m => m.StartsWith("Pompa zęzowa: zawór wyboru na OFF") && m.Contains("przestawić zawór na")) ? 1 : 0, 1, 1);
         y.K.Ustaw(I("ZEZA_POMPA"), 0); y.K.Ustaw(I("FE_PAL_KRZYZ"), 0); y.K.Ustaw(I("POMPA_PAL_RECZNA"), 1); y.Meldunki.Clear(); Krok(s, y, 1);

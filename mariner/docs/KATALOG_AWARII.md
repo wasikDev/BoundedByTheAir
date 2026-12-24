@@ -411,6 +411,7 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
 - **Procedura (2 graczy):** jeden **trzyma LPM na przecieku** (`PRZECIEK`, ok. 25 s) — dziura uszczelniona, cieknie o 85 % mniej;
   drugi ustawia **zawór zęzy** (`ZEZA_WYBOR`, przedział) i **trzyma pompę zęzową** (`ZEZA_POMPA`, ok. 4 L/s). Uwaga: sama pompa
   nie nadąży za dużym nieuszczelnionym przeciekiem.
+- **Kilka dziur naraz:** strumień i miejsce do uszczelniania są przy największej; po jej uszczelnieniu przechodzą do następnej (meldunek podaje przedział).
 - **Pompy ręczne** (2026-12-24): model `POMPY.glb` ← `tools/models/pompy.py` (tylko numpy), ruch i napisy `Gra/KokpitPompy.cs`.
   Stoją na grodzi pod tablicą mechanika (st. 7,1, wejście przez drzwi grodzi albo schodkami 53). Celownik na pompie albo zaworze
   pokazuje litry wody w przedziałach; pompa, która nic nie ciągnie, mówi dlaczego (zawór OFF, suchy przedział, brak CROSSOVER).
