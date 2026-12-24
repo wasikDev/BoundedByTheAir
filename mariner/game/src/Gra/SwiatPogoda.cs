@@ -35,6 +35,8 @@ public partial class Swiat
     public float DeszczTu, ChmuraTu;
     /// <summary>Jasność błysku 0..1 w tej klatce; numer i odległość ostatniego wyładowania (grzmot w Dzwiek).</summary>
     public float BlyskTeraz;
+    /// <summary>Światło błysku wpadające do wnętrza (SwiatloKabiny), po adaptacji oka.</summary>
+    public float BlyskKabiny;
     public int BlyskNr = -1;
     public double BlyskOdl;
 
@@ -57,6 +59,7 @@ public partial class Swiat
         deszcz = new MeshInstance3D { Mesh = SiatkaDeszczu(), MaterialOverride = matDeszczu, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         deszcz.CustomAabb = new Aabb(new Vector3(-50, -50, -50), new Vector3(100, 100, 100));
         AddChild(deszcz);
+        ZbudujPiorun();
     }
 
     /// <summary>Kreski deszczu: miejsce w pudełku w VERTEX, rogi w UV, rozmiar pudełka i los w UV2 (deszcz.gdshader).</summary>
@@ -285,9 +288,14 @@ public partial class Swiat
         Slonce.LightColor = kol;
 
         // --- błyskawice: rozbłysk otoczenia, grzmot w Dzwiek z opóźnieniem ---
-        BlyskTeraz = (float)Pogoda.Blysk(czas, out double odl, out int nr);
-        if (BlyskTeraz > 0 && nr != BlyskNr) { BlyskNr = nr; BlyskOdl = odl; }
-        Slonce.LightEnergy = energia + BlyskTeraz * 0.8f;
+        BlyskTeraz = (float)Pogoda.Blysk(czas, out var piorun);
+        if (PiorunProba is Pogoda.Piorun pp) (piorun, BlyskTeraz) = (pp, (float)Math.Clamp(9000 / pp.Odl, 0.25, 1));
+        if (BlyskTeraz > 0 && piorun.Nr != BlyskNr) { BlyskNr = piorun.Nr; BlyskOdl = piorun.Odl; NowyPiorun(piorun, kamSw); }
+        // rozjaśnienie całej sceny; do 2026-12-24 było trzy razy mocniejsze i bieliło cały obraz (w nocy jak w dzień), więc pioruna nie było
+        // na czym zobaczyć. Teraz chmurę wokół kanału rozświetla blysk_kol (Pioruny.cs). Dodatki stałe dzielone przez adaptację oka.
+        float blyskSc = BlyskTeraz * 0.3f, blyskD = blyskSc / adaptacja;
+        Slonce.LightEnergy = energia + BlyskTeraz * 0.8f / (adaptacja * adaptacja);   // w nocy słabo: inaczej morze robiło się niebieskie jak w dzień
+        BlyskKabiny = BlyskTeraz * 0.6f / (adaptacja * adaptacja);
         matOcean.SetShaderParameter("kier_slonca", kier);
         matOcean.SetShaderParameter("kolor_slonca", Slonce.LightColor * Slonce.LightEnergy);
 
@@ -307,7 +315,7 @@ public partial class Swiat
         // błyskawica rozjaśnia całą mgłę naraz i tyle samo co niebo (BackgroundEnergyMultiplier niżej): scenę, chmury w oddali i kurtyny deszczu.
         // Do 2026-12-24 biała robiła się tylko mgła sceny, więc przy każdym błysku morze świeciło jasnym pasem pod czarnymi chmurami.
         // Stały dodatek jest dla nocy, gdy sama mgła jest prawie czarna (wielkość zgadnięta)
-        mgla = mgla * (1 + 4 * BlyskTeraz) + new Color(0.85f, 0.88f, 1f) * (0.10f + 0.25f * (1 - dzien)) * BlyskTeraz;
+        mgla = mgla * (1 + 4 * blyskSc) + new Color(0.85f, 0.88f, 1f) * (0.10f + 0.25f * (1 - dzien)) * blyskD;
         mgla.A = 1;
         env.FogLightColor = mgla;
         {   // wnętrze: cel z przedziału, słabnie, gdy noc już podbiła adaptację (3,5 = pełna noc → bez dodatku)
@@ -315,15 +323,15 @@ public partial class Swiat
             adaptacjaWnetrza += (cel - adaptacjaWnetrza) * (float)(1 - Math.Exp(-dt / 1.5));
         }
         env.TonemapExposure = Ekspozycja * adaptacja * adaptacjaWnetrza * (1 - 0.12f * zachm);
-        env.AmbientLightEnergy = 1f + BlyskTeraz * 3f;
-        env.BackgroundEnergyMultiplier = 1f + BlyskTeraz * 4f;
+        env.AmbientLightEnergy = 1f + blyskSc * 3f;
+        env.BackgroundEnergyMultiplier = 1f + blyskSc * 4f;
         matOcean.SetShaderParameter("niebo_energia", env.BackgroundEnergyMultiplier);
         matOcean.SetShaderParameter("gwiazdy", (float)Math.Clamp(-(ws + 6) / 8, 0, 1) * Math.Clamp(1 - zachm * 1.3f, 0, 1));
 
         // --- chmury: światło z atmosfery (słońce po przejściu do wysokości chmur, sklepienie nieba, odbicie od morza) ---
         // skala: niebo w shaderze = Sila · rozpraszanie; chmura (albedo ~0,9, wielokrotne rozpraszanie) ≈ Sila/4π · słońce
         var luna = new Color(1f, 0.55f, 0.32f) * (float)(0.25 * Math.Exp(-Math.Pow((ws - 1) / 5, 2))) * (1 - zachm);
-        var blysk = new Color(1, 1, 1) * BlyskTeraz;
+        var blysk = new Color(1, 1, 1) * blyskD;
         var kolSl = (ksiezycowe ? new Color(0.20f, 0.22f, 0.28f) * (float)(0.05 + 0.25 * ksF) : slonceChmury * (float)(RozpraszanieNieba.Sila / (4 * Math.PI)))
                     * (1 - 0.5f * zachm) * (1 - 0.75f * zachm * zachm * zachm) + blysk * 1.2f;
         var kolNieba = kolSklepienie * 1.6f * (1 - 0.45f * zachm * zachm) + luna + blysk * 0.8f;
@@ -335,6 +343,7 @@ public partial class Swiat
         matChmury.SetShaderParameter("kolor_mgly", mgla);
         matChmury.SetShaderParameter("gestosc_mgly", gestMgly);
         matChmury.SetShaderParameter("zachm", zachm);
+        AktualizujPiorun(kameraLok, kamSw, gestMgly);
         if (panTeraz)
         {   // spód chmury w odbiciu: światło od morza i nieba + trochę rozproszonego słońca (proporcje zgadnięte, jak chmury.gdshader u podstawy)
             panTeraz = false;
