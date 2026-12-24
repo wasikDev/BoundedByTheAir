@@ -27,9 +27,16 @@ Z wody samolot od razu trafia w powietrze (1500 ft, silniki pracują). Można po
 
 ## Wynik testu `obrona`
 
-Średnia trafień na jeden nalot (8 przelotów prosto i z unikami, 4 z ogniem km, 2 w pozostałych, więc wartości orientacyjne):
-prosto na 1000 ft 11,9 (najwięcej 28), z unikami 3,9, z ogniem naszych km 5,5, nisko 6,0, torpeda 4,5, noc 3,5, ok. 4 Mm od okrętu 0.
-`OBRONA_PROFIL=Bomby OBRONA_ILE=12` liczy jeden profil z tyloma przelotami. Trudność zmienia jedna liczba: `ObronaOkretu.Niecelnosc`.
+Średnia trafień na jeden nalot, 20 przelotów na wariant (celność podniesiona 2026-12-24 po uwadze z gry, błędy celowania ×0,7):
+
+| Nalot | przed | teraz |
+|---|---|---|
+| prosto, 1000 ft | 12,1 | 17,1 (najwięcej 40) |
+| z unikami | 3,8 | 5,5 (najwięcej 16) |
+| z ogniem naszych km | 4,1 | 7,9 (najwięcej 20) |
+
+Razem ok. +50 %. Przy locie prosto, bez uników i bez reakcji załogi samolot spadł w 4 z 20 przelotów (przed: 0 z 20). Obrażenia od trafienia bez zmian. Ok. 4 Mm od okrętu: 0 trafień.
+`OBRONA_PROFIL=Bomby OBRONA_ILE=12` liczy jeden profil z tyloma przelotami. Trudność zmienia jedna liczba: `ObronaOkretu.Niecelnosc` (w teście `OBRONA_NIECELNOSC=0.8`; mniej = celniej).
 Test `misja_cala` ma obronę wyłączoną, bo jego pilot ze skryptu nie robi uników; `MISJA_OBRONA=1` ją włącza.
 
 ## Źródła
