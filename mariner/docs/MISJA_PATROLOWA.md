@@ -33,7 +33,10 @@ Między 12 a 25 minutą misji (z ziarna; `--zmiana_pogody=s` do prób) po wzloci
 wszyscy dostają meldunek „Pogoda: …”, depesza WX bazy od razu podaje nowy układ. Sieć: `Tel.Pogoda` = baza·100 + źródło·10 + cel, `Tel.PogodaPostep` 258, `Ile` = 259.
 
 ## Kotwica (Samolot.KotwicaPrzelacz / KotwicaSily)
-Dziób (oczko 1,3 m nad stępką), lina 48 m, głębokość 12 m, sprężyna 15 kN/m + tłumienie 25 kN·s/m, trzyma do 18 kN — powyżej kotwica ciągnie się po dnie (0,6 m/s).
+Każdy lot z wody zaczyna się na kotwicy (inaczej wiatr zniósłby samolot podczas rozruchu). Obsługa wybiera ją sama, gdy ciąg jednego silnika
+przekroczy 5 kN (gaz ponad wolne obroty), albo pilot klawiszem 4 / Insert.
+
+Dziób (oczko 1,3 m nad stępką), lina 48 m, głębokość 12 m, sprężyna 4 kN/m + tłumienie 6 kN·s/m (lina z łańcuchem zwisa, od 2026-12-24), trzyma do 18 kN — powyżej kotwica ciągnie się po dnie (0,6 m/s).
 Wartości zgadnięte (brak danych kotwicznych w instrukcji). Rzucić można tylko na wodzie poniżej 6 kt; oderwanie od wody zwija kotwicę. Tel.Kotwica (259): bit 0 opuszczona, 1 napięta, 2 „wodowano”. Test: `kotwica`.
 Wiatr na kadłub na wodzie daje w modelu małe siły (70 kt przesuwa samolot o ok. 14 m), więc napięcie liny bierze się głównie z szarpnięć i fali.
 

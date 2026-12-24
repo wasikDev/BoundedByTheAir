@@ -16,6 +16,7 @@ uniform float droga_pod = 0.0;         // strugi pchane pędem
 uniform float droga_spad = 0.0;        // strugi ściekające w dół
 uniform float zycie = 0.0;             // wymiana kropel
 uniform float czas = 0.0;
+uniform vec4 chlust[3];                // płat wody z bryzgu dziobu: wiek [s], siła 0..1, ziarno, strona -1..1 (Gra/GraWoda.cs)
 // wycieraczki z modelu: oś obrotu, kierunek zaparkowanego pióra, kierunek ruchu (układ modelu)
 uniform vec3 wyc_os[2];
 uniform vec3 wyc_e1[2];
@@ -141,8 +142,11 @@ void fragment() {
 	float px = max(length(dFdx(q)), length(dFdy(q)));   // rozmiar piksela na szkle [m]
 	vec3 V = normalize((INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz);   // kierunek patrzenia w świecie
 
-	float woda = 0.0, film = 0.0; vec2 socz = vec2(0.0), fala = vec2(0.0);
-	if (mokro > 0.005) {
+	float woda = 0.0, film = 0.0, tafla = 0.0, piana = 0.0, jas_t = 1.0; vec2 socz = vec2(0.0), fala = vec2(0.0), fala_t = vec2(0.0);
+	bool chl = false;
+	for (int i = 0; i < 3; i++) chl = chl || (chlust[i].y > 0.0 && chlust[i].x > 0.0 && chlust[i].x < 3.5);
+	chl = chl && lp.z < 9.0;                        // dalej ku ogonowi woda z dziobu już nie dolatuje
+	if (mokro > 0.005 || chl) {
 		float sucho = 0.0;                          // 1 = tuż po piórze
 		vec2 smuga_w = vec2(0.0);
 		if (przod) for (int i = 0; i < 2; i++) {
@@ -182,6 +186,30 @@ void fragment() {
 		film = smoothstep(0.35, 1.0, ile);
 		fala = pop * f1 * film + smuga_w * mokro;
 		film = clamp(film * (0.30 + 0.35 * f1) + 0.12 * ile + length(smuga_w) * 0.5 * mokro, 0.0, 0.6);
+		// chlust: płat spienionej wody wbiega na szybę od strony dziobu, zasłania widok, rozrywa się i ucieka smugami z opływem
+		if (chl) for (int i = 0; i < 3; i++) {
+			vec4 c = chlust[i];
+			if (c.y <= 0.0 || c.x <= 0.0) continue;
+			float sil = c.y * (1.0 + 0.45 * c.w * clamp(lp.x * 2.0, -1.0, 1.0)) * (1.0 - smoothstep(5.0, 9.0, lp.z));
+			// woda wbiega od dolnej ramy w górę i od przednich szyb ku tylnym (wspólne dla wszystkich szyb, więc bez skoku na słupkach)
+			float t = c.x - 0.12 * clamp((lp.y - 3.36) / 0.4, 0.0, 1.2) - 0.10 * max(lp.z - 2.5, 0.0);
+			if (t <= 0.0) continue;
+			float a1 = dot(q, pop), b1 = dot(q, plyn), dr = t * (0.12 + 0.5 * pod), z = c.z;
+			// najpierw spieniony płat z postrzępionym brzegiem (n1), potem smugi rozciągnięte z opływem (n2)
+			float n1 = 0.40 * sz2(vec2(a1 * 9.0 + z, b1 * 5.0 + z)) + 0.28 * sz2(vec2(a1 * 26.0 + z * 3.0, b1 * 11.0 - dr * 8.0))
+				+ 0.18 * sz2(vec2(a1 * 70.0 + z, b1 * 30.0 - dr * 20.0)) + 0.14 * sz2(vec2(a1 * 190.0, b1 * 110.0 + z));
+			float n2 = 0.45 * sz2(vec2(a1 * 22.0 + z, (b1 - dr) * 3.0)) + 0.33 * sz2(vec2(a1 * 63.0 + z, (b1 - dr * 1.3) * 7.0))
+				+ 0.22 * sz2(vec2(a1 * 170.0 + z, (b1 - dr * 1.6) * 16.0));
+			float grub = sil * exp(-t / (0.45 + 0.55 * c.y)) * smoothstep(0.0, 0.05, t);
+			float pok = smoothstep(-0.10, 0.42, grub * 1.45 - mix(n1, n2, smoothstep(0.10, 0.55, t)));
+			float dro = 0.6 * sz2(vec2(a1 * 150.0 + z, b1 * 120.0 + z * 2.0)) + 0.4 * sz2(vec2(a1 * 330.0, b1 * 260.0 + z));
+			pok = clamp(pok * mix(0.35 + 1.3 * dro, 1.0, smoothstep(0.55, 1.0, pok)), 0.0, 1.0) * (1.0 - 0.9 * sucho);   // cienki brzeg to same krople
+			if (pok > tafla) {
+				tafla = pok; jas_t = 0.75 + 0.35 * n1;
+				piana = clamp(c.y * exp(-t * 2.6) * (0.45 + 0.95 * n1 + 0.35 * (dro - 0.5)), 0.0, 1.0);
+				fala_t = (vec2(n1, n2) - 0.5) * pok;
+			}
+		}
 	}
 
 	float fr = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 5.0);
@@ -226,6 +254,13 @@ void fragment() {
 		float a = film * zaslon * (1.0 - lod);
 		vec3 k = otoczenie(normalize(V + (Tw * fala.x + Bw * fala.y) * 0.35), 1.0);
 		em = em * (1.0 - a) + k * a; dif *= 1.0 - a; A = A * (1.0 - a) + a;
+	}
+	if (tafla > 0.0) {
+		float a = tafla * zaslon * (0.55 + 0.42 * piana) * (1.0 - lod);
+		vec3 k = otoczenie(normalize(V + (Tw * fala_t.x + Bw * fala_t.y) * 0.8), 2.0) * jas_t;
+		k = mix(k, kol_mgly * 1.15 * jas_t, piana * 0.9);   // napowietrzona woda jest biała i rozprasza światło otoczenia
+		em = em * (1.0 - a) + k * a; dif *= 1.0 - a; A = A * (1.0 - a) + a;
+		woda *= 1.0 - 0.8 * tafla;                  // pod płatem nie widać osobnych kropel
 	}
 	if (woda > 0.0) {
 		float l = min(length(socz), 1.0);

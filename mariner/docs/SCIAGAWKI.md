@@ -97,7 +97,7 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 - Dodanie gazu zadziera nos (przy klapach 20° i pełnej mocy ok. 7–8° steru): przy starcie z wody od razu trymer albo drążek.
 - Kurs dostajecie od nawigatora (kurs rzeczywisty = kompas przy deklinacji ustawionej na 8° E).
 - Wodowanie: pod wiatr (wiatr 070°), klapy, ok. 80 kt, łagodnie.
-- **4** kotwica (na wodzie, poniżej 6 kt), **5** ponton, **6** odcięcie liny pontonu, **0** cała załoga do pontonu. Działają też Insert, End, Delete i 0 na klawiaturze numerycznej.
+- **4** kotwica (na wodzie, poniżej 6 kt; lot zaczyna się na kotwicy, gaz wybiera ją sam), **5** ponton, **6** odcięcie liny pontonu, **0** cała załoga do pontonu. Działają też Insert, End, Delete i 0 na klawiaturze numerycznej.
 - Awaria silnika: chorągiewka (K), zapłon OFF (I), meldunek mechanika mówi, co się stało.
 - **Wysokościomierze**: przed startem nastaw ciśnienie z rozkazu (QNH) — wieża podaje je też na **ATA kanał 1** (RADIO_ZAS ON, głośność ATA w górę).
 - **IFF** przed powrotem: przełącznik 1 i 2 ON, tryb = kod dnia z rozkazu — inaczej baza ogłasza alarm.

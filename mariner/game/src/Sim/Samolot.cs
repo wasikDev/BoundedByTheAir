@@ -151,12 +151,17 @@ public class Samolot
     public double Zanurzenie, ZanurzenieKadluba, SilaWyporu, SilaHydro, KatTrymu;
     public double OporGarbu, OporTarcia, OporNormalny, SilaRufy;   // rozkład oporu wody (N, dodatni = hamuje) i siła wody za redanem — do testów
     public bool NaWodzie;
+    /// <summary>Prędkość pozioma po wodzie, kt (IAS na kotwicy pokazuje sam wiatr).</summary>
+    public double PoWodzieKt => Math.Sqrt(V.X * V.X + V.Z * V.Z) / Jedn.Kt;
     public double PrzeswitDna = 99;         // m, najmniejszy odstęp stępki od wody (ujemny = zanurzona)
     // ---- kotwica (dziób, lina 48 m, głębokość 12 m; trzyma do 18 kN, potem ciągnie się po dnie) ----
     public bool KotwicaOp;                  // opuszczona (w wodzie)
     public double KotwicaX, KotwicaZ;       // świat [m], na dnie
     public double KotwicaNapiecie;          // N w linie
-    public const double KotwicaLina = 48, KotwicaGlebokosc = 12, KotwicaTrzyma = 18000, KotwicaSztywnosc = 15000, KotwicaTlumienie = 25000;
+    public const double KotwicaLina = 48, KotwicaGlebokosc = 12, KotwicaTrzyma = 18000, KotwicaSztywnosc = 4000, KotwicaTlumienie = 6000;   // lina z łańcuchem zwisa, więc naciąga się miękko (do 2026-12-24: 15 000 i 25 000)
+    /// <summary>Kotwica rzucona przed lotem: obsługa dziobu wybiera ją sama, gdy pilot da gaz (Systemy meldują KotwicaWybrana).</summary>
+    public const double KotwicaCiagWybrania = 5000;   // N ciągu jednego silnika (gaz ponad wolne obroty)
+    public bool KotwicaPostojowa, KotwicaWybrana;
     public double MaxUderzenieG;
     /// <summary>Obciążenie dna kadłuba od wody w g (bez pływaków, bez wyporu), uśrednione ok. 0,05 s jak odpowiedź konstrukcji:
     /// pojedynczy ostry szczyt z jednej klatki (grzbiet fali) nie łamie wręgów. Z tego liczy się pękanie dna (Systemy).</summary>
@@ -671,14 +676,25 @@ public class Samolot
         if (!NaWodzie) return "Kotwicę można rzucić tylko na wodzie.";
         if (V.Dl > 6 * Jedn.Kt) return "Za duża prędkość do rzucenia kotwicy (poniżej 6 kt).";
         var dz = Poz + Q.Obroc(DziobKotwicy);
-        KotwicaOp = true; KotwicaX = dz.X; KotwicaZ = dz.Z; KotwicaNapiecie = 0;
+        KotwicaOp = true; KotwicaPostojowa = false; KotwicaX = dz.X; KotwicaZ = dz.Z; KotwicaNapiecie = 0;
         return $"Kotwica rzucona (lina {KotwicaLina:F0} m, głębokość {KotwicaGlebokosc:F0} m). Silniki na wolne obroty lub wyłączone.";
+    }
+
+    /// <summary>Początek na wodzie: samolot stoi na kotwicy, inaczej podczas rozruchu wiatr zniósłby go o kilkaset metrów.</summary>
+    public void ZakotwiczPrzedLotem()
+    {
+        var dz = Poz + Q.Obroc(DziobKotwicy); var w = Wiatr.Sredni(10); double v = w.Dl;
+        var pod = v > 0.5 ? w * (-1 / v) : Q.Obroc(W3.Przod);
+        double wys = Math.Sqrt(KotwicaLina * KotwicaLina - (KotwicaGlebokosc + 1.5) * (KotwicaGlebokosc + 1.5));
+        KotwicaOp = KotwicaPostojowa = true; KotwicaX = dz.X + pod.X * wys; KotwicaZ = dz.Z + pod.Z * wys; KotwicaNapiecie = 0;
     }
 
     void KotwicaSily(double dt, ref W3 F, ref W3 M)
     {
         KotwicaNapiecie = 0;
-        if (!KotwicaOp) return;
+        if (!KotwicaOp) { KotwicaPostojowa = false; return; }
+        if (KotwicaPostojowa && Math.Max(Silniki[0].Pracuje ? Silniki[0].CiagN : 0, Silniki[1].Pracuje ? Silniki[1].CiagN : 0) > KotwicaCiagWybrania)
+        { KotwicaOp = KotwicaPostojowa = false; KotwicaWybrana = true; return; }
         if (!NaWodzie && Poz.Y > 6) { KotwicaOp = false; return; }       // oderwanie od wody: lina zostaje (kotwica zgubiona/zwinięta)
         var rb = DziobKotwicy;
         var dz = Poz + Q.Obroc(rb);
@@ -718,6 +734,7 @@ public class Samolot
         double uPrzod = -Q.OdwrocObroc(V).Z;
         double cvR = Math.Abs(uPrzod) / Math.Sqrt(Jedn.G * Geo.Kadlub.SzerokoscMax);
         double spadekZaRedanem = Math.Tan(KatWglebieniaDeg * Jedn.Deg) * Jedn.Smooth(1.5, 3.0, cvR);
+        double jazda = Math.Min(1, cvR * cvR);   // 0 na postoju, 1 od ok. 9 kt (rozbieg skalibrowany bez zmian)
         bool bylNaMieliznie = NaMieliznie;
         NaMieliznie = false; SilaDna = 0;
         foreach (var st in stacje)
@@ -762,7 +779,9 @@ public class Samolot
                 // ślizg (strumień wody pod kadłubem) + uderzenie (opór poprzeczny), dno V: cos(kilowatości) ~ 0,85
                 fn = rhoW * 2 * c * st.Dz * (WspSlizgu * Math.Abs(u) * vn + 0.5 * 1.2 * vn * vn) * 0.85;
             }
-            fn += rhoW * 2 * c * st.Dz * 2.0 * Math.Sqrt(Jedn.G * Math.Max(c, 0.1)) * vn * (vn < 0 ? 0.3 : 1.0) * 0.5; // tłumienie falowe (2,0: mniej galopowania na redanie)
+            // tłumienie falowe dotyczy kołysania, nie jazdy: przy powolnym ruchu wzdłuż kadłuba pochylone dno nie hamuje liniowo
+            double vt = (-vp.Y + kp * vp.Z * jazda) / nl;
+            fn += rhoW * 2 * c * st.Dz * 2.0 * Math.Sqrt(Jedn.G * Math.Max(c, 0.1)) * vt * (vt < 0 ? 0.3 : 1.0) * 0.5; // tłumienie falowe (2,0: mniej galopowania na redanie)
             fn = Math.Max(fn, -0.3 * fb);
             var fnB = new W3(0, 1, -kp) * (fn / nl);
             hydro += fn; if (!st.Plywak && st.Z > zRedanu) fRufa += fn + fb;
@@ -786,11 +805,16 @@ public class Samolot
             double u = -vbw.Z;
             double cv = Math.Abs(u) / Math.Sqrt(Jedn.G * Geo.Kadlub.SzerokoscMax);
             double k = 0.17 * Math.Exp(-Math.Pow((cv - 2.3) / 1.1, 2)) + 0.02 * Math.Min(cv, 1.0);
+            // Fala dziobowa powstaje dopiero od ok. 9 kt (Cv 1). Bez tego wzór dawał ok. 460 N stałego „tarcia” przy v = 0
+            // i wiatr nie mógł ruszyć samolotu z miejsca.
+            if (cv < 1) k *= cv * cv;
             double fw = -Math.Sign(u) * k * wypor;
             var pozW = new W3(0, 0.3 - cm.Y, sumZ / sumW - cm.Z);
             var fwB = new W3(0, 0, -fw); oGarb = -fw;
             F += fwB; M += W3.Cross(pozW, fwB);
         }
+
+        if (wypor > 0) FalaNiesie(wypor, new W3(0, 0.3 - cm.Y, sumZ / sumW - cm.Z), ref F, ref M);
 
         // kontakt końcówek skrzydeł i ogona z wodą: duży opór (zahaczenie)
         for (int ip = 0; ip < punktyKontaktu.Length; ip++)
@@ -820,6 +844,28 @@ public class Samolot
         SilaRufy = fRufa; OporGarbu = oGarb; OporTarcia = oTar; OporNormalny = oNorm;
         GDnaKadluba += (Math.Max(0, hydroKad) / (Masa * Jedn.G) - GDnaKadluba) * (1 - Math.Exp(-dt / StalaDnaS));
         if (NaWodzie) MaxUderzenieG = Math.Max(MaxUderzenieG, GDnaKadluba);
+    }
+
+    /// <summary>
+    /// Fala pod wolno płynącym kadłubem: zjeżdżanie ze zbocza (wypór działa prostopadle do pochylonej wody, więc kadłub chodzi
+    /// w przód i w tył oraz na boki razem z falą) i stały napór fal, które się od kadłuba odbijają. Od 12 do 30 kt zanika:
+    /// w ślizgu siłę wody na dno liczą stacje, a rozbieg i wodowanie są na tym skalibrowane.
+    /// </summary>
+    void FalaNiesie(double wypor, W3 r, ref W3 F, ref W3 M)
+    {
+        double wolno = 1 - Jedn.Smooth(12 * Jedn.Kt, 30 * Jedn.Kt, Math.Sqrt(V.X * V.X + V.Z * V.Z));
+        if (wolno <= 0) return;
+        // nachylenie wody uśrednione na długości i szerokości kadłuba (krótsze fale nim nie ruszą)
+        const double dl = 7, sz = 3;
+        double H(double x, double z) { var p = Poz + Q.Obroc(new W3(x, 0, z)); return Ocean.Wysokosc(p.X, p.Z, Czas); }
+        double nz = (H(0, dl) - H(0, -dl)) / (2 * dl), nx = (H(sz, 0) - H(-sz, 0)) / (2 * sz);
+        var f = new W3(-nx, 0, -nz) * (wypor * wolno);
+        var napor = Q.OdwrocObroc(Ocean.Napor(Poz.X, Poz.Z)); napor.Y = 0;
+        // na metr kadłuba ustawionego w poprzek fali: dziobem do fali przeszkadza szerokość, burtą cała długość
+        double wPoprzek = Math.Abs(napor.Z) * Geo.Kadlub.SzerokoscMax + Math.Abs(napor.X) * 14;
+        double nd = napor.Dl;
+        if (nd > 1e-6) f += napor * (wPoprzek / nd * wolno);
+        F += f; M += W3.Cross(r, f);
     }
 
     /// <summary>

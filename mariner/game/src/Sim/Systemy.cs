@@ -175,6 +175,7 @@ public partial class Systemy
         Zegar += dt;
         bool wLocie = !s.NaWodzie || s.IasKt > 50;
         if (wLocie) CzasLotu += dt;
+        if (s.KotwicaWybrana) { s.KotwicaWybrana = false; Meldunki.Add("Kotwica wybrana, samolot swobodny."); }
         Atmosfera.Stan(s.Poz.Y, out _, out _, out double tPow);
 
         // ---------- elektryka ----------

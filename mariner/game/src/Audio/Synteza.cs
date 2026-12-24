@@ -180,6 +180,43 @@ public static class Synteza
         return s;
     }
 
+    /// <summary>Mocne uderzenie dna o falę słyszane w kadłubie: tępy huk (72 → 48 Hz z harmonicznymi, żeby było go słychać i na małych
+    /// głośnikach), dudnienie blach dna i spóźniony grzechot wyposażenia. 0,9 s.</summary>
+    public static float[] HukDna(int ziarno = 51)
+    {
+        var los = new Random(ziarno); int n = (int)(0.9 * Fs); var s = new float[n];
+        var blacha = new[] { new Rezonator(145, 5), new Rezonator(233, 7), new Rezonator(390, 8) };
+        var graty = new[] { new Rezonator(1250, 14), new Rezonator(2100, 18) };
+        var lp = new Dolnoprzepust(180); double faza = 0;
+        for (int i = 0; i < n; i++)
+        {
+            double t = (double)i / Fs, x = los.NextDouble() * 2 - 1;
+            faza += 2 * Math.PI * (48 + 24 * Math.Exp(-t / 0.07)) / Fs;
+            double huk = Math.Tanh(2.2 * Math.Sin(faza)) * Math.Exp(-t / 0.16) * Math.Min(1, t / 0.004);
+            double b = 0, g = 0, pob = x * Math.Exp(-t / 0.02), stuk = t is > 0.05 and < 0.5 && los.NextDouble() < 0.0012 ? 6 * x : 0;
+            foreach (ref var z in blacha.AsSpan()) b += z.Krok(pob);
+            foreach (ref var z in graty.AsSpan()) g += z.Krok(stuk);
+            s[i] = (float)(huk + 3.5 * b + 2.5 * lp.Krok(x) * Math.Exp(-t / 0.14) + 0.8 * g);
+        }
+        Normalizuj(s, 0.95);
+        return s;
+    }
+
+    /// <summary>Płat wody uderza w szyby kabiny: szeroki szum z szybkim początkiem i dzwonieniem kropel na końcu. 0,8 s.</summary>
+    public static float[] ChlustSzyba(int ziarno = 53)
+    {
+        var los = new Random(ziarno); int n = (int)(0.8 * Fs); var s = new float[n];
+        var pas = new Rezonator(1500, 0.6); var krople = new Rezonator(3200, 2.5); var dol = new Dolnoprzepust(250);
+        for (int i = 0; i < n; i++)
+        {
+            double t = (double)i / Fs, x = los.NextDouble() * 2 - 1, ob = Math.Min(1, t / 0.012);
+            double kr = los.NextDouble() < 0.02 * Math.Exp(-t / 0.35) ? 5 * x : 0;
+            s[i] = (float)(ob * (pas.Krok(x) * Math.Exp(-t / 0.10) + 1.4 * dol.Krok(x) * Math.Exp(-t / 0.06)) + 0.5 * krople.Krok(kr) * Math.Min(1, (0.8 - t) / 0.1));
+        }
+        Normalizuj(s, 0.9);
+        return s;
+    }
+
     /// <summary>Trafienie w nasze poszycie, słyszane w kadłubie. 7,7 mm: ostre „pyk” w blachę z krótkim metalicznym dzwonieniem
     /// (0,25 s); 20 mm: huk wybuchu w kadłubie, trzask rozrywanej blachy i grzechot odłamków (0,9 s).</summary>
     public static float[] Uderzenie(bool ciezkie, int ziarno = 31)

@@ -43,8 +43,8 @@ static class OdczucieTest
                 s.Ster.Pochylenie = Math.Clamp(0.25 * (cel - poch / Jedn.Deg) + calka - 2.0 * s.Om.X, -1, 1);
                 s.Ster.Przechylenie = Math.Clamp(-1.5 * prze + 0.8 * s.Om.Z, -1, 1); s.Ster.Kierunek = Math.Clamp(-2 * s.Om.Y, -1, 1);
                 y.Krok(Dt, s); s.Krok(Dt);
-                d.Krok(Dt, s.SilaWlasciwa.Y, s.NaWodzie, s.IasKt);
-                if (i % 4 == 0) { d30.Krok(4 * Dt, s.SilaWlasciwa.Y, s.NaWodzie, s.IasKt); if (d30.Nowe > 0) n30++; }   // klient: 30 migawek na sekundę
+                d.Krok(Dt, s.SilaWlasciwa.Y, s.NaWodzie, s.PoWodzieKt);
+                if (i % 4 == 0) { d30.Krok(4 * Dt, s.SilaWlasciwa.Y, s.NaWodzie, s.PoWodzieKt); if (d30.Nowe > 0) n30++; }   // klient: 30 migawek na sekundę
                 if (d.Nowe > 0) { n++; suma += d.Nowe; maks = Math.Max(maks, d.Nowe); if (d.Nowe > 0.6) mocne++; }
                 szcz = Math.Max(szcz, s.SilaWlasciwa.Y / Jedn.G);
                 tPow = s.NaWodzie ? 0 : tPow + Dt;
@@ -66,7 +66,7 @@ static class OdczucieTest
                 s.Q.Katy(out _, out double poch, out double pr);
                 s.Ster.Pochylenie = Math.Clamp(0.15 * (3 - poch / Jedn.Deg - s.Vy) - 2.0 * s.Om.X, -1, 1); s.Ster.Przechylenie = Math.Clamp(-1.5 * pr + 0.8 * s.Om.Z, -1, 1); s.Ster.Kierunek = Math.Clamp(3 * s.Beta, -1, 1);
                 s.Krok(Dt); l += (s.SilaWlasciwa.Y - l) * (1 - Math.Exp(-Dt * 2 * Math.PI * 0.7));
-                d.Krok(Dt, s.SilaWlasciwa.Y, s.NaWodzie, s.IasKt); if (d.Nowe > 0) ud++;
+                d.Krok(Dt, s.SilaWlasciwa.Y, s.NaWodzie, s.PoWodzieKt); if (d.Nowe > 0) ud++;
                 if (i < 600) continue;
                 double x = s.SilaWlasciwa.Y - l; sum += x * x; n++; szczyt[k] = Math.Max(szczyt[k], Math.Abs(x)); prz[k] = Math.Max(prz[k], Math.Abs(pr));
             }

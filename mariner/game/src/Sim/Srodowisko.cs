@@ -97,6 +97,20 @@ public static class Ocean
         }
     }
 
+    /// <summary>Średni napór fal odbijających się od kadłuba, N na metr w poprzek fali, wektor w stronę biegu fal: ½·ρ·g·A²·R² dla każdej
+    /// fali. Krótkie odbijają się prawie całe, długie przechodzą pod kadłubem (R² maleje od ok. 15 m długości).</summary>
+    public static W3 Napor(double x, double z)
+    {
+        var w = W3.Zero; var teren = Atole.Rodzaj(x, z);
+        foreach (var f in Fale)
+        {
+            double a = f.Amplituda * (teren == RodzajTerenu.Ocean ? 1.0 : Atole.Tlumienie(teren, f.Dlugosc));
+            double p = 0.5 * RhoWody * Jedn.G * a * a / (1 + Math.Pow(f.Dlugosc / 15, 4));
+            w += new W3(f.KierX * p, 0, f.KierZ * p);
+        }
+        return w;
+    }
+
     /// <summary>Wysokość powierzchni morza w punkcie świata (x, z) w chwili t (odwrócenie przesunięcia poziomego).</summary>
     public static double Wysokosc(double x, double z, double t)
     {

@@ -302,3 +302,20 @@ Punkt wyjścia: użytkownik wybrał „Ruch i odczucie lotu” jako to, co najba
 - **Bryzg spod dziobu** (`BryzgiWody`): brał pierwszą ledwie mokrą stację kadłuba, więc jego siła była bliska zera. Teraz liczy się w miejscu,
   gdzie dno jest ok. 0,3 m pod wodą. Jest też gęstszy.
 - Wszystkie siły, czasy i częstotliwości są dobrane na oko; nie ma danych o drganiach PBM.
+
+## Woda: dryf, uderzenia, chlusty na szybach (2026-12-24)
+
+- **Dryf.** Bez napędu samolot płynie z wiatrem: ok. 1 kt przy 12 kt, ok. 2,7 kt przy 28 kt, i sam ustawia się dziobem pod wiatr. Wcześniej stał
+  (wzór na garb oporu dawał ok. 460 N „tarcia” przy v = 0, a tłumienie falowe hamowało powolną jazdę), a fala pchała go pod wiatr.
+  Od 9 kt po wodzie opór kadłuba liczy się jak dawniej.
+- **Fala niesie** (`Samolot.FalaNiesie`): do 12 kt kadłub zjeżdża ze zbocza fali i dostaje stały napór fal odbitych; do 30 kt to zanika.
+- **Kotwica na starcie** (`ZakotwiczPrzedLotem`): każdy lot z wody zaczyna się na kotwicy. Wybiera ją gaz (5 kN ciągu jednego silnika) albo klawisz 4.
+- **Prędkość po wodzie** (`Tel.PoWodzie`): dźwięk wody, drżenie i mokra szyba brały prędkość z wiatrem (IAS), więc w burzy na kotwicy gra
+  zachowywała się jak przy kołowaniu 28 kt.
+- **Uderzenia dna**: siła wstrząsu rośnie szybciej niż siła uderzenia (0,3 → 0,3; 1 → 1,6), mocne mają tępy huk i grzechot (`Synteza.HukDna`).
+  Fizyka uderzeń i próg pękania dna bez zmian.
+- **Dziób w fali** (`Sim/NurekDziobu`, `Gra/GraWoda.cs`): poniżej 14 kt klaśnięcie o obło; szybciej, na garbie oporu i po uderzeniu dna chlust na szyby.
+- **Chlust** (`shadery/szyby.gdshader`, uniform `chlust`): spieniony płat wbiega od dolnej ramy, rozrywa się w smugi i znika w ok. 2 s; wycieraczki go zbierają.
+- **Zgadnięte:** siła i częstość chlustów, wzmocnienie wstrząsu, brzmienie obu nowych dźwięków, miękkość liny kotwicznej. Dryf ok. 9 % wiatru to
+  wynik oporów, nie pomiar PBM.
+- Testy: `woda_ruch`; tabela dryfu na żądanie: `woda_ruch_tabela`. Zrzuty: `chlust=wiek[,siła[,strona]]` w `--ujecia_walki`.
