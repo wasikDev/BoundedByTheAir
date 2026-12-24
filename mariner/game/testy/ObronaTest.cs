@@ -16,6 +16,10 @@ static class ObronaTest
     enum Profil { Bomby, Uniki, Nisko, Torpeda, Daleko, Km, Noc }
     sealed record Wynik(double Traf, double T25, double Odl, double Granaty, double Male, double Cicho, bool Spadl, int Awarie, string Meld);
 
+    /// <summary>Pomiar ran: tu zbierają się przebicia z ostatniego przelotu (null = nie zbieraj).</summary>
+    public static System.Collections.Generic.List<(W3 Wlot, W3 Kier, RodzajBroni R)>? Zbior;
+    public static void PrzelotDoRan(Geometria geo, bool uniki, int ziarno) => Przelot(geo, uniki ? Profil.Uniki : Profil.Bomby, ziarno);
+
     static Wynik Przelot(Geometria geo, Profil p, int ziarno, bool wypisz = false)
     {
         Systemy.ZiarnoWrogow = ziarno;
@@ -55,7 +59,7 @@ static class ObronaTest
             if (y.Trafien20WNas > n0) { t25 += y.Trafien20WNas - n0; n0 = y.Trafien20WNas; }
             foreach (var d in y.Obrona.Dziala) if (odl < 900 && !d.Czynne) cicho += Dt / 6;
             foreach (var m in y.Meldunki) { if (wypisz) Console.WriteLine($"    {t,5:F1} s {odl,5:F0} m  {m}"); meld += m + "|"; }
-            y.Meldunki.Clear(); y.NoweTrafienia.Clear();
+            y.Meldunki.Clear(); Zbior?.AddRange(y.NoweTrafienia); y.NoweTrafienia.Clear();
             if (s.Poz.Y < 2 || double.IsNaN(s.Poz.Y)) { spadl = true; break; }
             if (s.Poz.Z < y.Misja.CelZ - 3000 || p == Profil.Torpeda && zawrot && odl > 3000 || p == Profil.Daleko && t > 60) break;
         }

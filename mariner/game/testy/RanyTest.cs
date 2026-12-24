@@ -59,6 +59,22 @@ static class RanyTest
             S("każda część ciała bywa trafiona", cz.Min() / (double)traf, 0.03, 0.3); S("lewo i prawo po równo (nogi)", cz[5] / (double)cz[6], 0.9, 1.1);
             S("jeden pocisk 7,7 nie zabija od razu", zab, 0, 0); S("omdlenia od razu", omdl / (double)traf, 0.03, 0.30);
         }
+        // uderzenia (2026-12-24): próg, częstość, wstrząs całego samolotu, stłuczenia przechodzą i nie zabijają
+        {
+            var los = new Random(8); double P(double v, int st) => Enumerable.Range(0, 20000).Count(_ => RanyZalogi.Uderzenie(v, los) >= st) / 20000.0;
+            S("uderzenie 2,9 m/s: ranny", P(2.9, 1), 0, 0); S("uderzenie 5 m/s: ranny", P(5, 1), 0.4, 0.6); S("uderzenie 5 m/s: ciężko", P(5, 2), 0, 0);
+            S("uderzenie 8 m/s: ciężko", P(8, 2), 0.15, 0.35); S("uderzenie 10 m/s: zabity", P(10, 3), 0, 0);
+            S("zwykły rozbieg i wodowanie (2,4 g): bez wstrząsu dla stojących", RanyZalogi.PredkoscWstrzasu(2.4, false), 0, 0);
+            S("dno pęka (3,3 g): stojący ranny", P(RanyZalogi.PredkoscWstrzasu(3.3, false), 1), 0.4, 0.7); S("…siedzący w pasach", P(RanyZalogi.PredkoscWstrzasu(3.3, true), 1), 0.05, 0.3);
+            S("rozbicie 8 g: stojący ciężko", P(RanyZalogi.PredkoscWstrzasu(8, false), 2), 0.9, 1); S("…siedzący ranny", P(RanyZalogi.PredkoscWstrzasu(8, true), 1), 0.9, 1);
+            var h = new ZdrowieZalogi(); for (int i = 0; i < 30; i++) h.Zran(CzescCiala.Glowa, 1, false, los);
+            S("30 lekkich obić głowy: żyje, rana lekka", h.Zabity ? 9 : h.Rana[0], 1, 1);
+            for (int i = 0; i < 60 * 125; i++) h.Krok(dt, 1); S("…po 2 min przechodzi", h.Stopien, 0, 0);
+            h = new ZdrowieZalogi(); h.Zran(CzescCiala.NogaL, 1, true, los); for (int i = 0; i < 60 * 125; i++) h.Krok(dt, 1);
+            S("lekka rana od pocisku sama nie przechodzi", h.Rana[5], 1, 1);
+            var p = new PostawaZalogi(); for (int i = 0; i < 120; i++) p.Krok(1 / 120.0, new W3(0, -Jedn.G, 0)); S("spokojny lot: żadnego uderzenia", p.OstatnieUderzenie, 0, 0);
+            for (int i = 0; i < 60; i++) p.Krok(1 / 120.0, new W3(1.0 * Jedn.G, -Jedn.G, 0)); S("rzut 1 g w bok: upada i uderza", p.OstatnieUderzenie, 3.2, 6, "m/s");
+        }
         // osuwanie się omdlałego na pokładzie lotniczym
         var wn = new Wnetrze(geo.Wnetrze); var stopy = new W3(0, 2.25, 4.6); int zleKolana = 0; double maxH = 0;
         for (int proba = 0; proba < 12; proba++)
@@ -74,5 +90,118 @@ static class RanyTest
             if (W3.Dot(r.P[RagdollZalogi.KolanoL] - (r.P[RagdollZalogi.BiodroL] + r.P[RagdollZalogi.StopaL]) * 0.5, przod) < -0.06) zleKolana++;
         }
         S("po 5 s głowa najwyżej", maxH, 0.05, 0.6, "m"); S("kolana wygięte do tyłu", zleKolana, 0, 1);
+    }
+
+    // ---------------- pomiar: ile ran wypada na przelot nad okrętem i na walkę z Zero (na żądanie: rany_pomiar) ----------------
+    // Pierwsze uruchomienie zapisuje przebicia poszycia do pliku RANY_PLIK, następne tylko liczą rany (sekundy zamiast minut).
+    static readonly string[] Zaloga = { "pilot", "copilot", "radio", "engineer", "turret_bow", "waist_L", "turret_tail" };
+
+    public static void Pomiar(Geometria geo)
+    {
+        string plik = Environment.GetEnvironmentVariable("RANY_PLIK") ?? System.IO.Path.Combine(System.IO.Path.GetTempPath(), "rany_trafienia.csv");
+        var c = System.Globalization.CultureInfo.InvariantCulture;
+        if (!System.IO.File.Exists(plik))
+        {
+            using var f = new System.IO.StreamWriter(plik);
+            void Zapisz(string co, int nr, System.Collections.Generic.List<(W3 Wlot, W3 Kier, RodzajBroni R)> l)
+            {
+                f.WriteLine($"{co};{nr};-1");
+                foreach (var (w, k, r) in l) f.WriteLine(string.Join(";", co, nr, (int)r, w.X.ToString(c), w.Y.ToString(c), w.Z.ToString(c), k.X.ToString(c), k.Y.ToString(c), k.Z.ToString(c)));
+            }
+            foreach (bool uniki in new[] { false, true })
+                for (int z = 1; z <= 12; z++) { ObronaTest.Zbior = new(); ObronaTest.PrzelotDoRan(geo, uniki, z * 101); Zapisz(uniki ? "okret_uniki" : "okret_prosto", z, ObronaTest.Zbior); }
+            ObronaTest.Zbior = null;
+            for (int z = 1; z <= 10; z++) Zapisz("zero_4min", z, WrogTest.TrafieniaDoRan(geo, z * 77));
+        }
+        var dane = System.IO.File.ReadAllLines(plik).Select(x => x.Split(';')).ToArray();
+        foreach (var gr in dane.GroupBy(x => x[0]))
+        {
+            var biegi = gr.GroupBy(x => x[1]).ToArray(); var los = new Random(11); const int Powt = 200;
+            int traf = gr.Count(x => x.Length > 3); double ran = 0, ciezkich = 0, zab = 0, choc = 0; var kto = new double[Zaloga.Length]; var bron = new double[6];
+            foreach (var b in biegi)
+                for (int p = 0; p < Powt; p++)
+                {
+                    var zdr = Zaloga.Select(_ => new ZdrowieZalogi()).ToArray(); int tu = 0;
+                    foreach (var x in b)
+                    {
+                        if (x.Length < 4) continue;
+                        double D(int i) => double.Parse(x[i], c);
+                        for (int i = 0; i < Zaloga.Length; i++)
+                        {
+                            if (zdr[i].Zabity) continue;
+                            var (d, g, siedzi) = Cialo(geo, Zaloga[i]);
+                            var (st, cz) = RanyZalogi.Skutek(new W3(D(3), D(4), D(5)), new W3(D(6), D(7), D(8)), (RodzajBroni)int.Parse(x[2]), d, g, los, siedzi);
+                            if (st == 0) continue;
+                            tu++; kto[i]++; bron[int.Parse(x[2])]++; if (st >= 2) ciezkich++;
+                            zdr[i].Zran(cz, st, true, los);
+                        }
+                    }
+                    ran += tu; if (tu > 0) choc++; zab += zdr.Count(z => z.Zabity);
+                }
+            double n = biegi.Length * Powt;
+            Console.WriteLine($"  {gr.Key}: przebić {(double)traf / biegi.Length:F1}, ran {ran / n:F2} (ciężkich {ciezkich / n:F2}) na 7 osób, na osobę {ran / n / Zaloga.Length:F2}; ktoś ranny w {100 * choc / n:F0}% przypadków; od razu zabitych {zab / n:F2}");
+            Console.WriteLine($"     kto: {string.Join(", ", kto.Select((v, i) => $"{Zaloga[i]} {v / n:F2}"))}; broń: {string.Join(", ", bron.Select((v, i) => (v, i)).Where(t => t.v > 0).Select(t => $"{(RodzajBroni)t.i} {t.v / n:F2}"))}");
+        }
+    }
+
+    static (W3 Dol, W3 Gora, bool Siedzi) Cialo(Geometria geo, string kto)
+    {
+        var p = geo.Stanowiska.TryGetValue(kto, out var st) ? st : geo.Siedziska[kto];
+        if (kto.StartsWith("waist")) { var (a, b) = RanyZalogi.Cialo(new W3(p[0], p[1] + 1.37 - 1.62, p[2])); return (a, b, false); }
+        var (d, g) = RanyZalogi.CialoSiedzacy(new W3(p[0], p[1] + (geo.Stanowiska.ContainsKey(kto) ? 0 : 0.78), p[2])); return (d, g, true);
+    }
+
+    /// <summary>Upadki i obicia nietrzymającej się załogi przy różnej pogodzie: 8 lotów po 2 min na wysokości 900 m, pilot trzyma prosto i poziomo.</summary>
+    public static void Burza(Geometria geo)
+    {
+        const double Dt = 1.0 / 120; const int Lotow = 8, Minut = 2;
+        var miejsca = new[] { ("pokład lotniczy", new W3(0, 2.25, 4.6)), ("burty", new W3(0, 1.05, 14.4)), ("tunel ogonowy", new W3(0, 3.6, 21.5)) };
+        var wn = new Wnetrze(geo.Wnetrze);
+        foreach (var rp in new[] { RodzajPogody.Szkwaly, RodzajPogody.Burza })
+        {
+            Pogoda.Ustaw(rp, 5);
+            var upadki = new double[Lotow, 3]; var uderzen = new double[Lotow, 3]; var rany = new double[Lotow, 3]; var ciezkie = new double[Lotow, 3]; var maks = new double[Lotow, 3];
+            System.Threading.Tasks.Parallel.For(0, Lotow, n =>
+            {
+                var s = new Samolot(geo, 50000); s.Wiatr.PredkoscKt = Pogoda.WiatrKt; s.Wiatr.Turbulencja = Pogoda.Turb; s.Wiatr.ZKierunku = Pogoda.WiatrZ;
+                s.UstawWPowietrzu(new W3(n * 9000, 900, n * -7000), 0, 130);
+                var p = new PostawaZalogi[3]; var st = new W3[3]; double calka = 0; var los = new Random(n);
+                for (int k = 0; k < 3; k++) { p[k] = new PostawaZalogi(); st[k] = miejsca[k].Item2; }
+                for (int i = 0; i < 120 * (60 * Minut + 5); i++)
+                {
+                    s.Q.Katy(out _, out double poch, out double prze);
+                    double cel = Math.Clamp(3 + 0.04 * (900 - s.Poz.Y) - 0.5 * s.Vy, -4, 9);
+                    calka = Math.Clamp(calka + 0.03 * (cel - poch / Jedn.Deg) * Dt, -0.6, 0.6);
+                    s.Ster.Pochylenie = Math.Clamp(0.12 * (cel - poch / Jedn.Deg) + calka - 2.0 * s.Om.X, -1, 1);
+                    s.Ster.Przechylenie = Math.Clamp(-1.5 * prze + 0.8 * s.Om.Z, -1, 1); s.Ster.Kierunek = Math.Clamp(3 * s.Beta, -1, 1);
+                    for (int k = 0; k < 2; k++) s.Ster.Przepustnica[k] = Math.Clamp(0.55 + 0.03 * (130 - s.IasKt), 0.2, 1);
+                    s.Krok(Dt);
+                    if (i < 600) continue;
+                    var f = PostawaZalogi.Sila(s.SilaWlasciwa, s.Q);
+                    for (int k = 0; k < 3; k++)
+                    {
+                        if (p[k].S == PostawaZalogi.Stan.Leci) st[k] = p[k].KrokLotu(Dt, f, s.Om, s.Eps, s.SrodekMasyModelu, wn);
+                        else
+                        {   // jak w grze: zataczanie i ślizg z kolizjami
+                            var (dx, ds) = p[k].Krok(Dt, PostawaZalogi.Odczuwana(f, s.Om, s.Eps, st[k] + new W3(0, 1, 0) - s.SrodekMasyModelu), false, st[k], wn);
+                            var (x, h, z) = wn.Ruch(st[k].X, st[k].Y, st[k].Z, dx, ds);
+                            p[k].Zatrzymane(dx != 0 && Math.Abs(x - st[k].X) < Math.Abs(dx) * 0.5, ds != 0 && Math.Abs(z - st[k].Z) < Math.Abs(ds) * 0.5);
+                            st[k] = new W3(x, h, z);
+                        }
+                        double v = p[k].OstatnieUderzenie; p[k].OstatnieUderzenie = 0;
+                        if (v <= 0) continue;
+                        uderzen[n, k]++; maks[n, k] = Math.Max(maks[n, k], v);
+                        for (int q = 0; q < 200; q++) { int r = RanyZalogi.Uderzenie(v, los); if (r >= 1) rany[n, k] += 1 / 200.0; if (r >= 2) ciezkie[n, k] += 1 / 200.0; }
+                    }
+                }
+                for (int k = 0; k < 3; k++) upadki[n, k] = p[k].Upadki;
+            });
+            for (int k = 0; k < 3; k++)
+            {
+                double Sr(double[,] a) => Enumerable.Range(0, Lotow).Sum(n => a[n, k]) / (Lotow * Minut) * 10;
+                Console.WriteLine($"  {rp}, {miejsca[k].Item1}: na 10 min upadków {Sr(upadki):F1}, uderzeń {Sr(uderzen):F1} (najmocniejsze {Enumerable.Range(0, Lotow).Max(n => maks[n, k]):F1} m/s), obić {Sr(rany):F2}, w tym ciężkich {Sr(ciezkie):F2}");
+            }
+        }
+        Pogoda.Ustaw(RodzajPogody.Pogodnie, 1944, false);
     }
 }

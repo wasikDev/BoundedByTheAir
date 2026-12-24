@@ -147,7 +147,7 @@ static class PostawaTest
             s.Wiatr.PredkoscKt = Pogoda.WiatrKt; s.Wiatr.Turbulencja = Pogoda.Turb;
             s.UstawWPowietrzu(new W3(0, 900, 0), 0, 140);
             s.Ster.Obroty[0] = s.Ster.Obroty[1] = 0.69; s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = 0.7;
-            var bez = new PostawaZalogi[3]; var trz = new PostawaZalogi[3]; var chwieje = new double[3]; var maks = new double[3];
+            var bez = new PostawaZalogi[3]; var trz = new PostawaZalogi[3]; var chwieje = new double[3]; var maks = new double[3]; var ran = new double[3];
             for (int k = 0; k < 3; k++) { bez[k] = new PostawaZalogi(); trz[k] = new PostawaZalogi { Chwyt = true }; }
             for (int i = 0; i < 120 * 125; i++)
             {
@@ -158,12 +158,13 @@ static class PostawaTest
                     var st = miejsca[k].Item2;
                     var g = PostawaZalogi.Odczuwana(PostawaZalogi.Sila(s.SilaWlasciwa, s.Q), s.Om, s.Eps, st + new W3(0, 1, 0) - s.SrodekMasyModelu);
                     bez[k].Krok(Dt, g);
+                    if (bez[k].OstatnieUderzenie > 0) { ran[k] += Math.Clamp((bez[k].OstatnieUderzenie - PostawaZalogi.ProgUrazu) / 4, 0, 1); bez[k].OstatnieUderzenie = 0; }   // szansa z RanyZalogi.Uderzenie
                     if (k != 1) trz[k].Krok(Dt, g, false, st, wn);   // przy burtach ze środka nie ma czego się złapać
                     maks[k] = Math.Max(maks[k], bez[k].Szarpniecie);
                     if (bez[k].Szarpniecie > PostawaZalogi.SzarpZatacza) chwieje[k] += Dt;
                 }
             }
-            for (int k = 0; k < 3; k++) Console.WriteLine($"  {rp}, {miejsca[k].Item1}: 2 min, upadki {bez[k].Upadki}, chwieje się {chwieje[k]:F0} s, szarpnięcie maks. {maks[k]:F2}; z chwytem {trz[k].Upadki}");
+            for (int k = 0; k < 3; k++) Console.WriteLine($"  {rp}, {miejsca[k].Item1}: 2 min, upadki {bez[k].Upadki}, chwieje się {chwieje[k]:F0} s, szarpnięcie maks. {maks[k]:F2}; z chwytem {trz[k].Upadki}; spodziewanych obić {ran[k]:F1}");
             int u = bez[0].Upadki + bez[1].Upadki + bez[2].Upadki;
             if (rp == RodzajPogody.Burza) { S("burza: z tyłu upada bez chwytu", bez[1].Upadki + bez[2].Upadki, 2, 25); S("burza: trzymający się stoi", trz[0].Upadki + trz[2].Upadki, 0, 0); }
             else S($"{rp}: nikt nie upada", u, 0, 0);
@@ -554,7 +555,7 @@ static class PostawaTest
             Console.WriteLine($"  rzut w burtę 2 g: x {p.Srodek.X:F2} (granica {lim:F2}), uderzenie {p.MaxUderzenie:F1} m/s");
             S("rzut w burtę: ciało przy prawej burcie", p.Srodek.X, lim - 0.05, lim + 0.01, "m");
             S("rzut w burtę: uderzenie 2 g z ~0,9 m", p.MaxUderzenie, 4, 8, "m/s");
-            S("rana od takiego uderzenia możliwa (próg 4,5 m/s)", p.MaxUderzenie > PostawaZalogi.ProgUrazu ? 1 : 0, 1, 1);
+            S("rana od takiego uderzenia możliwa (próg 3 m/s)", p.MaxUderzenie > PostawaZalogi.ProgUrazu ? 1 : 0, 1, 1);
         }
         {   // wzdłuż: 3 g do przodu (gwałtowne zatrzymanie na wodzie) — gródź zatrzymuje, nie przelatuje się przez ścianę
             var stopy = new W3(0.5, 1.05, 13.6);   // prawa strona, drzwi grodzi 24 są po lewej (x −0,25)

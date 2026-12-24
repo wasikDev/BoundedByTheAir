@@ -19,6 +19,8 @@ static class Program
         if (a.Length > 1 && a[1] != "_") sciezka = a[1];
         geo = Geometria.Wczytaj(File.ReadAllText(sciezka));
         string co = a.Length > 0 ? a[0] : "wszystko";
+        // na żądanie, poza „wszystko”: ile ran na przelot nad okrętem i na walkę z Zero; ile obić stojącej załogi w burzy
+        if (co is "rany_pomiar" or "rany_burza") { if (co == "rany_burza") RanyTest.Burza(geo); else RanyTest.Pomiar(geo); return 0; }
         var t = new Dictionary<string, Action>
         {
             ["geometria"] = Geom, ["silnik"] = SilnikStat, ["poziomy"] = LotPoziomy, ["vmax"] = Vmax, ["wznoszenie"] = Wznoszenie,
