@@ -123,7 +123,7 @@ public partial class EfektyWalki : Node3D
         opOdl = new("odlamek", 6, 0.15f, 3.5f, 0) { Blaszki = 10, VBlaszek = 10, RozmBlaszek = 0.08f, Pyl = 12, RozmPylu = 0.17f, WBlaszki = 9, WRozmBlaszek = 0.024f, WPyl = 4, WRozm = 0.09f };
     OpisTrafienia Opis(RodzajBroni r) => r switch { RodzajBroni.Dzialko20 => op20, RodzajBroni.Dzialko25 => op25, RodzajBroni.Km132 => op132, RodzajBroni.Odlamek => opOdl, _ => op77 };
 
-    // osobne nagrania na rodzaj pocisku (tools/audio/trafienia_pociskow.py); bez plików zostaje dawna synteza
+    // osobne nagrania na rodzaj pocisku (tools/audio/trafienia_elevenlabs.py); bez plików zostaje dawna synteza
     readonly System.Collections.Generic.Dictionary<string, AudioStream[]> trafDzwieki = new();
     AudioStream TrafDzwiek(string n, AudioStream zapas)
     {
