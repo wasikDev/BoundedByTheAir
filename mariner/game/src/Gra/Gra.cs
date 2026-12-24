@@ -1561,10 +1561,10 @@ public partial class Gra : Node3D
         dzwiek.AktualizujPogode(swiat, !KameraPoza, delta);
         {
             var sl = swiat.Slonce.LightColor * swiat.Slonce.LightEnergy;
-            swiatloKabiny.Aktualizuj(swiat.SwiatloNieba, sl, swiat.BlyskTeraz, kokpit.LampySufitowe, delta);
+            swiatloKabiny.Aktualizuj(swiat.SwiatloNieba, sl, swiat.BlyskKabiny, kokpit.LampySufitowe, delta);
             float zOczu = KameraPoza ? float.NaN : (ujecieOczy ?? OczyModel()).Z;
             var doSlonca = (wnetrze.GlobalBasis.Inverse() * swiat.Slonce.GlobalBasis.Z).Normalized();
-            swiatloKabiny.AktualizujOkna(swiat.SwiatloNieba, sl, swiat.BlyskTeraz, doSlonca, zOczu, wlazL, wlazP);
+            swiatloKabiny.AktualizujOkna(swiat.SwiatloNieba, sl, swiat.BlyskKabiny, doSlonca, zOczu, wlazL, wlazP);
             kokpit.OczyZ = zOczu;
             kokpit.Adaptacja = swiat.Adaptacja;
             kokpit.Ekspozycja = swiat.Adaptacja * swiat.AdaptacjaWnetrza;

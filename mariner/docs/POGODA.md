@@ -107,3 +107,11 @@ same chmury (test głębi). Z zewnątrz bez zmian. Zrzuty: `--start=chmura`.
 - Błyskawica rozjaśnia mgłę sceny, dalekie chmury i kurtyny deszczu jednakowo. Wcześniej biała robiła się tylko mgła sceny, więc morze błyskało jasnym pasem pod czarnym niebem.
 - Zgadnięte: siła i rozmiary wirów, mnożniki szkwałów i chmur pasatowych, osłabienie wspólnej części, próg upadku, jasność mgły przy błysku.
 - Testy: `burza`; liczby na żądanie: `burza_tabela`.
+
+## Pioruny i głośność burzy (2026-12-24)
+
+- Wyładowanie średnio co 8 s (`Pogoda.Blysk`), 0,6–14,6 km od gracza, w dowolnym kierunku: 60 % do wody, 25 % pełznie pod chmurą, 15 % świeci tylko w chmurze. Miejsce i kształt liczą się z czasu i ziarna pogody, bez ruchu w sieci. Pioruny nie uszkadzają samolotu.
+- `Gra/Pioruny.cs` + `shadery/piorun.gdshader`: kanał z odgałęzieniami; `chmury.gdshader` rozświetla chmurę wokół niego. Rozjaśnienie całej sceny jest trzy razy słabsze niż przedtem (w nocy jeszcze słabsze), bo bieliło obraz i pioruna nie było widać.
+- Grzmot przychodzi z opóźnieniem 343 m/s: trzask do 1,8 km, łoskot do 6,5 km, dalej dudnienie. Deszcz o kadłub i wichura (od 16 kt wiatru) są wyraźnie słyszalne przy silnikach w przelocie.
+- Zgadnięte: częstość, odległości i proporcje rodzajów, grubość i jasność kanału, zasięg światła w chmurze, głośności (z pomiaru plików, bez odsłuchu w grze).
+- Zrzut: `piorun=m,stopnie[,typ[,nr]]` w `--ujecia_walki` (z `--pogoda=3`).
