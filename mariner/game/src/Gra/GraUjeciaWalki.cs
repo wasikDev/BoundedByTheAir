@@ -8,7 +8,8 @@
 //   traf=1  nasze pociski trafiają Zero w tym miejscu (sam obraz, co klatkę jedno trafienie)
 //   wybuch=rodzaj,x,z[,ile]  wybuch uzbrojenia (Systemy.Wyb…) tyle m w prawo i do tyłu od samolotu; ile = liczba naraz
 //   woda=rodzaj,x,z  seria pocisków (Pocisk.Rodzaj) w wodę tyle m w prawo i do tyłu od samolotu   stoj=x,y,z  gracz stoi w tym miejscu modelu
-//   nas=x,y,z,kx,ky,kz,rodzaj  pociski Zero trafiają nasze poszycie przy tym punkcie modelu, lecąc w kierunku k (co 3. klatkę)
+//   nas=x,y,z,kx,ky,kz,rodzaj[,co]  pociski Zero trafiają nasze poszycie przy tym punkcie modelu, lecąc w kierunku k (co 3. albo co „co” klatek; rodzaj 1–5 = RodzajBroni)
+//   stal=x,y,z  nasze pociski trafiają w burtę okrętu w tym miejscu (jego układ: x prawa burta, −z dziób; sam obraz, co 3. klatkę)
 //   okret=x,z,kurs°  okręt-cel stoi w tym miejscu względem wybuchu (świat)   tonie=0..1  jego zanurzenie
 //   swiat=x,y,z,kurs°,pochylenie°  kamera stoi w świecie, x i z względem wybuchu, y nad morzem
 //   dolot=m,stopy[,bok°[,s]]  s (domyślnie 6) przed ujęciem samolot staje tyle m od okrętu, kursem na niego (bok = odchylenie kursu)
@@ -115,15 +116,16 @@ public partial class Gra
     {
         if (ujeciaW.Count == 0) return;
         var u = ujeciaW.Peek();
-        if (u.P.TryGetValue("nas", out var na) && czasGry >= u.Czas - 0.1 && ujecieNasNr++ % 3 == 0)
+        if (u != ujecieNasOst) { ujecieNasOst = u; ujecieNasNr = 0; }
+        if (u.P.TryGetValue("nas", out var na) && czasGry >= u.Czas - 0.1 && Liczby(na) is var a && ujecieNasNr++ % (a.Length > 7 ? (int)a[7] : 3) == 0)
         {
-            var a = Liczby(na); var kr = new W3(a[3], a[4], a[5]).Norm(); var w = new W3(a[0], a[1] + GD.Randf() * 0.5 - 0.25, a[2] + GD.Randf() * 0.8 - 0.4);
+            var kr = new W3(a[3], a[4], a[5]).Norm(); var w = new W3(a[0], a[1] + GD.Randf() * 0.5 - 0.25, a[2] + GD.Randf() * 0.8 - 0.4);
             W3 S(W3 m) => poz + q.Obroc(m - sim.SrodekMasyModelu);
-            if (NaPoszyciu(S(w - kr * 2), S(w + kr * 2)) is W3 tr) { walka.TrafilNas(tr, vKlatki + q.Obroc(kr) * 600, vKlatki, (byte)a[6], poczatek); if (ujecieNasNr < 10) sys.NoweTrafienia.Add((w, kr, (RodzajBroni)(int)a[6])); }
+            if (NaPoszyciu(S(w - kr * 2), S(w + kr * 2)) is W3 tr) { if (a[6] != 5) walka.TrafilNas(tr, vKlatki + q.Obroc(kr) * 600, vKlatki, (byte)a[6], poczatek); if (a[6] == 5 || ujecieNasNr < 10) sys.NoweTrafienia.Add((w, kr, (RodzajBroni)(int)a[6])); }
         }
     }
 
-    bool ujecieWpadl; Ujecie? ujecieDolotOst, ujecieLotOst, ujecieRozpryskOst; Ujecie? ujecieWodaOst; int ujecieWodaNr, ujecieNasNr;
+    bool ujecieWpadl; Ujecie? ujecieDolotOst, ujecieLotOst, ujecieRozpryskOst, ujecieNasOst; Ujecie? ujecieWodaOst; int ujecieWodaNr, ujecieNasNr;
     W3 ujecieWybuch; Ujecie? ujecieWybuchOst; float[]? ujecieOkret; int ujecieWybuchNr, ujecieWybuchRodzaj;
     /// <summary>Podstawia pierwszego Zero w telemetrii do rysowania (tylko obraz, symulacja bez zmian).</summary>
     float[] TelUjeciaWalki(float[] t, W3 poz, Kw q)
@@ -148,6 +150,7 @@ public partial class Gra
             w.Y = Ocean.Wysokosc(w.X, w.Z, czasFal);
             strz.PokazRozbryzg(w, new W3(60, -330, -700), (byte)a[0], poczatek);
         }
+        if (u.P.TryGetValue("stal", out var sl) && czasGry >= u.Czas && ujecieNasNr++ % 3 == 0) { var a = Liczby(sl); double kc = sys.Misja.CelKursDeg; strz.PokazTrafienieOkretu(new W3(sys.Misja.CelX, 0, sys.Misja.CelZ) + ObronaOkretu.DoSwiata(new W3(a[0], a[1] + GD.Randf() * 2 - 1, a[2] + GD.Randf() * 6 - 3), kc), ObronaOkretu.DoSwiata(new W3(-Math.Sign(a[0]) * 800, -150, 150), kc), poczatek); }
         t = (float[])t.Clone();
         if (ujecieWybuchNr > 0) { t[Tel.WybNr] = ujecieWybuchNr; t[Tel.WybX] = (float)ujecieWybuch.X; t[Tel.WybZ] = (float)ujecieWybuch.Z; t[Tel.WybRodzaj] = ujecieWybuchRodzaj; }
         if (ujecieOkret is float[] po)

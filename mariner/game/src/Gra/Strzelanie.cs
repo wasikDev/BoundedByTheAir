@@ -101,7 +101,7 @@ void fragment() {
     ALPHA = a * krycie;
 }";
     Node3D wnetrze = null!;
-    ShaderMaterial matPyl = null!; Gradient grPyl = null!;
+    ShaderMaterial matPyl = null!; Gradient grPyl = null!, grRdza = null!;
     AudioStreamWav strzal = null!, strzalOdl = null!;
     readonly Random los = new(5);
 
@@ -116,6 +116,8 @@ void fragment() {
     public readonly Pluski Pluski = new() { Name = "Pluski" };
     /// <summary>Pocisk myśliwca trafił nasz samolot (miejsce i prędkość pocisku w świecie, rodzaj broni, początek układu) — dźwięk i odłamki.</summary>
     public event Action<W3, W3, byte, W3>? TrafilNas;
+    /// <summary>Nasz pocisk trafił (miejsce i początek układu; true = okręt, false = Zero) — dźwięk po czasie lotu dźwięku.</summary>
+    public event Action<W3, W3, bool>? TrafilismyWroga;
     /// <summary>Wszyscy: czy w tym miejscu stoi okręt (iskry zamiast rozbryzgu).</summary>
     public Func<W3, bool>? JestOkret;
     /// <summary>Nasz pocisk uderzył w okręt (host: przygniata obsługę dział, Systemy.OstrzalOkretu).</summary>
@@ -140,8 +142,10 @@ void fragment() {
         AddChild(smugi);
         matPyl = Czastki.MatDym();
         grPyl = Czastki.Grad((0, new Color(0.6f, 0.58f, 0.55f, 0.5f)), (1, new Color(0.7f, 0.7f, 0.7f, 0)));
+        grRdza = Czastki.Grad((0, new Color(0.36f, 0.31f, 0.27f, 0.45f)), (1, new Color(0.45f, 0.42f, 0.4f, 0)));
         var grProch = Czastki.Grad((0, new Color(0.78f, 0.77f, 0.75f, 0)), (0.06f, new Color(0.78f, 0.77f, 0.75f, 0.26f)), (0.4f, new Color(0.82f, 0.82f, 0.82f, 0.15f)), (1, new Color(0.85f, 0.85f, 0.85f, 0)));
         for (int t = 0; t < trafienia.Length; t++) trafienia[t] = new BlyskLufy(Czastki.Kotwica!, 0, 0.9f, 0.05, 0.005f);   // rozmiar, 0,05 s i 5 mrad z daleka: zgadnięte, żeby strzelec widział, że trafia
+        for (int t = 0; t < trafieniaStal.Length; t++) trafieniaStal[t] = new BlyskLufy(Czastki.Kotwica!, 0, 0.45f, 0.03, 0.003f);   // o stal: mniejszy i krótszy niż w Zero (zgadnięte)
         var matLuski = new StandardMaterial3D { AlbedoColor = new Color(0.78f, 0.6f, 0.25f), Metallic = 0.8f, Roughness = 0.35f };
         int i = 0;
         foreach (var k in Bronie)
@@ -281,6 +285,7 @@ void fragment() {
         matSmugi.SetShaderParameter("krycie", Mathf.Lerp(0.3f, 0.85f, dzien));
         BlyskLufy.UstawPore(dzien);
         foreach (var t in trafienia) t.Krok(dt);
+        foreach (var t in trafieniaStal) t.Krok(dt);
         Odpryski.Krok(dt, dzien, SamolotWizual.Wek(vSamolotu));   // kamera zewnętrzna też leci z samolotem
          Pluski.Krok(dt, dzien);
         // najmniejsza szerokość liczona w pikselach ekranu: węższa smuga ginęła między pikselami (świecący środek < 1 piksela)
@@ -303,7 +308,7 @@ void fragment() {
                 {
                     var gdzie = new W3(p.P.X, eta, p.P.Z);
                     bool okret = p.Bron < ObronaOkretu.BronOkretu && JestOkret?.Invoke(gdzie) == true;   // pociski okrętu startują w jego obrysie
-                    if (okret) { Iskry(gdzie, p.V, poczatek); if (p.Bron < 100) OkretOstrzelany?.Invoke(gdzie); } else Rozbryzg(gdzie, p.V, p.Rodzaj, poczatek);
+                    if (okret) TrafOkret(gdzie, p, poczatek); else Rozbryzg(gdzie, p.V, p.Rodzaj, poczatek);
                     koniec = true;
                     double kat = -p.V.Y / Math.Max(1, p.V.Dl);
                     if (!okret && p.Smuga && !p.Odbity && kat < 0.14 && los.NextDouble() < 0.65)
@@ -313,11 +318,11 @@ void fragment() {
                     }
                 }
                 else if (p.Odbity) { }
-                else if (p.Bron < ObronaOkretu.BronOkretu && JestOkret?.Invoke(p.P) == true) { Iskry(p.P, p.V, poczatek); if (p.Bron < 100) OkretOstrzelany?.Invoke(p.P); koniec = true; }
+                else if (p.Bron < ObronaOkretu.BronOkretu && JestOkret?.Invoke(p.P) == true) { TrafOkret(p.P, p, poczatek); koniec = true; }
                 else if (Trafienie?.Invoke(a, p.P, p.Bron) == true)
                 {
                     var gdzie = MiejsceTrafienia ?? p.P; MiejsceTrafienia = null; koniec = true;
-                    if (p.Bron >= 100) TrafilNas?.Invoke(gdzie, p.V, p.Rodzaj, poczatek); else BlyskTrafienia(gdzie, p.V, PredkoscTrafionego, poczatek);
+                    if (p.Bron >= 100) TrafilNas?.Invoke(gdzie, p.V, p.Rodzaj, poczatek); else { BlyskTrafienia(gdzie, p.V, PredkoscTrafionego, poczatek); TrafilismyWroga?.Invoke(gdzie, poczatek, false); }
                 }
             }
             if (koniec || p.T > Pocisk.CzasZycia) { pociski.RemoveAt(i); continue; }
@@ -358,17 +363,34 @@ void fragment() {
         Odpryski.Snop(Odpryski.Kropla, 7, p, os, 0.35f, vs * 0.5f, vs * 1.25f, Vector3.Zero, 0.4f, 0.6f, 1.3f, 0.02f, 0.05f);
     }
 
-    /// <summary>Pocisk w metalu okrętu: iskry odbite od burty, w stronę, z której przyleciał, i w górę.</summary>
+    void TrafOkret(W3 gdzie, in Pocisk p, W3 poczatek)
+    {
+        Iskry(gdzie, p.V, poczatek);
+        if (p.Bron >= 100) return;
+        OkretOstrzelany?.Invoke(gdzie); TrafilismyWroga?.Invoke(gdzie, poczatek, true);
+    }
+
+    /// <summary>Pocisk w grubej stali okrętu, inaczej niż w duralu Zero: krótki, mały błysk, gęsty snop długo lecących iskier odbitych w stronę
+    /// strzelca i w górę, kilka rykoszetów, obłoczek odbitej farby i rdzy. Żadnych strzępów blachy ani dymu zapalającego.</summary>
     void Iskry(W3 gdzie, W3 v, W3 poczatek)
     {
         var p = Czastki.Kotwica!.ToLocal(SamolotWizual.Wek(gdzie - poczatek));
         var k = SamolotWizual.Wek(v.Norm());
         var os = new Vector3(-k.X * 0.4f, Mathf.Abs(k.Y) + 0.5f, -k.Z * 0.4f).Normalized();
-        Odpryski.Snop(Odpryski.Iskra, 14, p, os, 0.8f, 8, 55, Vector3.Zero, 3, 0.2f, 0.7f, 0.02f, 0.04f);
+        trafieniaStal[nrStal++ % trafieniaStal.Length].Strzal(p, Vector3.Up);
+        Odpryski.Snop(Odpryski.Iskra, 20, p, os, 0.8f, 8, 55, Vector3.Zero, 3, 0.2f, 0.7f, 0.02f, 0.04f);
+        Odpryski.Snop(Odpryski.Iskra, 3, p, (new Vector3(k.X, 0.35f, k.Z)).Normalized(), 0.5f, 60, 190, Vector3.Zero, 1.2f, 0.5f, 1.1f, 0.03f, 0.045f);   // rykoszety
+        if (efektow > 30) return;
+        Dodaj(new CpuParticles3D
+        {
+            Emitting = true, OneShot = true, Amount = 5, Lifetime = 0.9, Explosiveness = 0.95f, Spread = 35, Direction = os, InitialVelocityMin = 2, InitialVelocityMax = 6, DampingMin = 5, DampingMax = 9,
+            Mesh = new QuadMesh { Size = new Vector2(0.9f, 0.9f), Material = matPyl }, Gravity = new Vector3(0, -0.5f, 0), AnimOffsetMax = 1,
+            ScaleAmountCurve = Czastki.Rosnie(0.3f), ColorRamp = grRdza, Position = SamolotWizual.Wek(gdzie - poczatek),
+        });
     }
 
-    readonly BlyskLufy[] trafienia = new BlyskLufy[12];
-    int nrTrafienia;
+    readonly BlyskLufy[] trafienia = new BlyskLufy[12], trafieniaStal = new BlyskLufy[8];
+    int nrTrafienia, nrStal;
     /// <summary>Pocisk .50 zapalający (M8/M20) w płatowcu Zero: krótki błysk i mały obłok, widoczne z kilkuset metrów.</summary>
     void BlyskTrafienia(W3 gdzie, W3 v, W3 vCelu, W3 poczatek)
     {
@@ -377,8 +399,9 @@ void fragment() {
         trafienia[nrTrafienia++ % trafienia.Length].Strzal(p, Vector3.Up);
         // snop z blachy wraca w stronę strzelca, a wszystko, co odpadło, leci dalej z prędkością Zero i zostaje w tyle przez opór
         var wlot = SamolotWizual.Wek((v - vCelu).Norm()); var vc = SamolotWizual.Wek(vCelu);
-        Odpryski.Snop(Odpryski.Iskra, 16, p, (Vector3.Up * 0.3f - wlot).Normalized(), 0.9f, 8, 60, vc, 3.5f, 0.15f, 0.55f, 0.02f, 0.035f);
-        Odpryski.Snop(Odpryski.Blaszka, 5, p, -wlot, 0.9f, 3, 16, vc, 2.2f, 0.7f, 1.8f, 0.05f, 0.16f);
+        Odpryski.Snop(Odpryski.Okruch, 4, p, (Vector3.Up * 0.3f - wlot).Normalized(), 1f, 10, 50, vc, 5f, 0.06f, 0.2f, 0.02f, 0.035f);
+        Odpryski.Snop(Odpryski.Blaszka, 9, p, -wlot, 0.9f, 3, 20, vc, 2.0f, 0.7f, 1.8f, 0.06f, 0.24f);
+        Odpryski.Kleby(6, p, -wlot, 0.8f, 14, vc, 4f, 0.9f, 0.5f, 0.75f, 0.55f);
         if (efektow > 30) return;
         Dodaj(new CpuParticles3D
         {
@@ -391,6 +414,9 @@ void fragment() {
 
     /// <summary>Samo trafienie w Zero na obrazie (ujęcia, GraUjeciaWalki.cs).</summary>
     public void PokazTrafienie(W3 gdzie, W3 v, W3 vCelu, W3 poczatek) => BlyskTrafienia(gdzie, v, vCelu, poczatek);
+
+    /// <summary>To samo dla trafienia w okręt.</summary>
+    public void PokazTrafienieOkretu(W3 gdzie, W3 v, W3 poczatek) => Iskry(gdzie, v, poczatek);
 
     public void PokazRozbryzg(W3 gdzie, W3 v, byte rodzaj, W3 poczatek) => Rozbryzg(gdzie, v, rodzaj, poczatek);
 

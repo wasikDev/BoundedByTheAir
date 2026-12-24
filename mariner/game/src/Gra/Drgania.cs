@@ -44,12 +44,19 @@ public static class Drgania
         return H(i, ziarno) * (1 - f) + H(i + 1, ziarno) * f;
     }
 
-    /// <summary>Pocisk uderzył w nasz samolot; sila 0..1 (20 mm tuż obok = 1). Szarpnięcie ok. 9 Hz, gaśnie w ćwierć sekundy (zgadnięte).</summary>
-    public static void Trafienie(float sila)
+    static Vector3 kopniecie;
+    /// <summary>Pocisk uderzył w nasz samolot; sila 0..1 (20 mm tuż obok = 1), kier = kierunek lotu pocisku (układ modelu). Najpierw kopnięcie
+    /// kabiny w tę stronę i szybkie szarpnięcie ok. 9 Hz, a po mocnym trafieniu kadłub jeszcze kołysze się ok. 3 Hz (zgadnięte;
+    /// 2026-12-24 ok. dwa razy mocniej, uwaga usera: „trafienia wciąż nie mają siły”).</summary>
+    public static void Trafienie(float sila, Vector3 kier = default)
     {
-        trafienie = Mathf.Min(1.3f, sila + 0.6f * trafienie * Mathf.Exp(-(float)odTrafienia * 9));
+        float zostalo = trafienie * Mathf.Exp(-(float)odTrafienia * 7);
+        kopniecie = (kopniecie * zostalo + kier * sila) / Mathf.Max(0.01f, zostalo + sila);
+        trafienie = Mathf.Min(1.6f, sila + 0.6f * trafienie * Mathf.Exp(-(float)odTrafienia * 9));
         odTrafienia = 0;
     }
+    /// <summary>Kopnięcie i kołysanie kadłuba po trafieniu; ciężkie (powyżej ok. 0,5) kołyszą wyraźnie dłużej.</summary>
+    static float Kopie(double hz, double gasnie) => trafienie * (float)(Math.Exp(-odTrafienia * gasnie) * Math.Sin(2 * Math.PI * hz * odTrafienia));
     static float Uderza(double hz, double faza = 0) => trafienie * (float)(Math.Exp(-odTrafienia * 9) * Math.Sin(2 * Math.PI * hz * odTrafienia + faza));
 
     /// <summary>Co klatkę, przed ustawieniem kamery: przelicza poziomy drgań z telemetrii.</summary>
@@ -107,7 +114,7 @@ public static class Drgania
         return ile * new Vector3(
             s * 0.7f * Szum(t * 24, 51) + r * Szum(t * 6.3, 52) + w * Szum(t * 9, 53) + 0.3f * u * Dzwoni(7.4, 1) + 0.008f * Uderza(9.3, 0.6),
             s * Szum(t * 28, 54) + 0.6f * r * Szum(t * 8.1, 55) + w * Szum(t * 11, 56) - u * Dzwoni(5.8) + 0.010f * Uderza(8.1),
-            s * 0.4f * Szum(t * 21, 57) + 0.4f * r * Szum(t * 5.2, 58));
+            s * 0.4f * Szum(t * 21, 57) + 0.4f * r * Szum(t * 5.2, 58)) + ile * 0.034f * Kopie(5.5, 7) * kopniecie;
     }
 
     /// <summary>Obrót głowy (pochylenie, odchylenie, przechylenie w radianach) do pomnożenia z bazą kamery z oczu.</summary>
@@ -123,7 +130,8 @@ public static class Drgania
         // zimny silnik na małych obrotach kolebie gondolami, a z nimi kabiną; pilot, który się zapiera, trzęsie głową
         prze += Rozruch * 0.0016f * Szum(t * 7, 16); poch += Rozruch * 0.0008f * Szum(t * 6, 17) + Wysilek * 0.0016f * Szum(t * 9, 18);
         poch -= 0.006f * Dzwoni(5.8); prze += 0.0025f * Dzwoni(4.6, 0.7);   // uderzenie dna
-        poch += 0.013f * Uderza(8.7); prze += 0.010f * Uderza(7.1, 0.9); odch += 0.006f * Uderza(9.9, 0.4);   // trafienie pociskiem
+        poch += 0.022f * Uderza(8.7); prze += 0.018f * Uderza(7.1, 0.9); odch += 0.011f * Uderza(9.9, 0.4);   // trafienie pociskiem
+        float kol = Mathf.Min(1, trafienie) * Kopie(3.1, 3.5); poch += 0.007f * kol; prze -= 0.013f * kol * (kopniecie.X + 0.3f);
         poch *= ile; odch *= ile; prze *= ile;
         return new Basis(Vector3.Up, odch) * new Basis(Vector3.Right, poch) * new Basis(Vector3.Back, prze);
     }
@@ -135,7 +143,7 @@ public static class Drgania
         float m = Mathf.Min(Sila, 1);
         if (m <= 0) return Vector3.Zero;
         float s = Silniki * 0.004f + Rozruch * 0.012f + szarpniecie * 0.02f, w = Woda * 0.05f + (float)Dno.Wstrzas * 0.06f, r = Wysilek * 0.018f;
-        return m * new Vector3(s * Szum(t * 19, 21) + w * Szum(t * 5, 22) + Trzepot * 0.12f * Szum(t * 11, 23) + r * Szum(t * 9, 24),
+        return m * new Vector3(s * Szum(t * 19, 21) + w * Szum(t * 5, 22) + Trzepot * 0.12f * Szum(t * 11, 23) + r * Szum(t * 9, 24) + 0.05f * Uderza(8.3),
             s * Szum(t * 21, 25) + w * Szum(t * 4.3, 26) + Trzepot * 0.05f * Szum(t * 9, 27) + r * Szum(t * 8, 28),
             0.6f * w * Szum(t * 3.7, 29) + Trzepot * 0.04f * Szum(t * 8, 30));
     }
@@ -143,7 +151,7 @@ public static class Drgania
     /// <summary>Drżenie wskazówki w stopniach (każda igła z własnym ziarnem): silniki + woda + trzepot.</summary>
     public static float Igla(int ziarno)
     {
-        float a = Silniki * 0.35f + Rozruch * 0.6f + szarpniecie * 1.5f + Woda * 1.2f + (float)Dno.Wstrzas * 2.5f + Trzepot * 1.5f + Turbulencja * 0.8f;
+        float a = Silniki * 0.35f + Rozruch * 0.6f + szarpniecie * 1.5f + Woda * 1.2f + (float)Dno.Wstrzas * 2.5f + Trzepot * 1.5f + Turbulencja * 0.8f + 5f * trafienie * (float)Math.Exp(-odTrafienia * 6);
         if (a <= 0.001f) return 0;
         return a * (0.7f * Szum(t * 17 + ziarno * 0.37, ziarno) + 0.3f * Szum(t * 41 + ziarno, ziarno + 77));
     }
