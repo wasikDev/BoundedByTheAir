@@ -1,8 +1,9 @@
 # Nadruki przy przełącznikach pilotów
 
-Tabliczki z opisem (po angielsku, styl jak w [NADRUKI_STANOWISK.md](NADRUKI_STANOWISK.md)) na tablicy, pulpicie, trymerach,
+Tabliczki z opisem (po angielsku, styl jak w [NADRUKI_STANOWISK.md](NADRUKI_STANOWISK.md)) na tablicy, trymerach,
 kwadrancie sufitowym i ścianach bocznych. Modele panelu od GPT zostają bez zmian: gra dokłada
-`game/assets/kokpit/NADRUKI_PILOTOW.glb` (jedna siatka, 96 tabliczek, atlas 4096×4096).
+`game/assets/kokpit/NADRUKI_PILOTOW.glb` (jedna siatka, 38 tabliczek, atlas 4096×2048).
+Pulpit i tabliczka BOMB BAY DOORS / BOMB JETTISON mają od 2026-12-24 własne napisy: [PULPIT.md](PULPIT.md).
 
 ## Jak powstają
 1. `Godot --headless --path game -- --solo --wiz-json=wiz.json` zapisuje kotwice elementów.
@@ -17,10 +18,6 @@ brzmienie, skróty i miejsce napisów są przypuszczalne. Bez źródła jest te�
   (WING FLAPS, FUEL PUMP L/R, ELEC INSTR.),
 - kolejność kolorów świateł rozpoznawczych, IFF (POWER, TRANSMIT, DESTRUCT, MODE).
 
-## Światła 10 i 11
-W modelu ich osie leżały dokładnie w miejscu przełączników celownika (35) i P.D.I. (34), bez własnych dźwigienek, więc klik
-w celownik albo P.D.I. trafiał w światła. `Kokpit.RozsunSwiatla` daje im dźwigienki 27 mm niżej (miejsce przypuszczalne).
-
 ## Duże tabliczki na tablicy
 Treść z AN 01-35ED-1 (rozdz. II: listy przed startem i lądowaniem, pkt 17 „Diving”, manewry, wznoszenie, autopilot).
 Zdjęcia nie pokazują, co było na tych tabliczkach, więc przypisanie treści do miejsca, skróty i układ są przypuszczalne.
@@ -29,11 +26,8 @@ Zdjęcia nie pokazują, co było na tych tabliczkach, więc przypisanie treści 
 - To opis prawdziwego samolotu; model lotu w grze może mieć inne granice.
 
 ## Dźwigienki i klikanie
-Pivoty dźwigienek pulpitu są w modelu obrócone o 90° wokół Y. `Kokpit.Dzw` obraca je wokół lokalnego Z (góra/dół; ON i UP
-w górę) i odejmuje wychylenie, z którym dźwigienka została wymodelowana. Klapki ochronne (`Oslona`) otwierają się w stronę
-pilota i w górę, a TEST LAMPEK i KLUCZ SYGNAŁOWY są wciskane. Punkt celowania leży 12 mm nad płytą (`ChwytDzw`), bo przy
-punkcie na płycie kursor na czubku dźwigienki wychylonej w dół nie trafiał w nic albo trafiał w sąsiednią. Kąty ±25° i 12 mm
-są dobrane, nie zmierzone na oryginale.
+Dźwigienki pulpitu stoją w modelu prosto, `Kokpit.Dzw` obraca je wokół osi X (ON i UP w górę). Punkt celowania leży 12 mm nad płytą
+(`ChwytDzw`), bo przy punkcie na płycie kursor na czubku dźwigienki wychylonej w dół trafiał w sąsiednią. Kąty ±25° i 12 mm są dobrane.
 
 DATA CASE i MAP CASE są na przodzie teczek, pod wiekiem (miejsce przypuszczalne).
 
