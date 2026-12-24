@@ -1,6 +1,7 @@
 // Drugi pilot-bot przy sterach (prośba użytkownika 2026-12-24: „niech drugi pilot (bot) też coś pilotuje, jak ja wstanę od sterów”).
 // Prowadzi samolot tylko wtedy, gdy nie steruje żaden człowiek (fotele pilotów puste albo pilot nieprzytomny); człowiek w fotelu ma stery od razu.
-// Rusza tym samym co gracz: wolant i pedały (Samolot.Ster, z tą samą granicą siły), przepustnice, trymer i klapy w kabinie.
+// Rusza tym samym co gracz: wolant i pedały (Samolot.Ster, z tą samą granicą siły), przepustnice i klapy w kabinie.
+// Trymerów nie rusza (user 2026-12-24): po powrocie pilot zastaje je tak, jak zostawił.
 // Domyślnie trzyma kurs, wysokość i prędkość z chwili przejęcia; z koła rozkazów: kurs nawigatora, krążenie.
 // Przy zasilonym P.D.I. i celu w celowniku prowadzi wg wskazań bombardiera. Nie startuje, nie ląduje i nie robi uników;
 // gdy moc nie wystarcza do lotu, szybuje i siada na wodzie na wprost.
@@ -27,11 +28,11 @@ public class BotPilot
     public double CelWys { get; private set; }         // m
     public double CelIas { get; private set; }         // kt
 
-    /// <summary>Bot sięga do elementu kabiny (Gra pokazuje jego dłoń); drobnych poprawek gazu i trymera nie zgłasza, żeby ręka nie skakała.</summary>
+    /// <summary>Bot sięga do elementu kabiny (Gra pokazuje jego dłoń); drobnych poprawek gazu nie zgłasza, żeby ręka nie skakała.</summary>
     public Action<int>? Dlon;
     readonly double[] gazDloni = new double[2];
 
-    double bezT, calkaVy, calkaPoch, calkaV, doDzwigni, sredniDrazek, drazek, wolant, pedal;
+    double bezT, calkaVy, calkaPoch, calkaV, doDzwigni, drazek, wolant, pedal;
     bool krazy, bylPdi, bezMocy, apProwadzi;
     double srodekX, srodekZ;
     int inicjacje;
@@ -150,7 +151,7 @@ public class BotPilot
         krazy = bylPdi = bezMocy = apProwadzi = false; TuITeraz(s);
         CelWys = Math.Max(s.Poz.Y + s.Vy * 4, MinWysokosc);
         CelIas = Math.Clamp(s.IasKt, VMin, VMax);
-        calkaVy = poch / Jedn.Deg / 0.3; calkaPoch = 0; calkaV = 0; doDzwigni = 0; sredniDrazek = 0;
+        calkaVy = poch / Jedn.Deg / 0.3; calkaPoch = 0; calkaV = 0; doDzwigni = 0;
         for (int i = 0; i < 2; i++) gazDloni[i] = y.K.Wart(Kabina.I(i == 0 ? "PRZEP_L" : "PRZEP_P"));
         drazek = s.Ster.Pochylenie; wolant = s.Ster.Przechylenie; pedal = s.Ster.Kierunek;
         y.Meldunki.Add(s.NaWodzie ? "Drugi pilot: przejmuję stery. Sam nie startuję, zamykam gaz."
@@ -172,10 +173,9 @@ public class BotPilot
         double k = 2 * dt;
         drazek = Jedn.Ku(drazek, Math.Clamp(poch, -1, 1), k); wolant = Jedn.Ku(wolant, Math.Clamp(przech, -1, 1), k); pedal = Jedn.Ku(pedal, Math.Clamp(kier, -1, 1), k);
         s.Ster.Pochylenie = drazek; s.Ster.Przechylenie = wolant; s.Ster.Kierunek = pedal;
-        sredniDrazek += (drazek - sredniDrazek) * Math.Min(1, dt / 2);
     }
 
-    /// <summary>Dwa razy na sekundę: przepustnice na prędkość, trymer zdejmuje siłę z drążka (pilot dostaje samolot wyważony), klapy w górę.</summary>
+    /// <summary>Dwa razy na sekundę: przepustnice na prędkość, klapy w górę; trymery zostają pilota.</summary>
     void Dzwignie(double dt, Samolot s, Systemy y)
     {
         const double Co = 0.5;
@@ -195,7 +195,6 @@ public class BotPilot
             double g = y.K.Wart(Kabina.I(id));
             if (Math.Abs(g - gazDloni[i]) > 0.05) { gazDloni[i] = g; Dlon?.Invoke(Kabina.I(id)); }
         }
-        if (!y.ApWlaczony && Math.Abs(sredniDrazek) > 0.02) Daj("TRYM_W", Math.Clamp(y.K.Wart(Kabina.I("TRYM_W")) + Math.Clamp(sredniDrazek * 0.15, -0.02, 0.02), -1, 1), 0.001);
 
         int kl = Kabina.I("KLAPY");
         if (s.KlapyKat > 0.02 && s.IasKt > 95 && s.WysNadWoda > 60 && !bezMocy) Przestaw(y, "KLAPY", 0);

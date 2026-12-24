@@ -41,10 +41,10 @@ static class BotPilotTest
         var proby = new Func<(string, bool, string)[]>[]
         {
             () => {   // spokojny lot 5 min, potem powrót pilota
-                var l = new Lot(geo); l.Lec(60); l.Lec(240);
+                var l = new Lot(geo); l.Y.K.Ustaw(Kabina.I("TRYM_W"), 0.12f); l.Y.K.Ustaw(Kabina.I("TRYM_K"), -0.05f); l.Lec(60); l.Lec(240);
                 var a = ("trzyma kurs, wysokość i prędkość", Blad(l.Kurs, 90) < 4 && l.WysMin > 560 && l.WysMax < 640 && l.IasMin > 128 && l.IasMax < 152 && l.PrzeMax < 10, $"{l}");
-                double dr = Math.Abs(l.S.Ster.Pochylenie), v0 = l.S.Vy; l.B.BezPilota = false; l.Lec(5);
-                return new[] { a, ("oddaje stery od razu, samolot wyważony", !l.B.Pilot.Steruje && l.Byl("oddaję stery") && Math.Abs(l.S.Ster.Pochylenie) < 1e-9 && dr < 0.15 && Math.Abs(l.S.Vy) < 3, $"drążek {dr:F2}, po 5 s Vy {l.S.Vy:F1} m/s, {l}") };
+                double dr = Math.Abs(l.S.Ster.Pochylenie); bool trym = Math.Abs(l.Y.K.W[Kabina.I("TRYM_W")] - 0.12f) < 1e-6 && Math.Abs(l.Y.K.W[Kabina.I("TRYM_K")] + 0.05f) < 1e-6; l.B.BezPilota = false; l.Lec(5);
+                return new[] { a, ("oddaje stery od razu, trymery nietknięte", !l.B.Pilot.Steruje && l.Byl("oddaję stery") && Math.Abs(l.S.Ster.Pochylenie) < 1e-9 && trym, $"drążek {dr:F2}, po 5 s Vy {l.S.Vy:F1} m/s, {l}") };
             },
             () => {   // przejęcie w zakręcie i opadaniu, nisko, z klapami
                 var l = new Lot(geo, wys: 90, kt: 100); l.S.KlapyKat = 0.5; l.Y.K.Ustaw(Kabina.I("KLAPY"), 1);
