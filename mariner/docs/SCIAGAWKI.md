@@ -98,7 +98,7 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
   i pedały ruszają się razem ze sterami (W/S/A/D, Q/E). Autopilot steruje siłą, więc szybko jest słabszy — nie polegaj na nim w 200 kt.
 - Dodanie gazu zadziera nos (przy klapach 20° i pełnej mocy ok. 7–8° steru): przy starcie z wody od razu trymer albo drążek.
 - Kurs dostajecie od nawigatora (kurs rzeczywisty = kompas przy deklinacji ustawionej na 8° E).
-- Wodowanie: pod wiatr (wiatr 070°), klapy, ok. 80 kt, łagodnie.
+- Wodowanie: pod wiatr (wiatr 070°), klapy dopiero poniżej 108 kt, podejście 95–100 kt, opadanie najwyżej 200 ft/min, przyziemienie ok. 80 kt.
 - **4** kotwica (na wodzie, poniżej 6 kt; lot zaczyna się na kotwicy, gaz wybiera ją sam), **5** ponton, **6** odcięcie liny pontonu, **0** cała załoga do pontonu. Działają też Insert, End, Delete i 0 na klawiaturze numerycznej.
 - Awaria silnika: chorągiewka (K), zapłon OFF (I), meldunek mechanika mówi, co się stało.
 - **Wysokościomierze**: przed startem nastaw ciśnienie z rozkazu (QNH) — wieża podaje je też na **ATA kanał 1** (RADIO_ZAS ON, głośność ATA w górę).
@@ -208,7 +208,7 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
   rękojeściami, właz odsuwa się sam, lufa idzie za wzrokiem (mysz), oko w linii pierścienia celownika.
 - **LPM** — ogień (800 strz./min, co piąty smugowy). Strzelaj **krótkimi seriami**: lufa się grzeje, po ~150 strzałach
   ciągiem rośnie ryzyko zacięcia. **R** — przy zacięciu rączka zamka (1,6 s), przy pustej skrzynce nowa skrzynka (7 s).
-- Skrzynka 300 szt. + 3 zapasowe na burtę (1 200 na km). Stan km widać na dole ekranu.
+- Na początku 400 szt. przy km (350 w skrzynce + 50 w prowadnicy) i 3 zapasowe skrzynki po 300 na burtę (1 300 na km). Stan km widać na dole ekranu.
 - Lufa nie wychodzi poza otwór włazu: ok. ±50° w przód/tył od prostopadłej do burty, ±45° w górę/dół (mniej na skosach).
 - Pociski lecą z prędkością samolotu (strzelając w bok, celuj trochę do przodu przed tym, co chcesz trafić — w powietrzu
   kula od razu „dostaje” 140 kt w kierunku lotu). Na wodzie widać rozbryzgi, na okręcie iskry.

@@ -397,7 +397,7 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
 
 ### F5. Awaryjny zrzut paliwa — `FE_ZRZUT_SR`, `FE_ZRZUT_TYL`
 - Płytka pod tablicą przełączników mechanika (czerwone osłonki). Zrzut ze zbiorników kadłubowych środkowego i tylnego,
-  ok. **50 gal/min** z każdego (wymaga prądu). Meldunek co 30 s, ile zrzucono.
+  **100 gal/min** z każdego (AN 01-35ED-1, wymaga prądu). Meldunek co 30 s, ile zrzucono.
 - **Samolot naprawdę lżeje** (masa liczy paliwo) — po utracie silnika przy dużej masie zrzut pozwala utrzymać wysokość (AN IV-4j).
 - **AN:** przed zrzutem wyłączyć radio i zasilanie wieżyczki ogonowej. Nadawanie podczas zrzutu = pożar w kadłubie tylnym (F2).
 

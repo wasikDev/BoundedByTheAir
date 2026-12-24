@@ -3,7 +3,8 @@
 // Rozmieszczenie to założenie gry (C) — model nie ma jeszcze kloszy świateł: pozycyjne na końcach skrzydeł (L czerwone,
 // P zielone), ogonowe białe na końcu kadłuba, reflektory lądowania w krawędzi natarcia między gondolą a pływakiem,
 // kołowania na dziobie, kotwiczne na grzbiecie, formacji/sekcji niebieskawe przyćmione na grzbiecie i skrzydłach,
-// rozpoznawcze w rzędzie pod kadłubem za redanem (biała, czerwona, zielona, bursztynowa).
+// rozpoznawcze na prawej końcówce skrzydła: czerwone, zielone i bursztynowe od spodu, białe na wierzchu (AN 01-35ED-1, PDF s. 87;
+// kolejność kolorów i dokładny punkt są zgadnięte).
 // 2026-12-19: punkty wzięte z powierzchni modelu (PBM3D_gra.glb: końcówka skrzydła x ±17,98 z 8,70 y 4,77, krawędź natarcia,
 // grzbiet i dno kadłuba), światła na skrzydłach przypięte do kości B_WING_* — gną się razem ze skrzydłem (wcześniej wisiały
 // w powietrzu przed końcówką). Zgaszone klosze są niewidoczne (były ciemne kulki), zapalone mają miękką poświatę.
@@ -42,9 +43,10 @@ public partial class SwiatlaZewnetrzne : Node3D
         Reflektor("SWIATLA_9", new Vector3(0, 1.5f, 0.09f), bialy, "", 0.6f, 160, 14); // kołowania w dziobie
         Reflektor("SWIATLA_11", new Vector3(0, 1.45f, 0.10f), bialy, "", 0.5f, 70, 38, -32);   // cumownicze (założenie gry): szeroki snop w dół przed dziobem
         Dodaj("SWIATLA_10", new Vector3(0, 4.13f, 6.5f), bialy, 0.07f, 0.8f, 8);      // sygnalizacyjne na grzbiecie przed skrzydłem
-        Color[] rozp = { bialy, czerw, ziel, burs };
-        float[] kil = { 0.655f, 0.68f, 0.71f, 0.75f };   // dno kadłuba za redanem (geometria: kil przy z 15,2…16,6)
-        for (int i = 0; i < 4; i++) Dodaj($"ROZP_{i + 1}", new Vector3(0, kil[i] - 0.03f, 15.2f + 0.45f * i), rozp[i], 0.06f, 0.6f, 6);
+        // rozpoznawcze: powierzchnia skrzydła przy x 17,2 z 8,0…9,0 leży na y 4,62…4,64 (spód) i 4,90 (wierzch)
+        Dodaj("ROZP_1", new Vector3(17.2f, 4.92f, 8.5f), bialy, 0.06f, 0.6f, 6, "B_WING_R_12");
+        Color[] rozp = { new(1f, 0.02f, 0.01f), ziel, new(1f, 0.5f, 0.03f) };   // czystsza czerwień i bursztyn: przy pełnej jasności muszą się różnić
+        for (int i = 0; i < 3; i++) Dodaj($"ROZP_{i + 2}", new Vector3(17.2f, 4.605f, 8.0f + 0.5f * i), rozp[i], 0.045f, 0.6f, 6, "B_WING_R_12");
     }
 
     static Texture2D TekPoswiaty()
@@ -95,9 +97,11 @@ public partial class SwiatlaZewnetrzne : Node3D
     {
         przypiete = true;
         var rodzic = GetParent() as Node3D;
-        var lista = rodzic?.FindChildren("*", "Skeleton3D", true, false);
-        if (rodzic == null || lista == null || lista.Count == 0) return;
-        var sk = (Skeleton3D)lista[0];
+        // szkielet skrzydła, nie pierwszy z brzegu: modele załogi też mają Skeleton3D, bez kości B_WING_*
+        Skeleton3D? sk = null;
+        for (var w = rodzic; w != null && sk == null; w = w.GetParent() as Node3D)
+            foreach (var n in w.FindChildren("*", "Skeleton3D", true, false)) if (n is Skeleton3D s && s.FindBone("B_WING_R_12") >= 0) { sk = s; break; }
+        if (sk == null) { GD.PushWarning("Światła zewnętrzne: brak szkieletu skrzydła, światła nie idą za ugięciem"); return; }
         var doSk = sk.GlobalTransform.AffineInverse() * GlobalTransform;   // układ świateł → układ szkieletu (stały)
         var uchwyty = new Dictionary<string, BoneAttachment3D>();
         foreach (var l in lampy.Values)

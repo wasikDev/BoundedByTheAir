@@ -58,8 +58,8 @@ public partial class Checklisty : CanvasLayer
         ("PODEJŚCIE I WODOWANIE", """
             1. Fale i wiatr: wodować wzdłuż grzbietów fal, pod wiatr
             2. Mieszanka AUTO RICH, regulatory obrotów do przodu
-            3. Klapy 20° poniżej 130 kt, potem pełne
-            4. Podejście 90–95 kt, opadanie 200–300 ft/min
+            3. Schodzenie 120 kt; klapy dopiero poniżej 108 kt: 20°, potem pełne
+            4. Podejście 95–100 kt, opadanie najwyżej 200 ft/min
             5. Przyziemienie na redanie, ok. 3,5° na nos w górę
             6. Gaz na jałowy po przyziemieniu, wolant do siebie
             7. Nocą: reflektory lądowania, flary na wodzie (pulpit 22)
@@ -93,7 +93,7 @@ public partial class Checklisty : CanvasLayer
     static readonly (string, string)[] mechanik =
     {
         ("W LOCIE", """
-            1. Temp. głowic < 230 °C przelot (260 °C max 5 min)
+            1. Temp. głowic do 232 °C w przelocie (260 °C max 1 h)
             2. Ciśnienie oleju 70–85 psi, temp. oleju 60–85 °C
             3. Zbiorniki skrzydeł AUTOMATIC, lampka FUEL TRANSFER
             4. Napięcie 28 V, prądy prądnic równe

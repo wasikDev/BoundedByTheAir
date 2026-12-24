@@ -57,7 +57,8 @@ static class KmTest
             razem += kw.Krok(dt, kw.Stan == StanKm.Gotowy && i % 600 < 60);   // serie 1 s co 10 s (25 min)
             if (kw.Stan is StanKm.Pusty or StanKm.Zaciety) kw.Obsluga();
         }
-        S("wystrzelone z 4 skrzynek", razem, 1200, 1200, "szt.");
+        S("wystrzelone: 400 na początek + 3 skrzynki", razem, 1300, 1300, "szt.");
+        S("pełny km burtowy nie wymienia skrzynki", new Km(9).Obsluga() ? 1 : 0, 0, 0);
         var kp = new Km(4); kp.Amunicja = 0; kp.Stan = StanKm.Pusty; kp.Obsluga();
         double t = 0; while (kp.Stan == StanKm.WymianaSkrzynki) { kp.Krok(dt, false); t += dt; }
         S("czas wymiany skrzynki", t, 6.9, 7.1, "s");

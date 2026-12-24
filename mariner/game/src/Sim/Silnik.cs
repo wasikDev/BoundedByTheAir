@@ -1,4 +1,4 @@
-// Silnik Wright R-2600-22 (1900 KM startowej) ze śmigłem stałoobrotowym Hamilton Standard (4 łopaty).
+// Silnik Wright R-2600-22 (1900 KM startowej) ze śmigłem stałoobrotowym Curtiss Electric (4 łopaty).
 // Model: ciśnienie ładowania z przepustnicy i sprężarki (bieg niski), moc ~ ciśnienie × obroty,
 // śmigło jako jeden przekrój łopaty na 0,75 R z prędkością indukowaną z teorii strumieniowej,
 // regulator obrotów zmienia kąt łopat. Daje: ciąg statyczny, spadek ciągu z prędkością,

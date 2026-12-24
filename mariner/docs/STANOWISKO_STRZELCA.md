@@ -25,7 +25,7 @@ na zewnątrz. Gdy nikt nie stoi przy km, lufa wraca wzdłuż burty i właz się 
 | opór | Cd 0,30, gęstość z wysokości | po 500 m ~680 m/s, opad 1,9 m; po 1 000 m ~530 m/s (test `km`) |
 | smugi | co 5. nabój, świeci 2,6 s (~1 800 m) | typowe ładowanie taśm |
 | rozrzut | σ ≈ 1,5 mrad | łoże ręczne |
-| skrzynka / zapas | 300 szt. + 3 skrzynki na burtę | **przypuszczalne** — AN 01-35ED-1 tego nie podaje |
+| skrzynka / zapas | 350 szt. w skrzynce + 50 w prowadnicy; 3 zapasowe skrzynki po 300 | AN 01-35ED-1 (PDF s. 78); zapas **przypuszczalny** |
 | stojak (donoszenie, `Gra/Amunicja.cs`) | 8 skrzynek, prawa burta z 13,0–13,95; chód ze skrzynką ×0,6 | **zgadnięte**, także wymiary skrzynki 16 × 28 × 44 cm |
 | nagrzewanie | +1/150 na strzał, stygnie τ = 40 s | zacięcie rzadkie na zimno, prawie pewne przy całej skrzynce jedną serią |
 | granice lufy | elipsa ±50° poziomo, ±45° pionowo od prostopadłej | otwór 0,66 × 0,76 m, 0,22 m od osi łoża |
