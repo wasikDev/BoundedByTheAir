@@ -468,6 +468,8 @@ public partial class Gra : Node3D
                 startZimny = false; sim.UstawWPowietrzu(new W3(sys.Misja.CelX - km * 1000, 1500 * Jedn.Ft, sys.Misja.CelZ), 90 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.Gotowy(sim, true);
             }
             else if (a.StartsWith("--kolo=")) { var p = a[7..].Split(','); koloZrzutOn = true; koloZrzut = int.Parse(p[0]); if (p.Length > 1) koloZrzutN = int.Parse(p[1]); }   // zrzuty: kołowe menu rozkazów: rola (−1 = poziom ról)[,wybór]
+            else if (a.StartsWith("--wstan=")) wstanTest = double.Parse(a[8..], System.Globalization.CultureInfo.InvariantCulture);
+            else if (a.StartsWith("--usiadz=")) usiadzTest = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--rozkaz_ataku") sys.Misja.ProbaRozkazu();   // zrzuty/próby: po --przy_celu, od razu etap ataku na okręt
             else if (a.StartsWith("--drazek=")) { var p = a[9..].Split(','); drazekTest = new Vector2(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture)); }
             else if (a.StartsWith("--mysz=")) { var p = a[7..].Split(','); myszTest = new Vector2(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture)); }
@@ -1343,6 +1345,7 @@ public partial class Gra : Node3D
                 if (DisplayServer.GetName() != "headless") GetViewport().GetTexture().GetImage().SavePng(zrzut);   // headless: tylko wypis (próby sieci)
                 GD.Print($"KABINA {string.Join(" ", new[] { "PRZEP_L", "KLAPY", "ZAP_L", "SWIATLA_3", "KURS_AP", "RADAR_ZAS", "GO9_ZAS", "FE_SZYNA_10" }.Select(id => id + "=" + sys.K.W[Kabina.I(id)].ToString("F2", System.Globalization.CultureInfo.InvariantCulture)))}");
                 GD.Print($"KM yaw={ja.Yaw:F2} {string.Join(" ", strz.St.Values.Select(k => $"{k.Klucz}:moja={k.Moja},gotowa={k.Gotowa},spust={k.Spust},wystrz={k.Km.Wystrzelone},az={k.Az:F2},el={k.El:F2}"))} pociskow={strz.Pociskow} smug={strz.Smug} dziury={dziury.Count} instalacje={string.Join(",", sys.Instalacje.Select(i => i.Zycie.ToString("F2")))}");
+                GD.Print($"PILOT_BOT steruje={boty.Pilot.Steruje} wys={sim.Poz.Y:F0} ias={sim.IasKt:F0} vy={sim.Vy:F1} boty=[{string.Join(",", boty.Aktywne)}]");
                 GD.Print($"POMIAR gpu_ms={pomGpu / Math.Max(1, pomN):F1} cpu_ms={pomCpu / Math.Max(1, pomN):F1} n={pomN}");
                 GD.Print($"ZRZUT {zrzut} fps={Engine.GetFramesPerSecond()} graczy={siec.Gracze.Count} fotel={MojFotel()} migawek={siec.Bufor.Count} status={siec.Status} gracze=[{string.Join("; ", siec.Gracze.Values.Select(g => g.Nazwa + ":" + g.Fotel))}] misja={(int)(ostatniaTel is { Length: > Tel.MisjaEtap } ? ostatniaTel[Tel.MisjaEtap] : -1)}");
                 GetTree().Quit();
@@ -2258,7 +2261,7 @@ public partial class Gra : Node3D
         switch (rodzaj)
         {
             case Siec.PolRyba: RybaHost(kto, arg); break;
-            case Siec.PolBot: if (arg >= 0 && arg < BotyRozkazy.Wszystkie.Length) boty.Rozkaz(arg, sys); break;
+            case Siec.PolBot: if (arg >= 0 && arg < BotyRozkazy.Wszystkie.Length) boty.Rozkaz(arg, sys, sim); break;
             case Siec.PolZdejmij: ZdejmijZabitego(kto, arg); break;
             case Siec.PolOpatrz: OpatrzHost(kto, arg); break;
             case Siec.PolAmunicja: PolecenieAmunicji(kto, arg); break;

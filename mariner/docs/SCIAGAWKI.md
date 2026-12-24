@@ -46,7 +46,7 @@ Leżący, lecący i wiszący gracze wyglądają u innych jak bezwładne ciało (
 
 Stanowiska bez gracza obsadzają boty (lista „boty:” pod graczami, postać z podpisem „bot”). Usiądź (**F**) albo stój przy
 pulpicie dłużej niż 2 s — bot od razu ustępuje; gdy odejdziesz, wraca po ok. 10 s. Wyłącza je host: **Ustawienia →
-Sterowanie → Boty na wolnych stanowiskach**. Pilota bot nie zastępuje (ktoś musi lecieć); drugi pilot-bot jest tylko przy żywym pilocie.
+Sterowanie → Boty na wolnych stanowiskach**. Startuje i ląduje człowiek; w locie, gdy pilot wstanie, prowadzi drugi pilot-bot.
 - **Mechanik:** rozruch z zimnego wg wiersza TY, silniki sam po Waszym zapłonie BOTH i uchyleniu przepustnic; potem pilnuje temperatur,
   paliwa i bezpieczników. Po ostrzale idzie naprawiać instalacje (2× wolniej niż gracz z J).
 - **Radio:** rozruch, nasłuch bazy, GO-9; po kontakcie sam nadaje CONTACT (ponawia, aż baza potwierdzi); w drodze powrotnej DZ na BZ
@@ -55,6 +55,10 @@ Sterowanie → Boty na wolnych stanowiskach**. Pilota bot nie zastępuje (ktoś 
 - **Nawigator:** podaje kurs z poprawką na wiatr: do sektora, potem przeszukanie „rosnącym kwadratem”, po kontakcie do okrętu, potem do bazy.
 - **Drugi pilot:** przygotowanie pulpitu (gałka, wyłączniki, śmigła AUTO, INC RPM), wysokościomierze na QNH, wywołania 40/60/75 kt
   na rozbiegu, 500/200/100/50 ft przy podejściu z klapami, ostrzeżenia klapy > 108 kt i Vne.
+  **Gdy nikt nie trzyma sterów w locie, prowadzi sam** (fotel drugiego pilota musi być wolny): trzyma kurs, wysokość (najmniej 500 ft)
+  i prędkość 115–150 kt, chowa klapy, trymuje. Siadasz w fotelu pilota (**F**) — stery są od razu Twoje. Z koła rozkazów (Tab → 2. pilot):
+  **Trzymaj kurs**, **Kurs nawigatora**, **Krąż w miejscu**. Gdy bombardier ma cel w celowniku i P.D.I. jest ON, prowadzi na cel wg P.D.I.
+  Włączonego autopilota zostawia i pilnuje. Nie startuje, nie ląduje i nie robi uników; bez obu silników szybuje i siada na wodzie na wprost.
 - **Strzelcy** (burtowi i wieżyczki): celują w Zero z wyprzedzeniem, ogień od ok. 700 m krótkimi seriami, sami usuwają zacięcia.
 
 ## Misja (wszyscy)

@@ -1,0 +1,194 @@
+// Drugi pilot-bot przy sterach (prośba użytkownika 2026-12-24: „niech drugi pilot (bot) też coś pilotuje, jak ja wstanę od sterów”).
+// Prowadzi samolot tylko wtedy, gdy nie steruje żaden człowiek (fotele pilotów puste albo pilot nieprzytomny); człowiek w fotelu ma stery od razu.
+// Rusza tym samym co gracz: wolant i pedały (Samolot.Ster, z tą samą granicą siły), przepustnice, trymer i klapy w kabinie.
+// Domyślnie trzyma kurs, wysokość i prędkość z chwili przejęcia; z koła rozkazów: kurs nawigatora, krążenie.
+// Przy zasilonym P.D.I. i celu w celowniku prowadzi wg wskazań bombardiera. Nie startuje, nie ląduje i nie robi uników;
+// gdy moc nie wystarcza do lotu, szybuje i siada na wodzie na wprost.
+// Wartości oznaczone (zgadnięte) nie mają źródła.
+using System;
+
+namespace Mariner.Sim;
+
+public enum TrybPilota { Kurs, Nawigator, Krazenie }
+
+public class BotPilot
+{
+    // (zgadnięte)
+    public const double Zwloka = 0.5;                  // s od puszczenia sterów do przejęcia
+    public const double MinWysokosc = 500 * Jedn.Ft;   // niżej nie prowadzi: najpierw się wznosi
+    public const double VMin = 115, VMax = 150, VJeden = 110;   // kt: zakres trzymanej prędkości; na jednym silniku
+    public const double PrzechylMax = 20 * Jedn.Deg, PrzechylKrazenia = 15 * Jedn.Deg;
+    public const double GazMax = 0.85;                 // na dwóch silnikach nie daje mocy startowej
+
+    public TrybPilota Tryb = TrybPilota.Kurs;
+    /// <summary>Bot trzyma teraz stery.</summary>
+    public bool Steruje { get; private set; }
+    public double CelKurs { get; private set; }        // rad
+    public double CelWys { get; private set; }         // m
+    public double CelIas { get; private set; }         // kt
+
+    double bezT, calkaVy, calkaPoch, calkaV, doDzwigni, sredniDrazek, drazek, wolant, pedal;
+    bool krazy, bylPdi, bezMocy, apProwadzi;
+    double srodekX, srodekZ;
+    int inicjacje;
+
+    static double Roznica(double a, double b) => Math.IEEERemainder(a - b, 2 * Math.PI);
+    static double Kurs(Samolot s) { s.Q.Katy(out double k, out _, out _); return k; }
+    public static string Opis(TrybPilota t) => t switch { TrybPilota.Nawigator => "lecę wg nawigatora", TrybPilota.Krazenie => "krążę w miejscu", _ => "trzymam kurs i wysokość" };
+    string Stan => $"kurs {(Math.Round(CelKurs / Jedn.Deg) % 360 + 360) % 360:000}°, {Math.Round(CelWys / Jedn.Ft / 50) * 50:F0} ft, {CelIas:F0} kt";
+
+    /// <summary>Zdanie do raportu załogi.</summary>
+    public string Raport(bool cicho) => Steruje ? $"Drugi pilot: prowadzę — {Opis(Tryb)}, {Stan}."
+        : "Drugi pilot: w fotelu, " + (cicho ? "bez wywołań." : "wywołuję prędkości.");
+
+    public void UstawTryb(TrybPilota t, Samolot s)
+    {
+        Tryb = t; krazy = false;
+        if (Steruje) TuITeraz(s);
+    }
+
+    void TuITeraz(Samolot s) { CelKurs = Kurs(s); srodekX = s.Poz.X; srodekZ = s.Poz.Z; }
+
+    /// <summary>Co krok fizyki, po złożeniu sterów ludzi, a przed Systemy.Krok.
+    /// wolno = bot siedzi w fotelu i nie steruje żaden człowiek; nawigator = punkt i kurs od bota nawigatora (null = brak).</summary>
+    public void Krok(double dt, Samolot s, Systemy y, bool wolno, Func<(double KursDeg, double OdlM, bool Okret)?> nawigator)
+    {
+        if (!wolno)
+        {
+            if (Steruje) y.Meldunki.Add("Drugi pilot: oddaję stery.");
+            Steruje = false; bezT = 0;
+            return;
+        }
+        bezT += dt;
+        if (bezT < Zwloka) return;
+        if (Steruje && inicjacje != s.Inicjacje) Steruje = false;   // samolot ustawiony od nowa: cele też od nowa
+        if (!Steruje)
+        {
+            if (s.NaWodzie && s.PoWodzieKt < 15) return;   // stoi albo kołuje: nie ma czego prowadzić
+            Przejmij(s, y);
+        }
+        s.Q.Katy(out double kurs, out double poch, out double przech);
+        if (s.NaWodzie) { NaWodzie(dt, s, y, poch, przech); return; }
+
+        // autopilot włączony przez pilota prowadzi dalej, bot tylko pilnuje; wyłącza go, gdy ten nie trzyma albo trzeba skręcać
+        bool pdi = y.CelownikMaCel && y.PdiZasilony;
+        if (y.ApWlaczony && (pdi || Tryb != TrybPilota.Kurs || Math.Abs(s.Poz.Y - CelWys) > 100 || Math.Abs(przech) > 35 * Jedn.Deg || s.IasKt < 100))
+        {
+            y.K.Ustaw(Kabina.I("AP"), 0);
+            y.Meldunki.Add("Drugi pilot: wyłączam autopilota, prowadzę ręcznie.");
+        }
+        else if (y.ApWlaczony)
+        {   // Sperry trzyma kurs i pochylenie, ale nie wysokość: bot dociska drążek tylko tyle, żeby jej pilnować
+            if (!apProwadzi) { apProwadzi = true; calkaVy = 0; }
+            double eAp = Math.Clamp(0.08 * (CelWys - s.Poz.Y), -2, 2) - s.Vy;
+            calkaVy = Math.Clamp(calkaVy + eAp * dt, -60, 60);
+            Rusz(dt, s, Math.Clamp(0.03 * eAp + 0.008 * calkaVy, -0.5, 0.5), 0, 0);
+            Dzwignie(dt, s, y); return;
+        }
+        if (apProwadzi) { apProwadzi = false; calkaVy = poch / Jedn.Deg / 0.3; calkaPoch = 0; if (Tryb == TrybPilota.Kurs) TuITeraz(s); }
+
+        // ---- kierunek ----
+        double celPrzech;
+        if (pdi) { bylPdi = true; CelKurs = kurs + y.Pdi * 0.3; celPrzech = Skret(kurs); }   // wskazówka P.D.I.: pełne wychylenie = 0,3 rad
+        else
+        {
+            if (bylPdi) { bylPdi = false; if (Tryb == TrybPilota.Kurs) TuITeraz(s); }   // po zrzucie prosto
+            celPrzech = Tryb switch
+            {
+                TrybPilota.Krazenie => Krazenie(kurs, Math.Atan2(srodekX - s.Poz.X, -(srodekZ - s.Poz.Z)), Odl(s, srodekX, srodekZ), 1500, 4000),
+                TrybPilota.Nawigator when nawigator() is var (k, odl, okret) => Krazenie(kurs, k * Jedn.Deg, odl, okret ? 8000 : 1500, okret ? 12000 : 5000),
+                _ => Skret(kurs),
+            };
+        }
+        // ---- wysokość ----
+        bool jeden = !y.Dziala[0] || !y.Dziala[1];
+        double celVy = Math.Clamp(0.08 * (CelWys - s.Poz.Y), -3.5, 3.5);
+        celVy = Math.Min(celVy, (s.IasKt - (CelIas - 12)) * 0.4);   // za wolno: prędkość ważniejsza od wysokości
+        if (!y.Dziala[0] && !y.Dziala[1] || bezMocy) celVy = Math.Max(celVy, -8);
+        double h = s.WysNadWoda;
+        if (h < 60 && celVy < 0) celVy = Math.Max(celVy, -0.5 - h * 0.1);      // wyrównanie nad wodą
+        if (h < 60) celPrzech = Math.Clamp(celPrzech, -h / 60 * PrzechylMax, h / 60 * PrzechylMax);
+        if (!bezMocy && !y.Dziala[0] && !y.Dziala[1])
+        {
+            bezMocy = true;
+            y.Meldunki.Add("Drugi pilot: oba silniki stoją! Szybuję, siadam na wodzie na wprost.");
+        }
+        else if (bezMocy && (y.Dziala[0] || y.Dziala[1])) bezMocy = false;
+
+        double eVy = celVy - s.Vy;
+        calkaVy = Math.Clamp(calkaVy + eVy * dt, -35, 45);
+        double celPoch = Math.Clamp(1.0 * eVy + 0.3 * calkaVy, -10, 13);
+        double e = celPoch - poch / Jedn.Deg;
+        calkaPoch = Math.Clamp(calkaPoch + e * dt, -14, 14);
+        Rusz(dt, s, 0.15 * e + 0.08 * calkaPoch - 2.0 * s.Om.X, 1.5 * (celPrzech - przech) + 0.8 * s.Om.Z, 3 * s.Beta);
+        if (jeden) CelIas = Math.Min(CelIas, VJeden);
+        Dzwignie(dt, s, y);
+    }
+
+    static double Odl(Samolot s, double x, double z) => Math.Sqrt((x - s.Poz.X) * (x - s.Poz.X) + (z - s.Poz.Z) * (z - s.Poz.Z));
+    double Skret(double kurs) => Math.Clamp(Roznica(CelKurs, kurs) * 1.2, -PrzechylMax, PrzechylMax);
+
+    /// <summary>Do punktu, a bliżej niż wewn — krążenie w lewo, dopóki wiatr nie zniesie dalej niż zewn.</summary>
+    double Krazenie(double kurs, double doPunktu, double odl, double wewn, double zewn)
+    {
+        if (odl < wewn) krazy = true; else if (odl > zewn) krazy = false;
+        if (krazy) { CelKurs = kurs; return -PrzechylKrazenia; }
+        CelKurs = doPunktu;
+        return Skret(kurs);
+    }
+
+    void Przejmij(Samolot s, Systemy y)
+    {
+        Steruje = true; inicjacje = s.Inicjacje;
+        s.Q.Katy(out _, out double poch, out _);
+        krazy = bylPdi = bezMocy = apProwadzi = false; TuITeraz(s);
+        CelWys = Math.Max(s.Poz.Y + s.Vy * 4, MinWysokosc);
+        CelIas = Math.Clamp(s.IasKt, VMin, VMax);
+        calkaVy = poch / Jedn.Deg / 0.3; calkaPoch = 0; calkaV = 0; doDzwigni = 0; sredniDrazek = 0;
+        drazek = s.Ster.Pochylenie; wolant = s.Ster.Przechylenie; pedal = s.Ster.Kierunek;
+        y.Meldunki.Add(s.NaWodzie ? "Drugi pilot: przejmuję stery. Sam nie startuję, zamykam gaz."
+            : y.ApWlaczony && Tryb == TrybPilota.Kurs ? "Drugi pilot: przejmuję stery, pilnuję autopilota."
+            : $"Drugi pilot: przejmuję stery, {Opis(Tryb)} ({Stan}).");
+    }
+
+    /// <summary>Po wodowaniu albo na rozbiegu bez pilota: gaz zamknięty, skrzydła poziomo, drążek lekko do siebie.</summary>
+    void NaWodzie(double dt, Samolot s, Systemy y, double poch, double przech)
+    {
+        foreach (var p in new[] { "PRZEP_L", "PRZEP_P" }) if (y.K.Wart(Kabina.I(p)) > 0) y.K.Ustaw(Kabina.I(p), 0);
+        Rusz(dt, s, 0.1 * (4 - poch / Jedn.Deg) - 2.0 * s.Om.X, -1.5 * przech + 0.8 * s.Om.Z, -2 * s.Om.Y);
+        if (s.PoWodzieKt < 10) { Steruje = false; bezT = 0; y.Meldunki.Add("Drugi pilot: stoimy na wodzie, stery wolne."); }
+    }
+
+    /// <summary>Ręce na wolancie: ruch nie szybszy niż od oporu do oporu w sekundę.</summary>
+    void Rusz(double dt, Samolot s, double poch, double przech, double kier)
+    {
+        double k = 2 * dt;
+        drazek = Jedn.Ku(drazek, Math.Clamp(poch, -1, 1), k); wolant = Jedn.Ku(wolant, Math.Clamp(przech, -1, 1), k); pedal = Jedn.Ku(pedal, Math.Clamp(kier, -1, 1), k);
+        s.Ster.Pochylenie = drazek; s.Ster.Przechylenie = wolant; s.Ster.Kierunek = pedal;
+        sredniDrazek += (drazek - sredniDrazek) * Math.Min(1, dt / 2);
+    }
+
+    /// <summary>Dwa razy na sekundę: przepustnice na prędkość, trymer zdejmuje siłę z drążka (pilot dostaje samolot wyważony), klapy w górę.</summary>
+    void Dzwignie(double dt, Samolot s, Systemy y)
+    {
+        const double Co = 0.5;
+        doDzwigni -= dt;
+        if (doDzwigni > 0) return;
+        doDzwigni = Co;
+        void Daj(string id, double v, double prog) { int i = Kabina.I(id); if (Math.Abs(y.K.Wart(i) - v) > prog) y.K.Ustaw(i, (float)v); }
+
+        double eV = CelIas - s.IasKt, dV = Math.Clamp(0.004 * eV - 0.05 * (s.IasKt - calkaV) * (calkaV > 0 ? 1 : 0), -0.05, 0.05);
+        calkaV = s.IasKt;
+        double max = y.Dziala[0] && y.Dziala[1] ? GazMax : 1;
+        for (int i = 0; i < 2; i++)
+        {
+            string id = i == 0 ? "PRZEP_L" : "PRZEP_P";
+            if (y.Dziala[i]) Daj(id, Math.Clamp(y.K.Wart(Kabina.I(id)) + dV, 0.1, max), 0.002);
+        }
+        if (!y.ApWlaczony && Math.Abs(sredniDrazek) > 0.04) Daj("TRYM_W", Math.Clamp(y.K.Wart(Kabina.I("TRYM_W")) + Math.Clamp(sredniDrazek * 0.06, -0.02, 0.02), -1, 1), 0.001);
+
+        int kl = Kabina.I("KLAPY");
+        if (s.KlapyKat > 0.02 && s.IasKt > 95 && s.WysNadWoda > 60 && !bezMocy) y.K.Ustaw(kl, 0);
+        else if (s.KlapyKat <= 0.02 && y.K.Poz(kl) == 0) y.K.Ustaw(kl, 1);
+    }
+}

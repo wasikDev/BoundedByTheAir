@@ -7,7 +7,7 @@
 //   radio     — rozruch, nasłuch bazy, GO-9; po kontakcie meldunek CONTACT kluczem automatycznym; DZ na BZ i antena przy powrocie; SOS po wodowaniu awaryjnym
 //   radar     — rozruch, SEARCH w patrolu (meldunki echa), BEACON w drodze powrotnej (namiar bazy)
 //   nawigator — kompas; kursy dla pilotów (sektor → przeszukanie „rosnącym kwadratem” → okręt → baza) z poprawką na wiatr i błędem zliczenia
-//   2. pilot  — tylko przy żywym pilocie: przygotowanie pulpitu, wysokościomierze na QNH, wywołania prędkości i wysokości
+//   2. pilot  — przygotowanie pulpitu, wysokościomierze na QNH, wywołania prędkości i wysokości; w locie bez pilota prowadzi samolot (BotPilot.cs)
 //   strzelcy  — BotStrzelca niżej (celowanie z wyprzedzeniem, krótkie serie, zacięcia)
 // Wartości oznaczone (zgadnięte) nie mają źródła — dobrane tak, żeby bot był sprawny, ale słabszy od uważnego gracza.
 using System;
@@ -17,7 +17,7 @@ namespace Mariner.Sim;
 
 public class BotyZalogi
 {
-    /// <summary>Stanowiska, które bot może obsadzić (klucze SEAT_ z modelu, jak Gra.KluczeFoteli). Pilota bot nie zastępuje.</summary>
+    /// <summary>Stanowiska, które bot może obsadzić (klucze SEAT_ z modelu, jak Gra.KluczeFoteli). Fotel pilota zostaje pusty; w locie prowadzi wtedy 2. pilot.</summary>
     public static readonly string[] Stanowiska =
         { "copilot", "engineer", "radio", "radar", "navigator", "waist_L", "waist_P", "turret_bow", "turret_dorsal", "turret_tail" };
     public static bool Strzelec(string st) => st.StartsWith("waist") || st.StartsWith("turret");
@@ -28,6 +28,9 @@ public class BotyZalogi
 
     /// <summary>Stanowiska obsadzone teraz przez boty (Gra ustawia co klatkę).</summary>
     public readonly HashSet<string> Aktywne = new();
+    /// <summary>Żaden człowiek nie trzyma sterów (Gra ustawia co krok, przed Krok).</summary>
+    public bool BezPilota;
+    public readonly BotPilot Pilot = new();
     readonly Dictionary<string, double> zaIle = new();
     readonly Random los;
 
@@ -42,10 +45,11 @@ public class BotyZalogi
     public bool OgienWstrzymany(string st) => WstrzymanyOgien || (st.StartsWith("turret") ? WstrzymaneWiezyczki : WstrzymaneBurty);
 
     /// <summary>Wykonuje rozkaz gracza; odpowiedź botów idzie meldunkiem do wszystkich.</summary>
-    public void Rozkaz(int nr, Systemy y)
+    public void Rozkaz(int nr, Systemy y, Samolot? s = null)
     {
         void Mel(string t) => y.Meldunki.Add(t);
         void Gdy(string st, string tekst, string brak) => Mel(Ma(st) ? tekst : "Rozkaz: " + brak + " (bota na tym stanowisku brak).");
+        void Prowadz(TrybPilota t, string co) { if (s != null) Pilot.UstawTryb(t, s); ProwadzOdpowiedz(y, co); }
         bool strz = false; foreach (var st in Aktywne) strz |= Strzelec(st);
         switch (nr)
         {
@@ -63,7 +67,11 @@ public class BotyZalogi
             case BotyRozkazy.NawigatorMelduje: NawigatorCicho = false; Gdy("navigator", "Nawigator: podaję kursy i poprawki.", "nawigator melduje"); break;
             case BotyRozkazy.PilotCisza: PilotCicho = true; Gdy("copilot", "Drugi pilot: bez wywołań.", "2. pilot cicho"); break;
             case BotyRozkazy.PilotWywoluje: PilotCicho = false; Gdy("copilot", "Drugi pilot: wywołuję prędkości i wysokości.", "2. pilot wywołuje"); break;
+            case BotyRozkazy.PilotKurs: Prowadz(TrybPilota.Kurs, "trzymam kurs i wysokość"); break;
+            case BotyRozkazy.PilotNawigator: Prowadz(TrybPilota.Nawigator, Ma("navigator") ? "lecę kursami nawigatora" : "bota nawigatora nie ma, więc trzymam kurs, dopóki nie wróci"); break;
+            case BotyRozkazy.PilotKrazy: Prowadz(TrybPilota.Krazenie, "krążę w miejscu"); break;
             case BotyRozkazy.Odwolaj:
+                if (s != null && Pilot.Tryb != TrybPilota.Kurs) Pilot.UstawTryb(TrybPilota.Kurs, s);
                 WstrzymanyOgien = WstrzymaneWiezyczki = WstrzymaneBurty = CiszaRadio = MechanikPrzyPulpicie = RadarCicho = NawigatorCicho = PilotCicho = false;
                 Mel("Załoga: rozkazy odwołane, działamy normalnie."); break;
             case BotyRozkazy.RaportZalogi: Raport(y, -1); break;
@@ -75,6 +83,9 @@ public class BotyZalogi
             case BotyRozkazy.RaportPilota: Raport(y, BotyRozkazy.RPilot); break;
         }
     }
+
+    void ProwadzOdpowiedz(Systemy y, string co) =>
+        y.Meldunki.Add(!Ma("copilot") ? "Rozkaz: prowadzenie (2. pilota-bota brak)." : "Drugi pilot: " + co + (Pilot.Steruje ? "." : ", gdy zostawisz mi stery."));
 
     /// <summary>Raport botów: rola −1 = wszyscy.</summary>
     void Raport(Systemy y, int rola)
@@ -88,7 +99,7 @@ public class BotyZalogi
         if (Chce(BotyRozkazy.RStrzelcy) && ns > 0) Mel($"Strzelcy: {ns} na stanowiskach, " + (WstrzymanyOgien ? "ogień wstrzymany." : WstrzymaneWiezyczki ? "strzelają tylko burtowi." : WstrzymaneBurty ? "strzelają tylko wieżyczki." : "ognia swobodnie."));
         if (Chce(BotyRozkazy.RNawigator) && Ma("navigator")) Mel(NawigatorCicho ? "Nawigator: liczę po cichu." : "Nawigator: prowadzę zliczenie, kurs na bieżąco.");
         if (Chce(BotyRozkazy.RRadar) && Ma("radar")) Mel(RadarCicho ? "Radar: obserwuję, nie melduję." : "Radar: obserwuję ekran, melduję echa.");
-        if (Chce(BotyRozkazy.RPilot) && Ma("copilot")) Mel(PilotCicho ? "Drugi pilot: przy sterach, bez wywołań." : "Drugi pilot: przy sterach, wywołuję prędkości.");
+        if (Chce(BotyRozkazy.RPilot) && Ma("copilot")) Mel(Pilot.Raport(PilotCicho));
         if (n == 0) y.Meldunki.Add(Aktywne.Count == 0 ? "Raport: nie ma botów — wszystkie stanowiska obsadzone przez ludzi (albo boty wyłączone w ustawieniach hosta)." : "Raport: bota tej roli nie ma na stanowisku.");
     }
 
@@ -104,6 +115,7 @@ public class BotyZalogi
     public void Krok(double dt, Samolot s, Systemy y)
     {
         if (misja != y.Misja) NowaMisja(y);
+        Pilot.Krok(dt, s, y, BezPilota && Ma("copilot"), () => KursNawigatora(s, y));
         var w = Wskazania(y);
         foreach (var st in Stanowiska)
         {
@@ -389,6 +401,15 @@ public class BotyZalogi
         double tas = Math.Max(90, tasKt);
         double wca = Math.Asin(Math.Clamp(wiatrKt * Math.Sin((wiatrZDeg - kursDrogi) * Jedn.Deg) / tas, -0.5, 0.5)) / Jedn.Deg;
         return ((kursDrogi + wca) % 360 + 360) % 360;
+    }
+
+    /// <summary>Kurs dla 2. pilota-bota od bota nawigatora (ten sam, który nawigator melduje); null = nie ma nawigatora albo celu.</summary>
+    (double KursDeg, double OdlM, bool Okret)? KursNawigatora(Samolot s, Systemy y)
+    {
+        if (!Ma("navigator") || CelNawigatora(s, y) is not var (cx, cz, _)) return null;
+        double dx = cx - s.Poz.X, dz = cz - s.Poz.Z;
+        double kurs = KursZWiatrem(Math.Atan2(dx, -dz) / Jedn.Deg, s.TasKt, s.Wiatr.ZKierunku, s.Wiatr.NaWysokosciKt(s.Poz.Y)) + nawBlad;
+        return (kurs, Math.Sqrt(dx * dx + dz * dz), y.Misja.Etap == EtapMisji.Kontakt);   // przed rozkazem ataku czeka z dala od dział okrętu
     }
 
     void NawigatorMeldunki(double dt, Samolot s, Systemy y)

@@ -493,6 +493,7 @@ public partial class Siec : Node
         double ka = SilaPilota(0), kb = SilaPilota(1);
         // pilot, którego sieć zamilkła, puszcza stery po 1 s (zerwanie host widzi dopiero po 5–30 s)
         bool a = SteryAktywne[0] && ka > 0 && Teraz() - sterySlyszane[0] < 1, b = SteryAktywne[1] && kb > 0 && Teraz() - sterySlyszane[1] < 1;
+        KtosSteruje = a || b;
         if (!a && !b) { cel.Pochylenie = cel.Przechylenie = cel.Kierunek = 0; return; }
         var s0 = SteryFoteli[0]; var s1 = SteryFoteli[1];
         cel.Pochylenie = (a ? s0.Pochylenie * ka : 0) + (b ? s1.Pochylenie * kb : 0);
@@ -500,6 +501,9 @@ public partial class Siec : Node
         cel.Kierunek = (a ? s0.Kierunek * ka : 0) + (b ? s1.Kierunek * kb : 0);
         // dźwignie silników, klapy, trymery i zapłon nie idą stąd: są w stanie kabiny (Kabina.cs, od 2026-12-09)
     }
+
+    /// <summary>Host: stery trzyma przytomny człowiek (inaczej prowadzi 2. pilot-bot, Sim/BotPilot.cs).</summary>
+    public bool KtosSteruje { get; private set; }
 
     double SilaPilota(int fotel)
     {
