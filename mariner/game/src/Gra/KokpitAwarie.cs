@@ -148,7 +148,7 @@ public partial class Kokpit
         // podkładki z checklistami pilotów na burtach przy fotelach (miejsce przypuszczalne — nad pokrywą skrzynki na dane/mapy, za reflektorkiem)
         foreach (var (nazwa, strona) in new[] { ("AW_PODKLADKA_L", -1f), ("AW_PODKLADKA_P", 1f) })
         {
-            var pod = Wezel(nazwa, new Vector3(strona * 1.075f, 3.30f, 3.78f));
+            var pod = Wezel(nazwa, new Vector3(strona * 1.075f, 3.13f, 3.78f));
             var drewno = Mat(new Color(0.34f, 0.24f, 0.15f), 0.0f, 0.85f);
             var papier = Mat(new Color(0.88f, 0.85f, 0.74f), 0.0f, 0.95f);
             Bryla(pod, new BoxMesh { Size = new Vector3(0.012f, 0.32f, 0.23f) }, drewno, Vector3.Zero, new Vector3(0, 0, strona * -4));   // płyta pochylona ku górze od ściany

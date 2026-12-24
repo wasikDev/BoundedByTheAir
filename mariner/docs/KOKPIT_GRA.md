@@ -5,6 +5,7 @@
 ściany, fotele, podłogę, kolumny, wolanty i pedały (`PIV_KOLUMNA_*`, `PIV_WOLANT_*`, `PIV_PEDAL_*`); z `PBM3D_gra.glb` stary kokpit jest
 wycięty, zostają tam oszklenie, ramy szyb i wycieraczki. Skala każdej tarczy i ruch wskazówki muszą się zgadzać: atlas rysuje
 `tools/models/kokpit_1_0_tarcze.py` według wzorów z `Kokpit.cs`.
+Osprzęt pulpitu (przełączniki, lampki, klucze, napisy): [PULPIT.md](PULPIT.md).
 Historia: panel v1.2 i panele boczne v1.1 (skrypty `m05_31_*`, `m05_32_*`) oraz `rc5a_pedaly.py` są już nieużywane w kabinie pilotów.
 
 Kod: `game/src/Sim/Kabina.cs` (lista elementów i wspólny stan), `game/src/Sim/Systemy.cs` (instalacje i awarie,
