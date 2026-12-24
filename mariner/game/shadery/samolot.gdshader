@@ -43,9 +43,10 @@ instance uniform vec3 poczatek = vec3(0.0);   // początek węzła części w uk
 instance uniform float tryb = 0.0;   // 0 = samolot, 1/2 = oderwane skrzydło lewe/prawe, 3/4 = oderwany pływak lewy/prawy
 // dziury po pociskach (Gra/Uszkodzenia.cs): środek w układzie modelu (siatka w spoczynku), w = promień. Wyrwa jest przezroczysta
 // (discard, także w cieniu — przez dziury wpada światło). dziury_k: kierunek lotu pocisku, w = rodzaj (0 wlot 7,7 mm: czysty otwór,
-// 1 wylot albo odłamek: rozdarty, 2 wlot 20 mm: wyrwa z pęknięciami i przebiciami od odłamków). Skośne trafienie daje podłużny otwór.
+// 1 wylot albo odłamek: rozdarty, 2 wlot 20 mm: wyrwa z pęknięciami i przebiciami od odłamków). Skośne trafienie daje lekko podłużny otwór.
 uniform vec4 dziury[64];
 uniform vec4 dziury_k[64];
+uniform vec4 dziury_n[64];     // prostopadła do blachy w miejscu dziury, w = wydłużenie skośnego trafienia (SamolotWizual.UstawDziury)
 uniform float platki = 0.0;   // 1 = siatka odgiętych płatków blachy wokół dziur (SamolotWizual.UstawDziury)
 uniform int ile_dziur = 0;
 // plamy oleju na gondolach (Gra/EfektyWyciekow.cs): xyz = spód osłony silnika (układ modelu), w = 0..1 (rośnie, gdy cieknie)
@@ -205,7 +206,7 @@ void fragment() {
 	if (szkielet > 0.5 && w_obszarze_skrzydla) pr.y -= ugiecie(ax, lewe);   // skóra już wygięta kośćmi
 	if (platki > 0.5) {
 		brzeg = 1.0;
-		sadza = 0.25 + 0.7 * smoothstep(0.3, 0.7, szum(poz_m.yz * 45.0 + poz_m.x * 30.0));   // okopcone, tylko miejscami błyszczą
+		sadza = 0.45 + 0.5 * smoothstep(0.3, 0.7, szum(poz_m.yz * 45.0 + poz_m.x * 30.0));   // okopcone, tylko miejscami błyszczą
 	} else if (ile_dziur > 0 && tryb < 0.5) {
 		vec3 wg = vec3(0.0);
 		for (int i = 0; i < 64; i++) {
@@ -219,53 +220,65 @@ void fragment() {
 			if (oz.z > 0.0) oz.z *= 0.4;                                  // sadza i zadrapania ciągną się z opływem do tyłu
 			if (dot(oz, oz) > r * r * (duza ? 64.0 : 20.0)) continue;
 			float z0 = float(i) * 7.3;
-			vec3 p = o - k.xyz * dot(o, k.xyz) * 0.7;                     // przekrój walca pocisku z blachą: skośnie = podłużnie
-			float q = length(p);
-			vec3 u = normalize(cross(k.xyz, abs(k.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
-			vec2 pl = vec2(dot(p, u), dot(p, cross(k.xyz, u)));
-			vec2 kn = pl / max(q, 1e-4);
+			// dziura leży w płaszczyźnie blachy; wydłużenie wzdłuż toru pocisku jest ograniczone, bo przy trafieniu prawie wzdłuż blachy
+			// pełny przekrój pocisku robił z otworów i odłamków długie, równe szczeliny
+			vec3 nb = dziury_n[i].xyz;
+			float dn = dot(o, nb);
+			vec3 p = o - nb * dn;
+			vec3 kt = k.xyz - nb * dot(k.xyz, nb);
+			float lk = length(kt);
+			if (lk > 0.01) p -= kt / lk * dot(p, kt / lk) * (1.0 - 1.0 / dziury_n[i].w);
+			vec3 u = normalize(cross(nb, abs(nb.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0)));
+			vec2 pl = vec2(dot(p, u), dot(p, cross(nb, u)));
+			// dziura nie przechodzi na sąsiednią blachę ani za krawędź, ale wyrwa przebija też wewnętrzną ściankę osłony (kilka cm głębiej)
+			float q = length(vec2(length(pl), max(abs(dn) - (duza ? 0.07 : 0.01), 0.0)));
+			vec2 kn = pl / max(length(pl), 1e-4);
 			float n = szum(kn * 1.3 + z0);                                // nierówny, niekolisty obrys
 			float n2 = szum(kn * 5.0 + z0 * 1.7);
 			float ile_pl = duza ? 6.0 + floor(hash(vec2(z0, 1.0)) * 4.0) : 5.0;
-			float fala = abs(fract(atan(kn.y, kn.x) / TAU * ile_pl + n * 0.8 + hash(vec2(z0, 2.0))) - 0.5) * 2.0;
+			float wycinek = atan(kn.y, kn.x) / TAU * ile_pl + n * 0.8 + hash(vec2(z0, 2.0));
+			float fala = abs(fract(wycinek) - 0.5) * 2.0;
 			// szew atan przy ±π: fala jest okresowa, bo ile_pl jest całkowite, a n liczone z kierunku
-			float rozdarcie = pow(fala, 2.5);
-			float rj = r * (duza ? 0.55 + 0.45 * n + 0.45 * rozdarcie + 0.12 * n2 : k.w > 0.5 ? 0.6 + 0.4 * n + 0.45 * rozdarcie : 0.88 + 0.2 * n2);
+			float los_r = hash(vec2(mod(floor(wycinek + 0.5), ile_pl), z0 + 4.0));   // każde rozdarcie innej długości, część prawie żadna
+			float rozdarcie = pow(fala, duza ? 4.0 : 2.5) * los_r;
+			float s3 = szum(pl / r * 8.0 + z0);                           // drobne odpryski farby
+			float rj = r * (duza ? 0.50 + 0.50 * n + 0.16 * n2 + 0.10 * s3 + 0.60 * rozdarcie : k.w > 0.5 ? 0.6 + 0.4 * n + 0.6 * rozdarcie : 0.80 + 0.2 * n2 + 0.15 * s3);
 			float dl = length(o);
-			if (q < rj && dl < r * 4.0) discard;
+			if (q < rj) discard;
 			float x = (q - rj) / r;
 			float s2 = szum(pl / r * 3.0 + z0);
 			if (dl < r * 5.0) {
 				// goła blacha tam, gdzie odprysła farba, dalej wąski pas podkładu (chromian cynku)
-				float sz = (duza ? 0.10 + 0.34 * s2 : 0.12 + 0.34 * s2) * (0.6 + 0.6 * n);
-				brzeg = max(brzeg, 1.0 - smoothstep(sz * 0.8, sz, x));
-				if (duza) podklad = max(podklad, (1.0 - smoothstep(sz * 1.35, sz * 1.5, x)) * step(0.45, s2));
+				// (postrzępiony i przerywany: równa jasna obwódka wyglądała jak naklejka)
+				float sz = (duza ? 0.02 + 0.40 * s2 * s3 : 0.55 * max(s2 * 1.3 + s3 * 0.7 - 0.75, 0.0)) * (0.5 + 0.6 * n);
+				brzeg = max(brzeg, (1.0 - smoothstep(sz * 0.8, sz + 0.01, x)) * 0.85);
+				if (duza) podklad = max(podklad, (1.0 - smoothstep(sz * 1.2, sz * 1.3 + 0.01, x)) * step(0.5, s3) * 0.8);
 				// pęknięcia biegną dalej od końców rozdarć
-				if (k.w > 0.5) sadza = max(sadza, smoothstep(0.90, 0.97, fala) * (1.0 - smoothstep(0.15, 0.35 + 0.7 * n2, x)) * 0.95);
+				if (k.w > 0.5) sadza = max(sadza, smoothstep(0.93, 0.98, fala) * step(0.45, los_r) * (1.0 - smoothstep(0.05, 0.15 + 0.4 * los_r, x)) * 0.9);
 				// wgniecenie: blacha wciągnięta (wlot) albo wypchnięta (wylot, 20 mm wybucha za poszyciem), z promienistymi fałdami
 				float zn = k.w < 0.8 ? 1.0 : -1.0;
 				float faldy = duza ? 0.6 * (fala - 0.5) * exp(-1.1 * x) : 0.0;
-				wg += zn * (p / max(q, 1e-4)) * (duza ? 0.75 : 0.6) * exp(-1.6 * x) + cross(k.xyz, p / max(q, 1e-4)) * faldy;
+				wg += zn * (p / max(q, 1e-4)) * (duza ? 0.75 : 0.6) * exp(-1.6 * x) + cross(nb, p / max(q, 1e-4)) * faldy;
 			}
 			if (duza) {
 				// przebicia od odłamków wokół wyrwy, wydłużone od środka
 				vec2 wsp = vec2(atan(kn.y, kn.x) / TAU * 22.0, log(max(q / r, 0.2)) * 4.0);
 				vec2 kom = vec2(mod(floor(wsp.x), 22.0), floor(wsp.y));
 				float los = hash(kom + z0);
-				if (q > r * 1.15 && los < 0.42 * exp(-0.42 * (q / r - 1.0))) {
+				if (q > r * 1.15 && abs(dn) < 0.03 + 0.35 * q && los < 0.42 * exp(-0.42 * (q / r - 1.0))) {
 					vec2 sr = 0.3 + 0.4 * vec2(hash(kom + z0 + 3.1), hash(kom + z0 + 5.7));
 					vec2 od = (fract(wsp) - sr) * vec2(q * TAU / 22.0, q / 4.0);      // metry: w poprzek, od środka
 					float ro = 0.0025 + 0.0065 * hash(kom + z0 + 9.2);
-					float e = length(od * vec2(1.0, 0.55)) * (0.8 + 0.4 * s2);
+					float e = length(od * vec2(1.0, 0.7)) * (0.7 + 0.6 * s3);
 					if (e < ro) discard;
-					brzeg = max(brzeg, 1.0 - smoothstep(ro * 1.15, ro * 1.45, e));
+					brzeg = max(brzeg, (1.0 - smoothstep(ro * 1.1, ro * 1.35, e)) * step(0.4, s2) * 0.8);
 				}
 			}
 			// okopcenie: przy brzegu i smuga do tyłu
 			float bok = length(o.xy);
 			float smuga = o.z > 0.0 ? exp(-o.z / (r * (duza ? 5.0 : 4.0))) * (1.0 - smoothstep(r * 0.35, r * 1.1 + o.z * 0.10, bok)) * (0.45 + 0.55 * szum(vec2(o.y * 9.0 + o.x * 9.0, o.z * 1.2) / r * 0.2 + z0)) : 0.0;
 			float wokol = exp(-max(x, 0.0) * (duza ? 1.7 : 2.4)) * (0.35 + 0.65 * s2);
-			sadza = max(sadza, duza ? max(wokol * 0.95, smuga * 0.75) : max(wokol * 0.5, smuga * 0.4));
+			sadza = max(sadza, duza ? max(wokol * 0.95, smuga * 0.75) : max(wokol * 0.35, smuga * 0.25));
 		}
 		if (dot(wg, wg) > 1e-6)   // wg w układzie modelu, NORMAL w układzie kamery; od środka to samo wgniecenie jest wypukłością
 			NORMAL = normalize(NORMAL - (FRONT_FACING ? 1.0 : -1.0) * mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX) * wg);
@@ -318,9 +331,10 @@ void fragment() {
 	}
 	if (!FRONT_FACING && platki < 0.5) { alb = kolor_wnetrza; rough = 0.8; }   // wewnętrzna strona poszycia
 	// wnętrze osłony silnika i rury wydechu (w modelu ścianki rur są odwrócone, wychodziły w zieleni kabiny): przypalony metal
-	if (!FRONT_FACING && (naped > 0.5 || oslona > 0.5 && platki < 0.5 && poz_m.z < 8.6)) alb = mix(vec3(0.11, 0.085, 0.065), vec3(0.17, 0.12, 0.085), szum(poz_m.xz * 9.0 + poz_m.y * 7.0));
+	if (!FRONT_FACING && (naped > 0.5 || oslona > 0.5 && platki < 0.5 && poz_m.z < 8.6)) alb = mix(vec3(0.022, 0.019, 0.017), vec3(0.045, 0.036, 0.029), szum(poz_m.xz * 9.0 + poz_m.y * 7.0));
+	if (!FRONT_FACING && oslona > 0.5 && platki < 0.5 && poz_m.z < 8.6) alb *= 0.4;   // widać ją tylko przez dziury
 	alb = mix(alb, vec3(0.36, 0.38, 0.17), podklad * (1.0 - brzeg));
-	alb = mix(alb, vec3(0.40, 0.41, 0.42), brzeg);   // goła blacha
+	alb = mix(alb, vec3(0.30, 0.31, 0.32), brzeg);   // goła blacha
 	alb = mix(alb, vec3(0.012, 0.011, 0.010), sadza * (FRONT_FACING ? 1.0 : 0.7));
 	ALBEDO = alb;
 	if (!FRONT_FACING && amb_jest > 0.5) {
@@ -330,6 +344,7 @@ void fragment() {
 			a += amb_kol[i] * w; ws += w;
 		}
 		a = ws > 0.001 ? a / ws : amb_kol[4];
+		if (abs(poz_m.x) > 1.6 && (oslona > 0.5 || naped > 0.5)) a *= 0.2;   // pod osłoną silnika jest ciemno, granice przedziałów dotyczą kadłuba
 		// zamiast nieba: światło przedziału. Jako otoczenie (dawniej EMISSION), więc SSAO kładzie cienie kontaktowe także na ścianach
 		IRRADIANCE = vec4(a, 1.0);
 		RADIANCE = vec4(a * 0.5, 1.0);
@@ -342,5 +357,5 @@ void fragment() {
 		if (ma_ao > 0.5) AO = orm.r;
 	}
 	METALLIC = mix(mix(FRONT_FACING ? mix(met, 0.6, spalone) : 0.05, 0.75, brzeg), 0.0, sadza);
-	ROUGHNESS = mix(mix(rough, 0.42, brzeg), 0.95, sadza);
+	ROUGHNESS = mix(mix(rough, 0.55, brzeg), 0.95, sadza);
 }

@@ -87,7 +87,7 @@ public partial class Gra
             var w = SamolotWizual.Wek(wlot);
             var dz = DziuraPo(r);
             RanyHost(wlot, k, r);
-            if (!wiz.Przebicie(w - kier * 3, w + kier * 1.5f, out var p)) p = w;
+            if (!wiz.Przebicie(w - kier * 3, w + kier * 1.5f, out var p)) continue;   // przeleciał przez tarczę śmigła albo obok blachy: bez śladu w powietrzu
             float L() => (float)losDziur.NextDouble();
             DodajDziure(p, Mathf.Lerp(dz.Od, dz.Do, L()), kier, dz.Rodzaj);
             if (r == RodzajBroni.Odlamek) walka.OdlamekTrafil(p, kier, vKlatki);

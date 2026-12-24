@@ -152,21 +152,32 @@ void fragment() {
 
     // ---------------- dziury w poszyciu (Gra/Uszkodzenia.cs) ----------------
     TriangleMesh? siatkaTrafien;
+    readonly List<(int Od, int Do)> scianyStale = new();   // zakresy ścian siatkaTrafien, które się nie ruszają względem płatowca
     readonly Vector4[] dziuryShader = new Vector4[Gra.MaxDziur];
 
     /// <summary>Pierwsze przecięcie odcinka a→b (układ modelu, siatka w spoczynku) z siatką samolotu.</summary>
     public bool Przebicie(Vector3 a, Vector3 b, out Vector3 p) => Przebicie(a, b, out p, out _);
 
     /// <summary>Jak wyżej; n = prostopadła do blachy zwrócona w stronę a.</summary>
-    public bool Przebicie(Vector3 a, Vector3 b, out Vector3 p, out Vector3 n)
+    public bool Przebicie(Vector3 a, Vector3 b, out Vector3 p, out Vector3 n) => Przebicie(a, b, out p, out n, out _);
+
+    /// <summary>Jak wyżej; stala = trafiona blacha nie jest częścią ruchomą (ster, klapa, wieżyczka, właz).</summary>
+    public bool Przebicie(Vector3 a, Vector3 b, out Vector3 p, out Vector3 n, out bool stala)
     {
-        p = default; n = (a - b).Normalized();
+        stala = false; p = default; n = (a - b).Normalized();
         if (siatkaTrafien == null)
-        {   // raz, przy pierwszym trafieniu: wszystkie siatki statyki i skóra skrzydła w układzie modelu (~kilkaset ms)
+        {   // raz, przy pierwszym trafieniu: siatki płatowca i skóra skrzydła w układzie modelu (~kilkaset ms).
+            // Bez śmigieł: kręcą się, więc ślady trafienia w łopatę z modelu wisiały w powietrzu przed osłoną
             var sciany = new List<Vector3>();
             foreach (var (mi, t) in czesci)
+            {
+                string nazwa = mi.Name.ToString();
+                if (mi == smigloL || mi == smigloR || smigloL?.IsAncestorOf(mi) == true || smigloR?.IsAncestorOf(mi) == true) continue;
+                int od = sciany.Count / 3;
                 foreach (var v in mi.Mesh.GetFaces()) sciany.Add(t * v);
-            if (skora?.Mesh != null) sciany.AddRange(skora.Mesh.GetFaces());
+                if (nazwa is "STATYKA" or "WNETRZE" || nazwa.StartsWith("ZEWN_")) scianyStale.Add((od, sciany.Count / 3));
+            }
+            if (skora?.Mesh != null) { int od = sciany.Count / 3; sciany.AddRange(skora.Mesh.GetFaces()); scianyStale.Add((od, sciany.Count / 3)); }
             siatkaTrafien = new TriangleMesh();
             siatkaTrafien.CreateFromFaces(sciany.ToArray());
         }
@@ -174,6 +185,8 @@ void fragment() {
         if (r == null || r.Count == 0 || !r.ContainsKey("position")) return false;
         p = r["position"].AsVector3();
         if (r.ContainsKey("normal") && r["normal"].AsVector3() is var nn && nn.LengthSquared() > 0.5f) n = nn.Dot(n) < 0 ? -nn : nn;
+        if (r.ContainsKey("face_index") && r["face_index"].AsInt32() is var sc)
+            foreach (var (od, doS) in scianyStale) stala |= sc >= od && sc < doS;
         return true;
     }
 
@@ -219,7 +232,8 @@ void fragment() {
         foreach (var sm in materialy.Values) sm.SetShaderParameter("oslony", oslonyShader);
     }
 
-    readonly Vector4[] dziuryKShader = new Vector4[Gra.MaxDziur];
+    readonly Vector4[] dziuryKShader = new Vector4[Gra.MaxDziur], dziuryNShader = new Vector4[Gra.MaxDziur];
+    readonly bool[] dziuraStala = new bool[Gra.MaxDziur];   // na blasze nieruchomej: tylko tam rysujemy płatki
     MeshInstance3D? platki; ShaderMaterial? matPlatkow;
 
     /// <summary>Odgięte płatki rozdartej blachy (prawdziwa siatka, więc sterczą także z profilu i od środka): po 20 mm i przy wylotach.
@@ -229,11 +243,12 @@ void fragment() {
         if (platki == null) { platki = new MeshInstance3D { Name = "PlatkiBlachy", CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, MaterialOverride = matPlatkow }; model.AddChild(platki); }
         var v = new List<Vector3>(); var nor = new List<Vector3>();
         void Trojkat(Vector3 a, Vector3 b, Vector3 c) { var n = (b - a).Cross(c - a).Normalized(); v.Add(a); v.Add(b); v.Add(c); nor.Add(n); nor.Add(n); nor.Add(n); }
-        for (int i = 0; i < d.Count; i++)
+        for (int i = 0; i < IleDziur; i++)
         {
-            if (kier[i].W < 0.5f) continue;
+            if (kier[i].W < 0.5f || !dziuraStala[i]) continue;
             var s = new Vector3(d[i].X, d[i].Y, d[i].Z); var k = new Vector3(kier[i].X, kier[i].Y, kier[i].Z); float r = d[i].W;
-            if (!Przebicie(s - k * 0.08f, s + k * 0.08f, out _, out var n)) continue;   // n w stronę, z której przyleciał pocisk
+            var n = new Vector3(dziuryNShader[i].X, dziuryNShader[i].Y, dziuryNShader[i].Z);   // w stronę, z której przyleciał pocisk
+            var kt = (k - n * k.Dot(n)).Normalized(); float wydl = dziuryNShader[i].W;
             bool duza = kier[i].W > 1.5f;
             var los = new Random((int)(s.X * 1000) * 31 + (int)(s.Z * 1000));
             float R() => (float)los.NextDouble();
@@ -248,13 +263,14 @@ void fragment() {
                 float a = a0 + (j + 0.5f * R()) * Mathf.Tau / ile, sz = Mathf.Tau / ile * (0.25f + 0.2f * R()), dl = r * (0.45f + 0.75f * R()), skret = (R() - 0.5f) * 0.6f;
                 Vector3 P(float kat, float prom, float h)
                 {
-                    var e = u * Mathf.Cos(kat) + w * Mathf.Sin(kat); float c = e.Dot(k);
-                    return s + e * prom * Mathf.Min(2.5f, 1 / Mathf.Sqrt(1 - 0.91f * c * c)) + g * h;   // wzdłuż skosu dziura jest dłuższa (samolot.gdshader)
+                    var e = u * Mathf.Cos(kat) + w * Mathf.Sin(kat); float c = e.Dot(kt);
+                    return s + e * prom / Mathf.Sqrt(1 - (1 - 1 / (wydl * wydl)) * c * c) + g * h;   // wzdłuż skosu dziura jest dłuższa (samolot.gdshader)
                 }
-                float zew = 1.02f * r;
-                var a1 = P(a - sz, zew, 0); var a2 = P(a + sz, zew, 0);
-                var b1 = P(a - sz * 0.75f + skret * 0.3f, zew + dl * 0.05f, dl * 0.55f); var b2 = P(a + sz * 0.7f + skret * 0.3f, zew + dl * 0.05f, dl * 0.5f);
-                var cz = P(a + skret, zew + dl * (0.25f + 0.35f * R()), dl * (0.8f + 0.2f * R()));
+                // nasada schowana tuż pod blachą, bo brzeg wyrwy jest nierówny; płatki leżą nisko, wywinięte na boki
+                float zew = 0.95f * r, wst = -0.04f * r;
+                var a1 = P(a - sz, zew, wst); var a2 = P(a + sz, zew, wst);
+                var b1 = P(a - sz * 0.8f + skret * 0.3f, zew + dl * 0.18f, dl * 0.32f); var b2 = P(a + sz * 0.6f + skret * 0.3f, zew + dl * 0.24f, dl * 0.26f);
+                var cz = P(a + skret, zew + dl * (0.45f + 0.35f * R()), dl * (0.30f + 0.30f * R()));
                 Trojkat(a1, a2, b1); Trojkat(b1, a2, b2); Trojkat(b1, b2, cz);
             }
         }
@@ -271,9 +287,17 @@ void fragment() {
         int n = Math.Min(d.Count, dziuryShader.Length);
         WersjaDziur++; IleDziur = n;
         for (int i = 0; i < dziuryShader.Length; i++) { dziuryShader[i] = i < n ? d[i] : Vector4.Zero; dziuryKShader[i] = i < n ? kier[i] : Vector4.Zero; }
+        for (int i = 0; i < n; i++)
+        {
+            Vector3 s = new(d[i].X, d[i].Y, d[i].Z), k = new(kier[i].X, kier[i].Y, kier[i].Z);
+            dziuraStala[i] = Przebicie(s - k * 0.08f, s + k * 0.08f, out _, out var nb, out bool stala) && stala;
+            // skośne trafienie: otwór najwyżej tyle razy dłuższy (zgadnięte); wyrwę robi wybuch, więc jest prawie okrągła
+            float wydl = Mathf.Min(kier[i].W > 1.5f ? 1.35f : kier[i].W > 0.5f ? 1.6f : 1.9f, 1 / Mathf.Max(Mathf.Abs(nb.Dot(k)), 0.2f));
+            dziuryNShader[i] = new Vector4(nb.X, nb.Y, nb.Z, wydl);
+        }
         PlatkiBlachy(d, kier);
         PaneleOslon(d, kier);
-        foreach (var sm in materialy.Values) { sm.SetShaderParameter("dziury", dziuryShader); sm.SetShaderParameter("dziury_k", dziuryKShader); sm.SetShaderParameter("ile_dziur", n); }
+        foreach (var sm in materialy.Values) { sm.SetShaderParameter("dziury", dziuryShader); sm.SetShaderParameter("dziury_k", dziuryKShader); sm.SetShaderParameter("dziury_n", dziuryNShader); sm.SetShaderParameter("ile_dziur", n); }
     }
 
     /// <summary>Ugięcie linii skrzydła w danym miejscu rozpiętości (m), interpolacja jak w shaderze.</summary>
