@@ -13,6 +13,9 @@
 //   swiat=x,y,z,kurs°,pochylenie°  kamera stoi w świecie, x i z względem wybuchu, y nad morzem
 //   dolot=m,stopy[,bok°[,s]]  s (domyślnie 6) przed ujęciem samolot staje tyle m od okrętu, kursem na niego (bok = odchylenie kursu)
 //   rozprysk=x,y,z  granat 8 cm okrętu pęka 1,5 s przed ujęciem tyle m w prawo, w górę i do tyłu od samolotu (kolejne trójki = kolejne granaty)
+//   mokro=0..1[,szron]  woda (i szron) na szybach trzymane na tej wartości, dopóki trwa ujęcie
+//   lot=stopy[,węzły]  1 s przed ujęciem samolot leci na tej wysokości (w burzy podstawa chmur jest na 300 m: wyżej nie pada)
+//   ulewa=1  razem z lot=: w najbliższym miejscu, gdzie mocno pada
 //   smugi=4  ujęcie czeka, aż leci tyle smug (najwyżej 8 s)
 //   na_okret=stopnie_w_górę  pilot patrzy na okręt      okret_kam=x,y,z,kurs°,pochylenie°  kamera przy okręcie (jego układ: x prawa burta, −z dziób)
 // Między ujęciami scena 3D nie jest rysowana (na karcie programowej klatka trwa sekundy), symulacja i cząstki liczą się dalej.
@@ -56,6 +59,15 @@ public partial class Gra
         if (ujeciaW.Count == 0) { GD.Print("UJECIA KONIEC"); ujeciaKatalog = ""; GetTree().Quit(); return; }
         var u = ujeciaW.Peek();
         if (u.P.TryGetValue("patrz", out var pa)) { var v = Liczby(pa); ja.Yaw = v[0] + (MojFotel() is int mf && mf >= 0 ? KierFoteli[mf] : 0); ja.Pitch = v[1]; }   // od razu, żeby broń zdążyła się obrócić
+        if (u.P.TryGetValue("mokro", out var mk)) { var v = Liczby(mk); sys.Mokro = v[0]; sys.Szron = v.Length > 1 ? v[1] : 0; }
+        if (u.P.TryGetValue("lot", out var lo) && u != ujecieLotOst && czasGry >= u.Czas - 1)
+        {
+            ujecieLotOst = u; var v = Liczby(lo);
+            double lx = sim.Poz.X, lz = sim.Poz.Z;
+            if (u.P.ContainsKey("ulewa"))
+                for (int i = 0; i < 1200 && Sim.Pogoda.Deszcz(lx, lz, czasGry) < 0.9; i++) { double a = i * 2.4, r = 400 * Math.Sqrt(i); lx = sim.Poz.X + r * Math.Cos(a); lz = sim.Poz.Z + r * Math.Sin(a); }
+            sim.UstawWPowietrzu(new W3(lx, v[0] * Jedn.Ft, lz), Sim.Pogoda.WiatrZ * Jedn.Deg, v.Length > 1 ? v[1] : 140); prevPoz = sim.Poz; prevQ = sim.Q;
+        }
         if (u.P.TryGetValue("stoj", out var stj)) { var v = Liczby(stj); ja.Poz = new Vector3(v[0], v[1], v[2]); }
         if (u.P.TryGetValue("dolot", out var dl) && u != ujecieDolotOst && Liczby(dl) is var v0 && czasGry >= u.Czas - (v0.Length > 3 ? v0[3] : 6))
         {   // zawsze od zachodu, jak --przy_celu
@@ -94,7 +106,7 @@ public partial class Gra
         if (nr < 1) return;
         GetViewport().GetTexture().GetImage().SavePng(Path.Combine(ujeciaKatalog, u.Nazwa + (ile > 1 ? $"_{nr}" : "") + ".png"));
         if (nr < ile) return;
-        GD.Print($"UJECIE {u.Nazwa} t={czasGry:F1} smug={strz.Smug} pociskow={strz.Pociskow}");
+        GD.Print($"UJECIE {u.Nazwa} t={czasGry:F1} deszcz={swiat.DeszczTu:F2} smug={strz.Smug} pociskow={strz.Pociskow}");
         ujeciaW.Dequeue(); ujecieKlatkaW = 0;
     }
 
@@ -111,7 +123,7 @@ public partial class Gra
         }
     }
 
-    bool ujecieWpadl; Ujecie? ujecieDolotOst, ujecieRozpryskOst; Ujecie? ujecieWodaOst; int ujecieWodaNr, ujecieNasNr;
+    bool ujecieWpadl; Ujecie? ujecieDolotOst, ujecieLotOst, ujecieRozpryskOst; Ujecie? ujecieWodaOst; int ujecieWodaNr, ujecieNasNr;
     W3 ujecieWybuch; Ujecie? ujecieWybuchOst; float[]? ujecieOkret; int ujecieWybuchNr, ujecieWybuchRodzaj;
     /// <summary>Podstawia pierwszego Zero w telemetrii do rysowania (tylko obraz, symulacja bez zmian).</summary>
     float[] TelUjeciaWalki(float[] t, W3 poz, Kw q)

@@ -4,6 +4,7 @@
 // Podmiana modelu = nowy GLB i JSON w assets/samolot/, kod się nie zmienia.
 using System;
 using System.Collections.Generic;
+using System.Linq;
 using Godot;
 using Mariner.Sim;
 
@@ -312,7 +313,7 @@ void fragment() {
             // wieżyczki: szyba pancerna przed strzelcem i szybka celownika kolimatorowego są szkłem (w modelu kryte jak blacha)
             if (mi.Name.ToString().StartsWith("WIEZ_") && mat.ResourceName is "MAT_Pancerz" or "MAT_Celownik_szybka")
             {
-                szyba ??= new ShaderMaterial { Shader = new Shader { Code = ShaderSzyby } };
+                _ = MatSzyby;
                 celownik ??= new ShaderMaterial { Shader = new Shader { Code = ShaderCelownika } };
                 mi.SetSurfaceOverrideMaterial(s, mat.ResourceName == "MAT_Pancerz" ? szyba : celownik);
                 continue;
@@ -357,12 +358,7 @@ void fragment() {
         }
     }
 
-    // szyby: przezroczyste na wprost, pod kątem coraz bardziej lustrzane (Fresnel), z lekkimi smugami soli i kurzu,
-    // które łapią słońce (szorstkość i krycie z szumu w układzie modelu); grube szkło przy krawędziach lekko zielonkawe.
-    // Woda i szron (2026-12-19, Sim/SystemyPulpit: Mokro, Szron, wycieraczki) są NA SZKLE, w układzie modelu: krople ~1–3 mm
-    // jako soczewki (zaburzona normalna łapie odbicia nieba i słońca, lekkie krycie), na postoju spływają w dół, w locie
-    // pęd powietrza pcha je w górę szyby; wycieraczki zbierają wodę w swoim łuku na przednich szybach pilotów, a krople
-    // wracają z deszczem. Szron to matowa warstwa od brzegów. Jeden materiał na całe oszklenie — koszt to kilka hashy na piksel szkła.
+    // szyby (szkło, sól, rysy, szron, krople i strugi wody): shadery/szyby.gdshader — jeden materiał na całe oszklenie.
     // Celownik kolimatorowy wieżyczek: prawie przezroczysta szybka i świetlny znak „w nieskończoności” — liczony z kierunku
     // patrzenia w układzie luf, więc stoi na celu, gdy głowa się rusza, i znika poza szybką. Wzór znaku (kropka, okrąg
     // o promieniu 50 mil, cztery kreski) i barwa to OCENA według amerykańskich celowników z epoki, nie rysunek PBM.
@@ -387,161 +383,12 @@ void fragment() {
     /// <summary>Jasność znaku celownika: przy oku przyzwyczajonym do ciemności (podbita ekspozycja) lampka przygaszona.</summary>
     public static void UstawCelownik(float adaptacja) => celownik?.SetShaderParameter("jasnosc", 1f / Mathf.Max(1f, adaptacja));
 
-    const string ShaderSzyby = @"
-shader_type spatial;
-render_mode blend_mix, cull_disabled, depth_draw_never;
-uniform float mokro = 0.0;
-uniform float szron = 0.0;
-uniform float wl = 0.0;
-uniform float wp = 0.0;
-uniform float pioro_shader = 1.0;   // 0 = pióra wycieraczek są w modelu (RC5A: PIV_WYCIER_L/P), shader rysuje tylko zbieranie wody
-uniform float czas = 0.0;
-uniform float pod = 0.0;          // pęd powietrza 0..1 (IAS)
-uniform float droga_pod = 0.0;    // całka po czasie z pod i z (1 - pod): przy zmianie prędkości krople płyną dalej, zamiast przeskakiwać
-uniform float droga_spad = 0.0;
-uniform float dzien = 1.0;        // w nocy woda na szybie nie świeci światłem lamp kabiny, tylko przyciemnia i faluje obraz
-uniform float wewnatrz = 0.0;     // kamera w kadłubie (Gra.Zewnatrz == false)
-uniform vec3 amb_kabiny = vec3(0.0);   // światło odbite w kokpicie (SwiatloKabiny)
-uniform vec3 lampy = vec3(0.0);        // lampy kabiny przy szybach (kolor × energia)
-uniform vec3 slonce_kier = vec3(0.0, 1.0, 0.0);
-uniform vec3 slonce_kol = vec3(0.0);
-varying vec3 lp;
-varying vec3 ln;
-float h3(vec3 p) { return fract(sin(dot(p, vec3(127.1, 311.7, 74.7))) * 43758.5453); }
-float h2(vec2 p) { return fract(sin(dot(p, vec2(127.1, 311.7))) * 43758.5453); }
-float sz3(vec3 p) {
-    vec3 i = floor(p); vec3 f = fract(p); f = f * f * (3.0 - 2.0 * f);
-    return mix(mix(mix(h3(i), h3(i + vec3(1,0,0)), f.x), mix(h3(i + vec3(0,1,0)), h3(i + vec3(1,1,0)), f.x), f.y),
-               mix(mix(h3(i + vec3(0,0,1)), h3(i + vec3(1,0,1)), f.x), mix(h3(i + vec3(0,1,1)), h3(i + vec3(1,1,1)), f.x), f.y), f.z);
-}
-// czas od ostatniego przejścia pióra wycieraczki nad punktem (pióro: kąt A·sin(ωt) od pionu szyby)
-float odPrzejscia(vec2 q, vec2 os) {
-    vec2 d = q - os;
-    float r = length(d);
-    if (r > 0.50 || r < 0.06 || d.y < -0.02) return 99.0;
-    const float A = 0.85, W = 3.2;
-    float fi = atan(d.x, d.y);
-    if (abs(fi) > A + 0.04) return 99.0;
-    float s = asin(clamp(fi / A, -1.0, 1.0)) / W;
-    float T = 6.2831853 / W;
-    return min(mod(czas - s, T), mod(czas - (3.14159265 / W - s), T));
-}
-float pioro(vec2 q, vec2 os, float kat) {
-    vec2 d = q - os;
-    vec2 k = vec2(sin(kat), cos(kat));
-    float t = clamp(dot(d, k), 0.0, 0.48);
-    return (1.0 - smoothstep(0.004, 0.008, length(d - k * t))) * step(0.08, t);
-}
-void vertex() { lp = VERTEX; ln = NORMAL; }
-// miejsca po przesuwnej szybce bocznej (przednia połowa) i po włazach w dachu kabiny: ich szkło jest w WLAZY.glb (tools/models/wlazy.py)
-bool w_szybce(vec3 p) {
-    if (p.y < 3.3 || p.z < 3.14 || p.z > 3.90) return false;
-    float gora = 3.768 - 0.148 * (p.z - 3.36);
-    if (p.y > gora + 0.012) return p.z > 3.345 && p.z < 3.877;
-    return abs(p.x) > 0.78 && p.z > 3.151 + (p.y - 3.366) * 0.49 && p.z < 3.68;
-}
-void fragment() {
-    if (w_szybce(lp)) discard;
-    vec3 an = abs(ln);
-    // współrzędne na szkle (m): rzut na płaszczyznę najbliższą szybie; „góra” szyby = +y (boczne i przednie) albo +z (dachowe)
-    vec2 q = an.z > max(an.x, an.y) ? lp.xy : an.x > an.y ? vec2(lp.z * sign(ln.x), lp.y) : vec2(lp.x, lp.z);
-    // przednie szyby pilotów: współrzędna wzdłuż spadku szyby od dolnej ramy (y 3,36 m, stacja 2,50 m)
-    bool przod = lp.z < 3.45 && lp.y > 3.3 && an.z > 0.35;
-    vec2 qp = vec2(lp.x, length(vec2(lp.y - 3.36, lp.z - 2.50)));
-    if (przod) q = qp;
-    float woda = 0.0; vec2 nz = vec2(0.0); float wyc = 0.0; float film = 0.0;
-    if (mokro > 0.005) {
-        float zwyc = 1.0;
-        if (przod) {
-            float tl = wl > 0.5 ? odPrzejscia(qp, vec2(-0.52, 0.03)) : 99.0;
-            float tp = wp > 0.5 ? odPrzejscia(qp, vec2(0.52, 0.03)) : 99.0;
-            zwyc = clamp(min(tl, tp) / 1.6, 0.0, 1.0);   // po przejściu pióra krople wracają w ~1,6 s
-            float a = sin(czas * 3.2) * 0.85, b = sin(czas * 3.2 + 0.4) * 0.85;
-            wyc = pioro_shader * max(wl * pioro(qp, vec2(-0.52, 0.03), a), wp * pioro(qp, vec2(0.52, 0.03), b));
-        }
-        // dwie warstwy kropel: drobne (8 mm komórki) i większe (18 mm), część spływa / jest pchana pędem
-        for (int w = 0; w < 2; w++) {
-            float rozm = w == 0 ? 0.008 : 0.018;
-            vec2 g = q / rozm;
-            float kol = floor(g.x);
-            float ruch = h2(vec2(kol, float(w) * 7.0));
-            // w dół na postoju (co 3. kolumna), w górę w locie; zawinięcie co 4096 komórek, żeby nie tracić dokładności
-            g.y -= mod(6.0 * (0.4 + ruch) * droga_pod - 0.35 * step(0.7, ruch) * droga_spad, 4096.0);
-            vec2 c = floor(g), f = fract(g) - 0.5;
-            vec2 o = (vec2(h2(c), h2(c + 7.0)) - 0.5) * 0.5;
-            float r = (0.13 + 0.22 * h2(c + 3.0)) * (w == 0 ? 1.0 : 0.85);
-            vec2 d = f - o;
-            d.y *= mix(1.0, 0.45, pod * step(0.5, ruch));                  // w pędzie powietrza wydłużone smugi
-            float jest = step(h2(c + 11.0 + float(w) * 3.0), mokro * (w == 0 ? 0.9 : 0.55) * zwyc);
-            float k = (1.0 - smoothstep(r * 0.75, r, length(d))) * jest;
-            woda = max(woda, k);
-            nz += d / max(r, 0.01) * k * 1.1;                                   // soczewka: normalna rozchylona od środka kropli
-        }
-        // zalana szyba (bryzg na garbie oporu, ulewa): woda płynie strugami, przez które świat jest zamglony i pofalowany
-        float zalew = smoothstep(0.5, 1.0, mokro) * zwyc;
-        if (zalew > 0.0) {
-            float dr = 0.55 * droga_pod - 0.10 * droga_spad;
-            float st = 0.6 * sz3(vec3(q.x * 34.0, (q.y - dr) * 7.0, 3.0)) + 0.4 * sz3(vec3(q.x * 85.0, (q.y - 1.7 * dr) * 15.0, 9.0));
-            film = zalew * (0.25 + 0.75 * smoothstep(0.40, 0.72, st));
-            nz += vec2(st - 0.5, 0.15) * film * 1.2;
-        }
-        woda += mokro * 0.05 * zwyc;                                           // cienka warstwa wody
-    }
-    float fr = pow(1.0 - clamp(abs(dot(NORMAL, VIEW)), 0.0, 1.0), 5.0);
-    float smuga = smoothstep(0.45, 0.85, sz3(lp * vec3(6.0, 14.0, 6.0)) * 0.7 + sz3(lp * 40.0) * 0.3);
-    float lod = szron * (0.5 + 0.5 * sz3(lp * 90.0)) * smoothstep(0.0, 0.6, szron * 1.4 - 0.2 + 0.4 * sz3(lp * 7.0));
-    // sól z rozbryzgów przy starcie (drobne plamki, gęściej u dołu przednich szyb) i rysy: na przednich szybach łuki
-    // po piórach wycieraczek, na reszcie krótkie proste rysy po czyszczeniu; widać je głównie pod słońce (blask niżej)
-    vec2 gs = floor(q * 260.0);
-    float sol = step(przod ? 0.955 - 0.05 * (1.0 - smoothstep(0.0, 0.30, qp.y)) : 0.985, h2(gs)) * (0.4 + 0.6 * h2(gs + 5.0));
-    float rysa = 0.0;
-    if (przod) {
-        for (int k = 0; k < 2; k++) {
-            vec2 d = qp - vec2(k == 0 ? -0.52 : 0.52, 0.03);
-            float r = length(d) * 150.0;
-            float c = floor(r);
-            float fi = atan(d.x, d.y);
-            float jest = step(0.80, h2(vec2(c, float(k)))) * step(abs(fi - (h2(vec2(c, 9.0)) - 0.5) * 1.2), 0.25 + 0.5 * h2(vec2(c, 3.0)));
-            rysa = max(rysa, jest * (1.0 - smoothstep(0.0, 0.10, abs(fract(r) - 0.5))) * step(length(d), 0.50));
-        }
-    } else {
-        vec2 c = floor(q * 30.0);
-        float a = h2(c) * 6.2832;
-        vec2 f = fract(q * 30.0) - 0.5;
-        float l = abs(dot(f, vec2(-sin(a), cos(a))));
-        rysa = step(0.88, h2(c + 2.0)) * (1.0 - smoothstep(0.0, 0.025, l)) * step(abs(dot(f, vec2(cos(a), sin(a)))), 0.35);
-    }
-    if (dot(nz, nz) > 0.0) {
-        vec3 t = normalize(cross(ln, an.y > 0.9 ? vec3(1.0, 0.0, 0.0) : vec3(0.0, 1.0, 0.0)));
-        vec3 bt = cross(ln, t);
-        vec3 nm = normalize(ln + (t * nz.x + bt * nz.y) * 0.9);
-        NORMAL = normalize((VIEW_MATRIX * MODEL_MATRIX * vec4(nm, 0.0)).xyz) * (FRONT_FACING ? 1.0 : -1.0);
-    }
-    // czyste szkło NIE ma koloru (dawniej szare albedo × krycie dawało mleczną taflę w nocy i przy lampach):
-    // krycie = odbicie Fresnela (z zewnątrz) + brud, szron, woda; rozpraszają światło tylko brud i szron
-    float brud = clamp(0.035 * smuga + 0.10 * sol + 0.10 * rysa, 0.0, 0.3);
-    float baza = wewnatrz > 0.5 ? 0.015 + 0.10 * fr : 0.04 + 0.50 * fr;   // od środka odbicie wnętrza jest słabe i ciemne
-    float A = clamp(baza + brud + woda * 0.06 + film * mix(0.16, 0.42, dzien) + lod * 0.8 + wyc * 0.9, 0.0, 0.95);
-    vec3 dif = vec3(0.55, 0.53, 0.48) * brud + vec3(0.9, 0.93, 0.96) * lod * 0.8 + vec3(0.62, 0.70, 0.74) * film * mix(0.008, 0.42, dzien);
-    ALBEDO = mix(min(dif / max(A, 0.001), vec3(1.0)), vec3(0.03), wyc);
-    // blask pod słońce: kurz, sól i rysy rozpraszają światło do przodu (patrząc w stronę słońca szyba „zapala się”)
-    vec3 ks = normalize((VIEW_MATRIX * vec4(slonce_kier, 0.0)).xyz);
-    float blask = pow(max(dot(-VIEW, ks), 0.0), 6.0);
-    vec3 em = slonce_kol * (brud * 1.6 + rysa * 0.25) * blask;
-    if (wewnatrz > 0.5) em += amb_kabiny * (0.03 + 0.30 * fr) + lampy * (0.01 + 0.08 * fr);   // ciemne odbicie wnętrza i lamp
-    EMISSION = em / max(A, 0.001);
-    // nie schodzić z szorstkością niżej: soczewki kropel odbijające słońce przy ~0 dają piki ponad zakres HDR (rozlewają się w poświacie)
-    ROUGHNESS = max(mix(0.03 + 0.25 * smuga, 0.75, lod) * (1.0 - 0.4 * clamp(woda, 0.0, 1.0)), 0.06);
-    METALLIC = 0.0;
-    // od środka nieba w szybie nie widać (odbija się ciemne wnętrze) — zostają tylko odblaski kropel
-    SPECULAR = wewnatrz > 0.5 ? 0.5 * clamp(woda * 3.0, 0.0, 1.0) : 0.6;
-    ALPHA = A;
-}";
     static ShaderMaterial? szyba;
-    static double szybaCzas, drogaPod, drogaSpad;
+    static double szybaCzas, drogaPod, drogaSpad, zycieKropel;
+    static readonly float[] wycSila = new float[2];
 
     /// <summary>Wspólny materiał oszklenia (krople, szron, odbicia) — też dla szkła włazów (KokpitWlazy.cs).</summary>
-    public static ShaderMaterial MatSzyby => szyba ??= new ShaderMaterial { Shader = new Shader { Code = ShaderSzyby } };
+    public static ShaderMaterial MatSzyby => szyba ??= new ShaderMaterial { Shader = GD.Load<Shader>("res://shadery/szyby.gdshader") };
     /// <summary>Materiał poszycia kadłuba z mapami — skrzydła włazów dziobu mają tę samą farbę i nity.</summary>
     public static ShaderMaterial? MatKadluba { get; private set; }
 
@@ -558,25 +405,27 @@ void fragment() {
         if (szyba == null) return;
         szyba.SetShaderParameter("mokro", mokro);
         szyba.SetShaderParameter("szron", szron);
-        szyba.SetShaderParameter("wl", (wyc & 1) != 0 ? 1f : 0f);
-        szyba.SetShaderParameter("wp", (wyc & 2) != 0 ? 1f : 0f);
         szyba.SetShaderParameter("czas", (float)(czas % 3600.0));
         float pod = Mathf.Clamp((iasKt - 25f) / 60f, 0f, 1f);
         double dt = Math.Clamp(czas - szybaCzas, 0, 0.25); szybaCzas = czas;
-        drogaPod = (drogaPod + pod * dt) % 4000; drogaSpad = (drogaSpad + (1 - pod) * dt) % 4000;
+        // woda w pędzie ucieka po szkle do ~0,6 m/s, na postoju ścieka ~5 cm/s (zgadnięte); wymiana kropel też z prędkością
+        drogaPod = (drogaPod + (0.15 + 0.45 * pod) * dt) % 4000; drogaSpad = (drogaSpad + 0.05 * dt) % 4000;
+        zycieKropel = (zycieKropel + (0.15 + 0.65 * pod) * dt) % 4000;
         szyba.SetShaderParameter("pod", pod);
-        szyba.SetShaderParameter("dzien", Mathf.Clamp(Swiat.DzienTeraz, 0f, 1f));
+        szyba.SetShaderParameter("zycie", (float)zycieKropel);
         szyba.SetShaderParameter("droga_pod", (float)drogaPod);
         szyba.SetShaderParameter("droga_spad", (float)drogaSpad);
-        szyba.SetShaderParameter("pioro_shader", wycieraczki.Count > 0 ? 0f : 1f);
+        for (int i = 0; i < 2; i++) wycSila[i] = Mathf.MoveToward(wycSila[i], (wyc >> i & 1), (float)dt / ((wyc >> i & 1) != 0 ? 0.3f : 1.5f));
+        PodajWycieraczki();
         RuszWycieraczki(wyc, czas);
     }
 
     // ---------------- wycieraczki z modelu (od RC5A: PIV_WYCIER_L/P) ----------------
     // Oś i zakres z extras węzła w modelu GPT (oś w układzie modelu, zakres 0–112°, 0 = pióro zaparkowane). Pióro wahadłowo
     // przechodzi cały zakres w tym samym rytmie co zbieranie wody w shaderze szyb (sin(3,2·t), prawa z przesunięciem 0,4 rad);
-    // po wyłączeniu wraca do parkowania. Obszar zbierania wody w shaderze ma własny środek obrotu (dół szyby) — przybliżenie.
-    static readonly List<(Node3D wezel, Basis spoczynek, Vector3 os, float zakres, int bit, float faza)> wycieraczki = new();
+    // po wyłączeniu wraca do parkowania. Shader dostaje tę samą oś, długość pióra i zakres, więc woda znika dokładnie pod piórem.
+    static readonly List<(Node3D wezel, Basis spoczynek, Vector3 os, float zakres, int bit, float faza,
+        Vector3 srodek, Vector3 osModelu, Vector3 pioro, float dlugosc)> wycieraczki = new();
     static readonly float[] katWyc = new float[2];
 
     void ZnajdzWycieraczki()
@@ -594,15 +443,37 @@ void fragment() {
                 if (ex.ContainsKey("axis") && ex["axis"].AsFloat32Array() is { Length: 3 } a) os = new Vector3(a[0], a[1], a[2]);
                 if (ex.ContainsKey("range_deg") && ex["range_deg"].AsFloat32Array() is { Length: 2 } r) zakres = r[1] - r[0];
             }
-            wycieraczki.Add((w, w.Basis, os.Normalized(), Mathf.DegToRad(zakres), 1 << i, i == 0 ? 0f : 0.4f));
+            var doModelu = Transform3D.Identity;
+            for (Node? n = w; n is Node3D n3 && n != model; n = n.GetParent()) doModelu = n3.Transform * doModelu;
+            var koniec = Vector3.Zero;   // najdalszy punkt pióra od osi
+            foreach (var mi in new[] { w as MeshInstance3D }.Concat(w.FindChildren("*", "MeshInstance3D", true, false).OfType<MeshInstance3D>()))
+                if (mi?.Mesh is { } siatka)
+                    foreach (var v in siatka.GetFaces()) { var p = mi == w ? v : mi.Transform * v; if (p.LengthSquared() > koniec.LengthSquared()) koniec = p; }
+            var osM = (doModelu.Basis * os).Normalized();
+            var pioro = doModelu.Basis * koniec; pioro -= osM * pioro.Dot(osM);
+            wycieraczki.Add((w, w.Basis, os.Normalized(), Mathf.DegToRad(zakres), 1 << i, i == 0 ? 0f : 0.4f, doModelu.Origin, osM, pioro.Normalized(), pioro.Length()));
         }
+    }
+
+    /// <summary>Wycieraczki dla shadera szyb: oś, kierunek zaparkowanego pióra i ruchu w układzie modelu, długość, zakres, faza.</summary>
+    static void PodajWycieraczki()
+    {
+        var os = new Vector3[2]; var e1 = new Vector3[2]; var e2 = new Vector3[2]; var par = new Vector4[2];
+        foreach (var w in wycieraczki)
+        {
+            int i = w.bit >> 1;
+            os[i] = w.srodek; e1[i] = w.pioro; e2[i] = w.osModelu.Cross(w.pioro);
+            par[i] = new Vector4(wycSila[i], w.dlugosc, w.zakres, w.faza);
+        }
+        szyba!.SetShaderParameter("wyc_os", os); szyba.SetShaderParameter("wyc_e1", e1);
+        szyba.SetShaderParameter("wyc_e2", e2); szyba.SetShaderParameter("wyc_par", par);
     }
 
     static void RuszWycieraczki(int wyc, double czas)
     {
         for (int i = 0; i < wycieraczki.Count; i++)
         {
-            var (w, sp, os, zakres, bit, faza) = wycieraczki[i];
+            var (w, sp, os, zakres, bit, faza, _, _, _, _) = wycieraczki[i];
             if (!GodotObject.IsInstanceValid(w)) continue;
             float cel = (wyc & bit) != 0 ? zakres * 0.5f * (1f + Mathf.Sin((float)(czas % 3600.0) * 3.2f + faza)) : 0f;
             // bez skoków: po włączeniu dogania wahadło, po wyłączeniu wraca do parkowania (~1,8 rad/s przy 60 kl./s)
@@ -612,7 +483,7 @@ void fragment() {
     }
 
     /// <summary>Co klatkę (SwiatloKabiny): kolory przedziałów dla wewnętrznej strony poszycia i stan szyb od środka.</summary>
-    public void UstawWnetrze(Vector3[] kolory, float[] granice, bool wewnatrz, Vector3 lampy, Vector3 sloncaKier, Vector3 sloncaKol)
+    public void UstawWnetrze(Vector3[] kolory, float[] granice, bool wewnatrz, Vector3 lampy, Vector3 sloncaKier, Vector3 sloncaKol, Vector3 tyl)
     {
         foreach (var sm in materialy.Values)
         {
@@ -627,6 +498,7 @@ void fragment() {
         szyba.SetShaderParameter("lampy", lampy);
         szyba.SetShaderParameter("slonce_kier", sloncaKier);
         szyba.SetShaderParameter("slonce_kol", sloncaKol);
+        szyba.SetShaderParameter("tyl_sw", tyl);
     }
     bool granicePodane;
 
