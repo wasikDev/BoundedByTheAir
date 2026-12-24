@@ -245,7 +245,8 @@ Tylko na wodzie, z rzuconą kotwicą (4 lub Insert) i zatrzymanymi śmigłami.
 ## Rany i pierwsza pomoc
 
 - Trafienie rani jedną część ciała (głowa, klatka, brzuch, ręce, nogi). Ranna ręka = słabsze stery i drżenie, ranna noga = wolny chód.
-  Rana od pocisku **krwawi**; uderzenie o kadłub tylko boli. Lista graczy pokazuje: ranny / KRWAWI / NIEPRZYTOMNY.
+  Rana od pocisku **krwawi**; uderzenie o kadłub tylko boli, lekkie stłuczenie przechodzi po 2 min.
+  Ranią też odpryski blachy i odłamki obok ciebie (do ok. 1,3–2 m), upadek z nóg oraz twarde wodowanie: stojącego od ok. 2,6 g, w fotelu dopiero gdy pęka dno. Lista graczy pokazuje: ranny / KRWAWI / NIEPRZYTOMNY.
 - **J** (trzymaj) przy krwawiącym koledze — opatrunek, 4 s na ranę (najgorsza najpierw). Bez rannego obok opatrujesz siebie, 8 s, także w fotelu.
 - Nieopatrzona ciężka rana: omdlenie po ok. 3 min, śmierć po ok. 5. Opatrzony budzi się po ok. 20 s. Mocny cios albo ból może ogłuszyć na 6–16 s.
 - Nieprzytomny nie steruje i nie strzela. Z fotela ściągniesz go, trzymając **F**. Gdy lecisz sam z botami, bot opatrzy cię po 20 s.

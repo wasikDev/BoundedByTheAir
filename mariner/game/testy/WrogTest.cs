@@ -137,6 +137,21 @@ static class WrogTest
         finally { Systemy.ZiarnoWrogow = null; Systemy.WrogWymuszony = null; Systemy.WrogOdleglosc = 8000; }
     }
 
+    /// <summary>Para Zero atakuje 4 min niebroniony samolot: wszystkie przebicia (pomiar ran, RanyTest.Pomiar).</summary>
+    public static System.Collections.Generic.List<(W3 Wlot, W3 Kier, RodzajBroni R)> TrafieniaDoRan(Geometria geo, int ziarno)
+    {
+        Systemy.WrogWymuszony = 5; Systemy.WrogOdleglosc = 5000; Systemy.ZiarnoWrogow = ziarno;
+        try
+        {
+            var s = new Samolot(geo, 50000); var y = new Systemy { LosoweAwarie = false };
+            s.UstawWPowietrzu(new W3(0, 3000 * Jedn.Ft, 0), 90 * Jedn.Deg, 140);
+            y.PoUstawieniu(s, true); y.Misja = new Misja(9000 + ziarno);
+            for (int i = 0; i < 240 * 120; i++) { Ster(s); y.Krok(Dt, s); s.Krok(Dt); }
+            return y.NoweTrafienia;
+        }
+        finally { Systemy.ZiarnoWrogow = null; Systemy.WrogWymuszony = null; Systemy.WrogOdleglosc = 8000; }
+    }
+
     static void Instalacje(Geometria geo)
     {
         var s = new Samolot(geo, 50000);

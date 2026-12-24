@@ -88,3 +88,22 @@ same chmury (test głębi). Z zewnątrz bez zmian. Zrzuty: `--start=chmura`.
 - `shadery/deszcz.gdshader`: jedna siatka 6000 kresek przywiązana do świata i niesiona wiatrem zamiast cząstek na procesorze.
 - Jasny pas na horyzoncie w burzy: niebo pod pokrywą ma przyciemnienie i kolor mgły (mapa odbić bez zmian).
 - Zgadnięte: wielkość i liczba kropel, prędkość strug (do 0,6 m/s, na postoju 5 cm/s), czas życia kropel, gęstość i jasność kresek.
+
+## Podmuchy osobno na każde skrzydło i błyskawice (2026-12-24)
+- `Wiatr.Poryw`: pole pionowych podmuchów (wiry ok. 300, 130 i 55 m) liczone w miejscu każdego pasa skrzydła i ogona, a statecznik pionowy dostaje podmuch z boku.
+  Wcześniej różnicę między skrzydłami dawała tylko słaba fala z `Podrzuty` (0,02 g), więc w burzy przechył dochodził do 2,6°.
+- Lot 4 min w burzy, 130 kt, pilot testowy trzyma skrzydła poziomo (`burza_tabela`):
+
+| | przed | po |
+|---|---|---|
+| 200 m, pod chmurami: największy przechył | 2,6° | 6,3° |
+| 900 m, w chmurze: największy przechył | 1,7° | 18,7° |
+| 900 m, przeciążenie | 0,56…1,44 g | 0,41…1,55 g |
+
+- Pogodny lot poza chmurami bez zmian; szkwały ×0,5, chmury pasatowe ×0,35 (`Pogoda.Podmuchy`). Poniżej 100 m nad wodą podmuchy słabną, a od 15 m w dół ich nie ma.
+- Skrzydło wytrzymuje chmurę burzową przy 130 kt (56 000 lb) i 165 kt (50 000 lb), a przy 190 kt lekko się pogięło: w burzy zwolnić.
+- Odstępstwo od fizyki: część podmuchu wspólna dla całego samolotu jest o połowę słabsza (`Samolot.PorywWspolny`), różnice zostają całe.
+- Załoga: próg upadku od szarpnięcia 0,78 → 1,1 (`PostawaZalogi.SzarpUpadek`), dotyczy też wody. W burzy zatacza się częściej, a przewraca z tyłu ok. 25 razy na 2 min (było 18).
+- Błyskawica rozjaśnia mgłę sceny, dalekie chmury i kurtyny deszczu jednakowo. Wcześniej biała robiła się tylko mgła sceny, więc morze błyskało jasnym pasem pod czarnym niebem.
+- Zgadnięte: siła i rozmiary wirów, mnożniki szkwałów i chmur pasatowych, osłabienie wspólnej części, próg upadku, jasność mgły przy błysku.
+- Testy: `burza`; liczby na żądanie: `burza_tabela`.

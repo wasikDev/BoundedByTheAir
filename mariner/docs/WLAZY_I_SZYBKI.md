@@ -34,3 +34,6 @@ dziobu powyżej 60 kt, czasy ruchu 0,6–1 s, zasięg dźwięku ok. 2,5 m.
 
 Wątek łowienia i pływania (gałąź `claude/project-thread-i5r5lm`): przejście gracza na zewnątrz (klawisz E). Warunek „właz otwarty”
 dopisuje się w `Gra.CzemuNieWyjdzie()`. W kabinie są dwa włazy, przy x ±0,47, a nie jeden na x = 0.
+
+**2026-12-24:** między skośnym słupkiem a zamkniętą szybką był klin prześwitu (rama szybki kończyła się ok. 12 mm za słupkiem). Wypełnia go stały
+odbój w `SZYBKA_SLUPEK_*`. Uchwyt stoi na dwóch płytkach przykręconych do ramy (miejsce i kształt zgadnięte).

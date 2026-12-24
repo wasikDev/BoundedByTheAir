@@ -263,6 +263,12 @@ public partial class Systemy
         if (aiTimer > 0) return;
         aiTimer = 0.5;
         for (int i = 0; i < 2; i++)
+        {   // pożar silnika: zawór paliwa OFF niezależnie od tego, czy bot-mechanik siedzi czy poszedł do naprawy (katalog F1)
+            if (PozarSilnika[i] <= 0 || Pz(i == 0 ? "FE_PAL_SIL_L" : "FE_PAL_SIL_P") == 0) continue;
+            U(i == 0 ? "FE_PAL_SIL_L" : "FE_PAL_SIL_P", 0);
+            Meldunki.Add($"Mechanik: pożar {(i == 0 ? "lewego" : "prawego")} — odcinam paliwo (zawór OFF).");
+        }
+        for (int i = 0; i < 2; i++)
         {
             string S = i == 0 ? "L" : "P";
             var sil = s.Silniki[i];

@@ -363,7 +363,7 @@ public partial class Hud : CanvasLayer
         };
     }
 
-    public void PokazKabine(int el, StanKabiny k, bool zewn, System.Collections.Generic.List<Komunikat> meldunki, string stanowisko, double czasGry, Vector2 poz, bool kursor)
+    public void PokazKabine(int el, StanKabiny k, bool zewn, System.Collections.Generic.List<Komunikat> meldunki, string stanowisko, double czasGry, Vector2 poz, bool kursor, string stan = "")
     {
         celownik.Visible = !zewn && !Lornetka && !menu.Visible && !kursor && !Czysty;
         celownik.Modulate = el >= 0 ? new Color(1f, 0.85f, 0.3f) : new Color(1, 1, 1, 0.5f);
@@ -383,7 +383,7 @@ public partial class Hud : CanvasLayer
             dymekNazwa.Text = nazwa.ToUpperInvariant();
             dymekGdzie.Text = gdzie;
             dymekGdzie.Visible = gdzie != "";
-            dymekStan.Text = "▸ " + Kabina.Tekst(el, k.W[el]);
+            dymekStan.Text = "▸ " + (stan != "" ? stan : Kabina.Tekst(el, k.W[el]));   // stan: dokładniejszy opis z telemetrii (pompy)
             dymekJak.Text = jak;
             // nazwa i aktualny stan (prośba użytkownika 2026-12-12; wcześniej 2026-12-10 tylko nazwa), bez podpowiedzi klawiszy
             dymekStan.Visible = true;

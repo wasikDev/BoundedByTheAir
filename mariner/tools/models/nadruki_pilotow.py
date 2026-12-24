@@ -1,4 +1,4 @@
-# Nadruki (tabliczki z opisem) na panelach pilotów: tablica, pulpit, trymery, kwadrant sufitowy, ściany boczne.
+# Nadruki (tabliczki z opisem) na panelach pilotów: tablica, trymery, kwadrant sufitowy, ściany boczne.
 #
 # Model kokpitu (KOKPIT_1_0.glb, wcześniej PANEL_v1.2 i PANELE_BOCZNE_v1.1) zostaje bez zmian. Atlas w grze powstał na starych panelach
 # (płyty i zaczepy są w tych samych miejscach); od 2026-12-23 liczony na KOKPIT_1_0. Skrypt tworzy osobny NADRUKI_PILOTOW.glb
@@ -23,7 +23,7 @@ FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSans-Bold.ttf"
 TLO, LITERY, RAMKA = (30, 31, 28, 255), (244, 240, 222, 255), (120, 118, 104, 255)
 PX_MM = 10                                             # rozdzielczość atlasu [px/mm]
 
-GORA, DOL, SPOD, TAB = (0.766, 0.643), (0.7071, 0.7071), (0.6, 0.8), (0.14, 0.99)     # normalne płyt (h, s)
+TAB = (0.14, 0.99)                                     # normalna tablicy (h, s)
 wpisy = []
 
 def P(x, h, s, szer, wys, *teksty, dx=0, dy=0, n=None):
@@ -34,61 +34,8 @@ def E(id, dx, dy, tekst, h, n):
 def R(punkt, kier, gora, teksty, szer=None, wys=None, dx=0, dy=0, wolna=False):
     wpisy.append(dict(typ="R", p=punkt, kier=kier, gora=gora, t=teksty, szer=szer, wys=wys, dx=dx, dy=dy, wolna=wolna))
 
-# ---- pulpit, góra: zapłon, ATA, filtr pasma, lampki paliwa (AN 01-35ED-1 rys. 16 poz. 1, 2, 3, 23, 24)
-P(-0.005, 3.006, 2.775, 127.6, 10, (0, "IGNITION", 5.2), (-46, "LEFT ENG", 3.6), (46, "RIGHT ENG", 3.6), n=GORA)
-E("ATA_KANAL", 0, 25, "CHANNEL", 3.0, GORA)
-E("ATA_GLOS", 0, -24, "VOLUME", 3.0, GORA)
-E("ATA_KANAL", 37, -59, "ATA TRANSMITTER", 3.8, GORA)
-E("FILTR", 0, -57, "BEAM FILTER|VOICE - BOTH - RANGE", 4.2, GORA)
-P(-0.127, 2.914, 2.863, 134.9, 10, n=GORA)                                   # napis modelu pod lampkami — zakryty, nowy niżej
-P(-0.127, 2.914, 2.863, None, None, (0, "FUEL LEVEL WARNING LIGHTS", 3.2), dy=-24.5, n=GORA)
-E("TEST_PALIWA", 0, -11.8, "LAMP TEST", 2.8, GORA)                             # tabliczkę modelu zasłania skrzynka filtra
-# ---- światła rozpoznawcze, wycieraczki, klucz (4, 5, 16)
-P(-0.133, 2.884, 2.899, 122, 12, (24.3, "RECOGNITION LIGHTS", 4.0, 1.5), n=GORA)
-for i, k in enumerate(("WHITE", "RED", "GREEN", "AMBER")): E(f"ROZP_{i+1}", 0, -13.5, k, 2.8, GORA)
-P(-0.1808, 2.868, 2.919, 56.5, 6, (-8.4, "WIPER L", 2.9), (15.1, "WIPER R", 2.9), n=GORA)
-P(-0.054, 2.880, 2.904, 31.5, 6, (3.6, "SIGNAL KEY", 2.7), n=GORA)
-# ---- flary i wyłączniki automatyczne (22, 25)
-E("FLARY_1", 0, 18, "FLARE 1", 2.7, GORA); E("FLARY_2", 0, 18, "FLARE 2", 2.7, GORA)   # pod klapkami nie widać z fotela
-P(0.135, 2.884, 2.900, 122, 9, (0, "CIRCUIT BREAKERS", 4.0), n=GORA)
-for i, k in enumerate(("WING|FLAPS", "FUEL|PUMP L", "FUEL|PUMP R", "ELEC|INSTR.")): E(f"BEZP25_{i+1}", 0, -15.5, k, 2.8, GORA)
-# ---- autopilot, przelicznik torpedowy, radio, śmigła, klapy (6, 7, 8, 17, 19, 20, 21, 26, 27, 28)
-P(0.001, 2.897, 2.883, 51.3, 10, (0, "AUTO PILOT LOCK", 3.6), n=GORA)
-P(0.002, 2.863, 2.925, 53.5, 10, (0, "TORPEDO DIRECTOR", 3.6), n=GORA)
-P(-0.182, 2.847, 2.944, 35.2, 9.2, (0, "PILOT RADIO", 3.6), n=GORA)
-for s, x, x8, h8, s8, x17 in (("L", -0.118, -0.118, 2.832, 2.962, -0.057), ("P", 0.120, 0.123, 2.833, 2.961, 0.059)):
-    b = "LEFT" if s == "L" else "RIGHT"
-    P(x, 2.857, 2.932, 47.7, 10, (0, f"{b} PROP", 3.0, 2.2), (-13, "FIXED", 2.8, -2.4), (13, "AUTO", 2.8, -2.4), n=GORA)
-    E(f"SMIG_TRYB_{s}", -23, 0, "DEC|RPM", 2.8, GORA); E(f"SMIG_TRYB_{s}", 25, 0, "INC|RPM", 2.8, GORA)
-    P(x8, h8, s8, 33, 6.2, (0, "PUSH TO RESET", 2.6), n=GORA)
-    P(x17, 2.848, 2.943, 28, 10, (0, f"{b}|FEATHER", 3.2), n=GORA)
-P(0.197, 2.854, 2.936, 35.2, 10, (0, "WING FLAPS", 3.7), n=GORA)
-E("KLAPY", -17, 0, "UP|OFF|DOWN", 2.8, GORA)
-# ---- światła zewnętrzne, podświetlenie, autopilot, celownik, P.D.I. (9, 18, 29, 30, 34, 35)
-SW = ("LAND LT|LEFT", "LAND LT|RIGHT", "SECTION|LIGHTS", "FORMATION|LIGHTS", "RUN LTS|WING", "RUN LTS|TAIL",
-      "ANCHOR|LIGHT", "BOW|LIGHT", "TAXI|LIGHT", "BOMB|SIGHT", "P.D.I.")
-XS = (-117.7, -94.1, -70.0, -46.4, -22.3, -0.4, 23.7, 47.3, 70.8, 95.5, 119.1)
-P(-0.003, 2.767, 3.033, 257, 12, *[(x + 3, t, 3.3) for x, t in zip(XS, SW)], n=DOL)
-E("CELOWNIK", -17.5, -27, "SIGNAL", 2.8, DOL); E("PDI", 18.5, -27, "MOORING", 2.8, DOL)      # światła 10 i 11: gra przesuwa ich dźwigienki 27 mm pod celownik i P.D.I. (Kokpit.RozsunSwiatla)
-P(-0.165, 2.773, 3.026, 34.5, 10, (0, "LOWER PANEL|LIGHT", 3.0), n=DOL)
-P(0.167, 2.773, 3.026, 34.5, 10, (0, "UPPER PANEL|LIGHT", 3.0), n=DOL)
-E("AP", -21, -4, "AUTO|PILOT", 3.2, DOL)
-# ---- lampy UV, gniazda, wyłączniki (10, 11, 12, 31)
-P(-0.165, 2.721, 3.078, 48.4, 10, (0, "PILOT|FLUOR. LIGHT", 3.0), n=DOL)
-P(0.169, 2.721, 3.078, 34.5, 10, (0, "CO-PILOT|FLUOR. LIGHT", 3.0), n=DOL)
-P(-0.110, 2.715, 3.085, 54.3, 10, (0, "UTILITY RECEPTACLE", 3.6), n=DOL)
-B12 = ("CABIN|LIGHTS", "INTER-|PHONE", "RADAR|ASG", "RADIO|XMTR", "WINDSHLD|HEAT", "AUTO|PILOT", "PITOT|HEAT")
-P(-0.001, 2.712, 3.088, 164, 9.4, *[(x + 1, t, 2.9) for x, t in zip((-69.6, -46.2, -22.9, 0.5, 23.9, 47.3, 71.2), B12)], n=DOL)
-# ---- uzbrojenie i interkom (13, 14, 15, 32, 33)
-P(-0.175, 2.671, 3.127, 51.3, 10, (0, "TORPEDO FIRING KEY", 3.5), n=SPOD)
-P(0.178, 2.671, 3.128, 51.3, 10, (0, "BOMB FIRING KEY", 3.5), n=SPOD)
-E("TORP_1", 0, -29, "TORPEDO|LEFT", 2.8, SPOD); E("TORP_2", 0, -29, "TORPEDO|RIGHT", 2.8, SPOD)     # tabliczki modelu 14 i 33 zasłaniają gniazda
-E("KAMERA", 0, -23, "TORPEDO|CAMERA", 3.2, SPOD)
-P(-0.001, 2.666, 3.149, 234.7, 10, (0, "PILOTS' INTERPHONE", 4.0), n=SPOD)
-E("ICS_1", 0, -25, "VOLUME", 3.2, SPOD); E("ICS_2", 0, -25, "VOLUME", 3.2, SPOD); E("ICS_PRZYCISK", 0, -12, "CALL", 3.2, SPOD)
-# ---- tablica przyrządów (rys. 15 poz. 4–6, 13, 19, 20, 22, 24, 26, 27, 29)
-E("DRZWI_BOMB", 0, 27, "BOMB BAY DOORS|DOORS - EMERGENCY", 3.6, TAB)
-E("ZRZUT_AWAR", -8, 28, "BOMB JETTISON|PULL", 3.8, TAB)
+# Pulpit i tabliczka BOMB BAY DOORS / BOMB JETTISON mają napisy we własnej teksturze: pulpit_osprzet.py.
+# ---- tablica przyrządów (rys. 15 poz. 4–6, 13, 19, 20, 26, 27, 29)
 E("RA_PROG", 0, -47, "RADIO ALT. LIMIT", 3.8, TAB)
 E("RA_ZAKRES", 0, -47, "RANGE 400 - 4000 FT", 3.4, TAB)
 E("BARO_L", 10, -20, "BARO SET", 3.2, TAB); E("BARO_P", -28, 0, "BARO|SET", 3.2, TAB)

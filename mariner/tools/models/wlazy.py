@@ -161,10 +161,15 @@ def main(wej, wyj):
             m.tr("WL_szklo", [q])
         m.rama("WL_ziel", pt, n, .022, -.016, 0.001); m.rama("WL_farba", pt, n, .022, 0.001, .004)
         m.rama("WL_guma", pt - 0, n, .026, -.004, -.002)
-        # uchwyt przy przedniej krawędzi (do środka kabiny)
-        a = np.array([X(3.235, 3.45), 3.45, 3.235]); c_ = np.array([X(3.30, 3.58), 3.58, 3.30]); w = -n * .045; dz = np.array([0, 0, .022])
-        a += dz; c_ += dz
-        m.pret("WL_alu", a + w, c_ + w, .007); m.pret("WL_alu", a - n * .01, a + w, .006); m.pret("WL_alu", c_ - n * .01, c_ + w, .006)
+        # uchwyt przy przedniej krawędzi (do środka kabiny), na dwóch płytkach przykręconych do ramy
+        pr = lambda h: 3.175 + (h - 3.37) * .47                          # przednia krawędź skrzydła
+        u1 = np.array([X(pr(3.58), 3.58) - X(pr(3.45), 3.45), .13, .13 * .47]); u1 /= np.linalg.norm(u1); u2 = np.cross(n, u1); u2 *= np.sign(u2[2])
+        K = []
+        for h in (3.45, 3.58):
+            q = np.array([X(pr(h), h), h, pr(h)]) + u2 * .021 - n * .017; K.append(q - n * .032)
+            m.pudlo("WL_ziel", q, u1 * .019, u2 * .017, n * .0015); m.pret("WL_alu", q, q - n * .032, .006); m.pret("WL_alu", q, q - n * .005, .010, 14)
+            for z in (-1, 1): m.pret("WL_alu", q + u1 * .013 * z - u2 * .010, q + u1 * .013 * z - u2 * .010 - n * .003, .0032, 8)
+        m.pret("WL_alu", K[0] - u1 * .006, K[1] + u1 * .006, .007, 14)
         wezly.append((f"PIV_SZYBKA_{st}", osr, m))
         ruch = np.array([X(3.87, 3.52) - X(3.47, 3.55), -.03, .40]) - n * .028
         raport[f"szybka_{st}_przesuw"] = [round(float(v), 4) for v in ruch]; raport[f"szybka_{st}_odsun"] = [round(float(v), 4) for v in -n * .028]
@@ -172,6 +177,9 @@ def main(wej, wyj):
         f = Siatka()
         s0 = np.array([X(SZ_S, dol(SZ_S)), dol(SZ_S), SZ_S]); s1 = np.array([X(SZ_S, gora(SZ_S)), gora(SZ_S), SZ_S]); d = (s1 - s0) / 2
         f.pudlo("WL_farba", (s0 + s1) / 2 + n * .003 + [0, 0, .012], d, [0, 0, .013], n * .006)
+        # odbój między skośnym słupkiem oszklenia a skrzydłem: zamknięta szybka dochodzi do niego bez szpary
+        q = [np.array([X(pr(h), h), h, pr(h)]) - u2 * .019 - n * .0075 for h in np.linspace(3.352, 3.785, 6)]
+        for a, c_ in zip(q, q[1:]): f.pudlo("WL_ziel", (a + c_) / 2, (c_ - a) / 2, u2 * .019, n * .0085)
         for fh, dh in ((dol, -.012), (gora, .012)):
             q = [np.array([X(s, fh(s)), fh(s) + dh, s]) - n * .032 for s in np.linspace(3.40 if dh > 0 else 3.22, 4.08, 5)]
             for a, c_ in zip(q, q[1:]): f.pret("WL_alu", a, c_, .0035, 8)

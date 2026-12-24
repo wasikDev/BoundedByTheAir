@@ -19,6 +19,8 @@ static class Program
         if (a.Length > 1 && a[1] != "_") sciezka = a[1];
         geo = Geometria.Wczytaj(File.ReadAllText(sciezka));
         string co = a.Length > 0 ? a[0] : "wszystko";
+        // na żądanie, poza „wszystko”: ile ran na przelot nad okrętem i na walkę z Zero; ile obić stojącej załogi w burzy
+        if (co is "rany_pomiar" or "rany_burza") { if (co == "rany_burza") RanyTest.Burza(geo); else RanyTest.Pomiar(geo); return 0; }
         var t = new Dictionary<string, Action>
         {
             ["geometria"] = Geom, ["silnik"] = SilnikStat, ["poziomy"] = LotPoziomy, ["vmax"] = Vmax, ["wznoszenie"] = Wznoszenie,
@@ -59,6 +61,8 @@ static class Program
             ["atole"] = () => AtoleTest.Uruchom(geo),   // atole Marshalla: laguna bazy, fale, rafa
             ["woda_ruch"] = () => WodaRuchTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok)),   // dryf, kotwica na starcie, uderzenia przy wodowaniu
             ["woda_ruch_tabela"] = () => WodaRuchTest.Tabela(geo),   // na żądanie
+            ["burza"] = () => BurzaTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok)),   // podmuchy osobno na każde skrzydło
+            ["burza_tabela"] = () => BurzaTest.Tabela(geo),   // na żądanie
             ["start_kadlub"] = () => StartKadlubTest.Uruchom(geo),   // pękanie dna przy rozbiegu (warunki jak w grze)
             ["poza_samolotem"] = () => PozaSamolotemTest.Uruchom(geo),   // wyjście na skrzydło, pływanie, łowienie
             ["rozkazy"] = () => BotyTest.Rozkazy(),   // kołowe menu rozkazów dla botów, sekundy
@@ -92,7 +96,7 @@ static class Program
         var walka = new HashSet<string> { "wrog", "wrog_taktyka", "uzbrojenie", "obrona", "okret_blisko", "boty", "boty_celnosc" };
         bool Calosc(string k) => co == "wszystko" || co == "walka" && walka.Contains(k) || co == "reszta" && !walka.Contains(k);
         foreach (var kv in t)
-            if ((Calosc(kv.Key) && kv.Key != "odsluch" && kv.Key != "silnik_podglad" && kv.Key != "przebieg" && kv.Key != "woda_ruch_tabela") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
+            if ((Calosc(kv.Key) && kv.Key != "odsluch" && kv.Key != "silnik_podglad" && kv.Key != "przebieg" && kv.Key != "woda_ruch_tabela" && kv.Key != "burza_tabela") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
         bledy += SystemyTest.Bledy + AwarieFTest.Bledy + UstawieniaTest.Bledy;
         bledy += PrzegladFizykiTest.Bledy;
         bledy += OmowienieTest.Bledy + ZimnyTest.Bledy + MorseTest.Bledy + NasluchTest.Bledy + KmTest.Bledy + WrogTest.Bledy + UzbrojenieTest.Bledy + StartKadlubTest.Bledy + PostawaTest.Bledy + GlosyTest.Bledy + InterkomGlosTest.Bledy + PrzelacznikiTest.Bledy + BotyTest.Bledy + AtoleTest.Bledy + MisjaCalaTest.Bledy + RanyTest.Bledy + WlazyTest.Bledy + PozaSamolotemTest.Bledy + ProwadzenieTest.Bledy + ObronaTest.Bledy;
@@ -152,6 +156,16 @@ static class Program
             dp = Idz(dp, -0.02, 0, 25);
             dp = Idz(dp, 0, 0.02, 60);
             Sprawdz("drugi pilot wychodzi z fotela na pokład lotniczy, stacja", dp.s, 4.5, 6, "m");
+        }
+        {   // pompy ręczne pod tablicą mechanika (POMPY.glb): dojście z kuchni obok schodków, dźwignie w zasięgu ręki
+            var pp = Idz((-0.4, 0.75, 6.0), 0, 0.02, 32);
+            pp = Idz(pp, 0.02, 0, 60);
+            double oczy = w.Oczy(pp.x, pp.s, pp.h, 1.62) + pp.h;
+            double Do(double x, double h, double z) => Math.Sqrt((x - pp.x) * (x - pp.x) + (h - oczy) * (h - oczy) + (z - pp.s) * (z - pp.s));
+            Console.WriteLine($"    przy pompach: x {pp.x:F2} h {pp.h:F2} s {pp.s:F2}, oczy {oczy:F2}");
+            Sprawdz("dojście do pomp ręcznych, x", pp.x, 0.35, 0.6, "m");
+            Sprawdz("zawór pompy zęzowej w zasięgu ręki", Do(0.44, 1.595, 6.85), 0.2, 1.3, "m");
+            Sprawdz("dźwignia pompy paliwa w zasięgu ręki", Do(0.70, 1.6, 6.66), 0.2, 1.3, "m");
         }
         var a = Idz((0, 1.05, 9.0), 0, 0.02, 125);       // między kojami do s 11,5
         a = Idz(a, -0.02, 0, 13);                         // do drzwi 24 (x −0,25)
