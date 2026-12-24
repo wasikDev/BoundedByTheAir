@@ -369,7 +369,7 @@ public partial class Gra : Node3D
         };
         siec.NowyGracz += () => { if (raportWyslany && raportBajty != null) siec.WyslijRaport(raportBajty); };
 
-        sim.UstawNaWodzie(new W3(0, 0, 0), Sim.Pogoda.WiatrZ * Jedn.Deg);   // dziobem pod wiatr pasatowy
+        sim.UstawNaWodzie(new W3(0, 0, 0), Sim.Pogoda.WiatrZ * Jedn.Deg); sim.ZakotwiczPrzedLotem();   // dziobem pod wiatr pasatowy
         prevPoz = sim.Poz; prevQ = sim.Q;
         sys.PoUstawieniu(sim, false);
         // misja zaczyna się z zimnego samolotu (wszystko wyłączone, załoga przeklikuje rozruch); --start=gotowy = silniki pracują
@@ -525,7 +525,7 @@ public partial class Gra : Node3D
     {
         poGrze = false;
         sys.Misja = new Misja(System.Environment.TickCount); sys.Ponton.Reset();
-        sim.UstawNaWodzie(new W3(0, 0, 0), Sim.Pogoda.WiatrZ * Jedn.Deg);
+        sim.UstawNaWodzie(new W3(0, 0, 0), Sim.Pogoda.WiatrZ * Jedn.Deg); sim.ZakotwiczPrzedLotem();
         if (startZimny) { sys.PoUstawieniu(sim, false); sys.ZimnyCiemny(sim); } else sys.Gotowy(sim, false);
         Reset();
     }
@@ -565,7 +565,7 @@ public partial class Gra : Node3D
         sim.Wiatr.ZKierunku = Sim.Pogoda.WiatrZ; sim.Wiatr.PredkoscKt = Sim.Pogoda.WiatrKt; sim.Wiatr.Turbulencja = Sim.Pogoda.Turb;
         Ocean.UstawStan(Sim.Pogoda.Morze);
         indMorza = 0;
-        if (sim.NaWodzie) { sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), Sim.Pogoda.WiatrZ * Jedn.Deg); prevPoz = sim.Poz; prevQ = sim.Q; }
+        if (sim.NaWodzie) { sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), Sim.Pogoda.WiatrZ * Jedn.Deg); sim.ZakotwiczPrzedLotem(); prevPoz = sim.Poz; prevQ = sim.Q; }
         GD.Print($"POGODA {Sim.Pogoda.NazwyKrotkie[(int)Sim.Pogoda.Rodzaj]} ziarno={Sim.Pogoda.Ziarno} godz={godz:F2} wiatr={Sim.Pogoda.WiatrZ:000}/{Sim.Pogoda.WiatrKt:F0}");
     }
 
@@ -1099,7 +1099,7 @@ public partial class Gra : Node3D
         var t = new float[Tel.Ile];
         var s = sim; var y_ponton = sys.Ponton;
         s.Q.Katy(out double kurs, out double poch, out double prze);
-        t[Tel.Ias] = (float)s.IasKt; t[Tel.Wys] = (float)s.Poz.Y; t[Tel.Vy] = (float)s.Vy; t[Tel.Kurs] = (float)kurs;
+        t[Tel.Ias] = (float)s.IasKt; t[Tel.PoWodzie] = (float)s.PoWodzieKt; t[Tel.Wys] = (float)s.Poz.Y; t[Tel.Vy] = (float)s.Vy; t[Tel.Kurs] = (float)kurs;
         t[Tel.Poch] = (float)poch; t[Tel.Prze] = (float)prze; t[Tel.Nz] = (float)s.Nz; t[Tel.Alfa] = (float)s.Alfa; t[Tel.Beta] = (float)s.Beta;
         t[Tel.SilaX] = (float)s.SilaWlasciwa.X; t[Tel.SilaY] = (float)s.SilaWlasciwa.Y; t[Tel.SilaZ] = (float)s.SilaWlasciwa.Z;
         t[Tel.OmX] = (float)s.Om.X; t[Tel.OmY] = (float)s.Om.Y; t[Tel.OmZ] = (float)s.Om.Z;
@@ -1490,6 +1490,7 @@ public partial class Gra : Node3D
         dzwiek.Ara(tel, KameraPoza ? null : MojFotel() switch { 0 => "L", 1 => "P", _ => null }, delta, sys.K);   // odbiorniki ARA w słuchawkach pilotów
         CelownikPrzelacz();
         if (tel.Length >= Tel.Ile) SamolotWizual.UstawSzyby(tel[Tel.Mokro], tel[Tel.Szron], (int)tel[Tel.Wycier], tel[Tel.Ias], czasGry);
+        if (tel.Length >= Tel.Ile) WodaKlatka(tel, poz, q, czas, delta);   // GraWoda.cs: klaskanie fal o dziób, chlusty na szyby
         InterkomGlosKlatka(tel, delta);
         pulpitEkran.Aktualizuj(tel, sys.K, MojKlucz(), KameraPoza, hud.Czysty, celownikWidok, delta);   // szyba, P.D.I., interkom, celownik
         StanowiskoRadia(tel, przyRadiu, delta);
@@ -1503,7 +1504,7 @@ public partial class Gra : Node3D
         if (Drgania.Dno.Nowe > 0) bryzgi.Uderzenie((float)Drgania.Dno.Nowe);
         bool przyziemienie = naWodzie && !poprzNaWodzie && poprzWPowietrzu > 1.5;   // skoki po falach na rozbiegu liczy Drgania.Dno
         poprzWPowietrzu = Drgania.Dno.WPowietrzu;
-        if (przyziemienie && tel[Tel.Ias] > 30)   // przyziemienie: rozbryzg spod redanu
+        if (przyziemienie && tel[Tel.PoWodzie] > 30)   // przyziemienie: rozbryzg spod redanu
         {
             var red = poz + q.Obroc(new W3(0, 0, 11.5) - sim.SrodekMasyModelu);
             Rozbryzg(new W3(red.X, Ocean.Wysokosc(red.X, red.Z, czas), red.Z), Math.Clamp(tel[Tel.Ias] / 80f, 0.4f, 1.3f));
@@ -2261,6 +2262,7 @@ public partial class Gra : Node3D
                     sim.UstawNaWodzie(new W3(0, 0, 0), Sim.Pogoda.WiatrZ * Jedn.Deg);
                 }
                 else sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), Sim.Pogoda.WiatrZ * Jedn.Deg);
+                sim.ZakotwiczPrzedLotem();
                 // nowa misja zaczyna się jak pierwsza (domyślnie zimny samolot); reset w trakcie lotu = szybki, silniki pracują
                 if (sys.Misja.Czas == 0 && startZimny) { sys.PoUstawieniu(sim, false); sys.ZimnyCiemny(sim); }
                 else sys.Gotowy(sim, false);
@@ -2288,7 +2290,7 @@ public partial class Gra : Node3D
             case Siec.PolNapraw:
                 sys.Napraw(sim); sim.Napraw(); siec.WyslijMeldunek("Wszystkie awarie naprawione."); break;
             case Siec.PolZimnyStart:
-                sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), Sim.Pogoda.WiatrZ * Jedn.Deg); sys.PoUstawieniu(sim, false); sys.ZimnyCiemny(sim); Reset();
+                sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), Sim.Pogoda.WiatrZ * Jedn.Deg); sim.ZakotwiczPrzedLotem(); sys.PoUstawieniu(sim, false); sys.ZimnyCiemny(sim); Reset();
                 siec.WyslijMeldunek("Zimny start: wszystko wyłączone. Rozruch wg wiersza TY: mechanik akumulatory, agregat, szyny, paliwo; piloci zapłon BOTH; U — mechanik komputerowy uruchamia silniki.");
                 break;
             case Siec.PolDepesza:
@@ -2755,7 +2757,9 @@ public static class Tel
         DrKier = 276, Atak = 277, CelKt = 278,   // pedały −1..1 (+ = prawy)
         // od 2026-12-23: działa przeciwlotnicze okrętu (Sim/ObronaOkretu.cs): na każde 3 wartości od Okr0 + 3·i (azymut i podniesienie lufy
         // względem okrętu [rad], stan: bity OkrOgien, OkrZniszczone + OkrStrzal · licznik strzałów), licznik rozprysków 8 cm i miejsce ostatniego
-        Okr0 = 279, /* 279..296 */ RozNr = 297, RozX = 298, RozY = 299, RozZ = 300, Ile = 301;
+        Okr0 = 279, /* 279..296 */ RozNr = 297, RozX = 298, RozY = 299, RozZ = 300,
+        // od 2026-12-24: prędkość pozioma po wodzie, kt (IAS na kotwicy to sam wiatr)
+        PoWodzie = 301, Ile = 302;
     public const int OkrIle = 3, OkrOgien = 1, OkrZniszczone = 2, OkrStrzal = 4;
     public const int CelZas = 1, CelMa = 2, CelPdi = 4, CelSeria = 8;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;

@@ -118,9 +118,9 @@ public partial class Dzwiek : Node3D
         Miks.Wiatr(tel[Tel.Tas], out double ww, out double gw);
         Ustaw(4, wiatr, ww, biblioteka ? 0 : gw * (wKabinie ? 0.6 * tlumSluch : 1.0), dt);
         bool naWodzie = tel[Tel.NaWodzie] > 0.5f;
-        Miks.Woda(naWodzie, tel[Tel.Ias], out double wo, out double go);
+        Miks.Woda(naWodzie, tel[Tel.PoWodzie], out double wo, out double go);
         Ustaw(5, woda, wo, biblioteka ? 0 : go, dt);
-        if (naWodzie && !poprzNaWodzie && wPowietrzuS > 1.5 && tel[Tel.Ias] > 30)   // krótkie skoki po falach: UderzenieFali
+        if (naWodzie && !poprzNaWodzie && wPowietrzuS > 1.5 && tel[Tel.PoWodzie] > 30)   // krótkie skoki po falach: UderzenieFali
         {
             Plusk(GlobalPosition, Math.Clamp(-tel[Tel.Vy] / 3f, 0.3f, 1.2f));
             UderzenieDna(Math.Clamp(-tel[Tel.Vy] / 3f, 0.3f, 1.2f));

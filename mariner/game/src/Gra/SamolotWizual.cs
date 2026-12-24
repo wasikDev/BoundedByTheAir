@@ -420,6 +420,9 @@ void fragment() {
         RuszWycieraczki(wyc, czas);
     }
 
+    /// <summary>Co klatkę: płaty wody z bryzgu dziobu na szybach (GraWoda.cs); wiek, siła, ziarno, strona.</summary>
+    public static void UstawChlusty(Vector4[] c) => szyba?.SetShaderParameter("chlust", c);
+
     // ---------------- wycieraczki z modelu (od RC5A: PIV_WYCIER_L/P) ----------------
     // Oś i zakres z extras węzła w modelu GPT (oś w układzie modelu, zakres 0–112°, 0 = pióro zaparkowane). Pióro wahadłowo
     // przechodzi cały zakres w tym samym rytmie co zbieranie wody w shaderze szyb (sin(3,2·t), prawa z przesunięciem 0,4 rad);

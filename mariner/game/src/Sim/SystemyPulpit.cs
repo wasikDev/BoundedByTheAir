@@ -89,9 +89,10 @@ public partial class Systemy
         // ---------- szyby: woda, szron, wycieraczki ----------
         bool chmura = ChmuraCzas > 0;
         // bryzg dziobowy zalewa szybę na garbie oporu (najmocniej 20–42 kt); na redanie dochodzą już tylko bryzgi po uderzeniach o falę
-        dno.Krok(dt, s.SilaWlasciwa.Y, s.NaWodzie, s.IasKt);
-        if (s.NaWodzie && s.IasKt > 12)
-            Mokro = Math.Min(1, Mokro + dt * 0.45 * Jedn.Smooth(12, 24, s.IasKt) * (1 - 0.95 * Jedn.Smooth(40, 58, s.IasKt)) * (0.7 + 0.3 * Ocean.Stan));
+        dno.Krok(dt, s.SilaWlasciwa.Y, s.NaWodzie, s.PoWodzieKt);
+        double poWodzie = s.PoWodzieKt;   // nie IAS: na kotwicy w wietrze 28 kt szyba sama zalewała się wodą
+        if (s.NaWodzie && poWodzie > 12)
+            Mokro = Math.Min(1, Mokro + dt * 0.45 * Jedn.Smooth(12, 24, poWodzie) * (1 - 0.95 * Jedn.Smooth(40, 58, poWodzie)) * (0.7 + 0.3 * Ocean.Stan));
         if (dno.Nowe > 0) Mokro = Math.Min(1, Mokro + 0.35 * dno.Nowe);
         if (chmura && tPowC > 0) Mokro = Math.Min(1, Mokro + dt / 25);
         // deszcz z pogody (Pogoda.cs): pod chmurą deszczową; ulewa zalewa szybę szybciej, niż zbiera jedna wycieraczka (0,25/s)

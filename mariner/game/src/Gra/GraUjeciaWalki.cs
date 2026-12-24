@@ -15,6 +15,7 @@
 //   dolot=m,stopy[,bok°[,s]]  s (domyślnie 6) przed ujęciem samolot staje tyle m od okrętu, kursem na niego (bok = odchylenie kursu)
 //   rozprysk=x,y,z  granat 8 cm okrętu pęka 1,5 s przed ujęciem tyle m w prawo, w górę i do tyłu od samolotu (kolejne trójki = kolejne granaty)
 //   mokro=0..1[,szron]  woda (i szron) na szybach trzymane na tej wartości, dopóki trwa ujęcie
+//   chlust=wiek[,siła[,strona]]  płat wody na szybach zatrzymany w tym wieku (s od dolotu)
 //   lot=stopy[,węzły]  1 s przed ujęciem samolot leci na tej wysokości (w burzy podstawa chmur jest na 300 m: wyżej nie pada)
 //   ulewa=1  razem z lot=: w najbliższym miejscu, gdzie mocno pada
 //   smugi=4  ujęcie czeka, aż leci tyle smug (najwyżej 8 s)
@@ -61,6 +62,8 @@ public partial class Gra
         var u = ujeciaW.Peek();
         if (u.P.TryGetValue("patrz", out var pa)) { var v = Liczby(pa); ja.Yaw = v[0] + (MojFotel() is int mf && mf >= 0 ? KierFoteli[mf] : 0); ja.Pitch = v[1]; }   // od razu, żeby broń zdążyła się obrócić
         if (u.P.TryGetValue("mokro", out var mk)) { var v = Liczby(mk); sys.Mokro = v[0]; sys.Szron = v.Length > 1 ? v[1] : 0; }
+        chlustProba = null;
+        if (u.P.TryGetValue("chlust", out var ch)) { var v = Liczby(ch); chlustProba = v[0]; chlusty[0] = new Vector4(v[0], v.Length > 1 ? v[1] : 0.8f, 7.3f, v.Length > 2 ? v[2] : 0); }
         if (u.P.TryGetValue("lot", out var lo) && u != ujecieLotOst && czasGry >= u.Czas - 1)
         {
             ujecieLotOst = u; var v = Liczby(lo);

@@ -81,9 +81,10 @@ public static class Drgania
         bool naWodzie = tel[Tel.NaWodzie] > 0.5f;
         float ias = Mathf.Max(0, tel[Tel.Ias]);
         float morze = tel.Length > Tel.Morze ? Mathf.Clamp(tel[Tel.Morze], 0.3f, 3f) : 1f;
+        float poWodzie = tel[Tel.PoWodzie];   // nie IAS: na kotwicy w burzy kabina drżała jak przy kołowaniu 28 kt
         // jednostajne szuranie dna po wodzie; pojedyncze uderzenia są osobno (Dno), w chwili, gdy kadłub naprawdę bije o falę
-        float cel = naWodzie ? Mathf.Clamp(ias / 60f, 0, 1.2f) * (0.16f + 0.14f * morze) : 0;
-        Dno.Krok(dt, tel[Tel.SilaY], naWodzie, ias);
+        float cel = naWodzie ? Mathf.Clamp(poWodzie / 60f, 0, 1.2f) * (0.16f + 0.14f * morze) : 0;
+        Dno.Krok(dt, tel[Tel.SilaY], naWodzie, poWodzie);
         Woda += (cel - Woda) * Mathf.Min(1, (float)dt * 4);
         // trzepotanie: od ok. 14° kąta natarcia (przed przeciągnięciem) — tylko w powietrzu
         float alfa = Mathf.RadToDeg(tel[Tel.Alfa]);
@@ -96,8 +97,11 @@ public static class Drgania
         Turbulencja = naWodzie ? 0 : nzSzum;
     }
 
-    /// <summary>Uderzenie dna: kadłub dzwoni ok. 6 Hz i gaśnie, −1,5…1,5.</summary>
-    static float Dzwoni(double hz, double faza = 0) => (float)(Dno.Wstrzas * Math.Sin(2 * Math.PI * hz * Dno.OdUderzenia + faza));
+    /// <summary>Lekkie klaśnięcia tylko drżą, mocne uderzenia rzucają kabiną: 0,3 zostaje 0,3, 1 daje 1,6, 1,5 daje 3 (zgadnięte).</summary>
+    static double Uderzylo => Dno.Wstrzas * (0.7 + 0.9 * Dno.Wstrzas);
+
+    /// <summary>Uderzenie dna: kadłub dzwoni ok. 6 Hz i gaśnie.</summary>
+    static float Dzwoni(double hz, double faza = 0) => (float)(Uderzylo * Math.Sin(2 * Math.PI * hz * Dno.OdUderzenia + faza));
 
     /// <summary>Drżenie kabiny względem oczu, w metrach (układ samolotu). Przesunięcie, nie obrót: tablica i ramy okien drżą,
     /// a horyzont stoi, tak jak widzi to człowiek w trzęsącym się samolocie. 1 mm to przy tablicy ok. 1,7 piksela (1080 linii).</summary>

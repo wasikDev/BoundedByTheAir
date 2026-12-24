@@ -200,7 +200,7 @@ public partial class Dzwiek
         if (zdarzenia && Drgania.Dno.Nowe is > 0 and var ud) UderzenieFali((float)ud, wKabinie);
         // woda wg prędkości po wodzie
         bool naWodzie = tel[Tel.NaWodzie] > 0.5f;
-        double v = Math.Max(0, tel[Tel.Ias]), wod = naWodzie ? 1 : 0;
+        double v = tel[Tel.PoWodzie], wod = naWodzie ? 1 : 0;
         Glosnosc(tlo[0], ref glT[0], wod * 0.45 * Math.Clamp(1 - v / 10, 0, 1), 4, dt);
         Glosnosc(tlo[1], ref glT[1], wod * 0.7 * Math.Clamp(v / 8, 0, 1) * Math.Clamp((50 - v) / 20, 0, 1), 4, dt, 0.85 + 0.3 * Math.Clamp(v / 40, 0, 1));
         Glosnosc(tlo[2], ref glT[2], wod * Math.Clamp((v - 28) / 25, 0, 1), 4, dt, 0.9 + 0.2 * Math.Clamp((v - 30) / 50, 0, 1));
@@ -249,7 +249,33 @@ public partial class Dzwiek
         AddChild(p);
         p.Play();
         p.Finished += p.QueueFree;
+        // mocne uderzenie: pod pluskiem tępy huk całego kadłuba i grzechot wyposażenia
+        if (wKabinie && sila > 0.45f) WKadlubie("woda_huk_dna", 0.55 + 0.6 * Math.Min(1, sila), 1.08f - 0.16f * Math.Min(1.2f, sila));
     }
+
+    /// <summary>Jednorazowe nagranie na szynie Samolot (filtr ścian kadłuba), z lekko losową wysokością; brak pliku = cisza.</summary>
+    void WKadlubie(string nazwa, double glosnosc, float wys)
+    {
+        var st = Nagr(nazwa);
+        if (st == null) return;
+        var p = new AudioStreamPlayer { Stream = st, Bus = Ustawienia.SzynaSamolot, VolumeDb = Db(glosnosc * tlumSluch), PitchScale = wys * (float)(0.95 + 0.1 * losKrok.NextDouble()) };
+        AddChild(p);
+        p.Play();
+        p.Finished += p.QueueFree;
+    }
+
+    /// <summary>Fala klaszcze o dziób przy małej prędkości (postój na kotwicy, kołowanie), sila 0..1.</summary>
+    public void KlasniecieFali(float sila, bool wKabinie)
+    {
+        if (sUderzenie == null) return;
+        var p = new AudioStreamPlayer { Stream = sUderzenie, Bus = Ustawienia.SzynaSamolot, VolumeDb = Db(0.10 + 0.35 * sila) + (wKabinie ? 2 : 0), PitchScale = (float)(0.62 + 0.25 * losKrok.NextDouble()) };
+        AddChild(p);
+        p.Play();
+        p.Finished += p.QueueFree;
+    }
+
+    /// <summary>Woda uderza w szyby kabiny, sila 0..1.</summary>
+    public void ChlustNaSzyby(float sila) => WKadlubie("woda_chlust_szyba", 0.12 + 0.45 * sila, 1);
 
     AudioStream? Nagr(string nazwa)
     {
