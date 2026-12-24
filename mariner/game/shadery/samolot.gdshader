@@ -282,9 +282,12 @@ void fragment() {
 			a += amb_kol[i] * w; ws += w;
 		}
 		a = ws > 0.001 ? a / ws : amb_kol[4];
-		AO = 0.0;              // bez otoczenia i odbić nieba od środka
-		AO_LIGHT_AFFECT = 0.0; // światło słońca przez okna i lampy działają normalnie
-		EMISSION = alb * a;
+		// zamiast nieba: światło przedziału. Jako otoczenie (dawniej EMISSION), więc SSAO kładzie cienie kontaktowe także na ścianach
+		IRRADIANCE = vec4(a, 1.0);
+		RADIANCE = vec4(a * 0.5, 1.0);
+		// punkt do cieni 7 cm w głąb kabiny: przy samej blasze zapas cienia (normal bias) wychodził na zewnątrz i słońce
+		// przeświecało smugami przez ściany bez okien
+		LIGHT_VERTEX = VERTEX + NORMAL * 0.07;
 	}
 	if (FRONT_FACING) {
 		if (ma_normal > 0.5) { NORMAL_MAP = texture(tex_normal, UV).rgb; NORMAL_MAP_DEPTH = sila_normal; }

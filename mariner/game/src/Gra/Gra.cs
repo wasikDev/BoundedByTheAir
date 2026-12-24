@@ -42,6 +42,7 @@ public partial class Gra : Node3D
     Checklisty checklisty = null!;
     bool testTrafienia; double testTrafCzas; int testTrafNr;
     Siec siec = null!;
+    InterkomGlosNode interkomGlos = null!;
     Hud hud = null!;
     Camera3D kamera = null!;
     SwiatloKabiny swiatloKabiny = null!;
@@ -192,13 +193,8 @@ public partial class Gra : Node3D
             wiz.AddChild(zewn);
             kokpit.UstawSilniki(zewn, V(sim.PozSmigiel[0]), V(sim.PozSmigiel[1]));
         }
-        if (wn.Jest)   // lampy kabinowe w przedziałach (bez cieni, mały zasięg; poszycie od zewnątrz ich nie łapie)
-            foreach (var (s, h) in new[] { (1.8, 2.0), (3.4, 3.9), (5.0, 3.8), (4.3, 1.9), (6.4, 1.9), (8.6, 2.8), (11.0, 2.8), (13.4, 3.2), (15.4, 2.9), (18.5, 3.4), (21.5, 4.2) })
-            {
-                var l = new OmniLight3D { Position = new Vector3(0, (float)h, (float)s), LightColor = new Color(1f, 0.88f, 0.72f), LightEnergy = 0.55f, OmniRange = 3.2f, ShadowEnabled = false };
-                wnetrze.AddChild(l);
-                kokpit.LampyPrzedzialow.Add(l);   // włącza mechanik: szyna 8, obwód D2, pokrętło 37 (KokpitMechanik.cs)
-            }
+        if (wn.Jest)   // lampy sufitowe w przedziałach (KokpitLampyPrzedzialow.cs)
+            kokpit.ZbudujLampyPrzedzialow(wnetrze);
         swiatloKabiny = new SwiatloKabiny { Name = "SwiatloKabiny" };   // światło odbite w przedziałach (sondy odbić)
         wnetrze.AddChild(swiatloKabiny);
         swiatloKabiny.Zbuduj(wnetrze, wiz.WnetrzeModelu);
@@ -208,6 +204,9 @@ public partial class Gra : Node3D
 
         siec = new Siec { Name = "Siec" };
         AddChild(siec);
+        interkomGlos = new InterkomGlosNode { Name = "InterkomGlos" };
+        AddChild(interkomGlos);
+        interkomGlos.Zbuduj(siec);
         siec.ZdarzenieOdebrane += NaZdarzenie;
         siec.PolecenieOdebrane += NaPolecenie;
         siec.Rozlaczono += st => { if (zrzut != "") { GD.Print($"ZRZUT {zrzut} rozlaczono status={st}"); GetTree().Quit(); } gra = false; poGrze = true; mapa.Otworz(false); kartka.Otworz(false); omow.Pokaz(false); raport = null; hud.ZamknijZgloszenie(); hud.PokazMenu(true, st); Input.MouseMode = Input.MouseModeEnum.Visible; };
@@ -1490,6 +1489,7 @@ public partial class Gra : Node3D
         dzwiek.Ara(tel, KameraPoza ? null : MojFotel() switch { 0 => "L", 1 => "P", _ => null }, delta, sys.K);   // odbiorniki ARA w słuchawkach pilotów
         CelownikPrzelacz();
         if (tel.Length >= Tel.Ile) SamolotWizual.UstawSzyby(tel[Tel.Mokro], tel[Tel.Szron], (int)tel[Tel.Wycier], tel[Tel.Ias], czasGry);
+        InterkomGlosKlatka(tel, delta);
         pulpitEkran.Aktualizuj(tel, sys.K, MojKlucz(), KameraPoza, hud.Czysty, celownikWidok, delta);   // szyba, P.D.I., interkom, celownik
         StanowiskoRadia(tel, przyRadiu, delta);
         if (tel.Length >= Tel.Ile && (int)tel[Tel.RadioKomNr] != radioKomNr)
@@ -1550,7 +1550,11 @@ public partial class Gra : Node3D
         dzwiek.AktualizujPogode(swiat, !KameraPoza, delta);
         {
             var sl = swiat.Slonce.LightColor * swiat.Slonce.LightEnergy;
-            swiatloKabiny.Aktualizuj(swiat.SwiatloNieba, sl, swiat.BlyskTeraz, delta);
+            swiatloKabiny.Aktualizuj(swiat.SwiatloNieba, sl, swiat.BlyskTeraz, kokpit.LampySufitowe, delta);
+            float zOczu = KameraPoza ? float.NaN : (ujecieOczy ?? OczyModel()).Z;
+            var doSlonca = (wnetrze.GlobalBasis.Inverse() * swiat.Slonce.GlobalBasis.Z).Normalized();
+            swiatloKabiny.AktualizujOkna(swiat.SwiatloNieba, sl, swiat.BlyskTeraz, doSlonca, zOczu, wlazL, wlazP);
+            kokpit.OczyZ = zOczu;
             kokpit.Adaptacja = swiat.Adaptacja;
             kokpit.Ekspozycja = swiat.Adaptacja * swiat.AdaptacjaWnetrza;
             SamolotWizual.UstawCelownik(swiat.Adaptacja);

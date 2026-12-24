@@ -57,6 +57,7 @@ public partial class Siec : Node
     public string Status = "";
     public double PrzesuniecieZegara;   // czas hosta − czas lokalny (klient)
     public bool PrzesuniecieUstalone;
+    public event Action<long, byte[]>? GlosOdebrany;          // interkom głosowy: nadawca, paczka µ-law (Gra/InterkomGlos.cs)
     public event Action<int, int>? ZdarzenieOdebrane;
     public event Action<int, int, long>? PolecenieOdebrane;
     public event Action<int, float>? KabinaZmieniona;        // host: gracz przestawił element kabiny
@@ -133,7 +134,7 @@ public partial class Siec : Node
     }
 
     /// <summary>Zgodność danych sieciowych hosta i klienta: podnieś Protokol przy zmianie RPC; resztę liczy się z układu telemetrii, kabiny i foteli.</summary>
-    const int Protokol = 5;   // 5: postawa 10–13 = poza samolotem (Sim/PozaSamolotem.cs), PolRyba; 4: zdrowie w liście i pozach (ZdrowieZalogi.Pakuj); 3: skrzynki amunicji w liście graczy; 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
+    const int Protokol = 6;   // 5: postawa 10–13 = poza samolotem (Sim/PozaSamolotem.cs), PolRyba; 4: zdrowie w liście i pozach (ZdrowieZalogi.Pakuj); 3: skrzynki amunicji w liście graczy; 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
     static string WersjaSieci
     {
         get
@@ -723,6 +724,29 @@ public partial class Siec : Node
 
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 3)]
     void KabinaZmiany_(byte[] zmiany) => ZmianyKabinyOdebrane?.Invoke(zmiany);
+
+    // ---------------- interkom głosowy ----------------
+    // Paczka 20 ms µ-law (Sim/InterkomGlos.cs). Klient → host → pozostali; nieuporządkowane i bez ponawiania (zgubiona paczka = trzask, nie opóźnienie).
+    public void WyslijGlos(byte[] paczka)
+    {
+        if (JestHostem) Rpc(MethodName.GlosOdHosta, MojeId, paczka);
+        else if (Polaczony) RpcId(1, MethodName.GlosDoHosta, paczka);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered, TransferChannel = 5)]
+    void GlosDoHosta(byte[] paczka)
+    {
+        if (!JestHostem || paczka.Length is < 1 or > 400) return;
+        long nadawca = Multiplayer.GetRemoteSenderId();
+        GlosOdebrany?.Invoke(nadawca, paczka);
+        Rpc(MethodName.GlosOdHosta, nadawca, paczka);   // klient nadawcy sam siebie pomija
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered, TransferChannel = 5)]
+    void GlosOdHosta(long nadawca, byte[] paczka)
+    {
+        if (nadawca != MojeId && paczka.Length is >= 1 and <= 400) GlosOdebrany?.Invoke(nadawca, paczka);
+    }
 
     public void WyslijMeldunek(string tekst)
     {
