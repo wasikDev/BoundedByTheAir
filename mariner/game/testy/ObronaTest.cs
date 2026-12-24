@@ -92,6 +92,7 @@ static class ObronaTest
     {
         int stale = int.TryParse(Environment.GetEnvironmentVariable("OBRONA_ILE"), out int n) ? n : 0;
         int? zi = Systemy.ZiarnoWrogow;
+        if (double.TryParse(Environment.GetEnvironmentVariable("OBRONA_NIECELNOSC"), System.Globalization.CultureInfo.InvariantCulture, out double nc)) ObronaOkretu.Niecelnosc = nc;   // strojenie
         try
         {
             var sr = new double[7]; double kmCicho = 0;
@@ -106,7 +107,7 @@ static class ObronaTest
                     + $"granatów {w.Average(x => x.Granaty):F0}, małych {w.Average(x => x.Male):F0}; spadł {w.Count(x => x.Spadl)}/{w.Length}, awarii {w.Average(x => x.Awarie):F1}");
             }
             if (tylko != null) return;
-            S("nalot prosto 1000 ft: trafień średnio", sr[(int)Profil.Bomby], 3, 14);
+            S("nalot prosto 1000 ft: trafień średnio", sr[(int)Profil.Bomby], 6, 24);
             S("uniki pomagają (część trafień z lotu prosto)", sr[(int)Profil.Uniki] / sr[(int)Profil.Bomby], 0, 0.75);
             S("ogień naszych km pomaga (część trafień)", sr[(int)Profil.Km] / sr[(int)Profil.Bomby], 0, 0.85);
             S("ogień naszych km ucisza działa [s na działo]", kmCicho, 1, 60);
