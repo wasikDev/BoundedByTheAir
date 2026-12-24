@@ -16,6 +16,8 @@ Co poprawia względem GPT:
 Oszklenie, ramy szyb i wycieraczki zostają w PBM3D_gra.glb (shader szyb, deszcz, widok z zewnątrz); z osłony kabiny przechodzi
 tylko wykładzina i listwy od środka (OSLONA_liner, OSLONA_rail). Węzły PIV_*, INST_*, PED_*, QUAD_* mają nazwy i osie bez zmian.
 
+Potem uruchomić kokpit_1_0_ruchome.py (wydziela klikalne pokrętła i przyciski ze scalonych brył).
+
 Użycie: python kokpit_1_0.py <PBM3D_Cockpit_HD.glb> <Nomenclature.jpg> <PBM3D_gra.glb wejściowy> <katalog assets>
 PBM3D_gra.glb wejściowy = wersja sprzed kokpitu 1.0 (main c769b27). Ponowne uruchomienie na już wyciętym PBM3D_gra.glb nic w nim nie zmienia.
 """

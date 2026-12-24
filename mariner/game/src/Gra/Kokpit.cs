@@ -136,14 +136,14 @@ public partial class Kokpit : Node3D
         ["DRZWI_BOMB"] = (Array.Empty<Ruch>(), "INST_22", 0.02f),
         ["ZRZUT_AWAR"] = (Array.Empty<Ruch>(), "INST_24", 0.02f),
         ["REFL_L"] = (new[] { Rx("PIV_SPOT_L_switch", 20, -20) }, "", 0.010f),
-        ["REFL_L_AZ"] = (new[] { Rz("PIV_SPOT_L_yaw", -60, 60) }, "SPOT_L", 0.03f),
-        ["REFL_L_EL"] = (new[] { new Ruch("PIV_SPOT_L_pitch", new Vector3(-1, 0, 0), false, new[] { -20f, 70f }) }, "", 0f),
-        ["STACJA_L"] = (new[] { Rz("PIV_STATION_L_volume", 0, 270) }, "", 0.014f),
+        ["REFL_L_AZ"] = (new[] { Rz("PIV_SPOT_L_yaw", -60, 60) }, "SPOT_L_yaw_moving", 0.02f),
+        ["REFL_L_EL"] = (new[] { new Ruch("PIV_SPOT_L_pitch", new Vector3(-1, 0, 0), false, new[] { -20f, 70f }) }, "SPOT_L_lens", 0.03f),
+        ["STACJA_L"] = (new[] { Rz("PIV_ICS_GLOSN_L", 135, -135) }, "", 0.014f),
         ["TECZKA_L"] = (new[] { new Ruch("PIV_DATA_CASE_L_lid", new Vector3(-1, 0, 0), false, new[] { 0f, 100f }) }, "", 0.05f),
         ["REFL_P"] = (new[] { Rx("PIV_SPOT_R_switch", 20, -20) }, "", 0.010f),
-        ["REFL_P_AZ"] = (new[] { Rz("PIV_SPOT_R_yaw", -60, 60) }, "SPOT_R", 0.03f),
-        ["REFL_P_EL"] = (new[] { new Ruch("PIV_SPOT_R_pitch", new Vector3(-1, 0, 0), false, new[] { -20f, 70f }) }, "", 0f),
-        ["STACJA_P"] = (new[] { Rz("PIV_STATION_R_volume", 0, 270) }, "", 0.014f),
+        ["REFL_P_AZ"] = (new[] { Rz("PIV_SPOT_R_yaw", -60, 60) }, "SPOT_R_yaw_moving", 0.02f),
+        ["REFL_P_EL"] = (new[] { new Ruch("PIV_SPOT_R_pitch", new Vector3(-1, 0, 0), false, new[] { -20f, 70f }) }, "SPOT_R_lens", 0.03f),
+        ["STACJA_P"] = (new[] { Rz("PIV_ICS_GLOSN_P", 135, -135) }, "", 0.014f),
         ["TECZKA_P"] = (new[] { new Ruch("PIV_MAP_CASE_R_lid", new Vector3(-1, 0, 0), false, new[] { 0f, 100f }) }, "", 0.05f),
         ["IFF_OSL_1"] = (new[] { Rx("PIV_IFF_guard_1", 0, -100) }, "", 0.008f),
         ["IFF_1"] = (new[] { Rx("PIV_IFF_sw_1", 20, -20) }, "", 0.007f),
@@ -168,6 +168,7 @@ public partial class Kokpit : Node3D
     readonly MeshInstance3D?[] bezpSmigla = new MeshInstance3D?[2];
     SpotLight3D? uvL, uvP, reflL, reflP;
     OmniLight3D? podswDol, podswGora;
+    readonly OmniLight3D?[] swiatloTablicy = new OmniLight3D?[2];   // PANEL LIGHTS pilota i drugiego pilota (KokpitPiloci.cs)
     /// <summary>Adaptacja oka z Swiat (1 dzień … 3,5 noc): lampy kabinowe świecą słabiej, gdy ekspozycja jest podbita.</summary>
     public float Adaptacja = 1;
     /// <summary>Całe podbicie ekspozycji obrazu (noc × wnętrze kadłuba) — do znaków świecących, które mają wyglądać zawsze tak samo.</summary>
@@ -207,7 +208,7 @@ public partial class Kokpit : Node3D
         {
             var d = Kabina.Def[i];
             var e = new ElWiz { Idx = i };
-            if (Wiz.TryGetValue(d.Id, out var w) || WizMech.TryGetValue(d.Id, out w) || WizRadio.TryGetValue(d.Id, out w) || WizNav.TryGetValue(d.Id, out w) || WizRadar.TryGetValue(d.Id, out w) || WizAw.TryGetValue(d.Id, out w) || WizWlaz.TryGetValue(d.Id, out w) || WizLampki.TryGetValue(d.Id, out w) || WizBom.TryGetValue(d.Id, out w))
+            if (Wiz.TryGetValue(d.Id, out var w) || WizMech.TryGetValue(d.Id, out w) || WizRadio.TryGetValue(d.Id, out w) || WizNav.TryGetValue(d.Id, out w) || WizRadar.TryGetValue(d.Id, out w) || WizAw.TryGetValue(d.Id, out w) || WizWlaz.TryGetValue(d.Id, out w) || WizPil.TryGetValue(d.Id, out w) || WizLampki.TryGetValue(d.Id, out w) || WizBom.TryGetValue(d.Id, out w))
             {
                 foreach (var r in w.Ruchy) Dodaj(e, r);
                 e.Promien = w.R;
@@ -220,6 +221,7 @@ public partial class Kokpit : Node3D
                 e.Chwyt = ToLocal(dzw.GetParentNode3D().GlobalTransform * (td * new Vector3(-ChwytDzw, 0, 0)));
             if (WizDod.TryGetValue(d.Id, out var dod))
                 foreach (var r in dod) { int przed = e.Czesci.Count; Dodaj(e, r); if (e.Czesci.Count > przed) e.Kotwice.Add(e.Czesci[^1].N); }
+            DodajKlamki(e, d.Id);
             if (e.Kotwica != null && e.Promien > 0) elementy.Add(e);
             else if (e.Czesci.Count > 0) elementy.Add(e);
         }
@@ -382,6 +384,7 @@ public partial class Kokpit : Node3D
         podswDol = new OmniLight3D { Position = new Vector3(0, 3.0f, 2.90f), LightColor = new Color(1f, 0.85f, 0.7f), OmniRange = 0.6f, LightEnergy = 0, ShadowEnabled = false };
         podswGora = new OmniLight3D { Position = new Vector3(0, 3.45f, 2.90f), LightColor = new Color(1f, 0.85f, 0.7f), OmniRange = 0.8f, LightEnergy = 0, ShadowEnabled = false };
         AddChild(podswDol); AddChild(podswGora);
+        ZbudujSwiatlaTablicy();
     }
 
     SpotLight3D? Reflektor(string wezel, Color kol, float zasieg, float kat, bool doRodzica = false)
@@ -572,10 +575,11 @@ public partial class Kokpit : Node3D
         if (podswGora != null) podswGora.LightEnergy = pr * k.W[Kabina.I("PODSW_GORA")] * 0.6f;
         if (reflL != null) reflL.LightEnergy = pr * (k.Wl(Kabina.I("REFL_L")) ? 1.5f : 0);
         if (reflP != null) reflP.LightEnergy = pr * (k.Wl(Kabina.I("REFL_P")) ? 1.5f : 0);
+        ZarzSwiatlaTablicy(k, pr);
         {   // lampy kokpitu przy podbitej nocnej ekspozycji nie przepalają kabiny (oko i tak przywyka do jasnych lamp)
             float t1 = 1f / Mathf.Sqrt(Math.Max(1f, Adaptacja));
             var sw = Vector3.Zero;
-            foreach (var l in new Light3D?[] { uvL, uvP, podswDol, podswGora, reflL, reflP })
+            foreach (var l in new Light3D?[] { uvL, uvP, podswDol, podswGora, reflL, reflP, swiatloTablicy[0], swiatloTablicy[1] })
                 if (l != null) { l.LightEnergy *= t1; sw += new Vector3(l.LightColor.R, l.LightColor.G, l.LightColor.B) * l.LightEnergy; }
             SwiatloLamp = sw;
         }
@@ -607,9 +611,11 @@ public partial class Kokpit : Node3D
             bool wlaz = Array.IndexOf(iWl, e.Idx) >= 2;   // włazy: krok do framugi wlicza się w zasięg ręki
             var otw = wlaz ? UchwytOtwartego(e.Idx) : null;
             zasieg = e.Idx == klapa ? 2.1f : e.Idx == ogien ? 2.6f : wlaz ? 1.7f : zasRek;
+            // zapas dookoła przełącznika liczony od środka widocznej części, nie od osi w płycie: inaczej łapało pod dźwigienką, a nad nią nie
+            var widac = otw == null && PoprawionyZapas ? SrodekBryly(e, poczatek, kierunek) : null;
             for (int k = -1; k < e.Kotwice.Count; k++)
             {
-                var p = k < 0 && otw is { } uo ? uo : k < 0 && e.Chwyt is Vector3 chw ? chw : ToLocal((k < 0 ? e.Kotwica : e.Kotwice[k]).GlobalPosition);
+                var p = k < 0 && widac is { } wb ? wb : k < 0 && otw is { } uo ? uo : k < 0 && e.Chwyt is Vector3 chw ? chw : ToLocal((k < 0 ? e.Kotwica : e.Kotwice[k]).GlobalPosition);
                 var d = p - poczatek;
                 float t = d.Dot(kierunek);
                 if (t < 0.05f || t > zasieg) continue;
