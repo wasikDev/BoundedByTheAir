@@ -459,6 +459,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--mokro=")) { var p = a[8..].Split(','); sys.Mokro = double.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture); if (p.Length > 1) sys.Szron = double.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture); }   // zrzuty: woda (i szron) na szybach od startu
             else if (a.StartsWith("--zmiana_pogody=")) Misja.ZmianaPogodyPo = double.Parse(a[16..], System.Globalization.CultureInfo.InvariantCulture);   // s misji do frontu
             else if (a.StartsWith("--pogoda=")) pogodaStart = int.Parse(a[9..]);   // 0 pogodnie, 1 zachmurzenie, 2 szkwały, 3 burza, −1 losowo
+            else if (a == "--lornetka") lornetkaZrzut = true;   // zrzuty: lornetka przy oczach (GraLornetka.cs)
             else if (a.StartsWith("--latarka=")) ja.Latarka = byte.Parse(a[10..]);   // zrzuty: 1 czerwona, 2 biała (Gra/Latarka.cs)
             else if (a.StartsWith("--pora=")) { var p = a[7..].Split(':'); poraGodz = int.Parse(p[0]) + (p.Length > 1 ? int.Parse(p[1]) / 60.0 : 0); }   // np. --pora=18:10
             else if (a.StartsWith("--przy_celu="))   // zrzuty/próby: w powietrzu, N km na zachód od okrętu z misji, kursem na niego
@@ -763,7 +764,7 @@ public partial class Gra : Node3D
             if (!s.Moja || s.Bot) continue;
             moja = k;
             if (moja != bronPoprz) { bronPoprz = moja; spustWyslany = false; stanWyslany = -1; }   // nowe stanowisko: inni znają stan innego km
-            bool mozna = !hud.MenuWidoczne && !hud.Pisze && !Zewnatrz && Input.MouseMode == Input.MouseModeEnum.Captured && Sprawny();
+            bool mozna = !hud.MenuWidoczne && !hud.Pisze && !Zewnatrz && Input.MouseMode == Input.MouseModeEnum.Captured && Sprawny() && !lornetka;
             if (k.StartsWith("WAIST") && pas.WisiNaPasie) mozna = false;   // wisi na pasie: ręce puściły spust
             if (celujTest) CelujProba(s, vKlatki);
             s.Spust = celujTest && celujOgien || ogienTest && czasGry > 2 || mozna && Input.IsMouseButtonPressed(MouseButton.Left);
@@ -818,7 +819,7 @@ public partial class Gra : Node3D
             if (Input.IsActionJustPressed("depesza_poprz")) wybranaDepesza = (wybranaDepesza + n - 1) % n;
             if (Input.IsActionJustPressed("depesza_nadaj")) NadajWybrana(wybranaDepesza);
             if (Input.IsActionJustPressed("depesza_stop")) siec.WyslijPolecenie(Siec.PolDepesza, -1);
-            if (Input.IsActionJustPressed("namiar_dz")) siec.WyslijPolecenie(Siec.PolNamiar, 0);
+            if (NamiarWcisniety()) siec.WyslijPolecenie(Siec.PolNamiar, 0);
         }
         else if (kluczSpacja) { kluczSpacja = false; UstawElement(ik, 0); }
         // co nadaję (lokalnie, z klucza w kabinie — też klucz automatyczny i klucz innego gracza)
@@ -855,7 +856,7 @@ public partial class Gra : Node3D
         if (!przyRadiu)
         {
             bool przyRadarze = PrzyStanowisku("radar", -0.72f, 4.95f);
-            if (przyRadarze && Input.IsActionJustPressed("namiar_dz") && !hud.MenuWidoczne && !mapa.Visible && !Zewnatrz) siec.WyslijPolecenie(Siec.PolKontakt, 0);
+            if (przyRadarze && NamiarWcisniety() && !hud.MenuWidoczne && !mapa.Visible && !Zewnatrz) siec.WyslijPolecenie(Siec.PolKontakt, 0);
             string radar = t.Length >= Tel.Ile && przyRadarze ? PanelRadaru(t) : "";
             hud.PokazRadio(radar);
             return;
@@ -1267,7 +1268,7 @@ public partial class Gra : Node3D
         if (gra && !hud.MenuWidoczne && !hud.Kolo.Otwarte)
         {   // w fotelu (poza wieżyczkami i burtami) kursor do klikania; Alt trzymany = rozglądanie myszą
             int mf = MojFotel();
-            bool stanowiskoBroni = mf >= 0 && (KluczeFoteli[mf].StartsWith("turret") || KluczeFoteli[mf].StartsWith("waist")) || celownikWidok;
+            bool stanowiskoBroni = mf >= 0 && (KluczeFoteli[mf].StartsWith("turret") || KluczeFoteli[mf].StartsWith("waist")) || celownikWidok || lornetka;
             bool chce = mapa.Visible || kartka.Visible || mf >= 0 && !stanowiskoBroni && !Zewnatrz && !DrazekMyszy && !Input.IsKeyPressed(Key.Alt) && (zrzut == "" || myszTest != null);
             if (chce != kursor || Input.MouseMode != (chce ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured))
             {
@@ -1408,6 +1409,7 @@ public partial class Gra : Node3D
         Drgania.Krok(tel, delta);
         KrokGlowy(tel, delta);
         wstrzas.Krok((float)delta);   // odrzut własnego km (WstrzasStrzelca.cs)
+        LornetkaKrok(qG, delta);   // GraLornetka.cs
         W3 kamSw; Basis kamBaza;
         var oczyModel = (ujecieOczy ?? OczyModel()) + ujeciePrzes;
         if (widok3)
@@ -1419,11 +1421,11 @@ public partial class Gra : Node3D
             var lok = ObrotCiala((float)delta) * new Basis(Vector3.Up, ja.Yaw) * new Basis(Vector3.Right, ja.Pitch) * new Basis(PatrzSiadania());
             var oko = oczyModel + lok * wstrzas.Przesuniecie(Ustawienia.D.KomfortKamery);
             var wzgl = new W3(oko.X, oko.Y, oko.Z) - sim.SrodekMasyModelu;
-            float ruchGlowy = SilaRuchuGlowy();
+            float ruchGlowy = SilaRuchuGlowy() * (WidokLornetki ? 0.3f : 1);   // lornetka: łokcie przy ciele, głowa mniej kiwa
             if (!NaZewnatrz) { var dk = Drgania.Kabina() * (celownikWidok ? 0 : MojFotel() >= 0 && BronFotela(MojFotel()) >= 0 ? 0.3f : 1); wzgl += new W3(dk.X, dk.Y, dk.Z); }   // drży kabina, horyzont stoi
             kamSw = poz + q.Obroc(wzgl + glowaCiala.Poz * ruchGlowy);
             var kg = V3(glowaCiala.Kat) * ruchGlowy;
-            kamBaza = NaZewnatrz && zew!.S == PozaSamolotem.Stan.Plywa ? KameraPlywaka() : new Basis(qG) * Basis.FromEuler(kg) * lok * Drgania.Glowa() * wstrzas.Obrot(Ustawienia.D.KomfortKamery, fovAkt) * PrzechylKamery((float)delta);   // drżenie głowy: silniki, fale, trzepotanie (Drgania.cs)
+            kamBaza = NaZewnatrz && zew!.S == PozaSamolotem.Stan.Plywa ? KameraPlywaka() : new Basis(lornetkaQ) * Basis.FromEuler(kg) * lok * (WidokLornetki ? RekaLornetki() : Basis.Identity) * Drgania.Glowa() * wstrzas.Obrot(Ustawienia.D.KomfortKamery, WidokLornetki ? FovLornetki : fovAkt) * PrzechylKamery((float)delta);   // drżenie głowy: silniki, fale, trzepotanie (Drgania.cs)
         }
         else
         {
@@ -1514,7 +1516,7 @@ public partial class Gra : Node3D
         // a gracz na za dużego; z zewnątrz szerzej
         fovAkt = Mathf.Lerp(fovAkt, zoomFov, 1 - Mathf.Exp(-12f * (float)delta));
         CelownikKamera(ref kamSw, ref kamBaza, poz, q, tel);   // GraCelownik.cs: widok przez celownik bombowy
-        kamera.Fov = fovZrzutu > 0 ? fovZrzutu : celownikWidok ? celFov : Zewnatrz ? 70f : fovAkt;
+        kamera.Fov = fovZrzutu > 0 ? fovZrzutu : celownikWidok ? celFov : Zewnatrz ? 70f : WidokLornetki ? FovLornetki : fovAkt;
         kamera.GlobalTransform = new Transform3D(kamBaza, SamolotWizual.Wek(kamSw - poczatek));
 
         {
@@ -1605,9 +1607,10 @@ public partial class Gra : Node3D
             var doModelu = kokpit.GlobalTransform.AffineInverse();
             var dir = (doModelu.Basis * kamera.ProjectRayNormal(pozKursora)).Normalized();
             var oko = doModelu * kamera.GlobalPosition;
-            celEl = przeciagany >= 0 ? przeciagany : DrazekTrzyma ? -1 : kokpit.Celuj(oko, dir);
+            celEl = przeciagany >= 0 ? przeciagany : DrazekTrzyma || lornetka ? -1 : kokpit.Celuj(oko, dir);
         }
         while (meldunki.Count > 0 && czasGry - meldunki[0].Czas > 14) meldunki.RemoveAt(0);
+        hud.Lornetka = lornetka;
         hud.PokazKabine(celEl, sys.K, KameraPoza, meldunki, mojeStanowisko, czasGry, pozKursora, kursor);
         hud.Pokaz(hudTel ? tel : null, siec, MojFotel(), ja, Zewnatrz, kom, BliskiFotel());
         PodpowiedzPoza();
@@ -2124,7 +2127,7 @@ public partial class Gra : Node3D
     public override void _UnhandledInput(InputEvent e)
     {
         if (!gra || hud.MenuWidoczne) return;
-        if (CelownikWejscie(e) || DrazekWejscie(e)) return;
+        if (CelownikWejscie(e) || LornetkaWejscie(e) || DrazekWejscie(e)) return;
         if (!Sprawny() && e is InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right }) return;   // nieprzytomny i zabity nie klika
         // kabina: LPM klik / przeciąganie dźwigni, PPM w dół, kółko ±
         if (e is InputEventMouseButton kb && !Zewnatrz)
@@ -2193,7 +2196,7 @@ public partial class Gra : Node3D
             }
             else
             {
-                float czul = 0.003f * fovAkt / Ustawienia.D.PoleWidzenia;   // przy przybliżeniu wolniej
+                float czul = 0.003f * (WidokLornetki ? FovLornetki : fovAkt) / Ustawienia.D.PoleWidzenia;   // przy przybliżeniu wolniej
                 ja.Yaw -= mysz.X * czul;
                 ja.Pitch = Mathf.Clamp(ja.Pitch - mysz.Y * czul, -1.4f, 1.4f);
                 if (MojFotel() is int f && f >= 0 && KluczeFoteli[f] != "turret_dorsal")   // grzbietowa: pełne 360°

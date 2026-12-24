@@ -683,6 +683,12 @@ void fragment() {
 
     // ---------------- wieżyczki i km burtowe (od M05.28) ----------------
     // węzły WIEZ_<grupa>_AZ / _EL (+ szkło SZYBY_…) z początkiem w osi obrotu; grupa ogonowa ma km skierowane do tyłu
+    /// <summary>Lornetka u strzelca: jego km z muszką stoją na linii wzroku, więc na ten czas znikają z jego ekranu (inni je widzą). null = widać wszystkie.</summary>
+    public void UkryjKm(string? klucz)
+    {
+        foreach (var (k, b) in bron) foreach (var n in new[] { b.El, b.ElS }) if (n != null) n.Visible = k != klucz;
+    }
+
     sealed class Bron { public Node3D? Az, AzS, El, ElS; public Vector3 PAz, PEl; public bool Tyl; }
     readonly Dictionary<string, Bron> bron = new();
     readonly Dictionary<bool, (Node3D? N, Node3D? S, Vector3 P0)> wlazy = new();

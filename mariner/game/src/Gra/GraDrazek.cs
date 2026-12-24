@@ -1,6 +1,7 @@
 // Drążek myszą w fotelu pilota: ` albo 8 włącza i wyłącza, mysz wychyla drążek, PPM stawia go na środku.
 // Po chwili bez ruchu myszy drążek sam wraca na środek (Ustawienia: po ilu sekundach, 0 = nie wraca).
 // Alt (trzymany) = rozglądanie i klikanie celownikiem na środku ekranu; drążek zostaje wtedy tam, gdzie był.
+// Lornetka (B) zabiera mysz tak samo jak Alt.
 // Kółko dalej przybliża. Działa też w kamerze zewnętrznej (Alt = obrót kamery). Położenie: Sim/DrazekMyszy.cs.
 using Godot;
 using Mariner.Sim;
@@ -16,7 +17,7 @@ public partial class Gra
 
     bool DrazekMyszy => drazekWl && MojFotel() is 0 or 1;
     /// <summary>Mysz rusza teraz drążkiem (bez Altu); klikanie i celowanie w przełączniki jest wtedy wyłączone.</summary>
-    bool DrazekTrzyma => DrazekMyszy && !Input.IsKeyPressed(Key.Alt);
+    bool DrazekTrzyma => DrazekMyszy && !Input.IsKeyPressed(Key.Alt) && !lornetka;
 
     void DrazekKrok(double delta)
     {
@@ -30,7 +31,7 @@ public partial class Gra
         }
         if (!pilot) drazekWl = false;                       // wstał: po powrocie na fotel znów zwykły kursor
         if (!drazekWl || !Sprawny()) Wejscie.Drazek.Srodek();
-        if (drazekTest == null) Wejscie.Drazek.Krok(delta, Ustawienia.D.PowrotDrazka, Input.IsKeyPressed(Key.Alt));
+        if (drazekTest == null) Wejscie.Drazek.Krok(delta, Ustawienia.D.PowrotDrazka, Input.IsKeyPressed(Key.Alt) || lornetka);
         if (Input.MouseMode != Input.MouseModeEnum.Captured) drazekOd = Time.GetTicksMsec() + 60;
 
         if (wskaznikDrazka == null) { wskaznikDrazka = new WskaznikDrazka { Name = "WskaznikDrazka" }; hud.AddChild(wskaznikDrazka); hud.MoveChild(wskaznikDrazka, 0); }
