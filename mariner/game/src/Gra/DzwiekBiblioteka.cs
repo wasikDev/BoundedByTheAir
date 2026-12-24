@@ -250,12 +250,14 @@ public partial class Dzwiek
         p.Play();
         p.Finished += p.QueueFree;
         // mocne uderzenie: pod pluskiem tępy huk całego kadłuba i grzechot wyposażenia
-        if (wKabinie && sila > 0.45f) ZSyntezy(hukDna ??= Strumien(Synteza.HukDna(), false), 0.55 + 0.6 * Math.Min(1, sila), 1.08f - 0.16f * Math.Min(1.2f, sila));
+        if (wKabinie && sila > 0.45f) WKadlubie("woda_huk_dna", 0.55 + 0.6 * Math.Min(1, sila), 1.08f - 0.16f * Math.Min(1.2f, sila));
     }
 
-    AudioStreamWav? hukDna, chlustSzyba;
-    void ZSyntezy(AudioStreamWav st, double glosnosc, float wys)
+    /// <summary>Jednorazowe nagranie na szynie Samolot (filtr ścian kadłuba), z lekko losową wysokością; brak pliku = cisza.</summary>
+    void WKadlubie(string nazwa, double glosnosc, float wys)
     {
+        var st = Nagr(nazwa);
+        if (st == null) return;
         var p = new AudioStreamPlayer { Stream = st, Bus = Ustawienia.SzynaSamolot, VolumeDb = Db(glosnosc * tlumSluch), PitchScale = wys * (float)(0.95 + 0.1 * losKrok.NextDouble()) };
         AddChild(p);
         p.Play();
@@ -273,7 +275,7 @@ public partial class Dzwiek
     }
 
     /// <summary>Woda uderza w szyby kabiny, sila 0..1.</summary>
-    public void ChlustNaSzyby(float sila) => ZSyntezy(chlustSzyba ??= Strumien(Synteza.ChlustSzyba(), false), 0.12 + 0.45 * sila, 1);
+    public void ChlustNaSzyby(float sila) => WKadlubie("woda_chlust_szyba", 0.12 + 0.45 * sila, 1);
 
     AudioStream? Nagr(string nazwa)
     {

@@ -74,11 +74,6 @@ static class WodaRuchTest
             }
             spr($"wodowanie, morze {morze:F1}: seria uderzeń o fale", dotknal && n >= 4 && maks > 0.4, $"{n} uderzeń, najmocniejsze {maks:F2}, dno {g:F1} g, na końcu {s.PoWodzieKt:F1} kt po wodzie");
         }
-        foreach (var (nazwa, d) in new[] { ("huk dna", Mariner.Audio.Synteza.HukDna()), ("chlust na szyby", Mariner.Audio.Synteza.ChlustSzyba()) })
-        {
-            double m = 0; foreach (var v in d) m = Math.Max(m, float.IsNaN(v) ? 9 : Math.Abs(v));
-            spr($"dźwięk {nazwa}: poprawny, wygasa", m is > 0.8 and < 1 && Math.Abs(d[^1]) < 0.02, $"szczyt {m:F2}, koniec {Math.Abs(d[^1]):F3}");
-        }
         Ocean.UstawStan(1.0);
     }
 

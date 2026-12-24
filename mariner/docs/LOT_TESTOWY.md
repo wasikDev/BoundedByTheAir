@@ -312,7 +312,7 @@ Punkt wyjścia: użytkownik wybrał „Ruch i odczucie lotu” jako to, co najba
 - **Kotwica na starcie** (`ZakotwiczPrzedLotem`): każdy lot z wody zaczyna się na kotwicy. Wybiera ją gaz (5 kN ciągu jednego silnika) albo klawisz 4.
 - **Prędkość po wodzie** (`Tel.PoWodzie`): dźwięk wody, drżenie i mokra szyba brały prędkość z wiatrem (IAS), więc w burzy na kotwicy gra
   zachowywała się jak przy kołowaniu 28 kt.
-- **Uderzenia dna**: siła wstrząsu rośnie szybciej niż siła uderzenia (0,3 → 0,3; 1 → 1,6), mocne mają tępy huk i grzechot (`Synteza.HukDna`).
+- **Uderzenia dna**: siła wstrząsu rośnie szybciej niż siła uderzenia (0,3 → 0,3; 1 → 1,6), mocne mają tępy huk i grzechot (nagranie `woda_huk_dna`).
   Fizyka uderzeń i próg pękania dna bez zmian.
 - **Dziób w fali** (`Sim/NurekDziobu`, `Gra/GraWoda.cs`): poniżej 14 kt klaśnięcie o obło; szybciej, na garbie oporu i po uderzeniu dna chlust na szyby.
 - **Chlust** (`shadery/szyby.gdshader`, uniform `chlust`): spieniony płat wbiega od dolnej ramy, rozrywa się w smugi i znika w ok. 2 s; wycieraczki go zbierają.
