@@ -80,3 +80,11 @@ Amplitudy zgadnięte.
 **Chmura w kadłubie (2026-12-22).** Mgła sceny liczy się od oka, a w chmurze widzialność spada do 60 m, więc wnętrze bielało (ok. 40 %
 na 10 m). Z kabiny silnik dostaje najwyżej 0,001 1/m, resztę dokłada `chmury.gdshader` od 30 m, za własnym samolotem; od 30 m zaczynają się też
 same chmury (test głębi). Z zewnątrz bez zmian. Zrzuty: `--start=chmura`.
+
+## Szyby i deszcz od nowa (2026-12-24)
+- `shadery/szyby.gdshader`: woda jest soczewką. Kropla odwraca obraz świata (panorama nieba z `Swiat`, morze, mgła), strugi
+  ściekają w dół poniżej ok. 45 kt, a szybciej uciekają z opływem (przód i dach w górę, boki do tyłu). Dawne szare smugi usunięte.
+- Wycieraczki: shader dostaje oś, długość pióra i zakres z modelu, więc woda znika dokładnie pod piórem (pióro w modelu ma 22 cm).
+- `shadery/deszcz.gdshader`: jedna siatka 6000 kresek przywiązana do świata i niesiona wiatrem zamiast cząstek na procesorze.
+- Jasny pas na horyzoncie w burzy: niebo pod pokrywą ma przyciemnienie i kolor mgły (mapa odbić bez zmian).
+- Zgadnięte: wielkość i liczba kropel, prędkość strug (do 0,6 m/s, na postoju 5 cm/s), czas życia kropel, gęstość i jasność kresek.

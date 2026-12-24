@@ -20,6 +20,7 @@ uniform vec3 ksiezyc_kier = vec3(0.0, 0.5, 0.86);
 uniform float ksiezyc_sila = 0.0;
 uniform float faza = 0.62;
 uniform float gwiazdy = 0.0;
+uniform vec3 mgla : source_color = vec3(0.6);               // kolor mgły (przy horyzoncie pod pełną pokrywą)
 uniform float zachm = 0.0;                                   // 0..1 szarość pokrywy
 
 const float RZ = 6371e3;
@@ -107,6 +108,9 @@ void sky() {
 		ALPHA = 1.0;
 	} else {
 		vec3 kol = AT_CUBEMAP_PASS ? tlo(d) : QUARTER_RES_COLOR.rgb;
+		// pod pełną pokrywą światła jest mniej, tak samo jak w kolorze mgły (Swiat: ciemno) — inaczej w burzy między chmurami
+		// a morzem świecił jasny pas; mapa odbić (oświetlenie sceny) zostaje bez zmian
+		if (!AT_CUBEMAP_PASS) kol = mix(kol * (1.0 - 0.75 * zachm * zachm * zachm), mgla, zachm * (1.0 - smoothstep(0.03, 0.15, d.y)));
 		float h = d.y;
 		float cos_s = dot(d, normalize(slonce_kier));
 		if (!AT_CUBEMAP_PASS) {

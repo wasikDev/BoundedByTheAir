@@ -1559,7 +1559,7 @@ public partial class Gra : Node3D
             kokpit.Adaptacja = swiat.Adaptacja;
             kokpit.Ekspozycja = swiat.Adaptacja * swiat.AdaptacjaWnetrza;
             SamolotWizual.UstawCelownik(swiat.Adaptacja);
-            wiz.UstawWnetrze(swiatloKabiny.Kolory, GraniceKabiny, !KameraPoza, kokpit.SwiatloLamp, swiat.Slonce.GlobalBasis.Z.Normalized(), new Vector3(sl.R, sl.G, sl.B));
+            wiz.UstawWnetrze(swiatloKabiny.Kolory, GraniceKabiny, !KameraPoza, kokpit.SwiatloLamp, swiat.Slonce.GlobalBasis.Z.Normalized(), new Vector3(sl.R, sl.G, sl.B), SamolotWizual.Kwat(q) * Vector3.Back);
         }
         okrety.Aktualizuj(poczatek, ostatniaTel, czas);
         okrety.Obrona.Aktualizuj(ostatniaTel, poczatek, poz, delta, strz);

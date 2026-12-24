@@ -1,4 +1,4 @@
-// Stanowisko mechanika w grze: model STATION_FE.glb (GPT MECHANIK v26 po porządkach v10, pbm3d/modele/STANOWISKA_v10),
+// Stanowisko mechanika w grze: model STATION_FE.glb (tools/models/mechanik_v2.py na układzie GPT MECHANIK v26),
 // konstrukcja nad nim (KONSTRUKCJA_MECHANIK.glb) i agregat prądotwórczy (STATION_APU.glb). Ten sam układ współrzędnych
 // co model samolotu. Węzły PIV_FE_* nazwane numerami z rysunków AN 01-35ED-1 (rys. 24–28).
 // Wskazówki: tarcze patrzą w stronę mechanika (−Z lokalnie), obrót +θ wokół lokalnego Z = zgodnie z zegarem dla patrzącego.
@@ -29,11 +29,11 @@ public partial class Kokpit
         {
             if (!ResourceLoader.Exists(sc)) { GD.PrintErr("Kokpit: brak " + sc); continue; }
             var n = GD.Load<PackedScene>(sc).Instantiate<Node3D>();
-            // radar AN/APS-15 i aparatura radiowa mają napisy na płytach, więc dawne nadruki obok nich znikają
+            // radar, radio, mechanik i nawigator mają napisy na płytach, więc dawne nadruki obok nich znikają (linka agregatu wisi osobno)
             if (sc.EndsWith("NADRUKI_STANOWISK.glb"))
-                foreach (var wzor in new[] { "NADRUK_RADAR_*", "NADRUK_GO9_*", "NADRUK_RL24_*", "NADRUK_RADIO_KLUCZ*" })
-                    foreach (var c in n.FindChildren(wzor, "", true, false)) c.QueueFree();
-            if (sc.EndsWith("STATION_FE.glb")) PoprawNapisyMechanika(n);
+                foreach (var wzor in new[] { "NADRUK_RADAR_*", "NADRUK_GO9_*", "NADRUK_RL24_*", "NADRUK_RADIO_KLUCZ*", "NADRUK_FE_*", "NADRUK_NAV_*" })
+                    foreach (var c in n.FindChildren(wzor, "", true, false))
+                        if (!c.Name.ToString().StartsWith("NADRUK_FE_APU_LINKA")) c.QueueFree();
             if (sc.EndsWith("SRODEK_TYL_WYPOSAZENIE.glb")) UjednolicWnetrze(n);
             if (sc.EndsWith("SZKIELET_TYL.glb")) CienSzkieletu(n);
             foreach (var szyby in Siatki(n))
@@ -56,23 +56,6 @@ public partial class Kokpit
                     k.SetShaderParameter("kolor", m.AlbedoColor);
                     k.SetShaderParameter("metal", m.Metallic);
                     k.SetShaderParameter("szorstkosc", m.Roughness);
-                    mi.SetSurfaceOverrideMaterial(s, k);
-                }
-    }
-
-    /// <summary>Tabliczki kwadrantu (CARBURETOR AIR, MIXTURE CONTROL, SUPERCHARGER SPEED) i tablicy paliwa mają w modelu kolor
-    /// 0,004 mnożony przez atlas napisów, więc były czarne na czarnym (przegląd 2026-12-22). Napis bierze się wprost z atlasu;
-    /// puste tabliczki paliwa dostają położenia zaworów (tools/models/napisy_paliwa_fe.py).</summary>
-    static void PoprawNapisyMechanika(Node n)
-    {
-        const string paliwo = "res://assets/stanowiska/FE_PALIWO_NAPISY.png";
-        foreach (var mi in Siatki(n))
-            for (int s = 0; s < (mi.Mesh?.GetSurfaceCount() ?? 0); s++)
-                if (mi.Mesh!.SurfaceGetMaterial(s) is StandardMaterial3D m && m.ResourceName is "MAT_FE_EngineLabels" or "MAT_FE_Fuel_Labels")
-                {
-                    var k = (StandardMaterial3D)mi.Mesh.SurfaceGetMaterial(s).Duplicate();
-                    k.AlbedoColor = Colors.White;
-                    if (k.ResourceName == "MAT_FE_Fuel_Labels" && ResourceLoader.Exists(paliwo)) k.AlbedoTexture = GD.Load<Texture2D>(paliwo);
                     mi.SetSurfaceOverrideMaterial(s, k);
                 }
     }
@@ -156,10 +139,11 @@ public partial class Kokpit
         A("FE_PAL_SPUST", Zaw("PIV_FE_FUEL_DRAIN", 2), 0.02f);
         A("FE_PAL_APU", Rz("PIV_FE_FUEL_AUX", 0, 90), 0.02f);
         A("FE_PAL_GRZ", Rz("PIV_FE_FUEL_HEATER", 0, 90), 0.02f);
-        A("FE_TOL_L", T2("PIV_FE_INST_4_switch")); A("FE_TGAZ", T2("PIV_FE_INST_11_switch"));
+        // 27-11, 15 i 19: poziome tabliczki OFF – ON, dźwigienka chodzi na boki
+        A("FE_TOL_L", T2("PIV_FE_INST_4_switch")); A("FE_TGAZ", Ry("PIV_FE_INST_11_switch", 0, 90));
         A("FE_TEST_PAL", Pz("PIV_FE_INST_12_test", 0, 0.003f), 0.008f);
         A("FE_PODSW_1", Rz("PIV_FE_INST_13_knob", 0, 270), 0.012f);
-        A("FE_TAPU", T2("PIV_FE_INST_15_switch")); A("FE_TOL_P", T2("PIV_FE_INST_17_switch")); A("FE_TPOW", T2("PIV_FE_INST_19_switch"));
+        A("FE_TAPU", Ry("PIV_FE_INST_15_switch", 0, 90)); A("FE_TOL_P", T2("PIV_FE_INST_17_switch")); A("FE_TPOW", Ry("PIV_FE_INST_19_switch", 0, 90));
         A("FE_PODSW_2", Rz("PIV_FE_INST_24_knob", 0, 270), 0.012f);
         A("FE_APU_LINKA", Py("PIV_APU_STARTER_PULL", 0, -0.12f), 0.04f);
         return d;
