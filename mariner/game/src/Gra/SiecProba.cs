@@ -2,6 +2,7 @@
 // (tools/siec/proba_sieci.sh). Flagi: --slad=plik.jsonl (co 1 s czasu symulacji: gracze, boty, kabina, telemetria, km, dziury, pogoda),
 // --ran_kogo=G1;Glowa:2;krew=0.58 (host rani gracza o 14 s), --pomoc=G2 (ten gracz ściąga go z fotela i opatruje, trzymając F i J),
 // --wrog_ciagle (host: nowa para Zero, gdy nie ma żadnego), --celuj (lokalny strzelec sam celuje z wyprzedzeniem w najbliższe Zero i trzyma spust, gdy lufa doszła),
+// --skacze=G1 (ten gracz skacze ze spadochronem i wraca z ratownikami; pole „swiat” w śladzie),
 // --wlazy (gracze G1–G4 klikają po dwa włazy lub szybki: otwarcie, zamknięcie, ponowne otwarcie; wynik wypisuje porownaj_slady.py).
 using System;
 using System.Collections.Generic;
@@ -49,6 +50,27 @@ public partial class Gra
         else if (KmNr(nr) is { PrzyjmieSkrzynke: true }) { siec.WyslijPolecenie(Siec.PolAmunicja, nr); GD.Print($"DONOS oddaje, stojak={siec.StojakAmunicji}"); }
     }
 
+    bool skokTest; int skokKrok;
+    /// <summary>Próba --skacze=G1: ten gracz wstaje, staje przy prawym włazie burtowym, wychodzi w locie (E), otwiera spadochron (Spacja)
+    /// i po wylądowaniu wraca z ratownikami (E) — prawdziwymi klawiszami.</summary>
+    void KrokProbySkoku()
+    {
+        if (!skokTest || zew == null) return;
+        foreach (var a in new[] { "wlaz", "skok" }) if (Input.IsActionPressed(a)) Input.ActionRelease(a);
+        if (czasGry < donosNast) return;
+        void Dalej(double s) { skokKrok++; donosNast = czasGry + s; GD.Print($"SKOK krok={skokKrok} t={czasGry:F1} {zew.S} wys={zew.Wysokosc:F0} v={zew.V.Dl:F1} przeciążenie={zew.PrzeciazenieLinek / Jedn.G:F1}"); }
+        switch (skokKrok)
+        {
+            case 0: if (MojFotel() >= 0) siec.ProsbaOFotel(-1); Dalej(1.5); break;
+            case 1: ja.Poz = V3(zew.Wlazy.Find(w => w.Nazwa.StartsWith("prawy"))!.Wewn); Dalej(0.3); break;
+            case 2: Input.ActionPress("wlaz"); Dalej(4); break;
+            case 3: Input.ActionPress("skok"); Dalej(5); break;
+            case 4: if (DalekoOdSamolotu()) Dalej(5); break;
+            case 5: Input.ActionPress("wlaz"); Dalej(3); break;
+            case 6: Dalej(1e9); break;
+        }
+    }
+
     string ranKogo = ""; bool pomocTest;
     /// <summary>Próba omdlenia i pomocy: host o 14 s rani wskazanego gracza; ratownik wstaje, podchodzi do nieprzytomnego
     /// i trzyma prawdziwe klawisze: F (z fotela), potem J (opatrunek).</summary>
@@ -89,6 +111,7 @@ public partial class Gra
             else if (a == "--donos") donosTest = true;      // gracz sam nosi skrzynki ze stojaka do prawego km (przeskakuje między miejscami)
             else if (a == "--zapas0") zapasZero = true;     // km zaczynają bez zapasowych skrzynek
             else if (a.StartsWith("--ran_kogo=")) ranKogo = a[11..];   // host: --ran_kogo=G1;Glowa:2;krew=0.58
+            else if (a.StartsWith("--skacze=")) skokTest = a[9..] == siec.NazwaLokalna;
             else if (a.StartsWith("--pomoc=")) pomocTest = a[8..] == siec.NazwaLokalna;         // gracz ściąga nieprzytomnego z fotela (F) i opatruje go (J)
             else if (a == "--skrzynka") skrzynkaTest = true;   // zrzuty: skrzynka w rękach
         }
@@ -113,6 +136,8 @@ public partial class Gra
             ["kabina"] = sys.K.W.Select(v => MathF.Round(v, 4)).ToArray(),
             ["tel"] = tel.Select(v => float.IsFinite(v) ? v : -9999f).ToArray(),
             ["poza"] = siec.Gracze.Values.Where(g => g.Fotel < 0).Select(g => $"{g.Nazwa}:{(g.Id == siec.MojeId ? ja.Postawa : g.Postawa)}:{(g.Id == siec.MojeId ? ja.Poz : g.Poz).Round()}").OrderBy(x => x, StringComparer.Ordinal).ToArray(),   // stojący i ci na zewnątrz
+            ["swiat"] = siec.Gracze.Values.Where(g => g.Fotel < 0 && PozaSamolotem.KodSwiata(g.Id == siec.MojeId ? ja.Postawa : g.Postawa))   // skoczkowie i pływacy: położenie w świecie, napełnienie czaszy
+                .Select(g => { var i = g.Id == siec.MojeId ? ja : g; return $"{g.Nazwa}:{i.Postawa}:{i.Srodek.Round()}:{i.Obnizenie:F1}"; }).ToArray(),
             ["wlazy"] = Wlazy.Def.ToDictionary(w => w.Id, w => sys.K.Poz(Kabina.I(w.Id))),
             ["dziury"] = dziury.Count,
             ["amunicja"] = new object[] { siec.StojakAmunicji, siec.Gracze.Values.Count(g => g.Niesie) },

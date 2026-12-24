@@ -39,7 +39,6 @@ static class PozaSamolotemTest
         foreach (var w in p.Wlazy) if (w.DoWody) Spr($"{w.Nazwa}: środek 0,3–1,6 m nad wodą", r.Swiat(w.Zewn).Y is > 0.3 and < 1.6);
         var skrz = p.Wlazy.Find(w => w.Nazwa.Contains("skrzydło"))!;
         Spr("właz na skrzydło w zasięgu stojącego pod nim", p.WlazObok(skrz.Wewn) == skrz);
-        Spr("nie wychodzi bez kotwicy / z silnikami / w locie", PozaSamolotem.Przeszkoda(true, 0, false, 0) != "" && PozaSamolotem.Przeszkoda(true, 0, true, 600) != "" && PozaSamolotem.Przeszkoda(false, 0, true, 0) != "" && PozaSamolotem.Przeszkoda(true, 0.3, true, 0) == "");
 
         const double Dt = 1.0 / 60;
         void Idz(W3 k, double s) { for (int i = 0; i < s * 60 && p.S != PozaSamolotem.Stan.Wewnatrz; i++) p.Krok(Dt, r, k, false, false, 1, Woda); }
@@ -73,11 +72,61 @@ static class PozaSamolotemTest
         Spr("obok wieżyczki grzbietowej da się przejść do ogona", p.S == PozaSamolotem.Stan.Stoi && p.M.Z > 20);
         p.Reset(); p.Wyjdz(tyl, r); Idz(new W3(0, 0, -1), 4);
         Spr($"z grzbietu na skrzydło (z {p.M.Z:F1})", p.S == PozaSamolotem.Stan.Stoi && p.M.Z < 11);
-        p.Krok(Dt, r with { V = new W3(0, 0, -5) }, W3.Zero, false, false, 1, Woda);
+        p.Krok(Dt, r with { V = new W3(0, 0, -10) }, W3.Zero, false, false, 1, Woda);
         Spr("ruszający samolot zrzuca stojącego", p.S == PozaSamolotem.Stan.Spada && p.Zrzucony);
         var ram = new Rama(new W3(100, 1, 50), Kw.Os(new W3(0, 1, 0), 0.7), sim.SrodekMasyModelu, W3.Zero); var mm = new W3(3, 4, 9);
         Spr("świat ↔ model odwracalne", (ram.Model(ram.Swiat(mm)) - mm).Dl < 1e-9);
+        Spadochron(p, sim.SrodekMasyModelu, geo);
         Lowienie();
+    }
+
+    /// <summary>Wyjście w locie każdym włazem, spadanie, czasza, lądowanie w wodzie i na wysepce.</summary>
+    static void Spadochron(PozaSamolotem p, W3 cm, Geometria geo)
+    {
+        const double Dt = 1.0 / 60; double Woda(double x, double z) => 0;
+        // zwraca: prędkość tuż przed końcem, groźne uderzenie, największe przeciążenie [g], najmniejszy odstęp od osi kadłuba po minięciu ogona, czas
+        (double Vy, double Ud, double G, double T, bool Czysto) Skok(WlazZalogi w, double h, double vSam, double pochylenie, double ciagnijPo)
+        {
+            var q = Kw.ZKatow(0, pochylenie * Jedn.Deg, 0); var v = q.Obroc(new W3(0, 0, -vSam)); var poz = new W3(0, h, 0);
+            Rama R() => new(poz, q, cm, v);
+            p.Reset(); p.Wyjdz(w, R()); double t = 0, vy = 0, g = 0; bool czysto = true;
+            while (p.S == PozaSamolotem.Stan.Spada && t < 600)
+            {
+                vy = -p.V.Y; poz += v * Dt; if (poz.Y < 5) { v.Y = 0; poz.Y = 5; }
+                p.Krok(Dt, R(), W3.Zero, false, false, 1, Woda); t += Dt;
+                if (t > ciagnijPo) p.Pociagnij();
+                // czasza nie może wyjść, dopóki skoczek jest przy samolocie
+                if (p.CzasOtwarcia > 0 && p.CzasOtwarcia < 0.05 && p.M.Z < geo.Kadlub.Dlugosc && p.M.Z > -8 && Math.Abs(p.M.X) < 21 && p.M.Y is > -4 and < 13) czysto = false;
+                g = Math.Max(g, p.PrzeciazenieLinek / Jedn.G);
+            }
+            return (vy, p.Uderzenie, g, t, czysto);
+        }
+        foreach (var w in p.Wlazy)
+        {
+            var s = Skok(w, 500, 65, 0, 0.1);
+            Console.WriteLine($"  skok, {w.Nazwa}: {s.T:F0} s pod czaszą i w spadaniu, koniec {s.Vy:F1} m/s, szarpnięcie {s.G:F1} g, {p.S}");
+            Spr($"{w.Nazwa}: w locie 126 kt spadochron ratuje, czasza po minięciu samolotu", p.S == PozaSamolotem.Stan.Plywa && s.Ud == 0 && s.Czysto && s.Vy is > 5 and < 8 && s.G is > 2 and < 15);
+        }
+        var burta = p.Wlazy.Find(w => w.Nazwa.StartsWith("prawy"))!; var dach = p.Wlazy[0];
+        var nur = Skok(dach, 1000, 90, -40, 1); Spr($"z nurkującego samolotu też ({nur.Vy:F1} m/s)", nur.Ud == 0 && nur.Czysto);
+        var bez = Skok(burta, 1000, 65, 0, 1e9); Spr($"bez spadochronu: {bez.Vy:F0} m/s, śmiertelne", bez.Vy is > 50 and < 60 && bez.Ud > 21);
+        double hMin = 0; for (double h = 30; h <= 300 && hMin == 0; h += 10) if (Skok(burta, h, 65, 0, 0.5) is { Ud: 0, Vy: < 9 }) hMin = h;
+        Console.WriteLine($"  najniższy bezpieczny skok w locie poziomym: ok. {hMin:F0} m");
+        Spr("najniższa bezpieczna wysokość 40–150 m", hMin is >= 40 and <= 150);
+        // wiatr niesie skoczka
+        p.Wiatr = _ => new W3(8, 0, 0); Skok(burta, 700, 65, 0, 1); Spr($"wiatr 8 m/s znosi ({p.Swiat.X:F0} m)", p.Swiat.X > 500); p.Wiatr = _ => W3.Zero;
+        // wysepka: ląduje na nogach, schodzi do wody, płynie i wraca na brzeg
+        p.Lad = (x, z) => x < 200 ? 2 : x < 230 ? 2 - (x - 200) * 0.1 : null;
+        var l = Skok(burta, 300, 65, 0, 1); Spr("na wysepce staje na nogach bez rany", p.S == PozaSamolotem.Stan.NaLadzie && l.Ud == 0 && Math.Abs(p.Swiat.Y - 2) < 0.01);
+        var ram = new Rama(new W3(5000, 300, 0), Kw.ZKatow(0, 0, 0), cm, W3.Zero); double tt = 0;
+        while (p.S == PozaSamolotem.Stan.NaLadzie && tt < 400) { p.Krok(Dt, ram, new W3(1, 0, 0), false, false, 1, Woda); tt += Dt; }
+        Spr($"z plaży wchodzi do wody (x {p.Swiat.X:F0})", p.S == PozaSamolotem.Stan.Plywa && p.Swiat.X is > 225 and < 235);
+        for (int i = 0; i < 60 * 20 && p.S == PozaSamolotem.Stan.Plywa; i++) p.Krok(Dt, ram, new W3(-1, 0, 0), false, true, 1, Woda);
+        Spr("i wraca na brzeg", p.S == PozaSamolotem.Stan.NaLadzie); p.Lad = (_, _) => null;
+        // kołowanie i praca silników nie blokują wyjścia; stoi na skrzydle do ok. 15 kt
+        var kol = new Rama(new W3(0, 2, 0), Kw.ZKatow(0, 0, 0), cm, new W3(0, 0, -5)); var sk = p.Wlazy.Find(w => w.Nazwa.Contains("skrzydło"))!;
+        p.Reset(); p.Wyjdz(sk, kol); p.Krok(Dt, kol, W3.Zero, false, false, 1, Woda); Spr("przy kołowaniu 10 kt stoi na skrzydle", p.S == PozaSamolotem.Stan.Stoi);
+        p.Reset();
     }
 
     static void Lowienie()
