@@ -50,6 +50,8 @@ public partial class Systemy
 
     // mechanik (komputer) obsługuje tablicę, gdy nikt nie stoi przy stanowisku mechanika
     public bool MechanikAI = true;
+    /// <summary>Gdy podana (Gra), zbiera elementy ruszone przez mechanika komputerowego; opróżnia ją Gra.</summary>
+    public System.Collections.Generic.List<int>? RuchyMechanika;
     double aiTimer;
     readonly int[] aiRozruchFaza = new int[2];
 

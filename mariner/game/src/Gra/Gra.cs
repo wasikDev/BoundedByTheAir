@@ -211,6 +211,7 @@ public partial class Gra : Node3D
         siec.PolecenieOdebrane += NaPolecenie;
         siec.Rozlaczono += st => { if (zrzut != "") { GD.Print($"ZRZUT {zrzut} rozlaczono status={st}"); GetTree().Quit(); } gra = false; poGrze = true; mapa.Otworz(false); kartka.Otworz(false); omow.Pokaz(false); raport = null; hud.ZamknijZgloszenie(); hud.PokazMenu(true, st); Input.MouseMode = Input.MouseModeEnum.Visible; };
         siec.KabinaZmieniona += (i, v) => sys.K.Ustaw(i, v);
+        RecePrzygotuj();
         siec.StanKabinyOdebrany += b =>
         {   // elementy, które ten gracz właśnie rusza, zostają lokalne (bez cofania dźwigni przez opóźnienie sieci)
             double teraz = Time.GetTicksMsec() / 1000.0;
@@ -399,6 +400,9 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--mapa_widok=")) { var p = a[13..].Split(','); MapaNawigatora.ZrzutWidok = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // zrzuty: wysokość widoku arkusza, środek x, z [km]
             else if (a.StartsWith("--mapa")) { mapaStart = true; if (a == "--mapa=demo") { nawig.Trasa.Add(new Vector2(20000, -30000)); nawig.Trasa.Add(new Vector2(60000, -20000)); nawig.Zliczona = new Vector2(20000, -30000); nawig.DodajNamiar(62, 2, true, 27900); nawig.Zliczona = new Vector2(45000, -25000); nawig.DodajNamiar(28, 2, false, 28260); nawig.DodajKontakt(95, 14.7f, 28280); nawig.Zliczona = Vector2.Zero; nawig.DodajNamiar(245, 0, true, 28300); } }   // zrzuty: arkusz nawigatora otwarty
             else if (a.StartsWith("--audyt-klikow=")) audytKlikow = a[15..];
+            else if (a.StartsWith("--audyt-siegania=")) audytSiegania = a[17..];
+            else if (a == "--log-rece") logRece = true;
+            else if (a.StartsWith("--siega=")) siegaTest = a[8..];
             else if (a == "--stary-klik") Kokpit.KlikWBryle = Kokpit.PoprawionyZapas = false;
             else if (a == "--stary-zapas") Kokpit.PoprawionyZapas = false;
             else if (a.StartsWith("--czekaj=")) czekaj = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
@@ -1536,6 +1540,7 @@ public partial class Gra : Node3D
                       vSam, poczatek, kamSw, czas, !KameraPoza, siec.JestHostem || siec.Gracze.Count <= 1);
         }
         AktualizujAwatary();
+        ReceKlatka();
         RysujLinki(); RysujSprzet();
         AktualizujKawalki(kawalki, delta, czas);
         AktualizujKawalki(odlamki, delta, czas);
@@ -1624,6 +1629,7 @@ public partial class Gra : Node3D
     /// <summary>Zmiana elementu kabiny przez tego gracza: od razu lokalnie (bez czekania na hosta), potem do hosta.</summary>
     void UstawElement(int idx, float v)
     {
+        MojaDlon(idx);
         if (siec.JestHostem) { siec.UstawElement(idx, v); return; }
         sys.K.Ustaw(idx, v);
         zmienioneLokalnie[idx] = Time.GetTicksMsec() / 1000.0;

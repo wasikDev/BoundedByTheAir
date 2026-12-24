@@ -94,16 +94,16 @@ public partial class Kokpit
     /// <summary>Co klatkę po PokazStan: porównanie ze stanem z poprzedniej klatki i dźwięki zmian.</summary>
     void DzwiekiKabiny(StanKabiny k)
     {
-        if (klikPoprz.Length != k.W.Length) return;
-        if (!klikStart) { Array.Copy(k.W, klikPoprz, k.W.Length); klikStart = true; return; }
+        if (klikPoprz.Length != pokazane.Length) return;
+        if (!klikStart) { Array.Copy(pokazane, klikPoprz, pokazane.Length); klikStart = true; return; }
         double teraz = Time.GetTicksMsec() / 1000.0;
         int zmian = 0;
-        for (int i = 0; i < k.W.Length; i++)
-            if (k.W[i] != klikPoprz[i] && Kabina.Def[i].Rodzaj != RodzajEl.Ciagly) zmian++;
+        for (int i = 0; i < pokazane.Length; i++)
+            if (pokazane[i] != klikPoprz[i] && Kabina.Def[i].Rodzaj != RodzajEl.Ciagly) zmian++;
         bool cisza = zmian > MaksZmianNaraz;
-        for (int i = 0; i < k.W.Length; i++)
+        for (int i = 0; i < pokazane.Length; i++)
         {
-            float v = k.W[i], p = klikPoprz[i];
+            float v = pokazane[i], p = klikPoprz[i];
             if (v == p) continue;
             klikPoprz[i] = v;
             if (cisza) { klikDroga[i] = 0; continue; }

@@ -28,6 +28,9 @@ public class BotyZalogi
 
     /// <summary>Stanowiska obsadzone teraz przez boty (Gra ustawia co klatkę).</summary>
     public readonly HashSet<string> Aktywne = new();
+    /// <summary>Bot stanowiska ruszył elementem kabiny (Gra pokazuje jego dłoń).</summary>
+    public Action<string, int>? Ruchy;
+    readonly List<int> slad = new();
     readonly Dictionary<string, double> zaIle = new();
     readonly Random los;
 
@@ -110,6 +113,7 @@ public class BotyZalogi
             if (!Aktywne.Contains(st) || Strzelec(st)) { zaIle.Remove(st); continue; }
             double t = zaIle.GetValueOrDefault(st, 0.5 + los.NextDouble()) - dt;
             if (t > 0) { zaIle[st] = t; continue; }
+            y.K.Slad = Ruchy == null ? null : slad;
             bool ruszyl = st switch
             {
                 "engineer" => !(Chod?.PozaFotelem ?? false) && Mechanik(s, y, w),   // przy naprawie pulpit jest pusty
@@ -119,6 +123,9 @@ public class BotyZalogi
                 "copilot" => DrugiPilot(s, y, w),
                 _ => false,
             };
+            y.K.Slad = null;
+            foreach (int i in slad) Ruchy?.Invoke(st, i);
+            slad.Clear();
             // po ruchu przerwa jak u człowieka; gdy nic do zrobienia — sprawdza znów za chwilę
             zaIle[st] = ruszyl ? RuchMin + los.NextDouble() * (RuchMax - RuchMin) : 0.5;
         }

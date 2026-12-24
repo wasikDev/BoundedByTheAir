@@ -180,7 +180,12 @@ public partial class Systemy
 
         // ---------- elektryka ----------
         RozliczPaliwo(s);
-        if (MechanikAI) MechanikKomputer(dt, s);
+        if (MechanikAI)
+        {
+            K.Slad = RuchyMechanika;
+            MechanikKomputer(dt, s);
+            K.Slad = null;
+        }
         for (int i = 0; i < 2; i++)
         {
             string G = i == 0 ? "L" : "P";

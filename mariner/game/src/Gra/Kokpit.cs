@@ -397,10 +397,11 @@ public partial class Kokpit : Node3D
     // ------------------------------------------------------------------ ruch elementów według stanu kabiny
     public void PokazStan(StanKabiny k)
     {
+        OdswiezPokazane(k);
         foreach (var e in elementy)
         {
             var d = Kabina.Def[e.Idx];
-            float v = k.W[e.Idx];
+            float v = pokazane[e.Idx];
             foreach (var (n, t, r) in e.Czesci)
             {
                 float a;
