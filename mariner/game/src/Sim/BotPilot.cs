@@ -185,7 +185,7 @@ public class BotPilot
             string id = i == 0 ? "PRZEP_L" : "PRZEP_P";
             if (y.Dziala[i]) Daj(id, Math.Clamp(y.K.Wart(Kabina.I(id)) + dV, 0.1, max), 0.002);
         }
-        if (!y.ApWlaczony && Math.Abs(sredniDrazek) > 0.04) Daj("TRYM_W", Math.Clamp(y.K.Wart(Kabina.I("TRYM_W")) + Math.Clamp(sredniDrazek * 0.06, -0.02, 0.02), -1, 1), 0.001);
+        if (!y.ApWlaczony && Math.Abs(sredniDrazek) > 0.02) Daj("TRYM_W", Math.Clamp(y.K.Wart(Kabina.I("TRYM_W")) + Math.Clamp(sredniDrazek * 0.15, -0.02, 0.02), -1, 1), 0.001);
 
         int kl = Kabina.I("KLAPY");
         if (s.KlapyKat > 0.02 && s.IasKt > 95 && s.WysNadWoda > 60 && !bezMocy) y.K.Ustaw(kl, 0);
