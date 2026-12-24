@@ -11,6 +11,8 @@ public partial class Systemy
 {
     // ---- pożary ----
     public readonly double[] PozarSilnika = new double[2];   // 0..1
+    /// <summary>Ślady pożaru na osłonie i gondoli, 0..1: rosną, dopóki się pali, zostają po ugaszeniu do naprawy (F8, nowa misja). Tylko wygląd.</summary>
+    public readonly double[] Osmolenie = new double[2];
     readonly double[] pozarPelnyCzas = new double[2];
     public double PozarKadluba;                               // 0..1
     public int PozarMiejsce = -1;                             // indeks w MiejscaPozaru
@@ -94,7 +96,7 @@ public partial class Systemy
     void NaprawF(Samolot s)
     {
         Array.Clear(SilnikZniszczony); KadlubRozbity = false;
-        Array.Clear(PozarSilnika); Array.Clear(pozarPelnyCzas); PozarKadluba = 0; PozarMiejsce = -1; pozarKadPelnyCzas = 0;
+        Array.Clear(PozarSilnika); Array.Clear(Osmolenie); Array.Clear(pozarPelnyCzas); PozarKadluba = 0; PozarMiejsce = -1; pozarKadPelnyCzas = 0;
         for (int i = 0; i < 4; i++) Gasnice[i] = PojemnoscGasnic[i];
         Array.Clear(Woda); Array.Clear(Przeciek); PrzeciekMiejsce = -1; uszczelnianie = 0;
         inicjacje = -1;
@@ -166,6 +168,7 @@ public partial class Systemy
                 if (Dziala[i] && TempGlowic[i] > 290 && los.NextDouble() < dt * 0.004) Wywolaj(i == 0 ? Awaria.PozarSilnikaL : Awaria.PozarSilnikaP, s);
                 continue;
             }
+            Osmolenie[i] = Math.Min(1, Osmolenie[i] + dt * (0.005 + 0.02 * PozarSilnika[i]));   // zgadnięte: pół minuty małego ognia ok. 0,25, pełne po ok. 1,5 min
             // pożar karmi paliwo pod ciśnieniem (zawór silnika otwarty albo silnik pracuje); pęd powietrza pomaga zdmuchnąć
             int zr = ZrodloSilnika(i);
             bool karmiony = Dziala[i] || zr >= 0 && ZbiornikGal[zr] > 0.5;

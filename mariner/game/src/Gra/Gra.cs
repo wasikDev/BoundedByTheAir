@@ -1180,6 +1180,7 @@ public partial class Gra : Node3D
         t[Tel.CelX] = (float)mi.CelX; t[Tel.CelZ] = (float)mi.CelZ; t[Tel.CelKurs] = (float)mi.CelKursDeg; t[Tel.CelKt] = (float)mi.CelKt;
         t[Tel.SektorNam] = (float)mi.SektorNamiarDeg; t[Tel.SektorOdl] = (float)mi.SektorOdlKm;
         t[Tel.PozarL] = (float)y.PozarSilnika[0]; t[Tel.PozarP] = (float)y.PozarSilnika[1];
+        t[Tel.OsmolL] = (float)y.Osmolenie[0]; t[Tel.OsmolP] = (float)y.Osmolenie[1];
         t[Tel.PozarKad] = (float)y.PozarKadluba; t[Tel.PozarMiejsce] = y.PozarMiejsce;
         for (int k = 0; k < 5; k++) t[Tel.Woda0 + k] = (float)y.Woda[k];
         t[Tel.PrzeciekMiejsce] = y.PrzeciekMiejsce; t[Tel.RadarJakosc] = (float)y.RadarJakosc;
@@ -2759,7 +2760,9 @@ public static class Tel
         // względem okrętu [rad], stan: bity OkrOgien, OkrZniszczone + OkrStrzal · licznik strzałów), licznik rozprysków 8 cm i miejsce ostatniego
         Okr0 = 279, /* 279..296 */ RozNr = 297, RozX = 298, RozY = 299, RozZ = 300,
         // od 2026-12-24: prędkość pozioma po wodzie, kt (IAS na kotwicy to sam wiatr)
-        PoWodzie = 301, Ile = 302;
+        PoWodzie = 301,
+        // od 2026-12-24: osmolenie osłon silników po pożarze 0..1 (Systemy.Osmolenie)
+        OsmolL = 302, OsmolP = 303, Ile = 304;
     public const int OkrIle = 3, OkrOgien = 1, OkrZniszczone = 2, OkrStrzal = 4;
     public const int CelZas = 1, CelMa = 2, CelPdi = 4, CelSeria = 8;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;

@@ -139,6 +139,7 @@ void fragment() {
         }
         matPlatkow = new ShaderMaterial { Shader = shader };
         matPlatkow.SetShaderParameter("platki", 1f);
+        matPlatkow.SetShaderParameter("oslona", 1f);   // płatki na zerwanym panelu osłony znikają razem z nim
         materialy[new StandardMaterial3D()] = matPlatkow;   // w tym słowniku dostaje ugięcie skrzydła jak reszta płatowca
         var xw = new float[Samolot.Wezly];
         for (int j = 0; j < xw.Length && j < xWezla.Length; j++) xw[j] = (float)xWezla[j];
@@ -184,6 +185,38 @@ void fragment() {
         if (olejShader[i] == o) return;
         olejShader[i] = o;
         foreach (var sm in materialy.Values) sm.SetShaderParameter("olej_plamy", olejShader);
+    }
+
+    readonly Vector4[] oslonyShader = new Vector4[2];
+    /// <summary>Tyle wyrw 20 i 25 mm w osłonie silnika zrywa z niej panel (zgadnięte).</summary>
+    const int WyrwNaPanel = 3;
+
+    /// <summary>Osmolenie osłony i gondoli po pożarze silnika (0 = lewa, 1 = prawa), 0..1.</summary>
+    public void UstawOsmolenie(int i, float o)
+    {
+        o = Mathf.Snapped(o, 0.01f);
+        if (oslonyShader[i].X == o) return;
+        oslonyShader[i].X = o;
+        foreach (var sm in materialy.Values) sm.SetShaderParameter("oslony", oslonyShader);
+    }
+
+    /// <summary>Panel zerwany ostrzałem: liczony z listy dziur, więc host i klienci widzą to samo bez dodatkowych danych w sieci.</summary>
+    void PaneleOslon(IReadOnlyList<Vector4> d, IReadOnlyList<Vector4> kier)
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            var srodek = Vector2.Zero; int ile = 0;
+            for (int k = 0; k < d.Count && ile < WyrwNaPanel; k++)
+            {   // pierwsze trzy wyrwy: dalsze trafienia nie przesuwają ubytku
+                var r = new Vector2(d[k].X - (i == 0 ? -3.594f : 3.594f), d[k].Y - 4.34f);   // OS_SILNIKA w samolot.gdshader
+                if (kier[k].W < 1.5f || r.Length() > 1.15f || d[k].Z < 5.9f || d[k].Z > 7.3f) continue;
+                srodek += r.Normalized(); ile++;
+            }
+            bool zerwany = ile >= WyrwNaPanel;
+            oslonyShader[i].Y = zerwany ? Mathf.Atan2(srodek.X, srodek.Y) : 0;
+            oslonyShader[i].Z = zerwany ? 0.48f : 0;
+        }
+        foreach (var sm in materialy.Values) sm.SetShaderParameter("oslony", oslonyShader);
     }
 
     readonly Vector4[] dziuryKShader = new Vector4[Gra.MaxDziur];
@@ -239,6 +272,7 @@ void fragment() {
         WersjaDziur++; IleDziur = n;
         for (int i = 0; i < dziuryShader.Length; i++) { dziuryShader[i] = i < n ? d[i] : Vector4.Zero; dziuryKShader[i] = i < n ? kier[i] : Vector4.Zero; }
         PlatkiBlachy(d, kier);
+        PaneleOslon(d, kier);
         foreach (var sm in materialy.Values) { sm.SetShaderParameter("dziury", dziuryShader); sm.SetShaderParameter("dziury_k", dziuryKShader); sm.SetShaderParameter("ile_dziur", n); }
     }
 
@@ -327,6 +361,8 @@ void fragment() {
             if (!materialy.TryGetValue(mat, out var sm))
             {
                 sm = new ShaderMaterial { Shader = shader };
+                if (mat.ResourceName == "MAT_Cowl") sm.SetShaderParameter("oslona", 1f);
+                if (mat.ResourceName.StartsWith("MAT_R2600")) sm.SetShaderParameter("naped", 1f);
                 if (mat.ResourceName == "PBM3C | Blue Gray") sm.SetShaderParameter("ramy_wlazow", 1f);
                 if (mat.ResourceName is "PBM3C | Blue Gray.001" or "MAT_Gunmetal" or "MAT_Brushed_alloy") sm.SetShaderParameter("rama_h02", 1f);
                 if (mat is BaseMaterial3D b)
