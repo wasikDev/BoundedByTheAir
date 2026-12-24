@@ -106,6 +106,21 @@ static class BotyTest
         S("pożar L: zawór ponownie otwarty przez bota", znowuOtwarty ? 1 : 0, 0, 0);
         S("pożar L: pożar zgasł po odcięciu paliwa", y.PozarSilnika[0], 0, 0.001);
 
+        // 1c. pożar prawego silnika, gdy bot-mechanik nie siedzi przy pulpicie (mechanik komputerowy sam odcina paliwo)
+        b.Aktywne.Remove("engineer");
+        y.Wywolaj(Awaria.PozarSilnikaP, s);
+        double tZawP = -1;
+        for (int i = 0; i < 150 * 120; i++)
+        {
+            b.Krok(Dt, s, y);
+            y.Krok(Dt, s); s.Krok(Dt);
+            meld.AddRange(y.Meldunki); y.Meldunki.Clear();
+            if (tZawP < 0 && y.K.Poz(I("FE_PAL_SIL_P")) == 0) tZawP = i * Dt;
+        }
+        b.Aktywne.Add("engineer");
+        S("pożar P bez bota przy pulpicie: zawór OFF po (s)", tZawP, 0, 5, "s");
+        S("pożar P bez bota przy pulpicie: pożar zgasł", y.PozarSilnika[1], 0, 0.001);
+
         // 2. kontakt: bot radia stroi GO-9, nadaje CONTACT, baza potwierdza → etap Zameldowano
         y.Misja.Etap = EtapMisji.Kontakt;
         double tZam = -1;
