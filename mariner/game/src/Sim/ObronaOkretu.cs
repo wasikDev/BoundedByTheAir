@@ -53,7 +53,7 @@ public sealed class ObronaOkretu
     /// <summary>Mnożnik błędu celowania wszystkich dział (1 = wartość z testu `obrona`; więcej = łatwiej dla nas).</summary>
     public static double Niecelnosc = 1.0;
     // zgadnięte: błąd ustawienia celownika na serię [rad], przybywa z odległością; ocena wyprzedzenia ±; opóźnienie oceny prędkości [s]
-    const double BladSerii = 0.036, BladNaKm = 0.006, BladWyprz = 0.22, TauOceny = 2.2;
+    const double BladSerii = 0.025, BladNaKm = 0.0042, BladWyprz = 0.155, TauOceny = 2.2;
     // zgadnięte: granat 8 cm — błąd nastawy zapalnika (część odległości), przygotowanie strzału [s], odłamki
     const double BladZapalnika = 0.05, CzasNastawy = 3.0, ZasiegOdlamkow = 45, OdlamkiK = 1300;
     public const double MinZapalnika = 600;          // m: bliżej granat z zapalnikiem czasowym nie zdąży

@@ -68,6 +68,7 @@ static class AwarieFTest
         double g = Wodowanie(geo, -1.0, out var y, out var s);
         S("normalne wodowanie: silniki całe", (y.SilnikZniszczony[0] ? 1 : 0) + (y.SilnikZniszczony[1] ? 1 : 0), 0, 0);
         S("normalne wodowanie: kadłub cały", y.KadlubRozbity ? 1 : 0, 0, 0);
+        S("normalne wodowanie: załoga bez wstrząsu", y.UderzenieZalogi, 0, 0, "g");
         Console.WriteLine($"  (wodowanie {g:F1} g)");
 
         s = new Samolot(geo, 48000);
@@ -91,6 +92,7 @@ static class AwarieFTest
         }
         Console.WriteLine($"  (uderzenie przy {kt:F0} kt, {maxG:F1} g, woda w kadłubie {DziennikLotu.SumaWody(y):F1} t)");
         S("uderzenie: kadłub rozbity", y.KadlubRozbity ? 1 : 0, 1, 1);
+        S("uderzenie: wstrząs dla załogi", y.UderzenieZalogi, 5, 100, "g");
         S("uderzenie: oba silniki zniszczone", (y.SilnikZniszczony[0] ? 1 : 0) + (y.SilnikZniszczony[1] ? 1 : 0), 2, 2);
         S("uderzenie: śmigła stoją", Math.Max(s.Silniki[0].ObrotySilnika, s.Silniki[1].ObrotySilnika), 0, 100, "obr/min");
         S("po 3 min samolot zatonął (środek masy pod wodą)", -s.WysNadWoda, 1, 1000, "m");
@@ -192,6 +194,25 @@ static class AwarieFTest
         y.K.Ustaw(I("ZEZA_WYBOR"), 2); y.K.Ustaw(I("ZEZA_POMPA"), 1); Krok(s, y, 120);
         S("uszczelnione + pompa: wody ubywa", y.Woda[1] - (w0 + 0.006 * 26), -1, 0, "m³");
 
+        S("wszystko uszczelnione", y.Uszczelnienie, 1, 1);
+        {   // dziury w kilku przedziałach naraz: uszczelnia się je po kolei, od największej
+            y.Przeciek[3] = 5; y.Przeciek[2] = Math.Max(y.Przeciek[2], 0) + 2; y.PrzeciekMiejsce = 3;
+            y.K.Ustaw(I("PRZECIEK"), 1); Krok(s, y, 26);
+            S("po pierwszej dziurze kolej na następną", y.PrzeciekMiejsce, 2, 2);
+            Krok(s, y, 26);
+            S("bez nowego chwytu druga dziura cieknie dalej", y.Uszczelnienie, 0, 0);
+            y.K.Ustaw(I("PRZECIEK"), 1); Krok(s, y, 26);
+            S("obie dziury uszczelnione", y.Uszczelnienie, 1, 1);
+            S("po uszczelnieniu cieknie 15%", y.Przeciek[3], 0.74, 0.76, "L/s");
+            y.Przeciek[3] += 2.5; y.PrzeciekMiejsce = 3;
+            S("nowa dziura w tym samym przedziale znowu do uszczelnienia", y.Uszczelnienie, 0, 0);
+            y.K.Ustaw(I("PRZECIEK"), 1); Krok(s, y, 26); y.K.Ustaw(I("PRZECIEK"), 0);
+        }
+        y.K.Ustaw(I("PRZECIEK"), 0); y.K.Ustaw(I("ZEZA_WYBOR"), 0); y.Meldunki.Clear(); Krok(s, y, 1);
+        S("zawór na OFF: pompa mówi dlaczego i dokąd przestawić", y.Meldunki.Exists(m => m.StartsWith("Pompa zęzowa: zawór wyboru na OFF") && m.Contains("przestawić zawór na")) ? 1 : 0, 1, 1);
+        y.K.Ustaw(I("ZEZA_POMPA"), 0); y.K.Ustaw(I("FE_PAL_KRZYZ"), 0); y.K.Ustaw(I("POMPA_PAL_RECZNA"), 1); y.Meldunki.Clear(); Krok(s, y, 1);
+        S("ręczna pompa paliwa bez CROSSOVER mówi dlaczego nie tłoczy", y.Meldunki.Exists(m => m.Contains("CROSSOVER")) ? 1 : 0, 1, 1);
+        y.K.Ustaw(I("POMPA_PAL_RECZNA"), 0);
         Console.WriteLine("F9. pompa podciśnienia jednej strony");
         (s, y) = Nowy(geo, true);
         y.Wywolaj(Awaria.PompaPodcisnienia, s); Krok(s, y, 10);

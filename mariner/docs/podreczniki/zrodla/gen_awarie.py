@@ -75,8 +75,8 @@ add(f"""<div class="sec">SEKCJA I</div><h1>Rozmieszczenie sprzętu awaryjnego</h
 <tr><td class="n">3</td><td>Gaśnica CO₂ <b>5 lb</b> — przejście za grodzią dźwigara (lewa, nisko)</td></tr>
 <tr><td class="n">4</td><td>Gaśnica CO₂ 2 lb — kadłub tylny przy wieżyczce (prawa)</td></tr>
 <tr><td class="n">K</td><td>Przekładnia klap pod stropem (środek przejścia); <b>k</b> — korba w uchwycie na grodzi (lewa)</td></tr>
-<tr><td class="n">P</td><td>Awaryjna ręczna pompa paliwa — czerwona, w przejściu nad zbiornikami (prawa)</td></tr>
-<tr><td class="n">Z</td><td>Pompa zęzowa i zawór wyboru zęzy — naprzeciw pompy paliwa (lewa)</td></tr>
+<tr><td class="n">P</td><td>Awaryjna ręczna pompa paliwa — kozioł z długą dźwignią na podłodze pod tablicą mechanika, za schodkami</td></tr>
+<tr><td class="n">Z</td><td>Pompa zęzowa i zawór wyboru zęzy — skrzynka na grodzi pod tablicą mechanika, za schodkami</td></tr>
 <tr><td class="n">Ż</td><td>Płytka pod tablicą mechanika: zrzut paliwa (czerwone osłonki), odladzacze skrzydeł, rączka CO₂</td></tr>
 <tr><td class="n">L</td><td>Skrzynka lamp zapasowych radia (podłoga przy stanowisku radia)</td></tr>
 </table>
@@ -134,7 +134,7 @@ Przeciek otwiera się w przedziale kabiny albo środkowym, 6–40 litrów na sek
 <h2>Procedura — dwóch graczy</h2>
 <ol>
 <li><b>Pierwszy</b>: podejdź do strumienia i <b>trzymaj LPM na przecieku</b> ok. 25 s — uszczelniony, cieknie o 85 % mniej.</li>
-<li><b>Drugi</b>: zawór wyboru zęzy (Z) na przedział z wodą, potem <b>trzymaj pompę zęzową</b> (ok. 1,3 L/s).</li>
+<li><b>Drugi</b>: zawór wyboru zęzy (Z) na przedział z wodą, potem <b>trzymaj pompę zęzową</b> (ok. 4 L/s).</li>
 <li>Zawór przestawiaj na przedział, w którym jest najwięcej wody (meldunek podaje, z którego pompujesz).</li>
 </ol>
 <div class="note"><b class="t">KOLEJNOŚĆ</b>Sama pompa nie nadąży za nieuszczelnionym przeciekiem. Najpierw uszczelnić, potem pompować.</div>
@@ -151,7 +151,7 @@ po ok. <b>50 gal/min</b> z każdego. Wymaga prądu. Co 30 s meldunek, ile zrzuco
 </ol>
 <div class="note warn"><b class="t">UWAGA</b>Nadawanie w czasie zrzutu = pożar w kadłubie tylnym.</div>
 <h2>B. Awaryjna ręczna pompa paliwa (MECH + pomocnik)</h2>
-<p>Gdy padną obie pompy przetłaczające, paliwo z kadłuba nie trafi do skrzydeł. Czerwona pompa (P) w przejściu nad zbiornikami:</p>
+<p>Gdy padną obie pompy przetłaczające, paliwo z kadłuba nie trafi do skrzydeł. Pompa (P) pod tablicą mechanika, za schodkami:</p>
 <ol>
 <li><b>MECH</b>: zawór krzyżowy na <span class="pl">CROSSOVER</span>, wybrany zbiornik kadłubowy (rys. 26).</li>
 <li><b>Pomocnik</b>: trzyma LPM na dźwigni pompy — ok. <b>8 gal/min</b> do uboższego skrzydła.</li>

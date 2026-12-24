@@ -86,7 +86,7 @@ public partial class Gra
             var kier = SamolotWizual.Wek(k).Normalized();
             var w = SamolotWizual.Wek(wlot);
             var dz = DziuraPo(r);
-            RanyHost(wlot, k, Bronie.Skutek(r));
+            RanyHost(wlot, k, r);
             if (!wiz.Przebicie(w - kier * 3, w + kier * 1.5f, out var p)) p = w;
             float L() => (float)losDziur.NextDouble();
             DodajDziure(p, Mathf.Lerp(dz.Od, dz.Do, L()), kier, dz.Rodzaj);

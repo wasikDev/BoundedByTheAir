@@ -1,6 +1,6 @@
 // Zdrowie członka załogi (od 2026-12-22, rozbudowa Sim/RanyZalogi.cs): rany siedmiu części ciała, krwawienie, ból, omdlenia i pierwsza pomoc.
 // Liczy host, klienci dostają stan spakowany w 6 bajtach (Pakuj) razem z pozami. Zasady (wszystkie liczby to założenia gry, C):
-//   - rana części ciała: 0 brak, 1 lekka, 2 ciężka, 3 krytyczna; nieopatrzona rana od pocisku krwawi, stłuczenie (uderzenie) tylko boli;
+//   - rana części ciała: 0 brak, 1 lekka, 2 ciężka, 3 krytyczna; nieopatrzona rana od pocisku krwawi, stłuczenie (uderzenie) tylko boli, lekkie przechodzi po 2 min;
 //   - krew 1 → 0: poniżej 0,60 omdlenie, poniżej 0,30 śmierć. Jedna ciężka rana nogi: omdlenie po ok. 3 min, śmierć po ok. 5;
 //   - ból narasta skokiem przy ranie i słabnie do poziomu wynikającego z ran; mocny skok (albo cios w głowę) = krótkie omdlenie 6–16 s;
 //   - długie duże przeciążenie zamracza: zdrowy wytrzymuje ok. 4,5 g, wykrwawiony ok. 3 g; po spadku g budzi się po kilku sekundach;
@@ -29,6 +29,8 @@ public class ZdrowieZalogi
     public double Krew = 1, Bol;
     public double Zamroczenie;            // 0..1: od przeciążenia (1 = traci przytomność)
     public bool Zabity, Nieprzytomny;
+    readonly double[] stluczenie = new double[Czesci];   // s od lekkiego stłuczenia (rana 1 bez krwi i opatrunku)
+    public const double CzasStluczenia = 120;            // s (C): lekkie stłuczenie samo przechodzi
     double omdlenie;                      // s do przebudzenia (przy krwi powyżej progu)
 
     public bool Sprawny => !Zabity && !Nieprzytomny;
@@ -69,8 +71,10 @@ public class ZdrowieZalogi
         if (Zabity || stopien <= 0) return Zabity;
         int i = (int)c;
         bool zycie = c is CzescCiala.Glowa or CzescCiala.Klatka or CzescCiala.Brzuch;
-        int suma = Rana[i] + stopien;
-        if (zycie && suma > 3) { Zabij(); return true; }
+        // lekkie obicia i odpryski się nie sumują do śmierci: stłuczenie nie pogłębia rany, a zabić może dopiero cios co najmniej ciężki
+        int suma = !pocisk && stopien == 1 ? Math.Max((int)Rana[i], 1) : Rana[i] + stopien;
+        stluczenie[i] = 0;
+        if (zycie && suma > 3 && stopien > 1) { Zabij(); return true; }
         Rana[i] = (byte)Math.Min(3, suma);
         if (pocisk) { Krwawi[i] = true; Opatrzona[i] = false; }
         double skok = BolRany[Math.Min(3, stopien)];
@@ -112,6 +116,7 @@ public class ZdrowieZalogi
         for (int i = 0; i < Czesci; i++)
         {
             if (Krwawi[i]) ubytek += Tempo[Rana[i]] * MnKrwi[i];
+            else if (Rana[i] == 1 && !Opatrzona[i] && (stluczenie[i] += dt) > CzasStluczenia) { Rana[i] = 0; stluczenie[i] = 0; }
             bolCel = Math.Max(bolCel, BolRany[Rana[i]] * (Opatrzona[i] ? 0.35 : 0.8));
         }
         if (ubytek > 0) Krew -= ubytek * dt;
@@ -131,7 +136,7 @@ public class ZdrowieZalogi
 
     public void Ulecz()
     {
-        Array.Clear(Rana); Array.Clear(Krwawi); Array.Clear(Opatrzona);
+        Array.Clear(Rana); Array.Clear(Krwawi); Array.Clear(Opatrzona); Array.Clear(stluczenie);
         Krew = 1; Bol = Zamroczenie = omdlenie = 0; Zabity = Nieprzytomny = false;
     }
 

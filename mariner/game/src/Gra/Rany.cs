@@ -58,12 +58,28 @@ public partial class Gra
         siec.WyslijListe();
     }
 
+    /// <summary>Host: samolot uderzył w wodę, rafę albo brzeg — wstrząs dla wszystkich w kadłubie, mocniejszy dla stojących (trzymający się = w pasach).</summary>
+    void RanyWstrzas()
+    {
+        double g = sys.UderzenieZalogi;
+        if (g <= 0) return;
+        sys.UderzenieZalogi = 0;
+        foreach (var x in new List<InfoGracza>(siec.Gracze.Values))
+        {
+            if (x.Postawa == PozaSamolotem.KodPlywa) continue;
+            bool wPasach = x.Fotel >= 0 || x.Postawa == (int)PostawaZalogi.Stan.Trzyma || x.Postawa is >= 4 and < 10;
+            double v = RanyZalogi.PredkoscWstrzasu(g, wPasach);
+            if (v > 0) RanyUderzenie(x.Id, v);
+        }
+    }
+
     readonly Dictionary<long, double> pomocBota = new();
     const double CzasPomocyBota = 20;   // s (C)
 
     /// <summary>Host, w fizyce: krew, ból, przytomność; bot opatruje nieprzytomnego, gdy nie ma innego sprawnego gracza.</summary>
     void ZdrowieHost(double dt)
     {
+        RanyWstrzas();
         double g1 = sim.SilaWlasciwa.Y / Jedn.G;
         bool zmiana = false;
         foreach (var g in siec.Gracze.Values)

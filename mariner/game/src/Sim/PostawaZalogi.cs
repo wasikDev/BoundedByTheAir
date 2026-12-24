@@ -9,7 +9,7 @@
 //   - przewrócony ślizga się po podłodze, gdy boczne g przekracza tarcie (μ 0,4), wstaje po 1,2 s spokoju (ciężko ranny 3 s).
 //   - lot (etap 2): poniżej 0,35 g w podłogę ciało (kula r 0,3 m) odrywa się i leci pod działaniem G i siły Coriolisa
 //     (−2ω×v); odbicie e 0,25, tarcie przy kontakcie; ląduje (leży), gdy oprze się o podłogę przy >0,5 g i zwolni;
-//     uderzenie szybsze niż 4,5 m/s to możliwa rana (RanyZalogi.Uderzenie, liczy host).
+//     uderzenie szybsze niż 3 m/s to możliwa rana; tak samo upadek z nóg i zjazd po podłodze na przeszkodę (RanyZalogi.Uderzenie, liczy host).
 //   - chwyt (etap 3, Shift): w zasięgu (1,3 m: ręka i krok; do 2026-12-22 0,85 m od barku / środka ciała) zawsze jest coś do złapania — wręgi i podłużnice
 //     poszycia, podłoga, strop, gródź z futryną, mebel (Wnetrze.Uchwyt). Stojący trzymający się nie zatacza się i nie upada,
 //     dopóki boczne g nie przekroczy siły chwytu; leżący i lecący (wolniej niż 4 m/s) łapie się i wisi (Stan.Trzyma),
@@ -37,7 +37,9 @@ public class PostawaZalogi
     // szarpnięcia (2026-12-22): wolnozmienne g człowiek wyrównuje postawą (τ 0,7 s), szybkie wybija go z równowagi — prędkość tułowia
     // względem stóp gaśnie z τ 0,6 s. Progi (C) dobrane z pomiaru największych szarpnięć:
     // szkwały do 0,86, woda przy morzu 1,8 m do 0,83 (kabina, burty), chmura burzowa 0,63 w kabinie, 1,0 przy burtach, 1,3 w ogonie.
-    public const double SzarpZatacza = 0.50, SzarpUpadek = 0.78;
+    // 2026-12-24: podmuchy osobno na każde skrzydło rzucają mocniej, więc próg upadku 0,78 → 1,1 (przy 0,78 w burzy leżało się co 4 s):
+    // zatacza się częściej, a upada mniej więcej tyle razy co przedtem.
+    public const double SzarpZatacza = 0.50, SzarpUpadek = 1.10;
     public const double NaFali = 1.3;            // na wodzie progi wyżej: kołysanie jest regularne i widać je z góry, podmuch nie
     public bool NaWodzie;                        // wejście: samolot na wodzie
     const double TauPostawy = 0.7, TauRownowagi = 0.6;
@@ -146,7 +148,11 @@ public class PostawaZalogi
             if (TrzymaSieStojac && !trzymaBok && Bok > ProgUpadku) Wyrwania++;
             double skala = NaWodzie ? NaFali : 1;
             bool wybity = Szarpniecie > SzarpUpadek * skala && !TrzymaSieStojac;
-            if (Pion < MinPion || Bok > ProgUpadku && !trzymaBok || wybity) { S = Stan.Upadl; Upadki++; Spokoj = 0; }
+            if (Pion < MinPion || Bok > ProgUpadku && !trzymaBok || wybity) {
+                S = Stan.Upadl; Upadki++; Spokoj = 0;
+                // upadek z nóg (C): im mocniej rzuciło, tym mocniej uderza; oderwany od podłogi uderza dopiero w locie (Kontakt)
+                if (Pion >= MinPion) Uraz(3.0 + 1.6 * Math.Min(poz, 1.5) + 1.2 * Math.Clamp(Szarpniecie / SzarpUpadek - 1, 0, 2));
+            }
         }
         if (S == Stan.Upadl && Pion < MinPion && stopy is W3 st)
         {   // nogi nie trzymają: ciało odrywa się od podłogi (tors ~0,9 m nad stopami stojącego, leżący tuż nad podłogą)
@@ -209,7 +215,13 @@ public class PostawaZalogi
     }
 
     /// <summary>Gra po ruchu z kolizjami: ściana zatrzymała przesunięcie — zgaś tę składową prędkości.</summary>
-    public void Zatrzymane(bool x, bool s) { if (x) VX = 0; if (s) VS = 0; }
+    public void Zatrzymane(bool x, bool s)
+    {
+        if (S == Stan.Upadl) Uraz(Math.Max(x ? Math.Abs(VX) : 0, s ? Math.Abs(VS) : 0));   // zjechał po podłodze na burtę, gródź albo mebel
+        if (x) VX = 0; if (s) VS = 0;
+    }
+
+    void Uraz(double v) { if (v > ProgUrazu) OstatnieUderzenie = Math.Max(OstatnieUderzenie, v); }
 
     public void Reset() { S = Stan.Stoi; zsuwaDo = null; bezruch = ladowanie = 0; Pow = -1; NaPow = false; OczyNad = 0.12; OstatnieUderzenie = 0; VX = VS = 0; V = W3.Zero; TrzymaSieStojac = false; przeciazenieChwytu = podciaganie = 0; Spokoj = 0; ObnizenieOczu = 0; MnoznikChodu = 1; pierwszy = true; }
 
@@ -217,7 +229,7 @@ public class PostawaZalogi
     public const double R = 0.30;            // promień kuli ciała, m
     public const double Odbicie = 0.25;
     public const double TarcieLotu = 0.5;
-    public const double ProgUrazu = 4.5;     // m/s prędkości uderzenia (składowa normalna)
+    public const double ProgUrazu = 3.0;     // m/s prędkości uderzenia (składowa normalna); do 2026-12-24 było 4,5
     public W3 Srodek;                        // środek kuli, układ modelu (x, h, s)
     public W3 V;                             // m/s względem kadłuba
     public double OstatnieUderzenie;         // m/s, największe od ostatniego odczytu (Gra zgłasza hostowi)

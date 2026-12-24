@@ -12,7 +12,7 @@ public static partial class Kabina
             P($"GASNICA_{i + 1}", $"Gaśnica CO₂ — {Systemy.NazwyGasnic[i]}", 0, "w uchwycie", "ZDJĘTA (w ręku)");
         M("OGIEN", "Ogień — gaś (trzymaj, z gaśnicą zdjętą z uchwytu)");
         M("PRZECIEK", "Przeciek w dnie — uszczelniaj (trzymaj ok. 25 s)");
-        P("ZEZA_WYBOR", "Zawór wyboru zęzy (przedział)", 0, "OFF", "dziobowy", "kabina", "środkowy", "tylny", "ogonowy");
+        P("ZEZA_WYBOR", "Zawór pompy zęzowej (przedział)", 0, "OFF", "1 dziobowy", "2 kabina", "3 środkowy", "4 tylny", "5 ogonowy");
         M("ZEZA_POMPA", "Ręczna pompa zęzowa — trzymaj, żeby pompować");
         M("POMPA_PAL_RECZNA", "Awaryjna ręczna pompa paliwa (rys. 29) — trzymaj; działa przy zaworze krzyżowym CROSSOVER");
         P("KLAPY_KORBA", "Ręczna korba klap (grodź 20, rys. 41)", 0, "w uchwycie", "w przekładni — OPUSZCZANIE", "w przekładni — PODNOSZENIE");

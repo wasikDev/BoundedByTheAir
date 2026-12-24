@@ -166,6 +166,44 @@ public class Wiatr
     }
     public double SilaPodrzutow = 0.65;   // ułamek turbulencji (zgadnięte)
 
+    // ---- podmuchy burzowe: pionowy ruch powietrza osobno w każdym miejscu, więc lewe i prawe skrzydło oraz ogon dostają co innego ----
+    public double SilaPorywow = 1.9;      // amplituda pola na 1 m/s turbulencji (zgadnięte, dobrane do liczb w BurzaTest)
+    const double PorywOd = 1.2, PorywPelny = 2.0, PorywMaks = 4.6;   // m/s RMS: pasat poniżej progu bez zmian, szkwały trochę, burza w pełni
+
+    /// <summary>Amplituda podmuchów w tym miejscu [m/s] (0 = brak). Tuż nad wodą zanikają, bo powietrze nie płynie przez jej powierzchnię.</summary>
+    public double AmplitudaPorywow(double wysNadWoda, double t, W3 poz)
+    {
+        double n = Natezenie(wysNadWoda, t, poz);
+        return n <= PorywOd ? 0 : SilaPorywow * (Pogoda.Aktywna ? Pogoda.Podmuchy : 1) * Math.Min(n, PorywMaks) * Jedn.Smooth(PorywOd, PorywPelny, n) * Jedn.Smooth(15, 100, wysNadWoda);
+    }
+
+    /// <summary>Podmuch pionowy w punkcie świata, bez jednostki (zwykle −1…1), do pomnożenia przez amplitudę. Trzy wielkości wirów:
+    /// ok. 300 m podnosi i opuszcza cały samolot, 130 m przechyla, 55 m szarpie. Nieregularny szum, nie sinusy: nie da się go wyczuć z góry.</summary>
+    public static double Poryw(W3 p)
+    {
+        double x = p.X + 0.37 * p.Y, z = p.Z - 0.29 * p.Y;
+        double lata = 0.55 + 0.75 * Szum(x / 430, z / 430, 11);   // raz ciszej, raz seria uderzeń
+        double w = Math.Max(0.15, lata) * (0.8 * Szum(x / 150, z / 150, 1) + 1.0 * Szum(x / 65, z / 65, 2) + 0.35 * Szum(x / 27, z / 27, 3));
+        return w / Math.Sqrt(1 + w * w * 1.6);   // miękki sufit ok. ±0,8: bez niego zbieg trzech wirów łamał ciężki samolot przy zwykłej prędkości
+    }
+
+    /// <summary>Gładki szum −1…1 na siatce o oczku 1.</summary>
+    static double Szum(double x, double z, int ziarno)
+    {
+        double fx = Math.Floor(x), fz = Math.Floor(z), u = x - fx, v = z - fz;
+        long ix = (long)fx, iz = (long)fz;
+        u = u * u * (3 - 2 * u); v = v * v * (3 - 2 * v);
+        double a = Los(ix, iz, ziarno), b = Los(ix + 1, iz, ziarno), c = Los(ix, iz + 1, ziarno), d = Los(ix + 1, iz + 1, ziarno);
+        return a + (b - a) * u + (c - a + (a - b - c + d) * u) * v;
+    }
+
+    static double Los(long x, long z, int ziarno)
+    {
+        uint h = (uint)x * 374761393u + (uint)z * 668265263u + (uint)ziarno * 2246822519u;
+        h = (h ^ (h >> 13)) * 1274126177u; h ^= h >> 16;
+        return h / 2147483647.5 - 1;
+    }
+
     public W3 Wektor(double wys, double t, W3 poz)
     {
         var w = Sredni(wys);

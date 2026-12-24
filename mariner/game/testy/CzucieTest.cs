@@ -52,12 +52,13 @@ static class CzucieTest
         sprawdz("wolant rusza z oporem i lekko przelatuje", t90 is > 0.12 and < 0.5 && szczyt is > 1.03 and < 1.25, $"90 % po {t90:F2} s, szczyt {szczyt * 100:F0} %");
         sprawdz("wolant dochodzi do celu", Math.Abs(s.WolantPrze - cel) < 0.02, $"{s.WolantPrze:F2} / {cel:F2}");
 
+        // od 2026-12-24 podmuchy osobno na każde skrzydło: w chmurze burzowej przechył do ok. 16° (było do 12°)
         foreach (var (nazwa, turb, wMin, wMax) in new[] { ("pogodnie", 0.6, 1.0, 8.0), ("burza", 1.4, 2.5, 15.0), ("chmura burzowa", 5.0, 6.0, 30.0) })
         {
             var p = new Pomiar(); s = Lot(geo, turb); double maxPrze = 0;
             for (int i = 0; i < 120 * 60; i++) { Pilot(s); s.Krok(Dt); if (i > 240) p.Krok(s); s.Q.Katy(out _, out _, out double pr); maxPrze = Math.Max(maxPrze, Math.Abs(pr)); }
             // odchylenie wolantu zawiera też sam lag za pilotem testowym
-            sprawdz($"{nazwa}: szarpanie widać, samolot daje się prowadzić", p.RmsW * 80 > wMin && p.RmsW * 80 < wMax && maxPrze < 12 * Jedn.Deg, $"{p.Opis}, przechył do {maxPrze / Jedn.Deg:F1}°");
+            sprawdz($"{nazwa}: szarpanie widać, samolot daje się prowadzić", p.RmsW * 80 > wMin && p.RmsW * 80 < wMax && maxPrze < (turb > 3 ? 22 : 12) * Jedn.Deg, $"{p.Opis}, przechył do {maxPrze / Jedn.Deg:F1}°");
         }
         {   // puszczone stery w pogodny dzień: szarpanie nie może samo przewracać samolotu
             double[] pr = new double[2];

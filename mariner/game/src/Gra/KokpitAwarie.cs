@@ -1,5 +1,5 @@
 // Bryły i efekty do awarii z katalogu (sekcja F): gaśnice w uchwytach, korba klap i jej przekładnia pod stropem (grodź 20),
-// pompy ręczne (paliwo, zęza) z zaworem zęzy, płytka zrzutu paliwa i CO₂ przy tablicy mechanika, skrzynka lamp radia,
+// pompy ręczne (KokpitPompy.cs), płytka zrzutu paliwa i CO₂ przy tablicy mechanika, skrzynka lamp radia,
 // ogień i dym w kadłubie, pożar silnika (płomień i dym w świecie), woda w przedziałach, miejsce przecieku.
 // Proste bryły z kodu (jak okręty) — bez zmian w modelach. Pozycje w układzie modelu (x w prawo, h nad stępką, s od nosa),
 // miejsca wg AN 01-35ED-1 rozdz. IV; dokładne miejsca w samolocie są założeniem gry (C).
@@ -20,9 +20,9 @@ public partial class Kokpit
         ["GASNICA_4"] = (Array.Empty<Ruch>(), "AW_GASNICA_4", 0.10f),
         ["OGIEN"] = (Array.Empty<Ruch>(), "AW_OGIEN", 0.6f),
         ["PRZECIEK"] = (Array.Empty<Ruch>(), "AW_PRZECIEK", 0.25f),
-        ["ZEZA_WYBOR"] = (new[] { new Ruch("AW_ZEZA_ZAWOR", new Vector3(0, 0, 1), false, new[] { 0f, 40f, 80f, 120f, 160f, 200f }) }, "", 0.05f),
-        ["ZEZA_POMPA"] = (new[] { new Ruch("AW_ZEZA_DZWIGNIA", new Vector3(1, 0, 0), false, new[] { 0f, -50f }) }, "", 0.08f),
-        ["POMPA_PAL_RECZNA"] = (new[] { new Ruch("AW_POMPA_DZWIGNIA", new Vector3(1, 0, 0), false, new[] { 0f, -50f }) }, "", 0.08f),
+        ["ZEZA_WYBOR"] = (new[] { new Ruch("AW_ZEZA_ZAWOR", new Vector3(0, 0, 1), false, new[] { 0f, 60f, 120f, 180f, 240f, 300f }) }, "", 0.05f),
+        ["ZEZA_POMPA"] = (Array.Empty<Ruch>(), "AW_ZEZA_DZWIGNIA", 0.08f),
+        ["POMPA_PAL_RECZNA"] = (Array.Empty<Ruch>(), "AW_POMPA_DZWIGNIA", 0.08f),
         ["KLAPY_KORBA"] = (Array.Empty<Ruch>(), "AW_KORBA", 0.10f),
         ["KLAPY_KORBA_KREC"] = (Array.Empty<Ruch>(), "AW_PRZEKLADNIA", 0.12f),
         ["FE_ZRZUT_SR"] = (new[] { new Ruch("AW_ZRZUT_SR", new Vector3(1, 0, 0), false, new[] { 0f, -80f }) }, "", 0.012f),
@@ -148,7 +148,7 @@ public partial class Kokpit
         // podkładki z checklistami pilotów na burtach przy fotelach (miejsce przypuszczalne — nad pokrywą skrzynki na dane/mapy, za reflektorkiem)
         foreach (var (nazwa, strona) in new[] { ("AW_PODKLADKA_L", -1f), ("AW_PODKLADKA_P", 1f) })
         {
-            var pod = Wezel(nazwa, new Vector3(strona * 1.075f, 3.30f, 3.78f));
+            var pod = Wezel(nazwa, new Vector3(strona * 1.075f, 3.13f, 3.78f));
             var drewno = Mat(new Color(0.34f, 0.24f, 0.15f), 0.0f, 0.85f);
             var papier = Mat(new Color(0.88f, 0.85f, 0.74f), 0.0f, 0.95f);
             Bryla(pod, new BoxMesh { Size = new Vector3(0.012f, 0.32f, 0.23f) }, drewno, Vector3.Zero, new Vector3(0, 0, strona * -4));   // płyta pochylona ku górze od ściany
@@ -172,20 +172,7 @@ public partial class Kokpit
         Bryla(korba, new BoxMesh { Size = new Vector3(0.20f, 0.02f, 0.02f) }, stal, new Vector3(0.10f, -0.20f, 0));
         Bryla(korba, new CylinderMesh { TopRadius = 0.018f, BottomRadius = 0.018f, Height = 0.09f, RadialSegments = 8 }, czarny, new Vector3(0.20f, -0.16f, 0));
 
-        // awaryjna ręczna pompa paliwa (rys. 29) i pompa zęzowa z zaworem wyboru — w przejściu nad zbiornikami
-        foreach (var (nazwa, poz, kolor) in new[] { ("AW_POMPA", new Vector3(0.28f, 1.22f, 8.60f), czerwony), ("AW_ZEZA", new Vector3(-0.28f, 1.22f, 8.60f), zielen) })
-        {
-            var p = Wezel(nazwa, poz);
-            Bryla(p, new CylinderMesh { TopRadius = 0.05f, BottomRadius = 0.05f, Height = 0.30f, RadialSegments = 14 }, kolor, Vector3.Zero);
-            Bryla(p, new CylinderMesh { TopRadius = 0.08f, BottomRadius = 0.08f, Height = 0.02f, RadialSegments = 16 }, stal, new Vector3(0, -0.155f, 0));   // stopa na podłodze
-            var dz = Wezel(nazwa == "AW_POMPA" ? "AW_POMPA_DZWIGNIA" : "AW_ZEZA_DZWIGNIA", new Vector3(0, 0.15f, 0), p);
-            Bryla(dz, new BoxMesh { Size = new Vector3(0.025f, 0.025f, 0.38f) }, stal, new Vector3(0, 0.02f, 0.17f));
-            Bryla(dz, new CylinderMesh { TopRadius = 0.02f, BottomRadius = 0.02f, Height = 0.10f, RadialSegments = 8 }, czarny, new Vector3(0, 0.02f, 0.36f), new Vector3(0, 0, 90));
-        }
-        var zaw = Wezel("AW_ZEZA_ZAWOR", new Vector3(-0.36f, 1.40f, 8.42f));
-        Bryla(zaw, new CylinderMesh { TopRadius = 0.06f, BottomRadius = 0.06f, Height = 0.02f, RadialSegments = 16 }, czarny, Vector3.Zero, new Vector3(90, 0, 0));
-        Bryla(zaw, new BoxMesh { Size = new Vector3(0.02f, 0.10f, 0.02f) }, stal, new Vector3(0, 0.04f, 0.02f));
-        Bryla(zaw, new CylinderMesh { TopRadius = 0.016f, BottomRadius = 0.016f, Height = 0.34f, RadialSegments = 10 }, stal, new Vector3(0, -0.17f, -0.026f));   // rura zaworu do podłogi
+        ZbudujPompy();   // pompa zęzowa, zawór i ręczna pompa paliwa (KokpitPompy.cs)
 
         PrzedzialyDrobne(zielen, stal);
 
@@ -283,6 +270,7 @@ public partial class Kokpit
     void PokazAwarie(float[] t, StanKabiny k, double dt)
     {
         czasEf += (float)dt;
+        PokazPompy(t, k, (float)dt);
         for (int i = 0; i < 4; i++) if (gasnice[i] != null) gasnice[i]!.Visible = !k.Wl(Kabina.I($"GASNICA_{i + 1}"));
         if (korba != null)
         {
