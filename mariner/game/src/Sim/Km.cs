@@ -14,15 +14,17 @@ public class Km
     public const double Kadencja = 800 / 60.0;     // strz./s
     public const double V0 = 866;                   // m/s
     public const int CoSmuga = 5;                   // taśma: co piąty smugowy (M1/M17 — typowe ładowanie lotnicze)
-    // Przypuszczalne dla stanowisk burtowych PBM-3D (brak w AN 01-35ED-1): skrzynka 300 szt. przy km + 3 zapasowe w przedziale.
+    // Stanowisko burtowe (AN 01-35ED-1, PDF s. 78): 350 szt. w skrzynce nad włazem + 50 w prowadnicy = 400 na początku lotu.
+    // Zapasowe skrzynki (3 po 300 szt. na stanowisko) to założenie gry, instrukcja o nich nie mówi.
+    public const int PelnyBurtowy = 350 + 50;
     public const int Skrzynka = 300, Zapas = 3;
     public const double CzasWymiany = 7.0, CzasPrzeladowania = 1.6;   // s: nowa taśma; szarpnięcie rączki zamka
 
     // wieżyczki Martin 250 (dziób, grzbiet, ogon): dwa km na wspólnym spuście, skrzynki w wieżyczce (przypuszczalnie 2 × 400 szt.),
     // zapas 3 skrzynki po 300 szt.: pusta wieżyczka bierze wszystkie (25 s), z jednej doniesionej dostaje 300 szt. (8 s)
-    public int Lufy = 1, Poj = Skrzynka;
+    public int Lufy = 1, Poj = PelnyBurtowy;
     public double Wymiana = CzasWymiany;
-    public int Amunicja = Skrzynka, Skrzynki = Zapas;
+    public int Amunicja = PelnyBurtowy, Skrzynki = Zapas;
     public double Cieplo;                           // 0 = zimna lufa; ~1 po ok. 150 strzałach ciągiem (ryzyko zacięcia rośnie)
     public StanKm Stan = StanKm.Gotowy;
     public double Czynnosc;                          // ile zostało z trwającej czynności (s)
@@ -106,8 +108,8 @@ public class Km
     public bool Obsluga()
     {
         if (Stan == StanKm.Zaciety) { Stan = StanKm.Przeladowanie; Czynnosc = CzasPrzeladowania; return true; }
-        if (Stan is StanKm.Gotowy or StanKm.Pusty && Skrzynki > 0 && Poj - Amunicja >= (Lufy == 1 ? 1 : Skrzynka / 2))
-        {   // wieżyczka dokłada taśmę do reszty (przy prawie pełnej szkoda skrzynki), km burtowy zmienia całą skrzynkę
+        if (Stan is StanKm.Gotowy or StanKm.Pusty && Skrzynki > 0 && (Lufy == 1 ? Amunicja < Skrzynka : Poj - Amunicja >= Skrzynka / 2))
+        {   // wieżyczka dokłada taśmę do reszty (przy prawie pełnej szkoda skrzynki), km burtowy zmienia całą skrzynkę (resztę traci)
             Stan = StanKm.WymianaSkrzynki; Czynnosc = Wymiana * IleSkrzynek;
             if (Lufy == 1) Amunicja = 0;
             return true;

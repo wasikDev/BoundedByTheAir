@@ -144,7 +144,7 @@ Przeciek otwiera się w przedziale kabiny albo środkowym, 6–40 litrów na sek
 add("""<div class="sec">SEKCJA IV</div><h1>Paliwo</h1>
 <h2>A. Awaryjny zrzut paliwa (MECH)</h2>
 <p>Płytka pod tablicą mechanika (Ż), dwa przełączniki pod czerwonymi osłonkami: zbiornik kadłubowy <b>środkowy</b> i <b>tylny</b>,
-po ok. <b>50 gal/min</b> z każdego. Wymaga prądu. Co 30 s meldunek, ile zrzucono.</p>
+po <b>100 gal/min</b> z każdego. Wymaga prądu. Co 30 s meldunek, ile zrzucono.</p>
 <ol>
 <li><b>RADIO</b>: nadajnik GO-9 — wysokie napięcie <span class="pl">OFF</span>, nie nadawać (instrukcja: radio i wieżyczka ogonowa wyłączone).</li>
 <li><b>MECH</b>: podnieś osłonkę, przełącznik <span class="pl">ON</span>. Zrzucaj tyle, ile trzeba; potem <span class="pl">OFF</span>.</li>

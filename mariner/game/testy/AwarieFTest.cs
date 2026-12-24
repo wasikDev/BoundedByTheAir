@@ -168,8 +168,8 @@ static class AwarieFTest
         (s, y) = Nowy(geo, true);
         double sr0 = y.ZbiornikGal[3] + y.ZbiornikGal[4];
         y.K.Ustaw(I("FE_ZRZUT_SR"), 1); y.K.Ustaw(I("FE_ZRZUT_TYL"), 1); Krok(s, y, 60);
-        S("minuta zrzutu z dwóch zbiorników", y.ZrzuconoGal, 60, 100, "gal");
-        S("zbiorniki kadłubowe ubyło", sr0 - y.ZbiornikGal[3] - y.ZbiornikGal[4], 60, 110, "gal");
+        S("minuta zrzutu z dwóch zbiorników", y.ZrzuconoGal, 195, 205, "gal");
+        S("zbiorniki kadłubowe ubyło", sr0 - y.ZbiornikGal[3] - y.ZbiornikGal[4], 195, 215, "gal");
         S("samolot lżejszy o zrzucone paliwo", (50000 * Jedn.Lb - s.Masa), y.ZrzuconoGal * Systemy.KgNaGal, y.ZrzuconoGal * Systemy.KgNaGal + 200, "kg");
 
         Console.WriteLine("F6/F12. woda w kadłubie: twarde wodowanie, pompa zęzowa, uszczelnianie");
