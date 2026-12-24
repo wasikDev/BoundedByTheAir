@@ -89,11 +89,14 @@ public partial class Systemy
     public const double GRozbiciaKadluba = 5.0;              // g dna, przy którym pęka całe dno
     public const double OpadaniePekniecia = 3.5;             // m/s opadania przy przyziemieniu, przy którym pęka dno
     public double OpadanieKontaktu;                          // opadanie w chwili przyziemienia po locie (m/s), 0 = brak
+    /// <summary>Wstrząs całego samolotu od uderzenia w wodę, rafę albo brzeg: szczyt w g, 0 = nic. Gra (host) zabiera i rani załogę (Rany.cs).</summary>
+    public double UderzenieZalogi;
+    double szczytDna;
     double czasWPowietrzu; bool bylNaWodzie = true, bylNaMieliznie;
 
     void NaprawF(Samolot s)
     {
-        Array.Clear(SilnikZniszczony); KadlubRozbity = false;
+        Array.Clear(SilnikZniszczony); KadlubRozbity = false; UderzenieZalogi = szczytDna = 0;
         Array.Clear(PozarSilnika); Array.Clear(pozarPelnyCzas); PozarKadluba = 0; PozarMiejsce = -1; pozarKadPelnyCzas = 0;
         for (int i = 0; i < 4; i++) Gasnice[i] = PojemnoscGasnic[i];
         Array.Clear(Woda); Array.Clear(Przeciek); PrzeciekMiejsce = -1; uszczelnianie = 0;
@@ -282,6 +285,9 @@ public partial class Systemy
         if (s.NaWodzie && !bylNaWodzie && czasWPowietrzu > 5 && s.IasKt > 30) OpadanieKontaktu = -s.Vy;
         if (!s.NaWodzie) { czasWPowietrzu += dt; OpadanieKontaktu = 0; } else czasWPowietrzu = 0;
         bylNaWodzie = s.NaWodzie;
+        // jedno uderzenie = jeden szczyt: zgłaszany, gdy przeciążenie dna spadnie wyraźnie poniżej niego
+        if (s.NaWodzie && g0 > 2.6) szczytDna = Math.Max(szczytDna, g0);
+        if (szczytDna > 0 && g0 < 0.6 * szczytDna) { UderzenieZalogi = Math.Max(UderzenieZalogi, szczytDna); szczytDna = 0; }
         if (s.NaWodzie && s.IasKt > 30 && PrzeciekMiejsce < 0 && (g0 > GPekniecieDna || OpadanieKontaktu > OpadaniePekniecia))
         {   // twarde wodowanie: pęka dno w przedziale, który pierwszy bierze uderzenie (dziób albo pod kabiną)
             double nad = Math.Max(g0 - GPekniecieDna, OpadanieKontaktu - OpadaniePekniecia);
@@ -301,6 +307,7 @@ public partial class Systemy
         {
             double v = s.PredkoscKontaktuDna, kt = v / Jedn.Kt;
             bool lad = s.TerenKontaktu == RodzajTerenu.Lad;
+            if (kt > 12) UderzenieZalogi = Math.Max(UderzenieZalogi, Math.Min(12, (lad ? 0.12 : 0.08) * kt + 1.5));   // zgadnięte: 25 kt w brzeg = 4,5 g
             if (kt > (lad ? 25 : 40) && !KadlubRozbity)
             {
                 KadlubRozbity = true;

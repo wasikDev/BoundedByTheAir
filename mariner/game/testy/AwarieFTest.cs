@@ -68,6 +68,7 @@ static class AwarieFTest
         double g = Wodowanie(geo, -1.0, out var y, out var s);
         S("normalne wodowanie: silniki całe", (y.SilnikZniszczony[0] ? 1 : 0) + (y.SilnikZniszczony[1] ? 1 : 0), 0, 0);
         S("normalne wodowanie: kadłub cały", y.KadlubRozbity ? 1 : 0, 0, 0);
+        S("normalne wodowanie: załoga bez wstrząsu", y.UderzenieZalogi, 0, 0, "g");
         Console.WriteLine($"  (wodowanie {g:F1} g)");
 
         s = new Samolot(geo, 48000);
@@ -91,6 +92,7 @@ static class AwarieFTest
         }
         Console.WriteLine($"  (uderzenie przy {kt:F0} kt, {maxG:F1} g, woda w kadłubie {DziennikLotu.SumaWody(y):F1} t)");
         S("uderzenie: kadłub rozbity", y.KadlubRozbity ? 1 : 0, 1, 1);
+        S("uderzenie: wstrząs dla załogi", y.UderzenieZalogi, 5, 100, "g");
         S("uderzenie: oba silniki zniszczone", (y.SilnikZniszczony[0] ? 1 : 0) + (y.SilnikZniszczony[1] ? 1 : 0), 2, 2);
         S("uderzenie: śmigła stoją", Math.Max(s.Silniki[0].ObrotySilnika, s.Silniki[1].ObrotySilnika), 0, 100, "obr/min");
         S("po 3 min samolot zatonął (środek masy pod wodą)", -s.WysNadWoda, 1, 1000, "m");

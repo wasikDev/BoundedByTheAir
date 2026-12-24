@@ -1,6 +1,6 @@
 // Rany załogi (od 2026-12-15): pocisk, który przebił poszycie (Systemy.NoweTrafienia: wlot, kierunek, broń), może trafić
 // członka załogi stojącego albo siedzącego na torze. Ciało = odcinek (biodra–barki) o promieniu ~0,2 m.
-// 7,7 mm: przelot 2,5 m za poszyciem; 20 mm: wybuch 0,15 m za poszyciem, odłamki do ~0,9 m.
+// 7,7 mm: przelot 4 m za poszyciem i odpryski blachy wokół wlotu; 20 mm: wybuch 0,15 m za poszyciem, odłamki do 2 m.
 // Od 2026-12-22 trafienie rani jedną z 7 części ciała, a krew, ból i omdlenia prowadzi Sim/ZdrowieZalogi.cs.
 // Stopnie ogólne: 0 zdrowy, 1 ranny, 2 ciężko ranny, 3 zabity. Skutki w grze (Gra/Rany.cs): wolniejszy chód, drżące ręce
 // (celowanie, klikanie), słabsze stery u rannego pilota; zabity nie rusza się, nie klika, nie steruje, nie strzela.
@@ -14,6 +14,12 @@ public static class RanyZalogi
     public const int Zdrowy = 0, Ranny = 1, Ciezko = 2, Zabity = 3;
     public static readonly string[] Stopnie = { "zdrowy", "ranny", "ciężko ranny", "zabity" };
     public const double PromienCiala = 0.20;
+    // Zasięgi i szanse od 2026-12-24 (user: „bardzo rzadko załoga dostaje obrażenia”), zgadnięte i dobrane testem rany_pomiar.
+    // Wcześniej 20 mm raniło do 0,9 m, 7,7 mm tylko bezpośrednio na 2,5 m toru: w przelocie nad okrętem gracz był ranny w ok. 2 % przypadków.
+    public const double Przelot = 4.0;             // m toru pocisku za poszyciem
+    public const double ZasiegOdlamkow = 2.0;      // m od wybuchu 20/25 mm
+    public const double ZasiegOdpryskow = 1.3;     // m od toru tuż za wlotem 7,7/13,2 mm i odłamka granatu
+    public static double SzansaOdlamka = 0.75, SzansaOdprysku = 0.45;   // tuż przy ciele; maleją do 0 na granicy zasięgu
 
     /// <summary>Oś ciała w układzie modelu: stojący (stopy) albo siedzący (oczy na stanowisku).</summary>
     public static (W3 Dol, W3 Gora) Cialo(W3 stopy) => (stopy + new W3(0, 0.25, 0), stopy + new W3(0, 1.50, 0));
@@ -42,27 +48,35 @@ public static class RanyZalogi
     /// siedzi: oś ciała siedzącego kończy się na biodrach, nogi są przed nią (najniższa ćwiartka = uda).</summary>
     public static (int Stopien, CzescCiala Czesc) Skutek(W3 wlot, W3 kier, RodzajBroni r, W3 dol, W3 gora, Random los, bool siedzi = false)
     {
-        double m = Systemy.MnoznikRan;
+        double m = Systemy.MnoznikRan, duzy = r is RodzajBroni.Km132 or RodzajBroni.Odlamek ? 1.8 : 1;   // więcej odprysków niż 7,7 mm (zgadnięte)
+        r = Bronie.Skutek(r);
         if (r == RodzajBroni.Dzialko20)
         {   // odłamki: najbliższa część ciała
             var w = wlot + kier * 0.15;
             var (d, t, bok) = Najblizej(w, dol, gora);
             var c = Czesc(t, bok, siedzi, los);
             if (d < 0.35) return (los.NextDouble() < 0.4 ? 4 : 3, c);
-            if (d < 0.9 && los.NextDouble() < 0.35 * m) return (los.NextDouble() < 0.3 ? 2 : 1, c);
+            if (d < ZasiegOdlamkow && los.NextDouble() < SzansaOdlamka * (ZasiegOdlamkow - d) / (ZasiegOdlamkow - 0.35))
+                return (los.NextDouble() < (d < 0.9 ? 0.3 : 0.12) ? 2 : 1, c);
             return (0, c);
         }
-        // 7,7 mm: najbliższe podejście toru (próbki co 5 cm) do osi ciała
-        double best = 1e9, bt = 0, bb = 0;
-        for (int i = 0; i <= 50; i++)
+        // 7,7 mm i podobne: najbliższe podejście toru (próbki co 5 cm) do osi ciała
+        double best = 1e9, bt = 0, bb = 0, bo = 1e9, ot = 0, ob = 0;
+        for (int i = 0; i * 0.05 <= Przelot; i++)
         {
             var (d, t, bok) = Najblizej(wlot + kier * (0.05 * i), dol, gora);
             if (d < best) { best = d; bt = t; bb = bok; }
+            if (i * 0.05 <= ZasiegOdpryskow && d < bo) { bo = d; ot = t; ob = bok; }
         }
-        var cz = Czesc(bt, bb, siedzi, los);
-        if (best > PromienCiala) return (0, cz);
-        double u = los.NextDouble();
-        return (u < 0.12 * m ? 3 : u < 0.50 * m ? 2 : 1, cz);
+        if (best <= PromienCiala)
+        {
+            double u = los.NextDouble();
+            return (u < 0.12 * m ? 3 : u < 0.50 * m ? 2 : 1, Czesc(bt, bb, siedzi, los));
+        }
+        // odpryski blachy i nitów wokół wlotu: tylko lekkie rany
+        var co = Czesc(ot, ob, siedzi, los);
+        double blisko = (ZasiegOdpryskow - bo) / (ZasiegOdpryskow - PromienCiala);
+        return (blisko > 0 && los.NextDouble() < SzansaOdprysku * duzy * blisko ? 1 : 0, co);
     }
 
     /// <summary>Część ciała z położenia na osi (0 = dół, 1 = barki/oczy) i strony (znak: − lewa, + prawa).</summary>
@@ -84,16 +98,21 @@ public static class RanyZalogi
     }
 
     /// <summary>Uderzenie ciałem o wnętrze kadłuba (Sim/PostawaZalogi, od 2026-12-21): v = prędkość uderzenia, m/s.
-    /// Założenie gry (C): do 4,5 m/s (upadek z ~1 m) nic; ranny z prawdopodobieństwem rosnącym do 1 przy 9,5 m/s,
-    /// ciężko od 8 m/s (pewnie przy 14), śmierć od 13 m/s (pewnie przy 21).</summary>
+    /// Założenie gry (C): do 3 m/s (upadek z ~0,5 m) nic; ranny z prawdopodobieństwem rosnącym do 1 przy 7 m/s,
+    /// ciężko od 6,5 m/s (pewnie przy 12,5), śmierć od 13 m/s (pewnie przy 21). Do 2026-12-24 ranny od 4,5, ciężko od 8 m/s.</summary>
     public static int Uderzenie(double v, Random los)
     {
-        if (v < 4.5) return 0;
+        if (v < PostawaZalogi.ProgUrazu) return 0;
         double u = los.NextDouble();
         if (v > 13 && u < Math.Clamp((v - 13) / 8, 0, 1)) return Zabity;
-        if (v > 8 && u < Math.Clamp((v - 8) / 6, 0, 1)) return Ciezko;
-        return u < Math.Clamp((v - 4.5) / 5, 0, 1) ? Ranny : 0;
+        if (v > 6.5 && u < Math.Clamp((v - 6.5) / 6, 0, 1)) return Ciezko;
+        return u < Math.Clamp((v - PostawaZalogi.ProgUrazu) / 4, 0, 1) ? Ranny : 0;
     }
+
+    /// <summary>Uderzenie całego samolotu (g = szczyt przeciążenia dna, Systemy.UderzenieZalogi) jako prędkość do Uderzenie: stojącego
+    /// rzuca o podłogę od ok. 2,6 g, siedzący w pasach obija się dopiero, gdy pęka dno (3,2 g). Zgadnięte (C).</summary>
+    public static double PredkoscWstrzasu(double g, bool wPasach) => g < (wPasach ? Systemy.GPekniecieDna : 2.6) ? 0
+        : Math.Min(16, wPasach ? 3.5 + 1.0 * (g - Systemy.GPekniecieDna) : 3.8 + 1.8 * (g - 2.6));
 
     /// <summary>Odległość punktu od osi ciała, miejsce na osi 0..1 i przesunięcie w prawo (oś X modelu).</summary>
     static (double D, double T, double Bok) Najblizej(W3 p, W3 a, W3 b)

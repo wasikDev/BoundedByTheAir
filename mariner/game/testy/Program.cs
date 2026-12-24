@@ -56,6 +56,7 @@ static class Program
             ["przebieg"] = () => PrzebiegTest.Uruchom(geo),   // na żądanie: rozruch, rozbieg i wznoszenie w liczbach
             ["odczucie"] = () => OdczucieTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok)),   // rozruch, uderzenia dna, szyba, podrzuty
             ["rany"] = () => RanyTest.Uruchom(geo),   // rany, krwawienie, omdlenia, pierwsza pomoc
+            ["rany_pomiar"] = () => RanyTest.Pomiar(geo),   // na żądanie: ile ran na przelot nad okrętem i na walkę z Zero
             ["atole"] = () => AtoleTest.Uruchom(geo),   // atole Marshalla: laguna bazy, fale, rafa
             ["woda_ruch"] = () => WodaRuchTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok)),   // dryf, kotwica na starcie, uderzenia przy wodowaniu
             ["woda_ruch_tabela"] = () => WodaRuchTest.Tabela(geo),   // na żądanie
@@ -92,7 +93,7 @@ static class Program
         var walka = new HashSet<string> { "wrog", "wrog_taktyka", "uzbrojenie", "obrona", "okret_blisko", "boty", "boty_celnosc" };
         bool Calosc(string k) => co == "wszystko" || co == "walka" && walka.Contains(k) || co == "reszta" && !walka.Contains(k);
         foreach (var kv in t)
-            if ((Calosc(kv.Key) && kv.Key != "odsluch" && kv.Key != "silnik_podglad" && kv.Key != "przebieg" && kv.Key != "woda_ruch_tabela") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
+            if ((Calosc(kv.Key) && kv.Key != "odsluch" && kv.Key != "silnik_podglad" && kv.Key != "przebieg" && kv.Key != "rany_pomiar" && kv.Key != "woda_ruch_tabela") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
         bledy += SystemyTest.Bledy + AwarieFTest.Bledy + UstawieniaTest.Bledy;
         bledy += PrzegladFizykiTest.Bledy;
         bledy += OmowienieTest.Bledy + ZimnyTest.Bledy + MorseTest.Bledy + NasluchTest.Bledy + KmTest.Bledy + WrogTest.Bledy + UzbrojenieTest.Bledy + StartKadlubTest.Bledy + PostawaTest.Bledy + GlosyTest.Bledy + InterkomGlosTest.Bledy + PrzelacznikiTest.Bledy + BotyTest.Bledy + AtoleTest.Bledy + MisjaCalaTest.Bledy + RanyTest.Bledy + WlazyTest.Bledy + PozaSamolotemTest.Bledy + ProwadzenieTest.Bledy + ObronaTest.Bledy;

@@ -1942,11 +1942,6 @@ public partial class Gra : Node3D
                 var f = PostawaZalogi.Sila(new W3(tp[Tel.SilaX], tp[Tel.SilaY], tp[Tel.SilaZ]), qKlatki);
                 var st = postawa.KrokLotu(dt, f, new W3(tp[Tel.OmX], tp[Tel.OmY], tp[Tel.OmZ]), new W3(tp[Tel.EpsX], tp[Tel.EpsY], tp[Tel.EpsZ]), sim.SrodekMasyModelu, wn);
                 ja.Poz = new Vector3((float)st.X, (float)st.Y, (float)st.Z);
-                if (postawa.OstatnieUderzenie > 0)
-                {   // rana od uderzenia liczy host (u hosta to samo polecenie trafia od razu do NaPolecenie)
-                    siec.WyslijPolecenie(Siec.PolUderzenie, (int)(postawa.OstatnieUderzenie * 100));
-                    postawa.OstatnieUderzenie = 0;
-                }
             }
             else if (wn.Jest && wn.Podloga(ja.Poz.X, ja.Poz.Z, ja.Poz.Y) is double podSpodem && ja.Poz.Y - podSpodem > Wnetrze.Zeskok)
             {   // ktoś otworzył klapę schodków pod nogami
@@ -1955,6 +1950,11 @@ public partial class Gra : Node3D
             }
             else
                 (pdx, pds) = postawa.Krok(dt, g, MojaRana() >= RanyZalogi.Ciezko, wn.Jest ? new W3(ja.Poz.X, ja.Poz.Y, ja.Poz.Z) : null, wn.Jest ? wn : null);
+            if (postawa.OstatnieUderzenie > 0)
+            {   // rana od uderzenia liczy host (u hosta to samo polecenie trafia od razu do NaPolecenie)
+                siec.WyslijPolecenie(Siec.PolUderzenie, (int)(postawa.OstatnieUderzenie * 100));
+                postawa.OstatnieUderzenie = 0;
+            }
             if (postawa.Upadki != upadki) dzwiek.Efekt("upadek_stek", 0.7);
             if (postawa.Upadki != upadki && postawa.S == PostawaZalogi.Stan.Upadl)   // gdy od razu leci — tylko komunikat o locie niżej
                 meldunki.Add((postawa.Pion < PostawaZalogi.MinPion ? "Straciłeś grunt pod nogami — leżysz. Wstaniesz, gdy samolot się uspokoi."
