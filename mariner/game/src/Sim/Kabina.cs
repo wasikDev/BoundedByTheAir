@@ -219,6 +219,16 @@ public class StanKabiny
     /// <summary>Ustaw z ograniczeniem do zakresu; zwraca true, jeśli coś się zmieniło.</summary>
     public bool Ustaw(int i, float v)
     {
+        if (!UstawBezSladu(i, v)) return false;
+        Slad?.Add(i);
+        return true;
+    }
+
+    /// <summary>Gdy podana, trafiają tu elementy zmienione przez Ustaw: tak host wie, czym ruszył bot (dłonie załogi, Gra/Rece.cs).</summary>
+    public List<int>? Slad;
+
+    bool UstawBezSladu(int i, float v)
+    {
         var d = Kabina.Def[i];
         if (d.Id == "KURS_AP") v = ((v % 360) + 360) % 360;
         v = d.Rodzaj == RodzajEl.Ciagly ? Math.Clamp(v, d.Min, d.Max) : Math.Clamp(MathF.Round(v), 0, d.N - 1);

@@ -61,6 +61,7 @@ public partial class Siec : Node
     public event Action<int, int>? ZdarzenieOdebrane;
     public event Action<int, int, long>? PolecenieOdebrane;
     public event Action<int, float>? KabinaZmieniona;        // host: gracz przestawił element kabiny
+    public event Action<long, int>? RekaOdebrana;            // wszyscy: czyja dłoń ruszyła element kabiny
     public event Action<byte[]>? StanKabinyOdebrany;         // klient: cały stan kabiny od hosta
     public event Action<byte[]>? ZmianyKabinyOdebrane;       // klient: tylko zmienione elementy
     public event Action<string>? MeldunekOdebrany;           // wszyscy: meldunek mechanika
@@ -134,7 +135,7 @@ public partial class Siec : Node
     }
 
     /// <summary>Zgodność danych sieciowych hosta i klienta: podnieś Protokol przy zmianie RPC; resztę liczy się z układu telemetrii, kabiny i foteli.</summary>
-    const int Protokol = 8;   // 8: postawa 14–16 i 12 = położenie w świecie, PolSkok (7 = ręce załogi, PR 266); 5: postawa 10–13 = poza samolotem (Sim/PozaSamolotem.cs), PolRyba; 4: zdrowie w liście i pozach (ZdrowieZalogi.Pakuj); 3: skrzynki amunicji w liście graczy; 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
+    const int Protokol = 9;   // 9: Reka_ (dłonie przy przełącznikach, PR 266); 8: postawa 14–16 i 12 = położenie w świecie, PolSkok; 5: postawa 10–13 = poza samolotem (Sim/PozaSamolotem.cs), PolRyba; 4: zdrowie w liście i pozach (ZdrowieZalogi.Pakuj); 3: skrzynki amunicji w liście graczy; 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
     static string WersjaSieci
     {
         get
@@ -709,8 +710,25 @@ public partial class Siec : Node
             if (!wcisniete.TryGetValue(id, out var w)) wcisniete[id] = w = new HashSet<int>();
             if (v > 0.5f) w.Add(idx); else w.Remove(idx);
         }
+        ReceHost(id, idx);
         KabinaZmieniona?.Invoke(idx, v);
     }
+
+    // ---------------- dłonie załogi (Gra/Rece.cs) ----------------
+    readonly Dictionary<(long, int), double> rekaWyslana = new();
+    /// <summary>Host: ktoś (gracz albo bot) rusza elementem. Idzie tym samym kanałem co stan kabiny i przed nim; ciągły ruch dźwigni najwyżej 5×/s.</summary>
+    public void ReceHost(long kto, int idx)
+    {
+        if (Polaczony && !JestHostem) return;
+        double t = Teraz();
+        if (rekaWyslana.TryGetValue((kto, idx), out var p) && t - p < 0.2) return;
+        rekaWyslana[(kto, idx)] = t;
+        RekaOdebrana?.Invoke(kto, idx);
+        if (Polaczony) Rpc(MethodName.Reka_, kto, idx);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 3)]
+    void Reka_(long kto, int idx) { if (idx >= 0 && idx < Kabina.Ile && kto != MojeId) RekaOdebrana?.Invoke(kto, idx); }
 
     public void WyslijKabine(byte[] stan)
     {

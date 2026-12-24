@@ -27,6 +27,10 @@ public class BotPilot
     public double CelWys { get; private set; }         // m
     public double CelIas { get; private set; }         // kt
 
+    /// <summary>Bot sięga do elementu kabiny (Gra pokazuje jego dłoń); drobnych poprawek gazu i trymera nie zgłasza, żeby ręka nie skakała.</summary>
+    public Action<int>? Dlon;
+    readonly double[] gazDloni = new double[2];
+
     double bezT, calkaVy, calkaPoch, calkaV, doDzwigni, sredniDrazek, drazek, wolant, pedal;
     bool krazy, bylPdi, bezMocy, apProwadzi;
     double srodekX, srodekZ;
@@ -74,7 +78,7 @@ public class BotPilot
         bool pdi = y.CelownikMaCel && y.PdiZasilony;
         if (y.ApWlaczony && (pdi || Tryb != TrybPilota.Kurs || Math.Abs(s.Poz.Y - CelWys) > 100 || Math.Abs(przech) > 35 * Jedn.Deg || s.IasKt < 100))
         {
-            y.K.Ustaw(Kabina.I("AP"), 0);
+            Przestaw(y, "AP", 0);
             y.Meldunki.Add("Drugi pilot: wyłączam autopilota, prowadzę ręcznie.");
         }
         else if (y.ApWlaczony)
@@ -137,6 +141,8 @@ public class BotPilot
         return Skret(kurs);
     }
 
+    void Przestaw(Systemy y, string id, float v) { int i = Kabina.I(id); if (y.K.W[i] != v && y.K.Ustaw(i, v)) Dlon?.Invoke(i); }
+
     void Przejmij(Samolot s, Systemy y)
     {
         Steruje = true; inicjacje = s.Inicjacje;
@@ -145,6 +151,7 @@ public class BotPilot
         CelWys = Math.Max(s.Poz.Y + s.Vy * 4, MinWysokosc);
         CelIas = Math.Clamp(s.IasKt, VMin, VMax);
         calkaVy = poch / Jedn.Deg / 0.3; calkaPoch = 0; calkaV = 0; doDzwigni = 0; sredniDrazek = 0;
+        for (int i = 0; i < 2; i++) gazDloni[i] = y.K.Wart(Kabina.I(i == 0 ? "PRZEP_L" : "PRZEP_P"));
         drazek = s.Ster.Pochylenie; wolant = s.Ster.Przechylenie; pedal = s.Ster.Kierunek;
         y.Meldunki.Add(s.NaWodzie ? "Drugi pilot: przejmuję stery. Sam nie startuję, zamykam gaz."
             : y.ApWlaczony && Tryb == TrybPilota.Kurs ? "Drugi pilot: przejmuję stery, pilnuję autopilota."
@@ -154,7 +161,7 @@ public class BotPilot
     /// <summary>Po wodowaniu albo na rozbiegu bez pilota: gaz zamknięty, skrzydła poziomo, drążek lekko do siebie.</summary>
     void NaWodzie(double dt, Samolot s, Systemy y, double poch, double przech)
     {
-        foreach (var p in new[] { "PRZEP_L", "PRZEP_P" }) if (y.K.Wart(Kabina.I(p)) > 0) y.K.Ustaw(Kabina.I(p), 0);
+        foreach (var p in new[] { "PRZEP_L", "PRZEP_P" }) Przestaw(y, p, 0);
         Rusz(dt, s, 0.1 * (4 - poch / Jedn.Deg) - 2.0 * s.Om.X, -1.5 * przech + 0.8 * s.Om.Z, -2 * s.Om.Y);
         if (s.PoWodzieKt < 10) { Steruje = false; bezT = 0; y.Meldunki.Add("Drugi pilot: stoimy na wodzie, stery wolne."); }
     }
@@ -183,12 +190,15 @@ public class BotPilot
         for (int i = 0; i < 2; i++)
         {
             string id = i == 0 ? "PRZEP_L" : "PRZEP_P";
-            if (y.Dziala[i]) Daj(id, Math.Clamp(y.K.Wart(Kabina.I(id)) + dV, 0.1, max), 0.002);
+            if (!y.Dziala[i]) continue;
+            Daj(id, Math.Clamp(y.K.Wart(Kabina.I(id)) + dV, 0.1, max), 0.002);
+            double g = y.K.Wart(Kabina.I(id));
+            if (Math.Abs(g - gazDloni[i]) > 0.05) { gazDloni[i] = g; Dlon?.Invoke(Kabina.I(id)); }
         }
         if (!y.ApWlaczony && Math.Abs(sredniDrazek) > 0.02) Daj("TRYM_W", Math.Clamp(y.K.Wart(Kabina.I("TRYM_W")) + Math.Clamp(sredniDrazek * 0.15, -0.02, 0.02), -1, 1), 0.001);
 
         int kl = Kabina.I("KLAPY");
-        if (s.KlapyKat > 0.02 && s.IasKt > 95 && s.WysNadWoda > 60 && !bezMocy) y.K.Ustaw(kl, 0);
-        else if (s.KlapyKat <= 0.02 && y.K.Poz(kl) == 0) y.K.Ustaw(kl, 1);
+        if (s.KlapyKat > 0.02 && s.IasKt > 95 && s.WysNadWoda > 60 && !bezMocy) Przestaw(y, "KLAPY", 0);
+        else if (s.KlapyKat <= 0.02 && y.K.Poz(kl) == 0) Przestaw(y, "KLAPY", 1);
     }
 }
