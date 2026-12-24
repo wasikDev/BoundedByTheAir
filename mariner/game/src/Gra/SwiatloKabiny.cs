@@ -11,7 +11,7 @@
 // Od 2026-12-24 światło otoczenia jest słabsze, a resztę dają okna: przy każdym oknie, włazie i oszkleniu stoi miękki reflektor
 // (Okna) w kolorze nieba, mocniejszy od strony słońca — więc widać, skąd jest dzień, a tunel ogona bez okien ciemnieje w środku.
 // Koszt: 5 × 6 widoków 256 px raz przy starcie, potem tylko kilka uniformów na klatkę. Miękkie cienie kontaktowe
-// daje SSAO (Ustawienia.cs: przy cieniach „średnie” i „wysokie”), bo lampy kabinowe nie rzucają cieni.
+// daje SSAO; najbliższe okna i lampy rzucają cienie (WybierzCienie, liczba zależy od ustawienia cieni).
 // Wartości a/b w tabeli to OCENA (nie pomiar): ile światła nieba i słońca trafia do przedziału przez jego okna.
 using System;
 using System.Collections.Generic;
@@ -33,9 +33,9 @@ public partial class SwiatloKabiny : Node3D
         // 2026-12-24: mniej otoczenia, resztę dokładają Okna.
         (-0.6f, 4.20f, 0.34f, 0.055f),
         (4.20f, 7.10f, 0.09f, 0.015f),
-        (7.10f, 12.03f, 0.06f, 0.010f),
+        (7.10f, 12.03f, 0.085f, 0.014f),
         (12.03f, 16.16f, 0.07f, 0.011f),
-        (16.16f, 25.5f, 0.035f, 0.006f),
+        (16.16f, 25.5f, 0.055f, 0.009f),
     };
     // adaptacja oka w przedziale (mnożnik ekspozycji w dzień, OCENA): im mniej okien, tym szerzej otwarte oko.
     // Kokpit z dużym oszkleniem mało, ogon prawie bez okien najwięcej; za oknami niebo się prześwietla, jak w kabinie naprawdę.
@@ -58,7 +58,7 @@ public partial class SwiatloKabiny : Node3D
 
     // odbicie od ścian i podłóg w Interior Green (ANA 611 #6f7a4a): światło odbite przybiera ich kolor; im mniej okien, tym więcej
     // odbić po drodze, więc mniej błękitu nieba (udziały to ocena)
-    static readonly float[] UdzialOdbity = { 0.35f, 0.5f, 0.6f, 0.55f, 0.65f };
+    static readonly float[] UdzialOdbity = { 0.35f, 0.6f, 0.75f, 0.65f, 0.75f };
     static readonly Color KolorOdbity = new Color(0.435f, 0.478f, 0.29f);
 
     /// <summary>Okno jako źródło światła: środek (układ modelu), kierunek do wnętrza, jasność względem nieba, zasięg [m],
@@ -86,7 +86,7 @@ public partial class SwiatloKabiny : Node3D
     };
     readonly SpotLight3D[] swiatlaOkien = new SpotLight3D[Okna.Length];
 
-    const float OdbicieLamp = 0.10f;   // część światła lampy wracająca od ścian i podłogi jako równe tło (ocena)
+    const float OdbicieLamp = 0.17f;   // część światła lampy wracająca od ścian i podłogi jako równe tło (ocena)
 
     readonly ReflectionProbe[] sondy = new ReflectionProbe[5];
     public readonly Vector3[] Kolory = new Vector3[5];
@@ -162,7 +162,7 @@ public partial class SwiatloKabiny : Node3D
     public static void UstawCien(Light3D l)
     {
         l.ShadowCasterMask = 1u << (int)(WarstwaWnetrza - 1);
-        l.ShadowBias = 0.03f; l.ShadowNormalBias = 1f; l.ShadowBlur = 2.5f; l.ShadowOpacity = 0.95f;
+        l.ShadowBias = 0.06f; l.ShadowNormalBias = 2.5f; l.ShadowBlur = 2.5f; l.ShadowOpacity = 0.95f;
     }
 
     /// <summary>Cienie dostaje „ile” świecących lamp najbliższych oczom (pierwsze „pomin” nigdy); reszta jest za grodziami, daleko.</summary>
