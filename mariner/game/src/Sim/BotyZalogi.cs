@@ -180,9 +180,37 @@ public class BotyZalogi
         double pion = -g.Y / Jedn.G;
         return pion > 0.6 && pion < 2 && Math.Sqrt(g.X * g.X + g.Z * g.Z) < 0.3 * Jedn.G * pion;
     }
+    // pożar we wnętrzu: bot-mechanik zdejmuje najbliższą niepustą gaśnicę, idzie do ognia i gasi, aż zgaśnie albo gaśnica się opróżni
+    int gasnicaBota = -1;
+    bool GasPozar(double dt, Samolot s, Systemy y)
+    {
+        void Odloz() { if (gasnicaBota >= 0) y.K.Ustaw(Kabina.I($"GASNICA_{gasnicaBota + 1}"), 0); y.K.Ustaw(Kabina.I("OGIEN"), 0); gasnicaBota = -1; }
+        if (Chod == null || y.PozarMiejsce < 0) { if (gasnicaBota >= 0) Odloz(); return false; }
+        W3 ogien = new(Systemy.PozycjePozaru[y.PozarMiejsce][0], Systemy.PozycjePozaru[y.PozarMiejsce][1], Systemy.PozycjePozaru[y.PozarMiejsce][2]);
+        if (gasnicaBota >= 0 && y.Gasnice[gasnicaBota] <= 0) Odloz();   // pusta: weź następną
+        if (gasnicaBota < 0)
+        {
+            int k = -1;
+            for (int i = 0; i < 4; i++)
+                if (y.Gasnice[i] > 0 && (k < 0 || (Systemy.PozycjeGasnic[i] - ogien).Dl < (Systemy.PozycjeGasnic[k] - ogien).Dl)) k = i;
+            if (k < 0) return false;   // wszystkie puste
+            Chod.Wstan(FotelMechanika);
+            if (!Chod.PozaFotelem) return false;
+            if (Chod.Stanie(Systemy.PozycjeGasnic[k]) is not W3 uchwyt || !Chod.Idz(dt, uchwyt, y.K, MozeIsc(s))) return true;
+            gasnicaBota = k;
+            y.K.Ustaw(Kabina.I($"GASNICA_{k + 1}"), 1);
+            y.Meldunki.Add($"Mechanik: biorę gaśnicę ({Systemy.NazwyGasnic[k]}), idę gasić pożar.");
+        }
+        if (Chod.Stanie(ogien) is not W3 miejsce || !Chod.Idz(dt, miejsce, y.K, MozeIsc(s))) { y.K.Ustaw(Kabina.I("OGIEN"), 0); return true; }
+        if (Math.Abs(ogien.X - Chod.Poz.X) + Math.Abs(ogien.Z - Chod.Poz.Z) > 0.1) Chod.Obroc(Math.Atan2(-(ogien.X - Chod.Poz.X), -(ogien.Z - Chod.Poz.Z)), dt);
+        y.K.Ustaw(Kabina.I("OGIEN"), 1);
+        return true;
+    }
+
     void Naprawy(double dt, Samolot s, Systemy y)
     {
         y_ = y;
+        if (GasPozar(dt, s, y)) { naprawa = -1; return; }
         if (naprawa >= 0)
         {
             var ins = y.Instalacje[naprawa];

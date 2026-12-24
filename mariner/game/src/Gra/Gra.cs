@@ -787,6 +787,7 @@ public partial class Gra : Node3D
         int fm = KluczeFoteli.IndexOf("engineer");
         foreach (var g in siec.Gracze.Values)
         {
+            if (!g.Sprawny) continue;   // nieprzytomny mechanik nie odcina paliwa — zastępuje go mechanik komputerowy
             if (fm >= 0 && g.Fotel == fm) return true;
             if (g.Fotel < 0 && Mathf.Abs(g.Poz.Y - 2.25f) < 0.4f && new Vector2(g.Poz.X - 0.5f, g.Poz.Z - 6.6f).Length() < 0.9f) return true;
         }
