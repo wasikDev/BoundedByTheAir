@@ -319,12 +319,12 @@ public partial class Kokpit : Node3D
         {
             if (mesh.SurfaceGetMaterial(s) is not StandardMaterial3D m) continue;
             string nm = m.ResourceName;
-            if (nm.Contains("Szklo") || nm.Contains("Lens") && m.Transparency != BaseMaterial3D.TransparencyEnum.Disabled)
+            if (nm.Contains("Szklo") || nm is "AP_szklo" or "RADIO_szklo" || nm.Contains("Lens") && m.Transparency != BaseMaterial3D.TransparencyEnum.Disabled)
             {   // szybki przyrządów: prawie przezroczyste, z odbiciem (bez tego tarcze były zamglone)
                 m.Transparency = BaseMaterial3D.TransparencyEnum.Alpha;
                 // ciemne szkło: jasny kolor (dawniej 0,7–0,85) kładł na tarcze szarą mgłę i zjadał kontrast cyfr
                 m.AlbedoColor = new Color(0.05f, 0.06f, 0.06f, 0.06f);
-                m.Roughness = 0.08f; m.MetallicSpecular = 0.8f;
+                m.Roughness = 0.08f; m.MetallicSpecular = nm.EndsWith("_szklo") ? 0.3f : 0.8f;   // stanowiska: lampa tuż nad tablicą zalewała odblaskiem amperomierz
             }
             if (nm.Contains("INST_Tarcza")) tarcze = m;
             if (nm == "MAT_INST_Wskazowka") wskazowki = m;

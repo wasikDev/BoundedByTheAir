@@ -1,7 +1,8 @@
 # Stanowisko mechanika pokładowego (gra)
 
 Model: `game/assets/stanowiska/STATION_FE.glb`, `KONSTRUKCJA_MECHANIK.glb`, `STATION_APU.glb`
-(STANOWISKA_v10, numeracja przełączników = rysunki AN 01-35ED-1 nr 24–28).
+(numeracja przełączników = rysunki AN 01-35ED-1 nr 24–28). Tablice od 2026-12-24 robi `tools/models/mechanik_v2.py`
+(wspólny warsztat z radiem: `aparatura_lib.py`) na układzie GPT MECHANIK v26: te same węzły `PIV_FE_*`, napisy grawerowane na płytach.
 Kod: `src/Sim/KabinaMechanik.cs` (lista elementów), `src/Sim/SystemyMechanik.cs` (instalacje),
 `src/Gra/KokpitMechanik.cs` (ruch dźwigni, wskazówki, lampki).
 
@@ -136,3 +137,12 @@ Kod: `src/Sim/KabinaObwody.cs`, `src/Sim/SystemyMechanikObwody.cs`.
   **26-5 DRAIN WING TANK**: pompa przepompowuje swoje skrzydło do wybranego zbiornika kadłubowego, silnik nie ma paliwa.
 - **Manometr odladzaczy 27-23**: ok. 8 psi pulsująco przy włączonych odladzaczach skrzydeł i pracującym silniku.
 - Pobór prądu nowych odbiorników liczony do szyny (wentylatory 12 A, nagrzewnica 8 A, lampy 4–10 A, kuchenka 30 A).
+
+## Model tablic (2026-12-24)
+
+- Odtworzenie: `python3 tools/models/mechanik_v2.py -- STARY.glb game/assets/stanowiska/STATION_FE.glb` (bpy 5.3); wejście = STATION_FE.glb
+  z main 67d8e09, bo z niego biorą się położenia węzłów i konstrukcja.
+- Jasnoszare tablice z czarnymi przyrządami oraz czarna tablica paliwa i kwadrant: rys. 24 i 26–28. Zmiana skali wskazówki w `KokpitMechanik.cs`
+  wymaga zmiany tarczy w `mechanik_v2.py`.
+- Zgadnięte: odcień szarości (jak szafa GO-9), „TYPE AN5730”, tabliczki na drzwiczkach (MAIN JUNCTION BOX, ENGINE CONTROLS ACCESS),
+  nazwy położeń zaworów grawerowane na tarczach, SPARE na płytce 28-38, przetarcia. Nazwy wyłączników obwodów: patrz `NADRUKI_STANOWISK.md`.

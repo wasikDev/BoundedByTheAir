@@ -1,4 +1,4 @@
-// Stanowisko nawigatora w grze: STATION_NAV.glb (GPT NAWIGATOR v10 po porządkach v10). Tablica przy lewej burcie patrzy
+// Stanowisko nawigatora w grze: STATION_NAV.glb (tools/models/nawigator_v2.py na układzie GPT NAWIGATOR v10). Tablica przy lewej burcie patrzy
 // w stronę przejścia (+X): wskazówki leżą w płaszczyźnie YZ, obrót −θ wokół X = zgodnie z zegarem dla nawigatora.
 // Kąty spoczynkowe wskazówek zmierzone z geometrii GLB (najdalszy wierzchołek), od godz. 12 zgodnie z zegarem.
 // Deklinacja magnetyczna 8° E (stała w całym świecie). Sprawdzone 2026-12-19 modelem IGRF (DGRF 1940/1945, VI 1944):

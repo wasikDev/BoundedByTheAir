@@ -434,7 +434,7 @@ def tekstury():
     def kol(n, w, c): Image.fromarray(np.clip(w[..., None] * np.array(c), 0, 255).astype(np.uint8)).save(f"{OUT}/{n}.png")
     pl1 = pasmo(3, 9); plam = pasmo(2, 5); kol("AP_ZIELONY", 1 + .016 * pl + .018 * pasmo(20, 60), (137, 151, 128)); kol("AP_OLIWKA", 1 + .02 * pl + .02 * pasmo(20, 60), (124, 132, 92))
     y, x = np.mgrid[0:N, 0:N]; sp = .5 + .25 * np.sin(x * 2 * math.pi / 8) * (np.sin(y * 2 * math.pi / 16) > 0) + .25 * np.sin(y * 2 * math.pi / 8) * (np.sin(x * 2 * math.pi / 16) > 0); kol("AP_PLOTNO", .72 + .36 * sp + .03 * pl1, (142, 124, 92))
-    wl = np.fft.ifft2(np.fft.fft2(rng.standard_normal((N, N))) * np.exp(-(np.fft.fftfreq(N)[None, :] * N / 9) ** 2 - (np.fft.fftfreq(N)[:, None] * N / 170) ** 2)).real; wl /= wl.std(); kol("AP_BLAT", 1 + .018 * wl + .022 * plam + .008 * pasmo(60, 160), (178, 172, 150))
+    wl = np.fft.ifft2(np.fft.fft2(rng.standard_normal((N, N))) * np.exp(-(np.fft.fftfreq(N)[None, :] * N / 9) ** 2 - (np.fft.fftfreq(N)[:, None] * N / 170) ** 2)).real; wl /= wl.std(); kol("AP_BLAT", 1 + .018 * wl + .022 * plam + .008 * pasmo(60, 160), (146, 132, 104))
 
 
 def lin(c): return tuple((x / 255 / 12.92 if x / 255 <= .04045 else ((x / 255 + .055) / 1.055) ** 2.4) for x in c[:3])

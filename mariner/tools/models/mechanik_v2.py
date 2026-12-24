@@ -124,7 +124,7 @@ def wylacznik27(n, u, v, w, h, gora, dol, piv, wk):
     s = ark(n, w, h, 9000); a, b = (h / 2 - .0095, -h / 2 + .0095) if h > w else (0, 0)
     if h > w: wpisz(s, 0, a, gora, w - .002, 2.0); wpisz(s, 0, b, dol, w - .002, 2.0)
     else: wpisz(s, -w * .29, 0, dol, w * .3, 1.9); wpisz(s, w * .29, 0, gora, w * .3, 1.9)
-    s.wytarcie(5, gr=.0005); tabl(None, P27, u, v, w, h, n, .002, wk=wk, rw=.0015); m = os_(piv, F27); dzwignia(piv, F27 @ T(*m), -45, .62, m[0] - N0 - .002); W27.append((u, v, h * .55))
+    s.wytarcie(5, gr=.0005); tabl(None, P27, u, v, w, h, n, .002, wk=wk, rw=.0015); m = os_(piv, F27); dzwignia(piv, F27 @ T(*m) @ (Matrix() if h > w else Matrix.Rotation(rad(-90), 4, 'X')), -45, .62, m[0] - N0 - .002); W27.append((u, v, h * .55))
 
 
 for p, u in (("4", -.0973), ("17", .0987)): wylacznik27("W" + p, u, .1553, .018, .038, "ON", "OFF", f"PIV_FE_INST_{p}_switch", [(0, -.0163), (0, .0163)])
