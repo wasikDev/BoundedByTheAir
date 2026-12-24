@@ -9,7 +9,8 @@
 //   Słyszą tylko piloci w fotelach, przy zasilaniu radia pilota (pulpit 6), BEZP12_4 i głośności > 5 %.
 // - Interkom (pulpit 15, RL-24 radia): przycisk wywołania / RL-24 = brzęczyk u całej załogi; rączka PULL / RL-24 trzymane =
 //   napis „mówi przez interkom” u innych (sam głos idzie przez Discord). Zasilanie: BEZP12_2. Głośność brzęczyka:
-//   pilot ICS_1 × STACJA_L, drugi pilot ICS_2 × STACJA_P.
+//   pilot ICS_1 × STACJA_L, drugi pilot ICS_2 × STACJA_P; bez wtyczki słuchawek (WTYK_TEL_*) cisza. Przycisk na wolancie
+//   (WOLANT_PRZYCISK_*) = nadawanie jak PULL, jeśli wtyczka mikrofonu (WTYK_MIC_*) jest w gnieździe.
 // - IFF: przełącznik 1 zasilanie, 2 nadawanie (odpowiedzi), tryb 1–4 = kod dnia z rozkazu, 3 DESTRUCT niszczy urządzenie.
 //   Wracając do bazy (od 25 Mm) baza sprawdza IFF: bez poprawnej odpowiedzi — alarm, tender gotowy do ognia.
 // - Szyby: woda z rozbryzgu przy rozbiegu i z chmur (wycieraczki zbierają), szron w chmurze poniżej 0 °C (BEZP12_5 grzanie szyb
@@ -82,7 +83,8 @@ public partial class Systemy
         bool icsBom = K.Wl(i_("BOM_IC_PRZYCISK"));
         if (ics && icsBom && !poprzIcsBom) { IcsNr++; IcsOd = 2; }   // przycisk interkomu bombardiera (zasilanie jak reszta: BEZP12_2)
         poprzIcsPrz = icsPrz; poprzRl24 = rl24; poprzIcsBom = icsBom;
-        IcsMowi = ics ? (K.Wl(i_("ICS_PULL")) ? 1 : 0) | (rl24 ? 2 : 0) : 0;
+        bool wolantMowi = K.Wl(i_("WOLANT_PRZYCISK_L")) && K.Wl(i_("WTYK_MIC_L")) || K.Wl(i_("WOLANT_PRZYCISK_P")) && K.Wl(i_("WTYK_MIC_P"));
+        IcsMowi = ics ? (K.Wl(i_("ICS_PULL")) || wolantMowi ? 1 : 0) | (rl24 ? 2 : 0) : 0;
 
         // ---------- szyby: woda, szron, wycieraczki ----------
         bool chmura = ChmuraCzas > 0;
@@ -101,7 +103,7 @@ public partial class Systemy
         bool grzanieSzyb = prad && K.Wl(i_("BEZP12_5"));
         if (chmura && tPowC < 1 && wLocie) Szron = Math.Min(1, Szron + dt / 70);
         if (grzanieSzyb) Szron = Math.Max(0, Szron - dt / 30);
-        else if (NagrzewnicaPracuje && Wentylacja) Szron = Math.Max(0, Szron - dt / 60);
+        else if (NagrzewnicaPracuje && Wentylacja) Szron = Math.Max(0, Szron - dt / 60 * (0.2 + 0.4 * K.W[i_("NAWIEW_L")] + 0.4 * K.W[i_("NAWIEW_P")]));   // kratki CABIN AIR kierują ciepłe powietrze na szyby (C)
         else if (tPowC > 2) Szron = Math.Max(0, Szron - dt / 150);
         if (Szron > 0.5) Melduj("szron_szyba", "Pilot: szyby zaszronione, nic nie widać — grzanie szyb (pulpit 12, BEZP12_5).", 120);
 

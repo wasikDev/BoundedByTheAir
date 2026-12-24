@@ -151,6 +151,8 @@ public partial class Kokpit
     // dźwignie mechanika pod sufitem połączone z dźwigniami pilotów (AN rys. 25) — ten sam element kabiny, drugie miejsce chwytu
     static readonly Dictionary<string, Ruch[]> WizDod = new()
     {
+        ["STACJA_L"] = new[] { Rz("PIV_STATION_L_volume", 0, 270) },   // stare pokrętło na płytce pod skrzynką INTERPHONE
+        ["STACJA_P"] = new[] { Rz("PIV_STATION_R_volume", 0, 270) },
         ["PRZEP_L"] = new[] { Rx("PIV_FE_OH_THROTTLE_L", 0, 45) },
         ["PRZEP_P"] = new[] { Rx("PIV_FE_OH_THROTTLE_R", 0, 45) },
         ["OBR_L"] = new[] { Rx("PIV_FE_OH_PROP_L", 0, 35) },

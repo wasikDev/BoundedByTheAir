@@ -18,8 +18,8 @@ public partial class Dzwiek
     readonly Random araLos = new(23);
     const int FsAra = 22050;
 
-    /// <summary>Co klatkę: przyPilotach = gracz siedzi w fotelu pilota albo drugiego pilota.</summary>
-    public void Ara(float[]? tel, bool przyPilotach, double dt, StanKabiny k)
+    /// <summary>Co klatkę: fotel = "L" (pilot), "P" (drugi pilot) albo null, gdy gracz nie siedzi w fotelu pilota.</summary>
+    public void Ara(float[]? tel, string? fotel, double dt, StanKabiny k)
     {
         if (araGracz == null)
         {
@@ -56,7 +56,7 @@ public partial class Dzwiek
         if (filtr == 2) sWr *= 0.2;
         sBz *= silaBz;
         double czul = araGrzanie * araGrzanie * (3 - 2 * araGrzanie);
-        double cel = przyPilotach ? 1 : 0;
+        double cel = fotel == null ? 0 : k.W[Kabina.I("ICS_RADIO_" + fotel)] * Kabina.Sluchawki(k, fotel);   // skrzynka INTERPHONE
 
         int n = araWyj.GetFramesAvailable();
         if (n <= 0) return;
