@@ -856,7 +856,7 @@ void fragment() {
             if (n != null && KmM2() != null)   // rama okienka jedzie z włazem (w modelu stała w kadłubie i wisiała w otwartym włazie)
                 n.AddChild(new MeshInstance3D
                 {
-                    Name = "RAMA_OKIENKA", Position = new Vector3(0, 0.031f, 0.0245f), RotationDegrees = new Vector3(0, 0, 90), Scale = new Vector3(1, 0.9f, 1),
+                    Name = "RAMA_OKIENKA", Position = new Vector3(0, 0.031f, -0.16f), RotationDegrees = new Vector3(0, 0, 90), Scale = new Vector3(1, 0.9f, 1),
                     Mesh = new TorusMesh { InnerRadius = 0.100f, OuterRadius = 0.122f, Rings = 32, RingSegments = 8 },
                     MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.36f, 0.41f, 0.44f), Roughness = 0.6f },
                 });
