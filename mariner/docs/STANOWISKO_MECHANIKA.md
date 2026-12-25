@@ -174,7 +174,8 @@ Wybór usera: „całość od gpt lepiej wygląda, jedynie popraw zegary które 
 - Głowice, BMEP, przepływ paliwa i zegar miały dobre zakresy; narysowane od nowa z osią dokładnie pod wskazówką (u GPT ok. 0,5 mm obok).
 - Podpisy AUX i L GEN zamienione miejscami (AN rys. 28). Tabliczki przy zegarach miały kreski zamiast liter, gałki nie miały nazw położeń.
 - Listwa i tabliczka MAIN BUS są wyżej niż u GPT, bo zasłaniały nazwy wyłączników szyny.
-- Rurki pod daszkami świecą razem z podświetleniem tablic: prąd, bezpiecznik 14 i pokrętło 27-13 albo 27-24.
+- Skrzynka PANEL LIGHTS: gałki A, B i C zapalają i ściemniają świetlówki pod daszkami (A = ENGINE CONTROLS, B = ELECTRICAL PANEL, C = ENGINE INSTRUMENTS).
+  Potrzebny prąd na szynie i bezpiecznik 14. Po zmroku mechanik komputerowy ustawia je na połowę. W AN tej skrzynki nie ma; przydział gałek, jasność i pobór (25 W) zgadnięte.
 - Farby `KP_*` nie mają w pliku tekstur: `Kokpit.FarbyKokpitu()` podstawia materiały z `KOKPIT_1_0.glb`; skóra fotela ma własny kolor i te same mapy.
 - Pominięte z modelu GPT: druga lampa z kloszem (świeci `LAMPA_FE`), skrzynka przy burcie w miejscu `GASNICA_2`, puste białe tabliczki na drzwiczkach.
 - `GASNICA_2` wisi 6 cm dalej od burty niż przed 2026-12-25 (x 1,055), przed wiązką przewodów.
