@@ -1988,7 +1988,6 @@ public partial class Gra : Node3D
         {
             var c = Zewnatrz || hud.MenuWidoczne || hud.Pisze ? Vector2.Zero : Wejscie.Chod();
             var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(ChodGracza.Predkosc * MojChod() * postawa.MnoznikChodu);   // m/s
-            ruch *= (float)bujanie.Mnoznik;   // pod górę, w zakręcie i w turbulencji wolniej (Sim/BujanieChodu.cs)
             if (postawa.S == PostawaZalogi.Stan.Stoi)
             {   // brodzenie w wodzie i mijanie innych stojących (ludzi i chodzącego bota)
                 if (ostatniaTel is { } tw && tw.Length >= Tel.Ile) ruch *= (float)Systemy.ChodWWodzie(Systemy.GlebokoscWody(ja.Poz.Z, ja.Poz.Y, k => tw[Tel.Woda0 + k]));
@@ -2001,6 +2000,7 @@ public partial class Gra : Node3D
                 }
                 ruch *= (float)mn;
             }
+            ruch *= (float)bujanie.Mnoznik;   // pod górę, w zakręcie i w turbulencji wolniej (Sim/BujanieChodu.cs)
             if (wn.Jest && postawa.S == PostawaZalogi.Stan.Stoi)
             {   // strome schodki i próg tunelu ogonowego: w pionie najwyżej 0,7 m/s (C); przy grodzi ciało samo trafia w drzwi
                 double nach = wn.Nachylenie(ja.Poz.X, ja.Poz.Z, ja.Poz.Y);
@@ -2053,6 +2053,14 @@ public partial class Gra : Node3D
     float droga;
     float kamPrzechyl;
     readonly ChodGracza chod = new();
+    float oczyStoj = Oczy;   // wysokość oczu stojącego nad stopami, płynnie w górę
+
+    // siadanie i wstawanie: oczy i kierunek patrzenia przechodzą z miejsca na miejsce w 0,4 s; do 2026-12-23 skok w jednej klatce
+    const float CzasSiadania = 0.4f;   // s (C)
+    Vector3 siadOczy; float siadT = 1;                              // przesunięcie oczu do starego miejsca
+    Quaternion obrotPatrz = Quaternion.Identity; float obrotT = 1;   // obrót do starego kierunku (u klienta zaczyna się przed zgodą hosta na fotel)
+    Vector3 oczyKlatki; int fotelKlatki = -2;
+
     readonly BujanieChodu bujanie = new(), niepokojSamolotu = new();
 
     /// <summary>Raz na klatkę poza fotelem: jak manewry i turbulencja wpływają na chód (g = odczuwane w miejscu gracza).</summary>
@@ -2067,13 +2075,6 @@ public partial class Gra : Node3D
     /// <summary>Wychylenie oczu idącego, m w układzie samolotu; suwak „Drgania kabiny” skaluje, Komfort kamery wyłącza.</summary>
     Vector3 BujanieOczu() => Ustawienia.D.KomfortKamery || MojFotel() >= 0 || NaZewnatrz || postawa.S != PostawaZalogi.Stan.Stoi
         ? Vector3.Zero : V3(bujanie.Oczy(chod.Faza, ja.Yaw)) * Drgania.Sila;
-    float oczyStoj = Oczy;   // wysokość oczu stojącego nad stopami, płynnie w górę
-
-    // siadanie i wstawanie: oczy i kierunek patrzenia przechodzą z miejsca na miejsce w 0,4 s; do 2026-12-23 skok w jednej klatce
-    const float CzasSiadania = 0.4f;   // s (C)
-    Vector3 siadOczy; float siadT = 1;                              // przesunięcie oczu do starego miejsca
-    Quaternion obrotPatrz = Quaternion.Identity; float obrotT = 1;   // obrót do starego kierunku (u klienta zaczyna się przed zgodą hosta na fotel)
-    Vector3 oczyKlatki; int fotelKlatki = -2;
 
     void ObrocPlynnie(float yaw, float pitch)
     {
