@@ -613,7 +613,7 @@ public partial class Gra : Node3D
         else mojeSteryZainicjowane = false;
 
         ja.Postawa = NaZewnatrz && rybaT > 0 ? PozaSamolotem.KodRyba : NaZewnatrz ? zew!.Kod(wed.WWodzie || wed.E == Wedkowanie.Etap.Leci) : postawa.Kod;
-        ja.Srodek = V3(NaZewnatrz ? rybaT > 0 ? new W3(rybaNr, rybaKg, 0) : WSwiecie ? zew!.Swiat : RamaKlatki().Model(wed.Haczyk) : PrzyKmBurtowym() ? pas.Wychylenie : postawa.Srodek); ja.Obnizenie = WSwiecie ? (float)zew!.Wypelnienie : (float)postawa.ObnizenieOczu + (Kuca ? Oczy - OczyKucania : 0f);   // kucanie idzie do innych w tym samym polu co przykucnięcie od g
+        ja.Srodek = V3(NaZewnatrz ? rybaT > 0 ? new W3(rybaNr, rybaKg, 0) : WSwiecie ? zew!.Swiat : RamaKlatki().Model(wed.Haczyk) : PrzyKmBurtowym() ? pas.Wychylenie : postawa.Srodek); ja.Obnizenie = WSwiecie ? (float)zew!.Wypelnienie : (float)postawa.ObnizenieOczu + KucObn;   // kucanie idzie do innych w tym samym polu co przykucnięcie od g
         if (siec.JestHostem && siec.Gracze.TryGetValue(siec.MojeId, out var mojeInfo))
         { mojeInfo.Poz = ja.Poz; mojeInfo.Yaw = ja.Yaw; mojeInfo.Pitch = ja.Pitch; mojeInfo.Postawa = ja.Postawa; mojeInfo.Srodek = ja.Srodek; mojeInfo.Obnizenie = ja.Obnizenie; mojeInfo.Latarka = ja.Latarka; }
         if (siec.JestHostem)
@@ -2043,8 +2043,11 @@ public partial class Gra : Node3D
         if (MojFotel() < 0 && wn.Jest)   // nie „fotel”: wstanie zmienia go w tej samej klatce
         {   // schyla się od razu (nadproże), prostuje płynnie; do 2026-12-23 kamera wyskakiwała w górę tuż za drzwiami
             float cel = (float)wn.Oczy(ja.Poz.X, ja.Poz.Z, ja.Poz.Y, Oczy);
-            if (Kuca) cel = Mathf.Min(cel, OczyKucania);   // Ctrl: kucanie (2026-12-25)
-            oczyStoj = cel < oczyStoj ? cel : oczyStoj + (cel - oczyStoj) * (1 - Mathf.Exp(-(float)dt / 0.18f));
+            // strop/belka: schyla od razu; Ctrl (kucanie 2026-12-25): w dół płynnie ~0,35 s (do 2026-12-25 opadało w jednej klatce), w górę jak zawsze
+            float kuc = Kuca ? Mathf.Min(cel, OczyKucania) : cel;
+            if (cel < oczyStoj) oczyStoj = cel;
+            else if (kuc < oczyStoj) oczyStoj = Mathf.Max(kuc, oczyStoj - (float)dt * (Oczy - OczyKucania) / TKucaniaDol);
+            else oczyStoj += (kuc - oczyStoj) * (1 - Mathf.Exp(-(float)dt / 0.18f));
         }
         else oczyStoj = Oczy;
         // skok oczu w jednej klatce (stopień, zmiana postawy) rozłożony na ~0,3 s
@@ -2058,7 +2061,9 @@ public partial class Gra : Node3D
     float droga;
     float kamPrzechyl;
     readonly ChodGracza chod = new();
+    const float TKucaniaDol = 0.35f;   // s, całe kucanie w dół
     const float OczyKucania = 1.05f, MnoznikKucania = 0.5f;   // m oczy nad stopami (na oko, jak schylony pod belką), chód dwa razy wolniej
+    float KucObn => Kuca ? Mathf.Clamp(Oczy - oczyStoj, 0, Oczy - OczyKucania) : 0f;   // płynnie, tak jak kamera
     bool Kuca => Input.IsKeyPressed(Key.Ctrl) && MojFotel() < 0 && postawa.S == PostawaZalogi.Stan.Stoi;
     float oczyStoj = Oczy;   // wysokość oczu stojącego nad stopami, płynnie w górę
 
@@ -2500,7 +2505,7 @@ public partial class Gra : Node3D
             else if (widac && MojFotel() < 0 && postawa.Kod >= 4) AwatarNaPow(mojAwatar, postawa.Kod - 4, V3(postawa.Srodek), ja.Yaw, ja.Pitch, (float)postawa.ObnizenieOczu);
             else if (widac && !RagdollAwatara(mojAwatar, MojFotel() < 0 ? (byte)postawa.S : (byte)0, ja.Poz, ja.Srodek, ja.Yaw, Sprawny(), MojFotel(), ja.Pitch))
             {
-                UstawAwatar(mojAwatar, MojFotel(), ja.Poz, ja.Yaw, ja.Pitch, true, Mathf.Max(0.9f, OczyAwatara(ja.Poz) - (MojFotel() < 0 ? (float)postawa.ObnizenieOczu + (Kuca ? Oczy - OczyKucania : 0f) : 0)));
+                UstawAwatar(mojAwatar, MojFotel(), ja.Poz, ja.Yaw, ja.Pitch, true, Mathf.Max(0.9f, OczyAwatara(ja.Poz) - (MojFotel() < 0 ? (float)postawa.ObnizenieOczu + KucObn : 0)));
                 Balans(mojAwatar, MojFotel(), ja.Poz);
             }
             Latarka.Ustaw(mojAwatar.GetNodeOrNull<SpotLight3D>("Biodra/Glowa/Latarka"), widac ? ja.Latarka : Latarka.Wylaczona, swiat.Adaptacja);
