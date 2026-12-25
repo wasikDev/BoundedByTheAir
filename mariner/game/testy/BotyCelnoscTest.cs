@@ -34,6 +34,19 @@ static class BotyCelnoscTest
         ("WAIST_P", new W3(1.2, 0.8, 7), new W3(1, 0, 0), false),
     };
 
+    /// <summary>Nie null: przebicia każdej walki trafiają tutaj (pomiar ran załogi przy broniącym się samolocie, RanyTest.Pomiar).</summary>
+    public static List<List<(W3 Wlot, W3 Kier, RodzajBroni R)>>? Zbior;
+
+    /// <summary>Skutek walki: 0 lekko (dziury, przeciek, szyba), 1 średnio (padł jakiś układ), 2 ciężko (pożar, silnik do wyłączenia,
+    /// przerwana linka sterów albo skrzydło poniżej 60 % wytrzymałości) — załoga ma co robić, żeby wrócić.</summary>
+    static int Ocena(HashSet<Awaria> a, List<string> inst, double skrzydlo)
+    {
+        if (skrzydlo < 0.6 || a.Overlaps(new[] { Awaria.PozarSilnikaL, Awaria.PozarSilnikaP, Awaria.PozarKadluba, Awaria.WyciekOlejuL, Awaria.WyciekOlejuP, Awaria.PompaPaliwaL, Awaria.PompaPaliwaP })
+            || inst.Exists(i => i.EndsWith('!') && (i.StartsWith("LINKA") || i.StartsWith("PALIWO")))) return 2;
+        foreach (var x in a) if (x is not (Awaria.PrzeciekKadluba or Awaria.SzybaPeknieta)) return 1;
+        return inst.Count > 0 ? 1 : 0;
+    }
+
     public static void Uruchom(Geometria geo)
     {
         Systemy.WrogWymuszony = 5;
@@ -46,6 +59,8 @@ static class BotyCelnoscTest
             int[] ziarna = { 11, 23, 37, 41, 53, 67, 101, 102, 103, 104, 105, 106 };
             // BOTY_ZIARNA="101,102,…": inne walki (12 ziaren daje nadal spory rozrzut — do strojenia brać kilkadziesiąt)
             if (Environment.GetEnvironmentVariable("BOTY_ZIARNA") is { Length: > 0 } inne) ziarna = Array.ConvertAll(inne.Split(','), int.Parse);
+            int lekkie = 0, ciezkie = 0, traf20 = 0;
+            bool bezBotow = Environment.GetEnvironmentVariable("BOTY_BEZ") == "1";   // niebroniony samolot: górna granica skutków
             foreach (int z in ziarna)
             {
                 Systemy.ZiarnoWrogow = z;
@@ -56,11 +71,14 @@ static class BotyCelnoscTest
                 y.Misja = new Misja(5000 + z);
                 var boty = new BotStrzelca[Stanowiska.Length]; var km = new Km[Stanowiska.Length];
                 for (int b = 0; b < boty.Length; b++) { boty[b] = new BotStrzelca(z * 10 + b); km[b] = Stanowiska[b].Wieza ? Km.Wiezyczka(z + b) : new Km(z + b); }
-                var pociski = new List<Pocisk>();
+                var pociski = new List<Pocisk>(); var awarie = new HashSet<Awaria>(); double czas = 0, najblizej = 1e9;
                 for (int i = 0; i < 240 * 120; i++)
                 {
                     Ster(s); y.Krok(Dt, s); s.Krok(Dt);
-                    for (int b = 0; b < boty.Length; b++)
+                    if (y.WrogJest) czas = i * Dt;
+                    foreach (var w in y.Wrogowie) if (w.Walczy) najblizej = Math.Min(najblizej, (w.P - s.Poz).Dl);
+                    foreach (var a in y.Awarie) awarie.Add(a);
+                    for (int b = 0; b < boty.Length && !bezBotow; b++)
                     {
                         var st = Stanowiska[b];
                         var wylot = s.Poz + s.Q.Obroc(st.Os); var osSw = s.Q.Obroc(st.Kier);
@@ -83,13 +101,22 @@ static class BotyCelnoscTest
                     }
                 }
                 foreach (var w in y.Wrogowie) ataki += w.Ataki;
-                zestrzelone += y.Zestrzelone; trafWNas += y.TrafienWNas;
+                zestrzelone += y.Zestrzelone; trafWNas += y.TrafienWNas; traf20 += y.Trafien20WNas;
+                double skrz = Math.Min(s.WytrzymaloscSkrzydla(0), s.WytrzymaloscSkrzydla(1));
+                var inst = new List<string>();
+                foreach (var ins in y.Instalacje) if (ins.Stan != StanInstalacji.Sprawna) inst.Add(ins.Id + (ins.Stan == StanInstalacji.Przerwana ? "!" : ""));
+                Zbior?.Add(y.NoweTrafienia);
+                var skutek = Ocena(awarie, inst, skrz);
+                if (skutek == 0) lekkie++; else if (skutek == 2) ciezkie++;
+                Console.WriteLine($"    walka {z}: {(skutek == 0 ? "lekko " : skutek == 1 ? "średnio" : "CIĘŻKO")} nalotów {y.Wrogowie[0].Ataki}+{y.Wrogowie[1].Ataki}, {czas:F0} s, pocisków {y.PociskowWroga}, w nas {y.TrafienWNas} (20 mm: {y.Trafien20WNas}), skrzydło {skrz:F2}{(s.Urwane[0] || s.Urwane[1] ? " URWANE" : "")}, najbliżej {najblizej:F0} m, {string.Join(" ", awarie)} | {string.Join(" ", inst)}");
             }
             double proc = 100.0 * trafienia / Math.Max(1, strzaly);
-            Console.WriteLine($"    {ziarna.Length}×4 min, 5 botów: strzałów {strzaly}, trafień w Zero {trafienia} ({proc:F2}%), zestrzelonych {zestrzelone}, nalotów {ataki}, trafień Zero w nas {trafWNas}");
-            S("celność botów (trafienia / strzały)", proc, 0.3, 2.5, "%");   // średnio ok. 1,5 % (24 walki); próbki po 6 walk dają 0,9–2,5, więc granica 2,0 padała od samego szumu
+            Console.WriteLine($"    {ziarna.Length}×4 min, 5 botów: strzałów {strzaly}, trafień w Zero {trafienia} ({proc:F2}%), zestrzelonych {zestrzelone}, nalotów {ataki}, trafień Zero w nas {trafWNas} (20 mm: {traf20})");
+            Console.WriteLine($"    skutki: lekko {lekkie}, średnio {ziarna.Length - lekkie - ciezkie}, ciężko {ciezkie} z {ziarna.Length} walk");
+            if (bezBotow) return;
+            S("celność botów (trafienia / strzały)", proc, 0.3, 3.5, "%");   // od 2026-12-25 do 3,5: Zero podchodzi bliżej, więc łatwiej je trafić;   // średnio ok. 1,5 % (24 walki); próbki po 6 walk dają 0,9–2,5, więc granica 2,0 padała od samego szumu
             S("zestrzeleń na 4 min walki", (double)zestrzelone / ziarna.Length, 0, 0.7);
-            S("trafień Zero w nas na 6 walk", 6.0 * trafWNas / ziarna.Length, 30, 130);   // średnia ok. 80 na 6 walk (24 inne walki: 79 przed zmianami fizyki z 2026-12-22, 80 po nich); próbki po 12 walk dawały 55–122; przed PR 195 ok. 140
+            S("trafień Zero w nas na 6 walk", 6.0 * trafWNas / ziarna.Length, 110, 320);   // od 2026-12-25 (Zero dochodzi do 150–250 m zamiast 400): ok. 200 na 6 walk. Wcześniej 30…130; średnia ok. 80 na 6 walk (24 inne walki: 79 przed zmianami fizyki z 2026-12-22, 80 po nich); próbki po 12 walk dawały 55–122; przed PR 195 ok. 140
         }
         finally { Systemy.ZiarnoWrogow = null; Systemy.WrogWymuszony = null; Systemy.WrogOdleglosc = 8000; }
     }

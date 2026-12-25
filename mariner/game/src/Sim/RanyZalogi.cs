@@ -1,6 +1,6 @@
 // Rany załogi (od 2026-12-15): pocisk, który przebił poszycie (Systemy.NoweTrafienia: wlot, kierunek, broń), może trafić
 // członka załogi stojącego albo siedzącego na torze. Ciało = odcinek (biodra–barki) o promieniu ~0,2 m.
-// 7,7 mm: przelot 4 m za poszyciem i odpryski blachy wokół wlotu; 20 mm: wybuch 0,15 m za poszyciem, odłamki do 2 m.
+// 7,7 mm: przelot 4 m za poszyciem i odpryski blachy wokół wlotu; 20 mm: wybuch 0,15 m za poszyciem, odłamki do 2,6 m.
 // Od 2026-12-22 trafienie rani jedną z 7 części ciała, a krew, ból i omdlenia prowadzi Sim/ZdrowieZalogi.cs.
 // Stopnie ogólne: 0 zdrowy, 1 ranny, 2 ciężko ranny, 3 zabity. Skutki w grze (Gra/Rany.cs): wolniejszy chód, drżące ręce
 // (celowanie, klikanie), słabsze stery u rannego pilota; zabity nie rusza się, nie klika, nie steruje, nie strzela.
@@ -16,10 +16,11 @@ public static class RanyZalogi
     public const double PromienCiala = 0.20;
     // Zasięgi i szanse od 2026-12-24 (user: „bardzo rzadko załoga dostaje obrażenia”), zgadnięte i dobrane testem rany_pomiar.
     // Wcześniej 20 mm raniło do 0,9 m, 7,7 mm tylko bezpośrednio na 2,5 m toru: w przelocie nad okrętem gracz był ranny w ok. 2 % przypadków.
+    // 2026-12-25 (user: „załoga wciąż za rzadko jest ranna”): zasięgi 2,0 → 2,6 i 1,3 → 1,7 m, szanse 0,75 → 0,85 i 0,45 → 0,60; przybywa prawie tylko lekkich ran.
     public const double Przelot = 4.0;             // m toru pocisku za poszyciem
-    public const double ZasiegOdlamkow = 2.0;      // m od wybuchu 20/25 mm
-    public const double ZasiegOdpryskow = 1.3;     // m od toru tuż za wlotem 7,7/13,2 mm i odłamka granatu
-    public static double SzansaOdlamka = 0.75, SzansaOdprysku = 0.45;   // tuż przy ciele; maleją do 0 na granicy zasięgu
+    public const double ZasiegOdlamkow = 2.6;      // m od wybuchu 20/25 mm
+    public const double ZasiegOdpryskow = 1.7;     // m od toru tuż za wlotem 7,7/13,2 mm i odłamka granatu
+    public static double SzansaOdlamka = 0.85, SzansaOdprysku = 0.60;   // tuż przy ciele; maleją do 0 na granicy zasięgu
 
     /// <summary>Oś ciała w układzie modelu: stojący (stopy) albo siedzący (oczy na stanowisku).</summary>
     public static (W3 Dol, W3 Gora) Cialo(W3 stopy) => (stopy + new W3(0, 0.25, 0), stopy + new W3(0, 1.50, 0));

@@ -70,7 +70,7 @@ static class WrogTaktykaTest
             Console.WriteLine($"    rodzaje ataków: {string.Join(", ", Array.ConvertAll(new[] { 0, 1, 2, 3, 4, 5 }, i => $"{(RodzajAtaku)i} {rodzaje[i]}"))}");
             Console.WriteLine($"    taktyki prowadzącego: szyk {taktyki[0]}, kleszcze {taktyki[1]}, rozdzielne {taktyki[2]}; kleszcze skrzydłowego {kleszczeProb} (razem ≤6 s: {kleszczeRazem})");
             Console.WriteLine($"    bez obrony, {ziarna.Length}×4 min: pocisków {pociski}, trafień {trafienia} ({100.0 * trafienia / Math.Max(1, pociski):F1}%), ataków {ataki}, na atak {(double)trafienia / Math.Max(1, ataki):F1}");
-            S("celność Zero bez obrony", 100.0 * trafienia / Math.Max(1, pociski), 11, 19, "%");
+            S("celność Zero bez obrony", 100.0 * trafienia / Math.Max(1, pociski), 16, 28, "%");   // od 2026-12-25 strzela też z bliska (150–400 m), wcześniej 11…19
             int rozne = 0; foreach (var r in rodzaje) if (r > 0) rozne++;
             S("różnych kierunków ataku", rozne, 5, 6);
             S("kleszcze użyte", taktyki[1], 1, 1000);
@@ -128,7 +128,7 @@ static class WrogTaktykaTest
             Console.WriteLine($"    pod ogniem: ataków {atakiO}, przerwanych z daleka {przerwane}, najmniejsza waga kierunku {wagaMin:F2}, trafień w nas {trafNasO} z {pociskiO} ({100.0 * trafNasO / Math.Max(1, pociskiO):F1}%)");
             S("przerwane naloty pod ogniem", przerwane, 1, 1000);
             S("kierunek pod ogniem rzadziej (waga)", wagaMin, 0.25, 0.9);
-            S("trafień na nalot pod ogniem < bez obrony", (double)trafNasO / Math.Max(1, atakiO), 0, 0.9 * trafienia / Math.Max(1, ataki));
+            S("trafień na nalot pod ogniem < bez obrony", (double)trafNasO / Math.Max(1, atakiO), 0, 0.95 * trafienia / Math.Max(1, ataki));   // 48 walk: ok. 0,83; próbka 12 walk do 0,91
         }
         finally { Systemy.ZiarnoWrogow = null; Systemy.WrogWymuszony = null; Systemy.WrogOdleglosc = 8000; }
     }

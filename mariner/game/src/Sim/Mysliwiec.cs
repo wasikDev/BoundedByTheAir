@@ -73,8 +73,12 @@ public class Mysliwiec
     /// Bez obrony zostaje 0, więc niebroniony samolot jest atakowany tak samo długo jak dotąd.</summary>
     public double Nerwy;
     // Balans po osłabieniu botów (2026-12-21), wartości zgadnięte i dobrane testem boty_celnosc: przyrost presji z bliskiego
-    // pocisku (było 0,06), wpływ presji na rozrzut (było 0,9), próg rezygnacji (nie było)
-    const double PresjaPocisku = 0.10, PresjaRozrzut = 2.0, NerwyMin = 0.5, NerwyU = 1.0;
+    // pocisku (było 0,06), wpływ presji na rozrzut (było 0,9), próg rezygnacji (nie było).
+    // 2026-12-25 („2 Zero za słabe”): naprawiony znak prędkości zbliżania (każdy nalot urywał się 400 m od nas, po ok. 0,5 s ognia),
+    // próg rezygnacji 0,5 + 1,0u → 0,8 + 1,4u, spłoszenie w nalocie 0,7 → 0,9 + 1,1u
+    const double PresjaPocisku = 0.10, PresjaRozrzut = 2.0, NerwyMin = 0.8, NerwyU = 1.4;
+    const double CzasMijania = 1.25;      // s przed zderzeniem, kiedy najpóźniej odbija (zgadnięte)
+    const double Odstep = 60;             // m od naszego środka (rozpiętość 36 m + 11 m, zgadnięte)
     public TaktykaPary Taktyka;
     public int Strona = 1;                // +1 prawa, −1 lewa burta (względem naszego kursu)
     /// <summary>Ustawione przy wejściu w nalot (do okrzyku załogi „Zero z godziny …”); kasuje Systemy.</summary>
@@ -248,10 +252,11 @@ public class Mysliwiec
                 vZ = Atak == RodzajAtaku.OdTylu ? Math.Max(VPrzelot, nasV.Dl + 35) : VMax;   // od tyłu nie przelatuje za szybko
                 chceStrzelac = true;
                 presjaNalotu += Presja * dt;
-                double zbl = -W3.Dot(Vw - nasV, r.Norm());   // prędkość zbliżania (+ zbliża się)
+                double zbl = W3.Dot(Vw - nasV, r.Norm());    // prędkość zbliżania (+ zbliża się)
                 // nowicjusz odbija dalej; pod gęstym ogniem słabszy pilot przerywa nalot, zanim podejdzie
-                double odlPrzerw = 140 + 110 * (1 - u);
-                bool splochany = Presja > 0.7 + 1.1 * u && odl > 250 && czasEtapu > 2;
+                // i nigdy później niż CzasMijania przed zderzeniem: przy 5 g daje to ok. 40 m odstępu od naszego środka
+                double odlPrzerw = Math.Max(140 + 110 * (1 - u), CzasMijania * zbl);
+                bool splochany = Presja > 0.9 + 1.1 * u && odl > 250 && czasEtapu > 2;
                 if (odl < odlPrzerw || odl < 400 && zbl < 0 || czasEtapu > 30 || splochany)
                 {   // przerwanie: odbicie w bok i w górę (albo pod nami przy ataku z dołu)
                     KoniecNalotu();
@@ -287,6 +292,16 @@ public class Mysliwiec
                 vZ = VMax;
                 if (odl > 15000) Etap = EtapWroga.Brak;
                 break;
+        }
+
+        // poza nalotem omija nas: tor mijający nasz środek bliżej niż Odstep w ciągu 2,5 s odgina w bok od nas
+        if (Etap is EtapWroga.Ustawienie or EtapWroga.Odejscie or EtapWroga.Ucieczka)
+        {
+            var vw = Vw - nasV;
+            double tMin = W3.Dot(vw, r) / Math.Max(1, vw.Dl2);
+            var mija = vw * tMin - r;                            // gdzie nas minie (względem nas)
+            if (tMin > 0 && tMin < 2.5 && mija.Dl < Odstep)
+                cel = P + Vw.Norm() * 100 + (mija.Dl > 3 ? mija.Norm() : W3.Gora) * 300;
         }
 
         // ---- lot ----
