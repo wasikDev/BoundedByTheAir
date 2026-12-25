@@ -826,7 +826,7 @@ public partial class Siec : Node
         PolAmunicja = 23, PolRyba = 24, PolOkretBlisko = 25,   // 25: okręt wroga przed dziobem (próba z menu)
         PolOpatrz = 30,   // opatrzenie rany: arg = id gracza (0 = sam siebie)
         PolSkok = 32,     // skok w locie: arg 0; uderzenie skoczka o wodę albo ląd: arg = m/s × 100 (GraSpadochron.cs)
-        PolBot = 31;      // rozkaz dla botów z kołowego menu: arg = numer z BotyRozkazy.Lista
+        PolBot = 31;      // pytanie albo rozkaz z kartki pod Tab: arg = numer z BotyRozkazy.Wszystkie
 
     public void WyslijZdarzenie(int rodzaj, int arg)
     {

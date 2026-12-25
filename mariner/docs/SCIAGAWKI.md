@@ -7,7 +7,11 @@ Klawisze wspólne: **F** usiądź/wstań, **F1** pomoc, **Alt** rozglądanie w f
 W fotelu radia, radaru i bombardiera **B** działa jak dotąd (namiar, kontakt, celownik), na stojąco wszędzie wyciąga lornetkę; osobny klawisz ustawisz w Ustawienia → Klawisze.
 **L = latarka** (czerwony filtr → białe światło → wyłącz; inni widzą snop i soczewkę w twojej ręce; czerwona nie psuje oczu przyzwyczajonych do ciemności).
 
-**Tab (albo Num +) trzymany = koło rozkazów dla botów:** wychyl kursor ku roli (strzelcy, radio, mechanik, nawigator, radar, 2. pilot, cała załoga) i dalej, potem ku rozkazowi, puść klawisz. Puszczenie w środku anuluje.
+**Tab (albo Num +) = kartka pytań i rozkazów dla załogi.** Najedź na stanowisko, potem na pytanie albo rozkaz. Trzymany Tab: puść go nad pozycją. Stuknięty Tab: kartka zostaje, klikasz. Prawy przycisk, drugi Tab albo puszczenie obok zamyka.
+- **Nawigator:** kurs do bazy, do sektora, na okręt; gdzie jesteśmy; wiatr i znos; czy paliwa starczy na powrót; „Prowadź do bazy”.
+- **2. pilot:** gdzie baza, co na przyrządach; gdy sam trzyma stery: leć do bazy, ±500 ft, 30° w lewo lub w prawo.
+- **Mechanik:** paliwo, silniki, co uszkodzone; co naprawiać najpierw. **Radio:** pyta bazę o kurs, pozycję, pogodę i czyta odpowiedź (ok. minuty). **Radar:** co na ekranie, przekaż kontakt, szukaj bazy albo okrętu. **Strzelcy:** gdzie wróg, stan amunicji.
+- **Cała załoga:** raport, „Wracamy do bazy”, „Wszystko normalnie”. Gdy na stanowisku siedzi człowiek, dostaje na kartce prośbę zamiast odpowiedzi bota.
 **Komunikaty:** kartka po lewej = do twojego stanowiska, z czerwoną kreską = alarm całej załogi, wąski pasek papieru = sprawa innych.
 **Zawieszki pod wierszem misji:** duże z podpisem = twoje, małe = u innych; obrączka żółta = uwaga, czerwona = alarm, niebieska = informacja (L / P = strona).
 **Kontrolka przy wskaźniku** miga, gdy wskazanie wyszło poza zakres. U mechanika tarcze mają strefy: żółta = uważaj, czerwona = uszkodzenie. Zawieszki i kontrolki wyłącza się w Ustawienia > Komfort i napisy.
@@ -56,8 +60,8 @@ Sterowanie → Boty na wolnych stanowiskach**. Startuje i ląduje człowiek; w l
 - **Drugi pilot:** przygotowanie pulpitu (gałka, wyłączniki, śmigła AUTO, INC RPM), wysokościomierze na QNH, wywołania 40/60/75 kt
   na rozbiegu, 500/200/100/50 ft przy podejściu z klapami, ostrzeżenia klapy > 108 kt i Vne.
   **Gdy nikt nie trzyma sterów w locie, prowadzi sam** (fotel drugiego pilota musi być wolny): trzyma kurs, wysokość (najmniej 500 ft)
-  i prędkość 115–150 kt, chowa klapy; trymerów nie rusza. Siadasz w fotelu pilota (**F**) — stery są od razu Twoje. Z koła rozkazów (Tab → 2. pilot):
-  **Trzymaj kurs**, **Kurs nawigatora**, **Krąż w miejscu**. Gdy bombardier ma cel w celowniku i P.D.I. jest ON, prowadzi na cel wg P.D.I.
+  i prędkość 115–150 kt, chowa klapy; trymerów nie rusza. Siadasz w fotelu pilota (**F**) — stery są od razu Twoje. Z kartki rozkazów (Tab → 2. pilot):
+  **Trzymaj kurs**, **Kurs nawigatora**, **Krąż w miejscu**, **Leć do bazy**, skręty i zmiana wysokości. Gdy bombardier ma cel w celowniku i P.D.I. jest ON, prowadzi na cel wg P.D.I.
   Włączonego autopilota zostawia i pilnuje. Nie startuje, nie ląduje i nie robi uników; bez obu silników szybuje i siada na wodzie na wprost.
 - **Strzelcy** (burtowi i wieżyczki): celują w Zero z wyprzedzeniem, ogień od ok. 700 m krótkimi seriami, sami usuwają zacięcia.
 

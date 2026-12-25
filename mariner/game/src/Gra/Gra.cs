@@ -123,6 +123,7 @@ public partial class Gra : Node3D
         ["turret_bow"] = "wieżyczka dziobowa", ["turret_dorsal"] = "wieżyczka grzbietowa", ["turret_tail"] = "wieżyczka ogonowa",
     };
     string startStanowisko = "";
+    int rozkazTest = -1;
     const float Podloga = 2.3f, Oczy = 1.62f;
     Wnetrze wn = null!;   // podłogi i grodzie z modelu (od M05.23); bez nich stary korytarz na stałej wysokości
 
@@ -233,7 +234,7 @@ public partial class Gra : Node3D
             else if (GlosyRadia.Kwestie(t).Count > 0) { if (MojFotel() is 0 or 1) dzwiek.GlosRadia(t, 0.6f); }   // Dumbo, tender, wieża (front pogody)
             else dzwiek.GlosInterkom(t);   // meldunki załogi głosem (mechanik, strzelec, bombardier)
             if (GlosyRadia.Efekt(t) is { } efekt) dzwiek.Efekt(efekt);   // kotwica, ponton, tonięcie
-            meldunki.Add(new(t, czasGry, true)); if (meldunki.Count > MaksKomunikatow) meldunki.RemoveAt(0); dzwiek.Trzask(0.05f);
+            meldunki.Add(new(t, czasGry, !OdpowiedzDlaMnie(t))); if (meldunki.Count > MaksKomunikatow) meldunki.RemoveAt(0); dzwiek.Trzask(0.05f);
         };
         siec.ZmianyKabinyOdebrane += b =>
         {
@@ -328,6 +329,7 @@ public partial class Gra : Node3D
         kartka.Dziennik = dziennikRadia;
         hud.Start += Rozpocznij;
         BotyPrzygotuj();
+        RozkazyPrzygotuj();
         hud.UstawStanowiska(KluczeFoteli.ToArray(), NazwyFoteli.ToArray());   // wybór stanowiska w menu
         hud.WyjdzDoMenu += WyjdzDoMenuGlownego;
         hud.OkretBlisko += () =>
@@ -471,7 +473,8 @@ public partial class Gra : Node3D
                 double km = double.Parse(a[12..], System.Globalization.CultureInfo.InvariantCulture);
                 startZimny = false; sim.UstawWPowietrzu(new W3(sys.Misja.CelX - km * 1000, 1500 * Jedn.Ft, sys.Misja.CelZ), 90 * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; sys.Gotowy(sim, true);
             }
-            else if (a.StartsWith("--kolo=")) { var p = a[7..].Split(','); koloZrzutOn = true; koloZrzut = int.Parse(p[0]); if (p.Length > 1) koloZrzutN = int.Parse(p[1]); }   // zrzuty: kołowe menu rozkazów: rola (−1 = poziom ról)[,wybór]
+            else if (a.StartsWith("--rozkazy=")) { var p = a[10..].Split(','); rozkazyZrzutOn = true; rozkazyZrzut = int.Parse(p[0]); if (p.Length > 2) rozkazyZrzutKursor = new(int.Parse(p[1]), int.Parse(p[2])); }   // zrzuty: kartka rozkazów otwarta na roli [z kursorem]
+            else if (a.StartsWith("--rozkaz=")) rozkazTest = int.Parse(a[9..]);   // zrzuty: rozkaz o tym numerze po 3 s gry (odpowiedź na ekranie)
             else if (a.StartsWith("--wstan=")) wstanTest = double.Parse(a[8..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a.StartsWith("--usiadz=")) usiadzTest = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--rozkaz_ataku") sys.Misja.ProbaRozkazu();   // zrzuty/próby: po --przy_celu, od razu etap ataku na okręt
@@ -1272,8 +1275,9 @@ public partial class Gra : Node3D
         }
         if (Input.IsActionJustPressed("pomoc") && !hud.Pisze) hud.PrzelaczPomoc();
         if (gra) DrazekKrok(delta);
-        KoloRozkazowKrok();
-        if (gra && !hud.MenuWidoczne && !hud.Kolo.Otwarte)
+        KartkaRozkazowKrok();
+        if (rozkazTest >= 0 && gra && czasGry > 3) { odpowiedzOd = Odpowiada[BotyRozkazy.Wszystkie[rozkazTest].Rola]; odpowiedzDo = czasGry + 60; siec.WyslijPolecenie(Siec.PolBot, rozkazTest); rozkazTest = -1; }
+        if (gra && !hud.MenuWidoczne && !hud.Rozkazy.Otwarte)
         {   // w fotelu (poza wieżyczkami i burtami) kursor do klikania; Alt trzymany = rozglądanie myszą
             int mf = MojFotel();
             bool stanowiskoBroni = mf >= 0 && (KluczeFoteli[mf].StartsWith("turret") || KluczeFoteli[mf].StartsWith("waist")) || celownikWidok || lornetka;

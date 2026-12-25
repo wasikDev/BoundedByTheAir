@@ -15,7 +15,7 @@ using System.Collections.Generic;
 
 namespace Mariner.Sim;
 
-public class BotyZalogi
+public partial class BotyZalogi
 {
     /// <summary>Stanowiska, które bot może obsadzić (klucze SEAT_ z modelu, jak Gra.KluczeFoteli). Fotel pilota zostaje pusty; w locie prowadzi wtedy 2. pilot.</summary>
     public static readonly string[] Stanowiska =
@@ -41,7 +41,7 @@ public class BotyZalogi
 
     public bool Ma(string st) => Aktywne.Contains(st);
 
-    // ---------------- rozkazy z kołowego menu (Sim/BotyRozkazy.cs) ----------------
+    // ---------------- rozkazy z kartki pod Tab (Sim/BotyRozkazy.cs, odpowiedzi w BotyOdpowiedzi.cs) ----------------
     public bool WstrzymanyOgien, WstrzymaneWiezyczki, WstrzymaneBurty, CiszaRadio, MechanikPrzyPulpicie, RadarCicho, NawigatorCicho, PilotCicho;
 
     /// <summary>Czy strzelec-bot danego stanowiska ma wstrzymany ogień.</summary>
@@ -51,30 +51,33 @@ public class BotyZalogi
     public void Rozkaz(int nr, Systemy y, Samolot? s = null)
     {
         void Mel(string t) => y.Meldunki.Add(t);
-        void Gdy(string st, string tekst, string brak) => Mel(Ma(st) ? tekst : "Rozkaz: " + brak + " (bota na tym stanowisku brak).");
+        void Gdy(string st, string tekst) { if (Ma(st)) Mel(tekst); }   // bez bota: prośba do człowieka niżej
         void Prowadz(TrybPilota t, string co) { if (s != null) Pilot.UstawTryb(t, s); ProwadzOdpowiedz(y, co); }
         bool strz = false; foreach (var st in Aktywne) strz |= Strzelec(st);
+        if (nr < 0 || nr >= BotyRozkazy.Wszystkie.Length) return;
+        if (!JestKtoOdpowie(nr, y, strz)) { if (nr >= BotyRozkazy.NawKursBaza) return; }   // stare rozkazy ustawiają też zachowanie na potem
         switch (nr)
         {
-            case BotyRozkazy.OgienSwobodny: WstrzymanyOgien = WstrzymaneWiezyczki = WstrzymaneBurty = false; Mel(strz ? "Strzelcy: ognia swobodnie." : "Rozkaz: ognia swobodnie (strzelców-botów brak)."); break;
-            case BotyRozkazy.WstrzymajOgien: WstrzymanyOgien = true; Mel(strz ? "Strzelcy: wstrzymuję ogień." : "Rozkaz: wstrzymać ogień (strzelców-botów brak)."); break;
-            case BotyRozkazy.TylkoWiezyczki: WstrzymanyOgien = false; WstrzymaneWiezyczki = false; WstrzymaneBurty = true; Mel(strz ? "Strzelcy: strzelają tylko wieżyczki, burtowi wstrzymują." : "Rozkaz: tylko wieżyczki (strzelców-botów brak)."); break;
-            case BotyRozkazy.TylkoBurtowi: WstrzymanyOgien = false; WstrzymaneWiezyczki = true; WstrzymaneBurty = false; Mel(strz ? "Strzelcy: strzelają tylko burtowi, wieżyczki wstrzymują." : "Rozkaz: tylko burtowi (strzelców-botów brak)."); break;
-            case BotyRozkazy.CiszaRadiowa: CiszaRadio = true; Gdy("radio", "Radio: cisza radiowa, nie nadaję (SOS tylko po wodowaniu).", "cisza radiowa"); break;
-            case BotyRozkazy.RadioNormalnie: CiszaRadio = false; Gdy("radio", "Radio: wracam do normalnej łączności.", "radio normalnie"); break;
-            case BotyRozkazy.MechanikNaprawia: MechanikPrzyPulpicie = false; Gdy("engineer", "Mechanik: będę naprawiał, co się popsuje.", "mechanik naprawia"); break;
-            case BotyRozkazy.MechanikPrzyPulpicie: MechanikPrzyPulpicie = true; Gdy("engineer", "Mechanik: zostaję przy pulpicie.", "mechanik przy pulpicie"); break;
-            case BotyRozkazy.RadarCisza: RadarCicho = true; Gdy("radar", "Radar: obserwuję, nie melduję.", "radar cicho"); break;
-            case BotyRozkazy.RadarMelduje: RadarCicho = false; Gdy("radar", "Radar: melduję echa.", "radar melduje"); break;
-            case BotyRozkazy.NawigatorCisza: NawigatorCicho = true; Gdy("navigator", "Nawigator: liczę po cichu, kursy na żądanie.", "nawigator cicho"); break;
-            case BotyRozkazy.NawigatorMelduje: NawigatorCicho = false; Gdy("navigator", "Nawigator: podaję kursy i poprawki.", "nawigator melduje"); break;
-            case BotyRozkazy.PilotCisza: PilotCicho = true; Gdy("copilot", "Drugi pilot: bez wywołań.", "2. pilot cicho"); break;
-            case BotyRozkazy.PilotWywoluje: PilotCicho = false; Gdy("copilot", "Drugi pilot: wywołuję prędkości i wysokości.", "2. pilot wywołuje"); break;
+            case BotyRozkazy.OgienSwobodny: WstrzymanyOgien = WstrzymaneWiezyczki = WstrzymaneBurty = false; if (strz) Mel("Strzelcy: ognia swobodnie."); break;
+            case BotyRozkazy.WstrzymajOgien: WstrzymanyOgien = true; if (strz) Mel("Strzelcy: wstrzymuję ogień."); break;
+            case BotyRozkazy.TylkoWiezyczki: WstrzymanyOgien = false; WstrzymaneWiezyczki = false; WstrzymaneBurty = true; if (strz) Mel("Strzelcy: strzelają tylko wieżyczki, burtowi wstrzymują."); break;
+            case BotyRozkazy.TylkoBurtowi: WstrzymanyOgien = false; WstrzymaneWiezyczki = true; WstrzymaneBurty = false; if (strz) Mel("Strzelcy: strzelają tylko burtowi, wieżyczki wstrzymują."); break;
+            case BotyRozkazy.CiszaRadiowa: CiszaRadio = true; Gdy("radio", "Radio: cisza radiowa, nie nadaję (SOS tylko po wodowaniu)."); break;
+            case BotyRozkazy.RadioNormalnie: CiszaRadio = false; Gdy("radio", "Radio: wracam do normalnej łączności."); break;
+            case BotyRozkazy.MechanikNaprawia: MechanikPrzyPulpicie = false; Gdy("engineer", "Mechanik: będę naprawiał, co się popsuje."); break;
+            case BotyRozkazy.MechanikPrzyPulpicie: MechanikPrzyPulpicie = true; Gdy("engineer", "Mechanik: zostaję przy pulpicie."); break;
+            case BotyRozkazy.RadarCisza: RadarCicho = true; Gdy("radar", "Radar: obserwuję, nie melduję."); break;
+            case BotyRozkazy.RadarMelduje: RadarCicho = false; Gdy("radar", "Radar: melduję echa."); break;
+            case BotyRozkazy.NawigatorCisza: NawigatorCicho = true; Gdy("navigator", "Nawigator: liczę po cichu, kursy na żądanie."); break;
+            case BotyRozkazy.NawigatorMelduje: NawigatorCicho = false; Gdy("navigator", "Nawigator: podaję kursy i poprawki."); break;
+            case BotyRozkazy.PilotCisza: PilotCicho = true; Gdy("copilot", "Drugi pilot: bez wywołań."); break;
+            case BotyRozkazy.PilotWywoluje: PilotCicho = false; Gdy("copilot", "Drugi pilot: wywołuję prędkości i wysokości."); break;
             case BotyRozkazy.PilotKurs: Prowadz(TrybPilota.Kurs, "trzymam kurs i wysokość"); break;
             case BotyRozkazy.PilotNawigator: Prowadz(TrybPilota.Nawigator, Ma("navigator") ? "lecę kursami nawigatora" : "bota nawigatora nie ma, więc trzymam kurs, dopóki nie wróci"); break;
             case BotyRozkazy.PilotKrazy: Prowadz(TrybPilota.Krazenie, "krążę w miejscu"); break;
             case BotyRozkazy.Odwolaj:
                 if (s != null && Pilot.Tryb != TrybPilota.Kurs) Pilot.UstawTryb(TrybPilota.Kurs, s);
+                NawDoBazy = false; radarTryb = 0; najpierw = 0; radioZlecenie = -1;
                 WstrzymanyOgien = WstrzymaneWiezyczki = WstrzymaneBurty = CiszaRadio = MechanikPrzyPulpicie = RadarCicho = NawigatorCicho = PilotCicho = false;
                 Mel("Załoga: rozkazy odwołane, działamy normalnie."); break;
             case BotyRozkazy.RaportZalogi: Raport(y, -1); break;
@@ -84,11 +87,14 @@ public class BotyZalogi
             case BotyRozkazy.RaportNawigatora: Raport(y, BotyRozkazy.RNawigator); break;
             case BotyRozkazy.RaportRadaru: Raport(y, BotyRozkazy.RRadar); break;
             case BotyRozkazy.RaportPilota: Raport(y, BotyRozkazy.RPilot); break;
+            default: if (s != null) Odpowiedz(nr, s, y); break;
         }
     }
 
-    void ProwadzOdpowiedz(Systemy y, string co) =>
-        y.Meldunki.Add(!Ma("copilot") ? "Rozkaz: prowadzenie (2. pilota-bota brak)." : "Drugi pilot: " + co + (Pilot.Steruje ? "." : ", gdy zostawisz mi stery."));
+    void ProwadzOdpowiedz(Systemy y, string co)
+    {
+        if (Ma("copilot")) y.Meldunki.Add("Drugi pilot: " + co + (Pilot.Steruje ? "." : ", gdy zostawisz mi stery."));
+    }
 
     /// <summary>Raport botów: rola −1 = wszyscy.</summary>
     void Raport(Systemy y, int rola)
@@ -103,7 +109,7 @@ public class BotyZalogi
         if (Chce(BotyRozkazy.RNawigator) && Ma("navigator")) Mel(NawigatorCicho ? "Nawigator: liczę po cichu." : "Nawigator: prowadzę zliczenie, kurs na bieżąco.");
         if (Chce(BotyRozkazy.RRadar) && Ma("radar")) Mel(RadarCicho ? "Radar: obserwuję, nie melduję." : "Radar: obserwuję ekran, melduję echa.");
         if (Chce(BotyRozkazy.RPilot) && Ma("copilot")) Mel(Pilot.Raport(PilotCicho));
-        if (n == 0) y.Meldunki.Add(Aktywne.Count == 0 ? "Raport: nie ma botów — wszystkie stanowiska obsadzone przez ludzi (albo boty wyłączone w ustawieniach hosta)." : "Raport: bota tej roli nie ma na stanowisku.");
+        if (n == 0 && rola < 0) y.Meldunki.Add(Aktywne.Count == 0 ? "Raport: nie ma botów — wszystkie stanowiska obsadzone przez ludzi (albo boty wyłączone w ustawieniach hosta)." : "Raport: nikt nie odpowiada.");
     }
 
     /// <summary>Wskazania dla list wiersza TY prosto z systemów (host ma je bez telemetrii).</summary>
@@ -119,7 +125,7 @@ public class BotyZalogi
     {
         if (misja != y.Misja) NowaMisja(y);
         Pilot.Dlon ??= i => Ruchy?.Invoke("copilot", i);
-        Pilot.Krok(dt, s, y, BezPilota && Ma("copilot"), () => KursNawigatora(s, y));
+        Pilot.Krok(dt, s, y, BezPilota && Ma("copilot"), () => Pilot.Tryb == TrybPilota.Baza ? KursDoBazy(s, y) : KursNawigatora(s, y));
         var w = Wskazania(y);
         foreach (var st in Stanowiska)
         {
@@ -278,7 +284,7 @@ public class BotyZalogi
         {
             var ins = y.Instalacje[i];
             if (ins.Stan == StanInstalacji.Sprawna || ins.CzasNaprawy <= 0 || ins.MiejscePracy() == null) continue;
-            if (best < 0 || ins.Stan == StanInstalacji.Przerwana && y.Instalacje[best].Stan != StanInstalacji.Przerwana) best = i;
+            if (best < 0 || Pilnosc(ins) > Pilnosc(y.Instalacje[best])) best = i;
         }
         if (best < 0)
         {   // nic do naprawy: wraca na stanowisko
@@ -298,6 +304,8 @@ public class BotyZalogi
     {
         misja = y.Misja;
         ostatniKontakt = ostatniSos = ostatniWynik = -999; sosNaStart = -1;
+        NawDoBazy = false; radarTryb = 0; najpierw = 0; radioZlecenie = -1;
+        if (Pilot.Tryb == TrybPilota.Baza) Pilot.Tryb = TrybPilota.Kurs;
         nawEtap = (EtapMisji)(-1); nawKurs = -999; nawCzas = -999; nawPunkt = 0; nawSektorOsiagniety = false;
         nawBlad = (los.NextDouble() * 2 - 1) * 3;   // (zgadnięte) błąd zliczenia nawigatora ±3°
         radarCzas = -999; wywolania.Clear();
@@ -321,6 +329,7 @@ public class BotyZalogi
         }
         var r = ListaRozruchu.RuchRozruchu("radio", y.K, w);
         if (Ustaw(y, r)) return true;
+        if (radioZlecenie >= 0) return RadioZlecenie(y, w, r.Czeka);
         if (r.Czeka != "") return false;
         if (m.WynikDoZameldowania && m.Etap is EtapMisji.Zameldowano or EtapMisji.Powrot && !s.NaWodzie)
         {   // wynik ataku na okręt, ponawiany jak meldunek o kontakcie
@@ -357,7 +366,8 @@ public class BotyZalogi
         var r = ListaRozruchu.RuchRozruchu("radar", y.K, w);
         if (Ustaw(y, r)) return true;
         if (r.Czeka != "") return false;
-        return Ustaw(y, ListaRozruchu.RuchWLocie("radar", y.Misja.Etap, y.K, w));
+        if (radarTryb != 0 && y.Misja.Etap != radarTrybEtap) radarTryb = 0;
+        return Ustaw(y, ListaRozruchu.RuchWLocie("radar", radarTryb switch { 1 => EtapMisji.Powrot, 2 => EtapMisji.Patrol, _ => y.Misja.Etap }, y.K, w));
     }
 
     void RadarMeldunki(double dt, Samolot s, Systemy y)
@@ -370,7 +380,7 @@ public class BotyZalogi
             y.Meldunki.Add($"Radar: echo okrętu {Strona(nam)}, {odl:F0} Mm.");
             radarCzas = m.Czas;
         }
-        else if (m.Etap is EtapMisji.Zameldowano or EtapMisji.Powrot && y.RadarBeacon && y.RadarNadaje
+        else if ((radarTryb == 1 || m.Etap is EtapMisji.Zameldowano or EtapMisji.Powrot) && y.RadarBeacon && y.RadarNadaje
                  && y.BazaOdlM < Kabina.ZakresyRadaru[y.K.Poz(Kabina.I("RADAR_ZAKRES"))] * 1852 && y.BazaOdlM > 3000)
         {
             double nam = y.BazaNamiarDeg + (los.NextDouble() * 2 - 1) * 2;
@@ -390,6 +400,7 @@ public class BotyZalogi
     {
         var m = y.Misja;
         if (m.Awaryjne) return null;
+        if (NawDoBazy && m.Etap != EtapMisji.Koniec) return (Misja.PozTenderaX, Misja.PozTenderaZ, "do bazy (tender)");
         switch (m.Etap)
         {
             case EtapMisji.Odprawa:

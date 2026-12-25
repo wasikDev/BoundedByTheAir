@@ -18,7 +18,7 @@ public partial class Gra
     const double PowrotBota = 10;   // (zgadnięte) s po odejściu gracza, zanim bot wróci na stanowisko
     const double PowrotDoSterow = 2;   // (zgadnięte) s, gdy samolot leci bez pilota
     int wersjaBotow = -1;
-    bool koloZrzutOn; int koloZrzut = -1, koloZrzutN = -1;   // --kolo=ROLA[,N] (zrzuty)
+    bool rozkazyZrzutOn; int rozkazyZrzut = -1; Vector2 rozkazyZrzutKursor;   // --rozkazy=ROLA[,x,y] (zrzuty; x, y = kursor w układzie kartki)
 
     static readonly Dictionary<string, string> BronBota = new()
         { ["turret_bow"] = "BOW", ["turret_dorsal"] = "DORSAL", ["turret_tail"] = "TAIL", ["waist_L"] = "WAIST_L", ["waist_P"] = "WAIST_P" };
@@ -161,7 +161,7 @@ public partial class Gra
             {   // brak celu: wzrok w stronę złożenia km (lufa wraca)
                 b.Yaw = KierFoteli[f]; b.Pitch = 0;
             }
-            if (boty.OgienWstrzymany(st)) spust = false;   // rozkaz z kołowego menu
+            if (boty.OgienWstrzymany(st)) spust = false;   // rozkaz z kartki pod Tab
             km.Spust = spust;
             int nr = Array.IndexOf(Strzelanie.Bronie, g);
             int stan = km.Km.Pakuj() / 10000;
@@ -185,25 +185,75 @@ public partial class Gra
         return (az, Mathf.Asin(Mathf.Clamp(d.Y, -1, 1)));
     }
 
-    /// <summary>Kołowe menu rozkazów (Gra/KoloRozkazow.cs): trzymany klawisz otwiera koło, puszczenie wysyła wybrany rozkaz do hosta.</summary>
-    void KoloRozkazowKrok()
+    /// <summary>Kto obsadza rolę na kartce: „bot”, nick gracza albo „pusto” (host i klient mają te same listy).</summary>
+    string ObsadaRoli(int rola)
     {
-        var kolo = hud.Kolo;
-        if (koloZrzutOn)
-        {   // zrzuty: koło otwarte na stałe z wybranym rozkazem
-            if (gra && czasGry > 0.5 && !kolo.Otwarte) { kolo.Otworz(koloZrzut); kolo.Wymus = koloZrzutN; }
+        if (rola == BotyRozkazy.RZaloga) return "wszyscy";
+        int boty = 0; var ludzie = new List<string>();
+        foreach (var st in rola == BotyRozkazy.RStrzelcy ? new List<string>(BronBota.Keys) : new List<string> { BotyRozkazy.Stanowiska[rola] })
+        {
+            if (NaStanowisku(st) is string n) ludzie.Add(n);
+            else if (siec.Boty.ContainsKey(KluczeFoteli.IndexOf(st))) boty++;
+        }
+        if (boty > 0) ludzie.Insert(0, boty == 1 ? "bot" : $"boty: {boty}");
+        return ludzie.Count == 0 ? "pusto" : string.Join(", ", ludzie);
+    }
+
+    string? NaStanowisku(string st)
+    {
+        int f = KluczeFoteli.IndexOf(st);
+        if (f >= 0) foreach (var g in siec.Gracze.Values) if (g.Fotel == f) return g.Nazwa;
+        return null;
+    }
+
+    /// <summary>Host: skąd boty biorą to, czego nie ma w symulacji (ludzie na stanowiskach, naboje, arkusz nawigatora).</summary>
+    void RozkazyPrzygotuj()
+    {
+        hud.Rozkazy.Obsada = ObsadaRoli;
+        boty.Czlowiek = NaStanowisku;
+        boty.Naboje = st => strz.St.TryGetValue(BronBota[st], out var km) ? (km.Km.Amunicja, km.Km.Skrzynki) : null;
+        boty.PrzekazKontakt = () => NaPolecenie(Siec.PolKontakt, 0, siec.MojeId);
+    }
+
+    // odpowiedź na moje pytanie pokazuje się u mnie dużą kartką, choćby normalnie dotyczyła innego stanowiska
+    string odpowiedzOd = ""; double odpowiedzDo;
+    static readonly string[] Odpowiada = { "STRZELCY", "RADIO", "MECHANIK", "NAWIGATOR", "RADAR", "DRUGI PILOT", "ZAŁOGA" };
+    bool OdpowiedzDlaMnie(string t) => czasGry < odpowiedzDo && Komunikaty.Rozpoznaj(t).Etykieta is var e
+        && (e == odpowiedzOd || e == "RAPORT" || t.StartsWith("Prośba: ") || odpowiedzOd == "ZAŁOGA" && Array.IndexOf(Odpowiada, e) >= 0);
+
+    const double KrotkieTab = 0.25;   // s: krócej = stuknięcie, kartka zostaje otwarta
+    double tabOd; ulong tabKlatka; bool tabStuk;
+    /// <summary>Kartka pytań i rozkazów (Gra/KartkaRozkazow.cs): trzymany Tab i puszczenie nad pozycją albo stuknięcie i klik.</summary>
+    void KartkaRozkazowKrok()
+    {
+        var kartkaR = hud.Rozkazy;
+        if (rozkazyZrzutOn)
+        {   // zrzuty: kartka otwarta na stałe
+            if (gra && czasGry > 0.5 && !kartkaR.Otwarte) { kartkaR.Otworz(rozkazyZrzut); kartkaR.Wymus = rozkazyZrzutKursor; }
             return;
         }
         bool wolno = gra && !hud.MenuWidoczne && !mapa.Visible && !kartka.Visible && !hud.Pisze;
-        if (!kolo.Otwarte)
+        double teraz = Time.GetTicksMsec() / 1000.0;
+        if (!kartkaR.Otwarte)
         {
-            if (wolno && Input.IsActionJustPressed("kolo_rozkazow")) kolo.Otworz();
+            if (wolno && Input.IsActionJustPressed("kolo_rozkazow")) { kartkaR.Otworz(); tabOd = teraz; tabKlatka = Engine.GetProcessFrames(); tabStuk = false; }
             return;
         }
-        if (wolno && Input.IsActionPressed("kolo_rozkazow")) return;
-        int w = kolo.Zamknij();
+        int w = kartkaR.Klik(out bool koniec);
+        if (wolno && w < 0 && !koniec)
+        {
+            if (tabStuk) { if (!Input.IsActionJustPressed("kolo_rozkazow")) return; }
+            else if (Input.IsActionPressed("kolo_rozkazow")) return;
+            else if (teraz - tabOd < KrotkieTab || Engine.GetProcessFrames() - tabKlatka <= 2)   // klatki: stuknięcie przy przycięciu gry
+                { tabStuk = true; return; }
+            else w = kartkaR.Wybor;
+        }
+        kartkaR.Zamknij();
         kursor = false;   // pętla kursora sama przywróci tryb myszy i wyśrodkuje kursor
         if (wolno) Input.MouseMode = Input.MouseModeEnum.Captured;
-        if (w >= 0 && wolno) siec.WyslijPolecenie(Siec.PolBot, w);
+        if (w < 0 || !wolno) return;
+        int rola = BotyRozkazy.Wszystkie[w].Rola;
+        odpowiedzOd = Odpowiada[rola]; odpowiedzDo = czasGry + (rola == BotyRozkazy.RRadio ? 150 : 4);   // radio czeka na odpowiedź bazy
+        siec.WyslijPolecenie(Siec.PolBot, w);
     }
 }
