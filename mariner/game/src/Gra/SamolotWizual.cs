@@ -174,7 +174,17 @@ void fragment() {
                 string nazwa = mi.Name.ToString();
                 if (mi == smigloL || mi == smigloR || smigloL?.IsAncestorOf(mi) == true || smigloR?.IsAncestorOf(mi) == true) continue;
                 int od = sciany.Count / 3;
-                foreach (var v in mi.Mesh.GetFaces()) sciany.Add(t * v);
+                if (nazwa == "STATYKA")
+                {   // bez siatek napisów: leżą 3,5 mm nad blachą i łapałyby trafienia zamiast niej
+                    for (int s = 0; s < mi.Mesh.GetSurfaceCount(); s++)
+                    {
+                        if (mi.Mesh.SurfaceGetMaterial(s)?.ResourceName == MatNapisy) continue;
+                        var tab = mi.Mesh.SurfaceGetArrays(s);
+                        var w = tab[(int)Mesh.ArrayType.Vertex].AsVector3Array();
+                        foreach (int i in tab[(int)Mesh.ArrayType.Index].AsInt32Array()) sciany.Add(t * w[i]);
+                    }
+                }
+                else foreach (var v in mi.Mesh.GetFaces()) sciany.Add(t * v);
                 if (nazwa is "STATYKA" or "WNETRZE" || nazwa.StartsWith("ZEWN_")) scianyStale.Add((od, sciany.Count / 3));
             }
             if (skora?.Mesh != null) { int od = sciany.Count / 3; sciany.AddRange(skora.Mesh.GetFaces()); scianyStale.Add((od, sciany.Count / 3)); }
@@ -401,6 +411,8 @@ void fragment() {
         foreach (var c in n.GetChildren()) foreach (var x in Siatki(c)) yield return x;
     }
 
+    /// <summary>Napisy eksploatacyjne z RC5C (tools/models/rc5c_poszycie.py), osobna powierzchnia w STATYKA.</summary>
+    const string MatNapisy = "RC5C_Stencil";
     static ShaderMaterial? ukryty;
     static ShaderMaterial Ukryty() => ukryty ??= new ShaderMaterial { Shader = new Shader { Code = "shader_type spatial; render_mode unshaded; void fragment() { discard; }" } };
     static ShaderMaterial? celownik;
@@ -449,7 +461,9 @@ void fragment() {
             if (!materialy.TryGetValue(mat, out var sm))
             {
                 sm = new ShaderMaterial { Shader = shader };
-                if (mat.ResourceName == "MAT_Cowl") sm.SetShaderParameter("oslona", 1f);
+                // napis na osłonie silnika znika razem z przepaloną blachą i zerwanym panelem, więc też jest „osłoną”
+                if (mat.ResourceName is "MAT_Cowl" or MatNapisy) sm.SetShaderParameter("oslona", 1f);
+                if (mat.ResourceName == MatNapisy) sm.SetShaderParameter("napisy", 1f);
                 if (mat.ResourceName.StartsWith("MAT_R2600")) sm.SetShaderParameter("naped", 1f);
                 if (mat.ResourceName == "PBM3C | Blue Gray") sm.SetShaderParameter("ramy_wlazow", 1f);
                 if (mat.ResourceName is "PBM3C | Blue Gray.001" or "MAT_Gunmetal" or "MAT_Brushed_alloy") sm.SetShaderParameter("rama_h02", 1f);
