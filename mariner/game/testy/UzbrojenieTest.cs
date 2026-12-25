@@ -25,6 +25,13 @@ static class UzbrojenieTest
     }
     public static void Uruchom(Geometria geo)
     {
+        // bez ognia okrętu: losowe trafienia w skrzydło spychały samolot z kursu i bomby czasem chybiały; obronę sprawdza test „obrona”
+        Systemy.ObronaWlaczona = false;
+        try { Uzbrojenie(geo); } finally { Systemy.ObronaWlaczona = true; }
+    }
+
+    static void Uzbrojenie(Geometria geo)
+    {
         var s = new Samolot(geo, 50000);
         var y = new Systemy { LosoweAwarie = false };
         s.UstawWPowietrzu(new W3(0, 150 * Jedn.Ft, 0), 0, 150);   // kurs 000 (północ = −Z)

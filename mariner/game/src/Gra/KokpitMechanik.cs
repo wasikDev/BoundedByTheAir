@@ -197,7 +197,7 @@ public partial class Kokpit
         Sp(-65, "PIV_FE_SW_23");
     }
 
-    StandardMaterial3D? lampaZasilania, lampyPaliwa, rurkiMech;
+    StandardMaterial3D? lampaZasilania, lampyPaliwa;
     readonly MeshInstance3D?[] lampyPrzetl = new MeshInstance3D?[2];
     MeshInstance3D? lampkaZasil;
     OmniLight3D? podswMech;
@@ -212,14 +212,11 @@ public partial class Kokpit
             for (int s = 0; s < mesh.GetSurfaceCount(); s++)
             {
                 if (mesh.SurfaceGetMaterial(s) is not StandardMaterial3D m) continue;
-                if (m.ResourceName == "FEO_rurka" && rurkiMech == null)
-                {   // świetlówki pod daszkami tablic: żarzą się razem z podświetleniem tablic (pokrętła 27-13 i 27-24)
-                    rurkiMech = (StandardMaterial3D)m.Duplicate(); rurkiMech.EmissionEnabled = false; rurkiMech.Emission = new Color(1f, 0.82f, 0.56f); Podmien(mi, s, rurkiMech);
-                }
                 if (m.ResourceName.Contains("SW_LAMP_28") && lampaZasilania == null) { lampaZasilania = (StandardMaterial3D)m.Duplicate(); lampaZasilania.EmissionEnabled = false; lampaZasilania.AlbedoColor = new Color(0.35f, 0.05f, 0.04f); Podmien(mi, s, lampaZasilania); }
                 else if (m.ResourceName == "MAT_INST_Czerwony" && mi.Name.ToString().Contains("STATION_FE") && lampyPaliwa == null) { lampyPaliwa = (StandardMaterial3D)m.Duplicate(); Podmien(mi, s, lampyPaliwa); }
             }
         }
+        ZbudujSwietlowki();   // KokpitLampki.cs
         // lampki pomp przetłaczających (rys. 28-33): czerwone szkiełka obok napisu FUEL TRANSFER (położenie z modelu, C)
         var czer = new Color(1f, 0.1f, 0.05f);
         // materiał MAT_FE_SW_LAMP_28 obejmuje trzy szkiełka naraz (zasilanie i dwie pompy), więc każda lampka to osobna nakładka
@@ -317,9 +314,7 @@ public partial class Kokpit
         if (lampkaZasil != null) lampkaZasil.Visible = (lm & 1) != 0;
         Swiec(lampyPaliwa, (lm & 8) != 0);
         for (int i = 0; i < 2; i++) if (lampyPrzetl[i] != null) lampyPrzetl[i]!.Visible = (lm & (2 << i)) != 0;
-        float podsw = prad && Kabina.ObwodWl(k, 13) ? Mathf.Max(k.W[Kabina.I("FE_PODSW_1")], k.W[Kabina.I("FE_PODSW_2")]) : 0;
-        if (podswMech != null) podswMech.LightEnergy = 0.5f * podsw;
-        if (rurkiMech != null) { rurkiMech.EmissionEnabled = podsw > 0.01f; rurkiMech.EmissionEnergyMultiplier = 1.5f * podsw; }
+        if (podswMech != null) podswMech.LightEnergy = prad && Kabina.ObwodWl(k, 13) ? 0.5f * Mathf.Max(k.W[Kabina.I("FE_PODSW_1")], k.W[Kabina.I("FE_PODSW_2")]) : 0;
         ZarzLampyPrzedzialow(k, prad);
     }
 }
