@@ -68,13 +68,15 @@ public partial class Gra
             },
             Mnoznik = p =>
             {
-                double mn = Systemy.ChodWWodzie(Systemy.GlebokoscWody(p.Z, p.Y, k => sys.Woda[k]));
+                double mn = Systemy.ChodWWodzie(Systemy.GlebokoscWody(p.Z, p.Y, k => sys.Woda[k])) * bujanieBota.Mnoznik;
                 foreach (var g in siec.Gracze.Values)
                     if (g.Fotel < 0 && g.Postawa == 0 && (V3(p) - g.Poz).Length() < 0.45f) return mn * 0.35;
                 return mn;
             },
         };
     }
+
+    readonly BujanieChodu bujanieBota = new();   // manewry i turbulencja zwalniają też chodzącego bota
 
     /// <summary>Host, w fizyce: przydział botów i krok ich logiki (przed krokiem systemów).</summary>
     void BotyHost(double dt)
@@ -97,6 +99,10 @@ public partial class Gra
             if (!wolneOd.ContainsKey(st)) wolneOd[st] = czasGry < 5 ? -PowrotBota : czasGry;   // na starcie od razu
             if (czasGry - wolneOd[st] >= (stery ? PowrotDoSterow : PowrotBota)) boty.Aktywne.Add(st);
         }
+        if (!pauza && boty.Chod is { PozaFotelem: true } cb)
+            bujanieBota.Krok(dt, PostawaZalogi.Odczuwana(PostawaZalogi.Sila(sim.SilaWlasciwa, sim.Q), sim.Om, sim.Eps, cb.Poz + new W3(0, 1, 0) - sim.SrodekMasyModelu),
+                -Math.Sin(cb.Yaw), -Math.Cos(cb.Yaw), 0);
+        else if (!pauza) bujanieBota.Reset();
         if (!pauza) boty.Krok(dt, sim, sys);
         RuchyMechanikaHost();
 

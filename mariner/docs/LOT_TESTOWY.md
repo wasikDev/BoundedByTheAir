@@ -197,6 +197,21 @@ M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owi
 | Siadanie i wstawanie | skok kamery w jednej klatce | 0,4 s |
 | Domyślne pole widzenia z oczu (pionowe) | 58° | 66°; suwak w Ustawieniach zostaje, nieruszane 58 ze starego pliku przechodzi na 66 |
 
+### Bujanie w chodzie (2026-12-25)
+
+Manewry i turbulencja zmieniają prędkość idącego i lekko nim bujają, poniżej progów zataczania i upadku (te bez zmian).
+`game/src/Sim/BujanieChodu.cs`, test `bujanie`. Stojący w miejscu, siedzący i trzymający się Shiftem nie jest bujany. Wartości na oko:
+
+| Co | Ile |
+|---|---|
+| Pod górę / w dół (nos 10° w górę) | ×0,84 / ×1,10; do ok. 3,5° pochylenia bez zmian |
+| Zakręt 1,4 g | ×0,83 |
+| Pogodnie | chód bez wyraźnej zmiany, oczy średnio 0,5 cm |
+| Chmura burzowa | chód średnio ×0,78 (najmniej ×0,61), oczy średnio 3 cm, do 7 cm, znos z drogi do 20 cm |
+
+Wychylenie oczu niesie ze sobą przechył głowy (do ok. 2,5°). Suwak „Drgania kabiny” je skaluje, „Komfort kamery” wyłącza; prędkość i znos
+zostają. Idące postacie innych graczy kołyszą tułowiem, a chodzący bot-mechanik też zwalnia.
+
 ## Siadanie na stanowiskach i kolizje z meblami (od M05.26)
 
 - `F` przy dowolnym stanowisku (do 0,9 m) = usiądź, drugi raz = wstań. Miejsca z pustych `SEAT_*` w modelu (12):

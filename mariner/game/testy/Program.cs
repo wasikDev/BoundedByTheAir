@@ -53,6 +53,7 @@ static class Program
             ["obrona"] = () => ObronaTest.Uruchom(geo),   // działa przeciwlotnicze okrętu
             ["okret_blisko"] = () => ObronaTest.OkretBlisko(geo),   // polecenie testowe z menu: okręt przed dziobem
             ["postawa"] = () => PostawaTest.Uruchom(geo),   // załoga stojąca przy przeciążeniach
+            ["bujanie"] = () => ChodTest.Bujanie(geo),   // manewry i turbulencja wobec idącego
             ["chod"] = () => ChodTest.Uruchom(geo),   // chód gracza: rozpęd, omijanie narożników, kołysanie
             ["drazek"] = () => DrazekTest.Uruchom((co, ok) => Spr(co, ok)),   // drążek myszą
             ["czucie"] = () => CzucieTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok)),   // ciężar sterów i ruch głowy pilota
