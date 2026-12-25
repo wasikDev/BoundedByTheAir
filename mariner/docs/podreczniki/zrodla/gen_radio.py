@@ -71,8 +71,6 @@ import json
 zn1 = [('PIV_RAX_MEDIUM_TUNING', 'A', -190, 0), ('PIV_DZ_UNILATERAL', 'B', 0, -165), ('PIV_AUX_KNOB0', 'C', 0, -150),
        ('PIV_RL24_PTT', 'D', 150, 0), ('PIV_RADIO_KEY_26003A', 'E', 0, -115), ('PIV_GO9_SECTION_2_METER_0', 'F', 0, -150),
        ('G_ANT', 'G', 0, -110), ('PIV_RADIO_TRAILING_REEL', 'H', -150, 0), ('PIV_RADIO_CHAIR_SWIVEL', 'J', 0, 0)]
-d2 = json.load(open('/tmp/pod/r_fig2.json')); d2['pts'].update({'X_H': [95, 120], 'X_M': [95, 600], 'X_L': [95, 1250]}); json.dump(d2, open('/tmp/pod/r_fig2.json', 'w'))
-d = json.load(open('/tmp/pod/r_fig1.json')); d['pts']['G_ANT'] = [(1824 - 380) * 0.7, 544 * 0.7]; json.dump(d, open('/tmp/pod/r_fig1.json', 'w'))
 f1 = figura('/tmp/pod/r_fig1.png', '/tmp/pod/r_fig1.json', zn1, 'Rys. 1 — Stanowisko radiooperatora (widok od przejścia)', r=26, fs=30)
 add(f"""<div class="sec">SEKCJA II</div><h1>Opis stanowiska</h1>{f1}
 """ + tab([

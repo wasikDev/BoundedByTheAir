@@ -43,7 +43,7 @@ i przypisanie sterów: piloci dostają stery, strzelcy broń.</div>
 <tr><td class="n">I</td><td>Załoga i stanowiska</td><td style="text-align:right">3</td></tr>
 <tr><td class="n">II</td><td>Menu, połączenie, ustawienia</td><td style="text-align:right">4</td></tr>
 <tr><td class="n">III</td><td>Poruszanie się i obsługa kabiny</td><td style="text-align:right">5</td></tr>
-<tr><td class="n">IV</td><td>Narzędzia: lornetka, latarka, mapa, interkom, koło rozkazów</td><td style="text-align:right">6</td></tr>
+<tr><td class="n">IV</td><td>Narzędzia: lornetka, latarka, interkom, kartka rozkazów</td><td style="text-align:right">6</td></tr>
 <tr><td class="n">V</td><td>Przebieg misji</td><td style="text-align:right">7</td></tr>
 <tr><td class="n">VI</td><td>Przeciążenia i ruch w samolocie</td><td style="text-align:right">8</td></tr>
 <tr><td class="n">VII</td><td>Walka, naprawy, rany</td><td style="text-align:right">9</td></tr>
@@ -159,9 +159,11 @@ ustawisz w Ustawienia → Klawisze.</p>
 adaptacji oczu do ciemności. Przy arkuszu nawigatora {k('L')} czyści namiary.</p>
 <h2>Interkom — {k('\\')} (trzymaj)</h2>
 <p>Mówisz do całej załogi przez mikrofon. Przycisk wywołania na pulpicie pilotów (15) = brzęczyk u wszystkich.</p>
-<h2>Koło rozkazów — {k('Tab')} albo {k('Num +')} (trzymaj)</h2>
-<p>Wychyl kursor ku roli (strzelcy, radio, mechanik, nawigator, radar, 2. pilot, cała załoga), dalej ku rozkazowi, puść klawisz.
-Puszczenie w środku anuluje. Rozkazy działają tylko na boty — człowiekowi mówi się przez interkom albo Discord.</p>
+<h2>Kartka pytań i rozkazów — {k('Tab')} albo {k('Num +')}</h2>
+<p>Trzy kolumny: stanowisko, pytania, rozkazy (58 pozycji). Najedź na stanowisko, potem na pozycję. <b>Trzymany</b> Tab: puść go nad pozycją.
+<b>Stuknięty</b> Tab: kartka zostaje i klikasz. Prawy przycisk, drugi Tab albo puszczenie obok zamyka. Bot odpowiada od razu (odpowiedź pytającemu
+pokazuje się dużą kartką); człowiek przy stanowisku dostaje prośbę na kartce — zwykle odpowiada głosem.</p>
+<p>Pozycje m.in.: kurs do bazy / sektora / okrętu, wiatr i znos, „leć do bazy”, pytanie do bazy przez radio (odpowiedź ok. minuty), „Wracamy do bazy”.</p>
 <h2>Ekran i komunikaty</h2>
 <table>
 <tr><td>{k('F10')}</td><td>dane lotu (domyślnie schowane)</td></tr>
@@ -287,13 +289,12 @@ bot ustępuje; gdy odejdziesz, wraca po ok. 10 s. Wyłącza je host (Ustawienia 
 <tr><td>Radio</td><td>rozruch, nasłuch, GO-9; po kontakcie nadaje CONTACT (ponawia); w drodze powrotnej DZ na BZ i zwija antenę; SOS po awaryjnym wodowaniu</td></tr>
 <tr><td>Radar</td><td>rozruch, SEARCH; co minutę melduje echo okrętu; w drodze powrotnej BEACON</td></tr>
 <tr><td>Nawigator</td><td>kurs z poprawką na wiatr: do sektora, kwadrat poszukiwań, do okrętu, do bazy</td></tr>
-<tr><td>2. pilot</td><td>przygotowanie pulpitu, wywołania prędkości; <b>gdy pilot wstanie, prowadzi sam</b> (kurs, wysokość ≥ 500 ft, 115–150 kt, chowa klapy); nie startuje, nie ląduje, nie robi uników</td></tr>
+<tr><td>2. pilot</td><td>przygotowanie pulpitu, wywołania prędkości; <b>gdy pilot wstanie, prowadzi sam</b> (kurs, wysokość ≥ 500 ft, 115–150 kt, chowa klapy; na jednym silniku 118 kt, bez obu szybuje 112 kt; radzi sobie z postrzelanym skrzydłem i przerwaną linką); nie startuje, nie ląduje, nie robi uników</td></tr>
 <tr><td>Strzelcy</td><td>celują z wyprzedzeniem, ogień od ok. 700 m krótkimi seriami, sami usuwają zacięcia</td></tr>
 </table>
-<p>Siadasz w fotelu pilota ({k('F')}) — stery od razu są twoje. Rozkazy dla bota: <b>koło rozkazów</b> ({k('Tab')}). Dla 2. pilota:
-<b>Trzymaj kurs</b>, <b>Kurs nawigatora</b>, <b>Krąż w miejscu</b>. Gdy bombardier ma cel w celowniku, a P.D.I. jest ON, bot prowadzi na cel.</p>
-<div class="note"><b class="t">UWAGA</b>
-Polecenia pod {k('Tab')} i bot-pilot są właśnie przebudowywane — ta strona może się zmienić w następnej wersji.</div>
+<p>Siadasz w fotelu pilota ({k('F')}) — stery od razu są twoje. Rozkazy i pytania do botów: <b>kartka pod {k('Tab')}</b> (rozdz. IV). Dla 2. pilota m.in.
+<b>Trzymaj kurs</b>, <b>Kurs nawigatora</b>, <b>Krąż w miejscu</b>, <b>Leć do bazy</b>. Gdy bombardier ma cel w celowniku, a P.D.I. jest ON, bot prowadzi na cel.</p>
+
 """)
 
 # ---- 12: pogoda ----
@@ -340,7 +341,7 @@ add(f"""
 <tr><td>{k('L')}</td><td>latarka</td></tr>
 <tr><td>{k('M')}</td><td>mapa / kartka</td></tr>
 <tr><td>{k('\\')}</td><td>interkom</td></tr>
-<tr><td>{k('Tab')}</td><td>koło rozkazów</td></tr>
+<tr><td>{k('Tab')}</td><td>kartka rozkazów</td></tr>
 <tr><td>{k('.')}</td><td>checklista</td></tr>
 <tr><td>{k('Alt')}</td><td>rozglądanie</td></tr>
 <tr><td>{k('N')}</td><td>czysty ekran</td></tr>
