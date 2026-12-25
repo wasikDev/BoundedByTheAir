@@ -180,7 +180,7 @@ public partial class Systemy
             double galH = ins.Stan == StanInstalacji.Przerwana ? 120 : 25;
             ZbiornikGal[zr] = Math.Max(0, ZbiornikGal[zr] - galH / 3600 * dt);
             // opary przy gorącej gondoli: mała szansa na pożar silnika
-            if (Dziala[i] && losInst.NextDouble() < dt / (ins.Stan == StanInstalacji.Przerwana ? 600 : 3000))
+            if (LosowePozary && Dziala[i] && losInst.NextDouble() < dt / (ins.Stan == StanInstalacji.Przerwana ? 600 : 3000))
                 Wywolaj(i == 0 ? Awaria.PozarSilnikaL : Awaria.PozarSilnikaP, s);
         }
     }

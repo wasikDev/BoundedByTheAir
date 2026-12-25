@@ -98,7 +98,10 @@ public partial class Systemy
     public double ZrzuconoGal;
 
     /// <summary>Awarie, które nie losują się same (tylko z warunków).</summary>
-    static bool TylkoZWarunkow(Awaria a) => a is Awaria.KlapyUszkodzone or Awaria.PrzeciekKadluba;
+    /// <summary>Pożary bez trafienia (samozapłon silnika, zwarcie, opary, zrzut paliwa, nagrzewnica, losowanie z katalogu) są wyłączone (user 2026-12-25: „nie da się ugasić, wyłącz losowe pożary”). Pożary od ostrzału zostają.</summary>
+    public static bool LosowePozary = false;
+    static bool TylkoZWarunkow(Awaria a) => a is Awaria.KlapyUszkodzone or Awaria.PrzeciekKadluba
+        || !LosowePozary && a is Awaria.PozarSilnikaL or Awaria.PozarSilnikaP or Awaria.PozarKadluba;
 
     void WywolajF(Awaria a, Samolot s)
     {
@@ -202,7 +205,7 @@ public partial class Systemy
             string S = i == 0 ? "L" : "P", st = i == 0 ? "lewego" : "prawego";
             if (PozarSilnika[i] <= 0)
             {   // samozapłon: przegrzanie głowic albo zatarcie (Zuzycie dochodzi do 1)
-                if (Dziala[i] && TempGlowic[i] > 290 && los.NextDouble() < dt * 0.004) Wywolaj(i == 0 ? Awaria.PozarSilnikaL : Awaria.PozarSilnikaP, s);
+                if (LosowePozary && Dziala[i] && TempGlowic[i] > 290 && los.NextDouble() < dt * 0.004) Wywolaj(i == 0 ? Awaria.PozarSilnikaL : Awaria.PozarSilnikaP, s);
                 continue;
             }
             Osmolenie[i] = Math.Min(1, Osmolenie[i] + dt * (0.005 + 0.02 * PozarSilnika[i]));   // zgadnięte: pół minuty małego ognia ok. 0,25, pełne po ok. 1,5 min
@@ -228,14 +231,14 @@ public partial class Systemy
         czasZwarcia0 = Awarie.Contains(Awaria.PradnicaL) && W("FE_POLE_L") && s.Silniki[0].ObrotySilnika > 1300 ? czasZwarcia0 + dt : 0;
         czasZwarcia1 = Awarie.Contains(Awaria.PradnicaP) && W("FE_POLE_P") && s.Silniki[1].ObrotySilnika > 1300 ? czasZwarcia1 + dt : 0;
         if (czasZwarcia0 > 60 || czasZwarcia1 > 60) Melduj("zwarcie", "Mechanik: czuć spaleniznę od tablicy — zwarcie w prądnicy? Wzbudzenie OFF!", 30);
-        if ((czasZwarcia0 > 90 || czasZwarcia1 > 90) && PozarMiejsce < 0) ZapalKadlub(0);
+        if (LosowePozary && (czasZwarcia0 > 90 || czasZwarcia1 > 90) && PozarMiejsce < 0) ZapalKadlub(0);
         // opary paliwa: wyciek ze zbiornika kadłubowego bez CO₂ (rączka rys. 40) — iskra w przedziale zbiorników
         bool co2 = W("FE_CO2");
-        if (Awarie.Contains(Awaria.WyciekPaliwa) && !co2 && PozarMiejsce < 0 && los.NextDouble() < dt / 900) ZapalKadlub(2);
+        if (LosowePozary && Awarie.Contains(Awaria.WyciekPaliwa) && !co2 && PozarMiejsce < 0 && los.NextDouble() < dt / 900) ZapalKadlub(2);
         // zrzut paliwa przy nadawaniu (AN: przed zrzutem wyłączyć radio i zasilanie wieżyczki ogonowej)
         bool zrzut = prad && (W("FE_ZRZUT_SR") && ZbiornikGal[3] > 0.5 || W("FE_ZRZUT_TYL") && ZbiornikGal[4] > 0.5);
         ZrzutTrwa = zrzut;
-        if (zrzut && (RadioKlucz || Go9Wysokie > 0.5) && PozarMiejsce < 0 && los.NextDouble() < dt / 40) ZapalKadlub(3);
+        if (LosowePozary && zrzut && (RadioKlucz || Go9Wysokie > 0.5) && PozarMiejsce < 0 && los.NextDouble() < dt / 40) ZapalKadlub(3);
         if (PozarMiejsce >= 0)
         {
             bool gasi = K.Wl(i_("OGIEN"));

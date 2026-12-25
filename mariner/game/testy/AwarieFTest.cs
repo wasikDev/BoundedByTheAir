@@ -140,7 +140,14 @@ static class AwarieFTest
         y.MechanikAI = false;
         y.Wywolaj(Awaria.PradnicaL, s);
         Krok(s, y, 95);
-        S("zwarcie prądnicy przy polu ON: pożar u mechanika", y.PozarMiejsce, 0, 0);
+        S("zwarcie prądnicy przy polu ON: bez losowych pożarów nie ma pożaru", y.PozarMiejsce, -1, -1);
+        Systemy.LosowePozary = true;
+        (s, y) = Nowy(geo, true);
+        y.MechanikAI = false;
+        y.Wywolaj(Awaria.PradnicaL, s);
+        Krok(s, y, 95);
+        Systemy.LosowePozary = false;
+        S("zwarcie prądnicy przy polu ON (losowe pożary włączone): pożar u mechanika", y.PozarMiejsce, 0, 0);
         (s, y) = Nowy(geo, true);
         y.MechanikAI = false;
         y.Wywolaj(Awaria.PradnicaL, s); y.K.Ustaw(I("FE_POLE_L"), 0);
