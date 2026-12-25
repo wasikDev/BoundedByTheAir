@@ -368,7 +368,7 @@ add("""
 <tr><td>Silnik zgasł</td><td>meldunek <i>„silnik … zgasł”</i>, obroty spadają</td><td>lot na jednym silniku (niżej); mechanik szuka przyczyny i uruchamia</td></tr>
 <tr><td>Iskrownik L/P</td><td>silnik gorzej pracuje na BOTH, gaśnie na L</td><td>zapłon tego silnika na <span class="pl">R</span></td></tr>
 <tr><td>Pożar silnika</td><td>płomień i dym za gondolą</td><td>chorągiewka, zapłon OFF; mechanik zawór OFF. Minuta pełnego ognia = skrzydło odpada (Nr 5)</td></tr>
-<tr><td>Klapy &gt; 108 kt</td><td><i>„Klapy drgają!”</i></td><td>zwolnić / schować; powyżej 125 kt zaklinują się na stałe</td></tr>
+<tr><td>Klapy &gt; 108 kt</td><td><i>„Klapy drgają!”</i></td><td>zwolnić / schować; powyżej 110 kt zaczynają się niszczyć (115 kt po ok. 6 s, 125 kt po ok. 2 s)</td></tr>
 </table>
 <h2>Lot na jednym silniku</h2>
 <ol class="chk">
