@@ -204,15 +204,15 @@ static class Program
         }
         var b = Idz((0, 1.05, 9.0), 0, 0.02, 300);
         Sprawdz("w osi zatrzymuje gródź 24, stacja", b.s, 11, 12.03, "m");
-        var c = Idz((0.45, 0.75, 5.7), 0, 0.01, 55);      // w górę stromej drabinki
-        c = Idz(c, -0.02, 0, 20);                         // w lewo na pokład lotniczy
+        var c = Idz((0.45, 0.75, 6.34), 0, -0.01, 55);    // od pomp w górę drabinki, twarzą do dziobu (od 2026-12-25)
+        c = Idz(c, 0, -0.02, 10);                         // i prosto na pokład lotniczy
         Sprawdz("schodki z kuchni na pokład lotniczy, wysokość", c.h, 2.2, 2.3, "m");
         // 2026-12-14 po teście: otwór schodków przed fotelem mechanika przeszkadzał (wpadało się do kuchni)
-        var g1 = Idz((0.45, 2.25, 5.3), 0, 0.02, 40);      // od radia w stronę mechanika, otwór otwarty
-        Sprawdz("otwarty otwór: nie wpada się od przodu (wysokość)", g1.h, 2.24, 2.26, "m");
+        var g1 = Idz((0.45, 2.25, 6.6), 0, -0.02, 40);     // od fotela mechanika do przodu, otwór otwarty
+        Sprawdz("otwarty otwór: nie wpada się od strony mechanika (wysokość)", g1.h, 2.24, 2.26, "m");
         var g2 = Idz((0.0, 2.25, 6.0), 0.02, 0, 30);       // z boku w otwór na wysokości połowy schodków
         Sprawdz("otwarty otwór: nie wpada się z boku (wysokość)", g2.h, 2.24, 2.26, "m");
-        var g3 = Idz((0.45, 2.25, 6.5), 0, -0.01, 80);     // od fotela mechanika w dół po schodkach
+        var g3 = Idz((0.45, 2.25, 5.5), 0, 0.01, 85);      // od strony radia w dół po schodkach
         Sprawdz("otwarty otwór: od góry schodkami do kuchni (wysokość)", g3.h, 0.74, 0.76, "m");
         bool zamk = true;
         w.KlapaZamknieta = () => zamk;
@@ -220,11 +220,11 @@ static class Program
         Sprawdz("klapa zamknięta: przejście przez otwór do fotela mechanika, stacja", g4.s, 6.4, 6.7, "m");
         Sprawdz("klapa zamknięta: wysokość na klapie", w.Podloga(0.45, 6.0, 2.25) ?? -1, 2.24, 2.26, "m");
         Sprawdz("klapa zamknięta: strop nad schodkami w kuchni", w.Strop(0.45, 5.9, 0.75) ?? -1, 2.2, 2.25, "m");
-        var g5 = Idz((0.45, 0.75, 5.7), 0, 0.01, 100);     // z kuchni (za grodzią 11) pod zamkniętą klapę
+        var g5 = Idz((0.45, 0.75, 6.34), 0, -0.01, 100);   // z kuchni (od pomp) pod zamkniętą klapę
         Sprawdz("klapa zamknięta: od dołu nie przechodzi się przez klapę (wysokość)", g5.h, 0.75, 1.15, "m");
         Sprawdz("klapa zamknięta: oczy schylonego na schodkach pod klapą", g5.h + w.Oczy(g5.x, g5.s, g5.h, 1.62), 1.7, 2.12, "m");
         zamk = false;
-        var g6 = Idz(g5, 0, 0.01, 100);
+        var g6 = Idz(g5, 0, -0.01, 100);
         Sprawdz("klapa otwarta: dalej po schodkach na pokład lotniczy (wysokość)", g6.h, 2.24, 2.26, "m");
         w.KlapaZamknieta = null;
         // 2026-12-21: przez podłogę siadało się z kuchni na pięć stanowisk pokładu lotniczego; drzwi wymagały trafienia ±14 cm

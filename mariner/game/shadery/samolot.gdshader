@@ -189,6 +189,9 @@ void fragment() {
 			if (poz_m.z > 9.39 && poz_m.z < 9.51 && poz_m.y > 1.07 && poz_m.y < 3.095 && abs(poz_m.x) < 0.23) discard;
 			// siedzisko i podnóżek wieżyczki grzbietowej: obracają się z nią (SamolotWizual.SiedziskoGrzbietowe)
 			if (poz_m.z > 13.88 && poz_m.z < 14.70 && poz_m.y > 3.33 && poz_m.y < 4.35 && abs(poz_m.x) < 0.27) discard;
+			// schodki 53 (z policzkami wystającymi pod pokład): jest ZEJSCIE.glb
+			if (poz_m.z > 5.661 && poz_m.z < 6.39 && poz_m.y > 0.752 && poz_m.y < 2.2195 && poz_m.x > 0.179 && poz_m.x < 0.721) discard;
+			if (poz_m.z > 5.7205 && poz_m.z < 6.3195 && poz_m.y > 2.2 && poz_m.y < 2.26 && poz_m.x > 0.1802 && poz_m.x < 0.7198) discard;
 		} else if (otwor_dziobu(poz_m) || w_wlazie(poz_m)) discard;
 	}
 	bool lewe = poz_m.x < 0.0;

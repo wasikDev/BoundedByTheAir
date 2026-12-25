@@ -304,7 +304,7 @@ for xs in (SCH_X0 + 0.01, SCH_X1 - 0.01):  # policzki
     bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=Matrix.Rotation(-kat, 3, "X"), verts=vs)
     bmesh.ops.translate(bm, vec=(xs, -(SCH_S0 + SCH_S1) / 2, (H_KUCH + H_LOTN) / 2 - 0.04), verts=vs)
 NAV["podlogi"].append({"nazwa": "LADDER_53", "s": [SCH_S0, SCH_S1], "h": H_KUCH, "x": [SCH_X0, SCH_X1],
-                       "profil": [[SCH_S0, H_KUCH], [SCH_S1, H_LOTN]]})
+                       "profil": [[SCH_S0, H_LOTN], [SCH_S1, H_KUCH]]})   # wznosi się do dziobu; bryłę rysuje zejscie.py, tę poniżej gra ukrywa
 mm = bpy.data.meshes.new("LADDER_53")
 bm.to_mesh(mm)
 bm.free()

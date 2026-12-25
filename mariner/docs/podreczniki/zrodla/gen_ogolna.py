@@ -273,8 +273,8 @@ Kotwica tylko na wodzie, poniżej 6 kt.</td></tr>
 <tr><td><b>Wędka</b></td><td>{k('R')} — linka; trzymaj {k('LPM')} i puść: rzut; gdy bierze, kliknij: zacięcie; trzymaj, aby ciągnąć, puść, gdy ryba odjeżdża. Najlepiej o świcie i o zmierzchu. Ciguatera: trujące do wody.</td></tr>
 </table>
 <div class="note"><b class="t">UWAGA</b>
-Do kuchni schodzi się klapą schodków przed fotelem mechanika (zamknięta = zwykła podłoga). Od strony fotela;
-od przodu i z boku do otworu się nie wpada.</div>
+Do kuchni schodzi się klapą schodków przed fotelem mechanika (zamknięta = zwykła podłoga). Schodzi się od strony radia;
+od strony mechanika i z boku do otworu się nie wpada.</div>
 """)
 
 # ---- 11: boty ----

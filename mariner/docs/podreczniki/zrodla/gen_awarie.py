@@ -21,7 +21,7 @@ grodzie = [2.85, 7.10, 12.03, 16.16]
 przedz = [(0, 2.85, 'DZIOBOWY'), (2.85, 7.10, 'KABINA · POKŁAD LOTNICZY'), (7.10, 12.03, 'ŚRODKOWY'), (12.03, 16.16, 'TYLNY'), (16.16, 22, 'OGONOWY')]
 znaczniki = [  # (s, x, tekst, typ)
     (1.90, 0.55, '1', 'g'), (6.30, 0.95, '2', 'g'), (7.30, -0.55, '3', 'g'), (13.90, 0.62, '4', 'g'),
-    (9.95, 0.0, 'K', 'k'), (9.85, -0.70, 'k', 'k'), (8.60, 0.28, 'P', 'p'), (8.60, -0.28, 'Z', 'p'), (6.93, 0.42, 'Ż', 'm'), (5.65, 0.80, 'L', 'm'),
+    (9.95, 0.0, 'K', 'k'), (9.85, -0.70, 'k', 'k'), (8.60, 0.28, 'P', 'p'), (8.60, -0.28, 'Z', 'p'), (6.93, 0.42, 'Ż', 'm'), (5.90, 0.80, 'L', 'm'),
 ]
 ogien = [(6.40, 0.55), (4.90, 0.70), (8.80, 0.0), (13.60, 0.0)]
 svg = [f'<svg viewBox="0 0 800 330" xmlns="http://www.w3.org/2000/svg" style="width:100%">',
@@ -78,7 +78,7 @@ add(f"""<div class="sec">SEKCJA I</div><h1>Rozmieszczenie sprzętu awaryjnego</h
 <tr><td class="n">P</td><td>Awaryjna ręczna pompa paliwa — kozioł z długą dźwignią na podłodze pod tablicą mechanika, za schodkami</td></tr>
 <tr><td class="n">Z</td><td>Pompa zęzowa i zawór wyboru zęzy — skrzynka na grodzi pod tablicą mechanika, za schodkami</td></tr>
 <tr><td class="n">Ż</td><td>Płytka pod tablicą mechanika: zrzut paliwa (czerwone osłonki), odladzacze skrzydeł, rączka CO₂</td></tr>
-<tr><td class="n">L</td><td>Skrzynka lamp zapasowych radia (podłoga przy stanowisku radia)</td></tr>
+<tr><td class="n">L</td><td>Skrzynka lamp zapasowych radia (na szafie nadajnika GO-9)</td></tr>
 </table>
 <p style="font-size:8pt">Rozmieszczenie wg instrukcji samolotu (AN 01-35ED-1 rozdz. IV), dokładne miejsca ustalone na potrzeby gry.</p>
 """)
@@ -199,7 +199,7 @@ add("""<div class="sec">SEKCJA VI</div><h1>Radio i radar</h1>
 <h2>Wymiana lampy</h2>
 <ol>
 <li>Wyłącz uszkodzone urządzenie: GO-9 <span class="pl">FILAMENT OFF</span> albo wyłącznik tego RAX.</li>
-<li><b>Trzymaj LPM na skrzynce lamp zapasowych</b> (L, podłoga przy stanowisku) ok. <b>12 s</b>.</li>
+<li><b>Trzymaj LPM na skrzynce lamp zapasowych</b> (L, na szafie nadajnika GO-9) ok. <b>12 s</b>.</li>
 <li>Meldunek <i>„lampa wymieniona (zapas: 2)”</i>. Włącz i rozgrzej. Zapas na lot: <b>3 lampy</b>.</li>
 </ol>
 <h2>C. Radar zgasł (NAW)</h2>
