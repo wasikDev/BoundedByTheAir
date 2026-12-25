@@ -177,7 +177,7 @@ M05.22 `tools/models/m05_22_wygladzenie.py` (wygładzenie kadłuba, gondoli, owi
 - Model: `tools/models/m05_23_wnetrze.py` dokłada do .blend osobne obiekty (kolekcja `WNETRZE`) liczone z przekrojów `METAL`:
   grodzie `BHD_5` (pod podestem), `BHD_11`, `BHD_DZWIGAR` (+`_GORA`), `BHD_24`, `BHD_33` z drzwiami; podłogi `FLOOR_P1_dziob` (0,90),
   `FLOOR_kuchnia` (0,75), `FLOOR_podest` (2,55), `FLOOR_lotniczy` (2,25, z otworem schodków), `FLOOR_glowny` (1,05), pomost `FLOOR_pomost_76`;
-  schodki `LADDER_53`, stopień `STEP_podest`, sufit `CEIL_P3` (3,10) pod centropłatem; puste `CMP_P1…P5` (przedziały) i `NAV_WNETRZE` (dane chodzenia).
+  schodki `LADDER_53` (od 2026-12-25 wznoszą się do dziobu; rama, klapa i drabinka: `ZEJSCIE.glb` ← `tools/models/zejscie.py`), stopień `STEP_podest`, sufit `CEIL_P3` (3,10) pod centropłatem; puste `CMP_P1…P5` (przedziały) i `NAV_WNETRZE` (dane chodzenia).
   Stacje z Z1 v2 przeliczone na kadłub M05 bez wstawek (st. < 6,40 bez zmian, potem −0,42, za 15,32 −0,84). Ponowne uruchomienie po zmianie kadłuba przelicza wszystko.
 - Narzędzie: obiekty wnętrza → węzeł `WNETRZE`; `geometria.wnetrze` (podłogi, otwory, grodzie z drzwiami, półszerokość wnętrza s×h), `geometria.przedzialy`.
 - Gra: shader rysuje obie strony poszycia, strona wewnętrzna w Interior Green (ANA 611); lampy kabinowe bez cieni.

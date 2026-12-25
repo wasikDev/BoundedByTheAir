@@ -121,7 +121,7 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 
 ## Mechanik
 
-- Schodki do kuchni tuż przed fotelem mechanika mają klapę: zamknięta (domyślnie) = zwykła podłoga, kliknij uchwyt, żeby otworzyć.
+- Schodki do kuchni tuż przed fotelem mechanika mają klapę: zamknięta (domyślnie) = zwykła podłoga, kliknij uchwyt, żeby otworzyć (kładzie się płasko na pokładzie). Schodzi się od strony radia, na dole staje się przy pompach ręcznych.
   Schodzi się od strony fotela; od przodu i z boku do otworu się nie wpada. Pod kanałem nad stanowiskiem (lewa strona) idzie się schylonym.
 - Rozruch z zimnego (wiersz TY prowadzi): wszystkie wyłączniki szyny OFF → **BATTERY ON** → szyna 1–6, 10, 11, RADIO POWER →
   zawory silników SERVICE TANK, kadłub FORWARD, skrzydła AUTOMATIC → PROP POWER, INVERTER, termometry → agregat (zapłon, paliwo,
