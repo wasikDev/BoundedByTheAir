@@ -211,6 +211,43 @@ static class BotyTest
         S("mechanik: otworzył klapę i zamknął za sobą (1)", otwarta && y.K.Poz(kl) == 0 ? 1 : 0, 1, 1);
         S("mechanik: nie przechodzi przez zamkniętą klapę (klatki)", wPodlodze, 0, 0);
 
+        {   // gracz stoi na klapie: bot czeka, prosi o zejście (1 meldunek) i po zejściu idzie naprawiać
+            var s4 = new Samolot(geo, 50000); s4.Wiatr.Turbulencja = 0; s4.Wiatr.PredkoscKt = 0;
+            var y4 = new Systemy { LosoweAwarie = false }; s4.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); y4.PoUstawieniu(s4, true);
+            bool czlowiek = true;
+            var b4 = new BotyZalogi(12) { FotelMechanika = fotel, Chod = new ChodBota(geo.Wnetrze) { WTle = false, KtosNaKlapie = _ => czlowiek } }; b4.Aktywne.Add("engineer");
+            var k4 = y4.Instalacje[y4.Instalacja("KABEL_TAIL")]; var q4 = k4.Pudla[^1]; k4.Miejsce = (q4.Min + q4.Max) * 0.5; k4.Zycie = 0;
+            int prosb = 0; double t4 = -1;
+            for (int i = 0; i < 300 * 120; i++)
+            {
+                if (i == 60 * 120) czlowiek = false;
+                s4.Krok(Dt); b4.Krok(Dt, s4, y4); y4.Krok(Dt, s4);
+                if (i % 120 == 0) s4.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140);
+                foreach (var m in y4.Meldunki) if (m.Contains("stoisz na klapie")) prosb++;
+                y4.Meldunki.Clear();
+                if (t4 < 0 && k4.Stan != StanInstalacji.Przerwana) { t4 = i * Dt; break; }
+            }
+            S("mechanik: gracz na klapie — jedna prośba o zejście", prosb, 1, 1);
+            S("mechanik: po zejściu z klapy naprawia (s od zejścia)", t4 - 60, 30, 120, "s");
+        }
+        {   // kilka uszkodzeń naraz w locie (bez tych, które rozwalają lot): wszystkie naprawione, a bot melduje, że jest na miejscu
+            var s3 = new Samolot(geo, 50000); s3.Wiatr.Turbulencja = 0; s3.Wiatr.PredkoscKt = 0;
+            var y3 = new Systemy { LosoweAwarie = false }; s3.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); y3.PoUstawieniu(s3, true);
+            var b3 = new BotyZalogi(11) { FotelMechanika = fotel, Chod = new ChodBota(geo.Wnetrze) { WTle = false } }; b3.Aktywne.Add("engineer");
+            foreach (var id in new[] { "KABEL_TAIL", "KABEL_DORSAL", "KABEL_BOW", "WIAZKA_KAD" }) { var kk = y3.Instalacje[y3.Instalacja(id)]; var qq = kk.Pudla[^1]; kk.Miejsce = (qq.Min + qq.Max) * 0.5; kk.Zycie = 0; }
+            double t3 = -1; int naMiejscu = 0;
+            for (int i = 0; i < 400 * 120; i++)
+            {
+                s3.Krok(Dt); b3.Krok(Dt, s3, y3); y3.Krok(Dt, s3);
+                if (i % 120 == 0) s3.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140);   // bez pilota samolot spada — trzymamy go w poziomie, jak pilot
+                foreach (var m in y3.Meldunki) if (m.Contains("jestem na miejscu")) naMiejscu++;
+                y3.Meldunki.Clear();
+                bool zle = false; foreach (var ins in y3.Instalacje) if (ins.Stan != StanInstalacji.Sprawna && ins.CzasNaprawy > 0) zle = true;
+                if (!zle) { t3 = i * Dt; break; }
+            }
+            S("mechanik: 4 uszkodzone kable/wiązka naprawione po (s)", t3, 100, 400, "s");
+            S("mechanik: meldunki „jestem na miejscu”", naMiejscu, 4, 4);
+        }
         // obejścia awarii z katalogu: przetwornica → SPARE, iskrownik → zapłon na drugi (2026-12-25)
         var y2 = new Systemy { LosoweAwarie = false }; var s2 = new Samolot(geo, 50000); s2.Wiatr.Turbulencja = 0; s2.Wiatr.PredkoscKt = 0;
         s2.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); y2.PoUstawieniu(s2, true);

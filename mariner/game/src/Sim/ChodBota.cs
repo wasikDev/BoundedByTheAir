@@ -86,6 +86,7 @@ public class ChodBota
     readonly Wnetrze wn;                     // własna kopia z klapą „otwartą”: trasa prowadzi przez schodki, klapę otwiera bot
     public ChodBota(GeoWnetrze dane) { wn = new Wnetrze(dane); }
 
+    public double CzekaNaKlape;              // s czekania, aż człowiek zejdzie z klapy (0 = nie czeka); bot wtedy prosi o zejście
     public bool PozaFotelem;                 // idzie albo pracuje; false = siedzi na stanowisku
     public W3 Poz;                           // stopy, układ modelu
     public double Yaw;                       // jak u gracza: 0 = przodem do dziobu
@@ -132,11 +133,12 @@ public class ChodBota
             if (trasa.Count == 1) Poz = c;
         }
         ZamknijKlape(k, false);
+        double bylo = CzekaNaKlape; CzekaNaKlape = 0;
         if (nr >= trasa.Count) return true;
         if (!mozeIsc) return false;
         if (KlapaPrzedNami() is W3 otw && Klapa(k) == 0)
         {
-            if (KtosNaKlapie?.Invoke(otw) == true) return false;   // czeka, aż człowiek zejdzie z klapy
+            if (KtosNaKlapie?.Invoke(otw) == true) { CzekaNaKlape = bylo + dt; return false; }   // czeka, aż człowiek zejdzie z klapy
             k.Ustaw(Kabina.I("WLAZ_53"), 1); otworzylem = true;
         }
         double nach = wn.Nachylenie(Poz.X, Poz.Z, Poz.Y);
