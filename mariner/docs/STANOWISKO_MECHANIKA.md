@@ -1,8 +1,8 @@
 # Stanowisko mechanika pokładowego (gra)
 
-Model: `game/assets/stanowiska/STATION_FE.glb`, `OTOCZENIE_MECHANIKA.glb`, `STATION_APU.glb`
-(numeracja przełączników = rysunki AN 01-35ED-1 nr 24–28). Tablice od 2026-12-24 robi `tools/models/mechanik_v2.py`
-(wspólny warsztat z radiem: `aparatura_lib.py`) na układzie GPT MECHANIK v26: te same węzły `PIV_FE_*`, napisy grawerowane na płytach.
+Model: `game/assets/stanowiska/STATION_FE.glb`, `STATION_APU.glb`
+(numeracja przełączników = rysunki AN 01-35ED-1 nr 24–28). Od 2026-12-25 całe stanowisko pochodzi z modelu GPT RC6A
+(`tools/models/mechanik_gpt.py`, sekcja „Model GPT” na końcu): te same węzły `PIV_FE_*`, tarcze przerysowane do skal gry.
 Kod: `src/Sim/KabinaMechanik.cs` (lista elementów), `src/Sim/SystemyMechanik.cs` (instalacje),
 `src/Gra/KokpitMechanik.cs` (ruch dźwigni, wskazówki, lampki).
 
@@ -138,7 +138,7 @@ Kod: `src/Sim/KabinaObwody.cs`, `src/Sim/SystemyMechanikObwody.cs`.
 - **Manometr odladzaczy 27-23**: ok. 8 psi pulsująco przy włączonych odladzaczach skrzydeł i pracującym silniku.
 - Pobór prądu nowych odbiorników liczony do szyny (wentylatory 12 A, nagrzewnica 8 A, lampy 4–10 A, kuchenka 30 A).
 
-## Model tablic (2026-12-24)
+## Poprzedni model tablic (2026-12-24, nieużywany)
 
 - Odtworzenie: `python3 tools/models/mechanik_v2.py -- STARY.glb game/assets/stanowiska/STATION_FE.glb` (bpy 5.3); wejście = STATION_FE.glb
   z main 67d8e09, bo z niego biorą się położenia węzłów i konstrukcja.
@@ -147,14 +147,36 @@ Kod: `src/Sim/KabinaObwody.cs`, `src/Sim/SystemyMechanikObwody.cs`.
 - Zgadnięte: odcień szarości (jak szafa GO-9), „TYPE AN5730”, tabliczki na drzwiczkach (MAIN JUNCTION BOX, ENGINE CONTROLS ACCESS),
   nazwy położeń zaworów grawerowane na tarczach, SPARE na płytce 28-38, przetarcia. Nazwy wyłączników obwodów: patrz `NADRUKI_STANOWISK.md`.
 
-## Otoczenie i fotel (2026-12-25, wybór usera „Otoczenie GPT, nasze tablice”)
+## Model GPT (2026-12-25)
 
-- Z modelu GPT RC6A: drzwiczki pod tablicami, wręgi i wykładzina, przewody MAIN FEED, mata, gaśnica pod tablicą (ozdoba), daszki z nazwami tablic i fotel.
-  Tablice, tarcze, dźwignie, węzły `PIV_FE_*` i lampa `LAMPA_FE` zostają nasze.
-- Odtworzenie: `python3 tools/models/mechanik_otoczenie.py Zaloga.glb game/assets` (numpy; plik z `PBM3D_RC6A_Godot.zip`). Uruchomić też po każdym
-  ponownym `mechanik_v2.py`, bo usuwa ze `STATION_FE.glb` stary fotel i gładkie płyty pod tablicami.
-- Farby `KP_*` w pliku nie mają tekstur: `Kokpit.FarbyKokpitu()` podstawia materiały z `KOKPIT_1_0.glb`. `KP_grip` (skóra fotela) nie występuje
-  w kokpicie, więc zostaje jednolity kolor.
-- Pominięte z modelu GPT: wszystko, co leżało na tablicach, druga lampa z kloszem, skrzynka przy burcie w miejscu gaśnicy, świecące rurki (są zgaszone).
-- `GASNICA_2` przesunięta o 6 cm od burty (x 1,055), żeby nie wchodziła w wiązkę przewodów.
-- Zgadnięte (układ GPT, bez rysunku): przebieg przewodów, treść tabliczek na drzwiczkach i daszkach, wzór maty, barwa skóry, miejsce gaśnicy pod tablicą.
+Wybór usera: „całość od gpt lepiej wygląda, jedynie popraw zegary które mają złe wartości”.
+
+- Odtworzenie: `python3 tools/models/mechanik_gpt.py Zaloga.glb game/assets` (numpy, pillow; plik z `PBM3D_RC6A_Godot.zip`).
+- Tarcze rysuje `tarcze()` w tym skrypcie. Skale muszą być takie jak we `WskFE` w `KokpitMechanik.cs` i w `KokpitStrefy.cs`; zmiana skali w grze = zmiana także tam.
+
+| Zegar | u GPT | w grze i na nowej tarczy |
+|---|---|---|
+| ładowanie | 10–70 | 10–75 in. Hg |
+| ciśnienie oleju | 0–120 | 0–150 psi |
+| ciśnienie paliwa | 0–30 | 0–25 psi |
+| obroty | 0–40 | 0–35 × 100 |
+| temperatura oleju (2 silniki, APU) | 0–100 | 0–120 °C |
+| temperatura powietrza | −40…40 | −50…50 °C |
+| powietrze gaźnika | −30…60 | −50…50 °C |
+| odladzacze | 0–12 | 0–20 psi |
+| olej APU | 0–120 | 0–100 psi |
+| głowice APU | 0–400 | 0–300 °C |
+| amperomierz AUX | −50…150 | 0–150 A |
+| amperomierze L i R | −50…150 | 0–300 A |
+| amperomierz akumulatora | −100…100 | −150…150 A |
+| woltomierz | 0–40 | 0–30 V |
+
+- Głowice, BMEP, przepływ paliwa i zegar miały dobre zakresy; narysowane od nowa z osią dokładnie pod wskazówką (u GPT ok. 0,5 mm obok).
+- Podpisy AUX i L GEN zamienione miejscami (AN rys. 28). Tabliczki przy zegarach miały kreski zamiast liter, gałki nie miały nazw położeń.
+- Listwa i tabliczka MAIN BUS są wyżej niż u GPT, bo zasłaniały nazwy wyłączników szyny.
+- Rurki pod daszkami świecą razem z podświetleniem tablic: prąd, bezpiecznik 14 i pokrętło 27-13 albo 27-24.
+- Farby `KP_*` nie mają w pliku tekstur: `Kokpit.FarbyKokpitu()` podstawia materiały z `KOKPIT_1_0.glb`; skóra fotela ma własny kolor i te same mapy.
+- Pominięte z modelu GPT: druga lampa z kloszem (świeci `LAMPA_FE`), skrzynka przy burcie w miejscu `GASNICA_2`, puste białe tabliczki na drzwiczkach.
+- `GASNICA_2` wisi 6 cm dalej od burty niż przed 2026-12-25 (x 1,055), przed wiązką przewodów.
+- Kreski zamiast tekstu zostały na białej karcie tablicy paliwa; tarcze zaworów paliwa nie mają nazw położeń.
+- Zgadnięte (GPT, bez źródła): ciemne tablice (AN rys. 27–28 pokazuje jasne, ale dla PBM-5), przebieg przewodów, tabliczki na drzwiczkach i daszkach, wzór maty, barwa skóry.
