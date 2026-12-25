@@ -12,6 +12,12 @@ public static partial class Kabina
         Def[^1].Stanowisko = "radio";
         P("FE_LAMPA", "Lampka stanowiska mechanika (giętkie ramię)", 0, "OFF", "przyciemniona", "pełna");
         Def[^1].Stanowisko = "mechanik";
+        // skrzynka PANEL LIGHTS nad tablicami mechanika (model GPT RC6A; w AN 01-35ED-1 jej nie ma): gałki od lewej jak tablice
+        foreach (var (g, n) in new[] { ("A", "dźwigniami silników (ENGINE CONTROLS)"), ("B", "tablicą elektryczną (ELECTRICAL PANEL)"), ("C", "przyrządami (ENGINE INSTRUMENTS)") })
+        {
+            C($"FE_LAMPY_{g}", $"Świetlówka nad {n} — PANEL LIGHTS {g}", 0, 1, 0, WlWyl);
+            Def[^1].Stanowisko = "mechanik";
+        }
     }
 
     /// <summary>Jasność lampki stanowiska 0..1 z położenia przełącznika (OFF / przyciemniona / pełna).</summary>

@@ -16,6 +16,9 @@ public partial class Kokpit
     {
         ["RADIO_LAMPA"] = (Array.Empty<Ruch>(), "LAMPA_RADIO_KLOSZ", 0.05f),
         ["FE_LAMPA"] = (Array.Empty<Ruch>(), "LAMPA_FE_KLOSZ", 0.05f),
+        ["FE_LAMPY_A"] = (new[] { Rz("PIV_FE_LAMPY_A", 0, 270) }, "", 0.014f),
+        ["FE_LAMPY_B"] = (new[] { Rz("PIV_FE_LAMPY_B", 0, 270) }, "", 0.014f),
+        ["FE_LAMPY_C"] = (new[] { Rz("PIV_FE_LAMPY_C", 0, 270) }, "", 0.014f),
     };
 
     // podstawa, punkt kontrolny łuku ramienia, klosz, cel światła (układ modelu)
@@ -74,6 +77,34 @@ public partial class Kokpit
         }
     }
 
+    // świetlówki pod daszkami tablic mechanika: rurka z modelu (RURKA_FE_*) i słabe światło na tablicę pod nią
+    static readonly string[] GalkiSwietlowek = { "A", "B", "C" };
+    readonly StandardMaterial3D?[] rurki = new StandardMaterial3D?[3];
+    readonly OmniLight3D?[] swiatlaRurek = new OmniLight3D?[3];
+
+    void ZbudujSwietlowki()
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            if (!wezly.TryGetValue($"RURKA_FE_{GalkiSwietlowek[i]}", out var n) || n is not MeshInstance3D mi) { GD.PrintErr($"Kokpit: brak RURKA_FE_{GalkiSwietlowek[i]}"); continue; }
+            rurki[i] = new StandardMaterial3D { AlbedoColor = new Color(0.8f, 0.78f, 0.74f), Roughness = 0.35f, Emission = new Color(1f, 0.82f, 0.56f) };
+            mi.MaterialOverride = rurki[i];
+            // przed tablicą i niżej od rurki, żeby światło nie wypalało plamy pod samym daszkiem
+            swiatlaRurek[i] = new OmniLight3D { Position = t0[mi.Name].Origin + new Vector3(0, -0.12f, -0.16f), LightColor = new Color(1f, 0.85f, 0.65f), OmniRange = 0.7f, LightEnergy = 0, ShadowEnabled = false, Visible = false };
+            AddChild(swiatlaRurek[i]);
+        }
+    }
+
+    void PokazSwietlowki(StanKabiny k, bool zasil, float adapt)
+    {
+        for (int i = 0; i < 3; i++)
+        {
+            float j = zasil ? k.W[Kabina.I($"FE_LAMPY_{GalkiSwietlowek[i]}")] : 0;
+            if (rurki[i] is { } r) { r.EmissionEnabled = j > 0.01f; r.EmissionEnergyMultiplier = 1.5f * j; }
+            if (swiatlaRurek[i] is { } s) { s.LightEnergy = 0.35f * j * adapt; s.Visible = j > 0.01f; }
+        }
+    }
+
     /// <summary>Baza, której oś Y wskazuje kierunek d.</summary>
     static Basis OsY(Vector3 d)
     {
@@ -87,6 +118,7 @@ public partial class Kokpit
     {
         bool zasil = t[Tel.Napiecie] > 18 && Kabina.ObwodWl(k, 13);
         float adapt = 1f / Mathf.Sqrt(Math.Max(1f, Adaptacja));
+        PokazSwietlowki(k, zasil, adapt);
         string[] id = { "RADIO_LAMPA", "FE_LAMPA" };
         for (int i = 0; i < 2; i++)
         {

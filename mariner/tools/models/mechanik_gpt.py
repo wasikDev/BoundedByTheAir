@@ -10,7 +10,7 @@ Zmienione wobec modelu GPT:
     Zmiana skali w grze = zmiana w tarcze() poniżej,
  2. podpisy amperomierzy L GEN i AUX zamienione miejscami (AN 01-35ED-1 rys. 28: od lewej AUX, L, VOLT, R, BATT),
     kreski zamiast napisów na tabliczkach przy zegarach mają treść,
- 3. nic nie świeci bez prądu: tekstury bez emisji, rurki pod daszkami (FEO_rurka) zapala gra,
+ 3. nic nie świeci bez prądu: tekstury bez emisji, rurki pod daszkami (węzły RURKA_FE_A–C) zapala gra gałkami A–C skrzynki PANEL LIGHTS (PIV_FE_LAMPY_A–C),
  4. listwa i tabliczka MAIN BUS wyżej, bo zasłaniały nazwy wyłączników,
  5. bez lampy z kloszem (w grze świeci LAMPA_FE), bez skrzynki przy burcie (wisi tam GASNICA_2), bez pustych białych tabliczek.
 Farby KP_* są bez tekstur: gra podstawia materiały z KOKPIT_1_0.glb (Kokpit.FarbyKokpitu).
@@ -52,6 +52,7 @@ WLASNE = {"FEO_guma": ([.050, .053, .048, 1], 0, .80), "FEO_rurka": ([.60, .58, 
 OBRAZY = {"FEG_KWADRANT": ("Image_11", 1), "FEG_PALIWO": ("Image_12", 1), "FEG_WYLACZNIKI": ("Image_9", 1), "FEG_TABLICZKI": ("RC6A_Plates", .5)}   # nazwa w modelu, skala
 DETAL = {"KP_rivet", "KP_alloy", "KP_hose", "KP_brass", "KP_steel", "KP_fibre", "KP_ivory", "KP_satin", "KP_ox", "FEO_rurka", "AP_szklo", "FE_kosc", "MAT_INST_Czerwony", "MAT_FE_SW_LAMP_28"} | set(OBRAZY) | {"FEG_TARCZE"}
 RUCHOME = {"KP_steel": "KP_satin", "KP_alloy": "KP_satin", "KP_wash": "KP_gun", "KP_ox": "KP_gun", "FE_ciemny": "KP_bakelite"}   # drobne części ruchome: podobne farby razem, mniej powierzchni
+GALKI_X, GALKI_Y, GALKI_Z = {"A": .1938, "B": .1400, "C": .0862}, 3.8408, 6.9535
 BEZ = {"MAT_FE_V13_label"}   # puste białe tabliczki
 
 
@@ -181,6 +182,15 @@ def odslon_nazwy(P, I, k, ile):
     return P
 
 
+def galka_lub_rurka(c, mat):
+    """Części skrzynki PANEL LIGHTS, które dostają własny węzeł: gałki A–C (obrót) i rurki pod daszkami (świecenie). A–C od lewej dla mechanika."""
+    if mat == "CAB_10_lamp":
+        return next((f"RURKA_FE_{n}" for n, x in zip("ABC", (.685, .427, .152)) if abs(c[0] - x) < .01 and c[1] > 3.45), None)
+    if mat in ("CAB_10_bakelite", "CAB_10_brass", "PBM • wash", "rubber") and abs(c[1] - GALKI_Y) < .002 and 6.950 < c[2] < 6.966:
+        return next((f"PIV_FE_LAMPY_{n}" for n, x in GALKI_X.items() if abs(c[0] - x) < .002), None)
+    return None
+
+
 def zbierz(z, i, M, wez, wyn):
     n = z.g["nodes"][i]; M = M @ macierz(n)
     if "mesh" in n and wez(n["name"]):
@@ -257,9 +267,15 @@ def stanowisko(zrodlo, assets):
     wyn = []
     for i in G["scenes"][0]["nodes"]:
         if wez[i]["name"] in ("MOD_STATION_FE", "MOD_KONSTRUKCJA_MECHANIK"): zbierz(z, i, np.eye(4), nieruchomy, wyn)
+    osobne = {}
     for wezel, mat, P, I, o in wyn:
         k, lo, hi = kawalki(P, I); zostaje = np.ones(len(lo), bool)
         if wezel == "FE6_Fixed": zostaje = ~(w_pudle(lo, hi, LAMPA_GPT) | w_pudle(lo, hi, SKRZYNKA_BURTA)); P = odslon_nazwy(P, I, k, len(lo))
+        for q in np.where(zostaje)[0] if wezel == "FE6_Fixed" else ():
+            n = galka_lub_rurka((lo[q] + hi[q]) / 2, mat)
+            if n:
+                zostaje[q] = False; p2, i2, o2 = zwin(P, I[k == q], o); kp = rodz(next(j for j, m in enumerate(G["materials"]) if m["name"] == mat)); o2.setdefault("C", np.full((len(p2), 4), 255, np.uint8)); o2["UV"] = uv_farby(p2)
+                osobne.setdefault(n, {}).setdefault(RUCHOME.get(kp, kp), []).append((p2, i2, o2))
         if mat in BEZ or not zostaje.any(): continue
         if mat == "MAT_FE_DialAtlas":   # wymiary tabliczek z napisami (metry), numer pola z UV
             for q in range(len(lo)):
@@ -275,6 +291,12 @@ def stanowisko(zrodlo, assets):
     meshes = []; nodes = []
     for g in ("BAZA", "DETAL"):
         meshes.append({"name": f"STATION_FE_{g}", "primitives": [prym(c, kp) for kp, c in sorted(grupy[g].items())]}); nodes.append({"name": f"STATION_FE_{g}", "mesh": len(meshes) - 1})
+
+    assert len(osobne) == 6, sorted(osobne)
+    for n, gr in sorted(osobne.items()):   # gałki obracają się wokół własnej osi, więc środek węzła leży na niej
+        t = [GALKI_X[n[-1]], GALKI_Y, GALKI_Z] if n.startswith("PIV_") else [float(x) for x in np.concatenate([c[0] for cz in gr.values() for c in cz]).mean(0)]
+        meshes.append({"name": n, "primitives": [prym([(P - np.array(t), I, o) for P, I, o in cz], kp) for kp, cz in sorted(gr.items())]}); nodes.append({"name": n, "translation": t, "mesh": len(meshes) - 1})
+    wlasne = list(range(len(nodes)))
 
     # węzły ruchome i kotwice: hierarchia i przekształcenia jak w modelu, siatki scalone według materiału
     def kopia(i):
@@ -299,7 +321,7 @@ def stanowisko(zrodlo, assets):
 
     korzen = [kopia(i) for i in G["scenes"][0]["nodes"] if wez[i]["name"] == "MOD_STATION_FE"]
     f = f"{assets}/stanowiska/STATION_FE.glb"
-    w.zapisz({"asset": {"version": "2.0", "generator": "mechanik_gpt.py (GPT RC6A)"}, "scene": 0, "scenes": [{"nodes": [0, 1] + korzen}], "nodes": nodes, "meshes": meshes, "materials": mats,
+    w.zapisz({"asset": {"version": "2.0", "generator": "mechanik_gpt.py (GPT RC6A)"}, "scene": 0, "scenes": [{"nodes": wlasne + korzen}], "nodes": nodes, "meshes": meshes, "materials": mats,
               "images": im, "samplers": [{"magFilter": 9729, "minFilter": 9987}], "textures": [{"source": i, "sampler": 0} for i in range(len(im))]}, f)
     pr = [p for m in meshes for p in m["primitives"]]; st = sum(len(m["primitives"]) for m in meshes[:2])
     print(f, f"{os.path.getsize(f) / 1e6:.1f} MB, powierzchni {len(pr)} (nieruchome {st}), trójkątów {sum(w.ac[p['indices']]['count'] // 3 for p in pr)}, węzłów {len(nodes)}")

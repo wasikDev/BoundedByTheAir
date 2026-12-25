@@ -226,6 +226,7 @@ public partial class Systemy
         pobor += PoborRadia() + PoborRadaru();
         pobor += K.Wart(i_("NAV_SWIATLO_STOL")) + K.Wart(i_("NAV_SWIATLO_PANEL")) + K.Wart(i_("NAV_SWIATLO_KOMPAS")) + 2 * K.Wart(i_("NAV_KOMPAS_ZAS"));
         pobor += 4 * (K.Wart(i_("FE_PODSW_1")) + K.Wart(i_("FE_PODSW_2")));
+        pobor += K.Wart(i_("FE_LAMPY_A")) + K.Wart(i_("FE_LAMPY_B")) + K.Wart(i_("FE_LAMPY_C"));   // świetlówki nad tablicami mechanika, ok. 25 W każda (zgadnięte)
         pobor += 2 * (Kabina.JasnoscLampki(K.Poz(i_("RADIO_LAMPA"))) + Kabina.JasnoscLampki(K.Poz(i_("FE_LAMPA"))));   // lampki na ramieniu ok. 50 W
         pobor += PoborMechanikaDod();   // nagrzewnica, wentylatory, oświetlenie przedziałów, kuchenka, gniazdo (SystemyMechanikObwody.cs)
         bool silnikKlap = K.Wl(i_("BEZP25_1")) && K.Poz(i_("KLAPY")) != 1 && Math.Abs(s.Ster.Klapy - s.KlapyKat) > 0.002;

@@ -165,6 +165,7 @@ static class ZimnyTest
         S("noc, mechanik komputerowy: pokrętło 37 DIM", y.K.Poz(I("FE_POKRETLO_37")), 1, 1);
         S("noc, mechanik komputerowy: lampka mechanika", y.K.Poz(I("FE_LAMPA")), 1, 2);
         S("noc, mechanik komputerowy: podświetlenie tablicy", y.K.Wart(I("FE_PODSW_1")), 0.3, 1);
+        foreach (var g in new[] { "A", "B", "C" }) S($"noc, mechanik komputerowy: świetlówka {g}", y.K.Wart(I($"FE_LAMPY_{g}")), 0.3, 1);
         var rn = ListaRozruchu.Rozruch("radio", y.K, Wsk(y));
         U(y, "FE_RADIO", 1); U(y, "FE_SZYNA_11", 1); Krok(s, y, 1);
         rn = ListaRozruchu.Rozruch("radio", y.K, Wsk(y));
