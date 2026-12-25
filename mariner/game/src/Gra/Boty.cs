@@ -1,5 +1,5 @@
 // Boty na wolnych stanowiskach — część Godota (logika stanowisk w Sim/BotyZalogi.cs, liczy host).
-// Host co klatkę fizyki sprawdza, które stanowiska są wolne (nikt nie siedzi w fotelu ani nie stoi przy pulpicie),
+// Host co klatkę fizyki sprawdza, które stanowiska są wolne (nikt nie siedzi w fotelu; samo stanie obok nie wypiera bota),
 // obsadza je botami (lista w Siec.Boty idzie do klientów: postacie z podpisem „bot”, wzrok strzelców = kierunek luf)
 // i prowadzi strzelców-botów (celowanie, spust, zdarzenia ognia jak od gracza).
 using System;
@@ -23,25 +23,9 @@ public partial class Gra
     static readonly Dictionary<string, string> BronBota = new()
         { ["turret_bow"] = "BOW", ["turret_dorsal"] = "DORSAL", ["turret_tail"] = "TAIL", ["waist_L"] = "WAIST_L", ["waist_P"] = "WAIST_P" };
 
-    readonly Dictionary<int, double> stoiPrzyOd = new();
-    /// <summary>Człowiek siedzi na stanowisku albo stoi przy nim (do 0,9 m od fotela, ten sam pokład) dłużej niż 2 s
-    /// (przechodzący korytarzem nie wypędza bota; przy pulpicie można klikać na stojąco — wtedy bot nie przeszkadza).</summary>
-    bool CzlowiekNaStanowisku(int f)
-    {
-        var p = Fotele[f];
-        bool stoi = false;
-        foreach (var g in siec.Gracze.Values)
-        {
-            if (g.Fotel == f) return true;
-            if (g.Id == siec.MojeId && ujecieOczy != null) continue;   // zrzuty: oczy w dowolnym punkcie to tylko kamera
-            if (g.Postawa >= PozaSamolotem.KodStoi) continue;   // stoi na dachu albo pływa, nie przy pulpicie
-            if (!g.Sprawny) continue;   // nieprzytomny albo ciało obok fotela nie obsadza stanowiska
-            if (g.Fotel < 0 && new Vector2(g.Poz.X - p.X, g.Poz.Z - p.Z).Length() < 0.9f && Mathf.Abs(g.Poz.Y - p.Y) < 2.0f) stoi = true;
-        }
-        if (!stoi) { stoiPrzyOd.Remove(f); return false; }
-        if (!stoiPrzyOd.ContainsKey(f)) stoiPrzyOd[f] = czasGry;
-        return czasGry - stoiPrzyOd[f] > 2;
-    }
+    /// <summary>Bota wypiera tylko człowiek, który SIEDZI na stanowisku. Stanie obok fotela nie usuwa bota
+    /// (user 2026-12-25: „niech boty nie znikają jak idę blisko nich”; wcześniej 0,9 m przez 2 s zdejmowało bota).</summary>
+    bool CzlowiekNaStanowisku(int f) => SiedziCzlowiek(f);
 
     bool SiedziCzlowiek(int f) { foreach (var g in siec.Gracze.Values) if (g.Fotel == f) return true; return false; }
 
