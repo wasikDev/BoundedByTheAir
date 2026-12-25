@@ -69,7 +69,7 @@ f1 = figura('/tmp/pod/n_fig1.png', '/tmp/pod/n_fig1.json', [
     ('PIV_NAV_AMPLIFIER_SWITCH_OPTIONAL', '4', 0, 0), ('PIV_NAV_ASI_NEEDLE_0', '5', 0, 40), ('PIV_NAV_ALT_NEEDLE_1', '6', 0, 45),
     ('PIV_NAV_CLOCK_NEEDLE_1', '7', 0, 35), ('PIV_NAV_LIGHT_COMPASS', '8', 0, 30), ('PIV_NAV_LIGHT_TABLE', '9', 0, 30),
     ('PIV_NAV_LIGHT_PANEL', '10', 0, 30), ('PIV_NAV_D12_VERGE', '11', 0, -10), ('PIV_NAV_CHART_DRAWER', '12', 0, 0), ('PIV_NAV_17_DOOR', '13', 0, 0)],
-    'Rys. 1 — Stanowisko nawigatora (widok od przejścia)', r=24, fs=26)
+    'Rys. 1 — Stanowisko nawigatora (widok od przejścia)', r=17, fs=19)
 add(f'<div class="sec">SEKCJA II</div><h1>Opis stanowisk</h1><div style="width:96mm;margin:0 auto">{f1}</div>')
 
 add("""<h2>Stanowisko nawigatora (rys. 1)</h2>

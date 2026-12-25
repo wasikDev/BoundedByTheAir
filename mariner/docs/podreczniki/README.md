@@ -5,6 +5,7 @@ Opisują to, co gra naprawdę robi w pre-alfie (stan kodu z PR 96–108 i 112).
 
 | Nr | Stanowisko | Plik |
 |---|---|---|
+| 0 | instrukcja ogólna całej załogi (sterowanie, misja, rany, boty, karta skrótów) | `Podrecznik_pokladowy_Nr0_Instrukcja_ogolna.pdf` |
 | 1 | piloci (pierwszy i drugi) | `Podrecznik_pokladowy_Nr1_Piloci.pdf` |
 | 2 | mechanik pokładowy | `Podrecznik_pokladowy_Nr2_Mechanik.pdf` |
 | 3 | radiooperator | `Podrecznik_pokladowy_Nr3_Radiooperator.pdf` |
@@ -22,6 +23,7 @@ opisuje Nr 5, a stanowiskowe skróty są w Nr 1–4. Opisują stan gałęzi PR 1
 `zrodla/` zawiera generatory (Python → HTML → PDF przez Playwright):
 
 - `gen_common.py` — szablon strony, styl, rysunki z numerami, okładka;
+- `gen_ogolna.py` — Nr 0 (bez rysunków; stan main po PR 280);
 - `gen_pilot.py`, `gen_mech.py`, `gen_radio.py`, `gen_nav.py`, `gen_awarie.py` — treść;
 - `pdf.js` — HTML → PDF i kontrola przepełnionych stron (`node pdf.js in.html out.pdf`);
 - `index.html` + `shot.js` — render modeli GLB (three.js) z rzutowaniem węzłów `PIV_`/`INST_`/`PED_` na obraz (pozycje numerów);

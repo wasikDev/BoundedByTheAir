@@ -1,5 +1,6 @@
 import sys; sys.path.insert(0, '/tmp/pod')
 from gen_common import *
+import json
 
 T = 'PILOT I DRUGI PILOT'
 S = []
@@ -84,10 +85,11 @@ Zamknięcie klapki cofa przełącznik.</p>
 <tr><td><span class="key">Z</span>/<span class="key">X</span></td><td>trymer kierunku</td><td><span class="key">K</span></td><td>chorągiewka wybranego śmigła</td></tr>
 <tr><td><span class="key">I</span></td><td>zapłon wybranego silnika OFF / BOTH</td><td><span class="key">U</span></td><td>„Mechanik, rozruch!” (wybrany silnik)</td></tr>
 </table>
-<p>Joystick: drążek = lotki i ster wysokości, prawa gałka w poziomie = pedały. <span class="key">F1</span> pokazuje pomoc na ekranie.</p>
+<p>Joystick: gra czyta tylko osie drążka (lotki, ster wysokości); gaz i przyciski joysticka nie są jeszcze podpięte. <span class="key">F1</span> pokazuje ściągawkę.</p>
+<p style="font-size:8pt"><span class="key">`</span> albo <span class="key">8</span> — drążek myszą wł./wył. (<span class="key">Alt</span> = drążek stoi, rozglądasz się);
+<span class="key">4</span> kotwica (na wodzie, &lt; 6 kt) · <span class="key">5</span> ponton · <span class="key">6</span> odcięcie liny · <span class="key">0</span> cała załoga do pontonu.</p>
 <h2>Dwóch pilotów</h2>
-<p>Obaj widzicie te same przyrządy i te same położenia przełączników. Gdy obaj ruszycie tym samym, wygrywa ostatnia zmiana —
-dlatego umówcie się głosem: <i>„Mam stery” — „Oddaję stery”</i>. Kto nie ma sterów, trzyma ręce z dala od wolantu i dźwigni.</p>
+<p>Obaj widzicie te same przyrządy; przy sprzecznych ruchach wygrywa ostatnia zmiana. Umówcie się głosem: <i>„Mam stery” — „Oddaję stery”</i>.</p>
 """)
 
 # ---------- 4. rys 1 (obrócony, cała strona) ----------
@@ -137,8 +139,15 @@ wyłącznik <span class="pl">pulpit 25-4</span> wciśnięty i przetwornica <span
 
 # ---------- 6. rys 2 pulpit ----------
 ped = [1,2,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29,30,31,32,33,34,35]
-znB = [(f'PED_{n:02d}', n, 0, 0) for n in ped] + [('PIV_TRIM_elev', 'A', 0, 0), ('PIV_TRIM_ail', 'B', 0, 0), ('PIV_TRIM_rud', 'C', 0, 0)]
-figB = figura('/tmp/pod/figB.png', '/tmp/pod/figB.json', znB, 'Rys. 2 — Pulpit środkowy (widok z góry, od strony foteli)', r=19, fs=20)
+import re as _re
+_pb = json.load(open('/tmp/pod/figB.json'))['pts']
+def _ped(n):
+    for pat in (rf'^PIV_PED_{n:02d}_(control|pull)(_1)?$', rf'^PIV_PED_{n:02d}_', rf'^PED_{n:02d}'):
+        for kk in _pb:
+            if _re.match(pat, kk): return kk
+    raise SystemExit(f'brak PED_{n}')
+znB = [(_ped(n), n, 0, 0) for n in ped]
+figB = figura('/tmp/pod/figB.png', '/tmp/pod/figB.json', znB, 'Rys. 2 — Pulpit środkowy (widok z góry, od strony foteli)', r=21, fs=23)
 add(f'<div style="margin:0 4mm">{figB}</div><p style="font-size:7.8pt;margin-top:2mm">Pulpit stoi między fotelami; obaj piloci sięgają do niego równie wygodnie. '
     'Na dole widać koła trymerów (A, B, C — rys. 4). Dźwignie silników nie są na pulpicie: wiszą nad głowami pilotów (rys. 3).</p>')
 
@@ -168,10 +177,10 @@ L2 = [
 add(f'<h2 style="margin-top:0">Rys. 2 — pulpit środkowy: objaśnienia</h2>{tab(L2)}')
 
 # ---------- 8. rys 3 i 4 ----------
-znC = [('M_thrL', 1, -90, 60), ('M_thrR', 2, 90, 60), ('M_propL', 3, -110, 0), ('M_propR', 4, 110, 0),
-       ('M_fric', 5, 0, -70), ('M_rel', 5, 0, -70), ('M_ara1', 6, -100, 60), ('M_ara2', 6, 100, 60)]
+znC = [('PIV_QUAD_throttle_L', 1, -150, 40), ('PIV_QUAD_throttle_R', 2, 150, 40), ('PIV_QUAD_prop_L', 3, -170, -40), ('PIV_QUAD_prop_R', 4, 170, -40),
+       ('PIV_QUAD_friction', 5, 0, 150), ('QUAD_ARA_1', 6, -190, 0), ('QUAD_ARA_2', 6, 190, 0)]
 figC = figura('/tmp/pod/figC.png', '/tmp/pod/figC.json', znC, 'Rys. 3 — Kwadrant sufitowy (widok z fotela, w górę)', r=24, fs=27)
-znD = [('TRIM_elev_hub', 'A', 0, -150), ('TRIM_ail_hub', 'B', 0, -150), ('TRIM_rud_hub', 'C', 0, -150)]
+znD = [('TRIM_elev_hub', 'A', 0, 0), ('TRIM_ail_hub', 'B', 0, 0), ('TRIM_rud_hub', 'C', 0, 0)]
 figD = figura('/tmp/pod/figD.png', '/tmp/pod/figD.json', znD, 'Rys. 4 — Koła trymerów u podstawy pulpitu', r=34, fs=38)
 add(f"""<div style="display:flex;gap:4mm;align-items:flex-start"><div style="flex:0 0 52mm">{figC}</div><div>
 <h3 style="margin-top:0">Rys. 3 — kwadrant sufitowy</h3>
@@ -359,7 +368,7 @@ add("""
 <tr><td>Silnik zgasł</td><td>meldunek <i>„silnik … zgasł”</i>, obroty spadają</td><td>lot na jednym silniku (niżej); mechanik szuka przyczyny i uruchamia</td></tr>
 <tr><td>Iskrownik L/P</td><td>silnik gorzej pracuje na BOTH, gaśnie na L</td><td>zapłon tego silnika na <span class="pl">R</span></td></tr>
 <tr><td>Pożar silnika</td><td>płomień i dym za gondolą</td><td>chorągiewka, zapłon OFF; mechanik zawór OFF. Minuta pełnego ognia = skrzydło odpada (Nr 5)</td></tr>
-<tr><td>Klapy &gt; 108 kt</td><td><i>„Klapy drgają!”</i></td><td>zwolnić / schować; powyżej 125 kt zaklinują się na stałe</td></tr>
+<tr><td>Klapy &gt; 108 kt</td><td><i>„Klapy drgają!”</i></td><td>zwolnić / schować; powyżej 110 kt zaczynają się niszczyć (115 kt po ok. 6 s, 125 kt po ok. 2 s)</td></tr>
 </table>
 <h2>Lot na jednym silniku</h2>
 <ol class="chk">

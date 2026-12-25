@@ -80,8 +80,8 @@ sw = [('PIV_FE_SW_1', 1), ('PIV_FE_SW_2', 2), ('PIV_FE_SW_3', 3), ('PIV_FE_SW_4a
       ('PIV_FE_SW_9', 9), ('PIV_FE_SW_8', 8), ('PIV_FE_SW_23', 23), ('PIV_FE_SW_25', 25), ('PIV_FE_SW_24', 24),
       ('PIV_FE_SW_11', 11), ('PIV_FE_SW_10', 10), ('PIV_FE_SW_27', 27), ('PIV_FE_SW_26', 26),
       ('PIV_FE_SW_12', 12), ('PIV_FE_SW_13', 13), ('PIV_FE_SW_14', 14), ('PIV_FE_SW_32', 32), ('PIV_FE_SW_31', 31), ('PIV_FE_SW_30', 30), ('PIV_FE_SW_29', 29),
-      ('M_lamp28', 28), ('M_15', 15), ('M_lamp33', 33), ('PIV_FE_SW_16', 16), ('PIV_FE_SW_18a', 18), ('PIV_FE_SW_35', 35), ('PIV_FE_SW_36a', 36), ('PIV_FE_SW_34a', 34),
-      ('PIV_FE_SW_20', 20), ('PIV_FE_SW_19', 19), ('PIV_FE_SW_21', 21), ('PIV_FE_SW_37_UNKNOWN', 37), ('M_22', 22)]
+      ('M_lamp28', 28), ('PIV_FE_SW_15_6', 15), ('M_lamp33', 33), ('PIV_FE_SW_16', 16), ('PIV_FE_SW_18a', 18), ('PIV_FE_SW_35', 35), ('PIV_FE_SW_36a', 36), ('PIV_FE_SW_34a', 34),
+      ('PIV_FE_SW_20', 20), ('PIV_FE_SW_19', 19), ('PIV_FE_SW_21', 21), ('PIV_FE_SW_37_UNKNOWN', 37), ('PIV_FE_SW_22_U07', 22)]
 zn2 = [(n, k, -26, -30) for n, k in sw]
 f2 = figura('/tmp/pod/m_fig2.png', '/tmp/pod/m_fig2.json', zn2, 'Rys. 2 — Tablica przełączników (AN rys. 28)', r=17, fs=19)
 add(f'<div style="width:82mm;margin:0 auto">{f2}</div>')
@@ -108,6 +108,7 @@ L2 = [
  ('36', 'Zbiorniki skrzydeł L, P <span class="pl">MANUAL / OFF / AUTOMATIC</span> (MANUAL na sprężynie)'),
  ('34', 'Zasilanie śmigieł L, P <span class="pl">PROP POWER</span> — bez niego skok łopat stoi'),
  ('21', 'Zapłon agregatu <span class="pl">APU IGN</span>'), ('37', 'Oświetlenie przedziałów <span class="pl">FULL / DIM / RED / OFF</span>'),
+ ('A–C', 'Skrzynka <span class="pl">PANEL LIGHTS</span> nad stanowiskiem: gałki A, B, C zapalają i ściemniają świetlówki nad ENGINE CONTROLS, ELECTRICAL PANEL i ENGINE INSTRUMENTS (potrzebna szyna i obwód G14); nocą włącz je przed rozruchem'),
  ('22', 'Wyłączniki obwodów G1–G14 (górny rząd), D1–D10 (dolny) — patrz III, „Bezpieczniki”'),
 ]
 add(f'<h2 style="margin-top:0">Rys. 2 — tablica przełączników: objaśnienia</h2>{tab(L2, "7.6pt")}')
