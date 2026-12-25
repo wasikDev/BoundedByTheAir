@@ -17,8 +17,11 @@ public class BotPilot
     // (zgadnięte)
     public const double Zwloka = 0.5;                  // s od puszczenia sterów do przejęcia
     public const double MinWysokosc = 500 * Jedn.Ft;   // niżej nie prowadzi: najpierw się wznosi
-    public const double VMin = 115, VMax = 150, VJeden = 110;   // kt: zakres trzymanej prędkości; na jednym silniku
-    public const double PrzechylMax = 20 * Jedn.Deg, PrzechylKrazenia = 15 * Jedn.Deg;
+    public const double VMin = 115, VMax = 150, VJeden = 118;   // kt: zakres trzymanej prędkości; na jednym silniku
+    public const double PrzechylMax = 20 * Jedn.Deg, PrzechylKrazenia = 15 * Jedn.Deg, PrzechylJeden = 12 * Jedn.Deg;
+    public const double AlfaOstroznie = 9 * Jedn.Deg, AlfaMax = 11.5 * Jedn.Deg;   // przeciągnięcie ok. 14–15° (mniej z postrzelanym skrzydłem): od pierwszej prostuje skrzydła, od drugiej oddaje wysokość
+    public const double VSzybowania = 112;   // kt, bez obu silników
+    public const double VChoragiewka = 112; public const double CzasChoragiewki = 5;   // kt, s: stojący silnik w chorągiewkę dopiero, gdy brakuje prędkości (inaczej mechanik może go jeszcze uruchomić)
     public const double GazMax = 0.85;                 // na dwóch silnikach nie daje mocy startowej
 
     public TrybPilota Tryb = TrybPilota.Kurs;
@@ -32,9 +35,10 @@ public class BotPilot
     public Action<int>? Dlon;
     readonly double[] gazDloni = new double[2];
 
-    double bezT, calkaVy, calkaPoch, calkaV, doDzwigni, drazek, wolant, pedal;
+    double bezT, calkaVy, calkaPrze, calkaPoch, calkaV, doDzwigni, drazek, wolant, pedal;
     bool krazy, bylPdi, bezMocy, apProwadzi;
-    double srodekX, srodekZ;
+    double srodekX, srodekZ, celVyT, vyPop; bool bezWys, bezLotek;
+    readonly double[] stoiT = new double[2];
     int inicjacje;
 
     static double Roznica(double a, double b) => Math.IEEERemainder(a - b, 2 * Math.PI);
@@ -90,7 +94,7 @@ public class BotPilot
             Rusz(dt, s, Math.Clamp(0.03 * eAp + 0.008 * calkaVy, -0.5, 0.5), 0, 0);
             Dzwignie(dt, s, y); return;
         }
-        if (apProwadzi) { apProwadzi = false; calkaVy = poch / Jedn.Deg / 0.3; calkaPoch = 0; if (Tryb == TrybPilota.Kurs) TuITeraz(s); }
+        if (apProwadzi) { apProwadzi = false; calkaVy = poch / Jedn.Deg / 0.3; calkaPoch = calkaPrze = 0; if (Tryb == TrybPilota.Kurs) TuITeraz(s); }
 
         // ---- kierunek ----
         double celPrzech;
@@ -109,7 +113,11 @@ public class BotPilot
         bool jeden = !y.Dziala[0] || !y.Dziala[1];
         double celVy = Math.Clamp(0.08 * (CelWys - s.Poz.Y), -3.5, 3.5);
         celVy = Math.Min(celVy, (s.IasKt - (CelIas - 12)) * 0.4);   // za wolno: prędkość ważniejsza od wysokości
-        if (!y.Dziala[0] && !y.Dziala[1] || bezMocy) celVy = Math.Max(celVy, -8);
+        if (!y.Dziala[0] && !y.Dziala[1]) celVy = Math.Clamp(-5.5 + (s.IasKt - VSzybowania) * 0.4, -12, 0);   // szybowanie: opadanie ustala prędkość, a nie wysokość
+        // blisko przeciągnięcia: najpierw skrzydła poziomo (mniej potrzebnej siły nośnej), potem oddaje wysokość za prędkość
+        celPrzech *= Math.Clamp((AlfaMax - s.Alfa) / (AlfaMax - AlfaOstroznie), 0, 1);
+        if (jeden) celPrzech = Math.Clamp(celPrzech, -PrzechylJeden, PrzechylJeden);
+        if (s.Alfa > AlfaMax) celVy = Math.Min(celVy, -(s.Alfa - AlfaMax) / Jedn.Deg * 2);
         double h = s.WysNadWoda;
         if (h < 60 && celVy < 0) celVy = Math.Max(celVy, -0.5 - h * 0.1);      // wyrównanie nad wodą
         if (h < 60) celPrzech = Math.Clamp(celPrzech, -h / 60 * PrzechylMax, h / 60 * PrzechylMax);
@@ -125,9 +133,30 @@ public class BotPilot
         double celPoch = Math.Clamp(1.0 * eVy + 0.3 * calkaVy, -10, 13);
         double e = celPoch - poch / Jedn.Deg;
         calkaPoch = Math.Clamp(calkaPoch + e * dt, -14, 14);
-        Rusz(dt, s, 0.15 * e + 0.08 * calkaPoch - 2.0 * s.Om.X, 1.5 * (celPrzech - przech) + 0.8 * s.Om.Z, 3 * s.Beta);
+        // postrzelane skrzydło ciągnie w jedną stronę: całka zdejmuje stały przechył
+        double ePrze = celPrzech - przech;
+        calkaPrze = Math.Clamp(calkaPrze + 0.5 * ePrze * dt, -0.8, 0.8);
+        Linki(s, y);
+        celVyT = celVy;
+        // przerwana linka lotek: przechył trzyma sterem kierunku (ślizg podnosi skrzydło)
+        // i pomaga nim, gdy samych lotek brakuje
+        double cWol = 2.0 * ePrze + calkaPrze + 0.8 * s.Om.Z;
+        double brak = bezLotek ? 1 : Math.Clamp((Math.Abs(cWol) - 0.9) / 0.4, 0, 1);
+        double kier = (1 - brak) * 3 * s.Beta + brak * (1.2 * ePrze + 0.6 * calkaPrze + 1.5 * s.Om.Z);
+        Rusz(dt, s, 0.15 * e + 0.08 * calkaPoch - 2.0 * s.Om.X, cWol, kier);
         if (jeden) CelIas = Math.Min(CelIas, VJeden);
         Dzwignie(dt, s, y);
+    }
+
+    /// <summary>Przerwane linki sterów: bot zostaje przy lotkach, sterze kierunku i gazie, dopóki mechanik nie naprawi (trymerów dalej nie rusza).</summary>
+    void Linki(Samolot s, Systemy y)
+    {
+        bool w = s.SprawnoscSterWys < 0.05, l = s.SprawnoscLotek < 0.05;
+        if (w && !bezWys) y.Meldunki.Add("Drugi pilot: ster wysokości nie działa! Trzymam wysokość gazem.");
+        if (l && !bezLotek) y.Meldunki.Add("Drugi pilot: lotki nie działają! Prowadzę sterem kierunku.");
+        if (!w && bezWys) calkaPoch = 0;
+        if (!l && bezLotek) calkaPrze = 0;
+        bezWys = w; bezLotek = l;
     }
 
     static double Odl(Samolot s, double x, double z) => Math.Sqrt((x - s.Poz.X) * (x - s.Poz.X) + (z - s.Poz.Z) * (z - s.Poz.Z));
@@ -151,7 +180,7 @@ public class BotPilot
         krazy = bylPdi = bezMocy = apProwadzi = false; TuITeraz(s);
         CelWys = Math.Max(s.Poz.Y + s.Vy * 4, MinWysokosc);
         CelIas = Math.Clamp(s.IasKt, VMin, VMax);
-        calkaVy = poch / Jedn.Deg / 0.3; calkaPoch = 0; calkaV = 0; doDzwigni = 0;
+        calkaVy = poch / Jedn.Deg / 0.3; calkaPoch = calkaPrze = 0; bezWys = bezLotek = false; stoiT[0] = stoiT[1] = 0; calkaV = 0; vyPop = s.Vy; doDzwigni = 0;
         for (int i = 0; i < 2; i++) gazDloni[i] = y.K.Wart(Kabina.I(i == 0 ? "PRZEP_L" : "PRZEP_P"));
         drazek = s.Ster.Pochylenie; wolant = s.Ster.Przechylenie; pedal = s.Ster.Kierunek;
         y.Meldunki.Add(s.NaWodzie ? "Drugi pilot: przejmuję stery. Sam nie startuję, zamykam gaz."
@@ -184,13 +213,24 @@ public class BotPilot
         doDzwigni = Co;
         void Daj(string id, double v, double prog) { int i = Kabina.I(id); if (Math.Abs(y.K.Wart(i) - v) > prog) y.K.Ustaw(i, (float)v); }
 
-        double eV = CelIas - s.IasKt, dV = Math.Clamp(0.004 * eV - 0.05 * (s.IasKt - calkaV) * (calkaV > 0 ? 1 : 0), -0.05, 0.05);
-        calkaV = s.IasKt;
+        double eV = CelIas - s.IasKt, dV = Math.Clamp(0.008 * eV - 0.06 * (s.IasKt - calkaV) * (calkaV > 0 ? 1 : 0), -0.05, 0.05);
+        if (bezWys && !y.ApWlaczony) dV = Math.Clamp(0.004 * (celVyT - s.Vy) - 0.08 * (s.Vy - vyPop) - 0.004 * Math.Max(0, s.IasKt - 170), -0.05, 0.05);   // więcej gazu zadziera nos: tłumi falowanie zmianą wznoszenia, nie prędkością
+        calkaV = s.IasKt; vyPop = s.Vy;
         double max = y.Dziala[0] && y.Dziala[1] ? GazMax : 1;
         for (int i = 0; i < 2; i++)
         {
             string id = i == 0 ? "PRZEP_L" : "PRZEP_P";
-            if (!y.Dziala[i]) continue;
+            stoiT[i] = y.Dziala[i] ? 0 : stoiT[i] + Co;
+            if (!y.Dziala[i])
+            {   // wiatrakujące śmigło hamuje: gdy przez to brakuje prędkości, w chorągiewkę (z obu stojących żadnego: liczy się ponowny rozruch)
+                string ch = i == 0 ? "CHOR_L" : "CHOR_P";
+                if (y.Dziala[1 - i] && stoiT[i] >= CzasChoragiewki && s.IasKt < VChoragiewka && y.K.Poz(Kabina.I(ch)) == 0)
+                {
+                    Przestaw(y, ch, 1);
+                    y.Meldunki.Add($"Drugi pilot: {(i == 0 ? "lewe" : "prawe")} śmigło w chorągiewkę, brakuje prędkości.");
+                }
+                continue;
+            }
             Daj(id, Math.Clamp(y.K.Wart(Kabina.I(id)) + dV, 0.1, max), 0.002);
             double g = y.K.Wart(Kabina.I(id));
             if (Math.Abs(g - gazDloni[i]) > 0.05) { gazDloni[i] = g; Dlon?.Invoke(Kabina.I(id)); }

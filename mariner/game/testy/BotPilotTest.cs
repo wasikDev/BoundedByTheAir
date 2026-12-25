@@ -9,12 +9,19 @@ static class BotPilotTest
 
     sealed class Lot
     {
-        public Samolot S; public Systemy Y = new() { LosoweAwarie = false }; public BotyZalogi B = new(7);
-        public double PrzeMax, WysMin, WysMax, IasMin, IasMax; public List<string> Meld = new();
-        public Lot(Geometria geo, double turb = 0.6, double wys = 600, double kt = 140, double kurs = 90, double lb = 50000)
+        static readonly object zamek = new();
+        public Samolot S; public Systemy Y; public BotyZalogi B = new(7);
+        public double PrzeMax, WysMin, WysMax, IasMin, IasMax; public List<string> Meld = new(); readonly int ziarno;
+        public Lot(Geometria geo, double turb = 0.6, double wys = 600, double kt = 140, double kurs = 90, double lb = 50000, int ziarno = 1)
         {
+            this.ziarno = ziarno;
+            lock (zamek)
+            {   // ziarno walki jest statyczne, a próby idą równolegle
+                int? zi = Systemy.ZiarnoWrogow; Systemy.ZiarnoWrogow = ziarno;
+                try { Y = new Systemy { LosoweAwarie = false }; } finally { Systemy.ZiarnoWrogow = zi; }
+            }
             S = new Samolot(geo, lb); S.Wiatr.Turbulencja = turb; S.Wiatr.PredkoscKt = 12;
-            S.UstawWPowietrzu(new W3(0, wys, 0), kurs * Jedn.Deg, kt); Y.Gotowy(S, true); Y.MechanikAI = true;
+            S.UstawWPowietrzu(new W3(0, wys, 0), kurs * Jedn.Deg, kt); Y.Misja = new Misja(ziarno); Y.Gotowy(S, true); Y.MechanikAI = true;
             B.Aktywne.Add("copilot"); B.BezPilota = true;
         }
         public void Lec(double sek, Action? co = null)
@@ -32,9 +39,42 @@ static class BotPilotTest
         public double Prze { get { S.Q.Katy(out _, out _, out double p); return p / Jedn.Deg; } }
         public double Kurs { get { S.Q.Katy(out double k, out _, out _); return k / Jedn.Deg; } }
         public bool Byl(string t) => Meld.Exists(m => m.Contains(t));
-        public override string ToString() => $"kurs {Kurs:F0}°, przechył do {PrzeMax:F0}°, {WysMin:F0}…{WysMax:F0} m, {IasMin:F0}…{IasMax:F0} kt, gaz {S.Ster.Przepustnica[0]:F2}/{S.Ster.Przepustnica[1]:F2}, trymer {S.Ster.TrymWys:F2}, drążek {S.Ster.Pochylenie:F2}";
+        public override string ToString() => $"kurs {Kurs:F0}°, przechył do {PrzeMax:F0}°, {WysMin:F0}…{WysMax:F0} m, {IasMin:F0}…{IasMax:F0} kt, gaz {S.Ster.Przepustnica[0]:F2}/{S.Ster.Przepustnica[1]:F2}, trymer {S.Ster.TrymWys:F2}, drążek {S.Ster.Pochylenie:F2}, ziarno {ziarno}";
+    }
+    /// <summary>Na żądanie (bot_pilot_ziarna): krążenie na wielu ziarnach pod atakiem Zero od 20 s, bez obrony strzelców (ZIARNA=1-32; BEZ_ZERO=1);
+    /// co pierwsze wyszło z granic i w jakim stanie był wtedy samolot.</summary>
+    public static void Ziarna(Geometria geo)
+    {
+        var p = (Environment.GetEnvironmentVariable("ZIARNA") ?? "1-32").Split('-');
+        bool bez = Environment.GetEnvironmentVariable("BEZ_ZERO") == "1";
+        int od = int.Parse(p[0]), ile = int.Parse(p[^1]) - od + 1, zle = 0, obrot = 0; var w = new string[ile];
+        System.Threading.Tasks.Parallel.For(0, ile, k =>
+        {
+            var l = new Lot(geo, ziarno: od + k); l.Lec(5); l.Y.WrogCzas = bez ? -1 : 20;
+            l.B.Rozkaz(BotyRozkazy.PilotKrazy, l.Y, l.S);
+            string kiedy = "", woda = ""; double t = 5;
+            string St() => $"{t:F0} s, h {l.S.Poz.Y:F0}, {l.S.IasKt:F0} kt, przechył {l.Prze:F0}, trafień {l.Y.TrafienWNas}, linki {l.S.SprawnoscSterWys:F1}/{l.S.SprawnoscLotek:F1}/{l.S.SprawnoscSterKier:F1}, silniki {l.Y.Dziala[0]}/{l.Y.Dziala[1]}, urwane {l.S.Urwane[0]}/{l.S.Urwane[1]}, drążek {l.S.Ster.Pochylenie:F2}, wolant {l.S.Ster.Przechylenie:F2}, pedały {l.S.Ster.Kierunek:F2}, bot {l.B.Pilot.Steruje}";
+            var slad = new List<string>(); int n = 0;   // ostatnie 20 s przed wyjściem z granic
+            l.Lec(300, () => { t += Dt; if (n++ % 120 == 0 && kiedy == "" || n % 120 == 0 && kiedy != "" && slad.Count < 32) { double dl = 0, dp = 0; foreach (var ps in l.S.Pasy) if (ps.Strona < 0) dl += ps.Dziury; else dp += ps.Dziury;
+                l.S.Q.Katy(out _, out double po, out _);
+                slad.Add($"{t:F0}s h{l.S.Poz.Y:F0} {l.S.IasKt:F0}kt prz{l.Prze:F0} poch{po / Jedn.Deg:F0} alfa{l.S.Alfa / Jedn.Deg:F0} beta{l.S.Beta / Jedn.Deg:F0} lotki{l.S.Lotki / l.S.MaxLotki:F2} wys{l.S.SterWys / l.S.MaxSterWys:F2} kier{l.S.SterKier / l.S.MaxSterKier:F2} dziury{dl:F1}/{dp:F1} obr{l.S.Silniki[0].ObrotySilnika:F0}/{l.S.Silniki[1].ObrotySilnika:F0} moc{l.S.Silniki[0].MocW / 745:F0}/{l.S.Silniki[1].MocW / 745:F0} linki{l.S.SprawnoscSterWys:F1}/{l.S.SprawnoscLotek:F1}/{l.S.SprawnoscSterKier:F1} ugi{l.S.Pogiecie[0]:F1}/{l.S.Pogiecie[1]:F1} t{l.Y.TrafienWNas}"); if (kiedy == "" && slad.Count > 20) slad.RemoveAt(0); }
+                if (kiedy == "" && (l.S.Poz.Y < 540 || l.S.Poz.Y > 660 || Math.Abs(l.Prze) > 27)) kiedy = St(); if (woda == "" && l.S.NaWodzie) woda = St(); });
+            if (l.PrzeMax > 60) System.Threading.Interlocked.Increment(ref obrot);
+            if (kiedy != "") System.Threading.Interlocked.Increment(ref zle);
+            w[k] = $"{od + k,4} {(kiedy == "" ? "OK " : "ŹLE")} trafień {l.Y.TrafienWNas}, {l.WysMin:F0}…{l.WysMax:F0} m, przechył do {l.PrzeMax:F0}" + (kiedy == "" ? "" : $"\n       granice: {kiedy}\n       woda: {woda}\n       koniec: {St()}" + (Environment.GetEnvironmentVariable("SLAD") == "1" ? "\n         " + string.Join("\n         ", slad) : ""));
+        });
+        foreach (var x in w) Console.WriteLine(x);
+        Console.WriteLine($"poza granicami {zle} z {ile}, przechył ponad 60° (utrata panowania albo rozbicie) {obrot}");
     }
     static double Blad(double a, double b) => Math.Abs(Math.IEEERemainder(a - b, 360));
+
+    static void Linka(Lot l, string id, double zycie) => l.Y.Instalacje[l.Y.Instalacja(id)].Zycie = zycie;
+    static (string, bool, string)[] Uszkodzony(Geometria geo, string co, Action<Lot>? stale, Action<Lot>? raz)
+    {
+        var l = new Lot(geo); l.Lec(5); l.Y.WrogCzas = -1; l.B.Rozkaz(BotyRozkazy.PilotKrazy, l.Y, l.S); l.Lec(40);
+        raz?.Invoke(l); l.Lec(200, () => stale?.Invoke(l));
+        return new[] { ($"krążenie, {co}: trzyma wysokość i przechył", l.WysMin > 540 && l.WysMax < 660 && l.PrzeMax < 27, $"{l}") };
+    }
 
     public static void Uruchom(Geometria geo, Action<string, bool, string> sprawdz)
     {
@@ -75,6 +115,11 @@ static class BotPilotTest
                 l.Lec(600, () => maks = Math.Max(maks, Math.Sqrt(Math.Pow(l.S.Poz.X - cx, 2) + Math.Pow(l.S.Poz.Z - cz, 2))));
                 return new[] { a, ("krążenie: zostaje w okolicy i na wysokości", maks < 7000 && l.WysMin > 540 && l.WysMax < 660 && l.PrzeMax < 27, $"do {maks / 1000:F1} km, {l}") };
             },
+            // krążenie po postrzale: stałe uszkodzenia zamiast losowej walki, granice jak w zwykłym krążeniu
+            () => Uszkodzony(geo, "dziury w prawym skrzydle, lotki na pół linki", l => Linka(l, "LINKA_LOT", 0.5), l => { foreach (var p in l.S.Pasy) if (p.Strona > 0) p.Dziury = 0.55; }),
+            () => Uszkodzony(geo, "staje prawy silnik, nikt nie robi chorągiewki", null, l => l.Y.K.Ustaw(Kabina.I("ZAP_P"), 0)),
+            () => Uszkodzony(geo, "przerwana linka steru wysokości", l => Linka(l, "LINKA_WYS", 0), null),
+            () => Uszkodzony(geo, "przerwana linka lotek", l => Linka(l, "LINKA_LOT", 0), null),
             () => {   // P.D.I. od bombardiera
                 var l = new Lot(geo, wys: 450); l.Lec(5);
                 foreach (var id in new[] { "CELOWNIK", "PDI" }) l.Y.K.Ustaw(Kabina.I(id), 1);
