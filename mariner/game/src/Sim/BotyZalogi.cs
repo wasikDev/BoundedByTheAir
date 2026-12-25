@@ -168,6 +168,7 @@ public class BotyZalogi
         for (int p = 0; p < 2; p++)   // zatarty silnik nie ruszy: bez prób i meldunku co kilka sekund
             if (s.Silniki[p].Zatarty && r.Akcja == (p == 0 ? "rozruch_L" : "rozruch_P")) return false;
         if (Ustaw(y, r)) return true;
+        if (r.Gotowe && Obejscia(y)) return true;   // rozruch skończony: obejścia awarii z katalogu (2026-12-25)
         switch (r.Akcja)
         {
             case "linka":   // linka agregatu: pociągnięcie = włącz i puść (zbocze liczy SystemyMechanik.Agregat)
@@ -180,6 +181,28 @@ public class BotyZalogi
                 y.UruchomSilnik(i, s);   // pompka, rozrusznik, AUTO RICH po zaskoczeniu (mechanik komputerowy)
                 rozruchCzekaj = 12;       // (zgadnięte) ~12 s do następnej próby, jeśli nie zaskoczy
                 return true;
+        }
+        return false;
+    }
+
+    /// <summary>Awarie z katalogu, które mechanik załatwia przełącznikiem na pulpicie (user 2026-12-25: „stoi przy awariach, ale ich nie naprawia”).
+    /// Pompy paliwa i przetłaczające obsługuje mechanik komputerowy (SystemyMechanik.cs); tu przetwornica i iskrowniki.</summary>
+    bool Obejscia(Systemy y)
+    {
+        if (y.Awarie.Contains(Awaria.Przetwornica) && y.K.Poz(Kabina.I("FE_INWERTER_WYB")) == 0)
+        {
+            y.K.Ustaw(Kabina.I("FE_INWERTER_WYB"), 1);
+            y.Meldunki.Add("Mechanik: przetwornica główna padła — przełączam na SPARE.");
+            return true;
+        }
+        for (int p = 0; p < 2; p++)
+        {
+            if (!y.Awarie.Contains(p == 0 ? Awaria.IskrownikL : Awaria.IskrownikP)) continue;
+            int zap = Kabina.I(p == 0 ? "ZAP_L" : "ZAP_P");
+            if (y.K.Poz(zap) == 2) continue;
+            y.K.Ustaw(zap, 2);   // (zgadnięte) jak w omówieniu misji: pozycja 2 = sprawny iskrownik
+            y.Meldunki.Add($"Mechanik: iskrownik {(p == 0 ? "lewego" : "prawego")} silnika nie daje iskry — zapłon na drugi.");
+            return true;
         }
         return false;
     }
