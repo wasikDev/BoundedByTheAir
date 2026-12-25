@@ -65,7 +65,8 @@ static class BotPilotTest
                 return new[] { ("bez silników: szybuje i siada na wodzie", l.Byl("oba silniki stoją") && l.S.NaWodzie && vy > -3 && !l.S.Urwane[0] && !l.S.Urwane[1] && !l.B.Pilot.Steruje, $"tuż nad wodą Vy {vy:F1} m/s, uderzenie {l.S.MaxUderzenieG:F1} g, kadłub rozbity {l.Y.KadlubRozbity}, {l}") };
             },
             () => {   // rozkazy: nawigator i krążenie
-                var l = new Lot(geo); l.B.Aktywne.Add("navigator"); l.Lec(5); l.B.Rozkaz(BotyRozkazy.PilotNawigator, l.Y, l.S);
+                var l = new Lot(geo); l.B.Aktywne.Add("navigator"); l.Lec(5); l.Y.WrogCzas = -1;   // bez Zero: lot trwa 14 min, a niebroniony samolot bywał strącany (walkę sprawdzają wrog i boty_celnosc)
+                l.B.Rozkaz(BotyRozkazy.PilotNawigator, l.Y, l.S);
                 double nam = l.Y.Misja.SektorNamiarDeg * Jedn.Deg, r = l.Y.Misja.SektorOdlKm * 1000, x = Math.Sin(nam) * r, z = -Math.Cos(nam) * r;
                 double Odl() => Math.Sqrt(Math.Pow(l.S.Poz.X - x, 2) + Math.Pow(l.S.Poz.Z - z, 2));
                 double o0 = Odl(); l.Lec(240); double o1 = Odl();
