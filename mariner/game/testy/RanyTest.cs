@@ -112,12 +112,15 @@ static class RanyTest
                 for (int z = 1; z <= 12; z++) { ObronaTest.Zbior = new(); ObronaTest.PrzelotDoRan(geo, uniki, z * 101); Zapisz(uniki ? "okret_uniki" : "okret_prosto", z, ObronaTest.Zbior); }
             ObronaTest.Zbior = null;
             for (int z = 1; z <= 10; z++) Zapisz("zero_4min", z, WrogTest.TrafieniaDoRan(geo, z * 77));
+            BotyCelnoscTest.Zbior = new(); int bl = WrogTest.Bledy; BotyCelnoscTest.Uruchom(geo); WrogTest.Bledy = bl;   // pięciu strzelców-botów się broni
+            for (int z = 0; z < BotyCelnoscTest.Zbior.Count; z++) Zapisz("zero_4min_boty", z, BotyCelnoscTest.Zbior[z]);
+            BotyCelnoscTest.Zbior = null;
         }
         var dane = System.IO.File.ReadAllLines(plik).Select(x => x.Split(';')).ToArray();
         foreach (var gr in dane.GroupBy(x => x[0]))
         {
             var biegi = gr.GroupBy(x => x[1]).ToArray(); var los = new Random(11); const int Powt = 200;
-            int traf = gr.Count(x => x.Length > 3); double ran = 0, ciezkich = 0, zab = 0, choc = 0; var kto = new double[Zaloga.Length]; var bron = new double[6];
+            int traf = gr.Count(x => x.Length > 3); double ran = 0, ciezkich = 0, zab = 0, choc = 0, osob = 0, ciezko = 0, wykrw = 0; var kto = new double[Zaloga.Length]; var bron = new double[6];
             foreach (var b in biegi)
                 for (int p = 0; p < Powt; p++)
                 {
@@ -136,10 +139,11 @@ static class RanyTest
                             zdr[i].Zran(cz, st, true, los);
                         }
                     }
-                    ran += tu; if (tu > 0) choc++; zab += zdr.Count(z => z.Zabity);
+                    ran += tu; if (tu > 0) choc++; zab += zdr.Count(z => z.Zabity); osob += zdr.Count(z => z.Stopien > 0); ciezko += zdr.Count(z => z.Stopien == 2);
+                    if (p < 20) foreach (var z in zdr) if (!z.Zabity) { for (int i = 0; i < 300 * 5 && !z.Zabity; i++) z.Krok(0.2, 1); if (z.Zabity) wykrw += Powt / 20.0; }   // 5 min po walce bez żadnego opatrunku
                 }
             double n = biegi.Length * Powt;
-            Console.WriteLine($"  {gr.Key}: przebić {(double)traf / biegi.Length:F1}, ran {ran / n:F2} (ciężkich {ciezkich / n:F2}) na 7 osób, na osobę {ran / n / Zaloga.Length:F2}; ktoś ranny w {100 * choc / n:F0}% przypadków; od razu zabitych {zab / n:F2}");
+            Console.WriteLine($"  {gr.Key}: przebić {(double)traf / biegi.Length:F1}, ran {ran / n:F2} (ciężkich {ciezkich / n:F2}) na 7 osób, na osobę {ran / n / Zaloga.Length:F2}; ktoś ranny w {100 * choc / n:F0}% przypadków, dana osoba w {100 * osob / n / Zaloga.Length:F0}% (stan ciężki {100 * ciezko / n / Zaloga.Length:F0}%); bez opatrunku po 5 min wykrwawionych {wykrw / n:F2}; od razu zabitych {zab / n:F2}");
             Console.WriteLine($"     kto: {string.Join(", ", kto.Select((v, i) => $"{Zaloga[i]} {v / n:F2}"))}; broń: {string.Join(", ", bron.Select((v, i) => (v, i)).Where(t => t.v > 0).Select(t => $"{(RodzajBroni)t.i} {t.v / n:F2}"))}");
         }
     }

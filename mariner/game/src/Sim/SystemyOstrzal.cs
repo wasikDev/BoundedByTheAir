@@ -18,7 +18,8 @@ public partial class Systemy
     public static double WrogOdleglosc = 8000;
     public bool WrogJest { get { foreach (var w in Wrogowie) if (w.Jest) return true; return false; } }
     /// <summary>Skutki jednego trafienia Zero w samolocie (awarie, instalacje, dziury w skrzydłach): 3 od 2026-12-22 (wcześniej 1,4).
-    /// Po PR 195 mamy ok. 11–13 trafień na 4 min walki; przy 1,4 poza przeciekiem dna coś psuło się w 9 z 24 walk, przy 3 w 16 z 24. Zgadnięte.</summary>
+    /// Po PR 195 mamy ok. 11–13 trafień na 4 min walki; przy 1,4 poza przeciekiem dna coś psuło się w 9 z 24 walk, przy 3 w 16 z 24. Zgadnięte.
+    /// Od 2026-12-25 trafień jest ok. 2,5 razy więcej (naprawiony nalot w Mysliwiec), mnożnik bez zmian.</summary>
     public static double MnoznikObrazen = 3.0;
     /// <summary>To samo dla ran załogi (RanyZalogi.Skutek) — osobno, żeby mocniejsze uszkodzenia samolotu nie zabijały częściej ludzi.</summary>
     public static double MnoznikRan = 1.4;
