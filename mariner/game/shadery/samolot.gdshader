@@ -20,6 +20,7 @@ uniform float ma_orm = 0.0;
 uniform float ma_ao = 0.0;
 uniform float ma_normal = 0.0;
 uniform float sila_normal = 1.0;
+uniform float napisy = 0.0;         // 1 = napisy eksploatacyjne z RC5C: cienkie siatki nad poszyciem, tło atlasu przezroczyste
 uniform float kolor_wierzch = 0.0;   // kolory wierzchołków (napęd R-2600 w RC5A)
 uniform vec3 kolor_wnetrza : source_color = vec3(0.435, 0.498, 0.385);   // Interior Green #687552 rozjaśniony o odbicia, które ma sprzęt z sond; jak wykładzina burt (KokpitMechanik.UjednolicWnetrze)
 uniform float x_nasady = 1.25;
@@ -200,7 +201,11 @@ void fragment() {
 	float rough = szorstkosc;
 	float met = metal;
 	vec3 orm = vec3(1.0);
-	if (ma_kolor > 0.5) alb *= texture(tex_kolor, UV).rgb;
+	if (ma_kolor > 0.5) {
+		vec4 tk = texture(tex_kolor, UV);
+		if (napisy > 0.5 && (tk.a < 0.45 || !FRONT_FACING)) discard;
+		alb *= tk.rgb;
+	}
 	if (kolor_wierzch > 0.5) alb *= COLOR.rgb;
 	if (ma_orm > 0.5) { orm = texture(tex_orm, UV).rgb; rough *= orm.g; met *= orm.b; }
 	if (tryb < 0.5) {
