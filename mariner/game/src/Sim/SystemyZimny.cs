@@ -74,6 +74,7 @@ public partial class Systemy
         {   // po zmroku: przedziały przyciemnione (DIM; RED dawał całe wnętrze na czerwono), podświetlenie tablicy i lampka mechanika (jasności zgadnięte)
             U("FE_POKRETLO_37", 1);
             if (K.Wart(Kabina.I("FE_PODSW_1")) < 0.3f) U("FE_PODSW_1", 0.5f);
+            foreach (var g in new[] { "A", "B", "C" }) if (K.Wart(Kabina.I($"FE_LAMPY_{g}")) < 0.3f) U($"FE_LAMPY_{g}", 0.5f);
             if (Pz("FE_LAMPA") == 0) U("FE_LAMPA", 1);
             zrobione.Add("światło nocne");
         }
