@@ -29,6 +29,44 @@ public partial class Kokpit
         (Alarm.Predkosc, "PIV_NEEDLE_01", "", 0), (Alarm.Predkosc, "PIV_NEEDLE_12", "", 0), (Alarm.Podcisnienie, "PIV_NEEDLE_10", "", 0),
     };
 
+    // Tablice mechanika z mechanik_v2.py: początek ramy w układzie modelu, c/s = cos/sin obrotu, lampki (u w prawo od operatora, v w górę).
+    // Ramy F27/F28 i listy lampek są przepisane ze skryptu (lampa_oslonieta); zmiana tam = zmiana tutaj. Głębokość płyty N0 = 0,005.
+    sealed record PanelLampek(Vector3 O, float C, float S, (float U, float V)[] Lampki)
+    {
+        public Vector3 DirU => new(-C, 0, -S);
+        public Vector3 DirN => new(S, 0, -C);
+    }
+    const float GlebiaPlyty = 0.005f;
+    static readonly PanelLampek PanelTablica27 = new(new Vector3(0.132f, 3.35f, 6.86f), 0.86603f, 0.5f, new[]
+    {
+        (-.0341f, .2519f), (.0327f, .2519f), (-.0341f, .1817f), (.0327f, .1817f), (-.0473f, .0608f), (.0438f, .0608f),
+        (-.0500f, -.0365f), (.0500f, -.0365f), (-.0306f, -.2449f), (.0299f, -.2449f),
+    });
+    static readonly PanelLampek PanelTablica28 = new(new Vector3(0.421f, 3.32f, 6.951f), 0.98769f, 0.15643f, new[]
+    {
+        (-.0882f, .3182f), (.0978f, .3182f), (-.0777f, .2475f), (.0039f, .2475f), (.0829f, .2475f),
+        (-.0908f, -.0228f), (.0917f, -.0237f), (-.0522f, -.1687f), (.0548f, -.1687f),
+    });
+
+    /// <summary>Lampka tablicy mechanika najbliższa zegarowi (po stronie L/P, gdy da się); null = nie ta tablica.</summary>
+    static (Vector3 Pos, Basis B)? LampkaTablicy(string piv, Vector3 srodek, int strona)
+    {
+        var pn = piv.Contains("_SW_") ? PanelTablica28 : PanelTablica27;
+        var d = srodek - pn.O; float u0 = d.Dot(pn.DirU), v0 = d.Y;
+        if (Mathf.Abs(d.Dot(pn.DirN)) > 0.03f) return null;   // pivot nie leży na tej tablicy
+        bool bokTylkoP27 = pn == PanelTablica27 && strona != 0;
+        float best = float.MaxValue; (float U, float V) wyb = default;
+        foreach (var l in pn.Lampki)
+        {
+            float kara = bokTylkoP27 && Math.Sign(l.U) != strona ? 1000f : 0f;
+            float dd = (l.U - u0) * (l.U - u0) + (l.V - v0) * (l.V - v0) + kara;
+            if (dd < best) { best = dd; wyb = l; }
+        }
+        // soczewka (AP_mleczne w STATION_FE.glb) leży dokładnie w (u, v) lampki, o 3,5 mm przed płytą — sprawdzone na siatce modelu
+        var pos = pn.O + pn.DirN * (GlebiaPlyty + 0.0035f) + pn.DirU * wyb.U + Vector3.Up * wyb.V;
+        return (pos, new Basis(pn.DirU, Vector3.Up, pn.DirN));
+    }
+
     void ZbudujKontrolki()
     {
         var gr = new Gradient(); gr.SetColor(0, new Color(1, 1, 1, 0.45f)); gr.SetColor(1, new Color(1, 1, 1, 0));
@@ -43,7 +81,15 @@ public partial class Kokpit
             float przod = fe ? -1 : 1, r = fe ? 0.0295f : 0.037f;
             var b = t.Basis.Orthonormalized();
             var kat = strona * Mathf.Pi / 4;
-            var w = new Node3D { Name = $"KONTROLKA_{a}", Visible = false, Transform = new Transform3D(b, srodek + b * new Vector3(Mathf.Sin(kat) * r * przod, Mathf.Cos(kat) * r, 0.006f * przod)) };
+            var tr = new Transform3D(b, srodek + b * new Vector3(Mathf.Sin(kat) * r * przod, Mathf.Cos(kat) * r, 0.006f * przod));
+            // tablice mechanika mają własne lampki (mechanik_v2.py): światło ma stać na ich soczewce, a nie na obrzeżu zegara
+            if (fe)
+            {
+                string nm = a.ToString();
+                int bok = nm.EndsWith("L") ? -1 : nm.EndsWith("P") ? 1 : 0;
+                if (LampkaTablicy(piv, srodek, bok) is { } lt) { tr = new Transform3D(lt.B, lt.Pos); przod = 1; }
+            }
+            var w = new Node3D { Name = $"KONTROLKA_{a}", Visible = false, Transform = tr };
             n.GetParent().AddChild(w);
             StandardMaterial3D M(bool blask) => new()
             {
@@ -52,8 +98,8 @@ public partial class Kokpit
                 BlendMode = blask ? BaseMaterial3D.BlendModeEnum.Add : BaseMaterial3D.BlendModeEnum.Mix, AlbedoTexture = blask ? plama : null,
             };
             var k = new Kontrolka { A = a, Wezel = w, Oko = M(false), Blask = M(true) };
-            w.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.0048f, Height = 0.0096f, RadialSegments = 14, Rings = 7 }, MaterialOverride = k.Oko, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
-            w.AddChild(new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(0.036f, 0.036f) }, MaterialOverride = k.Blask, Position = new Vector3(0, 0, 0.004f * przod), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+            w.AddChild(new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.0036f, Height = 0.0072f, RadialSegments = 14, Rings = 7 }, MaterialOverride = k.Oko, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
+            w.AddChild(new MeshInstance3D { Mesh = new QuadMesh { Size = new Vector2(0.030f, 0.030f) }, MaterialOverride = k.Blask, Position = new Vector3(0, 0, 0.004f * przod), CastShadow = GeometryInstance3D.ShadowCastingSetting.Off });
             kontrolki.Add(k);
         }
     }
