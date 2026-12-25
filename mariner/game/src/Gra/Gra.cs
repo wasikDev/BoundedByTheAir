@@ -1433,7 +1433,7 @@ public partial class Gra : Node3D
             float ruchGlowy = SilaRuchuGlowy() * (WidokLornetki ? 0.3f : 1);   // lornetka: łokcie przy ciele, głowa mniej kiwa
             if (!NaZewnatrz) { var dk = Drgania.Kabina() * (celownikWidok ? 0 : MojFotel() >= 0 && BronFotela(MojFotel()) >= 0 ? 0.3f : 1); wzgl += new W3(dk.X, dk.Y, dk.Z); }   // drży kabina, horyzont stoi
             kamSw = poz + q.Obroc(wzgl + glowaCiala.Poz * ruchGlowy);
-            var kg = V3(glowaCiala.Kat) * ruchGlowy;
+            var kg = V3(glowaCiala.Kat) * ruchGlowy + V3(BujanieChodu.Kat(W(BujanieOczu()))) * (WidokLornetki ? 0.3f : 1);
             kamBaza = WSwiecie ? KameraPlywaka() : new Basis(lornetkaQ) * Basis.FromEuler(kg) * lok * (WidokLornetki ? RekaLornetki() : Basis.Identity) * Drgania.Glowa() * wstrzas.Obrot(Ustawienia.D.KomfortKamery, WidokLornetki ? FovLornetki : fovAkt) * PrzechylKamery((float)delta);   // drżenie głowy: silniki, fale, trzepotanie (Drgania.cs)
         }
         else
@@ -1723,7 +1723,7 @@ public partial class Gra : Node3D
             if (!Ustawienia.D.KomfortKamery && postawa.S == PostawaZalogi.Stan.Stoi)
             {   // kołysanie w rytm kroków
                 var (kp, kg) = chod.Kolysanie();
-                baza += new Basis(Vector3.Up, ja.Yaw) * new Vector3((float)kp, (float)kg, 0);
+                baza += new Basis(Vector3.Up, ja.Yaw) * new Vector3((float)kp, (float)kg, 0) + BujanieOczu();
             }
         }
         if (siadT < 1) baza += siadOczy * Reszta(siadT);
@@ -1927,12 +1927,15 @@ public partial class Gra : Node3D
         double pdx = 0, pds = 0;
         // nieprzytomny albo zabity poza fotelem: ciało bezwładne (pada, ślizga się, lata), do 2026-12-21 stało wyprostowane
         postawa.Bezwladny = !Sprawny();
-        if (fotel >= 0) postawa.Reset();
+        if (ostatniaTel is { } tn && tn.Length >= Tel.Ile && tn[Tel.Pauza] < 0.5f)   // w środku masy, dla widoku idących postaci (KrokiAwatara)
+            niepokojSamolotu.Krok(dt, -new W3(tn[Tel.SilaX], tn[Tel.SilaY], tn[Tel.SilaZ]), 0, 0, 0);
+        if (fotel >= 0) { postawa.Reset(); bujanie.Reset(); }
         else if (ostatniaTel is { } tp && tp.Length >= Tel.Ile && tp[Tel.Pauza] < 0.5f && dt > 0)
         {
             var r = new W3(ja.Poz.X, ja.Poz.Y + 1.0, ja.Poz.Z) - sim.SrodekMasyModelu;   // tułów ~1 m nad stopami
             var g = PostawaZalogi.Odczuwana(PostawaZalogi.Sila(new W3(tp[Tel.SilaX], tp[Tel.SilaY], tp[Tel.SilaZ]), qKlatki),
                 new W3(tp[Tel.OmX], tp[Tel.OmY], tp[Tel.OmZ]), new W3(tp[Tel.EpsX], tp[Tel.EpsY], tp[Tel.EpsZ]), r);
+            KrokBujania(dt, g);
             int upadki = postawa.Upadki, wyrwania = postawa.Wyrwania;
             var stanPrzed = postawa.S;
             // chwyt (Shift): trzymaj się czegoś w zasięgu ręki; siła rąk zależy od rany
@@ -1997,6 +2000,7 @@ public partial class Gra : Node3D
                 }
                 ruch *= (float)mn;
             }
+            ruch *= (float)bujanie.Mnoznik;   // pod górę, w zakręcie i w turbulencji wolniej (Sim/BujanieChodu.cs)
             if (wn.Jest && postawa.S == PostawaZalogi.Stan.Stoi)
             {   // strome schodki i próg tunelu ogonowego: w pionie najwyżej 0,7 m/s (C); przy grodzi ciało samo trafia w drzwi
                 double nach = wn.Nachylenie(ja.Poz.X, ja.Poz.Z, ja.Poz.Y);
@@ -2007,6 +2011,7 @@ public partial class Gra : Node3D
                 var (rx, rs) = chod.Rozped(dt, ruch.X, ruch.Z);
                 ruch = new Vector3((float)rx, 0, (float)rs);
                 if (wn.Jest && Mathf.Abs(ruch.Z) > Mathf.Abs(ruch.X) && Mathf.Abs(ruch.Z) > 1e-6f) ruch.X += (float)wn.KuDrzwiom(ja.Poz.X, ja.Poz.Y, ja.Poz.Z, ruch.Z);
+                ruch += new Vector3((float)(bujanie.VX * dt), 0, (float)(bujanie.VS * dt));   // szarpnięcie samolotu lekko spycha idącego
             }
             else { chod.Reset(); ruch = Vector3.Zero; }
             ruch += new Vector3((float)pdx, 0, (float)pds);
@@ -2058,6 +2063,21 @@ public partial class Gra : Node3D
     Vector3 siadOczy; float siadT = 1;                              // przesunięcie oczu do starego miejsca
     Quaternion obrotPatrz = Quaternion.Identity; float obrotT = 1;   // obrót do starego kierunku (u klienta zaczyna się przed zgodą hosta na fotel)
     Vector3 oczyKlatki; int fotelKlatki = -2;
+
+    readonly BujanieChodu bujanie = new(), niepokojSamolotu = new();
+
+    /// <summary>Raz na klatkę poza fotelem: jak manewry i turbulencja wpływają na chód (g = odczuwane w miejscu gracza).</summary>
+    void KrokBujania(double dt, W3 g)
+    {
+        bool stoi = postawa.S == PostawaZalogi.Stan.Stoi;
+        var c = !stoi || Zewnatrz || hud.MenuWidoczne || hud.Pisze ? Vector2.Zero : Wejscie.Chod();
+        var kier = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y);
+        bujanie.Krok(dt, g, kier.X, kier.Z, stoi ? Math.Sqrt(chod.VX * chod.VX + chod.VS * chod.VS) : 0, postawa.TrzymaSieStojac);
+    }
+
+    /// <summary>Wychylenie oczu idącego, m w układzie samolotu; suwak „Drgania kabiny” skaluje, Komfort kamery wyłącza.</summary>
+    Vector3 BujanieOczu() => Ustawienia.D.KomfortKamery || MojFotel() >= 0 || NaZewnatrz || postawa.S != PostawaZalogi.Stan.Stoi
+        ? Vector3.Zero : V3(bujanie.Oczy(chod.Faza, ja.Yaw)) * Drgania.Sila;
 
     void ObrocPlynnie(float yaw, float pitch)
     {
@@ -2546,6 +2566,8 @@ public partial class Gra : Node3D
         wych += (0.4f * Mathf.Clamp(v / 1.0f, 0, 1) - wych) * Mathf.Min(1, dt / 0.15f);
         kroki[a] = (faza, wych);
         if (wych < 0.01f) return;
+        if (niepokojSamolotu.Niepokoj > 0.01 && a.GetNodeOrNull<Node3D>("Biodra") is Node3D bt)   // gdy rzuca, idzie szeroko, kołysząc tułowiem (do 4°, na oko)
+            bt.RotateObjectLocal(Vector3.Back, 0.07f * (float)niepokojSamolotu.Niepokoj * (wych / 0.4f) * Mathf.Sin(faza));
         if (utyka != 0 && a.GetNodeOrNull<Node3D>("Biodra") is Node3D bi)   // tułów przechyla się na zdrową nogę, gdy ranna jest obciążona
             bi.RotateObjectLocal(Vector3.Back, 0.16f * utyka * (wych / 0.4f) * Mathf.Max(0, Mathf.Sin(faza) * utyka));
         foreach (var (lit, zn) in new[] { ("L", 1f), ("P", -1f) })

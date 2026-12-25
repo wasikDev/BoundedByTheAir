@@ -29,7 +29,7 @@ public partial class Gra
         if (!chodStart) { chodStart = true; foreach (var k in klawisze) Input.ActionPress(k); }
         if (czasGry < koniec) return;
         foreach (var k in klawisze) Input.ActionRelease(k);
-        GD.Print($"CHOD {co}: fotel {MojFotel()}, stopy {ja.Poz}, droga {ja.Poz.DistanceTo(chodPoz0):F2} m, skok oczu na klatkę {chodSkok * 100:F1} cm, obrót {chodObrot:F1}°");
+        GD.Print($"CHOD {co}: fotel {MojFotel()}, stopy {ja.Poz}, droga {ja.Poz.DistanceTo(chodPoz0):F2} m, skok oczu na klatkę {chodSkok * 100:F1} cm, obrót {chodObrot:F1}°, chód ×{bujanie.Mnoznik:F2}, niepokój {bujanie.Niepokoj:F2}, bujanie oczu {BujanieOczu().Length() * 100:F1} cm");
         chodEtap++; chodStart = false; chodSkok = chodObrot = 0; chodPoz0 = ja.Poz;
         if (chodEtap == EtapyChodu.Length) GetTree().Quit();
     }
