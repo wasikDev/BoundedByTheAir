@@ -110,7 +110,7 @@ public static partial class Kabina
         M("ICS_PRZYCISK", "Interkom: przycisk wywołania (pulpit 15)");
         // ---- koła trymerów (AN rys. 14) ----
         C("TRYM_W", "Trymer steru wysokości (koło przy pilocie)", -1, 1, 0, v => v > 0.01f ? $"nos w górę {v * 100:F0}%" : v < -0.01f ? $"nos w dół {-v * 100:F0}%" : "neutralnie");
-        C("TRYM_L", "Trymer lotek (koło przy pilocie)", -1, 1, 0, v => v > 0.01f ? $"w prawo {v * 100:F0}%" : v < -0.01f ? $"w lewo {-v * 100:F0}%" : "neutralnie");
+        C("TRYM_L", "Trymer lotek (koło przy pilocie)", -1, 1, (float)Samolot.TrymLotPrzelot, v => v > 0.01f ? $"w prawo {v * 100:F0}%" : v < -0.01f ? $"w lewo {-v * 100:F0}%" : "neutralnie");
         C("TRYM_K", "Trymer steru kierunku (koło przy 2. pilocie)", -1, 1, 0, v => v > 0.01f ? $"w prawo {v * 100:F0}%" : v < -0.01f ? $"w lewo {-v * 100:F0}%" : "neutralnie");
         // ---- kwadrant sufitowy (AN rys. 22) ----
         C("PRZEP_L", "Przepustnica L (kwadrant)", 0, 1, 0.05f, v => v < 0.03f ? "IDLE" : Proc(v));

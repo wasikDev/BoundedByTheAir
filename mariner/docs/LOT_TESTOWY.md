@@ -75,6 +75,7 @@ Wartości przyjęte, bez pomiaru PBM: 0,67 (typowe dla profili NACA 230xx), zani
 | --- | --- | --- |
 | Moc na wysokości (`Silnik.SprezNiski`, `SprezWysoki`) | 1757 KM na 3200 ft, 1453 KM na 15 000 ft (2600 obr/min); 188 kt i +305 ft/min na 16 100 ft, prawie zero wznoszenia na 19 800 ft (51 330 lb) | [R-2600](https://en.wikipedia.org/wiki/Wright_R-2600_Twin_Cyclone): 1750 KM / 3200 ft, 1450 KM / 15 000 ft, bez podanego wariantu; źródło wtórne PBM-3D: 183 kt na 16 100 ft, pułap 19 800 ft |
 | Siły na sterach (`Samolot.Wychylenie`) | jeden pilot wychyla do oporu do 115 kt (ster wysokości) lub 125 kt (lotki, kierunek), wyżej (V₀/V)² tego; siły dwóch pilotów się dodają; trymer zdejmuje siłę | instrukcja: siły bywają za duże dla jednego pilota; prędkości zgadnięte |
+| Trymer lotek (`TRYM_L`, `Samolot.TrymLot`) | koło do oporu = 15% lotek; na starcie 8% w prawo, co przy ok. 135–140 kt równoważy reakcję śmigieł (przechył w lewo); przy innej prędkości i mocy trzeba dotrymować | zakres zgadnięty, położenie startowe dobrane próbą |
 | Wyrwanie z 210 kt | jeden pilot pogina skrzydło, dwóch albo jeden z pełnym trymerem do góry je urywa | decyzja 2026-12-05: skrzydło da się urwać |
 | Przechylanie (`SkutecznoscLotek` 0,27, było 0,45) | 16°/s przy 120 kt (było 27), 13°/s przy 180 kt (było 43) | typowe kryterium pb/2V ok. 0,07; brak danych PBM |
 | Vne (`Samolot.VneKt`) | 210 kt do 52 000 lb, 205 przy 54 000, 195 przy 56 000; flatter dalej przy 1,25 × | AN 01-35ED-1 § 17 |
