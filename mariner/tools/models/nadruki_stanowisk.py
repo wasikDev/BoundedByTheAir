@@ -58,7 +58,7 @@ NAPISY = {
     "NAV_DRZWICZKI": "STOWAGE",
     # radar: od 2026-12-19 model AN/APS-15 (radar_aps15.py) ma napisy na płytach — bez nadruków
 }
-PLIKI = {"mechanik": ["STATION_FE.glb", "STATION_APU.glb", "KONSTRUKCJA_MECHANIK.glb"],
+PLIKI = {"mechanik": ["STATION_FE.glb", "STATION_APU.glb", "OTOCZENIE_MECHANIKA.glb"],
          "radio": ["STATION_RADIO.glb"], "nawigator": ["STATION_NAV.glb"]}
 FOTEL = {"mechanik": "engineer", "radio": "radio", "nawigator": "navigator", "radar": "radar"}
 WYSOKOSCI = {"radar": (0.0065, 0.0055, 0.0045)}       # wysokość liter [m] do wypróbowania po kolei

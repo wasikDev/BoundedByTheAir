@@ -17,7 +17,7 @@ public partial class Kokpit
     // części nazw materiałów z literami i tarczami; atlasy nawigatora i środka (meble, mapy) dostają tylko filtr
     static readonly string[] MaterialyNapisow =
     {
-        "INST_Tarcza", "INT_Tabliczka", "KP_legend", "KP_plate", "NADRUKI_PILOTOW", "PU_napisy", "NADRUKI_STANOWISK", "FE2_NAPISY", "FE2_TARCZE",
+        "INST_Tarcza", "INT_Tabliczka", "KP_legend", "KP_plate", "NADRUKI_PILOTOW", "PU_napisy", "NADRUKI_STANOWISK", "FE2_NAPISY", "FEO_NAPISY", "FE2_TARCZE",
         "NAV2_NAPISY", "NAV2_TARCZE", "RADIO_NAPISY", "RADIO_TARCZE", "RADAR_panele", "BOM_panele", "LOOP_DIAL",
     };
     static readonly string[] MaterialyZUkosa = { "NAV_ATLAS", "RADIO_ATLAS", "RADIO_DIAL" };

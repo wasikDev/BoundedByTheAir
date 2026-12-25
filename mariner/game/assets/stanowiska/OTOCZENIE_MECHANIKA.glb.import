@@ -3,13 +3,13 @@
 importer="scene"
 importer_version=1
 type="PackedScene"
-uid="uid://sdua6sk6517e"
-path="res://.godot/imported/KONSTRUKCJA_MECHANIK.glb-aaed696bd587119698db270e6eceb3d6.scn"
+uid="uid://b46dgor1arci8"
+path="res://.godot/imported/OTOCZENIE_MECHANIKA.glb-7b3911dff511c6ad77f30884d53f8ce4.scn"
 
 [deps]
 
-source_file="res://assets/stanowiska/KONSTRUKCJA_MECHANIK.glb"
-dest_files=["res://.godot/imported/KONSTRUKCJA_MECHANIK.glb-aaed696bd587119698db270e6eceb3d6.scn"]
+source_file="res://assets/stanowiska/OTOCZENIE_MECHANIKA.glb"
+dest_files=["res://.godot/imported/OTOCZENIE_MECHANIKA.glb-7b3911dff511c6ad77f30884d53f8ce4.scn"]
 
 [params]
 
