@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://cojcb2mu8k27r"
-path="res://.godot/imported/STATION_FE_AP_OPLOT_N.png-dafb2ae0700648b65e94c29cd496ae7e.ctex"
+uid="uid://2n1ctb40rvl"
+path="res://.godot/imported/STATION_FE_FEG_TARCZE.jpg-618f04a707758a079b8632efdb2f9427.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "df0fc87f77dfedfaa8ecd6c06e93bb29"
+"md5": "ca95c2129d32192968a131a4b954e759"
 }
 
 [deps]
 
-source_file="res://assets/stanowiska/STATION_FE_AP_OPLOT_N.png"
-dest_files=["res://.godot/imported/STATION_FE_AP_OPLOT_N.png-dafb2ae0700648b65e94c29cd496ae7e.ctex"]
+source_file="res://assets/stanowiska/STATION_FE_FEG_TARCZE.jpg"
+dest_files=["res://.godot/imported/STATION_FE_FEG_TARCZE.jpg-618f04a707758a079b8632efdb2f9427.ctex"]
 
 [params]
 
