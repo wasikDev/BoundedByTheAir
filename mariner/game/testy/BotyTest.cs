@@ -211,6 +211,15 @@ static class BotyTest
         S("mechanik: otworzył klapę i zamknął za sobą (1)", otwarta && y.K.Poz(kl) == 0 ? 1 : 0, 1, 1);
         S("mechanik: nie przechodzi przez zamkniętą klapę (klatki)", wPodlodze, 0, 0);
 
+        // obejścia awarii z katalogu: przetwornica → SPARE, iskrownik → zapłon na drugi (2026-12-25)
+        var y2 = new Systemy { LosoweAwarie = false }; var s2 = new Samolot(geo, 50000); s2.Wiatr.Turbulencja = 0; s2.Wiatr.PredkoscKt = 0;
+        s2.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); y2.PoUstawieniu(s2, true);
+        var b2 = new BotyZalogi(9) { FotelMechanika = fotel }; b2.Aktywne.Add("engineer");
+        y2.Wywolaj(Awaria.Przetwornica, s2); y2.Wywolaj(Awaria.IskrownikL, s2);
+        for (int i = 0; i < 20 * 120; i++) { s2.Krok(Dt); b2.Krok(Dt, s2, y2); y2.Krok(Dt, s2); }
+        S("mechanik: przetwornica na SPARE", y2.K.Poz(Kabina.I("FE_INWERTER_WYB")), 1, 1);
+        S("mechanik: iskrownik L — zapłon na drugi", y2.K.Poz(Kabina.I("ZAP_L")), 2, 2);
+
         // pożar w kadłubie (stanowisko radia): bot bierze gaśnicę, idzie do ognia i gasi; potem wraca na fotel
         y.ZapalKadlub(1);
         double tGasi = -1, tZgasl = -1, tDom = -1;
