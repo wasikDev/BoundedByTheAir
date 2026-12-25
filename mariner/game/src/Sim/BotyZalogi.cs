@@ -264,6 +264,7 @@ public class BotyZalogi
                 if (Chod.PozaFotelem && !Chod.Idz(dt, stanie, y.K, MozeIsc(s))) return;
                 if (Math.Abs(m.X - Chod.Poz.X) + Math.Abs(m.Z - Chod.Poz.Z) > 0.1) Chod.Obroc(Math.Atan2(-(m.X - Chod.Poz.X), -(m.Z - Chod.Poz.Z)), dt);
             }
+            if (naprawaT == 0) y.Meldunki.Add($"Mechanik: jestem na miejscu — naprawiam {ins.Nazwa}, jeszcze ok. {ins.CzasNaprawy * CzasNaprawyMnoznik:F0} s.");   // bez tego stał przy usterce i wyglądał na bezczynnego
             naprawaT += dt;
             if (naprawaT >= ins.CzasNaprawy * CzasNaprawyMnoznik) { y.NaprawInstalacje(naprawa, m, s); naprawa = -1; }
             return;
