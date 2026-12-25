@@ -1,5 +1,5 @@
 // Stanowisko mechanika w grze: model STATION_FE.glb (tools/models/mechanik_v2.py na układzie GPT MECHANIK v26),
-// konstrukcja nad nim (KONSTRUKCJA_MECHANIK.glb) i agregat prądotwórczy (STATION_APU.glb). Ten sam układ współrzędnych
+// otoczenie i fotel (OTOCZENIE_MECHANIKA.glb: GPT RC6A przez tools/models/mechanik_otoczenie.py) i agregat prądotwórczy (STATION_APU.glb). Ten sam układ współrzędnych
 // co model samolotu. Węzły PIV_FE_* nazwane numerami z rysunków AN 01-35ED-1 (rys. 24–28).
 // Wskazówki: tarcze patrzą w stronę mechanika (−Z lokalnie), obrót +θ wokół lokalnego Z = zgodnie z zegarem dla patrzącego.
 // Kąty spoczynkowe wskazówek zmierzone z geometrii GLB (koniec wskazówki), skale dobrane do atlasów tarcz modelu.
@@ -14,7 +14,7 @@ public partial class Kokpit
 {
     public static readonly string[] SciezkiStanowisk =
     {
-        "res://assets/stanowiska/STATION_FE.glb", "res://assets/stanowiska/KONSTRUKCJA_MECHANIK.glb", "res://assets/stanowiska/STATION_APU.glb",
+        "res://assets/stanowiska/STATION_FE.glb", "res://assets/stanowiska/OTOCZENIE_MECHANIKA.glb", "res://assets/stanowiska/STATION_APU.glb",
         "res://assets/stanowiska/STATION_RADIO.glb", "res://assets/stanowiska/KONSTRUKCJA_PRZEDZIAL.glb",
         "res://assets/stanowiska/STATION_NAV.glb", "res://assets/stanowiska/STATION_RADAR.glb", "res://assets/stanowiska/NADRUKI_STANOWISK.glb",
         "res://assets/stanowiska/NAPED_RAMY_DZ.glb", "res://assets/stanowiska/SRODEK_TYL_WYPOSAZENIE.glb",
@@ -36,12 +36,27 @@ public partial class Kokpit
                         if (!c.Name.ToString().StartsWith("NADRUK_FE_APU_LINKA")) c.QueueFree();
             if (sc.EndsWith("SRODEK_TYL_WYPOSAZENIE.glb")) UjednolicWnetrze(n);
             if (sc.EndsWith("SZKIELET_TYL.glb")) CienSzkieletu(n);
+            if (sc.EndsWith("OTOCZENIE_MECHANIKA.glb")) FarbyKokpitu(n);
             foreach (var szyby in Siatki(n))
                 if (szyby.Name.ToString().StartsWith("SZYBY")) SamolotWizual.ZrobSzybe(szyby);   // to samo szkło co reszta oszklenia
             AddChild(n);
             lista.Add(n);
         }
         return lista;
+    }
+
+    /// <summary>Części z farbami KP_* bez tekstur dostają materiały z KOKPIT_1_0.glb: te same mapy, jeden komplet w pamięci.</summary>
+    void FarbyKokpitu(Node n)
+    {
+        var farby = new Dictionary<string, Material>();
+        foreach (var wezel in new[] { "KOKPIT_BAZA", "KOKPIT_DETAL" })
+            if (FindChild(wezel, true, false) is MeshInstance3D { Mesh: { } mesh })
+                for (int s = 0; s < mesh.GetSurfaceCount(); s++)
+                    if (mesh.SurfaceGetMaterial(s) is { } m && m.ResourceName.StartsWith("KP_")) farby[m.ResourceName] = m;
+        foreach (var mi in Siatki(n))
+            for (int s = 0; s < (mi.Mesh?.GetSurfaceCount() ?? 0); s++)
+                if (mi.Mesh!.SurfaceGetMaterial(s) is { } m && farby.TryGetValue(m.ResourceName, out var f)) mi.SetSurfaceOverrideMaterial(s, f);
+                else if (mi.Mesh.SurfaceGetMaterial(s) is { } z && z.ResourceName.StartsWith("KP_")) GD.Print("Kokpit: farba spoza kokpitu " + z.ResourceName);
     }
 
     /// <summary>Wręgi, podłużnice i nity z cieniem słońca liczonym bliżej osi kadłuba (szkielet.gdshader).</summary>

@@ -36,8 +36,8 @@ public partial class Kokpit
     };
 
     // uchwyty gaśnic (AN: bombardier, mechanik, przejście przy pokładzie lotniczym 5 lb, kadłub tylny przed wieżyczką grzbietową;
-    // rys. SAD s. 85 poz. 29), każda na ścianie: gródź 5, prawa burta, gródź 11, gródź 24. Do 2026-12-22 wisiały w powietrzu, a 3. w drzwiach.
-    static readonly Vector3[] PozGasnic = { new(0.60f, 1.35f, 2.76f), new(1.115f, 2.55f, 6.30f), new(0.03f, 1.45f, 5.755f), new(0.36f, 1.85f, 12.12f) };
+    // rys. SAD s. 85 poz. 29), każda na ścianie: gródź 5, prawa burta (przed wiązką przewodów OTOCZENIE_MECHANIKA), gródź 11, gródź 24. Do 2026-12-22 wisiały w powietrzu, a 3. w drzwiach.
+    static readonly Vector3[] PozGasnic = { new(0.60f, 1.35f, 2.76f), new(1.055f, 2.55f, 6.30f), new(0.03f, 1.45f, 5.755f), new(0.36f, 1.85f, 12.12f) };
     static readonly Vector3[] SciankaGasnic = { Vector3.Back, Vector3.Right, Vector3.Forward, Vector3.Forward };   // w którą stronę jest ściana
     static readonly Vector3 PozPrzekladni = new(0.0f, 3.02f, 9.95f), PozKorbyUchwyt = new(-0.70f, 1.75f, 9.94f);
 
