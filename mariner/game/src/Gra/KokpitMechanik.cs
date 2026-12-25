@@ -199,9 +199,9 @@ public partial class Kokpit
         // lampki pomp przetłaczających (rys. 28-33): czerwone szkiełka obok napisu FUEL TRANSFER (położenie z modelu, C)
         var czer = new Color(1f, 0.1f, 0.05f);
         // materiał MAT_FE_SW_LAMP_28 obejmuje trzy szkiełka naraz (zasilanie i dwie pompy), więc każda lampka to osobna nakładka
-        lampyPrzetl[0] = LampkaW(new Vector3(0.450f, 3.295f, 6.936f), czer);
-        lampyPrzetl[1] = LampkaW(new Vector3(0.395f, 3.295f, 6.926f), czer);
-        lampkaZasil = LampkaW(new Vector3(0.418f, 3.455f, 6.936f), czer);
+        lampyPrzetl[0] = LampkaW(new Vector3(0.4507f, 3.2945f, 6.9401f), czer);
+        lampyPrzetl[1] = LampkaW(new Vector3(0.3918f, 3.2945f, 6.9308f), czer);
+        lampkaZasil = LampkaW(new Vector3(0.4186f, 3.4538f, 6.9351f), czer);
         podswMech = new OmniLight3D { Position = new Vector3(0.45f, 3.45f, 6.55f), LightColor = new Color(1f, 0.85f, 0.7f), OmniRange = 0.9f, LightEnergy = 0, ShadowEnabled = false };
         AddChild(podswMech);
     }
