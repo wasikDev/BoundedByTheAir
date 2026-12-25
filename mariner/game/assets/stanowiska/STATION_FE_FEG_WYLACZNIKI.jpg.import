@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://c2atoita0tysi"
-path="res://.godot/imported/STATION_FE_AP_NAPISY.png-637dbc46f5621f0167fb4dbbdacc83cc.ctex"
+uid="uid://cf1x7eclal8hp"
+path="res://.godot/imported/STATION_FE_FEG_WYLACZNIKI.jpg-a0ff71d7f3d8b6040f36e1c70b197aff.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "3d2c10d77d3c2e88edb56c72c62ce167"
+"md5": "9751af077cb22a586ab8d1d7b5c1f1f8"
 }
 
 [deps]
 
-source_file="res://assets/stanowiska/STATION_FE_AP_NAPISY.png"
-dest_files=["res://.godot/imported/STATION_FE_AP_NAPISY.png-637dbc46f5621f0167fb4dbbdacc83cc.ctex"]
+source_file="res://assets/stanowiska/STATION_FE_FEG_WYLACZNIKI.jpg"
+dest_files=["res://.godot/imported/STATION_FE_FEG_WYLACZNIKI.jpg-a0ff71d7f3d8b6040f36e1c70b197aff.ctex"]
 
 [params]
 

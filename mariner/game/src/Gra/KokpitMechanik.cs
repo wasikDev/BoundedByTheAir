@@ -1,5 +1,5 @@
-// Stanowisko mechanika w grze: model STATION_FE.glb (tools/models/mechanik_v2.py na układzie GPT MECHANIK v26),
-// otoczenie i fotel (OTOCZENIE_MECHANIKA.glb: GPT RC6A przez tools/models/mechanik_otoczenie.py) i agregat prądotwórczy (STATION_APU.glb). Ten sam układ współrzędnych
+// Stanowisko mechanika w grze: model STATION_FE.glb (GPT RC6A przez tools/models/mechanik_gpt.py, który rysuje też tarcze)
+// i agregat prądotwórczy (STATION_APU.glb). Ten sam układ współrzędnych
 // co model samolotu. Węzły PIV_FE_* nazwane numerami z rysunków AN 01-35ED-1 (rys. 24–28).
 // Wskazówki: tarcze patrzą w stronę mechanika (−Z lokalnie), obrót +θ wokół lokalnego Z = zgodnie z zegarem dla patrzącego.
 // Kąty spoczynkowe wskazówek zmierzone z geometrii GLB (koniec wskazówki), skale dobrane do atlasów tarcz modelu.
@@ -14,7 +14,7 @@ public partial class Kokpit
 {
     public static readonly string[] SciezkiStanowisk =
     {
-        "res://assets/stanowiska/STATION_FE.glb", "res://assets/stanowiska/OTOCZENIE_MECHANIKA.glb", "res://assets/stanowiska/STATION_APU.glb",
+        "res://assets/stanowiska/STATION_FE.glb", "res://assets/stanowiska/STATION_APU.glb",
         "res://assets/stanowiska/STATION_RADIO.glb", "res://assets/stanowiska/KONSTRUKCJA_PRZEDZIAL.glb",
         "res://assets/stanowiska/STATION_NAV.glb", "res://assets/stanowiska/STATION_RADAR.glb", "res://assets/stanowiska/NADRUKI_STANOWISK.glb",
         "res://assets/stanowiska/NAPED_RAMY_DZ.glb", "res://assets/stanowiska/SRODEK_TYL_WYPOSAZENIE.glb",
@@ -36,7 +36,7 @@ public partial class Kokpit
                         if (!c.Name.ToString().StartsWith("NADRUK_FE_APU_LINKA")) c.QueueFree();
             if (sc.EndsWith("SRODEK_TYL_WYPOSAZENIE.glb")) UjednolicWnetrze(n);
             if (sc.EndsWith("SZKIELET_TYL.glb")) CienSzkieletu(n);
-            if (sc.EndsWith("OTOCZENIE_MECHANIKA.glb")) FarbyKokpitu(n);
+            if (sc.EndsWith("STATION_FE.glb")) FarbyKokpitu(n);
             foreach (var szyby in Siatki(n))
                 if (szyby.Name.ToString().StartsWith("SZYBY")) SamolotWizual.ZrobSzybe(szyby);   // to samo szkło co reszta oszklenia
             AddChild(n);
@@ -56,7 +56,12 @@ public partial class Kokpit
         foreach (var mi in Siatki(n))
             for (int s = 0; s < (mi.Mesh?.GetSurfaceCount() ?? 0); s++)
                 if (mi.Mesh!.SurfaceGetMaterial(s) is { } m && farby.TryGetValue(m.ResourceName, out var f)) mi.SetSurfaceOverrideMaterial(s, f);
-                else if (mi.Mesh.SurfaceGetMaterial(s) is { } z && z.ResourceName.StartsWith("KP_")) GD.Print("Kokpit: farba spoza kokpitu " + z.ResourceName);
+                else if (mi.Mesh.SurfaceGetMaterial(s) is StandardMaterial3D z && z.ResourceName.StartsWith("KP_") && farby.GetValueOrDefault("KP_rail") is StandardMaterial3D wz)
+                {   // rodzina, której kokpit nie używa (np. skóra fotela): własny kolor, te same mapy co KP_rail
+                    var k = (StandardMaterial3D)wz.Duplicate();
+                    k.ResourceName = z.ResourceName; k.AlbedoColor = z.AlbedoColor; k.Metallic = z.Metallic; k.Roughness = z.Roughness;
+                    farby[z.ResourceName] = k; mi.SetSurfaceOverrideMaterial(s, k);
+                }
     }
 
     /// <summary>Wręgi, podłużnice i nity z cieniem słońca liczonym bliżej osi kadłuba (szkielet.gdshader).</summary>
@@ -192,7 +197,7 @@ public partial class Kokpit
         Sp(-65, "PIV_FE_SW_23");
     }
 
-    StandardMaterial3D? lampaZasilania, lampyPaliwa;
+    StandardMaterial3D? lampaZasilania, lampyPaliwa, rurkiMech;
     readonly MeshInstance3D?[] lampyPrzetl = new MeshInstance3D?[2];
     MeshInstance3D? lampkaZasil;
     OmniLight3D? podswMech;
@@ -207,6 +212,10 @@ public partial class Kokpit
             for (int s = 0; s < mesh.GetSurfaceCount(); s++)
             {
                 if (mesh.SurfaceGetMaterial(s) is not StandardMaterial3D m) continue;
+                if (m.ResourceName == "FEO_rurka" && rurkiMech == null)
+                {   // świetlówki pod daszkami tablic: żarzą się razem z podświetleniem tablic (pokrętła 27-13 i 27-24)
+                    rurkiMech = (StandardMaterial3D)m.Duplicate(); rurkiMech.EmissionEnabled = false; rurkiMech.Emission = new Color(1f, 0.82f, 0.56f); Podmien(mi, s, rurkiMech);
+                }
                 if (m.ResourceName.Contains("SW_LAMP_28") && lampaZasilania == null) { lampaZasilania = (StandardMaterial3D)m.Duplicate(); lampaZasilania.EmissionEnabled = false; lampaZasilania.AlbedoColor = new Color(0.35f, 0.05f, 0.04f); Podmien(mi, s, lampaZasilania); }
                 else if (m.ResourceName == "MAT_INST_Czerwony" && mi.Name.ToString().Contains("STATION_FE") && lampyPaliwa == null) { lampyPaliwa = (StandardMaterial3D)m.Duplicate(); Podmien(mi, s, lampyPaliwa); }
             }
@@ -308,7 +317,9 @@ public partial class Kokpit
         if (lampkaZasil != null) lampkaZasil.Visible = (lm & 1) != 0;
         Swiec(lampyPaliwa, (lm & 8) != 0);
         for (int i = 0; i < 2; i++) if (lampyPrzetl[i] != null) lampyPrzetl[i]!.Visible = (lm & (2 << i)) != 0;
-        if (podswMech != null) podswMech.LightEnergy = prad && Kabina.ObwodWl(k, 13) ? 0.5f * Mathf.Max(k.W[Kabina.I("FE_PODSW_1")], k.W[Kabina.I("FE_PODSW_2")]) : 0;
+        float podsw = prad && Kabina.ObwodWl(k, 13) ? Mathf.Max(k.W[Kabina.I("FE_PODSW_1")], k.W[Kabina.I("FE_PODSW_2")]) : 0;
+        if (podswMech != null) podswMech.LightEnergy = 0.5f * podsw;
+        if (rurkiMech != null) { rurkiMech.EmissionEnabled = podsw > 0.01f; rurkiMech.EmissionEnergyMultiplier = 1.5f * podsw; }
         ZarzLampyPrzedzialow(k, prad);
     }
 }

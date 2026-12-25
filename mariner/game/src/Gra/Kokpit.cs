@@ -199,7 +199,7 @@ public partial class Kokpit : Node3D
         ZbierzNapisy();   // KokpitNapisy.cs: ostrość z ukosa i doświetlenie liter
         MaterialyWlazow();
         // duże bryły kabiny (fotele, ściany, podłoga) i wolanty rzucają cień; drobny osprzęt nie
-        foreach (var nazwa in new[] { "KOKPIT_BAZA", "PIV_WOLANT_pilot", "PIV_WOLANT_copilot", "OTOCZENIE_MECHANIKA_BAZA" })
+        foreach (var nazwa in new[] { "KOKPIT_BAZA", "PIV_WOLANT_pilot", "PIV_WOLANT_copilot", "STATION_FE_BAZA" })
             if (wezly.GetValueOrDefault(nazwa) is MeshInstance3D b) b.CastShadow = GeometryInstance3D.ShadowCastingSetting.On;
         FarbaWlazow();
         if (wezly.GetValueOrDefault("KOKPIT_DETAL") is MeshInstance3D det) det.VisibilityRangeEnd = ZasiegDetalu;

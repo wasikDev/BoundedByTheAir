@@ -29,7 +29,7 @@ public partial class Kokpit
         (Alarm.Predkosc, "PIV_NEEDLE_01", "", 0), (Alarm.Predkosc, "PIV_NEEDLE_12", "", 0), (Alarm.Podcisnienie, "PIV_NEEDLE_10", "", 0),
     };
 
-    // Tablice mechanika z mechanik_v2.py: początek ramy w układzie modelu, c/s = cos/sin obrotu, lampki (u w prawo od operatora, v w górę).
+    // Tablice mechanika (układ GPT, wspólny z mechanik_gpt.py): początek ramy w układzie modelu, c/s = cos/sin obrotu, lampki (u w prawo od operatora, v w górę).
     // Ramy F27/F28 i listy lampek są przepisane ze skryptu (lampa_oslonieta); zmiana tam = zmiana tutaj. Głębokość płyty N0 = 0,005.
     sealed record PanelLampek(Vector3 O, float C, float S, (float U, float V)[] Lampki)
     {
@@ -62,7 +62,7 @@ public partial class Kokpit
             float dd = (l.U - u0) * (l.U - u0) + (l.V - v0) * (l.V - v0) + kara;
             if (dd < best) { best = dd; wyb = l; }
         }
-        // soczewka (AP_mleczne w STATION_FE.glb) leży dokładnie w (u, v) lampki, o 3,5 mm przed płytą — sprawdzone na siatce modelu
+        // soczewka lampki w STATION_FE.glb leży dokładnie w (u, v) lampki, o 3,5 mm przed płytą — sprawdzone na siatce modelu
         var pos = pn.O + pn.DirN * (GlebiaPlyty + 0.0035f) + pn.DirU * wyb.U + Vector3.Up * wyb.V;
         return (pos, new Basis(pn.DirU, Vector3.Up, pn.DirN));
     }
@@ -82,7 +82,7 @@ public partial class Kokpit
             var b = t.Basis.Orthonormalized();
             var kat = strona * Mathf.Pi / 4;
             var tr = new Transform3D(b, srodek + b * new Vector3(Mathf.Sin(kat) * r * przod, Mathf.Cos(kat) * r, 0.006f * przod));
-            // tablice mechanika mają własne lampki (mechanik_v2.py): światło ma stać na ich soczewce, a nie na obrzeżu zegara
+            // tablice mechanika mają własne lampki: światło ma stać na ich soczewce, a nie na obrzeżu zegara
             if (fe)
             {
                 string nm = a.ToString();
