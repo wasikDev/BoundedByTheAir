@@ -154,6 +154,23 @@ static class AwarieFTest
         Krok(s, y, 95);
         S("wzbudzenie OFF: bez pożaru", y.PozarMiejsce, -1, -1);
 
+        Console.WriteLine("F2b. gaszenie w każdym miejscu pożaru; losowanie nie wybiera pożarów, resztę zostawia");
+        for (int mp = 0; mp < Systemy.MiejscaPozaru.Length; mp++)
+        {
+            (s, y) = Nowy(geo, true);
+            y.MechanikAI = false;
+            y.ZapalKadlub(mp);
+            int g = Array.IndexOf(new[] { 0, 1, 2, 3 }, mp == 0 ? 1 : mp == 1 ? 2 : mp == 2 ? 1 : 3);   // najbliższa gaśnica
+            y.K.Ustaw(I($"GASNICA_{g + 1}"), 1); y.K.Ustaw(I("OGIEN"), 1);
+            Krok(s, y, 10);
+            S($"{Systemy.MiejscaPozaru[mp]}: ugaszony gaśnicą {g + 1}", y.PozarMiejsce, -1, -1);
+        }
+        (s, y) = Nowy(geo, true);
+        var los = new System.Collections.Generic.HashSet<Awaria>();
+        for (int i = 0; i < 400; i++) { var t = y.LosowaAwaria(s); if (t is Awaria a0) los.Add(a0); y.Awarie.Clear(); }
+        S("losowanie nie daje pożarów", los.Overlaps(new[] { Awaria.PozarSilnikaL, Awaria.PozarSilnikaP, Awaria.PozarKadluba }) ? 1 : 0, 0, 0);
+        S("losowanie daje inne awarie (przetwornica, iskrownik, pompy)", los.Contains(Awaria.Przetwornica) && los.Contains(Awaria.IskrownikL) && los.Contains(Awaria.PompaPaliwaL) ? 1 : 0, 1, 1);
+
         Console.WriteLine("F3. korba klap");
         (s, y) = Nowy(geo, true, 3000, 100);
         y.Wywolaj(Awaria.SilnikKlap, s);
