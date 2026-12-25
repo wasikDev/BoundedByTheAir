@@ -1984,7 +1984,7 @@ public partial class Gra : Node3D
         if (fotel < 0 && postawa.S is PostawaZalogi.Stan.Stoi or PostawaZalogi.Stan.Upadl && (!Zewnatrz && !hud.MenuWidoczne || pdx != 0 || pds != 0))
         {
             var c = Zewnatrz || hud.MenuWidoczne || hud.Pisze ? Vector2.Zero : Wejscie.Chod();
-            var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(ChodGracza.Predkosc * MojChod() * postawa.MnoznikChodu);   // m/s
+            var ruch = new Basis(Vector3.Up, ja.Yaw) * new Vector3(c.X, 0, c.Y) * (float)(ChodGracza.Predkosc * MojChod() * postawa.MnoznikChodu * (Kuca ? MnoznikKucania : 1f));   // m/s
             if (postawa.S == PostawaZalogi.Stan.Stoi)
             {   // brodzenie w wodzie i mijanie innych stojących (ludzi i chodzącego bota)
                 if (ostatniaTel is { } tw && tw.Length >= Tel.Ile) ruch *= (float)Systemy.ChodWWodzie(Systemy.GlebokoscWody(ja.Poz.Z, ja.Poz.Y, k => tw[Tel.Woda0 + k]));
@@ -2034,6 +2034,7 @@ public partial class Gra : Node3D
         if (MojFotel() < 0 && wn.Jest)   // nie „fotel”: wstanie zmienia go w tej samej klatce
         {   // schyla się od razu (nadproże), prostuje płynnie; do 2026-12-23 kamera wyskakiwała w górę tuż za drzwiami
             float cel = (float)wn.Oczy(ja.Poz.X, ja.Poz.Z, ja.Poz.Y, Oczy);
+            if (Kuca) cel = Mathf.Min(cel, OczyKucania);   // Ctrl: kucanie (2026-12-25)
             oczyStoj = cel < oczyStoj ? cel : oczyStoj + (cel - oczyStoj) * (1 - Mathf.Exp(-(float)dt / 0.18f));
         }
         else oczyStoj = Oczy;
@@ -2048,6 +2049,8 @@ public partial class Gra : Node3D
     float droga;
     float kamPrzechyl;
     readonly ChodGracza chod = new();
+    const float OczyKucania = 1.05f, MnoznikKucania = 0.5f;   // m oczy nad stopami (na oko, jak schylony pod belką), chód dwa razy wolniej
+    bool Kuca => Input.IsKeyPressed(Key.Ctrl) && MojFotel() < 0 && postawa.S == PostawaZalogi.Stan.Stoi;
     float oczyStoj = Oczy;   // wysokość oczu stojącego nad stopami, płynnie w górę
 
     // siadanie i wstawanie: oczy i kierunek patrzenia przechodzą z miejsca na miejsce w 0,4 s; do 2026-12-23 skok w jednej klatce
