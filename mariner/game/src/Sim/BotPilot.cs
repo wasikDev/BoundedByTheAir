@@ -17,12 +17,13 @@ public class BotPilot
     // (zgadnięte)
     public const double Zwloka = 0.5;                  // s od puszczenia sterów do przejęcia
     public const double MinWysokosc = 500 * Jedn.Ft;   // niżej nie prowadzi: najpierw się wznosi
-    public const double MaxWysokosc = 10000 * Jedn.Ft;   // wyżej nie wchodzi na rozkaz: załoga bez tlenu
     public const double VMin = 115, VMax = 150, VJeden = 110;   // kt: zakres trzymanej prędkości; na jednym silniku
     public const double PrzechylMax = 20 * Jedn.Deg, PrzechylKrazenia = 15 * Jedn.Deg;
     public const double GazMax = 0.85;                 // na dwóch silnikach nie daje mocy startowej
 
     public TrybPilota Tryb = TrybPilota.Kurs;
+    public const double MaxWysokosc = 10000 * Jedn.Ft;   // (zgadnięte) wyżej nie wchodzi na rozkaz: załoga bez tlenu
+    bool skretRozkaz;   // rozkazany skręt przy włączonym autopilocie: najpierw go wyłącz, a kursu nie bierz z chwili wyłączenia
     /// <summary>Bot trzyma teraz stery.</summary>
     public bool Steruje { get; private set; }
     public double CelKurs { get; private set; }        // rad
@@ -34,7 +35,7 @@ public class BotPilot
     readonly double[] gazDloni = new double[2];
 
     double bezT, calkaVy, calkaPoch, calkaV, doDzwigni, drazek, wolant, pedal;
-    bool krazy, bylPdi, bezMocy, apProwadzi, skretRozkaz;
+    bool krazy, bylPdi, bezMocy, apProwadzi;
     double srodekX, srodekZ;
     int inicjacje;
 
@@ -66,7 +67,7 @@ public class BotPilot
         return Stan;
     }
 
-    void TuITeraz(Samolot s) { CelKurs = Kurs(s); srodekX = s.Poz.X; srodekZ = s.Poz.Z; }
+    void TuITeraz(Samolot s) { if (!skretRozkaz) CelKurs = Kurs(s); srodekX = s.Poz.X; srodekZ = s.Poz.Z; }
 
     /// <summary>Co krok fizyki, po złożeniu sterów ludzi, a przed Systemy.Krok.
     /// wolno = bot siedzi w fotelu i nie steruje żaden człowiek; nawigator = punkt i kurs od bota nawigatora (null = brak).</summary>
@@ -104,11 +105,10 @@ public class BotPilot
             Rusz(dt, s, Math.Clamp(0.03 * eAp + 0.008 * calkaVy, -0.5, 0.5), 0, 0);
             Dzwignie(dt, s, y); return;
         }
-        if (apProwadzi) { apProwadzi = false; calkaVy = poch / Jedn.Deg / 0.3; calkaPoch = 0; if (Tryb == TrybPilota.Kurs && !skretRozkaz) TuITeraz(s); }
-        skretRozkaz = false;
+        if (apProwadzi) { apProwadzi = false; calkaVy = poch / Jedn.Deg / 0.3; calkaPoch = 0; if (Tryb == TrybPilota.Kurs) TuITeraz(s); }
 
         // ---- kierunek ----
-        double celPrzech;
+        double celPrzech; skretRozkaz = false;
         if (pdi) { bylPdi = true; CelKurs = kurs + y.Pdi * 0.3; celPrzech = Skret(kurs); }   // wskazówka P.D.I.: pełne wychylenie = 0,3 rad
         else
         {
@@ -161,7 +161,7 @@ public class BotPilot
 
     void Przejmij(Samolot s, Systemy y)
     {
-        Steruje = true; inicjacje = s.Inicjacje;
+        skretRozkaz = false; Steruje = true; inicjacje = s.Inicjacje;
         s.Q.Katy(out _, out double poch, out _);
         krazy = bylPdi = bezMocy = apProwadzi = false; TuITeraz(s);
         CelWys = Math.Max(s.Poz.Y + s.Vy * 4, MinWysokosc);

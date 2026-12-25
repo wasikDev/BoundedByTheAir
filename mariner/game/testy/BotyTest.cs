@@ -60,7 +60,7 @@ static class BotyTest
         void Lec(double sek) { for (int i = 0; i < sek * 120; i++) { b.Krok(Dt, s, y); y.Krok(Dt, s); s.Krok(Dt); wszystkie.AddRange(y.Meldunki); y.Meldunki.Clear(); } }
         string Pytaj(int nr) { y.Meldunki.Clear(); b.Rozkaz(nr, y, s); var r = string.Join(" | ", y.Meldunki); wszystkie.AddRange(y.Meldunki); y.Meldunki.Clear(); return r; }
         double Liczba(string t, string wzor) { var m = System.Text.RegularExpressions.Regex.Match(t, wzor); return m.Success ? double.Parse(m.Groups[1].Value.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture) : -999; }
-        Lec(2);
+        Lec(2); y.WrogCzas = -1;   // bez Zero: niebroniony samolot bywałby strącany
         string o = Pytaj(BotyRozkazy.NawKursBaza);
         T("nawigator: kurs do bazy ~270° (błąd zliczenia ±3°), w lewo, ~21 Mm", Math.Abs(Liczba(o, @"kurs (\d+)°") - 270) <= 4 && o.Contains("w lewo") && Math.Abs(Liczba(o, @"(\d+) Mm") - 21.6) < 1.1, o);
         double kursNaw = Liczba(o, @"kurs (\d+)°"); o = Pytaj(BotyRozkazy.PilotGdzieBaza);
