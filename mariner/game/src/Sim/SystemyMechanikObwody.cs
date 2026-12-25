@@ -117,7 +117,7 @@ public partial class Systemy
         if (NagrzewnicaPracuje && TempNagrzewnicy > 230)
         {
             NagrzewnicaPracuje = false; NagrzewnicaWylaczonaTermicznie = true;
-            if (losObw.NextDouble() < 0.08) { ZapalKadlub(1); Meldunki.Add("Mechanik: nagrzewnica przegrzana — POŻAR przy stanowisku radia! Gaśnica!"); }
+            if (LosowePozary && losObw.NextDouble() < 0.08) { ZapalKadlub(1); Meldunki.Add("Mechanik: nagrzewnica przegrzana — POŻAR przy stanowisku radia! Gaśnica!"); }
             else Meldunki.Add("Mechanik: nagrzewnica przegrzana, wyłącznik termiczny ją zgasił. Najpierw wentylatory (szyna 9), potem szyna 7 OFF i ON.");
         }
         // kabina: słońce i sprzęt grzeją (+7°C bez wentylacji, +3°C z wentylacją), nagrzewnica do +28°C, otwarte włazy wychładzają (C)
