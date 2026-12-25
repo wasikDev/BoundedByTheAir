@@ -261,7 +261,11 @@ public class BotyZalogi
             if (Chod != null && Chod.Stanie(m) is W3 stanie)
             {
                 Chod.Wstan(FotelMechanika);
-                if (Chod.PozaFotelem && !Chod.Idz(dt, stanie, y.K, MozeIsc(s))) return;
+                if (Chod.PozaFotelem && !Chod.Idz(dt, stanie, y.K, MozeIsc(s)))
+                {
+                    if (Chod.CzekaNaKlape > 3 && Chod.CzekaNaKlape - dt <= 3) y.Meldunki.Add("Mechanik: stoisz na klapie — zejdź, to otworzę i pójdę naprawiać.");
+                    return;
+                }
                 if (Math.Abs(m.X - Chod.Poz.X) + Math.Abs(m.Z - Chod.Poz.Z) > 0.1) Chod.Obroc(Math.Atan2(-(m.X - Chod.Poz.X), -(m.Z - Chod.Poz.Z)), dt);
             }
             if (naprawaT == 0) y.Meldunki.Add($"Mechanik: jestem na miejscu — naprawiam {ins.Nazwa}, jeszcze ok. {ins.CzasNaprawy * CzasNaprawyMnoznik:F0} s.");   // bez tego stał przy usterce i wyglądał na bezczynnego
