@@ -222,7 +222,7 @@ public partial class Gra
         && (e == odpowiedzOd || e == "RAPORT" || t.StartsWith("Prośba: ") || odpowiedzOd == "ZAŁOGA" && Array.IndexOf(Odpowiada, e) >= 0);
 
     const double KrotkieTab = 0.25;   // s: krócej = stuknięcie, kartka zostaje otwarta
-    double tabOd; bool tabStuk;
+    double tabOd; ulong tabKlatka; bool tabStuk;
     /// <summary>Kartka pytań i rozkazów (Gra/KartkaRozkazow.cs): trzymany Tab i puszczenie nad pozycją albo stuknięcie i klik.</summary>
     void KartkaRozkazowKrok()
     {
@@ -236,7 +236,7 @@ public partial class Gra
         double teraz = Time.GetTicksMsec() / 1000.0;
         if (!kartkaR.Otwarte)
         {
-            if (wolno && Input.IsActionJustPressed("kolo_rozkazow")) { kartkaR.Otworz(); tabOd = teraz; tabStuk = false; }
+            if (wolno && Input.IsActionJustPressed("kolo_rozkazow")) { kartkaR.Otworz(); tabOd = teraz; tabKlatka = Engine.GetProcessFrames(); tabStuk = false; }
             return;
         }
         int w = kartkaR.Klik(out bool koniec);
@@ -244,7 +244,8 @@ public partial class Gra
         {
             if (tabStuk) { if (!Input.IsActionJustPressed("kolo_rozkazow")) return; }
             else if (Input.IsActionPressed("kolo_rozkazow")) return;
-            else if (teraz - tabOd < KrotkieTab) { tabStuk = true; return; }
+            else if (teraz - tabOd < KrotkieTab || Engine.GetProcessFrames() - tabKlatka <= 2)   // klatki: stuknięcie przy przycięciu gry
+                { tabStuk = true; return; }
             else w = kartkaR.Wybor;
         }
         kartkaR.Zamknij();

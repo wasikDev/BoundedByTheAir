@@ -31,7 +31,7 @@ public partial class KartkaRozkazow : Control
     public override void _Ready()
     {
         MouseFilter = MouseFilterEnum.Ignore;
-        SetAnchorsPreset(LayoutPreset.FullRect);
+        SetAnchorsAndOffsetsPreset(LayoutPreset.FullRect);   // sam SetAnchorsPreset zostawia rozmiar 0 i kliknięcia omijają kartkę
         Visible = false;
         gruby = IkonyAlarmow.Maszyna(true); zwykly = IkonyAlarmow.Maszyna(false);
         papier = new StyleBoxTexture { Texture = GD.Load<Texture2D>("res://assets/hud/kartka.png") };
