@@ -78,7 +78,7 @@ public static class Wejscie
         ("checklista_dalej", new[] { Key.Period }),           // kartka checklisty na podkładce: następny punkt (Gra/Checklisty.cs)
         ("mapa_czysc", new[] { Key.L }),                 // arkusz nawigatora: wyczyść namiary i kontakty (Gra/MapaNawigatora.cs)
         ("interkom_ptt", new[] { Key.Backslash }),         // trzymaj: mówisz przez interkom do reszty załogi (Gra/InterkomGlos.cs)
-        ("kolo_rozkazow", new[] { Key.Tab, Key.KpAdd }),   // trzymaj (Tab albo Num +): kołowe menu rozkazów dla botów (Gra/KoloRozkazow.cs)
+        ("kolo_rozkazow", new[] { Key.Tab, Key.KpAdd }),   // Tab albo Num +: kartka pytań i rozkazów dla załogi (Gra/KartkaRozkazow.cs)
         ("zgloszenie", new[] { Key.F12 }),               // notatka testera / zgłoszenie błędu                       // arkusz nawigatora (przy stole nawigatora)
     };
 
@@ -108,7 +108,7 @@ public static class Wejscie
         ("kotwica", "Kotwica"), ("ponton", "Ponton"), ("ponton_odczep", "Odetnij linę pontonu"), ("opusc_samolot", "Opuść samolot"),
         ("wrog_teraz", "Atak Zero (test)"), ("omowienie", "Omówienie lotu"),
         ("pauza", "Pauza"), ("hud_tel", "Telemetria"), ("hud_caly", "Ukryj cały HUD"), ("pokaz_awarie", "Lista awarii"),
-        ("kolo_rozkazow", "Koło rozkazów dla botów (trzymaj)"),
+        ("kolo_rozkazow", "Pytania i rozkazy dla załogi"),
         ("interkom_ptt", "Interkom: mów do załogi (trzymaj)"),
         ("pomoc", "Ściągawka"), ("zgloszenie", "Zgłoszenie błędu"),
         ("reset_woda", "Test: start na wodzie"), ("reset_powietrze", "Test: start w powietrzu"), ("masa", "Test: masa"), ("stan_morza", "Test: stan morza"),

@@ -16,7 +16,7 @@ static class BotyTest
         Console.WriteLine($"  [{(ok ? "OK" : "!!")}] {co}: {v:F2} {j} (oczekiwane {min}…{max})");
     }
 
-    /// <summary>Rozkazy z kołowego menu (Sim/BotyRozkazy.cs): flagi, meldunki zwrotne, odwołanie. Sekundy.</summary>
+    /// <summary>Rozkazy z kartki pod Tab (Sim/BotyRozkazy.cs): flagi, meldunki zwrotne, odwołanie. Sekundy.</summary>
     public static void Rozkazy()
     {
         var y = new Systemy { LosoweAwarie = false };
@@ -43,6 +43,69 @@ static class BotyTest
         T("radar/2. pilot cicho ustawione", b.RadarCicho && b.PilotCicho);
         b.Rozkaz(BotyRozkazy.Odwolaj, y);
         T("odwołanie zeruje też nowe flagi", !b.RadarCicho && !b.PilotCicho && !b.OgienWstrzymany("turret_bow"));
+    }
+
+    /// <summary>Pytania i rozkazy z kartki pod Tab (Sim/BotyOdpowiedzi.cs): treść wobec stanu symulacji. Kilka sekund.</summary>
+    public static void Pytania(Geometria geo)
+    {
+        void T(string co, bool ok, string ile = "") { if (!ok) Bledy++; Console.WriteLine($"  [{(ok ? "OK" : "!!")}] {co}{(ile == "" ? "" : ": " + ile)}"); }
+        var s = new Samolot(geo, 50000); s.Wiatr.Turbulencja = 0; s.Wiatr.PredkoscKt = 0;
+        var y = new Systemy { LosoweAwarie = false, MechanikAI = true };
+        var b = new BotyZalogi(5);
+        foreach (var st in new[] { "copilot", "engineer", "radio", "radar", "navigator", "turret_tail" }) b.Aktywne.Add(st);
+        b.Naboje = _ => (640, 2); b.BezPilota = true;
+        // 40 km na wschód od tendra, kursem na północ: baza dokładnie na zachodzie, 90° w lewo, 21,6 Mm
+        s.UstawWPowietrzu(new W3(Misja.PozTenderaX + 40000, 600, Misja.PozTenderaZ), 0, 140); y.Gotowy(s, true);
+        var wszystkie = new System.Collections.Generic.List<string>();
+        void Lec(double sek) { for (int i = 0; i < sek * 120; i++) { b.Krok(Dt, s, y); y.Krok(Dt, s); s.Krok(Dt); wszystkie.AddRange(y.Meldunki); y.Meldunki.Clear(); } }
+        string Pytaj(int nr) { y.Meldunki.Clear(); b.Rozkaz(nr, y, s); var r = string.Join(" | ", y.Meldunki); wszystkie.AddRange(y.Meldunki); y.Meldunki.Clear(); return r; }
+        double Liczba(string t, string wzor) { var m = System.Text.RegularExpressions.Regex.Match(t, wzor); return m.Success ? double.Parse(m.Groups[1].Value.Replace(',', '.'), System.Globalization.CultureInfo.InvariantCulture) : -999; }
+        Lec(2);
+        string o = Pytaj(BotyRozkazy.NawKursBaza);
+        T("nawigator: kurs do bazy ~270° (błąd zliczenia ±3°), w lewo, ~21 Mm", Math.Abs(Liczba(o, @"kurs (\d+)°") - 270) <= 4 && o.Contains("w lewo") && Math.Abs(Liczba(o, @"(\d+) Mm") - 21.6) < 1.1, o);
+        double kursNaw = Liczba(o, @"kurs (\d+)°"); o = Pytaj(BotyRozkazy.PilotGdzieBaza);
+        T("2. pilot podaje ten sam kurs co nawigator", Math.Abs(Liczba(o, @"kurs (\d+)°") - kursNaw) <= 1, o);
+        o = Pytaj(BotyRozkazy.NawPaliwo); T("zapas paliwa na powrót", o.Contains("zapas"), o);
+        o = Pytaj(BotyRozkazy.NawKursOkret); T("okręt niewykryty: nawigator nie zdradza pozycji", o.Contains("nie wykryliśmy"), o);
+        s.Wiatr.ZKierunku = 270; s.Wiatr.PredkoscKt = 20; Lec(20);
+        o = Pytaj(BotyRozkazy.NawWiatr); T("wiatr z zachodu przy kursie na północ znosi w prawo", o.Contains("w prawo") && o.Contains("270°"), o);
+        s.Wiatr.PredkoscKt = 0;
+        // każda pozycja daje odpowiedź tej roli, w kolejności z tablicy (rozkazy lotu i radia sprawdzane niżej)
+        for (int i = 0; i < BotyRozkazy.Wszystkie.Length; i++)
+        {
+            if (i is >= BotyRozkazy.PilotDoBazy and <= BotyRozkazy.PilotWPrawo or BotyRozkazy.ZalogaWracamy || BotyRozkazy.Wszystkie[i].Rola == BotyRozkazy.RRadio) continue;
+            o = Pytaj(i); bool ok = o != "" && !o.Contains("Prośba");
+            if (!ok || i >= BotyRozkazy.NawKursBaza) T(BotyRozkazy.Wszystkie[i].Nazwa, ok, o);
+        }
+        Pytaj(BotyRozkazy.Odwolaj);
+        // lot na rozkaz
+        double h0 = b.Pilot.CelWys, k0 = b.Pilot.CelKurs; o = Pytaj(BotyRozkazy.PilotWyzej); Pytaj(BotyRozkazy.PilotWPrawo); Lec(90);
+        T("wyżej 500 ft i 30° w prawo", Math.Abs(s.Poz.Y - h0 - 152) < 25 && Math.Abs(Math.IEEERemainder(s.KursDeg - k0 / Jedn.Deg - 30, 360)) < 4, $"{o} → {s.Poz.Y:F0} m, kurs {s.KursDeg:F0}°");
+        foreach (var (id, v) in new[] { ("AP_KLATKA_K", 1f), ("AP_KLATKA_H", 1f), ("AP_ZAWOR_1", 1.5f), ("AP_ZAWOR_2", 1.5f), ("AP_ZAWOR_3", 1.5f), ("AP_BLOKADA", 1f), ("AP", 1f), ("KURS_AP", 30f) }) y.K.Ustaw(Kabina.I(id), v);
+        Lec(20); bool ap = y.ApWlaczony; double k1 = s.KursDeg; Pytaj(BotyRozkazy.PilotWLewo); Lec(40);
+        T("skręt przy włączonym autopilocie: wyłącza go i skręca", ap && !y.ApWlaczony && Math.Abs(Math.IEEERemainder(s.KursDeg - k1 + 30, 360)) < 5, $"{k1:F0}° → {s.KursDeg:F0}°");
+        o = Pytaj(BotyRozkazy.PilotDoBazy); Lec(60);
+        T("leć do bazy: dziób na bazę", Math.Abs(Math.IEEERemainder(s.KursDeg - Math.Atan2(Misja.PozTenderaX - s.Poz.X, -(Misja.PozTenderaZ - s.Poz.Z)) / Jedn.Deg, 360)) < 8, o);
+        // radio: prawdziwa depesza i odpowiedź bazy (z pustym zleceniem na czas nadawania drugie jest odmawiane)
+        o = Pytaj(BotyRozkazy.RadioKursBaza); T("drugie zlecenie w trakcie pierwszego odmówione", Pytaj(BotyRozkazy.RadioPogoda).Contains("poprzednią"));
+        double t0 = y.Misja.Czas; int ile = wszystkie.Count; string odp = "";
+        while (y.Misja.Czas - t0 < 240 && odp == "") { Lec(1); odp = wszystkie.FindLast(m => m.StartsWith("Radio: baza") || m.StartsWith("Radio: nadałem")) ?? ""; }
+        double prawdziwy = Math.Atan2(Misja.PozTenderaX - s.Poz.X, -(Misja.PozTenderaZ - s.Poz.Z)) / Jedn.Deg;
+        T("radio przynosi kurs od bazy", Math.Abs(Math.IEEERemainder(Liczba(odp, @"kurs do bazy (\d+)°") - prawdziwy, 360)) < 8, $"{odp} (po {y.Misja.Czas - t0:F0} s)");
+        // cisza radiowa, człowiek i pusty fotel
+        Pytaj(BotyRozkazy.CiszaRadiowa); T("cisza radiowa: nie nadaje", Pytaj(BotyRozkazy.RadioWracamy).Contains("ciszę"));
+        b.Aktywne.Remove("navigator"); b.Czlowiek = st => st == "navigator" ? "Ola" : null;
+        o = Pytaj(BotyRozkazy.NawKursBaza); T("człowiek na stanowisku dostaje prośbę", o == "Prośba do nawigatora (Ola): Kurs do bazy?" && Komunikaty.Dotyczy(Komunikaty.Rozpoznaj(o).Dla, "navigator"), o);
+        b.Czlowiek = null; o = Pytaj(BotyRozkazy.NawKursBaza); T("puste stanowisko", o.Contains("puste"), o);
+        b.Aktywne.Add("navigator"); o = Pytaj(BotyRozkazy.ZalogaWracamy);
+        T("wracamy do bazy: nawigator i 2. pilot", b.NawDoBazy && b.Pilot.Tryb == TrybPilota.Baza && o.Contains("Nawigator: do bazy"), o);
+        Pytaj(BotyRozkazy.Odwolaj); T("odwołanie: kursy z misji, trzyma kurs", !b.NawDoBazy && b.Pilot.Tryb == TrybPilota.Kurs);
+        // mechanik: wybór kolejności
+        b.Aktywne.Remove("engineer"); Lec(0.1); b.Aktywne.Add("engineer");
+        foreach (var id in new[] { "PALIWO_L", "LINKA_WYS" }) { int i = y.Instalacja(id); y.Instalacje[i].Miejsce = new W3(-0.8, 2.8, 9); y.UstawZycie(i, id == "PALIWO_L" ? 0 : 0.5); }
+        o = Pytaj(BotyRozkazy.MechStery); Lec(0.1);
+        T("najpierw stery: linka przed przerwanym przewodem paliwa", b.Naprawa == y.Instalacja("LINKA_WYS"), o);
+        o = Pytaj(BotyRozkazy.MechUsterki); T("lista usterek", o.Contains("linka steru wysokości") && o.Contains("przewód paliwa"), o);
     }
 
     public static void Uruchom(Geometria geo)

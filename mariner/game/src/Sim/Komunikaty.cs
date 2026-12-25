@@ -26,6 +26,9 @@ public static class Komunikaty
     // przedrostek tekstu → etykieta i stanowiska
     static readonly (string Poczatek, string Etykieta, string[] Dla)[] Nadawcy =
     {
+        // prośba z kartki pod Tab do człowieka na stanowisku (Sim/BotyOdpowiedzi.cs)
+        ("Prośba do strzelców", "PROŚBA", Strzelcy), ("Prośba do radia", "PROŚBA", Radio), ("Prośba do mechanika", "PROŚBA", Mech), ("Prośba do nawigatora", "PROŚBA", Nawig),
+        ("Prośba do radaru", "PROŚBA", Radar), ("Prośba do 2. pilota", "PROŚBA", Piloci), ("Prośba:", "PROŚBA", Nikt),
         ("Mechanik", "MECHANIK", Mech), ("Bombardier:", "BOMBARDIER", BombPiloci), ("Radio:", "RADIO", Radio), ("Radar:", "RADAR", RadarNawig),
         ("Nawigator:", "NAWIGATOR", NawigPiloci),
         ("Drugi pilot: przejmuję", "DRUGI PILOT", Wszyscy), ("Drugi pilot: oddaję", "DRUGI PILOT", Wszyscy), ("Drugi pilot: oba silniki", "DRUGI PILOT", Wszyscy),   // kto trzyma stery: ważne dla każdego

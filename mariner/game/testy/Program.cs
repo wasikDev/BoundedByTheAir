@@ -67,7 +67,7 @@ static class Program
             ["burza_tabela"] = () => BurzaTest.Tabela(geo),   // na żądanie
             ["start_kadlub"] = () => StartKadlubTest.Uruchom(geo),   // pękanie dna przy rozbiegu (warunki jak w grze)
             ["poza_samolotem"] = () => PozaSamolotemTest.Uruchom(geo),   // wyjście na skrzydło, pływanie, łowienie
-            ["rozkazy"] = () => BotyTest.Rozkazy(),   // kołowe menu rozkazów dla botów, sekundy
+            ["rozkazy"] = () => { BotyTest.Rozkazy(); BotyTest.Pytania(geo); },   // kartka pytań i rozkazów pod Tab, kilkanaście sekund
             ["boty"] = () => BotyTest.Uruchom(geo),   // boty na wolnych stanowiskach
             ["bot_pilot"] = () => BotPilotTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok)),   // 2. pilot-bot prowadzi, gdy pilot wstanie
             ["boty_celnosc"] = () => BotyCelnoscTest.Uruchom(geo),   // celność botów strzelców przeciw A6M
