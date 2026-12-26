@@ -137,6 +137,7 @@ public partial class Gra : Node3D
         geo = Geometria.Wczytaj(FileAccess.GetFileAsString("res://assets/samolot/PBM3D_geometria.json"));
         sim = new Samolot(geo, masy[indMasy]);
         wn = new Wnetrze(geo.Wnetrze);
+        BazaWizual.ZrobCzlowieka = (n, rola) => { var a = ZrobAwatar(n); if (a.GetNodeOrNull("Nazwa") is { } np) np.Free(); a.GetNode<PostacModel>("Model").Siedzi(rola, false); return a; };
         PozaPrzygotuj();   // wyjście na skrzydło, pływanie, łowienie (GraPoza.cs)
         int iDrzwi = Kabina.I("WLAZ_53");
         wn.DrzwiZamkniete = () => sys.K.Poz(iDrzwi) == 0;   // drzwi z pokładu lotniczego na schodki do kuchni (stan wspólny, przez sieć)
@@ -442,6 +443,8 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--stanowisko=")) { startStanowisko = a[13..]; startFotel = true; }   // np. turret_dorsal (zrzuty)
             else if (a.StartsWith("--awatar_test=")) { var p = a[14..].Split(','); awatarTestPoz = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // zrzuty: stojąca postać innego gracza w tym miejscu
             else if (a.StartsWith("--poz=")) { var p = a[6..].Split(','); ja.Poz = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // gracz: x, wysokość stóp, stacja (zrzuty wnętrza)
+            else if (a == "--baza") bazaFlaga = true;   // początek w baraku odpraw (GraBaza.cs)
+            else if (a.StartsWith("--baza_ujecia=")) { bazaUjecia = a[14..]; bazaFlaga = true; }   // zrzuty z bazy
             else if (a.StartsWith("--poza=")) pozaTest = a[7..];   // zrzuty: gracz na skrzydle / w wodzie (GraPoza.cs)
             else if (a.StartsWith("--wychyl=")) wychylPokaz = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--bez_hud") hudTel = false;
@@ -522,6 +525,7 @@ public partial class Gra : Node3D
         gra = true;
         string wybrane = hud.WybraneStanowisko;   // menu: własne stanowisko od razu (flaga --stanowisko= ma pierwszeństwo)
         if (wybrane != "" && startStanowisko == "") { startStanowisko = wybrane; startFotel = true; }
+        BazaStart(!OS.GetCmdlineUserArgs().Any(a => a is "--solo" or "--host" || a.StartsWith("--polacz=")));   // GraBaza.cs: odprawa na lądzie albo od razu samolot
         if (siec.JestHostem) UstawPogodeIPore();
         if (siec.JestHostem && poGrze) NowyLotZMenu();
         if (zimny && siec.JestHostem) sys.ZimnyStart(sim);
@@ -592,21 +596,23 @@ public partial class Gra : Node3D
     }
 
     /// <summary>Host: płynna zmiana pogody w locie (front z misji) — wiatr i morze idą za parametrami.</summary>
+    double morzePogody = -1;
     void PogodaPrzejscie(double dt)
     {
         bool zmiana = Sim.Pogoda.WTrakcieZmiany;
         if (!Sim.Pogoda.UstawZegar(sys.Zegar) && !zmiana) return;
-        Sim.Pogoda.Krok(dt);
+        Sim.Pogoda.Krok(dt, sim.Poz.X, sim.Poz.Z);
         sim.Wiatr.ZKierunku = Sim.Pogoda.WiatrZ; sim.Wiatr.PredkoscKt = Sim.Pogoda.WiatrKt; sim.Wiatr.Turbulencja = Sim.Pogoda.Turb;
-        if (zmiana) Ocean.UstawStan(Sim.Pogoda.Morze);
+        // morze co 2 % wysokości fali: każda zmiana przelicza fale i ich uniformy, a skoku 1–2 cm nie widać
+        if (zmiana && (Math.Abs(Sim.Pogoda.Morze - morzePogody) > 0.02 || !Sim.Pogoda.WTrakcieZmiany)) Ocean.UstawStan(morzePogody = Sim.Pogoda.Morze);
     }
 
     /// <summary>Klient: pogoda od hosta (układ, ziarno i postęp zmiany w telemetrii); wiatr do lokalnej fizyki tylko dla porządku.</summary>
-    void PogodaZTelemetrii(float[] t)
+    void PogodaZTelemetrii(float[] t, W3 poz)
     {
         int k = Math.Max(0, (int)t[Tel.Pogoda]);
         RodzajPogody R(int i) => (RodzajPogody)Math.Clamp(i, 0, 3);
-        Sim.Pogoda.Synchronizuj(R(k / 100), R(k / 10 % 10), R(k % 10), t[Tel.PogodaPostep], (int)t[Tel.PogodaZiarno]);
+        Sim.Pogoda.Synchronizuj(R(k / 100), R(k / 10 % 10), R(k % 10), t[Tel.PogodaPostep], (int)t[Tel.PogodaZiarno], t[Tel.PogodaFront], poz.X, poz.Z);
         Sim.Pogoda.UstawZegar(t[Tel.Zegar]);
         sim.Wiatr.ZKierunku = Sim.Pogoda.WiatrZ; sim.Wiatr.PredkoscKt = Sim.Pogoda.WiatrKt; sim.Wiatr.Turbulencja = Sim.Pogoda.Turb;
     }
@@ -1147,7 +1153,7 @@ public partial class Gra : Node3D
         t[Tel.NaWodzie] = s.NaWodzie ? 1 : 0; t[Tel.Zanurz] = (float)s.ZanurzenieKadluba; t[Tel.NadWoda] = (float)s.WysNadWoda;
         t[Tel.MaxG] = (float)s.PrzeciazenieMax; t[Tel.Uderz] = (float)s.MaxUderzenieG;
         t[Tel.Morze] = (float)Ocean.Stan; t[Tel.Pauza] = pauza ? 1 : 0;
-        t[Tel.Pogoda] = Sim.Pogoda.Kod; t[Tel.PogodaPostep] = (float)Sim.Pogoda.Postep;
+        t[Tel.Pogoda] = Sim.Pogoda.Kod; t[Tel.PogodaPostep] = (float)Sim.Pogoda.Postep; t[Tel.PogodaFront] = (float)Sim.Pogoda.Linia;
         t[Tel.Ponton] = (int)y_ponton.Stan; t[Tel.PontonX] = (float)y_ponton.X; t[Tel.PontonZ] = (float)y_ponton.Z; t[Tel.PontonKurs] = (float)y_ponton.Kurs;
         t[Tel.Awaryjne] = (sys.Misja.Awaryjne ? 1 : 0) + (sys.Misja.Zagrozenie > 0 ? 2 : 0) + (sys.Misja.ZalogaWPontonie ? 4 : 0) + (sys.Misja.Zatonal ? 8 : 0);
         t[Tel.RatunekZa] = sys.Misja.CzasRatunku < 0 ? -1 : (float)Math.Max(0, sys.Misja.CzasRatunku - sys.Misja.Czas);
@@ -1360,7 +1366,7 @@ public partial class Gra : Node3D
                 RenderingServer.ViewportSetMeasureRenderTime(vr, true);
                 if (czasGry > czekaj - 4) { pomGpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(vr); pomCpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(vr); pomN++; }
             }
-            if (KrokUjec(delta) || pozaTest != "" || rzutProba != null) { }
+            if (KrokUjec(delta) || pozaTest != "" || rzutProba != null || bazaUjecia != "") { }
             else if (zrzut != "" && czasGry > czekaj && kameraSwiatNr < kameraSwiat.Count && wyspy.Gotowe && pomN >= 12)
             {
                 GetViewport().GetTexture().GetImage().SavePng(zrzut.Replace(".png", $"_{++kameraSwiatNr}.png"));
@@ -1412,7 +1418,7 @@ public partial class Gra : Node3D
             poz = m.Poz; q = m.Q; sw = m.Wiz; tel = m.Tel; czas = m.Czas; ostatniaTel = tel; vSam = m.V;
             InstalacjeZTelemetrii(tel);
             Ocean.UstawStan(tel.Length > Tel.Morze ? tel[Tel.Morze] : 1.0);
-            if (tel.Length >= Tel.Ile) PogodaZTelemetrii(tel);
+            if (tel.Length >= Tel.Ile) PogodaZTelemetrii(tel, poz);
             if (tel.Length > Tel.KomCzas && tel[Tel.KomCzas] > 0)
                 kom = sw.UrwaneL || sw.UrwaneR ? "Skrzydło urwane!" : sw.PlywakL || sw.PlywakR ? "Pływak oderwany!" : "Przeciążenie! Skrzydło pogięte";
         }
@@ -1477,6 +1483,7 @@ public partial class Gra : Node3D
             var cel = new Vector3((float)(srodekOrb.X - kamSw.X), (float)(srodekOrb.Y - kamSw.Y), (float)(srodekOrb.Z - kamSw.Z));
             kamBaza = Basis.LookingAt(cel.Normalized(), Vector3.Up);
         }
+        if (KrokUjecBazy(out var bazaPoz, out var bazaObr)) { kamSw = bazaPoz; kamBaza = bazaObr; }
         if (kameraSwiatNr < kameraSwiat.Count)
         {
             var uj = kameraSwiat[kameraSwiatNr];
@@ -1589,7 +1596,7 @@ public partial class Gra : Node3D
         swiat.UstawWidokZKabiny(!KameraPoza);
         swiat.Aktualizuj(kamera.Position, poczatek, czas);
         // adaptacja oka we wnętrzu (kamera w kadłubie: nie z zewnątrz, nie z pościgu); wieżyczki mają oszklenie dookoła → bez
-        swiat.CelAdaptacjiWnetrza = KameraPoza || WWiezyczce() ? 1f : SwiatloKabiny.AdaptacjaPrzedzialu(OczyModel().Z);
+        swiat.CelAdaptacjiWnetrza = BazaLadowa.WBaraku(kamSw) ? AdaptacjaBaraku : KameraPoza || WWiezyczce() ? 1f : SwiatloKabiny.AdaptacjaPrzedzialu(OczyModel().Z);
         swiat.AktualizujPogode(tel.Length > Tel.Zegar ? tel[Tel.Zegar] : sys.Zegar, kamSw, vSam, kamera.Position, czas, delta);
         dzwiek.AktualizujPogode(swiat, !KameraPoza, delta);
         {
@@ -1607,6 +1614,7 @@ public partial class Gra : Node3D
         okrety.Aktualizuj(poczatek, ostatniaTel, czas);
         okrety.Obrona.Aktualizuj(ostatniaTel, poczatek, poz, delta, strz);
         wyspy.Aktualizuj(kamSw, poczatek);
+        wyspy.Budynki.Aktualizuj(BazaLadowa.Lokalnie(kamSw), ostatniaTel, czas, tel.Length > Tel.Zegar ? tel[Tel.Zegar] : sys.Zegar, swiat.Adaptacja, MowiOficer, czasGry);
         RysujSpadochrony(delta);   // GraSpadochron.cs
         flary.Aktualizuj(sys.K, ostatniaTel, poz, vSam, poczatek, delta, czas);   // zrzut flar (pulpit 22, obwód 28-22 G13)
         if (flary.Komunikat != null) { if (siec.JestHostem || siec.Gracze.Count <= 1) siec.WyslijMeldunek(flary.Komunikat); flary.Komunikat = null; }
@@ -1817,6 +1825,7 @@ public partial class Gra : Node3D
         oczyDojscie *= Mathf.Exp(-(float)dt / 0.12f);
         if (!NaZewnatrz && przejscieT < 0) RuchCiala(dt, fotel);
         KrokProbySkoku();
+        KrokBazy(dt);   // GraBaza.cs: odprawa na lądzie
         KrokPoza(dt);   // GraPoza.cs: właz, skrzydło, woda, łowienie
     }
 
@@ -2891,7 +2900,9 @@ public static class Tel
         // od 2026-12-26: kartka z wiatrem na dzień (Sim/WiatrDnia.cs, Kartka.Kod; −1 = brak)
         KartkaWiatru = 305,
         // od 2026-12-26: przepalone urządzenia (Przepalenia.Maska) i ostatnio wybity bezpiecznik (Systemy.WybityNr)
-        Przepal = 306, Wybity = 307, Ile = 308;
+        Przepal = 306, Wybity = 307,
+        // od 2026-12-26: linia frontu pogody wzdłuż kierunku, z którego idzie, m (Pogoda.Linia)
+        PogodaFront = 308, Ile = 309;
     public const int OkrIle = 3, OkrOgien = 1, OkrZniszczone = 2, OkrStrzal = 4;
     public const int CelZas = 1, CelMa = 2, CelPdi = 4, CelSeria = 8;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;

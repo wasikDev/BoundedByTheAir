@@ -30,7 +30,7 @@ public partial class Swiat
     {
         piorunSw = new W3(kam.X + Math.Sin(p.Az) * p.Odl, 0, kam.Z - Math.Cos(p.Az) * p.Odl);
         piorunKanal = p.Typ != Pogoda.TypPioruna.WChmurze;
-        if (piorunKanal) piorunSiatka.Mesh = SiatkaPioruna(p, (float)Pogoda.Podstawa);
+        if (piorunKanal) piorunSiatka.Mesh = SiatkaPioruna(p, (float)Pogoda.PodstawaW(piorunSw.X, piorunSw.Z));
     }
 
     void AktualizujPiorun(Vector3 kameraLok, W3 kamSw, float gestMgly)
@@ -38,10 +38,12 @@ public partial class Swiat
         bool swieci = BlyskTeraz > 0.01f;
         piorunSiatka.Visible = swieci && piorunKanal;
         var lok = kameraLok + new Vector3((float)(piorunSw.X - kamSw.X), (float)-kamSw.Y, (float)(piorunSw.Z - kamSw.Z));   // morze pod piorunem w układzie sceny
-        float podst = lok.Y + (float)Pogoda.Podstawa;
-        matChmury.SetShaderParameter("blysk_kol", swieci ? new Vector3(0.80f, 0.86f, 1f) * 4f * BlyskTeraz / adaptacja : Vector3.Zero);
+        float podst = lok.Y + (float)Pogoda.PodstawaW(piorunSw.X, piorunSw.Z);
+        // z daleka kanał ginie w deszczu, a widać całą wieżę rozświetloną od środka: dalej niż 3 km światło sięga szerzej i wyżej (zgadnięte)
+        float odl = new Vector2(lok.X - kameraLok.X, lok.Z - kameraLok.Z).Length(), prom = Mathf.Clamp(odl * 0.2f, 650, 3500), dal = Mathf.Clamp((odl - 3000) / 9000, 0, 1);
+        matChmury.SetShaderParameter("blysk_kol", swieci ? new Vector3(0.80f, 0.86f, 1f) * (4f + 8f * dal) * BlyskTeraz / adaptacja : Vector3.Zero);
         if (!swieci) return;
-        matChmury.SetShaderParameter("blysk_poz", new Vector3(lok.X, podst + 250, lok.Z));
+        matChmury.SetShaderParameter("blysk_poz", new Vector3(lok.X, podst + 250 + 1300 * dal, lok.Z)); matChmury.SetShaderParameter("blysk_prom", prom);
         if (!piorunKanal) return;
         piorunSiatka.Position = lok;
         matPioruna.SetShaderParameter("podstawa", podst);

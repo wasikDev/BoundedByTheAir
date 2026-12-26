@@ -91,26 +91,70 @@ public partial class Swiat
         Buffer.BlockCopy(Pogoda.Pole, 0, bajty, 0, bajty.Length);
         var img = Image.CreateFromData(Pogoda.N, Pogoda.N, false, Image.Format.Rf, bajty);
         if (poleTex == null) poleTex = ImageTexture.CreateFromImage(img); else poleTex.Update(img);
-        float prog = (float)(1 - Pogoda.Pokrycie), skala = (float)(Pogoda.Pokrycie * 0.6), progD = Pogoda.Deszczu > 0 ? (float)(1 - Pogoda.Deszczu) : 2f;
         var dryf = new Vector2((float)Pogoda.DryfX, (float)Pogoda.DryfZ);
         foreach (var m in new[] { matChmury })
         {
             m.SetShaderParameter("pole", poleTex);
             m.SetShaderParameter("okres", (float)Pogoda.Okres);
             m.SetShaderParameter("dryf", dryf);
-            m.SetShaderParameter("prog", prog);
-            m.SetShaderParameter("skala", skala);
-            m.SetShaderParameter("prog_deszczu", progD);
         }
         matOcean.SetShaderParameter("pole_chmur", poleTex);
         matOcean.SetShaderParameter("chmury_okres", (float)Pogoda.Okres);
         matOcean.SetShaderParameter("chmury_dryf", dryf);
-        matOcean.SetShaderParameter("chmury_prog", prog);
-        matOcean.SetShaderParameter("chmury_skala", skala);
-        // wierzchołki: tam, gdzie kłęby średnio się kończą (w burzy wysoko, ale nie wyżej niż 6 km)
-        WysWierzchow = (float)Math.Min(Pogoda.Podstawa + 6000, Pogoda.Podstawa + 0.6 * Pogoda.Grubosc);
         niebo_t = -99;   // wymuś przeliczenie nieba
     }
+
+    static float Zachm(double pokrycie) => (float)Math.Clamp(pokrycie * pokrycie * 0.95, 0, 0.92);   // burza 0,89: niebo zasnute
+
+    /// <summary>Zachmurzenie dla światła w miejscu kamery. Przed ciemniejszym frontem rośnie wcześniej niż same chmury nad głową: kowadło burzy
+    /// wysuwa się przed nią i zasłania słońce (od 16 km przed czołem, najwyżej 75 % pełnej pokrywy; oba zgadnięte).</summary>
+    static float ZachmSwiatla(double x, double z)
+    {
+        float tu = Zachm(Pogoda.Pokrycie);
+        if (!Pogoda.WTrakcieZmiany) return tu;
+        float a = Zachm(Pogoda.Strona(0).Pokr), b = Zachm(Pogoda.Strona(1).Pokr);
+        double zaCzolem = x * Pogoda.FrontX + z * Pogoda.FrontZ - Pogoda.Linia + Pogoda.SzerFrontu / 2;   // m, ujemne = przed czołem
+        return b <= a ? tu : Math.Max(tu, Mathf.Lerp(a, b, 0.75f * Mathf.SmoothStep(-16000f, 0f, (float)zaCzolem)));
+    }
+
+    /// <summary>Co klatkę: układy po obu stronach frontu dla chmur, cieni na wodzie i kurtyn deszczu. Do 2026-12-26 próg pokrycia szedł
+    /// do shaderów tylko przy nowym polu, więc przy zmianie pogody w locie na niebie nic się nie zmieniało.</summary>
+    void UstawFront(double pocY)
+    {
+        var a = Pogoda.Strona(0); var b = Pogoda.Strona(1);
+        Vector2 V(double x, double y) => new((float)x, (float)y);
+        var front = Pogoda.WTrakcieZmiany ? new Vector4((float)Pogoda.FrontX, (float)Pogoda.FrontZ, (float)Pogoda.Linia, (float)(1 / Pogoda.SzerFrontu)) : new Vector4(1, 0, -1e9f, 1e-4f);
+        // światło pod pokrywą jak w AktualizujPogode (słońce, niebo, morze zależnie od zachmurzenia), tu jako stosunek do miejsca kamery;
+        // najwyżej 4×, żeby pogodna strona widziana spod burzy nie była przepalona
+        float zt = zachmTu, za = Zachm(a.Pokr), zb = Zachm(b.Pokr);
+        static float Pokrywa(float z) => 1 - 0.75f * z * z * z;
+        static float Szar(float z) => 1 - z + z * (0.85f - 0.3f * z * z);
+        static float Sl(float z) => (1 - 0.5f * z) * Pokrywa(z);
+        static float Nb(float z) => (1 - 0.45f * z * z) * Pokrywa(z) * Szar(z);
+        static float Dl(float z) => (1 - 0.5f * z) * Pokrywa(z) * Szar(z);
+        float S(Func<float, float> f, float z) => Math.Min(4, f(z) / f(zt));
+        jasDolu = new Vector2(S(Dl, za), S(Dl, zb));
+        // tylko gdy front jest ciemniejszy niż niebo nad nami; najwyżej do 0,35 jasności dymki (zgadnięte)
+        float cienMgly = Pogoda.WTrakcieZmiany ? Mathf.Clamp(jasDolu.Y, 0.35f, 1) : 1;
+        foreach (var m in new[] { matChmury, matOcean, matKurtyn })
+        {
+            if (m == null) continue;
+            m.SetShaderParameter("front", front); m.SetShaderParameter("cien_mgly", cienMgly);
+            m.SetShaderParameter("prog_ab", V(1 - a.Pokr, 1 - b.Pokr));
+            m.SetShaderParameter("skala_ab", V(a.Pokr * 0.6, b.Pokr * 0.6));
+            m.SetShaderParameter("prog_deszczu_ab", V(1 - a.Deszcz, 1 - b.Deszcz));
+        }
+        matChmury.SetShaderParameter("podstawa_ab", V(a.Podst - pocY, b.Podst - pocY));
+        matChmury.SetShaderParameter("wierzch_ab", V(a.Podst + Math.Clamp(a.Grub, 1400, 7000) - pocY, b.Podst + Math.Clamp(b.Grub, 1400, 7000) - pocY));
+        matChmury.SetShaderParameter("zachm_ab", new Vector2(za, zb));
+        matChmury.SetShaderParameter("jas_slonca", new Vector2(S(Sl, za), S(Sl, zb)));
+        matChmury.SetShaderParameter("jas_nieba", new Vector2(S(Nb, za), S(Nb, zb)));
+        matChmury.SetShaderParameter("jas_dolu", jasDolu);
+        // wierzchołki: tam, gdzie kłęby średnio się kończą (w burzy wysoko, ale nie wyżej niż 6 km)
+        WysWierzchow = (float)Math.Min(Pogoda.Podstawa + 6000, Pogoda.Podstawa + 0.6 * Pogoda.Grubosc);
+    }
+    Vector2 jasDolu = Vector2.One;
+    float zachmTu;   // z ZachmSwiatla, wspólne dla nieba, światła i chmur
 
     static Color Lerp3(double e, (double e, Color c)[] k)
     {
@@ -170,7 +214,7 @@ public partial class Swiat
                 k = k.Lerp(new Vector3(lum * 0.92f, lum * 0.95f, lum) * (0.85f - 0.3f * zachm * zachm), zachm);
                 // chmury widziane z wody pod kamerą: pole pogody na drodze promienia przez warstwę (nisko nad horyzontem
                 // promień przecina wiele chmur, więc pokrycie rośnie ku horyzontowi)
-                float pokr = 0;
+                float pokr = 0, jas = 1;
                 if (Pogoda.Pokrycie > 0)
                 {
                     double l0 = Pogoda.Podstawa / dy, dl = Math.Max(Pogoda.Grubosc, 300) / dy;
@@ -182,10 +226,12 @@ public partial class Swiat
                         prz *= 1 - Pogoda.Gestosc(kam.X + Math.Sin(a) * l, kam.Z - Math.Cos(a) * l, czas);
                     }
                     pokr = (float)(1 - prz);
+                    double ls = Math.Min(l0 + dl * 0.5, 38000) * c;
+                    jas = Mathf.Lerp(jasDolu.X, jasDolu.Y, (float)Pogoda.Udzial(kam.X + Math.Sin(a) * ls, kam.Z - Math.Cos(a) * ls));   // za frontem ciemniej
                 }
                 // dalekie chmury giną w mgiełce koloru horyzontu (jak w chmury.gdshader)
                 float zm = 1 - Mathf.Exp(-(float)Math.Min(Pogoda.Podstawa / dy, 1e6) * gestMgly);
-                var kc = new Vector3(kolChm.R, kolChm.G, kolChm.B).Lerp(new Vector3(mgla.R, mgla.G, mgla.B), zm);
+                var kc = (new Vector3(kolChm.R, kolChm.G, kolChm.B) * jas).Lerp(new Vector3(mgla.R, mgla.G, mgla.B), zm);
                 k = k.Lerp(kc, pokr);
                 panImg.SetPixel(x, y, new Color(k.X, k.Y, k.Z));
             }
@@ -212,7 +258,7 @@ public partial class Swiat
         if (Pogoda.Wersja != wersjaPola) PrzeladujPole();
         Pogoda.Slonce(zegar, out double ws, out double azs);
         Pogoda.Ksiezyc(zegar, out double wk, out double azk);
-        float zachm = (float)Math.Clamp(Pogoda.Pokrycie * Pogoda.Pokrycie * 0.95, 0, 0.92);   // burza 0,89: niebo zasnute
+        float zachm = zachmTu = ZachmSwiatla(kamSw.X, kamSw.Z);
         double ksF = Pogoda.Oswietlenie * Math.Clamp(wk / 20, 0, 1);
 
         // --- niebo: tylko przy zmianie (mapa odbić kosztuje; atmosfera na CPU ~13 promieni) ---
@@ -334,6 +380,9 @@ public partial class Swiat
         var blysk = new Color(1, 1, 1) * blyskD;
         var kolSl = (ksiezycowe ? new Color(0.20f, 0.22f, 0.28f) * (float)(0.05 + 0.25 * ksF) : slonceChmury * (float)(RozpraszanieNieba.Sila / (4 * Math.PI)))
                     * (1 - 0.5f * zachm) * (1 - 0.75f * zachm * zachm * zachm) + blysk * 1.2f;
+        // w cieniu kowadła przed frontem światło jest rozproszone i chłodne; ciepłe słońce dawało brunatne chmury zamiast stalowych (odcień zgadnięty)
+        float lk = kolSl.R * 0.3f + kolSl.G * 0.55f + kolSl.B * 0.15f;
+        kolSl = kolSl.Lerp(new Color(lk * 0.90f, lk * 0.98f, lk * 1.14f), Mathf.Clamp(2 * (zachm - Zachm(Pogoda.Pokrycie)), 0, 1));
         var kolNieba = kolSklepienie * 1.6f * (1 - 0.45f * zachm * zachm) + luna + blysk * 0.8f;
         var kolDolu = (kolHoryzont * 0.4f + kolSl * 0.05f) * (1 - 0.5f * zachm) + luna * 0.5f + blysk * 0.4f;
         matChmury.SetShaderParameter("kier_slonca", ksiezycowe ? Kierunek(Math.Max(wk, 2), azk) : Kierunek(Math.Max(ws, 0.5), azs));
@@ -342,7 +391,6 @@ public partial class Swiat
         matChmury.SetShaderParameter("kolor_dolu", kolDolu);
         matChmury.SetShaderParameter("kolor_mgly", mgla);
         matChmury.SetShaderParameter("gestosc_mgly", gestMgly);
-        matChmury.SetShaderParameter("zachm", zachm);
         AktualizujPiorun(kameraLok, kamSw, gestMgly);
         if (panTeraz)
         {   // spód chmury w odbiciu: światło od morza i nieba + trochę rozproszonego słońca (proporcje zgadnięte, jak chmury.gdshader u podstawy)
@@ -354,7 +402,7 @@ public partial class Swiat
         matOcean.SetShaderParameter("cien_przes", new Vector2(kier.X, kier.Z) / Math.Max(kier.Y, 0.15f) * (float)Pogoda.Podstawa);
         matOcean.SetShaderParameter("zachm", zachm);
         matOcean.SetShaderParameter("wzburzenie", (float)Math.Clamp((Pogoda.WiatrKt - 12) / 16, 0, 1));
-        AktualizujKurtyny(kameraLok, czas, mgla);
+        AktualizujKurtyny(kameraLok, czas, mgla, gestMgly);
         matOcean.SetShaderParameter("cien_sila", ksiezycowe ? 0.3f * (float)ksF : Mathf.Clamp((float)ws / 5, 0, 1));
 
         // --- deszcz wokół kamery: krople spadają ~9 m/s z wiatrem; względem kamery dochodzi prędkość samolotu ---
@@ -388,18 +436,18 @@ public partial class Swiat
         sz.SetShaderParameter("deszcz", DeszczTu);
     }
 
-    // ---- kurtyny deszczu widoczne z daleka: dwa pierścienie wokół kamery (3,5 i 9 km), shader bierze deszcz z pola w miejscu,
+    // ---- kurtyny deszczu widoczne z daleka: trzy pierścienie wokół kamery (3,5, 9 i 18 km; najdalszy tylko, gdy idzie front), shader bierze deszcz z pola w miejscu,
     // gdzie pierścień przecina świat — pod chmurą deszczową widać szarą, prążkowaną ścianę opadu od podstawy do wody ----
-    readonly MeshInstance3D[] kurtyny = new MeshInstance3D[2];
+    readonly MeshInstance3D[] kurtyny = new MeshInstance3D[3];
     ShaderMaterial? matKurtyn;
 
-    void AktualizujKurtyny(Vector3 kameraLok, double czas, Color mgla)
+    void AktualizujKurtyny(Vector3 kameraLok, double czas, Color mgla, float gestMgly)
     {
         if (matKurtyn == null)
         {
             matKurtyn = new ShaderMaterial { Shader = GD.Load<Shader>("res://shadery/kurtyny.gdshader") };
-            float[] r = { 3500, 9000 };
-            for (int i = 0; i < 2; i++)
+            float[] r = { 3500, 9000, 18000 };
+            for (int i = 0; i < 3; i++)
             {
                 kurtyny[i] = new MeshInstance3D
                 {
@@ -410,12 +458,13 @@ public partial class Swiat
                 AddChild(kurtyny[i]);
             }
         }
-        bool sa = Pogoda.Deszczu > 0 && chmury.Visible;
-        for (int i = 0; i < 2; i++)
+        var a = Pogoda.Strona(0); var b = Pogoda.Strona(1);
+        bool sa = Math.Max(Pogoda.WTrakcieZmiany ? a.Deszcz : 0, b.Deszcz) > 0 && chmury.Visible;
+        for (int i = 0; i < 3; i++)
         {
-            kurtyny[i].Visible = sa;
-            if (!sa) continue;
-            float h = (float)Pogoda.Podstawa + 60;
+            kurtyny[i].Visible = sa && (i < 2 || Pogoda.WTrakcieZmiany);
+            if (!kurtyny[i].Visible) continue;
+            float h = (float)Math.Max(a.Podst, b.Podst) + 60;
             kurtyny[i].Scale = new Vector3(1, h, 1);
             kurtyny[i].Position = new Vector3(kameraLok.X, h * 0.5f - (float)poczatekY, kameraLok.Z);
         }
@@ -423,11 +472,12 @@ public partial class Swiat
         matKurtyn.SetShaderParameter("pole", poleTex);
         matKurtyn.SetShaderParameter("okres", (float)Pogoda.Okres);
         matKurtyn.SetShaderParameter("dryf", new Vector2((float)Pogoda.DryfX, (float)Pogoda.DryfZ));
-        matKurtyn.SetShaderParameter("prog_deszczu", (float)(1 - Pogoda.Deszczu));
         matKurtyn.SetShaderParameter("przesuniecie", przesKurtyn);
         matKurtyn.SetShaderParameter("czas", (float)czas);
         matKurtyn.SetShaderParameter("kolor", mgla * 0.75f);
-        matKurtyn.SetShaderParameter("podstawa", (float)Pogoda.Podstawa);
+        matKurtyn.SetShaderParameter("kolor_mgly", mgla); matKurtyn.SetShaderParameter("gestosc_mgly", gestMgly);
+        matKurtyn.SetShaderParameter("podstawa_ab", new Vector2((float)a.Podst, (float)b.Podst));
+        matKurtyn.SetShaderParameter("jas_dolu", jasDolu);
         matKurtyn.SetShaderParameter("wys0", -(float)poczatekY);
     }
 
