@@ -54,7 +54,7 @@ Test `misja_cala` ma obronę wyłączoną, bo jego pilot ze skryptu nie robi uni
 - Wygląd: rozmiar i czas obłoczka (ok. 12 m, 15 s), jasność i wielkość smug (25 mm 2,2 razy większe niż nasze .50), dym przy lufie.
 - Dźwięk wystrzału 25 mm i 13,2 mm to nagrania działka Zero o zmienionej wysokości.
 - Trafienie 25 mm, 13,2 mm i odłamka w nas ma własny wygląd, dziurę, dźwięk i wstrząs (`EfektyWalki.OpisTrafienia`, `Uszkodzenia.DziuraPo`), wszystko zgadnięte;
-  obrażenia dalej jak 20 mm i 7,7 mm (`Bronie.Skutek`).
+  obrażenia i rany też (`Bronie.Obrazenia`: 25 mm mocniej niż 20 mm, 13,2 mm mocniej niż 7,7 mm; odłamek jak 7,7 mm).
 
 ## Zrzuty
 

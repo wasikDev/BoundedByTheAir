@@ -323,7 +323,7 @@ public partial class Systemy
     void TrafZOkretu(Samolot s, W3 gdzie, W3 kier, RodzajBroni r)
     {
         TrafienZOkretu++;
-        Postrzal(s, gdzie, Bronie.Skutek(r)); TrafienieWnetrza(s, gdzie, kier, r);
+        Postrzal(s, gdzie, r); TrafienieWnetrza(s, gdzie, kier, r);
     }
 
     /// <summary>Host: pocisk naszego km uderzył w okręt nieprzyjaciela (Gra/Strzelanie.cs).</summary>
