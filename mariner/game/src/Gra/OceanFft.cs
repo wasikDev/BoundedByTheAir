@@ -23,7 +23,7 @@ public class OceanFft
     bool gotowe;
     public OceanWidmo.Stat[] Stat = new OceanWidmo.Stat[C];
     public bool Dziala => rd != null && gotowe;
-    double wiatrUst = -1, kierUst = -1, czasPoprz = double.NaN;
+    double czasPoprz = double.NaN;
 
     public OceanFft()
     {
@@ -101,11 +101,10 @@ public class OceanFft
     }
 
     /// <summary>Nowe widmo, gdy zmienia się wiatr (pogoda) albo stan morza (wpływa na kalibrację nachyleń).</summary>
-    public void UstawWiatr(double wiatrKt, double zKierunku, bool zawsze = false)
+    public void UstawWiatr(float[][] h0, OceanWidmo.Stat[] stat)
     {
-        if (!Dziala || (!zawsze && Math.Abs(wiatrKt - wiatrUst) < 0.01 && Math.Abs(zKierunku - kierUst) < 0.01)) return;
-        wiatrUst = wiatrKt; kierUst = zKierunku;
-        var h0 = OceanWidmo.Zbuduj(wiatrKt, zKierunku, 1944, out Stat);
+        if (!Dziala) return;
+        Stat = stat;
         for (int c = 0; c < C; c++)
         {
             var b = new byte[h0[c].Length * 4];

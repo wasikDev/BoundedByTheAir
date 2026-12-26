@@ -41,7 +41,7 @@ Obserwacja wzrokowa okrętu: min(9 km, widzialność) × światło (noc z księ�
 
 ## Czego nie ma (na później)
 Echa deszczu na radarze, objętościowe
-chmury, kurtyny deszczu widoczne z daleka, zmiana pogody w trakcie lotu.
+chmury.
 
 ## Poprawka: krople na szybie i wygląd burzy
 - Krople deszczu rysuje teraz tylko shader szyb (SamolotWizual.UstawSzyby): dwie warstwy kropli, spływają w dół na postoju i pod wiatr w locie, wycieraczki przecierają przednią szybę, szron. Nakładka na cały ekran (PulpitEkran) jest wyłączona.
@@ -118,3 +118,26 @@ same chmury (test głębi). Z zewnątrz bez zmian. Zrzuty: `--start=chmura`.
 - Grzmot przychodzi z opóźnieniem 343 m/s: trzask do 1,8 km, łoskot do 6,5 km, dalej dudnienie. Deszcz o kadłub i wichura (od 16 kt wiatru) są wyraźnie słyszalne przy silnikach w przelocie.
 - Zgadnięte: częstość, odległości i proporcje rodzajów, grubość i jasność kanału, zasięg światła w chmurze, głośności (z pomiaru plików, bez odsłuchu w grze).
 - Zrzut: `piorun=m,stopnie[,typ[,nr]]` w `--ujecia_walki` (z `--pogoda=3`).
+
+## Front: pogoda zmienia się w locie po kolei (2026-12-26)
+
+Nowy układ przychodzi jako linia w świecie (`Pogoda.Linia`, szerokość przejścia 9 km). Przed linią jest stara pogoda, za nią nowa, więc ciemną
+ścianę chmur widać z daleka, zanim do nas dojdzie. Fizyka, deszcz, widzialność i obraz liczą to tym samym wzorem (`Pogoda.Udzial`,
+`shadery/front.gdshaderinc`). Wcześniej obraz chmur w czasie zmiany w ogóle się nie zmieniał: próg pokrycia szedł do shaderów tylko na starcie lotu.
+
+| Czas od początku zmiany (samolot lecący w poprzek) | Co się dzieje |
+|---|---|
+| 0–5 min | wiatr rośnie i skręca, potem rośnie fala; nad nami jeszcze pogodnie; meldunek o wietrze |
+| ok. 5 min | ciemne chmury na horyzoncie, ok. 13 Mm; meldunek z namiarem i głos wieży |
+| 5–10 min | ściana rośnie, w burzy widać błyski w chmurach i słychać dudnienie |
+| ok. 10 min | wejście: deszcz, turbulencja, słaba widzialność |
+| 15 min | nowy układ wszędzie |
+| 8–14 min później (tylko po burzy) | od nawietrznej przejaśnia się do zachmurzenia, 9 min; wiatr słabnie na końcu |
+
+- Front idzie od strony, z której wieje wiatr nowego układu. Kto leci mu naprzeciw, wchodzi w niego wcześniej; uciekającego i tak dogoni.
+- Z pogodnego nieba może teraz przyjść od razu burza (35 %), szkwały (35 %) albo zachmurzenie (30 %).
+- W sieci dochodzi jedna liczba: `Tel.PogodaFront` (położenie linii). Wszyscy gracze muszą mieć tę samą wersję gry.
+- Zgadnięte: wszystkie czasy i odległości, szerokość frontu, przyciemnienie dymki przed burzą (do 0,35), kształt wież, zasięg światła błysków, szanse.
+- Koszt chmur: gdy front idzie, przebieg promienia ma limit 5 zamiast 3 × kroki. W samym shaderze na procesorze najwyżej ok. 2 × dłużej, na karcie niezmierzone.
+- Widmo krótkich fal liczy się w tle co 0,4 kt wiatru, żeby zmiana pogody nie przycinała gry.
+- Test: `pogoda_zmiana`. Próby: `--zmiana_pogody=s` (początek zmiany); zrzut: `front=cel,postęp` w `--ujecia_walki`.

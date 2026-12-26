@@ -47,8 +47,8 @@ static class GlosyTest
             ("Misja: baza potwierdziła SOS — Dumbo przyleci za 20 min. Utrzymać się na wodzie.", 1), ("Misja: samolot zatonął — załoga w pontonie. Czekać na Dumbo.", 1),
             ("Misja: Dumbo nad wami — załoga uratowana z pontonu. Podsumowanie.", 1), ("Misja: kadłub nabiera wody — zatonie za 4 min!", 1),
             ("Misja: kadłub zalany — zatonie za minutę!", 1), ("Ponton nadmuchany i rzucony prawą burtą (lina 12 m).", 1),
-            ("Pogoda: od zachodu napływa zachmurzenie, widzialność spada (przelotny deszcz).", 1), ("Pogoda: przechodzi front szkwałowy — chmury się piętrzą.", 1),
-            ("Pogoda: zaburzenie tropikalne — zwarta chmura Cb.", 1), ("Pogoda: przejaśnia się, wiatr słabnie.", 1),
+            ("Pogoda: napływa zachmurzenie, widzialność spada (przelotny deszcz).", 1), ("Pogoda: ciemne chmury na horyzoncie, namiar 040°, około 12 Mm. Idą w naszą stronę.", 1),
+            ("Pogoda: przejaśnia się, wiatr słabnie.", 1),
             ("Misja: koniec. Zakotwiczono przy tenderze po 40 min.", 1),
             ("Kowalski — ciężko ranny w lewą nogę!", 1), ("Kowalski nie żyje!", 1), ("Wszystkie awarie naprawione.", 0),
         };

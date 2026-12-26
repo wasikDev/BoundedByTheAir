@@ -58,8 +58,8 @@ public static class GlosyRadia
         else if (t.StartsWith("Misja: samolot zatonął — załoga w pontonie")) w.Add(("patrol", "dumbo_namiar"));
         else if (t.StartsWith("Misja: Dumbo nad wami")) w.Add(("patrol", "dumbo_widzimy"));
         else if (t.Contains("Zakotwiczono przy tenderze")) w.Add(("tender", "kotwica_ok"));
-        else if (t.StartsWith("Pogoda: od zachodu napływa")) w.Add(("wieza", "front_pulap"));
-        else if (t.StartsWith("Pogoda: przechodzi front") || t.StartsWith("Pogoda: zaburzenie")) w.Add(("wieza", "front_nadchodzi"));
+        else if (t.StartsWith("Pogoda: napływa zachmurzenie")) w.Add(("wieza", "front_pulap"));
+        else if (t.StartsWith("Pogoda: ciemne chmury na horyzoncie")) w.Add(("wieza", "front_nadchodzi"));
         else if (t.StartsWith("Pogoda: przejaśnia")) w.Add(("wieza", "front_minal"));
         else if (t.StartsWith("Baza: radar bazy widzi")) w.Add(("wieza", "iff_swoi"));
         else if (t.StartsWith("Baza: jest odpowiedź IFF")) w.Add(("wieza", "iff_odwolanie"));

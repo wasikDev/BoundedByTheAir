@@ -664,24 +664,71 @@ static class Program
         Spr("pioruny: tylko w burzy", Enumerable.Range(0, 600).All(t => Pogoda.Blysk(t, out _) == 0));
     }
 
+    /// <summary>Front pogody: kolejność (wiatr, chmury na horyzoncie, wejście), brak skoków, zgodność klienta, samolot goniony i lecący naprzeciw.</summary>
     static void PogodaZmianaTest()
     {
         Pogoda.Ustaw(RodzajPogody.Pogodnie, 77, false);
-        double p0 = Pogoda.Pokrycie, w0 = Pogoda.Wartosc(1000, 2000, 500);
-        Spr("zmiana startuje", Pogoda.Zmien(RodzajPogody.Burza, 100));
+        double p0 = Pogoda.Pokrycie, kt0 = Pogoda.WiatrKt, w0 = Pogoda.Wartosc(1000, 2000, 500);
+        Spr("zmiana startuje", Pogoda.Zmien(RodzajPogody.Burza));
         Spr("druga zmiana odrzucona w trakcie", !Pogoda.Zmien(RodzajPogody.Szkwaly));
-        for (int i = 0; i < 50; i++) Pogoda.Krok(1);
-        Spr($"w połowie pokrycie pomiędzy ({Pogoda.Pokrycie:F2})", Pogoda.Pokrycie > p0 + 0.2 && Pogoda.Pokrycie < 0.9);
-        // klient z tej samej telemetrii ma te same parametry
-        int kod = Pogoda.Kod; double post = Pogoda.Postep, pok = Pogoda.Pokrycie, morze = Pogoda.Morze;
-        Pogoda.Ustaw(RodzajPogody.Szkwaly, 5, false);
-        Pogoda.Synchronizuj((RodzajPogody)(kod / 100), (RodzajPogody)(kod / 10 % 10), (RodzajPogody)(kod % 10), post, 77);
-        Spr("klient zgodny", Math.Abs(Pogoda.Pokrycie - pok) < 1e-9 && Math.Abs(Pogoda.Morze - morze) < 1e-9);
+        double tWiatr = -1, tHoryzont = -1, tWejscie = -1, skokKt = 0, skokPokr = 0, skokWidz = 0, kt = Pogoda.WiatrKt, pokr = p0, wi = Pogoda.Widzialnosc;
+        bool klient = true, jasnoPrzedFrontem = true; int blyskiZaFrontem = 0, blyskiPrzed = 0, ost = -1;
+        for (int t = 1; t <= 900; t++)
+        {
+            Pogoda.Krok(1);   // samolot stoi w (0, 0)
+            skokKt = Math.Max(skokKt, Math.Abs(Pogoda.WiatrKt - kt)); skokPokr = Math.Max(skokPokr, Math.Abs(Pogoda.Pokrycie - pokr)); skokWidz = Math.Max(skokWidz, Math.Abs(Pogoda.Widzialnosc - wi));
+            kt = Pogoda.WiatrKt; pokr = Pogoda.Pokrycie; wi = Pogoda.Widzialnosc;
+            if (tWiatr < 0 && kt > kt0 + 0.8 * (28 - kt0)) tWiatr = t;
+            if (tHoryzont < 0 && Pogoda.Udzial(20000 * Pogoda.FrontX, 20000 * Pogoda.FrontZ) > 0.9) { tHoryzont = t; jasnoPrzedFrontem = Math.Abs(pokr - p0) < 0.01; }
+            if (tWejscie < 0 && Pogoda.Rodzaj == RodzajPogody.Burza) tWejscie = t;
+            for (int k = 0; k < 20; k++)
+                if (Pogoda.Blysk(t + k / 20.0, out var b) > 0 && b.Nr != ost && Pogoda.WTrakcieZmiany)
+                { ost = b.Nr; if (Pogoda.Udzial(Math.Sin(b.Az) * b.Odl, -Math.Cos(b.Az) * b.Odl) >= 0.5) blyskiZaFrontem++; else blyskiPrzed++; }
+            if (t == 450)
+            {   // klient z tej samej telemetrii (float) ma te same parametry
+                int kod = Pogoda.Kod; float post = (float)Pogoda.Postep, linia = (float)Pogoda.Linia; double g = Pogoda.Gestosc(15000, -12000, 450), m = Pogoda.Morze;
+                double pp = Pogoda.Postep, ll = Pogoda.Linia;
+                Pogoda.Ustaw(RodzajPogody.Szkwaly, 5, false);
+                Pogoda.Synchronizuj((RodzajPogody)(kod / 100), (RodzajPogody)(kod / 10 % 10), (RodzajPogody)(kod % 10), post, 77, linia);
+                klient = Math.Abs(Pogoda.Gestosc(15000, -12000, 450) - g) < 1e-4 && Math.Abs(Pogoda.Morze - m) < 1e-4 && Math.Abs(Pogoda.WiatrKt - kt) < 1e-4;
+                Pogoda.Synchronizuj(Pogoda.Baza, Pogoda.Zrodlo, Pogoda.Cel, pp, 77, ll); Pogoda.CzasPrzejscia = Pogoda.CzasPogorszenia;
+            }
+        }
+        Spr($"kolejność: wiatr {tWiatr:F0} s, chmury 20 km przed nami {tHoryzont:F0} s, wejście {tWejscie:F0} s", tWiatr > 60 && tWiatr < tHoryzont && tHoryzont + 120 < tWejscie && tWejscie < 800);
+        Spr("nad nami jeszcze pogodnie, gdy na horyzoncie stoi już burza", jasnoPrzedFrontem);
+        Spr($"bez skoków: na sekundę najwyżej {skokKt:F2} kt, pokrycie {skokPokr:F3}, widzialność {skokWidz:F0} m", skokKt < 0.15 && skokPokr < 0.03 && skokWidz < 1000);
+        Spr("klient zgodny", klient);
+        Spr($"pioruny tylko w burzy za frontem ({blyskiZaFrontem}, przed frontem {blyskiPrzed})", blyskiZaFrontem > 10 && blyskiPrzed == 0);
         Spr("pole chmur bez skoku", Math.Abs(Pogoda.Wartosc(1000, 2000, 500) - w0) < 1e-9);
-        for (int i = 0; i < 60; i++) Pogoda.Krok(1);
-        Spr("koniec zmiany = burza", !Pogoda.WTrakcieZmiany && Pogoda.Rodzaj == RodzajPogody.Burza && Math.Abs(Pogoda.Pokrycie - 0.97) < 1e-9);
+        Spr("koniec zmiany = burza wszędzie", !Pogoda.WTrakcieZmiany && Pogoda.Rodzaj == RodzajPogody.Burza && Math.Abs(Pogoda.Pokrycie - 0.97) < 1e-9 && Pogoda.Udzial(-60000, 60000) == 1);
+
+        // przejaśnienie po burzy: wiatr słabnie dopiero, gdy z nawietrznej widać już jaśniejsze niebo
+        Spr("burza przechodzi", Pogoda.Zmien(RodzajPogody.Zachmurzenie) && Pogoda.Poprawa);
+        for (int t = 0; t < 545; t++) Pogoda.Krok(1);
+        Spr("po burzy zachmurzenie, wiatr słabszy", !Pogoda.WTrakcieZmiany && Pogoda.Rodzaj == RodzajPogody.Zachmurzenie && Math.Abs(Pogoda.WiatrKt - 16) < 1e-9 && !Pogoda.Wyladowania);
+
+        // samolot 130 kt: ucieka przed frontem albo leci mu naprzeciw
+        double Wejscie(int znak)
+        {
+            Pogoda.Ustaw(RodzajPogody.Pogodnie, 77, false); Pogoda.Zmien(RodzajPogody.Burza);
+            for (int t = 1; t <= 900; t++) { double d = znak * 67.0 * t; Pogoda.Krok(1, d * Pogoda.FrontX, d * Pogoda.FrontZ); if (Pogoda.Rodzaj == RodzajPogody.Burza) return t; }
+            return 9999;
+        }
+        double ucieka = Wejscie(-1), naprzeciw = Wejscie(1);
+        Spr($"front dogania uciekającego ({ucieka:F0} s), a lecący naprzeciw wchodzi wcześniej ({naprzeciw:F0} s)", ucieka < 800 && naprzeciw < ucieka - 60);
+
         bool inna = true; for (int i = 0; i < 100; i++) inna &= Misja.WybierzNowaPogode(new Random(i), RodzajPogody.Pogodnie) != RodzajPogody.Pogodnie;
         Spr("front zawsze zmienia układ", inna);
+
+        // meldunki misji po kolei i drugi front po burzy
+        Pogoda.Ustaw(RodzajPogody.Zachmurzenie, 77, false);
+        int zi = 1; while (Misja.WybierzNowaPogode(new Random(zi + 77), RodzajPogody.Zachmurzenie) != RodzajPogody.Burza) zi++;
+        var s = Nowy(48000); s.UstawWPowietrzu(new W3(0, 500, 0), 0, 140);
+        var y = new Systemy { LosoweAwarie = false }; y.Misja = new Misja(zi) { Etap = EtapMisji.Patrol, CzasZmianyPogody = 10 };
+        var mel = new List<string>();
+        for (int t = 0; t < 2600; t++) { if (y.Misja.Krok(1, s, y) is string k && k.StartsWith("Pogoda:")) mel.Add($"{t} s: {k}"); Pogoda.Krok(1, s.Poz.X, s.Poz.Z); }
+        foreach (var k in mel) Console.WriteLine("  " + k);
+        Spr("meldunki: wiatr, ciemne chmury, burza, przejaśnienie", mel.Count == 4 && mel[0].Contains("wiatr tężeje") && mel[1].Contains("ciemne chmury na horyzoncie") && mel[2].Contains("burzę") && mel[3].Contains("przejaśnia"));
         Pogoda.Ustaw(RodzajPogody.Pogodnie, 1944, false);   // stan statyczny nie może wyciec do kolejnych testów
     }
 
