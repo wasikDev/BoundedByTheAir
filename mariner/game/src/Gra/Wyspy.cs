@@ -37,7 +37,7 @@ public partial class Wyspy : Node3D
     const int Czesci = 4;                    // podział kafla 1 km na grupy palm 250 m
     ArrayMesh krzew = null!, krzewDaleki = null!;
     Node3D baza = null!;
-    W3 pozBazy;
+    W3 pozBazy; ShaderMaterial? matTrawa;
 
     public override void _Ready()
     {
@@ -68,6 +68,7 @@ public partial class Wyspy : Node3D
     {
         if (!Atole.Wczytane) return;
         mat.SetShaderParameter("przesuniecie", new Vector2((float)poczatek.X, (float)poczatek.Z));
+        matTrawa?.SetShaderParameter("przesuniecie", new Vector2((float)poczatek.X, (float)poczatek.Z));
         Teren(kam, poczatek);
         // --- palmy w kaflach przy kamerze (tylko nisko: z wysokości > 2,5 km i tak ich nie widać) ---
         int ki0 = (int)Math.Floor((kam.X - ZasiegPalm) / KafelPalm), ki1 = (int)Math.Floor((kam.X + ZasiegPalm) / KafelPalm);
@@ -463,6 +464,8 @@ public partial class Wyspy : Node3D
         foreach (var (a, b) in new[] { (-2f, -2f), (2f, -2f), (-2f, 2f), (2f, 2f) })
             Dodaj(new CylinderMesh { TopRadius = 0.12f, BottomRadius = 0.15f, Height = 12.5f, RadialSegments = 6 }, new Vector3(118 + a, 8.5f, 28 + b), ciemny);
         w.AddChild(Budynki);
+        matTrawa = new ShaderMaterial { Shader = GD.Load<Shader>("res://shadery/trawa.gdshader") }; matTrawa.SetShaderParameter("szum_s", mat.GetShaderParameter("szum_s"));
+        w.AddChild(new TrawaBazy { Name = "Trawa", Mat = matTrawa });
         return w;
     }
     /// <summary>Budynki, molo, ludzie i odprawa na Darrit.</summary>

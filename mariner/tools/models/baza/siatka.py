@@ -5,7 +5,7 @@ from mathutils import Vector as V, Matrix
 from mathutils.bvhtree import BVHTree
 
 KAFEL = {"drewno": (.5, 2.), "blacha": (.54, .54), "farba": (2., 2.), "plotno": (1.5, 1.5), "koral": (3., 3.), "beton": (5., 5.), "metal": (1., 1.),
-         "druk": (1, 1), "szklo": (1, 1), "lampa": (1, 1), "MAPA": (1, 1), "TABLICA": (1, 1)}
+         "druk": (1, 1), "plakat": (1, 1), "szklo": (1, 1), "lampa": (1, 1), "MAPA": (1, 1), "TABLICA": (1, 1)}
 OBROC = {"x": Matrix.Rotation(0, 3, "Y")}
 los = random.Random(1944)
 
@@ -111,12 +111,12 @@ def material(n):
     if n == "lampa": b.inputs["Emission Color"].default_value = (1, .78, .5, 1); b.inputs["Emission Strength"].default_value = 12; return m
     m.use_backface_culling = True
     at = N.new("ShaderNodeVertexColor"); at.layer_name = "Col"
-    plik = {"druk": "druki.png", "MAPA": "/tmp/mapa_podglad.png", "TABLICA": "/tmp/tablica_podglad.png", "szklo": None}.get(n, n + "_kolor.jpg")
+    plik = {"druk": "druki.png", "plakat": "plakaty.png", "MAPA": "/tmp/mapa_podglad.png", "TABLICA": "/tmp/tablica_podglad.png", "szklo": None}.get(n, n + "_kolor.jpg")
     if plik is None: b.inputs["Base Color"].default_value = (.03, .04, .045, 1); return m
     t = N.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(plik if plik[0] == "/" else f"{TEX}/{plik}")
     x = N.new("ShaderNodeMix"); x.data_type = "RGBA"; x.blend_type = "MULTIPLY"; x.inputs["Factor"].default_value = 1
     L.new(t.outputs["Color"], x.inputs[6]); L.new(at.outputs["Color"], x.inputs[7]); L.new(x.outputs[2], b.inputs["Base Color"])
-    if n not in ("druk", "MAPA", "TABLICA"):
+    if n not in ("druk", "plakat", "MAPA", "TABLICA"):
         g = N.new("ShaderNodeTexImage"); g.image = bpy.data.images.load(f"{TEX}/{n}_normal.png"); g.image.colorspace_settings.name = "Non-Color"
         nm = N.new("ShaderNodeNormalMap"); L.new(g.outputs["Color"], nm.inputs["Color"]); L.new(nm.outputs["Normal"], b.inputs["Normal"])
     return m

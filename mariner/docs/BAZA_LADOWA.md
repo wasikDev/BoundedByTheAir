@@ -18,8 +18,9 @@ do trwającego lotu, trafia od razu na pokład.
 | `src/Sim/BazaLadowa.cs` | podłogi, drogi, ściany, krawędzie; bez Godota |
 | `src/Sim/Odprawa.cs` | treść odprawy i tablicy z danych misji |
 | `src/Gra/BazaWizual.cs` | model, materiały, mapa, lampy, ludzie, motorówka na fali |
+| `src/Gra/TrawaBazy.cs`, `shadery/trawa.gdshader` | kępki trawy do 34 m od kamery; plamy piachu wspólne z gruntem (`shadery/grunt.gdshaderinc`); gęstość wg ustawienia cząstek |
 | `src/Gra/GraBaza.cs` | przebieg, podpowiedzi, napisy |
-| `tools/models/baza/*.py` | tekstury, nadruki i `BAZA.glb` (`python3 tekstury.py; python3 druki.py; python3 baza.py`, bpy 5.3) |
+| `tools/models/baza/*.py` | tekstury, nadruki i `BAZA.glb` (`python3 tekstury.py; python3 druki.py; python3 plakaty.py; python3 baza.py`, bpy 5.3) |
 
 Wymiary w `BazaLadowa.cs` są przepisane z `baza.py`: po zmianie modelu poprawić oba. Alfa koloru wierzchołka = światło nieba
 policzone w `baza.py`. Test: `dotnet run -- baza`. Zrzuty: `--baza_ujecia=x,y,z,kurs,pochylenie,zdanie;…` z `--zrzut=plik.png`.
@@ -30,7 +31,7 @@ policzone w `baza.py`. Test: `dotnet run -- baza`. Zrzuty: `--baza_ujecia=x,y,z,
 
 ## Zgadnięte
 Rozmieszczenie budynków, wygląd biura i motorówki, meble, okna boczne baraku, kolory, lampy na molo i ścieżce, drogowskaz,
-treść i tempo odprawy, postać oficera i załogi na ławkach, prędkość chodu 1,4 m/s i biegu 3,2 m/s, jasność wnętrza.
+treść i tempo odprawy, postać oficera i załogi na ławkach, trawa (gatunek, gęstość, wysokość), łazik i jego miejsce (proporcje Willysa MB: 3,33 × 1,57 m), ludzie na zewnątrz, plakaty (własne rysunki), kamizelki na kołkach, prędkość chodu 1,4 m/s i biegu 3,2 m/s, jasność wnętrza.
 
 ## Nie ma jeszcze
 Prawdziwego rejsu motorówką, głosu oficera, osobnych odgłosów kroków, siadania na ławce, powrotu do bazy po misji,
