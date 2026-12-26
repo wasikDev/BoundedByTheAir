@@ -247,27 +247,8 @@ for zn in (-1, 1):
             for z in (z0 + .30, z1 - .30):                            # pas od krawędzi koi do góry (tylko dolna i górna z osobna)
                 K("tasma", (x - zn * .312, h + .34, z), (.004, .74, .032), .001); K("aluminium", (x - zn * .314, h + .10, z), (.008, .036, .044), .002)
 
-# kuchnia: fronty szafki, kuchenka z dwoma palnikami, imbryk, garnek, kubki, stojak z puszkami po prawej (B: przekrój prasowy)
-for i in range(3):
-    z = 3.72 + i * .33
-    K("blacha", (-.778, 1.325, z), (.012, .37, .300), .004); W.rurka("aluminium", [(-.774, 1.42, z - .05), (-.748, 1.42, z - .045), (-.748, 1.42, z + .045), (-.774, 1.42, z + .05)], .005, 8)
-    for h in (1.18, 1.47): K("aluminium", (-.770, h, z - .13), (.006, .040, .022), .001)
-K("czarny", (-.970, 1.704, 3.30), (.250, .012, .360), .003); K("czarny", (-.812, 1.53, 3.30), (.010, .240, .340), .004)
-for z in (3.215, 3.385):
-    for r in (.028, .050, .070): W.rurka("zeliwo", [(-.970 + r * np.cos(a), 1.714, z + r * np.sin(a)) for a in np.linspace(0, 2 * np.pi, 25)], .0055, 8)
-    W.walec("czarny", (-.806, 1.600, z), (-.784, 1.600, z), .018, 16); K("papier", (-.8065, 1.635, z), (.001, .012, .04), .0003)
-W.rurka("aluminium", [(-.806, 1.480, 3.17), (-.780, 1.480, 3.18), (-.780, 1.480, 3.42), (-.806, 1.480, 3.43)], .006, 8)
-W.rurka("aluminium", [(-.845, 1.71, 3.13), (-.845, 1.75, 3.13), (-.845, 1.75, 3.47), (-.845, 1.71, 3.47)], .005, 8)      # reling, żeby garnki nie zjeżdżały
-def naczynie(m, c, r, h, uchwyt=True, dziob=False):
-    c = np.asarray(c, float)
-    W.rurka(m, [c, c + (0, .004, 0), c + (0, h * .92, 0), c + (0, h, 0)], np.array([r * .94, r, r, r * 1.03]), 20)
-    W.rurka(m, [c + (0, h, 0), c + (0, h * .5, 0)], np.array([r * .98, r * .95]), 20); W.tarcza(m, c, (0, 1, 0), r * .95, 18, h * .45 if not dziob else h * .99)
-    if uchwyt: W.rurka(m, [c + (0, h * .8, r), c + (0, h * .75, r + h * .32), c + (0, h * .3, r + h * .30), c + (0, h * .22, r)], .004, 8)
-    if dziob: W.rurka(m, [c + (0, h * .45, -r * .9), c + (0, h * .9, -r * 1.55)], np.array([.016, .009]), 10); W.walec("czarny", c + (0, h, 0), c + (0, h + .022, 0), .011, 12)
-naczynie("aluminium", (-.970, 1.720, 3.215), .062, .150, True, True); naczynie("aluminium", (-.970, 1.720, 3.385), .072, .085)
-for i, z in enumerate((3.70, 3.80, 3.90)): naczynie("emalia", (-1.03 + .02 * (i % 2), 1.581, z), .038, .078)
-K("sklejka", (-.96, 1.590, 4.22), (.24, .018, .30), .004); W.rurka("mosiadz", [(-.98, 1.60, 4.17), (-.98, 1.70, 4.17), (-.98, 1.715, 4.17)], np.array([.035, .035, .02]), 16)
-# stojak po prawej: ramka i dwie półki z puszkami i paczkami na wierzchu skrzyni
+# kuchnia: osobny model, kuchnia.py; tu tylko stojak z puszkami na skrzyni po prawej
+# stojak: ramka i dwie półki z puszkami i paczkami na wierzchu skrzyni
 for z in (4.58, 5.52):
     for x in (.89, 1.12): K("blacha", (x, 1.945, z), (.018, .29, .018), .002)
 for h in (1.812, 2.09):

@@ -283,6 +283,7 @@ Wyjść można zawsze: na wodzie i w locie, silniki i kotwica nie mają znaczeni
   Ranią też odpryski blachy i odłamki obok ciebie (do ok. 1,3–2 m), upadek z nóg oraz twarde wodowanie: stojącego od ok. 2,6 g, w fotelu dopiero gdy pęka dno. Lista graczy pokazuje: ranny / KRWAWI / NIEPRZYTOMNY.
 - **Opatrunek osobisty:** każdy ma przy sobie jeden. **J** (trzymaj) przy krwawiącym koledze, 4 s; bez rannego obok opatrujesz siebie, 8 s, także w fotelu.
   Na krytycznej ranie przesiąka, trzeba dołożyć duży opatrunek z apteczki.
+- **Kuchnia:** kliknij pusty imbryk albo garnek, włącz palnik (MEDIUM lub HIGH, potrzebna szyna 12 u mechanika), po meldunku kliknij, żeby nalać. R podaje temu, na kogo patrzysz, albo wypijasz samemu. LOW trzyma ciepło, zapomniane na HIGH się przypala. Gorące rozgrzewa zmarzniętych, botom poprawia ducha.
 - **Trzy apteczki** wiszą: pokład lotniczy, prawa burta przy mechaniku; przedział strzelców, lewa burta; kuchnia, przednia gródź.
   **R** bierze zestaw (także od nieprzytomnego) i odwiesza go. Niesiony wisi na biodrze, można z nim siedzieć na stanowisku.
 - **J** z apteczką otwiera ją przy rannym albo dla siebie. Kliknij środek, a sam trafi na ranę, do której pasuje; możesz też najpierw wskazać część ciała.

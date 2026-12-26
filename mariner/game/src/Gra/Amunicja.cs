@@ -62,7 +62,7 @@ public partial class Gra
         {
             if (!stojak) return;
             hud.AmunicjaOpis = siec.StojakAmunicji > 0 ? $"R — weź skrzynkę amunicji (w stojaku {siec.StojakAmunicji})" : "Stojak amunicji pusty";
-            if (r && siec.StojakAmunicji > 0) siec.WyslijPolecenie(Siec.PolAmunicja, PolWez);
+            if (r && siec.StojakAmunicji > 0 && MojePorcje() == 0) siec.WyslijPolecenie(Siec.PolAmunicja, PolWez);
             return;
         }
         int b = KmObok(ja.Poz, ZasiegKm);
@@ -95,7 +95,7 @@ public partial class Gra
         if (!siec.Gracze.TryGetValue(kto, out var g) || !g.Zdr.Sprawny || g.Fotel >= 0) return;
         if (arg == PolWez)
         {
-            if (g.Niesie || siec.StojakAmunicji <= 0 || !PrzyStojaku(g.Poz, ZasiegStojaka + 0.5f)) return;
+            if (g.Niesie || g.Porcji > 0 || siec.StojakAmunicji <= 0 || !PrzyStojaku(g.Poz, ZasiegStojaka + 0.5f)) return;
             siec.StojakAmunicji--; g.Niesie = true;
         }
         else if (!g.Niesie) return;

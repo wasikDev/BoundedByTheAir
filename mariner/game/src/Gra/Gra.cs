@@ -452,6 +452,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--alarmy=")) alarmyTest = a[9..].Split(',');   // zrzuty: wymuszone alarmy (GraAlarmy.cs)
             else if (a.StartsWith("--meldunki=")) meldunkiTest = a[11..].Split('|');   // zrzuty: komunikaty jak od załogi
             else if (a == "--ogien") ogienTest = true;
+            else if (a.StartsWith("--kuchnia=")) kuchniaTest = int.Parse(a[10..]);   // zrzuty: 1 = gorące garnki i żar, 2 kawa, 3 gulasz, 4 czekolada w ręku (KuchniaGra.cs)
             else if (a.StartsWith("--nastroj=")) nastrojTest = int.Parse(a[10..]);   // zrzuty: nastrój botów (Emocje.cs)
             else if (a.StartsWith("--pacjent=")) pacjenciTest.Add(a[10..]);   // zrzuty: ranny członek załogi (Rany.cs)
             else if (a == "--apteczka" || a.StartsWith("--apteczka=")) { apteczkaTest = true; apteczkaZrzut = a.Length > 11 ? a[11..] : ""; }
@@ -644,7 +645,7 @@ public partial class Gra : Node3D
             BotyHost(delta);   // boty na wolnych stanowiskach (Gra/Boty.cs, Sim/BotyZalogi.cs)
             if (!pauza) { RozbiegProba(delta); sys.Krok(delta, sim); sim.Krok(delta); if (przechylTest is double pt) { sim.Q.Katy(out double kursT, out _, out _); sim.Q = Kw.ZKatow(kursT, 0, pt * Jedn.Deg); sim.Om = W3.Zero; } PogodaPrzejscie(delta); ZdrowieHost(delta); }
             DziuryHost();
-            AmunicjaHost();
+            AmunicjaHost(); KuchniaHost(delta);
             foreach (var m in sys.Meldunki) siec.WyslijMeldunek(m);
             sys.Meldunki.Clear();
             if (sys.Misja != misjaRaportu) { misjaRaportu = sys.Misja; raportWyslany = false; raportBajty = null; }
@@ -662,7 +663,7 @@ public partial class Gra : Node3D
         }
         if (licznik % 6 == 0) siec.WyslijPoze(ja);
         NaprawaLokalna((float)delta);
-        AmunicjaLokalna(); ApteczkaLokalna(); KocLokalny(); KrokDonoszenia(); KrokPomocy(); KrokKocaProby();
+        AmunicjaLokalna(); KuchniaLokalna(); ApteczkaLokalna(); KocLokalny(); KrokDonoszenia(); KrokPomocy(); KrokKocaProby();
         if (doWyslania.Count > 0 && Time.GetTicksMsec() / 1000.0 - wyslanoElementy > 0.05) WyslijElementy();
     }
 
@@ -1161,6 +1162,8 @@ public partial class Gra : Node3D
         t[Tel.Tas] = (float)s.TasKt; t[Tel.SterW] = (float)s.SterWys; t[Tel.SterK] = (float)s.SterKier; t[Tel.Lotki] = (float)s.Lotki;
         t[Tel.KomCzas] = (float)s.KomunikatCzas;
         var y = sys;
+        for (int i = 0; i < 2; i++) { t[Tel.KuZar0 + i] = (float)y.Kuchnia.Zar[i]; t[Tel.KuTemp0 + i] = (float)y.Kuchnia.Naczynia[i].Temp; t[Tel.KuStan0 + i] = Kuchnia.Spakuj(y.Kuchnia.Naczynia[i]); }
+        t[Tel.KuRacje] = y.Kuchnia.Racje;
         t[Tel.Napiecie] = (float)y.Napiecie; t[Tel.PradPrzyrz] = y.PradDlaPrzyrzadow ? 1 : 0; t[Tel.Podcisnienie] = (float)y.Podcisnienie;
         t[Tel.ZyroPrze] = (float)y.ZyroPrze; t[Tel.ZyroPoch] = (float)y.ZyroPoch; t[Tel.ZyroKurs] = (float)y.ZyroKurs;
         t[Tel.ZyroPrzeAp] = (float)y.ZyroPrzeAp; t[Tel.ZyroPochAp] = (float)y.ZyroPochAp;
@@ -1661,7 +1664,7 @@ public partial class Gra : Node3D
         while (meldunki.Count > 0 && czasGry - meldunki[0].Czas > 14) meldunki.RemoveAt(0);
         hud.Lornetka = lornetka;
         hud.PokazKabine(celEl, sys.K, KameraPoza, meldunki, mojeStanowisko, czasGry, pozKursora, kursor,
-            celEl >= 0 && ostatniaTel is { } tw && tw.Length >= Tel.Ile && Kabina.Def[celEl].Id is "ZEZA_WYBOR" or "ZEZA_POMPA" ? Systemy.OpisZezy(sys.K.Poz(Kabina.I("ZEZA_WYBOR")), i => tw[Tel.Woda0 + i]) : "");
+            celEl >= 0 && ostatniaTel is { } tw && tw.Length >= Tel.Ile && Kabina.Def[celEl].Id is "ZEZA_WYBOR" or "ZEZA_POMPA" ? Systemy.OpisZezy(sys.K.Poz(Kabina.I("ZEZA_WYBOR")), i => tw[Tel.Woda0 + i]) : OpisKuchni(celEl));
         hud.Pokaz(hudTel ? tel : null, siec, MojFotel(), ja, Zewnatrz, kom, BliskiFotel());
         PodpowiedzPoza();
         if (pomocOpis != "" && MojFotel() >= 0) hud.Podpowiedz(pomocOpis);
@@ -2243,6 +2246,7 @@ public partial class Gra : Node3D
             else if (kb.Pressed && celEl >= 0)
             {
                 var d = Kabina.Def[celEl];
+                if (KlikKuchni(d.Id, kb.ButtonIndex)) return;
                 if (d.Sprezyna >= 0 && kb.ButtonIndex is MouseButton.Left or MouseButton.Right) sprezynowy = celEl;
                 if (kb.ButtonIndex == MouseButton.Left)
                 {
@@ -2346,7 +2350,7 @@ public partial class Gra : Node3D
     void NaPolecenie(int rodzaj, int arg, long kto)
     {
         // polecenia testowe (F2–F9, P) tylko z foteli pilotów: przy 5 graczach ktoś przy radiu mógłby przypadkiem zresetować lot
-        if (rodzaj is not (Siec.PolRyba or Siec.PolSkok or Siec.PolUderzenie or Siec.PolZdejmij or Siec.PolOpatrz or Siec.PolApteczka or Siec.PolKoc or Siec.PolAmunicja or Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik or Siec.PolBot or Siec.PolKurs) && siec.Gracze.Count > 1
+        if (rodzaj is not (Siec.PolRyba or Siec.PolSkok or Siec.PolUderzenie or Siec.PolZdejmij or Siec.PolOpatrz or Siec.PolApteczka or Siec.PolKoc or Siec.PolKuchnia or Siec.PolAmunicja or Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik or Siec.PolBot or Siec.PolKurs) && siec.Gracze.Count > 1
             && !(siec.Gracze.TryGetValue(kto, out var gk) && gk.Fotel is 0 or 1)) return;
         switch (rodzaj)
         {
@@ -2358,6 +2362,7 @@ public partial class Gra : Node3D
             case Siec.PolAmunicja: PolecenieAmunicji(kto, arg); break;
             case Siec.PolApteczka: PolecenieApteczki(kto, arg); break;
             case Siec.PolKoc: PolecenieKoca(kto, arg); break;
+            case Siec.PolKuchnia: PolecenieKuchni(kto, arg); break;
             case Siec.PolUderzenie: RanyUderzenie(kto, arg / 100.0); break;
             case Siec.PolSkok: SkokHost(kto, arg); break;
             case Siec.PolResetWoda:
@@ -2448,7 +2453,7 @@ public partial class Gra : Node3D
             foreach (var k in odlamki) k.Wezel.QueueFree();
             kawalki.Clear(); odlamki.Clear(); mojeSteryZainicjowane = false; Wejscie.Drazek.Srodek();
             PozaReset();
-            ResetAmunicji(); ResetApteczek(true);
+            ResetAmunicji(); ResetKuchni(); ResetApteczek(true);
         }
         if (rodzaj == Siec.ZdAmunicja) DostawaAmunicji(arg);
         if (rodzaj == Siec.ZdUrwanie) { DodajKawalek(arg, 0); dzwiek.Trzask(1.0f); }
@@ -2579,7 +2584,7 @@ public partial class Gra : Node3D
             Latarka.Ustaw(mojAwatar.GetNodeOrNull<SpotLight3D>("Biodra/Glowa/Latarka"), widac ? ja.Latarka : Latarka.Wylaczona, swiat.Adaptacja);
         }
         if (mojAwatar != null && widac && siec.Gracze.TryGetValue(siec.MojeId, out var mg)) slady.Postaci(mojAwatar, mg, wnetrze, wn, (float)GetProcessDeltaTime());
-        AmunicjaWidok(); ApteczkaWidok();
+        AmunicjaWidok(); ApteczkaWidok(); KuchniaWidok();
         // własna latarka w widoku z oczu: przy kamerze (świeci tam, gdzie patrzysz, także przy rozglądaniu Alt)
         latarkaOczu ??= Latarka.Zrob(kamera, false);
         Latarka.Ustaw(latarkaOczu, widac ? Latarka.Wylaczona : ja.Latarka, swiat.Adaptacja);
@@ -2902,7 +2907,9 @@ public static class Tel
         // od 2026-12-26: przepalone urządzenia (Przepalenia.Maska) i ostatnio wybity bezpiecznik (Systemy.WybityNr)
         Przepal = 306, Wybity = 307,
         // od 2026-12-26: linia frontu pogody wzdłuż kierunku, z którego idzie, m (Pogoda.Linia)
-        PogodaFront = 308, Ile = 309;
+        PogodaFront = 308,
+        // od 2026-12-26: kuchnia (Sim/Kuchnia.cs): żar palników 0..1, temperatury naczyń, ich stan (Kuchnia.Rozpakuj), racje na półce
+        KuZar0 = 309, KuZar1 = 310, KuTemp0 = 311, KuTemp1 = 312, KuStan0 = 313, KuStan1 = 314, KuRacje = 315, Ile = 316;
     public const int OkrIle = 3, OkrOgien = 1, OkrZniszczone = 2, OkrStrzal = 4;
     public const int CelZas = 1, CelMa = 2, CelPdi = 4, CelSeria = 8;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;

@@ -25,17 +25,18 @@ public partial class ZdrowieZalogi
     public double Odczuwalna(double temp, double wiatr, bool grzany)
     {
         if (Koc) wiatr *= 0.4;
-        return temp - 0.25 * wiatr - Mokry * (4 + 0.45 * wiatr) + (Koc ? 8 : 0) + (grzany ? 15 : 0);
+        return temp - 0.25 * wiatr - Mokry * (4 + 0.45 * wiatr) + (Koc ? 8 : 0) + (grzany ? 15 : 0) + (Rozgrzany > 0 ? GrzanieOdSrodka : 0);
     }
 
     /// <summary>Upływ czasu: moczenie = przyrost przemoczenia na sekundę (deszcz, bryzgi przez dziurę), woda = pływa.</summary>
     public void KrokCiepla(double dt, double temp, double wiatr, double moczenie, bool grzany, bool woda)
     {
         if (Zabity) return;
+        Rozgrzany = Math.Max(0, Rozgrzany - dt);
         if (woda) { Mokry = 1; Koc = false; }
         else Mokry = Math.Clamp(Mokry + (moczenie * (Koc ? 0.5 : 1) - (moczenie > 0.002 ? 0 : (1 + 0.05 * wiatr + (temp > 22 || grzany ? 0.5 : 0)) / CzasSchniecia)) * dt, 0, 1);
         double cel = Math.Min(37, 37 - NaStopien * (Komfort - (woda ? temp - 12 : Odczuwalna(temp, wiatr, grzany))));
-        Cieplo += (cel - Cieplo) * Math.Min(1, dt / (cel < Cieplo ? CzasStygniecia : Koc ? CzasGrzaniaKoc : CzasGrzania));
+        Cieplo += (cel - Cieplo) * Math.Min(1, dt / (cel < Cieplo ? CzasStygniecia : Koc || Rozgrzany > 0 ? CzasGrzaniaKoc : CzasGrzania));
     }
 
     /// <summary>Owija się kocem: przy okazji zdejmuje najgorszą wodę.</summary>

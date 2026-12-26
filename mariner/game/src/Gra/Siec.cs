@@ -28,6 +28,8 @@ public class InfoGracza
     public byte Latarka;             // Gra/Latarka.cs: 0 wyłączona, 1 czerwona, 2 biała
     public byte Emocja;              // nastrój i strach (Sim/EmocjeZalogi.cs, Emocje.Pakuj; liczy host, idzie w pozach)
     public bool Spoczynek;           // bot strzelca burtowego: nie ma wroga, km złożony, właz zamknięty (Gra/Boty.cs; ustala host)
+    public Prowiant WReku; public byte Porcji;   // co niesie z kuchni i ile (Gra/KuchniaGra.cs; ustala host)
+    public double NalaneO;           // tylko u hosta: kiedy nalane (stygnie)
     public bool Niesie;              // niesie skrzynkę amunicji (Gra/Amunicja.cs; ustala host)
     // tylko u hosta: kto to jest (Siec.Znak + imię; po tym poznaje się wracającego) i kiedy ostatnio przyszła jego poza
     public string Klucz = "";
@@ -137,7 +139,7 @@ public partial class Siec : Node
     }
 
     /// <summary>Zgodność danych sieciowych hosta i klienta: podnieś Protokol przy zmianie RPC; resztę liczy się z układu telemetrii, kabiny i foteli.</summary>
-    const int Protokol = 14;   // 14: jakość w NaprawaDoHosta; 13: emocje (bajt na gracza i bota) i spoczynek strzelców burtowych w pozach; 12: ciepło, przemoczenie i koc (zdrowie 12 bajtów), PolKoc; 11: apteczki w liście, zdrowie 10 bajtów, Lek_; 10: przestrzeliny szyb w liście dziur; 9: Reka_ (dłonie przy przełącznikach, PR 266); 8: postawa 14–16 i 12 = położenie w świecie, PolSkok; 5: postawa 10–13 = poza samolotem (Sim/PozaSamolotem.cs), PolRyba; 4: zdrowie w liście i pozach (ZdrowieZalogi.Pakuj); 3: skrzynki amunicji w liście graczy; 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
+    const int Protokol = 15;   // 15: prowiant z kuchni w liście, PolKuchnia; 14: jakość w NaprawaDoHosta; 13: emocje (bajt na gracza i bota) i spoczynek strzelców burtowych w pozach; 12: ciepło, przemoczenie i koc (zdrowie 12 bajtów), PolKoc; 11: apteczki w liście, zdrowie 10 bajtów, Lek_; 10: przestrzeliny szyb w liście dziur; 9: Reka_ (dłonie przy przełącznikach, PR 266); 8: postawa 14–16 i 12 = położenie w świecie, PolSkok; 5: postawa 10–13 = poza samolotem (Sim/PozaSamolotem.cs), PolRyba; 4: zdrowie w liście i pozach (ZdrowieZalogi.Pakuj); 3: skrzynki amunicji w liście graczy; 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
     static string WersjaSieci
     {
         get
@@ -337,7 +339,7 @@ public partial class Siec : Node
     {
         var ms = new MemoryStream(); var w = new BinaryWriter(ms);
         w.Write(Gracze.Count);
-        foreach (var g in Gracze.Values) { w.Write(g.Id); w.Write(g.Nazwa); w.Write(g.Fotel); w.Write(g.Zdr.Bajty()); w.Write(g.Niesie); }
+        foreach (var g in Gracze.Values) { w.Write(g.Id); w.Write(g.Nazwa); w.Write(g.Fotel); w.Write(g.Zdr.Bajty()); w.Write(g.Niesie); w.Write((byte)g.WReku); w.Write(g.Porcji); }
         w.Write(Boty.Count);
         foreach (var f in Boty.Keys) w.Write(f);
         w.Write((byte)StojakAmunicji);
@@ -353,10 +355,10 @@ public partial class Siec : Node
         var ids = new HashSet<long>();
         for (int i = 0; i < n; i++)
         {
-            long id = r.ReadInt64(); string nazwa = r.ReadString(); int fotel = r.ReadInt32(); var zdr = r.ReadBytes(ZdrowieZalogi.Bajtow); bool niesie = r.ReadBoolean();
+            long id = r.ReadInt64(); string nazwa = r.ReadString(); int fotel = r.ReadInt32(); var zdr = r.ReadBytes(ZdrowieZalogi.Bajtow); bool niesie = r.ReadBoolean(); var wReku = (Prowiant)r.ReadByte(); byte porcji = r.ReadByte();
             ids.Add(id);
             if (!Gracze.TryGetValue(id, out var g)) { g = new InfoGracza { Id = id }; Gracze[id] = g; }
-            g.Nazwa = nazwa; g.Fotel = fotel; g.Zdr.Rozpakuj(zdr); g.Niesie = niesie;
+            g.Nazwa = nazwa; g.Fotel = fotel; g.Zdr.Rozpakuj(zdr); g.Niesie = niesie; g.WReku = wReku; g.Porcji = porcji;
         }
         foreach (var id in new List<long>(Gracze.Keys)) if (!ids.Contains(id)) Gracze.Remove(id);
         if (r.BaseStream.Position >= r.BaseStream.Length) return;
@@ -841,6 +843,7 @@ public partial class Siec : Node
         PolOpatrz = 30,   // opatrzenie rany: arg = id gracza (0 = sam siebie)
         PolApteczka = 33, // zestaw pierwszej pomocy: arg = który wziąć, 100 = odwieś (ApteczkaGra.cs)
         PolKoc = 34,      // koc z koi: 0 = biorę, −1 = odkładam, inaczej okrywam gracza o tym numerze (Zimno.cs)
+        PolKuchnia = 36,  // kuchnia (KuchniaGra.cs): 0–2 klik w imbryk, garnek, racje; 10 = zjedz sam, 1000 + fotel = poczęstuj bota, ujemny = poczęstuj gracza
         PolSkok = 32,     // skok w locie: arg 0; uderzenie skoczka o wodę albo ląd: arg = m/s × 100 (GraSpadochron.cs)
         PolKurs = 35,     // kurs dla pilotów z arkusza nawigatora: arg = Nawigowanie.Pakuj
         PolBot = 31;      // pytanie albo rozkaz z kartki pod Tab: arg = numer z BotyRozkazy.Wszystkie
