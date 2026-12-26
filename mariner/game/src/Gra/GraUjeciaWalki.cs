@@ -14,7 +14,7 @@
 //   okret=x,z,kurs°  okręt-cel stoi w tym miejscu względem wybuchu (świat)   tonie=0..1  jego zanurzenie
 //   swiat=x,y,z,kurs°,pochylenie°  kamera stoi w świecie, x i z względem wybuchu, y nad morzem
 //   dolot=m,stopy[,bok°[,s]]  s (domyślnie 6) przed ujęciem samolot staje tyle m od okrętu, kursem na niego (bok = odchylenie kursu)
-//   rozprysk=x,y,z  granat 8 cm okrętu pęka 1,5 s przed ujęciem tyle m w prawo, w górę i do tyłu od samolotu (kolejne trójki = kolejne granaty)
+//   rozprysk=x,y,z  granat 127 mm okrętu pęka 1,5 s przed ujęciem tyle m w prawo, w górę i do tyłu od samolotu (kolejne trójki = kolejne granaty)
 //   mokro=0..1[,szron]  woda (i szron) na szybach trzymane na tej wartości, dopóki trwa ujęcie
 //   chlust=wiek[,siła[,strona]]  płat wody na szybach zatrzymany w tym wieku (s od dolotu)
 //   piorun=m,stopnie[,typ[,nr]]  w pogodzie „burza”: wyładowanie stoi w szczycie błysku tyle m od kamery, stopnie w prawo od kursu

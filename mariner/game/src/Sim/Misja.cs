@@ -203,7 +203,7 @@ public class Misja
         { double a = k * 0.7; CelX += Math.Cos(a) * 150 * (1 + k / 10.0); CelZ += Math.Sin(a) * 150 * (1 + k / 10.0); }
     }
 
-    public const double OdlProbyOkretu = 7000;   // m: tuż poza zasięgiem dział 8 cm, ok. 1,5 min lotu
+    public const double OdlProbyOkretu = 7000;   // m: tuż poza zasięgiem dział 127 mm, ok. 1,5 min lotu
     /// <summary>Polecenie testowe (menu pauzy, piloci/host): okręt przed dziobem, burtą do nas, cały i z obsadą dział od nowa;
     /// rozkaz ataku już wydany, pełny ładunek bomb i torped. Samolot musi lecieć. Zwraca meldunek.</summary>
     public string OkretWPoblizu(Samolot s, Systemy y)

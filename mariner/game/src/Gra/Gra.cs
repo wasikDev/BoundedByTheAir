@@ -2898,7 +2898,7 @@ public static class Tel
         DrzwiBombP = 275,
         DrKier = 276, Atak = 277, CelKt = 278,   // pedały −1..1 (+ = prawy)
         // od 2026-12-23: działa przeciwlotnicze okrętu (Sim/ObronaOkretu.cs): na każde 3 wartości od Okr0 + 3·i (azymut i podniesienie lufy
-        // względem okrętu [rad], stan: bity OkrOgien, OkrZniszczone + OkrStrzal · licznik strzałów), licznik rozprysków 8 cm i miejsce ostatniego
+        // względem okrętu [rad], stan: bity OkrOgien, OkrZniszczone + OkrStrzal · licznik strzałów), licznik rozprysków 127 mm i miejsce ostatniego
         Okr0 = 279, /* 279..296 */ RozNr = 297, RozX = 298, RozY = 299, RozZ = 300,
         // od 2026-12-24: prędkość pozioma po wodzie, kt (IAS na kotwicy to sam wiatr)
         PoWodzie = 301,

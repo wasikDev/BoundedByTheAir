@@ -1,7 +1,7 @@
 // Działa przeciwlotnicze okrętu nieprzyjaciela u każdego gracza (Sim/ObronaOkretu.cs liczy je host): bryły dział na okręcie, lufy
-// za celem, błyski, smugi, huk i czarne obłoczki granatów 8 cm. Wszystko z telemetrii (Tel.Okr0…, Tel.RozNr…), więc host i klienci
+// za celem, błyski, smugi, huk i czarne obłoczki granatów 127 mm. Wszystko z telemetrii (Tel.Okr0…, Tel.RozNr…), więc host i klienci
 // widzą ten sam ogień; pojedyncze pociski są u każdego własne (jak u myśliwców), trafienia liczy host.
-// Bryły proste, z kodu, jak cały okręt; wymiary luf wg długości kalibrowych (25 mm L/60, 8 cm L/40), reszta zgadnięta.
+// Wieże 127 mm z modelu okrętu (KAGERO.glb), działka 25 mm i 13,2 mm to proste bryły z kodu, kształt zgadnięty.
 using System;
 using Godot;
 using Mariner.Sim;
@@ -12,7 +12,7 @@ public partial class ObronaOkretuWizual : Node3D
 {
     sealed class Jedno
     {
-        public Node3D Obrot = null!, Lufa = null!;
+        public Node3D Obrot = null!, Lufa = null!; public Node3D? Obrot2, Lufa2;   // 2: wieża X
         public BlyskLufy[] Blyski = null!;
         public AudioStreamPlayer3D Huk = null!;
         public double Ulamek; public int Nr, Strzaly = -1;
@@ -24,6 +24,8 @@ public partial class ObronaOkretuWizual : Node3D
     readonly AudioStream?[] seria = new AudioStream?[8];
     readonly Random los = new(71);
     int poprzRozprysk = -1;
+    // wieża 127 mm (tools/models/flota/kagero.py): oś luf przed osią obrotu, lufy od swojej osi, rozstaw od środka; miejsce wieży X
+    const float OsLuf = 1.2f, DlLufy127 = 5.1f, Rozstaw127 = 0.55f, WysX = 7.1f, ZX = 28.25f;
     const float Rozstaw = 0.17f;                     // m od osi do lufy w podwójnym 25 mm
 
     public override void _Ready()
@@ -42,28 +44,45 @@ public partial class ObronaOkretuWizual : Node3D
                 rodzic.AddChild(new MeshInstance3D { Mesh = me, Position = poz, MaterialOverride = mat, RotationDegrees = new Vector3(pochyl, 0, 0), VisibilityRangeEnd = 9000 });
             var j = dziala[i] = new Jedno { Obrot = new Node3D { Name = $"Dzialo_{i}", Position = m }, Lufa = new Node3D() };
             AddChild(j.Obrot); j.Obrot.AddChild(j.Lufa);
-            bool duze = o.Typ == TypDziala.Dz76, dwa = o.Typ == TypDziala.Dz25;
-            // podest z niską osłoną na słupie, sięga pokładu (y = 5) albo dachu nadbudówki (y = 13)
-            float pod = o.Miejsce.Y > 13 ? 13 : 5, r = duze ? 2.7f : dwa ? 1.9f : 1.2f, podest = m.Y - (duze ? 1.5f : 1.1f);
-            if (podest - pod > 0.2f) Bryla(this, new CylinderMesh { TopRadius = r * 0.55f, BottomRadius = r * 0.6f, Height = podest - pod, RadialSegments = 12 }, new Vector3(m.X, (podest + pod) / 2, m.Z), szary);
-            Bryla(this, new CylinderMesh { TopRadius = r, BottomRadius = r, Height = 0.15f, RadialSegments = 16 }, new Vector3(m.X, podest, m.Z), szary);
-            Bryla(this, new CylinderMesh { TopRadius = r, BottomRadius = r, Height = 0.8f, RadialSegments = 16, CapTop = false, CapBottom = false }, new Vector3(m.X, podest + 0.45f, m.Z), new StandardMaterial3D { AlbedoColor = szary.AlbedoColor, Roughness = 0.75f, CullMode = BaseMaterial3D.CullModeEnum.Disabled });
-            Bryla(j.Obrot, new CylinderMesh { TopRadius = duze ? 0.45f : 0.2f, BottomRadius = duze ? 0.6f : 0.35f, Height = m.Y - podest, RadialSegments = 10 }, new Vector3(0, (podest - m.Y) / 2, 0), szary);
-            float dl = duze ? 3.05f : dwa ? 1.5f : 1.0f, kal = duze ? 0.075f : dwa ? 0.03f : 0.022f;   // część lufy przed łożem [m], promień
+            bool duze = o.Typ == TypDziala.Dz127, dwa = o.Typ == TypDziala.Dz25;
+            if (duze)
+            {   // wieża typu C z modelu; rufowe stanowisko ma dwie (X nad Y), obracają się razem jak przy wspólnym dalocelowniku
+                j.Blyski = new BlyskLufy[i == 1 ? 4 : 2]; j.DlLufy = DlLufy127;
+                Wieza(j.Obrot, j.Lufa); BlyskiWiezy(j.Lufa, j.Blyski, 0);
+                if (i == 1)
+                {
+                    j.Obrot2 = new Node3D { Name = "Dzialo_X", Position = new Vector3(0, WysX, ZX) }; j.Lufa2 = new Node3D();
+                    AddChild(j.Obrot2); j.Obrot2.AddChild(j.Lufa2); Wieza(j.Obrot2, j.Lufa2); BlyskiWiezy(j.Lufa2, j.Blyski, 2);
+                }
+                j.Huk = new AudioStreamPlayer3D { Bus = Ustawienia.SzynaEfekty }; j.Obrot.AddChild(j.Huk);
+                continue;
+            }
+            // podest z osłoną jest w modelu okrętu, 1,1 m pod lufami; tu sam słupek i działko
+            Bryla(j.Obrot, new CylinderMesh { TopRadius = 0.2f, BottomRadius = 0.35f, Height = 1.1f, RadialSegments = 10 }, new Vector3(0, -0.55f, 0), szary);
+            float dl = dwa ? 1.5f : 1.0f, kal = dwa ? 0.03f : 0.022f;   // część lufy przed łożem [m], promień
             j.DlLufy = dl;
             foreach (float x in dwa ? new[] { -Rozstaw, Rozstaw } : new[] { 0f })
             {
                 Bryla(j.Lufa, new CylinderMesh { TopRadius = kal, BottomRadius = kal * 1.5f, Height = dl, RadialSegments = 8 }, new Vector3(x, 0, -dl / 2), stal, -90);
-                Bryla(j.Lufa, new BoxMesh { Size = duze ? new Vector3(0.42f, 0.42f, 1.1f) : new Vector3(0.13f, 0.18f, 0.7f) }, new Vector3(x, 0, duze ? 0.3f : 0.25f), stal);
-                if (!duze) Bryla(j.Lufa, new BoxMesh { Size = new Vector3(0.05f, 0.35f, 0.14f) }, new Vector3(x, 0.24f, 0.1f), stal);   // magazynek od góry
+                Bryla(j.Lufa, new BoxMesh { Size = new Vector3(0.13f, 0.18f, 0.7f) }, new Vector3(x, 0, 0.25f), stal);
+                Bryla(j.Lufa, new BoxMesh { Size = new Vector3(0.05f, 0.35f, 0.14f) }, new Vector3(x, 0.24f, 0.1f), stal);   // magazynek od góry
             }
             j.Blyski = new BlyskLufy[dwa ? 2 : 1];
             for (int b = 0; b < j.Blyski.Length; b++)
-                j.Blyski[b] = duze ? new BlyskLufy(j.Lufa, 5.0f, 2.8f, 0.06, 0.004f) : dwa ? new BlyskLufy(j.Lufa, 1.3f, 0.8f, 0.03, 0.003f) : new BlyskLufy(j.Lufa, 0.7f, 0.4f, 0.02, 0.0025f);
+                j.Blyski[b] = dwa ? new BlyskLufy(j.Lufa, 1.3f, 0.8f, 0.03, 0.003f) : new BlyskLufy(j.Lufa, 0.7f, 0.4f, 0.02, 0.0025f);
             j.Huk = new AudioStreamPlayer3D { Bus = Ustawienia.SzynaEfekty, UnitSize = dwa ? 45 : 28, MaxPolyphony = 6, MaxDistance = 4000, MaxDb = 8, VolumeDb = 8 };
             j.Obrot.AddChild(j.Huk);
         }
     }
+
+    static void Wieza(Node3D obrot, Node3D lufa)
+    {
+        MeshInstance3D S(string n) => new() { Mesh = FlotaWizual.Siatka("KAGERO.glb", n, _ => BazaWizual.Material("farba")), VisibilityRangeEnd = 20000 };
+        obrot.AddChild(S("WIEZA127")); lufa.AddChild(S("LUFY127")); lufa.Position = new Vector3(0, 0, -OsLuf);
+    }
+
+    static void BlyskiWiezy(Node3D lufa, BlyskLufy[] b, int od)
+    { for (int i = od; i < od + 2; i++) b[i] = new BlyskLufy(lufa, 5.0f, 2.8f, 0.06, 0.004f); }
 
     /// <summary>Co klatkę, po Okrety.Aktualizuj: węzeł jest dzieckiem okrętu, więc płynie, kołysze się i tonie z nim.</summary>
     public void Aktualizuj(float[]? t, W3 poczatek, W3 pozSam, double dt, Strzelanie strz)
@@ -78,15 +97,16 @@ public partial class ObronaOkretuWizual : Node3D
             float az = t[b], el = t[b + 1];
             j.Obrot.Rotation = new Vector3(0, -az, 0);
             j.Lufa.Rotation = new Vector3((stan & Tel.OkrZniszczone) != 0 ? -0.15f : el, 0, 0);   // zniszczone: lufa opadła
+            if (j.Obrot2 != null) { j.Obrot2.Rotation = j.Obrot.Rotation; j.Lufa2!.Rotation = j.Lufa.Rotation; }
             foreach (var bl in j.Blyski) bl.Krok(dt);
             var skad = ObronaOkretu.MiejsceDziala(o, t[Tel.CelX], t[Tel.CelZ], kurs);
             int strzaly = stan / Tel.OkrStrzal;
-            if (o.Typ == TypDziala.Dz76)
+            if (o.Typ == TypDziala.Dz127)
             {
                 if (j.Strzaly >= 0 && strzaly != j.Strzaly)
                 {
-                    j.Blyski[0].Strzal(new Vector3(0, 0, -j.DlLufy), Vector3.Forward);
-                    var wyl = skad + ObronaOkretu.DoSwiata(ObronaOkretu.Kierunek(az, el), kurs) * (j.DlLufy + 1);
+                    for (int l = 0; l < j.Blyski.Length; l++) j.Blyski[l].Strzal(new Vector3(l % 2 == 0 ? -Rozstaw127 : Rozstaw127, 0, -j.DlLufy), Vector3.Forward);
+                    var wyl = skad + ObronaOkretu.DoSwiata(ObronaOkretu.Kierunek(az, el), kurs) * (OsLuf + j.DlLufy + 1);
                     Walka.WystrzalOkretu(wyl, poczatek, pozSam);
                 }
                 j.Strzaly = strzaly;
@@ -116,7 +136,7 @@ public partial class ObronaOkretuWizual : Node3D
 
 public partial class EfektyWalki
 {
-    /// <summary>Granat 8 cm z zapalnikiem czasowym: błysk ze środka, czarna kula dymu, która rozrasta się do ok. 12 m i odpływa z wiatrem.
+    /// <summary>Granat 127 mm z zapalnikiem czasowym: błysk ze środka, czarna kula dymu, która rozrasta się do ok. 12 m i odpływa z wiatrem.
     /// Bliski rozprysk szarpie kamerą; odłamki, które trafiły, słychać i widać osobno (OdlamekTrafil). Rozmiar, czas i barwa zgadnięte.</summary>
     public void Rozprysk(W3 gdzie, W3 poczatek, W3 pozSam)
     {
@@ -137,7 +157,7 @@ public partial class EfektyWalki
         });
     }
 
-    /// <summary>Wystrzał działa 8 cm z okrętu: szary dym prochowy przy lufie i huk po czasie (błysk rysuje ObronaOkretuWizual).</summary>
+    /// <summary>Wystrzał działa 127 mm z okrętu: szary dym prochowy przy lufie i huk po czasie (błysk rysuje ObronaOkretuWizual).</summary>
     public void WystrzalOkretu(W3 wylot, W3 poczatek, W3 pozSam)
     {
         var sw = SamolotWizual.Wek(wylot - poczatek);

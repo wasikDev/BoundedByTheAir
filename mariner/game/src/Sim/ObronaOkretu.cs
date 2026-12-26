@@ -1,9 +1,10 @@
 // Obrona przeciwlotnicza okrętu nieprzyjaciela (2026-12-23). Liczy host; bez Godota (testy w konsoli: `obrona`).
-// Wzór: japońska kanonierka pomocnicza (tokusetsu hōkan), przerobiony frachtowiec ok. 2700 BRT, Marshalle na początku 1944.
-//   2 × 8 cm/40 typ 3 przeciwlotnicze (dziób, rufa): pocisk ok. 5,7 kg z zapalnikiem czasowym, 670–685 m/s, 13–20 strz./min, −5…+75°
-//   2 × 25 mm typ 96 podwójne (przed mostkiem, lewa i prawa burta): 900 m/s, 200–260 strz./min z lufy, ale magazynek 15 nabojów,
+// Okręt: niszczyciel typu Kagerō (Maikaze, początek 1944; model tools/models/flota/kagero.py).
+//   3 × 2 × 127 mm/50 typ 3 w wieżach (dziób; dwie na rufie strzelają razem jako jedno stanowisko): granat z zapalnikiem czasowym.
+//       Liczby zostały po dziale 8 cm/40 dawnego okrętu (680 m/s, 12 strz./min, do +75°), żeby trudność się nie zmieniła
+//   2 × 25 mm typ 96 podwójne (podest przed tylnym kominem, lewa i prawa burta): 900 m/s, 200–260 strz./min z lufy, ale magazynek 15 nabojów,
 //       więc w praktyce 110–120; smugowy co 4–5; Japończycy sami skarżyli się na wolny obrót, słabe celowniki i drgania
-//   2 × 13,2 mm typ 93 pojedyncze (za mostkiem): ok. 450 strz./min, magazynek 30
+//   2 × 13,2 mm typ 93 pojedyncze (po bokach mostka): ok. 450 strz./min, magazynek 30
 // Źródła i lista wartości zgadniętych: docs/OBRONA_OKRETU.md. Rozmieszczenie dział i liczba luf są przypuszczalne.
 //
 // Celowniczy widzi samolot tam, gdzie jest, a prędkość ocenia z opóźnieniem i liczy, że dalej poleci prosto. Lot prosto i równo
@@ -14,7 +15,7 @@ using System.Collections.Generic;
 
 namespace Mariner.Sim;
 
-public enum TypDziala { Dz76, Dz25, Km13 }
+public enum TypDziala { Dz127, Dz25, Km13 }
 
 public sealed class DzialoOkretu
 {
@@ -23,7 +24,7 @@ public sealed class DzialoOkretu
     public readonly double SrodekDeg, PolDeg;        // sektor ostrzału: środek od dziobu w prawo i połowa szerokości
     public double Az, El;                            // lufa względem okrętu [rad]: azymut od dziobu w prawo, podniesienie
     public bool Ogien;                               // seria trwa (telemetria)
-    public int Strzaly;                              // 8 cm: licznik strzałów (błysk i huk u graczy)
+    public int Strzaly;                              // 127 mm: licznik strzałów (błysk i huk u graczy)
     public double Presja;                            // ogień naszych km wokół stanowiska; powyżej 0,8 obsługa kryje się
     public bool Kryje, Zniszczone;
     public double Nieczynne;                         // s: ranni przy dziale, czeka na zmianę obsługi albo otrząsa się po wybuchu
@@ -44,30 +45,34 @@ public sealed class ObronaOkretu
     /// <summary>Dane broni: v0 [m/s], strz./s z lufy, magazynek, wymiana [s], lufy, zasięg otwarcia ognia [m], obrót i podniesienie [°/s],
     /// podniesienie maks. [°], rozrzut jednego strzału [rad], co ile smugowy.</summary>
     public readonly record struct DaneBroni(double V0, double Kad, int Magazynek, double Wymiana, int Lufy, double Zasieg, double ObrotDeg, double PodnDeg, double ElMaxDeg, double Rozrzut, int CoSmuga);
-    static readonly DaneBroni D76 = new(680, 12 / 60.0, 1, 5.0, 1, 6000, 9, 7, 75, 0.004, 0);
+    static readonly DaneBroni D127 = new(680, 12 / 60.0, 1, 5.0, 1, 6000, 9, 7, 75, 0.004, 0);
     static readonly DaneBroni D25 = new(900, 220 / 60.0, 15, 3.8, 2, 2200, 18, 12, 85, 0.007, 5);
     static readonly DaneBroni D13 = new(800, 450 / 60.0, 30, 4.0, 1, 1500, 35, 25, 85, 0.006, 4);
-    public static DaneBroni Dane(TypDziala t) => t == TypDziala.Dz76 ? D76 : t == TypDziala.Dz25 ? D25 : D13;
+    public static DaneBroni Dane(TypDziala t) => t == TypDziala.Dz127 ? D127 : t == TypDziala.Dz25 ? D25 : D13;
     public static RodzajBroni Pocisk(TypDziala t) => t == TypDziala.Dz25 ? RodzajBroni.Dzialko25 : RodzajBroni.Km132;
 
     /// <summary>Mnożnik błędu celowania wszystkich dział (1 = wartość z testu `obrona`; więcej = łatwiej dla nas).</summary>
     public static double Niecelnosc = 1.0;
     // zgadnięte: błąd ustawienia celownika na serię [rad], przybywa z odległością; ocena wyprzedzenia ±; opóźnienie oceny prędkości [s]
     const double BladSerii = 0.025, BladNaKm = 0.0042, BladWyprz = 0.155, TauOceny = 2.2;
-    // zgadnięte: granat 8 cm — błąd nastawy zapalnika (część odległości), przygotowanie strzału [s], odłamki
+    // zgadnięte: granat 127 mm — błąd nastawy zapalnika (część odległości), przygotowanie strzału [s], odłamki
     const double BladZapalnika = 0.05, CzasNastawy = 3.0, ZasiegOdlamkow = 45, OdlamkiK = 1300;
     public const double MinZapalnika = 600;          // m: bliżej granat z zapalnikiem czasowym nie zdąży
     public const double CzasAlarmu = 20;             // s od zauważenia do obsadzenia dział (zgadnięte)
     const double ZasiegWzroku = 9000, NocneMinimum = 700;
 
+    /// <summary>Kadłub okrętu-celu [m]: długość i szerokość typu Kagerō (trafienia, celownik, obraz).</summary>
+    public const double Dlugosc = 118.5, Szerokosc = 10.8;
+
+    // miejsca z modelu (kagero.py): z od dziobu − 59,25, wysokość luf nad wodą
     public static DzialoOkretu[] NoweDziala() => new[]
     {
-        new DzialoOkretu("działo dziobowe 8 cm", TypDziala.Dz76, new W3(0, 8.0, -38), 0, 140),
-        new DzialoOkretu("działo rufowe 8 cm", TypDziala.Dz76, new W3(0, 8.0, 40), 180, 140),
-        new DzialoOkretu("działka 25 mm przy lewej burcie", TypDziala.Dz25, new W3(-4.6, 10.2, -5), -75, 95),
-        new DzialoOkretu("działka 25 mm przy prawej burcie", TypDziala.Dz25, new W3(4.6, 10.2, -5), 75, 95),
-        new DzialoOkretu("km 13,2 mm przy lewej burcie", TypDziala.Km13, new W3(-3.6, 14.2, 11), -100, 90),
-        new DzialoOkretu("km 13,2 mm przy prawej burcie", TypDziala.Km13, new W3(3.6, 14.2, 11), 100, 90),
+        new DzialoOkretu("działa dziobowe 127 mm", TypDziala.Dz127, new W3(0, 7.63, -37.25), 0, 140),
+        new DzialoOkretu("działa rufowe 127 mm", TypDziala.Dz127, new W3(0, 4.66, 40.25), 180, 140),
+        new DzialoOkretu("działka 25 mm przy lewej burcie", TypDziala.Dz25, new W3(-2.9, 8.0, -1.95), -75, 95),
+        new DzialoOkretu("działka 25 mm przy prawej burcie", TypDziala.Dz25, new W3(2.9, 8.0, -1.95), 75, 95),
+        new DzialoOkretu("km 13,2 mm przy lewej burcie", TypDziala.Km13, new W3(-3.35, 9.65, -19.85), -100, 90),
+        new DzialoOkretu("km 13,2 mm przy prawej burcie", TypDziala.Km13, new W3(3.35, 9.65, -19.85), 100, 90),
     };
     public const int IleDzial = 6;
     public readonly DzialoOkretu[] Dziala = NoweDziala();
@@ -76,7 +81,7 @@ public sealed class ObronaOkretu
     public double OdZauwazenia { get; private set; }
     public double OstatniStrzal = -100;              // chwila (zegar obrony) ostatniego strzału dowolnego działa
     public double Czas { get; private set; }
-    public int RozprysNr; public W3 RozprysPoz;       // licznik rozprysków 8 cm z ostatnim miejscem (telemetria)
+    public int RozprysNr; public W3 RozprysPoz;       // licznik rozprysków 127 mm z ostatnim miejscem (telemetria)
     public int Granaty, PociskiMale, Rozpryski, OdlamkiWNas;
     double zgubiony;
     readonly List<(double Za, W3 Gdzie)> wLocie = new();
@@ -104,7 +109,7 @@ public sealed class ObronaOkretu
 
     /// <summary>Czas lotu pocisku na odległość d przy oporze ~v².</summary>
     public static double CzasLotu(double d, double v0, double k) => k * d > 3 ? 60 : (Math.Exp(k * d) - 1) / (k * v0);
-    static double OporK(TypDziala t) => t == TypDziala.Dz76 ? 1.4e-4 : 1.2 * Sim.Pocisk.OporPrzezRho(Pocisk(t));
+    static double OporK(TypDziala t) => t == TypDziala.Dz127 ? 1.4e-4 : 1.2 * Sim.Pocisk.OporPrzezRho(Pocisk(t));
 
     /// <summary>Krok obrony. Nowe pociski małego kalibru dokłada do strzaly, rozpryski do rozpryski (miejsce w świecie).</summary>
     public void Krok(double dt, W3 okret, double kursDeg, double wezly, double tonie, W3 cel, W3 vCelu, double zasiegWidzenia, List<Pocisk> strzaly, List<W3> rozpryski)
@@ -141,7 +146,7 @@ public sealed class ObronaOkretu
         d.VOcena += (vCelu - d.VOcena) * Math.Min(1, dt / TauOceny);
 
         // punkt spotkania: gdzie samolot będzie, jeśli poleci dalej tak samo
-        double k = OporK(d.Typ), nast = d.Typ == TypDziala.Dz76 ? CzasNastawy : 0, t = CzasLotu(odl, b.V0, k);
+        double k = OporK(d.Typ), nast = d.Typ == TypDziala.Dz127 ? CzasNastawy : 0, t = CzasLotu(odl, b.V0, k);
         W3 punkt = rel;
         for (int i = 0; i < 3; i++) { punkt = rel + (d.VOcena - vOkretu) * ((t + nast) * d.Wyprz); t = CzasLotu(punkt.Dl, b.V0, k); }
         double dal = punkt.Dl;
@@ -156,7 +161,7 @@ public sealed class ObronaOkretu
         d.Az = Zawin(d.Az + Math.Clamp(daz, -mA, mA)); d.El += Math.Clamp(del, -mE, mE);
         bool wycelowane = wPolu && Math.Abs(daz) * Math.Cos(elK) < 0.03 && Math.Abs(del) < 0.03;
 
-        if (d.Typ == TypDziala.Dz76)
+        if (d.Typ == TypDziala.Dz127)
         {
             if (!wycelowane || d.Zegar > 0 || dal < MinZapalnika || dal > b.Zasieg) return;
             d.Zegar = b.Wymiana * (0.9 + 0.3 * los.NextDouble()) * (1 + d.Presja);
@@ -195,7 +200,7 @@ public sealed class ObronaOkretu
         d.Wyprz = 1 + st * (d.Wyprz - 1) + n * BladWyprz * Niecelnosc * Gauss();
     }
 
-    /// <summary>Ilu odłamków granatu 8 cm spodziewać się w samolocie przy wybuchu w odległości d (zgadnięte: ok. 1300/d², do 45 m).</summary>
+    /// <summary>Ilu odłamków granatu 127 mm spodziewać się w samolocie przy wybuchu w odległości d (zgadnięte: ok. 1300/d², do 45 m).</summary>
     public int IleOdlamkow(double d)
     {
         if (d > ZasiegOdlamkow) return 0;
@@ -246,7 +251,7 @@ public partial class Systemy
     Misja? misjaObrony;
     readonly List<Pocisk> strzalyOkretu = new();
     readonly List<W3> rozpryskiOkretu = new();
-    bool okretStrzelal, okretSmugi, blisko76;
+    bool okretStrzelal, okretSmugi, blisko127;
     /// <summary>Cel zastępczy dla botów strzelców: czynne działo okrętu (BotStrzelca zna tylko myśliwce, używa miejsca i prędkości).</summary>
     readonly Mysliwiec[] celNaOkrecie = { new(1, 0) };
     /// <summary>Do czego strzelają boty: myśliwce, a gdy ich nie ma, okręt, który do nas strzela albo który atakujemy.</summary>
@@ -255,7 +260,7 @@ public partial class Systemy
     void ObronaOdNowa()
     {
         Obrona.OdNowa(ZiarnoWrogow is int z ? z ^ 0x7A3 : Environment.TickCount ^ 0x7A3);
-        TrafienZOkretu = 0; okretStrzelal = okretSmugi = blisko76 = false; misjaObrony = Misja;
+        TrafienZOkretu = 0; okretStrzelal = okretSmugi = blisko127 = false; misjaObrony = Misja;
         celNaOkrecie[0].Etap = EtapWroga.Brak;
     }
 
@@ -279,7 +284,7 @@ public partial class Systemy
         {
             okretStrzelal = true;
             Meldunki.Add($"Okręt strzela do nas! {odl / 1852:F1} Mm. " + (Misja.AtakTrwa ? "Piloci: zmieniać kurs i wysokość aż do celowania. Strzelcy: ogień po działach okrętu."
-                : "Czarne obłoczki to działa 8 cm: zmieniać kurs i wysokość, do rozkazu ataku trzymać się dalej niż 4 Mm."));
+                : "Czarne obłoczki to działa 127 mm: zmieniać kurs i wysokość, do rozkazu ataku trzymać się dalej niż 4 Mm."));
         }
         if (!okretSmugi && strzalyOkretu.Count > 0)
         { okretSmugi = true; Meldunki.Add("Smugi z okrętu, działka 25 mm! Nie lecieć prosto dłużej niż trzeba. Dziób i burty: ogień po działach."); }
@@ -298,11 +303,11 @@ public partial class Systemy
         }
     }
 
-    /// <summary>Granat 8 cm rozprysnął się w g (świat): odłamki w samolocie i szarpnięcie z bliska.</summary>
+    /// <summary>Granat 127 mm rozprysnął się w g (świat): odłamki w samolocie i szarpnięcie z bliska.</summary>
     void Rozprysk(Samolot s, W3 g)
     {
         double d = (g - s.Poz).Dl;
-        if (d < 150 && !blisko76) { blisko76 = true; Meldunki.Add("Rozpryski tuż przy nas! Uskok w bok albo w dół!"); }
+        if (d < 150 && !blisko127) { blisko127 = true; Meldunki.Add("Rozpryski tuż przy nas! Uskok w bok albo w dół!"); }
         if (d > 80) return;
         double sz = 0.10 * (1 - d / 80);             // rad/s (zgadnięte): podrzut od podmuchu
         s.Om += new W3((los.NextDouble() - 0.5) * sz, (los.NextDouble() - 0.5) * sz, (los.NextDouble() - 0.5) * 2 * sz);
@@ -329,7 +334,7 @@ public partial class Systemy
     /// <summary>Host: pocisk naszego km uderzył w okręt nieprzyjaciela (Gra/Strzelanie.cs).</summary>
     public void OstrzalOkretu(W3 gdzie)
     {
-        if (CelTonie > 0.3 || OdlOkretu(gdzie, Misja.CelX, Misja.CelZ, Misja.CelKursDeg, 98, 13) > 5) return;
+        if (CelTonie > 0.3 || OdlOkretu(gdzie, Misja.CelX, Misja.CelZ, Misja.CelKursDeg, ObronaOkretu.Dlugosc, ObronaOkretu.Szerokosc) > 5) return;
         if (Obrona.Ostrzal(gdzie, new W3(Misja.CelX, 0, Misja.CelZ), Misja.CelKursDeg) is string m) Meldunki.Add(m);
     }
 }

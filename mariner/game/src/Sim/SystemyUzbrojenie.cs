@@ -117,7 +117,7 @@ public partial class Systemy
             if (b.Poz.Y > woda) continue;
             spadajace.RemoveAt(n);
             var gdzie = new W3(b.Poz.X, woda, b.Poz.Z);
-            double dCel = OdlOkretu(gdzie, Misja.CelX, Misja.CelZ, Misja.CelKursDeg, 98, 13);
+            double dCel = OdlOkretu(gdzie, Misja.CelX, Misja.CelZ, Misja.CelKursDeg, ObronaOkretu.Dlugosc, ObronaOkretu.Szerokosc);
             if (!b.Uzbrojona) { Wybuch(gdzie, WybPlusk); continue; }
             if (dCel <= 0 && CelTonie < 1)
             {
@@ -214,7 +214,7 @@ public partial class Systemy
         t.Poz += new W3(Math.Sin(t.Kurs) * ds, 0, -Math.Cos(t.Kurs) * ds);
         t.Poz = new W3(t.Poz.X, woda - 3, t.Poz.Z);
         var tendPoz = new W3(450, 0, -650);
-        bool wCel = CelTonie < 1 && OdlOkretu(t.Poz, Misja.CelX, Misja.CelZ, Misja.CelKursDeg, 98, 13) <= 0;
+        bool wCel = CelTonie < 1 && OdlOkretu(t.Poz, Misja.CelX, Misja.CelZ, Misja.CelKursDeg, ObronaOkretu.Dlugosc, ObronaOkretu.Szerokosc) <= 0;
         bool wTender = OdlOkretu(t.Poz, tendPoz.X, tendPoz.Z, 70, 132, 17) <= 0;
         if (wCel || wTender)
         {

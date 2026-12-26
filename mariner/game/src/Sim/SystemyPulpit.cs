@@ -62,7 +62,7 @@ public partial class Systemy
         if (!CelownikZasilony) return "Bombardier: celownik bez zasilania — pulpit 35 (CELOWNIK) u pilotów i prąd.";
         double dx = (arg >> 15) - 16384, dz = (arg & 0x7FFF) - 16384;
         var c = new W3(s.Poz.X + dx, 0, s.Poz.Z + dz);
-        celownikOkret = OdlOkretu(c, Misja.CelX, Misja.CelZ, Misja.CelKursDeg, 98, 13) < 120 && CelTonie < 1;
+        celownikOkret = OdlOkretu(c, Misja.CelX, Misja.CelZ, Misja.CelKursDeg, ObronaOkretu.Dlugosc, ObronaOkretu.Szerokosc) < 120 && CelTonie < 1;
         CelownikCel = celownikOkret ? new W3(Misja.CelX, 0, Misja.CelZ) : c;
         CelownikMaCel = true; celownikPoprzAlong = double.MaxValue; celownikDrzwi = false;
         celownikLiczT = 0;   // punkt upadku od razu na nowo: stary, z poprzedniego podejścia, dawał fałszywe „minięcie celu”

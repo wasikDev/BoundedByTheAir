@@ -5,13 +5,15 @@ u siebie z telemetrii (`src/Gra/ObronaOkretuWizual.cs`). **Host i klienci muszą
 
 ## Uzbrojenie
 
-Wzór: japońska kanonierka pomocnicza, przerobiony frachtowiec ok. 2700 BRT, Marshalle na początku 1944.
+Okręt to niszczyciel typu Kagerō, wzór Maikaze (zatopiony pod Truk 17.02.1944): 118,5 × 10,8 m, zanurzenie 3,76 m. Model: `assets/flota/KAGERO.glb`,
+budowa `python3 tools/models/flota/kagero.py` (bpy 5.3), ok. 11 tys. trójkątów, bez własnych tekstur (wspólna „farba” z bazy). Miejsca dział w `ObronaOkretu.NoweDziala`
+pochodzą z modelu, wymiary kadłuba do trafień to `ObronaOkretu.Dlugosc` i `Szerokosc`.
 
 | Broń | Ile | Otwarcie ognia | Działanie |
 |---|---|---|---|
-| 8 cm/40 typ 3 | 2 (dziób, rufa) | 6000 m | granat z zapalnikiem czasowym, czarny obłoczek, odłamki do 45 m; bliżej niż 600 m nie strzela |
-| 25 mm typ 96, podwójne | 2 (burty) | 2200 m | magazynek 15 nabojów, potem przerwa 3,8 s; smugowy co 5 |
-| 13,2 mm typ 93 | 2 (za mostkiem) | 1500 m | magazynek 30, przerwa 4 s; smugowy co 4 |
+| 127 mm/50 typ 3, wieże podwójne | 3 wieże, 2 stanowiska ognia (dziób; dwie rufowe strzelają razem) | 6000 m | granat z zapalnikiem czasowym, czarny obłoczek, odłamki do 45 m; bliżej niż 600 m nie strzela |
+| 25 mm typ 96, podwójne | 2 (podest przed tylnym kominem) | 2200 m | magazynek 15 nabojów, potem przerwa 3,8 s; smugowy co 5 |
+| 13,2 mm typ 93 | 2 (po bokach mostka) | 1500 m | magazynek 30, przerwa 4 s; smugowy co 4 |
 
 ## Jak się bronić
 
@@ -39,8 +41,12 @@ Razem ok. +50 %. Przy locie prosto, bez uników i bez reakcji załogi samolot sp
 `OBRONA_PROFIL=Bomby OBRONA_ILE=12` liczy jeden profil z tyloma przelotami. Trudność zmienia jedna liczba: `ObronaOkretu.Niecelnosc` (w teście `OBRONA_NIECELNOSC=0.8`; mniej = celniej).
 Test `misja_cala` ma obronę wyłączoną, bo jego pilot ze skryptu nie robi uników; `MISJA_OBRONA=1` ją włącza.
 
+Zmiana okrętu na typ Kagerō (2026-12-26), 12 przelotów na wariant: prosto 15,6 → 15,8, z unikami 2,6 → 5,7, z ogniem naszych km 7,8 → 4,7; rozrzut między przelotami jest duży.
+Liczby dział zostały po dawnym okręcie (127 mm strzela jak 8 cm/40), żeby trudność się nie zmieniła.
+
 ## Źródła
 
+- Typ Kagerō: [Wikipedia](https://en.wikipedia.org/wiki/Kagero-class_destroyer) (wymiary, uzbrojenie, przezbrojenia 1943–44), [Maikaze](https://en.wikipedia.org/wiki/Japanese_destroyer_Maikaze)
 - 25 mm typ 96: [Wikipedia](https://en.wikipedia.org/wiki/Type_96_25_mm_AT/AA_gun), [NavWeaps](https://navweaps.com/Weapons/WNJAP_25mm-60_mg.htm) (900 m/s, praktycznie 110–120 strz./min, 15 nabojów, wolny obrót)
 - 8 cm/40 typ 3: [Wikipedia](https://en.wikipedia.org/wiki/8_cm/40_3rd_Year_Type_naval_gun) (670–685 m/s, 13–20 strz./min, do +75°)
 - Okręty pomocnicze: [Heijo Maru](https://www.combinedfleet.com/HeijoM_t.htm), [Ikuta Maru](http://www.combinedfleet.com/Ikuta_t.htm), [Choun Maru](https://www.combinedfleet.com/ChounM_t.htm)
@@ -48,7 +54,9 @@ Test `misja_cala` ma obronę wyłączoną, bo jego pilot ze skryptu nie robi uni
 
 ## Zgadnięte
 
-- Zestaw i rozmieszczenie dział na tym okręcie, ich kształty, podesty i kolory. Dane 13,2 mm (450 strz./min, magazynek 30, 800 m/s) są z pamięci, bez sprawdzonego źródła.
+- Kształt i rozstawienie nadbudówek, kominów, masztów i dział Kagerō: z ogólnej wiedzy o typie, bez planów i zdjęć. Barwy: szary kadłub, brązowe linoleum na pokładzie.
+- Skład na luty 1944: wieża X jeszcze jest (na ocalałych okrętach zdejmowano ją w latach 1943–44), 13,2 mm przy mostku i 25 mm podwójne zamiast potrójnych.
+- Granat 127 mm ma prędkość, tempo i odłamki działa 8 cm/40, prawdziwy był mocniejszy. Dane 13,2 mm (450 strz./min, magazynek 30, 800 m/s) są z pamięci, bez sprawdzonego źródła.
 - Celność: wszystkie błędy celownika, wyprzedzenia i zapalnika; 20 s alarmu; odległości otwarcia ognia; zauważenie w nocy od 700 m.
 - Odłamki: zasięg 45 m i ich liczba. Przygniatanie obsługi, szansa rannych przy dziale (6 % na bliskie trafienie), 40 s na zmianę obsługi.
 - Wygląd: rozmiar i czas obłoczka (ok. 12 m, 15 s), jasność i wielkość smug (25 mm 2,2 razy większe niż nasze .50), dym przy lufie.
