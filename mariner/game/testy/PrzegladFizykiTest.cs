@@ -179,5 +179,61 @@ static class PrzegladFizykiTest
             }
             S("nos po 6 s pełnej mocy względem lotu bez mocy", Nos(1) - Nos(0), 8, 45, "°");
         }
+        // 12. bez obu połówek skrzydeł przy 50 000 lb pełna moc ledwo wystarcza, na 85% gazu opada; cały samolot jak przed zmianą (2026-12-26)
+        {
+            var z = new[] { (1.0, false), (1.0, true), (0.85, true) };
+            var w = new ZlomLotTest.Wynik[z.Length];
+            System.Threading.Tasks.Parallel.For(0, z.Length, i => w[i] = ZlomLotTest.Lec(geo, 50000, z[i].Item2 ? 115 : 105, z[i].Item1, z[i].Item2, z[i].Item2));
+            S("cały samolot, pełna moc, 105 kt: wznoszenie", w[0].Wznosz, 1040, 1075, "ft/min");
+            S("bez obu połówek skrzydeł, pełna moc: wznoszenie", w[1].Wznosz, -150, 150, "ft/min");
+            S("bez obu połówek skrzydeł, 85% gazu: wznoszenie", w[2].Wznosz, -600, -150, "ft/min");
+            S("i daje się utrzymać prosto (największy przechył)", w[1].Przech, 0, 10, "°");
+            var s = Nowy(geo, 50000); s.Urwij(0); s.Urwij(1); double kikut = s.Wydluzenie; s.Napraw();
+            S("wydłużenie bez obu połówek", kikut, 4, 5.5);
+            S("po naprawie znów całe", s.Wydluzenie, 9.8999, 9.9001);
+        }
+        // 13. odpadanie całych części (user 2026-12-26)
+        {
+            var geoCale = geo;
+            (Samolot s, double wys, double przech, bool ok) Lot(Action<Samolot> co, double sek = 8, double p = 0, double kt = 140)
+            {
+                var s = Nowy(geoCale, 50000); s.UstawWPowietrzu(new W3(0, 1500, 0), 0, kt); co(s);
+                double r = 0; bool ok = true;
+                for (int i = 0; i < 120 * sek; i++) { s.Ster.Pochylenie = p; s.Krok(Dt); s.Q.Katy(out _, out _, out r); ok &= double.IsFinite(s.Poz.Y + s.Om.Dl) && s.Om.Dl < 12; }
+                return (s, s.Poz.Y, r / Jedn.Deg, ok);
+            }
+            double B(bool b) => b ? 1 : 0;
+            var a = Lot(s => s.Urwij(0, true));
+            S("całe lewe skrzydło: nie ma silnika ani ciągu", B(a.s.SilnikUrwany[0] && a.s.GondolaUrwana[0] && a.s.Silniki[0].CiagN == 0), 1, 1);
+            S("całe lewe skrzydło: ruch skończony, obrót < 12 rad/s", B(a.ok), 1, 1);
+            S("całe lewe skrzydło: w 8 s traci", 1500 - a.wys, 60, 700, "m");
+            var m = Nowy(geo, 50000); double m0 = m.Masa; m.Urwij(1, true); double jednym = m0 - m.Masa;
+            var m2 = Nowy(geo, 50000); m2.UrwijPlywak(1); m2.UrwijSilnik(1); m2.UrwijSilnik(1, true); m2.Urwij(1); m2.Urwij(1, true);
+            S("masa całego skrzydła taka sama po kawałku i naraz", (m0 - m2.Masa) / jednym, 0.999, 1.001);
+            S("masa całego skrzydła z silnikiem", jednym, 2500, 6000, "kg");
+            var dwa = Lot(s => { s.Urwij(0, true); s.Urwij(1, true); });
+            S("bez obu skrzydeł: spada bez wybuchu liczb", B(dwa.ok && dwa.wys < 1350), 1, 1);
+            var sil = Lot(s => s.UrwijSilnik(0), 10); var cho = Lot(s => { s.Ster.Zaplon[0] = false; s.Ster.Choragiewka[0] = true; }, 10);
+            S("bez lewego silnika lżejsze lewe skrzydło idzie w górę", sil.przech, 1, 60, "°");
+            S("bez silnika samolot jest lżejszy niż z chorągiewką", cho.s.Masa - sil.s.Masa, 1300, 1600, "kg");
+            var st = Lot(s => { s.UrwijStatecznik(0); s.UrwijStatecznik(1); }, 10); var caly = Lot(_ => { }, 10);
+            S("bez obu pionowych największy ślizg większy niż w całym", B(Math.Abs(st.s.Beta) > Math.Abs(caly.s.Beta)), 1, 1);
+            var po = Lot(s => { s.UrwijPoziom(0); s.UrwijPoziom(1); }, 6);
+            S("urwane poziome zabierają pionowe", po.s.OgonMaska, 15, 15);
+            S("bez poziomych samolot traci sterowność (ruch skończony)", B(po.ok), 1, 1);
+            // całe usterzenie wytrzymuje wszystko, co mogą zrobić piloci do Vne; postrzelane odpada
+            int braki = 0;
+            foreach (var kt in new[] { 160.0, 210 }) foreach (var p in new[] { 2.0, -2 })
+            {
+                var s = Nowy(geo, 50000); s.UstawWPowietrzu(new W3(0, 1500, 0), 0, kt);
+                for (int i = 0; i < 480 && !s.Urwane[0] && !s.Urwane[1]; i++) { s.Ster.Pochylenie = p; s.Ster.TrymWys = Math.Sign(p); s.Ster.Kierunek = i < 240 ? 2 : -2; s.Krok(Dt); }
+                braki |= s.Braki;
+            }
+            S("całe usterzenie i silniki trzymają do 210 kt przy pełnych sterach", braki, 0, 0);
+            var ps = Lot(s => { for (int i = 0; i < 9; i++) s.Postrzel(new W3(-4.0, 6.5, 21.6), 0.126); }, 1);
+            S("lewy pionowy po 9 trafieniach 20 mm odpada, reszta zostaje", ps.s.Braki, 1, 1);
+            ps.s.Napraw(); S("po naprawie wszystko na miejscu", ps.s.Braki + B(ps.s.UrwaneCale[0]), 0, 0);
+            S("trafienie w brakujące miejsce", B(Samolot.Brak(new W3(-3.6, 4.3, 6.5), 0, 0, 16)) + B(Samolot.Brak(new W3(3.6, 4.3, 6.5), 0, 0, 16)), 1, 1);
+        }
     }
 }

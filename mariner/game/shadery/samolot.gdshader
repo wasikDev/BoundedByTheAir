@@ -36,12 +36,13 @@ uniform float profil_r[13];
 instance uniform float szkielet = 0.0;   // 1 = siatka na szkielecie (kości już ją wygięły)
 instance uniform float pogiecie_l = 0.0;
 instance uniform float pogiecie_r = 0.0;
-instance uniform float urwane_l = 0.0;
+instance uniform float urwane_l = 0.0;   // 1 = bez zewnętrznej połówki, 2 = bez całego skrzydła
 instance uniform float urwane_r = 0.0;
 instance uniform float plywak_l = 0.0;   // 1 = oderwany
 instance uniform float plywak_r = 0.0;
 instance uniform vec3 poczatek = vec3(0.0);   // początek węzła części w układzie modelu (lotki, klapy, stery)
-instance uniform float tryb = 0.0;   // 0 = samolot, 1/2 = oderwane skrzydło lewe/prawe, 3/4 = oderwany pływak lewy/prawy
+instance uniform float tryb = 0.0;   // 0 = samolot, 1/2 = oderwana połówka skrzydła lewa/prawa, 3/4 = pływak, 5/6 = całe skrzydło, 7/8 = statecznik pionowy, 9/10 = poziomy, 11/12 = silnik, 13/14 = gondola
+instance uniform float braki = 0.0;  // maska Samolot.Braki: 1/2 statecznik pionowy L/P, 4/8 poziomy, 16/32 silnik, 64/128 gondola
 // dziury po pociskach (Gra/Uszkodzenia.cs): środek w układzie modelu (siatka w spoczynku), w = promień. Wyrwa jest przezroczysta
 // (discard, także w cieniu — przez dziury wpada światło). dziury_k: kierunek lotu pocisku, w = rodzaj (0 wlot 7,7 mm: czysty otwór,
 // 1 wylot albo odłamek: rozdarty, 2 wlot 20 mm: wyrwa z pęknięciami i przebiciami od odłamków). Skośne trafienie daje lekko podłużny otwór.
@@ -87,6 +88,23 @@ float zlom(vec3 p) {
 	// tylko na zewnątrz od stacji złomu: zaślepka BRK_ z modelu leży dokładnie na x_zlomu i zamyka przekrój
 	return x_zlomu + 0.40 * szum(vec2(p.z * 1.3, p.y * 2.0)) + 0.15 * szum(vec2(p.z * 5.0, p.y * 7.0));
 }
+// części odpadające w całości (numery jak Samolot.Czesc…; płaszczyzny jak ZlomWizual.ciecia): d > 0 w środku części, m od poszarpanego brzegu
+float czesc(vec3 p, int r) {
+	float ax = abs(p.x);
+	if (r == 2) {
+		if (p.z > 13.7 || p.z > 12.5 && ax < 2.6) return -1.0;
+		return ax - 1.45 - 0.34 * szum(vec2(p.z * 1.7, p.y * 2.3)) - 0.12 * szum(vec2(p.z * 6.0, p.y * 8.0));
+	}
+	if (r == 3) {
+		if (p.z < 20.2 || p.y < 3.9) return -1.0;
+		return p.y > 5.45 ? (ax > 3.2 ? 1.0 : -1.0) : ax - 3.70 - 0.10 * szum(vec2(p.z * 5.0, p.y * 7.0)) - 0.04 * szum(vec2(p.z * 17.0, 2.0));
+	}
+	if (r == 4) return p.z < 20.2 || p.y < 3.9 ? -1.0 : ax - 0.95 - 0.10 * szum(vec2(p.z * 4.0, p.y * 6.0)) - 0.04 * szum(vec2(p.z * 15.0, 5.0));
+	if (szkielet > 0.5 || abs(ax - 3.594) > 0.85 || p.y < 2.9 || p.y > 5.6 || p.z > 13.7) return -1.0;
+	if (r == 6) return 1.0;
+	return naped > 0.5 && p.z < 8.0 ? 1.0 : 7.05 + 0.10 * szum(vec2(atan(p.y - OS_SILNIKA.y, ax - OS_SILNIKA.x) * 6.0, 1.0)) - p.z;
+}
+bool brak(int bit) { return (int(braki + 0.5) & bit) != 0; }
 bool w_plywaku(vec3 p) {
 	float ax = abs(p.x);
 	return ax > plywak_min.x && ax < plywak_max.x && p.y > plywak_min.y && p.y < plywak_max.y && p.z > plywak_min.z && p.z < plywak_max.z;
@@ -222,6 +240,29 @@ void fragment() {
 		bool urw = lewe ? urwane_l > 0.5 : urwane_r > 0.5;
 		bool urw_pl = lewe ? plywak_l > 0.5 : plywak_r > 0.5;
 		if (urw && za_zlomem) discard;
+		int bok = lewe ? 1 : 2;
+		float bz = 1.0;   // odległość do najbliższego urwania
+		if ((lewe ? urwane_l : urwane_r) > 1.5) { float d = czesc(poz_m, 2); if (d > 0.0) discard; if (poz_m.z < 12.5) bz = -d; }
+		if (braki > 0.5) {
+			if (brak(bok * 4)) { float d = czesc(poz_m, 4); if (d > 0.0) discard; if (poz_m.z > 20.2 && poz_m.y > 3.9) bz = min(bz, -d * 2.0); }
+			if (brak(bok)) {
+				float d = czesc(poz_m, 3); if (d > 0.0) discard;
+				if (poz_m.z > 20.2 && poz_m.y > 3.9) bz = min(bz, -d * 2.0);
+				// drut anteny od masztu do urwanego statecznika
+				if (ax > 0.06 && poz_m.z > 7.7 && poz_m.z < 20.5 && abs(poz_m.y - 6.1 - (poz_m.z - 7.5) * 0.118) < 0.25) discard;
+			}
+			if (brak(bok * 16) && szkielet < 0.5) { float d = czesc(poz_m, 5); if (d > 0.0) discard; if (abs(ax - 3.594) < 0.9 && poz_m.z < 7.6) bz = min(bz, -d); }
+			if (brak(bok * 64)) {
+				if (czesc(poz_m, 6) > 0.0) discard;
+				if (szkielet > 0.5 && abs(ax - 3.594) < 0.95) {   // skrzydło w miejscu gondoli: rozdarte, okopcone poszycie
+					float n = 0.6 * szum(vec2(poz_m.x * 4.0, poz_m.z * 2.2)) + 0.4 * szum(vec2(poz_m.x * 13.0, poz_m.z * 9.0));
+					float w = 1.0 - smoothstep(0.62, 0.90, abs(ax - 3.594));
+					if (n_y < 0.3 && n * w > 0.60) discard;
+					alb *= mix(1.0, 0.30, w * smoothstep(0.25, 0.55, n + 0.15)); rough = 0.9;
+				}
+			}
+		}
+		if (bz < 0.16) { alb *= mix(0.25, 1.0, smoothstep(0.03, 0.16, bz)); rough = 0.9; }
 		if (urw_pl && plyw) discard;
 		// rozdarty brzeg przy złomie
 		if (urw && w_obszarze_skrzydla && ax > xz - 0.22) { alb *= 0.25; rough = 0.9; }
@@ -239,6 +280,22 @@ void fragment() {
 		if (!(za_zlomem && moje)) discard;
 		if (plyw && (lewe ? plywak_l : plywak_r) > 0.5) discard;   // pływak odpadł wcześniej
 		if (ax < xz + 0.22) { alb *= 0.25; rough = 0.9; }
+	} else if (tryb > 4.5) {
+		int t = int(tryb + 0.5) - 1;
+		int r = t / 2;
+		bool moje = t % 2 == 0 ? lewe : !lewe;
+		float d = czesc(poz_m, r);
+		if (!moje || d < 0.0) discard;
+		int bok = lewe ? 1 : 2;
+		// czego nie było już przed tym urwaniem
+		if (r == 2) {
+			if ((lewe ? urwane_l : urwane_r) > 0.5 && za_zlomem) discard;
+			if (plyw && (lewe ? plywak_l : plywak_r) > 0.5) discard;
+			if (brak(bok * 64) && czesc(poz_m, 6) > 0.0) discard;
+		}
+		if ((r == 2 || r == 6) && brak(bok * 16) && czesc(poz_m, 5) > 0.0) discard;
+		if (r == 4 && brak(bok) && czesc(poz_m, 3) > 0.0) discard;
+		if (d < 0.16) { alb *= 0.25; rough = 0.9; }
 	} else {
 		bool moje = tryb < 3.5 ? lewe : !lewe;
 		if (!(plyw && moje)) discard;

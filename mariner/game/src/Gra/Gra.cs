@@ -156,6 +156,7 @@ public partial class Gra : Node3D
         }
         sim.SkrzydloUrwane += s => siec.WyslijZdarzenie(Siec.ZdUrwanie, s);
         sim.PlywakOderwany += s => siec.WyslijZdarzenie(Siec.ZdPlywak, s);
+        sim.CzescOderwana += (s, r) => siec.WyslijZdarzenie(Siec.ZdCzesc, s + 2 * r + 16 * sim.BrakiPrzed);
 
         swiat = new Swiat { Name = "Swiat" };
         AddChild(swiat);
@@ -344,6 +345,11 @@ public partial class Gra : Node3D
         {
             if (siec.Gracze.Count > 1 && MojFotel() is not (0 or 1)) meldunki.Add(("Okręt do testu może wezwać tylko pilot albo drugi pilot (z fotela).", czasGry));
             else siec.WyslijPolecenie(Siec.PolOkretBlisko, 0);
+        };
+        hud.UrwijCzesc += () =>
+        {
+            if (siec.Gracze.Count > 1 && MojFotel() is not (0 or 1)) meldunki.Add(("Próbę urwania może zrobić tylko pilot albo drugi pilot (z fotela).", czasGry));
+            else siec.WyslijPolecenie(Siec.PolUrwij, 0);
         };
         // ustawienia gracza (user://ustawienia.cfg): grafika, mysz, dźwięk — po zbudowaniu świata, kamery i szyn dźwięku
         Ustawienia.Wczytaj();
@@ -1354,9 +1360,7 @@ public partial class Gra : Node3D
             }
             if (zniszcz != "" && czasGry > 0.5 && siec.JestHostem)
             {
-                if (zniszcz.Contains("pogiecie")) { sim.Pogiecie[1] = 0.25; sim.Pogiecie[0] = 0.15; }
-                if (zniszcz.Contains("plywak")) sim.UrwijPlywak(1);
-                if (zniszcz.Contains("skrzydlo")) sim.Urwij(0);
+                UrwijCzesci(zniszcz);
                 zniszcz = "";
             }
             if (wyslijTest != "" && czasGry > 2.5 && !siec.JestHostem)   // próba sieci: klient zmienia elementy kabiny
@@ -1429,7 +1433,7 @@ public partial class Gra : Node3D
             Ocean.UstawStan(tel.Length > Tel.Morze ? tel[Tel.Morze] : 1.0);
             if (tel.Length >= Tel.Ile) PogodaZTelemetrii(tel, poz);
             if (tel.Length > Tel.KomCzas && tel[Tel.KomCzas] > 0)
-                kom = sw.UrwaneL || sw.UrwaneR ? "Skrzydło urwane!" : sw.PlywakL || sw.PlywakR ? "Pływak oderwany!" : "Przeciążenie! Skrzydło pogięte";
+                kom = sw.CaleL || sw.CaleR ? "Całe skrzydło urwane!" : (sw.Braki & 15) != 0 ? "Usterzenie urwane!" : sw.Braki != 0 ? "Silnik urwany!" : sw.UrwaneL || sw.UrwaneR ? "Skrzydło urwane!" : sw.PlywakL || sw.PlywakR ? "Pływak oderwany!" : "Przeciążenie! Skrzydło pogięte";
         }
 
         tel = TelUjeciaWalki(tel, poz, q);   // --ujecia_walki: ustawiony Zero (GraUjeciaWalki.cs)
@@ -1631,6 +1635,7 @@ public partial class Gra : Node3D
         if (flary.Komunikat != null) { if (siec.JestHostem || siec.Gracze.Count <= 1) siec.WyslijMeldunek(flary.Komunikat); flary.Komunikat = null; }
         wiz.KomoryAktualizuj(ostatniaTel);
         uzbrWiz.Aktualizuj(ostatniaTel, poz, q, sim.SrodekMasyModelu, vSam, poczatek, delta, czas);
+        swiatlaZewn.Brak = wiz.Brak;
         swiatlaZewn.Aktualizuj(sys.K, ostatniaTel, delta);
         checklisty.Aktualizuj(sys.K, ostatniaTel, MojFotel(), mapa.Visible || kartka.Visible);
         ostatniaPoz = poz;
@@ -2409,6 +2414,7 @@ public partial class Gra : Node3D
                 if (sys.Misja.Etap == EtapMisji.Koniec) { sys.Misja = new Misja(System.Environment.TickCount); sys.Ponton.Reset(); }
                 if (sim.NaWodzie) { sim.UstawWPowietrzu(new W3(sim.Poz.X, 1500 * Jedn.Ft, sim.Poz.Z), Sim.Pogoda.WiatrZ * Jedn.Deg, 140); sys.Gotowy(sim, true); Reset(); }
                 siec.WyslijMeldunek(sys.Misja.OkretWPoblizu(sim, sys)); break;
+            case Siec.PolUrwij: UrwijKolejna(); break;
             case Siec.PolNapraw:
                 sys.Napraw(sim); sim.Napraw(); siec.WyslijMeldunek("Wszystkie awarie naprawione."); break;
             case Siec.PolZimnyStart:
@@ -2470,6 +2476,7 @@ public partial class Gra : Node3D
         if (rodzaj == Siec.ZdAmunicja) DostawaAmunicji(arg);
         if (rodzaj == Siec.ZdUrwanie) { DodajKawalek(arg, 0); dzwiek.Trzask(1.0f); }
         if (rodzaj == Siec.ZdPlywak) { DodajKawalek(arg, 1); dzwiek.Trzask(0.6f); }
+        if (rodzaj == Siec.ZdCzesc) { int r = arg / 2 % 8; DodajKawalek(arg & 1, r, arg / 16); dzwiek.Trzask(r is Samolot.CzescSkrzydlo or Samolot.CzescGondola ? 1f : 0.8f); }
         if (rodzaj == Siec.ZdKontakt)   // punkt kontaktu radarowego od pozycji zliczonej (nawigator) i dane dla radia
         {
             float rz = arg % 10000 / 10f, mm = arg / 10000 % 1000 / 10f; int wz = arg / 10000000;
@@ -2764,10 +2771,46 @@ public partial class Gra : Node3D
     static BoxMesh? siatkaOdlamka;
     readonly RandomNumberGenerator los = new();
 
-    void DodajKawalek(int strona, int rodzaj)
+    int nrProbyUrwania;
+    /// <summary>Próba z menu pauzy: kolejne naciśnięcia odrywają kolejne części, na końcu wszystko wraca na miejsce.</summary>
+    void UrwijKolejna()
+    {
+        string[] kolej = { "statecznik", "silnik_p", "poziom", "gondola_p", "cale" };
+        int n = nrProbyUrwania++ % (kolej.Length + 1);
+        if (n == kolej.Length) { sys.Napraw(sim); sim.Napraw(); siec.WyslijMeldunek("Próba urwania: samolot znów cały."); }
+        else UrwijCzesci(kolej[n]);
+    }
+
+    /// <summary>Lista po przecinku (--zniszcz=, ujęcia urwij=): pogiecie, plywak, skrzydlo (pół), cale, statecznik, poziom, silnik, gondola; domyślnie lewa strona, _p = prawa.</summary>
+    void UrwijCzesci(string lista)
+    {
+        foreach (var c in lista.Split(','))
+        {
+            int st = c.EndsWith("_p") ? 1 : 0;
+            switch (c.Replace("_p", ""))
+            {
+                case "pogiecie": sim.Pogiecie[1] = 0.25; sim.Pogiecie[0] = 0.15; break;
+                case "plywak": sim.UrwijPlywak(1); break;   // jak dotąd: prawy
+                case "skrzydlo": sim.Urwij(st); break;
+                case "cale": sim.Urwij(st, true); break;
+                case "statecznik": sim.UrwijStatecznik(st); break;
+                case "poziom": sim.UrwijPoziom(st); break;
+                case "silnik": sim.UrwijSilnik(st); break;
+                case "gondola": sim.UrwijSilnik(st, true); break;
+            }
+        }
+    }
+
+    /// <summary>przed = Samolot.BrakiPrzed (tylko rodzaje Samolot.Czesc…).</summary>
+    void DodajKawalek(int strona, int rodzaj, int przed = 0)
     {
         if (kawalki.Count >= 20) { kawalki[0].Wezel.QueueFree(); kawalki.RemoveAt(0); }
-        var mi = wiz.ZrobKawalek(strona, rodzaj, ostatniStan);
+        var stan = ostatniStan;
+        if (rodzaj >= 2)
+        {
+            stan.Braki = przed & 255; stan.UrwaneL = (przed & 256) != 0; stan.UrwaneR = (przed & 512) != 0; stan.PlywakL = (przed & 1024) != 0; stan.PlywakR = (przed & 2048) != 0;
+        }
+        var mi = wiz.ZrobKawalek(strona, rodzaj, stan);
         if (mi == null) return;
         int zn = strona == 0 ? -1 : 1;
         // środek odłamanej części (układ modelu): zewnętrzne skrzydło z pływakiem albo sam pływak z zastrzałami
@@ -2777,6 +2820,18 @@ public partial class Gra : Node3D
         double ySkrz = pas.C4[1];
         var srodek = rodzaj == 0 ? new W3(zn * 13.5, ySkrz, pas.C4[2]) : new W3(zn * 12.34, (pl.Min[1] + ySkrz) / 2, (pl.Min[2] + pl.Max[2]) / 2);
         var zrodlo = rodzaj == 0 ? new W3(zn * sim.XZlomu, ySkrz, pas.C4[2]) : new W3(zn * 12.34, ySkrz - 0.3, (pl.Min[2] + pl.Max[2]) / 2);
+        W3 vRel = rodzaj == 0 ? new W3(zn * 4, 3, 0) : new W3(zn * 1.5, -1, 3);
+        W3 om = rodzaj == 0 ? new W3(0.3, zn * 0.8, -zn * 2.5) : new W3(-2.0, zn * 0.6, zn * 1.2);
+        float rozmiar = rodzaj == 0 ? 3 : 1.5f; int ile = rodzaj == 0 ? 14 : 7;
+        if (rodzaj >= 2)   // środek części, miejsce pęknięcia, prędkość odejścia i obrót (zgadnięte)
+            (srodek, zrodlo, vRel, om, rozmiar, ile) = rodzaj switch
+            {
+                Samolot.CzescSkrzydlo => (new W3(zn * 7, 4.6, 8.8), new W3(zn * 1.6, 4, 9), new W3(zn * 3, 3, 2), new W3(0.5, zn * 0.5, -zn * 1.5), 4, 20),
+                Samolot.CzescStatecznik => (new W3(zn * 3.95, 6.2, 21.7), new W3(zn * 3.7, 5, 21.8), new W3(zn * 3, 1.5, 3), new W3(1.5, zn * 2.2, -zn * 1.2), 1.5f, 8),
+                Samolot.CzescPoziom => (new W3(zn * 2.7, 5, 22), new W3(zn * 1, 4.5, 21.8), new W3(zn * 2, 2.5, 3), new W3(2.2, zn * 0.8, -zn * 1.5), 2, 10),
+                Samolot.CzescSilnik => (new W3(zn * 3.594, 4.34, 6.4), new W3(zn * 3.594, 4.34, 7.1), new W3(zn * 0.5, -1.5, -1), new W3(-1.2, zn * 0.5, 0.8), 2, 10),
+                _ => (new W3(zn * 3.594, 4.2, 8.5), new W3(zn * 3.594, 4.2, 8), new W3(zn * 0.5, -3.5, 1), new W3(0.9, zn * 0.4, 0.4), 3, 14),
+            };
         var wzgl = srodek - sim.SrodekMasyModelu;
         W3 poz = sim.Poz; Kw q = sim.Q; W3 v = sim.V;
         if (!siec.JestHostem && siec.Interpoluj(out var m)) { poz = m.Poz; q = m.Q; v = m.V; }
@@ -2784,12 +2839,9 @@ public partial class Gra : Node3D
         mi.Position = -SamolotWizual.Wek(srodek);
         wezel.AddChild(mi);
         AddChild(wezel);
-        var vRel = rodzaj == 0 ? new W3(zn * 4, 3, 0) : new W3(zn * 1.5, -1, 3);
-        var om = rodzaj == 0 ? new W3(0.3, zn * 0.8, -zn * 2.5) : new W3(-2.0, zn * 0.6, zn * 1.2);
-        kawalki.Add(new Kawalek { Wezel = wezel, Poz = poz + q.Obroc(wzgl), V = v + q.Obroc(vRel), Om = om, Q = q, Rozmiar = rodzaj == 0 ? 3 : 1.5f });
+        kawalki.Add(new Kawalek { Wezel = wezel, Poz = poz + q.Obroc(wzgl), V = v + q.Obroc(vRel), Om = om, Q = q, Rozmiar = rozmiar });
         // odłamki poszycia z miejsca pęknięcia
         var pz = poz + q.Obroc(zrodlo - sim.SrodekMasyModelu);
-        int ile = rodzaj == 0 ? 14 : 7;
         siatkaOdlamka ??= new BoxMesh { Size = new Vector3(0.35f, 0.02f, 0.25f), Material = new StandardMaterial3D { AlbedoColor = new Color(0.32f, 0.34f, 0.36f), Metallic = 0.6f, Roughness = 0.5f } };
         for (int i = 0; i < ile; i++)
         {

@@ -203,9 +203,17 @@ void fragment() {
             siatkaTrafien = new TriangleMesh();
             siatkaTrafien.CreateFromFaces(sciany.ToArray());
         }
-        var r = siatkaTrafien.IntersectSegment(a, b);
-        if (r == null || r.Count == 0 || !r.ContainsKey("position")) return false;
-        p = r["position"].AsVector3();
+        Godot.Collections.Dictionary? r = null;
+        var krok = (b - a).Normalized() * 0.03f;
+        for (int proba = 0; ; proba++)
+        {   // siatka jest całego samolotu: przez urwane części pocisk leci dalej
+            r = siatkaTrafien.IntersectSegment(a, b);
+            if (r == null || r.Count == 0 || !r.ContainsKey("position")) return false;
+            p = r["position"].AsVector3();
+            if (!Brak(p)) break;
+            a = p + krok;
+            if (proba > 30 || (b - a).Dot(krok) <= 0) return false;
+        }
         if (r.ContainsKey("normal") && r["normal"].AsVector3() is var nn && nn.LengthSquared() > 0.5f) n = nn.Dot(n) < 0 ? -nn : nn;
         if (r.ContainsKey("face_index") && r["face_index"].AsInt32() is var sc)
             foreach (var (od, doS) in scianyStale) stala |= sc >= od && sc < doS;
@@ -767,22 +775,26 @@ void fragment() {
         UstawKosci();
         // zaślepka idzie za ugięciem kikuta przy stacji złomu
         const float xz = 9.6f;
-        if (zaslepkaL != null) { zaslepkaL.Visible = s.UrwaneL; zaslepkaL.Position = new Vector3(0, W(prL, xz), 0); }
-        if (zaslepkaR != null) { zaslepkaR.Visible = s.UrwaneR; zaslepkaR.Position = new Vector3(0, W(prR, xz), 0); }
+        if (zaslepkaL != null) { zaslepkaL.Visible = s.UrwaneL && !s.CaleL; zaslepkaL.Position = new Vector3(0, W(prL, xz), 0); }
+        if (zaslepkaR != null) { zaslepkaR.Visible = s.UrwaneR && !s.CaleR; zaslepkaR.Position = new Vector3(0, W(prR, xz), 0); }
+        PokazZlomy(s);
+        float uL = s.CaleL ? 2 : s.UrwaneL ? 1 : 0, uR = s.CaleR ? 2 : s.UrwaneR ? 1 : 0;
         // osprzęt za złomem odlatuje razem z kawałkiem
         if (zewnL != null) zewnL.Visible = !s.UrwaneL;
         if (zewnR != null) zewnR.Visible = !s.UrwaneR;
         if (skora != null)
         {
-            skora.SetInstanceShaderParameter("urwane_l", s.UrwaneL ? 1f : 0f);
-            skora.SetInstanceShaderParameter("urwane_r", s.UrwaneR ? 1f : 0f);
+            skora.SetInstanceShaderParameter("urwane_l", uL);
+            skora.SetInstanceShaderParameter("urwane_r", uR);
+            skora.SetInstanceShaderParameter("braki", (float)s.Braki);
             skora.SetInstanceShaderParameter("pogiecie_l", (float)s.PogiecieL);
             skora.SetInstanceShaderParameter("pogiecie_r", (float)s.PogiecieR);
         }
         foreach (var (g, _) in czesci)
         {
-            g.SetInstanceShaderParameter("urwane_l", s.UrwaneL ? 1f : 0f);
-            g.SetInstanceShaderParameter("urwane_r", s.UrwaneR ? 1f : 0f);
+            g.SetInstanceShaderParameter("urwane_l", uL);
+            g.SetInstanceShaderParameter("urwane_r", uR);
+            g.SetInstanceShaderParameter("braki", (float)s.Braki);
             g.SetInstanceShaderParameter("pogiecie_l", (float)s.PogiecieL);
             g.SetInstanceShaderParameter("pogiecie_r", (float)s.PogiecieR);
             g.SetInstanceShaderParameter("plywak_l", s.PlywakL ? 1f : 0f);
@@ -792,7 +804,7 @@ void fragment() {
 
     /// <summary>
     /// Oderwany kawałek: kopie wszystkich części (te same siatki), shader pokazuje tylko to, co za złomem (rodzaj 0)
-    /// albo pływak z zastrzałami (rodzaj 1). Zwraca węzeł w układzie modelu.
+    /// albo pływak z zastrzałami (rodzaj 1), a dla rodzajów Samolot.Czesc… całą część; stan = sprzed urwania. Zwraca węzeł w układzie modelu.
     /// </summary>
     public Node3D? ZrobKawalek(int strona, int rodzaj, StanWizualny stan)
     {
@@ -811,17 +823,34 @@ void fragment() {
                 if (nn != null) zrodla.AddRange(Siatki(nn));
         }
         else if (rodzaj == 1 && zewn != null) zrodla.Add(zewn);
+        else if (rodzaj >= 2)
+        {
+            foreach (var (c, _) in czesci) if (c.Name == "STATYKA") zrodla.Add(c);
+            var ruchome = rodzaj == Samolot.CzescSkrzydlo ? new[] { strona == 0 ? lotkaL : lotkaR, strona == 0 ? klapaL : klapaR, zewn, skora }
+                : rodzaj is Samolot.CzescSilnik or Samolot.CzescGondola ? Array.Empty<Node3D?>()
+                : new[] { strona == 0 ? kierL : kierR, rodzaj == Samolot.CzescPoziom ? strona == 0 ? wysL : wysR : null };
+            foreach (var nn in ruchome) if (nn != null) zrodla.AddRange(Siatki(nn));
+            // śmigło: łopaty bez rozmycia (tarcza zostaje na samolocie)
+            if ((rodzaj is Samolot.CzescSkrzydlo or Samolot.CzescSilnik or Samolot.CzescGondola) && (stan.Braki & 16 << strona) == 0 && (strona == 0 ? smigloL : smigloR) is MeshInstance3D sm) zrodla.Add(sm);
+        }
         else foreach (var (c, _) in czesci) zrodla.Add(c);
         foreach (var src in zrodla)
         {
-            var mi = new MeshInstance3D { Mesh = src.Mesh, Transform = odwr * src.GlobalTransform };
+            var mi = new MeshInstance3D { Mesh = src.Mesh, Transform = src == skora ? Transform3D.Identity : odwr * src.GlobalTransform };
             for (int s = 0; s < src.Mesh.GetSurfaceCount(); s++) mi.SetSurfaceOverrideMaterial(s, src.GetSurfaceOverrideMaterial(s));
             mi.SetInstanceShaderParameter("poczatek", mi.Transform.Origin);
             mi.SetInstanceShaderParameter("tryb", 1f + strona + 2 * rodzaj);
+            if (src == skora) mi.SetInstanceShaderParameter("szkielet", 1f);
+            if (rodzaj >= 2)
+            {
+                mi.SetInstanceShaderParameter("urwane_l", stan.UrwaneL ? 1f : 0f); mi.SetInstanceShaderParameter("urwane_r", stan.UrwaneR ? 1f : 0f);
+                mi.SetInstanceShaderParameter("braki", (float)stan.Braki);
+            }
             mi.SetInstanceShaderParameter("plywak_l", stan.PlywakL ? 1f : 0f);
             mi.SetInstanceShaderParameter("plywak_r", stan.PlywakR ? 1f : 0f);
             n.AddChild(mi);
         }
+        if (rodzaj >= 2 && rodzaj != Samolot.CzescGondola) n.AddChild(Zlom(rodzaj, strona, false));
         // zaślepka po stronie kawałka: przesunięta na zewnątrz, pod najgłębsze zęby złomu
         var zs = strona == 0 ? zaslepkaL : zaslepkaR;
         if (rodzaj == 0 && zs != null)
@@ -1027,7 +1056,8 @@ void fragment() {
 public struct StanWizualny
 {
     public double SterWys, Lotki, SterKier, Klapy, OmegaSmigla0, OmegaSmigla1, UgiecieL, UgiecieR, PogiecieL, PogiecieR;
-    public bool UrwaneL, UrwaneR, PlywakL, PlywakR;
+    public bool UrwaneL, UrwaneR, PlywakL, PlywakR, CaleL, CaleR;   // Cale: całe skrzydło (Urwane jest wtedy też ustawione)
+    public int Braki;                                               // Samolot.Braki: stateczniki, silniki, gondole
     public double[]? Profil;   // linia ugięcia: 13 węzłów lewe, potem 13 prawe (m)
 
     public static StanWizualny Z(Samolot s) => new()
@@ -1035,7 +1065,7 @@ public struct StanWizualny
         SterWys = s.SterWys, Lotki = s.Lotki, SterKier = s.SterKier, Klapy = s.KlapyKat,
         OmegaSmigla0 = s.Silniki[0].OmegaSmigla, OmegaSmigla1 = s.Silniki[1].OmegaSmigla,
         UgiecieL = s.Ugiecie[0] + s.Pogiecie[0], UgiecieR = s.Ugiecie[1] + s.Pogiecie[1],
-        UrwaneL = s.Urwane[0], UrwaneR = s.Urwane[1],
+        UrwaneL = s.Urwane[0], UrwaneR = s.Urwane[1], CaleL = s.UrwaneCale[0], CaleR = s.UrwaneCale[1], Braki = s.Braki,
         PogiecieL = s.Pogiecie[0], PogiecieR = s.Pogiecie[1],
         PlywakL = s.PlywakUrwany[0], PlywakR = s.PlywakUrwany[1],
         Profil = ProfilZ(s),

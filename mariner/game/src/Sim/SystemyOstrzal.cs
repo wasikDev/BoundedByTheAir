@@ -186,9 +186,12 @@ public partial class Systemy
         return -1;
     }
 
+    readonly double[] ubytekSilnika = new double[2], ubytekGondoli = new double[2];
+
     /// <summary>Skutek trafienia w naszym samolocie (host).</summary>
     public void Postrzal(Samolot s, W3 g, RodzajBroni r)
     {
+        if (s.Brak(g)) return;   // w tym miejscu nie ma już skrzydła albo usterzenia
         TrafienWNas++;
         if (Bronie.Skutek(r) == RodzajBroni.Dzialko20) Trafien20WNas++;   // 20 i 25 mm
         trafienOdMeldunku++;
@@ -201,8 +204,12 @@ public partial class Systemy
         if (sil >= 0)
         {
             gdzie = sil == 0 ? "silnik lewy" : "silnik prawy";
+            // kilka pocisków 20 mm w łoże urywa silnik, w tył gondoli całą gondolę (zgadnięte: ok. 6 i 8 trafień w to samo miejsce)
+            if (g.Z < 7.4) { if ((ubytekSilnika[sil] += ubytek) > 1.5) s.UrwijSilnik(sil); }
+            else if ((ubytekGondoli[sil] += ubytek) > 2) s.UrwijSilnik(sil, true);
             double u = los.NextDouble();
-            if (u < 0.10 * sila) Wywolaj(sil == 0 ? Awaria.PozarSilnikaL : Awaria.PozarSilnikaP, s);
+            if (s.SilnikUrwany[sil]) { }
+            else if (u < 0.10 * sila) Wywolaj(sil == 0 ? Awaria.PozarSilnikaL : Awaria.PozarSilnikaP, s);
             else if (u < 0.30 * sila) Wywolaj(sil == 0 ? Awaria.WyciekOlejuL : Awaria.WyciekOlejuP, s);
             else if (u < 0.40 * sila) Wywolaj(sil == 0 ? Awaria.IskrownikL : Awaria.IskrownikP, s);
             else if (u < 0.48 * sila) Wywolaj(sil == 0 ? Awaria.PompaPaliwaL : Awaria.PompaPaliwaP, s);

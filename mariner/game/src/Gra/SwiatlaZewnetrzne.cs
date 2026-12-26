@@ -123,6 +123,9 @@ public partial class SwiatlaZewnetrzne : Node3D
 
     List<Lampa> Lista(string id) { if (!lampy.TryGetValue(id, out var l)) lampy[id] = l = new(); return l; }
 
+    /// <summary>Czy w tym punkcie modelu nie ma już części, na której siedzi lampa.</summary>
+    public System.Func<Vector3, bool>? Brak;
+
     public void Aktualizuj(StanKabiny k, float[]? tel, double dt)
     {
         bool prad = tel != null && tel.Length > Tel.Napiecie && tel[Tel.Napiecie] > 18;
@@ -135,9 +138,10 @@ public partial class SwiatlaZewnetrzne : Node3D
             bool wl = id.StartsWith("ROZP_") ? k.Poz(e) == 0 || k.Poz(e) == 2 && klucz
                     : id == "SWIATLA_10" ? k.Wl(e) && klucz
                     : k.Wl(e);
-            float j = wl ? jasnosc : 0;
+            float jl = wl ? jasnosc : 0;
             foreach (var la in l)
             {
+                float j = Brak?.Invoke(la.P) == true ? 0 : jl;
                 la.Klosz.Visible = la.Poswiata.Visible = j > 0.01f;
                 la.Mat.EmissionEnergyMultiplier = 4 * j;
                 la.MatPosw.AlbedoColor = new Color(la.MatPosw.AlbedoColor, 0.9f * j);
