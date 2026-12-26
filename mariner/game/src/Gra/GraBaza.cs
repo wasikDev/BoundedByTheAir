@@ -1,4 +1,4 @@
-// Początek misji na lądzie: gracz stoi w baraku odpraw na Darrit, słucha oficera, idzie na molo i motorówką płynie do samolotu.
+// Początek misji na lądzie: gracz stoi w baraku odpraw na Darrit, słucha oficera, idzie na molo i motorówką płynie do samolotu (GraRejs.cs).
 // Chodzenie: Sim/PozaSamolotem.cs (NaLadzie) z podłogami i ścianami z Sim/BazaLadowa.cs. Każdy gracz liczy siebie; do innych idzie
 // zwykła poza „stoi na lądzie” (postawa 16, położenie w świecie). Treść: Sim/Odprawa.cs. Opis: docs/BAZA_LADOWA.md.
 using System;
@@ -16,22 +16,28 @@ public partial class Gra
     List<ZdanieOdprawy>? odprawa; int zdanieNr = -1; double zdanieT, zdanieCzeka; bool odprawaByla;
     string bazaUjecia = ""; int bazaUjNr = -1, bazaUjKlatki;
     Label? napisOdprawy;
+    readonly GlosOficera glosOficera = new();
 
     ZdanieOdprawy? MowiOficer => odprawa != null && zdanieNr >= 0 && zdanieNr < odprawa.Count ? odprawa[zdanieNr] : null;
 
     /// <summary>Nowa gra z menu: czy zacząć w bazie (wybór w menu albo --baza); wywoływane w Rozpocznij.</summary>
     void BazaStart(bool zMenu)
     {
-        odprawa = null; zdanieNr = -1; odprawaByla = false; naBazie = false;
+        odprawa = null; zdanieNr = -1; odprawaByla = false; naBazie = false; glosOficera.Cisza();
         bazaCzeka = BazaLadowa.Jest && zew != null && (bazaFlaga || zMenu && hud.StartWBazie);
+        // samolot czeka na kotwicy za okrętami, w zasięgu motorówki (Sim/Rejs.cs); UstawPogodeIPore zaraz obróci go do wiatru i zakotwiczy
+        startSamolotu = bazaCzeka ? BazaLadowa.Swiat(Laguna.Samolot) : W3.Zero;
+        if (bazaCzeka && siec.JestHostem && sim.KotwicaOp) { sim.Poz = new W3(startSamolotu.X, sim.Poz.Y, startSamolotu.Z); sim.ZakotwiczPrzedLotem(); prevPoz = sim.Poz; }
         if (bazaCzeka && startFotel) { startFotel = false; fotelPoBazie = true; } else fotelPoBazie = false;
     }
     bool bazaFlaga;
+    W3 startSamolotu;                // gdzie zaczyna misję samolot (host): punkt zerowy albo laguna przy bazie
     const float AdaptacjaBaraku = 1.8f;   // oko w baraku otwiera się jak w jasnym przedziale kadłuba (zgadnięte)
 
     void KrokBazy(double dt)
     {
         if (zew == null || ostatniaTel is not { } t || t.Length < Tel.Ile) return;
+        KrokProbyRejsu(dt);
         if (bazaCzeka)
         {
             bazaCzeka = false;
@@ -41,9 +47,9 @@ public partial class Gra
             kursPoprz = KursKlatki();   // KrokPoza poprawia patrzenie o obrót samolotu od ostatniej klatki, tu ma być zero
             ja.Poz = V3(zew.M); ja.Yaw = Mathf.Wrap(-(float)BazaLadowa.KursStartu - KursKlatki(), -Mathf.Pi, Mathf.Pi); ja.Pitch = 0; zdanieCzeka = 2.5;
         }
-        wyspy.Budynki.Flota.Nasz = naBazie;
         if (!naBazie) return;
-        if (!NaZewnatrz) { naBazie = false; zdanieNr = -1; PokazNapis(""); return; }
+        RejsUjeciaStart();
+        if (!NaZewnatrz) { naBazie = false; zdanieNr = -1; PokazNapis(""); glosOficera.Cisza(); return; }
         bool wBaraku = BazaLadowa.WBaraku(zew.Swiat);
         if (odprawa == null)
         {
@@ -57,29 +63,17 @@ public partial class Gra
         {
             if (zdanieNr < 0) { zdanieNr = 0; zdanieT = 0; } else { zdanieNr++; zdanieT = 0; }
         }
-        if (MowiOficer is { } m) { zdanieT += dt; if (zdanieT > m.Czas) { zdanieNr++; zdanieT = 0; } }
-        if (odprawa != null && zdanieNr >= odprawa.Count) { zdanieNr = -1; odprawaByla = true; Meldunek("Koniec odprawy. Wyjdź z baraku i idź ścieżką na molo do motorówki. Nasz PBM stoi na boi najbliżej mola."); }
+        if (MowiOficer is { } m) { zdanieT += dt; if (!glosOficera.Mowi(m) && zdanieT > (glosOficera.Nagrane(m) ? 0 : m.Czas)) { zdanieNr++; zdanieT = 0; } }
+        if (odprawa != null && zdanieNr >= odprawa.Count) { zdanieNr = -1; odprawaByla = true; Meldunek("Koniec odprawy. Wyjdź z baraku i idź ścieżką na molo do motorówki. Zawiezie cię do naszego samolotu za niszczycielami."); }
+        glosOficera.Krok(MowiOficer, wyspy.Budynki, dt);
         PokazNapis(MowiOficer is { } mz ? "Oficer odpraw: " + mz.Tekst : "");
-    }
-
-    /// <summary>E przy motorówce: rejs do samolotu (na razie ściemnienie). true = klawisz obsłużony.</summary>
-    bool WejdzDoLodzi()
-    {
-        if (!naBazie || zew is not { S: PozaSamolotem.Stan.NaLadzie } || !BazaLadowa.PrzyLodzi(zew.Swiat)) return false;
-        ZacznijPrzejscie(() =>
-        {
-            naBazie = false; zdanieNr = -1; PokazNapis("");
-            PozaReset(); ja.Yaw = ja.Pitch = 0;
-            if (fotelPoBazie) { fotelPoBazie = false; startFotel = true; }
-            Meldunek("Motorówka dobiła do samolotu. Wchodzisz włazem burtowym.");
-        });
-        return true;
     }
 
     /// <summary>Podpowiedź na dole ekranu, gdy gracz jest w bazie; null = nie w bazie.</summary>
     string? PodpowiedzBazy()
     {
         if (!naBazie || zew is not { S: PozaSamolotem.Stan.NaLadzie }) return null;
+        if (rejs != null) return PodpowiedzRejsu();
         if (BazaLadowa.PrzyLodzi(zew.Swiat)) return "E — wsiądź do motorówki i płyń do samolotu";
         if (MowiOficer != null) return "E — następne zdanie   ·   WASD — idź, Shift — biegnij";
         if (BazaLadowa.WBaraku(zew.Swiat)) return (odprawaByla ? "E — posłuchaj odprawy jeszcze raz   ·   " : "E — posłuchaj odprawy   ·   ") + "wyjście za tobą";

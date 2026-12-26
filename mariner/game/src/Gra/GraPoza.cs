@@ -35,7 +35,7 @@ public partial class Gra
     /// <summary>Nowy lot, menu, miejsce w fotelu: z powrotem w kadłubie.</summary>
     void PozaReset()
     {
-        przejscieT = -1; przejscie = null; wed.Schowaj(); SprzatnijSpadochrony();
+        przejscieT = -1; przejscie = null; rejs = null; wed.Schowaj(); SprzatnijSpadochrony();
         if (zaslona != null) zaslona.Visible = false;
         if (!NaZewnatrz) return;
         var w = zew!.Wlazy.Find(x => x.DoWody) ?? zew.Wlazy[0];
@@ -106,6 +106,7 @@ public partial class Gra
             return;
         }
         if (ostatniaTel is not { } t || t.Length < Tel.Ile || t[Tel.Pauza] > 0.5f) return;
+        if (KrokRejsu(dt, klawisze)) { ja.Poz = V3(zew.M); return; }   // GraRejs.cs: stoi w płynącej motorówce
         var r = RamaKlatki();
         var stan = zew.S;
         if (zew.WSwiecie) ja.Yaw = Mathf.Wrap(ja.Yaw - dKurs, -Mathf.Pi, Mathf.Pi);
@@ -294,7 +295,7 @@ public partial class Gra
 
     /// <summary>Pływak, skoczek i człowiek na wysepce patrzą poziomo w świecie, nie przechylają się z samolotem; pod czaszą obraz się kołysze.</summary>
     Basis KameraPlywaka() => (zew!.Otwarty ? new Basis(Quaternion.Identity.Slerp(Przechyl(Kolysanie(zew.CzasOtwarcia, (float)zew.Wypelnienie, siec.MojeId)).GetRotationQuaternion(), Ustawienia.D.KomfortKamery ? 0 : 0.6f)) : Basis.Identity)
-        * new Basis(Vector3.Up, KursKlatki() + ja.Yaw) * new Basis(Vector3.Right, ja.Pitch);
+        * PrzechylLodzi() * new Basis(Vector3.Up, KursKlatki() + ja.Yaw) * new Basis(Vector3.Right, ja.Pitch);
 
     /// <summary>Ktoś pływa przy włazie burtowym: właz stoi otworem (Gra.AktualizujBron).</summary>
     bool WlazDlaPlywaka(bool lewy)

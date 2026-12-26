@@ -29,6 +29,15 @@ GLOSY = {
                           'pozar_0', 'pozar_1', 'pozar_2', 'pozar_3', 'pozar_ugaszony', 'woda', 'przeciek_uszczelniony',
                           'toniemy', 'radar'],
                    [2.56, 7.152, 10.08, 13.2, 15.267, 18.32, 21.04, 23.76, 26.40, 28.88, 30.704, 34.0, 36.64, 40.8]),
+    # oficer odpraw w bazie (2026-12-26): zdania składa Sim/Odprawa.cs
+    'oficer': (0.2, ['dzien', 'wieczor', 'sektor', 'od_bazy', 'mile_38', 'mile_43', 'mile_49', 'mile_54', 'mile_59',
+                      'lot_n', 'lot_ne', 'lot_e', 'lot_se', 'lot_s', 'lot_sw', 'lot_w', 'lot_nw', 'wywiad', 'atol_mili', 'atol_aur',
+                      'radio', 'atak', 'pogoda_0', 'pogoda_1', 'pogoda_2', 'pogoda_3', 'wiatr', 'stopni', 'wezlow', 'iff',
+                      'iff_koniec', 'koniec'] + CYFRY,
+               [7.109, 13.602, 15.642, 17.671, 20.116, 22.637, 25.231, 27.837, 30.371, 32.159, 34.071, 35.832, 37.835, 39.603,
+                41.680, 43.436, 45.435, 52.210, 59.798, 64.695, 75.484, 86.040, 90.279, 93.965, 98.605, 103.787, 105.001,
+                106.167, 108.679, 111.257, 114.378, 121.876, 123.007, 124.043, 125.002, 126.057, 127.040, 128.012, 129.000,
+                130.046, 130.815]),
     # emocje załogi (2026-12-26): osobne ujęcie tym samym głosem, plik <glos>_emocje.mp3 -> ten sam katalog głosu
     'strzelec_emocje': (0.25, ['emo_strach_1', 'emo_strach_2', 'emo_zlosc', 'emo_zastygl', 'emo_strata', 'emo_radosc',
                                'emo_ulga', 'emo_przybity', 'emo_spokoj'],

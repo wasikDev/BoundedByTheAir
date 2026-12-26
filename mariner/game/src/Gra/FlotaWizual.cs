@@ -1,5 +1,5 @@
 // Laguna przy bazie na Darrit: niszczyciele na kotwicy i PBM-y na bojach (assets/flota, budowa: tools/models/flota). Tylko wygląd:
-// stoją dziobem do wiatru, kołyszą się na fali, nie biorą udziału w misji. Dziecko BazaWizual, więc położenia są w układzie bazy.
+// stoją dziobem do wiatru, kołyszą się na fali, nie biorą udziału w misji. Miejsca: Sim/Rejs.cs (Laguna). Dziecko BazaWizual, więc położenia są w układzie bazy.
 using System;
 using System.Collections.Generic;
 using Godot;
@@ -11,28 +11,20 @@ public partial class FlotaWizual : Node3D
 {
     const string Kat = "res://assets/flota/";
     const float ZanurzPbm = 1.25f;                                          // m, stępka pod wodą przy 50 000 lb (test „spoczynek”)
-    const double DlDd = 114.8, SzerDd = 12.1;
-    // miejsca zgadnięte: głęboka laguna na zachód od mola, z dala od startu (ponad 1 km) i od tendera; (x, z) to boja albo kotwica = dziób
-    static readonly (float X, float Z, float Odchyl)[] MiejscaPbm = { (-114, 146, 0), (-235, 95, 4), (-275, 215, -3), (-150, 300, 2), (-390, 135, -5) };
-    static readonly (float X, float Z, float Odchyl, bool M21)[] MiejscaDd = { (-560, -10, 3, false), (-760, 330, -2, true), (-430, 560, 1, false), (-1150, 120, -4, false) };
-
     readonly List<(Node3D W, W3 Poz, float Odchyl, float Faza)> pbm = new(), dd = new();
     readonly List<Node3D> boje = new();
     float kursWiatru = float.NaN;
-
-    /// <summary>Samolot naszej załogi na najbliższej boi: widać go, dopóki gracz jest na lądzie (potem jest już w tym prawdziwym).</summary>
-    public bool Nasz = true;
 
     public override void _Ready()
     {
         if (!BazaLadowa.Jest || !ResourceLoader.Exists(Kat + "PBM_BOJA.glb") || !ResourceLoader.Exists(Kat + "NISZCZYCIEL.glb")) return;
         var samolot = Siatka("PBM_BOJA.glb", "PBM", MaterialPbm); var farba = BazaWizual.Material("farba");
-        foreach (var (x, z, o) in MiejscaPbm)
+        foreach (var (x, z, o) in Laguna.Pbm)
         {
-            pbm.Add((Postaw(samolot, 7000), new W3(x, 0, z), o, x * 0.7f));
+            pbm.Add((Postaw(samolot, 7000), new W3(x, 0, z), (float)o, (float)x * 0.7f));
             boje.Add(Postaw(Siatka("NISZCZYCIEL.glb", "BOJA", _ => farba), 1500));
         }
-        foreach (var (x, z, o, m21) in MiejscaDd) dd.Add((Postaw(Siatka("NISZCZYCIEL.glb", m21 ? "DD_M21" : "DD_M22", _ => farba), 20000), new W3(x, 0, z), o, x * 0.3f));
+        foreach (var (x, z, o, m21) in Laguna.Dd) dd.Add((Postaw(Siatka("NISZCZYCIEL.glb", m21 ? "DD_M21" : "DD_M22", _ => farba), 20000), new W3(x, 0, z), (float)o, (float)x * 0.3f));
     }
 
     static readonly Dictionary<string, Mesh> siatki = new();
@@ -69,7 +61,6 @@ public partial class FlotaWizual : Node3D
         for (int i = 0; i < pbm.Count; i++)
         {
             var (w, p, odch, faza) = pbm[i];
-            w.Visible = i > 0 || Nasz;
             Ustaw(w, p, odch + 3 * Mathf.Sin((float)czas * 0.05f + faza), 20, 5, 0.8f, -ZanurzPbm, czasFal);
             var b = p + BazaLadowa.Poczatek; boje[i].Position = new Vector3((float)p.X, (float)Ocean.Wysokosc(b.X, b.Z, czasFal), (float)p.Z);
         }
@@ -97,9 +88,9 @@ public partial class FlotaWizual : Node3D
         if (dd.Count == 0 || q.Y > 14 || q.Y < -2.5) return false;
         foreach (var (_, p, odch, _) in dd)
         {
-            var s = p + BazaLadowa.Poczatek; double x = q.X - s.X, z = q.Z - s.Z; if (x * x + z * z > DlDd * DlDd) continue;
+            var s = p + BazaLadowa.Poczatek; double x = q.X - s.X, z = q.Z - s.Z; if (x * x + z * z > Laguna.DlDd * Laguna.DlDd) continue;
             double k = (kursWiatru + odch) * Jedn.Deg, tyl = -x * Math.Sin(k) + z * Math.Cos(k), bok = x * Math.Cos(k) + z * Math.Sin(k);
-            if (tyl > 0 && tyl < DlDd && Math.Abs(bok) < SzerDd / 2 * Math.Min(1, 0.1 + tyl / 30) && q.Y < (tyl is > 22 and < 95 ? 14 : 6)) return true;
+            if (tyl > 0 && tyl < Laguna.DlDd && Math.Abs(bok) < Laguna.SzerDd / 2 * Math.Min(1, 0.1 + tyl / 30) && q.Y < (tyl is > 22 and < 95 ? 14 : 6)) return true;
         }
         return false;
     }

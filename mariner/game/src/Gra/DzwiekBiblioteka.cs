@@ -44,6 +44,9 @@ public partial class Dzwiek
     float pPrze, pPoch, pKlapy;
     double odStartu;
 
+    /// <summary>Nagranie z biblioteki w pętli dla odtwarzaczy spoza tej klasy; brak pliku = null.</summary>
+    public static AudioStream? Petla(string nazwa) => Nagranie(nazwa, true);
+
     static AudioStream? Nagranie(string nazwa, bool petla)
     {
         string p = Katalog + nazwa + ".ogg";
