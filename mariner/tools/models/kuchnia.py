@@ -104,15 +104,18 @@ D.rurka("KP_rubber", [(L0 + .004, LH - .0435, LZ - .002), (L1 - .004, LH - .0435
 D.klocek("KP_steel", ((L0 + L1) / 2, LH - .055, LZ - .010), (.040, .060, .010), .002); D.walec("KP_steel", ((L0 + L1) / 2, LH - .085, LZ - .012), ((L0 + L1) / 2, LH - .085, LZ - .030), .008, 14)
 for x in (L0 + .06, L1 - .06): K(D, "KP_steel", x - .022, x + .022, LH - .004, LH + .004, Z1 - .055, Z1 - .005, .001)
 
-# ---------------------------------------------------------------- stół przy prawej burcie i ławka za nim
-T0, T1, S0, S1, TH = .43, .80, 3.42, 4.42, 1.46
+# ---------------------------------------------------------------- stół w poprzek przy prawej burcie, siedziska-skrzynie przed nim i za nim
+# (B: SAD s. 85, zmierzone z rysunku, 126,8 px/m między grodziami 5 i 11: blat z 4,01–4,44, wierzch 0,65 nad podłogą; siedziska z 3,62–3,91
+# i 4,45–4,74, 0,35 nad podłogą, w skrzyniach okrągłe pokrywy). Szerokość w poprzek (dwie osoby na siedzisko) jest założeniem: planu z góry kuchni nie ma.
+T0, T1, S0, S1, TH = .205, 1.06, 4.01, 4.44, 1.40
 K(B, "KP_blat", T0, T1, TH - .022, TH, S0, S1, .004, "KP_alloy")
-for x0, x1, z0, z1 in ((T0 - .004, T0 + .006, S0, S1), (T0, T1, S0 - .004, S0 + .006), (T0, T1, S1 - .006, S1 + .004)): K(D, "KP_alloy", x0, x1, TH - .024, TH + .016, z0, z1, .002)    # rant, żeby nic nie zjechało
+for x0, x1, z0, z1 in ((T0 - .004, T0 + .006, S0, S1), (T0, T1, S0 - .004, S0 + .006), (T0, T1, S1 - .006, S1 + .004)): K(D, "KP_alloy", x0, x1, TH - .024, TH + .012, z0, z1, .002)    # rant, żeby nic nie zjechało
+SIEDZ, SH = ((3.62, 3.91), (4.45, 4.74)), 1.10
 def dno(x, z):                                                # podłoga albo skos burty
     return max(PODL, float(H_burta(x, z)))
 def H_burta(x, z):
     d = PR.odl(np.array([[x, TH - .1, z]]), np.array([[0., -1, 0]]))[0]; return TH - .1 - d if d < 2 else 0
-NOGI = [(T0 + .035, z) for z in (S0 + .06, S1 - .06)] + [(T1 - .055, z) for z in (S0 + .06, S1 - .06)]
+NOGI = [(x, z) for x in (T0 + .035, .56) for z in (S0 + .05, S1 - .05)]
 
 # ================================================================ promienie: poszycie i zacienienie
 class Promienie:
@@ -143,10 +146,9 @@ def burta(h, z, zn=1): return float(PR.odl([[0, h, z]], [[zn, 0, 0]])[0])
 
 for x, z in NOGI:
     h = dno(x, z) + .004; D.rurka("KP_satin", [(x, h, z), (x, TH - .022, z)], .013, 14); toczony(D, "KP_rubber", (x, h, z), [(.020, 0), (.020, .012), (.014, .016)], 16); K(D, "KP_satin", x - .028, x + .028, TH - .028, TH - .022, z - .028, z + .028, .001)
-for z in (S0 + .06, S1 - .06): D.rurka("KP_satin", [(T0 + .035, 1.18, z), (T1 - .055, 1.18, z)], .008, 10)
-D.rurka("KP_satin", [(T0 + .035, 1.18, S0 + .06), (T0 + .035, 1.18, S1 - .06)], .008, 10)
+for z in (S0 + .05, S1 - .05): D.rurka("KP_satin", [(T0 + .035, 1.02, z), (.56, 1.02, z)], .008, 10); D.rurka("KP_rail", [(.86, TH - .024, z), (burta(1.20, z) - .014, 1.20, z)], .009, 10)
 # słupek od podłogi do stropu przed stołem (A), z kołnierzami
-SX, SZ, STROP = T0 - .035, 3.92, 2.165
+SX, SZ, STROP = T0 - .024, 4.225, 2.165
 S_ = [(SX, PODL, SZ), (SX, STROP, SZ)]; B.rurka("KP_rail", S_, .019, 20)
 for h, zn in ((PODL, 1), (STROP, -1)): B.walec("KP_flange", (SX, h, SZ), (SX, h + zn * .008, SZ), .042, 24); [D.nit("KP_rivet", np.array([SX + .031 * np.cos(a), h + zn * .008, SZ + .031 * np.sin(a)]), (0, zn, 0), (1, 0, 0)) for a in np.arange(6) * np.pi / 3]
 
@@ -197,16 +199,23 @@ for i in range(6):                                            # węzeł = dwie t
     for zn in (-1, 1): czekolada(S, c + (zn * .0275, 0, 0))
 wez("KU_RACJE_SRODEK", (RX, HG + .035, RZ))
 
-# ławka: wąskie siedzisko wzdłuż burty, pod półką
-LW = 1.12; lx1 = min(burta(LW, z) for z in np.linspace(S0, S1, 9)) - .036; lx0 = lx1 - .235
-K(B, "KP_green", lx0, lx1, LW - .020, LW, S0 + .02, S1 - .02, .003)
-K(B, "KP_canvas", lx0 + .004, lx1 - .004, LW, LW + .042, S0 + .03, S1 - .03, .016)
-for z in (S0 + .10, (S0 + S1) / 2, S1 - .10): D.rurka("KP_rail", [(lx0 + .02, LW - .02, z), (burta(LW - .22, z) - .012, LW - .22, z)], .009, 10)
+# siedziska: skrzynia przy podłodze, deska z poduszką aż do burty, od przejścia okrągła pokrywa jak na rysunku
+for z0, z1 in SIEDZ:
+    K(B, "KP_green", T0, .585, PODL + .002, SH - .060, z0 + .012, z1 - .012, .006); K(B, "KP_rail", T0 - .004, .850, SH - .062, SH - .044, z0, z1, .003); K(B, "KP_canvas", T0 + .006, .845, SH - .044, SH + .004, z0 + .004, z1 - .004, .016)
+    zc = (z0 + z1) / 2; hc = .895
+    D.walec("KP_flange", (T0 + .001, hc, zc), (T0 - .008, hc, zc), .094, 36); D.walec("KP_green", (T0 - .007, hc, zc), (T0 - .013, hc, zc), .080, 36, .076, .002); D.klocek("KP_steel", (T0 - .018, hc, zc), (.010, .012, .070), .003)
+    for q in np.arange(8) * np.pi / 4: D.nit("KP_rivet", np.array([T0 - .008, hc + .087 * np.sin(q), zc + .087 * np.cos(q)]), (-1, 0, 0), (0, 0, 1), .004)
+# niska skrzynia przy przedniej grodzi (B: z 2,85–3,36, 0,46 nad podłogą)
+K(B, "KP_green", .44, .56, PODL + .002, 1.19, 2.905, 3.34, .006); K(B, "KP_green", .558, .84, 1.02, 1.19, 2.905, 3.34, .006); K(B, "KP_rail", .43, .85, 1.188, 1.21, 2.90, 3.35, .005)
+D.klocek("KP_steel", (.434, 1.165, 3.12), (.010, .050, .036), .002)
 
-# na stole: dwa kubki i deska
-kubek(D, (T0 + .115, TH, 4.05), False, 2.4); kubek(D, (T0 + .245, TH, 4.17), False, 4.1)
-toczony(D, "KU_emalia", (T0 + .185, TH, 3.66), [(0, .002), (.090, .002), (.112, .014), (.114, .013), (.092, .0), (0, .0)], 36)
-D.klocek("KP_steel", (T0 + .185, TH + .012, 3.655), (.008, .003, .17), .001)
+# na stole: cztery miejsca (menażki i kubki), pośrodku karty
+for x, z, k in ((.36, 4.115, 1), (.80, 4.115, 0), (.36, 4.335, 0), (.80, 4.335, 1)): menazka(D, (x, TH, z)) if k else toczony(D, "KU_emalia", (x, TH, z), [(0, .002), (.066, .002), (.082, .012), (.084, .011), (.068, .0), (0, .0)], 30)
+for x, z, k, p in ((.255, 4.36, 2.4, True), (.915, 4.09, 1.1, False), (.50, 4.08, 4.1, True), (.68, 4.37, 5.4, True)): kubek(D, (x, TH, z), p, k)
+r_ = np.random.default_rng(7)
+for i in range(9):
+    q = r_.uniform(-.5, .5) + i * .12; O = np.array([[np.cos(q), 0, np.sin(q)], [0, 1, 0], [-np.sin(q), 0, np.cos(q)]])
+    D.klocek("KP_papierK", (.555 + .026 * (i % 3) + r_.uniform(0, .02), TH + .0012 + i * .0009, 4.20 + .032 * (i // 3)), (.058, .0007, .088), .0002, None, O)
 
 # ---------------------------------------------------------------- blat po lewej: beczułka z wodą na podstawie, kran, deska z chlebem
 BX, BZ, BH = -.955, 4.30, 1.585; R = .118                     # 4,5 galona = 17 l
@@ -243,27 +252,6 @@ for z in (4.80, 5.30):
 for z in (4.565, 5.05, 5.535):
     for h in np.arange(1.13, 1.79, .073): D.nit("KP_rivet", np.array([.860, h, z]), (-1, 0, 0), (0, 0, 1), .004)
 K(B, "KP_rail", .855, .862, 1.094, 1.125, 4.543, 5.557, .002); K(B, "KP_rail", .855, .862, 1.775, 1.806, 4.543, 5.557, .002)
-
-# drugi stół (życzenie usera 2026-12-26): przy lewej burcie pod okienkiem, składany, z taboretem; na nim ślady życia (D)
-U0, U1, V0, V1 = -1.115, -.735, 4.66, 5.50
-K(B, "KP_beczulka", U0, U1, TH - .024, TH, V0, V1, .005)
-for x0, x1, z0, z1 in ((U1 - .006, U1 + .004, V0, V1), (U0, U1, V0 - .004, V0 + .006), (U0, U1, V1 - .006, V1 + .004)): K(D, "KP_alloy", x0, x1, TH - .026, TH + .012, z0, z1, .002)
-for z in (V0 + .08, V1 - .08):                                 # noga od przejścia i zastrzał do burty
-    x = U1 - .035; h = max(PODL, H_burta(x, z)) + .004
-    D.rurka("KP_satin", [(x, h, z), (x, TH - .024, z)], .013, 14); toczony(D, "KP_rubber", (x, h, z), [(.020, 0), (.020, .012), (.014, .016)], 16)
-    xb = -(burta(1.17, z, -1) - .030); D.rurka("KP_rail", [(U1 - .10, TH - .026, z), (xb, 1.17, z)], .009, 10); K(D, "KP_flange", xb - .012, xb + .004, 1.13, 1.21, z - .03, z + .03, .002)
-kubek(D, (-.84, TH, 4.84), True, 1.2); menazka(D, (-.90, TH, 5.06))
-r_ = np.random.default_rng(7)
-for i in range(9):                                             # karty: talia i kilka rozłożonych
-    q = r_.uniform(-.5, .5) + i * .12; O = np.array([[np.cos(q), 0, np.sin(q)], [0, 1, 0], [-np.sin(q), 0, np.cos(q)]])
-    D.klocek("KP_papierK", (-.83 - .028 * (i % 3) - r_.uniform(0, .02), TH + .0012 + i * .0009, 5.26 + .040 * (i // 3)), (.058, .0007, .088), .0002, None, O)
-D.klocek("KP_etykieta", (-1.005, TH + .009, 5.36), (.060, .018, .090), .002)
-K(D, "KP_papierK", -1.09, -.97, TH + .0002, TH + .005, 4.72, 4.90, .001); K(D, "KP_puszka", -1.085, -.975, TH + .005, TH + .011, 4.725, 4.895, .002)      # notes
-TX, TZ, SH = -.830, 5.08, 1.195                                # taboret wsunięty pod blat
-toczony(B, "KP_canvas", (TX, SH, TZ), [(.128, -.030), (.134, -.020), (.132, .004), (.110, .016), (0, .020)], 32); toczony(B, "KP_rail", (TX, SH, TZ), [(.0, -.034), (.124, -.034), (.130, -.026)], 32)
-for q in np.arange(4) * np.pi / 2 + np.pi / 4:
-    x, z = TX + .085 * np.cos(q), TZ + .115 * np.sin(q); h = max(PODL, H_burta(x, z)) + .004
-    D.rurka("KP_satin", [(x, h, z), (TX + .070 * np.cos(q), SH - .032, TZ + .085 * np.sin(q))], .010, 12); toczony(D, "KP_rubber", (x, h, z), [(.015, 0), (.015, .012), (.011, .015)], 14)
 
 # wzory do rąk: dno w zerze
 kubek(wez("KU_WZOR_KUBEK"), (0, 0, 0), True, 0.); menazka(wez("KU_WZOR_MENAZKA"), (0, 0, 0)); czekolada(wez("KU_WZOR_CZEKOLADA"), (0, 0, 0))
@@ -317,4 +305,4 @@ while len(buf) % 4: buf.append(0)
 j = {"asset": {"version": "2.0", "generator": "kuchnia.py"}, "scene": 0, "scenes": [{"nodes": list(range(len(nodes)))}], "nodes": nodes, "meshes": meshes, "materials": mats, "accessors": ac, "bufferViews": bv, "buffers": [{"byteLength": len(buf)}]}
 js = json.dumps(j, separators=(",", ":")).encode(); js += b" " * (-len(js) % 4)
 open(OUT, "wb").write(struct.pack("<III", 0x46546C67, 2, 28 + len(js) + len(buf)) + struct.pack("<II", len(js), 0x4E4F534A) + js + struct.pack("<II", len(buf), 0x004E4942) + bytes(buf))
-print(OUT, "trojkaty", tr, "powierzchni", sum(len(m["primitives"]) for m in meshes), "MB", round(os.path.getsize(OUT) / 1e6, 2), "| polki x", round(a0, 2), round(a1, 2), "lawka", round(lx0, 2), round(lx1, 2))
+print(OUT, "trojkaty", tr, "powierzchni", sum(len(m["primitives"]) for m in meshes), "MB", round(os.path.getsize(OUT) / 1e6, 2), "| polki x", round(a0, 2), round(a1, 2))

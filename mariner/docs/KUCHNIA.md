@@ -21,11 +21,11 @@ Dłuższe przeciążenie powyżej 2,4 g albo poniżej 0,05 g wylewa naczynia. Kt
 
 ## Źródła
 - A: przekrój prasowy PBM: kuchenka z dwoma palnikami, czterema pokrętłami i piekarnikiem przy tylnej grodzi, obok niska skrzynia z klapą, wąski stół na cienkich nogach, dwie półki przy prawej burcie, słupek.
-- B: SAD s. 85: GALLEY między wręgami 5 i 11, człowiek przy stole i kucharz przy kuchence.
+- B: SAD s. 85: GALLEY między wręgami 5 i 11. Z tego rysunku (życzenie usera) jest stół w poprzek z siedziskami-skrzyniami z obu stron: blat z 4,01–4,44, 0,65 m nad podłogą, siedziska 0,35 m nad podłogą, niska skrzynia przy przedniej grodzi. Przekrój A ma w tym miejscu stół wzdłuż burty. Zagłębienie podłogi dla kucharza (z 4,80–5,23) jeszcze nie zrobione.
 - C: AN 01-35ED-1 rys. 2 poz. 18: beczułka z wodą na półce w kuchni, 4,5 galona.
 
 ## Zgadnięte
-Wszystkie wymiary i kolory, ławka, drugi stół z taboretem przy lewej burcie (życzenie usera, nie ma go na przekroju), kształt naczyń i paczek, miejsce beczułki (na blacie po lewej, bo przy tylnej grodzi stoi kuchenka),
+Wszystkie wymiary i kolory, szerokość stołu w poprzek (dwie osoby na siedzisko), kształt naczyń i paczek, miejsce beczułki (na blacie po lewej, bo przy tylnej grodzi stoi kuchenka),
 obudowy skrzyń akumulatora i przetwornicy, moc i napięcie kuchenki, czasy gotowania, liczba porcji, wszystkie skutki, próg rozlania, dyżur bota.
 Prawe dwa pokrętła i piekarnik są tylko w modelu.
 
