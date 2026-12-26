@@ -146,6 +146,7 @@ public partial class Gra
                 if (g.StartsWith("WAIST")) { var (a2, e2) = OknoWlazu(az, el, g == "WAIST_L"); if (Mathf.Abs(a2 - az) > 0.03f || Mathf.Abs(e2 - el) > 0.03f) return false; }
                 return sys.WiezaZasilana(g);
             }
+            b.Spoczynek = g.StartsWith("WAIST") && !boty.BurtowiGotowi;
             var (kier, spust, obsl) = bs.Krok(dt, wylot, sim.V, sys.CeleStrzelcow, km.Km, Mozna);
             if (obsl) km.Km.Obsluga();
             if (kier is W3 k)
@@ -160,6 +161,12 @@ public partial class Gra
             else
             {   // brak celu: wzrok w stronę złożenia km (lufa wraca)
                 b.Yaw = KierFoteli[f]; b.Pitch = 0;
+                if (b.Spoczynek)
+                {   // km złożony, właz zamknięty: siedzi twarzą do tyłu i zerka w stronę okienka we włazie, każdy z burtowych w swoim rytmie (kąty i czasy zgadnięte)
+                    double t = czasGry + (g == "WAIST_L" ? 0 : 9);
+                    double bok = 0.45 + 0.45 * Math.Sin(t * 0.31) + 0.15 * Math.Sin(t * 0.83);   // 0 = do tyłu, + = ku burcie
+                    b.Yaw = Mathf.Pi + (float)(g == "WAIST_L" ? -bok : bok); b.Pitch = (float)(-0.10 + 0.08 * Math.Sin(t * 0.47));
+                }
             }
             if (boty.OgienWstrzymany(st)) spust = false;   // rozkaz z kartki pod Tab
             km.Spust = spust;

@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bixlilo5julgc"
-path="res://.godot/imported/STATION_RADIO_RADIO_SZARY.png-af905b602a89e779ff3bde2bcb9c6083.ctex"
+uid="uid://dmuqyl4nhqird"
+path="res://.godot/imported/STATION_NAV_NAV6_Tags.jpg-ad3287e82b3186570f62885a0e662239.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "b066d1d03b333b3a79407aa28d05f461"
+"md5": "6d829ed3f28c31ecf736716994e2414d"
 }
 
 [deps]
 
-source_file="res://assets/stanowiska/STATION_RADIO_RADIO_SZARY.png"
-dest_files=["res://.godot/imported/STATION_RADIO_RADIO_SZARY.png-af905b602a89e779ff3bde2bcb9c6083.ctex"]
+source_file="res://assets/stanowiska/STATION_NAV_NAV6_Tags.jpg"
+dest_files=["res://.godot/imported/STATION_NAV_NAV6_Tags.jpg-ad3287e82b3186570f62885a0e662239.ctex"]
 
 [params]
 

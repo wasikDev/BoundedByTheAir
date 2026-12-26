@@ -366,13 +366,13 @@ add("""<h2>Awarie wymagające mechanika (szczegóły: podręcznik Nr 5)</h2>
 add("""
 <div class="sec">SEKCJA VI</div><h1>Wartości graniczne</h1>
 <table>
-<tr><td>Temperatura głowic</td><td>przelot 175–215 °C · <b>maks. 260 °C</b></td></tr>
-<tr><td>Temperatura oleju</td><td>ok. 60–85 °C (AUTO ok. 75 °C)</td></tr>
-<tr><td>Ciśnienie ładowania</td><td>start 52,5 inHg · <b>ponad 56 inHg detonacja</b></td></tr>
+<tr><td>Temperatura głowic</td><td>przelot 175–215 °C · ponad 232 °C godzina · <b>maks. 260 °C</b></td></tr>
+<tr><td>Temperatura oleju</td><td>ok. 60–85 °C (AUTO ok. 75 °C) · <b>poniżej 40 °C bez gazu</b></td></tr>
+<tr><td>Ciśnienie ładowania</td><td>start 52,5 inHg · <b>ponad 48 inHg najwyżej 5 min</b> · ponad 56 detonacja</td></tr>
 <tr><td>Obroty</td><td>start 2800 · <b>ponad 3100 zużycie</b></td></tr>
 <tr><td>Ciśnienie paliwa</td><td>ok. 17 psi · <b>poniżej 10 psi meldunek</b></td></tr>
 <tr><td>Napięcie szyny</td><td>28 V · na akumulatorze ok. 25,5 V</td></tr>
-<tr><td>Sprężarka HIGH</td><td>tylko powyżej 11 500 ft</td></tr>
+<tr><td>Sprężarka HIGH</td><td>tylko powyżej 11 500 ft · zmiana biegu najwyżej co 5 min</td></tr>
 <tr><td>Pompa przetłaczająca na sucho</td><td>najwyżej 5 min</td></tr>
 <tr><td>Zbiorniki</td><td>skrzydła 2 × 252 · kadłub 273 / 553 / 1372 gal</td></tr>
 </table>

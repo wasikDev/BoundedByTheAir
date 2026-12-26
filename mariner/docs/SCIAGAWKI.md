@@ -99,6 +99,7 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 - W/S/A/D/Q/E stery, Shift/Ctrl gaz (1/2/3 = lewy/prawy/oba), Y/H obroty, ]/[ klapy, T/G trymer.
 - Drążek myszą: ` albo 8 włącza i wyłącza; mysz do siebie = nos w górę, po chwili bez ruchu drążek sam wraca na środek (PPM = od razu), Alt (trzymaj) = drążek stoi, a myszą rozglądasz się i klikasz. Pedały dalej Q/E.
 - Start: klapy 20°, trymer lekko na nos w górę, 52,5 inHg i 2800 obr/min, oderwanie ok. 70–80 kt.
+  **Ponad 48 inHg najwyżej 5 min**, potem silnik się zużywa (mechanik uprzedza po 4 min).
   Na redanie trzymaj nos ok. 4–5° (sztuczny horyzont) — tak przyspiesza najlepiej. Nos za wysoko (8°+) albo opadnięty „przez redan” = galopowanie.
 - Przelot: ok. 30 inHg / 2300 obr/min, 140 kt. **Klapy ≤ 108 kt, Vne 210 kt.** Obroty > 3100 niszczą silnik.
 - **Siła na sterach:** do ok. 115 kt (wysokość) / 125 kt (lotki, kierunek) jeden pilot wychyla ster do oporu; szybciej ster
@@ -128,6 +129,8 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
   linka pod sufitem za dźwigarem) → AUX GEN → po „BOTH” pilotów: booster NORMAL, IDLE CUT-OFF, pompka 1–2 s, rozrusznik trzymaj,
   zaskoczył → AUTO RICH (L, potem P) → pola i prądnice ON → agregat OFF.
 - Po rozruchu pilnuj: ciśnienie oleju, temp. głowic (< 260 °C), ciśnienie paliwa (~17 psi), napięcie 28 V.
+- Ograniczenia silników: olej **40 °C**, zanim pilot doda gazu; głowice ponad 232 °C najwyżej godzinę; bieg sprężarki najwyżej raz na 5 min.
+  Zużycie nie cofa się do końca lotu, a mechanik melduje je przy 25, 50 i 75 %.
 - Paliwo: skrzydła 252 + 252 gal, kadłub 273 / 553 / 1372 gal. WING TANK AUTOMATIC dolewa skrzydła z kadłuba.
   **Czerwona lampka FUEL TRANSFER** = pompa na pustym zbiorniku → zmień zbiornik kadłubowy (zawór 26-2) w 5 min.
 - Meldunki mówią objaw. Typowe:
@@ -192,18 +195,22 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 
 - Na starcie radar i kompas zdalny są wyłączone: po prądzie od mechanika (szyna 10, przetwornica) — radar POWER, ROTATE,
   60 s grzania, OPERATE; nawigator — wzmacniacz kompasu ON.
-- **M** przy stole: arkusz. LPM trasa (kurs i Mm), PPM linijka, **Shift+LPM fix**, Spacja = pozycja zliczona, B = baza.
-- Zliczenie drogi nie zna wiatru — sprawdzaj dryfometr (znos, prędkość nad wodą) i rób fix z radaru.
-- Fix z radaru: tryb **BEACON**, strojenie ~62 %: radarzysta podaje odległość i namiar bazy od dziobu. Namiar rzeczywisty
-  na bazę = kurs + namiar od dziobu. Wasza pozycja leży od bazy w kierunku **odwrotnym** (±180°) w tej odległości:
-  odmierz linijką (PPM) od bazy i postaw fix (Shift+LPM).
+- **M** przy stole: arkusz. Pasek **TERAZ** mówi, co zrobić, a przycisk do tego pulsuje na żółto. Samolotu na mapie nie ma: trójkąt ZL
+  to miejsce, które wylicza nawigator, i rozjeżdża się z prawdą, dopóki nie przyjmie nowej pozycji.
+- **PODAJ KURS PILOTOM**: kurs z poprawką na wiatr trafia do pilotów na ekran („skręć 12° w prawo”), a 2. pilot-bot sam na niego skręca.
+- **ZMIERZ WIATR**: gdy widać wodę i samolot leci równo. Bez pomiaru arkusz liczy wiatrem z kartki.
+- **Kartka WIATR NA DZIŚ** (stół, arkusz, podkładka pilotów pod kropką): wiatr godzina po godzinie. Im starsza, tym mniej pewna.
+  Nową daje baza: radio nadaje WEATHER REPORT REQUEST i czeka na odpowiedź (przycisk POPROŚ RADIO O NOWĄ KARTKĘ).
+- **Pozycja z radaru**: radarzysta naciska **B**, gdy na ekranie jest baza albo atol (z daleka: **BEACON**, strojenie ~62 %).
+  Na arkuszu pojawia się żółte kółko: **PRZYJMIJ NOWĄ POZYCJĘ**. Radaru-bota prosi się przyciskiem na arkuszu.
+- W sektorze: **TRASA SZUKANIA**, na każdym punkcie podać nowy kurs. Po kontakcie cel OKRĘT, po ataku cel BAZA.
 - Szukanie okrętu: tryb **SEARCH**, strojenie ~30 %, nadajnik OPERATE, antena ROTATE, zakres 20–50 Mm. Echo okrętu widać
   do ok. 55 km (30 Mm), bardzo nisko mniej (horyzont radarowy).
 - Na ekranie środek to Wy, góra to dziób. Okręt to jasna kropka, która przy każdym obrocie wraca w to samo miejsce; plamki przy środku to fale.
 - Po kontakcie: **B** = namiar od dziobu i odległość dla całej załogi. W ataku powtarzaj co minutę i zmniejszaj zakres.
-- **Namiary od radia** (radiooperator naciska B): czerwona linia = okręt, fioletowa = radiolatarnia BZ. Linia wychodzi z Twojej
-  pozycji zliczonej w chwili namiaru i biegnie w obie strony (rama nie rozróżnia przodu i tyłu); przerywana = minimum niewyraźne.
-  Dwie linie na okręt z różnych miejsc przecinają się na okręcie — wyznacz tam kurs (LPM) i podaj pilotom, zanim złapie go radar
+- **Namiary od radia** (radiooperator naciska B): czerwona linia = okręt, fioletowa = radiolatarnia BZ (przechodzi przez bazę i daje pozycję do przyjęcia).
+  Linia na okręt wychodzi z Twojej pozycji zliczonej w chwili namiaru i biegnie w obie strony (rama nie rozróżnia przodu i tyłu); przerywana = minimum niewyraźne.
+  Dwie linie na okręt z różnych miejsc przecinają się na okręcie — wybierz cel OKRĘT i podaj kurs pilotom, zanim złapie go radar
   (okręt idzie ok. 8 kt, więc stary namiar się starzeje). **L** w arkuszu usuwa linie namiarów.
 
 ## Bombardier (fotel w dziobie)

@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://by510xaplfbw5"
-path="res://.godot/imported/STATION_RADIO_RADIO_KREDA_ORM.png-de0ba83cb5259c1207077fd6ce31c19d.ctex"
+uid="uid://dwmlb271x5qfp"
+path="res://.godot/imported/STATION_NAV_NAV6_Chart.jpg-16f7f254618036803492701bb344413f.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "3b88692d13a73803cf4a1669e3dd11e3"
+"md5": "41fe948e84b5a144118302801f436774"
 }
 
 [deps]
 
-source_file="res://assets/stanowiska/STATION_RADIO_RADIO_KREDA_ORM.png"
-dest_files=["res://.godot/imported/STATION_RADIO_RADIO_KREDA_ORM.png-de0ba83cb5259c1207077fd6ce31c19d.ctex"]
+source_file="res://assets/stanowiska/STATION_NAV_NAV6_Chart.jpg"
+dest_files=["res://.godot/imported/STATION_NAV_NAV6_Chart.jpg-16f7f254618036803492701bb344413f.ctex"]
 
 [params]
 

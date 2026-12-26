@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://14h2b37y112m"
-path="res://.godot/imported/STATION_NAV_AP_ZIELONY.png-53e51c61ab7d2bc085cc74c3f30f121a.ctex"
+path.s3tc="res://.godot/imported/STATION_NAV_AP_ZIELONY.png-53e51c61ab7d2bc085cc74c3f30f121a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "13b217af3e24e1935e6f84bd759a4ae1"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/stanowiska/STATION_NAV_AP_ZIELONY.png"
-dest_files=["res://.godot/imported/STATION_NAV_AP_ZIELONY.png-53e51c61ab7d2bc085cc74c3f30f121a.ctex"]
+dest_files=["res://.godot/imported/STATION_NAV_AP_ZIELONY.png-53e51c61ab7d2bc085cc74c3f30f121a.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

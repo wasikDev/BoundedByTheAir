@@ -2,23 +2,24 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://b070kpkgtnnsw"
-path="res://.godot/imported/STATION_RADIO_RADIO_KREDA_N.png-9793329416d915d67865c5dca6546c72.ctex"
+uid="uid://b0x1c0x6av4o7"
+path.s3tc="res://.godot/imported/STATION_RADIO_RADIO_KREPA.jpg-cd2180f6974d23dff6d29958021aca9e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "493e3400fa48512454facdf805429626"
+"md5": "e09fae349f083937a53134f40bd5a1a1"
 }
 
 [deps]
 
-source_file="res://assets/stanowiska/STATION_RADIO_RADIO_KREDA_N.png"
-dest_files=["res://.godot/imported/STATION_RADIO_RADIO_KREDA_N.png-9793329416d915d67865c5dca6546c72.ctex"]
+source_file="res://assets/stanowiska/STATION_RADIO_RADIO_KREPA.jpg"
+dest_files=["res://.godot/imported/STATION_RADIO_RADIO_KREPA.jpg-cd2180f6974d23dff6d29958021aca9e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

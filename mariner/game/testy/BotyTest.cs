@@ -92,6 +92,10 @@ static class BotyTest
         while (y.Misja.Czas - t0 < 240 && odp == "") { Lec(1); odp = wszystkie.FindLast(m => m.StartsWith("Radio: baza") || m.StartsWith("Radio: nadałem")) ?? ""; }
         double prawdziwy = Math.Atan2(Misja.PozTenderaX - s.Poz.X, -(Misja.PozTenderaZ - s.Poz.Z)) / Jedn.Deg;
         T("radio przynosi kurs od bazy", Math.Abs(Math.IEEERemainder(Liczba(odp, @"kurs do bazy (\d+)°") - prawdziwy, 360)) < 8, $"{odp} (po {y.Misja.Czas - t0:F0} s)");
+        // prośba o pogodę: po odpowiedzi bazy nawigator ma nową kartkę z wiatrem
+        var stara = y.KartkaWiatru; t0 = y.Misja.Czas; Pytaj(BotyRozkazy.RadioPogoda);
+        while (y.Misja.Czas - t0 < 240 && y.KartkaWiatru == stara) Lec(1);
+        T("radio przynosi nową kartkę z wiatrem", y.KartkaWiatru.Jest && wszystkie.Exists(m => m.Contains("nowa rozpiska wiatru")), $"wydana {y.KartkaWiatru.Wydana}, po {y.Misja.Czas - t0:F0} s");
         // cisza radiowa, człowiek i pusty fotel
         Pytaj(BotyRozkazy.CiszaRadiowa); T("cisza radiowa: nie nadaje", Pytaj(BotyRozkazy.RadioWracamy).Contains("ciszę"));
         b.Aktywne.Remove("navigator"); b.Czlowiek = st => st == "navigator" ? "Ola" : null;
@@ -108,8 +112,27 @@ static class BotyTest
         o = Pytaj(BotyRozkazy.MechUsterki); T("lista usterek", o.Contains("linka steru wysokości") && o.Contains("przewód paliwa"), o);
     }
 
+    /// <summary>Strzelcy burtowi: spoczynek bez wroga, gotowość przy Zero bliżej niż 6 km, spoczynek 30 s po jego odejściu.</summary>
+    static void Burtowi(Geometria geo)
+    {
+        var s = new Samolot(geo, 50000); s.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140);
+        var y = new Systemy { LosoweAwarie = false }; y.PoUstawieniu(s, true);
+        var b = new BotyZalogi(3); b.Aktywne.Add("waist_L");
+        double Po(double sek) { for (double t = 0; t < sek; t += Dt) b.Krok(Dt, s, y); return b.BurtowiGotowi ? 1 : 0; }
+        var w = y.Wrogowie[0];
+        S("burtowi: bez wroga w spoczynku", Po(5), 0, 0);
+        w.Etap = EtapWroga.Ustawienie; w.P = s.Poz + new W3(7000, 0, 0);
+        S("burtowi: Zero 7 km — jeszcze spoczynek", Po(1), 0, 0);
+        w.P = s.Poz + new W3(5900, 0, 0);
+        S("burtowi: Zero 5,9 km — gotowi", Po(0.1), 1, 1);
+        w.Etap = EtapWroga.Brak;
+        S("burtowi: 25 s po odejściu nadal gotowi", Po(25), 1, 1);
+        S("burtowi: po 35 s znów spoczynek", Po(10), 0, 0);
+    }
+
     public static void Uruchom(Geometria geo)
     {
+        Burtowi(geo);
         Mechanik(geo);
         var s = new Samolot(geo, 50000);
         s.Wiatr.Turbulencja = 0; s.Wiatr.PredkoscKt = 0;
