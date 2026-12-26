@@ -8,6 +8,7 @@ namespace Mariner.Gra;
 
 public partial class Hud : CanvasLayer
 {
+    public bool WBazie;   // gracz jest w bazie albo w łodzi (GraBaza.cs), nie na pokładzie
     Label misjaL = null!;
     Label radioL = null!;   // stanowisko radia: Morse nadawany i odbierany, lista depesz
     Label tel = null!, kom = null!, pomoc = null!, podpowiedz = null!, siecInfo = null!, celownikOpis = null!;
@@ -258,6 +259,7 @@ public partial class Hud : CanvasLayer
             Mariner.Sim.EtapMisji.Odprawa or Mariner.Sim.EtapMisji.Patrol => sektor,
             Mariner.Sim.EtapMisji.Kontakt => "kontakt radarowy — zameldować bazie",
             Mariner.Sim.EtapMisji.Zameldowano or Mariner.Sim.EtapMisji.Powrot => poAtaku + "powrót do bazy, wodowanie ≤ 5 km od tendera",
+            _ when WBazie => "koniec lotu, oficer omawia go w baraku odpraw",
             _ => "koniec lotu; motorówka przy lewym włazie burtowym za skrzydłem (E) zawiezie cię do bazy na omówienie",
         };
         int kotw = t.Length > Tel.Kotwica ? (int)t[Tel.Kotwica] : 0;   // bit 0 opuszczona, 1 napięta, 2 wodowano (czeka kotwiczenie)
@@ -299,7 +301,7 @@ public partial class Hud : CanvasLayer
                 : kontakt ? "trzymaj kurs i wysokość, czekaj na meldunek radia"
                 : powrot && (kotw & 4) != 0 ? "kołuj do tendera (ok. 790 m od bazy), mała prędkość, 4 (Insert) — kotwica; po zakotwiczeniu silniki na stop"
                 : powrot ? "kurs na bazę od nawigatora, wodowanie pod wiatr, klapy ≤ 108 kt"
-                : "zejdź do motorówki: lewy właz burtowy za skrzydłem, E (F2 — nowy lot bez powrotu do bazy)",
+                : WBazie ? "do baraku odpraw, na omówienie lotu" : (awar & 1) != 0 ? "F2 — nowy lot od bazy" : "zejdź do motorówki: lewy właz burtowy za skrzydłem, E (F2 — nowy lot bez powrotu do bazy)",
             "navigator" => szukanie ? (etap == Mariner.Sim.EtapMisji.Patrol ? "M: trasa do sektora, znos z dryfometru; czerwone linie od radia = namiar okrętu — dwie się przetną, tam kurs" : "M: wykreśl trasę do sektora, podaj kurs pilotom, sprawdzaj znos (dryfometr)")
                 : kontakt ? "M: zaznacz pozycję okrętu z namiaru i odległości radaru"
                 : powrot ? "M: kurs do bazy; fix z radaru (BEACON) albo radia (namiar BZ)"
@@ -321,6 +323,8 @@ public partial class Hud : CanvasLayer
                 : kontakt ? "tablica bomb: MASTER, stabilizator, szyny, zamki w górę, zapalniki NOSE & TAIL, AUTO.; B — celownik, LPM na okręcie = cel, piloci lecą według P.D.I.; zrzut idzie sam"
                 : "obserwacja przed dziobem",
             "turret_bow" or "turret_dorsal" or "turret_tail" => "obserwuj swój sektor, melduj samoloty „na godzinie”; LPM — ogień, R — przeładowanie / zacięcie; krótkie serie",
+            _ when WBazie && etap == Mariner.Sim.EtapMisji.Koniec => "do baraku odpraw, na omówienie lotu",
+            _ when etap == Mariner.Sim.EtapMisji.Koniec && (awar & 1) == 0 => "zejdź do motorówki: lewy właz burtowy za skrzydłem, E",
             _ => "usiądź przy stanowisku (F) — zadanie pojawi się tutaj",
         };
         // zimny samolot: na odprawie wiersz TY prowadzi przez rozruch stanowiska (ListaRozruchu.cs), potem zwykłe zadanie;

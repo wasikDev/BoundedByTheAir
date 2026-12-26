@@ -14,7 +14,8 @@ public partial class Gra
     bool lodzNaSkroty;               // samolot za daleko od mola albo nie ma wolnej drogi: ściemnienie zamiast rejsu
     double koniecT = -1, dumboT, wstanT;
     bool odprawaPoLocie;             // oficer omawia lot (true) albo daje odprawę przed lotem
-    const double Podplywa = 260, CzekaNaLodz = 4, CzekaNaDumbo = 7;   // m od samolotu; s; s
+    const double CzekaNaLodz = 4, CzekaNaDumbo = 7;   // s
+    double Podplywa => zrzut != "" ? 8 : 260;       // m od samolotu; na zrzutach od razu przy burcie
 
     /// <summary>Misja zakończona i jest raport końcowy.</summary>
     bool PoLocie => raport is { Koncowy: true } && ostatniaTel is { } t && t.Length >= Tel.Ile && (int)t[Tel.MisjaEtap] == (int)EtapMisji.Koniec;

@@ -48,6 +48,7 @@ public partial class Gra
             kursPoprz = KursKlatki();   // KrokPoza poprawia patrzenie o obrót samolotu od ostatniej klatki, tu ma być zero
             ja.Poz = V3(zew.M); ja.Yaw = Mathf.Wrap(-(float)BazaLadowa.KursStartu - KursKlatki(), -Mathf.Pi, Mathf.Pi); ja.Pitch = 0; zdanieCzeka = 2.5;
         }
+        hud.WBazie = naBazie;
         if (!naBazie) return;
         RejsUjeciaStart();
         if (!NaZewnatrz) { naBazie = false; zdanieNr = -1; PokazNapis(""); glosOficera.Cisza(); return; }
