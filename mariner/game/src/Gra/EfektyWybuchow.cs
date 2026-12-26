@@ -5,6 +5,7 @@
 //   sekundzie lub dwóch, potem pióropusze gazu, z płytkich ładunków bardzo wysokie.
 // Torpeda w burcie: kula ognia do wysokości masztów, zaraz po niej gejzer wody (raport o uszkodzeniu USS Canberra, nr 54, p. 15).
 // Bomba w okręcie: błysk, kula ognia, odłamki, czarny dym. Pożar trzyma się kadłuba, płynie i tonie razem z nim.
+// Komory amunicyjne okrętu (WybMagazyn): dwa wybuchy, wysoka kula ognia, słup wody, grzyb czarnego dymu; wzór ogólny, bez zdjęcia Maikaze.
 // Zgadnięte: wysokości słupów (bomba 500 lb 45 m, torpeda 55 m), czasy, liczba strug, barwy, jasność błysku, czas pożaru.
 using System;
 using System.Collections.Generic;
@@ -57,6 +58,11 @@ public partial class EfektyWalki
                 Odlamki(poklad, 36);
                 Zapal(rodzaj, sw);
                 break;
+            case Systemy.WybMagazyn:
+                Magazyn(sw, (gdzie - pozSam).Dl);
+                Piana?.Invoke(gdzie, 40);
+                Zapal(rodzaj, sw);
+                break;
             default:   // torpeda w burcie okrętu albo tendra
                 Blysk(sw + Vector3.Up * 4, 8, 400);
                 OgienWybuchu(sw + Vector3.Up * 4, 4, 9, 12, 26);
@@ -66,6 +72,31 @@ public partial class EfektyWalki
                 Zapal(rodzaj, sw);
                 break;
         }
+    }
+
+    void Magazyn(Vector3 sw, double odl)
+    {
+        var lok = (Czastki.Kotwica ?? this).ToLocal(sw);
+        void Raz(float skala)
+        {
+            var tu = (Czastki.Kotwica ?? this).ToGlobal(lok) + Vector3.Up * 7;
+            Blysk(tu + Vector3.Up * 12, 16 * skala, 1500);
+            OgienWybuchu(tu, 9 * skala, 32 * skala, 4, 40 * skala);
+            Odlamki(tu, (int)(50 * skala));
+            // słup dymu od pokładu w górę i gęsta głowa na nim: duże, zachodzące na siebie kłęby
+            var gr = Czastki.Grad((0, new Color(0.12f, 0.08f, 0.05f, 0)), (0.03f, new Color(0.07f, 0.055f, 0.045f, 0.8f)), (0.5f, new Color(0.08f, 0.08f, 0.08f, 0.5f)), (1, new Color(0.18f, 0.18f, 0.18f, 0)));
+            void Dym(int ile, float kw, float v0, float v1, float rozrzut, float r)
+            {
+                var d = Emiter(tu, ile, 24, new Vector2(kw, kw) * skala, mDym, gr, v0 * skala, v1 * skala, rozrzut, 0.45f, new Vector3(0, 0.5f, 0) + WiatrNiesie() * 0.03f, 0.95f, 0.45f, 2);
+                if (d == null) return;
+                d.EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere; d.EmissionSphereRadius = r; Czastki.Obrot(d, 14);
+                d.DampingMin = d.DampingMax = 9; d.VisibilityAabb = new Aabb(new Vector3(-250, -30, -250), new Vector3(500, 500, 500));
+            }
+            Dym(110, 38, 2, 42, 6, 6); Dym(60, 62, 40, 52, 11, 12);
+        }
+        Raz(0.7f);
+        Pozniej(0.9, () => { Raz(1.15f); SlupWody((Czastki.Kotwica ?? this).ToGlobal(lok), 60, 1.2f); });
+        if (odl < 2500) Pozniej(Math.Max(0.05, odl / PredkoscDzwieku), () => Drgania.Trafienie(1.2f * (float)(1 - odl / 2500)));
     }
 
     /// <summary>Po czasie gry (pauza go zatrzymuje); miejsce trzeba przeliczać z kotwicy, bo początek układu mógł się przesunąć.</summary>
@@ -87,6 +118,7 @@ public partial class EfektyWalki
                 g.Play();
             }
             bool blisko = odl < 900;
+            if (rodzaj == Systemy.WybMagazyn && Losowy(ref magazyn, "magazyn") is AudioStream mg) { G(mg, blisko ? 12 : 16, 1, 14000, blisko ? 80 : 260); return; }
             if (rodzaj == Systemy.WybPlusk) { G(woda1N ?? pluskN ?? plusk, 6, 0.9f, 1500, 20); return; }
             // w wodzie: nagranie z głuchym hukiem i opadającym słupem wody (2026-12-20)
             if (torpedaN != null && rodzaj != Systemy.WybBombaCel) { G(torpedaN, blisko ? 14 : 18, 0.95f + 0.1f * GD.Randf(), 9000, blisko ? 60 : 200); return; }

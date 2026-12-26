@@ -1246,7 +1246,7 @@ public partial class Gra : Node3D
             t[b] = (float)d.Az; t[b + 1] = (float)d.El;
             t[b + 2] = (d.Ogien ? Tel.OkrOgien : 0) | (d.Zniszczone ? Tel.OkrZniszczone : 0) | Tel.OkrStrzal * (d.Strzaly % 64);
         }
-        t[Tel.RozNr] = y.Obrona.RozprysNr % 512; t[Tel.RozX] = (float)y.Obrona.RozprysPoz.X; t[Tel.RozY] = (float)y.Obrona.RozprysPoz.Y; t[Tel.RozZ] = (float)y.Obrona.RozprysPoz.Z;
+        t[Tel.RozNr] = y.Obrona.RozprysNr % 512 * 2 + (y.Obrona.RozprysTrafil ? 1 : 0); t[Tel.RozX] = (float)y.Obrona.RozprysPoz.X; t[Tel.RozY] = (float)y.Obrona.RozprysPoz.Y; t[Tel.RozZ] = (float)y.Obrona.RozprysPoz.Z;
         t[Tel.WrTrafienNas] = y.TrafienWNas; t[Tel.WrTrafien] = y.TrafienWroga; t[Tel.WrZestrzelone] = y.Zestrzelone;
         TelemetriaInstalacji(t);
         t[Tel.Efekty] = (y.Awarie.Contains(Awaria.WyciekOlejuL) ? Tel.EfOlejL : 0) | (y.Awarie.Contains(Awaria.WyciekOlejuP) ? Tel.EfOlejP : 0)
@@ -2906,7 +2906,7 @@ public static class Tel
         DrzwiBombP = 275,
         DrKier = 276, Atak = 277, CelKt = 278,   // pedały −1..1 (+ = prawy)
         // od 2026-12-23: działa przeciwlotnicze okrętu (Sim/ObronaOkretu.cs): na każde 3 wartości od Okr0 + 3·i (azymut i podniesienie lufy
-        // względem okrętu [rad], stan: bity OkrOgien, OkrZniszczone + OkrStrzal · licznik strzałów), licznik rozprysków 8 cm i miejsce ostatniego
+        // względem okrętu [rad], stan: bity OkrOgien, OkrZniszczone + OkrStrzal · licznik strzałów), licznik rozprysków 127 mm i miejsce ostatniego
         Okr0 = 279, /* 279..296 */ RozNr = 297, RozX = 298, RozY = 299, RozZ = 300,
         // od 2026-12-24: prędkość pozioma po wodzie, kt (IAS na kotwicy to sam wiatr)
         PoWodzie = 301,
