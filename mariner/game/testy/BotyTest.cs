@@ -92,6 +92,10 @@ static class BotyTest
         while (y.Misja.Czas - t0 < 240 && odp == "") { Lec(1); odp = wszystkie.FindLast(m => m.StartsWith("Radio: baza") || m.StartsWith("Radio: nadałem")) ?? ""; }
         double prawdziwy = Math.Atan2(Misja.PozTenderaX - s.Poz.X, -(Misja.PozTenderaZ - s.Poz.Z)) / Jedn.Deg;
         T("radio przynosi kurs od bazy", Math.Abs(Math.IEEERemainder(Liczba(odp, @"kurs do bazy (\d+)°") - prawdziwy, 360)) < 8, $"{odp} (po {y.Misja.Czas - t0:F0} s)");
+        // prośba o pogodę: po odpowiedzi bazy nawigator ma nową kartkę z wiatrem
+        var stara = y.KartkaWiatru; t0 = y.Misja.Czas; Pytaj(BotyRozkazy.RadioPogoda);
+        while (y.Misja.Czas - t0 < 240 && y.KartkaWiatru == stara) Lec(1);
+        T("radio przynosi nową kartkę z wiatrem", y.KartkaWiatru.Jest && wszystkie.Exists(m => m.Contains("nowa rozpiska wiatru")), $"wydana {y.KartkaWiatru.Wydana}, po {y.Misja.Czas - t0:F0} s");
         // cisza radiowa, człowiek i pusty fotel
         Pytaj(BotyRozkazy.CiszaRadiowa); T("cisza radiowa: nie nadaje", Pytaj(BotyRozkazy.RadioWracamy).Contains("ciszę"));
         b.Aktywne.Remove("navigator"); b.Czlowiek = st => st == "navigator" ? "Ola" : null;

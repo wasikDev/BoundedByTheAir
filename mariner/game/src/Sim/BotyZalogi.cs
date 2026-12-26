@@ -73,7 +73,7 @@ public partial class BotyZalogi
             case BotyRozkazy.PilotCisza: PilotCicho = true; Gdy("copilot", "Drugi pilot: bez wywołań."); break;
             case BotyRozkazy.PilotWywoluje: PilotCicho = false; Gdy("copilot", "Drugi pilot: wywołuję prędkości i wysokości."); break;
             case BotyRozkazy.PilotKurs: Prowadz(TrybPilota.Kurs, "trzymam kurs i wysokość"); break;
-            case BotyRozkazy.PilotNawigator: Prowadz(TrybPilota.Nawigator, Ma("navigator") ? "lecę kursami nawigatora" : "bota nawigatora nie ma, więc trzymam kurs, dopóki nie wróci"); break;
+            case BotyRozkazy.PilotNawigator: Prowadz(TrybPilota.Nawigator, Ma("navigator") ? "lecę kursami nawigatora" : Czlowiek?.Invoke("navigator") != null ? "czekam na kurs od nawigatora" : "nawigatora nie ma, więc trzymam kurs, dopóki nie wróci"); break;
             case BotyRozkazy.PilotKrazy: Prowadz(TrybPilota.Krazenie, "krążę w miejscu"); break;
             case BotyRozkazy.Odwolaj:
                 if (s != null && Pilot.Tryb != TrybPilota.Kurs) Pilot.UstawTryb(TrybPilota.Kurs, s);
@@ -304,6 +304,7 @@ public partial class BotyZalogi
     {
         misja = y.Misja;
         ostatniKontakt = ostatniSos = ostatniWynik = -999; sosNaStart = -1;
+        kursCzlowieka = -1;
         NawDoBazy = false; radarTryb = 0; najpierw = 0; radioZlecenie = -1;
         if (Pilot.Tryb == TrybPilota.Baza) Pilot.Tryb = TrybPilota.Kurs;
         nawEtap = (EtapMisji)(-1); nawKurs = -999; nawCzas = -999; nawPunkt = 0; nawSektorOsiagniety = false;
@@ -430,7 +431,7 @@ public partial class BotyZalogi
         return null;
     }
 
-    static (double X, double Z) PunktKwadratu(int n, double sx, double sz, double kierDeg)
+    public static (double X, double Z) PunktKwadratu(int n, double sx, double sz, double kierDeg)
     {
         double x = 0, z = 0, k = kierDeg;
         for (int i = 0; i <= n; i++)
@@ -457,6 +458,22 @@ public partial class BotyZalogi
         double dx = cx - s.Poz.X, dz = cz - s.Poz.Z;
         double kurs = KursZWiatrem(Math.Atan2(dx, -dz) / Jedn.Deg, s.TasKt, s.Wiatr.ZKierunku, s.Wiatr.NaWysokosciKt(s.Poz.Y)) + nawBlad;
         return (kurs, Math.Sqrt(dx * dx + dz * dz), y.Misja.Etap == EtapMisji.Kontakt);   // przed rozkazem ataku czeka z dala od dział okrętu
+    }
+
+    double kursCzlowieka = -1;
+    /// <summary>Ostatni kurs podany pilotom przez nawigatora (człowieka albo bota), −1 = żaden. Idzie w telemetrii do wiersza TY pilotów.</summary>
+    public double KursDlaPilotow(Samolot s, Systemy y)
+    {
+        if (s.NaWodzie && y.Misja.Etap != EtapMisji.Odprawa || y.Misja.Etap == EtapMisji.Koniec) return -1;
+        return Ma("navigator") && !NawigatorCicho ? nawKurs >= 0 ? nawKurs : -1 : kursCzlowieka;
+    }
+
+    /// <summary>Kurs z arkusza nawigatora-człowieka (Nawigowanie.Pakuj): meldunek dla załogi, a 2. pilot-bot przy sterach od razu na niego skręca.</summary>
+    public void KursOdNawigatora(int arg, Samolot s, Systemy y)
+    {
+        kursCzlowieka = Nawigowanie.Rozpakuj(arg).Kurs;
+        y.Meldunki.Add(Nawigowanie.Meldunek(arg));
+        if (Ma("copilot") && Pilot.Steruje) { Pilot.UstawKurs(kursCzlowieka); y.Meldunki.Add($"Drugi pilot: biorę kurs {kursCzlowieka:000}°."); }
     }
 
     void NawigatorMeldunki(double dt, Samolot s, Systemy y)

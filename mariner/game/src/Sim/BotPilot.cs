@@ -71,6 +71,13 @@ public class BotPilot
         return Stan;
     }
 
+    /// <summary>Kurs od nawigatora-człowieka (° rzeczywiste): kończy krążenie i prowadzenie, trzyma go aż do następnego.</summary>
+    public void UstawKurs(double deg)
+    {
+        Tryb = TrybPilota.Kurs; krazy = false; skretRozkaz = true;
+        CelKurs = deg * Jedn.Deg;
+    }
+
     void TuITeraz(Samolot s) { if (!skretRozkaz) CelKurs = Kurs(s); srodekX = s.Poz.X; srodekZ = s.Poz.Z; }
 
     /// <summary>Co krok fizyki, po złożeniu sterów ludzi, a przed Systemy.Krok.
