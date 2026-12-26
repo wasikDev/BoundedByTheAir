@@ -335,6 +335,7 @@ public partial class Gra : Node3D
         hud.Start += Rozpocznij;
         BotyPrzygotuj();
         RozkazyPrzygotuj();
+        EmocjePrzygotuj();
         hud.UstawStanowiska(KluczeFoteli.ToArray(), NazwyFoteli.ToArray());   // wybór stanowiska w menu
         hud.WyjdzDoMenu += WyjdzDoMenuGlownego;
         hud.OkretBlisko += () =>
@@ -446,6 +447,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--alarmy=")) alarmyTest = a[9..].Split(',');   // zrzuty: wymuszone alarmy (GraAlarmy.cs)
             else if (a.StartsWith("--meldunki=")) meldunkiTest = a[11..].Split('|');   // zrzuty: komunikaty jak od załogi
             else if (a == "--ogien") ogienTest = true;
+            else if (a.StartsWith("--nastroj=")) nastrojTest = int.Parse(a[10..]);   // zrzuty: nastrój botów (Emocje.cs)
             else if (a.StartsWith("--pacjent=")) pacjenciTest.Add(a[10..]);   // zrzuty: ranny członek załogi (Rany.cs)
             else if (a == "--apteczka" || a.StartsWith("--apteczka=")) { apteczkaTest = true; apteczkaZrzut = a.Length > 11 ? a[11..] : ""; }
             else if (a.StartsWith("--moje_rany=")) mojeRanyTest = a[12..];
@@ -1417,7 +1419,8 @@ public partial class Gra : Node3D
         pozKlatki = poz; qKlatki = q; vKlatki = vSam; czasFal = czas;
         if (mojeRanyTest != "" && czasGry > 0.5) MojeRanyTest();
         DrzenieRany(czasGry);
-        ranyEkran.Aktualizuj(MojeZdrowie(), !Zewnatrz, delta, dzwiek);
+        ranyEkran.Aktualizuj(MojeZdrowie(), !Zewnatrz, delta, dzwiek, MojStrach());
+        OddechStrachu(delta);
         if (KomunikatRany() is { Length: > 0 } kr) kom = kom == "" ? kr : kom + "\n" + kr;
         KrokProbyChodu();
         RuchGracza(delta);
@@ -2493,6 +2496,7 @@ public partial class Gra : Node3D
                 if (idzie) a.Position = przed.Lerp(a.Position, 1 - Mathf.Exp(-14f * (float)GetProcessDeltaTime()));
                 if (g.Id > 0 && g.Fotel >= 0 && g.Fotel < KluczeFoteli.Count && KluczeFoteli[g.Fotel].StartsWith("waist") && g.Srodek.Length() < 0.5f) a.Position += g.Srodek;   // strzelec na pasie
                 KrokiAwatara(a, idzie ? przed.DistanceTo(a.Position) : 0, g.Zdr.Utyka);
+                PozaEmocji(a, g);
                 PozaRannego(a, g.Zdr);
                 Balans(a, g.Fotel, g.Poz);
             }
@@ -2503,6 +2507,8 @@ public partial class Gra : Node3D
             {
                 int fb = g.Id < 0 ? (int)(-100 - g.Id) : g.Fotel;   // bot przy naprawie stoi, ale podpis ma stanowiska
                 string tekst = fb >= 0 && fb < NazwyFoteli.Count ? $"{g.Nazwa}\n{NazwyFoteli[fb]}" : g.Nazwa;
+                // nastrój bota widać przy nim dopiero, gdy jest z nim źle (reszta: kartka pod Tab)
+                if (g.Id < 0 && (Emocje.CzyZastygl(g.Emocja) || Emocje.Rozpakuj(g.Emocja).Nastroj is Nastroj.Przerazony or Nastroj.Przybity)) tekst += $"\n{OpisNastroju(g.Emocja)}";
                 if (l.Text != tekst) l.Text = tekst;
                 l.Visible = !hud.Czysty;
             }

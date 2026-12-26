@@ -89,6 +89,8 @@ public partial class Systemy
 
     /// <summary>Trafienia do narysowania (układ modelu): wlot pocisku, kierunek, rodzaj broni. Gra (host) zabiera i robi dziury.</summary>
     public readonly List<(W3 Wlot, W3 Kier, RodzajBroni R)> NoweTrafienia = new();
+    /// <summary>Miejsca trafień (układ modelu) dla emocji załogi; EmocjeZalogi.Krok zabiera.</summary>
+    public readonly List<W3> Huki = new();
     public static double SzansaPocisku = 0.08, SzansaOdlamkow = 0.3;    // × Gestosc (kalibracja: test wrog)
     readonly HashSet<Awaria> zInstalacji = new();
     readonly Random losInst = new(91);
@@ -97,6 +99,7 @@ public partial class Systemy
     void TrafienieWnetrza(Samolot s, W3 g, W3 kier, RodzajBroni r)
     {
         if (NoweTrafienia.Count < 256) NoweTrafienia.Add((g, kier, r));
+        if (Huki.Count < 64) Huki.Add(g);
         bool dzialko = Bronie.Skutek(r) == RodzajBroni.Dzialko20;
         foreach (var ins in Instalacje)
         {
@@ -207,7 +210,7 @@ public partial class Systemy
         foreach (var i in Instalacje) { i.Zycie = 1; i.Lata = 0; }
         foreach (var a in zInstalacji) Awarie.Remove(a);
         zInstalacji.Clear();
-        NoweTrafienia.Clear();
+        NoweTrafienia.Clear(); Huki.Clear();
     }
 
     /// <summary>Do telemetrii: życie instalacji (0..1), w kolejności tablicy.</summary>

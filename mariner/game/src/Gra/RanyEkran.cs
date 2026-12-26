@@ -68,7 +68,7 @@ void fragment() {
         return new AudioStreamWav { Data = d, Format = AudioStreamWav.FormatEnum.Format16Bits, MixRate = fs };
     }
 
-    public void Aktualizuj(ZdrowieZalogi z, bool oczy, double dt, Dzwiek dzwiek)
+    public void Aktualizuj(ZdrowieZalogi z, bool oczy, double dt, Dzwiek dzwiek, double strach = 0)
     {
         int suma = 0; foreach (var r in z.Rana) suma += r;
         if (suma > poprzRany && !z.Zabity) { cios = Math.Min(1, 0.45 + 0.2 * (suma - poprzRany)); dzwiek.Efekt("upadek_stek", 0.8); }
@@ -85,8 +85,9 @@ void fragment() {
         powieki = ku(powieki, spi ? 1 : 0, spi ? 0.45 : 1.4);          // zamykają się szybko, otwierają powoli
         ciemno = ku(ciemno, spi ? 0.985 : 0, spi ? 1.0 : 0.8);
         rozmycie = ku(rozmycie, spi ? 1.6 : z.Zabity ? 0.3 : 0.22 * ubytek + 0.25 * Math.Max(0, z.Bol - 0.4) + 0.12 * Math.Min(1.5, z.Morfina) + 0.25 * Math.Max(0, z.Zimno - 0.4), spi ? 0.5 : 3.0);
-        // serce: 70–150 uderzeń/min; słychać od wyraźnego bólu albo ubytku krwi
+        // serce: 70–150 uderzeń/min; słychać od wyraźnego bólu, ubytku krwi albo strachu (ciszej)
         double sila = z.Zabity ? 0 : Math.Clamp(Math.Max(Math.Max(ubytek, (z.Bol - 0.3) * 1.3), Math.Max(z.Zamroczenie, spi ? 0.7 : 0)), 0, 1);
+        if (!z.Zabity) sila = Math.Max(sila, 0.45 * Math.Clamp((strach - 0.35) / 0.5, 0, 1));
         faza += dt * (spi ? 0.9 : 1.2 + 1.3 * sila);
         if (faza >= 1) { faza -= Math.Floor(faza); if (sila > 0.12) { serce.VolumeDb = (float)(-22 + 20 * sila); serce.Play(); tetno = 1; } }
         tetno = Math.Max(0, tetno - dt / 0.5);

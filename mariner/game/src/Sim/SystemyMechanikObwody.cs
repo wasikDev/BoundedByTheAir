@@ -132,6 +132,9 @@ public partial class Systemy
         if (NagrzewnicaPracuje && Wentylacja && ChmuraCzas > 0 && tPowC < 1) Melduj("szronNagrz", "Mechanik: nawiew z nagrzewnicy na szyby — szron schodzi.", 600);
     }
 
+    /// <summary>Kiedy (Zegar) ostatnio zaparzono kawę.</summary>
+    public double KawaCzas => kuchenkaOstatnio;
+
     void Kuchenka(double dt, bool prad)
     {
         if (prad && K.Wl(Kabina.I("FE_SZYNA_12")))

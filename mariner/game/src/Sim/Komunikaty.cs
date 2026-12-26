@@ -33,7 +33,7 @@ public static class Komunikaty
         ("Nawigator:", "NAWIGATOR", NawigPiloci),
         ("Drugi pilot: przejmuję", "DRUGI PILOT", Wszyscy), ("Drugi pilot: oddaję", "DRUGI PILOT", Wszyscy), ("Drugi pilot: oba silniki", "DRUGI PILOT", Wszyscy),   // kto trzyma stery: ważne dla każdego
         ("Drugi pilot:", "DRUGI PILOT", Piloci), ("Słuchawki ATA", "ATA", Piloci), ("Baza:", "BAZA", BazaDo),
-        ("IFF:", "IFF", Piloci), ("Kuchnia:", "KUCHNIA", Nikt), ("Misja:", "MISJA", BazaDo), ("Strzelec", "STRZELEC", Strzelcy),
+        ("IFF:", "IFF", Piloci), ("Kuchnia:", "KUCHNIA", Nikt), ("Misja:", "MISJA", BazaDo), ("Strzelec", "STRZELEC", Strzelcy), ("Burtowy", "STRZELEC", Strzelcy),
         ("ROZKAZ", "ROZKAZ", Wszyscy), ("Rozkaz:", "ROZKAZ", Wszyscy), ("Strzelcy:", "STRZELCY", Strzelcy), ("Raport:", "RAPORT", Wszyscy), ("Pilot:", "PILOT", Piloci), ("Piloci:", "PILOCI", Piloci), ("Załoga:", "ZAŁOGA", Piloci), ("Ogień:", "KADŁUB", Mech), ("Woda w kadłubie:", "KADŁUB", Mech),
     };
 

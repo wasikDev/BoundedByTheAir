@@ -47,6 +47,7 @@ public sealed class UstawieniaDane
     public bool Napisy = true;             // napisy meldunków (radio, interkom, ATA) na dole ekranu
     public int RozmiarNapisow = 1;         // 0 małe, 1 średnie, 2 duże
     public bool KomfortKamery;             // bez ruchu głowy od przeciążeń i bez przechyłu przy zataczaniu, upadku i lataniu; drgania 35 % (choroba lokomocyjna)
+    public bool ObjawyStresu = true;       // serce, oddech i drżenie rąk gracza w niebezpieczeństwie (Gra/Emocje.cs)
     public bool BotyNaWolnych = true;      // host: boty obsadzają stanowiska bez graczy (Sim/BotyZalogi.cs)
     public bool TrybNauki = true;          // wiersz TY mówi, czego brakuje, i podświetla następny element; wskaźniki przy stanowiskach
     public bool IkonyAlarmow = true;       // ikony alarmów w prawym górnym rogu
@@ -151,7 +152,7 @@ public sealed class UstawieniaDane
         W("czulosc_drazka", F(CzuloscDrazka)); W("odwroc_drazek", B(OdwrocDrazek)); W("powrot_drazka", F(PowrotDrazka));
         W("sila_drgan", SilaDrgan.ToString(CultureInfo.InvariantCulture));
         W("tryb_nauki", B(TrybNauki));
-        W("boty", B(BotyNaWolnych)); W("ikony_alarmow", B(IkonyAlarmow)); W("kontrolki", B(Kontrolki));
+        W("boty", B(BotyNaWolnych)); W("objawy_stresu", B(ObjawyStresu)); W("ikony_alarmow", B(IkonyAlarmow)); W("kontrolki", B(Kontrolki));
         W("komfort_kamery", B(KomfortKamery)); W("napisy", B(Napisy)); W("rozmiar_napisow", RozmiarNapisow.ToString(CultureInfo.InvariantCulture));
         W("pora_dnia", PoraDnia.ToString(CultureInfo.InvariantCulture)); W("pogoda", Pogoda.ToString(CultureInfo.InvariantCulture));
         W("glos_ogolna", GlosOgolna.ToString(CultureInfo.InvariantCulture)); W("glos_samolot", GlosSamolot.ToString(CultureInfo.InvariantCulture));
@@ -197,6 +198,7 @@ public sealed class UstawieniaDane
         u.CzuloscDrazka = D("czulosc_drazka", u.CzuloscDrazka); u.OdwrocDrazek = Bo("odwroc_drazek", u.OdwrocDrazek); u.PowrotDrazka = D("powrot_drazka", u.PowrotDrazka);
         u.SilaDrgan = I("sila_drgan", u.SilaDrgan);
         u.TrybNauki = Bo("tryb_nauki", u.TrybNauki);
+        u.ObjawyStresu = Bo("objawy_stresu", u.ObjawyStresu);
         u.BotyNaWolnych = Bo("boty", u.BotyNaWolnych);
         u.IkonyAlarmow = Bo("ikony_alarmow", u.IkonyAlarmow); u.Kontrolki = Bo("kontrolki", u.Kontrolki);
         u.KomfortKamery = Bo("komfort_kamery", u.KomfortKamery); u.Napisy = Bo("napisy", u.Napisy); u.RozmiarNapisow = I("rozmiar_napisow", u.RozmiarNapisow);
