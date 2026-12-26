@@ -85,6 +85,7 @@ public partial class Systemy
         UstawMechanikaPoUstawieniu(true);
         UzbrojenieOdNowa(s);   // SystemyUzbrojenie.cs: pełny ładunek torped i bomb
         PulpitOdNowa();
+        LimityOdNowa(s);
         for (int i = 0; i < 2; i++) { TempGlowic[i] = powietrze ? 180 : 140; s.Silniki[i].Oblodzenie = 0; }
     }
 
@@ -98,6 +99,7 @@ public partial class Systemy
         Akumulator = 1;
         AntenaUrwana = false;
         ZbiornikWycieku = -1;
+        LimityOdNowa(s);
         NaprawF(s);
         NaprawInstalacje(); SkutkiInstalacji(s);
         zgloszone.Clear();
@@ -377,6 +379,7 @@ public partial class Systemy
             // nadobroty (katalog E4): powyżej 3100 obr/min silnik się niszczy jak bez oleju, tylko szybciej
             if (Dziala[i] && obr > 3100) Zuzycie[i] += dt * (obr - 3100) / 600 / 60;
             CieploSilnika(i, dt, s, prad, tPow - 273.15);
+            LimitySilnika(i, dt, s);   // SystemyLimitySilnika.cs
             st.Zaplon[i] = Dziala[i];
             sil.Sprawnosc = sprawnoscIskry * glod * (1 - 0.3 * Math.Clamp(Zuzycie[i], 0, 1)) * Kaszel(i, dt, obr, krec);
 

@@ -23,6 +23,7 @@ public class BotPilot
     public const double VSzybowania = 112;   // kt, bez obu silników
     public const double VChoragiewka = 112; public const double CzasChoragiewki = 5;   // kt, s: stojący silnik w chorągiewkę dopiero, gdy brakuje prędkości (inaczej mechanik może go jeszcze uruchomić)
     public const double GazMax = 0.85;                 // na dwóch silnikach nie daje mocy startowej
+    public const double ZapasWysokosci = 300;          // m: niżej na jednym silniku trzyma pełny gaz mimo limitu 5 min
 
     public TrybPilota Tryb = TrybPilota.Kurs;
     public const double MaxWysokosc = 10000 * Jedn.Ft;   // (zgadnięte) wyżej nie wchodzi na rozkaz: załoga bez tlenu
@@ -253,7 +254,9 @@ public class BotPilot
                 }
                 continue;
             }
-            Daj(id, Math.Clamp(y.K.Wart(Kabina.I(id)) + dV, 0.1, max), 0.002);
+            // na jednym silniku daje pełny gaz, ale po niecałych 5 min, gdy ma zapas wysokości, schodzi z mocy startowej (SystemyLimitySilnika.cs)
+            double maxI = y.CzasMocyStartowej[i] > Systemy.LimitMocyStartowej - 20 && s.WysNadWoda > ZapasWysokosci ? Math.Min(max, GazMax) : max;
+            Daj(id, Math.Clamp(y.K.Wart(Kabina.I(id)) + dV, 0.1, maxI), 0.002);
             double g = y.K.Wart(Kabina.I(id));
             if (Math.Abs(g - gazDloni[i]) > 0.05) { gazDloni[i] = g; Dlon?.Invoke(Kabina.I(id)); }
         }

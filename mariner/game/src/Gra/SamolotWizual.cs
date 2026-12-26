@@ -880,6 +880,7 @@ void fragment() {
             DolozKm(b.El, b.Tyl);
             if (g == "DORSAL" && b.Az != null) b.Az.AddChild(SiedziskoGrzbietowe(b.PAz));
         }
+        model.AddChild(SiedziskaBurtowe());
         foreach (var lewy in new[] { true, false })
         {
             var n = model.FindChild(lewy ? "WLAZ_H03_L" : "WLAZ_H03_P") as Node3D;
@@ -929,6 +930,53 @@ void fragment() {
             Rura(new(0.24f * zn, 3.485f, s - 0.36f), new(0.19f * zn, 3.835f, s - 0.09f));  // zastrzał podnóżka do miski
         }
         return n;
+    }
+
+    /// <summary>Siedzisko strzelca burtowego: biodra siedzącego (x od osi kadłuba, z) i wysokość siedziska nad podłogą.</summary>
+    public const float SiedziskoBurtyX = 0.55f, SiedziskoBurtyZ = 13.98f, SiedziskoBurtyH = 0.43f, PodlogaBurty = 1.05f;
+
+    /// <summary>Krzesełka strzelców burtowych, oparciem do dziobu, siedziskiem do tyłu („93 Gunner's seat”, rysunek PBM-3C, SAD s. 85:
+    /// po jednym przy każdej burcie, przy przedniej krawędzi włazu; siedzisko z zaokrąglonym przodem, ok. 0,43 m nad podłogą, oparcie do 0,71 m).
+    /// Szerokość, rury i kolory zgadnięte; x bliżej osi niż na rysunku, żeby strzelec zmieścił się obok złożonego km.</summary>
+    static Node3D SiedziskaBurtowe()
+    {
+        var oba = new Node3D { Name = "SIEDZISKA_BURTOWE" };
+        var zielony = new StandardMaterial3D { AlbedoColor = new Color(0.36f, 0.40f, 0.26f), Roughness = 0.7f };
+        var rura = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.56f, 0.55f), Metallic = 0.6f, Roughness = 0.45f };
+        var khaki = new StandardMaterial3D { AlbedoColor = new Color(0.40f, 0.36f, 0.24f), Roughness = 0.95f };
+        foreach (int zn in new[] { -1, 1 })
+        {
+            var n = new Node3D { Position = new Vector3(SiedziskoBurtyX * zn, PodlogaBurty, SiedziskoBurtyZ) };   // +z = przód krzesełka
+            oba.AddChild(n);
+            void Rura(Vector3 a, Vector3 b)
+            {
+                var d = b - a;
+                n.AddChild(new MeshInstance3D
+                {
+                    Mesh = new CylinderMesh { TopRadius = 0.011f, BottomRadius = 0.011f, Height = d.Length(), RadialSegments = 10, Rings = 1, Material = rura },
+                    Transform = new Transform3D(new Basis(new Quaternion(Vector3.Up, d.Normalized())), (a + b) / 2),
+                });
+            }
+            void Deska(float szer, float grub, float y, Material m)
+            {   // prostokąt z półkolistym przodem
+                float r = szer / 2;
+                n.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new(szer, grub, 0.20f), Material = m }, Position = new(0, y, -0.04f) });
+                n.AddChild(new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = r, BottomRadius = r, Height = grub, RadialSegments = 32, Rings = 1, Material = m }, Position = new(0, y, 0.06f), Scale = new(1, 1, 0.75f) });
+            }
+            Deska(0.36f, 0.015f, SiedziskoBurtyH - 0.048f, zielony);
+            Deska(0.34f, 0.040f, SiedziskoBurtyH - 0.020f, khaki);
+            n.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new(0.32f, 0.17f, 0.025f), Material = khaki }, Position = new(0, 0.615f, -0.165f), Rotation = new(-0.12f, 0, 0) });
+            n.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = new(0.34f, 0.19f, 0.008f), Material = zielony }, Position = new(0, 0.615f, -0.183f), Rotation = new(-0.12f, 0, 0) });
+            foreach (int b in new[] { -1, 1 })
+            {
+                Rura(new(0.17f * b, 0, -0.17f), new(0.16f * b, 0.40f, -0.15f));       // tylna noga
+                Rura(new(0.16f * b, 0.40f, -0.15f), new(0.15f * b, 0.70f, -0.195f));  // słupek oparcia
+                Rura(new(0.17f * b, 0, 0.13f), new(0.14f * b, 0.38f, 0.11f));         // przednia noga
+                Rura(new(0.17f * b, 0.12f, -0.165f), new(0.165f * b, 0.12f, 0.125f)); // poprzeczka boczna
+            }
+            Rura(new(-0.165f, 0.20f, -0.16f), new(0.165f, 0.20f, -0.16f));
+        }
+        return oba;
     }
 
     // model km AN-M2 (tools/models/km_m2.py): węzły w osi elewacji, −z = lufa

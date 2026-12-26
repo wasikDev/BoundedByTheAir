@@ -120,10 +120,25 @@ public partial class BotyZalogi
         AntenaWl = y.AntenaUrwana ? -1 : y.AntenaWleczona, BazaOdlM = y.BazaOdlM, Atak = y.Misja.AtakTrwa, KodIff = y.Misja.KodIff, Noc = Pogoda.Ciemno(y.Zegar),
     };
 
+    // Strzelcy burtowi (2026-12-26, user: „niepotrzebnie są wychyleni cały czas z burt”): bez wroga km złożone, włazy zamknięte.
+    public const double AlarmZasieg = 6000;   // m — jak meldunek obserwatora „Strzelcy na stanowiska!” (Sim/SystemyOstrzal.cs)
+    public const double AlarmPo = 30;         // (zgadnięte) s gotowości po odejściu ostatniego wroga
+    double alarmBurt;
+    /// <summary>Strzelcy burtowi mają stać przy otwartych włazach: wrogi samolot w pobliżu albo walka z okrętem.</summary>
+    public bool BurtowiGotowi => alarmBurt > 0;
+
+    void AlarmBurtowych(double dt, Samolot s, Systemy y)
+    {
+        alarmBurt = Math.Max(0, alarmBurt - dt);
+        foreach (var w in y.CeleStrzelcow)
+            if (w.Jest && w.Etap != EtapWroga.Spada && (w.P - s.Poz).Dl < AlarmZasieg) alarmBurt = AlarmPo;
+    }
+
     // ------------------------------------------------------------------------------------------------
     public void Krok(double dt, Samolot s, Systemy y)
     {
         if (misja != y.Misja) NowaMisja(y);
+        AlarmBurtowych(dt, s, y);
         Pilot.Dlon ??= i => Ruchy?.Invoke("copilot", i);
         Pilot.Krok(dt, s, y, BezPilota && Ma("copilot"), () => Pilot.Tryb == TrybPilota.Baza ? KursDoBazy(s, y) : KursNawigatora(s, y));
         var w = Wskazania(y);
@@ -302,6 +317,7 @@ public partial class BotyZalogi
     int sosNaStart = -1;
     void NowaMisja(Systemy y)
     {
+        alarmBurt = 0;
         misja = y.Misja;
         ostatniKontakt = ostatniSos = ostatniWynik = -999; sosNaStart = -1;
         kursCzlowieka = -1;

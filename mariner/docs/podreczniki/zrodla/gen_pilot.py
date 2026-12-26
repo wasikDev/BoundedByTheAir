@@ -389,7 +389,7 @@ add("""
 <tr><td>Prędkość nieprzekraczalna</td><td><b>210 kt</b> — powyżej o ok. 25% flatter</td></tr>
 <tr><td>Klapy wypuszczone</td><td>do <b>108 kt</b></td></tr>
 <tr><td>Przeciągnięcie bez mocy, klapy wypuszczone</td><td>ok. 65 kt (38 000 lb) — 79 kt (56 000 lb)</td></tr>
-<tr><td>Moc startowa</td><td>52,5 inHg, 2800 obr/min</td></tr>
+<tr><td>Moc startowa</td><td>52,5 inHg, 2800 obr/min · <b>ponad 48 inHg najwyżej 5 min</b></td></tr>
 <tr><td>Przeciążenie</td><td>ok. 2,5 g przy 50 000 lb — powyżej skrzydło gnie się trwale, ok. 3,8 g pęka</td></tr>
 <tr><td>Przechylenie do 60°</td><td>tylko przy masie do 48 000 lb</td></tr>
 <tr><td>Wodowanie</td><td>opadanie ≤ 200 ft/min, skrzydła poziomo</td></tr>
