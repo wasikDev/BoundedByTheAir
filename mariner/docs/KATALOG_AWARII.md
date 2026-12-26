@@ -457,7 +457,9 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
   opornik `FE_ODLODZ_REO` (ilość alkoholu). Albo zejść niżej — poniżej +3 °C lód sam topnieje.
 
 ### F18. Pęknięta szyba — `SzybaPeknieta`
-- Meldunek, +0,08 m² oporu. (Dźwięk wiatru w kabinie jeszcze bez zmian.)
+- Od 2026-12-26 pojawia się, gdy pocisk albo odłamek naprawdę trafi w oszklenie kabiny pilotów. Meldunek, +0,08 m² oporu, przestrzelina
+  z pęknięciami na szybie, szum opływu w pobliżu otworu. Odłamki szkła ranią lekko, głównie twarz i ręce, do 1,5 m od szyby.
+- Okna i wieżyczki pękają tak samo, bez tej awarii. Szyby wracają po F8 (naprawa wszystkiego) i w nowej misji.
 
 ### F20. Woda w paliwie — `WodaWPaliwie`
 - Losowo jeden silnik co 3–10 s traci na pół sekundy 70 % mocy (przerywa, odbicie w kierunku). Meldunek mechanika co minutę.

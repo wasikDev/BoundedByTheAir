@@ -37,6 +37,13 @@ uniform float gest_mgly = 0.0001;
 uniform float w_chmurze = 0.0;
 uniform float wys = 200.0;
 
+// przestrzeliny (Gra/Szyby.cs): miejsce w układzie siatki i promień otworu; prostopadła i numer tafli (kolor wierzchołków)
+const int MAX_PEK = 32;
+uniform vec4 pek[MAX_PEK];
+uniform vec4 pek_n[MAX_PEK];
+uniform int ile_pek = 0;
+
+varying flat float tafla_nr;
 varying vec3 lp;
 varying vec3 ln;
 
@@ -117,7 +124,63 @@ float od_przejscia(int i, out float promien) {
 	return min(mod(t - s / W, T), mod(t - (PI - s) / W, T));
 }
 
-void vertex() { lp = VERTEX; ln = NORMAL; }
+void vertex() { lp = VERTEX; ln = NORMAL; tafla_nr = COLOR.r * 255.0; }
+
+// Jedna przestrzelina: otwór o łamanym brzegu, zmatowiały odprysk wokół niego, pęknięcia promieniste i poprzeczne między nimi.
+// rysy: krycie linii, odc: ich jasność (jedne załamują światło, inne je gubią), mat: zmatowiałe szkło, pole: lekkie skręcenie
+// kawałków między pęknięciami. Zwraca true w otworze. Kształt i zasięg zgadnięte.
+bool przestrzelina(vec4 c, vec3 n, float px, inout float rysy, inout float odc, inout float mat, inout float pole) {
+	vec3 d = lp - c.xyz;
+	float ro = length(d), r = c.w, zas = 0.13 + 2.6 * r;
+	if (ro > zas) return false;
+	vec3 t1 = normalize(cross(n, abs(n.y) < 0.9 ? vec3(0.0, 1.0, 0.0) : vec3(1.0, 0.0, 0.0))), t2 = cross(n, t1);
+	float z = floor(h3(c.xyz * 91.0) * 500.0), duza = smoothstep(0.03, 0.05, r);
+	float N = floor(8.0 + 5.0 * h2(vec2(z, 1.0)) + 5.0 * duza), krok = TAU / N;
+	float fi = atan(dot(d, t2), dot(d, t1)) + PI;
+	float i0 = floor(fi / krok);
+	for (float j = i0 - 1.0; j < i0 + 1.5; j += 1.0) {
+		float j0 = mod(j + N, N), j1 = mod(j + 1.0 + N, N);
+		float a0 = (j + 0.7 * (h2(vec2(j0, z)) - 0.5)) * krok, a1 = (j + 1.0 + 0.7 * (h2(vec2(j1, z)) - 0.5)) * krok;
+		if (fi < a0 || fi >= a1) continue;
+		// brzeg otworu: prosta między wierzchołkami na sąsiednich pęknięciach
+		float w0 = mix(0.92, 0.45, duza), r0 = r * (w0 + (1.25 - w0) * h2(vec2(j0, z + 3.0))), r1 = r * (w0 + (1.25 - w0) * h2(vec2(j1, z + 3.0)));
+		float brzeg = r0 * r1 * sin(a1 - a0) / max(r0 * sin(fi - a0) + r1 * sin(a1 - fi), 1e-5);
+		if (ro < brzeg) return true;
+		// odprysk: mała kula zostawia matowy krater, wybity kawałek tylko jasną krawędź przełomu
+		float szer = mix(2.4 * r, 0.0015 + 0.006 * h2(vec2(j0, z + 27.0)), duza);   // krawędź wybitego kawałka: raz szeroki, raz wąski przełom
+		float mt = 1.0 - smoothstep(0.35 * szer, szer + px, (ro - brzeg) * (0.7 + 0.6 * sz2(d.xy * 600.0 + d.z * 400.0)));
+		mat = max(mat, mt * mix(0.75, 0.25 + 0.6 * h2(vec2(j0, z + 29.0)) * sz2(vec2(ro * 90.0 + fi * 14.0, z)), duza));
+		// promieniste
+		for (int k = 0; k < 2; k++) {
+			float jk = k == 0 ? j0 : j1, ak = k == 0 ? a0 : a1, L = zas * (0.35 + 0.65 * h2(vec2(jk, z + 5.0)));
+			if (ro > L) continue;
+			// pęknięcie idzie prostymi odcinkami i co parę cm lekko skręca
+			float g = ro * 28.0, gi = floor(g), zal = mix(h2(vec2(gi, jk + z)), h2(vec2(gi + 1.0, jk + z)), g - gi) - 0.5;
+			float sz = mix(0.0006, 0.00015, ro / L), bok = ro * sin(fi - ak) + zal * 0.007 * smoothstep(0.01, 0.05, ro), kon = 1.0 - smoothstep(0.6 * L, L, ro);
+			float a = (1.0 - smoothstep(sz, sz + 1.1 * px, abs(bok))) * clamp(1.6 * sz / px, 0.40, 1.0) * kon;
+			// ukośna powierzchnia przełomu świeci słabiej z jednej strony pęknięcia
+			float sk = bok * (h2(vec2(jk, z + 19.0)) < 0.5 ? -1.0 : 1.0), szp = 0.0045 * (1.0 - 0.7 * ro / L);
+			a = max(a, step(0.0, sk) * (1.0 - smoothstep(0.3 * szp, szp, sk)) * 0.30 * kon * (0.5 + 0.7 * sz2(vec2(ro * 160.0, jk * 9.0))));
+			if (a > rysy) { rysy = a; odc = h2(vec2(jk + gi * 3.0, z + 11.0)); }
+		}
+		// drobne, gęste pęknięcia tuż przy otworze
+		float kd = (fi + 0.4 * h2(vec2(floor(fi * 9.0), z))) * 5.7, Ld = brzeg + (0.012 + 0.6 * r) * (0.4 + h2(vec2(floor(kd), z + 23.0)));
+		float ad = (1.0 - smoothstep(0.00015, 0.00015 + px, ro * abs(fract(kd) - 0.5) / 5.7)) * clamp(0.0004 / px, 0.3, 0.9) * (1.0 - 0.85 * duza) * (1.0 - smoothstep(0.5 * Ld, Ld, ro));
+		if (ad > rysy) { rysy = ad; odc = h2(vec2(floor(kd), z + 25.0)); }
+		// poprzeczne: łamane łuki, każdy tylko w części wycinków
+		float Lm = zas * (0.35 + 0.65 * min(h2(vec2(j0, z + 5.0)), h2(vec2(j1, z + 5.0)))), pop = ro * cos(fi - 0.5 * (a0 + a1)) / cos(0.5 * (a1 - a0)), pop0 = 0.0;
+		for (float m = 0.0; m < 3.5; m += 1.0) {
+			float R = (r * 1.6 + zas * (0.10 + 0.17 * m)) * (0.86 + 0.28 * h2(vec2(j0 + m * 17.0, z + 7.0)));
+			if (R > Lm) break;
+			if (pop > R) pop0 = m + 1.0;
+			if (h2(vec2(j0 + m * 31.0, z + 9.0)) > 0.62 - 0.13 * m) continue;
+			float sz = 0.0003, a = (1.0 - smoothstep(sz, sz + 1.1 * px, abs(pop - R + (fi - 0.5 * (a0 + a1)) * R * 0.5 * (h2(vec2(j0 + m, z + 21.0)) - 0.5)))) * clamp(1.6 * sz / px, 0.40, 1.0);
+			if (a > rysy) { rysy = a; odc = h2(vec2(j0 + m * 5.0, z + 13.0)); }
+		}
+		pole = max(pole, h2(vec2(j0 + pop0 * 23.0, z + 15.0)) * step(ro, Lm) * (1.0 - ro / zas));
+	}
+	return false;
+}
 
 // miejsca po przesuwnej szybce bocznej (przednia połowa) i po włazach w dachu kabiny: ich szkło jest w WLAZY.glb (tools/models/wlazy.py)
 bool w_szybce(vec3 p) {
@@ -141,6 +204,9 @@ void fragment() {
 	else { q = lp.xz; B = vec3(0.0, 0.0, 1.0); }
 	float px = max(length(dFdx(q)), length(dFdy(q)));   // rozmiar piksela na szkle [m]
 	vec3 V = normalize((INV_VIEW_MATRIX * vec4(-VIEW, 0.0)).xyz);   // kierunek patrzenia w świecie
+	float p_rysy = 0.0, p_odc = 0.0, p_mat = 0.0, p_pole = 0.0;
+	for (int i = 0; i < ile_pek; i++)
+		if (floor(pek_n[i].w + 0.01) == floor(tafla_nr + 0.5) && przestrzelina(pek[i], pek_n[i].xyz, px, p_rysy, p_odc, p_mat, p_pole)) discard;
 
 	float woda = 0.0, film = 0.0, tafla = 0.0, piana = 0.0, jas_t = 1.0; vec2 socz = vec2(0.0), fala = vec2(0.0), fala_t = vec2(0.0);
 	bool chl = false;
@@ -275,6 +341,16 @@ void fragment() {
 		k += b * slonce_kol * 0.10 + (b * 0.12 + 0.02 * l * l) * lampy * wewnatrz;
 		float a = woda * zaslon * mix(0.35, 0.88, l * l) * (1.0 - lod);
 		em = em * (1.0 - a) + k * a; dif *= 1.0 - a; A = A * (1.0 - a) + a;
+	}
+	if (p_mat + p_rysy + p_pole > 0.0) {
+		vec3 tlo = otoczenie(V, 2.0), swiatlo = lampy * 0.05 + amb_kabiny * 0.3;
+		float a = p_pole * 0.17 * zaslon;           // kawałki między pęknięciami stoją pod innym kątem
+		em = em * (1.0 - a) + tlo * (0.6 + 0.6 * p_pole) * a; dif *= 1.0 - a; A = A * (1.0 - a) + a;
+		a = p_mat;                                  // zmatowiałe szkło: rozprasza światło z obu stron
+		em = em * (1.0 - a) + (tlo * 0.45 * zaslon + swiatlo) * a; dif = dif * (1.0 - a) + vec3(0.26, 0.27, 0.28) * a; A = A * (1.0 - a) + a;
+		a = p_rysy * 0.85;                          // jedne pęknięcia błyszczą, inne gubią światło i są ciemne
+		float jas = p_odc < 0.45 ? 0.22 : 0.9 + 0.7 * p_odc;
+		em = em * (1.0 - a) + (tlo * jas * mix(0.6, 1.0, zaslon) + swiatlo * jas + slonce_kol * 0.25 * pow(ku, 8.0) * step(0.75, p_odc)) * a; dif = dif * (1.0 - a) + vec3(0.10) * step(0.45, p_odc) * a; A = A * (1.0 - a) + a;
 	}
 	A = clamp(A, 0.0, 0.97);
 	ALBEDO = min(dif / max(A, 0.001), vec3(1.0));
