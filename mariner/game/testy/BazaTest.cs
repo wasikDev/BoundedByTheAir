@@ -1,5 +1,6 @@
 // Baza na lądzie (Sim/BazaLadowa.cs) i odprawa (Sim/Odprawa.cs): podłogi, ściany, przejście z baraku do motorówki, treść.
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using Mariner.Sim;
@@ -65,6 +66,12 @@ static class BazaTest
         double suma = z0.Sum(z => z.Czas);
         Spr($"odprawa trwa {suma:F0} s (40–120)", suma is > 40 and < 120);
         Spr("w treści sektor, wiatr i IFF", z0.Any(z => z.Tekst.Contains("035")) && z0.Any(z => z.Tekst.Contains("070 stopni")) && z0.Any(z => z.Tekst.Contains("tryb 2")));
+        // głos oficera: każdy rozkaz, jaki może wylosować Misja, ma komplet nagrań
+        string kat = Path.Combine(AppContext.BaseDirectory, "../../../../assets/audio/glosy/oficer/"); var brak = new SortedSet<string>(); int nieme = 0, ile = 0;
+        for (int nam = 0; nam <= 360; nam += 10) for (int km = 70; km <= 110; km += 10) for (int i = 0; i < 4; i++)
+            foreach (var z in Odprawa.Zdania(nam, km, 1 + i, (RodzajPogody)i, nam, 4 + i * 11, i * 6 * 3600))
+            { ile++; if (z.Glos.Length == 0) nieme++; foreach (var n in z.Glos) if (!File.Exists(kat + n + ".ogg")) brak.Add(n); }
+        Spr($"głos oficera: {ile} zdań, bez głosu {nieme}, brakujące nagrania: {(brak.Count == 0 ? "brak" : string.Join(" ", brak))}", nieme == 0 && brak.Count == 0);
         Spr("tablica mieści się (≤ 8 wierszy po 33 znaki)", Odprawa.Tablica(35, 160, 2, RodzajPogody.Szkwaly, 70, 14).Split('\n') is { Length: <= 8 } w && w.All(q => q.Length <= 33));
     }
 

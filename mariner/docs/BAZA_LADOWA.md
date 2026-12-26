@@ -4,7 +4,7 @@ Pierwszy wycinek: odprawa w baraku, spacer na molo, motorówka do samolotu. W me
 albo start od razu w samolocie (zapamiętywane, `start_w_bazie`). Flaga: `--solo --baza`.
 
 ## Przebieg
-1. Gracz stoi w baraku odpraw twarzą do mapy. Po 2,5 s oficer zaczyna mówić (napisy). **E** = następne zdanie, wyjście z baraku kończy słuchanie, ponowne E w baraku = od początku.
+1. Gracz stoi w baraku odpraw twarzą do mapy. Po 2,5 s oficer zaczyna mówić: głos po angielsku, napisy po polsku. **E** = następne zdanie, wyjście z baraku kończy słuchanie, ponowne E w baraku = od początku.
 2. Mapa na ścianie i tablica pokazują prawdziwe dane misji: sektor, odległość, IFF, częstotliwości, pogodę.
 3. WASD chodzi, Shift biegnie (tylko na lądzie). Ścieżką z koralu na molo, schodami na pomost.
 4. **E** przy motorówce: gracz staje obok sternika i płynie ok. 3–4 min (2,1 km) wzdłuż mola, między PBM-ami na bojach, przy burtach dwóch niszczycieli, do prawdziwego samolotu. Mysz = rozglądanie, **przytrzymane E** = pominięcie rejsu.
@@ -20,6 +20,7 @@ do trwającego lotu, trafia od razu na pokład.
 |---|---|
 | `src/Sim/BazaLadowa.cs` | podłogi, drogi, ściany, krawędzie; bez Godota |
 | `src/Sim/Rejs.cs` | miejsca okrętów i PBM-ów (`Laguna`), droga łodzi omijająca kadłuby przy każdym wietrze, prędkość, dobicie do kołyszącego się na kotwicy samolotu |
+| `src/Gra/GlosOficera.cs` | głos oficera z miejsca, w którym stoi; zdania z kawałków `assets/audio/glosy/oficer` wybiera `Sim/Odprawa.cs` (cięcie `tools/audio/tnij_glosy.py`). Nowe zdanie, odległość z rozkazu albo atol = dograć kawałek; bez niego zostaje sam napis (pilnuje test `baza`) |
 | `src/Gra/GraRejs.cs` | łódź na fali, kamera, ślad na wodzie, silnik, łodzie innych graczy, podpowiedzi |
 | `src/Sim/Odprawa.cs` | treść odprawy i tablicy z danych misji |
 | `src/Gra/BazaWizual.cs` | model, materiały, mapa, lampy, ludzie, motorówka na fali |
@@ -43,5 +44,5 @@ liczba i miejsca okrętów i samolotów w lagunie, szczegóły i odcienie niszcz
 miejsce kotwiczenia samolotu załogi, prędkość motorówki (23 kt), jej przechyły, ślad na wodzie, lampka przy kompasie, głośność silnika.
 
 ## Nie ma jeszcze
-Głosu oficera, osobnych odgłosów kroków, siadania na ławce, powrotu do bazy po misji,
+Osobnych odgłosów kroków, siadania na ławce, powrotu do bazy po misji,
 wchodzenia do biura i pozostałych baraków, zderzeń samolotu z okrętami i PBM-ami w lagunie.

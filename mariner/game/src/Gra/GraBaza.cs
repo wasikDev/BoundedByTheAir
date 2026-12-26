@@ -16,13 +16,14 @@ public partial class Gra
     List<ZdanieOdprawy>? odprawa; int zdanieNr = -1; double zdanieT, zdanieCzeka; bool odprawaByla;
     string bazaUjecia = ""; int bazaUjNr = -1, bazaUjKlatki;
     Label? napisOdprawy;
+    readonly GlosOficera glosOficera = new();
 
     ZdanieOdprawy? MowiOficer => odprawa != null && zdanieNr >= 0 && zdanieNr < odprawa.Count ? odprawa[zdanieNr] : null;
 
     /// <summary>Nowa gra z menu: czy zacząć w bazie (wybór w menu albo --baza); wywoływane w Rozpocznij.</summary>
     void BazaStart(bool zMenu)
     {
-        odprawa = null; zdanieNr = -1; odprawaByla = false; naBazie = false;
+        odprawa = null; zdanieNr = -1; odprawaByla = false; naBazie = false; glosOficera.Cisza();
         bazaCzeka = BazaLadowa.Jest && zew != null && (bazaFlaga || zMenu && hud.StartWBazie);
         // samolot czeka na kotwicy za okrętami, w zasięgu motorówki (Sim/Rejs.cs); UstawPogodeIPore zaraz obróci go do wiatru i zakotwiczy
         startSamolotu = bazaCzeka ? BazaLadowa.Swiat(Laguna.Samolot) : W3.Zero;
@@ -48,7 +49,7 @@ public partial class Gra
         }
         if (!naBazie) return;
         RejsUjeciaStart();
-        if (!NaZewnatrz) { naBazie = false; zdanieNr = -1; PokazNapis(""); return; }
+        if (!NaZewnatrz) { naBazie = false; zdanieNr = -1; PokazNapis(""); glosOficera.Cisza(); return; }
         bool wBaraku = BazaLadowa.WBaraku(zew.Swiat);
         if (odprawa == null)
         {
@@ -62,8 +63,9 @@ public partial class Gra
         {
             if (zdanieNr < 0) { zdanieNr = 0; zdanieT = 0; } else { zdanieNr++; zdanieT = 0; }
         }
-        if (MowiOficer is { } m) { zdanieT += dt; if (zdanieT > m.Czas) { zdanieNr++; zdanieT = 0; } }
+        if (MowiOficer is { } m) { zdanieT += dt; if (!glosOficera.Mowi(m) && zdanieT > (glosOficera.Nagrane(m) ? 0 : m.Czas)) { zdanieNr++; zdanieT = 0; } }
         if (odprawa != null && zdanieNr >= odprawa.Count) { zdanieNr = -1; odprawaByla = true; Meldunek("Koniec odprawy. Wyjdź z baraku i idź ścieżką na molo do motorówki. Zawiezie cię do naszego samolotu za niszczycielami."); }
+        glosOficera.Krok(MowiOficer, wyspy.Budynki, dt);
         PokazNapis(MowiOficer is { } mz ? "Oficer odpraw: " + mz.Tekst : "");
     }
 
