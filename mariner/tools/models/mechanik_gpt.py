@@ -16,7 +16,6 @@ Zmienione wobec modelu GPT:
 Farby KP_* są bez tekstur: gra podstawia materiały z KOKPIT_1_0.glb (Kokpit.FarbyKokpitu).
 
 Użycie: python mechanik_gpt.py <Zaloga.glb> <katalog game/assets>
-Potem:  python zejscie.py (skraca od przodu dwie maty, które w modelu GPT leżą na otworze zejścia do kuchni)
 """
 import io
 import math

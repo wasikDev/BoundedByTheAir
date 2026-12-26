@@ -269,7 +269,7 @@ public partial class BotyZalogi
                 Chod.Wstan(FotelMechanika);
                 if (Chod.PozaFotelem && !Chod.Idz(dt, stanie, y.K, MozeIsc(s)))
                 {
-                    if (Chod.CzekaNaKlape > 3 && Chod.CzekaNaKlape - dt <= 3) y.Meldunki.Add("Mechanik: stoisz na klapie — zejdź, to otworzę i pójdę naprawiać.");
+                    if (Chod.CzekaNaDrzwi > 3 && Chod.CzekaNaDrzwi - dt <= 3) y.Meldunki.Add("Mechanik: stoisz w drzwiach na schodkach — zejdź, to otworzę i pójdę naprawiać.");
                     return;
                 }
                 if (Math.Abs(m.X - Chod.Poz.X) + Math.Abs(m.Z - Chod.Poz.Z) > 0.1) Chod.Obroc(Math.Atan2(-(m.X - Chod.Poz.X), -(m.Z - Chod.Poz.Z)), dt);

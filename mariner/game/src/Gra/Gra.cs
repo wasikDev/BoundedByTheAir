@@ -138,8 +138,8 @@ public partial class Gra : Node3D
         sim = new Samolot(geo, masy[indMasy]);
         wn = new Wnetrze(geo.Wnetrze);
         PozaPrzygotuj();   // wyjście na skrzydło, pływanie, łowienie (GraPoza.cs)
-        int iKlapa = Kabina.I("WLAZ_53");
-        wn.KlapaZamknieta = () => sys.K.Poz(iKlapa) == 0;   // klapa schodków przed fotelem mechanika (stan wspólny, przez sieć)
+        int iDrzwi = Kabina.I("WLAZ_53");
+        wn.DrzwiZamkniete = () => sys.K.Poz(iDrzwi) == 0;   // drzwi z pokładu lotniczego na schodki do kuchni (stan wspólny, przez sieć)
         string[] st = { "pilot", "copilot" };
         for (int i = 0; i < 2; i++)
             if (geo.Stanowiska.TryGetValue(st[i], out var p)) Fotele[i] = new Vector3((float)p[0], (float)p[1], (float)p[2]);
@@ -1968,9 +1968,9 @@ public partial class Gra : Node3D
                 ja.Poz = new Vector3((float)st.X, (float)st.Y, (float)st.Z);
             }
             else if (wn.Jest && wn.Podloga(ja.Poz.X, ja.Poz.Z, ja.Poz.Y) is double podSpodem && ja.Poz.Y - podSpodem > Wnetrze.Zeskok)
-            {   // ktoś otworzył klapę schodków pod nogami
+            {   // podłoga zniknęła spod nóg
                 postawa.Spadnij(W(ja.Poz));
-                meldunki.Add(("Spadasz przez otwartą klapę!", czasGry));
+                meldunki.Add(("Spadasz piętro niżej!", czasGry));
             }
             else
                 (pdx, pds) = postawa.Krok(dt, g, MojaRana() >= RanyZalogi.Ciezko, wn.Jest ? new W3(ja.Poz.X, ja.Poz.Y, ja.Poz.Z) : null, wn.Jest ? wn : null);
@@ -2007,14 +2007,16 @@ public partial class Gra : Node3D
             ruch *= (float)bujanie.Mnoznik;   // pod górę, w zakręcie i w turbulencji wolniej (Sim/BujanieChodu.cs)
             if (wn.Jest && postawa.S == PostawaZalogi.Stan.Stoi)
             {   // strome schodki i próg tunelu ogonowego: w pionie najwyżej 0,7 m/s (C); przy grodzi ciało samo trafia w drzwi
-                double nach = wn.Nachylenie(ja.Poz.X, ja.Poz.Z, ja.Poz.Y);
-                if (nach > 0.5) ruch.Z *= (float)Math.Min(1, ChodGracza.PionSchodki / (ChodGracza.Predkosc * nach));
+                double nach = wn.Nachylenie(ja.Poz.X, ja.Poz.Z, ja.Poz.Y, out bool wPoprzek);
+                float zw = nach > 0.5 ? (float)Math.Min(1, ChodGracza.PionSchodki / (ChodGracza.Predkosc * nach)) : 1;
+                if (wPoprzek) ruch.X *= zw; else ruch.Z *= zw;
             }
             if (postawa.S == PostawaZalogi.Stan.Stoi)
             {   // rozpęd i hamowanie (Sim/ChodGracza.cs)
                 var (rx, rs) = chod.Rozped(dt, ruch.X, ruch.Z);
                 ruch = new Vector3((float)rx, 0, (float)rs);
                 if (wn.Jest && Mathf.Abs(ruch.Z) > Mathf.Abs(ruch.X) && Mathf.Abs(ruch.Z) > 1e-6f) ruch.X += (float)wn.KuDrzwiom(ja.Poz.X, ja.Poz.Y, ja.Poz.Z, ruch.Z);
+                else if (wn.Jest && Mathf.Abs(ruch.X) > 1e-6f) ruch.Z += (float)wn.KuDrzwiomPokladu(ja.Poz.X, ja.Poz.Y, ja.Poz.Z, ruch.X);   // drzwi nad schodkami 53
                 ruch += new Vector3((float)(bujanie.VX * dt), 0, (float)(bujanie.VS * dt));   // szarpnięcie samolotu lekko spycha idącego
             }
             else { chod.Reset(); ruch = Vector3.Zero; }

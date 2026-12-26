@@ -75,8 +75,8 @@ add(f"""<div class="sec">SEKCJA I</div><h1>Rozmieszczenie sprzętu awaryjnego</h
 <tr><td class="n">3</td><td>Gaśnica CO₂ <b>5 lb</b> — przejście za grodzią dźwigara (lewa, nisko)</td></tr>
 <tr><td class="n">4</td><td>Gaśnica CO₂ 2 lb — kadłub tylny przy wieżyczce (prawa)</td></tr>
 <tr><td class="n">K</td><td>Przekładnia klap pod stropem (środek przejścia); <b>k</b> — korba w uchwycie na grodzi (lewa)</td></tr>
-<tr><td class="n">P</td><td>Awaryjna ręczna pompa paliwa — kozioł z długą dźwignią na podłodze pod tablicą mechanika, za schodkami</td></tr>
-<tr><td class="n">Z</td><td>Pompa zęzowa i zawór wyboru zęzy — skrzynka na grodzi pod tablicą mechanika, za schodkami</td></tr>
+<tr><td class="n">P</td><td>Awaryjna ręczna pompa paliwa — kozioł z długą dźwignią na podłodze piętro pod tablicą mechanika: drzwiami za stołem nawigatora, po schodkach w dół i w prawo</td></tr>
+<tr><td class="n">Z</td><td>Pompa zęzowa i zawór wyboru zęzy — skrzynka na grodzi piętro pod tablicą mechanika: drzwiami za stołem nawigatora, po schodkach w dół i w prawo</td></tr>
 <tr><td class="n">Ż</td><td>Płytka pod tablicą mechanika: zrzut paliwa (czerwone osłonki), odladzacze skrzydeł, rączka CO₂</td></tr>
 <tr><td class="n">L</td><td>Skrzynka lamp zapasowych radia (na szafie nadajnika GO-9)</td></tr>
 </table>
@@ -151,7 +151,7 @@ po <b>100 gal/min</b> z każdego. Wymaga prądu. Co 30 s meldunek, ile zrzucono.
 </ol>
 <div class="note warn"><b class="t">UWAGA</b>Nadawanie w czasie zrzutu = pożar w kadłubie tylnym.</div>
 <h2>B. Awaryjna ręczna pompa paliwa (MECH + pomocnik)</h2>
-<p>Gdy padną obie pompy przetłaczające, paliwo z kadłuba nie trafi do skrzydeł. Pompa (P) pod tablicą mechanika, za schodkami:</p>
+<p>Gdy padną obie pompy przetłaczające, paliwo z kadłuba nie trafi do skrzydeł. Pompa (P) piętro pod tablicą mechanika: drzwiami za stołem nawigatora, po schodkach w dół i w prawo:</p>
 <ol>
 <li><b>MECH</b>: zawór krzyżowy na <span class="pl">CROSSOVER</span>, wybrany zbiornik kadłubowy (rys. 26).</li>
 <li><b>Pomocnik</b>: trzyma LPM na dźwigni pompy — ok. <b>8 gal/min</b> do uboższego skrzydła.</li>

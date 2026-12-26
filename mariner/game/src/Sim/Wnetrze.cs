@@ -14,7 +14,9 @@ public class GeoPodloga
     [JsonPropertyName("s")] public double[] S { get; set; } = Array.Empty<double>();
     [JsonPropertyName("h")] public double H { get; set; }
     [JsonPropertyName("x")] public double[]? X { get; set; }
-    [JsonPropertyName("profil")] public double[][]? Profil { get; set; }
+    [JsonPropertyName("profil")] public double[][]? Profil { get; set; }     // schodki, pomost: [stacja, wysokość]
+    [JsonPropertyName("profil_x")] public double[][]? ProfilX { get; set; }  // schodki w poprzek kadłuba: [x, wysokość]
+    [JsonIgnore] public bool Pochyla => Profil is { Length: > 1 } || ProfilX is { Length: > 1 };
 }
 
 public class GeoGrodz
@@ -46,6 +48,7 @@ public class GeoWnetrze
     [JsonPropertyName("otwory_podlog")] public List<GeoOtworPodlogi> OtworyPodlog { get; set; } = new();
     [JsonPropertyName("polszer")] public GeoPolszer Polszer { get; set; } = new();
     [JsonPropertyName("przeszkody")] public double[][] Przeszkody { get; set; } = Array.Empty<double[]>();   // meble: [x0, x1, s0, s1, h0, h1]
+    [JsonPropertyName("drzwi_pokladu")] public double[]? DrzwiPokladu { get; set; }   // skrzydło drzwi nad schodkami 53, gdy zamknięte: jak mebel
 }
 
 public class Wnetrze
@@ -60,14 +63,22 @@ public class Wnetrze
     public const double Biodro = 0.9;       // wysokość nad stopami, na której liczymy szerokość kadłuba
     readonly GeoWnetrze d;
 
-    public Wnetrze(GeoWnetrze dane) { d = dane; }
+    readonly double[][] zDrzwiami;          // meble i zamknięte drzwi na pokład lotniczy
+    readonly GeoPodloga? schodki;           // schodki 53 (w poprzek kadłuba)
+
+    public Wnetrze(GeoWnetrze dane)
+    {
+        d = dane;
+        zDrzwiami = d.DrzwiPokladu is { Length: 6 } dp ? [.. d.Przeszkody, dp] : d.Przeszkody;
+        schodki = d.Podlogi.Find(p => p.ProfilX is { Length: > 1 } && p.X is { Length: 2 });
+    }
     public bool Jest => d.Podlogi.Count > 0;
-    public double[][] Przeszkody => d.Przeszkody;
+    public double[][] Przeszkody => DrzwiZamkniete?.Invoke() == true ? zDrzwiami : d.Przeszkody;
     public (double Od, double Do) ZakresS => d.Polszer.S.Length > 1 ? (d.Polszer.S[0], d.Polszer.S[^1]) : (0, 0);
 
-    /// <summary>Klapa nad otworem schodków 53 w pokładzie lotniczym: true = zamknięta, otwór jest podłogą (2026-12-14:
-    /// otwarty otwór tuż przed fotelem mechanika przeszkadzał w przejściu). null = zawsze otwarty (testy, stare modele).</summary>
-    public Func<bool>? KlapaZamknieta;
+    /// <summary>Drzwi u góry schodków 53, w ściance między lewym przejściem a pokładem lotniczym (od 2026-12-26 zamiast klapy
+    /// w podłodze): true = zamknięte, zatrzymują jak mebel. null = zawsze otwarte (testy, trasa bota).</summary>
+    public Func<bool>? DrzwiZamkniete;
 
     /// <summary>Największy uskok w dół, na który da się zejść idąc (nie spada się przez otwór schodków ani z podestu;
     /// schodki pokonuje się po stopniach z profilu).</summary>
@@ -102,17 +113,11 @@ public class Wnetrze
         double? best = null;
         foreach (var p in d.Podlogi)
         {
-            if (s < p.S[0] - 0.05 || s > p.S[1] + 0.05) continue;   // szczeliny przy grodziach
+            double zapas = p.ProfilX == null ? 0.05 : 0;   // szczeliny przy grodziach; schodki 53 kończą się na policzkach
+            if (s < p.S[0] - zapas || s > p.S[1] + zapas) continue;
             if (p.X is { Length: 2 } && (x < p.X[0] || x > p.X[1])) continue;
             if (WOtworze(p.Nazwa, x, s)) continue;
-            double hp = p.Profil is { Length: > 1 } ? Profil(p.Profil, s) : p.H;
-            if (KlapaZamknieta?.Invoke() == true && PodOtworem(x, s, out double hOtw))
-            {
-                // pod zamkniętą klapą: ze schodków tylko tyle w górę, żeby schylony zmieścił się pod klapą, i nie przez klapę na pokład
-                bool pod = h < hOtw - 0.05;
-                if (p.Profil != null && hp > hOtw - 0.03 - OczyMin - Glowa) { if (pod && hp <= h + Krok) return null; continue; }
-                if (p.Profil == null && hp >= hOtw - 0.01 && pod) continue;
-            }
+            double hp = Wysokosc(p, x, s);
             if (PolSzer(s, hp + 0.05) < Math.Abs(x) + 0.02) continue;   // poza obrysem podłogi przy burcie
             if (hp <= h + Krok && (best == null || hp > best)) best = hp;
         }
@@ -125,7 +130,7 @@ public class Wnetrze
         double? best = null;
         foreach (var p in d.Podlogi)
         {
-            if (s < p.S[0] || s > p.S[1] || p.Profil != null) continue;
+            if (s < p.S[0] || s > p.S[1] || p.Pochyla) continue;
             if (p.X is { Length: 2 } && (x < p.X[0] || x > p.X[1])) continue;
             if (WOtworze(p.Nazwa, x, s)) continue;
             double spod = p.H - 0.03;
@@ -147,7 +152,7 @@ public class Wnetrze
         lim = Math.Min(lim, Dach(x, s, h + OczyMin) - h - Glowa);
         double min = OczyMin;
         // to, co wisi pod sufitem nisko (kanał nad mechanikiem 1,53 m nad pokładem): przechodzi się pod tym schylonym
-        foreach (var p in d.Przeszkody)
+        foreach (var p in Przeszkody)
         {
             double dol = p[4] - h;
             if (dol < Schyl || dol > oczy + Glowa + 0.05) continue;
@@ -186,39 +191,31 @@ public class Wnetrze
         return h + a;
     }
 
-    /// <summary>Czy (x, s) leży w którymś otworze podłogi; hOtw = wysokość tej podłogi.</summary>
-    bool PodOtworem(double x, double s, out double hOtw)
-    {
-        hOtw = 0;
-        foreach (var o in d.OtworyPodlog)
-            if (x > o.X[0] && x < o.X[1] && s > o.S[0] && s < o.S[1])
-            {
-                var pd = d.Podlogi.Find(q => q.Nazwa == o.Podloga);
-                if (pd != null) { hOtw = pd.H; return true; }
-            }
-        return false;
-    }
+    static double Wysokosc(GeoPodloga p, double x, double s) =>
+        p.Profil is { Length: > 1 } ? Profil(p.Profil, s) : p.ProfilX is { Length: > 1 } ? Profil(p.ProfilX, x) : p.H;
 
-    /// <summary>Czy (x, s) leży nad/pod otworem schodków w pokładzie, z zapasem m.</summary>
-    public bool WOtworzePokladu(double x, double s, double m)
-    {
-        foreach (var o in d.OtworyPodlog) if (x > o.X[0] - m && x < o.X[1] + m && s > o.S[0] - m && s < o.S[1] + m) return true;
-        return false;
-    }
+    /// <summary>Czy (x, s) leży na schodkach 53 (pod drzwiami na pokład lotniczy), z zapasem m.</summary>
+    public bool NaSchodkach(double x, double s, double m) =>
+        schodki is { } p && x > p.X![0] - m && x < p.X[1] + m && s > p.S[0] - m && s < p.S[1] + m;
 
-    /// <summary>Na schodkach pod otworem, ale bliżej niż m od ich bocznej krawędzi (stamtąd spada się obok).</summary>
-    public bool PrzyKrawedziSchodkow(double x, double s, double m)
-    {
-        foreach (var o in d.OtworyPodlog) if (s > o.S[0] && s < o.S[1] && (Math.Abs(x - o.X[0]) < m || Math.Abs(x - o.X[1]) < m)) return true;
-        return false;
-    }
+    /// <summary>Na schodkach 53, ale bliżej niż m od ich bocznej krawędzi (stamtąd spada się obok).</summary>
+    public bool PrzyKrawedziSchodkow(double x, double s, double m) => NaSchodkach(x, s, 0) && (s < schodki!.S[0] + m || s > schodki.S[1] - m);
 
     bool WOtworze(string podl, double x, double s)
     {
-        if (KlapaZamknieta?.Invoke() == true) return false;
         foreach (var o in d.OtworyPodlog)
             if (o.Podloga == podl && x > o.X[0] && x < o.X[1] && s > o.S[0] && s < o.S[1]) return true;
         return false;
+    }
+
+    /// <summary>Podprowadzenie do drzwi nad schodkami 53: idący w poprzek (dx) na wysokości drzwi dostaje krok wzdłuż kadłuba
+    /// (nie dłuższy niż |dx|) w stronę ich środka. Przejście ma ±10 cm luzu.</summary>
+    public double KuDrzwiomPokladu(double x, double h, double s, double dx)
+    {
+        if (schodki is not { } p || Math.Abs(dx) < 1e-9) return 0;
+        double r = (p.S[0] + p.S[1]) / 2 - s, xd = p.X![1], wejscie = dx > 0 ? p.X[0] - 0.15 : xd - 0.1;
+        if (Math.Abs(r) < 0.05 || Math.Abs(r) > (p.S[1] - p.S[0]) / 2 + 0.05 || x < wejscie || x > (dx > 0 ? xd : xd + 0.35) || dx < 0 && h < p.ProfilX![^1][1] - 0.1) return 0;
+        return Math.Clamp(r, -Math.Abs(dx), Math.Abs(dx));
     }
 
     static double Profil(double[][] pr, double s)
@@ -312,19 +309,25 @@ public class Wnetrze
     /// Do 2026-12-21 z kuchni siadało się przez podłogę na miejsce pilota, mechanika, radia, nawigatora i radaru.</summary>
     public bool FotelDostepny(double h, double ox, double oh, double os) => !(Strop(ox, os, h) is double st && st < oh - 0.5);
 
-    /// <summary>Nachylenie schodków / pomostu pod stopami (m w górę na m drogi wzdłuż kadłuba); 0 na płaskiej podłodze.</summary>
-    public double Nachylenie(double x, double s, double h)
+    /// <summary>Nachylenie schodków / pomostu pod stopami (m w górę na m drogi); 0 na płaskiej podłodze.
+    /// wPoprzek = schodki wznoszą się w poprzek kadłuba (53), a nie wzdłuż.</summary>
+    public double Nachylenie(double x, double s, double h, out bool wPoprzek)
     {
+        wPoprzek = false;
         foreach (var p in d.Podlogi)
         {
-            if (p.Profil is not { Length: > 1 } || s < p.S[0] || s > p.S[1]) continue;
+            if (!p.Pochyla || s < p.S[0] || s > p.S[1]) continue;
             if (p.X is { Length: 2 } && (x < p.X[0] || x > p.X[1])) continue;
-            if (Math.Abs(Profil(p.Profil, s) - h) > 0.05) continue;
-            double a = Math.Max(s - 0.05, p.S[0]), b = Math.Min(s + 0.05, p.S[1]);
-            return Math.Abs(Profil(p.Profil, b) - Profil(p.Profil, a)) / Math.Max(b - a, 1e-6);
+            if (Math.Abs(Wysokosc(p, x, s) - h) > 0.05) continue;
+            wPoprzek = p.Profil == null;
+            var pr = p.Profil ?? p.ProfilX!; double q = wPoprzek ? x : s;
+            double a = Math.Max(q - 0.05, pr[0][0]), b = Math.Min(q + 0.05, pr[^1][0]);
+            return Math.Abs(Profil(pr, b) - Profil(pr, a)) / Math.Max(b - a, 1e-6);
         }
         return 0;
     }
+
+    public double Nachylenie(double x, double s, double h) => Nachylenie(x, s, h, out _);
 
     /// <summary>Podprowadzenie do drzwi: idący wzdłuż (ds) stanął na grodzi, a zahacza ciałem o otwór drzwi — zwraca krok w bok
     /// (nie dłuższy niż |ds|) w stronę ich środka. Bez tego trzeba było trafić w drzwi z dokładnością ±14 cm.</summary>
@@ -368,7 +371,7 @@ public class Wnetrze
                 if (Math.Abs(x - dr[0]) < dr[1] / 2 && y > dr[2] && y < dr[2] + dr[3]) dx = dr[1] / 2 - Math.Abs(x - dr[0]);   // w drzwiach: futryna
             K(Math.Sqrt(ds * ds + dx * dx), new W3(x, y, g.S));
         }
-        foreach (var p in d.Przeszkody)
+        foreach (var p in Przeszkody)
         {
             double cx = Math.Clamp(x, p[0], p[1]), cy = Math.Clamp(y, p[4], p[5]), cs = Math.Clamp(s, p[2], p[3]);
             K(Math.Sqrt((x - cx) * (x - cx) + (y - cy) * (y - cy) + (s - cs) * (s - cs)), new W3(cx, cy, cs));
@@ -388,7 +391,7 @@ public class Wnetrze
         if (n.X == 0)
             for (double q = 0.02; q < best; q += 0.02)
                 if (PolSzer(p.Z + n.Z * q, p.Y + n.Y * q) < Math.Abs(p.X) + 0.02 || n.Z != 0 && !Przejscie(p.X, p.Z, p.Z + n.Z * q, p.Y - 0.4)) { best = q; break; }
-        foreach (var b in d.Przeszkody)
+        foreach (var b in Przeszkody)
         {   // promień wzdłuż osi: pozostałe dwie współrzędne w pudle
             bool wx = p.X > b[0] && p.X < b[1], ws = p.Z > b[2] && p.Z < b[3], wy = p.Y > b[4] && p.Y < b[5];
             double q = n.X != 0 ? (wy && ws ? (n.X > 0 ? b[0] - p.X : p.X - b[1]) : -1)
@@ -425,7 +428,7 @@ public class Wnetrze
     public bool Kolizja(double x, double s, double h)
     {
         double glowa = Math.Min(h + 1.7, Strop(x, s, h) ?? double.MaxValue);   // meble piętro wyżej nie przeszkadzają
-        foreach (var p in d.Przeszkody)
+        foreach (var p in Przeszkody)
         {
             if (p[5] < h + 0.3 || p[4] > glowa) continue;
             if (p[4] - h >= Schyl) continue;   // wisi nad głową — pod spodem przechodzi się schylonym (Oczy)

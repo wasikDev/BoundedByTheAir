@@ -591,18 +591,18 @@ public partial class Kokpit : Node3D
 
     public int Celuj(Vector3 poczatek, Vector3 kierunek, float zasieg = ZasiegReki)
     {
-        int best = -1, klapa = Kabina.Jest("WLAZ_53") ? Kabina.I("WLAZ_53") : -1, ogien = Kabina.Jest("OGIEN") ? Kabina.I("OGIEN") : -1;
+        int best = -1, drzwi = Kabina.Jest("WLAZ_53") ? Kabina.I("WLAZ_53") : -1, ogien = Kabina.Jest("OGIEN") ? Kabina.I("OGIEN") : -1;
         float bq = 1e9f, zasRek = zasieg, q0 = 0;
         bool bezBryly = false;
         foreach (var e in elementy)
         {
             if (e.Kotwica == null || e.Promien <= 0) continue;
-            // klapa schodków leży na podłodze: stojący ma do niej ok. 1,7 m od oczu (schyla się po nią) — większy zasięg
+            // drzwi nad schodkami: otwarte skrzydło odsuwa się od pokładu, a z podłogi przejścia jest wysoko — większy zasięg
             // ogień w kadłubie pali się nisko (0,25–0,4 m nad podłogą): z oczu stojącego to 1,3–1,5 m — poza zasięgiem ręki 1,25 m,
             // przez co gaszenie nigdy nie łapało celu (zgłoszenie 2026-12-15). Strumień CO₂ z lejka sięga ok. 1 m dalej niż ręka.
             bool wlaz = Array.IndexOf(iWl, e.Idx) >= 2;   // włazy: krok do framugi wlicza się w zasięg ręki
             var otw = wlaz ? UchwytOtwartego(e.Idx) : null;
-            zasieg = e.Idx == klapa ? 2.1f : e.Idx == ogien ? 2.6f : wlaz ? 1.7f : zasRek;
+            zasieg = e.Idx == drzwi ? 1.9f : e.Idx == ogien ? 2.6f : wlaz ? 1.7f : zasRek;
             // zapas dookoła przełącznika liczony od środka widocznej części, nie od osi w płycie: inaczej łapało pod dźwigienką, a nad nią nie
             var widac = otw == null && PoprawionyZapas ? SrodekBryly(e, poczatek, kierunek) : null;
             for (int k = -1; k < e.Kotwice.Count; k++)

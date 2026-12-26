@@ -45,9 +45,9 @@ public partial class Gra
         boty.Chod = new ChodBota(geo.Wnetrze)
         {
             Yaw = KierFoteli[f],
-            KtosNaKlapie = _ =>
+            KtosNaSchodkach = _ =>
             {
-                foreach (var g in siec.Gracze.Values) if (g.Fotel < 0 && g.Postawa < PozaSamolotem.KodStoi && wn.WOtworzePokladu(g.Poz.X, g.Poz.Z, 0.15)) return true;
+                foreach (var g in siec.Gracze.Values) if (g.Fotel < 0 && g.Postawa < PozaSamolotem.KodStoi && wn.NaSchodkach(g.Poz.X, g.Poz.Z, 0.15)) return true;
                 return false;
             },
             Mnoznik = p =>

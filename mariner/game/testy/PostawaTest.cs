@@ -525,7 +525,7 @@ static class PostawaTest
         void Sprawdz(PostawaZalogi p)
         {
             var c = p.Srodek;
-            if (poprz is W3 pp && Math.Abs(pp.Z - c.Z) < 0.5 && !wn.Przejscie(c.X, pp.Z, c.Z, c.Y - 0.4) && !wn.Przejscie(pp.X, pp.Z, c.Z, pp.Y - 0.4)) przezGrodz++;
+            if (poprz is W3 pp && Math.Abs(pp.Z - c.Z) < 0.5 && !wn.Przejscie(c.X, pp.Z, c.Z, c.Y - 0.3) && !wn.Przejscie(pp.X, pp.Z, c.Z, pp.Y - 0.3)) przezGrodz++;
             poprz = c;
             double wyst = Math.Abs(c.X) - wn.PolSzer(c.Z, c.Y);
             if (double.IsNaN(c.X + c.Y + c.Z) || wyst > 0.01) { wSrodku = false; gorszy = Math.Max(gorszy, double.IsNaN(wyst) ? 99 : wyst); }
@@ -600,11 +600,11 @@ static class PostawaTest
             S("lądowanie: nikt nie kończy w meblu", wMeblu, 0, 0);
             S("lądowanie: zawsze na podłodze", uniesiony, 0, 0);
         }
-        {   // otwarta klapa pod nogami: spada na schodki, nie przeskakuje w jednej klatce
-            var p = new PostawaZalogi(); p.Spadnij(new W3(0.45, 2.25, 5.85));
+        {   // w drzwiach nad schodkami 53 rzuciło nim: spada na schodki, nie przeskakuje w jednej klatce
+            var p = new PostawaZalogi(); p.Spadnij(new W3(-0.5, 2.25, 6.4));
             W3 st = default; for (int i = 0; i < 120 * 5 && p.S == PostawaZalogi.Stan.Leci; i++) st = p.KrokLotu(Dt, F(0, -1, 0), W3.Zero, W3.Zero, cm, wn);
-            S("spada przez klapę: leży (1)", (int)p.S, 1, 1);
-            S("spada przez klapę: niżej niż pokład lotniczy", st.Y, 0.74, 1.8, "m");
+            S("spada na schodki: leży (1)", (int)p.S, 1, 1);
+            S("spada na schodki: niżej niż pokład lotniczy", st.Y, 0.74, 1.8, "m");
         }
         {   // zabity: pada, nie wstaje, nie chwyta się
             var p = new PostawaZalogi { Bezwladny = true, Chwyt = true };

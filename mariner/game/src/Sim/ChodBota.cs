@@ -1,6 +1,6 @@
 // Bot chodzący po kadłubie (od 2026-12-22, prośba usera: mechanik ma dochodzić do naprawy, a nie pojawiać się na miejscu).
 // Trasa: A* po siatce 4 cm z tych samych reguł co chód gracza (Wnetrze.Ruch: podłogi, drzwi, meble, schodki), wygładzona do
-// odcinków prostych; liczona w tle, żeby host nie gubił klatek. Klapę schodków 53 bot otwiera przed sobą i zamyka za sobą.
+// odcinków prostych; liczona w tle, żeby host nie gubił klatek. Drzwi nad schodkami 53 bot otwiera przed sobą i zamyka za sobą.
 using System;
 using System.Collections.Generic;
 using System.Threading.Tasks;
@@ -9,9 +9,9 @@ namespace Mariner.Sim;
 
 public static class TrasaZalogi
 {
-    const double Siatka = 0.04, MaxStopien = 0.32;   // podest pilotów i próg dźwigara mają 0,30 m; bokiem na schodki się nie wchodzi
+    const double Siatka = 0.04, MaxStopien = 0.32;   // podest pilotów i próg dźwigara mają 0,30 m
 
-    /// <summary>Punkty stóp od startu do celu (oba na podłodze); null = nie da się dojść. wn musi mieć klapę otwartą (KlapaZamknieta = null).</summary>
+    /// <summary>Punkty stóp od startu do celu (oba na podłodze); null = nie da się dojść. wn musi mieć drzwi otwarte (DrzwiZamkniete = null).</summary>
     public static List<W3>? Znajdz(Wnetrze wn, W3 start, W3 cel)
     {
         static (int, int, int) Klucz(W3 p) => ((int)Math.Round(p.X / Siatka), (int)Math.Round(p.Y / 0.25), (int)Math.Round(p.Z / Siatka));
@@ -49,7 +49,7 @@ public static class TrasaZalogi
     }
 
     /// <summary>Na schodkach zmiana wysokości jest ciągła (nie wchodzi się na nie od spodu ani z boku).</summary>
-    static double Stopien(Wnetrze wn, double x, double s) => wn.WOtworzePokladu(x, s, 0) ? 0.15 : MaxStopien;
+    static double Stopien(Wnetrze wn, double x, double s) => wn.NaSchodkach(x, s, 0) ? 0.15 : MaxStopien;
 
     static List<W3> Wygladz(Wnetrze wn, List<W3> p)
     {
@@ -83,16 +83,16 @@ public static class TrasaZalogi
 public class ChodBota
 {
     public const double Predkosc = 1.2;      // (zgadnięte) m/s; gracz idzie 1,4
-    readonly Wnetrze wn;                     // własna kopia z klapą „otwartą”: trasa prowadzi przez schodki, klapę otwiera bot
+    readonly Wnetrze wn;                     // własna kopia z drzwiami „otwartymi”: trasa prowadzi przez schodki, drzwi otwiera bot
     public ChodBota(GeoWnetrze dane) { wn = new Wnetrze(dane); }
 
-    public double CzekaNaKlape;              // s czekania, aż człowiek zejdzie z klapy (0 = nie czeka); bot wtedy prosi o zejście
+    public double CzekaNaDrzwi;              // s czekania, aż człowiek zejdzie ze schodków (0 = nie czeka); bot wtedy prosi o zejście
     public bool PozaFotelem;                 // idzie albo pracuje; false = siedzi na stanowisku
     public W3 Poz;                           // stopy, układ modelu
     public double Yaw;                       // jak u gracza: 0 = przodem do dziobu
     public bool WTle = true;                 // testy: false = trasa liczona od razu
     // połączenia z grą (testy zostawiają puste)
-    public Func<W3, bool>? KtosNaKlapie;     // człowiek stoi na klapie albo na schodkach — nie ruszać jej
+    public Func<W3, bool>? KtosNaSchodkach;     // człowiek stoi na schodkach albo w drzwiach — nie ruszać ich
     public Func<W3, double>? Mnoznik;        // woda, mijanie ludzi
     W3 cel; bool maCel; List<W3>? trasa; int nr; Task<List<W3>?>? zadanie; bool otworzylem;
 
@@ -108,7 +108,7 @@ public class ChodBota
     public void Reset(StanKabiny? k = null)
     {
         PozaFotelem = false; maCel = false; trasa = null; zadanie = null;
-        if (k != null) ZamknijKlape(k, true);
+        if (k != null) ZamknijDrzwi(k, true);
     }
 
     /// <summary>Trasa do c, a gdy c jest odgrodzone (kabina toalety nie ma w modelu wejścia) — do osi kadłuba na tej samej stacji.</summary>
@@ -132,13 +132,13 @@ public class ChodBota
             zadanie = null;
             if (trasa.Count == 1) Poz = c;
         }
-        ZamknijKlape(k, false);
-        double bylo = CzekaNaKlape; CzekaNaKlape = 0;
+        ZamknijDrzwi(k, false);
+        double bylo = CzekaNaDrzwi; CzekaNaDrzwi = 0;
         if (nr >= trasa.Count) return true;
         if (!mozeIsc) return false;
-        if (KlapaPrzedNami() is W3 otw && Klapa(k) == 0)
+        if (DrzwiPrzedNami() is W3 otw && Drzwi(k) == 0)
         {
-            if (KtosNaKlapie?.Invoke(otw) == true) { CzekaNaKlape = bylo + dt; return false; }   // czeka, aż człowiek zejdzie z klapy
+            if (KtosNaSchodkach?.Invoke(otw) == true) { CzekaNaDrzwi = bylo + dt; return false; }   // czeka, aż człowiek zejdzie
             k.Ustaw(Kabina.I("WLAZ_53"), 1); otworzylem = true;
         }
         double nach = wn.Nachylenie(Poz.X, Poz.Z, Poz.Y);
@@ -158,12 +158,12 @@ public class ChodBota
 
     public void Obroc(double yaw, double dt) => Yaw += Math.IEEERemainder(yaw - Yaw, 2 * Math.PI) * Math.Min(1, dt / 0.15);
 
-    static int Klapa(StanKabiny k) => k.Poz(Kabina.I("WLAZ_53"));
+    static int Drzwi(StanKabiny k) => k.Poz(Kabina.I("WLAZ_53"));
 
-    /// <summary>Punkt schodków pod klapą na najbliższych 0,8 m trasy (albo tu, gdzie bot stoi).</summary>
-    W3? KlapaPrzedNami()
+    /// <summary>Punkt schodków pod drzwiami na najbliższych 0,8 m trasy (albo tu, gdzie bot stoi).</summary>
+    W3? DrzwiPrzedNami()
     {
-        if (wn.WOtworzePokladu(Poz.X, Poz.Z, 0)) return Poz;
+        if (wn.NaSchodkach(Poz.X, Poz.Z, 0)) return Poz;
         double zost = 0.8; var a = Poz;
         for (int i = nr; i < trasa!.Count && zost > 0; i++)
         {
@@ -171,19 +171,19 @@ public class ChodBota
             for (double t = 0; t <= Math.Min(l, zost); t += 0.05)
             {
                 var p = a + d * (l > 1e-6 ? t / l : 0);
-                if (wn.WOtworzePokladu(p.X, p.Z, 0)) return p;
+                if (wn.NaSchodkach(p.X, p.Z, 0)) return p;
             }
             zost -= l; a = trasa[i];
         }
         return null;
     }
 
-    void ZamknijKlape(StanKabiny k, bool odRazu)
+    void ZamknijDrzwi(StanKabiny k, bool odRazu)
     {
         if (!otworzylem) return;
-        if (Klapa(k) == 0) { otworzylem = false; return; }       // ktoś już zamknął
-        if (!odRazu && (wn.WOtworzePokladu(Poz.X, Poz.Z, 0.5) || trasa != null && KlapaPrzedNami() != null)) return;
-        if (KtosNaKlapie?.Invoke(Poz) == true) return;
+        if (Drzwi(k) == 0) { otworzylem = false; return; }       // ktoś już zamknął
+        if (!odRazu && (wn.NaSchodkach(Poz.X, Poz.Z, 0.5) || trasa != null && DrzwiPrzedNami() != null)) return;
+        if (KtosNaSchodkach?.Invoke(Poz) == true) return;
         k.Ustaw(Kabina.I("WLAZ_53"), 0); otworzylem = false;
     }
 }

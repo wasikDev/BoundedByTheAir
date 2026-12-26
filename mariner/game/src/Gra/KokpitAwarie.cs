@@ -32,7 +32,7 @@ public partial class Kokpit
         ["RADIO_LAMPY"] = (Array.Empty<Ruch>(), "AW_LAMPY", 0.15f),
         ["PODKLADKA_L"] = (Array.Empty<Ruch>(), "AW_PODKLADKA_L", 0.17f),
         ["PODKLADKA_P"] = (Array.Empty<Ruch>(), "AW_PODKLADKA_P", 0.17f),
-        ["WLAZ_53"] = (new[] { new Ruch("AW_WLAZ_53", new Vector3(0, 0, 1), false, new[] { 0f, 180f }) }, "AW_WLAZ_53_UCHWYT", 0.12f),
+        ["WLAZ_53"] = (new[] { new Ruch("AW_WLAZ_53", new Vector3(0, 1, 0), false, new[] { 0f, -90f }) }, "AW_WLAZ_53_UCHWYT", 0.12f),
     };
 
     // uchwyty gaśnic (AN: bombardier, mechanik, przejście przy pokładzie lotniczym 5 lb, kadłub tylny przed wieżyczką grzbietową;
@@ -198,7 +198,7 @@ public partial class Kokpit
         Bryla(lampy, new BoxMesh { Size = new Vector3(0.018f, 0.012f, 0.09f) }, czarny, new Vector3(0, 0.066f, 0));
         lampy.AddChild(new Label3D { Text = "SPARE TUBES", FontSize = 64, OutlineSize = 0, PixelSize = 0.018f / 64, Modulate = new Color(0.85f, 0.83f, 0.74f), Position = new Vector3(-0.0855f, -0.025f, 0), RotationDegrees = new Vector3(0, -90, 0), DoubleSided = false });
 
-        ZbudujZejscie();   // klapa, rama i drabinka zejścia do kuchni (KokpitZejscie.cs)
+        ZbudujZejscie();   // schodki do kuchni, ścianka i drzwi (KokpitZejscie.cs)
 
         // ogień i przeciek: kotwice przesuwane w PokazAwarie (daleko, gdy nic się nie dzieje)
         ogienWezel = Wezel("AW_OGIEN", new Vector3(0, -50, 0));
