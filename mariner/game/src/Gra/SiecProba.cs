@@ -140,6 +140,7 @@ public partial class Gra
                 .Select(g => { var i = g.Id == siec.MojeId ? ja : g; return $"{g.Nazwa}:{i.Postawa}:{i.Srodek.Round()}:{i.Obnizenie:F1}"; }).ToArray(),
             ["wlazy"] = Wlazy.Def.ToDictionary(w => w.Id, w => sys.K.Poz(Kabina.I(w.Id))),
             ["dziury"] = dziury.Count,
+            ["szyby"] = wiz.Szyby.Lista.Select(x => $"{(int)x.N.W}:{x.P.X:F2},{x.P.Y:F2},{x.P.Z:F2},{x.P.W:F3}").ToArray(),   // przestrzeliny szyb: tafla i miejsce
             ["amunicja"] = new object[] { siec.StojakAmunicji, siec.Gracze.Values.Count(g => g.Niesie) },
             ["km"] = strz.St.Values.ToDictionary(k => k.Klucz, k => new object[] { k.Spust, (int)k.Km.Stan, k.Km.Amunicja, k.Km.Skrzynki, Math.Round(k.Az, 3), Math.Round(k.El, 3) }),
             ["pogoda"] = new object[] { Sim.Pogoda.Kod, Sim.Pogoda.Ziarno, Math.Round(Sim.Pogoda.WiatrZ, 1), Math.Round(Sim.Pogoda.WiatrKt, 1) },
