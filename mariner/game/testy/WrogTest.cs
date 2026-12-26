@@ -182,7 +182,7 @@ static class WrogTest
         Krok(40);
         S("silnik P po 40 s bez przewodu", y.Dziala[1] ? 1 : 0, 0, 0);
         S("silnik L dalej pracuje", y.Dziala[0] ? 1 : 0, 1, 1);
-        S("miejsce pracy przy włazie w skrzydle", pp.MiejscePracy() is W3 m ? m.X : -9, 0.8, 1.0);
+        S("miejsce pracy w przejściu przy dźwigarze", pp.MiejscePracy() is W3 m ? m.Z : -9, 7.2, 7.9);
         S("naprawa przewodu przy włazie", y.NaprawInstalacje(Nr("PALIWO_P"), new W3(0.6, 2.4, 7.7), s) != null ? 1 : 0, 1, 1);
         // linka lotki za gondolą — nie do naprawy w locie
         var ll = y.Instalacje[Nr("LINKA_LOT")];

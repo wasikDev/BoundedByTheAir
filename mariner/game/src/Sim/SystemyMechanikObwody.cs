@@ -179,12 +179,16 @@ public partial class Systemy
         }
     }
 
+    /// <summary>Ostatnio wybity bezpiecznik do pokazania: numer obwodu + 1, wyżej licznik wybić (·32).</summary>
+    public int WybityNr;
+
     void Wybij(int n, string przyczyna)
     {
         int id = Kabina.I(Kabina.IdObwodu(n));
         if (!K.Wl(id) && K.W[id] < 0.5f) return;
         K.Ustaw(id, 0);
         obwWybityO[n] = Zegar;
+        WybityNr = n + 1 + 32 * ((WybityNr / 32 + 1) % 64);
         Meldunki.Add($"Mechanik: wybiło bezpiecznik {Kabina.IdObwodu(n)[7..]} na tablicy 28-22 ({Kabina.Obwody[n].Nazwa}) — {przyczyna}.{(MechanikAI ? " Za chwilę wcisnę." : " Odczekać ok. 20 s i wcisnąć.")}");
     }
 

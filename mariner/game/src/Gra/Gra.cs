@@ -331,6 +331,7 @@ public partial class Gra : Node3D
         kartka.Nadaj += NadajWybrana;
         kartka.Przerwij += () => siec.WyslijPolecenie(Siec.PolDepesza, -1);
         kartka.Dziennik = dziennikRadia;
+        ZbudujAwarieWnetrza();   // GraNaprawa.cs: uszkodzenia na ścianach, ogień, przepalenia, naprawa z bliska
         hud.Start += Rozpocznij;
         BotyPrzygotuj();
         RozkazyPrzygotuj();
@@ -1196,6 +1197,7 @@ public partial class Gra : Node3D
         t[Tel.CelX] = (float)mi.CelX; t[Tel.CelZ] = (float)mi.CelZ; t[Tel.CelKurs] = (float)mi.CelKursDeg; t[Tel.CelKt] = (float)mi.CelKt;
         t[Tel.SektorNam] = (float)mi.SektorNamiarDeg; t[Tel.SektorOdl] = (float)mi.SektorOdlKm;
         t[Tel.PozarL] = (float)y.PozarSilnika[0]; t[Tel.PozarP] = (float)y.PozarSilnika[1];
+        t[Tel.Przepal] = Przepalenia.Maska(y); t[Tel.Wybity] = y.WybityNr;
         t[Tel.OsmolL] = (float)y.Osmolenie[0]; t[Tel.OsmolP] = (float)y.Osmolenie[1];
         t[Tel.PozarKad] = (float)y.PozarKadluba; t[Tel.PozarMiejsce] = y.PozarMiejsce;
         for (int k = 0; k < 5; k++) t[Tel.Woda0 + k] = (float)y.Woda[k];
@@ -1287,7 +1289,7 @@ public partial class Gra : Node3D
         {   // w fotelu (poza wieżyczkami i burtami) kursor do klikania; Alt trzymany = rozglądanie myszą
             int mf = MojFotel();
             bool stanowiskoBroni = mf >= 0 && (KluczeFoteli[mf].StartsWith("turret") || KluczeFoteli[mf].StartsWith("waist")) || celownikWidok || lornetka;
-            bool chce = mapa.Visible || kartka.Visible || mf >= 0 && !stanowiskoBroni && !Zewnatrz && !DrazekMyszy && !Input.IsKeyPressed(Key.Alt) && (zrzut == "" || myszTest != null);
+            bool chce = mapa.Visible || kartka.Visible || WidokNaprawy >= 0 || mf >= 0 && !stanowiskoBroni && !Zewnatrz && !DrazekMyszy && !Input.IsKeyPressed(Key.Alt) && (zrzut == "" || myszTest != null);
             if (chce != kursor || Input.MouseMode != (chce ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured))
             {
                 Input.MouseMode = chce ? Input.MouseModeEnum.Visible : Input.MouseModeEnum.Captured;
@@ -1504,6 +1506,7 @@ public partial class Gra : Node3D
             kokpit.PozWlasna = poz; kokpit.KursWlasny = Math.Atan2(dziob.X, -dziob.Z);
         }
         kokpit.PokazPrzyrzady(tel, sys.K, delta);
+        AwarieWnetrzaKlatka(tel, (float)delta);
         AlarmyKrok(tel, delta);
         dzwiek.Aktualizuj(tel, !KameraPoza, delta);
         bool przyRadiu = PrzyStanowisku("radio", 0.45f, 4.95f);
@@ -1535,7 +1538,8 @@ public partial class Gra : Node3D
         // a gracz na za dużego; z zewnątrz szerzej
         fovAkt = Mathf.Lerp(fovAkt, zoomFov, 1 - Mathf.Exp(-12f * (float)delta));
         CelownikKamera(ref kamSw, ref kamBaza, poz, q, tel);   // GraCelownik.cs: widok przez celownik bombowy
-        kamera.Fov = fovZrzutu > 0 ? fovZrzutu : celownikWidok ? celFov : Zewnatrz ? 70f : WidokLornetki ? FovLornetki : fovAkt;
+        NaprawaKamera(ref kamSw, ref kamBaza, poz, q);   // GraNaprawa.cs: głowa pochylona do naprawianego odcinka
+        kamera.Fov = fovZrzutu > 0 ? fovZrzutu : celownikWidok ? celFov : Zewnatrz ? 70f : WidokLornetki ? FovLornetki : FovNaprawy(fovAkt);
         kamera.GlobalTransform = new Transform3D(kamBaza, SamolotWizual.Wek(kamSw - poczatek));
 
         {
@@ -1615,7 +1619,7 @@ public partial class Gra : Node3D
         {
             int mfm = MojFotel();
             int nauka = hud.PokazMisje(ostatniaTel, mfm >= 0 && mfm < KluczeFoteli.Count ? KluczeFoteli[mfm] : "", sys.K);
-            kokpit.Podswietl(KameraPoza || hud.Czysty || hud.MenuWidoczne ? -1 : nauka, czasGry);
+            kokpit.Podswietl(KameraPoza || hud.Czysty || hud.MenuWidoczne ? -1 : pokazGasnice >= 0 ? pokazGasnice : nauka, czasGry);
         }
         if (audytKlikow != "" && czasGry > 2) { kokpit.AudytKlikow(audytKlikow, Fotele, KluczeFoteli); audytKlikow = ""; GetTree().Quit(); }
         // celownik: element kabiny pod wzrokiem (stojąc też — zasada: przyciski klikalne bez „wchodzenia na stanowisko”)
@@ -1628,7 +1632,7 @@ public partial class Gra : Node3D
             var doModelu = kokpit.GlobalTransform.AffineInverse();
             var dir = (doModelu.Basis * kamera.ProjectRayNormal(pozKursora)).Normalized();
             var oko = doModelu * kamera.GlobalPosition;
-            celEl = przeciagany >= 0 ? przeciagany : DrazekTrzyma || lornetka ? -1 : kokpit.Celuj(oko, dir);
+            celEl = przeciagany >= 0 ? przeciagany : DrazekTrzyma || lornetka || WidokNaprawy >= 0 ? -1 : kokpit.Celuj(oko, dir);
         }
         while (meldunki.Count > 0 && czasGry - meldunki[0].Czas > 14) meldunki.RemoveAt(0);
         hud.Lornetka = lornetka;
@@ -1643,7 +1647,7 @@ public partial class Gra : Node3D
     /// <summary>Zmiana elementu kabiny przez tego gracza: od razu lokalnie (bez czekania na hosta), potem do hosta.</summary>
     void UstawElement(int idx, float v)
     {
-        MojaDlon(idx);
+        MojaDlon(idx); GasnicaRuszona(idx, v);
         if (siec.JestHostem) { siec.UstawElement(idx, v); return; }
         sys.K.Ustaw(idx, v);
         zmienioneLokalnie[idx] = Time.GetTicksMsec() / 1000.0;
@@ -2181,7 +2185,7 @@ public partial class Gra : Node3D
     public override void _UnhandledInput(InputEvent e)
     {
         if (!gra || hud.MenuWidoczne) return;
-        if (CelownikWejscie(e) || LornetkaWejscie(e) || DrazekWejscie(e)) return;
+        if (NaprawaWejscie(e) || CelownikWejscie(e) || LornetkaWejscie(e) || DrazekWejscie(e)) return;
         if (!Sprawny() && e is InputEventMouseButton { ButtonIndex: MouseButton.Left or MouseButton.Right }) return;   // nieprzytomny i zabity nie klika
         // kabina: LPM klik / przeciąganie dźwigni, PPM w dół, kółko ±
         if (e is InputEventMouseButton kb && !Zewnatrz)
@@ -2203,6 +2207,7 @@ public partial class Gra : Node3D
                 if (d.Sprezyna >= 0 && kb.ButtonIndex is MouseButton.Left or MouseButton.Right) sprezynowy = celEl;
                 if (kb.ButtonIndex == MouseButton.Left)
                 {
+                    if (celEl == IOgien) GasnicaOdruch();
                     if (d.Rodzaj == RodzajEl.Przelacznik) KlikKabiny(celEl, 1, true);
                     else { przeciagany = celEl; przeciaganyV = sys.K.W[celEl]; if (d.Rodzaj == RodzajEl.Chwilowy) UstawElement(celEl, 1); }
                 }
@@ -2825,7 +2830,9 @@ public static class Tel
         // od 2026-12-24: prędkość pozioma po wodzie, kt (IAS na kotwicy to sam wiatr)
         PoWodzie = 301,
         // od 2026-12-24: osmolenie osłon silników po pożarze 0..1 (Systemy.Osmolenie)
-        OsmolL = 302, OsmolP = 303, Ile = 304;
+        OsmolL = 302, OsmolP = 303,
+        // od 2026-12-26: przepalone urządzenia (Przepalenia.Maska) i ostatnio wybity bezpiecznik (Systemy.WybityNr)
+        Przepal = 304, Wybity = 305, Ile = 306;
     public const int OkrIle = 3, OkrOgien = 1, OkrZniszczone = 2, OkrStrzal = 4;
     public const int CelZas = 1, CelMa = 2, CelPdi = 4, CelSeria = 8;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;
