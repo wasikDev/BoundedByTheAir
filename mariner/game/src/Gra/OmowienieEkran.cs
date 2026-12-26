@@ -68,11 +68,12 @@ public partial class OmowienieEkran : Control
 
         float y = 152;
         Pole(30, y, "1. ZADANIE", $"patrol, sektor {R.SektorNam:000}° / {R.SektorOdlKm:F0} km ({R.SektorOdlKm / 1.852:F0} Mm)");
+        if (R.Koncowy && R.OcenaLotu() is var ol && ol != RaportMisji.Ocena.Brak) T(30, y + 40, "   OCENA LOTU:  " + RaportMisji.Slownie(ol), 13, ol is RaportMisji.Ocena.BardzoDobrze or RaportMisji.Ocena.Dobrze ? Zielona : Pieczec, true);
         Pole(30, y + 20, "   GODZ. RAPORTU", RaportMisji.Godz(R.Zegar) + (R.Koncowy ? "" : "   (etap: " + Misja.OpisEtapu(R.Etap) + ")"));
         // pieczęć wyniku
         string wynik = R.Wynik();
-        var kol = wynik == "ZADANIE WYKONANE" ? Zielona : Pieczec;
-        float pw = Mathf.Min(290, wynik.Length * 9.5f + 26);
+        var kol = wynik is "ZADANIE WYKONANE" or "ZAŁOGA URATOWANA" ? Zielona : Pieczec;
+        float pw = Mathf.Min(wynik.Length > 30 ? 330 : 290, wynik.Length * 9.5f + 26);
         var pr = new Rect2(p0 + new Vector2(730 - pw, 140) * sk, new Vector2(pw, 42) * sk);
         DrawSetTransform(pr.GetCenter(), -0.05f);
         DrawRect(new Rect2(-pr.Size / 2, pr.Size), kol, false, 3);
@@ -192,12 +193,12 @@ public partial class OmowienieEkran : Control
         float yz = 930;
         L(30, yz - 18, 730, yz - 18, Ramka, 0.8f);
         var zal = new List<string>();
-        foreach (var (s, n) in R.Zaloga) zal.Add($"{n} ({s})");
+        foreach (var (s, n, stan) in R.Zaloga) zal.Add($"{n} ({s}{(stan > 0 ? ", " + RanyZalogi.Stopnie[Math.Min(stan, 3)].ToUpperInvariant() : "")})");
         T(30, yz, "ZAŁOGA: " + (zal.Count == 0 ? "—" : string.Join(", ", zal)), 10, Druk, false, HorizontalAlignment.Left, 700);
         T(30, yz + 32, "Dowódca samolotu:", 11, Tusz);
         T(205, yz + 30, Gracz("pilot"), 15, Olowek);   // „podpis”
         L(200, yz + 36, 400, yz + 36, Ramka, 0.6f);
-        T(730, yz + 32, "O — zamknij · F2 — nowy lot (piloci)", 10, Druk, false, HorizontalAlignment.Right, 340);
+        T(730, yz + 32, "O — zamknij", 10, Druk, false, HorizontalAlignment.Right, 340);
     }
 
     void Pole(float x, float y, string et, string v) { T(x, y, et, 11, Druk, true); T(x + 150, y, v, 12, Tusz); }
@@ -231,7 +232,7 @@ public partial class OmowienieEkran : Control
     string Gracz(params string[] stanowiska)
     {
         foreach (var s in stanowiska)
-            foreach (var (st, n) in R!.Zaloga) if (st == s) return n;
+            foreach (var (st, n, _) in R!.Zaloga) if (st == s) return n;
         return "—";
     }
 
