@@ -338,13 +338,13 @@ public partial class MapaNawigatora : Control
         q.Basis = new Basis(Vector3.Up, Mathf.DegToRad(93)) * new Basis(Vector3.Right, Mathf.DegToRad(-90));
         q.Position = new Vector3(-0.80f, 3.0295f, 5.60f);
         korzen.AddChild(q);
-        // kartka z wiatrem na dziś: wolne miejsce z lewej ręki nawigatora, obok arkusza
+        // kartka z wiatrem na dziś: z lewej ręki nawigatora, na brzegu arkusza, przed teczką na mapy (s od 5,984)
         var vpw = new SubViewport { Size = new Vector2I(360, 500), TransparentBg = false, Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Once };
         var kw = new MapaNawigatora { N = n, NaStoleKopia = true, TylkoWiatr = true, Size = new Vector2(360, 500) };
         vpw.AddChild(kw); korzen.AddChild(vpw);
         var qw = new MeshInstance3D { Name = "KartkaWiatru", CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Mesh = new QuadMesh { Size = new Vector2(0.13f, 0.18f) },
             MaterialOverride = new StandardMaterial3D { AlbedoColor = papier, AlbedoTexture = vpw.GetTexture(), Roughness = 0.95f, TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic },
-            Basis = new Basis(Vector3.Up, Mathf.DegToRad(86)) * new Basis(Vector3.Right, Mathf.DegToRad(-90)), Position = new Vector3(-0.76f, 3.0305f, 5.955f), VisibilityRangeEnd = 4 };
+            Basis = new Basis(Vector3.Up, Mathf.DegToRad(86)) * new Basis(Vector3.Right, Mathf.DegToRad(-90)), Position = new Vector3(-0.76f, 3.0305f, 5.918f), VisibilityRangeEnd = 4 };
         korzen.AddChild(qw);
         var tm = new Timer { WaitTime = 2.0, Autostart = true };
         tm.Timeout += () => { m.T = tel(); m.srodek = n.Zliczona; m.QueueRedraw(); kw.T = m.T; kw.QueueRedraw(); vpw.RenderTargetUpdateMode = SubViewport.UpdateMode.Once; vp.RenderTargetUpdateMode = SubViewport.UpdateMode.Once; };
