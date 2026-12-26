@@ -202,6 +202,9 @@ public class PozaSamolotem
     /// <summary>Na lądzie w punkcie świata (początek misji w bazie).</summary>
     public void PostawNaLadzie(W3 s, Rama r) { Reset(); S = Stan.NaLadzie; Swiat = s; M = r.Model(s); }
 
+    /// <summary>Stoi w motorówce (Sim/Rejs.cs): stopy tam, gdzie pokład, bez własnego ruchu.</summary>
+    public void Wioz(W3 stopy, Rama r) { S = Stan.NaLadzie; V = W3.Zero; Swiat = stopy; M = r.Model(stopy); Droga = Plusk = Uderzenie = PrzeciazenieLinek = 0; Zrzucony = false; }
+
     /// <summary>Próby i zrzuty: w powietrzu w punkcie m układu modelu, z czaszą otwartą albo bez.</summary>
     public void PostawWPowietrzu(W3 m, bool czasza, Rama r)
     {

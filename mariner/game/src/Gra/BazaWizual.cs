@@ -11,7 +11,12 @@ public partial class BazaWizual : Node3D
 {
     const string Kat = "res://assets/baza/";
     const float ZasiegLudzi = 160, ZasiegRysowania = 9000, ZasiegWnetrza = 90;
-    Node3D? lodz;
+    MeshInstance3D? lodz;
+    OmniLight3D? lampaLodzi;
+    /// <summary>Motorówka w rejsie (układ bazy); null = stoi przy pomoście.</summary>
+    public Transform3D? LodzPoza;
+    /// <summary>Węzeł motorówki gracza (dźwięk silnika, kopie łodzi innych graczy).</summary>
+    public MeshInstance3D? Lodz => lodz;
     /// <summary>Niszczyciele i PBM-y w lagunie.</summary>
     public readonly FlotaWizual Flota = new() { Name = "Flota" };
     MapaOdprawy mapa = null!; TablicaOdprawy tablica = null!; SubViewport vpMapa = null!, vpTablica = null!;
@@ -63,6 +68,11 @@ public partial class BazaWizual : Node3D
         // przy łaziku dwóch lotników rozmawia, na molo marynarz pilnuje skrzyń, przy biurze stoi jeszcze jeden
         Czlowiek("Baker", "lotnik", new Vector3(68.35f, 2.5f, 43.7f), Mathf.Pi * 0.80f, false); Czlowiek("Reed", "oficer", new Vector3(69.0f, 2.5f, 44.75f), -Mathf.Pi * 0.12f, false);
         Czlowiek("Walsh", "sternik", new Vector3(-28.7f, 2.6f, 59.6f), -Mathf.Pi * 0.45f, false); Czlowiek("Doyle", "sternik", new Vector3(48.9f, 2.5f, 33.2f), -Mathf.Pi * 0.7f, false);
+        if (lodz != null)
+        {
+            DoszczelnijLodz(lodz);   // i przysłonięta lampka przy kompasie: po ciemku widać łódź, nie wodę (zgadnięte)
+            lodz.AddChild(lampaLodzi = new OmniLight3D { Position = new Vector3(-1.25f, 1.05f, 0.35f), OmniRange = 3.2f, OmniAttenuation = 1.4f, LightColor = new Color(1, 0.70f, 0.42f), LightSpecular = 0.2f });
+        }
         if (lodz != null) { var s = Czlowiek("Hayes", "sternik", new Vector3(-0.45f, 0.14f, 0.55f), Mathf.Pi / 2, false); s.Reparent(lodz, false); }
     }
 
@@ -108,7 +118,8 @@ public partial class BazaWizual : Node3D
         bool blisko = odl < 3200, ciemno = zegar >= 0 && Pogoda.Ciemno(zegar);
         if (odl < 20000) Flota.Aktualizuj(czasFal, czas, (float)GetProcessDeltaTime());
         // motorówka: średnia fali z trzech miejsc
-        if (blisko)
+        if (LodzPoza is { } lp) lodz.Transform = lp;
+        else if (blisko)
         {
             var p = BazaLadowa.Swiat(BazaLadowa.Lodz);
             double h0 = Ocean.Wysokosc(p.X - 3, p.Z, czasFal), h1 = Ocean.Wysokosc(p.X + 3, p.Z, czasFal), h2 = Ocean.Wysokosc(p.X, p.Z + 1.2, czasFal), h3 = Ocean.Wysokosc(p.X, p.Z - 1.2, czasFal);
@@ -118,6 +129,7 @@ public partial class BazaWizual : Node3D
         // lampy: w baraku zawsze, na molo po ciemku; przy podbitej nocą ekspozycji słabiej (jak lampy kabiny)
         float t1 = 1f / Mathf.Max(1f, adaptacja);
         foreach (var l in lampyBaraku) { l.Visible = odl < 300; l.LightEnergy = 1.5f * (float)l.GetMeta("sila") * t1; }
+        if (lampaLodzi != null) { lampaLodzi.Visible = blisko && ciemno; lampaLodzi.LightEnergy = 0.35f * t1; }
         foreach (var l in lampyMola) { l.Visible = odl < 1500 && ciemno; l.LightEnergy = 6f * (float)l.GetMeta("sila") * t1; }
         matLampa.EmissionEnergyMultiplier = 5f * t1;
         // zadanie na mapie i tablicy
@@ -135,14 +147,14 @@ public partial class BazaWizual : Node3D
             }
             else if (kopiaZa > 0 && --kopiaZa == 0 && DisplayServer.GetName() != "headless") { ZMipmapami(matMapa, vpMapa); ZMipmapami(matTablica, vpTablica); }
         }
-        bool widac = odl < ZasiegLudzi;
+        bool widac = odl < ZasiegLudzi, wLodzi = kam.X - lodz.Position.X is > -400 and < 400 && kam.Z - lodz.Position.Z is > -400 and < 400;
         foreach (var (a, p, yaw, siedzi, faza) in ludzie)
         {
-            a.Visible = widac; if (!widac) continue;
+            bool w = widac || wLodzi && a.GetParent() == lodz; a.Visible = w; if (!w) continue;
             float f = (float)czas + faza;
             if (siedzi) Usadz(a, p, f, mowi != null);
             else if (a == oficer) Mow(a, f, mowi);
-            else if (a.GetParent() == lodz) Stoj(a, f);
+            else if (a.GetParent() == lodz) Sternik(a, f);
             else Swobodnie(a, f);
         }
     }
@@ -164,9 +176,33 @@ public partial class BazaWizual : Node3D
         Obroc(a, "Biodra/Glowa", 0.10f + 0.05f * Mathf.Sin(f * 0.31f), rozgl * Mathf.Sin(f * 0.23f) * Mathf.Sin(f * 0.11f + 1));
     }
 
+    /// <summary>Druga taka sama łódź ze sternikiem (rejs innego gracza).</summary>
+    public Node3D? KopiaLodzi()
+    {
+        if (lodz == null) return null;
+        var k = new MeshInstance3D { Mesh = lodz.Mesh, VisibilityRangeEnd = lodz.VisibilityRangeEnd };
+        for (int i = 0; i < lodz.Mesh.GetSurfaceCount(); i++) k.SetSurfaceOverrideMaterial(i, lodz.GetSurfaceOverrideMaterial(i));
+        if (DisplayServer.GetName() != "headless")
+        {
+            var a = ZrobCzlowieka!("Hayes", "sternik"); a.Name = "Sternik"; a.Position = new Vector3(-0.45f, 0.14f, 0.55f); a.Rotation = new Vector3(0, Mathf.Pi / 2, 0); k.AddChild(a);
+        }
+        DoszczelnijLodz(k); AddChild(k); return k;
+    }
+
+    /// <summary>W modelu między przednią grodzią kokpitu a pokładem i przy rufie widać było przez podłogę wodę: deska i płyta zamykają szpary.</summary>
+    static void DoszczelnijLodz(Node3D l)
+    {
+        void P(Vector3 sr, Vector3 r, Material mat) => l.AddChild(new MeshInstance3D { Position = sr, Mesh = new BoxMesh { Size = r, Material = mat }, VisibilityRangeEnd = 300 });
+        P(new Vector3(1.36f, 0.115f, 0), new Vector3(6.2f, 0.03f, 2.1f), Material("drewno"));
+        P(new Vector3(-1.58f, 0.655f, 0), new Vector3(0.03f, 1.03f, 2.2f), new StandardMaterial3D { AlbedoColor = new Color(0.40f, 0.42f, 0.41f), Roughness = 0.85f });
+    }
+
+    /// <summary>Dłonie na sterze; w rejsie patrzy przed siebie, przy pomoście zerka na wsiadających.</summary>
+    public void Sternik(Node3D a, float f) { Stoj(a, f); if (LodzPoza != null) Obroc(a, "Biodra/Glowa", 0, 0.35f * Mathf.Sin(f * 0.21f) * Mathf.Sin(f * 0.13f)); }
+
     static void Stoj(Node3D a, float f)
     {
-        foreach (var l in new[] { "L", "P" }) { Obroc(a, "Biodra/Reka" + l, 0.75f); Obroc(a, $"Biodra/Reka{l}/Przedramie", 0.6f); }   // dłonie na sterze
+        foreach (var l in new[] { "L", "P" }) { Obroc(a, "Biodra/Reka" + l, 0.50f); Obroc(a, $"Biodra/Reka{l}/Przedramie", 0.75f); }   // dłonie na sterze
         Obroc(a, "Biodra", -0.05f, 0, 0.02f * Mathf.Sin(f * 0.9f)); Obroc(a, "Biodra/Glowa", 0, -0.9f + 0.5f * Mathf.Sin(f * 0.27f));   // zerka na pomost
     }
 

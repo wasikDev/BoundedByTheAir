@@ -78,7 +78,7 @@ public partial class Gra
         float yawS = KursKlatki() + yaw, droga = (float)Math.Sqrt((p.X - przed.X) * (p.X - przed.X) + (p.Z - przed.Z) * (p.Z - przed.Z));
         UstawAwatar(a, -1, Vector3.Zero, yawS, kod == PozaSamolotem.KodPlywa ? 0 : pitch, true);
         if (kod == PozaSamolotem.KodPlywa) UlozPlywaka(a, yawS, dt > 1e-5f && droga < 3 ? droga / dt : 0, dt);
-        else if (kod == PozaSamolotem.KodLad) KrokiAwatara(a, droga < 2 ? droga : 0);
+        else if (kod == PozaSamolotem.KodLad) KrokiAwatara(a, droga < 2 && !NaLodzi(p) ? droga : 0);
         else
         {
             bool wisi = kod == PozaSamolotem.KodSpadochron && nap > 0.25f;

@@ -445,6 +445,8 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--poz=")) { var p = a[6..].Split(','); ja.Poz = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // gracz: x, wysokość stóp, stacja (zrzuty wnętrza)
             else if (a == "--baza") bazaFlaga = true;   // początek w baraku odpraw (GraBaza.cs)
             else if (a.StartsWith("--baza_ujecia=")) { bazaUjecia = a[14..]; bazaFlaga = true; }   // zrzuty z bazy
+            else if (a == "--rejs_proba") { rejsProba = true; bazaFlaga = true; }   // próba całego rejsu bez okna (GraRejs.cs)
+            else if (a.StartsWith("--rejs_ujecia=")) { rejsUjecia = a[14..]; bazaFlaga = true; }   // zrzuty z rejsu motorówką (GraRejs.cs)
             else if (a.StartsWith("--poza=")) pozaTest = a[7..];   // zrzuty: gracz na skrzydle / w wodzie (GraPoza.cs)
             else if (a.StartsWith("--wychyl=")) wychylPokaz = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--bez_hud") hudTel = false;
@@ -550,7 +552,7 @@ public partial class Gra : Node3D
     {
         poGrze = false;
         sys.Misja = new Misja(System.Environment.TickCount); sys.Ponton.Reset();
-        sim.UstawNaWodzie(new W3(0, 0, 0), Sim.Pogoda.WiatrZ * Jedn.Deg); sim.ZakotwiczPrzedLotem();
+        sim.UstawNaWodzie(startSamolotu, Sim.Pogoda.WiatrZ * Jedn.Deg); sim.ZakotwiczPrzedLotem();
         if (startZimny) { sys.PoUstawieniu(sim, false); sys.ZimnyCiemny(sim); } else sys.Gotowy(sim, false);
         Reset();
     }
@@ -1369,7 +1371,7 @@ public partial class Gra : Node3D
                 RenderingServer.ViewportSetMeasureRenderTime(vr, true);
                 if (czasGry > czekaj - 4) { pomGpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(vr); pomCpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(vr); pomN++; }
             }
-            if (KrokUjec(delta) || pozaTest != "" || rzutProba != null || bazaUjecia != "") { }
+            if (KrokUjec(delta) || pozaTest != "" || rzutProba != null || bazaUjecia != "" || rejsUjecia != "") { }
             else if (zrzut != "" && czasGry > czekaj && kameraSwiatNr < kameraSwiat.Count && wyspy.Gotowe && pomN >= 12)
             {
                 GetViewport().GetTexture().GetImage().SavePng(zrzut.Replace(".png", $"_{++kameraSwiatNr}.png"));
@@ -1591,7 +1593,8 @@ public partial class Gra : Node3D
             bool wWodzie = tel.Length > Tel.NaWodzie && tel[Tel.NaWodzie] > 0.5f && redan.Y - Ocean.Wysokosc(redan.X, redan.Z, czas) < 2.0;
             double vPoz = Math.Sqrt(vSam.X * vSam.X + vSam.Z * vSam.Z);
             swiat.UstawOplyw(vPoz, wWodzie);
-            if (!swiat.UstawSlad((vw, c) => CialaWWodzie(c, vw, poz, q, czas), poz, vSam, q.Obroc(new W3(0, 0, -1)), czas))
+            if (SladLodzi(czas)) { }   // płynie motorówką: ślad na wodzie zostawia ona, samolot stoi na kotwicy (GraRejs.cs)
+            else if (!swiat.UstawSlad((vw, c) => CialaWWodzie(c, vw, poz, q, czas), poz, vSam, q.Obroc(new W3(0, 0, -1)), czas))
                 swiat.UstawKilwater(redan, vPoz, wWodzie, czas, q.Obroc(new W3(0, 0, 1)));
             swiat.Odbicie!.Aktualizuj(kamera, wiz, poz, Ocean.Wysokosc(poz.X, poz.Z, czas), swiat.SwiatloNieba);
             bryzgi.Aktualizuj(tel, poz, q, sim.SrodekMasyModelu, vSam, poczatek, czas);
@@ -1618,6 +1621,7 @@ public partial class Gra : Node3D
         okrety.Obrona.Aktualizuj(ostatniaTel, poczatek, poz, delta, strz);
         wyspy.Aktualizuj(kamSw, poczatek);
         wyspy.Budynki.Aktualizuj(BazaLadowa.Lokalnie(kamSw), ostatniaTel, czas, tel.Length > Tel.Zegar ? tel[Tel.Zegar] : sys.Zegar, swiat.Adaptacja, MowiOficer, czasGry);
+        LodzieInnych((float)delta);   // GraRejs.cs
         RysujSpadochrony(delta);   // GraSpadochron.cs
         flary.Aktualizuj(sys.K, ostatniaTel, poz, vSam, poczatek, delta, czas);   // zrzut flar (pulpit 22, obwód 28-22 G13)
         if (flary.Komunikat != null) { if (siec.JestHostem || siec.Gracze.Count <= 1) siec.WyslijMeldunek(flary.Komunikat); flary.Komunikat = null; }
@@ -2369,7 +2373,7 @@ public partial class Gra : Node3D
                 if (sys.Misja.Etap == EtapMisji.Koniec)   // po wykonanej misji: nowy lot od bazy, nowy sektor
                 {
                     sys.Misja = new Misja(System.Environment.TickCount); sys.Ponton.Reset();
-                    sim.UstawNaWodzie(new W3(0, 0, 0), Sim.Pogoda.WiatrZ * Jedn.Deg);
+                    sim.UstawNaWodzie(startSamolotu, Sim.Pogoda.WiatrZ * Jedn.Deg);
                 }
                 else sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), Sim.Pogoda.WiatrZ * Jedn.Deg);
                 sim.ZakotwiczPrzedLotem();

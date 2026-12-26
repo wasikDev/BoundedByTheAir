@@ -19,3 +19,4 @@ Przygotowanie: `tools/audio/przygotuj_efekty.py`, surowe pliki w plikach projekt
 - 2026-12-24 (ElevenLabs sound effects v3, plan płatny): `spadochron_otwarcie` (słyszane przez skoczka); cięcie: tools/audio/tnij_spadochron.sh, surowy plik w plikach projektu `pbm3d/spadochron/`
 - 2026-12-26 (ElevenLabs sound effects v3, plan płatny): `apteczka_zamek` (otwarcie torby), `apteczka_bandaz` (zakładanie opatrunku); tylko mono i wyrównana głośność, surowe pliki w plikach projektu `pbm3d/apteczka/surowe/`
 - 2026-12-26 (ElevenLabs sound effects v3, plan płatny): `kuchnia_nalewanie` (woda i kawa do kubka), `kuchnia_gotowanie` (pętla przy wrzeniu, 7 s, koniec przeniknięty z początkiem); mono, surowe pliki w plikach projektu `pbm3d/kuchnia/surowe/`
+- 2026-12-26 (ElevenLabs sound effects v3, plan płatny): `lodz_silnik` (silnik motorówki, pętla 8 s, koniec przeniknięty z początkiem); mono, surowy plik w plikach projektu `pbm3d/baza/rejs/`

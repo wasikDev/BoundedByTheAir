@@ -57,7 +57,7 @@ public static class Odprawa
             _ => "zaburzenie tropikalne w okolicy. Trzymajcie się z dala od wysokich chmur",
         }}. Wiatr {wiatrZ:000} stopni, {wiatrKt:F0} węzłów. Po drodze może się zmienić.", WskazanieOdprawy.Tablica);
         D($"IFF na dziś: tryb {kodIff}. Zapiszcie to, nasi myśliwcy też tam latają.", WskazanieOdprawy.Tablica);
-        D("To wszystko. Motorówka czeka przy molo, na końcu ścieżki. Powodzenia i wróćcie cali.", WskazanieOdprawy.Baza);
+        D("To wszystko. Wasz samolot stoi na kotwicy za niszczycielami, motorówka czeka przy molo. Powodzenia i wróćcie cali.", WskazanieOdprawy.Baza);
         return l;
     }
 
