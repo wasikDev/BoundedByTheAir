@@ -32,7 +32,7 @@ public partial class Kokpit
         ["RADIO_LAMPY"] = (Array.Empty<Ruch>(), "AW_LAMPY", 0.15f),
         ["PODKLADKA_L"] = (Array.Empty<Ruch>(), "AW_PODKLADKA_L", 0.17f),
         ["PODKLADKA_P"] = (Array.Empty<Ruch>(), "AW_PODKLADKA_P", 0.17f),
-        ["WLAZ_53"] = (new[] { new Ruch("AW_WLAZ_53", new Vector3(0, 1, 0), false, new[] { 0f, -90f }) }, "AW_WLAZ_53_UCHWYT", 0.12f),
+        ["WLAZ_53"] = (new[] { new Ruch("AW_WLAZ_53", new Vector3(0, 1, 0), false, new[] { 0f, -90f }) }, "AW_WLAZ_53_UCHWYT", 0.26f),
     };
 
     // uchwyty gaśnic (AN: bombardier, mechanik, przejście przy pokładzie lotniczym 5 lb, kadłub tylny przed wieżyczką grzbietową;
