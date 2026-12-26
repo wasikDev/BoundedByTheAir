@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bvu82diwvweee"
-path="res://.godot/imported/KOKPIT_1_0_Plates.jpg-29b5d0fd828351f860f8ecc228e2e10a.ctex"
+path.s3tc="res://.godot/imported/KOKPIT_1_0_Plates.jpg-29b5d0fd828351f860f8ecc228e2e10a.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6936adafd43f6be1300d9088c39c985d"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/kokpit/KOKPIT_1_0_Plates.jpg"
-dest_files=["res://.godot/imported/KOKPIT_1_0_Plates.jpg-29b5d0fd828351f860f8ecc228e2e10a.ctex"]
+dest_files=["res://.godot/imported/KOKPIT_1_0_Plates.jpg-29b5d0fd828351f860f8ecc228e2e10a.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c371cwik62koy"
-path="res://.godot/imported/SRODEK_TYL_WYPOSAZENIE_V26_361_BASE_COLOR.png-68b15a274fb5f12949316c7e5b4aa8d5.ctex"
+path.s3tc="res://.godot/imported/SRODEK_TYL_WYPOSAZENIE_V26_361_BASE_COLOR.png-68b15a274fb5f12949316c7e5b4aa8d5.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ebf066bbcf0c78e22169ec9819a57924"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/stanowiska/SRODEK_TYL_WYPOSAZENIE_V26_361_BASE_COLOR.png"
-dest_files=["res://.godot/imported/SRODEK_TYL_WYPOSAZENIE_V26_361_BASE_COLOR.png-68b15a274fb5f12949316c7e5b4aa8d5.ctex"]
+dest_files=["res://.godot/imported/SRODEK_TYL_WYPOSAZENIE_V26_361_BASE_COLOR.png-68b15a274fb5f12949316c7e5b4aa8d5.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
