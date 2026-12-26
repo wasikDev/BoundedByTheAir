@@ -256,7 +256,26 @@ Wyjść można zawsze: na wodzie i w locie, silniki i kotwica nie mają znaczeni
 - Trafienie rani jedną część ciała (głowa, klatka, brzuch, ręce, nogi). Ranna ręka = słabsze stery i drżenie, ranna noga = wolny chód.
   Rana od pocisku **krwawi**; uderzenie o kadłub tylko boli, lekkie stłuczenie przechodzi po 2 min.
   Ranią też odpryski blachy i odłamki obok ciebie (do ok. 1,3–2 m), upadek z nóg oraz twarde wodowanie: stojącego od ok. 2,6 g, w fotelu dopiero gdy pęka dno. Lista graczy pokazuje: ranny / KRWAWI / NIEPRZYTOMNY.
-- **J** (trzymaj) przy krwawiącym koledze — opatrunek, 4 s na ranę (najgorsza najpierw). Bez rannego obok opatrujesz siebie, 8 s, także w fotelu.
+- **Opatrunek osobisty:** każdy ma przy sobie jeden. **J** (trzymaj) przy krwawiącym koledze, 4 s; bez rannego obok opatrujesz siebie, 8 s, także w fotelu.
+  Na krytycznej ranie przesiąka, trzeba dołożyć duży opatrunek z apteczki.
+- **Trzy apteczki** wiszą: pokład lotniczy, prawa burta przy mechaniku; przedział strzelców, lewa burta; kuchnia, przednia gródź.
+  **R** bierze zestaw (także od nieprzytomnego) i odwiesza go. Niesiony wisi na biodrze, można z nim siedzieć na stanowisku.
+- **J** z apteczką otwiera ją przy rannym albo dla siebie. Kliknij środek, a sam trafi na ranę, do której pasuje; możesz też najpierw wskazać część ciała.
+  Zamyka **J**, prawy przycisk albo kliknięcie obok. Leczenie siebie trwa dwa razy dłużej.
+
+| Środek | Sztuk | Do czego |
+|---|---|---|
+| plaster | 16 | lekka rana |
+| opatrunek mały | 2 | lekka i ciężka rana; krytyczna dalej przesiąka |
+| opatrunek duży | 2 | każda rana, także krytyczna i przesiąkająca |
+| opaska uciskowa | 1 | natychmiast zatrzymuje krew z ręki lub nogi; po 15 min szkodzi, zdjęta wraca do apteczki |
+| morfina | 2 | zabija ból po ok. 20 s; druga dawka usypia, trzecia może zabić; przy ciężkiej ranie głowy usypia już pierwsza |
+| sulfanilamid | 1 | zasypka na ranę, chroni przed zakażeniem |
+| sulfadiazyna | 1 | tabletki na zakażenie, które już jest |
+| maść na oparzenia | 3 | oparzenia (stanie w ogniu ok. 6 s parzy ręce) |
+| amoniak | 4 | budzi omdlałego, jeśli ma dość krwi |
+
+- Ciężka rana bez sulfanilamidu jątrzy się po ok. 10 min. **F8** uzupełnia też apteczki.
 - Nieopatrzona ciężka rana: omdlenie po ok. 3 min, śmierć po ok. 5. Opatrzony budzi się po ok. 20 s. Mocny cios albo ból może ogłuszyć na 6–16 s.
 - Nieprzytomny nie steruje i nie strzela. Z fotela ściągniesz go, trzymając **F**. Gdy lecisz sam z botami, bot opatrzy cię po 20 s.
 - Długie przeciążenie ponad ok. 4 g zamracza, a wykrwawionego szybciej. **F8** leczy wszystkich.

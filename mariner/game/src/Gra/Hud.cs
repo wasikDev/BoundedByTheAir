@@ -14,6 +14,7 @@ public partial class Hud : CanvasLayer
     PanelMeldunkow meldunkiP = null!;
     IkonyAlarmow ikony = null!;
     public KartkaRozkazow Rozkazy = null!;
+    public KartkaApteczki Apteczka = null!;
     static readonly Color PapierNoca = new(0.62f, 0.58f, 0.52f);
     Control celownik = null!;
     PanelContainer dymek = null!;          // podpowiedź nad kursorem: tabliczka jak papierowa etykieta z epoki
@@ -141,6 +142,8 @@ public partial class Hud : CanvasLayer
         AddChild(ikony);
         Rozkazy = new KartkaRozkazow { Name = "KartkaRozkazow" };
         AddChild(Rozkazy);
+        Apteczka = new KartkaApteczki { Name = "KartkaApteczki" };
+        AddChild(Apteczka);
         radioL = L(new Vector2(-660, -16), 16);
         radioL.SetAnchorsPreset(Control.LayoutPreset.BottomRight);
         radioL.OffsetLeft = -680; radioL.OffsetRight = -16; radioL.OffsetTop = -150; radioL.OffsetBottom = -16;
@@ -424,7 +427,7 @@ public partial class Hud : CanvasLayer
         odswiez = 0.1;
         var sb = new StringBuilder();
         foreach (var g in siec.Gracze.Values)
-            sb.Append($"{g.Nazwa}{(g.Id == siec.MojeId ? " (ty)" : "")}{(g.Fotel >= 0 ? " — " + Gra.NazwyFoteli[g.Fotel] : "")}{(g.Zdr.Zabity ? " · NIE ŻYJE" : !g.Sprawny ? " · NIEPRZYTOMNY" : g.Zdr.Krwawiacy ? " · KRWAWI" : g.Rana > 0 ? " · ranny" : "")}\n");
+            sb.Append($"{g.Nazwa}{(g.Id == siec.MojeId ? " (ty)" : "")}{(g.Fotel >= 0 ? " — " + Gra.NazwyFoteli[g.Fotel] : "")}{(g.Zdr.Zabity ? " · NIE ŻYJE" : !g.Sprawny ? " · NIEPRZYTOMNY" : g.Zdr.Krwawiacy ? " · KRWAWI" : g.Rana > 0 ? " · ranny" : "")}{(Array.Exists(siec.Apteczki, a => a.Kto == g.Id) ? " · apteczka" : "")}\n");
         if (siec.Gracze.Count > 1)
         {   // wolne stanowiska pre-alfy (żeby dołączający wiedział, gdzie iść)
             var zajete = new System.Collections.Generic.HashSet<int>();
@@ -515,6 +518,8 @@ GRACZ
  Esc            menu (tam: Ustawienia — grafika, mysz, dźwięk)
  B              lornetka 7×50 (mysz patrzy, B chowa); w fotelu radia, radaru i bombardiera B działa jak dotąd
  L              latarka: czerwony filtr / białe światło / wyłącz (widzą ją inni)
+ R              przy apteczce na ścianie: weź / odwieś (bierze ją też od nieprzytomnego)
+ J              z apteczką: otwórz ją i wybierz opatrunek albo lek; bez niej (trzymaj): jeden opatrunek osobisty; naprawa instalacji
  .              checklisty na podkładce (kolejne strony, po ostatniej chowa)
 
 LOT TESTOWY (pilot lub host)

@@ -135,7 +135,7 @@ public partial class Siec : Node
     }
 
     /// <summary>Zgodność danych sieciowych hosta i klienta: podnieś Protokol przy zmianie RPC; resztę liczy się z układu telemetrii, kabiny i foteli.</summary>
-    const int Protokol = 10;   // 10: przestrzeliny szyb w liście dziur; 9: Reka_ (dłonie przy przełącznikach, PR 266); 8: postawa 14–16 i 12 = położenie w świecie, PolSkok; 5: postawa 10–13 = poza samolotem (Sim/PozaSamolotem.cs), PolRyba; 4: zdrowie w liście i pozach (ZdrowieZalogi.Pakuj); 3: skrzynki amunicji w liście graczy; 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
+    const int Protokol = 11;   // 11: apteczki w liście, zdrowie 10 bajtów, Lek_; 10: przestrzeliny szyb w liście dziur; 9: Reka_ (dłonie przy przełącznikach, PR 266); 8: postawa 14–16 i 12 = położenie w świecie, PolSkok; 5: postawa 10–13 = poza samolotem (Sim/PozaSamolotem.cs), PolRyba; 4: zdrowie w liście i pozach (ZdrowieZalogi.Pakuj); 3: skrzynki amunicji w liście graczy; 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
     static string WersjaSieci
     {
         get
@@ -153,6 +153,7 @@ public partial class Siec : Node
     {
         Gracze.Remove(g.Id);
         if (g.Niesie) { g.Niesie = false; StojakAmunicji++; }
+        foreach (var a in Apteczki) if (a.Kto == g.Id) OdwiesApteczke(a);
         if (g.Fotel is 0 or 1) SteryAktywne[g.Fotel] = false;   // inaczej samolot leciałby na ostatnim wychyleniu
         if (wcisniete.Remove(g.Id, out var w)) foreach (int i in w) KabinaZmieniona?.Invoke(i, 0);   // np. klucz telegraficzny
         if (g.Klucz != "") Rezerwacje[g.Klucz] = (g.Fotel, g.Zdr.Bajty(), g.Nazwa, Teraz());
@@ -320,6 +321,15 @@ public partial class Siec : Node
     /// <summary>Skrzynki amunicji w stojaku (Gra/Amunicja.cs); prowadzi host, klienci dostają w liście graczy.</summary>
     public const int PelnyStojak = 8;
     public int StojakAmunicji = PelnyStojak;
+    /// <summary>Zestawy pierwszej pomocy (Gra/ApteczkaGra.cs); prowadzi host, klienci dostają w liście graczy.</summary>
+    public readonly Apteczka[] Apteczki = { new(0), new(1), new(2) };
+    public bool WieszakZajety(int w) { foreach (var a in Apteczki) if (a.Kto == 0 && a.Wieszak == w) return true; return false; }
+    /// <summary>Host: niosący zniknął — zestaw wraca na pierwszy wolny wieszak.</summary>
+    void OdwiesApteczke(Apteczka a)
+    {
+        for (int w = 0; w < Apteczki.Length; w++) if (!WieszakZajety(w)) { a.Wieszak = w; break; }
+        a.Kto = 0;
+    }
 
     public void WyslijListe()
     {
@@ -329,6 +339,7 @@ public partial class Siec : Node
         w.Write(Boty.Count);
         foreach (var f in Boty.Keys) w.Write(f);
         w.Write((byte)StojakAmunicji);
+        foreach (var a in Apteczki) { w.Write(a.Kto); w.Write((byte)a.Wieszak); w.Write(a.Ile); }
         if (Polaczony) Rpc(MethodName.ListaGraczy, ms.ToArray());
     }
 
@@ -351,6 +362,7 @@ public partial class Siec : Node
         var fotele = new HashSet<int>();
         for (int i = 0; i < nb; i++) fotele.Add(r.ReadInt32());
         StojakAmunicji = r.ReadByte();
+        foreach (var a in Apteczki) { a.Kto = r.ReadInt64(); a.Wieszak = r.ReadByte(); r.ReadBytes(Apteczka.Rodzaje).CopyTo(a.Ile, 0); }
         foreach (var f in new List<int>(Boty.Keys)) if (!fotele.Contains(f)) Boty.Remove(f);
         foreach (var f in fotele) if (!Boty.ContainsKey(f)) Boty[f] = new InfoGracza { Id = IdBota(f), Nazwa = "bot", Fotel = f };
     }
@@ -825,6 +837,7 @@ public partial class Siec : Node
         PolWrog = 15, PolCelownik = 16, PolKotwica = 17, PolPonton = 18, PolPontonOdczep = 19, PolOpusc = 20, PolUderzenie = 21, PolZdejmij = 22,   // 22: zdjęcie nieprzytomnego albo zabitego z fotela (arg = fotel)
         PolAmunicja = 23, PolRyba = 24, PolOkretBlisko = 25,   // 25: okręt wroga przed dziobem (próba z menu)
         PolOpatrz = 30,   // opatrzenie rany: arg = id gracza (0 = sam siebie)
+        PolApteczka = 33, // zestaw pierwszej pomocy: arg = który wziąć, 100 = odwieś (ApteczkaGra.cs)
         PolSkok = 32,     // skok w locie: arg 0; uderzenie skoczka o wodę albo ląd: arg = m/s × 100 (GraSpadochron.cs)
         PolBot = 31;      // pytanie albo rozkaz z kartki pod Tab: arg = numer z BotyRozkazy.Wszystkie
 
@@ -855,6 +868,20 @@ public partial class Siec : Node
         // polecenia testowe może wydać tylko gracz w fotelu pilota lub drugiego pilota
         // (Gra.NaPolecenie); radio, radar i lista awarii działają też na stojąco przy pulpicie, a uderzenie o kadłub zgłasza stojący
         if (Gracze.ContainsKey(id)) PolecenieOdebrane?.Invoke(rodzaj, arg, id);
+    }
+
+    // ---------------- apteczka: środek co użyty na graczu kogo, w część ciała czesc ----------------
+    public event Action<long, long, int, int>? LekOdebrany;
+    public void WyslijLek(long kogo, int co, int czesc)
+    {
+        if (JestHostem) LekOdebrany?.Invoke(1, kogo, co, czesc);
+        else if (Polaczony) RpcId(1, MethodName.Lek, kogo, co, czesc);
+    }
+
+    [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable)]
+    void Lek(long kogo, int co, int czesc)
+    {
+        if (JestHostem) LekOdebrany?.Invoke(Multiplayer.GetRemoteSenderId(), kogo, co, czesc);
     }
 
     // ---------------- ogień km (strzelcy): początek/koniec serii i stan skrzynki; host rozsyła dalej ----------------

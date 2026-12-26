@@ -42,6 +42,7 @@ static class RanyTest
         z.Rana[0] = 3; z.Krwawi[0] = true; z.Opatrzona[4] = true; z.Krew = 0.7; z.Nieprzytomny = true; z.Zamroczenie = 0.4;
         var y = new ZdrowieZalogi(); y.Rozpakuj(z.Bajty());
         S("pakowanie: ten sam stan", y.Bajty().SequenceEqual(z.Bajty()) && y.Rana.SequenceEqual(z.Rana) && y.Krwawi.SequenceEqual(z.Krwawi) && y.Nieprzytomny && Math.Abs(y.Krew - 0.7) < 0.01 ? 1 : 0, 1, 1);
+        ApteczkaTest(dt);
         // rozkład: 7,7 mm przez siedzącego (tor w jego stronę z rozrzutem ±0,4 m)
         foreach (bool siedzi in new[] { true, false })
         {
@@ -104,6 +105,46 @@ static class RanyTest
             if (W3.Dot(r.P[RagdollZalogi.KolanoL] - (r.P[RagdollZalogi.BiodroL] + r.P[RagdollZalogi.StopaL]) * 0.5, przod) < -0.06) zleKolana++;
         }
         S("po 5 s głowa najwyżej", maxH, 0.05, 0.6, "m"); S("kolana wygięte do tyłu", zleKolana, 0, 1);
+    }
+
+    /// <summary>Apteczka (2026-12-26): każdy środek działa na swoją ranę, zużywa się tylko, gdy coś daje, a za dużo morfiny szkodzi.</summary>
+    static void ApteczkaTest(double dt)
+    {
+        ZdrowieZalogi Ranny(CzescCiala c, int st) { var h = new ZdrowieZalogi(); h.Zran(c, st, true, new Random(1)); h.Nieprzytomny = false; return h; }
+        void Czekaj(ZdrowieZalogi h, double s) { for (double t = 0; t < s; t += dt) h.Krok(dt, 1); }
+        int noga = (int)CzescCiala.NogaL;
+        var a = new Apteczka(0); var z = Ranny(CzescCiala.NogaL, 2);
+        S("plaster nie pasuje na ciężką ranę i nie znika", a.Uzyj(SrodekMed.Plaster, z, noga) == null ? a.Ile[0] : -1, 16, 16);
+        a.Uzyj(SrodekMed.OpatrunekMaly, z, noga); S("mały opatrunek tamuje ciężką ranę", z.Krwawiacy ? 1 : 0, 0, 0); S("…został jeden", a.Ile[1], 1, 1);
+        z = Ranny(CzescCiala.Brzuch, 3); var bez = Ranny(CzescCiala.Brzuch, 3); z.OpatrunekOsobisty(); Czekaj(z, 30); Czekaj(bez, 30);
+        S("mały opatrunek na krytycznej: część ubytku krwi", (1 - z.Krew) / (1 - bez.Krew), 0.28, 0.32); S("…drugi mały już nic nie da", z.DoOpatrzenia(true), -1, -1);
+        z.Uzyj(SrodekMed.OpatrunekDuzy, (int)CzescCiala.Brzuch); S("…duży tamuje", z.Krwawiacy ? 1 : 0, 0, 0);
+        // opaska uciskowa
+        a = new Apteczka(0); z = Ranny(CzescCiala.NogaL, 3); double k0 = z.Krew; a.Uzyj(SrodekMed.Opaska, z, noga); Czekaj(z, 60);
+        S("opaska: krew nie ubywa", z.Krew - k0, -0.001, 0.3); S("…zestaw bez opaski", a.Ile[3], 0, 0); S("…nie na brzuch", z.Pasuje(SrodekMed.Opaska, 2) ? 1 : 0, 0, 0);
+        a.Uzyj(SrodekMed.OpatrunekDuzy, z, noga); S("…opatrunek ją zdejmuje, wraca do zestawu", a.Ile[3], 1, 1);
+        z = Ranny(CzescCiala.RekaL, 1); z.Uzyj(SrodekMed.Opaska, 3); Czekaj(z, ZdrowieZalogi.CzasOpaski + 5); S("…za długo: rana się pogłębia", z.Rana[3], 2, 2);
+        // morfina
+        z = Ranny(CzescCiala.NogaL, 2); z.Opatrz(); bez = Ranny(CzescCiala.NogaL, 2); bez.Opatrz(); z.Uzyj(SrodekMed.Morfina, -1); Czekaj(z, 60); Czekaj(bez, 60);
+        S("morfina: ból w porównaniu z samym opatrunkiem", z.Bol / bez.Bol, 0.1, 0.35); S("…jedna dawka: przytomny", z.Sprawny ? 1 : 0, 1, 1);
+        z.Uzyj(SrodekMed.Morfina, -1); Czekaj(z, 30); S("druga dawka od razu: śpi", z.SpiPoMorfinie && !z.Zabity ? 1 : 0, 1, 1);
+        z.Uzyj(SrodekMed.Amoniak, -1); S("…amoniak nie budzi", z.Sprawny ? 1 : 0, 0, 0);
+        double t = 0; while (!z.Sprawny && t < 2000) { z.Krok(dt, 1); t += dt; } S("…budzi się po", t / 60, 4, 9, "min");
+        z = new ZdrowieZalogi(); for (int i = 0; i < 3; i++) z.Uzyj(SrodekMed.Morfina, -1); Czekaj(z, 90); S("trzy dawki zabijają", z.Zabity ? 1 : 0, 1, 1);
+        z = Ranny(CzescCiala.Glowa, 2); z.Opatrz(); z.Uzyj(SrodekMed.Morfina, -1); Czekaj(z, 30); S("jedna przy ciężkiej ranie głowy usypia", z.SpiPoMorfinie ? 1 : 0, 1, 1);
+        // zakażenie
+        z = Ranny(CzescCiala.RekaP, 2); z.Opatrz(); Czekaj(z, 590); S("zakażenie przed 10 min", z.Zakazony ? 1 : 0, 0, 0); Czekaj(z, 80); S("…po 10 min", z.Zakazony ? 1 : 0, 1, 1); S("…boli", z.Bol, 0.4, 0.6);
+        z.Uzyj(SrodekMed.Sulfadiazyna, -1); Czekaj(z, 125); S("…tabletki leczą", z.Zakazony ? 1 : 0, 0, 0);
+        z = Ranny(CzescCiala.RekaP, 2); z.Opatrz(); z.Uzyj(SrodekMed.Sulfanilamid, 4); Czekaj(z, 700); S("z sulfanilamidem bez zakażenia", z.Zakazony ? 1 : 0, 0, 0);
+        // oparzenie, amoniak
+        z = new ZdrowieZalogi(); z.Oparz(CzescCiala.RekaL, 1); Czekaj(z, 200); S("oparzenie samo nie przechodzi, nie krwawi", z.Rana[3] == 1 && !z.Krwawiacy && z.Oparzona[3] ? 1 : 0, 1, 1);
+        double b0 = z.Bol; z.Uzyj(SrodekMed.Masc, 3); Czekaj(z, 60); S("…po maści mniej boli", z.Bol / b0, 0.4, 0.7);
+        z = new ZdrowieZalogi(); z.Zemdlej(15); z.Uzyj(SrodekMed.Amoniak, -1); S("amoniak budzi omdlałego", z.Sprawny ? 1 : 0, 1, 1);
+        z = Ranny(CzescCiala.NogaL, 2); z.Krew = 0.5; z.Krok(dt, 1); z.Uzyj(SrodekMed.Amoniak, -1); S("…wykrwawionego nie", z.Sprawny ? 1 : 0, 0, 0);
+        // sieć: nowe pola
+        z.Opaska[4] = z.Przesiaka[6] = z.Odkazona[2] = z.Oparzona[3] = z.Zakazony = true; z.Pakiet = false; z.Morfina = 1.2;
+        var y = new ZdrowieZalogi(); y.Rozpakuj(z.Bajty());
+        S("pakowanie apteczki", y.Bajty().SequenceEqual(z.Bajty()) && y.Opaska[4] && y.IleOpasek == 1 && y.Przesiaka[6] && y.Odkazona[2] && y.Oparzona[3] && y.Zakazony && !y.Pakiet && Math.Abs(y.Morfina - 1.2) < 0.01 ? 1 : 0, 1, 1);
     }
 
     // ---------------- pomiar: ile ran wypada na przelot nad okrętem i na walkę z Zero (na żądanie: rany_pomiar) ----------------

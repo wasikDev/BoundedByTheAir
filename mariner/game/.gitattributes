@@ -14,3 +14,5 @@ assets/postacie/*.glb -filter -diff -merge -text
 assets/postacie/*.jpg -filter -diff -merge -text
 assets/postacie/*.png -filter -diff -merge -text
 assets/hud/*.png -filter -diff -merge -text
+assets/apteczka/*.glb -filter -diff -merge -text
+assets/apteczka/*.jpg -filter -diff -merge -text
