@@ -37,11 +37,13 @@ static class LimitySilnikaTest
         Krok(s, y, 230, Chlodno);
         spr("4 min mocy startowej: jeszcze bez ostrzeżenia i zużycia", !Mowil(y, "mocy startowej") && y.Zuzycie[0] == 0, $"{s.Silniki[0].Mp:F1} inHg, zużycie {y.Zuzycie[0]:F3}");
         Krok(s, y, 30, Chlodno); spr("mechanik uprzedza minutę przed limitem", Mowil(y, "za minutę") && y.Zuzycie[0] == 0, $"{y.CzasMocyStartowej[0]:F0} s");
-        Krok(s, y, 640, Chlodno); spr("15 min mocy startowej: silnik zużyty w ok. 40 %, ale działa", y.Zuzycie[0] is > 0.35 and < 0.45 && y.Dziala[0], $"{y.Zuzycie[0]:F2}");
+        Krok(s, y, 160, Chlodno); spr("7 min mocy startowej: silnik zużyty w ok. 40 %, ale działa", y.Zuzycie[0] is > 0.35 and < 0.45 && y.Dziala[0], $"{y.Zuzycie[0]:F2}");
         spr("gaz bota na dwóch silnikach nie liczy się jako startowy", y.Zuzycie[1] == 0 && y.CzasMocyStartowej[1] == 0, $"{s.Silniki[1].Mp:F1} inHg");
         spr("meldunek o zużyciu 25 %", Mowil(y, "zużyty w 25"), "");
+        spr("moc spada już po dwóch minutach ponad limit", s.Silniki[0].Sprawnosc is > 0.8 and < 0.92, $"{s.Silniki[0].Sprawnosc:F2}");
         double z = y.Zuzycie[0]; y.K.Ustaw(I("PRZEP_L"), 0.7f); Krok(s, y, 120, Chlodno);
-        spr("po zdjęciu gazu zużycie stoi, licznik się cofa", Math.Abs(y.Zuzycie[0] - z) < 0.002 && y.CzasMocyStartowej[0] < 790, $"{y.Zuzycie[0]:F2}, {y.CzasMocyStartowej[0]:F0} s");
+        spr("po zdjęciu gazu zużycie stoi, licznik się cofa", Math.Abs(y.Zuzycie[0] - z) < 0.002 && y.CzasMocyStartowej[0] < 310, $"{y.Zuzycie[0]:F2}, {y.CzasMocyStartowej[0]:F0} s");
+        y.K.Ustaw(I("PRZEP_L"), 1); Krok(s, y, 330, Chlodno); spr("kto nie zdejmie gazu, zaciera silnik", !y.Dziala[0], $"{y.Zuzycie[0]:F2}");
         y.Napraw(s); spr("naprawa zeruje liczniki", y.CzasMocyStartowej[0] == 0 && y.Zuzycie[0] == 0, "");
 
         // zimny olej
@@ -57,7 +59,7 @@ static class LimitySilnikaTest
         (s, y) = Lot(1000); y.CzasGoracych[0] = Systemy.LimitGoracych - 30;
         void Gorace() { y.TempGlowic[0] = y.TempGlowic[1] = 250; }
         Krok(s, y, 25, Gorace); spr("250 °C przed upływem godziny: bez zużycia", y.Zuzycie[0] == 0, "");
-        Krok(s, y, 65, Gorace); spr("po godzinie zużywa silnik i jest meldunek", y.Zuzycie[0] is > 0.02 and < 0.05 && y.Zuzycie[1] == 0 && Mowil(y, "ponad godzinę"), $"{y.Zuzycie[0]:F3}");
+        Krok(s, y, 65, Gorace); spr("po godzinie zużywa silnik i jest meldunek", y.Zuzycie[0] is > 0.07 and < 0.12 && y.Zuzycie[1] == 0 && Mowil(y, "ponad godzinę"), $"{y.Zuzycie[0]:F3}");
 
         // sprężarka
         (s, y) = Lot(14000); Krok(s, y, 2);

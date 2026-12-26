@@ -11,7 +11,7 @@ public partial class Systemy
 {
     public const double MpMocyStartowej = 48;                       // inHg: powyżej liczy się moc startowa (C; AN: moc nominalna 42)
     public const double LimitMocyStartowej = 5 * 60, LimitGoracych = 60 * 60, OdstepSprezarki = 5 * 60;   // s
-    const double ZatarcieMocStartowa = 25 * 60, ZatarcieGorace = 30 * 60, ZatarcieZimnyOlej = 4 * 60;   // s od limitu do zatarcia (C)
+    const double ZatarcieMocStartowa = 5 * 60, ZatarcieGorace = 10 * 60, ZatarcieZimnyOlej = 4 * 60;   // s od limitu do zatarcia (C)
     const double KaraSprezarki = 0.08;                              // zużycie za jedną zbyt wczesną zmianę biegu (C)
 
     /// <summary>Ile sekund silnik pracuje na mocy startowej i z głowicami powyżej 232 °C; poniżej progu licznik cofa się w tym samym tempie.</summary>
