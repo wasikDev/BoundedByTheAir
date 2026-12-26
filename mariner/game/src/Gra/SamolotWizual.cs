@@ -151,6 +151,18 @@ void fragment() {
     }
 
     // ---------------- dziury w poszyciu (Gra/Uszkodzenia.cs) ----------------
+    /// <summary>Tafle oszklenia płatowca i kabin z przestrzelinami (Szyby.cs); ustawia Gra po zbudowaniu kabin.</summary>
+    public Szyby Szyby = null!;
+
+    /// <summary>Pierwsza przeszkoda na odcinku a→b: blacha albo szyba (szklo != null, gdy szyba).</summary>
+    public bool PrzebicieLubSzyba(Vector3 a, Vector3 b, bool przezOtwory, out Vector3 p, out Szyby.Traf? szklo)
+    {
+        bool blacha = Przebicie(a, b, out p);
+        szklo = null;
+        if (Szyby.Trafienie(a, b, przezOtwory, out var t) && (!blacha || a.DistanceSquaredTo(t.P) < a.DistanceSquaredTo(p))) { szklo = t; p = t.P; return true; }
+        return blacha;
+    }
+
     TriangleMesh? siatkaTrafien;
     readonly List<(int Od, int Do)> scianyStale = new();   // zakresy ścian siatkaTrafien, które się nie ruszają względem płatowca
     readonly Vector4[] dziuryShader = new Vector4[Gra.MaxDziur];
@@ -818,6 +830,7 @@ void fragment() {
 
     public Vector3 PrzesuniecieModelu => model.Position;
     public Transform3D TransformModelu => model.GlobalTransform;
+    public Node3D WezelModelu => model;
 
     // ---------------- wieżyczki i km burtowe (od M05.28) ----------------
     // węzły WIEZ_<grupa>_AZ / _EL (+ szkło SZYBY_…) z początkiem w osi obrotu; grupa ogonowa ma km skierowane do tyłu

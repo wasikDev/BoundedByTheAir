@@ -75,6 +75,20 @@ static class RanyTest
             var p = new PostawaZalogi(); for (int i = 0; i < 120; i++) p.Krok(1 / 120.0, new W3(0, -Jedn.G, 0)); S("spokojny lot: żadnego uderzenia", p.OstatnieUderzenie, 0, 0);
             for (int i = 0; i < 60; i++) p.Krok(1 / 120.0, new W3(1.0 * Jedn.G, -Jedn.G, 0)); S("rzut 1 g w bok: upada i uderza", p.OstatnieUderzenie, 3.2, 6, "m/s");
         }
+        // odłamki szkła (2026-12-26): pilot 0,7 m za przednią szybą, tylko lekkie rany, za plecami strzału i dalej niż 1,5 m nic
+        {
+            var los = new Random(12); var (d, g) = RanyZalogi.CialoSiedzacy(new W3(-0.4, 3.6, 3.3)); int n = 20000;
+            (double Rany, double TwarzRece, int Maks) Szklo(W3 p, W3 k, RodzajBroni r)
+            {
+                int ile = 0, tr = 0, mx = 0;
+                for (int i = 0; i < n; i++) { var (st, c) = RanyZalogi.SkutekSzkla(p, k, r, d, g, los); if (st == 0) continue; ile++; mx = Math.Max(mx, st); if (c is CzescCiala.Glowa or CzescCiala.RekaL or CzescCiala.RekaP) tr++; }
+                return (ile / (double)n, ile == 0 ? 0 : tr / (double)ile, mx);
+            }
+            var przod = new W3(-0.4, 3.65, 2.6); var doTylu = new W3(0, 0, 1);
+            var km = Szklo(przod, doTylu, RodzajBroni.Km77); var dz = Szklo(przod, doTylu, RodzajBroni.Dzialko20);
+            S("szkło po 7,7 mm: ranny", km.Rany, 0.1, 0.3); S("szkło po 20 mm: ranny", dz.Rany, 0.3, 0.6); S("…twarz i ręce", dz.TwarzRece, 0.85, 0.95); S("…najcięższa rana", dz.Maks, 1, 1);
+            S("szkło leci w drugą stronę", Szklo(przod, new W3(0, 0, -1), RodzajBroni.Dzialko20).Rany, 0, 0); S("szyba 2 m dalej", Szklo(new W3(-0.4, 3.65, 1.3), doTylu, RodzajBroni.Dzialko20).Rany, 0, 0);
+        }
         // osuwanie się omdlałego na pokładzie lotniczym
         var wn = new Wnetrze(geo.Wnetrze); var stopy = new W3(0, 2.25, 4.6); int zleKolana = 0; double maxH = 0;
         for (int proba = 0; proba < 12; proba++)

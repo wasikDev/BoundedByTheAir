@@ -25,7 +25,7 @@ for n, w in slady.items():
     tel = collections.defaultdict(list); kab = collections.Counter()
     for x in wsp:
         h = H[round(x["t"])]
-        for k in ("gracze", "boty", "dziury", "pogoda", "morze", "fala", "raport", "km"):
+        for k in ("gracze", "boty", "dziury", "szyby", "pogoda", "morze", "fala", "raport", "km"):
             if k == "km":   # ostatni stan km i spust; kąty i liczba naboi w serii różnią się o opóźnienie
                 a = {b: v[1] for b, v in h[k].items()}; c = {b: v[1] for b, v in x[k].items()}
             else:
