@@ -59,11 +59,41 @@ public static class Pogoda
         return true;
     }
 
-    // ---- zmiana pogody w locie: pole chmur zostaje (budowane z układu Baza), płynnie przechodzą parametry Zrodlo → Cel ----
+    // ---- zmiana pogody w locie: pole chmur zostaje (budowane z układu Baza), a nowy układ Cel przychodzi jako front: linia w świecie,
+    // za którą są już chmury, deszcz i widzialność układu Cel. Dlatego ciemną ścianę widać z daleka, zanim dojdzie do samolotu.
+    // Wiatr i morze wyprzedzają chmury (przy poprawie odwrotnie: najpierw jaśnieje, potem wiatr słabnie).
     public static RodzajPogody Baza = RodzajPogody.Pogodnie, Zrodlo = RodzajPogody.Pogodnie, Cel = RodzajPogody.Pogodnie;
-    public static double Postep = 1;                   // 0..1; 1 = układ Cel w pełni
-    public static double CzasPrzejscia = 300;          // s
+    public static double Postep = 1;                   // 0..1; 1 = układ Cel w pełni, wszędzie
+    public const double CzasPogorszenia = 900, CzasPoprawy = 540;   // s, cała zmiana (zgadnięte)
+    public static double CzasPrzejscia = CzasPogorszenia;
     public static bool WTrakcieZmiany => Postep < 1;
+    /// <summary>Nowy układ ma słabszy wiatr niż stary, czyli pogoda się poprawia.</summary>
+    public static bool Poprawa => WiatrUkladu(Cel).Kt < WiatrUkladu(Zrodlo).Kt;
+
+    public const double SzerFrontu = 9000;             // m: na takim pasie jeden układ przechodzi w drugi (zgadnięte)
+    const double FrontStart = 40000, FrontWidac = 30000, FrontZa = -45000;   // m od samolotu: początek (za zasięgiem obrazu), chmury na horyzoncie, koniec
+    const double FrontV = 8;                           // m/s: front idzie co najmniej tak szybko, także gdy samolot leci mu naprzeciw
+    const double CzWiatru = 0.35, CzWidac = 0.22, CzNadejscia = 0.70;        // części zmiany: wiatr w pełni, chmury na horyzoncie, front nad samolotem
+    /// <summary>Jednostkowy kierunek, z którego front przychodzi (x wschód, z południe), i położenie jego linii wzdłuż tego kierunku [m].</summary>
+    public static double FrontX, FrontZ, Linia;
+    /// <summary>Miejsce samolotu: pola Pokrycie, Podstawa… mają wartości z tego miejsca.</summary>
+    public static double PunktX, PunktZ;
+    /// <summary>Skąd idzie front [°]: jak wiatr nowego układu, a przy poprawie jak wiatr starego (przejaśnia się od nawietrznej).</summary>
+    public static double FrontSkad => WiatrUkladu(Poprawa ? Zrodlo : Cel).Z;
+    /// <summary>Odległość samolotu od linii frontu [m]; ujemna = front już przeszedł.</summary>
+    public static double FrontOdl => WTrakcieZmiany ? Linia - (PunktX * FrontX + PunktZ * FrontZ) : FrontZa;
+
+    /// <summary>Udział nowego układu w miejscu (x, z): 0 przed frontem, 1 za nim. Ten sam wzór w shaderach (front.gdshaderinc).</summary>
+    public static double Udzial(double x, double z)
+    {
+        if (Postep >= 1) return 1;
+        return Gladko(Math.Clamp((x * FrontX + z * FrontZ - Linia) / SzerFrontu + 0.5, 0, 1));
+    }
+
+    static double PlanFrontu(double p) =>              // odległość linii od samolotu według postępu zmiany
+        p < CzWidac ? FrontStart + (FrontWidac - FrontStart) * p / CzWidac
+        : p < CzNadejscia ? FrontWidac * (1 - (p - CzWidac) / (CzNadejscia - CzWidac))
+        : FrontZa * (p - CzNadejscia) / (1 - CzNadejscia);
 
     public static void Ustaw(RodzajPogody r, int ziarno, bool aktywna = true)
     {
@@ -80,50 +110,83 @@ public static class Pogoda
         Wersja++;
     }
 
-    /// <summary>Host: zacznij płynne przejście do innego układu (domyślnie 5 min). Pole chmur się nie zmienia, rośnie pokrycie,
-    /// opada podstawa, słabnie widzialność, rośnie wiatr i morze. Zwraca false, gdy poprzednia zmiana jeszcze trwa albo układ ten sam.</summary>
-    public static bool Zmien(RodzajPogody cel, double czas = 300)
+    /// <summary>Host: zacznij zmianę układu; front rusza zza horyzontu względem samolotu w (x, z). Zwraca false, gdy poprzednia zmiana
+    /// jeszcze trwa albo układ ten sam. czas = całość w sekundach (0 = zwykły czas pogorszenia albo poprawy).</summary>
+    public static bool Zmien(RodzajPogody cel, double czas = 0, double x = 0, double z = 0)
     {
         if (WTrakcieZmiany || cel == Cel) return false;
-        Zrodlo = Cel; Cel = cel; Postep = 0; CzasPrzejscia = Math.Max(1, czas);
+        Zrodlo = Cel; Cel = cel; Postep = 0; CzasPrzejscia = Math.Max(1, czas > 0 ? czas : Poprawa ? CzasPoprawy : CzasPogorszenia);
+        PunktX = x; PunktZ = z; UstawKierunekFrontu();
+        Linia = x * FrontX + z * FrontZ + FrontStart;
         Zastosuj();
         return true;
     }
 
-    /// <summary>Host: krok czasu zmiany.</summary>
-    public static void Krok(double dt)
+    static void UstawKierunekFrontu() { double a = FrontSkad * Jedn.Deg; FrontX = Math.Sin(a); FrontZ = -Math.Cos(a); }
+
+    /// <summary>Host: krok czasu zmiany; (x, z) = miejsce samolotu. Front goni samolot, który przed nim ucieka, żeby pogoda misji
+    /// na pewno przyszła, a lecący mu naprzeciw wchodzi w niego wcześniej.</summary>
+    public static void Krok(double dt, double x = 0, double z = 0)
     {
         if (Postep >= 1) return;
-        Postep = Math.Min(1, Postep + dt / CzasPrzejscia);
+        PunktX = x; PunktZ = z;
+        Postep += dt / CzasPrzejscia; if (Postep > 1 - 1e-9) Postep = 1;
+        Linia = Math.Min(Linia - FrontV * dt, x * FrontX + z * FrontZ + PlanFrontu(Postep));
         Zastosuj();
     }
 
-    /// <summary>Klient: stan zmiany z telemetrii (baza pola, źródło, cel, postęp).</summary>
-    public static void Synchronizuj(RodzajPogody baza, RodzajPogody zrodlo, RodzajPogody cel, double postep, int ziarno)
+    /// <summary>Zrzuty: zmiana układu bazowego w Cel zatrzymana na danym postępie, jak przy samolocie lecącym w poprzek frontu.</summary>
+    public static void ProbaFrontu(RodzajPogody cel, double postep, double x, double z)
+    {
+        Zrodlo = Baza; Cel = cel; Postep = Math.Clamp(postep, 0, 1); PunktX = x; PunktZ = z; UstawKierunekFrontu();
+        Linia = x * FrontX + z * FrontZ + PlanFrontu(Postep);
+        Zastosuj();
+    }
+
+    /// <summary>Klient: stan zmiany z telemetrii (baza pola, źródło, cel, postęp, linia frontu) i miejsce samolotu.</summary>
+    public static void Synchronizuj(RodzajPogody baza, RodzajPogody zrodlo, RodzajPogody cel, double postep, int ziarno, double linia = 0, double x = 0, double z = 0)
     {
         if (baza != Baza || ziarno != Ziarno || Wersja == 0) { Ustaw(baza, ziarno); }
-        if (zrodlo == Zrodlo && cel == Cel && Math.Abs(postep - Postep) < 1e-4) return;
+        if (zrodlo == Zrodlo && cel == Cel && postep >= 1 && Postep >= 1) return;
         Zrodlo = zrodlo; Cel = cel; Postep = Math.Clamp(postep, 0, 1);
+        PunktX = x; PunktZ = z; Linia = linia; UstawKierunekFrontu();
         Zastosuj();
     }
 
     /// <summary>Kod układu do telemetrii: baza·100 + źródło·10 + cel.</summary>
     public static int Kod => (int)Baza * 100 + (int)Zrodlo * 10 + (int)Cel;
 
+    // układy po obu stronach frontu (Zrodlo, Cel)
+    static (double Pokr, double Podst, double Grub, double Widz, double Z, double Kt, double Turb, double Morze, double Deszcz, double Podm) uA, uB;
+
+    /// <summary>Pokrycie, podstawa, grubość kłębów i udział deszczu po starej (0) i nowej (1) stronie frontu — do shaderów.</summary>
+    public static (double Pokr, double Podst, double Grub, double Deszcz) Strona(int i) => i == 0 ? (uA.Pokr, uA.Podst, uA.Grub, uA.Deszcz) : (uB.Pokr, uB.Podst, uB.Grub, uB.Deszcz);
+
     static void Zastosuj()
     {
-        double t = Postep * Postep * (3 - 2 * Postep);
-        var a = Parametry(Zrodlo); var b = Parametry(Cel);
-        double L(double x, double y) => x + (y - x) * t;
-        Pokrycie = L(a.Item1, b.Item1); Podstawa = L(a.Item2, b.Item2); Grubosc = L(a.Item3, b.Item3); Widzialnosc = L(a.Item4, b.Item4);
-        WiatrZ = L(a.Item5, b.Item5); WiatrKt = L(a.Item6, b.Item6); Turb = L(a.Item7, b.Item7); Morze = L(a.Item8, b.Item8); Deszczu = L(a.Item9, b.Item9); Podmuchy = L(a.Item10, b.Item10);
+        uA = Parametry(Zrodlo); uB = Parametry(Cel);
+        double m = Udzial(PunktX, PunktZ), wiatr = 1, morze = 1, turb = 1;
+        if (WTrakcieZmiany)
+        {
+            if (Poprawa) { wiatr = 0.6 * Gladko(Postep) + 0.4 * m; morze = Gladko(Postep); turb = m; }
+            else
+            {
+                wiatr = Math.Max(m, Gladko(Math.Min(1, Postep / CzWiatru)));
+                morze = Math.Max(m, Gladko(Math.Min(1, Postep / (1.6 * CzWiatru))));   // fala rośnie wolniej niż wiatr
+                turb = Math.Max(m, 0.35 * wiatr);
+            }
+        }
+        static double L(double x, double y, double t) => x + (y - x) * t;
+        Pokrycie = L(uA.Pokr, uB.Pokr, m); Podstawa = L(uA.Podst, uB.Podst, m); Grubosc = L(uA.Grub, uB.Grub, m); Widzialnosc = L(uA.Widz, uB.Widz, m);
+        Deszczu = L(uA.Deszcz, uB.Deszcz, m); Podmuchy = L(uA.Podm, uB.Podm, m); Turb = L(uA.Turb, uB.Turb, turb); Morze = L(uA.Morze, uB.Morze, morze);
+        WiatrZ = L(uA.Z, uB.Z, wiatr); WiatrKt = L(uA.Kt, uB.Kt, wiatr);
         if (Zegar >= 0)
         {
             var (sk, mn) = WiatrDnia.Zmiana(Ziarno, Zegar / 3600);
             WiatrZ = ((WiatrZ + sk) % 360 + 360) % 360; WiatrKt *= mn;
         }
-        Rodzaj = Postep < 0.5 ? Zrodlo : Cel;
-        Wyladowania = Rodzaj == RodzajPogody.Burza;
+        Rodzaj = m < 0.5 ? Zrodlo : Cel;
+        Wyladowania = Cel == RodzajPogody.Burza || WTrakcieZmiany && Zrodlo == RodzajPogody.Burza;
     }
 
     /// <summary>Szum wartości w oktawach (siatki 4…64 oczek na kafel), potem wyrównanie histogramu do percentyla.
@@ -178,20 +241,20 @@ public static class Pogoda
     /// <summary>Gęstość chmury 0..1 w rzucie (x, z): 0 = czyste niebo, rośnie powyżej progu pokrycia.</summary>
     public static double Gestosc(double x, double z, double t)
     {
-        if (Pokrycie <= 0) return 0;
-        double prog = 1 - Pokrycie;
-        return Math.Clamp((Wartosc(x, z, t) - prog) / Math.Max(0.05, Pokrycie * 0.6), 0, 1);
+        double pokr = uA.Pokr + (uB.Pokr - uA.Pokr) * Udzial(x, z);
+        if (pokr <= 0) return 0;
+        return Math.Clamp((Wartosc(x, z, t) - (1 - pokr)) / Math.Max(0.05, pokr * 0.6), 0, 1);
     }
 
-    /// <summary>Wierzchołek chmury nad punktem (gęstsze = wyższe kłęby).</summary>
-    public static double Wierzch(double gest) => Podstawa + Grubosc * Math.Sqrt(gest);
+    /// <summary>Podstawa chmur w punkcie (przed i za frontem inna).</summary>
+    public static double PodstawaW(double x, double z) => uA.Podst + (uB.Podst - uA.Podst) * Udzial(x, z);
 
     /// <summary>Natężenie deszczu 0..1 pod chmurą (pada od podstawy do wody).</summary>
     public static double Deszcz(double x, double z, double t)
     {
-        if (Deszczu <= 0) return 0;
-        double prog = 1 - Deszczu;
-        return Math.Clamp((Wartosc(x, z, t) - prog) / Math.Max(0.03, Deszczu * 0.5), 0, 1);
+        double udz = uA.Deszcz + (uB.Deszcz - uA.Deszcz) * Udzial(x, z);
+        if (udz <= 0) return 0;
+        return Math.Clamp((Wartosc(x, z, t) - (1 - udz)) / Math.Max(0.03, udz * 0.5), 0, 1);
     }
 
     /// <summary>Jak gęsto jesteśmy w chmurze (0 = poza): między podstawą a wierzchołkiem, z miękkimi brzegami ±40 m.</summary>
@@ -199,16 +262,17 @@ public static class Pogoda
     {
         double g = Gestosc(p.X, p.Z, t);
         if (g <= 0.02) return 0;
-        double gora = Wierzch(g);
-        double brzeg = Math.Min(Math.Clamp((p.Y - Podstawa + 40) / 80, 0, 1), Math.Clamp((gora - p.Y + 40) / 80, 0, 1));
+        double m = Udzial(p.X, p.Z), podst = uA.Podst + (uB.Podst - uA.Podst) * m;
+        double gora = podst + (uA.Grub + (uB.Grub - uA.Grub) * m) * Math.Sqrt(g);   // gęstsze = wyższe kłęby
+        double brzeg = Math.Min(Math.Clamp((p.Y - podst + 40) / 80, 0, 1), Math.Clamp((gora - p.Y + 40) / 80, 0, 1));
         return Math.Clamp(g * 2.5, 0, 1) * brzeg;
     }
 
     /// <summary>Widzialność pozioma w punkcie [m]: układ, deszcz, chmura.</summary>
     public static double WidzialnoscW(W3 p, double t)
     {
-        double v = Widzialnosc;
-        double d = p.Y < Podstawa + 100 ? Deszcz(p.X, p.Z, t) : 0;
+        double m = Udzial(p.X, p.Z), v = uA.Widz + (uB.Widz - uA.Widz) * m;
+        double d = p.Y < uA.Podst + (uB.Podst - uA.Podst) * m + 100 ? Deszcz(p.X, p.Z, t) : 0;
         v *= 1 - 0.93 * d;
         double c = WChmurze(p, t);
         if (c > 0) v = Math.Min(v, 60 + (1 - c) * 2000);
@@ -223,10 +287,11 @@ public static class Pogoda
         double g = Gestosc(p.X, p.Z, t);
         double d = Deszcz(p.X, p.Z, t);
         double c = WChmurze(p, t);
-        bool burza = Rodzaj == RodzajPogody.Burza;
+        double m = Udzial(p.X, p.Z);
+        bool burza = (m < 0.5 ? Zrodlo : Cel) == RodzajPogody.Burza;
         // pod podstawą: wznoszenie pod młodym kłębem, w deszczu prąd zstępujący (w burzy mocny, słabnie tuż nad wodą)
         double nadWoda = Math.Clamp(p.Y / 150, 0, 1);
-        if (p.Y < Podstawa) wPion += 1.2 * g * (1 - d) - (burza ? 6.0 : 2.5) * d * nadWoda;
+        if (p.Y < uA.Podst + (uB.Podst - uA.Podst) * m) wPion += 1.2 * g * (1 - d) - (burza ? 6.0 : 2.5) * d * nadWoda;
         else if (c > 0) wPion += (burza ? 5.0 : 2.0) * c * (1 - 2 * d);
         mnTurb = Math.Min(4, 1 + 1.5 * c + 1.2 * d + (burza ? 0.8 * (c + d) : 0));   // w Cb do ok. 5,5 m/s RMS: omijać
     }
@@ -298,12 +363,23 @@ public static class Pogoda
         uint h2 = Mieszaj(h ^ 0x9E3779B9u);
         double los = (h2 >> 16 & 0xFF) / 256.0;
         double odl = 600 + 14000 * Math.Pow((h >> 16 & 0xFFF) / 4095.0, 1.8);
-        p = new Piorun((int)(k & 0x7FFFFFFF), odl, (h2 & 0xFFF) / 4096.0 * 2 * Math.PI, los < 0.6 ? TypPioruna.DoWody : los < 0.85 ? TypPioruna.PodChmura : TypPioruna.WChmurze);
+        double az = (h2 & 0xFFF) / 4096.0 * 2 * Math.PI;
+        if (WTrakcieZmiany && !WBurzy(PunktX + Math.Sin(az) * odl, PunktZ - Math.Cos(az) * odl))
+        {   // burza jest dopiero (albo już tylko) po jednej stronie: wyładowanie po stronie burzy, 0,5–5 km za linią frontu
+            bool nadchodzi = Cel == RodzajPogody.Burza;
+            double skret = ((h2 >> 12 & 0xF) / 15.0 - 0.5) * 80 * Jedn.Deg;   // ±40° od środka frontu
+            odl = (Math.Max(0, nadchodzi ? FrontOdl : -FrontOdl) + 500 + odl * 0.3) / Math.Cos(skret);
+            if (odl > 35000) return 0;                      // za horyzontem
+            az = Math.Atan2(FrontX, -FrontZ) + (nadchodzi ? 0 : Math.PI) + skret;
+        }
+        p = new Piorun((int)(k & 0x7FFFFFFF), odl, az, los < 0.6 ? TypPioruna.DoWody : los < 0.85 ? TypPioruna.PodChmura : TypPioruna.WChmurze);
         if (dt < 0 || dt > 0.6) return 0;
         // dwa-trzy rozbłyski w ciągu pół sekundy
         double b = Math.Exp(-dt * 14) + 0.7 * Math.Exp(-Math.Pow((dt - 0.18) * 30, 2)) + ((h & 4) != 0 ? 0.5 * Math.Exp(-Math.Pow((dt - 0.33) * 30, 2)) : 0);
         return Math.Clamp(b, 0, 1) * Math.Clamp(9000 / odl, 0.25, 1);
     }
+
+    static bool WBurzy(double x, double z) => (Udzial(x, z) < 0.5 ? Zrodlo : Cel) == RodzajPogody.Burza;
 
     static uint Mieszaj(uint h) { h ^= h >> 15; h *= 2654435761u; h ^= h >> 13; return h; }
 }

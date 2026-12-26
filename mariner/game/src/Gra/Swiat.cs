@@ -168,21 +168,33 @@ public partial class Swiat : Node3D
             tl[i] = new Vector2((float)Atole.Tlumienie(RodzajTerenu.Laguna, f[i].Dlugosc), (float)Atole.Tlumienie(RodzajTerenu.Rafa, f[i].Dlugosc));
         matOcean.SetShaderParameter("fale_tl", tl);
         stanMorzaUst = Ocean.Stan;
-        wiatrOceanu = -1;   // kalibracja nachyleń FFT zależy od fal fizyki
+        if (wiatrOceanu >= 0) UstawMss();   // kalibracja nachyleń FFT zależy od fal fizyki
     }
 
     double wiatrOceanu = -1, kierOceanu = -1;
 
-    /// <summary>Widmo krótkich fal i piana od wiatru z pogody (zmienia się tylko przy zmianie pogody).</summary>
+    OceanWidmo.Stat[] statOceanu = Array.Empty<OceanWidmo.Stat>();
+    System.Threading.Tasks.Task<(float[][] h0, OceanWidmo.Stat[] st)>? widmoLiczy;
+    double wiatrLiczony, kierLiczony;
+
+    void UstawMss() => matOcean.SetShaderParameter("mss", new Vector4((float)statOceanu[0].Mss, (float)statOceanu[1].Mss, (float)OceanWidmo.MssFizyki(), (float)OceanWidmo.Reszta(Math.Max(wiatrOceanu, 4))));
+
+    /// <summary>Widmo krótkich fal i piana od wiatru z pogody. Przy zmianie pogody w locie wiatr rośnie minutami, więc nowe widmo liczy się
+    /// co 0,4 kt albo 2° i w tle, żeby gra nie przycinała.</summary>
     void UstawWiatrOceanu()
     {
-        if (Math.Abs(Pogoda.WiatrKt - wiatrOceanu) < 0.01 && Math.Abs(Pogoda.WiatrZ - kierOceanu) < 0.01) return;
-        wiatrOceanu = Pogoda.WiatrKt; kierOceanu = Pogoda.WiatrZ;
+        if (widmoLiczy == null)
+        {
+            if (Math.Abs(Pogoda.WiatrKt - wiatrOceanu) < 0.4 && Math.Abs(Pogoda.WiatrZ - kierOceanu) < 2) return;
+            double w = wiatrLiczony = Pogoda.WiatrKt, z = kierLiczony = Pogoda.WiatrZ;
+            widmoLiczy = System.Threading.Tasks.Task.Run(() => { var h = OceanWidmo.Zbuduj(Math.Max(w, 4), z, 1944, out var s); return (h, s); });
+        }
+        if (wiatrOceanu >= 0 && !widmoLiczy.IsCompleted) return;   // pierwszy raz (start gry) czekamy na wynik
+        var (h0, st) = widmoLiczy.Result; widmoLiczy = null;
+        wiatrOceanu = wiatrLiczony; kierOceanu = kierLiczony; statOceanu = st;
         double kt = Math.Max(wiatrOceanu, 4);
-        OceanWidmo.Stat[] st;
-        if (fft != null && fft.Dziala) { fft.UstawWiatr(kt, kierOceanu, true); st = fft.Stat; }
-        else OceanWidmo.Zbuduj(kt, kierOceanu, 1944, out st);
-        matOcean.SetShaderParameter("mss", new Vector4((float)st[0].Mss, (float)st[1].Mss, (float)OceanWidmo.MssFizyki(), (float)OceanWidmo.Reszta(kt)));
+        if (fft != null && fft.Dziala) fft.UstawWiatr(h0, st);
+        UstawMss();
         matOcean.SetShaderParameter("grzywy", (float)OceanWidmo.Grzywy(kt));
         matOcean.SetShaderParameter("smugi", (float)Math.Clamp((kt - 20) / 10, 0, 1));
         double a = (kierOceanu + 180) * Jedn.Deg;
@@ -335,10 +347,9 @@ public partial class Swiat : Node3D
         chmury.Position = kameraLok;   // przy kamerze: kolejność przezroczystych i tak ustala RenderPriority
         matChmury.SetShaderParameter("przesuniecie", prz);
         matChmury.SetShaderParameter("czas", (float)czas);
-        matChmury.SetShaderParameter("podstawa", (float)(Pogoda.Podstawa - poczatek.Y));
         // obraz: wieże cumulusów do pełnej grubości z pogody (min. 1,4 km nad podstawą, żeby nie wyglądały jak płaskie placki);
         // fizyka i „w chmurze” zostają przy WysWierzchow
-        matChmury.SetShaderParameter("wierzch", (float)(Pogoda.Podstawa + Math.Clamp(Pogoda.Grubosc, 1400, 7000) - poczatek.Y));
+        UstawFront(poczatek.Y);
     }
 
     /// <summary>Ustawienia grafiki: gęstość siatki oceanu (0…2), chmury, zasięg widoczności w metrach.</summary>

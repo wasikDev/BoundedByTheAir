@@ -28,9 +28,8 @@ Flagi do testów: `--przy_celu=km` (lot 1500 ft, km na zachód od okrętu, kurs 
 Test sieci na jednym komputerze: host i klienci z `--headless --max-fps 30`, klienci `--polacz=127.0.0.1 --stanowisko=copilot|radio|engineer|radar|navigator`.
 
 ## Zmiana pogody w locie
-Między 12 a 25 minutą misji (z ziarna; `--zmiana_pogody=s` do prób) po wzlocie przechodzi front: `Pogoda.Zmien` płynnie (5 min) przeprowadza parametry
-(pokrycie, podstawa, widzialność, wiatr, morze, deszcz) do innego układu — pasat psuje się częściej, niż poprawia się burza. Pole chmur zostaje (bez skoku),
-wszyscy dostają meldunek „Pogoda: …”, depesza WX bazy od razu podaje nowy układ. Sieć: `Tel.Pogoda` = baza·100 + źródło·10 + cel, `Tel.PogodaPostep` 258, `Ile` = 259.
+Między 12 a 25 minutą misji (z ziarna; `--zmiana_pogody=s` do prób), po wzlocie, zaczyna nadciągać front: najpierw tężeje wiatr, po ok. 5 min widać
+chmury na horyzoncie, po ok. 10 min samolot w nie wchodzi. Po burzy pogoda się potem przejaśnia. Szczegóły i tabela czasu: `POGODA.md`.
 
 ## Kotwica (Samolot.KotwicaPrzelacz / KotwicaSily)
 Każdy lot z wody zaczyna się na kotwicy (inaczej wiatr zniósłby samolot podczas rozruchu). Obsługa wybiera ją sama, gdy ciąg jednego silnika
