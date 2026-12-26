@@ -75,6 +75,7 @@ static class Program
             ["misja_cala"] = () => MisjaCalaTest.Uruchom(geo),   // cała misja: rozruch, sektor, meldunek, atak, powrót, kotwica
             ["misja_powrot"] = () => MisjaCalaTest.BezMeldunku(geo),   // powrót bez kontaktu albo meldunku kończy lot
             ["prowadzenie"] = () => ProwadzenieTest.Uruchom(geo),   // podpowiedzi misji: sektor, namiar, torpeda
+            ["nawigator"] = () => NawigatorTest.Uruchom(geo, Spr),   // wiatr dnia i kartka, kurs z wiatrem, namiary, pozycja z radaru, kurs dla bota
             ["depesze_md"] = () =>   // docs/DEPESZE.md
             {
                 Console.WriteLine("| Nr | Grupa | Depesza (klucz automatyczny) | Znaczenie | Wystarczy nadać | Odpowiedzi bazy |");

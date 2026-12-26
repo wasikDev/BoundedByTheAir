@@ -56,7 +56,9 @@ public partial class Gra
         ujeciePrzes = u.Length > 7 ? new Vector3(Lf(u[5]), Lf(u[6]), Lf(u[7])) : Vector3.Zero;
         if (u.Length > 8)
             foreach (var kv in u[8].Split(','))
-                if (kv.Split(':') is { Length: 2 } p && Kabina.Jest(p[0])) UstawElement(Kabina.I(p[0]), Lf(p[1]));
+                if (kv.StartsWith("MAPA:")) mapa.Otworz(kv[5] == '1');   // arkusz nawigatora
+                else if (kv.StartsWith("KURS:")) boty.KursOdNawigatora(Nawigowanie.Pakuj(Lf(kv[5..]), 43, 18, Nawigowanie.Cel.Sektor), sim, sys);
+                else if (kv.Split(':') is { Length: 2 } p && Kabina.Jest(p[0])) UstawElement(Kabina.I(p[0]), Lf(p[1]));
         return true;
     }
 

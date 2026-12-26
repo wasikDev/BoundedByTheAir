@@ -819,13 +819,14 @@ public partial class Siec : Node
     void Nawigacja_(float[] dane) { if (JestHostem && dane.Length >= 5) NawigacjaOdebrana?.Invoke(Multiplayer.GetRemoteSenderId(), dane); }
 
     // ---------------- zdarzenia i polecenia ----------------
-    public const int ZdReset = 1, ZdUrwanie = 2, ZdPlywak = 3, ZdNamiar = 4, ZdKontakt = 5, ZdAmunicja = 6;   // 6: do km (arg) doszła skrzynka
+    public const int ZdReset = 1, ZdUrwanie = 2, ZdPlywak = 3, ZdNamiar = 4, ZdKontakt = 5, ZdAmunicja = 6, ZdPozycja = 7;   // 6: do km (arg) doszła skrzynka
     public const int PolResetWoda = 1, PolResetPowietrze = 2, PolMasa = 3, PolMorze = 4, PolPauza = 5,
         PolRozruch = 6, PolAwarieLosowe = 7, PolAwariaTeraz = 8, PolNapraw = 9, PolZimnyStart = 10, PolPokazAwarie = 11, PolDepesza = 12, PolNamiar = 13, PolKontakt = 14,
         PolWrog = 15, PolCelownik = 16, PolKotwica = 17, PolPonton = 18, PolPontonOdczep = 19, PolOpusc = 20, PolUderzenie = 21, PolZdejmij = 22,   // 22: zdjęcie nieprzytomnego albo zabitego z fotela (arg = fotel)
         PolAmunicja = 23, PolRyba = 24, PolOkretBlisko = 25,   // 25: okręt wroga przed dziobem (próba z menu)
         PolOpatrz = 30,   // opatrzenie rany: arg = id gracza (0 = sam siebie)
         PolSkok = 32,     // skok w locie: arg 0; uderzenie skoczka o wodę albo ląd: arg = m/s × 100 (GraSpadochron.cs)
+        PolKurs = 33,     // kurs dla pilotów z arkusza nawigatora: arg = Nawigowanie.Pakuj
         PolBot = 31;      // pytanie albo rozkaz z kartki pod Tab: arg = numer z BotyRozkazy.Wszystkie
 
     public void WyslijZdarzenie(int rodzaj, int arg)

@@ -46,6 +46,19 @@ public static class Pogoda
         _                         => (0.24, 620, 900, 40000, 70, 12, 0.6, 1.0, 0.0, 0.35),
     };
 
+    /// <summary>Średni wiatr układu przy wodzie (skąd, kt), bez zmian w ciągu dnia (WiatrDnia.cs).</summary>
+    public static (double Z, double Kt) WiatrUkladu(RodzajPogody r) { var p = Parametry(r); return (p.Item5, p.Item6); }
+
+    /// <summary>Zegar misji [s] dla zmian wiatru w ciągu dnia; −1 = wiatr stały (testy).</summary>
+    public static double Zegar { get; private set; } = -1;
+    /// <summary>Przelicza wiatr na godzinę; true, gdy coś się zmieniło (co 10 s wystarczy: wiatr skręca najwyżej kilka stopni na godzinę).</summary>
+    public static bool UstawZegar(double s)
+    {
+        if (Zegar >= 0 && s >= 0 && Math.Abs(s - Zegar) < 10) return false;
+        Zegar = s; Zastosuj();
+        return true;
+    }
+
     // ---- zmiana pogody w locie: pole chmur zostaje (budowane z układu Baza), płynnie przechodzą parametry Zrodlo → Cel ----
     public static RodzajPogody Baza = RodzajPogody.Pogodnie, Zrodlo = RodzajPogody.Pogodnie, Cel = RodzajPogody.Pogodnie;
     public static double Postep = 1;                   // 0..1; 1 = układ Cel w pełni
@@ -59,7 +72,9 @@ public static class Pogoda
         Baza = Zrodlo = Cel = r; Postep = 1; Ziarno = ziarno;
         Zastosuj();
         // dryf pola chmur stały dla układu bazowego (zmiana w trakcie przesunęłaby chmury skokiem: pozycja = x − dryf·t)
-        double ar = WiatrZ * Jedn.Deg, v = WiatrKt * Jedn.Kt * 1.25;   // na wysokości podstawy wieje mocniej niż przy wodzie
+        // (wiatr układu bez zmian dobowych: klient dołączający później musi dostać ten sam dryf)
+        var (dz, dkt) = WiatrUkladu(r);
+        double ar = dz * Jedn.Deg, v = dkt * Jedn.Kt * 1.25;   // na wysokości podstawy wieje mocniej niż przy wodzie
         DryfX = -Math.Sin(ar) * v; DryfZ = Math.Cos(ar) * v;
         ZbudujPole(ziarno, r == RodzajPogody.Burza ? 0.6 : r == RodzajPogody.Pogodnie ? 0.15 : 0.3);
         Wersja++;
@@ -102,6 +117,11 @@ public static class Pogoda
         double L(double x, double y) => x + (y - x) * t;
         Pokrycie = L(a.Item1, b.Item1); Podstawa = L(a.Item2, b.Item2); Grubosc = L(a.Item3, b.Item3); Widzialnosc = L(a.Item4, b.Item4);
         WiatrZ = L(a.Item5, b.Item5); WiatrKt = L(a.Item6, b.Item6); Turb = L(a.Item7, b.Item7); Morze = L(a.Item8, b.Item8); Deszczu = L(a.Item9, b.Item9); Podmuchy = L(a.Item10, b.Item10);
+        if (Zegar >= 0)
+        {
+            var (sk, mn) = WiatrDnia.Zmiana(Ziarno, Zegar / 3600);
+            WiatrZ = ((WiatrZ + sk) % 360 + 360) % 360; WiatrKt *= mn;
+        }
         Rodzaj = Postep < 0.5 ? Zrodlo : Cel;
         Wyladowania = Rodzaj == RodzajPogody.Burza;
     }
