@@ -2,15 +2,16 @@
 
 Użycie (pip install bpy==5.3.* Hershey-Fonts numpy scipy pillow embreex trimesh):
     python radio_v2.py -- STARY_STATION_RADIO.glb <roboczy> --czyste
-    python radio_v3.py <roboczy>/STATION_RADIO.glb <KONSTRUKCJA_PRZEDZIAL.glb sprzed v3> <katalog game/assets>
-KONSTRUKCJA_PRZEDZIAL.glb sprzed v3: commit 25775dc.
+    python radio_v3.py <roboczy>/STATION_RADIO.glb <KONSTRUKCJA_PRZEDZIAL.glb sprzed v3> <katalog game/assets> <PBM3D_RC6C_R_Radio.glb>
+KONSTRUKCJA_PRZEDZIAL.glb sprzed v3: commit 25775dc. PBM3D_RC6C_R_Radio.glb: model GPT z 2026-12-26 (pliki projektu,
+pbm3d/radio_porownanie_RC6C/), z niego są słuchawki, klucz, zawiasy i ramki GO-9 oraz wiązka z obejmami.
 
  1. Aparatura (RAX, DZ, LM-7, RL-24, GO-9, klucz): bryły, napisy, skale i węzły PIV_* bez zmian; siatki pod jednym węzłem scalone.
  2. Stół, półki, wsporniki, szafka, przetwornica, fotel, wręga ściany i przewody: nowe, wzór AN 01-35ED-1 rys. 53 (krzesło z rurek
     z poduszkami na poręczach i pasem, szafka z uchwytem, opancerzone przewody w obejmach).
  3. Farby KP_* bez tekstur: gra podstawia mapy z KOKPIT_1_0.glb (Kokpit.FarbyKokpitu). Lakier krepowany ma własne mapy.
  4. Zacienienie zakamarków policzone promieniami: w kolorze wierzchołków, a na płytach z napisami w teksturze (brud, przetarcia, tłuste ślady przy gałkach).
-Zgadnięte: barwa szafy GO-9 (szara), linoleum na stole, tabliczki z nazwami urządzeń, mata, przebieg przewodów, miejsca przetarć.
+Zgadnięte: barwa szafy GO-9 (szara), odcień jasnego blatu, tabliczki z nazwami urządzeń, mata, przebieg przewodów, miejsca przetarć.
 """
 import io
 import math
@@ -40,7 +41,7 @@ FARBY = {
     "RADIO_skora": "KP_leather", "RADIO_ciemny": "RADIO_ciemny", "RADIO_paint": "KP_rail", "RADIO_metal": "KP_satin", "RADIO_darkmetal": "KP_gun", "RADIO_black": "KP_ox", "V07_WIRE": "RADIO_linka",
 }
 KOLORY = {   # kolor liniowy, metal, szorstkość
-    "KP_go9": ([.215, .222, .200, 1], .15, .62), "KP_kadm": ([.33, .31, .235, 1], .7, .45), "KP_skora": ([.050, .032, .022, 1], 0, .50), "KP_linoleum": ([.050, .062, .044, 1], .02, .55), "KP_brass": ([.40, .27, .10, 1], .7, .42),
+    "KP_go9": ([.215, .222, .200, 1], .15, .62), "KP_kadm": ([.33, .31, .235, 1], .7, .45), "KP_skora": ([.050, .032, .022, 1], 0, .50), "KP_blat": ([.40, .385, .30, 1], .02, .60), "KP_brass": ([.40, .27, .10, 1], .7, .42),
     "RADIO_linka": ([.23, .17, .10, 1], .6, .5), "RADIO_ciemny": ([.012, .012, .011, 1], 0, .8),
 }
 DETAL = {"KP_rivet", "KP_brass", "KP_alloy", "RADIO_ciemny", "RADIO_miedz", "RADIO_wlos", "RADIO_olowek", "RADIO_papier", "RADIO_zielen_l", "RADIO_czerwien", "RADIO_biel", "RADIO_szklo", "RADIO_NAPISY", "RADIO_NAPISY_TABL",
@@ -180,6 +181,7 @@ def sciana(H, zebra):
     for q in (1, 2, 3): obejma(t[q], np.subtract(t[q + 1], t[q - 1]), .0095)
     t = [(.720, 3.655, 5.03), (.722, 3.70, 5.055), (.700, 3.75, 5.088), (.698, 3.79, 5.095), (.728, 3.800, 5.18)] + [tuple(burta(y, z, .026)[0]) for y, z in ((3.70, 5.36), (3.60, 5.49), (3.50, 5.558), (3.425, 5.565))]; rura("KP_hose", t, .0090)      # od namiernika do puszki
     for q in (5, 6): obejma(t[q], np.subtract(t[q + 1], t[q - 1]), .0090)
+    for z in (5.331, 5.490, 5.623): p, _, _ = burta(3.539, z, .002); walec("KP_rail", (.936, 3.539, z), tuple(p), .0050, 12)                  # wsporniki obejm wiązki GPT
     p, n, _ = burta(3.365, 5.565, .004); M, _ = os_(p, tuple(p + n)); g = M.to_3x3().inverted() @ Vector((0, 0, 1)); M = M @ Matrix.Rotation(math.atan2(-g.y, g.z), 4, 'X')
     box(None, "KP_green", M, (.024, 0, 0), (.048, .135, .105), .004); plyta(None, "KP_rail", M, pros(.141, .111, .005), .048, .0505, faz=.0012); tabliczka(M @ T(.0505, 0, .026), "JUNCTION BOX", .092, .019)
     for a in (-1, 1):
@@ -190,7 +192,7 @@ def sciana(H, zebra):
 def stol():
     x0, x1, z0, z1, y = .632, 1.192, 4.450, 5.300, 2.989
     G = Matrix(((0, 0, 1, (x0 + x1) / 2), (0, -1, 0, -(z0 + z1) / 2), (1, 0, 0, 0), (0, 0, 0, 1))); w, d = z1 - z0, x1 - x0
-    plyta(None, "KP_linoleum", G, pros(w - .004, d - .004, .038, 8), y - .006, y, faz=.0010); plyta(None, "KP_rail", G, pros(w - .004, d - .004, .038, 8), y - .030, y - .006)
+    plyta(None, "KP_blat", G, pros(w - .004, d - .004, .038, 8), y - .006, y, faz=.0010); plyta(None, "KP_rail", G, pros(w - .004, d - .004, .038, 8), y - .030, y - .006)
     ob = pros(w, d, .040, 8); ob = ob + ob[:1]                                                 # listwa aluminiowa wokół blatu, wkręty co 9 cm
     V = []; F = []
     for (u, v) in ob:
@@ -494,6 +496,31 @@ def atlas_tabliczek():
     return Image.fromarray(np.clip(a, 0, 255).astype(np.uint8)), (np.array(P), np.array(I), {"N": np.array(N), "UV": np.array(U)})
 
 
+# ================================================================ części z modelu GPT RC6C
+FARBY_GPT = {"R6R_black": "KP_bakelite", "R6R_steel": "KP_steel", "R6R_satin": "KP_satin", "R6R_dark": "KP_gun", "R6R_brass": "KP_brass", "R6R_cord": "KP_rubber", "R6R_web": "KP_rubber", "R6R_hide": "KP_skora", "R6R_linen": "KP_linen"}
+CZESCI_GPT = ("R6R_01_Headphones", "R6R_02_Key_base", "R6R_03_Key_arm", "R6R_06_Harnesses", "R6R_11_GO9_Cases", "R6R_12_Antenna_terminals")
+
+
+def czesci_gpt(plik):
+    """dokładki GPT leżą na bryłach radio_v2, więc pasują bez przesuwania; bez podstaw i tabliczek (są własne) i bez wiązki pod stołem"""
+    z = Glb(plik); w = []
+
+    def idz(i, M):
+        n = z.g["nodes"][i]; M = M @ macierz(n); nm = n["name"]
+        for p in z.g["meshes"][n["mesh"]]["primitives"] if nm in CZESCI_GPT else ():
+            m = FARBY_GPT.get(z.g["materials"][p["material"]]["name"])
+            if not m: continue
+            if "Harness" in nm and m == "KP_satin": m = "KP_kadm"
+            P = z.akc(p["attributes"]["POSITION"]).astype(float) @ M[:3, :3].T + M[:3, 3]; N = z.akc(p["attributes"]["NORMAL"]).astype(float) @ M[:3, :3].T; I = z.akc(p["indices"]).reshape(-1, 3).astype(np.int64); k = czesci_spojne(P, I); zost = np.ones(len(I), bool)
+            for q in np.unique(k):
+                t = P[I[k == q]]; lo, hi = t.min((0, 1)), t.max((0, 1))
+                if "Harness" in nm and lo[1] < 3.1 or "GO9" in nm and hi[1] < 2.32 or (hi - lo).max() < .004 and (k == q).sum() > 100: zost[k == q] = False      # ostatni warunek: nacięcia wkrętów po 124 trójkąty
+            if zost.any(): P, I, o = zwin(P, I[zost], {"N": N}); w.append(["PIV_RADIO_KEY_26003A" if "Key_arm" in nm else None, "", m, P, I, o])
+        for d in n.get("children", []): idz(d, M)
+    for i in z.g["scenes"][0]["nodes"]: idz(i, np.eye(4))
+    return w
+
+
 # ================================================================ złożenie
 def obraz(z, i): return Image.open(io.BytesIO(z.obraz(z.g["textures"][i]["source"])))
 
@@ -508,7 +535,7 @@ def zastapione(m, lo, hi):
     return False
 
 
-def main(wej, konstr, assets):
+def main(wej, konstr, assets, gpt):
     z = Glb(wej); G = z.g; mn = [m["name"] for m in G["materials"]]; staty = []; ruch = {}; pivy = {}; nad = {}; inne = []
 
     def idz(i, M, piv):
@@ -532,6 +559,7 @@ def main(wej, konstr, assets):
     stol(); szafka(); przetwornica(); polki(); nadajnik(); mata(); fotel(); tab_im, tab = atlas_tabliczek()
     for par, mat, P, I, o in z_buforow(): staty.append([par, "", mat, P, I, o])
     staty.append([None, "", "RADIO_NAPISY_TABL", tab[0], tab[1], tab[2]])
+    staty += czesci_gpt(gpt)
     # stara konstrukcja przedziału: te same bryły, farba wręg z kokpitu
     kz = Glb(konstr); kon = []
     for n in kz.g["nodes"]:

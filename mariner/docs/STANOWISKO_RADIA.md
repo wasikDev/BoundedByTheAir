@@ -3,10 +3,11 @@
 Model: `game/assets/stanowiska/STATION_RADIO.glb` i `KONSTRUKCJA_PRZEDZIAL.glb`, oba z `tools/models/radio_v3.py` (wygląd wg stanowiska
 mechanika: farby KP_* z kokpitu, zacienione zakamarki, przybrudzenia). Aparatura, napisy, skale i węzły `PIV_*` pochodzą bez zmian
 z `radio_v2.py --czyste` (zdjęcia RAX-1, DZ-2, LM-13, rysunki AN 53 i 66), a stół, półki, szafka, przetwornica, fotel, podłużnice
-i przewody są nowe, wg AN 01-35ED-1 rys. 53. Z dawnego modelu GPT został bęben anteny i szyny fotela.
-Zgadnięte: szary GO-9 i część jego napisów, klucz, położenia BAND CHANGE odbiornika HIGH, linoleum na stole, zielone listwy
+i przewody są nowe, wg AN 01-35ED-1 rys. 53. Słuchawki, detale klucza, zawiasy i ramki GO-9 oraz wiązka z obejmami są z modelu GPT RC6C
+(`pbm3d/radio_porownanie_RC6C/PBM3D_RC6C_R_Radio.glb` w plikach projektu). Z dawnego modelu GPT został bęben anteny i szyny fotela.
+Zgadnięte: szary GO-9 i część jego napisów, klucz, położenia BAND CHANGE odbiornika HIGH, odcień jasnego blatu, zielone listwy
 i tabliczki z nazwami urządzeń, puszka rozgałęźna i przebieg przewodów, mata, kolor skóry fotela, miejsca przetarć.
-Ok. 290 tys. trójkątów (standard: do 250 tys.). Skale RAX i DZ obracają się w okienkach ze strojeniem.
+Ok. 340 tys. trójkątów (standard: do 250 tys.). Skale RAX i DZ obracają się w okienkach ze strojeniem.
 Tarcza LM-7 (setki na bębnie, jednostki na dużej tarczy) w zakresie LOW pokazuje kHz − 400, np. 4235 kHz = 3835, jak w tabelce
 FREQ. CHECK na szafie GO-9 (założenie gry; prawdziwy LM miał osobną książkę kalibracji).
 Kod: `src/Sim/KabinaRadio.cs` (elementy), `src/Sim/SystemyRadio.cs` (radio i świat radiowy), `src/Gra/KokpitRadio.cs`
