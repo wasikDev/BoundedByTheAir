@@ -75,7 +75,7 @@ public partial class Systemy
         K.Ustaw(i_("SMIG_TRYB_L"), 2); K.Ustaw(i_("SMIG_TRYB_P"), 2);
         K.Ustaw(i_("PRZEP_L"), (float)s.Ster.Przepustnica[0]); K.Ustaw(i_("PRZEP_P"), (float)s.Ster.Przepustnica[1]);
         K.Ustaw(i_("OBR_L"), (float)s.Ster.Obroty[0]); K.Ustaw(i_("OBR_P"), (float)s.Ster.Obroty[1]);
-        K.Ustaw(i_("TRYM_W"), (float)s.Ster.TrymWys); K.Ustaw(i_("TRYM_K"), (float)s.Ster.TrymKier);
+        K.Ustaw(i_("TRYM_W"), (float)s.Ster.TrymWys); K.Ustaw(i_("TRYM_K"), (float)s.Ster.TrymKier); K.Ustaw(i_("TRYM_L"), (float)s.Ster.TrymLot);
         K.Ustaw(i_("KLAPY"), 1);
         s.Q.Katy(out double kurs, out double poch, out double prze);
         ZyroKurs = ZyroKursAp = kurs; ZyroPoch = ZyroPochAp = poch; ZyroPrze = ZyroPrzeAp = prze;
@@ -287,7 +287,7 @@ public partial class Systemy
         var st = s.Ster;
         st.Przepustnica[0] = K.Wart(i_("PRZEP_L")); st.Przepustnica[1] = K.Wart(i_("PRZEP_P"));
         st.Obroty[0] = K.Wart(i_("OBR_L")); st.Obroty[1] = K.Wart(i_("OBR_P"));
-        st.TrymWys = K.Wart(i_("TRYM_W")); st.TrymKier = K.Wart(i_("TRYM_K"));
+        st.TrymWys = K.Wart(i_("TRYM_W")); st.TrymKier = K.Wart(i_("TRYM_K")); st.TrymLot = K.Wart(i_("TRYM_L"));
         bool glowny = K.Poz(i_("ZAP_GL")) == 0;
         for (int i = 0; i < 2; i++)
         {

@@ -151,7 +151,7 @@ Tabela generowana: `cd game/testy && dotnet run -c Release -- kabina_md`.
 | `ICS_PULL` | Interkom: rączka PULL — nadawanie (pulpit 15) | puszczony / wciśnięty | puszczony |
 | `ICS_PRZYCISK` | Interkom: przycisk wywołania (pulpit 15) | puszczony / wciśnięty | puszczony |
 | `TRYM_W` | Trymer steru wysokości (koło przy pilocie) | nos w dół 100% … nos w górę 100% | neutralnie |
-| `TRYM_L` | Trymer lotek (koło przy pilocie) | w lewo 100% … w prawo 100% | neutralnie |
+| `TRYM_L` | Trymer lotek (koło przy pilocie) | w lewo 100% … w prawo 100% | w prawo 8% |
 | `TRYM_K` | Trymer steru kierunku (koło przy 2. pilocie) | w lewo 100% … w prawo 100% | neutralnie |
 | `PRZEP_L` | Przepustnica L (kwadrant) | IDLE … 100% | 5% |
 | `PRZEP_P` | Przepustnica P (kwadrant) | IDLE … 100% | 5% |
