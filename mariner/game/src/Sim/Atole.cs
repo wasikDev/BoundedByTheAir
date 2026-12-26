@@ -78,6 +78,7 @@ public static class Atole
         BudujIndeks();
         lock (kafle) kafle.Clear();
         lock (kafleBrzegu) kafleBrzegu.Clear();
+        BazaLadowa.Ustaw();
     }
 
     // ---------------- linia brzegu ----------------
@@ -198,7 +199,7 @@ public static class Atole
 
     /// <summary>Bez atoli (sam ocean) — testy po teście atoli.</summary>
     public static void Wyczysc() { Lista = Array.Empty<Atol>(); Poligony = Array.Empty<PoligonTerenu>(); Wysepki = Array.Empty<(string, double, double)>(); indeks.Clear(); lock (kafle) kafle.Clear();
-        lock (kafleBrzegu) kafleBrzegu.Clear(); }
+        lock (kafleBrzegu) kafleBrzegu.Clear(); BazaLadowa.Ustaw(); }
 
     /// <summary>Testy i narzędzia: szuka assets/swiat/atole.bin w górę od katalogu programu.</summary>
     public static bool WczytajZPliku(string? sciezka = null)

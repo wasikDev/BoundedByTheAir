@@ -23,6 +23,10 @@ public partial class PostacModel : Node3D
         "navigator" => new[] { "wlosy", "sluchawki", "kamizelka_koszula", "koszula_khaki", "kolnierz_khaki", "spodnie_khaki", "pas_koszula", "buty" },
         "engineer" => new[] { "czapka", "wlosy", "sluchawki_czapka", "koszula", "kolnierz_koszula", "spodnie", "pas_koszula", "buty" },
         "radio" or "radar" => new[] { "wlosy", "sluchawki", "kamizelka_koszula", "koszula", "kolnierz_koszula", "spodnie", "pas_koszula", "buty" },
+        // ludzie w bazie (BazaWizual.cs): bez kamizelek i słuchawek
+        "oficer" => new[] { "czapka_khaki", "wlosy", "koszula_khaki", "kolnierz_khaki", "spodnie_khaki", "pas_koszula", "buty" },
+        "lotnik" => new[] { "wlosy", "kombinezon", "kolnierz_kombinezon", "pas", "buty" },
+        "sternik" => new[] { "czapka", "wlosy", "koszula", "kolnierz_koszula", "spodnie", "pas_koszula", "buty" },
         "" => new[] { "czapka", "wlosy", "kamizelka", "kombinezon", "kolnierz_kombinezon", "pas", "buty" },
         _ => new[] { "helm", "kamizelka", "kombinezon", "kolnierz_kombinezon", "pas", "buty" },   // strzelcy i bombardier
     };
