@@ -22,6 +22,8 @@ public partial class MenuGlowne : Control
     public string Stanowisko => stanowiskoWyb.Selected <= 0 || stanowiskoWyb.Selected - 1 >= klucze.Length ? "" : klucze[stanowiskoWyb.Selected - 1];
     /// <summary>Zaznaczone „wypełnij wolne stanowiska botami” (ustawienie hosta).</summary>
     public bool Boty => boty.ButtonPressed;
+    /// <summary>Misja od odprawy w bazie na lądzie (Gra/GraBaza.cs).</summary>
+    public bool StartWBazie => poczatek.Selected == 0;
 
     static readonly Color Khaki = new(0.82f, 0.76f, 0.58f), Oliwka = new(0.16f, 0.18f, 0.13f), Stal = new(0.55f, 0.50f, 0.36f), Tekst = new(0.93f, 0.88f, 0.72f);
 
@@ -29,6 +31,7 @@ public partial class MenuGlowne : Control
     Control[] strony = new Control[3];   // 0 główna, 1 misja, 2 dołącz
     LineEdit nazwa = null!, adres = null!;
     OptionButton poraWyb = null!, pogodaWyb = null!, stanowiskoWyb = null!, stanowiskoWyb2 = null!;
+    OptionButton poczatek = null!, poczatek2 = null!;
     CheckButton boty = null!, boty2 = null!;
     Label status = null!, tytulStrony = null!, uwagaPauza = null!;
     Button wznow = null!, bWyjdz = null!, bNowa = null!, bDolacz = null!, bWyj = null!, bOkret = null!;
@@ -118,6 +121,7 @@ public partial class MenuGlowne : Control
         m.AddChild(Wiersz("Pora dnia:", poraWyb, Nap)); m.AddChild(Wiersz("Pogoda:", pogodaWyb, Nap));
         stanowiskoWyb = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         m.AddChild(Wiersz("Stanowisko:", stanowiskoWyb, Nap));
+        poczatek = Poczatek_(); m.AddChild(Wiersz("Początek:", poczatek, Nap));
         boty = Boty_();
         m.AddChild(Wiersz("Boty:", boty, Nap));
         var bSolo = Przycisk("Lot solo", font); var bHost = Przycisk($"Hostuj grę (port UDP {Siec.Port})", font);
@@ -132,6 +136,8 @@ public partial class MenuGlowne : Control
         d.AddChild(Wiersz("Adres hosta:", adres, Nap));
         stanowiskoWyb2 = new OptionButton { SizeFlagsHorizontal = SizeFlags.ExpandFill };
         d.AddChild(Wiersz("Stanowisko:", stanowiskoWyb2, Nap));
+        poczatek2 = Poczatek_(); d.AddChild(Wiersz("Początek:", poczatek2, Nap));
+        poczatek.ItemSelected += i => poczatek2.Selected = (int)i; poczatek2.ItemSelected += i => poczatek.Selected = (int)i;
         boty2 = Boty_(); boty2.Visible = false;   // dołączający nie decyduje o botach — robi to host
         d.AddChild(Nap($"Port UDP {Siec.Port}. Stanowisko zajmiesz po wejściu, jeśli jest wolne.", 12, Stal));
         var bPol = Przycisk("Dołącz do hosta", font); bPol.Pressed += () => Start?.Invoke(2, adres.Text.Trim()); d.AddChild(bPol);
@@ -152,6 +158,15 @@ public partial class MenuGlowne : Control
         poraWyb.ItemSelected += _ => { Mariner.Gra.Ustawienia.D.PoraDnia = WybranaPora; Mariner.Gra.Ustawienia.Zapisz(); };
         pogodaWyb.ItemSelected += _ => { Mariner.Gra.Ustawienia.D.Pogoda = WybranaPogoda; Mariner.Gra.Ustawienia.Zapisz(); };
         Pokaz(true, "", false);
+    }
+
+    static OptionButton Poczatek_()
+    {
+        var o = new OptionButton { TooltipText = "Odprawa w baraku, spacer na molo i motorówka, albo od razu na pokładzie." };
+        o.AddItem("Odprawa w bazie na lądzie"); o.AddItem("Od razu w samolocie");
+        o.Selected = Mariner.Gra.Ustawienia.D.StartWBazie ? 0 : 1;
+        o.ItemSelected += i => { Mariner.Gra.Ustawienia.D.StartWBazie = i == 0; Mariner.Gra.Ustawienia.Zapisz(); };
+        return o;
     }
 
     CheckButton Boty_()

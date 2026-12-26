@@ -225,6 +225,7 @@ public partial class Hud : CanvasLayer
     public void UstawStanowiska(string[] klucze, string[] nazwy) => menu.UstawStanowiska(klucze, nazwy);
     public string WybraneStanowisko => menu.Stanowisko;
     public bool BotyWolne => menu.Boty;
+    public bool StartWBazie => menu.StartWBazie;
     public event Action? WyjdzDoMenu, OkretBlisko;
     /// <summary>Indeks pory (Pogoda.PoryGodz) albo −1 = losowo.</summary>
     public int WybranaPora => menu.WybranaPora;
