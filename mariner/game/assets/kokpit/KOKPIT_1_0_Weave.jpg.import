@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dlcvvja253q30"
-path="res://.godot/imported/KOKPIT_1_0_Weave.jpg-a2974e6301bbb16ee99d415ee189fbac.ctex"
+path.s3tc="res://.godot/imported/KOKPIT_1_0_Weave.jpg-a2974e6301bbb16ee99d415ee189fbac.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6ff961aaab417749904d43c1978c19c6"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/kokpit/KOKPIT_1_0_Weave.jpg"
-dest_files=["res://.godot/imported/KOKPIT_1_0_Weave.jpg-a2974e6301bbb16ee99d415ee189fbac.ctex"]
+dest_files=["res://.godot/imported/KOKPIT_1_0_Weave.jpg-a2974e6301bbb16ee99d415ee189fbac.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

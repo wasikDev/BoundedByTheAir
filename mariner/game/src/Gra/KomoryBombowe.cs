@@ -21,6 +21,9 @@ public partial class SamolotWizual
     /// <summary>Bit bomby w Tel.Uzbr (0 = L zewn., 1 = P zewn., 2 = L wewn., 3 = P wewn.) → zaczep w modelu (dolne; górne na większy ładunek).</summary>
     static readonly string[] zaczepBomby = { "ZACZEP_L_1", "ZACZEP_P_1", "ZACZEP_L_0", "ZACZEP_P_0" };
 
+    readonly Node3D[][] wnetrzeKomory = { Array.Empty<Node3D>(), Array.Empty<Node3D>() };
+    readonly bool[] widacKomore = new bool[2];
+
     void ZbudujKomory()
     {
         if (!ResourceLoader.Exists(SciezkaKomor)) return;
@@ -37,6 +40,7 @@ public partial class SamolotWizual
             model.AddChild(k); komora[i] = k;
             Przenies(Wez("KOMORA_" + st), k);
             Przenies(Wez("BELKA_TORP_" + st), k);
+            wnetrzeKomory[i] = new[] { k.GetNode<Node3D>("KOMORA_" + st), k.GetNode<Node3D>("BELKA_TORP_" + st) };
             torpedaNaBelce[i] = new MeshInstance3D { Mesh = torpeda, Transform = Wez("ZACZEP_TORP_" + st).Transform };
             k.AddChild(torpedaNaBelce[i]);
             drzwiKomor[i] = new (Node3D, Transform3D, Vector3, float)[2];
@@ -73,9 +77,12 @@ public partial class SamolotWizual
             komora[i]!.Position = new Vector3(0, UgiecieGondoli(i == 0 ? prL : prR), 0);   // gondola siedzi na uginającym się skrzydle
             float o = DrzwiPokaz >= 0 ? DrzwiPokaz : tel[i == 0 ? Tel.DrzwiBomb : Tel.DrzwiBombP];
             foreach (var (w, t0, os, kat) in drzwiKomor[i]) w.Transform = new Transform3D(new Basis(os, kat * o) * t0.Basis, t0.Origin);
-            torpedaNaBelce[i]!.Visible = (uz & (1 << i)) != 0;
+            // przy zamkniętych drzwiach wnętrza komory nie widać: ściany, zaczepy i ładunek bez rysowania i bez cieni
+            bool otwarta = widacKomore[i] = o > 0.002f;
+            foreach (var w in wnetrzeKomory[i]) w.Visible = otwarta;
+            torpedaNaBelce[i]!.Visible = otwarta && (uz & (1 << i)) != 0;
         }
-        for (int b = 0; b < 4; b++) bombaNaZaczepie[b]!.Visible = (uz & (4 << b)) != 0;
+        for (int b = 0; b < 4; b++) bombaNaZaczepie[b]!.Visible = widacKomore[b % 2] && (uz & (4 << b)) != 0;
     }
 
     float UgiecieGondoli(float[] pr)

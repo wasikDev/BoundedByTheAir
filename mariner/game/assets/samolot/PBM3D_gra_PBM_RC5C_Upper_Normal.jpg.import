@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dq2o3h3vjx2hy"
-path="res://.godot/imported/PBM3D_gra_PBM_RC5C_Upper_Normal.jpg-fa4a13ba18c2016c2e0832441c82f256.ctex"
+path.s3tc="res://.godot/imported/PBM3D_gra_PBM_RC5C_Upper_Normal.jpg-fa4a13ba18c2016c2e0832441c82f256.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "2f4fdfeb73712ebf5401bb025d026867"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/samolot/PBM3D_gra_PBM_RC5C_Upper_Normal.jpg"
-dest_files=["res://.godot/imported/PBM3D_gra_PBM_RC5C_Upper_Normal.jpg-fa4a13ba18c2016c2e0832441c82f256.ctex"]
+dest_files=["res://.godot/imported/PBM3D_gra_PBM_RC5C_Upper_Normal.jpg-fa4a13ba18c2016c2e0832441c82f256.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
