@@ -269,7 +269,7 @@ xr, pr = Z[-1]
 for zn in (-1, 1): b.sciana([(xr, pr[0][1], 0), (xr, pr[2][1], zn * -pr[2][0]), (xr, pr[4][1], zn * -pr[4][0]), (xr, pr[4][1], 0)][::zn], "farba", NAVY); b.sciana([(xr - .05, .14, 0), (xr - .05, .14, zn * pr[4][0]), (xr - .05, pr[4][1], zn * pr[4][0]), (xr - .05, pr[4][1], 0)][::zn], "farba", BIALY)
 b.klocek((xr - .02, pr[4][1] + .02, 0), (.12, .05, 2 * pr[4][0]), "drewno", odc((.45, .33, .20)))
 xg = -1.75; bg = 1.10
-b.sciana([(xg, .14, 1.2), (xg, .14, -1.2), (xg, bg + .03, -1.2), (xg, bg + .03, 1.2)][::-1], "farba", BIALY)     # gródź kabiny
+b.dwustronna([(xg, .14, 1.2), (xg, .14, -1.2), (xg, bg + .03, -1.2), (xg, bg + .03, 1.2)], "farba", BIALY)     # gródź kabiny
 for z in (-1.12, -.38, .38, 1.12): b.belka((xg - .05, bg, z), (xg + .18, 1.80, z * .92), .045, .045, "drewno", odc((.45, .33, .20)))       # wiatrochron
 for y in (0, 1): b.belka((xg - .05 + .23 * y, bg + .70 * y, -1.14 + .09 * y), (xg - .05 + .23 * y, bg + .70 * y, 1.14 - .09 * y), .05, .05, "drewno", odc((.45, .33, .20)))
 b.klocek((1.0, .42, 0), (1.5, .56, .72), "farba", (.30, .34, .37)); [b.klocek((.6 + .4 * i, .71, 0), (.05, .02, .6), "metal", CZARNY) for i in range(3)]          # skrzynia silnika
