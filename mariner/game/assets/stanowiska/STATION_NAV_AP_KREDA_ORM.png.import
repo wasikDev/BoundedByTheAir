@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bo48hjfcd3uts"
-path="res://.godot/imported/STATION_NAV_AP_KREDA_ORM.png-f279fa0490ca3f94e89f832df079a867.ctex"
+path.s3tc="res://.godot/imported/STATION_NAV_AP_KREDA_ORM.png-f279fa0490ca3f94e89f832df079a867.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "3b88692d13a73803cf4a1669e3dd11e3"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/stanowiska/STATION_NAV_AP_KREDA_ORM.png"
-dest_files=["res://.godot/imported/STATION_NAV_AP_KREDA_ORM.png-f279fa0490ca3f94e89f832df079a867.ctex"]
+dest_files=["res://.godot/imported/STATION_NAV_AP_KREDA_ORM.png-f279fa0490ca3f94e89f832df079a867.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

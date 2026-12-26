@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://wa16b1lnrkiy"
-path="res://.godot/imported/APTECZKA_ZAMKNIETA_APTECZKA_plotno.jpg-61342dff6ab0a78f0fc874e2262a2b09.ctex"
+path.s3tc="res://.godot/imported/APTECZKA_ZAMKNIETA_APTECZKA_plotno.jpg-61342dff6ab0a78f0fc874e2262a2b09.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "ee593f0cfd64e6f9a616dcfc70f0ccbd"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/apteczka/APTECZKA_ZAMKNIETA_APTECZKA_plotno.jpg"
-dest_files=["res://.godot/imported/APTECZKA_ZAMKNIETA_APTECZKA_plotno.jpg-61342dff6ab0a78f0fc874e2262a2b09.ctex"]
+dest_files=["res://.godot/imported/APTECZKA_ZAMKNIETA_APTECZKA_plotno.jpg-61342dff6ab0a78f0fc874e2262a2b09.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

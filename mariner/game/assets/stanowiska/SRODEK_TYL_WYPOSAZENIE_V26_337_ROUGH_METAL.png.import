@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://8gdiej7lgepr"
-path="res://.godot/imported/SRODEK_TYL_WYPOSAZENIE_V26_337_ROUGH_METAL.png-60108b55ca664bf8e67def52b9345b5c.ctex"
+path.s3tc="res://.godot/imported/SRODEK_TYL_WYPOSAZENIE_V26_337_ROUGH_METAL.png-60108b55ca664bf8e67def52b9345b5c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "6ac1588810fa436f236e6525d3b69d35"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/stanowiska/SRODEK_TYL_WYPOSAZENIE_V26_337_ROUGH_METAL.png"
-dest_files=["res://.godot/imported/SRODEK_TYL_WYPOSAZENIE_V26_337_ROUGH_METAL.png-60108b55ca664bf8e67def52b9345b5c.ctex"]
+dest_files=["res://.godot/imported/SRODEK_TYL_WYPOSAZENIE_V26_337_ROUGH_METAL.png-60108b55ca664bf8e67def52b9345b5c.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
