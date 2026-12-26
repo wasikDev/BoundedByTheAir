@@ -25,8 +25,14 @@ static class StartKadlubTest
             var (t, g, przeciek) = Rozbieg(geo, morze, lb, false);
             S($"morze {morze:F1}, {lb / 1000:F0} klb, trym 4,5°: dno całe (oderwanie po {t:F0} s, dno maks. {g:F2} g)", przeciek, -1, -1);
         }
-        var (_, gZ, pZ) = Rozbieg(geo, 1.8, 50000, true);
-        S($"morze 1,8, 50 klb, nos pchany w falę: dno przebite (dno maks. {gZ:F2} g)", pZ, 1, 2);
+        // czy fala akurat przebije dno, zależy od 100 lb masy, więc pięć prób: pchanie nosa ma być ryzykiem, a nie pewnikiem
+        int przebite = 0; double gZ = 0;
+        for (int i = 0; i < 5; i++)
+        {
+            var (_, g, p) = Rozbieg(geo, 1.8, 49600 + 200 * i, true);
+            gZ = Math.Max(gZ, g); if (p >= 0) przebite++;
+        }
+        S($"morze 1,8, ok. 50 klb, nos pchany w falę: dno przebite w próbach z 5 (dno maks. {gZ:F2} g)", przebite, 1, 5);
         Ocean.UstawStan(1.0);
     }
 
