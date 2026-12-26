@@ -1,0 +1,14 @@
+[remap]
+
+importer="glsl"
+type="RDShaderFile"
+uid="uid://d2t1avhb0tmjh"
+path="res://.godot/imported/slad.glsl-8acf656776236d391c35d798721aa1f5.res"
+
+[deps]
+
+source_file="res://shadery/slad_wody/slad.glsl"
+dest_files=["res://.godot/imported/slad.glsl-8acf656776236d391c35d798721aa1f5.res"]
+
+[params]
+

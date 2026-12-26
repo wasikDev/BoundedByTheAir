@@ -1577,7 +1577,11 @@ public partial class Gra : Node3D
         {   // kilwater: ślad spod redanu, prędkość pozioma kadłuba
             var redan = poz + q.Obroc(new W3(0, 0, 11.5) - sim.SrodekMasyModelu);
             bool wWodzie = tel.Length > Tel.NaWodzie && tel[Tel.NaWodzie] > 0.5f && redan.Y - Ocean.Wysokosc(redan.X, redan.Z, czas) < 2.0;
-            swiat.UstawKilwater(redan, Math.Sqrt(vSam.X * vSam.X + vSam.Z * vSam.Z), wWodzie, czas, q.Obroc(new W3(0, 0, 1)));
+            double vPoz = Math.Sqrt(vSam.X * vSam.X + vSam.Z * vSam.Z);
+            swiat.UstawOplyw(vPoz, wWodzie);
+            if (!swiat.UstawSlad((vw, c) => CialaWWodzie(c, vw, poz, q, czas), poz, vSam, q.Obroc(new W3(0, 0, -1)), czas))
+                swiat.UstawKilwater(redan, vPoz, wWodzie, czas, q.Obroc(new W3(0, 0, 1)));
+            swiat.Odbicie!.Aktualizuj(kamera, wiz, poz, Ocean.Wysokosc(poz.X, poz.Z, czas), swiat.SwiatloNieba);
             bryzgi.Aktualizuj(tel, poz, q, sim.SrodekMasyModelu, vSam, poczatek, czas);
         }
         swiat.UstawWidokZKabiny(!KameraPoza);

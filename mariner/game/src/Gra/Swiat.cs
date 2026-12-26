@@ -18,6 +18,9 @@ public partial class Swiat : Node3D
     // kilwater: punkty śladu kadłuba (świat), od najnowszego
     readonly System.Collections.Generic.List<(double x, double z, double t, float v)> slad = new();
     double sladPoprzT = -1;
+    readonly SladWody.Cialo[] ciala = new SladWody.Cialo[3];
+    SladWody? sladWody;
+    public OdbicieSamolotu? Odbicie;
     int jakoscOceanu = 2;
     bool fftWl = true;   // ustawienia: drobne fale FFT (wył. = szum w shaderze, bez obliczeń na GPU)
 
@@ -102,6 +105,10 @@ public partial class Swiat : Node3D
         }
         matOcean.SetShaderParameter("fft_jest", fft.Dziala);
         UstawFale();
+        sladWody = new SladWody();
+        matOcean.SetShaderParameter("slad_mapa_jest", false);
+        Odbicie = new OdbicieSamolotu { Name = "OdbicieSamolotu", MatOceanu = matOcean };
+        AddChild(Odbicie);
 
         // --- chmury objętościowe (shadery/chmury.gdshader): jeden prostokąt na cały ekran, promień przez warstwę chmur ---
         var szum3 = new NoiseTexture3D
@@ -185,7 +192,38 @@ public partial class Swiat : Node3D
     /// <summary>Zrzuty (--kilwater=v): ślad udający prosty rozbieg z prędkością v [m/s] za kadłubem (tylko obraz).</summary>
     public double DemoKilwaterV = 0;
 
-    /// <summary>Co klatkę: punkt kadłuba przy wodzie (świat), prędkość [m/s], czy kadłub w wodzie — ślad kilwateru i piana opływu.</summary>
+    /// <summary>Co klatkę: kadłub i pływaki w wodzie → mapa śladu (SladWody.cs). Zwraca false, gdy karta jej nie liczy (OpenGL).</summary>
+    public bool UstawSlad(Func<double, SladWody.Cialo[], int> wWodzie, W3 poz, W3 v, W3 przod, double czas)
+    {
+        if (sladWody is not { Dziala: true } s) return false;
+        if (DemoKilwaterV > 0)
+        {   // zrzuty: raz przeliczony rozbieg w miejsce, gdzie stoi samolot, potem ślad zamrożony
+            if (!demoGotowe)
+            {
+                demoGotowe = true;
+                GD.Print($"KILWATER pokaz: samolot {poz.X:F0},{poz.Z:F0}, kurs {Math.Atan2(przod.X, -przod.Z) / Jedn.Deg:F0}, ciał {wWodzie(DemoKilwaterV, ciala)}");
+                int k = wWodzie(DemoKilwaterV, ciala);
+                for (double t = -24; t <= 0.01; t += 0.2)
+                {
+                    var c = new SladWody.Cialo[k]; var d = przod * (DemoKilwaterV * t);
+                    for (int i = 0; i < k; i++) { c[i] = ciala[i]; c[i].Przod += d; c[i].Tyl += d; }
+                    s.Licz(c, poz + d, przod * DemoKilwaterV, t);
+                }
+            }
+        }
+        else s.Licz(ciala.AsSpan(0, wWodzie(Math.Sqrt(v.X * v.X + v.Z * v.Z), ciala)), poz, v, czas);
+        matOcean.SetShaderParameter("slad_mapa_jest", s.Widoczny);
+        if (!s.Widoczny) return true;
+        matOcean.SetShaderParameter("slad_mapa", s.Mapa);
+        matOcean.SetShaderParameter("slad_okno", new Vector3(s.Srodek.X, s.Srodek.Y, SladWody.Bok));
+        return true;
+    }
+    bool demoGotowe;
+
+    /// <summary>Prędkość kadłuba w wodzie [m/s]: pas piany na opływie przy burtach.</summary>
+    public void UstawOplyw(double v, bool naWodzie) => matOcean.SetShaderParameter("kadlub_v", naWodzie ? (float)(DemoKilwaterV > 0 ? DemoKilwaterV : v) : 0f);
+
+    /// <summary>Bez mapy śladu (OpenGL): punkt kadłuba przy wodzie (świat), prędkość [m/s], czy kadłub w wodzie — ślad kilwateru i piana opływu.</summary>
     public void UstawKilwater(W3 punkt, double v, bool naWodzie, double czas, W3 wstecz = default)
     {
         if (DemoKilwaterV > 0)
@@ -198,7 +236,6 @@ public partial class Swiat : Node3D
             while (slad.Count > 32) slad.RemoveAt(slad.Count - 1);
             sladPoprzT = czas + 1e9;
         }
-        matOcean.SetShaderParameter("kadlub_v", naWodzie ? (float)v : 0f);
         if (DemoKilwaterV <= 0 && czas < sladPoprzT) slad.Clear();   // nowa sesja / cofnięty czas
         bool dodaj = DemoKilwaterV <= 0 && ( slad.Count == 0 || czas - sladPoprzT >= 1.0
             || (naWodzie && Math.Abs(punkt.X - slad[0].x) + Math.Abs(punkt.Z - slad[0].z) > Math.Max(6, v * 1.0)));
@@ -318,6 +355,7 @@ public partial class Swiat : Node3D
         // kroki promienia w chmurach: 24/32/44/64 (niskie … bardzo wysokie; 44 = wygląd sprzed ustawień chmur)
         if (chmuryWl) matChmury.SetShaderParameter("kroki", Mariner.Ustawienia.UstawieniaDane.KrokiChmur[jakoscChmur]);
         fftWl = oceanFft;
+        Odbicie!.Jakosc = ocean;
         matOcean.SetShaderParameter("fft_jest", fftWl && fft != null && fft.Dziala);
     }
 

@@ -175,7 +175,12 @@ float brzeg_panelu(vec3 d, vec4 o) {
 	return max((kat - o.z) * length(d.xy), abs(d.z - 6.66) - 0.30) + strzep;
 }
 
+// kamera odbicia w wodzie (Gra/OdbicieSamolotu.cs) widzi tylko tę warstwę; część pod wodą nie może się odbijać
+uniform float lustro_wody = -1000.0;
+const uint WARSTWA_ODBICIA = 1u << 17u;
+
 void fragment() {
+	if (CAMERA_VISIBLE_LAYERS == WARSTWA_ODBICIA && (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y < lustro_wody) discard;
 	if (klapka > 1.5) discard;
 	if (komory > 0.5 && drzwi_komory < 0.5 && tryb < 0.5 && w_komorze(poz_m, szkielet > 0.5)) discard;
 	if (ramy_wlazow > 0.5 && abs(poz_m.x) > 1.12 && poz_m.z > 13.80 && poz_m.z < 14.50 && poz_m.y > 2.15 && poz_m.y < 2.42) discard;
