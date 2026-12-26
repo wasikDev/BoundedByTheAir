@@ -530,7 +530,8 @@ GRACZ
  B              lornetka 7×50 (mysz patrzy, B chowa); w fotelu radia, radaru i bombardiera B działa jak dotąd
  L              latarka: czerwony filtr / białe światło / wyłącz (widzą ją inni)
  R              przy apteczce na ścianie: weź / odwieś (bierze ją też od nieprzytomnego)
- J              z apteczką: otwórz ją i wybierz opatrunek albo lek; bez niej (trzymaj): jeden opatrunek osobisty; naprawa instalacji
+ J              z apteczką: otwórz ją i wybierz opatrunek albo lek; bez niej (trzymaj): jeden opatrunek osobisty;
+                przy uszkodzonej instalacji: naprawa krok po kroku (kursor = ręka, J albo prawy przycisk = odejdź)
  .              checklisty na podkładce (kolejne strony, po ostatniej chowa)
 
 LOT TESTOWY (pilot lub host)

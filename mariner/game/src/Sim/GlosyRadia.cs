@@ -95,7 +95,6 @@ public static class GlosyRadia
             else if (t.Contains("rozruch ")) w.Add((M, $"rozruch_{nr}"));
             else if (t.Contains("wybiło bezpiecznik")) w.Add((M, "bezpiecznik"));
             else if (t.Contains("wciśnięty, trzyma")) w.Add((M, "bezpiecznik_trzyma"));
-            else if (t.Contains("POŻAR przy stanowisku radia")) w.Add((B, "pozar_1"));
         }
         else if (t.StartsWith("Agregat zaskoczył")) w.Add((M, "agregat"));
         else if (t.StartsWith("Kuchnia:")) w.Add((M, "kuchnia"));
@@ -104,7 +103,7 @@ public static class GlosyRadia
         else if (t.StartsWith("POŻAR W KADŁUBIE"))
         {
             int i = Array.FindIndex(Systemy.MiejscaPozaru, m => t.Contains(m));
-            w.Add((B, "pozar_" + Math.Max(0, i)));
+            if (i is >= 0 and < 5) w.Add((B, "pozar_" + (i == 4 ? 2 : i)));   // oba przewody paliwa: „przedział zbiorników”; radar nie ma nagrania
         }
         else if (t.StartsWith("Pożar ugaszony")) w.Add((B, "pozar_ugaszony"));
         else if (t.StartsWith("Woda w kadłubie")) w.Add((B, "woda"));

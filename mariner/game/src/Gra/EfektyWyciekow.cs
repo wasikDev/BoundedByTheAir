@@ -46,9 +46,9 @@ public partial class EfektyWyciekow : Node3D
     readonly Emiter[] olej = new Emiter[2], paliwo = new Emiter[2], dymSil = new Emiter[2], zar = new Emiter[2];
     readonly StrugaOgnia[] ogien = new StrugaOgnia[2];
     Emiter paliwoKad = null!, zrzut = null!;
-    readonly Emiter[] dymKad = new Emiter[4];
+    readonly Emiter[] dymKad = new Emiter[StacjePozaru.Length];
     // miejsca pożaru w kadłubie (SystemyAwarieF.MiejscaPozaru): dym wychodzi szczelinami włazów/okien nad nimi (s, m od nosa)
-    static readonly float[] StacjePozaru = { 6.4f, 5.0f, 9.0f, 15.0f };
+    static readonly float[] StacjePozaru = { 6.4f, 5.0f, 9.0f, 15.0f, 9.0f, 5.0f };
 
     public EfektyWyciekow(Geometria g) { geo = g; }
     public EfektyWyciekow() { geo = new Geometria(); }
@@ -142,7 +142,7 @@ public partial class EfektyWyciekow : Node3D
         // zbiorniki kadłubowe nad redanem (s ~8–11): wyciek przez poszycie dna; zrzut paliwa — rury zrzutowe w spodzie kadłuba (przypuszczalnie)
         paliwoKad = Dodaj(new Vector3(0, 0.55f, 10.0f), 200, 2.0f, 3.0f, mMix, grMgla, new Vector3(0, -0.5f, 0), 0.5f, 2, 0.15f, new Vector3(0.5f, 0.05f, 0.5f));
         zrzut = Dodaj(new Vector3(0, 0.45f, 11.5f), 400, 3.0f, 5.5f, mMix, grMgla, new Vector3(0, -0.8f, 0), 3, 7, 0.12f, new Vector3(0.12f, 0.05f, 0.12f));
-        for (int k = 0; k < 4; k++)
+        for (int k = 0; k < dymKad.Length; k++)
             dymKad[k] = Dodaj(new Vector3(0, 3.3f, StacjePozaru[k]), 260, 6f, 4.5f, mMix, grDymJasny, new Vector3(0, 1.0f, 0), 0.3f, 1.5f, 0.2f, new Vector3(1.0f, 0.3f, 0.35f));
     }
 
@@ -181,7 +181,7 @@ public partial class EfektyWyciekow : Node3D
             Gra(sykDzw[i], paliwo[i].Wl);
         }
         Gra(ogienKadDzw, t[Tel.PozarKad] > 0.1f);
-        if (t[Tel.PozarKad] > 0.1f) { int m = Mathf.Clamp((int)t[Tel.PozarMiejsce], 0, 3); ogienKadDzw.Position = new Vector3(0, 2.6f, StacjePozaru[m]); }
+        if (t[Tel.PozarKad] > 0.1f) { int m = Mathf.Clamp((int)t[Tel.PozarMiejsce], 0, StacjePozaru.Length - 1); ogienKadDzw.Position = new Vector3(0, 2.6f, StacjePozaru[m]); }
         Gra(sykKadDzw, (maska & (Tel.EfPaliwoKad | Tel.EfZrzut)) != 0);
         if (iskryDzw != null)
         {
@@ -211,6 +211,6 @@ public partial class EfektyWyciekow : Node3D
         }
         Ustaw(zrzut, (maska & Tel.EfZrzut) != 0);
         int miejsce = (int)t[Tel.PozarMiejsce];
-        for (int k = 0; k < 4; k++) Ustaw(dymKad[k], t[Tel.PozarKad] > 0.1f && miejsce == k);
+        for (int k = 0; k < dymKad.Length; k++) Ustaw(dymKad[k], t[Tel.PozarKad] > 0.1f && miejsce == k);
     }
 }

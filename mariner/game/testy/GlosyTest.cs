@@ -36,7 +36,7 @@ static class GlosyTest
             ("Mechanik: rozruch lewego… pompka, rozrusznik.", 1), ("Mechanik: wybiło bezpiecznik 3 na tablicy 28-22 (x) — y.", 1),
             ("Mechanik: bezpiecznik 3 (x) wciśnięty, trzyma.", 1), ("Agregat zaskoczył.", 1), ("Kuchnia: kawa i gorący posiłek gotowe.", 1),
             ("POŻAR PRAWEGO SILNIKA! Paliwo odciąć, chorągiewka, zapłon OFF!", 1), ("Pożar lewego silnika ugaszony.", 1),
-            ("POŻAR W KADŁUBIE — przedział zbiorników! Gaśnica!", 1), ("Pożar ugaszony (kadłub tylny).", 1),
+            ("POŻAR W KADŁUBIE — przewód paliwa prawego silnika! Gaśnica!", 1), ("POŻAR W KADŁUBIE — nadajnik GO-9! Gaśnica!", 1), ("POŻAR W KADŁUBIE — radar! Gaśnica!", 0), ("Pożar ugaszony (radar).", 1),
             ("Woda w kadłubie! Przeciek w przedziale X (ok. 3 L/s). Uszczelnić, pompa zęzowa!", 1), ("Przeciek (X) uszczelniony — cieknie dużo mniej.", 1),
             ("Uderzenie w wodę 7 g — kadłub rozbity, woda we wszystkich przedziałach. Toniemy! Opuścić samolot.", 1),
             ("Radar: obraz zgasł, nadajnik nie pracuje.", 1), ("Bombardier: BOMBY POSZŁY! (2 × 500 lb) Pozostało 2.", 1),

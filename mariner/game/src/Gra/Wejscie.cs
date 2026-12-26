@@ -71,7 +71,7 @@ public static class Wejscie
         ("depesza_nadaj", new[] { Key.Enter, Key.KpEnter }),   // przycisk NADAJ: wybrana depesza kluczem automatycznym
         ("depesza_stop", new[] { Key.Backspace }),           // przerwij klucz automatyczny
         ("namiar_dz", new[] { Key.B }),                  // radio: namiar z ramy DZ dla nawigatora (linia na arkuszu M)   // nadaj wybraną kluczem automatycznym
-        ("napraw_inst", new[] { Key.J }),                // naprawa instalacji w locie (stoisz przy uszkodzeniu, trzymasz)
+        ("napraw_inst", new[] { Key.J }),                // naprawa instalacji w locie (stoisz przy uszkodzeniu)
         ("km_obsluga", new[] { Key.R }),                 // strzelec: rączka zamka przy zacięciu / nowa skrzynka amunicji
         ("wlaz", new[] { Key.E }),                       // stojąc: wyjdź / wejdź włazem, w locie skok (Gra/GraPoza.cs); w fotelu pilota E = pedał
         ("skok", new[] { Key.Space }),                   // na skrzydle i grzbiecie kadłuba: skok; w powietrzu: spadochron
@@ -104,7 +104,7 @@ public static class Wejscie
         ("mapa", "Mapa / arkusz nawigatora"), ("mapa_czysc", "Arkusz: wyczyść namiary"), ("checklista_dalej", "Checklista: następny punkt"),
         ("klucz", "Klucz telegraficzny"), ("depesza_poprz", "Depesza poprzednia"), ("depesza_nast", "Depesza następna"),
         ("depesza_nadaj", "Nadaj depeszę"), ("depesza_stop", "Przerwij nadawanie"), ("namiar_dz", "Namiar z ramy DZ"),
-        ("napraw_inst", "Napraw instalację (trzymaj)"), ("km_obsluga", "Obsługa km (zamek, skrzynka)"),
+        ("napraw_inst", "Napraw instalację / apteczka"), ("km_obsluga", "Obsługa km (zamek, skrzynka)"),
         ("kotwica", "Kotwica"), ("ponton", "Ponton"), ("ponton_odczep", "Odetnij linę pontonu"), ("opusc_samolot", "Opuść samolot"),
         ("wrog_teraz", "Atak Zero (test)"), ("omowienie", "Omówienie lotu"),
         ("pauza", "Pauza"), ("hud_tel", "Telemetria"), ("hud_caly", "Ukryj cały HUD"), ("pokaz_awarie", "Lista awarii"),

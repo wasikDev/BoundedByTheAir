@@ -32,7 +32,7 @@ public partial class Kokpit
         ["RADIO_LAMPY"] = (Array.Empty<Ruch>(), "AW_LAMPY", 0.15f),
         ["PODKLADKA_L"] = (Array.Empty<Ruch>(), "AW_PODKLADKA_L", 0.17f),
         ["PODKLADKA_P"] = (Array.Empty<Ruch>(), "AW_PODKLADKA_P", 0.17f),
-        ["WLAZ_53"] = (new[] { new Ruch("AW_WLAZ_53", new Vector3(0, 1, 0), false, new[] { 0f, -90f }) }, "AW_WLAZ_53_UCHWYT", 0.12f),
+        ["WLAZ_53"] = (new[] { new Ruch("AW_WLAZ_53", new Vector3(0, 1, 0), false, new[] { 0f, -90f }) }, "AW_WLAZ_53_UCHWYT", 0.26f),
     };
 
     // uchwyty gaśnic (AN: bombardier, mechanik, przejście przy pokładzie lotniczym 5 lb, kadłub tylny przed wieżyczką grzbietową;
@@ -43,11 +43,11 @@ public partial class Kokpit
 
     readonly Node3D?[] gasnice = new Node3D?[4];
     Node3D? korba, ogienWezel, przeciekWezel;
-    CpuParticles3D? ogienPlomien, ogienDym, przeciekStrumien;
-    OmniLight3D? ogienSwiatlo;
+    Smugi? przeciekKrople; float przeciekNaraz;
     readonly MeshInstance3D?[] woda = new MeshInstance3D?[5]; readonly float[] wodaPoziom = new float[5];
     Vector3[] silnikiModel = { new(-3.6f, 3.6f, 6.5f), new(3.6f, 3.6f, 6.5f) };
     float czasEf;
+    public Vector3 OczyWModelu;   // kamera w układzie modelu (Gra ustawia co klatkę)
 
     static StandardMaterial3D Mat(Color c, float metal = 0.3f, float szorst = 0.6f, Color? emisja = null) =>
         new() { AlbedoColor = c, Metallic = metal, Roughness = szorst, EmissionEnabled = emisja != null, Emission = emisja ?? Colors.Black };
@@ -202,19 +202,10 @@ public partial class Kokpit
 
         // ogień i przeciek: kotwice przesuwane w PokazAwarie (daleko, gdy nic się nie dzieje)
         ogienWezel = Wezel("AW_OGIEN", new Vector3(0, -50, 0));
-        ogienPlomien = Czasteczki(ogienWezel, true, false, 0.5f);
-        ogienDym = Czasteczki(ogienWezel, false, false, 0.5f);
-        ogienSwiatlo = new OmniLight3D { LightColor = new Color(1f, 0.55f, 0.2f), OmniRange = 4f, LightEnergy = 0, ShadowEnabled = false };
-        ogienWezel.AddChild(ogienSwiatlo);
         przeciekWezel = Wezel("AW_PRZECIEK", new Vector3(0, -50, 0));
-        przeciekStrumien = new CpuParticles3D
-        {
-            Emitting = false, Amount = 60, Lifetime = 0.8f, Direction = Vector3.Up, Spread = 25, InitialVelocityMin = 1.2f, InitialVelocityMax = 2.2f,
-            Gravity = new Vector3(0, -9.8f, 0), ScaleAmountMin = 0.6f, ScaleAmountMax = 1.0f,
-            Mesh = new SphereMesh { Radius = 0.02f, Height = 0.04f, RadialSegments = 6, Rings = 3 },
-        };
-        przeciekStrumien.MaterialOverride = Mat(new Color(0.55f, 0.7f, 0.8f, 0.7f), 0, 0.1f);
-        przeciekWezel.AddChild(przeciekStrumien);
+        // tryskająca woda: smugi kropel (do 2026-12-26 białe kulki)
+        przeciekKrople = new Smugi(new Color(0.80f, 0.90f, 0.95f, 0.75f), new Color(0.75f, 0.86f, 0.92f, 0.35f), 0.0035f, 0.035f, 0.4f, false);
+        przeciekWezel.AddChild(przeciekKrople);
 
         // woda w przedziałach: półprzezroczysta tafla na poziomie wody, przycięta do kadłuba (TaflaWody)
         var wodaMat = new StandardMaterial3D { AlbedoColor = new Color(0.12f, 0.28f, 0.32f, 0.55f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha, Roughness = 0.05f, Metallic = 0.2f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
@@ -223,34 +214,6 @@ public partial class Kokpit
             woda[k] = Bryla(this, new ArrayMesh(), wodaMat, Vector3.Zero, null, $"AW_WODA_{k}");
             woda[k]!.Visible = false;
         }
-    }
-
-    CpuParticles3D Czasteczki(Node3D parent, bool plomien, bool swiat, float rozmiar)
-    {
-        var c = new CpuParticles3D
-        {
-            Emitting = false, Amount = plomien ? 40 : 50, Lifetime = plomien ? 0.6f : (swiat ? 4.0f : 2.5f), LocalCoords = !swiat,
-            Direction = Vector3.Up, Spread = plomien ? 18 : 30, InitialVelocityMin = plomien ? 0.6f : 0.4f, InitialVelocityMax = plomien ? 1.4f : 0.9f,
-            Gravity = new Vector3(0, plomien ? 1.5f : 0.6f, 0), EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere, EmissionSphereRadius = rozmiar * 0.4f,
-            ScaleAmountMin = rozmiar * (plomien ? 1.0f : 2.0f), ScaleAmountMax = rozmiar * (plomien ? 1.8f : 4.0f),
-            Mesh = new QuadMesh { Size = new Vector2(0.25f, 0.25f) },
-        };
-        var m = new StandardMaterial3D
-        {
-            BillboardMode = BaseMaterial3D.BillboardModeEnum.Particles, Transparency = BaseMaterial3D.TransparencyEnum.Alpha,
-            ShadingMode = plomien ? BaseMaterial3D.ShadingModeEnum.Unshaded : BaseMaterial3D.ShadingModeEnum.PerPixel,
-            AlbedoColor = plomien ? new Color(1f, 0.55f, 0.15f, 0.85f) : new Color(0.12f, 0.12f, 0.12f, 0.55f), VertexColorUseAsAlbedo = true,
-        };
-        var gr = new Gradient(); gr.SetColor(0, new Color(1, 1, 1, 1)); gr.SetColor(1, new Color(1, 1, 1, 0));
-        m.AlbedoTexture = new GradientTexture2D { Gradient = gr, Fill = GradientTexture2D.FillEnum.Radial, FillFrom = new Vector2(0.5f, 0.5f), FillTo = new Vector2(1f, 0.5f), Width = 64, Height = 64 };
-        if (plomien) { m.EmissionEnabled = true; m.Emission = new Color(1f, 0.45f, 0.1f); m.EmissionEnergyMultiplier = 2.5f; m.BlendMode = BaseMaterial3D.BlendModeEnum.Add; }
-        c.MaterialOverride = m;
-        var g = new Gradient();
-        g.SetColor(0, plomien ? new Color(1f, 0.9f, 0.5f, 1) : new Color(0.25f, 0.25f, 0.25f, 0.7f));
-        g.SetColor(1, plomien ? new Color(0.8f, 0.2f, 0.05f, 0) : new Color(0.1f, 0.1f, 0.1f, 0));
-        c.ColorRamp = g;
-        parent.AddChild(c);
-        return c;
     }
 
     /// <summary>Środki śmigieł w układzie modelu. Płomień i dym pożaru silnika rysuje Gra/EfektyWyciekow.cs.
@@ -272,26 +235,18 @@ public partial class Kokpit
             korba.Rotation = new Vector3(0, obrot, 0);
             t0["AW_KORBA"] = korba.Transform;
         }
-        // ogień w kadłubie
-        int m = (int)t[Tel.PozarMiejsce];
-        float p = t[Tel.PozarKad];
-        if (ogienWezel != null && ogienPlomien != null && ogienDym != null && ogienSwiatlo != null)
-        {
-            bool jest = m >= 0 && m < Systemy.PozycjePozaru.Length && p > 0;
-            if (jest) { var q = Systemy.PozycjePozaru[m]; ogienWezel.Position = new Vector3((float)q[0], (float)q[1], (float)q[2]); }
-            else ogienWezel.Position = new Vector3(0, -50, 0);
-            ogienPlomien.Emitting = jest; ogienDym.Emitting = jest;
-            ogienPlomien.ScaleAmountMax = 0.5f + 1.5f * p; ogienDym.ScaleAmountMax = 1 + 3 * p;
-            ogienSwiatlo.LightEnergy = jest ? (1.2f + 1.5f * p) * (0.8f + 0.2f * Mathf.Sin(czasEf * 23) * Mathf.Sin(czasEf * 7)) : 0;
-        }
+        // ogień w kadłubie rysuje OgienWnetrza; tu tylko element do gaszenia przy ognisku, które pali się teraz
+        if (ogienWezel != null) ogienWezel.Position = OgienWnetrza.Cel((int)t[Tel.PozarMiejsce], t[Tel.PozarKad]) ?? new Vector3(0, -50, 0);
         // przeciek i woda
         int pm = (int)t[Tel.PrzeciekMiejsce];
-        if (przeciekWezel != null && przeciekStrumien != null)
+        if (przeciekWezel != null && przeciekKrople != null)
         {
             bool jest = pm >= 0 && pm < 5;
             if (jest) { int b = pm * 3; przeciekWezel.Position = new Vector3((float)Systemy.PozycjePrzeciekow[b], (float)Systemy.PozycjePrzeciekow[b + 1], (float)Systemy.PozycjePrzeciekow[b + 2]); }
             else przeciekWezel.Position = new Vector3(0, -50, 0);
-            przeciekStrumien.Emitting = jest && t[Tel.NaWodzie] > 0.5f;
+            if (jest && t[Tel.NaWodzie] > 0.5f)
+                for (przeciekNaraz += 260 * (float)dt; przeciekNaraz >= 1; przeciekNaraz--) przeciekKrople.Rzuc(Vector3.Zero, new Vector3(0.2f, 3.2f, 0.1f), 0.55f, 0.75f, 1);
+            przeciekKrople.Krok((float)dt, OczyWModelu - przeciekWezel.Position, Vector3.Down);
         }
         for (int kk = 0; kk < 5; kk++)
         {

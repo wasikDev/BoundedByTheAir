@@ -357,6 +357,17 @@ static class BotyTest
         S("pożar w kadłubie: ugaszony po (s)", tZgasl, 1, 200, "s");
         S("pożar w kadłubie: bot wrócił na fotel po (s)", tDom, 1, 300, "s");
         S("pożar w kadłubie: gaśnica odłożona", y.K.Wl(Kabina.I("GASNICA_2")) ? 1 : 0, 0, 0);
+        for (int mp = 0; mp < Systemy.MiejscaPozaru.Length; mp++)
+        {   // w każdym miejscu bot dochodzi i gasi z odstępu, nie stojąc w ogniu
+            for (int i = 0; i < 4; i++) y.Gasnice[i] = Systemy.PojemnoscGasnic[i];
+            y.ZapalKadlub(mp); double odl = 99;
+            for (int i = 0; i < 120 * 120 && y.PozarMiejsce >= 0; i++)
+            {
+                s.Krok(Dt); b.Krok(Dt, s, y); y.Krok(Dt, s); y.Meldunki.Clear();
+                if (y.K.Wl(Kabina.I("OGIEN"))) { var o = Systemy.PozycjePozaru[mp]; odl = Math.Sqrt(Math.Pow(b.Chod!.Poz.X - o[0], 2) + Math.Pow(b.Chod.Poz.Z - o[2], 2)); }
+            }
+            S($"bot gasi: {Systemy.MiejscaPozaru[mp]}, odległość od ognia", y.PozarMiejsce < 0 ? odl : -1, 0.45, 1.6, "m");
+        }
     }
 
     static string meldunkiOpis(System.Collections.Generic.List<string> m)
