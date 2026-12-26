@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://ddjyd5e6ij8vd"
-path="res://.godot/imported/STATION_RADIO_RADIO_OPLOT_N.png-624d3417ef9765cfdec41d11946de900.ctex"
+path.s3tc="res://.godot/imported/STATION_RADIO_RADIO_OPLOT_N.png-624d3417ef9765cfdec41d11946de900.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "df0fc87f77dfedfaa8ecd6c06e93bb29"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/stanowiska/STATION_RADIO_RADIO_OPLOT_N.png"
-dest_files=["res://.godot/imported/STATION_RADIO_RADIO_OPLOT_N.png-624d3417ef9765cfdec41d11946de900.ctex"]
+dest_files=["res://.godot/imported/STATION_RADIO_RADIO_OPLOT_N.png-624d3417ef9765cfdec41d11946de900.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=1
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1
