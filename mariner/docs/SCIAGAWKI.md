@@ -62,7 +62,7 @@ Stanowiska bez gracza obsadzają boty (lista „boty:” pod graczami, postać z
 pulpicie dłużej niż 2 s — bot od razu ustępuje; gdy odejdziesz, wraca po ok. 10 s. Wyłącza je host: **Ustawienia →
 Sterowanie → Boty na wolnych stanowiskach**. Startuje i ląduje człowiek; w locie, gdy pilot wstanie, prowadzi drugi pilot-bot.
 - **Mechanik:** rozruch z zimnego wg wiersza TY, silniki sam po Waszym zapłonie BOTH i uchyleniu przepustnic; potem pilnuje temperatur,
-  paliwa i bezpieczników. Po ostrzale idzie naprawiać instalacje (2× wolniej niż gracz z J).
+  paliwa i bezpieczników. Po ostrzale idzie naprawiać instalacje (wolniej niż gracz z J).
 - **Radio:** rozruch, nasłuch bazy, GO-9; po kontakcie sam nadaje CONTACT (ponawia, aż baza potwierdzi); w drodze powrotnej DZ na BZ
   i zwija antenę; po wodowaniu awaryjnym SOS. Namiarów okrętu (B) nie robi.
 - **Radar:** rozruch, SEARCH w patrolu; meldunek echa okrętu co minutę („echo okrętu 20° w prawo, 15 Mm”), w drodze powrotnej BEACON i namiar bazy.
@@ -150,8 +150,16 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
   - prądnica nie ładuje → zbędne odbiorniki OFF, agregat,
   - silnik zgasł → zapłon, zawór paliwa, mieszanka (nie IDLE CUT-OFF), pompka + rozrusznik (U = rozruch wybranego).
 - Radio i radar potrzebują Twoich wyłączników: zasilanie radia (28-16), szyna 11 nadajniki, szyna 10 radar.
-- **Naprawy po ostrzale** (meldunek „Przerwana / Uszkodzona …”): podejdź do miejsca trafienia i **trzymaj J**
-  (podpowiedź na dole ekranu, każdy z załogi może pomóc). Naprawa jest prowizoryczna — kolejne trafienie znów ją zerwie.
+- **Naprawy po ostrzale** (meldunek „Przerwana / Uszkodzona …”): miejsce widać na ścianie (iskry, zwisająca linka, tryskające
+  paliwo). Podejdź i naciśnij **J** (każdy z załogi może pomóc). Kursor to ręka, polecenia są na kartce u góry; J, prawy przycisk
+  albo krok w bok = odejdź, zaczęta naprawa poczeka.
+  - **Kable:** zdrap spaleniznę, połącz żyły o tych samych numerach (zły numer = zwarcie), owiń taśmą.
+  - **Linka steru:** zaczep końce o napinacz (powoli, bo się wyślizgnie), napnij do zielonego pola, skręć dwa zaciski.
+  - **Przewód paliwa:** najpierw **zawór silnika na OFF**, potem wytrzyj, nałóż łatę, skręć dwie opaski.
+  - Bez błędów naprawa jest solidna, z błędami to prowizorka i szybciej puści po kolejnym trafieniu.
+  - Czasy w tabeli dotyczą bota-mechanika (jemu zajmuje to 2× dłużej); wprawna ręka zrobi to w kilkanaście sekund.
+- **Pożar w kadłubie:** kliknij ogień: jeśli gaśnica wisi w zasięgu ręki, bierzesz ją od razu, jeśli nie, najbliższa się podświetli.
+  Trzymaj lewy przycisk i celuj w podstawę płomieni; duży pożar ma kilka ognisk, gaś jedno po drugim.
 
   | Instalacja | Objaw | Gdzie stanąć | Czas |
   |---|---|---|---|

@@ -255,10 +255,12 @@ public partial class BotyZalogi
         return pion > 0.6 && pion < 2 && Math.Sqrt(g.X * g.X + g.Z * g.Z) < 0.3 * Jedn.G * pion;
     }
     // pożar we wnętrzu: bot-mechanik zdejmuje najbliższą niepustą gaśnicę, idzie do ognia i gasi, aż zgaśnie albo gaśnica się opróżni
-    int gasnicaBota = -1;
+    int gasnicaBota = -1; bool botGasi;
     bool GasPozar(double dt, Samolot s, Systemy y)
     {
-        void Odloz() { if (gasnicaBota >= 0) y.K.Ustaw(Kabina.I($"GASNICA_{gasnicaBota + 1}"), 0); y.K.Ustaw(Kabina.I("OGIEN"), 0); gasnicaBota = -1; }
+        // OGIEN zwalnia tylko wtedy, gdy sam go trzymał: do 2026-12-26 idący z gaśnicą bot co krok wyłączał go też graczowi, który już gasił
+        void Pusc() { if (botGasi) y.K.Ustaw(Kabina.I("OGIEN"), 0); botGasi = false; }
+        void Odloz() { if (gasnicaBota >= 0) y.K.Ustaw(Kabina.I($"GASNICA_{gasnicaBota + 1}"), 0); Pusc(); gasnicaBota = -1; }
         if (Chod == null || y.PozarMiejsce < 0) { if (gasnicaBota >= 0) Odloz(); return false; }
         W3 ogien = new(Systemy.PozycjePozaru[y.PozarMiejsce][0], Systemy.PozycjePozaru[y.PozarMiejsce][1], Systemy.PozycjePozaru[y.PozarMiejsce][2]);
         if (gasnicaBota >= 0 && y.Gasnice[gasnicaBota] <= 0) Odloz();   // pusta: weź następną
@@ -275,9 +277,9 @@ public partial class BotyZalogi
             y.K.Ustaw(Kabina.I($"GASNICA_{k + 1}"), 1);
             y.Meldunki.Add($"Mechanik: biorę gaśnicę ({Systemy.NazwyGasnic[k]}), idę gasić pożar.");
         }
-        if (Chod.Stanie(ogien) is not W3 miejsce || !Chod.Idz(dt, miejsce, y.K, MozeIsc(s))) { y.K.Ustaw(Kabina.I("OGIEN"), 0); return true; }
+        if (Chod.Stanie(Systemy.StanowiskaGaszenia[y.PozarMiejsce]) is not W3 miejsce || !Chod.Idz(dt, miejsce, y.K, MozeIsc(s))) { Pusc(); return true; }
         if (Math.Abs(ogien.X - Chod.Poz.X) + Math.Abs(ogien.Z - Chod.Poz.Z) > 0.1) Chod.Obroc(Math.Atan2(-(ogien.X - Chod.Poz.X), -(ogien.Z - Chod.Poz.Z)), dt);
-        y.K.Ustaw(Kabina.I("OGIEN"), 1);
+        y.K.Ustaw(Kabina.I("OGIEN"), 1); botGasi = true;
         return true;
     }
 

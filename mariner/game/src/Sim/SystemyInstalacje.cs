@@ -2,7 +2,8 @@
 // kable zasilania wieżyczek. Każda instalacja to kilka pudełek w układzie modelu (X prawo, Y od stępki, Z od nosa do tyłu)
 // z wytrzymałością 0..1. Pocisk 7,7 mm po przebiciu poszycia leci dalej przez wnętrze (do 2,5 m), 20 mm wybucha tuż za
 // poszyciem i siecze odłamkami (kula 0,7 m). Skutki idą przez istniejące systemy (stery, paliwo, prądnice, radio, radar,
-// wieżyczki); naprawy w locie robi każdy z załogi stojący przy uszkodzeniu (zwykle mechanik), klawisz J (Gra).
+// wieżyczki); naprawy w locie robi każdy z załogi stojący przy uszkodzeniu (zwykle mechanik), klawisz J (Gra/GraNaprawa.cs, Sim/NaprawaReczna.cs).
+// Uszkodzony odcinek widać na ścianie w najbliższym z miejsc Punkty (Gra/UszkodzeniaWnetrza.cs), tam też się go naprawia.
 // Przebiegi są PRZYPUSZCZALNE (AN 01-35ED-1 nie podaje tras), dobrane tak, by miały sens w naszym wnętrzu.
 using System;
 using System.Collections.Generic;
@@ -25,53 +26,70 @@ public sealed class Instalacja
     public int Lata;                      // ile razy łatana
     public StanInstalacji Stan => Zycie <= 0 ? StanInstalacji.Przerwana : Zycie < 0.7 ? StanInstalacji.Uszkodzona : StanInstalacji.Sprawna;
 
-    /// <summary>Gdzie trzeba stać, żeby naprawić (układ modelu), albo null — nieosiągalne w locie.</summary>
-    public W3? MiejscePracy()
+    /// <summary>Dostępne odcinki trasy: punkt na ścianie i prostopadła do niej (do środka kadłuba), układ modelu.
+    /// Wybrane na siatce wnętrza: goła ściana widoczna z przejścia, bez mebli przed nią.</summary>
+    public (W3 P, W3 N)[] Punkty = Array.Empty<(W3, W3)>();
+    public CoNaprawiam Rodzaj => Id.StartsWith("LINKA") ? CoNaprawiam.Linka : Id.StartsWith("PALIWO") || Id.StartsWith("OLEJ") ? CoNaprawiam.Rura : CoNaprawiam.Przewody;
+
+    /// <summary>Odcinek na ścianie, przy którym widać i naprawia się uszkodzenie: najbliższy trafieniu; null — nieosiągalne w locie.</summary>
+    public (W3 P, W3 N)? Odcinek()
     {
-        var m = Miejsce;
-        double ax = Math.Abs(m.X);
-        if (m.Y > 3.6 && ax > 1.0)
-        {   // w skrzydle: dostęp przez właz w suficie przy dźwigarze (do gondoli), dalej nie
-            if (ax > 3.6) return null;
-            return new W3(Math.Sign(m.X) * 0.9, 3.0, 7.6);
-        }
-        return new W3(Math.Clamp(m.X, -1.0, 1.0), Math.Min(m.Y, 3.0), m.Z);
+        if (Punkty.Length == 0 || Miejsce.Y > 3.6 && Math.Abs(Miejsce.X) > 3.6) return null;   // w skrzydle za gondolą nie ma dojścia
+        var best = Punkty[0];
+        foreach (var p in Punkty) if (Math.Abs(p.P.Z - Miejsce.Z) < Math.Abs(best.P.Z - Miejsce.Z)) best = p;
+        return best;
     }
+
+    /// <summary>Gdzie trzeba sięgnąć, żeby naprawić (układ modelu), albo null — nieosiągalne w locie.</summary>
+    public W3? MiejscePracy() => Odcinek() is var (p, n) ? p + n * 0.2 : null;
 }
 
 public partial class Systemy
 {
+    /// <summary>Miejsce na burcie albo ściance: prostopadła w stronę osi kadłuba.</summary>
+    static (W3 P, W3 N) Sc(double x, double y, double z) => (new W3(x, y, z), new W3(-Math.Sign(x), 0, 0));
     static (W3, W3) P(double x0, double y0, double z0, double x1, double y1, double z1) => (new W3(x0, y0, z0), new W3(x1, y1, z1));
 
     public readonly Instalacja[] Instalacje =
     {
         new() { Id = "LINKA_WYS", Nazwa = "linka steru wysokości", Gestosc = 0.35, Odpornosc = 0.3, OdpornoscDzialko = 0.7, CzasNaprawy = 40,
-            JakNaprawic = "zacisk linki + napięcie", Pudla = new[] { P(-0.98, 2.6, 4.2, -0.72, 3.05, 18.0), P(-0.7, 3.1, 18.0, -0.45, 4.2, 22.6) } },
+            JakNaprawic = "zacisk linki + napięcie", Punkty = new[] { Sc(-1.215, 2.62, 8.35), Sc(-1.174, 2.62, 12.55), Sc(-1.115, 2.6, 15.85), Sc(-0.756, 3.7, 19.3) },
+            Pudla = new[] { P(-0.98, 2.6, 4.2, -0.72, 3.05, 18.0), P(-0.7, 3.1, 18.0, -0.45, 4.2, 22.6) } },
         new() { Id = "LINKA_KIER", Nazwa = "linka steru kierunku", Gestosc = 0.35, Odpornosc = 0.3, OdpornoscDzialko = 0.7, CzasNaprawy = 40,
-            JakNaprawic = "zacisk linki + napięcie", Pudla = new[] { P(0.72, 2.6, 4.2, 0.98, 3.05, 18.0), P(0.45, 3.1, 18.0, 0.7, 4.2, 22.6) } },
+            JakNaprawic = "zacisk linki + napięcie", Punkty = new[] { Sc(1.215, 2.62, 8.35), Sc(1.172, 2.62, 12.55), Sc(1.115, 2.6, 15.85), Sc(0.756, 3.7, 19.3) },
+            Pudla = new[] { P(0.72, 2.6, 4.2, 0.98, 3.05, 18.0), P(0.45, 3.1, 18.0, 0.7, 4.2, 22.6) } },
         new() { Id = "LINKA_LOT", Nazwa = "linka lotek", Gestosc = 0.15, Odpornosc = 0.3, OdpornoscDzialko = 0.7,   // trasa przez całe skrzydło = duży obrys, sama linka cienka
             CzasNaprawy = 40, JakNaprawic = "zacisk linki + napięcie",
+            Punkty = new[] { Sc(0.45, 2.65, 7.55) },
             Pudla = new[] { P(-0.25, 2.85, 3.6, 0.25, 3.15, 7.9), P(-17.5, 4.1, 9.0, -1.0, 5.7, 9.6), P(1.0, 4.1, 9.0, 17.5, 5.7, 9.6) } },
         new() { Id = "PALIWO_L", Nazwa = "przewód paliwa lewego silnika", Gestosc = 0.5, CzasNaprawy = 35,
-            JakNaprawic = "taśma + opaska, zawór silnika na OFF na czas pracy", Pudla = new[] { P(-3.7, 2.4, 7.0, -0.6, 5.2, 7.8) } },
+            JakNaprawic = "taśma + opaska, zawór silnika na OFF na czas pracy", Punkty = new[] { Sc(-1.22, 2.6, 7.55) },
+            Pudla = new[] { P(-3.7, 2.4, 7.0, -0.6, 5.2, 7.8) } },
         new() { Id = "PALIWO_P", Nazwa = "przewód paliwa prawego silnika", Gestosc = 0.5, CzasNaprawy = 35,
-            JakNaprawic = "taśma + opaska, zawór silnika na OFF na czas pracy", Pudla = new[] { P(0.6, 2.4, 7.0, 3.7, 5.2, 7.8) } },
+            JakNaprawic = "taśma + opaska, zawór silnika na OFF na czas pracy", Punkty = new[] { Sc(0.45, 2.15, 7.55) },
+            Pudla = new[] { P(0.6, 2.4, 7.0, 3.7, 5.2, 7.8) } },
         new() { Id = "OLEJ_L", Nazwa = "przewód oleju lewego silnika", Gestosc = 0.55, CzasNaprawy = 0,
             JakNaprawic = "w gondoli — nie do naprawy w locie", Pudla = new[] { P(-4.25, 3.8, 7.3, -2.95, 4.9, 9.1) } },
         new() { Id = "OLEJ_P", Nazwa = "przewód oleju prawego silnika", Gestosc = 0.55, CzasNaprawy = 0,
             JakNaprawic = "w gondoli — nie do naprawy w locie", Pudla = new[] { P(2.95, 3.8, 7.3, 4.25, 4.9, 9.1) } },
         new() { Id = "WIAZKA_L", Nazwa = "wiązka prądnicy lewej", Gestosc = 0.5, CzasNaprawy = 25,
-            JakNaprawic = "połączenie żył, taśma", Pudla = new[] { P(-3.7, 2.9, 8.1, -0.8, 4.8, 8.7) } },
+            JakNaprawic = "połączenie żył, taśma", Punkty = new[] { Sc(-1.21, 2.62, 9.0) },
+            Pudla = new[] { P(-3.7, 2.9, 8.1, -0.8, 4.8, 8.7) } },
         new() { Id = "WIAZKA_P", Nazwa = "wiązka prądnicy prawej", Gestosc = 0.5, CzasNaprawy = 25,
-            JakNaprawic = "połączenie żył, taśma", Pudla = new[] { P(0.8, 2.9, 8.1, 3.7, 4.8, 8.7) } },
+            JakNaprawic = "połączenie żył, taśma", Punkty = new[] { Sc(1.21, 2.62, 9.0) },
+            Pudla = new[] { P(0.8, 2.9, 8.1, 3.7, 4.8, 8.7) } },
         new() { Id = "WIAZKA_KAD", Nazwa = "główna wiązka kadłuba (radio, radar, tył)", Gestosc = 0.5, CzasNaprawy = 30,
-            JakNaprawic = "połączenie żył, taśma", Pudla = new[] { P(0.9, 1.05, 3.0, 1.2, 1.5, 16.5) } },
+            JakNaprawic = "połączenie żył, taśma", Punkty = new[] { Sc(0.45, 1.65, 7.55), Sc(1.173, 1.6, 12.6) },
+            Pudla = new[] { P(0.9, 1.05, 3.0, 1.2, 1.5, 16.5) } },
         new() { Id = "KABEL_BOW", Nazwa = "kabel wieżyczki dziobowej", Gestosc = 0.5, CzasNaprawy = 20,
-            JakNaprawic = "połączenie żył, taśma", Pudla = new[] { P(-0.35, 1.3, 0.6, 0.35, 2.4, 2.8) } },
+            JakNaprawic = "połączenie żył, taśma", Punkty = new[] { Sc(-1.08, 1.75, 2.45) },
+            Pudla = new[] { P(-0.35, 1.3, 0.6, 0.35, 2.4, 2.8) } },
         new() { Id = "KABEL_DORSAL", Nazwa = "kabel wieżyczki grzbietowej", Gestosc = 0.5, CzasNaprawy = 20,
-            JakNaprawic = "połączenie żył, taśma", Pudla = new[] { P(-0.35, 2.9, 12.0, 0.35, 3.5, 15.0) } },
+            JakNaprawic = "połączenie żył, taśma", Punkty = new[] { Sc(1.153, 2.6, 13.35) },
+            Pudla = new[] { P(-0.35, 2.9, 12.0, 0.35, 3.5, 15.0) } },
         new() { Id = "KABEL_TAIL", Nazwa = "kabel wieżyczki ogonowej", Gestosc = 0.5, CzasNaprawy = 20,
-            JakNaprawic = "połączenie żył, taśma", Pudla = new[] { P(-0.35, 2.0, 16.5, 0.35, 3.2, 20.0), P(-0.3, 3.0, 20.0, 0.3, 4.4, 23.2) } },
+            JakNaprawic = "połączenie żył, taśma", Punkty = new[] { Sc(-1.09, 2.62, 17.2), Sc(-0.7, 3.95, 20.2) },
+            Pudla = new[] { P(-0.35, 2.0, 16.5, 0.35, 3.2, 20.0), P(-0.3, 3.0, 20.0, 0.3, 4.4, 23.2) } },
     };
 
     public int Instalacja(string id) { for (int i = 0; i < Instalacje.Length; i++) if (Instalacje[i].Id == id) return i; return -1; }
@@ -95,12 +113,38 @@ public partial class Systemy
     readonly HashSet<Awaria> zInstalacji = new();
     readonly Random losInst = new(91);
 
+    /// <summary>Sprzęt pod napięciem, który zapala się od przestrzelenia (obrys w modelu): indeks w MiejscaPozaru.</summary>
+    static readonly (int Miejsce, W3 Mn, W3 Mx)[] SprzetPalny =
+    {
+        (0, new W3(0.10, 2.65, 6.65), new W3(1.15, 4.05, 7.10)),     // tablica mechanika
+        (1, new W3(0.70, 2.30, 5.40), new W3(1.23, 3.24, 6.00)),     // GO-9
+        (5, new W3(-0.95, 2.35, 4.05), new W3(-0.43, 3.33, 4.75)),   // radar
+    };
+    public static double SzansaPozaruSprzetu = 0.12, SzansaPozaruPrzewodu = 0.06;   // × siła pocisku (7,7 mm 0,35; 20 mm 1,4); dobrane tak, żeby pożarów na trafienie kadłuba było tyle co wcześniej (0,5 % i 2 %)
+
+    /// <summary>Miejsce pożaru dla przestrzelonej instalacji albo −1 (linki się nie palą, a w skrzydle nikt nie ugasi).</summary>
+    static int MiejsceZInstalacji(string id, W3 gdzie) => id switch
+    {
+        "PALIWO_L" when Math.Abs(gdzie.X) < 1.4 => 2,
+        "PALIWO_P" when Math.Abs(gdzie.X) < 1.4 => 4,
+        "WIAZKA_KAD" when gdzie.Z > 10 => 3,
+        _ => -1,
+    };
+
+    void MozeZapalic(int miejsce, double szansa)
+    {
+        if (PozarMiejsce < 0 && ZrodloOgnia(miejsce) && losInst.NextDouble() < szansa) ZapalKadlub(miejsce);
+    }
+
     /// <summary>Pocisk przebił poszycie w g (układ modelu), lecąc w kierunku kier: co dostało we wnętrzu.</summary>
-    void TrafienieWnetrza(Samolot s, W3 g, W3 kier, RodzajBroni r)
+    internal void TrafienieWnetrza(Samolot s, W3 g, W3 kier, RodzajBroni r)
     {
         if (NoweTrafienia.Count < 256) NoweTrafienia.Add((g, kier, r));
         if (Huki.Count < 64) Huki.Add(g);
         bool dzialko = Bronie.Skutek(r) == RodzajBroni.Dzialko20;
+        double sila = (dzialko ? 1 : 0.25) * MnoznikObrazen;
+        foreach (var (m, mn, mx) in SprzetPalny)
+            if (OdcinekPudlo(g, g + kier * (dzialko ? 1.0 : 2.5), mn, mx, out _)) MozeZapalic(m, SzansaPozaruSprzetu * sila);
         foreach (var ins in Instalacje)
         {
             bool trafia = false; W3 gdzie = g;
@@ -122,6 +166,7 @@ public partial class Systemy
             ins.Miejsce = gdzie;
             if (ins.Stan != przed)
                 Meldunki.Add(ins.Stan == StanInstalacji.Przerwana ? $"Przerwane: {ins.Nazwa}!" : $"Uszkodzone: {ins.Nazwa}.");
+            if (MiejsceZInstalacji(ins.Id, gdzie) is >= 0 and var mp) MozeZapalic(mp, SzansaPozaruPrzewodu * sila);
         }
         SkutkiInstalacji(s);
     }
@@ -188,16 +233,16 @@ public partial class Systemy
         }
     }
 
-    /// <summary>Host: gracz w miejscu (układ modelu) skończył naprawę instalacji nr. Zwraca meldunek albo null.</summary>
-    public string? NaprawInstalacje(int nr, W3 gdzieGracz, Samolot s)
+    /// <summary>Host: gracz w miejscu (układ modelu) skończył naprawę instalacji nr; jakosc = życie po naprawie (NaprawaReczna.Jakosc). Zwraca meldunek albo null.</summary>
+    public string? NaprawInstalacje(int nr, W3 gdzieGracz, Samolot s, double jakosc = 0.75)
     {
         if (nr < 0 || nr >= Instalacje.Length) return null;
         var ins = Instalacje[nr];
         if (ins.Stan == StanInstalacji.Sprawna || ins.CzasNaprawy <= 0) return null;
         if (ins.MiejscePracy() is not W3 m || (m - gdzieGracz).Dl > 2.2) return null;
-        ins.Zycie = 0.75; ins.Lata++;
+        ins.Zycie = double.IsFinite(jakosc) ? Math.Clamp(jakosc, 0.75, 0.95) : 0.75; ins.Lata++;
         SkutkiInstalacji(s);
-        var tekst = $"Naprawiona {ins.Nazwa} (prowizorka).";
+        var tekst = $"Naprawione: {ins.Nazwa} ({(ins.Zycie > 0.9 ? "solidnie" : "prowizorka")}).";
         Meldunki.Add(tekst);
         return tekst;
     }

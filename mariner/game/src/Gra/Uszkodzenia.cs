@@ -4,8 +4,7 @@
 // odłamki 20 i 25 mm robią kilka małych przebić w tym, co jest za wyrwą. Każdy rodzaj pocisku ma własny rozmiar dziury (DziuraPo). Tylko wygląd, szkody liczy Sim/SystemyOstrzal.cs.
 // Szyby: przestrzeliny w osobnej liście (Szyby.cs), w sieci dopisane za dziurami.
 // Lista (do 64) idzie do shadera samolotu i — przy zmianie — do wszystkich graczy (Siec.WyslijDziury).
-// Naprawy: każdy stojący gracz przy uszkodzonej instalacji (≤1,6 m od miejsca pracy) trzyma J; po czasie naprawy host
-// łata instalację (Systemy.NaprawInstalacje). Stan instalacji dochodzi do klientów w telemetrii (Tel.Inst0).
+// Naprawy instalacji krok po kroku: GraNaprawa.cs. Stan instalacji dochodzi do klientów w telemetrii (Tel.Inst0).
 using System;
 using System.Collections.Generic;
 using Godot;
@@ -20,7 +19,6 @@ public partial class Gra
     readonly List<Vector4> dziuryK = new();         // kierunek lotu pocisku, w = rodzaj (SamolotWizual.UstawDziury)
     readonly Random losDziur = new(41);
     bool dziuryZmiana; double dziuryWyslane; int wersjaNaprawDziur = -1;
-    int naprawaNr = -1; double naprawaPostep;
     /// <summary>Rodzaj dziury w shaderze i w sieci: poszarpany wlot odłamka granatu 8 cm (reszta: SamolotWizual.UstawDziury).</summary>
     const float DziuraOdlamka = 0.6f;
     bool dziurySieciZnane;
@@ -61,7 +59,7 @@ public partial class Gra
                     if (s.N.W % 1 > 0.25f && !stareSzyby.Contains(s) && wiz.Szyby.Miejsce(s.P, s.N, out var g, out var n)) walka.OdlamekTrafil(g, -n, vKlatki);
             dziurySieciZnane = true;
         };
-        siec.NaprawaOdebrana += (id, nr, g) => sys.NaprawInstalacje(nr, new W3(g.X, g.Y, g.Z), sim);
+        siec.NaprawaOdebrana += (id, nr, g, jakosc) => sys.NaprawInstalacje(nr, new W3(g.X, g.Y, g.Z), sim, jakosc);
         siec.NowyGracz += () => dziuryZmiana = true;
     }
 
@@ -151,47 +149,5 @@ public partial class Gra
             var ins = sys.Instalacje[i]; int b = Tel.Inst0 + Tel.InstIle * i;
             t[b] = (float)ins.Zycie; t[b + 1] = (float)ins.Miejsce.X; t[b + 2] = (float)ins.Miejsce.Y; t[b + 3] = (float)ins.Miejsce.Z;
         }
-    }
-
-    /// <summary>Naprawa w locie: stoisz przy uszkodzeniu, trzymasz J.</summary>
-    void NaprawaLokalna(float dt)
-    {
-        string opis = "";
-        if (!NaZewnatrz && PierwszaPomoc(dt)) { naprawaNr = -1; naprawaPostep = 0; dzwiek.Naprawa(false); hud.NaprawaOpis = pomocOpis; return; }   // Rany.cs: ranny przed instalacją
-        if (MojFotel() < 0 && !KameraPoza && Sprawny() && postawa.S is PostawaZalogi.Stan.Stoi or PostawaZalogi.Stan.Trzyma)
-        {   // leżący, lecący i zabity nie naprawia
-            var rece = MojaPow() >= 0 ? postawa.Srodek - PostawaZalogi.Osie[MojaPow()] * 0.6 : new W3(ja.Poz.X, ja.Poz.Y + 1.2, ja.Poz.Z);
-            int best = -1; double bd = 1.6;
-            for (int i = 0; i < sys.Instalacje.Length; i++)
-            {
-                var ins = sys.Instalacje[i];
-                if (ins.Stan == StanInstalacji.Sprawna || ins.CzasNaprawy <= 0 || ins.MiejscePracy() is not W3 m) continue;
-                double d = (m - rece).Dl;
-                if (d < bd) { bd = d; best = i; }
-            }
-            if (best != naprawaNr) { naprawaNr = best; naprawaPostep = 0; }
-            if (best >= 0)
-            {
-                var ins = sys.Instalacje[best];
-                bool trzyma = !hud.Pisze && !hud.MenuWidoczne && Input.IsActionPressed("napraw_inst");
-                if (trzyma) naprawaPostep += dt;
-                dzwiek.Naprawa(trzyma);
-                string stan = ins.Stan == StanInstalacji.Przerwana ? "przerwana" : "uszkodzona";
-                opis = trzyma
-                    ? $"Naprawiam: {ins.Nazwa} — {naprawaPostep:F0}/{ins.CzasNaprawy:F0} s  ({ins.JakNaprawic})"
-                    : $"J (trzymaj) — napraw: {ins.Nazwa} ({stan}) · {ins.JakNaprawic} · ok. {ins.CzasNaprawy:F0} s";
-                if (naprawaPostep >= ins.CzasNaprawy)
-                {
-                    if (siec.JestHostem || siec.Gracze.Count <= 1) sys.NaprawInstalacje(best, rece, sim);
-                    else siec.WyslijNaprawe(best, SamolotWizual.Wek(rece));
-                    naprawaPostep = 0; naprawaNr = -1;
-                }
-            }
-        }
-        else { naprawaNr = -1; naprawaPostep = 0; }
-        if (naprawaNr < 0) dzwiek.Naprawa(false);
-        // nic do naprawy i nikt pilny: J otwiera niesioną apteczkę dla siebie
-        if (naprawaNr < 0 && !apteczkaJ && !hud.Pisze && !hud.MenuWidoczne && Input.IsActionJustPressed("napraw_inst") && !NaZewnatrz) OtworzNaJ(siec.MojeId);
-        hud.NaprawaOpis = opis != "" ? opis : pomocOpis;
     }
 }
