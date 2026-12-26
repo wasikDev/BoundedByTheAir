@@ -110,7 +110,7 @@ public partial class EmocjeZalogi
 
     void OdNowa(Systemy y)
     {
-        misja = y.Misja; Boty.Clear(); Gracze.Clear(); powiedziane.Clear(); mowilOd.Clear();
+        misja = y.Misja; Boty.Clear(); Gracze.Clear(); dostal.Clear(); powiedziane.Clear(); mowilOd.Clear();
         czas = 0; mowaOd = -99; uspokojOd = -999; pogawedka = 240 + 240 * los.NextDouble();
         Pamietaj(y);
     }

@@ -209,7 +209,7 @@ public partial class Kokpit : Node3D
         {
             var d = Kabina.Def[i];
             var e = new ElWiz { Idx = i };
-            if (Wiz.TryGetValue(d.Id, out var w) || WizMech.TryGetValue(d.Id, out w) || WizRadio.TryGetValue(d.Id, out w) || WizNav.TryGetValue(d.Id, out w) || WizRadar.TryGetValue(d.Id, out w) || WizAw.TryGetValue(d.Id, out w) || WizWlaz.TryGetValue(d.Id, out w) || WizPil.TryGetValue(d.Id, out w) || WizLampki.TryGetValue(d.Id, out w) || WizBom.TryGetValue(d.Id, out w))
+            if (Wiz.TryGetValue(d.Id, out var w) || WizMech.TryGetValue(d.Id, out w) || WizRadio.TryGetValue(d.Id, out w) || WizNav.TryGetValue(d.Id, out w) || WizRadar.TryGetValue(d.Id, out w) || WizAw.TryGetValue(d.Id, out w) || WizKuchnia.TryGetValue(d.Id, out w) || WizWlaz.TryGetValue(d.Id, out w) || WizPil.TryGetValue(d.Id, out w) || WizLampki.TryGetValue(d.Id, out w) || WizBom.TryGetValue(d.Id, out w))
             {
                 foreach (var r in w.Ruchy) Dodaj(e, r);
                 e.Promien = w.R;
@@ -226,6 +226,7 @@ public partial class Kokpit : Node3D
             if (e.Kotwica != null && e.Promien > 0) elementy.Add(e);
             else if (e.Czesci.Count > 0) elementy.Add(e);
         }
+        ZbudujKuchnie();
         ZbudujLampki();
         ZbudujMechanika();
         ZbudujKontrolki(); ZbudujStrefy();

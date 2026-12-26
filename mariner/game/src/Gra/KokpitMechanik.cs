@@ -19,6 +19,7 @@ public partial class Kokpit
         "res://assets/stanowiska/STATION_NAV.glb", "res://assets/stanowiska/STATION_RADAR.glb", "res://assets/stanowiska/NADRUKI_STANOWISK.glb",
         "res://assets/stanowiska/NAPED_RAMY_DZ.glb", "res://assets/stanowiska/SRODEK_TYL_WYPOSAZENIE.glb",
         "res://assets/stanowiska/SZKIELET_TYL.glb",   // wręgi i podłużnice od środka: tools/models/szkielet_tylu.py
+        SciezkaKuchni,   // KokpitKuchnia.cs
         "res://assets/stanowiska/STATION_BOMBARDIER.glb",   // dziób: tools/models/dziob_bombardiera.py
     };
 
@@ -36,7 +37,7 @@ public partial class Kokpit
                         if (!c.Name.ToString().StartsWith("NADRUK_FE_APU_LINKA")) c.QueueFree();
             if (sc.EndsWith("SRODEK_TYL_WYPOSAZENIE.glb")) UjednolicWnetrze(n);
             if (sc.EndsWith("SZKIELET_TYL.glb")) CienSzkieletu(n);
-            if (sc.EndsWith("STATION_FE.glb") || sc.EndsWith("STATION_RADIO.glb") || sc.EndsWith("KONSTRUKCJA_PRZEDZIAL.glb")) FarbyKokpitu(n);
+            if (sc == SciezkaKuchni || sc.EndsWith("STATION_FE.glb") || sc.EndsWith("STATION_RADIO.glb") || sc.EndsWith("KONSTRUKCJA_PRZEDZIAL.glb")) FarbyKokpitu(n);
             foreach (var szyby in Siatki(n))
                 if (szyby.Name.ToString().StartsWith("SZYBY")) SamolotWizual.ZrobSzybe(szyby);   // to samo szkło co reszta oszklenia
             AddChild(n);

@@ -225,7 +225,7 @@ public partial class Kokpit
     void PokazAwarie(float[] t, StanKabiny k, double dt)
     {
         czasEf += (float)dt;
-        PokazPompy(t, k, (float)dt);
+        PokazPompy(t, k, (float)dt); PokazKuchnie(t, (float)dt);
         for (int i = 0; i < 4; i++) if (gasnice[i] != null) gasnice[i]!.Visible = !k.Wl(Kabina.I($"GASNICA_{i + 1}"));
         if (korba != null)
         {
