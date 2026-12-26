@@ -21,6 +21,7 @@
 //       (typ 0 do wody, 1 pod chmurą, 2 w chmurze; nr = inny kształt)
 //   lot=stopy[,węzły]  1 s przed ujęciem samolot leci na tej wysokości (w burzy podstawa chmur jest na 300 m: wyżej nie pada)
 //   ulewa=1  razem z lot=: w najbliższym miejscu, gdzie mocno pada
+//   front=cel,postep  zmiana pogody z układu startowego w „cel” (0–3) zatrzymana na tym postępie 0..1 (Pogoda.ProbaFrontu); kurs samolotu: na front
 //   osmol=0..1[,0..1]  osmolenie lewej i prawej osłony silnika (Systemy.Osmolenie)   osl_dziury=ile  tyle wyrw 20 mm w lewej osłonie od strony kadłuba (ujemne: od zewnątrz)
 //   trafienia=x,y,z,kx,ky,kz,rodzaj[,…]  pojedyncze trafienia w podanych punktach modelu, lecące w kierunku k (raz, bez losowania; kolejne siódemki = kolejne pociski)
 //   smugi=4  ujęcie czeka, aż leci tyle smug (najwyżej 8 s)
@@ -61,6 +62,7 @@ public partial class Gra
 
     static float[] Liczby(string s) => s.Split(',').Select(x => float.Parse(x, CultureInfo.InvariantCulture)).ToArray();
 
+    Ujecie? ujecieFrontOst;
     void KrokUjecWalki()
     {
         if (ujeciaKatalog == "") return;
@@ -96,6 +98,13 @@ public partial class Gra
             if (u.P.ContainsKey("ulewa"))
                 for (int i = 0; i < 1200 && Sim.Pogoda.Deszcz(lx, lz, czasGry) < 0.9; i++) { double a = i * 2.4, r = 400 * Math.Sqrt(i); lx = sim.Poz.X + r * Math.Cos(a); lz = sim.Poz.Z + r * Math.Sin(a); }
             sim.UstawWPowietrzu(new W3(lx, v[0] * Jedn.Ft, lz), Sim.Pogoda.WiatrZ * Jedn.Deg, v.Length > 1 ? v[1] : 140); prevPoz = sim.Poz; prevQ = sim.Q;
+        }
+        if (u.P.TryGetValue("front", out var fr))
+        {
+            var v = Liczby(fr);
+            Sim.Pogoda.ProbaFrontu((RodzajPogody)(int)v[0], v[1], sim.Poz.X, sim.Poz.Z);
+            if (Math.Abs(Ocean.Stan - Sim.Pogoda.Morze) > 0.001) Ocean.UstawStan(Sim.Pogoda.Morze);
+            if (u != ujecieFrontOst) { ujecieFrontOst = u; sim.UstawWPowietrzu(sim.Poz, Sim.Pogoda.FrontSkad * Jedn.Deg, 140); prevPoz = sim.Poz; prevQ = sim.Q; }
         }
         if (u.P.TryGetValue("stoj", out var stj)) { var v = Liczby(stj); ja.Poz = new Vector3(v[0], v[1], v[2]); }
         if (u.P.TryGetValue("dolot", out var dl) && u != ujecieDolotOst && Liczby(dl) is var v0 && czasGry >= u.Czas - (v0.Length > 3 ? v0[3] : 6))

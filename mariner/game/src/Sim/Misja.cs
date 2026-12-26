@@ -36,6 +36,9 @@ public class Misja
     public double CzasZmianyPogody;      // s misji, kiedy front zmienia pogodę (12–25 min, z ziarna); <0 = bez zmian
     public static double? ZmianaPogodyPo;   // próby: --zmiana_pogody=s nadpisuje czas
     public bool PogodaZmieniona;
+    int fazaFrontu;                      // 0 = nic nie idzie, 1 = wiatr już rośnie, 2 = chmury na horyzoncie, 3 = front nad nami
+    int nrFrontu;
+    const double FrontWidoczny = 24000, FrontNad = 1500;   // m do linii frontu: „ciemne chmury na horyzoncie” i „jesteśmy w nim” (zgadnięte)
     public static bool WymagajKotwicy;   // gra ustawia true przy starcie (Gra._Ready); testy symulacji bez kotwiczenia zostawiają false
     // ---- wodowanie awaryjne na morzu (poza bazą): SOS, ponton, ratunek Dumbo, groźba zatonięcia ----
     public bool Awaryjne;                       // samolot wylądował na morzu daleko od bazy
@@ -126,12 +129,7 @@ public class Misja
         double odlCelu = OdlCelu(s.Poz);
         if (!naWodzie) maxOdlBazy = Math.Max(maxOdlBazy, odlBazy);
         if (Etap != EtapMisji.Koniec) Dziennik.Krok(dt, Czas, s, y, this);
-        if (!PogodaZmieniona && CzasZmianyPogody >= 0 && Czas >= CzasZmianyPogody && Etap != EtapMisji.Odprawa && Etap != EtapMisji.Koniec)
-        {
-            PogodaZmieniona = true;
-            NowaPogoda = WybierzNowaPogode(new Random(Ziarno + 77), Pogoda.Cel);
-            if (Pogoda.Zmien(NowaPogoda)) return OpisZmianyPogody(NowaPogoda);
-        }
+        if (Etap != EtapMisji.Koniec && KrokFrontu(s) is string wf) return wf;
         if (Etap != EtapMisji.Koniec && KrokAtaku(odlCelu, y) is string wa) return wa;
         if (Awaryjne && Etap != EtapMisji.Koniec) return KrokAwaryjny(dt, s, y, paliwo);
         if (!Awaryjne && Etap is EtapMisji.Patrol or EtapMisji.Kontakt or EtapMisji.Zameldowano or EtapMisji.Powrot
@@ -304,20 +302,48 @@ public class Misja
 
     string Zakoncz(string wynik, string komunikat) { Wynik = wynik; Etap = EtapMisji.Koniec; return komunikat + " " + Podsumowanie(); }
 
+    /// <summary>Pogoda misji: najpierw wiatr, potem ciemne chmury na horyzoncie, na końcu front nad samolotem. Po burzy kolejna zmiana ją rozgania.</summary>
+    string? KrokFrontu(Samolot s)
+    {
+        if (!PogodaZmieniona && CzasZmianyPogody >= 0 && Czas >= CzasZmianyPogody && Etap != EtapMisji.Odprawa)
+        {
+            PogodaZmieniona = true;
+            NowaPogoda = WybierzNowaPogode(new Random(Ziarno + 77 + nrFrontu), Pogoda.Cel);
+            if (!Pogoda.Zmien(NowaPogoda, x: s.Poz.X, z: s.Poz.Z)) return null;
+            nrFrontu++; fazaFrontu = 1;
+            return Pogoda.Poprawa ? null : $"Pogoda: wiatr tężeje i skręca na {Pogoda.FrontSkad:000}°, morze rośnie.";
+        }
+        if (fazaFrontu == 0) return null;
+        if (fazaFrontu == 1 && Pogoda.FrontOdl < FrontWidoczny)
+        {
+            fazaFrontu = 2;
+            if (!Pogoda.Poprawa && Pogoda.FrontOdl > FrontNad)
+                return $"Pogoda: {(NowaPogoda == RodzajPogody.Zachmurzenie ? "" : "ciemne ")}chmury na horyzoncie, namiar {Pogoda.FrontSkad:000}°, około {Pogoda.FrontOdl / 1852:F0} Mm. Idą w naszą stronę.";
+        }
+        if (fazaFrontu < 3 && Pogoda.FrontOdl < FrontNad) { fazaFrontu = 3; return OpisZmianyPogody(Pogoda.Poprawa ? RodzajPogody.Pogodnie : NowaPogoda); }
+        if (fazaFrontu == 3 && !Pogoda.WTrakcieZmiany)
+        {
+            fazaFrontu = 0;
+            // burza przechodzi: po 8–14 min (zgadnięte) od nawietrznej zaczyna się przejaśniać
+            if (Pogoda.Cel == RodzajPogody.Burza) { PogodaZmieniona = false; CzasZmianyPogody = Czas + 480 + new Random(Ziarno + 78).NextDouble() * 360; }
+        }
+        return null;
+    }
+
     /// <summary>Front: pasat psuje się częściej, niż poprawia (styczeń, Marshalle).</summary>
     public static RodzajPogody WybierzNowaPogode(Random r, RodzajPogody teraz) => teraz switch
     {
-        RodzajPogody.Pogodnie => r.NextDouble() < 0.65 ? RodzajPogody.Zachmurzenie : RodzajPogody.Szkwaly,
+        RodzajPogody.Pogodnie => r.NextDouble() switch { < 0.3 => RodzajPogody.Zachmurzenie, < 0.65 => RodzajPogody.Szkwaly, _ => RodzajPogody.Burza },
         RodzajPogody.Zachmurzenie => r.NextDouble() < 0.65 ? RodzajPogody.Szkwaly : RodzajPogody.Burza,
         RodzajPogody.Szkwaly => r.NextDouble() < 0.5 ? RodzajPogody.Burza : RodzajPogody.Zachmurzenie,
-        _ => RodzajPogody.Szkwaly,   // burza słabnie
+        _ => RodzajPogody.Zachmurzenie,   // burza przechodzi
     };
 
     public static string OpisZmianyPogody(RodzajPogody n) => n switch
     {
-        RodzajPogody.Zachmurzenie => "Pogoda: od zachodu napływa zachmurzenie, widzialność spada (przelotny deszcz).",
-        RodzajPogody.Szkwaly => "Pogoda: przechodzi front szkwałowy — chmury się piętrzą, wiatr i fala rosną, w deszczu słaba widzialność.",
-        RodzajPogody.Burza => "Pogoda: zaburzenie tropikalne — zwarta chmura Cb, silne prądy i turbulencja, wyładowania. Omijać chmury!",
+        RodzajPogody.Zachmurzenie => "Pogoda: napływa zachmurzenie, widzialność spada (przelotny deszcz).",
+        RodzajPogody.Szkwaly => "Pogoda: wchodzimy w linię szkwałów, w deszczu słaba widzialność.",
+        RodzajPogody.Burza => "Pogoda: wchodzimy w burzę, silne prądy, turbulencja i wyładowania. Zwolnić i omijać chmury!",
         _ => "Pogoda: przejaśnia się, wiatr słabnie.",
     };
 

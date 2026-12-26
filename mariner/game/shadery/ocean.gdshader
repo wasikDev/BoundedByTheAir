@@ -83,8 +83,7 @@ uniform int wybuchy_n = 0;
 uniform sampler2D pole_chmur : filter_linear, repeat_enable;
 uniform float chmury_okres = 32000.0;
 uniform vec2 chmury_dryf = vec2(0.0);
-uniform float chmury_prog = 2.0;      // ≥ 1 = bez cieni
-uniform float chmury_skala = 0.15;
+#include "res://shadery/front.gdshaderinc"
 uniform vec2 cien_przes = vec2(0.0);  // (kier. słońca xz / y) · wysokość podstawy
 uniform float cien_sila = 0.0;        // 0 w nocy
 uniform float wzburzenie = 0.0;       // 0 pasat 12 kt … 1 przy 28 kt
@@ -459,10 +458,13 @@ void fragment() {
 	kol = mix(kol, kolor_plycizny * 0.6, babelki * 0.6);
 	ALBEDO = mix(kol, kolor_piany, piana);
 	float cien = 0.0;
-	if (cien_sila > 0.0 && chmury_prog < 1.0) {
+	if (cien_sila > 0.0) {
 		float v = texture(pole_chmur, (p + cien_przes - chmury_dryf * czas) / chmury_okres).r;
-		cien = smoothstep(0.0, 0.3, clamp((v - chmury_prog) / max(chmury_skala, 0.03), 0.0, 1.0)) * cien_sila;
+		float mf = udzial_frontu(p + cien_przes);
+		cien = smoothstep(0.0, 0.3, clamp((v - mix(prog_ab.x, prog_ab.y, mf)) / max(mix(skala_ab.x, skala_ab.y, mf), 0.03), 0.0, 1.0)) * cien_sila;
 	}
+	float cien_burzy = max(cien_przed_frontem(p), 0.35);   // pod nadchodzącą burzą i tuż przed nią woda ciemnieje (dno 0,35 zgadnięte)
+	ALBEDO *= cien_burzy;
 	slonce_widac = 1.0 - cien;
 	// rozproszenie pod powierzchnią: światło przechodzi przez cienki grzbiet fali na wprost patrzącego (pod słońce)
 	vec3 V = normalize(CAMERA_POSITION_WORLD - sw);
@@ -507,7 +509,7 @@ void fragment() {
 			zaslona = od.a * odbicie_sila;
 			niebo = mix(niebo, od.rgb / max(od.a, 1e-3), zaslona);
 		}
-		EMISSION += niebo * F * (1.0 - piana);
+		EMISSION += niebo * F * (1.0 - piana) * cien_burzy;
 		SPECULAR = 0.0;
 	}
 	// --- iskrzenie: komórka w świecie ≈ piksel (potęga 2, by nie pływała z kamerą), los zmienia się ~5 razy na sekundę ---
