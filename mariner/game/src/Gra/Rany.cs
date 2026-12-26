@@ -21,8 +21,8 @@ public partial class Gra
     /// <summary>Żyję i jestem przytomny.</summary>
     bool Sprawny() => MojeZdrowie().Sprawny;
 
-    /// <summary>Host: jedno przebicie poszycia (układ modelu) — czy kogoś trafiło.</summary>
-    void RanyHost(W3 wlot, W3 kier, RodzajBroni r)
+    /// <summary>Host: jedno przebicie poszycia (układ modelu) — czy kogoś trafiło. szyba = miejsce, w którym pocisk rozbił szkło.</summary>
+    void RanyHost(W3 wlot, W3 kier, RodzajBroni r, Vector3? szyba)
     {
         bool zmiana = false;
         foreach (var g in siec.Gracze.Values)
@@ -33,18 +33,20 @@ public partial class Gra
                 : fotel ? RanyZalogi.Cialo(W(Fotele[g.Fotel]) - new W3(0, Oczy, 0))
                 : RanyZalogi.Cialo(W(g.Poz), W(g.Srodek), (PostawaZalogi.Stan)g.Postawa, g.Yaw);
             var (st, cz) = RanyZalogi.Skutek(wlot, kier, r, dol, gora, losRan, siedzi);
+            bool szklo = false;
+            if (st == 0 && szyba is { } sz) { (st, cz) = RanyZalogi.SkutekSzkla(W(sz), kier, r, dol, gora, losRan); szklo = st > 0; }
             if (st == 0) continue;
-            Zran(g, cz, st, true); zmiana = true;
+            Zran(g, cz, st, true, szklo); zmiana = true;
         }
         if (zmiana) siec.WyslijListe();
     }
 
-    void Zran(InfoGracza g, CzescCiala cz, int stopien, bool pocisk)
+    void Zran(InfoGracza g, CzescCiala cz, int stopien, bool pocisk, bool szklo = false)
     {
         bool przytomny = g.Zdr.Sprawny;
         g.Zdr.Zran(cz, stopien, pocisk, losRan);
         siec.WyslijMeldunek(g.Zdr.Zabity ? $"{g.Nazwa} — trafiony {ZdrowieZalogi.Gdzie[(int)cz]}, nie żyje!"
-            : $"{g.Nazwa} — {(g.Zdr.Rana[(int)cz] >= 2 ? "ciężko ranny" : "ranny")} {ZdrowieZalogi.Gdzie[(int)cz]}{(przytomny && !g.Zdr.Sprawny ? ", stracił przytomność" : "")}!");
+            : $"{g.Nazwa} — {(g.Zdr.Rana[(int)cz] >= 2 ? "ciężko ranny" : "ranny")} {(szklo ? "odłamkami szkła " : "")}{ZdrowieZalogi.Gdzie[(int)cz]}{(przytomny && !g.Zdr.Sprawny ? ", stracił przytomność" : "")}!");
     }
 
     /// <summary>Host: gracz uderzył ciałem o wnętrze kadłuba z prędkością v (m/s) — może być ranny (stłuczenie, bez krwi).</summary>

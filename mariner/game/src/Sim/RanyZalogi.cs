@@ -80,6 +80,22 @@ public static class RanyZalogi
         return (blisko > 0 && los.NextDouble() < SzansaOdprysku * duzy * blisko ? 1 : 0, co);
     }
 
+    // Odłamki szkła (od 2026-12-26, wybór usera na karcie „Pękanie i rany od szkła”): zasięg i szanse zgadnięte
+    public const double ZasiegSzkla = 1.5;         // m od miejsca trafienia w szybę
+    public static double SzansaSzkla = 0.35, SzansaSzklaDzialko = 0.80;   // tuż przy szybie; maleją do 0 na granicy zasięgu
+
+    /// <summary>Szyba rozbita w miejscu p: szkło leci w stożku za pociskiem, rani lekko, głównie twarz i ręce. Tylko dla kogoś, kogo nie
+    /// zranił sam pocisk. Odległość liczona do twarzy (górny koniec osi ciała).</summary>
+    public static (int Stopien, CzescCiala Czesc) SkutekSzkla(W3 p, W3 kier, RodzajBroni r, W3 dol, W3 gora, Random los)
+    {
+        var d = gora - p; double odl = d.Dl;
+        if (odl >= ZasiegSzkla || odl > 0.25 && W3.Dot(d, kier) < 0.3 * odl) return (0, CzescCiala.Glowa);   // stożek ok. ±70°
+        double szansa = (Bronie.Skutek(r) == RodzajBroni.Dzialko20 ? SzansaSzklaDzialko : SzansaSzkla) * (1 - odl / ZasiegSzkla);
+        if (los.NextDouble() >= szansa) return (0, CzescCiala.Glowa);
+        double u = los.NextDouble();
+        return (1, u < 0.5 ? CzescCiala.Glowa : u < 0.7 ? CzescCiala.RekaL : u < 0.9 ? CzescCiala.RekaP : CzescCiala.Klatka);
+    }
+
     /// <summary>Część ciała z położenia na osi (0 = dół, 1 = barki/oczy) i strony (znak: − lewa, + prawa).</summary>
     static CzescCiala Czesc(double t, double bok, bool siedzi, Random los)
     {

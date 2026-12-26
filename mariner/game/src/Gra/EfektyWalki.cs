@@ -148,13 +148,16 @@ public partial class EfektyWalki : Node3D
     /// <summary>Odłamek granatu 8 cm przebił poszycie w m, lecąc w kierunku k (układ modelu). Host wie to od razu, klient z listy dziur.</summary>
     public void OdlamekTrafil(Vector3 m, Vector3 k, W3 vNas) => Uderzenie(Model.ToGlobal(m), k, SamolotWizual.Wek(vNas), RodzajBroni.Odlamek);
 
+    double ostatniaSzyba;
     /// <summary>sw = miejsce (świat sceny), k = kierunek lotu względem nas (układ modelu), vn = prędkość samolotu.</summary>
     void Uderzenie(Vector3 sw, Vector3 k, Vector3 vn, RodzajBroni rodzaj)
     {
         var o = Opis(rodzaj);
         var lok = Wiz.ToLocal(sw);
         var m = Model.ToLocal(sw);   // punkt na poszyciu, układ modelu (+Z do tyłu)
-        if (!Wiz.Przebicie(m - k * 0.3f, m + k * 0.3f, out _, out var n)) n = -k;
+        bool szyba = Wiz.PrzebicieLubSzyba(m - k * 0.3f, m + k * 0.3f, false, out _, out var szklo) && szklo != null;
+        Vector3 n;
+        if (szyba) n = szklo!.Value.N; else if (!Wiz.Przebicie(m - k * 0.3f, m + k * 0.3f, out _, out n)) n = -k;
         var odbicie = k - 2 * k.Dot(n) * n;
         var obrot = Model.GlobalBasis.Orthonormalized();
         var os = obrot * (n * 0.8f + odbicie * 0.6f).Normalized();
@@ -175,9 +178,17 @@ public partial class EfektyWalki : Node3D
         // na zewnątrz: pył farby i duralu odbity od blachy, dym ładunku, strzępy poszycia; wszystko zaraz zrywa opływ
         Swiat.Kleby(o.Pyl, p, os, 0.7f, wybucha ? 20 : 8, vn, 4.5f, wybucha ? 0.75f : 0.45f, o.RozmPylu, 0.6f, 0.42f);
         Swiat.Kleby(o.Dym, p, os, 0.9f, 20, vn, 4f, 1.3f, o.RozmDymu, 0.13f, 0.7f);
-        Swiat.Snop(Odpryski.Blaszka, o.Blaszki, p, os, wybucha ? 0.8f : 0.7f, 2, o.VBlaszek, vn, wybucha ? 1.8f : 2.5f, wybucha ? 0.8f : 0.5f, wybucha ? 2.2f : 1.3f, o.RozmBlaszek * 0.2f, o.RozmBlaszek);
+        if (!szyba) Swiat.Snop(Odpryski.Blaszka, o.Blaszki, p, os, wybucha ? 0.8f : 0.7f, 2, o.VBlaszek, vn, wybucha ? 1.8f : 2.5f, wybucha ? 0.8f : 0.5f, wybucha ? 2.2f : 1.3f, o.RozmBlaszek * 0.2f, o.RozmBlaszek);
         Swiat.Snop(Odpryski.Okruch, o.Okruchy, p, os, 1f, 15, 70, vn, 6, 0.05f, 0.16f, 0.012f, 0.03f);
-        if (kadlub)
+        if (szyba)
+        {   // szkło: większość odłamków leci za pociskiem do środka, reszta odpryskuje na zewnątrz i zrywa ją opływ
+            var w = m + k * 0.03f;
+            Swiat.Snop(Odpryski.Szklo, wybucha ? 26 : 9, p, os, 0.8f, 2, wybucha ? 16 : 8, vn, 2.2f, 0.5f, 1.4f, 0.006f, wybucha ? 0.06f : 0.025f);
+            wnetrze.Snop(Odpryski.Szklo, wybucha ? 60 : 22, w, k, 0.55f, 1, wybucha ? 13 : 8, Vector3.Zero, 1.5f, 0.4f, 1.2f, 0.003f, wybucha ? 0.045f : 0.018f);
+            wnetrze.Kleby(wybucha ? 6 : 3, w, k, 0.6f, 3, Vector3.Zero, 4f, 0.7f, wybucha ? 0.15f : 0.05f, 0.9f, 0.25f);
+            wnetrze.Kleby(o.WDym, w, k, 0.8f, 6, Vector3.Zero, 3f, 2.6f, o.WRozm * 1.4f, 0.12f, 0.5f);
+        }
+        else if (kadlub)
         {   // w kadłubie: strzępy, płatki farby i izolacji lecą dalej za pociskiem, pył i dym zostają w przedziale
             var w = m + k * 0.05f;
             wnetrze.Snop(Odpryski.Blaszka, o.WBlaszki, w, k, wybucha ? 0.8f : 0.5f, 1, wybucha ? 15 : 8, Vector3.Zero, 1.5f, 0.4f, wybucha ? 1.3f : 1f, o.WRozmBlaszek * 0.25f, o.WRozmBlaszek);
@@ -185,6 +196,7 @@ public partial class EfektyWalki : Node3D
             wnetrze.Kleby(o.WPyl, w, k, 0.5f, wybucha ? 7 : 4, Vector3.Zero, 4f, wybucha ? 1.6f : 1f, o.WRozm, 0.45f, 0.42f);
             wnetrze.Kleby(o.WDym, w, k, 0.8f, 6, Vector3.Zero, 3f, 2.6f, o.WRozm * 1.4f, 0.12f, 0.5f);
         }
+        if (szyba && teraz - ostatniaSzyba > 0.08) { ostatniaSzyba = teraz; Graj(TrafDzwiek(wybucha ? "szyba_duza" : "szyba", pyk), lok, Wiz, wybucha ? 10 : 7, 0.94f + 0.12f * GD.Randf(), 60, 5, 10); if (!wybucha) return; }
         if (!wybucha)
         {   // seria km: najwyżej ~30 uderzeń na sekundę
             if (teraz - ostatniPyk <= 0.035) return;

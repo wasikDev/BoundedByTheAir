@@ -264,6 +264,7 @@ public partial class Gra : Node3D
         AddChild(wrog);
         wrog.Wpadl += p => { Rozbryzg(p, 1.6f); walka.Wpadl(p, poczatek); };
         wrog.Nadlatuja += () => dzwiek.Alarm();
+        wiz.Szyby = new Szyby(wiz.WezelModelu, wnetrze);
         walka = new EfektyWalki { Name = "Walka", Wiz = wiz, Model = wnetrze };
         okrety.Obrona.Walka = walka;
         walka.Okrety = okrety; walka.Piana = swiat.DodajPianeWybuchu;
@@ -763,7 +764,7 @@ public partial class Gra : Node3D
     W3? NaPoszyciu(W3 a, W3 b)
     {
         Vector3 M(W3 w) => SamolotWizual.Wek(qKlatki.OdwrocObroc(w - pozKlatki) + sim.SrodekMasyModelu);
-        return wiz.Przebicie(M(a), M(b), out var p) ? pozKlatki + qKlatki.Obroc(new W3(p.X, p.Y, p.Z) - sim.SrodekMasyModelu) : null;
+        return wiz.PrzebicieLubSzyba(M(a), M(b), false, out var p, out _) ? pozKlatki + qKlatki.Obroc(new W3(p.X, p.Y, p.Z) - sim.SrodekMasyModelu) : null;
     }
 
     // ---- strzelec lokalny: spust (LPM), R — obsługa km; do innych idzie tylko zmiana spustu i stan skrzynki ----
@@ -1498,7 +1499,7 @@ public partial class Gra : Node3D
         if (bezWolantu) wiz.UkryjWolanty();
         kokpit.PokazStan(sys.K);
         kokpit.RuszWlazy(sys.K, (float)delta);
-        dzwiek.Przewiew = Zewnatrz ? 0 : kokpit.Przewiew(oczyModel);
+        dzwiek.Przewiew = Zewnatrz ? 0 : Math.Max(kokpit.Przewiew(oczyModel), wiz.Szyby.Przewiew(oczyModel));
         Kabina.DoOpisu = sys.K;
         {   // radar: echa atoli liczy każdy gracz ze swojej pozycji
             var dziob = q.Obroc(new W3(0, 0, -1));

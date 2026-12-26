@@ -236,7 +236,7 @@ public partial class Systemy
             else if (g.Z > 4.3 && g.Z < 5.5 && g.X > 0 && u < 0.15 * sila) Wywolaj(los.Next(2) == 0 ? Awaria.OdbiornikRadia : Awaria.LampaNadajnika, s);
             else if (g.Z > 4.2 && g.Z < 5.0 && g.X < 0 && u < 0.15 * sila) Wywolaj(Awaria.Radar, s);
             else if (g.Z > 6.0 && g.Z < 7.1 && u < 0.04 * sila) ZapalKadlub(0);
-            else if (g.Z < 4.2 && g.Y > 3.3 && u < 0.08 * sila) Wywolaj(Awaria.SzybaPeknieta, s);
+            // pęknięta szyba: Gra/Uszkodzenia.cs, gdy pocisk naprawdę trafi w oszklenie (do 2026-12-26 losowo z trafienia w tę okolicę)
         }
         // krótko: najwyżej 3 miejsca, reszta jako „i N innych” (cała lista nie mieściła się w wierszu)
         string krotko = gdzie.Replace("kadłub (przedział ", "kadłub ").Replace(" (zbiorniki))", ")").Replace(")", "").Replace("kabina i pokład lotniczy", "kabina");
