@@ -32,7 +32,7 @@ public partial class TrawaBazy : Node3D
                     }
                 if (t.Count == 0) continue;
                 for (int k = t.Count - 1; k > 0; k--) { int m = los.Next(k + 1); (t[k], t[m]) = (t[m], t[k]); }    // losowa kolejność: słabszy preset rysuje równomiernie rzadszą trawę
-                var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = kepka, InstanceCount = t.Count, VisibleInstanceCount = t.Count * Math.Clamp(Ustawienia.D.Czastki, 20, 100) / 100 };
+                var mm = new MultiMesh { TransformFormat = MultiMesh.TransformFormatEnum.Transform3D, UseCustomData = true, Mesh = kepka, InstanceCount = t.Count, VisibleInstanceCount = t.Count * (Ustawienia.D.Czastki switch { 0 => 40, 1 => 70, _ => 100 }) / 100 };
                 for (int k = 0; k < t.Count; k++) { mm.SetInstanceTransform(k, t[k]); mm.SetInstanceCustomData(k, new Color((float)los.NextDouble(), 0, 0)); }
                 AddChild(new MultiMeshInstance3D { Multimesh = mm, Position = new Vector3((float)kx, 0, (float)kz), MaterialOverride = Mat,
                     CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, VisibilityRangeEnd = Zasieg + 8 });
