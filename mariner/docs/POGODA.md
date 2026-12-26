@@ -17,6 +17,9 @@ Flagi do zrzutów: `--pogoda=0..3` (−1 losowo), `--pora=HH:MM`.
 | Burza | 86 % | 330 m | 8500 m | 9 km | 040°/28 kt | 1,4 | ×2,6 | 38 % + wyładowania |
 
 Deszcz moczy przednią szybę (`SystemyPulpit`, `Mokro`): ulewa 0,35/s, jedna wycieraczka zbiera 0,25/s — w ulewie obie.
+Chmura też moczy szyby: 0,2/s × gęstość chmury × IAS/140 kt, do 0,7 (w chmurze deszczowej do 1,0); powyżej 0 °C, niżej osiada
+szron. Po wyjściu krople schodzą w ok. 5 s, jedna wycieraczka wystarcza. W chmurze shader dodaje kroplom ciemniejszą górę i obwódkę,
+bo na jednolicie białym tle ich nie było widać. Wartości zgadnięte. Test: `szyba_chmura`.
 
 Losowo: 40 % pogodnie, 30 % zachmurzenie, 20 % szkwały, 10 % burza.
 
