@@ -4,7 +4,8 @@
 //  - nachylenia, których piksel już nie rozróżnia (daleko, z wysoka), przechodzą w chropowatość (Cox–Munk) — stąd szeroki
 //    „szlak” słońca na wodzie i jasny, zamglony horyzont zamiast lustra;
 //  - piana: łamiące się grzbiety (jakobian Gerstnera i FFT), białe grzywy wg wiatru (Monahan), smugi piany przy ≥ 7°B,
-//    kilwater (ślad kadłuba z ostatnich ~40 s) i woda opływająca kadłub;
+//    kilwater z mapy śladu (Gra/SladWody.cs: fala od burt i piana, która rwie się i gaśnie) i woda opływająca kadłub;
+//  - odbicie samolotu z drugiej kamery (Gra/OdbicieSamolotu.cs), rozbite na nachyleniach fal;
 //  - rozproszenie światła w grzbietach fal pod słońce (turkus);
 //  - odbicie nieba z panoramy liczonej tymi samymi wzorami co niebo (SwiatPogoda.OdswiezPanorame), z odbiciem wody
 //    wzburzonej wg Mobleya (1999) — zmierzch i jasne niebo nocy zostają w wodzie; bez panoramy (start) PBR Godota;
@@ -60,7 +61,16 @@ uniform bool kadlub_od_srodka = false;   // kamera w kadłubie: maska poszerzona
 uniform vec4 kadlub_zakres = vec4(0.0, 1.0, 0.0, 1.0);          // s0, s1, h0, h1 (środki skrajnych tekseli)
 uniform vec2 kadlub_rozm = vec2(1.0);                            // liczba tekseli s, h
 uniform float kadlub_v = 0.0;          // prędkość kadłuba względem wody [m/s] (piana na opływie)
-// kilwater: punkty śladu (świat x, z, wiek [s], prędkość [m/s]) od najnowszego; prędkość 0 = przerwa (w powietrzu)
+// mapa śladu (SladWody.cs): R świeża piana, G stara piana, B wysokość fali [m]; tekstura zawinięta co slad_okno.z metrów
+uniform bool slad_mapa_jest = false;
+uniform sampler2D slad_mapa : filter_linear_mipmap, repeat_enable;
+uniform vec3 slad_okno = vec3(0.0, 0.0, 614.4);   // środek okna x, z (świat), bok [m]
+// odbicie samolotu (OdbicieSamolotu.cs): obraz z kamery pod lustrem wody, przezroczysty poza samolotem
+uniform bool odbicie_jest = false;
+uniform sampler2D odbicie : filter_linear, repeat_disable;
+uniform mat4 odbicie_vp = mat4(1.0);              // świat → obraz odbicia (−1…1)
+uniform float odbicie_sila = 1.0;                 // zanik z odległością i wysokością
+// bez RenderingDevice — kilwater: punkty śladu (świat x, z, wiek [s], prędkość [m/s]) od najnowszego; prędkość 0 = przerwa (w powietrzu)
 const int MAX_SLAD = 32;
 uniform vec4 slad[MAX_SLAD];
 uniform int slad_n = 0;
@@ -129,6 +139,12 @@ float tlumienie(int i, vec3 m) {
 	return mix(1.0 + m.y * (fale_tl[i].x - 1.0), fale_tl[i].y, twarde) * (1.0 - smoothstep(-6.0, 4.0, m.z));
 }
 
+// ile z mapy śladu widać w punkcie p (0 poza oknem)
+float w_oknie_sladu(vec2 p) {
+	vec2 q = abs(p - slad_okno.xy) / (slad_okno.z * 0.5);
+	return 1.0 - smoothstep(0.86, 0.98, max(q.x, q.y));
+}
+
 void vertex() {
 	vec3 w = (MODEL_MATRIX * vec4(VERTEX, 1.0)).xyz;
 	vec2 p = w.xz + przesuniecie;
@@ -146,9 +162,34 @@ void vertex() {
 	}
 	// FFT 1–3 m tylko blisko kamery (siatka ma tam oczka < 1 m); dalej same normalne
 	if (fft_jest) d += textureLod(fft_prz0, p / fft_kafel.x, 0.0).xyz * (1.0 - smoothstep(15.0, 45.0, odl));
+	if (slad_mapa_jest) {
+		// siatka jest rzadsza niż mapa: poziom mipmapy wg odległości oczek (2 m przy kamerze, dalej 4,5 % odległości)
+		float krok = 2.0 + 0.045 * odl;
+		if (krok < 14.0) d.y += textureLod(slad_mapa, p / slad_okno.z, log2(krok / 0.6)).b * w_oknie_sladu(p);
+	}
 	VERTEX += d;
 	p_sw = p;
 	wys = d.y;
+}
+
+// odbicie samolotu widziane z punktu sw po odbiciu kierunku −V od normalnej n; a = zasłonięcie nieba
+vec4 lustro(vec3 sw, vec3 V, vec3 n) {
+	vec3 R = reflect(-V, n);
+	R.y = abs(R.y) + 0.002;
+	// jak daleko leci promień: do burty, jeśli w nią trafia, inaczej do wysokości skrzydła
+	vec3 o = (kadlub_odwr * vec4(sw, 1.0)).xyz;
+	vec3 r = (kadlub_odwr * vec4(R, 0.0)).xyz;
+	float t = clamp((4.5 - o.y) / max(r.y, 0.05), 0.5, 60.0);
+	if (o.x * r.x < 0.0 && abs(o.x) > 1.2) {
+		float tb = (abs(o.x) - 1.2) / max(abs(r.x), 1e-3);
+		vec3 b = o + r * tb;
+		if (b.y < 4.5 && b.z > 0.0 && b.z < 24.0) t = tb;
+	}
+	vec4 c = odbicie_vp * vec4(sw + R * t, 1.0);
+	if (c.w < 0.05) return vec4(0.0);
+	vec2 uv = c.xy / c.w * 0.5 + 0.5;
+	if (any(lessThan(uv, vec2(0.0))) || any(greaterThan(uv, vec2(1.0)))) return vec4(0.0);
+	return textureLod(odbicie, vec2(uv.x, 1.0 - uv.y), 0.0);
 }
 
 float hash12(vec2 p) {
@@ -182,7 +223,7 @@ void fragment() {
 			if (w > 0.05) {
 				float poza = abs(m.x) - w;
 				float pas = 0.3 + 1.2 * clamp(kadlub_v / 25.0, 0.0, 1.0);
-				przyKadlubie = (1.0 - smoothstep(0.0, pas, poza)) * clamp(0.12 + kadlub_v / 8.0, 0.0, 1.0);
+				przyKadlubie = (1.0 - smoothstep(0.0, pas, poza)) * clamp(0.30 + kadlub_v / 8.0, 0.0, 1.0);
 			}
 		}
 	}
@@ -221,6 +262,15 @@ void fragment() {
 		vec3 n2 = texture(szum, p * 0.0945 + vec2(-czas * 0.017, czas * 0.013)).xyz * 2.0 - 1.0;
 		slope -= (n1.xy + n2.xy * 0.6) * 0.15 * bliz;
 		stracone += (mss.x + mss.y) * (1.0 - bliz);
+	}
+	vec4 slad_w = vec4(0.0);
+	if (slad_mapa_jest) {
+		float wo = w_oknie_sladu(p);
+		vec2 uvs = p / slad_okno.z;
+		vec2 e = vec2(max(0.6, 0.5 * slad_px) / slad_okno.z, 0.0);
+		slad_w = texture(slad_mapa, uvs) * wo;
+		slope += vec2(texture(slad_mapa, uvs + e.xy).b - texture(slad_mapa, uvs - e.xy).b,
+			texture(slad_mapa, uvs + e.yx).b - texture(slad_mapa, uvs - e.yx).b) / (2.0 * e.x * slad_okno.z) * wo;
 	}
 	vec3 n = normalize(vec3(-slope.x, 1.0, -slope.y));
 	NORMAL = normalize((VIEW_MATRIX * vec4(n, 0.0)).xyz);
@@ -280,7 +330,22 @@ void fragment() {
 	// 4) kilwater i woda przy kadłubie
 	float kil = 0.0;
 	float koronka = texture(szum_s, p * 0.35).r * 0.6 + texture(szum_s, p * 1.3).r * 0.4;   // piana kilwateru to koronka
-	if (slad_n > 1 && distance(p, slad_obszar.xy) < slad_obszar.z) {
+	float babelki = 0.0;   // napowietrzona woda pod pianą: jaśniejsza, turkusowa
+	if (slad_mapa_jest) {
+		// świeża piana: prawie pełna, z ciemnymi rozdarciami; stara: koronka z żyłek, które cieńczeją i pękają
+		// trzy skale obrócone względem siebie: kafel szumu nie powtarza się wzdłuż śladu
+		float n1 = texture(szum_s, mat2(vec2(0.0878, 0.0663), vec2(-0.0663, 0.0878)) * p).r;
+		float n2 = texture(szum_s, p * 0.37 + n1 * 0.12).r;
+		float kepy = texture(szum_s, mat2(vec2(0.0117, 0.0291), vec2(-0.0291, 0.0117)) * p + 0.31 * texture(szum_s, p * 0.0071).r).r;
+		float wz = clamp((0.36 * n1 + 0.20 * n2 + 0.44 * kepy - 0.5) * 2.2 + 0.5, 0.0, 1.0);
+		float swieza = smoothstep(1.0 - slad_w.r - 0.35, 1.0 - slad_w.r + 0.40, wz) * smoothstep(0.02, 0.15, slad_w.r);
+		float st = slad_w.g;
+		float zylka = 1.0 - smoothstep(0.02 + 0.05 * st, 0.05 + 0.16 * st, min(abs(n1 - 0.5), abs(n2 - 0.5) * 0.9 + 0.015));
+		float stara = zylka * smoothstep(0.62 - 0.55 * st, 0.80 - 0.40 * st, wz + 0.10) * smoothstep(0.03, 0.40, st) * 0.7;
+		float zbl = 1.0 - smoothstep(0.5, 2.5, slad_px);   // z daleka średnie pokrycie zamiast wzoru
+		kil = max(mix(slad_w.r * 0.75, swieza, zbl), mix(st * 0.30, stara, zbl));
+		babelki = clamp(slad_w.r * 0.8 + st * 0.6, 0.0, 1.0);
+	} else if (slad_n > 1 && distance(p, slad_obszar.xy) < slad_obszar.z) {
 		for (int i = 0; i < MAX_SLAD - 1; i++) {
 			if (i >= slad_n - 1) break;
 			vec4 a = slad[i], b = slad[i + 1];
@@ -373,7 +438,8 @@ void fragment() {
 		piana = max(piana, max(przyboj, lap));
 	}
 	piana = max(piana, kil);
-	piana = max(piana, przyKadlubie * smoothstep(0.2, 0.55, drobna + 0.2));
+	float chlup = texture(szum_s, p * 0.21 + vec2(czas * 0.03, -czas * 0.022)).r;   // na postoju piana przy burcie jest przerywana
+	piana = max(piana, przyKadlubie * smoothstep(0.2, 0.55, drobna + 0.2) * mix(smoothstep(0.48, 0.62, chlup), 1.0, clamp(kadlub_v / 6.0, 0.0, 1.0)));
 	piana = clamp(piana, 0.0, 1.0);
 
 	// --- kolor wody: ciemny granat głębi, turkus rozproszony w grzbietach pod słońce ---
@@ -390,6 +456,7 @@ void fragment() {
 		vec3 kolP = mix(kol, kolor_plycizny, exp(-glebia * 0.16) * 0.8);
 		kol = mix(kolP, dno, tr);
 	}
+	kol = mix(kol, kolor_plycizny * 0.6, babelki * 0.6);
 	ALBEDO = mix(kol, kolor_piany, piana);
 	float cien = 0.0;
 	if (cien_sila > 0.0 && chmury_prog < 1.0) {
@@ -409,6 +476,7 @@ void fragment() {
 	float m2 = stracone + mss.w + 0.0003;
 	ROUGHNESS = clamp(sqrt(sqrt(m2)), 0.05, 0.75) + piana * 0.5 + 0.08 * zachm;
 	METALLIC = 0.0;
+	float zaslona = 0.0;   // ile nieba (i gwiazd) zakrywa w odbiciu samolot
 	// F0 wody 0,02 (n = 1,33): w Godocie F0 = 0,16·specular² — to odbicie nieba; słońce liczy light() z cieniem chmur
 	SPECULAR = 0.354 * (1.0 - piana);
 	if (niebo_pan_jest) {
@@ -428,6 +496,17 @@ void fragment() {
 		float nv = clamp(dot(n, V), 0.0, 1.0);
 		float F = 0.02 + 0.98 * pow(1.0 - nv, 5.0);
 		F *= 1.0 - 0.55 * clamp(alfa / 0.18, 0.0, 1.4) * pow(1.0 - nv, 4.0);
+		if (odbicie_jest) {
+			// samolot zasłania niebo w odbiciu; kilka nachyleń z rozrzutu fal, których piksel nie widzi, rozmywa obraz głównie wzdłuż wzroku
+			vec2 kv = normalize(V.xz + vec2(1e-4)) * alfa;
+			vec4 od = lustro(sw, V, n) * 0.36;
+			od += lustro(sw, V, normalize(n + vec3(kv.x, 0.0, kv.y) * 0.45)) * 0.22;
+			od += lustro(sw, V, normalize(n - vec3(kv.x, 0.0, kv.y) * 0.45)) * 0.22;
+			od += lustro(sw, V, normalize(n + vec3(kv.x - kv.y * 0.4, 0.0, kv.y + kv.x * 0.4) * 0.95)) * 0.10;
+			od += lustro(sw, V, normalize(n - vec3(kv.x - kv.y * 0.4, 0.0, kv.y + kv.x * 0.4) * 0.95)) * 0.10;
+			zaslona = od.a * odbicie_sila;
+			niebo = mix(niebo, od.rgb / max(od.a, 1e-3), zaslona);
+		}
 		EMISSION += niebo * F * (1.0 - piana);
 		SPECULAR = 0.0;
 	}
@@ -446,7 +525,7 @@ void fragment() {
 		float Fg = 0.02 + 0.98 * pow(1.0 - nvg, 5.0);
 		float ug = hash12(ck * 1.37 + vec2(floor(tk * 0.6) * 3.3, 9.1));
 		float gw = step(1.0 - 0.0025 * gwiazdy, ug) * (ug - (1.0 - 0.0025 * gwiazdy)) / (0.0025 * gwiazdy + 1e-6);
-		EMISSION += vec3(0.85, 0.9, 1.0) * gw * 2.5 * Fg * iskra_w * (1.0 - piana) * (1.0 - zachm) * gwiazdy;
+		EMISSION += vec3(0.85, 0.9, 1.0) * gw * 2.5 * Fg * iskra_w * (1.0 - piana) * (1.0 - zachm) * gwiazdy * (1.0 - zaslona);
 	}
 }
 
