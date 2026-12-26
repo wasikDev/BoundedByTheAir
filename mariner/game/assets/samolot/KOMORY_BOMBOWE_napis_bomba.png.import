@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://c155voakqmoym"
-path="res://.godot/imported/KOMORY_BOMBOWE_napis_bomba.png-f75cccf7b32d1961aa213405a8c0abbe.ctex"
+path.s3tc="res://.godot/imported/KOMORY_BOMBOWE_napis_bomba.png-f75cccf7b32d1961aa213405a8c0abbe.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5387ff0989a59b5e2a9102159e30f2bd"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/samolot/KOMORY_BOMBOWE_napis_bomba.png"
-dest_files=["res://.godot/imported/KOMORY_BOMBOWE_napis_bomba.png-f75cccf7b32d1961aa213405a8c0abbe.ctex"]
+dest_files=["res://.godot/imported/KOMORY_BOMBOWE_napis_bomba.png-f75cccf7b32d1961aa213405a8c0abbe.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

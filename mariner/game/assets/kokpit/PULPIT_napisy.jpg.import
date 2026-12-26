@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://brg4xu8ji6op2"
-path="res://.godot/imported/PULPIT_napisy.jpg-36adee7f37f5c3d63213b003208f0d15.ctex"
+path.s3tc="res://.godot/imported/PULPIT_napisy.jpg-36adee7f37f5c3d63213b003208f0d15.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7a327afa0882c3d921f23a7342f2ecc9"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/kokpit/PULPIT_napisy.jpg"
-dest_files=["res://.godot/imported/PULPIT_napisy.jpg-36adee7f37f5c3d63213b003208f0d15.ctex"]
+dest_files=["res://.godot/imported/PULPIT_napisy.jpg-36adee7f37f5c3d63213b003208f0d15.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

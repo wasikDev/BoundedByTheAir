@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bj0jbrnk4de4e"
-path="res://.godot/imported/STATION_FE_FEG_PALIWO.jpg-f4463f72805f432d18cc34a642c042b2.ctex"
+path.s3tc="res://.godot/imported/STATION_FE_FEG_PALIWO.jpg-f4463f72805f432d18cc34a642c042b2.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "f4cb6b850994f2fee8e16395f99eb93f"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/stanowiska/STATION_FE_FEG_PALIWO.jpg"
-dest_files=["res://.godot/imported/STATION_FE_FEG_PALIWO.jpg-f4463f72805f432d18cc34a642c042b2.ctex"]
+dest_files=["res://.godot/imported/STATION_FE_FEG_PALIWO.jpg-f4463f72805f432d18cc34a642c042b2.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

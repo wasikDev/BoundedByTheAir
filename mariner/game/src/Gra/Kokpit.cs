@@ -234,6 +234,7 @@ public partial class Kokpit : Node3D
         ZbudujBombardiera();
         ZbudujDzwiekiKabiny();
         ZbudujTrafienia();
+        OgraniczRysowanie();   // KokpitOszczednosc.cs
         Wczytany = wezly.Count > 0;
         foreach (var a in OS.GetCmdlineUserArgs())
             if (a.StartsWith("--wiz-json=")) ZapiszWiz(a[11..]);
