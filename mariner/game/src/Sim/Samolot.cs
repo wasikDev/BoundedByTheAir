@@ -131,6 +131,19 @@ public class Samolot
     public readonly double[] SilaNosnaStrony = new double[2];
     public double XZlomu = 9.6;                              // m od osi (między pasami 5 i 6)
     public event Action<int>? SkrzydloUrwane;
+    // Skrzydło po urwaniu ma mniejszą rozpiętość: ta sama siła nośna kosztuje dużo więcej oporu indukowanego,
+    // a siła nośna słabiej rośnie z kątem natarcia. Liczone w PrzeliczSkrzydlo; całe skrzydło ma wartości wyjściowe.
+    public const double WydluzenieCale = 9.9;                // rozpiętość² / pole
+    public const double PoleOporuZlomu = 0.6;                // m² na każdy poszarpany koniec: otwarty przekrój ok. 0,5 × 3,5 m, zwisające poszycie (zgadnięte)
+    // sprawność rozpiętości (Oswald): ucięty kikut z gondolą blisko końca ma gorszy rozkład siły nośnej niż całe skrzydło.
+    // 0,65 dobrane tak, żeby przy 50 000 lb bez obu połówek pełna moc ledwo wystarczała (decyzja użytkownika 2026-12-26), nie z pomiaru.
+    public const double SprawnoscCale = 0.8, SprawnoscKikut = 0.65;
+    double sprawnosc = SprawnoscCale;
+    public double Wydluzenie { get; private set; } = WydluzenieCale;
+    public double RozpietoscCzynna { get; private set; }     // m, od końca do końca tego, co zostało
+    double spadekIa = 1;                                     // nachylenie krzywej siły nośnej względem całego skrzydła
+    /// <summary>Ile razy większy kąt natarcia daje tę samą siłę nośną na m² co przy całym skrzydle; tyle samo rośnie kąt przeciągnięcia.</summary>
+    public double WzrostAlfy => 1 / spadekIa;
     // linia ugięcia wzdłuż rozpiętości: 13 węzłów (krawędzie 12 pasów) na stronę, m; węzeł 0 = nasada, 12 = końcówka.
     // Kształt liczony z momentu gnącego od siły nośnej pasów minus odciążenie masą (skrzydło, silnik, pływak),
     // przy sztywności ∝ cięciwa³; wielkość = ugięcie końcówki z oscylatora. To samo idzie do kości szkieletu w grze.
@@ -198,6 +211,7 @@ public class Samolot
         Inicjuj(masaLb);
         punktyKontaktu = new W3[4];
         PrzygotujAero();
+        PrzeliczSkrzydlo();
         PrzygotujHydro();
         var c = SrodekMasyModelu;
         punktyKontaktu[0] = new W3(-geo.Skrzydlo.Rozpietosc / 2, geo.Skrzydlo.Pasy[^1].C4[1], geo.Skrzydlo.Pasy[^1].C4[2]) - c;
@@ -414,6 +428,7 @@ public class Samolot
         MaxSilaPlywaka = 0; PoleOporuKadluba = PoleOporuCale;
         foreach (var p in Pasy) { p.Aktywny = true; p.Dziury = 0; }
         foreach (var p in Usterzenie) p.Dziury = 0;
+        PrzeliczSkrzydlo();
         PrzesuniecieMasy = W3.Zero;
         drLicz = 0; Array.Clear(drPol); Array.Clear(drPred);
         MaxUderzenieG = 0; PrzeciazenieMax = 0; GDnaKadluba = 0; NaMieliznie = false; SilaDna = 0; PredkoscKontaktuDna = 0;
@@ -550,24 +565,33 @@ public class Samolot
             if (ampPorywu > 0) vbPas -= PorywNaPasie(pas, ampPorywu);
             double dAlfa = pas.Zwichrzenie + KatZaklinowania;
             double dCl = 0, dClMax = 0, dCd = 0, cm = -0.01;
-            if (pas.Klapa && klapy > 0) { dCl = 0.85 * klapy; dClMax = 0.6 * klapy; dCd = 0.045 * klapy * klapy; cm -= 0.10 * klapy; }
+            if (pas.Klapa && klapy > 0) { dCl = 0.85 * klapy * spadekIa; dClMax = 0.6 * klapy; dCd = 0.045 * klapy * klapy; cm -= 0.10 * klapy; }
             if (pas.Lotka) dAlfa += -pas.Strona * Lotki * SkutecznoscLotek;
             double vs = pas.Silnik >= 0 ? vStrumienia[pas.Silnik] * 0.9 : 0;
             double hp = Math.Max(0.5, wysNadWoda + pas.Poz.Y);
-            double fiGe = Math.Pow(16 * hp / SpanS, 2); fiGe /= 1 + fiGe;
-            var f = SilaPasa(pas, vbPas, rho, vs, dAlfa, dCl, dClMax, dCd, cm, fiGe, out var mPas, aspect: 9.9, ia: Ia, clMax: ClMax, ujemne: ClMinSkrzydla);
+            double fiGe = Math.Pow(16 * hp / RozpietoscCzynna, 2); fiGe /= 1 + fiGe;
+            var f = SilaPasa(pas, vbPas, rho, vs, dAlfa, dCl, dClMax, dCd, cm, fiGe, out var mPas, aspect: Wydluzenie, ia: Ia * spadekIa, clMax: ClMax, ujemne: ClMinSkrzydla, e: sprawnosc);
             F += f; M += W3.Cross(pas.Poz, f) + mPas;
             pas.Sila = f;
             double l = W3.Dot(f, pas.Normalna);
             SilaNosnaStrony[pas.Strona < 0 ? 0 : 1] += l;
             sumaL += l;
         }
+        for (int i = 0; i < 2; i++)
+        {   // opór złomu działa na końcu kikuta, więc przy jednym urwanym skrzydle odchyla nos w jego stronę
+            if (!Urwane[i]) continue;
+            var rz = pozZlomu[i];
+            var vz = vb + W3.Cross(Om, rz);
+            var fz = vz * (-0.5 * rho * vz.Dl * PoleOporuZlomu);
+            F += fz; M += W3.Cross(rz, fz);
+        }
         DbgSkrzydlo = M;
         double qInf = 0.5 * rho * vt * vt;
         ClSkrzydla = qInf > 1 ? sumaL / (qInf * Sc) : 0;
 
         // usterzenie: odchylenie strumienia za skrzydłem
-        double eps = 2 * ClSkrzydla / (Math.PI * 9.9) * 1.0;
+        // (zależy od siły nośnej na kwadrat rozpiętości: za krótkim skrzydłem powietrze schodzi w dół mocniej)
+        double eps = 2 * ClSkrzydla / (Math.PI * WydluzenieCale) * Math.Pow(SpanS / RozpietoscCzynna, 2);
         // strumień śmigieł przyspieszony nad skrzydłem i klapami schodzi za płatem w dół i spycha ogon: po dodaniu gazu nos idzie w górę
         // (instrukcja, sekcja II: po oderwaniu trymer ok. 5° w dół; pełna moc przy odejściu z trymerem 0 grozi przeciągnięciem).
         // Tuż nad wodą zejście strumienia jest mniejsze. Wielkość dobrana do tych 5° trymera, nie z pomiaru.
@@ -643,7 +667,7 @@ public class Samolot
 
     /// <summary>Siła na pasie nośnym (skrzydło lub usterzenie), układ ciała.</summary>
     W3 SilaPasa(Pas pas, W3 vb, double rho, double vStr, double dAlfa, double dCl, double dClMax, double dCd, double cm, double fiGe,
-                out W3 moment, double aspect, double ia, double clMax, double ujemne = 1)
+                out W3 moment, double aspect, double ia, double clMax, double ujemne = 1, double e = SprawnoscCale)
     {
         moment = W3.Zero;
         var vl = vb + W3.Cross(Om, pas.Poz);
@@ -656,7 +680,7 @@ public class Samolot
         pas.Alfa = alfa;
         double cl = Cl(alfa, ia, clMax + dClMax, dCl, clMax * ujemne);
         double s = Jedn.Smooth(clMax / ia + 0.10, clMax / ia + 0.35, Math.Abs(alfa));
-        double cd = Cd0Profil + dCd + cl * cl / (Math.PI * 0.8 * aspect) * fiGe + s * 1.6 * Math.Pow(Math.Sin(alfa), 2);
+        double cd = Cd0Profil + dCd + cl * cl / (Math.PI * e * aspect) * fiGe + s * 1.6 * Math.Pow(Math.Sin(alfa), 2);
         pas.Cl = cl;
         if (pas.Dziury > 0) { cl *= 1 - 0.5 * pas.Dziury; cd += 0.05 * pas.Dziury; }
         double q = 0.5 * rho * v2 * pas.S;
@@ -1033,10 +1057,34 @@ public class Samolot
         if (!PlywakUrwany[strona]) { Dodaj(MasaPlywaka, XPlywaka); PoleOporuKadluba -= OporPlywaka; }
         foreach (var p in Pasy)
             if (p.Strona == zn && Math.Abs(p.Poz.X) > XZlomu) p.Aktywny = false;
+        PrzeliczSkrzydlo();
         // środek masy przesuwa się na stronę zdrowego skrzydła
         OdejmijMase(masaCz, zn * mx, masaCz * 1, mx2);
         Zglos($"Skrzydło {(strona == 0 ? "lewe" : "prawe")} urwane!");
         SkrzydloUrwane?.Invoke(strona);
+    }
+
+    readonly W3[] pozZlomu = new W3[2];
+
+    /// <summary>Rozpiętość, wydłużenie i nachylenie krzywej siły nośnej tego, co zostało ze skrzydeł.</summary>
+    void PrzeliczSkrzydlo()
+    {
+        double pole = 0, bylo = 0;
+        foreach (var p in Pasy)
+        {
+            bylo += p.S; if (p.Aktywny) pole += p.S;
+            // koniec kikuta: ostatni pas przed złomem, przesunięty na sam złom
+            if (Math.Abs(p.Poz.X) <= XZlomu && Math.Abs(p.Poz.X) >= Math.Abs(pozZlomu[p.Strona < 0 ? 0 : 1].X))
+                pozZlomu[p.Strona < 0 ? 0 : 1] = p.Poz;
+        }
+        for (int i = 0; i < 2; i++) pozZlomu[i].X = (i == 0 ? -1 : 1) * XZlomu;
+        RozpietoscCzynna = (Urwane[0] ? XZlomu : SpanS / 2) + (Urwane[1] ? XZlomu : SpanS / 2);
+        double b = RozpietoscCzynna / SpanS;
+        Wydluzenie = WydluzenieCale * b * b * bylo / pole;
+        sprawnosc = SprawnoscCale - (SprawnoscCale - SprawnoscKikut) * ((Urwane[0] ? 0.5 : 0) + (Urwane[1] ? 0.5 : 0));
+        // Helmbold: a ~ A / (2 + √(4 + A²)), bez poprawek na ściśliwość i skos
+        static double H(double a) => a / (2 + Math.Sqrt(4 + a * a));
+        spadekIa = H(Wydluzenie) / H(WydluzenieCale);
     }
 
     const double MasaPlywaka = 380, XPlywaka = 12.3, OporPlywaka = 0.12;   // pływak z zastrzałami: kg, m od osi, m² (szacunek)

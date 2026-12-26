@@ -179,5 +179,18 @@ static class PrzegladFizykiTest
             }
             S("nos po 6 s pełnej mocy względem lotu bez mocy", Nos(1) - Nos(0), 8, 45, "°");
         }
+        // 12. bez obu połówek skrzydeł przy 50 000 lb pełna moc ledwo wystarcza, na 85% gazu opada; cały samolot jak przed zmianą (2026-12-26)
+        {
+            var z = new[] { (1.0, false), (1.0, true), (0.85, true) };
+            var w = new ZlomLotTest.Wynik[z.Length];
+            System.Threading.Tasks.Parallel.For(0, z.Length, i => w[i] = ZlomLotTest.Lec(geo, 50000, z[i].Item2 ? 115 : 105, z[i].Item1, z[i].Item2, z[i].Item2));
+            S("cały samolot, pełna moc, 105 kt: wznoszenie", w[0].Wznosz, 1040, 1075, "ft/min");
+            S("bez obu połówek skrzydeł, pełna moc: wznoszenie", w[1].Wznosz, -150, 150, "ft/min");
+            S("bez obu połówek skrzydeł, 85% gazu: wznoszenie", w[2].Wznosz, -600, -150, "ft/min");
+            S("i daje się utrzymać prosto (największy przechył)", w[1].Przech, 0, 10, "°");
+            var s = Nowy(geo, 50000); s.Urwij(0); s.Urwij(1); double kikut = s.Wydluzenie; s.Napraw();
+            S("wydłużenie bez obu połówek", kikut, 4, 5.5);
+            S("po naprawie znów całe", s.Wydluzenie, 9.8999, 9.9001);
+        }
     }
 }

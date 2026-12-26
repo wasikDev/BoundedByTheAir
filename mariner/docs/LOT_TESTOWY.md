@@ -63,6 +63,10 @@ Test `przeglad` pilnuje poprawionych błędów:
   a masa urwanej części pochodzi z tego samego rozkładu co ugięcie skrzydła; pływak odejmowany jest raz, razem z oporem.
 - Sam ciężar nie obraca już samolotu, któremu odpadła część: moment od przesuniętego środka masy biorą siły powietrza i wody.
 - Urwane skrzydło nie zahacza o wodę w miejscu dawnej końcówki.
+- Lot po urwaniu skrzydeł (2026-12-26): opór i siła nośna liczą się z rozpiętości, która została (bez obu połówek wydłużenie 4,7 zamiast 9,9),
+  a każdy poszarpany koniec dodaje 0,6 m² oporu. Przy 50 000 lb bez obu połówek pełna moc daje ok. +70 ft/min (było +1070), 85% gazu ok. −270 ft/min;
+  przy 42 000–44 000 lb samolot utrzyma wysokość dopiero blisko pełnego gazu. Całe skrzydło liczy się dokładnie jak wcześniej.
+  Zgadnięte: opór złomu 0,6 m² i sprawność kikuta 0,65 (całe 0,8), dobrane tak, żeby pełna moc ledwo wystarczała. Pomiary: `zlom_lot_tabela`, `zlom_lot_bot`.
 - Skrzydło na ujemnym kącie ma mniejszą największą siłę nośną niż na dodatnim (0,67) i klapy jej nie zwiększają.
 - Przy kołowaniu wypuszczone klapy zasłaniają stery kierunku (AN 01-35ED-1, sekcja II § 8b).
 

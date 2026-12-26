@@ -28,6 +28,8 @@ static class Program
             ["zlom"] = Zlom, ["plywak"] = PlywakTest, ["odsluch"] = Odsluch, ["silnik_podglad"] = SilnikPodglad.Uruchom, ["debug"] = () => Debug.Swobodny(geo), ["wydajnosc"] = Wydajnosc, ["wnetrze"] = WnetrzeTest, ["glosnosci"] = Glosnosci.Uruchom,
             ["systemy"] = () => SystemyTest.Uruchom(geo),
             ["przeglad"] = () => PrzegladFizykiTest.Uruchom(geo),   // przegląd modelu lotu 2026-12-21
+            ["zlom_lot_tabela"] = () => ZlomLotTest.Tabela(geo),   // na żądanie
+            ["zlom_lot_bot"] = () => ZlomLotTest.Bot(geo),   // na żądanie
             ["awarie"] = () => AwarieFTest.Uruchom(geo),
             ["uderzenie"] = () => AwarieFTest.Uderzenie(geo),
             ["zimny"] = () => ZimnyTest.Uruchom(geo),
@@ -108,7 +110,7 @@ static class Program
         var walka = new HashSet<string> { "wrog", "wrog_taktyka", "uzbrojenie", "obrona", "okret_blisko", "boty", "boty_celnosc" };
         bool Calosc(string k) => co == "wszystko" || co == "walka" && walka.Contains(k) || co == "reszta" && !walka.Contains(k);
         foreach (var kv in t)
-            if ((Calosc(kv.Key) && kv.Key != "odsluch" && kv.Key != "silnik_podglad" && kv.Key != "przebieg" && kv.Key != "bot_pilot_ziarna" && kv.Key != "woda_ruch_tabela" && kv.Key != "burza_tabela") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
+            if ((Calosc(kv.Key) && kv.Key != "odsluch" && kv.Key != "silnik_podglad" && kv.Key != "przebieg" && kv.Key != "bot_pilot_ziarna" && kv.Key != "woda_ruch_tabela" && kv.Key != "burza_tabela" && !kv.Key.StartsWith("zlom_lot_")) || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
         bledy += SystemyTest.Bledy + AwarieFTest.Bledy + UstawieniaTest.Bledy;
         bledy += PrzegladFizykiTest.Bledy + EmocjeTest.Bledy + KuchniaTest.Bledy;
         bledy += OmowienieTest.Bledy + ZimnyTest.Bledy + MorseTest.Bledy + NasluchTest.Bledy + KmTest.Bledy + WrogTest.Bledy + UzbrojenieTest.Bledy + StartKadlubTest.Bledy + PostawaTest.Bledy + RzutTest.Bledy + GlosyTest.Bledy + InterkomGlosTest.Bledy + PrzelacznikiTest.Bledy + BotyTest.Bledy + AtoleTest.Bledy + MisjaCalaTest.Bledy + RanyTest.Bledy + WlazyTest.Bledy + PozaSamolotemTest.Bledy + ProwadzenieTest.Bledy + ObronaTest.Bledy + NaprawaTest.Bledy + BazaTest.Bledy;
