@@ -38,6 +38,11 @@ GLOSY = {
                 41.680, 43.436, 45.435, 52.210, 59.798, 64.695, 75.484, 86.040, 90.279, 93.965, 98.605, 103.787, 105.001,
                 106.167, 108.679, 111.257, 114.378, 121.876, 123.007, 124.043, 125.002, 126.057, 127.040, 128.012, 129.000,
                 130.046, 130.815]),
+    # oficer: omówienie po locie (2026-12-26), osobne ujęcie; które zdania padną, wybiera Sim/OmowienieOficera.cs
+    'oficer_omowienie': (0.7, ['om_powrot', 'om_dumbo', 'om_zatopiony', 'om_uszkodzony', 'om_chybiony', 'om_zaniechany', 'om_bez_meldunku',
+                               'om_brak_kontaktu', 'om_wynik_radiem', 'om_zabity', 'om_zabici', 'om_ranni', 'om_wodowanie_1', 'om_wodowanie_2',
+                               'om_wodowanie_3', 'om_wodowanie_4', 'om_na_morzu', 'om_samolot_stracony', 'om_radio', 'om_radar', 'om_nawigator',
+                               'om_mechanik', 'om_ocena_1', 'om_ocena_2', 'om_ocena_3', 'om_ocena_4', 'om_koniec']),
     # emocje załogi (2026-12-26): osobne ujęcie tym samym głosem, plik <glos>_emocje.mp3 -> ten sam katalog głosu
     'strzelec_emocje': (0.25, ['emo_strach_1', 'emo_strach_2', 'emo_zlosc', 'emo_zastygl', 'emo_strata', 'emo_radosc',
                                'emo_ulga', 'emo_przybity', 'emo_spokoj'],
@@ -70,7 +75,7 @@ def tnij(we, wy):
     for glos, (prog, nazwy, *wsk) in GLOSY.items():
         p = os.path.join(we, glos + '.mp3')
         if not os.path.exists(p): continue
-        glos = glos.removesuffix('_emocje')
+        glos = glos.removesuffix('_emocje').removesuffix('_omowienie')
         x = wczytaj(p)
         c = [g for g in cisze(p, prog) if g[0] > 0.05]
         if wsk:   # z każdej wskazanej granicy bierzemy najbliższą ciszę (cisze w środku zdania odpadają)

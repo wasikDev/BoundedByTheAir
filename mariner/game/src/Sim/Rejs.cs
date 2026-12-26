@@ -28,6 +28,10 @@ public static class Laguna
         var l = new List<Kadlub>();
         foreach (var (x, z, o) in Pbm) { var a = new W3(x, 0, z); l.Add(new(a, a - Kierunek(wiatrZ + o) * DlPbm, 32, false)); }   // skrzydło ma 18 m
         foreach (var (x, z, o, _) in Dd) { var a = new W3(x, 0, z); l.Add(new(a, a - Kierunek(wiatrZ + o) * DlDd, 34, true)); }
+        if (BazaLadowa.Jest)
+        {   // tender przy punkcie zerowym (Gra/Okrety.cs: środek, kurs 070°, 132 × 17 m); samolot po misji kotwiczy koło niego
+            var t = BazaLadowa.Lokalnie(new W3(Misja.PozTenderaX, 0, Misja.PozTenderaZ)); var o = Kierunek(70) * 66; l.Add(new(t + o, t - o, 36, true));
+        }
         return l;
     }
 
@@ -64,9 +68,15 @@ public class Rejs
     public bool Doplynal => S >= Dlugosc - 0.05;
     public double Zostalo => Math.Max(0, Dlugosc - S);
 
+    /// <summary>Rejs z powrotem: ta sama droga od samolotu do mola, łódź stoi przy włazie dziobem do ogona samolotu.</summary>
+    public readonly bool Powrot;
+    /// <summary>Droga nigdzie nie tnie kadłubów ani płycizny. false = lepiej jej nie pokazywać.</summary>
+    public bool Wolna { get; }
+
     /// <summary>cel = środek łodzi przy włazie, kursSamolotu = dziób samolotu (łódź staje równolegle, prawą burtą do jego lewej).</summary>
-    public Rejs(double wiatrZ, W3 cel, double kursSamolotu)
+    public Rejs(double wiatrZ, W3 cel, double kursSamolotu, bool powrot = false)
     {
+        Powrot = powrot;
         this.cel = celPlan = cel; kursCel = kursPlan = kursSamolotu;
         var kadluby = Laguna.Kadluby(wiatrZ); var f = Laguna.Kierunek(kursSamolotu); var lewo = new W3(f.Z, 0, -f.X);
         // punkty: wzdłuż mola, między samolotami, potem przy burtach dwóch pierwszych niszczycieli
@@ -92,7 +102,7 @@ public class Rejs
             l.RemoveAt(0); l.RemoveAt(l.Count - 1); warianty.Add((suma, l));
         }
         warianty.Sort((x, y) => x.Suma.CompareTo(y.Suma)); List<W3>? p = null;
-        foreach (var w in warianty) { var (q, ok) = Punkty(pkt, w.Pkt, kadluby, cel, f, lewo); if (ok || p == null) p = q; if (ok) break; }
+        foreach (var w in warianty) { var (q, ok) = Punkty(pkt, w.Pkt, kadluby, cel, f, lewo); if (ok || p == null) p = q; if (ok) { Wolna = true; break; } }
         Probkuj(p!);
         Ustaw(0);
     }
@@ -133,6 +143,7 @@ public class Rejs
         }
         for (int i = 4; i < wolne; i++)
         {
+            var u = (p[i] - p[i - 1]).Norm(); var v = (p[i + 1] - p[i]).Norm(); if (i > 5 && u.X * v.X + u.Z * v.Z < 0.4) return (p, false);   // załamana o ponad 65°
             if ((p[i + 1] - p[i]).Dl > 25) return (p, false);   // rozerwana: część punktów odepchnięta na drugą burtę
             foreach (var k in kadluby) if ((p[i] - Laguna.Rzut(p[i], k.A, k.B)).Dl < k.Odstep - 3) return (p, false);
             if (i > 14 && Atole.WysokoscDna(p[i].X + BazaLadowa.Poczatek.X, p[i].Z + BazaLadowa.Poczatek.Z) is > -1.5) return (p, false);
@@ -162,6 +173,7 @@ public class Rejs
         }
         droga[^1] = celPlan;
         for (int it = 0; it < 30; it++) for (int i = 8; i < droga.Count - 16; i++) droga[i] = droga[i] * 0.4 + (droga[i - 1] + droga[i + 1]) * 0.3;
+        if (Powrot) droga.Reverse();
         // kurs z odcinka 8 m wokół próbki, prędkość z krzywizny, potem rozpęd i hamowanie
         int m = droga.Count;
         for (int i = 0; i < m; i++) { var d = droga[Math.Min(m - 1, i + 2)] - droga[Math.Max(0, i - 2)]; kurs.Add(Math.Atan2(d.X, -d.Z) / Jedn.Deg); }
@@ -169,7 +181,7 @@ public class Rejs
         {
             double sk = Math.Abs(Katy(kurs[Math.Min(m - 1, i + 3)] - kurs[Math.Max(0, i - 3)])) * Jedn.Deg / (6 * Probka);
             double v = Math.Min(Przelotowa, Math.Sqrt(Boczne / Math.Max(sk, 1e-4)));
-            if (i * Probka < 45) v = Math.Min(v, 3.5);        // odbija powoli, wzdłuż mola
+            if (i * Probka < 45 || Powrot && (m - 1 - i) * Probka < 45) v = Math.Min(v, 3.5);        // odbija powoli, wzdłuż mola
             vMax.Add(v);
         }
         vMax[^1] = 0.2;
@@ -204,7 +216,7 @@ public class Rejs
     void Ustaw(double s)
     {
         S = s; int i = Math.Min((int)(s / Probka), droga.Count - 2); double t = s / Probka - i;
-        double k = kurs[i] + Katy(kurs[i + 1] - kurs[i]) * t, w = Jedn.Smooth(Poprawka, 60, Zostalo);
+        double k = kurs[i] + Katy(kurs[i + 1] - kurs[i]) * t, w = Jedn.Smooth(Poprawka, 60, Powrot ? S : Zostalo);
         // koniec drogi obraca się razem z samolotem wokół włazu
         double ob = Katy(kursCel - kursPlan) * w, c = Math.Cos(ob * Jedn.Deg), sn = Math.Sin(ob * Jedn.Deg); var p = droga[i] * (1 - t) + droga[i + 1] * t - celPlan;
         Poz = celPlan + (cel - celPlan) * w + new W3(p.X * c - p.Z * sn, 0, p.X * sn + p.Z * c); Kurs = k + ob;

@@ -258,7 +258,7 @@ public partial class Hud : CanvasLayer
             Mariner.Sim.EtapMisji.Odprawa or Mariner.Sim.EtapMisji.Patrol => sektor,
             Mariner.Sim.EtapMisji.Kontakt => "kontakt radarowy — zameldować bazie",
             Mariner.Sim.EtapMisji.Zameldowano or Mariner.Sim.EtapMisji.Powrot => poAtaku + "powrót do bazy, wodowanie ≤ 5 km od tendera",
-            _ => "koniec lotu",
+            _ => "koniec lotu; motorówka przy lewym włazie burtowym za skrzydłem (E) zawiezie cię do bazy na omówienie",
         };
         int kotw = t.Length > Tel.Kotwica ? (int)t[Tel.Kotwica] : 0;   // bit 0 opuszczona, 1 napięta, 2 wodowano (czeka kotwiczenie)
         if (etap == Mariner.Sim.EtapMisji.Powrot && (kotw & 4) != 0)
@@ -271,6 +271,7 @@ public partial class Hud : CanvasLayer
             string rat = za < 0 ? "SOS nie potwierdzony (radio: SOS DITCHING 4235 kHz)" : $"Dumbo za {(int)(za / 60)}:{(int)(za % 60):00}";
             wspolne = $"WODOWANIE AWARYJNE — {rat}" + ((awar & 8) != 0 ? ", samolot zatonął" : (awar & 2) != 0 ? ", KADŁUB ZALEWA: ponton 5 (End), opuść 0 (num. 0)" : (awar & 4) != 0 ? "" : "; ponton End, opuszczenie Kp0");
         }
+        if ((awar & 1) != 0 && etap == Mariner.Sim.EtapMisji.Koniec) wspolne = "koniec lotu, omówienie: O";
         bool szukanie = etap is Mariner.Sim.EtapMisji.Odprawa or Mariner.Sim.EtapMisji.Patrol;
         bool powrot = !wAtaku && etap is Mariner.Sim.EtapMisji.Zameldowano or Mariner.Sim.EtapMisji.Powrot;
         bool kontakt = etap == Mariner.Sim.EtapMisji.Kontakt;
@@ -298,7 +299,7 @@ public partial class Hud : CanvasLayer
                 : kontakt ? "trzymaj kurs i wysokość, czekaj na meldunek radia"
                 : powrot && (kotw & 4) != 0 ? "kołuj do tendera (ok. 790 m od bazy), mała prędkość, 4 (Insert) — kotwica; po zakotwiczeniu silniki na stop"
                 : powrot ? "kurs na bazę od nawigatora, wodowanie pod wiatr, klapy ≤ 108 kt"
-                : "F2 — nowy lot od bazy",
+                : "zejdź do motorówki: lewy właz burtowy za skrzydłem, E (F2 — nowy lot bez powrotu do bazy)",
             "navigator" => szukanie ? (etap == Mariner.Sim.EtapMisji.Patrol ? "M: trasa do sektora, znos z dryfometru; czerwone linie od radia = namiar okrętu — dwie się przetną, tam kurs" : "M: wykreśl trasę do sektora, podaj kurs pilotom, sprawdzaj znos (dryfometr)")
                 : kontakt ? "M: zaznacz pozycję okrętu z namiaru i odległości radaru"
                 : powrot ? "M: kurs do bazy; fix z radaru (BEACON) albo radia (namiar BZ)"
