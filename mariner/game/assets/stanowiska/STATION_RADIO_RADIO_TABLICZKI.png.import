@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bccxyepnuajau"
-path="res://.godot/imported/STATION_RADIO_RADIO_TABLICZKI.png-bcefcefa6860767880a3e36c4c42dcac.ctex"
+path.s3tc="res://.godot/imported/STATION_RADIO_RADIO_TABLICZKI.png-bcefcefa6860767880a3e36c4c42dcac.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "7f17091dce37136b1d6b61ab82465a89"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/stanowiska/STATION_RADIO_RADIO_TABLICZKI.png"
-dest_files=["res://.godot/imported/STATION_RADIO_RADIO_TABLICZKI.png-bcefcefa6860767880a3e36c4c42dcac.ctex"]
+dest_files=["res://.godot/imported/STATION_RADIO_RADIO_TABLICZKI.png-bcefcefa6860767880a3e36c4c42dcac.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

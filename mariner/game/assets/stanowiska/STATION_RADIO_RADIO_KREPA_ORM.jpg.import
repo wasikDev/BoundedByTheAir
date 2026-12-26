@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bd24a6k0w0asv"
-path="res://.godot/imported/STATION_RADIO_RADIO_KREPA_ORM.jpg-a6cc9f328dd8c74f04e61873e9ded11d.ctex"
+path.s3tc="res://.godot/imported/STATION_RADIO_RADIO_KREPA_ORM.jpg-a6cc9f328dd8c74f04e61873e9ded11d.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "d6be200791d93834b89a3fcf942c75c0"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/stanowiska/STATION_RADIO_RADIO_KREPA_ORM.jpg"
-dest_files=["res://.godot/imported/STATION_RADIO_RADIO_KREPA_ORM.jpg-a6cc9f328dd8c74f04e61873e9ded11d.ctex"]
+dest_files=["res://.godot/imported/STATION_RADIO_RADIO_KREPA_ORM.jpg-a6cc9f328dd8c74f04e61873e9ded11d.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

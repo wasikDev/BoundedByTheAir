@@ -9,6 +9,8 @@ Własnych rąk w widoku z oczu nie widać (gra nie rysuje własnego ciała); wł
 - **Obraz elementu** (`KokpitChwyt.cs`): u patrzących przełącznik i jego dźwięk ruszają się, gdy dłoń dojdzie (0,24–0,5 s, w kolejce do 1,5 s). Stan kabiny działa od razu, a gracz klikający widzi swój przełącznik bez zwłoki.
 - **Bot** patrzy na to, co przełącza. Klucz telegraficzny: dłoń radiooperatora leży na nim w czasie nadawania, także automatem.
 
+- **Wolant** (`PostacModel.DlonNaObreczy`, od 2026-12-26): dłonie siedzących pilotów obejmują obręcz. Miejsce i pochylenie obręczy czyta się z węzła `PIV_WOLANT_*`, a ułożenie rury w dłoni i zgięcie palców jest dopasowane do siatki dłoni. Dłoń idzie z obręczą do ok. ±35°, dalej ślizga się po niej. Zgadnięte: chwyt 26° powyżej poziomu, zwrot dłoni.
+
 ## Przegląd
 
 `--headless --solo --audyt-siegania=plik.tsv` (ok. 15 s): dla każdego stanowiska i elementu brakująca odległość palców siatki, przez które przechodzi oś ręki, i kolumna `tyl`: o ile metrów pośladki cofnęły się względem siedzenia prosto.

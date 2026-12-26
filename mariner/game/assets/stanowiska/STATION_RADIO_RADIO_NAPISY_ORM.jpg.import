@@ -3,22 +3,23 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dt24ydcx8l8tl"
-path="res://.godot/imported/STATION_RADIO_RADIO_NAPISY_ORM.jpg-480efab6b48dedc5e37fc26e05a8243e.ctex"
+path.s3tc="res://.godot/imported/STATION_RADIO_RADIO_NAPISY_ORM.jpg-480efab6b48dedc5e37fc26e05a8243e.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
-"md5": "47deeae9ec507eb073f42e4a362a263c"
+"md5": "f95522ac667b68d668ff091543624367"
 }
 
 [deps]
 
 source_file="res://assets/stanowiska/STATION_RADIO_RADIO_NAPISY_ORM.jpg"
-dest_files=["res://.godot/imported/STATION_RADIO_RADIO_NAPISY_ORM.jpg-480efab6b48dedc5e37fc26e05a8243e.ctex"]
+dest_files=["res://.godot/imported/STATION_RADIO_RADIO_NAPISY_ORM.jpg-480efab6b48dedc5e37fc26e05a8243e.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

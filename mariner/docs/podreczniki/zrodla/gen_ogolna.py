@@ -130,7 +130,7 @@ add(f"""
 <tr><td>{k('C')} / {k('V')}</td><td>zmiana kamery / widok z zewnątrz</td></tr>
 <tr><td>{k('Shift')}</td><td>trzymaj: <b>trzymaj się powierzchni</b> (nie upadasz i nie odlatujesz); w fotelu pilota gaz +</td></tr>
 <tr><td>{k('E')}</td><td>włazy: wyjdź / wejdź; w fotelu pilota pedał prawy</td></tr>
-<tr><td>{k('J')}</td><td><b>trzymaj</b>: napraw instalację przy uszkodzeniu albo opatrz rannego (siebie też)</td></tr>
+<tr><td>{k('J')}</td><td><b>trzymaj</b>: napraw instalację przy uszkodzeniu albo załóż rannemu (lub sobie) opatrunek osobisty; z apteczką: otwórz ją</td></tr>
 <tr><td>{k('R')}</td><td>amunicja: weź/oddaj skrzynkę; strzelec: rączka zamka; nad wodą: linka wędki</td></tr>
 <tr><td>{k('M')}</td><td>arkusz nawigatora przy stole; kartka depesz przy radiu</td></tr>
 <tr><td>{k('O')}</td><td>omówienie lotu (raport dla całej załogi)</td></tr>
@@ -251,7 +251,9 @@ Bot-mechanik idzie naprawiać pieszo, 2× wolniej.</p>
 <ul class="chk">
 <li>trafienie rani jedną część ciała (głowa, klatka, brzuch, ręce, nogi); ranna ręka = słabsze stery, noga = wolny chód</li>
 <li>rana od pocisku <b>krwawi</b>; nieopatrzona ciężka: omdlenie po ok. 3 min, śmierć po ok. 5</li>
-<li>{k('J')} trzymany przy krwawiącym koledze: opatrunek, 4 s na ranę (najgorsza najpierw); sam siebie 8 s, także w fotelu</li>
+<li>każdy ma jeden opatrunek osobisty: {k('J')} trzymany przy krwawiącym koledze 4 s; sam siebie 8 s, także w fotelu</li>
+<li>trzy apteczki (przy mechaniku, u strzelców, w kuchni): {k('R')} bierze i odwiesza, {k('J')} otwiera; klikasz środek, a on trafia na pasującą ranę</li>
+<li>mokry na wietrze (wybita szyba, deszcz) stygnie: dreszcze, słabe ręce, poniżej 31 °C omdlenie; koc leży na kojach, {k('R')} bierze go i okrywa zmarzniętego</li>
 <li>nieprzytomny nie steruje i nie strzela; ściągnij go z fotela trzymając {k('F')} ok. 2,5 s</li>
 <li>ranią też odpryski blachy, odłamki obok (do 2–3 m), upadek z nóg i twarde wodowanie</li>
 </ul>
@@ -335,7 +337,7 @@ add(f"""
 <tr><td>{k('Shift')}</td><td>trzymaj się</td></tr>
 <tr><td>{k('F')}</td><td>fotel</td></tr>
 <tr><td>{k('E')}</td><td>właz</td></tr>
-<tr><td>{k('J')}</td><td>napraw / opatrz</td></tr>
+<tr><td>{k('J')}</td><td>napraw / opatrz / otwórz apteczkę</td></tr>
 <tr><td>{k('R')}</td><td>amunicja / zamek</td></tr>
 <tr><td>{k('B')}</td><td>lornetka</td></tr>
 <tr><td>{k('L')}</td><td>latarka</td></tr>

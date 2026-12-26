@@ -210,6 +210,7 @@ public partial class Gra : Node3D
         interkomGlos.Zbuduj(siec);
         siec.ZdarzenieOdebrane += NaZdarzenie;
         siec.PolecenieOdebrane += NaPolecenie;
+        siec.LekOdebrany += LekHost;
         siec.Rozlaczono += st => { if (zrzut != "") { GD.Print($"ZRZUT {zrzut} rozlaczono status={st}"); GetTree().Quit(); } gra = false; poGrze = true; mapa.Otworz(false); kartka.Otworz(false); omow.Pokaz(false); raport = null; hud.ZamknijZgloszenie(); hud.PokazMenu(true, st); Input.MouseMode = Input.MouseModeEnum.Visible; };
         siec.KabinaZmieniona += (i, v) => sys.K.Ustaw(i, v);
         RecePrzygotuj();
@@ -264,6 +265,7 @@ public partial class Gra : Node3D
         AddChild(wrog);
         wrog.Wpadl += p => { Rozbryzg(p, 1.6f); walka.Wpadl(p, poczatek); };
         wrog.Nadlatuja += () => dzwiek.Alarm();
+        wiz.Szyby = new Szyby(wiz.WezelModelu, wnetrze);
         walka = new EfektyWalki { Name = "Walka", Wiz = wiz, Model = wnetrze };
         okrety.Obrona.Walka = walka;
         walka.Okrety = okrety; walka.Piana = swiat.DodajPianeWybuchu;
@@ -314,12 +316,15 @@ public partial class Gra : Node3D
         hud = new Hud { Name = "Hud" };
         AddChild(ranyEkran);   // obraz rannego, pod napisami HUD
         AddChild(hud);
+        hud.Apteczka.Uzyto += (kogo, co, czesc) => siec.WyslijLek(kogo, (int)co, czesc);
+        hud.Apteczka.Zaczeto += s => { if (s is SrodekMed.Plaster or SrodekMed.OpatrunekMaly or SrodekMed.OpatrunekDuzy or SrodekMed.Opaska or SrodekMed.Masc) dzwiek.Efekt("apteczka_bandaz", 0.6); };
         PrzygotujPomiar();   // licznik wydajności i test (GraPomiar.cs)
         pulpitEkran = new PulpitEkran { Name = "PulpitEkran" };
         AddChild(pulpitEkran);
         pulpitEkran.Meldunek += m => { meldunki.Add((m, czasGry)); if (meldunki.Count > MaksKomunikatow) meldunki.RemoveAt(0); };
         hud.Zgloszenie += ZapiszZgloszenie;
-        mapa = new MapaNawigatora { Name = "Mapa", N = nawig };
+        mapa = new MapaNawigatora { Name = "Mapa", N = nawig, WyslijKurs = a => siec.WyslijPolecenie(Siec.PolKurs, a), WyslijProsbe = a => siec.WyslijPolecenie(Siec.PolBot, a) };
+        hud.ZadanieNawigatora = () => nawig.CoTeraz().Tekst;
         hud.AddChild(mapa);
         kartka = new KartkaDepesz { Name = "KartkaDepesz" };
         hud.AddChild(kartka);
@@ -442,6 +447,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--meldunki=")) meldunkiTest = a[11..].Split('|');   // zrzuty: komunikaty jak od załogi
             else if (a == "--ogien") ogienTest = true;
             else if (a.StartsWith("--pacjent=")) pacjenciTest.Add(a[10..]);   // zrzuty: ranny członek załogi (Rany.cs)
+            else if (a == "--apteczka" || a.StartsWith("--apteczka=")) { apteczkaTest = true; apteczkaZrzut = a.Length > 11 ? a[11..] : ""; }
             else if (a.StartsWith("--moje_rany=")) mojeRanyTest = a[12..];
             else if (a == "--wrog_pali") wrogPaliTest = true;   // zrzuty: pierwszy Zero zapala się po 4 s walki
             else if (a.StartsWith("--dziury=")) dziuryTest = int.Parse(a[9..]);   // zrzuty: tyle trafień (L burta, góra skrzydeł) po 0,5 s
@@ -572,6 +578,8 @@ public partial class Gra : Node3D
             godz = pr >= 0 && pr < Sim.Pogoda.PoryGodz.Length ? Sim.Pogoda.PoryGodz[pr] : 4.5 + los.NextDouble() * 18;
         }
         sys.Zegar = godz * 3600;
+        Sim.Pogoda.UstawZegar(sys.Zegar);
+        sys.KartkaWiatru = new WiatrDnia.Kartka((int)((godz + 24 - 3) % 24 * 60), Sim.Pogoda.Cel);   // (zgadnięte) prognoza na odprawę sprzed 3 h
         sim.Wiatr.ZKierunku = Sim.Pogoda.WiatrZ; sim.Wiatr.PredkoscKt = Sim.Pogoda.WiatrKt; sim.Wiatr.Turbulencja = Sim.Pogoda.Turb;
         Ocean.UstawStan(Sim.Pogoda.Morze);
         indMorza = 0;
@@ -582,10 +590,11 @@ public partial class Gra : Node3D
     /// <summary>Host: płynna zmiana pogody w locie (front z misji) — wiatr i morze idą za parametrami.</summary>
     void PogodaPrzejscie(double dt)
     {
-        if (!Sim.Pogoda.WTrakcieZmiany) return;
+        bool zmiana = Sim.Pogoda.WTrakcieZmiany;
+        if (!Sim.Pogoda.UstawZegar(sys.Zegar) && !zmiana) return;
         Sim.Pogoda.Krok(dt);
         sim.Wiatr.ZKierunku = Sim.Pogoda.WiatrZ; sim.Wiatr.PredkoscKt = Sim.Pogoda.WiatrKt; sim.Wiatr.Turbulencja = Sim.Pogoda.Turb;
-        Ocean.UstawStan(Sim.Pogoda.Morze);
+        if (zmiana) Ocean.UstawStan(Sim.Pogoda.Morze);
     }
 
     /// <summary>Klient: pogoda od hosta (układ, ziarno i postęp zmiany w telemetrii); wiatr do lokalnej fizyki tylko dla porządku.</summary>
@@ -594,6 +603,7 @@ public partial class Gra : Node3D
         int k = Math.Max(0, (int)t[Tel.Pogoda]);
         RodzajPogody R(int i) => (RodzajPogody)Math.Clamp(i, 0, 3);
         Sim.Pogoda.Synchronizuj(R(k / 100), R(k / 10 % 10), R(k % 10), t[Tel.PogodaPostep], (int)t[Tel.PogodaZiarno]);
+        Sim.Pogoda.UstawZegar(t[Tel.Zegar]);
         sim.Wiatr.ZKierunku = Sim.Pogoda.WiatrZ; sim.Wiatr.PredkoscKt = Sim.Pogoda.WiatrKt; sim.Wiatr.Turbulencja = Sim.Pogoda.Turb;
     }
 
@@ -642,7 +652,7 @@ public partial class Gra : Node3D
         }
         if (licznik % 6 == 0) siec.WyslijPoze(ja);
         NaprawaLokalna((float)delta);
-        AmunicjaLokalna(); KrokDonoszenia(); KrokPomocy();
+        AmunicjaLokalna(); ApteczkaLokalna(); KocLokalny(); KrokDonoszenia(); KrokPomocy(); KrokKocaProby();
         if (doWyslania.Count > 0 && Time.GetTicksMsec() / 1000.0 - wyslanoElementy > 0.05) WyslijElementy();
     }
 
@@ -758,7 +768,7 @@ public partial class Gra : Node3D
     W3? NaPoszyciu(W3 a, W3 b)
     {
         Vector3 M(W3 w) => SamolotWizual.Wek(qKlatki.OdwrocObroc(w - pozKlatki) + sim.SrodekMasyModelu);
-        return wiz.Przebicie(M(a), M(b), out var p) ? pozKlatki + qKlatki.Obroc(new W3(p.X, p.Y, p.Z) - sim.SrodekMasyModelu) : null;
+        return wiz.PrzebicieLubSzyba(M(a), M(b), false, out var p, out _) ? pozKlatki + qKlatki.Obroc(new W3(p.X, p.Y, p.Z) - sim.SrodekMasyModelu) : null;
     }
 
     // ---- strzelec lokalny: spust (LPM), R — obsługa km; do innych idzie tylko zmiana spustu i stan skrzynki ----
@@ -1192,6 +1202,8 @@ public partial class Gra : Node3D
         t[Tel.SektorNam] = (float)mi.SektorNamiarDeg; t[Tel.SektorOdl] = (float)mi.SektorOdlKm;
         t[Tel.PozarL] = (float)y.PozarSilnika[0]; t[Tel.PozarP] = (float)y.PozarSilnika[1];
         t[Tel.OsmolL] = (float)y.Osmolenie[0]; t[Tel.OsmolP] = (float)y.Osmolenie[1];
+        t[Tel.KartkaWiatru] = y.KartkaWiatru.Kod;
+        t[Tel.NawKurs] = (float)boty.KursDlaPilotow(s, y);
         t[Tel.PozarKad] = (float)y.PozarKadluba; t[Tel.PozarMiejsce] = y.PozarMiejsce;
         for (int k = 0; k < 5; k++) t[Tel.Woda0 + k] = (float)y.Woda[k];
         t[Tel.PrzeciekMiejsce] = y.PrzeciekMiejsce; t[Tel.RadarJakosc] = (float)y.RadarJakosc;
@@ -1276,8 +1288,9 @@ public partial class Gra : Node3D
         if (Input.IsActionJustPressed("pomoc") && !hud.Pisze) hud.PrzelaczPomoc();
         if (gra) DrazekKrok(delta);
         KartkaRozkazowKrok();
+        KartkaApteczkiKrok(delta);
         if (rozkazTest >= 0 && gra && czasGry > 3) { odpowiedzOd = Odpowiada[BotyRozkazy.Wszystkie[rozkazTest].Rola]; odpowiedzDo = czasGry + 60; siec.WyslijPolecenie(Siec.PolBot, rozkazTest); rozkazTest = -1; }
-        if (gra && !hud.MenuWidoczne && !hud.Rozkazy.Otwarte)
+        if (gra && !hud.MenuWidoczne && !hud.Rozkazy.Otwarte && !hud.Apteczka.Otwarta)
         {   // w fotelu (poza wieżyczkami i burtami) kursor do klikania; Alt trzymany = rozglądanie myszą
             int mf = MojFotel();
             bool stanowiskoBroni = mf >= 0 && (KluczeFoteli[mf].StartsWith("turret") || KluczeFoteli[mf].StartsWith("waist")) || celownikWidok || lornetka;
@@ -1491,7 +1504,7 @@ public partial class Gra : Node3D
         if (bezWolantu) wiz.UkryjWolanty();
         kokpit.PokazStan(sys.K);
         kokpit.RuszWlazy(sys.K, (float)delta);
-        dzwiek.Przewiew = Zewnatrz ? 0 : kokpit.Przewiew(oczyModel);
+        dzwiek.Przewiew = Zewnatrz ? 0 : Math.Max(kokpit.Przewiew(oczyModel), wiz.Szyby.Przewiew(oczyModel));
         Kabina.DoOpisu = sys.K;
         {   // radar: echa atoli liczy każdy gracz ze swojej pozycji
             var dziob = q.Obroc(new W3(0, 0, -1));
@@ -2296,15 +2309,18 @@ public partial class Gra : Node3D
     void NaPolecenie(int rodzaj, int arg, long kto)
     {
         // polecenia testowe (F2–F9, P) tylko z foteli pilotów: przy 5 graczach ktoś przy radiu mógłby przypadkiem zresetować lot
-        if (rodzaj is not (Siec.PolRyba or Siec.PolSkok or Siec.PolUderzenie or Siec.PolZdejmij or Siec.PolOpatrz or Siec.PolAmunicja or Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik or Siec.PolBot) && siec.Gracze.Count > 1
+        if (rodzaj is not (Siec.PolRyba or Siec.PolSkok or Siec.PolUderzenie or Siec.PolZdejmij or Siec.PolOpatrz or Siec.PolApteczka or Siec.PolKoc or Siec.PolAmunicja or Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik or Siec.PolBot or Siec.PolKurs) && siec.Gracze.Count > 1
             && !(siec.Gracze.TryGetValue(kto, out var gk) && gk.Fotel is 0 or 1)) return;
         switch (rodzaj)
         {
+            case Siec.PolKurs: boty.KursOdNawigatora(arg, sim, sys); break;
             case Siec.PolRyba: RybaHost(kto, arg); break;
             case Siec.PolBot: if (arg >= 0 && arg < BotyRozkazy.Wszystkie.Length) boty.Rozkaz(arg, sys, sim); break;
             case Siec.PolZdejmij: ZdejmijZabitego(kto, arg); break;
             case Siec.PolOpatrz: OpatrzHost(kto, arg); break;
             case Siec.PolAmunicja: PolecenieAmunicji(kto, arg); break;
+            case Siec.PolApteczka: PolecenieApteczki(kto, arg); break;
+            case Siec.PolKoc: PolecenieKoca(kto, arg); break;
             case Siec.PolUderzenie: RanyUderzenie(kto, arg / 100.0); break;
             case Siec.PolSkok: SkokHost(kto, arg); break;
             case Siec.PolResetWoda:
@@ -2355,7 +2371,8 @@ public partial class Gra : Node3D
             case Siec.PolKontakt:
                 var kr = sys.ZglosKontakt(sim);
                 siec.WyslijMeldunek(kr.Meldunek);
-                if (kr.Ok) siec.WyslijZdarzenie(Siec.ZdKontakt, (int)Math.Round(kr.Rzecz * 10) % 3600 + 10000 * (int)Math.Round(kr.OdlMm * 10) + 10000000 * ((int)Math.Round(kr.Wzgl) % 360));
+                if (kr.Ok && kr.Punkt >= 0) siec.WyslijZdarzenie(Siec.ZdPozycja, (int)Math.Round(kr.Rzecz * 10) % 3600 + 3600 * (Math.Min((int)Math.Round(kr.OdlMm * 10), 1999) + 2000 * kr.Punkt));
+                else if (kr.Ok) siec.WyslijZdarzenie(Siec.ZdKontakt, (int)Math.Round(kr.Rzecz * 10) % 3600 + 10000 * (int)Math.Round(kr.OdlMm * 10) + 10000000 * ((int)Math.Round(kr.Wzgl) % 360));
                 break;
             case Siec.PolCelownik:
                 siec.WyslijMeldunek(sys.UstawCelownik(arg, sim)); break;
@@ -2394,7 +2411,7 @@ public partial class Gra : Node3D
             foreach (var k in odlamki) k.Wezel.QueueFree();
             kawalki.Clear(); odlamki.Clear(); mojeSteryZainicjowane = false; Wejscie.Drazek.Srodek();
             PozaReset();
-            ResetAmunicji();
+            ResetAmunicji(); ResetApteczek(true);
         }
         if (rodzaj == Siec.ZdAmunicja) DostawaAmunicji(arg);
         if (rodzaj == Siec.ZdUrwanie) { DodajKawalek(arg, 0); dzwiek.Trzask(1.0f); }
@@ -2406,6 +2423,12 @@ public partial class Gra : Node3D
             nawig.DodajKontakt(rz, mm, cz);
             ostatniKontakt = (rz, mm, wz, cz);
             Dziennik(ostatniaTel, "RDR", $"kontakt radarowy: okręt {rz:000}° rzecz., {mm:F1} Mm (od dziobu {wz:000}°)");
+        }
+        if (rodzaj == Siec.ZdPozycja)   // radar podał namiar i odległość znanego punktu (baza, atol): pozycja do przyjęcia na arkuszu
+        {
+            float rz = arg % 3600 / 10f, mm = arg / 3600 % 2000 / 10f; int punkt = arg / 7200000;
+            if (punkt <= Atole.Lista.Length)
+                nawig.PozycjaZRadaru(punkt == 0 ? Vector2.Zero : new Vector2((float)Atole.Lista[punkt - 1].X, (float)Atole.Lista[punkt - 1].Z), rz, mm, ostatniaTel is { Length: > Tel.Zegar } ? ostatniaTel[Tel.Zegar] : 0);
         }
         if (rodzaj == Siec.ZdNamiar)   // linia namiaru od pozycji zliczonej w chwili meldunku (każdy gracz u siebie)
         {
@@ -2513,7 +2536,7 @@ public partial class Gra : Node3D
             Latarka.Ustaw(mojAwatar.GetNodeOrNull<SpotLight3D>("Biodra/Glowa/Latarka"), widac ? ja.Latarka : Latarka.Wylaczona, swiat.Adaptacja);
         }
         if (mojAwatar != null && widac && siec.Gracze.TryGetValue(siec.MojeId, out var mg)) slady.Postaci(mojAwatar, mg, wnetrze, wn, (float)GetProcessDeltaTime());
-        AmunicjaWidok();
+        AmunicjaWidok(); ApteczkaWidok();
         // własna latarka w widoku z oczu: przy kamerze (świeci tam, gdzie patrzysz, także przy rozglądaniu Alt)
         latarkaOczu ??= Latarka.Zrob(kamera, false);
         Latarka.Ustaw(latarkaOczu, widac ? Latarka.Wylaczona : ja.Latarka, swiat.Adaptacja);
@@ -2817,7 +2840,11 @@ public static class Tel
         // od 2026-12-24: prędkość pozioma po wodzie, kt (IAS na kotwicy to sam wiatr)
         PoWodzie = 301,
         // od 2026-12-24: osmolenie osłon silników po pożarze 0..1 (Systemy.Osmolenie)
-        OsmolL = 302, OsmolP = 303, Ile = 304;
+        OsmolL = 302, OsmolP = 303,
+        // od 2026-12-26: kurs podany pilotom przez nawigatora, ° rzeczywiste (−1 = żaden)
+        NawKurs = 304,
+        // od 2026-12-26: kartka z wiatrem na dzień (Sim/WiatrDnia.cs, Kartka.Kod; −1 = brak)
+        KartkaWiatru = 305, Ile = 306;
     public const int OkrIle = 3, OkrOgien = 1, OkrZniszczone = 2, OkrStrzal = 4;
     public const int CelZas = 1, CelMa = 2, CelPdi = 4, CelSeria = 8;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;

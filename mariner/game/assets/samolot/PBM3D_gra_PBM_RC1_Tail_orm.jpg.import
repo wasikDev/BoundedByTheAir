@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://dmun8w4tnjose"
-path="res://.godot/imported/PBM3D_gra_PBM_RC1_Tail_orm.jpg-aa12366bc578347da7e862dc9000cd04.ctex"
+path.s3tc="res://.godot/imported/PBM3D_gra_PBM_RC1_Tail_orm.jpg-aa12366bc578347da7e862dc9000cd04.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "79878d61a01474c68463061f37e37ae4"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/samolot/PBM3D_gra_PBM_RC1_Tail_orm.jpg"
-dest_files=["res://.godot/imported/PBM3D_gra_PBM_RC1_Tail_orm.jpg-aa12366bc578347da7e862dc9000cd04.ctex"]
+dest_files=["res://.godot/imported/PBM3D_gra_PBM_RC1_Tail_orm.jpg-aa12366bc578347da7e862dc9000cd04.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

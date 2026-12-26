@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://jhrdkj4jrk6b"
-path="res://.godot/imported/NADRUKI_STANOWISK_NADRUKI_STANOWISK_atlas.png-e50658e54907f212ee212393bf267704.ctex"
+path.s3tc="res://.godot/imported/NADRUKI_STANOWISK_NADRUKI_STANOWISK_atlas.png-e50658e54907f212ee212393bf267704.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "52e4f2619bbb43837b637d2fa4bf39e3"
@@ -14,17 +15,17 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/stanowiska/NADRUKI_STANOWISK_NADRUKI_STANOWISK_atlas.png"
-dest_files=["res://.godot/imported/NADRUKI_STANOWISK_NADRUKI_STANOWISK_atlas.png-e50658e54907f212ee212393bf267704.ctex"]
+dest_files=["res://.godot/imported/NADRUKI_STANOWISK_NADRUKI_STANOWISK_atlas.png-e50658e54907f212ee212393bf267704.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=0
+compress/normal_map=2
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

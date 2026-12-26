@@ -45,7 +45,9 @@ public partial class PostacModel : Node3D
     string twarz = "A"; string? rola;
     /// <summary>Położenie wolantu w tej klatce, −1..1 (ustawia Gra): dłonie siedzących pilotów idą za nim.</summary>
     public static float WolantPoch, WolantPrze;
-    float poprzPoch, poprzPrze;
+    /// <summary>Węzły wolantów (pilot, drugi pilot) z modelu kokpitu; ustawia SamolotWizual.PodepnijStery.</summary>
+    public static readonly Node3D?[] Wolant = new Node3D?[2];
+    Transform3D obrecz = Transform3D.Identity; float poprzPrze; bool jestObrecz;
     bool Pilot => fotel is "pilot" or "copilot";
     /// <summary>Pilot pracuje plecami: ciągnąc odchyla się na oparcie, pchając idzie za kolumną, przy lotkach przechyla bark w dół.</summary>
     public static Vector3 TulowPilota() => new(WolantPoch > 0 ? WolantPoch * 0.05f : WolantPoch * 0.14f, 0, -WolantPrze * 0.07f);
@@ -140,7 +142,12 @@ public partial class PostacModel : Node3D
         // nic się nie ruszyło (siedzący, stojący w miejscu): kości zostają
         int stan = (wFotelu ? 1 : 0) + (swieci ? 2 : 0) + (wFotelu ? 4 * fotel.Length : 0); bool zmiana = stan != poprzStan; poprzStan = stan;
         for (int i = 0; i < poprz.Length; i++) { var t = sledzone[i].Transform; if (!t.IsEqualApprox(poprz[i])) { poprz[i] = t; zmiana = true; } }
-        if (wFotelu && Pilot && (Mathf.Abs(WolantPoch - poprzPoch) > 0.002f || Mathf.Abs(WolantPrze - poprzPrze) > 0.002f)) { poprzPoch = WolantPoch; poprzPrze = WolantPrze; zmiana = true; }
+        jestObrecz = false;
+        if (wFotelu && Pilot && Wolant[fotel == "copilot" ? 1 : 0] is { } wol && GodotObject.IsInstanceValid(wol))
+        {
+            var ob = ObreczWzgledemAwatara(wol); jestObrecz = true;
+            if (ob.Origin.DistanceTo(obrecz.Origin) > 0.0005f || Mathf.Abs(WolantPrze - poprzPrze) > 0.002f) { obrecz = ob; poprzPrze = WolantPrze; zmiana = true; }
+        }
         if (!zmiana && !Siega) return;
 
         const int mi = (int)K.Miednica, br = (int)K.Brzuch, kl = (int)K.Klatka, sz = (int)K.Szyja, gw = (int)K.Glowa;
@@ -175,7 +182,7 @@ public partial class PostacModel : Node3D
     void Reka(int str, Transform3D kt, Transform3D kt0, Transform3D gt, bool wFotelu, bool swieci)
     {
         float zn = str == 0 ? -1 : 1;
-        int ob = I(K.Obojczyk, str), ra = I(K.Ramie, str), pd = I(K.Przedramie, str), dn = I(K.Dlon, str), p1 = I(K.Palce1, str), p2 = I(K.Palce2, str), kc = I(K.Kciuk1, str);
+        int ob = I(K.Obojczyk, str), ra = I(K.Ramie, str), pd = I(K.Przedramie, str), dn = I(K.Dlon, str), p1 = I(K.Palce1, str), p2 = I(K.Palce2, str), kc = I(K.Kciuk1, str), kc2 = I(K.Kciuk2, str);
         var tr = kt * Oczysc(poprz[2 + str]); var tp = tr * Oczysc(poprz[4 + str]);
         var dlonW = tp * new Vector3(0, -0.26f, 0);
         // bark opada z ręką
@@ -190,12 +197,13 @@ public partial class PostacModel : Node3D
         var o = poza[ob]; var bark = o.Origin + o.Basis * (odwr[ob] * (staw[ra] - staw[ob]));
         var cel = dlonW / Skala; var barkW = tr.Origin / Skala;
         cel += (bark - barkW) * wDol + kt.Basis * new Vector3(zn * 0.055f * wDol, 0, 0);     // wisząca ręka: obok biodra, nie w kamizelce
-        var zawias = tp.Basis.X; bool chwyt = false, blat = false; float luzno = 0;
+        var zawias = tp.Basis.X; bool chwyt = false, blat = false, wolant = false; float luzno = 0; var naObreczy = Basis.Identity;
         if (swieci) { cel = gt * Latarka.PrzesuniecieWRece / Skala; chwyt = true; }
         else if (wFotelu && NieRuszone(reka[str]!, przedramie[str]!))
         {   // siedzący: dłonie na sterach / rękojeściach / blacie
             // kolumna stoi na podłodze, więc cel dłoni pilota nie obraca się z tułowiem
-            cel = (Pilot ? kt.Origin + DlonNaWolancie(zn) : kt0 * CelSiedzacego(fotel, zn)) / Skala;
+            if (jestObrecz) { (naObreczy, cel) = DlonNaObreczy(str); wolant = true; }
+            else cel = kt0 * CelSiedzacego(fotel, zn) / Skala;
             chwyt = fotel is "pilot" or "copilot" || fotel.StartsWith("turret") || fotel.StartsWith("waist"); blat = !chwyt;
             zawias = kt.Basis * new Vector3(1, zn * 0.45f, 0);
             if (!Pilot && Wstal > 0) { luzno = Wstal; cel = cel.Lerp(bark + kt.Basis * new Vector3(zn * 0.10f, -0.50f, -0.08f), luzno); }   // wstał: wolna ręka opada
@@ -215,13 +223,19 @@ public partial class PostacModel : Node3D
         Ustaw(pd, ra, bp * spocz[pd]);
         // na blacie dłoń obraca się wnętrzem w dół, przy chwycie i luźno zostaje kciukiem do przodu
         if (blat) bp = new Basis(d2, -zn * 0.9f * (1 - sieg) * (1 - luzno)) * bp;
+        // pilot: dłoń obejmuje obręcz, więc jej obrót wynika z wolantu, a nie z przedramienia; puszczając, wraca w linię z ręką
+        if (wolant) bp = new Basis(naObreczy.GetRotationQuaternion().Slerp(bp.GetRotationQuaternion(), sieg));
         Ustaw(dn, pd, bp * spocz[dn]);
         // palce: lekko zgięte, przy chwycie mocno; oś zgięcia w poprzek dłoni (od kciuka)
         var os = staw[kc] - staw[p1]; var dp = staw[p1] - staw[dn]; os = (os - dp * os.Dot(dp) / dp.LengthSquared()).Normalized() * zn;
-        float z1 = chwyt ? 0.95f : 0.32f, z2 = chwyt ? 1.15f : 0.42f;
+        float z1 = wolant ? 0.76f : chwyt ? 0.95f : 0.32f, z2 = wolant ? 0.85f : chwyt ? 1.15f : 0.42f;
         if (sieg > 0) { bool ch = rece[str].Chwyt; z1 = Mathf.Lerp(z1, ch ? 0.95f : 0.10f, sieg); z2 = Mathf.Lerp(z2, ch ? 1.15f : 0.18f, sieg); }
         Ustaw(p1, dn, bp * new Basis(os, z1) * spocz[p1]);
         Ustaw(p2, p1, bp * new Basis(os, z1 + z2) * spocz[p2]);
+        // kciuk: na wolancie leży wzdłuż obręczy od strony pilota, poza tym jak w postawie spoczynkowej
+        float kci = wolant ? -zn * (1 - sieg) : 0; var osK = dp.Normalized();
+        Ustaw(kc, dn, bp * new Basis(osK, 0.47f * kci) * spocz[kc]);
+        Ustaw(kc2, kc, bp * new Basis(osK, -0.13f * kci) * spocz[kc2]);
         Kotw(str == 0 ? "Biodra/RekaL" : "Biodra/RekaP", Rama(-d1, osZ), bark);
     }
 
@@ -239,13 +253,40 @@ public partial class PostacModel : Node3D
         _ => new(zn * 0.16f, 0.19f, -0.38f),                              // blat stołu
     };
 
-    /// <summary>Nadgarstek przy obręczy wolantu, względem stawów biodrowych: środek wolantu z modelu (PIV_WOLANT, 0,19 m wyżej i 0,40 m
-    /// przed biodrami), obręcz 0,20 m. Kolumna przesuwa ją o ±12 cm, a obrót niesie do ok. ±35°; dalej dłonie
-    /// ślizgają się po obręczy, bo dolna weszłaby w udo.</summary>
-    static Vector3 DlonNaWolancie(float zn)
+    // Obręcz wolantu zmierzona w KOKPIT_1_0.glb: promień środka rury 0,198 m, rura Ø 36 mm, 7 mm bliżej pilota niż oś PIV_WOLANT.
+    const float ObreczR = 0.198f, ObreczZ = 0.007f;
+    // Położenie rury w dłoni (wzdłuż dłoni od nadgarstka, w głąb od strony wnętrza) i jej pochylenie: dopasowane do siatki dłoni tak,
+    // żeby palce, wnętrze dłoni i kciuk dotykały rury. Zgięcia palców i kciuka w Reka() są z tego samego dopasowania.
+    const float RuraWzdluz = 0.096f, RuraWGlab = 0.034f;
+    static readonly Vector3 RuraKier = new(0.112f, 0.991f, -0.078f);   // wzdłuż dłoni, w stronę kciuka, w głąb
+    // Zgadnięte: chwyt 26° powyżej poziomu (tuż nad ramionami wolantu), dłonie zwrócone do przodu i lekko do środka.
+    const float KatChwytu = 0.45f, DlonDoSrodka = 0.45f, DlonWGore = 0.25f;
+
+    /// <summary>Wolant w układzie awatara (oba wiszą w tym samym węźle wnętrza), bez jego obrotu: X w prawo, Z = oś w stronę pilota.</summary>
+    Transform3D ObreczWzgledemAwatara(Node3D w)
     {
-        float a = 0.6f * Mathf.Tanh(WolantPrze * 1.4f / 0.6f), x = zn * 0.20f, y = 0.02f, c = Mathf.Cos(a), s = Mathf.Sin(a);
-        return new Vector3(x * c + y * s, 0.19f + y * c - x * s, -0.40f + 0.08f + WolantPoch * 0.12f);
+        var t = w.Transform; var wspolny = awatar!.GetParent();
+        for (var n = w.GetParent(); n != null && n != wspolny; n = n.GetParent()) if (n is Node3D n3) t = n3.Transform * t;
+        t = awatar.Transform.AffineInverse() * t;
+        var z = t.Basis.Z.Normalized(); var x = (Vector3.Right - z * z.X).Normalized();
+        return new Transform3D(new Basis(x, z.Cross(x), z), t.Origin);
+    }
+
+    /// <summary>Obrót dłoni zaciśniętej na obręczy i położenie nadgarstka (jednostki modelu). Dłoń idzie z obręczą do ok. ±35°,
+    /// dalej ślizga się po niej, bo dolna weszłaby w udo.</summary>
+    (Basis Obrot, Vector3 Nadgarstek) DlonNaObreczy(int str)
+    {
+        float zn = str == 0 ? -1 : 1; int dn = I(K.Dlon, str), p1 = I(K.Palce1, str), kc = I(K.Kciuk1, str);
+        // punkt chwytu i styczna do obręczy w stronę kciuka; kąt od poziomu w górę, wolant w prawo = prawa dłoń w dół
+        float kat = KatChwytu - zn * 0.6f * Mathf.Tanh(WolantPrze * 1.4f / 0.6f), c = Mathf.Cos(kat), s = Mathf.Sin(kat);
+        var rura = obrecz * new Vector3(zn * c * ObreczR, s * ObreczR, ObreczZ) / Skala;
+        var styczna = obrecz.Basis * new Vector3(-zn * s, c, 0);
+        var naprzod = obrecz.Basis * new Vector3(-zn * DlonDoSrodka, DlonWGore, -1);
+        // te same kierunki w dłoni w postawie spoczynkowej
+        var wzdluz = (staw[p1] - staw[dn]).Normalized(); var kciuk = staw[kc] - staw[p1]; kciuk = (kciuk - wzdluz * kciuk.Dot(wzdluz)).Normalized();
+        var wglab = wzdluz.Cross(kciuk) * -zn;
+        var obrot = Rama(styczna, naprzod) * Rama(wzdluz * RuraKier.X + kciuk * RuraKier.Y + wglab * RuraKier.Z, wzdluz).Inverse();
+        return (obrot, rura - obrot * (wzdluz * RuraWzdluz + wglab * RuraWGlab));
     }
 
     void Noga(int str, Transform3D kt0)

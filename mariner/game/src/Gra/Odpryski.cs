@@ -10,7 +10,7 @@ namespace Mariner.Gra;
 
 public partial class Odpryski : MultiMeshInstance3D
 {
-    public const float Iskra = 0, Blaszka = 1, Kropla = 2, Okruch = 3, Klab = 4;
+    public const float Iskra = 0, Blaszka = 1, Kropla = 2, Okruch = 3, Klab = 4, Szklo = 1.25f;   // Szklo lata jak Blaszka, ale jest przejrzyste i błyska
     const int Max = 2400;
     readonly Random los = new(23);
     ShaderMaterial mat = null!;
@@ -144,8 +144,10 @@ void fragment() {
         if (length(q) > r) discard;
         float gasnie = 1.0 - smoothstep(0.85, 1.0, wiek);
         vec3 c = mix(vec3(0.10, 0.13, 0.17), vec3(0.34, 0.35, 0.36), step(0.4, hasz(dane.z * 13.0))) + dane.w * 0.75;   // farba albo goła blacha
+        float kr = 1.0;
+        if (dane.x > 1.1) { kr = 0.30 + 0.6 * dane.w; c = vec3(0.62, 0.70, 0.72) * kr + dane.w * 0.9; }   // odłamek szkła
         ALBEDO = c * mix(0.04, 1.0, dzien) * gasnie;
-        ALPHA = gasnie;
+        ALPHA = kr * gasnie;
     } else if (dane.x > 3.5) {
         float d = length(q), n = 0.7 * szum2(q * 1.5 + dane.z * 91.0) + 0.3 * szum2(q * 3.8 + dane.z * 37.0);
         float a = (1.0 - smoothstep(0.2 * n, 0.55 + 0.45 * n, d)) * smoothstep(0.15, 0.7, n) * fract(dane.w) * 1.25;
