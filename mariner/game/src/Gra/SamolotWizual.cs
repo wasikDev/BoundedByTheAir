@@ -657,6 +657,7 @@ void fragment() {
             pedalL[i] = W($"PIV_PEDAL_{fot[i]}_L"); pedalP[i] = W($"PIV_PEDAL_{fot[i]}_P");
             if (kolumna[i] != null) kolumna0[i] = kolumna[i]!.Transform;
             if (wolant[i] != null) wolant0[i] = wolant[i]!.Transform;
+            PostacModel.Wolant[i] = wolant[i];   // dłonie pilotów trzymają obręcz
             if (kolumna[i] == null || wolant[i] == null || pedalL[i] == null || pedalP[i] == null) GD.PrintErr("Kokpit: brak sterów " + fot[i]);
         }
     }
