@@ -8,6 +8,7 @@
 //   radar     — rozruch, SEARCH w patrolu (meldunki echa), BEACON w drodze powrotnej (namiar bazy)
 //   nawigator — kompas; kursy dla pilotów (sektor → przeszukanie „rosnącym kwadratem” → okręt → baza) z poprawką na wiatr i błędem zliczenia
 //   2. pilot  — przygotowanie pulpitu, wysokościomierze na QNH, wywołania prędkości i wysokości; w locie bez pilota prowadzi samolot (BotPilot.cs)
+//   wszyscy   — strach, morale i charakter: tempo, celność, naprawy i rozmowy (EmocjeZalogi.cs, od 2026-12-26)
 //   strzelcy  — BotStrzelca niżej (celowanie z wyprzedzeniem, krótkie serie, zacięcia)
 // Wartości oznaczone (zgadnięte) nie mają źródła — dobrane tak, żeby bot był sprawny, ale słabszy od uważnego gracza.
 using System;
@@ -31,13 +32,17 @@ public partial class BotyZalogi
     /// <summary>Żaden człowiek nie trzyma sterów (Gra ustawia co krok, przed Krok).</summary>
     public bool BezPilota;
     public readonly BotPilot Pilot = new();
+    /// <summary>Strach i morale każdego bota (EmocjeZalogi.cs).</summary>
+    public readonly EmocjeZalogi Emocje;
+    /// <summary>Numery graczy w samolocie (Gra ustawia); ich strach daje tylko objawy.</summary>
+    public Func<IEnumerable<long>>? Gracze;
     /// <summary>Bot stanowiska ruszył elementem kabiny (Gra pokazuje jego dłoń).</summary>
     public Action<string, int>? Ruchy;
     readonly List<int> slad = new();
     readonly Dictionary<string, double> zaIle = new();
     readonly Random los;
 
-    public BotyZalogi(int ziarno = 4242) { los = new Random(ziarno); }
+    public BotyZalogi(int ziarno = 4242) { los = new Random(ziarno); Emocje = new EmocjeZalogi(ziarno ^ 0x5a5a); }
 
     public bool Ma(string st) => Aktywne.Contains(st);
 
@@ -78,7 +83,7 @@ public partial class BotyZalogi
             case BotyRozkazy.Odwolaj:
                 if (s != null && Pilot.Tryb != TrybPilota.Kurs) Pilot.UstawTryb(TrybPilota.Kurs, s);
                 NawDoBazy = false; radarTryb = 0; najpierw = 0; radioZlecenie = -1;
-                WstrzymanyOgien = WstrzymaneWiezyczki = WstrzymaneBurty = CiszaRadio = MechanikPrzyPulpicie = RadarCicho = NawigatorCicho = PilotCicho = false;
+                WstrzymanyOgien = WstrzymaneWiezyczki = WstrzymaneBurty = CiszaRadio = MechanikPrzyPulpicie = RadarCicho = NawigatorCicho = PilotCicho = Emocje.Cisza = false;
                 Mel("Załoga: rozkazy odwołane, działamy normalnie."); break;
             case BotyRozkazy.RaportZalogi: Raport(y, -1); break;
             case BotyRozkazy.RaportStrzelcow: Raport(y, BotyRozkazy.RStrzelcy); break;
@@ -87,6 +92,9 @@ public partial class BotyZalogi
             case BotyRozkazy.RaportNawigatora: Raport(y, BotyRozkazy.RNawigator); break;
             case BotyRozkazy.RaportRadaru: Raport(y, BotyRozkazy.RRadar); break;
             case BotyRozkazy.RaportPilota: Raport(y, BotyRozkazy.RPilot); break;
+            case BotyRozkazy.ZalogaNastroj: Mel(Emocje.Opis(Aktywne)); break;
+            case BotyRozkazy.ZalogaUspokoj: Mel(Emocje.Uspokoj(Aktywne)); break;
+            case BotyRozkazy.ZalogaTylkoMeldunki: Emocje.Cisza = true; if (Aktywne.Count > 0) Mel("Załoga: tylko meldunki, bez gadania."); break;
             default: if (s != null) Odpowiedz(nr, s, y); break;
         }
     }
@@ -124,6 +132,7 @@ public partial class BotyZalogi
     public void Krok(double dt, Samolot s, Systemy y)
     {
         if (misja != y.Misja) NowaMisja(y);
+        Emocje.Krok(dt, s, y, Aktywne, Gracze?.Invoke());
         Pilot.Dlon ??= i => Ruchy?.Invoke("copilot", i);
         Pilot.Krok(dt, s, y, BezPilota && Ma("copilot"), () => Pilot.Tryb == TrybPilota.Baza ? KursDoBazy(s, y) : KursNawigatora(s, y));
         var w = Wskazania(y);
@@ -131,7 +140,8 @@ public partial class BotyZalogi
         {
             if (!Aktywne.Contains(st) || Strzelec(st)) { zaIle.Remove(st); continue; }
             double t = zaIle.GetValueOrDefault(st, 0.5 + los.NextDouble()) - dt;
-            if (t > 0) { zaIle[st] = t; continue; }
+            var em = Emocje.Kto(st);
+            if (t > 0 || em.Zastygl > 0) { zaIle[st] = t; continue; }
             y.K.Slad = Ruchy == null ? null : slad;
             bool ruszyl = st switch
             {
@@ -146,7 +156,7 @@ public partial class BotyZalogi
             foreach (int i in slad) Ruchy?.Invoke(st, i);
             slad.Clear();
             // po ruchu przerwa jak u człowieka; gdy nic do zrobienia — sprawdza znów za chwilę
-            zaIle[st] = ruszyl ? RuchMin + los.NextDouble() * (RuchMax - RuchMin) : 0.5;
+            zaIle[st] = ruszyl ? (RuchMin + los.NextDouble() * (RuchMax - RuchMin)) * em.Zwloka : 0.5;
         }
         if (Aktywne.Contains("navigator") && !NawigatorCicho) NawigatorMeldunki(dt, s, y);
         if (Aktywne.Contains("radar") && !RadarCicho) RadarMeldunki(dt, s, y);
@@ -259,6 +269,7 @@ public partial class BotyZalogi
     void Naprawy(double dt, Samolot s, Systemy y)
     {
         y_ = y;
+        if (Emocje.Kto("engineer").Zastygl > 0) return;   // stoi jak wryty, najwyżej 8 s
         if (GasPozar(dt, s, y)) { naprawa = -1; return; }
         if (naprawa >= 0)
         {
@@ -275,7 +286,7 @@ public partial class BotyZalogi
                 if (Math.Abs(m.X - Chod.Poz.X) + Math.Abs(m.Z - Chod.Poz.Z) > 0.1) Chod.Obroc(Math.Atan2(-(m.X - Chod.Poz.X), -(m.Z - Chod.Poz.Z)), dt);
             }
             if (naprawaT == 0) y.Meldunki.Add($"Mechanik: jestem na miejscu — naprawiam {ins.Nazwa}, jeszcze ok. {ins.CzasNaprawy * CzasNaprawyMnoznik:F0} s.");   // bez tego stał przy usterce i wyglądał na bezczynnego
-            naprawaT += dt;
+            naprawaT += dt / Emocje.Kto("engineer").Naprawa;
             if (naprawaT >= ins.CzasNaprawy * CzasNaprawyMnoznik) { y.NaprawInstalacje(naprawa, m, s); naprawa = -1; }
             return;
         }
@@ -543,10 +554,13 @@ public class BotStrzelca
     public readonly double Umiejetnosc;
     /// <summary>0..1: zmęczenie i stres — rośnie przy strzelaniu i śledzeniu celu, opada w spokoju; psuje celność i refleks.</summary>
     public double Zmeczenie;
+    /// <summary>Strach i morale tego strzelca (EmocjeZalogi.cs); null = bez emocji (dawne zachowanie).</summary>
+    public Emocje? Stan;
+    W3? ostatniKier;
     public BotStrzelca(int ziarno) { los = new Random(ziarno); Umiejetnosc = 0.25 + 0.35 * los.NextDouble(); NowyBlad(500); }
 
     double Gauss() { double u = 1 - los.NextDouble(), v = los.NextDouble(); return Math.Sqrt(-2 * Math.Log(u)) * Math.Cos(2 * Math.PI * v); }
-    double Gorzej => (1.4 - 0.6 * Umiejetnosc) * (1 + 0.7 * Zmeczenie);
+    double Gorzej => (1.4 - 0.6 * Umiejetnosc) * (1 + 0.7 * Zmeczenie) * (Stan?.Rozrzut ?? 1);
     void NowyBlad(double odl)
     {
         double sg = (SigmaBazowa + SigmaNaKm * odl / 1000) * Gorzej;
@@ -568,6 +582,7 @@ public class BotStrzelca
     /// mozna(kierunekŚwiat) = czy ta broń w ogóle może tam celować (granice, okno włazu, przerywacz).</summary>
     public (W3? Kier, bool Spust, bool Obsluga) Krok(double dt, W3 wylot, W3 vNasza, Mysliwiec[] wrogowie, Km km, Func<W3, bool> mozna)
     {
+        if (Stan is { Zastygl: > 0 }) { seria = 0; reakcja = Math.Max(reakcja, 0.5); return (ostatniKier, false, false); }   // zastygł: trzyma km, ale nic nie robi
         int best = -1; double bd = ZasiegSledzenia;
         for (int i = 0; i < wrogowie.Length; i++)
         {
@@ -578,7 +593,7 @@ public class BotStrzelca
             if (i == Cel) d *= 0.8;   // trzyma się swojego celu
             if (d < bd && mozna(p.Norm())) { bd = d; best = i; }
         }
-        if (best != Cel) { Cel = best; reakcja = Reakcja * (0.6 + 0.8 * los.NextDouble()) * (1.3 - 0.5 * Umiejetnosc) * (1 + 0.5 * Zmeczenie); seria = 0; }
+        if (best != Cel) { Cel = best; reakcja = Reakcja * (0.6 + 0.8 * los.NextDouble()) * (1.3 - 0.5 * Umiejetnosc) * (1 + 0.5 * Zmeczenie) * (Stan?.Zwloka ?? 1); seria = 0; }
         bool obsluga = false;
         if (km.Stan is StanKm.Zaciety or StanKm.Pusty && km.Czynnosc <= 0)
         {
@@ -586,7 +601,7 @@ public class BotStrzelca
             if (obslugaT > (0.6 + 0.6 * los.NextDouble()) * (1 + Zmeczenie)) { obsluga = true; obslugaT = 0; }
         }
         else obslugaT = 0;
-        if (best < 0) { Zmeczenie = Math.Max(0, Zmeczenie - 0.008 * dt); ocenaCelu = -1; return (null, false, obsluga); }
+        if (best < 0) { Zmeczenie = Math.Max(0, Zmeczenie - 0.008 * dt); ocenaCelu = -1; ostatniKier = null; return (null, false, obsluga); }
         var cel = wrogowie[best];
         // ocena prędkości celu: nadąża z opóźnieniem (przy nowym celu zaczyna od „leci prosto na nas/obok” — tu: od prawdziwej)
         if (ocenaCelu != best) { vOcena = cel.Vw; ocenaCelu = best; }
@@ -603,7 +618,7 @@ public class BotStrzelca
         kier = (kier + bok * (blad.X + drgania.X) + gora * (blad.Y + drgania.Y)).Norm();
         reakcja -= dt;
         bool spust = false;
-        if (reakcja <= 0 && odl < Zasieg)
+        if (reakcja <= 0 && odl < Zasieg * (Stan?.Zasieg ?? 1))
         {
             if (seria > 0)
             {
@@ -611,11 +626,12 @@ public class BotStrzelca
                 blad = blad * (1 - 0.15 * Umiejetnosc * dt);   // trochę poprawia po smugach
                 if (!spust) przerwa = (0.8 + 1.0 * los.NextDouble()) * (1 + 0.5 * Zmeczenie) + (km.Cieplo > 0.6 ? 2 : 0);
             }
-            else if ((przerwa -= dt) <= 0) { seria = 0.8 + 0.8 * los.NextDouble(); NowyBlad(odl); spust = true; }
+            else if ((przerwa -= dt) <= 0) { seria = (0.8 + 0.8 * los.NextDouble()) * (Stan?.Seria ?? 1); NowyBlad(odl); spust = true; }
         }
         else seria = 0;
         // zmęczenie: strzelanie męczy bardziej niż samo śledzenie celu; pełne po ok. 2 min ciągłej walki
         Zmeczenie = Math.Min(1, Zmeczenie + (spust ? 0.012 : 0.004) * dt);
+        ostatniKier = kier;
         return (kier, spust, obsluga);
     }
 }

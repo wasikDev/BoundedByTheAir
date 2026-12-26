@@ -29,6 +29,15 @@ GLOSY = {
                           'pozar_0', 'pozar_1', 'pozar_2', 'pozar_3', 'pozar_ugaszony', 'woda', 'przeciek_uszczelniony',
                           'toniemy', 'radar'],
                    [2.56, 7.152, 10.08, 13.2, 15.267, 18.32, 21.04, 23.76, 26.40, 28.88, 30.704, 34.0, 36.64, 40.8]),
+    # emocje załogi (2026-12-26): osobne ujęcie tym samym głosem, plik <glos>_emocje.mp3 -> ten sam katalog głosu
+    'strzelec_emocje': (0.25, ['emo_strach_1', 'emo_strach_2', 'emo_zlosc', 'emo_zastygl', 'emo_strata', 'emo_radosc',
+                               'emo_ulga', 'emo_przybity', 'emo_spokoj'],
+                        [3.635, 7.285, 10.854, 15.175, 19.291, 22.491, 27.304, 29.78]),
+    'mechanik_emocje': (0.25, ['emo_strach', 'emo_zlosc', 'emo_zastygl', 'emo_ulga', 'emo_spokoj'],
+                        [3.659, 6.529, 10.61, 14.823]),
+    'bombardier_emocje': (0.25, ['emo_strach', 'emo_zlosc', 'emo_zastygl', 'emo_strata', 'emo_radosc', 'emo_pudlo',
+                                 'emo_ulga', 'emo_kawa', 'emo_przybity', 'emo_spokoj'],
+                          [3.787, 7.497, 11.984, 15.547, 18.551, 21.793, 24.912, 28.388, 31.368]),
 }
 
 def wczytaj(p):
@@ -52,6 +61,7 @@ def tnij(we, wy):
     for glos, (prog, nazwy, *wsk) in GLOSY.items():
         p = os.path.join(we, glos + '.mp3')
         if not os.path.exists(p): continue
+        glos = glos.removesuffix('_emocje')
         x = wczytaj(p)
         c = [g for g in cisze(p, prog) if g[0] > 0.05]
         if wsk:   # z każdej wskazanej granicy bierzemy najbliższą ciszę (cisze w środku zdania odpadają)

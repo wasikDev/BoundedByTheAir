@@ -34,6 +34,8 @@ static class BotyCelnoscTest
         ("WAIST_P", new W3(1.2, 0.8, 7), new W3(1, 0, 0), false),
     };
 
+    static readonly string[] StEmocji = { "turret_bow", "turret_dorsal", "turret_tail", "waist_L", "waist_P" };
+
     /// <summary>Nie null: przebicia każdej walki trafiają tutaj (pomiar ran załogi przy broniącym się samolocie, RanyTest.Pomiar).</summary>
     public static List<List<(W3 Wlot, W3 Kier, RodzajBroni R)>>? Zbior;
 
@@ -72,8 +74,13 @@ static class BotyCelnoscTest
                 var boty = new BotStrzelca[Stanowiska.Length]; var km = new Km[Stanowiska.Length];
                 for (int b = 0; b < boty.Length; b++) { boty[b] = new BotStrzelca(z * 10 + b); km[b] = Stanowiska[b].Wieza ? Km.Wiezyczka(z + b) : new Km(z + b); }
                 var pociski = new List<Pocisk>(); var awarie = new HashSet<Awaria>(); double czas = 0, najblizej = 1e9;
+                // emocje jak w grze (BOTY_SPOKOJNE=1: bez nich, do porównania)
+                var emocje = new EmocjeZalogi(z); var aktywne = new HashSet<string>(StEmocji);
+                emocje.Miejsce = st => Stanowiska[Array.IndexOf(StEmocji, st)].Os + s.SrodekMasyModelu;
                 for (int i = 0; i < 240 * 120; i++)
                 {
+                    emocje.Krok(Dt, s, y, aktywne);
+                    if (i == 0 && Environment.GetEnvironmentVariable("BOTY_SPOKOJNE") != "1") for (int b = 0; b < boty.Length; b++) boty[b].Stan = emocje.Kto(StEmocji[b]);
                     Ster(s); y.Krok(Dt, s); s.Krok(Dt);
                     if (y.WrogJest) czas = i * Dt;
                     foreach (var w in y.Wrogowie) if (w.Walczy) najblizej = Math.Min(najblizej, (w.P - s.Poz).Dl);

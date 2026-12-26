@@ -11,7 +11,7 @@ W fotelu radia, radaru i bombardiera **B** działa jak dotąd (namiar, kontakt, 
 - **Nawigator:** kurs do bazy, do sektora, na okręt; gdzie jesteśmy; wiatr i znos; czy paliwa starczy na powrót; „Prowadź do bazy”.
 - **2. pilot:** gdzie baza, co na przyrządach; gdy sam trzyma stery: leć do bazy, ±500 ft, 30° w lewo lub w prawo.
 - **Mechanik:** paliwo, silniki, co uszkodzone; co naprawiać najpierw. **Radio:** pyta bazę o kurs, pozycję, pogodę i czyta odpowiedź (ok. minuty). **Radar:** co na ekranie, przekaż kontakt, szukaj bazy albo okrętu. **Strzelcy:** gdzie wróg, stan amunicji.
-- **Cała załoga:** raport, „Wracamy do bazy”, „Wszystko normalnie”. Gdy na stanowisku siedzi człowiek, dostaje na kartce prośbę zamiast odpowiedzi bota.
+- **Cała załoga:** raport, „Wracamy do bazy”, „Wszystko normalnie”, „Jak się trzymacie?”, „Uspokój załogę”, „Tylko meldunki”. Gdy na stanowisku siedzi człowiek, dostaje na kartce prośbę zamiast odpowiedzi bota.
 **Komunikaty:** kartka po lewej = do twojego stanowiska, z czerwoną kreską = alarm całej załogi, wąski pasek papieru = sprawa innych.
 **Zawieszki pod wierszem misji:** duże z podpisem = twoje, małe = u innych; obrączka żółta = uwaga, czerwona = alarm, niebieska = informacja (L / P = strona).
 **Kontrolka przy wskaźniku** miga, gdy wskazanie wyszło poza zakres. U mechanika tarcze mają strefy: żółta = uważaj, czerwona = uszkodzenie. Zawieszki i kontrolki wyłącza się w Ustawienia > Komfort i napisy.
@@ -45,6 +45,16 @@ Leżący, lecący i wiszący gracze wyglądają u innych jak bezwładne ciało (
    Stanowisko czeka 3 min, rana zostaje. Dwóch graczy z tym samym imieniem dostaje numery („Pilot”, „Pilot 2”).
 5. **Słabszy komputer:** menu (Esc) → **Ustawienia** → Jakość grafiki **Niskie**. Tam też czułość myszy, odwrócenie osi
    i głośność (silniki, efekty, radio). Ustawienia zapisują się między uruchomieniami (`%APPDATA%\Godot\app_userdata\Mariner PBM-3D\ustawienia.cfg`).
+
+## Emocje i morale załogi
+
+Każdy bot ma strach, morale i charakter losowany na lot (opanowany, nerwowy, zapalczywy). Strach rośnie od trafień (najmocniej u tego, obok kogo
+wpadł pocisk), rannych, pożaru, wody, ostrzału i burzy; w spokoju opada w ok. 2 minuty. Morale podnosi zestrzelenie, zatopiony okręt, ugaszony pożar i kawa.
+- **Po czym poznać:** kuli się i rozgląda, mówi o tym przez interkom, na kartce pod Tab przy stanowisku stoi np. „bot, zdenerwowany”.
+- **Co zmienia:** przestraszony strzelec strzela dłuższymi seriami i mniej celnie, mechanik wolniej naprawia, a najbardziej wystraszony potrafi zastygnąć na 4–8 s.
+  Lekko spięty jest za to szybszy i celniejszy. Pilotażu drugiego pilota strach nie rusza.
+- **Co robić:** Tab → Cała załoga → „Uspokój załogę” (działa raz na 1,5 minuty) albo stań obok człowieka.
+- **Ty:** w niebezpieczeństwie słyszysz serce i oddech, lekko drżą ręce (nie przy sterach ani km). Wyłączysz w **Ustawienia → Komfort i napisy**.
 
 ## Boty na wolnych stanowiskach (2–3 osoby)
 

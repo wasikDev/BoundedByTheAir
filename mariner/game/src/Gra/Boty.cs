@@ -113,6 +113,7 @@ public partial class Gra
                 else b.Fotel = f;
             }
         }
+        EmocjeDoSieci();
         if (wersja != wersjaBotow) { wersjaBotow = wersja; siec.WyslijListe(); }
     }
 
@@ -134,6 +135,7 @@ public partial class Gra
             }
             var b = siec.Boty[f];
             if (!botyStrzelcy.TryGetValue(st, out var bs)) botyStrzelcy[st] = bs = new BotStrzelca(st.GetHashCode());
+            bs.Stan = boty.Emocje.Kto(st);
             var os = new W3(km.Os.X, km.Os.Y, km.Os.Z) - sim.SrodekMasyModelu;
             var wylot = sim.Poz + sim.Q.Obroc(os);
             var gr = Granice[g];
@@ -189,13 +191,13 @@ public partial class Gra
     string ObsadaRoli(int rola)
     {
         if (rola == BotyRozkazy.RZaloga) return "wszyscy";
-        int boty = 0; var ludzie = new List<string>();
+        int boty = 0; string nastroj = ""; var ludzie = new List<string>();
         foreach (var st in rola == BotyRozkazy.RStrzelcy ? new List<string>(BronBota.Keys) : new List<string> { BotyRozkazy.Stanowiska[rola] })
         {
             if (NaStanowisku(st) is string n) ludzie.Add(n);
-            else if (siec.Boty.ContainsKey(KluczeFoteli.IndexOf(st))) boty++;
+            else if (siec.Boty.TryGetValue(KluczeFoteli.IndexOf(st), out var b)) { boty++; nastroj = OpisNastroju(b.Emocja); }
         }
-        if (boty > 0) ludzie.Insert(0, boty == 1 ? "bot" : $"boty: {boty}");
+        if (boty > 0) ludzie.Insert(0, boty == 1 ? nastroj == "" ? "bot" : $"bot, {nastroj}" : $"boty: {boty}");
         return ludzie.Count == 0 ? "pusto" : string.Join(", ", ludzie);
     }
 
