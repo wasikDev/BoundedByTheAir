@@ -266,6 +266,9 @@ void fragment() {
 		float l = min(length(socz), 1.0);
 		vec3 W = normalize(V - (Tw * socz.x + Bw * socz.y) * (0.35 + 0.75 * l));   // odwrócony obraz
 		vec3 k = mix(otoczenie(V, 1.0), otoczenie(W, 1.0), 0.45 + 0.4 * l) * (0.93 - 0.40 * smoothstep(0.70, 1.0, l));      // ciemna obwódka: tam światło nie przechodzi
+		// w chmurze tło jest wszędzie jednakowo białe i krople ginęły: chmura jest jednak jaśniejsza u góry niż u dołu, a kropla
+		// pokazuje ją odwróconą, więc ma ciemniejszą górę i mocniejszą obwódkę (siła zgadnięta)
+		k *= mix(1.0, clamp(1.0 + 0.75 * (W.y - V.y), 0.50, 1.12) * (1.0 - 0.25 * smoothstep(0.60, 1.0, l)), w_chmurze);
 		// ostry punkt światła: słońce od góry, w nocy lampy kabiny
 		float b = 1.0 - smoothstep(0.10, 0.26, length(socz - vec2(0.25, 0.45)));
 		k = mix(k, vec3(dot(k, vec3(0.3, 0.55, 0.15))), 0.4);   // panorama nie zna pojedynczych chmur: mniej błękitu, żeby krople nie odcinały się od bieli
