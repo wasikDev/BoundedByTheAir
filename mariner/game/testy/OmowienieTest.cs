@@ -101,7 +101,7 @@ static class OmowienieTest
         Array.Sort(gLad);
         S($"przyziemienie: uderzenie wody, mediana z 5 ({gLad[0]:F2}…{gLad[4]:F2} g)", gLad[2], 0.5, 1.8, "g");
         var r = RaportMisji.Z(y.Misja, s, y);
-        r.Zaloga.Add(("pilot", "Jan")); r.Zaloga.Add(("nawigator", "Ola"));
+        r.Zaloga.Add(("pilot", "Jan", 0)); r.Zaloga.Add(("nawigator", "Ola", 2));
         r.UstawNawigacje("Ola", 2.5f, 6f, 1.2f, 4.0f, 3);
         Console.WriteLine($"    wynik: {r.Wynik()}, wodowanie {r.OpisWodowania()} ({RaportMisji.Slownie(r.OcenaWodowania())}), meldunek {RaportMisji.Slownie(r.OcenaMeldunku())}, "
             + $"nawigacja {RaportMisji.Slownie(r.OcenaNawigacji())}, wykrycie {RaportMisji.Slownie(r.OcenaWykrycia())}, awarie {RaportMisji.Slownie(r.OcenaAwarii())}");
@@ -118,7 +118,7 @@ static class OmowienieTest
         var r2 = RaportMisji.Rozpakuj(b)!;
         S("raport po sieci: rozmiar", b.Length, 100, 2000, "B");
         S("raport po sieci: awarie", r2.Awarie.Count, 3, 3);
-        S("raport po sieci: załoga", r2.Zaloga.Count, 2, 2);
+        S("raport po sieci: załoga", r2.Zaloga.Count, 2, 2); S("raport po sieci: ranny nawigator", r2.Zaloga[1].Stan, 2, 2);
         S("raport po sieci: opadanie", r2.PrzyzVyFpm, r.PrzyzVyFpm - 0.01, r.PrzyzVyFpm + 0.01, "ft/min");
         S("raport po sieci: nawigacja", r2.NawPrzyKontakcieKm, 4, 4, "km");
         S("raport po sieci: ten sam wynik", r2.Wynik() == r.Wynik() && r2.OcenaAwarii() == r.OcenaAwarii() ? 1 : 0, 1, 1);

@@ -15,6 +15,8 @@ public partial class BazaWizual : Node3D
     OmniLight3D? lampaLodzi;
     /// <summary>Motorówka w rejsie (układ bazy); null = stoi przy pomoście.</summary>
     public Transform3D? LodzPoza;
+    /// <summary>Po misji: tekst na tablicy zamiast danych na lot (OmowienieOficera.Tablica).</summary>
+    public string? PoLocie;
     /// <summary>Węzeł motorówki gracza (dźwięk silnika, kopie łodzi innych graczy).</summary>
     public MeshInstance3D? Lodz => lodz;
     /// <summary>Niszczyciele i PBM-y w lagunie.</summary>
@@ -137,11 +139,12 @@ public partial class BazaWizual : Node3D
         {
             var dane = (Nam: t[Tel.SektorNam], Km: t[Tel.SektorOdl], Iff: (int)t[Tel.Atak] / 16);
             var wsk = mowi?.Wskazuje ?? WskazanieOdprawy.Nic;
-            string st = $"{dane.Nam:0};{dane.Km:0};{dane.Iff};{(int)Pogoda.Cel};{Pogoda.WiatrZ:0};{Pogoda.WiatrKt:0};{wsk}";
+            string st = $"{dane.Nam:0};{dane.Km:0};{dane.Iff};{(int)Pogoda.Cel};{Pogoda.WiatrZ:0};{Pogoda.WiatrKt:0};{wsk};{PoLocie}";
             if (st != stanTablicy)
             {
                 stanTablicy = st; mapa.Nam = dane.Nam; mapa.Km = dane.Km; mapa.Wskazuje = wsk;
-                tablica.Tekst = Odprawa.Tablica(dane.Nam, dane.Km, dane.Iff, Pogoda.Cel, Pogoda.WiatrZ, Pogoda.WiatrKt);
+                tablica.Tytul = PoLocie != null ? "PO LOCIE" : "LOT DZISIAJ";
+                tablica.Tekst = PoLocie ?? Odprawa.Tablica(dane.Nam, dane.Km, dane.Iff, Pogoda.Cel, Pogoda.WiatrZ, Pogoda.WiatrKt);
                 mapa.QueueRedraw(); tablica.QueueRedraw();
                 vpMapa.RenderTargetUpdateMode = vpTablica.RenderTargetUpdateMode = SubViewport.UpdateMode.Once; kopiaZa = 3;
             }
@@ -290,7 +293,7 @@ public partial class MapaOdprawy : Control
 /// <summary>Tablica kredowa z danymi na lot.</summary>
 public partial class TablicaOdprawy : Control
 {
-    public string Tekst = ""; Font font = null!;
+    public string Tekst = "", Tytul = "LOT DZISIAJ"; Font font = null!;
     public override void _Ready() => font = new SystemFont { FontNames = new[] { "Courier New", "Courier Prime", "Nimbus Mono PS", "Liberation Mono", "DejaVu Sans Mono", "monospace" }, FontWeight = 700 };
     public override void _Draw()
     {
@@ -298,7 +301,7 @@ public partial class TablicaOdprawy : Control
         var los = new RandomNumberGenerator { Seed = 7 };
         for (int i = 0; i < 60; i++) { var p = new Vector2(los.RandfRange(0, Size.X), los.RandfRange(0, Size.Y)); DrawLine(p, p + new Vector2(los.RandfRange(80, 260), los.RandfRange(-30, 30)), new Color(0.75f, 0.78f, 0.74f, 0.022f), los.RandfRange(20, 60)); }   // starta kreda
         var kr = new Color(0.86f, 0.87f, 0.82f);
-        DrawString(font, new Vector2(60, 110), "LOT DZISIAJ", HorizontalAlignment.Left, -1, 72, kr); DrawLine(new Vector2(56, 134), new Vector2(560, 130), kr, 5, true);
+        DrawString(font, new Vector2(60, 110), Tytul, HorizontalAlignment.Left, -1, 72, kr); DrawLine(new Vector2(56, 134), new Vector2(560, 130), kr, 5, true);
         float y = 225;
         foreach (var l in Tekst.Split('\n')) { DrawString(font, new Vector2(60, y), l, HorizontalAlignment.Left, -1, 50, l.StartsWith("SEKTOR") ? new Color(0.92f, 0.83f, 0.45f) : kr); y += 82; }
     }

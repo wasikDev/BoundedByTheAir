@@ -172,7 +172,7 @@ public class DziennikLotu
 /// <summary>Raport z lotu dla całej załogi: zamrożony dziennik + załoga + nawigacja. Pakowany do sieci.</summary>
 public class RaportMisji
 {
-    public const int Wersja = 3;
+    public const int Wersja = 4;
     public bool Koncowy;                    // misja zakończona (false = raport wstępny w trakcie lotu)
     public int Etap;
     public int Ziarno;
@@ -196,7 +196,12 @@ public class RaportMisji
     public StanAtaku Atak; public bool WynikZameldowany;
     public int BombyZrzucone, BombyTrafione, BombyBliskie, TorpedyZrzucone, TorpedyTrafione;
     public readonly List<(int A, double Od, double Usunieta, double Opanowana, string Skutek)> Awarie = new();
-    public readonly List<(string Stanowisko, string Nazwa)> Zaloga = new();
+    // wodowanie awaryjne na morzu (Misja.KrokAwaryjny): URATOWANI / ZATONĘLI / NIEODNALEZIENI
+    public bool Awaryjne, Zatonal; public string WynikAwaryjny = "";
+    public bool Uratowani => Awaryjne && WynikAwaryjny == "URATOWANI";
+    /// <summary>Stan = stopień ran na koniec lotu (RanyZalogi: 0 zdrowy … 3 zabity).</summary>
+    public readonly List<(string Stanowisko, string Nazwa, int Stan)> Zaloga = new();
+    public int IluWStanie(int od, int doStanu) { int n = 0; foreach (var z in Zaloga) if (z.Stan >= od && z.Stan <= doStanu) n++; return n; }
     // nawigator (liczy jego komputer)
     public bool NawJest;
     public string NawKto = "";
@@ -223,6 +228,7 @@ public class RaportMisji
             KadlubRozbity = y.KadlubRozbity, SilnikiZniszczone = (y.SilnikZniszczony[0] ? 1 : 0) + (y.SilnikZniszczony[1] ? 1 : 0),
             PogiecieCm = Math.Max(s.Pogiecie[0], s.Pogiecie[1]) * 100, WodaT = DziennikLotu.SumaWody(y),
             Depesze = d.Depesze, LampyZuzyte = 3 - y.LampyZapasowe, RadarSlaby = y.RadarJakosc < 0.9,
+            Awaryjne = m.Awaryjne, Zatonal = m.Zatonal, WynikAwaryjny = m.Wynik,
             Atak = m.Atak, WynikZameldowany = m.WynikZameldowany, BombyZrzucone = y.ZrzuconeBomby, BombyTrafione = y.TrafieniaBomb, BombyBliskie = y.BliskieBomby,
             TorpedyZrzucone = y.ZrzuconeTorpedy, TorpedyTrafione = y.TrafieniaTorped,
         };
@@ -280,6 +286,27 @@ public class RaportMisji
         StanAtaku.Chybiony => Ocena.Niedostatecznie,
         _ => Ocena.Brak,
     };
+
+    /// <summary>Zadanie jako całość: znaleźć, zameldować, zaatakować.</summary>
+    public Ocena OcenaZadania()
+    {
+        if (CzasStartu < 0 && CzasKontaktu < 0) return Ocena.Brak;
+        if (CzasKontaktu < 0 || CzasMeldunku < 0) return Ocena.Niedostatecznie;
+        return OcenaAtaku() is var a && a != Ocena.Brak ? (Ocena)Math.Min((int)a, 3) : Ocena.Dostatecznie;   // zameldowany kontakt to już zadanie w części wykonane
+    }
+
+    /// <summary>Ocena całego lotu (progi zgadnięte): zadanie liczy się potrójnie, reszta po razie. Utrata samolotu = najwyżej dostatecznie, śmierć kogoś z załogi = najwyżej dobrze.</summary>
+    public Ocena OcenaLotu()
+    {
+        var zad = OcenaZadania(); if (zad == Ocena.Brak) return Ocena.Brak;
+        if (Awaryjne && !Uratowani) return Ocena.Niedostatecznie;
+        double s = 3 * (int)zad, w = 3;
+        foreach (var o in new[] { OcenaWodowania(), OcenaWykrycia(), OcenaMeldunku(), OcenaNawigacji(), OcenaAwarii() }) if (o != Ocena.Brak) { s += (int)o; w++; }
+        int r = Math.Clamp((int)Math.Round(s / w), 1, 4);
+        if (SkrzydloUrwane || KadlubRozbity || Zatonal) r = Math.Max(r, 3);
+        if (IluWStanie(RanyZalogi.Zabity, RanyZalogi.Zabity) > 0) r = Math.Max(r, 2);
+        return (Ocena)r;
+    }
 
     public Ocena OcenaNawigacji()
     {
@@ -366,6 +393,7 @@ public class RaportMisji
 
     public string Wynik()
     {
+        if (Koncowy && Awaryjne) return Uratowani ? Zatonal ? "ZAŁOGA URATOWANA, SAMOLOT UTRACONY" : "ZAŁOGA URATOWANA" : WynikAwaryjny;
         if (SkrzydloUrwane || KadlubRozbity) return "SAMOLOT UTRACONY";
         if (!Koncowy) return CzasKontaktu < 0 ? "LOT TRWA — CELU NIE ZNALEZIONO" : CzasMeldunku < 0 ? "LOT TRWA — KONTAKT NIEZAMELDOWANY" : "LOT TRWA — KONTAKT ZAMELDOWANY";
         return CzasMeldunku >= 0 ? "ZADANIE WYKONANE" : "ZADANIE WYKONANE CZĘŚCIOWO";
@@ -389,7 +417,8 @@ public class RaportMisji
         w.Write(Awarie.Count);
         foreach (var a in Awarie) { w.Write(a.A); w.Write((float)a.Od); w.Write((float)a.Usunieta); w.Write((float)a.Opanowana); w.Write(a.Skutek); }
         w.Write(Zaloga.Count);
-        foreach (var (st, n) in Zaloga) { w.Write(st); w.Write(n); }
+        foreach (var (st, n, stan) in Zaloga) { w.Write(st); w.Write(n); w.Write((byte)stan); }
+        w.Write(Awaryjne); w.Write(Zatonal); w.Write(WynikAwaryjny);
         w.Write(NawJest); w.Write(NawKto); w.Write(NawSredniKm); w.Write(NawMaxKm); w.Write(NawKoncowyKm); w.Write(NawPrzyKontakcieKm); w.Write(NawFixy);
         return ms.ToArray();
     }
@@ -413,7 +442,8 @@ public class RaportMisji
             int n = r.ReadInt32();
             for (int i = 0; i < n && i < 64; i++) x.Awarie.Add((r.ReadInt32(), r.ReadSingle(), r.ReadSingle(), r.ReadSingle(), r.ReadString()));
             n = r.ReadInt32();
-            for (int i = 0; i < n && i < 16; i++) x.Zaloga.Add((r.ReadString(), r.ReadString()));
+            for (int i = 0; i < n && i < 16; i++) x.Zaloga.Add((r.ReadString(), r.ReadString(), r.ReadByte()));
+            x.Awaryjne = r.ReadBoolean(); x.Zatonal = r.ReadBoolean(); x.WynikAwaryjny = r.ReadString();
             x.NawJest = r.ReadBoolean(); x.NawKto = r.ReadString(); x.NawSredniKm = r.ReadSingle(); x.NawMaxKm = r.ReadSingle(); x.NawKoncowyKm = r.ReadSingle();
             x.NawPrzyKontakcieKm = r.ReadSingle(); x.NawFixy = r.ReadInt32();
             return x;

@@ -18,6 +18,7 @@ Cel: dać całej załodze wspólne zadanie na jeden lot.
 5. **Powrót** – baza bliżej niż 30 km (radiolatarnia BZ 355 kHz albo BEACON radaru).
 6. **Kotwiczenie** – po wodowaniu (< 5 km od bazy, < 10 kt; tu zamykany jest raport lądowania) trzeba podejść do tendera (≤ 1,2 km), zwolnić poniżej 6 kt i rzucić kotwicę (**Insert**, piloci; ponownie = podniesienie). Gdy kotwica leży i samolot stoi (< 3 kt; lina może być luźna), po 15 s misja się kończy.
 7. **Koniec** – podsumowanie: czasy etapów, zużyte paliwo, a u wszystkich raport z lotu (klawisz O, `OMOWIENIE_PO_MISJI.md`).
+   Potem motorówka zabiera załogę do bazy, a oficer omawia i ocenia lot (`BAZA_LADOWA.md`, „Koniec misji”).
    Powrót bez kontaktu albo bez meldunku też kończy lot (po oddaleniu od bazy > 15 km, wodowaniu i zakotwiczeniu): raport „zadanie wykonane częściowo”.
 
 F2 po zakończeniu = nowy lot od bazy, nowy sektor. Okręt (8 kt, losowy kurs) i tender są proceduralnymi bryłami (`src/Gra/Okrety.cs`), do podmiany na modele.

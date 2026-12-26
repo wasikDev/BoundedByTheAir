@@ -61,6 +61,8 @@ static class BazaTest
         Spr("palmy nie rosną na drodze i w baraku", BazaLadowa.BezRoslin(p0.X + 84, p0.Z + 40, 1) && BazaLadowa.BezRoslin(p0.X + 60, p0.Z + 60, 1));
 
         RejsTest();
+        PowrotTest();
+        OficerPoLocieTest();
         var z0 = Odprawa.Zdania(35, 160, 2, RodzajPogody.Szkwaly, 70, 14, 6 * 3600);
         foreach (var z in z0) Console.WriteLine($"  {z.Czas,5:F1} s [{z.Wskazuje}] {z.Tekst}");
         double suma = z0.Sum(z => z.Czas);
@@ -73,6 +75,68 @@ static class BazaTest
             { ile++; if (z.Glos.Length == 0) nieme++; foreach (var n in z.Glos) if (!File.Exists(kat + n + ".ogg")) brak.Add(n); }
         Spr($"głos oficera: {ile} zdań, bez głosu {nieme}, brakujące nagrania: {(brak.Count == 0 ? "brak" : string.Join(" ", brak))}", nieme == 0 && brak.Count == 0);
         Spr("tablica mieści się (≤ 8 wierszy po 33 znaki)", Odprawa.Tablica(35, 160, 2, RodzajPogody.Szkwaly, 70, 14).Split('\n') is { Length: <= 8 } w && w.All(q => q.Length <= 33));
+    }
+
+    /// <summary>Po misji samolot kotwiczy gdziekolwiek przy tenderze: łódź po załogę i z powrotem do mola (prawdziwe miejsca, każdy wiatr).</summary>
+    static void PowrotTest()
+    {
+        var los = new Random(5); int ile = 0, wolne = 0, skoki = 0, zly = 0; double minWoda = 1e9, minOdst = 1e9, minTender = 1e9, maxCzas = 0, minCzas = 1e9, maxZwrot = 0, maxMolo = 0, maxStart = 0, maxKoniec = 0;
+        for (int i = 0; i < 150; i++)
+        {
+            double wz = los.NextDouble() * 360, a = los.NextDouble() * 2 * Math.PI, od = 150 + los.NextDouble() * (Misja.PromienKotwiczenia - 150);
+            var nos = BazaLadowa.Lokalnie(new W3(Misja.PozTenderaX + Math.Sin(a) * od, 0, Misja.PozTenderaZ + Math.Cos(a) * od));
+            if (i % 5 == 0) nos = Laguna.Samolot;
+            var sw = BazaLadowa.Swiat(nos); if (Atole.WysokoscDna(sw.X, sw.Z) is > -3) continue;   // tu samolot nie zakotwiczy
+            var kad = Laguna.Kadluby(wz); if (kad.Any(q => (nos - Laguna.Rzut(nos, q.A, q.B)).Dl < 60)) continue;
+            ile++; var f = Laguna.Kierunek(wz); var cel = nos - f * 14.3 + new W3(f.Z, 0, -f.X) * (1.14 + Rejs.Obok);
+            var tam = new Rejs(wz, cel, wz); var r = new Rejs(wz, cel, wz, powrot: true);
+            if (!r.Wolna) continue;
+            wolne++; if (!tam.Wolna) zly++;
+            maxStart = Math.Max(maxStart, (r.Poz - cel).Dl + 0.05 * Math.Abs(Math.IEEERemainder(r.Kurs - wz - 180, 360)));
+            double t = 0; var p = r.Poz;
+            for (; t < 1200 && !r.Doplynal; t += 0.05)
+            {
+                r.UstawCel(cel, wz); r.Krok(0.05); if ((r.Poz - p).Dl > 1) skoki++; p = r.Poz; var s = BazaLadowa.Swiat(p);
+                if (Math.Abs(r.Zwrot) > 30 && r.Zostalo > 20 && Environment.GetEnvironmentVariable("BZ") != null) Console.WriteLine($"ZW {i} wz {wz:F0} nos {nos.X:F0};{nos.Z:F0} s {r.S:F0}/{r.Dlugosc:F0} v {r.V:F1} zw {r.Zwrot:F0} poz {p.X:F0};{p.Z:F0}"); if (r.Zostalo > 20) maxZwrot = Math.Max(maxZwrot, Math.Abs(r.Zwrot)); else maxMolo = Math.Max(maxMolo, Math.Abs(r.Zwrot));
+                if (r.Zostalo > 130) minWoda = Math.Min(minWoda, -(Atole.WysokoscDna(s.X, s.Z) ?? -9));
+                for (int k = 0; k < kad.Count; k++) { double d = (p - Laguna.Rzut(p, kad[k].A, kad[k].B)).Dl; if (k == kad.Count - 1) minTender = Math.Min(minTender, d); else minOdst = Math.Min(minOdst, d - (kad[k].Okret ? 6 : 18)); }
+            }
+            maxCzas = Math.Max(maxCzas, t); minCzas = Math.Min(minCzas, t); maxKoniec = Math.Max(maxKoniec, (r.Poz - BazaLadowa.Lodz).Dl);
+        }
+        Spr($"powrót: wolna droga w {wolne} z {ile} miejsc (≥ 95 %), tam i z powrotem tak samo", wolne >= ile * 0.95 && ile > 60 && zly == 0);
+        Spr($"powrót trwa {minCzas:F0}–{maxCzas:F0} s (≤ 420), bez skoków", maxCzas < 420 && skoki == 0);
+        Spr($"powrót: woda {minWoda:F1} m, odstęp od okrętów i skrzydeł {minOdst:F0} m, od osi tendera {minTender:F0} m, zwrot {maxZwrot:F0}°/s (przy pomoście {maxMolo:F0})", minWoda > 1.2 && minOdst >= 8 && minTender > 20 && maxZwrot < 30);
+        Spr($"powrót: odbija od włazu dziobem do ogona ({maxStart:F2}), staje przy pomoście ({maxKoniec:F2})", maxStart < 0.4 && maxKoniec < 0.1);
+    }
+
+    static void OficerPoLocieTest()
+    {
+        string kat = Path.Combine(AppContext.BaseDirectory, "../../../../assets/audio/glosy/oficer/");
+        var brak = OmowienieOficera.Kwestie.Keys.Where(n => !File.Exists(kat + n + ".ogg")).ToList();
+        Spr($"omówienie: {OmowienieOficera.Kwestie.Count} kwestii, brakujące nagrania: {(brak.Count == 0 ? "brak" : string.Join(" ", brak))}", brak.Count == 0);
+        RaportMisji R(Action<RaportMisji> co)
+        {
+            var r = new RaportMisji { Koncowy = true, CzasStartu = 90, CzasKontaktu = 2000, CzasMeldunku = 2200, Wykrycie = "radar", OdlWykryciaKm = 30, ZasiegRadaruKm = 38, Atak = StanAtaku.Zatopiony, WynikZameldowany = true,
+                Przyziemienie = true, PrzyzVyFpm = 150, PrzyzG = 1.3, PrzyzPochDeg = 5, SektorNam = 230, SektorOdlKm = 90 };
+            r.Zaloga.Add(("pilot", "Jan", 0)); r.Zaloga.Add(("mechanik", "Ola", 0)); co(r); return r;
+        }
+        void P(string co, RaportMisji r, string ma, string nieMa, RaportMisji.Ocena o)
+        {
+            r = RaportMisji.Rozpakuj(r.Pakuj())!; var g = OmowienieOficera.Zdania(r).SelectMany(z => z.Glos).ToList(); var tab = OmowienieOficera.Tablica(r).Split('\n');
+            Console.WriteLine($"  {co}: {string.Join(" ", g)} | {r.Wynik()} | {RaportMisji.Slownie(r.OcenaLotu())}");
+            Spr(co, ma.Split(' ').All(g.Contains) && !nieMa.Split(' ').Any(g.Contains) && r.OcenaLotu() == o && g.Count <= 10 && tab.Length <= 8 && tab.All(q => q.Length <= 33));
+        }
+        var BD = RaportMisji.Ocena.BardzoDobrze; var DB = RaportMisji.Ocena.Dobrze; var DST = RaportMisji.Ocena.Dostatecznie; var NDST = RaportMisji.Ocena.Niedostatecznie;
+        P("lot wzorowy", R(_ => { }), "om_powrot om_zatopiony om_wodowanie_1 om_ocena_1 om_koniec", "om_wynik_radiem om_zabity om_ranni om_radio", BD);
+        P("wynik niezameldowany", R(r => r.WynikZameldowany = false), "om_zatopiony om_wynik_radiem", "om_zabity", BD);
+        P("zabity i ranny", R(r => { r.Zaloga.Add(("radio", "X", 3)); r.Zaloga.Add(("strzelec", "Y", 1)); }), "om_zabity om_ranni om_ocena_2", "om_zabici", DB);
+        P("bez kontaktu", R(r => { r.CzasKontaktu = r.CzasMeldunku = -1; r.Wykrycie = ""; r.Atak = StanAtaku.Brak; }), "om_brak_kontaktu", "om_wynik_radiem om_bez_meldunku om_zaniechany", DST);
+        P("bez meldunku, twarde wodowanie", R(r => { r.CzasMeldunku = -1; r.Atak = StanAtaku.Brak; r.PrzyzVyFpm = 650; r.PrzyzG = 2.8; }), "om_bez_meldunku om_wodowanie_3", "om_radio om_zaniechany", DST);
+        P("późny meldunek, atak zaniechany", R(r => { r.CzasMeldunku = 4000; r.Atak = StanAtaku.Zaniechany; r.WynikZameldowany = false; }), "om_zaniechany om_radio", "om_wynik_radiem", DB);
+        P("Dumbo, samolot pływa", R(r => { r.Awaryjne = true; r.WynikAwaryjny = "URATOWANI"; }), "om_dumbo om_na_morzu", "om_powrot om_wodowanie_1", BD);
+        P("Dumbo, samolot zatonął", R(r => { r.Awaryjne = r.Zatonal = true; r.WynikAwaryjny = "URATOWANI"; r.KadlubRozbity = true; }), "om_dumbo om_samolot_stracony om_ocena_3", "om_na_morzu", DST);
+        P("zatonęli", R(r => { r.Awaryjne = r.Zatonal = true; r.WynikAwaryjny = "ZATONĘLI"; }), "om_ocena_4", "om_dumbo", NDST);
+        P("lot przerwany przed startem", R(r => { r.CzasStartu = r.CzasKontaktu = r.CzasMeldunku = -1; r.Przyziemienie = false; r.Atak = StanAtaku.Brak; }), "om_powrot om_koniec", "om_brak_kontaktu om_ocena_4", RaportMisji.Ocena.Brak);
     }
 
     /// <summary>Rejs motorówką dla każdego wiatru: głęboka woda, odstęp od kadłubów, gładki kurs, dobicie do włazu; do tego wolny rozbieg samolotu.</summary>

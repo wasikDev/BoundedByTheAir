@@ -90,7 +90,7 @@ public partial class Gra
         if (!NaZewnatrz)
         {
             // także przewrócony i rzucany po kadłubie: z walącego się samolotu trzeba móc wyskoczyć
-            if (!klawisze || !Input.IsActionJustPressed("wlaz") || WlazPrzyMnie() is not { } w) return;
+            if (!klawisze || !Input.IsActionJustPressed("wlaz") || WlazPrzyMnie() is not { } w || ZejdzDoLodzi(w)) return;
             OtworzWlaz(w);
             ZacznijPrzejscie(() =>
             {
@@ -257,7 +257,7 @@ public partial class Gra
         {
             if (hud.NaprawaOpis != "" || WlazPrzyMnie() is not { } w) return;
             int bf = BliskiFotel(); bool wLocie = ostatniaTel is { } t && t.Length >= Tel.Ile && t[Tel.NaWodzie] < 0.5f;
-            hud.Podpowiedz((wLocie ? $"E — skocz ze spadochronem: {w.Nazwa}" : $"E — wyjdź: {w.Nazwa}{(w.DoWody ? " (do wody)" : "")}") + (bf >= 0 ? $"   ·   F — {NazwyFoteli[bf]}" : ""));
+            hud.Podpowiedz((WlazDoLodzi(w) ? podjazd is { Doplynal: false } ? "Motorówka zaraz podejdzie do burty" : "E — zejdź do motorówki, powrót do bazy" : wLocie ? $"E — skocz ze spadochronem: {w.Nazwa}" : $"E — wyjdź: {w.Nazwa}{(w.DoWody ? " (do wody)" : "")}") + (bf >= 0 ? $"   ·   F — {NazwyFoteli[bf]}" : ""));
             return;
         }
         var wl = zew.WlazObok(zew.M, Wzrok());
