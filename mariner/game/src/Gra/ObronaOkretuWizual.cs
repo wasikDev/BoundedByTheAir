@@ -197,7 +197,7 @@ public partial class EfektyWalki
     void Sankaidan(Vector3 sw, Vector3 lot)
     {
         var k = lot.LengthSquared() > 0.1f ? lot.Normalized() : Vector3.Up;
-        var iskry = Emiter(sw, 90, 2.2f, new Vector2(1.5f, 1.5f), mBlysk, Czastki.Grad((0, new Color(1, 0.95f, 0.8f, 1)), (0.4f, new Color(1, 0.72f, 0.3f, 0.95f)), (0.8f, new Color(1, 0.4f, 0.1f, 0.6f)), (1, new Color(0.7f, 0.15f, 0.03f, 0))),
+        var iskry = Emiter(sw, 90, 2.4f, new Vector2(2.6f, 2.6f), mBlysk, Czastki.Grad((0, new Color(1, 0.95f, 0.8f, 1)), (0.4f, new Color(1, 0.72f, 0.3f, 0.95f)), (0.8f, new Color(1, 0.4f, 0.1f, 0.6f)), (1, new Color(0.7f, 0.15f, 0.03f, 0))),
             55, 170, 17, 45, new Vector3(0, -9.8f, 0), 0.97f, 1f, 3);
         if (iskry != null) { iskry.Direction = k; iskry.VisibilityAabb = new Aabb(new Vector3(-300, -300, -300), new Vector3(600, 600, 600)); }
         var dym = Emiter(sw, 40, 6, new Vector2(9, 9), mDym, Zanik(new Color(0.75f, 0.74f, 0.72f), 0.3f, 0.05f, 0.4f), 25, 150, 15, 45, WiatrNiesie() * 0.1f, 0.9f, 0.4f, 0);

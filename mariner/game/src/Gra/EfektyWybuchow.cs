@@ -81,12 +81,18 @@ public partial class EfektyWalki
         {
             var tu = (Czastki.Kotwica ?? this).ToGlobal(lok) + Vector3.Up * 7;
             Blysk(tu + Vector3.Up * 12, 16 * skala, 1500);
-            OgienWybuchu(tu, 9 * skala, 20 * skala, 14, 62 * skala);
+            OgienWybuchu(tu, 9 * skala, 32 * skala, 4, 40 * skala);
             Odlamki(tu, (int)(50 * skala));
-            // słup dymu i grzyb na górze
-            var slup = Emiter(tu, 90, 22, new Vector2(34, 34) * skala, mDym, Czastki.Grad((0, new Color(0.12f, 0.08f, 0.05f, 0)), (0.03f, new Color(0.07f, 0.055f, 0.045f, 0.8f)), (0.5f, new Color(0.08f, 0.08f, 0.08f, 0.5f)), (1, new Color(0.18f, 0.18f, 0.18f, 0))),
-                12, 70 * skala, 20, 1.0f, new Vector3(0, 0.5f, 0) + WiatrNiesie() * 0.12f, 0.9f, 0.45f, 2);
-            if (slup != null) { Czastki.Obrot(slup, 14); slup.DampingMin = 8; slup.DampingMax = 16; slup.VisibilityAabb = new Aabb(new Vector3(-250, -30, -250), new Vector3(500, 500, 500)); }
+            // słup dymu od pokładu w górę i gęsta głowa na nim: duże, zachodzące na siebie kłęby
+            var gr = Czastki.Grad((0, new Color(0.12f, 0.08f, 0.05f, 0)), (0.03f, new Color(0.07f, 0.055f, 0.045f, 0.8f)), (0.5f, new Color(0.08f, 0.08f, 0.08f, 0.5f)), (1, new Color(0.18f, 0.18f, 0.18f, 0)));
+            void Dym(int ile, float kw, float v0, float v1, float rozrzut, float r)
+            {
+                var d = Emiter(tu, ile, 24, new Vector2(kw, kw) * skala, mDym, gr, v0 * skala, v1 * skala, rozrzut, 0.45f, new Vector3(0, 0.5f, 0) + WiatrNiesie() * 0.03f, 0.95f, 0.45f, 2);
+                if (d == null) return;
+                d.EmissionShape = CpuParticles3D.EmissionShapeEnum.Sphere; d.EmissionSphereRadius = r; Czastki.Obrot(d, 14);
+                d.DampingMin = d.DampingMax = 9; d.VisibilityAabb = new Aabb(new Vector3(-250, -30, -250), new Vector3(500, 500, 500));
+            }
+            Dym(110, 38, 2, 42, 6, 6); Dym(60, 62, 40, 52, 11, 12);
         }
         Raz(0.7f);
         Pozniej(0.9, () => { Raz(1.15f); SlupWody((Czastki.Kotwica ?? this).ToGlobal(lok), 60, 1.2f); });

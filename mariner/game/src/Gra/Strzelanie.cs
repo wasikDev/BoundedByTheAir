@@ -338,7 +338,7 @@ void fragment() {
                 var x = Mathf.Abs(z.Y) < 0.95f ? z.Cross(Vector3.Up).Normalized() : z.Cross(Vector3.Right).Normalized();
                 var y = z.Cross(x);
                 // cały kwadrat 5,5 piksela, świecący środek ok. 2 pikseli przy każdej rozdzielczości i przybliżeniu; z bliska najmniej 4 cm
-                float gr = (float)Math.Max(0.04, (p.P - kamera).Dl * minKat) * (p.Rodzaj == (byte)RodzajBroni.Dzialko25 ? 2.2f : granat ? 2.6f : p.Rodzaj == (byte)RodzajBroni.Km132 ? 1.4f : 1);   // smugacz 25 mm świeci mocniej (krotność zgadnięta)
+                float gr = (float)Math.Max(0.04, (p.P - kamera).Dl * minKat) * (p.Rodzaj == (byte)RodzajBroni.Dzialko25 ? 2.2f : granat ? 1.7f : p.Rodzaj == (byte)RodzajBroni.Km132 ? 1.4f : 1);   // smugacz 25 mm świeci mocniej (krotność zgadnięta)
                 mm.SetInstanceTransform(widoczne, new Transform3D(new Basis(x * gr, y * gr, z * (float)dl), srodek));
                 // rozpala się na pierwszych ~50 m, dogasa pod koniec
                 float pal = Mathf.SmoothStep(0.01f, 0.06f, (float)p.T) * (1 - Mathf.SmoothStep(0.8f, 1f, (float)(p.T / pali))) * (granat ? 0.6f : 1);
