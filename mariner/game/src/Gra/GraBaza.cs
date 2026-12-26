@@ -30,7 +30,7 @@ public partial class Gra
         if (bazaCzeka && siec.JestHostem && sim.KotwicaOp) { sim.Poz = new W3(startSamolotu.X, sim.Poz.Y, startSamolotu.Z); sim.ZakotwiczPrzedLotem(); prevPoz = sim.Poz; }
         if (bazaCzeka && startFotel) { startFotel = false; fotelPoBazie = true; } else fotelPoBazie = false;
     }
-    bool bazaFlaga;
+    bool bazaFlaga, bazaPoLocie;     // --baza_po_locie: zrzuty baraku z omówieniem
     W3 startSamolotu;                // gdzie zaczyna misję samolot (host): punkt zerowy albo laguna przy bazie
     const float AdaptacjaBaraku = 1.8f;   // oko w baraku otwiera się jak w jasnym przedziale kadłuba (zgadnięte)
 
@@ -38,6 +38,7 @@ public partial class Gra
     {
         if (zew == null || ostatniaTel is not { } t || t.Length < Tel.Ile) return;
         KrokProbyRejsu(dt);
+        KrokPowrotu(dt, t);   // GraPowrot.cs: motorówka po załogę
         if (bazaCzeka)
         {
             bazaCzeka = false;
@@ -47,24 +48,35 @@ public partial class Gra
             kursPoprz = KursKlatki();   // KrokPoza poprawia patrzenie o obrót samolotu od ostatniej klatki, tu ma być zero
             ja.Poz = V3(zew.M); ja.Yaw = Mathf.Wrap(-(float)BazaLadowa.KursStartu - KursKlatki(), -Mathf.Pi, Mathf.Pi); ja.Pitch = 0; zdanieCzeka = 2.5;
         }
+        hud.WBazie = naBazie;
         if (!naBazie) return;
         RejsUjeciaStart();
         if (!NaZewnatrz) { naBazie = false; zdanieNr = -1; PokazNapis(""); glosOficera.Cisza(); return; }
         bool wBaraku = BazaLadowa.WBaraku(zew.Swiat);
-        if (odprawa == null)
+        if (odprawaPoLocie != PoLocie) { odprawaPoLocie = PoLocie; WyczyscOdprawe(); }   // lot się skończył albo przyszedł nowy rozkaz
+        wyspy.Budynki.PoLocie = odprawaPoLocie ? OmowienieOficera.Tablica(raport!) : null;
+        if (odprawaPoLocie && odprawa == null)
+        {
+            if (wBaraku) odprawa = OmowienieOficera.Zdania(raport!);
+        }
+        else if (odprawa == null)
         {
             odprawa = Odprawa.Zdania(t[Tel.SektorNam], t[Tel.SektorOdl], (int)t[Tel.Atak] / 16, Pogoda.Cel, Pogoda.WiatrZ, Pogoda.WiatrKt, t[Tel.Zegar]);
             zdanieNr = -1;
         }
         if (!wBaraku && zdanieNr >= 0) { zdanieNr = -1; zdanieCzeka = 1e9; }        // wyszedł: oficer przestaje mówić do niego
-        if (wBaraku && zdanieNr < 0 && !odprawaByla && (zdanieCzeka -= dt) <= 0) { zdanieNr = 0; zdanieT = 0; }
+        if (wBaraku && odprawa != null && zdanieNr < 0 && !odprawaByla && (zdanieCzeka -= dt) <= 0) { zdanieNr = 0; zdanieT = 0; }
         bool klaw = !hud.Pisze && !hud.MenuWidoczne && !Zewnatrz && przejscieT < 0;
         if (klaw && wBaraku && Input.IsActionJustPressed("wlaz"))
         {
-            if (zdanieNr < 0) { zdanieNr = 0; zdanieT = 0; } else { zdanieNr++; zdanieT = 0; }
+            if (omow.Visible) omow.Pokaz(false);
+            else if (odprawaPoLocie && odprawaByla && zdanieNr < 0) { if (siec.JestHostem) { NastepnyLot(); return; } Meldunek("Następny lot zaczyna gospodarz gry."); }
+            else if (zdanieNr < 0) { zdanieNr = 0; zdanieT = 0; } else { zdanieNr++; zdanieT = 0; }
         }
         if (MowiOficer is { } m) { zdanieT += dt; if (!glosOficera.Mowi(m) && zdanieT > (glosOficera.Nagrane(m) ? 0 : m.Czas)) { zdanieNr++; zdanieT = 0; } }
-        if (odprawa != null && zdanieNr >= odprawa.Count) { zdanieNr = -1; odprawaByla = true; Meldunek("Koniec odprawy. Wyjdź z baraku i idź ścieżką na molo do motorówki. Zawiezie cię do naszego samolotu za niszczycielami."); }
+        if (odprawa != null && zdanieNr >= odprawa.Count) { zdanieNr = -1; odprawaByla = true;
+            if (odprawaPoLocie) { mapa.Otworz(false); omow.Pokaz(true); Meldunek(siec.JestHostem ? "Koniec omówienia. E w baraku — następny lot." : "Koniec omówienia. Następny lot zaczyna gospodarz gry."); }
+            else Meldunek("Koniec odprawy. Wyjdź z baraku i idź ścieżką na molo do motorówki. Zawiezie cię do naszego samolotu za niszczycielami."); }
         glosOficera.Krok(MowiOficer, wyspy.Budynki, dt);
         PokazNapis(MowiOficer is { } mz ? "Oficer odpraw: " + mz.Tekst : "");
     }
@@ -74,6 +86,14 @@ public partial class Gra
     {
         if (!naBazie || zew is not { S: PozaSamolotem.Stan.NaLadzie }) return null;
         if (rejs != null) return PodpowiedzRejsu();
+        if (omow.Visible) return "E albo O — odłóż raport";
+        if (odprawaPoLocie)
+        {
+            if (MowiOficer != null) return "E — następne zdanie   ·   WASD — idź, Shift — biegnij";
+            if (BazaLadowa.WBaraku(zew.Swiat)) return !odprawaByla ? "E — posłuchaj omówienia" : (siec.JestHostem ? "E — następny lot   ·   " : "Następny lot zaczyna gospodarz gry   ·   ") + "O — raport z lotu";
+            var q = BazaLadowa.Lokalnie(zew.Swiat); double dq = Math.Sqrt((q.X - 76) * (q.X - 76) + (q.Z - 40) * (q.Z - 40));
+            return $"Oficer czeka w baraku odpraw, {dq:F0} m, z mola ścieżką w głąb wyspy   ·   WASD — idź, Shift — biegnij";
+        }
         if (BazaLadowa.PrzyLodzi(zew.Swiat)) return "E — wsiądź do motorówki i płyń do samolotu";
         if (MowiOficer != null) return "E — następne zdanie   ·   WASD — idź, Shift — biegnij";
         if (BazaLadowa.WBaraku(zew.Swiat)) return (odprawaByla ? "E — posłuchaj odprawy jeszcze raz   ·   " : "E — posłuchaj odprawy   ·   ") + "wyjście za tobą";
@@ -109,6 +129,7 @@ public partial class Gra
         }
         var p = Array.ConvertAll(l[Math.Max(0, bazaUjNr)].Split(','), x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture));
         poz = BazaLadowa.Swiat(new W3(p[0], p[1], p[2])); b = new Basis(Vector3.Up, (float)(-p[3] * Jedn.Deg)) * new Basis(Vector3.Right, (float)(p[4] * Jedn.Deg));
+        if (bazaPoLocie && raport == null) { raport = RaportDemo(); raport.Atak = StanAtaku.Zatopiony; raport.WynikZameldowany = true; omow.R = raport; }
         int zd = p.Length > 5 ? (int)p[5] : -1; zdanieNr = zd; zdanieT = 0; zdanieCzeka = 1e9;
         return true;
     }

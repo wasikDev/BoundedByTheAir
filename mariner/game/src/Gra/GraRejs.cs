@@ -51,7 +51,7 @@ public partial class Gra
     /// <summary>E przy motorówce: odbicie od mola. true = klawisz obsłużony.</summary>
     bool WejdzDoLodzi()
     {
-        if (!naBazie || rejs != null || zew is not { S: PozaSamolotem.Stan.NaLadzie } || !BazaLadowa.PrzyLodzi(zew.Swiat)) return false;
+        if (!naBazie || rejs != null || zew is not { S: PozaSamolotem.Stan.NaLadzie } || odprawaPoLocie || !BazaLadowa.PrzyLodzi(zew.Swiat)) return false;   // po locie najpierw omówienie
         ZacznijPrzejscie(() =>
         {
             var (c, k) = CelRejsu();
@@ -79,7 +79,8 @@ public partial class Gra
     {
         if (rejs == null) return false;
         var (cel, kursSam) = CelRejsu();
-        if (rejsUjecia == "" && SamolotOdplynal(cel))
+        if (rejs.Powrot) { if (!SamolotOdplynal(cel)) rejs.UstawCel(cel, kursSam); }   // z powrotem: samolot liczy się tylko przy odbijaniu od burty
+        else if (rejsUjecia == "" && SamolotOdplynal(cel))
         {
             if (przejscieT < 0) ZacznijPrzejscie(() => NaPoklad("Samolot rusza. Motorówka podwiozła cię pod burtę i wskakujesz w ostatniej chwili."));
         }
@@ -90,23 +91,24 @@ public partial class Gra
         pozaLodzi = mojaFala.Krok(rejs.Poz, rejs.Kurs, rejs.V, rejs.Zwrot, Fala, (float)dt);
         wyspy.Budynki.LodzPoza = pozaLodzi;
         zew!.Wioz(BazaLadowa.Swiat(W(pozaLodzi * MiejsceWLodzi)), RamaKlatki());
-        if (rejs.Zostalo < 25 && zew.Wlazy.Find(x => x.DoWody) is { } wl) OtworzWlaz(wl);   // załoga otwiera właz, gdy łódź podchodzi
+        if (!rejs.Powrot && rejs.Zostalo < 25 && zew.Wlazy.Find(x => x.DoWody) is { } wl) OtworzWlaz(wl);   // załoga otwiera właz, gdy łódź podchodzi
         if (!klawisze) { eTrzyma = 0; return true; }
         bool e = Input.IsActionPressed("wlaz"); if (!e) ePuszczone = true;
-        if (rejs.Doplynal) { if (e && ePuszczone) ZacznijPrzejscie(() => NaPoklad("Jesteś na pokładzie. Motorówka wraca do mola.")); }
+        if (rejs.Doplynal) { if (e && ePuszczone) ZacznijPrzejscie(() => { if (rejs is { Powrot: true }) NaPomost("Jesteś w bazie. Idź ścieżką do baraku odpraw, oficer czeka."); else NaPoklad("Jesteś na pokładzie. Motorówka wraca do mola."); }); }
         else
         {
             eTrzyma = e && ePuszczone ? eTrzyma + dt : 0;
-            if (eTrzyma > CzasPominiecia) { eTrzyma = 0; ZacznijPrzejscie(() => NaPoklad("Motorówka dobiła do samolotu. Wchodzisz włazem burtowym.")); }
+            if (eTrzyma > CzasPominiecia) { eTrzyma = 0; ZacznijPrzejscie(() => { if (rejs is { Powrot: true }) NaPomost("Motorówka dowiozła cię do mola. Idź ścieżką do baraku odpraw, oficer czeka."); else NaPoklad("Motorówka dobiła do samolotu. Wchodzisz włazem burtowym."); }); }
         }
         return true;
     }
 
     string PodpowiedzRejsu()
     {
-        if (rejs!.Doplynal) return "E — wejdź na pokład włazem burtowym";
+        if (rejs!.Powrot && rejs.Doplynal) return "E — wysiądź na pomost";
+        if (rejs.Doplynal) return "E — wejdź na pokład włazem burtowym";
         if (PrzedDziobem()) return "Sternik czeka, aż odpłynie łódź przed wami   ·   E (przytrzymaj) — pomiń rejs";
-        return $"Do samolotu {rejs.Zostalo:F0} m   ·   mysz — rozglądaj się   ·   E (przytrzymaj) — pomiń rejs";
+        return $"{(rejs.Powrot ? "Do mola" : "Do samolotu")} {rejs.Zostalo:F0} m   ·   mysz — rozglądaj się   ·   E (przytrzymaj) — pomiń rejs";
     }
 
     // ---------------- obraz ----------------
@@ -123,6 +125,7 @@ public partial class Gra
     {
         W3 p; double kurs, v;
         if (rejs != null) (p, kurs, v) = (rejs.Poz, rejs.Kurs, rejs.V);
+        else if (podjazd is { V: > 0.3 }) (p, kurs, v) = (podjazd.Poz, podjazd.Kurs, podjazd.V);
         else if (odplywaT >= 0) (p, kurs, v) = (odplywa, odplywaKurs, odplywaV);
         else return false;
         var f = Laguna.Kierunek(kurs); p = BazaLadowa.Swiat(p);
@@ -169,6 +172,7 @@ public partial class Gra
         var f = Laguna.Kierunek(rejs!.Kurs);
         foreach (var (id, l) in lodzie)
         {
+            if (Math.Cos((l.Kurs - rejs.Kurs) * Jedn.Deg) < -0.3) continue;   // płynie z przeciwka: mijają się, zamiast czekać na siebie
             var d = l.Poz - rejs.Poz; d.Y = 0; double o = d.Dl, przod = d.X * f.X + d.Z * f.Z;
             if (o < 24 && (przod > 4 || o < 6 && id < siec.MojeId)) return true;
         }
@@ -213,14 +217,14 @@ public partial class Gra
             silnikLodzi = new AudioStreamPlayer3D { Stream = s, Bus = Ustawienia.SzynaEfekty, Position = new Vector3(1.6f, 0.6f, 0), UnitSize = 4, MaxDistance = 350, VolumeDb = -60 };
             w.AddChild(silnikLodzi);
         }
-        bool gra = naBazie || odplywaT >= 0; double v = rejs?.V ?? (odplywaT >= 0 ? odplywaV : 0);
+        bool gra = naBazie || odplywaT >= 0 || podjazd != null; double v = rejs?.V ?? podjazd?.V ?? (odplywaT >= 0 ? odplywaV : 0);
         if (gra && !silnikLodzi.Playing) silnikLodzi.Play(); else if (!gra && silnikLodzi.Playing) silnikLodzi.Stop();
         float n = (float)Math.Clamp(v / Rejs.Przelotowa, 0, 1); tonLodzi += (0.62f + 0.48f * n - tonLodzi) * Math.Min(1, dt * 1.5f);
         silnikLodzi.PitchScale = tonLodzi; silnikLodzi.VolumeDb = -13 + 9 * n;
     }
 
     // ---------------- zrzuty ----------------
-    string rejsUjecia = ""; int rejsUjNr = -1, rejsUjKl; double ujCzas;
+    string rejsUjecia = ""; bool rejsUjPowrot; int rejsUjNr = -1, rejsUjKl; double ujCzas;
     const int KlatekUjecia = 14;
     const double KrokUjecia = 0.45;       // s na klatkę
 
@@ -248,7 +252,7 @@ public partial class Gra
     void RejsUjeciaStart()
     {
         if (rejsUjecia == "" || rejs != null || !naBazie || czasGry < czekaj || !wyspy.Gotowe) return;
-        var (c, k) = CelRejsu(); rejs = new Rejs(Sim.Pogoda.WiatrZ, c, k); rejsCel = c;
+        var (c, k) = CelRejsu(); rejs = new Rejs(Sim.Pogoda.WiatrZ, c, k, rejsUjPowrot); rejsCel = c;
         GD.Print($"REJS {rejs.Dlugosc:F0} m, wiatr {Sim.Pogoda.WiatrZ:F0}, samolot {pozKlatki.X:F0}; {pozKlatki.Z:F0}");
     }
 

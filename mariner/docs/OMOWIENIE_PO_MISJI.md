@@ -9,6 +9,8 @@ W locie **O** pokazuje **raport wstępny** (stan na teraz, z pieczątką „LOT 
 1. **Zadanie** — sektor z rozkazu, godzina raportu, pieczątka wyniku: ZADANIE WYKONANE (kontakt zameldowany i wodowanie przy bazie),
    WYKONANE CZĘŚCIOWO (wodowanie bez meldunku), SAMOLOT UTRACONY (urwane skrzydło).
 2. **Przebieg lotu** — start, kontakt (radar czy wzrok, odległość, wysokość), meldunek (czas od kontaktu), wodowanie, paliwo.
+   Pod zadaniem **ocena lotu** (`OcenaLotu`, zgadnięte wagi): zadanie liczy się potrójnie (zatopiony, trafiony, bez trafień, bez kontaktu albo meldunku), wodowanie, wykrycie, meldunek, nawigacja i awarie po razie.
+   Utrata samolotu = najwyżej dostatecznie, śmierć kogoś z załogi = najwyżej dobrze, załoga nieuratowana = niedostatecznie. Tę samą ocenę mówi oficer w baraku (`BAZA_LADOWA.md`, „Koniec misji”); raport otwiera się wtedy po jego słowach, nie od razu po kotwiczeniu.
 3. **Ocena stanowisk** — gracz z fotela, ocena i uwagi:
    - **piloci**: wodowanie — opadanie przy przyziemieniu (ft/min), uderzenie wody (g, przez 4 s), prędkość, przechylenie, pochylenie, odbicia; przeciążenia i maks. prędkość w locie;
    - **bombardier**: wynik ataku na okręt (bomby i torpedy zrzucone, trafione, przy burcie), czy wynik zameldowano;

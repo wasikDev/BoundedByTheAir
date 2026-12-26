@@ -362,10 +362,11 @@ public partial class Gra : Node3D
         siec.RaportOdebrany += b =>
         {
             var r = RaportMisji.Rozpakuj(b);
-            if (r == null) return;
+            if (r == null || bazaPoLocie && raport != null) return;
             bool nowyKoncowy = r.Koncowy && (raport == null || !raport.Koncowy || raport.Ziarno != r.Ziarno);
             raport = r; omow.R = r;
-            if (nowyKoncowy || czekamRaport) { mapa.Otworz(false); omow.Pokaz(true); }
+            if (nowyKoncowy && !czekamRaport && OmowiOficer(r)) Meldunek(OpisPowrotu(r));   // GraPowrot.cs: motorówka i omówienie w baraku
+            else if (nowyKoncowy || czekamRaport) { mapa.Otworz(false); omow.Pokaz(true); }
             czekamRaport = false;
             omow.QueueRedraw();
         };
@@ -451,6 +452,9 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--poz=")) { var p = a[6..].Split(','); ja.Poz = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // gracz: x, wysokość stóp, stacja (zrzuty wnętrza)
             else if (a == "--baza") bazaFlaga = true;   // początek w baraku odpraw (GraBaza.cs)
             else if (a.StartsWith("--baza_ujecia=")) { bazaUjecia = a[14..]; bazaFlaga = true; }   // zrzuty z bazy
+            else if (a.StartsWith("--powrot_proba")) powrotProba = a.EndsWith("=dumbo") ? "dumbo" : "rejs";   // próba końca misji bez okna (GraPowrot.cs)
+            else if (a == "--baza_po_locie") bazaPoLocie = raportDemo = true;
+            else if (a == "--rejs_powrot") rejsUjPowrot = true;   // --rejs_ujecia w drodze powrotnej
             else if (a == "--rejs_proba") { rejsProba = true; bazaFlaga = true; }   // próba całego rejsu bez okna (GraRejs.cs)
             else if (a.StartsWith("--rejs_ujecia=")) { rejsUjecia = a[14..]; bazaFlaga = true; }   // zrzuty z rejsu motorówką (GraRejs.cs)
             else if (a.StartsWith("--poza=")) pozaTest = a[7..];   // zrzuty: gracz na skrzydle / w wodzie (GraPoza.cs)
@@ -1080,7 +1084,7 @@ public partial class Gra : Node3D
     {
         var r = RaportMisji.Z(sys.Misja, sim, sys);
         foreach (var g in siec.Gracze.Values)
-            r.Zaloga.Add((g.Fotel >= 0 && g.Fotel < NazwyFoteli.Count ? NazwyFoteli[g.Fotel] : "w kadłubie", g.Nazwa));
+            r.Zaloga.Add((g.Fotel >= 0 && g.Fotel < NazwyFoteli.Count ? NazwyFoteli[g.Fotel] : "w kadłubie", g.Nazwa, g.Rana));
         if (r.Koncowy)
         {
             if (nawDane != null && nawZiarno == sys.Misja.Ziarno)
@@ -1111,7 +1115,7 @@ public partial class Gra : Node3D
         r.Awarie.Add(((int)Awaria.LampaNadajnika, 2200, 2470, -1, ""));
         r.Awarie.Add(((int)Awaria.WyciekOlejuP, 3100, -1, -1, "prawy pracował"));
         r.Awarie.Add(((int)Awaria.PradnicaL, 3600, -1, -1, "akumulator 88%"));
-        foreach (var (s, n) in new[] { ("pilot", "Szorsz"), ("drugi pilot", "Marek"), ("mechanik", "Kuba"), ("radiooperator", "Ola"), ("nawigator", "Tomek") }) r.Zaloga.Add((s, n));
+        foreach (var (s, n) in new[] { ("pilot", "Szorsz"), ("drugi pilot", "Marek"), ("mechanik", "Kuba"), ("radiooperator", "Ola"), ("nawigator", "Tomek") }) r.Zaloga.Add((s, n, 0));
         r.UstawNawigacje("Tomek", 4.2f, 9.8f, 1.6f, 5.1f, 3);
         return r;
     }
@@ -2356,6 +2360,14 @@ public partial class Gra : Node3D
         if (Input.IsActionJustPressed("hud_caly")) hud.Czysty = !hud.Czysty;
     }
 
+    /// <summary>Nowa misja po zakończonej: nowy sektor, samolot na kotwicy przy bazie, jak na początku (domyślnie zimny).</summary>
+    void NowyLotPoMisji()
+    {
+        sys.Misja = new Misja(System.Environment.TickCount); sys.Ponton.Reset();
+        sim.UstawNaWodzie(startSamolotu, Sim.Pogoda.WiatrZ * Jedn.Deg); sim.ZakotwiczPrzedLotem();
+        if (startZimny) { sys.PoUstawieniu(sim, false); sys.ZimnyCiemny(sim); } else sys.Gotowy(sim, false);
+    }
+
     void NaPolecenie(int rodzaj, int arg, long kto)
     {
         // polecenia testowe (F2–F9, P) tylko z foteli pilotów: przy 5 graczach ktoś przy radiu mógłby przypadkiem zresetować lot
@@ -2377,14 +2389,10 @@ public partial class Gra : Node3D
             case Siec.PolResetWoda:
                 if (sys.Misja.Etap == EtapMisji.Koniec)   // po wykonanej misji: nowy lot od bazy, nowy sektor
                 {
-                    sys.Misja = new Misja(System.Environment.TickCount); sys.Ponton.Reset();
-                    sim.UstawNaWodzie(startSamolotu, Sim.Pogoda.WiatrZ * Jedn.Deg);
+                    NowyLotPoMisji(); Reset(); break;
                 }
-                else sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), Sim.Pogoda.WiatrZ * Jedn.Deg);
-                sim.ZakotwiczPrzedLotem();
-                // nowa misja zaczyna się jak pierwsza (domyślnie zimny samolot); reset w trakcie lotu = szybki, silniki pracują
-                if (sys.Misja.Czas == 0 && startZimny) { sys.PoUstawieniu(sim, false); sys.ZimnyCiemny(sim); }
-                else sys.Gotowy(sim, false);
+                sim.UstawNaWodzie(new W3(sim.Poz.X, 0, sim.Poz.Z), Sim.Pogoda.WiatrZ * Jedn.Deg); sim.ZakotwiczPrzedLotem();
+                sys.Gotowy(sim, false);   // reset w trakcie lotu = szybki, silniki pracują
                 Reset(); break;
             case Siec.PolResetPowietrze:
                 sim.UstawWPowietrzu(new W3(sim.Poz.X, 3000 * Jedn.Ft, sim.Poz.Z), Sim.Pogoda.WiatrZ * Jedn.Deg, 140); sys.Gotowy(sim, true); Reset(); break;
@@ -2462,7 +2470,7 @@ public partial class Gra : Node3D
             foreach (var k in kawalki) k.Wezel.QueueFree();
             foreach (var k in odlamki) k.Wezel.QueueFree();
             kawalki.Clear(); odlamki.Clear(); mojeSteryZainicjowane = false; Wejscie.Drazek.Srodek();
-            PozaReset();
+            if (!naBazie || rejs is { Powrot: false }) PozaReset();   // kto jest w bazie albo do niej płynie, zostaje na odprawę
             ResetAmunicji(); ResetKuchni(); ResetApteczek(true);
         }
         if (rodzaj == Siec.ZdAmunicja) DostawaAmunicji(arg);
