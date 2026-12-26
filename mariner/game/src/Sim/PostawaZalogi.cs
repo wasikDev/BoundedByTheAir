@@ -65,6 +65,8 @@ public class PostawaZalogi
     public int Upadki;                  // licznik (komunikat w grze, testy)
     bool pierwszy = true;
     // chwyt (etap 3)
+    /// <summary>Środek ciała najwyżej tyle nad podłogą: może postawić na niej nogi (także schodząc z mebla).</summary>
+    public const double NadPodlogaWstaje = 1.2;
     public const double Zasieg = 1.3, ZlapMaxV = 4.0, ChodTrzymajac = 0.6, Podciaganie = 0.8, PodciaganieCiezko = 2.0;
     public bool Chwyt;                  // wejście: gracz trzyma klawisz
     public double SilaChwytu = 3.0;     // g, ile ręce utrzymają (gra ustawia wg rany)
@@ -240,7 +242,7 @@ public class PostawaZalogi
     W3? zsuwaDo;                             // stopy, dokąd zsuwa się z mebla / zęzy
     const double Zsuwanie = 0.8;             // m/s (C): z mebla, z koi albo z zęzy na podłogę
 
-    /// <summary>Podłoga zniknęła spod nóg (otwarta klapa schodków): spada od miejsca, gdzie stał.</summary>
+    /// <summary>Podłoga zniknęła spod nóg (np. spadł z krawędzi pokładu): spada od miejsca, gdzie stał.</summary>
     public void Spadnij(W3 stopy)
     {
         S = Stan.Leci; Spokoj = 0; Srodek = stopy + new W3(0, R + 0.02, 0);
@@ -344,7 +346,7 @@ public class PostawaZalogi
         if (!Chwyt)
         {   // puścił
             Pow = -1; NaPow = false;
-            if (!Bezwladny && Pion > 0.6 && nadPodl < 1.05 && MiejsceNaNogi(wn) is W3 mn) { S = Stan.Stoi; Spokoj = 0; return mn; }
+            if (!Bezwladny && Pion > 0.6 && nadPodl < NadPodlogaWstaje && MiejsceNaNogi(wn) is W3 mn) { S = Stan.Stoi; Spokoj = 0; return mn; }
             S = Stan.Leci; V = W3.Zero; return Stopy(wn);
         }
         int nowa = WybierzPow(wn);
@@ -421,7 +423,7 @@ public class PostawaZalogi
         podl = wn.Podloga(Srodek.X, Srodek.Z, Srodek.Y - Wnetrze.Krok);
         nadPodl = podl is double fl2 ? Srodek.Y - fl2 : 99;
         double poziom = Math.Sqrt(G.X * G.X + G.Z * G.Z) / Jedn.G;
-        podciaganie = Pion > 0.6 && poziom < BokNaPodloge * Pion && Pion < 2.5 && nadPodl < 1.05 ? podciaganie + dt : 0;
+        podciaganie = Pion > 0.6 && poziom < BokNaPodloge * Pion && Pion < 2.5 && nadPodl < NadPodlogaWstaje ? podciaganie + dt : 0;
         if (podciaganie > (ciezkoRanny ? PodciaganieCiezko : Podciaganie) && MiejsceNaNogi(wn) is W3 ms)
         {
             S = Stan.Stoi; Spokoj = 0; podciaganie = 0; Pow = -1; NaPow = false; MnoznikChodu = ChodTrzymajac;

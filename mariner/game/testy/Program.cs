@@ -145,7 +145,8 @@ static class Program
         if (!w.Jest) { Console.WriteLine("  model bez wnętrza — pomijam"); return; }
         Sprawdz("pokład lotniczy pod nogami (s 4,6)", w.Podloga(0, 4.6, 2.3) ?? -1, 2.24, 2.26, "m");
         Sprawdz("podest pilotów (s 3,5)", w.Podloga(0, 3.5, 2.3) ?? -1, 2.54, 2.56, "m");
-        Sprawdz("otwór schodków → stopień (s 6,0)", w.Podloga(0.45, 6.0, 2.25) ?? -1, 1.2, 1.7, "m");
+        Sprawdz("schodki 53 w połowie (x −0,515)", w.Podloga(-0.515, 6.4, 1.6) ?? -1, 1.45, 1.55, "m");
+        Sprawdz("dawny otwór przed mechanikiem jest podłogą", w.Podloga(0.45, 6.0, 2.25) ?? -1, 2.24, 2.26, "m");
         Sprawdz("gródź 24 w osi zamknięta (1 = przejście)", w.Przejscie(0, 11.9, 12.2, 1.05) ? 1 : 0, 0, 0);
         Sprawdz("gródź 24 przez drzwi na lewo od osi", w.Przejscie(-0.25, 11.9, 12.2, 1.05) ? 1 : 0, 1, 1);
         (double x, double h, double s) Idz((double x, double h, double s) p, double dx, double ds, int n)
@@ -204,29 +205,48 @@ static class Program
         }
         var b = Idz((0, 1.05, 9.0), 0, 0.02, 300);
         Sprawdz("w osi zatrzymuje gródź 24, stacja", b.s, 11, 12.03, "m");
-        var c = Idz((0.45, 0.75, 6.34), 0, -0.01, 55);    // od pomp w górę drabinki, twarzą do dziobu (od 2026-12-25)
-        c = Idz(c, 0, -0.02, 10);                         // i prosto na pokład lotniczy
-        Sprawdz("schodki z kuchni na pokład lotniczy, wysokość", c.h, 2.2, 2.3, "m");
-        // 2026-12-14 po teście: otwór schodków przed fotelem mechanika przeszkadzał (wpadało się do kuchni)
-        var g1 = Idz((0.45, 2.25, 6.6), 0, -0.02, 40);     // od fotela mechanika do przodu, otwór otwarty
-        Sprawdz("otwarty otwór: nie wpada się od strony mechanika (wysokość)", g1.h, 2.24, 2.26, "m");
-        var g2 = Idz((0.0, 2.25, 6.0), 0.02, 0, 30);       // z boku w otwór na wysokości połowy schodków
-        Sprawdz("otwarty otwór: nie wpada się z boku (wysokość)", g2.h, 2.24, 2.26, "m");
-        var g3 = Idz((0.45, 2.25, 5.5), 0, 0.01, 85);      // od strony radia w dół po schodkach
-        Sprawdz("otwarty otwór: od góry schodkami do kuchni (wysokość)", g3.h, 0.74, 0.76, "m");
+        // 2026-12-26: schodki 53 z lewego przejścia, drzwi za stołem nawigatora (dawniej klapa w podłodze przed mechanikiem)
+        var c = Idz((-0.4, 0.75, 5.4), 0, 0.02, 25);      // z kuchni przez drzwi 11 do przejścia
+        c = Idz(c, -0.02, 0, 40);                         // do lewej burty
+        c = Idz(c, 0, 0.02, (int)Math.Round((6.4 - c.s) / 0.02));
+        Sprawdz("z kuchni lewą stroną pod schodki, wysokość", c.h, 0.74, 1.0, "m");
+        var gora = Idz(c, 0.01, 0, 100);
+        Console.WriteLine($"    schodki: od x {c.x:F2} s {c.s:F2} na x {gora.x:F2} h {gora.h:F2} s {gora.s:F2}");
+        Sprawdz("schodki na pokład lotniczy, wysokość", gora.h, 2.24, 2.26, "m");
+        Sprawdz("schodki na pokład lotniczy, przez drzwi (x)", gora.x, -0.2, 0.3, "m");
+        var dol = Idz((0.0, 2.25, 6.4), -0.01, 0, 120);
+        Sprawdz("z pokładu lotniczego schodkami w dół (wysokość)", dol.h, 0.74, 0.76, "m");
+        var rufa = Idz(Idz(Idz(dol, 0, 0.02, 15), 0.02, 0, 27), 0, 0.02, 60);
+        Sprawdz("spod schodków przez drzwi dźwigara na pokład główny, stacja", rufa.s, 7.2, 8.02, "m");
+        foreach (double ss in new[] { 6.2, 6.4, 6.6 })
+        {   // idąc prosto w drzwi, do 20 cm obok środka
+            var p = (x: 0.05, h: 2.25, s: ss);
+            for (int i = 0; i < 160; i++) { p = w.Ruch(p.x, p.h, p.s, -0.01, w.KuDrzwiomPokladu(p.x, p.h, p.s, -0.01)); }
+            Sprawdz($"z pokładu prosto w drzwi od s {ss:F1}: na dole", p.h, 0.74, 0.76, "m");
+        }
         bool zamk = true;
-        w.KlapaZamknieta = () => zamk;
-        var g4 = Idz((0.45, 2.25, 5.3), 0, 0.02, 60);
-        Sprawdz("klapa zamknięta: przejście przez otwór do fotela mechanika, stacja", g4.s, 6.4, 6.7, "m");
-        Sprawdz("klapa zamknięta: wysokość na klapie", w.Podloga(0.45, 6.0, 2.25) ?? -1, 2.24, 2.26, "m");
-        Sprawdz("klapa zamknięta: strop nad schodkami w kuchni", w.Strop(0.45, 5.9, 0.75) ?? -1, 2.2, 2.25, "m");
-        var g5 = Idz((0.45, 0.75, 6.34), 0, -0.01, 100);   // z kuchni (od pomp) pod zamkniętą klapę
-        Sprawdz("klapa zamknięta: od dołu nie przechodzi się przez klapę (wysokość)", g5.h, 0.75, 1.15, "m");
-        Sprawdz("klapa zamknięta: oczy schylonego na schodkach pod klapą", g5.h + w.Oczy(g5.x, g5.s, g5.h, 1.62), 1.7, 2.12, "m");
+        w.DrzwiZamkniete = () => zamk;
+        var g1 = Idz((0.0, 2.25, 6.4), -0.01, 0, 120);
+        Sprawdz("drzwi zamknięte: z pokładu się nie schodzi (x)", g1.x, -0.1, 0, "m");
+        var g2 = Idz(c, 0.01, 0, 100);
+        Console.WriteLine($"    pod zamkniętymi drzwiami: x {g2.x:F2} h {g2.h:F2}, oczy {g2.h + w.Oczy(g2.x, g2.s, g2.h, 1.62):F2}");
+        Sprawdz("drzwi zamknięte: ze schodków się nie wchodzi (wysokość)", g2.h, 1.4, 2.1, "m");
+        Sprawdz("drzwi zamknięte: ze schodków sięga się klamki", Math.Sqrt(Math.Pow(g2.x + 0.25, 2) + Math.Pow(g2.h + w.Oczy(g2.x, g2.s, g2.h, 1.62) - 3.10, 2) + Math.Pow(g2.s - 6.59, 2)), 0.1, 1.2, "m");
+        var pod = Idz((-0.4, 0.75, 6.9), 0, 0.02, 40);
+        Sprawdz("zamknięte drzwi nie przeszkadzają w przejściu pod pokładem, stacja", pod.s, 7.2, 8.02, "m");
         zamk = false;
-        var g6 = Idz(g5, 0, -0.01, 100);
-        Sprawdz("klapa otwarta: dalej po schodkach na pokład lotniczy (wysokość)", g6.h, 2.24, 2.26, "m");
-        w.KlapaZamknieta = null;
+        Sprawdz("drzwi otwarte: dalej na pokład lotniczy (wysokość)", Idz(g2, 0.01, 0, 60).h, 2.24, 2.26, "m");
+        w.DrzwiZamkniete = null;
+        // ścianka i róg nad przejściem: nikt nie spada z pokładu lotniczego
+        int spadl = 0;
+        for (int ix = 0; ix < 9; ix++) for (int iss = 0; iss < 12; iss++) for (int kk = 0; kk < 16; kk++)
+        {
+            var p = (x: -0.45 + 0.1 * ix, h: 2.25, s: 5.6 + 0.12 * iss);
+            if (w.Podloga(p.x, p.s, 2.25) != 2.25 || w.Kolizja(p.x, p.s, 2.25)) continue;
+            double kat = kk * Math.PI / 8;
+            for (int i = 0; i < 80; i++) { var q = w.Ruch(p.x, p.h, p.s, 0.012 * Math.Cos(kat), 0.012 * Math.Sin(kat)); if (q.h < p.h - (w.NaSchodkach(p.x, p.s, 0.02) ? Wnetrze.Zeskok : 0.15)) { spadl++; break; } p = q; }
+        }
+        Sprawdz("z pokładu lotniczego nie spada się obok schodków (prób)", spadl, 0, 0);
         // 2026-12-21: przez podłogę siadało się z kuchni na pięć stanowisk pokładu lotniczego; drzwi wymagały trafienia ±14 cm
         foreach (var k0 in new[] { "pilot", "copilot", "engineer", "radio", "navigator", "radar" })
         {
@@ -238,12 +258,13 @@ static class Program
         var dz = (x: 0.0, h: 1.05, s: 11.5);               // 25 cm obok środka drzwi 24
         for (int i = 0; i < 120; i++) dz = w.Ruch(dz.x, dz.h, dz.s, w.KuDrzwiom(dz.x, dz.h, dz.s, 0.012), 0.012);
         Sprawdz("idąc prosto 25 cm obok środka drzwi 24 przechodzi się, stacja", dz.s, 12.2, 13.5, "m");
-        Sprawdz("schodki 53: nachylenie", w.Nachylenie(0.45, 6.0, w.Podloga(0.45, 6.0, 1.6) ?? 0), 2.3, 2.7);
+        Sprawdz("schodki 53: nachylenie", w.Nachylenie(-0.5, 6.4, w.Podloga(-0.5, 6.4, 1.6) ?? 0, out bool wPoprzek), 2.8, 3.2);
+        Sprawdz("schodki 53 idą w poprzek kadłuba", wPoprzek ? 1 : 0, 1, 1);
         // kanał pod sufitem nad stanowiskiem mechanika (x −0,68…0,23, s 6,07–7,05) wisi 1,53 m nad pokładem lotniczym
-        var g7 = Idz((-0.2, 2.25, 5.6), 0, 0.01, 90);
+        var g7 = Idz((0.0, 2.25, 5.6), 0, 0.01, 90);
         Sprawdz("pod kanałem nad mechanikiem da się przejść, stacja", g7.s, 6.4, 7.1, "m");
-        Sprawdz("pod kanałem nad mechanikiem: oczy schylonego", w.Oczy(-0.2, 6.5, 2.25, 1.62), 1.3, 1.45, "m");
-        Sprawdz("przed kanałem (s 5,85): wyprostowany", w.Oczy(-0.2, 5.85, 2.25, 1.62), 1.62, 1.62, "m");
+        Sprawdz("pod kanałem nad mechanikiem: oczy schylonego", w.Oczy(0.0, 6.5, 2.25, 1.62), 1.3, 1.45, "m");
+        Sprawdz("przed kanałem (s 5,75): wyprostowany", w.Oczy(0.0, 5.75, 2.25, 1.62), 1.62, 1.62, "m");
         var d = Idz((-0.4, 0.75, 6.5), 0, -0.02, 60);      // przez drzwi 11 (po lewej) do s 5,3
         var d1 = Idz(d, 0, -0.02, 150);                    // dalej po lewej: drzwi 5 są w osi → zatrzymuje gródź
         Sprawdz("kuchnia: drzwi 11 po lewej tak, gródź 5 poza osią nie, stacja", d1.s, 2.86, 3.2, "m");

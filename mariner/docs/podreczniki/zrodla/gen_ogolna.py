@@ -223,7 +223,7 @@ add(f"""
 {k('Shift')} trzymany: postać dociąga się do powierzchni, w którą ciągnie g (burta, sufit, gródź), staje na niej, a <b>W/S/A/D chodzi jak po podłodze</b>.
 Przy ponad ok. 3 g wyrywa z rąk (ranny 2 g, ciężko ranny 1 g). Puścisz — odpadasz. Najbezpieczniej usiąść.</div>
 <p>Kto upadnie na koję, stół albo w zęzę, sam zsuwa się na wolne miejsce. Do drzwi grodzi wystarczy iść mniej więcej prosto.
-Na stromych schodkach idzie się wolniej. <b>Otwarta klapa schodków</b> pod nogami = upadek do kuchni.</p>
+Na stromych schodkach idzie się wolniej.</p>
 <p>Leżący, lecący i wiszący gracze wyglądają u innych jak bezwładne ciało.</p>
 <p>Strzelec burtowy ma pas: rzuty wychylają go i zbijają celowanie, a przy prawie zerowym g wisi i nie strzela.
 Kamerę można uspokoić w Ustawienia → Komfort kamery.</p>
@@ -273,8 +273,8 @@ Kotwica tylko na wodzie, poniżej 6 kt.</td></tr>
 <tr><td><b>Wędka</b></td><td>{k('R')} — linka; trzymaj {k('LPM')} i puść: rzut; gdy bierze, kliknij: zacięcie; trzymaj, aby ciągnąć, puść, gdy ryba odjeżdża. Najlepiej o świcie i o zmierzchu. Ciguatera: trujące do wody.</td></tr>
 </table>
 <div class="note"><b class="t">UWAGA</b>
-Do kuchni schodzi się klapą schodków przed fotelem mechanika (zamknięta = zwykła podłoga). Schodzi się od strony radia;
-od strony mechanika i z boku do otworu się nie wpada.</div>
+Do kuchni i na rufę schodzi się drzwiami po lewej burcie, za stołem nawigatora, tuż przed mechanikiem.
+Kliknij drzwi, żeby je otworzyć; schodki prowadzą do lewego przejścia.</div>
 """)
 
 # ---- 11: boty ----

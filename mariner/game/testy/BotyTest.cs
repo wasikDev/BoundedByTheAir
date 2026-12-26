@@ -258,12 +258,12 @@ static class BotyTest
         var kabel = y.Instalacje[y.Instalacja("KABEL_TAIL")]; var pd = kabel.Pudla[^1];
         kabel.Miejsce = (pd.Min + pd.Max) * 0.5; kabel.Zycie = 0;
         int kl = Kabina.I("WLAZ_53"); bool otwarta = false; double tNaprawa = -1, tPowrot = -1, skok = 0; W3 poz = default; bool byl = false;
-        var zamkn = new Wnetrze(geo.Wnetrze) { KlapaZamknieta = () => y.K.Poz(kl) == 0 }; int wPodlodze = 0;
+        var zamkn = new Wnetrze(geo.Wnetrze) { DrzwiZamkniete = () => y.K.Poz(kl) == 0 }; int wPodlodze = 0;
         for (int i = 0; i < 200 * 120; i++)
         {
             s.Krok(Dt); b.Krok(Dt, s, y); y.Meldunki.Clear();
             var ch = b.Chod!;
-            if (ch.PozaFotelem) { if (byl) { double d = (ch.Poz - poz).Dl; if (d > 0.32) Console.WriteLine($"    skok {poz} → {ch.Poz}"); skok = Math.Max(skok, d); } poz = ch.Poz; byl = true; if (zamkn.WOtworzePokladu(poz.X, poz.Z, 0) && y.K.Poz(kl) == 0) wPodlodze++; }
+            if (ch.PozaFotelem) { if (byl) { double d = (ch.Poz - poz).Dl; if (d > 0.32) Console.WriteLine($"    skok {poz} → {ch.Poz}"); skok = Math.Max(skok, d); } poz = ch.Poz; byl = true; if (zamkn.NaSchodkach(poz.X, poz.Z, 0) && y.K.Poz(kl) == 0) wPodlodze++; }
             otwarta |= y.K.Poz(kl) == 1;
             if (tNaprawa < 0 && kabel.Stan != StanInstalacji.Przerwana) tNaprawa = i * Dt;
             if (tNaprawa > 0 && !ch.PozaFotelem) { tPowrot = i * Dt; break; }
@@ -271,14 +271,14 @@ static class BotyTest
         S("mechanik: kabel ogonowy naprawiony po (dojście + 30 s pracy)", tNaprawa, 40, 90, "s");
         S("mechanik: wrócił na stanowisko po", tPowrot, tNaprawa + 10, 160, "s");
         S("mechanik: największy ruch w klatce (stopień 0,30 m, bez teleportu)", skok, 0, 0.32, "m");
-        S("mechanik: otworzył klapę i zamknął za sobą (1)", otwarta && y.K.Poz(kl) == 0 ? 1 : 0, 1, 1);
-        S("mechanik: nie przechodzi przez zamkniętą klapę (klatki)", wPodlodze, 0, 0);
+        S("mechanik: otworzył drzwi i zamknął za sobą (1)", otwarta && y.K.Poz(kl) == 0 ? 1 : 0, 1, 1);
+        S("mechanik: nie jest na schodkach przy zamkniętych drzwiach (klatki)", wPodlodze, 0, 0);
 
-        {   // gracz stoi na klapie: bot czeka, prosi o zejście (1 meldunek) i po zejściu idzie naprawiać
+        {   // gracz stoi w drzwiach na schodkach: bot czeka, prosi o zejście (1 meldunek) i po zejściu idzie naprawiać
             var s4 = new Samolot(geo, 50000); s4.Wiatr.Turbulencja = 0; s4.Wiatr.PredkoscKt = 0;
             var y4 = new Systemy { LosoweAwarie = false }; s4.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); y4.PoUstawieniu(s4, true);
             bool czlowiek = true;
-            var b4 = new BotyZalogi(12) { FotelMechanika = fotel, Chod = new ChodBota(geo.Wnetrze) { WTle = false, KtosNaKlapie = _ => czlowiek } }; b4.Aktywne.Add("engineer");
+            var b4 = new BotyZalogi(12) { FotelMechanika = fotel, Chod = new ChodBota(geo.Wnetrze) { WTle = false, KtosNaSchodkach = _ => czlowiek } }; b4.Aktywne.Add("engineer");
             var k4 = y4.Instalacje[y4.Instalacja("KABEL_TAIL")]; var q4 = k4.Pudla[^1]; k4.Miejsce = (q4.Min + q4.Max) * 0.5; k4.Zycie = 0;
             int prosb = 0; double t4 = -1;
             for (int i = 0; i < 300 * 120; i++)
@@ -286,12 +286,12 @@ static class BotyTest
                 if (i == 60 * 120) czlowiek = false;
                 s4.Krok(Dt); b4.Krok(Dt, s4, y4); y4.Krok(Dt, s4);
                 if (i % 120 == 0) s4.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140);
-                foreach (var m in y4.Meldunki) if (m.Contains("stoisz na klapie")) prosb++;
+                foreach (var m in y4.Meldunki) if (m.Contains("stoisz w drzwiach na schodkach")) prosb++;
                 y4.Meldunki.Clear();
                 if (t4 < 0 && k4.Stan != StanInstalacji.Przerwana) { t4 = i * Dt; break; }
             }
-            S("mechanik: gracz na klapie — jedna prośba o zejście", prosb, 1, 1);
-            S("mechanik: po zejściu z klapy naprawia (s od zejścia)", t4 - 60, 30, 120, "s");
+            S("mechanik: gracz w drzwiach — jedna prośba o zejście", prosb, 1, 1);
+            S("mechanik: po zejściu ze schodków naprawia (s od zejścia)", t4 - 60, 30, 120, "s");
         }
         {   // kilka uszkodzeń naraz w locie (bez tych, które rozwalają lot): wszystkie naprawione, a bot melduje, że jest na miejscu
             var s3 = new Samolot(geo, 50000); s3.Wiatr.Turbulencja = 0; s3.Wiatr.PredkoscKt = 0;
@@ -330,7 +330,7 @@ static class BotyTest
             if (tZgasl < 0 && y.PozarMiejsce < 0) tZgasl = i * Dt;
             if (tZgasl > 0 && !b.Chod!.PozaFotelem) { tDom = i * Dt; break; }
         }
-        S("pożar w kadłubie: bot zaczął gasić po (s)", tGasi, 1, 120, "s");
+        S("pożar w kadłubie: bot zaczął gasić po (s)", tGasi, 0.5, 120, "s");
         S("pożar w kadłubie: ugaszony po (s)", tZgasl, 1, 200, "s");
         S("pożar w kadłubie: bot wrócił na fotel po (s)", tDom, 1, 300, "s");
         S("pożar w kadłubie: gaśnica odłożona", y.K.Wl(Kabina.I("GASNICA_2")) ? 1 : 0, 0, 0);

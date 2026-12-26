@@ -253,8 +253,10 @@ def podloga(nazwa, s0, s1, h, otwory, material, opis, krok=0.05):
     return dodaj(nazwa, mesh, material, opis)
 
 
-# schodki 53: z kuchni (0,75) na pokład lotniczy (2,25), prawa strona, wejście od przodu
-SCH_X0, SCH_X1, SCH_S0, SCH_S1 = 0.18, 0.72, 5.72, 6.32   # stroma drabinka: mechanik siedzi tuż za nią (st. 6,55)
+# schodki 53: z lewego przejścia (0,75) w prawo na pokład lotniczy (2,25), w poprzek kadłuba, tuż przed mechanikiem (AN I-1a, SAD s. 85).
+# Lewy tylny róg pokładu nad przejściem jest otwarty. Schodki, ściankę i drzwi rysuje zejscie.py (te same liczby), tu tylko dane chodzenia.
+SCH_X0, SCH_X1, SCH_S0, SCH_S1 = -0.765, -0.265, 6.14, 6.66
+ROG_X, ROG_S = -0.265, 6.10
 podloga("FLOOR_P1_dziob", 0.95, S_W5 - 0.01, H_P1, [], M_SKL,
         "dno dziobu P1 h 0,90 — stanowisko bombardiera (B)")
 podloga("FLOOR_kuchnia", S_W5 + 0.01, S_DZW - 0.01, H_KUCH, [], M_SKL,
@@ -262,8 +264,8 @@ podloga("FLOOR_kuchnia", S_W5 + 0.01, S_DZW - 0.01, H_KUCH, [], M_SKL,
 podloga("FLOOR_podest", S_W5, 4.20, H_PODEST, [], M_SKL,
         "podest pilotów h 2,55, z 2,85–4,20 (K01, B)")
 podloga("FLOOR_lotniczy", 4.20, S_DZW, H_LOTN,
-        [prostokat(SCH_X0, SCH_X1, SCH_S0, SCH_S1)], M_SKL,
-        "pokład lotniczy h 2,25: radio, nawigator, radar, mechanik; otwór schodków 53 (A istnienie, B wysokość)")
+        [prostokat(-1.25, ROG_X, ROG_S, S_DZW + 0.06)], M_SKL,
+        "pokład lotniczy h 2,25: radio, nawigator, radar, mechanik; otwarty róg nad przejściem i schodkami 53 (A istnienie, B wysokość)")
 podloga("FLOOR_glowny", S_DZW + 0.01, S_W33 - 0.01, H_GLOWNY, [], M_SKL,
         "pokład główny P3–P4 h 1,05 (koje, wieżyczka grzbietowa, stanowiska burtowe) (B)")
 
@@ -284,31 +286,11 @@ bm.to_mesh(mm)
 bm.free()
 dodaj("STEP_podest", mm, M_SKL, "czoło stopnia podest→pokład lotniczy, 30 cm (K02, B)")
 
-# schodki 53
-bm = bmesh.new()
-n = 5
-dh = (H_LOTN - H_KUCH) / n
-dl = (SCH_S1 - SCH_S0) / n
-for i in range(n):
-    r = bmesh.ops.create_cube(bm, size=1.0)
-    vs = r["verts"]
-    bmesh.ops.scale(bm, vec=(SCH_X1 - SCH_X0 - 0.04, dl, 0.04), verts=vs)
-    hst = H_KUCH + dh * (i + 1) - 0.02
-    bmesh.ops.translate(bm, vec=((SCH_X0 + SCH_X1) / 2, -(SCH_S0 + dl * (i + 0.5)), hst), verts=vs)
-for xs in (SCH_X0 + 0.01, SCH_X1 - 0.01):  # policzki
-    r = bmesh.ops.create_cube(bm, size=1.0)
-    vs = r["verts"]
-    dlug = math.hypot(SCH_S1 - SCH_S0, H_LOTN - H_KUCH)
-    bmesh.ops.scale(bm, vec=(0.02, dlug, 0.12), verts=vs)
-    kat = math.atan2(H_LOTN - H_KUCH, SCH_S1 - SCH_S0)
-    bmesh.ops.rotate(bm, cent=(0, 0, 0), matrix=Matrix.Rotation(-kat, 3, "X"), verts=vs)
-    bmesh.ops.translate(bm, vec=(xs, -(SCH_S0 + SCH_S1) / 2, (H_KUCH + H_LOTN) / 2 - 0.04), verts=vs)
+# schodki 53, ścianka i drzwi (bryły: zejscie.py)
 NAV["podlogi"].append({"nazwa": "LADDER_53", "s": [SCH_S0, SCH_S1], "h": H_KUCH, "x": [SCH_X0, SCH_X1],
-                       "profil": [[SCH_S0, H_LOTN], [SCH_S1, H_KUCH]]})   # wznosi się do dziobu; bryłę rysuje zejscie.py, tę poniżej gra ukrywa
-mm = bpy.data.meshes.new("LADDER_53")
-bm.to_mesh(mm)
-bm.free()
-dodaj("LADDER_53", mm, M_SKL, "schodki 53 kuchnia → pokład lotniczy, prawa strona (A istnienie [AN], C kształt)")
+                       "profil_x": [[SCH_X0, H_KUCH], [SCH_X1, H_LOTN]]})
+NAV["drzwi_pokladu"] = [ROG_X, -0.235, 6.12, 6.68, H_LOTN, 3.72]
+NAV["przeszkody_zejscie"] = [[-1.2, -0.235, 6.06, 6.12, H_LOTN, 3.78], [ROG_X, -0.235, 6.68, 7.09, H_LOTN, 3.78]]
 
 # pomost 76 w tunelu ogonowym: deska 0,50 m 0,25 nad dnem, od wr. 33 do wieżyczki ogonowej
 S_KON = 22.9

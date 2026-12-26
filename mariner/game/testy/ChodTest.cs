@@ -120,7 +120,7 @@ static class ChodTest
         Program.Sprawdz("zatrzymanych mniej niż dawniej, stosunek", (double)noweStoi / stareStoi, 0, 0.97);
         Program.Sprawdz("idąc prosto w ścianę nie zjeżdża w bok, udział prób", (double)wbok / prob, 0, 0.02);
         {   // schodki 53: w pionie ≤ 0,7 m/s jak dotąd
-            double nach = wn.Nachylenie(0.45, 6.0, wn.Podloga(0.45, 6.0, 1.6) ?? 0);
+            double nach = wn.Nachylenie(-0.5, 6.4, wn.Podloga(-0.5, 6.4, 1.6) ?? 0);
             Program.Sprawdz("schodki 53: prędkość w pionie", nach * ChodGracza.Predkosc * Math.Min(1, ChodGracza.PionSchodki / (ChodGracza.Predkosc * nach)), 0.6, 0.71, "m/s");
         }
     }

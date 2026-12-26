@@ -192,6 +192,8 @@ void fragment() {
 			// schodki 53 (z policzkami wystającymi pod pokład): jest ZEJSCIE.glb
 			if (poz_m.z > 5.661 && poz_m.z < 6.39 && poz_m.y > 0.752 && poz_m.y < 2.2195 && poz_m.x > 0.179 && poz_m.x < 0.721) discard;
 			if (poz_m.z > 5.7205 && poz_m.z < 6.3195 && poz_m.y > 2.2 && poz_m.y < 2.26 && poz_m.x > 0.1802 && poz_m.x < 0.7198) discard;
+			// lewy tylny róg pokładu lotniczego nad przejściem ze schodkami 53 (zejscie.py: XK, S0)
+			if (poz_m.z > 6.10 && poz_m.z < 7.09 && poz_m.y > 2.17 && poz_m.y < 2.26 && poz_m.x < -0.265) discard;
 		} else if (otwor_dziobu(poz_m) || w_wlazie(poz_m)) discard;
 	}
 	bool lewe = poz_m.x < 0.0;

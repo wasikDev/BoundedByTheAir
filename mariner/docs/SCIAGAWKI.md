@@ -24,14 +24,14 @@ przełazi, w drzwi grodzi trafia sama. Kamera obraca się razem z nią. Gdy samo
 Przy ponad ~3 g (ranny 2 g, ciężko ranny 1 g) wyrywa z rąk. **Przechył:** od ok. 30° ciągnie cię w bok i kamera się przechyla,
 przy 45° zataczasz się na niższą burtę, od 50° przewracasz się i zjeżdżasz na nią; z Shiftem stajesz na niej nogami, na plecach na suficie. W fotelu masz zapięty pas.
 Przy zataczaniu, upadku i lataniu kamera przechyla się w stronę rzutu; **Ustawienia → Komfort kamery** to wyłącza.
-Kto upadnie na koję, stół albo w zęzę, sam zsuwa się na wolne miejsce i tam wstaje. Otwarta klapa schodków pod nogami = upadek do kuchni.
+Kto upadnie na koję, stół albo w zęzę, sam zsuwa się na wolne miejsce i tam wstaje.
 Do drzwi grodzi wystarczy iść mniej więcej prosto — postać sama trafia w otwór. Na stromych schodkach idzie się wolniej.
 Szybkę boczną przy pilocie, włazy w dachu kabiny, włazy dziobu i burtowe otwiera klik w uchwyt. Przed startem zamknąć: przez dziób chlapie woda.
 **Burza rzuca stojącymi:** nagły podmuch wybija z równowagi, najmocniej w ogonie, w kabinie prawie wcale. Trzymaj Shift albo usiądź.
 **Zabity w fotelu:** stań obok i trzymaj **F** ok. 2,5 s, żeby go ściągnąć; potem F — siadasz. Stanowisko (poza pilotem) może też przejąć bot.
 **Strzelec burtowy** ma pas: rzuty wychylają go i zbijają celowanie, a przy prawie zerowym g wisi i nie strzela.
 Woda w kadłubie spowalnia (po pas ok. 2,5 raza). Obok innego gracza w przejściu można się przecisnąć, ale wolno.
-**Bot-mechanik** idzie do naprawy pieszo (do ogona ok. 20 s), otwiera i zamyka klapę schodków; w tym czasie nikt nie obsługuje jego pulpitu.
+**Bot-mechanik** idzie do naprawy pieszo (do ogona ok. 20 s), otwiera i zamyka drzwi na schodki; w tym czasie nikt nie obsługuje jego pulpitu.
 Leżący, lecący i wiszący gracze wyglądają u innych jak bezwładne ciało (ragdoll liczony u każdego tylko do wyglądu).
 
 ## Połączenie (Hamachi) i głos
@@ -121,8 +121,8 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 
 ## Mechanik
 
-- Schodki do kuchni tuż przed fotelem mechanika mają klapę: zamknięta (domyślnie) = zwykła podłoga, kliknij uchwyt, żeby otworzyć (kładzie się płasko na pokładzie). Schodzi się od strony radia, na dole staje się przy pompach ręcznych.
-  Schodzi się od strony fotela; od przodu i z boku do otworu się nie wpada. Pod kanałem nad stanowiskiem (lewa strona) idzie się schylonym.
+- Do kuchni i na rufę schodzi się drzwiami po lewej, za stołem nawigatora, tuż przed mechanikiem: kliknij skrzydło albo klamkę, żeby otworzyć.
+  Schodki prowadzą do lewego przejścia: do przodu kuchnia, do tyłu pokład główny, w prawo pompy ręczne. Pod kanałem nad stanowiskiem (lewa strona) idzie się schylonym.
 - Rozruch z zimnego (wiersz TY prowadzi): wszystkie wyłączniki szyny OFF → **BATTERY ON** → szyna 1–6, 10, 11, RADIO POWER →
   zawory silników SERVICE TANK, kadłub FORWARD, skrzydła AUTOMATIC → PROP POWER, INVERTER, termometry → agregat (zapłon, paliwo,
   linka pod sufitem za dźwigarem) → AUX GEN → po „BOTH” pilotów: booster NORMAL, IDLE CUT-OFF, pompka 1–2 s, rozrusznik trzymaj,

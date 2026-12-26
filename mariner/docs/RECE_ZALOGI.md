@@ -14,7 +14,7 @@ Własnych rąk w widoku z oczu nie widać (gra nie rysuje własnego ciała); wł
 `--headless --solo --audyt-siegania=plik.tsv` (ok. 15 s): dla każdego stanowiska i elementu brakująca odległość palców siatki, przez które przechodzi oś ręki, i kolumna `tyl`: o ile metrów pośladki cofnęły się względem siedzenia prosto.
 Zrzuty: `--siega=stanowisko:ELEMENT,…` (dłoń bota leży na elemencie). Próby sieci: `--log-rece`.
 
-Stan 2026-12-24: wszystkie elementy przy fotelach w zasięgu (brakuje poniżej 2 cm), poza klapą WLAZ_53 z fotela mechanika (12,5 cm, klapa za oparciem).
+Stan 2026-12-24: wszystkie elementy przy fotelach w zasięgu (brakuje poniżej 2 cm). Drzwi WLAZ_53 (od 2026-12-26) otwiera się, stojąc przy nich.
 Przenikanie: szuflada i kompas nawigatora (ręka przechodzi przez blat), kilka dalekich elementów pulpitu pilotów i panelu mechanika. Ręka i ciało omijają przeszkody tylko łukiem, bez wykrywania kolizji.
 
 ## Zgadnięte
