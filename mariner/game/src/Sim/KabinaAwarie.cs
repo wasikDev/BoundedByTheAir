@@ -23,6 +23,13 @@ public static partial class Kabina
         P("FE_ODLODZ_SKRZ", "Odladzacze skrzydeł i usterzenia (surface de-icer)", 0, "OFF", "ON");
         P("WLAZ_53", "Drzwi na schodki do kuchni (lewa burta, za stołem nawigatora)", 0, "ZAMKNIĘTE", "OTWARTE");
         M("RADIO_LAMPY", "Skrzynka lamp zapasowych — wymień lampę (trzymaj; urządzenie wyłączone)");
+        // kuchnia (Sim/Kuchnia.cs, Gra/KuchniaGra.cs); naczynia i racje: jedno kliknięcie idzie do hosta jako polecenie, stan pokazuje telemetria
+        string[] palnik = { "OFF", "LOW — trzyma ciepło", "MEDIUM — gotuje", "HIGH — gotuje szybko" };
+        P("KU_PALNIK_1", "Palnik z imbrykiem (kuchenka, szyna 12)", 0, palnik);
+        P("KU_PALNIK_2", "Palnik z garnkiem (kuchenka, szyna 12)", 0, palnik);
+        M("KU_IMBRYK", "Imbryk z kawą (kuchnia)");
+        M("KU_GARNEK", "Garnek z gulaszem (kuchnia)");
+        M("KU_RACJE", "Racje — czekolada (kuchnia, półka)");
         for (int i = od; i < Def.Count; i++)
         {
             var d = Def[i];

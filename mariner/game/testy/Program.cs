@@ -72,6 +72,7 @@ static class Program
             ["start_kadlub"] = () => StartKadlubTest.Uruchom(geo),   // pękanie dna przy rozbiegu (warunki jak w grze)
             ["poza_samolotem"] = () => PozaSamolotemTest.Uruchom(geo),   // wyjście na skrzydło, pływanie, łowienie
             ["rozkazy"] = () => { BotyTest.Rozkazy(); BotyTest.Pytania(geo); },   // kartka pytań i rozkazów pod Tab, kilkanaście sekund
+            ["kuchnia"] = () => KuchniaTest.Uruchom(geo),   // palniki, kawa i gulasz, skutki, sekundy
             ["emocje"] = () => EmocjeTest.Uruchom(geo),   // strach i morale załogi, kilka sekund
             ["boty"] = () => BotyTest.Uruchom(geo),   // boty na wolnych stanowiskach
             ["bot_pilot"] = () => BotPilotTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok)),   // 2. pilot-bot prowadzi, gdy pilot wstanie
@@ -108,7 +109,7 @@ static class Program
         foreach (var kv in t)
             if ((Calosc(kv.Key) && kv.Key != "odsluch" && kv.Key != "silnik_podglad" && kv.Key != "przebieg" && kv.Key != "bot_pilot_ziarna" && kv.Key != "woda_ruch_tabela" && kv.Key != "burza_tabela") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
         bledy += SystemyTest.Bledy + AwarieFTest.Bledy + UstawieniaTest.Bledy;
-        bledy += PrzegladFizykiTest.Bledy + EmocjeTest.Bledy;
+        bledy += PrzegladFizykiTest.Bledy + EmocjeTest.Bledy + KuchniaTest.Bledy;
         bledy += OmowienieTest.Bledy + ZimnyTest.Bledy + MorseTest.Bledy + NasluchTest.Bledy + KmTest.Bledy + WrogTest.Bledy + UzbrojenieTest.Bledy + StartKadlubTest.Bledy + PostawaTest.Bledy + GlosyTest.Bledy + InterkomGlosTest.Bledy + PrzelacznikiTest.Bledy + BotyTest.Bledy + AtoleTest.Bledy + MisjaCalaTest.Bledy + RanyTest.Bledy + WlazyTest.Bledy + PozaSamolotemTest.Bledy + ProwadzenieTest.Bledy + ObronaTest.Bledy + NaprawaTest.Bledy + BazaTest.Bledy;
         Console.WriteLine(bledy == 0 ? "WYNIK: OK" : $"WYNIK: {bledy} niezgodności");
         return bledy == 0 ? 0 : 1;
@@ -274,6 +275,7 @@ static class Program
         var d = Idz((-0.4, 0.75, 6.5), 0, -0.02, 60);      // przez drzwi 11 (po lewej) do s 5,3
         var d1 = Idz(d, 0, -0.02, 150);                    // dalej po lewej: drzwi 5 są w osi → zatrzymuje gródź
         Sprawdz("kuchnia: drzwi 11 po lewej tak, gródź 5 poza osią nie, stacja", d1.s, 2.86, 3.2, "m");
+        d = Idz(d, 0, -0.02, 30);                          // minąć kuchenkę (x 0,02–0,56, s 5,14–5,62; kuchnia.py)
         d = Idz(d, 0.02, 0, 20);                           // na oś
         d = Idz(d, 0, -0.02, 200);
         Sprawdz("kuchnia → drzwi 5 w osi → dno dziobu, stacja", d.s, 0.9, 2.6, "m");

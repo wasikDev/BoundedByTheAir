@@ -138,11 +138,11 @@ Kod: `src/Sim/KabinaObwody.cs`, `src/Sim/SystemyMechanikObwody.cs`.
   przypadków pożar przy stanowisku radia. Temperatura kabiny: OAT +7 °C (bez wentylacji) / +3 °C, z nagrzewnicą do +28 °C.
   Poniżej 5 °C meldunki „marzniemy” (gniazdo 28-18 = kombinezony grzewcze je wyłącza), powyżej 33 °C bez wentylacji — duszno.
 - **Oświetlenie przedziałów**: szyna 8 + D2, pokrętło 37: FULL / DIM / RED (nocne) / OFF. Bez prądu słabe światło dzienne.
-- **Kuchenka** (szyna 12, 30 A): po 8 min meldunek o gorącym posiłku. **Gniazdo 28-18**: 15 A, kombinezony grzewcze.
+- **Kuchenka** (szyna 12, do 22 A na palnik): gotuje się ręcznie w kuchni, patrz [KUCHNIA.md](KUCHNIA.md). **Gniazdo 28-18**: 15 A, kombinezony grzewcze.
 - **26-6 DEFUEL HULL TANKS**: pompy przetłaczające zrzucają wybrany zbiornik kadłubowy za burtę (20 gal/min na pompę).
   **26-5 DRAIN WING TANK**: pompa przepompowuje swoje skrzydło do wybranego zbiornika kadłubowego, silnik nie ma paliwa.
 - **Manometr odladzaczy 27-23**: ok. 8 psi pulsująco przy włączonych odladzaczach skrzydeł i pracującym silniku.
-- Pobór prądu nowych odbiorników liczony do szyny (wentylatory 12 A, nagrzewnica 8 A, lampy 4–10 A, kuchenka 30 A).
+- Pobór prądu nowych odbiorników liczony do szyny (wentylatory 12 A, nagrzewnica 8 A, lampy 4–10 A, kuchenka do 44 A).
 
 ## Poprzedni model tablic (2026-12-24, nieużywany)
 

@@ -16,7 +16,7 @@ uruchomić go ponownie; na końcu sprawdza, czy nic nie wystaje na zewnątrz (do
 
 **Wartości zgadnięte:** rozstaw wręg 0,40–0,50 m, przekroje blach, liczba podłużnic, przebieg rurek i kabli, drobne wymiary
 karabinów, kształt skrzynki amunicji, odcień zieleni (#687552), wymiary pomostu i prowadnic oraz ich wysokość w wąskiej
-części tunelu, wyposażenie kuchni i koi, kolor i grubość ramek okienek.
+części tunelu, wyposażenie kuchni (od 2026-12-26 osobny model, [KUCHNIA.md](KUCHNIA.md)) i koi, kolor i grubość ramek okienek.
 
 **Zostało:** karabiny wieżyczki dziobowej (stary model), duża skrzynka amunicji pod sufitem z rys. 64 i płyta pancerna przy
 włazie, skrzynia kamery na początku tunelu bez faktury.
