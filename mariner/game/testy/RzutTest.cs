@@ -64,6 +64,39 @@ static class RzutTest
             S("najpierw leci, dopiero potem leży", tLezy, 0.5, czas + 3, "s"); S("wstał", tWstal, tLezy + 1, tLezy + 6, "s");
             S("oczy: największy ruch na klatkę 1/60 s", skok, 0, 0.17, "m"); S("oczy poza kadłubem albo pod podłogą (klatek)", poza, 0, 0);
         }
+        foreach (bool lim in new[] { false, true })
+        {   // stawy: postać widziana z boku, rzucana w 40 kierunkach; bez limitów tylko do porównania
+            var los = new Random(8); int klatek = 0, zle = 0, wKadlubie = 1; double max = 0, kosc = 0, drzy = 0, drzyMax = 0; int punktow = 0, drzacych = 0; var sw = new System.Diagnostics.Stopwatch();
+            for (int k = 0; k < 40; k++)
+            {
+                var st = new W3(0, 1.05, 13.8); double kat = los.NextDouble() * Math.Tau, yaw = los.NextDouble() * Math.Tau;
+                var p = new PostawaZalogi(); var r = new RagdollZalogi { Limity = lim }; r.ZPostawy(st, yaw); bool rusza = false;
+                for (int i = 0; i < 180; i++)
+                {
+                    double g = i is > 10 and < 28 ? 1.4 * Jedn.G : 0; var f = new W3(-Math.Cos(kat) * g, Jedn.G, -Math.Sin(kat) * g);
+                    st = Krok(p, f, cm, wn, st);
+                    if (p.S == PostawaZalogi.Stan.Stoi) { if (rusza) break; continue; }
+                    rusza = true; bool lezy = p.S == PostawaZalogi.Stan.Upadl;
+                    sw.Start(); r.Krok(Dt, -f, lezy ? st + new W3(0, 0.16, 0) : p.Srodek, lezy ? 0.06 : 0.25, null, wn); var rys = r.DoRysowania(); sw.Stop();
+                    klatek++; double prz = r.Przekroczenie(); if (prz > 15) zle++; max = Math.Max(max, prz);
+                    foreach (var (a, b, l) in new[] { (RagdollZalogi.BiodroL, RagdollZalogi.KolanoL, 0.45), (RagdollZalogi.KolanoP, RagdollZalogi.StopaP, 0.45) }) kosc = Math.Max(kosc, Math.Abs((r.P[a] - r.P[b]).Dl - l));
+                    foreach (var q in r.P) if (!(Math.Abs(q.X) <= wn.PolSzer(q.Z, q.Y) + 0.02)) wKadlubie = 0;
+                }
+                // potem leży 3 s nieprzytomny; w ostatniej sekundzie droga minus przesunięcie = drganie (powolne układanie się jest w porządku)
+                W3[] pp = r.DoRysowania(), p0 = pp; var droga = new double[RagdollZalogi.Ile];
+                for (int i = 0; i < 180; i++)
+                {
+                    r.Krok(Dt, new W3(0, -Jedn.G, 0), st + new W3(0, 0.16, 0), 0.06, null, wn); var rys = r.DoRysowania();
+                    if (i < 120) p0 = rys; else for (int q = 0; q < rys.Length; q++) droga[q] += (rys[q] - pp[q]).Dl;
+                    pp = rys;
+                }
+                for (int q = 0; q < pp.Length; q++) { double m = 1000 * (droga[q] - (pp[q] - p0[q]).Dl) / 60; drzy += m; punktow++; if (m > 3) drzacych++; drzyMax = Math.Max(drzyMax, m); }
+            }
+            Console.WriteLine($"  stawy, {(lim ? "z limitami" : "bez limitów")}: poza zakresem o ponad 15° {100.0 * zle / klatek:F0}% klatek, najwięcej {max:F0}°, kości ±{kosc:F2} m, leżący drży {drzy / punktow:F1} (ponad 3: {100.0 * drzacych / punktow:F0}% punktów, najgorszy {drzyMax:F0}) mm/klatkę, {sw.Elapsed.TotalMilliseconds / klatek:F3} ms");
+            if (!lim) continue;
+            S("stawy poza zakresem o ponad 15° (ułamek klatek)", (double)zle / klatek, 0, 0.05); S("kości trzymają długość", kosc, 0, 0.12, "m"); S("ragdoll w kadłubie (1)", wKadlubie, 1, 1);
+            S("leżący nie drga", drzy / punktow, 0, 1.5, "mm/klatkę"); S("koszt na klatkę", sw.Elapsed.TotalMilliseconds / klatek, 0, 0.25, "ms");
+        }
         {   // różne miejsca i kierunki: nikt się nie klinuje, oczy nie wychodzą
             var los = new Random(5); int nieWstal = 0, poza = 0, n = 0; double najdl = 0;
             for (int k = 0; k < 150; k++)

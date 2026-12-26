@@ -140,7 +140,8 @@ public partial class Gra
 
     static void UstawZRagdolla(Node3D a, RagdollZalogi r)
     {
-        Vector3 P(int i) => V3(r.P[i]);
+        var pkt = r.DoRysowania();
+        Vector3 P(int i) => V3(pkt[i]);
         a.Transform = Transform3D.Identity;
         var prawo = P(RagdollZalogi.BarkP) - P(RagdollZalogi.BarkL);
         var tb = new Transform3D(OsY(P(RagdollZalogi.Kark) - P(RagdollZalogi.Miednica), prawo), P(RagdollZalogi.Miednica));
@@ -153,19 +154,21 @@ public partial class Gra
             foreach (var (lit, bark, lokiec, dlon) in new[] { ("L", RagdollZalogi.BarkL, RagdollZalogi.LokiecL, RagdollZalogi.DlonL), ("P", RagdollZalogi.BarkP, RagdollZalogi.LokiecP, RagdollZalogi.DlonP) })
                 if (bi.GetNodeOrNull<Node3D>("Reka" + lit) is Node3D rk)
                 {
-                    var tr = new Transform3D(OsY(P(bark) - P(lokiec), prawo), P(bark));
+                    var os = V3(RagdollZalogi.OsZawiasu(pkt, bark, lokiec, dlon, 1));   // bez tego ręka uniesiona w bok skręcała się wokół własnej osi
+                    var tr = new Transform3D(OsY(P(bark) - P(lokiec), os), P(bark));
                     rk.Transform = inv * tr;
                     if (rk.GetNodeOrNull<Node3D>("Przedramie") is Node3D pr)
-                        pr.Transform = tr.AffineInverse() * new Transform3D(OsY(P(lokiec) - P(dlon), prawo), P(lokiec));
+                        pr.Transform = tr.AffineInverse() * new Transform3D(OsY(P(lokiec) - P(dlon), os), P(lokiec));
                 }
         }
         foreach (var (lit, biodro, kolano, stopa) in new[] { ("L", RagdollZalogi.BiodroL, RagdollZalogi.KolanoL, RagdollZalogi.StopaL), ("P", RagdollZalogi.BiodroP, RagdollZalogi.KolanoP, RagdollZalogi.StopaP) })
             if (a.GetNodeOrNull<Node3D>("Udo" + lit) is Node3D ud)
             {
-                var tu = new Transform3D(OsY(P(biodro) - P(kolano), prawo), P(biodro));
+                var os = V3(RagdollZalogi.OsZawiasu(pkt, biodro, kolano, stopa, -1));
+                var tu = new Transform3D(OsY(P(biodro) - P(kolano), os), P(biodro));
                 ud.Transform = tu;
                 if (ud.GetNodeOrNull<Node3D>("Lydka") is Node3D ly)
-                    ly.Transform = tu.AffineInverse() * new Transform3D(OsY(P(kolano) - P(stopa), prawo), P(kolano));
+                    ly.Transform = tu.AffineInverse() * new Transform3D(OsY(P(kolano) - P(stopa), os), P(kolano));
             }
         if (a.GetNodeOrNull<Label3D>("Nazwa") is Label3D l) l.Position = P(RagdollZalogi.Miednica) + new Vector3(0, 0.7f, 0);
     }
