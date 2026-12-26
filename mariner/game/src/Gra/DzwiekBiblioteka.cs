@@ -241,6 +241,18 @@ public partial class Dzwiek
         p.Finished += p.QueueFree;
     }
 
+    /// <summary>Ciało rzucone o podłogę albo burtę (v m/s): tępy huk z biblioteki kroków i uderzeń, niżej i głośniej przy mocniejszym. Na słuch (C).</summary>
+    public void Lomot(double v)
+    {
+        double m = Math.Clamp((v - 0.9) / 4, 0, 1);
+        foreach (var (nazwa, glos, ton) in new[] { ($"krok_{losKrok.Next(4)}", 0.7 + 0.6 * m, 0.62 - 0.12 * m), ("woda_huk_dna", 0.15 + 0.45 * m, 1.5 - 0.3 * m) })
+        {
+            if (Nagr(nazwa) is not { } s) continue;
+            var p = new AudioStreamPlayer { Stream = s, Bus = Ustawienia.SzynaEfekty, VolumeDb = Db(glos), PitchScale = (float)(ton * (0.94 + 0.12 * losKrok.NextDouble())) };
+            AddChild(p); p.Play(); p.Finished += p.QueueFree;
+        }
+    }
+
     void UderzenieFali(float sila, bool wKabinie)
     {
         var s = sila > 0.55f ? Nagr("woda_uderzenie_mocne") ?? sUderzenie : sUderzenie;

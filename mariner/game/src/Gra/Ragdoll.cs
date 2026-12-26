@@ -22,7 +22,7 @@ public partial class Gra
         if (!sprawny && fotel >= 0) { RagdollFotel(a, fotel, stopy, yaw, pitch); return true; }
         if (postawa == 0 || !wn.Jest)
         {
-            if (ragdolle.Remove(a)) PrzywrocCzesci(a);
+            if (ragdolle.Remove(a)) { ZapamietajLezacego(a); PrzywrocCzesci(a); }
             return false;
         }
         if (!ragdolle.TryGetValue(a, out var r)) { r = new RagdollZalogi(); r.ZPostawy(W(stopy), yaw); ZBiezacejPozy(a, r, stopy, sprawny); ragdolle[a] = r; }
@@ -38,6 +38,32 @@ public partial class Gra
         if (!r.Skonczone()) r.ZPostawy(W(stopy), yaw);
         UstawZRagdolla(a, r);
         return true;
+    }
+
+    // wstawanie (2026-12-26): do tego dnia postać z ragdolla w jednej klatce stała wyprostowana; teraz przechodzi z ułożenia, w jakim leżała
+    const float CzasWstawania = 0.7f;   // s (C)
+    static readonly string[] CzesciPostaci = { "Biodra", "Biodra/Glowa", "Biodra/RekaL", "Biodra/RekaP", "Biodra/RekaL/Przedramie", "Biodra/RekaP/Przedramie", "UdoL", "UdoP", "UdoL/Lydka", "UdoP/Lydka" };
+    readonly Dictionary<Node3D, (Transform3D[] T, float Wiek)> wstajacy = new();
+
+    void ZapamietajLezacego(Node3D a)
+    {
+        var t = new Transform3D[CzesciPostaci.Length + 1];
+        t[^1] = a.Transform;
+        for (int i = 0; i < CzesciPostaci.Length; i++) t[i] = a.GetNodeOrNull<Node3D>(CzesciPostaci[i])?.Transform ?? Transform3D.Identity;
+        wstajacy[a] = (t, 0);
+    }
+
+    /// <summary>Po UstawAwatar: miesza pozę leżącą ze stojącą. Części przyczepione do korzenia (biodra, uda) są w ragdollu w układzie wnętrza.</summary>
+    void WstajeAwatar(Node3D a, int fotel)
+    {
+        if (!wstajacy.TryGetValue(a, out var w)) return;
+        float wiek = w.Wiek + (float)GetProcessDeltaTime(), k = Mathf.SmoothStep(0, 1, wiek / CzasWstawania);
+        if (fotel >= 0 || k >= 1 || a.GetNodeOrNull<Node3D>("Biodra") is not Node3D b || (w.T[^1] * w.T[0]).Origin.DistanceTo(a.Transform * b.Position) > 2) { wstajacy.Remove(a); return; }
+        wstajacy[a] = (w.T, wiek);
+        var doKorzenia = a.Transform.AffineInverse() * w.T[^1];
+        for (int i = 0; i < CzesciPostaci.Length; i++)
+            if (a.GetNodeOrNull<Node3D>(CzesciPostaci[i]) is Node3D n)
+                n.Transform = (CzesciPostaci[i] is "Biodra" or "UdoL" or "UdoP" ? doKorzenia * w.T[i] : w.T[i]).InterpolateWith(n.Transform, k);
     }
 
     static readonly (int Pkt, string Wezel, Vector3 P)[] PunktyPostaci =

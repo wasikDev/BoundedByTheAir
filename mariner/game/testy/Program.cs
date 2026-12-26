@@ -54,6 +54,7 @@ static class Program
             ["obrona"] = () => ObronaTest.Uruchom(geo),   // działa przeciwlotnicze okrętu
             ["okret_blisko"] = () => ObronaTest.OkretBlisko(geo),   // polecenie testowe z menu: okręt przed dziobem
             ["postawa"] = () => PostawaTest.Uruchom(geo),   // załoga stojąca przy przeciążeniach
+            ["rzut"] = () => RzutTest.Uruchom(geo),   // rzucanie załogą: lot, uderzenia, turlanie, wstawanie
             ["bujanie"] = () => ChodTest.Bujanie(geo),   // manewry i turbulencja wobec idącego
             ["chod"] = () => ChodTest.Uruchom(geo),   // chód gracza: rozpęd, omijanie narożników, kołysanie
             ["drazek"] = () => DrazekTest.Uruchom((co, ok) => Spr(co, ok)),   // drążek myszą
@@ -108,7 +109,7 @@ static class Program
             if ((Calosc(kv.Key) && kv.Key != "odsluch" && kv.Key != "silnik_podglad" && kv.Key != "przebieg" && kv.Key != "bot_pilot_ziarna" && kv.Key != "woda_ruch_tabela" && kv.Key != "burza_tabela") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
         bledy += SystemyTest.Bledy + AwarieFTest.Bledy + UstawieniaTest.Bledy;
         bledy += PrzegladFizykiTest.Bledy + EmocjeTest.Bledy;
-        bledy += OmowienieTest.Bledy + ZimnyTest.Bledy + MorseTest.Bledy + NasluchTest.Bledy + KmTest.Bledy + WrogTest.Bledy + UzbrojenieTest.Bledy + StartKadlubTest.Bledy + PostawaTest.Bledy + GlosyTest.Bledy + InterkomGlosTest.Bledy + PrzelacznikiTest.Bledy + BotyTest.Bledy + AtoleTest.Bledy + MisjaCalaTest.Bledy + RanyTest.Bledy + WlazyTest.Bledy + PozaSamolotemTest.Bledy + ProwadzenieTest.Bledy + ObronaTest.Bledy + NaprawaTest.Bledy;
+        bledy += OmowienieTest.Bledy + ZimnyTest.Bledy + MorseTest.Bledy + NasluchTest.Bledy + KmTest.Bledy + WrogTest.Bledy + UzbrojenieTest.Bledy + StartKadlubTest.Bledy + PostawaTest.Bledy + RzutTest.Bledy + GlosyTest.Bledy + InterkomGlosTest.Bledy + PrzelacznikiTest.Bledy + BotyTest.Bledy + AtoleTest.Bledy + MisjaCalaTest.Bledy + RanyTest.Bledy + WlazyTest.Bledy + PozaSamolotemTest.Bledy + ProwadzenieTest.Bledy + ObronaTest.Bledy + NaprawaTest.Bledy;
         Console.WriteLine(bledy == 0 ? "WYNIK: OK" : $"WYNIK: {bledy} niezgodności");
         return bledy == 0 ? 0 : 1;
     }

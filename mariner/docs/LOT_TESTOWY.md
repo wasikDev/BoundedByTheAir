@@ -341,3 +341,10 @@ Punkt wyjścia: użytkownik wybrał „Ruch i odczucie lotu” jako to, co najba
 - **Zgadnięte:** siła i częstość chlustów, wzmocnienie wstrząsu, brzmienie obu nowych dźwięków, miękkość liny kotwicznej. Dryf ok. 9 % wiatru to
   wynik oporów, nie pomiar PBM.
 - Testy: `woda_ruch`; tabela dryfu na żądanie: `woda_ruch_tabela`. Zrzuty: `chlust=wiek[,siła[,strona]]` w `--ujecia_walki`.
+
+## Rzucanie załogą (2026-12-26)
+
+Kto traci równowagę, leci zamiast od razu leżeć: szarpnięcie i przechył nadają mu prędkość (do 3,5 m/s), ciało obraca się, odbija od podłogi,
+burt i mebli, turla się, a po ok. 1,2 s spokoju podnosi się na kolana i wstaje. Progi upadku i protokół sieci bez zmian; inni gracze widzą
+ragdoll, który wstaje płynnie (0,7 s). Kod: `game/src/Sim/PostawaRzut.cs` (wszystkie liczby zgadnięte, na górze pliku), test `rzut`.
+Zrzuty: `--rzut=gx,gz,czas --rzut_obok=x,h,s --poz=… --zrzut=katalog/x.png` z `--fixed-fps 20` (`GraRzutProba.cs`).
