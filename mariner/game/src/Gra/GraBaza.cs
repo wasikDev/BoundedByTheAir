@@ -1,0 +1,120 @@
+// Początek misji na lądzie: gracz stoi w baraku odpraw na Darrit, słucha oficera, idzie na molo i motorówką płynie do samolotu.
+// Chodzenie: Sim/PozaSamolotem.cs (NaLadzie) z podłogami i ścianami z Sim/BazaLadowa.cs. Każdy gracz liczy siebie; do innych idzie
+// zwykła poza „stoi na lądzie” (postawa 16, położenie w świecie). Treść: Sim/Odprawa.cs. Opis: docs/BAZA_LADOWA.md.
+using System;
+using System.Collections.Generic;
+using Godot;
+using Mariner.Sim;
+
+namespace Mariner.Gra;
+
+public partial class Gra
+{
+    bool bazaCzeka;                 // po starcie: postaw w baraku, gdy przyjdzie pierwszy stan misji
+    bool naBazie;                   // od startu w baraku do wejścia do motorówki
+    bool fotelPoBazie;              // stanowisko wybrane w menu zajmuje dopiero po dopłynięciu
+    List<ZdanieOdprawy>? odprawa; int zdanieNr = -1; double zdanieT, zdanieCzeka; bool odprawaByla;
+    string bazaUjecia = ""; int bazaUjNr = -1, bazaUjKlatki;
+    Label? napisOdprawy;
+
+    ZdanieOdprawy? MowiOficer => odprawa != null && zdanieNr >= 0 && zdanieNr < odprawa.Count ? odprawa[zdanieNr] : null;
+
+    /// <summary>Nowa gra z menu: czy zacząć w bazie (wybór w menu albo --baza); wywoływane w Rozpocznij.</summary>
+    void BazaStart(bool zMenu)
+    {
+        odprawa = null; zdanieNr = -1; odprawaByla = false; naBazie = false;
+        bazaCzeka = BazaLadowa.Jest && zew != null && (bazaFlaga || zMenu && hud.StartWBazie);
+        if (bazaCzeka && startFotel) { startFotel = false; fotelPoBazie = true; } else fotelPoBazie = false;
+    }
+    bool bazaFlaga;
+    const float AdaptacjaBaraku = 1.8f;   // oko w baraku otwiera się jak w jasnym przedziale kadłuba (zgadnięte)
+
+    void KrokBazy(double dt)
+    {
+        if (zew == null || ostatniaTel is not { } t || t.Length < Tel.Ile) return;
+        if (bazaCzeka)
+        {
+            bazaCzeka = false;
+            // dołączający do trwającego lotu trafia od razu na pokład
+            if ((int)t[Tel.MisjaEtap] != (int)EtapMisji.Odprawa) { if (fotelPoBazie) startFotel = true; fotelPoBazie = false; Meldunek("Lot już trwa, wchodzisz od razu na pokład."); return; }
+            naBazie = true; zew.PostawNaLadzie(BazaLadowa.Swiat(BazaLadowa.StartGracza + new W3(0.7 * ((siec.MojeId % 4) - 1.5) * (siec.Gracze.Count > 1 ? 1 : 0), 0, 0)), RamaKlatki());
+            kursPoprz = KursKlatki();   // KrokPoza poprawia patrzenie o obrót samolotu od ostatniej klatki, tu ma być zero
+            ja.Poz = V3(zew.M); ja.Yaw = Mathf.Wrap(-(float)BazaLadowa.KursStartu - KursKlatki(), -Mathf.Pi, Mathf.Pi); ja.Pitch = 0; zdanieCzeka = 2.5;
+        }
+        if (!naBazie) return;
+        if (!NaZewnatrz) { naBazie = false; zdanieNr = -1; PokazNapis(""); return; }
+        bool wBaraku = BazaLadowa.WBaraku(zew.Swiat);
+        if (odprawa == null)
+        {
+            odprawa = Odprawa.Zdania(t[Tel.SektorNam], t[Tel.SektorOdl], (int)t[Tel.Atak] / 16, Pogoda.Cel, Pogoda.WiatrZ, Pogoda.WiatrKt, t[Tel.Zegar]);
+            zdanieNr = -1;
+        }
+        if (!wBaraku && zdanieNr >= 0) { zdanieNr = -1; zdanieCzeka = 1e9; }        // wyszedł: oficer przestaje mówić do niego
+        if (wBaraku && zdanieNr < 0 && !odprawaByla && (zdanieCzeka -= dt) <= 0) { zdanieNr = 0; zdanieT = 0; }
+        bool klaw = !hud.Pisze && !hud.MenuWidoczne && !Zewnatrz && przejscieT < 0;
+        if (klaw && wBaraku && Input.IsActionJustPressed("wlaz"))
+        {
+            if (zdanieNr < 0) { zdanieNr = 0; zdanieT = 0; } else { zdanieNr++; zdanieT = 0; }
+        }
+        if (MowiOficer is { } m) { zdanieT += dt; if (zdanieT > m.Czas) { zdanieNr++; zdanieT = 0; } }
+        if (odprawa != null && zdanieNr >= odprawa.Count) { zdanieNr = -1; odprawaByla = true; Meldunek("Koniec odprawy. Wyjdź z baraku i idź ścieżką na molo do motorówki."); }
+        PokazNapis(MowiOficer is { } mz ? "Oficer odpraw: " + mz.Tekst : "");
+    }
+
+    /// <summary>E przy motorówce: rejs do samolotu (na razie ściemnienie). true = klawisz obsłużony.</summary>
+    bool WejdzDoLodzi()
+    {
+        if (!naBazie || zew is not { S: PozaSamolotem.Stan.NaLadzie } || !BazaLadowa.PrzyLodzi(zew.Swiat)) return false;
+        ZacznijPrzejscie(() =>
+        {
+            naBazie = false; zdanieNr = -1; PokazNapis("");
+            PozaReset(); ja.Yaw = ja.Pitch = 0;
+            if (fotelPoBazie) { fotelPoBazie = false; startFotel = true; }
+            Meldunek("Motorówka dobiła do samolotu. Wchodzisz włazem burtowym.");
+        });
+        return true;
+    }
+
+    /// <summary>Podpowiedź na dole ekranu, gdy gracz jest w bazie; null = nie w bazie.</summary>
+    string? PodpowiedzBazy()
+    {
+        if (!naBazie || zew is not { S: PozaSamolotem.Stan.NaLadzie }) return null;
+        if (BazaLadowa.PrzyLodzi(zew.Swiat)) return "E — wsiądź do motorówki i płyń do samolotu";
+        if (MowiOficer != null) return "E — następne zdanie   ·   WASD — idź, Shift — biegnij";
+        if (BazaLadowa.WBaraku(zew.Swiat)) return (odprawaByla ? "E — posłuchaj odprawy jeszcze raz   ·   " : "E — posłuchaj odprawy   ·   ") + "wyjście za tobą";
+        var b = BazaLadowa.Lokalnie(zew.Swiat); double d = Math.Sqrt((b.X + 18) * (b.X + 18) + (b.Z - 63) * (b.Z - 63));
+        return $"Motorówka czeka przy molo, {d:F0} m   ·   WASD — idź, Shift — biegnij";
+    }
+
+    void PokazNapis(string s)
+    {
+        if (napisOdprawy == null)
+        {
+            if (s == "") return;
+            napisOdprawy = new Label { HorizontalAlignment = HorizontalAlignment.Center, VerticalAlignment = VerticalAlignment.Bottom, AutowrapMode = TextServer.AutowrapMode.WordSmart, MouseFilter = Control.MouseFilterEnum.Ignore };
+            napisOdprawy.AnchorLeft = 0.12f; napisOdprawy.AnchorRight = 0.88f; napisOdprawy.AnchorTop = 0.70f; napisOdprawy.AnchorBottom = 0.86f;
+            napisOdprawy.AddThemeFontSizeOverride("font_size", 24); napisOdprawy.AddThemeColorOverride("font_color", new Color(0.97f, 0.94f, 0.84f));
+            napisOdprawy.AddThemeColorOverride("font_outline_color", new Color(0, 0, 0, 0.9f)); napisOdprawy.AddThemeConstantOverride("outline_size", 8);
+            hud.AddChild(napisOdprawy);
+        }
+        napisOdprawy.Text = s; napisOdprawy.Visible = s != "" && !hud.MenuWidoczne;
+    }
+
+    /// <summary>Zrzuty: --baza_ujecia=x,y,z,kurs,pochylenie,zdanie;… (układ bazy, y = oczy, stopnie, zdanie −1 = cisza) → plik_N.png.</summary>
+    bool KrokUjecBazy(out W3 poz, out Basis b)
+    {
+        poz = default; b = Basis.Identity;
+        if (bazaUjecia == "") return false;
+        var l = bazaUjecia.Split(';');
+        if (bazaUjNr < 0 && czasGry >= czekaj && wyspy.Gotowe) { bazaUjNr = 0; bazaUjKlatki = 0; }
+        else if (bazaUjNr >= 0 && ++bazaUjKlatki > 7)
+        {
+            GetViewport().GetTexture().GetImage().SavePng(zrzut.Replace(".png", $"_{bazaUjNr}.png")); GD.Print($"UJECIE_BAZY {bazaUjNr}"); bazaUjKlatki = 0;
+            if (++bazaUjNr >= l.Length) { GD.Print("ZRZUT baza koniec"); bazaUjecia = ""; GetTree().Quit(); return false; }
+        }
+        var p = Array.ConvertAll(l[Math.Max(0, bazaUjNr)].Split(','), x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture));
+        poz = BazaLadowa.Swiat(new W3(p[0], p[1], p[2])); b = new Basis(Vector3.Up, (float)(-p[3] * Jedn.Deg)) * new Basis(Vector3.Right, (float)(p[4] * Jedn.Deg));
+        int zd = p.Length > 5 ? (int)p[5] : -1; zdanieNr = zd; zdanieT = 0; zdanieCzeka = 1e9;
+        return true;
+    }
+}

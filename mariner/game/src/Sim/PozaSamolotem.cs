@@ -77,6 +77,7 @@ public class PozaSamolotem
     public const double CzasLinek = 0.9, CzasCzaszy = 1.6;   // s: wyciąganie czaszy i linek, napełnianie
     public const double Dryf = 1.5, DryfSpadania = 4;        // m/s: ściąganie linek; ułożenie ciała w spadaniu
     public const double MinWysokosc = 25;        // m: niżej linka nic nie da (zwykły skok ze skrzydła do wody)
+    public const double BiegLad = 3.2;           // m/s, bieg w butach po koralu i deskach
     public const double ChodLad = 1.4, Brod = 0.9;   // m/s; m głębokości, do której się brodzi
 
     public Stan S = Stan.Wewnatrz;
@@ -198,6 +199,9 @@ public class PozaSamolotem
 
     public void Reset() { S = Stan.Wewnatrz; V = W3.Zero; Linka = zGory = false; CzasOtwarcia = Plusk = Uderzenie = 0; }
 
+    /// <summary>Na lądzie w punkcie świata (początek misji w bazie).</summary>
+    public void PostawNaLadzie(W3 s, Rama r) { Reset(); S = Stan.NaLadzie; Swiat = s; M = r.Model(s); }
+
     /// <summary>Próby i zrzuty: w powietrzu w punkcie m układu modelu, z czaszą otwartą albo bez.</summary>
     public void PostawWPowietrzu(W3 m, bool czasza, Rama r)
     {
@@ -225,7 +229,7 @@ public class PozaSamolotem
         if (S == Stan.Wewnatrz || dt <= 0) return;
         if (S == Stan.Stoi) KrokStoi(dt, r, ruch, skok, mnoznik, woda);
         else if (S == Stan.Spada) KrokSpada(dt, r, ruch, mnoznik, woda);
-        else if (S == Stan.NaLadzie) KrokLad(dt, r, ruch, mnoznik, woda);
+        else if (S == Stan.NaLadzie) KrokLad(dt, r, ruch, szybko, mnoznik, woda);
         else KrokPlywa(dt, r, ruch, szybko, mnoznik, woda);
     }
 
@@ -306,10 +310,14 @@ public class PozaSamolotem
         Krok1(x, z, 0.01, 0, out _) && Krok1(x, z, -0.01, 0, out _) || Krok1(x, z, 0, 0.01, out _) && Krok1(x, z, 0, -0.01, out _);
 
     /// <summary>Chodzenie po wysepce i brodzenie po rafie; głębiej płynie.</summary>
-    void KrokLad(double dt, Rama r, W3 ruch, double mn, Func<double, double, double> woda)
+    void KrokLad(double dt, Rama r, W3 ruch, bool szybko, double mn, Func<double, double, double> woda)
     {
-        double x = Swiat.X + ruch.X * ChodLad * mn * dt, z = Swiat.Z + ruch.Z * ChodLad * mn * dt, eta = woda(x, z);
-        if (Lad(x, z) is not double h || h < eta - Brod - 0.1) { S = Stan.Plywa; V = W3.Zero; Swiat = new W3(x, eta, z); M = r.Model(Swiat); return; }
+        // rozpęd i hamowanie ok. 0,15 s; bieg (Shift) tylko na lądzie
+        double v = (szybko ? BiegLad : ChodLad) * mn, k = Math.Min(1, dt / 0.15);
+        V = new W3(V.X + (ruch.X * v - V.X) * k, 0, V.Z + (ruch.Z * v - V.Z) * k);
+        var (x, z) = BazaLadowa.Krok(Swiat.X, Swiat.Z, Swiat.Y, V.X * dt, V.Z * dt);   // ściany i krawędzie bazy; poza nią zwykły krok
+        double eta = woda(x, z);
+        if ((BazaLadowa.Teren(x, z) ? BazaLadowa.Wysokosc(x, z, Swiat.Y) : Lad(x, z)) is not double h || h < eta - Brod - 0.1) { S = Stan.Plywa; V = W3.Zero; Swiat = new W3(x, eta, z); M = r.Model(Swiat); return; }
         Droga = Math.Sqrt((x - Swiat.X) * (x - Swiat.X) + (z - Swiat.Z) * (z - Swiat.Z));
         Swiat = new W3(x, Swiat.Y + (h - Swiat.Y) * Math.Min(1, dt / 0.1), z); M = r.Model(Swiat);
     }

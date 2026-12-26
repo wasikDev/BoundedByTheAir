@@ -302,7 +302,7 @@ public partial class Wyspy : Node3D
                 double x = x0 + gx + los.NextDouble() * Krok, z = z0 + gz + los.NextDouble() * Krok;
                 double r1 = los.NextDouble(), r2 = los.NextDouble(), r3 = los.NextDouble(), r4 = los.NextDouble();
                 double d = Odl(x, z);
-                if (d < PasPlazy - 2) continue;
+                if (d < PasPlazy - 2 || BazaLadowa.BezRoslin(x, z, 1.5)) continue;
                 bool brzeg = d < PasPlazy + 9;
                 if (r1 > (brzeg ? 0.45 : 0.08 + 0.92 * Gestosc(x, z))) continue;
                 float sk = (float)(0.72 + 0.46 * r2);
@@ -319,7 +319,7 @@ public partial class Wyspy : Node3D
                 double x = x0 + gx + los.NextDouble() * KrokKrz, z = z0 + gz + los.NextDouble() * KrokKrz;
                 double r1 = los.NextDouble(), r2 = los.NextDouble(), r3 = los.NextDouble();
                 double d = Odl(x, z) + (Szum(x, z, 13) - 0.5) * 8;   // brzeg pasa krzewów nierówny
-                if (d < PasPlazy) continue;
+                if (d < PasPlazy || BazaLadowa.BezRoslin(x, z, 2.5)) continue;
                 bool pas = d < PasPlazy + 13;
                 if (r1 > (pas ? 0.85 : 0.30 * Gestosc(x, z))) continue;
                 float sz = (float)((pas ? 2.0 : 2.4) + 2.2 * r2), wy = (float)((pas ? 1.0 + (d - PasPlazy) * 0.13 : 2.4) + 1.3 * r3);
@@ -447,43 +447,29 @@ public partial class Wyspy : Node3D
     }
 
     // ---------------- baza na lądzie (Darrit) ----------------
-    /// <summary>
-    /// Brzeg laguny na Darrit (północny kraniec pasa Darrit–Uliga–Dalap, wschód Majuro): stara japońska pochylnia
-    /// dla wodnosamolotów, baraki Quonset, maszty radiostacji i radiolatarni BZ. Rozmieszczenie zgadnięte (założenie gry).
-    /// </summary>
+    /// <summary>Darrit (północny kraniec pasa Darrit–Uliga–Dalap): model bazy (BazaWizual.cs), maszty radiostacji i radiolatarni BZ
+    /// oraz wieża ciśnień. Rozmieszczenie zgadnięte (założenie gry).</summary>
     Node3D BazaNaLadzie()
     {
         var w = new Node3D { Name = "BazaDarrit" };
-        // brzeg: od laguny na wschód wzdłuż z = −2300 m (ok. 7,12° N) do pierwszego lądu
-        double xb = 0;
-        if (Atole.Wczytane) while (xb < 6000 && Atole.Rodzaj(xb, -2300) != RodzajTerenu.Lad) xb += 2;
-        xb += 14;   // plaża podnosi się łagodnie: pochylnia wchodzi na pełną wysokość gruntu 25 m od wody
-        pozBazy = new W3(xb, 0, -2300);
-        PozBazyLadowej = pozBazy;
-        var beton = new StandardMaterial3D { AlbedoColor = new Color(0.62f, 0.61f, 0.57f), Roughness = 0.9f };
+        pozBazy = BazaLadowa.Poczatek;
         var blacha = new StandardMaterial3D { AlbedoColor = new Color(0.45f, 0.47f, 0.43f), Roughness = 0.6f, Metallic = 0.3f };
         var ciemny = new StandardMaterial3D { AlbedoColor = new Color(0.18f, 0.18f, 0.17f), Roughness = 0.8f };
         void Dodaj(Mesh m, Vector3 p, Material mt, Vector3 rot = default)
             => w.AddChild(new MeshInstance3D { Mesh = m, Position = p, RotationDegrees = rot, MaterialOverride = mt, VisibilityRangeEnd = 20000 });
-        // pochylnia 14 × 46 m od 2,5 m na lądzie do −1,8 m w lagunie (nachylenie ok. 6°)
-        Dodaj(new BoxMesh { Size = new Vector3(46, 0.4f, 14) }, new Vector3(-12, 0.35f, 0), beton, new Vector3(0, 0, 5.4f));
-        // plac postojowy z betonu
-        Dodaj(new BoxMesh { Size = new Vector3(60, 0.3f, 50) }, new Vector3(38, 2.6f, 0), beton);
-        // baraki Quonset (półwalce 6 × 15 m)
-        for (int i = 0; i < 4; i++)
-            Dodaj(new CylinderMesh { TopRadius = 3, BottomRadius = 3, Height = 15, RadialSegments = 12 }, new Vector3(80 + (i % 2) * 18, 2.5f, -40 + i * 22), blacha, new Vector3(0, 0, 90));
-        // hangar z blachy
-        Dodaj(new BoxMesh { Size = new Vector3(34, 11, 30) }, new Vector3(52, 8, 48), blacha);
-        // maszty radiostacji i radiolatarni BZ (45 m), wieża ciśnień
         Dodaj(new CylinderMesh { TopRadius = 0.15f, BottomRadius = 0.4f, Height = 45, RadialSegments = 6 }, new Vector3(120, 25, -20), ciemny);
-        Dodaj(new CylinderMesh { TopRadius = 0.15f, BottomRadius = 0.4f, Height = 45, RadialSegments = 6 }, new Vector3(120, 25, 60), ciemny);
-        Dodaj(new CylinderMesh { TopRadius = 3, BottomRadius = 3, Height = 5, RadialSegments = 10 }, new Vector3(100, 17, 30), blacha);
-        Dodaj(new CylinderMesh { TopRadius = 0.3f, BottomRadius = 0.3f, Height = 12, RadialSegments = 4 }, new Vector3(100, 8.5f, 30), ciemny);
+        Dodaj(new CylinderMesh { TopRadius = 0.15f, BottomRadius = 0.4f, Height = 45, RadialSegments = 6 }, new Vector3(120, 25, 58), ciemny);
+        Dodaj(new CylinderMesh { TopRadius = 3, BottomRadius = 3, Height = 5, RadialSegments = 16 }, new Vector3(118, 17, 28), blacha);
+        foreach (var (a, b) in new[] { (-2f, -2f), (2f, -2f), (-2f, 2f), (2f, 2f) })
+            Dodaj(new CylinderMesh { TopRadius = 0.12f, BottomRadius = 0.15f, Height = 12.5f, RadialSegments = 6 }, new Vector3(118 + a, 8.5f, 28 + b), ciemny);
+        w.AddChild(Budynki);
         return w;
     }
+    /// <summary>Budynki, molo, ludzie i odprawa na Darrit.</summary>
+    public readonly BazaWizual Budynki = new() { Name = "Budynki" };
 
     /// <summary>Punkt pochylni bazy na Darrit (świat) — mapa, rozkaz.</summary>
-    public static W3 PozBazyLadowej { get; private set; }
+    public static W3 PozBazyLadowej => BazaLadowa.Poczatek;
 
     // ---------------- mapy dla shadera oceanu ----------------
     // R: odległość od krawędzi twardego terenu (rafa + ląd), B: od brzegu lądu — ze znakiem (+ w środku), 0…255 = ±ZasiegMapy;

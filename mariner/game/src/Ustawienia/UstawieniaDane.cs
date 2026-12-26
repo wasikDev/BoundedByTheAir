@@ -34,6 +34,7 @@ public sealed class UstawieniaDane
     public int LicznikFps;                 // 0 wył., 1 klatki/s, 2 szczegółowy (czas klatki, CPU/GPU, 1 % najgorszych, wywołania rysowania)
     public bool Chmury => JakoscChmur > 0;
     // --- misja (menu główne; obowiązuje u hosta i w locie solo) ---
+    public bool StartWBazie = true;        // misja od odprawy na lądzie (Gra/GraBaza.cs); false = od razu w samolocie
     public int PoraDnia = 1;               // indeks Pogoda.PoryGodz, −1 losowo
     public int Pogoda = 0;                 // RodzajPogody, −1 losowo
     // --- sterowanie ---
@@ -154,7 +155,7 @@ public sealed class UstawieniaDane
         W("tryb_nauki", B(TrybNauki));
         W("boty", B(BotyNaWolnych)); W("objawy_stresu", B(ObjawyStresu)); W("ikony_alarmow", B(IkonyAlarmow)); W("kontrolki", B(Kontrolki));
         W("komfort_kamery", B(KomfortKamery)); W("napisy", B(Napisy)); W("rozmiar_napisow", RozmiarNapisow.ToString(CultureInfo.InvariantCulture));
-        W("pora_dnia", PoraDnia.ToString(CultureInfo.InvariantCulture)); W("pogoda", Pogoda.ToString(CultureInfo.InvariantCulture));
+        W("start_w_bazie", StartWBazie ? "1" : "0"); W("pora_dnia", PoraDnia.ToString(CultureInfo.InvariantCulture)); W("pogoda", Pogoda.ToString(CultureInfo.InvariantCulture));
         W("glos_ogolna", GlosOgolna.ToString(CultureInfo.InvariantCulture)); W("glos_samolot", GlosSamolot.ToString(CultureInfo.InvariantCulture));
         W("glos_efekty", GlosEfekty.ToString(CultureInfo.InvariantCulture)); W("glos_radio", GlosRadio.ToString(CultureInfo.InvariantCulture)); W("glos_muzyka", GlosMuzyka.ToString(CultureInfo.InvariantCulture));
         W("interkom", B(Interkom)); W("glos_interkomu", GlosInterkomu.ToString(CultureInfo.InvariantCulture)); W("czulosc_mikrofonu", CzuloscMikrofonu.ToString(CultureInfo.InvariantCulture));
@@ -202,6 +203,7 @@ public sealed class UstawieniaDane
         u.BotyNaWolnych = Bo("boty", u.BotyNaWolnych);
         u.IkonyAlarmow = Bo("ikony_alarmow", u.IkonyAlarmow); u.Kontrolki = Bo("kontrolki", u.Kontrolki);
         u.KomfortKamery = Bo("komfort_kamery", u.KomfortKamery); u.Napisy = Bo("napisy", u.Napisy); u.RozmiarNapisow = I("rozmiar_napisow", u.RozmiarNapisow);
+        u.StartWBazie = I("start_w_bazie", 1) != 0;
         u.PoraDnia = I("pora_dnia", u.PoraDnia); u.Pogoda = I("pogoda", u.Pogoda);
         u.GlosOgolna = I("glos_ogolna", u.GlosOgolna); u.GlosSamolot = I("glos_samolot", u.GlosSamolot);
         u.GlosEfekty = I("glos_efekty", u.GlosEfekty); u.GlosRadio = I("glos_radio", u.GlosRadio); u.GlosMuzyka = I("glos_muzyka", u.GlosMuzyka);

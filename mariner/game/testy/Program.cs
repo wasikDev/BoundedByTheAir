@@ -61,6 +61,7 @@ static class Program
             ["odczucie"] = () => OdczucieTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok)),   // rozruch, uderzenia dna, szyba, podrzuty
             ["rany"] = () => RanyTest.Uruchom(geo),   // rany, krwawienie, omdlenia, pierwsza pomoc
             ["atole"] = () => AtoleTest.Uruchom(geo),   // atole Marshalla: laguna bazy, fale, rafa
+            ["baza"] = () => BazaTest.Uruchom(geo),   // baza na lądzie: podłogi, ściany, droga do motorówki, odprawa
             ["woda_ruch"] = () => WodaRuchTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok)),   // dryf, kotwica na starcie, uderzenia przy wodowaniu
             ["woda_ruch_tabela"] = () => WodaRuchTest.Tabela(geo),   // na żądanie
             ["szyba_chmura"] = () => SzybaChmuraTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok)),   // krople na szybach w chmurze
@@ -107,7 +108,7 @@ static class Program
             if ((Calosc(kv.Key) && kv.Key != "odsluch" && kv.Key != "silnik_podglad" && kv.Key != "przebieg" && kv.Key != "bot_pilot_ziarna" && kv.Key != "woda_ruch_tabela" && kv.Key != "burza_tabela") || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
         bledy += SystemyTest.Bledy + AwarieFTest.Bledy + UstawieniaTest.Bledy;
         bledy += PrzegladFizykiTest.Bledy + EmocjeTest.Bledy;
-        bledy += OmowienieTest.Bledy + ZimnyTest.Bledy + MorseTest.Bledy + NasluchTest.Bledy + KmTest.Bledy + WrogTest.Bledy + UzbrojenieTest.Bledy + StartKadlubTest.Bledy + PostawaTest.Bledy + GlosyTest.Bledy + InterkomGlosTest.Bledy + PrzelacznikiTest.Bledy + BotyTest.Bledy + AtoleTest.Bledy + MisjaCalaTest.Bledy + RanyTest.Bledy + WlazyTest.Bledy + PozaSamolotemTest.Bledy + ProwadzenieTest.Bledy + ObronaTest.Bledy;
+        bledy += OmowienieTest.Bledy + ZimnyTest.Bledy + MorseTest.Bledy + NasluchTest.Bledy + KmTest.Bledy + WrogTest.Bledy + UzbrojenieTest.Bledy + StartKadlubTest.Bledy + PostawaTest.Bledy + GlosyTest.Bledy + InterkomGlosTest.Bledy + PrzelacznikiTest.Bledy + BotyTest.Bledy + AtoleTest.Bledy + MisjaCalaTest.Bledy + RanyTest.Bledy + WlazyTest.Bledy + PozaSamolotemTest.Bledy + ProwadzenieTest.Bledy + ObronaTest.Bledy + BazaTest.Bledy;
         Console.WriteLine(bledy == 0 ? "WYNIK: OK" : $"WYNIK: {bledy} niezgodności");
         return bledy == 0 ? 0 : 1;
     }

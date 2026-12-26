@@ -11,7 +11,7 @@ Maloelap, Wotje, Eniwetok (do 17–23 II); reszta bez garnizonu/nieznane.
 
 **Baza.** Początek świata = kotwicowisko w lagunie Majuro, ok. 2,4 km na W od pasa Darrit–Uliga–Dalap (VP-202 przeszedł
 na Majuro 1 II 1944). Tender jak dotąd 790 m na NE. Na Darrit (gdzie Japończycy zostawili pochylnię dla wodnosamolotów)
-baza na lądzie: pochylnia, plac, baraki Quonset, hangar, maszty radiostacji i BZ — rozmieszczenie zgadnięte.
+baza na lądzie: patrz BAZA_LADOWA.md; rozmieszczenie zgadnięte.
 
 **Fizyka (Sim/Atole.cs).** Zapytania o teren przez kafle 1 km × 5 m (rastrowane leniwie, ok. 0,07 µs/zapytanie).
 Fale Gerstnera tłumione: laguna — martwa fala (L ≥ 100 m) ×0,05, fale 30–100 m ×0,25, krótsze ×0,6; rafa ×0,25; ląd 0.

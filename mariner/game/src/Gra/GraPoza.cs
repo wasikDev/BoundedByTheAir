@@ -134,7 +134,8 @@ public partial class Gra
             plywDroga += zew.Droga; if (plywDroga > 1.6) { plywDroga = 0; dzwiek.Efekt("wiosla", 0.3); }
         }
         if (zew.S == PozaSamolotem.Stan.NaLadzie) { droga += (float)zew.Droga; if (droga > 0.7f) { droga = 0; dzwiek.Krok(); } }
-        if (klawisze && DalekoOdSamolotu() && Input.IsActionJustPressed("wlaz"))
+        if (klawisze && Input.IsActionJustPressed("wlaz") && WejdzDoLodzi()) return;
+        if (klawisze && !naBazie && DalekoOdSamolotu() && Input.IsActionJustPressed("wlaz"))
         {
             ZacznijPrzejscie(() => { PozaReset(); Meldunek("Ratownicy odwieźli cię na pokład."); });
             return;
@@ -265,6 +266,7 @@ public partial class Gra
             hud.Podpowiedz(zew.Wypelnienie > 0.5 ? $"Spadochron otwarty, {zew.Wysokosc:F0} m. WASD — ściąganie linek" : zew.Linka ? "Linka wyrwana, czasza wychodzi…"
                 : zew.Wysokosc < PozaSamolotem.MinWysokosc ? "" : zew.Wysokosc < 300 ? $"{zew.Wysokosc:F0} m!  SPACJA — SPADOCHRON!" : "Spadasz: Spacja — spadochron"); return;
         }
+        if (PodpowiedzBazy() is { } pb) { hud.Podpowiedz(pb); return; }
         if (DalekoOdSamolotu()) { hud.Podpowiedz($"E — ratownicy odwiozą cię na pokład   ·   WASD — {(zew.S == PozaSamolotem.Stan.Plywa ? "płyń" : "idź")}"); return; }
         if (zew.S == PozaSamolotem.Stan.NaLadzie) { hud.Podpowiedz(wej + "WASD — idź"); return; }
         if (zew.S == PozaSamolotem.Stan.Plywa)
