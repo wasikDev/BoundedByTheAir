@@ -347,4 +347,6 @@ Punkt wyjścia: użytkownik wybrał „Ruch i odczucie lotu” jako to, co najba
 Kto traci równowagę, leci zamiast od razu leżeć: szarpnięcie i przechył nadają mu prędkość (do 3,5 m/s), ciało obraca się, odbija od podłogi,
 burt i mebli, turla się, a po ok. 1,2 s spokoju podnosi się na kolana i wstaje. Progi upadku i protokół sieci bez zmian; inni gracze widzą
 ragdoll, który wstaje płynnie (0,7 s). Kod: `game/src/Sim/PostawaRzut.cs` (wszystkie liczby zgadnięte, na górze pliku), test `rzut`.
+Stawy ragdolla mają ludzkie zakresy (`game/src/Sim/RagdollStawy.cs`, stopnie na oko): biodro −15…110 w przód, 38 na zewnątrz, 12 do środka; kolano 0…130;
+bark −45…165 w przód, 95 na zewnątrz, 30 do środka; łokieć 0…140; szyja 40. Dotyczy też omdlałych. Tylko wygląd, każdy komputer liczy u siebie.
 Zrzuty: `--rzut=gx,gz,czas --rzut_obok=x,h,s --poz=… --zrzut=katalog/x.png` z `--fixed-fps 20` (`GraRzutProba.cs`).
