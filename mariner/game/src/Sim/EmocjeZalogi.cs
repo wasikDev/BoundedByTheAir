@@ -139,7 +139,7 @@ public partial class EmocjeZalogi
         {
             if (y.PozarSilnika[i] > 0) Z(0.4);
             if (!s.NaWodzie && !y.Dziala[i]) Z(0.25);
-            if (s.Urwane[i]) Z(0.9);
+            if (s.Urwane[i] || s.StatecznikUrwany[i]) Z(0.9);
         }
         double woda = 0; foreach (var w in y.Woda) woda += w;
         if (s.NaWodzie) Z(Math.Min(0.6, woda * 0.12));

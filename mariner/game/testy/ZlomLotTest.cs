@@ -72,4 +72,17 @@ static class ZlomLotTest
         }
         return $"przechył do {pMax:F0}{slad}";
     }
+
+    /// <summary>Na żądanie (zlom_lot_ogon): największe siły na usterzeniu w próbach, z których wzięto Samolot.LimitPoziom i LimitPion.</summary>
+    public static void Ogon(Geometria geo)
+    {
+        var z = new List<(double kt, double p, double k, double trym)>();
+        foreach (double kt in new[] { 120.0, 160, 210, 240 }) foreach (var (p, k, t) in new[] { (1.0, 0.0, 0.0), (2, 0, 1), (-2, 0, -1), (0, 1, 0), (0, 2, 0), (1, 2, 0) }) z.Add((kt, p, k, t));
+        foreach (var w in z.AsParallel().AsOrdered().Select(q =>
+        {
+            var s = new Samolot(geo, 50000); s.Wiatr.Turbulencja = 0.6; s.UstawWPowietrzu(new W3(0, 1500, 0), 0, q.kt);
+            for (int i = 0; i < 120 * 6 && !s.Urwane[0] && !s.Urwane[1]; i++) { s.Ster.Pochylenie = q.p; s.Ster.Kierunek = i < 360 ? q.k : -q.k; s.Ster.TrymWys = q.trym; s.Krok(Dt); }
+            return $"  {q.kt:F0} kt, drążek {q.p}, pedał {q.k}, trymer {q.trym}: poziome {s.MaxSilaPoziom / 1000:F1} kN, pionowy {s.MaxSilaPion / 1000:F1} kN, skrzydła {(s.Urwane[0] || s.Urwane[1] ? "urwane" : "całe")}, ogon {s.OgonMaska}";
+        })) Console.WriteLine(w);
+    }
 }

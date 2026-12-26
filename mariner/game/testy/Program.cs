@@ -29,6 +29,7 @@ static class Program
             ["systemy"] = () => SystemyTest.Uruchom(geo),
             ["przeglad"] = () => PrzegladFizykiTest.Uruchom(geo),   // przegląd modelu lotu 2026-12-21
             ["zlom_lot_tabela"] = () => ZlomLotTest.Tabela(geo),   // na żądanie
+            ["zlom_lot_ogon"] = () => ZlomLotTest.Ogon(geo),   // na żądanie
             ["zlom_lot_bot"] = () => ZlomLotTest.Bot(geo),   // na żądanie
             ["awarie"] = () => AwarieFTest.Uruchom(geo),
             ["uderzenie"] = () => AwarieFTest.Uderzenie(geo),

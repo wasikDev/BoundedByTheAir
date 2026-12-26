@@ -131,6 +131,44 @@ public class Samolot
     public readonly double[] SilaNosnaStrony = new double[2];
     public double XZlomu = 9.6;                              // m od osi (między pasami 5 i 6)
     public event Action<int>? SkrzydloUrwane;
+    // Części odpadające w całości (user 2026-12-26: „całe skrzydło, nie tylko pół, dodaj też stateczniki i poziome skrzydła ogona”).
+    // Skrzydło bez silnika i gondoli nie istnieje: przy kadłubie pęka tuż za poszyciem burty, silnik odlatuje razem z nim.
+    public const double XZlomuNasady = 1.45;                 // m od osi
+    public readonly bool[] UrwaneCale = new bool[2];         // całe skrzydło; Urwane jest wtedy też ustawione
+    public readonly bool[] StatecznikUrwany = new bool[2];   // pionowy ze sterem kierunku
+    public readonly bool[] PoziomUrwany = new bool[2];       // połowa usterzenia poziomego ze sterem wysokości; zabiera swój statecznik pionowy
+    /// <summary>Odpadła część: strona (0 L, 1 P) i rodzaj (Czesc…). Zewnętrzne pół skrzydła i pływak mają własne zdarzenia.</summary>
+    public event Action<int, int>? CzescOderwana;
+    /// <summary>Czego brakowało tuż przed ostatnim urwaniem: Braki, 256/512 połówka skrzydła L/P, 1024/2048 pływak L/P (odlatujący kawałek ma być bez tych części).</summary>
+    public int BrakiPrzed { get; private set; }
+    void ZapiszPrzed() => BrakiPrzed = Braki | (Urwane[0] ? 256 : 0) | (Urwane[1] ? 512 : 0) | (PlywakUrwany[0] ? 1024 : 0) | (PlywakUrwany[1] ? 2048 : 0);
+    public const int CzescSkrzydlo = 2, CzescStatecznik = 3, CzescPoziom = 4, CzescSilnik = 5, CzescGondola = 6;
+    public readonly bool[] SilnikUrwany = new bool[2];       // silnik z osłonami i śmigłem, pęka na przegrodzie ogniowej (z 7,05)
+    public readonly bool[] GondolaUrwana = new bool[2];      // cała gondola razem z silnikiem (SilnikUrwany jest wtedy też ustawione)
+    // największe siły na usterzeniu, które całe wytrzymuje [N] (zgadnięte: ok. 1,5× najwyższych z prób przy 210 kt, test zlom_lot_ogon; do 240 kt całe usterzenie zostaje na miejscu)
+    public const double LimitPoziom = 60e3, LimitPion = 62e3;
+    public double MaxSilaPoziom, MaxSilaPion;                // N, do testów
+    /// <summary>Maska braków (shader i sieć): 1/2 statecznik pionowy L/P, 4/8 usterzenie poziome, 16/32 silnik, 64/128 gondola.</summary>
+    public int Braki => OgonMaska | (SilnikUrwany[0] ? 16 : 0) | (SilnikUrwany[1] ? 32 : 0) | (GondolaUrwana[0] ? 64 : 0) | (GondolaUrwana[1] ? 128 : 0);
+    public int OgonMaska => (StatecznikUrwany[0] ? 1 : 0) | (StatecznikUrwany[1] ? 2 : 0) | (PoziomUrwany[0] ? 4 : 0) | (PoziomUrwany[1] ? 8 : 0);
+    /// <summary>Gdzie kończy się to, co zostało ze skrzydła, m od osi.</summary>
+    double XKonca(int i) => UrwaneCale[i] ? XZlomuNasady : Urwane[i] ? XZlomu : SpanS / 2;
+    /// <summary>Czy punkt modelu leży w części, której już nie ma. skrzydlo: 0 całe, 1 bez połówki, 2 bez całego.</summary>
+    public static bool Brak(W3 p, int skrzydloL, int skrzydloP, int braki)
+    {
+        double x = Math.Abs(p.X); bool lewa = p.X < 0; int sk = lewa ? skrzydloL : skrzydloP;
+        if (p.Z < 13.7)
+        {
+            if (sk == 2 && x > XZlomuNasady + 0.3 && (p.Z < 12.5 || x > 2.6) || sk == 1 && x > 9.9) return true;
+            if (Math.Abs(x - 3.594) > 0.85 || p.Y < 3 || p.Y > 5.4) return false;
+            // gondola pod skrzydłem i przed nim; samo skrzydło (nad linią cięciwy, za noskiem) zostaje
+            return p.Z < 7.05 && (braki & (lewa ? 16 : 32)) != 0 || (p.Z < 7.2 || p.Y < 4.1) && (braki & (lewa ? 64 : 128)) != 0;
+        }
+        if (p.Z < 20.2 || p.Y < 3.9) return false;
+        bool pion = (x - 3.955) * 0.977 + (p.Y - 6.111) * 0.2132 > -0.2;
+        return (braki & (lewa ? 4 : 8)) != 0 && x > 1.0 || pion && (braki & (lewa ? 1 : 2)) != 0;
+    }
+    public bool Brak(W3 p) => Brak(p, UrwaneCale[0] ? 2 : Urwane[0] ? 1 : 0, UrwaneCale[1] ? 2 : Urwane[1] ? 1 : 0, Braki);
     // Skrzydło po urwaniu ma mniejszą rozpiętość: ta sama siła nośna kosztuje dużo więcej oporu indukowanego,
     // a siła nośna słabiej rośnie z kątem natarcia. Liczone w PrzeliczSkrzydlo; całe skrzydło ma wartości wyjściowe.
     public const double WydluzenieCale = 9.9;                // rozpiętość² / pole
@@ -423,11 +461,12 @@ public class Samolot
 
     public void Napraw()
     {
-        for (int i = 0; i < 2; i++) { Ugiecie[i] = UgiecieV[i] = Pogiecie[i] = 0; Urwane[i] = false; PlywakUrwany[i] = false; }
+        for (int i = 0; i < 2; i++) { Ugiecie[i] = UgiecieV[i] = Pogiecie[i] = 0; Urwane[i] = UrwaneCale[i] = PlywakUrwany[i] = StatecznikUrwany[i] = PoziomUrwany[i] = SilnikUrwany[i] = GondolaUrwana[i] = false; }
         WyporKadluba = 1;
         MaxSilaPlywaka = 0; PoleOporuKadluba = PoleOporuCale;
         foreach (var p in Pasy) { p.Aktywny = true; p.Dziury = 0; }
-        foreach (var p in Usterzenie) p.Dziury = 0;
+        foreach (var p in Usterzenie) { p.Aktywny = true; p.Dziury = 0; }
+        MaxSilaPoziom = MaxSilaPion = 0;
         PrzeliczSkrzydlo();
         PrzesuniecieMasy = W3.Zero;
         drLicz = 0; Array.Clear(drPol); Array.Clear(drPred);
@@ -536,6 +575,7 @@ public class Samolot
         for (int i = 0; i < 2; i++)
         {
             var s = Silniki[i];
+            if (SilnikUrwany[i]) { s.Odpadl(); continue; }
             s.Pracuje = Ster.Zaplon[i] && MasaPaliwaKg > 0;
             s.Choragiewka = Ster.Choragiewka[i];
             s.Krok(dt, Ster.Przepustnica[i], Ster.Obroty[i], rho, p, t, vOs);
@@ -582,8 +622,16 @@ public class Samolot
             if (!Urwane[i]) continue;
             var rz = pozZlomu[i];
             var vz = vb + W3.Cross(Om, rz);
-            var fz = vz * (-0.5 * rho * vz.Dl * PoleOporuZlomu);
+            var fz = vz * (-0.5 * rho * vz.Dl * PoleOporuZlomu * (UrwaneCale[i] ? 1.4 : 1));   // przy kadłubie szersza cięciwa
             F += fz; M += W3.Cross(rz, fz);
+        }
+        for (int i = 0; i < 2; i++)
+        {   // po urwanym silniku zostaje płaska przegroda ogniowa ustawiona prosto pod wiatr
+            if (!SilnikUrwany[i] || GondolaUrwana[i]) continue;
+            var rp = PozSmigiel[i]; rp.Z += 1.3;
+            var vp = vb + W3.Cross(Om, rp);
+            var fp = vp * (-0.5 * rho * vp.Dl * OporPrzegrody);
+            F += fp; M += W3.Cross(rp, fp);
         }
         DbgSkrzydlo = M;
         double qInf = 0.5 * rho * vt * vt;
@@ -603,6 +651,7 @@ public class Samolot
         double cienKlap = NaWodzie ? 1 - Jedn.Smooth(0.1, 1.0, KlapyKat) * (1 - Jedn.Smooth(25, 45, IasKt)) : 1;
         foreach (var pas in Usterzenie)
         {
+            if (!pas.Aktywny) continue;
             double vs = pas.Silnik >= 0 ? vStrumienia[pas.Silnik] * 0.75 : 0;
             W3 f, mP;
             var vbPas = ampPorywu > 0 ? vb - PorywNaPasie(pas, ampPorywu) : vb;
@@ -614,6 +663,7 @@ public class Samolot
             pas.Sila = f;
         }
 
+        ObciazenieOgona();
         DbgUsterzenie = M - DbgSkrzydlo;
         // kadłub, pływaki, gondole: opór szkodliwy + siły boczne + niestateczne momenty Munka
         if (vt > 0.5)
@@ -867,7 +917,7 @@ public class Samolot
         for (int ip = 0; ip < punktyKontaktu.Length; ip++)
         {
             var r = punktyKontaktu[ip];
-            if (ip < 2 && Urwane[ip]) r.X = (ip == 0 ? -1 : 1) * XZlomu;   // urwane skrzydło kończy się na złomie, nie na dawnej końcówce
+            if (ip < 2 && Urwane[ip]) r.X = (ip == 0 ? -1 : 1) * XKonca(ip);   // urwane skrzydło kończy się na złomie, nie na dawnej końcówce
             var pw = Poz + Q.Obroc(r);
             KontaktDna(pw, r, 0.5, ref F, ref M);
             double d = Ocean.Wysokosc(pw.X, pw.Z, Czas) - pw.Y;
@@ -980,7 +1030,12 @@ public class Samolot
         double omega = 2 * Math.PI * 2.5, zeta = 0.06;
         for (int i = 0; i < 2; i++)
         {
-            if (Urwane[i]) { Ugiecie[i] = 0; UgiecieV[i] = 0; continue; }
+            if (Urwane[i])
+            {   // kikut: krótszy, więc ta sama siła gnie go słabiej; pęka przy kadłubie dopiero mocno postrzelany albo bardzo przeciążony
+                Ugiecie[i] = UgiecieV[i] = 0;
+                if (!UrwaneCale[i] && UgiecieNorm * Math.Abs(SilaNosnaStrony[i]) / ref1 * RamieKikuta > UgiecieZlom * WytrzymaloscSkrzydla(i)) Urwij(i, true);
+                continue;
+            }
             double stat = UgiecieNorm * SilaNosnaStrony[i] / ref1;
             double acc = omega * omega * (stat - Ugiecie[i]) - 2 * zeta * omega * UgiecieV[i];
             UgiecieV[i] += acc * dt;
@@ -993,10 +1048,44 @@ public class Samolot
                 double nowe = Math.Abs(u) * (1 - 1 / r) * 0.3;
                 if (nowe > Math.Abs(Pogiecie[i])) { Pogiecie[i] = Math.Sign(u) * nowe; Zglos($"Przeciążenie! Skrzydło {(i == 0 ? "lewe" : "prawe")} pogięte"); }
             }
-            if (r > UgiecieZlom / UgiecieLimit) Urwij(i);
+            if (r > UgiecieZlom / UgiecieLimit) Urwij(i, SlabePrzyKadlubie(i));
         }
         if (IasKt > Vne * 1.25 && !Urwane[0] && !Urwane[1]) Urwij(Czas % 2 < 1 ? 0 : 1);   // flatter przy dużym przekroczeniu Vne
         LiniaUgiecia(dt);
+    }
+
+    const double RamieKikuta = 0.65;   // ramię siły nośnej kikuta względem całego skrzydła (środek ok. 5 m zamiast 7,6 m od osi)
+
+    /// <summary>Model ma dwa miejsca złomu: 9,6 m od osi i przy kadłubie. Skrzydło pęka w tym, które jest bliżej najsłabszego
+    /// (najbardziej postrzelanego) odcinka; nieuszkodzone przeciążone pęka jak dotąd na 9,6 m.</summary>
+    bool SlabePrzyKadlubie(int i)
+    {
+        double w = 1 - 1e-6, x = XZlomu;
+        foreach (var p in Pasy)
+        {
+            if ((p.Strona < 0 ? 0 : 1) != i || !p.Aktywny) continue;
+            double ax = Math.Abs(p.Poz.X), wp = 1 - 0.8 * p.Dziury * (ax > XZlomu ? 0.5 : 1);
+            if (wp < w) { w = wp; x = ax; }
+        }
+        return x < 0.5 * (XZlomu + XZlomuNasady);
+    }
+
+    /// <summary>Usterzenie odpada, gdy siła przekroczy to, co zostało z jego wytrzymałości, albo gdy ostrzał podziurawi odcinek do końca.</summary>
+    void ObciazenieOgona()
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            double poz = 0, pion = 0, dPoz = 0, dPion = 0;
+            foreach (var p in Usterzenie)
+            {
+                if ((p.Strona < 0 ? 0 : 1) != i || !p.Aktywny) continue;
+                double f = W3.Dot(p.Sila, p.Normalna);
+                if (p.Nr >= 200) { pion += f; dPion = Math.Max(dPion, p.Dziury); } else { poz += f; dPoz = Math.Max(dPoz, p.Dziury); }
+            }
+            MaxSilaPoziom = Math.Max(MaxSilaPoziom, Math.Abs(poz)); MaxSilaPion = Math.Max(MaxSilaPion, Math.Abs(pion));
+            if (!PoziomUrwany[i] && (dPoz >= 1 || Math.Abs(poz) > LimitPoziom * (1 - 0.8 * dPoz))) UrwijPoziom(i);
+            else if (!StatecznikUrwany[i] && (dPion >= 1 || Math.Abs(pion) > LimitPion * (1 - 0.8 * dPion))) UrwijStatecznik(i);
+        }
     }
 
     readonly double[] lPasa = new double[12], mGn = new double[Wezly], wTmp = new double[Wezly];
@@ -1017,7 +1106,7 @@ public class Samolot
                 double x0 = XWezla[j], m = 0;
                 for (int k = 0; k < 12; k++)
                     if (xPasa[k] > x0) m += (lPasa[k] - ng * mPasa[k]) * (xPasa[k] - x0);
-                if (xSilnika > x0) m -= ng * 1900 * (xSilnika - x0);                      // silnik z gondolą
+                if (xSilnika > x0) m -= ng * MasaGondoli(i) * (xSilnika - x0);   // silnik z gondolą
                 if (xPl > x0 && !PlywakUrwany[i] && !Urwane[i]) m -= ng * 380 * (xPl - x0);  // pływak
                 mGn[j] = m;
             }
@@ -1044,24 +1133,84 @@ public class Samolot
         }
     }
 
-    public void Urwij(int strona)
+    /// <summary>Skrzydło pęka na 9,6 m (odpada zewnętrzna połowa) albo, cale = true, przy kadłubie: odpada wszystko z silnikiem.</summary>
+    public void Urwij(int strona, bool cale = false)
     {
-        if (Urwane[strona]) return;
-        Urwane[strona] = true;
+        if (cale ? UrwaneCale[strona] : Urwane[strona]) return;
+        ZapiszPrzed();
         int zn = strona == 0 ? -1 : 1;
+        double xOd = cale ? XZlomuNasady : XZlomu, xDo = XKonca(strona);
         // masa oderwanej części z tego samego rozkładu, z którego liczone jest gięcie skrzydła (LiniaUgiecia);
-        // pływak tylko wtedy, gdy jeszcze wisi (UrwijPlywak odjął go już raz)
-        double masaCz = 0, mx = 0, mx2 = 0;
+        // pływak tylko wtedy, gdy jeszcze wisi (UrwijPlywak albo wcześniejszy złom odjął go już raz)
+        double masaCz = 0, mx = 0, mx2 = 0, mz = 0, mz2 = 0;
         void Dodaj(double m, double x) { masaCz += m; mx += m * x; mx2 += m * x * x; }
-        for (int k = 0; k < xPasa.Length; k++) if (xPasa[k] > XZlomu) Dodaj(mPasa[k], xPasa[k]);
-        if (!PlywakUrwany[strona]) { Dodaj(MasaPlywaka, XPlywaka); PoleOporuKadluba -= OporPlywaka; }
+        for (int k = 0; k < xPasa.Length; k++) if (xPasa[k] > xOd && xPasa[k] < xDo) Dodaj(mPasa[k], xPasa[k]);
+        if (!PlywakUrwany[strona] && !Urwane[strona]) { Dodaj(MasaPlywaka, XPlywaka); PoleOporuKadluba -= OporPlywaka; }
+        if (cale)
+        {
+            double zS = PozSmigiel[strona].Z + 1.2, mG = MasaGondoli(strona);
+            Dodaj(mG, xSilnika); mz = mG * zS; mz2 = mG * zS * zS;
+            if (!GondolaUrwana[strona]) PoleOporuKadluba -= OporGondoli;
+            SilnikUrwany[strona] = GondolaUrwana[strona] = true;
+        }
+        Urwane[strona] = true; UrwaneCale[strona] |= cale;
         foreach (var p in Pasy)
-            if (p.Strona == zn && Math.Abs(p.Poz.X) > XZlomu) p.Aktywny = false;
+            if (p.Strona == zn && Math.Abs(p.Poz.X) > xOd) p.Aktywny = false;
+        if (cale) { SilaNosnaStrony[strona] = 0; Pogiecie[strona] = 0; Array.Clear(Profil[strona]); }
         PrzeliczSkrzydlo();
         // środek masy przesuwa się na stronę zdrowego skrzydła
-        OdejmijMase(masaCz, zn * mx, masaCz * 1, mx2);
-        Zglos($"Skrzydło {(strona == 0 ? "lewe" : "prawe")} urwane!");
-        SkrzydloUrwane?.Invoke(strona);
+        OdejmijMase(masaCz, zn * mx, masaCz * 1 + mz2, mx2, mz);
+        Zglos(cale ? $"Całe {(strona == 0 ? "lewe" : "prawe")} skrzydło urwane razem z silnikiem!" : $"Skrzydło {(strona == 0 ? "lewe" : "prawe")} urwane!");
+        if (cale) CzescOderwana?.Invoke(strona, CzescSkrzydlo); else SkrzydloUrwane?.Invoke(strona);
+    }
+
+    // silnik z osłonami i śmigłem oraz sama gondola: kg (razem 1900 jak dotąd w LiniaUgiecia, podział zgadnięty); m² (zgadnięte)
+    const double MasaSilnika = 1450, MasaSamejGondoli = 450, OporGondoli = 0.35, OporPrzegrody = 0.9;
+    double MasaGondoli(int i) => GondolaUrwana[i] ? 0 : SilnikUrwany[i] ? MasaSamejGondoli : MasaSilnika + MasaSamejGondoli;
+
+    /// <summary>Silnik odrywa się na przegrodzie ogniowej, a z gondola = true odchodzi od skrzydła cała gondola.</summary>
+    public void UrwijSilnik(int strona, bool gondola = false)
+    {
+        if (gondola ? GondolaUrwana[strona] : SilnikUrwany[strona]) return;
+        ZapiszPrzed();
+        double m0 = MasaGondoli(strona);
+        SilnikUrwany[strona] = true; GondolaUrwana[strona] |= gondola;
+        double m = m0 - MasaGondoli(strona), x = xSilnika, z = PozSmigiel[strona].Z + (gondola ? 1.2 : 0.8);
+        if (gondola) PoleOporuKadluba -= OporGondoli;
+        OdejmijMase(m, (strona == 0 ? -1 : 1) * m * x, m * z * z, m * x * x, m * z);
+        Zglos($"{(strona == 0 ? "Lewy" : "Prawy")} silnik urwany{(gondola ? " razem z gondolą" : "")}!");
+        CzescOderwana?.Invoke(strona, gondola ? CzescGondola : CzescSilnik);
+    }
+
+    const double MasaStatecznika = 110, MasaPoziomu = 190; // kg na stronę ze sterem (zgadnięte)
+
+    public void UrwijStatecznik(int strona)
+    {
+        if (StatecznikUrwany[strona]) return;
+        ZapiszPrzed();
+        StatecznikUrwany[strona] = true;
+        OdpadlOgon(strona, true, MasaStatecznika);
+        Zglos($"Statecznik {(strona == 0 ? "lewy" : "prawy")} urwany!");
+        CzescOderwana?.Invoke(strona, CzescStatecznik);
+    }
+
+    public void UrwijPoziom(int strona)
+    {
+        if (PoziomUrwany[strona]) return;
+        ZapiszPrzed();
+        PoziomUrwany[strona] = true;
+        OdpadlOgon(strona, false, MasaPoziomu);
+        if (!StatecznikUrwany[strona]) { StatecznikUrwany[strona] = true; OdpadlOgon(strona, true, MasaStatecznika); }   // stoi na końcu poziomego, więc odlatuje z nim
+        Zglos($"Usterzenie poziome {(strona == 0 ? "lewe" : "prawe")} urwane!");
+        CzescOderwana?.Invoke(strona, CzescPoziom);
+    }
+
+    void OdpadlOgon(int strona, bool pion, double m)
+    {
+        int zn = strona == 0 ? -1 : 1; double x = pion ? Geo.UsterzeniePionowe.XStatecznikow : 2.2, z = 0;
+        foreach (var p in Usterzenie)
+            if (p.Strona == zn && p.Nr >= 200 == pion) { p.Aktywny = false; p.Sila = W3.Zero; z = p.Poz.Z; }
+        OdejmijMase(m, zn * m * x, m * z * z, m * x * x, m * z);
     }
 
     readonly W3[] pozZlomu = new W3[2];
@@ -1069,16 +1218,17 @@ public class Samolot
     /// <summary>Rozpiętość, wydłużenie i nachylenie krzywej siły nośnej tego, co zostało ze skrzydeł.</summary>
     void PrzeliczSkrzydlo()
     {
-        double pole = 0, bylo = 0;
+        double pole = 0, bylo = 0; var naj = new double[2];
         foreach (var p in Pasy)
         {
             bylo += p.S; if (p.Aktywny) pole += p.S;
             // koniec kikuta: ostatni pas przed złomem, przesunięty na sam złom
-            if (Math.Abs(p.Poz.X) <= XZlomu && Math.Abs(p.Poz.X) >= Math.Abs(pozZlomu[p.Strona < 0 ? 0 : 1].X))
-                pozZlomu[p.Strona < 0 ? 0 : 1] = p.Poz;
+            int i = p.Strona < 0 ? 0 : 1; double x = Math.Abs(p.Poz.X);
+            if (p.Nr == 0 || x <= XKonca(i) && x > naj[i]) { pozZlomu[i] = p.Poz; naj[i] = x; }
         }
-        for (int i = 0; i < 2; i++) pozZlomu[i].X = (i == 0 ? -1 : 1) * XZlomu;
-        RozpietoscCzynna = (Urwane[0] ? XZlomu : SpanS / 2) + (Urwane[1] ? XZlomu : SpanS / 2);
+        for (int i = 0; i < 2; i++) pozZlomu[i].X = (i == 0 ? -1 : 1) * XKonca(i);
+        RozpietoscCzynna = XKonca(0) + XKonca(1);
+        if (pole <= 0) return;   // bez obu skrzydeł nie ma czego przeliczać
         double b = RozpietoscCzynna / SpanS;
         Wydluzenie = WydluzenieCale * b * b * bylo / pole;
         sprawnosc = SprawnoscCale - (SprawnoscCale - SprawnoscKikut) * ((Urwane[0] ? 0.5 : 0) + (Urwane[1] ? 0.5 : 0));
@@ -1090,12 +1240,12 @@ public class Samolot
     const double MasaPlywaka = 380, XPlywaka = 12.3, OporPlywaka = 0.12;   // pływak z zastrzałami: kg, m od osi, m² (szacunek)
 
     /// <summary>Część odpadła: masa, jej moment statyczny w poprzek (kg·m) i udział w bezwładności (pochylanie, przechylanie i odchylanie).</summary>
-    void OdejmijMase(double m, double mx, double iX, double iZ)
+    void OdejmijMase(double m, double mx, double iX, double iZ, double mz = 0)
     {
         double m0 = Masa;
         Masa -= m;
-        PrzesuniecieMasy = (PrzesuniecieMasy * m0 - new W3(mx, 0, 0)) / Masa;
-        Inercja = new W3(Inercja.X - iX, Inercja.Y - iZ, Inercja.Z - iZ);
+        PrzesuniecieMasy = (PrzesuniecieMasy * m0 - new W3(mx, 0, mz)) / Masa;
+        Inercja = new W3(Inercja.X - iX, Inercja.Y - iZ - (mz != 0 ? iX : 0), Math.Max(5e4, Inercja.Z - iZ));   // 5e4: sam kadłub
     }
 
     public void UrwijPlywak(int strona)

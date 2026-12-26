@@ -138,7 +138,7 @@ public partial class Systemy
 
     void NaprawF(Samolot s)
     {
-        Array.Clear(SilnikZniszczony); KadlubRozbity = false; UderzenieZalogi = szczytDna = 0;
+        Array.Clear(skrzydloStracone); Array.Clear(silnikStracony); Array.Clear(gondolaStracona); Array.Clear(ubytekSilnika); Array.Clear(ubytekGondoli); Array.Clear(SilnikZniszczony); KadlubRozbity = false; UderzenieZalogi = szczytDna = 0;
         Array.Clear(PozarSilnika); Array.Clear(Osmolenie); Array.Clear(pozarPelnyCzas); PozarKadluba = 0; PozarMiejsce = -1; pozarKadPelnyCzas = 0;
         for (int i = 0; i < 4; i++) Gasnice[i] = PojemnoscGasnic[i];
         Array.Clear(Woda); Array.Clear(Przeciek); Array.Clear(zalatane); PrzeciekMiejsce = -1; uszczelnianie = 0;
@@ -173,6 +173,31 @@ public partial class Systemy
         Meldunki.Add($"POŻAR W KADŁUBIE — {MiejscaPozaru[miejsce]}! Gaśnica!");
     }
 
+    readonly bool[] skrzydloStracone = new bool[2], silnikStracony = new bool[2], gondolaStracona = new bool[2];
+    /// <summary>Odpadł silnik, gondola albo całe skrzydło: znika to, co w nich było (praca silnika, pożar, wycieki, paliwo skrzydła, uzbrojenie).</summary>
+    void StrataSkrzydla(Samolot s)
+    {
+        for (int i = 0; i < 2; i++)
+        {
+            if (s.SilnikUrwany[i] && !silnikStracony[i])
+            {
+                silnikStracony[i] = SilnikZniszczony[i] = true;
+                s.Silniki[i].Zatarty = true; Dziala[i] = false; Zuzycie[i] = 1; Rozruch[i] = 0;
+                Awarie.Remove(i == 0 ? Awaria.WyciekOlejuL : Awaria.WyciekOlejuP);
+                Meldunki.Add($"Mechanik: nie ma {(i == 0 ? "lewego" : "prawego")} silnika! Zawór paliwa tej strony OFF.");
+            }
+            if (s.GondolaUrwana[i] && !gondolaStracona[i])
+            {
+                gondolaStracona[i] = true; PozarSilnika[i] = 0;
+                Awarie.Remove(i == 0 ? Awaria.PozarSilnikaL : Awaria.PozarSilnikaP);
+                BombyPrzepadly(i, s); TorpedaPrzepadla(i, s);
+            }
+            if (!s.UrwaneCale[i] || skrzydloStracone[i]) continue;
+            skrzydloStracone[i] = true;
+            ZbiornikGal[i] = 0; s.MasaPaliwaKg = SumaPaliwaKg;
+        }
+    }
+
     void Przebij(int przedzial, double lps)
     {
         Przeciek[przedzial] = Math.Max(Przeciek[przedzial], lps);
@@ -190,10 +215,13 @@ public partial class Systemy
     {
         for (int i = 0; i < 2; i++)
         {
-            if (SilnikZniszczony[i]) continue;
+            if (s.SilnikUrwany[i]) continue;
             var sil = s.Silniki[i];
             var piasta = s.Poz + s.Q.Obroc(s.PozSmigiel[i]);
             double gl = Ocean.Wysokosc(piasta.X, piasta.Z, s.Czas) - piasta.Y;   // > 0: piasta pod wodą
+            // piasta pod wodą przy dużej prędkości: woda wyrywa silnik, a przy zderzeniu całą gondolę (progi zgadnięte: ok. 80 i 120 kt)
+            if (gl > 0 && s.V.Dl > 41) { s.UrwijSilnik(i, s.V.Dl > 62); continue; }
+            if (SilnikZniszczony[i]) continue;
             string co = gl > 0 ? "zalany wodą" : sil.ObrotySilnika > 200 && gl > -(sil.R - 0.3) ? "śmigło uderzyło w wodę" : "";
             if (co == "") continue;
             SilnikZniszczony[i] = true;
@@ -235,7 +263,8 @@ public partial class Systemy
             TempGlowic[i] = Math.Max(TempGlowic[i], 150 + 250 * PozarSilnika[i]);
             if (PozarSilnika[i] > 0.5 && Dziala[i]) Zuzycie[i] += dt / 150;
             if (PozarSilnika[i] >= 1) pozarPelnyCzas[i] += dt; else pozarPelnyCzas[i] = Math.Max(0, pozarPelnyCzas[i] - dt);
-            if (pozarPelnyCzas[i] > 60 && !s.Urwane[i]) { s.Urwij(i); Meldunki.Add($"Pożar przepalił dźwigar — skrzydło {(i == 0 ? "lewe" : "prawe")} odpadło!"); }
+            if (pozarPelnyCzas[i] > 35 && !s.SilnikUrwany[i]) { s.UrwijSilnik(i); Meldunki.Add($"Pożar przepalił łoże — {(i == 0 ? "lewy" : "prawy")} silnik odpadł! Gondola dalej się pali."); }
+            if (pozarPelnyCzas[i] > 60 && !s.UrwaneCale[i]) { s.Urwij(i, true); Meldunki.Add($"Pożar przepalił dźwigar — całe {(i == 0 ? "lewe" : "prawe")} skrzydło odpadło!"); }   // silnik wisi przy kadłubie, więc przepala się nasada
             if (PozarSilnika[i] <= 0) { Awarie.Remove(i == 0 ? Awaria.PozarSilnikaL : Awaria.PozarSilnikaP); Meldunki.Add($"Pożar {st} silnika ugaszony."); }
             else
             {
@@ -279,10 +308,10 @@ public partial class Systemy
                 if (PozarMiejsce == 1 && !Awarie.Contains(Awaria.LampaNadajnika)) { Wywolaj(Awaria.LampaNadajnika, s); Wywolaj(Awaria.OdbiornikRadia, s); }
                 if (PozarMiejsce == 5 && !Awarie.Contains(Awaria.Radar)) Wywolaj(Awaria.Radar, s);
             }
-            if (paliwo && pozarKadPelnyCzas > (tlumiony ? 240 : 90) && !s.Urwane[0])
+            if (paliwo && pozarKadPelnyCzas > (tlumiony ? 240 : 90) && !s.UrwaneCale[0] && !s.UrwaneCale[1])
             {
                 Meldunki.Add("Opary w przedziale zbiorników wybuchły!");
-                s.Urwij(los.Next(2));
+                s.Urwij(los.Next(2), true);   // zbiorniki są w kadłubie między skrzydłami
                 pozarKadPelnyCzas = -1e9;
             }
             if (PozarKadluba <= 0)
@@ -387,6 +416,7 @@ public partial class Systemy
         }
         bylNaMieliznie = s.NaMieliznie;
         UderzenieWSilniki(s);
+        StrataSkrzydla(s);
         // rozbity kadłub: powietrze uchodzi, woda zajmuje całą objętość — wypór kadłuba znika w ok. półtorej minuty
         s.WyporKadluba = KadlubRozbity ? Jedn.Ku(s.WyporKadluba, 0.1, dt / 90) : 1;
         double zanurz = Math.Clamp(s.ZanurzenieKadluba / 0.9, 0, 1.6);

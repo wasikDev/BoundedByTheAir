@@ -172,7 +172,7 @@ public class DziennikLotu
 /// <summary>Raport z lotu dla całej załogi: zamrożony dziennik + załoga + nawigacja. Pakowany do sieci.</summary>
 public class RaportMisji
 {
-    public const int Wersja = 3;
+    public const int Wersja = 4;
     public bool Koncowy;                    // misja zakończona (false = raport wstępny w trakcie lotu)
     public int Etap;
     public int Ziarno;
@@ -187,7 +187,7 @@ public class RaportMisji
     public bool Przyziemienie;
     public double PrzyzVyFpm, PrzyzIasKt, PrzyzPochDeg, PrzyzPrzeDeg, PrzyzG, PrzyzOdlBazyKm;
     public int Odbicia;
-    public bool SkrzydloUrwane, PlywakUrwany, KadlubRozbity;
+    public bool SkrzydloUrwane, PlywakUrwany, KadlubRozbity, OgonUrwany, SilnikUrwany;
     public int SilnikiZniszczone;
     public double PogiecieCm, WodaT;
     public int Depesze, LampyZuzyte;
@@ -219,7 +219,7 @@ public class RaportMisji
             MaxNz = d.MaxNz, MinNz = d.MinNz, MaxIasKt = d.MaxIasKt, MaxGlowicC = d.MaxGlowicC,
             Przyziemienie = d.Przyziemienie, PrzyzVyFpm = d.PrzyzVyFpm, PrzyzIasKt = d.PrzyzIasKt, PrzyzPochDeg = d.PrzyzPochDeg,
             PrzyzPrzeDeg = d.PrzyzPrzeDeg, PrzyzG = d.PrzyzG, PrzyzOdlBazyKm = d.PrzyzOdlBazyM / 1000, Odbicia = d.Odbicia,
-            SkrzydloUrwane = s.Urwane[0] || s.Urwane[1], PlywakUrwany = s.PlywakUrwany[0] || s.PlywakUrwany[1],
+            OgonUrwany = s.OgonMaska != 0, SilnikUrwany = s.SilnikUrwany[0] || s.SilnikUrwany[1], SkrzydloUrwane = s.Urwane[0] || s.Urwane[1], PlywakUrwany = s.PlywakUrwany[0] || s.PlywakUrwany[1],
             KadlubRozbity = y.KadlubRozbity, SilnikiZniszczone = (y.SilnikZniszczony[0] ? 1 : 0) + (y.SilnikZniszczony[1] ? 1 : 0),
             PogiecieCm = Math.Max(s.Pogiecie[0], s.Pogiecie[1]) * 100, WodaT = DziennikLotu.SumaWody(y),
             Depesze = d.Depesze, LampyZuzyte = 3 - y.LampyZapasowe, RadarSlaby = y.RadarJakosc < 0.9,
@@ -248,7 +248,7 @@ public class RaportMisji
     public Ocena OcenaWodowania()
     {
         if (!Przyziemienie) return Ocena.Brak;
-        if (SkrzydloUrwane || KadlubRozbity || SilnikiZniszczone > 0 || PlywakUrwany || PrzyzG > Systemy.GPekniecieDna || PrzyzVyFpm > 700) return Ocena.Niedostatecznie;
+        if (SkrzydloUrwane || OgonUrwany || KadlubRozbity || SilnikiZniszczone > 0 || PlywakUrwany || PrzyzG > Systemy.GPekniecieDna || PrzyzVyFpm > 700) return Ocena.Niedostatecznie;
         var o = PrzyzVyFpm <= 200 && PrzyzG <= 2.2 ? Ocena.BardzoDobrze : PrzyzVyFpm <= 400 && PrzyzG <= 2.7 ? Ocena.Dobrze : Ocena.Dostatecznie;
         if (Odbicia > 0 || Math.Abs(PrzyzPrzeDeg) > 5 || PrzyzPochDeg < 0) o = (Ocena)Math.Min(4, (int)o + 1);
         return o;
@@ -306,7 +306,7 @@ public class RaportMisji
             if (a.Skutek.Contains("zatarty")) zle += 2;
         }
         if (zle + ok == 0) return Ocena.Brak;
-        if (SkrzydloUrwane && kto == null) zle += 3;
+        if ((SkrzydloUrwane || OgonUrwany) && kto == null) zle += 3;
         return zle == 0 ? Ocena.BardzoDobrze : zle <= ok / 2 ? Ocena.Dobrze : zle <= ok ? Ocena.Dostatecznie : Ocena.Niedostatecznie;
     }
 
@@ -320,6 +320,7 @@ public class RaportMisji
         var l = new List<string>();
         if (KadlubRozbity) l.Add("Kadłub rozbity o wodę: wodować z opadaniem 100–200 ft/min, poniżej 90 kt, nos lekko w górze; zderzenie przy dużej prędkości kończy lot.");
         else if (SilnikiZniszczone > 0) l.Add("Śmigło dotknęło wody albo silnik zalało: na wodzie bez dużych przechyleń, przy kołysaniu skrzydło na pływaku.");
+        if (OgonUrwany) l.Add("Usterzenie urwane ostrzałem albo przeciążeniem: z postrzelanym ogonem łagodnie, bez dużej prędkości i gwałtownych sterów.");
         if (SkrzydloUrwane) l.Add("Skrzydło urwane: przeciążenie albo pożar. Ostre manewry poniżej 2,5 g, pożar silnika gasić od razu (F1).");
         foreach (var a in Awarie)
         {
@@ -383,7 +384,7 @@ public class RaportMisji
                      OdlWykryciaKm, WysWykryciaFt, ZasiegRadaruKm, PaliwoZuzyteGal, PaliwoZostaloGal, ZrzuconoGal, OdlBazyKm,
                      MaxNz, MinNz, MaxIasKt, MaxGlowicC, PrzyzVyFpm, PrzyzIasKt, PrzyzPochDeg, PrzyzPrzeDeg, PrzyzG, PrzyzOdlBazyKm, PogiecieCm, WodaT })
             w.Write((float)v);
-        w.Write(Wykrycie); w.Write(Przyziemienie); w.Write(Odbicia); w.Write(SkrzydloUrwane); w.Write(PlywakUrwany); w.Write(KadlubRozbity); w.Write(SilnikiZniszczone);
+        w.Write(Wykrycie); w.Write(Przyziemienie); w.Write(Odbicia); w.Write(SkrzydloUrwane); w.Write(PlywakUrwany); w.Write(KadlubRozbity); w.Write(OgonUrwany); w.Write(SilnikUrwany); w.Write(SilnikiZniszczone);
         w.Write(Depesze); w.Write(LampyZuzyte); w.Write(RadarSlaby);
         w.Write((int)Atak); w.Write(WynikZameldowany); foreach (int n in new[] { BombyZrzucone, BombyTrafione, BombyBliskie, TorpedyZrzucone, TorpedyTrafione }) w.Write(n);
         w.Write(Awarie.Count);
@@ -406,7 +407,7 @@ public class RaportMisji
             x.OdlWykryciaKm = F(); x.WysWykryciaFt = F(); x.ZasiegRadaruKm = F(); x.PaliwoZuzyteGal = F(); x.PaliwoZostaloGal = F(); x.ZrzuconoGal = F(); x.OdlBazyKm = F();
             x.MaxNz = F(); x.MinNz = F(); x.MaxIasKt = F(); x.MaxGlowicC = F(); x.PrzyzVyFpm = F(); x.PrzyzIasKt = F(); x.PrzyzPochDeg = F(); x.PrzyzPrzeDeg = F();
             x.PrzyzG = F(); x.PrzyzOdlBazyKm = F(); x.PogiecieCm = F(); x.WodaT = F();
-            x.Wykrycie = r.ReadString(); x.Przyziemienie = r.ReadBoolean(); x.Odbicia = r.ReadInt32(); x.SkrzydloUrwane = r.ReadBoolean(); x.PlywakUrwany = r.ReadBoolean(); x.KadlubRozbity = r.ReadBoolean(); x.SilnikiZniszczone = r.ReadInt32();
+            x.Wykrycie = r.ReadString(); x.Przyziemienie = r.ReadBoolean(); x.Odbicia = r.ReadInt32(); x.SkrzydloUrwane = r.ReadBoolean(); x.PlywakUrwany = r.ReadBoolean(); x.KadlubRozbity = r.ReadBoolean(); x.OgonUrwany = r.ReadBoolean(); x.SilnikUrwany = r.ReadBoolean(); x.SilnikiZniszczone = r.ReadInt32();
             x.Depesze = r.ReadInt32(); x.LampyZuzyte = r.ReadInt32(); x.RadarSlaby = r.ReadBoolean();
             x.Atak = (StanAtaku)r.ReadInt32(); x.WynikZameldowany = r.ReadBoolean();
             x.BombyZrzucone = r.ReadInt32(); x.BombyTrafione = r.ReadInt32(); x.BombyBliskie = r.ReadInt32(); x.TorpedyZrzucone = r.ReadInt32(); x.TorpedyTrafione = r.ReadInt32();
