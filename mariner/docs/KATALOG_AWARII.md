@@ -372,18 +372,24 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
   W PBM nie było instalacji gaśniczej silników — tylko odcięcie paliwa.
 - **Odwracalność:** ugaszony pożar znika; zużycie silnika zostaje.
 
-### F2. Pożar w kadłubie — `PozarKadluba` (4 miejsca)
-- **Miejsca:** stanowisko mechanika, stanowisko radia, przedział zbiorników (przejście nad zbiornikami), kadłub tylny.
-- **Wyzwalacze:** losowy; **zwarcie prądnicy** — awaria prądnicy (A3) przy wzbudzeniu `FE_POLE` ON przez 90 s (po 60 s
-  meldunek „czuć spaleniznę… wzbudzenie OFF!”, AN rozdz. I); **opary paliwa** — wyciek paliwa (A7) bez CO₂ (średnio co 15 min);
-  **zrzut paliwa przy nadawaniu** radiem (GO-9 na wysokim napięciu albo klucz) — kadłub tylny.
-- **Przebieg:** ogień rośnie (0→100 % w 3 min). Po 30 s powyżej 60 % niszczy sprzęt: u mechanika przetwornicę (przyrządy stoją
-  do SPARE), u radia lampy nadajnika i odbiornika. W przedziale zbiorników po 90 s (z CO₂: 240 s) — **wybuch oparów, skrzydło odpada**.
+### F2. Pożar w kadłubie — `PozarKadluba` (6 miejsc)
+- **Miejsca (od 2026-12-26 tylko sprzęt, który ma się od czego zapalić):** tablica elektryczna mechanika, nadajnik GO-9, radar, przewód
+  paliwa lewego i prawego silnika, główna wiązka kabli w tylnym kadłubie. Ogień stoi na tym sprzęcie, przy przewodzie paliwa także na
+  tym, co skapało na podłogę.
+- **Wyzwalacze:** pocisk albo odłamek, który naprawdę przeszedł przez ten sprzęt, i tylko gdy jest źródło ognia: napięcie w sieci (GO-9
+  rozgrzany, radar włączony) albo paliwo w przewodzie (zawór silnika inny niż OFF). Trafienie w pusty przedział nie zapala niczego.
+  Przy włączonych losowych pożarach (domyślnie wyłączone) dodatkowo: **zwarcie prądnicy** przy wzbudzeniu `FE_POLE` ON przez 90 s →
+  tablica (po 60 s meldunek „czuć spaleniznę… wzbudzenie OFF!”, AN rozdz. I); **opary paliwa** — wyciek (A7) bez CO₂ → przewód paliwa;
+  **zrzut paliwa przy nadawaniu** → wiązka w tylnym kadłubie.
+- **Przebieg:** ogień rośnie (0→100 % w 3 min, a z odciętym prądem albo zaworem paliwa OFF, przy paliwie też z CO₂, w 6 min). Po 30 s
+  powyżej 60 % niszczy sprzęt: tablica — przetwornicę (przyrządy stoją do SPARE), GO-9 — lampy nadajnika i odbiornika, radar — radar.
+  Przy przewodzie paliwa po 90 s (z odciętym paliwem albo CO₂: 240 s) — **wybuch oparów, skrzydło odpada**.
 - **Objawy:** płomienie, dym i pomarańczowe światło w przedziale, meldunek z miejscem.
 - **Procedura (każdy gracz, najlepiej najbliższy):** zdjąć gaśnicę z uchwytu (`GASNICA_1…4`: bombardier, mechanik,
   przejście za grodzią dźwigara — 5 lb, kadłub tylny), podejść do ognia i **trzymać LPM na ogniu** (`OGIEN`). Gaśnica 2 lb
   starcza na ok. 12 s, 5 lb na 25 s; ogień maleje z pełnego do zera w ok. 7 s gaszenia. Pusta gaśnica — meldunek, następna.
-- **Uproszczenie:** gra nie śledzi, kto trzyma gaśnicę — wystarczy, że jakaś jest zdjęta i nie pusta.
+- **Od 2026-12-26:** gaśnicę widać w ręku tego, kto ją zdjął; ogień ma do czterech ognisk (progi 0/30/55/78 %) i gaśnie, gdy strumień trafia w to,
+  które pali się teraz. Tempo gaszenia bez zmian. Kliknięcie ognia bez gaśnicy samo zdejmuje ją z uchwytu do 2,4 m albo podświetla najbliższą.
 
 ### F3. Ręczna korba klap — `KLAPY_KORBA`, `KLAPY_KORBA_KREC`
 - Korba w uchwycie na grodzi (przedział koi, lewa strona), przekładnia pod stropem w przejściu (AN rys. 41).

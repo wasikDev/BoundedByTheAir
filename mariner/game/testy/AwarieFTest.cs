@@ -129,7 +129,7 @@ static class AwarieFTest
         (s, y) = Nowy(geo, true);
         y.Wywolaj(Awaria.PozarKadluba, s);
         int m = y.PozarMiejsce;
-        S("pożar ma miejsce", m, 0, 3);
+        S("pożar ma miejsce", m, 0, Systemy.MiejscaPozaru.Length - 1);
         y.K.Ustaw(I("OGIEN"), 1); Krok(s, y, 3);
         S("bez gaśnicy w ręku ogień nie maleje", y.PozarKadluba, 0.15, 1);
         y.K.Ustaw(I("GASNICA_2"), 1); Krok(s, y, 4);
@@ -160,11 +160,19 @@ static class AwarieFTest
             (s, y) = Nowy(geo, true);
             y.MechanikAI = false;
             y.ZapalKadlub(mp);
-            int g = Array.IndexOf(new[] { 0, 1, 2, 3 }, mp == 0 ? 1 : mp == 1 ? 2 : mp == 2 ? 1 : 3);   // najbliższa gaśnica
+            int g = Array.IndexOf(new[] { 0, 1, 2, 3 }, mp switch { 1 => 2, 3 => 3, 5 => 2, _ => 1 });   // najbliższa gaśnica
             y.K.Ustaw(I($"GASNICA_{g + 1}"), 1); y.K.Ustaw(I("OGIEN"), 1);
             Krok(s, y, 10);
             S($"{Systemy.MiejscaPozaru[mp]}: ugaszony gaśnicą {g + 1}", y.PozarMiejsce, -1, -1);
         }
+        (s, y) = Nowy(geo, true);
+        y.K.Ustaw(I("FE_PAL_SIL_L"), 0);
+        S("zawór paliwa OFF: w przewodzie nie ma się co palić", y.ZrodloOgnia(2) ? 1 : 0, 0, 0);
+        S("prąd w sieci: tablica mechanika ma się od czego zapalić", y.ZrodloOgnia(0) ? 1 : 0, 1, 1);
+        // pożar tylko z trafienia w sprzęt: pocisk obok (przedział koi) nie zapala nigdy, przez tablicę mechanika czasem
+        int PozaryOd(W3 g, W3 kier) { int n = 0; for (int i = 0; i < 400; i++) { y.TrafienieWnetrza(s, g, kier, RodzajBroni.Km77); if (y.PozarMiejsce >= 0) { n++; y.PozarMiejsce = -1; } } y.Meldunki.Clear(); y.Awarie.Clear(); return n; }
+        S("400 pocisków w przedział bez sprzętu: pożarów", PozaryOd(new W3(-1.2, 1.9, 10.5), new W3(1, 0, 0)), 0, 0);
+        S("400 pocisków przez tablicę mechanika: pożarów", PozaryOd(new W3(1.25, 3.2, 6.9), new W3(-1, 0, 0)), 5, 40);
         (s, y) = Nowy(geo, true);
         var los = new System.Collections.Generic.HashSet<Awaria>();
         for (int i = 0; i < 400; i++) { var t = y.LosowaAwaria(s); if (t is Awaria a0) los.Add(a0); y.Awarie.Clear(); }
