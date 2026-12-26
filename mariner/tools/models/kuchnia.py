@@ -244,6 +244,27 @@ for z in (4.565, 5.05, 5.535):
     for h in np.arange(1.13, 1.79, .073): D.nit("KP_rivet", np.array([.860, h, z]), (-1, 0, 0), (0, 0, 1), .004)
 K(B, "KP_rail", .855, .862, 1.094, 1.125, 4.543, 5.557, .002); K(B, "KP_rail", .855, .862, 1.775, 1.806, 4.543, 5.557, .002)
 
+# drugi stół (życzenie usera 2026-12-26): przy lewej burcie pod okienkiem, składany, z taboretem; na nim ślady życia (D)
+U0, U1, V0, V1 = -1.115, -.735, 4.66, 5.50
+K(B, "KP_beczulka", U0, U1, TH - .024, TH, V0, V1, .005)
+for x0, x1, z0, z1 in ((U1 - .006, U1 + .004, V0, V1), (U0, U1, V0 - .004, V0 + .006), (U0, U1, V1 - .006, V1 + .004)): K(D, "KP_alloy", x0, x1, TH - .026, TH + .012, z0, z1, .002)
+for z in (V0 + .08, V1 - .08):                                 # noga od przejścia i zastrzał do burty
+    x = U1 - .035; h = max(PODL, H_burta(x, z)) + .004
+    D.rurka("KP_satin", [(x, h, z), (x, TH - .024, z)], .013, 14); toczony(D, "KP_rubber", (x, h, z), [(.020, 0), (.020, .012), (.014, .016)], 16)
+    xb = -(burta(1.17, z, -1) - .030); D.rurka("KP_rail", [(U1 - .10, TH - .026, z), (xb, 1.17, z)], .009, 10); K(D, "KP_flange", xb - .012, xb + .004, 1.13, 1.21, z - .03, z + .03, .002)
+kubek(D, (-.84, TH, 4.84), True, 1.2); menazka(D, (-.90, TH, 5.06))
+r_ = np.random.default_rng(7)
+for i in range(9):                                             # karty: talia i kilka rozłożonych
+    q = r_.uniform(-.5, .5) + i * .12; O = np.array([[np.cos(q), 0, np.sin(q)], [0, 1, 0], [-np.sin(q), 0, np.cos(q)]])
+    D.klocek("KP_papierK", (-.83 - .028 * (i % 3) - r_.uniform(0, .02), TH + .0012 + i * .0009, 5.26 + .040 * (i // 3)), (.058, .0007, .088), .0002, None, O)
+D.klocek("KP_etykieta", (-1.005, TH + .009, 5.36), (.060, .018, .090), .002)
+K(D, "KP_papierK", -1.09, -.97, TH + .0002, TH + .005, 4.72, 4.90, .001); K(D, "KP_puszka", -1.085, -.975, TH + .005, TH + .011, 4.725, 4.895, .002)      # notes
+TX, TZ, SH = -.830, 5.08, 1.195                                # taboret wsunięty pod blat
+toczony(B, "KP_canvas", (TX, SH, TZ), [(.128, -.030), (.134, -.020), (.132, .004), (.110, .016), (0, .020)], 32); toczony(B, "KP_rail", (TX, SH, TZ), [(.0, -.034), (.124, -.034), (.130, -.026)], 32)
+for q in np.arange(4) * np.pi / 2 + np.pi / 4:
+    x, z = TX + .085 * np.cos(q), TZ + .115 * np.sin(q); h = max(PODL, H_burta(x, z)) + .004
+    D.rurka("KP_satin", [(x, h, z), (TX + .070 * np.cos(q), SH - .032, TZ + .085 * np.sin(q))], .010, 12); toczony(D, "KP_rubber", (x, h, z), [(.015, 0), (.015, .012), (.011, .015)], 14)
+
 # wzory do rąk: dno w zerze
 kubek(wez("KU_WZOR_KUBEK"), (0, 0, 0), True, 0.); menazka(wez("KU_WZOR_MENAZKA"), (0, 0, 0)); czekolada(wez("KU_WZOR_CZEKOLADA"), (0, 0, 0))
 

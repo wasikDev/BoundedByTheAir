@@ -25,7 +25,7 @@ Dłuższe przeciążenie powyżej 2,4 g albo poniżej 0,05 g wylewa naczynia. Kt
 - C: AN 01-35ED-1 rys. 2 poz. 18: beczułka z wodą na półce w kuchni, 4,5 galona.
 
 ## Zgadnięte
-Wszystkie wymiary i kolory, ławka, kształt naczyń i paczek, miejsce beczułki (na blacie po lewej, bo przy tylnej grodzi stoi kuchenka),
+Wszystkie wymiary i kolory, ławka, drugi stół z taboretem przy lewej burcie (życzenie usera, nie ma go na przekroju), kształt naczyń i paczek, miejsce beczułki (na blacie po lewej, bo przy tylnej grodzi stoi kuchenka),
 obudowy skrzyń akumulatora i przetwornicy, moc i napięcie kuchenki, czasy gotowania, liczba porcji, wszystkie skutki, próg rozlania, dyżur bota.
 Prawe dwa pokrętła i piekarnik są tylko w modelu.
 
