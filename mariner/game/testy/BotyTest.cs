@@ -108,8 +108,27 @@ static class BotyTest
         o = Pytaj(BotyRozkazy.MechUsterki); T("lista usterek", o.Contains("linka steru wysokości") && o.Contains("przewód paliwa"), o);
     }
 
+    /// <summary>Strzelcy burtowi: spoczynek bez wroga, gotowość przy Zero bliżej niż 6 km, spoczynek 30 s po jego odejściu.</summary>
+    static void Burtowi(Geometria geo)
+    {
+        var s = new Samolot(geo, 50000); s.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140);
+        var y = new Systemy { LosoweAwarie = false }; y.PoUstawieniu(s, true);
+        var b = new BotyZalogi(3); b.Aktywne.Add("waist_L");
+        double Po(double sek) { for (double t = 0; t < sek; t += Dt) b.Krok(Dt, s, y); return b.BurtowiGotowi ? 1 : 0; }
+        var w = y.Wrogowie[0];
+        S("burtowi: bez wroga w spoczynku", Po(5), 0, 0);
+        w.Etap = EtapWroga.Ustawienie; w.P = s.Poz + new W3(7000, 0, 0);
+        S("burtowi: Zero 7 km — jeszcze spoczynek", Po(1), 0, 0);
+        w.P = s.Poz + new W3(5900, 0, 0);
+        S("burtowi: Zero 5,9 km — gotowi", Po(0.1), 1, 1);
+        w.Etap = EtapWroga.Brak;
+        S("burtowi: 25 s po odejściu nadal gotowi", Po(25), 1, 1);
+        S("burtowi: po 35 s znów spoczynek", Po(10), 0, 0);
+    }
+
     public static void Uruchom(Geometria geo)
     {
+        Burtowi(geo);
         Mechanik(geo);
         var s = new Samolot(geo, 50000);
         s.Wiatr.Turbulencja = 0; s.Wiatr.PredkoscKt = 0;

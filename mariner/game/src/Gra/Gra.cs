@@ -683,7 +683,7 @@ public partial class Gra : Node3D
             if (gr_.Fotel >= 0 && gr_.Fotel < KluczeFoteli.Count && BronStanowiska.TryGetValue(KluczeFoteli[gr_.Fotel], out var b_))
                 strzelcy[b_] = gr_.Id == siec.MojeId ? (ja.Yaw, ja.Pitch, true) : (gr_.Yaw, gr_.Pitch, false);
         foreach (var (f_, bot) in siec.Boty)   // boty strzelców: wzrok = kierunek lufy; liczy je host (u niego km „mój”)
-            if (bot.Fotel == f_ && f_ < KluczeFoteli.Count && BronStanowiska.TryGetValue(KluczeFoteli[f_], out var bb) && !strzelcy.ContainsKey(bb))
+            if (bot.Fotel == f_ && !bot.Spoczynek && f_ < KluczeFoteli.Count && BronStanowiska.TryGetValue(KluczeFoteli[f_], out var bb) && !strzelcy.ContainsKey(bb))
                 strzelcy[bb] = (bot.Yaw, bot.Pitch, siec.JestHostem);
         foreach (var (g, gr) in Granice)
         {
@@ -2471,6 +2471,7 @@ public partial class Gra : Node3D
             else if (g.Fotel < 0 && g.Postawa >= 4) AwatarNaPow(a, g.Postawa - 4, g.Srodek, g.Yaw, g.Pitch, g.Obnizenie);
             else if (!RagdollAwatara(a, g.Fotel < 0 ? g.Postawa : (byte)0, g.Poz, g.Srodek, g.Yaw, g.Sprawny, g.Fotel, g.Pitch))
             {   // stojący: przykucnięty przy dużym g (InfoGracza.Obnizenie)
+                a.GetNodeOrNull<PostacModel>("Model")?.KrokSpoczynku(g.Spoczynek, (float)GetProcessDeltaTime());
                 UstawAwatar(a, g.Fotel, g.Poz, g.Yaw, g.Pitch, true, Mathf.Max(0.9f, OczyAwatara(g.Poz) - (g.Fotel < 0 ? g.Obnizenie : 0)));
                 // pozy przychodzą ok. 20 razy/s: chodzącego wygładzamy, żeby nie skakał (skok > 2 m = przejście do fotela, bez wygładzania)
                 bool idzie = g.Fotel < 0 && przed.DistanceTo(a.Position) < 2;
@@ -2617,7 +2618,7 @@ public partial class Gra : Node3D
             tulow = KierFoteli[fotel];
             var oko = Fotele[fotel];
             a.Position = oko - new Vector3(0, siedzi ? BiodraOczy + HBiodra : OczyStrzelcaBurty, 0);
-            if (!siedzi) a.Position -= new Vector3(0.06f * Mathf.Sign(oko.X), 0, 0);   // czubki butów nie wchodzą w poszycie przy podłodze
+            if (!siedzi) a.Position -= new Vector3((0.06f + 0.10f * (a.GetNodeOrNull<PostacModel>("Model")?.Spoczynek ?? 0)) * Mathf.Sign(oko.X), 0, 0);   // w spoczynku krok od złożonego km; czubki butów nie wchodzą w poszycie przy podłodze
             if (KluczeFoteli[fotel] == "turret_dorsal")
             {   // siedzisko wisi pod pierścieniem i jedzie z wieżyczką (SamolotWizual.SiedziskoGrzbietowe), strzelec razem z nim
                 tulow = azGrzbietowej;
@@ -2631,7 +2632,7 @@ public partial class Gra : Node3D
         float nogi = siedzi ? Mathf.Pi / 2 : 0, rece = siedzi ? 1.1f : 0.08f, lydki = -nogi;
         // schylony (2026-12-14: inni gracze szli wyprostowani przez nadproża i strop kuchni): najpierw ugięte kolana
         // (biodra niżej, do 0,30 m), resztę daje pochylenie tułowia do przodu
-        if (fotel >= 0) oczy = siedzi ? Oczy : OczyStrzelcaBurty;   // strzelec burtowy: stopy na podłodze, ugięte kolana
+        if (fotel >= 0) oczy = siedzi ? Oczy : Mathf.Lerp(OczyStrzelcaBurty, Oczy, a.GetNodeOrNull<PostacModel>("Model")?.Spoczynek ?? 0);   // strzelec burtowy: stopy na podłodze, ugięte kolana; w spoczynku prosto
         float spadek = Mathf.Clamp(Oczy - oczy, 0, 1.0f), zKolan = Mathf.Min(spadek, 0.30f);
         float kat = Mathf.Acos(1 - zKolan / 0.9f), pochyl = Mathf.Acos(Mathf.Clamp(1 - (spadek - zKolan) / BiodraOczy, -1, 1));
         if (!siedzi) { nogi = kat; lydki = -2 * kat; rece = 0.08f + pochyl * 0.6f; }

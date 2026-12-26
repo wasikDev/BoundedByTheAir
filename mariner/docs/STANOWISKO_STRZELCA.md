@@ -16,6 +16,11 @@ Kod: `game/src/Sim/Km.cs` (km i pocisk, bez Godota), `game/src/Gra/Strzelanie.cs
 Na starcie właz jest zamknięty; gdy strzelec stanie przy km, właz odsuwa się do tyłu (~0,7 s), dopiero potem lufa wychodzi
 na zewnątrz. Gdy nikt nie stoi przy km, lufa wraca wzdłuż burty i właz się zamyka.
 
+**Boty przy burtach** bez wroga są w spoczynku: km złożony wzdłuż burty, właz zamknięty, strzelec stoi prosto z opuszczonymi
+rękami i patrzy przez okienko. Do km stają, gdy wrogi samolot jest bliżej niż 6 km (razem z meldunkiem „Strzelcy na
+stanowiska!”) albo gdy trwa walka z okrętem, i wracają do spoczynku 30 s po odejściu ostatniego wroga (30 s **zgadnięte**;
+`BotyZalogi.BurtowiGotowi`, u klientów `InfoGracza.Spoczynek`). Położenie złożone km: AN 01-35ED-1, s. 73 („stowed position”).
+
 ## Liczby
 
 | | Wartość | Źródło / uwaga |
