@@ -18,7 +18,7 @@ public static class RanyZalogi
     // Wcześniej 20 mm raniło do 0,9 m, 7,7 mm tylko bezpośrednio na 2,5 m toru: w przelocie nad okrętem gracz był ranny w ok. 2 % przypadków.
     // 2026-12-25 (user: „załoga wciąż za rzadko jest ranna”): zasięgi 2,0 → 2,6 i 1,3 → 1,7 m, szanse 0,75 → 0,85 i 0,45 → 0,60; przybywa prawie tylko lekkich ran.
     public const double Przelot = 4.0;             // m toru pocisku za poszyciem
-    public const double ZasiegOdlamkow = 2.6;      // m od wybuchu 20/25 mm
+    public const double ZasiegOdlamkow = 2.6;      // m od wybuchu 20 mm (25 mm: Bronie.Obrazenia)
     public const double ZasiegOdpryskow = 1.7;     // m od toru tuż za wlotem 7,7/13,2 mm i odłamka granatu
     public static double SzansaOdlamka = 0.85, SzansaOdprysku = 0.60;   // tuż przy ciele; maleją do 0 na granicy zasięgu
 
@@ -50,6 +50,7 @@ public static class RanyZalogi
     public static (int Stopien, CzescCiala Czesc) Skutek(W3 wlot, W3 kier, RodzajBroni r, W3 dol, W3 gora, Random los, bool siedzi = false)
     {
         double m = Systemy.MnoznikRan, duzy = r is RodzajBroni.Km132 or RodzajBroni.Odlamek ? 1.8 : 1;   // więcej odprysków niż 7,7 mm (zgadnięte)
+        var o = Bronie.Obrazenia(r);
         r = Bronie.Skutek(r);
         if (r == RodzajBroni.Dzialko20)
         {   // odłamki: najbliższa część ciała
@@ -57,7 +58,7 @@ public static class RanyZalogi
             var (d, t, bok) = Najblizej(w, dol, gora);
             var c = Czesc(t, bok, siedzi, los);
             if (d < 0.35) return (los.NextDouble() < 0.4 ? 4 : 3, c);
-            if (d < ZasiegOdlamkow && los.NextDouble() < SzansaOdlamka * (ZasiegOdlamkow - d) / (ZasiegOdlamkow - 0.35))
+            if (d < o.ZasiegRan && los.NextDouble() < SzansaOdlamka * o.Rany * (o.ZasiegRan - d) / (o.ZasiegRan - 0.35))
                 return (los.NextDouble() < (d < 0.9 ? 0.3 : 0.12) ? 2 : 1, c);
             return (0, c);
         }
@@ -72,7 +73,7 @@ public static class RanyZalogi
         if (best <= PromienCiala)
         {
             double u = los.NextDouble();
-            return (u < 0.12 * m ? 3 : u < 0.50 * m ? 2 : 1, Czesc(bt, bb, siedzi, los));
+            return (u < 0.12 * m * o.Rany ? 3 : u < 0.50 * m * o.Rany ? 2 : 1, Czesc(bt, bb, siedzi, los));
         }
         // odpryski blachy i nitów wokół wlotu: tylko lekkie rany
         var co = Czesc(ot, ob, siedzi, los);

@@ -21,9 +21,23 @@ public enum RodzajBroni : byte { Km50 = 0, Dzialko20 = 1, Km77 = 2, Dzialko25 = 
 
 public static class Bronie
 {
-    /// <summary>Skutki w samolocie (awarie, rany, przecieki) znają tylko 20 mm i 7,7 mm: 25 mm typ 96 działa jak 20 mm, 13,2 mm i odłamek jak 7,7 mm.
-    /// Wygląd i dźwięk trafienia ma każdy rodzaj własny (Gra/EfektyWalki.cs, Gra/Uszkodzenia.cs).</summary>
+    /// <summary>Sposób działania: 20 i 25 mm wybuchają za poszyciem (odłamki), 7,7 i 13,2 mm oraz odłamek granatu przechodzą na wylot.
+    /// Jak mocno — Obrazenia. Wygląd i dźwięk: Gra/EfektyWalki.cs, Gra/Uszkodzenia.cs.</summary>
     public static RodzajBroni Skutek(RodzajBroni r) => r switch { RodzajBroni.Dzialko25 => RodzajBroni.Dzialko20, RodzajBroni.Km132 or RodzajBroni.Odlamek => RodzajBroni.Km77, _ => r };
+
+    /// <summary>Siła trafienia w nasz samolot. Sila: szansa awarii i pożaru; Ubytek: konstrukcja skrzydła i usterzenia; Przeciek: l/s z dziury
+    /// w dnie; Zasieg: m odłamków do instalacji (0 = tylko po torze); Instalacja: ile życia traci trafiona rura, linka, wiązka;
+    /// Szansa: × szansa trafienia instalacji; Rany: × szanse ran załogi; ZasiegRan: m odłamków do ludzi.</summary>
+    public readonly record struct SilaTrafienia(double Sila, double Ubytek, double Przeciek, double Zasieg, double Instalacja, double Szansa, double Rany, double ZasiegRan);
+
+    static readonly SilaTrafienia
+        s20 = new(1, 0.09, 2.5, 0.7, 0.55, 1, 1, RanyZalogi.ZasiegOdlamkow),
+        s77 = new(0.25, 0.012, 0.6, 0, 0.22, 1, 1, RanyZalogi.ZasiegOdpryskow),
+        // okręt (2026-12-26, zgadnięte): 25 mm niesie ok. dwa razy cięższy pocisk niż 20 mm, 13,2 mm ok. cztery razy cięższy niż 7,7 mm;
+        // wzięte ostrożniej niż stosunek mas, bo nad okrętem dostajemy kilka–kilkanaście trafień w jednym przelocie
+        s25 = new(1.35, 0.13, 4, 0.9, 0.75, 1, 1.15, 3.2),
+        s132 = new(0.45, 0.025, 1.2, 0, 0.35, 1.5, 1.5, RanyZalogi.ZasiegOdpryskow);
+    public static SilaTrafienia Obrazenia(RodzajBroni r) => r switch { RodzajBroni.Dzialko20 => s20, RodzajBroni.Dzialko25 => s25, RodzajBroni.Km132 => s132, _ => s77 };
     public static double Kadencja(RodzajBroni r) => r switch { RodzajBroni.Dzialko20 => 490 / 60.0, RodzajBroni.Km77 => 900 / 60.0, _ => Km.Kadencja };
     public static double V0(RodzajBroni r) => r switch { RodzajBroni.Dzialko20 => 750, RodzajBroni.Km77 => 745, _ => Km.V0 };
     public static int CoSmuga(RodzajBroni r) => r == RodzajBroni.Dzialko20 ? 3 : 4;

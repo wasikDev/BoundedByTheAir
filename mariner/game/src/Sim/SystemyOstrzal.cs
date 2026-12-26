@@ -190,11 +190,12 @@ public partial class Systemy
     public void Postrzal(Samolot s, W3 g, RodzajBroni r)
     {
         TrafienWNas++;
-        if (r == RodzajBroni.Dzialko20) Trafien20WNas++;
+        if (Bronie.Skutek(r) == RodzajBroni.Dzialko20) Trafien20WNas++;   // 20 i 25 mm
         trafienOdMeldunku++;
-        // 20 mm z zapalnikiem i odłamkami vs 7,7 mm; × MnoznikObrazen (2026-12-15: mniej trafień, każde groźniejsze)
-        double sila = (r == RodzajBroni.Dzialko20 ? 1 : 0.25) * MnoznikObrazen;
-        double ubytek = (r == RodzajBroni.Dzialko20 ? 0.09 : 0.012) * MnoznikObrazen;   // zgadnięte: ok. 4 trafienia 20 mm w jedno miejsce niszczą odcinek
+        // siła wg rodzaju pocisku (Bronie.Obrazenia) × MnoznikObrazen (2026-12-15: mniej trafień, każde groźniejsze)
+        var o = Bronie.Obrazenia(r);
+        double sila = o.Sila * MnoznikObrazen;
+        double ubytek = o.Ubytek * MnoznikObrazen;   // zgadnięte: ok. 4 trafienia 20 mm w jedno miejsce niszczą odcinek
         string gdzie;
         int sil = GondolaSilnika(g);
         if (sil >= 0)
@@ -225,7 +226,7 @@ public partial class Systemy
             // dziura poniżej linii wodnej (h < 1,3 m): po wodowaniu leci woda (uszczelnianie jak przy przecieku)
             if (g.Y < 1.3)
             {
-                double lps = r == RodzajBroni.Dzialko20 ? 2.5 : 0.6;
+                double lps = o.Przeciek;
                 Przeciek[k] += lps;
                 if (PrzeciekMiejsce < 0) { PrzeciekMiejsce = k; uszczelnianie = 0; }
                 Awarie.Add(Awaria.PrzeciekKadluba);

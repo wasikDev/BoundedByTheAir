@@ -142,7 +142,8 @@ public partial class Systemy
         if (NoweTrafienia.Count < 256) NoweTrafienia.Add((g, kier, r));
         if (Huki.Count < 64) Huki.Add(g);
         bool dzialko = Bronie.Skutek(r) == RodzajBroni.Dzialko20;
-        double sila = (dzialko ? 1 : 0.25) * MnoznikObrazen;
+        var o = Bronie.Obrazenia(r);
+        double sila = o.Sila * MnoznikObrazen;
         foreach (var (m, mn, mx) in SprzetPalny)
             if (OdcinekPudlo(g, g + kier * (dzialko ? 1.0 : 2.5), mn, mx, out _)) MozeZapalic(m, SzansaPozaruSprzetu * sila);
         foreach (var ins in Instalacje)
@@ -151,18 +152,18 @@ public partial class Systemy
             foreach (var (mn, mx) in ins.Pudla)
             {
                 if (dzialko)
-                {   // wybuch 0,15 m za poszyciem, odłamki do 0,7 m
+                {   // wybuch 0,15 m za poszyciem, odłamki do 0,7 m (20 mm) albo 0,9 m (25 mm)
                     var c = g + kier * 0.15;
                     var najb = new W3(Math.Clamp(c.X, mn.X, mx.X), Math.Clamp(c.Y, mn.Y, mx.Y), Math.Clamp(c.Z, mn.Z, mx.Z));
-                    if ((najb - c).Dl < 0.7) { trafia = true; gdzie = najb; }
+                    if ((najb - c).Dl < o.Zasieg) { trafia = true; gdzie = najb; }
                 }
                 else if (OdcinekPudlo(g, g + kier * 2.5, mn, mx, out var t)) { trafia = true; gdzie = g + kier * (2.5 * t); }
                 if (trafia) break;
             }
             // pudełko to obrys trasy, rura/linka/wiązka zajmuje z niego mały ułamek: szansa realnego trafienia
-            if (!trafia || losInst.NextDouble() > ins.Gestosc * (dzialko ? SzansaOdlamkow : SzansaPocisku) * MnoznikObrazen) continue;
+            if (!trafia || losInst.NextDouble() > ins.Gestosc * (dzialko ? SzansaOdlamkow : SzansaPocisku) * o.Szansa * MnoznikObrazen) continue;
             var przed = ins.Stan;
-            ins.Zycie = Math.Max(0, ins.Zycie - (dzialko ? 0.55 * ins.OdpornoscDzialko : 0.22 * ins.Odpornosc) * (0.6 + 0.8 * losInst.NextDouble()));
+            ins.Zycie = Math.Max(0, ins.Zycie - o.Instalacja * (dzialko ? ins.OdpornoscDzialko : ins.Odpornosc) * (0.6 + 0.8 * losInst.NextDouble()));
             ins.Miejsce = gdzie;
             if (ins.Stan != przed)
                 Meldunki.Add(ins.Stan == StanInstalacji.Przerwana ? $"Przerwane: {ins.Nazwa}!" : $"Uszkodzone: {ins.Nazwa}.");
