@@ -2,20 +2,20 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://bixlilo5julgc"
-path.s3tc="res://.godot/imported/STATION_RADIO_RADIO_SZARY.png-af905b602a89e779ff3bde2bcb9c6083.s3tc.ctex"
+uid="uid://b0x1c0x6av4o7"
+path.s3tc="res://.godot/imported/STATION_RADIO_RADIO_KREPA.jpg-cd2180f6974d23dff6d29958021aca9e.s3tc.ctex"
 metadata={
 "imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
-"md5": "b066d1d03b333b3a79407aa28d05f461"
+"md5": "e09fae349f083937a53134f40bd5a1a1"
 }
 
 [deps]
 
-source_file="res://assets/stanowiska/STATION_RADIO_RADIO_SZARY.png"
-dest_files=["res://.godot/imported/STATION_RADIO_RADIO_SZARY.png-af905b602a89e779ff3bde2bcb9c6083.s3tc.ctex"]
+source_file="res://assets/stanowiska/STATION_RADIO_RADIO_KREPA.jpg"
+dest_files=["res://.godot/imported/STATION_RADIO_RADIO_KREPA.jpg-cd2180f6974d23dff6d29958021aca9e.s3tc.ctex"]
 
 [params]
 
@@ -25,7 +25,7 @@ compress/lossy_quality=0.7
 compress/uastc_level=0
 compress/rdo_quality_loss=0.0
 compress/hdr_compression=1
-compress/normal_map=2
+compress/normal_map=0
 compress/channel_pack=0
 mipmaps/generate=true
 mipmaps/limit=-1

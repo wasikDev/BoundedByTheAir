@@ -1,7 +1,9 @@
 # Stanowisko radiooperatora PBM-3D v2 (Claude, Blender 5.3 bpy, 2026-12-21): aparatura od nowa, fotel, stół, stelaże,
 # bęben anteny i lampa z dotychczasowego STATION_RADIO.glb (GPT v11).
 #   pip install bpy==5.3.* Hershey-Fonts numpy pillow
-#   python3 radio_v2.py -- STARY_STATION_RADIO.glb WYJSCIE_DIR
+#   python3 radio_v2.py -- STARY_STATION_RADIO.glb WYJSCIE_DIR [--czyste]
+# STARY_STATION_RADIO.glb = game/assets/stanowiska/STATION_RADIO.glb z commita 305f8ff. --czyste: grubsze litery, bez rysowanych rys
+# i odprysków; to półprodukt dla radio_v3.py, który sam liczy brud i przetarcia z geometrii (tak powstaje model w grze).
 #
 # Źródła (A = zdjęcie/dokument, B = analogia, C = założenie):
 #  A  RAX-1: zdjęcie płyty CG-46115 (sprzedaż muzealna), wymiar 7,5 × 7,5 in (radiomuseum.org) — układ płyty 1:1.
@@ -19,7 +21,7 @@ from PIL import Image, ImageDraw, ImageFilter
 from HersheyFonts import HersheyFonts
 
 OLD, OUT = sys.argv[sys.argv.index("--") + 1:][:2]
-os.makedirs(OUT, exist_ok=True)
+os.makedirs(OUT, exist_ok=True); CZYSTE = "--czyste" in sys.argv
 R = random.Random(1944)
 SS = 2
 rad = math.radians
@@ -57,7 +59,7 @@ class Sheet:
 
     def txt(s, u, v, t, mm=2.5, col=WHITE, a="m", ang=0.0, grub=None, szer=1.0):
         """mm = wysokość wersalików; ang = obrót w prawo [st.]"""
-        mm *= s.sk; k = mm / 1000 / CAP; g = grub or mm / 1000 * 0.15
+        mm *= s.sk; k = mm / 1000 / CAP; g = (grub or mm / 1000 * 0.15) * (1.35 if CZYSTE else 1)
         st = glify(t); xs = [p[0] for q in st for p in q]
         if not xs: return
         x0, x1 = min(xs), max(xs); w = (x1 - x0) * k * szer
@@ -102,6 +104,7 @@ class Sheet:
 
     def wytarcie(s, ile=60, col=(150, 150, 146), gr=0.0016, rogi=True, w=None, h=None):
         """odpryski lakieru na krawędziach płyty: goły metal"""
+        if CZYSTE: return
         W, H = (w or s.w) / 2 - .0012, (h or s.h) / 2 - .0012
         for _ in range(ile):
             b = R.randrange(4); L = W if b < 2 else H
@@ -114,6 +117,7 @@ class Sheet:
             s.d.polygon([s.P(*f(x, y)) for x, y in q] + [s.P(*f(q[-1][0], 0)), s.P(*f(q[0][0], 0))], fill=c)
 
     def rysy(s, ile, dl=0.012, col=(190, 190, 184), al=(40, 120), obszar=None):
+        if CZYSTE: return
         u0, v0, u1, v1 = obszar or (-s.w / 2, -s.h / 2, s.w / 2, s.h / 2)
         for _ in range(ile):
             u, v = R.uniform(u0, u1), R.uniform(v0, v1); a = R.uniform(0, 6.28); L = R.expovariate(1 / dl)
@@ -694,7 +698,7 @@ def szafa():
         for v in (GH / 2 - .012, GH / 4, 0, -GH / 4, -GH / 2 + .012):
             for q in (-1, 1): wkret(F, q * (w / 2 - .0085), v + (.0 if abs(v) > .3 else .004), .0037, "RADIO_ciemnystal"); s.cien(q * (w / 2 - .0085), v + (.0 if abs(v) > .3 else .004), .0045, .5)
         s.wytarcie(170, (156, 158, 154), .0018); s.rysy(90, .014, (92, 94, 90), (40, 110)); s.rysy(30, .006, (200, 202, 198), (60, 160))
-        for _ in range(70):                                    # odpryski w rejonie gałek
+        for _ in range(0 if CZYSTE else 70):                   # odpryski w rejonie gałek
             u, v = R.uniform(-w / 2, w / 2), R.uniform(-GH / 2, GH / 2); q = R.expovariate(1 / .0007); s.d.polygon([s.P(u + q * R.uniform(.3, 1) * math.cos(a), v + q * R.uniform(.3, 1) * math.sin(a)) for a in (0, 1, 2, 3, 4, 5, 5.8)], fill=(150, 152, 146, R.randrange(120, 230)))
         # wierzch: pokrywa z żaluzjami i zamkami
         G = Matrix(((0, 0, 1, GX + .215), (0, -1, 0, -zc), (1, 0, 0, GY + GH / 2), (0, 0, 0, 1)))
