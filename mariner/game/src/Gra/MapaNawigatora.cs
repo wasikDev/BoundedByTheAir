@@ -331,7 +331,8 @@ public partial class MapaNawigatora : Control
         var m = new MapaNawigatora { N = n, NaStoleKopia = true, Size = new Vector2(1100, 600), Tel_ = tel };
         vp.AddChild(m);
         korzen.AddChild(vp);
-        var mat = new StandardMaterial3D { AlbedoTexture = vp.GetTexture(), Roughness = 0.95f, TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic };
+        var papier = new Color(0.74f, 0.71f, 0.64f);   // przygaszony: jasny papier w dzień wypalał się na biało i gubił kreski
+        var mat = new StandardMaterial3D { AlbedoColor = papier, AlbedoTexture = vp.GetTexture(), Roughness = 0.95f, TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic };
         var q = new MeshInstance3D { Name = "Arkusz", MaterialOverride = mat, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Mesh = new QuadMesh { Size = new Vector2(0.62f, 0.338f) } };
         // blat stołu h 3,027 (x −1,157…−0,567, s 5,165…6,035); góra arkusza od nawigatora (−x), lekko skośnie
         q.Basis = new Basis(Vector3.Up, Mathf.DegToRad(93)) * new Basis(Vector3.Right, Mathf.DegToRad(-90));
@@ -342,7 +343,7 @@ public partial class MapaNawigatora : Control
         var kw = new MapaNawigatora { N = n, NaStoleKopia = true, TylkoWiatr = true, Size = new Vector2(360, 500) };
         vpw.AddChild(kw); korzen.AddChild(vpw);
         var qw = new MeshInstance3D { Name = "KartkaWiatru", CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Mesh = new QuadMesh { Size = new Vector2(0.13f, 0.18f) },
-            MaterialOverride = new StandardMaterial3D { AlbedoTexture = vpw.GetTexture(), Roughness = 0.95f, TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic },
+            MaterialOverride = new StandardMaterial3D { AlbedoColor = papier, AlbedoTexture = vpw.GetTexture(), Roughness = 0.95f, TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic },
             Basis = new Basis(Vector3.Up, Mathf.DegToRad(86)) * new Basis(Vector3.Right, Mathf.DegToRad(-90)), Position = new Vector3(-0.76f, 3.0305f, 5.955f), VisibilityRangeEnd = 4 };
         korzen.AddChild(qw);
         var tm = new Timer { WaitTime = 2.0, Autostart = true };
