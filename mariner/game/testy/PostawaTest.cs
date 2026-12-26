@@ -291,9 +291,10 @@ static class PostawaTest
             for (int i = 0; i < 120 * 3; i++)
             {
                 var g = new W3(0.8 * Jedn.G, -Jedn.G, 0);
-                bez.Krok(Dt, g, false, stopy, wn); z.Krok(Dt, g, false, stopy, wn);
+                if (bez.S == PostawaZalogi.Stan.Leci) bez.KrokLotu(Dt, F(0.8, -1, 0), W3.Zero, W3.Zero, cm, wn); else bez.Krok(Dt, g, false, stopy, wn);
+                z.Krok(Dt, g, false, stopy, wn);
             }
-            S("boczne 0,8 g bez chwytu: upada (1 = leży)", (int)bez.S, 1, 1);
+            S("boczne 0,8 g bez chwytu: upada", bez.Upadki, 1, 1); S("boczne 0,8 g bez chwytu: po 3 s nie stoi (1 leży, 2 leci)", (int)bez.S, 1, 2);
             S("boczne 0,8 g, trzyma się: stoi (0)", (int)z.S, 0, 0);
             S("trzyma się: nie zatacza się (dryf m/s)", Math.Sqrt(z.VX * z.VX + z.VS * z.VS), 0, 0.01, "m/s");
         }
@@ -525,7 +526,8 @@ static class PostawaTest
         void Sprawdz(PostawaZalogi p)
         {
             var c = p.Srodek;
-            if (poprz is W3 pp && Math.Abs(pp.Z - c.Z) < 0.5 && !wn.Przejscie(c.X, pp.Z, c.Z, c.Y - 0.3) && !wn.Przejscie(pp.X, pp.Z, c.Z, pp.Y - 0.3)) przezGrodz++;
+            if (poprz is W3 pp && Math.Abs(pp.Z - c.Z) < 0.5 && !wn.Przejscie(c.X, pp.Z, c.Z, c.Y - 0.4) && !wn.Przejscie(pp.X, pp.Z, c.Z, pp.Y - 0.4))   // 0,4 jak w Zderz; przy 0,3 przelot pod samym nadprożem liczył się jako „przez ścianę”
+                { przezGrodz++; Console.WriteLine($"    przez gródź {pp} -> {c}"); }
             poprz = c;
             double wyst = Math.Abs(c.X) - wn.PolSzer(c.Z, c.Y);
             if (double.IsNaN(c.X + c.Y + c.Z) || wyst > 0.01) { wSrodku = false; gorszy = Math.Max(gorszy, double.IsNaN(wyst) ? 99 : wyst); }
@@ -538,7 +540,7 @@ static class PostawaTest
             for (int i = 0; i < 120 * 3; i++) { p.KrokLotu(Dt, F(0, 1, 0), W3.Zero, W3.Zero, cm, wn); Sprawdz(p); maxY = Math.Max(maxY, p.Srodek.Y); }
             Console.WriteLine($"  na plecach: środek ciała do h {maxY:F2} m, uderzenie {p.MaxUderzenie:F1} m/s, x {p.Srodek.X:F2} s {p.Srodek.Z:F2}");
             S("na plecach: ciało leży na suficie (h środka)", p.Srodek.Y, 3.2, 4.4, "m");
-            S("na plecach: uderzenie w sufit", p.MaxUderzenie, 2.5, 6.0, "m/s");
+            S("na plecach: uderzenie w sufit", p.MaxUderzenie, 1.8, 6.0, "m/s");   // od 2026-12-26 głową naprzód, z krótszej drogi niż biodra
             // powrót do 1 g: spada na pokład, ląduje, wstaje
             for (int i = 0; i < 120 * 6 && p.S == PostawaZalogi.Stan.Leci; i++) { p.KrokLotu(Dt, F(0, -1, 0), W3.Zero, W3.Zero, cm, wn); Sprawdz(p); }
             S("po wyrównaniu ląduje na podłodze (1 = leży)", (int)p.S, 1, 1);

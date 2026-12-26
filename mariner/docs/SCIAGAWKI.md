@@ -16,14 +16,14 @@ W fotelu radia, radaru i bombardiera **B** działa jak dotąd (namiar, kontakt, 
 **Zawieszki pod wierszem misji:** duże z podpisem = twoje, małe = u innych; obrączka żółta = uwaga, czerwona = alarm, niebieska = informacja (L / P = strona).
 **Kontrolka przy wskaźniku** miga, gdy wskazanie wyszło poza zakres. U mechanika tarcze mają strefy: żółta = uważaj, czerwona = uszkodzenie. Zawieszki i kontrolki wyłącza się w Ustawienia > Komfort i napisy.
 **F10** pokazuje / chowa dane lotu (domyślnie schowane), **N = czysty ekran**: chowa wszystkie napisy, celownik, tabliczki i podpisy nad postaciami (klikanie w kabinie działa dalej, N przywraca).
-**Przeciążenia (stojący):** przy dużym g idziesz wolniej i przykucasz, przy mocnym rzucie w bok zataczasz się i upadasz,
-przy prawie zerowym g (popchnięcie drążka, lot na plecach) lecisz po kadłubie; uderzenie powyżej ~4,5 m/s może zranić.
+**Przeciążenia (stojący):** przy dużym g idziesz wolniej i przykucasz, przy mocnym rzucie zataczasz się, a potem lecisz: odbijasz się od podłogi i burt, turlasz się, leżysz, wstajesz przez kolana,
+przy prawie zerowym g (popchnięcie drążka, lot na plecach) lecisz po kadłubie; uderzenie powyżej ~3 m/s może zranić. Shift w locie łapie najbliższy uchwyt.
 **Shift (trzymaj) = trzymaj się powierzchni:** nie upadasz i nie odlatujesz. Postać sama dociąga się tam, gdzie ciągnie g: do burty,
 sufitu albo grodzi (przy prawie zerowym g do najbliższej), staje na niej i **W/S/A/D chodzi jak po podłodze**, wolniej niż zwykle; przez meble
 przełazi, w drzwi grodzi trafia sama. Kamera obraca się razem z nią. Gdy samolot wraca do poziomu, schodzi na podłogę; puścisz Shift — odpadasz.
 Przy ponad ~3 g (ranny 2 g, ciężko ranny 1 g) wyrywa z rąk. **Przechył:** od ok. 30° ciągnie cię w bok i kamera się przechyla,
 przy 45° zataczasz się na niższą burtę, od 50° przewracasz się i zjeżdżasz na nią; z Shiftem stajesz na niej nogami, na plecach na suficie. W fotelu masz zapięty pas.
-Przy zataczaniu, upadku i lataniu kamera przechyla się w stronę rzutu; **Ustawienia → Komfort kamery** to wyłącza.
+Rzucony widzi świat tak, jak obraca się jego ciało; **Ustawienia → Komfort kamery** zostawia prosty obraz i lżejsze szarpnięcia.
 Kto upadnie na koję, stół albo w zęzę, sam zsuwa się na wolne miejsce i tam wstaje.
 Do drzwi grodzi wystarczy iść mniej więcej prosto — postać sama trafia w otwór. Na stromych schodkach idzie się wolniej.
 Szybkę boczną przy pilocie, włazy w dachu kabiny, włazy dziobu i burtowe otwiera klik w uchwyt. Przed startem zamknąć: przez dziób chlapie woda.

@@ -6,9 +6,10 @@
 //   - stojący na nogach traci równowagę, gdy G odchyla się od pionu podłogi o ~15° (zatacza się), upada przy ~31°;
 //   - poniżej ~0,35 g w podłogę nogi nie trzymają (upadek; swobodny lot po wnętrzu to etap 2);
 //   - powyżej 2 g przykuca (oczy niżej), przy 3,5 g na kolanach, chód coraz wolniejszy;
-//   - przewrócony ślizga się po podłodze, gdy boczne g przekracza tarcie (μ 0,4), wstaje po 1,2 s spokoju (ciężko ranny 3 s).
+//   - przewrócony ślizga się po podłodze, gdy boczne g przekracza tarcie (μ 0,4), wstaje po 1,2 s spokoju (ciężko ranny 3 s);
+//     od 2026-12-26 najpierw leci, odbija się i turla (Sim/PostawaRzut.cs), a leży dopiero, gdy wyhamuje.
 //   - lot (etap 2): poniżej 0,35 g w podłogę ciało (kula r 0,3 m) odrywa się i leci pod działaniem G i siły Coriolisa
-//     (−2ω×v); odbicie e 0,25, tarcie przy kontakcie; ląduje (leży), gdy oprze się o podłogę przy >0,5 g i zwolni;
+//     (−2ω×v); odbicie e 0,25, tarcie i toczenie przy kontakcie (PostawaRzut.cs); ląduje (leży), gdy oprze się o podłogę przy >0,5 g i zwolni;
 //     uderzenie szybsze niż 3 m/s to możliwa rana; tak samo upadek z nóg i zjazd po podłodze na przeszkodę (RanyZalogi.Uderzenie, liczy host).
 //   - chwyt (etap 3, Shift): w zasięgu (1,3 m: ręka i krok; do 2026-12-22 0,85 m od barku / środka ciała) zawsze jest coś do złapania — wręgi i podłużnice
 //     poszycia, podłoga, strop, gródź z futryną, mebel (Wnetrze.Uchwyt). Stojący trzymający się nie zatacza się i nie upada,
@@ -28,7 +29,7 @@ using System;
 
 namespace Mariner.Sim;
 
-public class PostawaZalogi
+public partial class PostawaZalogi
 {
     public enum Stan { Stoi, Upadl, Leci, Trzyma }
 
@@ -50,6 +51,7 @@ public class PostawaZalogi
     public const double DryfMax = 1.5;           // m/s, zataczanie przy progu upadku
     public const double Wstawanie = 1.2, WstawanieCiezko = 3.0;   // s spokoju potrzebne, żeby wstać
     public const double ObnizenieLezacy = 1.25;  // m: oczy 1,62 → ~0,37 nad podłogą (siedzi/leży na podłodze)
+    public const double ObnizenieKleczacy = 0.65;   // m: podnosi się na kolana, zanim wstanie
     public const double ObnizenieMaxG = 0.45;    // m: na kolanach przy 3,5 g
     const double TauG = 0.10;                    // s, filtr odczuwanego g (pojedyncze klatki uderzeń wody)
 
@@ -124,7 +126,15 @@ public class PostawaZalogi
         Bok = poz / Math.Max(Pion, 0.05);
         if (poz > 1e-6) { KierBokX = bx / poz; KierBokS = bs / poz; } else KierBokX = KierBokS = 0;
 
-        if (Bezwladny) { Chwyt = false; if (S == Stan.Stoi) { S = Stan.Upadl; Spokoj = 0; } }
+        if (Bezwladny)
+        {
+            Chwyt = false;
+            if (S == Stan.Stoi)
+            {   // nogi miękną: osuwa się tam, gdzie stał, tułów leci w stronę g
+                S = Stan.Upadl; Spokoj = 0; Wyprostowany(DoGlowy);
+                ObrotV = W3.Cross(new W3(0, 1, 0), poz > 0.02 ? new W3(KierBokX, 0, KierBokS) : new W3(0, 0, 1)) * ObrotMin;
+            }
+        }
         double oczyCel;
         // chwyt: stojący sięga z barku (1,45 m nad stopami), leżący ze środka ciała tuż nad podłogą
         TrzymaSieStojac = false;
@@ -153,14 +163,21 @@ public class PostawaZalogi
             if (Pion < MinPion || Bok > ProgUpadku && !trzymaBok || wybity) {
                 S = Stan.Upadl; Upadki++; Spokoj = 0;
                 // upadek z nóg (C): im mocniej rzuciło, tym mocniej uderza; oderwany od podłogi uderza dopiero w locie (Kontakt)
-                if (Pion >= MinPion) Uraz(3.0 + 1.6 * Math.Min(poz, 1.5) + 1.2 * Math.Clamp(Szarpniecie / SzarpUpadek - 1, 0, 2));
+                if (Pion >= MinPion)
+                {
+                    double uraz = 3.0 + 1.6 * Math.Min(poz, 1.5) + 1.2 * Math.Clamp(Szarpniecie / SzarpUpadek - 1, 0, 2);
+                    if (wn != null && stopy is W3 sr) { Rzuc(sr, uraz, wn); return (0, 0); }   // od 2026-12-26 leci i dopiero wtedy uderza (PostawaRzut.cs)
+                    Uraz(uraz); Wyprostowany(DoGlowy);
+                }
             }
         }
         if (S == Stan.Upadl && Pion < MinPion && stopy is W3 st)
         {   // nogi nie trzymają: ciało odrywa się od podłogi (tors ~0,9 m nad stopami stojącego, leżący tuż nad podłogą)
             S = Stan.Leci; Spokoj = 0;
-            Srodek = st + new W3(0, ObnizenieOczu > 0.8 ? R + 0.02 : 0.9, 0);
+            bool lezal = ObnizenieOczu > 0.8;
+            Srodek = st + new W3(0, lezal ? R + 0.02 : Biodra, 0);
             V = new W3(VX, 0, VS); VX = VS = 0;
+            if (!lezal) Wyprostowany(1.62 - ObnizenieOczu - Biodra);   // leżący zachowuje obrót, w jakim leżał
             return (0, 0);
         }
         if (S == Stan.Stoi)
@@ -195,8 +212,16 @@ public class PostawaZalogi
             }
             bool spokojnie = Pion > 0.6 && Pion < 2.5 && Bok < 0.3 && v < 0.3;
             Spokoj = spokojnie && !Bezwladny ? Spokoj + dt : 0;
-            if (Spokoj > (ciezkoRanny ? WstawanieCiezko : Wstawanie)) { S = Stan.Stoi; Spokoj = 0; VX = VS = 0; }
-            oczyCel = ObnizenieLezacy;
+            double doWstania = ciezkoRanny ? WstawanieCiezko : Wstawanie;
+            KrokLezenia(dt, doWstania, stopy ?? W3.Zero, stopy is null ? null : wn);
+            oczyCel = Podnoszenie > 0 ? ObnizenieKleczacy : ObnizenieLezacy;
+            if (Spokoj > doWstania) { S = Stan.Stoi; Spokoj = 0; VX = VS = 0; Wyprostowany(DoGlowy); }
+            else if (wn != null && stopy is W3 sl && v > ZPodlogiW)
+            {   // zjeżdża coraz szybciej (ostry przechył): turla się dalej i odbija od burty, zamiast sunąć jak worek
+                S = Stan.Leci; Spokoj = 0; bezruch = ladowanie = 0;
+                Srodek = sl + new W3(0, R + 0.02, 0); V = new W3(VX, 0, VS); VX = VS = 0;
+                return (0, 0);
+            }
         }
         // oczy: upadek szybko (0,25 s), wstawanie i przykucanie wolniej
         double tau = oczyCel > ObnizenieOczu ? 0.12 : 0.4;
@@ -225,12 +250,11 @@ public class PostawaZalogi
 
     void Uraz(double v) { if (v > ProgUrazu) OstatnieUderzenie = Math.Max(OstatnieUderzenie, v); }
 
-    public void Reset() { S = Stan.Stoi; zsuwaDo = null; bezruch = ladowanie = 0; Pow = -1; NaPow = false; OczyNad = 0.12; OstatnieUderzenie = 0; VX = VS = 0; V = W3.Zero; TrzymaSieStojac = false; przeciazenieChwytu = podciaganie = 0; Spokoj = 0; ObnizenieOczu = 0; MnoznikChodu = 1; pierwszy = true; }
+    public void Reset() { S = Stan.Stoi; zsuwaDo = null; bezruch = ladowanie = 0; Pow = -1; NaPow = false; OczyNad = 0.12; OstatnieUderzenie = 0; VX = VS = 0; V = W3.Zero; TrzymaSieStojac = false; przeciazenieChwytu = podciaganie = 0; Spokoj = 0; ObnizenieOczu = 0; MnoznikChodu = 1; pierwszy = true; urazUpadku = Lomot = 0; Wyprostowany(DoGlowy); }
 
     // ---------------- etap 2: lot po wnętrzu ----------------
     public const double R = 0.30;            // promień kuli ciała, m
     public const double Odbicie = 0.25;
-    public const double TarcieLotu = 0.5;
     public const double ProgUrazu = 3.0;     // m/s prędkości uderzenia (składowa normalna); do 2026-12-24 było 4,5
     public W3 Srodek;                        // środek kuli, układ modelu (x, h, s)
     public W3 V;                             // m/s względem kadłuba
@@ -245,7 +269,7 @@ public class PostawaZalogi
     /// <summary>Podłoga zniknęła spod nóg (np. spadł z krawędzi pokładu): spada od miejsca, gdzie stał.</summary>
     public void Spadnij(W3 stopy)
     {
-        S = Stan.Leci; Spokoj = 0; Srodek = stopy + new W3(0, R + 0.02, 0);
+        S = Stan.Leci; Spokoj = 0; Srodek = stopy + new W3(0, R + 0.02, 0); Wyprostowany(DoGlowy);
         V = new W3(VX, 0, VS); VX = VS = 0; bezruch = ladowanie = 0; zsuwaDo = null;
     }
 
@@ -288,11 +312,14 @@ public class PostawaZalogi
             if (V.Dl > 25) V = V * (25 / V.Dl);
             var przed = Srodek;
             Srodek += V * h;
+            podparcie = W3.Zero;
             podloga |= Kolizje(wn, przed, h);
+            KrokObrotu(h, G, eps, Srodek, przed, podparcie, wn);
         }
         Pion = -G.Y / Jedn.G;
         NaPodlodze = podloga;
         if (chlodzenie > 0) chlodzenie -= dt;
+        if (lomotCisza > 0) lomotCisza -= dt;
         // ląduje: oparty o podłogę, ciągnie w dół, wolno; tak samo zaklinowany w zęzie albo między meblami (stoi w miejscu
         // bez podłogi pod sobą — do 2026-12-21 zostawał tak na zawsze za s 15 pokładu głównego)
         if (Pion <= 0.5 || (Srodek - kotwica).Dl > 0.08) { kotwica = Srodek; bezruch = 0; } else bezruch += dt;
@@ -345,9 +372,10 @@ public class PostawaZalogi
         if (!NaPow) ObnizenieOczu += (ObnizenieLezacy - ObnizenieOczu) * Math.Min(1, dt / 0.3);
         if (!Chwyt)
         {   // puścił
+            int powPrzed = Pow; bool stal = NaPow;
             Pow = -1; NaPow = false;
             if (!Bezwladny && Pion > 0.6 && nadPodl < NadPodlogaWstaje && MiejsceNaNogi(wn) is W3 mn) { S = Stan.Stoi; Spokoj = 0; return mn; }
-            S = Stan.Leci; V = W3.Zero; return Stopy(wn);
+            S = Stan.Leci; V = W3.Zero; ObrotOdPow(powPrzed, stal); return Stopy(wn);
         }
         int nowa = WybierzPow(wn);
         if (nowa != Pow) { Pow = nowa; NaPow = false; }
@@ -367,7 +395,7 @@ public class PostawaZalogi
             wymagane = Math.Max(0, poz - Tarcie * -G.Y) / Jedn.G;
         }
         przeciazenieChwytu = wymagane > SilaChwytu ? przeciazenieChwytu + dt : 0;
-        if (przeciazenieChwytu > 0.25) { S = Stan.Leci; V = W3.Zero; NaPow = false; Wyrwania++; przeciazenieChwytu = 0; return Stopy(wn); }
+        if (przeciazenieChwytu > 0.25) { ObrotOdPow(Pow, NaPow); S = Stan.Leci; V = W3.Zero; NaPow = false; Wyrwania++; przeciazenieChwytu = 0; return Stopy(wn); }
         if (Pow >= 0)
         {
             var krok = (ruch - n * W3.Dot(ruch, n)) * dt;
@@ -507,13 +535,13 @@ public class PostawaZalogi
         double vn = W3.Dot(V, n);
         if (vn >= 0) return;
         double uderz = -vn;
-        if (uderz > MaxUderzenie) MaxUderzenie = uderz;
-        if (uderz > ProgUrazu && chlodzenie <= 0) { OstatnieUderzenie = Math.Max(OstatnieUderzenie, uderz); chlodzenie = 0.3; }
+        Uderzyl(uderz, n);
         var vt = V - n * vn;
         // tarcie kulombowskie: zmiana prędkości stycznej ≤ μ · zmiana normalnej
         double dvn = (1 + (uderz > 0.5 ? Odbicie : 0)) * uderz;
-        double vtl = vt.Dl, spadek = Math.Min(vtl, TarcieLotu * Math.Max(dvn, -W3.Dot(G, n) * h));
+        double vtl = vt.Dl, spadek = Math.Min(vtl, TarcieTurlania * Math.Max(dvn, -W3.Dot(G, n) * h));
         if (vtl > 1e-9) vt = vt * ((vtl - spadek) / vtl);
         V = vt + n * (uderz > 0.5 ? Odbicie * uderz : 0);
+        Tocz(n, vt, uderz, h);
     }
 }

@@ -7,7 +7,7 @@ using System.Collections.Generic;
 
 namespace Mariner.Sim;
 
-public class RagdollZalogi
+public partial class RagdollZalogi
 {
     public const int Miednica = 0, Kark = 1, Glowa = 2, BarkL = 3, BarkP = 4, DlonL = 5, DlonP = 6,
         BiodroL = 7, BiodroP = 8, KolanoL = 9, KolanoP = 10, StopaL = 11, StopaP = 12, LokiecL = 13, LokiecP = 14, Ile = 15;
@@ -27,7 +27,7 @@ public class RagdollZalogi
 
     public readonly W3[] P = new W3[Ile], Poprz = new W3[Ile];
     readonly double[] dl = new double[Wiezy.Length];
-    double reszta;
+    double reszta; readonly bool[] dotyk = new bool[Ile]; readonly W3[] norm = new W3[Ile];
 
     /// <summary>Punkty z postawy stojącej: stopy (układ modelu) i obrót tułowia yaw (jak awatar: 0 = przodem do −Z).</summary>
     public void ZPostawy(W3 stopy, double yaw)
@@ -78,19 +78,25 @@ public class RagdollZalogi
             }
             if (Kotwy == null) P[Miednica] += (cel - P[Miednica]) * k;
             else foreach (var (pk, c, kk) in Kotwy) P[pk] += (c - P[pk]) * kk;
-            // więzy i kolizje na przemian (same więzy po kolizjach rozciągały kości przy 3 g o 0,24 m)
-            for (int runda = 0; runda < 3; runda++)
+            // więzy i kolizje na przemian (same więzy po kolizjach rozciągały kości przy 3 g o 0,24 m; 5 rund od 2026-12-26, bo doszły limity stawów)
+            for (int runda = 0; runda < 5; runda++)
             {
                 Wiaz(reka, 3);
                 if (wn == null) continue;
                 for (int i = 0; i < Ile; i++)
                 {
                     var p = P[i]; bool styk = false;
-                    PostawaZalogi.Zderz(wn, ref p, Poprz[i], Promien[i], _ => styk = true);
+                    PostawaZalogi.Zderz(wn, ref p, Poprz[i], Promien[i], n => { styk = true; norm[i] = n; });
                     if (!styk) continue;
-                    P[i] = p;
+                    P[i] = p; dotyk[i] = true;
                     if (runda == 0) Poprz[i] = Poprz[i] + (p - Poprz[i]) * 0.4;   // tarcie: część prędkości znika przy styku
                 }
+            }
+            for (int i = 0; i < Ile; i++)
+            {
+                if (!dotyk[i]) continue;   // punkt oparty nie odbija od podłogi i traci część poślizgu
+                dotyk[i] = false; var v = P[i] - Poprz[i]; double odb = W3.Dot(v, norm[i]);
+                Poprz[i] = P[i] - (v - norm[i] * odb) * 0.8 - norm[i] * Math.Min(odb, 0);
             }
             if (reka is W3 r2) P[DlonL] = r2;
         }
@@ -110,7 +116,7 @@ public class RagdollZalogi
                 bool pa = reka != null && a == DlonL, pb = reka != null && b == DlonL;
                 if (pa) P[b] -= kor * 2; else if (pb) P[a] += kor * 2; else { P[a] += kor; P[b] -= kor; }
             }
-            Zawiasy();
+            if (Limity) Stawy(P, StawWaga, StawSila);   // zakresy ruchu (RagdollStawy.cs)
             if (Kotwy != null) foreach (var (pk, c, kk) in Kotwy) if (kk >= 1) P[pk] = c;
             foreach (var (a, b, mn) in Minima)
             {
@@ -121,22 +127,6 @@ public class RagdollZalogi
             }
         }
     }
-
-    /// <summary>Kolana tylko do przodu, łokcie tylko do tyłu względem tułowia.</summary>
-    void Zawiasy()
-    {
-        var przod = W3.Cross(P[Kark] - P[Miednica], P[BarkP] - P[BarkL]);
-        if (przod.Dl < 1e-6) return;
-        przod = przod.Norm();
-        foreach (var (g, s, d, zn) in Zawias)
-        {
-            double w = W3.Dot(P[s] - (P[g] + P[d]) * 0.5, przod) * zn;
-            if (w >= -0.01) continue;
-            var kor = przod * (zn * (-0.01 - w) * 0.5);
-            P[s] += kor; P[g] -= kor * 0.5; P[d] -= kor * 0.5;
-        }
-    }
-    static readonly (int G, int S, int D, double Zn)[] Zawias = { (BiodroL, KolanoL, StopaL, 1), (BiodroP, KolanoP, StopaP, 1), (BarkL, LokiecL, DlonL, -1), (BarkP, LokiecP, DlonP, -1) };
 
     public bool Skonczone() { foreach (var p in P) if (double.IsNaN(p.X + p.Y + p.Z)) return false; return true; }
 }

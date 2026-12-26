@@ -25,6 +25,14 @@ public sealed class WstrzasStrzelca
         vKat += new Vector3(0.60f + 0.90f * R(), 0.80f * R(), 0.80f * R()) * s;
     }
 
+    /// <summary>Rzucony członek załogi uderzył o podłogę albo burtę: kier = kierunek uderzenia w układzie patrzenia, v m/s (zgadnięte).</summary>
+    public void Uderzenie(Vector3 kier, float v)
+    {
+        float s = Mathf.Clamp(v / 3f, 0.3f, 1.5f);
+        vPoz += kier * (1.6f * s);
+        vKat += new Vector3(kier.Z * 1.2f + 0.5f * R(), 0.7f * R(), -kier.X * 1.5f + 0.5f * R()) * s;
+    }
+
     /// <summary>Co klatkę, przed ustawieniem kamery. Stały podkrok, żeby przy 30 i 144 kl./s było tak samo.</summary>
     public void Krok(float dt)
     {

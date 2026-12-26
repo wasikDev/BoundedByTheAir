@@ -22,7 +22,7 @@ public partial class Gra
         if (!sprawny && fotel >= 0) { RagdollFotel(a, fotel, stopy, yaw, pitch); return true; }
         if (postawa == 0 || !wn.Jest)
         {
-            if (ragdolle.Remove(a)) PrzywrocCzesci(a);
+            if (ragdolle.Remove(a)) { ZapamietajLezacego(a); PrzywrocCzesci(a); }
             return false;
         }
         if (!ragdolle.TryGetValue(a, out var r)) { r = new RagdollZalogi(); r.ZPostawy(W(stopy), yaw); ZBiezacejPozy(a, r, stopy, sprawny); ragdolle[a] = r; }
@@ -38,6 +38,32 @@ public partial class Gra
         if (!r.Skonczone()) r.ZPostawy(W(stopy), yaw);
         UstawZRagdolla(a, r);
         return true;
+    }
+
+    // wstawanie (2026-12-26): do tego dnia postać z ragdolla w jednej klatce stała wyprostowana; teraz przechodzi z ułożenia, w jakim leżała
+    const float CzasWstawania = 0.7f;   // s (C)
+    static readonly string[] CzesciPostaci = { "Biodra", "Biodra/Glowa", "Biodra/RekaL", "Biodra/RekaP", "Biodra/RekaL/Przedramie", "Biodra/RekaP/Przedramie", "UdoL", "UdoP", "UdoL/Lydka", "UdoP/Lydka" };
+    readonly Dictionary<Node3D, (Transform3D[] T, float Wiek)> wstajacy = new();
+
+    void ZapamietajLezacego(Node3D a)
+    {
+        var t = new Transform3D[CzesciPostaci.Length + 1];
+        t[^1] = a.Transform;
+        for (int i = 0; i < CzesciPostaci.Length; i++) t[i] = a.GetNodeOrNull<Node3D>(CzesciPostaci[i])?.Transform ?? Transform3D.Identity;
+        wstajacy[a] = (t, 0);
+    }
+
+    /// <summary>Po UstawAwatar: miesza pozę leżącą ze stojącą. Części przyczepione do korzenia (biodra, uda) są w ragdollu w układzie wnętrza.</summary>
+    void WstajeAwatar(Node3D a, int fotel)
+    {
+        if (!wstajacy.TryGetValue(a, out var w)) return;
+        float wiek = w.Wiek + (float)GetProcessDeltaTime(), k = Mathf.SmoothStep(0, 1, wiek / CzasWstawania);
+        if (fotel >= 0 || k >= 1 || a.GetNodeOrNull<Node3D>("Biodra") is not Node3D b || (w.T[^1] * w.T[0]).Origin.DistanceTo(a.Transform * b.Position) > 2) { wstajacy.Remove(a); return; }
+        wstajacy[a] = (w.T, wiek);
+        var doKorzenia = a.Transform.AffineInverse() * w.T[^1];
+        for (int i = 0; i < CzesciPostaci.Length; i++)
+            if (a.GetNodeOrNull<Node3D>(CzesciPostaci[i]) is Node3D n)
+                n.Transform = (CzesciPostaci[i] is "Biodra" or "UdoL" or "UdoP" ? doKorzenia * w.T[i] : w.T[i]).InterpolateWith(n.Transform, k);
     }
 
     static readonly (int Pkt, string Wezel, Vector3 P)[] PunktyPostaci =
@@ -114,7 +140,8 @@ public partial class Gra
 
     static void UstawZRagdolla(Node3D a, RagdollZalogi r)
     {
-        Vector3 P(int i) => V3(r.P[i]);
+        var pkt = r.DoRysowania();
+        Vector3 P(int i) => V3(pkt[i]);
         a.Transform = Transform3D.Identity;
         var prawo = P(RagdollZalogi.BarkP) - P(RagdollZalogi.BarkL);
         var tb = new Transform3D(OsY(P(RagdollZalogi.Kark) - P(RagdollZalogi.Miednica), prawo), P(RagdollZalogi.Miednica));
@@ -127,19 +154,21 @@ public partial class Gra
             foreach (var (lit, bark, lokiec, dlon) in new[] { ("L", RagdollZalogi.BarkL, RagdollZalogi.LokiecL, RagdollZalogi.DlonL), ("P", RagdollZalogi.BarkP, RagdollZalogi.LokiecP, RagdollZalogi.DlonP) })
                 if (bi.GetNodeOrNull<Node3D>("Reka" + lit) is Node3D rk)
                 {
-                    var tr = new Transform3D(OsY(P(bark) - P(lokiec), prawo), P(bark));
+                    var os = V3(RagdollZalogi.OsZawiasu(pkt, bark, lokiec, dlon, 1));   // bez tego ręka uniesiona w bok skręcała się wokół własnej osi
+                    var tr = new Transform3D(OsY(P(bark) - P(lokiec), os), P(bark));
                     rk.Transform = inv * tr;
                     if (rk.GetNodeOrNull<Node3D>("Przedramie") is Node3D pr)
-                        pr.Transform = tr.AffineInverse() * new Transform3D(OsY(P(lokiec) - P(dlon), prawo), P(lokiec));
+                        pr.Transform = tr.AffineInverse() * new Transform3D(OsY(P(lokiec) - P(dlon), os), P(lokiec));
                 }
         }
         foreach (var (lit, biodro, kolano, stopa) in new[] { ("L", RagdollZalogi.BiodroL, RagdollZalogi.KolanoL, RagdollZalogi.StopaL), ("P", RagdollZalogi.BiodroP, RagdollZalogi.KolanoP, RagdollZalogi.StopaP) })
             if (a.GetNodeOrNull<Node3D>("Udo" + lit) is Node3D ud)
             {
-                var tu = new Transform3D(OsY(P(biodro) - P(kolano), prawo), P(biodro));
+                var os = V3(RagdollZalogi.OsZawiasu(pkt, biodro, kolano, stopa, -1));
+                var tu = new Transform3D(OsY(P(biodro) - P(kolano), os), P(biodro));
                 ud.Transform = tu;
                 if (ud.GetNodeOrNull<Node3D>("Lydka") is Node3D ly)
-                    ly.Transform = tu.AffineInverse() * new Transform3D(OsY(P(kolano) - P(stopa), prawo), P(kolano));
+                    ly.Transform = tu.AffineInverse() * new Transform3D(OsY(P(kolano) - P(stopa), os), P(kolano));
             }
         if (a.GetNodeOrNull<Label3D>("Nazwa") is Label3D l) l.Position = P(RagdollZalogi.Miednica) + new Vector3(0, 0.7f, 0);
     }
