@@ -60,9 +60,9 @@ public partial class PostacModel : Node3D
         return new PostacModel { Name = "Model", twarz = "ABCD"[(int)((h >> 8) % 4)].ToString(), ProcessPriority = 100, nazwaBot = nazwa == "bot" };
     }
 
-    /// <summary>Strzelec burtowy: 0 = dłonie na uchwytach km, 1 = spoczynek (stoi prosto, ręce opuszczone).</summary>
+    /// <summary>Strzelec burtowy: 0 = dłonie na uchwytach km, 1 = siedzi na krzesełku przy włazie.</summary>
     public float Spoczynek { get; private set; }
-    public void KrokSpoczynku(bool spoczywa, float dt) => Spoczynek = Mathf.MoveToward(Spoczynek, spoczywa ? 1 : 0, dt / 0.8f);
+    public void KrokSpoczynku(bool spoczywa, float dt) => Spoczynek = Mathf.MoveToward(Spoczynek, spoczywa ? 1 : 0, dt / 1.4f);
 
     /// <summary>Wywoływane przy każdym ustawieniu siedzącego: strój wybiera pierwsze zajęte stanowisko, ręce idą do przyrządów.</summary>
     public void Siedzi(string klucz, bool siedzi)
@@ -210,9 +210,13 @@ public partial class PostacModel : Node3D
             else cel = kt0 * CelSiedzacego(fotel, zn) / Skala;
             chwyt = fotel is "pilot" or "copilot" || fotel.StartsWith("turret") || fotel.StartsWith("waist"); blat = !chwyt;
             zawias = kt.Basis * new Vector3(1, zn * 0.45f, 0);
-            float wolne = fotel.StartsWith("waist") ? Mathf.Max(Wstal, Spoczynek) : Wstal;
-            if (Spoczynek > 0.5f && fotel.StartsWith("waist")) chwyt = false;   // puścił uchwyty km
-            if (!Pilot && wolne > 0) { luzno = wolne; cel = cel.Lerp(bark + kt.Basis * new Vector3(zn * 0.10f, -0.50f, -0.08f), luzno); }   // wstał albo spoczywa: wolna ręka opada
+            if (Spoczynek > 0 && fotel.StartsWith("waist"))
+            {   // odpoczywa na krzesełku: dłonie na udach (lewy strzelec, pochylony, bliżej kolan); wysokość niezależna od pochylenia tułowia
+                bool lewy = fotel == "waist_L"; float s = Mathf.SmoothStep(0, 1, Spoczynek);
+                cel = cel.Lerp((kt0.Origin + new Vector3(zn * (lewy ? 0.10f : 0.13f), 0.12f, lewy ? -0.36f : -0.24f)) / Skala, s);
+                if (Spoczynek > 0.5f) { chwyt = false; blat = true; }
+            }
+            if (!Pilot && Wstal > 0) { luzno = Wstal; cel = cel.Lerp(bark + kt.Basis * new Vector3(zn * 0.10f, -0.50f, -0.08f), luzno); }   // wstał: wolna ręka opada
         }
         // ramię i przedramię: trójkąt o znanych bokach, łokieć w płaszczyźnie prostopadłej do zawiasu
         float l1 = staw[ra].DistanceTo(staw[pd]), l2 = staw[pd].DistanceTo(staw[dn]);

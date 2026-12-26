@@ -16,10 +16,14 @@ Kod: `game/src/Sim/Km.cs` (km i pocisk, bez Godota), `game/src/Gra/Strzelanie.cs
 Na starcie właz jest zamknięty; gdy strzelec stanie przy km, właz odsuwa się do tyłu (~0,7 s), dopiero potem lufa wychodzi
 na zewnątrz. Gdy nikt nie stoi przy km, lufa wraca wzdłuż burty i właz się zamyka.
 
-**Boty przy burtach** bez wroga są w spoczynku: km złożony wzdłuż burty, właz zamknięty, strzelec stoi prosto z opuszczonymi
-rękami i patrzy przez okienko. Do km stają, gdy wrogi samolot jest bliżej niż 6 km (razem z meldunkiem „Strzelcy na
-stanowiska!”) albo gdy trwa walka z okrętem, i wracają do spoczynku 30 s po odejściu ostatniego wroga (30 s **zgadnięte**;
-`BotyZalogi.BurtowiGotowi`, u klientów `InfoGracza.Spoczynek`). Położenie złożone km: AN 01-35ED-1, s. 73 („stowed position”).
+**Boty przy burtach** bez wroga odpoczywają: km złożony wzdłuż burty (AN 01-35ED-1, s. 73: „stowed position”), właz zamknięty,
+strzelec siedzi na krzesełku przy włazie, twarzą do tyłu. Do km stają, gdy wrogi samolot jest bliżej niż 6 km (razem
+z meldunkiem „Strzelcy na stanowiska!”) albo gdy trwa walka z okrętem, i siadają 30 s po odejściu ostatniego wroga
+(30 s **zgadnięte**; `BotyZalogi.BurtowiGotowi`, u klientów `InfoGracza.Spoczynek`).
+
+**Krzesełka** (`SamolotWizual.SiedziskaBurtowe`): „93 Gunner's seat” z rysunku PBM-3C (SAD s. 85), po jednym przy burcie, przy
+przedniej krawędzi włazu, oparciem do dziobu, siedzisko ok. 0,43 m i oparcie ok. 0,71 m nad podłogą. **Zgadnięte:** szerokość
+0,36 m, rury, kolory; x 0,55 m, czyli bliżej osi niż na rysunku (ok. 0,75–0,80 m), żeby strzelec zmieścił się obok złożonego km.
 
 ## Liczby
 

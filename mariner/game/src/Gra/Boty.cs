@@ -162,9 +162,10 @@ public partial class Gra
             {   // brak celu: wzrok w stronę złożenia km (lufa wraca)
                 b.Yaw = KierFoteli[f]; b.Pitch = 0;
                 if (b.Spoczynek)
-                {   // km złożony, właz zamknięty: rozgląda się przez okienko, każdy z burtowych w swoim rytmie (kąty i czasy zgadnięte)
+                {   // km złożony, właz zamknięty: siedzi twarzą do tyłu i zerka w stronę okienka we włazie, każdy z burtowych w swoim rytmie (kąty i czasy zgadnięte)
                     double t = czasGry + (g == "WAIST_L" ? 0 : 9);
-                    b.Yaw += (float)(0.35 * Math.Sin(t * 0.31) + 0.20 * Math.Sin(t * 0.83)); b.Pitch = (float)(-0.10 + 0.08 * Math.Sin(t * 0.47));
+                    double bok = 0.45 + 0.45 * Math.Sin(t * 0.31) + 0.15 * Math.Sin(t * 0.83);   // 0 = do tyłu, + = ku burcie
+                    b.Yaw = Mathf.Pi + (float)(g == "WAIST_L" ? -bok : bok); b.Pitch = (float)(-0.10 + 0.08 * Math.Sin(t * 0.47));
                 }
             }
             if (boty.OgienWstrzymany(st)) spust = false;   // rozkaz z kartki pod Tab
