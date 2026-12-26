@@ -41,7 +41,7 @@ public partial class Systemy
     double drzwiDoZamkniecia;              // s: po zrzucie drzwi zamykają się same
     bool salwaCzeka;
     public int WybuchNr; public W3 WybuchPoz; public int WybuchRodzaj;   // Tel: licznik zdarzeń dla efektów
-    public const int WybTorpedaCel = 1, WybBombaCel = 2, WybBombaWoda = 3, WybPlusk = 4, WybTorpedaTender = 5;
+    public const int WybTorpedaCel = 1, WybBombaCel = 2, WybBombaWoda = 3, WybPlusk = 4, WybTorpedaTender = 5, WybMagazyn = 6;
     public double CelUszkodzenie;          // 0..1+, od 1 okręt tonie
     public double CelTonie;                // 0..1 postęp tonięcia (wizualnie)
     double zrzuconaMasa; int inicjacjeUzbr = -1;
@@ -57,7 +57,7 @@ public partial class Systemy
         BombardierOdNowa(); spadajace.Clear(); drzwiDoZamkniecia = 0; salwaCzeka = salwaBom = false;
         if (s.Inicjacje == inicjacjeUzbr) s.Masa += zrzuconaMasa;   // po Inicjuj() masa jest już pełna
         zrzuconaMasa = 0; inicjacjeUzbr = s.Inicjacje;
-        CelUszkodzenie = CelTonie = 0; trafieniaTorped = trafieniaBomb = 0; AtakOdNowa(); ObronaOdNowa();
+        CelUszkodzenie = CelTonie = 0; magazynZa = -1; MagazynWybuchl = false; trafieniaTorped = trafieniaBomb = 0; AtakOdNowa(); ObronaOdNowa();
         uzbrInit = false;
     }
 
@@ -138,11 +138,32 @@ public partial class Systemy
         // okręt: od uszkodzenia 1 tonie (ok. 3 min), staje
         if (CelUszkodzenie >= 1)
         {
-            if (CelTonie == 0) Meldunki.Add("Okręt nieprzyjaciela tonie! Zameldować bazie wynik ataku.");
+            if (CelTonie == 0)
+            {
+                Meldunki.Add("Okręt nieprzyjaciela tonie! Zameldować bazie wynik ataku.");
+                if (los.NextDouble() < SzansaMagazynu) magazynZa = 4 + 5 * los.NextDouble();
+            }
+            if (magazynZa > 0 && (magazynZa -= dt) <= 0) WybuchMagazynu(s);
             Misja.CelKt = 0;
-            CelTonie = Math.Min(1, CelTonie + dt / 180);
+            CelTonie = Math.Min(1, CelTonie + dt / (MagazynWybuchl ? 90 : 180));
         }
         else if (CelUszkodzenie > 0.3) Misja.CelKt = Math.Min(Misja.CelKt, 4);
+    }
+
+    /// <summary>Ogień dochodzi do komór amunicyjnych kilka sekund po rozstrzygającym trafieniu (zgadnięte: szansa i czas).</summary>
+    const double SzansaMagazynu = 0.65;
+    double magazynZa = -1;
+    public bool MagazynWybuchl;
+    void WybuchMagazynu(Samolot s)
+    {
+        MagazynWybuchl = true;
+        // komory pod wieżami 127 mm: dziobową albo rufowymi
+        var g = new W3(Misja.CelX, 0, Misja.CelZ) + ObronaOkretu.DoSwiata(new W3(0, 0, los.NextDouble() < 0.5 ? -35 : 34), Misja.CelKursDeg);
+        Wybuch(g, WybMagazyn);
+        foreach (var d in Obrona.Dziala) d.Zniszczone = true;
+        Meldunki.Add("Wyleciały komory amunicyjne okrętu! Wszystkie działa milczą.");
+        double odl = (s.Poz - g).Dl, sz = 0.5 * Math.Max(0, 1 - odl / 500);   // rad/s: podmuch nad okrętem (zgadnięte)
+        s.Om += new W3((los.NextDouble() - 0.5) * sz, (los.NextDouble() - 0.5) * sz, (los.NextDouble() - 0.5) * 2 * sz);
     }
 
     void ZrzucTorpede(int i, Samolot s, bool uzbrojona)

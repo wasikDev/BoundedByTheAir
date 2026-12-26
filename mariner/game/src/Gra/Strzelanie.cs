@@ -308,7 +308,7 @@ void fragment() {
                 {
                     var gdzie = new W3(p.P.X, eta, p.P.Z);
                     bool okret = p.Bron < ObronaOkretu.BronOkretu && JestOkret?.Invoke(gdzie) == true;   // pociski okrętu startują w jego obrysie
-                    if (okret) TrafOkret(gdzie, p, poczatek); else Rozbryzg(gdzie, p.V, p.Rodzaj, poczatek);
+                    if (okret) TrafOkret(gdzie, p, poczatek); else if (p.Rodzaj != (byte)RodzajBroni.Granat127) Rozbryzg(gdzie, p.V, p.Rodzaj, poczatek);
                     koniec = true;
                     double kat = -p.V.Y / Math.Max(1, p.V.Dl);
                     if (!okret && p.Smuga && !p.Odbity && kat < 0.14 && los.NextDouble() < 0.65)
@@ -325,9 +325,11 @@ void fragment() {
                     if (p.Bron >= 100) TrafilNas?.Invoke(gdzie, p.V, p.Rodzaj, poczatek); else { BlyskTrafienia(gdzie, p.V, PredkoscTrafionego, poczatek); TrafilismyWroga?.Invoke(gdzie, poczatek, false); }
                 }
             }
-            if (koniec || p.T > Pocisk.CzasZycia) { pociski.RemoveAt(i); continue; }
+            bool granat = p.Rodzaj == (byte)RodzajBroni.Granat127;   // z okrętu: znika przy rozprysku (UsunGranat), najdłuższy lot ok. 9 s
+            double pali = granat ? 10 : Pocisk.SmugaPali;
+            if (koniec || p.T > (granat ? 10 : Pocisk.CzasZycia)) { pociski.RemoveAt(i); continue; }
             pociski[i] = p;
-            if (p.Smuga && p.T < Pocisk.SmugaPali && widoczne < MaxPociskow)
+            if (p.Smuga && p.T < pali && widoczne < MaxPociskow)
             {   // długość jak w oku (ślad z ok. 8 ms lotu, niezależnie od liczby klatek), nie dłuższa niż droga od lufy
                 double dl = Math.Min(Math.Clamp(p.V.Dl * 0.008, 1, 7), Math.Max(0.5, p.T * p.V.Dl));
                 var kl = p.V.Norm();
@@ -336,10 +338,10 @@ void fragment() {
                 var x = Mathf.Abs(z.Y) < 0.95f ? z.Cross(Vector3.Up).Normalized() : z.Cross(Vector3.Right).Normalized();
                 var y = z.Cross(x);
                 // cały kwadrat 5,5 piksela, świecący środek ok. 2 pikseli przy każdej rozdzielczości i przybliżeniu; z bliska najmniej 4 cm
-                float gr = (float)Math.Max(0.04, (p.P - kamera).Dl * minKat) * (p.Rodzaj == (byte)RodzajBroni.Dzialko25 ? 2.2f : p.Rodzaj == (byte)RodzajBroni.Km132 ? 1.4f : 1);   // smugacz 25 mm świeci mocniej (krotność zgadnięta)
+                float gr = (float)Math.Max(0.04, (p.P - kamera).Dl * minKat) * (p.Rodzaj == (byte)RodzajBroni.Dzialko25 ? 2.2f : granat ? 2.6f : p.Rodzaj == (byte)RodzajBroni.Km132 ? 1.4f : 1);   // smugacz 25 mm świeci mocniej (krotność zgadnięta)
                 mm.SetInstanceTransform(widoczne, new Transform3D(new Basis(x * gr, y * gr, z * (float)dl), srodek));
                 // rozpala się na pierwszych ~50 m, dogasa pod koniec
-                float pal = Mathf.SmoothStep(0.01f, 0.06f, (float)p.T) * (1 - Mathf.SmoothStep(0.8f, 1f, (float)(p.T / Pocisk.SmugaPali)));
+                float pal = Mathf.SmoothStep(0.01f, 0.06f, (float)p.T) * (1 - Mathf.SmoothStep(0.8f, 1f, (float)(p.T / pali))) * (granat ? 0.6f : 1);
                 mm.SetInstanceCustomData(widoczne++, new Color(pal, 0, 0, 0));
             }
         }
@@ -428,6 +430,15 @@ void fragment() {
     }
 
     /// <summary>Pocisk z zewnątrz (ogień Emily rysowany u wszystkich z telemetrii).</summary>
+    /// <summary>Granat 127 mm pękł w g: znika najbliższy lecący (każdy gracz rysuje własne tory, rozrzut kilka metrów na kilometr).</summary>
+    public void UsunGranat(W3 g)
+    {
+        int naj = -1; double best = 250;
+        for (int i = 0; i < pociski.Count; i++)
+            if (pociski[i].Rodzaj == (byte)RodzajBroni.Granat127 && (pociski[i].P - g).Dl is double d && d < best) { best = d; naj = i; }
+        if (naj >= 0) pociski.RemoveAt(naj);
+    }
+
     public void Dodaj(Pocisk p) { if (pociski.Count < MaxPociskow) pociski.Add(p); }
 
     /// <summary>Przesunięcie pływającego początku: pociski są w świecie (double), smugi rysowane co klatkę — nic do robienia.</summary>

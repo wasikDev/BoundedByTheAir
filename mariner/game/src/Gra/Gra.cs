@@ -1242,7 +1242,7 @@ public partial class Gra : Node3D
             t[b] = (float)d.Az; t[b + 1] = (float)d.El;
             t[b + 2] = (d.Ogien ? Tel.OkrOgien : 0) | (d.Zniszczone ? Tel.OkrZniszczone : 0) | Tel.OkrStrzal * (d.Strzaly % 64);
         }
-        t[Tel.RozNr] = y.Obrona.RozprysNr % 512; t[Tel.RozX] = (float)y.Obrona.RozprysPoz.X; t[Tel.RozY] = (float)y.Obrona.RozprysPoz.Y; t[Tel.RozZ] = (float)y.Obrona.RozprysPoz.Z;
+        t[Tel.RozNr] = y.Obrona.RozprysNr % 512 * 2 + (y.Obrona.RozprysTrafil ? 1 : 0); t[Tel.RozX] = (float)y.Obrona.RozprysPoz.X; t[Tel.RozY] = (float)y.Obrona.RozprysPoz.Y; t[Tel.RozZ] = (float)y.Obrona.RozprysPoz.Z;
         t[Tel.WrTrafienNas] = y.TrafienWNas; t[Tel.WrTrafien] = y.TrafienWroga; t[Tel.WrZestrzelone] = y.Zestrzelone;
         TelemetriaInstalacji(t);
         t[Tel.Efekty] = (y.Awarie.Contains(Awaria.WyciekOlejuL) ? Tel.EfOlejL : 0) | (y.Awarie.Contains(Awaria.WyciekOlejuP) ? Tel.EfOlejP : 0)

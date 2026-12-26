@@ -12,7 +12,7 @@ public partial class EfektyWalki : Node3D
 {
     public SamolotWizual Wiz = null!;
     public Node3D Model = null!;   // węzeł w układzie modelu (Gra.wnetrze)
-    readonly AudioStreamPlayer3D[] glosy = new AudioStreamPlayer3D[8];
+    readonly AudioStreamPlayer3D[] glosy = new AudioStreamPlayer3D[16];
     int nrGlosu;
     AudioStreamWav pyk = null!, pyk2 = null!, huk20 = null!, plusk = null!, wybuch = null!;
     AudioStream? huk20N, wybuchN, pluskN, dalekiN, woda1N, torpedaN;
