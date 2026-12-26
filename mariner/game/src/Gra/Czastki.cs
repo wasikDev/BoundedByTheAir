@@ -154,11 +154,13 @@ void fragment() {
     /// <summary>Dym i para (2026-12-22): kłąb oświetlony słońcem i niebem jak kula (jasna strona od słońca, w nocy ciemny),
     /// kształt z dużego, wolnego szumu innego dla każdej cząstki. Dawny Mat() był nieoświetlony i drobnoziarnisty: dym wyglądał
     /// jak korek, na tle wody beżowy, a w nocy świecił. zar &gt; 0: kula ognia świeci kolorem rampy.</summary>
-    public static ShaderMaterial MatDym(float zar = 0)
+    /// wtop, oczy: na jakiej drodze (m) kłąb wtapia się w ściany i znika przed okiem; we wnętrzu dużo mniej niż na zewnątrz.
+    public static ShaderMaterial MatDym(float zar = 0, float wtop = 1.2f, float oczy = 1.5f)
     {
         var m = new ShaderMaterial { Shader = dymShader ??= new Shader { Code = KodDymu } };
         m.SetShaderParameter("szum", Szum());
         m.SetShaderParameter("zar", zar);
+        m.SetShaderParameter("wtop", wtop); m.SetShaderParameter("oczy", oczy);
         return m;
     }
 
@@ -168,6 +170,8 @@ render_mode cull_disabled, depth_draw_never, shadows_disabled, specular_disabled
 uniform sampler2D szum : filter_linear_mipmap, repeat_enable;
 uniform sampler2D glebia : hint_depth_texture, filter_nearest, repeat_disable;
 uniform float zar = 0.0;
+uniform float wtop = 1.2;
+uniform float oczy = 1.5;
 varying vec2 cs;
 varying float ziarno;
 void vertex() {
@@ -191,11 +195,11 @@ void fragment() {
     NORMAL = normalize(vec3(pr + (n - 0.5) * 0.6, 0.35 + sqrt(max(0.0, 1.0 - r2))));
     float z = texture(glebia, SCREEN_UV).r;
     vec4 v = INV_PROJECTION_MATRIX * vec4(SCREEN_UV * 2.0 - 1.0, z, 1.0);
-    float blisko = clamp((VERTEX.z - v.z / v.w) / 1.2, 0.0, 1.0);
+    float blisko = clamp((VERTEX.z - v.z / v.w) / wtop, 0.0, 1.0);
     ALBEDO = COLOR.rgb * (0.8 + 0.4 * n);
     EMISSION = COLOR.rgb * zar * (0.4 + 1.2 * n);
     ROUGHNESS = 1.0;
-    ALPHA = clamp(d * COLOR.a * blisko * smoothstep(0.1, 1.5, -VERTEX.z), 0.0, 1.0);
+    ALPHA = clamp(d * COLOR.a * blisko * smoothstep(0.1, oczy, -VERTEX.z), 0.0, 1.0);
 }
 """;
 

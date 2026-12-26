@@ -47,7 +47,7 @@ public partial class EfektyWyciekow
         gasiCzas = gasi ? 0.25 : gasiCzas - dt;   // migawki przychodzą rzadziej niż klatki: trzymamy dźwięk chwilę
         if (gasnicaDzw != null)
         {
-            if (t[Tel.PozarKad] > 0.01f) { int m = Mathf.Clamp((int)t[Tel.PozarMiejsce], 0, 3); gasnicaDzw.Position = new Vector3(0, 2.6f, StacjePozaru[m]); }
+            if (t[Tel.PozarKad] > 0.01f) { int m = Mathf.Clamp((int)t[Tel.PozarMiejsce], 0, StacjePozaru.Length - 1); gasnicaDzw.Position = new Vector3(0, 2.6f, StacjePozaru[m]); }
             Gra(gasnicaDzw, gasiCzas > 0);
         }
         int pm = (int)t[Tel.PrzeciekMiejsce];

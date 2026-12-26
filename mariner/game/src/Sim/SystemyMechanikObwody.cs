@@ -118,8 +118,7 @@ public partial class Systemy
         if (NagrzewnicaPracuje && TempNagrzewnicy > 230)
         {
             NagrzewnicaPracuje = false; NagrzewnicaWylaczonaTermicznie = true;
-            if (LosowePozary && losObw.NextDouble() < 0.08) { ZapalKadlub(1); Meldunki.Add("Mechanik: nagrzewnica przegrzana — POŻAR przy stanowisku radia! Gaśnica!"); }
-            else Meldunki.Add("Mechanik: nagrzewnica przegrzana, wyłącznik termiczny ją zgasił. Najpierw wentylatory (szyna 9), potem szyna 7 OFF i ON.");
+            Meldunki.Add("Mechanik: nagrzewnica przegrzana, wyłącznik termiczny ją zgasił. Najpierw wentylatory (szyna 9), potem szyna 7 OFF i ON.");
         }
         // kabina: słońce i sprzęt grzeją (+7°C bez wentylacji, +3°C z wentylacją), nagrzewnica do +28°C, otwarte włazy wychładzają (C)
         double cel = tPowC + (Wentylacja ? 3 : 7) + (NagrzewnicaPracuje ? (Wentylacja ? 28 : 10) : 0);
@@ -179,12 +178,16 @@ public partial class Systemy
         }
     }
 
+    /// <summary>Ostatnio wybity bezpiecznik do pokazania: numer obwodu + 1, wyżej licznik wybić (·32).</summary>
+    public int WybityNr;
+
     void Wybij(int n, string przyczyna)
     {
         int id = Kabina.I(Kabina.IdObwodu(n));
         if (!K.Wl(id) && K.W[id] < 0.5f) return;
         K.Ustaw(id, 0);
         obwWybityO[n] = Zegar;
+        WybityNr = n + 1 + 32 * ((WybityNr / 32 + 1) % 64);
         Meldunki.Add($"Mechanik: wybiło bezpiecznik {Kabina.IdObwodu(n)[7..]} na tablicy 28-22 ({Kabina.Obwody[n].Nazwa}) — {przyczyna}.{(MechanikAI ? " Za chwilę wcisnę." : " Odczekać ok. 20 s i wcisnąć.")}");
     }
 

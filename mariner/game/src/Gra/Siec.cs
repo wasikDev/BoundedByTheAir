@@ -75,7 +75,7 @@ public partial class Siec : Node
     public event Action<int, bool, int>? OgienOdebrany;       // wszyscy: km nr, spust, stan skrzynki (Km.Pakuj) od innego strzelca
     public event Action<float[]>? DziuryOdebrane;             // klienci: lista dziur w poszyciu od hosta (x, y, z, promień, kierunek pocisku x, y, z, rodzaj)
     public event Action<int, int, Vector3>? TrafienieOdebrane;   // host: gracz trafił Zero (nr broni, nr myśliwca, miejsce w jego układzie)
-    public event Action<long, int, Vector3>? NaprawaOdebrana;  // host: gracz skończył naprawę instalacji nr w miejscu
+    public event Action<long, int, Vector3, float>? NaprawaOdebrana;  // host: gracz skończył naprawę instalacji nr w miejscu
     public event Action? NowyGracz;                          // host: ktoś dołączył (wyślij mu stan kabiny)
     public event Action<string>? Rozlaczono;                  // klient: host zniknął albo nie udało się połączyć (powrót do menu)
 
@@ -139,7 +139,7 @@ public partial class Siec : Node
     }
 
     /// <summary>Zgodność danych sieciowych hosta i klienta: podnieś Protokol przy zmianie RPC; resztę liczy się z układu telemetrii, kabiny i foteli.</summary>
-    const int Protokol = 14;   // 14: prowiant z kuchni w liście, PolKuchnia; 13: emocje (bajt na gracza i bota) i spoczynek strzelców burtowych w pozach; 12: ciepło, przemoczenie i koc (zdrowie 12 bajtów), PolKoc; 11: apteczki w liście, zdrowie 10 bajtów, Lek_; 10: przestrzeliny szyb w liście dziur; 9: Reka_ (dłonie przy przełącznikach, PR 266); 8: postawa 14–16 i 12 = położenie w świecie, PolSkok; 5: postawa 10–13 = poza samolotem (Sim/PozaSamolotem.cs), PolRyba; 4: zdrowie w liście i pozach (ZdrowieZalogi.Pakuj); 3: skrzynki amunicji w liście graczy; 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
+    const int Protokol = 15;   // 15: prowiant z kuchni w liście, PolKuchnia; 14: jakość w NaprawaDoHosta; 13: emocje (bajt na gracza i bota) i spoczynek strzelców burtowych w pozach; 12: ciepło, przemoczenie i koc (zdrowie 12 bajtów), PolKoc; 11: apteczki w liście, zdrowie 10 bajtów, Lek_; 10: przestrzeliny szyb w liście dziur; 9: Reka_ (dłonie przy przełącznikach, PR 266); 8: postawa 14–16 i 12 = położenie w świecie, PolSkok; 5: postawa 10–13 = poza samolotem (Sim/PozaSamolotem.cs), PolRyba; 4: zdrowie w liście i pozach (ZdrowieZalogi.Pakuj); 3: skrzynki amunicji w liście graczy; 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
     static string WersjaSieci
     {
         get
@@ -936,14 +936,14 @@ public partial class Siec : Node
     [Rpc(MultiplayerApi.RpcMode.Authority, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 4)]
     void Dziury_(float[] d) => DziuryOdebrane?.Invoke(d);
 
-    public void WyslijNaprawe(int nr, Vector3 gdzie)
+    public void WyslijNaprawe(int nr, Vector3 gdzie, float jakosc)
     {
-        if (Polaczony && !JestHostem) RpcId(1, MethodName.NaprawaDoHosta, nr, gdzie);
+        if (Polaczony && !JestHostem) RpcId(1, MethodName.NaprawaDoHosta, nr, gdzie, jakosc);
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.Reliable, TransferChannel = 4)]
-    void NaprawaDoHosta(int nr, Vector3 gdzie)
+    void NaprawaDoHosta(int nr, Vector3 gdzie, float jakosc)
     {
-        if (JestHostem) NaprawaOdebrana?.Invoke(Multiplayer.GetRemoteSenderId(), nr, gdzie);
+        if (JestHostem) NaprawaOdebrana?.Invoke(Multiplayer.GetRemoteSenderId(), nr, gdzie, jakosc);
     }
 }

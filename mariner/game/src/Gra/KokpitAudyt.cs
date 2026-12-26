@@ -86,6 +86,7 @@ public partial class Kokpit
             }
         }
         System.IO.File.WriteAllText(plik, sb.ToString());
+        AudytDrzwi(plik + ".drzwi");
         var uzyte = new HashSet<Node>();
         foreach (var e in elementy) { foreach (var (n, _, _) in e.Czesci) uzyte.Add(n); if (e.Kotwica != null) uzyte.Add(e.Kotwica); foreach (var k in e.Kotwice) uzyte.Add(k); }
         var wolne = new StringBuilder();
@@ -100,6 +101,39 @@ public partial class Kokpit
         }
         System.IO.File.WriteAllText(plik + ".wolne", wolne.ToString());
         GD.Print("AUDYT zapisany: " + plik);
+    }
+
+    /// <summary>Drzwi i włazy w bieżącym stanie (do zamykania uruchom z --kabina=ID:1 dla otwartych): z oczu stojącego 0,5–1,3 m od uchwytu,
+    /// w bok od burty do środka, na wysokości uchwytu i 0,35 m wyżej, czy klik trafia w element (Celuj).</summary>
+    void AudytDrzwi(string plik)
+    {
+        var sb = new StringBuilder("id\tstan\tuchwyt_x\tuchwyt_h\tuchwyt_s\ttrafione\tprob\tinne\n");
+        string F(float v) => v.ToString("0.00", CultureInfo.InvariantCulture);
+        var ids = new List<string> { "WLAZ_53" };
+        foreach (var w in Mariner.Sim.Wlazy.Def) ids.Add(w.Id);
+        foreach (var id in ids)
+        {
+            if (!Kabina.Jest(id)) continue;
+            int idx = Kabina.I(id);
+            var g = PozycjaElementu(idx); if (g == null) continue;
+            int iw = Array.IndexOf(iWl, idx);
+            var p = (iw >= 2 && UchwytOtwartego(idx) is { } u) ? u : g.Value;
+            float zn = p.X < 0 ? -1 : 1;
+            int traf = 0, n = 0; var inne = new SortedDictionary<string, int>();
+            foreach (float dx in new[] { 0.5f, 0.8f, 1.1f, 1.3f })
+                foreach (float dh in new[] { 0f, 0.35f })
+                    foreach (float ds in new[] { -0.3f, 0f, 0.3f })
+                    {
+                        var oko = new Vector3(p.X - zn * dx, p.Y + dh, p.Z + ds);
+                        if (iw == 0 || iw == 1 || iw == 2 || iw == 3) oko = new Vector3(p.X - zn * dx * 0.4f, p.Y + dh * 0.5f, p.Z + ds);   // kabina pilotów: wąsko
+                        var kier = (p - oko); float dl = kier.Length(); if (dl > 1.7f) continue;
+                        n++;
+                        int c = Celuj(oko, kier.Normalized());
+                        if (c == idx) traf++; else { string nm = c < 0 ? "-" : Kabina.Def[c].Id; inne[nm] = inne.GetValueOrDefault(nm) + 1; }
+                    }
+            sb.Append($"{id}\t{(iw >= 0 ? F(otwarcie[iw]) : "-")}\t{F(p.X)}\t{F(p.Y)}\t{F(p.Z)}\t{traf}\t{n}\t{string.Join(",", System.Linq.Enumerable.Select(inne, x => x.Key + ":" + x.Value))}\n");
+        }
+        System.IO.File.WriteAllText(plik, sb.ToString());
     }
 
     /// <summary>Ile milimetrów nad i pod widoczną częścią (w pionie ekranu, przez jej środek) klik jeszcze łapie ten element; równe = obszar nieprzesunięty.</summary>

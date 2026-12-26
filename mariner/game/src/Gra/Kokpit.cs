@@ -614,7 +614,7 @@ public partial class Kokpit : Node3D
                 float t = d.Dot(kierunek);
                 if (t < 0.05f || t > zasieg) continue;
                 float odl = (d - kierunek * t).Length();
-                float r = (otw != null ? 0.20f : e.Promien) + t * 0.004f;   // dalsze elementy trochę łatwiej trafić
+                float r = (otw != null ? (Array.IndexOf(iWl, e.Idx) < 4 ? 0.09f : 0.20f) : e.Promien) + t * 0.004f;   // włazy dachu leżą 0,14–0,20 m od siebie: nie mogą się zasłaniać   // dalsze elementy trochę łatwiej trafić
                 if (odl > r) continue;
                 float q = t + odl * 8;   // bliżej osi promienia ważniejsze niż odległość
                 if (q < bq) { bq = q; best = e.Idx; q0 = t; bezBryly = e.Bryly.Count == 0; }
