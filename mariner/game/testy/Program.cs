@@ -63,6 +63,7 @@ static class Program
             ["atole"] = () => AtoleTest.Uruchom(geo),   // atole Marshalla: laguna bazy, fale, rafa
             ["woda_ruch"] = () => WodaRuchTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok)),   // dryf, kotwica na starcie, uderzenia przy wodowaniu
             ["woda_ruch_tabela"] = () => WodaRuchTest.Tabela(geo),   // na żądanie
+            ["szyba_chmura"] = () => SzybaChmuraTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok)),   // krople na szybach w chmurze
             ["burza"] = () => BurzaTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok)),   // podmuchy osobno na każde skrzydło
             ["burza_tabela"] = () => BurzaTest.Tabela(geo),   // na żądanie
             ["start_kadlub"] = () => StartKadlubTest.Uruchom(geo),   // pękanie dna przy rozbiegu (warunki jak w grze)

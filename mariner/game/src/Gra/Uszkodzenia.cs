@@ -190,6 +190,8 @@ public partial class Gra
         }
         else { naprawaNr = -1; naprawaPostep = 0; }
         if (naprawaNr < 0) dzwiek.Naprawa(false);
-        hud.NaprawaOpis = opis;
+        // nic do naprawy i nikt pilny: J otwiera niesioną apteczkę dla siebie
+        if (naprawaNr < 0 && !apteczkaJ && !hud.Pisze && !hud.MenuWidoczne && Input.IsActionJustPressed("napraw_inst") && !NaZewnatrz) OtworzNaJ(siec.MojeId);
+        hud.NaprawaOpis = opis != "" ? opis : pomocOpis;
     }
 }
