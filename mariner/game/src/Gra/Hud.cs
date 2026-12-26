@@ -427,7 +427,7 @@ public partial class Hud : CanvasLayer
         odswiez = 0.1;
         var sb = new StringBuilder();
         foreach (var g in siec.Gracze.Values)
-            sb.Append($"{g.Nazwa}{(g.Id == siec.MojeId ? " (ty)" : "")}{(g.Fotel >= 0 ? " — " + Gra.NazwyFoteli[g.Fotel] : "")}{(g.Zdr.Zabity ? " · NIE ŻYJE" : !g.Sprawny ? " · NIEPRZYTOMNY" : g.Zdr.Krwawiacy ? " · KRWAWI" : g.Rana > 0 ? " · ranny" : "")}{(Array.Exists(siec.Apteczki, a => a.Kto == g.Id) ? " · apteczka" : "")}\n");
+            sb.Append($"{g.Nazwa}{(g.Id == siec.MojeId ? " (ty)" : "")}{(g.Fotel >= 0 ? " — " + Gra.NazwyFoteli[g.Fotel] : "")}{(g.Zdr.Zabity ? " · NIE ŻYJE" : !g.Sprawny ? " · NIEPRZYTOMNY" : g.Zdr.Krwawiacy ? " · KRWAWI" : g.Rana > 0 ? " · ranny" : g.Zdr.Cieplo < 35 ? " · ZMARZNIĘTY" : "")}{(Array.Exists(siec.Apteczki, a => a.Kto == g.Id) ? " · apteczka" : "")}\n");
         if (siec.Gracze.Count > 1)
         {   // wolne stanowiska pre-alfy (żeby dołączający wiedział, gdzie iść)
             var zajete = new System.Collections.Generic.HashSet<int>();

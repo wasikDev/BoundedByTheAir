@@ -647,7 +647,7 @@ public partial class Gra : Node3D
         }
         if (licznik % 6 == 0) siec.WyslijPoze(ja);
         NaprawaLokalna((float)delta);
-        AmunicjaLokalna(); ApteczkaLokalna(); KrokDonoszenia(); KrokPomocy();
+        AmunicjaLokalna(); ApteczkaLokalna(); KocLokalny(); KrokDonoszenia(); KrokPomocy(); KrokKocaProby();
         if (doWyslania.Count > 0 && Time.GetTicksMsec() / 1000.0 - wyslanoElementy > 0.05) WyslijElementy();
     }
 
@@ -2302,7 +2302,7 @@ public partial class Gra : Node3D
     void NaPolecenie(int rodzaj, int arg, long kto)
     {
         // polecenia testowe (F2–F9, P) tylko z foteli pilotów: przy 5 graczach ktoś przy radiu mógłby przypadkiem zresetować lot
-        if (rodzaj is not (Siec.PolRyba or Siec.PolSkok or Siec.PolUderzenie or Siec.PolZdejmij or Siec.PolOpatrz or Siec.PolApteczka or Siec.PolAmunicja or Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik or Siec.PolBot) && siec.Gracze.Count > 1
+        if (rodzaj is not (Siec.PolRyba or Siec.PolSkok or Siec.PolUderzenie or Siec.PolZdejmij or Siec.PolOpatrz or Siec.PolApteczka or Siec.PolKoc or Siec.PolAmunicja or Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik or Siec.PolBot) && siec.Gracze.Count > 1
             && !(siec.Gracze.TryGetValue(kto, out var gk) && gk.Fotel is 0 or 1)) return;
         switch (rodzaj)
         {
@@ -2312,6 +2312,7 @@ public partial class Gra : Node3D
             case Siec.PolOpatrz: OpatrzHost(kto, arg); break;
             case Siec.PolAmunicja: PolecenieAmunicji(kto, arg); break;
             case Siec.PolApteczka: PolecenieApteczki(kto, arg); break;
+            case Siec.PolKoc: PolecenieKoca(kto, arg); break;
             case Siec.PolUderzenie: RanyUderzenie(kto, arg / 100.0); break;
             case Siec.PolSkok: SkokHost(kto, arg); break;
             case Siec.PolResetWoda:

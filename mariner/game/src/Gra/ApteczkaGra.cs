@@ -207,6 +207,7 @@ public partial class Gra
     {
         if (apteczkaNaWieszaku[0] == null) ZbudujWieszaki();
         for (int w = 0; w < Wieszaki.Length; w++) apteczkaNaWieszaku[w]!.Visible = siec.WieszakZajety(w);
+        KocWidok();
         foreach (var (id, a) in awatary) ApteczkaAwatara(a, ApteczkaGracza(id) != null);
         if (mojAwatar != null) ApteczkaAwatara(mojAwatar, MojaApteczka() != null);
     }

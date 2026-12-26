@@ -280,5 +280,13 @@ Wyjść można zawsze: na wodzie i w locie, silniki i kotwica nie mają znaczeni
 - Nieprzytomny nie steruje i nie strzela. Z fotela ściągniesz go, trzymając **F**. Gdy lecisz sam z botami, bot opatrzy cię po 20 s.
 - Długie przeciążenie ponad ok. 4 g zamracza, a wykrwawionego szybciej. **F8** leczy wszystkich.
 
+## Zimno i przemoczenie
+
+- Przez wybitą szybę albo otwarty właz leci wiatr, a w deszczu i chmurze także woda. Mokry na wietrze szybko stygnie, tym szybciej, im wyżej lecicie. Mała przestrzelina prawie nie szkodzi.
+- Poniżej 36 °C jest zimno, poniżej 35 °C trzęsą się ręce, stery i chód słabną. Poniżej 31 °C człowiek mdleje, poniżej 27 °C umiera.
+- Ratunek: odejdź od dziury i wyschnij, poproś mechanika o nagrzewnicę albo włączcie gniazda kombinezonów (piloci pulpit 10, reszta 28-18; działa w fotelu).
+- **Koc** leży na kojach w części mieszkalnej: **R** bierze i odkłada. Z kocem przy zmarzniętym **R** okrywa jego. Wyziębionego nie obudzi amoniak, tylko ciepło.
+- Po pływaniu jesteś całkiem mokry; w kabinie schniesz ok. 10 min.
+
 **7 lub Home** = próbny atak pary Zero teraz (4 km, z losowej strony; w locie, gdy nie ma już myśliwców; przy kilku graczach tylko piloci).
 **Esc → „Test: okręt wroga przed dziobem”** = okręt ok. 4 Mm przed nami, rozkaz ataku wydany, bomby i torpedy uzupełnione (z wody samolot od razu trafia w powietrze; przy kilku graczach tylko piloci).

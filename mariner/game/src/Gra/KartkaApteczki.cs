@@ -167,7 +167,7 @@ public partial class KartkaApteczki : Control
         string stan = z.Zabity ? "NIE ŻYJE" : z.SpiPoMorfinie ? "śpi po morfinie" : z.Nieprzytomny ? "NIEPRZYTOMNY" : "przytomny";
         void Pole(int nr, string co, string ile, bool zle)
         {
-            float y = 112 + nr * 31;
+            float y = 108 + nr * 27;
             Napis(zwykly, new Vector2(Brzeg, y), co, 16, Braz); Napis(gruby, new Vector2(Brzeg + 118, y), ile, 17, zle ? Czerwony : Tusz, w - 118);
             DrawLine(new Vector2(Brzeg + 114, y + 6), new Vector2(SzerKarty - Brzeg, y + 6), Linia, 1);
         }
@@ -176,6 +176,7 @@ public partial class KartkaApteczki : Control
         Pole(2, "Ból", Bol(z.Bol), z.Bol >= 0.25);
         Pole(3, "Morfina", z.Morfina < 0.1 ? "nie podano" : z.Morfina < 1.2 ? "działa" : "ZA DUŻO", z.Morfina >= 1.2);
         Pole(4, "Zakażenie", z.Zakazony ? "rana się jątrzy" : "nie ma", z.Zakazony);
+        Pole(5, "Ciepło", $"{z.Cieplo:F1} °C{(z.Koc ? ", w kocu" : z.Mokry > 0.4 ? ", przemoczony" : "")}", z.Cieplo < 35);
         Napis(zwykly, new Vector2(Brzeg, WierszeY - 12), "Kliknij część ciała albo od razu środek.", 14, Braz, w);
 
         Sylwetka(z);

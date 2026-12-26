@@ -43,6 +43,7 @@ static class RanyTest
         var y = new ZdrowieZalogi(); y.Rozpakuj(z.Bajty());
         S("pakowanie: ten sam stan", y.Bajty().SequenceEqual(z.Bajty()) && y.Rana.SequenceEqual(z.Rana) && y.Krwawi.SequenceEqual(z.Krwawi) && y.Nieprzytomny && Math.Abs(y.Krew - 0.7) < 0.01 ? 1 : 0, 1, 1);
         ApteczkaTest(dt);
+        ZimnoTest();
         // rozkład: 7,7 mm przez siedzącego (tor w jego stronę z rozrzutem ±0,4 m)
         foreach (bool siedzi in new[] { true, false })
         {
@@ -108,6 +109,38 @@ static class RanyTest
     }
 
     /// <summary>Apteczka (2026-12-26): każdy środek działa na swoją ranę, zużywa się tylko, gdy coś daje, a za dużo morfiny szkodzi.</summary>
+    static void ZimnoTest()
+    {
+        const double dt = 0.1;
+        // min do temperatury ciała, w której dochodzi do progu; 99 = nie dochodzi w ciągu godziny
+        (double Min, ZdrowieZalogi Z) Do(double prog, double temp, double wiatr, double moczenie, double mokry = 0, bool koc = false, bool grzany = false, bool woda = false)
+        {
+            var z = new ZdrowieZalogi { Mokry = mokry, Koc = koc };
+            for (double t = 0; t < 3600; t += dt) { z.KrokCiepla(dt, temp, wiatr, moczenie, grzany, woda); z.Krok(dt, 1); if (z.Cieplo < prog) return (t / 60, z); }
+            return (99, z);
+        }
+        S("sucho, cała szyba, 1500 ft (32 °C): po godzinie", Do(20, 32, 0, 0).Z.Cieplo, 36.9, 37, "°C");
+        S("wysoko, cała szyba, kabina 15 °C: tylko zimno", Do(20, 15, 0, 0).Z.Cieplo, 34.9, 36, "°C");
+        S("wybita szyba, ulewa nisko (22 °C, 10 m/s): dreszcze po", Do(35, 22, 10, 0.02).Min, 3, 10, "min");
+        var nisko = Do(20, 22, 10, 0.02).Z; S("…po godzinie słaby", nisko.Zimno, 0.4, 0.95); S("…ale przytomny", nisko.Sprawny ? 1 : 0, 1, 1);
+        S("wybita szyba, mokry na 10 000 ft (10 °C): mdleje po", Do(ZdrowieZalogi.CieploOmdlenia, 10, 10, 0.02).Min, 5, 15, "min");
+        S("…w kombinezonie grzanym nie mdleje", Do(ZdrowieZalogi.CieploOmdlenia, 10, 10, 0.02, grzany: true).Min, 99, 99);
+        S("pływanie 28 °C przez godzinę: tylko zmarznięty", Do(20, 28, 5, 0, woda: true).Z.Cieplo, 35, 36.9, "°C");
+        double Ocucenie(bool koc)
+        {
+            var z = new ZdrowieZalogi { Cieplo = 30.5, Mokry = 1 }; z.Krok(dt, 1);
+            if (z.Sprawny) return -1;
+            if (koc) z.WezKoc();
+            for (double t = 0; t < 3600; t += dt) { z.KrokCiepla(dt, 25, 0, 0, false, false); z.Krok(dt, 1); if (z.Sprawny) return t / 60; }
+            return 99;
+        }
+        double bez = Ocucenie(false), zKocem = Ocucenie(true);
+        S("wyziębiony w ciepłym miejscu budzi się bez koca po", bez, 0.5, 5, "min"); S("…z kocem szybciej", zKocem / bez, 0.2, 0.9);
+        var a = new ZdrowieZalogi { Cieplo = 33.3, Mokry = 0.7, Koc = true }; var b = new ZdrowieZalogi(); b.Rozpakuj(a.Bajty());
+        S("sieć: ciepło", b.Cieplo, 33.25, 33.35); S("sieć: przemoczenie i koc", b.Mokry + (b.Koc ? 1 : 0), 1.69, 1.71);
+        a = new ZdrowieZalogi { Cieplo = 26 }; a.Krok(dt, 1); S("26 °C: nie żyje", a.Zabity ? 1 : 0, 1, 1);
+    }
+
     static void ApteczkaTest(double dt)
     {
         ZdrowieZalogi Ranny(CzescCiala c, int st) { var h = new ZdrowieZalogi(); h.Zran(c, st, true, new Random(1)); h.Nieprzytomny = false; return h; }

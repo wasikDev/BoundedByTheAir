@@ -89,8 +89,9 @@ public partial class Gra
             var z = g.Zdr;
             if (z.Zabity) continue;
             bool sprawny = z.Sprawny;
+            CieploHost(g, dt);
             z.Krok(dt, g.Fotel < 0 && PozaSamolotem.KodSwiata(g.Postawa) ? 1 : g1);
-            if (z.Zabity) { siec.WyslijMeldunek(z.Morfina >= ZdrowieZalogi.MorfinaSmierc ? $"{g.Nazwa} — za dużo morfiny, nie żyje!" : $"{g.Nazwa} — wykrwawił się, nie żyje!"); zmiana = true; continue; }
+            if (z.Zabity) { siec.WyslijMeldunek(z.Morfina >= ZdrowieZalogi.MorfinaSmierc ? $"{g.Nazwa} — za dużo morfiny, nie żyje!" : z.Cieplo <= ZdrowieZalogi.CieploSmierci ? $"{g.Nazwa} — zamarzł, nie żyje!" : $"{g.Nazwa} — wykrwawił się, nie żyje!"); zmiana = true; continue; }
             if (sprawny != z.Sprawny) { siec.WyslijMeldunek(z.Sprawny ? $"{g.Nazwa} odzyskał przytomność." : $"{g.Nazwa} stracił przytomność!"); zmiana = true; }
             bool sam = !z.Sprawny && z.Krwawiacy && siec.Boty.Count > 0;
             if (sam) foreach (var x in siec.Gracze.Values) if (x != g && x.Sprawny) { sam = false; break; }
@@ -225,6 +226,8 @@ public partial class Gra
         float a = (float)MojeZdrowie().Drzenie;
         float ny = a * (Mathf.Sin((float)czas * 1.7f) * 0.6f + Mathf.Sin((float)czas * 4.3f) * 0.4f);
         float np = a * (Mathf.Sin((float)czas * 1.3f + 1f) * 0.6f + Mathf.Sin((float)czas * 3.7f) * 0.4f);
+        float dr = (float)MojeZdrowie().Dreszcze * 0.0035f * (0.55f + 0.45f * Mathf.Sin((float)czas * 1.1f));   // dreszcze: szybkie, falami
+        ny += dr * Mathf.Sin((float)czas * 47); np += dr * Mathf.Sin((float)czas * 53 + 1);
         ja.Yaw += ny - drzenieYaw; ja.Pitch += np - drzeniePitch;
         drzenieYaw = ny; drzeniePitch = np;
     }
@@ -233,11 +236,12 @@ public partial class Gra
     {
         var z = MojeZdrowie();
         if (z.Zabity) return "ZGINĄŁEŚ — możesz tylko patrzeć (F8 / nowa misja przywraca załogę).";
-        if (z.Nieprzytomny) return z.Krwawiacy ? "STRACIŁEŚ PRZYTOMNOŚĆ — krwawisz, ktoś musi cię opatrzyć (J)." : z.SpiPoMorfinie ? "ŚPISZ PO MORFINIE — za duża dawka, to potrwa kilka minut." : "STRACIŁEŚ PRZYTOMNOŚĆ — zaraz się ockniesz.";
-        if (z.Stopien == 0) return "";
+        if (z.Nieprzytomny) return z.Krwawiacy ? "STRACIŁEŚ PRZYTOMNOŚĆ — krwawisz, ktoś musi cię opatrzyć (J)." : z.SpiPoMorfinie ? "ŚPISZ PO MORFINIE — za duża dawka, to potrwa kilka minut." : z.Cieplo < ZdrowieZalogi.CieploPrzebudzenia ? "STRACIŁEŚ PRZYTOMNOŚĆ Z ZIMNA — ktoś musi cię ściągnąć i okryć kocem." : "STRACIŁEŚ PRZYTOMNOŚĆ — zaraz się ockniesz.";
+        string zimno = KomunikatZimna(z);
+        if (z.Stopien == 0) return zimno;
         var l = new List<string>();
         for (int i = 0; i < ZdrowieZalogi.Czesci; i++) if (z.Rana[i] > 0) l.Add(ZdrowieZalogi.Nazwy[i] + (z.Opaska[i] ? " (opaska uciskowa)" : z.Przesiaka[i] ? " (przesiąka)" : z.Krwawi[i] ? " (krwawi)" : z.Oparzona[i] ? " (oparzenie)" : z.Opatrzona[i] ? " (opatrzona)" : ""));
-        return $"{(z.Stopien >= 2 ? "CIĘŻKO RANNY" : "RANNY")}: {string.Join(", ", l)}{(z.Krwawiacy ? $". Krew {z.Krew * 100:F0}% — opatrz ranę (J)." : ".")}{(z.Zakazony ? " Rana się jątrzy — sulfadiazyna z apteczki." : "")}";
+        return $"{(z.Stopien >= 2 ? "CIĘŻKO RANNY" : "RANNY")}: {string.Join(", ", l)}{(z.Krwawiacy ? $". Krew {z.Krew * 100:F0}% — opatrz ranę (J)." : ".")}{(z.Zakazony ? " Rana się jątrzy — sulfadiazyna z apteczki." : "")}{(z.Cieplo < 36 ? "\n" + zimno : "")}";
     }
 
     // ---------------- zrzuty: --pacjent=x,y,z|stanowisko;NogaL:2,Klatka:1;omdlaly;apteczka (kilka flag = kilka postaci) ----------------
@@ -249,6 +253,9 @@ public partial class Gra
         if (!siec.Gracze.TryGetValue(siec.MojeId, out var g)) return;
         foreach (var c in mojeRanyTest.Split(';', ','))
             if (c.StartsWith("krew=")) g.Zdr.Krew = Lf(c[5..]);
+            else if (c.StartsWith("cieplo=")) g.Zdr.Cieplo = Lf(c[7..]);
+            else if (c.StartsWith("mokry=")) g.Zdr.Mokry = Lf(c[6..]);
+            else if (c == "koc") g.Zdr.Koc = true;
             else if (c == "omdlaly") g.Zdr.Zemdlej(3);
             else if (c.Split(':') is { Length: 2 } p) g.Zdr.Zran(Enum.Parse<CzescCiala>(p[0]), int.Parse(p[1]), true, losRan);
         mojeRanyTest = "";
@@ -277,6 +284,7 @@ public partial class Gra
             if (p.Length > 1) foreach (var r in p[1].Split(',')) if (r.Split(':') is { Length: 2 } c) { int i = (int)Enum.Parse<CzescCiala>(c[0]); g.Zdr.Rana[i] = byte.Parse(c[1]); g.Zdr.Krwawi[i] = true; }
             if (p.Length > 2 && p[2] == "opatrzony") while (g.Zdr.Opatrz() >= 0) { }
             if (p.Length > 2 && p[2] == "omdlaly") g.Zdr.Zemdlej(9999);
+            if (p[^1] == "koc") g.Zdr.Koc = true;
             if (p[^1] == "apteczka") siec.Apteczki[1].Kto = id;
             siec.Gracze[id] = g;
         }

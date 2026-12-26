@@ -253,6 +253,7 @@ Bot-mechanik idzie naprawiać pieszo, 2× wolniej.</p>
 <li>rana od pocisku <b>krwawi</b>; nieopatrzona ciężka: omdlenie po ok. 3 min, śmierć po ok. 5</li>
 <li>każdy ma jeden opatrunek osobisty: {k('J')} trzymany przy krwawiącym koledze 4 s; sam siebie 8 s, także w fotelu</li>
 <li>trzy apteczki (przy mechaniku, u strzelców, w kuchni): {k('R')} bierze i odwiesza, {k('J')} otwiera; klikasz środek, a on trafia na pasującą ranę</li>
+<li>mokry na wietrze (wybita szyba, deszcz) stygnie: dreszcze, słabe ręce, poniżej 31 °C omdlenie; koc leży na kojach, {k('R')} bierze go i okrywa zmarzniętego</li>
 <li>nieprzytomny nie steruje i nie strzela; ściągnij go z fotela trzymając {k('F')} ok. 2,5 s</li>
 <li>ranią też odpryski blachy, odłamki obok (do 2–3 m), upadek z nóg i twarde wodowanie</li>
 </ul>

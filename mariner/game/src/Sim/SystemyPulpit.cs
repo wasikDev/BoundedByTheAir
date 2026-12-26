@@ -28,6 +28,7 @@ public partial class Systemy
 {
     public double Qnh => Misja.Qnh;
     public double Pitot;                 // 0..1 zatkanie rurki Pitota lodem
+    public double Zalewanie;             // 0..1: ile wody z zewnątrz (deszcz, chmura, bryzgi) leci teraz na szyby i przez dziury w nich
     public double Mokro, Szron;          // 0..1 woda i szron na przedniej szybie
     readonly UderzeniaDna dno = new();
     public bool[] Wycieraczka = new bool[2];
@@ -98,6 +99,7 @@ public partial class Systemy
         // deszcz z pogody (Pogoda.cs): pod chmurą deszczową; ulewa zalewa szybę szybciej, niż zbiera jedna wycieraczka (0,25/s)
         double deszcz = Pogoda.Aktywna && s.Poz.Y < Pogoda.Podstawa + 50 ? Pogoda.Deszcz(s.Poz.X, s.Poz.Z, s.Czas) : 0;
         if (deszcz > 0.02) Mokro = Math.Min(1, Mokro + dt * 0.35 * deszcz);
+        Zalewanie = Math.Clamp(Math.Max(deszcz, chmura && tPowC > 0 ? 0.35 : 0) + (s.NaWodzie && poWodzie > 12 ? 0.8 * Jedn.Smooth(12, 24, poWodzie) * (1 - 0.95 * Jedn.Smooth(40, 58, poWodzie)) : 0), 0, 1);
         for (int i = 0; i < 2; i++) Wycieraczka[i] = prad && K.Wl(i_(i == 0 ? "WYCIER_L" : "WYCIER_P"));
         int ileWyc = (Wycieraczka[0] ? 1 : 0) + (Wycieraczka[1] ? 1 : 0);
         Mokro = Math.Max(0, Mokro - dt * (ileWyc * 0.25 + (wLocie && !chmura && deszcz < 0.02 ? 0.0018 * Math.Max(0, s.IasKt - 45) : 0) + 0.005));
