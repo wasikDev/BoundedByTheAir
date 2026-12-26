@@ -21,7 +21,8 @@ public partial class Systemy
     double zaplonNagrzewnicy;                                   // s od włączenia (zapalarka ok. 25 s)
 
     // ---- kuchenka ----
-    double kuchenkaCzas, kuchenkaOstatnio = -9999;
+    double kuchenkaOstatnio = -9999;
+    public readonly Kuchnia Kuchnia = new();
 
     // ---- wyłączniki obwodów ----
     readonly double[] obwWybityO = new double[24];             // Zegar w chwili wybicia (−1 = nie wybity)
@@ -39,7 +40,7 @@ public partial class Systemy
     {
         Array.Clear(Rozrzedzenie); Array.Clear(olejZaGesty); Array.Clear(rozrusznikCiagle);
         TempKabiny = 20; TempNagrzewnicy = 20; NagrzewnicaPracuje = false; NagrzewnicaWylaczonaTermicznie = false; zaplonNagrzewnicy = 0;
-        kuchenkaCzas = 0; kuchenkaOstatnio = -9999;
+        kuchenkaOstatnio = -9999; Kuchnia.Reset();
         Array.Fill(obwWybityO, -1); doWybicia = 900 + losObw.NextDouble() * 900; obwGotowe = true;
     }
 
@@ -50,7 +51,7 @@ public partial class Systemy
         if (Wentylacja) a += 12;
         if (NagrzewnicaPracuje || zaplonNagrzewnicy > 0) a += 8;
         if (K.Wl(Kabina.I("FE_SZYNA_8")) && K.Poz(Kabina.I("FE_POKRETLO_37")) != 3) a += K.Poz(Kabina.I("FE_POKRETLO_37")) == 0 ? 10 : 4;
-        if (K.Wl(Kabina.I("FE_SZYNA_12"))) a += 30;
+        if (K.Wl(Kabina.I("FE_SZYNA_12"))) a += Kuchnia.Pobor(K.Poz(Kabina.I("KU_PALNIK_1"))) + Kuchnia.Pobor(K.Poz(Kabina.I("KU_PALNIK_2")));
         if (K.Wl(Kabina.I("FE_GNIAZDO"))) a += 15;
         for (int i = 0; i < 2; i++) if (K.Wl(Kabina.I(i == 0 ? "FE_ROZRZ_L" : "FE_ROZRZ_P")) && K.Wl(Kabina.I("FE_SZYNA_5"))) a += 2;
         return a;
@@ -69,7 +70,7 @@ public partial class Systemy
         if (!obwGotowe) ResetMechanikaObwody();
         RozrzedzanieOleju(dt, s, prad);
         NagrzewnicaIKabina(dt, s, prad, tPowC);
-        Kuchenka(dt, prad);
+        Kuchenka(dt, prad, s.Nz);
         WylacznikiObwodow(dt, s);
     }
 
@@ -132,21 +133,17 @@ public partial class Systemy
         if (NagrzewnicaPracuje && Wentylacja && ChmuraCzas > 0 && tPowC < 1) Melduj("szronNagrz", "Mechanik: nawiew z nagrzewnicy na szyby — szron schodzi.", 600);
     }
 
-    /// <summary>Kiedy (Zegar) ostatnio zaparzono kawę.</summary>
+    /// <summary>Kiedy (Zegar) załoga ostatnio usłyszała, że w kuchni jest coś gorącego (Sim/Kuchnia.cs).</summary>
     public double KawaCzas => kuchenkaOstatnio;
 
-    void Kuchenka(double dt, bool prad)
+    void Kuchenka(double dt, bool prad, double nz)
     {
-        if (prad && K.Wl(Kabina.I("FE_SZYNA_12")))
+        Span<int> poz = stackalloc[] { K.Poz(Kabina.I("KU_PALNIK_1")), K.Poz(Kabina.I("KU_PALNIK_2")) };
+        Kuchnia.Krok(dt, prad && K.Wl(Kabina.I("FE_SZYNA_12")), poz, TempKabiny, nz, t =>
         {
-            kuchenkaCzas += dt;
-            if (kuchenkaCzas > 480 && Zegar - kuchenkaOstatnio > 2400)
-            {
-                kuchenkaOstatnio = Zegar; kuchenkaCzas = 0;
-                Meldunki.Add("Kuchnia: kawa i gorący posiłek gotowe — kto może, niech zejdzie do kuchni.");
-            }
-        }
-        else kuchenkaCzas = Math.Max(0, kuchenkaCzas - dt * 0.5);
+            Meldunki.Add(t);
+            if (t.StartsWith("Kuchnia:") && Zegar - kuchenkaOstatnio > Kuchnia.PrzerwaMeldunku) kuchenkaOstatnio = Zegar;   // zapach kawy cieszy całą załogę, ale nie co chwilę
+        });
     }
 
     void WylacznikiObwodow(double dt, Samolot s)
