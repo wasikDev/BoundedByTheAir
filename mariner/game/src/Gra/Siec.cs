@@ -26,6 +26,7 @@ public class InfoGracza
     public Vector3 Srodek;
     public float Obnizenie;
     public byte Latarka;             // Gra/Latarka.cs: 0 wyłączona, 1 czerwona, 2 biała
+    public bool Spoczynek;           // bot strzelca burtowego: nie ma wroga, km złożony, właz zamknięty (Gra/Boty.cs; ustala host)
     public bool Niesie;              // niesie skrzynkę amunicji (Gra/Amunicja.cs; ustala host)
     // tylko u hosta: kto to jest (Siec.Znak + imię; po tym poznaje się wracającego) i kiedy ostatnio przyszła jego poza
     public string Klucz = "";
@@ -393,8 +394,8 @@ public partial class Siec : Node
             w.Write(g.Id); w.Write(g.Poz.X); w.Write(g.Poz.Y); w.Write(g.Poz.Z); w.Write(g.Yaw); w.Write(g.Pitch);
             w.Write(g.Postawa); w.Write(g.Srodek.X); w.Write(g.Srodek.Y); w.Write(g.Srodek.Z); w.Write((Half)g.Obnizenie); w.Write(g.Latarka); w.Write(g.Zdr.Bajty());
         }
-        w.Write(Boty.Count);   // boty: fotel (−1 = stoi przy naprawie), pozycja, wzrok (strzelcy: lufa idzie za wzrokiem)
-        foreach (var (f, b) in Boty) { w.Write(f); w.Write(b.Fotel); w.Write(b.Poz.X); w.Write(b.Poz.Y); w.Write(b.Poz.Z); w.Write(b.Yaw); w.Write(b.Pitch); }
+        w.Write(Boty.Count);   // boty: fotel (−1 = stoi przy naprawie), pozycja, wzrok (strzelcy: lufa idzie za wzrokiem), spoczynek strzelca burtowego
+        foreach (var (f, b) in Boty) { w.Write(f); w.Write(b.Fotel); w.Write(b.Poz.X); w.Write(b.Poz.Y); w.Write(b.Poz.Z); w.Write(b.Yaw); w.Write(b.Pitch); w.Write(b.Spoczynek); }
         Rpc(MethodName.Pozy, ms.ToArray());
     }
 
@@ -416,8 +417,8 @@ public partial class Siec : Node
         for (int i = 0; i < nb; i++)
         {
             int f = r.ReadInt32(), fot = r.ReadInt32();
-            var p = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); float y = r.ReadSingle(), pi = r.ReadSingle();
-            if (Boty.TryGetValue(f, out var b)) { b.Fotel = fot; b.Poz = p; b.Yaw = y; b.Pitch = pi; }
+            var p = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); float y = r.ReadSingle(), pi = r.ReadSingle(); bool sp = r.ReadBoolean();
+            if (Boty.TryGetValue(f, out var b)) { b.Fotel = fot; b.Poz = p; b.Yaw = y; b.Pitch = pi; b.Spoczynek = sp; }
         }
     }
 
