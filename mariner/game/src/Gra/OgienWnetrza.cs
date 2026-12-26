@@ -82,7 +82,7 @@ public partial class OgienWnetrza : Node3D
     }
 
     /// <summary>Zwęglona podłoga: czarna pośrodku, postrzępiony brzeg.</summary>
-    static ImageTexture Slad() => slad ??= Obraz((d, s, drobny) => new Color(0.012f + 0.03f * drobny, 0.011f + 0.026f * drobny, 0.010f + 0.022f * drobny, 0.96f * (1 - Mathf.SmoothStep(0.30f, 0.92f, d + 0.45f * s))));
+    internal static ImageTexture Slad() => slad ??= Obraz((d, s, drobny) => new Color(0.012f + 0.03f * drobny, 0.011f + 0.026f * drobny, 0.010f + 0.022f * drobny, 0.96f * (1 - Mathf.SmoothStep(0.30f, 0.92f, d + 0.45f * s))));
     /// <summary>Żar pod płomieniem: pomarańczowe plamy między czarnymi.</summary>
     static ImageTexture Zar() => zar ??= Obraz((d, s, drobny) => { float a = (1 - Mathf.SmoothStep(0.05f, 0.42f, d + 0.3f * s)) * Mathf.SmoothStep(0.45f, 0.8f, drobny); return new Color(a, a * 0.22f, a * 0.02f, a); });
 
@@ -182,14 +182,14 @@ void fragment() {
     float szer = mix(0.72, 0.10, pow(v, 0.75));
     float g = 1.0 - abs(u) / szer;
     g += (n - 0.5) * 3.0 * smoothstep(0.0, 0.45, v) - smoothstep(0.30, 1.0, v) * 1.0;
-    float a = smoothstep(0.0, 0.40, g) * smoothstep(0.0, 0.07, v) * (1.0 - smoothstep(0.82, 1.0, v)) * (1.0 - smoothstep(0.85, 1.0, abs(UV.x * 2.0 - 1.0)));
+    float a = smoothstep(0.0, 0.40, g) * smoothstep(0.0, 0.10, v - 0.14 * pow(abs(UV.x * 2.0 - 1.0), 2.0)) * (1.0 - smoothstep(0.82, 1.0, v)) * (1.0 - smoothstep(0.85, 1.0, abs(UV.x * 2.0 - 1.0)));
     float zar = clamp(g * (1.15 - 0.75 * v), 0.0, 1.4);
     vec3 c = mix(vec3(0.42, 0.030, 0.002), vec3(1.0, 0.20, 0.012), smoothstep(0.0, 0.35, zar));
     c = mix(c, vec3(1.35, 0.62, 0.10), smoothstep(0.30, 0.80, zar));
     c = mix(c, vec3(1.7, 1.15, 0.42), smoothstep(0.85, 1.35, zar));
     a *= smoothstep(0.0, 0.12, sila);
-    ALBEDO = c * a * jasnosc * 1.15;
-    ALPHA = a * 0.62;
+    ALBEDO = c * a * jasnosc * 1.3;
+    ALPHA = a * 0.8;
 }
 """;
 }

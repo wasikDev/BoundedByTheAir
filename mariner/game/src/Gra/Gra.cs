@@ -1506,7 +1506,6 @@ public partial class Gra : Node3D
             kokpit.PozWlasna = poz; kokpit.KursWlasny = Math.Atan2(dziob.X, -dziob.Z);
         }
         kokpit.PokazPrzyrzady(tel, sys.K, delta);
-        AwarieWnetrzaKlatka(tel, (float)delta);
         AlarmyKrok(tel, delta);
         dzwiek.Aktualizuj(tel, !KameraPoza, delta);
         bool przyRadiu = PrzyStanowisku("radio", 0.45f, 4.95f);
@@ -1539,8 +1538,9 @@ public partial class Gra : Node3D
         fovAkt = Mathf.Lerp(fovAkt, zoomFov, 1 - Mathf.Exp(-12f * (float)delta));
         CelownikKamera(ref kamSw, ref kamBaza, poz, q, tel);   // GraCelownik.cs: widok przez celownik bombowy
         NaprawaKamera(ref kamSw, ref kamBaza, poz, q);   // GraNaprawa.cs: głowa pochylona do naprawianego odcinka
-        kamera.Fov = fovZrzutu > 0 ? fovZrzutu : celownikWidok ? celFov : Zewnatrz ? 70f : WidokLornetki ? FovLornetki : FovNaprawy(fovAkt);
+        kamera.Fov = kamNaprawa > 0 && !KameraPoza ? FovNaprawy(fovAkt) : fovZrzutu > 0 ? fovZrzutu : celownikWidok ? celFov : Zewnatrz ? 70f : WidokLornetki ? FovLornetki : fovAkt;
         kamera.GlobalTransform = new Transform3D(kamBaza, SamolotWizual.Wek(kamSw - poczatek));
+        AwarieWnetrzaKlatka(tel, (float)delta);   // po kamerze: kursor trafia w odcinek i podczas lotu
 
         {
             var srodekM = sim.SrodekMasyModelu; var pozS = poz; var qS = q;

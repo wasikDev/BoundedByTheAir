@@ -382,7 +382,8 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
 - **Procedura (każdy gracz, najlepiej najbliższy):** zdjąć gaśnicę z uchwytu (`GASNICA_1…4`: bombardier, mechanik,
   przejście za grodzią dźwigara — 5 lb, kadłub tylny), podejść do ognia i **trzymać LPM na ogniu** (`OGIEN`). Gaśnica 2 lb
   starcza na ok. 12 s, 5 lb na 25 s; ogień maleje z pełnego do zera w ok. 7 s gaszenia. Pusta gaśnica — meldunek, następna.
-- **Uproszczenie:** gra nie śledzi, kto trzyma gaśnicę — wystarczy, że jakaś jest zdjęta i nie pusta.
+- **Od 2026-12-26:** gaśnicę widać w ręku tego, kto ją zdjął; ogień ma do czterech ognisk (progi 0/30/55/78 %) i gaśnie, gdy strumień trafia w to,
+  które pali się teraz. Tempo gaszenia bez zmian. Kliknięcie ognia bez gaśnicy samo zdejmuje ją z uchwytu do 2,2 m albo podświetla najbliższą.
 
 ### F3. Ręczna korba klap — `KLAPY_KORBA`, `KLAPY_KORBA_KREC`
 - Korba w uchwycie na grodzi (przedział koi, lewa strona), przekładnia pod stropem w przejściu (AN rys. 41).

@@ -36,6 +36,7 @@ public partial class Gra
         var doModelu = wnetrze.GlobalTransform.AffineInverse();
         var oko = doModelu * kamera.GlobalPosition; var dol = (doModelu.Basis * Vector3.Down).Normalized();
         kokpit.OczyWModelu = oko;
+        OdcinekWizual.Ekspozycja = Mathf.Max(0.6f, kokpit.Ekspozycja);
         NaprawaReka(dt);
         uszk.Krok(dt, oko, dol, t[Tel.Napiecie] > 16, PaliwoPlynie, otwNaprawa, otwNaprawa >= 0 ? naprawy[otwNaprawa] : null);
         ogienW.Krok(t, dt, kokpit.Ekspozycja);
@@ -192,7 +193,7 @@ public partial class Gra
         if (mojaGasnica >= 0 && !sys.K.Wl(IGasnica[mojaGasnica])) mojaGasnica = -1;   // ktoś odwiesił albo naprawiono wszystko
         bool mam = mojaGasnica >= 0 && MojFotel() < 0 && Sprawny() && !KameraPoza;
         var baza = doModelu.Basis * kamera.GlobalBasis; var kier = -baza.Z.Normalized();
-        bool wolna = otwNaprawa < 0 && !hud.MenuWidoczne && !hud.Pisze && !hud.Apteczka.Otwarta && !hud.Rozkazy.Otwarte && (przeciagany == IOgien || przeciagany < 0 && celEl < 0);
+        bool wolna = otwNaprawa < 0 && !hud.MenuWidoczne && !hud.Pisze && !hud.Apteczka.Otwarta && !hud.Rozkazy.Otwarte && (przeciagany == IOgien || przeciagany < 0 && (celEl < 0 || celEl == IOgien));
         bool psika = mam && t[Tel.Gasnica0 + mojaGasnica] > 0 && wolna && (Input.IsMouseButtonPressed(MouseButton.Left) || gasnicaTest);
         var cel = OgienWnetrza.Cel((int)t[Tel.PozarMiejsce], t[Tel.PozarKad]);
         bool trafia = false;
@@ -206,7 +207,13 @@ public partial class Gra
         bool cudzy = !psika && sys.K.Wl(IOgien) && cel != null && CzyjasGasnica(t);
         strumien.Emitting = psika || cudzy;
         if (psika) { var dysza = oko + baza * new Vector3(0.13f, -0.13f, -0.62f); Skieruj(dysza, (trafia ? cel!.Value : oko + kier * 2.2f) - dysza); }
-        else if (cudzy) { var c2 = cel!.Value; var z = new Vector3(Mathf.Clamp(-c2.X, -0.4f, 0.4f), c2.Y + 0.95f, c2.Z + (c2.Z > 7 ? -0.9f : 0.7f)); Skieruj(z, c2 - z); }
+        else if (cudzy)
+        {
+            var c2 = cel!.Value;
+            var z = c2 + new Vector3(-Mathf.Sign(c2.X) * 0.5f, 0.9f, 0.7f); float bl = 3;   // z rąk tego, kto stoi najbliżej ognia
+            foreach (var a in awatary.Values) { float d = a.Position.DistanceTo(c2); if (a.Visible && d < bl) { bl = d; var k = c2 - a.Position; k.Y = 0; z = a.Position + new Vector3(0, 1.0f, 0) + k.Normalized() * 0.4f; } }
+            Skieruj(z, c2 - z);
+         }
         void Skieruj(Vector3 z, Vector3 k) => strumien.Transform = new Transform3D(Basis.LookingAt(k.Normalized(), Mathf.Abs(k.Normalized().Y) > 0.95f ? Vector3.Back : Vector3.Up), z);
     }
     bool CzyjasGasnica(float[] t) { for (int i = 0; i < 4; i++) if (sys.K.Wl(IGasnica[i]) && t[Tel.Gasnica0 + i] > 0) return true; return false; }
@@ -239,11 +246,11 @@ public partial class Gra
     }
 
     // ================================================================ próby i zrzuty
-    Vector2? naprawaZrzut; bool gasnicaTest; string? uszkTest;
+    Vector2? naprawaZrzut; bool gasnicaTest;
     /// <summary>uszk=ID:życie;ID:życie…  naprawa=ID,etap[,ile[,x,y]]  pozar=miejsce,siła  gasnica=1 (GraUjeciaWalki.cs; też --uszk= na start).</summary>
     void AwarieUjecia(Dictionary<string, string> p, bool pierwszy)
     {
-        if (p.TryGetValue("uszk", out var u) && pierwszy) UszkodzDoProby(u);
+        if (p.TryGetValue("uszk", out var u) && pierwszy) { UszkodzDoProby(u); boty.MechanikPrzyPulpicie = true; }
         if (p.TryGetValue("pozar", out var po)) { var v = Liczby(po); if (sys.PozarMiejsce != (int)v[0]) { sys.PozarMiejsce = -1; sys.ZapalKadlub((int)v[0]); } sys.PozarKadluba = v[1]; }
         gasnicaTest = p.ContainsKey("gasnica"); if (gasnicaTest) { for (int i = 0; i < 4; i++) sys.Gasnice[i] = Systemy.PojemnoscGasnic[i] * 0.8; if (mojaGasnica < 0) UstawElement(IGasnica[1], 1); }
         OdcinekWizual.IskryCiagle = true;
@@ -304,7 +311,6 @@ public partial class NakladkaNaprawy : Control
         DrawMultilineString(zwykly, new Vector2(18, 58), n.Polecenie + ".", HorizontalAlignment.Left, szer - 36, 17, 2, zle ? Czerwony : Tusz);
         DrawSetTransform(Vector2.Zero);
         if (n.Skala is { } sk) Zegar(new Vector2(ek.X / 2, ek.Y - 40 * s), s, sk);
-        GD.Print("KUR ", kur, " ", ek);
         // kursor = ręka: kółko, pełniejsze, gdy coś trzyma
         DrawArc(kur, 9 * s, 0, Mathf.Tau, 28, new Color(0.05f, 0.04f, 0.03f, 0.7f), 4.5f * s, true); DrawArc(kur, 9 * s, 0, Mathf.Tau, 28, n.Chwyt >= 0 ? new Color(1f, 0.80f, 0.35f) : new Color(0.96f, 0.93f, 0.82f, 0.9f), 2.2f * s, true);
     }

@@ -50,7 +50,7 @@ public partial class OdcinekWizual : Node3D
     readonly List<Label3D> numery = new();
     readonly StandardMaterial3D brudna = Mat(new Color(0.2f, 0.19f, 0.17f), 0.3f, 0.6f);
     readonly Smugi iskry = new(new Color(1.0f, 0.86f, 0.55f), new Color(1.0f, 0.30f, 0.05f, 0.6f), 0.0011f, 0.030f, 1.2f, true);
-    readonly Smugi krople = new(new Color(0.78f, 0.86f, 0.74f, 0.75f), new Color(0.78f, 0.86f, 0.74f, 0.45f), 0.0017f, 0.022f, 0.6f, false);
+    readonly Smugi krople = new(new Color(0.78f, 0.86f, 0.74f, 0.50f), new Color(0.78f, 0.86f, 0.74f, 0.25f), 0.0009f, 0.018f, 0.6f, false);
     readonly OmniLight3D blysk = new() { LightColor = new Color(0.75f, 0.85f, 1f), OmniRange = 2.2f, LightEnergy = 0, ShadowEnabled = false, Position = new Vector3(0, 0, 0.12f) };
     readonly MeshInstance3D luna;
     readonly CpuParticles3D dym;
@@ -111,19 +111,21 @@ public partial class OdcinekWizual : Node3D
     static ImageTexture Sadza()
     {
         if (sadza != null) return sadza;
-        const int w = 192, h = 144;
+        const int w = 384, h = 288;
         var im = Image.CreateEmpty(w, h, true, Image.Format.Rgba8);
-        var sz = new FastNoiseLite { Seed = 4, Frequency = 0.03f, FractalOctaves = 3 };
+        var sz = new FastNoiseLite { Seed = 4, Frequency = 0.03f, FractalOctaves = 3 }; var brzeg = new FastNoiseLite { Seed = 8, Frequency = 0.06f };
         for (int y = 0; y < h; y++)
             for (int x = 0; x < w; x++)
             {
-                float u = (x + 0.5f) / w * 2 - 1, v = (y + 0.5f) / h * 2 - 1, s = sz.GetNoise2D(x, y);          // v −1 góra
+                float u = (x + 0.5f) / w * 2 - 1, v = (y + 0.5f) / h * 2 - 1, s = sz.GetNoise2D(x * 0.5f, y * 0.5f);          // v −1 góra
                 float dy = v - 0.15f, d = Mathf.Sqrt(u * u * 1.5f + (dy < 0 ? dy * dy * 0.75f : dy * dy * 2.8f)) + 0.35f * s;
                 float a = 0.93f * (1 - Mathf.SmoothStep(0.10f, 0.85f, d));
                 var k = new Color(0.022f, 0.019f, 0.016f, a);
-                float od = Mathf.Sqrt((u - 0.10f) * (u - 0.10f) * 1.78f + (v - 0.35f) * (v - 0.35f)) + 0.10f * sz.GetNoise2D(x * 4, y * 4);
-                if (od < 0.20f) k = new Color(0.45f, 0.46f, 0.46f, 0.85f);     // goły metal
-                if (od < 0.11f) k = new Color(0.004f, 0.004f, 0.004f, 1);
+                float ux = u - 0.10f, vy = v - 0.35f, kat = Mathf.Atan2(vy, ux * 1.33f);
+                float zab = 0.10f * brzeg.GetNoise2D(Mathf.Cos(kat) * 14, Mathf.Sin(kat) * 14) + 0.035f * brzeg.GetNoise2D(Mathf.Cos(kat) * 55 + 200, Mathf.Sin(kat) * 38);   // poszarpany brzeg
+                float od = Mathf.Sqrt(ux * ux * 1.78f + vy * vy) + zab;
+                k = k.Lerp(new Color(0.40f, 0.41f, 0.41f, 0.9f), 1 - Mathf.SmoothStep(0.165f, 0.185f, od));     // goły metal
+                k = k.Lerp(new Color(0.004f, 0.004f, 0.004f, 1), 1 - Mathf.SmoothStep(0.105f, 0.125f, od));
                 im.SetPixel(x, y, k);
             }
         im.GenerateMipmaps();
@@ -157,6 +159,8 @@ public partial class OdcinekWizual : Node3D
 
     /// <summary>W zrzutach: następna iskra od razu.</summary>
     public static bool IskryCiagle;
+    /// <summary>Kokpit.Ekspozycja (Gra ustawia co klatkę): w nocy oko jest czulsze, błysk iskry nie może zalać ściany bielą.</summary>
+    public static float Ekspozycja = 1;
 
     public void Krok(float dt, Vector3 kamera, Vector3 dol, bool prad, bool plynie, NaprawaReczna? naprawa)
     {
@@ -170,13 +174,13 @@ public partial class OdcinekWizual : Node3D
             Iskra(new Vector3(0.05f * (float)(los.NextDouble() * 2 - 1), 0.05f * (float)(los.NextDouble() * 2 - 1), 0.05f));
         }
         blyskT -= dt;
-        blysk.LightEnergy = blyskT > 0 ? 1.6f + 1.4f * (float)los.NextDouble() : 0; luna.Visible = blyskT > 0;
+        blysk.LightEnergy = blyskT > 0 ? (0.35f + 0.5f * (float)los.NextDouble()) / Ekspozycja : 0; luna.Visible = blyskT > 0;
         dym.Emitting = zla && (przewody ? naprawa == null : ins.Rodzaj == CoNaprawiam.Rura && plynie);
         if (ins.Rodzaj == CoNaprawiam.Rura)
         {
-            float moc = !zla || !plynie || naprawa is { Lata: true } ? 0 : ins.Stan == StanInstalacji.Przerwana ? 130 : 60;
+            float moc = !zla || !plynie || naprawa is { Lata: true } ? 0 : ins.Stan == StanInstalacji.Przerwana ? 300 : 120;
             for (kapie += moc * dt; kapie >= 1; kapie--)
-                krople.Rzuc(new Vector3(0.012f * (float)(los.NextDouble() * 2 - 1), 0.004f, 0.052f), moc > 100 ? new Vector3(0.25f, 0.5f, 1.3f) : new Vector3(0.15f, 0.9f, 0.8f), 0.28f, 0.55f, 1);
+                krople.Rzuc(new Vector3(0.012f * (float)(los.NextDouble() * 2 - 1), 0.004f, 0.052f), moc > 200 ? new Vector3(0.25f, 0.5f, 1.3f) : new Vector3(0.15f, 0.9f, 0.8f), 0.28f, 0.55f, 1);
             mokro!.AlbedoMix = Mathf.MoveToward(mokro.AlbedoMix, zla ? 1 : 0.45f, dt * (zla ? 0.4f : 0.02f));
             // przewód brudny od sadzy i paliwa, po wytarciu czysty
             float cz = !zla ? 1 : naprawa != null ? (float)(naprawa.Etap > 0 ? 1 : naprawa.Wytarte) : 0;
