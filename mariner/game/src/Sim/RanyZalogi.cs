@@ -46,16 +46,17 @@ public static class RanyZalogi
 
     /// <summary>Skutek pocisku: rana o stopniu 1–3 (0 = nic) i trafiona część ciała (miejsce na osi ciała i strona).
     /// Od 2026-12-22 pocisk nie zabija losowo: zabija krytyczna rana głowy, klatki albo brzucha ponad miarę (ZdrowieZalogi.Zran) i wykrwawienie.
+    /// pancerz: płyta na torze zatrzymuje pocisk, płyta między wybuchem albo wlotem a człowiekiem zatrzymuje odłamki i odpryski.
     /// siedzi: oś ciała siedzącego kończy się na biodrach, nogi są przed nią (najniższa ćwiartka = uda).</summary>
-    public static (int Stopien, CzescCiala Czesc) Skutek(W3 wlot, W3 kier, RodzajBroni r, W3 dol, W3 gora, Random los, bool siedzi = false)
+    public static (int Stopien, CzescCiala Czesc) Skutek(W3 wlot, W3 kier, RodzajBroni r, W3 dol, W3 gora, Random los, bool siedzi = false, Pancerz? pancerz = null)
     {
         double m = Systemy.MnoznikRan, duzy = r is RodzajBroni.Km132 or RodzajBroni.Odlamek ? 1.8 : 1;   // więcej odprysków niż 7,7 mm (zgadnięte)
         var o = Bronie.Obrazenia(r);
-        r = Bronie.Skutek(r);
+        var bron = r; r = Bronie.Skutek(r);
         if (r == RodzajBroni.Dzialko20)
         {   // odłamki: najbliższa część ciała
             var w = wlot + kier * 0.15;
-            var (d, t, bok) = Najblizej(w, dol, gora);
+            var (d, t, bok) = pancerz == null ? Najblizej(w, dol, gora) : NajblizejOdsloniete(w, dol, gora, pancerz);
             var c = Czesc(t, bok, siedzi, los);
             if (d < 0.35) return (los.NextDouble() < 0.4 ? 4 : 3, c);
             if (d < o.ZasiegRan && los.NextDouble() < SzansaOdlamka * o.Rany * (o.ZasiegRan - d) / (o.ZasiegRan - 0.35))
@@ -63,12 +64,13 @@ public static class RanyZalogi
             return (0, c);
         }
         // 7,7 mm i podobne: najbliższe podejście toru (próbki co 5 cm) do osi ciała
-        double best = 1e9, bt = 0, bb = 0, bo = 1e9, ot = 0, ob = 0;
-        for (int i = 0; i * 0.05 <= Przelot; i++)
+        double best = 1e9, bt = 0, bb = 0, bo = 1e9, ot = 0, ob = 0, lot = pancerz?.Dokad(wlot, kier, Przelot, bron) ?? Przelot;
+        var skad = wlot;
+        for (int i = 0; i * 0.05 <= lot; i++)
         {
             var (d, t, bok) = Najblizej(wlot + kier * (0.05 * i), dol, gora);
             if (d < best) { best = d; bt = t; bb = bok; }
-            if (i * 0.05 <= ZasiegOdpryskow && d < bo) { bo = d; ot = t; ob = bok; }
+            if (i * 0.05 <= ZasiegOdpryskow && d < bo) { bo = d; ot = t; ob = bok; skad = wlot + kier * (0.05 * i); }
         }
         if (best <= PromienCiala)
         {
@@ -76,6 +78,7 @@ public static class RanyZalogi
             return (u < 0.12 * m * o.Rany ? 3 : u < 0.50 * m * o.Rany ? 2 : 1, Czesc(bt, bb, siedzi, los));
         }
         // odpryski blachy i nitów wokół wlotu: tylko lekkie rany
+        if (pancerz?.Zaslania(skad, dol + (gora - dol) * ot) == true) return (0, CzescCiala.Klatka);
         var co = Czesc(ot, ob, siedzi, los);
         double blisko = (ZasiegOdpryskow - bo) / (ZasiegOdpryskow - PromienCiala);
         return (blisko > 0 && los.NextDouble() < SzansaOdprysku * duzy * blisko ? 1 : 0, co);
@@ -131,6 +134,20 @@ public static class RanyZalogi
     /// rzuca o podłogę od ok. 2,6 g, siedzący w pasach obija się dopiero, gdy pęka dno (3,2 g). Zgadnięte (C).</summary>
     public static double PredkoscWstrzasu(double g, bool wPasach) => g < (wPasach ? Systemy.GPekniecieDna : 2.6) ? 0
         : Math.Min(16, wPasach ? 3.5 + 1.0 * (g - Systemy.GPekniecieDna) : 3.8 + 1.8 * (g - 2.6));
+
+    /// <summary>Jak Najblizej, ale gdy najbliższe miejsce zasłania płyta, bierze najbliższe odsłonięte (biodra, środek, barki); całe ciało za płytą = daleko.</summary>
+    static (double D, double T, double Bok) NajblizejOdsloniete(W3 p, W3 a, W3 b, Pancerz pancerz)
+    {
+        var n = Najblizej(p, a, b);
+        if (!pancerz.Zaslania(p, a + (b - a) * n.T)) return n;
+        (double D, double T, double Bok) best = (1e9, n.T, n.Bok);
+        for (int i = 0; i <= 2; i++)
+        {
+            var c = a + (b - a) * (0.5 * i); var d = p - c;
+            if (d.Dl < best.D && !pancerz.Zaslania(p, c)) best = (d.Dl, 0.5 * i, d.X);
+        }
+        return best;
+    }
 
     /// <summary>Odległość punktu od osi ciała, miejsce na osi 0..1 i przesunięcie w prawo (oś X modelu).</summary>
     static (double D, double T, double Bok) Najblizej(W3 p, W3 a, W3 b)

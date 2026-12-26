@@ -13,12 +13,12 @@ public partial class Przepalenia : Node3D
     {
         (Awaria.Przetwornica, "FE_INWERTER"), (Awaria.PradnicaL, "FE_POLE_L"), (Awaria.PradnicaP, "FE_POLE_P"), (Awaria.LampaNadajnika, "GO9_PA"), (Awaria.OdbiornikRadia, "RAX"), (Awaria.Radar, "RADAR_JASN"),
     };
-    /// <summary>Host: maska urządzeń z awarią (bity jak Urzadzenia), wyżej numer zepsutego odbiornika.</summary>
+    /// <summary>Host: maska urządzeń z awarią (bity jak Urzadzenia), wyżej numer zepsutego odbiornika (2 bity) i rozbite zegary mechanika (16 bitów; razem 24, tyle mieści float bez straty).</summary>
     public static float Maska(Systemy y)
     {
         int m = 0;
         for (int i = 0; i < Urzadzenia.Length; i++) if (y.Awarie.Contains(Urzadzenia[i].A)) m |= 1 << i;
-        return m + 64 * Mathf.Max(0, y.OdbiornikZepsuty);
+        return m + 64 * Mathf.Max(0, y.OdbiornikZepsuty) + 256 * y.RozbiteZegary;
     }
 
     sealed class Zrodlo { public CpuParticles3D Dym = null!; public Decal Slad = null!; public float Zostalo, DoIskry; }
@@ -58,7 +58,7 @@ public partial class Przepalenia : Node3D
 
     public void Krok(float[] t, float dt, Vector3 kamera, Vector3 dol)
     {
-        int nowa = (int)t[Tel.Przepal], w = (int)t[Tel.Wybity];
+        int nowa = (int)t[Tel.Przepal] & 255, w = (int)t[Tel.Wybity];
         if (nowa != maska)
         {
             for (int i = 0; i < Urzadzenia.Length; i++)

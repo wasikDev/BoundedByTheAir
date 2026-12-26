@@ -12,7 +12,7 @@ namespace Mariner.Gra;
 
 public partial class Gra
 {
-    UszkodzeniaWnetrza uszk = null!; OgienWnetrza ogienW = null!; Przepalenia przepalenia = null!; NakladkaNaprawy nakladka = null!;
+    UszkodzeniaWnetrza uszk = null!; OgienWnetrza ogienW = null!; Przepalenia przepalenia = null!; NakladkaNaprawy nakladka = null!; readonly PancerzWizual pancerzW = new();
     readonly Dictionary<int, NaprawaReczna> naprawy = new();
     int otwNaprawa = -1, widokNaprawy = -1; float kamNaprawa; double naprawaOtwT, dzwNaprawaT;
     int WidokNaprawy => otwNaprawa;
@@ -22,6 +22,7 @@ public partial class Gra
         uszk = new UszkodzeniaWnetrza(sys.Instalacje); wnetrze.AddChild(uszk);
         ogienW = new OgienWnetrza { Name = "OgienWnetrza" }; wnetrze.AddChild(ogienW);
         przepalenia = new Przepalenia(kokpit) { Trzask = () => { if (!KameraPoza) dzwiek.Efekt("zwarcie", 0.5); } }; wnetrze.AddChild(przepalenia);
+        wnetrze.AddChild(pancerzW);
         nakladka = new NakladkaNaprawy { Name = "NakladkaNaprawy" }; hud.AddChild(nakladka);
         strumien = Strumien(); wnetrze.AddChild(strumien);
         gasnicaWReku = GasnicaWDloni(); wnetrze.AddChild(gasnicaWReku);
@@ -40,7 +41,7 @@ public partial class Gra
         NaprawaReka(dt);
         uszk.Krok(dt, oko, dol, t[Tel.Napiecie] > 16, PaliwoPlynie, otwNaprawa, otwNaprawa >= 0 ? naprawy[otwNaprawa] : null);
         ogienW.Krok(t, dt, kokpit.Ekspozycja);
-        przepalenia.Krok(t, dt, oko, dol);
+        przepalenia.Krok(t, dt, oko, dol); pancerzW.Krok(strz);
         GasnicaKlatka(t, dt, doModelu, oko);
     }
 

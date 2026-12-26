@@ -84,6 +84,7 @@ public partial class Gra
             if (dziury.Count + wiz.Szyby.Ile > 0) { dziury.Clear(); dziuryK.Clear(); wiz.Szyby.Wyczysc(); dziuryZmiana = true; }
             RanyLecz();
         }
+        PancerzWizual.Obroc(sys.Pancerz, strz);
         int ile = Math.Min(12, sys.NoweTrafienia.Count);   // na klatkę (seria 20 mm + 7,7 mm to kilka trafień naraz)
         for (int n = 0; n < ile; n++)
         {
@@ -111,6 +112,7 @@ public partial class Gra
             void Dalej(Vector3 od, Vector3 k2, float promien, RodzajBroni br)
             {   // co jest za wlotem: ściana, podłoga albo szyba po drugiej stronie
                 if (!wiz.PrzebicieLubSzyba(od, od + k2 * 2.5f, true, out var p2, out var sz2)) return;
+                if (sys.Pancerz.Zatrzyma(new W3(od.X, od.Y, od.Z), new W3(p2.X, p2.Y, p2.Z), br)) return;   // został w płycie
                 if (sz2 is { } s2) { wiz.Szyby.Dodaj(s2, br, L()); dziuryZmiana = true; } else DodajDziure(p2, promien, k2, 1);
             }
         }

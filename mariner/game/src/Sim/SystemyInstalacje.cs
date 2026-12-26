@@ -111,7 +111,9 @@ public partial class Systemy
     public readonly List<W3> Huki = new();
     public static double SzansaPocisku = 0.08, SzansaOdlamkow = 0.3;    // × Gestosc (kalibracja: test wrog)
     readonly HashSet<Awaria> zInstalacji = new();
-    readonly Random losInst = new(91);
+    Random losInst = new(91);
+    /// <summary>Testy: inne losowanie skutków trafień.</summary>
+    internal void Losuj(int ziarno) => losInst = new Random(ziarno);
 
     /// <summary>Sprzęt pod napięciem, który zapala się od przestrzelenia (obrys w modelu): indeks w MiejscaPozaru.</summary>
     static readonly (int Miejsce, W3 Mn, W3 Mx)[] SprzetPalny =
@@ -144,8 +146,15 @@ public partial class Systemy
         bool dzialko = Bronie.Skutek(r) == RodzajBroni.Dzialko20;
         var o = Bronie.Obrazenia(r);
         double sila = o.Sila * MnoznikObrazen;
+        double lot = Pancerz.Dokad(g, kier, dzialko ? 1.0 : 2.5, r, out var plyta);   // płyta na torze: dalej pocisk nie leci
+        if (plyta != null && !dzialko) Melduj("pancerz", $"Brzęk! Płyta {plyta} zatrzymała pocisk.", 20);
         foreach (var (m, mn, mx) in SprzetPalny)
-            if (OdcinekPudlo(g, g + kier * (dzialko ? 1.0 : 2.5), mn, mx, out _)) MozeZapalic(m, SzansaPozaruSprzetu * sila);
+            if (OdcinekPudlo(g, g + kier * lot, mn, mx, out _)) MozeZapalic(m, SzansaPozaruSprzetu * sila);
+        foreach (var (co, mn, mx) in SprzetPsuty)
+        {
+            bool trafiony = OdcinekPudlo(g, g + kier * lot, mn, mx, out _) || dzialko && Odlamki(g + kier * 0.15, mn, mx, o.Zasieg, out _);
+            if (trafiony && losInst.NextDouble() < SzansaZepsucia * sila) ZepsujSprzet(co, dzialko, s);
+        }
         foreach (var ins in Instalacje)
         {
             bool trafia = false; W3 gdzie = g;
@@ -153,11 +162,9 @@ public partial class Systemy
             {
                 if (dzialko)
                 {   // wybuch 0,15 m za poszyciem, odłamki do 0,7 m (20 mm) albo 0,9 m (25 mm)
-                    var c = g + kier * 0.15;
-                    var najb = new W3(Math.Clamp(c.X, mn.X, mx.X), Math.Clamp(c.Y, mn.Y, mx.Y), Math.Clamp(c.Z, mn.Z, mx.Z));
-                    if ((najb - c).Dl < o.Zasieg) { trafia = true; gdzie = najb; }
+                    if (Odlamki(g + kier * 0.15, mn, mx, o.Zasieg, out var najb)) { trafia = true; gdzie = najb; }
                 }
-                else if (OdcinekPudlo(g, g + kier * 2.5, mn, mx, out var t)) { trafia = true; gdzie = g + kier * (2.5 * t); }
+                else if (OdcinekPudlo(g, g + kier * lot, mn, mx, out var t)) { trafia = true; gdzie = g + kier * (lot * t); }
                 if (trafia) break;
             }
             // pudełko to obrys trasy, rura/linka/wiązka zajmuje z niego mały ułamek: szansa realnego trafienia
@@ -170,6 +177,68 @@ public partial class Systemy
             if (MiejsceZInstalacji(ins.Id, gdzie) is >= 0 and var mp) MozeZapalic(mp, SzansaPozaruPrzewodu * sila);
         }
         SkutkiInstalacji(s);
+    }
+
+    /// <summary>Płyty pancerne; Gra (host) obraca te z wieżyczek.</summary>
+    public readonly Pancerz Pancerz = new();
+
+    /// <summary>Odłamki z wybuchu w c sięgają pudełka (i nie zasłania go płyta)? najb = najbliższe miejsce pudełka.</summary>
+    bool Odlamki(W3 c, W3 mn, W3 mx, double zasieg, out W3 najb)
+    {
+        najb = new W3(Math.Clamp(c.X, mn.X, mx.X), Math.Clamp(c.Y, mn.Y, mx.Y), Math.Clamp(c.Z, mn.Z, mx.Z));
+        return (najb - c).Dl < zasieg && !Pancerz.Zaslania(c, najb);
+    }
+
+    // ---- sprzęt, który psuje się od przestrzelenia (od 2026-12-26, wybór usera „Pancerz i psucie sprzętu”) ----
+    public enum Sprzet { TablicaMechanika, Nadajnik, Odbiorniki, Radar }
+    /// <summary>Obrysy zmierzone w modelach stanowisk (STATION_FE, STATION_RADIO, STATION_RADAR).</summary>
+    static readonly (Sprzet Co, W3 Mn, W3 Mx)[] SprzetPsuty =
+    {
+        (Sprzet.TablicaMechanika, new W3(0.03, 2.95, 6.80), new W3(1.05, 3.90, 7.08)),
+        (Sprzet.Nadajnik, new W3(0.70, 2.35, 5.32), new W3(1.13, 3.22, 6.05)),
+        (Sprzet.Odbiorniki, new W3(0.44, 3.00, 4.50), new W3(1.10, 3.76, 4.80)),
+        (Sprzet.Radar, new W3(-1.17, 2.97, 4.08), new W3(-0.42, 3.41, 5.02)),
+    };
+    public static double SzansaZepsucia = 0.35;      // × siła pocisku (7,7 mm 0,75; 13,2 mm 1,35; 20 mm 3), zgadnięte
+    public int RozbiteZegary;                        // maska: zegary tablicy mechanika (bit = ZegaryFe), wskazówka stoi, do F8 / nowej misji
+    public bool RadarPrzestrzelony;                  // po restarcie nadaje najwyżej słabo
+    /// <summary>Zegary tablicy mechanika, które może rozbić pocisk: przedrostek osi wskazówek w modelu i nazwa. Najwyżej 16 (Gra/Przepalenia.Maska).</summary>
+    public static readonly (string Piv, string Nazwa)[] ZegaryFe =
+    {
+        ("PIV_FE_INST_1a_", "temperatura głowic"), ("PIV_FE_INST_1b_", "temperatura głowic"), ("PIV_FE_INST_1c_", "temperatura głowic"),
+        ("PIV_FE_INST_2_", "ciśnienie oleju"), ("PIV_FE_INST_3_", "ciśnienie ładowania"), ("PIV_FE_INST_5_", "temperatura oleju lewego silnika"),
+        ("PIV_FE_INST_6_", "obrotomierz"), ("PIV_FE_INST_7_", "temperatura powietrza"), ("PIV_FE_INST_8_", "BMEP"), ("PIV_FE_INST_10_", "analizator spalin"),
+        ("PIV_FE_INST_16_", "ciśnienie paliwa"), ("PIV_FE_INST_18_", "temperatura oleju prawego silnika"), ("PIV_FE_INST_20_", "przepływ paliwa"),
+        ("PIV_FE_INST_22_", "poziom paliwa"), ("PIV_FE_INST_25_", "głowice agregatu"), ("PIV_FE_INST_26_", "olej agregatu"),
+    };
+
+    void ZepsujSprzet(Sprzet co, bool odlamki, Samolot s)
+    {
+        switch (co)
+        {
+            case Sprzet.Nadajnik: Trafione(Awaria.LampaNadajnika, "nadajnik GO-9", s); break;
+            case Sprzet.Odbiorniki: Trafione(Awaria.OdbiornikRadia, "odbiorniki radia", s); break;
+            case Sprzet.Radar: RadarPrzestrzelony = true; Trafione(Awaria.Radar, "radar", s); break;
+            case Sprzet.TablicaMechanika:
+                // 7,7 mm: jeden zegar, odłamki 20/25 mm: do trzech; w co trzecim trafieniu także przewody za tablicą
+                for (int i = odlamki ? 3 : 1; i > 0; i--)
+                {
+                    int z = losInst.Next(ZegaryFe.Length);
+                    if ((RozbiteZegary >> z & 1) != 0) continue;
+                    RozbiteZegary |= 1 << z;
+                    Meldunki.Add($"Tablica mechanika trafiona: rozbity zegar ({ZegaryFe[z].Nazwa}).");
+                }
+                if (losInst.Next(3) == 0)
+                    Trafione(losInst.Next(5) switch { 0 => Awaria.PradnicaL, 1 => Awaria.PradnicaP, 2 => Awaria.PompaPrzetlL, 3 => Awaria.PompaPrzetlP, _ => Awaria.Przetwornica }, "tablica mechanika, przewody", s);
+                break;
+        }
+    }
+
+    void Trafione(Awaria a, string co, Samolot s)
+    {
+        if (Awarie.Contains(a)) return;
+        Meldunki.Add($"Pocisk trafił w sprzęt: {co}!");
+        Wywolaj(a, s);
     }
 
     /// <summary>Odcinek a→b przecina pudełko? t = ułamek drogi do wejścia.</summary>

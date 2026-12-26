@@ -32,7 +32,7 @@ public partial class Gra
             var (dol, gora) = siedzi ? RanyZalogi.CialoSiedzacy(W(Fotele[g.Fotel]))
                 : fotel ? RanyZalogi.Cialo(W(Fotele[g.Fotel]) - new W3(0, Oczy, 0))
                 : RanyZalogi.Cialo(W(g.Poz), W(g.Srodek), (PostawaZalogi.Stan)g.Postawa, g.Yaw);
-            var (st, cz) = RanyZalogi.Skutek(wlot, kier, r, dol, gora, losRan, siedzi);
+            var (st, cz) = RanyZalogi.Skutek(wlot, kier, r, dol, gora, losRan, siedzi, sys.Pancerz);
             bool szklo = false;
             if (st == 0 && szyba is { } sz) { (st, cz) = RanyZalogi.SkutekSzkla(W(sz), kier, r, dol, gora, losRan); szklo = st > 0; }
             if (st == 0) continue;

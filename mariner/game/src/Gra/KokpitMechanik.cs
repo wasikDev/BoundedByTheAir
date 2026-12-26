@@ -249,10 +249,72 @@ public partial class Kokpit
     void WskFE(string piv, float cw)
     {
         if (Kalibracja is float kk) cw = kk;
-        if (!wezly.TryGetValue(piv, out var n)) return;
+        if (rozbiteFe != 0 && Rozbity(piv) || !wezly.TryGetValue(piv, out var n)) return;   // rozbity zegar: wskazówka stoi
         var t = t0[piv];
         cw = Igla(piv, cw);
         n.Transform = new Transform3D(t.Basis * new Basis(Z, Mathf.DegToRad(cw - SpoczynekFE.GetValueOrDefault(piv))), t.Origin);
+    }
+
+    // ---- zegary rozbite pociskiem (Systemy.RozbiteZegary, w górnych bitach Tel.Przepal) ----
+    int rozbiteFe; readonly Dictionary<int, Node3D> pekniecia = new(); static ImageTexture? pekniecieTex;
+
+    bool Rozbity(string piv)
+    {
+        for (int i = 0; i < Systemy.ZegaryFe.Length; i++) if ((rozbiteFe >> i & 1) != 0 && piv.StartsWith(Systemy.ZegaryFe[i].Piv)) return true;
+        return false;
+    }
+
+    void RozbiteZegary(int maska)
+    {
+        if (maska == rozbiteFe) return;
+        rozbiteFe = maska;
+        for (int i = 0; i < Systemy.ZegaryFe.Length; i++)
+        {
+            bool jest = (maska >> i & 1) != 0;
+            if (jest && !pekniecia.ContainsKey(i))
+            {   // środek tarczy = średnia osi wskazówek
+                var c = Vector3.Zero; int ile = 0; var b = Basis.Identity;
+                foreach (var (k, tr) in t0) if (k.StartsWith(Systemy.ZegaryFe[i].Piv) && wezly[k] is { } n) { c += ToLocal(n.GlobalPosition); b = (GlobalBasis.Inverse() * ((Node3D)n.GetParent()).GlobalBasis * tr.Basis).Orthonormalized(); ile++; }
+                if (ile == 0) continue;
+                float d = Systemy.ZegaryFe[i].Piv is "PIV_FE_INST_5_" or "PIV_FE_INST_7_" or "PIV_FE_INST_18_" or "PIV_FE_INST_25_" ? 0.031f : 0.045f;   // średnica szkła: małe i duże zegary
+                var q = new MeshInstance3D
+                {
+                    Name = $"PEKNIETY_ZEGAR_{i}", Mesh = new QuadMesh { Size = new Vector2(d, d) }, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off,
+                    MaterialOverride = new StandardMaterial3D { AlbedoTexture = pekniecieTex ??= Pekniecie(), Transparency = BaseMaterial3D.TransparencyEnum.Alpha, Roughness = 0.3f, CullMode = BaseMaterial3D.CullModeEnum.Disabled },
+                    Transform = new Transform3D(b * new Basis(Z, i * 1.7f), c / ile - b.Z * 0.012f),   // przed szkłem, każdy zegar pęknięty inaczej
+                };
+                AddChild(q); pekniecia[i] = q;
+            }
+            if (pekniecia.TryGetValue(i, out var p)) p.Visible = jest;
+        }
+    }
+
+    /// <summary>Przestrzelina z gwiazdą pęknięć (alfa); jedna tekstura na wszystkie zegary.</summary>
+    static ImageTexture Pekniecie()
+    {
+        const int N = 192; var img = Image.CreateEmpty(N, N, true, Image.Format.Rgba8); var los = new Random(7);
+        var c = new Vector2(N * 0.42f, N * 0.56f);
+        void Kropka(Vector2 p, float r, Color k)
+        {
+            for (int y = (int)(p.Y - r - 1); y <= p.Y + r + 1; y++)
+                for (int x = (int)(p.X - r - 1); x <= p.X + r + 1; x++)
+                {
+                    if (x < 0 || y < 0 || x >= N || y >= N || new Vector2(x - N / 2f, y - N / 2f).Length() > N * 0.48f) continue;
+                    float a = Mathf.Clamp(r + 0.5f - new Vector2(x, y).DistanceTo(p), 0, 1) * k.A;
+                    if (a > img.GetPixel(x, y).A) img.SetPixel(x, y, new Color(k.R, k.G, k.B, a));
+                }
+        }
+        var szklo = new Color(0.86f, 0.90f, 0.88f, 0.85f);
+        for (int i = 0; i < 13; i++)
+        {
+            float kat = i * Mathf.Tau / 13 + (float)los.NextDouble() * 0.35f; var p = c;
+            for (int k = 0; k < N; k++) { kat += ((float)los.NextDouble() - 0.5f) * 0.12f; p += Vector2.FromAngle(kat); Kropka(p, 0.9f, szklo); }
+        }
+        foreach (float r in new[] { 24f, 44f })
+            for (float a = 0; a < Mathf.Tau; a += 0.02f) if (Mathf.Sin(a * 5 + r) > -0.35f) Kropka(c + Vector2.FromAngle(a) * (r + 3 * Mathf.Sin(a * 13)), 0.7f, szklo);
+        for (int i = 0; i < 9; i++) Kropka(c + new Vector2((float)los.NextDouble() - 0.5f, (float)los.NextDouble() - 0.5f) * 11, 7 + 5 * (float)los.NextDouble(), new Color(0.03f, 0.03f, 0.03f, 1));
+        img.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(img);
     }
 
     static float Skala(float v, float v0, float v1, float k0, float k1) => k0 + (k1 - k0) * Mathf.Clamp((v - v0) / (v1 - v0), 0, 1);
@@ -260,6 +322,7 @@ public partial class Kokpit
     void PokazMechanika(float[] t, StanKabiny k)
     {
         if (t.Length < Tel.Ile) return;
+        RozbiteZegary((int)t[Tel.Przepal] >> 8);
         bool prad = t[Tel.Napiecie] > 18;
         bool Wl(string id) => k.Wl(Kabina.I(id));
         string[] LR = { "L", "R" };
