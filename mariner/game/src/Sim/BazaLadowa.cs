@@ -54,6 +54,7 @@ public static class BazaLadowa
             foreach (int a in new[] { -1, 1 }) { K(x + a * 1.7 - .34, x + a * 1.7 + .34, z - 1.85, z + .05, 3.2); K(x + a * 1.7 - .34, x + a * 1.7 + .34, z + .3, z + 2.2, 3.2); }
         }
         // drobiazgi na gruncie
+        foreach (double t in new[] { -1.2, -0.4, 0.4, 1.2 }) { double x = 66.7 + t * Math.Cos(62 * Jedn.Deg), z = 42.6 - t * Math.Sin(62 * Jedn.Deg); K(x - .62, x + .62, z - .62, z + .62, 3.6); }   // łazik
         K(60.1, 62.7, 65.6, 67.7); K(59.1, 59.3, 65.6, 66.8); K(74.0, 75.3, 45.0, 47.0); K(70.1, 70.3, 50.3, 50.5); K(53.8, 54.2, 44.8, 45.2); K(71.6, 73.6, 34.5, 34.9, 3);
         foreach (var (x, z) in new (double, double)[] { (66, 57), (76.3, 33.5), (92, 31), (96, 12), (96, -14), (96, -40) }) K(x - .13, x + .13, z - .13, z + .13);
         for (int i = 0; i < 12; i++) { double a = (-100 + 200 * (i + .5) / 12) * Jedn.Deg, x = 57.5 + 2.4 * Math.Cos(a), z = 22 + 2.4 * Math.Sin(a); K(x - .25, x + .25, z - .25, z + .25, 3.4); }
@@ -87,6 +88,21 @@ public static class BazaLadowa
         return W(-62, 70, -26, 72) || W(68, 93, 34, 56) || W(94, 114, -40, 66) || W(66, 98, 3, 12) || W(64, 126, 56, 95) || W(28, 47, -62, -30) || W(110, 126, 20, 36);
     }
 
+    /// <summary>Punkt układu bazy, gdzie nie rośnie trawa: droga, plac, molo, podłoga albo mebel (z zapasem m).</summary>
+    public static bool Goly(double u, double w, double zapas)
+    {
+        foreach (var p in podlogi) if (u > p.X0 - zapas && u < p.X1 + zapas && w > p.Z0 - zapas && w < p.Z1 + zapas) return true;
+        foreach (var k in klocki) if (k.Dol < 1 && u > k.X0 && u < k.X1 && w > k.Z0 && w < k.Z1) return true;
+        foreach (var d in drogi) if (OdDrogi(d, u, w) < zapas) return true;
+        return false;
+    }
+
+    static double OdDrogi((double X0, double Z0, double X1, double Z1, double W) d, double u, double w)
+    {
+        double ex = d.X1 - d.X0, ez = d.Z1 - d.Z0, s = Math.Clamp(((u - d.X0) * ex + (w - d.Z0) * ez) / (ex * ex + ez * ez), 0, 1), a = u - d.X0 - s * ex, b = w - d.Z0 - s * ez;
+        return Math.Sqrt(a * a + b * b) - d.W;
+    }
+
     /// <summary>Wysokość podłogi albo gruntu pod kimś, kto ma stopy na y (układ świata); null = głęboka woda. Pod molem się przechodzi.</summary>
     public static double? Wysokosc(double x, double z, double y)
     {
@@ -101,8 +117,7 @@ public static class BazaLadowa
         }
         foreach (var d in drogi)                       // droga usypana z koralu: płaska, na brzegach skarpa do gruntu
         {
-            double ex = d.X1 - d.X0, ez = d.Z1 - d.Z0, s = Math.Clamp(((u - d.X0) * ex + (w - d.Z0) * ez) / (ex * ex + ez * ez), 0, 1);
-            double a = u - d.X0 - s * ex, b = w - d.Z0 - s * ez, odl = Math.Sqrt(a * a + b * b) - d.W, h = Grunt + 0.04 - Math.Max(0, odl) * 1.2;
+            double odl = OdDrogi(d, u, w), h = Grunt + 0.04 - Math.Max(0, odl) * 1.2;
             if (odl < 0.5 && h <= y + Prog && (t == null || h > t)) t = h;
         }
         return t;

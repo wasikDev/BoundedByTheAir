@@ -41,6 +41,7 @@ public partial class Gra
             kursPoprz = KursKlatki();   // KrokPoza poprawia patrzenie o obrót samolotu od ostatniej klatki, tu ma być zero
             ja.Poz = V3(zew.M); ja.Yaw = Mathf.Wrap(-(float)BazaLadowa.KursStartu - KursKlatki(), -Mathf.Pi, Mathf.Pi); ja.Pitch = 0; zdanieCzeka = 2.5;
         }
+        wyspy.Budynki.Flota.Nasz = naBazie;
         if (!naBazie) return;
         if (!NaZewnatrz) { naBazie = false; zdanieNr = -1; PokazNapis(""); return; }
         bool wBaraku = BazaLadowa.WBaraku(zew.Swiat);
@@ -57,7 +58,7 @@ public partial class Gra
             if (zdanieNr < 0) { zdanieNr = 0; zdanieT = 0; } else { zdanieNr++; zdanieT = 0; }
         }
         if (MowiOficer is { } m) { zdanieT += dt; if (zdanieT > m.Czas) { zdanieNr++; zdanieT = 0; } }
-        if (odprawa != null && zdanieNr >= odprawa.Count) { zdanieNr = -1; odprawaByla = true; Meldunek("Koniec odprawy. Wyjdź z baraku i idź ścieżką na molo do motorówki."); }
+        if (odprawa != null && zdanieNr >= odprawa.Count) { zdanieNr = -1; odprawaByla = true; Meldunek("Koniec odprawy. Wyjdź z baraku i idź ścieżką na molo do motorówki. Nasz PBM stoi na boi najbliżej mola."); }
         PokazNapis(MowiOficer is { } mz ? "Oficer odpraw: " + mz.Tekst : "");
     }
 

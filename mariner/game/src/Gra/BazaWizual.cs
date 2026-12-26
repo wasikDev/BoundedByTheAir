@@ -12,6 +12,8 @@ public partial class BazaWizual : Node3D
     const string Kat = "res://assets/baza/";
     const float ZasiegLudzi = 160, ZasiegRysowania = 9000, ZasiegWnetrza = 90;
     Node3D? lodz;
+    /// <summary>Niszczyciele i PBM-y w lagunie.</summary>
+    public readonly FlotaWizual Flota = new() { Name = "Flota" };
     MapaOdprawy mapa = null!; TablicaOdprawy tablica = null!; SubViewport vpMapa = null!, vpTablica = null!;
     readonly List<OmniLight3D> lampyBaraku = new(), lampyMola = new();
     ShaderMaterial? klosz; StandardMaterial3D matLampa = null!;
@@ -26,7 +28,7 @@ public partial class BazaWizual : Node3D
     {
         if (!BazaLadowa.Jest || !ResourceLoader.Exists(Kat + "BAZA.glb")) return;
         var m = GD.Load<PackedScene>(Kat + "BAZA.glb").Instantiate<Node3D>();
-        AddChild(m);
+        AddChild(m); AddChild(Flota);
         matLampa = new StandardMaterial3D { AlbedoColor = new Color(1, 0.86f, 0.66f), EmissionEnabled = true, Emission = new Color(1, 0.72f, 0.42f), EmissionEnergyMultiplier = 2 };
         vpMapa = new SubViewport { Size = new Vector2I(1536, 1034), Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Once };
         vpMapa.AddChild(mapa = new MapaOdprawy { Size = new Vector2(1536, 1034) }); AddChild(vpMapa);
@@ -34,7 +36,7 @@ public partial class BazaWizual : Node3D
         vpTablica.AddChild(tablica = new TablicaOdprawy { Size = new Vector2(1100, 817) }); AddChild(vpTablica);
         var maty = new Dictionary<string, Material> { ["lampa"] = matLampa,
             ["szklo"] = new StandardMaterial3D { AlbedoColor = new Color(0.03f, 0.04f, 0.045f), Roughness = 0.12f, MetallicSpecular = 0.7f },
-            ["druk"] = Plaski(GD.Load<Texture2D>(Kat + "druki.png")), ["MAPA"] = matMapa = Plaski(vpMapa.GetTexture()), ["TABLICA"] = matTablica = Plaski(vpTablica.GetTexture()) };
+            ["plakat"] = Plaski(GD.Load<Texture2D>(Kat + "plakaty.png")), ["druk"] = Plaski(GD.Load<Texture2D>(Kat + "druki.png")), ["MAPA"] = matMapa = Plaski(vpMapa.GetTexture()), ["TABLICA"] = matTablica = Plaski(vpTablica.GetTexture()) };
         foreach (var n in m.FindChildren("*", "MeshInstance3D", true, false))
         {
             var mi = (MeshInstance3D)n; string nazwa = mi.Name;
@@ -58,6 +60,9 @@ public partial class BazaWizual : Node3D
         oficer = Czlowiek("oficer", "oficer", V(BazaLadowa.Oficer), Mathf.Pi / 2, false);
         Czlowiek("Miller", "lotnik", new Vector3(80.36f, 2.75f, 37.9f), -Mathf.Pi / 2, true); Czlowiek("Olsen", "lotnik", new Vector3(80.36f, 2.75f, 38.8f), -Mathf.Pi / 2, true);
         Czlowiek("Kelly", "lotnik", new Vector3(82.6f, 2.75f, 41.5f), -Mathf.Pi / 2, true); Czlowiek("Novak", "lotnik", new Vector3(84.84f, 2.75f, 38.3f), -Mathf.Pi / 2, true);
+        // przy łaziku dwóch lotników rozmawia, na molo marynarz pilnuje skrzyń, przy biurze stoi jeszcze jeden
+        Czlowiek("Baker", "lotnik", new Vector3(68.35f, 2.5f, 43.7f), Mathf.Pi * 0.80f, false); Czlowiek("Reed", "oficer", new Vector3(69.0f, 2.5f, 44.75f), -Mathf.Pi * 0.12f, false);
+        Czlowiek("Walsh", "sternik", new Vector3(-28.7f, 2.6f, 59.6f), -Mathf.Pi * 0.45f, false); Czlowiek("Doyle", "sternik", new Vector3(48.9f, 2.5f, 33.2f), -Mathf.Pi * 0.7f, false);
         if (lodz != null) { var s = Czlowiek("Hayes", "sternik", new Vector3(-0.45f, 0.14f, 0.55f), Mathf.Pi / 2, false); s.Reparent(lodz, false); }
     }
 
@@ -76,7 +81,7 @@ public partial class BazaWizual : Node3D
         ludzie.Add((a, p, yaw, siedzi, nazwa.Length * 1.7f + p.X)); return a;
     }
 
-    static ShaderMaterial Material(string n)
+    public static ShaderMaterial Material(string n)
     {
         var s = new ShaderMaterial { Shader = GD.Load<Shader>("res://shadery/baza.gdshader") };
         s.SetShaderParameter("kolor", GD.Load<Texture2D>($"{Kat}{n}_kolor.jpg")); s.SetShaderParameter("normalna", GD.Load<Texture2D>($"{Kat}{n}_normal.png"));
@@ -101,6 +106,7 @@ public partial class BazaWizual : Node3D
         if (lodz == null) return;
         double odl = Math.Sqrt((kam.X - 30) * (kam.X - 30) + (kam.Z - 40) * (kam.Z - 40)) + Math.Max(0, kam.Y - 20);
         bool blisko = odl < 3200, ciemno = zegar >= 0 && Pogoda.Ciemno(zegar);
+        if (odl < 20000) Flota.Aktualizuj(czasFal, czas, (float)GetProcessDeltaTime());
         // motorówka: średnia fali z trzech miejsc
         if (blisko)
         {
@@ -136,7 +142,8 @@ public partial class BazaWizual : Node3D
             float f = (float)czas + faza;
             if (siedzi) Usadz(a, p, f, mowi != null);
             else if (a == oficer) Mow(a, f, mowi);
-            else Stoj(a, f);
+            else if (a.GetParent() == lodz) Stoj(a, f);
+            else Swobodnie(a, f);
         }
     }
 
@@ -161,6 +168,15 @@ public partial class BazaWizual : Node3D
     {
         foreach (var l in new[] { "L", "P" }) { Obroc(a, "Biodra/Reka" + l, 0.75f); Obroc(a, $"Biodra/Reka{l}/Przedramie", 0.6f); }   // dłonie na sterze
         Obroc(a, "Biodra", -0.05f, 0, 0.02f * Mathf.Sin(f * 0.9f)); Obroc(a, "Biodra/Glowa", 0, -0.9f + 0.5f * Mathf.Sin(f * 0.27f));   // zerka na pomost
+    }
+
+    static void Swobodnie(Node3D a, float f)
+    {   // stoi, przenosi ciężar z nogi na nogę, rozgląda się; jedna ręka na biodrze, drugą czasem coś pokazuje
+        float c = Mathf.Sin(f * 0.17f), g = Mathf.Max(0, Mathf.Sin(f * 0.41f));
+        Obroc(a, "Biodra", 0.01f * Mathf.Sin(f * 1.4f), 0.10f * c, 0.03f * c);
+        Obroc(a, "Biodra/RekaL", -0.25f, 0, -0.55f); Obroc(a, "Biodra/RekaL/Przedramie", 1.5f, 0, 0.9f);
+        Obroc(a, "Biodra/RekaP", 0.10f + 0.45f * g, 0, 0.08f); Obroc(a, "Biodra/RekaP/Przedramie", 0.20f + 0.9f * g + 0.12f * g * Mathf.Sin(f * 2.7f));
+        Obroc(a, "Biodra/Glowa", 0.03f * Mathf.Sin(f * 0.9f), 0.5f * Mathf.Sin(f * 0.29f) * Mathf.Sin(f * 0.13f + 2));
     }
 
     float wskazT;

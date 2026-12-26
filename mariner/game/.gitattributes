@@ -19,3 +19,4 @@ assets/apteczka/*.jpg -filter -diff -merge -text
 assets/baza/*.glb -filter -diff -merge -text
 assets/baza/*.png -filter -diff -merge -text
 assets/baza/*.jpg -filter -diff -merge -text
+assets/flota/*.glb -filter -diff -merge -text

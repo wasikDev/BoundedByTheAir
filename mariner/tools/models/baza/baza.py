@@ -196,6 +196,23 @@ def na_scianie(s, x, y, z, w, hh, ob):
 na_scianie(h, -L / 2 + .10, 1.45, -.82, .36, .48, (512, 512, 704, 768))
 h.walec((ms, 2.62, 0), (ms - .06, 2.62, 0), .17, .17, 20, "metal", CZARNY)
 h.sciana([(ms - .062, 2.47, -.15), (ms - .062, 2.47, .15), (ms - .062, 2.77, .15), (ms - .062, 2.77, -.15)], "druk", (1, 1, 1), uv=druk(712, 520, 952, 760))
+# boczne ściany między oknami: plakaty, wieszak z kamizelkami, mapnik i zwinięte mapy (rozmieszczenie zgadnięte)
+RW = 3.05 - .135
+def bok_sciany(zn, x, y0, y1, w):      # czworokąt oparty o łuk ściany, przodem do sali
+    z0, z1 = zn * (math.sqrt(RW * RW - y0 * y0) - .03), zn * (math.sqrt(RW * RW - y1 * y1) - .03); a, c = (x - w / 2, x + w / 2) if zn > 0 else (x + w / 2, x - w / 2)
+    return [(c, y0, z0), (a, y0, z0), (a, y1, z1), (c, y1, z1)]
+for i, (zn, x) in enumerate(((-1, .62), (1, .62), (-1, -3.05), (1, 4.35))):
+    q = bok_sciany(zn, x, 1.02, 1.72, .56); h.sciana(q, "plakat", (1, 1, 1), uv=[((i + a) / 4, b) for a, b in ((0, 0), (1, 0), (1, 1), (0, 1))], krok=9)
+    for y in (1.02, 1.72): g = bok_sciany(zn, x, y, y + .001, .60); h.belka(g[0], g[1], .02, .03, "drewno", odc(BRAZ))
+q = bok_sciany(1, -3.05, 1.55, 1.63, 1.15); h.belka(siatka.V(q[0]), siatka.V(q[1]), .03, .10, "drewno", odc(BRAZ))      # deska z kołkami
+for i in range(4):
+    x = -3.45 + .27 * i; z = math.sqrt(RW * RW - 1.6 * 1.6) - .10; h.belka((x, 1.60, z + .08), (x, 1.63, z - .02), .02, .02, "drewno", odc(JASNE))
+    if i == 2: continue          # jeden kołek pusty
+    k = h.w((x, 1.02, z - .01), los.uniform(-8, 8)); Z = (.74 * los.uniform(.9, 1.05), .52, .10)
+    for e in (-1, 1): k.walec((e * .062, .06, 0), (e * .055, .50, 0), .062, .055, 9, "plotno", Z); k.walec((e * .062, .0, 0), (e * .062, .06, 0), .035, .062, 9, "plotno", Z); k.walec((e * .055, .50, 0), (e * .015, .60, 0), .05, .03, 9, "plotno", Z)
+    k.klocek((0, .20, 0), (.25, .03, .135), "plotno", (.62, .58, .46))
+h.walec((6.55, 0, 2.05), (6.55, .52, 2.05), .16, .16, 14, "metal", (.24, .26, .15), True)      # łuska po pocisku z rulonami map
+for i in range(6): a = i * 1.05; h.walec((6.55 + .07 * math.cos(a), .1, 2.05 + .07 * math.sin(a)), (6.55 + .13 * math.cos(a), .82 + .05 * (i % 3), 2.05 + .10 * math.sin(a)), .028, .028, 8, "farba", (.86, .82, .70))
 for x in (-4.3, -.6, 3.1): lampa(h, x, 2.12, 0, 2.94)
 for z in (-2.2, 2.2): h.belka((-L / 2 + .1, 1.86, z), (-L / 2 + .1, 1.86, z * .62), .03, .08, "drewno", BRAZ)
 
@@ -402,22 +419,68 @@ for x in (72.6,):       # ławka na dworze pod barakiem
     for i in range(2): d.klocek((x, G + .44, 34.6 + .17 * i), (1.9, .04, .16), "drewno", odc(SZARE))
     for e in (-.75, .75): d.klocek((x + e, G + .21, 34.7), (.05, .42, .3), "drewno", odc(SZARE))
 
+# ================= łazik ćwierćtonowy przy ścieżce (bryła wg proporcji Willysa MB: 3,33 × 1,57 m, rozstaw osi 2,03 m) =================
+def lazik(s):
+    """Przód w −X, y = 0 na gruncie."""
+    F, C, Y0 = (.21, .23, .13), (.10, .10, .09), .42; B = .76
+    def bok(p):       # burta z wielokąta trapezów (x0, x1, y0a, y0b, y1a, y1b)
+        for x0, x1, a0, b0, a1, b1 in p:
+            for zn in (-1, 1):
+                q = [(x0, a0, zn * B), (x1, b0, zn * B), (x1, b1, zn * B), (x0, a1, zn * B)]; s.dwustronna(q if zn > 0 else [q[1], q[0], q[3], q[2]], "metal", F)
+    bok([(-.42, -.30, .45, .45, .98, .92), (-.30, .02, .45, .45, .92, .62), (.02, .52, .45, .45, .62, .62), (.52, .70, .45, .45, .62, .90), (.70, 1.62, .88, .88, .90, .92), (.62, .70, .45, .88, .75, .90), (1.38, 1.62, .55, .55, .88, .88)])
+    s.klocek((.60, .44, 0), (2.04, .04, 1.52), "metal", F); s.klocek((1.62, .72, 0), (.04, .44, 1.52), "metal", F); s.klocek((-.42, .72, 0), (.04, .54, 1.50), "metal", F)
+    for zn in (-1, 1): s.klocek((1.05, .74, zn * .60), (1.12, .30, .32), "metal", F)       # nadkola tylne
+    # maska i chłodnica
+    q = [(-1.52, .98, -.44), (-1.52, .98, .44), (-.42, 1.0, .56), (-.42, 1.0, -.56)]; s.sciana(q, "metal", F, gladka=True)
+    for zn in (-1, 1): q = [(-1.52, .56, zn * .44), (-.42, .56, zn * .56), (-.42, 1.0, zn * .56), (-1.52, .98, zn * .44)]; s.sciana(q if zn > 0 else [q[1], q[0], q[3], q[2]], "metal", F)
+    s.klocek((-1.53, .77, 0), (.04, .44, .92), "metal", F)
+    for i in range(9): s.klocek((-1.552, .78, -.20 + .05 * i), (.006, .32, .024), "metal", (.03, .03, .03))
+    for zn in (-1, 1): s.walec((-1.54, .83, zn * .34), (-1.59, .83, zn * .34), .095, .09, 14, "farba", (.75, .75, .68)); s.klocek((-1.10, .80, zn * .62), (.80, .035, .32), "metal", F); s.sciana([(-1.50, .60, zn * .62 + .16), (-1.50, .60, zn * .62 - .16), (-1.50, .80, zn * .62 - .16), (-1.50, .80, zn * .62 + .16)][::-1], "metal", F); s.belka((-.72, .80, zn * .62), (-.44, .56, zn * .62), .30, .03, "metal", F)
+    s.klocek((-1.68, .52, 0), (.07, .12, 1.45), "metal", F); s.klocek((1.70, .52, 0), (.07, .12, .5), "metal", F)
+    for zn in (-1, 1): s.klocek((0, .46, zn * .34), (3.3, .10, .07), "metal", C)
+    # szyba, siedzenia, kierownica
+    for z in (-.70, 0, .70): s.belka((-.38, .98, z), (-.22, 1.52, z), .035, .035, "metal", F)
+    for x, y in ((-.38, .99), (-.22, 1.52)): s.belka((x, y, -.72), (x, y, .72), .035, .045, "metal", F)
+    for z in (-.36, .36): s.klocek((.30, .68, z), (.44, .10, .46), "plotno", (.34, .34, .22)); s.klocek((.55, .95, z), (.09, .44, .46), "plotno", (.34, .34, .22), R=Matrix.Rotation(-.15, 3, "Z"))
+    s.klocek((1.32, .74, 0), (.40, .09, .84), "plotno", (.34, .34, .22)); s.belka((-.32, .72, .36), (-.02, 1.02, .36), .03, .03, "metal", C); k = s.w((-.02, 1.02, .36), 0, Matrix.Rotation(math.radians(45), 3, "Z"))
+    for i in range(14): a0, a1 = i * math.pi / 7, (i + 1) * math.pi / 7; k.belka((.20 * math.cos(a0), 0, .20 * math.sin(a0)), (.20 * math.cos(a1), 0, .20 * math.sin(a1)), .022, .022, "metal", C)
+    k.belka((-.19, 0, 0), (.19, 0, 0), .018, .018, "metal", C); k.belka((0, 0, -.19), (0, 0, .19), .018, .018, "metal", C)
+    def kolo(x, y, z, os_x=False):
+        P0 = (lambda d, r, a: (x + d, y + r * math.sin(a), z + r * math.cos(a))) if os_x else (lambda d, r, a: (x + r * math.cos(a), y + r * math.sin(a), z + d))
+        prof = [(-.085, .22), (-.085, .32), (-.055, .365), (.055, .365), (.085, .32), (.085, .22)]; n = 18
+        for i in range(n):
+            a0, a1 = 2 * math.pi * i / n, 2 * math.pi * (i + 1) / n
+            for (d0, r0), (d1, r1) in zip(prof, prof[1:]): q = [P0(d0, r0, a0), P0(d0, r0, a1), P0(d1, r1, a1), P0(d1, r1, a0)]; s.dwustronna(q, "metal", (.045, .045, .042), gladka=True)
+        for d in (-.05, .05): e = (x + d - .012 * (1 if d > 0 else -1), y, z) if os_x else (x, y, z + d - .012 * (1 if d > 0 else -1)); g = (x + d, y, z) if os_x else (x, y, z + d); s.walec(e, g, .225, .225, 14, "metal", F)
+    for x in (-1.10, .93):
+        for zn in (-1, 1): kolo(x, .355, zn * .625)
+    kolo(1.76, .78, .22, True); s.klocek((1.76, .72, -.42), (.16, .42, .30), "metal", (.24, .26, .15))      # koło zapasowe i kanister
+    s.klocek((1.05, .97, .10), (.5, .26, .7), "drewno", (.62, .50, .33))                               # skrzynia na tylnym siedzeniu
+jp = Siatka("LAZIK", (66.7, G, 42.6), 62); lazik(jp)
+
 # ================= ścieżki z tłuczonego koralu, płyty placu, pochylnia =================
 s = Siatka("NAWIERZCHNIA")
+def falisty(t): return .09 * math.sin(t * 1.7) + .06 * math.sin(t * 4.3 + 1) + .035 * math.sin(t * 9.7 + 2)
 def droga(pkt, sz):
     """Wstęga o nierównych brzegach wzdłuż łamanej."""
     P = []
     for (ax, az), (bx, bz) in zip(pkt, pkt[1:]):
-        dl = math.hypot(bx - ax, bz - az); n = max(1, round(dl / .8)); P += [(ax + (bx - ax) * i / n, az + (bz - az) * i / n) for i in range(n)]
+        dl = math.hypot(bx - ax, bz - az); n = max(1, round(dl / .35)); P += [(ax + (bx - ax) * i / n, az + (bz - az) * i / n) for i in range(n)]
     P.append(pkt[-1]); kr = []
     for i, (x, z) in enumerate(P):
         a, b_ = P[max(0, i - 1)], P[min(len(P) - 1, i + 1)]; l = math.hypot(b_[0] - a[0], b_[1] - a[1]); nx, nz = -(b_[1] - a[1]) / l, (b_[0] - a[0]) / l; w = sz / 2
-        kr.append([(x + nx * e * (w + (los.uniform(-.16, .16) if abs(e) >= 1 else 0)), z + nz * e * w) for e in (-1.35, -1, -.5, 0, .5, 1, 1.35)])
+        kr.append([(x + nx * e * (w + (falisty(x * 1.3 + z * 1.1 + 9 * (e > 0)) if abs(e) >= 1 else 0)), z + nz * e * w) for e in (-1.35, -1, -.5, 0, .5, 1, 1.35)])
     WYS = (-.55, 0, .035, .05, .035, 0, -.55)     # skarpa sięga pod grunt: przy plaży teren jest niżej niż droga
     for A, B_ in zip(kr, kr[1:]):
         for j in range(6):
             q = [(A[j][0], G + WYS[j], A[j][1]), (B_[j][0], G + WYS[j], B_[j][1]), (B_[j + 1][0], G + WYS[j + 1], B_[j + 1][1]), (A[j + 1][0], G + WYS[j + 1], A[j + 1][1])][::-1]
-            s.sciana(q, "koral", (.96, .96, .96), uv=[(x / 3, z / 3) for x, _, z in q], gladka=True, krok=2)
+            b0 = 1 if 0 < j < 5 else .74; s.sciana(q, "koral", (.96 * b0, .95 * b0, .92 * b0 ** 1.3), uv=[(x / 3, z / 3) for x, _, z in q], gladka=True, krok=2)
+    for P0, P1 in zip(pkt, pkt[1:]):      # kamienie koralu wykruszone na pobocze
+        dl = math.dist(P0, P1); ux, uz = (P1[0] - P0[0]) / dl, (P1[1] - P0[1]) / dl
+        for i in range(int(dl * 2.4)):
+            t, e, r = los.uniform(0, dl), los.choice((-1, 1)) * (sz / 2 + los.uniform(-.25, .35)), los.uniform(.025, .085)
+            x, z = P0[0] + ux * t - uz * e, P0[1] + uz * t + ux * e; c = los.uniform(.75, 1)
+            s.walec((x, G - .06, z), (x + los.uniform(-.02, .02), G + .03 + r * .6, z), r * 1.15, r * .6, 5, "koral", (c, c * .98, c * .93))
 droga([(75.2, 40), (72.5, 42.5), (68.5, 52), (65.5, 58), (61.5, 60)], 2.6); droga([(68.8, 51), (63, 40), (57, 30), (50, 20)], 2.4); droga([(66, 58.5), (80, 66), (97, 68.5), (112, 68), (124, 70)], 2.6); droga([(97, 68.5), (97.5, 40), (97.5, 0), (97.5, -40)], 3.4); droga([(97.5, 8), (80, 8), (66, 6)], 3.4)
 for i in range(10):
     for j in range(8): x, z = 8 + 6 * i, -22 + 6 * j; s.klocek((x + 3, G - .5, z), (5.97, 1.2, 5.97), "beton", odc((.92, .92, .92), .05), krok=6, bez="-y")
@@ -425,7 +488,7 @@ r = Matrix.Rotation(math.radians(5.4), 3, "Z")
 for i in range(4): [s.klocek((5.25 - 5.5 * i, G - .5, e), (5.47, 1.2, 6.97), "beton", odc((.90, .91, .89), .05), krok=6, bez="-y") for e in (-3.5, 3.5)]
 for i in range(7): c = r @ siatka.V((-20 + 6.6 * i, 0, 0)); [s.klocek((c.x - 37, c.y + .29, e), (6.57, .5, 6.97), "beton", odc((.86, .87, .84), .06), krok=3.5, R=r) for e in (-3.5, 3.5)]
 
-t0 = time.time(); siatki = [h, mp, m, b, o, br, n_, d, s]; tab = tm
+t0 = time.time(); siatki = [h, mp, m, b, o, br, n_, d, s, jp]; tab = tm
 ob = {}
 for q in siatki + [tab]: ob[q.nazwa] = q.obiekt()
 ob["LODZ"].location = (0, 0, 0)
