@@ -185,7 +185,8 @@ D4 Kompas zdalny nawigatora stoi lub kłamie
 - **Skutek:** B3. **Odwracalność:** jak B1.
 
 ### B3. Zatarcie silnika
-- **Wyzwalacz:** licznik zużycia silnika dochodzi do 1 — z braku oleju (A1), przegrzania (B1) lub detonacji (B2);
+- **Wyzwalacz:** licznik zużycia silnika dochodzi do 1 — z braku oleju (A1), przegrzania (B1), detonacji (B2)
+  lub przekroczonych limitów (moc startowa ponad 5 min, głowice ponad 232 °C przez ponad godzinę, gaz na zimnym oleju, częste zmiany biegu sprężarki);
   przyczyny się sumują. Moc spada liniowo do −30 % przed zatarciem.
 - **Objawy:** silnik staje, śmigło hamuje (opór jak 2500 KM tarcia — wiatrakuje słabo); meldunek
   „… się zatarł! Chorągiewka, zapłon OFF!”.

@@ -54,6 +54,12 @@ pustym zbiorniku zapala czerwoną lampkę FUEL TRANSFER (28-33) i po 5 min się 
 - Osłony silnika (28-10/27): CLOSE/OFF/OPEN, silnik osłon ok. 12 s; otwarte chłodzą i dodają opór. Głowice > 260 °C
   zużywają silnik.
 - Klapy chłodnic oleju (28-11/26): AUTO trzyma ok. 75 °C.
+- Ograniczenia czasowe (`Sim/SystemyLimitySilnika.cs`; limity z AN 01-35ED-1 dla R-2800, bo instrukcji R-2600-22 nie mamy):
+  - ładowanie ponad 48 inHg najwyżej 5 min, meldunek po 4 min; dalej silnik zaciera się po ok. 25 min;
+  - głowice 232–260 °C najwyżej godzinę, dalej zatarcie po ok. 30 min;
+  - olej poniżej 40 °C i gaz ponad 1300 obr/min zużywa silnik tym szybciej, im olej zimniejszy, a moc większa;
+  - zmiana biegu sprężarki w locie wcześniej niż po 5 min: 8 % zużycia. Próba na wodzie i zejście na LOW poniżej 11 500 ft nie szkodzą.
+  - Meldunki przy 25, 50 i 75 % zużycia. Próg 48 inHg i tempo zużycia są dobrane do gry. Liczniki czasu cofają się po zejściu poniżej progu, zużycie nie.
 
 ## Elektryka
 

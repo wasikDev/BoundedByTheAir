@@ -31,6 +31,7 @@ public partial class Checklisty : CanvasLayer
             6. Na redanie: wolant lekko oddać, trzymać 6–7° na ślizgu
             7. Oderwanie ok. 70–76 kt — nie podrywać, rozpędzić do 90 kt
             8. Klapy UP powyżej 300 ft i 100 kt; moc wznoszenia 2300 obr./min
+            9. Pełny gaz najwyżej 5 minut, potem poniżej 48 inHg
             """),
         ("PRZELOT I PATROL", """
             1. Moc przelotowa 2000–2100 obr./min, ciśnienie ładowania wg tabeli
@@ -98,6 +99,10 @@ public partial class Checklisty : CanvasLayer
             3. Zbiorniki skrzydeł AUTOMATIC, lampka FUEL TRANSFER
             4. Napięcie 28 V, prądy prądnic równe
             5. Co 30 min stan paliwa do pilota
+            6. Olej 40 °C, zanim pilot doda gazu
+            7. Moc startowa (ponad 48 inHg) najwyżej 5 min
+            8. Sprężarka HIGH od 11 500 ft; zmiana przy 1700 obr.,
+               najwyżej raz na 5 min
             """),
         ("AWARIE", """
             POŻAR SILNIKA: paliwo silnika OFF, gaśnica stała
