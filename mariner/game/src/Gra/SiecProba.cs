@@ -96,8 +96,49 @@ public partial class Gra
         foreach (var g in siec.Gracze.Values) if (g.Id != siec.MojeId && !g.Sprawny && !g.Zdr.Zabity) r = g;
         void Trzymaj(string a, bool t) { if (t) Input.ActionPress(a); else Input.ActionRelease(a); }
         bool f = r is { Fotel: >= 0 }, j = r is { Fotel: < 0 } && r.Zdr.DoOpatrzenia() >= 0;
+        if (lekiTest) { KrokLekowProby(); return; }
         if (f && ZabityObok() < 0 && czasGry > donosNast) { donosNast = czasGry + 1.5; StanPrzyFotelu(r!.Fotel); }
         Trzymaj("usiadz", f); Trzymaj("napraw_inst", j);
+    }
+
+    bool kocTest; int kocKrok;
+    /// <summary>Próba --koc=G1: bierze koc z koi i okrywa zmarzniętego (host: --moje_rany=cieplo=33;mokry=1).</summary>
+    void KrokKocaProby()
+    {
+        if (!kocTest || czasGry < donosNast) return;
+        donosNast = czasGry + 1.5;
+        if (MojFotel() >= 0) { siec.ProsbaOFotel(-1); return; }
+        InfoGracza? r = null;
+        foreach (var g in siec.Gracze.Values) if (g.Id != siec.MojeId && g.Zdr.Cieplo < OkryjPonizej) r = g;
+        switch (kocKrok)
+        {
+            case 0: ja.Poz = new Vector3(0, 1.05f, KocZ[1]); kocKrok++; break;
+            case 1: siec.WyslijPolecenie(Siec.PolKoc, KocWez); kocKrok++; break;
+            case 2: if (r is not { Fotel: >= 0 }) return; StanPrzyFotelu(r.Fotel); kocKrok++; break;
+            case 3: if (r != null) siec.WyslijPolecenie(Siec.PolKoc, (int)r.Id); kocKrok++; break;
+        }
+    }
+
+    bool lekiTest; int lekiKrok;
+    /// <summary>Próba --leki=G2: bierze apteczkę z wieszaka, opatruje nieprzytomnego dużym opatrunkiem, daje morfinę i odwiesza zestaw.</summary>
+    void KrokLekowProby()
+    {
+        if (!lekiTest || czasGry < donosNast || MojFotel() >= 0) return;
+        donosNast = czasGry + 1.5;
+        InfoGracza? r = null;
+        foreach (var g in siec.Gracze.Values) if (g.Id != siec.MojeId && g.Zdr.Rana.Any(x => x > 0)) r = g;
+        void Lek(SrodekMed s) { if (r != null) siec.WyslijLek(r.Id, (int)s, r.Zdr.Najlepsza(s)); }
+        void PodWieszak() => ja.Poz = new Vector3(Wieszaki[0].P.X - 0.5f, Wieszaki[0].Podloga, Wieszaki[0].P.Z);
+        switch (lekiKrok)
+        {
+            case 0: PodWieszak(); lekiKrok++; break;
+            case 1: siec.WyslijPolecenie(Siec.PolApteczka, 0); lekiKrok++; break;
+            case 2: if (r == null) return; if (r.Fotel >= 0) StanPrzyFotelu(r.Fotel); else ja.Poz = r.Poz; lekiKrok++; break;
+            case 3: Lek(SrodekMed.OpatrunekDuzy); lekiKrok++; break;
+            case 4: Lek(SrodekMed.Morfina); lekiKrok++; break;
+            case 5: PodWieszak(); lekiKrok++; break;
+            case 6: siec.WyslijPolecenie(Siec.PolApteczka, PolOdwies); lekiKrok++; break;
+        }
     }
 
     void FlagiProby()
@@ -113,6 +154,8 @@ public partial class Gra
             else if (a.StartsWith("--ran_kogo=")) ranKogo = a[11..];   // host: --ran_kogo=G1;Glowa:2;krew=0.58
             else if (a.StartsWith("--skacze=")) skokTest = a[9..] == siec.NazwaLokalna;
             else if (a.StartsWith("--pomoc=")) pomocTest = a[8..] == siec.NazwaLokalna;         // gracz ściąga nieprzytomnego z fotela (F) i opatruje go (J)
+            else if (a.StartsWith("--leki=")) { lekiTest = a[7..] == siec.NazwaLokalna; pomocTest |= lekiTest; }   // jak --pomoc, ale z apteczką
+            else if (a.StartsWith("--koc=")) kocTest = a[6..] == siec.NazwaLokalna;
             else if (a == "--skrzynka") skrzynkaTest = true;   // zrzuty: skrzynka w rękach
         }
         if (sladPlik != "") siec.MeldunekOdebrany += _ => meldunkowRazem++;
@@ -132,6 +175,8 @@ public partial class Gra
             ["poz"] = new[] { poz.X, poz.Y, poz.Z },
             ["gracze"] = siec.Gracze.Values.Select(g => $"{g.Nazwa}:{g.Fotel}:{g.Rana}").OrderBy(x => x, StringComparer.Ordinal).ToArray(),
             ["zdrowie"] = siec.Gracze.Values.Select(g => $"{g.Nazwa}:{(g.Zdr.Zabity ? "zabity" : g.Sprawny ? "sprawny" : "nieprzytomny")}:krew={g.Zdr.Krew:F2}:krwawi={g.Zdr.Krwawiacy}:opatrzona={g.Zdr.Opatrzona.Count(x => x)}:postawa={g.Postawa}").OrderBy(x => x, StringComparer.Ordinal).ToArray(),
+            ["cieplo"] = siec.Gracze.Values.Select(g => $"{g.Nazwa}:{g.Zdr.Cieplo:F2}:mokry={g.Zdr.Mokry:F2}:koc={g.Zdr.Koc}").OrderBy(x => x, StringComparer.Ordinal).ToArray(),
+            ["apteczki"] = siec.Apteczki.Select(a => $"{(siec.Gracze.TryGetValue(a.Kto, out var n) ? n.Nazwa : $"wieszak{a.Wieszak}")}:{string.Join(",", a.Ile)}").ToArray(),
             ["boty"] = siec.Boty.Select(b => $"{b.Key}:{b.Value.Fotel}").OrderBy(x => x, StringComparer.Ordinal).ToArray(),
             ["kabina"] = sys.K.W.Select(v => MathF.Round(v, 4)).ToArray(),
             ["tel"] = tel.Select(v => float.IsFinite(v) ? v : -9999f).ToArray(),

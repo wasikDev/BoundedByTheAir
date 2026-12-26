@@ -23,12 +23,12 @@ public class SladyRan
         ("UdoL", new(0, -0.22f, -0.07f), 0.10f, -0.22f, 0.108f, 0.13f),
         ("UdoP", new(0, -0.22f, -0.07f), 0.10f, -0.22f, 0.108f, 0.13f),
     };
-    class Postac { public readonly Decal?[] Plama = new Decal?[7]; public readonly MeshInstance3D?[] Opaska = new MeshInstance3D?[7]; public readonly float[] Wzrost = new float[7]; public readonly byte[] Rana = new byte[7]; public bool Znana; public Vector3 Ostatnia; public Decal? Kaluza; public float KaluzaR; }
+    class Postac { public readonly Decal?[] Plama = new Decal?[7]; public readonly MeshInstance3D?[] Opaska = new MeshInstance3D?[7], Ucisk = new MeshInstance3D?[7]; public readonly float[] Wzrost = new float[7]; public readonly byte[] Rana = new byte[7]; public bool Znana; public Vector3 Ostatnia; public Decal? Kaluza; public float KaluzaR; }
     readonly Dictionary<Node3D, Postac> postacie = new();
     readonly Queue<Decal> podloga = new();
     const int MaxNaPodlodze = 48;
     static Texture2D[]? tex;
-    static StandardMaterial3D? bandaz, kropla;
+    static StandardMaterial3D? bandaz, kropla, tasma;
     readonly Random los = new(7);
 
     /// <summary>Nieregularne plamy: koło z postrzępionym brzegiem i kilkoma kroplami obok.</summary>
@@ -91,6 +91,13 @@ public class SladyRan
                 wo.AddChild(o); p.Opaska[i] = o;
                 p.Wzrost[i] *= 0.35f;            // przez opatrunek przesiąka tylko mała plama
             }
+            if (z.Opaska[i] && p.Ucisk[i] == null && PostacModel.Kotwica(a, m.Wezel) is Node3D wu)
+            {   // opaska uciskowa: parciana taśma nad raną
+                tasma ??= new StandardMaterial3D { AlbedoColor = new Color(0.42f, 0.37f, 0.22f), Roughness = 0.9f };
+                var o = new MeshInstance3D { Mesh = new CylinderMesh { TopRadius = m.OpR * 1.04f, BottomRadius = m.OpR * 1.04f, Height = 0.035f, RadialSegments = 20, Rings = 1, Material = tasma }, Position = new Vector3(0, m.OpY + m.OpH * 0.5f + 0.035f, 0), Layers = 1 | Warstwa };
+                wu.AddChild(o); p.Ucisk[i] = o;
+            }
+            if (!z.Opaska[i] && p.Ucisk[i] != null) { p.Ucisk[i]!.QueueFree(); p.Ucisk[i] = null; }
             if (!z.Opatrzona[i] && p.Opaska[i] != null) { p.Opaska[i]!.QueueFree(); p.Opaska[i] = null; }
         }
         p.Znana = true;

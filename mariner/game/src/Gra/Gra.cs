@@ -210,6 +210,7 @@ public partial class Gra : Node3D
         interkomGlos.Zbuduj(siec);
         siec.ZdarzenieOdebrane += NaZdarzenie;
         siec.PolecenieOdebrane += NaPolecenie;
+        siec.LekOdebrany += LekHost;
         siec.Rozlaczono += st => { if (zrzut != "") { GD.Print($"ZRZUT {zrzut} rozlaczono status={st}"); GetTree().Quit(); } gra = false; poGrze = true; mapa.Otworz(false); kartka.Otworz(false); omow.Pokaz(false); raport = null; hud.ZamknijZgloszenie(); hud.PokazMenu(true, st); Input.MouseMode = Input.MouseModeEnum.Visible; };
         siec.KabinaZmieniona += (i, v) => sys.K.Ustaw(i, v);
         RecePrzygotuj();
@@ -315,6 +316,8 @@ public partial class Gra : Node3D
         hud = new Hud { Name = "Hud" };
         AddChild(ranyEkran);   // obraz rannego, pod napisami HUD
         AddChild(hud);
+        hud.Apteczka.Uzyto += (kogo, co, czesc) => siec.WyslijLek(kogo, (int)co, czesc);
+        hud.Apteczka.Zaczeto += s => { if (s is SrodekMed.Plaster or SrodekMed.OpatrunekMaly or SrodekMed.OpatrunekDuzy or SrodekMed.Opaska or SrodekMed.Masc) dzwiek.Efekt("apteczka_bandaz", 0.6); };
         PrzygotujPomiar();   // licznik wydajności i test (GraPomiar.cs)
         pulpitEkran = new PulpitEkran { Name = "PulpitEkran" };
         AddChild(pulpitEkran);
@@ -443,6 +446,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--meldunki=")) meldunkiTest = a[11..].Split('|');   // zrzuty: komunikaty jak od załogi
             else if (a == "--ogien") ogienTest = true;
             else if (a.StartsWith("--pacjent=")) pacjenciTest.Add(a[10..]);   // zrzuty: ranny członek załogi (Rany.cs)
+            else if (a == "--apteczka" || a.StartsWith("--apteczka=")) { apteczkaTest = true; apteczkaZrzut = a.Length > 11 ? a[11..] : ""; }
             else if (a.StartsWith("--moje_rany=")) mojeRanyTest = a[12..];
             else if (a == "--wrog_pali") wrogPaliTest = true;   // zrzuty: pierwszy Zero zapala się po 4 s walki
             else if (a.StartsWith("--dziury=")) dziuryTest = int.Parse(a[9..]);   // zrzuty: tyle trafień (L burta, góra skrzydeł) po 0,5 s
@@ -643,7 +647,7 @@ public partial class Gra : Node3D
         }
         if (licznik % 6 == 0) siec.WyslijPoze(ja);
         NaprawaLokalna((float)delta);
-        AmunicjaLokalna(); KrokDonoszenia(); KrokPomocy();
+        AmunicjaLokalna(); ApteczkaLokalna(); KocLokalny(); KrokDonoszenia(); KrokPomocy(); KrokKocaProby();
         if (doWyslania.Count > 0 && Time.GetTicksMsec() / 1000.0 - wyslanoElementy > 0.05) WyslijElementy();
     }
 
@@ -1277,8 +1281,9 @@ public partial class Gra : Node3D
         if (Input.IsActionJustPressed("pomoc") && !hud.Pisze) hud.PrzelaczPomoc();
         if (gra) DrazekKrok(delta);
         KartkaRozkazowKrok();
+        KartkaApteczkiKrok(delta);
         if (rozkazTest >= 0 && gra && czasGry > 3) { odpowiedzOd = Odpowiada[BotyRozkazy.Wszystkie[rozkazTest].Rola]; odpowiedzDo = czasGry + 60; siec.WyslijPolecenie(Siec.PolBot, rozkazTest); rozkazTest = -1; }
-        if (gra && !hud.MenuWidoczne && !hud.Rozkazy.Otwarte)
+        if (gra && !hud.MenuWidoczne && !hud.Rozkazy.Otwarte && !hud.Apteczka.Otwarta)
         {   // w fotelu (poza wieżyczkami i burtami) kursor do klikania; Alt trzymany = rozglądanie myszą
             int mf = MojFotel();
             bool stanowiskoBroni = mf >= 0 && (KluczeFoteli[mf].StartsWith("turret") || KluczeFoteli[mf].StartsWith("waist")) || celownikWidok || lornetka;
@@ -2297,7 +2302,7 @@ public partial class Gra : Node3D
     void NaPolecenie(int rodzaj, int arg, long kto)
     {
         // polecenia testowe (F2–F9, P) tylko z foteli pilotów: przy 5 graczach ktoś przy radiu mógłby przypadkiem zresetować lot
-        if (rodzaj is not (Siec.PolRyba or Siec.PolSkok or Siec.PolUderzenie or Siec.PolZdejmij or Siec.PolOpatrz or Siec.PolAmunicja or Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik or Siec.PolBot) && siec.Gracze.Count > 1
+        if (rodzaj is not (Siec.PolRyba or Siec.PolSkok or Siec.PolUderzenie or Siec.PolZdejmij or Siec.PolOpatrz or Siec.PolApteczka or Siec.PolKoc or Siec.PolAmunicja or Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik or Siec.PolBot) && siec.Gracze.Count > 1
             && !(siec.Gracze.TryGetValue(kto, out var gk) && gk.Fotel is 0 or 1)) return;
         switch (rodzaj)
         {
@@ -2306,6 +2311,8 @@ public partial class Gra : Node3D
             case Siec.PolZdejmij: ZdejmijZabitego(kto, arg); break;
             case Siec.PolOpatrz: OpatrzHost(kto, arg); break;
             case Siec.PolAmunicja: PolecenieAmunicji(kto, arg); break;
+            case Siec.PolApteczka: PolecenieApteczki(kto, arg); break;
+            case Siec.PolKoc: PolecenieKoca(kto, arg); break;
             case Siec.PolUderzenie: RanyUderzenie(kto, arg / 100.0); break;
             case Siec.PolSkok: SkokHost(kto, arg); break;
             case Siec.PolResetWoda:
@@ -2395,7 +2402,7 @@ public partial class Gra : Node3D
             foreach (var k in odlamki) k.Wezel.QueueFree();
             kawalki.Clear(); odlamki.Clear(); mojeSteryZainicjowane = false; Wejscie.Drazek.Srodek();
             PozaReset();
-            ResetAmunicji();
+            ResetAmunicji(); ResetApteczek(true);
         }
         if (rodzaj == Siec.ZdAmunicja) DostawaAmunicji(arg);
         if (rodzaj == Siec.ZdUrwanie) { DodajKawalek(arg, 0); dzwiek.Trzask(1.0f); }
@@ -2514,7 +2521,7 @@ public partial class Gra : Node3D
             Latarka.Ustaw(mojAwatar.GetNodeOrNull<SpotLight3D>("Biodra/Glowa/Latarka"), widac ? ja.Latarka : Latarka.Wylaczona, swiat.Adaptacja);
         }
         if (mojAwatar != null && widac && siec.Gracze.TryGetValue(siec.MojeId, out var mg)) slady.Postaci(mojAwatar, mg, wnetrze, wn, (float)GetProcessDeltaTime());
-        AmunicjaWidok();
+        AmunicjaWidok(); ApteczkaWidok();
         // własna latarka w widoku z oczu: przy kamerze (świeci tam, gdzie patrzysz, także przy rozglądaniu Alt)
         latarkaOczu ??= Latarka.Zrob(kamera, false);
         Latarka.Ustaw(latarkaOczu, widac ? Latarka.Wylaczona : ja.Latarka, swiat.Adaptacja);
