@@ -22,6 +22,8 @@ public partial class Systemy
     public static readonly string[] MiejscaPozaru = { "tablica elektryczna mechanika", "nadajnik GO-9", "przewód paliwa lewego silnika", "główna wiązka kabli w tylnym kadłubie", "przewód paliwa prawego silnika", "radar" };
     // model (x w prawo, h nad stępką, s od nosa) — punkt, który trzeba „gasić” (element OGIEN)
     public static readonly double[][] PozycjePozaru = { new[] { 0.58, 2.95, 6.90 }, new[] { 0.65, 2.85, 5.67 }, new[] { -1.15, 2.20, 7.50 }, new[] { 1.10, 1.60, 12.60 }, new[] { 0.38, 2.00, 7.50 }, new[] { -0.45, 3.10, 4.50 } };
+    // gdzie staje bot z gaśnicą: krok od ognia, nie w nim (te same miejsca co wyżej)
+    public static readonly W3[] StanowiskaGaszenia = { new(0.58, 2.95, 6.10), new(-0.05, 2.85, 5.70), new(-0.10, 2.20, 7.45), new(0.25, 1.60, 12.90), new(-0.70, 2.00, 7.45), new(0.25, 3.10, 4.70) };
     public static readonly string[] NazwyGasnic = { "przedział bombardiera", "stanowisko mechanika", "przejście przy pokładzie lotniczym (5 lb)", "kadłub tylny przy wieżyczce" };
     // uchwyty gaśnic w modelu (x, h, s) — tu bot-mechanik po nie idzie; te same miejsca co w Gra/KokpitAwarie.cs (PozGasnic)
     public static readonly W3[] PozycjeGasnic = { new(0.60, 1.35, 2.76), new(1.055, 2.55, 6.30), new(0.03, 1.45, 5.755), new(0.36, 1.85, 12.12) };
