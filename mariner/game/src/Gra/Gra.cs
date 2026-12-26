@@ -261,7 +261,7 @@ public partial class Gra : Node3D
         strz = new Strzelanie { Name = "Strzelanie" };
         AddChild(strz);
         strz.Zbuduj(wnetrze, geo);
-        strz.JestOkret = okrety.Trafiony;
+        strz.JestOkret = p => okrety.Trafiony(p) || wyspy.Budynki.Flota.Trafiony(p);
         wrog = new WrogWizual { Name = "Wrog" };
         AddChild(wrog);
         wrog.Wpadl += p => { Rozbryzg(p, 1.6f); walka.Wpadl(p, poczatek); };

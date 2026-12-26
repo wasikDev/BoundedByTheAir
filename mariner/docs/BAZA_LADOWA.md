@@ -19,6 +19,8 @@ do trwającego lotu, trafia od razu na pokład.
 | `src/Sim/Odprawa.cs` | treść odprawy i tablicy z danych misji |
 | `src/Gra/BazaWizual.cs` | model, materiały, mapa, lampy, ludzie, motorówka na fali |
 | `src/Gra/TrawaBazy.cs`, `shadery/trawa.gdshader` | kępki trawy do 34 m od kamery; plamy piachu wspólne z gruntem (`shadery/grunt.gdshaderinc`); gęstość wg ustawienia cząstek |
+| `src/Gra/FlotaWizual.cs` | cztery niszczyciele na kotwicy i pięć PBM-ów na bojach (dziobem do wiatru, na fali); najbliższy molu to samolot załogi, znika po wejściu do motorówki |
+| `tools/models/flota/*.py` | `pbm_boja.py` (z PBM3D_gra.glb, bez wnętrza, 53 tys. trójkątów; po zmianie modelu samolotu puścić ponownie) i `niszczyciel.py` (Fletcher, 2 malowania) |
 | `src/Gra/GraBaza.cs` | przebieg, podpowiedzi, napisy |
 | `tools/models/baza/*.py` | tekstury, nadruki i `BAZA.glb` (`python3 tekstury.py; python3 druki.py; python3 plakaty.py; python3 baza.py`, bpy 5.3) |
 
@@ -31,8 +33,9 @@ policzone w `baza.py`. Test: `dotnet run -- baza`. Zrzuty: `--baza_ujecia=x,y,z,
 
 ## Zgadnięte
 Rozmieszczenie budynków, wygląd biura i motorówki, meble, okna boczne baraku, kolory, lampy na molo i ścieżce, drogowskaz,
-treść i tempo odprawy, postać oficera i załogi na ławkach, trawa (gatunek, gęstość, wysokość), łazik i jego miejsce (proporcje Willysa MB: 3,33 × 1,57 m), ludzie na zewnątrz, plakaty (własne rysunki), kamizelki na kołkach, prędkość chodu 1,4 m/s i biegu 3,2 m/s, jasność wnętrza.
+treść i tempo odprawy, postać oficera i załogi na ławkach, trawa (gatunek, gęstość, wysokość), łazik i jego miejsce (proporcje Willysa MB: 3,33 × 1,57 m), ludzie na zewnątrz, plakaty (własne rysunki), kamizelki na kołkach, prędkość chodu 1,4 m/s i biegu 3,2 m/s, jasność wnętrza,
+liczba i miejsca okrętów i samolotów w lagunie, szczegóły i odcienie niszczycieli (wymiary: 114,8 × 12,1 m; bez numerów burtowych), boje.
 
 ## Nie ma jeszcze
 Prawdziwego rejsu motorówką, głosu oficera, osobnych odgłosów kroków, siadania na ławce, powrotu do bazy po misji,
-wchodzenia do biura i pozostałych baraków.
+wchodzenia do biura i pozostałych baraków, zderzeń samolotu z okrętami i PBM-ami w lagunie (prawdziwy samolot gracza czeka ok. 3 km dalej, w punkcie startu).

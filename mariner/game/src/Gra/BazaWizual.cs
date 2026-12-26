@@ -12,6 +12,8 @@ public partial class BazaWizual : Node3D
     const string Kat = "res://assets/baza/";
     const float ZasiegLudzi = 160, ZasiegRysowania = 9000, ZasiegWnetrza = 90;
     Node3D? lodz;
+    /// <summary>Niszczyciele i PBM-y w lagunie.</summary>
+    public readonly FlotaWizual Flota = new() { Name = "Flota" };
     MapaOdprawy mapa = null!; TablicaOdprawy tablica = null!; SubViewport vpMapa = null!, vpTablica = null!;
     readonly List<OmniLight3D> lampyBaraku = new(), lampyMola = new();
     ShaderMaterial? klosz; StandardMaterial3D matLampa = null!;
@@ -26,7 +28,7 @@ public partial class BazaWizual : Node3D
     {
         if (!BazaLadowa.Jest || !ResourceLoader.Exists(Kat + "BAZA.glb")) return;
         var m = GD.Load<PackedScene>(Kat + "BAZA.glb").Instantiate<Node3D>();
-        AddChild(m);
+        AddChild(m); AddChild(Flota);
         matLampa = new StandardMaterial3D { AlbedoColor = new Color(1, 0.86f, 0.66f), EmissionEnabled = true, Emission = new Color(1, 0.72f, 0.42f), EmissionEnergyMultiplier = 2 };
         vpMapa = new SubViewport { Size = new Vector2I(1536, 1034), Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Once };
         vpMapa.AddChild(mapa = new MapaOdprawy { Size = new Vector2(1536, 1034) }); AddChild(vpMapa);
@@ -79,7 +81,7 @@ public partial class BazaWizual : Node3D
         ludzie.Add((a, p, yaw, siedzi, nazwa.Length * 1.7f + p.X)); return a;
     }
 
-    static ShaderMaterial Material(string n)
+    public static ShaderMaterial Material(string n)
     {
         var s = new ShaderMaterial { Shader = GD.Load<Shader>("res://shadery/baza.gdshader") };
         s.SetShaderParameter("kolor", GD.Load<Texture2D>($"{Kat}{n}_kolor.jpg")); s.SetShaderParameter("normalna", GD.Load<Texture2D>($"{Kat}{n}_normal.png"));
@@ -104,6 +106,7 @@ public partial class BazaWizual : Node3D
         if (lodz == null) return;
         double odl = Math.Sqrt((kam.X - 30) * (kam.X - 30) + (kam.Z - 40) * (kam.Z - 40)) + Math.Max(0, kam.Y - 20);
         bool blisko = odl < 3200, ciemno = zegar >= 0 && Pogoda.Ciemno(zegar);
+        if (odl < 20000) Flota.Aktualizuj(czasFal, czas, (float)GetProcessDeltaTime());
         // motorówka: średnia fali z trzech miejsc
         if (blisko)
         {
