@@ -194,18 +194,22 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 
 - Na starcie radar i kompas zdalny są wyłączone: po prądzie od mechanika (szyna 10, przetwornica) — radar POWER, ROTATE,
   60 s grzania, OPERATE; nawigator — wzmacniacz kompasu ON.
-- **M** przy stole: arkusz. LPM trasa (kurs i Mm), PPM linijka, **Shift+LPM fix**, Spacja = pozycja zliczona, B = baza.
-- Zliczenie drogi nie zna wiatru — sprawdzaj dryfometr (znos, prędkość nad wodą) i rób fix z radaru.
-- Fix z radaru: tryb **BEACON**, strojenie ~62 %: radarzysta podaje odległość i namiar bazy od dziobu. Namiar rzeczywisty
-  na bazę = kurs + namiar od dziobu. Wasza pozycja leży od bazy w kierunku **odwrotnym** (±180°) w tej odległości:
-  odmierz linijką (PPM) od bazy i postaw fix (Shift+LPM).
+- **M** przy stole: arkusz. Pasek **TERAZ** mówi, co zrobić, a przycisk do tego pulsuje na żółto. Samolotu na mapie nie ma: trójkąt ZL
+  to miejsce, które wylicza nawigator, i rozjeżdża się z prawdą, dopóki nie przyjmie nowej pozycji.
+- **PODAJ KURS PILOTOM**: kurs z poprawką na wiatr trafia do pilotów na ekran („skręć 12° w prawo”), a 2. pilot-bot sam na niego skręca.
+- **ZMIERZ WIATR**: gdy widać wodę i samolot leci równo. Bez pomiaru arkusz liczy wiatrem z kartki.
+- **Kartka WIATR NA DZIŚ** (stół, arkusz, podkładka pilotów pod kropką): wiatr godzina po godzinie. Im starsza, tym mniej pewna.
+  Nową daje baza: radio nadaje WEATHER REPORT REQUEST i czeka na odpowiedź (przycisk POPROŚ RADIO O NOWĄ KARTKĘ).
+- **Pozycja z radaru**: radarzysta naciska **B**, gdy na ekranie jest baza albo atol (z daleka: **BEACON**, strojenie ~62 %).
+  Na arkuszu pojawia się żółte kółko: **PRZYJMIJ NOWĄ POZYCJĘ**. Radaru-bota prosi się przyciskiem na arkuszu.
+- W sektorze: **TRASA SZUKANIA**, na każdym punkcie podać nowy kurs. Po kontakcie cel OKRĘT, po ataku cel BAZA.
 - Szukanie okrętu: tryb **SEARCH**, strojenie ~30 %, nadajnik OPERATE, antena ROTATE, zakres 20–50 Mm. Echo okrętu widać
   do ok. 55 km (30 Mm), bardzo nisko mniej (horyzont radarowy).
 - Na ekranie środek to Wy, góra to dziób. Okręt to jasna kropka, która przy każdym obrocie wraca w to samo miejsce; plamki przy środku to fale.
 - Po kontakcie: **B** = namiar od dziobu i odległość dla całej załogi. W ataku powtarzaj co minutę i zmniejszaj zakres.
-- **Namiary od radia** (radiooperator naciska B): czerwona linia = okręt, fioletowa = radiolatarnia BZ. Linia wychodzi z Twojej
-  pozycji zliczonej w chwili namiaru i biegnie w obie strony (rama nie rozróżnia przodu i tyłu); przerywana = minimum niewyraźne.
-  Dwie linie na okręt z różnych miejsc przecinają się na okręcie — wyznacz tam kurs (LPM) i podaj pilotom, zanim złapie go radar
+- **Namiary od radia** (radiooperator naciska B): czerwona linia = okręt, fioletowa = radiolatarnia BZ (przechodzi przez bazę i daje pozycję do przyjęcia).
+  Linia na okręt wychodzi z Twojej pozycji zliczonej w chwili namiaru i biegnie w obie strony (rama nie rozróżnia przodu i tyłu); przerywana = minimum niewyraźne.
+  Dwie linie na okręt z różnych miejsc przecinają się na okręcie — wybierz cel OKRĘT i podaj kurs pilotom, zanim złapie go radar
   (okręt idzie ok. 8 kt, więc stary namiar się starzeje). **L** w arkuszu usuwa linie namiarów.
 
 ## Bombardier (fotel w dziobie)

@@ -282,6 +282,7 @@ public partial class Systemy
                     int d = RadioDepesze.Rozpoznaj(OstatniaDepesza);
                     var odp = d >= 0 ? RadioDepesze.Lista[d].Odpowiedzi : RadioDepesze.Nierozpoznana;
                     odpCzeka = odp[losRadia.Next(odp.Length)];
+                    odpWiatr = d >= 0 && RadioDepesze.Lista[d].Tresc == "WEATHER REPORT REQUEST";
                     odpRodzaj = d >= 0 ? (int)RadioDepesze.Lista[d].Rodzaj : -1;
                     OdpowiedzZa = 6 + 4 * losRadia.NextDouble();
                     Komunikat("depesza nadana — baza odebrała sygnał, odpowiedź za kilka sekund na RAX MEDIUM 4235 kHz (CW)");
@@ -312,10 +313,22 @@ public partial class Systemy
         if (BazaOdpowiada)
         {
             BazaOdpT += dt;
-            if (BazaOdpT > Morse.Czas(RadioDepesze.TekstOdpowiedzi(BazaOdpId, OdpParam)) + 0.5) BazaOdpowiada = false;
+            if (BazaOdpT > Morse.Czas(RadioDepesze.TekstOdpowiedzi(BazaOdpId, OdpParam)) + 0.5)
+            {
+                BazaOdpowiada = false;
+                if (odpWiatr)
+                {   // prośba o pogodę: baza podyktowała nową rozpiskę wiatru
+                    KartkaWiatru = new WiatrDnia.Kartka((int)(Zegar / 60) % 1440, Pogoda.Cel);
+                    Meldunki.Add($"Radio → nawigator: nowa rozpiska wiatru z bazy, wydana {KartkaWiatru.Wydana}. Kartka na stole nawigatora poprawiona.");
+                }
+                odpWiatr = false;
+            }
         }
     }
     double Go9Szczyt;
+    bool odpWiatr;
+    /// <summary>Rozpiska wiatru na dzień (Sim/WiatrDnia.cs); nową przynosi odpowiedź bazy na WEATHER REPORT REQUEST.</summary>
+    public WiatrDnia.Kartka KartkaWiatru = new(-1, 0);
     bool lm7Rez;
 
     /// <summary>
