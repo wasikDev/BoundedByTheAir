@@ -2,19 +2,19 @@
 
 importer="texture"
 type="CompressedTexture2D"
-uid="uid://jp3fyf1nn20d"
-path="res://.godot/imported/STATION_RADIO_STATION_RADIO_ATLAS.png-c914805bb74c24d4712e65bc808d23a6.ctex"
+uid="uid://ca1vhbum41k6"
+path="res://.godot/imported/STATION_RADIO_RADIO_KREPA_N.png-7b5415e0fc9075cd5ce4dc1a96732705.ctex"
 metadata={
 "vram_texture": false
 }
 generator_parameters={
-"md5": "c1f728e39ae38c278e6ceca12f82ab56"
+"md5": "c541a9516e9414b8177a35ead18c2859"
 }
 
 [deps]
 
-source_file="res://assets/stanowiska/STATION_RADIO_STATION_RADIO_ATLAS.png"
-dest_files=["res://.godot/imported/STATION_RADIO_STATION_RADIO_ATLAS.png-c914805bb74c24d4712e65bc808d23a6.ctex"]
+source_file="res://assets/stanowiska/STATION_RADIO_RADIO_KREPA_N.png"
+dest_files=["res://.godot/imported/STATION_RADIO_RADIO_KREPA_N.png-7b5415e0fc9075cd5ce4dc1a96732705.ctex"]
 
 [params]
 
