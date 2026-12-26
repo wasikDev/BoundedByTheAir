@@ -58,12 +58,12 @@ public partial class Gra
         float t = (float)czasGry + f * 1.7f;   // każdy w swoim rytmie
         float s = Mathf.Clamp(((float)strach - 0.2f) / 0.6f, 0, 1);
         float sklon = 0, glowaX = 0, glowaY = 0, drga = 0;
-        if (zastygl) { sklon = 0.26f; glowaX = -0.55f; drga = 0.010f; }
+        if (zastygl) { sklon = 0.36f; glowaX = -0.60f; drga = 0.010f; }
         else if (nastroj == Nastroj.Przybity) { sklon = 0.10f; glowaX = -0.30f; }
         else if (nastroj == Nastroj.Zaciety) { sklon = 0.12f * s; glowaX = 0.08f; }
         else
         {   // kuli się i co kilka sekund ogląda się w bok, tym częściej, im bardziej się boi
-            sklon = 0.16f * s; glowaX = -0.10f * s; drga = 0.006f * s;
+            sklon = 0.24f * s; glowaX = -0.18f * s; drga = 0.006f * s;
             float w = Mathf.Sin(t * (0.5f + 0.7f * s)) + 0.6f * Mathf.Sin(t * 1.31f);
             glowaY = 0.75f * s * Mathf.SmoothStep(0.5f, 1.1f, Mathf.Abs(w)) * Mathf.Sign(w);
         }
