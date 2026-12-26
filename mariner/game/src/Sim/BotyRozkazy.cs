@@ -25,7 +25,8 @@ public static class BotyRozkazy
         PilotGdzieBaza = 33, PilotPrzyrzady = 34, PilotDoBazy = 35, PilotWyzej = 36, PilotNizej = 37, PilotWLewo = 38, PilotWPrawo = 39,
         MechPaliwo = 40, MechSilniki = 41, MechUsterki = 42, MechStery = 43, MechPaliwoOlej = 44, MechPrad = 45,
         RadioKursBaza = 46, RadioPozycja = 47, RadioPogoda = 48, RadioWracamy = 49, RadioAtak = 50,
-        RadarEkran = 51, RadarKontakt = 52, RadarBaza = 53, RadarOkret = 54, StrzelcyWrog = 55, StrzelcyAmunicja = 56, ZalogaWracamy = 57;
+        RadarEkran = 51, RadarKontakt = 52, RadarBaza = 53, RadarOkret = 54, StrzelcyWrog = 55, StrzelcyAmunicja = 56, ZalogaWracamy = 57,
+        ZalogaNastroj = 58, ZalogaUspokoj = 59, ZalogaTylkoMeldunki = 60;
 
     public static readonly Rozkaz[] Wszystkie =
     {
@@ -87,6 +88,9 @@ public static class BotyRozkazy
         new(RStrzelcy, "Gdzie wróg", "Strzelcy mówią, na której godzinie, jak wysoko i jak daleko są myśliwce.", true),
         new(RStrzelcy, "Stan amunicji", "Naboje i zapasowe skrzynki przy każdym km bota.", true),
         new(RZaloga, "Wracamy do bazy", "Nawigator i 2. pilot biorą kurs na bazę, radio zgłasza powrót, radar szuka radiolatarni."),
+        new(RZaloga, "Jak się trzymacie?", "Kto jest spokojny, kto się boi i jaki jest duch załogi.", true),
+        new(RZaloga, "Uspokój załogę", "Kilka słów przez interkom: strach maleje, zastygły wraca do pracy. Działa raz na 1,5 minuty."),
+        new(RZaloga, "Tylko meldunki", "Boty nie mówią, co czują. Odwołuje „Wszystko normalnie”."),
     };
 
     static bool Raport(int i) => i is RaportZalogi or >= RaportStrzelcow and <= RaportPilota;

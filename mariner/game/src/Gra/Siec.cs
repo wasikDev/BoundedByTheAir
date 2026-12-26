@@ -26,6 +26,7 @@ public class InfoGracza
     public Vector3 Srodek;
     public float Obnizenie;
     public byte Latarka;             // Gra/Latarka.cs: 0 wyłączona, 1 czerwona, 2 biała
+    public byte Emocja;              // nastrój i strach (Sim/EmocjeZalogi.cs, Emocje.Pakuj; liczy host, idzie w pozach)
     public bool Spoczynek;           // bot strzelca burtowego: nie ma wroga, km złożony, właz zamknięty (Gra/Boty.cs; ustala host)
     public bool Niesie;              // niesie skrzynkę amunicji (Gra/Amunicja.cs; ustala host)
     // tylko u hosta: kto to jest (Siec.Znak + imię; po tym poznaje się wracającego) i kiedy ostatnio przyszła jego poza
@@ -136,7 +137,7 @@ public partial class Siec : Node
     }
 
     /// <summary>Zgodność danych sieciowych hosta i klienta: podnieś Protokol przy zmianie RPC; resztę liczy się z układu telemetrii, kabiny i foteli.</summary>
-    const int Protokol = 13;   // 13: jakość w NaprawaDoHosta; 12: ciepło, przemoczenie i koc (zdrowie 12 bajtów), PolKoc; 11: apteczki w liście, zdrowie 10 bajtów, Lek_; 10: przestrzeliny szyb w liście dziur; 9: Reka_ (dłonie przy przełącznikach, PR 266); 8: postawa 14–16 i 12 = położenie w świecie, PolSkok; 5: postawa 10–13 = poza samolotem (Sim/PozaSamolotem.cs), PolRyba; 4: zdrowie w liście i pozach (ZdrowieZalogi.Pakuj); 3: skrzynki amunicji w liście graczy; 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
+    const int Protokol = 14;   // 14: jakość w NaprawaDoHosta; 13: emocje (bajt na gracza i bota) i spoczynek strzelców burtowych w pozach; 12: ciepło, przemoczenie i koc (zdrowie 12 bajtów), PolKoc; 11: apteczki w liście, zdrowie 10 bajtów, Lek_; 10: przestrzeliny szyb w liście dziur; 9: Reka_ (dłonie przy przełącznikach, PR 266); 8: postawa 14–16 i 12 = położenie w świecie, PolSkok; 5: postawa 10–13 = poza samolotem (Sim/PozaSamolotem.cs), PolRyba; 4: zdrowie w liście i pozach (ZdrowieZalogi.Pakuj); 3: skrzynki amunicji w liście graczy; 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
     static string WersjaSieci
     {
         get
@@ -392,10 +393,10 @@ public partial class Siec : Node
         foreach (var g in Gracze.Values)
         {
             w.Write(g.Id); w.Write(g.Poz.X); w.Write(g.Poz.Y); w.Write(g.Poz.Z); w.Write(g.Yaw); w.Write(g.Pitch);
-            w.Write(g.Postawa); w.Write(g.Srodek.X); w.Write(g.Srodek.Y); w.Write(g.Srodek.Z); w.Write((Half)g.Obnizenie); w.Write(g.Latarka); w.Write(g.Zdr.Bajty());
+            w.Write(g.Postawa); w.Write(g.Srodek.X); w.Write(g.Srodek.Y); w.Write(g.Srodek.Z); w.Write((Half)g.Obnizenie); w.Write(g.Latarka); w.Write(g.Zdr.Bajty()); w.Write(g.Emocja);
         }
         w.Write(Boty.Count);   // boty: fotel (−1 = stoi przy naprawie), pozycja, wzrok (strzelcy: lufa idzie za wzrokiem), spoczynek strzelca burtowego
-        foreach (var (f, b) in Boty) { w.Write(f); w.Write(b.Fotel); w.Write(b.Poz.X); w.Write(b.Poz.Y); w.Write(b.Poz.Z); w.Write(b.Yaw); w.Write(b.Pitch); w.Write(b.Spoczynek); }
+        foreach (var (f, b) in Boty) { w.Write(f); w.Write(b.Fotel); w.Write(b.Poz.X); w.Write(b.Poz.Y); w.Write(b.Poz.Z); w.Write(b.Yaw); w.Write(b.Pitch); w.Write(b.Spoczynek); w.Write(b.Emocja); }
         Rpc(MethodName.Pozy, ms.ToArray());
     }
 
@@ -407,8 +408,8 @@ public partial class Siec : Node
         for (int i = 0; i < n; i++)
         {
             long id = r.ReadInt64(); var p = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); float y = r.ReadSingle(), pi = r.ReadSingle();
-            byte po = r.ReadByte(); var sr = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); float ob = (float)r.ReadHalf(); byte la = r.ReadByte(); var zd = r.ReadBytes(ZdrowieZalogi.Bajtow);
-            if (Gracze.TryGetValue(id, out var gz)) gz.Zdr.Rozpakuj(zd);   // także moje: zdrowie liczy host
+            byte po = r.ReadByte(); var sr = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); float ob = (float)r.ReadHalf(); byte la = r.ReadByte(); var zd = r.ReadBytes(ZdrowieZalogi.Bajtow); byte em = r.ReadByte();
+            if (Gracze.TryGetValue(id, out var gz)) { gz.Zdr.Rozpakuj(zd); gz.Emocja = em; }   // także moje: zdrowie i strach liczy host
             if (id == MojeId) continue;
             if (Gracze.TryGetValue(id, out var g)) { g.Poz = p; g.Yaw = y; g.Pitch = pi; g.Postawa = po; g.Srodek = sr; g.Obnizenie = ob; g.Latarka = la; }
         }
@@ -417,8 +418,8 @@ public partial class Siec : Node
         for (int i = 0; i < nb; i++)
         {
             int f = r.ReadInt32(), fot = r.ReadInt32();
-            var p = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); float y = r.ReadSingle(), pi = r.ReadSingle(); bool sp = r.ReadBoolean();
-            if (Boty.TryGetValue(f, out var b)) { b.Fotel = fot; b.Poz = p; b.Yaw = y; b.Pitch = pi; b.Spoczynek = sp; }
+            var p = new Vector3(r.ReadSingle(), r.ReadSingle(), r.ReadSingle()); float y = r.ReadSingle(), pi = r.ReadSingle(); bool sp = r.ReadBoolean(); byte em = r.ReadByte();
+            if (Boty.TryGetValue(f, out var b)) { b.Fotel = fot; b.Poz = p; b.Yaw = y; b.Pitch = pi; b.Spoczynek = sp; b.Emocja = em; }
         }
     }
 

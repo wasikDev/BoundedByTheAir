@@ -223,7 +223,7 @@ public partial class Gra
     /// <summary>Drżenie rąk rannego: wolne kołysanie wzroku (i promienia klikania), mocniejsze przy bólu i ranie ręki.</summary>
     void DrzenieRany(double czas)
     {
-        float a = (float)MojeZdrowie().Drzenie;
+        float a = (float)MojeZdrowie().Drzenie + DrzenieStrachu();
         float ny = a * (Mathf.Sin((float)czas * 1.7f) * 0.6f + Mathf.Sin((float)czas * 4.3f) * 0.4f);
         float np = a * (Mathf.Sin((float)czas * 1.3f + 1f) * 0.6f + Mathf.Sin((float)czas * 3.7f) * 0.4f);
         float dr = (float)MojeZdrowie().Dreszcze * 0.0035f * (0.55f + 0.45f * Mathf.Sin((float)czas * 1.1f));   // dreszcze: szybkie, falami

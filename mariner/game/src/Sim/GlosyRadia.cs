@@ -85,7 +85,8 @@ public static class GlosyRadia
         var w = new List<(string, string)>();
         string nr = t.Contains("lewy") || t.Contains("lewego") || t.Contains("LEWEGO") ? "1" : "2";
         const string M = "mechanik", S = "strzelec", B = "bombardier";
-        if (t.StartsWith("Mechanik: "))
+        if (EmocjeZalogi.Nagranie(t) is var (gl, pl)) w.Add((gl, pl));   // strach, złość, ulga (EmocjeKwestie.cs)
+        else if (t.StartsWith("Mechanik: "))
         {
             if (t.Contains("nie zaskoczył")) w.Add((M, $"silnik_{nr}_nie_zaskoczyl"));
             else if (t.Contains(" zaskoczył")) w.Add((M, $"silnik_{nr}_pracuje"));

@@ -259,6 +259,9 @@ public partial class Systemy
         celNaOkrecie[0].Etap = EtapWroga.Brak;
     }
 
+    /// <summary>Okręt nieprzyjaciela prowadzi teraz ogień do nas.</summary>
+    public bool OkretStrzela(Samolot s) => Obrona.Strzela && CelTonie < 1 && Misja.OdlCelu(s.Poz) < 14000;
+
     void KrokObrony(double dt, Samolot s)
     {
         if (misjaObrony != Misja) ObronaOdNowa();

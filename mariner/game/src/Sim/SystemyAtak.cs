@@ -7,6 +7,7 @@ namespace Mariner.Sim;
 public partial class Systemy
 {
     public int TrafieniaBomb => trafieniaBomb;
+    public int TrafieniaWOkret => trafieniaBomb + trafieniaTorped;
     public int TrafieniaTorped => trafieniaTorped;
     public int BliskieBomby { get; private set; }          // wybuch do 15 m od burty (uszkadza okręt)
     public int MeldunkiWyniku;                             // depesze o wyniku ataku potwierdzone przez bazę

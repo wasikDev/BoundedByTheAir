@@ -108,6 +108,7 @@ public partial class MenuUstawien : CenterContainer
         var k = Zakladka("Komfort i napisy");
         Przelacznik(k, "Tryb nauki (podpowiedzi i podświetlenie kroków)", () => u.TrybNauki, b => u.TrybNauki = b, false);
         Przelacznik(k, "Komfort kamery (bez kołysania głowy i przechyłów, słabsze drgania)", () => u.KomfortKamery, b => u.KomfortKamery = b, false);
+        Przelacznik(k, "Objawy strachu (serce, oddech, drżenie rąk)", () => u.ObjawyStresu, b => u.ObjawyStresu = b, false);
         Przelacznik(k, "Boty na wolnych stanowiskach (ustawienie hosta)", () => u.BotyNaWolnych, b => u.BotyNaWolnych = b, false);
         Przelacznik(k, "Napisy meldunków (radio, interkom, ATA)", () => u.Napisy, b => u.Napisy = b, false);
         Przelacznik(k, "Ikony alarmów w rogu ekranu", () => u.IkonyAlarmow, b => u.IkonyAlarmow = b, false);
