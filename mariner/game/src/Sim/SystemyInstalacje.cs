@@ -113,12 +113,38 @@ public partial class Systemy
     readonly HashSet<Awaria> zInstalacji = new();
     readonly Random losInst = new(91);
 
+    /// <summary>Sprzęt pod napięciem, który zapala się od przestrzelenia (obrys w modelu): indeks w MiejscaPozaru.</summary>
+    static readonly (int Miejsce, W3 Mn, W3 Mx)[] SprzetPalny =
+    {
+        (0, new W3(0.10, 2.65, 6.65), new W3(1.15, 4.05, 7.10)),     // tablica mechanika
+        (1, new W3(0.70, 2.30, 5.40), new W3(1.23, 3.24, 6.00)),     // GO-9
+        (5, new W3(-0.95, 2.35, 4.05), new W3(-0.43, 3.33, 4.75)),   // radar
+    };
+    public static double SzansaPozaruSprzetu = 0.12, SzansaPozaruPrzewodu = 0.06;   // × siła pocisku (7,7 mm 0,35; 20 mm 1,4); dobrane tak, żeby pożarów na trafienie kadłuba było tyle co wcześniej (0,5 % i 2 %)
+
+    /// <summary>Miejsce pożaru dla przestrzelonej instalacji albo −1 (linki się nie palą, a w skrzydle nikt nie ugasi).</summary>
+    static int MiejsceZInstalacji(string id, W3 gdzie) => id switch
+    {
+        "PALIWO_L" when Math.Abs(gdzie.X) < 1.4 => 2,
+        "PALIWO_P" when Math.Abs(gdzie.X) < 1.4 => 4,
+        "WIAZKA_KAD" when gdzie.Z > 10 => 3,
+        _ => -1,
+    };
+
+    void MozeZapalic(int miejsce, double szansa)
+    {
+        if (PozarMiejsce < 0 && ZrodloOgnia(miejsce) && losInst.NextDouble() < szansa) ZapalKadlub(miejsce);
+    }
+
     /// <summary>Pocisk przebił poszycie w g (układ modelu), lecąc w kierunku kier: co dostało we wnętrzu.</summary>
-    void TrafienieWnetrza(Samolot s, W3 g, W3 kier, RodzajBroni r)
+    internal void TrafienieWnetrza(Samolot s, W3 g, W3 kier, RodzajBroni r)
     {
         if (NoweTrafienia.Count < 256) NoweTrafienia.Add((g, kier, r));
         if (Huki.Count < 64) Huki.Add(g);
         bool dzialko = Bronie.Skutek(r) == RodzajBroni.Dzialko20;
+        double sila = (dzialko ? 1 : 0.25) * MnoznikObrazen;
+        foreach (var (m, mn, mx) in SprzetPalny)
+            if (OdcinekPudlo(g, g + kier * (dzialko ? 1.0 : 2.5), mn, mx, out _)) MozeZapalic(m, SzansaPozaruSprzetu * sila);
         foreach (var ins in Instalacje)
         {
             bool trafia = false; W3 gdzie = g;
@@ -140,6 +166,7 @@ public partial class Systemy
             ins.Miejsce = gdzie;
             if (ins.Stan != przed)
                 Meldunki.Add(ins.Stan == StanInstalacji.Przerwana ? $"Przerwane: {ins.Nazwa}!" : $"Uszkodzone: {ins.Nazwa}.");
+            if (MiejsceZInstalacji(ins.Id, gdzie) is >= 0 and var mp) MozeZapalic(mp, SzansaPozaruPrzewodu * sila);
         }
         SkutkiInstalacji(s);
     }

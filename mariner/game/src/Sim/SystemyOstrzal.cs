@@ -232,10 +232,9 @@ public partial class Systemy
                 if (Przeciek[k] <= lps + 1e-9) Meldunki.Add($"Dziura w dnie — przedział {NazwyPrzedzialow[k]}! Po wodowaniu będzie ciekło.");
             }
             double u = los.NextDouble();
-            if (k == 2 && u < 0.05 * sila) ZapalKadlub(2);   // przedział zbiorników
-            else if (g.Z > 4.3 && g.Z < 5.5 && g.X > 0 && u < 0.15 * sila) Wywolaj(los.Next(2) == 0 ? Awaria.OdbiornikRadia : Awaria.LampaNadajnika, s);
+            // pożar w kadłubie: TrafienieWnetrza, gdy pocisk naprawdę przejdzie przez sprzęt pod prądem albo przewód z paliwem
+            if (g.Z > 4.3 && g.Z < 5.5 && g.X > 0 && u < 0.15 * sila) Wywolaj(los.Next(2) == 0 ? Awaria.OdbiornikRadia : Awaria.LampaNadajnika, s);
             else if (g.Z > 4.2 && g.Z < 5.0 && g.X < 0 && u < 0.15 * sila) Wywolaj(Awaria.Radar, s);
-            else if (g.Z > 6.0 && g.Z < 7.1 && u < 0.04 * sila) ZapalKadlub(0);
             // pęknięta szyba: Gra/Uszkodzenia.cs, gdy pocisk naprawdę trafi w oszklenie (do 2026-12-26 losowo z trafienia w tę okolicę)
         }
         // krótko: najwyżej 3 miejsca, reszta jako „i N innych” (cała lista nie mieściła się w wierszu)
