@@ -53,30 +53,40 @@ void vertex() {
 	POSITION = vec4(VERTEX.xy * 2.0, pl.z / pl.w, 1.0);
 }
 
+// Daleka burza (cumulonimbus): wieże zwężające się ku górze, z kłębami we wszystkich trzech wymiarach („kalafior” 2,2, 1,1 i 0,5 km), a na szczycie
+// kowadło rozpływające się na boki. Zwykły wzór z gest() daje pionowe ściany: jego obrys zależy tylko od pola 2D, więc z daleka burza była szarą kulisą.
+float burza(vec3 q, float g, float hf) {
+	float n = textureLod(szum3, vec3(q.x * 0.000035 + 0.21, 0.37 + q.y * 0.00004, q.z * 0.000035 + 0.63), 0.0).r;       // które wieże wyrosły, siodła między nimi (co ok. 7 km)
+	float kleby = textureLod(szum3, q * vec3(0.00016, 0.00018, 0.00016), 0.0).r; kleby = 1.0 - 2.0 * abs(kleby - 0.5) * smoothstep(0.0, 0.12, abs(kleby - 0.5));   // zaokrąglone bąble z ostrymi bruzdami
+	float ksztalt = mix(-0.05, 1.9, hf);
+	ksztalt = mix(ksztalt, 1.35, smoothstep(0.68, 0.84, hf));                                             // kowadło: tylko nad najsilniejszymi wieżami
+	float dol = smoothstep(0.0, 0.12, hf);
+	float s = g - ksztalt + (n - 0.5) * 2.2 * dol + (kleby - 0.72) * 1.1 * dol * (1.0 - 0.8 * smoothstep(0.7, 0.85, hf));
+	return smoothstep(0.0, 0.4, s) * smoothstep(0.0, 0.015, hf) * (1.0 - smoothstep(0.62 + 0.5 * (n - 0.3), 0.80 + 0.5 * (n - 0.3), hf)) * mix(1.0, 0.35, smoothstep(0.75, 0.9, hf)) * (1.0 - smoothstep(0.88, 1.0, hf + 0.25 * (0.7 - kleby)));
+}
+
 // gęstość 0..1 w punkcie (współrzędne sceny); g = pole na tej kolumnie, dd = udział drobnych kłębów (z bliska)
 float gest(vec3 p, float g, float dd, float podstawa, float wierzch, float zachm) {
 	float hf = clamp((p.y - podstawa) / max(wierzch - podstawa, 1.0), 0.0, 1.0);
 	if (p.y <= podstawa - ZWIS || hf >= 1.0) return 0.0;
 	vec3 q = vec3(p.x + przesuniecie.x - dryf.x * czas, p.y, p.z + przesuniecie.y - dryf.y * czas);
+	float wb = smoothstep(0.12, 0.45, zachm) * (1.0 - dd), db = 0.0;
+	if (wb > 0.0) { db = burza(q, g, hf) * wb; if (wb > 0.99) return db; }
 	float n1 = textureLod(szum3, q * vec3(0.00045, 0.0008, 0.00045), 0.0).r;
 	// wieża tym wyższa, im „grubsze” pole, z garbami z szumu; płaska podstawa, zaokrąglony wierzch
-	// daleka burza: szum słabszy, bo przy wieżach 7 km i krokach 160 m dawał poszarpany „las” zamiast wierzchołków;
-	// zamiast tego szerokie wieże i siodła co 3–8 km, żeby wierzch ściany nie był płaski jak stół (0,8 i 1,3 zgadnięte)
-	float sz = 1.0 - 0.8 * zachm * (1.0 - dd);
-	float wieze = zachm > 0.3 ? (textureLod(szum3, vec3(q.x * 0.00011, 0.37, q.z * 0.00011), 0.0).r - 0.5) * 1.3 * (zachm - 0.3) * (1.0 - dd) : 0.0;
-	float szczyt = clamp(0.08 + g * (0.75 + wieze) + (n1 - 0.5) * 0.6 * g * sz, 0.0, 1.0);
+	float szczyt = clamp(0.08 + g * 0.75 + (n1 - 0.5) * 0.6 * g, 0.0, 1.0);
 	// spód: ogólnie na poziomie kondensacji, ale pofalowany (garby ~500 m, strzępy ~100 m), cienkie brzegi chmury wyżej; amplitudy zgadnięte
 	float h = p.y - podstawa - (n1 - 0.5) * 400.0 - 60.0 * (1.0 - smoothstep(0.0, 0.45, g)) + 12.0;
-	if (h < -70.0) return 0.0;
+	if (h < -70.0) return db;
 	float n2 = dd > 0.0 ? textureLod(szum3, q * 0.0024 + vec3(0.3, czas * 0.002, 0.7), 0.0).r : 0.5;
 	h -= (mix(0.5, n2, dd) - 0.5) * 230.0;
 	float profil = smoothstep(-10.0, 105.0, h) * (1.0 - smoothstep(szczyt * 0.5, szczyt, hf));
 	float baza = clamp(g * 1.6, 0.0, 1.0) * profil;
-	if (baza <= 0.001) return 0.0;
-	float n = 0.5 + (n1 * 0.6 + mix(0.5, n2, dd) * 0.4 - 0.5) * sz;
+	if (baza <= 0.001) return db;
+	float n = n1 * 0.6 + mix(0.5, n2, dd) * 0.4;
 	// wygryzanie kłębów: bardziej przy brzegach i na górze, środek wieży zostaje pełny
 	float e = (1.0 - n) * mix(0.55, 0.95, hf);
-	return clamp((baza - e) / max(1.0 - e, 0.05), 0.0, 1.0) * mix(1.0, 1.4, zachm);
+	return db + (1.0 - wb) * clamp((baza - e) / max(1.0 - e, 0.05), 0.0, 1.0) * mix(1.0, 1.4, zachm);
 }
 
 float pole_w(vec3 p, float m) {
@@ -123,7 +133,7 @@ void fragment() {
 	float faza = min(mix(hg2, hg1, 0.45), 4.0) / (4.0 * PI);   // ograniczona: pod niskie słońce spody nie świecą jak żarówka
 	float T = 1.0;
 	vec3 sw = vec3(0.0);
-	float tWaz = 0.0, wWaz = 0.0, mWaz = 0.0;   // średnia odległość chmury i jej udział za frontem
+	float tWaz = 0.0, wWaz = 0.0, mWaz = 0.0, bWaz = 0.0;   // średnia odległość chmury i jej udział za frontem
 	// Krok w chmurze rośnie z odległością (20 m przy kamerze, ~100 m na 10 km, najwyżej 160 m); „kroki” z ustawień skalują jego długość;
 	// wydłuża się też, gdy pętla zużywa limit (daleki horyzont nie ucina się dziurą) i gdy chmura już prawie wszystko zasłania.
 	// Poza chmurą pole 2D samo mówi, jak daleko jest najbliższy brzeg (brakuje do progu / największe nachylenie pola),
@@ -158,14 +168,13 @@ void fragment() {
 			continue;
 		}
 		float podstawa = mix(podstawa_ab.x, podstawa_ab.y, m), wierzch = mix(wierzch_ab.x, wierzch_ab.y, m), zachm = mix(zachm_ab.x, zachm_ab.y, m);
-		float mc = ciemno_frontu(m);
 		float g = clamp((v - prog) / max(mix(skala_ab.x, skala_ab.y, m), 0.03), 0.0, 1.0);
 		float bl = 1.0 - smoothstep(3000.0, 12000.0, t);
 		float d = gest(p, g, bl, podstawa, wierzch, zachm);
 		if (d <= 0.0 && dp <= 0.0) {
 			tp = t;
 			// wysoko nad kłębem (jego najwyższy możliwy wierzchołek przy tym polu) albo pod spodem: dłuższy krok, brzeg i tak znajdzie połowienie
-			float nad = max(p.y - podstawa - (0.08 + 1.4 * g) * (wierzch - podstawa), podstawa - ZWIS - p.y);
+			float nad = max(p.y - podstawa - (zachm > 0.12 ? 1.0 : 0.08 + 1.05 * g) * (wierzch - podstawa), podstawa - ZWIS - p.y);
 			t += max(dt, clamp(nad * 0.5, 0.0, 500.0));
 			continue;
 		}
@@ -193,17 +202,29 @@ void fragment() {
 		if (t < 15000.0) { vec3 p1 = p + s * 150.0; dl_g = gest(p1, pole_w(p1, m), 0.0, podstawa, wierzch, zachm); }
 		float od = dl_g * droga * gestosc;
 		float hf = clamp((p.y - podstawa) / max(wierzch - podstawa, 1.0), 0.0, 1.0);
-		float puder = 1.0 - exp(-sig * 120.0);
+		// światło na burzy: spód granatowoczarny, a szczyty nad niższymi chmurami w pełnym słońcu; cień wież na sobie z dwóch próbek ku słońcu
+		float wd = smoothstep(0.12, 0.45, zachm) * (1.0 - bl);
+		float slonecznie = 0.8 * wd * smoothstep(0.28, 0.85, hf);
+		float mc = ciemno_frontu(m);
+		if (wd > 0.0) {
+			vec3 q1 = p + s * 450.0, q2 = p + s * 1500.0;
+			float ob = gest(q1, pole_w(q1, m), 0.0, podstawa, wierzch, zachm) * 900.0 + gest(q2, pole_w(q2, m), 0.0, podstawa, wierzch, zachm) * 1500.0;
+			od = mix(od, ob * gestosc * 0.6 + 0.1, wd);
+		}
+		float puder = mix(1.0 - exp(-sig * 120.0), 0.8, wd);
 		float deszcz = clamp((textureLod(pole, (p.xz + przesuniecie - dryf * czas) / okres, 0.0).r - mix(prog_deszczu_ab.x, prog_deszczu_ab.y, m)) / 0.12, 0.0, 1.0);
-		vec3 sl = kolor_slonca * mix(jas_slonca.x, jas_slonca.y, mc) * (exp(-od) + 0.3 * exp(-od * 0.1)) * mix(0.5, 1.0, puder) * faza * 4.0 * PI;
-		vec3 amb = mix(kolor_dolu * mix(jas_dolu.x, jas_dolu.y, mc), kolor_nieba * mix(jas_nieba.x, jas_nieba.y, mc), smoothstep(0.0, 0.9, hf)) * (1.0 - 0.55 * deszcz * (1.0 - hf));
+		vec3 sl = kolor_slonca * mix(mix(jas_slonca.x, jas_slonca.y, mc), max(jas_slonca.x, jas_slonca.y), slonecznie) * (exp(-od) + 0.3 * exp(-od * 0.1)) * mix(0.5, 1.0, puder) * faza * 4.0 * PI;
+		float cf = mix(cien_przed_frontem(p.xz + przesuniecie), 1.0, mc);   // za czołem światło ściemniają już jas_*
+		sl *= mix(1.0, 0.3 + 0.7 * smoothstep(0.1, 0.5, hf), wd) * cf;   // na dolnej połowie burzy słońce nie robi jasnych plam
+		vec3 amb = mix(kolor_dolu * mix(jas_dolu.x, jas_dolu.y, mc), kolor_nieba * mix(mix(jas_nieba.x, jas_nieba.y, mc), max(jas_nieba.x, jas_nieba.y), 0.6 * slonecznie), smoothstep(0.0, 0.9, hf)) * (1.0 - 0.55 * deszcz * (1.0 - hf));
 		amb *= 1.0 - 0.30 * smoothstep(0.15, 0.7, g) * (1.0 - smoothstep(0.0, 0.22, hf));   // środek spodu ciemniejszy niż brzegi
-		vec3 L = (sl * (1.0 - 0.8 * mix(zachm_ab.x, zachm_ab.y, mc)) + amb) * (1.0 - 0.45 * deszcz * (1.0 - hf));
+		amb *= mix(1.0, cf, 0.7);
+		vec3 L = (sl * (1.0 - 0.8 * mix(zachm_ab.x, zachm_ab.y, mc) * (1.0 - slonecznie)) + amb) * (1.0 - 0.45 * deszcz * (1.0 - hf));
 		vec3 db = (p - blysk_poz) * vec3(1.0, 1.6, 1.0) / blysk_prom;   // kula światła spłaszczona: rozchodzi się wzdłuż warstwy (promień zgadnięty)
 		L += blysk_kol / (1.0 + dot(db, db) * (1.0 + dot(db, db))) * (0.55 + 0.45 * puder) * (1.0 - 0.5 * smoothstep(0.2, 0.9, d));
 		float a = exp(-sig * (t - tp));
 		sw += T * L * (1.0 - a);
-		tWaz += t * T * (1.0 - a); wWaz += T * (1.0 - a); mWaz += mc * T * (1.0 - a);
+		tWaz += t * T * (1.0 - a); wWaz += T * (1.0 - a); bWaz += wd * T * (1.0 - a); mWaz += mc * (1.0 - slonecznie) * T * (1.0 - a);
 		T *= a;
 		tp = t; dp = d;
 		t += dt;
@@ -214,6 +235,7 @@ void fragment() {
 	// mgiełka w oddali: ta sama gęstość co mgła sceny, w średniej odległości chmury
 	float tm = wWaz > 0.0 ? tWaz / wWaz : t0;
 	float m = 1.0 - exp(-tm * gestosc_mgly);
+	m *= 1.0 - 0.55 * bWaz / max(wWaz, 1e-4);   // burza przebija się przez dymkę mocniej niż zwykłe chmury (zgadnięte): bez tego kłęby są blade i płaskie
 	m = max(m, smoothstep(zasieg * 0.6, zasieg, tm));
 	sw = mix(sw, kolor_mgly * mgla_frontu(mWaz / max(wWaz, 1e-4), tm) * alfa, m);
 	float zanik = 1.0 - smoothstep(zasieg * 0.85, zasieg, tm);

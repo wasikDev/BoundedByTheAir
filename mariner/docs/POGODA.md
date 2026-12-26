@@ -138,6 +138,9 @@ Nowy układ przychodzi jako linia w świecie (`Pogoda.Linia`, szerokość przej�
 - Z pogodnego nieba może teraz przyjść od razu burza (35 %), szkwały (35 %) albo zachmurzenie (30 %).
 - W sieci dochodzi jedna liczba: `Tel.PogodaFront` (położenie linii). Wszyscy gracze muszą mieć tę samą wersję gry.
 - Zgadnięte: wszystkie czasy i odległości, szerokość frontu, przyciemnienie dymki przed burzą (do 0,35), kształt wież, zasięg światła błysków, szanse.
-- Koszt chmur: gdy front idzie, przebieg promienia ma limit 5 zamiast 3 × kroki. W samym shaderze na procesorze najwyżej ok. 2 × dłużej, na karcie niezmierzone.
+- Wygląd burzy z daleka (`burza()` w `chmury.gdshader`): osobne wieże różnej wysokości z kłębami, kowadło nad najwyższymi, jasne szczyty i ciemny spód. Bliżej niż 3–12 km przechodzi w zwykły wzór chmur. Dawny wzór dawał równą szarą ścianę.
+- Światło gaśnie przed deszczem: od 16 km przed czołem niebo, słońce i chmury przy samolocie szarzeją (`ZachmSwiatla` w `SwiatPogoda.cs`), a woda i chmury do 9 km przed czołem ciemnieją (`cien_przed_frontem`).
+- Zgadnięte w wyglądzie: rozmiary wież i kłębów, 16 i 9 km, 75 % pokrywy przed czołem, chłodny odcień światła. Wzorem były opisy (NASA GLOBE, FAA AC 00-6A), bez porównania ze zdjęciami.
+- Koszt chmur: gdy front idzie, przebieg promienia ma limit 5 zamiast 3 × kroki, a daleka burza dwie próbki cienia więcej. W samym shaderze na procesorze najwyżej ok. 2 × dłużej, na karcie niezmierzone.
 - Widmo krótkich fal liczy się w tle co 0,4 kt wiatru, żeby zmiana pogody nie przycinała gry.
 - Test: `pogoda_zmiana`. Próby: `--zmiana_pogody=s` (początek zmiany); zrzut: `front=cel,postęp` w `--ujecia_walki`.

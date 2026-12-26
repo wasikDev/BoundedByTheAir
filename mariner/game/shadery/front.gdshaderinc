@@ -19,6 +19,13 @@ float mgla_frontu(float m, float odl) {
 	return mix(mix(1.0, cien_mgly, m), 1.0, smoothstep(15000.0, 34000.0, odl));
 }
 
+// Cień wysokich wierzchołków burzy: sięga ok. 9 km przed czoło (zgadnięte), więc woda i pogodne chmury tuż przed frontem szarzeją.
+// Zwraca, ile światła zostaje; przy kamerze już pod burzą cien_mgly = 1 i nic się nie zmienia.
+float cien_przed_frontem(vec2 swiat) {
+	float d = dot(swiat, front.xy) - front.z + 0.5 / front.w;   // m za czołem (ujemne = przed)
+	return mix(1.0, cien_mgly, smoothstep(-9000.0, 1500.0, d));
+}
+
 float udzial_frontu(vec2 swiat) {
 	return smoothstep(0.0, 1.0, (dot(swiat, front.xy) - front.z) * front.w + 0.5);
 }

@@ -463,6 +463,8 @@ void fragment() {
 		float mf = udzial_frontu(p + cien_przes);
 		cien = smoothstep(0.0, 0.3, clamp((v - mix(prog_ab.x, prog_ab.y, mf)) / max(mix(skala_ab.x, skala_ab.y, mf), 0.03), 0.0, 1.0)) * cien_sila;
 	}
+	float cien_burzy = max(cien_przed_frontem(p), 0.35);   // pod nadchodzącą burzą i tuż przed nią woda ciemnieje (dno 0,35 zgadnięte)
+	ALBEDO *= cien_burzy;
 	slonce_widac = 1.0 - cien;
 	// rozproszenie pod powierzchnią: światło przechodzi przez cienki grzbiet fali na wprost patrzącego (pod słońce)
 	vec3 V = normalize(CAMERA_POSITION_WORLD - sw);
@@ -507,7 +509,7 @@ void fragment() {
 			zaslona = od.a * odbicie_sila;
 			niebo = mix(niebo, od.rgb / max(od.a, 1e-3), zaslona);
 		}
-		EMISSION += niebo * F * (1.0 - piana);
+		EMISSION += niebo * F * (1.0 - piana) * cien_burzy;
 		SPECULAR = 0.0;
 	}
 	// --- iskrzenie: komórka w świecie ≈ piksel (potęga 2, by nie pływała z kamerą), los zmienia się ~5 razy na sekundę ---

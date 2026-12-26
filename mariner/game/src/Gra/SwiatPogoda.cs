@@ -106,6 +106,17 @@ public partial class Swiat
 
     static float Zachm(double pokrycie) => (float)Math.Clamp(pokrycie * pokrycie * 0.95, 0, 0.92);   // burza 0,89: niebo zasnute
 
+    /// <summary>Zachmurzenie dla światła w miejscu kamery. Przed ciemniejszym frontem rośnie wcześniej niż same chmury nad głową: kowadło burzy
+    /// wysuwa się przed nią i zasłania słońce (od 16 km przed czołem, najwyżej 75 % pełnej pokrywy; oba zgadnięte).</summary>
+    static float ZachmSwiatla(double x, double z)
+    {
+        float tu = Zachm(Pogoda.Pokrycie);
+        if (!Pogoda.WTrakcieZmiany) return tu;
+        float a = Zachm(Pogoda.Strona(0).Pokr), b = Zachm(Pogoda.Strona(1).Pokr);
+        double zaCzolem = x * Pogoda.FrontX + z * Pogoda.FrontZ - Pogoda.Linia + Pogoda.SzerFrontu / 2;   // m, ujemne = przed czołem
+        return b <= a ? tu : Math.Max(tu, Mathf.Lerp(a, b, 0.75f * Mathf.SmoothStep(-16000f, 0f, (float)zaCzolem)));
+    }
+
     /// <summary>Co klatkę: układy po obu stronach frontu dla chmur, cieni na wodzie i kurtyn deszczu. Do 2026-12-26 próg pokrycia szedł
     /// do shaderów tylko przy nowym polu, więc przy zmianie pogody w locie na niebie nic się nie zmieniało.</summary>
     void UstawFront(double pocY)
@@ -115,7 +126,7 @@ public partial class Swiat
         var front = Pogoda.WTrakcieZmiany ? new Vector4((float)Pogoda.FrontX, (float)Pogoda.FrontZ, (float)Pogoda.Linia, (float)(1 / Pogoda.SzerFrontu)) : new Vector4(1, 0, -1e9f, 1e-4f);
         // światło pod pokrywą jak w AktualizujPogode (słońce, niebo, morze zależnie od zachmurzenia), tu jako stosunek do miejsca kamery;
         // najwyżej 4×, żeby pogodna strona widziana spod burzy nie była przepalona
-        float zt = Zachm(Pogoda.Pokrycie), za = Zachm(a.Pokr), zb = Zachm(b.Pokr);
+        float zt = zachmTu, za = Zachm(a.Pokr), zb = Zachm(b.Pokr);
         static float Pokrywa(float z) => 1 - 0.75f * z * z * z;
         static float Szar(float z) => 1 - z + z * (0.85f - 0.3f * z * z);
         static float Sl(float z) => (1 - 0.5f * z) * Pokrywa(z);
@@ -143,6 +154,7 @@ public partial class Swiat
         WysWierzchow = (float)Math.Min(Pogoda.Podstawa + 6000, Pogoda.Podstawa + 0.6 * Pogoda.Grubosc);
     }
     Vector2 jasDolu = Vector2.One;
+    float zachmTu;   // z ZachmSwiatla, wspólne dla nieba, światła i chmur
 
     static Color Lerp3(double e, (double e, Color c)[] k)
     {
@@ -246,7 +258,7 @@ public partial class Swiat
         if (Pogoda.Wersja != wersjaPola) PrzeladujPole();
         Pogoda.Slonce(zegar, out double ws, out double azs);
         Pogoda.Ksiezyc(zegar, out double wk, out double azk);
-        float zachm = Zachm(Pogoda.Pokrycie);
+        float zachm = zachmTu = ZachmSwiatla(kamSw.X, kamSw.Z);
         double ksF = Pogoda.Oswietlenie * Math.Clamp(wk / 20, 0, 1);
 
         // --- niebo: tylko przy zmianie (mapa odbić kosztuje; atmosfera na CPU ~13 promieni) ---
@@ -368,6 +380,9 @@ public partial class Swiat
         var blysk = new Color(1, 1, 1) * blyskD;
         var kolSl = (ksiezycowe ? new Color(0.20f, 0.22f, 0.28f) * (float)(0.05 + 0.25 * ksF) : slonceChmury * (float)(RozpraszanieNieba.Sila / (4 * Math.PI)))
                     * (1 - 0.5f * zachm) * (1 - 0.75f * zachm * zachm * zachm) + blysk * 1.2f;
+        // w cieniu kowadła przed frontem światło jest rozproszone i chłodne; ciepłe słońce dawało brunatne chmury zamiast stalowych (odcień zgadnięty)
+        float lk = kolSl.R * 0.3f + kolSl.G * 0.55f + kolSl.B * 0.15f;
+        kolSl = kolSl.Lerp(new Color(lk * 0.90f, lk * 0.98f, lk * 1.14f), Mathf.Clamp(2 * (zachm - Zachm(Pogoda.Pokrycie)), 0, 1));
         var kolNieba = kolSklepienie * 1.6f * (1 - 0.45f * zachm * zachm) + luna + blysk * 0.8f;
         var kolDolu = (kolHoryzont * 0.4f + kolSl * 0.05f) * (1 - 0.5f * zachm) + luna * 0.5f + blysk * 0.4f;
         matChmury.SetShaderParameter("kier_slonca", ksiezycowe ? Kierunek(Math.Max(wk, 2), azk) : Kierunek(Math.Max(ws, 0.5), azs));
