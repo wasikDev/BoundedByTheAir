@@ -173,6 +173,14 @@ static class AwarieFTest
         int PozaryOd(W3 g, W3 kier) { int n = 0; for (int i = 0; i < 400; i++) { y.TrafienieWnetrza(s, g, kier, RodzajBroni.Km77); if (y.PozarMiejsce >= 0) { n++; y.PozarMiejsce = -1; } } y.Meldunki.Clear(); y.Awarie.Clear(); return n; }
         S("400 pocisków w przedział bez sprzętu: pożarów", PozaryOd(new W3(-1.2, 1.9, 10.5), new W3(1, 0, 0)), 0, 0);
         S("400 pocisków przez tablicę mechanika: pożarów", PozaryOd(new W3(1.25, 3.2, 6.9), new W3(-1, 0, 0)), 5, 40);
+        Console.WriteLine("Sprzęt psuje się od przestrzelenia, płyty go chronią");
+        double Zepsuty(W3 g, W3 kier, Func<bool> czy) { int n = 0; for (int i = 0; i < 400; i++) { (s, y) = Nowy(geo, true); y.Losuj(i); y.TrafienieWnetrza(s, g, kier, RodzajBroni.Km77); if (czy()) n++; } return n / 400.0; }
+        S("7,7 mm przez nadajnik", Zepsuty(new W3(1.25, 2.8, 5.7), new W3(-1, 0, 0), () => y.Awarie.Contains(Awaria.LampaNadajnika)), 0.15, 0.4);
+        S("7,7 mm przez odbiorniki", Zepsuty(new W3(1.25, 3.5, 4.65), new W3(-1, 0, 0), () => y.OdbiornikZepsuty >= 0), 0.15, 0.4);
+        S("7,7 mm przez radar", Zepsuty(new W3(-1.25, 3.2, 4.5), new W3(1, 0, 0), () => y.RadarUsterka == 1 && y.RadarPrzestrzelony), 0.15, 0.4);
+        S("7,7 mm z boku w tablicę mechanika", Zepsuty(new W3(1.25, 3.1, 6.95), new W3(-1, 0, 0), () => y.RozbiteZegary != 0), 0.15, 0.4);
+        S("…od ogona zatrzymuje płyta", Zepsuty(new W3(0.6, 3.1, 8.5), new W3(0, 0, -1), () => y.RozbiteZegary != 0), 0, 0);
+        S("pocisk obok sprzętu nic nie psuje", Zepsuty(new W3(-1.2, 1.9, 10.5), new W3(1, 0, 0), () => y.Awarie.Count > 0 || y.RozbiteZegary != 0), 0, 0);
         (s, y) = Nowy(geo, true);
         var los = new System.Collections.Generic.HashSet<Awaria>();
         for (int i = 0; i < 400; i++) { var t = y.LosowaAwaria(s); if (t is Awaria a0) los.Add(a0); y.Awarie.Clear(); }

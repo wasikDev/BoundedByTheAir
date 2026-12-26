@@ -143,7 +143,7 @@ public partial class Systemy
         for (int i = 0; i < 4; i++) Gasnice[i] = PojemnoscGasnic[i];
         Array.Clear(Woda); Array.Clear(Przeciek); Array.Clear(zalatane); PrzeciekMiejsce = -1; uszczelnianie = 0;
         inicjacje = -1;
-        KlapyNadPredkosc = 0; RadarUsterka = 0; OdbiornikZepsuty = -1; LampyZapasowe = 3; lampaGrzanie = 0;
+        KlapyNadPredkosc = 0; RadarUsterka = 0; RadarPrzestrzelony = false; RozbiteZegary = 0; OdbiornikZepsuty = -1; LampyZapasowe = 3; lampaGrzanie = 0;
         OlejApZapas = 1; LodPlatowca = LodSmigiel = ChmuraCzas = 0; ZrzuconoGal = 0; czasZwarcia0 = czasZwarcia1 = 0;
     }
 
@@ -507,7 +507,7 @@ public partial class Systemy
         if (RadarUsterka == 1)
         {
             radarWylCzas = W("RADAR_ZAS") ? 0 : radarWylCzas + dt;
-            if (radarWylCzas > 60) { RadarUsterka = los.NextDouble() < 0.6 ? 0 : 2; radarWylCzas = 0; if (RadarUsterka == 2) Meldunki.Add("Radar: po restarcie nadaje, ale słabo — zasięg mniej więcej o połowę mniejszy."); }
+            if (radarWylCzas > 60) { RadarUsterka = !RadarPrzestrzelony && los.NextDouble() < 0.6 ? 0 : 2; radarWylCzas = 0; if (RadarUsterka == 2) Meldunki.Add("Radar: po restarcie nadaje, ale słabo — zasięg mniej więcej o połowę mniejszy."); }
         }
         if (RadarUsterka == 0 && Awarie.Contains(Awaria.Radar)) Awarie.Remove(Awaria.Radar);
 

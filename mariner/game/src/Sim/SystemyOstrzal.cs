@@ -232,10 +232,8 @@ public partial class Systemy
                 Awarie.Add(Awaria.PrzeciekKadluba);
                 if (Przeciek[k] <= lps + 1e-9) Meldunki.Add($"Dziura w dnie — przedział {NazwyPrzedzialow[k]}! Po wodowaniu będzie ciekło.");
             }
-            double u = los.NextDouble();
             // pożar w kadłubie: TrafienieWnetrza, gdy pocisk naprawdę przejdzie przez sprzęt pod prądem albo przewód z paliwem
-            if (g.Z > 4.3 && g.Z < 5.5 && g.X > 0 && u < 0.15 * sila) Wywolaj(los.Next(2) == 0 ? Awaria.OdbiornikRadia : Awaria.LampaNadajnika, s);
-            else if (g.Z > 4.2 && g.Z < 5.0 && g.X < 0 && u < 0.15 * sila) Wywolaj(Awaria.Radar, s);
+            // radio, radar i tablica mechanika: TrafienieWnetrza (do 2026-12-26 radio i radar psuły się losowo od każdej dziury w tej okolicy)
             // pęknięta szyba: Gra/Uszkodzenia.cs, gdy pocisk naprawdę trafi w oszklenie (do 2026-12-26 losowo z trafienia w tę okolicę)
         }
         // krótko: najwyżej 3 miejsca, reszta jako „i N innych” (cała lista nie mieściła się w wierszu)

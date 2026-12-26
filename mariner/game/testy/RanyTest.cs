@@ -61,6 +61,7 @@ static class RanyTest
             S("każda część ciała bywa trafiona", cz.Min() / (double)traf, 0.03, 0.3); S("lewo i prawo po równo (nogi)", cz[5] / (double)cz[6], 0.9, 1.1);
             S("jeden pocisk 7,7 nie zabija od razu", zab, 0, 0); S("omdlenia od razu", omdl / (double)traf, 0.03, 0.30);
         }
+        PancerzTest();
         // uderzenia (2026-12-24): próg, częstość, wstrząs całego samolotu, stłuczenia przechodzą i nie zabijają
         {
             var los = new Random(8); double P(double v, int st) => Enumerable.Range(0, 20000).Count(_ => RanyZalogi.Uderzenie(v, los) >= st) / 20000.0;
@@ -180,6 +181,28 @@ static class RanyTest
         S("pakowanie apteczki", y.Bajty().SequenceEqual(z.Bajty()) && y.Opaska[4] && y.IleOpasek == 1 && y.Przesiaka[6] && y.Odkazona[2] && y.Oparzona[3] && y.Zakazony && !y.Pakiet && Math.Abs(y.Morfina - 1.2) < 0.01 ? 1 : 0, 1, 1);
     }
 
+    /// <summary>Płyty pancerne (Sim/Pancerz.cs, 2026-12-26): co zatrzymują, a czego nie.</summary>
+    static void PancerzTest()
+    {
+        var p = new Pancerz(); var tyl = new W3(0, 0, -1);   // pocisk lecący do przodu, czyli od ogona
+        var (d, g) = RanyZalogi.CialoSiedzacy(new W3(-0.5, 3.78, 3.37)); var piers = d + (g - d) * 0.6;
+        double Ranny(W3 wlot, W3 k, RodzajBroni r, W3 a, W3 b, Pancerz? pp) { var los = new Random(3); int n = 0; for (int i = 0; i < 4000; i++) if (RanyZalogi.Skutek(wlot, k.Norm(), r, a, b, los, true, pp).Stopien > 0) n++; return n / 4000.0; }
+        S("7,7 mm od tyłu w pilota bez płyt", Ranny(piers - tyl * 2.5, tyl, RodzajBroni.Km77, d, g, null), 1, 1);
+        S("…z płytą za fotelem", Ranny(piers - tyl * 2.5, tyl, RodzajBroni.Km77, d, g, p), 0, 0);
+        S("…z przodu płyta nie pomaga", Ranny(piers + tyl * 1.5, -tyl, RodzajBroni.Km77, d, g, p), 1, 1);
+        S("…z boku też nie", Ranny(piers + new W3(-0.7, 0, 0), new W3(1, 0, 0), RodzajBroni.Km77, d, g, p), 1, 1);
+        S("13,2 mm prosto w płytę przechodzi", Ranny(piers - tyl * 2.5, tyl, RodzajBroni.Km132, d, g, p), 1, 1);
+        S("20 mm wybucha 0,8 m za pilotem, bez płyty", Ranny(piers - tyl * 0.8, tyl, RodzajBroni.Dzialko20, d, g, null), 0.5, 1);
+        S("…płyta zatrzymuje odłamki", Ranny(piers - tyl * 0.8, tyl, RodzajBroni.Dzialko20, d, g, p), 0, 0.25);
+        S("tablica mechanika od ogona za płytą", p.Zatrzyma(new W3(0.5, 3.1, 9), new W3(0.5, 3.1, 7), RodzajBroni.Km77) ? 1 : 0, 1, 1);
+        S("…nad płytą (3,6 m) pocisk przechodzi", p.Zatrzyma(new W3(0.5, 3.6, 7.6), new W3(0.5, 3.6, 7), RodzajBroni.Km77) ? 1 : 0, 0, 0);
+        // osłona strzelca ogonowego jedzie z wieżyczką
+        var (td, tg) = RanyZalogi.CialoSiedzacy(new W3(0, 5.30, 23.415)); var brzuch = td + (tg - td) * 0.4;
+        S("strzelec ogonowy, ogień z tyłu", Ranny(brzuch - tyl * 1.2, tyl, RodzajBroni.Km77, td, tg, p), 0, 0);
+        p.Obroc(2, Math.PI + 1.2, 0);
+        S("…wieżyczka obrócona w bok", Ranny(brzuch - tyl * 1.2, tyl, RodzajBroni.Km77, td, tg, p), 1, 1);
+    }
+
     // ---------------- pomiar: ile ran wypada na przelot nad okrętem i na walkę z Zero (na żądanie: rany_pomiar) ----------------
     // Pierwsze uruchomienie zapisuje przebicia poszycia do pliku RANY_PLIK, następne tylko liczą rany (sekundy zamiast minut).
     static readonly string[] Zaloga = { "pilot", "copilot", "radio", "engineer", "turret_bow", "waist_L", "turret_tail" };
@@ -204,6 +227,8 @@ static class RanyTest
             for (int z = 0; z < BotyCelnoscTest.Zbior.Count; z++) Zapisz("zero_4min_boty", z, BotyCelnoscTest.Zbior[z]);
             BotyCelnoscTest.Zbior = null;
         }
+        // RANY_PANCERZ=0: jak przed 2026-12-26, bez płyt; wieżyczki stoją w spoczynku (dziób i grzbiet do przodu, ogon do tyłu)
+        Pancerz.Wlaczony = Environment.GetEnvironmentVariable("RANY_PANCERZ") != "0"; var pancerz = new Pancerz();
         var dane = System.IO.File.ReadAllLines(plik).Select(x => x.Split(';')).ToArray();
         foreach (var gr in dane.GroupBy(x => x[0]))
         {
@@ -221,7 +246,7 @@ static class RanyTest
                         {
                             if (zdr[i].Zabity) continue;
                             var (d, g, siedzi) = Cialo(geo, Zaloga[i]);
-                            var (st, cz) = RanyZalogi.Skutek(new W3(D(3), D(4), D(5)), new W3(D(6), D(7), D(8)), (RodzajBroni)int.Parse(x[2]), d, g, los, siedzi);
+                            var (st, cz) = RanyZalogi.Skutek(new W3(D(3), D(4), D(5)), new W3(D(6), D(7), D(8)), (RodzajBroni)int.Parse(x[2]), d, g, los, siedzi, pancerz);
                             if (st == 0) continue;
                             tu++; kto[i]++; bron[int.Parse(x[2])]++; if (st >= 2) ciezkich++;
                             zdr[i].Zran(cz, st, true, los);
@@ -232,8 +257,27 @@ static class RanyTest
                 }
             double n = biegi.Length * Powt;
             Console.WriteLine($"  {gr.Key}: przebić {(double)traf / biegi.Length:F1}, ran {ran / n:F2} (ciężkich {ciezkich / n:F2}) na 7 osób, na osobę {ran / n / Zaloga.Length:F2}; ktoś ranny w {100 * choc / n:F0}% przypadków, dana osoba w {100 * osob / n / Zaloga.Length:F0}% (stan ciężki {100 * ciezko / n / Zaloga.Length:F0}%); bez opatrunku po 5 min wykrwawionych {wykrw / n:F2}; od razu zabitych {zab / n:F2}");
+            Sprzet(geo, biegi);
             Console.WriteLine($"     kto: {string.Join(", ", kto.Select((v, i) => $"{Zaloga[i]} {v / n:F2}"))}; broń: {string.Join(", ", bron.Select((v, i) => (v, i)).Where(t => t.v > 0).Select(t => $"{(RodzajBroni)t.i} {t.v / n:F2}"))}");
         }
+    }
+
+    /// <summary>Ile razy na przelot albo walkę psuje się sprzęt (te same przebicia, każdy bieg 40 razy na sprawnym samolocie).</summary>
+    static void Sprzet(Geometria geo, IGrouping<string, string[]>[] biegi)
+    {
+        var c = System.Globalization.CultureInfo.InvariantCulture; const int Powt = 40; double nad = 0, odb = 0, rad = 0, zeg = 0, tab = 0, inst = 0;
+        foreach (var b in biegi)
+            for (int p = 0; p < Powt; p++)
+            {
+                var s = new Samolot(geo, 50000); var y = new Systemy { LosoweAwarie = false }; y.Losuj(p * 31 + 5);
+                foreach (var x in b)
+                    if (x.Length > 3) { double D(int i) => double.Parse(x[i], c); y.TrafienieWnetrza(s, new W3(D(3), D(4), D(5)), new W3(D(6), D(7), D(8)), (RodzajBroni)int.Parse(x[2])); }
+                bool A(Awaria a) => y.Awarie.Contains(a);
+                if (A(Awaria.LampaNadajnika)) nad++; if (A(Awaria.OdbiornikRadia)) odb++; if (A(Awaria.Radar)) rad++; if (y.RozbiteZegary != 0) zeg++;
+                if (y.Meldunki.Any(m => m.Contains("tablica mechanika, przewody"))) tab++; inst += y.Instalacje.Count(i => i.Stan != StanInstalacji.Sprawna);
+            }
+        double n = biegi.Length * Powt / 100.0;
+        Console.WriteLine($"     sprzęt zepsuty w % przypadków: nadajnik {nad / n:F0}, odbiorniki {odb / n:F0}, radar {rad / n:F0}, zegary mechanika {zeg / n:F0}, przewody jego tablicy {tab / n:F0}; uszkodzonych instalacji {inst / n / 100:F2}");
     }
 
     static (W3 Dol, W3 Gora, bool Siedzi) Cialo(Geometria geo, string kto)

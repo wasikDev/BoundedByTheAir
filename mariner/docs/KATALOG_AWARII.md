@@ -478,6 +478,23 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
 
 ---
 
+## Przestrzelony sprzęt i pancerz (od 2026-12-26)
+
+Pocisk albo odłamek musi naprawdę dolecieć do obrysu urządzenia (`Systemy.SprzetPsuty`), dawniej radio i radar psuły się losowo od każdej
+dziury w okolicy. Szansa zepsucia: 7,7 mm ok. 26 %, 13,2 mm ok. 47 %, 20 i 25 mm zawsze.
+
+| Trafione | Skutek | Co zrobić |
+|---|---|---|
+| Nadajnik GO-9 | `LampaNadajnika` | F13: lampa z zapasu |
+| Odbiorniki RAX | `OdbiornikRadia` (jeden z trzech) | F13: inny odbiornik albo lampa z zapasu |
+| Radar | `Radar`; po restarcie nadaje tylko słabo (zasięg o połowę mniejszy) | F14 |
+| Tablica mechanika | rozbity zegar (7,7 mm: jeden, odłamki: do trzech), wskazówka stoi; co trzecie trafienie także prądnica, pompa przetłaczająca albo przetwornica | zegara w locie nie naprawisz: czytać z tablicy pilotów i z drugiego wskaźnika |
+
+Płyty pancerne (`Sim/Pancerz.cs`, rozmieszczenie wg AN 01-35ED-1, rys. 3–8, czyli PBM-5): 2 za fotelami pilotów, 6 za pokładem lotniczym,
+po 1 za włazami burtowymi, osłony twarzy i ciała w wieżyczkach (obracają się z nimi), 2 przy przewodach paliwa. Zatrzymują 7,7 mm i odłamki;
+13,2 mm przechodzi przez płytę 9,5 mm, jeśli trafi prawie prosto. Zgadnięte: grubości (poza wieżyczką dziobową i grzbietową), wymiary płyt,
+miejsce płyt przewodów paliwa, zdolność przebijania.
+
 ## Objaw → co robi gracz → kto (nowe awarie)
 
 | Objaw | Co robić | Kto |
