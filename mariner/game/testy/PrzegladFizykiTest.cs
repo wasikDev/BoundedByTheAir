@@ -36,6 +36,21 @@ static class PrzegladFizykiTest
             for (int i = 0; i < 120 * 20 && double.IsFinite(s.Om.Dl); i++) { s.Krok(Dt); om = Math.Max(om, s.Om.Dl / Jedn.Deg); }
             S($"{lb:F0} lb: obrót wraku w 20 s", double.IsFinite(s.Om.Dl) ? om : 1e9, 0, 200, "°/s");
         }
+        // trymer lotek: na starcie równoważy reakcję śmigieł (bez niego w 60 s przechył ok. 20° w lewo), koło w kabinie działa w obie strony
+        foreach (var (trym, min, max) in new[] { (float.NaN, -5.0, 5.0), (0f, -40.0, -10.0), (0.3f, 10.0, 90.0) })
+        {
+            var s = Nowy(geo, 50000); var y = new Systemy { LosoweAwarie = false };
+            s.UstawWPowietrzu(new W3(0, 600, 0), 0, 130); y.PoUstawieniu(s, true); y.WrogCzas = -1;
+            if (!float.IsNaN(trym)) y.K.Ustaw(Kabina.I("TRYM_L"), trym);
+            double prze = 0, sek = trym > 0.1f ? 20 : 60;
+            for (int i = 0; i < 120 * sek; i++)
+            {
+                s.Q.Katy(out _, out double poch, out prze);
+                s.Ster.Pochylenie = Math.Clamp(-4 * poch + 0.1 - 2 * s.Om.X, -1, 1); s.Ster.Przechylenie = s.Ster.Kierunek = 0;
+                y.Krok(Dt, s); s.Krok(Dt);
+            }
+            S($"wolant puszczony {sek:F0} s, trymer lotek {(float.IsNaN(trym) ? "jak na starcie" : trym.ToString("F1"))}: przechył", prze / Jedn.Deg, min, max, "°");
+        }
         // 2. autopilot kasuje ślizg pedałem we właściwą stronę
         {
             var s = Nowy(geo, 48000); s.UstawWPowietrzu(new W3(0, 1200, 0), 0, 140);

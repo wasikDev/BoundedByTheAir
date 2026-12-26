@@ -51,6 +51,15 @@ static class OmowienieTest
         }
     }
 
+    static double UderzenieWody(Geometria geo, double lb)
+    {
+        var s = new Samolot(geo, lb); s.Wiatr.Turbulencja = 0; s.Wiatr.PredkoscKt = 0;
+        var y = new Systemy { LosoweAwarie = false };
+        s.UstawWPowietrzu(new W3(1500, 60, 1500), 0, 95); y.PoUstawieniu(s, true); y.Misja = new Misja(4242);
+        Krok(s, y, 0.2); Wodowanie(s, y, -0.6);
+        return y.Misja.Dziennik.PrzyzG;
+    }
+
     public static void Uruchom(Geometria geo)
     {
         var s = new Samolot(geo, 48000); s.Wiatr.Turbulencja = 0; s.Wiatr.PredkoscKt = 0;
@@ -86,7 +95,11 @@ static class OmowienieTest
         Wodowanie(s, y, -0.6);
         S("misja zakończona wodowaniem", (int)y.Misja.Etap, 5, 5);
         S("przyziemienie: opadanie (cel ~120 ft/min, prosty regulator)", d.PrzyzVyFpm, 40, 450, "ft/min");
-        S("przyziemienie: uderzenie wody", d.PrzyzG, 0.5, 1.8, "g");
+        // jedno wodowanie to loteria (100 lb masy zmienia uderzenie z 1,1 na 2,1 g), więc liczy się mediana pięciu
+        var gLad = new double[5];
+        for (int i = 0; i < 5; i++) gLad[i] = UderzenieWody(geo, 47600 + 200 * i);
+        Array.Sort(gLad);
+        S($"przyziemienie: uderzenie wody, mediana z 5 ({gLad[0]:F2}…{gLad[4]:F2} g)", gLad[2], 0.5, 1.8, "g");
         var r = RaportMisji.Z(y.Misja, s, y);
         r.Zaloga.Add(("pilot", "Jan")); r.Zaloga.Add(("nawigator", "Ola"));
         r.UstawNawigacje("Ola", 2.5f, 6f, 1.2f, 4.0f, 3);

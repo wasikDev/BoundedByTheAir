@@ -19,13 +19,14 @@ public class Sterowanie
     public double Klapy;           // nastawa 0..1 (1 = 40°)
     public double TrymWys;         // −1..1, + = nos w górę
     public double TrymKier;        // −1..1
+    public double TrymLot = Samolot.TrymLotPrzelot;   // −1..1, + = w prawo
     public bool[] Choragiewka = { false, false };
     public bool[] Zaplon = { true, true };
 
     public void Kopiuj(Sterowanie z)
     {
         Pochylenie = z.Pochylenie; Przechylenie = z.Przechylenie; Kierunek = z.Kierunek;
-        Klapy = z.Klapy; TrymWys = z.TrymWys; TrymKier = z.TrymKier;
+        Klapy = z.Klapy; TrymWys = z.TrymWys; TrymKier = z.TrymKier; TrymLot = z.TrymLot;
         for (int i = 0; i < 2; i++)
         {
             Przepustnica[i] = z.Przepustnica[i]; Obroty[i] = z.Obroty[i];
@@ -61,6 +62,9 @@ public class Samolot
     public static double VneKt(double masaLb) =>
         masaLb <= 52000 ? 210 : masaLb <= 54000 ? 210 - (masaLb - 52000) / 400 : Math.Max(180, 205 - (masaLb - 54000) / 200);
     public double Vne => VneKt(Masa / Jedn.Lb);
+    /// <summary>Położenie trymera lotek na starcie: równoważy w przelocie (ok. 135 kt) moment reakcji śmigieł, który przechyla w lewo (dobrane próbą).</summary>
+    public const double TrymLotPrzelot = 0.08;
+    public const double ZakresTrymLotek = 0.15;       // ułamek pełnych lotek przy trymerze do oporu (zgadnięte)
     // Siły na sterach (bez wspomagania) rosną z kwadratem prędkości: do tej prędkości jeden pilot wychyla ster do oporu,
     // wyżej tylko część (Vs/V)². Wartości zgadnięte; instrukcja mówi tylko, że siły bywają za duże dla jednego pilota.
     public double VPelnySterWys = 115, VPelneLotki = 125, VPelnySterKier = 125;
@@ -374,7 +378,7 @@ public class Samolot
         Q = Kw.ZKatow(kurs, 3 * Jedn.Deg, 0);
         foreach (var s in Silniki) { s.UstawObroty(700); s.Beta = Silnik.BetaMin; s.Pracuje = true; }
         Ster.Przepustnica[0] = Ster.Przepustnica[1] = 0.05;
-        Ster.Klapy = 0; KlapyKat = 0; Ster.TrymWys = 0;
+        Ster.Klapy = 0; KlapyKat = 0; Ster.TrymWys = 0; Ster.TrymLot = TrymLotPrzelot;
         Napraw();
     }
 
@@ -390,6 +394,7 @@ public class Samolot
         double alfa = Math.Clamp(cl / Ia - Alfa0 - KatZaklinowania, -0.1, 0.25);
         Q = Kw.ZKatow(kurs, alfa, 0);
         V = Kw.ZKatow(kurs, 0, 0).Obroc(W3.Przod) * tas;
+        Ster.TrymLot = TrymLotPrzelot;
         Ster.TrymWys = Math.Clamp(0.22 * (140 - iasKt) / 40 + 0.22, -1, 1);
         // bez dryfu względem wiatru
         V = V + Wiatr.Wektor(poz.Y, Czas, poz);
@@ -492,7 +497,7 @@ public class Samolot
         // powierzchnie sterowe z ograniczoną prędkością siłowników/linek
         // pilot ciągnie od położenia trymera (tam siła na wolancie jest zerowa), więc trymer zdejmuje z niego obciążenie
         SterWys = Jedn.Ku(SterWys, (drCel[0] * SprawnoscSterWys + Ster.TrymWys * 0.35) * MaxSterWys, 1.2 * dt);
-        Lotki = Jedn.Ku(Lotki, drCel[1] * SprawnoscLotek * MaxLotki, 1.4 * dt);
+        Lotki = Jedn.Ku(Lotki, (drCel[1] * SprawnoscLotek + Ster.TrymLot * ZakresTrymLotek) * MaxLotki, 1.4 * dt);
         SterKier = Jedn.Ku(SterKier, (drCel[2] * SprawnoscSterKier + Ster.TrymKier * 0.3) * MaxSterKier, 1.2 * dt);
         KlapyKat = Jedn.Ku(KlapyKat, Ster.Klapy, dt / 12.0);  // klapy: ok. 12 s pełny skok
 

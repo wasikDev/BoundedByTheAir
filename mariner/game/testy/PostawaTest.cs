@@ -601,7 +601,7 @@ static class PostawaTest
             S("lądowanie: zawsze na podłodze", uniesiony, 0, 0);
         }
         {   // otwarta klapa pod nogami: spada na schodki, nie przeskakuje w jednej klatce
-            var p = new PostawaZalogi(); p.Spadnij(new W3(0.45, 2.25, 5.85));
+            var p = new PostawaZalogi(); p.Spadnij(new W3(0.45, 2.25, 6.2));   // nad dolną częścią drabinki (od PR 287 wznosi się do dziobu)
             W3 st = default; for (int i = 0; i < 120 * 5 && p.S == PostawaZalogi.Stan.Leci; i++) st = p.KrokLotu(Dt, F(0, -1, 0), W3.Zero, W3.Zero, cm, wn);
             S("spada przez klapę: leży (1)", (int)p.S, 1, 1);
             S("spada przez klapę: niżej niż pokład lotniczy", st.Y, 0.74, 1.8, "m");
