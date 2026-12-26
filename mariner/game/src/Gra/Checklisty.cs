@@ -128,6 +128,23 @@ public partial class Checklisty : CanvasLayer
             8. Powrót: FUNCTION BEACON, TUNING ok. 62 = baza
             """),
     };
+    static readonly (string, string)[] nawigator =
+    {
+        ("NAWIGACJA", """
+            M = arkusz. Pasek TERAZ mówi, co zrobić, a żółty
+            przycisk pokazuje czym. Samolotu na mapie nie ma:
+            trójkąt ZL to miejsce, które sam wyliczasz.
+            1. Przed startem: PODAJ KURS PILOTOM do sektora
+            2. W locie na wprost: ZMIERZ WIATR, co ok. 20 min
+            3. Nie zgadza się z kartką: POPROŚ RADIO O NOWĄ
+            4. POPROŚ RADAR: z bazy albo atolu na ekranie wychodzi
+               wasza pozycja. PRZYJMIJ ją, trójkąt przeskoczy
+            5. Radio: namiar na BZ też daje pozycję
+            6. W sektorze: TRASA SZUKANIA, na każdym zakręcie
+               podaj nowy kurs
+            7. Jest okręt: cel OKRĘT, podaj kurs. Potem cel BAZA
+            """),
+    };
     static readonly (string, string)[] radio =
     {
         ("NASŁUCH I NAMIAR OKRĘTU", """
@@ -245,10 +262,10 @@ public partial class Checklisty : CanvasLayer
         podPoprz = pod;
         string st = fotel >= 0 && fotel < Gra.KluczeFoteli.Count ? Gra.KluczeFoteli[fotel] : "pilot";
         if (st != stanowisko) { stanowisko = st; if (strona >= Strony().Count) strona = -1; }
-        if (strona >= 0 && Strony()[strona].Item1 is Rozruch or Rozkaz) Odswiez();   // odhaczają się na żywo
+        if (strona >= 0 && Strony()[strona].Item1 is Rozruch or Rozkaz or Wiatr) Odswiez();   // odhaczają się na żywo
     }
 
-    const string Rozruch = "ROZRUCH", Rozkaz = "ROZKAZ I ZADANIA";
+    const string Rozruch = "ROZRUCH", Rozkaz = "ROZKAZ I ZADANIA", Wiatr = "WIATR NA DZIŚ";
 
     List<(string, string)> Strony()
     {
@@ -256,8 +273,9 @@ public partial class Checklisty : CanvasLayer
         bool odprawa = tel == null || tel.Length < Tel.Ile || (int)tel[Tel.MisjaEtap] == (int)EtapMisji.Odprawa;
         var l = new List<(string, string)> { (Rozkaz, "") };
         l.Insert(odprawa ? 0 : 1, (Rozruch, ""));
-        var st = stanowisko switch { "pilot" or "copilot" => pilot, "engineer" => mechanik, "radar" => radar, "radio" => radio, "bombardier" => bombardier, _ => null };
+        var st = stanowisko switch { "pilot" or "copilot" => pilot, "engineer" => mechanik, "radar" => radar, "radio" => radio, "bombardier" => bombardier, "navigator" => nawigator, _ => null };
         if (st != null) l.InsertRange(odprawa ? 2 : 1, st);
+        if (stanowisko is "navigator" or "pilot" or "copilot") l.Add((Wiatr, ""));
         return l;
     }
 
@@ -270,6 +288,7 @@ public partial class Checklisty : CanvasLayer
         var sb = new StringBuilder();
         sb.Append($"[b]PBM-3D · CHECKLISTA · {tyt}[/b]\n[color=#5a4a3a]{NazwaSt()} · strona {strona + 1}/{strony.Count} · L dalej[/color]\n\n");
         if (tyt == Rozkaz) sb.Append(StronaRozkazu());
+        else if (tyt == Wiatr) sb.Append(StronaWiatru());
         else if (tyt == Rozruch)
         {
             int n = 0;
@@ -288,6 +307,22 @@ public partial class Checklisty : CanvasLayer
         }
         else foreach (var linia in tresc.Split('\n')) sb.Append(linia.Trim() == "---" ? "\n" : linia + "\n");
         tekst.Text = sb.ToString();
+    }
+
+    /// <summary>Rozpiska wiatru na kolejne godziny (Sim/WiatrDnia.cs), ta sama co na stole nawigatora.</summary>
+    string StronaWiatru()
+    {
+        if (tel == null || tel.Length < Tel.Ile || WiatrDnia.Kartka.ZKodu((int)tel[Tel.KartkaWiatru]) is not { Jest: true } k) return "Brak rozpiski.\n";
+        var sb = new StringBuilder($"Wydana {k.Wydana}. Skąd wieje, prędkość w węzłach.\nIm później po wydaniu, tym mniej pewna.\nNową daje baza: radio, WEATHER REPORT REQUEST\n\n");
+        sb.Append("godz.  skąd    woda  1500 ft  5000 ft\n");
+        int g = (int)(tel[Tel.Zegar] / 3600);
+        for (int i = 0; i < 12; i++)
+        {
+            var w = WiatrDnia.Wiersz(k, Mariner.Sim.Pogoda.Ziarno, g + i);
+            string l = $"{w.Godz}   {w.Kier}  {w.Woda,5}  {w.Ft1500,7}  {w.Ft5000,7}";
+            sb.Append(i == 0 ? $"[b]{l}  teraz[/b]\n" : l + "\n");
+        }
+        return sb.ToString();
     }
 
     string NazwaSt() => stanowisko switch

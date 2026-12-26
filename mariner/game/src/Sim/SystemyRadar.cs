@@ -68,7 +68,7 @@ public partial class Systemy
     }
 
     /// <summary>Kontakt radarowy przekazany załodze (klawisz B przy radarze): namiar od dziobu i rzeczywisty, odległość.</summary>
-    public readonly record struct WynikKontaktu(bool Ok, double Wzgl, double Rzecz, double OdlMm, string Meldunek);
+    public readonly record struct WynikKontaktu(bool Ok, double Wzgl, double Rzecz, double OdlMm, string Meldunek, int Punkt = -1);   // Punkt: −1 okręt, 0 baza, 1 + i = atol Atole.Lista[i]
 
     readonly Random losKontaktu = new(31);
     public int KontaktyPrzekazane;
@@ -82,10 +82,7 @@ public partial class Systemy
         string godz = $"{(int)(Zegar / 3600) % 24:00}{(int)(Zegar / 60) % 60:00}";
         if (!RadarNadaje)
             return new(false, 0, 0, 0, "Radar: nie nadaje (POWER, lampy, OPERATE) — nie ma czego przekazać.");
-        if (RadarBeacon)
-            return new(false, 0, 0, 0, "Radar: tryb BEACON pokazuje tylko radiolatarnię bazy — echo okrętu widać w SEARCH.");
-        if (!CelNaRadarze(s))
-            return new(false, 0, 0, 0, "Radar: brak echa okrętu na ekranie (SEARCH, strojenie ok. 30 %, zakres) — nic do przekazania.");
+        if (!CelNaRadarze(s)) return ZglosPunkt(s, godz);
         double zakresMm = Kabina.ZakresyRadaru[K.Poz(i_("RADAR_ZAKRES"))];
         double wzgl = ((CelNamiarDeg + (losKontaktu.NextDouble() * 2 - 1) * 2) % 360 + 360) % 360;
         double odl = Math.Max(0.1, CelOdlM / 1852 + (losKontaktu.NextDouble() * 2 - 1) * 0.015 * zakresMm);
@@ -95,5 +92,33 @@ public partial class Systemy
         string m = $"Radar → nawigator, radio: echo okrętu, godz. {godz}: {wzgl:000}° od dziobu, {odl:F1} Mm; kurs {kurs:000}° → "
                  + $"namiar rzecz. {rzecz:000}°. Punkt na arkuszu (M); radio: meldunek o kontakcie.";
         return new(true, wzgl, rzecz, odl, m);
+    }
+
+    /// <summary>Znany punkt na ekranie (radiolatarnia w BEACON, w SEARCH statki bazy albo najbliższy atol) — z niego nawigator ma własną pozycję.</summary>
+    WynikKontaktu ZglosPunkt(Samolot s, string godz)
+    {
+        double zakresMm = Kabina.ZakresyRadaru[K.Poz(i_("RADAR_ZAKRES"))], zakres = zakresMm * 1852;
+        double tol = Kabina.TolerancjaStrojeniaRadaru(K.Wl(i_("RADAR_SW_5"))), pol = Kabina.PolSektoraRadaru(K.Wart(i_("RADAR_POKR_10"))) / Jedn.Deg;
+        bool Widac(double odl, double nam, double zasieg) => odl > 1500 && odl < zakres && odl < zasieg * RadarJakosc && (pol >= 179 || Math.Abs(nam) <= pol);
+        int punkt = -1; double d = 0, wz = 0; string co = "";
+        if (RadarBeacon)
+        {
+            if (Math.Abs(K.Wart(i_("RADAR_STROJ")) - 0.62) < tol && Widac(BazaOdlM, BazaNamiarDeg, 185000)) (punkt, d, wz, co) = (0, BazaOdlM, BazaNamiarDeg, "radiolatarnia bazy");
+            else return new(false, 0, 0, 0, "Radar: nie widać radiolatarni bazy (BEACON, strojenie ok. 62 %, większy zakres). Echo okrętu widać w SEARCH.");
+        }
+        else if (Math.Abs(K.Wart(i_("RADAR_STROJ")) - 0.30) < tol)
+        {
+            if (Widac(BazaOdlM, BazaNamiarDeg, 46000)) (punkt, d, wz, co) = (0, BazaOdlM, BazaNamiarDeg, "statki bazy");
+            for (int i = 0; i < Atole.Lista.Length; i++)
+            {
+                var a = Atole.Lista[i];
+                double odl = Math.Sqrt((a.X - s.Poz.X) * (a.X - s.Poz.X) + (a.Z - s.Poz.Z) * (a.Z - s.Poz.Z)), nam = NamiarWzgledny(s, new Radio.Stacja { X = a.X, Z = a.Z });
+                if (odl > a.Promien && Widac(odl, nam, ZasiegEcha(s.Poz.Y)) && (punkt < 0 || odl < d)) (punkt, d, wz, co) = (1 + i, odl, nam, $"środek atolu {(a.Nazwa == "" ? "bez nazwy" : a.Nazwa)}");
+            }
+        }
+        if (punkt < 0) return new(false, 0, 0, 0, "Radar: brak echa okrętu, bazy i atolu na ekranie (SEARCH, strojenie ok. 30 %, większy zakres). Bazę z daleka widać w BEACON.");
+        double wzgl = ((wz + (losKontaktu.NextDouble() * 2 - 1) * 2) % 360 + 360) % 360, mm = Math.Max(0.1, d / 1852 + (losKontaktu.NextDouble() * 2 - 1) * 0.015 * zakresMm);
+        double rzecz = (wzgl + (s.KursDeg + 360) % 360) % 360;
+        return new(true, wzgl, rzecz, mm, $"Radar → nawigator: {co}, godz. {godz}: namiar rzecz. {rzecz:000}°, {mm:F1} Mm. Pozycja na arkuszu (M) do przyjęcia.", punkt);
     }
 }
