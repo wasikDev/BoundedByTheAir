@@ -2216,7 +2216,7 @@ public partial class Gra : Node3D
                 {
                     if (celEl == IOgien) GasnicaOdruch();
                     if (d.Rodzaj == RodzajEl.Przelacznik) KlikKabiny(celEl, 1, true);
-                    else { przeciagany = celEl; przeciaganyV = sys.K.W[celEl]; if (d.Rodzaj == RodzajEl.Chwilowy) UstawElement(celEl, 1); }
+                    else { przeciagany = celEl; przeciaganyV = sys.K.W[celEl]; if (d.Rodzaj == RodzajEl.Chwilowy && celEl != IOgien) UstawElement(celEl, 1); }   // ogień: GasnicaKlatka, bo gasi strumień z gaśnicy w ręku
                 }
                 else if (kb.ButtonIndex == MouseButton.Right) { KlikKabiny(celEl, -1, d.N == 2); return; }
                 if (kb.ButtonIndex == MouseButton.Left) return;

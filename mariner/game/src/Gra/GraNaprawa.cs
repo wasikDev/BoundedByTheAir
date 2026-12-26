@@ -153,7 +153,7 @@ public partial class Gra
     }
 
     // ================================================================ gaśnica
-    int mojaGasnica = -1, pokazGasnice = -1; double pokazGasniceT; bool gasze; float celGaszenia;
+    int mojaGasnica = -1, pokazGasnice = -1; double pokazGasniceT; bool gasze; double gaszeT;
     CpuParticles3D strumien = null!; Node3D gasnicaWReku = null!;
     static readonly int IOgien = Kabina.I("OGIEN");
     static readonly int[] IGasnica = { Kabina.I("GASNICA_1"), Kabina.I("GASNICA_2"), Kabina.I("GASNICA_3"), Kabina.I("GASNICA_4") };
@@ -178,7 +178,7 @@ public partial class Gra
             if (d < bd) { bd = d; best = i; }
         }
         if (best < 0) { meldunki.Add(("Nie ma już pełnej gaśnicy w uchwycie.", czasGry)); return; }
-        if (bd < 2.2f)
+        if (bd < 2.4f)
         {
             if (mojaGasnica >= 0) UstawElement(IGasnica[mojaGasnica], 0);   // pusta wraca na miejsce
             UstawElement(IGasnica[best], 1);
@@ -191,14 +191,15 @@ public partial class Gra
     {
         if (czasGry > pokazGasniceT) pokazGasnice = -1;
         if (mojaGasnica >= 0 && !sys.K.Wl(IGasnica[mojaGasnica])) mojaGasnica = -1;   // ktoś odwiesił albo naprawiono wszystko
-        bool mam = mojaGasnica >= 0 && MojFotel() < 0 && Sprawny() && !KameraPoza;
-        var baza = doModelu.Basis * kamera.GlobalBasis; var kier = -baza.Z.Normalized();
+        bool mam = mojaGasnica >= 0 && Sprawny() && !KameraPoza;
+        var baza = doModelu.Basis * kamera.GlobalBasis; var kier = kursor ? (doModelu.Basis * kamera.ProjectRayNormal(GetViewport().GetMousePosition())).Normalized() : -baza.Z.Normalized();   // w fotelu celuje kursorem
         bool wolna = otwNaprawa < 0 && !hud.MenuWidoczne && !hud.Pisze && !hud.Apteczka.Otwarta && !hud.Rozkazy.Otwarte && (przeciagany == IOgien || przeciagany < 0 && (celEl < 0 || celEl == IOgien));
         bool psika = mam && t[Tel.Gasnica0 + mojaGasnica] > 0 && wolna && (Input.IsMouseButtonPressed(MouseButton.Left) || gasnicaTest);
         var cel = OgienWnetrza.Cel((int)t[Tel.PozarMiejsce], t[Tel.PozarKad]);
         bool trafia = false;
         if (psika && cel is { } c) { float d = (c - oko).Dot(kier); trafia = d is > 0.1f and < 2.9f && (c - oko - kier * d).Length() < 0.42f; }
-        if (mam && (psika && trafia) != gasze) { gasze = psika && trafia; UstawElement(IOgien, gasze ? 1 : 0); }
+        bool ma = psika && trafia;
+        if (mam && (ma != gasze || ma && !sys.K.Wl(IOgien) && czasGry > gaszeT)) { gasze = ma; gaszeT = czasGry + 0.25; UstawElement(IOgien, ma ? 1 : 0); }   // ktoś inny (bot) mógł puścić ogień w trakcie
         if (!mam && gasze) { gasze = false; UstawElement(IOgien, 0); }
 
         gasnicaWReku.Visible = mam && kamNaprawa <= 0;
