@@ -830,6 +830,22 @@ void fragment() {
     }
 
     public Vector3 PrzesuniecieModelu => model.Position;
+
+    /// <summary>Poszycie, śmigła i uzbrojenie (bez wnętrza) dostają dodatkową warstwę: tylko ją widzi kamera odbicia w wodzie.</summary>
+    public void OznaczPoszycie(uint warstwa)
+    {
+        foreach (var mi in Siatki(model))
+            if ((mi.Layers & 1u << (int)(SwiatloKabiny.WarstwaWnetrza - 1)) == 0) mi.Layers |= warstwa;
+    }
+
+    float lustroPoprz = float.NaN;
+    /// <summary>Wysokość lustra wody w układzie sceny: poszycie poniżej nie trafia do odbicia.</summary>
+    public void UstawLustro(float y)
+    {
+        if (Mathf.IsEqualApprox(y, lustroPoprz)) return;
+        lustroPoprz = y;
+        foreach (var sm in materialy.Values) sm.SetShaderParameter("lustro_wody", y);
+    }
     public Transform3D TransformModelu => model.GlobalTransform;
     public Node3D WezelModelu => model;
 
