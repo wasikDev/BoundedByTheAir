@@ -10,7 +10,7 @@ namespace Mariner.Gra;
 public partial class BazaWizual : Node3D
 {
     const string Kat = "res://assets/baza/";
-    const float ZasiegLudzi = 160, ZasiegRysowania = 9000, ZasiegWnetrza = 90;
+    const float ZasiegLudzi = 160, ZasiegRysowania = 9000, ZasiegWnetrza = 90, ZasiegLudziWnetrz = 40, ZasiegPokoju = 70;
     MeshInstance3D? lodz;
     OmniLight3D? lampaLodzi;
     /// <summary>Motorówka w rejsie (układ bazy); null = stoi przy pomoście.</summary>
@@ -24,7 +24,7 @@ public partial class BazaWizual : Node3D
     MapaOdprawy mapa = null!; TablicaOdprawy tablica = null!; SubViewport vpMapa = null!, vpTablica = null!;
     readonly List<OmniLight3D> lampyBaraku = new(), lampyMola = new();
     ShaderMaterial? klosz; StandardMaterial3D matLampa = null!;
-    readonly List<(Node3D A, Vector3 Poz, float Yaw, bool Siedzi, float Faza)> ludzie = new();
+    readonly List<(Node3D A, Vector3 Poz, float Yaw, bool Siedzi, float Faza, float H, bool WSrodku)> ludzie = new();
     Node3D oficer = null!;
     string stanTablicy = ""; int kopiaZa = -1;   // klatek do przepisania rysunków na tekstury z mipmapami (bez nich litery migoczą z daleka)
     StandardMaterial3D matMapa = null!, matTablica = null!;
@@ -43,7 +43,14 @@ public partial class BazaWizual : Node3D
         vpTablica.AddChild(tablica = new TablicaOdprawy { Size = new Vector2(1100, 817) }); AddChild(vpTablica);
         var maty = new Dictionary<string, Material> { ["lampa"] = matLampa,
             ["szklo"] = new StandardMaterial3D { AlbedoColor = new Color(0.03f, 0.04f, 0.045f), Roughness = 0.12f, MetallicSpecular = 0.7f },
-            ["plakat"] = Plaski(GD.Load<Texture2D>(Kat + "plakaty.png")), ["druk"] = Plaski(GD.Load<Texture2D>(Kat + "druki.png")), ["MAPA"] = matMapa = Plaski(vpMapa.GetTexture()), ["TABLICA"] = matTablica = Plaski(vpTablica.GetTexture()) };
+            ["plakat"] = Plaski(GD.Load<Texture2D>(Kat + "plakaty.png")), ["druk"] = Plaski(GD.Load<Texture2D>(Kat + "druki.png")), ["druk2"] = Plaski(GD.Load<Texture2D>(Kat + "druki2.png")),
+            ["szyba"] = new StandardMaterial3D { AlbedoColor = new Color(0.75f, 0.82f, 0.80f, 0.10f), Transparency = BaseMaterial3D.TransparencyEnum.Alpha, Roughness = 0.08f, MetallicSpecular = 0.6f, CullMode = BaseMaterial3D.CullModeEnum.Disabled },
+            ["MAPA"] = matMapa = Plaski(vpMapa.GetTexture()), ["TABLICA"] = matTablica = Plaski(vpTablica.GetTexture()) };
+        foreach (var (n, roz) in EkranBazy.Rozmiary)
+        {
+            var vp = new SubViewport { Size = roz, Disable3D = true, RenderTargetUpdateMode = SubViewport.UpdateMode.Disabled }; var e = new EkranBazy { Ktory = n, Size = roz }; vp.AddChild(e); AddChild(vp);
+            var mat = Plaski(vp.GetTexture()); maty[n] = mat; ekrany.Add(new Ekran { E = e, Vp = vp, Mat = mat });
+        }
         foreach (var n in m.FindChildren("*", "MeshInstance3D", true, false))
         {
             var mi = (MeshInstance3D)n; string nazwa = mi.Name;
@@ -53,20 +60,22 @@ public partial class BazaWizual : Node3D
                 if (!maty.TryGetValue(mt, out var mat)) maty[mt] = mat = Material(mt);
                 mi.SetSurfaceOverrideMaterial(i, mat);
             }
-            bool wnetrze = nazwa is "MAPA" or "TABLICA";
-            mi.VisibilityRangeEnd = wnetrze ? ZasiegWnetrza : nazwa is "DROBIAZGI" or "NAMIOTY" or "LODZ" ? 3000 : ZasiegRysowania;
+            bool wnetrze = nazwa is "MAPA" or "TABLICA" || EkranBazy.Rozmiary.ContainsKey(nazwa), pokoj = nazwa.StartsWith("WN_");
+            foreach (var e in ekrany) if (e.E.Ktory == nazwa) e.Gdzie = mi.Transform * mi.GetAabb().GetCenter();
+            mi.VisibilityRangeEnd = pokoj ? ZasiegPokoju : wnetrze ? ZasiegWnetrza : nazwa is "DROBIAZGI" or "NAMIOTY" or "LODZ" ? 3000 : ZasiegRysowania;
             if (wnetrze || nazwa == "NAWIERZCHNIA") mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.Off;
             if (nazwa == "LODZ") lodz = mi;
         }
         foreach (var (x, y, z, e) in new[] { (-4.3f, 2.05f, 0f, 1f), (-0.6f, 2.05f, 0f, 1f), (3.1f, 2.05f, 0f, 1f), (6.6f, 2.25f, 0f, 0.55f) })
             lampyBaraku.Add(Lampa(new Vector3(84 + x, 2.75f + y, 40 + z), 7, e));
+        foreach (var l in BazaWnetrza.Lampy) { var o = Lampa(new Vector3((float)l[0], (float)l[1], (float)l[2]), 6.5f, (float)l[3]); o.DistanceFadeBegin = 45; o.DistanceFadeLength = 20; lampyBaraku.Add(o); }
         foreach (float x in new[] { 40f, 14, -12, -38, -64, -83 }) lampyMola.Add(Lampa(new Vector3(x, 5.95f, 58.8f), 17, 1));
         lampyMola.Add(Lampa(new Vector3(66, 6.05f, 58.1f), 17, 1)); lampyMola.Add(Lampa(new Vector3(76.0f, 5.05f, 40), 9, 0.45f));   // słup przy wejściu na molo, lampa nad drzwiami baraku
         if (DisplayServer.GetName() == "headless") return;
         // oficer przy mapie, czterej lotnicy na ławkach, sternik w motorówce (rozmieszczenie zgadnięte)
         oficer = Czlowiek("oficer", "oficer", V(BazaLadowa.Oficer), Mathf.Pi / 2, false);
-        Czlowiek("Miller", "lotnik", new Vector3(80.36f, 2.75f, 37.9f), -Mathf.Pi / 2, true); Czlowiek("Olsen", "lotnik", new Vector3(80.36f, 2.75f, 38.8f), -Mathf.Pi / 2, true);
-        Czlowiek("Kelly", "lotnik", new Vector3(82.6f, 2.75f, 41.5f), -Mathf.Pi / 2, true); Czlowiek("Novak", "lotnik", new Vector3(84.84f, 2.75f, 38.3f), -Mathf.Pi / 2, true);
+        foreach (var (x, z, kto, rola) in BazaLadowa.Odprawieni) Czlowiek(kto, rola, new Vector3((float)x, 2.75f, (float)z), -Mathf.Pi / 2, true);
+        foreach (var (kto, rola, x, y, z, yaw, siedzi, hs) in BazaWnetrza.Ludzie) Czlowiek(kto, rola, new Vector3((float)x, (float)y, (float)z), (float)yaw, siedzi, (float)hs, true);
         // przy łaziku dwóch lotników rozmawia, na molo marynarz pilnuje skrzyń, przy biurze stoi jeszcze jeden
         Czlowiek("Baker", "lotnik", new Vector3(68.35f, 2.5f, 43.7f), Mathf.Pi * 0.80f, false); Czlowiek("Reed", "oficer", new Vector3(69.0f, 2.5f, 44.75f), -Mathf.Pi * 0.12f, false);
         Czlowiek("Walsh", "sternik", new Vector3(-28.7f, 2.6f, 59.6f), -Mathf.Pi * 0.45f, false); Czlowiek("Doyle", "sternik", new Vector3(48.9f, 2.5f, 33.2f), -Mathf.Pi * 0.7f, false);
@@ -78,6 +87,19 @@ public partial class BazaWizual : Node3D
         if (lodz != null) { var s = Czlowiek("Hayes", "sternik", new Vector3(-0.45f, 0.14f, 0.55f), Mathf.Pi / 2, false); s.Reparent(lodz, false); }
     }
 
+    class Ekran { public EkranBazy E = null!; public SubViewport Vp = null!; public StandardMaterial3D Mat = null!; public Vector3 Gdzie; public string Stan = "?"; public int Kopia = -1; }
+    readonly List<Ekran> ekrany = new(); Vector3 kamT;
+    /// <summary>Świeże dane dla tablic we wnętrzach (Gra.DaneTablic); rysują się tylko te, które widać z bliska i które się zmieniły.</summary>
+    public void Tablice(DaneBazy d)
+    {
+        foreach (var e in ekrany)
+        {
+            e.E.D = d; if (e.Gdzie.DistanceTo(kamT) > 30 || e.Kopia > 0) continue;
+            e.E.Przygotuj(); string st = e.E.Stan(); if (st == e.Stan) continue;
+            e.Stan = st; e.E.QueueRedraw(); e.Vp.RenderTargetUpdateMode = SubViewport.UpdateMode.Once; e.Kopia = 3;
+        }
+    }
+
     static Vector3 V(W3 w) => new((float)w.X, (float)w.Y, (float)w.Z);
 
     OmniLight3D Lampa(Vector3 p, float zasieg, float sila)
@@ -86,11 +108,11 @@ public partial class BazaWizual : Node3D
         l.SetMeta("sila", sila); AddChild(l); return l;
     }
 
-    Node3D Czlowiek(string nazwa, string rola, Vector3 p, float yaw, bool siedzi)
+    Node3D Czlowiek(string nazwa, string rola, Vector3 p, float yaw, bool siedzi, float h = 0.46f, bool wSrodku = false)
     {
         var a = ZrobCzlowieka!(nazwa, rola);
         a.Position = p; a.Rotation = new Vector3(0, yaw, 0); AddChild(a);
-        ludzie.Add((a, p, yaw, siedzi, nazwa.Length * 1.7f + p.X)); return a;
+        ludzie.Add((a, p, yaw, siedzi, nazwa.Length * 1.7f + p.X, h, wSrodku)); return a;
     }
 
     public static ShaderMaterial Material(string n)
@@ -117,6 +139,8 @@ public partial class BazaWizual : Node3D
     {
         if (lodz == null) return;
         double odl = Math.Sqrt((kam.X - 30) * (kam.X - 30) + (kam.Z - 40) * (kam.Z - 40)) + Math.Max(0, kam.Y - 20);
+        kamT = V(kam);
+        foreach (var e in ekrany) if (e.Kopia > 0 && --e.Kopia == 0 && DisplayServer.GetName() != "headless") ZMipmapami(e.Mat, e.Vp);
         bool blisko = odl < 3200, ciemno = zegar >= 0 && Pogoda.Ciemno(zegar);
         if (odl < 20000) Flota.Aktualizuj(czasFal, czas, (float)GetProcessDeltaTime());
         // motorówka: średnia fali z trzech miejsc
@@ -151,11 +175,11 @@ public partial class BazaWizual : Node3D
             else if (kopiaZa > 0 && --kopiaZa == 0 && DisplayServer.GetName() != "headless") { ZMipmapami(matMapa, vpMapa); ZMipmapami(matTablica, vpTablica); }
         }
         bool widac = odl < ZasiegLudzi, wLodzi = kam.X - lodz.Position.X is > -400 and < 400 && kam.Z - lodz.Position.Z is > -400 and < 400;
-        foreach (var (a, p, yaw, siedzi, faza) in ludzie)
+        foreach (var (a, p, yaw, siedzi, faza, hs, wSrodku) in ludzie)
         {
-            bool w = widac || wLodzi && a.GetParent() == lodz; a.Visible = w; if (!w) continue;
+            bool w = widac || wLodzi && a.GetParent() == lodz; if (wSrodku) w &= V(kam).DistanceTo(p) < ZasiegLudziWnetrz; a.Visible = w; if (!w) continue;
             float f = (float)czas + faza;
-            if (siedzi) Usadz(a, p, f, mowi != null);
+            if (siedzi) Usadz(a, p, f, mowi != null && !wSrodku, hs);
             else if (a == oficer) Mow(a, f, mowi);
             else if (a.GetParent() == lodz) Sternik(a, f);
             else Swobodnie(a, f);
@@ -164,9 +188,9 @@ public partial class BazaWizual : Node3D
 
     static void Obroc(Node3D a, string n, float x, float y = 0, float z = 0) { if (a.GetNodeOrNull<Node3D>(n) is { } w) w.Rotation = new Vector3(x, y, z); }
 
-    static void Usadz(Node3D a, Vector3 p, float f, bool slucha)
-    {   // siedzisko 0,46 m; dłonie na udach, od czasu do czasu ruch głowy
-        const float HBiodra = 0.95f, Siedz = 0.46f + 0.09f;
+    public static void Usadz(Node3D a, Vector3 p, float f, bool slucha, float siedzisko = 0.46f, (float Yaw, float Pitch)? wzrok = null)
+    {   // dłonie na udach, od czasu do czasu ruch głowy
+        const float HBiodra = 0.95f; float Siedz = siedzisko + 0.09f;
         a.Position = p + new Vector3(0, Siedz - HBiodra, 0);
         foreach (var l in new[] { "L", "P" })
         {
@@ -175,6 +199,7 @@ public partial class BazaWizual : Node3D
             Obroc(a, "Biodra/Reka" + l, 0.30f, 0, zn * 0.05f); Obroc(a, $"Biodra/Reka{l}/Przedramie", 0.85f);
         }
         Obroc(a, "Biodra", -0.13f + 0.012f * Mathf.Sin(f * 1.5f));
+        if (wzrok is { } wz) { Obroc(a, "Biodra/Glowa", 0.10f + 0.7f * wz.Pitch, wz.Yaw); return; }
         float rozgl = slucha ? 0.12f : 0.55f;
         Obroc(a, "Biodra/Glowa", 0.10f + 0.05f * Mathf.Sin(f * 0.31f), rozgl * Mathf.Sin(f * 0.23f) * Mathf.Sin(f * 0.11f + 1));
     }

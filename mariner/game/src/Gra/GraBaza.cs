@@ -15,6 +15,7 @@ public partial class Gra
     bool fotelPoBazie;              // stanowisko wybrane w menu zajmuje dopiero po dopłynięciu
     List<ZdanieOdprawy>? odprawa; int zdanieNr = -1; double zdanieT, zdanieCzeka; bool odprawaByla;
     string bazaUjecia = ""; int bazaUjNr = -1, bazaUjKlatki;
+    Node3D? ujecieSiedzi;
     Label? napisOdprawy;
     readonly GlosOficera glosOficera = new();
 
@@ -38,6 +39,7 @@ public partial class Gra
     {
         if (zew == null || ostatniaTel is not { } t || t.Length < Tel.Ile) return;
         KrokProbyRejsu(dt);
+        KrokTablic(dt, t);   // GraWnetrza.cs
         KrokPowrotu(dt, t);   // GraPowrot.cs: motorówka po załogę
         if (bazaCzeka)
         {
@@ -122,14 +124,20 @@ public partial class Gra
         if (bazaUjecia == "") return false;
         var l = bazaUjecia.Split(';');
         if (bazaUjNr < 0 && czasGry >= czekaj && wyspy.Gotowe) { bazaUjNr = 0; bazaUjKlatki = 0; }
-        else if (bazaUjNr >= 0 && ++bazaUjKlatki > 7)
+        else if (bazaUjNr >= 0 && ++bazaUjKlatki > 9)
         {
             GetViewport().GetTexture().GetImage().SavePng(zrzut.Replace(".png", $"_{bazaUjNr}.png")); GD.Print($"UJECIE_BAZY {bazaUjNr}"); bazaUjKlatki = 0;
             if (++bazaUjNr >= l.Length) { GD.Print("ZRZUT baza koniec"); bazaUjecia = ""; GetTree().Quit(); return false; }
         }
+        hud.Visible = false;
         var p = Array.ConvertAll(l[Math.Max(0, bazaUjNr)].Split(','), x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture));
         poz = BazaLadowa.Swiat(new W3(p[0], p[1], p[2])); b = new Basis(Vector3.Up, (float)(-p[3] * Jedn.Deg)) * new Basis(Vector3.Right, (float)(p[4] * Jedn.Deg));
         if (bazaPoLocie && raport == null) { raport = RaportDemo(); raport.Atak = StanAtaku.Zatopiony; raport.WynikZameldowany = true; omow.R = raport; }
+        if (p.Length > 6)
+        {   // siódma liczba: ktoś siedzi na miejscu o tym numerze (BazaLadowa.Siedzenia)
+            if (ujecieSiedzi == null) { ujecieSiedzi = ZrobAwatar("Kowalski"); wnetrze.AddChild(ujecieSiedzi); }
+            int nr = (int)p[6]; AwatarWSwiecie(ujecieSiedzi, PozaSamolotem.KodSiedzi, BazaLadowa.Swiat(BazaLadowa.Siedzenia[nr].Poz), (float)BazaLadowa.Siedzenia[nr].Yaw - KursKlatki() + 0.5f, 0, nr, 1, false);
+        }
         int zd = p.Length > 5 ? (int)p[5] : -1; zdanieNr = zd; zdanieT = 0; zdanieCzeka = 1e9;
         return true;
     }

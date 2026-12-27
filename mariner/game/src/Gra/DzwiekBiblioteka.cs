@@ -8,6 +8,7 @@
 // kadłuba przy przeciążeniu, wiatr, linki sterów (wolant i kolumna), silnik klap, pompa paliwa, kroki.
 // Brak pliku = ten element milczy (a synteza gra jak dawniej, jeśli nie ma żadnego nagrania silnika).
 using System;
+using System.Collections.Generic;
 using Godot;
 using Mariner.Audio;
 using Mariner.Sim;
@@ -327,8 +328,37 @@ public partial class Dzwiek
     }
 
     /// <summary>Jeden krok własnej postaci (woła Gra co ~0,7 m drogi).</summary>
+    readonly Dictionary<BazaLadowa.Podloze, AudioStream?[]> krokiPodloza = new(); int krokPodlozaNr = -1;
+    static readonly (BazaLadowa.Podloze P, string Plik, int Ile, float Db)[] KrokiPlik =
+    { (BazaLadowa.Podloze.Koral, "krok_koral_", 5, -15), (BazaLadowa.Podloze.Deski, "krok_deski_", 5, -13), (BazaLadowa.Podloze.Beton, "krok_beton_", 5, -16), (BazaLadowa.Podloze.Trawa, "krok_trawa_", 4, -18), (BazaLadowa.Podloze.Woda, "krok_woda_", 3, -14) };   // głośność na słuch (zgadnięta)
+
+    (AudioStream? S, float Db) NagranieKroku(BazaLadowa.Podloze p)
+    {
+        var d = Array.Find(KrokiPlik, x => x.P == p);
+        if (!krokiPodloza.TryGetValue(p, out var l)) { l = new AudioStream?[d.Ile]; for (int i = 0; i < d.Ile; i++) l[i] = Nagranie($"{d.Plik}{i}", false); krokiPodloza[p] = l; }
+        int n = losKrok.Next(l.Length); if (n == krokPodlozaNr) n = (n + 1) % l.Length; krokPodlozaNr = n;
+        return (l[n], d.Db);
+    }
+
+    /// <summary>Krok gracza na lądzie: nagranie zależy od podłoża, w biegu mocniejsze.</summary>
+    public void Krok(BazaLadowa.Podloze p, double sila)
+    {
+        if (krokGracz == null) return;
+        var (s, db) = NagranieKroku(p); if (s == null) return;
+        krokGracz.Stream = s; krokGracz.VolumeDb = db + Mathf.LinearToDb((float)sila); krokGracz.PitchScale = (float)(0.94 + 0.12 * losKrok.NextDouble()); krokGracz.Play();
+    }
+
+    /// <summary>Krok kogoś innego: dźwięk wychodzi z jego stóp.</summary>
+    public void KrokObok(Node3D kto, BazaLadowa.Podloze p, double sila)
+    {
+        var (s, db) = NagranieKroku(p); if (s == null) return;
+        if (kto.GetNodeOrNull<AudioStreamPlayer3D>("Stopy") is not { } g) kto.AddChild(g = new AudioStreamPlayer3D { Name = "Stopy", Bus = Ustawienia.SzynaEfekty, UnitSize = 3, MaxDistance = 35 });
+        g.Stream = s; g.VolumeDb = db + 8 + Mathf.LinearToDb((float)sila); g.PitchScale = (float)(0.94 + 0.12 * losKrok.NextDouble()); g.Play();
+    }
+
     public void Krok()
     {
+        if (krokGracz != null) krokGracz.VolumeDb = -14;
         if (krokGracz == null) return;
         int n = losKrok.Next(kroki.Length);
         if (n == krokNr) n = (n + 1) % kroki.Length;

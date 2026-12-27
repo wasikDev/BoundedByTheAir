@@ -78,7 +78,16 @@ public partial class Gra
         float yawS = KursKlatki() + yaw, droga = (float)Math.Sqrt((p.X - przed.X) * (p.X - przed.X) + (p.Z - przed.Z) * (p.Z - przed.Z));
         UstawAwatar(a, -1, Vector3.Zero, yawS, kod == PozaSamolotem.KodPlywa ? 0 : pitch, true);
         if (kod == PozaSamolotem.KodPlywa) UlozPlywaka(a, yawS, dt > 1e-5f && droga < 3 ? droga / dt : 0, dt);
-        else if (kod == PozaSamolotem.KodLad) KrokiAwatara(a, droga < 2 && !NaLodzi(p) ? droga : 0);
+        else if (kod == PozaSamolotem.KodLad)
+        {
+            float ile = droga < 2 && !NaLodzi(p) ? droga : 0; KrokiAwatara(a, ile);
+            KrokInnego(a, id, p, ile, dt > 1e-5f ? ile / dt : 0);   // GraWnetrza.cs
+        }
+        else if (kod == PozaSamolotem.KodSiedzi)
+        {   // miejsce i kierunek z tabeli siedzeń, z sieci tylko dokąd patrzy
+            var sd = BazaLadowa.Siedzenia[Math.Clamp((int)nap, 0, BazaLadowa.Siedzenia.Count - 1)];
+            a.Basis = new Basis(Vector3.Up, (float)sd.Yaw); BazaWizual.Usadz(a, Vector3.Zero, (float)czasGry + id % 7, false, (float)sd.H, (Mathf.Clamp(Mathf.Wrap(yawS - (float)sd.Yaw, -Mathf.Pi, Mathf.Pi), -1.2f, 1.2f), pitch));
+        }
         else
         {
             bool wisi = kod == PozaSamolotem.KodSpadochron && nap > 0.25f;

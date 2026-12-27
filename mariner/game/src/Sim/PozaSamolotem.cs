@@ -58,7 +58,7 @@ public class PozaSamolotem
 
     // postawa w sieci (InfoGracza.Postawa); 0–9 zajmuje PostawaZalogi.Kod
     public const byte KodStoi = 10, KodLowi = 11, KodPlywa = 12, KodRyba = 13;   // 13: stoi i trzyma rybę
-    public const byte KodSpada = 14, KodSpadochron = 15, KodLad = 16, KodTratwa = 17;   // 12, 14–16: położenie w świecie (InfoGracza.Srodek), nie w układzie samolotu
+    public const byte KodSpada = 14, KodSpadochron = 15, KodLad = 16, KodTratwa = 17, KodSiedzi = 18;   // 18: siedzi w bazie, Obnizenie = numer miejsca (BazaLadowa.Siedzenia); 12, 14–18: położenie w świecie (InfoGracza.Srodek), nie w układzie samolotu
     public static bool KodSwiata(byte kod) => kod is KodPlywa or >= KodSpada;
 
     public const double Chod = 1.2;              // m/s, mokra blacha — wolniej niż w kadłubie (1,4)
@@ -101,6 +101,9 @@ public class PozaSamolotem
     public Func<W3, bool>? Brak;   // czy tej części samolotu już nie ma (urwane skrzydło)
     public bool Zrzucony;        // w tej klatce samolot ruszył i zrzucił stojącego
     public double Droga;         // m przebyte w tej klatce (kroki, ruchy pływaka)
+    public int Siedzi = -1;      // numer miejsca w BazaLadowa.Siedzenia, −1 = stoi
+    double siad; bool wstaje; W3 skad;   // 0 stoi, 1 siedzi; miejsce, z którego usiadł i na które wstanie
+    const double CzasSiadania = 0.45;    // s
     public Func<double, double> Ugiecie = _ => 0;   // ugięcie skrzydła w x, m
 
     readonly PowierzchniaGory gora; readonly Geometria geo;
@@ -198,13 +201,34 @@ public class PozaSamolotem
         if (wWodzie) { Swiat = new W3(Swiat.X, woda(Swiat.X, Swiat.Z), Swiat.Z); M = r.Model(Swiat); }
     }
 
-    public void Reset() { S = Stan.Wewnatrz; V = W3.Zero; Linka = zGory = false; CzasOtwarcia = Plusk = Uderzenie = 0; }
+    /// <summary>Oczy nad stopami na lądzie: stojącego, siedzącego (biodra 9 cm nad siedziskiem) i w ruchu między tymi pozycjami.</summary>
+    public double OczyNadStopami(double stojac, double biodraOczy) => Siedzi < 0 ? stojac : stojac + (BazaLadowa.Siedzenia[Siedzi].H + 0.09 + biodraOczy - stojac) * Gladko(siad);
+    static double Gladko(double t) => t * t * (3 - 2 * t);
+
+    /// <summary>Siada na miejscu nr w bazie; wstaje tam, skąd usiadł.</summary>
+    public bool Usiadz(int nr)
+    {
+        if (S != Stan.NaLadzie || Siedzi >= 0 || nr < 0 || nr >= BazaLadowa.Siedzenia.Count) return false;
+        Siedzi = nr; siad = 0; wstaje = false; skad = Swiat; V = W3.Zero; return true;
+    }
+    public void Wstan() { if (Siedzi >= 0) wstaje = true; }
+
+    void KrokSiedzi(double dt, Rama r, W3 ruch)
+    {
+        if (ruch.Dl > 0.1 && siad >= 1) wstaje = true;
+        siad = Math.Clamp(siad + (wstaje ? -dt : dt) / CzasSiadania, 0, 1);
+        var c = BazaLadowa.Swiat(BazaLadowa.Siedzenia[Siedzi].Poz); double t = Gladko(siad);
+        Swiat = skad + (c - skad) * t; M = r.Model(Swiat);
+        if (wstaje && siad <= 0) { Siedzi = -1; wstaje = false; }
+    }
+
+    public void Reset() { Siedzi = -1; S = Stan.Wewnatrz; V = W3.Zero; Linka = zGory = false; CzasOtwarcia = Plusk = Uderzenie = 0; }
 
     /// <summary>Na lądzie w punkcie świata (początek misji w bazie).</summary>
     public void PostawNaLadzie(W3 s, Rama r) { Reset(); S = Stan.NaLadzie; Swiat = s; M = r.Model(s); }
 
     /// <summary>Stoi w motorówce (Sim/Rejs.cs): stopy tam, gdzie pokład, bez własnego ruchu.</summary>
-    public void Wioz(W3 stopy, Rama r) { S = Stan.NaLadzie; V = W3.Zero; Swiat = stopy; M = r.Model(stopy); Droga = Plusk = Uderzenie = PrzeciazenieLinek = 0; Zrzucony = false; }
+    public void Wioz(W3 stopy, Rama r) { Siedzi = -1; S = Stan.NaLadzie; V = W3.Zero; Swiat = stopy; M = r.Model(stopy); Droga = Plusk = Uderzenie = PrzeciazenieLinek = 0; Zrzucony = false; }
 
     /// <summary>Siedzi w tratwie (Gra/GraTratwa.cs): biodra w świecie, bez własnego ruchu.</summary>
     public void WTratwie(W3 biodra, Rama r) { S = Stan.Tratwa; V = W3.Zero; Swiat = biodra; M = r.Model(biodra); Linka = zGory = false; Droga = Plusk = Uderzenie = PrzeciazenieLinek = 0; Zrzucony = false; }
@@ -322,6 +346,7 @@ public class PozaSamolotem
     /// <summary>Chodzenie po wysepce i brodzenie po rafie; głębiej płynie.</summary>
     void KrokLad(double dt, Rama r, W3 ruch, bool szybko, double mn, Func<double, double, double> woda)
     {
+        if (Siedzi >= 0) { KrokSiedzi(dt, r, ruch); return; }
         // rozpęd i hamowanie ok. 0,15 s; bieg (Shift) tylko na lądzie
         double v = (szybko ? BiegLad : ChodLad) * mn, k = Math.Min(1, dt / 0.15);
         V = new W3(V.X + (ruch.X * v - V.X) * k, 0, V.Z + (ruch.Z * v - V.Z) * k);
@@ -391,5 +416,5 @@ public class PozaSamolotem
     }
 
     /// <summary>Kod postawy do sieci (0 = w środku).</summary>
-    public byte Kod(bool lowi) => S switch { Stan.Wewnatrz => 0, Stan.Plywa => KodPlywa, Stan.NaLadzie => KodLad, Stan.Tratwa => KodTratwa, Stan.Spada => Otwarty ? KodSpadochron : KodSpada, _ => lowi ? KodLowi : KodStoi };
+    public byte Kod(bool lowi) => S switch { Stan.Wewnatrz => 0, Stan.Plywa => KodPlywa, Stan.NaLadzie => Siedzi >= 0 && !wstaje ? KodSiedzi : KodLad, Stan.Tratwa => KodTratwa, Stan.Spada => Otwarty ? KodSpadochron : KodSpada, _ => lowi ? KodLowi : KodStoi };
 }

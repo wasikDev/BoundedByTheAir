@@ -56,6 +56,7 @@ public class Rejs
     readonly W3 celPlan; readonly double kursPlan;
     W3 cel; double kursCel;
 
+    public IReadOnlyList<W3> Droga => droga;
     /// <summary>Środek łodzi w układzie bazy, na poziomie morza.</summary>
     public W3 Poz { get; private set; }
     /// <summary>Kurs dziobu, stopnie.</summary>

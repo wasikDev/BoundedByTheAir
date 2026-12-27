@@ -30,6 +30,22 @@ do trwającego lotu, trafia od razu na pokład.
 
 Każdy gracz płynie sam, oficer mówi do każdego osobno, z tego samego raportu. Raport w sieci ma teraz stan ran załogi i wynik wodowania awaryjnego (`RaportMisji.Wersja` 4, `Siec.Protokol` 16).
 
+## Wnętrza, siadanie, kroki (od 2026-12-27)
+Zasada: działa się tam, gdzie się stoi, jedyna czynność to siadanie. Każdy budynek pokazuje prawdziwy stan gry, więc jest po co wejść.
+
+| Budynek | Co w nim jest |
+|---|---|
+| Biuro kapitana portu (44; 32) | mapa kotwicowiska: okręty, PBM-y, nasz samolot i droga motorówki; tablica ruchu w porcie z kursem startu; ławki na werandzie z widokiem na lagunę |
+| Barak załogi (106; 60) | lista stanowisk (gracze, boty, wolne) i dziennik własnych lotów (`user://dziennik_lotow.json`, wpis po każdym raporcie końcowym) |
+| Mesa (106; −10) | tablica wyników: suma z dziennika lotów; stoły, wydawka, kuchnia polowa |
+| Barak meteo (106; −22) | mapa pogody z frontem, gdy idzie zmiana, i prognoza wiatru godzina po godzinie. Kto stoi przy tablicy wiatrów 2 s, ten przepisuje świeżą prognozę na kartkę nawigatora, jeśli jego jest starsza niż 30 min |
+| Spadochroniarnia (106; −34) | czasza na stole, spadochrony, tratwa; tablica, jak opuścić samolot, z klawiszami domyślnymi |
+
+- **F** przy ławce, krześle albo koi siada, **F** albo WASD wstaje w miejscu, z którego się usiadło. Miejsca z ludźmi z bazy i zajęte przez graczy są pomijane; gdy dwóch usiądzie naraz, zostaje ten z niższym numerem gracza. Odprawy i omówienia można słuchać na siedząco.
+- Kroki: koral, deski, beton, trawa i woda mają osobne nagrania; w biegu dłuższy i głośniejszy krok. Kroki innych graczy słychać z ich miejsca.
+- Sieć: postawa 18 (Obnizenie = numer miejsca), polecenie `PolKartka`, `Siec.Protokol` 18.
+- Hangar zostaje zamknięty.
+
 ## Kod i model
 | Plik | Co robi |
 |---|---|
@@ -44,10 +60,13 @@ Każdy gracz płynie sam, oficer mówi do każdego osobno, z tego samego raportu
 | `src/Gra/TrawaBazy.cs`, `shadery/trawa.gdshader` | kępki trawy do 34 m od kamery; plamy piachu wspólne z gruntem (`shadery/grunt.gdshaderinc`); gęstość wg ustawienia cząstek |
 | `src/Gra/FlotaWizual.cs` | cztery niszczyciele na kotwicy i pięć PBM-ów na bojach (dziobem do wiatru, na fali) |
 | `tools/models/flota/*.py` | `pbm_boja.py` (z PBM3D_gra.glb, bez wnętrza, 53 tys. trójkątów; po zmianie modelu samolotu puścić ponownie) i `niszczyciel.py` (Fletcher, 2 malowania) |
+| `src/Sim/BazaWnetrza.cs` | plik generowany przez `baza.py`: przeszkody, miejsca do siedzenia, lampy i ludzie we wnętrzach |
+| `src/Gra/GraWnetrza.cs`, `src/Gra/BazaEkrany.cs` | siadanie, kroki, dziennik lotów; rysunki tablic (rysują się tylko z bliska i po zmianie) |
+| `tools/models/baza/wnetrza.py`, `czesci.py`, `druki2.py` | wnętrza baraków i biura, wspólne części, druki i etykiety; zacienienie zakamarków w `siatka.zakamarki` |
 | `src/Gra/GraBaza.cs` | przebieg, podpowiedzi, napisy |
-| `tools/models/baza/*.py` | tekstury, nadruki i `BAZA.glb` (`python3 tekstury.py; python3 druki.py; python3 plakaty.py; python3 baza.py`, bpy 5.3) |
+| `tools/models/baza/*.py` | tekstury, nadruki i `BAZA.glb` (`python3 tekstury.py; python3 druki.py; python3 druki2.py; python3 plakaty.py; python3 baza.py`, bpy 5.3) |
 
-Wymiary w `BazaLadowa.cs` są przepisane z `baza.py`: po zmianie modelu poprawić oba. Alfa koloru wierzchołka = światło nieba
+Wymiary w `BazaLadowa.cs` są przepisane z `baza.py`: po zmianie modelu poprawić oba (wnętrza przepisują się same). Próba siadania i kartki wiatru bez okna: `--baza_siad=x,z` z `--solo`, `--host` albo `--polacz=`; siódma liczba w `--baza_ujecia` sadza człowieka na miejscu o tym numerze. Alfa koloru wierzchołka = światło nieba
 policzone w `baza.py`. Test: `dotnet run -- baza`. Zrzuty: `--baza_ujecia=x,y,z,kurs,pochylenie,zdanie;…` z `--zrzut=plik.png`. Rejs: `--rejs_ujecia=metr,odchylenie,pochylenie;…` (ujemny metr = tyle do końca) i próba całej drogi bez okna `--headless --time-scale 6 -- --solo --rejs_proba`. Droga powrotna: `--rejs_powrot` do ujęć, `--baza_po_locie --koniec_misji=0.2` do zrzutów omówienia w baraku, cały koniec misji `--headless --time-scale 6 -- --solo --powrot_proba` (albo `=dumbo`).
 
 ## Źródła
@@ -60,6 +79,8 @@ treść i tempo odprawy, postać oficera i załogi na ławkach, trawa (gatunek, 
 liczba i miejsca okrętów i samolotów w lagunie, szczegóły i odcienie niszczycieli (wymiary: 114,8 × 12,1 m; bez numerów burtowych), boje,
 miejsce kotwiczenia samolotu załogi, prędkość motorówki (23 kt), jej przechyły, skąd i po jakim czasie podpływa po misji (260 m, 4 s), czas do ratunku (7 s), wagi oceny lotu, treść omówienia, ślad na wodzie, lampka przy kompasie, głośność silnika.
 
+Wnętrza: przeznaczenie czterech baraków, układ i wyposażenie, imiona ludzi, barwy, natężenie lamp i słabe światło odbite od podłogi, izobary na mapie pogody (rysunek, nie obliczenie), wartości w tabeli pływów, jadłospis;
+głośność i rytm kroków (0,7 m w chodzie, 1,05 m w biegu), zasięg siadania 1,1 m, czas siadania 0,45 s, próg 30 min dla kartki wiatru.
+
 ## Nie ma jeszcze
-Osobnych odgłosów kroków, siadania na ławce,
-wchodzenia do biura i pozostałych baraków, zderzeń samolotu z okrętami i PBM-ami w lagunie.
+Wnętrza hangaru, zderzeń samolotu z okrętami i PBM-ami w lagunie.
