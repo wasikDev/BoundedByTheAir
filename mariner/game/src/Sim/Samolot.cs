@@ -265,7 +265,7 @@ public class Samolot
         MasaStartLb = masaLb;
         Masa = masaLb * Jedn.Lb;
         Inicjacje++;
-        MasaPaliwaKg = Math.Max(0, (masaLb - MasaPustaLb - 4500) * Jedn.Lb);
+        MasaPaliwaKg = Math.Clamp((masaLb - MasaPustaLb - 4500) * Jedn.Lb, 0, Systemy.PelneZbiornikiKg);   // co się nie mieści w zbiornikach, jest ładunkiem
         double k = Masa / (50000 * Jedn.Lb);
         // Przechylanie nie zależy od załadunku: robią je skrzydła, silniki i pływaki, a paliwo i ładunek leżą przy osi kadłuba.
         // Suma mas z Urwij() i LiniaUgiecia: ok. 6,0e5 kg·m². (Skalowane masą dawało przy 44 klb ujemną wartość po stracie obu skrzydeł.)

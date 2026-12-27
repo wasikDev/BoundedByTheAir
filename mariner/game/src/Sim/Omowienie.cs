@@ -127,7 +127,7 @@ public class DziennikLotu
         Awaria.KlapyUszkodzone => "Klapy uszkodzone (prędkość)", Awaria.PrzeciekKadluba => "Przeciek dna",
         Awaria.LampaNadajnika => "Lampa nadajnika GO-9", Awaria.OdbiornikRadia => "Odbiornik radiowy",
         Awaria.Radar => "Radar", Awaria.OlejAutopilota => "Olej autopilota", Awaria.SzybaPeknieta => "Pęknięta szyba",
-        Awaria.WodaWPaliwie => "Woda w paliwie",
+        Awaria.WodaWPaliwie => "Woda w paliwie", Awaria.PozarZbiornikaL => "Pożar zbiornika, skrzydło L", Awaria.PozarZbiornikaP => "Pożar zbiornika, skrzydło P",
         _ => a.ToString(),
     };
 
@@ -135,7 +135,8 @@ public class DziennikLotu
     public static string Kto(Awaria a) => a switch
     {
         Awaria.RegulatorL or Awaria.RegulatorP or Awaria.IskrownikL or Awaria.IskrownikP or Awaria.SilnikKlap
-            or Awaria.KlapyUszkodzone or Awaria.OlejAutopilota or Awaria.SzybaPeknieta or Awaria.PompaPodcisnienia or Awaria.PompaPodcisnieniaP => "PIL",
+            or Awaria.KlapyUszkodzone or Awaria.OlejAutopilota or Awaria.SzybaPeknieta or Awaria.PompaPodcisnienia or Awaria.PompaPodcisnieniaP
+            or Awaria.PozarZbiornikaL or Awaria.PozarZbiornikaP => "PIL",
         Awaria.LampaNadajnika or Awaria.OdbiornikRadia => "RAD",
         Awaria.Radar => "NAW",
         Awaria.PozarKadluba or Awaria.PrzeciekKadluba => "ZAŁ",
@@ -363,6 +364,7 @@ public class RaportMisji
                 Awaria.SilnikKlap => "przełącznik klap OFF i ręczna korba albo wodowanie bez klap (A6, F3)",
                 Awaria.PrzeciekKadluba => "uszczelnić przeciek (trzymać LPM), zawór na ten przedział i pompa zęzowa pod tablicą mechanika (F6)",
                 Awaria.PozarSilnikaL or Awaria.PozarSilnikaP => "zawór paliwa silnika OFF, chorągiewka, osłony zamknąć, zapłon OFF, gdy śmigło stanie (F1)",
+                Awaria.PozarZbiornikaL or Awaria.PozarZbiornikaP => "nurkować, ponad 160 kt pęd powietrza zdmuchuje ogień (F8)",
                 Awaria.PozarKadluba => "zdjąć gaśnicę i trzymać LPM na ogniu (F2)",
                 Awaria.LampaNadajnika or Awaria.OdbiornikRadia => "radio: urządzenie OFF, lampa ze skrzynki zapasowej (F13)",
                 Awaria.Radar => "radar: zasilanie OFF na minutę, potem włączyć i rozgrzać (F14)",

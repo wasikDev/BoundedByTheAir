@@ -38,11 +38,11 @@ public partial class Systemy
     public bool ZrzutTrwa;                                    // do efektów (smuga paliwa)
     double pozarKadPelnyCzas;
     // pali się tylko to, co naprawdę może stanąć w ogniu: sprzęt pod napięciem albo przewód z paliwem (user 2026-12-26: „nie w losowych miejscach”)
-    public static readonly string[] MiejscaPozaru = { "tablica elektryczna mechanika", "nadajnik GO-9", "przewód paliwa lewego silnika", "główna wiązka kabli w tylnym kadłubie", "przewód paliwa prawego silnika", "radar" };
+    public static readonly string[] MiejscaPozaru = { "tablica elektryczna mechanika", "nadajnik GO-9", "przewód paliwa lewego silnika", "główna wiązka kabli w tylnym kadłubie", "przewód paliwa prawego silnika", "radar", "zbiornik paliwa pod podłogą" };
     // model (x w prawo, h nad stępką, s od nosa) — punkt, który trzeba „gasić” (element OGIEN)
-    public static readonly double[][] PozycjePozaru = { new[] { 0.58, 2.95, 6.90 }, new[] { 0.65, 2.85, 5.67 }, new[] { -1.15, 2.20, 7.50 }, new[] { 1.10, 1.60, 12.60 }, new[] { 0.38, 2.00, 7.50 }, new[] { -0.45, 3.10, 4.50 } };
+    public static readonly double[][] PozycjePozaru = { new[] { 0.58, 2.95, 6.90 }, new[] { 0.65, 2.85, 5.67 }, new[] { -1.15, 2.20, 7.50 }, new[] { 1.10, 1.60, 12.60 }, new[] { 0.38, 2.00, 7.50 }, new[] { -0.45, 3.10, 4.50 }, new[] { 0.0, 1.05, 8.90 } };
     // gdzie staje bot z gaśnicą: krok od ognia, nie w nim (te same miejsca co wyżej)
-    public static readonly W3[] StanowiskaGaszenia = { new(0.58, 2.95, 6.10), new(-0.05, 2.85, 5.70), new(-0.10, 2.20, 7.45), new(0.25, 1.60, 12.90), new(-0.70, 2.00, 7.45), new(0.25, 3.10, 4.70) };
+    public static readonly W3[] StanowiskaGaszenia = { new(0.58, 2.95, 6.10), new(-0.05, 2.85, 5.70), new(-0.10, 2.20, 7.45), new(0.25, 1.60, 12.90), new(-0.70, 2.00, 7.45), new(0.25, 3.10, 4.70), new(-0.05, 1.05, 7.95) };
     public static readonly string[] NazwyGasnic = { "przedział bombardiera", "stanowisko mechanika", "przejście przy pokładzie lotniczym (5 lb)", "kadłub tylny przy wieżyczce" };
     // uchwyty gaśnic w modelu (x, h, s) — tu bot-mechanik po nie idzie; te same miejsca co w Gra/KokpitAwarie.cs (PozGasnic)
     public static readonly W3[] PozycjeGasnic = { new(0.60, 1.35, 2.76), new(1.055, 2.55, 6.30), new(0.03, 1.45, 5.755), new(0.36, 1.85, 12.12) };
@@ -123,7 +123,7 @@ public partial class Systemy
     /// <summary>Pożary bez trafienia (samozapłon silnika, zwarcie, opary, zrzut paliwa, nagrzewnica, losowanie z katalogu) są wyłączone (user 2026-12-25: „nie da się ugasić, wyłącz losowe pożary”). Pożary od ostrzału zostają.</summary>
     public static bool LosowePozary = false;
     static bool TylkoZWarunkow(Awaria a) => a is Awaria.KlapyUszkodzone or Awaria.PrzeciekKadluba
-        || !LosowePozary && a is Awaria.PozarSilnikaL or Awaria.PozarSilnikaP or Awaria.PozarKadluba;
+        || a is Awaria.PozarZbiornikaL or Awaria.PozarZbiornikaP || !LosowePozary && a is Awaria.PozarSilnikaL or Awaria.PozarSilnikaP or Awaria.PozarKadluba;
 
     void WywolajF(Awaria a, Samolot s)
     {
@@ -132,6 +132,9 @@ public partial class Systemy
             case Awaria.PozarSilnikaL: PozarSilnika[0] = Math.Max(PozarSilnika[0], 0.15); pozarResztka[0] = PozarResztka; Meldunki.Add("POŻAR LEWEGO SILNIKA! Paliwo odciąć, chorągiewka, osłony zamknąć! (gaśnicą ręczną silnika nie ugasisz)"); break;
             case Awaria.PozarSilnikaP: PozarSilnika[1] = Math.Max(PozarSilnika[1], 0.15); pozarResztka[1] = PozarResztka; Meldunki.Add("POŻAR PRAWEGO SILNIKA! Paliwo odciąć, chorągiewka, osłony zamknąć! (gaśnicą ręczną silnika nie ugasisz)"); break;
             case Awaria.PozarKadluba: if (PozarMiejsce < 0) ZapalKadlub(LosowyZrodlowy()); break;
+            case Awaria.PozarZbiornikaL or Awaria.PozarZbiornikaP:   // próba (--awaria=): dziura i ogień naraz
+                int kz = a == Awaria.PozarZbiornikaL ? 0 : 1;
+                dziury[kz].Add((0.1, WZbiornik(RodzajBroni.Dzialko20).Wyciek, false)); ZapalZbiornik(kz); break;
             case Awaria.KlapyUszkodzone: K.Ustaw(i_("BEZP25_1"), 0); Meldunki.Add($"Klapy uszkodzone przy {s.IasKt:F0} kt — zaklinowane na {s.KlapyKat * 100:F0}%!"); break;
             case Awaria.PrzeciekKadluba: if (PrzeciekMiejsce < 0) Przebij(1, 6); break;
             case Awaria.LampaNadajnika: Meldunki.Add("Radio: nadajnik GO-9 nie daje prądu anteny — spaliła się lampa. Wymienić z zapasu (nadajnik OFF)."); break;
@@ -157,6 +160,7 @@ public partial class Systemy
 
     void NaprawF(Samolot s)
     {
+        ZbiornikiOdNowa();
         Array.Clear(skrzydloStracone); Array.Clear(silnikStracony); Array.Clear(gondolaStracona); Array.Clear(ubytekSilnika); Array.Clear(ubytekGondoli); Array.Clear(SilnikZniszczony); KadlubRozbity = false; UderzenieZalogi = szczytDna = 0;
         Array.Clear(PozarSilnika); Array.Clear(Osmolenie); Array.Clear(pozarPelnyCzas); Array.Clear(pozarResztka); Array.Clear(pozarOdciety); PozarKadluba = 0; PozarMiejsce = -1; pozarKadPelnyCzas = 0;
         for (int i = 0; i < 4; i++) Gasnice[i] = PojemnoscGasnic[i];
@@ -173,6 +177,7 @@ public partial class Systemy
     /// <summary>Czy to urządzenie ma teraz czym się palić: napięcie na nim albo paliwo w przewodzie.</summary>
     public bool ZrodloOgnia(int miejsce)
     {
+        if (miejsce == MiejsceZbiornik) return KadlubCieknie();
         int sil = SilnikPrzewodu(miejsce);
         if (sil >= 0) return K.Poz(i_(sil == 0 ? "FE_PAL_SIL_L" : "FE_PAL_SIL_P")) != 0 && ZrodloSilnika(sil) >= 0;
         return Napiecie > 18 && miejsce switch { 1 => Go9Grzanie > 0.05, 5 => K.Wl(i_("RADAR_ZAS")) && K.Wl(i_("FE_SZYNA_10")), _ => true };
@@ -215,6 +220,7 @@ public partial class Systemy
             }
             if (!s.UrwaneCale[i] || skrzydloStracone[i]) continue;
             skrzydloStracone[i] = true;
+            ZbiornikPrzepadl(i);
             ZbiornikGal[i] = 0; s.MasaPaliwaKg = SumaPaliwaKg;
         }
     }
@@ -316,7 +322,7 @@ public partial class Systemy
         if (czasZwarcia0 > 60 || czasZwarcia1 > 60) Melduj("zwarcie", "Mechanik: czuć spaleniznę od tablicy — zwarcie w prądnicy? Wzbudzenie OFF!", 30);
         if (LosowePozary && (czasZwarcia0 > 90 || czasZwarcia1 > 90) && PozarMiejsce < 0) ZapalKadlub(0);
         // opary paliwa: wyciek ze zbiornika kadłubowego bez CO₂ (rączka rys. 40) — iskra w przedziale zbiorników
-        bool co2 = W("FE_CO2");
+        bool co2 = Co2Kadlub > 0.5;
         if (LosowePozary && Awarie.Contains(Awaria.WyciekPaliwa) && !co2 && PozarMiejsce < 0 && los.NextDouble() < dt / 900) ZapalKadlub(los.Next(2) == 0 ? 2 : 4);
         // zrzut paliwa przy nadawaniu (AN: przed zrzutem wyłączyć radio i zasilanie wieżyczki ogonowej)
         bool zrzut = prad && (W("FE_ZRZUT_SR") && ZbiornikGal[3] > 0.5 || W("FE_ZRZUT_TYL") && ZbiornikGal[4] > 0.5);
@@ -326,7 +332,7 @@ public partial class Systemy
         {
             bool gasi = K.Wl(i_("OGIEN"));
             // odcięte źródło (prąd, zawór paliwa) albo CO₂ przy paliwie: ogień rośnie dwa razy wolniej, ale sam nie gaśnie
-            bool paliwo = SilnikPrzewodu(PozarMiejsce) >= 0, tlumiony = !ZrodloOgnia(PozarMiejsce) || paliwo && co2;
+            bool zbiornik = PozarMiejsce == MiejsceZbiornik, paliwo = zbiornik || SilnikPrzewodu(PozarMiejsce) >= 0, tlumiony = !ZrodloOgnia(PozarMiejsce) || paliwo && co2;
             int g = -1;
             for (int k = 0; k < 4; k++) if (K.Wl(i_($"GASNICA_{k + 1}")) && Gasnice[k] > 0) { g = k; break; }
             if (gasi && g >= 0)
@@ -355,7 +361,7 @@ public partial class Systemy
                 Meldunki.Add($"Pożar ugaszony ({MiejscaPozaru[PozarMiejsce]}).");
                 PozarMiejsce = -1; pozarKadPelnyCzas = 0; Awarie.Remove(Awaria.PozarKadluba);
             }
-            else Melduj("pozarkad", $"Ogień: {MiejscaPozaru[PozarMiejsce]} ({PozarKadluba * 100:F0}%)." + (tlumiony ? "" : paliwo ? " Zawór paliwa tego silnika OFF przydusi ogień." : ""), 25);
+            else Melduj("pozarkad", $"Ogień: {MiejscaPozaru[PozarMiejsce]} ({PozarKadluba * 100:F0}%)." + (tlumiony ? "" : zbiornik ? " CO₂ do zbiorników przydusi ogień (rączka u mechanika)." : paliwo ? " Zawór paliwa tego silnika OFF przydusi ogień." : ""), 25);
         }
 
         // ---------------- zrzut paliwa (rys. 42) ----------------

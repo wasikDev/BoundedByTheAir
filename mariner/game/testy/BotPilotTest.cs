@@ -147,6 +147,12 @@ static class BotPilotTest
                 int gada = l.Meld.FindAll(m => m.Contains("chorągiewce — najpierw")).Count;
                 return new[] { ("pożar silnika: chorągiewka do 3 s, zgaszony w 15–40 s, leci dalej", chor is > 0 and < 3 && zgasl is > 15 and < 40 && l.Y.Oslony[0] < 0.2 && l.Y.Dziala[1] && l.WysMin > 400 && gada == 0, $"chorągiewka {chor:F1} s, zgasł {zgasl:F0} s, {l}") };
             },
+            () => {   // pożar zbiornika w skrzydle: bot-pilot nurkuje, ogień gaśnie, wraca na wysokość
+                var l = new Lot(geo, wys: 1200); l.Lec(10); l.Y.Wywolaj(Awaria.PozarZbiornikaP, l.S); double t = 0, zgasl = -1;
+                l.Lec(90, () => { t += 1.0 / 120; if (zgasl < 0 && l.Y.PozarSkrzydla[1] <= 0) zgasl = t; });
+                double vMax = l.IasMax, hMin = l.WysMin; l.Lec(120); bool cale = !l.S.UrwaneCale[0] && !l.S.UrwaneCale[1];
+                return new[] { ("pożar zbiornika w skrzydle: nurkowanie gasi w 90 s, bez przekroczenia Vne", zgasl > 0 && cale && vMax < l.S.Vne && hMin > 290, $"zgasł po {zgasl:F0} s, do {vMax:F0} kt, najniżej {hMin:F0} m, {l}") };
+            },
         };
         if (Environment.GetEnvironmentVariable("PROBA") is { Length: > 0 } nr) proby = Array.ConvertAll(nr.Split(','), n => proby[int.Parse(n)]);   // tylko wybrane próby
         var w = new (string, bool, string)[proby.Length][];

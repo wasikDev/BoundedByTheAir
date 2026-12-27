@@ -37,13 +37,16 @@ na DIM, podświetlenie tablicy 27-13 na 50 % i lampkę (przyciemnioną). RED nad
 | Zbiornik | Pojemność |
 |---|---|
 | skrzydłowy (eksploatacyjny) L / P | 252 / 252 |
-| kadłub przedni / środkowy / tylny | 273 / 553 / 1372 |
+| kadłub przedni / środkowy / tylny | 274 / 553 / 572 |
 
 Silnik bierze z zaworu 26-5: SERVICE TANK (swoje skrzydło), HULL TANK (zbiornik wybrany zaworem 26-2), BOMB BAY
 (brak zbiornika w komorze bombowej — zero), DRAIN (spust). Przełącznik WING TANK (28-36) AUTOMATIC dolewa skrzydło
 z kadłuba poniżej 190 gal (pompa przetłaczająca ok. 20 gal/min), MANUAL jest na sprężynie. Pompa przetłaczająca na
 pustym zbiorniku zapala czerwoną lampkę FUEL TRANSFER (28-33) i po 5 min się pali (awaria). Zawór 26-6 CROSSOVER
 łączy strony, DEFUEL spuszcza paliwo.
+
+Pojemności wg instrukcji PBM-3D (AN 01-35EE-1). Wszystkie te zbiorniki są samouszczelniające. Przed walką pociągnąć rączkę CO₂
+(`FE_CO2`): zalewa przedziały zbiorników kadłubowych i zmniejsza ryzyko pożaru, ale ognia nie gasi i nie działa w skrzydłach.
 
 ## Silnik i chłodzenie
 
@@ -109,7 +112,7 @@ Bez stref, bo nie ma granic ani w instrukcji, ani w grze: temp. powietrza, BMEP,
 ## Zadania w locie (pre-alfa, poprawki z katalogu awarii)
 
 - **Wyciek paliwa**: cieknie jeden zbiornik kadłubowy (najpełniejszy), ok. 80 gal/h ponad zużycie (wcześniej przez błąd ok. 1190 gal/h).
-  Meldunek mówi, który. Mechanik ratuje paliwo, zasilając silniki z cieknącego zbiornika (HULL TANK + FORWARD/CENTER/AFT).
+  Meldunek mówi, który. Po trafieniu cieknie ten zbiornik, w którym jest dziura (małe dziury same się zasklepiają). Mechanik ratuje paliwo, zasilając silniki z cieknącego zbiornika (HULL TANK + FORWARD/CENTER/AFT).
 - **Przetwornica** (nowa losowa awaria): główna przestaje dawać prąd zmienny, kompasy i przyrządy elektryczne stoją.
   Przełącznik INVERTER (`FE_INWERTER_WYB`) na SPARE przywraca prąd. Przełącznik jest już aktywny.
 - **Zgaśnięcie silnika**: meldunek z przyczyną (zapłon, brak paliwa, IDLE CUT-OFF, ciśnienie paliwa).

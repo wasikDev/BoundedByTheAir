@@ -136,6 +136,22 @@ D4 Kompas zdalny nawigatora stoi lub kłamie
 - **Wyzwalacz:** losowy.
 - **Przebieg (PR 105):** cieknie najpełniejszy zbiornik kadłubowy, **ok. 80 gal/h**; meldunek podaje, który.
   Bez pociągniętego CO₂ (F8) opary mogą zapalić przedział zbiorników (F2).
+- **Z trafień (od 2026-12-27):** pocisk, którego tor przechodzi przez zbiornik (2 w skrzydłach, 3 pod podłogą kadłuba), robi w nim dziurę.
+  Wszystkie zbiorniki w grze są samouszczelniające: mała dziura cieknie i zasklepia się (stała czasowa 25 s), duża zostaje i cieknie do
+  poziomu, na którym leży. Trafiony zbiornik może się zapalić: w skrzydle ogień na skrzydle (niżej), w kadłubie pożar „pod podłogą” (F2).
+  Liczby w `Sim/SystemyZbiorniki.cs`: tabela `DaneZbiornikow` (co, gdzie, czy samouszczelniające, czy sięga CO₂) i `WZbiornik` (skutek broni).
+
+  | Broń | Dziura się nie zasklepi | Wyciek z niej | Mała dziura | Zapłon |
+  |---|---|---|---|---|
+  | 7,7 mm | 4 % | 25 gal/h | 6 gal/h | 1 % |
+  | odłamek | 10 % | 35 | 8 | 1 % |
+  | 13,2 mm | 15 % | 40 | 12 | 3 % |
+  | 20 mm | 65 % | 110 | 60 | 12 % |
+  | 25 mm | 85 % | 180 | 80 | 16 % |
+
+  Wszystkie te liczby są **zgadnięte**. Zbiornik, z którego już cieknie, zapala się do 2× łatwiej; CO₂ zmniejsza szansę do 15 %, tylko w kadłubie.
+- **Ogień zbiornika w skrzydle** (`PozarZbiornikaL/P`): 0→100 % w 120 s, bez paliwa gaśnie w 25 s. Gaśnica nie sięga. **Ratunek: nurkowanie**,
+  powyżej ok. 160 kt ogień maleje. Po 45 s silnego ognia przepala się dźwigar i skrzydło odpada (wartości zgadnięte).
 - **Objawy:** wskaźniki ilości paliwa u mechanika spadają szybciej niż wynika z przepływomierzy; lampki niskiego
   paliwa u pilotów (progi 40/25/15/8 % paliwa startowego) zapalają się wcześniej. Meldunek „paliwa ubywa szybciej niż
   powinno — mamy wyciek!” (co ok. 7 min).
@@ -384,10 +400,10 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
 - **Boty:** mechanik zamyka zawór i osłony; drugi pilot-bot, gdy prowadzi, od razu daje śmigło w chorągiewkę. Za sterami robi to gracz.
 - **Odwracalność:** ugaszony pożar znika; zużycie silnika zostaje.
 
-### F2. Pożar w kadłubie — `PozarKadluba` (6 miejsc)
+### F2. Pożar w kadłubie — `PozarKadluba` (7 miejsc)
 - **Miejsca (od 2026-12-26 tylko sprzęt, który ma się od czego zapalić):** tablica elektryczna mechanika, nadajnik GO-9, radar, przewód
   paliwa lewego i prawego silnika, główna wiązka kabli w tylnym kadłubie. Ogień stoi na tym sprzęcie, przy przewodzie paliwa także na
-  tym, co skapało na podłogę.
+  tym, co skapało na podłogę. Siódme miejsce (od 2026-12-27): zbiornik paliwa pod podłogą, tylko od trafienia w zbiornik (A7).
 - **Wyzwalacze:** pocisk albo odłamek, który naprawdę przeszedł przez ten sprzęt, i tylko gdy jest źródło ognia: napięcie w sieci (GO-9
   rozgrzany, radar włączony) albo paliwo w przewodzie (zawór silnika inny niż OFF). Trafienie w pusty przedział nie zapala niczego.
   Przy włączonych losowych pożarach (domyślnie wyłączone) dodatkowo: **zwarcie prądnicy** przy wzbudzeniu `FE_POLE` ON przez 90 s →
@@ -442,9 +458,9 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
 - Nie osobna awaria, tylko połączenie: F1/A1 + masa (F4, klawisz masy) + zrzut paliwa (F5) + chorągiewka i osłony.
   Wszystkie elementy są w grze; scenariusz można ustawić flagą `--awaria=PozarSilnikaL` przy dużej masie.
 
-### F8. Rozcieńczanie oparów CO₂ — `FE_CO2` (częściowo: bez ostrzału)
+### F8. Rozcieńczanie oparów CO₂ — `FE_CO2`
 - Czerwona rączka na płytce u mechanika (AN rys. 40). Pociągnięta: wyciek paliwa nie zapala przedziału zbiorników,
-  a pożar tam rośnie 2× wolniej i wybucha dopiero po 240 s zamiast 90 s. Ostrzał (dziury w zbiornikach) — dopiero ze strzelcami.
+  a pożar tam rośnie 2× wolniej i wybucha dopiero po 240 s zamiast 90 s. Zmniejsza też szansę zapłonu trafionego zbiornika w kadłubie (A7). Ciągnąć przed walką; bot mechanika robi to sam.
 
 ### F9. Pompa podciśnienia jednej strony — `PompaPodcisnienia` (L), `PompaPodcisnieniaP`
 - Jedna pompa: ~2,9 inHg, żyroskopy słabsze, ale żyją. Groźnie robi się, gdy stanie silnik drugiej strony — wtedy zero.
@@ -486,7 +502,7 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
   Mechanik komputerowy robi to sam.
 
 ### Pominięte na razie
-- **F8 (ostrzał AA, dziury w zbiornikach)** i **F19 (ranny członek załogi)** — potrzebują strzelania; wejdą ze strzelcami.
+- Nic: dziury w zbiornikach są w A7, ranni członkowie załogi weszli ze strzelcami.
 
 ---
 

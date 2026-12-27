@@ -148,6 +148,7 @@ public partial class Systemy
         double sila = o.Sila * MnoznikObrazen;
         double lot = Pancerz.Dokad(g, kier, dzialko ? 1.0 : 2.5, r, out var plyta);   // płyta na torze: dalej pocisk nie leci
         if (plyta != null && !dzialko) Melduj("pancerz", $"Brzęk! Płyta {plyta} zatrzymała pocisk.", 20);
+        TrafienieZbiornikow(g, kier, lot, r);   // SystemyZbiorniki.cs
         foreach (var (m, mn, mx) in SprzetPalny)
             if (OdcinekPudlo(g, g + kier * lot, mn, mx, out _)) MozeZapalic(m, SzansaPozaruSprzetu * sila);
         foreach (var (co, mn, mx) in SprzetPsuty)
@@ -174,7 +175,7 @@ public partial class Systemy
             ins.Miejsce = gdzie;
             if (ins.Stan != przed)
                 Meldunki.Add(ins.Stan == StanInstalacji.Przerwana ? $"Przerwane: {ins.Nazwa}!" : $"Uszkodzone: {ins.Nazwa}.");
-            if (MiejsceZInstalacji(ins.Id, gdzie) is >= 0 and var mp) MozeZapalic(mp, SzansaPozaruPrzewodu * sila);
+            if (MiejsceZInstalacji(ins.Id, gdzie) is >= 0 and var mp) MozeZapalic(mp, SzansaPozaruPrzewodu * sila * (mp is 2 or 4 ? Co2Mnoznik : 1));
         }
         SkutkiInstalacji(s);
     }

@@ -33,6 +33,8 @@ static class Program
             ["zlom_lot_bot"] = () => ZlomLotTest.Bot(geo),   // na żądanie
             ["awarie"] = () => AwarieFTest.Uruchom(geo),
             ["pozar_silnika"] = () => AwarieFTest.GaszenieSilnika(geo),   // same czasy gaszenia silnika
+            ["zbiorniki"] = () => ZbiornikiTest.Uruchom(geo),   // przestrzelone zbiorniki, sekundy
+            ["zbiorniki_walka"] = () => ZbiornikiTest.Walka(geo),   // na żądanie: ile dziur i pożarów na walkę
             ["uderzenie"] = () => AwarieFTest.Uderzenie(geo),
             ["zimny"] = () => ZimnyTest.Uruchom(geo),
             ["wlazy"] = () => WlazyTest.Uruchom(geo),
@@ -112,8 +114,8 @@ static class Program
         var walka = new HashSet<string> { "wrog", "wrog_taktyka", "uzbrojenie", "obrona", "okret_blisko", "boty", "boty_celnosc" };
         bool Calosc(string k) => co == "wszystko" || co == "walka" && walka.Contains(k) || co == "reszta" && !walka.Contains(k);
         foreach (var kv in t)
-            if ((Calosc(kv.Key) && kv.Key != "odsluch" && kv.Key != "silnik_podglad" && kv.Key != "przebieg" && kv.Key != "bot_pilot_ziarna" && kv.Key != "woda_ruch_tabela" && kv.Key != "burza_tabela" && !kv.Key.StartsWith("zlom_lot_")) || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
-        bledy += SystemyTest.Bledy + AwarieFTest.Bledy + UstawieniaTest.Bledy;
+            if ((Calosc(kv.Key) && kv.Key != "odsluch" && kv.Key != "silnik_podglad" && kv.Key != "przebieg" && kv.Key != "bot_pilot_ziarna" && kv.Key != "woda_ruch_tabela" && kv.Key != "burza_tabela" && kv.Key != "zbiorniki_walka" && !kv.Key.StartsWith("zlom_lot_")) || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
+        bledy += ZbiornikiTest.Bledy + SystemyTest.Bledy + AwarieFTest.Bledy + UstawieniaTest.Bledy;
         bledy += PrzegladFizykiTest.Bledy + EmocjeTest.Bledy + KuchniaTest.Bledy;
         bledy += OmowienieTest.Bledy + ZimnyTest.Bledy + MorseTest.Bledy + NasluchTest.Bledy + KmTest.Bledy + WrogTest.Bledy + UzbrojenieTest.Bledy + StartKadlubTest.Bledy + PostawaTest.Bledy + RzutTest.Bledy + GlosyTest.Bledy + InterkomGlosTest.Bledy + PrzelacznikiTest.Bledy + BotyTest.Bledy + AtoleTest.Bledy + MisjaCalaTest.Bledy + RanyTest.Bledy + WlazyTest.Bledy + PozaSamolotemTest.Bledy + ProwadzenieTest.Bledy + ObronaTest.Bledy + NaprawaTest.Bledy + BazaTest.Bledy;
         Console.WriteLine(bledy == 0 ? "WYNIK: OK" : $"WYNIK: {bledy} niezgodności");

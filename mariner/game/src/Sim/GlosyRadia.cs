@@ -103,7 +103,7 @@ public static class GlosyRadia
         else if (t.StartsWith("POŻAR W KADŁUBIE"))
         {
             int i = Array.FindIndex(Systemy.MiejscaPozaru, m => t.Contains(m));
-            if (i is >= 0 and < 5) w.Add((B, "pozar_" + (i == 4 ? 2 : i)));   // oba przewody paliwa: „przedział zbiorników”; radar nie ma nagrania
+            if (i is >= 0 and not 5) w.Add((B, "pozar_" + (i is 4 or Systemy.MiejsceZbiornik ? 2 : i)));   // oba przewody paliwa: „przedział zbiorników”; radar nie ma nagrania
         }
         else if (t.StartsWith("Pożar ugaszony")) w.Add((B, "pozar_ugaszony"));
         else if (t.StartsWith("Woda w kadłubie")) w.Add((B, "woda"));

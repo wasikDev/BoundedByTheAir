@@ -143,8 +143,9 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 - Po rozruchu pilnuj: ciśnienie oleju, temp. głowic (< 260 °C), ciśnienie paliwa (~17 psi), napięcie 28 V.
 - Ograniczenia silników: olej **40 °C**, zanim pilot doda gazu; głowice ponad 232 °C najwyżej godzinę; bieg sprężarki najwyżej raz na 5 min.
   Zużycie nie cofa się do końca lotu, a mechanik melduje je przy 25, 50 i 75 %.
-- Paliwo: skrzydła 252 + 252 gal, kadłub 273 / 553 / 1372 gal. WING TANK AUTOMATIC dolewa skrzydła z kadłuba.
+- Paliwo: skrzydła 252 + 252 gal, kadłub 274 / 553 / 572 gal. WING TANK AUTOMATIC dolewa skrzydła z kadłuba.
   **Czerwona lampka FUEL TRANSFER** = pompa na pustym zbiorniku → zmień zbiornik kadłubowy (zawór 26-2) w 5 min.
+- **Przed walką pociągnij CO₂** (przedziały zbiorników): mniejsze ryzyko, że trafiony zbiornik w kadłubie się zapali.
 - Meldunki mówią objaw. Typowe:
   - spada ciśnienie paliwa → booster EMERGENCY,
   - **cieknie zbiornik kadłubowy X** → zasilaj silniki z niego (zawór silnika HULL TANK + 26-2 na X),
