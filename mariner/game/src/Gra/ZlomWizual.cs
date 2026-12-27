@@ -1,7 +1,7 @@
 // Miejsca urwania części (user 2026-12-26: całe skrzydło, stateczniki, usterzenie poziome, silnik i gondola).
 // Shader samolot.gdshader chowa urwaną część poszarpaną linią, a tu powstaje to, co widać w środku: ciemne zamknięcie przekroju
-// policzone z siatki modelu, połamane dźwigary, podłużnice i przewody. Prosty złom z kodu do czasu modelu BRK_* od GPT
-// (pbm3d/zniszczenia_gpt). Położenia dźwigarów, długości i liczby są zgadnięte.
+// policzone z siatki modelu, połamane dźwigary, podłużnice i przewody. Miejsca urwania z modelu BRK_* od GPT (assets/samolot/PBM3D_BRK.glb);
+// gdy pliku nie ma, prosty złom rysuje kod. Położenia dźwigarów, długości i liczby są zgadnięte.
 using System;
 using System.Collections.Generic;
 using Godot;
@@ -18,7 +18,7 @@ public partial class SamolotWizual
         (3.67f, 3.86f, 20.2f, 23, 4.6f, 5.4f, 0.28f),  // statecznik pionowy (koniec poziomego)
         (0.93f, 1.08f, 20.2f, 23, 4.0f, 5.0f, 0.35f),  // usterzenie poziome
     };
-    static StandardMaterial3D? matDuralu, matStali, matGumy;
+    static StandardMaterial3D? matDuralu, matStali, matGumy, matPodkladu;
     readonly Dictionary<(int Rodzaj, int Strona, bool Kikut), Node3D> zlomy = new();
     int pokazaneBraki = -1;
     int[] ostatnieSkrzydla = new int[2]; int ostatnieBraki;
@@ -32,15 +32,20 @@ public partial class SamolotWizual
     {
         ostatnieSkrzydla[0] = s.CaleL ? 2 : s.UrwaneL ? 1 : 0; ostatnieSkrzydla[1] = s.CaleR ? 2 : s.UrwaneR ? 1 : 0; ostatnieBraki = s.Braki;
         for (int i = 0; i < 2; i++)
-            if (zlomy.TryGetValue((Samolot.CzescSilnik, i, true), out var g)) g.Position = new Vector3(0, UgiecieGondoli(i == 0 ? prL : prR), 0);
-        int braki = s.Braki | (s.CaleL ? 256 : 0) | (s.CaleR ? 512 : 0);
+        {
+            var pr = i == 0 ? prL : prR;
+            foreach (int r in new[] { Samolot.CzescSilnik, Samolot.CzescGondola })
+                if (zlomy.TryGetValue((r, i, true), out var g)) g.Position = new Vector3(0, UgiecieGondoli(pr), 0);
+            if (zlomy.TryGetValue((0, i, true), out var p)) p.Position = new Vector3(0, W(pr, 9.6f), 0);
+        }
+        int braki = s.Braki | (s.CaleL ? 256 : 0) | (s.CaleR ? 512 : 0) | (s.UrwaneL ? 1024 : 0) | (s.UrwaneR ? 2048 : 0);
         if (braki == pokazaneBraki) return;
         pokazaneBraki = braki;
         for (int i = 0; i < 2; i++)
         {
             bool cale = (braki & 256 << i) != 0, poz = (braki & 4 << i) != 0, pion = (braki & 1 << i) != 0, sil = (braki & 16 << i) != 0, gon = (braki & 64 << i) != 0;
             foreach (var (r, jest) in new[] { (Samolot.CzescSkrzydlo, cale), (Samolot.CzescPoziom, poz), (Samolot.CzescStatecznik, pion && !poz),
-                (Samolot.CzescSilnik, sil && !gon && !cale), (Samolot.CzescGondola, gon && !cale) })
+                (0, !cale && (i == 0 ? s.UrwaneL : s.UrwaneR) && modeleZlomu), (Samolot.CzescSilnik, sil && !gon && !cale), (Samolot.CzescGondola, gon && !cale) })
             {
                 if (jest && !zlomy.ContainsKey((r, i, true))) { var n = zlomy[(r, i, true)] = Zlom(r, i, true); model.AddChild(n); }
                 if (zlomy.TryGetValue((r, i, true), out var w)) w.Visible = jest;
@@ -48,6 +53,33 @@ public partial class SamolotWizual
             if ((i == 0 ? smigloL : smigloR) is { } sm) sm.Visible = !sil && !cale;
             if (komora[i] is { } k) k.Visible = !gon && !cale;
         }
+    }
+
+    /// <summary>Modele miejsc urwania od GPT (węzły BRK_… w układzie samolotu); czego w pliku nie ma, rysuje kod.</summary>
+    static readonly string[] nazwyBrk = { "SKRZYDLO", "", "NASADA", "PIONOWY", "POZIOMY", "SILNIK", "GONDOLA" };
+    static Node3D? brk;
+    static MeshInstance3D? WezelBrk(int rodzaj, int strona, bool kikut)
+    {
+        const string plik = "res://assets/samolot/PBM3D_BRK.glb";
+        if (brk == null && ResourceLoader.Exists(plik)) brk = GD.Load<PackedScene>(plik).Instantiate<Node3D>();
+        return brk?.FindChild($"BRK_{nazwyBrk[rodzaj]}_{(strona == 0 ? "L" : "R")}_{(kikut ? "KIKUT" : "ZLOM")}") as MeshInstance3D;
+    }
+
+    /// <summary>Listwa domykająca spód nasady: model BRK_ omija tam owiewkę kadłuba i zostawia do 9 cm szpary nad poszyciem skrzydła.</summary>
+    MeshInstance3D ListwaNasady(int strona)
+    {
+        float zn = strona == 0 ? -1 : 1, x = 1.34f * zn;
+        var obr = Przekroj(x, 5, 14, 3.0f, 5.5f);
+        var st = new SurfaceTool(); st.Begin(Mesh.PrimitiveType.Triangles);
+        for (int j = 0; j + 1 < obr.Count; j++)
+        {
+            if (obr[j].Z < 7.4f || obr[j + 1].Z > 11.4f) continue;
+            Vector3 a = new(x, obr[j].Dol, obr[j].Z), b = new(x, obr[j + 1].Dol, obr[j + 1].Z), g = new(0.03f * zn, 0.11f, 0);
+            st.SetNormal(new Vector3(zn, 0, 0));
+            foreach (var p in new[] { a, a + g, b + g, a, b + g, b }) st.AddVertex(p);
+        }
+        matPodkladu ??= new StandardMaterial3D { AlbedoColor = new Color(0.30f, 0.31f, 0.15f), Roughness = 0.7f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
+        return new MeshInstance3D { Name = "ListwaNasady", Mesh = st.Commit(), MaterialOverride = matPodkladu };
     }
 
     /// <summary>Złom w układzie modelu; kikut = strona, która została na samolocie, inaczej strona odlatującego kawałka.</summary>
@@ -58,6 +90,12 @@ public partial class SamolotWizual
         matStali ??= new StandardMaterial3D { AlbedoColor = new Color(0.16f, 0.15f, 0.14f), Roughness = 0.65f, Metallic = 0.7f, CullMode = BaseMaterial3D.CullModeEnum.Disabled };
         matGumy ??= new StandardMaterial3D { AlbedoColor = new Color(0.03f, 0.03f, 0.032f), Roughness = 0.75f };
         var n = new Node3D { Name = $"ZLOM_{rodzaj}_{strona}_{(kikut ? "K" : "Z")}" };
+        if (WezelBrk(rodzaj, strona, kikut) is { } gotowy)
+        {
+            n.AddChild(new MeshInstance3D { Mesh = gotowy.Mesh, Transform = gotowy.Transform });
+            if (rodzaj == Samolot.CzescSkrzydlo && kikut) n.AddChild(ListwaNasady(strona));
+            return n;
+        }
         float zn = strona == 0 ? -1 : 1;
         var los = new Random(rodzaj * 10 + strona * 2 + (kikut ? 1 : 0));
         float R(float a, float b) => a + (b - a) * (float)los.NextDouble();

@@ -72,7 +72,7 @@ Test `przeglad` pilnuje poprawionych błędów:
   Kiedy: skrzydło pęka przy kadłubie, gdy najbardziej postrzelany jest odcinek bliżej kadłuba, po 60 s pełnego pożaru silnika i po wybuchu oparów w kadłubie; silnik odpada po 35 s pełnego pożaru,
   po ok. 6 trafieniach 20 mm w jego łoże albo gdy piasta wejdzie pod wodę szybciej niż 80 kt (od 120 kt cała gondola, z ostrzału po ok. 8 trafieniach w jej tył);
   usterzenie, gdy ostrzał zniszczy odcinek (ok. 8 trafień 20 mm) albo siła przekroczy to, co zostało z 60 kN (poziome) i 62 kN (pionowe) na stronę. Nieuszkodzone zostaje na miejscu do 240 kt (największe z prób 46 i 49 kN, `zlom_lot_ogon`).
-  Razem z częścią znika to, co w niej było: silnik i jego ogień, paliwo skrzydła, bomby i torpeda z komory, światła. Zgadnięte: wszystkie progi, masy (silnik 1450, gondola 450, statecznik 110, poziome 190 kg na stronę), opór przegrody 0,9 m², kształt złomu (`Gra/ZlomWizual.cs`, do czasu modelu BRK_*).
+  Razem z częścią znika to, co w niej było: silnik i jego ogień, paliwo skrzydła, bomby i torpeda z komory, światła. Zgadnięte: wszystkie progi, masy (silnik 1450, gondola 450, statecznik 110, poziome 190 kg na stronę), opór przegrody 0,9 m², wnętrze złomu (model `BRK_*` od GPT, `assets/samolot/PBM3D_BRK.glb`, podmiana w `Gra/ZlomWizual.cs`).
   Próba w grze: Esc → „Test: urwij kolejną część”.
 - Skrzydło na ujemnym kącie ma mniejszą największą siłę nośną niż na dodatnim (0,67) i klapy jej nie zwiększają.
 - Przy kołowaniu wypuszczone klapy zasłaniają stery kierunku (AN 01-35ED-1, sekcja II § 8b).

@@ -16,6 +16,7 @@ public partial class SamolotWizual : Node3D
     Node3D model = null!;
     MeshInstance3D? zaslepkaL, zaslepkaR;   // BRK_WING_L/R: zamknięcie przekroju po urwaniu (od M05.17)
     static StandardMaterial3D? matZlomu;
+    bool modeleZlomu;   // jest PBM3D_BRK.glb: miejsca urwania z modelu zamiast z kodu
     Node3D? smigloL, smigloR, wysL, wysR, kierL, kierR, lotkaL, lotkaR, klapaL, klapaR;
     // od M05.31: kolumny sterowe i wolanty pilotów (ruch z drążka i lotek)
     readonly Node3D?[] kolumna = new Node3D?[2], wolant = new Node3D?[2];
@@ -147,6 +148,8 @@ void fragment() {
         ZbudujBron();
         foreach (var (m, sm) in materialy) if (m.ResourceName == "MAT_Hull" && sm.GetShaderParameter("ma_kolor").AsSingle() > 0.5f) MatKadluba = sm;
         ZbudujKomory();
+        modeleZlomu = WezelBrk(Samolot.CzescSkrzydlo, 0, true) != null;
+        foreach (var sm in materialy.Values) sm.SetShaderParameter("modele_zlomu", modeleZlomu);
         GD.Print($"Model: części {czesci.Count}, wieżyczki i km: {string.Join(",", bron.Keys)}, szkielet skrzydła: {(szkielet != null ? "tak" : "nie")}, skóra: {skora?.Name}, FRG: {(frgL != null && frgR != null ? "tak" : "nie")}, ZEWN: {(zewnL != null ? "tak" : "nie")}");
     }
 
@@ -775,8 +778,8 @@ void fragment() {
         UstawKosci();
         // zaślepka idzie za ugięciem kikuta przy stacji złomu
         const float xz = 9.6f;
-        if (zaslepkaL != null) { zaslepkaL.Visible = s.UrwaneL && !s.CaleL; zaslepkaL.Position = new Vector3(0, W(prL, xz), 0); }
-        if (zaslepkaR != null) { zaslepkaR.Visible = s.UrwaneR && !s.CaleR; zaslepkaR.Position = new Vector3(0, W(prR, xz), 0); }
+        if (zaslepkaL != null) { zaslepkaL.Visible = s.UrwaneL && !s.CaleL && !modeleZlomu; zaslepkaL.Position = new Vector3(0, W(prL, xz), 0); }
+        if (zaslepkaR != null) { zaslepkaR.Visible = s.UrwaneR && !s.CaleR && !modeleZlomu; zaslepkaR.Position = new Vector3(0, W(prR, xz), 0); }
         PokazZlomy(s);
         float uL = s.CaleL ? 2 : s.UrwaneL ? 1 : 0, uR = s.CaleR ? 2 : s.UrwaneR ? 1 : 0;
         // osprzęt za złomem odlatuje razem z kawałkiem
@@ -850,10 +853,10 @@ void fragment() {
             mi.SetInstanceShaderParameter("plywak_r", stan.PlywakR ? 1f : 0f);
             n.AddChild(mi);
         }
-        if (rodzaj >= 2 && rodzaj != Samolot.CzescGondola) n.AddChild(Zlom(rodzaj, strona, false));
+        if (modeleZlomu ? rodzaj != 1 : rodzaj >= 2 && rodzaj != Samolot.CzescGondola) n.AddChild(Zlom(rodzaj, strona, false));
         // zaślepka po stronie kawałka: przesunięta na zewnątrz, pod najgłębsze zęby złomu
         var zs = strona == 0 ? zaslepkaL : zaslepkaR;
-        if (rodzaj == 0 && zs != null)
+        if (rodzaj == 0 && zs != null && !modeleZlomu)
             n.AddChild(new MeshInstance3D { Mesh = zs.Mesh, MaterialOverride = matZlomu, Position = new Vector3(strona == 0 ? -0.5f : 0.5f, 0, 0) });
         return n;
     }
