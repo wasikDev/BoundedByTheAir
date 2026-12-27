@@ -11,7 +11,7 @@ public partial class Przepalenia : Node3D
 {
     static readonly (Awaria A, string El)[] Urzadzenia =
     {
-        (Awaria.Przetwornica, "FE_INWERTER"), (Awaria.PradnicaL, "FE_POLE_L"), (Awaria.PradnicaP, "FE_POLE_P"), (Awaria.LampaNadajnika, "GO9_PA"), (Awaria.OdbiornikRadia, "RAX"), (Awaria.Radar, "RADAR_JASN"),
+        (Awaria.Przetwornica, "FE_INWERTER"), (Awaria.PradnicaL, "FE_GEN_L"), (Awaria.PradnicaP, "FE_GEN_P"), (Awaria.LampaNadajnika, "GO9_PA"), (Awaria.OdbiornikRadia, "RAX"), (Awaria.Radar, "RADAR_JASN"),
     };
     /// <summary>Host: maska urządzeń z awarią (bity jak Urzadzenia), wyżej numer zepsutego odbiornika (2 bity) i rozbite zegary mechanika (16 bitów; razem 24, tyle mieści float bez straty).</summary>
     public static float Maska(Systemy y)

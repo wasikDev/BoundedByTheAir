@@ -33,7 +33,7 @@ public partial class Kokpit
         if (p.EndsWith("NEEDLE_06") || p.Contains("INST_06_COURSE") || p.EndsWith("NEEDLE_21") || p.EndsWith("NEEDLE_32") || p.Contains("COMPASS") || p.Contains("INST_33_CARD"))
             return new StanIgly(kat, 0, 5f, 0.95f, false, ziarno);
         // mierniki magnetoelektryczne (radio, amperomierze): szybkie, z przerzutem
-        if (p.Contains("METER") || p.Contains("FE_SW_")) return new StanIgly(kat, 0, 16f, 0.42f, true, ziarno);
+        if (p.Contains("METER") || p.Contains("EL3D")) return new StanIgly(kat, 0, 16f, 0.42f, true, ziarno);
         // wysokościomierze: mechanizm z przekładnią, spokojnie
         if (p.Contains("ALT") || p.Contains("NEEDLE_19_") || p.Contains("NEEDLE_13_")) return new StanIgly(kat, 0, 7f, 0.9f, true, ziarno);
         return new StanIgly(kat, 0, 11f, 0.62f, true, ziarno);   // manometry, termometry, obrotomierze

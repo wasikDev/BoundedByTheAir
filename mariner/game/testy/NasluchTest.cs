@@ -108,7 +108,7 @@ static class NasluchTest
         s.Poz = new W3(m.CelX - 25000, s.Poz.Y, m.CelZ);
         y.K.Ustaw(I("RADAR_NAD"), 0); Krok(s, y, 0.1);
         S("radar wyłączony: kontaktu nie ma", y.ZglosKontakt(s).Ok ? 1 : 0, 0, 0);
-        y.K.Ustaw(I("FE_SZYNA_10"), 1); y.K.Ustaw(I("RADAR_ZAS"), 1); y.K.Ustaw(I("RADAR_ANT"), 1);
+        y.K.Ustaw(I("FE_SZ_RADAR"), 1); y.K.Ustaw(I("RADAR_ZAS"), 1); y.K.Ustaw(I("RADAR_ANT"), 1);
         y.K.Ustaw(I("RADAR_TRYB"), 0); y.K.Ustaw(I("RADAR_STROJ"), 0.30f); y.K.Ustaw(I("RADAR_ZAKRES"), 2); y.K.Ustaw(I("RADAR_NAD"), 1);
         y.RadarGrzanie = 1; Krok(s, y, 0.2);
         var kr = y.ZglosKontakt(s);

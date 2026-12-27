@@ -84,11 +84,10 @@ D4 Kompas zdalny nawigatora stoi lub kłamie
   (wystarcza tylko na mały gaz).
 - **Objawy:** spadek ciśnienia paliwa danego silnika, spadek ładowania/mocy, ściąganie samolotu w bok.
   Meldunek „ciśnienie paliwa X psi! Pompa w skrzydle!” (co 40 s) przy < 10 psi.
-- **Kto reaguje:** MECH — `FE_BOOST_L/P` na **EMERGENCY** (wymaga szyny `FE_SZYNA_6`).
-  Mechanik AI robi to sam. Wg AN alternatywa: zawór silnika na HULL TANK (pompa przetłaczająca daje 17,5 psi).
-- **Skutek zignorowania:** na NORMAL silnik ciągnie ok. 90 %; przy wyłączonym boosterze albo bez prądu — dławi się
-  i może zgasnąć (B5).
-- **Odwracalność:** obejście pełne, dopóki jest prąd i paliwo w skrzydle.
+- **Kto reaguje:** MECH — zawór silnika `FE_PAL_SIL_L/P` na **HULL TANK**: pompa przetłaczająca daje 17,5 psi (AN 01-35EE-1; pomp BOOST w skrzydłach PBM-3D nie ma).
+  Mechanik AI robi to sam.
+- **Skutek zignorowania:** silnik dławi się i może zgasnąć (B5).
+- **Odwracalność:** obejście pełne, dopóki jest prąd i paliwo w kadłubie.
 
 ### A3. Prądnica (L / P) — `PradnicaL/P`
 - **Wyzwalacz:** losowy.
@@ -235,8 +234,8 @@ Silnik gaśnie (bez uszkodzenia, można go znów uruchomić), gdy:
 
 ### B6. Nieudany rozruch / zalany silnik
 - **Warunki rozruchu:** zapłon BOTH i PULL OFF wciśnięta; prąd (rozrusznik 300 A; AI odmawia poniżej 20 V —
-  AN: nie uruchamiać z samych akumulatorów); szyna rozruszników `FE_SZYNA_4`; śmigło nie w chorągiewce;
-  paliwo z pompki rozruchowej (szyna 5, ciśnienie pomocnicze > 5 psi) albo z gaźnika (mieszanka ≠ IDLE CUT-OFF, > 6 psi).
+  AN: nie uruchamiać z samych akumulatorów); obwód rozruszników `FE_OBW_L1`; śmigło nie w chorągiewce;
+  paliwo z pompki rozruchowej (obwód L1, ciśnienie pomocnicze > 5 psi) albo z gaźnika (mieszanka ≠ IDLE CUT-OFF, > 6 psi).
 - **Zalanie:** pompka trzymana za długo (paliwo > 1,3 jednostki, ok. 3 s pompowania) — silnik nie zaskoczy, dopóki paliwo
   nie odparuje (ok. 30 s na jednostkę).
 - **Objawy:** meldunek „nie zaskoczył — zapłon wyłączony / brak paliwa / zalany”.
@@ -244,7 +243,7 @@ Silnik gaśnie (bez uszkodzenia, można go znów uruchomić), gdy:
 
 ### B7. Pompa przetłaczająca na pustym zbiorniku
 - **Wyzwalacz:** pompa pracuje (AUTOMATIC dolewa albo HULL TANK), a wybrany zbiornik kadłubowy jest pusty.
-- **Objawy:** **czerwona lampka FUEL TRANSFER** u mechanika (rys. 28-33).
+- **Objawy:** **czerwona lampka FUEL TRANSFER** u mechanika (tablica elektryczna, 15).
 - **Próg:** po **5 min** pracy na sucho pompa się pali (AN: „apt to overheat and burn”) → A9.
 - **Reakcja:** MECH przełącza zbiornik kadłubowy (przedni → środkowy → tylny; AI robi to sam).
 - **Odwracalność:** do 5 min pełna; potem awaria trwała.
@@ -264,11 +263,11 @@ Silnik gaśnie (bez uszkodzenia, można go znów uruchomić), gdy:
   przy martwej szynie zgaśnięty silnik będzie wiatrakował.
 
 ### B11. Utrata prądu — szyna, akumulator, przeciążenie
-- **Szyna martwa:** `FE_AKU` OFF i żadna prądnica nie daje prądu → 0 V natychmiast.
+- **Szyna martwa:** `FE_AKU` albo `FE_SZ_BATERIA` OFF i żadna prądnica nie daje prądu → 0 V natychmiast.
 - **Akumulator:** 34 Ah (C); ładuje się tylko z prądnic/agregatu (prądnice od 1300 obr/min silnika).
 - **Przeciążenie:** pobór > moc źródeł (np. dwa rozruchy, wszystkie odbiorniki, jedna prądnica) → 25,5 V i akumulator się
   rozładowuje mimo pracy prądnic.
-- **Poniżej 18 V** nie działa: klapy, pompy w skrzydłach i przetłaczające, osłony i chłodnice, skok śmigieł, autopilot,
+- **Poniżej 18 V** nie działa: klapy, pompy przetłaczające, osłony i chłodnice, skok śmigieł, autopilot,
   radio, radar, przyrządy elektryczne, rozruch.
 - **Kto:** MECH (woltomierz, amperomierze, wyłączniki szyny), cała załoga ogranicza odbiorniki.
 - **Odwracalność:** pełna, jeśli zostanie choć jedno źródło.
@@ -332,14 +331,14 @@ Te stanowiska nie mają jeszcze losowych awarii — mają **usterki z obsługi**
 - **Odwracalność:** **nie** — w obecnym kodzie nawet F8 jej nie przywraca (tylko nowe uruchomienie gry; patrz E).
 
 ### D2. Nadajnik GO-9 nie dociera do bazy (RADIO)
-- Przyczyny: brak `FE_RADIO`/`FE_SZYNA_11`, nadajnik nierozgrzany (30 s), źle dostrojony obwód PA lub antena
+- Przyczyny: brak `FE_RADIO`/`FE_SZ_NADAJNIK`, nadajnik nierozgrzany (30 s), źle dostrojony obwód PA lub antena
   (wysoki prąd anody, niski prąd anteny), zły kanał (baza słucha 4235 kHz, kanał 2), depesza < 2,5 s, odległość >
   zasięgu (antena wleczona do 3000 km, stała do 900 km, × jakość strojenia).
 - Komunikaty: „baza nasłuchuje na 4235 kHz”, „za krótka depesza”, „baza nie odpowiada (za słaby sygnał)”.
 - Skutek dla misji: bez potwierdzenia bazy misja nie przechodzi do etapu „zameldowano”.
 
 ### D3. Radar bez obrazu / bez echa (NAW)
-- Wymaga prądu, `RADAR_ZAS`, `FE_SZYNA_10`, rozgrzania **60 s**, nadajnika `RADAR_NAD`.
+- Wymaga prądu, `RADAR_ZAS`, `FE_SZ_RADAR`, rozgrzania **60 s**, nadajnika `RADAR_NAD`.
 - Echo okrętu tylko w trybie SEARCH (nie BEACON), w zakresie, przy strojeniu 0,30 ± 0,15 i w horyzoncie radarowym
   (4120 × (√wysokość + √15) m, najwyżej 55 km). Lot za nisko = cel „znika”.
 
@@ -406,11 +405,11 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
   tym, co skapało na podłogę. Siódme miejsce (od 2026-12-27): zbiornik paliwa pod podłogą, tylko od trafienia w zbiornik (A7).
 - **Wyzwalacze:** pocisk albo odłamek, który naprawdę przeszedł przez ten sprzęt, i tylko gdy jest źródło ognia: napięcie w sieci (GO-9
   rozgrzany, radar włączony) albo paliwo w przewodzie (zawór silnika inny niż OFF). Trafienie w pusty przedział nie zapala niczego.
-  Przy włączonych losowych pożarach (domyślnie wyłączone) dodatkowo: **zwarcie prądnicy** przy wzbudzeniu `FE_POLE` ON przez 90 s →
-  tablica (po 60 s meldunek „czuć spaleniznę… wzbudzenie OFF!”, AN rozdz. I); **opary paliwa** — wyciek (A7) bez CO₂ → przewód paliwa;
+  Przy włączonych losowych pożarach (domyślnie wyłączone) dodatkowo: **zwarcie prądnicy** przy prądnicy `FE_GEN_L/P` ON przez 90 s →
+  tablica (po 60 s meldunek „czuć spaleniznę… LEFT/RIGHT GEN. OFF!”, AN rozdz. I); **opary paliwa** — wyciek (A7) bez CO₂ → przewód paliwa;
   **zrzut paliwa przy nadawaniu** → wiązka w tylnym kadłubie.
 - **Przebieg:** ogień rośnie (0→100 % w 3 min, a z odciętym prądem albo zaworem paliwa OFF, przy paliwie też z CO₂, w 6 min). Po 30 s
-  powyżej 60 % niszczy sprzęt: tablica — przetwornicę (przyrządy stoją do SPARE), GO-9 — lampy nadajnika i odbiornika, radar — radar.
+  powyżej 60 % niszczy sprzęt: tablica — przetwornicę (przyrządy stoją, aż mechanik zrobi przerwę INVERTER), GO-9 — lampy nadajnika i odbiornika, radar — radar.
   Przy przewodzie paliwa po 90 s (z odciętym paliwem albo CO₂: 240 s) — **wybuch oparów, odpada całe skrzydło**.
 - **Objawy:** płomienie, dym i pomarańczowe światło w przedziale, meldunek z miejscem.
 - **Procedura (każdy gracz, najlepiej najbliższy):** zdjąć gaśnicę z uchwytu (`GASNICA_1…4`: bombardier, mechanik,
@@ -431,7 +430,7 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
 - Na awarię obu pomp przetłaczających (A9 ×2): bez niej paliwo z kadłuba jest niedostępne. Zadanie dla wolnego gracza.
 
 ### F5. Awaryjny zrzut paliwa — `FE_ZRZUT_SR`, `FE_ZRZUT_TYL`
-- Płytka pod tablicą przełączników mechanika (czerwone osłonki). Zrzut ze zbiorników kadłubowych środkowego i tylnego,
+- FUEL JETTISON (36) na tablicy elektrycznej mechanika, pod białymi osłonkami: najpierw podnieść osłonkę. Zrzut ze zbiorników kadłubowych środkowego i tylnego,
   **40 gal/min** z każdego (AN 01-35EE-1, wymaga prądu). Meldunek co 30 s, ile zrzucono.
 - **Samolot naprawdę lżeje** (masa liczy paliwo) — po utracie silnika przy dużej masie zrzut pozwala utrzymać wysokość (AN IV-4j).
 - **AN:** przed zrzutem wyłączyć radio i zasilanie wieżyczki ogonowej. Nadawanie podczas zrzutu = pożar w kadłubie tylnym (F2).
@@ -480,7 +479,7 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
   W 60 % wraca sprawny, w 40 % „słaby magnetron” — zasięg wykrycia okrętu o połowę mniejszy do końca lotu.
 
 ### F15. Przetwornica — `Przetwornica` (PR 105)
-- Przyrządy AC i kompasy stoją; mechanik `FE_INWERTER_WYB` → SPARE.
+- Przyrządy AC i kompasy stoją; mechanik `FE_INWERTER` OFF na 10 s, potem ON (przerwa zgadnięta).
 
 ### F16. Olej autopilota — `OlejAutopilota`
 - Ciśnienie oleju AP spada przez ok. 3 min; od ok. 75 % meldunek „autopilot szarpie”, poniżej 100 psi AP się rozłącza. Lot ręczny.
@@ -488,8 +487,8 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
 ### F17. Oblodzenie płatowca i śmigieł
 - Tylko powyżej izotermy 0 °C (w tropiku ok. 14 000 ft): co minutę 20 % szans na chmurę na 2–6 min. W chmurze lód na
   skrzydłach (pełny w 5 min: +1,5 m² oporu, +600 kg) i na śmigłach (pełny w 3,5 min: −18 % mocy).
-- **Procedura (MECH):** `FE_ODLODZ_SKRZ` ON (odladzacze gumowe, lód schodzi w ~1 min), śmigła: `FE_ODLODZ_SMIG` ON +
-  opornik `FE_ODLODZ_REO` (ilość alkoholu). Albo zejść niżej — poniżej +3 °C lód sam topnieje.
+- **Procedura (MECH):** `FE_ODLODZ_SKRZ` ON (odladzacze gumowe, lód schodzi w ~1 min), śmigła: ANTI-ICER `FE_ODLODZ_REO`
+  (ilość alkoholu, OFF = wyłączone). Albo zejść niżej — poniżej +3 °C lód sam topnieje.
 
 ### F18. Pęknięta szyba — `SzybaPeknieta`
 - Od 2026-12-26 pojawia się, gdy pocisk albo odłamek naprawdę trafi w oszklenie kabiny pilotów. Meldunek, +0,08 m² oporu, przestrzelina
@@ -529,7 +528,7 @@ miejsce płyt przewodów paliwa, zdolność przebijania.
 |---|---|---|
 | Płomień i dym za silnikiem, „POŻAR SILNIKA” | zawór silnika OFF, osłony CLOSE; chorągiewka; zapłon OFF, gdy śmigło stanie; ewent. nurkowanie | P1/P2 + MECH |
 | Dym i ogień w przedziale | zdjąć gaśnicę, trzymać LPM na ogniu | najbliższy gracz |
-| „czuć spaleniznę od tablicy” | wzbudzenie prądnicy (`FE_POLE`) OFF | MECH |
+| „czuć spaleniznę od tablicy” | prądnica (`FE_GEN_L/P`) OFF | MECH |
 | Woda tryska z dna, „woda w kadłubie” | trzymać na przecieku; zawór zęzy + pompa zęzowa | 2 wolnych graczy |
 | Klapy nie jadą, nie ma prądu | przełącznik klap OFF, korba w przekładnię, kręcić | dowolny gracz (P2) |
 | Paliwo w kadłubie, puste skrzydła, pompy przetłaczające padły | CROSSOVER + pompa ręczna paliwa | MECH + pomocnik |

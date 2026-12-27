@@ -108,6 +108,7 @@ static class MisjaCalaTest
     {
         var l = Start(geo, 11); var (s, y) = (l.S, l.Y);
         foreach (var st in new[] { "copilot", "engineer", "radio", "radar", "navigator" }) l.B.Aktywne.Add(st);
+        bool bot = Environment.GetEnvironmentVariable("MISJA_BOT") == "1"; if (bot) l.B.Aktywne.Add("bombardier");   // celuje bot zamiast skryptu
         s.UstawNaWodzie(W3.Zero, 70 * Jedn.Deg); y.PoUstawieniu(s, false); y.ZimnyCiemny(s); y.MechanikAI = true;
         Console.WriteLine("  -- rozruch");
         S("silniki pracują po rozruchu z botami", l.Az(6, () =>
@@ -145,6 +146,7 @@ static class MisjaCalaTest
             if (y.Bomby == 0 && !y.BombyLeca) { l.Pdi = false; l.Kurs = 350; }   // komory puste: do bazy mimo nawigatora
             // bombardier ze skryptu: tablica wg listy wiersza TY, cel zaznacza z 4,5 km; po pudle samolot odchodzi i wraca
             double odl = y.Misja.OdlCelu(s.Poz);
+            if (bot) { if (y.Bomby == 0 && !y.BombyLeca && odl > 2000 && odl < 20000 && y.Misja.AtakTrwa) l.OdOkretu(27); return !y.Misja.AtakTrwa; }
             var r = ListaRozruchu.RuchWLocie("bombardier", y.Misja.Etap, y.K, BotyZalogi.Wskazania(y));
             if (r.Element >= 0) y.K.Ustaw(r.Element, r.Wartosc);
             if (odl > 6500) daleko = true;

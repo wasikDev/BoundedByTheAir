@@ -1,4 +1,4 @@
-// Ostatnie martwe przełączniki (2026-12-20): wyłączniki D8–D10, gniazda PHONES, DZ AUDIO, pokrętła GO-9, falomierz LM-7, sektor radaru.
+// Ostatnie martwe przełączniki (2026-12-20): wyłączniki U10, L8, L11, gniazda PHONES, DZ AUDIO, pokrętła GO-9, falomierz LM-7, sektor radaru.
 // dotnet run -c Release -- przelaczniki
 using System;
 using Mariner.Sim;
@@ -30,19 +30,19 @@ static class PrzelacznikiTest
         y.PoUstawieniu(s, false);
         void U(string id, float v) => y.K.Ustaw(I(id), v);
 
-        // 1. wyłączniki obwodów D8–D10 odcinają odbiorniki pulpitu
+        // 1. wyłączniki obwodów U10, L8, L11 odcinają odbiorniki pulpitu
         U("BOM_GLOWNY", 1); U("WYCIER_L", 1); U("GNIAZDO_L", 1); Krok(s, y, 0.1);
         S("D8 ON: celownik i P.D.I. zasilone z tablicy bomb", y.CelownikZasilony && y.PdiZasilony ? 1 : 0, 1, 1);
         S("D9 ON: interkom działa", y.InterkomZasilony ? 1 : 0, 1, 1);
-        U("FE_OBW_D8", 0); U("FE_OBW_D9", 0); U("FE_OBW_D10", 0); Krok(s, y, 0.1);
+        U("FE_OBW_U10", 0); U("FE_OBW_L8", 0); U("FE_OBW_L11", 0); Krok(s, y, 0.1);
         S("D8 OFF: celownik odcięty", y.CelownikZasilony ? 1 : 0, 0, 0);
         S("D9 OFF: interkom odcięty", y.InterkomZasilony ? 1 : 0, 0, 0);
         S("D10 OFF: wycieraczka odcięta", y.K.Wl(I("WYCIER_L")) ? 1 : 0, 0, 0);
         S("D10 OFF: gniazdo odcięte", y.K.Wl(I("GNIAZDO_L")) ? 1 : 0, 0, 0);
         S("D10 OFF: grzanie Pitota odcięte", y.K.Wl(I("BEZP_PITOT_L")) ? 1 : 0, 0, 0);
-        U("FE_OBW_D8", 1); U("FE_OBW_D9", 1); U("FE_OBW_D10", 1); Krok(s, y, 0.1);
+        U("FE_OBW_U10", 1); U("FE_OBW_L8", 1); U("FE_OBW_L11", 1); Krok(s, y, 0.1);
         S("D8 znów ON: celownik wraca", y.CelownikZasilony ? 1 : 0, 1, 1);
-        S("D8–D10 nie są już martwe", Kabina.Def[I("FE_OBW_D8")].Nieaktywny ? 1 : 0, 0, 0);
+        S("U10, L8, L11 nie są już martwe", Kabina.Def[I("FE_OBW_U10")].Nieaktywny ? 1 : 0, 0, 0);
 
         // 1a. pulpit PBM-3D: światła za swoimi wyłącznikami, lampki paliwa, interkom, ATA
         U("SWIATLA_7", 0); S("RUN. LIGHTS BRIGHT", Kabina.Swiatlo(y.K, 7), 1, 1);
@@ -65,7 +65,7 @@ static class PrzelacznikiTest
 
         // 2. radio: wtyczka PHONES i DZ AUDIO
         U("FE_AKU", 1); U("FE_RADIO", 1);
-        for (int i = 1; i <= 12; i++) if (Kabina.Jest($"FE_SZYNA_{i}")) U($"FE_SZYNA_{i}", 1);
+        foreach (var (id, _) in Kabina.SzynaGlowna) U(id, 1);
         Krok(s, y, 3);
         S("szyna ma prąd", y.Napiecie, 18, 40, "V");
         U("RAX_MEDIUM_WL", 0); U("RAX_MEDIUM_TEL", 2); U("RAX_MEDIUM_GNIAZDO", 1);
@@ -114,6 +114,26 @@ static class PrzelacznikiTest
         S("LM-7 w rezonansie: komunikat", y.RadioKomunikatNr - nr, 1, 1);
         S("LM-7: treść komunikatu", Array.IndexOf(Radio.Komunikaty, "LM-7: rezonans z kluczowanym nadajnikiem GO-9 — tarcza pokazuje jego częstotliwość") == y.RadioKomunikat ? 1 : 0, 1, 1);
         U("RADIO_KLUCZ", 0);
+
+        // tablica elektryczna mechanika (rys. 15 PBM-3D): automat dolewania, TRANSFER PUMP STARTER, akumulatory, chłodnica bez prądu
+        {
+            var s3 = new Samolot(geo, 50000); s3.Wiatr.Turbulencja = 0; s3.Wiatr.PredkoscKt = 0; var y3 = new Systemy { LosoweAwarie = false, MechanikAI = false };
+            s3.UstawWPowietrzu(new W3(0, 3000 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); y3.PoUstawieniu(s3, true); void V(string id, float v) => y3.K.Ustaw(I(id), v);
+            y3.ZbiornikGal[0] = 200; s3.MasaPaliwaKg = y3.SumaPaliwaKg; Krok(s3, y3, 1);
+            V("FE_ZBIORNIK_L", 1); y3.ZbiornikGal[0] = 160; s3.MasaPaliwaKg = y3.SumaPaliwaKg; Krok(s3, y3, 1);
+            V("FE_ZBIORNIK_L", 2); Krok(s3, y3, 1);
+            S("175 gal minęło przy OFF: automat nie rusza", y3.PompaPrzetlPracuje[0] ? 1 : 0, 0, 0);
+            V("FE_PRZETL_START", 2); Krok(s3, y3, 0.2); V("FE_PRZETL_START", 1); Krok(s3, y3, 1);
+            S("STARTER w prawo: lewa dalej stoi", y3.PompaPrzetlPracuje[0] ? 1 : 0, 0, 0);
+            V("FE_PRZETL_START", 0); Krok(s3, y3, 0.2); V("FE_PRZETL_START", 1); Krok(s3, y3, 1);
+            S("STARTER w lewo: pompa dolewa do lewego", y3.PompaPrzetlPracuje[0] ? 1 : 0, 1, 1);
+            V("FE_OBW_L3", 0); Krok(s3, y3, 0.2); S("obwód FUEL TRANSFER OFF: pompa stoi", y3.PompaPrzetlPracuje[0] ? 1 : 0, 0, 0); V("FE_OBW_L3", 1);
+            y3.Wywolaj(Awaria.PompaPaliwaL, s3); Krok(s3, y3, 1.5); S("bez pompy silnikowej ciśnienie paliwa spada", y3.CisnPaliwa[0], 0, 5, "psi");
+            V("FE_PAL_SIL_L", 2); Krok(s3, y3, 1.5); S("HULL TANK: karmi pompa przetłaczająca", y3.CisnPaliwa[0], 16, 19, "psi");
+            V("FE_VOLT", 2); S("woltomierz na OFF", y3.Woltomierz, 0, 0); V("FE_VOLT", 5); S("woltomierz MAIN BUS", y3.Woltomierz, 24, 30, "V");
+            foreach (var id in new[] { "FE_GEN_L", "FE_GEN_P", "FE_SZ_BATERIA" }) V(id, 0); Krok(s3, y3, 4);
+            S("bez prądnic i POWER BATTERY szyna martwa", y3.Napiecie, 0, 1, "V");
+        }
 
         // 4. radar: sektor i AFC
         S("sektor 0 = pełny obrót", Kabina.PolSektoraRadaru(0) / Jedn.Deg, 179.9, 180.1, "°");

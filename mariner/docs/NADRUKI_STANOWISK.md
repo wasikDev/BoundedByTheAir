@@ -37,7 +37,7 @@ Po zmianie modelu stanowiska: odtworzyć `wiz.json` i uruchomić oba skrypty pon
 Źródło nazw to AN 01-35ED-1 (rys. 27 i 28 oraz listy kontrolne). Poniższe są przypuszczeniem i wymagają
 sprawdzenia, gdy znajdziemy lepsze źródło (model zostawia ich miejsca bez napisu):
 
-- **Wyłączniki obwodów mechanika (rys. 28-22, 24 szt.)**: nazwy z listy wyłączników w AN (przed startem
+- **Wyłączniki obwodów mechanika (rys. 28-22, 24 szt.; nieaktualne od 2026-12-27, patrz „Tablica elektryczna PBM-3D” w `STANOWISKO_MECHANIKA.md`)**: nazwy z listy wyłączników w AN (przed startem
   i w nocy): INVERTER, COWL FLAPS, STARTER RELAY, POWER BATTERY, WING FLAP, AUX GEN, FWD HULL PWR, PROP POWER,
   FUEL TRANSFER, FUEL GAGES, PILOT INSTR., RADIO POWER, FLARE RELEASE, PANEL & FLOOD LTS (górny rząd 1–14),
   PILOT PANEL LTS, CABIN LIGHTS, LANDING LIGHTS, L WING PWR, R WING PWR, AFT HULL PWR, NAV INSTR., SPARE ×3

@@ -106,7 +106,7 @@ void fragment() {
         {
             float tz = t[Tel.CelT];
             int bomby = 0; for (int i = 0; i < 4; i++) if (((int)t[Tel.Uzbr] & (4 << i)) != 0) bomby++;
-            rys.CelownikTekst = (cf & Tel.CelZas) == 0 ? "CELOWNIK BEZ ZASILANIA — MASTER ON na tablicy bomb (prąd: mechanik, obwód D8)"
+            rys.CelownikTekst = (cf & Tel.CelZas) == 0 ? "CELOWNIK BEZ ZASILANIA — MASTER ON na tablicy bomb (prąd: mechanik, obwód U10)"
                 : (cf & Tel.CelMa) == 0 ? $"Myszą na cel, LPM — zaznacz (blisko okrętu: śledzi okręt).  Bomby: {bomby}.  Kółko — powiększenie, B — wyjdź"
                 : $"CEL ZAZNACZONY   do zrzutu {(tz >= 0 ? $"{tz:F0} s" : "—")}   poprawka {(Math.Abs(t[Tel.Pdi]) < 0.05f ? "na kursie" : t[Tel.Pdi] > 0 ? "w PRAWO" : "w LEWO")}"
                   + $"   drzwi {(Math.Min(t[Tel.DrzwiBomb], t[Tel.DrzwiBombP]) > 0.85f ? "OTWARTE" : Math.Max(t[Tel.DrzwiBomb], t[Tel.DrzwiBombP]) > 0.05f ? "otwierają się" : "zamknięte")}   klucz bomb {(k.Wl(Kabina.I("KLUCZ_BOMB")) ? "w gnieździe" : "BRAK (bez uzbrojenia)")}   PPM — skasuj";

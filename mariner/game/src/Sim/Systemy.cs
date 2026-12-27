@@ -194,12 +194,12 @@ public partial class Systemy
             string G = i == 0 ? "L" : "P";
             bool sprawna = !Awarie.Contains(i == 0 ? Awaria.PradnicaL : Awaria.PradnicaP);
             double obrS = s.Silniki[i].ObrotySilnika;
-            NapGen[i] = sprawna && K.Wl(i_($"FE_POLE_{G}")) ? (obrS > 1300 ? 28.5 : obrS * 28.0 / 1300 * 0.9) : 0;
-            Pradnica[i] = obrS > 1300 && sprawna && K.Wl(i_($"FE_GEN_{G}")) && K.Wl(i_($"FE_POLE_{G}"));
+            NapGen[i] = sprawna ? (obrS > 1300 ? 28.5 : obrS * 28.0 / 1300 * 0.9) : 0;
+            Pradnica[i] = obrS > 1300 && sprawna && K.Wl(i_($"FE_GEN_{G}"));
         }
         NapGen[2] = ApuObr > 0.8 ? 28.5 : ApuObr * 25;
         bool genApu = ApuPracuje && ApuObr > 0.8 && K.Wl(i_("FE_GEN_POM"));
-        bool aku = K.Wl(i_("FE_AKU"));
+        bool aku = K.Wl(i_("FE_AKU")) && K.Wl(i_("FE_SZ_BATERIA"));
         int pr = (Pradnica[0] ? 1 : 0) + (Pradnica[1] ? 1 : 0);
         int zrodla = pr + (genApu ? 1 : 0);
         double pobor = 25;   // A: stałe odbiorniki (zapłon? nie — iskrowniki są niezależne; przetwornice, lampki)
@@ -223,11 +223,11 @@ public partial class Systemy
         for (int i = 0; i < 2; i++)
         {
             string G = i == 0 ? "L" : "P";
-            if (K.Poz(i_($"FE_OSLONY_{G}")) != 1 && K.Wl(i_("FE_SZYNA_1"))) pobor += 15;
+            if (K.Poz(i_($"FE_OSLONY_{G}")) != 1 && PradSkrzydla(i)) pobor += 15;
             if (PompaPrzetlPracuje[i]) pobor += 12;
             if (K.Wl(i_($"FE_POMPKA_{G}"))) pobor += 3;
             if (K.Wl(i_($"FE_ROZR_{G}"))) pobor += 300;
-            int b = K.Poz(i_($"FE_BOOST_{G}")); if (b > 0 && K.Poz(i_($"FE_PAL_SIL_{G}")) == 1) pobor += b == 1 ? 6 : 12;
+            if (K.Wl(i_($"FE_CEWKA_{G}"))) pobor += 5;
         }
         if (K.Wl(i_("FE_INWERTER"))) pobor += 20;
         pobor += PoborRadia() + PoborRadaru();
@@ -308,8 +308,7 @@ public partial class Systemy
 
             // mieszanka, sprężarka i powietrze gaźnika z kwadrantu mechanika (rys. 24)
             sil.Mieszanka = K.Poz(i_($"FE_MIES_{L}")); sil.BiegWysoki = K.Wl(i_($"FE_SPR_{L}")); sil.PowietrzeAlternatywne = K.Wl(i_($"FE_POW_{L}"));
-            // paliwo: zbiornik wybrany zaworem silnika (rys. 26-5), pompa napędzana przez silnik + pompa w skrzydle
-            // (wyłącznik BOOST na tablicy mechanika i wyłącznik na pulpicie) albo pompa przetłaczająca przy HULL TANK
+            // paliwo: zbiornik wybrany zaworem silnika (rys. 26-5), pompa napędzana przez silnik albo pompa przetłaczająca przy HULL TANK
             int zr = ZrodloSilnika(i);
             bool jestPaliwo = zr >= 0 && PrzewodPaliwaCaly(i) && ZbiornikGal[zr] > 0.05 && (K.Poz(i_($"FE_PAL_SIL_{L}")) != 2 || PompaPrzetlPracuje[i] && !PompaNaSucho[i]);
             // po odcięciu silnik pije paliwo z przewodu (zużycie rzeczywiste, nie mniej niż na jałowym ok. 6 gal/h);
@@ -332,7 +331,7 @@ public partial class Systemy
             double celOl = Dziala[i] ? Math.Min(85, 30 + obr / 2800 * 60) * Math.Clamp(Olej[i] / 0.35, 0, 1) * MnoznikCisnieniaOleju(i) : 0;   // zimny olej / rozrzedzony
             CisnOleju[i] = Jedn.Ku(CisnOleju[i], celOl, 15 * dt);
             double moc = Math.Max(0, sil.MocW / Jedn.Hp);
-            // klapy chłodnicy oleju (rys. 28-11/26): zamknięte = cieplej, otwarte = chłodniej (AUTO trzyma ok. 75°C)
+            // chłodnica oleju: zawór automatyczny trzyma ok. 75°C
             double celT = (tPow - 273.15) + (Dziala[i] ? (35 + moc / 1900 * 55) * (1.25 - 0.55 * Chlodnica[i]) : 0) + (Olej[i] < 0.35 ? (0.35 - Olej[i]) * 300 : 0);
             TempOleju[i] = Jedn.Ku(TempOleju[i], celT, dt * 0.4);
             if (Dziala[i] && CisnOleju[i] < 25 && obr > 600) Zuzycie[i] += dt * (obr / 2800) / 60;   // ok. minuty bez oleju na zatarcie
@@ -343,22 +342,24 @@ public partial class Systemy
                 Meldunki.Add($"Mechanik: {(i == 0 ? "lewy" : "prawy")} się zatarł! Chorągiewka, zapłon OFF!");
             }
 
-            // pompka rozruchowa (rys. 28-2/6): paliwo do cylindrów, potrzebne ciśnienie z pompy w skrzydle albo silnikowej
-            bool zasRozr = prad && K.Wl(i_("FE_SZYNA_4")), zasPompki = prad && K.Wl(i_("FE_SZYNA_5"));
-            if (zasPompki && K.Wl(i_($"FE_POMPKA_{L}")) && (pomoc > 5 || CisnPaliwa[i] > 6)) Pompka[i] = Math.Min(1.5, Pompka[i] + dt / 2.5);
+            // pompka rozruchowa (tablica 3/5): paliwo do cylindrów, potrzebne ciśnienie z pompy przetłaczającej (HULL TANK) albo silnikowej
+            bool zasRozr = prad && K.Wl(i_(Kabina.IdObwodu(Kabina.ObwRozruszniki)));   // STARTER RELAY
+            if (zasRozr && K.Wl(i_($"FE_POMPKA_{L}")) && (pomoc > 5 || CisnPaliwa[i] > 6)) Pompka[i] = Math.Min(1.5, Pompka[i] + dt / 2.5);
             else Pompka[i] = Math.Max(0, Pompka[i] - dt / 30);
             if (PracaNaPompce[i] > 0) PracaNaPompce[i] = Math.Max(0, PracaNaPompce[i] - dt);
             // rozrusznik: przełącznik mechanika (trzymany) albo rozruch na polecenie (mechanik komputerowy)
             bool rozrAi = Rozruch[i] > 0;
-            bool krec = rozrAi && prad && K.Wl(i_("FE_OBW_G3")) || zasRozr && K.Wl(i_($"FE_ROZR_{L}"));   // G3: przekaźniki rozruszników
+            bool krec = zasRozr && (rozrAi || K.Wl(i_($"FE_ROZR_{L}")));
+            // cewka BOOSTER: mocniejsza iskra, silnik łapie przy niższych obrotach i mniej dokładnej dawce z pompki (wielkość zgadnięta)
+            bool cewka = prad && K.Wl(i_($"FE_CEWKA_{L}"));
             if (rozrAi) Rozruch[i] -= dt;
             // z samych akumulatorów rozrusznik silnika nie obróci (AN 01-35EE-1, s. 14): potrzebny agregat albo prądnica drugiego silnika
             bool zPradnicy = zrodla > 0;
             sil.MomentRozrusznika = krec && prad ? zPradnicy ? 1800 : 500 : 0;
             if (krec && prad && !zPradnicy && !Dziala[i]) Melduj($"rozrAku{i}", "Mechanik: z akumulatorów nie obrócę silnika, najpierw agregat i AUX GEN!", 20);
-            if (krec && !Dziala[i] && iskra && obr > 140 && !sil.Zatarty)
+            if (krec && !Dziala[i] && iskra && obr > (cewka ? 110 : 140) && !sil.Zatarty)
             {
-                bool zPompki = Pompka[i] > 0.3 && Pompka[i] < 1.3;
+                bool zPompki = Pompka[i] > (cewka ? 0.15 : 0.3) && Pompka[i] < (cewka ? 1.45 : 1.3);
                 bool zGaznika = sil.Mieszanka != 2 && CisnPaliwa[i] > 6 && PaliwoDostepne[i];
                 if (zPompki || zGaznika)
                 {
@@ -384,7 +385,7 @@ public partial class Systemy
                 Meldunki.Add($"Mechanik: {(i == 0 ? "lewy" : "prawy")} zaskoczył z wiatraka.");
             }
             if (dzialalPrzed && !Dziala[i] && !sil.Zatarty && CzasLotu > 1)   // meldunek o zgaśnięciu (katalog awarii E10)
-                Meldunki.Add($"Mechanik: {(i == 0 ? "lewy" : "prawy")} zgasł! " + (!iskra ? "Zapłon wyłączony." : !PaliwoDostepne[i] ? "Brak paliwa — zawór silnika / zbiornik." : sil.Mieszanka == 2 ? "Mieszanka na IDLE CUT-OFF." : "Spadło ciśnienie paliwa — pompa EMERGENCY, zbiornik."));
+                Meldunki.Add($"Mechanik: {(i == 0 ? "lewy" : "prawy")} zgasł! " + (!iskra ? "Zapłon wyłączony." : !PaliwoDostepne[i] ? "Brak paliwa — zawór silnika / zbiornik." : sil.Mieszanka == 2 ? "Mieszanka na IDLE CUT-OFF." : "Spadło ciśnienie paliwa — zawór na HULL TANK, zbiornik."));
             // nadobroty (katalog E4): powyżej 3100 obr/min silnik się niszczy jak bez oleju, tylko szybciej
             if (Dziala[i] && obr > 3100) Zuzycie[i] += dt * (obr - 3100) / 600 / 60;
             CieploSilnika(i, dt, s, prad, tPow - 273.15);
@@ -409,7 +410,7 @@ public partial class Systemy
                 Melduj($"reg{i}", $"Mechanik: {(i == 0 ? "lewy" : "prawy")} kręci {obr:F0}! Regulator nie trzyma — stały skok albo chorągiewka!", 45);
             if (Pradnica[i] == false && obr > 1300) Melduj($"prad{i}", $"Mechanik: prądnica {(i == 0 ? "lewego" : "prawego")} nie ładuje.", 600);
             if (Olej[i] < 0.6 && Dziala[i]) Melduj($"olej{i}", $"Mechanik: {(i == 0 ? "lewy" : "prawy")} — spada ciśnienie oleju, {CisnOleju[i]:F0} psi, temperatura {TempOleju[i]:F0}°C.", 50);
-            if (CisnPaliwa[i] < 10 && Dziala[i] && Rozruch[i] <= 0) Melduj($"pal{i}", $"Mechanik: {(i == 0 ? "lewy" : "prawy")} — ciśnienie paliwa {CisnPaliwa[i]:F0} psi! {(MechanikAI ? " Pompa w skrzydle na EMERGENCY." : " Pompa w skrzydle!")}", 40);
+            if (CisnPaliwa[i] < 10 && Dziala[i] && Rozruch[i] <= 0) Melduj($"pal{i}", $"Mechanik: {(i == 0 ? "lewy" : "prawy")} — ciśnienie paliwa {CisnPaliwa[i]:F0} psi! {(MechanikAI ? "" : " Zawór silnika na HULL TANK!")}", 40);
         }
         if (pr == 0 && (s.Silniki[0].ObrotySilnika > 1300 || s.Silniki[1].ObrotySilnika > 1300))
             Melduj("brakpradu", $"Mechanik: obie prądnice nie ładują, jedziemy na akumulatorze ({Napiecie:F1} V). Wyłączcie co zbędne!", 240);
@@ -447,8 +448,11 @@ public partial class Systemy
         string[] zb = { "", "", "przedni", "środkowy", "tylny" };
         if (Awarie.Contains(Awaria.WyciekPaliwa) && CzasLotu > 0 && ZbiornikWycieku >= 2 && ZbiornikGal[ZbiornikWycieku] > 1)
             Melduj("wyciek", $"Mechanik: cieknie zbiornik kadłubowy {zb[ZbiornikWycieku]} (ok. 80 gal/h) — zasilać silniki z niego (HULL TANK, {(ZbiornikWycieku == 2 ? "FORWARD" : ZbiornikWycieku == 3 ? "CENTER" : "AFT")}).", 400);
-        if (Awarie.Contains(Awaria.Przetwornica) && !K.Wl(i_("FE_INWERTER_WYB")) && CzasLotu > 0)
-            Melduj("przetw", "Mechanik: przetwornica główna nie daje prądu zmiennego — kompasy i przyrządy elektryczne stoją. INVERTER na SPARE!", 120);
+        // Na tablicy PBM-3D jest jeden przełącznik INVERTER i instrukcja nie opisuje zapasowej: ponowny rozruch po 10 s przerwy to założenie gry (C)
+        przetwOff = Awarie.Contains(Awaria.Przetwornica) && !K.Wl(i_("FE_INWERTER")) ? przetwOff + dt : 0;
+        if (przetwOff > PrzerwaPrzetwornicy) { Awarie.Remove(Awaria.Przetwornica); przetwOff = 0; Meldunki.Add("Mechanik: przetwornica odpoczęła — można włączyć INVERTER."); }
+        if (Awarie.Contains(Awaria.Przetwornica) && K.Wl(i_("FE_INWERTER")) && CzasLotu > 0)
+            Melduj("przetw", "Mechanik: przetwornica nie daje prądu zmiennego — kompasy i przyrządy elektryczne stoją. INVERTER OFF na 10 s i znowu ON!", 120);
         s.MasaPaliwaKg = SumaPaliwaKg;   // zbiorniki (SystemyMechanik.cs) są źródłem prawdy o paliwie
         s.PoleOporuDodatkowe = 0.15 * (Math.Pow(Oslony[0], 1.5) + Math.Pow(Oslony[1], 1.5)) + 0.03 * (Chlodnica[0] + Chlodnica[1]) + OporWlazow(s);
         // lampki ostrzegawcze paliwa (pulpit 3): ostatnie 10 % zbiornika (próg zgadnięty); zbiorników w komorach bombowych nie ma, więc tylko próba
@@ -456,7 +460,7 @@ public partial class Systemy
         for (int k = 0; k < 8; k++)
         {
             int zbior = k < 2 ? k : k > 4 ? k - 3 : -1;
-            LampkiPaliwa[k] = prad && ObwPaliwomierzy && (test || zbior >= 0 && ZbiornikGal[zbior] < 0.1 * PojemnoscGal[zbior]);   // 28-22 G10
+            LampkiPaliwa[k] = prad && ObwPaliwomierzy && (test || zbior >= 0 && ZbiornikGal[zbior] < 0.1 * PojemnoscGal[zbior]);     // FUEL LEVEL
         }
 
         AwarieF(dt, s, prad, tPow - 273.15);
@@ -496,5 +500,8 @@ public partial class Systemy
 
     // ---- wskazania dla przyrządów (wysyłane w telemetrii) ----
     public bool PradDlaPrzyrzadow => Napiecie > 18 && K.Wl(Kabina.I("BEZP_PRZYRZ")) && K.Wl(Kabina.I("FE_INWERTER"))
-        && (!Awarie.Contains(Awaria.Przetwornica) || K.Wl(Kabina.I("FE_INWERTER_WYB")));   // główna padła: mechanik przełącza na SPARE
+        && !Awarie.Contains(Awaria.Przetwornica);
+    /// <summary>Ile sekund przetwornica musi postać wyłączona, żeby ruszyć po awarii.</summary>
+    public const double PrzerwaPrzetwornicy = 10;
+    double przetwOff;
 }

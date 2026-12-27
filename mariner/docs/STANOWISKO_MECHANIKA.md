@@ -1,14 +1,14 @@
 # Stanowisko mechanika pokładowego (gra)
 
 Model: `game/assets/stanowiska/STATION_FE.glb`, `STATION_APU.glb`
-(numeracja przełączników = rysunki AN 01-35ED-1 nr 24–28). Od 2026-12-25 całe stanowisko pochodzi z modelu GPT RC6A
+(numeracja przełączników = rysunki AN 01-35ED-1 nr 24, 26 i 27; tablica elektryczna = AN 01-35EE-1 rys. 15, niżej). Od 2026-12-25 całe stanowisko pochodzi z modelu GPT RC6A
 (`tools/models/mechanik_gpt.py`, sekcja „Model GPT” na końcu): te same węzły `PIV_FE_*`, tarcze przerysowane do skal gry.
 Kod: `src/Sim/KabinaMechanik.cs` (lista elementów), `src/Sim/SystemyMechanik.cs` (instalacje),
 `src/Gra/KokpitMechanik.cs` (ruch dźwigni, wskazówki, lampki).
 
 Mechanik siedzi tyłem do kierunku lotu na końcu pokładu lotniczego (fotel x 0,52, h 2,70, s 6,52).
 Jak w kokpicie: wszystko klika się też na stojąco, kursor pokazuje tabliczkę z nazwą, elementy bez funkcji
-mają dopisek „nieaktywny” (na tym stanowisku już tylko rezerwy 28-22 D8–D10). Stan przełączników idzie przez sieć razem z kabiną pilotów.
+mają dopisek „nieaktywny”. Stan przełączników idzie przez sieć razem z kabiną pilotów.
 
 ## Mechanik komputerowy
 
@@ -20,17 +20,17 @@ Gdy mechanikiem jest człowiek, U u pilota nie uruchamia silników.
 
 ## Oświetlenie (od 2026-12-21)
 
-Lampka na giętkim ramieniu przy lewym górnym rogu tablicy (`FE_LAMPA`: OFF / przyciemniona / pełna, obwód G14, założenie gry).
-Mechanik komputerowy i bot-mechanik przy rozruchu włączają szynę 8 (oświetlenie przedziałów); po zmroku także pokrętło 37
-na DIM, podświetlenie tablicy 27-13 na 50 % i lampkę (przyciemnioną). RED nadal jest na pokrętle 37 dla gracza.
+Lampka na giętkim ramieniu przy lewym górnym rogu tablicy (`FE_LAMPA`: OFF / przyciemniona / pełna, obwód U3, założenie gry).
+Mechanik komputerowy i bot-mechanik przy rozruchu włączają wszystkie wyłączniki MAIN BUS; po zmroku także FLOODLIGHT (20)
+na DIM, lampki tablic (35 i 27-13) na 50 % i lampkę (przyciemnioną). RED zostaje dla gracza.
 
 ## Rozruch ręczny (na ziemi lub w wodzie)
 
-1. BATTERY (28-29) ON, potem agregat (z samych akumulatorów rozrusznik nie obróci silnika): zapłon APU (28-21), paliwo APU (26-4), pociągnij linkę rozrusznika
-   na suficie przedziału za dźwigarem (50–85 % szans), potem AUX GEN (28-12).
-2. Zawór paliwa silnika (26-5) na HULL TANK, zawór kadłubowy (26-2) FORWARD, szyna 3 (pompy przetłaczające) ON.
-3. Mieszanka (24) IDLE CUT-OFF, pompka zastrzykowa (28-2/6) 1–2 s, rozrusznik (28-1/7) trzymać.
-4. Gdy silnik złapie — mieszanka AUTO RICH, zawór 26-5 na SERVICE TANK, booster (28-4) NORMAL. Potem GEN FIELD + GEN (28-13/14, 30/31), INVERTER.
+1. Akumulatory (28) i MAIN BUS 12 ON, potem agregat (z samych akumulatorów rozrusznik nie obróci silnika): AUX. IGNITION (21), paliwo APU (26-4), pociągnij linkę rozrusznika
+   na suficie przedziału za dźwigarem (50–85 % szans), potem AUX. GEN. (12) i reszta MAIN BUS (29).
+2. Zawór paliwa silnika (26-5) na HULL TANK, zawór kadłubowy (26-2) FORWARD, WING TANK (18, 33) AUTOMATIC.
+3. Mieszanka (24) IDLE CUT-OFF, PRIMER (3, 5) 1–2 s, STARTER (1, 7) trzymać; BOOSTER (2, 6) pomaga.
+4. Gdy silnik złapie — mieszanka AUTO RICH, zawór 26-5 na SERVICE TANK. Potem LEFT i RIGHT GEN. (13, 27), INVERTER (30).
 
 ## Paliwo (US gal)
 
@@ -40,9 +40,9 @@ na DIM, podświetlenie tablicy 27-13 na 50 % i lampkę (przyciemnioną). RED nad
 | kadłub przedni / środkowy / tylny | 274 / 553 / 572 |
 
 Silnik bierze z zaworu 26-5: SERVICE TANK (swoje skrzydło), HULL TANK (zbiornik wybrany zaworem 26-2), BOMB BAY
-(brak zbiornika w komorze bombowej — zero), DRAIN (spust). Przełącznik WING TANK (28-36) AUTOMATIC dolewa skrzydło
-z kadłuba poniżej 175 gal (pompa przetłaczająca ok. 20 gal/min), MANUAL jest na sprężynie. Pompa przetłaczająca na
-pustym zbiorniku zapala czerwoną lampkę FUEL TRANSFER (28-33) i po 5 min się pali (awaria). Zawór 26-6 CROSSOVER
+(brak zbiornika w komorze bombowej — zero), DRAIN (spust). Przełącznik WING TANK (18, 33) AUTOMATIC zaczyna dolewać skrzydło
+z kadłuba przy 175 gal i kończy na pełnym (pompa przetłaczająca ok. 20 gal/min), MANUAL jest na sprężynie. Pompa przetłaczająca na
+pustym zbiorniku zapala czerwoną lampkę FUEL TRANSFER (15) i po 5 min się pali (awaria). Zawór 26-6 CROSSOVER
 łączy strony, DEFUEL spuszcza paliwo.
 
 Pojemności wg instrukcji PBM-3D (AN 01-35EE-1). Wszystkie te zbiorniki są samouszczelniające. Przed walką pociągnąć rączkę CO₂
@@ -56,9 +56,9 @@ Pojemności wg instrukcji PBM-3D (AN 01-35EE-1). Wszystkie te zbiorniki są samo
 - Sprężarka HIGH: wyższe ciśnienie ładowania na wysokości, ale opór napędu; poniżej 11 500 ft łatwo przekroczyć 52 inHg
   (przekroczenie = zużycie silnika).
 - Powietrze ALTERNATE: −5 % mocy, usuwa oblodzenie gaźnika (powstaje przy temp. gaźnika −8…10 °C i niepełnej przepustnicy).
-- Osłony silnika (28-10/27): CLOSE/OFF/OPEN, silnik osłon ok. 12 s; otwarte chłodzą i dodają opór. Głowice > 235 °C (na mocy startowej > 248 °C)
+- Osłony silnika (10, 26): CLOSE/OFF/OPEN, silnik osłon ok. 12 s; otwarte chłodzą i dodają opór. Głowice > 235 °C (na mocy startowej > 248 °C)
   zużywają silnik.
-- Klapy chłodnic oleju (28-11/26): AUTO trzyma ok. 75 °C.
+- Chłodnice oleju: same trzymają ok. 75 °C, gdy skrzydło ma prąd (MAIN BUS 8 i 9).
 - Ograniczenia czasowe (`Sim/SystemyLimitySilnika.cs`; moc i olej z instrukcji PBM-3D AN 01-35EE-1, głowice i sprężarka z AN 01-35ED-1):
   - moc startowa (49 inHg/2800 obr/min) najwyżej 5 min, meldunek po 4 min; dalej od razu traci moc (ok. 6 % na minutę) i po 5 min się zaciera;
   - moc bojowa (40,5/2600) kolejne 5 min, potem zatarcie po 10 min; bez limitu dopiero 38,5/2400 (w HIGH 41,5 i 39,5);
@@ -67,23 +67,74 @@ Pojemności wg instrukcji PBM-3D (AN 01-35EE-1). Wszystkie te zbiorniki są samo
   - zmiana biegu sprężarki w locie wcześniej niż po 5 min: 8 % zużycia. Próba na wodzie i zejście na LOW poniżej 11 500 ft nie szkodzą.
   - Meldunki przy 25, 50 i 75 % zużycia. Zapas 1 inHg (50 KM) nad progami i tempo zużycia są dobrane do gry. Liczniki obu mocy cofają się dopiero na mocy ciągłej, zużycie nie.
 
-## Elektryka
+## Tablica elektryczna PBM-3D (od 2026-12-27)
 
-Prądnice po 300 A (wymagają GEN FIELD i GEN), agregat 100 A, akumulator pokrywa niedobór (napięcie spada do 25,5 V),
-bez źródeł szyna gaśnie. Wyłączniki 28-15 (12 szt.): 1 silniki osłon, 2 klapy chłodnic, 3 pompy przetłaczające,
-4 rozruszniki, 5 pompki/rozrzedzanie, 6 boostery, 7 nagrzewnica, 8 oświetlenie przedziałów, 9 wentylatory,
-10 radar, 11 nadajniki, 12 kuchenka. Przyrządy elektryczne pilotów działają tylko
-z włączonym INVERTER (28-35).
+Model GPT `PBM3D_TABLICA_EL3D.glb` wg AN 01-35EE-1, rys. 15. Zastępuje tablicę przełączników z PBM-5 (rys. 28 AN 01-35ED-1).
+Plik gry `assets/stanowiska/TABLICA_EL3D.glb` robi `tools/models/tablica_el3d.py`: wycina starą tablicę ze `STATION_FE.glb`,
+dokłada dwa brakujące daszki lampek i rysuje tarcze. Po ponownym `mechanik_gpt.py` trzeba uruchomić go jeszcze raz.
+Numery węzłów `PIV_EL3D_nn` to numery z rys. 15.
+
+| Nr | Podpis | Element w grze | Działanie |
+|---|---|---|---|
+| 1, 7 | STARTER–MESH | `FE_ROZR_L/P` | rozrusznik, trzymać |
+| 2, 6 | BOOSTER | `FE_CEWKA_L/P` | cewka rozruchowa: silnik łatwiej zaskakuje, trzymać |
+| 3, 5 | PRIMER | `FE_POMPKA_L/P` | pompka rozruchowa |
+| 4 | OIL DILUTION | `FE_ROZRZ_L/P` | rozrzedzanie oleju, pod osłonkami |
+| 9, 8, 25, 24 | amperomierze | wskazówki | agregat, lewa, prawa, akumulatory |
+| 11, 15 | POWER ON, FUEL TRANSFER | lampki | prąd na szynie; pompa przetłaczająca na pustym zbiorniku |
+| 10, 26 | COWL FLAP | `FE_OSLONY_L/P` | klapy osłon silników |
+| 12, 13, 27 | AUX., LEFT, RIGHT GEN. | `FE_GEN_POM/L/P` | prądnice |
+| 14 | VOLTMETER SELECTOR | `FE_VOLT` | co pokazuje woltomierz 23, pozycja w dół = szyna główna |
+| 16 | UTILITY | `FE_GNIAZDO` | gniazdo kombinezonów i lamp |
+| 17 | DE-ICER | `FE_ODLODZ_SKRZ` | odladzacze gumowe skrzydeł |
+| 18, 33 | WING TANK L/R | `FE_ZBIORNIK_L/P` | AUTOMATIC rusza przy 175 gal i dolewa do pełna |
+| 19 | ANTI-ICER | `FE_ODLODZ_REO` | alkohol na śmigła, OFF = wyłączone |
+| 20 | FLOODLIGHT | `FE_POKRETLO_37` | oświetlenie przedziałów FULL / DIM / RED / OFF |
+| 21 | AUX. IGNITION | `FE_APU_ZAP` | zapłon agregatu |
+| 22 | wyłączniki obwodów | `FE_OBW_U1…U11`, `L1…L11` | niżej |
+| 28 | POWER / AUX. BATTERY | `FE_AKU` | wspólna klamra dwóch akumulatorów |
+| 29 | MAIN BUS 1–12 | `FE_SZ_*`, `FE_RADIO` | niżej |
+| 30 | INVERTER | `FE_INWERTER` | przetwornica; po awarii 10 s OFF i znów ON |
+| 31 | AUX. POWER OIL HEATER | `FE_OLEJ_APU` | grzałka oleju agregatu |
+| 32 | PROPELLER POWER | `FE_SMIG_L/P` | zasilanie zmiany skoku |
+| 34 | TRANSFER PUMP STARTER | `FE_PRZETL_START` | ręczny start pompy dolewającej, wraca do środka |
+| 35 | PANEL LIGHT | `FE_PODSW_EL` | lampki pod daszkami |
+| 36 | FUEL JETTISON | `FE_ZRZUT_SR/TYL` | zrzut paliwa, pod białymi osłonkami |
+
+MAIN BUS: 1 wieżyczka dziobowa, 2 grzbietowa, 3 ogonowa, 4 kuchenka, 5 radar, 6 przód kadłuba (tablica bomb, nagrzewnica, wentylatory),
+7 tył kadłuba (flary), 8 i 9 skrzydła (klapy osłon, odladzacze), 10 RADIO POWER, 11 nadajnik GO-9, 12 akumulatory do szyny.
+
+Obwody (22), górny rząd: U1 paliwomierze, U2 przyrządy pilotów, U3 oświetlenie tablic, U4 klapy skrzydeł, U5 i U6 reflektory lądowania,
+U7 oświetlenie przedziałów, U8 światła zewnętrzne, U9 flary, U10 celownik i P.D.I., U11 przetwornica. Dolny rząd: L1 rozruszniki,
+L2 rozrzedzanie oleju, L3 pompy przetłaczające, L4 i L5 klapy osłon silników, L6 prądnica agregatu, L7 zmiana skoku śmigieł,
+L8 interkom i ATA, L9 IFF, L10 kompas zdalny nawigatora, L11 Pitot, wycieraczki i gniazda.
+
+**Zgadnięte.** Na skanie czytelne są tylko nazwy MAIN BUS 1–3 oraz U1, U2, U5, U6 i L1–L5. Pozostałe tabliczki są puste, a funkcję podaje
+podpowiedź przy kursorze. Zgadnięte są też:
+- zakresy i kąty tarcz (AUX. 0–150 A, silniki 0–300 A, woltomierz 0–30 V, akumulatory ±150 A), dobrane do wartości z symulacji;
+- pokrętło 20 jako przełącznik trybu, a nie ściemniacz; barwa i jasność lampek 35;
+- położenie dwóch górnych daszków, zmierzone na fotografii;
+- podpis MAIN BUS przy dolnej pozycji przełącznika 14 (na skanie widać tylko BUS);
+- siła działania cewki BOOSTER i grzałki 31, 10 s przerwy przetwornicy;
+- STARTER–MESH bez osobnego rozpędzania: trzymanie robi obie rzeczy;
+- 36: lewy = zbiornik środkowy, prawy = tylny;
+- wygląd i podpis rączki CO₂ pod tablicą.
+
+Zniknęły, bo PBM-3D ich na tej tablicy nie ma: GEN FIELD, klapy chłodnic oleju (chłodnice pracują same), pompy BOOST w skrzydłach,
+zapasowa przetwornica i osobny wyłącznik alkoholu. Gdy padnie pompa paliwa silnika, ratuje zawór 26-5 na HULL TANK.
+
+Prądnice mają po 300 A, agregat 100 A, akumulator pokrywa niedobór (napięcie spada do 25,5 V), bez źródeł szyna gaśnie.
+Przyrządy elektryczne pilotów działają tylko z włączonym INVERTER (30).
 
 ## Przyrządy (rys. 27)
 
 CHT ×3, ciśnienie oleju, MP, temp. oleju, obrotomierz, OAT, BMEP, pochyłomierz, temp. gaźnika, ciśnienie paliwa,
 przepływ paliwa (100–1000 lb/h), zegar, poziom paliwa wybranego zbiornika kadłuba, przyrządy APU, amperomierze
-i woltomierz z przełącznikiem 28-32.
+i woltomierz z przełącznikiem 14 na tablicy elektrycznej.
 
 ## Kontrolki przy wskaźnikach (ułatwienie gry, od 2026-12-23)
 
-Instrukcja AN 01-35ED-1 wymienia u mechanika tylko lampki FUEL TRANSFER (28-33), POWER-ON (28-28) i niskiego poziomu paliwa (27-12).
+Instrukcja AN 01-35ED-1 wymienia u mechanika tylko lampki FUEL TRANSFER, POWER-ON i niskiego poziomu paliwa (27-12).
 Mrugające kontrolki przy pozostałych zegarach to dodatek gry po uwagach z testu we czwórkę; zgaszonych nie widać, wyłącza się je
 w Ustawieniach. Miejsca: `src/Gra/KokpitKontrolki.cs`.
 
@@ -101,7 +152,7 @@ Namalowane na stałe (`src/Gra/KokpitStrefy.cs`). Granice są wspólne ze świat
 | Temp. gaźnika (27-10) | −8…10 °C | brak | symulacja: oblodzenie gaźnika |
 | Ciśn. paliwa (27-16) | 10–13 psi | < 10 psi | AN: norma 17; 10 z symulacji; 13 dobrane |
 | Ciśn. oleju agregatu (27-26) | brak | < 20 psi | lista rozruchu w grze |
-| Woltomierz (28-23) | 18–26 V | < 18 V | AN: norma 28,5; 18 z symulacji; 26 dobrane |
+| Woltomierz (23) | 18–26 V | < 18 V | AN: norma 28,5; 18 z symulacji; 26 dobrane |
 
 Bez światełka i zawieszki, sama strefa: zimny olej (< 30 °C), za gęsty olej (> 100 psi, jest meldunek), gaźnik, agregat.
 Bez stref, bo nie ma granic ani w instrukcji, ani w grze: temp. powietrza, BMEP, przepływ i poziom paliwa, temperatury agregatu, amperomierze.
@@ -110,14 +161,14 @@ Bez stref, bo nie ma granic ani w instrukcji, ani w grze: temp. powietrza, BMEP,
 
 - Kierunki ruchu dźwigni u sufitu (przepustnice, obroty mechanika) przyjęte: do przodu = więcej.
 - Brak zbiornika w komorze bombowej (BOMB BAY TANK = brak paliwa).
-- Pokrętło 37 przyjęte jako tryb oświetlenia przedziałów; przypisanie bezpieczników 28-22 do odbiorników przypuszczalne.
+- Założenia tablicy elektrycznej: sekcja „Tablica elektryczna PBM-3D”.
 
 ## Zadania w locie (pre-alfa, poprawki z katalogu awarii)
 
 - **Wyciek paliwa**: cieknie jeden zbiornik kadłubowy (najpełniejszy), ok. 80 gal/h ponad zużycie (wcześniej przez błąd ok. 1190 gal/h).
   Meldunek mówi, który. Po trafieniu cieknie ten zbiornik, w którym jest dziura (małe dziury same się zasklepiają). Mechanik ratuje paliwo, zasilając silniki z cieknącego zbiornika (HULL TANK + FORWARD/CENTER/AFT).
-- **Przetwornica** (nowa losowa awaria): główna przestaje dawać prąd zmienny, kompasy i przyrządy elektryczne stoją.
-  Przełącznik INVERTER (`FE_INWERTER_WYB`) na SPARE przywraca prąd. Przełącznik jest już aktywny.
+- **Przetwornica** (nowa losowa awaria): przestaje dawać prąd zmienny, kompasy i przyrządy elektryczne stoją.
+  INVERTER (`FE_INWERTER`, 30) na OFF na 10 s i znów ON przywraca prąd (zapasowej PBM-3D na tej tablicy nie ma).
 - **Zgaśnięcie silnika**: meldunek z przyczyną (zapłon, brak paliwa, IDLE CUT-OFF, ciśnienie paliwa).
 - **Nadobroty**: powyżej 3100 obr/min silnik się zużywa (przy 3300 obr/min ok. 3 min do zatarcia).
 - **F8** naprawia też zerwaną antenę wleczoną.
@@ -126,25 +177,19 @@ Bez stref, bo nie ma granic ani w instrukcji, ani w grze: temp. powietrza, BMEP,
 
 Kod: `src/Sim/KabinaObwody.cs`, `src/Sim/SystemyMechanikObwody.cs`.
 
-- **Wyłączniki obwodów 28-22** (G1–G14, D1–D10). Wyłączony albo wybity obwód odcina zasilanie: przełącznik za nim
-  zostaje w swoim położeniu, ale nie działa (`StanKabiny.Wl`). G1 przetwornica, G2 silniki osłon, G3 przekaźniki
-  rozruszników (też rozruch na polecenie U), G4 akumulatory, G5 silnik klap, G6 prądnica agregatu, G7 przód kadłuba
-  (nagrzewnica, wentylatory, wieżyczka dziobowa), G8 zmiana skoku śmigieł, G9 pompy przetłaczające, G10 paliwomierze
-  i lampki paliwa, G11 przyrządy elektryczne pilotów, G12 radio i nadajniki, G14 oświetlenie tablicy mechanika
-  i lampki stanowisk (nawigator, radio, mechanik), D1 oświetlenie tablicy pilotów i UV, D2 oświetlenie przedziałów, D3 reflektory lądowania,
-  D4/D5 skrzydło L/P (pompa w zbiorniku, osłony, chłodnica), D6 tył kadłuba (wieżyczki grzbietowa i ogonowa, kuchenka),
-  D7 kompas zdalny nawigatora, G13 zrzut flar (pulpit 22: 4 flary na wyrzutnię, spadochron, 3 min światła). D8 celownik i P.D.I., D9 interkom i radio pilotów, D10 wycieraczki, Pitot i gniazda pilotów.
+- **Wyłączniki obwodów (22)**. Wyłączony albo wybity obwód odcina zasilanie: przełącznik za nim zostaje w swoim położeniu,
+  ale nie działa (`StanKabiny.Wl`). Lista: sekcja „Tablica elektryczna PBM-3D”.
 - **Wybijanie**: w locie co ok. 15–30 min losowy włączony obwód wyskakuje (meldunek z numerem), rozrusznik trzymany
-  ponad 40 s wybija G3. Wciśnięty przed upływem ok. 20 s wyskakuje znowu (bimetal). Mechanik komputerowy wciska po 25 s.
-- **Rozrzedzanie oleju 28-3/5** (trzymać, szyna 5, ciśnienie paliwa): paliwo do oleju, ok. 1,5 min = mocno rozrzedzony.
+  ponad 40 s wybija L1. Wciśnięty przed upływem ok. 20 s wyskakuje znowu (bimetal). Mechanik komputerowy wciska po 25 s.
+- **Rozrzedzanie oleju (4)** (trzymać, obwód L2, ciśnienie paliwa): paliwo do oleju, ok. 1,5 min = mocno rozrzedzony.
   Rozrzedzony olej obniża ciśnienie oleju (poniżej 25 psi silnik się zużywa), paliwo odparowuje po rozgrzaniu (>50 °C).
   Zimny olej (<45 °C) daje wyższe ciśnienie; >100 psi — meldunek, by rozgrzać albo krótko rozrzedzić (AN sekcja V).
-- **Nagrzewnica dziobowa**: zawór 26-1 + szyna 7 (+ G7), zapłon ok. 25 s, benzyna ze zbiornika skrzydła P ok. 1,5 gal/h.
-  Bez wentylatorów (szyna 9) wymiennik się przegrzewa: wyłącznik termiczny gasi ją (reset: szyna 7 OFF/ON), w 8 %
+- **Nagrzewnica dziobowa**: zawór 26-1 + MAIN BUS 6, zapłon ok. 25 s, benzyna ze zbiornika skrzydła P ok. 1,5 gal/h.
+  Gdy wymiennik się przegrzeje, wyłącznik termiczny ją gasi (reset: MAIN BUS 6 OFF/ON), w 8 %
   przypadków pożar przy stanowisku radia. Temperatura kabiny: OAT +7 °C (bez wentylacji) / +3 °C, z nagrzewnicą do +28 °C.
-  Poniżej 5 °C meldunki „marzniemy” (gniazdo 28-18 = kombinezony grzewcze je wyłącza), powyżej 33 °C bez wentylacji — duszno.
-- **Oświetlenie przedziałów**: szyna 8 + D2, pokrętło 37: FULL / DIM / RED (nocne) / OFF. Bez prądu słabe światło dzienne.
-- **Kuchenka** (szyna 12, do 22 A na palnik): gotuje się ręcznie w kuchni, patrz [KUCHNIA.md](KUCHNIA.md). **Gniazdo 28-18**: 15 A, kombinezony grzewcze.
+  Poniżej 5 °C meldunki „marzniemy” (gniazdo UTILITY 16 = kombinezony grzewcze je wyłącza), powyżej 33 °C bez wentylacji — duszno.
+- **Oświetlenie przedziałów**: obwód U7, FLOODLIGHT (20): FULL / DIM / RED (nocne) / OFF. Bez prądu słabe światło dzienne.
+- **Kuchenka** (MAIN BUS 4, do 22 A na palnik): gotuje się ręcznie w kuchni, patrz [KUCHNIA.md](KUCHNIA.md). **Gniazdo UTILITY (16)**: 15 A, kombinezony grzewcze.
 - **26-6 DEFUEL HULL TANKS**: pompy przetłaczające zrzucają wybrany zbiornik kadłubowy za burtę (20 gal/min na pompę).
   **26-5 DRAIN WING TANK**: pompa przepompowuje swoje skrzydło do wybranego zbiornika kadłubowego, silnik nie ma paliwa.
 - **Manometr odladzaczy 27-23**: ok. 8 psi pulsująco przy włączonych odladzaczach skrzydeł i pracującym silniku.
@@ -187,7 +232,7 @@ Wybór usera: „całość od gpt lepiej wygląda, jedynie popraw zegary które 
 - Podpisy AUX i L GEN zamienione miejscami (AN rys. 28). Tabliczki przy zegarach miały kreski zamiast liter, gałki nie miały nazw położeń.
 - Listwa i tabliczka MAIN BUS są wyżej niż u GPT, bo zasłaniały nazwy wyłączników szyny.
 - Skrzynka PANEL LIGHTS: gałki A, B i C zapalają i ściemniają świetlówki pod daszkami (A = ENGINE CONTROLS, B = ELECTRICAL PANEL, C = ENGINE INSTRUMENTS).
-  Potrzebny prąd na szynie i bezpiecznik 14. Po zmroku mechanik komputerowy ustawia je na połowę. W AN tej skrzynki nie ma; przydział gałek, jasność i pobór (25 W) zgadnięte.
+  Potrzebny prąd na szynie i obwód U3. Po zmroku mechanik komputerowy ustawia je na połowę. W AN tej skrzynki nie ma; przydział gałek, jasność i pobór (25 W) zgadnięte.
 - Farby `KP_*` nie mają w pliku tekstur: `Kokpit.FarbyKokpitu()` podstawia materiały z `KOKPIT_1_0.glb`; skóra fotela ma własny kolor i te same mapy.
 - Pominięte z modelu GPT: druga lampa z kloszem (świeci `LAMPA_FE`), skrzynka przy burcie w miejscu `GASNICA_2`, puste białe tabliczki na drzwiczkach.
 - `GASNICA_2` wisi 6 cm dalej od burty niż przed 2026-12-25 (x 1,055), przed wiązką przewodów.

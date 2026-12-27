@@ -1,6 +1,6 @@
 // Stanowisko radiooperatora: odbiorniki RAX, radionamiernik DZ z ramą, nadajnik GO-9 z anteną stałą lub wleczoną.
 // AN 01-35ED-1 rozdz. V par. 6: radio tylko przy prądnicach lub agregacie (akumulator awaryjnie), zasilanie z tablicy
-// mechanika (rys. 28-16), GO-9 ma przetwornicę w kuchni, antena wleczona przez rurę w dnie kadłuba, bęben pod sufitem.
+// mechanika (MAIN BUS 10), GO-9 ma przetwornicę w kuchni, antena wleczona przez rurę w dnie kadłuba, bęben pod sufitem.
 // Świat radiowy (stacje, częstotliwości) to założenie gry: radiolatarnia i radiostacja bazy w punkcie startu.
 // Opis: docs/STANOWISKO_RADIA.md.
 using System;
@@ -37,7 +37,7 @@ public static class Radio
         // od 2026-12-20: falomierz LM-7
         "LM-7: rezonans z kluczowanym nadajnikiem GO-9 — tarcza pokazuje jego częstotliwość",
         // od 2026-12-21: GO-9 mówi, którego kroku zasilania brakuje
-        "GO-9 nie ma zasilania radia — mechanik musi włączyć RADIO POWER", "GO-9 nie ma szyny 11 — mechanik musi ją włączyć",
+        "GO-9 nie ma zasilania radia — mechanik musi włączyć RADIO POWER", "GO-9 bez prądu — mechanik musi włączyć MAIN BUS 11",
     };
     /// <summary>Falomierz LM-7: częstotliwość tarczy [kHz] w zakresie 1 (400–5000) albo 2 (5000–10000) — założenie gry.</summary>
     public static double LmCzest(int zakres, double v) => zakres == 0 ? 400 + 4600 * v : 5000 + 5000 * v;
@@ -162,7 +162,7 @@ public partial class Systemy
         foreach (var r in Radio.Odbiorniki) if (RaxWl(r)) a += 3;
         if (K.Wl(i_("DZ_ZAS"))) a += 3;
         if (K.Wl(i_("LM7_ZAS"))) a += 2;
-        if (K.Wl(i_("GO9_ZAS")) && K.Wl(i_("FE_SZYNA_11"))) a += 10 + (K.Wl(i_("GO9_WN")) ? 8 : 0) + (K.Wl(i_("RADIO_KLUCZ")) && K.Wl(i_("GO9_WN")) ? 35 : 0);
+        if (K.Wl(i_("GO9_ZAS")) && K.Wl(i_("FE_SZ_NADAJNIK"))) a += 10 + (K.Wl(i_("GO9_WN")) ? 8 : 0) + (K.Wl(i_("RADIO_KLUCZ")) && K.Wl(i_("GO9_WN")) ? 35 : 0);
         return a;
     }
 
@@ -222,7 +222,7 @@ public partial class Systemy
         }
 
         // ---- nadajnik GO-9 ----
-        bool nZas = zas && K.Wl(i_("GO9_ZAS")) && K.Wl(i_("FE_SZYNA_11"));
+        bool nZas = zas && K.Wl(i_("GO9_ZAS")) && K.Wl(i_("FE_SZ_NADAJNIK"));
         Go9Grzanie = Jedn.Ku(Go9Grzanie, nZas ? 1 : 0, dt / (nZas ? 30 : 10));
         bool wn = nZas && Go9Grzanie > 0.99 && K.Wl(i_("GO9_WN"));
         Go9Wysokie = Jedn.Ku(Go9Wysokie, wn ? 1 : 0, dt * 2);
@@ -358,7 +358,7 @@ public partial class Systemy
         if (i >= RadioDepesze.Lista.Count) return;
         if (autoTekst != null) { Komunikat("klucz automatyczny już nadaje — przerwij (Backspace) albo poczekaj"); return; }
         if (!K.Wl(i_("FE_RADIO"))) { Komunikat("GO-9 nie ma zasilania radia — mechanik musi włączyć RADIO POWER"); return; }
-        if (!K.Wl(i_("FE_SZYNA_11"))) { Komunikat("GO-9 nie ma szyny 11 — mechanik musi ją włączyć"); return; }
+        if (!K.Wl(i_("FE_SZ_NADAJNIK"))) { Komunikat("GO-9 bez prądu — mechanik musi włączyć MAIN BUS 11"); return; }
         if (!K.Wl(i_("GO9_ZAS"))) { Komunikat("GO-9 nie ma żarzenia — przełącz FILAMENT (górny przełącznik szafy GO-9) na ON"); return; }
         if (Go9Grzanie < 0.99) { Komunikat("lampy GO-9 jeszcze się grzeją — poczekaj ok. 30 s od FILAMENT ON"); return; }
         if (!K.Wl(i_("GO9_WN"))) { Komunikat("wysokie napięcie GO-9 wyłączone — przełącz PLATE (sekcja 2 szafy, obok EMISSION) na ON; depesza nie wyjdzie w eter"); return; }

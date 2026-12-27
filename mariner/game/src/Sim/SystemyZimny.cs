@@ -18,14 +18,14 @@ public partial class Systemy
         // mechanik: AN „przed włączeniem akumulatora upewnić się, że pozostałe wyłączniki szyny głównej są OFF”
         foreach (var S in new[] { "L", "P" })
         {
-            Z($"FE_MIES_{S}", 2); Z($"FE_BOOST_{S}", 0); Z($"FE_PAL_SIL_{S}", 0); Z($"FE_ZBIORNIK_{S}", 1);
-            Z($"FE_GEN_{S}", 0); Z($"FE_POLE_{S}", 0); Z($"FE_SMIG_{S}", 0); Z($"FE_TOL_{S}", 0);
-            Z($"FE_OSLONY_{S}", 1); Z($"FE_CHLODN_{S}", 1); Z($"FE_SPR_{S}", 0); Z($"FE_POW_{S}", 0);
+            Z($"FE_MIES_{S}", 2); Z($"FE_PAL_SIL_{S}", 0); Z($"FE_ZBIORNIK_{S}", 1);
+            Z($"FE_GEN_{S}", 0); Z($"FE_SMIG_{S}", 0); Z($"FE_TOL_{S}", 0);
+            Z($"FE_OSLONY_{S}", 1); Z($"FE_SPR_{S}", 0); Z($"FE_POW_{S}", 0);
         }
-        Z("FE_AKU", 0); Z("FE_GEN_POM", 0); Z("FE_INWERTER", 0); Z("FE_INWERTER_WYB", 0); Z("FE_RADIO", 0);
-        for (int i = 1; i <= 12; i++) Z($"FE_SZYNA_{i}", 0);
+        Z("FE_AKU", 0); Z("FE_GEN_POM", 0); Z("FE_INWERTER", 0); 
+        foreach (var (id, _) in Kabina.SzynaGlowna) Z(id, 0);
         Z("FE_PAL_KADL", 0); Z("FE_PAL_KRZYZ", 0); Z("FE_PAL_APU", 0); Z("FE_APU_ZAP", 0);
-        Z("FE_TGAZ", 0); Z("FE_TAPU", 0); Z("FE_TPOW", 0); Z("FE_VOLT", 0);
+        Z("FE_TGAZ", 0); Z("FE_TAPU", 0); Z("FE_TPOW", 0); Z("FE_VOLT", 4); Z("FE_POKRETLO_37", 3);
         // radio: wszystkie odbiorniki, radionamiernik i nadajnik wyłączone
         foreach (var r in Radio.Odbiorniki) Z($"RAX_{r}_WL", 1);
         Z("DZ_ZAS", 0); Z("GO9_ZAS", 0); Z("GO9_WN", 0); Z("LM7_ZAS", 0); Z("RADIO_ANTENA_WL", 0);
@@ -54,8 +54,8 @@ public partial class Systemy
     {
         foreach (int i in zimne) K.Ustaw(i, Kabina.Def[i].Domyslna);
         zimne.Clear();
-        foreach (var id in new[] { "FE_AKU", "FE_INWERTER", "FE_RADIO", "NAV_KOMPAS_ZAS", "RADAR_ANT" }) K.Ustaw(Kabina.I(id), Kabina.Def[Kabina.I(id)].Domyslna);
-        for (int i = 1; i <= 12; i++) K.Ustaw(Kabina.I($"FE_SZYNA_{i}"), Kabina.Def[Kabina.I($"FE_SZYNA_{i}")].Domyslna);
+        foreach (var id in new[] { "FE_AKU", "FE_INWERTER", "NAV_KOMPAS_ZAS", "RADAR_ANT" }) K.Ustaw(Kabina.I(id), Kabina.Def[Kabina.I(id)].Domyslna);
+        foreach (var (id, _) in Kabina.SzynaGlowna) K.Ustaw(Kabina.I(id), Kabina.Def[Kabina.I(id)].Domyslna);
         PoUstawieniu(s, powietrze);
         Napiecie = 28;
     }
@@ -63,7 +63,7 @@ public partial class Systemy
     bool apuDoRozruchu;   // agregat włączył mechanik komputerowy: wyłączy go, gdy oba silniki pracują
 
     /// <summary>Czy silnik da się uruchomić na HULL TANK (pompa przetłaczająca sprawna, w kadłubie jest paliwo).</summary>
-    bool MoznaZKadluba(int i) => Pz("FE_PAL_KADL") is > 0 and var k && ZbiornikGal[1 + k] > 5 && W("FE_SZYNA_3")
+    bool MoznaZKadluba(int i) => Pz("FE_PAL_KADL") is > 0 and var k && ZbiornikGal[1 + k] > 5 && Obw(Kabina.ObwPrzetlaczanie)
         && !Awarie.Contains(i == 0 ? Awaria.PompaPrzetlL : Awaria.PompaPrzetlP);
 
     /// <summary>Mechanik komputerowy przygotowuje swoją tablicę do rozruchu (zimny samolot). Zwraca opis tego, co przełączył, albo "".</summary>
@@ -71,7 +71,7 @@ public partial class Systemy
     {
         string S = i == 0 ? "L" : "P";
         var zrobione = new System.Collections.Generic.List<string>();
-        if (!W("FE_AKU")) { U("FE_AKU", 1); zrobione.Add("akumulatory ON"); }
+        if (!W("FE_AKU") || !W("FE_SZ_BATERIA")) { U("FE_AKU", 1); U("FE_SZ_BATERIA", 1); zrobione.Add("akumulatory ON"); }
         if (NapGen[0] < 25 && NapGen[1] < 25 && !(ApuPracuje && W("FE_GEN_POM")) && ZbiornikGal[2] > 0.5)
         {   // z akumulatorów rozrusznik nie obróci silnika: agregat (linkę ciągnie ktoś z załogi, bez losowania)
             U("FE_APU_ZAP", 1); U("FE_PAL_APU", 1); U("FE_GEN_POM", 1);
@@ -79,14 +79,14 @@ public partial class Systemy
             zrobione.Add("agregat");
         }
         bool szyny = false;
-        foreach (int n in new[] { 1, 2, 3, 4, 5, 6 }) if (!W($"FE_SZYNA_{n}")) { U($"FE_SZYNA_{n}", 1); szyny = true; }
-        if (!W("FE_SZYNA_8")) { U("FE_SZYNA_8", 1); szyny = true; }   // oświetlenie przedziałów (bez niego w środku ciemno)
-        if (szyny) zrobione.Add("szyny 1–6 i 8");
-        if (!W("FE_RADIO")) { U("FE_RADIO", 1); zrobione.Add("RADIO POWER"); }   // od pulpitu PBM-3D piloci nie mają własnego wyłącznika radia (ATA, ARA, IFF)
+        foreach (var (id, _) in Kabina.SzynaGlowna) if (!W(id)) { U(id, 1); szyny = true; }
+        if (szyny) zrobione.Add("MAIN BUS 1–12");
+        if (!Pogoda.Ciemno(Zegar) && Pz("FE_POKRETLO_37") == 3) U("FE_POKRETLO_37", 0);   // oświetlenie przedziałów (bez niego w środku ciemno)
         if (Pogoda.Ciemno(Zegar) && Pz("FE_POKRETLO_37") != 1)
         {   // po zmroku: przedziały przyciemnione (DIM; RED dawał całe wnętrze na czerwono), podświetlenie tablicy i lampka mechanika (jasności zgadnięte)
             U("FE_POKRETLO_37", 1);
             if (K.Wart(Kabina.I("FE_PODSW_1")) < 0.3f) U("FE_PODSW_1", 0.5f);
+            if (K.Wart(Kabina.I("FE_PODSW_EL")) < 0.3f) U("FE_PODSW_EL", 0.5f);
             foreach (var g in new[] { "A", "B", "C" }) if (K.Wart(Kabina.I($"FE_LAMPY_{g}")) < 0.3f) U($"FE_LAMPY_{g}", 0.5f);
             if (Pz("FE_LAMPA") == 0) U("FE_LAMPA", 1);
             zrobione.Add("światło nocne");
@@ -95,9 +95,7 @@ public partial class Systemy
         if (Pz("FE_PAL_KADL") == 0) U("FE_PAL_KADL", 1);
         if (Pz($"FE_ZBIORNIK_{S}") == 1) U($"FE_ZBIORNIK_{S}", 2);
         if (Pz($"FE_PAL_SIL_{S}") is 0 or 3 or 4) { U($"FE_PAL_SIL_{S}", MoznaZKadluba(i) ? 2 : 1); zrobione.Add(MoznaZKadluba(i) ? "paliwo HULL TANK" : "paliwo SERVICE TANK"); }
-        if (Pz($"FE_BOOST_{S}") == 0) U($"FE_BOOST_{S}", 1);
         if (!W($"FE_SMIG_{S}")) U($"FE_SMIG_{S}", 1);
-        if (!W($"FE_POLE_{S}")) U($"FE_POLE_{S}", 1);
         if (!W($"FE_GEN_{S}")) U($"FE_GEN_{S}", 1);
         return zrobione.Count == 0 ? "" : string.Join(", ", zrobione);
     }

@@ -1,8 +1,9 @@
 // Stanowisko mechanika pokładowego (flight engineer) — elementy klikalne. Źródło: AN 01-35ED-1, rys. 24 (kwadrant mieszanki,
 // powietrza gaźnika i sprężarki), rys. 25 (dźwignie przepustnic i obrotów pod sufitem — te same co u pilotów),
-// rys. 26 (zawory paliwa), rys. 27 (tablica przyrządów), rys. 28 (tablica przełączników). Numery w nawiasach = numery z rysunków.
-// Model: STATION_FE.glb (GPT MECHANIK v26 po porządkach v10); węzły PIV_FE_* odpowiadają numerom rysunków.
-// Obwody D8–D10 (w samolocie rezerwowe) zasilają w grze celownik/P.D.I., ATA/interkom i grzanie szyb (KabinaObwody.cs).
+// rys. 26 (zawory paliwa), rys. 27 (tablica przyrządów). Numery w nawiasach = numery z rysunków.
+// Tablica elektryczna: instrukcja PBM-3D AN 01-35EE-1, rys. 15 (oznaczenia „tablica 1–36”); model TABLICA_EL3D.glb, węzły PIV_EL3D_nn.
+// Na PBM-3D nie ma przełączników znanych z PBM-5: wzbudzenia prądnic, klap chłodnic oleju (zawór automatyczny) ani pomp w skrzydłach.
+// Funkcje nieczytelnych pól MAIN BUS i bezpieczników są przypisane przez grę (spis: docs/STANOWISKO_MECHANIKA.md).
 using System;
 
 namespace Mariner.Sim;
@@ -18,39 +19,34 @@ public static partial class Kabina
             P($"FE_MIES_{s}", $"Mieszanka silnika {n} (rys. 24-2)", 0, "AUTO RICH", "AUTO LEAN", "IDLE CUT-OFF");
             P($"FE_POW_{s}", $"Powietrze gaźnika silnika {n} (rys. 24-1)", 0, "DIRECT", "ALTERNATE (ciepłe, przy oblodzeniu)");
             P($"FE_SPR_{s}", $"Bieg sprężarki silnika {n} (rys. 24-3)", 0, "LOW", "HIGH (powyżej 11 500 ft)");
-            // ---- tablica przełączników (rys. 28) ----
-            M($"FE_ROZR_{s}", $"Rozrusznik silnika {n} — START I SPRZĘGNIĘCIE (rys. 28-{(s == "L" ? 1 : 7)})");
-            M($"FE_POMPKA_{s}", $"Pompka rozruchowa (primer) silnika {n} (rys. 28-{(s == "L" ? 2 : 6)})");
-            M($"FE_ROZRZ_{s}", $"Rozrzedzanie oleju paliwem silnika {n} — trzymać krótko (rys. 28-{(s == "L" ? 3 : 5)})");
-            P($"FE_BOOST_{s}", $"Pompa paliwa w zbiorniku skrzydła {(s == "L" ? "lewego" : "prawego")} (rys. 28-4)", 1, "OFF", "NORMAL", "EMERGENCY");
-            P($"FE_OSLONY_{s}", $"Klapy osłony silnika {n} (rys. 28-{(s == "L" ? 10 : 27)})", 1, "CLOSE", "OFF (stoją)", "OPEN");
-            P($"FE_CHLODN_{s}", $"Klapy chłodnicy oleju silnika {n} (rys. 28-{(s == "L" ? 11 : 26)})", 1, "CLOSE", "AUTO", "OPEN");
-            P($"FE_POLE_{s}", $"Wzbudzenie prądnicy {n} (rys. 28-{(s == "L" ? 13 : 30)})", 1, "OFF", "ON");
-            P($"FE_GEN_{s}", $"Prądnica {n} do szyny (rys. 28-{(s == "L" ? 14 : 31)})", 1, "OFF", "ON");
-            P($"FE_SMIG_{s}", $"Zasilanie śmigła {n} (rys. 28-34)", 1, "OFF", "ON");
-            P($"FE_ZBIORNIK_{s}", $"Przełącznik zbiornika skrzydła {(s == "L" ? "lewego" : "prawego")} (rys. 28-36)", 2, "MANUAL (trzymaj)", "OFF", "AUTOMATIC");
+            // ---- tablica elektryczna (rys. 15 PBM-3D) ----
+            bool l = s == "L";
+            M($"FE_ROZR_{s}", $"STARTER–MESH — rozrusznik silnika {n}, trzymaj (tablica {(l ? 1 : 7)})");
+            M($"FE_CEWKA_{s}", $"BOOSTER — cewka rozruchowa silnika {n}: mocniejsza iskra przy rozruchu, trzymaj (tablica {(l ? 2 : 6)})");
+            M($"FE_POMPKA_{s}", $"PRIMER — pompka rozruchowa silnika {n} (tablica {(l ? 3 : 5)})");
+            P($"FE_ROZRZ_OSL_{s}", $"Osłona OIL DILUTION silnika {n}", 0, "zamknięta", "podniesiona");
+            M($"FE_ROZRZ_{s}", $"OIL DILUTION — rozrzedzanie oleju paliwem silnika {n}, trzymać krótko (tablica 4)");
+            P($"FE_OSLONY_{s}", $"COWL FLAP — klapy osłony silnika {n} (tablica {(l ? 10 : 26)})", 1, "CLOSE", "OFF (stoją)", "OPEN");
+            P($"FE_GEN_{s}", $"{(l ? "LEFT" : "RIGHT")} GEN. — prądnica silnika {n} (tablica {(l ? 13 : 27)})", 1, "OFF", "ON");
+            P($"FE_SMIG_{s}", $"PROPELLER POWER — zasilanie śmigła {n} (tablica 32)", 1, "OFF", "ON");
+            P($"FE_ZBIORNIK_{s}", $"{(l ? "LEFT" : "RIGHT")} WING TANK — dolewanie do skrzydła {(l ? "lewego" : "prawego")} (tablica {(l ? 18 : 33)})", 2, "MANUAL (trzymaj)", "OFF", "AUTOMATIC (od 175 gal)");
             P($"FE_PAL_SIL_{s}", $"Zawór paliwa silnika {n} (rys. 26-5)", 1, "OFF", "SERVICE TANK", "HULL TANK", "BOMB BAY TANK", "DRAIN WING TANK");
             P($"FE_TOL_{s}", $"Termometr oleju silnika {n} — wyłącznik (rys. 27-{(s == "L" ? 4 : 17)})", 1, "OFF", "ON");
         }
-        P("FE_GEN_POM", "Prądnica agregatu do szyny (rys. 28-12)", 0, "OFF", "ON");
-        P("FE_AKU", "Akumulatory do szyny (rys. 28-29)", 1, "OFF", "ON");
-        P("FE_VOLT", "Przełącznik woltomierza (rys. 28-32)", 1, "BATTERY", "MAIN BUS", "L GEN", "R GEN", "AUX GEN");
-        string[] szyna = { "silniki osłon", "silniki klap chłodnic oleju", "pompy przetłaczające paliwo", "rozruszniki",
-                           "pompki rozruchowe i rozrzedzanie oleju", "pompy paliwa w skrzydłach", "nagrzewnica dziobowa (ogrzewanie kabiny)", "oświetlenie przedziałów",
-                           "wentylatory (wentylacja kabiny, dmuchawa nagrzewnicy)", "radar (zasilanie)", "nadajniki (zasilanie)", "kuchenka" };
-        for (int i = 0; i < 12; i++) P($"FE_SZYNA_{i + 1}", $"Wyłącznik szyny głównej: {szyna[i]} (rys. 28-15)", 1, "OFF", "ON");
-        P("FE_RADIO", "Zasilanie radia (rys. 28-16)", 1, "OFF", "ON");
-        P("FE_GNIAZDO", "Gniazdo użytkowe — kombinezony grzewcze i lampy ręczne (rys. 28-18)", 0, "OFF", "ON");
-        P("FE_ODLODZ_SMIG", "Odladzanie śmigieł (rys. 28-18)", 0, "OFF", "ON");
-        C("FE_ODLODZ_REO", "Opornik odladzania (rys. 28-19)", 0, 1, 0, WlWyl);
-        P("FE_INWERTER_WYB", "Wybór przetwornicy (rys. 28-20)", 0, "MAIN", "SPARE");
-        P("FE_APU_ZAP", "Zapłon agregatu prądotwórczego (rys. 28-21)", 0, "OFF", "ON");
-        P("FE_INWERTER", "Przetwornica prądu zmiennego (rys. 28-35)", 1, "OFF", "ON");
-        P("FE_POKRETLO_37", "Oświetlenie przedziałów — tryb (rys. 28-37, przeznaczenie przypuszczalne)", 0, "FULL (białe)", "DIM (przyciemnione)", "RED (nocne, czerwone)", "OFF");
-        // wyłączniki obwodów 28-22: nazwy z listy wyłączników obwodów w AN 01-35ED-1 (start, noc); przypisanie do miejsc
-        // na tablicy przypuszczalne. Wyłączony albo wybity obwód odcina to, co zasila (Kabina.Obwody, SystemyMechanikObwody.cs).
-        for (int i = 1; i <= 14; i++) P($"FE_OBW_G{i}", $"Wyłącznik obwodu G{i}: {Obwody[i - 1].Nazwa} (rys. 28-22)", 1, "OFF / WYBITY", "ON");
-        for (int i = 1; i <= 10; i++) P($"FE_OBW_D{i}", $"Wyłącznik obwodu D{i}: {Obwody[13 + i].Nazwa} (rys. 28-22)", 1, "OFF / WYBITY", "ON");
+        P("FE_GEN_POM", "AUX. GEN. — prądnica agregatu (tablica 12)", 0, "OFF", "ON");
+        P("FE_AKU", "POWER BATTERY i AUX. BATTERY — oba akumulatory, wspólna klamra (tablica 28)", 1, "OFF", "ON");
+        P("FE_VOLT", "VOLTMETER SELECTOR (tablica 14)", 5, "AUX. GEN.", "LEFT GEN.", "OFF", "RIGHT GEN.", "BATTERY", "MAIN BUS");
+        for (int i = 0; i < 12; i++) P(SzynaGlowna[i].Id, $"MAIN BUS: {SzynaGlowna[i].Nazwa} (tablica 29, pole {i + 1})", 1, "OFF", "ON");
+        P("FE_GNIAZDO", "UTILITY — gniazdo: kombinezony grzewcze i lampy ręczne (tablica 16)", 0, "OFF", "ON");
+        C("FE_ODLODZ_REO", "ANTI-ICER — odladzanie śmigieł, wydatek (tablica 19)", 0, 1, 0, WlWyl);
+        P("FE_PRZETL_START", "TRANSFER PUMP STARTER — pchnij w stronę skrzydła, do którego pompa ma dolewać (tablica 34)", 1, "LEFT", "puszczony", "RIGHT");
+        P("FE_INWERTER", "INVERTER — przetwornica prądu zmiennego (tablica 30)", 1, "OFF", "ON");
+        P("FE_OLEJ_APU", "AUX. POWER OIL HEATER — grzałka oleju agregatu (tablica 31)", 0, "OFF", "ON");
+        P("FE_APU_ZAP", "AUX. IGNITION — zapłon agregatu prądotwórczego (tablica 21)", 0, "OFF", "ON");
+        P("FE_POKRETLO_37", "FLOODLIGHT — oświetlenie przedziałów, tryb (tablica 20)", 0, "FULL (białe)", "DIM (przyciemnione)", "RED (nocne, czerwone)", "OFF");
+        C("FE_PODSW_EL", "PANEL LIGHT — lampki pod daszkami tablicy elektrycznej (tablica 35)", 0, 1, 0, WlWyl);
+        // Wyłączony albo wybity obwód odcina to, co zasila (Kabina.Obwody, SystemyMechanikObwody.cs)
+        for (int n = 0; n < Obwody.Length; n++) P(IdObwodu(n), $"Wyłącznik obwodu {IdObwodu(n)[7..]}: {Obwody[n].Nazwa} (tablica 22)", 1, "OFF / WYBITY", "ON");
         // ---- zawory paliwa (rys. 26) ----
         P("FE_PAL_KADL", "Wybór zbiornika kadłubowego (rys. 26-2)", 1, "OFF", "FORWARD", "CENTER", "AFT");
         P("FE_PAL_KRZYZ", "Zawór krzyżowy paliwa (rys. 26-6)", 0, "OFF", "CROSSOVER", "DEFUEL HULL TANKS");
@@ -72,6 +68,8 @@ public static partial class Kabina
             var d = Def[i];
             d.Stanowisko = d.Id == "FE_APU_LINKA" ? "agregat" : "mechanik";
             if (d.Id.StartsWith("FE_ZBIORNIK_")) { d.Sprezyna = 0; d.SprezynaDo = 1; }
+            if (d.Id == "FE_PRZETL_START") d.SprezynaDo = 1;   // wraca do środka z obu stron
         }
+        foreach (var s in new[] { "L", "P" }) Def[I($"FE_ROZRZ_{s}")].Oslona = $"FE_ROZRZ_OSL_{s}";
     }
 }

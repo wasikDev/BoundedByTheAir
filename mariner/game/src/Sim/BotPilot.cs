@@ -10,7 +10,7 @@ using System;
 
 namespace Mariner.Sim;
 
-public enum TrybPilota { Kurs, Nawigator, Krazenie, Baza }
+public enum TrybPilota { Kurs, Nawigator, Krazenie, Baza, Atak }
 
 public class BotPilot
 {
@@ -38,6 +38,9 @@ public class BotPilot
     readonly double[] gazDloni = new double[2];
 
     double bezT, calkaVy, calkaPrze, calkaPoch, calkaV, doDzwigni, drazek, wolant, pedal;
+    /// <summary>Podejście do ataku na okręt (Sim/BotBombardier.cs ustawia przed Krok); null = zwykłe prowadzenie.</summary>
+    public (double KursDeg, double WysM, double IasKt)? Podejscie;
+    (double Wys, double Ias)? przedAtakiem;
     bool krazy, bylPdi, bezMocy, apProwadzi;
     double srodekX, srodekZ, celVyT, vyPop; bool bezWys, bezLotek;
     readonly double[] stoiT = new double[2];
@@ -46,7 +49,7 @@ public class BotPilot
 
     static double Roznica(double a, double b) => Math.IEEERemainder(a - b, 2 * Math.PI);
     static double Kurs(Samolot s) { s.Q.Katy(out double k, out _, out _); return k; }
-    public static string Opis(TrybPilota t) => t switch { TrybPilota.Nawigator => "lecę wg nawigatora", TrybPilota.Krazenie => "krążę w miejscu", TrybPilota.Baza => "lecę do bazy", _ => "trzymam kurs i wysokość" };
+    public static string Opis(TrybPilota t) => t switch { TrybPilota.Nawigator => "lecę wg nawigatora", TrybPilota.Krazenie => "krążę w miejscu", TrybPilota.Baza => "lecę do bazy", TrybPilota.Atak => "atakuję okręt", _ => "trzymam kurs i wysokość" };
     string Stan => $"kurs {(Math.Round(CelKurs / Jedn.Deg) % 360 + 360) % 360:000}°, {Math.Round(CelWys / Jedn.Ft / 50) * 50:F0} ft, {CelIas:F0} kt";
 
     /// <summary>Zdanie do raportu załogi.</summary>
@@ -107,7 +110,13 @@ public class BotPilot
 
         // autopilot włączony przez pilota prowadzi dalej, bot tylko pilnuje; wyłącza go, gdy ten nie trzyma albo trzeba skręcać
         bool pdi = y.CelownikMaCel && y.PdiZasilony;
-        if (y.ApWlaczony && (pdi || skretRozkaz || Tryb != TrybPilota.Kurs || Math.Abs(s.Poz.Y - CelWys) > 100 || Math.Abs(przech) > 35 * Jedn.Deg || s.IasKt < 100))
+        if (Podejscie is var (_, wysA, iasA))
+        {
+            przedAtakiem ??= (CelWys, CelIas);
+            CelWys = wysA; CelIas = iasA;
+        }
+        else if (przedAtakiem is var (wysP, iasP)) { CelWys = wysP; CelIas = iasP; przedAtakiem = null; }
+        if (y.ApWlaczony && (pdi || Podejscie != null || skretRozkaz || Tryb != TrybPilota.Kurs || Math.Abs(s.Poz.Y - CelWys) > 100 || Math.Abs(przech) > 35 * Jedn.Deg || s.IasKt < 100))
         {
             Przestaw(y, "AP", 0);
             y.Meldunki.Add("Drugi pilot: wyłączam autopilota, prowadzę ręcznie.");
@@ -125,6 +134,7 @@ public class BotPilot
         // ---- kierunek ----
         double celPrzech; skretRozkaz = false;
         if (pdi) { bylPdi = true; CelKurs = kurs + y.Pdi * 0.3; celPrzech = Skret(kurs); }   // wskazówka P.D.I.: pełne wychylenie = 0,3 rad
+        else if (Podejscie is var (kursA, _, _)) { bylPdi = krazy = false; CelKurs = kursA * Jedn.Deg; celPrzech = Skret(kurs); }
         else
         {
             if (bylPdi) { bylPdi = false; if (Tryb == TrybPilota.Kurs) TuITeraz(s); }   // po zrzucie prosto
@@ -214,7 +224,7 @@ public class BotPilot
 
     void Przejmij(Samolot s, Systemy y)
     {
-        skretRozkaz = false; Steruje = true; inicjacje = s.Inicjacje;
+        skretRozkaz = false; Steruje = true; przedAtakiem = null; inicjacje = s.Inicjacje;
         s.Q.Katy(out _, out double poch, out _);
         krazy = bylPdi = bezMocy = apProwadzi = false; TuITeraz(s);
         CelWys = Math.Max(s.Poz.Y + s.Vy * 4, MinWysokosc);

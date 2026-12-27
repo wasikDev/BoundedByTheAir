@@ -83,8 +83,8 @@ public partial class Checklisty : CanvasLayer
               tryb = kod dnia z rozkazu — bez odpowiedzi alarm bazy
             ŚWIATŁA (pulpit 18): reflektory lądowania DOWN (wysuwają się,
               20 A każdy), RUN. LIGHTS BRIGHT/DIM, na boi ANCHOR
-            U MECHANIKA: RADIO POWER, obwody D8 (celownik), D9 (interkom,
-              ATA), D10 (Pitot, wycieraczki, gniazda) — gdy nic nie działa
+            U MECHANIKA: RADIO POWER, obwody U10 (celownik), L8 (interkom,
+              ATA), L11 (Pitot, wycieraczki, gniazda) — gdy nic nie działa
             """),
         ("AWARIE", """
             SILNIK STAJE: gaz zamknąć, CHORĄGIEWKA (osłona, pulpit 17/21),

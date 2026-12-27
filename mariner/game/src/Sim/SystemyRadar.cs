@@ -49,7 +49,7 @@ public partial class Systemy
         CelNamiarDeg = NamiarWzgledny(s, new Radio.Stacja { X = Misja.CelX, Z = Misja.CelZ });
     }
 
-    bool RadarZasilony() => Napiecie > 18 && K.Wl(i_("RADAR_ZAS")) && K.Wl(i_("FE_SZYNA_10"));
+    bool RadarZasilony() => Napiecie > 18 && K.Wl(i_("RADAR_ZAS")) && K.Wl(i_("FE_SZ_RADAR"));
 
     double PoborRadaru()
     {

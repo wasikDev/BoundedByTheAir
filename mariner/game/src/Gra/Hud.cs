@@ -289,7 +289,7 @@ public partial class Hud : CanvasLayer
             "navigator" => "M: kurs na okręt z namiaru radaru; po ataku od razu kurs do bazy",
             "radar" => "SEARCH: podawaj pilotom namiar i odległość okrętu (B = przekaż), zmniejszaj zakres przy zbliżaniu",
             "radio" => "GO-9 gotowy na kanale 2: po ataku depesza o wyniku (koniec listy: SUNK / DAMAGED / NO HITS)",
-            "engineer" => "obwód G7 i prąd dla tablicy bomb; pilnuj temperatur na małej wysokości",
+            "engineer" => "MAIN BUS 6 i prąd dla tablicy bomb; pilnuj temperatur na małej wysokości",
             "waist_L" or "waist_P" or "turret_bow" or "turret_dorsal" or "turret_tail" => "wypatruj okrętu i myśliwców, podawaj „na godzinie”; LPM — ogień, R — zacięcie",
             _ => null,
         };

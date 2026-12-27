@@ -1,10 +1,10 @@
 // Instalacje obsługiwane ze stanowiska mechanika (bez Godota). Źródło: AN 01-35ED-1 sekcja I ust. 1f i 2b, rys. 9–12 i 24–28.
 // Zbiorniki (rys. 9–11): kadłubowe przedni 274, środkowy 553, tylny 572 gal USA (PBM-3D: AN 01-35EE-1); zbiorniki eksploatacyjne w skrzydłach
 // razem 504 gal (po 252). Silniki biorą paliwo ze zbiorników skrzydłowych (zawór SERVICE TANK), pompy przetłaczające
-// dolewają z kadłuba, gdy w skrzydle spadnie do 175 gal (przełącznik AUTOMATIC), albo podają prosto do silnika (HULL TANK).
+// dolewają z kadłuba, gdy w skrzydle spadnie do 175 gal (przełącznik AUTOMATIC, a potem do pełna), albo podają prosto do silnika (HULL TANK).
 // Pompa pracująca 5 min na pustym zbiorniku przegrzewa się i pali (AN). Mieszanka AUTO RICH / AUTO LEAN / IDLE CUT-OFF,
 // rozruch: IDLE CUT-OFF + pompka rozruchowa, po zaskoczeniu AUTO RICH (AN 2b(1)(a)). Osłony silników regulują
-// temperaturę głowic, klapy chłodnic — temperaturę oleju (60–85°C). Agregat prądotwórczy uruchamiany linką.
+// temperaturę głowic, zawór automatyczny chłodnicy — temperaturę oleju. Agregat prądotwórczy uruchamiany linką.
 // Założenia gry (C, brak danych w instrukcji): wydajność pomp przetłaczających 20 gal/min, model temperatury głowic,
 // oblodzenie gaźnika przy wilgotnym powietrzu nad oceanem, prąd agregatu do 100 A. Opis: docs/STANOWISKO_MECHANIKA.md.
 using System;
@@ -22,8 +22,9 @@ public partial class Systemy
     bool zbiornikiGotowe;
     public readonly bool[] Dolewanie = new bool[2];          // pompa przetłaczająca uzupełnia skrzydło (AUTOMATIC)
     public readonly bool[] PompaPrzetlPracuje = new bool[2];
-    public readonly bool[] PompaNaSucho = new bool[2];       // czerwone lampki (rys. 28-33)
+    public readonly bool[] PompaNaSucho = new bool[2];       // czerwone lampki (tablica 15)
     readonly double[] czasNaSucho = new double[2];
+    readonly bool[] bylo175 = new bool[2];                   // zbiornik skrzydła już pod progiem automatu
     public readonly bool[] PaliwoDostepne = { true, true };
     // paliwo w przewodzie za zaworem silnika (rys. 26-5): przewód przez skrzydło do gondoli, odstojnik, pompa silnikowa,
     // gaźnik ciśnieniowy — ok. 1 litra. Po zamknięciu zaworu silnik pracuje, dopóki go nie wypije:
@@ -75,14 +76,14 @@ public partial class Systemy
         foreach (var s in new[] { "L", "P" })
         {
             U($"FE_MIES_{s}", silnikiPracuja ? 0 : 2); U($"FE_POW_{s}", 0); U($"FE_SPR_{s}", 0);
-            U($"FE_BOOST_{s}", silnikiPracuja ? 1 : 0); U($"FE_OSLONY_{s}", 1); U($"FE_CHLODN_{s}", 1);
-            U($"FE_GEN_{s}", 1); U($"FE_POLE_{s}", 1); U($"FE_SMIG_{s}", 1); U($"FE_ZBIORNIK_{s}", 2); U($"FE_PAL_SIL_{s}", 1);
+            U($"FE_OSLONY_{s}", 1);
+            U($"FE_GEN_{s}", 1); U($"FE_SMIG_{s}", 1); U($"FE_ZBIORNIK_{s}", 2); U($"FE_PAL_SIL_{s}", 1);
         }
         U("FE_AKU", 1); U("FE_INWERTER", 1); U("FE_PAL_KADL", 1); U("FE_PAL_KRZYZ", 0); U("FE_PAL_SPUST", 0);
         for (int i = 0; i < 2; i++)
         {
             Oslony[i] = silnikiPracuja ? 0.6 : 1; Chlodnica[i] = 0.5; Pompka[i] = 0; PracaNaPompce[i] = 0; aiRozruchFaza[i] = 0;
-            czasNaSucho[i] = 0; ZapasLinii[i] = ZapasLiniiGal; czasGlodu[i] = 0; Dolewanie[i] = false;
+            czasNaSucho[i] = 0; ZapasLinii[i] = ZapasLiniiGal; czasGlodu[i] = 0; Dolewanie[i] = false; bylo175[i] = false;
         }
         ApuPracuje = false; ApuObr = 0; ApuCisnOleju = 0;
         ResetMechanikaObwody();
@@ -128,7 +129,7 @@ public partial class Systemy
     /// <summary>Paliwo: pompy przetłaczające, spust, ciśnienie z pomp skrzydłowych (wynik: ciśnienie pomocnicze dla silnika i).</summary>
     void PaliwoMechanika(double dt, Samolot s, bool prad)
     {
-        bool zasPrzetl = prad && W("FE_SZYNA_3");
+        bool zasPrzetl = prad && Obw(Kabina.ObwPrzetlaczanie);
         int kadl = Pz("FE_PAL_KADL");
         int zKadl = kadl > 0 ? 1 + kadl : -1;
         bool krzyz = Pz("FE_PAL_KRZYZ") == 1;
@@ -138,8 +139,15 @@ public partial class Systemy
             string S = i == 0 ? "L" : "P";
             int sel = Pz($"FE_PAL_SIL_{S}");
             int zb = Pz($"FE_ZBIORNIK_{S}");
-            if (ZbiornikGal[i] < 175) Dolewanie[i] = true;
+            // automat rusza, gdy poziom PRZECHODZI przez 175 gal przy AUTOMATIC i SERVICE TANK. Jeśli spadł niżej przy innym ustawieniu,
+            // pompę trzeba pobudzić przełącznikiem TRANSFER PUMP STARTER (AN 01-35EE-1, opis tablicy 34) albo trzymać MANUAL
+            bool automat = sel == 1 && zb == 2, nisko = ZbiornikGal[i] < 175;
+            if (!automat) Dolewanie[i] = false;
+            else if (nisko && !bylo175[i] || zasPrzetl && Pz("FE_PRZETL_START") == (i == 0 ? 0 : 2)) Dolewanie[i] = true;
+            bylo175[i] = nisko;
             if (ZbiornikGal[i] >= PojemnoscGal[i] - 2) Dolewanie[i] = false;
+            if (automat && nisko && !Dolewanie[i] && !MechanikAI)
+                Melduj($"start34{i}", $"Mechanik: skrzydło {(i == 0 ? "lewe" : "prawe")} ma {ZbiornikGal[i]:F0} gal i nikt nie dolewa — TRANSFER PUMP STARTER {(i == 0 ? "w lewo" : "w prawo")}!", 120);
             bool chce = sel == 2 || sel == 1 && (zb == 0 || zb == 2 && Dolewanie[i]);
             bool pompa = sprawna[i] || krzyz && sprawna[1 - i];
             PompaPrzetlPracuje[i] = chce && zasPrzetl && pompa;
@@ -170,19 +178,12 @@ public partial class Systemy
         }
     }
 
-    /// <summary>Ciśnienie pomp niezależnych od silnika (pompa w skrzydle albo przetłaczająca przy HULL TANK), psi.</summary>
+    /// <summary>Ciśnienie z pompy przetłaczającej przy HULL TANK, psi. Pomp w zbiornikach skrzydeł PBM-3D nie ma (AN 01-35EE-1).</summary>
     double CisnieniePomocnicze(int i, bool prad)
     {
         string S = i == 0 ? "L" : "P";
         int sel = Pz($"FE_PAL_SIL_{S}");
-        if (sel == 1)
-        {
-            int b = Pz($"FE_BOOST_{S}");
-            bool zas = prad && ObwSkrzydla(i) && W("FE_SZYNA_6");
-            return zas && b > 0 && ZbiornikGal[i] > 0.5 ? (b == 1 ? 9 : 17) : 0;
-        }
-        if (sel == 2) return PompaPrzetlPracuje[i] && !PompaNaSucho[i] ? 17.5 : 0;
-        return 0;
+        return sel == 2 && PompaPrzetlPracuje[i] && !PompaNaSucho[i] ? 17.5 : 0;
     }
 
     /// <summary>Temperatury głowic, osłony, chłodnice, gaźnik i oblodzenie dla silnika i.</summary>
@@ -192,15 +193,9 @@ public partial class Systemy
         var sil = s.Silniki[i];
         // osłony silnika (silnik elektryczny, pełny ruch ok. 12 s)
         int os = Pz($"FE_OSLONY_{S}");
-        bool obwStr = ObwSkrzydla(i);   // 28-22 D4/D5
-        if (prad && obwStr && W("FE_SZYNA_1") && os != 1) Oslony[i] = Math.Clamp(Oslony[i] + (os == 2 ? 1 : -1) * dt / 12, 0, 1);
-        // klapy chłodnicy oleju: ręcznie albo AUTO (utrzymuje ok. 75°C)
-        int ch = Pz($"FE_CHLODN_{S}");
-        if (prad && obwStr && W("FE_SZYNA_2"))
-        {
-            double cel = ch == 0 ? 0 : ch == 2 ? 1 : Math.Clamp(0.5 + (TempOleju[i] - 75) * 0.06, 0, 1);
-            Chlodnica[i] = Jedn.Ku(Chlodnica[i], cel, dt / 10);
-        }
+        if (prad && PradSkrzydla(i) && Obw(i == 0 ? Kabina.ObwOslonyL : Kabina.ObwOslonyP) && os != 1) Oslony[i] = Math.Clamp(Oslony[i] + (os == 2 ? 1 : -1) * dt / 12, 0, 1);
+        // chłodnica oleju: zawór termostatyczny bez obsługi i bez prądu (AN 01-35EE-1), trzyma ok. 75°C
+        Chlodnica[i] = Jedn.Ku(Chlodnica[i], Math.Clamp(0.5 + (TempOleju[i] - 75) * 0.06, 0, 1), dt / 10);
         double moc = Math.Max(0, sil.MocW / Jedn.Hp) / Silnik.MocStartowaHp;
         double v = Math.Min(s.IasKt, 200);
         double chlodz = 0.35 + v / 150 * 0.65 + 0.6 * Oslony[i];
@@ -236,14 +231,16 @@ public partial class Systemy
         if (linka && !linkaPoprz && !ApuPracuje)
         {
             ApuObr = 0.5;
-            if (zap && pal && los.NextDouble() < (ApuTempGlowic > 60 ? 0.85 : 0.5)) { ApuPracuje = true; Meldunki.Add("Agregat zaskoczył."); }
+            if (zap && pal && los.NextDouble() < (ApuTempGlowic > 60 || ApuTempOleju > 40 ? 0.85 : 0.5)) { ApuPracuje = true; Meldunki.Add("Agregat zaskoczył."); }
         }
         linkaPoprz = linka;
         if (ApuPracuje && (!zap || !pal)) ApuPracuje = false;
         ApuObr = Jedn.Ku(ApuObr, ApuPracuje ? 1 : 0, dt * (ApuPracuje ? 0.5 : 0.3));
         ApuCisnOleju = Jedn.Ku(ApuCisnOleju, ApuObr * 45, dt * 15);
         double obc = Math.Clamp(PradGen[2] / 100, 0, 1.2);
-        ApuTempOleju = Jedn.Ku(ApuTempOleju, tPowC + ApuObr * (45 + 20 * obc), dt * 0.15);
+        // grzałka oleju (tablica 31): ok. +35°C, ciepły olej = pewniejszy rozruch (wydajność zgadnięta)
+        double grz = Napiecie > 18 && W("FE_OLEJ_APU") ? 35 * (1 - ApuObr) : 0;
+        ApuTempOleju = Jedn.Ku(ApuTempOleju, tPowC + ApuObr * (45 + 20 * obc) + grz, dt * (grz > 0 ? 0.3 : 0.15));
         ApuTempGlowic = Jedn.Ku(ApuTempGlowic, tPowC + ApuObr * (130 + 60 * obc), dt * 0.6);
     }
 
@@ -256,7 +253,7 @@ public partial class Systemy
             if (Rozruch[i] > 0 && aiRozruchFaza[i] == 0)
             {
                 aiRozruchFaza[i] = 1;
-                U($"FE_MIES_{S}", 2); if (Pz($"FE_BOOST_{S}") == 0) U($"FE_BOOST_{S}", 1);
+                U($"FE_MIES_{S}", 2);
                 if (Pz($"FE_PAL_SIL_{S}") is 0 or 3 or 4) U($"FE_PAL_SIL_{S}", MoznaZKadluba(i) ? 2 : 1);
                 Pompka[i] = Math.Max(Pompka[i], 0.6);
             }
@@ -295,7 +292,16 @@ public partial class Systemy
             if (sil.Oblodzenie > 0.15) U($"FE_POW_{S}", 1); else if (sil.Oblodzenie < 0.01 && Pz($"FE_POW_{S}") == 1) U($"FE_POW_{S}", 0);
             if (Pz($"FE_SPR_{S}") == 1 && s.Poz.Y < 11500 * Jedn.Ft) U($"FE_SPR_{S}", 0);
             bool pompaSil = !Awarie.Contains(i == 0 ? Awaria.PompaPaliwaL : Awaria.PompaPaliwaP);
-            if (!pompaSil && Dziala[i] && Pz($"FE_BOOST_{S}") == 1) U($"FE_BOOST_{S}", 2);   // awaria pompy silnikowej
+            // awaria pompy silnikowej: HULL TANK, wtedy silnik karmi pompa przetłaczająca (AN 01-35EE-1)
+            if (!pompaSil && Dziala[i] && Pz($"FE_PAL_SIL_{S}") == 1 && PozarSilnika[i] <= 0 && MoznaZKadluba(i))
+            {
+                U($"FE_PAL_SIL_{S}", 2);
+                Melduj($"pompaSil{i}", $"Mechanik: pompa paliwa {(i == 0 ? "lewego" : "prawego")} padła — zawór na HULL TANK, karmi go pompa przetłaczająca.", 600);
+            }
+            // automat dolewania przespał próg 175 gal: pobudzić pompę i puścić przełącznik
+            bool wSkrzydle = Pz($"FE_ZBIORNIK_{S}") == 2 && Pz($"FE_PAL_SIL_{S}") == 1 && ZbiornikGal[i] < 175 && !Dolewanie[i] && MoznaZKadluba(i);
+            if (wSkrzydle) U("FE_PRZETL_START", i == 0 ? 0 : 2);
+            else if (Pz("FE_PRZETL_START") == (i == 0 ? 0 : 2)) U("FE_PRZETL_START", 1);
         }
         // zbiornik kadłubowy: przód → środek → tył; przy awarii pompy zawór krzyżowy
         int kadl = Pz("FE_PAL_KADL");
@@ -304,6 +310,6 @@ public partial class Systemy
         if ((Awarie.Contains(Awaria.PompaPrzetlL) || Awarie.Contains(Awaria.PompaPrzetlP)) && Pz("FE_PAL_KRZYZ") == 0) U("FE_PAL_KRZYZ", 1);
     }
 
-    /// <summary>Wskazanie woltomierza mechanika wg przełącznika (rys. 28-32).</summary>
-    public double Woltomierz => Pz("FE_VOLT") switch { 0 => NapAku, 1 => Napiecie, 2 => NapGen[0], 3 => NapGen[1], _ => NapGen[2] };
+    /// <summary>Wskazanie woltomierza mechanika wg przełącznika (tablica 14).</summary>
+    public double Woltomierz => Pz("FE_VOLT") switch { 0 => NapGen[2], 1 => NapGen[0], 3 => NapGen[1], 4 => NapAku, 5 => Napiecie, _ => 0 };
 }

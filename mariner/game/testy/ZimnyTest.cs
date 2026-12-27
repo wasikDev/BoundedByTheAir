@@ -65,20 +65,21 @@ static class ZimnyTest
             S($"lista {st}: zaczyna od kroku 1 (u pilota 3: gałka, bezpieczniki i śmigła już w porządku)", NrKroku(st, y), 1, st == "pilot" ? 3 : 1);
 
         // 2. gracz-mechanik przeklikuje rozruch wg listy (agregat, szyny, paliwo), piloci zapłon; wszystkie listy się kończą
-        U(y, "FE_AKU", 1); Krok(s, y, 1);
+        U(y, "FE_AKU", 1); U(y, "FE_SZ_BATERIA", 1); Krok(s, y, 1);
         Krok(s, y, 2); S("akumulator na szynie", y.Napiecie, 22, 26, "V");
         U(y, "FE_PAL_APU", 1); U(y, "FE_APU_ZAP", 1);
         for (int k = 0; k < 10 && !y.ApuPracuje; k++) { U(y, "FE_APU_LINKA", 1); Krok(s, y, 0.5); U(y, "FE_APU_LINKA", 0); Krok(s, y, 0.5); }
         Krok(s, y, 15);
         U(y, "FE_GEN_POM", 1); Krok(s, y, 2);
         S("agregat trzyma szynę", y.Napiecie, 25, 29, "V");
-        foreach (int n in new[] { 1, 2, 3, 4, 5, 6, 8, 10, 11 }) U(y, $"FE_SZYNA_{n}", 1);
-        U(y, "FE_RADIO", 1); U(y, "FE_INWERTER", 1);
+        foreach (var (id, _) in Kabina.SzynaGlowna) U(y, id, 1);
+        U(y, "FE_POKRETLO_37", 0);
+        U(y, "FE_INWERTER", 1);
         U(y, "FE_PAL_KADL", 1);
         foreach (var G in new[] { "L", "P" })
         {
-            U(y, $"FE_ZBIORNIK_{G}", 2); U(y, $"FE_PAL_SIL_{G}", 2); U(y, $"FE_BOOST_{G}", 1);
-            U(y, $"FE_SMIG_{G}", 1); U(y, $"FE_POLE_{G}", 1); U(y, $"FE_GEN_{G}", 1); U(y, $"FE_TOL_{G}", 1);
+            U(y, $"FE_ZBIORNIK_{G}", 2); U(y, $"FE_PAL_SIL_{G}", 2);
+            U(y, $"FE_SMIG_{G}", 1); U(y, $"FE_GEN_{G}", 1); U(y, $"FE_TOL_{G}", 1);
         }
         U(y, "FE_TGAZ", 1);
         Krok(s, y, 2);
@@ -150,8 +151,8 @@ static class ZimnyTest
         S("mechanik komputerowy: oba silniki z zimnego", (y.Dziala[0] ? 1 : 0) + (y.Dziala[1] ? 1 : 0), 2, 2);
         Krok(s, y, 10);
         S("mechanik komputerowy: szyna", y.Napiecie, 22, 29, "V");
-        S("mechanik komputerowy: szyna 8 (oświetlenie przedziałów)", y.K.Wl(I("FE_SZYNA_8")) ? 1 : 0, 1, 1);
-        S("mechanik komputerowy w dzień: pokrętło 37 zostaje FULL", y.K.Poz(I("FE_POKRETLO_37")), 0, 0);
+        S("mechanik komputerowy: oświetlenie przedziałów świeci", Kabina.OswietleniePrzedzialow(y.K) ? 1 : 0, 1, 1);
+        S("mechanik komputerowy w dzień: FLOODLIGHT na FULL", y.K.Poz(I("FE_POKRETLO_37")), 0, 0);
 
         // 3b. noc (21:00): mechanik komputerowy daje przyciemnione przedziały, podświetlenie tablicy i lampkę; listy chcą lampek
         (s, y) = Zimny(geo);
@@ -162,12 +163,12 @@ static class ZimnyTest
         U(y, "ZAP_L", 3); U(y, "ZAP_P", 3);
         y.UruchomSilnik(0, s);
         Krok(s, y, 2);
-        S("noc, mechanik komputerowy: pokrętło 37 DIM", y.K.Poz(I("FE_POKRETLO_37")), 1, 1);
+        S("noc, mechanik komputerowy: FLOODLIGHT DIM", y.K.Poz(I("FE_POKRETLO_37")), 1, 1);
         S("noc, mechanik komputerowy: lampka mechanika", y.K.Poz(I("FE_LAMPA")), 1, 2);
         S("noc, mechanik komputerowy: podświetlenie tablicy", y.K.Wart(I("FE_PODSW_1")), 0.3, 1);
         foreach (var g in new[] { "A", "B", "C" }) S($"noc, mechanik komputerowy: świetlówka {g}", y.K.Wart(I($"FE_LAMPY_{g}")), 0.3, 1);
         var rn = ListaRozruchu.Rozruch("radio", y.K, Wsk(y));
-        U(y, "FE_RADIO", 1); U(y, "FE_SZYNA_11", 1); Krok(s, y, 1);
+        U(y, "FE_RADIO", 1); U(y, "FE_SZ_NADAJNIK", 1); Krok(s, y, 1);
         rn = ListaRozruchu.Rozruch("radio", y.K, Wsk(y));
         S("noc: radio najpierw lampka stołu", rn is { } q && q.Element == I("RADIO_LAMPA") ? 1 : 0, 1, 1);
 
