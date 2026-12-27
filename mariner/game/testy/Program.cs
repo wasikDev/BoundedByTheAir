@@ -750,17 +750,28 @@ static class Program
         Pogoda.Ustaw(RodzajPogody.Pogodnie, 1944, false);   // stan statyczny nie może wyciec do kolejnych testów
     }
 
+    /// <summary>Pięć wodowań z różnych wysokości i mediana przeciążenia: pojedyncze zależy od fali, w którą trafi dno (ten sam samolot 2,8…4,3 g).</summary>
     static void Wodowanie()
     {
+        var g = new List<double>();
+        for (int k = 0; k < 5; k++) g.Add(Wodowanie(56 + 2 * k));
+        g.Sort();
+        Sprawdz($"przeciążenie przy wodowaniu z ok. 480 ft/min, mediana z 5 ({g[0]:F2}…{g[^1]:F2} g)", g[2], 1.0, 4.0, "g");
+        Sprawdz("najtwardsze z pięciu wodowań", g[^1], 1.0, 5.0, "g");
+    }
+
+    static double Wodowanie(double wysM)
+    {
+        iPoch = 0;   // całka regulatora z poprzednich testów psuła podejście
         var s = Nowy(48000);
-        s.UstawWPowietrzu(new W3(0, 60, 0), 0, 95);
+        s.UstawWPowietrzu(new W3(0, wysM, 0), 0, 95);
         s.Ster.Klapy = 0.75; s.KlapyKat = 0.75;
         double maxG = 0; bool dotkniecie = false; double tD = 0;
         for (int i = 0; i < 120 * 90; i++)
         {
             double celVy = s.WysNadWoda > 12 ? -2.5 : -0.5;
             double eVy = celVy - s.Vy;
-            Trzymaj(s, dotkniecie ? 6 : Math.Clamp(2 + 2.5 * eVy, -4, 9));
+            Trzymaj(s, dotkniecie ? 6 : Math.Clamp(2 + 1.5 * eVy, -4, 9));
             s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = dotkniecie ? 0 : Math.Clamp(0.35 + 0.05 * (85 - s.IasKt), 0, 1);
             s.Krok(Dt);
             if (s.NaWodzie && !dotkniecie) { dotkniecie = true; tD = i * Dt; Console.WriteLine($"    przyziemienie {s.IasKt:F0} kt, Vy {s.Vy:F2} m/s"); }
@@ -768,9 +779,9 @@ static class Program
         }
         Console.WriteLine($"  po wodowaniu: IAS {s.IasKt:F1} kt, maks. przeciążenie {maxG:F2} g, trym {s.KatTrymu / Jedn.Deg:F1}°");
         Sprawdz("wodowanie zakończone (prędkość spadła)", s.IasKt, 0, 25, "kt");
-        Sprawdz("przeciążenie przy wodowaniu (ok. 400 ft/min opadania)", maxG, 1.0, 4.0, "g");
         Console.WriteLine($"  maks. siła wody na pływak przy wodowaniu: {s.MaxSilaPlywaka / 1000:F0} kN");
         Sprawdz("pływaki całe po wodowaniu", (s.PlywakUrwany[0] || s.PlywakUrwany[1]) ? 1 : 0, 0, 0);
+        return maxG;
     }
 
     static void Zlom()

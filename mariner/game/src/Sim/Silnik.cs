@@ -20,8 +20,9 @@ public class Silnik
     public const double Przekladnia = 7.0 / 16;    // reduktor 16:7 (AN 01-35EE-1, s. 1): śmigło najwyżej 1225 obr/min
     public const double SprezNiski = 0.65, SprezWysoki = 1.6;   // przyrost ciśnienia (× otoczenia) przy 2800 obr/min; dobrane do wysokości krytycznych z tabeli
     /// <summary>Moc (KM, z tarciem) przy 2800 obr/min na poziomie morza dla ciśnienia ładowania. Punkty od 32 inHg odtwarzają tabelę z AN 01-35EE-1:
-    /// 32/1975 → 975 KM, 33,5/2150 → 1130, 38,5/2400 → 1600, 40,5/2600 → 1750, 49/2800 → 1900. Niżej prosta do zera (C).</summary>
-    static readonly (double Mp, double Km)[] KrzywaMocy = { (9, 0), (32, 1239), (33.5, 1365), (38.5, 1803), (40.5, 1884), (49, 1960), (66, 1990) };
+    /// 32/1975 → 975 KM, 33,5/2150 → 1130, 38,5/2400 → 1600, 40,5/2600 → 1750, 49/2800 → 1900. Niżej dobrane (C): 15 inHg → 240 KM,
+    /// żeby ciąg na wolnych obrotach nie pchał zakotwiczonego samolotu.</summary>
+    static readonly (double Mp, double Km)[] KrzywaMocy = { (9, 15), (15, 240), (32, 1239), (33.5, 1365), (38.5, 1803), (40.5, 1884), (49, 1960), (66, 1990) };
     /// <summary>Jednostkowe zużycie (lb/KM/h) z tej samej tabeli: gal/h × 6 lb przez moc; poniżej 975 KM dobrane (C).</summary>
     static readonly (double Km, double Sfc)[] KrzywaZuzycia = { (0, 0.60), (500, 0.50), (975, 0.468), (1130, 0.483), (1600, 0.7125), (1750, 0.765), (1900, 0.78) };
     const double MocNaWysokosci = 0.38;   // przyrost mocy przy tym samym ładowaniu, gdy spada ciśnienie wydechu (AN: −0,9 inHg na 3000 ft)
