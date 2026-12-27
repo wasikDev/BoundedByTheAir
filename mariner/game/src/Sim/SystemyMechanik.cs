@@ -1,7 +1,7 @@
 // Instalacje obsługiwane ze stanowiska mechanika (bez Godota). Źródło: AN 01-35ED-1 sekcja I ust. 1f i 2b, rys. 9–12 i 24–28.
 // Zbiorniki (rys. 9–11): kadłubowe przedni 273, środkowy 553, tylny 1372 gal USA; zbiorniki eksploatacyjne w skrzydłach
 // razem 504 gal (po 252). Silniki biorą paliwo ze zbiorników skrzydłowych (zawór SERVICE TANK), pompy przetłaczające
-// dolewają z kadłuba, gdy w skrzydle spadnie do 190 gal (przełącznik AUTOMATIC), albo podają prosto do silnika (HULL TANK).
+// dolewają z kadłuba, gdy w skrzydle spadnie do 175 gal (przełącznik AUTOMATIC), albo podają prosto do silnika (HULL TANK).
 // Pompa pracująca 5 min na pustym zbiorniku przegrzewa się i pali (AN). Mieszanka AUTO RICH / AUTO LEAN / IDLE CUT-OFF,
 // rozruch: IDLE CUT-OFF + pompka rozruchowa, po zaskoczeniu AUTO RICH (AN 2b(1)(a)). Osłony silników regulują
 // temperaturę głowic, klapy chłodnic — temperaturę oleju (60–85°C). Agregat prądotwórczy uruchamiany linką.
@@ -137,7 +137,7 @@ public partial class Systemy
             string S = i == 0 ? "L" : "P";
             int sel = Pz($"FE_PAL_SIL_{S}");
             int zb = Pz($"FE_ZBIORNIK_{S}");
-            if (ZbiornikGal[i] < 190) Dolewanie[i] = true;
+            if (ZbiornikGal[i] < 175) Dolewanie[i] = true;
             if (ZbiornikGal[i] >= PojemnoscGal[i] - 2) Dolewanie[i] = false;
             bool chce = sel == 2 || sel == 1 && (zb == 0 || zb == 2 && Dolewanie[i]);
             bool pompa = sprawna[i] || krzyz && sprawna[1 - i];

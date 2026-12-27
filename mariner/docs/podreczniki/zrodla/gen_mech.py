@@ -172,7 +172,7 @@ add("""
 </table>
 <p>Paliwo tankowane jest najpierw do skrzydeł, potem do kadłuba od przodu. Zawór silnika (26-5) na <span class="pl">SERVICE TANK</span> — silnik pije ze swojego skrzydła.
 Na <span class="pl">HULL TANK</span> — prosto z kadłubowego wybranego zaworem 26-2 (pompa przetłaczająca podaje ok. 17,5 psi).</p>
-<p><b>Dolewanie skrzydeł:</b> przełącznik 28-36 na <span class="pl">AUTOMATIC</span> — gdy w skrzydle spadnie poniżej 190 gal, pompa przetłaczająca dolewa
+<p><b>Dolewanie skrzydeł:</b> przełącznik 28-36 na <span class="pl">AUTOMATIC</span> — gdy w skrzydle spadnie poniżej 175 gal, pompa przetłaczająca dolewa
 z wybranego zbiornika kadłubowego (ok. 20 gal/min) aż do pełna. <span class="pl">MANUAL</span> (trzymasz) dolewa od razu. Pompy potrzebują szyny 15-3.</p>
 <div class="note warn"><b class="t">POMPA NA SUCHO</b>Gdy wybrany zbiornik kadłubowy jest pusty, a pompa przetłaczająca pracuje, zapala się czerwona lampka 28-33.
 Masz <b>5 minut</b> na przełączenie 26-2 na inny zbiornik — potem pompa się pali. Po awarii jednej pompy zawór krzyżowy (26-6 CROSSOVER) daje obu stronom drugą.</div>
@@ -286,7 +286,7 @@ add("""
 <li>Osłony <span class="pl">OPEN</span> (na wodzie silniki słabo się chłodzą).</li>
 <li>Boostery <span class="pl">NORMAL</span>, zawory <span class="pl">SERVICE TANK</span>, zbiorniki skrzydeł <span class="pl">AUTOMATIC</span>.</li>
 <li>Agregat może zostać, gdy prądnice ładują — wyłącz go (12 OFF, 21 OFF, 26-4 OFF).</li>
-<li>Do pilota: <i>„Mechanik gotów”</i>. W rozbiegu patrz na ładowanie (3): nie więcej niż <b>52,5 inHg</b>; CHT i olej.</li>
+<li>Do pilota: <i>„Mechanik gotów”</i>. W rozbiegu patrz na ładowanie (3): nie więcej niż <b>49 inHg</b>; CHT i olej.</li>
 </ul>
 <h2>E. Wznoszenie i przelot</h2>
 <ol class="chk">
@@ -352,7 +352,7 @@ add("""<h2>Awarie wymagające mechanika (szczegóły: podręcznik Nr 5)</h2>
 <tr><td><i>„Czuć spaleniznę od tablicy”</i></td><td>uszkodzona prądnica ma wzbudzenie ON → <b>wzbudzenie OFF</b> (28-13/30), inaczej po 90 s pożar przy Tobie</td></tr>
 <tr><td>Ogień w kadłubie</td><td>gaśnica 2 przy Twoim stanowisku (zdejmij, trzymaj LPM na ogniu)</td></tr>
 <tr><td>Wyciek paliwa w kadłubie</td><td>także rączka <span class="pl">CO₂</span> na płytce pod tablicą — opary się nie zapalą</td></tr>
-<tr><td>Samolot za ciężki (jeden silnik)</td><td>radio: nadajnik OFF; potem zrzut paliwa — płytka pod tablicą, osłonki <span class="pl">JETTISON</span> środkowy / tylny, 100 gal/min każdy</td></tr>
+<tr><td>Samolot za ciężki (jeden silnik)</td><td>radio: nadajnik OFF; potem zrzut paliwa — płytka pod tablicą, osłonki <span class="pl">JETTISON</span> środkowy / tylny, 40 gal/min każdy</td></tr>
 <tr><td>Obie pompy przetłaczające padły</td><td>26-6 <span class="pl">CROSSOVER</span>, zbiornik kadłubowy; pomocnik trzyma ręczną pompę paliwa w przejściu (8 gal/min)</td></tr>
 <tr><td>Silnik przerywa co kilka sekund</td><td>woda w paliwie: spust osadnika 26-3 <span class="pl">DRAIN</span> łącznie 25 s, potem OFF</td></tr>
 <tr><td>Lód na skrzydłach (wysoko, w chmurze)</td><td>odladzacze skrzydeł (płytka pod tablicą) ON — ok. 1 min</td></tr>
@@ -367,8 +367,8 @@ add("""
 <div class="sec">SEKCJA VI</div><h1>Wartości graniczne</h1>
 <table>
 <tr><td>Temperatura głowic</td><td>przelot 175–215 °C · ponad 232 °C godzina · <b>maks. 260 °C</b></td></tr>
-<tr><td>Temperatura oleju</td><td>ok. 60–85 °C (AUTO ok. 75 °C) · <b>poniżej 40 °C bez gazu</b></td></tr>
-<tr><td>Ciśnienie ładowania</td><td>start 52,5 inHg · <b>ponad 48 inHg najwyżej 5 min</b> · ponad 56 detonacja</td></tr>
+<tr><td>Temperatura oleju</td><td>ok. 70–85 °C (AUTO ok. 75 °C), najwyżej 102 · <b>poniżej 30 °C bez gazu</b></td></tr>
+<tr><td>Ciśnienie ładowania</td><td>49 inHg / 2800 i 40,5 / 2600 <b>najwyżej po 5 min</b> · 38,5 / 2400 bez limitu · ponad 52 detonacja</td></tr>
 <tr><td>Obroty</td><td>start 2800 · <b>ponad 3100 zużycie</b></td></tr>
 <tr><td>Ciśnienie paliwa</td><td>ok. 17 psi · <b>poniżej 10 psi meldunek</b></td></tr>
 <tr><td>Napięcie szyny</td><td>28 V · na akumulatorze ok. 25,5 V</td></tr>
@@ -399,7 +399,7 @@ add("""
 <tr><td>3</td><td>zaskoczył → AUTO RICH · olej rośnie · pole + prądnica ON</td></tr>
 <tr><th colspan="2">Liczby</th></tr>
 <tr><td>CHT</td><td>175–215 °C, maks. 260</td></tr>
-<tr><td>MP</td><td>start 52,5 · detonacja &gt; 56 inHg</td></tr>
+<tr><td>MP</td><td>start 49 · detonacja &gt; 52 inHg</td></tr>
 <tr><td>Obroty</td><td>maks. 3100</td></tr>
 <tr><td>Paliwo</td><td>17 psi · skrzydła 252+252 · kadłub 273/553/1372</td></tr>
 <tr><td>Prąd</td><td>28 V · rozrusznik ≥ 20 V · przyrządy ≥ 18 V</td></tr>

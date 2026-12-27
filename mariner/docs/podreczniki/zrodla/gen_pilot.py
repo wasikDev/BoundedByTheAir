@@ -253,7 +253,7 @@ add("""
 <h2 style="margin-top:0">D. Start z wody</h2>
 <ol class="chk">
 <li>Nos pod wiatr (wiatr 070°, 12 kt — pasat). Ster kierunku działa dopiero przy mocy.</li>
-<li>Obie przepustnice płynnie do przodu do pełnej mocy: <b>52,5 inHg, 2800 obr/min</b> (przyrządy 7 i 8).</li>
+<li>Obie przepustnice płynnie do przodu do pełnej mocy: <b>49 inHg, 2800 obr/min</b> (przyrządy 7 i 8).</li>
 <li>Wolant lekko do siebie. Nos wchodzi na falę — to <b>„garb”</b> oporu (ok. 10–15 s). Nie walcz z nim, pozwól łodzi wybrać trym.</li>
 <li>Gdy łódź wejdzie na redan (ślizg), opór spada, prędkość rośnie. Trzymaj nos <b>4–5° nad horyzontem</b> (sztuczny horyzont);
 przy ok. <b>8,5°</b> kadłub zaczyna galopować (instrukcja samolotu, rys. 36–37) — wtedy lekko oddaj.</li>
@@ -264,8 +264,8 @@ przy ok. <b>8,5°</b> kadłub zaczyna galopować (instrukcja samolotu, rys. 36�
 Galopowanie gasisz, oddając wolant do 4–5°, nie ściągając mocniej.</div>
 <h2>E. Wznoszenie i przelot</h2>
 <ol class="chk">
-<li>Moc wznoszenia: ok. <b>42 inHg, 2600 obr/min</b>, prędkość 120 kt (ok. 600 ft/min przy 50 000 lb).</li>
-<li>Na wysokości: przepustnice do mocy przelotowej, obroty niżej. Przykład z prób: <b>ok. 33 inHg, 2300 obr/min → ok. 138 kt</b> w locie poziomym na 1500 ft.</li>
+<li>Moc wznoszenia: ok. <b>38,5 inHg, 2400 obr/min</b> (bez limitu czasu), prędkość 120 kt (ok. 700 ft/min przy 50 000 lb).</li>
+<li>Na wysokości: przepustnice do mocy przelotowej, obroty niżej. Przykład z prób: <b>ok. 33,5 inHg, 2150 obr/min → ok. 140 kt</b> w locie poziomym na 1500 ft.</li>
 <li>Wytrymuj samolot (A, B, C), aż leci sam.</li>
 <li>Temperatury, osłony silników i paliwo prowadzi mechanik. Pytaj go o stan co kilkanaście minut.</li>
 <li>Wysokość patrolu uzgodnij z operatorem radaru: wyżej = dalej sięga radar (horyzont radarowy), ale okręt trudniej wypatrzyć z okna.</li>
@@ -389,7 +389,7 @@ add("""
 <tr><td>Prędkość nieprzekraczalna</td><td><b>210 kt</b> — powyżej o ok. 25% flatter</td></tr>
 <tr><td>Klapy wypuszczone</td><td>do <b>108 kt</b></td></tr>
 <tr><td>Przeciągnięcie bez mocy, klapy wypuszczone</td><td>ok. 65 kt (38 000 lb) — 79 kt (56 000 lb)</td></tr>
-<tr><td>Moc startowa</td><td>52,5 inHg, 2800 obr/min · <b>ponad 48 inHg najwyżej 5 min</b></td></tr>
+<tr><td>Moc startowa</td><td>49 inHg, 2800 obr/min · <b>najwyżej 5 min</b>, potem 40,5 / 2600 najwyżej 5 min</td></tr>
 <tr><td>Przeciążenie</td><td>ok. 2,5 g przy 50 000 lb — powyżej skrzydło gnie się trwale, ok. 3,8 g pęka</td></tr>
 <tr><td>Przechylenie do 60°</td><td>tylko przy masie do 48 000 lb</td></tr>
 <tr><td>Wodowanie</td><td>opadanie ≤ 200 ft/min, skrzydła poziomo</td></tr>
@@ -397,7 +397,7 @@ add("""
 <div class="sec" style="margin-top:3mm">SEKCJA VIII</div><h1>Misja patrolowa: zadania pilotów</h1>
 <p>Na ekranie jest wiersz <span class="pl">MISJA</span> z bieżącym etapem. Rozkaz przychodzi na początku lotu, np.:
 <i>„patrol w sektorze 240° od bazy, 90 km (±15 km)”</i>. Pod nim wiersz <span class="pl">TY</span> — zadanie dla Twojego stanowiska,
-np. <i>„start pod wiatr (070°), kurs od nawigatora, 1000–2000 ft, przelot 30 inHg / 2300 obr/min”</i>.</p>
+np. <i>„start pod wiatr (070°), kurs od nawigatora, 1000–2000 ft, przelot 33,5 inHg / 2150 obr/min”</i>.</p>
 <table>
 <tr><th>Etap</th><th>Pilot</th></tr>
 <tr><td>Odprawa</td><td>rozruch, start pod wiatr; misja przechodzi w patrol po oderwaniu</td></tr>
@@ -433,9 +433,9 @@ add("""
 </table>
 <table style="font-size:7.8pt">
 <tr><th>Liczby</th><th></th></tr>
-<tr><td>Start</td><td>klapy 20°, 52,5 inHg / 2800, na redanie nos 4–5° (8,5° = galop), oderwanie 70–80 kt</td></tr>
-<tr><td>Wznoszenie</td><td>42 inHg / 2600, 120 kt</td></tr>
-<tr><td>Przelot (przykład)</td><td>33 inHg / 2300 → ok. 138 kt</td></tr>
+<tr><td>Start</td><td>klapy 20°, 49 inHg / 2800, na redanie nos 4–5° (8,5° = galop), oderwanie 70–80 kt</td></tr>
+<tr><td>Wznoszenie</td><td>38,5 inHg / 2400, 120 kt</td></tr>
+<tr><td>Przelot (przykład)</td><td>33,5 inHg / 2150 → ok. 140 kt</td></tr>
 <tr><td>Podejście</td><td>120 kt → klapy &lt; 108 kt → 95–100 kt, ≤ 200 ft/min, 2250 obr/min</td></tr>
 <tr><td>Limity</td><td>Vne 210 kt · 2,5 g · 60° przechylenia tylko ≤ 48 000 lb</td></tr>
 <tr><td>Radio bazy</td><td>meldunek 4235 kHz · radiolatarnia BZ 355 kHz</td></tr>

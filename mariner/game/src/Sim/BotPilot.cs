@@ -22,7 +22,6 @@ public class BotPilot
     public const double AlfaOstroznie = 9 * Jedn.Deg, AlfaMax = 11.5 * Jedn.Deg;   // przeciągnięcie ok. 14–15° (mniej z postrzelanym skrzydłem): od pierwszej prostuje skrzydła, od drugiej oddaje wysokość
     public const double VSzybowania = 112;   // kt, bez obu silników
     public const double VChoragiewka = 112; public const double CzasChoragiewki = 5;   // kt, s: stojący silnik w chorągiewkę dopiero, gdy brakuje prędkości (inaczej mechanik może go jeszcze uruchomić)
-    public const double GazMax = 0.85;                 // na dwóch silnikach nie daje mocy startowej
     public const double ZapasWysokosci = 300;          // m: niżej na jednym silniku trzyma pełny gaz mimo limitu 5 min
 
     public TrybPilota Tryb = TrybPilota.Kurs;
@@ -42,6 +41,7 @@ public class BotPilot
     bool krazy, bylPdi, bezMocy, apProwadzi;
     double srodekX, srodekZ, celVyT, vyPop; bool bezWys, bezLotek;
     readonly double[] stoiT = new double[2];
+    readonly bool[] poStartowej = new bool[2], poBojowej = new bool[2];
     int inicjacje;
 
     static double Roznica(double a, double b) => Math.IEEERemainder(a - b, 2 * Math.PI);
@@ -240,7 +240,7 @@ public class BotPilot
         double eV = CelIas - s.IasKt, dV = Math.Clamp(0.008 * eV - 0.06 * (s.IasKt - calkaV) * (calkaV > 0 ? 1 : 0), -0.05, 0.05);
         if (bezWys && !y.ApWlaczony) dV = Math.Clamp(0.004 * (celVyT - s.Vy) - 0.08 * (s.Vy - vyPop) - 0.004 * Math.Max(0, s.IasKt - 170), -0.05, 0.05);   // więcej gazu zadziera nos: tłumi falowanie zmianą wznoszenia, nie prędkością
         calkaV = s.IasKt; vyPop = s.Vy;
-        double max = y.Dziala[0] && y.Dziala[1] && !s.Urwane[0] && !s.Urwane[1] ? GazMax : 1;   // bez kawałka skrzydła też potrzebna cała moc
+        bool pelna = !(y.Dziala[0] && y.Dziala[1] && !s.Urwane[0] && !s.Urwane[1]);   // na dwóch silnikach wystarcza moc ciągła; bez kawałka skrzydła też potrzebna cała
         for (int i = 0; i < 2; i++)
         {
             string id = i == 0 ? "PRZEP_L" : "PRZEP_P";
@@ -255,9 +255,19 @@ public class BotPilot
                 }
                 continue;
             }
-            // na jednym silniku albo bez kawałka skrzydła daje pełny gaz, ale po niecałych 5 min, gdy ma zapas wysokości, schodzi z mocy startowej (SystemyLimitySilnika.cs)
-            double maxI = y.CzasMocyStartowej[i] > Systemy.LimitMocyStartowej - 20 && s.WysNadWoda > ZapasWysokosci ? Math.Min(max, GazMax) : max;
+            // na jednym silniku albo bez kawałka skrzydła: moc startowa, po niecałych 5 min bojowa, po kolejnych ciągła (SystemyLimitySilnika.cs);
+            // nisko trzyma startową mimo limitu. Do wyższej wraca dopiero, gdy silnik odpocznie (licznik poniżej minuty)
+            poStartowej[i] = y.CzasMocyStartowej[i] > (poStartowej[i] ? 60 : Systemy.LimitMocyStartowej - 20);
+            poBojowej[i] = y.CzasMocyBojowej[i] > (poBojowej[i] ? 60 : Systemy.LimitMocyStartowej - 20);
+            int stopien = !pelna ? 0 : s.WysNadWoda <= ZapasWysokosci || !poStartowej[i] ? 2 : !poBojowej[i] ? 1 : 0;
+            var sil = s.Silniki[i];
+            double hi = sil.BiegWysoki ? 1 : 0;
+            double maxI = stopien == 2 ? (sil.BiegWysoki ? sil.GazDla(Silnik.MpWojennaHigh) : 1) : sil.GazDla((stopien == 1 ? Silnik.MpWojenna : Silnik.MpCiagla) + hi);
             Daj(id, Math.Clamp(y.K.Wart(Kabina.I(id)) + dV, 0.1, maxI), 0.002);
+            // obroty: ponad zakres mocy zdejmuje, podnosi tylko, gdy gazu już brakuje
+            string idO = i == 0 ? "OBR_L" : "OBR_P";
+            double obrM = stopien == 2 ? 1 : stopien == 1 ? 0.875 : 0.75, obrT = y.K.Wart(Kabina.I(idO));   // 2800 / 2600 / 2400 obr/min
+            if (obrT > obrM + 0.01 || obrT < obrM - 0.01 && eV > 2 && y.K.Wart(Kabina.I(id)) > maxI - 0.02) Daj(idO, obrM, 0.005);
             double g = y.K.Wart(Kabina.I(id));
             if (Math.Abs(g - gazDloni[i]) > 0.05) { gazDloni[i] = g; Dlon?.Invoke(Kabina.I(id)); }
         }

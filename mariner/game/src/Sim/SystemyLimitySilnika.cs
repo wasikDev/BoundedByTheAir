@@ -1,19 +1,29 @@
 // Ograniczenia czasowe silników: moc startowa, zimny olej, gorące głowice i zmiana biegu sprężarki. Przekroczenie dolicza Zuzycie (przy 1 silnik się zaciera).
-// Limity są z AN 01-35ED-1 (PBM-5, silniki R-2800), bo instrukcji R-2600-22 nie mamy; dla PBM-3D to przybliżenie:
-//   moc startowa najwyżej 5 min (PDF s. 46–47), olej 40 °C przed wejściem na obroty (s. 25), głowice 232 °C w przelocie i do 260 °C przez godzinę (s. 47),
+// Z instrukcji PBM-3D (AN 01-35EE-1, s. 46 i 55): moc startowa 49 inHg/2800 obr/min najwyżej 5 min, potem bojowa 40,5/2600 najwyżej 5 min,
+//   bez limitu dopiero ciągła 38,5/2400 (w HIGH 41,5 i 39,5 inHg); olej 30 °C przed wejściem na obroty.
+// Nadal z AN 01-35ED-1 (PBM-5, silniki R-2800): głowice 232 °C w przelocie i do 260 °C przez godzinę (s. 47),
 //   bieg sprężarki najwyżej raz na 5 min w locie, sprzęgła muszą ostygnąć (s. 23). Podręcznik B-25 (R-2600-13) też każe zmieniać bieg przy 1700 obr/min.
-// Tempo zużycia po przekroczeniu, próg 48 inHg i odliczanie wstecz są dobrane do gry (C).
+// Tempo zużycia po przekroczeniu, zapas 1 inHg (50 KM) nad progiem i odliczanie wstecz są dobrane do gry (C).
 using System;
 
 namespace Mariner.Sim;
 
 public partial class Systemy
 {
-    public const double MpMocyStartowej = 48;                       // inHg: powyżej liczy się moc startowa (C; AN: moc nominalna 42)
+    const double ZapasMp = 1, ZapasKm = 50;                         // (C)
     public const double LimitMocyStartowej = 5 * 60, LimitGoracych = 60 * 60, OdstepSprezarki = 5 * 60;   // s
-    const double ZatarcieMocStartowa = 5 * 60, ZatarcieGorace = 10 * 60, ZatarcieZimnyOlej = 4 * 60;   // s od limitu do zatarcia (C)
+    const double ZatarcieMocStartowa = 5 * 60, ZatarcieMocBojowa = 10 * 60, ZatarcieGorace = 10 * 60, ZatarcieZimnyOlej = 4 * 60;   // s od limitu do zatarcia (C)
     const double KaraSprezarki = 0.08;                              // zużycie za jedną zbyt wczesną zmianę biegu (C)
 
+    /// <summary>0 moc ciągła, 1 bojowa (ponad 38,5 inHg albo 1600 KM), 2 startowa (ponad 40,5 inHg); w HIGH progi o 1 inHg wyższe.</summary>
+    public static int StopienMocy(Silnik sil)
+    {
+        double hi = sil.BiegWysoki ? 1 : 0;
+        return sil.Mp > Silnik.MpWojenna + hi + ZapasMp ? 2 : sil.Mp > Silnik.MpCiagla + hi + ZapasMp || sil.MocW / Jedn.Hp > 1600 + ZapasKm ? 1 : 0;
+    }
+
+    /// <summary>Ile sekund silnik pracuje na mocy bojowej (liczniki startowej i bojowej cofają się dopiero na mocy ciągłej).</summary>
+    public readonly double[] CzasMocyBojowej = new double[2];
     /// <summary>Ile sekund silnik pracuje na mocy startowej i z głowicami powyżej 232 °C; poniżej progu licznik cofa się w tym samym tempie.</summary>
     public readonly double[] CzasMocyStartowej = new double[2], CzasGoracych = new double[2];
     readonly double[] odZmianySprezarki = { 1e6, 1e6 };
@@ -24,7 +34,7 @@ public partial class Systemy
     {
         for (int i = 0; i < 2; i++)
         {
-            CzasMocyStartowej[i] = CzasGoracych[i] = 0; odZmianySprezarki[i] = 1e6; progZuzycia[i] = 0;
+            CzasMocyStartowej[i] = CzasMocyBojowej[i] = CzasGoracych[i] = 0; odZmianySprezarki[i] = 1e6; progZuzycia[i] = 0;
             biegPoprz[i] = Pz(i == 0 ? "FE_SPR_L" : "FE_SPR_P") == 1;
         }
     }
@@ -35,16 +45,25 @@ public partial class Systemy
         string ktory = i == 0 ? "lewy" : "prawy", ktorego = i == 0 ? "lewego" : "prawego";
         double Licz(double t, bool ponad) => ponad ? t + dt : Math.Max(0, t - dt);
 
-        // moc startowa: 5 minut, minutę wcześniej mechanik uprzedza
-        bool start = Dziala[i] && sil.Mp > MpMocyStartowej;
-        CzasMocyStartowej[i] = Licz(CzasMocyStartowej[i], start);
+        // moc startowa, potem bojowa: po 5 minut, minutę wcześniej mechanik uprzedza
+        int stopien = Dziala[i] ? StopienMocy(sil) : 0;
+        bool start = stopien == 2, bojowa = stopien == 1;
+        if (!bojowa) CzasMocyStartowej[i] = Licz(CzasMocyStartowej[i], start);
+        if (!start) CzasMocyBojowej[i] = Licz(CzasMocyBojowej[i], bojowa);
         if (start && CzasMocyStartowej[i] > LimitMocyStartowej)
         {
             Zuzycie[i] += dt / ZatarcieMocStartowa;
-            Melduj($"start{i}", $"Mechanik: {ktory} za długo na mocy startowej, zużywa się! Zdejmij gaz poniżej {MpMocyStartowej:F0} cali.", 60);
+            Melduj($"start{i}", $"Mechanik: {ktory} za długo na mocy startowej, zużywa się! Zejdź na 2400 obrotów i 38 cali.", 60);
         }
         else if (start && CzasMocyStartowej[i] > LimitMocyStartowej - 60)
             Melduj($"start4{i}", $"Mechanik: {ktory} od czterech minut na mocy startowej, za minutę koniec limitu.", 120);
+        if (bojowa && CzasMocyBojowej[i] > LimitMocyStartowej)
+        {
+            Zuzycie[i] += dt / ZatarcieMocBojowa;
+            Melduj($"boj{i}", $"Mechanik: {ktory} za długo na mocy bojowej, zużywa się! Zejdź na 2400 obrotów i 38 cali.", 60);
+        }
+        else if (bojowa && CzasMocyBojowej[i] > LimitMocyStartowej - 60)
+            Melduj($"boj4{i}", $"Mechanik: {ktory} od czterech minut na mocy bojowej, za minutę koniec limitu. Zejdź na 2400 obrotów i 38 cali.", 120);
 
         // głowice między 232 a 260 °C: godzina; powyżej 260 °C zużycie liczy CieploSilnika
         bool gorace = Dziala[i] && TempGlowic[i] > Granice.GlowiceUwaga;

@@ -549,7 +549,7 @@ LOT TESTOWY (pilot lub host)
  N   czysty ekran: chowa wszystkie napisy (klikanie w kabinie działa dalej)
 
 START Z WODY wg instrukcji: klapy 20°, trymer lekko na nos w górę,
-pełna moc (52,5 inHg, 2800 obr/min), przez ""garb"" pozwól łodzi
+pełna moc (49 inHg, 2800 obr/min), przez ""garb"" pozwól łodzi
 wybrać trym, na redanie lekko ściągnij, oderwanie ok. 70–80 kt.
 Klapy ≤ 108 kt, Vne 210 kt, przechylenie do 60° tylko ≤ 48 000 lb.";
 }

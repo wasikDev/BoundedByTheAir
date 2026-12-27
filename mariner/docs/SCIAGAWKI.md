@@ -108,10 +108,10 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
   potem mechanik uruchamia silniki (bez gracza-mechanika: **1**/**2** wybór silnika i **U**).
 - W/S/A/D/Q/E stery, Shift/Ctrl gaz (1/2/3 = lewy/prawy/oba), Y/H obroty, ]/[ klapy, T/G trymer.
 - Drążek myszą: ` albo 8 włącza i wyłącza; mysz do siebie = nos w górę, po chwili bez ruchu drążek sam wraca na środek (PPM = od razu), Alt (trzymaj) = drążek stoi, a myszą rozglądasz się i klikasz. Pedały dalej Q/E.
-- Start: klapy 20°, trymer lekko na nos w górę, 52,5 inHg i 2800 obr/min, oderwanie ok. 70–80 kt.
-  **Ponad 48 inHg najwyżej 5 min**, potem silnik się zużywa (mechanik uprzedza po 4 min).
+- Start: klapy 20°, trymer lekko na nos w górę, 49 inHg i 2800 obr/min, oderwanie ok. 70–80 kt.
+  **49 inHg / 2800 najwyżej 5 min, potem 40,5 / 2600 najwyżej 5 min; bez limitu dopiero 38,5 / 2400.** Dłużej silnik się zużywa (mechanik uprzedza po 4 min).
   Na redanie trzymaj nos ok. 4–5° (sztuczny horyzont) — tak przyspiesza najlepiej. Nos za wysoko (8°+) albo opadnięty „przez redan” = galopowanie.
-- Przelot: ok. 30 inHg / 2300 obr/min, 140 kt. **Klapy ≤ 108 kt, Vne 210 kt.** Obroty > 3100 niszczą silnik.
+- Przelot: ok. 33,5 inHg / 2150 obr/min, 140 kt; oszczędnie 32 / 1975 (między 1975 a 2150 śmigło drga, nie zostawać). **Klapy ≤ 108 kt, Vne 210 kt.** Obroty > 3100 niszczą silnik.
 - **Siła na sterach:** do ok. 115 kt (wysokość) / 125 kt (lotki, kierunek) jeden pilot wychyla ster do oporu; szybciej ster
   „ciężki” — wychylenie maleje z kwadratem prędkości. **Obaj piloci naraz** dodają siły, **trymer** zdejmuje je całkiem. Wolant, kolumna
   i pedały ruszają się razem ze sterami (W/S/A/D, Q/E). Autopilot steruje siłą, więc szybko jest słabszy — nie polegaj na nim w 200 kt.
@@ -139,7 +139,7 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
   linka pod sufitem za dźwigarem) → AUX GEN → po „BOTH” pilotów: booster NORMAL, IDLE CUT-OFF, pompka 1–2 s, rozrusznik trzymaj,
   zaskoczył → AUTO RICH (L, potem P) → pola i prądnice ON → agregat OFF.
 - Po rozruchu pilnuj: ciśnienie oleju, temp. głowic (< 260 °C), ciśnienie paliwa (~17 psi), napięcie 28 V.
-- Ograniczenia silników: olej **40 °C**, zanim pilot doda gazu; głowice ponad 232 °C najwyżej godzinę; bieg sprężarki najwyżej raz na 5 min.
+- Ograniczenia silników: olej **30 °C**, zanim pilot doda gazu; głowice ponad 232 °C najwyżej godzinę; bieg sprężarki najwyżej raz na 5 min.
   Zużycie nie cofa się do końca lotu, a mechanik melduje je przy 25, 50 i 75 %.
 - Paliwo: skrzydła 252 + 252 gal, kadłub 273 / 553 / 1372 gal. WING TANK AUTOMATIC dolewa skrzydła z kadłuba.
   **Czerwona lampka FUEL TRANSFER** = pompa na pustym zbiorniku → zmień zbiornik kadłubowy (zawór 26-2) w 5 min.

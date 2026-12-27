@@ -155,7 +155,7 @@ D4 Kompas zdalny nawigatora stoi lub kłamie
 ### A9. Pompa przetłaczająca (L / P) — `PompaPrzetlL/P`
 - **Wyzwalacz:** losowy **albo** z winy załogi (B7).
 - **Przebieg:** pompa nie dolewa skrzydła z kadłuba i nie zasila silnika na HULL TANK.
-- **Objawy:** wskaźnik zbiornika skrzydłowego spada poniżej 190 gal i nie wraca; pompa nie pobiera prądu.
+- **Objawy:** wskaźnik zbiornika skrzydłowego spada poniżej 175 gal i nie wraca; pompa nie pobiera prądu.
 - **Kto reaguje:** MECH — zawór krzyżowy `FE_PAL_KRZYZ` na **CROSSOVER**: druga pompa obsługuje obie strony
   (AN p. 4k(6)). AI robi to sam.
 - **Skutek zignorowania:** skrzydło (252 gal) się wypije, silnik zgaśnie (B5) mimo pełnego kadłuba.
@@ -179,7 +179,7 @@ D4 Kompas zdalny nawigatora stoi lub kłamie
 ### B2. Nadmierne ładowanie — detonacja
 - **Wyzwalacz:** sprężarka na **HIGH** nisko (AN: nie poniżej 11 500 ft, nie do startu) i za dużo przepustnicy.
   Na LOW ładowanie jest fizycznie ograniczone do ~53 inHg, na HIGH do 66 inHg.
-- **Progi:** limit startowy 52,5 inHg; **powyżej 56 inHg** zużycie rośnie o (MP − 56)/8 na minutę: przy **64 inHg ≈ 1 min do zatarcia**.
+- **Progi:** limit startowy 49 inHg; **powyżej 52 inHg** zużycie rośnie o (MP − 52)/8 na minutę: przy **60 inHg ≈ 1 min do zatarcia**.
 - **Objawy:** manometr ładowania; meldunek „X cali ładowania — za dużo, stuka!” (co 30 s).
 - **Reakcja:** P1 cofa przepustnicę, MECH `FE_SPR` → LOW. AI przełącza LOW poniżej 11 500 ft.
 - **Skutek:** B3. **Odwracalność:** jak B1.
@@ -404,7 +404,7 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
 
 ### F5. Awaryjny zrzut paliwa — `FE_ZRZUT_SR`, `FE_ZRZUT_TYL`
 - Płytka pod tablicą przełączników mechanika (czerwone osłonki). Zrzut ze zbiorników kadłubowych środkowego i tylnego,
-  **100 gal/min** z każdego (AN 01-35ED-1, wymaga prądu). Meldunek co 30 s, ile zrzucono.
+  **40 gal/min** z każdego (AN 01-35EE-1, wymaga prądu). Meldunek co 30 s, ile zrzucono.
 - **Samolot naprawdę lżeje** (masa liczy paliwo) — po utracie silnika przy dużej masie zrzut pozwala utrzymać wysokość (AN IV-4j).
 - **AN:** przed zrzutem wyłączyć radio i zasilanie wieżyczki ogonowej. Nadawanie podczas zrzutu = pożar w kadłubie tylnym (F2).
 

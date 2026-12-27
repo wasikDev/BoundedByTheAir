@@ -310,7 +310,7 @@ static class SystemyTest
         S("mały gaz, zawór OFF: po 40 s jeszcze pracuje", pracowal && y.Dziala[1] ? 1 : 0, 1, 1);
         Krok(s, y, 150, false);
         S("mały gaz, zawór OFF: po 3 min zgasł", y.Dziala[1] ? 1 : 0, 0, 0);
-        // 13. przetłaczanie: skrzydło poniżej 190 gal uzupełnia się z kadłuba (AUTOMATIC)
+        // 13. przetłaczanie: skrzydło poniżej 175 gal uzupełnia się z kadłuba (AUTOMATIC)
         (s, y) = Nowy(geo, true);
         y.ZbiornikGal[0] = 150; s.MasaPaliwaKg = y.SumaPaliwaKg; double kadl0 = y.ZbiornikGal[2];
         Krok(s, y, 240);

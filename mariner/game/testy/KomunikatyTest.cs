@@ -48,7 +48,7 @@ static class KomunikatyTest
         void Kroki(Alarmy x, WejscieAlarmow w, double s) { for (double t = 0; t < s; t += 0.05) x.Krok(w, 0.05); }
         var a = new Alarmy();
         Kroki(a, W(), 10); spr("zwykły przelot: żaden alarm", Zapalone(a) == 0);
-        var st = W(); st.Mp = new[] { 52.5, 52.5 }; st.Obroty = new[] { 2800.0, 2800 }; st.Cht = new[] { 230.0, 230 };
+        var st = W(); st.Mp = new[] { 49.0, 49 }; st.Obroty = new[] { 2800.0, 2800 }; st.Cht = new[] { 230.0, 230 };
         Kroki(a, st, 10); spr("moc startowa: żaden alarm", Zapalone(a) == 0);
         st.Cht = new[] { 245.0, 245 }; Kroki(a, st, 3);   // AN: powyżej 232 °C tylko przez ograniczony czas
         spr("głowice 245 °C: żółte u obu", a[Alarm.GlowiceL] == PoziomAlarmu.Uwaga && a[Alarm.GlowiceP] == PoziomAlarmu.Uwaga && Zapalone(a) == 2);

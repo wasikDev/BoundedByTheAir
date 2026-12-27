@@ -23,7 +23,7 @@ static class Program
         if (co is "rany_pomiar" or "rany_burza") { if (co == "rany_burza") RanyTest.Burza(geo); else RanyTest.Pomiar(geo); return 0; }
         var t = new Dictionary<string, Action>
         {
-            ["geometria"] = Geom, ["silnik"] = SilnikStat, ["poziomy"] = LotPoziomy, ["vmax"] = Vmax, ["wznoszenie"] = Wznoszenie,
+            ["geometria"] = Geom, ["silnik"] = SilnikStat, ["silnik_tabela"] = SilnikTabelaTest.Uruchom, ["poziomy"] = LotPoziomy, ["vmax"] = Vmax, ["wznoszenie"] = Wznoszenie,
             ["przeciagniecie"] = Przeciagniecie, ["woda"] = Plywanie, ["start"] = StartZWody, ["wodowanie"] = Wodowanie,
             ["zlom"] = Zlom, ["plywak"] = PlywakTest, ["odsluch"] = Odsluch, ["silnik_podglad"] = SilnikPodglad.Uruchom, ["debug"] = () => Debug.Swobodny(geo), ["wydajnosc"] = Wydajnosc, ["wnetrze"] = WnetrzeTest, ["glosnosci"] = Glosnosci.Uruchom,
             ["systemy"] = () => SystemyTest.Uruchom(geo),
@@ -340,7 +340,7 @@ static class Program
         Sprawdz("obroty statyczne", sl.ObrotySilnika, 2500, 2850);
         for (int i = 0; i < 120 * 20; i++) sl.Krok(Dt, 0.0, 1.0, rho, p, t, 0);
         Console.WriteLine($"  bieg jałowy: {sl.ObrotySilnika:F0} obr/min, MP {sl.Mp:F1}, ciąg {sl.CiagN / 1000:F2} kN");
-        Sprawdz("obroty jałowe", sl.ObrotySilnika, 450, 1000);
+        Sprawdz("obroty jałowe (instrukcja: 400–500)", sl.ObrotySilnika, 400, 550);
         for (int i = 0; i < 120 * 20; i++) sl.Krok(Dt, 0.7, (2600 - 1200) / 1600.0, rho, p, t, 140 * Jedn.Kt);
         Console.WriteLine($"  140 kt, 70%: {sl.ObrotySilnika:F0} obr/min, MP {sl.Mp:F1}, moc {sl.MocW / Jedn.Hp:F0} KM, ciąg {sl.CiagN / 1000:F1} kN, β {sl.Beta:F1}°, sprawność {sl.CiagN * 140 * Jedn.Kt / sl.MocW:F2}");
         Sprawdz("sprawność śmigła w przelocie", sl.CiagN * 140 * Jedn.Kt / sl.MocW, 0.72, 0.9);
@@ -403,16 +403,23 @@ static class Program
         var s = Nowy();
         s.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 0, 160);
         s.Ster.Obroty[0] = s.Ster.Obroty[1] = (2600 - 1200) / 1600.0;
-        Leć(s, 240, null, 0.86);
+        Leć(s, 240, null, 0.83);
         Console.WriteLine($"  moc nominalna (MP {s.Silniki[0].Mp:F1}, {s.Silniki[0].ObrotySilnika:F0} obr/min, {s.Silniki[0].MocW / Jedn.Hp:F0} KM): {s.IasKt:F0} kt IAS / {s.TasKt:F0} kt TAS");
-        Sprawdz("prędkość maksymalna (PBM-3D ok. 175–180 kt)", s.TasKt, 160, 190, "kt");
+        Sprawdz("prędkość maksymalna (PBM-3D ok. 175–180 kt)", s.TasKt, 170, 185, "kt");
+        s = Nowy();   // moc bojowa w HIGH przy wysokości krytycznej; źródło wtórne PBM-3D: 183 kt na 16 100 ft
+        s.UstawWPowietrzu(new W3(0, 16100 * Jedn.Ft, 0), 0, 140);
+        s.Ster.Obroty[0] = s.Ster.Obroty[1] = (2600 - 1200) / 1600.0;
+        foreach (var e in s.Silniki) { e.BiegWysoki = true; e.Mieszanka = 1; }
+        Leć(s, 240, null, 1);
+        Console.WriteLine($"  16 100 ft, HIGH (MP {s.Silniki[0].Mp:F1}, {s.Silniki[0].MocW / Jedn.Hp:F0} KM): {s.IasKt:F0} kt IAS / {s.TasKt:F0} kt TAS");
+        Sprawdz("prędkość na 16 100 ft (PBM-3D 183 kt)", s.TasKt, 173, 193, "kt");
     }
 
     static void Wznoszenie()
     {
         var s = Nowy();
         s.UstawWPowietrzu(new W3(0, 1000 * Jedn.Ft, 0), 0, 120);
-        s.Ster.Obroty[0] = s.Ster.Obroty[1] = (2600 - 1200) / 1600.0;
+        s.Ster.Obroty[0] = s.Ster.Obroty[1] = (2400 - 1200) / 1600.0;   // wznoszenie na mocy ciągłej (AN 01-35EE-1, s. 46)
         double vy = 0;
         // drążek trzyma 120 kt, przepustnica nominalna
         double iE = 0;
@@ -420,7 +427,7 @@ static class Program
         {
             double e = s.IasKt - 120; iE = Math.Clamp(iE + e * Dt, -60, 60);
             Trzymaj(s, Math.Clamp(3 + 0.4 * e + 0.05 * iE, -5, 15));
-            s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = 0.86;
+            s.Ster.Przepustnica[0] = s.Ster.Przepustnica[1] = s.Silniki[0].GazDla(Silnik.MpCiagla);
             s.Krok(Dt);
             vy = s.Vy;
             if (i % (120 * 10) == 0) Console.WriteLine($"    t={i * Dt:F0} IAS {s.IasKt:F0} Vy {s.Vy:F2} poch {s.KatTrymu / Jedn.Deg:F1} ster {s.SterWys / Jedn.Deg:F1} moc {s.Silniki[0].MocW / Jedn.Hp:F0}");
