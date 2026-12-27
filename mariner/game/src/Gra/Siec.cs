@@ -372,11 +372,11 @@ public partial class Siec : Node
     }
 
     /// <summary>Klient -> host: własna poza (układ modelu).</summary>
-    public void WyslijPoze(InfoGracza ja)
+    public void WyslijPoze(InfoGracza ja, float yaw, float pitch)
     {
         if (!Polaczony) return;
         if (JestHostem) return;
-        RpcId(1, MethodName.Poza, ja.Poz, ja.Yaw, ja.Pitch, (int)ja.Postawa, ja.Srodek, ja.Obnizenie, (int)ja.Latarka);
+        RpcId(1, MethodName.Poza, ja.Poz, yaw, pitch, (int)ja.Postawa, ja.Srodek, ja.Obnizenie, (int)ja.Latarka);
     }
 
     [Rpc(MultiplayerApi.RpcMode.AnyPeer, TransferMode = MultiplayerPeer.TransferModeEnum.UnreliableOrdered, TransferChannel = 2)]

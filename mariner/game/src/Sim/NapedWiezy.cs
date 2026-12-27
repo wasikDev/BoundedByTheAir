@@ -19,6 +19,9 @@ public class NapedWiezy
     public double VAz, VEl;                 // rad/s
     /// <summary>Obroty pompy 0…1.</summary>
     public double Pompa;
+    /// <summary>Ciśnienie w instalacji 0…1 (1 = 980 psi). Po zatrzymaniu pompy spada powoli.</summary>
+    public double Cisnienie;
+    const double CisnWzrost = 0.5, CisnUciek = 25;   // s
     double celAz, celEl, ffAz, ffEl;
     bool maCel;
 
@@ -29,10 +32,12 @@ public class NapedWiezy
 
     static double Kat(double a) => Math.IEEERemainder(a, 2 * Math.PI);
 
-    /// <summary>zasilana = jest prąd; obsadzona = strzelec trzyma czuwak; dookola = azymut bez ograniczników; cel w granicach kątów.</summary>
-    public void Krok(double dt, bool zasilana, bool obsadzona, double cAz, double cEl, bool dookola)
+    /// <summary>zasilana = pompa ma prąd; obsadzona = strzelec trzyma czuwak; dookola = azymut bez ograniczników; cel w granicach kątów;
+    /// zablokowana = blokada lądowania trzyma lufy w miejscu, pompa pracuje jałowo.</summary>
+    public void Krok(double dt, bool zasilana, bool obsadzona, double cAz, double cEl, bool dookola, bool zablokowana = false)
     {
         if (dt <= 0) return;
+        if (zablokowana) { cAz = celAz = Az; cEl = celEl = El; VAz = VEl = ffAz = ffEl = 0; }
         double dAz = maCel ? dookola ? Kat(cAz - celAz) : cAz - celAz : 0, dEl = maCel ? cEl - celEl : 0;
         double w = 1 - Math.Exp(-dt / TauCelu);
         ffAz += (Math.Clamp(dAz / dt, -VMax, VMax) - ffAz) * w;
@@ -41,6 +46,7 @@ public class NapedWiezy
         if (!zasilana) ffAz = ffEl = 0;
         bool kreci = zasilana && (obsadzona || Ruch > 0.01 || Math.Abs(dookola ? Kat(cAz - Az) : cAz - Az) + Math.Abs(cEl - El) > 0.01);
         Pompa += ((kreci ? 1 : 0) - Pompa) * (1 - Math.Exp(-dt / (kreci ? PompaStart : PompaStop)));
+        Cisnienie = Pompa > Cisnienie ? Cisnienie + (Pompa - Cisnienie) * (1 - Math.Exp(-dt / CisnWzrost)) : Math.Max(Pompa, Cisnienie * Math.Exp(-dt / CisnUciek));
         int n = Math.Max(1, (int)Math.Ceiling(dt / KrokMaks));
         double h = dt / n;
         for (int i = 0; i < n; i++)
@@ -53,6 +59,9 @@ public class NapedWiezy
         }
         if (dookola) Az = Kat(Az);
     }
+
+    /// <summary>Gdzie lufy staną, jeśli strzelec teraz puści rękojeści.</summary>
+    public (double Az, double El) Postoj => (Az + VAz * Math.Abs(VAz) / (2 * Rozped), El + VEl * Math.Abs(VEl) / (2 * Rozped));
 
     static void Os(ref double x, ref double v, double e, double ff, double h, bool prad)
     {

@@ -60,7 +60,7 @@ public static partial class Kabina
         for (int i = od; i < Def.Count; i++)
         {
             Def[i].Stanowisko = "bombardier";
-            Def[i].Nieaktywny = Def[i].Id is "BOM_GNIAZDO" or "BOM_JB_GNIAZDO" or "BOM_JB_WIEZYCZKA";
+            Def[i].Nieaktywny = Def[i].Id is "BOM_GNIAZDO" or "BOM_JB_GNIAZDO";
         }
         Def[I("BOM_RECZNY")].Oslona = "BOM_RECZNY_OSL"; Def[I("BOM_AUTOMAT")].Oslona = "BOM_AUTOMAT_OSL";
     }

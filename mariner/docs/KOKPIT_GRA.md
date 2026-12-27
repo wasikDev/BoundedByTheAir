@@ -295,3 +295,23 @@ Bryły są w modelu od kokpitu 1.0, ale były scalone ze ścianami. `tools/model
 Przypuszczenia (brak źródła): podział ról dwóch pokręteł i dwóch wtyczek, znaczenie dwóch przełączników pod PANEL LIGHTS, rola
 przycisku na wolancie, wpływ kratek na szron, położenie i jasność światła tablicy. Bez funkcji zostają: dźwignia przy siedzisku fotela,
 okrągłe dysze nisko na burtach i trzy czarne gałki na burcie za fotelami.
+
+## Wieżyczki (2026-12-27, `Sim/KabinaWieze.cs`, `Gra/KokpitWieze.cs`, `Gra/GraWiezyczki.cs`)
+
+Źródło: AN 01-35EE-1, s. 67, 72 (rys. 61) i 75. Ten sam zestaw w dziobowej, grzbietowej i ogonowej (`WZ_BOW_…`, `WZ_DORSAL_…`, `WZ_TAIL_…`):
+
+| Element | Napis | Domyślnie | Wyłączony |
+|---|---|---|---|
+| `BLOKADA` | LDG LOCK | odblokowana | lufy zablokowane; wchodzi tylko przy lufach złożonych i poziomych (±7°) |
+| `ZASIL` | MAIN | ON | nic nie działa, gaśnie czerwona lampka |
+| `POMPA` | PUMP | ON | wieżyczka dobiega i staje, ciśnienie powoli spada |
+| `CELOWNIK` | SIGHT | ON | siatka celownika gaśnie |
+| `BRON` | GUN | ON | spust nie działa |
+| `LAMPA` | DOME | OFF | lampka nad skrzynkami |
+
+- Alt (trzymany) = puszczony czuwak rękojeści: pompa i lufy stają, spust jest martwy, LPM klika środkiem ekranu. Bez Altu LPM tylko strzela.
+- Bot, który siada do wyłączonej wieżyczki, sam załącza ją po kolei (co 0,7 s). Lampki nie rusza.
+- `BOM_JB_WIEZYCZKA` na skrzynce bombardiera odcina prąd wieżyczki dziobowej.
+- Zgadnięte: układ dla dziobowej i ogonowej (rysunek jest tylko dla grzbietowej), wymiary i pochylenie skrzynek, skala ciśnieniomierza 0–1500 psi,
+  tempo wzrostu i ucieczki ciśnienia, tolerancja blokady. Przyciski RESET to na razie atrapy, a brak blokady przy starcie i wodowaniu nic nie psuje.
+- Dziobowa ma jeszcze stary model km, więc skrzynki leżą na pomoście między nimi.

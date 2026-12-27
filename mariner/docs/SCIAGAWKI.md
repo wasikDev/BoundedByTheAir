@@ -277,6 +277,9 @@ Wyjść można zawsze: na wodzie i w locie, silniki i kotwica nie mają znaczeni
   grzbiet 360°, −20…+80°; ogon ±75°, −45…+65°. Oko jest za szybką celownika i jedzie razem z wieżyczką.
 - **LPM** — ogień z dwóch km .50 naraz (lufy na zmianę), **R** — przeładowanie/zacięcie jak przy burcie.
   800 naboi na wieżyczkę, uzupełnienie 25 s. Przerywacz nie da strzelić w nasz własny płatowiec (napis na dole ekranu).
+- **Alt (trzymaj)** = puszczone rękojeści: wieżyczka staje, spust nie działa, a **LPM** klika przełączniki kropką na środku ekranu.
+  Po puszczeniu Altu wzrok wraca na celownik. Pod km są dwie skrzynki: PUMP i LDG LOCK (lewa), DOME, SIGHT, GUN i MAIN (prawa).
+  Siadasz do gotowej wieżyczki. Gdy coś jest wyłączone, powód stoi na dole ekranu. Blokada (LOCK) wchodzi tylko przy lufach złożonych.
 - Napęd jest elektryczny: przerwany kabel wieżyczki (albo główna wiązka dla grzbietowej i ogonowej) = wieżyczka stoi,
   aż mechanik naprawi (J).
 
