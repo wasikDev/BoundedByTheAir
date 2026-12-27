@@ -32,7 +32,7 @@ public partial class Gra
             Podcisnienie = t[Tel.Podcisnienie], RadarJakosc = t[Tel.RadarJakosc], OdbiorBazy = t[Tel.RadioOdpT] >= 0, Ranny = ranny, Nieprzytomny = nieprz,
         };
         foreach (var (_, s) in strz.St)
-            if (s.Moja && !s.Bot) { w.KmZaciety = s.Km.Stan == StanKm.Zaciety; w.KmPusty = s.Km.Stan == StanKm.Pusty || s.Km.Amunicja == 0; }
+            if (s.Moja && !s.Bot) { w.KmZaciety = s.Km.JestZaciecie; w.KmPusty = s.Km.Stan == StanKm.Pusty || s.Km.Amunicja == 0; }
         foreach (var a in alarmyTest) if (Enum.TryParse<Alarm>(a, out var al)) Wymus(ref w, al);
         alarmy.Krok(w, dt);
         hud.PokazAlarmy(alarmy, mojeStanowisko, Pogoda.Ciemno(t[Tel.Zegar]));

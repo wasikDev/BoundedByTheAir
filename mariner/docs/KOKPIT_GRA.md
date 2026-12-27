@@ -306,6 +306,9 @@ dźwignia przy siedzisku fotela, okrągłe dysze nisko na burtach i trzy czarne 
 | `CELOWNIK` | GUN SIGHT | ON | siatka celownika gaśnie |
 | `BRON` | GUNS | ON | spust nie działa |
 | `LAMPA` | DOME LIGHT | OFF | lampka nad skrzynkami |
+| `ZAWOR` | GUN CHARGER: SAFE / FIRE | FIRE | SAFE: po wciśnięciu gałki zamki zostają z tyłu |
+| `NAPNIJ` | czarna gałka zaworu (wciskana) | puszczona | napina oba km naraz ciśnieniem z instalacji |
+| `LUSKA_L`, `LUSKA_P` | okna LEFT GUN, RIGHT GUN | | kliknięcie wyjmuje utkwioną łuskę, tylko przy zamku z tyłu |
 
 - Alt (trzymany) = puszczony czuwak rękojeści: pompa i lufy stają, spust jest martwy, LPM klika środkiem ekranu. Bez Altu LPM tylko strzela.
 - Bot, który siada do wyłączonej wieżyczki, sam załącza ją po kolei (co 0,7 s). Lampki nie rusza.
@@ -314,4 +317,8 @@ dźwignia przy siedzisku fotela, okrągłe dysze nisko na burtach i trzy czarne 
 - Zgadnięte: układ dla dziobowej i ogonowej (rysunek jest tylko dla grzbietowej), wymiary i pochylenie skrzynek, skala ciśnieniomierza 0–1500 psi, dźwignia blokady na lewej
   skrzynce i jej tabliczka, pałąki przy GUNS, trasy przewodów,
   tempo wzrostu i ucieczki ciśnienia, tolerancja blokady. Przyciski RESET to na razie atrapy, a brak blokady przy starcie i wodowaniu nic nie psuje.
+- Napinanie i zacięcia (AN 01-35EE-1, s. 67: zawór nad lewym kolanem, SAFE zostawia zamek z tyłu do usunięcia zacięcia; `Sim/Km.cs`):
+  każda lufa zacina się osobno, druga strzela dalej. Niewypał usuwa samo napięcie (R albo gałka). Urwana łuska: SAFE, gałka, łuska ręką, FIRE, gałka.
+  Taśma założona po opróżnieniu też czeka na napięcie. Jedno napięcie bierze 13% ciśnienia, poniżej 55% gałka nie działa.
+- Zgadnięte przy napinaniu: kształt zaworu i okien komór (instrukcja ich nie rysuje), czasy (0,9 s napięcie, 1,5 s łuska, bot 7 s), udział łusek (25%, przy gorącej lufie 45%), pobór ciśnienia.
 - Dziobowa ma jeszcze stary model km, więc skrzynki leżą na pomoście między nimi.

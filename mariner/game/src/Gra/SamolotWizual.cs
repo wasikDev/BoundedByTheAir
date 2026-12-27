@@ -603,8 +603,8 @@ void fragment() {
     {
         wycieraczki.Clear();
         string[] nazwy = { "PIV_WYCIER_L", "PIV_WYCIER_P" };
-        // wartości z RC5A (extras.axis), gdyby import nie przeniósł extras do metadanych
-        Vector3[] osie = { new(-0.37656f, 0.42998f, -0.82056f), new(-0.37656f, -0.42998f, 0.82056f) };
+        // wartości przedniej szyby z trzech pól (extras.axis, docs/SZYBA.md), gdyby import nie przeniósł extras do metadanych
+        Vector3[] osie = { new(-0.51028f, 0.43868f, -0.73971f), new(-0.51028f, -0.43868f, 0.73971f) };
         for (int i = 0; i < 2; i++)
         {
             if (model.FindChild(nazwy[i]) is not Node3D w) continue;

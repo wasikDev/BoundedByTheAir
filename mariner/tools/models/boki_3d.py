@@ -139,7 +139,7 @@ def sufit_i_trymery(mat, a, b, won, przes, j):
     if mat in ("KP_hose", "KP_rail", "KP_satin", "KP_wash") and w(.045, 3.85, 4.14, 2.69, 3.14): won[j] = True; return    # przewody do szyby z klamrami
     if w(.145, 4.04, 4.16, 3.08, 3.61) and not (mat.startswith("MAT_") and a[2] > 3.31 and b[2] < 3.49) or mat == "MAT_INT_InteriorGreen" and w(.13, 4.12, 4.25, 3.1, 3.7): won[j] = True   # szyny, tabliczki, przewody i lampki
 def przesun_wezly(N, nr, zbierz):
-    for k in ("QUAD_ARA_1", "QUAD_ARA_2"): N[nr[k]]["translation"][2] += ARA_S
+    for k in ("QUAD_ARA_1", "QUAD_ARA_2"): N[nr[k]]["translation"][1] += ARA_S       # rodzic obrócony o 90° wokół X: jego oś Y to położenie s
 
 
 # ------------------------------------------------------------------ narzędzia
