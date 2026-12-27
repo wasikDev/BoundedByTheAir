@@ -25,6 +25,7 @@ USUN = [
     (.655, .98, 2.64, 3.32, 2.58, 2.86, None),                       # skrzynki CABIN AIR i PANEL LIGHT
     (.62, 1.13, 2.54, 3.33, 2.67, 2.756, ("KP_rail", "MAT_INT_InteriorGreen")),    # dawna owiewka grodzi przy tablicy
     (.80, 1.26, 2.60, 3.262, 2.70, 3.745, None),                     # wyposażenie dawnej ściany
+    (.85, .98, 2.98, 3.28, 2.82, 3.06, None),                        # dawne płaskie słuchawki z wieszakiem
     (.86, 1.12, 2.56, 3.29, 2.89, 3.00, ("KP_rail",)),               # wręga przy wolancie
     (.57, .77, 2.80, 3.01, 2.66, 2.76, ("KP_rubber",)),              # wąż nawiewu do kolumny
     (.85, 1.09, 2.58, 2.74, 2.68, 3.40, ("KP_rubber", "KP_gun")),    # kable przy podłodze
@@ -34,7 +35,6 @@ USUN = [
     (.72, .82, 2.88, 3.27, 3.09, 3.60, None), (.18, .28, 2.88, 3.27, 3.09, 3.60, ("KP_leather", "KP_green", "KP_steel", "KP_gun", "KP_brass", "KP_satin")),   # podłokietniki
 ]
 ZOSTAW = [(1.05, 1.17, 2.55, 2.815, 3.30, 3.70), (1.035, 1.17, 2.86, 3.03, 3.37, 3.57)]                        # teczki; skrzynka IFF (tylko prawa)
-SLUCHAWKI = (.90, .966, 2.98, 3.25, 2.83, 3.04)                                                               # odsunięte od nowej ściany
 WEZLY_PRECZ = [f"PIV_{k}_{s}" for s in "LP" for k in ("NAWIEW", "TABL_JASNOSC", "TABL_BIALE", "TABL_CZERW", "ICS_GLOSN", "ICS_RADIO", "WTYK_MIC", "WTYK_TEL")] + \
     [f"PIV_{k}_{f}" for f in ("pilot", "copilot") for k in ("WOLANT", "KOLUMNA")] + [f"PIV_PEDAL_{f}_{s}" for f in ("pilot", "copilot") for s in "LP"] + ["PIV_STATION_L_volume", "PIV_STATION_R_volume", "PIV_QUAD_prop_L", "PIV_QUAD_prop_R"]
 
@@ -85,7 +85,6 @@ def oczysc(plik):
             won = np.zeros(len(lo), bool); przes = np.zeros((len(lo), 3))
             for j in range(len(lo)):
                 a, b = lo[j], hi[j]
-                if w_srodku(a, b, SLUCHAWKI): przes[j, 0] = .032 * (1 if a[0] < 0 else -1); continue
                 if any(w_srodku(a, b, x) for x in ZOSTAW): continue
                 for k, x in enumerate(USUN):
                     if (x[6] is None or mat in x[6]) and w_srodku(a, b, x): won[j] = True; ile[k] = ile.get(k, 0) + 1; break
@@ -225,6 +224,11 @@ def scianka(zn):
     siatka(B, "WL_ziel", [[pt(scx, h, s) for s in S] for h in H], do, wsr, 25)
     # przedni skraj: od ściany do skrzydła tablicy
     siatka(B, "WL_ziel", [[pt(scx, h, S[0]) * (1 - t) + np.array([zn * 700, h * 1000, 2690.]) * t for t in (0, .5, 1)] for h in H], do, None, 25)
+    # zamknięcie nad ścianą aż pod listwę okien; zasłania koniec dawnej wykładziny
+    dol = [pt(scx, H[-1], s) for s in (3.00, 2.95, 2.90, 2.86, 2.82, 2.79, S[0])] + [np.array([zn * x, H[-1] * 1000, s]) for x, s in ((757, 2738), (728, 2714), (700, 2690))]
+    gora = [np.array([zn * x, h, s]) for x, h, s in ((908, 3256, 3000), (884, 3272, 2950), (864, 3286, 2902), (846, 3300, 2862), (826, 3313, 2822), (806, 3322, 2792), (792, 3330, 2766), (764, 3336, 2740), (716, 3338, 2714), (640, 3340, 2690))]
+    siatka(B, "WL_ziel", [dol, gora], do + [0, 200, 0], None, 40)
+    for a, b in zip(dol[1:-1:2], gora[1:-1:2]): nit(B, a * .8 + b * .2, [-zn, 0, .6])
     # kołnierz wokół wnęki i nity
     f = .024; h2, s2 = pasy([WN[0] - f, WN[0], WN[1], WN[1] + f], .03), pasy([WN[2] - f, WN[2], WN[3], WN[3] + f], .04); G = np.array([[pt(scx, h, s, 1.6) for s in s2] for h in h2])
     siatka(B, "WL_ziel", G, do, lambda i, j: wsr(i, j, h2, s2), 25)
@@ -278,6 +282,22 @@ def osprzet_scian():
     for i in range(-3, 4): q = 12 * i; l = 2 * np.sqrt(41 ** 2 - q * q); w.dodaj(obrot(Bryla().wyciag("BO_czarny", prost(l, 11, 1, 2), -.8, .8, 0, True), os_na((0, .6, .8)), (0, q, -2)))
     w.wyciag("BO_czarny", prost(9, 40, 4, 4), 0, 9, 2); w.toczony("PU_stal", [(4, 9), (4, 10.4), (0, 11)], 18); ruch("PIV_NAWIEW_P", "NAW", 0, 0, 0, w)
 
+def sluchawki():
+    """słuchawki pilota na haku lewej burty: dwa druty pałąka, skórzana opaska, widełki i muszle z gumowymi poduszkami"""
+    b = plyta("SLUCH", -1, 3.135, 2.950, scx); R, z = 78., 36.; luk = lambda r, a0, a1, zz, n=26: [(r * np.cos(a), r * np.sin(a) * 1.08, zz) for a in np.linspace(np.radians(a0), np.radians(a1), n)]
+    for dz in (-9, 9): b.rura("PU_nikiel", [(R + 1, -22, z + dz * .5)] + luk(R, 0, 180, z + dz) + [(-R - 1, -22, z + dz * .5)], 1.7, 10)
+    a = np.linspace(np.radians(38), np.radians(142), 22); zz = np.array([-14, -8, 0, 8, 14.]); w = 1.6 - 1.2 * (zz / 14) ** 2
+    for r in (-1, 1): siatka(b, "BO_skora", [[((R - 4 + r * (1.8 + v * .5)) * np.cos(k), (R - 4 + r * (1.8 + v * .5)) * np.sin(k) * 1.08, z + c) for c, v in zip(zz, w)] for k in a], (0, 0, z) if r < 0 else (0, 900, z))
+    for zn in (-1, 1):
+        x = zn * (R - 6); b.wyciag("PU_nikiel", prost(9, 26, 2, 3, zn * (R + 1), -26), z - 7, z + 7, 1)
+        m = Bryla().toczony("PU_bakelit", [(24, -3), (28, 0), (28, 9), (25, 14), (16, 17), (6, 18), (0, 18)], 40); m.toczony("PU_guma", [(9, -15), (12, -17), (24, -17), (29, -13), (30, -7), (28, -2), (24, -1)], 40); m.toczony("PU_otwor", [(10, -12), (0, -12)], 20)
+        m.toczony("PU_nikiel", [(5, 18), (5, 21), (0, 22)], 16); b.dodaj(obrot(m, os_na((zn, -.12, 0))), (x, -52, z))
+        b.rura("PU_nikiel", [(zn * (R + 1), -34, z), (zn * (R + 15), -42, z), (zn * (R + 13), -52, z)], 2, 10)
+        b.rura("PU_guma", krzywa([(x + zn * 6, -78, z), (x + zn * 4, -104, z), (zn * 34, -140, z), (zn * 6, -168, z + 2), (0, -186, z + 3)]), 1.9, 8)
+    b.rura("PU_guma", krzywa([(0, -182, z + 3), (2, -230, z + 6), (-14, -280, z + 6), (-40, -330, z - 4), (-58, -380, z - 30)]), 2.6, 8)
+    b.toczony("PU_plyta", [(17, 0), (17, 2.4), (15, 3.4), (0, 3.4)], 32, (0, 74, 0)); [sruba(b, i * 11, 74, 3.4, 2, 30 * i) for i in (-1, 1)]
+    b.rura("PU_nikiel", krzywa([(0, 74, 2), (0, 73, 28), (0, 73, 50), (0, 80, 56), (0, 86, 54)]), 3.2, 12)
+
 # ------------------------------------------------------------------ fotele: podłokietniki z giętych rur
 def podlokietniki():
     B = P.STALE["SW"]
@@ -323,7 +343,7 @@ def sufit():
     # czarna tabliczka między dźwigniami a odbiornikami
     P.PLYTY["SUF"] = ((0, sufit_h(3540) / 1000, 3.540), (0, 0, 1), (0, -1, 0)); b = P.STALE["SUF"] = Bryla(); d = Druk(76, 88, nr=80); d.ram(-35.5, -41.5, 35.5, 41.5, 1.5, .4); d.txt(0, 35, "RADIO RANGE RECEIVERS", 3.3); d.lin(-32, 30.5, 32, 30.5, .4)
     for x, t in ((-22, "RECEIVER"), (4, "SWITCH A"), (25, "SWITCH B")): d.txt(x, 25.5, t, 2.3)
-    for y, r in ((17, "RECEIVER A"), (3, "RECEIVER B")):
+    for y, r in ((17, "RECEIVER 1"), (3, "RECEIVER 2")):
         d.txt(-22, y, r, 3); d.txt(4, y + 2, "VOICE", 2.2); d.txt(4, y - 2.4, "RANGE", 2.2); d.txt(25, y + 2, "BOTH", 2.2); d.txt(25, y - 2.4, "OFF", 2.2); d.lin(-32, y - 6.6, 32, y - 6.6, .3)
     d.txt(0, -11.5, "190 TO 550 KILOCYCLES", 3); d.txt(0, -20, "TUNE FOR MAXIMUM SIGNAL", 2.4); d.txt(0, -25, "THEN REDUCE VOLUME", 2.4); d.txt(22, -36, "PBM-3D", 2.2); panel(b, d, 0, 0, 0, 1.2)
     # wtyki i przewody za odbiornikami
@@ -371,6 +391,7 @@ def trymery():
 def strzalka(d, x0, x1, y): k = np.sign(x1 - x0); d.lin(x0, y, x1, y, .7); d.lin(x1, y, x1 - k * 3.4, y + 2, .7); d.lin(x1, y, x1 - k * 3.4, y - 2, .7)
 
 def nowe():
+    sluchawki()
     P.STALE["SW"] = Bryla(); P.RUCH.clear(); P.STALE.pop("PANEL", None)
     for f, x, s in (("pilot", -500, "L"), ("copilot", 500, "P")):
         w = wolant(); w.toczony("PU_nikiel", [(12, 6), (12, 18), (10.5, 20.5), (8.4, 20.5), (8.4, 17)], 32, (-188, 49, 0)); ruch("PIV_WOLANT_" + f, "SW", x, 3300, 2970, w); ruch("PIV_KOLUMNA_" + f, "SW", x, 2550, 2915, kolumna())

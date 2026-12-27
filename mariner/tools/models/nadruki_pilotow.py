@@ -36,22 +36,15 @@ def R(punkt, kier, gora, teksty, szer=None, wys=None, dx=0, dy=0, wolna=False):
 
 # Pulpit i tabliczka BOMB BAY DOORS / BOMB JETTISON mają napisy we własnej teksturze: pulpit_osprzet.py.
 # Tablica przyrządów od 2026-12-27 też ma własne tabliczki: tablica_3d.py.
-# ---- trymery (rys. 14)
-W_DOL, DZIOB = (0, -1, 0), (0, 0, -1)
-R((-0.165, 3.4, 3.582), W_DOL, DZIOB, [(0, "ELEVATOR|TAB", 5.0)]); R((0.155, 3.4, 3.582), W_DOL, DZIOB, [(0, "RUDDER|TAB", 5.0)])
-R((-0.036, 3.4, 3.46), W_DOL, DZIOB, [(0, "AILERON|TAB", 3.4)], dy=-12, wolna=True)
+# Trymery, burty i sufit: boki_3d.py.
 # ---- kwadrant sufitowy (rys. 22)
 W_GORE, RUFA = (0, 1, 0), (0, 0, 1)
 for i, x in ((1, -0.036), (2, 0.036)):
-    R((x, 3.8, 3.253), W_GORE, RUFA, [(0, f"ARA RECEIVER {i}", 4.6)], szer=70, wys=11)
-UKOS, UG = (0, 0.447, -0.894), (0, 0.894, 0.447)
-R((0, 4.091 - 0.179, 3.330 + 0.358), UKOS, UG, [(-60, "PROP L", 3.6), (-21, "THROTTLE L", 3.6), (21, "THROTTLE R", 3.6), (60, "PROP R", 3.6)], szer=152, wys=7)
+    R((x, 3.8, 3.680), W_GORE, RUFA, [(0, f"ARA RECEIVER {i}", 4.6)], szer=70, wys=11)
 R((-0.4, 3.99, 3.405), (1, 0, 0), (0, 1, 0), [(0, "FRICTION|RELEASE", 3.4)]); R((0.4, 3.99, 3.405), (-1, 0, 0), (0, 1, 0), [(0, "FRICTION|ADJUST", 3.4)])
 # ---- ściany boczne (rys. 18, 19)
-for z, st, tecz in ((-1, "STACJA_L", "DATA CASE"), (1, "STACJA_P", "MAP CASE")):
+for z, tecz in ((-1, "DATA CASE"), (1, "MAP CASE")):
     k, g = (z, 0, 0), (0, 1, 0)
-    wpisy.append(dict(typ="B", id=st, dx=0, dy=0, kier=k, gora=g, t=[(0, "INTERPHONE VOLUME", 3.2)], poz=(0, -0.035)))
-    wpisy.append(dict(typ="B", id="REFL_L" if z < 0 else "REFL_P", dx=0, dy=0, kier=k, gora=g, t=[(0, "SPOTLIGHT", 4.5)], poz=(0, -0.041)))
     R((z * 0.8, 2.655, 3.49), k, g, [(0, tecz, 9.0)])                       # przód teczki, pod wiekiem
 IFF = (0.8, -0.6, 0)
 for i, t in enumerate(("I.F.F.|POWER", "I.F.F.|TRANSMIT", "DESTRUCT")):

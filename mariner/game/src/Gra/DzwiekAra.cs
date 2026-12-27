@@ -56,7 +56,7 @@ public partial class Dzwiek
         if (filtr == 2) sWr *= 0.2;
         sBz *= silaBz;
         double czul = araGrzanie * araGrzanie * (3 - 2 * araGrzanie);
-        double cel = fotel == null ? 0 : k.W[Kabina.I("ICS_RADIO_" + fotel)] * Kabina.Sluchawki(k, fotel);   // skrzynka INTERPHONE
+        double cel = fotel == null ? 0 : Math.Min(1, 2 * k.W[Kabina.I("STACJA_" + fotel)]) * Kabina.Sluchawki(k, fotel);   // gałka skrzynki interkomu na burcie
 
         int n = araWyj.GetFramesAvailable();
         if (n <= 0) return;
