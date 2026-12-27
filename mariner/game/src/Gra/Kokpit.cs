@@ -317,6 +317,8 @@ public partial class Kokpit : Node3D
         {
             if (mesh.SurfaceGetMaterial(s) is not StandardMaterial3D m) continue;
             string nm = m.ResourceName;
+            // pulpit, tablica i burty: cienie i kolor lakieru są w wierzchołkach (tools/models/wykonczenie.py), a import nie zawsze to włącza
+            if ((nm.StartsWith("PU_") || nm.StartsWith("BO_") || nm == "WL_ziel") && mesh is ArrayMesh am && (am.SurfaceGetFormat(s) & Mesh.ArrayFormat.FormatColor) != 0) m.VertexColorUseAsAlbedo = true;
             if (nm.Contains("Szklo") || nm is "AP_szklo" or "RADIO_szklo" || nm.Contains("Lens") && m.Transparency != BaseMaterial3D.TransparencyEnum.Disabled)
             {   // szybki przyrządów: prawie przezroczyste, z odbiciem (bez tego tarcze były zamglone)
                 m.Transparency = BaseMaterial3D.TransparencyEnum.Alpha;
@@ -341,9 +343,12 @@ public partial class Kokpit : Node3D
         if (farba == null) { GD.PrintErr("Kokpit: brak farby KP_rail"); return; }
         var tri = (StandardMaterial3D)farba.Duplicate();   // włazy nie mają UV: rzut z trzech stron w tej samej skali (0,56 m na powtórzenie)
         tri.Uv1Triplanar = true; tri.Uv1Scale = Vector3.One / 0.56f; tri.VertexColorUseAsAlbedo = false;
+        // burty i sufit (BOKI.glb) mają w kolorze wierzchołków cienie i przetarcia, podzielone przez zapas z tools/models/wykonczenie.py
+        var cieniowana = (StandardMaterial3D)tri.Duplicate(); cieniowana.VertexColorUseAsAlbedo = true;
+        var lin = tri.AlbedoColor.SrgbToLinear(); const float Zapas = 2.38f; cieniowana.AlbedoColor = new Color(lin.R * Zapas, lin.G * Zapas, lin.B * Zapas).LinearToSrgb();
         foreach (var mi in Siatki(this))
             for (int s = 0; mi.Mesh != null && s < mi.Mesh.GetSurfaceCount(); s++)
-                if (mi.Mesh.SurfaceGetMaterial(s)?.ResourceName == "WL_ziel") mi.SetSurfaceOverrideMaterial(s, tri);
+                if (mi.Mesh.SurfaceGetMaterial(s) is StandardMaterial3D { ResourceName: "WL_ziel" } m) mi.SetSurfaceOverrideMaterial(s, m.VertexColorUseAsAlbedo ? cieniowana : tri);
     }
 
     // ------------------------------------------------------------------ lampki i światła

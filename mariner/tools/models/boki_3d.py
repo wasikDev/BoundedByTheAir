@@ -14,7 +14,7 @@ import pulpit_osprzet as P
 from kokpit_1_0 import Glb, Pisarz, czesci_spojne, macierz, zwin
 from pulpit_osprzet import Bryla, Druk, OPIS, STAN, TYTUL, galka, krzywa, nakretka, panel, prost, ruch, sruba
 
-P.MATY.update({"WL_ziel": ((99, 116, 86), 0, .6, False), "BO_jasna": ((158, 164, 138), .05, .55, False), "BO_skrzynka": ((168, 170, 158), .1, .5, True),
+P.MATY.update({"WL_ziel": ((99, 116, 86), 0, .6, False), "BO_jasna": ((158, 164, 138), .05, .6, True), "BO_skrzynka": ((168, 170, 158), .1, .5, True),
                "BO_czarny": ((24, 24, 24), .1, .38, False), "BO_skora": ((34, 27, 23), 0, .55, True)})
 P.PLYTY["SW"] = ((0, 0, 0), (0, 1, 0), (0, 0, 1))       # układ modelu w milimetrach: x, wysokość, od nosa do tyłu
 OTWOR = (.5, 2.74, .116)                                # |x|, wysokość, promień wycięcia w grodzi
@@ -32,6 +32,7 @@ USUN = [
     (.34, .66, 2.56, 2.93, 2.60, 2.665, ("KP_gun", "KP_green", "KP_lamp", "KP_rubber", "KP_plate", "KP_satin", "KP_steel", "KP_black", "KP_brass")),   # prowadnice pedałów i lampka
     (.28, .72, 2.54, 2.60, 2.66, 3.06, ("KP_steel", "KP_green", "KP_gun")),                                    # szyny pedałów w podłodze
     (.36, .64, 2.54, 2.62, 2.78, 2.96, None),                        # dawne podstawy kolumn
+    (.24, .34, 2.98, 3.12, 3.66, 3.78, ("MAT_INT_Aluminium",)),      # wałki po dawnych podłokietnikach, wisiałyby w powietrzu
     (.72, .82, 2.88, 3.27, 3.09, 3.60, None), (.18, .28, 2.88, 3.27, 3.09, 3.60, ("KP_leather", "KP_green", "KP_steel", "KP_gun", "KP_brass", "KP_satin")),   # podłokietniki
 ]
 ZOSTAW = [(1.05, 1.17, 2.55, 2.815, 3.30, 3.70), (1.035, 1.17, 2.86, 3.03, 3.37, 3.57)]                        # teczki; skrzynka IFF (tylko prawa)
@@ -145,7 +146,7 @@ def przesun_wezly(N, nr, zbierz):
 def obrot(b, R, o=(0, 0, 0)):
     R = np.array(R, float); n = Bryla()
     for m, l in b.cz.items(): n.cz[m] = [(T @ R.T + np.asarray(o, float), V @ R.T, uv) for T, V, uv in l]
-    return n
+    n.wkrety = [R @ np.asarray(p, float) + np.asarray(o, float) for p in b.wkrety]; return n
 def os_na(kier, gora=(0, 1, 0)):
     """obrót: lokalne Z na kierunek kier, Y możliwie w stronę gora"""
     z = np.array(kier, float); z /= np.linalg.norm(z); y = np.array(gora, float); y -= z * (y @ z); y /= np.linalg.norm(y); return np.c_[np.cross(y, z), y, z]
@@ -223,7 +224,7 @@ def scianka(zn):
     wsr = lambda i, j, h=H, s=S: WN[0] - 1e-6 <= h[i] and h[i + 1] <= WN[1] + 1e-6 and WN[2] - 1e-6 <= s[j] and s[j + 1] <= WN[3] + 1e-6
     siatka(B, "WL_ziel", [[pt(scx, h, s) for s in S] for h in H], do, wsr, 25)
     # przedni skraj: od ściany do skrzydła tablicy
-    siatka(B, "WL_ziel", [[pt(scx, h, S[0]) * (1 - t) + np.array([zn * 700, h * 1000, 2690.]) * t for t in (0, .5, 1)] for h in H], do, None, 25)
+    siatka(B, "WL_ziel", [[pt(scx, h, S[0]) * (1 - t) + np.array([zn * 700, h * 1000, 2690.]) * t + np.array([-zn * 9, 0, 7.]) * 4 * t * (1 - t) for t in (0, .25, .5, .75, 1)] for h in H], do, None, 25)       # lekkie wybrzuszenie zakrywa brzeg dawnej grodzi
     # zamknięcie nad ścianą aż pod listwę okien; zasłania koniec dawnej wykładziny
     dol = [pt(scx, H[-1], s) for s in (3.00, 2.95, 2.90, 2.86, 2.82, 2.79, S[0])] + [np.array([zn * x, H[-1] * 1000, s]) for x, s in ((757, 2738), (728, 2714), (700, 2690))]
     gora = [np.array([zn * x, h, s]) for x, h, s in ((908, 3256, 3000), (884, 3272, 2950), (864, 3286, 2902), (846, 3300, 2862), (826, 3313, 2822), (806, 3322, 2792), (792, 3330, 2766), (764, 3336, 2740), (716, 3338, 2714), (640, 3340, 2690))]
@@ -338,7 +339,7 @@ def sufit():
         wk(z * 52, 2752); wk(z * 52, 3300)
         for s in (2985, 3055): o = Bryla(); o.wyciag("PU_otwor", prost(9, 3.4, 1.6, 5), 0, .35); B.dodaj(obrot(o, os_na((0, -.92, -.38), (0, -.38, .92)), (z * 19, sufit_h(s) - .4, s)))
     wk(0, 2752)
-    B.wyciag("WL_ziel", [(-72, 4117), (72, 4117), (72, 4236), (-72, 4236)], 3150, 3336, 0, True); B.wyciag("WL_ziel", [(-112, 4119), (112, 4119), (112, 4232), (-112, 4232)], 3336, 3660, 0, True)      # wspornik belki pod dachem
+    B.wyciag("WL_ziel", [(-72, 4117), (72, 4117), (72, 4170), (-72, 4170)], 3150, 3336, 0, True); B.wyciag("WL_ziel", [(-112, 4119), (112, 4119), (112, 4182), (-112, 4182)], 3336, 3660, 0, True)      # wspornik belki; oszklenie zaczyna się na 4,18 (przód) i 4,19 (tył), wyżej wystawałby na zewnątrz
     B.wyciag("BO_czarny", [(-77, 4058), (77, 4058), (77, 4119), (-77, 4119)], 3336, 3476, 2, True)                # korpus dźwigni pod belką
     # czarna tabliczka między dźwigniami a odbiornikami
     P.PLYTY["SUF"] = ((0, sufit_h(3540) / 1000, 3.540), (0, 0, 1), (0, -1, 0)); b = P.STALE["SUF"] = Bryla(); d = Druk(76, 88, nr=80); d.ram(-35.5, -41.5, 35.5, 41.5, 1.5, .4); d.txt(0, 35, "RADIO RANGE RECEIVERS", 3.3); d.lin(-32, 30.5, 32, 30.5, .4)
