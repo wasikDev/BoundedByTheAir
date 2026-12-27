@@ -92,7 +92,9 @@ def tablica(zrodlo, wyj):
     # napis MAIN BUS w wolnym dole atlasu napisów
     atlas = Image.open(io.BytesIO(z.obraz(next(i for i, o in enumerate(g["images"]) if o["name"] == "EL3D_liternictwo")))).convert("RGBA")
     dol = atlas.getbbox()[3] + 8; assert dol + 80 < atlas.height; NW, NH = 15.0, 3.6; pw, ph = round(NW * 17), round(NH * 17)
-    ImageDraw.Draw(atlas).text((8 + pw / 2, dol + ph / 2), "MAIN BUS", font=font(round(ph * 1.1)), fill=(241, 235, 211, 255), anchor="mm")
+    r = round(ph * .9)
+    while font(r).getlength("MAIN BUS") > pw - 8: r -= 1
+    ImageDraw.Draw(atlas).text((8 + pw / 2, dol + ph / 2), "MAIN BUS", font=font(r), fill=(241, 235, 211, 255), anchor="mm")
     q = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]); czworo = [[0, 1, 2], [0, 2, 3]]
     b.dodaj("EL3D_NAPISY", "FEG_TABLICZKI", np.c_[150 + q[:, 0] * NW / 2, 253.6 + q[:, 1] * NH / 2, np.full(4, 1.7)], np.tile([0, 0, 1.0], (4, 1)), czworo,
             (np.array([[0, 0], [pw, 0], [pw, ph], [0, ph]]) + [8, dol]) / 2048)

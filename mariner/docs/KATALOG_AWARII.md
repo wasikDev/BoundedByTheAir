@@ -243,7 +243,7 @@ Silnik gaśnie (bez uszkodzenia, można go znów uruchomić), gdy:
 
 ### B7. Pompa przetłaczająca na pustym zbiorniku
 - **Wyzwalacz:** pompa pracuje (AUTOMATIC dolewa albo HULL TANK), a wybrany zbiornik kadłubowy jest pusty.
-- **Objawy:** **czerwona lampka FUEL TRANSFER** u mechanika (tablica elektryczna, 17).
+- **Objawy:** **czerwona lampka FUEL TRANSFER** u mechanika (tablica elektryczna, 15).
 - **Próg:** po **5 min** pracy na sucho pompa się pali (AN: „apt to overheat and burn”) → A9.
 - **Reakcja:** MECH przełącza zbiornik kadłubowy (przedni → środkowy → tylny; AI robi to sam).
 - **Odwracalność:** do 5 min pełna; potem awaria trwała.
@@ -430,7 +430,7 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
 - Na awarię obu pomp przetłaczających (A9 ×2): bez niej paliwo z kadłuba jest niedostępne. Zadanie dla wolnego gracza.
 
 ### F5. Awaryjny zrzut paliwa — `FE_ZRZUT_SR`, `FE_ZRZUT_TYL`
-- FUEL JETTISON (36) na tablicy elektrycznej mechanika, pod czerwonymi osłonkami: najpierw podnieść osłonkę. Zrzut ze zbiorników kadłubowych środkowego i tylnego,
+- FUEL JETTISON (36) na tablicy elektrycznej mechanika, pod białymi osłonkami: najpierw podnieść osłonkę. Zrzut ze zbiorników kadłubowych środkowego i tylnego,
   **40 gal/min** z każdego (AN 01-35EE-1, wymaga prądu). Meldunek co 30 s, ile zrzucono.
 - **Samolot naprawdę lżeje** (masa liczy paliwo) — po utracie silnika przy dużej masie zrzut pozwala utrzymać wysokość (AN IV-4j).
 - **AN:** przed zrzutem wyłączyć radio i zasilanie wieżyczki ogonowej. Nadawanie podczas zrzutu = pożar w kadłubie tylnym (F2).

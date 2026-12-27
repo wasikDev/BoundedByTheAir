@@ -241,6 +241,7 @@ public partial class Kokpit
         var mat = new StandardMaterial3D { AlbedoColor = kolor, EmissionEnabled = true, Emission = kolor, EmissionEnergyMultiplier = 1.2f, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
         var m = new MeshInstance3D { Mesh = siatka, MaterialOverride = mat, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Transform = t0[wezel] * new Transform3D(Basis.FromScale(Vector3.One * 1.05f), Vector3.Zero) };
         AddChild(m);
+        n.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.30f, 0.035f, 0.03f), Roughness = 0.25f };   // zgaszona: ciemne czerwone szkło, żeby różniła się od świecącej
         lampki.Add((m, mat));   // rozżarzanie włókna (KokpitEfekty.cs)
         return m;
     }
@@ -386,7 +387,7 @@ public partial class Kokpit
         for (int i = 0; i < 2; i++) if (lampyPrzetl[i] != null) lampyPrzetl[i]!.Visible = (lm & (2 << i)) != 0;
         if (podswMech != null) podswMech.LightEnergy = prad && Kabina.ObwodWl(k, Kabina.ObwOswTablic) ? 0.5f * Mathf.Max(k.W[Kabina.I("FE_PODSW_1")], k.W[Kabina.I("FE_PODSW_2")]) : 0;
         float jEl = prad && Kabina.ObwodWl(k, Kabina.ObwOswTablic) ? k.W[Kabina.I("FE_PODSW_EL")] : 0;
-        if (podswEl != null) { podswEl.LightEnergy = 0.45f * jEl / Mathf.Sqrt(Math.Max(1f, Adaptacja)); podswEl.Visible = jEl > 0.01f; }
+        if (podswEl != null) { podswEl.LightEnergy = 0.33f * jEl / Mathf.Sqrt(Math.Max(1f, Adaptacja)); podswEl.Visible = jEl > 0.01f; }
         if (lampkiDaszkow != null) { lampkiDaszkow.EmissionEnabled = jEl > 0.01f; lampkiDaszkow.EmissionEnergyMultiplier = 1.6f * jEl; }
         ZarzLampyPrzedzialow(k, prad);
     }

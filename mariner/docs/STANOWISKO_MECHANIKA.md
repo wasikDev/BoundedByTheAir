@@ -42,7 +42,7 @@ na DIM, lampki tablic (35 i 27-13) na 50 % i lampkę (przyciemnioną). RED zosta
 Silnik bierze z zaworu 26-5: SERVICE TANK (swoje skrzydło), HULL TANK (zbiornik wybrany zaworem 26-2), BOMB BAY
 (brak zbiornika w komorze bombowej — zero), DRAIN (spust). Przełącznik WING TANK (18, 33) AUTOMATIC zaczyna dolewać skrzydło
 z kadłuba przy 175 gal i kończy na pełnym (pompa przetłaczająca ok. 20 gal/min), MANUAL jest na sprężynie. Pompa przetłaczająca na
-pustym zbiorniku zapala czerwoną lampkę FUEL TRANSFER (17) i po 5 min się pali (awaria). Zawór 26-6 CROSSOVER
+pustym zbiorniku zapala czerwoną lampkę FUEL TRANSFER (15) i po 5 min się pali (awaria). Zawór 26-6 CROSSOVER
 łączy strony, DEFUEL spuszcza paliwo.
 
 Pojemności wg instrukcji PBM-3D (AN 01-35EE-1). Wszystkie te zbiorniki są samouszczelniające. Przed walką pociągnąć rączkę CO₂
@@ -80,11 +80,13 @@ Numery węzłów `PIV_EL3D_nn` to numery z rys. 15.
 | 2, 6 | BOOSTER | `FE_CEWKA_L/P` | cewka rozruchowa: silnik łatwiej zaskakuje, trzymać |
 | 3, 5 | PRIMER | `FE_POMPKA_L/P` | pompka rozruchowa |
 | 4 | OIL DILUTION | `FE_ROZRZ_L/P` | rozrzedzanie oleju, pod osłonkami |
-| 9, 11, 24, 25 | amperomierze | wskazówki | agregat, lewa, prawa, akumulatory |
+| 9, 8, 25, 24 | amperomierze | wskazówki | agregat, lewa, prawa, akumulatory |
+| 11, 15 | POWER ON, FUEL TRANSFER | lampki | prąd na szynie; pompa przetłaczająca na pustym zbiorniku |
 | 10, 26 | COWL FLAP | `FE_OSLONY_L/P` | klapy osłon silników |
 | 12, 13, 27 | AUX., LEFT, RIGHT GEN. | `FE_GEN_POM/L/P` | prądnice |
 | 14 | VOLTMETER SELECTOR | `FE_VOLT` | co pokazuje woltomierz 23, pozycja w dół = szyna główna |
 | 16 | UTILITY | `FE_GNIAZDO` | gniazdo kombinezonów i lamp |
+| 17 | DE-ICER | `FE_ODLODZ_SKRZ` | odladzacze gumowe skrzydeł |
 | 18, 33 | WING TANK L/R | `FE_ZBIORNIK_L/P` | AUTOMATIC rusza przy 175 gal i dolewa do pełna |
 | 19 | ANTI-ICER | `FE_ODLODZ_REO` | alkohol na śmigła, OFF = wyłączone |
 | 20 | FLOODLIGHT | `FE_POKRETLO_37` | oświetlenie przedziałów FULL / DIM / RED / OFF |
@@ -97,7 +99,7 @@ Numery węzłów `PIV_EL3D_nn` to numery z rys. 15.
 | 32 | PROPELLER POWER | `FE_SMIG_L/P` | zasilanie zmiany skoku |
 | 34 | TRANSFER PUMP STARTER | `FE_PRZETL_START` | ręczny start pompy dolewającej, wraca do środka |
 | 35 | PANEL LIGHT | `FE_PODSW_EL` | lampki pod daszkami |
-| 36 | FUEL JETTISON | `FE_ZRZUT_SR/TYL` | zrzut paliwa, pod czerwonymi osłonkami |
+| 36 | FUEL JETTISON | `FE_ZRZUT_SR/TYL` | zrzut paliwa, pod białymi osłonkami |
 
 MAIN BUS: 1 wieżyczka dziobowa, 2 grzbietowa, 3 ogonowa, 4 kuchenka, 5 radar, 6 przód kadłuba (tablica bomb, nagrzewnica, wentylatory),
 7 tył kadłuba (flary), 8 i 9 skrzydła (klapy osłon, odladzacze), 10 RADIO POWER, 11 nadajnik GO-9, 12 akumulatory do szyny.
@@ -115,7 +117,8 @@ podpowiedź przy kursorze. Zgadnięte są też:
 - podpis MAIN BUS przy dolnej pozycji przełącznika 14 (na skanie widać tylko BUS);
 - siła działania cewki BOOSTER i grzałki 31, 10 s przerwy przetwornicy;
 - STARTER–MESH bez osobnego rozpędzania: trzymanie robi obie rzeczy;
-- 36: lewy = zbiornik środkowy, prawy = tylny.
+- 36: lewy = zbiornik środkowy, prawy = tylny;
+- wygląd i podpis rączki CO₂ pod tablicą.
 
 Zniknęły, bo PBM-3D ich na tej tablicy nie ma: GEN FIELD, klapy chłodnic oleju (chłodnice pracują same), pompy BOOST w skrzydłach,
 zapasowa przetwornica i osobny wyłącznik alkoholu. Gdy padnie pompa paliwa silnika, ratuje zawór 26-5 na HULL TANK.
