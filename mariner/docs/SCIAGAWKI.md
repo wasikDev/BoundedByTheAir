@@ -277,7 +277,10 @@ Wyjść można zawsze: na wodzie i w locie, silniki i kotwica nie mają znaczeni
 
 - Usiądź w wieżyczce (**F**). Wieżyczka idzie za wzrokiem (mysz) w swoich granicach: dziób ±79°, −33…+87°;
   grzbiet 360°, −20…+80°; ogon ±75°, −45…+65°. Oko jest za szybką celownika i jedzie razem z wieżyczką.
-- **LPM** — ogień z dwóch km .50 naraz (lufy na zmianę), **R** — przeładowanie/zacięcie jak przy burcie.
+- **LPM** — ogień z dwóch km .50 naraz (lufy na zmianę), **R** — napnij km albo dołóż taśmę.
+  Każda lufa zacina się osobno, druga strzela dalej, a na dole ekranu stoi, co zrobić. Zwykłe zacięcie i nowa taśma po opróżnieniu: **R**.
+  **Utkwiła łuska** (sterczy z okna LEFT GUN albo RIGHT GUN): trzymaj **Alt**, kliknij dźwignię GUN CHARGER na SAFE, wciśnij czarną gałkę (albo R),
+  kliknij łuskę, dźwignia na FIRE i jeszcze raz gałka. Napinanie bierze ciśnienie: przy puszczonych rękojeściach starcza go na kilka razy.
   800 naboi na wieżyczkę, uzupełnienie 25 s. Przerywacz nie da strzelić w nasz własny płatowiec (napis na dole ekranu).
 - **Alt (trzymaj)** = puszczone rękojeści: wieżyczka staje, spust nie działa, a **LPM** klika przełączniki kropką na środku ekranu.
   Po puszczeniu Altu wzrok wraca na celownik. Pod km są dwie skrzynki: PUMP i LANDING LOCK (lewa), DOME LIGHT, GUN SIGHT, GUNS i MAIN POWER (prawa).

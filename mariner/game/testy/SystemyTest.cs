@@ -119,7 +119,7 @@ static class SystemyTest
         // 9. stan kabiny przez sieć: pakowanie
         var b = y.K.Pakuj(); var k2 = new StanKabiny(); k2.Rozpakuj(b);
         S("stan kabiny po pakowaniu (przepustnica L)", k2.W[I("PRZEP_L")], 0.84, 0.86);
-        S("elementów kabiny", Kabina.Ile, 150, 400);   // pulpit pilotów + mechanik, radio, nawigator, radar
+        S("elementów kabiny", Kabina.Ile, 150, 600);   // tylko kontrola, czy tabele się wczytały; sieć nie ma tu granicy
         Mechanik(geo);
         Radio(geo);
         Radar(geo);

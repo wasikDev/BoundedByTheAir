@@ -1,5 +1,6 @@
 // Przełączniki w trzech wieżyczkach. Źródło: AN 01-35EE-1, s. 67 (dziób), 72 i rys. 61 (grzbiet), 75 (ogon): blokada lądowania,
 // MAIN POWER z czerwoną lampką, pompa hydrauliczna, celownik i obwód spustu km; ciśnienie 960–1000 psi.
+// Zawór napinania km nad lewym kolanem: FIRE napina, SAFE zostawia zamki z tyłu do usunięcia zacięcia (s. 67; Sim/Km.cs).
 // Domyślnie wszystko włączone i odblokowane (założenie gry: strzelec siada do gotowej wieżyczki). Działanie: Systemy.Wieza* niżej,
 // model płyt: Gra/KokpitWieze.cs.
 namespace Mariner.Sim;
@@ -8,7 +9,7 @@ public static partial class Kabina
 {
     public static readonly string[] Wieze = { "BOW", "DORSAL", "TAIL" };
     /// <summary>Kolejność, w jakiej załącza je strzelec (instrukcja, s. 67); lampka na końcu nie należy do przygotowania.</summary>
-    public static readonly string[] PrzygotowanieWiezy = { "BLOKADA", "ZASIL", "POMPA", "CELOWNIK", "BRON" };
+    public static readonly string[] PrzygotowanieWiezy = { "BLOKADA", "ZASIL", "POMPA", "CELOWNIK", "BRON", "ZAWOR" };
 
     public static int IWiezy(string wieza, string co) => I($"WZ_{wieza}_{co}");
 
@@ -23,6 +24,10 @@ public static partial class Kabina
             P($"WZ_{w}_POMPA", $"PUMP: silnik pompy hydraulicznej ({n})", 1, "OFF", "ON");
             P($"WZ_{w}_CELOWNIK", $"SIGHT: podświetlenie celownika ({n})", 1, "OFF", "ON");
             P($"WZ_{w}_BRON", $"GUN: obwód spustu km ({n})", 1, "OFF", "ON");
+            P($"WZ_{w}_ZAWOR", $"Zawór napinania km ({n})", 1, "SAFE", "FIRE");
+            M($"WZ_{w}_NAPNIJ", $"Gałka napinania obu km ({n})");
+            M($"WZ_{w}_LUSKA_L", $"Komora lewego km ({n})");
+            M($"WZ_{w}_LUSKA_P", $"Komora prawego km ({n})");
             P($"WZ_{w}_LAMPA", $"DOME LIGHT: lampka wieżyczki ({n})", 0, "OFF", "ON");
         }
         for (int i = od; i < Def.Count; i++) Def[i].Stanowisko = "strzelec";

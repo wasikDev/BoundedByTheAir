@@ -21,6 +21,13 @@ public class NapedWiezy
     public double Pompa;
     /// <summary>Ciśnienie w instalacji 0…1 (1 = 980 psi). Po zatrzymaniu pompy spada powoli.</summary>
     public double Cisnienie;
+    /// <summary>Napięcie km bierze ciśnienie z instalacji; false = za małe, gałka nic nie robi.</summary>
+    public bool Napnij()
+    {
+        if (Cisnienie < Km.CisnienieNapinania) return false;
+        Cisnienie -= Km.UbytekCisnienia;
+        return true;
+    }
     const double CisnWzrost = 0.5, CisnUciek = 25;   // s
     double celAz, celEl, ffAz, ffEl;
     bool maCel;

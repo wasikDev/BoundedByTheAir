@@ -37,6 +37,7 @@ przedniej krawędzi włazu, oparciem do dziobu, siedzisko ok. 0,43 m i oparcie o
 | skrzynka / zapas | 350 szt. w skrzynce + 50 w prowadnicy; 3 zapasowe skrzynki po 300 | AN 01-35ED-1 (PDF s. 78); zapas **przypuszczalny** |
 | stojak (donoszenie, `Gra/Amunicja.cs`) | 8 skrzynek, prawa burta z 13,0–13,95; chód ze skrzynką ×0,6 | **zgadnięte**, także wymiary skrzynki 16 × 28 × 44 cm |
 | nagrzewanie | +1/150 na strzał, stygnie τ = 40 s | zacięcie rzadkie na zimno, prawie pewne przy całej skrzynce jedną serią |
+| wieżyczki | każda lufa zacina się osobno: niewypał albo urwana łuska | napinanie zaworem FIRE / SAFE, opis w KOKPIT_GRA.md, „Wieżyczki” |
 | granice lufy | elipsa ±50° poziomo, ±45° pionowo od prostopadłej | otwór 0,66 × 0,76 m, 0,22 m od osi łoża |
 
 ## Sieć

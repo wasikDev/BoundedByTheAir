@@ -226,7 +226,7 @@ void fragment() {
             else
             {   // seria innego gracza: kadencja z zegara, stan skrzynki przychodzi w zdarzeniach
                 n = 0;
-                if (ognia && s.Km.Stan == StanKm.Gotowy) { s.Ulamek += dt * Km.Kadencja * s.Km.Lufy; while (s.Ulamek >= 1) { s.Ulamek -= 1; n++; } }
+                if (ognia && s.Km.Stan == StanKm.Gotowy) { s.Ulamek += dt * Km.Kadencja * s.Km.SprawneLufy; while (s.Ulamek >= 1) { s.Ulamek -= 1; n++; } }
                 else s.Ulamek = 0.999;
                 s.Km.Krok(dt, false);   // tylko chłodzenie i czynności (wymiana skrzynki widoczna u innych)
             }
@@ -240,7 +240,7 @@ void fragment() {
                 var wl = wylot;
                 if (s.Wieza)
                 {
-                    s.Lufa = s.Moja && i < s.Km.LufyStrzalow.Count ? s.Km.LufyStrzalow[i] : s.Lufa ^ 1;
+                    s.Lufa = s.Moja && i < s.Km.LufyStrzalow.Count ? s.Km.LufyStrzalow[i] : s.Km.Zaciecia[s.Lufa ^ 1] == Zaciecie.Brak ? s.Lufa ^ 1 : s.Lufa;
                     wl += s.Lufa == 0 ? bok : -bok;
                 }
                 var p = new Pocisk { P = modelDoSwiata(wl), V = vSamolotu + dSw * Km.V0, Smuga = nr % Km.CoSmuga == 0, Bron = Array.IndexOf(Bronie, s.Klucz) };

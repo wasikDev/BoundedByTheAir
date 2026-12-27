@@ -14,6 +14,41 @@ static class KmTest
         Console.WriteLine($"  [{(ok ? "OK" : "!!")}] {co}: {v:F2} {j} (oczekiwane {min}…{max})");
     }
 
+    static void Czekaj(Km k) { for (int i = 0; i < 2000 && k.Czynnosc > 0; i++) k.Krok(1 / 60.0, false); }
+
+    /// <summary>Wieżyczka: gałka napinania FIRE/SAFE, niewypał i utkwiona łuska (AN 01-35EE-1, s. 67).</summary>
+    static void Napinanie()
+    {
+        static int J(StanKm a, StanKm b) => a == b ? 1 : 0;
+        const double dt = 1 / 60.0;
+        var k = Km.Wiezyczka(3); k.Zaciecia[1] = Zaciecie.Niewypal; int n = 0;
+        for (int i = 0; i < 60; i++) { n += k.Krok(dt, true); foreach (int l in k.LufyStrzalow) if (l == 1) Bledy++; }
+        S("zacięta lewa lufa: prawa strzela dalej", n, 12, 14, "szt./s");
+        int przed = k.Amunicja; k.Obsluga(); Czekaj(k);
+        S("  napięcie usuwa niewypał", k.SprawneLufy, 2, 2); S("  nabój z drugiej komory wypada", przed - k.Amunicja, 1, 1);
+        k.Zaciecia[0] = Zaciecie.Luska;
+        k.Napnij(false); Czekaj(k); S("łuska: samo napięcie nie pomaga", k.SprawneLufy, 1, 1);
+        S("  ręka bez cofniętego zamka nic nie robi", k.WyjmijLuske(0) ? 1 : 0, 0, 0);
+        k.Napnij(true); Czekaj(k); S("  SAFE: zamki z tyłu", J(k.Stan, StanKm.ZamekZTylu), 1, 1); S("  i nie strzela", k.Krok(dt, true), 0, 0);
+        S("  ręka wyjmuje łuskę", k.WyjmijLuske(0) ? 1 : 0, 1, 1); Czekaj(k); S("  zamki dalej z tyłu", J(k.Stan, StanKm.ZamekZTylu), 1, 1);
+        k.Napnij(false); Czekaj(k); S("  FIRE: gotowa", J(k.Stan, StanKm.Gotowy) * k.SprawneLufy, 2, 2);
+        k.Amunicja = 0; k.Stan = StanKm.Pusty; k.Obsluga(); Czekaj(k); S("nowa taśma czeka na napięcie", J(k.Stan, StanKm.Nienapiety), 1, 1);
+        k.Obsluga(); Czekaj(k); S("  po napięciu gotowa", J(k.Stan, StanKm.Gotowy), 1, 1);
+        k.Zaciecia[0] = k.Zaciecia[1] = Zaciecie.Luska; k.Stan = StanKm.Zaciety;
+        var z = Km.Wiezyczka(1); z.Rozpakuj(k.Pakuj()); S("zacięcia przez sieć", z.Zaciecia[0] == Zaciecie.Luska && z.Zaciecia[1] == Zaciecie.Luska && z.Stan == StanKm.Zaciety ? 1 : 0, 1, 1);
+        k.ObslugaBota(); Czekaj(k); S("bot usuwa łuski", J(k.Stan, StanKm.Gotowy) * k.SprawneLufy, 2, 2);
+        int zac = 0, luski = 0;
+        for (int i = 0; i < 200; i++)
+        {
+            var b = Km.Wiezyczka(1000 + i);
+            for (int t = 0; t < 60 * 20 && b.SprawneLufy == 2; t++) b.Krok(dt, true);
+            if (b.JestZaciecie) zac++; if (b.JestLuska) luski++;
+        }
+        S("wieżyczka, 20 s ciągłego ognia: zacięcia", zac / 2.0, 30, 100, "%"); S("  w tym utkwione łuski", 100.0 * luski / zac, 20, 60, "%");
+        var np = new NapedWiezy { Cisnienie = 1 }; int ile = 0; while (np.Napnij()) ile++;
+        S("napięć bez pompy z pełnego ciśnienia", ile, 3, 5);
+    }
+
     public static void Uruchom()
     {
         const double dt = 1.0 / 60;
@@ -68,8 +103,9 @@ static class KmTest
         S("wieżyczka: pusta → pełna z 3 skrzynek", Laduj(kt), 24.5, 25.5, "s"); S("  naboje", kt.Amunicja, 800, 800); S("  zapas", kt.Skrzynki, 0, 0);
         kt.Amunicja = 0; kt.Stan = StanKm.Pusty; S("  bez zapasu nie ładuje", Laduj(kt), 0, 0);
         kt.Skrzynki++; S("  jedna doniesiona skrzynka", Laduj(kt), 8, 9, "s"); S("  naboje", kt.Amunicja, 300, 300);
-        kt.Skrzynki++; kt.Amunicja = 250; Laduj(kt); S("  dokłada do reszty taśmy", kt.Amunicja, 550, 550);
+        kt.Skrzynki++; kt.Amunicja = 250; kt.Stan = StanKm.Gotowy; Laduj(kt); S("  dokłada do reszty taśmy", kt.Amunicja, 550, 550);
         S("  pełny zapas nie przyjmuje", new Km(1).PrzyjmieSkrzynke ? 1 : 0, 0, 0);
+        Napinanie();
         var kr = new Km(4); kr.Rozpakuj(new Km(7) { Amunicja = 123, Skrzynki = 2, Stan = StanKm.Zaciety }.Pakuj());
         S("pakowanie stanu (amunicja)", kr.Amunicja, 123, 123); S("pakowanie stanu (zacięty)", kr.Stan == StanKm.Zaciety ? 1 : 0, 1, 1);
 
