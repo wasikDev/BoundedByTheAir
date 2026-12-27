@@ -136,6 +136,22 @@ D4 Kompas zdalny nawigatora stoi lub kłamie
 - **Wyzwalacz:** losowy.
 - **Przebieg (PR 105):** cieknie najpełniejszy zbiornik kadłubowy, **ok. 80 gal/h**; meldunek podaje, który.
   Bez pociągniętego CO₂ (F8) opary mogą zapalić przedział zbiorników (F2).
+- **Z trafień (od 2026-12-27):** pocisk, którego tor przechodzi przez zbiornik (2 w skrzydłach, 3 pod podłogą kadłuba), robi w nim dziurę.
+  Wszystkie zbiorniki w grze są samouszczelniające: mała dziura cieknie i zasklepia się (stała czasowa 25 s), duża zostaje i cieknie do
+  poziomu, na którym leży. Trafiony zbiornik może się zapalić: w skrzydle ogień na skrzydle (niżej), w kadłubie pożar „pod podłogą” (F2).
+  Liczby w `Sim/SystemyZbiorniki.cs`: tabela `DaneZbiornikow` (co, gdzie, czy samouszczelniające, czy sięga CO₂) i `WZbiornik` (skutek broni).
+
+  | Broń | Dziura się nie zasklepi | Wyciek z niej | Mała dziura | Zapłon |
+  |---|---|---|---|---|
+  | 7,7 mm | 4 % | 25 gal/h | 6 gal/h | 1 % |
+  | odłamek | 10 % | 35 | 8 | 1 % |
+  | 13,2 mm | 15 % | 40 | 12 | 3 % |
+  | 20 mm | 65 % | 110 | 60 | 12 % |
+  | 25 mm | 85 % | 180 | 80 | 16 % |
+
+  Wszystkie te liczby są **zgadnięte**. Zbiornik, z którego już cieknie, zapala się do 2× łatwiej; CO₂ zmniejsza szansę do 15 %, tylko w kadłubie.
+- **Ogień zbiornika w skrzydle** (`PozarZbiornikaL/P`): 0→100 % w 120 s, bez paliwa gaśnie w 25 s. Gaśnica nie sięga. **Ratunek: nurkowanie**,
+  powyżej ok. 160 kt ogień maleje. Po 45 s silnego ognia przepala się dźwigar i skrzydło odpada (wartości zgadnięte).
 - **Objawy:** wskaźniki ilości paliwa u mechanika spadają szybciej niż wynika z przepływomierzy; lampki niskiego
   paliwa u pilotów (progi 40/25/15/8 % paliwa startowego) zapalają się wcześniej. Meldunek „paliwa ubywa szybciej niż
   powinno — mamy wyciek!” (co ok. 7 min).
@@ -364,18 +380,30 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
 
 ### F1. Pożar silnika (L / P) — `PozarSilnikaL/P`
 - **Wyzwalacz:** losowy; samozapłon przy głowicach > 290 °C (ok. 0,4 %/s); 35 % szans przy zatarciu silnika.
-- **Przebieg:** ogień rośnie (0→100 % w ok. 2,5 min), dopóki paliwo idzie (silnik pracuje albo zawór silnika otwarty
-  przy pełnym zbiorniku). Głowice idą w górę, od 50 % ogień niszczy silnik. 35 s na 100 % = **silnik odpada z łoża**, 60 s = **przepalony dźwigar, odpada całe skrzydło**.
+- **Przebieg:** ogień rośnie (0→100 % w ok. 2,5 min), dopóki paliwo idzie (zawór silnika otwarty
+  przy niepustym zbiorniku). Głowice idą w górę, od 50 % ogień niszczy silnik. 35 s ognia od 85 % = **silnik odpada**,
+  60 s = **przepalony dźwigar, odpada całe skrzydło** (także po odcięciu paliwa, dopóki ogień nie zejdzie poniżej 85 %).
 - **Objawy:** płomień i smuga dymu za gondolą (widać z zewnątrz i z okien), meldunek „POŻAR LEWEGO SILNIKA!” i co 20 s stan w %.
-- **Procedura (P1/P2 + MECH):** chorągiewka (klapka + FEATHER), zapłon OFF, mechanik zawór silnika `FE_PAL_SIL` → OFF,
-  osłony silnika zamknąć. Bez paliwa ogień gaśnie w ok. 45 s; szybciej przy prędkości > 120 kt (nurkowanie) i zamkniętych osłonach.
-  W PBM nie było instalacji gaśniczej silników — tylko odcięcie paliwa.
+- **Procedura (P1/P2 + MECH):** mechanik zawór silnika `FE_PAL_SIL` → OFF i osłony `FE_OSLONY` → CLOSE, pilot chorągiewka
+  (klapka + FEATHER), zapłon OFF dopiero, gdy śmigło stanie (AN rozdz. IV-4). Kolejność z procedury martwego silnika: osobnej
+  procedury pożaru silnika ani gaśnic w gondolach instrukcja PBM-5 nie podaje.
+- **Gaszenie (od 2026-12-27; wszystkie liczby zgadnięte):** po odcięciu przez 12 s dopala się paliwo z przewodów, potem ogień słabnie
+  100 % → 0 w 300 s; śmigło stoi × 3 (nie pompuje oleju), osłony zamknięte × 1,5, prędkość powyżej 120 kt do × 1,75 przy 210 kt,
+  wyciek oleju przy obracającym się śmigle × 0,6. Zmierzone przy ok. 130 kt (test `pozar_silnika`):
+
+  | Ogień przy odcięciu | cała procedura | sam zawór |
+  |---|---|---|
+  | mały (15 %) | 21 s | 54 s |
+  | rozwinięty (50 %) | 42 s | 152 s |
+  | pełny (100 %), po 10 s zwłoki | 73 s, silnik zostaje | silnik odpada |
+  | pełny (100 %), po 25 s zwłoki | silnik odpada, skrzydło zostaje | nie mierzono |
+- **Boty:** mechanik zamyka zawór i osłony; drugi pilot-bot, gdy prowadzi, od razu daje śmigło w chorągiewkę. Za sterami robi to gracz.
 - **Odwracalność:** ugaszony pożar znika; zużycie silnika zostaje.
 
-### F2. Pożar w kadłubie — `PozarKadluba` (6 miejsc)
+### F2. Pożar w kadłubie — `PozarKadluba` (7 miejsc)
 - **Miejsca (od 2026-12-26 tylko sprzęt, który ma się od czego zapalić):** tablica elektryczna mechanika, nadajnik GO-9, radar, przewód
   paliwa lewego i prawego silnika, główna wiązka kabli w tylnym kadłubie. Ogień stoi na tym sprzęcie, przy przewodzie paliwa także na
-  tym, co skapało na podłogę.
+  tym, co skapało na podłogę. Siódme miejsce (od 2026-12-27): zbiornik paliwa pod podłogą, tylko od trafienia w zbiornik (A7).
 - **Wyzwalacze:** pocisk albo odłamek, który naprawdę przeszedł przez ten sprzęt, i tylko gdy jest źródło ognia: napięcie w sieci (GO-9
   rozgrzany, radar włączony) albo paliwo w przewodzie (zawór silnika inny niż OFF). Trafienie w pusty przedział nie zapala niczego.
   Przy włączonych losowych pożarach (domyślnie wyłączone) dodatkowo: **zwarcie prądnicy** przy wzbudzeniu `FE_POLE` ON przez 90 s →
@@ -430,9 +458,9 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
 - Nie osobna awaria, tylko połączenie: F1/A1 + masa (F4, klawisz masy) + zrzut paliwa (F5) + chorągiewka i osłony.
   Wszystkie elementy są w grze; scenariusz można ustawić flagą `--awaria=PozarSilnikaL` przy dużej masie.
 
-### F8. Rozcieńczanie oparów CO₂ — `FE_CO2` (częściowo: bez ostrzału)
+### F8. Rozcieńczanie oparów CO₂ — `FE_CO2`
 - Czerwona rączka na płytce u mechanika (AN rys. 40). Pociągnięta: wyciek paliwa nie zapala przedziału zbiorników,
-  a pożar tam rośnie 2× wolniej i wybucha dopiero po 240 s zamiast 90 s. Ostrzał (dziury w zbiornikach) — dopiero ze strzelcami.
+  a pożar tam rośnie 2× wolniej i wybucha dopiero po 240 s zamiast 90 s. Zmniejsza też szansę zapłonu trafionego zbiornika w kadłubie (A7). Ciągnąć przed walką; bot mechanika robi to sam.
 
 ### F9. Pompa podciśnienia jednej strony — `PompaPodcisnienia` (L), `PompaPodcisnieniaP`
 - Jedna pompa: ~2,9 inHg, żyroskopy słabsze, ale żyją. Groźnie robi się, gdy stanie silnik drugiej strony — wtedy zero.
@@ -474,7 +502,7 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
   Mechanik komputerowy robi to sam.
 
 ### Pominięte na razie
-- **F8 (ostrzał AA, dziury w zbiornikach)** i **F19 (ranny członek załogi)** — potrzebują strzelania; wejdą ze strzelcami.
+- Nic: dziury w zbiornikach są w A7, ranni członkowie załogi weszli ze strzelcami.
 
 ---
 
@@ -499,7 +527,7 @@ miejsce płyt przewodów paliwa, zdolność przebijania.
 
 | Objaw | Co robić | Kto |
 |---|---|---|
-| Płomień i dym za silnikiem, „POŻAR SILNIKA” | chorągiewka, zapłon OFF; zawór silnika OFF, osłony CLOSE; ewent. nurkowanie | P1/P2 + MECH |
+| Płomień i dym za silnikiem, „POŻAR SILNIKA” | zawór silnika OFF, osłony CLOSE; chorągiewka; zapłon OFF, gdy śmigło stanie; ewent. nurkowanie | P1/P2 + MECH |
 | Dym i ogień w przedziale | zdjąć gaśnicę, trzymać LPM na ogniu | najbliższy gracz |
 | „czuć spaleniznę od tablicy” | wzbudzenie prądnicy (`FE_POLE`) OFF | MECH |
 | Woda tryska z dna, „woda w kadłubie” | trzymać na przecieku; zawór zęzy + pompa zęzowa | 2 wolnych graczy |

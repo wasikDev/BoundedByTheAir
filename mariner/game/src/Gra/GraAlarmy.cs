@@ -25,7 +25,8 @@ public partial class Gra
         var w = new WejscieAlarmow
         {
             Cht = D(Tel.Cht0), OlejCisn = D(Tel.CisnOl0), OlejTemp = D(Tel.TempOl0), PaliwoCisn = D(Tel.CisnPal0), Mp = D(Tel.Mp0), Obroty = D(Tel.Obr0),
-            Pozar = D(Tel.PozarL), PradGen = D(Tel.PradGen0), Dziala = new[] { t[Tel.Dziala0] > 0.5f, t[Tel.Dziala1] > 0.5f },
+            Pozar = new double[] { Math.Max(t[Tel.PozarL], t[Tel.PozarSkL]), Math.Max(t[Tel.PozarP], t[Tel.PozarSkP]) },   // silnik albo zbiornik tego skrzydła
+            PradGen = D(Tel.PradGen0), Dziala = new[] { t[Tel.Dziala0] > 0.5f, t[Tel.Dziala1] > 0.5f },
             PompaSucha = new[] { (lm & 2) != 0, (lm & 4) != 0 }, PaliwoMalo = (lm & 8) != 0 && !sys.K.Wl(Kabina.I("FE_TEST_PAL")),
             Napiecie = t[Tel.Napiecie], PozarKadluba = t[Tel.PozarKad], Woda = woda, Lod = Math.Max(t[Tel.Lod], t[Tel.LodSmig]), Ias = t[Tel.Ias], Klapy = t[Tel.KlapyKat],
             Podcisnienie = t[Tel.Podcisnienie], RadarJakosc = t[Tel.RadarJakosc], OdbiorBazy = t[Tel.RadioOdpT] >= 0, Ranny = ranny, Nieprzytomny = nieprz,

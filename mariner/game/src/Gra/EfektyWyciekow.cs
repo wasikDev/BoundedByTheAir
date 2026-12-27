@@ -45,10 +45,14 @@ public partial class EfektyWyciekow : Node3D
     }
     readonly Emiter[] olej = new Emiter[2], paliwo = new Emiter[2], dymSil = new Emiter[2], zar = new Emiter[2];
     readonly StrugaOgnia[] ogien = new StrugaOgnia[2];
+    // zbiornik w skrzydle między kadłubem a gondolą (Systemy.DaneZbiornikow)
+    readonly Emiter[] paliwoSk = new Emiter[2], dymSk = new Emiter[2];
+    readonly StrugaOgnia[] ogienSk = new StrugaOgnia[2];
+    readonly AudioStreamPlayer3D[] ogienSkDzw = new AudioStreamPlayer3D[2], sykSkDzw = new AudioStreamPlayer3D[2];
     Emiter paliwoKad = null!, zrzut = null!;
     readonly Emiter[] dymKad = new Emiter[StacjePozaru.Length];
     // miejsca pożaru w kadłubie (SystemyAwarieF.MiejscaPozaru): dym wychodzi szczelinami włazów/okien nad nimi (s, m od nosa)
-    static readonly float[] StacjePozaru = { 6.4f, 5.0f, 9.0f, 15.0f, 9.0f, 5.0f };
+    static readonly float[] StacjePozaru = { 6.4f, 5.0f, 9.0f, 15.0f, 9.0f, 5.0f, 9.0f };
 
     public EfektyWyciekow(Geometria g) { geo = g; }
     public EfektyWyciekow() { geo = new Geometria(); }
@@ -111,6 +115,14 @@ public partial class EfektyWyciekow : Node3D
             zar[i] = Dodaj(new Vector3(x, 4.2f, 11.0f), 40, 0.5f, 2.2f, Czastki.Mat(Colors.White, true, true), grZar, Vector3.Zero, 6, 10, 0.6f, new Vector3(0.4f, 0.4f, 1.2f), null, false);   // lekka poświata nad płomieniem (dodawana, słaba)
             dymSil[i] = Dodaj(new Vector3(x, 4.2f, 11.0f), 700, 8f, 7f, mMix, grDym, new Vector3(0, 0.8f, 0), 1, 3, 0.3f, new Vector3(0.35f, 0.35f, 0.4f));
         }
+        for (int i = 0; i < 2; i++)
+        {
+            float x = i == 0 ? -2.1f : 2.1f;   // spód skrzydła przy krawędzi spływu; wielkości zgadnięte
+            paliwoSk[i] = Dodaj(new Vector3(x, 4.45f, 10.2f), 300, 1.8f, 2.6f, mMix, grMgla, new Vector3(0, -0.4f, 0), 1, 3, 0.12f, new Vector3(0.35f, 0.04f, 0.15f));
+            ogienSk[i] = new StrugaOgnia(4, 0.4f, 1.3f, 7f) { Position = new Vector3(x, 4.6f, 8.9f) };
+            AddChild(ogienSk[i]);
+            dymSk[i] = Dodaj(new Vector3(x, 4.7f, 10.6f), 600, 7f, 6f, mMix, grDym, new Vector3(0, 0.8f, 0), 1, 3, 0.25f, new Vector3(0.4f, 0.25f, 0.4f));
+        }
         var sOgien = WrogWizual.Dzwiek(Synteza.Ogien(), true);
         var sSyk = WrogWizual.Dzwiek(Synteza.Syk(), true);
         const string pSyk = "res://assets/audio/biblioteka/paliwo_wyciek.ogg";
@@ -127,6 +139,8 @@ public partial class EfektyWyciekow : Node3D
             var gond = new Vector3((float)sm[0], (float)sm[1], (float)sm[2]);
             olejMiejsce[i] = new Vector3(gond.X, 3.6f, 7.4f);   // spód osłony silnika — zaciek po gondoli do tyłu
             ogienDzw[i] = Glos(sOgien, gond + new Vector3(0, 0, 2.5f), 2, 120);
+            var zbSk = new Vector3(i == 0 ? -2.1f : 2.1f, 4.6f, 9.5f);
+            ogienSkDzw[i] = Glos(sOgien, zbSk, 2, 120); sykSkDzw[i] = Glos(sykNagr ?? sSyk, zbSk, -6, 40);
             sykDzw[i] = Glos(sykNagr ?? sSyk, gond + new Vector3(0, -0.5f, 2.5f), -6, 40);
         }
         ogienKadDzw = Glos(sOgien, new Vector3(0, 2.6f, 6f), 0, 60);
@@ -169,16 +183,22 @@ public partial class EfektyWyciekow : Node3D
             float pozar = t[i == 0 ? Tel.PozarL : Tel.PozarP];
             Ustaw(olej[i], (maska & (i == 0 ? Tel.EfOlejL : Tel.EfOlejP)) != 0 || zycieOl < 0.7f);
             Ustaw(paliwo[i], zyciePal < 0.7f && pozar <= 0);
-            ogien[i].Ustaw(pozar > 0.05f ? 0.55f + 0.45f * Mathf.Clamp(pozar, 0, 1) : 0);
-            Ustaw(zar[i], pozar > 0.05f);
+            // dogasający ogień maleje do małego płomyka zamiast zniknąć przy 5 % (2026-12-27; wielkości zgadnięte)
+            ogien[i].Ustaw(pozar <= 0.01f ? 0 : pozar < 0.15f ? Mathf.Lerp(0.2f, 0.62f, pozar / 0.15f) : 0.55f + 0.45f * Mathf.Clamp(pozar, 0, 1));
+            Ustaw(zar[i], pozar > 0.03f);
             Ustaw(dymSil[i], pozar > 0);
         }
         Ustaw(paliwoKad, (maska & Tel.EfPaliwoKad) != 0);
         // dźwięki: ogień silnika/kadłuba, syk paliwa (przewód, zbiornik, zrzut)
         for (int i = 0; i < 2; i++)
         {
-            Gra(ogienDzw[i], t[i == 0 ? Tel.PozarL : Tel.PozarP] > 0.05f);
+            Gra(ogienDzw[i], t[i == 0 ? Tel.PozarL : Tel.PozarP] > 0.01f);
             Gra(sykDzw[i], paliwo[i].Wl);
+            float pz = t[i == 0 ? Tel.PozarSkL : Tel.PozarSkP];
+            ogienSk[i].Ustaw(pz <= 0.01f ? 0 : 0.3f + 0.7f * pz);
+            Ustaw(dymSk[i], pz > 0);
+            Ustaw(paliwoSk[i], pz <= 0 && (maska & (i == 0 ? Tel.EfPaliwoSkL : Tel.EfPaliwoSkP)) != 0);
+            Gra(ogienSkDzw[i], pz > 0.01f); Gra(sykSkDzw[i], paliwoSk[i].Wl);
         }
         Gra(ogienKadDzw, t[Tel.PozarKad] > 0.1f);
         if (t[Tel.PozarKad] > 0.1f) { int m = Mathf.Clamp((int)t[Tel.PozarMiejsce], 0, StacjePozaru.Length - 1); ogienKadDzw.Position = new Vector3(0, 2.6f, StacjePozaru[m]); }

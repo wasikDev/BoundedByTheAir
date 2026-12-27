@@ -29,8 +29,10 @@ public partial class OgienWnetrza : Node3D
         new[] { O(1.17f, 1.58f, 12.60f, -1, 0, 0, 0.8f), O(0.92f, 1.06f, 12.60f, 0, 1, 0, 0.85f), O(1.17f, 2.10f, 12.66f, -1, 0, 0, 0.6f), O(1.17f, 1.50f, 12.36f, -1, 0, 0, 0.55f) },   // dalej z tyłu wiązkę zasłania regał z amunicją
         new[] { O(0.45f, 2.05f, 7.50f, -1, 0, 0, 0.7f), O(0.24f, 1.06f, 7.46f, 0, 1, 0, 1f), O(0.45f, 1.55f, 7.42f, -1, 0, 0, 0.8f), O(-0.06f, 1.06f, 7.44f, 0, 1, 0, 0.9f) },
         new[] { O(-0.60f, 3.325f, 4.45f, 0, 1, 0, 0.42f), O(-0.435f, 3.05f, 4.50f, 1, 0, 0, 0.6f), O(-0.70f, 3.325f, 4.15f, 0, 1, 0, 0.42f), O(-0.435f, 2.75f, 4.40f, 1, 0, 0, 0.7f) },
+        // zbiornik kadłubowy: paliwo i ogień wychodzą spod podłogi przedziału za dźwigarem (miejsca zgadnięte)
+        new[] { O(0.0f, 1.06f, 8.90f, 0, 1, 0, 1f), O(0.22f, 1.06f, 9.35f, 0, 1, 0, 0.9f), O(-0.20f, 1.06f, 9.60f, 0, 1, 0, 0.9f), O(0.05f, 1.06f, 10.05f, 0, 1, 0, 1f) },
     };
-    static readonly float[] Prog = { 0, 0.30f, 0.55f, 0.78f }, Sufit = { 3.92f, 3.92f, 3.0f, 3.9f, 3.0f, 3.9f };
+    static readonly float[] Prog = { 0, 0.30f, 0.55f, 0.78f }, Sufit = { 3.92f, 3.92f, 3.0f, 3.9f, 3.0f, 3.9f, 3.0f };
 
     /// <summary>Ile ognisk pali się przy tej sile pożaru.</summary>
     static int Ile(float p) { int n = 0; while (n < 4 && p > Prog[n]) n++; return n; }

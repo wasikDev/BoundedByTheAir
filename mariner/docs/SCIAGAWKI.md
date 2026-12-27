@@ -119,6 +119,8 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 - Kurs dostajecie od nawigatora (kurs rzeczywisty = kompas przy deklinacji ustawionej na 8° E).
 - Wodowanie: pod wiatr (wiatr 070°), klapy dopiero poniżej 108 kt, podejście 95–100 kt, opadanie najwyżej 200 ft/min, przyziemienie ok. 80 kt.
 - **4** kotwica (na wodzie, poniżej 6 kt; lot zaczyna się na kotwicy, gaz wybiera ją sam), **5** ponton, **6** odcięcie liny pontonu, **0** cała załoga do pontonu. Działają też Insert, End, Delete i 0 na klawiaturze numerycznej.
+- **Pożar silnika:** samo odcięcie paliwa gasi powoli (minuta i dłużej). Mechanik: zawór silnika OFF, osłony CLOSE. Pilot: chorągiewka (K).
+  Zwłoka kosztuje silnik, a potem skrzydło.
 - Awaria silnika: chorągiewka (K), zapłon OFF (I), meldunek mechanika mówi, co się stało.
 - **Wysokościomierze**: przed startem nastaw ciśnienie z rozkazu (QNH) — wieża podaje je też na **ATA kanał 1** (RADIO_ZAS ON, głośność ATA w górę).
 - **IFF** przed powrotem: przełącznik 1 i 2 ON, tryb = kod dnia z rozkazu — inaczej baza ogłasza alarm.
@@ -141,8 +143,9 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 - Po rozruchu pilnuj: ciśnienie oleju, temp. głowic (< 260 °C), ciśnienie paliwa (~17 psi), napięcie 28 V.
 - Ograniczenia silników: olej **30 °C**, zanim pilot doda gazu; głowice ponad 232 °C najwyżej godzinę; bieg sprężarki najwyżej raz na 5 min.
   Zużycie nie cofa się do końca lotu, a mechanik melduje je przy 25, 50 i 75 %.
-- Paliwo: skrzydła 252 + 252 gal, kadłub 273 / 553 / 1372 gal. WING TANK AUTOMATIC dolewa skrzydła z kadłuba.
+- Paliwo: skrzydła 252 + 252 gal, kadłub 274 / 553 / 572 gal. WING TANK AUTOMATIC dolewa skrzydła z kadłuba.
   **Czerwona lampka FUEL TRANSFER** = pompa na pustym zbiorniku → zmień zbiornik kadłubowy (zawór 26-2) w 5 min.
+- **Przed walką pociągnij CO₂** (przedziały zbiorników): mniejsze ryzyko, że trafiony zbiornik w kadłubie się zapali.
 - Meldunki mówią objaw. Typowe:
   - spada ciśnienie paliwa → booster EMERGENCY,
   - **cieknie zbiornik kadłubowy X** → zasilaj silniki z niego (zawór silnika HULL TANK + 26-2 na X),

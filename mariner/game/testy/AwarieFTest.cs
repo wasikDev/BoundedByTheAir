@@ -103,6 +103,39 @@ static class AwarieFTest
         S("nowy lot: zniszczenia i woda wyczyszczone", (y.KadlubRozbity ? 1 : 0) + DziennikLotu.SumaWody(y), 0, 0);
     }
 
+    /// <summary>Ile trwa gaszenie silnika od odcięcia paliwa: świeży, rozwinięty i pełny ogień, sam zawór albo cała procedura (user 2026-12-27: samo odcięcie gasiło w 2 s).</summary>
+    public static void GaszenieSilnika(Geometria geo)
+    {
+        Console.WriteLine("F1a. gaszenie silnika: samo odcięcie paliwa jest powolne, cała procedura szybka, zwłoka kosztuje silnik");
+        (double Czas, bool Silnik, bool Skrzydlo) Gas(double ogien, bool paliwo, bool procedura, double zwloka = 0, bool olej = false)
+        {
+            var (s, y) = Nowy(geo, true);
+            y.MechanikAI = false;
+            y.Wywolaj(Awaria.PozarSilnikaL, s);
+            if (olej) y.Wywolaj(Awaria.WyciekOlejuL, s);
+            y.PozarSilnika[0] = ogien;
+            Krok(s, y, zwloka);
+            if (paliwo) y.K.Ustaw(I("FE_PAL_SIL_L"), 0);
+            if (procedura) { y.K.Ustaw(I("CHOR_OSL_L"), 1); y.K.Ustaw(I("CHOR_L"), 1); y.K.Ustaw(I("FE_OSLONY_L"), 0); }
+            double t = 0;
+            while (t < 400 && y.PozarSilnika[0] > 0 && !s.UrwaneCale[0]) { Krok(s, y, 1); t++; }
+            Console.WriteLine($"  ogień {ogien:P0}, zwłoka {zwloka:F0} s, {(procedura ? "cała procedura" : "sam zawór")}{(olej ? ", wyciek oleju" : "")}: {t:F0} s, {s.IasKt:F0} kt, silnik {(s.SilnikUrwany[0] ? "odpadł" : "cały")}, skrzydło {(s.UrwaneCale[0] ? "odpadło" : "całe")}");
+            return (t, s.SilnikUrwany[0], s.UrwaneCale[0]);
+        }
+        var a = Gas(0.15, true, false); var b = Gas(0.15, true, true);
+        S("świeży ogień, sam zawór", a.Czas, 35, 70, "s");
+        S("świeży ogień, cała procedura", b.Czas, 12, 25, "s");
+        var c = Gas(0.5, true, false); var d = Gas(0.5, true, true);
+        S("rozwinięty ogień, sam zawór", c.Czas, 90, 180, "s");
+        S("rozwinięty ogień, cała procedura", d.Czas, 30, 60, "s");
+        var e = Gas(1, true, true, 10); var f = Gas(1, true, false, 10); var g = Gas(1, true, true, 25);
+        S("pełny ogień, 10 s zwłoki, cała procedura: silnik zostaje", e.Silnik ? 1 : 0, 0, 0);
+        S("pełny ogień, 25 s zwłoki, cała procedura też nie ratuje silnika", g.Silnik ? 1 : 0, 1, 1);
+        S("pełny ogień, 10 s zwłoki, sam zawór: silnik odpada", f.Silnik ? 1 : 0, 1, 1);
+        S("pełny ogień, 25 s zwłoki: skrzydło jeszcze całe", g.Skrzydlo ? 1 : 0, 0, 0);
+        S("wyciek oleju wydłuża gaszenie samym zaworem", Gas(0.15, true, false, 0, true).Czas - a.Czas, 5, 60, "s");
+    }
+
     public static void Uruchom(Geometria geo)
     {
         Console.WriteLine("F1. pożar silnika: odcięcie paliwa i chorągiewka gasi, zignorowany przepala skrzydło");
@@ -114,8 +147,8 @@ static class AwarieFTest
         double p20 = y.PozarSilnika[0];
         S("pożar rośnie, gdy paliwo idzie", p20, 0.2, 0.4);
         y.K.Ustaw(I("FE_PAL_SIL_L"), 0); y.K.Ustaw(I("CHOR_OSL_L"), 1); y.K.Ustaw(I("CHOR_L"), 1); y.K.Ustaw(I("ZAP_L"), 0);
-        Krok(s, y, 40);
-        S("po odcięciu paliwa pożar gaśnie", y.PozarSilnika[0], 0, 0);
+        Krok(s, y, 60);
+        S("po pełnej procedurze pożar gaśnie", y.PozarSilnika[0], 0, 0);
         S("po ugaszeniu osłona zostaje osmolona", y.Osmolenie[0], 0.05, 1);
         S("druga osłona czysta", y.Osmolenie[1], 0, 0);
         S("awaria zdjęta z listy", y.Awarie.Contains(Awaria.PozarSilnikaL) ? 1 : 0, 0, 0);
@@ -124,6 +157,8 @@ static class AwarieFTest
         y.Wywolaj(Awaria.PozarSilnikaP, s);
         Krok(s, y, 200);
         S("zignorowany pożar: skrzydło urwane w ok. 3 min", s.Urwane[1] ? 1 : 0, 1, 1);
+
+        GaszenieSilnika(geo);
 
         Console.WriteLine("F2. pożar w kadłubie: gaśnica gasi, bez gaśnicy nie; zwarcie prądnicy przy wzbudzeniu ON");
         (s, y) = Nowy(geo, true);
