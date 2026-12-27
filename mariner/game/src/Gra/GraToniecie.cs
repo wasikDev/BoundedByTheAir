@@ -38,6 +38,7 @@ public partial class Gra
             podWoda[i] = pod;
         }
         toniecieZnane = true;
+        if (matBabli != null) { float jas = Mathf.Clamp(swiat.SwiatloNieba.Luminance * 1.5f, 0.03f, 1); matBabli.AlbedoColor = new Color(0.9f * jas, 0.95f * jas, 0.97f * jas, 0.4f); }   // nieoświetlony materiał: w nocy ciemny
         for (int i = bable.Count - 1; i >= 0; i--)
         {
             var (p, k) = bable[i]; if (czasGry > k) p.Emitting = false;
