@@ -3,7 +3,7 @@
 Tablicę przestawia `tools/models/tablica_3d.py`: zegary, szkła i śruby z `KOKPIT_1_0.glb` trafiają w miejsca z instrukcji PBM-3D razem z węzłami
 wskazówek, a tabliczki, boczne pola, lampy fluorescencyjne i blokada wyrzutników idą do `game/assets/kokpit/TABLICA.glb`.
 
-Kolejność po nowym modelu kokpitu: `kokpit_1_0.py` → `kokpit_1_0_ruchome.py` → `pulpit_osprzet.py` → `tablica_3d.py` → import w Godocie →
+Kolejność po nowym modelu kokpitu: `kokpit_1_0.py` → `kokpit_1_0_ruchome.py` → `pulpit_osprzet.py` → `tablica_3d.py` → `boki_3d.py` → import w Godocie →
 `--wiz-json` → `nadruki_pilotow.py`. Położenia zmienia się w tabeli `MIEJSCA`, ale na świeżym `KOKPIT_1_0.glb`: drugie uruchomienie nie rusza zegarów.
 
 ## Źródło
@@ -50,4 +50,3 @@ Usunięte, bo PBM-3D ich nie ma: horyzont 2. pilota, wskaźnik ślepego lądowan
 - Kształt, średnica, miejsce i jasność lamp fluorescencyjnych. Punkt światła w grze stoi 23 cm przed tablicą, bo gra nie liczy odbić.
 - Opis i kolejność kolorów lampek progu (BELOW, ON LIMIT, ABOVE).
 - Żyrokompas (6) ma pełną różę zamiast okienka z podziałką, a kompasy zdalne jedną wskazówkę-gwiazdę: zostały tarcze z poprzedniego modelu.
-- Pola przy burtach są częściowo zasłonięte skrzynkami CABIN AIR.

@@ -234,7 +234,7 @@ w jednej klatce (reset, dołączenie do gry) = cisza. Odsłuch: `testy: dotnet r
 - **IFF**: przełącznik 1 zasilanie (obwód D9), 2 nadawanie, tryb = kod dnia z rozkazu (1–4), 3 DESTRUCT niszczy urządzenie na resztę lotu.
   Po kontakcie, wracając w 25 Mm od bazy, baza sprawdza IFF; bez poprawnej odpowiedzi — alarm (odwołany, gdy IFF odpowie).
 - **Szyby**: woda z rozbryzgu przy rozbiegu (12–80 kt) i z chmur nad 0 °C, szron w chmurze poniżej 0 °C. Wycieraczki (pulpit 5, prąd)
-  zbierają wodę; szron zdejmuje ciepłe powietrze z nagrzewnicy mechanika przez kratki CABIN AIR (grzania szyb prądem PBM-3D nie ma). Pilot widzi krople/szron i pióra wycieraczek
+  zbierają wodę; szron zdejmuje ciepłe powietrze z nagrzewnicy mechanika przez wywietrznik na prawej burcie (grzania szyb prądem PBM-3D nie ma). Pilot widzi krople/szron i pióra wycieraczek
   na ekranie (model gry nie ma jeszcze wycieraczek `PIV_WYCIER_*` — są dopiero w RC4); silnik wycieraczek słychać.
 - **Rurka Pitota**: w chmurze poniżej 0 °C bez grzania zamarza w ok. 1,5 min — prędkościomierz opada do zera; grzanie odtyka w ok. 20 s.
   Są dwie rurki z osobnymi bezpiecznikami `BEZP_PITOT_L/P` (pulpit 25): lewa dla 1. pilota, prawa dla 2. pilota.
@@ -280,24 +280,19 @@ o 16–27 mm i dawny promień (z nieruchomych oczu) trafiał o tyle wyżej niż 
 
 ## Osprzęt przy fotelach pilotów (2026-12-23, `Sim/KabinaPiloci.cs`, `Gra/KokpitPiloci.cs`)
 
-Bryły są w modelu od kokpitu 1.0, ale były scalone ze ścianami. `tools/models/kokpit_1_0_ruchome.py` wydziela je jako osie `PIV_*`;
-**uruchomić po każdym przebudowaniu `KOKPIT_1_0.glb`** skryptem `kokpit_1_0.py`. Każdy pilot ma własny komplet:
+Od 2026-12-27 w układzie PBM-3D: model i źródło w [BOKI.md](BOKI.md). Każdy pilot ma własny komplet:
 
 | Element | Id (`_L` / `_P`) | Działanie |
 |---|---|---|
-| CABIN AIR | `NAWIEW` | otwarta kratka przyspiesza odszranianie szyb ciepłym powietrzem z nagrzewnicy (obie zamknięte: 20 % tempa) |
-| PANEL LIGHTS, pokrętło | `TABL_JASNOSC` | jasność światła tablicy tego pilota (zasilanie: `BEZP_TABLICA`, pulpit 12, i obwód D1) |
-| PANEL LIGHTS, dwa przełączniki | `TABL_BIALE`, `TABL_CZERW` | światło białe (domyślnie ON) i czerwone; oba naraz = białe |
-| INTERPHONE, pokrętło bliżej fotela | `STACJA` | głośność interkomu (dawne pokrętło na płytce pod skrzynką obraca się razem z nim) |
-| INTERPHONE, pokrętło dalej | `ICS_RADIO` | głośność odbiorników ARA w słuchawkach |
-| INTERPHONE, wtyczki | `WTYK_TEL`, `WTYK_MIC` | bez wtyczki słuchawek nie słychać ARA ani brzęczyka; bez mikrofonu przycisk na wolancie nie nadaje |
+| Wywietrznik (tylko prawa burta) | `NAWIEW_P` | otwarty przyspiesza odszranianie szyb ciepłym powietrzem z nagrzewnicy (zamknięty: 20 % tempa) |
+| Skrzynka interkomu, gałka | `STACJA` | głośność interkomu i odbiorników ARA w słuchawkach (ARA pełna od połowy skali) |
+| Skrzynka interkomu, wtyczki | `WTYK_TEL`, `WTYK_MIC` | bez wtyczki słuchawek nie słychać ARA ani brzęczyka; bez mikrofonu przycisk na wolancie nie nadaje |
 | Czerwony przycisk na wolancie | `WOLANT_PRZYCISK` | nadawanie przez interkom; działa, gdy suwak interkomu nie stawia tego pilota na ATA |
 | SPOTLIGHT, oprawa lampki | `REFL_…_EL` | pochylenie; obrót (`REFL_…_AZ`) łapie się za wspornik |
 | Klamki prowadnicy okna | `SZYBKA` | przesuwają boczną szybkę |
 
-Przypuszczenia (brak źródła): podział ról dwóch pokręteł i dwóch wtyczek, znaczenie dwóch przełączników pod PANEL LIGHTS, rola
-przycisku na wolancie, wpływ kratek na szron, położenie i jasność światła tablicy. Bez funkcji zostają: dźwignia przy siedzisku fotela,
-okrągłe dysze nisko na burtach i trzy czarne gałki na burcie za fotelami.
+Przypuszczenia: podział ról wtyczek, wpływ wywietrznika na szron, jedna gałka dla interkomu i ARA; reszta w [BOKI.md](BOKI.md). Bez funkcji zostają:
+dźwignia przy siedzisku fotela, okrągłe dysze nisko na burtach i trzy czarne gałki na burcie za fotelami.
 
 ## Wieżyczki (2026-12-27, `Sim/KabinaWieze.cs`, `Gra/KokpitWieze.cs`, `Gra/GraWiezyczki.cs`)
 
@@ -311,6 +306,9 @@ okrągłe dysze nisko na burtach i trzy czarne gałki na burcie za fotelami.
 | `CELOWNIK` | GUN SIGHT | ON | siatka celownika gaśnie |
 | `BRON` | GUNS | ON | spust nie działa |
 | `LAMPA` | DOME LIGHT | OFF | lampka nad skrzynkami |
+| `ZAWOR` | GUN CHARGER: SAFE / FIRE | FIRE | SAFE: po wciśnięciu gałki zamki zostają z tyłu |
+| `NAPNIJ` | czarna gałka zaworu (wciskana) | puszczona | napina oba km naraz ciśnieniem z instalacji |
+| `LUSKA_L`, `LUSKA_P` | okna LEFT GUN, RIGHT GUN | | kliknięcie wyjmuje utkwioną łuskę, tylko przy zamku z tyłu |
 
 - Alt (trzymany) = puszczony czuwak rękojeści: pompa i lufy stają, spust jest martwy, LPM klika środkiem ekranu. Bez Altu LPM tylko strzela.
 - Bot, który siada do wyłączonej wieżyczki, sam załącza ją po kolei (co 0,7 s). Lampki nie rusza.
@@ -319,4 +317,8 @@ okrągłe dysze nisko na burtach i trzy czarne gałki na burcie za fotelami.
 - Zgadnięte: układ dla dziobowej i ogonowej (rysunek jest tylko dla grzbietowej), wymiary i pochylenie skrzynek, skala ciśnieniomierza 0–1500 psi, dźwignia blokady na lewej
   skrzynce i jej tabliczka, pałąki przy GUNS, trasy przewodów,
   tempo wzrostu i ucieczki ciśnienia, tolerancja blokady. Przyciski RESET to na razie atrapy, a brak blokady przy starcie i wodowaniu nic nie psuje.
+- Napinanie i zacięcia (AN 01-35EE-1, s. 67: zawór nad lewym kolanem, SAFE zostawia zamek z tyłu do usunięcia zacięcia; `Sim/Km.cs`):
+  każda lufa zacina się osobno, druga strzela dalej. Niewypał usuwa samo napięcie (R albo gałka). Urwana łuska: SAFE, gałka, łuska ręką, FIRE, gałka.
+  Taśma założona po opróżnieniu też czeka na napięcie. Jedno napięcie bierze 13% ciśnienia, poniżej 55% gałka nie działa.
+- Zgadnięte przy napinaniu: kształt zaworu i okien komór (instrukcja ich nie rysuje), czasy (0,9 s napięcie, 1,5 s łuska, bot 7 s), udział łusek (25%, przy gorącej lufie 45%), pobór ciśnienia.
 - Dziobowa ma jeszcze stary model km, więc skrzynki leżą na pomoście między nimi.
