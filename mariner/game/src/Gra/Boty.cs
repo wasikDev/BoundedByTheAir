@@ -117,6 +117,7 @@ public partial class Gra
         if (wersja != wersjaBotow) { wersjaBotow = wersja; siec.WyslijListe(); }
     }
 
+    double wiezaPrzel;   // kiedy bot może ruszyć następny przełącznik wieżyczki
     /// <summary>Host, w klatce: strzelcy-boty celują (wzrok = kierunek lufy; Gra.AktualizujBron obraca km) i strzelają.</summary>
     void BotyStrzelcy(double dt)
     {
@@ -148,6 +149,7 @@ public partial class Gra
                 if (g.StartsWith("WAIST")) { var (a2, e2) = OknoWlazu(az, el, g == "WAIST_L"); if (Mathf.Abs(a2 - az) > 0.03f || Mathf.Abs(e2 - el) > 0.03f) return false; }
                 return sys.WiezaZasilana(g);
             }
+            if (czasGry >= wiezaPrzel && sys.DoPrzygotowaniaWiezy(g) is int prz && prz >= 0) { siec.UstawElement(prz, 1); wiezaPrzel = czasGry + 0.7; }   // gotuje wieżyczkę zostawioną z wyłączonymi przełącznikami
             b.Spoczynek = g.StartsWith("WAIST") && !boty.BurtowiGotowi;
             var (kier, spust, obsl) = bs.Krok(dt, wylot, sim.V, sys.CeleStrzelcow, km.Km, Mozna);
             if (obsl) km.Km.Obsluga();

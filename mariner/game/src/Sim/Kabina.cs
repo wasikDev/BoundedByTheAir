@@ -182,6 +182,7 @@ public static partial class Kabina
         DodajLampki();    // KabinaLampki.cs — na końcu, żeby nie przesuwać indeksów starszych elementów
         DodajBombardiera();   // KabinaBombardier.cs
         DodajPilotow();   // KabinaPiloci.cs
+        DodajWieze();     // KabinaWieze.cs
         ZbudujObwody();   // KabinaObwody.cs — po wszystkich stanowiskach
     }
 

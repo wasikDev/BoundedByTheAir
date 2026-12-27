@@ -114,7 +114,8 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 - Przelot: ok. 33,5 inHg / 2150 obr/min, 140 kt; oszczędnie 32 / 1975 (między 1975 a 2150 śmigło drga, nie zostawać). **Klapy ≤ 108 kt, Vne 210 kt.** Obroty > 3100 niszczą silnik.
 - **Siła na sterach:** do ok. 115 kt (wysokość) / 125 kt (lotki, kierunek) jeden pilot wychyla ster do oporu; szybciej ster
   „ciężki” — wychylenie maleje z kwadratem prędkości. **Obaj piloci naraz** dodają siły, **trymer** zdejmuje je całkiem. Wolant, kolumna
-  i pedały ruszają się razem ze sterami (W/S/A/D, Q/E). Autopilot steruje siłą, więc szybko jest słabszy — nie polegaj na nim w 200 kt.
+  i pedały ruszają się razem ze sterami (W/S/A/D, Q/E). Autopilot ma siłę jednego pilota: wytrymuj samolot, zanim go włączysz;
+  bez skrzydła nie da rady.
 - Dodanie gazu zadziera nos (przy klapach 20° i pełnej mocy ok. 7–8° steru): przy starcie z wody od razu trymer albo drążek.
 - Kurs dostajecie od nawigatora (kurs rzeczywisty = kompas przy deklinacji ustawionej na 8° E).
 - Wodowanie: pod wiatr (wiatr 070°), klapy dopiero poniżej 108 kt, podejście 95–100 kt, opadanie najwyżej 200 ft/min, przyziemienie ok. 80 kt.
@@ -277,6 +278,9 @@ Wyjść można zawsze: na wodzie i w locie, silniki i kotwica nie mają znaczeni
   grzbiet 360°, −20…+80°; ogon ±75°, −45…+65°. Oko jest za szybką celownika i jedzie razem z wieżyczką.
 - **LPM** — ogień z dwóch km .50 naraz (lufy na zmianę), **R** — przeładowanie/zacięcie jak przy burcie.
   800 naboi na wieżyczkę, uzupełnienie 25 s. Przerywacz nie da strzelić w nasz własny płatowiec (napis na dole ekranu).
+- **Alt (trzymaj)** = puszczone rękojeści: wieżyczka staje, spust nie działa, a **LPM** klika przełączniki kropką na środku ekranu.
+  Po puszczeniu Altu wzrok wraca na celownik. Pod km są dwie skrzynki: PUMP i LANDING LOCK (lewa), DOME LIGHT, GUN SIGHT, GUNS i MAIN POWER (prawa).
+  Siadasz do gotowej wieżyczki. Gdy coś jest wyłączone, powód stoi na dole ekranu. Blokada (LOCK) wchodzi tylko przy lufach złożonych.
 - Napęd jest elektryczny: przerwany kabel wieżyczki (albo główna wiązka dla grzbietowej i ogonowej) = wieżyczka stoi,
   aż mechanik naprawi (J).
 
