@@ -197,6 +197,13 @@ public class BotPilot
 
     void Przestaw(Systemy y, string id, float v) { int i = Kabina.I(id); if (y.K.W[i] != v && y.K.Ustaw(i, v)) Dlon?.Invoke(i); }
 
+    /// <summary>Przełącznik chorągiewki jest pod klapką: bez jej podniesienia Ustaw nic nie robi (do 2026-12-27 bot meldował chorągiewkę, a śmigło dalej wiatrakowało).</summary>
+    void Choragiewka(Systemy y, int i)
+    {
+        Przestaw(y, i == 0 ? "CHOR_OSL_L" : "CHOR_OSL_P", 1);
+        Przestaw(y, i == 0 ? "CHOR_L" : "CHOR_P", 1);
+    }
+
     void Przejmij(Samolot s, Systemy y)
     {
         skretRozkaz = false; Steruje = true; inicjacje = s.Inicjacje;
@@ -245,12 +252,18 @@ public class BotPilot
         {
             string id = i == 0 ? "PRZEP_L" : "PRZEP_P";
             stoiT[i] = y.Dziala[i] ? 0 : stoiT[i] + Co;
+            int chor = Kabina.I(i == 0 ? "CHOR_L" : "CHOR_P");
+            if (y.PozarSilnika[i] > 0 && y.K.Poz(chor) == 0)
+            {   // pali się: śmigło w chorągiewkę od razu, wiatrakujące pompuje olej do ognia
+                Choragiewka(y, i);
+                y.Meldunki.Add($"Drugi pilot: {(i == 0 ? "lewy" : "prawy")} się pali, śmigło w chorągiewkę.");
+            }
             if (!y.Dziala[i])
             {   // wiatrakujące śmigło hamuje: gdy przez to brakuje prędkości, w chorągiewkę (z obu stojących żadnego: liczy się ponowny rozruch)
                 string ch = i == 0 ? "CHOR_L" : "CHOR_P";
                 if (y.Dziala[1 - i] && stoiT[i] >= CzasChoragiewki && s.IasKt < VChoragiewka && y.K.Poz(Kabina.I(ch)) == 0)
                 {
-                    Przestaw(y, ch, 1);
+                    Choragiewka(y, i);
                     y.Meldunki.Add($"Drugi pilot: {(i == 0 ? "lewe" : "prawe")} śmigło w chorągiewkę, brakuje prędkości.");
                 }
                 continue;

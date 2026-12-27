@@ -169,15 +169,16 @@ public partial class EfektyWyciekow : Node3D
             float pozar = t[i == 0 ? Tel.PozarL : Tel.PozarP];
             Ustaw(olej[i], (maska & (i == 0 ? Tel.EfOlejL : Tel.EfOlejP)) != 0 || zycieOl < 0.7f);
             Ustaw(paliwo[i], zyciePal < 0.7f && pozar <= 0);
-            ogien[i].Ustaw(pozar > 0.05f ? 0.55f + 0.45f * Mathf.Clamp(pozar, 0, 1) : 0);
-            Ustaw(zar[i], pozar > 0.05f);
+            // dogasający ogień maleje do małego płomyka zamiast zniknąć przy 5 % (2026-12-27; wielkości zgadnięte)
+            ogien[i].Ustaw(pozar <= 0.01f ? 0 : pozar < 0.15f ? Mathf.Lerp(0.2f, 0.62f, pozar / 0.15f) : 0.55f + 0.45f * Mathf.Clamp(pozar, 0, 1));
+            Ustaw(zar[i], pozar > 0.03f);
             Ustaw(dymSil[i], pozar > 0);
         }
         Ustaw(paliwoKad, (maska & Tel.EfPaliwoKad) != 0);
         // dźwięki: ogień silnika/kadłuba, syk paliwa (przewód, zbiornik, zrzut)
         for (int i = 0; i < 2; i++)
         {
-            Gra(ogienDzw[i], t[i == 0 ? Tel.PozarL : Tel.PozarP] > 0.05f);
+            Gra(ogienDzw[i], t[i == 0 ? Tel.PozarL : Tel.PozarP] > 0.01f);
             Gra(sykDzw[i], paliwo[i].Wl);
         }
         Gra(ogienKadDzw, t[Tel.PozarKad] > 0.1f);

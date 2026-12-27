@@ -14,6 +14,25 @@ public partial class Systemy
     /// <summary>Ślady pożaru na osłonie i gondoli, 0..1: rosną, dopóki się pali, zostają po ugaszeniu do naprawy (F8, nowa misja). Tylko wygląd.</summary>
     public readonly double[] Osmolenie = new double[2];
     readonly double[] pozarPelnyCzas = new double[2];
+    // Gaszenie silnika (2026-12-27, user: „wystarczy odciąć paliwo i gaśnie w 2 s”). Zawór OFF zatrzymuje dopływ, ale dopala się paliwo z przewodów
+    // i olej, który pompuje obracające się śmigło. AN 01-35ED-1 (IV-4): śmigło w chorągiewkę, paliwo odciąć, osłony zamknąć; iskrowniki dopiero, gdy
+    // śmigło stanie. Osobnej procedury pożaru silnika ani gaśnic w gondolach instrukcja nie podaje. Wszystkie liczby niżej są ZGADNIĘTE.
+    public const double PozarResztka = 12;         // s: tyle ogień nie słabnie po odcięciu, bo dopala się paliwo z przewodów
+    public const double PozarSamGasnie = 300;      // s: 100 % → 0 przy samym zaworze OFF (śmigło wiatrakuje, osłony otwarte, do 120 kt)
+    public const double PozarSmigloStoi = 3;       // × szybciej, gdy śmigło stoi (nie pompuje oleju)
+    public const double PozarOslony = 1.5;         // × szybciej przy zamkniętych osłonach (mniej powietrza)
+    public const double PozarOlej = 0.6;           // × wolniej, gdy z trafionego silnika cieknie olej i śmigło go pompuje
+    public const double PozarNiszczy = 0.85;       // od takiego ognia liczy się czas do przepalenia łoża silnika i dźwigara
+    readonly double[] pozarResztka = new double[2]; // s dopalania, które zostało po odcięciu
+    readonly bool[] pozarOdciety = new bool[2];
+    /// <summary>Śmigło (prawie) stoi: chorągiewka, zatarcie albo urwany silnik — pompa oleju nie karmi ognia.</summary>
+    public static bool SmigloStoi(Samolot s, int i) => s.SilnikUrwany[i] || s.Silniki[i].ObrotySilnika < 300;
+    /// <summary>Czego jeszcze brakuje, żeby ogień szybko zgasł (po odcięciu paliwa); pusty tekst = wszystko zrobione.</summary>
+    public string PozarBrakuje(Samolot s, int i)
+    {
+        bool smiglo = !SmigloStoi(s, i) && !K.Wl(i_(i == 0 ? "CHOR_L" : "CHOR_P")), oslony = Oslony[i] >= 0.2 && Pz(i == 0 ? "FE_OSLONY_L" : "FE_OSLONY_P") != 0;
+        return smiglo && oslony ? "śmigło w chorągiewkę (pilot), osłony CLOSE (mechanik)" : smiglo ? "śmigło w chorągiewkę (pilot)" : oslony ? "osłony CLOSE (mechanik)" : "";
+    }
     public double PozarKadluba;                               // 0..1
     public int PozarMiejsce = -1;                             // indeks w MiejscaPozaru
     public bool ZrzutTrwa;                                    // do efektów (smuga paliwa)
@@ -110,8 +129,8 @@ public partial class Systemy
     {
         switch (a)
         {
-            case Awaria.PozarSilnikaL: PozarSilnika[0] = Math.Max(PozarSilnika[0], 0.15); Meldunki.Add("POŻAR LEWEGO SILNIKA! Paliwo odciąć, chorągiewka, zapłon OFF! (gaśnicą ręczną silnika nie ugasisz)"); break;
-            case Awaria.PozarSilnikaP: PozarSilnika[1] = Math.Max(PozarSilnika[1], 0.15); Meldunki.Add("POŻAR PRAWEGO SILNIKA! Paliwo odciąć, chorągiewka, zapłon OFF! (gaśnicą ręczną silnika nie ugasisz)"); break;
+            case Awaria.PozarSilnikaL: PozarSilnika[0] = Math.Max(PozarSilnika[0], 0.15); pozarResztka[0] = PozarResztka; Meldunki.Add("POŻAR LEWEGO SILNIKA! Paliwo odciąć, chorągiewka, osłony zamknąć! (gaśnicą ręczną silnika nie ugasisz)"); break;
+            case Awaria.PozarSilnikaP: PozarSilnika[1] = Math.Max(PozarSilnika[1], 0.15); pozarResztka[1] = PozarResztka; Meldunki.Add("POŻAR PRAWEGO SILNIKA! Paliwo odciąć, chorągiewka, osłony zamknąć! (gaśnicą ręczną silnika nie ugasisz)"); break;
             case Awaria.PozarKadluba: if (PozarMiejsce < 0) ZapalKadlub(LosowyZrodlowy()); break;
             case Awaria.KlapyUszkodzone: K.Ustaw(i_("BEZP25_1"), 0); Meldunki.Add($"Klapy uszkodzone przy {s.IasKt:F0} kt — zaklinowane na {s.KlapyKat * 100:F0}%!"); break;
             case Awaria.PrzeciekKadluba: if (PrzeciekMiejsce < 0) Przebij(1, 6); break;
@@ -139,7 +158,7 @@ public partial class Systemy
     void NaprawF(Samolot s)
     {
         Array.Clear(skrzydloStracone); Array.Clear(silnikStracony); Array.Clear(gondolaStracona); Array.Clear(ubytekSilnika); Array.Clear(ubytekGondoli); Array.Clear(SilnikZniszczony); KadlubRozbity = false; UderzenieZalogi = szczytDna = 0;
-        Array.Clear(PozarSilnika); Array.Clear(Osmolenie); Array.Clear(pozarPelnyCzas); PozarKadluba = 0; PozarMiejsce = -1; pozarKadPelnyCzas = 0;
+        Array.Clear(PozarSilnika); Array.Clear(Osmolenie); Array.Clear(pozarPelnyCzas); Array.Clear(pozarResztka); Array.Clear(pozarOdciety); PozarKadluba = 0; PozarMiejsce = -1; pozarKadPelnyCzas = 0;
         for (int i = 0; i < 4; i++) Gasnice[i] = PojemnoscGasnic[i];
         Array.Clear(Woda); Array.Clear(Przeciek); Array.Clear(zalatane); PrzeciekMiejsce = -1; uszczelnianie = 0;
         inicjacje = -1;
@@ -257,21 +276,36 @@ public partial class Systemy
                 continue;
             }
             Osmolenie[i] = Math.Min(1, Osmolenie[i] + dt * (0.005 + 0.02 * PozarSilnika[i]));   // zgadnięte: pół minuty małego ognia ok. 0,25, pełne po ok. 1,5 min
-            // pożar karmi paliwo pod ciśnieniem (zawór silnika otwarty albo silnik pracuje); pęd powietrza pomaga zdmuchnąć
+            // pożar karmi paliwo pod ciśnieniem (zawór silnika otwarty); po odcięciu dopala się reszta i olej
             int zr = ZrodloSilnika(i);
-            bool karmiony = Dziala[i] || zr >= 0 && ZbiornikGal[zr] > 0.5;
-            if (karmiony) PozarSilnika[i] = Math.Min(1, PozarSilnika[i] + dt / 150);
-            else PozarSilnika[i] = Math.Max(0, PozarSilnika[i] - dt / 45 * (1 + Math.Max(0, s.IasKt - 120) / 60) * (Oslony[i] < 0.2 ? 1.3 : 1));
+            bool karmiony = zr >= 0 && ZbiornikGal[zr] > 0.5;
+            if (karmiony) { PozarSilnika[i] = Math.Min(1, PozarSilnika[i] + dt / 150); pozarResztka[i] = PozarResztka; pozarOdciety[i] = false; }
+            else if (pozarResztka[i] > 0)
+            {
+                pozarResztka[i] -= dt;
+                if (!pozarOdciety[i])
+                {
+                    pozarOdciety[i] = true;
+                    string brak = PozarBrakuje(s, i);
+                    Meldunki.Add($"Paliwo {st} silnika odcięte, dopala się reszta i olej." + (brak == "" ? "" : $" Żeby zgasło szybciej: {brak}."));
+                }
+            }
+            else
+            {   // pęd powietrza zdmuchuje: ponad 120 kt do 1,75 × (210 kt, nurkowanie)
+                bool stoi = SmigloStoi(s, i), olej = Awarie.Contains(i == 0 ? Awaria.WyciekOlejuL : Awaria.WyciekOlejuP);
+                double tempo = (stoi ? PozarSmigloStoi : olej ? PozarOlej : 1) * (Oslony[i] < 0.2 ? PozarOslony : 1) * (1 + Math.Clamp((s.IasKt - 120) / 120, 0, 0.75));
+                PozarSilnika[i] = Math.Max(0, PozarSilnika[i] - dt / PozarSamGasnie * tempo);
+            }
             TempGlowic[i] = Math.Max(TempGlowic[i], 150 + 250 * PozarSilnika[i]);
             if (PozarSilnika[i] > 0.5 && Dziala[i]) Zuzycie[i] += dt / 150;
-            if (PozarSilnika[i] >= 1) pozarPelnyCzas[i] += dt; else pozarPelnyCzas[i] = Math.Max(0, pozarPelnyCzas[i] - dt);
+            if (PozarSilnika[i] >= PozarNiszczy) pozarPelnyCzas[i] += dt; else pozarPelnyCzas[i] = Math.Max(0, pozarPelnyCzas[i] - dt);
             if (pozarPelnyCzas[i] > 35 && !s.SilnikUrwany[i]) { s.UrwijSilnik(i); Meldunki.Add($"Pożar przepalił łoże — {(i == 0 ? "lewy" : "prawy")} silnik odpadł! Gondola dalej się pali."); }
             if (pozarPelnyCzas[i] > 60 && !s.UrwaneCale[i]) { s.Urwij(i, true); Meldunki.Add($"Pożar przepalił dźwigar — całe {(i == 0 ? "lewe" : "prawe")} skrzydło odpadło!"); }   // silnik wisi przy kadłubie, więc przepala się nasada
             if (PozarSilnika[i] <= 0) { Awarie.Remove(i == 0 ? Awaria.PozarSilnikaL : Awaria.PozarSilnikaP); Meldunki.Add($"Pożar {st} silnika ugaszony."); }
             else
             {
-                if (PozarMiejsce < 0 && GasnicaWReku()) Melduj("gasnica_silnik", "Gaśnicą ręczną nie ugasisz silnika — gondola jest na skrzydle, poza zasięgiem. Zawór paliwa OFF, chorągiewka, zapłon OFF; ogień zdmuchnie pęd powietrza.", 20);
-                Melduj($"pozar{i}", $"Pali się {(i == 0 ? "lewy" : "prawy")} silnik ({PozarSilnika[i] * 100:F0}%)!{(karmiony ? " Paliwo wciąż idzie — zawór OFF!" : "")}", 20);
+                if (PozarMiejsce < 0 && GasnicaWReku()) Melduj("gasnica_silnik", "Gaśnicą ręczną nie ugasisz silnika — gondola jest na skrzydle, poza zasięgiem. Zawór paliwa OFF, śmigło w chorągiewkę, osłony CLOSE; resztę zdmuchnie pęd powietrza.", 20);
+                Melduj($"pozar{i}", $"Pali się {(i == 0 ? "lewy" : "prawy")} silnik ({PozarSilnika[i] * 100:F0}%)!{(karmiony ? " Paliwo wciąż idzie — zawór OFF!" : PozarBrakuje(s, i) is { Length: > 0 } co ? $" Dopala się olej: {co}." : " Ogień słabnie.")}", 20);
             }
         }
 

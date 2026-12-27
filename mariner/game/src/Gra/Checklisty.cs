@@ -84,8 +84,9 @@ public partial class Checklisty : CanvasLayer
         ("AWARIE", """
             SILNIK STAJE: gaz zamknąć, CHORĄGIEWKA (osłona, pulpit 17/21),
               zapłon OFF, mieszanka IDLE CUT-OFF, trymer kierunku na sprawny
-            POŻAR SILNIKA: chorągiewka, paliwo silnika OFF (mechanik),
-              gaśnica stała — mechanik; nie włączać ponownie
+            POŻAR SILNIKA: paliwo silnika OFF i osłony CLOSE (mechanik),
+              CHORĄGIEWKA (pilot), zapłon OFF, gdy śmigło stanie;
+              nie włączać ponownie; gaśnicy w gondoli nie ma
             POŻAR W KADŁUBIE: gaśnica ręczna (bombardier, mechanik, przejście)
             PRĄD: woltomierz < 24 V — mechanik: prądnice, agregat
             KADŁUB PRZECIEKA: pompa zęzowa, czopy, lekko na nos w górę
