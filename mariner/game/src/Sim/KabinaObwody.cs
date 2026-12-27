@@ -1,47 +1,57 @@
-// Wyłączniki obwodów na tablicy mechanika (AN 01-35ED-1 rys. 28-22): górny rząd G1–G14, dolny D1–D10.
-// Nazwy z listy wyłączników obwodów w AN (start, noc); przypisanie do miejsc na tablicy i do odbiorników — przypuszczalne.
-// D8–D10 w samolocie były puste; w grze (2026-12-20) niosą wyłączniki pulpitu pilotów dodanych w PR 155 (założenie gry, C).
-// D4/D5 (pompy w skrzydłach), D8 (celownik, P.D.I.) i D9 (interkom, ATA) sprawdzają systemy wprost: na pulpicie PBM-3D nie mają swoich wyłączników.
+// Zasilanie na tablicy elektrycznej mechanika PBM-3D (AN 01-35EE-1, rys. 15): dwanaście wyłączników MAIN BUS (29) i dwadzieścia
+// dwa wyłączniki obwodów (22), górny rząd U1–U11, dolny L1–L11, od lewej.
+// Pewne albo prawdopodobne z fotografii: MAIN BUS 1–3 oraz U1, U2, U5, U6, L1–L5. Pozostałe nazwy pochodzą z listy wyłączników
+// do startu i lotu nocnego (s. 44) i z opisów w tekście instrukcji, ale MIEJSCE każdej z nich przypisała gra. Tabliczki tych pól zostają puste.
 // Wyłączony albo wybity obwód odcina zasilanie: przełączniki z listy „Odcina” przestają działać (StanKabiny.Wl zwraca false,
-// dźwigienka zostaje w swoim położeniu), resztę (oświetlenie, paliwomierze, wieżyczki, osłony) sprawdzają systemy wprost.
+// dźwigienka zostaje w swoim położeniu), resztę (oświetlenie, paliwomierze, osłony) sprawdzają systemy wprost.
 using System;
 
 namespace Mariner.Sim;
 
 public static partial class Kabina
 {
-    public sealed record Obwod(string Nazwa, string[] Odcina, bool Wybijalny = true);
+    public sealed record Obwod(string Nazwa, string[] Odcina);
+
+    /// <summary>MAIN BUS, pola 1–12 od lewej.</summary>
+    public static readonly (string Id, string Nazwa)[] SzynaGlowna =
+    {
+        ("FE_SZ_BOW", "BOW TURRET, wieżyczka dziobowa"), ("FE_SZ_DECK", "DECK TURRET, wieżyczka grzbietowa"), ("FE_SZ_TAIL", "TAIL TURRET, wieżyczka ogonowa"),
+        ("FE_SZ_KUCHNIA", "kuchenka"), ("FE_SZ_RADAR", "radar"),
+        ("FE_SZ_PRZOD", "przód kadłuba: tablica bomb, nagrzewnica, wentylatory"), ("FE_SZ_TYL", "tył kadłuba: zrzut flar"),
+        ("FE_SZ_SKRZ_L", "skrzydło lewe: klapy osłony, odladzacze"), ("FE_SZ_SKRZ_P", "skrzydło prawe: klapy osłony, odladzacze"),
+        ("FE_RADIO", "RADIO POWER, odbiorniki, ATA, IFF"), ("FE_SZ_NADAJNIK", "nadajnik GO-9"), ("FE_SZ_BATERIA", "akumulatory do szyny (POWER BATTERY)"),
+    };
 
     public static readonly Obwod[] Obwody =
     {
-        new("przetwornica prądu zmiennego", new[] { "FE_INWERTER" }),                                         // G1
-        new("silniki osłon silników", new[] { "FE_SZYNA_1" }),                                                // G2
-        new("przekaźniki rozruszników", new[] { "FE_SZYNA_4" }),                                              // G3
-        new("akumulatory", new[] { "FE_AKU" }),                                                               // G4
-        new("silnik klap skrzydeł", new[] { "BEZP_KLAPY" }),                                                    // G5
-        new("prądnica agregatu", new[] { "FE_GEN_POM" }),                                                     // G6
-        new("przód kadłuba (nagrzewnica, wentylatory, wieżyczka dziobowa)", new[] { "FE_SZYNA_7", "FE_SZYNA_9" }), // G7
-        new("zasilanie śmigieł (zmiana skoku)", new[] { "FE_SMIG_L", "FE_SMIG_P" }),                         // G8
-        new("pompy przetłaczające paliwo", new[] { "FE_SZYNA_3" }),                                           // G9
-        new("paliwomierze i lampki paliwa", Array.Empty<string>()),                                           // G10
-        new("przyrządy elektryczne pilotów", new[] { "BEZP_PRZYRZ" }),                                           // G11
-        new("zasilanie radia i nadajników", new[] { "FE_RADIO", "FE_SZYNA_11" }),                             // G12
-        new("zrzut flar (pulpit 22)", new[] { "BEZP_FLARY" }),                                                      // G13
-        new("oświetlenie tablicy mechanika i lampki stanowisk (nawigator, radio, mechanik)", Array.Empty<string>()), // G14
-        new("oświetlenie tablicy pilotów i lampy UV", Array.Empty<string>()),                                 // D1
-        new("oświetlenie przedziałów", new[] { "FE_SZYNA_8" }),                                               // D2
-        new("reflektory lądowania", new[] { "SWIATLA_1", "SWIATLA_2" }),                                      // D3
-        new("skrzydło lewe (pompa w zbiorniku, osłony i chłodnica L)", Array.Empty<string>()),                 // D4
-        new("skrzydło prawe (pompa w zbiorniku, osłony i chłodnica P)", Array.Empty<string>()),                // D5
-        new("tył kadłuba (wieżyczki grzbietowa i ogonowa, kuchenka)", new[] { "FE_SZYNA_12" }),               // D6
-        new("przyrządy nawigatora (kompas zdalny)", new[] { "NAV_KOMPAS_ZAS" }),                              // D7
-        new("celownik bombowy i P.D.I. (przypuszczalnie)", Array.Empty<string>()),                       // D8
-        new("interkom i radio pilotów ATA (przypuszczalnie)", Array.Empty<string>()),              // D9
-        new("grzanie Pitota, wycieraczki, gniazda (przypuszczalnie)", new[] { "WYCIER_L", "WYCIER_P", "BEZP_PITOT_L", "BEZP_PITOT_P", "GNIAZDO_L", "GNIAZDO_P" }), // D10
+        new("FUEL LEVEL, paliwomierze i lampki paliwa", Array.Empty<string>()),                               // U1
+        new("INSTR. PANEL, przyrządy elektryczne pilotów", new[] { "BEZP_PRZYRZ" }),                          // U2
+        new("oświetlenie tablic pilotów i mechanika, lampki stanowisk", Array.Empty<string>()),               // U3
+        new("silnik klap skrzydeł", new[] { "BEZP_KLAPY" }),                                                  // U4
+        new("LANDING LIGHTS, reflektor lewy", new[] { "SWIATLA_1" }),                                         // U5
+        new("LANDING LIGHTS, reflektor prawy", new[] { "SWIATLA_2" }),                                        // U6
+        new("oświetlenie przedziałów", new[] { "FE_POKRETLO_37" }),                                           // U7
+        new("światła zewnętrzne", new[] { "BEZP_SWIATLA" }),                                                  // U8
+        new("zrzut flar", new[] { "BEZP_FLARY" }),                                                            // U9
+        new("celownik bombowy i P.D.I.", Array.Empty<string>()),                                              // U10
+        new("przetwornica prądu zmiennego", new[] { "FE_INWERTER" }),                                         // U11
+        new("STARTER RELAY, przekaźniki rozruszników", new[] { "FE_ROZR_L", "FE_ROZR_P", "FE_CEWKA_L", "FE_CEWKA_P", "FE_POMPKA_L", "FE_POMPKA_P" }),   // L1
+        new("OIL DILUTION, rozrzedzanie oleju", new[] { "FE_ROZRZ_L", "FE_ROZRZ_P" }),                        // L2
+        new("FUEL TRANSFER, pompy przetłaczające", new[] { "FE_ZBIORNIK_L", "FE_ZBIORNIK_P", "FE_PRZETL_START" }),   // L3
+        new("COWL FLAPS LEFT, klapy osłony lewego silnika", Array.Empty<string>()),                           // L4
+        new("COWL FLAPS RIGHT, klapy osłony prawego silnika", Array.Empty<string>()),                         // L5
+        new("prądnica agregatu", new[] { "FE_GEN_POM" }),                                                     // L6
+        new("zasilanie śmigieł (zmiana skoku)", new[] { "FE_SMIG_L", "FE_SMIG_P" }),                          // L7
+        new("interkom i radiostacja pilotów ATA", Array.Empty<string>()),                                     // L8
+        new("IFF (ABK)", new[] { "IFF_1", "IFF_2" }),                                                         // L9
+        new("przyrządy nawigatora (kompas zdalny)", new[] { "NAV_KOMPAS_ZAS" }),                              // L10
+        new("grzanie Pitota, wycieraczki, gniazda", new[] { "WYCIER_L", "WYCIER_P", "BEZP_PITOT_L", "BEZP_PITOT_P", "GNIAZDO_L", "GNIAZDO_P", "FE_GNIAZDO" }),   // L11
     };
 
-    /// <summary>Id przełącznika wyłącznika obwodu o numerze n (0..23): FE_OBW_G1…G14, FE_OBW_D1…D10.</summary>
-    public static string IdObwodu(int n) => n < 14 ? $"FE_OBW_G{n + 1}" : $"FE_OBW_D{n - 13}";
+    public const int ObwPaliwomierze = 0, ObwOswTablic = 2, ObwFlary = 8, ObwCelownik = 9, ObwRozruszniki = 11, ObwPrzetlaczanie = 13, ObwOslonyL = 14, ObwOslonyP = 15, ObwInterkom = 18;
+
+    /// <summary>Id wyłącznika obwodu o numerze n (0..21): FE_OBW_U1…U11, FE_OBW_L1…L11.</summary>
+    public static string IdObwodu(int n) => n < 11 ? $"FE_OBW_U{n + 1}" : $"FE_OBW_L{n - 10}";
 
     /// <summary>Dla każdego elementu kabiny indeks przełącznika obwodu, który go zasila (−1 = żaden).</summary>
     public static int[] ObwodElementu = Array.Empty<int>();
@@ -55,8 +65,9 @@ public static partial class Kabina
                 if (Jest(id)) ObwodElementu[I(id)] = I(IdObwodu(n));
     }
 
-    public const int ObwCelownik = 21, ObwInterkom = 22;   // D8, D9
+    /// <summary>Lampy przedziałów świecą: FLOODLIGHT nie na OFF i obwód U7 włączony.</summary>
+    public static bool OswietleniePrzedzialow(StanKabiny k) => k.Poz(I("FE_POKRETLO_37")) != 3 && ObwodWl(k, 6);
 
-    /// <summary>Obwód n (0..23) włączony.</summary>
+    /// <summary>Obwód n (0..21) włączony.</summary>
     public static bool ObwodWl(StanKabiny k, int n) => k.W[I(IdObwodu(n))] > 0.5f;
 }

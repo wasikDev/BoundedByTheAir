@@ -123,8 +123,8 @@ static class UzbrojenieTest
         U("BOM_ZAMKI", 0); U("BOM_SALWA", 1); Krok(s, y, 0.2); U("BOM_SALWA", 0); Krok(s, y, 4); S("salwa przy zablokowanych zamkach", y.Bomby, 2, 2);
         U("BOM_ZAMKI", 1); U("RYGIEL_BOMB", 0); U("BOM_SALWA", 1); Krok(s, y, 0.2); U("BOM_SALWA", 0); Krok(s, y, 4); S("salwa przy RACK LOCK pilotów", y.Bomby, 2, 2); U("RYGIEL_BOMB", 1);
         U("BOM_SALWA", 1); Krok(s, y, 0.2); U("BOM_SALWA", 0); Krok(s, y, 4); S("salwa: komory puste", y.Bomby, 0, 0);
-        // obwód G7 mechanika
-        U("FE_OBW_G7", 0); Krok(s, y, 0.1); S("obwód G7 OFF: tablica martwa", y.TablicaBomb ? 1 : 0, 0, 0);
+        // MAIN BUS 6 mechanika
+        U("FE_SZ_PRZOD", 0); Krok(s, y, 0.1); S("MAIN BUS 6 OFF: tablica martwa", y.TablicaBomb ? 1 : 0, 0, 0);
         double m = 0; for (int i = 0; i < 4; i++) m += y.BombaJest[i] ? 1 : 0; S("licznik bomb zgodny", m, y.Bomby, y.Bomby);
     }
 }

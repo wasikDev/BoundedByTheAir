@@ -1,5 +1,5 @@
 // Flary spadochronowe zrzucane przyciskami pilotów (pulpit 22, FLARY_1/2 pod osłonami) — do oświetlenia wody przy nocnym
-// wodowaniu i do oznaczania miejsca. Zasilanie: szyna i wyłącznik obwodu mechanika 28-22 G13. Założenia gry (C): po 4 flary
+// wodowaniu i do oznaczania miejsca. Zasilanie: szyna i MAIN BUS 7 (tył kadłuba) oraz obwód U9 mechanika. Założenia gry (C): po 4 flary
 // na wyrzutnię, 1,5 s swobodnego spadania, potem spadochron ok. 4 m/s, pali się 3 min. Liczone u każdego gracza z tego
 // samego stanu kabiny (przejście przełącznika SAFE → ZRZUT), więc nie potrzeba nic w sieci poza przełącznikami.
 using System;
@@ -26,14 +26,14 @@ public partial class Flary : Node3D
 
     public void Aktualizuj(StanKabiny k, float[]? tel, W3 pozSam, W3 vSam, W3 poczatek, double dt, double czas)
     {
-        bool prad = tel != null && tel.Length > Tel.Napiecie && tel[Tel.Napiecie] > 18 && Kabina.ObwodWl(k, 12);
+        bool prad = tel != null && tel.Length > Tel.Napiecie && tel[Tel.Napiecie] > 18 && k.Wl(Kabina.I("FE_SZ_TYL")) && Kabina.ObwodWl(k, Kabina.ObwFlary);
         for (int i = 0; i < 2; i++)
         {
             bool wl = k.W[Kabina.I($"FLARY_{i + 1}")] > 0.5f;
             if (wl && !poprz[i] && !pierwszy)
             {
-                if (!k.Wl(Kabina.I("BEZP_FLARY"))) Komunikat = "Flara nie poszła — wyłącznik FLARE RELEASE (pulpit 25) wysunięty albo obwód G13 u mechanika wyłączony.";
-                else if (!prad) Komunikat = "Flara nie poszła — brak prądu (szyna, bezpiecznik 28-22 G13 u mechanika).";
+                if (!k.Wl(Kabina.I("BEZP_FLARY"))) Komunikat = "Flara nie poszła — wyłącznik FLARE RELEASE (pulpit 25) wysunięty albo obwód U9 u mechanika wyłączony.";
+                else if (!prad) Komunikat = "Flara nie poszła — brak prądu (u mechanika MAIN BUS 7 i bezpiecznik U9).";
                 else if (Zostalo[i] <= 0) Komunikat = $"Wyrzutnia flar {i + 1} pusta.";
                 else { Zostalo[i]--; Zrzuc(pozSam, vSam); Komunikat = $"Flara {i + 1} zrzucona (zostało {Zostalo[i]})."; }
             }

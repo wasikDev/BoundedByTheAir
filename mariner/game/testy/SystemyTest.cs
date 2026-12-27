@@ -139,7 +139,7 @@ static class SystemyTest
         Krok(s, y, 50);
         S("radar po 70 s nadaje", y.RadarNadaje ? 1 : 0, 1, 1);
         S("odległość do bazy (start 50 km, 70 s lotu)", y.BazaOdlM / 1000, 45, 60, "km");
-        y.K.Ustaw(I("FE_SZYNA_10"), 0); Krok(s, y, 1);
+        y.K.Ustaw(I("FE_SZ_RADAR"), 0); Krok(s, y, 1);
         S("wyłącznik szyny radaru: nie nadaje", y.RadarNadaje ? 1 : 0, 0, 0);
     }
 
@@ -268,7 +268,7 @@ static class SystemyTest
         // 11. ręczny rozruch przez gracza-mechanika: pompka w IDLE CUT-OFF, rozrusznik, po zaskoczeniu AUTO RICH
         (s, y) = Nowy(geo, false);
         y.ZimnyStart(s); y.MechanikAI = false;
-        y.K.Ustaw(I("ZAP_L"), 3); y.K.Ustaw(I("FE_BOOST_L"), 1);
+        y.K.Ustaw(I("ZAP_L"), 3); y.K.Ustaw(I("FE_PAL_SIL_L"), 2);
         Krok(s, y, 1, false);
         y.K.Ustaw(I("FE_POMPKA_L"), 1); Krok(s, y, 2, false); y.K.Ustaw(I("FE_POMPKA_L"), 0); y.K.Ustaw(I("FE_ROZR_L"), 1); Krok(s, y, 10, false); y.K.Ustaw(I("FE_ROZR_L"), 0);
         S("z samych akumulatorów nie rusza, jest meldunek", !y.Dziala[0] && y.Meldunki.Exists(m => m.Contains("najpierw agregat")) ? 1 : 0, 1, 1);
@@ -383,13 +383,15 @@ static class SystemyTest
         double a1 = 0; foreach (var z in y2.ZbiornikGal) a1 += z;
         S("wyciek paliwa ponad normalne zużycie", ((sumaPrzed - sumaPo) - (a0 - a1)) * 60, 60, 100, "gal/h");
         S("wyciek: meldunek wskazuje zbiornik", y.Meldunki.Exists(m => m.Contains("cieknie zbiornik")) ? 1 : 0, 1, 1);
-        // przetwornica: główna pada, przyrządy stoją; SPARE przywraca
+        // przetwornica pada, przyrządy stoją; INVERTER OFF na 10 s i ON przywraca
         (s, y) = Nowy(geo, true);
         Krok(s, y, 1);
         y.Wywolaj(Awaria.Przetwornica, s); Krok(s, y, 1);
         S("przetwornica padła: brak prądu przyrządów", y.PradDlaPrzyrzadow ? 1 : 0, 0, 0);
-        y.K.Ustaw(I("FE_INWERTER_WYB"), 1); Krok(s, y, 1);
-        S("SPARE: przyrządy mają prąd", y.PradDlaPrzyrzadow ? 1 : 0, 1, 1);
+        y.K.Ustaw(I("FE_INWERTER"), 0); Krok(s, y, 5); y.K.Ustaw(I("FE_INWERTER"), 1); Krok(s, y, 1);
+        S("INVERTER OFF tylko 5 s: dalej stoi", y.PradDlaPrzyrzadow ? 1 : 0, 0, 0);
+        y.K.Ustaw(I("FE_INWERTER"), 0); Krok(s, y, 11); y.K.Ustaw(I("FE_INWERTER"), 1); Krok(s, y, 1);
+        S("INVERTER OFF 10 s i ON: przyrządy mają prąd", y.PradDlaPrzyrzadow ? 1 : 0, 1, 1);
         // zgaśnięcie silnika: meldunek
         y.Meldunki.Clear();
         y.K.Ustaw(I("ZAP_L"), 0); Krok(s, y, 5);

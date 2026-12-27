@@ -22,7 +22,7 @@ public partial class Kokpit
         (Alarm.OlejTempL, "PIV_FE_INST_5_needle_1", "", 0), (Alarm.OlejTempP, "PIV_FE_INST_18_needle_1", "", 0),
         (Alarm.ObrotyL, "PIV_FE_INST_6_needle_1", "", -1), (Alarm.ObrotyP, "PIV_FE_INST_6_needle_1", "", 1),
         (Alarm.PaliwoCisnL, "PIV_FE_INST_16_needle_1", "", -1), (Alarm.PaliwoCisnP, "PIV_FE_INST_16_needle_1", "", 1),
-        (Alarm.PradnicaL, "PIV_FE_SW_8", "", 0), (Alarm.PradnicaP, "PIV_FE_SW_25", "", 0), (Alarm.Prad, "PIV_FE_SW_23", "", 0),
+        (Alarm.PradnicaL, "NEEDLE_EL3D_08", "", 0), (Alarm.PradnicaP, "NEEDLE_EL3D_25", "", 0), (Alarm.Prad, "NEEDLE_EL3D_23", "", 0),
         // tablica pilotów
         (Alarm.LadowanieL, "PIV_NEEDLE_07_a", "", -1), (Alarm.LadowanieP, "PIV_NEEDLE_07_a", "", 1),
         (Alarm.ObrotyL, "PIV_NEEDLE_08_a", "", 0), (Alarm.ObrotyP, "PIV_NEEDLE_08_b", "", 0),
@@ -30,7 +30,7 @@ public partial class Kokpit
     };
 
     // Tablice mechanika (układ GPT, wspólny z mechanik_gpt.py): początek ramy w układzie modelu, c/s = cos/sin obrotu, lampki (u w prawo od operatora, v w górę).
-    // Ramy F27/F28 i listy lampek są przepisane ze skryptu (lampa_oslonieta); zmiana tam = zmiana tutaj. Głębokość płyty N0 = 0,005.
+    // Rama F27 i lista jej lampek są przepisane ze skryptu (lampa_oslonieta); zmiana tam = zmiana tutaj. Głębokość płyty N0 = 0,005.
     sealed record PanelLampek(Vector3 O, float C, float S, (float U, float V)[] Lampki)
     {
         public Vector3 DirU => new(-C, 0, -S);
@@ -42,16 +42,16 @@ public partial class Kokpit
         (-.0341f, .2519f), (.0327f, .2519f), (-.0341f, .1817f), (.0327f, .1817f), (-.0473f, .0608f), (.0438f, .0608f),
         (-.0500f, -.0365f), (.0500f, -.0365f), (-.0306f, -.2449f), (.0299f, -.2449f),
     });
-    static readonly PanelLampek PanelTablica28 = new(new Vector3(0.421f, 3.32f, 6.951f), 0.98769f, 0.15643f, new[]
+    // tablica elektryczna (tools/models/tablica_el3d.py): u = x − 152 mm, v = −y rysunku tablicy, soczewki pod daszkami nad zegarami
+    static readonly PanelLampek PanelTablicaEl = new(new Vector3(0.4165f, 3.660f, 6.945226f), 0.98769f, 0.15643f, new[]
     {
-        (-.0882f, .3182f), (.0978f, .3182f), (-.0777f, .2475f), (.0039f, .2475f), (.0829f, .2475f),
-        (-.0908f, -.0228f), (.0917f, -.0237f), (-.0522f, -.1687f), (.0548f, -.1687f),
+        (-.095f, -.0265f), (.095f, -.0265f), (-.080f, -.095f), (0f, -.094f), (.079f, -.095f), (-.053f, -.207f), (.054f, -.207f),
     });
 
     /// <summary>Lampka tablicy mechanika najbliższa zegarowi (po stronie L/P, gdy da się); null = nie ta tablica.</summary>
     static (Vector3 Pos, Basis B)? LampkaTablicy(string piv, Vector3 srodek, int strona)
     {
-        var pn = piv.Contains("_SW_") ? PanelTablica28 : PanelTablica27;
+        var pn = piv.Contains("EL3D") ? PanelTablicaEl : PanelTablica27;
         var d = srodek - pn.O; float u0 = d.Dot(pn.DirU), v0 = d.Y;
         if (Mathf.Abs(d.Dot(pn.DirN)) > 0.03f) return null;   // pivot nie leży na tej tablicy
         bool bokTylkoP27 = pn == PanelTablica27 && strona != 0;
@@ -74,7 +74,7 @@ public partial class Kokpit
         foreach (var (a, piv, piv2, strona) in MiejscaKontrolek)
         {
             if (!wezly.TryGetValue(piv, out var n)) { GD.PrintErr("Kontrolki: brak " + piv); continue; }
-            bool fe = piv.StartsWith("PIV_FE_");
+            bool fe = piv.StartsWith("PIV_FE_") || piv.Contains("EL3D");
             var t = t0[piv];
             var srodek = piv2 != "" && t0.TryGetValue(piv2, out var tb) ? (t.Origin + tb.Origin) / 2 : t.Origin;
             // tarcze mechanika patrzą na −Z, pilotów na +Z (WskFE i Wsk): „przód” to kierunek do oczu

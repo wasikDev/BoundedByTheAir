@@ -25,9 +25,6 @@ public partial class Kokpit
         ["POMPA_PAL_RECZNA"] = (Array.Empty<Ruch>(), "AW_POMPA_DZWIGNIA", 0.08f),
         ["KLAPY_KORBA"] = (Array.Empty<Ruch>(), "AW_KORBA", 0.10f),
         ["KLAPY_KORBA_KREC"] = (Array.Empty<Ruch>(), "AW_PRZEKLADNIA", 0.12f),
-        ["FE_ZRZUT_SR"] = (new[] { new Ruch("AW_ZRZUT_SR", new Vector3(1, 0, 0), false, new[] { 0f, -80f }) }, "", 0.012f),
-        ["FE_ZRZUT_TYL"] = (new[] { new Ruch("AW_ZRZUT_TYL", new Vector3(1, 0, 0), false, new[] { 0f, -80f }) }, "", 0.012f),
-        ["FE_ODLODZ_SKRZ"] = (new[] { new Ruch("AW_ODLODZ", new Vector3(1, 0, 0), false, new[] { 0f, -80f }) }, "", 0.012f),
         ["FE_CO2"] = (new[] { new Ruch("AW_CO2", new Vector3(0, 0, 1), true, new[] { 0f, 0.08f }) }, "", 0.03f),
         ["RADIO_LAMPY"] = (Array.Empty<Ruch>(), "AW_LAMPY", 0.15f),
         ["PODKLADKA_L"] = (Array.Empty<Ruch>(), "AW_PODKLADKA_L", 0.17f),
@@ -175,17 +172,10 @@ public partial class Kokpit
 
         PrzedzialyDrobne(zielen, stal);
 
-        // płytka zrzutu paliwa, odladzaczy i rączka CO₂ pod tablicą przełączników mechanika (tablica patrzy do przodu, −s)
+        // rączka CO₂ pod tablicą elektryczną mechanika (tablica patrzy do przodu, −s)
         var plyta = Wezel("AW_PLYTA_FE", new Vector3(0.42f, 2.90f, 6.925f));
         plyta.RotationDegrees = new Vector3(0, 180, 0);
-        Bryla(plyta, new BoxMesh { Size = new Vector3(0.16f, 0.16f, 0.012f) }, czarny, Vector3.Zero);
-        string[] dzw = { "AW_ZRZUT_SR", "AW_ZRZUT_TYL", "AW_ODLODZ" };
-        for (int i = 0; i < 3; i++)
-        {
-            var d = Wezel(dzw[i], new Vector3(-0.045f + 0.045f * i, 0.04f, 0.01f), plyta);
-            Bryla(d, new CylinderMesh { TopRadius = 0.003f, BottomRadius = 0.004f, Height = 0.025f, RadialSegments = 8 }, stal, new Vector3(0, 0.012f, 0));
-            if (i < 2) Bryla(plyta, new BoxMesh { Size = new Vector3(0.028f, 0.035f, 0.004f) }, czerwony, new Vector3(-0.045f + 0.045f * i, 0.04f, 0.008f));   // osłonka JETTISON
-        }
+        Bryla(plyta, new BoxMesh { Size = new Vector3(0.16f, 0.07f, 0.012f) }, czarny, new Vector3(0, -0.045f, 0));
         var co2 = Wezel("AW_CO2", new Vector3(0.0f, -0.045f, 0.01f), plyta);
         Bryla(co2, new BoxMesh { Size = new Vector3(0.09f, 0.018f, 0.018f) }, czerwony, new Vector3(0, 0, 0.03f));
         Bryla(co2, new CylinderMesh { TopRadius = 0.004f, BottomRadius = 0.004f, Height = 0.03f, RadialSegments = 8 }, stal, new Vector3(0, 0, 0.015f), new Vector3(90, 0, 0));

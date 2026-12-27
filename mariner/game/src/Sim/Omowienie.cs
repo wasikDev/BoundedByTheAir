@@ -101,11 +101,10 @@ public class DziennikLotu
         return a switch
         {
             Awaria.WyciekOlejuL or Awaria.WyciekOlejuP => K.Wl(I("CHOR_" + LP)) && !s.Silniki[str].Zatarty,
-            Awaria.PompaPaliwaL or Awaria.PompaPaliwaP => K.Poz(I("FE_BOOST_" + LP)) == 2,
+            Awaria.PompaPaliwaL or Awaria.PompaPaliwaP => K.Poz(I("FE_PAL_SIL_" + LP)) == 2,
             Awaria.RegulatorL or Awaria.RegulatorP => K.Poz(I("SMIG_TRYB_" + LP)) == 1 || K.Wl(I("CHOR_" + LP)),
             Awaria.IskrownikL or Awaria.IskrownikP => K.Poz(I("ZAP_" + LP)) == 2,
             Awaria.PompaPrzetlL or Awaria.PompaPrzetlP => K.Poz(I("FE_PAL_KRZYZ")) == 1,
-            Awaria.Przetwornica => K.Wl(I("FE_INWERTER_WYB")),
             Awaria.SilnikKlap => K.Poz(I("KLAPY_KORBA")) > 0,
             Awaria.PrzeciekKadluba => y.Uszczelnienie >= 1,
             _ => false,
@@ -356,11 +355,11 @@ public class RaportMisji
             string co = (Awaria)a.A switch
             {
                 Awaria.WyciekOlejuL or Awaria.WyciekOlejuP => "zdjąć moc, chorągiewka, zapłon OFF, mechanik zamyka zawór paliwa silnika (A1)",
-                Awaria.PompaPaliwaL or Awaria.PompaPaliwaP => "mechanik: pompa w skrzydle na EMERGENCY (A2)",
+                Awaria.PompaPaliwaL or Awaria.PompaPaliwaP => "mechanik: zawór silnika na HULL TANK (A2)",
                 Awaria.RegulatorL or Awaria.RegulatorP => "przełącznik śmigła: DEC RPM kilka sekund, potem STAŁY SKOK (A5)",
                 Awaria.IskrownikL or Awaria.IskrownikP => "próba iskrowników, zostawić zapłon na R (A8)",
                 Awaria.PompaPrzetlL or Awaria.PompaPrzetlP => "mechanik: zawór krzyżowy na CROSSOVER (A9)",
-                Awaria.Przetwornica => "mechanik: przetwornica na SPARE (F15)",
+                Awaria.Przetwornica => "mechanik: INVERTER OFF na 10 s i ON (F15)",
                 Awaria.SilnikKlap => "przełącznik klap OFF i ręczna korba albo wodowanie bez klap (A6, F3)",
                 Awaria.PrzeciekKadluba => "uszczelnić przeciek (trzymać LPM), zawór na ten przedział i pompa zęzowa pod tablicą mechanika (F6)",
                 Awaria.PozarSilnikaL or Awaria.PozarSilnikaP => "zawór paliwa silnika OFF, chorągiewka, osłony zamknąć, zapłon OFF, gdy śmigło stanie (F1)",

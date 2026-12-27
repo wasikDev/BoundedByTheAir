@@ -64,32 +64,30 @@ public static class ListaRozruchu
 
     static readonly Krok[] mechanik =
     {
-        new("akumulatory BATTERY ON (28-29) — pozostałe wyłączniki szyny jeszcze OFF; lampka 28 świeci",
-            new[] { On("FE_AKU", "BATTERY ON") }),
-        new("agregat (z samych akumulatorów rozrusznik nie obróci silnika): zapłon 28-21 ON, paliwo 26-4 ON, pociągnij linkę (agregat pod sufitem przedziału za dźwigarem)",
+        new("akumulatory: klamra POWER / AUX. BATTERY w górę (tablica 28) i MAIN BUS 12; reszta MAIN BUS jeszcze OFF, lampka POWER ON świeci",
+            new[] { On("FE_AKU", "akumulatory ON (28)"), On("FE_SZ_BATERIA", "MAIN BUS 12 (akumulatory)") }),
+        new("agregat (z samych akumulatorów rozrusznik nie obróci silnika): AUX. IGNITION ON (21), paliwo 26-4 ON, pociągnij linkę (agregat pod sufitem przedziału za dźwigarem)",
             new[] { On("FE_APU_ZAP", "zapłon agregatu"), On("FE_PAL_APU", "paliwo agregatu"), Czekaj((k, w) => w.ApuCisnOleju > 20, "pociągnij linkę agregatu (kilka razy)", "linka") }, Silniki),
-        new("prądnica agregatu AUX GEN ON (28-12) — amperomierz 9 pokazuje prąd", new[] { On("FE_GEN_POM", "AUX GEN") }, Silniki),
-        new("wyłączniki szyny (28-15) 1–6 ON: osłony, chłodnice, pompy przetłaczające, rozruszniki, pompki, pompy w skrzydłach; szyna 8 ON — oświetlenie przedziałów",
-            new[] { On("FE_SZYNA_1", "szyna 1"), On("FE_SZYNA_2", "szyna 2"), On("FE_SZYNA_3", "szyna 3"), On("FE_SZYNA_4", "szyna 4"), On("FE_SZYNA_5", "szyna 5"), On("FE_SZYNA_6", "szyna 6"),
-                    On("FE_SZYNA_8", "szyna 8 (oświetlenie przedziałów)") }),
-        new("po zmroku: oświetlenie przedziałów DIM (pokrętło 37), podświetlenie tablicy (27-13) i lampka na ramieniu",
-            new[] { Poz("FE_POKRETLO_37", 1, "pokrętło 37 na DIM (przyciemnione)"), Min("FE_PODSW_1", 0.3f, "podświetlenie tablicy mechanika (27-13)", 0.5f),
+        new("prądnica agregatu AUX. GEN. ON (12) — amperomierz 9 pokazuje prąd", new[] { On("FE_GEN_POM", "AUX. GEN.") }, Silniki),
+        new("reszta wyłączników MAIN BUS (29) ON: wieżyczki, kuchenka, radar, przód i tył kadłuba, skrzydła, RADIO POWER, nadajnik",
+            Array.ConvertAll(Kabina.SzynaGlowna, x => On(x.Id, "MAIN BUS " + (Array.IndexOf(Kabina.SzynaGlowna, x) + 1)))),
+        new("w dzień: oświetlenie przedziałów FULL (pokrętło FLOODLIGHT, 20)", new[] { new War("FE_POKRETLO_37", (k, w) => P(k, "FE_POKRETLO_37") != 3, "FLOODLIGHT nie na OFF", k => 0) }, (k, w) => w.Noc),
+        new("po zmroku: oświetlenie przedziałów DIM (FLOODLIGHT, 20), lampki tablic (PANEL LIGHT 35 i 27-13) i lampka na ramieniu",
+            new[] { Poz("FE_POKRETLO_37", 1, "FLOODLIGHT na DIM (przyciemnione)"), Min("FE_PODSW_1", 0.3f, "podświetlenie tablicy mechanika (27-13)", 0.5f), Min("FE_PODSW_EL", 0.3f, "PANEL LIGHT, lampki tablicy elektrycznej (35)", 0.5f),
                     Min("FE_LAMPA", 1, "lampka mechanika na ramieniu (przyciemniona)") }, (k, w) => !w.Noc),
-        new("szyna 10 (radar) i 11 (nadajniki) ON, RADIO POWER ON (28-16) — radio i radar czekają na Ciebie",
-            new[] { On("FE_SZYNA_10", "szyna 10 (radar)"), On("FE_SZYNA_11", "szyna 11 (nadajniki)"), On("FE_RADIO", "RADIO POWER") }),
-        new("paliwo: zawory silników HULL TANK (26-5), zbiornik kadłubowy FORWARD (26-2), zbiorniki skrzydeł AUTOMATIC (28-36)",
+        new("paliwo: zawory silników HULL TANK (26-5), zbiornik kadłubowy FORWARD (26-2), WING TANK oba AUTOMATIC (18, 33)",
             new[] { new War("FE_PAL_KADL", (k, w) => P(k, "FE_PAL_KADL") > 0, "zbiornik kadłubowy FORWARD", k => 1), Poz("FE_ZBIORNIK_L", 2, "lewy zbiornik skrzydła AUTOMATIC"),
                     Poz("FE_ZBIORNIK_P", 2, "prawy zbiornik skrzydła AUTOMATIC"), DoRozruchu("FE_PAL_SIL_L", w => w.DzialaL, "zawór lewego silnika HULL TANK"), DoRozruchu("FE_PAL_SIL_P", w => w.DzialaP, "zawór prawego silnika HULL TANK") }),
-        new("PROP POWER (28-34) i INVERTER (28-35) ON; termometry oleju (27-4/17) i gaźnika (27-11) ON",
+        new("PROPELLER POWER (32) i INVERTER (30) ON; termometry oleju (27-4/17) i gaźnika (27-11) ON",
             new[] { On("FE_SMIG_L", "PROP POWER lewy"), On("FE_SMIG_P", "PROP POWER prawy"), On("FE_INWERTER", "INVERTER"), On("FE_TOL_L", "termometr oleju L"), On("FE_TOL_P", "termometr oleju P"), On("FE_TGAZ", "termometr gaźnika") }),
         new("czekaj na pilotów: zapłon BOTH, przepustnice lekko otwarte; wtedy „Rozruch lewego!”",
             new[] { Czekaj((k, w) => P(k, "ZAP_L") == 3 && P(k, "ZAP_P") == 3, "piloci: zapłon BOTH") }, Silniki),
-        new("rozruch L: mieszanka IDLE CUT-OFF, pompka 1–2 s, rozrusznik trzymaj; zaskoczył → AUTO RICH, zawór na SERVICE TANK, booster NORMAL (28-4)",
+        new("rozruch L: mieszanka IDLE CUT-OFF, PRIMER 1–2 s, STARTER trzymaj (BOOSTER pomaga); zaskoczył → AUTO RICH, zawór na SERVICE TANK",
             new[] { Czekaj((k, w) => w.DzialaL, "lewy silnik nie pracuje (pompka, rozrusznik)", "rozruch_L"), Poz("FE_MIES_L", 0, "mieszanka L AUTO RICH"), Poz("FE_PAL_SIL_L", 1, "zawór L z HULL na SERVICE TANK") }),
-        new("rozruch P: mieszanka IDLE CUT-OFF, pompka 1–2 s, rozrusznik trzymaj; zaskoczył → AUTO RICH, zawór na SERVICE TANK, booster NORMAL",
+        new("rozruch P: mieszanka IDLE CUT-OFF, PRIMER 1–2 s, STARTER trzymaj (BOOSTER pomaga); zaskoczył → AUTO RICH, zawór na SERVICE TANK",
             new[] { Czekaj((k, w) => w.DzialaP, "prawy silnik nie pracuje (pompka, rozrusznik)", "rozruch_P"), Poz("FE_MIES_P", 0, "mieszanka P AUTO RICH"), Poz("FE_PAL_SIL_P", 1, "zawór P z HULL na SERVICE TANK") }),
-        new("pole i prądnice silników ON (28-13/14, 30/31)",
-            new[] { On("FE_POLE_L", "pole prądnicy L"), On("FE_POLE_P", "pole prądnicy P"), On("FE_GEN_L", "prądnica L"), On("FE_GEN_P", "prądnica P") }),
+        new("prądnice silników LEFT i RIGHT GEN. ON (13, 27)",
+            new[] { On("FE_GEN_L", "prądnica L"), On("FE_GEN_P", "prądnica P") }),
         new("agregat wyłącz: AUX GEN OFF, zapłon agregatu OFF; do pilota „Mechanik gotów”",
             new[] { Off("FE_GEN_POM", "AUX GEN OFF"), Off("FE_APU_ZAP", "zapłon agregatu OFF") }),
     };
@@ -115,7 +113,7 @@ public static class ListaRozruchu
     const double TolRax = 2.5 / 2200;   // ±2,5 kHz na zakresie 3 odbiornika MEDIUM
     const double TolBz = 1.0 / 200;     // ±1 kHz na zakresie 2 odbiornika LOW
 
-    static War RadioPrad() => Czekaj((k, w) => Prad(w) && W(k, "FE_RADIO") && W(k, "FE_SZYNA_11"), "mechanik: RADIO POWER i szyna 11");
+    static War RadioPrad() => Czekaj((k, w) => Prad(w) && W(k, "FE_RADIO") && W(k, "FE_SZ_NADAJNIK"), "mechanik: RADIO POWER i nadajnik (MAIN BUS 10 i 11)");
 
     static readonly War[] nasluchBazy =
     {
@@ -128,7 +126,7 @@ public static class ListaRozruchu
 
     static readonly Krok[] radio =
     {
-        new("poproś mechanika o RADIO POWER i szynę 11 (nadajniki)", new[] { RadioPrad() }),
+        new("poproś mechanika o RADIO POWER i nadajnik (MAIN BUS 10 i 11)", new[] { RadioPrad() }),
         new("po zmroku: lampka nad stołem (klosz na ramieniu, przyciemniona)", new[] { Min("RADIO_LAMPA", 1, "lampka stołu radia") }, (k, w) => !w.Noc),
         new("RAX M: CW, TEL B, zakres 3, 4235 kHz — nasłuch bazy", nasluchBazy),
         new("RAX L: MCW, TEL B, zakres 2, 355 kHz — radiolatarnia BZ",
@@ -189,11 +187,11 @@ public static class ListaRozruchu
             new[] { new War("RADIO_ANTENA_WL", (k, w) => w.AntenaWl < 0.02 || w.BazaOdlM > 20000, "zwiń antenę wleczoną (bęben)", k => 0) }),
     };
 
-    static War RadarPrad() => Czekaj((k, w) => Prad(w) && W(k, "FE_SZYNA_10"), "mechanik: szyna 10");
+    static War RadarPrad() => Czekaj((k, w) => Prad(w) && W(k, "FE_SZ_RADAR"), "mechanik: radar, MAIN BUS 5");
 
     static readonly Krok[] radar =
     {
-        new("mechanik: szyna 10 ON", new[] { RadarPrad() }),
+        new("mechanik: radar (MAIN BUS 5) ON", new[] { RadarPrad() }),
         new("POWER ON, SRCH, ANT. SCAN ROTATE — lampy grzeją się ok. 60 s",
             new[] { On("RADAR_ZAS", "POWER ON"), Poz("RADAR_TRYB", 0, "tryb SEARCH"), On("RADAR_ANT", "ANT. SCAN ROTATE") }),
         new("czekaj, aż lampy się nagrzeją (ok. 60 s)", new[] { Czekaj((k, w) => w.RadarGrzanie > 0.99, "lampy radaru się grzeją") }),
@@ -238,7 +236,7 @@ public static class ListaRozruchu
     // tablica bomb do zrzutu z celownika (AN rozdz. V par. 1c–1e; BOMB AUTO zamiast klucza)
     static readonly Krok[] bombardier =
     {
-        new("tablica bomb: MASTER ON, stabilizator celownika ON", new[] { Czekaj((k, w) => Prad(w) && Kabina.ObwodWl(k, 6), "prąd na dziobie (mechanik: szyna, obwód G7)"),
+        new("tablica bomb: MASTER ON, stabilizator celownika ON", new[] { Czekaj((k, w) => Prad(w) && W(k, "FE_SZ_PRZOD"), "prąd na dziobie (mechanik: MAIN BUS 6)"),
             On("BOM_GLOWNY", "MASTER ON"), On("BOM_STABILIZATOR", "STABIL. POWER ON") }),
         new("szyny bomb ON, zamki UNLOCK, zapalniki NOSE & TAIL",
             new[] { On("BOM_SZYNA_1", "szyna 1 ON"), On("BOM_SZYNA_2", "szyna 2 ON"), On("BOM_SZYNA_3", "szyna 3 ON"), On("BOM_SZYNA_4", "szyna 4 ON"),
@@ -348,8 +346,8 @@ public static class ListaRozruchu
             {
                 int e = Kabina.I(b.Id);
                 float cel = b.Cel(k);
-                // włączony, ale za wyłączonym bezpiecznikiem obwodu (tablica 28-22): najpierw wciśnij bezpiecznik
-                if (cel > 0.5f && k.W[e] > 0.5f && e < Kabina.ObwodElementu.Length && Kabina.ObwodElementu[e] >= 0)
+                // włączony, ale za wyłączonym bezpiecznikiem obwodu (tablica 22): najpierw wciśnij bezpiecznik
+                if (cel > 0.5f && k.W[e] > 0.5f && e < Kabina.ObwodElementu.Length && Kabina.ObwodElementu[e] >= 0 && k.W[Kabina.ObwodElementu[e]] < 0.5f)
                     return new Ruch(Kabina.ObwodElementu[e], 1, null, "");
                 return new Ruch(e, cel, null, "");
             }

@@ -44,7 +44,7 @@ static class KuchniaTest
         y.Kuchnia.Naczynia[0].Nastaw(15); double kawa = y.KawaCzas; double tt = 0; bool glos = false;
         for (; tt < 600 && y.Kuchnia.Naczynia[0].Stan == StanGarnka.Grzeje; tt += 1.0 / 30) { sam.Nz = 1; y.Krok(1.0 / 30, sam); foreach (var m in y.Meldunki) glos |= GlosyRadia.Interkom(m).Count > 0 && m.StartsWith("Kuchnia:"); y.Meldunki.Clear(); }
         T("w locie kawa dochodzi, meldunek ma głos", y.Kuchnia.Naczynia[0].Stan == StanGarnka.Gotowe && glos && y.KawaCzas > kawa, $"{tt:F0} s");
-        y.K.Ustaw(Kabina.I("FE_SZYNA_12"), 0); for (int i = 0; i < 3000; i++) y.Krok(1.0 / 30, sam);
+        y.K.Ustaw(Kabina.I("FE_SZ_KUCHNIA"), 0); for (int i = 0; i < 3000; i++) y.Krok(1.0 / 30, sam);
         T("szyna 12 wyłączona: palnik gaśnie", y.Kuchnia.Zar[0] < 0.25, $"{y.Kuchnia.Zar[0]:F2}");
 
         // skutki

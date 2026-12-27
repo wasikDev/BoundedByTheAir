@@ -17,16 +17,19 @@ public static partial class Kabina
         M("POMPA_PAL_RECZNA", "Awaryjna ręczna pompa paliwa (rys. 29) — trzymaj; działa przy zaworze krzyżowym CROSSOVER");
         P("KLAPY_KORBA", "Ręczna korba klap (grodź 20, rys. 41)", 0, "w uchwycie", "w przekładni — OPUSZCZANIE", "w przekładni — PODNOSZENIE");
         M("KLAPY_KORBA_KREC", "Korba klap — kręć (trzymaj; przełącznik klap na pulpicie OFF)");
-        P("FE_ZRZUT_SR", "Zrzut paliwa: zbiornik kadłubowy środkowy (JETTISON)", 0, "OFF", "ON");
-        P("FE_ZRZUT_TYL", "Zrzut paliwa: zbiornik kadłubowy tylny (JETTISON)", 0, "OFF", "ON");
+        P("FE_ZRZUT_OSL_SR", "Osłona FUEL JETTISON — zbiornik środkowy", 0, "zamknięta", "podniesiona");
+        P("FE_ZRZUT_SR", "FUEL JETTISON FORWARD — zrzut paliwa, zbiornik kadłubowy środkowy (tablica 36)", 0, "OFF", "ON");
+        P("FE_ZRZUT_OSL_TYL", "Osłona FUEL JETTISON — zbiornik tylny", 0, "zamknięta", "podniesiona");
+        P("FE_ZRZUT_TYL", "FUEL JETTISON AFT — zrzut paliwa, zbiornik kadłubowy tylny (tablica 36)", 0, "OFF", "ON");
+        Def[I("FE_ZRZUT_SR")].Oslona = "FE_ZRZUT_OSL_SR"; Def[I("FE_ZRZUT_TYL")].Oslona = "FE_ZRZUT_OSL_TYL";
         P("FE_CO2", "Rozcieńczanie oparów CO₂ w przedziałach zbiorników — rączka (rys. 40)", 0, "wsunięta", "POCIĄGNIĘTA (CO₂ w przedziałach)");
-        P("FE_ODLODZ_SKRZ", "Odladzacze skrzydeł i usterzenia (surface de-icer)", 0, "OFF", "ON");
+        P("FE_ODLODZ_SKRZ", "DE-ICER — odladzacze skrzydeł i usterzenia (tablica 17)", 0, "OFF", "ON");
         P("WLAZ_53", "Drzwi na schodki do kuchni (lewa burta, za stołem nawigatora)", 0, "ZAMKNIĘTE", "OTWARTE");
         M("RADIO_LAMPY", "Skrzynka lamp zapasowych — wymień lampę (trzymaj; urządzenie wyłączone)");
         // kuchnia (Sim/Kuchnia.cs, Gra/KuchniaGra.cs); naczynia i racje: jedno kliknięcie idzie do hosta jako polecenie, stan pokazuje telemetria
         string[] palnik = { "OFF", "LOW — trzyma ciepło", "MEDIUM — gotuje", "HIGH — gotuje szybko" };
-        P("KU_PALNIK_1", "Palnik z imbrykiem (kuchenka, szyna 12)", 0, palnik);
-        P("KU_PALNIK_2", "Palnik z garnkiem (kuchenka, szyna 12)", 0, palnik);
+        P("KU_PALNIK_1", "Palnik z imbrykiem (kuchenka, MAIN BUS 4)", 0, palnik);
+        P("KU_PALNIK_2", "Palnik z garnkiem (kuchenka, MAIN BUS 4)", 0, palnik);
         M("KU_IMBRYK", "Imbryk z kawą (kuchnia)");
         M("KU_GARNEK", "Garnek z gulaszem (kuchnia)");
         M("KU_RACJE", "Racje — czekolada (kuchnia, półka)");

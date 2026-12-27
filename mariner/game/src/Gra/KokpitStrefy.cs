@@ -23,7 +23,7 @@ public partial class Kokpit
         OlejTemp("5"), OlejTemp("18"),
         GaznikTemp("L"), GaznikTemp("R"),
         new("PIV_FE_INST_26_needle_1", 0, 100, -135, 135, 0.0125f, 0.0145f, (0, Granice.ApuOlejMin, true)),
-        new("PIV_FE_SW_23", 0, 30, -113, -25, 0.0155f, 0.0178f, (0, Granice.NapiecieAlarm, true), (Granice.NapiecieAlarm, Granice.NapiecieUwaga, false)),
+        new("NEEDLE_EL3D_23", 0, 30, -45, 45, 0.0122f, 0.0142f, (0, Granice.NapiecieAlarm, true), (Granice.NapiecieAlarm, Granice.NapiecieUwaga, false)),
     };
 
     static Tarcza Glowice(string nr, string s) => new($"PIV_FE_INST_{nr}_needle_{s}", 0, 350, s == "L" ? -132 : 132, s == "L" ? -48 : 48, 0.0095f, 0.0122f,

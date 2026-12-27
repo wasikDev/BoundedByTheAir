@@ -1,4 +1,4 @@
-// Lampy sufitowe w przedziałach (szyna 28-15 nr 8, obwód D2, pokrętło 37 mechanika: FULL / DIM / RED / OFF).
+// Lampy sufitowe w przedziałach (pokrętło FLOODLIGHT i obwód U7 mechanika: FULL / DIM / RED / OFF).
 // Od 2026-12-24 każda lampa ma oprawę: okrągła podstawa na suficie i mleczny klosz, który świeci razem ze światłem (dawniej
 // światło brało się z pustego powietrza). Wygląd oprawy i jasności to OCENA (typowa lampa kabinowa 28 V), nie rysunek z PBM.
 // Klosz na suficie świeci w dół (reflektor ~ cosinus kąta, zanik z kwadratem odległości): pod lampą jasna plama, dalej półmrok,
@@ -63,7 +63,7 @@ public partial class Kokpit
         // słabsze (1/√ekspozycji): w dzień przegrywają ze światłem z okien, jak żarówka 28 V naprawdę,
         // a RED to głęboka czerwień filtra (mniej zieleni), żeby nie psuć nocnego widzenia.
         int tryb = k.Poz(Kabina.I("FE_POKRETLO_37"));
-        bool wl = prad && k.Wl(Kabina.I("FE_SZYNA_8")) && tryb != 3;
+        bool wl = prad && Kabina.OswietleniePrzedzialow(k);
         float en = !wl ? 0f : (tryb == 0 ? 0.55f : tryb == 1 ? 0.22f : 0.30f) / Mathf.Sqrt(Math.Max(1f, Ekspozycja));
         var kol = tryb == 2 ? KolorRed : tryb == 1 ? KolorDim : KolorLampy;
         LampySufitowe = kol.SrgbToLinear() * en;

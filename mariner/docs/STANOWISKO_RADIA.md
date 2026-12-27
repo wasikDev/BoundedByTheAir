@@ -18,9 +18,9 @@ Częstotliwości stacji, kanały GO-9 i przypisanie pokręteł pomocniczych GO-9
 
 ## Zasilanie
 
-Radio działa przy włączonym „Zasilanie radia” na tablicy mechanika (rys. 28-16) i napięciu szyny powyżej 18 V. Instrukcja
+Radio działa przy włączonym „Zasilanie radia” na tablicy mechanika (MAIN BUS 10) i napięciu szyny powyżej 18 V. Instrukcja
 każe używać radia tylko przy pracujących prądnicach lub agregacie; na samym akumulatorze też działa, ale go rozładowuje.
-Nadajnik GO-9 potrzebuje też wyłącznika szyny 11 „nadajniki” (rys. 28-15). Pobór: odbiornik RAX 3 A, DZ 3 A,
+Nadajnik GO-9 potrzebuje też wyłącznika MAIN BUS 11 (nadajnik). Pobór: odbiornik RAX 3 A, DZ 3 A,
 GO-9 10 A w gotowości, 18 A z wysokim napięciem i ok. 35 A przy kluczowaniu.
 
 ## Słuchawki
@@ -103,7 +103,7 @@ sygnał jest najmocniejszy, gdy rama wskazuje stację.
 - **Osobny przycisk NADAJ**: Enter, przycisk „▶ NADAJ DEPESZĘ” na dole kartki albo dwuklik w wiersz. Wybrana depesza idzie
   kluczem automatycznym (15 słów/min, klucz rusza się w kabinie); panel radia i przycisk pokazują postęp w %.
   **Backspace** albo „■ PRZERWIJ” zatrzymuje klucz; wciśnięcie Spacji (klucz ręczny) też najpierw przerywa automat.
-- Przycisk sprawdza GO-9 przed nadaniem i mówi, czego brakuje (zasilanie/RADIO POWER/szyna 11, grzanie lamp, wysokie
+- Przycisk sprawdza GO-9 przed nadaniem i mówi, czego brakuje (zasilanie/RADIO POWER/MAIN BUS 11, grzanie lamp, wysokie
   napięcie); zły kanał tylko ostrzega. Utrata wysokiego napięcia w trakcie przerywa nadawanie. Gdy baza usłyszała
   depeszę, przychodzi komunikat, że odpowiedź będzie za kilka sekund na RAX MEDIUM 4235 kHz (CW).
 - Baza rozpoznaje depeszę po słowach kluczowych (wystarczy np. „ENEMY RADAR”) albo podobieństwie treści i odpowiada jednym

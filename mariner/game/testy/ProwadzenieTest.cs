@@ -48,7 +48,7 @@ static class ProwadzenieTest
         foreach (int ziarno in new[] { 11, 12, 13, 14 })
         {   // samolot stoi w powietrzu, krok 1/20 s: liczy się tylko radio
             (s, y) = Lot(geo, 450, 40, 140); y.Misja = new Misja(ziarno); y.Misja.Etap = EtapMisji.Patrol;
-            foreach (var id in new[] { "FE_RADIO", "FE_SZYNA_11" }) y.K.Ustaw(I(id), 1);
+            foreach (var id in new[] { "FE_RADIO", "FE_SZ_NADAJNIK" }) y.K.Ustaw(I(id), 1);
             int krokow = 0; bool gotowe = false, nadawal = false; string ost = "";
             for (double t = 0; t < 900 && !gotowe; t += 0.25)
             {
@@ -73,7 +73,7 @@ static class ProwadzenieTest
 
         // --- radar: skręcony sektor i ciemny ekran są wykrywane ---
         (s, y) = Lot(geo, 450, 0, 140); var wr = Wsk(y); wr.RadarGrzanie = 1;
-        foreach (var id in new[] { "FE_SZYNA_10", "RADAR_ZAS", "RADAR_ANT", "RADAR_NAD" }) y.K.Ustaw(I(id), 1);
+        foreach (var id in new[] { "FE_SZ_RADAR", "RADAR_ZAS", "RADAR_ANT", "RADAR_NAD" }) y.K.Ustaw(I(id), 1);
         y.K.Ustaw(I("RADAR_ZAKRES"), 2);
         S("radar ustawiony: lista pusta", ListaRozruchu.WLocie("radar", EtapMisji.Patrol, y.K, wr) == null);
         y.K.Ustaw(I("RADAR_JASN"), 0); S("ciemny ekran wskazany", ListaRozruchu.WLocie("radar", EtapMisji.Patrol, y.K, wr)?.Element == I("RADAR_JASN"));
