@@ -240,6 +240,7 @@ def panel(b, d, x, y, z, gr=2, sruby=True, mat="PU_plyta", r=2.5, faza=.6):
 
 # ------------------------------------------------------------------ układ pulpitu
 STALE = {k: Bryla() for k in PLYTY}; RUCH = {}      # nazwa: (płyta, (x, y, z), bryła albo None, rodzic albo None)
+RODZIC = {}                                # {część: część, z którą się rusza}
 def ruch(n, pl, x, y, z, b=None): RUCH[n] = (pl, (x, y, z), b)
 
 def przel(pl, n, x, y, z, dl=17): podstawa_dzw(STALE[pl], x, y, z); ruch(n, pl, x, y, z + OS_DZW, dzwigienka(dl))
@@ -577,6 +578,9 @@ def zapisz_osprzet(kat, nazwa, prefiks):
     for pl, b in STALE.items():
         if b.cz: wezel(f"{prefiks}_{pl}", uklad(pl), b)
     for n, (pl, p, b) in RUCH.items(): T = np.eye(4); T[:3, 3] = np.array(p) / 1000; wezel(n, uklad(pl) @ T, b)
+    nr = {n["name"]: i for i, n in enumerate(g["nodes"])}; T = lambda n: np.array(n["matrix"]).reshape(4, 4).T
+    for d, r in RODZIC.items():      # części, które ruszają się razem z inną (przycisk na wolancie)
+        D, R = g["nodes"][nr[d]], g["nodes"][nr[r]]; D["matrix"] = (np.linalg.inv(T(R)) @ T(D)).T.ravel().tolist(); R.setdefault("children", []).append(nr[d]); g["scenes"][0]["nodes"].remove(nr[d])
     w.zapisz(g, os.path.join(kat, f"{nazwa}.glb")); print(f"{nazwa}.glb: węzłów {len(g['nodes'])}, trójkątów {suma}")
 
 
