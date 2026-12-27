@@ -3,6 +3,9 @@
 `tools/models/szyba3.py <PBM3D_SZYBA3.glb> <PBM3D_gra.glb> <KOKPIT_1_0.glb>` wstawia części z pliku GPT w miejsce dawnej szyby z czterech pól.
 Uruchamiać po `boki_3d.py`, raz; przy powtórce najpierw przywrócić oba pliki sprzed skryptu. Wymaga pakietów `scipy` i `embreex`.
 
+`tools/models/poszycie_szyby.py <PBM3D_gra.glb>` (raz, po `szyba3.py`) podnosi poszycie nosa do dolnej ramy: przy słupkach o 7,5 cm, z łagodnym
+zejściem na 0,7 m do przodu. UV bez zmian, więc pasują zarówno mapy RC5C, jak i RC5E.
+
 ## Źródło
 Instrukcja pilota PBM-3D, AN 01-35EE-1, rys. 6 i 10 (chroniona prawem autorskim, skanów nie wrzucać do repo): trzy pola, rozchylone słupki,
 gładka ciemna osłona nad tablicą.
