@@ -302,16 +302,18 @@ okrągłe dysze nisko na burtach i trzy czarne gałki na burcie za fotelami.
 
 | Element | Napis | Domyślnie | Wyłączony |
 |---|---|---|---|
-| `BLOKADA` | LDG LOCK | odblokowana | lufy zablokowane; wchodzi tylko przy lufach złożonych i poziomych (±7°) |
-| `ZASIL` | MAIN | ON | nic nie działa, gaśnie czerwona lampka |
+| `BLOKADA` | LANDING LOCK | odblokowana | lufy zablokowane; wchodzi tylko przy lufach złożonych i poziomych (±7°) |
+| `ZASIL` | MAIN POWER | ON | nic nie działa, gaśnie czerwona lampka |
 | `POMPA` | PUMP | ON | wieżyczka dobiega i staje, ciśnienie powoli spada |
-| `CELOWNIK` | SIGHT | ON | siatka celownika gaśnie |
-| `BRON` | GUN | ON | spust nie działa |
-| `LAMPA` | DOME | OFF | lampka nad skrzynkami |
+| `CELOWNIK` | GUN SIGHT | ON | siatka celownika gaśnie |
+| `BRON` | GUNS | ON | spust nie działa |
+| `LAMPA` | DOME LIGHT | OFF | lampka nad skrzynkami |
 
 - Alt (trzymany) = puszczony czuwak rękojeści: pompa i lufy stają, spust jest martwy, LPM klika środkiem ekranu. Bez Altu LPM tylko strzela.
 - Bot, który siada do wyłączonej wieżyczki, sam załącza ją po kolei (co 0,7 s). Lampki nie rusza.
 - `BOM_JB_WIEZYCZKA` na skrzynce bombardiera odcina prąd wieżyczki dziobowej.
-- Zgadnięte: układ dla dziobowej i ogonowej (rysunek jest tylko dla grzbietowej), wymiary i pochylenie skrzynek, skala ciśnieniomierza 0–1500 psi,
+- Model: `PLYTY_WIEZ.glb` (`tools/models/wiezyczki_plyty.py`), farby KP_* z kokpitu, lakier krepowany z radia.
+- Zgadnięte: układ dla dziobowej i ogonowej (rysunek jest tylko dla grzbietowej), wymiary i pochylenie skrzynek, skala ciśnieniomierza 0–1500 psi, dźwignia blokady na lewej
+  skrzynce i jej tabliczka, pałąki przy GUNS, trasy przewodów,
   tempo wzrostu i ucieczki ciśnienia, tolerancja blokady. Przyciski RESET to na razie atrapy, a brak blokady przy starcie i wodowaniu nic nie psuje.
 - Dziobowa ma jeszcze stary model km, więc skrzynki leżą na pomoście między nimi.
