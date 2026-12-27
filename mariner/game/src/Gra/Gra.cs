@@ -680,7 +680,8 @@ public partial class Gra : Node3D
     }
 
     // ---------------- wieżyczki i km burtowe (od M05.28): lufy idą za wzrokiem strzelca, w granicach kątów ----------------
-    // (az min, az max, el min, el max, az złożenia, prędkość rad/s); az 0 = przód (ogon: tył), + w lewo; kąty z Navy Turret Manual
+    // (az min, az max, el min, el max, az złożenia, prędkość rad/s); az 0 = przód (ogon: tył), + w lewo; kąty z Navy Turret Manual;
+    // prędkość tylko dla km burtowych, wieżyczki rusza napęd z rozpędem (Sim/NapedWiezy.cs)
     static readonly Dictionary<string, (float AzMin, float AzMax, float ElMin, float ElMax, float AzStop, float Pred)> Granice = new()
     {
         ["BOW"] = (-1.379f, 1.379f, -0.576f, 1.518f, 0, 1.0f),           // Martin 250SH: ±79°, −33…+87°
@@ -700,6 +701,7 @@ public partial class Gra : Node3D
         return false;
     }
     readonly Dictionary<string, (float Az, float El)> katBroni = new();
+    readonly Dictionary<string, (NapedWiezy N, DzwiekWiezy D)> napedy = new();   // wieżyczki
     float wlazL, wlazP;
     readonly WstrzasStrzelca wstrzas = new();
 
@@ -738,12 +740,21 @@ public partial class Gra : Node3D
             {
                 if (Mathf.Abs(az) < 0.05f && Mathf.Abs(el) < 0.05f) wlaz = Mathf.Max(0, wlaz - dt * 1.5f);   // złożony: zamknij właz
             }
-            if (!zasilana) { azC = az; elC = el; }
-            float krok = gr.Pred * dt;
-            float daz = gr.AzMin < -100 ? Mathf.Wrap(azC - az, -Mathf.Pi, Mathf.Pi) : azC - az;
-            az += Mathf.Clamp(daz, -krok, krok);
-            el += Mathf.Clamp(elC - el, -krok, krok);
-            if (gr.AzMin < -100) az = Mathf.Wrap(az, -Mathf.Pi, Mathf.Pi);
+            if (burta)
+            {
+                float krok = gr.Pred * dt;
+                az += Mathf.Clamp(azC - az, -krok, krok);
+                el += Mathf.Clamp(elC - el, -krok, krok);
+            }
+            else
+            {
+                if (!napedy.TryGetValue(g, out var np))
+                    napedy[g] = np = (new NapedWiezy(az, el), new DzwiekWiezy(wnetrze, strz.St.TryGetValue(g, out var kmo) ? kmo.Os : Vector3.Zero, napedy.Count));
+                np.N.Krok(dt, zasilana, strzelcy.ContainsKey(g), azC, elC, gr.AzMin < -100);
+                np.N.Ogranicz(gr.AzMin, gr.AzMax, gr.ElMin, gr.ElMax);
+                np.D.Krok(np.N, !KameraPoza);
+                (az, el) = ((float)np.N.Az, (float)np.N.El);
+            }
             katBroni[g] = (az, el);
             if (g == "DORSAL") azGrzbietowej = az;
             if (strz.St.TryGetValue(g, out var km))
