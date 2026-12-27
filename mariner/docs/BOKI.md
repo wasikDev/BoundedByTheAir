@@ -3,7 +3,7 @@
 `tools/models/boki_3d.py` → `game/assets/kokpit/BOKI.glb`. Skrypt usuwa też z `KOKPIT_1_0.glb` dawne części PBM-5: skrzynki CABIN AIR, PANEL LIGHT
 i INTERPHONE, wolanty, kolumny, pedały, podłokietniki, słuchawki, skrzynkę TRIM TABS i tabliczki dźwigni, a odbiorniki ARA przesuwa za dźwignie.
 
-Kolejność po nowym modelu kokpitu: `kokpit_1_0.py` → `kokpit_1_0_ruchome.py` → `pulpit_osprzet.py` → `tablica_3d.py` → `boki_3d.py` → import w Godocie →
+Kolejność po nowym modelu kokpitu: `kokpit_1_0.py` → `kokpit_1_0_ruchome.py` → `pulpit_osprzet.py` → `tablica_3d.py` → `boki_3d.py` → `szyba3.py` → import w Godocie →
 `--wiz-json` → `nadruki_pilotow.py` → import. Skrypty osprzętu wymagają pakietu `embreex` (cienie i przetarcia: `wykonczenie.py`).
 
 Uwaga: `KOKPIT_1_0.glb` przerabia się raz. Po zmianie list `USUN` albo `ZOSTAW` trzeba najpierw przywrócić plik sprzed `boki_3d.py`.
