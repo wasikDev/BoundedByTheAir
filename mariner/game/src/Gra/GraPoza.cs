@@ -79,6 +79,7 @@ public partial class Gra
         KrokPrzejscia(dt);
         PozaProba();
         if (!NaZewnatrz) dzwiek.PozaPokladem(0, 0);
+        if (KrokTratwy(dt)) return;   // GraTratwa.cs
         float kurs = KursKlatki(), dKurs = Mathf.Wrap(kurs - kursPoprz, -Mathf.Pi, Mathf.Pi); kursPoprz = kurs;
         if (MojFotel() >= 0)
         {
@@ -89,6 +90,7 @@ public partial class Gra
         bool klawisze = !hud.Pisze && !hud.MenuWidoczne && !Zewnatrz && przejscieT < 0 && Sprawny();
         if (!NaZewnatrz)
         {
+            if (klawisze && WsiadzPrzezWlaz()) return;
             // także przewrócony i rzucany po kadłubie: z walącego się samolotu trzeba móc wyskoczyć
             if (!klawisze || !Input.IsActionJustPressed("wlaz") || WlazPrzyMnie() is not { } w || ZejdzDoLodzi(w)) return;
             OtworzWlaz(w);
@@ -136,6 +138,8 @@ public partial class Gra
         }
         if (zew.S == PozaSamolotem.Stan.NaLadzie) { droga += (float)zew.Droga; if (droga > 0.7f) { droga = 0; dzwiek.Krok(); } }
         if (klawisze && Input.IsActionJustPressed("wlaz") && WejdzDoLodzi()) return;
+        if (klawisze && Input.IsActionJustPressed("wlaz") && DoTratwyZWody()) { ZacznijPrzejscie(WsiadzDoTratwy); return; }
+        if (klawisze && SamolotZatonal && Input.IsActionJustPressed("wlaz")) return;
         if (klawisze && !naBazie && DalekoOdSamolotu() && Input.IsActionJustPressed("wlaz"))
         {
             ZacznijPrzejscie(() => { PozaReset(); Meldunek("Ratownicy odwieźli cię na pokład."); });
@@ -256,10 +260,12 @@ public partial class Gra
         if (!NaZewnatrz)
         {
             if (hud.NaprawaOpis != "" || WlazPrzyMnie() is not { } w) return;
+            if (WlazDoTratwy(w)) { hud.Podpowiedz(TratwaJest ? "E — wsiądź do tratwy" : "E — skocz do wody   ·   5 — wyrzuć tratwę ratunkową"); return; }
             int bf = BliskiFotel(); bool wLocie = ostatniaTel is { } t && t.Length >= Tel.Ile && t[Tel.NaWodzie] < 0.5f;
             hud.Podpowiedz((WlazDoLodzi(w) ? podjazd is { Doplynal: false } ? "Motorówka zaraz podejdzie do burty" : "E — zejdź do motorówki, powrót do bazy" : wLocie ? $"E — skocz ze spadochronem: {w.Nazwa}" : $"E — wyjdź: {w.Nazwa}{(w.DoWody ? " (do wody)" : "")}") + (bf >= 0 ? $"   ·   F — {NazwyFoteli[bf]}" : ""));
             return;
         }
+        if (PodpowiedzTratwy() is { } pt) { hud.Podpowiedz(pt); return; }
         var wl = zew.WlazObok(zew.M, Wzrok());
         string wej = wl != null ? $"E — wejdź: {wl.Nazwa}   ·   " : "";
         if (zew.S == PozaSamolotem.Stan.Spada)
@@ -290,7 +296,7 @@ public partial class Gra
 
     // ---------------- obraz ----------------
 
-    Vector3 OczyPoza() => WSwiecie ? V3(RamaKlatki().Model(zew!.Swiat + new W3(0, zew.S == PozaSamolotem.Stan.Plywa ? PozaSamolotem.OczyPlywaka : Oczy, 0)))
+    Vector3 OczyPoza() => WSwiecie ? V3(RamaKlatki().Model(zew!.Swiat + new W3(0, zew.S == PozaSamolotem.Stan.Plywa ? PozaSamolotem.OczyPlywaka : zew.S == PozaSamolotem.Stan.Tratwa ? BiodraOczy : Oczy, 0)))
         : ja.Poz + new Vector3(0, Oczy, 0);
 
     /// <summary>Pływak, skoczek i człowiek na wysepce patrzą poziomo w świecie, nie przechylają się z samolotem; pod czaszą obraz się kołysze.</summary>

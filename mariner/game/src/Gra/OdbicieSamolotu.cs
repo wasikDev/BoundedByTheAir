@@ -67,7 +67,7 @@ public partial class OdbicieSamolotu : Node
         kam.Fov = oczy.Fov; kam.KeepAspect = oczy.KeepAspect;
         // światło na spodzie płatowca: niebo odbite i rozproszone od wody
         oto.AmbientLightColor = nieboKolor; oto.AmbientLightEnergy = 0.8f;
-        wiz.UstawLustro(lustro);
+        wiz.UstawLustro(lustro); wiz.LustroCzesci(Warstwa, lustro, poz.Y - woda < 0.8);
         MatOceanu.SetShaderParameter("odbicie_vp", kam.GetCameraProjection() * new Projection(kam.GlobalTransform.AffineInverse()));
         MatOceanu.SetShaderParameter("odbicie_sila", sila);
     }
