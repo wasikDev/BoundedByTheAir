@@ -243,8 +243,8 @@ static class AwarieFTest
         (s, y) = Nowy(geo, true);
         double sr0 = y.ZbiornikGal[3] + y.ZbiornikGal[4];
         y.K.Ustaw(I("FE_ZRZUT_SR"), 1); y.K.Ustaw(I("FE_ZRZUT_TYL"), 1); Krok(s, y, 60);
-        S("minuta zrzutu z dwóch zbiorników", y.ZrzuconoGal, 195, 205, "gal");
-        S("zbiorniki kadłubowe ubyło", sr0 - y.ZbiornikGal[3] - y.ZbiornikGal[4], 195, 215, "gal");
+        S("minuta zrzutu z dwóch zbiorników", y.ZrzuconoGal, 78, 82, "gal");
+        S("zbiorniki kadłubowe ubyło", sr0 - y.ZbiornikGal[3] - y.ZbiornikGal[4], 78, 88, "gal");
         S("samolot lżejszy o zrzucone paliwo", (50000 * Jedn.Lb - s.Masa), y.ZrzuconoGal * Systemy.KgNaGal, y.ZrzuconoGal * Systemy.KgNaGal + 200, "kg");
 
         Console.WriteLine("F6/F12. woda w kadłubie: twarde wodowanie, pompa zęzowa, uszczelnianie");
@@ -297,7 +297,7 @@ static class AwarieFTest
         (s, y) = Nowy(geo, true, 3000, 150);
         s.KlapyKat = 0.5; y.K.Ustaw(I("KLAPY"), 1); Krok(s, y, 8);
         S("klapy przy 150 kt: uszkodzone", y.Awarie.Contains(Awaria.KlapyUszkodzone) ? 1 : 0, 1, 1);
-        double kz = s.KlapyKat; y.K.Ustaw(I("BEZP25_1"), 1); y.K.Ustaw(I("KLAPY"), 0); Krok(s, y, 5);
+        double kz = s.KlapyKat; y.K.Ustaw(I("BEZP_KLAPY"), 1); y.K.Ustaw(I("KLAPY"), 0); Krok(s, y, 5);
         S("uszkodzone klapy się nie chowają", Math.Abs(s.KlapyKat - kz), 0, 0.001);
 
         Console.WriteLine("F13. radio: przegrzana lampa nadajnika i wymiana z zapasu");

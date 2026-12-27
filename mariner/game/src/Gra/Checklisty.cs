@@ -24,18 +24,20 @@ public partial class Checklisty : CanvasLayer
     {
         ("KOŁOWANIE I START", """
             1. Klapy 20° (pulpit 26 DOWN, wskaźnik), trymer steru wys. lekko na nos w górę
-            2. Śmigła AUTO, regulatory obrotów do przodu (2600)
+            2. Śmigła AUTO, regulatory obrotów do przodu (2800)
             3. Tarcie kwadrantu dokręcone, sprzęgło tarcia — tarcie działa
             4. Mieszanka AUTO RICH (mechanik), sprężarka LOW, klapy chłodnic otwarte
             5. Wiatr w nos, wolant do siebie, gaz płynnie do pełna
             6. Na redanie: wolant lekko oddać, trzymać 6–7° na ślizgu
             7. Oderwanie ok. 70–76 kt — nie podrywać, rozpędzić do 90 kt
-            8. Klapy UP powyżej 300 ft i 100 kt; moc wznoszenia 2300 obr./min
-            9. Pełny gaz najwyżej 5 minut, potem poniżej 48 inHg
+            8. Klapy UP od 100 kt, wznoszenie 120 kt
+            9. Jak najszybciej 2400 obr./min i 38,5 inHg (bez limitu)
+               49 inHg / 2800: najwyżej 5 min, 40,5 / 2600: następne 5
             """),
         ("PRZELOT I PATROL", """
-            1. Moc przelotowa 2000–2100 obr./min, ciśnienie ładowania wg tabeli
-            2. Mieszanka AUTO LEAN (mechanik), klapy chłodnic wg temp. głowic < 230 °C
+            1. Moc przelotowa 2150 obr./min / 33,5 inHg
+               albo oszczędna 1975 / 32; pomiędzy śmigło drga
+            2. Mieszanka AUTO LEAN (mechanik), klapy chłodnic głowice do 205 °C
             3. Autopilot: żyroskopy UNCAGED, zawory serw otwarte, AP ON
             4. Światła: pozycyjne nocą, rozpoznawcze OFF poza sygnałem
             5. Odbiornik ARA na 355 kHz MCW — radiolatarnia BZ w słuchawkach
@@ -43,7 +45,7 @@ public partial class Checklisty : CanvasLayer
             """),
         ("ATAK TORPEDOWY / ZRZUT", """
             Torpedy zrzucają PILOCI, bomby bombardier.
-            1. Przelicznik torpedowy (pulpit 19) ON, kamera (pulpit 33) ON
+            1. Przelicznik torpedowy (pulpit 19) na ON, kamera (pulpit 33) ON
             2. Klucz odpalania w gnieździe torpedy (pulpit 13)
             3. Podejście z burty celu, zrzut z 900–1500 m;
                celować przed dziób okrętu (wiersz TY podaje kąt)
@@ -67,19 +69,21 @@ public partial class Checklisty : CanvasLayer
             """),
         ("PULPIT: SZYBY, ŁĄCZNOŚĆ, ŚWIATŁA", """
             SZYBY: wycieraczki WYCIER L/P zbierają wodę (rozbieg, chmura,
-              deszcz); w chmurze poniżej 0 °C szron — grzanie szyb pulpit 12
-              (BEZP12_5) albo nagrzewnica mechanika
-            PITOT: w chmurze poniżej 0 °C zamarza — grzanie BEZP12_7;
-              prędkościomierz kłamie = Pitot
-            ŁĄCZNOŚĆ ATA (pulpit 2): radio pilota BEZP12_4, głośność > 5 %;
+              deszcz); w chmurze poniżej 0 °C szron: mechanik włącza
+              nagrzewnicę, u nas otwarte nawiewy CABIN AIR
+            PITOT: w chmurze poniżej 0 °C zamarza, prędkościomierz kłamie;
+              PITOT HEATER LEFT i RIGHT (pulpit 25) wciśnięte
+            ŁĄCZNOŚĆ ATA (pulpit 2): TRANS. POWER ON, VOICE;
               kanał 1 wieża (QNH, zgoda), 2 patrol, 3 tender (boja), 4 awaryjny
-            INTERKOM: BEZP12_2; przycisk = brzęczyk u całej załogi
+            INTERKOM (pulpit 15), suwak: 1 = ja na ATA, 2 = drugi pilot na ATA,
+              3 = obaj interkom i ATA, 4 = sam interkom;
+              RADIOMAN RECALL wzywa radiooperatora
             IFF przed powrotem (25 Mm od bazy): zasilanie, nadawanie,
               tryb = kod dnia z rozkazu — bez odpowiedzi alarm bazy
-            ŚWIATŁA: cumownicze (11) przy podejściu do boi, reflektory
-              lądowania 1–2 (20 A każdy)
-            WYŁĄCZNIKI D8–D10 (mechanik): celownik/P.D.I., ATA/interkom,
-              grzanie szyb — gdy nic nie działa, sprawdź je
+            ŚWIATŁA (pulpit 18): reflektory lądowania DOWN (wysuwają się,
+              20 A każdy), RUN. LIGHTS BRIGHT/DIM, na boi ANCHOR
+            U MECHANIKA: RADIO POWER, obwody D8 (celownik), D9 (interkom,
+              ATA), D10 (Pitot, wycieraczki, gniazda) — gdy nic nie działa
             """),
         ("AWARIE", """
             SILNIK STAJE: gaz zamknąć, CHORĄGIEWKA (osłona, pulpit 17/21),
@@ -97,13 +101,15 @@ public partial class Checklisty : CanvasLayer
     static readonly (string, string)[] mechanik =
     {
         ("W LOCIE", """
-            1. Temp. głowic do 232 °C w przelocie (260 °C max 1 h)
-            2. Ciśnienie oleju 70–85 psi, temp. oleju 60–85 °C
+            1. Głowice: przelot 205 °C, ciągle do 218, godzina do 235
+               (przy starcie do 248)
+            2. Ciśnienie oleju 75–90 psi, temp. oleju 70–85 °C (max 102)
             3. Zbiorniki skrzydeł AUTOMATIC, lampka FUEL TRANSFER
             4. Napięcie 28 V, prądy prądnic równe
             5. Co 30 min stan paliwa do pilota
-            6. Olej 40 °C, zanim pilot doda gazu
-            7. Moc startowa (ponad 48 inHg) najwyżej 5 min
+            6. Olej 30 °C, zanim pilot doda gazu
+            7. 49 inHg / 2800 i 40,5 / 2600: najwyżej po 5 min
+               38,5 / 2400: bez limitu
             8. Sprężarka HIGH od 11 500 ft; zmiana przy 1700 obr.,
                najwyżej raz na 5 min
             """),
@@ -175,7 +181,7 @@ public partial class Checklisty : CanvasLayer
     {
         ("ATAK BOMBAMI", """
             Zrzucasz BOMBY. TORPEDY: piloci (pulpit 13 i 14)
-            1. Piloci: CELOWNIK (35), P.D.I. (34), klucz bomb (32)
+            1. MASTER ON zasila celownik i P.D.I.; piloci: klucz bomb (32)
             2. Tablica z lewej: MASTER, STABILIZER, 4 szyny ON
             3. Dźwignia zamków w górę, FUSING na NOSE & TAIL
             4. Osłona w górę, BOMB RELEASE AUTO ON

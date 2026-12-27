@@ -316,12 +316,12 @@ pogodnie, zachmurzenie, szkwały, burza, losowo. Klienci dostają ustawienia od 
 Baza podaje wiatr i stan morza depeszą <b>WEATHER</b>.</p>
 <h2>Liczby do zapamiętania (zgodnie z AN 01-35ED-1)</h2>
 <table>
-<tr><td>start</td><td>klapy 20°, trymer lekko nos w górę, 52,5 inHg i 2800 obr/min, oderwanie 70–80 kt, nos ok. 4–5° na redanie</td></tr>
-<tr><td>przelot</td><td>ok. 30 inHg, 2300 obr/min, 140 kt</td></tr>
+<tr><td>start</td><td>klapy 20°, trymer lekko nos w górę, 49 inHg i 2800 obr/min, oderwanie 70–80 kt, nos ok. 4–5° na redanie</td></tr>
+<tr><td>przelot</td><td>ok. 33,5 inHg, 2150 obr/min, 140 kt</td></tr>
 <tr><td>klapy</td><td>wysuwać poniżej 108 kt; powyżej 110 kt niszczą się (115 kt po ok. 6 s)</td></tr>
 <tr><td>Vne</td><td>210 kt; obroty powyżej 3100 niszczą silnik</td></tr>
 <tr><td>wodowanie</td><td>pod wiatr, klapy poniżej 108 kt, podejście 95–100 kt, opadanie najwyżej 200 ft/min, dotyk ok. 80 kt</td></tr>
-<tr><td>głowice</td><td>temperatura &lt; 260 °C; ciśnienie paliwa ok. 17 psi; napięcie 28 V</td></tr>
+<tr><td>głowice</td><td>temperatura do 218 °C (start 248); ciśnienie paliwa ok. 17 psi; napięcie 28 V</td></tr>
 </table>
 """)
 

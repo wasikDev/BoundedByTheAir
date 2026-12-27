@@ -26,11 +26,11 @@ na DIM, podświetlenie tablicy 27-13 na 50 % i lampkę (przyciemnioną). RED nad
 
 ## Rozruch ręczny (na ziemi lub w wodzie)
 
-1. BATTERY (28-29) ON, ewentualnie agregat: zapłon APU (28-21), paliwo APU (26-4), pociągnij linkę rozrusznika
+1. BATTERY (28-29) ON, potem agregat (z samych akumulatorów rozrusznik nie obróci silnika): zapłon APU (28-21), paliwo APU (26-4), pociągnij linkę rozrusznika
    na suficie przedziału za dźwigarem (50–85 % szans), potem AUX GEN (28-12).
-2. Zawór paliwa silnika (26-5) na SERVICE TANK, booster (28-4) NORMAL.
+2. Zawór paliwa silnika (26-5) na HULL TANK, zawór kadłubowy (26-2) FORWARD, szyna 3 (pompy przetłaczające) ON.
 3. Mieszanka (24) IDLE CUT-OFF, pompka zastrzykowa (28-2/6) 1–2 s, rozrusznik (28-1/7) trzymać.
-4. Gdy silnik złapie — mieszanka AUTO RICH. Potem GEN FIELD + GEN (28-13/14, 30/31), INVERTER.
+4. Gdy silnik złapie — mieszanka AUTO RICH, zawór 26-5 na SERVICE TANK, booster (28-4) NORMAL. Potem GEN FIELD + GEN (28-13/14, 30/31), INVERTER.
 
 ## Paliwo (US gal)
 
@@ -41,7 +41,7 @@ na DIM, podświetlenie tablicy 27-13 na 50 % i lampkę (przyciemnioną). RED nad
 
 Silnik bierze z zaworu 26-5: SERVICE TANK (swoje skrzydło), HULL TANK (zbiornik wybrany zaworem 26-2), BOMB BAY
 (brak zbiornika w komorze bombowej — zero), DRAIN (spust). Przełącznik WING TANK (28-36) AUTOMATIC dolewa skrzydło
-z kadłuba poniżej 190 gal (pompa przetłaczająca ok. 20 gal/min), MANUAL jest na sprężynie. Pompa przetłaczająca na
+z kadłuba poniżej 175 gal (pompa przetłaczająca ok. 20 gal/min), MANUAL jest na sprężynie. Pompa przetłaczająca na
 pustym zbiorniku zapala czerwoną lampkę FUEL TRANSFER (28-33) i po 5 min się pali (awaria). Zawór 26-6 CROSSOVER
 łączy strony, DEFUEL spuszcza paliwo.
 
@@ -50,19 +50,22 @@ Pojemności wg instrukcji PBM-3D (AN 01-35EE-1). Wszystkie te zbiorniki są samo
 
 ## Silnik i chłodzenie
 
-- Mieszanka AUTO LEAN: −15 % spalania, +12 % grzania głowic, −3 % mocy.
-- Sprężarka HIGH: wyższe ciśnienie ładowania na wysokości, ale opór napędu; poniżej 11 500 ft łatwo przekroczyć 56 inHg
+- Mieszanka AUTO LEAN: do −15 % spalania (przy mocy startowej bez różnicy), +12 % grzania głowic, moc bez zmian (tabela silnika podaje moce na AUTO LEAN).
+- Moc i spalanie na silnik (AN 01-35EE-1, s. 55; test `silnik_tabela`): 49 inHg/2800 obr/min 1900 KM, 247 gal/h; 40,5/2600 1750, 223;
+  38,5/2400 1600, 190; 33,5/2150 1130, 91; 32/1975 975, 76. HIGH: 41,5/2600 1450, 205; 39,5/2400 1350, 180.
+- Sprężarka HIGH: wyższe ciśnienie ładowania na wysokości, ale opór napędu; poniżej 11 500 ft łatwo przekroczyć 52 inHg
   (przekroczenie = zużycie silnika).
 - Powietrze ALTERNATE: −5 % mocy, usuwa oblodzenie gaźnika (powstaje przy temp. gaźnika −8…10 °C i niepełnej przepustnicy).
-- Osłony silnika (28-10/27): CLOSE/OFF/OPEN, silnik osłon ok. 12 s; otwarte chłodzą i dodają opór. Głowice > 260 °C
+- Osłony silnika (28-10/27): CLOSE/OFF/OPEN, silnik osłon ok. 12 s; otwarte chłodzą i dodają opór. Głowice > 235 °C (na mocy startowej > 248 °C)
   zużywają silnik.
 - Klapy chłodnic oleju (28-11/26): AUTO trzyma ok. 75 °C.
-- Ograniczenia czasowe (`Sim/SystemyLimitySilnika.cs`; limity z AN 01-35ED-1 dla R-2800, bo instrukcji R-2600-22 nie mamy):
-  - ładowanie ponad 48 inHg najwyżej 5 min, meldunek po 4 min; dalej od razu traci moc (ok. 6 % na minutę) i po 5 min się zaciera;
-  - głowice 232–260 °C najwyżej godzinę, dalej zatarcie po ok. 10 min;
-  - olej poniżej 40 °C i gaz ponad 1300 obr/min zużywa silnik tym szybciej, im olej zimniejszy, a moc większa;
+- Ograniczenia czasowe (`Sim/SystemyLimitySilnika.cs`; moc i olej z instrukcji PBM-3D AN 01-35EE-1, głowice i sprężarka z AN 01-35ED-1):
+  - moc startowa (49 inHg/2800 obr/min) najwyżej 5 min, meldunek po 4 min; dalej od razu traci moc (ok. 6 % na minutę) i po 5 min się zaciera;
+  - moc bojowa (40,5/2600) kolejne 5 min, potem zatarcie po 10 min; bez limitu dopiero 38,5/2400 (w HIGH 41,5 i 39,5);
+  - głowice 218–235 °C najwyżej godzinę, dalej zatarcie po ok. 10 min;
+  - olej poniżej 30 °C i gaz ponad 1300 obr/min zużywa silnik tym szybciej, im olej zimniejszy, a moc większa;
   - zmiana biegu sprężarki w locie wcześniej niż po 5 min: 8 % zużycia. Próba na wodzie i zejście na LOW poniżej 11 500 ft nie szkodzą.
-  - Meldunki przy 25, 50 i 75 % zużycia. Próg 48 inHg i tempo zużycia są dobrane do gry. Liczniki czasu cofają się po zejściu poniżej progu, zużycie nie.
+  - Meldunki przy 25, 50 i 75 % zużycia. Zapas 1 inHg (50 KM) nad progami i tempo zużycia są dobrane do gry. Liczniki obu mocy cofają się dopiero na mocy ciągłej, zużycie nie.
 
 ## Elektryka
 
@@ -90,17 +93,17 @@ Namalowane na stałe (`src/Gra/KokpitStrefy.cs`). Granice są wspólne ze świat
 
 | Zegar | Żółta | Czerwona | Skąd |
 |---|---|---|---|
-| Głowice (27-1) | 232–260 °C | > 260 °C | AN: przelot do 232, najwyżej 260 przez godzinę |
-| Ciśn. oleju (27-2) | 25–45 i > 100 psi | < 25 psi | AN: norma 85–90; 25 i 100 z symulacji; 45 dobrane |
-| Ładowanie (27-3) | 54–56 inHg | > 56 inHg | AN: start 52,5; 56 = detonacja w grze; 54 dobrane |
-| Temp. oleju (27-5/18) | < 40 i 85–110 °C | > 110 °C | AN: praca 60–85, od 40 wolno dać moc; 110 dobrane |
+| Głowice (27-1) | 218–235 °C (start 235–248) | > 235 °C (start > 248) | AN 01-35EE-1: ciągle do 218, godzina do 235, start do 248 |
+| Ciśn. oleju (27-2) | 25–45 i > 100 psi | < 25 psi | AN: norma 75–90; 25 i 100 z symulacji; 45 dobrane |
+| Ładowanie (27-3) | 50–52 inHg | > 52 inHg | AN: start 49; 52 = detonacja w grze; 50 dobrane |
+| Temp. oleju (27-5/18) | < 30 i 85–102 °C | > 102 °C | AN: praca 70–85, najwyżej 102, od 30 wolno dać moc |
 | Obroty (27-6) | 2880–2950 | > 2950 | AN: start 2800; 2950 z symulacji; 2880 dobrane |
 | Temp. gaźnika (27-10) | −8…10 °C | brak | symulacja: oblodzenie gaźnika |
 | Ciśn. paliwa (27-16) | 10–13 psi | < 10 psi | AN: norma 17; 10 z symulacji; 13 dobrane |
 | Ciśn. oleju agregatu (27-26) | brak | < 20 psi | lista rozruchu w grze |
 | Woltomierz (28-23) | 18–26 V | < 18 V | AN: norma 28,5; 18 z symulacji; 26 dobrane |
 
-Bez światełka i zawieszki, sama strefa: zimny olej (< 40 °C), za gęsty olej (> 100 psi, jest meldunek), gaźnik, agregat.
+Bez światełka i zawieszki, sama strefa: zimny olej (< 30 °C), za gęsty olej (> 100 psi, jest meldunek), gaźnik, agregat.
 Bez stref, bo nie ma granic ani w instrukcji, ani w grze: temp. powietrza, BMEP, przepływ i poziom paliwa, temperatury agregatu, amperomierze.
 
 ## Założenia gry
@@ -130,7 +133,7 @@ Kod: `src/Sim/KabinaObwody.cs`, `src/Sim/SystemyMechanikObwody.cs`.
   i lampki paliwa, G11 przyrządy elektryczne pilotów, G12 radio i nadajniki, G14 oświetlenie tablicy mechanika
   i lampki stanowisk (nawigator, radio, mechanik), D1 oświetlenie tablicy pilotów i UV, D2 oświetlenie przedziałów, D3 reflektory lądowania,
   D4/D5 skrzydło L/P (pompa w zbiorniku, osłony, chłodnica), D6 tył kadłuba (wieżyczki grzbietowa i ogonowa, kuchenka),
-  D7 kompas zdalny nawigatora, G13 zrzut flar (pulpit 22: 4 flary na wyrzutnię, spadochron, 3 min światła). D8–D10 (rezerwa) bez działania.
+  D7 kompas zdalny nawigatora, G13 zrzut flar (pulpit 22: 4 flary na wyrzutnię, spadochron, 3 min światła). D8 celownik i P.D.I., D9 interkom i radio pilotów, D10 wycieraczki, Pitot i gniazda pilotów.
 - **Wybijanie**: w locie co ok. 15–30 min losowy włączony obwód wyskakuje (meldunek z numerem), rozrusznik trzymany
   ponad 40 s wybija G3. Wciśnięty przed upływem ok. 20 s wyskakuje znowu (bimetal). Mechanik komputerowy wciska po 25 s.
 - **Rozrzedzanie oleju 28-3/5** (trzymać, szyna 5, ciśnienie paliwa): paliwo do oleju, ok. 1,5 min = mocno rozrzedzony.

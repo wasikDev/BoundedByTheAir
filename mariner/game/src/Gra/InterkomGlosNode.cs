@@ -1,7 +1,7 @@
 // Rozmowa głosowa przez interkom (2026-12-24). Mikrofon → szyna „Mikrofon” (wyciszona) z AudioEffectCapture → mono 8 kHz µ-law
 // (Sim/InterkomGlos.cs) → paczki 20 ms przez Siec.WyslijGlos → host rozsyła → u odbiorcy AudioStreamGenerator na szynie „Interkom”
 // (pasmo 300–3000 Hz, lekkie nasycenie, dalej do szyny Radio). Mówisz, trzymając klawisz (interkom_ptt), przycisk na wolancie
-// z wtyczką mikrofonu, rączkę PULL (piloci) albo RL-24 (radio). Mikrofon otwiera się dopiero przy pierwszym naciśnięciu.
+// z wtyczką mikrofonu (piloci) albo RL-24 (radio). Mikrofon otwiera się dopiero przy pierwszym naciśnięciu.
 // Windows: system musi pozwalać aplikacjom klasycznym na mikrofon (Ustawienia → Prywatność → Mikrofon); urządzenie = domyślne systemu.
 using System;
 using System.Collections.Generic;

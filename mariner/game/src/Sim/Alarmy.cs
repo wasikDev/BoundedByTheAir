@@ -29,11 +29,15 @@ public struct WejscieAlarmow
 /// AN = z instrukcji AN 01-35ED-1, gra = próg z symulacji, dobrane = na wyczucie.</summary>
 public static class Granice
 {
-    public const double GlowiceUwaga = 232, GlowiceAlarm = 260;     // °C; AN: przelot do 232, najwyżej 260 (przez godzinę)
-    public const double OlejTempZimny = 40, OlejTempUwaga = 85, OlejTempAlarm = 110;   // °C; AN: praca 60–85, poniżej 40 nie przekraczać 1300 obr/min; 110 dobrane
-    public const double OlejCisnAlarm = 25, OlejCisnUwaga = 45, OlejCisnGesty = 100;   // psi; AN: norma 85–90; 25 (zacieranie) i 100 (za gęsty) gra; 45 dobrane
+    public const double GlowiceUwaga = 218, GlowiceAlarm = 235, GlowiceStart = 248;   // °C; AN 01-35EE-1, s. 49 i 55: ciągle do 218, godzina do 235, przy mocy startowej do 248
+    /// <summary>Najwyższa temperatura głowic przy tym ładowaniu: 248 °C na mocy startowej, poza nią 235.</summary>
+    public static double Glowice(double mp) => mp > Silnik.MpWojennaHigh + 1 ? GlowiceStart : GlowiceAlarm;
+    /// <summary>Próg ostrzeżenia o głowicach: na mocy startowej 235 °C, poza nią 218.</summary>
+    public static double GlowiceZolte(double mp) => mp > Silnik.MpWojennaHigh + 1 ? GlowiceAlarm : GlowiceUwaga;
+    public const double OlejTempZimny = 30, OlejTempUwaga = 85, OlejTempAlarm = 102;   // °C; AN 01-35EE-1: praca 70–85, najwyżej 102, poniżej 30 nie przekraczać 1300 obr/min
+    public const double OlejCisnAlarm = 25, OlejCisnUwaga = 45, OlejCisnGesty = 100;   // psi; AN 01-35EE-1: norma 75–90; 25 (zacieranie) i 100 (za gęsty) gra; 45 dobrane
     public const double PaliwoCisnAlarm = 10, PaliwoCisnUwaga = 13; // psi; AN: norma 17; 10 gra (meldunek), poniżej 12 silnik się dławi; 13 dobrane
-    public const double LadowanieUwaga = 54, LadowanieAlarm = 56;   // inHg; AN: start najwyżej 52,5 (zapas 1,5 dobrany); 56 = detonacja w grze
+    public const double LadowanieUwaga = 50, LadowanieAlarm = 52;   // inHg; AN 01-35EE-1: start najwyżej 49 (zapas 1 dobrany); 52 = detonacja w grze
     public const double ObrotyUwaga = 2880, ObrotyAlarm = 2950;     // AN: start 2800 (zapas dobrany); 2950 gra (meldunek o regulatorze)
     public const double NapiecieAlarm = 18, NapiecieUwaga = 26;     // V; AN: norma 28,5; 18 gra (przyrządy gasną), 26 dobrane
     public const double LodGaznikaOd = -8, LodGaznikaDo = 10;       // °C, gra: w tym zakresie gaźnik się oblodza
@@ -59,11 +63,11 @@ public sealed class Alarmy
             bool pr = w.Dziala[i];
             double obr = w.Obroty[i];
             Ustaw(S(Alarm.PozarL), w.Pozar[i] > 0.05 ? PoziomAlarmu.Alarm : PoziomAlarmu.Brak, dt, 0);
-            Prog(S(Alarm.GlowiceL), pr, w.Cht[i], Granice.GlowiceUwaga, Granice.GlowiceAlarm, 4, dt);   // > 260 °C zużywa silnik (SystemyMechanik.cs)
+            Prog(S(Alarm.GlowiceL), pr, w.Cht[i], Granice.GlowiceZolte(w.Mp[i]), Granice.Glowice(w.Mp[i]), 4, dt);   // wyżej zużywa silnik (SystemyMechanik.cs)
             Prog(S(Alarm.OlejTempL), pr, w.OlejTemp[i], Granice.OlejTempUwaga, Granice.OlejTempAlarm, 3, dt);
             Prog(S(Alarm.OlejCisnL), pr && obr > 1000, -w.OlejCisn[i], -Granice.OlejCisnUwaga, -Granice.OlejCisnAlarm, 3, dt);   // < 25 psi zaciera silnik (Systemy.cs)
             Prog(S(Alarm.PaliwoCisnL), pr, -w.PaliwoCisn[i], -Granice.PaliwoCisnUwaga, -Granice.PaliwoCisnAlarm, 0.5, dt);   // norma 17 psi, poniżej 12 silnik się dławi
-            Prog(S(Alarm.LadowanieL), pr, w.Mp[i], Granice.LadowanieUwaga, Granice.LadowanieAlarm, 0.5, dt);         // start 52,5 inHg, detonacja od 56
+            Prog(S(Alarm.LadowanieL), pr, w.Mp[i], Granice.LadowanieUwaga, Granice.LadowanieAlarm, 0.5, dt);         // start 49 inHg, detonacja od 52
             Prog(S(Alarm.ObrotyL), pr, obr, Granice.ObrotyUwaga, Granice.ObrotyAlarm, 30, dt);             // start 2800, komunikat o regulatorze od 2950
             Ustaw(S(Alarm.PompaL), w.PompaSucha[i] ? PoziomAlarmu.Uwaga : PoziomAlarmu.Brak, dt);
             Ustaw(S(Alarm.PradnicaL), pr && obr > 1400 && w.PradGen[i] < 1 && w.PradGen[1 - i] > 20 ? PoziomAlarmu.Uwaga : PoziomAlarmu.Brak, dt, 5);

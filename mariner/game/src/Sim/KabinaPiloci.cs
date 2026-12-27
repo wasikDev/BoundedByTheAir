@@ -21,6 +21,34 @@ public static partial class Kabina
         }
     }
 
+    /// <summary>Suwak interkomu (pulpit 15, tabele 1ST PILOT / 2ND PILOT): mikrofon i słuchawka 1 na interkomie; w położeniu 1 pierwszy pilot,
+    /// a w 2 drugi pilot jest przełączony na radiostację ATA.</summary>
+    public static bool NaInterkomie(StanKabiny k, string strona) => k.Poz(I("ICS_SUWAK")) != (strona == "L" ? 0 : 1);
+
+    /// <summary>Radiostacja ATA w słuchawkach pilotów: położenia 1–3.</summary>
+    public static bool NaAta(StanKabiny k) => k.Poz(I("ICS_SUWAK")) < 3;
+
+    /// <summary>Przycisk na wolancie z wtyczką mikrofonu w gnieździe nadaje przez interkom.</summary>
+    public static bool MowiInterkomem(StanKabiny k, string strona) => k.Wl(I("WOLANT_PRZYCISK_" + strona)) && k.Wl(I("WTYK_MIC_" + strona)) && NaInterkomie(k, strona);
+
+    /// <summary>Głośność słuchawek pilota: pokrętło na pulpicie × skrzynka na burcie × wtyczka.</summary>
+    public static float GlosnoscPilota(StanKabiny k, string strona) => k.W[I(strona == "L" ? "ICS_1" : "ICS_2")] * k.W[I("STACJA_" + strona)] * 2 * Sluchawki(k, strona);
+
+    public const float SwiatloDim = 0.25f;   // jasność położeń DIM (zgadnięta)
+
+    /// <summary>Światło zewnętrzne nr 1–8 (pulpit 18) za swoimi wyłącznikami: 0 zgaszone, SwiatloDim albo 1; ujemne = błyska z tą jasnością.
+    /// Sekcji (3) i szyku (5) mają własną jasność, a przełącznik 4 świeci nimi stale, gasi je albo błyska (podział zgadnięty).
+    /// Reflektory lądowania: 1 = przełącznik na DOWN (wysunięcie liczy Gra/SwiatlaZewnetrzne.cs).</summary>
+    public static float Swiatlo(StanKabiny k, int nr)
+    {
+        int i = I("SWIATLA_" + nr), p = k.Poz(i);
+        if (nr <= 2) return p == 2 && k.Wl(i) && k.Wl(I("BEZP_REFL")) ? 1 : 0;
+        if (!k.Wl(I("BEZP_SWIATLA"))) return 0;
+        if (nr == 6) return p == 1 ? 1 : 0;
+        float j = nr == 4 || p == 1 ? 0 : p == 0 ? 1 : SwiatloDim;
+        return nr is 3 or 5 ? k.Poz(I("SWIATLA_4")) switch { 0 => j, 2 => -j, _ => 0 } : j;
+    }
+
     /// <summary>Słuchawki pilota (strona L/P) w gnieździe: 1 albo 0.</summary>
     public static float Sluchawki(StanKabiny k, string strona) => k.Wl(I("WTYK_TEL_" + strona)) ? 1 : 0;
 }

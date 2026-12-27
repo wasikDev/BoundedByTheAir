@@ -13,8 +13,8 @@ public partial class Systemy
     {
         ZimnyStart(s);
         zimne.Clear(); zapisujZimne = true;
-        // pilot: zapłon OFF (ZimnyStart), radio pilota OFF, podświetlenie zgaszone, klapy OFF, przepustnice na IDLE
-        Z("RADIO_ZAS", 0); Z("PRZEP_L", 0.05f); Z("PRZEP_P", 0.05f); Z("KLAPY", 1);
+        // pilot: zapłon OFF (ZimnyStart), podświetlenie zgaszone, klapy OFF, przepustnice na IDLE
+        Z("PRZEP_L", 0.05f); Z("PRZEP_P", 0.05f); Z("KLAPY", 1);
         // mechanik: AN „przed włączeniem akumulatora upewnić się, że pozostałe wyłączniki szyny głównej są OFF”
         foreach (var S in new[] { "L", "P" })
         {
@@ -54,11 +54,17 @@ public partial class Systemy
     {
         foreach (int i in zimne) K.Ustaw(i, Kabina.Def[i].Domyslna);
         zimne.Clear();
-        foreach (var id in new[] { "FE_AKU", "FE_INWERTER", "FE_RADIO", "NAV_KOMPAS_ZAS", "RADAR_ANT", "RADIO_ZAS" }) K.Ustaw(Kabina.I(id), Kabina.Def[Kabina.I(id)].Domyslna);
+        foreach (var id in new[] { "FE_AKU", "FE_INWERTER", "FE_RADIO", "NAV_KOMPAS_ZAS", "RADAR_ANT" }) K.Ustaw(Kabina.I(id), Kabina.Def[Kabina.I(id)].Domyslna);
         for (int i = 1; i <= 12; i++) K.Ustaw(Kabina.I($"FE_SZYNA_{i}"), Kabina.Def[Kabina.I($"FE_SZYNA_{i}")].Domyslna);
         PoUstawieniu(s, powietrze);
         Napiecie = 28;
     }
+
+    bool apuDoRozruchu;   // agregat włączył mechanik komputerowy: wyłączy go, gdy oba silniki pracują
+
+    /// <summary>Czy silnik da się uruchomić na HULL TANK (pompa przetłaczająca sprawna, w kadłubie jest paliwo).</summary>
+    bool MoznaZKadluba(int i) => Pz("FE_PAL_KADL") is > 0 and var k && ZbiornikGal[1 + k] > 5 && W("FE_SZYNA_3")
+        && !Awarie.Contains(i == 0 ? Awaria.PompaPrzetlL : Awaria.PompaPrzetlP);
 
     /// <summary>Mechanik komputerowy przygotowuje swoją tablicę do rozruchu (zimny samolot). Zwraca opis tego, co przełączył, albo "".</summary>
     string PrzygotujTabliceAI(int i)
@@ -66,10 +72,17 @@ public partial class Systemy
         string S = i == 0 ? "L" : "P";
         var zrobione = new System.Collections.Generic.List<string>();
         if (!W("FE_AKU")) { U("FE_AKU", 1); zrobione.Add("akumulatory ON"); }
+        if (NapGen[0] < 25 && NapGen[1] < 25 && !(ApuPracuje && W("FE_GEN_POM")) && ZbiornikGal[2] > 0.5)
+        {   // z akumulatorów rozrusznik nie obróci silnika: agregat (linkę ciągnie ktoś z załogi, bez losowania)
+            U("FE_APU_ZAP", 1); U("FE_PAL_APU", 1); U("FE_GEN_POM", 1);
+            ApuPracuje = true; ApuObr = 1; apuDoRozruchu = true;
+            zrobione.Add("agregat");
+        }
         bool szyny = false;
         foreach (int n in new[] { 1, 2, 3, 4, 5, 6 }) if (!W($"FE_SZYNA_{n}")) { U($"FE_SZYNA_{n}", 1); szyny = true; }
         if (!W("FE_SZYNA_8")) { U("FE_SZYNA_8", 1); szyny = true; }   // oświetlenie przedziałów (bez niego w środku ciemno)
         if (szyny) zrobione.Add("szyny 1–6 i 8");
+        if (!W("FE_RADIO")) { U("FE_RADIO", 1); zrobione.Add("RADIO POWER"); }   // od pulpitu PBM-3D piloci nie mają własnego wyłącznika radia (ATA, ARA, IFF)
         if (Pogoda.Ciemno(Zegar) && Pz("FE_POKRETLO_37") != 1)
         {   // po zmroku: przedziały przyciemnione (DIM; RED dawał całe wnętrze na czerwono), podświetlenie tablicy i lampka mechanika (jasności zgadnięte)
             U("FE_POKRETLO_37", 1);
@@ -81,7 +94,7 @@ public partial class Systemy
         if (!W("FE_INWERTER")) { U("FE_INWERTER", 1); zrobione.Add("przetwornica"); }
         if (Pz("FE_PAL_KADL") == 0) U("FE_PAL_KADL", 1);
         if (Pz($"FE_ZBIORNIK_{S}") == 1) U($"FE_ZBIORNIK_{S}", 2);
-        if (Pz($"FE_PAL_SIL_{S}") is 0 or 3 or 4) { U($"FE_PAL_SIL_{S}", 1); zrobione.Add("paliwo SERVICE TANK"); }
+        if (Pz($"FE_PAL_SIL_{S}") is 0 or 3 or 4) { U($"FE_PAL_SIL_{S}", MoznaZKadluba(i) ? 2 : 1); zrobione.Add(MoznaZKadluba(i) ? "paliwo HULL TANK" : "paliwo SERVICE TANK"); }
         if (Pz($"FE_BOOST_{S}") == 0) U($"FE_BOOST_{S}", 1);
         if (!W($"FE_SMIG_{S}")) U($"FE_SMIG_{S}", 1);
         if (!W($"FE_POLE_{S}")) U($"FE_POLE_{S}", 1);

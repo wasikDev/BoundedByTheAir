@@ -1,10 +1,12 @@
-// Światła zewnętrzne (pulpit 18, SWIATLA_1…11) i rozpoznawcze (pulpit 4, ROZP_1…4 STEADY/OFF/KEY z kluczem KLUCZ_SYG, pulpit 16).
+// Światła zewnętrzne (pulpit 18, SWIATLA_1…8) i rozpoznawcze (pulpit 4, ROZP_1…4 ON/OFF/SIGNAL z kluczem KLUCZ_SYG, pulpit 16).
+// Od pulpitu PBM-3D (2026-12-27): położenia BRT./DIM i FLASH, reflektory lądowania wysuwane silnikiem; świateł dziobowych, kołowania,
+// sygnalizacyjnych i cumowniczych PBM-3D nie ma na pulpicie, więc zniknęły. Tempo wysuwania i błysków oraz jasność DIM są zgadnięte.
 // Świecą przy prądzie na szynie (> 18 V). Pobór liczy Systemy.Krok (reflektory 20 A, reszta po 3 A).
 // W kloszach modelu świecą: pozycyjne na końcach skrzydeł (MAT_POS_L czerwone, MAT_POS_R zielone), ogonowe (MAT_POS_TAIL),
 // reflektory lądowania pod skrzydłem (MAT_LANDING_*) i rozpoznawcze na prawej końcówce (RC5D3_ID_*, od 2026-12-27): czerwone,
 // zielone i bursztynowe od spodu, białe na wierzchu (AN 01-35EE-1, PDF s. 85 i 86; kolejność i rozstaw zgadnięte).
-// Reszta nie ma kloszy, miejsca to założenie gry (C): kołowania na dziobie, kotwiczne na grzbiecie, formacji/sekcji niebieskawe
-// przyćmione na grzbiecie i skrzydłach (AN 01-35EE-1 wymienia światła formacyjne bez miejsca).
+// Reszta nie ma kloszy, miejsca to założenie gry (C): kotwiczne na grzbiecie, formacji/sekcji niebieskawe przyćmione
+// na grzbiecie i skrzydłach (AN 01-35EE-1 wymienia światła formacyjne bez miejsca).
 // 2026-12-19: punkty wzięte z powierzchni modelu (PBM3D_gra.glb: końcówka skrzydła x ±17,98 z 8,70 y 4,77, krawędź natarcia,
 // grzbiet i dno kadłuba), światła na skrzydłach przypięte do kości B_WING_* — gną się razem ze skrzydłem (wcześniej wisiały
 // w powietrzu przed końcówką). Zgaszone klosze są niewidoczne (były ciemne kulki), zapalone mają miękką poświatę.
@@ -19,6 +21,9 @@ public partial class SwiatlaZewnetrzne : Node3D
     sealed class Lampa { public MeshInstance3D Klosz = null!, Poswiata = null!; public StandardMaterial3D Mat = null!; public ShaderMaterial MatPosw = null!; public Color Kolor; public Light3D? Swiatlo; public float Energia; public string Kosc = ""; public Vector3 P; }
     readonly Dictionary<string, List<Lampa>> lampy = new();
     float jasnosc;   // żarówki rozgrzewają się i stygną ok. 0,1 s
+    readonly float[] wysuniecie = new float[2];   // reflektory lądowania 0 schowany … 1 wysunięty
+    const float CzasWysuwania = 5, OkresBlysku = 1.2f;   // [s]
+    double zegar;
     bool przypiete;
     static Texture2D? tekPoswiaty;
 
@@ -32,17 +37,13 @@ public partial class SwiatlaZewnetrzne : Node3D
         // formacji/sekcji: na górze skrzydeł przy końcach i na grzbiecie kadłuba
         Dodaj("SWIATLA_3", new Vector3(-15.5f, 5.0f, 8.2f), nieb, 0.05f, 0.6f, 8, "B_WING_L_11");
         Dodaj("SWIATLA_3", new Vector3(15.5f, 5.0f, 8.2f), nieb, 0.05f, 0.6f, 8, "B_WING_R_11");
-        Dodaj("SWIATLA_4", new Vector3(0, 4.15f, 13.5f), nieb, 0.05f, 0.6f, 8);
-        Dodaj("SWIATLA_4", new Vector3(0, 4.42f, 17.5f), nieb, 0.05f, 0.6f, 8);
+        Dodaj("SWIATLA_5", new Vector3(0, 4.15f, 13.5f), nieb, 0.05f, 0.6f, 8);
+        Dodaj("SWIATLA_5", new Vector3(0, 4.42f, 17.5f), nieb, 0.05f, 0.6f, 8);
         // pozycyjne: klosze na końcówkach skrzydeł (L czerwone, P zielone; szkło 0,26 × 0,11 × 0,47 m) i na końcu kadłuba (białe)
-        Dodaj("SWIATLA_5", new Vector3(-17.73f, 4.895f, 8.205f), czerw, 0.06f, 0.5f, 5, "B_WING_L_12", new Vector3(0.135f, 0.062f, 0.24f));
-        Dodaj("SWIATLA_5", new Vector3(17.73f, 4.895f, 8.205f), ziel, 0.06f, 0.5f, 5, "B_WING_R_12", new Vector3(0.135f, 0.062f, 0.24f));
-        Dodaj("SWIATLA_6", new Vector3(0, 4.43f, 24.25f), bialy, 0.055f, 0.5f, 5);
-        Dodaj("SWIATLA_7", new Vector3(0, 4.13f, 11.0f), bialy, 0.06f, 0.5f, 5);       // kotwiczne na grzbiecie za skrzydłem
-        Dodaj("SWIATLA_8", new Vector3(0, 2.0f, -0.03f), bialy, 0.05f, 0.5f, 5);       // dziobowe
-        Reflektor("SWIATLA_9", new Vector3(0, 1.5f, 0.09f), bialy, "", 0.6f, 160, 14); // kołowania w dziobie
-        Reflektor("SWIATLA_11", new Vector3(0, 1.45f, 0.10f), bialy, "", 0.5f, 70, 38, -32);   // cumownicze (założenie gry): szeroki snop w dół przed dziobem
-        Dodaj("SWIATLA_10", new Vector3(0, 4.13f, 6.5f), bialy, 0.07f, 0.8f, 8);      // sygnalizacyjne na grzbiecie przed skrzydłem
+        Dodaj("SWIATLA_7", new Vector3(-17.73f, 4.895f, 8.205f), czerw, 0.06f, 0.5f, 5, "B_WING_L_12", new Vector3(0.135f, 0.062f, 0.24f));
+        Dodaj("SWIATLA_7", new Vector3(17.73f, 4.895f, 8.205f), ziel, 0.06f, 0.5f, 5, "B_WING_R_12", new Vector3(0.135f, 0.062f, 0.24f));
+        Dodaj("SWIATLA_8", new Vector3(0, 4.43f, 24.25f), bialy, 0.055f, 0.5f, 5);
+        Dodaj("SWIATLA_6", new Vector3(0, 4.13f, 11.0f), bialy, 0.06f, 0.5f, 5);       // kotwiczne na grzbiecie za skrzydłem
         // rozpoznawcze: szkła kloszy z modelu (promień 0,06 m, spód y 4,61…4,62, wierzch 4,93)
         var szklo = new Vector3(0.060f, 0.012f, 0.060f);
         Dodaj("ROZP_1", new Vector3(17.33f, 4.922f, 8.305f), bialy, 0.045f, 0.6f, 6, "B_WING_R_12", szklo, Vector3.Up);
@@ -160,14 +161,26 @@ public partial class SwiatlaZewnetrzne : Node3D
         bool prad = tel != null && tel.Length > Tel.Napiecie && tel[Tel.Napiecie] > 18;
         jasnosc = Mathf.MoveToward(jasnosc, prad ? 1 : 0, (float)dt * 10);
         if (!przypiete) Przypnij();
-        bool klucz = k.W[Kabina.I("KLUCZ_SYG")] > 0.5f;
+        bool klucz = k.W[Kabina.I("KLUCZ_SYG")] > 0.5f, zewn = k.Wl(Kabina.I("BEZP_SWIATLA"));
+        zegar += dt;
+        bool blysk = zegar % OkresBlysku < OkresBlysku / 2;
         foreach (var (id, l) in lampy)
         {
             int e = Kabina.I(id);
-            bool wl = id.StartsWith("ROZP_") ? k.Poz(e) == 0 || k.Poz(e) == 2 && klucz
-                    : id == "SWIATLA_10" ? k.Wl(e) && klucz
-                    : k.Wl(e);
-            float jl = wl ? jasnosc : 0;
+            float s;
+            if (id.StartsWith("ROZP_")) s = zewn && (k.Poz(e) == 0 || k.Poz(e) == 2 && klucz) ? 1 : 0;
+            else
+            {
+                int nr = id[^1] - '0';
+                s = Kabina.Swiatlo(k, nr);
+                if (nr <= 2)
+                {
+                    if (prad && k.Wl(Kabina.I("BEZP_REFL")) && k.Poz(e) != 1) wysuniecie[nr - 1] = Mathf.MoveToward(wysuniecie[nr - 1], k.Poz(e) == 2 ? 1 : 0, (float)dt / CzasWysuwania);
+                    if (wysuniecie[nr - 1] < 0.95f) s = 0;
+                }
+                else if (s < 0) s = blysk ? -s : 0;
+            }
+            float jl = s * jasnosc;
             foreach (var la in l)
             {
                 float j = Brak?.Invoke(la.P) == true ? 0 : jl;

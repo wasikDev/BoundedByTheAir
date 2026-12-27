@@ -36,7 +36,7 @@ public partial class Systemy
     public static double ApK1 = 0.8, ApK2 = 2.0;
     double apPoch, apKurs;
     public double Zegar;                               // s od północy
-    public readonly bool[] LampkiPaliwa = new bool[4];
+    public readonly bool[] LampkiPaliwa = new bool[8];   // pulpit 3: skrzydła L/P, komory bombowe L/P, piąta (nieczytelna), kadłub FORWARD/CENTER/AFT
     public double PaliwoPoczatek = 1;
 
     // ---- awarie ----
@@ -111,7 +111,7 @@ public partial class Systemy
         if (!Awarie.Add(a)) return;
         if (a == Awaria.RegulatorL) s.Silniki[0].RegulatorUszkodzony = true;
         if (a == Awaria.RegulatorP) s.Silniki[1].RegulatorUszkodzony = true;
-        if (a == Awaria.SilnikKlap) K.Ustaw(i_("BEZP25_1"), 0);   // wyskakuje wyłącznik silnika klap
+        if (a == Awaria.SilnikKlap) K.Ustaw(i_("BEZP_KLAPY"), 0);   // wyskakuje wyłącznik silnika klap
         if (a == Awaria.WyciekPaliwa) ZbiornikWycieku = -1;      // zbiornik wybiera SystemyMechanik (najpełniejszy kadłubowy)
         WywolajF(a, s);
     }
@@ -203,18 +203,22 @@ public partial class Systemy
         int pr = (Pradnica[0] ? 1 : 0) + (Pradnica[1] ? 1 : 0);
         int zrodla = pr + (genApu ? 1 : 0);
         double pobor = 25;   // A: stałe odbiorniki (zapłon? nie — iskrowniki są niezależne; przetwornice, lampki)
-        string[] b12 = { "BEZP12_1", "BEZP12_2", "BEZP12_3", "BEZP12_4", "BEZP12_5", "BEZP12_6", "BEZP12_7" };
-        double[] a12 = { 6, 4, 0, 30, 40, 12, 10 };   // BEZP12_5 grzanie szyb i BEZP12_7 Pitot liczone zawsze (grzałki)   // radar: pobór liczy PoborRadaru()
-        for (int k = 0; k < 7; k++) if (K.Wl(i_(b12[k]))) pobor += a12[k];
-        if (K.Wl(i_("RADIO_ZAS"))) pobor += 8;
-        if (K.Wl(i_("GNIAZDO"))) pobor += 15;                                       // kombinezony grzewcze pilotów
+        if (K.Wl(i_("BEZP_TABLICA"))) pobor += 6 + (K.Wl(i_("SW_PRZYRZ")) ? 10 : 0) + 6 * (K.Wart(i_("PODSW_DOL")) + K.Wart(i_("PODSW_GORA")));
+        for (int k = 0; k < 2; k++)
+        {
+            string G = k == 0 ? "L" : "P";
+            if (K.Wl(i_($"BEZP_PITOT_{G}"))) pobor += 5;       // grzałki rurek Pitota liczone zawsze
+            if (K.Wl(i_($"GNIAZDO_{G}"))) pobor += 7.5;        // kombinezony grzewcze pilotów
+            if (K.Wl(i_($"REFL_{G}")) && K.Wl(i_("BEZP_TABLICA"))) pobor += K.Wart(i_($"REFL_JASN_{G}"));
+        }
+        if (InterkomZasilony) pobor += 4;                      // radar: pobór liczy PoborRadaru()
+        if (K.Wl(i_("FE_RADIO"))) pobor += K.Wl(i_("ATA_ZAS")) ? 38 : 8;
         for (int k = 0; k < 2; k++) if (K.Wl(i_(k == 0 ? "WYCIER_L" : "WYCIER_P"))) pobor += 4;
-        if (K.Wl(i_("CELOWNIK"))) pobor += 5; if (K.Wl(i_("PDI"))) pobor += 1; if (K.Wl(i_("IFF_1"))) pobor += 3;
-        for (int k = 1; k <= 11; k++) if (K.Wl(i_($"SWIATLA_{k}"))) pobor += k <= 2 ? 20 : 3;
-        if (TablicaBomb) pobor += 2 + (K.Wl(i_("BOM_STABILIZATOR")) ? 8 : 0);
+        if (K.Wl(i_("IFF_1"))) pobor += 3;
+        for (int k = 1; k <= 8; k++) pobor += Math.Abs(Kabina.Swiatlo(K, k)) * (k <= 2 ? 20 : 3);
+        if (TablicaBomb) pobor += 8 + (K.Wl(i_("BOM_STABILIZATOR")) ? 8 : 0);
         if (PradDziobu) pobor += K.Wart(i_("BOM_SWIATLO_TABLICY")) + K.Wart(i_("BOM_SWIATLO_PRZYRZADOW")) + (K.Wl(i_("BOM_REFLEKTOREK")) ? 1 : 0) + (K.Wl(i_("BOM_JB_SWIATLO")) ? 2 : 0);
-        if (K.Wl(i_("BEZP25_4"))) pobor += 10;
-        pobor += 6 * (K.Wart(i_("UV_L")) + K.Wart(i_("UV_P")) + K.Wart(i_("PODSW_DOL")) + K.Wart(i_("PODSW_GORA")));
+        if (K.Wl(i_("BEZP_PRZYRZ"))) pobor += 10;
         // odbiorniki stanowiska mechanika
         for (int i = 0; i < 2; i++)
         {
@@ -232,7 +236,7 @@ public partial class Systemy
         pobor += K.Wart(i_("FE_LAMPY_A")) + K.Wart(i_("FE_LAMPY_B")) + K.Wart(i_("FE_LAMPY_C"));   // świetlówki nad tablicami mechanika, ok. 25 W każda (zgadnięte)
         pobor += 2 * (Kabina.JasnoscLampki(K.Poz(i_("RADIO_LAMPA"))) + Kabina.JasnoscLampki(K.Poz(i_("FE_LAMPA"))));   // lampki na ramieniu ok. 50 W
         pobor += PoborMechanikaDod();   // nagrzewnica, wentylatory, oświetlenie przedziałów, kuchenka, gniazdo (SystemyMechanikObwody.cs)
-        bool silnikKlap = K.Wl(i_("BEZP25_1")) && K.Poz(i_("KLAPY")) != 1 && Math.Abs(s.Ster.Klapy - s.KlapyKat) > 0.002;
+        bool silnikKlap = K.Wl(i_("BEZP_KLAPY")) && K.Poz(i_("KLAPY")) != 1 && Math.Abs(s.Ster.Klapy - s.KlapyKat) > 0.002;
         if (silnikKlap) pobor += 60;
         for (int i = 0; i < 2; i++)
         {
@@ -348,7 +352,10 @@ public partial class Systemy
             bool rozrAi = Rozruch[i] > 0;
             bool krec = rozrAi && prad && K.Wl(i_("FE_OBW_G3")) || zasRozr && K.Wl(i_($"FE_ROZR_{L}"));   // G3: przekaźniki rozruszników
             if (rozrAi) Rozruch[i] -= dt;
-            sil.MomentRozrusznika = krec && prad ? 1800 : 0;
+            // z samych akumulatorów rozrusznik silnika nie obróci (AN 01-35EE-1, s. 14): potrzebny agregat albo prądnica drugiego silnika
+            bool zPradnicy = zrodla > 0;
+            sil.MomentRozrusznika = krec && prad ? zPradnicy ? 1800 : 500 : 0;
+            if (krec && prad && !zPradnicy && !Dziala[i]) Melduj($"rozrAku{i}", "Mechanik: z akumulatorów nie obrócę silnika, najpierw agregat i AUX GEN!", 20);
             if (krec && !Dziala[i] && iskra && obr > 140 && !sil.Zatarty)
             {
                 bool zPompki = Pompka[i] > 0.3 && Pompka[i] < 1.3;
@@ -409,12 +416,12 @@ public partial class Systemy
 
         // ---------- klapy: silnik elektryczny, przełącznik UP/OFF/DOWN ----------
         int kl = K.Poz(i_("KLAPY"));
-        bool klapyZas = prad && K.Wl(i_("BEZP25_1")) && !Awarie.Contains(Awaria.SilnikKlap);
+        bool klapyZas = prad && K.Wl(i_("BEZP_KLAPY")) && !Awarie.Contains(Awaria.SilnikKlap);
         if (!klapyZas || kl == 1) st.Klapy = s.KlapyKat;
         else st.Klapy = kl == 2 ? 1 : 0;
-        if (Awarie.Contains(Awaria.SilnikKlap) && K.Wl(i_("BEZP25_1")))
+        if (Awarie.Contains(Awaria.SilnikKlap) && K.Wl(i_("BEZP_KLAPY")))
         {   // po skasowaniu wyłącznika silnik rusza, ale wyłącznik znów wyskakuje przy ruchu (zwarcie w silniku)
-            if (kl != 1 && Math.Abs((kl == 2 ? 1 : 0) - s.KlapyKat) > 0.01 && los.NextDouble() < dt * 0.6) K.Ustaw(i_("BEZP25_1"), 0);
+            if (kl != 1 && Math.Abs((kl == 2 ? 1 : 0) - s.KlapyKat) > 0.01 && los.NextDouble() < dt * 0.6) K.Ustaw(i_("BEZP_KLAPY"), 0);
         }
 
         // ---------- podciśnienie i żyroskopy ----------
@@ -444,17 +451,20 @@ public partial class Systemy
             Melduj("przetw", "Mechanik: przetwornica główna nie daje prądu zmiennego — kompasy i przyrządy elektryczne stoją. INVERTER na SPARE!", 120);
         s.MasaPaliwaKg = SumaPaliwaKg;   // zbiorniki (SystemyMechanik.cs) są źródłem prawdy o paliwie
         s.PoleOporuDodatkowe = 0.15 * (Math.Pow(Oslony[0], 1.5) + Math.Pow(Oslony[1], 1.5)) + 0.03 * (Chlodnica[0] + Chlodnica[1]) + OporWlazow(s);
-        double frac = s.MasaPaliwaKg / PaliwoPoczatek;
-        double[] progi = { 0.40, 0.25, 0.15, 0.08 };
+        // lampki ostrzegawcze paliwa (pulpit 3): ostatnie 10 % zbiornika (próg zgadnięty); zbiorników w komorach bombowych nie ma, więc tylko próba
         bool test = K.Wl(i_("TEST_PALIWA"));
-        for (int k = 0; k < 4; k++) LampkiPaliwa[k] = prad && ObwPaliwomierzy && (test || frac < progi[k]);   // 28-22 G10
+        for (int k = 0; k < 8; k++)
+        {
+            int zbior = k < 2 ? k : k > 4 ? k - 3 : -1;
+            LampkiPaliwa[k] = prad && ObwPaliwomierzy && (test || zbior >= 0 && ZbiornikGal[zbior] < 0.1 * PojemnoscGal[zbior]);   // 28-22 G10
+        }
 
         AwarieF(dt, s, prad, tPow - 273.15);
 
         // ---------- autopilot (uproszczony Sperry A-3) ----------
         bool olejAp = s.Silniki[0].ObrotySilnika > 600 || s.Silniki[1].ObrotySilnika > 600;
         OlejAp = Jedn.Ku(OlejAp, olejAp ? 140 * OlejApZapas : 0, 40 * dt);
-        bool chceAp = K.Wl(i_("AP")) && K.Wl(i_("AP_BLOKADA")) && K.Wl(i_("BEZP12_6")) && prad;
+        bool chceAp = K.Wl(i_("AP")) && K.Wl(i_("AP_BLOKADA")) && prad;
         bool gotowy = klK && klH && OlejAp > 100 && sila > 0.5;
         if (chceAp && gotowy && !ApWlaczony) { ApWlaczony = true; apPoch = poch; }
         if (!chceAp || !gotowy) ApWlaczony = false;
@@ -481,6 +491,6 @@ public partial class Systemy
     }
 
     // ---- wskazania dla przyrządów (wysyłane w telemetrii) ----
-    public bool PradDlaPrzyrzadow => Napiecie > 18 && K.Wl(Kabina.I("BEZP25_4")) && K.Wl(Kabina.I("FE_INWERTER"))
+    public bool PradDlaPrzyrzadow => Napiecie > 18 && K.Wl(Kabina.I("BEZP_PRZYRZ")) && K.Wl(Kabina.I("FE_INWERTER"))
         && (!Awarie.Contains(Awaria.Przetwornica) || K.Wl(Kabina.I("FE_INWERTER_WYB")));   // główna padła: mechanik przełącza na SPARE
 }

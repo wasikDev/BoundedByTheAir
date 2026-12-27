@@ -224,7 +224,7 @@ public class Misja
     {
         Atak = StanAtaku.Trwa; najblizejCelu = odlCelu; wynikiPrzed = y.MeldunkiWyniku;
         if (KrokAtaku(odlCelu, y) is string juz) return juz.Replace("Misja: ", "");   // okręt tonie albo komory puste już przed rozkazem
-        return "ROZKAZ ATAKU: zniszczyć okręt bombami lub torpedami. Piloci: celownik, P.D.I. i klucz bomb; bombardier: BOMBY (tablica, B i cel na okręcie). TORPEDY zrzucają piloci: pulpit 13 i 14. "
+        return "ROZKAZ ATAKU: zniszczyć okręt bombami lub torpedami. Piloci: klucz bomb; bombardier: BOMBY (tablica z MASTER ON, B i cel na okręcie). TORPEDY zrzucają piloci: pulpit 13 i 14. "
              + $"Rezygnacja: odlecieć {OdejscieOdCelu / 1852:F0} Mm od okrętu.";
     }
 

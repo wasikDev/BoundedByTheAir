@@ -108,10 +108,10 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
   potem mechanik uruchamia silniki (bez gracza-mechanika: **1**/**2** wybór silnika i **U**).
 - W/S/A/D/Q/E stery, Shift/Ctrl gaz (1/2/3 = lewy/prawy/oba), Y/H obroty, ]/[ klapy, T/G trymer.
 - Drążek myszą: ` albo 8 włącza i wyłącza; mysz do siebie = nos w górę, po chwili bez ruchu drążek sam wraca na środek (PPM = od razu), Alt (trzymaj) = drążek stoi, a myszą rozglądasz się i klikasz. Pedały dalej Q/E.
-- Start: klapy 20°, trymer lekko na nos w górę, 52,5 inHg i 2800 obr/min, oderwanie ok. 70–80 kt.
-  **Ponad 48 inHg najwyżej 5 min**, potem silnik się zużywa (mechanik uprzedza po 4 min).
+- Start: klapy 20°, trymer lekko na nos w górę, 49 inHg i 2800 obr/min, oderwanie ok. 70–80 kt.
+  **49 inHg / 2800 najwyżej 5 min, potem 40,5 / 2600 najwyżej 5 min; bez limitu dopiero 38,5 / 2400.** Dłużej silnik się zużywa (mechanik uprzedza po 4 min).
   Na redanie trzymaj nos ok. 4–5° (sztuczny horyzont) — tak przyspiesza najlepiej. Nos za wysoko (8°+) albo opadnięty „przez redan” = galopowanie.
-- Przelot: ok. 30 inHg / 2300 obr/min, 140 kt. **Klapy ≤ 108 kt, Vne 210 kt.** Obroty > 3100 niszczą silnik.
+- Przelot: ok. 33,5 inHg / 2150 obr/min, 140 kt; oszczędnie 32 / 1975 (między 1975 a 2150 śmigło drga, nie zostawać). **Klapy ≤ 108 kt, Vne 210 kt.** Obroty > 3100 niszczą silnik.
 - **Siła na sterach:** do ok. 115 kt (wysokość) / 125 kt (lotki, kierunek) jeden pilot wychyla ster do oporu; szybciej ster
   „ciężki” — wychylenie maleje z kwadratem prędkości. **Obaj piloci naraz** dodają siły, **trymer** zdejmuje je całkiem. Wolant, kolumna
   i pedały ruszają się razem ze sterami (W/S/A/D, Q/E). Autopilot steruje siłą, więc szybko jest słabszy — nie polegaj na nim w 200 kt.
@@ -122,12 +122,12 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 - **Pożar silnika:** samo odcięcie paliwa gasi powoli (minuta i dłużej). Mechanik: zawór silnika OFF, osłony CLOSE. Pilot: chorągiewka (K).
   Zwłoka kosztuje silnik, a potem skrzydło.
 - Awaria silnika: chorągiewka (K), zapłon OFF (I), meldunek mechanika mówi, co się stało.
-- **Wysokościomierze**: przed startem nastaw ciśnienie z rozkazu (QNH) — wieża podaje je też na **ATA kanał 1** (RADIO_ZAS ON, głośność ATA w górę).
+- **Wysokościomierze**: przed startem nastaw ciśnienie z rozkazu (QNH) — wieża podaje je też na **ATA kanał 1** (TRANS. POWER ON, emisja VOICE, suwak interkomu 1, 2 albo 3).
 - **IFF** przed powrotem: przełącznik 1 i 2 ON, tryb = kod dnia z rozkazu — inaczej baza ogłasza alarm.
-- **W chmurze**: grzanie szyb (BEZP12_5) i rurki Pitota (BEZP12_7) ON, inaczej szron i martwy prędkościomierz. Wycieraczki (pulpit 5) przy rozbiegu.
+- **W chmurze**: oba bezpieczniki PITOT HEATER wciśnięte (pulpit 25) i kratki CABIN AIR otwarte, a mechanik włącza nagrzewnicę, inaczej szron i martwy prędkościomierz. Wycieraczki (pulpit 5) przy rozbiegu.
 - **Klapy**: powyżej 110 kt zaczynają się niszczyć (115 kt po ok. 6 s, 125 kt po ok. 2 s) — chowajcie wcześnie.
-- **Interkom**: przycisk wywołania (pulpit 15) = brzęczyk u całej załogi.
-- **Bombardowanie**: pulpit 35 CELOWNIK i 34 P.D.I. ON, klucz bomb (pulpit 32). Leć wg zegara P.D.I. (wskazówka w prawo = skręcaj w prawo).
+- **Interkom**: suwak na pulpicie 15 w położeniu 3 = obaj piloci mówią do załogi. RADIOMAN RECALL = brzęczyk u radiooperatora.
+- **Bombardowanie**: klucz bomb w gnieździe (pulpit 32); celownik i P.D.I. zasila bombardier (MASTER). Leć wg zegara P.D.I. (wskazówka w prawo = skręcaj w prawo).
 - **Torpedy** (zrzucają piloci; wiersz TY drugiego pilota prowadzi po kolei): przelicznik torpedowy (pulpit 19) ON, klucz odpalania w gnieździe
   (pulpit 13), osłona i przełącznik ZRZUT L albo P (pulpit 14). Podejście z boku okrętu, najwyżej 800 ft i 200 kt, lot poziomy, zrzut z 900–1500 m.
   Celuje się przed dziób okrętu: wiersz TY podaje, o ile stopni skręcić, i pisze „ZRZUCAJ”, gdy wszystko się zgadza.
@@ -136,12 +136,13 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 
 - Do kuchni i na rufę schodzi się drzwiami po lewej, za stołem nawigatora, tuż przed mechanikiem: kliknij skrzydło albo klamkę, żeby otworzyć.
   Schodki prowadzą do lewego przejścia: do przodu kuchnia, do tyłu pokład główny, w prawo pompy ręczne. Pod kanałem nad stanowiskiem (lewa strona) idzie się schylonym.
-- Rozruch z zimnego (wiersz TY prowadzi): wszystkie wyłączniki szyny OFF → **BATTERY ON** → szyna 1–6, 10, 11, RADIO POWER →
-  zawory silników SERVICE TANK, kadłub FORWARD, skrzydła AUTOMATIC → PROP POWER, INVERTER, termometry → agregat (zapłon, paliwo,
-  linka pod sufitem za dźwigarem) → AUX GEN → po „BOTH” pilotów: booster NORMAL, IDLE CUT-OFF, pompka 1–2 s, rozrusznik trzymaj,
-  zaskoczył → AUTO RICH (L, potem P) → pola i prądnice ON → agregat OFF.
-- Po rozruchu pilnuj: ciśnienie oleju, temp. głowic (< 260 °C), ciśnienie paliwa (~17 psi), napięcie 28 V.
-- Ograniczenia silników: olej **40 °C**, zanim pilot doda gazu; głowice ponad 232 °C najwyżej godzinę; bieg sprężarki najwyżej raz na 5 min.
+- Rozruch z zimnego (wiersz TY prowadzi): wszystkie wyłączniki szyny OFF → **BATTERY ON** → agregat (zapłon, paliwo, linka pod
+  sufitem za dźwigarem; z samych akumulatorów rozrusznik nie obróci silnika) → AUX GEN → szyna 1–6, 8, 10, 11, RADIO POWER →
+  zawory silników HULL TANK, kadłub FORWARD, skrzydła AUTOMATIC → PROP POWER, INVERTER, termometry → po „BOTH” pilotów:
+  IDLE CUT-OFF, pompka 1–2 s, rozrusznik trzymaj, zaskoczył → AUTO RICH, SERVICE TANK, booster NORMAL (L, potem P) →
+  pola i prądnice ON → agregat OFF.
+- Po rozruchu pilnuj: ciśnienie oleju, temp. głowic (przelot ok. 205, ciągle do 218 °C), ciśnienie paliwa (~17 psi), napięcie 28 V.
+- Ograniczenia silników: olej **30 °C**, zanim pilot doda gazu; głowice 218–235 °C najwyżej godzinę (start do 248); bieg sprężarki najwyżej raz na 5 min.
   Zużycie nie cofa się do końca lotu, a mechanik melduje je przy 25, 50 i 75 %.
 - Paliwo: skrzydła 252 + 252 gal, kadłub 274 / 553 / 572 gal. WING TANK AUTOMATIC dolewa skrzydła z kadłuba.
   **Czerwona lampka FUEL TRANSFER** = pompa na pustym zbiorniku → zmień zbiornik kadłubowy (zawór 26-2) w 5 min.
@@ -230,7 +231,7 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 
 - Zrzucasz **bomby**. Torped z dziobu się nie zrzuca, robią to piloci (pulpit 13 i 14).
 - **B** = widok przez celownik (okular pod dziobem). Mysz przesuwa linię celowania, kółko powiększa.
-- **LPM** na wodzie = cel (blisko okrętu celownik sam go śledzi), **PPM** = skasuj. Piloci muszą włączyć celownik (pulpit 35) i P.D.I. (34).
+- **LPM** na wodzie = cel (blisko okrętu celownik sam go śledzi), **PPM** = skasuj. Celownik dostaje prąd z MASTER na twojej tablicy bomb.
 - **Tablica bomb (lewa burta), przed nalotem:** MASTER ON, STABIL. ON, szyny ON, dźwignia zamków w górę, BOMB FUSING na NOSE & TAIL,
   podnieś osłonę i AUTO. ON. Bez tego celownik nie zrzuci; gra pisze, czego brakuje.
 - Celownik pokazuje czas do zrzutu i poprawkę, sam otwiera drzwi komór i zrzuca serię (domyślnie 2 bomby, 4 bomby = 2 podejścia).

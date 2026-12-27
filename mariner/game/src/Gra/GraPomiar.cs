@@ -53,7 +53,7 @@ public partial class Gra
         Rozpocznij(0, "");
         if (!gra) return;
         // autopilot Sperry A-3 (Systemy.cs: AP + sprzęgło + bezpiecznik + odblokowane żyroskopy + zawory serwa): lot prosto
-        foreach (var (id, v) in new[] { ("AP", 1f), ("AP_BLOKADA", 1f), ("BEZP12_6", 1f), ("AP_KLATKA_K", 1f), ("AP_KLATKA_H", 1f), ("AP_ZAWOR_1", 1.5f), ("AP_ZAWOR_2", 1.5f), ("AP_ZAWOR_3", 1.5f) })
+        foreach (var (id, v) in new[] { ("AP", 1f), ("AP_BLOKADA", 1f), ("AP_KLATKA_K", 1f), ("AP_KLATKA_H", 1f), ("AP_ZAWOR_1", 1.5f), ("AP_ZAWOR_2", 1.5f), ("AP_ZAWOR_3", 1.5f) })
             if (Kabina.Jest(id)) sys.K.Ustaw(Kabina.I(id), v);
         DisplayServer.WindowSetVsyncMode(DisplayServer.VSyncMode.Disabled);
         Engine.MaxFps = 0;
