@@ -695,7 +695,7 @@ void fragment() {
     /// <summary>Kolumny i wolanty (sprzężone): drążek −1..1 (+ do siebie), lotki −1..1 (+ w prawo).</summary>
     public void UstawWolanty(float drazek, float lotki)
     {
-        float kat = drazek * 0.16f;               // ok. ±9° wychylenia kolumny przy podłodze; +X: góra do tyłu, czyli do pilota (przód samolotu = −Z)
+        float kat = drazek * (drazek < 0 ? 0.145f : 0.16f);   // ok. 9° do siebie, 8° od siebie (dalej kolumna dotyka zegarów); +X: góra do tyłu, czyli do pilota (przód samolotu = −Z)
         var rk = new Basis(Vector3.Right, kat);
         for (int i = 0; i < 2; i++)
         {

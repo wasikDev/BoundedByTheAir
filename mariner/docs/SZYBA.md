@@ -8,7 +8,7 @@ zejściem na 0,7 m do przodu. UV bez zmian, więc pasują zarówno mapy RC5C, ja
 
 ## Źródło
 Instrukcja pilota PBM-3D, AN 01-35EE-1, rys. 6 i 10 (chroniona prawem autorskim, skanów nie wrzucać do repo): trzy pola, rozchylone słupki,
-gładka ciemna osłona nad tablicą.
+gładka ciemna osłona nad tablicą (zastąpiona niską, gdy tablica poszła wyżej: `tablica_wyzej.py`, TABLICA.md).
 
 ## Gdzie trafiają części
 - Szkło: `SZYBY` (pięć osobnych tafli, więc pęknięcia zatrzymują się na ramach). Ramy i nity od zewnątrz: `STATYKA`, materiały `MAT_Canopy_*`.
