@@ -867,7 +867,27 @@ void fragment() {
     public void OznaczPoszycie(uint warstwa)
     {
         foreach (var mi in Siatki(model))
-            if ((mi.Layers & 1u << (int)(SwiatloKabiny.WarstwaWnetrza - 1)) == 0) mi.Layers |= warstwa;
+            if ((mi.Layers & 1u << (int)(SwiatloKabiny.WarstwaWnetrza - 1)) == 0)
+            {
+                mi.Layers |= warstwa;
+                if (!TylkoPoszycie(mi)) bezLustra.Add(mi);
+            }
+    }
+
+    readonly List<MeshInstance3D> bezLustra = new();   // szyby, km i inne części bez samolot.gdshader: przy tonięciu znikają z odbicia w całości
+    bool TylkoPoszycie(MeshInstance3D mi)
+    {
+        for (int i = 0; i < mi.GetSurfaceOverrideMaterialCount(); i++) if (mi.GetActiveMaterial(i) is not ShaderMaterial sm || !materialy.ContainsValue(sm)) return false;
+        return true;
+    }
+    bool lustroCzesci;
+    /// <summary>Samolot tonie: części, których shader nie obcina na lustrze wody, odbijają się tylko, gdy ich środek jest nad wodą.</summary>
+    public void LustroCzesci(uint warstwa, float y, bool tonie)
+    {
+        if (!tonie && !lustroCzesci) return;
+        lustroCzesci = tonie;
+        foreach (var mi in bezLustra)
+            if (GodotObject.IsInstanceValid(mi)) { if (!tonie || (mi.GlobalTransform * mi.GetAabb().GetCenter()).Y > y) mi.Layers |= warstwa; else mi.Layers &= ~warstwa; }
     }
 
     float lustroPoprz = float.NaN;

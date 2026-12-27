@@ -116,8 +116,9 @@ public partial class Gra
     /// <summary>Obraz pochyla się z łodzią, ale słabiej niż ona (oczy trzymają horyzont).</summary>
     Basis PrzechylLodzi()
     {
-        if (rejs == null || Ustawienia.D.KomfortKamery) return Basis.Identity;
-        var g = pozaLodzi.Basis.Y; return new Basis(new Quaternion(Vector3.Up, Vector3.Up.Lerp(g, 0.45f).Normalized()));
+        bool wTratwie = zew is { S: PozaSamolotem.Stan.Tratwa };
+        if (rejs == null && !wTratwie || Ustawienia.D.KomfortKamery) return Basis.Identity;
+        var g = (wTratwie ? tratwaB : pozaLodzi.Basis).Y; return new Basis(new Quaternion(Vector3.Up, Vector3.Up.Lerp(g, 0.45f).Normalized()));
     }
 
     /// <summary>Ślad na wodzie od łodzi zamiast od stojącego samolotu; false = nie ma rejsu.</summary>

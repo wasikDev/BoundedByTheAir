@@ -261,6 +261,7 @@ Wyjść można zawsze: na wodzie i w locie, silniki i kotwica nie mają znaczeni
 - **E przy włazie** — wyjdź na skrzydło albo grzbiet kadłuba (kabina pilotów, przy dźwigarze, za skrzydłem) lub prosto do wody (właz burtowy przy strzelcach albo wejściowy w dziobie). E przy tym samym miejscu z zewnątrz — wejdź. Pokrywa otwiera się sama i zostaje otwarta: przed startem zamknij ją kliknięciem w uchwyt.
 - WASD chodzenie, **Spacja** skok; przy krawędzi skok do wody. Gdy samolot rozpędzi się powyżej ok. 15 kt, pęd powietrza cię zrywa.
 - **W wodzie:** WASD, Shift szybciej. Na pokład wraca się włazem burtowym za skrzydłem (E). Dalej niż 200 m od samolotu E wzywa ratowników.
+- **Tratwa:** wyrzuca ją klawisz 5 (piloci albo ten, kto stoi przy prawym włazie burtowym). **E** przy tym włazie albo w wodzie obok tratwy — wsiądź. **E** w tratwie — wróć na pokład.
 - **R** — linka ręczna. Przytrzymaj **LPM** i puść: rzut. Gdy bierze, kliknij LPM: zacięcie. Potem trzymaj LPM, żeby ciągnąć, i puść, gdy ryba odjeżdża, bo linka pęknie. Najlepiej bierze o świcie i o zmierzchu.
 
 ## Donoszenie amunicji (każdy, kto stoi)

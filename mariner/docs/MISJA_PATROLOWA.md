@@ -48,15 +48,27 @@ Zgadnięte: okno zrzutu torpedy 900–1500 m, celność ±2°, podejście bombar
 
 ## Ponton ratunkowy (Sim/Ponton.cs)
 Piloci: **End** — rzut tratwy prawą burtą (tylko na wodzie < 6 kt; lina 12 m) albo zebranie (przy samolocie lub w promieniu 15 m); **Delete** — odcięcie liny (tratwa dryfuje z wiatrem, ok. 3,5 % jego prędkości).
-Ruszenie z pontonem na holu (> 8 kt) zrywa linę i ponton jest stracony. Bryła proceduralna (Gra/Okrety.cs), Tel 260–263 (stan, X, Z, kurs), `Ile` = 264. Test: `ponton`.
-Wartości zgadnięte: położenie luku (1,3; 2,4; 6,0) m w modelu, lina 12 m, dryf 3,5 %. Tratwa dostaje załogę dopiero w lądowaniu awaryjnym (następny PR).
+Ruszenie z pontonem na holu (> 8 kt) zrywa linę i ponton jest stracony. Bryła proceduralna (Gra/TratwaWizual.cs), Tel 260–263 (stan, X, Z, kurs). Testy: `ponton`, `toniecie`.
+Od 2026-12-27: tratwy leżą według instrukcji PBM-3D w przedziale agregatu, więc idą przez prawy właz burtowy (wcześniej punkt przed skrzydłem). Wyrzucić je może też każdy, kto przy tym włazie stoi (5).
+- **Wsiadanie** (Gra/GraTratwa.cs): E przy prawym włazie albo z wody obok tratwy, E w tratwie = powrót na pokład. Rozkaz pilotów „opuścić samolot” (0) sadza w tratwie wszystkich, boty też. Gdy samolot tonie, a w tratwie siedzi część załogi, host dosadza resztę i odcina linę.
+- Ludzie w tratwie: odpływają na 40 m od samolotu i trzymają się w pobliżu, dopóki pływa. Tratwy z ludźmi nie da się zwinąć ani stracić.
+- Sieć: postawa 17, boty w tratwie mają fotel −2, Tel.WTratwie 321.
+- **Zgadnięte:** dwie związane tratwy siedmioosobowe 3,60 × 1,75 m z rury Ø 38 cm, żółty kolor, miejsca, lina 12 m, dryf 3,5 %, tempo wiosłowania 0,45 m/s. Wiosłowania nie widać (brak animacji).
+
+## Tonięcie (Sim/Toniecie.cs, Gra/GraToniecie.cs; od 2026-12-27)
+Wcześniej rozbity kadłub spadał pod wodę po minucie i leciał w głąb bez końca, a samolot z przeciekiem po „zatonął” dalej pływał.
+- Rozbity kadłub osiada w ok. 90 s i opiera się na skrzydłach (pływają: puste zbiorniki, szczelne kesony). Po 240 s albo po „zatonął” wypór ucieka i samolot idzie pod wodę: dziobem albo ogonem w dół, tam, gdzie jest więcej wody. Zatrzymuje się 60 m pod powierzchnią.
+- Obraz: piana i bąble tam, gdzie znika kadłub i skrzydła; kto został w środku, ma przed oczami ciemniejącą wodę. Lina kotwicy (Sim/LinaKotwicy.cs) i lina tratwy są widoczne.
+- Test `toniecie` (`toniecie_tabela` = przebieg co 20 s). Zrzuty: `--tonie_ujecia=…`, `--tonie_proba=ogon|dziob|kotwica` (opis w GraToniecie.cs).
+- **Zgadnięte:** wypór skrzydeł (średnia grubość 0,45 m), 90 s osiadania, 25 i 45 s uchodzenia powietrza, przegłębienie do ok. 17–50°, opadanie ok. 1 m/s, wielkość piany, grubość lin i miejsce przewłoki kotwicznej na dziobie.
+- **Nie ma jeszcze:** rozbicie samolotu mniej niż 5 km od bazy nie włącza trybu awaryjnego, więc nikt po tratwę nie przypływa.
 
 ## Wodowanie awaryjne (Sim/Misja.cs: KrokAwaryjny)
 Samolot siada na wodzie > 5 km od bazy w trakcie misji (po min. 60 s) → tryb awaryjny, raport lądowania zamknięty jak przy zwykłym wodowaniu.
 - **SOS**: radio nadaje „SOS DITCHING” / „MAYDAY GOING DOWN” (4235 kHz); po potwierdzeniu bazy Dumbo przylatuje po 15 min + odległość/150 kt (tyle samo, co {ETAR} w depeszy). Bez SOS po 60 min nikt nie szuka → NIEODNALEZIENI.
-- **Zatonięcie**: woda w kadłubie > 7 t albo dno rozbite → odliczanie 240 s (spada, gdy zagrożenie minie, np. pompa zęzowa / uszczelnienie); samolot nie tonie fizycznie, tylko w misji.
-- **Ponton**: End rzuca tratwę, **Kp0** — cała załoga (5) przechodzi do pontonu (musi być ≤ 15 m od samolotu; lina odcięta). Załoga w pontonie przeżywa zatonięcie; bez niej → ZATONĘLI.
+- **Zatonięcie**: woda w kadłubie > 7 t albo dno rozbite → odliczanie 240 s (spada, gdy zagrożenie minie, np. pompa zęzowa / uszczelnienie); potem samolot naprawdę idzie pod wodę (niżej).
+- **Ponton**: End rzuca tratwę, **Kp0** — cała załoga (do 11 osób) przechodzi do pontonu (musi być ≤ 15 m od samolotu; lina odcięta). Załoga w pontonie przeżywa zatonięcie; bez niej → ZATONĘLI.
 - Koniec: Dumbo (URATOWANI), zatonięcie bez pontonu (ZATONĘLI) albo brak SOS (NIEODNALEZIENI). HUD: Tel.Awaryjne 264 (bity: awaryjne, zalewa, w pontonie, zatonął), Tel.RatunekZa 265, `Ile` = 266. Test: `awaryjne`.
-Wartości zgadnięte: próg wody 7 t, 240 s do zatonięcia, 60 min bez SOS. Awatary nie przenoszą się fizycznie do tratwy (abstrakcja). F2 w locie nad morzem też wywoła tryb awaryjny (reset w miejscu).
+Wartości zgadnięte: próg wody 7 t, 240 s do zatonięcia, 60 min bez SOS. F2 w locie nad morzem też wywoła tryb awaryjny (reset w miejscu).
 
 Klawisze zastępcze (od 2026-12-22): 4 = Insert, 5 = End, 6 = Delete, 7 = Home, 0 = Kp0.

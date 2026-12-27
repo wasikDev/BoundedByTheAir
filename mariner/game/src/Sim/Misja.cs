@@ -282,7 +282,7 @@ public class Misja
             CzasRatunku = Czas + (15 + odlBazy / 1852 / 150 * 60) * 60;   // jak ETAR w depeszy: start 15 min + lot Dumbo 150 kt
             m ??= $"Misja: baza potwierdziła SOS — Dumbo przyleci za {(CzasRatunku - Czas) / 60:F0} min. Utrzymać się na wodzie.";
         }
-        ZalogaWPontonie = y.Ponton.ZalogaNaPontonie > 0 && y.Ponton.Stan is StanPontonu.Przy or StanPontonu.Dryfuje;
+        ZalogaWPontonie = (y.Ponton.ZalogaNaPontonie > 0 || y.Ponton.Ludzie > 0) && y.Ponton.Stan is StanPontonu.Przy or StanPontonu.Dryfuje;
         if (!Zatonal && Zagrozenie >= CzasDoZatoniecia)
         {
             Zatonal = true;

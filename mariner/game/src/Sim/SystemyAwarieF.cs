@@ -459,8 +459,7 @@ public partial class Systemy
         bylNaMieliznie = s.NaMieliznie;
         UderzenieWSilniki(s);
         StrataSkrzydla(s);
-        // rozbity kadłub: powietrze uchodzi, woda zajmuje całą objętość — wypór kadłuba znika w ok. półtorej minuty
-        s.WyporKadluba = KadlubRozbity ? Jedn.Ku(s.WyporKadluba, 0.1, dt / 90) : 1;
+        KrokToniecia(dt, s);
         double zanurz = Math.Clamp(s.ZanurzenieKadluba / 0.9, 0, 1.6);
         bool pompaZezy = K.Wl(i_("ZEZA_POMPA"));
         int zeza = Pz("ZEZA_WYBOR") - 1;

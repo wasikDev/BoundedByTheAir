@@ -20,7 +20,7 @@ public class InfoGracza
     public int Rana => Zdr.Stopien;  // 0 zdrowy, 1 ranny, 2 ciężko ranny, 3 zabity
     /// <summary>Żywy i przytomny: może chodzić, klikać, sterować i strzelać.</summary>
     public bool Sprawny => Zdr.Sprawny;
-    // od 2026-12-21: postawa przy przeciążeniach (Sim/PostawaZalogi.cs): 0 stoi, 1 leży, 2 leci, 3 wisi na rękach, 4–9 stoi na powierzchni (PostawaZalogi.Kod), 10–16 poza samolotem (PozaSamolotem.Kod; przy 12 i 14–16 Srodek = położenie w świecie, a Obnizenie = napełnienie czaszy);
+    // od 2026-12-21: postawa przy przeciążeniach (Sim/PostawaZalogi.cs): 0 stoi, 1 leży, 2 leci, 3 wisi na rękach, 4–9 stoi na powierzchni (PostawaZalogi.Kod), 10–17 poza samolotem (PozaSamolotem.Kod; przy 12 i 14–17 Srodek = położenie w świecie, a Obnizenie = napełnienie czaszy);
     // środek ciała (kula) w układzie modelu i obniżenie oczu stojącego (przykucnięcie przy dużym g)
     public byte Postawa;
     public Vector3 Srodek;
@@ -139,7 +139,7 @@ public partial class Siec : Node
     }
 
     /// <summary>Zgodność danych sieciowych hosta i klienta: podnieś Protokol przy zmianie RPC; resztę liczy się z układu telemetrii, kabiny i foteli.</summary>
-    const int Protokol = 16;   // 16: raport końcowy z rannymi i wodowaniem awaryjnym; 15: prowiant z kuchni w liście, PolKuchnia; 14: jakość w NaprawaDoHosta; 13: emocje (bajt na gracza i bota) i spoczynek strzelców burtowych w pozach; 12: ciepło, przemoczenie i koc (zdrowie 12 bajtów), PolKoc; 11: apteczki w liście, zdrowie 10 bajtów, Lek_; 10: przestrzeliny szyb w liście dziur; 9: Reka_ (dłonie przy przełącznikach, PR 266); 8: postawa 14–16 i 12 = położenie w świecie, PolSkok; 5: postawa 10–13 = poza samolotem (Sim/PozaSamolotem.cs), PolRyba; 4: zdrowie w liście i pozach (ZdrowieZalogi.Pakuj); 3: skrzynki amunicji w liście graczy; 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
+    const int Protokol = 17;   // 17: postawa 17 i fotel bota −2 = w tratwie; 16: raport końcowy z rannymi i wodowaniem awaryjnym; 15: prowiant z kuchni w liście, PolKuchnia; 14: jakość w NaprawaDoHosta; 13: emocje (bajt na gracza i bota) i spoczynek strzelców burtowych w pozach; 12: ciepło, przemoczenie i koc (zdrowie 12 bajtów), PolKoc; 11: apteczki w liście, zdrowie 10 bajtów, Lek_; 10: przestrzeliny szyb w liście dziur; 9: Reka_ (dłonie przy przełącznikach, PR 266); 8: postawa 14–16 i 12 = położenie w świecie, PolSkok; 5: postawa 10–13 = poza samolotem (Sim/PozaSamolotem.cs), PolRyba; 4: zdrowie w liście i pozach (ZdrowieZalogi.Pakuj); 3: skrzynki amunicji w liście graczy; 2: postawa 4–9 = stoi na powierzchni (PostawaZalogi.Kod)
     static string WersjaSieci
     {
         get
@@ -582,7 +582,7 @@ public partial class Siec : Node
     }
 
     // Half ma 11 bitów: przy 256–1000 skok 0,25–0,5 (ponton i torpeda skakały), przy 64 s czasu depeszy 0,06 s (tyle co kropka Morse'a)
-    static readonly HashSet<int> Dokladne = new() { Tel.Wys, Tel.Zegar, Tel.WrogNadT, Tel.RadioOdpT, Tel.Kurs, Tel.ZyroKurs, Tel.Qnh, Tel.PontonX, Tel.PontonZ,
+    static readonly HashSet<int> Dokladne = new() { Tel.Wys, Tel.Zegar, Tel.WrogNadT, Tel.RadioOdpT, Tel.Kurs, Tel.ZyroKurs, Tel.Qnh, Tel.PontonX, Tel.PontonZ, Tel.KotwicaX, Tel.KotwicaZ,
         Tel.CelX, Tel.CelZ, Tel.Torp0 + 1, Tel.Torp0 + 2, Tel.Torp0 + 4, Tel.Torp0 + 5, Tel.WybX, Tel.WybZ, Tel.RozX, Tel.RozY, Tel.RozZ, Tel.CelownikX, Tel.CelownikZ };
 
     static bool PotrzebaFloat(int i, float v) => Dokladne.Contains(i) || i >= Tel.Wr0 && i < Tel.Wr0 + Tel.WrIle * Systemy.IleWrogow && (i - Tel.Wr0) % Tel.WrIle is >= Tel.WrX and <= Tel.WrZ || !(Math.Abs(v) < 1000);   // + czas depeszy okrętu (kluczowanie 60 ms); NaN/∞ też jako float

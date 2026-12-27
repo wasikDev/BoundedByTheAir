@@ -457,6 +457,8 @@ public partial class Gra : Node3D
             else if (a == "--rejs_powrot") rejsUjPowrot = true;   // --rejs_ujecia w drodze powrotnej
             else if (a == "--rejs_proba") { rejsProba = true; bazaFlaga = true; }   // próba całego rejsu bez okna (GraRejs.cs)
             else if (a.StartsWith("--rejs_ujecia=")) { rejsUjecia = a[14..]; bazaFlaga = true; }   // zrzuty z rejsu motorówką (GraRejs.cs)
+            else if (a.StartsWith("--tonie_ujecia=")) tonUjecia = a[15..];
+            else if (a.StartsWith("--tonie_proba=")) tonProba = a[14..];
             else if (a.StartsWith("--poza=")) pozaTest = a[7..];   // zrzuty: gracz na skrzydle / w wodzie (GraPoza.cs)
             else if (a.StartsWith("--wychyl=")) wychylPokaz = double.Parse(a[9..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--bez_hud") hudTel = false;
@@ -654,6 +656,7 @@ public partial class Gra : Node3D
             siec.ZlozStery(sim.Ster);
             prevPoz = sim.Poz; prevQ = sim.Q;
             sys.MechanikAI = !CzlowiekPrzyMechaniku();
+            TratwaHost();       // kto siedzi w tratwie, opuszczenie tonącego samolotu (Gra/GraTratwa.cs)
             BotyHost(delta);   // boty na wolnych stanowiskach (Gra/Boty.cs, Sim/BotyZalogi.cs)
             if (!pauza) { RozbiegProba(delta); sys.Krok(delta, sim); sim.Krok(delta); if (przechylTest is double pt) { sim.Q.Katy(out double kursT, out _, out _); sim.Q = Kw.ZKatow(kursT, 0, pt * Jedn.Deg); sim.Om = W3.Zero; } PogodaPrzejscie(delta); ZdrowieHost(delta); }
             DziuryHost();
@@ -1168,6 +1171,7 @@ public partial class Gra : Node3D
         t[Tel.Morze] = (float)Ocean.Stan; t[Tel.Pauza] = pauza ? 1 : 0;
         t[Tel.Pogoda] = Sim.Pogoda.Kod; t[Tel.PogodaPostep] = (float)Sim.Pogoda.Postep; t[Tel.PogodaFront] = (float)Sim.Pogoda.Linia;
         t[Tel.Ponton] = (int)y_ponton.Stan; t[Tel.PontonX] = (float)y_ponton.X; t[Tel.PontonZ] = (float)y_ponton.Z; t[Tel.PontonKurs] = (float)y_ponton.Kurs;
+        t[Tel.KotwicaX] = (float)s.KotwicaX; t[Tel.KotwicaZ] = (float)s.KotwicaZ; t[Tel.WTratwie] = y_ponton.ZalogaNaPontonie;
         t[Tel.Awaryjne] = (sys.Misja.Awaryjne ? 1 : 0) + (sys.Misja.Zagrozenie > 0 ? 2 : 0) + (sys.Misja.ZalogaWPontonie ? 4 : 0) + (sys.Misja.Zatonal ? 8 : 0);
         t[Tel.RatunekZa] = sys.Misja.CzasRatunku < 0 ? -1 : (float)Math.Max(0, sys.Misja.CzasRatunku - sys.Misja.Czas);
         t[Tel.Kotwica] = (s.KotwicaOp ? 1 : 0) + (s.KotwicaNapiecie > 0 ? 2 : 0) + (sys.Misja.Wodowano && sys.Misja.Etap != EtapMisji.Koniec ? 4 : 0); t[Tel.PogodaZiarno] = Sim.Pogoda.Ziarno;
@@ -1375,6 +1379,7 @@ public partial class Gra : Node3D
                 }
                 wyslijTest = "";
             }
+            KrokUjecToniecia();   // --tonie_ujecia (GraToniecie.cs)
             KrokUjecWalki();   // --ujecia_walki=plik: lista zrzutów efektów (GraUjeciaWalki.cs)
             if (zrzut != "")
             {   // pomiar czasu rysowania klatki (zrzuty): średnia z ostatnich 4 s przed zrzutem
@@ -1382,7 +1387,7 @@ public partial class Gra : Node3D
                 RenderingServer.ViewportSetMeasureRenderTime(vr, true);
                 if (czasGry > czekaj - 4) { pomGpu += RenderingServer.ViewportGetMeasuredRenderTimeGpu(vr); pomCpu += RenderingServer.ViewportGetMeasuredRenderTimeCpu(vr); pomN++; }
             }
-            if (KrokUjec(delta) || pozaTest != "" || rzutProba != null || bazaUjecia != "" || rejsUjecia != "") { }
+            if (KrokUjec(delta) || pozaTest != "" || rzutProba != null || bazaUjecia != "" || rejsUjecia != "" || tonUjecia != "") { }
             else if (zrzut != "" && czasGry > czekaj && kameraSwiatNr < kameraSwiat.Count && wyspy.Gotowe && pomN >= 12)
             {
                 GetViewport().GetTexture().GetImage().SavePng(zrzut.Replace(".png", $"_{++kameraSwiatNr}.png"));
@@ -1485,7 +1490,7 @@ public partial class Gra : Node3D
         else
         {
             var kier = new Vector3(Mathf.Sin(orbitaYaw) * Mathf.Cos(orbitaPitch), -Mathf.Sin(orbitaPitch), Mathf.Cos(orbitaYaw) * Mathf.Cos(orbitaPitch));
-            var srodekOrb = orbitaCel is W3 oc ? poz + q.Obroc(oc - sim.SrodekMasyModelu) : WSwiecie ? zew!.Swiat + new W3(0, zew.Otwarty ? 4 : 1, 0) : poz;
+            var srodekOrb = orbitaSwiat is W3 os ? os : orbitaCel is W3 oc ? poz + q.Obroc(oc - sim.SrodekMasyModelu) : WSwiecie ? zew!.Swiat + new W3(0, zew.Otwarty ? 4 : 1, 0) : poz;
             if (kameraWrog && tel.Length >= Tel.Ile && tel[Tel.Wr0 + Tel.WrEtap] > 0)
             {   // orbita w układzie myśliwca (yaw 0 = z przodu)
                 var qw = new Quaternion(tel[Tel.Wr0 + Tel.WrQX], tel[Tel.Wr0 + Tel.WrQY], tel[Tel.Wr0 + Tel.WrQZ], tel[Tel.Wr0 + Tel.WrQW]).Normalized();
@@ -1597,6 +1602,7 @@ public partial class Gra : Node3D
         AktualizujAwatary();
         ReceKlatka();
         RysujLinki(); RysujSprzet();
+        LinyNaWodzie(poz, q, tel); ObrazToniecia(delta, poz, q, kamSw);   // GraTratwa.cs, GraToniecie.cs
         AktualizujKawalki(kawalki, delta, czas);
         AktualizujKawalki(odlamki, delta, czas);
         for (int i = odlamki.Count - 1; i >= 0; i--)
@@ -2344,7 +2350,7 @@ public partial class Gra : Node3D
             || Input.IsActionJustPressed("masa") || Input.IsActionJustPressed("stan_morza") || Input.IsActionJustPressed("pauza")
             || Input.IsActionJustPressed("awarie_losowe") || Input.IsActionJustPressed("awaria_teraz") || Input.IsActionJustPressed("napraw") || Input.IsActionJustPressed("zimny_start") || Input.IsActionJustPressed("wrog_teraz")))
             meldunki.Add(("Polecenia testowe (F2–F9, 7/Home, P) działają tylko z fotela pilota lub drugiego pilota.", czasGry));
-        if (siec.Gracze.Count > 1 && MojFotel() is not (0 or 1) && (Input.IsActionJustPressed("kotwica") || Input.IsActionJustPressed("ponton")
+        if (siec.Gracze.Count > 1 && MojFotel() is not (0 or 1) && (Input.IsActionJustPressed("kotwica") || Input.IsActionJustPressed("ponton") && !PrzyLukuTratwy(ja)
             || Input.IsActionJustPressed("opusc_samolot") || Input.IsActionJustPressed("ponton_odczep")))
             meldunki.Add(("Kotwicę, ponton i opuszczenie samolotu zarządza pilot albo drugi pilot (z fotela).", czasGry));
         if (Input.IsActionJustPressed("reset_woda")) siec.WyslijPolecenie(Siec.PolResetWoda, 0);
@@ -2378,7 +2384,7 @@ public partial class Gra : Node3D
     {
         // polecenia testowe (F2–F9, P) tylko z foteli pilotów: przy 5 graczach ktoś przy radiu mógłby przypadkiem zresetować lot
         if (rodzaj is not (Siec.PolRyba or Siec.PolSkok or Siec.PolUderzenie or Siec.PolZdejmij or Siec.PolOpatrz or Siec.PolApteczka or Siec.PolKoc or Siec.PolKuchnia or Siec.PolAmunicja or Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik or Siec.PolBot or Siec.PolKurs) && siec.Gracze.Count > 1
-            && !(siec.Gracze.TryGetValue(kto, out var gk) && gk.Fotel is 0 or 1)) return;
+            && !(siec.Gracze.TryGetValue(kto, out var gk) && (gk.Fotel is 0 or 1 || rodzaj == Siec.PolPonton && PrzyLukuTratwy(gk)))) return;
         switch (rodzaj)
         {
             case Siec.PolKurs: boty.KursOdNawigatora(arg, sim, sys); break;
@@ -2445,7 +2451,7 @@ public partial class Gra : Node3D
             case Siec.PolPonton:
                 siec.WyslijMeldunek(sys.Ponton.Przelacz(sim)); break;
             case Siec.PolOpusc:
-                siec.WyslijMeldunek(sys.Ponton.Opusc(sim, Math.Max(arg, 5))); break;   // załoga pre-alfy: 5 osób niezależnie od liczby graczy
+                siec.WyslijMeldunek(sys.Ponton.Opusc(sim, IluZalogi()) + (sys.Misja.Awaryjne && sys.Misja.CzasRatunku < 0 ? " SOS nie był potwierdzony." : "")); break;
             case Siec.PolPontonOdczep:
                 siec.WyslijMeldunek(sys.Ponton.Odczep()); break;
             case Siec.PolKotwica:
@@ -2548,7 +2554,8 @@ public partial class Gra : Node3D
                 awatary[g.Id] = a;
             }
             var przed = a.Position;
-            if (g.Fotel < 0 && PozaSamolotem.KodSwiata(g.Postawa)) AwatarWSwiecie(a, g.Postawa, GdzieGracz(g), g.Yaw, g.Pitch, g.Obnizenie, g.Id, true);
+            if (WTratwie(g)) AwatarWTratwie(a, g);
+            else if (g.Fotel < 0 && PozaSamolotem.KodSwiata(g.Postawa)) AwatarWSwiecie(a, g.Postawa, GdzieGracz(g), g.Yaw, g.Pitch, g.Obnizenie, g.Id, true);
             else if (g.Fotel < 0 && g.Postawa >= PozaSamolotem.KodStoi) AwatarPoza(a, g.Postawa, g.Poz, g.Yaw, g.Pitch);
             else if (g.Fotel < 0 && g.Postawa >= 4) AwatarNaPow(a, g.Postawa - 4, g.Srodek, g.Yaw, g.Pitch, g.Obnizenie);
             else if (!RagdollAwatara(a, g.Fotel < 0 ? g.Postawa : (byte)0, g.Poz, g.Srodek, g.Yaw, g.Sprawny, g.Fotel, g.Pitch))
@@ -2597,7 +2604,8 @@ public partial class Gra : Node3D
         if (mojAwatar != null)
         {
             mojAwatar.Visible = widac;
-            if (widac && WSwiecie) AwatarWSwiecie(mojAwatar, zew!.Kod(false), zew.Swiat, ja.Yaw, ja.Pitch, (float)zew.Wypelnienie, siec.MojeId, false);
+            if (widac && zew is { S: PozaSamolotem.Stan.Tratwa }) AwatarWTratwie(mojAwatar, ja);
+            else if (widac && WSwiecie) AwatarWSwiecie(mojAwatar, zew!.Kod(false), zew.Swiat, ja.Yaw, ja.Pitch, (float)zew.Wypelnienie, siec.MojeId, false);
             else if (widac && NaZewnatrz) AwatarPoza(mojAwatar, zew!.Kod(wed.WWodzie), ja.Poz, ja.Yaw, ja.Pitch);
             else if (widac && MojFotel() < 0 && postawa.Kod >= 4) AwatarNaPow(mojAwatar, postawa.Kod - 4, V3(postawa.Srodek), ja.Yaw, ja.Pitch, (float)postawa.ObnizenieOczu);
             else if (widac && !RagdollAwatara(mojAwatar, MojFotel() < 0 ? (byte)postawa.S : (byte)0, ja.Poz, ja.Srodek, ja.Yaw, Sprawny(), MojFotel(), ja.Pitch))
@@ -2983,7 +2991,9 @@ public static class Tel
         // od 2026-12-27: ogień zbiornika w skrzydle 0..1 (Systemy.PozarSkrzydla)
         PozarSkL = 316, PozarSkP = 317,
         // od 2026-12-27: zatkanie prawej rurki Pitota (pulpit PBM-3D ma osobne grzanie lewej i prawej)
-        PitotP = 318, Ile = 319;
+        PitotP = 318,
+        // od 2026-12-27: kotwica na dnie (świat, m; lina rysowana u każdego), ilu ludzi zeszło do tratwy po opuszczeniu samolotu (0 = nie opuszczony)
+        KotwicaX = 319, KotwicaZ = 320, WTratwie = 321, Ile = 322;
     public const int OkrIle = 3, OkrOgien = 1, OkrZniszczone = 2, OkrStrzal = 4;
     public const int CelZas = 1, CelMa = 2, CelPdi = 4, CelSeria = 8;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;
