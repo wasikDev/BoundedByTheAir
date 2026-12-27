@@ -316,6 +316,8 @@ public partial class Kokpit : Node3D
         {
             if (mesh.SurfaceGetMaterial(s) is not StandardMaterial3D m) continue;
             string nm = m.ResourceName;
+            // pulpit, tablica i burty: cienie i kolor lakieru są w wierzchołkach (tools/models/wykonczenie.py), a import nie zawsze to włącza
+            if ((nm.StartsWith("PU_") || nm.StartsWith("BO_") || nm == "WL_ziel") && mesh is ArrayMesh am && (am.SurfaceGetFormat(s) & Mesh.ArrayFormat.FormatColor) != 0) m.VertexColorUseAsAlbedo = true;
             if (nm.Contains("Szklo") || nm is "AP_szklo" or "RADIO_szklo" || nm.Contains("Lens") && m.Transparency != BaseMaterial3D.TransparencyEnum.Disabled)
             {   // szybki przyrządów: prawie przezroczyste, z odbiciem (bez tego tarcze były zamglone)
                 m.Transparency = BaseMaterial3D.TransparencyEnum.Alpha;
