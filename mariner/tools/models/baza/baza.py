@@ -1,5 +1,5 @@
 # Baza na Darrit (atol Majuro, luty 1944): barak odpraw z wnętrzem, molo, motorówka, biuro kapitana portu, namioty, baraki, drobiazgi.
-#   python3 tekstury.py ../../../game/assets/baza && python3 druki.py ../../../game/assets/baza && python3 baza.py [katalog renderów]
+#   python3 tekstury.py ../../../game/assets/baza && python3 druki.py … && python3 druki2.py … && python3 baza.py [katalog renderów]
 # Wynik: game/assets/baza/BAZA.glb. Układ: początek = punkt bazy (Wyspy.PozBazyLadowej), x wschód, y góra nad poziomem morza, z południe, metry.
 # Każdy obiekt to osobny węzeł; MAPA i TABLICA dostają w grze rysunek misji, LODZ ma początek na linii wody.
 # Źródła: Building the Navy's Bases, rozdz. XXVII (Majuro: japońskie molo 400 stóp i pochylnia na Darrit, biuro kapitana portu w drewnianym domu
@@ -14,130 +14,7 @@ from siatka import Siatka, odc, los, swiatlo_nieba
 
 TU = os.path.dirname(os.path.abspath(__file__)); WY = os.path.normpath(TU + "/../../../game/assets/baza"); siatka.TEX = WY
 bpy.ops.wm.read_factory_settings(use_empty=True)
-G = 2.5                                        # grunt [m n.p.m.]
-OLIW, KREM, ZIEL, SZARE, JASNE, BRAZ = (.20, .215, .13), (.72, .67, .50), (.40, .46, .34), (.50, .47, .41), (.66, .54, .36), (.33, .23, .14)
-STAL, CZARNY, BIALY, NAVY = (.36, .38, .38), (.05, .05, .05), (.78, .76, .70), (.38, .42, .45)
-PLOTNO = (.36, .35, .22)
-
-
-def druk(x0, y0, x1, y1): a, b, c, e = x0 / 1024, 1 - y1 / 1024, x1 / 1024, 1 - y0 / 1024; return [(a, b), (c, b), (c, e), (a, e)]
-
-
-def szyld(s, c, w, h, kat, obszar, slup=False):
-    """Deska z napisem: środek c, przodem w −Z obrócone o kat."""
-    k = s.w(c, kat)
-    k.klocek((0, 0, .015), (w + .04, h + .04, .025), "drewno", SZARE)
-    k.sciana([(w / 2, -h / 2, 0), (-w / 2, -h / 2, 0), (-w / 2, h / 2, 0), (w / 2, h / 2, 0)], "druk", (1, 1, 1), uv=druk(*obszar))
-    if slup: k.klocek((0, -h / 2 - (c[1] - G - h / 2) / 2 - .02, .07), (.09, c[1] - G + h / 2 + .1, .09), "drewno", SZARE)
-
-
-# ---------------- Quonset: oś wzdłuż X, przód w −X, podłoga na y = 0 ----------------
-def czolo(s, x, R, otwory, zewn, kol, kolw):
-    """Ściana czołowa ze sklejki z otworami (z0, z1, y0, y1); zewn = ±1 kierunek zewnętrzny."""
-    kraw = sorted({-R, R, *[o[0] for o in otwory], *[o[1] for o in otwory], *[-R + 2 * R * i / 40 for i in range(41)]})
-    H = lambda z: math.sqrt(max(0, R * R - z * z))
-    for a, b in zip(kraw, kraw[1:]):
-        if b - a < 1e-6: continue
-        m = (a + b) / 2; ot = sorted([(o[2], o[3]) for o in otwory if o[0] <= m <= o[1]]); y = 0.
-        odcinki = []
-        for p, q in ot: odcinki.append((y, y, p, p)); y = q
-        odcinki.append((y, y, H(a), H(b)))
-        for ya, yb, qa, qb in odcinki:
-            if max(qa, qb) - y < -1e-6 or max(qa - ya, qb - yb) < 1e-4: continue
-            for px, zn, kk in ((x, zewn, kol), (x - zewn * .06, -zewn, kolw)):
-                p = [(px, ya, a), (px, yb, b), (px, max(qb, yb), b), (px, max(qa, ya), a)]
-                u = [(z / 2 + .5, yy / 2) for _, yy, z in p]
-                if zn > 0: p, u = [p[1], p[0], p[3], p[2]], [u[1], u[0], u[3], u[2]]
-                s.sciana(p, "farba", kk, krok=.6, uv=u)
-    for z0, z1, y0, y1 in otwory:   # obramienia
-        for c, r in (((x, (y0 + y1) / 2, z0 - .04), (.12, y1 - y0 + .16, .08)), ((x, (y0 + y1) / 2, z1 + .04), (.12, y1 - y0 + .16, .08)), ((x, y1 + .04, (z0 + z1) / 2), (.12, .08, z1 - z0))):
-            s.klocek(c, r, "drewno", odc(ZIEL))
-        if y0 > .1: s.klocek((x + zewn * .03, y0 - .03, (z0 + z1) / 2), (.2, .05, z1 - z0 + .2), "drewno", odc(ZIEL))
-    # kątówki co 4 stopy na sklejce
-    for z in (-2.44, -1.22, 1.22, 2.44):
-        if R > 4 or abs(z) >= R: continue
-        if any(o[0] - .1 < z < o[1] + .1 for o in otwory): continue
-        s.klocek((x + zewn * .012, H(z) / 2, z), (.024, H(z) - .06, .07), "drewno", odc(ZIEL))
-
-
-def quonset(s, R=3.05, L=14.6, wnetrze=False, okna=(), okap=1.22, drzwi=(-.48, .48, 0, 2.08), kolor=OLIW, n=28):
-    """okna = środki okien bocznych (x); otwór 1,05 × 0,75 m na wysokości 0,95–1,70 z klapą wypchniętą na zewnątrz."""
-    y0o, y1o = .95, 1.70; a0, a1 = math.asin(y0o / R), math.asin(y1o / R)
-    katy = sorted({*[math.pi * i / n for i in range(n + 1)], *([a0, a1, math.pi - a0, math.pi - a1] if okna else [])})
-    katy = [k for i, k in enumerate(katy) if i == 0 or k - katy[i - 1] > 1e-3]
-    xs = sorted({*[-L / 2 + L * i / round(L / 1.22) for i in range(round(L / 1.22) + 1)], -L / 2 - okap, L / 2 + okap, *[o - .52 for o in okna], *[o + .52 for o in okna]})
-    P = lambda r, k, x: (x, r * math.sin(k), r * math.cos(k))
-    for xa, xb in zip(xs, xs[1:]):
-        srod = abs((xa + xb) / 2) < L / 2
-        for ka, kb in zip(katy, katy[1:]):
-            m = (ka + kb) / 2; boczne = (a0 < m < a1 or a0 < math.pi - m < a1) and any(abs((xa + xb) / 2 - o) < .52 for o in okna)
-            if boczne: continue
-            szczyt = .9 < m < math.pi - .9   # blachy boczne leżą falą wzdłuż budynku, szczytowe są gięte w poprzek
-            j = 1 + .05 * math.sin(xa * 7.1 + (3 if szczyt else 0)); kol = tuple(c * j for c in kolor)
-            for r, kk, mt, zn in ((R, kol, "blacha", 1), (R - .11, KREM if srod else tuple(c * .8 for c in kolor), "farba" if srod else "blacha", -1)):
-                if zn < 0 and srod and not wnetrze: continue
-                p = [P(r, ka, xa), P(r, ka, xb), P(r, kb, xb), P(r, kb, xa)]
-                ku = .54
-                u = [(q[0] / ku, k * r / ku) for q, k in zip(p, (ka, ka, kb, kb))] if szczyt else [(k * r / ku, q[0] / ku) for q, k in zip(p, (ka, ka, kb, kb))]
-                if mt == "farba": u = [(q[0] / 2, k * r / 2) for q, k in zip(p, (ka, ka, kb, kb))]
-                if zn < 0: p, u = p[::-1], u[::-1]
-                s.sciana(p, mt, kk, krok=.65, uv=u, gladka=True)
-    for x in (-L / 2 - okap, L / 2 + okap):     # rant blachy
-        for ka, kb in zip(katy, katy[1:]):
-            q = [P(R, ka, x), P(R, kb, x), P(R - .11, kb, x), P(R - .11, ka, x)]
-            s.dwustronna(q, "metal", tuple(c * .7 for c in kolor))
-    if wnetrze:
-        for i in range(1, round(L / 1.22)):     # listwy na stykach płyt
-            x = -L / 2 + L * i / round(L / 1.22)
-            for ka, kb in zip(katy, katy[1:]):
-                m = (ka + kb) / 2
-                if (a0 < m < a1 or a0 < math.pi - m < a1) and any(abs(x - o) < .52 for o in okna): continue
-                q = [P(R - .125, ka, x - .035), P(R - .125, ka, x + .035), P(R - .125, kb, x + .035), P(R - .125, kb, x - .035)]
-                s.sciana(q[::-1], "drewno", tuple(c * .82 for c in KREM), wzdluz=False, gladka=True)
-    for o in okna:
-        for zn in (-1, 1):
-            zg, zd = zn * math.sqrt(R * R - y1o ** 2), zn * math.sqrt(R * R - y0o ** 2); r2 = R - .11
-            zgw, zdw = zn * math.sqrt(r2 * r2 - y1o ** 2), zn * math.sqrt(r2 * r2 - y0o ** 2)
-            # daszek od górnej krawędzi do lica wysuniętego jak dolna, policzki, parapet, uchylona klapa
-            s.klocek((o, y1o + .03, (zg + zd) / 2 + zn * .05), (1.16, .05, abs(zd - zg) + .2), "drewno", odc(ZIEL))
-            for x in (o - .54, o + .54):
-                q = [(x, y0o, zd), (x, y1o, zd), (x, y1o, zgw)]
-                s.dwustronna([q[0], q[1], q[2], q[2]], "farba", OLIW)
-                s.klocek((x, (y0o + y1o) / 2, zd), (.06, y1o - y0o, .06), "drewno", odc(ZIEL))
-            s.klocek((o, y0o - .03, (zd + zdw) / 2), (1.16, .05, .24), "drewno", odc(ZIEL))
-            k = s.w((o, y1o + .01, zd + zn * .08), 0, Matrix.Rotation(zn * -math.radians(52), 3, "X"))
-            k.klocek((0, -.38, 0), (1.06, .76, .03), "farba", ZIEL)
-            for x in (o - .4, o + .4): s.belka((x, y0o, zd + zn * .02), (x, 1.24, zd + zn * .60), .025, .025, "drewno", SZARE)
-    kolw = KREM if wnetrze else OLIW
-    ok = [drzwi, (-2.05, -1.15, .95, 1.75), (1.15, 2.05, .95, 1.75)] if R < 4 else [drzwi]
-    czolo(s, -L / 2, R, ok, -1, OLIW if R > 4 else ZIEL, kolw); czolo(s, L / 2, R, [] if wnetrze else ok[1:], 1, ZIEL, kolw)
-    if not wnetrze:
-        for x, zn in ((-L / 2 + .07, -1), (L / 2 - .07, 1)):
-            for z0, z1, y0, y1 in ok if zn < 0 else ok[1:]:
-                p = [(x, y0, z1), (x, y0, z0), (x, y1, z0), (x, y1, z1)]
-                p = [p[1], p[0], p[3], p[2]] if zn < 0 else p
-                s.sciana(p, "szklo" if y0 > .1 else "drewno", CZARNY if y0 > .1 else BRAZ)
-    # próg: belki i bloczki pod podłogą
-    for z in (-R + .1, R - .1): s.klocek((0, -.13, z), (L, .24, .14), "drewno", SZARE, krok=1.2)
-    for x in (-L / 2, L / 2): s.klocek((x, -.13, 0), (.12, .24, 2 * R - .2), "drewno", SZARE, krok=1.2)
-
-
-def lampa(s, x, y, z, sufit):
-    s.walec((x, y + .28, z), (x, sufit, z), .008, .008, 4, "metal", CZARNY, False)
-    s.walec((x, y, z), (x, y + .15, z), .20, .05, 14, "metal", (.12, .20, .14), False); s.walec((x, y + .149, z), (x, y + .001, z), .048, .198, 14, "metal", BIALY, False)
-    s.walec((x, y + .15, z), (x, y + .30, z), .05, .03, 10, "metal", (.12, .20, .14)); s.walec((x, y + .02, z), (x, y + .13, z), .035, .025, 8, "lampa", (1, .8, .55))
-
-
-def kubek(s, x, y, z): s.walec((x, y, z), (x, y + .09, z), .042, .042, 12, "metal", BIALY, True); s.klocek((x + .055, y + .045, z), (.03, .055, .012), "metal", BIALY)
-
-
-def stol(s, x, z, L, B, h, kol, y=0.):
-    """Blat z desek wzdłuż Z."""
-    n = max(2, round(B / .15))
-    for i in range(n): s.klocek((x - B / 2 + B * (i + .5) / n, y + h - .02, z), (B / n - .006, .04, L), "drewno", odc(kol))
-    for a in (-1, 1):
-        for b in (-1, 1): s.klocek((x + a * (B / 2 - .06), y + h / 2 - .02, z + b * (L / 2 - .1)), (.07, h - .04, .07), "drewno", odc(kol))
-        s.klocek((x + a * (B / 2 - .06), y + h - .09, z), (.03, .1, L - .2), "drewno", odc(kol))
+from czesci import *
 
 
 # ================= barak odpraw: środek (84; 40), przód ku lagunie =================
@@ -307,11 +184,12 @@ def szalunek(p, q, otw):   # ściana z poziomych desek od p do q (x, z), otwory 
     while y < BH - .01:
         u = [0.]; [u.extend((a, c)) for a, c, y0, y1 in sorted(otw) if y0 - .01 <= y + .09 <= y1]; u.append(L_)
         for a, c in zip(u[::2], u[1::2]):
-            if c - a > .02: P0 = lambda t, yy, w: (p[0] + ex * t + nx * w, PD + yy, p[1] + ez * t + nz * w); o.sciana([P0(a, y, .03), P0(c, y, .03), P0(c, y + .185, 0), P0(a, y + .185, 0)][::1], "drewno", odc(D, .10), krok=1.2, wzdluz=True)
+            if c - a > .02: P0 = lambda t, yy, w: (p[0] + ex * t + nx * w, PD + yy, p[1] + ez * t + nz * w); o.sciana([P0(c, y - .02, -.088), P0(a, y - .02, -.088), P0(a, y + .20, -.088), P0(c, y + .20, -.088)], "drewno", (.20, .19, .15), krok=1.2); o.sciana([P0(a, y, .03), P0(c, y, .03), P0(c, y + .185, 0), P0(a, y + .185, 0)][::1], "drewno", odc(D, .10), krok=1.2, wzdluz=True); q = [P0(c, y, -.10), P0(a, y, -.10), P0(a, y + .178, -.094), P0(c, y + .178, -.094)]; o.sciana(q, "drewno", odc((.66, .65, .54), .06), krok=.6, wzdluz=True)
         y += .18
     for a, c, y0, y1 in otw:
         P0 = lambda t, yy, w: (p[0] + ex * t + nx * w, PD + yy, p[1] + ez * t + nz * w)
-        o.sciana([P0(a, y0, -.05), P0(c, y0, -.05), P0(c, y1, -.05), P0(a, y1, -.05)], "szklo" if y0 > .1 else "drewno", CZARNY if y0 > .1 else BRAZ)
+        if y0 > .1: o.dwustronna([P0(a, y0, -.03), P0(c, y0, -.03), P0(c, y1, -.03), P0(a, y1, -.03)], "szyba", (1, 1, 1))
+        for A, B_ in ((P0(a, y0, -.06), P0(a, y1, -.06)), (P0(c, y0, -.06), P0(c, y1, -.06)), (P0(a - .07, y1, -.066), P0(c + .07, y1, -.066)), (P0(a - .07, y0, -.066), P0(c + .07, y0, -.066))): o.belka(A, B_, .11, .12, "drewno", odc((.42, .30, .19)))
         for A, B_ in ((P0(a, y0, .03), P0(a, y1, .03)), (P0(c, y0, .03), P0(c, y1, .03)), (P0(a - .06, y1, .03), P0(c + .06, y1, .03)), (P0(a - .06, y0, .03), P0(c + .06, y0, .03))): o.belka(A, B_, .10, .06, "drewno", odc(BIALY))
         if y0 > .1: o.belka(P0((a + c) / 2, y0, -.02), P0((a + c) / 2, y1, -.02), .04, .04, "drewno", BIALY); o.belka(P0(a, (y0 + y1) / 2, -.02), P0(c, (y0 + y1) / 2, -.02), .04, .04, "drewno", BIALY)
 szalunek((BX, -BZ), (-BX, -BZ), [(1.0, 2.3, .9, 2.1), (4.5, 5.5, 0, 2.1), (7.4, 8.7, .9, 2.1)]); szalunek((-BX, BZ), (BX, BZ), [(1.2, 2.4, .9, 2.1), (7.2, 8.4, .9, 2.1)])
@@ -334,9 +212,11 @@ for x0, x1 in ((-4.9, -1.7), (1.7, 4.9)): o.belka((x0, PD + .9, -BZ - 1.85), (x1
 for i in range(2): o.klocek((0, .14 + .16 * i, -BZ - 2.45 + .28 * i), (1.6, .05, .30), "drewno", odc(SZARE))
 szyld(o, (0, PD + 2.62, -BZ - 1.93), 2.3, .5, 0, (512, 0, 1024, 128))
 
-# ================= baraki zamknięte, hangar warsztatowy =================
+# ================= wnętrza (wnetrza.py): baraki przy drodze i pokój biura; hangar warsztatowy zamknięty =================
+import wnetrza
+wn = wnetrza.zaloga() + wnetrza.mesa() + wnetrza.meteo() + wnetrza.spadochrony() + wnetrza.biuro(o)
+wnetrza.zapisz(os.path.normpath(TU + "/../../../game/src/Sim/BazaWnetrza.cs"))
 br = Siatka("BARAKI")
-for x, z in ((106, -34), (106, -22), (106, -10), (106, 60)): quonset(br.w((x, G + .25, z)), n=20)
 quonset(br.w((38, G + .05, -46), 90), R=6.1, L=24.4, okap=0, drzwi=(-2.6, 2.6, 0, 3.9), n=26)
 
 # ================= namioty piramidowe 16 × 16 stóp z podwiniętymi bokami =================
@@ -488,12 +368,13 @@ r = Matrix.Rotation(math.radians(5.4), 3, "Z")
 for i in range(4): [s.klocek((5.25 - 5.5 * i, G - .5, e), (5.47, 1.2, 6.97), "beton", odc((.90, .91, .89), .05), krok=6, bez="-y") for e in (-3.5, 3.5)]
 for i in range(7): c = r @ siatka.V((-20 + 6.6 * i, 0, 0)); [s.klocek((c.x - 37, c.y + .29, e), (6.57, .5, 6.97), "beton", odc((.86, .87, .84), .06), krok=3.5, R=r) for e in (-3.5, 3.5)]
 
-t0 = time.time(); siatki = [h, mp, m, b, o, br, n_, d, s, jp]; tab = tm
+t0 = time.time(); siatki = [h, mp, m, b, o, br, n_, d, s, jp] + wn; tab = tm
 ob = {}
 for q in siatki + [tab]: ob[q.nazwa] = q.obiekt()
 ob["LODZ"].location = (0, 0, 0)
 grunt = [(15, -120, G), (160, -120, G), (160, 80, G), (15, 80, G)]     # układ Blendera: (x, −z, y)
 swiatlo_nieba([v for k, v in ob.items() if k != "LODZ"], grunt); swiatlo_nieba([ob["LODZ"]], [(0, 0, -99)] * 3 + [(1, 0, -99)])
+siatka.zakamarki([v for k, v in ob.items() if k.startswith(("WN_", "BARAK_", "BIURO"))])
 print("światło", round(time.time() - t0, 1), "s;", {k: sum(len(p.vertices) - 2 for p in v.data.polygons) for k, v in ob.items()})
 for v in bpy.data.objects: v.select_set(True)
 bpy.ops.wm.save_as_mainfile(filepath="/tmp/baza.blend")

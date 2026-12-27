@@ -60,6 +60,47 @@ static class BazaTest
         poza.PostawNaLadzie(BazaLadowa.Swiat(new W3(-10.9, 2.6, 60)), r); Idz(-10.9, 66, true, 4); Spr("ani odepchnięty przez pachołek", poza.S == PozaSamolotem.Stan.NaLadzie && poza.Swiat.Y > 2.5);
         Spr("palmy nie rosną na drodze i w baraku", BazaLadowa.BezRoslin(p0.X + 84, p0.Z + 40, 1) && BazaLadowa.BezRoslin(p0.X + 60, p0.Z + 60, 1));
 
+        // wnętrza: wejście drzwiami z drogi i dojście w głąb każdego budynku, wyjście, ściany
+        foreach (var (nazwa, trasa) in new (string, (double X, double Z)[])[]
+        {
+            ("barak załogi", new[] { (97.5, 60.0), (100.0, 60.0), (109.0, 60.0), (109.4, 61.3), (111.8, 61.2) }),
+            ("mesa", new[] { (97.5, -10.0), (100.0, -10.0), (107.6, -10.0), (107.7, -11.7), (109.6, -11.7), (110.0, -10.3) }),
+            ("barak meteo", new[] { (97.5, -22.0), (100.0, -22.0), (107.0, -22.0), (107.2, -20.7), (111.8, -20.8) }),
+            ("spadochroniarnia", new[] { (97.5, -34.0), (99.4, -33.9), (102.0, -33.5), (108.6, -34.0), (109.2, -34.5), (110.2, -34.4), (110.4, -33.6), (111.9, -33.5) }),
+            ("biuro kapitana portu", new[] { (36.5, 32.0), (39.6, 32.0), (42.0, 32.0), (45.8, 32.0), (45.0, 30.5) }),
+        })
+        {
+            poza.PostawNaLadzie(BazaLadowa.Swiat(new W3(trasa[0].X, 2.55, trasa[0].Z)), r); bool ok = true;
+            for (int k = 0; k < 2 && ok; k++)
+            {   // tam i z powrotem
+                foreach (var (x, z) in k == 0 ? trasa : trasa.Reverse()) if (!Idz(x, z, false, 20)) { var b = BazaLadowa.Lokalnie(poza.Swiat); Console.WriteLine($"  {nazwa}: utknął przed ({x}; {z}): {b.X:F2}; {b.Y:F2}; {b.Z:F2}"); ok = false; break; }
+                if (k == 0) ok &= BazaLadowa.WeWnetrzu(poza.Swiat) && BazaLadowa.PoCzym(poza.Swiat, 0) == BazaLadowa.Podloze.Deski;
+            }
+            Spr($"{nazwa}: wejście, przejście i wyjście", ok && !BazaLadowa.WeWnetrzu(poza.Swiat));
+        }
+        poza.PostawNaLadzie(BazaLadowa.Swiat(new W3(109, 2.75, -22)), r); Idz(109, -28, true, 4); Spr("ściana wnętrza zatrzymuje", BazaLadowa.WeWnetrzu(poza.Swiat));
+        var podl = new (double X, double Y, double Z, BazaLadowa.Podloze P)[] { (80.2, 2.75, 40, BazaLadowa.Podloze.Deski), (0, 2.6, 60, BazaLadowa.Podloze.Deski), (30, 2.6, 0, BazaLadowa.Podloze.Beton), (97.5, 2.54, 20, BazaLadowa.Podloze.Koral), (105, 2.5, 20, BazaLadowa.Podloze.Trawa) };
+        Spr("podłoże: " + string.Join(", ", podl.Select(q => BazaLadowa.PoCzym(BazaLadowa.Swiat(new W3(q.X, q.Y, q.Z)), 0))), podl.All(q => BazaLadowa.PoCzym(BazaLadowa.Swiat(new W3(q.X, q.Y, q.Z)), 0) == q.P));
+        // siedzenie: do każdego miejsca da się dojść (obok jest wolne miejsce do stania), a wstaje się tam, skąd się usiadło
+        int zle = 0, nr = -1;
+        foreach (var q in BazaLadowa.Siedzenia)
+        {
+            nr++; bool jest = false; var s = BazaLadowa.Swiat(q.Poz);
+            for (int i = 0; i < 24 && !jest; i++) for (double d = .4; d < BazaLadowa.ZasiegSiedzenia && !jest; d += .1)
+            {
+                double x = s.X + d * Math.Cos(i * Math.PI / 12), z = s.Z + d * Math.Sin(i * Math.PI / 12); var (x1, z1) = BazaLadowa.Krok(x, z, s.Y, 0, 0);
+                jest = Math.Abs(x1 - x) + Math.Abs(z1 - z) < 1e-6 && Math.Abs((BazaLadowa.Wysokosc(x, z, s.Y) ?? -9) - s.Y) < .3;
+            }
+            if (!jest) { zle++; Console.WriteLine($"  miejsce {nr} ({q.Poz.X:F2}; {q.Poz.Z:F2}) niedostępne"); }
+        }
+        Spr($"miejsca do siedzenia: {BazaLadowa.Siedzenia.Count}, niedostępne {zle}", zle == 0 && BazaLadowa.Siedzenia.Count is > 60 and < 500);
+        poza.PostawNaLadzie(BazaLadowa.Swiat(new W3(79.4, 2.75, 41.6)), r); var skad = poza.Swiat; int ms = BazaLadowa.SiedzenieObok(poza.Swiat, new W3(1, 0, 0));
+        bool siadl = poza.Usiadz(ms); for (int i = 0; i < 60; i++) poza.Krok(1 / 60.0, r, W3.Zero, false, false, 1, (_, _) => 0);
+        Spr($"siada na ławce ({ms}), oczy {poza.OczyNadStopami(1.62, .67):F2} m", siadl && poza.Kod(false) == PozaSamolotem.KodSiedzi && Math.Abs(poza.OczyNadStopami(1.62, .67) - 1.22) < .03 && BazaLadowa.WBaraku(poza.Swiat));
+        for (int i = 0; i < 40; i++) poza.Krok(1 / 60.0, r, i < 3 ? new W3(1, 0, 0) : W3.Zero, false, false, 1, (_, _) => 0);
+        Spr("wstaje tam, gdzie stał", poza.Siedzi < 0 && (poza.Swiat - skad).Dl < .05 && poza.OczyNadStopami(1.62, .67) == 1.62);
+        Spr("z miejsca przy wejściu nie da się usiąść", BazaLadowa.SiedzenieObok(BazaLadowa.Swiat(new W3(78, 2.75, 40)), new W3(1, 0, 0)) < 0);
+
         RejsTest();
         PowrotTest();
         OficerPoLocieTest();

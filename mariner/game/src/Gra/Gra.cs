@@ -364,7 +364,7 @@ public partial class Gra : Node3D
             var r = RaportMisji.Rozpakuj(b);
             if (r == null || bazaPoLocie && raport != null) return;
             bool nowyKoncowy = r.Koncowy && (raport == null || !raport.Koncowy || raport.Ziarno != r.Ziarno);
-            raport = r; omow.R = r;
+            raport = r; omow.R = r; if (nowyKoncowy) DopiszLot(r);
             if (nowyKoncowy && !czekamRaport && OmowiOficer(r)) Meldunek(OpisPowrotu(r));   // GraPowrot.cs: motorówka i omówienie w baraku
             else if (nowyKoncowy || czekamRaport) { mapa.Otworz(false); omow.Pokaz(true); }
             czekamRaport = false;
@@ -451,6 +451,7 @@ public partial class Gra : Node3D
             else if (a.StartsWith("--awatar_test=")) { var p = a[14..].Split(','); awatarTestPoz = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // zrzuty: stojąca postać innego gracza w tym miejscu
             else if (a.StartsWith("--poz=")) { var p = a[6..].Split(','); ja.Poz = new Vector3(float.Parse(p[0], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[1], System.Globalization.CultureInfo.InvariantCulture), float.Parse(p[2], System.Globalization.CultureInfo.InvariantCulture)); }   // gracz: x, wysokość stóp, stacja (zrzuty wnętrza)
             else if (a == "--baza") bazaFlaga = true;   // początek w baraku odpraw (GraBaza.cs)
+            else if (a.StartsWith("--baza_siad=")) { siadProba = a[12..]; bazaFlaga = true; }   // próba siadania i kartki wiatru (GraWnetrza.cs)
             else if (a.StartsWith("--baza_ujecia=")) { bazaUjecia = a[14..]; bazaFlaga = true; }   // zrzuty z bazy
             else if (a.StartsWith("--powrot_proba")) powrotProba = a.EndsWith("=dumbo") ? "dumbo" : "rejs";   // próba końca misji bez okna (GraPowrot.cs)
             else if (a == "--baza_po_locie") bazaPoLocie = raportDemo = true;
@@ -648,7 +649,7 @@ public partial class Gra : Node3D
         else mojeSteryZainicjowane = false;
 
         ja.Postawa = NaZewnatrz && rybaT > 0 ? PozaSamolotem.KodRyba : NaZewnatrz ? zew!.Kod(wed.WWodzie || wed.E == Wedkowanie.Etap.Leci) : postawa.Kod;
-        ja.Srodek = V3(NaZewnatrz ? rybaT > 0 ? new W3(rybaNr, rybaKg, 0) : WSwiecie ? zew!.Swiat : RamaKlatki().Model(wed.Haczyk) : PrzyKmBurtowym() ? pas.Wychylenie : postawa.Srodek); ja.Obnizenie = WSwiecie ? (float)zew!.Wypelnienie : (float)postawa.ObnizenieOczu + KucObn;   // kucanie idzie do innych w tym samym polu co przykucnięcie od g
+        ja.Srodek = V3(NaZewnatrz ? rybaT > 0 ? new W3(rybaNr, rybaKg, 0) : WSwiecie ? zew!.Swiat : RamaKlatki().Model(wed.Haczyk) : PrzyKmBurtowym() ? pas.Wychylenie : postawa.Srodek); ja.Obnizenie = zew is { Siedzi: >= 0 } ? zew.Siedzi : WSwiecie ? (float)zew!.Wypelnienie : (float)postawa.ObnizenieOczu + KucObn;   // kucanie idzie do innych w tym samym polu co przykucnięcie od g
         if (siec.JestHostem && siec.Gracze.TryGetValue(siec.MojeId, out var mojeInfo))
         { mojeInfo.Poz = ja.Poz; (mojeInfo.Yaw, mojeInfo.Pitch) = WzrokStrzelca; mojeInfo.Postawa = ja.Postawa; mojeInfo.Srodek = ja.Srodek; mojeInfo.Obnizenie = ja.Obnizenie; mojeInfo.Latarka = ja.Latarka; }
         if (siec.JestHostem)
@@ -1638,7 +1639,7 @@ public partial class Gra : Node3D
         swiat.UstawWidokZKabiny(!KameraPoza);
         swiat.Aktualizuj(kamera.Position, poczatek, czas);
         // adaptacja oka we wnętrzu (kamera w kadłubie: nie z zewnątrz, nie z pościgu); wieżyczki mają oszklenie dookoła → bez
-        swiat.CelAdaptacjiWnetrza = BazaLadowa.WBaraku(kamSw) ? AdaptacjaBaraku : KameraPoza || WWiezyczce() ? 1f : SwiatloKabiny.AdaptacjaPrzedzialu(OczyModel().Z);
+        swiat.CelAdaptacjiWnetrza = BazaLadowa.WeWnetrzu(kamSw) ? AdaptacjaBaraku : KameraPoza || WWiezyczce() ? 1f : SwiatloKabiny.AdaptacjaPrzedzialu(OczyModel().Z);
         swiat.AktualizujPogode(tel.Length > Tel.Zegar ? tel[Tel.Zegar] : sys.Zegar, kamSw, vSam, kamera.Position, czas, delta);
         dzwiek.AktualizujPogode(swiat, !KameraPoza, delta);
         {
@@ -2404,11 +2405,12 @@ public partial class Gra : Node3D
     void NaPolecenie(int rodzaj, int arg, long kto)
     {
         // polecenia testowe (F2–F9, P) tylko z foteli pilotów: przy 5 graczach ktoś przy radiu mógłby przypadkiem zresetować lot
-        if (rodzaj is not (Siec.PolRyba or Siec.PolSkok or Siec.PolUderzenie or Siec.PolZdejmij or Siec.PolOpatrz or Siec.PolApteczka or Siec.PolKoc or Siec.PolKuchnia or Siec.PolAmunicja or Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik or Siec.PolBot or Siec.PolKurs) && siec.Gracze.Count > 1
+        if (rodzaj is not (Siec.PolKartka or Siec.PolRyba or Siec.PolSkok or Siec.PolUderzenie or Siec.PolZdejmij or Siec.PolOpatrz or Siec.PolApteczka or Siec.PolKoc or Siec.PolKuchnia or Siec.PolAmunicja or Siec.PolRozruch or Siec.PolPokazAwarie or Siec.PolDepesza or Siec.PolNamiar or Siec.PolKontakt or Siec.PolCelownik or Siec.PolBot or Siec.PolKurs) && siec.Gracze.Count > 1
             && !(siec.Gracze.TryGetValue(kto, out var gk) && (gk.Fotel is 0 or 1 || rodzaj == Siec.PolPonton && PrzyLukuTratwy(gk)))) return;
         switch (rodzaj)
         {
             case Siec.PolKurs: boty.KursOdNawigatora(arg, sim, sys); break;
+            case Siec.PolKartka: KartkaHost(kto); break;
             case Siec.PolRyba: RybaHost(kto, arg); break;
             case Siec.PolBot: if (arg >= 0 && arg < BotyRozkazy.Wszystkie.Length) boty.Rozkaz(arg, sys, sim); break;
             case Siec.PolZdejmij: ZdejmijZabitego(kto, arg); break;
@@ -2626,7 +2628,7 @@ public partial class Gra : Node3D
         {
             mojAwatar.Visible = widac;
             if (widac && zew is { S: PozaSamolotem.Stan.Tratwa }) AwatarWTratwie(mojAwatar, ja);
-            else if (widac && WSwiecie) AwatarWSwiecie(mojAwatar, zew!.Kod(false), zew.Swiat, ja.Yaw, ja.Pitch, (float)zew.Wypelnienie, siec.MojeId, false);
+            else if (widac && WSwiecie) AwatarWSwiecie(mojAwatar, zew!.Kod(false), zew.Swiat, ja.Yaw, ja.Pitch, zew.Siedzi >= 0 ? zew.Siedzi : (float)zew.Wypelnienie, siec.MojeId, false);
             else if (widac && NaZewnatrz) AwatarPoza(mojAwatar, zew!.Kod(wed.WWodzie), ja.Poz, ja.Yaw, ja.Pitch);
             else if (widac && MojFotel() < 0 && postawa.Kod >= 4) AwatarNaPow(mojAwatar, postawa.Kod - 4, V3(postawa.Srodek), ja.Yaw, ja.Pitch, (float)postawa.ObnizenieOczu);
             else if (widac && !RagdollAwatara(mojAwatar, MojFotel() < 0 ? (byte)postawa.S : (byte)0, ja.Poz, ja.Srodek, ja.Yaw, Sprawny(), MojFotel(), ja.Pitch))

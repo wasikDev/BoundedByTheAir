@@ -1,11 +1,11 @@
 # Zestaw do budowania brył bazy: układ GRY (x wschód, y góra, z południe; metry), ściany z UV w metrach, barwa w wierzchołkach (RGB), światło nieba w alfie.
-import math, random
+import os, math, random
 import bpy
 from mathutils import Vector as V, Matrix
 from mathutils.bvhtree import BVHTree
 
 KAFEL = {"drewno": (.5, 2.), "blacha": (.54, .54), "farba": (2., 2.), "plotno": (1.5, 1.5), "koral": (3., 3.), "beton": (5., 5.), "metal": (1., 1.),
-         "druk": (1, 1), "plakat": (1, 1), "szklo": (1, 1), "lampa": (1, 1), "MAPA": (1, 1), "TABLICA": (1, 1)}
+         "druk": (1, 1), "druk2": (1, 1), "szyba": (1, 1), "LAGUNA": (1, 1), "PORT": (1, 1), "ZALOGA": (1, 1), "DZIENNIK": (1, 1), "WYNIKI": (1, 1), "METEO": (1, 1), "WIATRY": (1, 1), "RATUNEK": (1, 1), "plakat": (1, 1), "szklo": (1, 1), "lampa": (1, 1), "MAPA": (1, 1), "TABLICA": (1, 1)}
 OBROC = {"x": Matrix.Rotation(0, 3, "Y")}
 los = random.Random(1944)
 
@@ -111,12 +111,14 @@ def material(n):
     if n == "lampa": b.inputs["Emission Color"].default_value = (1, .78, .5, 1); b.inputs["Emission Strength"].default_value = 12; return m
     m.use_backface_culling = True
     at = N.new("ShaderNodeVertexColor"); at.layer_name = "Col"
-    plik = {"druk": "druki.png", "plakat": "plakaty.png", "MAPA": "/tmp/mapa_podglad.png", "TABLICA": "/tmp/tablica_podglad.png", "szklo": None}.get(n, n + "_kolor.jpg")
+    if n in KAFEL and n.isupper() and n not in ("MAPA", "TABLICA") or n == "szyba": return m
+    plik = {"druk": "druki.png", "druk2": "druki2.png", "plakat": "plakaty.png", "MAPA": "/tmp/mapa_podglad.png", "TABLICA": "/tmp/tablica_podglad.png", "szklo": None}.get(n, n + "_kolor.jpg")
+    if plik is not None and plik[0] == "/" and not os.path.exists(plik): return m
     if plik is None: b.inputs["Base Color"].default_value = (.03, .04, .045, 1); return m
     t = N.new("ShaderNodeTexImage"); t.image = bpy.data.images.load(plik if plik[0] == "/" else f"{TEX}/{plik}")
     x = N.new("ShaderNodeMix"); x.data_type = "RGBA"; x.blend_type = "MULTIPLY"; x.inputs["Factor"].default_value = 1
     L.new(t.outputs["Color"], x.inputs[6]); L.new(at.outputs["Color"], x.inputs[7]); L.new(x.outputs[2], b.inputs["Base Color"])
-    if n not in ("druk", "plakat", "MAPA", "TABLICA"):
+    if n not in ("druk", "druk2", "plakat", "MAPA", "TABLICA"):
         g = N.new("ShaderNodeTexImage"); g.image = bpy.data.images.load(f"{TEX}/{n}_normal.png"); g.image.colorspace_settings.name = "Non-Color"
         nm = N.new("ShaderNodeNormalMap"); L.new(g.outputs["Color"], nm.inputs["Color"]); L.new(nm.outputs["Normal"], b.inputs["Normal"])
     return m
@@ -128,7 +130,7 @@ def swiatlo_nieba(obiekty, grunt, promienie=40, odbicie=.20):
     wv, wf = [], []
     for o in obiekty:
         k = len(wv); wv += [v.co.copy() for v in o.data.vertices]
-        szk = [i for i, m in enumerate(o.data.materials) if m.name in ("lampa",)]
+        szk = [i for i, m in enumerate(o.data.materials) if m.name in ("lampa", "szyba")]
         wf += [tuple(k + i for i in p.vertices) for p in o.data.polygons if p.material_index not in szk]
     k = len(wv); wv += [V(q) for q in grunt]; wf.append((k, k + 1, k + 2, k + 3))
     B = BVHTree.FromPolygons(wv, wf); r = random.Random(5)
@@ -147,3 +149,25 @@ def swiatlo_nieba(obiekty, grunt, promienie=40, odbicie=.20):
                 dd = q @ d; h = B.ray_cast(p0, dd, 25)
                 s += odbicie if h[0] is not None and h[0].z != 2.5 else (1 if dd.z > 0 else .45) if h[0] is None else .45
             c = kol.data[i].color; kol.data[i].color = (c[0], c[1], c[2], min(1, s / promienie))
+
+
+def zakamarki(obiekty, zasieg=.45, sila=.62, promienie=20):
+    """Przyciemnia barwę w kątach, pod blatami i między przedmiotami (jak metoda ze stanowiska radia): krótkie promienie wokół normalnej."""
+    r = random.Random(9); kier = []
+    for i in range(promienie): u, f = (i + .5) / promienie, i * 2.39996; kier.append(V((math.sqrt(u) * math.cos(f), math.sqrt(u) * math.sin(f), math.sqrt(1 - u))))
+    wv, wf = [], []
+    for o in obiekty:
+        k = len(wv); wv += [v.co.copy() for v in o.data.vertices]; wf += [tuple(k + i for i in p.vertices) for p in o.data.polygons]
+    B = BVHTree.FromPolygons(wv, wf)
+    for o in obiekty:
+        me = o.data; kol = me.color_attributes["Col"]; nr = [V((0, 0, 0)) for _ in me.vertices]; bez = {i for i, m in enumerate(me.materials) if m.name in ("lampa", "szyba") or m.name.isupper()}; stop = set()
+        for p in me.polygons:
+            for i in p.vertices: nr[i] += p.normal
+            if p.material_index in bez: stop.update(p.vertices)
+        for i, vv in enumerate(me.vertices):
+            if i in stop or nr[i].length == 0: continue
+            n = nr[i].normalized(); q = n.to_track_quat("Z", "Y"); p0 = vv.co + n * .006; s = 0
+            for d in kier:
+                h = B.ray_cast(p0, q @ d, zasieg)
+                if h[0] is not None: s += 1 - h[3] / zasieg
+            m = 1 - sila * s / promienie; c = kol.data[i].color; kol.data[i].color = (c[0] * m, c[1] * m, c[2] * m, c[3])
