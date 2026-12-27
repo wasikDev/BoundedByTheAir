@@ -472,6 +472,10 @@ public partial class Systemy
         {
             apKurs = K.Wart(i_("KURS_AP")) * Jedn.Deg;
             double gZ = Math.Min(1, K.Wart(i_("AP_ZAWOR_1")) / 1.5), gW = Math.Min(1, K.Wart(i_("AP_ZAWOR_2")) / 1.5), gK = Math.Min(1, K.Wart(i_("AP_ZAWOR_3")) / 1.5);
+            // Serwo steru wysokości dobiera wychylenie, nie siłę: od 115 kt potrzebuje na nie więcej siły (Samolot.Wychylenie), najwyżej tyle, co
+            // jeden pilot, więc nadal da się je przemóc. Lotek i kierunku nie przeliczamy: trzymały dobrze przy każdej prędkości, a mocniejsze
+            // lotki w turbulencji tylko bardziej szarpały i wolniej kończyły zakręt. Bez skrzydła po staremu: tu autopilot ma nie dawać rady.
+            if (!s.Urwane[0] && !s.Urwane[1]) gW *= Math.Max(1, s.IasKt * s.IasKt / (s.VPelnySterWys * s.VPelnySterWys));
             double bladK = Math.IEEERemainder(apKurs - ZyroKursAp, 2 * Math.PI);
             double r = -s.Q.Obroc(s.Om).Y;   // prędkość zakrętu (w prawo +)
             double celPrze = Math.Clamp(bladK * ApK1 - r * ApK2, -0.30, 0.30);

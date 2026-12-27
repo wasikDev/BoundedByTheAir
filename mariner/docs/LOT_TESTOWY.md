@@ -59,6 +59,9 @@ Wyniki testów konsolowych (`cd mariner/game/testy && dotnet run -c Release`), 2
 
 Test `przeglad` pilnuje poprawionych błędów:
 - Autopilot wychylał ster kierunku w złą stronę (powiększał ślizg); po zgaszeniu silnika ślizg 1,6° → ok. 0,5°. Ten sam zły znak mieli piloci testowi.
+- Autopilot przy dużej prędkości (2026-12-27, test `autopilot`): serwo steru wysokości dobiera wychylenie, nie siłę (najwyżej jeden pilot).
+  Przy źle ustawionym trymerze nos odchodził o 1,3° przy 168 kt i 2,3° przy 220 kt, teraz o 0,7–0,8°. Lotki i ster kierunku bez zmian:
+  przeliczone tak samo bardziej szarpały w turbulencji i wolniej kończyły zakręt. Bez skrzydła autopilot działa po staremu i traci samolot.
 - Po stracie obu skrzydeł bezwładność przechylania wychodziła ujemna (stąd obrót rosnący bez końca). Teraz nie zależy od załadunku,
   a masa urwanej części pochodzi z tego samego rozkładu co ugięcie skrzydła; pływak odejmowany jest raz, razem z oporem.
 - Sam ciężar nie obraca już samolotu, któremu odpadła część: moment od przesuniętego środka masy biorą siły powietrza i wody.
