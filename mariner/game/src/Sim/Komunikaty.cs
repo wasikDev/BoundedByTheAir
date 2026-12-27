@@ -43,7 +43,7 @@ public static class Komunikaty
         ("silnik", "SILNIKI", MechPiloci), ("Agregat", "MECHANIK", Mech), ("Przerwane:", "INSTALACJE", Mech), ("Uszkodzone:", "INSTALACJE", Mech),
         ("Klapy", "PŁATOWIEC", MechPiloci), ("szyba", "PŁATOWIEC", Piloci), ("Przeciek", "KADŁUB", Mech), ("Pompa zęzowa", "KADŁUB", Nikt), ("Ręczna pompa paliwa", "PALIWO", Mech), ("Gaśnica", "KADŁUB", Nikt),
         ("zrzut", "UZBROJENIE", BombPiloci), ("Zrzucono", "UZBROJENIE", BombPiloci), ("orped", "UZBROJENIE", BombPiloci), ("trafienie", "UZBROJENIE", BombPiloci),
-        ("amunicj", "AMUNICJA", Strzelcy), ("Zero", "STRZELCY", Strzelcy), ("Zameldować bazie", "MISJA", BazaDo), ("otwic", "KOTWICA", Piloci), ("onton", "PONTON", Piloci),
+        ("amunicj", "AMUNICJA", Strzelcy), ("Zero", "STRZELCY", Strzelcy), ("Zameldować bazie", "MISJA", BazaDo), ("zbiornika w", "PALIWO", MechPiloci), ("skrzydle zgasł", "PALIWO", MechPiloci), ("otwic", "KOTWICA", Piloci), ("onton", "PONTON", Piloci),
     };
 
     public static (string Etykieta, string[] Dla, bool Alarm) Rozpoznaj(string t)

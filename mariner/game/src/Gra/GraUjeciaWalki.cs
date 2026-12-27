@@ -29,6 +29,7 @@
 //   na_okret=stopnie_w_górę  pilot patrzy na okręt      okret_kam=x,y,z,kurs°,pochylenie°  kamera przy okręcie (jego układ: x prawa burta, −z dziób)
 //   uszk=ID:życie[:z][;…]  uszkodzone instalacje (Systemy.Instalacje)   pozar=miejsce,siła   gasnica=1  gracz gasi   naprawa=ID,etap[,ile[,x,y]]  naprawa z bliska (GraNaprawa.cs)
 //   pozar_sil=l,p  pożar lewego i prawego silnika 0..1 trzymany na tej wartości
+//   zbiornik=k  25 mm w dno zbiornika k (Systemy.DaneZbiornikow)   pozar_sk=l,p  ogień zbiornika w lewym i prawym skrzydle 0..1
 //   zegary=maska  rozbite zegary tablicy mechanika (Systemy.RozbiteZegary)
 // Między ujęciami scena 3D nie jest rysowana (na karcie programowej klatka trwa sekundy), symulacja i cząstki liczą się dalej.
 using System;

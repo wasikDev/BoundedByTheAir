@@ -254,6 +254,8 @@ public partial class Gra
     {
         if (p.TryGetValue("uszk", out var u) && pierwszy) { UszkodzDoProby(u); boty.MechanikPrzyPulpicie = true; }
         if (p.TryGetValue("pozar", out var po)) { var v = Liczby(po); if (sys.PozarMiejsce != (int)v[0]) { sys.PozarMiejsce = -1; sys.ZapalKadlub((int)v[0]); } sys.PozarKadluba = v[1]; }
+        if (p.TryGetValue("zbiornik", out var zb) && pierwszy) sys.PrzebijZbiornik(int.Parse(zb), Systemy.DaneZbiornikow[int.Parse(zb)].Mn, RodzajBroni.Dzialko25);
+        if (p.TryGetValue("pozar_sk", out var pk)) { var v = Liczby(pk); for (int i = 0; i < 2; i++) sys.PozarSkrzydla[i] = v[i]; }
         gasnicaTest = p.ContainsKey("gasnica"); if (gasnicaTest) { for (int i = 0; i < 4; i++) sys.Gasnice[i] = Systemy.PojemnoscGasnic[i] * 0.8; if (mojaGasnica < 0) UstawElement(IGasnica[1], 1); }
         OdcinekWizual.IskryCiagle = true;
         if (p.TryGetValue("naprawa", out var na))

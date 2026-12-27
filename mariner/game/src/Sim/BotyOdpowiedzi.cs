@@ -224,9 +224,10 @@ public partial class BotyZalogi
     {
         var l = new List<string>();
         for (int p = 0; p < 2; p++) if (y.PozarSilnika[p] > 0) l.Add($"POŻAR {(p == 0 ? "lewego" : "prawego")} silnika");
+        for (int p = 0; p < 2; p++) if (y.PozarSkrzydla[p] > 0) l.Add($"POŻAR zbiornika w {(p == 0 ? "lewym" : "prawym")} skrzydle");
         if (y.PozarMiejsce >= 0) l.Add($"POŻAR: {Systemy.MiejscaPozaru[y.PozarMiejsce]}");
         foreach (var i in y.Instalacje) if (i.Stan != StanInstalacji.Sprawna) l.Add($"{i.Nazwa} ({(i.Stan == StanInstalacji.Przerwana ? "przerwana" : "uszkodzona")}{(i.CzasNaprawy <= 0 ? ", w locie nie naprawię" : "")})");
-        foreach (var a in y.Awarie) if (a is not (Awaria.PozarSilnikaL or Awaria.PozarSilnikaP or Awaria.PozarKadluba)) l.Add(DziennikLotu.Nazwa(a).ToLowerInvariant());
+        foreach (var a in y.Awarie) if (a is not (Awaria.PozarSilnikaL or Awaria.PozarSilnikaP or Awaria.PozarKadluba or Awaria.PozarZbiornikaL or Awaria.PozarZbiornikaP)) l.Add(DziennikLotu.Nazwa(a).ToLowerInvariant());
         double woda = 0; foreach (var w in y.Woda) woda += w;
         if (woda > 0.05) l.Add($"woda w kadłubie {woda * 1000:F0} l");
         return l.Count == 0 ? "wszystko sprawne." : string.Join("; ", l.GetRange(0, Math.Min(5, l.Count))) + (l.Count > 5 ? $" i jeszcze {l.Count - 5}." : ".");

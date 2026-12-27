@@ -87,6 +87,8 @@ public partial class Checklisty : CanvasLayer
             POŻAR SILNIKA: paliwo silnika OFF i osłony CLOSE (mechanik),
               CHORĄGIEWKA (pilot), zapłon OFF, gdy śmigło stanie;
               nie włączać ponownie; gaśnicy w gondoli nie ma
+            OGIEŃ ZBIORNIKA W SKRZYDLE: nurkować, ponad 160 kt
+              płomień gaśnie; po ok. 2 min grozi utrata skrzydła
             POŻAR W KADŁUBIE: gaśnica ręczna (bombardier, mechanik, przejście)
             PRĄD: woltomierz < 24 V — mechanik: prądnice, agregat
             KADŁUB PRZECIEKA: pompa zęzowa, czopy, lekko na nos w górę
@@ -109,7 +111,8 @@ public partial class Checklisty : CanvasLayer
             POŻAR SILNIKA: paliwo silnika OFF, gaśnica stała
             SPADA CIŚNIENIE OLEJU: zgłosić pilotowi — chorągiewka
             PRĄDNICA: pole OFF/ON, agregat i AUX GEN
-            WYCIEK PALIWA: odciąć zbiornik, przetłoczyć
+            PRZED WALKĄ: pociągnąć CO₂ przedziałów zbiorników
+            WYCIEK PALIWA: zużywać najpierw cieknący zbiornik
             INSTALACJE PO OSTRZALE: J przy uszkodzeniu
             """),
     };

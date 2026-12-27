@@ -1,5 +1,5 @@
 // Instalacje obsługiwane ze stanowiska mechanika (bez Godota). Źródło: AN 01-35ED-1 sekcja I ust. 1f i 2b, rys. 9–12 i 24–28.
-// Zbiorniki (rys. 9–11): kadłubowe przedni 273, środkowy 553, tylny 1372 gal USA; zbiorniki eksploatacyjne w skrzydłach
+// Zbiorniki (rys. 9–11): kadłubowe przedni 274, środkowy 553, tylny 572 gal USA (PBM-3D: AN 01-35EE-1); zbiorniki eksploatacyjne w skrzydłach
 // razem 504 gal (po 252). Silniki biorą paliwo ze zbiorników skrzydłowych (zawór SERVICE TANK), pompy przetłaczające
 // dolewają z kadłuba, gdy w skrzydle spadnie do 190 gal (przełącznik AUTOMATIC), albo podają prosto do silnika (HULL TANK).
 // Pompa pracująca 5 min na pustym zbiorniku przegrzewa się i pali (AN). Mieszanka AUTO RICH / AUTO LEAN / IDLE CUT-OFF,
@@ -14,7 +14,8 @@ namespace Mariner.Sim;
 public partial class Systemy
 {
     public const double KgNaGal = 6.0 * 0.45359237;   // benzyna lotnicza ~6 lb/gal USA
-    public static readonly double[] PojemnoscGal = { 252, 252, 273, 553, 1372 };   // skrzydło L, P, kadłub przedni, środkowy, tylny
+    public static readonly double[] PojemnoscGal = { 252, 252, 274, 553, 572 };   // skrzydło L, P, kadłub przedni, środkowy, tylny
+    public static double PelneZbiornikiKg { get { double g = 0; foreach (var z in PojemnoscGal) g += z; return g * KgNaGal; } }
     public static readonly string[] NazwyZbiornikow = { "skrzydło L", "skrzydło P", "kadłub przedni", "kadłub środkowy", "kadłub tylny" };
     public readonly double[] ZbiornikGal = new double[5];
     public int ZbiornikWycieku = -1;                    // 2..4 = FORWARD / CENTER / AFT (awaria WyciekPaliwa)
@@ -160,7 +161,7 @@ public partial class Systemy
         if (Pz("FE_PAL_SPUST") == 1)
             for (int i = 0; i < 2; i++) ZbiornikGal[i] = Math.Max(0, ZbiornikGal[i] - 1.0 / 60 * dt);
         if (ApuPracuje) ZbiornikGal[2] = Math.Max(0, ZbiornikGal[2] - 0.05 / 60 * dt);
-        if (Awarie.Contains(Awaria.WyciekPaliwa))
+        if (Awarie.Contains(Awaria.WyciekPaliwa) && !wyciekZTrafien)   // z dziur po pociskach liczy SystemyZbiorniki.cs
         {
             // przeciek jednego zbiornika kadłubowego, ok. 80 gal/h (katalog awarii E1: było 1190 gal/h przy opisie 20).
             // Mechanik ratuje paliwo, zasilając silniki z cieknącego zbiornika (HULL TANK + wybór FORWARD/CENTER/AFT).
@@ -264,6 +265,12 @@ public partial class Systemy
         aiTimer -= dt;
         if (aiTimer > 0) return;
         aiTimer = 0.5;
+        // CO₂ do przedziałów zbiorników przed walką (AN: przy zbliżaniu się do strefy walki): myśliwce zauważone albo okręt bliżej niż 10 km (zgadnięte)
+        if (!s.NaWodzie && !W("FE_CO2") && (WrogJest && wrogZauwazony || Misja.AtakTrwa && CelOdlM < 10000))
+        {
+            U("FE_CO2", 1);
+            Meldunki.Add("Mechanik: puszczam CO₂ do przedziałów zbiorników.");
+        }
         for (int i = 0; i < 2; i++)
         {   // pożar silnika: zawór paliwa OFF niezależnie od tego, czy bot-mechanik siedzi czy poszedł do naprawy (katalog F1)
             if (PozarSilnika[i] <= 0) continue;

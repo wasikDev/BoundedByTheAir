@@ -79,6 +79,9 @@ public class BotPilot
         CelKurs = deg * Jedn.Deg;
     }
 
+    const double VNurkowania = 180;   // kt, przy pożarze zbiornika w skrzydle (zgadnięte; Vne 195–210)
+    bool gasiNurkiem;
+
     void TuITeraz(Samolot s) { if (!skretRozkaz) CelKurs = Kurs(s); srodekX = s.Poz.X; srodekZ = s.Poz.Z; }
 
     /// <summary>Co krok fizyki, po złożeniu sterów ludzi, a przed Systemy.Krok.
@@ -137,6 +140,11 @@ public class BotPilot
         double celVy = Math.Clamp(0.08 * (CelWys - s.Poz.Y), -3.5, 3.5);
         celVy = Math.Min(celVy, (s.IasKt - (CelIas - 12)) * 0.4);   // za wolno: prędkość ważniejsza od wysokości
         if (!y.Dziala[0] && !y.Dziala[1]) celVy = Math.Clamp(-5.5 + (s.IasKt - VSzybowania) * 0.4, -12, 0);   // szybowanie: opadanie ustala prędkość, a nie wysokość
+        // pali się zbiornik w skrzydle: nurkuje na 180 kt, dopóki ma ponad 300 m; pęd powietrza zdmuchuje ogień od ok. 160 kt (SystemyZbiorniki.cs)
+        bool nurkuje = (y.PozarSkrzydla[0] > 0 || y.PozarSkrzydla[1] > 0) && s.WysNadWoda > (gasiNurkiem ? 300 : 450);
+        if (nurkuje && !gasiNurkiem) y.Meldunki.Add("Drugi pilot: pali się skrzydło, nurkuję, żeby zdmuchnąć ogień!");
+        gasiNurkiem = nurkuje;
+        if (nurkuje) celVy = Math.Clamp((s.IasKt - VNurkowania) * 0.4, -12, 0);
         // blisko przeciągnięcia: najpierw skrzydła poziomo (mniej potrzebnej siły nośnej), potem oddaje wysokość za prędkość
         double alfa = s.Alfa / s.WzrostAlfy;   // krótsze skrzydło (urwane) leci i przeciąga przy większym kącie
         celPrzech *= Math.Clamp((AlfaMax - alfa) / (AlfaMax - AlfaOstroznie), 0, 1);
@@ -244,7 +252,7 @@ public class BotPilot
         doDzwigni = Co;
         void Daj(string id, double v, double prog) { int i = Kabina.I(id); if (Math.Abs(y.K.Wart(i) - v) > prog) y.K.Ustaw(i, (float)v); }
 
-        double eV = CelIas - s.IasKt, dV = Math.Clamp(0.008 * eV - 0.06 * (s.IasKt - calkaV) * (calkaV > 0 ? 1 : 0), -0.05, 0.05);
+        double eV = (gasiNurkiem ? VNurkowania : CelIas) - s.IasKt, dV = Math.Clamp(0.008 * eV - 0.06 * (s.IasKt - calkaV) * (calkaV > 0 ? 1 : 0), -0.05, 0.05);
         if (bezWys && !y.ApWlaczony) dV = Math.Clamp(0.004 * (celVyT - s.Vy) - 0.08 * (s.Vy - vyPop) - 0.004 * Math.Max(0, s.IasKt - 170), -0.05, 0.05);   // więcej gazu zadziera nos: tłumi falowanie zmianą wznoszenia, nie prędkością
         calkaV = s.IasKt; vyPop = s.Vy;
         double max = y.Dziala[0] && y.Dziala[1] && !s.Urwane[0] && !s.Urwane[1] ? GazMax : 1;   // bez kawałka skrzydła też potrzebna cała moc

@@ -1256,7 +1256,10 @@ public partial class Gra : Node3D
         t[Tel.WrTrafienNas] = y.TrafienWNas; t[Tel.WrTrafien] = y.TrafienWroga; t[Tel.WrZestrzelone] = y.Zestrzelone;
         TelemetriaInstalacji(t);
         t[Tel.Efekty] = (y.Awarie.Contains(Awaria.WyciekOlejuL) ? Tel.EfOlejL : 0) | (y.Awarie.Contains(Awaria.WyciekOlejuP) ? Tel.EfOlejP : 0)
-            | (y.Awarie.Contains(Awaria.WyciekPaliwa) && y.ZbiornikWycieku >= 2 ? Tel.EfPaliwoKad : 0) | (y.ZrzutTrwa ? Tel.EfZrzut : 0);
+            | (y.Awarie.Contains(Awaria.WyciekPaliwa) && y.ZbiornikWycieku >= 2 ? Tel.EfPaliwoKad : 0) | (y.ZrzutTrwa ? Tel.EfZrzut : 0)
+            | (y.WyciekZbiornika(2) + y.WyciekZbiornika(3) + y.WyciekZbiornika(4) > 5 ? Tel.EfPaliwoKad : 0)
+            | (y.WyciekZbiornika(0) > 5 ? Tel.EfPaliwoSkL : 0) | (y.WyciekZbiornika(1) > 5 ? Tel.EfPaliwoSkP : 0);
+        t[Tel.PozarSkL] = (float)y.PozarSkrzydla[0]; t[Tel.PozarSkP] = (float)y.PozarSkrzydla[1];
         return t;
     }
 
@@ -2973,11 +2976,13 @@ public static class Tel
         // od 2026-12-26: linia frontu pogody wzdłuż kierunku, z którego idzie, m (Pogoda.Linia)
         PogodaFront = 308,
         // od 2026-12-26: kuchnia (Sim/Kuchnia.cs): żar palników 0..1, temperatury naczyń, ich stan (Kuchnia.Rozpakuj), racje na półce
-        KuZar0 = 309, KuZar1 = 310, KuTemp0 = 311, KuTemp1 = 312, KuStan0 = 313, KuStan1 = 314, KuRacje = 315, Ile = 316;
+        KuZar0 = 309, KuZar1 = 310, KuTemp0 = 311, KuTemp1 = 312, KuStan0 = 313, KuStan1 = 314, KuRacje = 315,
+        // od 2026-12-27: ogień zbiornika w skrzydle 0..1 (Systemy.PozarSkrzydla)
+        PozarSkL = 316, PozarSkP = 317, Ile = 318;
     public const int OkrIle = 3, OkrOgien = 1, OkrZniszczone = 2, OkrStrzal = 4;
     public const int CelZas = 1, CelMa = 2, CelPdi = 4, CelSeria = 8;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;
-    public const int EfOlejL = 1, EfOlejP = 2, EfPaliwoKad = 4, EfZrzut = 8;
+    public const int EfOlejL = 1, EfOlejP = 2, EfPaliwoKad = 4, EfZrzut = 8, EfPaliwoSkL = 16, EfPaliwoSkP = 32;
     public const int InstIle = 4, InstLiczba = 13;
     public const int WrEtap = 0, WrX = 1, WrY = 2, WrZ = 3, WrQW = 4, WrQX = 5, WrQY = 6, WrQZ = 7, WrFlagi = 8, WrIle = 9;
 }

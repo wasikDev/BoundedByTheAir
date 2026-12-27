@@ -123,7 +123,7 @@ public partial class EmocjeZalogi
         y.Huki.Clear();
     }
 
-    static bool Pozar(Systemy y) => y.PozarMiejsce >= 0 || y.PozarSilnika[0] > 0 || y.PozarSilnika[1] > 0;
+    static bool Pozar(Systemy y) => y.PozarMiejsce >= 0 || y.PozarSilnika[0] > 0 || y.PozarSilnika[1] > 0 || y.PozarSkrzydla[0] > 0 || y.PozarSkrzydla[1] > 0;
     static bool Wrog(Systemy y) { foreach (var w in y.Wrogowie) if (w.Walczy) return true; return false; }
     static W3 MiejscePozaru(int i) => new(Systemy.PozycjePozaru[i][0], Systemy.PozycjePozaru[i][1], Systemy.PozycjePozaru[i][2]);
 
@@ -137,7 +137,7 @@ public partial class EmocjeZalogi
         if (y.PozarMiejsce >= 0) Z(0.35 + (p is W3 q ? 0.35 * Math.Exp(-(MiejscePozaru(y.PozarMiejsce) - q).Dl / 4) : 0));
         for (int i = 0; i < 2; i++)
         {
-            if (y.PozarSilnika[i] > 0) Z(0.4);
+            if (y.PozarSilnika[i] > 0 || y.PozarSkrzydla[i] > 0) Z(0.4);
             if (!s.NaWodzie && !y.Dziala[i]) Z(0.25);
             if (s.Urwane[i] || s.StatecznikUrwany[i]) Z(0.9);
         }

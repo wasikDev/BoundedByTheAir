@@ -12,7 +12,8 @@ namespace Mariner.Sim;
 public enum Awaria { WyciekOlejuL, WyciekOlejuP, PompaPaliwaL, PompaPaliwaP, PradnicaL, PradnicaP, PompaPodcisnienia, RegulatorL, RegulatorP, SilnikKlap, WyciekPaliwa, IskrownikL, IskrownikP, PompaPrzetlL, PompaPrzetlP, Przetwornica,
     // katalog awarii, sekcja F (SystemyAwarieF.cs); PompaPodcisnienia = pompa lewego silnika
     PompaPodcisnieniaP, PozarSilnikaL, PozarSilnikaP, PozarKadluba, KlapyUszkodzone, PrzeciekKadluba, LampaNadajnika, OdbiornikRadia,
-    Radar, OlejAutopilota, SzybaPeknieta, WodaWPaliwie }
+    Radar, OlejAutopilota, SzybaPeknieta, WodaWPaliwie,
+    PozarZbiornikaL, PozarZbiornikaP }   // ogień zbiornika w skrzydle (SystemyZbiorniki.cs)
 
 public partial class Systemy
 {
@@ -68,7 +69,7 @@ public partial class Systemy
     public void PoUstawieniu(Samolot s, bool powietrze)
     {
         Array.Clear(SilnikZniszczony); KadlubRozbity = false; OpadanieKontaktu = 0; czasWPowietrzu = 0;   // nowy lot: bez zniszczeń z uderzenia i bez wody w kadłubie
-        Array.Clear(Woda); Array.Clear(Przeciek); Array.Clear(zalatane); PrzeciekMiejsce = -1; Awarie.Remove(Awaria.PrzeciekKadluba);
+        Array.Clear(Woda); Array.Clear(Przeciek); Array.Clear(zalatane); PrzeciekMiejsce = -1; Awarie.Remove(Awaria.PrzeciekKadluba); ZbiornikiOdNowa();
         for (int i = 0; i < 2; i++) { Dziala[i] = true; Zuzycie[i] = 0; CisnPaliwa[i] = 17; CisnOleju[i] = 60; Olej[i] = 1; TempOleju[i] = powietrze ? 70 : 55; s.Silniki[i].Zatarty = false; s.Silniki[i].Sprawnosc = 1; }
         K.Ustaw(i_("ZAP_L"), 3); K.Ustaw(i_("ZAP_P"), 3); K.Ustaw(i_("ZAP_GL"), 0);
         K.Ustaw(i_("CHOR_L"), 0); K.Ustaw(i_("CHOR_P"), 0);
@@ -284,6 +285,7 @@ public partial class Systemy
         KrokObrony(dt, s);   // ObronaOkretu.cs: okręt strzela do nas (przed KrokWroga, wspólna lista pocisków)
         KrokWroga(dt, s);
         KrokInstalacji(dt, s); SkutkiInstalacji(s);
+        KrokZbiornikow(dt, s);   // SystemyZbiorniki.cs
 
         // ---------- dźwignie i zapłon ----------
         var st = s.Ster;
