@@ -651,7 +651,7 @@ public class Samolot
         double cienKlap = NaWodzie ? 1 - Jedn.Smooth(0.1, 1.0, KlapyKat) * (1 - Jedn.Smooth(25, 45, IasKt)) : 1;
         foreach (var pas in Usterzenie)
         {
-            if (!pas.Aktywny) continue;
+            if (!pas.Aktywny) { pas.Sila = W3.Zero; continue; }   // urwana część usterzenia
             double vs = pas.Silnik >= 0 ? vStrumienia[pas.Silnik] * 0.75 : 0;
             W3 f, mP;
             var vbPas = ampPorywu > 0 ? vb - PorywNaPasie(pas, ampPorywu) : vb;

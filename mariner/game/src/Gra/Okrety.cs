@@ -1,4 +1,5 @@
-// Okręty na wodzie (pre-alfa, bryły proceduralne): tender bazy w punkcie startu i okręt z misji patrolowej.
+// Okręty na wodzie: tender bazy w punkcie startu (bryła z kodu) i okręt z misji patrolowej, niszczyciel typu Kagerō
+// (assets/flota/KAGERO.glb, budowa: tools/models/flota/kagero.py; ruchome działa dokłada ObronaOkretuWizual).
 // Pozycja celu przychodzi w telemetrii (Tel.CelX/CelZ/CelKurs), więc klienci widzą to samo co host.
 using System;
 using Godot;
@@ -20,7 +21,8 @@ public partial class Okrety : Node3D
     public override void _Ready()
     {
         tender = Statek(132, 17, new Color(0.55f, 0.58f, 0.6f), true);
-        cel = Statek(98, 13, new Color(0.36f, 0.38f, 0.37f), false);
+        cel = new Node3D { Name = "Kagero" };
+        cel.AddChild(new MeshInstance3D { Mesh = FlotaWizual.Siatka("KAGERO.glb", "KAGERO", _ => BazaWizual.Material("farba")), VisibilityRangeEnd = 32000 });
         AddChild(tender); AddChild(cel);
         cel.AddChild(Obrona);
         cel.Visible = false;
@@ -73,7 +75,18 @@ public partial class Okrety : Node3D
     W3 celPoz; double celKurs; bool celJest;
 
     /// <summary>Czy punkt świata leży w bryle okrętu (tender albo cel misji) — pociski robią tam iskry zamiast rozbryzgu.</summary>
-    public bool Trafiony(W3 p) => W(p, PozTendera, KursTendera, 132, 17) || celJest && W(p, celPoz, celKurs, 98, 13);
+    public bool Trafiony(W3 p) => W(p, PozTendera, KursTendera, 132, 17) || celJest && WKagero(p);
+
+    /// <summary>Niszczyciel: kadłub do pokładu, wyżej mostek z wieżą A, śródokręcie z kominami i nadbudówka rufowa (wymiary z kagero.py).</summary>
+    bool WKagero(W3 p)
+    {
+        if (p.Y is > 15 or < -2.5 || Systemy.OdlOkretu(p, celPoz.X, celPoz.Z, celKurs, ObronaOkretu.Dlugosc, ObronaOkretu.Szerokosc) > 0) return false;
+        var l = ObronaOkretu.DoOkretu(new W3(p.X - celPoz.X, p.Y, p.Z - celPoz.Z), celKurs); double x = Math.Abs(l.X), z = l.Z + ObronaOkretu.Dlugosc / 2;
+        if (p.Y < (z < 45.5 ? 5.8 : 3.0)) return true;                                  // kadłub, uskok pokładu za mostkiem
+        if (z is > 27.6 and < 41.5) return x < 3.6 && p.Y < (z < 37 ? 13 : 9.5);         // mostek
+        if (z is > 41.5 and < 48 or > 60 and < 65.5) return x < 1.6 && p.Y < 14;         // kominy
+        return x < 2.6 && p.Y < (z is > 19 and < 25 ? 8.6 : z is > 55 and < 60 ? 8.5 : z is > 76 and < 93 ? 7.8 : z is > 96 and < 103 ? 5.8 : 0);   // wieże, podest 25 mm, rufa
+    }
 
     static bool W(W3 p, W3 o, double kursDeg, double dl, double szer)
     {
@@ -107,7 +120,7 @@ public partial class Okrety : Node3D
         float tonie = tel[Tel.CelTonie];
         cel.Visible = tonie < 0.999f;
         celJest = cel.Visible;
-        cel.Position = SamolotWizual.Wek(p - poczatek) + Vector3.Down * (24 * tonie * tonie);
+        cel.Position = SamolotWizual.Wek(p - poczatek) + Vector3.Down * (30 * tonie * tonie);
         cel.Rotation = new Vector3(Mathf.DegToRad(-9 * tonie), -Mathf.DegToRad(tel[Tel.CelKurs]), Mathf.DegToRad(0.8f * Mathf.Sin((float)czas * 0.4f + 1) + 28 * Mathf.Min(1, tonie * 2)));
     }
 }

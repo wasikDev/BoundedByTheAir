@@ -14,13 +14,13 @@ static class ObronaTest
     }
 
     enum Profil { Bomby, Uniki, Nisko, Torpeda, Daleko, Km, Noc }
-    sealed record Wynik(double Traf, double T25, double Odl, double Granaty, double Male, double Cicho, bool Spadl, int Awarie, string Meld);
+    sealed record Wynik(double Traf, double T25, double Odl, double Granaty, double Male, double Cicho, bool Spadl, int Awarie, string Meld, int Wprost);
 
     /// <summary>Pomiar ran: tu zbierają się przebicia z ostatniego przelotu (null = nie zbieraj).</summary>
     public static System.Collections.Generic.List<(W3 Wlot, W3 Kier, RodzajBroni R)>? Zbior;
     public static void PrzelotDoRan(Geometria geo, bool uniki, int ziarno) => Przelot(geo, uniki ? Profil.Uniki : Profil.Bomby, ziarno);
 
-    static Wynik Przelot(Geometria geo, Profil p, int ziarno, bool wypisz = false)
+    static Wynik Przelot(Geometria geo, Profil p, int ziarno, bool wypisz = false, W3? wprost = null)
     {
         Systemy.ZiarnoWrogow = ziarno;
         double ft = p switch { Profil.Nisko => 150, Profil.Torpeda => 300, Profil.Daleko => 3000, _ => 1000 };
@@ -55,6 +55,7 @@ static class ObronaTest
             y.K.Ustaw(Kabina.I("PRZEP_L"), 0.75f); y.K.Ustaw(Kabina.I("PRZEP_P"), 0.75f);
             if (p == Profil.Km && !za && odl is > 150 and < 900 && i % 12 == 0)   // wieżyczka dziobowa: ok. 10 trafień w okręt na sekundę, rozrzucone po pokładzie
                 y.OstrzalOkretu(new W3(y.Misja.CelX, 9, y.Misja.CelZ) + ObronaOkretu.DoSwiata(new W3((i / 12 % 5 - 2) * 2.3, 0, (i / 12 * 7 % 11 - 5) * 7), y.Misja.CelKursDeg));
+            if (wprost is W3 w127 && i == 5 * 120) y.BezposrednieTrafienie127(s, s.Poz + s.Q.Obroc(w127 - s.SrodekMasyModelu), s.Q.Obroc(new W3(0, 0.6, 0.8)));
             y.Krok(Dt, s); s.Krok(Dt);
             if (y.Trafien20WNas > n0) { t25 += y.Trafien20WNas - n0; n0 = y.Trafien20WNas; }
             foreach (var d in y.Obrona.Dziala) if (odl < 900 && !d.Czynne) cicho += Dt / 6;
@@ -63,7 +64,7 @@ static class ObronaTest
             if (s.Poz.Y < 2 || double.IsNaN(s.Poz.Y)) { spadl = true; break; }
             if (s.Poz.Z < y.Misja.CelZ - 3000 || p == Profil.Torpeda && zawrot && odl > 3000 || p == Profil.Daleko && t > 60) break;
         }
-        return new(y.TrafienZOkretu, t25, y.Obrona.OdlamkiWNas, y.Obrona.Granaty, y.Obrona.PociskiMale, cicho, spadl, y.Awarie.Count, meld);
+        return new(y.TrafienZOkretu, t25, y.Obrona.OdlamkiWNas, y.Obrona.Granaty, y.Obrona.PociskiMale, cicho, spadl, y.Awarie.Count, meld, y.Obrona.Bezposrednie);
     }
 
     /// <summary>Polecenie testowe z menu: zatopiony okręt i puste komory → nowy, cały okręt przed dziobem, który sam otwiera ogień.</summary>
@@ -92,6 +93,25 @@ static class ObronaTest
         S("atak nadal trwa", y.Misja.AtakTrwa ? 1 : 0, 1, 1);
     }
 
+    /// <summary>Jeden granat 127 mm prosto w nas (pilot dalej próbuje lecieć, samolot ma spaść w minutę) i komory amunicyjne okrętu.</summary>
+    static void Wprost(Geometria geo)
+    {
+        foreach (var (co, w) in new[] { ("kadłub", new W3(0.2, 2, 9)), ("lewe skrzydło", new W3(-9, 4.25, 8)), ("gondola prawa", new W3(3.6, 4.3, 7)), ("ogon", new W3(0.2, 4, 21.5)) })
+            S($"127 mm wprost, {co}: samolot spada", Przelot(geo, Profil.Daleko, 7, false, w).Spadl ? 1 : 0, 1, 1);
+        int wybuchow = 0, dzial = 0;
+        for (int z = 1; z <= 20; z++)
+        {
+            Systemy.ZiarnoWrogow = z * 13;
+            var s = new Samolot(geo, 50000); s.UstawWPowietrzu(new W3(0, 300, 0), 0, 145);
+            var y = new Systemy { LosoweAwarie = false }; y.PoUstawieniu(s, true); y.Misja = new Misja(z); y.UzbrojenieOdNowa(s); y.CelUszkodzenie = 1;
+            for (int i = 0; i < 10 * 20; i++) y.Krok(1 / 20.0, s);
+            if (!y.MagazynWybuchl) continue;
+            wybuchow++; dzial += y.Obrona.Dziala.Count(d => d.Zniszczone);
+        }
+        S("tonący okręt: wybuch komór amunicyjnych (na 20)", wybuchow, 7, 18);
+        S("po wybuchu komór działa zniszczone", dzial, 6 * wybuchow, 6 * wybuchow);
+    }
+
     public static void Uruchom(Geometria geo)
     {
         int stale = int.TryParse(Environment.GetEnvironmentVariable("OBRONA_ILE"), out int n) ? n : 0;
@@ -101,6 +121,7 @@ static class ObronaTest
         {
             var sr = new double[7]; double kmCicho = 0;
             string? tylko = Environment.GetEnvironmentVariable("OBRONA_PROFIL");   // strojenie: jeden profil na proces, bez ocen
+            if (tylko == "Wprost") { Wprost(geo); return; }
             foreach (Profil p in Enum.GetValues<Profil>())
             {
                 if (tylko != null && tylko != p.ToString()) continue;
@@ -108,9 +129,10 @@ static class ObronaTest
                 var w = Enumerable.Range(1, p == Profil.Daleko ? 1 : ile).Select(z => Przelot(geo, p, z * 101, z == 1 && p == Profil.Bomby && tylko == null)).ToArray();
                 sr[(int)p] = w.Average(x => x.Traf); if (p == Profil.Km) kmCicho = w.Average(x => x.Cicho);
                 Console.WriteLine($"  {p,-8} trafień {w.Average(x => x.Traf):F1} (najwięcej {w.Max(x => x.Traf)}), 25 mm {w.Average(x => x.T25):F1}, odłamki {w.Average(x => x.Odl):F1}; "
-                    + $"granatów {w.Average(x => x.Granaty):F0}, małych {w.Average(x => x.Male):F0}; spadł {w.Count(x => x.Spadl)}/{w.Length}, awarii {w.Average(x => x.Awarie):F1}");
+                    + $"granatów {w.Average(x => x.Granaty):F0}, małych {w.Average(x => x.Male):F0}; spadł {w.Count(x => x.Spadl)}/{w.Length}, awarii {w.Average(x => x.Awarie):F1}, wprost 127 mm {w.Sum(x => x.Wprost)}");
             }
             if (tylko != null) return;
+            Wprost(geo);
             S("nalot prosto 1000 ft: trafień średnio", sr[(int)Profil.Bomby], 6, 24);
             S("uniki pomagają (część trafień z lotu prosto)", sr[(int)Profil.Uniki] / sr[(int)Profil.Bomby], 0, 0.75);
             S("ogień naszych km pomaga (część trafień)", sr[(int)Profil.Km] / sr[(int)Profil.Bomby], 0, 0.85);

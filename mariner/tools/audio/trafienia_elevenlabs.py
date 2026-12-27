@@ -50,9 +50,8 @@ def wytnij(x, czas):
     return x
 
 
-if __name__ == '__main__':
-    skad, dokad = sys.argv[1:3]
-    for rodzaj, (ujecia, czas, cel) in UJECIA.items():
+def przetworz(ujecia_wg_rodzaju, skad, dokad):
+    for rodzaj, (ujecia, czas, cel) in ujecia_wg_rodzaju.items():
         for i, u in enumerate(ujecia):
             x = sosfilt(butter(2, 30, 'highpass', fs=FS, output='sos'), wczytaj(os.path.join(skad, f'{rodzaj}_v{u}.mp3')))
             x = wytnij(x, czas)
@@ -64,3 +63,7 @@ if __name__ == '__main__':
                 wzm *= min(1.3, 10 ** ((cel - poziom(y)) / 20))
             zapisz(os.path.join(dokad, f'{rodzaj}_{i}.ogg'), y)
             print(f'{rodzaj}_{i} (v{u}): {len(y) / FS:.2f} s, poziom {poziom(y):.1f} dB, ścięte {np.mean(np.abs(y) > 0.6) * 100:.1f} %, wzmocnienie {20 * np.log10(wzm):.0f} dB')
+
+
+if __name__ == '__main__':
+    przetworz(UJECIA, *sys.argv[1:3])

@@ -348,7 +348,7 @@ public class RaportMisji
         if (KadlubRozbity) l.Add("Kadłub rozbity o wodę: wodować z opadaniem 100–200 ft/min, poniżej 90 kt, nos lekko w górze; zderzenie przy dużej prędkości kończy lot.");
         else if (SilnikiZniszczone > 0) l.Add("Śmigło dotknęło wody albo silnik zalało: na wodzie bez dużych przechyleń, przy kołysaniu skrzydło na pływaku.");
         if (OgonUrwany) l.Add("Usterzenie urwane ostrzałem albo przeciążeniem: z postrzelanym ogonem łagodnie, bez dużej prędkości i gwałtownych sterów.");
-        if (SkrzydloUrwane) l.Add("Skrzydło urwane: przeciążenie albo pożar. Ostre manewry poniżej 2,5 g, pożar silnika gasić od razu (F1).");
+        if (SkrzydloUrwane) l.Add("Skrzydło urwane: przeciążenie, pożar albo pocisk 127 mm z okrętu. Ostre manewry poniżej 2,5 g, pożar silnika gasić od razu (F1).");
         foreach (var a in Awarie)
         {
             if (a.Usunieta >= 0 || a.Opanowana >= 0 || Zawsze((Awaria)a.A)) continue;
