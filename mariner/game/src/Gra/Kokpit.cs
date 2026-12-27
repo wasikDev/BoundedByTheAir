@@ -22,6 +22,8 @@ public partial class Kokpit : Node3D
     public const string SciezkaTablicy = "res://assets/kokpit/TABLICA.glb";
     /// <summary>Wolanty, pedały, burty, sufit i trymery PBM-3D (tools/models/boki_3d.py, docs/BOKI.md).</summary>
     public const string SciezkaBokow = "res://assets/kokpit/BOKI.glb";
+    /// <summary>Wolanty pilotów z przyciskami interkomu, model GPT (tools/models/wolanty_gpt.py).</summary>
+    public const string SciezkaWolantow = "res://assets/kokpit/WOLANTY.glb";
 
     /// <summary>Tabliczki z opisem przy przełącznikach pilotów (tools/models/nadruki_pilotow.py, docs/NADRUKI_PILOTOW.md).</summary>
     public const string SciezkaNadrukow = "res://assets/kokpit/NADRUKI_PILOTOW.glb";
@@ -197,7 +199,7 @@ public partial class Kokpit : Node3D
 
     public void Zbuduj()
     {
-        foreach (var sciezka in new[] { SciezkaKokpitu, SciezkaPulpitu, SciezkaTablicy, SciezkaBokow, SciezkaNadrukow })
+        foreach (var sciezka in new[] { SciezkaKokpitu, SciezkaPulpitu, SciezkaTablicy, SciezkaBokow, SciezkaWolantow, SciezkaNadrukow })
         {
             if (!ResourceLoader.Exists(sciezka)) { GD.PrintErr("Kokpit: brak " + sciezka); continue; }
             var n = GD.Load<PackedScene>(sciezka).Instantiate<Node3D>();
@@ -394,8 +396,8 @@ public partial class Kokpit : Node3D
         uvP = Reflektor("TABL_SWIETLOWKA_P", new Color(0.55f, 0.3f, 1f), 1.2f, 50);
         reflL = Reflektor("SPOT_L", new Color(1f, 0.9f, 0.75f), 1.6f, 22, true);
         reflP = Reflektor("SPOT_R", new Color(1f, 0.9f, 0.75f), 1.6f, 22, true);
-        podswDol = new OmniLight3D { Position = new Vector3(0, 3.06f, 3.06f), LightColor = new Color(1f, 0.85f, 0.7f), OmniRange = 0.6f, LightEnergy = 0, ShadowEnabled = false };
-        podswGora = new OmniLight3D { Position = new Vector3(0, 3.45f, 2.90f), LightColor = new Color(1f, 0.85f, 0.7f), OmniRange = 0.8f, LightEnergy = 0, ShadowEnabled = false };
+        podswDol = new OmniLight3D { Position = new Vector3(0, 3.16f, 3.06f), LightColor = new Color(1f, 0.85f, 0.7f), OmniRange = 0.6f, LightEnergy = 0, ShadowEnabled = false };
+        podswGora = new OmniLight3D { Position = new Vector3(0, 3.55f, 2.90f), LightColor = new Color(1f, 0.85f, 0.7f), OmniRange = 0.8f, LightEnergy = 0, ShadowEnabled = false };
         AddChild(podswDol); AddChild(podswGora);
     }
 
@@ -415,7 +417,7 @@ public partial class Kokpit : Node3D
         {   // lampa UV: celuje w środek tablicy
             AddChild(s);
             s.GlobalPosition = n.GlobalPosition;
-            s.LookAt(ToGlobal(new Vector3(Mathf.Sign(n.Position.X + n.GlobalPosition.X) * 0.3f, 3.2f, 2.71f)), Vector3.Up);
+            s.LookAt(ToGlobal(new Vector3(Mathf.Sign(n.Position.X + n.GlobalPosition.X) * 0.3f, 3.3f, 2.71f)), Vector3.Up);
         }
         return s;
     }
