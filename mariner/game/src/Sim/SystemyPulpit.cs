@@ -42,6 +42,8 @@ public partial class Systemy
     public double Pdi;                   // −1 (w lewo) … +1 (w prawo)
     public double CelownikT = -1;        // s do zrzutu
     public W3 CelownikCel, CelownikUpadek;
+    public W3 CelownikBlad;              // o ile bot-bombardier celuje obok okrętu (świat, m); u gracza zero
+    public double CelownikBok;           // m: cel na prawo (+) albo na lewo od toru bomb
     bool celownikOkret, celownikDrzwi;
     double celownikPoprzAlong = double.MaxValue, celownikLiczT;
     bool poprzIcsPrz, poprzRl24, poprzIff3, poprzIcsBom, pulpitInit;
@@ -64,6 +66,7 @@ public partial class Systemy
 
     public string UstawCelownik(int arg, Samolot s)
     {
+        CelownikBlad = W3.Zero;
         if (arg < 0) { CelownikMaCel = false; CelownikT = -1; return "Bombardier: cel skasowany."; }
         if (!CelownikZasilony) return "Bombardier: celownik bez zasilania — MASTER ON na tablicy bomb, prąd i obwód U10 u mechanika.";
         double dx = (arg >> 15) - 16384, dz = (arg & 0x7FFF) - 16384;
@@ -221,7 +224,7 @@ public partial class Systemy
         if (!CelownikMaCel) return;
         if (Bomby <= 0) { CelownikMaCel = false; Meldunki.Add("Bombardier: komory puste — celownik wyłączam."); return; }
         if (!CelownikZasilony) return;   // cel zostaje zapamiętany, ale bez zasilania celownik nic nie liczy
-        if (celownikOkret && CelTonie < 1) CelownikCel = new W3(Misja.CelX, 0, Misja.CelZ);
+        if (celownikOkret && CelTonie < 1) CelownikCel = new W3(Misja.CelX, 0, Misja.CelZ) + CelownikBlad;
         celownikLiczT -= dt;
         if (celownikLiczT <= 0) { celownikLiczT = 0.2; CelownikUpadek = PunktUpadku(s); }
         double vx = s.V.X, vz = s.V.Z, vg = Math.Max(1, Math.Sqrt(vx * vx + vz * vz));
@@ -237,7 +240,7 @@ public partial class Systemy
             along += h * Math.Tan(Math.Clamp(poch, -0.6, 0.6)); cross += h * Math.Tan(Math.Clamp(prze, -0.6, 0.6));
         }
         double dalej = PolSerii(s);
-        along -= dalej;
+        along -= dalej; CelownikBok = cross;
         Pdi = Math.Clamp(Math.Atan2(cross, Math.Max(along, 60)) / 0.3, -1, 1);
         CelownikT = along / vg;
         if (s.NaWodzie) { celownikPoprzAlong = along; return; }
@@ -276,6 +279,6 @@ public partial class Systemy
     void PulpitOdNowa()
     {
         Pitot = PitotP = Mokro = Szron = 0; iffZniszczony = iffSprawdzony = iffAlarm = false;
-        CelownikMaCel = false; CelownikT = -1; Pdi = 0; ataEtap = -1; ataTender = -1; ataCzas = 0; pulpitInit = false;
+        CelownikMaCel = false; CelownikBlad = W3.Zero; CelownikT = -1; Pdi = 0; ataEtap = -1; ataTender = -1; ataCzas = 0; pulpitInit = false;
     }
 }

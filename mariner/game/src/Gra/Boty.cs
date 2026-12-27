@@ -229,7 +229,7 @@ public partial class Gra
 
     // odpowiedź na moje pytanie pokazuje się u mnie dużą kartką, choćby normalnie dotyczyła innego stanowiska
     string odpowiedzOd = ""; double odpowiedzDo;
-    static readonly string[] Odpowiada = { "STRZELCY", "RADIO", "MECHANIK", "NAWIGATOR", "RADAR", "DRUGI PILOT", "ZAŁOGA" };
+    static readonly string[] Odpowiada = { "STRZELCY", "RADIO", "MECHANIK", "NAWIGATOR", "RADAR", "DRUGI PILOT", "BOMBARDIER", "ZAŁOGA" };
     bool OdpowiedzDlaMnie(string t) => czasGry < odpowiedzDo && Komunikaty.Rozpoznaj(t).Etykieta is var e
         && (e == odpowiedzOd || e == "RAPORT" || t.StartsWith("Prośba: ") || odpowiedzOd == "ZAŁOGA" && Array.IndexOf(Odpowiada, e) >= 0);
 
