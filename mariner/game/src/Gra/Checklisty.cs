@@ -35,8 +35,8 @@ public partial class Checklisty : CanvasLayer
                49 inHg / 2800: najwyżej 5 min, 40,5 / 2600: następne 5
             """),
         ("PRZELOT I PATROL", """
-            1. Moc przelotowa 2150 obr./min i 33,5 inHg, oszczędna do 1975 i 32
-               (między 1975 a 2150 śmigło drga: nie zostawać)
+            1. Moc przelotowa 2150 obr./min / 33,5 inHg
+               albo oszczędna 1975 / 32; pomiędzy śmigło drga
             2. Mieszanka AUTO LEAN (mechanik), klapy chłodnic wg temp. głowic < 230 °C
             3. Autopilot: żyroskopy UNCAGED, zawory serw otwarte, AP ON
             4. Światła: pozycyjne nocą, rozpoznawcze OFF poza sygnałem
@@ -105,7 +105,8 @@ public partial class Checklisty : CanvasLayer
             4. Napięcie 28 V, prądy prądnic równe
             5. Co 30 min stan paliwa do pilota
             6. Olej 30 °C, zanim pilot doda gazu
-            7. 49 inHg / 2800 obr. i 40,5 / 2600: po 5 min; 38,5 / 2400 bez limitu
+            7. 49 inHg / 2800 i 40,5 / 2600: najwyżej po 5 min
+               38,5 / 2400: bez limitu
             8. Sprężarka HIGH od 11 500 ft; zmiana przy 1700 obr.,
                najwyżej raz na 5 min
             """),
