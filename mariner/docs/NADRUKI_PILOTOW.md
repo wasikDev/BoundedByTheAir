@@ -1,9 +1,10 @@
 # Nadruki przy przełącznikach pilotów
 
-Tabliczki z opisem (po angielsku, styl jak w [NADRUKI_STANOWISK.md](NADRUKI_STANOWISK.md)) na tablicy, trymerach,
+Tabliczki z opisem (po angielsku, styl jak w [NADRUKI_STANOWISK.md](NADRUKI_STANOWISK.md)) na trymerach,
 kwadrancie sufitowym i ścianach bocznych. Modele panelu od GPT zostają bez zmian: gra dokłada
-`game/assets/kokpit/NADRUKI_PILOTOW.glb` (jedna siatka, 38 tabliczek, atlas 4096×2048).
+`game/assets/kokpit/NADRUKI_PILOTOW.glb` (jedna siatka, 18 tabliczek, atlas 4096×512).
 Pulpit i tabliczka BOMB BAY DOORS / BOMB JETTISON mają od 2026-12-24 własne napisy: [PULPIT.md](PULPIT.md).
+Tablica przyrządów ma od 2026-12-27 własne tabliczki, razem ze źródłem treści: [TABLICA.md](TABLICA.md).
 
 ## Jak powstają
 1. `Godot --headless --path game -- --solo --wiz-json=wiz.json` zapisuje kotwice elementów.
@@ -14,13 +15,6 @@ Pulpit i tabliczka BOMB BAY DOORS / BOMB JETTISON mają od 2026-12-24 własne na
 Nazwy z legend AN 01-35ED-1 (rys. 14–16, 18, 19, 22). Zdjęcia w instrukcji nie pokazują treści większości tabliczek, więc
 brzmienie, skróty i miejsce napisów są przypuszczalne. Bez źródła jest też przypisanie (zgodne z działaniem w grze):
 - IFF (POWER, TRANSMIT, DESTRUCT, MODE).
-
-## Duże tabliczki na tablicy
-Treść z AN 01-35ED-1 (rozdz. II: listy przed startem i lądowaniem, pkt 17 „Diving”, manewry, wznoszenie, autopilot).
-Zdjęcia nie pokazują, co było na tych tabliczkach, więc przypisanie treści do miejsca, skróty i układ są przypuszczalne.
-- Instrukcja podaje dla klap raz 108, raz 110 węzłów; na tabliczkach jest 108 (powtarza się w trzech miejscach).
-- Prędkości dopuszczalne (210 węzłów do 52 000 lb, 195 przy 56 000 lb) są w instrukcji oznaczone „PBM-5 preliminary”.
-- To opis prawdziwego samolotu; model lotu w grze może mieć inne granice.
 
 ## Dźwigienki i klikanie
 Dźwigienki pulpitu stoją w modelu prosto, `Kokpit.Dzw` obraca je wokół osi X (ON i UP w górę), `DzwBok` na boki, `DzwKrzyz` w cztery strony (śmigła). Punkt celowania leży 12 mm nad płytą

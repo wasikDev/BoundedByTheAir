@@ -53,5 +53,45 @@ public partial class Kokpit
             m.Emission = Colors.White;
             m.EmissionEnergyMultiplier = e;
         }
+        if (tarcze != null && farbaTarcz != null) tarcze.EmissionTexture = tarcze.AlbedoTexture;
+    }
+
+    // ------------------------------------------------------------------ farba fluorescencyjna tarcz pod lampami UV
+    /// <summary>Jasność farby cyfr i wskazówek pod pełnym światłem UV (ocena na zrzutach). Świeci farba, nie tło tarczy ani blacha.</summary>
+    const float JasnoscFarby = 1.9f;
+    static readonly Color FarbaUv = new(0.62f, 1f, 0.5f);   // blada zieleń (ocena)
+    ImageTexture? farbaTarcz;
+
+    /// <summary>Po OswietlNapisy: uv = natężenie lamp fluorescencyjnych 0…1. W dzień wygrywa zwykłe doświetlenie.</summary>
+    void OswietlFarbeUv(float uv)
+    {
+        float e = uv * JasnoscFarby / Mathf.Sqrt(Math.Max(1f, Adaptacja)) * (1 - Mathf.SmoothStep(0.15f, 0.8f, Swiat.DzienTeraz));
+        foreach (var w in wskazowki)
+        {
+            w.EmissionEnabled = e > 0.01f;
+            w.Emission = FarbaUv; w.EmissionEnergyMultiplier = e;
+        }
+        if (tarcze == null || e <= 0.01f) return;
+        farbaTarcz ??= MaskaFarby(tarcze.AlbedoTexture);
+        tarcze.EmissionEnabled = true; tarcze.EmissionTexture = farbaTarcz;
+        tarcze.EmissionOperator = BaseMaterial3D.EmissionOperatorEnum.Multiply;
+        tarcze.Emission = FarbaUv; tarcze.EmissionEnergyMultiplier = e;
+    }
+
+    /// <summary>Z atlasu tarcz zostają tylko jasne cyfry i kreski (farba fluorescencyjna); tło, niebo i ziemia horyzontu są czarne.</summary>
+    static ImageTexture MaskaFarby(Texture2D tarcze)
+    {
+        var obraz = tarcze.GetImage();
+        if (obraz.IsCompressed()) obraz.Decompress();
+        obraz.ClearMipmaps(); obraz.Convert(Image.Format.Rgb8);
+        var d = obraz.GetData(); var m = new byte[d.Length / 3];
+        for (int i = 0, k = 0; i < m.Length; i++, k += 3)
+        {
+            int naj = Math.Max(d[k], Math.Max(d[k + 1], d[k + 2])), min = Math.Min(d[k], Math.Min(d[k + 1], d[k + 2]));
+            m[i] = (byte)Math.Clamp((min - 90) * 255 / 110 - (naj - min), 0, 255);   // jasne i mało nasycone; próg dobrany do atlasu
+        }
+        var maska = Image.CreateFromData(obraz.GetWidth(), obraz.GetHeight(), false, Image.Format.L8, m);
+        maska.GenerateMipmaps();
+        return ImageTexture.CreateFromImage(maska);
     }
 }

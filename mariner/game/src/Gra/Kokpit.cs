@@ -18,6 +18,9 @@ public partial class Kokpit : Node3D
     /// <summary>Osprzęt pulpitu, dźwignia drzwi komór i uchwyt zrzutu (tools/models/pulpit_osprzet.py, docs/PULPIT.md).</summary>
     public const string SciezkaPulpitu = "res://assets/kokpit/PULPIT.glb";
 
+    /// <summary>Nowe części tablicy PBM-3D: tabliczki, lampy fluorescencyjne, blokada wyrzutników (tools/models/tablica_3d.py, docs/TABLICA.md).</summary>
+    public const string SciezkaTablicy = "res://assets/kokpit/TABLICA.glb";
+
     /// <summary>Tabliczki z opisem przy przełącznikach pilotów (tools/models/nadruki_pilotow.py, docs/NADRUKI_PILOTOW.md).</summary>
     public const string SciezkaNadrukow = "res://assets/kokpit/NADRUKI_PILOTOW.glb";
 
@@ -148,6 +151,8 @@ public partial class Kokpit : Node3D
         ["AP_ZAWOR_2"] = (new[] { Rz("PIV_INST_27_knob_2", 0, -270) }, "", 0.010f),
         ["AP_ZAWOR_3"] = (new[] { Rz("PIV_INST_27_knob_3", 0, -270) }, "", 0.010f),
         ["DRZWI_BOMB"] = (new[] { Rz("PIV_INST_22_dzwignia", 38, -38) }, "", 0.02f),
+        ["RYGIEL_BOMB"] = (new[] { Dzw("PIV_TAB_18_1", -40, 40) }, "", 0.012f),
+        ["RYGIEL_TORP"] = (new[] { Dzw("PIV_TAB_18_2", -40, 40) }, "", 0.012f),
         ["ZRZUT_AWAR"] = (new[] { Pz("PIV_INST_24_uchwyt", 0, 0.03f) }, "", 0.02f),
         ["REFL_L"] = (new[] { Rx("PIV_SPOT_L_switch", 20, -20) }, "", 0.010f),
         ["REFL_L_AZ"] = (new[] { Rz("PIV_SPOT_L_yaw", -60, 60) }, "SPOT_L_yaw_moving", 0.02f),
@@ -183,13 +188,15 @@ public partial class Kokpit : Node3D
     const float JasnoscFluor = 0.7f;   // lampy fluorescencyjne po włączeniu INSTRUMENT LIGHTS (część dawnej skali pokręteł, zgadnięta)
     /// <summary>Całe podbicie ekspozycji obrazu (noc × wnętrze kadłuba) — do znaków świecących, które mają wyglądać zawsze tak samo.</summary>
     public float Ekspozycja = 1;
+    const float PoswiataUv = 0.22f;    // widzialny fiolet na blasze: lampa ma filtr, więc blachy prawie nie rozjaśnia (zgadnięta)
     /// <summary>Kolor × energia lamp kokpitu (UV, podświetlenie, reflektorki) — słabe odbicie w szybach od środka.</summary>
     public Vector3 SwiatloLamp;
-    StandardMaterial3D? tarcze, wskazowki;
+    StandardMaterial3D? tarcze, swietlowki;
+    readonly List<StandardMaterial3D> wskazowki = new();
 
     public void Zbuduj()
     {
-        foreach (var sciezka in new[] { SciezkaKokpitu, SciezkaPulpitu, SciezkaNadrukow })
+        foreach (var sciezka in new[] { SciezkaKokpitu, SciezkaPulpitu, SciezkaTablicy, SciezkaNadrukow })
         {
             if (!ResourceLoader.Exists(sciezka)) { GD.PrintErr("Kokpit: brak " + sciezka); continue; }
             var n = GD.Load<PackedScene>(sciezka).Instantiate<Node3D>();
@@ -310,6 +317,8 @@ public partial class Kokpit : Node3D
         {
             if (mesh.SurfaceGetMaterial(s) is not StandardMaterial3D m) continue;
             string nm = m.ResourceName;
+            // pulpit, tablica i burty: cienie i kolor lakieru są w wierzchołkach (tools/models/wykonczenie.py), a import nie zawsze to włącza
+            if ((nm.StartsWith("PU_") || nm.StartsWith("BO_") || nm == "WL_ziel") && mesh is ArrayMesh am && (am.SurfaceGetFormat(s) & Mesh.ArrayFormat.FormatColor) != 0) m.VertexColorUseAsAlbedo = true;
             if (nm.Contains("Szklo") || nm is "AP_szklo" or "RADIO_szklo" || nm.Contains("Lens") && m.Transparency != BaseMaterial3D.TransparencyEnum.Disabled)
             {   // szybki przyrządów: prawie przezroczyste, z odbiciem (bez tego tarcze były zamglone)
                 m.Transparency = BaseMaterial3D.TransparencyEnum.Alpha;
@@ -317,8 +326,10 @@ public partial class Kokpit : Node3D
                 m.AlbedoColor = new Color(0.05f, 0.06f, 0.06f, 0.06f);
                 m.Roughness = 0.08f; m.MetallicSpecular = nm.EndsWith("_szklo") ? 0.3f : 0.8f;   // stanowiska: lampa tuż nad tablicą zalewała odblaskiem amperomierz
             }
-            if (nm.Contains("INST_Tarcza")) tarcze = m;
-            if (nm == "MAT_INST_Wskazowka") wskazowki = m;
+            bool pilotow = mi.Name.ToString().StartsWith("NEEDLE_");   // te same nazwy materiałów mają stanowiska; lampy UV świecą tylko na tablicę pilotów
+            if (nm.Contains("INST_Tarcza") && (pilotow || tarcze == null)) tarcze = m;
+            if (nm.Contains("INST_Wskazowka") && pilotow && !wskazowki.Contains(m)) wskazowki.Add(m);
+            if (nm == "PU_szklo_ml" && mi.Name.ToString().StartsWith("TABLICA")) swietlowki = m;
         }
     }
 
@@ -374,12 +385,12 @@ public partial class Kokpit : Node3D
             m.GlobalTransform = new Transform3D(new Basis(new Quaternion(Vector3.Up, nrm)), n.GlobalPosition + nrm * 0.005f);
             bezpSmigla[k] = m;
         }
-        // lampy UV nad tablicą (świecą fioletem na tarcze), podświetlenie tablicy, reflektorki ścian bocznych
-        uvL = Reflektor("PANEL_UV_LAMP_1_emitter", new Color(0.55f, 0.3f, 1f), 1.2f, 50);
-        uvP = Reflektor("PANEL_UV_LAMP_2_emitter", new Color(0.55f, 0.3f, 1f), 1.2f, 50);
+        // lampy fluorescencyjne przy burtach (tablica 19 i 35; świecą fioletem na tarcze), podświetlenie tablicy, reflektorki ścian bocznych
+        uvL = Reflektor("TABL_SWIETLOWKA_L", new Color(0.55f, 0.3f, 1f), 1.2f, 50);
+        uvP = Reflektor("TABL_SWIETLOWKA_P", new Color(0.55f, 0.3f, 1f), 1.2f, 50);
         reflL = Reflektor("SPOT_L", new Color(1f, 0.9f, 0.75f), 1.6f, 22, true);
         reflP = Reflektor("SPOT_R", new Color(1f, 0.9f, 0.75f), 1.6f, 22, true);
-        podswDol = new OmniLight3D { Position = new Vector3(0, 3.0f, 2.90f), LightColor = new Color(1f, 0.85f, 0.7f), OmniRange = 0.6f, LightEnergy = 0, ShadowEnabled = false };
+        podswDol = new OmniLight3D { Position = new Vector3(0, 3.06f, 3.06f), LightColor = new Color(1f, 0.85f, 0.7f), OmniRange = 0.6f, LightEnergy = 0, ShadowEnabled = false };
         podswGora = new OmniLight3D { Position = new Vector3(0, 3.45f, 2.90f), LightColor = new Color(1f, 0.85f, 0.7f), OmniRange = 0.8f, LightEnergy = 0, ShadowEnabled = false };
         AddChild(podswDol); AddChild(podswGora);
         ZbudujSwiatlaTablicy();
@@ -401,7 +412,7 @@ public partial class Kokpit : Node3D
         {   // lampa UV: celuje w środek tablicy
             AddChild(s);
             s.GlobalPosition = n.GlobalPosition;
-            s.LookAt(ToGlobal(new Vector3(Mathf.Sign(n.Position.X + n.GlobalPosition.X) * 0.3f, 3.2f, 2.96f)), Vector3.Up);
+            s.LookAt(ToGlobal(new Vector3(Mathf.Sign(n.Position.X + n.GlobalPosition.X) * 0.3f, 3.2f, 2.71f)), Vector3.Up);
         }
         return s;
     }
@@ -445,7 +456,7 @@ public partial class Kokpit : Node3D
     {
         ["PIV_NEEDLE_01"] = -130, ["PIV_NEEDLE_12"] = -130, ["PIV_NEEDLE_03"] = -90, ["PIV_NEEDLE_15"] = -90, ["PIV_NEEDLE_04"] = -130,
         ["PIV_NEEDLE_07_a"] = -130, ["PIV_NEEDLE_07_b"] = -130, ["PIV_NEEDLE_08_a"] = -130, ["PIV_NEEDLE_08_b"] = -130,
-        ["PIV_NEEDLE_09"] = -130, ["PIV_NEEDLE_10"] = -130, ["PIV_NEEDLE_31"] = -130, ["PIV_NEEDLE_18"] = 180,
+        ["PIV_NEEDLE_09"] = -130, ["PIV_NEEDLE_10"] = -130, ["PIV_NEEDLE_31"] = -130, ["PIV_NEEDLE_36"] = -130,
     };
 
     void Wsk(string piv, float cw)
@@ -502,7 +513,6 @@ public partial class Kokpit : Node3D
         Wsk("PIV_NEEDLE_01", KatIas(ias)); Wsk("PIV_NEEDLE_12", KatIas(iasP));
         Wsk("PIV_NEEDLE_03", KatVsi(vsi)); Wsk("PIV_NEEDLE_15", KatVsi(vsi));
         Horyzont("PIV_HORIZON_02", t[Tel.ZyroPrze], t[Tel.ZyroPoch]);
-        Horyzont("PIV_HORIZON_14", t[Tel.ZyroPrze], t[Tel.ZyroPoch]);
         Horyzont("PIV_HORIZON_28", t[Tel.ZyroPrzeAp], t[Tel.ZyroPochAp]);
         // wysokościomierz radiowy (0–400 / 0–4000 ft), próg i lampki
         float ra = t[Tel.NadWoda] / (float)Jedn.Ft;
@@ -524,7 +534,7 @@ public partial class Kokpit : Node3D
         Wsk("PIV_NEEDLE_08_a", -130 + Mathf.Clamp(t[Tel.Obr0] / 100f, 0, 35) * (260f / 35f));
         Wsk("PIV_NEEDLE_08_b", -130 + Mathf.Clamp(t[Tel.Obr1] / 100f, 0, 35) * (260f / 35f));
         sync = (sync + (t[Tel.Obr0] - t[Tel.Obr1]) * (float)dt * 6) % 360f;
-        Wsk("PIV_INST_08_sync", sync);
+        Wsk("PIV_NEEDLE_36", sync);   // synchroskop: stoi przy równych obrotach, w prawo = lewy szybszy
         Wsk("PIV_NEEDLE_09", przyrz ? -130 + t[Tel.KlapyKat] * 260 : -130);
         Wsk("PIV_NEEDLE_10", -130 + Mathf.Clamp(t[Tel.Podcisnienie] / 10f, 0, 1) * 260);
         // wysokościomierze (z nastawą ciśnienia)
@@ -546,11 +556,8 @@ public partial class Kokpit : Node3D
         if (przyrz) { Wsk("PIV_NEEDLE_21", -kurs); Wsk("PIV_NEEDLE_32", -kurs); }
         ozdobaKompasu += ((-kurs + Mathf.Sin((float)z * 0.7f) * 1.5f) - ozdobaKompasu) * Mathf.Min(1, (float)dt * 1.5f);
         Wsk("PIV_INST_33_card", ozdobaKompasu);
-        // ILS nieaktywny: wskazówki krzyżowe w spoczynku poza skalą
-        Przesun("PIV_NEEDLE_18_b", new Vector3(0, -0.017f, 0));
         Wsk("PIV_NEEDLE_30", przyrz ? Mathf.Clamp(t[Tel.TempPow], -50, 50) * 2.6f : -130);
         Wsk("PIV_NEEDLE_31", -130 + Mathf.Clamp(t[Tel.OlejAp] / 200f, 0, 1) * 260);
-        Wsk("PIV_NEEDLE_18", 180);
         // lampki pulpitu
         int lp = (int)t[Tel.LampkiPaliwa];
         for (int i = 0; i < lPaliwo.Length; i++) if (lPaliwo[i] != null) lPaliwo[i]!.Visible = (lp & (1 << i)) != 0;
@@ -558,22 +565,15 @@ public partial class Kokpit : Node3D
         // światła kabiny (z prądu)
         float pr = prad && Kabina.ObwodWl(k, 14) && k.Wl(Kabina.I("BEZP_TABLICA")) ? 1 : 0;   // 28-22 D1 i PANEL LIGHTS (pulpit 12): oświetlenie tablicy pilotów i lampy fluorescencyjne
         float fluor = k.Wl(Kabina.I("SW_PRZYRZ")) ? JasnoscFluor : 0;
-        if (uvL != null) uvL.LightEnergy = pr * fluor * 1.5f;
-        if (uvP != null) uvP.LightEnergy = pr * fluor * 1.5f;
+        float uv = pr * fluor;
+        if (uvL != null) uvL.LightEnergy = uv * PoswiataUv;
+        if (uvP != null) uvP.LightEnergy = uv * PoswiataUv;
+        if (swietlowki != null)
+        {   // szczelina lampy fluorescencyjnej: ciemne szkło ze słabą fioletową poświatą
+            swietlowki.EmissionEnabled = uv > 0.01f; swietlowki.Emission = new Color(0.45f, 0.3f, 1f); swietlowki.EmissionEnergyMultiplier = uv * 1.2f;
+        }
         OswietlNapisy();
-        if (tarcze != null)
-        {
-            float uv = pr * fluor;
-            if (uv * 0.5f < tarcze.EmissionEnergyMultiplier && tarcze.EmissionEnabled) uv = 0;   // w dzień zostaje doświetlenie z OswietlNapisy
-            // farba fluorescencyjna cyfr i wskazówek pod UV świeci bladą zielenią (dawniej niebieskawa biel; kolor = ocena)
-            if (uv > 0.01f) { tarcze.EmissionTexture = tarcze.AlbedoTexture; tarcze.EmissionOperator = BaseMaterial3D.EmissionOperatorEnum.Multiply; tarcze.Emission = new Color(0.55f, 0.85f, 0.5f); tarcze.EmissionEnergyMultiplier = uv * 0.5f; }
-        }
-        if (wskazowki != null)
-        {   // ta sama farba na wskazówkach: bez tego nocą pod UV było widać skalę, a wskazówki nie
-            float uv = pr * fluor;
-            wskazowki.EmissionEnabled = uv > 0.01f;
-            if (uv > 0.01f) { wskazowki.Emission = new Color(0.55f, 0.85f, 0.5f); wskazowki.EmissionEnergyMultiplier = uv * 0.5f; }
-        }
+        OswietlFarbeUv(uv);
         if (podswDol != null) podswDol.LightEnergy = pr * k.W[Kabina.I("PODSW_DOL")] * 0.6f;
         if (podswGora != null) podswGora.LightEnergy = pr * k.W[Kabina.I("PODSW_GORA")] * 0.6f;
         if (reflL != null) reflL.LightEnergy = pr * (k.Wl(Kabina.I("REFL_L")) ? 1.5f * k.W[Kabina.I("REFL_JASN_L")] : 0);

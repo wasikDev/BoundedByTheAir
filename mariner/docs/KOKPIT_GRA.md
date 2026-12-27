@@ -74,7 +74,7 @@ Pierwsza po 4–10 min lotu, kolejne co 7–15 min, najwyżej 3 naraz. Mechanik 
 - Elementy bez działania w świecie mają na tabliczce dopisek „nieaktywny” (w tabeli niżej *nieaktywny*); od 2026-12-20 nie ma już żadnego martwego przełącznika w kabinie (zob. „Dorobione 2026-12-20”).
 - Pochylenia reflektorków bocznych (`REFL_L_EL`, `REFL_P_EL`) nie da się jeszcze chwycić myszą — 114 ze 116 elementów jest klikalnych.
 
-## Elementy pulpitu, tablicy i burt pilotów (116)
+## Elementy pulpitu, tablicy i burt pilotów (118)
 Tabela generowana: `cd game/testy && dotnet run -c Release -- kabina_md`.
 
 | Id | Element | Stany / zakres | Domyślnie |
@@ -163,18 +163,20 @@ Tabela generowana: `cd game/testy && dotnet run -c Release -- kabina_md`.
 | `ARA2_STROJ` | Odbiornik ARA 2 — strojenie (kwadrant) | 190 kHz … 550 kHz | 298 kHz |
 | `ARA2_A` | Odbiornik ARA 2 — głośność | 0% … 100% | 50% |
 | `ARA2_B` | Odbiornik ARA 2 — tryb | CW / MCW / VOICE | MCW |
-| `ZEGAR` | Zegar — nastawa (tablica 5) | obróć, żeby przestawić … obróć, żeby przestawić | obróć, żeby przestawić |
+| `ZEGAR` | Zegar — nastawa (tablica 25) | obróć, żeby przestawić … obróć, żeby przestawić | obróć, żeby przestawić |
 | `KURS_AP` | Żyrokompas — indeks kursu autopilota (tablica 6) | kurs 000° … kurs 360° | kurs 070° |
-| `BARO_L` | Wysokościomierz pilota — nastawa ciśnienia (tablica 19) | 28.50 inHg … 31.00 inHg | 29.92 inHg |
+| `BARO_L` | Wysokościomierz pilota — nastawa ciśnienia (tablica 20) | 28.50 inHg … 31.00 inHg | 29.92 inHg |
 | `BARO_P` | Wysokościomierz 2. pilota — nastawa ciśnienia (tablica 13) | 28.50 inHg … 31.00 inHg | 29.92 inHg |
-| `RA_PROG` | Próg wysokościomierza radiowego (tablica 20) | 0 ft … 500 ft | 50 ft |
-| `RA_ZAKRES` | Zakres wysokościomierza radiowego (tablica 4) | 0–400 ft / 0–4000 ft | 0–400 ft |
+| `RA_PROG` | Próg wysokościomierza radiowego (tablica 16) | 0 ft … 500 ft | 50 ft |
+| `RA_ZAKRES` | Zakres wysokościomierza radiowego (tablica 17) | 0–400 ft / 0–4000 ft | 0–400 ft |
 | `AP_KLATKA_K` | Blokada żyroskopu kursu autopilota (tablica 26) | CAGED (zablokowany) / UNCAGED | CAGED (zablokowany) |
 | `AP_KLATKA_H` | Blokada horyzontu autopilota (tablica 29) | CAGED (zablokowany) / UNCAGED | CAGED (zablokowany) |
 | `AP_ZAWOR_1` | Zawór prędkości serwa lotek (tablica 27) | zamknięty … otwarty 3.0 obrotu | zamknięty |
 | `AP_ZAWOR_2` | Zawór prędkości serwa steru wysokości (tablica 27) | zamknięty … otwarty 3.0 obrotu | zamknięty |
 | `AP_ZAWOR_3` | Zawór prędkości serwa steru kierunku (tablica 27) | zamknięty … otwarty 3.0 obrotu | zamknięty |
 | `DRZWI_BOMB` | Ręczny przełącznik drzwi komór bombowych (tablica 22) | DOORS / EMERGENCY | DOORS |
+| `RYGIEL_BOMB` | Blokada wyrzutników bomb (tablica 18) | LOCK (dźwignia w dół) / UNLOCK (dźwignia w górę) | UNLOCK (dźwignia w górę) |
+| `RYGIEL_TORP` | Blokada wyrzutników torped (tablica 18) | LOCK (dźwignia w dół) / UNLOCK (dźwignia w górę) | UNLOCK (dźwignia w górę) |
 | `ZRZUT_AWAR` | Ręczny awaryjny zrzut (tablica 24) | wsunięty / WYCIĄGNIĘTY | wsunięty |
 | `REFL_L` | Reflektorek lewy — wyłącznik | OFF / ON | OFF |
 | `REFL_L_AZ` | Reflektorek lewy — obrót | -60° … 60° | 0° |
@@ -207,7 +209,7 @@ w jednej klatce (reset, dołączenie do gry) = cisza. Odsłuch: `testy: dotnet r
 ## Dorobione 2026-12-19 (PR 152): reszta pulpitu pilotów
 - **Uzbrojenie** (`Sim/SystemyUzbrojenie.cs`, `Gra/UzbrojenieWizual.cs`): 2 torpedy Mk 13 na belkach między kadłubem a gondolą, 4 bomby 500 lb na dolnych zaczepach komór w gondolach (4 zaczepy na komorę, górne puste). Wygląd komór, drzwi L/P i ładunku: `Gra/KomoryBombowe.cs`, model `KOMORY_BOMBOWE.glb` z `tools/models/komory_bombowe.py`; otwór w gondoli wycina `samolot.gdshader`. Flaga zrzutów `--drzwi_bomb=0..1`.
   Torpeda: klucz w gnieździe (pulpit 13) + osłona + ZRZUT (pulpit 14). Dobry zrzut do 800 ft i 200 kt; bieg 33,5 kt, 6300 jardów,
-  uzbraja się po 350 m. Bomby od pilotów tylko salwą: gałka awaryjnego zrzutu (tablica 24); z kluczem bomb (pulpit 32) uzbrojone.
+  uzbraja się po 350 m. Bomby od pilotów tylko salwą: gałka awaryjnego zrzutu (tablica 24); blokada wyrzutników RACK LOCK BOMB / TORP. (tablica 18) musi być w górze (UNLOCK, tak jest domyślnie); z kluczem bomb (pulpit 32) uzbrojone.
   Od 2026-12-22 bombardier ma własną tablicę bomb — zob. `STANOWISKO_BOMBARDIERA.md`.
   Drzwi komór otwierają się same (3 s) albo od razu na EMERGENCY (tablica 22). Torpeda 0,7, bomba 0,4, bliski wybuch 0,12 —
   od 1,0 okręt tonie (ok. 3 min). Torpedy wymagają wyłącznika TORP. LEADS (`BEZP_TORP`, pulpit 12). Kamera (pulpit 33) i przelicznik (pulpit 19) dopisują wynik/wyprzedzenie do meldunku.

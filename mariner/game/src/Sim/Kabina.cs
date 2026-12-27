@@ -135,18 +135,20 @@ public static partial class Kabina
             C($"ARA{i}_A", $"Odbiornik ARA {i} — głośność", 0, 1, 0.5f, Proc);
             P($"ARA{i}_B", $"Odbiornik ARA {i} — tryb", 1, "CW", "MCW", "VOICE");
         }
-        // ---- tablica przyrządów (AN rys. 15): pokrętła ----
-        C("ZEGAR", "Zegar — nastawa (tablica 5)", 0, 1, 0, v => "obróć, żeby przestawić");
+        // ---- tablica przyrządów (numery z rys. 6 instrukcji PBM-3D) ----
+        C("ZEGAR", "Zegar — nastawa (tablica 25)", 0, 1, 0, v => "obróć, żeby przestawić");
         C("KURS_AP", "Żyrokompas — indeks kursu autopilota (tablica 6)", 0, 359.9f, 70, v => $"kurs {v:000}°");
-        C("BARO_L", "Wysokościomierz pilota — nastawa ciśnienia (tablica 19)", 28.5f, 31.0f, 29.92f, v => $"{v:F2} inHg");
+        C("BARO_L", "Wysokościomierz pilota — nastawa ciśnienia (tablica 20)", 28.5f, 31.0f, 29.92f, v => $"{v:F2} inHg");
         C("BARO_P", "Wysokościomierz 2. pilota — nastawa ciśnienia (tablica 13)", 28.5f, 31.0f, 29.92f, v => $"{v:F2} inHg");
-        C("RA_PROG", "Próg wysokościomierza radiowego (tablica 20)", 0, 500, 50, v => $"{v:F0} ft");
-        P("RA_ZAKRES", "Zakres wysokościomierza radiowego (tablica 4)", 0, "0–400 ft", "0–4000 ft");
+        C("RA_PROG", "Próg wysokościomierza radiowego (tablica 16)", 0, 500, 50, v => $"{v:F0} ft");
+        P("RA_ZAKRES", "Zakres wysokościomierza radiowego (tablica 17)", 0, "0–400 ft", "0–4000 ft");
         P("AP_KLATKA_K", "Blokada żyroskopu kursu autopilota (tablica 26)", 0, "CAGED (zablokowany)", "UNCAGED");
         P("AP_KLATKA_H", "Blokada horyzontu autopilota (tablica 29)", 0, "CAGED (zablokowany)", "UNCAGED");
         string[] zaw = { "lotek", "steru wysokości", "steru kierunku" };
         for (int i = 0; i < 3; i++) C($"AP_ZAWOR_{i + 1}", $"Zawór prędkości serwa {zaw[i]} (tablica 27)", 0, 3, 0, v => v < 0.1f ? "zamknięty" : $"otwarty {v:F1} obrotu");
         P("DRZWI_BOMB", "Ręczny przełącznik drzwi komór bombowych (tablica 22)", 0, "DOORS", "EMERGENCY");
+        P("RYGIEL_BOMB", "Blokada wyrzutników bomb (tablica 18)", 1, "LOCK (dźwignia w dół)", "UNLOCK (dźwignia w górę)");
+        P("RYGIEL_TORP", "Blokada wyrzutników torped (tablica 18)", 1, "LOCK (dźwignia w dół)", "UNLOCK (dźwignia w górę)");
         P("ZRZUT_AWAR", "Ręczny awaryjny zrzut (tablica 24)", 0, "wsunięty", "WYCIĄGNIĘTY");
         // ---- panele boczne (AN rys. 18/19) ----
         foreach (var (s, n) in new[] { ("L", "lewy"), ("P", "prawy") })

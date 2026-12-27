@@ -13,7 +13,7 @@
 // - celownik zrzuca przy MASTER + BOMB AUTO + szyny + zamki; serię zaczyna wcześniej o pół długości, żeby środek trafił w cel;
 // - uzbrojone są bomby przy zapalnikach NOSE & TAIL i kluczu pilotów w gnieździe 32;
 // - bez zasilania stabilizatora celownik „pochyla się” z samolotem i myli punkt upadku o wysokość × tangens przechyłu i pochylenia;
-// - zamki nie dotyczą torped ani awaryjnego zrzutu pilotów (tablica 24): tamte działają jak dotąd.
+// - zamki bombardiera nie dotyczą torped ani awaryjnego zrzutu pilotów (tablica 24); blokada wyrzutników pilotów (tablica 18) trzyma wszystko.
 using System;
 using System.Collections.Generic;
 
@@ -54,6 +54,7 @@ public partial class Systemy
         if (!K.Wl(i_("BOM_GLOWNY"))) return "MASTER ON";
         if (!K.Wl(i_(automat ? "BOM_AUTOMAT" : "BOM_RECZNY"))) return automat ? "BOMB RELEASE AUTO. ON" : "BOMB RELEASE MANUAL ON";
         if (!K.Wl(i_("BOM_ZAMKI"))) return "zamki UNLOCK (dźwignia w górę)";
+        if (!K.Wl(i_("RYGIEL_BOMB"))) return "blokada wyrzutników pilotów UNLOCK (tablica 18)";
         if (NastepnaBomba() < 0) return "włączonej szyny z bombą";
         if (LiczbaSerii() == 0) return "liczby bomb na interwałomierzu";
         return "";
@@ -138,6 +139,7 @@ public partial class Systemy
         {
             if (!PradDziobu) Melduj("bom_salwa", "Zrzut awaryjny bombardiera: brak prądu na dziobie (mechanik: szyna i obwód G7).", 2);
             else if (!K.Wl(i_("BOM_ZAMKI"))) Melduj("bom_salwa", "Zrzut awaryjny bombardiera: zamki zablokowane — dźwignia w górę (UNLOCK).", 2);
+            else if (!K.Wl(i_("RYGIEL_BOMB"))) Melduj("bom_salwa", "Zrzut awaryjny bombardiera: piloci zablokowali wyrzutniki bomb — RACK LOCK w górę (tablica 18).", 2);
             else if (Bomby == 0) Melduj("bom_salwa", "Komory puste.", 2);
             else { salwaBom = true; Meldunki.Add("Bombardier: ZRZUT AWARYJNY — drzwi komór otwierają się, wszystkie bomby!"); }
         }

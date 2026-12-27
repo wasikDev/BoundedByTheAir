@@ -86,11 +86,16 @@ public partial class Systemy
                 else if (!prad) Melduj("torp_prad", "Torpeda nie poszła — brak prądu na szynie.", 3);
                 else if (!K.Wl(i_("BEZP_TORP"))) Melduj("torp_bezp", "Torpeda nie poszła — wyłącznik TORP. LEADS (pulpit 12) jest OFF.", 3);
                 else if (!K.Wl(i_("KLUCZ_TORP"))) Melduj("torp_klucz", "Torpeda nie poszła — brak klucza odpalania w gnieździe (pulpit 13).", 3);
+                else if (!K.Wl(i_("RYGIEL_TORP"))) Melduj("torp_rygiel", "Torpeda nie poszła — wyrzutniki zablokowane, dźwignia RACK LOCK TORP. w górę (tablica 18).", 3);
                 else ZrzucTorpede(i, s, true);
             }
             poprzTorp[i] = torpWl[i];
         }
-        if (salwa && !poprzSalwa) { salwaCzeka = true; Meldunki.Add("Awaryjny zrzut: drzwi komór otwierają się, salwa!"); }
+        if (salwa && !poprzSalwa)
+        {
+            if (!K.Wl(i_("RYGIEL_BOMB")) && !K.Wl(i_("RYGIEL_TORP"))) Melduj("salwa_rygiel", "Awaryjny zrzut nie poszedł — wyrzutniki zablokowane, dźwignie RACK LOCK w górę (tablica 18).", 3);
+            else { salwaCzeka = true; Meldunki.Add("Awaryjny zrzut: drzwi komór otwierają się, salwa!"); }
+        }
         poprzSalwa = salwa;
 
         BombardierKrok(dt, s);           // tablica bombardiera (SystemyBombardier.cs)
@@ -99,9 +104,10 @@ public partial class Systemy
         {
             salwaCzeka = false;
             bool uzbr = K.Wl(i_("KLUCZ_BOMB")) && prad;
-            int ile = Bomby;
-            for (int b = 0; b < 4; b++) ZrzucBombe(b, s, uzbr);
-            for (int i = 0; i < 2; i++) if (Torpedy[i].Stan == 1) ZrzucTorpede(i, s, false);
+            bool ryglB = K.Wl(i_("RYGIEL_BOMB")), ryglT = K.Wl(i_("RYGIEL_TORP"));   // zablokowane wyrzutniki trzymają ładunek
+            int ile = ryglB ? Bomby : 0;
+            for (int b = 0; ryglB && b < 4; b++) ZrzucBombe(b, s, uzbr);
+            for (int i = 0; ryglT && i < 2; i++) if (Torpedy[i].Stan == 1) ZrzucTorpede(i, s, false);
             if (ile > 0) Meldunki.Add($"Zrzucono {ile} bomb{(ile == 1 ? "ę" : "y")} 500 lb {(uzbr ? "UZBROJONE" : "na bezpiecznik (bez klucza)")}.");
             drzwiDoZamkniecia = 6;
         }

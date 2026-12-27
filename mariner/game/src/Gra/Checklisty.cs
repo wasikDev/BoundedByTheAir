@@ -55,6 +55,7 @@ public partial class Checklisty : CanvasLayer
             ---
             BOMBY: klucz w gnieździe bomb (pulpit 32) = uzbrojone.
             Zrzut salwą: gałka awaryjnego zrzutu (tablica 24).
+            RACK LOCK (tablica 18) w górę = UNLOCK, inaczej nic nie spadnie.
             Bez klucza bomby spadają na bezpiecznik.
             Zrzut z celownika: bombardier przygotowuje tablicę bomb.
             """),
