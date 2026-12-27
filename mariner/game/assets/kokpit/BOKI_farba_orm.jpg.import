@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b703nkyhh8mog"
-path="res://.godot/imported/BOKI_farba_orm.jpg-f40e3e56a3a0aa7cf87f2f0a3aa7409c.ctex"
+path.s3tc="res://.godot/imported/BOKI_farba_orm.jpg-f40e3e56a3a0aa7cf87f2f0a3aa7409c.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5a4065eff25d4d6ec6c20291d1c1de39"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/kokpit/BOKI_farba_orm.jpg"
-dest_files=["res://.godot/imported/BOKI_farba_orm.jpg-f40e3e56a3a0aa7cf87f2f0a3aa7409c.ctex"]
+dest_files=["res://.godot/imported/BOKI_farba_orm.jpg-f40e3e56a3a0aa7cf87f2f0a3aa7409c.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0

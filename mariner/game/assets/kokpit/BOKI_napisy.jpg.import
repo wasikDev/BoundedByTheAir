@@ -3,9 +3,10 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://b2vs6yyimafep"
-path="res://.godot/imported/BOKI_napisy.jpg-7c9ca2967b748ad2d1a87048148b1b74.ctex"
+path.s3tc="res://.godot/imported/BOKI_napisy.jpg-7c9ca2967b748ad2d1a87048148b1b74.s3tc.ctex"
 metadata={
-"vram_texture": false
+"imported_formats": ["s3tc_bptc"],
+"vram_texture": true
 }
 generator_parameters={
 "md5": "fcd0a5fc017885ac2b8d41cdb4f17d98"
@@ -14,11 +15,11 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/kokpit/BOKI_napisy.jpg"
-dest_files=["res://.godot/imported/BOKI_napisy.jpg-7c9ca2967b748ad2d1a87048148b1b74.ctex"]
+dest_files=["res://.godot/imported/BOKI_napisy.jpg-7c9ca2967b748ad2d1a87048148b1b74.s3tc.ctex"]
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
