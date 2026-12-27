@@ -17,7 +17,7 @@ public enum RodzajAtaku { ZGoryZBoku, OdTylu, OdPrzodu, ZDoluZTylu, OdPrzoduZGor
 /// <summary>Jak para rozgrywa najbliższy nalot: szyk (skrzydłowy 2–4 s za prowadzącym, ten sam kierunek),
 /// kleszcze (obaj naraz z przeciwnych burt — rozdziela ogień strzelców), rozdzielne (każdy z innej strony, w swoim czasie).</summary>
 public enum TaktykaPary { Szyk, Kleszcze, Rozdzielne }
-public enum RodzajBroni : byte { Km50 = 0, Dzialko20 = 1, Km77 = 2, Dzialko25 = 3, Km132 = 4, Odlamek = 5 }   // 3–5: okręt (ObronaOkretu.cs)
+public enum RodzajBroni : byte { Km50 = 0, Dzialko20 = 1, Km77 = 2, Dzialko25 = 3, Km132 = 4, Odlamek = 5, Granat127 = 6 }   // 3–6: okręt (ObronaOkretu.cs)
 
 public static class Bronie
 {

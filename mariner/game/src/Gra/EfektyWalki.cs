@@ -12,7 +12,7 @@ public partial class EfektyWalki : Node3D
 {
     public SamolotWizual Wiz = null!;
     public Node3D Model = null!;   // węzeł w układzie modelu (Gra.wnetrze)
-    readonly AudioStreamPlayer3D[] glosy = new AudioStreamPlayer3D[8];
+    readonly AudioStreamPlayer3D[] glosy = new AudioStreamPlayer3D[16];
     int nrGlosu;
     AudioStreamWav pyk = null!, pyk2 = null!, huk20 = null!, plusk = null!, wybuch = null!;
     AudioStream? huk20N, wybuchN, pluskN, dalekiN, woda1N, torpedaN;
@@ -119,7 +119,7 @@ public partial class EfektyWalki : Node3D
         op20 = new("dzialko20", 12, 1f, 7.5f, 0.25f) { Blysk = 1.7f, CzasBlysku = 0.05f, Swiatlo = 2.5f, Okruchy = 9, Blaszki = 28, VBlaszek = 28, RozmBlaszek = 0.17f, Pyl = 16, RozmPylu = 0.4f, Dym = 12, RozmDymu = 0.5f, WBlaszki = 20, WRozmBlaszek = 0.05f, WPyl = 5, WDym = 9, WRozm = 0.24f },
         // 25 mm: większy błysk rozświetlający poszycie, ciężkie strzępy, duży ciemny kłąb, szarpie całym samolotem
         op25 = new("dzialko25", 14, 1.4f, 10f, 0.45f) { Blysk = 2.8f, CzasBlysku = 0.07f, Swiatlo = 5f, Okruchy = 14, Blaszki = 46, VBlaszek = 36, RozmBlaszek = 0.28f, Pyl = 22, RozmPylu = 0.6f, Dym = 20, RozmDymu = 0.8f, WBlaszki = 34, WRozmBlaszek = 0.08f, WPyl = 7, WDym = 16, WRozm = 0.34f },
-        // odłamek 8 cm: poszarpany i wolniejszy, bez błysku, odłupuje farbę i strzępy szeroko
+        // odłamek 127 mm: poszarpany i wolniejszy, bez błysku, odłupuje farbę i strzępy szeroko
         opOdl = new("odlamek", 6, 0.15f, 3.5f, 0) { Blaszki = 10, VBlaszek = 10, RozmBlaszek = 0.08f, Pyl = 12, RozmPylu = 0.17f, WBlaszki = 9, WRozmBlaszek = 0.024f, WPyl = 4, WRozm = 0.09f };
     OpisTrafienia Opis(RodzajBroni r) => r switch { RodzajBroni.Dzialko20 => op20, RodzajBroni.Dzialko25 => op25, RodzajBroni.Km132 => op132, RodzajBroni.Odlamek => opOdl, _ => op77 };
 
@@ -145,7 +145,7 @@ public partial class EfektyWalki : Node3D
         Uderzenie(sw, Model.GlobalBasis.Orthonormalized().Inverse() * SamolotWizual.Wek((v - vNas).Norm()), SamolotWizual.Wek(vNas), (RodzajBroni)rodzaj);
     }
 
-    /// <summary>Odłamek granatu 8 cm przebił poszycie w m, lecąc w kierunku k (układ modelu). Host wie to od razu, klient z listy dziur.</summary>
+    /// <summary>Odłamek granatu 127 mm przebił poszycie w m, lecąc w kierunku k (układ modelu). Host wie to od razu, klient z listy dziur.</summary>
     public void OdlamekTrafil(Vector3 m, Vector3 k, W3 vNas) => Uderzenie(Model.ToGlobal(m), k, SamolotWizual.Wek(vNas), RodzajBroni.Odlamek);
 
     double ostatniaSzyba;

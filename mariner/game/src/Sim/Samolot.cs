@@ -413,7 +413,7 @@ public class Samolot
         WyporKadluba = 1;
         MaxSilaPlywaka = 0; PoleOporuKadluba = PoleOporuCale;
         foreach (var p in Pasy) { p.Aktywny = true; p.Dziury = 0; }
-        foreach (var p in Usterzenie) p.Dziury = 0;
+        foreach (var p in Usterzenie) { p.Aktywny = true; p.Dziury = 0; }
         PrzesuniecieMasy = W3.Zero;
         drLicz = 0; Array.Clear(drPol); Array.Clear(drPred);
         MaxUderzenieG = 0; PrzeciazenieMax = 0; GDnaKadluba = 0; NaMieliznie = false; SilaDna = 0; PredkoscKontaktuDna = 0;
@@ -579,6 +579,7 @@ public class Samolot
         double cienKlap = NaWodzie ? 1 - Jedn.Smooth(0.1, 1.0, KlapyKat) * (1 - Jedn.Smooth(25, 45, IasKt)) : 1;
         foreach (var pas in Usterzenie)
         {
+            if (!pas.Aktywny) { pas.Sila = W3.Zero; continue; }   // ogon urwany pociskiem 127 mm
             double vs = pas.Silnik >= 0 ? vStrumienia[pas.Silnik] * 0.75 : 0;
             W3 f, mP;
             var vbPas = ampPorywu > 0 ? vb - PorywNaPasie(pas, ampPorywu) : vb;

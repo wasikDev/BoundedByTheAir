@@ -146,7 +146,8 @@ public struct Pocisk
     // k/ρ dla rodzajów: .50 (45,9 g), 20 mm Typ 99 mod. 1 (128 g, Cd 0,35, Ø 20), 7,7 mm (11,8 g, Ø 7,7)
     static readonly double[] KPrzezRho = { 0.5 * Cd * Pole / Masa, 0.5 * 0.35 * 3.14e-4 / 0.128, 0.5 * 0.30 * 4.66e-5 / 0.0118,
         // okręt: 25 mm typ 96 (250 g, Cd 0,35), 13,2 mm typ 93 (52 g, Cd 0,30)
-        0.5 * 0.35 * 4.91e-4 / 0.25, 0.5 * 0.30 * 1.37e-4 / 0.052 };
+        0.5 * 0.35 * 4.91e-4 / 0.25, 0.5 * 0.30 * 1.37e-4 / 0.052,
+        0, 0.5 * 0.25 * 1.267e-2 / 23 };   // odłamek nie lata jako pocisk; granat 127 mm (23 kg, Cd 0,25 zgadnięte)
     public static double OporPrzezRho(RodzajBroni r) => KPrzezRho[(int)r];
     public const double CzasZycia = 4.0, SmugaPali = 2.6;   // s; smuga M17 gaśnie ok. 1 800 m
 

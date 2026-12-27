@@ -19,7 +19,7 @@ public partial class Gra
     readonly List<Vector4> dziuryK = new();         // kierunek lotu pocisku, w = rodzaj (SamolotWizual.UstawDziury)
     readonly Random losDziur = new(41);
     bool dziuryZmiana; double dziuryWyslane; int wersjaNaprawDziur = -1;
-    /// <summary>Rodzaj dziury w shaderze i w sieci: poszarpany wlot odłamka granatu 8 cm (reszta: SamolotWizual.UstawDziury).</summary>
+    /// <summary>Rodzaj dziury w shaderze i w sieci: poszarpany wlot odłamka granatu 127 mm (reszta: SamolotWizual.UstawDziury).</summary>
     const float DziuraOdlamka = 0.6f;
     bool dziurySieciZnane;
 

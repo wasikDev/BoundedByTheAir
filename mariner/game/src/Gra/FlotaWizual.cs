@@ -29,7 +29,7 @@ public partial class FlotaWizual : Node3D
 
     static readonly Dictionary<string, Mesh> siatki = new();
 
-    static Mesh Siatka(string plik, string wezel, Func<string, Material> mat)
+    internal static Mesh Siatka(string plik, string wezel, Func<string, Material> mat)
     {
         if (siatki.TryGetValue(wezel, out var s)) return s;
         var w = GD.Load<PackedScene>(Kat + plik).Instantiate<Node3D>();
