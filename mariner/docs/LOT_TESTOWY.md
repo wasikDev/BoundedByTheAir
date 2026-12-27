@@ -260,7 +260,7 @@ zostają. Idące postacie innych graczy kołyszą tułowiem, a chodzący bot-mec
 - `tools/models/m05_28_wiezyczki_bron.py`: dziobowa kulista 250SH-1A, grzbietowa 250CH-1, ogonowa 250CH-2 (po 2× km .50 AN/M2,
   kołyska, celownik Mk 9, pancerz), burtowe 2× .50 na łożach przy włazach H03. Obiekty z `["bron"]=1` skrypt usuwa i tworzy od nowa.
 - Narzędzie do gry robi z nich węzły `WIEZ_<G>_AZ` / `WIEZ_<G>_EL` (+ `SZYBY_…` dla kopuł) oraz `WLAZ_H03_L/P`; osie obrotu w `geometria.bron`.
-- W grze siedzący strzelec celuje wzrokiem (mysz), wieżyczka goni wzrok z prędkością 1 rad/s (burta 3 rad/s) w granicach:
+- W grze siedzący strzelec celuje wzrokiem (mysz), wieżyczka goni wzrok z rozpędem do 1 rad/s (napęd: Sim/NapedWiezy.cs; burta 3 rad/s) w granicach:
   dziób az ±79°, el −33…+87°; grzbiet 360°, el −20…+80° (spoczynek az 180°); ogon az ±75°, el −45…+65°.
 - Burta: po usiądnięciu właz H03 odsuwa się do tyłu, karabin wychyla się dopiero przy otwartym włazie; po wstaniu karabin wraca, właz się zamyka.
 - Na razie bez strzelania, kąty wieżyczek nie idą przez sieć, karabin burtowy może przechodzić przez ścianę przy obrocie.
