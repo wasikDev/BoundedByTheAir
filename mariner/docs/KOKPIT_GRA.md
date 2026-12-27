@@ -234,7 +234,7 @@ w jednej klatce (reset, dołączenie do gry) = cisza. Odsłuch: `testy: dotnet r
 - **IFF**: przełącznik 1 zasilanie (obwód D9), 2 nadawanie, tryb = kod dnia z rozkazu (1–4), 3 DESTRUCT niszczy urządzenie na resztę lotu.
   Po kontakcie, wracając w 25 Mm od bazy, baza sprawdza IFF; bez poprawnej odpowiedzi — alarm (odwołany, gdy IFF odpowie).
 - **Szyby**: woda z rozbryzgu przy rozbiegu (12–80 kt) i z chmur nad 0 °C, szron w chmurze poniżej 0 °C. Wycieraczki (pulpit 5, prąd)
-  zbierają wodę; szron zdejmuje ciepłe powietrze z nagrzewnicy mechanika przez kratki CABIN AIR (grzania szyb prądem PBM-3D nie ma). Pilot widzi krople/szron i pióra wycieraczek
+  zbierają wodę; szron zdejmuje ciepłe powietrze z nagrzewnicy mechanika przez wywietrznik na prawej burcie (grzania szyb prądem PBM-3D nie ma). Pilot widzi krople/szron i pióra wycieraczek
   na ekranie (model gry nie ma jeszcze wycieraczek `PIV_WYCIER_*` — są dopiero w RC4); silnik wycieraczek słychać.
 - **Rurka Pitota**: w chmurze poniżej 0 °C bez grzania zamarza w ok. 1,5 min — prędkościomierz opada do zera; grzanie odtyka w ok. 20 s.
   Są dwie rurki z osobnymi bezpiecznikami `BEZP_PITOT_L/P` (pulpit 25): lewa dla 1. pilota, prawa dla 2. pilota.
@@ -280,24 +280,19 @@ o 16–27 mm i dawny promień (z nieruchomych oczu) trafiał o tyle wyżej niż 
 
 ## Osprzęt przy fotelach pilotów (2026-12-23, `Sim/KabinaPiloci.cs`, `Gra/KokpitPiloci.cs`)
 
-Bryły są w modelu od kokpitu 1.0, ale były scalone ze ścianami. `tools/models/kokpit_1_0_ruchome.py` wydziela je jako osie `PIV_*`;
-**uruchomić po każdym przebudowaniu `KOKPIT_1_0.glb`** skryptem `kokpit_1_0.py`. Każdy pilot ma własny komplet:
+Od 2026-12-27 w układzie PBM-3D: model i źródło w [BOKI.md](BOKI.md). Każdy pilot ma własny komplet:
 
 | Element | Id (`_L` / `_P`) | Działanie |
 |---|---|---|
-| CABIN AIR | `NAWIEW` | otwarta kratka przyspiesza odszranianie szyb ciepłym powietrzem z nagrzewnicy (obie zamknięte: 20 % tempa) |
-| PANEL LIGHTS, pokrętło | `TABL_JASNOSC` | jasność światła tablicy tego pilota (zasilanie: `BEZP_TABLICA`, pulpit 12, i obwód D1) |
-| PANEL LIGHTS, dwa przełączniki | `TABL_BIALE`, `TABL_CZERW` | światło białe (domyślnie ON) i czerwone; oba naraz = białe |
-| INTERPHONE, pokrętło bliżej fotela | `STACJA` | głośność interkomu (dawne pokrętło na płytce pod skrzynką obraca się razem z nim) |
-| INTERPHONE, pokrętło dalej | `ICS_RADIO` | głośność odbiorników ARA w słuchawkach |
-| INTERPHONE, wtyczki | `WTYK_TEL`, `WTYK_MIC` | bez wtyczki słuchawek nie słychać ARA ani brzęczyka; bez mikrofonu przycisk na wolancie nie nadaje |
+| Wywietrznik (tylko prawa burta) | `NAWIEW_P` | otwarty przyspiesza odszranianie szyb ciepłym powietrzem z nagrzewnicy (zamknięty: 20 % tempa) |
+| Skrzynka interkomu, gałka | `STACJA` | głośność interkomu i odbiorników ARA w słuchawkach (ARA pełna od połowy skali) |
+| Skrzynka interkomu, wtyczki | `WTYK_TEL`, `WTYK_MIC` | bez wtyczki słuchawek nie słychać ARA ani brzęczyka; bez mikrofonu przycisk na wolancie nie nadaje |
 | Czerwony przycisk na wolancie | `WOLANT_PRZYCISK` | nadawanie przez interkom; działa, gdy suwak interkomu nie stawia tego pilota na ATA |
 | SPOTLIGHT, oprawa lampki | `REFL_…_EL` | pochylenie; obrót (`REFL_…_AZ`) łapie się za wspornik |
 | Klamki prowadnicy okna | `SZYBKA` | przesuwają boczną szybkę |
 
-Przypuszczenia (brak źródła): podział ról dwóch pokręteł i dwóch wtyczek, znaczenie dwóch przełączników pod PANEL LIGHTS, rola
-przycisku na wolancie, wpływ kratek na szron, położenie i jasność światła tablicy. Bez funkcji zostają: dźwignia przy siedzisku fotela,
-okrągłe dysze nisko na burtach i trzy czarne gałki na burcie za fotelami.
+Przypuszczenia: podział ról wtyczek, wpływ wywietrznika na szron, jedna gałka dla interkomu i ARA; reszta w [BOKI.md](BOKI.md). Bez funkcji zostają:
+dźwignia przy siedzisku fotela, okrągłe dysze nisko na burtach i trzy czarne gałki na burcie za fotelami.
 
 ## Wieżyczki (2026-12-27, `Sim/KabinaWieze.cs`, `Gra/KokpitWieze.cs`, `Gra/GraWiezyczki.cs`)
 

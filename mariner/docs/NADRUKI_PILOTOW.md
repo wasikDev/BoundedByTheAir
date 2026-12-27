@@ -1,8 +1,8 @@
 # Nadruki przy przełącznikach pilotów
 
-Tabliczki z opisem (po angielsku, styl jak w [NADRUKI_STANOWISK.md](NADRUKI_STANOWISK.md)) na trymerach,
-kwadrancie sufitowym i ścianach bocznych. Modele panelu od GPT zostają bez zmian: gra dokłada
-`game/assets/kokpit/NADRUKI_PILOTOW.glb` (jedna siatka, 18 tabliczek, atlas 4096×512).
+Tabliczki z opisem (po angielsku, styl jak w [NADRUKI_STANOWISK.md](NADRUKI_STANOWISK.md)) na
+kwadrancie sufitowym i ścianach bocznych (trymery i burty: [BOKI.md](BOKI.md)). Modele panelu od GPT zostają bez zmian: gra dokłada
+`game/assets/kokpit/NADRUKI_PILOTOW.glb` (jedna siatka, 10 tabliczek, atlas 4096×512).
 Pulpit i tabliczka BOMB BAY DOORS / BOMB JETTISON mają od 2026-12-24 własne napisy: [PULPIT.md](PULPIT.md).
 Tablica przyrządów ma od 2026-12-27 własne tabliczki, razem ze źródłem treści: [TABLICA.md](TABLICA.md).
 

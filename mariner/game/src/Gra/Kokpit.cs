@@ -20,6 +20,8 @@ public partial class Kokpit : Node3D
 
     /// <summary>Nowe części tablicy PBM-3D: tabliczki, lampy fluorescencyjne, blokada wyrzutników (tools/models/tablica_3d.py, docs/TABLICA.md).</summary>
     public const string SciezkaTablicy = "res://assets/kokpit/TABLICA.glb";
+    /// <summary>Wolanty, pedały, burty, sufit i trymery PBM-3D (tools/models/boki_3d.py, docs/BOKI.md).</summary>
+    public const string SciezkaBokow = "res://assets/kokpit/BOKI.glb";
 
     /// <summary>Tabliczki z opisem przy przełącznikach pilotów (tools/models/nadruki_pilotow.py, docs/NADRUKI_PILOTOW.md).</summary>
     public const string SciezkaNadrukow = "res://assets/kokpit/NADRUKI_PILOTOW.glb";
@@ -124,9 +126,9 @@ public partial class Kokpit : Node3D
         ["ICS_SUWAK"] = (new[] { Py("PIV_PED_15_slide", 0, -0.0235f, -0.047f, -0.0705f) }, "", 0.014f),
         ["ODB_B"] = (new[] { DzwBok("PIV_PED_15_receiver", 25, -25) }, "", 0.009f),
         ["ICS_PRZYCISK"] = (new[] { Pz("PIV_PED_15_button", 0, -0.003f) }, "", 0.008f),
-        ["TRYM_W"] = (new[] { Rz("PIV_TRIM_elev", -180, 180) }, "", 0.05f),
+        ["TRYM_W"] = (new[] { Rz("PIV_TRIM_elev", -180, 180), Rz("PIV_SKALA_TRIM_elev", -90, 90) }, "", 0.05f),
         ["TRYM_L"] = (new[] { Rz("PIV_TRIM_ail", -180, 180) }, "", 0.04f),
-        ["TRYM_K"] = (new[] { Rz("PIV_TRIM_rud", -180, 180) }, "", 0.05f),
+        ["TRYM_K"] = (new[] { Rz("PIV_TRIM_rud", -180, 180), Rz("PIV_SKALA_TRIM_rud", -90, 90) }, "", 0.05f),
         ["PRZEP_L"] = (new[] { Rz("PIV_QUAD_throttle_L", 0, 50) }, "", 0.02f),
         ["PRZEP_P"] = (new[] { Rz("PIV_QUAD_throttle_R", 0, 50) }, "", 0.02f),
         ["OBR_L"] = (new[] { Rz("PIV_QUAD_prop_L", 0, 40) }, "", 0.016f),
@@ -182,7 +184,6 @@ public partial class Kokpit : Node3D
     readonly MeshInstance3D?[] bezpSmigla = new MeshInstance3D?[2];
     SpotLight3D? uvL, uvP, reflL, reflP;
     OmniLight3D? podswDol, podswGora;
-    readonly OmniLight3D?[] swiatloTablicy = new OmniLight3D?[2];   // PANEL LIGHTS pilota i drugiego pilota (KokpitPiloci.cs)
     /// <summary>Adaptacja oka z Swiat (1 dzień … 3,5 noc): lampy kabinowe świecą słabiej, gdy ekspozycja jest podbita.</summary>
     public float Adaptacja = 1;
     const float JasnoscFluor = 0.7f;   // lampy fluorescencyjne po włączeniu INSTRUMENT LIGHTS (część dawnej skali pokręteł, zgadnięta)
@@ -196,7 +197,7 @@ public partial class Kokpit : Node3D
 
     public void Zbuduj()
     {
-        foreach (var sciezka in new[] { SciezkaKokpitu, SciezkaPulpitu, SciezkaTablicy, SciezkaNadrukow })
+        foreach (var sciezka in new[] { SciezkaKokpitu, SciezkaPulpitu, SciezkaTablicy, SciezkaBokow, SciezkaNadrukow })
         {
             if (!ResourceLoader.Exists(sciezka)) { GD.PrintErr("Kokpit: brak " + sciezka); continue; }
             var n = GD.Load<PackedScene>(sciezka).Instantiate<Node3D>();
@@ -343,9 +344,12 @@ public partial class Kokpit : Node3D
         if (farba == null) { GD.PrintErr("Kokpit: brak farby KP_rail"); return; }
         var tri = (StandardMaterial3D)farba.Duplicate();   // włazy nie mają UV: rzut z trzech stron w tej samej skali (0,56 m na powtórzenie)
         tri.Uv1Triplanar = true; tri.Uv1Scale = Vector3.One / 0.56f; tri.VertexColorUseAsAlbedo = false;
+        // burty i sufit (BOKI.glb) mają w kolorze wierzchołków cienie i przetarcia, podzielone przez zapas z tools/models/wykonczenie.py
+        var cieniowana = (StandardMaterial3D)tri.Duplicate(); cieniowana.VertexColorUseAsAlbedo = true;
+        var lin = tri.AlbedoColor.SrgbToLinear(); const float Zapas = 2.38f; cieniowana.AlbedoColor = new Color(lin.R * Zapas, lin.G * Zapas, lin.B * Zapas).LinearToSrgb();
         foreach (var mi in Siatki(this))
             for (int s = 0; mi.Mesh != null && s < mi.Mesh.GetSurfaceCount(); s++)
-                if (mi.Mesh.SurfaceGetMaterial(s)?.ResourceName == "WL_ziel") mi.SetSurfaceOverrideMaterial(s, tri);
+                if (mi.Mesh.SurfaceGetMaterial(s) is StandardMaterial3D { ResourceName: "WL_ziel" } m) mi.SetSurfaceOverrideMaterial(s, m.VertexColorUseAsAlbedo ? cieniowana : tri);
     }
 
     // ------------------------------------------------------------------ lampki i światła
@@ -393,7 +397,6 @@ public partial class Kokpit : Node3D
         podswDol = new OmniLight3D { Position = new Vector3(0, 3.06f, 3.06f), LightColor = new Color(1f, 0.85f, 0.7f), OmniRange = 0.6f, LightEnergy = 0, ShadowEnabled = false };
         podswGora = new OmniLight3D { Position = new Vector3(0, 3.45f, 2.90f), LightColor = new Color(1f, 0.85f, 0.7f), OmniRange = 0.8f, LightEnergy = 0, ShadowEnabled = false };
         AddChild(podswDol); AddChild(podswGora);
-        ZbudujSwiatlaTablicy();
     }
 
     SpotLight3D? Reflektor(string wezel, Color kol, float zasieg, float kat, bool doRodzica = false)
@@ -579,11 +582,10 @@ public partial class Kokpit : Node3D
         if (reflL != null) reflL.LightEnergy = pr * (k.Wl(Kabina.I("REFL_L")) ? 1.5f * k.W[Kabina.I("REFL_JASN_L")] : 0);
         if (reflP != null) reflP.LightEnergy = pr * (k.Wl(Kabina.I("REFL_P")) ? 1.5f * k.W[Kabina.I("REFL_JASN_P")] : 0);
         for (int i = 0; i < 5; i++) if (lSwiatla[i] != null) lSwiatla[i]!.Visible = pr * k.W[Kabina.I(i < 3 ? "PODSW_DOL" : "PODSW_GORA")] > 0.02f;
-        ZarzSwiatlaTablicy(k, pr);
         {   // lampy kokpitu przy podbitej nocnej ekspozycji nie przepalają kabiny (oko i tak przywyka do jasnych lamp)
             float t1 = 1f / Mathf.Sqrt(Math.Max(1f, Adaptacja));
             var sw = Vector3.Zero;
-            foreach (var l in new Light3D?[] { uvL, uvP, podswDol, podswGora, reflL, reflP, swiatloTablicy[0], swiatloTablicy[1] })
+            foreach (var l in new Light3D?[] { uvL, uvP, podswDol, podswGora, reflL, reflP })
                 if (l != null) { l.LightEnergy *= t1; sw += new Vector3(l.LightColor.R, l.LightColor.G, l.LightColor.B) * l.LightEnergy; }
             SwiatloLamp = sw;
         }

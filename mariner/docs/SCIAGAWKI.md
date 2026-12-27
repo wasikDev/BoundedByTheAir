@@ -125,7 +125,7 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 - Awaria silnika: chorągiewka (K), zapłon OFF (I), meldunek mechanika mówi, co się stało.
 - **Wysokościomierze**: przed startem nastaw ciśnienie z rozkazu (QNH) — wieża podaje je też na **ATA kanał 1** (TRANS. POWER ON, emisja VOICE, suwak interkomu 1, 2 albo 3).
 - **IFF** przed powrotem: przełącznik 1 i 2 ON, tryb = kod dnia z rozkazu — inaczej baza ogłasza alarm.
-- **W chmurze**: oba bezpieczniki PITOT HEATER wciśnięte (pulpit 25) i kratki CABIN AIR otwarte, a mechanik włącza nagrzewnicę, inaczej szron i martwy prędkościomierz. Wycieraczki (pulpit 5) przy rozbiegu.
+- **W chmurze**: oba bezpieczniki PITOT HEATER wciśnięte (pulpit 25) i wywietrznik na prawej burcie otwarty, a mechanik włącza nagrzewnicę, inaczej szron i martwy prędkościomierz. Wycieraczki (pulpit 5) przy rozbiegu.
 - **Klapy**: powyżej 110 kt zaczynają się niszczyć (115 kt po ok. 6 s, 125 kt po ok. 2 s) — chowajcie wcześnie.
 - **Interkom**: suwak na pulpicie 15 w położeniu 3 = obaj piloci mówią do załogi. RADIOMAN RECALL = brzęczyk u radiooperatora.
 - **Bombardowanie**: klucz bomb w gnieździe (pulpit 32); celownik i P.D.I. zasila bombardier (MASTER). Leć wg zegara P.D.I. (wskazówka w prawo = skręcaj w prawo).
