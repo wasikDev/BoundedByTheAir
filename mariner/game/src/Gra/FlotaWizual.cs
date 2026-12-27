@@ -46,7 +46,7 @@ public partial class FlotaWizual : Node3D
         n = n.Replace("M_", "");
         if (n == "szklo") return new StandardMaterial3D { AlbedoColor = new Color(0.04f, 0.055f, 0.06f), Roughness = 0.1f, MetallicSpecular = 0.8f };
         if (n == "farba") return new StandardMaterial3D { VertexColorUseAsAlbedo = true, Roughness = 0.6f };
-        string t = "res://assets/samolot/PBM3D_gra_PBM_RC5C_" + n;
+        string t = "res://assets/samolot/PBM3D_gra_PBM_RC5E_" + n;
         return new OrmMaterial3D { AlbedoTexture = GD.Load<Texture2D>(t + "_BaseColor.jpg"), OrmTexture = GD.Load<Texture2D>(t + "_ORM.jpg"), NormalEnabled = true, VertexColorUseAsAlbedo = true, NormalTexture = GD.Load<Texture2D>(t + "_Normal.jpg"),
             TextureFilter = BaseMaterial3D.TextureFilterEnum.LinearWithMipmapsAnisotropic };
     }

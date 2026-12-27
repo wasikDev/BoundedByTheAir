@@ -147,6 +147,12 @@ więc nie podmieniamy GLB. [`tools/models/rc5c_poszycie.py`](../tools/models/rc5
 - Napisy: `samolot.gdshader` z `napisy = 1` wycina tło atlasu; siatka trafień je pomija (leżą 3,5 mm nad blachą).
 - Numer 03, napisy i stopień zużycia to interpretacja GPT, nie źródło. Duże „NAVY / PBM-3D” na statecznikach i „RESCUE” przy włazie dziobu są niepotwierdzone dla początku 1944.
 
+**Od 2026-12-27: mapy poszycia z RC5E.** Bryły i UV znów bez zmian, więc ten sam skrypt przenosi tylko 9 zestawów map (góra i spód statecznika
+poziomego mają teraz własne) i atlas napisów. Tekstury poszycia zajmują na karcie ok. 120 MB zamiast 67 MB (S3TC/BC5 z mipmapami).
+PBM-y na bojach biorą te same tekstury: po podmianie map przebudować `tools/models/flota/pbm_boja.py`.
+- Nieprzeniesione: barwy wierzchołków na ramach i okuciach oraz odsunięcie włazów i drzwi komór (shader i tak wycina te otwory w poszyciu).
+- Podział blach, nity, zużycie, numer 03 i napisy to nadal interpretacja GPT. Trójbarwne malowanie 607/608/601 odpowiada schematowi US Navy z lutego 1943.
+
 **Od 2026-12-27: detale zewnętrzne z RC5D.3.** [`tools/models/rc5d3_detale.py`](../tools/models/rc5d3_detale.py) dokłada do `PBM3D_gra.glb` i `WLAZY.glb`
 tylko nowe siatki: cztery lampy rozpoznawcze na prawej końcówce, gniazdo lampy sygnałowej i okucia włazów w dachu kabiny, uchwyty, anteny pomocnicze,
 zawiasy oraz obrysy włazu za skrzydłem i włazu tunelu (nie otwierają się). Światła gry (`Gra/SwiatlaZewnetrzne.cs`) świecą w kloszach modelu.
