@@ -16,6 +16,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont, ImageFilter
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import wykonczenie as WY
 from kokpit_1_0 import Glb, Pisarz, czesci_spojne, macierz, zwin
 
 PX = 8                                    # rozdzielczość sitodruku [px/mm]
@@ -28,7 +29,7 @@ PLYTY = {"TOP": ((0, 2.80, 2.99), (0, .6402, -.7682), (0, .7682, .6402)), "FACE"
          "LOWER": ((0, 2.55, 3.21), (0, .8, -.6), (0, .6, .8)), "TAB": ((-.365, 2.931, 2.744), (0, .99027, -.13917), (0, .13917, .99027))}
 MATY = {  # nazwa: (kolor sRGB, metaliczność, szorstkość, mapa faktury)
     "PU_plyta": ((33, 33, 31), 0, .72, True), "PU_skrzynka": ((38, 38, 37), 0, .66, True), "PU_bakelit": ((20, 19, 18), 0, .34, False),
-    "PU_nikiel": ((176, 174, 168), .9, .34, False), "PU_stal": ((96, 97, 97), .85, .45, False), "PU_szary": ((134, 136, 133), .25, .5, True), "PU_czarna": ((16, 16, 16), 0, .6, False), "PU_alu": ((138, 140, 140), .75, .5, False),
+    "PU_nikiel": ((176, 174, 168), .9, .34, False), "PU_stal": ((96, 97, 97), .85, .45, False), "PU_szary": ((122, 124, 121), .2, .6, True), "PU_czarna": ((16, 16, 16), 0, .6, False), "PU_alu": ((138, 140, 140), .75, .5, False),
     "PU_mosiadz": ((168, 134, 70), .85, .4, False), "PU_guma": ((14, 14, 14), 0, .85, False), "PU_czerwony": ((150, 26, 18), 0, .45, False),
     "PU_kremowy": ((226, 221, 200), 0, .6, False), "PU_szklo_cz": ((120, 10, 8), 0, .12, False), "PU_jasny": ((192, 191, 180), .15, .5, False), "PU_szklo_ml": ((214, 206, 184), 0, .2, False), "PU_otwor": ((4, 4, 4), 0, .95, False), "PU_napisy": None}
 
@@ -36,7 +37,7 @@ MATY = {  # nazwa: (kolor sRGB, metaliczność, szorstkość, mapa faktury)
 # ------------------------------------------------------------------ bryły (milimetry, układ płyty)
 class Bryla:
     """Trójkąty według materiału; normalne z kąta załamania, więc wałki są gładkie, a krawędzie ostre."""
-    def __init__(s): s.cz = {}
+    def __init__(s): s.cz = {}; s.wkrety = []      # położenia wkrętów: wokół nich farba jest wytarta
 
     def tr(s, mat, T, kat=38, uv=None):
         T = np.asarray(T, float).reshape(-1, 3, 3); n = np.cross(T[:, 1] - T[:, 0], T[:, 2] - T[:, 0]); d = np.linalg.norm(n, axis=1)
@@ -90,6 +91,7 @@ class Bryla:
         c, d = np.cos(np.radians(kat)), np.sin(np.radians(kat)); R = {"z": [[c, -d, 0], [d, c, 0], [0, 0, 1]], "x": [[1, 0, 0], [0, c, -d], [0, d, c]], "y": [[c, 0, d], [0, 1, 0], [-d, 0, c]]}[os]
         for m, l in b.cz.items():
             for T, N, uv in l: s.cz.setdefault(m, []).append((T @ np.transpose(R) + np.asarray(o, float), N @ np.transpose(R), uv))
+        s.wkrety += [np.array(R) @ np.array(p, float) + np.asarray(o, float) for p in b.wkrety]
         return s
 
 
@@ -114,7 +116,7 @@ def nakretka(b, sw, z, h, mat="PU_nikiel", obrot=30, r_otw=0):
 def sruba(b, x, y, z, r=2.1, kat=35, mat="PU_stal"):
     """wkręt z łbem soczewkowym i rowkiem"""
     t = Bryla().toczony(mat, [(r, 0), (r, .5), (r * .88, .95), (r * .5, 1.25), (0, 1.35)], 18); c = Bryla().wyciag("PU_otwor", prost(r * 1.7, r * .32, .1, 2), 1.2, 1.42)
-    t.dodaj(c); b.dodaj(t, (x, y, z), kat)
+    t.dodaj(c); b.dodaj(t, (x, y, z), kat); b.wkrety.append((x, y, z))
 
 def gwint(b, r, z0, z1, mat="PU_nikiel"):
     n = max(2, round((z1 - z0) / .9)); p = [(r, z0)]
@@ -240,6 +242,8 @@ def panel(b, d, x, y, z, gr=2, sruby=True, mat="PU_plyta", r=2.5, faza=.6):
 
 # ------------------------------------------------------------------ układ pulpitu
 STALE = {k: Bryla() for k in PLYTY}; RUCH = {}      # nazwa: (płyta, (x, y, z), bryła albo None, rodzic albo None)
+LAKIER = ("PU_jasny", "WL_ziel")           # lakier bez mapy faktury, ale też wytarty na krawędziach
+RODZIC = {}                                # {część: część, z którą się rusza}
 def ruch(n, pl, x, y, z, b=None): RUCH[n] = (pl, (x, y, z), b)
 
 def przel(pl, n, x, y, z, dl=17): podstawa_dzw(STALE[pl], x, y, z); ruch(n, pl, x, y, z + OS_DZW, dzwigienka(dl))
@@ -284,6 +288,29 @@ def tyl(nazwa, y, s=2.747):
 def pudlo(b, mat, szer, profil, faza=1, x=0):
     """bryła o bocznym obrysie [(y, z)…] i szerokości szer, z fazą na obu bokach"""
     for zn in (-1, 1): b.dodaj(Bryla().wyciag(mat, [(-zn * z, y) for y, z in profil], 0, szer / 2, faza), (x, 0, 0), zn * 90, "y")
+def zaokr(W, r, k=5):
+    """wielokąt z rogami zaokrąglonymi promieniem r (liczba albo lista na róg)"""
+    W = np.asarray(W, float); R = np.broadcast_to(r, len(W)); P = []
+    for i, (p, q) in enumerate(zip(W, R)):
+        a, b = W[i - 1] - p, W[(i + 1) % len(W)] - p; la, lb = np.linalg.norm(a), np.linalg.norm(b); a, b = a / la, b / lb; f = np.arccos(np.clip(a @ b, -1, 1)); d = min(q / np.tan(f / 2), la * .48, lb * .48)
+        if q <= 0 or d < .05: P.append(p); continue
+        o = p + (a + b) / np.linalg.norm(a + b) * np.hypot(d, d * np.tan(f / 2)); u, v = p + a * d - o, p + b * d - o; g = np.arccos(np.clip(u @ v / (u @ u), -1, 1))
+        for s in np.linspace(0, 1, k): P.append(o + (np.sin((1 - s) * g) * u + np.sin(s * g) * v) / np.sin(g))
+    return P
+def bok(t, zn, x):
+    """część narysowana na płaszczyźnie (X = w górę skrzynki, Y = w głąb, Z od ścianki) → boczna ścianka x po stronie zn"""
+    n = Bryla(); R = np.array([[0, 0, zn], [1, 0, 0], [0, -1, 0]]) if zn > 0 else np.array([[0, 0, -1], [1, 0, 0], [0, -1, 0]]); o = np.array([zn * x, 0, 0]); s = np.linalg.det(R) < 0
+    for m, l in t.cz.items(): n.cz[m] = [((T @ R.T + o)[:, ::-1] if s else T @ R.T + o, (V @ R.T)[:, ::-1] if s else V @ R.T, uv) for T, V, uv in l]
+    n.wkrety = [R @ np.array(p, float) + o for p in t.wkrety]; return n
+def zaluzja(n, dl=26, co=6.5):
+    """rząd wytłoczonych szczelin wentylacyjnych"""
+    t = Bryla()
+    for i in range(n): x = (i - (n - 1) / 2) * co; t.wyciag("PU_skrzynka", prost(3.6, dl, 1.7, 5, x, 0), 0, 1.5, 1.2); t.wyciag("PU_otwor", prost(1.3, dl - 4, .5, 3, x - 1.7, 0), 0, .9)
+    return t
+def dlawik(b, x, y, z, R=6.5):
+    """dławik kablowy: nakrętka na ściance i gumowy kołnierz; przewód dorysować osobno"""
+    t = Bryla(); nakretka(t, R * 2, 0, 5); t.toczony("PU_nikiel", [(R * .74, 5.8), (R * .74, 9), (R * .6, 10)], 24); t.toczony("PU_guma", [(R * .6, 9.6), (R * .5, 13), (0, 13)], 20); b.dodaj(t, (x, y, z))
+
 def pochyl(t, k, dokad="tyl"):
     """obrót wokół X: „tyl” = oś Z części odchyla się ku górze o k, „dol” = oś Z w dół"""
     c, s = np.cos(k), np.sin(k); R = np.array([[1, 0, 0], [0, c, s], [0, -s, c]]) if dokad == "tyl" else np.array([[1, 0, 0], [0, 0, -1.], [0, 1, 0]]); n = Bryla(); n.cz = {m: [(T @ R.T, V @ R.T, uv) for T, V, uv in l] for m, l in t.cz.items()}; return n
@@ -347,7 +374,12 @@ def pulpit():
     B.wyciag("PU_skrzynka", prost(436, 44, 1, 3, 0, 324), -3, 2, .5)      # blacha za skrzynkami, aż do tablicy
     # ---- 1: zapłon w jasnej skrzynce; po bokach tarczy lampki pod kapturkami
     B = skrzynka("ZAPLON", 0, 28); SY = 56
-    pudlo(B, "PU_szary", 150, [(-6, 0), (112, 0), (112, tyl("ZAPLON", 112)), (-6, tyl("ZAPLON", -6))], 2)
+    pudlo(B, "PU_szary", 150, zaokr([(-6, 0), (112, 0), (112, -4), (-6, -4)], (1.4, 1.4, 0, 0)), 1.6); T = tyl("ZAPLON", 108)      # płyta czołowa, za nią węższe pudło z blachy
+    pudlo(B, "PU_szary", 143, zaokr([(-3, -3.6), (108.5, -3.6), (108.5, T), (-3, tyl("ZAPLON", -3))], (0, 3, 0, 0)), 2.6)
+    for i in (-1, 1):
+        t = Bryla(); t.wyciag("PU_szary", prost(96, 9, 2, 4, 52, 13), 0, 1.2, .5)      # zakładka blachy z wkrętami na boku
+        for y in (12, 52, 92): sruba(t, y, 13, 1.1, 2.1, 37 * y, "PU_nikiel")
+        B.dodaj(bok(t, i, 71.5))
     for i in (-1, 1):
         for j in (-1, 1): sruba(B, i * 68, SY + j * 47, 0, 3, 30 + i * 40 + j * 15, "PU_nikiel"); sruba(B, i * 43, SY + j * 40, 0, 2.4, 70 + i * 20 + j * 35, "PU_nikiel")
         t = Bryla(); a = np.linspace(0, 1, 9); t.toczony("PU_nikiel", [(8.4, 0), (8.4, 1.6), (7.6, 2.2), (0, 2.2)], 32); P = [np.c_[8.2 * np.cos(k) * s, 8.2 * np.sin(k) * s, np.full(len(k), h)] for k in [np.radians(np.linspace(-12, 192, 20))] for s, h in ((1, 2), (1, 9), (.88, 12.6), (.6, 15), (.25, 16), (.02, 16.1))]; T = []
@@ -370,8 +402,11 @@ def pulpit():
     b.tr("PU_napisy", np.concatenate([T, np.full((64, 3, 1), 12.45)], 2), uv=np.stack([T[:, :, 0] / 16.6 + .5, .5 - T[:, :, 1] / 16.6], 2)); NAPISY.append((uvp[0], b.cz["PU_napisy"][-1][2])); ruch("PIV_PED_01_pull", "ZAPLON", 0, SY + 7, 4, b)
     # ---- 2: nadajnik ATA: ciemna skrzynka ze ściętą górą na podstawie; pod nią wtyczka mikrofonu i klucz telegraficzny
     B = skrzynka("ATA", -146, 18); T = lambda y: tyl("ATA", y)
-    pudlo(B, "PU_skrzynka", 100, [(-8, -16), (34, -16), (34, T(34)), (-8, T(-8))], 1.5); pudlo(B, "PU_skrzynka", 118, [(32, 0), (108, 0), (111, -1.5), (128, -25), (128, T(128)), (32, T(32))], 3)
-    for i in (-1, 1): pudlo(B, "PU_skrzynka", 2.2, [(34, 1.4), (108.5, 1.4), (112.4, -.4), (129.4, -24), (129.4, T(128)), (34, T(34))], .5, i * 57.6)       # zagięte brzegi pokrywy
+    pudlo(B, "PU_skrzynka", 100, [(-8, -16), (34, -16), (34, T(34)), (-8, T(-8))], 1.5); pudlo(B, "PU_skrzynka", 118, zaokr([(32, 0), (109.5, 0), (128, -25), (128, T(128)), (32, T(32))], (3, 6, 5, 0, 0)), 3.4)
+    for i in (-1, 1):
+        t = Bryla(); t.dodaj(zaluzja(5), (80, 30, 0)); [sruba(t, y, s, 0, 1.8, 41 * y) for y, s in ((44, 14), (44, 52), (112, 40))]; B.dodaj(bok(t, i, 59))
+        B.wyciag("PU_skrzynka", prost(15, 13, 2, 4, i * 57, -2), -16, -13.4, .5); sruba(B, i * 60, -2, -13.5, 2.5, 60 + 40 * i, "PU_nikiel")      # łapy podstawy
+    for i in (-1, 1): pudlo(B, "PU_skrzynka", 2.2, zaokr([(34, 1.3), (110.2, 1.3), (129.3, -24.4), (129.3, T(128)), (34, T(34))], (2, 6.4, 5.4, 0, 0)), .5, i * 57.6)       # zagięte brzegi pokrywy
     d = Druk(112, 72, nr=11, tlo=(38, 38, 37)); yd = 70
     for k, t in ((-45, "TONE"), (0, "CW"), (45, "VOICE")): d.kreski(-33, -2, 13, 16, [k], .8); d.txt(-33 + np.sign(k) * 15.5, 14 if k else 18.2, t, OPIS)
     d.luk(31, -3, 21, -80, 80, 6.5)
@@ -388,7 +423,10 @@ def pulpit():
     t = Bryla(); t.toczony("PU_nikiel", [(8, 0), (8, 3), (19, 7), (20.5, 9), (20, 11.5), (15, 13)], 48); t.toczony("PU_bakelit", [(15, 13), (17, 15), (15.6, 20), (10, 25), (7, 32), (0, 33)], 44); B.dodaj(pochyl(t, -np.pi / 2, "dol"), (24, 35, -9))      # klucz telegraficzny
     # ---- 23: filtr pasma: wysoka skrzynka, u góry płytka z przełącznikiem, niżej gładka pokrywa; w lewym gniazdku wtyczka słuchawek
     B = skrzynka("FILTR", 146, 18); T = lambda y: tyl("FILTR", y)
-    pudlo(B, "PU_skrzynka", 106, [(-8, -12), (166, -12), (166, T(166)), (-8, T(-8))], 4); pudlo(B, "PU_skrzynka", 93, [(-8, 6), (84, 6), (86, 4), (86, -14), (-8, -14)], 1.5)
+    pudlo(B, "PU_skrzynka", 106, zaokr([(-8, -12), (166, -12), (166, T(166)), (-8, T(-8))], (0, 7, 0, 0)), 4.4); pudlo(B, "PU_skrzynka", 93, zaokr([(-8, 6), (86, 6), (86, -14), (-8, -14)], (0, 5, 0, 0)), 3)
+    for i in (-1, 1):
+        for y in (6, 74): sruba(B, i * 39, y, 5.9, 2.2, 53 * i + y, "PU_nikiel")      # pokrywa na czterech wkrętach
+    t = Bryla(); t.dodaj(zaluzja(6, 22), (128, 36, 0)); [sruba(t, y, 24, 0, 1.8, 29 * y) for y in (8, 94, 156)]; B.dodaj(bok(t, -1, 53))
     d = Druk(92, 78, nr=12); d.ram(-43.5, -36.5, 43.5, 36.5, 1.5, .5); d.txt(-28, 31, "PHONES", OPIS); d.txt(28, 31, "PHONES", OPIS); d.txt(0, -31, "BEAM FILTER", TYTUL)
     for k, t in ((-45, "VOICE"), (0, "BOTH"), (45, "RANGE")): d.kreski(0, -13, 15, 18, [k], .8); d.txt(np.sign(k) * 20.5, 2.6, t, OPIS) if k else d.txt(0, 8.6, t, OPIS)
     B.wyciag("PU_plyta", prost(92, 78, 1.5, 4, 0, 126), -12, 0, .6); panel_uv(B, d.gotowe()[:1] + (90.4, 76.4), 0, 126, .05, 1); wal(B, 0, 113, 0); ruch("PIV_PED_23_control", "FILTR", 0, 113, 2.6, galka_strzalka(14, 11, 17))
@@ -552,31 +590,64 @@ def spakuj():
     for uv, U in NAPISY: U[:] = U * uv[2:] + uv[:2]
     print("atlas", A.size); return A
 
+def swiat(b, M):
+    """trójkąty bryły w metrach, w układzie modelu"""
+    L = [x[0] for l in b.cz.values() for x in l]; return np.concatenate(L) / 1000 @ M[:3, :3].T + M[:3, 3] if L else np.zeros((0, 3, 3))
+def otoczenie(kat):
+    """nieruchome wnętrze kokpitu, które też rzuca cień na osprzęt"""
+    z = Glb(os.path.join(kat, "KOKPIT_1_0.glb")); w = []
+    for n in z.g["nodes"]:
+        if n["name"] not in ("KOKPIT_BAZA", "KOKPIT_DETAL"): continue
+        M = macierz(n)
+        for q in z.g["meshes"][n["mesh"]]["primitives"]: P = z.akc(q["attributes"]["POSITION"]).astype(float) @ M[:3, :3].T + M[:3, 3]; w.append(P[z.akc(q["indices"]).reshape(-1, 3).astype(int)])
+    return np.concatenate(w)
+
 def zapisz_osprzet(kat, nazwa, prefiks):
-    """STALE, RUCH i napisy → <nazwa>.glb (także dla tablicy: tablica_3d.py)"""
-    A = spakuj(); w = Pisarz(); lin = lambda c: [round((v / 255) ** 2.2, 5) for v in c] + [1]
-    def obraz(im, f_, **k): f = io.BytesIO(); im.save(f, f_, **k); return {"bufferView": w.bajty(f.getvalue()), "mimeType": f"image/{f_.lower()}"}
-    g = {"asset": {"version": "2.0", "generator": f"{nazwa}"}, "scene": 0, "scenes": [{"nodes": []}], "nodes": [], "meshes": [], "materials": [], "images": [{**obraz(A, "JPEG", quality=93, subsampling=0), "name": "napisy"}, {**obraz(faktura(), "PNG"), "name": "faktura"}], "samplers": [{"magFilter": 9729, "minFilter": 9987}], "textures": [{"source": 0, "sampler": 0}, {"source": 1, "sampler": 0}]}
-    for n, m in MATY.items():
-        if m is None: g["materials"].append({"name": n, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": .72}}); continue
-        g["materials"].append({"name": n, "pbrMetallicRoughness": {"baseColorFactor": lin(m[0]), "metallicFactor": m[1], "roughnessFactor": m[2]}, **({"normalTexture": {"index": 1, "scale": .6}} if m[3] else {})})
-    nm = {n: i for i, n in enumerate(MATY)}; suma = 0
-    def wezel(nazwa, M, b):
+    """STALE, RUCH i napisy → <nazwa>.glb (także dla tablicy: tablica_3d.py); wykończenie farb: wykonczenie.py"""
+    A = spakuj(); w = Pisarz(); lin = lambda c, k=1: [round((v / 255) ** 2.2 * k, 5) for v in c] + [1]
+    wezly = [(f"{prefiks}_{pl}", uklad(pl), b, True) for pl, b in STALE.items() if b.cz]
+    for n, (pl, p, b) in RUCH.items(): T = np.eye(4); T[:3, 3] = np.array(p) / 1000; wezly.append((n, uklad(pl) @ T, b, False))
+    pr = WY.Promienie(np.concatenate([swiat(b, M) for _, M, b, _ in wezly if b] + [otoczenie(kat)]))
+    # napisy: cienie, brud i przetarcia wprost w teksturze
+    nap = [(x[0] / 1000 @ M[:3, :3].T + M[:3, 3], x[2]) for _, M, b, _ in wezly if b for x in b.cz.get("PU_napisy", [])]
+    galki = [(M[:3, 3], min(.016, np.abs(np.concatenate([x[0] for x in b.cz["PU_bakelit"]])[:, :, :2]).max() / 1000)) for _, M, b, st in wezly if b and not st and "PU_bakelit" in b.cz]
+    wkrety = [(M[:3, :3] @ (np.array(o) / 1000) + M[:3, 3], 0) for _, M, b, st in wezly if b and st for o in b.wkrety]
+    A, orm = WY.atlas(A, nap, pr, galki, wkrety, PX); fakt = faktura(); kk, ko, kn = WY.kafelek(fakt)
+    def obraz(im, f_, nm, **k): f = io.BytesIO(); im.save(f, f_, **k); return {"bufferView": w.bajty(f.getvalue()), "mimeType": f"image/{f_.lower()}", "name": nm}
+    g = {"asset": {"version": "2.0", "generator": f"{nazwa}"}, "scene": 0, "scenes": [{"nodes": []}], "nodes": [], "meshes": [], "materials": [],
+         "images": [obraz(A, "JPEG", "napisy", quality=93, subsampling=0), obraz(orm, "JPEG", "napisy_orm", quality=88), obraz(WY.normalne_atlasu(*A.size, fakt), "JPEG", "napisy_norm", quality=72, subsampling=0),
+                    obraz(WY.obraz(kk), "JPEG", "farba", quality=90, subsampling=0), obraz(WY.obraz(ko), "JPEG", "farba_orm", quality=88), obraz(Image.fromarray(kn), "PNG", "faktura")],
+         "samplers": [{"magFilter": 9729, "minFilter": 9987}], "textures": [{"source": i, "sampler": 0} for i in range(6)]}
+    nm = {}; suma = 0
+    def material(n):
+        """kolor rozjaśniony o WY.zapas: resztę oddaje kolor wierzchołków, dzięki temu krawędzie mogą być jaśniejsze od lakieru"""
+        if n in nm: return nm[n]
+        m = MATY[n]; nm[n] = len(g["materials"])
+        if m is None: q = {"pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicRoughnessTexture": {"index": 1}}, "normalTexture": {"index": 2, "scale": .35}}
+        else:
+            q = {"pbrMetallicRoughness": {"baseColorFactor": lin(m[0], WY.zapas(lin(m[0])[:3]) if m[3] or n in LAKIER else 1), "metallicFactor": m[1], "roughnessFactor": m[2]}}
+            if m[3]: q["pbrMetallicRoughness"].update(baseColorTexture={"index": 3}, metallicRoughnessTexture={"index": 4}, roughnessFactor=m[2] * 1.12); q["normalTexture"] = {"index": 5, "scale": .6}
+        g["materials"].append({"name": n, **q}); return nm[n]
+    def wezel(nazwa, M, b, staly):
         nonlocal suma; n = {"name": nazwa, "matrix": M.T.ravel().tolist()}
         if b and b.cz:
-            pr = []
+            czesci = []
             for m, l in b.cz.items():
-                T = np.concatenate([x[0] for x in l]).reshape(-1, 3); N = np.concatenate([x[1] for x in l]).reshape(-1, 3); at = {"POSITION": (T / 1000).astype(np.float32), "NORMAL": N.astype(np.float32)}; suma += len(T) // 3
+                T, V, C = np.concatenate([x[0] for x in l]), np.concatenate([x[1] for x in l]), None
+                if m != "PU_napisy" and not m.startswith("PU_szklo"): T, V, C = WY.wierzcholki(T, V, M, pr, lin(MATY[m][0])[:3] if MATY[m][3] or m in LAKIER else None, staly)
+                T, N = T.reshape(-1, 3), V.reshape(-1, 3); at = {"POSITION": (T / 1000).astype(np.float32), "NORMAL": N.astype(np.float32)}; suma += len(T) // 3
                 if m == "PU_napisy": at["TEXCOORD_0"] = np.concatenate([x[2] for x in l]).reshape(-1, 2).astype(np.float32)
-                elif MATY[m][3]:      # rzut z najbliższej osi, 30 mm na powtórzenie
-                    F = np.abs(np.repeat(np.cross(T[1::3] - T[::3], T[2::3] - T[::3]), 3, 0)).argmax(1); at["TEXCOORD_0"] = (np.where((F == 0)[:, None], T[:, [1, 2]], np.where((F == 1)[:, None], T[:, [0, 2]], T[:, [0, 1]])) / 30).astype(np.float32)
-                K = np.concatenate(list(at.values()), 1); _, i0, inv = np.unique(np.round(K, 6), axis=0, return_index=True, return_inverse=True)
-                pr.append({"attributes": {k: w.tab(v[i0], "VEC2" if k == "TEXCOORD_0" else "VEC3") for k, v in at.items()}, "indices": w.tab(inv.ravel().astype(np.uint16 if len(i0) < 65536 else np.uint32), "SCALAR", 34963), "material": nm[m]})
-            g["meshes"].append({"name": nazwa, "primitives": pr}); n["mesh"] = len(g["meshes"]) - 1
+                elif MATY[m][3]:      # rzut z najbliższej osi
+                    F = np.abs(np.repeat(np.cross(T[1::3] - T[::3], T[2::3] - T[::3]), 3, 0)).argmax(1); at["TEXCOORD_0"] = (np.where((F == 0)[:, None], T[:, [1, 2]], np.where((F == 1)[:, None], T[:, [0, 2]], T[:, [0, 1]])) / WY.KAFEL).astype(np.float32)
+                if C is not None: at["COLOR_0"] = np.c_[np.repeat(np.rint(np.clip(C.ravel(), 0, 1) * 255)[:, None], 3, 1), np.full(len(T), 255)].astype(np.uint8)
+                K = np.concatenate(list(at.values()), 1); _, i0, inv = np.unique(np.round(K, 6), axis=0, return_index=True, return_inverse=True); typ = {"TEXCOORD_0": "VEC2", "COLOR_0": "VEC4"}
+                czesci.append({"attributes": {k: w.tab(v[i0], typ.get(k, "VEC3"), norm=k == "COLOR_0") for k, v in at.items()}, "indices": w.tab(inv.ravel().astype(np.uint16 if len(i0) < 65536 else np.uint32), "SCALAR", 34963), "material": material(m)})
+            g["meshes"].append({"name": nazwa, "primitives": czesci}); n["mesh"] = len(g["meshes"]) - 1
         g["scenes"][0]["nodes"].append(len(g["nodes"])); g["nodes"].append(n)
-    for pl, b in STALE.items():
-        if b.cz: wezel(f"{prefiks}_{pl}", uklad(pl), b)
-    for n, (pl, p, b) in RUCH.items(): T = np.eye(4); T[:3, 3] = np.array(p) / 1000; wezel(n, uklad(pl) @ T, b)
+    for q in wezly: wezel(*q)
+    nr = {n["name"]: i for i, n in enumerate(g["nodes"])}; T = lambda n: np.array(n["matrix"]).reshape(4, 4).T
+    for d, r in RODZIC.items():      # części, które ruszają się razem z inną (przycisk na wolancie)
+        D, R = g["nodes"][nr[d]], g["nodes"][nr[r]]; D["matrix"] = (np.linalg.inv(T(R)) @ T(D)).T.ravel().tolist(); R.setdefault("children", []).append(nr[d]); g["scenes"][0]["nodes"].remove(nr[d])
     w.zapisz(g, os.path.join(kat, f"{nazwa}.glb")); print(f"{nazwa}.glb: węzłów {len(g['nodes'])}, trójkątów {suma}")
 
 
