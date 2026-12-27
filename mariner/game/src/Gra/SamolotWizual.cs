@@ -190,10 +190,10 @@ void fragment() {
                 if (mi == smigloL || mi == smigloR || smigloL?.IsAncestorOf(mi) == true || smigloR?.IsAncestorOf(mi) == true) continue;
                 int od = sciany.Count / 3;
                 if (nazwa == "STATYKA")
-                {   // bez siatek napisów: leżą 3,5 mm nad blachą i łapałyby trafienia zamiast niej
+                {   // bez siatek napisów i drobnych okuć: leżą nad blachą i łapałyby trafienia zamiast niej
                     for (int s = 0; s < mi.Mesh.GetSurfaceCount(); s++)
                     {
-                        if (mi.Mesh.SurfaceGetMaterial(s)?.ResourceName == MatNapisy) continue;
+                        if (mi.Mesh.SurfaceGetMaterial(s)?.ResourceName is MatNapisy or "DETAL_Lakier" or "DETAL_Okucia" or "DETAL_Porcelana") continue;
                         var tab = mi.Mesh.SurfaceGetArrays(s);
                         var w = tab[(int)Mesh.ArrayType.Vertex].AsVector3Array();
                         foreach (int i in tab[(int)Mesh.ArrayType.Index].AsInt32Array()) sciany.Add(t * w[i]);
