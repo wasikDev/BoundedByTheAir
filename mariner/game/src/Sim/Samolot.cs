@@ -51,7 +51,7 @@ public class Pas
     public W3 Sila;
 }
 
-public class Samolot
+public partial class Samolot
 {
     // ---------------- dane ----------------
     public const double MasaPustaLb = 33175;
@@ -462,7 +462,7 @@ public class Samolot
     public void Napraw()
     {
         for (int i = 0; i < 2; i++) { Ugiecie[i] = UgiecieV[i] = Pogiecie[i] = 0; Urwane[i] = UrwaneCale[i] = PlywakUrwany[i] = StatecznikUrwany[i] = PoziomUrwany[i] = SilnikUrwany[i] = GondolaUrwana[i] = false; }
-        WyporKadluba = 1;
+        WyporKadluba = WyporSkrzydel = 1; Tonie = false;
         MaxSilaPlywaka = 0; PoleOporuKadluba = PoleOporuCale;
         foreach (var p in Pasy) { p.Aktywny = true; p.Dziury = 0; }
         foreach (var p in Usterzenie) { p.Aktywny = true; p.Dziury = 0; }
@@ -679,6 +679,7 @@ public class Samolot
 
         // woda
         HydroSily(dt, ref F, ref M);
+        TonieSily(ref F, ref M);
         KotwicaSily(dt, ref F, ref M);
 
         // grawitacja (ze zmianą środka masy po utracie części)
@@ -700,6 +701,7 @@ public class Samolot
         var a = Q.Obroc(F) / Masa;
         V += a * dt;
         if (V.Dl > VMaxRachunku) V = V.Norm() * VMaxRachunku;
+        if (NaDnie()) V = Om = W3.Zero;
         Poz += V * dt;
         Vy = V.Y;
         var I = Inercja;
@@ -757,14 +759,9 @@ public class Samolot
     }
 
     // ---------------- kotwica ----------------
-    W3 DziobKotwicy
-    {
-        get
-        {
-            double z = 0; foreach (var st in stacje) z = Math.Min(z, st.Z);
-            return new W3(0, 1.3, z) - SrodekMasyModelu;      // oczko kotwiczne na dziobie, ok. 1,3 m nad stępką
-        }
-    }
+    W3 DziobKotwicy => DziobKotwicyModel - SrodekMasyModelu;
+    /// <summary>Oczko kotwiczne na dziobie, ok. 1,3 m nad stępką (układ modelu).</summary>
+    public W3 DziobKotwicyModel { get { double z = 0; foreach (var st in stacje) z = Math.Min(z, st.Z); return new W3(0, 1.3, z); } }
 
     /// <summary>Opuść kotwicę (tylko na wodzie, przy małej prędkości) albo ją podnieś. Zwraca komunikat dla załogi.</summary>
     public string KotwicaPrzelacz()

@@ -65,6 +65,7 @@ public partial class Gra
     /// <summary>Host, w fizyce: przydział botów i krok ich logiki (przed krokiem systemów).</summary>
     void BotyHost(double dt)
     {
+        if (sys.Ponton.ZalogaNaPontonie > 0) { BotyWTratwie(); return; }   // samolot opuszczony: nikt już nie obsługuje stanowisk
         boty.Aktywne.Clear();
         ProbaFotela();
         bool wl = Ustawienia.D.BotyNaWolnych;
@@ -126,7 +127,7 @@ public partial class Gra
         {
             if (!strz.St.TryGetValue(g, out var km)) continue;
             int f = KluczeFoteli.IndexOf(st);
-            bool aktywny = boty.Ma(st) && f >= 0 && siec.Boty.TryGetValue(f, out _);
+            bool aktywny = boty.Ma(st) && sys.Ponton.ZalogaNaPontonie == 0 && f >= 0 && siec.Boty.TryGetValue(f, out _);
             km.Bot = aktywny;
             if (!aktywny)
             {   // bot zszedł (gracz przejął km): u klientów puść spust

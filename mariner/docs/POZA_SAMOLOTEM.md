@@ -1,8 +1,8 @@
 # Wyjście z samolotu, spadochron, pływanie i łowienie
 
 Kod: `game/src/Sim/PozaSamolotem.cs`, `Sim/Wedkowanie.cs`, `Gra/GraPoza.cs`, `Gra/GraRyby.cs`, `Gra/GraSpadochron.cs`, `Gra/Spadochron.cs` (siatka czaszy); test `poza_samolotem`.
-Każdy gracz liczy siebie, do innych idzie zwykła poza: postawa 10 stoi, 11 łowi, 12 pływa, 13 trzyma rybę, 14 spada, 15 wisi pod czaszą, 16 stoi na lądzie.
-Przy 12 i 14–16 `InfoGracza.Srodek` to położenie w świecie, a `Obnizenie` napełnienie czaszy: samolot leci dalej, więc jego układ się nie nadaje.
+Każdy gracz liczy siebie, do innych idzie zwykła poza: postawa 10 stoi, 11 łowi, 12 pływa, 13 trzyma rybę, 14 spada, 15 wisi pod czaszą, 16 stoi na lądzie, 17 siedzi w tratwie (`Gra/GraTratwa.cs`, opis w MISJA_PATROLOWA.md).
+Przy 12 i 14–17 `InfoGracza.Srodek` to położenie w świecie, a `Obnizenie` napełnienie czaszy: samolot leci dalej, więc jego układ się nie nadaje.
 
 ## Wyjście i spadochron (od 2026-12-24)
 - E przy włazie działa zawsze: z pracującymi silnikami, bez kotwicy, przy kołowaniu i w locie, także gdy samolot rzuca człowiekiem po kadłubie.

@@ -15,11 +15,11 @@ concurrency:
 jobs:
   mariner-sim:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 25   # „reszta” trwa 11–15 min zależnie od maszyny
     strategy:
       fail-fast: false
       matrix:
-        czesc: [walka, reszta]   # razem = „wszystko”; w jednym zadaniu nie mieściły się w 15 min
+        czesc: [walka, reszta]   # razem = „wszystko”; w jednym zadaniu trwałyby ponad 20 min
     defaults:
       run:
         working-directory: mariner/game/testy

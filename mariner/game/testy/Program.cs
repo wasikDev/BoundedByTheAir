@@ -57,6 +57,8 @@ static class Program
             ["kotwica"] = KotwicaTest,
             ["ponton"] = PontonTest,
             ["awaryjne"] = AwaryjneTest,
+            ["toniecie"] = () => ToniecieTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok)),   // tonący samolot, tratwa z ludźmi, lina kotwiczna
+            ["toniecie_tabela"] = () => ToniecieTest.Uruchom(geo, (co, ok, ile) => Spr($"{co}: {ile}", ok), true),   // na żądanie
             ["naprawa"] = () => NaprawaTest.Uruchom(),   // naprawa krok po kroku
             ["wrog"] = () => WrogTest.Uruchom(geo),
             ["wrog_taktyka"] = () => WrogTaktykaTest.Uruchom(geo),
@@ -118,7 +120,7 @@ static class Program
         var walka = new HashSet<string> { "wrog", "wrog_taktyka", "uzbrojenie", "obrona", "okret_blisko", "boty", "boty_celnosc" };
         bool Calosc(string k) => co == "wszystko" || co == "walka" && walka.Contains(k) || co == "reszta" && !walka.Contains(k);
         foreach (var kv in t)
-            if ((Calosc(kv.Key) && kv.Key != "odsluch" && kv.Key != "silnik_podglad" && kv.Key != "przebieg" && kv.Key != "bot_pilot_ziarna" && kv.Key != "woda_ruch_tabela" && kv.Key != "burza_tabela" && kv.Key != "zbiorniki_walka" && !kv.Key.StartsWith("zlom_lot_") && !kv.Key.StartsWith("autopilot_")) || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
+            if ((Calosc(kv.Key) && kv.Key != "odsluch" && kv.Key != "silnik_podglad" && kv.Key != "przebieg" && kv.Key != "bot_pilot_ziarna" && kv.Key != "woda_ruch_tabela" && kv.Key != "burza_tabela" && kv.Key != "toniecie_tabela" && kv.Key != "zbiorniki_walka" && !kv.Key.StartsWith("zlom_lot_") && !kv.Key.StartsWith("autopilot_")) || co == kv.Key) { Console.WriteLine($"=== {kv.Key} ==="); kv.Value(); }
         bledy += ZbiornikiTest.Bledy + SystemyTest.Bledy + AwarieFTest.Bledy + UstawieniaTest.Bledy;
         bledy += PrzegladFizykiTest.Bledy + EmocjeTest.Bledy + KuchniaTest.Bledy;
         bledy += OmowienieTest.Bledy + ZimnyTest.Bledy + MorseTest.Bledy + NasluchTest.Bledy + KmTest.Bledy + NapedWiezyTest.Bledy + WrogTest.Bledy + UzbrojenieTest.Bledy + StartKadlubTest.Bledy + PostawaTest.Bledy + RzutTest.Bledy + GlosyTest.Bledy + InterkomGlosTest.Bledy + PrzelacznikiTest.Bledy + BotyTest.Bledy + AtoleTest.Bledy + MisjaCalaTest.Bledy + RanyTest.Bledy + WlazyTest.Bledy + PozaSamolotemTest.Bledy + ProwadzenieTest.Bledy + ObronaTest.Bledy + NaprawaTest.Bledy + BazaTest.Bledy;

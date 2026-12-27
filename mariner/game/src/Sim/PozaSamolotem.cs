@@ -54,11 +54,11 @@ public readonly record struct Rama(W3 Poz, Kw Q, W3 Cm, W3 V)
 
 public class PozaSamolotem
 {
-    public enum Stan { Wewnatrz, Stoi, Spada, Plywa, NaLadzie }
+    public enum Stan { Wewnatrz, Stoi, Spada, Plywa, NaLadzie, Tratwa }
 
     // postawa w sieci (InfoGracza.Postawa); 0–9 zajmuje PostawaZalogi.Kod
     public const byte KodStoi = 10, KodLowi = 11, KodPlywa = 12, KodRyba = 13;   // 13: stoi i trzyma rybę
-    public const byte KodSpada = 14, KodSpadochron = 15, KodLad = 16;   // 12, 14–16: położenie w świecie (InfoGracza.Srodek), nie w układzie samolotu
+    public const byte KodSpada = 14, KodSpadochron = 15, KodLad = 16, KodTratwa = 17;   // 12, 14–16: położenie w świecie (InfoGracza.Srodek), nie w układzie samolotu
     public static bool KodSwiata(byte kod) => kod is KodPlywa or >= KodSpada;
 
     public const double Chod = 1.2;              // m/s, mokra blacha — wolniej niż w kadłubie (1,4)
@@ -91,7 +91,7 @@ public class PozaSamolotem
     /// <summary>Wiatr na wysokości [m/s] i wysokość lądu albo rafy nad poziomem morza (null = głęboka woda).</summary>
     public Func<double, W3> Wiatr = _ => W3.Zero;
     public Func<double, double, double?> Lad = (_, _) => null;
-    public bool WSwiecie => S is Stan.Spada or Stan.Plywa or Stan.NaLadzie;
+    public bool WSwiecie => S is Stan.Spada or Stan.Plywa or Stan.NaLadzie or Stan.Tratwa;
     bool zGory;                  // zerwany z grzbietu albo skrzydła: ślizga się po poszyciu, dopóki nie minie samolotu
     public W3 M;                 // stopy (Stoi) — układ modelu; w wodzie i w powietrzu przeliczane z Swiat
     public W3 Swiat;             // Spada: stopy, Plywa: punkt na powierzchni przy głowie; świat
@@ -135,7 +135,7 @@ public class PozaSamolotem
         WlazZalogi? best = null; double bd = 1e9;
         foreach (var w in Wlazy)
         {
-            if (S is Stan.Stoi && w.DoWody || S is Stan.Plywa or Stan.NaLadzie && !w.DoWody || S == Stan.Spada) continue;
+            if (S is Stan.Stoi && w.DoWody || S is Stan.Plywa or Stan.NaLadzie && !w.DoWody || S is Stan.Spada or Stan.Tratwa) continue;
             var c = S == Stan.Wewnatrz ? w.Wewn : w.Zewn;
             double dx = stopy.X - c.X, dz = stopy.Z - c.Z, d = Math.Sqrt(dx * dx + dz * dz);
             if (S == Stan.Wewnatrz && Math.Abs(stopy.Y - c.Y) > (lezy ? 1.8 : 0.5)) continue;
@@ -206,6 +206,12 @@ public class PozaSamolotem
     /// <summary>Stoi w motorówce (Sim/Rejs.cs): stopy tam, gdzie pokład, bez własnego ruchu.</summary>
     public void Wioz(W3 stopy, Rama r) { S = Stan.NaLadzie; V = W3.Zero; Swiat = stopy; M = r.Model(stopy); Droga = Plusk = Uderzenie = PrzeciazenieLinek = 0; Zrzucony = false; }
 
+    /// <summary>Siedzi w tratwie (Gra/GraTratwa.cs): biodra w świecie, bez własnego ruchu.</summary>
+    public void WTratwie(W3 biodra, Rama r) { S = Stan.Tratwa; V = W3.Zero; Swiat = biodra; M = r.Model(biodra); Linka = zGory = false; Droga = Plusk = Uderzenie = PrzeciazenieLinek = 0; Zrzucony = false; }
+
+    /// <summary>W wodzie w punkcie świata (tratwa odpłynęła spod człowieka).</summary>
+    public void DoWody(W3 s, Rama r) { Reset(); S = Stan.Plywa; Swiat = s; M = r.Model(s); }
+
     /// <summary>Próby i zrzuty: w powietrzu w punkcie m układu modelu, z czaszą otwartą albo bez.</summary>
     public void PostawWPowietrzu(W3 m, bool czasza, Rama r)
     {
@@ -230,7 +236,7 @@ public class PozaSamolotem
     public void Krok(double dt, Rama r, W3 ruch, bool skok, bool szybko, double mnoznik, Func<double, double, double> woda)
     {
         Plusk = Uderzenie = PrzeciazenieLinek = 0; Zrzucony = false; Droga = 0;
-        if (S == Stan.Wewnatrz || dt <= 0) return;
+        if (S is Stan.Wewnatrz or Stan.Tratwa || dt <= 0) return;
         if (S == Stan.Stoi) KrokStoi(dt, r, ruch, skok, mnoznik, woda);
         else if (S == Stan.Spada) KrokSpada(dt, r, ruch, mnoznik, woda);
         else if (S == Stan.NaLadzie) KrokLad(dt, r, ruch, szybko, mnoznik, woda);
@@ -385,5 +391,5 @@ public class PozaSamolotem
     }
 
     /// <summary>Kod postawy do sieci (0 = w środku).</summary>
-    public byte Kod(bool lowi) => S switch { Stan.Wewnatrz => 0, Stan.Plywa => KodPlywa, Stan.NaLadzie => KodLad, Stan.Spada => Otwarty ? KodSpadochron : KodSpada, _ => lowi ? KodLowi : KodStoi };
+    public byte Kod(bool lowi) => S switch { Stan.Wewnatrz => 0, Stan.Plywa => KodPlywa, Stan.NaLadzie => KodLad, Stan.Tratwa => KodTratwa, Stan.Spada => Otwarty ? KodSpadochron : KodSpada, _ => lowi ? KodLowi : KodStoi };
 }

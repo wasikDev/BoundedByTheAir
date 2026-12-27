@@ -116,9 +116,9 @@ public partial class Systemy
         int ileWyc = (Wycieraczka[0] ? 1 : 0) + (Wycieraczka[1] ? 1 : 0);
         Mokro = Math.Max(0, Mokro - dt * (ileWyc * 0.25 + (wLocie && !chmura && deszcz < 0.02 ? 0.0018 * Math.Max(0, s.IasKt - 45) : 0) + 0.005));
         if (chmura && tPowC < 1 && wLocie) Szron = Math.Min(1, Szron + dt / 70);
-        if (NagrzewnicaPracuje && Wentylacja) Szron = Math.Max(0, Szron - dt / 60 * (0.2 + 0.4 * K.W[i_("NAWIEW_L")] + 0.4 * K.W[i_("NAWIEW_P")]));   // kratki CABIN AIR kierują ciepłe powietrze na szyby (C)
+        if (NagrzewnicaPracuje && Wentylacja) Szron = Math.Max(0, Szron - dt / 60 * (0.2 + 0.8 * K.W[i_("NAWIEW_P")]));   // otwarty wywietrznik kieruje ciepłe powietrze na szyby (C)
         else if (tPowC > 2) Szron = Math.Max(0, Szron - dt / 150);
-        if (Szron > 0.5) Melduj("szron_szyba", "Pilot: szyby zaszronione, nic nie widać — mechanik: nagrzewnica i wentylacja, u pilotów nawiewy CABIN AIR otwarte.", 120);
+        if (Szron > 0.5) Melduj("szron_szyba", "Pilot: szyby zaszronione, nic nie widać — mechanik: nagrzewnica i wentylacja, a wywietrznik na prawej burcie otwarty.", 120);
 
         // ---------- rurka Pitota ----------
         bool lodPitot = chmura && tPowC < 1 && wLocie;

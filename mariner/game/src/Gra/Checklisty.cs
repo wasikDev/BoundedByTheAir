@@ -55,6 +55,7 @@ public partial class Checklisty : CanvasLayer
             ---
             BOMBY: klucz w gnieździe bomb (pulpit 32) = uzbrojone.
             Zrzut salwą: gałka awaryjnego zrzutu (tablica 24).
+            RACK LOCK (tablica 18) w górę = UNLOCK, inaczej nic nie spadnie.
             Bez klucza bomby spadają na bezpiecznik.
             Zrzut z celownika: bombardier przygotowuje tablicę bomb.
             """),
@@ -70,7 +71,7 @@ public partial class Checklisty : CanvasLayer
         ("PULPIT: SZYBY, ŁĄCZNOŚĆ, ŚWIATŁA", """
             SZYBY: wycieraczki WYCIER L/P zbierają wodę (rozbieg, chmura,
               deszcz); w chmurze poniżej 0 °C szron: mechanik włącza
-              nagrzewnicę, u nas otwarte nawiewy CABIN AIR
+              nagrzewnicę, u nas otwarty wywietrznik na prawej burcie
             PITOT: w chmurze poniżej 0 °C zamarza, prędkościomierz kłamie;
               PITOT HEATER LEFT i RIGHT (pulpit 25) wciśnięte
             ŁĄCZNOŚĆ ATA (pulpit 2): TRANS. POWER ON, VOICE;

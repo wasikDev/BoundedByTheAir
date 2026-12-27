@@ -35,42 +35,16 @@ def R(punkt, kier, gora, teksty, szer=None, wys=None, dx=0, dy=0, wolna=False):
     wpisy.append(dict(typ="R", p=punkt, kier=kier, gora=gora, t=teksty, szer=szer, wys=wys, dx=dx, dy=dy, wolna=wolna))
 
 # Pulpit i tabliczka BOMB BAY DOORS / BOMB JETTISON mają napisy we własnej teksturze: pulpit_osprzet.py.
-# ---- tablica przyrządów (rys. 15 poz. 4–6, 13, 19, 20, 26, 27, 29)
-E("RA_PROG", 0, -47, "RADIO ALT. LIMIT", 3.8, TAB)
-E("RA_ZAKRES", 0, -47, "RANGE 400 - 4000 FT", 3.4, TAB)
-E("BARO_L", 10, -20, "BARO SET", 3.2, TAB); E("BARO_P", -28, 0, "BARO|SET", 3.2, TAB)
-E("ZEGAR", 4, -16, "CLOCK SET", 3.2, TAB)
-E("KURS_AP", 0, -18, "COURSE SET", 3.0, TAB)
-E("AP_KLATKA_K", 0, -26, "COURSE GYRO CAGE", 3.4, TAB); E("AP_KLATKA_H", 0, -26, "BANK & CLIMB CAGE", 3.4, TAB)
-for i, k in enumerate(("AILERON", "ELEVATOR", "RUDDER")): E(f"AP_ZAWOR_{i+1}", 0, -23, k, 3.4, TAB)
-E("AP_ZAWOR_2", 0, -36, "SERVO SPEED VALVES", 3.8, TAB)
-# duże tabliczki modelu: treść z AN 01-35ED-1 (rozdz. II, pkt 4, 9, 17, 18 i autopilot); układ i podział na tabliczki przypuszczalne
-P(-0.56, 3.186, 2.713, 78, 24, (0, "MAX. SPEED|<52000 LB|<56000 LB|<FLAPS DOWN", 4.0), (0, "|>210 KTS|>195 KTS|>108 KTS", 4.0), n=TAB)
-P(-0.568, 2.932, 2.748, 110, 55, (0, "TAKE-OFF CHECK LIST", 4.6, 22.5), (0, "<1 C.G. NOT FORWARD OF 28% M.A.C.|<2 MOORING GEAR SECURED|<3 BOMBSIGHT DOORS, HATCHES CLOSED"
-  "|<4 FLYING CONTROLS UNLOCKED|<5 PROPS AUTO 2800 RPM, FULL INC.|<6 CIRCUIT BREAKERS CHECKED|<7 FLAPS 30, TABS E 4-5 UP, R 2 RIGHT|<8 CREW AT STATIONS, BELTS FASTENED", 4.0, -4), n=TAB)
-P(-0.452, 2.932, 2.748, 100, 55, (0, "LANDING CHECK LIST", 4.6, 22.5), (0, "<1 BOMBSIGHT DOORS LOCKED|<2 WATERTIGHT DOORS CLOSED|<3 WING FLAPS DOWN AS DESIRED"
-  "|<4 PROPS AUTO 2250 RPM|<5 CREW AT STATIONS, BELTS ON|<6 TRAILING ANTENNA IN, LOCKED|<7 DRIFTMETER RETRACTED|<8 GUNS, HATCHES, BOMB DOORS", 4.0, -4), n=TAB)
-P(-0.444, 3.04, 2.733, 94, 38, (0, "CAUTION", 5.0, 12.5), (0, "DO NOT TAKE OFF WITH|CENTER OF GRAVITY FORWARD|OF 28 PERCENT M.A.C.", 4.2, -4), n=TAB)
-P(-0.346, 3.04, 2.733, 68, 61, (0, "WARNING", 5.0, 23), (0, "ACROBATIC MANEUVERS|PROHIBITED| |BANKS UP TO 60 DEG|TO 48000 LB. ABOVE|48000 LB GENTLE|TURNS ONLY", 4.0, -5), n=TAB)
-P(0.129, 3.176, 2.714, 42, 45, (0, "AUTO PILOT", 4.0, 17.5), (0, "VACUUM|3.5 - 5 IN. HG|OIL 140 LB|SERVO VALVES|1 - 3 TURNS|ALIGN, ENGAGE", 3.4, -4), n=TAB)
-P(0.272, 3.18, 2.714, 77, 20, (0, "RAISE FLAPS AT 105 KTS|CLIMB AT 120 KTS", 4.2), n=TAB)
-P(0.395, 3.001, 2.739, 95, 23, (0, "DO NOT LOWER WING FLAPS|ABOVE 108 KNOTS I.A.S.", 4.6), n=TAB)
-# ---- trymery (rys. 14)
-W_DOL, DZIOB = (0, -1, 0), (0, 0, -1)
-R((-0.165, 3.4, 3.582), W_DOL, DZIOB, [(0, "ELEVATOR|TAB", 5.0)]); R((0.155, 3.4, 3.582), W_DOL, DZIOB, [(0, "RUDDER|TAB", 5.0)])
-R((-0.036, 3.4, 3.46), W_DOL, DZIOB, [(0, "AILERON|TAB", 3.4)], dy=-12, wolna=True)
+# Tablica przyrządów od 2026-12-27 też ma własne tabliczki: tablica_3d.py.
+# Trymery, burty i sufit: boki_3d.py.
 # ---- kwadrant sufitowy (rys. 22)
 W_GORE, RUFA = (0, 1, 0), (0, 0, 1)
 for i, x in ((1, -0.036), (2, 0.036)):
-    R((x, 3.8, 3.253), W_GORE, RUFA, [(0, f"ARA RECEIVER {i}", 4.6)], szer=70, wys=11)
-UKOS, UG = (0, 0.447, -0.894), (0, 0.894, 0.447)
-R((0, 4.091 - 0.179, 3.330 + 0.358), UKOS, UG, [(-60, "PROP L", 3.6), (-21, "THROTTLE L", 3.6), (21, "THROTTLE R", 3.6), (60, "PROP R", 3.6)], szer=152, wys=7)
+    R((x, 3.8, 3.680), W_GORE, RUFA, [(0, f"ARA RECEIVER {i}", 4.6)], szer=70, wys=11)
 R((-0.4, 3.99, 3.405), (1, 0, 0), (0, 1, 0), [(0, "FRICTION|RELEASE", 3.4)]); R((0.4, 3.99, 3.405), (-1, 0, 0), (0, 1, 0), [(0, "FRICTION|ADJUST", 3.4)])
 # ---- ściany boczne (rys. 18, 19)
-for z, st, tecz in ((-1, "STACJA_L", "DATA CASE"), (1, "STACJA_P", "MAP CASE")):
+for z, tecz in ((-1, "DATA CASE"), (1, "MAP CASE")):
     k, g = (z, 0, 0), (0, 1, 0)
-    wpisy.append(dict(typ="B", id=st, dx=0, dy=0, kier=k, gora=g, t=[(0, "INTERPHONE VOLUME", 3.2)], poz=(0, -0.035)))
-    wpisy.append(dict(typ="B", id="REFL_L" if z < 0 else "REFL_P", dx=0, dy=0, kier=k, gora=g, t=[(0, "SPOTLIGHT", 4.5)], poz=(0, -0.041)))
     R((z * 0.8, 2.655, 3.49), k, g, [(0, tecz, 9.0)])                       # przód teczki, pod wiekiem
 IFF = (0.8, -0.6, 0)
 for i, t in enumerate(("I.F.F.|POWER", "I.F.F.|TRANSMIT", "DESTRUCT")):

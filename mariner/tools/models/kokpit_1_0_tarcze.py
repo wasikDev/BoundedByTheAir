@@ -1,4 +1,5 @@
-"""Atlas tarcz przyrządów kokpitu 1.0 (4096 × 4096, komórki 672 px, margines 16 px, numer komórki = numer przyrządu z rys. 15).
+"""Atlas tarcz przyrządów kokpitu 1.0 (4096 × 4096, komórki 672 px, margines 16 px, numer komórki = numer przyrządu z rys. 15 PBM-5;
+komórki 18 i 25 po usuniętych zegarach zajmują synchroskop i prawy obrotomierz, zob. tablica_3d.py).
 
 Wygląd (barwy, grubości kresek, farba fluorescencyjna) wzięty z atlasu „Cabin1_Scales” od GPT, ale SKALE są policzone z tych samych
 wzorów, którymi gra ustawia wskazówki (game/src/Gra/Kokpit.cs: KatIas, KatVsi, PokazPrzyrzady). Atlas GPT miał inne zakresy
@@ -155,7 +156,7 @@ def rysuj(k):
     elif k == 7:
         silnik(t, (10, 75), (range(10, 76), range(10, 76, 5), range(10, 71, 10)), "MANIFOLD", "IN HG",
                ((28, 42, ZIEL), (42, 52.5, ZOLT)), (52.5,))
-    elif k == 8:
+    elif k in (8, 25):                                                             # lewy i prawy obrotomierz
         silnik(t, (0, 35), (range(36), range(0, 36, 5), range(0, 36, 5)), "TACHOMETER", "RPM × 100",
                ((16, 26, ZIEL), (26, 28, ZOLT)), (28,))
     elif k == 31:
@@ -170,14 +171,15 @@ def rysuj(k):
     elif k in (13, 19): wysokosciomierz(t)
     elif k in (16, 23): zakretomierz(t)
     elif k == 17: t.d.rectangle([124, 232, 548, 440], outline=KREM, width=10); t.napis(0, 0, "29.92", 112)
-    elif k == 18:
-        t.okrag(212, (170, 168, 139), 4)
-        for j in range(-3, 4):
-            for x, y in ((j * 58, 0), (0, j * 58)): t.d.ellipse([t.p(x - 7, y - 7), t.p(x + 7, y + 7)], fill=KREM)
-        t.napis(0, 237, "RADIO", 28, MIETA); t.napis(0, -236, "B E A M", 26)
-    elif k == 25:
-        t.okrag(300, KREM, 10)
-        for j in range(0, 360, 45): t.linia(*t.bieg(j, 280), *t.bieg(j, 201 if j % 90 == 0 else 255), KREM, 17)
+    elif k == 18:                                                                  # synchroskop (rys. 6 poz. 10): godz. 12 = obroty równe
+        t.obrys()
+        for a in range(-150, 151, 30):
+            if a: t.kreska(a, 26, MIETA, 5)
+        t.kreska(0, 70, KREM, 16)
+        for zn, n in ((-1, "SLOW"), (1, "FAST")):
+            t.luk(212, *sorted((zn * 28, zn * 92)), KREM, 9); x, y = t.bieg(zn * 100, 212)
+            t.d.polygon([t.p(x, y + 26), t.p(x - 20, y - 14), t.p(x + 20, y - 14)], fill=KREM); t.napis(zn * 118, 6, n, 44)
+        t.napis(0, 128, "SYNCHROSCOPE", 26, MIETA); t.napis(0, 170, "U.S. NAVY", 18, SZARY)
     elif k == 30:
         t.obrys(); t.skala(liniowo(-50, 50), range(-50, 51, 5), range(-50, 51, 25), range(-50, 51, 25), 284, 45); t.tytul("AIR TEMP", "°C")
     elif k == 33:

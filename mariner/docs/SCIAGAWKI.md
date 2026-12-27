@@ -125,7 +125,7 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 - Awaria silnika: chorągiewka (K), zapłon OFF (I), meldunek mechanika mówi, co się stało.
 - **Wysokościomierze**: przed startem nastaw ciśnienie z rozkazu (QNH) — wieża podaje je też na **ATA kanał 1** (TRANS. POWER ON, emisja VOICE, suwak interkomu 1, 2 albo 3).
 - **IFF** przed powrotem: przełącznik 1 i 2 ON, tryb = kod dnia z rozkazu — inaczej baza ogłasza alarm.
-- **W chmurze**: oba bezpieczniki PITOT HEATER wciśnięte (pulpit 25) i kratki CABIN AIR otwarte, a mechanik włącza nagrzewnicę, inaczej szron i martwy prędkościomierz. Wycieraczki (pulpit 5) przy rozbiegu.
+- **W chmurze**: oba bezpieczniki PITOT HEATER wciśnięte (pulpit 25) i wywietrznik na prawej burcie otwarty, a mechanik włącza nagrzewnicę, inaczej szron i martwy prędkościomierz. Wycieraczki (pulpit 5) przy rozbiegu.
 - **Klapy**: powyżej 110 kt zaczynają się niszczyć (115 kt po ok. 6 s, 125 kt po ok. 2 s) — chowajcie wcześnie.
 - **Interkom**: suwak na pulpicie 15 w położeniu 3 = obaj piloci mówią do załogi. RADIOMAN RECALL = brzęczyk u radiooperatora.
 - **Bombardowanie**: klucz bomb w gnieździe (pulpit 32); celownik i P.D.I. zasila bombardier (MASTER). Leć wg zegara P.D.I. (wskazówka w prawo = skręcaj w prawo).
@@ -262,6 +262,7 @@ Wyjść można zawsze: na wodzie i w locie, silniki i kotwica nie mają znaczeni
 - **E przy włazie** — wyjdź na skrzydło albo grzbiet kadłuba (kabina pilotów, przy dźwigarze, za skrzydłem) lub prosto do wody (właz burtowy przy strzelcach albo wejściowy w dziobie). E przy tym samym miejscu z zewnątrz — wejdź. Pokrywa otwiera się sama i zostaje otwarta: przed startem zamknij ją kliknięciem w uchwyt.
 - WASD chodzenie, **Spacja** skok; przy krawędzi skok do wody. Gdy samolot rozpędzi się powyżej ok. 15 kt, pęd powietrza cię zrywa.
 - **W wodzie:** WASD, Shift szybciej. Na pokład wraca się włazem burtowym za skrzydłem (E). Dalej niż 200 m od samolotu E wzywa ratowników.
+- **Tratwa:** wyrzuca ją klawisz 5 (piloci albo ten, kto stoi przy prawym włazie burtowym). **E** przy tym włazie albo w wodzie obok tratwy — wsiądź. **E** w tratwie — wróć na pokład.
 - **R** — linka ręczna. Przytrzymaj **LPM** i puść: rzut. Gdy bierze, kliknij LPM: zacięcie. Potem trzymaj LPM, żeby ciągnąć, i puść, gdy ryba odjeżdża, bo linka pęknie. Najlepiej bierze o świcie i o zmierzchu.
 
 ## Donoszenie amunicji (każdy, kto stoi)

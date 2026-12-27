@@ -25,7 +25,7 @@ public partial class Kokpit
         (Alarm.PradnicaL, "PIV_FE_SW_8", "", 0), (Alarm.PradnicaP, "PIV_FE_SW_25", "", 0), (Alarm.Prad, "PIV_FE_SW_23", "", 0),
         // tablica pilotów
         (Alarm.LadowanieL, "PIV_NEEDLE_07_a", "", -1), (Alarm.LadowanieP, "PIV_NEEDLE_07_a", "", 1),
-        (Alarm.ObrotyL, "PIV_NEEDLE_08_a", "", -1), (Alarm.ObrotyP, "PIV_NEEDLE_08_a", "", 1),
+        (Alarm.ObrotyL, "PIV_NEEDLE_08_a", "", 0), (Alarm.ObrotyP, "PIV_NEEDLE_08_b", "", 0),
         (Alarm.Predkosc, "PIV_NEEDLE_01", "", 0), (Alarm.Predkosc, "PIV_NEEDLE_12", "", 0), (Alarm.Podcisnienie, "PIV_NEEDLE_10", "", 0),
     };
 
