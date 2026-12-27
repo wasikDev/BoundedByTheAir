@@ -297,7 +297,7 @@ static class AwarieFTest
         (s, y) = Nowy(geo, true, 3000, 150);
         s.KlapyKat = 0.5; y.K.Ustaw(I("KLAPY"), 1); Krok(s, y, 8);
         S("klapy przy 150 kt: uszkodzone", y.Awarie.Contains(Awaria.KlapyUszkodzone) ? 1 : 0, 1, 1);
-        double kz = s.KlapyKat; y.K.Ustaw(I("BEZP25_1"), 1); y.K.Ustaw(I("KLAPY"), 0); Krok(s, y, 5);
+        double kz = s.KlapyKat; y.K.Ustaw(I("BEZP_KLAPY"), 1); y.K.Ustaw(I("KLAPY"), 0); Krok(s, y, 5);
         S("uszkodzone klapy się nie chowają", Math.Abs(s.KlapyKat - kz), 0, 0.001);
 
         Console.WriteLine("F13. radio: przegrzana lampa nadajnika i wymiana z zapasu");

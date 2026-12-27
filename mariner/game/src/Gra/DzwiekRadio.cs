@@ -34,14 +34,14 @@ public partial class Dzwiek
     }
 
     /// <summary>Co klatkę: tel z migawki, przyRadiu = gracz siedzi/stoi przy stanowisku radia, k = stan kabiny (pokrętła).</summary>
-    public void Radio(float[]? tel, bool przyRadiu, double dt, StanKabiny? k = null)
+    public void Radio(float[]? tel, bool przyRadiu, double dt, StanKabiny? k = null, float glosnosc = 1)
     {
         if (radioGracz == null) ZbudujRadio();
         if (radioWyj == null || tel == null || tel.Length < Tel.Ile) return;
         // zegar misji z telemetrii, wygładzony między migawkami (Morse potrzebuje równego czasu)
         double zt = tel[Tel.Zegar];
         if (Math.Abs(zegarRadia - zt) > 0.4) zegarRadia = zt;   // zegarRadia = czas następnej próbki
-        double cel = przyRadiu ? 1 : 0;
+        double cel = przyRadiu ? glosnosc : 0;
         sluchawki = przyRadiu;
 
         // --- zasilanie odbiorników i nadajnika (z kabiny, gdy jest; inaczej z samego szumu) ---

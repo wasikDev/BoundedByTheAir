@@ -39,9 +39,9 @@ static class InterkomGlosTest
         y.PoUstawieniu(s, false);
         var k = y.K;
         void U(string id, float v) => k.Ustaw(Kabina.I(id), v);
-        U("BEZP12_2", 0);
+        U("FE_OBW_D9", 0);
         Spr("bez bezpiecznika: nie nadaje i nie słyszy", InterkomGlos.BrakNadawania(k, "radio", 24) != "" && InterkomGlos.Slyszalnosc(k, "radio", 24) == 0);
-        U("BEZP12_2", 1);
+        U("FE_OBW_D9", 1);
         Spr("bez napięcia: nie nadaje", InterkomGlos.BrakNadawania(k, "radio", 0) != "");
         Spr("radio z prądem: nadaje, słyszy 0,8", InterkomGlos.BrakNadawania(k, "radio", 24) == "" && Math.Abs(InterkomGlos.Slyszalnosc(k, "radio", 24) - 0.8f) < 0.01f);
         Spr("niesiedzący: nie nadaje", InterkomGlos.BrakNadawania(k, "", 24) != "");

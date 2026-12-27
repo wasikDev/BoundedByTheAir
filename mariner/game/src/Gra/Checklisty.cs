@@ -43,7 +43,7 @@ public partial class Checklisty : CanvasLayer
             """),
         ("ATAK TORPEDOWY / ZRZUT", """
             Torpedy zrzucają PILOCI, bomby bombardier.
-            1. Przelicznik torpedowy (pulpit 19) ON, kamera (pulpit 33) ON
+            1. Przelicznik torpedowy (pulpit 19) na ON, kamera (pulpit 33) ON
             2. Klucz odpalania w gnieździe torpedy (pulpit 13)
             3. Podejście z burty celu, zrzut z 900–1500 m;
                celować przed dziób okrętu (wiersz TY podaje kąt)
@@ -67,19 +67,21 @@ public partial class Checklisty : CanvasLayer
             """),
         ("PULPIT: SZYBY, ŁĄCZNOŚĆ, ŚWIATŁA", """
             SZYBY: wycieraczki WYCIER L/P zbierają wodę (rozbieg, chmura,
-              deszcz); w chmurze poniżej 0 °C szron — grzanie szyb pulpit 12
-              (BEZP12_5) albo nagrzewnica mechanika
-            PITOT: w chmurze poniżej 0 °C zamarza — grzanie BEZP12_7;
-              prędkościomierz kłamie = Pitot
-            ŁĄCZNOŚĆ ATA (pulpit 2): radio pilota BEZP12_4, głośność > 5 %;
+              deszcz); w chmurze poniżej 0 °C szron: mechanik włącza
+              nagrzewnicę, u nas otwarte nawiewy CABIN AIR
+            PITOT: w chmurze poniżej 0 °C zamarza, prędkościomierz kłamie;
+              PITOT HEATER LEFT i RIGHT (pulpit 25) wciśnięte
+            ŁĄCZNOŚĆ ATA (pulpit 2): TRANS. POWER ON, VOICE;
               kanał 1 wieża (QNH, zgoda), 2 patrol, 3 tender (boja), 4 awaryjny
-            INTERKOM: BEZP12_2; przycisk = brzęczyk u całej załogi
+            INTERKOM (pulpit 15), suwak: 1 = ja na ATA, 2 = drugi pilot na ATA,
+              3 = obaj interkom i ATA, 4 = sam interkom;
+              RADIOMAN RECALL wzywa radiooperatora
             IFF przed powrotem (25 Mm od bazy): zasilanie, nadawanie,
               tryb = kod dnia z rozkazu — bez odpowiedzi alarm bazy
-            ŚWIATŁA: cumownicze (11) przy podejściu do boi, reflektory
-              lądowania 1–2 (20 A każdy)
-            WYŁĄCZNIKI D8–D10 (mechanik): celownik/P.D.I., ATA/interkom,
-              grzanie szyb — gdy nic nie działa, sprawdź je
+            ŚWIATŁA (pulpit 18): reflektory lądowania DOWN (wysuwają się,
+              20 A każdy), RUN. LIGHTS BRIGHT/DIM, na boi ANCHOR
+            U MECHANIKA: RADIO POWER, obwody D8 (celownik), D9 (interkom,
+              ATA), D10 (Pitot, wycieraczki, gniazda) — gdy nic nie działa
             """),
         ("AWARIE", """
             SILNIK STAJE: gaz zamknąć, CHORĄGIEWKA (osłona, pulpit 17/21),
@@ -175,7 +177,7 @@ public partial class Checklisty : CanvasLayer
     {
         ("ATAK BOMBAMI", """
             Zrzucasz BOMBY. TORPEDY: piloci (pulpit 13 i 14)
-            1. Piloci: CELOWNIK (35), P.D.I. (34), klucz bomb (32)
+            1. MASTER ON zasila celownik i P.D.I.; piloci: klucz bomb (32)
             2. Tablica z lewej: MASTER, STABILIZER, 4 szyny ON
             3. Dźwignia zamków w górę, FUSING na NOSE & TAIL
             4. Osłona w górę, BOMB RELEASE AUTO ON

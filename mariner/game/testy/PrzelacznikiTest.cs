@@ -31,16 +31,37 @@ static class PrzelacznikiTest
         void U(string id, float v) => y.K.Ustaw(I(id), v);
 
         // 1. wyłączniki obwodów D8–D10 odcinają odbiorniki pulpitu
-        U("CELOWNIK", 1); U("BEZP12_2", 1); U("WYCIER_L", 1); U("GNIAZDO", 1);
-        S("D8 ON: celownik zasilany", y.K.Wl(I("CELOWNIK")) ? 1 : 0, 1, 1);
-        U("FE_OBW_D8", 0); U("FE_OBW_D9", 0); U("FE_OBW_D10", 0);
-        S("D8 OFF: celownik odcięty", y.K.Wl(I("CELOWNIK")) ? 1 : 0, 0, 0);
-        S("D9 OFF: interkom odcięty", y.K.Wl(I("BEZP12_2")) ? 1 : 0, 0, 0);
+        U("BOM_GLOWNY", 1); U("WYCIER_L", 1); U("GNIAZDO_L", 1); Krok(s, y, 0.1);
+        S("D8 ON: celownik i P.D.I. zasilone z tablicy bomb", y.CelownikZasilony && y.PdiZasilony ? 1 : 0, 1, 1);
+        S("D9 ON: interkom działa", y.InterkomZasilony ? 1 : 0, 1, 1);
+        U("FE_OBW_D8", 0); U("FE_OBW_D9", 0); U("FE_OBW_D10", 0); Krok(s, y, 0.1);
+        S("D8 OFF: celownik odcięty", y.CelownikZasilony ? 1 : 0, 0, 0);
+        S("D9 OFF: interkom odcięty", y.InterkomZasilony ? 1 : 0, 0, 0);
         S("D10 OFF: wycieraczka odcięta", y.K.Wl(I("WYCIER_L")) ? 1 : 0, 0, 0);
-        S("D10 OFF: gniazdo odcięte", y.K.Wl(I("GNIAZDO")) ? 1 : 0, 0, 0);
-        U("FE_OBW_D8", 1); U("FE_OBW_D9", 1); U("FE_OBW_D10", 1);
-        S("D8 znów ON: celownik wraca", y.K.Wl(I("CELOWNIK")) ? 1 : 0, 1, 1);
+        S("D10 OFF: gniazdo odcięte", y.K.Wl(I("GNIAZDO_L")) ? 1 : 0, 0, 0);
+        S("D10 OFF: grzanie Pitota odcięte", y.K.Wl(I("BEZP_PITOT_L")) ? 1 : 0, 0, 0);
+        U("FE_OBW_D8", 1); U("FE_OBW_D9", 1); U("FE_OBW_D10", 1); Krok(s, y, 0.1);
+        S("D8 znów ON: celownik wraca", y.CelownikZasilony ? 1 : 0, 1, 1);
         S("D8–D10 nie są już martwe", Kabina.Def[I("FE_OBW_D8")].Nieaktywny ? 1 : 0, 0, 0);
+
+        // 1a. pulpit PBM-3D: światła za swoimi wyłącznikami, lampki paliwa, interkom, ATA
+        U("SWIATLA_7", 0); S("RUN. LIGHTS BRIGHT", Kabina.Swiatlo(y.K, 7), 1, 1);
+        U("SWIATLA_7", 2); S("RUN. LIGHTS DIM", Kabina.Swiatlo(y.K, 7), 0.05, 0.6);
+        U("BEZP_SWIATLA", 0); S("EXT. LIGHTS OFF gasi pozycyjne", Kabina.Swiatlo(y.K, 7), 0, 0); U("BEZP_SWIATLA", 1);
+        U("SWIATLA_1", 2); S("reflektor lądowania DOWN", Kabina.Swiatlo(y.K, 1), 1, 1);
+        U("BEZP_REFL", 0); S("LAND. LIGHTS OFF gasi reflektor", Kabina.Swiatlo(y.K, 1), 0, 0); U("BEZP_REFL", 1); U("SWIATLA_1", 1); U("SWIATLA_7", 1);
+        U("SWIATLA_3", 0); U("SWIATLA_4", 2); S("sekcja błyska przy FLASH", Kabina.Swiatlo(y.K, 3), -1, -1);
+        U("SWIATLA_4", 1); S("środkowy OFF gasi sekcję", Kabina.Swiatlo(y.K, 3), 0, 0); U("SWIATLA_4", 0); U("SWIATLA_3", 1);
+        double pal = y.ZbiornikGal[0]; y.ZbiornikGal[0] = 5; s.MasaPaliwaKg = y.SumaPaliwaKg; Krok(s, y, 0.1);
+        S("lampka lewego zbiornika skrzydła", y.LampkiPaliwa[0] && !y.LampkiPaliwa[2] ? 1 : 0, 1, 1); y.ZbiornikGal[0] = pal; s.MasaPaliwaKg = y.SumaPaliwaKg;
+        U("TEST_PALIWA", 1); Krok(s, y, 0.1); S("TEST zapala wszystkie osiem", Array.TrueForAll(y.LampkiPaliwa, l => l) ? 1 : 0, 1, 1); U("TEST_PALIWA", 0);
+        U("WOLANT_PRZYCISK_L", 1); U("ICS_SUWAK", 0); Krok(s, y, 0.1); S("suwak 1: pilot na radiostacji, nie na interkomie", y.IcsMowi & 1, 0, 0);
+        U("ICS_SUWAK", 2); Krok(s, y, 0.1); S("suwak 3: pilot na interkomie", y.IcsMowi & 1, 1, 1); U("WOLANT_PRZYCISK_L", 0);
+        int woln = y.IcsNr; U("ICS_PRZYCISK", 1); Krok(s, y, 0.1); S("RADIOMAN RECALL wzywa", y.IcsNr - woln, 1, 1); U("ICS_PRZYCISK", 0);
+        bool Ata() { y.Meldunki.Clear(); U("ATA_KANAL", 1); Krok(s, y, 1); return y.Meldunki.Exists(m => m.StartsWith("ATA 2")); }
+        U("ATA_EMISJA", 1); Krok(s, y, 241); S("ATA na CW: głosu nie słychać", Ata() ? 1 : 0, 0, 0);
+        U("ATA_EMISJA", 2); U("ICS_SUWAK", 3); S("ATA przy suwaku 4: cisza", Ata() ? 1 : 0, 0, 0);
+        U("ICS_SUWAK", 2); S("ATA na VOICE, suwak 3: patrol mówi", Ata() ? 1 : 0, 1, 1); U("ATA_KANAL", 0);
 
         // 2. radio: wtyczka PHONES i DZ AUDIO
         U("FE_AKU", 1); U("FE_RADIO", 1);

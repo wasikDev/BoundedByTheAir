@@ -13,10 +13,7 @@ Pulpit i tabliczka BOMB BAY DOORS / BOMB JETTISON mają od 2026-12-24 własne na
 ## Źródło i przypuszczenia
 Nazwy z legend AN 01-35ED-1 (rys. 14–16, 18, 19, 22). Zdjęcia w instrukcji nie pokazują treści większości tabliczek, więc
 brzmienie, skróty i miejsce napisów są przypuszczalne. Bez źródła jest też przypisanie (zgodne z działaniem w grze):
-- światła zewnętrzne 3–11 (SECTION, FORMATION, RUN LTS WING/TAIL, ANCHOR, BOW, TAXI, SIGNAL, MOORING),
-- wyłączniki pulpitu 12 (CABIN LIGHTS, INTERPHONE, RADAR ASG, RADIO XMTR, WINDSHLD HEAT, AUTO PILOT, PITOT HEAT) i 25
-  (WING FLAPS, FUEL PUMP L/R, ELEC INSTR.),
-- kolejność kolorów świateł rozpoznawczych, IFF (POWER, TRANSMIT, DESTRUCT, MODE).
+- IFF (POWER, TRANSMIT, DESTRUCT, MODE).
 
 ## Duże tabliczki na tablicy
 Treść z AN 01-35ED-1 (rozdz. II: listy przed startem i lądowaniem, pkt 17 „Diving”, manewry, wznoszenie, autopilot).
@@ -26,7 +23,7 @@ Zdjęcia nie pokazują, co było na tych tabliczkach, więc przypisanie treści 
 - To opis prawdziwego samolotu; model lotu w grze może mieć inne granice.
 
 ## Dźwigienki i klikanie
-Dźwigienki pulpitu stoją w modelu prosto, `Kokpit.Dzw` obraca je wokół osi X (ON i UP w górę). Punkt celowania leży 12 mm nad płytą
+Dźwigienki pulpitu stoją w modelu prosto, `Kokpit.Dzw` obraca je wokół osi X (ON i UP w górę), `DzwBok` na boki, `DzwKrzyz` w cztery strony (śmigła). Punkt celowania leży 12 mm nad płytą
 (`ChwytDzw`), bo przy punkcie na płycie kursor na czubku dźwigienki wychylonej w dół trafiał w sąsiednią. Kąty ±25° i 12 mm są dobrane.
 
 DATA CASE i MAP CASE są na przodzie teczek, pod wiekiem (miejsce przypuszczalne).

@@ -135,7 +135,7 @@ public partial class Systemy
             case Awaria.PozarZbiornikaL or Awaria.PozarZbiornikaP:   // próba (--awaria=): dziura i ogień naraz
                 int kz = a == Awaria.PozarZbiornikaL ? 0 : 1;
                 dziury[kz].Add((0.1, WZbiornik(RodzajBroni.Dzialko20).Wyciek, false)); ZapalZbiornik(kz); break;
-            case Awaria.KlapyUszkodzone: K.Ustaw(i_("BEZP25_1"), 0); Meldunki.Add($"Klapy uszkodzone przy {s.IasKt:F0} kt — zaklinowane na {s.KlapyKat * 100:F0}%!"); break;
+            case Awaria.KlapyUszkodzone: K.Ustaw(i_("BEZP_KLAPY"), 0); Meldunki.Add($"Klapy uszkodzone przy {s.IasKt:F0} kt — zaklinowane na {s.KlapyKat * 100:F0}%!"); break;
             case Awaria.PrzeciekKadluba: if (PrzeciekMiejsce < 0) Przebij(1, 6); break;
             case Awaria.LampaNadajnika: Meldunki.Add("Radio: nadajnik GO-9 nie daje prądu anteny — spaliła się lampa. Wymienić z zapasu (nadajnik OFF)."); break;
             case Awaria.OdbiornikRadia: OdbiornikZepsuty = los.Next(3); Meldunki.Add($"Radio: odbiornik {Radio.Odbiorniki[OdbiornikZepsuty]} zamilkł — lampa. Drugi odbiornik albo wymiana z zapasu."); break;
@@ -399,7 +399,7 @@ public partial class Systemy
         if (Awarie.Contains(Awaria.KlapyUszkodzone)) ster.Klapy = s.KlapyKat;
         else if (Pz("KLAPY_KORBA") > 0)
         {
-            bool silnik = prad && W("BEZP25_1") && Pz("KLAPY") != 1;
+            bool silnik = prad && W("BEZP_KLAPY") && Pz("KLAPY") != 1;
             if (K.Wl(i_("KLAPY_KORBA_KREC")))
             {
                 if (silnik) Melduj("korba", "Korba nie chodzi — przełącznik klap na pulpicie musi być OFF!", 10);

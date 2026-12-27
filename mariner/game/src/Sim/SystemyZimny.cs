@@ -13,8 +13,8 @@ public partial class Systemy
     {
         ZimnyStart(s);
         zimne.Clear(); zapisujZimne = true;
-        // pilot: zapłon OFF (ZimnyStart), radio pilota OFF, podświetlenie zgaszone, klapy OFF, przepustnice na IDLE
-        Z("RADIO_ZAS", 0); Z("PRZEP_L", 0.05f); Z("PRZEP_P", 0.05f); Z("KLAPY", 1);
+        // pilot: zapłon OFF (ZimnyStart), podświetlenie zgaszone, klapy OFF, przepustnice na IDLE
+        Z("PRZEP_L", 0.05f); Z("PRZEP_P", 0.05f); Z("KLAPY", 1);
         // mechanik: AN „przed włączeniem akumulatora upewnić się, że pozostałe wyłączniki szyny głównej są OFF”
         foreach (var S in new[] { "L", "P" })
         {
@@ -54,7 +54,7 @@ public partial class Systemy
     {
         foreach (int i in zimne) K.Ustaw(i, Kabina.Def[i].Domyslna);
         zimne.Clear();
-        foreach (var id in new[] { "FE_AKU", "FE_INWERTER", "FE_RADIO", "NAV_KOMPAS_ZAS", "RADAR_ANT", "RADIO_ZAS" }) K.Ustaw(Kabina.I(id), Kabina.Def[Kabina.I(id)].Domyslna);
+        foreach (var id in new[] { "FE_AKU", "FE_INWERTER", "FE_RADIO", "NAV_KOMPAS_ZAS", "RADAR_ANT" }) K.Ustaw(Kabina.I(id), Kabina.Def[Kabina.I(id)].Domyslna);
         for (int i = 1; i <= 12; i++) K.Ustaw(Kabina.I($"FE_SZYNA_{i}"), Kabina.Def[Kabina.I($"FE_SZYNA_{i}")].Domyslna);
         PoUstawieniu(s, powietrze);
         Napiecie = 28;
@@ -70,6 +70,7 @@ public partial class Systemy
         foreach (int n in new[] { 1, 2, 3, 4, 5, 6 }) if (!W($"FE_SZYNA_{n}")) { U($"FE_SZYNA_{n}", 1); szyny = true; }
         if (!W("FE_SZYNA_8")) { U("FE_SZYNA_8", 1); szyny = true; }   // oświetlenie przedziałów (bez niego w środku ciemno)
         if (szyny) zrobione.Add("szyny 1–6 i 8");
+        if (!W("FE_RADIO")) { U("FE_RADIO", 1); zrobione.Add("RADIO POWER"); }   // od pulpitu PBM-3D piloci nie mają własnego wyłącznika radia (ATA, ARA, IFF)
         if (Pogoda.Ciemno(Zegar) && Pz("FE_POKRETLO_37") != 1)
         {   // po zmroku: przedziały przyciemnione (DIM; RED dawał całe wnętrze na czerwono), podświetlenie tablicy i lampka mechanika (jasności zgadnięte)
             U("FE_POKRETLO_37", 1);

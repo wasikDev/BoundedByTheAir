@@ -1,21 +1,22 @@
-// Ostatnie „martwe” elementy pulpitu pilotów (2026-12-19): nadajnik ATA, interkom, IFF, wycieraczki i ogrzewanie szyb,
-// grzanie rurki Pitota, gniazda użytkowe (kombinezony grzewcze pilotów), oświetlenie kabiny (BEZP12_1),
+// Ostatnie „martwe” elementy pulpitu pilotów (2026-12-19): nadajnik ATA, interkom, IFF, wycieraczki i szron na szybach,
+// grzanie rurki Pitota, gniazda użytkowe (kombinezony grzewcze pilotów),
 // celownik bombowy bombardiera i wskaźnik P.D.I. pilotów. Liczy host; klienci dostają stan w telemetrii (Tel.Qnh…).
 //
 // Założenia gry (C), opis w docs/KOKPIT_GRA.md:
 // - ATA (pulpit 2): nadajnik-odbiornik głosowy pilotów, zasięg „na wzrok” (radiohoryzont, antena wieży 100 ft).
 //   Głos przez Discord, więc w grze mówi tylko druga strona: kanał 1 = wieża bazy (zgoda na start, wodowanie, ciśnienie
 //   QNH do wysokościomierzy), 2 = częstotliwość patrolu (ostrzeżenia), 3 = tender (boja), 4 = kanał awaryjny.
-//   Słyszą tylko piloci w fotelach, przy zasilaniu radia pilota (pulpit 6), BEZP12_4 i głośności > 5 %.
-// - Interkom (pulpit 15, RL-24 radia): przycisk wywołania / RL-24 = brzęczyk u całej załogi; rączka PULL / RL-24 trzymane =
-//   napis „mówi przez interkom” u innych (sam głos idzie przez Discord). Zasilanie: BEZP12_2. Głośność brzęczyka:
+//   Słyszą tylko piloci w fotelach, przy RADIO POWER i obwodzie D9 mechanika, TRANS. POWER ON, emisji VOICE i suwaku interkomu w położeniu 1–3.
+// - Interkom (pulpit 15, RL-24 radia): RADIOMAN RECALL wzywa radiooperatora (brzęczyk u niego, lampka na pulpicie), RL-24 i guzik bombardiera
+//   = brzęczyk u całej załogi; RL-24 trzymane = napis „mówi przez interkom” u innych. Zasilanie: obwód D9. Głośność brzęczyka:
 //   pilot ICS_1 × STACJA_L, drugi pilot ICS_2 × STACJA_P; bez wtyczki słuchawek (WTYK_TEL_*) cisza. Przycisk na wolancie
-//   (WOLANT_PRZYCISK_*) = nadawanie jak PULL, jeśli wtyczka mikrofonu (WTYK_MIC_*) jest w gnieździe.
+//   (WOLANT_PRZYCISK_*) = nadawanie, jeśli wtyczka mikrofonu (WTYK_MIC_*) jest w gnieździe, a suwak 1–4 (ICS_SUWAK, tabele na pulpicie)
+//   nie przełączył tego pilota na radiostację ATA. RECEIVER B (ODB_B) = odbiornik radiooperatora w słuchawkach pilotów, położenia 1–3.
 // - IFF: przełącznik 1 zasilanie, 2 nadawanie (odpowiedzi), tryb 1–4 = kod dnia z rozkazu, 3 DESTRUCT niszczy urządzenie.
 //   Wracając do bazy (od 25 Mm) baza sprawdza IFF: bez poprawnej odpowiedzi — alarm, tender gotowy do ognia.
-// - Szyby: woda z rozbryzgu przy rozbiegu i z chmur (wycieraczki zbierają), szron w chmurze poniżej 0 °C (BEZP12_5 grzanie szyb
-//   albo nawiew nagrzewnicy). Rurka Pitota w chmurze poniżej 0 °C zamarza bez grzania (BEZP12_7) — prędkościomierz kłamie.
-// - Celownik bombowy (pulpit 35 zasila celownik u bombardiera, pulpit 34 zasila P.D.I. u pilotów): bombardier (B przy swoim
+// - Szyby: woda z rozbryzgu przy rozbiegu i z chmur (wycieraczki zbierają), szron w chmurze poniżej 0 °C (zdejmuje go tylko
+//   nawiew nagrzewnicy mechanika). Każda rurka Pitota w chmurze poniżej 0 °C zamarza bez swojego grzania (BEZP_PITOT_L/P) — prędkościomierz kłamie.
+// - Celownik bombowy i P.D.I. zasila bombardier (MASTER ON na tablicy bomb, obwód D8): w PBM-3D miejsca po ich przełącznikach na pulpicie są zaślepione; bombardier (B przy swoim
 //   stanowisku) celuje na wodę i zaznacza cel (LPM; blisko okrętu — śledzi okręt). Celownik liczy punkt upadku bomby tym
 //   samym modelem, co lot bomb, pokazuje pilotom poprawkę kursu na P.D.I., sam otwiera drzwi komór na ok. 8 s przed
 //   zrzutem i daje impuls zrzutu, gdy punkt upadku dojdzie do celu. Tablica bomb musi być gotowa do zrzutu automatycznego
@@ -27,13 +28,13 @@ namespace Mariner.Sim;
 public partial class Systemy
 {
     public double Qnh => Misja.Qnh;
-    public double Pitot;                 // 0..1 zatkanie rurki Pitota lodem
+    public double Pitot, PitotP;         // 0..1 zatkanie lodem rurki lewej (prędkościomierz pilota) i prawej (drugiego pilota; podział zgadnięty)
     public double Zalewanie;             // 0..1: ile wody z zewnątrz (deszcz, chmura, bryzgi) leci teraz na szyby i przez dziury w nich
     public double Mokro, Szron;          // 0..1 woda i szron na przedniej szybie
     readonly UderzeniaDna dno = new();
     public bool[] Wycieraczka = new bool[2];
     public int IcsNr, IcsOd;             // licznik wywołań interkomem i kto wołał (0 piloci, 1 radio, 2 bombardier)
-    public int IcsMowi;                  // bity: 1 piloci (PULL), 2 radio (RL-24)
+    public int IcsMowi;                  // bity: 1 piloci (przycisk na wolancie), 2 radio (RL-24)
     public int IffStan;                  // 0 wył., 1 czuwa, 2 odpowiada (dobry kod), 3 zły kod, 4 zniszczony
     bool iffZniszczony, iffSprawdzony, iffAlarm;
     double iffCzeka;                     // s w zasięgu radaru bazy w drodze powrotnej
@@ -48,6 +49,11 @@ public partial class Systemy
     int ataEtap = -1, ataTender;
     readonly Random losPulpit = new(19);
 
+    /// <summary>Interkom: prąd i obwód D9 mechanika (na pulpicie PBM-3D nie ma dla niego wyłącznika).</summary>
+    public bool InterkomZasilony => Napiecie > 18 && Kabina.ObwodWl(K, Kabina.ObwInterkom);
+    /// <summary>Radio pilotów (ATA) i IFF: RADIO POWER i obwód D9 u mechanika.</summary>
+    public bool RadioPilotow => InterkomZasilony && K.Wl(i_("FE_RADIO"));
+
     // ---------- polecenie z celownika (Gra → host) ----------
     /// <summary>Kod argumentu: przesunięcie celu względem samolotu (X, Z w m, ±16 km); −1 = skasuj cel.</summary>
     public static int KodujCel(double dx, double dz)
@@ -59,7 +65,7 @@ public partial class Systemy
     public string UstawCelownik(int arg, Samolot s)
     {
         if (arg < 0) { CelownikMaCel = false; CelownikT = -1; return "Bombardier: cel skasowany."; }
-        if (!CelownikZasilony) return "Bombardier: celownik bez zasilania — pulpit 35 (CELOWNIK) u pilotów i prąd.";
+        if (!CelownikZasilony) return "Bombardier: celownik bez zasilania — MASTER ON na tablicy bomb, prąd i obwód D8 u mechanika.";
         double dx = (arg >> 15) - 16384, dz = (arg & 0x7FFF) - 16384;
         var c = new W3(s.Poz.X + dx, 0, s.Poz.Z + dz);
         celownikOkret = OdlOkretu(c, Misja.CelX, Misja.CelZ, Misja.CelKursDeg, ObronaOkretu.Dlugosc, ObronaOkretu.Szerokosc) < 120 && CelTonie < 1;
@@ -77,15 +83,14 @@ public partial class Systemy
         if (!pulpitInit) { poprzIcsPrz = K.Wl(i_("ICS_PRZYCISK")); poprzRl24 = K.Wl(i_("RL24_PTT")); poprzIff3 = K.Wl(i_("IFF_3")); pulpitInit = true; }
 
         // ---------- interkom ----------
-        bool ics = prad && K.Wl(i_("BEZP12_2"));
+        bool ics = InterkomZasilony;
         bool icsPrz = K.Wl(i_("ICS_PRZYCISK")), rl24 = K.Wl(i_("RL24_PTT"));
         if (ics && icsPrz && !poprzIcsPrz) { IcsNr++; IcsOd = 0; }
         if (ics && rl24 && !poprzRl24) { IcsNr++; IcsOd = 1; }
         bool icsBom = K.Wl(i_("BOM_IC_PRZYCISK"));
-        if (ics && icsBom && !poprzIcsBom) { IcsNr++; IcsOd = 2; }   // przycisk interkomu bombardiera (zasilanie jak reszta: BEZP12_2)
+        if (ics && icsBom && !poprzIcsBom) { IcsNr++; IcsOd = 2; }   // przycisk interkomu bombardiera (zasilanie jak reszta: obwód D9)
         poprzIcsPrz = icsPrz; poprzRl24 = rl24; poprzIcsBom = icsBom;
-        bool wolantMowi = K.Wl(i_("WOLANT_PRZYCISK_L")) && K.Wl(i_("WTYK_MIC_L")) || K.Wl(i_("WOLANT_PRZYCISK_P")) && K.Wl(i_("WTYK_MIC_P"));
-        IcsMowi = ics ? (K.Wl(i_("ICS_PULL")) || wolantMowi ? 1 : 0) | (rl24 ? 2 : 0) : 0;
+        IcsMowi = ics ? (Kabina.MowiInterkomem(K, "L") || Kabina.MowiInterkomem(K, "P") ? 1 : 0) | (rl24 ? 2 : 0) : 0;
 
         // ---------- szyby: woda, szron, wycieraczki ----------
         bool chmura = ChmuraCzas > 0;
@@ -110,29 +115,27 @@ public partial class Systemy
         for (int i = 0; i < 2; i++) Wycieraczka[i] = prad && K.Wl(i_(i == 0 ? "WYCIER_L" : "WYCIER_P"));
         int ileWyc = (Wycieraczka[0] ? 1 : 0) + (Wycieraczka[1] ? 1 : 0);
         Mokro = Math.Max(0, Mokro - dt * (ileWyc * 0.25 + (wLocie && !chmura && deszcz < 0.02 ? 0.0018 * Math.Max(0, s.IasKt - 45) : 0) + 0.005));
-        bool grzanieSzyb = prad && K.Wl(i_("BEZP12_5"));
         if (chmura && tPowC < 1 && wLocie) Szron = Math.Min(1, Szron + dt / 70);
-        if (grzanieSzyb) Szron = Math.Max(0, Szron - dt / 30);
-        else if (NagrzewnicaPracuje && Wentylacja) Szron = Math.Max(0, Szron - dt / 60 * (0.2 + 0.4 * K.W[i_("NAWIEW_L")] + 0.4 * K.W[i_("NAWIEW_P")]));   // kratki CABIN AIR kierują ciepłe powietrze na szyby (C)
+        if (NagrzewnicaPracuje && Wentylacja) Szron = Math.Max(0, Szron - dt / 60 * (0.2 + 0.4 * K.W[i_("NAWIEW_L")] + 0.4 * K.W[i_("NAWIEW_P")]));   // kratki CABIN AIR kierują ciepłe powietrze na szyby (C)
         else if (tPowC > 2) Szron = Math.Max(0, Szron - dt / 150);
-        if (Szron > 0.5) Melduj("szron_szyba", "Pilot: szyby zaszronione, nic nie widać — grzanie szyb (pulpit 12, BEZP12_5).", 120);
+        if (Szron > 0.5) Melduj("szron_szyba", "Pilot: szyby zaszronione, nic nie widać — mechanik: nagrzewnica i wentylacja, u pilotów nawiewy CABIN AIR otwarte.", 120);
 
         // ---------- rurka Pitota ----------
-        bool grzPitot = prad && K.Wl(i_("BEZP12_7"));
-        if (chmura && tPowC < 1 && wLocie && !grzPitot) Pitot = Math.Min(1, Pitot + dt / 90);
-        else if (grzPitot) Pitot = Math.Max(0, Pitot - dt / 20);
-        else if (tPowC > 2) Pitot = Math.Max(0, Pitot - dt / 120);
-        if (Pitot > 0.5) Melduj("pitot", "Pilot: prędkościomierz pokazuje bzdury — rurka Pitota zamarzła? (grzanie: pulpit 12, BEZP12_7)", 180);
+        bool lodPitot = chmura && tPowC < 1 && wLocie;
+        double Zatkanie(double z, bool grz) => lodPitot && !grz ? Math.Min(1, z + dt / 90) : grz ? Math.Max(0, z - dt / 20) : tPowC > 2 ? Math.Max(0, z - dt / 120) : z;
+        Pitot = Zatkanie(Pitot, prad && K.Wl(i_("BEZP_PITOT_L")));
+        PitotP = Zatkanie(PitotP, prad && K.Wl(i_("BEZP_PITOT_P")));
+        if (Math.Max(Pitot, PitotP) > 0.5) Melduj("pitot", $"{(Pitot > 0.5 ? "Pilot" : "Drugi pilot")}: prędkościomierz pokazuje bzdury — rurka Pitota zamarzła? (grzanie: wyłączniki PITOT HEATER, pulpit 25)", 180);
 
         // ---------- gniazda użytkowe: kombinezony grzewcze pilotów ----------
-        if (TempKabiny < 5 && CzasLotu > 0 && !(prad && K.Wl(i_("GNIAZDO"))))
+        if (TempKabiny < 5 && CzasLotu > 0 && !(prad && (K.Wl(i_("GNIAZDO_L")) || K.Wl(i_("GNIAZDO_P")))))
             Melduj("zimno_piloci", $"Piloci: {TempKabiny:F0}°C, ręce grabieją — kombinezony grzewcze do gniazd (pulpit 10).", 300);
 
         // ---------- IFF ----------
         bool iff3 = K.Wl(i_("IFF_3"));
         if (iff3 && !poprzIff3 && !iffZniszczony && prad) { iffZniszczony = true; Meldunki.Add("IFF: zapalnik DESTRUCT — huk pod pulpitem, urządzenie zniszczone (tak jak przed wodowaniem awaryjnym)."); }
         poprzIff3 = iff3;
-        bool iffZas = prad && K.Wl(i_("IFF_1")) && K.Wl(i_("BEZP12_4"));
+        bool iffZas = RadioPilotow && K.Wl(i_("IFF_1"));
         IffStan = iffZniszczony ? 4 : !iffZas ? 0 : !K.Wl(i_("IFF_2")) ? 1 : K.Poz(i_("IFF_TRYB")) + 1 == Misja.KodIff ? 2 : 3;
         double odlBazy = Math.Sqrt(s.Poz.X * s.Poz.X + s.Poz.Z * s.Poz.Z);
         bool wraca = Misja.Etap >= EtapMisji.Zameldowano && !Misja.AtakTrwa && wLocie;   // nie przy kontakcie: bliski sektor leży w zasięgu radaru bazy, a samolot dopiero leci na okręt
@@ -151,8 +154,7 @@ public partial class Systemy
         AtaKrok(dt, s, wLocie, odlBazy);
 
         // ---------- celownik bombowy i P.D.I. ----------
-        CelownikZasilony = prad && K.Wl(i_("CELOWNIK"));
-        PdiZasilony = prad && K.Wl(i_("PDI"));
+        CelownikZasilony = PdiZasilony = prad && TablicaBomb && Kabina.ObwodWl(K, Kabina.ObwCelownik);
         CelownikKrok(dt, s);
     }
 
@@ -162,7 +164,7 @@ public partial class Systemy
 
     void AtaKrok(double dt, Samolot s, bool wLocie, double odlBazy)
     {
-        bool slychac = Napiecie > 18 && K.Wl(i_("RADIO_ZAS")) && K.Wl(i_("BEZP12_4")) && K.Wart(i_("ATA_GLOS")) > 0.05f;
+        bool slychac = RadioPilotow && K.Wl(i_("ATA_ZAS")) && K.Poz(i_("ATA_EMISJA")) == 2 && Kabina.NaAta(K);
         int kanal = K.Poz(i_("ATA_KANAL")) + 1;
         // radiohoryzont: 1,23·(√h_samolotu + √h_anteny) Mm, wieża 100 ft, tender 60 ft
         double h = Math.Max(10, s.Poz.Y / Jedn.Ft);
@@ -273,7 +275,7 @@ public partial class Systemy
 
     void PulpitOdNowa()
     {
-        Pitot = Mokro = Szron = 0; iffZniszczony = iffSprawdzony = iffAlarm = false;
+        Pitot = PitotP = Mokro = Szron = 0; iffZniszczony = iffSprawdzony = iffAlarm = false;
         CelownikMaCel = false; CelownikT = -1; Pdi = 0; ataEtap = -1; ataTender = -1; ataCzas = 0; pulpitInit = false;
     }
 }

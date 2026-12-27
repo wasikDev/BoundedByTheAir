@@ -57,9 +57,9 @@ static class SystemyTest
         y.K.Ustaw(I("KLAPY"), 2); Krok(s, y, 6); y.K.Ustaw(I("KLAPY"), 1); double k1 = s.KlapyKat; Krok(s, y, 4);
         S("klapy ruszyły po DOWN (6 s)", k1, 0.3, 0.7);
         S("klapy stoją po OFF", Math.Abs(s.KlapyKat - k1), 0, 0.01);
-        y.K.Ustaw(I("BEZP25_1"), 0); y.K.Ustaw(I("KLAPY"), 0); Krok(s, y, 4);
+        y.K.Ustaw(I("BEZP_KLAPY"), 0); y.K.Ustaw(I("KLAPY"), 0); Krok(s, y, 4);
         S("klapy bez wyłącznika silnika nie chodzą", Math.Abs(s.KlapyKat - k1), 0, 0.01);
-        y.K.Ustaw(I("BEZP25_1"), 1); Krok(s, y, 12);
+        y.K.Ustaw(I("BEZP_KLAPY"), 1); Krok(s, y, 12);
         S("klapy schowane po skasowaniu wyłącznika", s.KlapyKat, 0, 0.02);
         // 3. chorągiewka przez osłonę
         y.K.Ustaw(I("CHOR_L"), 1); Krok(s, y, 1);
@@ -89,7 +89,7 @@ static class SystemyTest
         Krok(s, y, 2, false);
         y.UruchomSilnik(0, s); Krok(s, y, 8, false);
         S("bez zapłonu silnik nie zaskakuje", y.Dziala[0] ? 1 : 0, 0, 0);
-        y.K.Ustaw(I("ZAP_L"), 3); y.K.Ustaw(I("BEZP25_2"), 1);
+        y.K.Ustaw(I("ZAP_L"), 3);
         y.UruchomSilnik(0, s); Krok(s, y, 12, false);
         S("lewy pracuje po rozruchu", y.Dziala[0] ? 1 : 0, 1, 1);
         S("obroty jałowe po rozruchu", s.Silniki[0].ObrotySilnika, 450, 1100);

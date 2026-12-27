@@ -7,7 +7,7 @@ Kod: `src/Sim/KabinaBombardier.cs` (elementy), `src/Sim/SystemyBombardier.cs` (t
 
 ## Procedura
 
-Prąd na dziobie daje mechanik (szyna i obwód G7). Piloci: CELOWNIK (pulpit 35), P.D.I. (34), klucz bomb (32).
+Prąd na dziobie daje mechanik (szyna i obwód G7). Celownik i P.D.I. zasila MASTER i obwód D8 mechanika. Piloci: klucz bomb (pulpit 32).
 
 1. MASTER ON, STABIL. POWER ON.
 2. Szyny ON (lampki pokazują, gdzie wisi bomba), dźwignia zamków w górę (UNLOCK), BOMB FUSING na NOSE & TAIL.
@@ -75,4 +75,4 @@ Gdy czegoś brakuje, gra pisze czego (np. „brak: MASTER ON”). Awaryjny zrzut
 | `BOM_JB_WIEZYCZKA` | Zasilanie wieżyczki dziobowej (rys. 45) — *nieaktywny* | OFF / ON | ON |
 | `BOM_JB_GNIAZDO` | Gniazdo użytkowe nad drzwiami (rys. 45) — *nieaktywny* | OFF / ON | OFF |
 | `BOM_GLOSNOSC` | Interkom bombardiera — głośność | 0% … 100% | 60% |
-| `BOM_IC_PRZYCISK` | Interkom bombardiera — guzik CALL pod pokrętłem (brzęczyk u załogi, zasilanie BEZP12_2) | puszczony / wciśnięty | puszczony |
+| `BOM_IC_PRZYCISK` | Interkom bombardiera — guzik CALL pod pokrętłem (brzęczyk u załogi, zasilanie obwód D9) | puszczony / wciśnięty | puszczony |

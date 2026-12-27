@@ -1,5 +1,5 @@
 // Odbiorniki ARA pilotów (kwadrant sufitowy, 190–550 kHz) — słuchawki pilota i drugiego pilota (2026-12-19).
-// Zasilanie: szyna + RADIO_ZAS (pulpit 6), lampy grzeją się ok. 10 s. Słychać radiolatarnię bazy BZ (355 kHz, MCW, ton
+// Zasilanie: szyna + RADIO POWER mechanika (FE_RADIO), lampy grzeją się ok. 10 s. Słychać radiolatarnię bazy BZ (355 kHz, MCW, ton
 // ok. 1020 Hz) i telegrafię okrętu nieprzyjaciela (380–520 kHz, jeśli nadaje). Pasmo odbiornika ±3 kHz (założenie C).
 // Tryby ARA_n_B: CW = generator dudnień (gwizd ~800 Hz na nośnej), MCW i VOICE = ton modulacji.
 // Filtr pasma (pulpit 23): VOICE tłumi radiolatarnię (pasmo zasięgu 1020 Hz), RANGE tłumi resztę, BOTH przepuszcza wszystko.
@@ -29,7 +29,7 @@ public partial class Dzwiek
             araWyj = (AudioStreamGeneratorPlayback)araGracz.GetStreamPlayback();
         }
         if (araWyj == null || tel == null || tel.Length < Tel.Ile) return;
-        bool zas = tel[Tel.Napiecie] > 18 && k.Wl(Kabina.I("RADIO_ZAS"));
+        bool zas = tel[Tel.Napiecie] > 18 && k.Wl(Kabina.I("FE_RADIO"));
         araGrzanie = Math.Clamp(araGrzanie + (zas ? dt / 10 : -dt / 4), 0, 1);
         double zt = tel[Tel.Zegar];
         if (Math.Abs(araZegar - zt) > 0.4) araZegar = zt;

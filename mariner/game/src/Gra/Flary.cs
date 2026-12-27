@@ -32,7 +32,8 @@ public partial class Flary : Node3D
             bool wl = k.W[Kabina.I($"FLARY_{i + 1}")] > 0.5f;
             if (wl && !poprz[i] && !pierwszy)
             {
-                if (!prad) Komunikat = "Flara nie poszła — brak prądu (szyna, bezpiecznik 28-22 G13 u mechanika).";
+                if (!k.Wl(Kabina.I("BEZP_FLARY"))) Komunikat = "Flara nie poszła — wyłącznik FLARE RELEASE (pulpit 25) wysunięty albo obwód G13 u mechanika wyłączony.";
+                else if (!prad) Komunikat = "Flara nie poszła — brak prądu (szyna, bezpiecznik 28-22 G13 u mechanika).";
                 else if (Zostalo[i] <= 0) Komunikat = $"Wyrzutnia flar {i + 1} pusta.";
                 else { Zostalo[i]--; Zrzuc(pozSam, vSam); Komunikat = $"Flara {i + 1} zrzucona (zostało {Zostalo[i]})."; }
             }

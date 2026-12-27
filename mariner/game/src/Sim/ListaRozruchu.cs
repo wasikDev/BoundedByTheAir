@@ -95,8 +95,8 @@ public static class ListaRozruchu
     static readonly Krok[] pilot =
     {
         new("gałka PULL OFF wciśnięta (pulpit 1), wyłączniki pulpitu 12 i 25 wciśnięte",
-            new[] { Poz("ZAP_GL", 0, "gałka PULL OFF wciśnięta"), On("BEZP25_1", "wyłącznik 25-1"), On("BEZP25_4", "wyłącznik 25-4") }),
-        new("śmigła AUTO (pulpit 7 i 27), regulatory obrotów do przodu — INC RPM (kwadrant)",
+            new[] { Poz("ZAP_GL", 0, "gałka PULL OFF wciśnięta"), On("BEZP_KLAPY", "wyłącznik WING FLAP (pulpit 25)"), On("BEZP_PRZYRZ", "wyłącznik PILOT'S INDICATORS (pulpit 12)") }),
+        new("śmigła AUTOMATIC (pulpit 7 i 27, dźwigienki w górę), regulatory obrotów do przodu — INC RPM (kwadrant)",
             new[] { Poz("SMIG_TRYB_L", 2, "śmigło L AUTO"), Poz("SMIG_TRYB_P", 2, "śmigło P AUTO"), Min("OBR_L", 0.95f, "regulator obrotów L do przodu", 1f), Min("OBR_P", 0.95f, "regulator obrotów P do przodu", 1f) }),
         new("czekaj na prąd od mechanika (akumulatory, agregat); bez gracza-mechanika: zapłon BOTH i U — mechanik komputerowy zrobi resztę",
             new[] { PradOd("prąd na szynie (mechanik)") }, Silniki),
@@ -187,11 +187,11 @@ public static class ListaRozruchu
             new[] { new War("RADIO_ANTENA_WL", (k, w) => w.AntenaWl < 0.02 || w.BazaOdlM > 20000, "zwiń antenę wleczoną (bęben)", k => 0) }),
     };
 
-    static War RadarPrad() => Czekaj((k, w) => Prad(w) && W(k, "FE_SZYNA_10") && W(k, "BEZP12_3"), "mechanik: szyna 10; piloci: bezpiecznik radaru (pulpit 12)");
+    static War RadarPrad() => Czekaj((k, w) => Prad(w) && W(k, "FE_SZYNA_10"), "mechanik: szyna 10");
 
     static readonly Krok[] radar =
     {
-        new("mechanik: szyna 10 ON; piloci: bezpiecznik „radar ASG” (pulpit 12) wciśnięty", new[] { RadarPrad() }),
+        new("mechanik: szyna 10 ON", new[] { RadarPrad() }),
         new("POWER ON, SRCH, ANT. SCAN ROTATE — lampy grzeją się ok. 60 s",
             new[] { On("RADAR_ZAS", "POWER ON"), Poz("RADAR_TRYB", 0, "tryb SEARCH"), On("RADAR_ANT", "ANT. SCAN ROTATE") }),
         new("czekaj, aż lampy się nagrzeją (ok. 60 s)", new[] { Czekaj((k, w) => w.RadarGrzanie > 0.99, "lampy radaru się grzeją") }),
@@ -247,19 +247,17 @@ public static class ListaRozruchu
     // piloci: to, bez czego celownik i bomby nie działają (SystemyPulpit.cs)
     static readonly Krok[] pilotAtak =
     {
-        new("do ataku: CELOWNIK (pulpit 35), P.D.I. (34), klucz bomb w gnieździe (32)",
-            new[] { On("CELOWNIK", "CELOWNIK ON"), On("PDI", "P.D.I. ON"), On("KLUCZ_BOMB", "klucz bomb w gnieździe 32 (bez niego bomby nie wybuchają)") }),
+        new("do ataku: klucz bomb w gnieździe (pulpit 32); celownik i P.D.I. zasila bombardier ze swojej tablicy",
+            new[] { On("KLUCZ_BOMB", "klucz bomb w gnieździe 32 (bez niego bomby nie wybuchają)") }),
     };
 
     static readonly Krok[] torpeda =
     {
-        new("torpedy zrzucają piloci: klucz w gnieździe (pulpit 13), przelicznik (19)",
-            new[] { On("KLUCZ_TORP", "klucz torpedy w gnieździe 13"), Min("PRZELICZNIK", 0.1f, "przelicznik torpedowy ON (pulpit 19)", 1) }),
+        new("torpedy zrzucają piloci: klucz w gnieździe (pulpit 13), przelicznik i jego jasność (19)",
+            new[] { On("KLUCZ_TORP", "klucz torpedy w gnieździe 13"), On("PRZELICZNIK_WL", "przelicznik torpedowy ON (pulpit 19)"), Min("PRZELICZNIK", 0.1f, "jasność przelicznika (pulpit 19)", 1) }),
     };
-    static readonly Krok[] celownikPrad = { new("tablica bomb gotowa", new[] { Czekaj((k, w) => W(k, "CELOWNIK"), "piloci: CELOWNIK ON (pulpit 35)") }) };
 
-    static readonly Krok[] radioPatrolG = Razem(radioPatrol, nasluchWroga), radarPatrolG = Razem(radarPatrol, radarObraz),
-        bombardierG = Razem(bombardier, celownikPrad);
+    static readonly Krok[] radioPatrolG = Razem(radioPatrol, nasluchWroga), radarPatrolG = Razem(radarPatrol, radarObraz);
 
     static Krok[] Razem(Krok[] a, Krok[] b) { var r = new Krok[a.Length + b.Length]; a.CopyTo(r, 0); b.CopyTo(r, a.Length); return r; }
 
@@ -269,14 +267,14 @@ public static class ListaRozruchu
         var l = ListaLotu(stanowisko, etap, w);
         if (stanowisko == "pilot" && w.Atak && w.Bomby == 0) return torpeda;
         if (stanowisko == "bombardier" && w.Bomby == 0) return null;
-        return l == null ? null : l == radarPatrol ? radarPatrolG : l == bombardier ? bombardierG
+        return l == null ? null : l == radarPatrol ? radarPatrolG
             : l == radioPatrol && etap == EtapMisji.Patrol ? radioPatrolG : l == pilotAtak && w.Atak && stanowisko == "copilot" ? torpeda : l;   // drugi pilot: torpedy, bomby przygotowuje pilot
     }
 
     static Krok[] PilotPowrot(int kod) => new Krok[]
     {
         new($"IFF na powrót: zasilanie, nadawanie, tryb {kod} (kod dnia), inaczej baza weźmie nas za obcych",
-            new[] { On("BEZP12_4", "wyłącznik IFF i ATA (pulpit 12)"), On("IFF_OSL_1", "osłona IFF 1"), On("IFF_1", "IFF zasilanie"),
+            new[] { Czekaj((k, w) => W(k, "FE_RADIO"), "mechanik: RADIO POWER"), On("IFF_OSL_1", "osłona IFF 1"), On("IFF_1", "IFF zasilanie"),
                     On("IFF_OSL_2", "osłona IFF 2"), On("IFF_2", "IFF nadawanie"), Poz("IFF_TRYB", kod - 1, $"IFF tryb {kod}") }),
     };
 
@@ -370,7 +368,7 @@ public static class ListaRozruchu
     /// <summary>Do testów: wszystkie elementy kabiny, które listy sprawdzają (muszą istnieć w Kabina).</summary>
     public static IEnumerable<string> Elementy()
     {
-        foreach (var l in new[] { mechanik, pilot, radio, radioPatrol, radioKontakt, radioPowrot, radar, radarPatrol, radarPowrot, nawigator, bombardier, pilotAtak, PilotPowrot(1), nasluchWroga, radarObraz, torpeda, celownikPrad })
+        foreach (var l in new[] { mechanik, pilot, radio, radioPatrol, radioKontakt, radioPowrot, radar, radarPatrol, radarPowrot, nawigator, bombardier, pilotAtak, PilotPowrot(1), nasluchWroga, radarObraz, torpeda })
             foreach (var k in l) foreach (var w in k.W) if (w.Id != null) yield return w.Id;
     }
 

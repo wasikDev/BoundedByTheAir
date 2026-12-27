@@ -122,12 +122,12 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 - **Pożar silnika:** samo odcięcie paliwa gasi powoli (minuta i dłużej). Mechanik: zawór silnika OFF, osłony CLOSE. Pilot: chorągiewka (K).
   Zwłoka kosztuje silnik, a potem skrzydło.
 - Awaria silnika: chorągiewka (K), zapłon OFF (I), meldunek mechanika mówi, co się stało.
-- **Wysokościomierze**: przed startem nastaw ciśnienie z rozkazu (QNH) — wieża podaje je też na **ATA kanał 1** (RADIO_ZAS ON, głośność ATA w górę).
+- **Wysokościomierze**: przed startem nastaw ciśnienie z rozkazu (QNH) — wieża podaje je też na **ATA kanał 1** (TRANS. POWER ON, emisja VOICE, suwak interkomu 1, 2 albo 3).
 - **IFF** przed powrotem: przełącznik 1 i 2 ON, tryb = kod dnia z rozkazu — inaczej baza ogłasza alarm.
-- **W chmurze**: grzanie szyb (BEZP12_5) i rurki Pitota (BEZP12_7) ON, inaczej szron i martwy prędkościomierz. Wycieraczki (pulpit 5) przy rozbiegu.
+- **W chmurze**: oba bezpieczniki PITOT HEATER wciśnięte (pulpit 25) i kratki CABIN AIR otwarte, a mechanik włącza nagrzewnicę, inaczej szron i martwy prędkościomierz. Wycieraczki (pulpit 5) przy rozbiegu.
 - **Klapy**: powyżej 110 kt zaczynają się niszczyć (115 kt po ok. 6 s, 125 kt po ok. 2 s) — chowajcie wcześnie.
-- **Interkom**: przycisk wywołania (pulpit 15) = brzęczyk u całej załogi.
-- **Bombardowanie**: pulpit 35 CELOWNIK i 34 P.D.I. ON, klucz bomb (pulpit 32). Leć wg zegara P.D.I. (wskazówka w prawo = skręcaj w prawo).
+- **Interkom**: suwak na pulpicie 15 w położeniu 3 = obaj piloci mówią do załogi. RADIOMAN RECALL = brzęczyk u radiooperatora.
+- **Bombardowanie**: klucz bomb w gnieździe (pulpit 32); celownik i P.D.I. zasila bombardier (MASTER). Leć wg zegara P.D.I. (wskazówka w prawo = skręcaj w prawo).
 - **Torpedy** (zrzucają piloci; wiersz TY drugiego pilota prowadzi po kolei): przelicznik torpedowy (pulpit 19) ON, klucz odpalania w gnieździe
   (pulpit 13), osłona i przełącznik ZRZUT L albo P (pulpit 14). Podejście z boku okrętu, najwyżej 800 ft i 200 kt, lot poziomy, zrzut z 900–1500 m.
   Celuje się przed dziób okrętu: wiersz TY podaje, o ile stopni skręcić, i pisze „ZRZUCAJ”, gdy wszystko się zgadza.
@@ -230,7 +230,7 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 
 - Zrzucasz **bomby**. Torped z dziobu się nie zrzuca, robią to piloci (pulpit 13 i 14).
 - **B** = widok przez celownik (okular pod dziobem). Mysz przesuwa linię celowania, kółko powiększa.
-- **LPM** na wodzie = cel (blisko okrętu celownik sam go śledzi), **PPM** = skasuj. Piloci muszą włączyć celownik (pulpit 35) i P.D.I. (34).
+- **LPM** na wodzie = cel (blisko okrętu celownik sam go śledzi), **PPM** = skasuj. Celownik dostaje prąd z MASTER na twojej tablicy bomb.
 - **Tablica bomb (lewa burta), przed nalotem:** MASTER ON, STABIL. ON, szyny ON, dźwignia zamków w górę, BOMB FUSING na NOSE & TAIL,
   podnieś osłonę i AUTO. ON. Bez tego celownik nie zrzuci; gra pisze, czego brakuje.
 - Celownik pokazuje czas do zrzutu i poprawkę, sam otwiera drzwi komór i zrzuca serię (domyślnie 2 bomby, 4 bomby = 2 podejścia).

@@ -22,7 +22,7 @@ public partial class Kokpit : Node3D
     public const string SciezkaNadrukow = "res://assets/kokpit/NADRUKI_PILOTOW.glb";
 
     // ruch części: obrót wokół osi lokalnej (stopnie) albo przesuw wzdłuż osi lokalnej (m)
-    record Ruch(string Wezel, Vector3 Os, bool Przesuw, float[] Wartosci, bool Dzwignia = false);   // Wartosci: dla stanów — kąt/przesuw każdego stanu; dla ciągłych — [przy Min, przy Max]
+    record Ruch(string Wezel, Vector3 Os, bool Przesuw, float[] Wartosci, bool Dzwignia = false, float[]? WBok = null);   // Wartosci: dla stanów — kąt/przesuw każdego stanu; dla ciągłych — [przy Min, przy Max]; WBok — drugi kąt (oś Y) dźwigienki czterokierunkowej
 
     class ElWiz
     {
@@ -46,6 +46,10 @@ public partial class Kokpit : Node3D
     /// <summary>Dźwigienka pulpitu: w modelu stoi prosto (wzdłuż normalnej płyty), <paramref name="wGore"/> = wychylenia dla stanów
     /// w stopniach w górę od normalnej.</summary>
     static Ruch Dzw(string w, params float[] wGore) => new(w, X, false, Array.ConvertAll(wGore, a => -a), true);
+    /// <summary>Dźwigienka leżąca w poziomie: wychylenia w stopniach w prawo od normalnej.</summary>
+    static Ruch DzwBok(string w, params float[] wPrawo) => new(w, new Vector3(0, 1, 0), false, wPrawo, true);
+    /// <summary>Przełącznik śmigła: w lewo DEC, w dół MANUAL, w górę AUTOMATIC, w prawo INC (kolejność stanów w Kabina.cs).</summary>
+    static Ruch DzwKrzyz(string w) => new(w, X, false, new float[] { 0, 22, -22, 0 }, true, new float[] { -22, 0, 0, 22 });
     const float ChwytDzw = 0.012f;                             // [m] od osi: kursor na czubku dźwigienki trafia w nią przy każdym wychyleniu
     /// <summary>Klapka ochronna pulpitu: zawias u góry, otwiera się na 150°, bo przy 105° zasłaniała przełącznik oczom pilota.</summary>
     static Ruch Oslona(string w) => new(w, X, false, new float[] { 0, -150 });
@@ -60,9 +64,10 @@ public partial class Kokpit : Node3D
         ["ZAP_P"] = (new[] { Rz("PIV_PED_01_control_2", 0, 42, 82, 122) }, "", 0.012f),
         ["ZAP_GL"] = (new[] { Pz("PIV_PED_01_pull", 0, 0.008f) }, "", 0.012f),
         ["ATA_KANAL"] = (new[] { Rz("PIV_PED_02_control_1", 60, 20, -20, -60) }, "", 0.012f),
-        ["ATA_GLOS"] = (new[] { Rz("PIV_PED_02_control_2", 135, -135) }, "", 0.012f),
+        ["ATA_EMISJA"] = (new[] { Rz("PIV_PED_02_control_3", 45, 0, -45) }, "", 0.012f),
+        ["ATA_ZAS"] = (new[] { Dzw("PIV_PED_02_power", -25, 25) }, "", 0.009f),
         ["FILTR"] = (new[] { Rz("PIV_PED_23_control", 45, 0, -45) }, "", 0.012f),
-        ["TEST_PALIWA"] = (new[] { Pz("PIV_PED_24_control", 0, -0.003f) }, "", 0.010f),
+        ["TEST_PALIWA"] = (new[] { DzwBok("PIV_PED_24_control", 25, -25) }, "", 0.010f),
         ["ROZP_1"] = (new[] { Dzw("PIV_PED_04_control_1", 25, 0, -25) }, "", 0.009f),
         ["ROZP_2"] = (new[] { Dzw("PIV_PED_04_control_2", 25, 0, -25) }, "", 0.009f),
         ["ROZP_3"] = (new[] { Dzw("PIV_PED_04_control_3", 25, 0, -25) }, "", 0.009f),
@@ -70,33 +75,39 @@ public partial class Kokpit : Node3D
         ["WYCIER_L"] = (new[] { Dzw("PIV_PED_05_control_1", -25, 25) }, "", 0.009f),
         ["WYCIER_P"] = (new[] { Dzw("PIV_PED_05_control_2", -25, 25) }, "", 0.009f),
         ["KLUCZ_SYG"] = (new[] { Pz("PIV_PED_16_control", 0, -0.003f) }, "", 0.009f),
-        ["RADIO_ZAS"] = (new[] { Dzw("PIV_PED_06_control", -25, 25) }, "", 0.010f),
-        ["SMIG_TRYB_L"] = (new[] { Rz("PIV_PED_07_control", 90, 30, -30, -90) }, "", 0.011f),
+        ["SW_PRZYRZ"] = (new[] { Dzw("PIV_PED_06_control", -25, 25) }, "", 0.010f),
+        ["SMIG_TRYB_L"] = (new[] { DzwKrzyz("PIV_PED_07_control") }, "", 0.011f),
         ["SMIG_BEZP_L"] = (new[] { Pz("PIV_PED_08_control", 0.006f, 0) }, "", 0.010f),
         ["CHOR_OSL_L"] = (new[] { Oslona("PIV_PED_17_guard_1") }, "", 0.010f),
         ["CHOR_L"] = (new[] { Pz("PIV_PED_17_control", 0, -0.003f) }, "", 0.008f),
-        ["AP_BLOKADA"] = (new[] { Rz("PIV_PED_20_control", 0, -90) }, "", 0.014f),
+        ["AP_BLOKADA"] = (new[] { Pz("PIV_PED_20_control", 0, 0.018f) }, "", 0.014f),
         ["PRZELICZNIK"] = (new[] { Rz("PIV_PED_19_control", 135, -135) }, "", 0.012f),
+        ["PRZELICZNIK_WL"] = (new[] { DzwBok("PIV_PED_19_switch", -25, 25) }, "", 0.009f),
         ["FLARY_OSL_1"] = (new[] { Oslona("PIV_PED_22_guard_1") }, "", 0.009f),
         ["FLARY_1"] = (new[] { Dzw("PIV_PED_22_control_1", -40, 25) }, "", 0.007f),
         ["FLARY_OSL_2"] = (new[] { Oslona("PIV_PED_22_guard_2") }, "", 0.009f),
         ["FLARY_2"] = (new[] { Dzw("PIV_PED_22_control_2", -40, 25) }, "", 0.007f),
-        ["BEZP25_1"] = (new[] { Pz("PIV_PED_25_control_1", 0.004f, 0) }, "", 0.009f),
-        ["BEZP25_2"] = (new[] { Pz("PIV_PED_25_control_2", 0.004f, 0) }, "", 0.009f),
-        ["BEZP25_3"] = (new[] { Pz("PIV_PED_25_control_3", 0.004f, 0) }, "", 0.009f),
-        ["BEZP25_4"] = (new[] { Pz("PIV_PED_25_control_4", 0.004f, 0) }, "", 0.009f),
+        ["BEZP_FLARY"] = (new[] { Pz("PIV_PED_25_control_1", 0.004f, 0) }, "", 0.009f),
+        ["BEZP_PITOT_L"] = (new[] { Pz("PIV_PED_25_control_2", 0.004f, 0) }, "", 0.009f),
+        ["BEZP_PITOT_P"] = (new[] { Pz("PIV_PED_25_control_3", 0.004f, 0) }, "", 0.009f),
+        ["BEZP_TORPDIR"] = (new[] { Pz("PIV_PED_25_control_4", 0.004f, 0) }, "", 0.009f),
+        ["BEZP_KLAPY"] = (new[] { Pz("PIV_PED_25_control_5", 0.004f, 0) }, "", 0.009f),
         ["CHOR_OSL_P"] = (new[] { Oslona("PIV_PED_21_guard_1") }, "", 0.010f),
         ["CHOR_P"] = (new[] { Pz("PIV_PED_21_control", 0, -0.003f) }, "", 0.008f),
         ["KLAPY"] = (new[] { Dzw("PIV_PED_26_control", 25, 0, -25) }, "", 0.012f),
-        ["SMIG_TRYB_P"] = (new[] { Rz("PIV_PED_27_control", 90, 30, -30, -90) }, "", 0.011f),
+        ["SMIG_TRYB_P"] = (new[] { DzwKrzyz("PIV_PED_27_control") }, "", 0.011f),
         ["SMIG_BEZP_P"] = (new[] { Pz("PIV_PED_28_control", 0.006f, 0) }, "", 0.010f),
         ["PODSW_DOL"] = (new[] { Rz("PIV_PED_09_control", 135, -135) }, "", 0.012f),
         ["PODSW_GORA"] = (new[] { Rz("PIV_PED_30_control", 135, -135) }, "", 0.012f),
-        ["PDI"] = (new[] { Dzw("PIV_PED_34_control", -25, 25) }, "", 0.009f),
-        ["CELOWNIK"] = (new[] { Dzw("PIV_PED_35_control", -25, 25) }, "", 0.009f),
-        ["UV_L"] = (new[] { Rz("PIV_PED_11_control", 135, -135) }, "", 0.012f),
-        ["UV_P"] = (new[] { Rz("PIV_PED_31_control", 135, -135) }, "", 0.012f),
-        ["GNIAZDO"] = (new[] { Dzw("PIV_PED_10_switch", -25, 25) }, "", 0.009f),
+        ["REFL_JASN_L"] = (new[] { Rz("PIV_PED_11_control", 135, -135) }, "", 0.012f),
+        ["REFL_JASN_P"] = (new[] { Rz("PIV_PED_31_control", 135, -135) }, "", 0.012f),
+        ["GNIAZDO_L"] = (new[] { Dzw("PIV_PED_10_switch_1", -25, 25) }, "", 0.009f),
+        ["GNIAZDO_P"] = (new[] { Dzw("PIV_PED_10_switch_2", -25, 25) }, "", 0.009f),
+        ["BEZP_REFL"] = (new[] { Dzw("PIV_PED_12_control_1", -25, 25) }, "", 0.009f),
+        ["BEZP_SWIATLA"] = (new[] { Dzw("PIV_PED_12_control_2", -25, 25) }, "", 0.009f),
+        ["BEZP_TABLICA"] = (new[] { Dzw("PIV_PED_12_control_3", -25, 25) }, "", 0.009f),
+        ["BEZP_PRZYRZ"] = (new[] { Dzw("PIV_PED_12_control_4", -25, 25) }, "", 0.009f),
+        ["BEZP_TORP"] = (new[] { Dzw("PIV_PED_12_control_5", -25, 25) }, "", 0.009f),
         ["AP"] = (new[] { Dzw("PIV_PED_29_control", -25, 25) }, "", 0.010f),
         ["KAMERA"] = (new[] { Dzw("PIV_PED_33_control", -25, 25) }, "", 0.009f),
         ["KLUCZ_TORP"] = (Array.Empty<Ruch>(), "PED_13", 0.014f),
@@ -107,7 +118,8 @@ public partial class Kokpit : Node3D
         ["TORP_2"] = (new[] { Dzw("PIV_PED_14_control_2", -40, 25) }, "", 0.007f),
         ["ICS_1"] = (new[] { Rz("PIV_PED_15_control_1", 135, -135) }, "", 0.012f),
         ["ICS_2"] = (new[] { Rz("PIV_PED_15_control_2", 135, -135) }, "", 0.012f),
-        ["ICS_PULL"] = (new[] { Pz("PIV_PED_15_pull_handle", 0, 0.008f) }, "", 0.012f),
+        ["ICS_SUWAK"] = (new[] { Py("PIV_PED_15_slide", 0, -0.0235f, -0.047f, -0.0705f) }, "", 0.014f),
+        ["ODB_B"] = (new[] { DzwBok("PIV_PED_15_receiver", 25, -25) }, "", 0.009f),
         ["ICS_PRZYCISK"] = (new[] { Pz("PIV_PED_15_button", 0, -0.003f) }, "", 0.008f),
         ["TRYM_W"] = (new[] { Rz("PIV_TRIM_elev", -180, 180) }, "", 0.05f),
         ["TRYM_L"] = (new[] { Rz("PIV_TRIM_ail", -180, 180) }, "", 0.04f),
@@ -156,23 +168,19 @@ public partial class Kokpit : Node3D
         ["IFF_TRYB"] = (new[] { Rz("PIV_IFF_mode", 0, 40, 80, 120) }, "", 0.012f),
     };
 
-    static readonly string[] NazwySwiatel =
-        { "PIV_PED_18_control_1", "PIV_PED_18_control_2", "PIV_PED_18_control_3", "PIV_PED_18_control_4", "PIV_PED_18_control_5", "PIV_PED_18_control_6",
-          "PIV_PED_18_control_7", "PIV_PED_18_control_8", "PIV_PED_18_control_9", "PIV_PED_18_control_10", "PIV_PED_18_control_11" };
-    static readonly string[] NazwyBezp12 =
-        { "PIV_PED_12_control_1", "PIV_PED_12_control_2", "PIV_PED_12_control_3", "PIV_PED_12_control_4", "PIV_PED_12_control_5", "PIV_PED_12_control_6", "PIV_PED_12_control_7" };
-
     // lampki: kulki świecące przy soczewkach z modelu
     readonly List<(MeshInstance3D M, StandardMaterial3D Mat)> lampki = new();
     MeshInstance3D? lRaCz, lRaBu, lRaZi;
-    readonly MeshInstance3D?[] lPaliwo = new MeshInstance3D?[7];   // 4 progi zapasu i 3 zbiorniki kadłubowe
-    readonly MeshInstance3D?[] lSwiatla = new MeshInstance3D?[3];
+    readonly MeshInstance3D?[] lPaliwo = new MeshInstance3D?[8];   // kolejność jak Systemy.LampkiPaliwa
+    readonly MeshInstance3D?[] lSwiatla = new MeshInstance3D?[5];   // lampki podświetlenia: 3 nad płytą środkową, 2 przy zapłonie
+    MeshInstance3D? lRecall;
     readonly MeshInstance3D?[] bezpSmigla = new MeshInstance3D?[2];
     SpotLight3D? uvL, uvP, reflL, reflP;
     OmniLight3D? podswDol, podswGora;
     readonly OmniLight3D?[] swiatloTablicy = new OmniLight3D?[2];   // PANEL LIGHTS pilota i drugiego pilota (KokpitPiloci.cs)
     /// <summary>Adaptacja oka z Swiat (1 dzień … 3,5 noc): lampy kabinowe świecą słabiej, gdy ekspozycja jest podbita.</summary>
     public float Adaptacja = 1;
+    const float JasnoscFluor = 0.7f;   // lampy fluorescencyjne po włączeniu INSTRUMENT LIGHTS (część dawnej skali pokręteł, zgadnięta)
     /// <summary>Całe podbicie ekspozycji obrazu (noc × wnętrze kadłuba) — do znaków świecących, które mają wyglądać zawsze tak samo.</summary>
     public float Ekspozycja = 1;
     /// <summary>Kolor × energia lamp kokpitu (UV, podświetlenie, reflektorki) — słabe odbicie w szybach od środka.</summary>
@@ -215,8 +223,7 @@ public partial class Kokpit : Node3D
                 e.Promien = w.R;
                 if (w.Kotwica != "") e.Kotwica = wezly.GetValueOrDefault(w.Kotwica);
             }
-            else if (d.Id.StartsWith("SWIATLA_")) { int k = int.Parse(d.Id[8..]) - 1; Dodaj(e, Dzw(NazwySwiatel[k], -25, 25)); e.Promien = 0.008f; }
-            else if (d.Id.StartsWith("BEZP12_")) { int k = int.Parse(d.Id[7..]) - 1; Dodaj(e, Dzw(NazwyBezp12[k], -25, 25)); e.Promien = 0.008f; }
+            else if (d.Id.StartsWith("SWIATLA_")) { Dodaj(e, d.N == 3 ? Dzw("PIV_PED_18_control_" + d.Id[8..], 25, 0, -25) : Dzw("PIV_PED_18_control_" + d.Id[8..], -25, 25)); e.Promien = 0.009f; }
             e.Kotwica ??= e.Czesci.Count > 0 ? e.Czesci[0].N : null;
             if (d.Oslona == "" && e.Czesci.Count == 1 && e.Czesci[0] is var (dzw, td, rd) && rd.Dzwignia)
                 e.Chwyt = ToLocal(dzw.GetParentNode3D().GlobalTransform * (td * new Vector3(0, 0, ChwytDzw)));
@@ -336,7 +343,7 @@ public partial class Kokpit : Node3D
         var mat = new StandardMaterial3D { AlbedoColor = kolor * 0.3f, EmissionEnabled = true, Emission = kolor, EmissionEnergyMultiplier = 3f, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
         var m = new MeshInstance3D { Mesh = new SphereMesh { Radius = r, Height = r * 1.2f, RadialSegments = 12, Rings = 6 }, MaterialOverride = mat, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off };
         AddChild(m);
-        if (n is MeshInstance3D { Mesh: { } socz } && wezel.StartsWith("PED_"))
+        if (n is MeshInstance3D { Mesh: { } socz } && (wezel.StartsWith("PED_") || wezel.StartsWith("PIV_PED_")))
         {   // lampka pulpitu: świeci cała soczewka, o włos większa od tej z modelu
             m.Mesh = socz;
             m.GlobalTransform = n.GlobalTransform * new Transform3D(Basis.FromScale(Vector3.One * 1.04f), Vector3.Zero);
@@ -351,7 +358,9 @@ public partial class Kokpit : Node3D
         var czer = new Color(1f, 0.12f, 0.06f); var burs = new Color(1f, 0.55f, 0.08f); var ziel = new Color(0.25f, 1f, 0.3f);
         lRaCz = Lampka("INST_11_lamp3", czer, 0.0045f); lRaBu = Lampka("INST_11_lamp2", burs, 0.0045f); lRaZi = Lampka("INST_11_lamp1", ziel, 0.0045f);
         for (int k = 0; k < lPaliwo.Length; k++) lPaliwo[k] = Lampka($"PED_03_lens_{k + 1}", czer, 0.0065f);
-        for (int k = 0; k < 3; k++) lSwiatla[k] = Lampka($"PED_18_light_{k + 1}_lens", k == 0 ? burs : k == 1 ? ziel : czer, 0.005f);
+        var zar = new Color(1f, 0.8f, 0.55f);
+        for (int k = 0; k < 5; k++) lSwiatla[k] = Lampka(k < 3 ? $"PED_18_light_{k + 1}_lens" : $"PED_01_light_{k - 2}_lens", zar, 0.005f);
+        lRecall = Lampka("PIV_PED_15_button", czer, 0.005f);
         // wyskoczony bezpiecznik termiczny śmigła: biało-czerwony pasek nad przyciskiem
         string[] bz = { "PED_08", "PED_28" };
         for (int k = 0; k < 2; k++)
@@ -415,6 +424,7 @@ public partial class Kokpit : Node3D
                 else a = r.Wartosci[Math.Clamp((int)Math.Round(v), 0, r.Wartosci.Length - 1)];
                 n.Transform = r.Przesuw ? new Transform3D(t.Basis, t.Origin + t.Basis * (r.Os * a))
                                         : new Transform3D(t.Basis * new Basis(r.Os, Mathf.DegToRad(a)), t.Origin);
+                if (r.WBok is { } bok) n.Transform = new Transform3D(t.Basis * new Basis(new Vector3(0, 1, 0), Mathf.DegToRad(bok[Math.Clamp((int)Math.Round(v), 0, bok.Length - 1)])) * new Basis(r.Os, Mathf.DegToRad(a)), t.Origin);
             }
         }
         for (int i = 0; i < 2; i++)
@@ -486,8 +496,9 @@ public partial class Kokpit : Node3D
         if (t.Length < Tel.Ile) return;
         dtWsk = (float)dt;
         bool prad = t[Tel.Napiecie] > 18, przyrz = t[Tel.PradPrzyrz] > 0.5f;
+        float iasP = t[Tel.Ias] * (1 - Mathf.Clamp(t[Tel.PitotP] * 1.3f - 0.2f, 0, 1));
         float ias = t[Tel.Ias] * (1 - Mathf.Clamp(t[Tel.Pitot] * 1.3f - 0.2f, 0, 1)), vsi = t[Tel.Vy] / (float)Jedn.Ft * 60;
-        Wsk("PIV_NEEDLE_01", KatIas(ias)); Wsk("PIV_NEEDLE_12", KatIas(ias));
+        Wsk("PIV_NEEDLE_01", KatIas(ias)); Wsk("PIV_NEEDLE_12", KatIas(iasP));
         Wsk("PIV_NEEDLE_03", KatVsi(vsi)); Wsk("PIV_NEEDLE_15", KatVsi(vsi));
         Horyzont("PIV_HORIZON_02", t[Tel.ZyroPrze], t[Tel.ZyroPoch]);
         Horyzont("PIV_HORIZON_14", t[Tel.ZyroPrze], t[Tel.ZyroPoch]);
@@ -541,34 +552,32 @@ public partial class Kokpit : Node3D
         Wsk("PIV_NEEDLE_18", 180);
         // lampki pulpitu
         int lp = (int)t[Tel.LampkiPaliwa];
-        for (int i = 0; i < 4; i++) if (lPaliwo[i] != null) lPaliwo[i]!.Visible = (lp & (1 << i)) != 0;
-        for (int i = 0; i < 3; i++)   // HULL TANKS: ostatnie 10 % zbiornika (próg zgadnięty); zasilanie i próba jak wyżej
-            if (lPaliwo[4 + i] is { } lk) lk.Visible = prad && Kabina.ObwodWl(k, 9) && (k.Wl(Kabina.I("TEST_PALIWA")) || t[Tel.Zb0 + 2 + i] < 0.1f * Systemy.PojemnoscGal[2 + i]);
-        if (lSwiatla[0] != null) lSwiatla[0]!.Visible = prad && (k.Wl(Kabina.I("SWIATLA_1")) || k.Wl(Kabina.I("SWIATLA_2")));
-        if (lSwiatla[1] != null) lSwiatla[1]!.Visible = prad && (k.Wl(Kabina.I("SWIATLA_5")) || k.Wl(Kabina.I("SWIATLA_6")));
-        if (lSwiatla[2] != null) lSwiatla[2]!.Visible = prad && t[Tel.ApWl] > 0.5f;
+        for (int i = 0; i < lPaliwo.Length; i++) if (lPaliwo[i] != null) lPaliwo[i]!.Visible = (lp & (1 << i)) != 0;
+        if (lRecall != null) lRecall.Visible = prad && Kabina.ObwodWl(k, Kabina.ObwInterkom) && k.Wl(Kabina.I("ICS_PRZYCISK"));
         // światła kabiny (z prądu)
-        float pr = prad && Kabina.ObwodWl(k, 14) && k.Wl(Kabina.I("BEZP12_1")) ? 1 : 0;   // 28-22 D1 i pulpit 12-1: oświetlenie tablicy pilotów i UV
-        if (uvL != null) uvL.LightEnergy = pr * k.W[Kabina.I("UV_L")] * 1.5f;
-        if (uvP != null) uvP.LightEnergy = pr * k.W[Kabina.I("UV_P")] * 1.5f;
+        float pr = prad && Kabina.ObwodWl(k, 14) && k.Wl(Kabina.I("BEZP_TABLICA")) ? 1 : 0;   // 28-22 D1 i PANEL LIGHTS (pulpit 12): oświetlenie tablicy pilotów i lampy fluorescencyjne
+        float fluor = k.Wl(Kabina.I("SW_PRZYRZ")) ? JasnoscFluor : 0;
+        if (uvL != null) uvL.LightEnergy = pr * fluor * 1.5f;
+        if (uvP != null) uvP.LightEnergy = pr * fluor * 1.5f;
         OswietlNapisy();
         if (tarcze != null)
         {
-            float uv = pr * Mathf.Max(k.W[Kabina.I("UV_L")], k.W[Kabina.I("UV_P")]);
+            float uv = pr * fluor;
             if (uv * 0.5f < tarcze.EmissionEnergyMultiplier && tarcze.EmissionEnabled) uv = 0;   // w dzień zostaje doświetlenie z OswietlNapisy
             // farba fluorescencyjna cyfr i wskazówek pod UV świeci bladą zielenią (dawniej niebieskawa biel; kolor = ocena)
             if (uv > 0.01f) { tarcze.EmissionTexture = tarcze.AlbedoTexture; tarcze.EmissionOperator = BaseMaterial3D.EmissionOperatorEnum.Multiply; tarcze.Emission = new Color(0.55f, 0.85f, 0.5f); tarcze.EmissionEnergyMultiplier = uv * 0.5f; }
         }
         if (wskazowki != null)
         {   // ta sama farba na wskazówkach: bez tego nocą pod UV było widać skalę, a wskazówki nie
-            float uv = pr * Mathf.Max(k.W[Kabina.I("UV_L")], k.W[Kabina.I("UV_P")]);
+            float uv = pr * fluor;
             wskazowki.EmissionEnabled = uv > 0.01f;
             if (uv > 0.01f) { wskazowki.Emission = new Color(0.55f, 0.85f, 0.5f); wskazowki.EmissionEnergyMultiplier = uv * 0.5f; }
         }
         if (podswDol != null) podswDol.LightEnergy = pr * k.W[Kabina.I("PODSW_DOL")] * 0.6f;
         if (podswGora != null) podswGora.LightEnergy = pr * k.W[Kabina.I("PODSW_GORA")] * 0.6f;
-        if (reflL != null) reflL.LightEnergy = pr * (k.Wl(Kabina.I("REFL_L")) ? 1.5f : 0);
-        if (reflP != null) reflP.LightEnergy = pr * (k.Wl(Kabina.I("REFL_P")) ? 1.5f : 0);
+        if (reflL != null) reflL.LightEnergy = pr * (k.Wl(Kabina.I("REFL_L")) ? 1.5f * k.W[Kabina.I("REFL_JASN_L")] : 0);
+        if (reflP != null) reflP.LightEnergy = pr * (k.Wl(Kabina.I("REFL_P")) ? 1.5f * k.W[Kabina.I("REFL_JASN_P")] : 0);
+        for (int i = 0; i < 5; i++) if (lSwiatla[i] != null) lSwiatla[i]!.Visible = pr * k.W[Kabina.I(i < 3 ? "PODSW_DOL" : "PODSW_GORA")] > 0.02f;
         ZarzSwiatlaTablicy(k, pr);
         {   // lampy kokpitu przy podbitej nocnej ekspozycji nie przepalają kabiny (oko i tak przywyka do jasnych lamp)
             float t1 = 1f / Mathf.Sqrt(Math.Max(1f, Adaptacja));

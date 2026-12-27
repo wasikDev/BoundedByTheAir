@@ -32,7 +32,7 @@ public partial class Gra
         {
             var gl = GlowaGracza(g);
             double p = Mathf.Max(kokpit.Przewiew(gl), wiz.Szyby.Przewiew(gl));
-            bool grzany = g.Fotel >= 0 && sys.Napiecie > 18 && sys.K.Wl(Kabina.I(g.Fotel <= 1 ? "GNIAZDO" : "FE_GNIAZDO"));
+            bool grzany = g.Fotel >= 0 && sys.Napiecie > 18 && sys.K.Wl(Kabina.I(g.Fotel == 0 ? "GNIAZDO_L" : g.Fotel == 1 ? "GNIAZDO_P" : "FE_GNIAZDO"));
             double otwarte = System.Math.Min(1, 1.3 * p);
             z.KrokCiepla(dt, sys.TempKabiny + (zewn - sys.TempKabiny) * otwarte, p * WiatrZaSzyba * ias, p * sys.Zalewanie / CzasMoczenia, grzany, false);
         }
