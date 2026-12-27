@@ -7,12 +7,14 @@ Kolejność po nowym modelu kokpitu: `kokpit_1_0.py` → `kokpit_1_0_ruchome.py`
 `--wiz-json` → `nadruki_pilotow.py`. Położenia zmienia się w tabeli `MIEJSCA`, ale na świeżym `KOKPIT_1_0.glb`: drugie uruchomienie nie rusza zegarów.
 
 ## Wysokość pod szybą
-`tools/models/tablica_wyzej.py <assets/kokpit> <PBM3D_gra.glb>` (raz, po `szyba3.py`) podnosi tablicę, jej osprzęt i pulpit o 10 cm, żeby szyba zaczynała się
-tuż nad górnym rzędem zegarów jak na rys. 6. Zamiast wysokiej osłony jest blacha w płaszczyźnie tablicy i wąska półka przy szybie (nity, listwy, przetarcia),
-pod pulpitem cokół. Podłokietniki skrócone o ok. 12 cm, bo zasłaniały suwak interkomu; kolumna wolantu idzie od siebie o 8° zamiast 9°, bo dalej dotyka zegarów.
+`tools/models/tablica_wyzej.py <assets/kokpit> <PBM3D_gra.glb> <PBM3D_OBUDOWA3.glb>` (raz, po `szyba3.py`) podnosi tablicę, jej osprzęt i pulpit o 10 cm, żeby szyba zaczynała się
+tuż nad górnym rzędem zegarów jak na rys. 6. Obudowę (osłona pod szybą, zakończenia przy
+burtach, dolne wzmocnienie z przewodami, podstawa pulpitu, śruby i nity) wykonał GPT: części `OBUD3_*`, w grze osobne powierzchnie `KOKPIT_DETAL` z farbami `KP_*`
+i cieniami w kolorze wierzchołków. Zastępuje ona wysoką osłonę z `szyba3.py`, daszek i dawne obrzeża tablicy.
+Podłokietniki skrócone o ok. 12 cm, bo zasłaniały suwak interkomu; kolumna wolantu idzie od siebie o 8° zamiast 9°, bo dalej dotyka zegarów.
 Dalsze zmiany `TABLICA.glb` i `PULPIT.glb` ze skryptów wymagają ponownego podniesienia: przywrócić pliki sprzed skryptu i puścić cały łańcuch.
 
-Ocena, nie źródło: 10 cm, kształt półki, rozstaw nitów i listew, przetarcia, cokół, odcień blachy.
+Ocena, nie źródło: 10 cm, przekroje i zagięcia obudowy, pokrywki, przebieg przewodów, żebra podstawy, rozstaw nitów, odcień blachy.
 
 ## Źródło
 Instrukcja pilota PBM-3D, AN 01-35EE-1, rys. 6 (zdjęcie tablicy z numerami 1–35) i opisy w rozdziale I. Wcześniej tablica miała układ PBM-5
