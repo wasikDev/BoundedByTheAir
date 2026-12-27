@@ -253,7 +253,7 @@ public partial class EmocjeZalogi
     /// <summary>Jak stanowisko przedstawia się w interkomie.</summary>
     public static string Mowca(string st) => st switch
     {
-        "copilot" => "Drugi pilot", "engineer" => "Mechanik", "radio" => "Radio", "radar" => "Radar", "navigator" => "Nawigator",
+        "copilot" => "Drugi pilot", "engineer" => "Mechanik", "radio" => "Radio", "radar" => "Radar", "navigator" => "Nawigator", "bombardier" => "Bombardier",
         "waist_L" => "Burtowy lewy", "waist_P" => "Burtowy prawy", "turret_bow" => "Strzelec dziobowy", "turret_dorsal" => "Strzelec grzbietowy", _ => "Strzelec ogonowy",
     };
 }

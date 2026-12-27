@@ -9,12 +9,12 @@ public readonly record struct Rozkaz(int Rola, string Nazwa, string Opis, bool P
 public static class BotyRozkazy
 {
     // role na kartce, od góry
-    public static readonly string[] Role = { "Strzelcy", "Radio", "Mechanik", "Nawigator", "Radar", "2. pilot", "Cała załoga" };
-    public const int RStrzelcy = 0, RRadio = 1, RMechanik = 2, RNawigator = 3, RRadar = 4, RPilot = 5, RZaloga = 6;
+    public static readonly string[] Role = { "Strzelcy", "Radio", "Mechanik", "Nawigator", "Radar", "2. pilot", "Bombardier", "Cała załoga" };
+    public const int RStrzelcy = 0, RRadio = 1, RMechanik = 2, RNawigator = 3, RRadar = 4, RPilot = 5, RBombardier = 6, RZaloga = 7;
     /// <summary>Do kogo jest prośba („Prośba do …”).</summary>
-    public static readonly string[] RoleDo = { "strzelców", "radia", "mechanika", "nawigatora", "radaru", "2. pilota", "załogi" };
+    public static readonly string[] RoleDo = { "strzelców", "radia", "mechanika", "nawigatora", "radaru", "2. pilota", "bombardiera", "załogi" };
     /// <summary>Klucz fotela roli z jednym stanowiskiem; „” = strzelcy i cała załoga.</summary>
-    public static readonly string[] Stanowiska = { "", "radio", "engineer", "navigator", "radar", "copilot", "" };
+    public static readonly string[] Stanowiska = { "", "radio", "engineer", "navigator", "radar", "copilot", "bombardier", "" };
 
     public const int OgienSwobodny = 0, WstrzymajOgien = 1, CiszaRadiowa = 2, RadioNormalnie = 3,
         MechanikNaprawia = 4, MechanikPrzyPulpicie = 5, RaportZalogi = 6, Odwolaj = 7,
@@ -26,7 +26,8 @@ public static class BotyRozkazy
         MechPaliwo = 40, MechSilniki = 41, MechUsterki = 42, MechStery = 43, MechPaliwoOlej = 44, MechPrad = 45,
         RadioKursBaza = 46, RadioPozycja = 47, RadioPogoda = 48, RadioWracamy = 49, RadioAtak = 50,
         RadarEkran = 51, RadarKontakt = 52, RadarBaza = 53, RadarOkret = 54, StrzelcyWrog = 55, StrzelcyAmunicja = 56, ZalogaWracamy = 57,
-        ZalogaNastroj = 58, ZalogaUspokoj = 59, ZalogaTylkoMeldunki = 60;
+        ZalogaNastroj = 58, ZalogaUspokoj = 59, ZalogaTylkoMeldunki = 60,
+        PilotAtakuj = 61, BombyZrzucaj = 62, BombyWstrzymaj = 63, RaportBombardiera = 64;
 
     public static readonly Rozkaz[] Wszystkie =
     {
@@ -91,9 +92,13 @@ public static class BotyRozkazy
         new(RZaloga, "Jak się trzymacie?", "Kto jest spokojny, kto się boi i jaki jest duch załogi.", true),
         new(RZaloga, "Uspokój załogę", "Kilka słów przez interkom: strach maleje, zastygły wraca do pracy. Działa raz na 1,5 minuty."),
         new(RZaloga, "Tylko meldunki", "Boty nie mówią, co czują. Odwołuje „Wszystko normalnie”."),
+        new(RPilot, "Atakuj okręt", "Bez pilota przy sterach 2. pilot-bot podchodzi do okrętu: najpierw bomby, potem sam zrzuca torpedy."),
+        new(RBombardier, "Zrzucaj bomby", "Bombardier-bot celuje i zrzuca, gdy baza każe atakować."),
+        new(RBombardier, "Nie zrzucaj", "Bombardier-bot kasuje cel i zabezpiecza bomby."),
+        new(RBombardier, "Raport bombardiera", "Ile bomb zostało, czy widzi okręt i czego mu brakuje do zrzutu."),
     };
 
-    static bool Raport(int i) => i is RaportZalogi or >= RaportStrzelcow and <= RaportPilota;
+    static bool Raport(int i) => i is RaportZalogi or RaportBombardiera or >= RaportStrzelcow and <= RaportPilota;
     /// <summary>Czy pozycja stoi w kolumnie pytań (raporty i pytania), a nie rozkazów.</summary>
     public static bool Pyta(int i) => Raport(i) || Wszystkie[i].Pytanie;
 

@@ -8,6 +8,7 @@
 //   radar     — rozruch, SEARCH w patrolu (meldunki echa), BEACON w drodze powrotnej (namiar bazy)
 //   nawigator — kompas; kursy dla pilotów (sektor → przeszukanie „rosnącym kwadratem” → okręt → baza) z poprawką na wiatr i błędem zliczenia
 //   2. pilot  — przygotowanie pulpitu, wysokościomierze na QNH, wywołania prędkości i wysokości; w locie bez pilota prowadzi samolot (BotPilot.cs)
+//   bombardier — tablica bomb, celownik i naprowadzanie pilota (BotBombardier.cs); torpedy zrzuca 2. pilot-bot, gdy sam prowadzi atak
 //   wszyscy   — strach, morale i charakter: tempo, celność, naprawy i rozmowy (EmocjeZalogi.cs, od 2026-12-26)
 //   strzelcy  — BotStrzelca niżej (celowanie z wyprzedzeniem, krótkie serie, zacięcia)
 // Wartości oznaczone (zgadnięte) nie mają źródła — dobrane tak, żeby bot był sprawny, ale słabszy od uważnego gracza.
@@ -20,7 +21,7 @@ public partial class BotyZalogi
 {
     /// <summary>Stanowiska, które bot może obsadzić (klucze SEAT_ z modelu, jak Gra.KluczeFoteli). Fotel pilota zostaje pusty; w locie prowadzi wtedy 2. pilot.</summary>
     public static readonly string[] Stanowiska =
-        { "copilot", "engineer", "radio", "radar", "navigator", "waist_L", "waist_P", "turret_bow", "turret_dorsal", "turret_tail" };
+        { "copilot", "engineer", "radio", "radar", "navigator", "waist_L", "waist_P", "turret_bow", "turret_dorsal", "turret_tail", "bombardier" };
     public static bool Strzelec(string st) => st.StartsWith("waist") || st.StartsWith("turret");
 
     // (zgadnięte) tempo człowieka przy pulpicie
@@ -42,7 +43,7 @@ public partial class BotyZalogi
     readonly Dictionary<string, double> zaIle = new();
     readonly Random los;
 
-    public BotyZalogi(int ziarno = 4242) { los = new Random(ziarno); Emocje = new EmocjeZalogi(ziarno ^ 0x5a5a); }
+    public BotyZalogi(int ziarno = 4242) { los = new Random(ziarno); Emocje = new EmocjeZalogi(ziarno ^ 0x5a5a); losB = new Random(ziarno ^ 0xb0b); umBom = 0.3 + 0.35 * losB.NextDouble(); }
 
     public bool Ma(string st) => Aktywne.Contains(st);
 
@@ -80,12 +81,18 @@ public partial class BotyZalogi
             case BotyRozkazy.PilotKurs: Prowadz(TrybPilota.Kurs, "trzymam kurs i wysokość"); break;
             case BotyRozkazy.PilotNawigator: Prowadz(TrybPilota.Nawigator, Ma("navigator") ? "lecę kursami nawigatora" : Czlowiek?.Invoke("navigator") != null ? "czekam na kurs od nawigatora" : "nawigatora nie ma, więc trzymam kurs, dopóki nie wróci"); break;
             case BotyRozkazy.PilotKrazy: Prowadz(TrybPilota.Krazenie, "krążę w miejscu"); break;
+            case BotyRozkazy.PilotAtakuj:
+                if (y.Misja.AtakTrwa) { mimoDziur = s != null && SlabeSkrzydlo(s); Prowadz(TrybPilota.Atak, "podchodzę do okrętu"); } else Gdy("copilot", "Drugi pilot: nie ma rozkazu ataku na okręt.");
+                break;
+            case BotyRozkazy.BombyZrzucaj: BombyWstrzymane = false; Gdy("bombardier", "Bombardier: rozumiem, zrzucam, jak będzie cel."); break;
+            case BotyRozkazy.BombyWstrzymaj: BombyWstrzymane = true; Gdy("bombardier", "Bombardier: wstrzymuję zrzut."); break;
+            case BotyRozkazy.RaportBombardiera: Raport(y, BotyRozkazy.RBombardier, s); break;
             case BotyRozkazy.Odwolaj:
                 if (s != null && Pilot.Tryb != TrybPilota.Kurs) Pilot.UstawTryb(TrybPilota.Kurs, s);
                 NawDoBazy = false; radarTryb = 0; najpierw = 0; radioZlecenie = -1;
-                WstrzymanyOgien = WstrzymaneWiezyczki = WstrzymaneBurty = CiszaRadio = MechanikPrzyPulpicie = RadarCicho = NawigatorCicho = PilotCicho = Emocje.Cisza = false;
+                WstrzymanyOgien = WstrzymaneWiezyczki = WstrzymaneBurty = CiszaRadio = MechanikPrzyPulpicie = RadarCicho = NawigatorCicho = PilotCicho = BombyWstrzymane = Emocje.Cisza = false;
                 Mel("Załoga: rozkazy odwołane, działamy normalnie."); break;
-            case BotyRozkazy.RaportZalogi: Raport(y, -1); break;
+            case BotyRozkazy.RaportZalogi: Raport(y, -1, s); break;
             case BotyRozkazy.RaportStrzelcow: Raport(y, BotyRozkazy.RStrzelcy); break;
             case BotyRozkazy.RaportRadia: Raport(y, BotyRozkazy.RRadio); break;
             case BotyRozkazy.RaportMechanika: Raport(y, BotyRozkazy.RMechanik); break;
@@ -105,7 +112,7 @@ public partial class BotyZalogi
     }
 
     /// <summary>Raport botów: rola −1 = wszyscy.</summary>
-    void Raport(Systemy y, int rola)
+    void Raport(Systemy y, int rola, Samolot? s = null)
     {
         bool Chce(int r) => rola < 0 || rola == r;
         int n = 0;
@@ -117,6 +124,7 @@ public partial class BotyZalogi
         if (Chce(BotyRozkazy.RNawigator) && Ma("navigator")) Mel(NawigatorCicho ? "Nawigator: liczę po cichu." : "Nawigator: prowadzę zliczenie, kurs na bieżąco.");
         if (Chce(BotyRozkazy.RRadar) && Ma("radar")) Mel(RadarCicho ? "Radar: obserwuję, nie melduję." : "Radar: obserwuję ekran, melduję echa.");
         if (Chce(BotyRozkazy.RPilot) && Ma("copilot")) Mel(Pilot.Raport(PilotCicho));
+        if (Chce(BotyRozkazy.RBombardier) && Ma("bombardier")) Mel(RaportBombardiera(s, y));
         if (n == 0 && rola < 0) y.Meldunki.Add(Aktywne.Count == 0 ? "Raport: nie ma botów — wszystkie stanowiska obsadzone przez ludzi (albo boty wyłączone w ustawieniach hosta)." : "Raport: nikt nie odpowiada.");
     }
 
@@ -149,6 +157,7 @@ public partial class BotyZalogi
         Emocje.Krok(dt, s, y, Aktywne, Gracze?.Invoke());
         AlarmBurtowych(dt, s, y);
         Pilot.Dlon ??= i => Ruchy?.Invoke("copilot", i);
+        Pilot.Podejscie = Podejscie(s, y);
         Pilot.Krok(dt, s, y, BezPilota && Ma("copilot"), () => Pilot.Tryb == TrybPilota.Baza ? KursDoBazy(s, y) : KursNawigatora(s, y));
         var w = Wskazania(y);
         foreach (var st in Stanowiska)
@@ -165,6 +174,7 @@ public partial class BotyZalogi
                 "radar" => Radar(s, y, w),
                 "navigator" => Nawigator(s, y, w),
                 "copilot" => DrugiPilot(s, y, w),
+                "bombardier" => Bombardier(s, y, w),
                 _ => false,
             };
             y.K.Slad = null;
@@ -176,6 +186,7 @@ public partial class BotyZalogi
         if (Aktywne.Contains("navigator") && !NawigatorCicho) NawigatorMeldunki(dt, s, y);
         if (Aktywne.Contains("radar") && !RadarCicho) RadarMeldunki(dt, s, y);
         if (Aktywne.Contains("copilot") && !PilotCicho) DrugiPilotWywolania(s, y);
+        if (Aktywne.Contains("bombardier")) BombardierCelowanie(dt, s, y); else BombardierOddaje(y);
         if (Aktywne.Contains("engineer")) Naprawy(dt, s, y); else { naprawa = -1; Chod?.Reset(y.K); }
     }
 
@@ -341,6 +352,7 @@ public partial class BotyZalogi
         nawEtap = (EtapMisji)(-1); nawKurs = -999; nawCzas = -999; nawPunkt = 0; nawSektorOsiagniety = false;
         nawBlad = (los.NextDouble() * 2 - 1) * 3;   // (zgadnięte) błąd zliczenia nawigatora ±3°
         radarCzas = -999; wywolania.Clear();
+        BombardierOdNowa(); if (Pilot.Tryb == TrybPilota.Atak) Pilot.Tryb = TrybPilota.Kurs;
     }
 
     bool RadioOp(Samolot s, Systemy y, ListaRozruchu.Wsk w)
@@ -531,8 +543,10 @@ public partial class BotyZalogi
     bool DrugiPilot(Samolot s, Systemy y, ListaRozruchu.Wsk w)
     {
         // przygotowanie pulpitu (kroki 1–2 listy pilota); zapłon i przepustnice zostawia pilotowi
-        if (Ustaw(y, ListaRozruchu.RuchRozruchu("pilot", y.K, w, 2))) return true;
+        // tylko na wodzie: w locie lista chciała obrotów na maksimum, walczyła z obrotami przelotowymi i nie dochodziła do klucza bomb ani IFF (do 2026-12-27)
+        if (s.NaWodzie && Ustaw(y, ListaRozruchu.RuchRozruchu("pilot", y.K, w, 2))) return true;
         if (Ustaw(y, ListaRozruchu.RuchWLocie("copilot", y.Misja.Etap, y.K, w))) return true;   // celownik, P.D.I., klucz bomb; IFF na powrót
+        if (PilotPrzygotujAtak(y)) return true;
         // wysokościomierze na ciśnienie z rozkazu (QNH)
         foreach (var b in new[] { "BARO_L", "BARO_P" })
         {
