@@ -632,7 +632,7 @@ public class BotStrzelca
         }
         if (best != Cel) { Cel = best; reakcja = Reakcja * (0.6 + 0.8 * los.NextDouble()) * (1.3 - 0.5 * Umiejetnosc) * (1 + 0.5 * Zmeczenie) * (Stan?.Zwloka ?? 1); seria = 0; }
         bool obsluga = false;
-        if (km.Stan is StanKm.Zaciety or StanKm.Pusty && km.Czynnosc <= 0)
+        if ((km.Stan is StanKm.Zaciety or StanKm.Pusty || km.TrzebaNapiac) && km.Czynnosc <= 0)
         {
             obslugaT += dt;
             if (obslugaT > (0.6 + 0.6 * los.NextDouble()) * (1 + Zmeczenie)) { obsluga = true; obslugaT = 0; }

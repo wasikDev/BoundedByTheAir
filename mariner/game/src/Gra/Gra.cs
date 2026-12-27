@@ -754,6 +754,7 @@ public partial class Gra : Node3D
                 if (!napedy.TryGetValue(g, out var np))
                     napedy[g] = np = (new NapedWiezy(az, el), new DzwiekWiezy(wnetrze, strz.St.TryGetValue(g, out var kmo) ? kmo.Os : Vector3.Zero, napedy.Count));
                 np.N.Krok(dt, sys.PompaWiezy(g), strzelcy.TryGetValue(g, out var st_) && !(st_.Ja && ReceZdjete), azC, elC, gr.AzMin < -100, sys.K.Poz(Kabina.IWiezy(g, "BLOKADA")) == 0);
+                if (strz.St.TryGetValue(g, out var kmw)) kokpit.KmyWiez[g] = kmw.Km;
                 np.N.Ogranicz(gr.AzMin, gr.AzMax, gr.ElMin, gr.ElMax);
                 np.D.Krok(np.N, !KameraPoza);
                 kokpit.CisnienieWiezy[g] = (float)np.N.Cisnienie;
@@ -823,19 +824,19 @@ public partial class Gra : Node3D
             if (moja != bronPoprz) { bronPoprz = moja; spustWyslany = false; stanWyslany = -1; }   // nowe stanowisko: inni znają stan innego km
             bool mozna = !hud.MenuWidoczne && !hud.Pisze && !Zewnatrz && Input.MouseMode == Input.MouseModeEnum.Captured && Sprawny() && !lornetka;
             if (k.StartsWith("WAIST") && pas.WisiNaPasie) mozna = false;   // wisi na pasie: ręce puściły spust
+            if (mozna && Input.IsActionJustPressed("km_obsluga")) ObslugaKm(k, s.Km);   // także z rękami zdjętymi z rękojeści
             if (ReceZdjete) mozna = false;   // puszczony czuwak: spust martwy (instrukcja s. 67)
             if (celujTest) CelujProba(s, vKlatki);
             s.Spust = celujTest && celujOgien || ogienTest && czasGry > 2 || mozna && Input.IsMouseButtonPressed(MouseButton.Left);
-            if (mozna && Input.IsActionJustPressed("km_obsluga")) s.Km.Obsluga();
             int nr = Array.IndexOf(Strzelanie.Bronie, k);
             int stan = s.Km.Pakuj() / 10000;   // wysyłamy stan przy zmianie spustu albo stanu km (zacięcie, wymiana), nie co strzał
             if (s.Spust != spustWyslany || stan != stanWyslany) { siec.WyslijOgien(nr, s.Spust, s.Km.Pakuj()); spustWyslany = s.Spust; stanWyslany = stan; }
             string nazwa = k switch { "WAIST_L" => "km .50 lewy", "WAIST_P" => "km .50 prawy", "BOW" => "wieżyczka dziobowa 2 × .50",
                 "DORSAL" => "wieżyczka grzbietowa 2 × .50", _ => "wieżyczka ogonowa 2 × .50" };
             string przeszkoda = sys.PrzeszkodaWiezy(k);
-            string uw = ReceZdjete ? "  (ręce zdjęte z rękojeści)" : przeszkoda != "" ? $"  ({przeszkoda})" : s.Przerywacz ? "  (przerywacz: lufy na własny płatowiec)"
+            string uw = Strzelanie.Wieza(k) && s.Km.TrzebaNapiac && przeszkoda == "" ? "" : ReceZdjete ? "  (ręce zdjęte z rękojeści)" : przeszkoda != "" ? $"  ({przeszkoda})" : s.Przerywacz ? "  (przerywacz: lufy na własny płatowiec)"
                 : s.Gotowa ? "" : "  (otwieram właz / lufa w drodze)";
-            hudKm = $"{nazwa}: {s.Km.Opis()}{uw}   LPM — ogień · R — obsługa{(Strzelanie.Wieza(k) ? " · Alt — przełączniki" : "")} · F — {(Strzelanie.Wieza(k) ? "wstań" : "odejdź")}";
+            hudKm = $"{nazwa}: {s.Km.Opis(ZaworSafe(k))}{uw}   LPM — ogień · R — obsługa{(Strzelanie.Wieza(k) ? " · Alt — przełączniki" : "")} · F — {(Strzelanie.Wieza(k) ? "wstań" : "odejdź")}";
         }
         bronPoprz = moja;
         hud.KmOpis = hudKm;
@@ -1714,7 +1715,7 @@ public partial class Gra : Node3D
     /// <summary>Zmiana elementu kabiny przez tego gracza: od razu lokalnie (bez czekania na hosta), potem do hosta.</summary>
     void UstawElement(int idx, float v)
     {
-        MojaDlon(idx); GasnicaRuszona(idx, v);
+        MojaDlon(idx); GasnicaRuszona(idx, v); GalkaWiezy(idx, v);
         if (siec.JestHostem) { siec.UstawElement(idx, v); return; }
         sys.K.Ustaw(idx, v);
         zmienioneLokalnie[idx] = Time.GetTicksMsec() / 1000.0;

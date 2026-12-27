@@ -90,7 +90,7 @@ static class NapedWiezyTest
         foreach (var co in Kabina.PrzygotowanieWiezy) U($"WZ_TAIL_{co}", 0);
         int ruchy = 0;
         while (y.DoPrzygotowaniaWiezy("TAIL") is int i && i >= 0 && ruchy < 20) { y.K.Ustaw(i, 1); ruchy++; }
-        S("bot załącza ogonową, ruchów", ruchy, 5, 5); S("  gotowa", Stan("TAIL"), 1111, 1111);
+        S("bot załącza ogonową, ruchów", ruchy, 6, 6); S("  gotowa", Stan("TAIL"), 1111, 1111);
 
         var n = new NapedWiezy(); double dt = 1 / 60.0;
         for (int i = 0; i < 150; i++) n.Krok(dt, true, true, 3, 0, false);

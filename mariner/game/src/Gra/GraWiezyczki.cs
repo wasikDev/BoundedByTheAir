@@ -44,6 +44,38 @@ public partial class Gra
         }
     }
 
+    bool ZaworSafe(string g) => Strzelanie.Wieza(g) && sys.K.Poz(Kabina.IWiezy(g, "ZAWOR")) == 0;
+
+    /// <summary>Klawisz R: w wieżyczce wciska gałkę napinania tak, jak stoi zawór; poza tym nowa taśma.</summary>
+    void ObslugaKm(string g, Km km)
+    {
+        if (!km.TrzebaNapiac) { km.Obsluga(); return; }
+        int i = Kabina.IWiezy(g, "NAPNIJ");
+        UstawElement(i, 1);
+        GetTree().CreateTimer(0.25).Timeout += () => UstawElement(i, 0);   // gałka odskakuje
+    }
+
+    /// <summary>Gracz wcisnął gałkę napinania albo sięgnął do komory km swojej wieżyczki.</summary>
+    void GalkaWiezy(int idx, float v)
+    {
+        if (v < 0.5f || !Kabina.Def[idx].Id.StartsWith("WZ_") || MojaWieza() is not { } g || !strz.St.TryGetValue(g, out var s) || !s.Moja) return;
+        if (idx == Kabina.IWiezy(g, "NAPNIJ"))
+        {
+            if (s.Km.Czynnosc > 0 || !napedy.TryGetValue(g, out var np)) return;
+            if (!np.N.Napnij()) { meldunki.Add((ReceZdjete ? "Za małe ciśnienie, żeby napiąć km. Puść Alt: pompa je podniesie." : "Za małe ciśnienie, żeby napiąć km.", czasGry)); return; }
+            bool safe = ZaworSafe(g);
+            s.Km.Napnij(safe);
+            dzwiek.Efekt(safe ? "wieza_zamek_tyl" : "wieza_napnij", 0.8);
+            return;
+        }
+        for (int l = 0; l < 2; l++)
+        {
+            if (idx != Kabina.IWiezy(g, l == 0 ? "LUSKA_P" : "LUSKA_L")) continue;
+            if (s.Km.WyjmijLuske(l)) dzwiek.Efekt("wieza_luska", 0.8);
+            else if (s.Km.Zaciecia[l] == Zaciecie.Luska && s.Km.Czynnosc <= 0) meldunki.Add(("Zamek trzyma łuskę: gałka na SAFE i wciśnij, zamek zostanie z tyłu.", czasGry));
+        }
+    }
+
     /// <summary>Lufy stoją w położeniu do startu i wodowania (na wprost, grzbietowa do tyłu; poziomo).</summary>
     bool LufyDoBlokady(string id)
     {
