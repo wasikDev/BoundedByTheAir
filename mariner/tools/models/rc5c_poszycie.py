@@ -7,7 +7,10 @@ Skrypt przenosi tylko to, co nowe na zewnątrz:
   - siatki napisów RC5C_Stencil (węzeł STATYKA) i ich atlas; atlas zmniejszony do 1024 px.
 Kabina i wolanty z RC5C są pomijane (gra ma własny kokpit 1.0). Nieużywane obrazy wypadają z pliku.
 
-Użycie: python -I rc5c_poszycie.py <PBM3D_gra.glb> <GLB gry z paczki RC5C>   (pierwszy plik nadpisywany; można powtórzyć)
+RC5E (GPT, 2026-12-27) weszło tym samym skryptem z pliku PBM3D_RC5E_FULL.glb: bryły i UV dalej identyczne, osobne mapy góry i spodu
+statecznika poziomego. Po podmianie map przebudować PBM-y na bojach (flota/pbm_boja.py) i sprawdzić nazwy tekstur w FlotaWizual.cs.
+
+Użycie: python -I rc5c_poszycie.py <PBM3D_gra.glb> <GLB z paczki RC5C/RC5E>   (pierwszy plik nadpisywany; można powtórzyć)
 """
 import io, json, os, struct, sys
 import numpy as np
