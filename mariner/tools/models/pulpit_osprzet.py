@@ -28,7 +28,7 @@ PLYTY = {"TOP": ((0, 2.80, 2.99), (0, .6402, -.7682), (0, .7682, .6402)), "FACE"
          "LOWER": ((0, 2.55, 3.21), (0, .8, -.6), (0, .6, .8)), "TAB": ((-.365, 2.931, 2.744), (0, .99027, -.13917), (0, .13917, .99027))}
 MATY = {  # nazwa: (kolor sRGB, metaliczność, szorstkość, mapa faktury)
     "PU_plyta": ((33, 33, 31), 0, .72, True), "PU_skrzynka": ((38, 38, 37), 0, .66, True), "PU_bakelit": ((20, 19, 18), 0, .34, False),
-    "PU_nikiel": ((176, 174, 168), .9, .34, False), "PU_stal": ((96, 97, 97), .85, .45, False), "PU_alu": ((138, 140, 140), .75, .5, False),
+    "PU_nikiel": ((176, 174, 168), .9, .34, False), "PU_stal": ((96, 97, 97), .85, .45, False), "PU_szary": ((134, 136, 133), .25, .5, True), "PU_czarna": ((16, 16, 16), 0, .6, False), "PU_alu": ((138, 140, 140), .75, .5, False),
     "PU_mosiadz": ((168, 134, 70), .85, .4, False), "PU_guma": ((14, 14, 14), 0, .85, False), "PU_czerwony": ((150, 26, 18), 0, .45, False),
     "PU_kremowy": ((226, 221, 200), 0, .6, False), "PU_szklo_cz": ((120, 10, 8), 0, .12, False), "PU_jasny": ((192, 191, 180), .15, .5, False), "PU_szklo_ml": ((214, 206, 184), 0, .2, False), "PU_otwor": ((4, 4, 4), 0, .95, False), "PU_napisy": None}
 
@@ -254,12 +254,12 @@ def guzik(pl, n, x, y, z, r=4.6, h=4, mat="PU_bakelit"):
     """przycisk w niklowanej nakrętce z kołnierzem (wyłączniki automatyczne, klucz sygnałowy, wywołanie)"""
     t = Bryla(); nakretka(t, 14, 0, 2.8); t.toczony("PU_nikiel", [(5.9, 3.6), (5.9, 4.6), (5.4, 5), (0, 5)], 28); STALE[pl].dodaj(t, (x, y, z)); ruch(n, pl, x, y, z + 4.5, przycisk(r, h, mat))
 
-def wtyk(b, x, y, z, przewod=None):
+def wtyk(b, x, y, z, przewod=None, r=2.6):
     """gniazdko telefoniczne, a z przewodem: wtyczka w gnieździe; przewód to punkty od końca wtyczki, w układzie płyty"""
     t = Bryla(); nakretka(t, 15, 0, 2.6); t.toczony("PU_nikiel", [(5.6, 3.4), (5.6, 6), (5, 6.6), (3.5, 6.6), (3.3, 5)], 30); t.toczony("PU_otwor", [(3.5, 5.2), (0, 5.2)], 24)
     if przewod is not None:
         t.toczony("PU_nikiel", [(4.4, 5.5), (4.4, 9), (5.4, 9.6)], 24); t.toczony("PU_bakelit", [(5.4, 9.6), (5.8, 11), (5.8, 22), (4.6, 25), (3.2, 26), (0, 26)], 28)
-        b.rura("PU_guma", krzywa([(x, y, z + 25)] + przewod), 2.6, 12)
+        b.rura("PU_guma", krzywa([(x, y, z + 25)] + przewod), r, 14)
     b.dodaj(t, (x, y, z))
 
 def pokrywa(r, kat):
@@ -273,6 +273,20 @@ def lancuszek(b, A, B, n=8, zwis=5):
     A, B = np.asarray(A, float), np.asarray(B, float); u = np.linspace(0, 1, n + 1)[:, None]; L = A + (B - A) * u - np.array([0, 1, 0]) * zwis * 4 * u * (1 - u); a = np.linspace(0, 2 * np.pi, 13)
     for i, (p, q) in enumerate(zip(L, L[1:])):
         dl = np.linalg.norm(q - p); d = (q - p) / dl; w = np.cross(d, [0, 0, 1.] if i % 2 else [1., .2, 0]); w /= np.linalg.norm(w); b.rura("PU_nikiel", (p + q) / 2 + np.outer(np.cos(a), d) * dl * .62 + np.outer(np.sin(a), w) * 1.2, .42, 5)
+
+# ---- trzy skrzynki: każda ma własny układ (początek = środek dolnej krawędzi ścianki na płycie górnej, 206 mm od jej początku)
+def skrzynka(nazwa, x, kat):
+    """kat = odchylenie ścianki od pionu w stronę tablicy, w stopniach"""
+    k = np.radians(kat); PLYTY[nazwa] = ((x / 1000, 2.9334, 2.8330), (0, np.cos(k), -np.sin(k)), (0, np.sin(k), np.cos(k))); STALE[nazwa] = Bryla(); return STALE[nazwa]
+def tyl(nazwa, y, s=2.747):
+    """z tylnej ściany skrzynki na wysokości y: pion tuż przed tablicą"""
+    o, g, n = PLYTY[nazwa]; return ((s - o[2]) * 1000 - y * g[2]) / n[2]
+def pudlo(b, mat, szer, profil, faza=1, x=0):
+    """bryła o bocznym obrysie [(y, z)…] i szerokości szer, z fazą na obu bokach"""
+    for zn in (-1, 1): b.dodaj(Bryla().wyciag(mat, [(-zn * z, y) for y, z in profil], 0, szer / 2, faza), (x, 0, 0), zn * 90, "y")
+def pochyl(t, k, dokad="tyl"):
+    """obrót wokół X: „tyl” = oś Z części odchyla się ku górze o k, „dol” = oś Z w dół"""
+    c, s = np.cos(k), np.sin(k); R = np.array([[1, 0, 0], [0, c, s], [0, -s, c]]) if dokad == "tyl" else np.array([[1, 0, 0], [0, 0, -1.], [0, 1, 0]]); n = Bryla(); n.cz = {m: [(T @ R.T, V @ R.T, uv) for T, V, uv in l] for m, l in t.cz.items()}; return n
 
 def pulpit():
     # ================= płyta górna; blacha obudowy sięga z = 2
@@ -329,43 +343,62 @@ def pulpit():
     d = Druk(36, 76, nr=24); d.ram(-16, -36, 16, 36, 1.5); d.txt(0, 29, "WING", OPIS); d.txt(0, 15.5, "UP", STAN); d.txt(12.4, 0, "OFF", 1.75); d.txt(0, -16, "DOWN", STAN); d.txt(0, -29, "FLAPS", OPIS); z = panel(B, d, 118 + 62, 51, z, 2.4); przel("TOP", "PIV_PED_26_control", 118 + 62, 51, z)
     # ---- 19: przelicznik torpedowy: jasność i wyłącznik
     d = Druk(56, 86, nr=8); d.ram(-25.5, -40.5, 25.5, 40.5); pokretlo(d, 0, 16.5, 12); d.txt(0, -8, "TORPEDO DIRECTOR", OPIS); d.txt(-17, -24, "ALT", OPIS); d.txt(17, -24, "ON", OPIS); z = panel(B, d, 0, 51, Z0); wal(B, 0, 67.5, z); ruch("PIV_PED_19_control", "TOP", 0, 67.5, z + 2.6, galka()); przel("TOP", "PIV_PED_19_switch", 0, 27, z)
-    # ---- 1: zapłon; po bokach tarczy lampki pod kapturkami
-    B.wyciag("PU_alu", prost(150, 108, 4, 6, 0, 255), Z0, 8, 1)
+    # ================= trzy osobne skrzynki stojące na górnym końcu pulpitu
+    B.wyciag("PU_skrzynka", prost(436, 44, 1, 3, 0, 324), -3, 2, .5)      # blacha za skrzynkami, aż do tablicy
+    # ---- 1: zapłon w jasnej skrzynce; po bokach tarczy lampki pod kapturkami
+    B = skrzynka("ZAPLON", 0, 28); SY = 56
+    pudlo(B, "PU_szary", 150, [(-6, 0), (112, 0), (112, tyl("ZAPLON", 112)), (-6, tyl("ZAPLON", -6))], 2)
     for i in (-1, 1):
-        for j in (-1, 1): sruba(B, i * 68, 255 + j * 47, 8, 3, 30 + i * 40 + j * 15, "PU_nikiel"); sruba(B, i * 43, 255 + j * 40, 8, 2.4, 70 + i * 20 + j * 35, "PU_nikiel")
+        for j in (-1, 1): sruba(B, i * 68, SY + j * 47, 0, 3, 30 + i * 40 + j * 15, "PU_nikiel"); sruba(B, i * 43, SY + j * 40, 0, 2.4, 70 + i * 20 + j * 35, "PU_nikiel")
         t = Bryla(); a = np.linspace(0, 1, 9); t.toczony("PU_nikiel", [(8.4, 0), (8.4, 1.6), (7.6, 2.2), (0, 2.2)], 32); P = [np.c_[8.2 * np.cos(k) * s, 8.2 * np.sin(k) * s, np.full(len(k), h)] for k in [np.radians(np.linspace(-12, 192, 20))] for s, h in ((1, 2), (1, 9), (.88, 12.6), (.6, 15), (.25, 16), (.02, 16.1))]; T = []
         for p, q in zip(P, P[1:]): T += [np.stack([p[:-1], p[1:], q[1:]], 1), np.stack([p[:-1], q[1:], q[:-1]], 1)]
-        T = np.concatenate(T); t.tr("PU_bakelit", T); t.tr("PU_kremowy", (T * [.96, .96, 1] - [0, 0, .5])[:, ::-1]); t.toczony("PU_nikiel", [(1.6, 0), (1.6, 5), (0, 5)], 14, (0, 11, 3)); B.dodaj(t, (i * 62.5, 255, 8)); ruch(f"PED_01_light_{1 if i < 0 else 2}_lens", "TOP", i * 62.5, 253.5, 11, soczewka(4, "PU_szklo_ml", 1.2))
+        T = np.concatenate(T); t.tr("PU_bakelit", T); t.tr("PU_kremowy", (T * [.96, .96, 1] - [0, 0, .5])[:, ::-1]); t.toczony("PU_nikiel", [(1.6, 0), (1.6, 5), (0, 5)], 14, (0, 11, 3)); B.dodaj(t, (i * 62.5, SY, 0)); ruch(f"PED_01_light_{1 if i < 0 else 2}_lens", "ZAPLON", i * 62.5, SY - 1.5, 3, soczewka(4, "PU_szklo_ml", 1.2))
     d = Druk(96, 96, nr=9); d.txt(0, 35.5, "IGNITION", 4.4); d.txt(-20, 25.5, "LEFT", OPIS); d.txt(20, 25.5, "RIGHT", OPIS); ZX, ZY = 18, -4
     for zn in (-1, 1):
         for k, t in ((0, "OFF"), (42, "L"), (82, "R"), (122, "BOTH")):
             a = np.radians(k); s_, c_ = np.sin(a) * zn, -np.cos(a); x, y = zn * ZX + 22.5 * s_, ZY + 22.5 * c_; d.kreski(zn * ZX, ZY, 16.5, 18.8, [180 - zn * k], .6)
             d.txt(x + (1.2 * zn if t == "BOTH" else 0), y - (1 if t == "OFF" else 0) + (1.4 if t == "BOTH" else 0), t, OPIS)
-    uvd = d.gotowe(); a = np.linspace(0, 2 * np.pi, 65)[:-1]; K = np.c_[np.cos(a), np.sin(a)] * 46; T = np.stack([np.zeros((64, 2)), K, np.roll(K, -1, 0)], 1)
-    B.tr("PU_napisy", np.concatenate([T + [0, 255], np.full((64, 3, 1), 12.)], 2), uv=np.stack([T[:, :, 0] / 96 + .5, .5 - T[:, :, 1] / 96], 2)); NAPISY.append((uvd[0], B.cz["PU_napisy"][-1][2]))
-    B.toczony("PU_nikiel", [(50.5, 8), (50.5, 11.6), (49.6, 13.4), (47.8, 14.4), (46.2, 14), (45.6, 12)], 96, (0, 255, 0))
+    d.im = Image.fromarray(np.uint8((255 - np.asarray(d.im).astype(float)) * (.64, .64, .61))); uvd = d.gotowe(); a = np.linspace(0, 2 * np.pi, 65)[:-1]; K = np.c_[np.cos(a), np.sin(a)] * 46; T = np.stack([np.zeros((64, 2)), K, np.roll(K, -1, 0)], 1)
+    B.tr("PU_napisy", np.concatenate([T + [0, SY], np.full((64, 3, 1), 4.)], 2), uv=np.stack([T[:, :, 0] / 96 + .5, .5 - T[:, :, 1] / 96], 2)); NAPISY.append((uvd[0], B.cz["PU_napisy"][-1][2]))
+    B.toczony("PU_nikiel", [(50.5, 0), (50.5, 3.6), (49.6, 5.4), (47.8, 6.4), (46.2, 6), (45.6, 4)], 96, (0, SY, 0))
     for i, zn in ((1, -1), (2, 1)):
-        t = Bryla(); t.toczony("PU_nikiel", [(7.2, 0), (7.2, 1.6), (6.4, 2.6), (0, 2.6)], 36); B.dodaj(t, (zn * ZX, 255 + ZY, 12)); b = Bryla()
+        t = Bryla(); t.toczony("PU_nikiel", [(7.2, 0), (7.2, 1.6), (6.4, 2.6), (0, 2.6)], 36); B.dodaj(t, (zn * ZX, SY + ZY, 4)); b = Bryla()
         w = [(5 * np.cos(x), 5 * np.sin(x)) for x in np.linspace(0, np.pi, 11)] + [(-3.1, -11), (-3.6, -14.2), (-2, -16), (2, -16), (3.6, -14.2), (3.1, -11)]
-        b.wyciag("PU_bakelit", w, 2.4, 9.5, 1.4); b.wyciag("PU_kremowy", prost(1.2, 9.5, .3, 3, cy=-9), 9.4, 9.62); b.toczony("PU_nikiel", [(2.4, 9.4), (2.4, 10.2), (1.6, 10.6), (0, 10.6)], 18); ruch(f"PIV_PED_01_control_{i}", "TOP", zn * ZX, 255 + ZY, 12, b)
+        b.wyciag("PU_nikiel", w, 2.4, 9.5, 1.4); b.wyciag("PU_czarna", prost(1.2, 9.5, .3, 3, cy=-9), 9.4, 9.62); b.toczony("PU_nikiel", [(2.4, 9.4), (2.4, 10.2), (1.6, 10.6), (0, 10.6)], 18); ruch(f"PIV_PED_01_control_{i}", "ZAPLON", zn * ZX, SY + ZY, 4, b)
     d = Druk(16.6, 16.6, (150, 26, 18), 10); d.txt(0, 0, "PULL|OFF", OPIS); uvp = d.gotowe(); b = Bryla(); r = 8.3
     b.toczony("PU_nikiel", [(4, -6), (4, 6)], 24); b.toczony("PU_czerwony", [(r * .8, 5), (r + .9, 6.4), (r + 1.2, 8), (r + 1.2, 11), (r + .7, 12), (r, 12.4), (0, 12.4)], 44); K = np.c_[np.cos(a), np.sin(a)] * r; T = np.stack([np.zeros((64, 2)), K, np.roll(K, -1, 0)], 1)
-    b.tr("PU_napisy", np.concatenate([T, np.full((64, 3, 1), 12.45)], 2), uv=np.stack([T[:, :, 0] / 16.6 + .5, .5 - T[:, :, 1] / 16.6], 2)); NAPISY.append((uvp[0], b.cz["PU_napisy"][-1][2])); ruch("PIV_PED_01_pull", "TOP", 0, 262, 12, b)
-    # ---- 2: nadajnik ATA
-    B.wyciag("PU_skrzynka", prost(126, 108, 6, 7, -141, 255), Z0, 30, 3); d = Druk(116, 98, nr=11); d.ram(-54, -45, 54, 45, 3, .7); cx, cy = -141, 255
-    for k, t in ((-45, "TONE"), (0, "CW"), (45, "VOICE")): d.kreski(-30, 12, 14, 17, [k], .8); d.txt(-30 + np.sign(k) * 15.5, 28.5 if k else 32.6, t, OPIS)
-    d.luk(30, 14, 21, -80, 80, 6.5)
-    for k, t in zip((-60, -20, 20, 60), "1234"): d.txt(30 + 17.7 * np.sin(np.radians(k)), 14 + 17.7 * np.cos(np.radians(k)), t, 3.6, TLO)
-    d.txt(30, -10, "TRANSMITTER|SELECTOR", OPIS); d.txt(-20.5, -17, "TRANS.|POWER", OPIS); d.txt(-2, -5.5, "ON", STAN); d.txt(-2, -30.5, "OFF", STAN); d.txt(-39, -24, "MIC", OPIS); d.txt(28, -24, "KEY", OPIS); z = panel(B, d, cx, cy, 30, 1.6)
-    for x, y, n in ((-30, 12, 3), (30, 14, 1)): wal(B, cx + x, cy + y, z); ruch(f"PIV_PED_02_control_{n}", "TOP", cx + x, cy + y, z + 2.6, galka_strzalka(13, 10, 13))
-    przel("TOP", "PIV_PED_02_power", cx - 2, cy - 18, z); wtyk(B, cx - 39, cy - 35, z, [(cx - 39, cy - 38, z + 33), (cx - 40, cy - 50, z + 34), (cx - 41, cy - 57, z + 14), (cx - 41, cy - 58.5, 12), (cx - 41, cy - 58.5, 1)]); wtyk(B, cx + 28, cy - 35, z)
-    B.toczony("PU_bakelit", [(5, 0), (5, 4), (17, 5), (18, 6), (18, 8.6), (16.5, 10), (0, 10.4)], 48, (cx - 2, cy + 54, 17), "y"); 
-    for i in (-1, 1): B.wyciag("PU_nikiel", prost(24, 5, 1.5, 4, cx + i * 38, cy + 52), 30, 33.4, .6)      # klucz telegraficzny i klamry pokrywy
-    # ---- 23: filtr pasma, w lewym gniazdku wtyczka słuchawek
-    B.wyciag("PU_skrzynka", prost(126, 108, 6, 7, 141, 255), Z0, 30, 3); d = Druk(116, 98, nr=12); d.ram(-54, -45, 54, 45, 3, .7); d.txt(0, 37, "BEAM FILTER", TYTUL)
-    for k, t in ((-45, "VOICE"), (0, "BOTH"), (45, "RANGE")): d.kreski(0, -8, 14, 17, [k], .8); d.txt(np.sign(k) * 23, 10.5, t, OPIS) if k else d.txt(0, 14.5, t, OPIS)
-    d.txt(-38, -30, "PHONES", STAN); d.txt(38, -30, "PHONES", STAN); z = panel(B, d, 141, 255, 30, 1.6); wal(B, 141, 247, z); ruch("PIV_PED_23_control", "TOP", 141, 247, z + 2.6, galka_strzalka(13, 10, 13))
-    wtyk(B, 103, 239, z, [(102, 238, z + 33), (92, 230, z + 34), (81, 217, z + 12), (77, 206, 16), (76.5, 203, 1)]); wtyk(B, 179, 239, z); B.rura("PU_guma", krzywa([(200, 288, 16), (211, 286, 17), (217, 272, 18), (217, 246, 18), (210, 232, 17), (200, 230, 16)]), 3.2, 12)
+    b.tr("PU_napisy", np.concatenate([T, np.full((64, 3, 1), 12.45)], 2), uv=np.stack([T[:, :, 0] / 16.6 + .5, .5 - T[:, :, 1] / 16.6], 2)); NAPISY.append((uvp[0], b.cz["PU_napisy"][-1][2])); ruch("PIV_PED_01_pull", "ZAPLON", 0, SY + 7, 4, b)
+    # ---- 2: nadajnik ATA: ciemna skrzynka ze ściętą górą na podstawie; pod nią wtyczka mikrofonu i klucz telegraficzny
+    B = skrzynka("ATA", -146, 18); T = lambda y: tyl("ATA", y)
+    pudlo(B, "PU_skrzynka", 100, [(-8, -16), (34, -16), (34, T(34)), (-8, T(-8))], 1.5); pudlo(B, "PU_skrzynka", 118, [(32, 0), (108, 0), (111, -1.5), (128, -25), (128, T(128)), (32, T(32))], 3)
+    for i in (-1, 1): pudlo(B, "PU_skrzynka", 2.2, [(34, 1.4), (108.5, 1.4), (112.4, -.4), (129.4, -24), (129.4, T(128)), (34, T(34))], .5, i * 57.6)       # zagięte brzegi pokrywy
+    d = Druk(112, 72, nr=11, tlo=(38, 38, 37)); yd = 70
+    for k, t in ((-45, "TONE"), (0, "CW"), (45, "VOICE")): d.kreski(-33, -2, 13, 16, [k], .8); d.txt(-33 + np.sign(k) * 15.5, 14 if k else 18.2, t, OPIS)
+    d.luk(31, -3, 21, -80, 80, 6.5)
+    for k, t in zip((-60, -20, 20, 60), "1234"): d.txt(31 + 17.7 * np.sin(np.radians(k)), -3 + 17.7 * np.cos(np.radians(k)), t, 3.6, TLO)
+    d.txt(31, -23.5, "TRANSMITTER|SELECTOR", OPIS); d.txt(-18, -17, "TRANS.|POWER", OPIS); d.txt(-1, -3, "ON", STAN); d.txt(-1, -28, "OFF", STAN); d.txt(-38, -31.5, "MIC", OPIS); d.txt(24, -31.5, "KEY", OPIS); panel_uv(B, d.gotowe(), 0, yd, .06, 1)
+    for x, y, n in ((-33, -2, 3), (31, -3, 1)): wal(B, x, yd + y, 0); ruch(f"PIV_PED_02_control_{n}", "ATA", x, yd + y, 2.6, galka_strzalka(13, 10, 13))
+    przel("ATA", "PIV_PED_02_power", -1, yd - 16, 0)
+    for i in (-1, 1):
+        for y in (36.5, 104): sruba(B, i * 53, y, 0, 1.7, 30 + 47 * i + y)
+    t = Bryla(); t.toczony("PU_nikiel", [(7, 0), (7, 3), (9, 4), (16, 7), (16.6, 8.4), (15.6, 9.8), (9, 11), (0, 11.4)], 40); t.dodaj(Bryla().wyciag("PU_jasny", prost(30, 7.5, .8, 3), 0, .5), (35, -8.5, 0))      # gałka i tabliczka na ściętej górze
+    for i in (-1, 1): t.wyciag("PU_nikiel", prost(17, 9, 1.5, 4, i * 41, 9), 0, 3, .6); t.toczony("PU_stal", [(2, -8), (2, 8)], 12, (i * 41, 9, 3), "x")
+    k = np.arctan2(23.5, 17); B.dodaj(pochyl(t, k), (0, 119.5, -13.2))
+    t = Bryla(); t.toczony("PU_nikiel", [(6.4, 0), (6.4, 5), (8, 6), (8, 9), (6, 10)], 28); t.toczony("PU_bakelit", [(6, 10), (7, 12), (7, 34), (5.4, 39), (3.4, 40), (0, 40)], 28); B.dodaj(pochyl(t, -np.pi / 2, "dol"), (-38, 33, -7)); B.rura("PU_guma", krzywa([(-38, -5, -7), (-38, -12, -6), (-41, -15, 1), (-52, -13, 5), (-60, -4, -4), (-61, 4, -14)]), 2.6, 12)      # mikrofon
+    t = Bryla(); t.toczony("PU_nikiel", [(8, 0), (8, 3), (19, 7), (20.5, 9), (20, 11.5), (15, 13)], 48); t.toczony("PU_bakelit", [(15, 13), (17, 15), (15.6, 20), (10, 25), (7, 32), (0, 33)], 44); B.dodaj(pochyl(t, -np.pi / 2, "dol"), (24, 35, -9))      # klucz telegraficzny
+    # ---- 23: filtr pasma: wysoka skrzynka, u góry płytka z przełącznikiem, niżej gładka pokrywa; w lewym gniazdku wtyczka słuchawek
+    B = skrzynka("FILTR", 146, 18); T = lambda y: tyl("FILTR", y)
+    pudlo(B, "PU_skrzynka", 106, [(-8, -12), (166, -12), (166, T(166)), (-8, T(-8))], 4); pudlo(B, "PU_skrzynka", 93, [(-8, 6), (84, 6), (86, 4), (86, -14), (-8, -14)], 1.5)
+    d = Druk(92, 78, nr=12); d.ram(-43.5, -36.5, 43.5, 36.5, 1.5, .5); d.txt(-28, 31, "PHONES", OPIS); d.txt(28, 31, "PHONES", OPIS); d.txt(0, -31, "BEAM FILTER", TYTUL)
+    for k, t in ((-45, "VOICE"), (0, "BOTH"), (45, "RANGE")): d.kreski(0, -13, 15, 18, [k], .8); d.txt(np.sign(k) * 20.5, 2.6, t, OPIS) if k else d.txt(0, 8.6, t, OPIS)
+    B.wyciag("PU_plyta", prost(92, 78, 1.5, 4, 0, 126), -12, 0, .6); panel_uv(B, d.gotowe()[:1] + (90.4, 76.4), 0, 126, .05, 1); wal(B, 0, 113, 0); ruch("PIV_PED_23_control", "FILTR", 0, 113, 2.6, galka_strzalka(14, 11, 17))
+    for i in (-1, 1):
+        for y in (92, 160): sruba(B, i * 41, y, 0, 1.7, 40 + 30 * i + y)
+        sruba(B, i * 50, 40, -12, 2.6, 25 * i, "PU_nikiel")
+    wtyk(B, -31, 145, 0, [(-32, 141, 34), (-46, 130, 38), (-59, 104, 30), (-65, 66, 22), (-60, 30, 12), (-55, 6, 4), (-54, -4, -6)], 3.6); wtyk(B, 31, 145, 0)
+    B.rura("PU_guma", krzywa([(50, 108, -34), (57, 106, -33), (65, 96, -31), (68, 78, -30), (67, 56, -30), (60, 46, -31), (50, 44, -32)]), 5, 16)
+    for y in (108, 44): B.toczony("PU_nikiel", [(7.4, 52), (7.4, 57), (5.6, 58)], 24, (0, y, -34 if y > 50 else -32), "x")
+    B = STALE["TOP"]
 
     # ================= płyta środkowa
     B = STALE["FACE"]; X9 = 175; PK = []

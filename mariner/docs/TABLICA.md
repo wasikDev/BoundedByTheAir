@@ -38,13 +38,15 @@ Usunięte, bo PBM-3D ich nie ma: horyzont 2. pilota, wskaźnik ślepego lądowan
 - Synchroskop: strzałka stoi przy równych obrotach, a obraca się w stronę FAST, gdy lewy silnik kręci się szybciej.
 - RACK LOCK (18): dźwignia w górę = UNLOCK (domyślnie). W dół trzyma ładunek: BOMB blokuje bomby bombardiera i salwę pilotów, TORP. torpedy.
   Gra pisze, dlaczego nic nie spadło.
-- INSTRUMENT LIGHTS (pulpit 6) włącza obie lampy fluorescencyjne.
+- INSTRUMENT LIGHTS (pulpit 6) włącza obie lampy fluorescencyjne. Świeci wtedy farba cyfr, kresek i wskazówek (blada zieleń), a tło tarcz i blachy zostają ciemne: maskę farby
+  gra liczy z atlasu tarcz przy pierwszym włączeniu (`Kokpit.MaskaFarby`). W dzień efekt zanika.
 
 ## Odstępstwa i wartości zgadnięte
 - Położenia zegarów odczytane ze zdjęcia na oko (ok. 0,93 mm na piksel skanu). Zegary 31 i 33 pomniejszone do 86 %.
 - Treść tabliczek jest na zdjęciu przeważnie nieczytelna. Teksty ułożono z liczb i list z AN 01-35ED-1 (PBM-5): prędkości, listy przed startem i lądowaniem,
   ostrzeżenia. „NAVY 48” to znak wymyślony.
 - Blokada wyrzutników: dwie osobne dźwignie, ich wygląd i napisy. Instrukcja podaje tylko, że w górze jest odblokowana.
+- Barwa i jasność farby pod lampami oraz to, jak mało fioletu widać na blasze (`JasnoscFarby`, `FarbaUv`, `PoswiataUv`).
 - Kształt, średnica, miejsce i jasność lamp fluorescencyjnych. Punkt światła w grze stoi 23 cm przed tablicą, bo gra nie liczy odbić.
 - Opis i kolejność kolorów lampek progu (BELOW, ON LIMIT, ABOVE).
 - Żyrokompas (6) ma pełną różę zamiast okienka z podziałką, a kompasy zdalne jedną wskazówkę-gwiazdę: zostały tarcze z poprzedniego modelu.

@@ -188,9 +188,11 @@ public partial class Kokpit : Node3D
     const float JasnoscFluor = 0.7f;   // lampy fluorescencyjne po włączeniu INSTRUMENT LIGHTS (część dawnej skali pokręteł, zgadnięta)
     /// <summary>Całe podbicie ekspozycji obrazu (noc × wnętrze kadłuba) — do znaków świecących, które mają wyglądać zawsze tak samo.</summary>
     public float Ekspozycja = 1;
+    const float PoswiataUv = 0.22f;    // widzialny fiolet na blasze: lampa ma filtr, więc blachy prawie nie rozjaśnia (zgadnięta)
     /// <summary>Kolor × energia lamp kokpitu (UV, podświetlenie, reflektorki) — słabe odbicie w szybach od środka.</summary>
     public Vector3 SwiatloLamp;
-    StandardMaterial3D? tarcze, wskazowki, swietlowki;
+    StandardMaterial3D? tarcze, swietlowki;
+    readonly List<StandardMaterial3D> wskazowki = new();
 
     public void Zbuduj()
     {
@@ -321,8 +323,9 @@ public partial class Kokpit : Node3D
                 m.AlbedoColor = new Color(0.05f, 0.06f, 0.06f, 0.06f);
                 m.Roughness = 0.08f; m.MetallicSpecular = nm.EndsWith("_szklo") ? 0.3f : 0.8f;   // stanowiska: lampa tuż nad tablicą zalewała odblaskiem amperomierz
             }
-            if (nm.Contains("INST_Tarcza")) tarcze = m;
-            if (nm == "MAT_INST_Wskazowka") wskazowki = m;
+            bool pilotow = mi.Name.ToString().StartsWith("NEEDLE_");   // te same nazwy materiałów mają stanowiska; lampy UV świecą tylko na tablicę pilotów
+            if (nm.Contains("INST_Tarcza") && (pilotow || tarcze == null)) tarcze = m;
+            if (nm.Contains("INST_Wskazowka") && pilotow && !wskazowki.Contains(m)) wskazowki.Add(m);
             if (nm == "PU_szklo_ml" && mi.Name.ToString().StartsWith("TABLICA")) swietlowki = m;
         }
     }
@@ -384,7 +387,7 @@ public partial class Kokpit : Node3D
         uvP = Reflektor("TABL_SWIETLOWKA_P", new Color(0.55f, 0.3f, 1f), 1.2f, 50);
         reflL = Reflektor("SPOT_L", new Color(1f, 0.9f, 0.75f), 1.6f, 22, true);
         reflP = Reflektor("SPOT_R", new Color(1f, 0.9f, 0.75f), 1.6f, 22, true);
-        podswDol = new OmniLight3D { Position = new Vector3(0, 3.0f, 2.90f), LightColor = new Color(1f, 0.85f, 0.7f), OmniRange = 0.6f, LightEnergy = 0, ShadowEnabled = false };
+        podswDol = new OmniLight3D { Position = new Vector3(0, 3.06f, 3.06f), LightColor = new Color(1f, 0.85f, 0.7f), OmniRange = 0.6f, LightEnergy = 0, ShadowEnabled = false };
         podswGora = new OmniLight3D { Position = new Vector3(0, 3.45f, 2.90f), LightColor = new Color(1f, 0.85f, 0.7f), OmniRange = 0.8f, LightEnergy = 0, ShadowEnabled = false };
         AddChild(podswDol); AddChild(podswGora);
         ZbudujSwiatlaTablicy();
@@ -559,26 +562,15 @@ public partial class Kokpit : Node3D
         // światła kabiny (z prądu)
         float pr = prad && Kabina.ObwodWl(k, 14) && k.Wl(Kabina.I("BEZP_TABLICA")) ? 1 : 0;   // 28-22 D1 i PANEL LIGHTS (pulpit 12): oświetlenie tablicy pilotów i lampy fluorescencyjne
         float fluor = k.Wl(Kabina.I("SW_PRZYRZ")) ? JasnoscFluor : 0;
-        if (uvL != null) uvL.LightEnergy = pr * fluor * 1.5f;
-        if (uvP != null) uvP.LightEnergy = pr * fluor * 1.5f;
+        float uv = pr * fluor;
+        if (uvL != null) uvL.LightEnergy = uv * PoswiataUv;
+        if (uvP != null) uvP.LightEnergy = uv * PoswiataUv;
         if (swietlowki != null)
         {   // szczelina lampy fluorescencyjnej: ciemne szkło ze słabą fioletową poświatą
-            swietlowki.EmissionEnabled = pr * fluor > 0.01f; swietlowki.Emission = new Color(0.45f, 0.3f, 1f); swietlowki.EmissionEnergyMultiplier = pr * fluor * 1.2f;
+            swietlowki.EmissionEnabled = uv > 0.01f; swietlowki.Emission = new Color(0.45f, 0.3f, 1f); swietlowki.EmissionEnergyMultiplier = uv * 1.2f;
         }
         OswietlNapisy();
-        if (tarcze != null)
-        {
-            float uv = pr * fluor;
-            if (uv * 0.5f < tarcze.EmissionEnergyMultiplier && tarcze.EmissionEnabled) uv = 0;   // w dzień zostaje doświetlenie z OswietlNapisy
-            // farba fluorescencyjna cyfr i wskazówek pod UV świeci bladą zielenią (dawniej niebieskawa biel; kolor = ocena)
-            if (uv > 0.01f) { tarcze.EmissionTexture = tarcze.AlbedoTexture; tarcze.EmissionOperator = BaseMaterial3D.EmissionOperatorEnum.Multiply; tarcze.Emission = new Color(0.55f, 0.85f, 0.5f); tarcze.EmissionEnergyMultiplier = uv * 0.5f; }
-        }
-        if (wskazowki != null)
-        {   // ta sama farba na wskazówkach: bez tego nocą pod UV było widać skalę, a wskazówki nie
-            float uv = pr * fluor;
-            wskazowki.EmissionEnabled = uv > 0.01f;
-            if (uv > 0.01f) { wskazowki.Emission = new Color(0.55f, 0.85f, 0.5f); wskazowki.EmissionEnergyMultiplier = uv * 0.5f; }
-        }
+        OswietlFarbeUv(uv);
         if (podswDol != null) podswDol.LightEnergy = pr * k.W[Kabina.I("PODSW_DOL")] * 0.6f;
         if (podswGora != null) podswGora.LightEnergy = pr * k.W[Kabina.I("PODSW_GORA")] * 0.6f;
         if (reflL != null) reflL.LightEnergy = pr * (k.Wl(Kabina.I("REFL_L")) ? 1.5f * k.W[Kabina.I("REFL_JASN_L")] : 0);

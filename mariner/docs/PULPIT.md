@@ -18,6 +18,8 @@ Instrukcja pilota PBM-3D, AN 01-35EE-1, rys. 7 i 8 (zdjęcia pulpitu z numerami 
   strony (śmigła: AUTOMATIC w górę, MANUAL w dół, DEC/INC R.P.M. w bok).
 - Osłony na zawiasie są jasne, z metalu; prawa osłona chorągiewki ma tabliczkę z napisem. Otwierają się na 150°, żeby nie zasłaniały przełącznika.
 - Bezpieczniki: górny rząd (25) to guziki PUSH ON, dolny (12) to dźwigienki ON.
+- Nad górną płytą stoją trzy osobne skrzynki (rys. 7: 2, 1, 23), każda we własnym układzie (`skrzynka`): nadajnik ATA ze ściętą górą, wtyczką mikrofonu
+  i kluczem telegraficznym pod spodem; zapłon w jasnej skrzynce z jasną tarczą; wysoki filtr pasma z przewodami po bokach. Sięgają aż do tablicy.
 - W miejscach 34 i 35 (P.D.I., BOMB SIGHT) są zaślepki, jak na zdjęciu.
 - Gniazda (10, 13, 32) mają klapkę na sprężynie. Klucz (`PIV_PED_13_klucz`, `PIV_PED_32_klucz`) widać tylko wtedy, gdy jest w gnieździe.
 - Kąty dźwigni i skok suwaka w `Kokpit.cs` i podziałki w skrypcie muszą się zgadzać: zmieniać razem.
@@ -25,6 +27,7 @@ Instrukcja pilota PBM-3D, AN 01-35EE-1, rys. 7 i 8 (zdjęcia pulpitu z numerami 
 
 ## Odstępstwa i wartości zgadnięte
 - Wymiary i odstępy odczytane ze zdjęć na oko. Dolna płyta jest ściśnięta w górę, bo obudowa trymerów w modelu zasłania jej dół.
+- Skrzynki: pochylenie ścianek (18°, zapłon 28°), głębokość, kolor jasnej skrzynki i czerwony guzik PULL OFF (na zdjęciu widać tylko jasną gałkę).
 - Kolor osłon (jasnoszary), kształt klucza i łańcuszka.
 - Lampki paliwa: skrzydła L/P, komory L/P i trzy kadłubowe. Komory w grze nie mają zbiorników, więc ich lampki świecą tylko w położeniu TEST, tak samo
   piąta lampka po lewej, której instrukcja nie podpisuje. Próg zapalenia 10 % zbiornika.
