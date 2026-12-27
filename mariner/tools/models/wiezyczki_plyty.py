@@ -9,6 +9,9 @@ Napisy płyty: AN 01-35EE-1 s. 67 i AN 01-35ED-1 rys. 58. Pliki instrukcji nie s
 Zgadnięte: wymiary, głębokość skrzynek, dźwignia blokady na lewej skrzynce (instrukcja: na lewej piaście), jej tabliczka ostrzegawcza,
 osłona przełącznika GUN, wspornik zegara i belka, trasy przewodów, tarcza 0–1500 psi.
 
+KOMORA_L/P: okno w wewnętrznej ścianie komory zamkowej (zamek PIV_WZ_X_ZAMEK_*, łuska, niewypał), ZAWOR_KM: zawór napinania z gałką
+(s. 67: „nad lewym kolanem strzelca”, położenie SAFE; brak rysunku, więc kształt zaworu i okna zgadnięte).
+
 Węzły: PLYTA_L, PLYTA_P, ZEGAR (stoi na prawej skrzynce), OSPRZET (przewody i belka, tylko grzbiet i ogon); ruchome PIV_WZ_X_*, gra zamienia X na nazwę wieżyczki.
 Oś +Z węzła = normalna płyty (do strzelca), X w prawo, Y w górę. Farby KP_* i lakier RADIO_kreda podstawia gra (Kokpit.FarbyKokpitu, KokpitWieze.cs).
 """
@@ -32,7 +35,7 @@ ROZSTAW = .128                       # środki skrzynek od osi wieżyczki
 SW, SH, SD = .170, .124, .058        # skrzynka [m]
 PPM = 6200
 PSI_SKALA, KAT_SKALI = 1500, 270     # jak w KokpitWieze.cs
-A.NADR = A.Atlas("WZ_NAPISY", 2048, 1024, (0, 0, 0, 0))
+A.NADR = A.Atlas("WZ_NAPISY", 2048, 1536, (0, 0, 0, 0))
 A.TAR = A.Atlas("WZ_TARCZA", 1024, 1024, (20, 20, 19, 255))
 KART = []                            # (materiał, arkusz, rama, szer, wys, promień koła albo 0)
 FARBY = {**R.FARBY, "RADIO_czerwien": "WZ_lampka", "RADIO_szklo": "WZ_Szklo", "RADIO_igla": "RADIO_igla", "RADIO_biel": "RADIO_igla"}
@@ -171,6 +174,73 @@ def osprzet():
         pancerz([a, O @ b, W(u0 + dx * .5, y + .045, z - .032), W(u0 + dx, y + .105, z - .050), W(u0 + dx, y + .190, z - .052)])
 
 
+def nabij(M, p, n, u, v, nach, pion, pocisk):
+    """łuska .50 (99 mm) wzdłuż osi km, dnem do strzelca; nach = odchylenie od płyty, pion = w górę [°]"""
+    h = M @ T(n, u, v); PIVY[p] = h
+    q = h @ Matrix.Rotation(math.radians(90 if nach >= 0 else -90), 4, 'Z') @ Matrix.Rotation(math.radians(-abs(nach) if nach >= 0 else abs(nach)), 4, 'Z') @ Matrix.Rotation(math.radians(-pion), 4, 'Y')
+    toc(p, "WZ_mosiadz", q, [(-.0480, .0060), (-.0478, .0096), (-.0465, .0101), (-.0448, .0101), (-.0440, .0088), (-.0425, .0088), (-.0412, .0101), (.0270, .0094), (.0350, .0070), (.0500, .0069)] + ([] if pocisk else [(.0500, .0062), (.0400, .0060)]), 24, cap0=True, cap1=False)
+    toc(p, "WZ_splonka", q @ Matrix.Rotation(math.pi, 4, 'Z'), [(.0479, .0034), (.0483, .0030)], 16)
+    if pocisk: toc(p, "WZ_pocisk", q, [(.0500, .0065), (.0580, .0063), (.0720, .0046), (.0820, .0022), (.0860, .0004)], 20)
+
+
+def komora(M, znak, strona, podpis):
+    """okno w ścianie komory zamkowej: ramka na wkrętach, w środku zamek, wlot lufy i utkwiony nabój. znak = w którą stronę płyty jest przód km"""
+    W, H, ow, oh, ov = .150, .090, .114, .044, .010
+    okno = pros(ow, oh, .006, 5, 0, ov)
+    plyta(None, "KP_gun", M, pros(W, H, .006, 5), -.0034, 0, [okno], faz=.0008)
+    plyta(None, "KP_satin", M, pros(ow + .010, oh + .010, .009, 6, 0, ov), 0, .0022, [okno], faz=.0008)
+    for a in (-1, 0, 1):
+        for b in (-1, 1): sruba_wieka(M, a * (W / 2 - .0075), b * (H / 2 - .0065) if a else b * (H / 2 - .0050), .0030)
+    for b in (-1, 1): box(None, "KP_gun", M, (-.0205, 0, b * (H / 2 - .003)), (.0345, W - .004, .005), .0010)
+    box(None, "KP_gun", M, (-.0205, znak * (W / 2 - .004), 0), (.0345, .005, H - .006), .0010)
+    plyta(None, "KP_black", M, pros(W - .004, H - .004), -.0390, -.0375)
+    for v in (ov - oh / 2 - .0045, ov + oh / 2 + .0045): box(None, "KP_steel", M, (-.0200, 0, v), (.0300, W - .012, .0050), .0010)      # prowadnice zamka
+    # tylna osłona: zamek cofa się do niej; żebra, wkręty i nakrętka przewodu siłownika
+    t0 = -znak * (W / 2 + .0480); box(None, "KP_gun", M, (-.0195, t0, 0), (.0370, .0980, H - .004), .0045, 4)
+    for v in (-.018, 0, .018): box(None, "KP_gun", M, (-.0005, t0, v), (.0030, .066, .0060), .0012, 3)
+    for a in (-1, 1):
+        for b in (-1, 1): sruba_wieka(M, t0 + a * .0410, b * .0350, .0026, -.0010)
+    q = M @ T(-.0195, t0 - znak * .0490, -.012) @ Matrix.Rotation(math.radians(-90 * znak), 4, 'Z'); toc(None, "KP_steel", q, [(-.001, .0098), (.0080, .0098), (.0090, .0085)], 6)
+    rurka(None, "KP_alloy", [q @ Vector(z) for z in ((.006, 0, 0), (.020, 0, 0), (.034, 0, -.010), (.038, 0, -.034), (.030, 0, -.075))], .0040, 10, 8)
+    u = znak * .0520                                                    # przedłużka lufy z wlotem komory
+    box(None, "KP_steel", M, (-.0195, u + znak * .008, ov), (.0290, .016, oh + .004), .0015)
+    q = M @ T(-.0185, u - znak * .0001, ov) @ Matrix.Rotation(math.radians(-90 * znak), 4, 'Z')
+    toc(None, "KP_satin", q, [(-.0010, .0175), (.0016, .0170), (.0022, .0150), (.0006, .0118)], 32, cap1=False); toc(None, "KP_black", q, [(.0005, .0118), (.0006, 0)], 28)
+    p = f"PIV_WZ_X_ZAMEK_{strona}"; h = M @ T(-.0185, 0, ov); PIVY[p] = h; f = znak
+    box(p, "KP_satin", h, (0, f * .0020, 0), (.0260, .092, .0375), .0022, 3)
+    box(p, "KP_steel", h, (.0135, f * .0060, .0100), (.0030, .074, .0070), .0008); box(p, "KP_ox", h, (.0131, f * .0020, -.0065), (.0010, .084, .0050), .0003)
+    box(p, "KP_steel", h, (.0142, f * .0360, .0030), (.0042, .022, .0100), .0012)                                                    # wyciąg
+    m = h @ T(.0128, -f * .0260, -.0010); toc(p, "KP_steel", m, [(0, .0092), (.0028, .0088), (.0036, .0074)], 24); toc(p, "KP_ox", m, [(.0036, .0042), (.0038, 0)], 16)   # czop, za który ciągnie siłownik
+    nabij(M, f"PIV_WZ_X_LUSKA_{strona}", -.0040, f * .0060, ov - .001, 24 * f, 0, False)
+    nabij(M, f"PIV_WZ_X_NIEW_{strona}", -.0130, f * .0060, ov + .001, 7 * f, 9, True)
+    t = A.ark("GUN" + strona, .070, .012, PPM, bg=(14, 14, 14, 255)); t.prost(-.0338, -.0049, .0338, .0049, outline=LITERY, grub=.0003); t.txt(0, 0, podpis, 4.2, LITERY, szer=.95, grub=.0008)
+    plyta(None, "KP_ox", M, pros(.072, .014, .0015, 3, 0, -.0285), 0, .0010, faz=.0003); KART.append(("WZ_NAPISY", "GUN" + strona, M @ T(.00125, 0, -.0285), .070, .012, 0))
+
+
+def zawor(M):
+    """zawór napinania km: odlew na wsporniku, tarcza SAFE / FIRE, obrotowy kołnierz ze wskazówką i wciskana gałka, trzy rurki"""
+    box(None, "KP_cast", M, (-.0230, 0, 0), (.0420, .066, .060), .0060, 4)
+    toc(None, "KP_cast", M @ T(-.0440, 0, 0) @ Matrix.Rotation(math.pi, 4, 'Z'), [(0, .0230), (.0120, .0220), (.0140, .0200)], 32)
+    plyta(None, "KP_rail", M, pros(.100, .100, .010, 6), -.0024, 0, faz=.0007); plyta(None, "AP_kreda", M, pros(.092, .092, .007, 5), 0, .0014, faz=.0006)
+    for a in (-1, 1):
+        for b in (-1, 1): sruba_wieka(M, a * .0385, b * .0385, .0028, .0014)
+    s = A.ark("ZAWOR", .091, .091, PPM); c = -.004
+    napis(s, 0, .0385, "GUN CHARGER", 4.0, .90); s.luk(0, c, .0262, -50, 50, .0007, LITERY)
+    for k in (-50, 50): s.tik(0, c, .0245, .0288, k, .0012, LITERY)
+    napis(s, -.0315, c + .0215, "SAFE", 4.6, .86); napis(s, .0315, c + .0215, "FIRE", 4.6, .86); napis(s, 0, -.0340, "TURN, THEN PUSH", 3.3, .86)
+    KART.append(("WZ_NAPISY", "ZAWOR", M @ T(.00165, 0, 0), .091, .091, 0))
+    m = M @ T(.0014, 0, c); toc(None, "KP_satin", m, [(0, .0212), (.0018, .0212), (.0026, .0204)], 40); toc(None, "KP_gun", m, [(.0026, .0135), (.0060, .0132)], 32)
+    p = "PIV_WZ_X_ZAWOR"; h = m @ T(.0060, 0, 0); PIVY[p] = h
+    toc(p, "KP_alloy", h, [(-.0010, .0180), (.0062, .0180), (.0072, .0170), (.0072, .0105)], 40, cap1=False, fl=lambda i: 1 if i % 2 else .965)
+    plyta(p, "KP_red", h, [(-.0058, .0150), (.0058, .0150), (.0040, .0268), (0, .0300), (-.0040, .0268)], .0006, .0066, faz=.0012)
+    p = "PIV_WZ_X_NAPNIJ"; h = m @ T(.0120, 0, 0); PIVY[p] = h
+    toc(p, "KP_steel", h, [(-.0100, .0062), (.0130, .0062)], 24); toc(p, "KP_bakelite", h, [(.0110, .0075), (.0125, .0125), (.0150, .0158), (.0190, .0168), (.0230, .0160), (.0262, .0125), (.0276, .0070), (.0279, 0)], 40)
+    for u, r in ((-.020, .0042), (0, .0034), (.020, .0042)):            # przewody ciśnieniowe do obu km i zasilanie
+        a = M @ T(-.0240, u, -.0300) @ Matrix.Rotation(math.radians(90), 4, 'Y'); toc(None, "KP_steel", a, [(-.0010, r * 2.1), (.0085, r * 2.1), (.0095, r * 1.8)], 6); toc(None, "KP_satin", a, [(.0095, r * 1.5), (.0150, r * 1.35)], 18)
+        rurka(None, "KP_alloy", [M @ Vector(z) for z in ((-.024, u, -.040), (-.024, u, -.070), (-.034, u * 1.15, -.100), (-.070, u * 1.3, -.128), (-.120, u * 1.3, -.140))], r, 10, 8)
+    for z in (-.052,): box(None, "KP_rail", M, (-.0240, 0, z - .012), (.0130, .066, .0060), .0010)
+
+
 # ================================================================ składanie
 def karty():
     for mat, ar, M, w, h, r in KART:
@@ -187,15 +257,17 @@ def modul(nazwa, fn):
 
 
 PIVY = {}
+CHOWANE = ("PIV_WZ_X_ZAMEK_", "PIV_WZ_X_LUSKA_", "PIV_WZ_X_NIEW_")    # ruszają się w komorze: nie zacieniają i nie są zacieniane
 
 
 def main(assets, podglad=None):
-    mod = [modul("PLYTA_L", lambda: lewa(rama(0, 0, -ROZSTAW))), modul("PLYTA_P", lambda: prawa(rama(0, 0, ROZSTAW))), modul("ZEGAR", lambda: zegar(rama(0, 0, ROZSTAW) @ T(-.004, .066, .107))), modul("OSPRZET", osprzet)]
+    mod = [modul("PLYTA_L", lambda: lewa(rama(0, 0, -ROZSTAW))), modul("PLYTA_P", lambda: prawa(rama(0, 0, ROZSTAW))), modul("ZEGAR", lambda: zegar(rama(0, 0, ROZSTAW) @ T(-.004, .066, .107))), modul("OSPRZET", osprzet),
+           modul("KOMORA_L", lambda: komora(rama(0, 0, -.8), 1, "L", "LEFT GUN")), modul("KOMORA_P", lambda: komora(rama(0, 0, .8), -1, "P", "RIGHT GUN")), modul("ZAWOR_KM", lambda: zawor(rama(0, 0, 1.4)))]
     A.NADR.uloz(); A.TAR.uloz(); print("atlas:", round(A.NADR.uzyte, 2))
     for q in mod:
         KART[:] = q[3]; q[1].extend([None, m, P, I, o] for m, P, I, o in karty())
-    wsz = [c for q in mod for c in q[1]]; pr = R.Promienie(np.concatenate([c[2][c[3]] for c in wsz if c[1] not in ("RADIO_szklo", "WZ_NAPISY")]))
-    galki = [(k + 0, .012) for q in mod for n, k in q[2].items() if n not in ("SZKLO_WZ", "PIV_WZ_X_CISN")]; sruby = []
+    wsz = [c for q in mod for c in q[1]]; pr = R.Promienie(np.concatenate([c[2][c[3]] for c in wsz if c[1] not in ("RADIO_szklo", "WZ_NAPISY") and not (c[0] or "").startswith(CHOWANE)]))
+    galki = [(k + 0, .012) for q in mod for n, k in q[2].items() if n not in ("SZKLO_WZ", "PIV_WZ_X_CISN") and not n.startswith(CHOWANE)]; sruby = []
     for c in wsz:
         if c[1] in ("RADIO_stal", "RADIO_ciemnystal") and c[0] is None:
             k = R.czesci_spojne(c[2], c[3])
@@ -214,6 +286,7 @@ def main(assets, podglad=None):
         m = {"name": f, "pbrMetallicRoughness": {}}; q = m["pbrMetallicRoughness"]
         if f in R.KOLORY: c, me, r = R.KOLORY[f]; q.update(baseColorFactor=c, metallicFactor=me, roughnessFactor=r)
         elif f in kok: q.update({k: kok[f][k] for k in ("baseColorFactor", "metallicFactor", "roughnessFactor") if k in kok[f]})
+        elif f in METALE: c, me, r = METALE[f]; q.update(baseColorFactor=c, metallicFactor=me, roughnessFactor=r)
         elif f == "RADIO_kreda": q.update(baseColorFactor=[.008, .008, .008, 1], metallicFactor=0, roughnessFactor=.6)
         elif f == "WZ_NAPISY": q.update(baseColorTexture=tekstura(f, Image.fromarray(nap), True), metallicRoughnessTexture=tekstura(f + "_ORM", Image.fromarray(orm), False)); m["alphaMode"] = "BLEND"
         elif f == "WZ_TARCZA": q.update(baseColorTexture=tekstura(f, tar, False), metallicFactor=0, roughnessFactor=.5)
@@ -225,14 +298,16 @@ def main(assets, podglad=None):
 
     obr = lambda v: np.c_[v[:, 2], v[:, 1], -v[:, 0]]                  # płyta zwrócona w −x → normalna +z
 
+    METALE = {"WZ_mosiadz": ([.44, .27, .075, 1], .85, .30), "WZ_splonka": ([.30, .15, .06, 1], .8, .4), "WZ_pocisk": ([.31, .12, .045, 1], .8, .36)}
+
     def siatka(nz, czesci, t0):
         gr = {}
         for m, P, I, o in czesci:
             f = FARBY.get(m, m); tekst = f in ("WZ_NAPISY", "WZ_TARCZA")
-            if not tekst: P, I, o = R.zageszcz(P, I, {"N": o["N"]}, .020)
-            if tekst or f in ("WZ_Szklo", "WZ_lampka"): c = np.ones(len(P))
+            if not tekst: P, I, o = R.zageszcz(P, I, {"N": o["N"]}, .014 if nz.startswith("KOMORA") else .020)
+            if tekst or f in ("WZ_Szklo", "WZ_lampka", *METALE): c = np.ones(len(P))
             else:
-                c = .24 + .76 * np.clip(pr.zacienienie(P, o["N"], 64, .10) * 1.06, 0, 1) ** 1.3
+                c = np.full(len(P), .9) if nz.startswith(CHOWANE) else .24 + .76 * np.clip(pr.zacienienie(P, o["N"], 64, .10) * 1.06, 0, 1) ** 1.3
                 if f.startswith("KP_") or f == "RADIO_kreda": c *= .74 + .26 * R.krawedzie(P, I, o["N"])
             if not tekst:
                 a = np.abs(o["N"]).argmax(1); k = R.KREPA
@@ -252,7 +327,7 @@ def main(assets, podglad=None):
         if dz: n["children"] = dz
         nodes.append(n); return len(nodes) - 1
     kor = []
-    for (nz, cz_, piv, _), x in zip(mod, (-ROZSTAW, ROZSTAW, ROZSTAW, 0)):
+    for (nz, cz_, piv, _), x in zip(mod, (-ROZSTAW, ROZSTAW, ROZSTAW, 0, -.8, .8, 1.4)):
         t0 = np.array([0, 0, x]); dz = [wezel(nz + "_BAZA", siatka(nz + "_BAZA", [c[1:] for c in cz_ if c[0] is None], t0))]
         for p, k in piv.items(): dz.append(wezel(p, siatka(p, [c[1:] for c in cz_ if c[0] == p], k), k - t0))
         kor.append(wezel(nz, None, None, dz))

@@ -152,7 +152,7 @@ public partial class Gra
             if (czasGry >= wiezaPrzel && sys.DoPrzygotowaniaWiezy(g) is int prz && prz >= 0) { siec.UstawElement(prz, 1); wiezaPrzel = czasGry + 0.7; }   // gotuje wieżyczkę zostawioną z wyłączonymi przełącznikami
             b.Spoczynek = g.StartsWith("WAIST") && !boty.BurtowiGotowi;
             var (kier, spust, obsl) = bs.Krok(dt, wylot, sim.V, sys.CeleStrzelcow, km.Km, Mozna);
-            if (obsl) km.Km.Obsluga();
+            if (obsl) km.Km.ObslugaBota();
             if (kier is W3 k)
             {
                 (b.Yaw, b.Pitch) = WzrokZ(sim.Q.OdwrocObroc(k));
