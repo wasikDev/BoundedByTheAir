@@ -98,8 +98,8 @@ public partial class Gra : Node3D
     W3 poczatek;          // pływający początek układu świata
     W3 prevPoz; Kw prevQ = Kw.I;
     int licznik;
-    double[] masy = { 44000, 50000, 56000 };
-    int indMasy = 1;
+    double[] masy = { 46500, 48000, 56500 };   // AN 01-35EE-1, s. 1 i 44: normalna, najwyżej na wzburzoną wodę, najwyżej na gładką
+    int indMasy;
     double[] morza = { 0.4, 1.0, 1.8 };
     int indMorza = 1;
     readonly Sterowanie mojeStery = new();

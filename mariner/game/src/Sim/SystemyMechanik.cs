@@ -1,7 +1,7 @@
 // Instalacje obsługiwane ze stanowiska mechanika (bez Godota). Źródło: AN 01-35ED-1 sekcja I ust. 1f i 2b, rys. 9–12 i 24–28.
 // Zbiorniki (rys. 9–11): kadłubowe przedni 274, środkowy 553, tylny 572 gal USA (PBM-3D: AN 01-35EE-1); zbiorniki eksploatacyjne w skrzydłach
 // razem 504 gal (po 252). Silniki biorą paliwo ze zbiorników skrzydłowych (zawór SERVICE TANK), pompy przetłaczające
-// dolewają z kadłuba, gdy w skrzydle spadnie do 190 gal (przełącznik AUTOMATIC), albo podają prosto do silnika (HULL TANK).
+// dolewają z kadłuba, gdy w skrzydle spadnie do 175 gal (przełącznik AUTOMATIC), albo podają prosto do silnika (HULL TANK).
 // Pompa pracująca 5 min na pustym zbiorniku przegrzewa się i pali (AN). Mieszanka AUTO RICH / AUTO LEAN / IDLE CUT-OFF,
 // rozruch: IDLE CUT-OFF + pompka rozruchowa, po zaskoczeniu AUTO RICH (AN 2b(1)(a)). Osłony silników regulują
 // temperaturę głowic, klapy chłodnic — temperaturę oleju (60–85°C). Agregat prądotwórczy uruchamiany linką.
@@ -138,7 +138,7 @@ public partial class Systemy
             string S = i == 0 ? "L" : "P";
             int sel = Pz($"FE_PAL_SIL_{S}");
             int zb = Pz($"FE_ZBIORNIK_{S}");
-            if (ZbiornikGal[i] < 190) Dolewanie[i] = true;
+            if (ZbiornikGal[i] < 175) Dolewanie[i] = true;
             if (ZbiornikGal[i] >= PojemnoscGal[i] - 2) Dolewanie[i] = false;
             bool chce = sel == 2 || sel == 1 && (zb == 0 || zb == 2 && Dolewanie[i]);
             bool pompa = sprawna[i] || krzyz && sprawna[1 - i];
@@ -206,9 +206,10 @@ public partial class Systemy
         double chlodz = 0.35 + v / 150 * 0.65 + 0.6 * Oslony[i];
         double grzanie = Dziala[i] ? 25 + 270 * Math.Pow(moc, 0.8) * (sil.Mieszanka == 1 ? 1.12 : 1) * (sil.BiegWysoki ? 1.05 : 1) / chlodz : 0;
         TempGlowic[i] = Jedn.Ku(TempGlowic[i], tPowC + grzanie, Math.Abs(tPowC + grzanie - TempGlowic[i]) * dt / 45);
-        if (TempGlowic[i] > 260 && Dziala[i])
+        double granica = Granice.Glowice(sil.Mp);
+        if (TempGlowic[i] > granica && Dziala[i])
         {
-            Zuzycie[i] += dt * (TempGlowic[i] - 260) / 40 / 60;
+            Zuzycie[i] += dt * (TempGlowic[i] - granica) / 40 / 60;
             Melduj($"cht{i}", $"Mechanik: głowice {(i == 0 ? "lewego" : "prawego")} {TempGlowic[i]:F0}°C — za gorąco!{(MechanikAI ? " Otwieram osłony." : "")}", 40);
         }
         // detonacja przy przeładowaniu (bieg wysoki nisko nad wodą)
@@ -256,12 +257,13 @@ public partial class Systemy
             {
                 aiRozruchFaza[i] = 1;
                 U($"FE_MIES_{S}", 2); if (Pz($"FE_BOOST_{S}") == 0) U($"FE_BOOST_{S}", 1);
-                if (Pz($"FE_PAL_SIL_{S}") is 0 or 3 or 4) U($"FE_PAL_SIL_{S}", 1);
+                if (Pz($"FE_PAL_SIL_{S}") is 0 or 3 or 4) U($"FE_PAL_SIL_{S}", MoznaZKadluba(i) ? 2 : 1);
                 Pompka[i] = Math.Max(Pompka[i], 0.6);
             }
-            if (aiRozruchFaza[i] == 1 && Dziala[i]) { U($"FE_MIES_{S}", 0); aiRozruchFaza[i] = 0; }
+            if (aiRozruchFaza[i] == 1 && Dziala[i]) { U($"FE_MIES_{S}", 0); if (Pz($"FE_PAL_SIL_{S}") == 2 && ZbiornikGal[i] > 0.5) U($"FE_PAL_SIL_{S}", 1); aiRozruchFaza[i] = 0; }
             if (aiRozruchFaza[i] == 1 && Rozruch[i] <= 0) aiRozruchFaza[i] = 0;
         }
+        if (apuDoRozruchu && Dziala[0] && Dziala[1] && (Pradnica[0] || Pradnica[1])) { U("FE_GEN_POM", 0); U("FE_APU_ZAP", 0); apuDoRozruchu = false; }
         aiTimer -= dt;
         if (aiTimer > 0) return;
         aiTimer = 0.5;
@@ -285,7 +287,7 @@ public partial class Systemy
             var sil = s.Silniki[i];
             if (Dziala[i] && PozarSilnika[i] <= 0)
             {
-                if (TempGlowic[i] > 215 && Oslony[i] < 1) U($"FE_OSLONY_{S}", 2);
+                if (TempGlowic[i] > 205 && Oslony[i] < 1) U($"FE_OSLONY_{S}", 2);
                 else if (TempGlowic[i] < 175 && Oslony[i] > 0.1 && s.IasKt > 60) U($"FE_OSLONY_{S}", 0);
                 else if (s.IasKt <= 60 && Oslony[i] < 0.99) U($"FE_OSLONY_{S}", 2);   // na wodzie i przy rozbiegu: osłony otwarte
                 else U($"FE_OSLONY_{S}", 1);

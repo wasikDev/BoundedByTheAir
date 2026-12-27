@@ -389,7 +389,7 @@ public class RaportMisji
         if (CzasStartu >= 0 && CzasKontaktu < 0 && Koncowy) l.Add("Okrętu nie znaleziono: radar SEARCH, strojenie ok. 30%, zakres 50 Mm; wyżej = dalej widać (horyzont).");
         if (Wykrycie == "wzrok") l.Add("Radar nie wykrył okrętu: SEARCH, strojenie ok. 30%, zakres 50 Mm, nadawanie włączone.");
         if (NawJest && NawSredniKm > 8) l.Add($"Zliczenie drogi odpływało średnio o {NawSredniKm:F0} km: częściej fix (BEACON radaru, namiar radiolatarni), znos z dryfometru.");
-        if (MaxGlowicC > 260) l.Add($"Głowice {MaxGlowicC:F0}°C: otworzyć osłony silników, zdjąć moc albo zubożyć mniej (B1).");
+        if (MaxGlowicC > Granice.GlowiceStart) l.Add($"Głowice {MaxGlowicC:F0}°C: otworzyć osłony silników, zdjąć moc albo zubożyć mniej (B1).");
         if (l.Count == 0) l.Add(Koncowy ? "Bez uwag. Dobra robota, załoga." : "Lot trwa — pełne omówienie po wodowaniu przy bazie.");
         return l;
     }

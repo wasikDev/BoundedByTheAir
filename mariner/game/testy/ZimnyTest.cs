@@ -77,13 +77,13 @@ static class ZimnyTest
         U(y, "FE_PAL_KADL", 1);
         foreach (var G in new[] { "L", "P" })
         {
-            U(y, $"FE_ZBIORNIK_{G}", 2); U(y, $"FE_PAL_SIL_{G}", 1); U(y, $"FE_BOOST_{G}", 1);
+            U(y, $"FE_ZBIORNIK_{G}", 2); U(y, $"FE_PAL_SIL_{G}", 2); U(y, $"FE_BOOST_{G}", 1);
             U(y, $"FE_SMIG_{G}", 1); U(y, $"FE_POLE_{G}", 1); U(y, $"FE_GEN_{G}", 1); U(y, $"FE_TOL_{G}", 1);
         }
         U(y, "FE_TGAZ", 1);
         Krok(s, y, 2);
         S("przyrządy z przetwornicy", y.PradDlaPrzyrzadow ? 1 : 0, 1, 1);
-        S("ciśnienie paliwa z pompy w skrzydle", y.CisnPaliwa[0], 7, 12, "psi");
+        S("ciśnienie paliwa z pompy przetłaczającej (HULL TANK)", y.CisnPaliwa[0], 14, 19, "psi");
         S("mechanik czeka na pilotów (krok 9; krok 3 = światło nocne, w dzień pominięty)", NrKroku("engineer", y), 9, 9);
         // pilot
         U(y, "PRZEP_L", 0.08f); U(y, "PRZEP_P", 0.08f); U(y, "ZAP_L", 3); U(y, "ZAP_P", 3);
@@ -97,7 +97,7 @@ static class ZimnyTest
             Krok(s, y, 2);   // rozrusznik trzymany jeszcze chwilę, aż silnik wejdzie na obroty
             Console.WriteLine($"    ({G}: obr {s.Silniki[i].ObrotySilnika:F0}, pompka {y.Pompka[i]:F2}, ciśn. {y.CisnPaliwa[i]:F1}, U {y.Napiecie:F1}, mies {y.K.Poz(I($"FE_MIES_{G}"))})");
             U(y, $"FE_ROZR_{G}", 0);
-            U(y, $"FE_MIES_{G}", 0); Krok(s, y, 5);
+            U(y, $"FE_MIES_{G}", 0); U(y, $"FE_PAL_SIL_{G}", 1); Krok(s, y, 5);
             S($"silnik {G} pracuje po rozruchu z zimnego", y.Dziala[i] ? 1 : 0, 1, 1);
         }
         U(y, "FE_GEN_POM", 0); U(y, "FE_APU_ZAP", 0);

@@ -63,7 +63,7 @@ public class Samolot
         masaLb <= 52000 ? 210 : masaLb <= 54000 ? 210 - (masaLb - 52000) / 400 : Math.Max(180, 205 - (masaLb - 54000) / 200);
     public double Vne => VneKt(Masa / Jedn.Lb);
     /// <summary>Położenie trymera lotek na starcie: równoważy w przelocie (ok. 135 kt) moment reakcji śmigieł, który przechyla w lewo (dobrane próbą).</summary>
-    public const double TrymLotPrzelot = 0.08;
+    public const double TrymLotPrzelot = 0.103;
     public const double ZakresTrymLotek = 0.15;       // ułamek pełnych lotek przy trymerze do oporu (zgadnięte)
     // Siły na sterach (bez wspomagania) rosną z kwadratem prędkości: do tej prędkości jeden pilot wychyla ster do oporu,
     // wyżej tylko część (Vs/V)². Wartości zgadnięte; instrukcja mówi tylko, że siły bywają za duże dla jednego pilota.
@@ -86,7 +86,7 @@ public class Samolot
     /// (profile NACA 230xx: ok. −1,0 wobec +1,5). Klapy jej nie zwiększają. Usterzenie ma profil symetryczny (1,0).</summary>
     public const double ClMinSkrzydla = 0.67;
     public double Cd0Profil = 0.0085;
-    public const double PoleOporuCale = 2.35;
+    public const double PoleOporuCale = 3.0;
     public double PoleOporuKadluba = PoleOporuCale;            // m² (kadłub, pływaki, gondole, zastrzały, wieżyczki)
     public double PoleOporuDodatkowe;                          // m²: otwarte osłony silników i klapy chłodnic oleju (Systemy)
     public double EpsMocy = 0.48, EpsMocyMax = 0.07;  // zejście strumienia śmigieł na usterzeniu [rad]

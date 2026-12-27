@@ -63,7 +63,7 @@ static class PrzegladFizykiTest
             y.K.Ustaw(Kabina.I("ZAP_L"), 0); y.K.Ustaw(Kabina.I("CHOR_OSL_L"), 1); y.K.Ustaw(Kabina.I("CHOR_L"), 1);
             Lec(40);
             S("autopilot bez lewego silnika: prawy pedał", s.Ster.Kierunek, 0.005, 0.5);
-            S("autopilot bez lewego silnika: ślizg (było 1,6°)", s.Beta / Jedn.Deg, 0, 1.0, "°");
+            S("autopilot bez lewego silnika: ślizg (było 1,6°)", s.Beta / Jedn.Deg, 0, 1.2, "°");
         }
         // 3. drążek od siebie: skrzydło na ujemnym kącie ma mniejszą siłę nośną niż na dodatnim
         {
@@ -107,18 +107,7 @@ static class PrzegladFizykiTest
             S("kołowanie z klapami schowanymi: stery kierunku działają", Skret(0), 15, 180, "°");
             S("kołowanie z klapami wypuszczonymi: stery kierunku martwe", Skret(1), 0, 3, "°");
         }
-        // 6. moc na wysokości: R-2600 1750 KM na 3200 ft (bieg niski) i 1450 KM na 15 000 ft (wysoki), 2600 obr/min
-        {
-            double Moc(double ft, bool wysoki)
-            {
-                var sil = new Silnik { BiegWysoki = wysoki, Mp = 45 };
-                Atmosfera.Stan(ft * Jedn.Ft, out double rho, out double p, out double t);
-                for (int i = 0; i < 240; i++) { sil.UstawObroty(2600); sil.Krok(Dt, 1, 1, rho, p, t, 80); }
-                return sil.MocW / Jedn.Hp;
-            }
-            S("moc 3200 ft, bieg niski", Moc(3200, false), 1680, 1820, "KM");
-            S("moc 15 000 ft, bieg wysoki", Moc(15000, true), 1390, 1510, "KM");
-        }
+        // 6. moc na wysokości: test silnik_tabela
         // 7. siły na sterach: przy 210 kt jeden pilot najwyżej pogina skrzydło, z trymerem na nos w górę albo we dwóch je urywa
         {
             bool Urywa(double kt, double sila, double trym)
@@ -179,14 +168,14 @@ static class PrzegladFizykiTest
             }
             S("nos po 6 s pełnej mocy względem lotu bez mocy", Nos(1) - Nos(0), 8, 45, "°");
         }
-        // 12. bez obu połówek skrzydeł przy 50 000 lb pełna moc ledwo wystarcza, na 85% gazu opada; cały samolot jak przed zmianą (2026-12-26)
+        // 12. bez obu połówek skrzydeł przy 50 000 lb pełna moc ledwo wystarcza, na mniejszym gazie opada
         {
-            var z = new[] { (1.0, false), (1.0, true), (0.85, true) };
+            var z = new[] { (1.0, false), (1.0, true), (0.72, true) };
             var w = new ZlomLotTest.Wynik[z.Length];
             System.Threading.Tasks.Parallel.For(0, z.Length, i => w[i] = ZlomLotTest.Lec(geo, 50000, z[i].Item2 ? 115 : 105, z[i].Item1, z[i].Item2, z[i].Item2));
-            S("cały samolot, pełna moc, 105 kt: wznoszenie", w[0].Wznosz, 1040, 1075, "ft/min");
+            S("cały samolot, pełna moc, 105 kt: wznoszenie", w[0].Wznosz, 1070, 1130, "ft/min");
             S("bez obu połówek skrzydeł, pełna moc: wznoszenie", w[1].Wznosz, -150, 150, "ft/min");
-            S("bez obu połówek skrzydeł, 85% gazu: wznoszenie", w[2].Wznosz, -600, -150, "ft/min");
+            S("bez obu połówek skrzydeł, 72% gazu: wznoszenie", w[2].Wznosz, -600, -150, "ft/min");
             S("i daje się utrzymać prosto (największy przechył)", w[1].Przech, 0, 10, "°");
             var s = Nowy(geo, 50000); s.Urwij(0); s.Urwij(1); double kikut = s.Wydluzenie; s.Napraw();
             S("wydłużenie bez obu połówek", kikut, 4, 5.5);

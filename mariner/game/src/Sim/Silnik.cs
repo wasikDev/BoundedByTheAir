@@ -1,5 +1,6 @@
 // Silnik Wright R-2600-22 (1900 KM startowej) ze śmigłem stałoobrotowym Curtiss Electric (4 łopaty).
-// Model: ciśnienie ładowania z przepustnicy i sprężarki (bieg niski), moc ~ ciśnienie × obroty,
+// Moce, ciśnienia ładowania, wysokości i zużycie paliwa z tabeli silnika w instrukcji PBM-3D (AN 01-35EE-1, s. 55, przełożenie s. 1).
+// Model: ciśnienie ładowania z przepustnicy i sprężarki, moc z ciśnienia i obrotów (KrzywaMocy),
 // śmigło jako jeden przekrój łopaty na 0,75 R z prędkością indukowaną z teorii strumieniowej,
 // regulator obrotów zmienia kąt łopat. Daje: ciąg statyczny, spadek ciągu z prędkością,
 // wiatrakowanie, chorągiewkowanie, opóźnienie reakcji na przepustnicę.
@@ -13,13 +14,23 @@ public class Silnik
     public const double MocStartowaHp = 1900;      // R-2600-22, start 2800 obr/min
     public const double ObrotyMax = 2800;          // obr/min silnika
     public const double ObrotyMin = 1200;          // najniższe nastawienie regulatora
-    public const double MpStart = 52.5;            // cal Hg — limit startowy (instrukcja: nie przekraczać 52,5)
-    public const double Przekladnia = 0.5625;      // reduktor R-2600
-    public const double SprezNiski = 1.14, SprezWysoki = 2.0;   // przyrost ciśnienia (× otoczenia) przy 2800 obr/min
-    public const double BetaMin = 15, BetaMax = 62, BetaChor = 88; // stopnie na 0,75 R
+    public const double MpStart = 49;              // inHg, moc startowa: 2800 obr/min, najwyżej 5 min (AN 01-35EE-1, s. 46 i 55)
+    public const double MpWojenna = 40.5, MpWojennaHigh = 41.5;    // inHg, 2600 obr/min, 1750/1450 KM, najwyżej 5 min
+    public const double MpCiagla = 38.5, MpCiaglaHigh = 39.5;      // inHg, 2400 obr/min, 1600/1350 KM, bez limitu czasu
+    public const double Przekladnia = 7.0 / 16;    // reduktor 16:7 (AN 01-35EE-1, s. 1): śmigło najwyżej 1225 obr/min
+    public const double SprezNiski = 0.65, SprezWysoki = 1.6;   // przyrost ciśnienia (× otoczenia) przy 2800 obr/min; dobrane do wysokości krytycznych z tabeli
+    /// <summary>Moc (KM, z tarciem) przy 2800 obr/min na poziomie morza dla ciśnienia ładowania. Punkty od 32 inHg odtwarzają tabelę z AN 01-35EE-1:
+    /// 32/1975 → 975 KM, 33,5/2150 → 1130, 38,5/2400 → 1600, 40,5/2600 → 1750, 49/2800 → 1900. Niżej dobrane (C): 15 inHg → 240 KM,
+    /// żeby ciąg na wolnych obrotach nie pchał zakotwiczonego samolotu.</summary>
+    static readonly (double Mp, double Km)[] KrzywaMocy = { (9, 15), (15, 240), (32, 1239), (33.5, 1365), (38.5, 1803), (40.5, 1884), (49, 1960), (66, 1990) };
+    /// <summary>Jednostkowe zużycie (lb/KM/h) z tej samej tabeli: gal/h × 6 lb przez moc; poniżej 975 KM dobrane (C).</summary>
+    static readonly (double Km, double Sfc)[] KrzywaZuzycia = { (0, 0.60), (500, 0.50), (975, 0.468), (1130, 0.483), (1600, 0.7125), (1750, 0.765), (1900, 0.78) };
+    const double MocNaWysokosci = 0.38;   // przyrost mocy przy tym samym ładowaniu, gdy spada ciśnienie wydechu (AN: −0,9 inHg na 3000 ft)
+    const double MocBieguWysokiego = 0.703, ZuzycieBieguWysokiego = 1.15;   // dobrane do 1450 i 1350 KM, 205 i 180 gal/h w HIGH
+    public const double BetaMin = 19, BetaMax = 62, BetaChor = 88; // stopnie na 0,75 R
     public double Srednica = 4.08;                 // z modelu (do potwierdzenia źródłem)
     public double Bezwladnosc = 95;                // kg·m² na wale śmigła (śmigło + wirujące części silnika)
-    public double PowierzchniaLopat = 1.0;        // efektywna powierzchnia 4 łopat dla przekroju 0,75 R (strojone testem)
+    public double PowierzchniaLopat = 1.65;       // efektywna powierzchnia 4 łopat dla przekroju 0,75 R (strojone testem)
 
     // --- stan ---
     public double OmegaSmigla;     // rad/s
@@ -44,8 +55,20 @@ public class Silnik
     public bool BiegWysoki;             // sprężarka HIGH (AN: nie poniżej 11 500 ft, nie do startu)
     public bool PowietrzeAlternatywne;  // ALTERNATE: ciepłe powietrze spod osłony — mniej mocy, brak oblodzenia
     public double Oblodzenie;           // 0..1 lód w gaźniku (dławi ładowanie)
-    public double MpLimitUszk = 56;     // powyżej: detonacja (Systemy liczy zużycie)
+    public double MpLimitUszk = 52;     // powyżej: detonacja (C; limit startowy 49) (Systemy liczy zużycie)
     public double ZuzycieMnoznik = 1;   // AUTO LEAN: mniejsze zużycie paliwa
+
+    double mpMinT = 9, mpMaxT = 30;     // zakres ładowania w ostatnim kroku
+    /// <summary>Położenie przepustnicy (0..1), które przy bieżących obrotach i wysokości da to ciśnienie ładowania.</summary>
+    public double GazDla(double mp) => Math.Clamp((mp - mpMinT) / Math.Max(1, mpMaxT - mpMinT), 0, 1);
+
+    static double Krzywa((double X, double Y)[] k, double x)
+    {
+        if (x <= k[0].X) return k[0].Y;
+        for (int i = 1; i < k.Length; i++)
+            if (x < k[i].X) return k[i - 1].Y + (k[i].Y - k[i - 1].Y) * (x - k[i - 1].X) / (k[i].X - k[i - 1].X);
+        return k[^1].Y;
+    }
 
     public double ObrotySilnika => OmegaSmigla / Przekladnia * 60 / (2 * Math.PI);
     public double R => Srednica / 2;
@@ -63,27 +86,29 @@ public class Silnik
 
         // ciśnienie ładowania: sprężarka napędzana od wału (niski bieg), przepustnica dławi
         double pInHg = p / Jedn.InHg;
-        // bieg wysoki: wyższy spręż (lepsze ładowanie na wysokości), ale przy ziemi łatwo przekroczyć 52,5 inHg —
-        // ograniczenie daje tylko przepustnica. Dobrane do danych R-2600 (en.wikipedia.org/wiki/Wright_R-2600_Twin_Cyclone):
-        // 1750 KM na 3200 ft i 1450 KM na 15 000 ft przy 2600 obr/min; przełożenia sprężarki 7,06 i 10,06
+        // wysokości krytyczne z tabeli AN 01-35EE-1: 5000–5300 ft w LOW, 16 500 ft w HIGH.
+        // bieg wysoki: wyższy spręż, ale przy ziemi łatwo przekroczyć 49 inHg — ograniczenie daje tylko przepustnica
         double spr = BiegWysoki ? SprezWysoki : SprezNiski;
-        double mpMax = Math.Min(pInHg * (1.0 + spr * wsp * wsp) * (PowietrzeAlternatywne ? 0.97 : 1.0) * (1 - 0.35 * Math.Clamp(Oblodzenie, 0, 1)),
+        double mpMax = Math.Min(pInHg * (1.0 + spr * wsp) * (PowietrzeAlternatywne ? 0.97 : 1.0) * (1 - 0.35 * Math.Clamp(Oblodzenie, 0, 1)),
                                 BiegWysoki ? 66 : MpStart + 0.5);
         double mpMin = Math.Max(9.0, pInHg * (0.30 + 0.10 * wsp));
+        (mpMinT, mpMaxT) = (mpMin, mpMax);
         double cel = Pracuje ? mpMin + Math.Clamp(przepustnica, 0, 1) * (mpMax - mpMin) : pInHg * (1.0 + 0.2 * wsp);
         Mp += (cel - Mp) * Math.Min(1, dt / 0.25);
 
-        // moc: proporcjonalna do przepływu mieszanki (MP × obroty), korekta temperatury, tarcie
+        // moc: z ciśnienia ładowania i obrotów, korekta temperatury i ciśnienia wydechu, tarcie. Tabela podaje moce na AUTO LEAN,
+        // więc uboga mieszanka mocy nie zabiera
         double moc = 0;
         if (Pracuje)
-            moc = MocStartowaHp * Jedn.Hp * Math.Max(0, (Mp - 9) / (MpStart - 9)) * Math.Pow(wsp, 0.6) * Math.Sqrt(288.15 / t) * Math.Clamp(Sprawnosc, 0, 1)
-                  * (PowietrzeAlternatywne ? 0.95 : 1.0) * (Mieszanka == 1 ? 0.97 : 1.0);
-        // napęd sprężarki: bieg wysoki zabiera więcej mocy z wału
-        double tarcie = (Pracuje ? 60 : 180) * Jedn.Hp * wsp * wsp + (BiegWysoki && Pracuje ? 110 * Jedn.Hp * wsp * wsp * wsp : 0)
+            moc = Krzywa(KrzywaMocy, Mp) * Jedn.Hp * Math.Pow(wsp, 0.6) * Math.Sqrt(288.15 / t) * (1 + MocNaWysokosci * (1 - p / 101325)) * Math.Clamp(Sprawnosc, 0, 1)
+                  * (PowietrzeAlternatywne ? 0.95 : 1.0) * (BiegWysoki ? MocBieguWysokiego : 1.0);
+        double tarcie = (Pracuje ? 60 : 180) * Jedn.Hp * wsp * wsp
                         + (Zatarty ? 2500 * Jedn.Hp * Math.Min(1, wsp * 20) : 0);
         MocW = moc - tarcie;
-        // jednostkowe zużycie: AUTO RICH 0,55 lb/KM/h, AUTO LEAN ok. 0,47 (szacunek C wg typowych R-2600)
-        ZuzycieKgS = moc / Jedn.Hp * (Mieszanka == 1 ? 0.47 : 0.55) * ZuzycieMnoznik * Jedn.Lb / 3600.0;
+        // zużycie z tabeli (AUTO LEAN); AUTO RICH na małej mocy o 17 % więcej (C), przy startowej tyle samo
+        double km = Math.Max(0, MocW / Jedn.Hp) * (BiegWysoki ? ZuzycieBieguWysokiego : 1);
+        double bogata = Mieszanka == 1 ? 1 : 1 + 0.17 * Math.Clamp((MocStartowaHp - km) / 800, 0, 1);
+        ZuzycieKgS = Math.Max(km, moc / Jedn.Hp * 0.5) * Krzywa(KrzywaZuzycia, km) * bogata * ZuzycieMnoznik * Jedn.Lb / 3600.0;
 
         // regulator stałych obrotów: zmienia kąt łopat
         double zadane = ObrotyMin + Math.Clamp(dzwigniaObrotow, 0, 1) * (ObrotyMax - ObrotyMin);

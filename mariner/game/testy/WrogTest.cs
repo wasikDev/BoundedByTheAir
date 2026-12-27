@@ -87,9 +87,13 @@ static class WrogTest
             Systemy.ZiarnoWrogow = 2026;
 
             // 2. strzelec: celuje idealnie w najbliższe Zero ≤500 m, seria 13/s, rozrzut 3 mrad; pociski z km
-            // jedna walka 5 min kończy się zestrzeleniem mniej więcej w połowie przypadków (24 ziarna), stąd do 4 walk
+            // jedna walka 5 min kończy się zestrzeleniem w ok. 35–40 % przypadków (2026-12-27: 7 z 20 przed zmianą silnika, 8 z 20 po niej),
+            // więc przy 4 walkach test padał przypadkiem co szósty raz; stąd do 10 walk
             int wystrz = 0, trafZero = 0;
-            for (int walka = 0; walka < 4 && (walka == 0 || y.Zestrzelone == 0); walka++)
+            // WROG_WALKI="0-39": pomiar na wielu walkach bez przerywania po pierwszym zestrzeleniu (walki są chaotyczne: drobna zmiana lotu zmienia wynik)
+            int odWalki = 0, doWalki = 9, zWynikiem = 0; bool pomiar = false;
+            if (Environment.GetEnvironmentVariable("WROG_WALKI") is { Length: > 0 } zakres) { var p = zakres.Split('-'); odWalki = int.Parse(p[0]); doWalki = int.Parse(p[1]); pomiar = true; }
+            for (int walka = odWalki; walka <= doWalki && (walka == odWalki || pomiar || y.Zestrzelone == 0); walka++)
             {
                 s = new Samolot(geo, 50000);
                 y = new Systemy { LosoweAwarie = false };
@@ -126,9 +130,11 @@ static class WrogTest
                 }
                 trafZero += y.TrafienWroga;
                 Console.WriteLine($"    walka {walka + 1}: trafień w Zero {y.TrafienWroga}, w nas {y.TrafienWNas}, zestrzelone {y.Zestrzelone}");
+                if (y.Zestrzelone > 0) zWynikiem++;
             }
+            if (pomiar) { Console.WriteLine($"    POMIAR walki {odWalki}-{doWalki}: z zestrzeleniem {zWynikiem} z {doWalki - odWalki + 1}, trafień w Zero {trafZero}"); return; }
             S("trafienia w Zero", trafZero, 1, 100000);
-            S("zestrzelone przy obronie (do 4 walk po 5 min)", y.Zestrzelone, 1, 2);
+            S("zestrzelone przy obronie (do 10 walk po 5 min)", y.Zestrzelone, 1, 2);
             S("celność strzelca idealnego", wystrz > 0 ? 100.0 * trafZero / wystrz : 0, 0.5, 60, "%");
 
             // 3. instalacje: skutki i naprawy

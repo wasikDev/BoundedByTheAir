@@ -35,7 +35,7 @@ pilota albo drugiego pilota (oba wolanty sprzężone, dźwignie wspólne).
 | Atmosfera | ISA + 13 °C (28 °C przy wodzie, tropik) | — |
 | Skrzydło | 12 pasów na skrzydło z geometrii modelu (cięciwa, położenie, wznios mewy z bryły); nachylenie 5,0/rad, zwichrzenie −2°, zaklinowanie 3,5°, łagodne przeciągnięcie bez opadania skrzydła; klapy na pasach 0–6, lotki 7–11; efekt przypowierzchniowy | AN 01-35ED-1 §14 (charakter przeciągnięcia), pole 1408 ft² |
 | Usterzenie | 2+2 pasy poziome, 2 stateczniki pionowe; odchylenie strumienia za skrzydłem; nadmuch śmigieł (stąd skuteczny ster kierunku przy mocy, jak w instrukcji) | rzut PBM-3C s. 84 (przez model) |
-| Silniki | R-2600-22 1900 KM: ciśnienie ładowania z przepustnicy i sprężarki (limit 52,5 inHg), moc ~ MP × obroty, zużycie paliwa | AN 01-35ED-1 §9–11 (52,5 inHg/2800, 42 inHg/2600) |
+| Silniki | R-2600-22 1900 KM: ciśnienie ładowania z przepustnicy i sprężarki, moc i zużycie paliwa z tabeli silnika, reduktor 16:7 | instrukcja PBM-3D AN 01-35EE-1, s. 1 i 55 (test `silnik_tabela`) |
 | Śmigła | stałoobrotowe, 4 łopaty Ø 4,08 m (z modelu), przekrój łopaty na 0,75 R + prędkość indukowana; regulator obrotów, chorągiewka, wiatrakowanie; reakcja momentu | — |
 | Woda | przekroje kadłuba co 0,5 m wyciągnięte z bryły (półszerokość na 26 wysokościach): wypór, ślizg z nachyleniem stępki (dziób nabiega na wodę, redan), uderzenie, tarcie, opór boczny, „garb” oporu; 2 pływaki | AN 01-35ED-1 s. 36–41 (kołowanie, garb, redan, morświnowanie) |
 | Fale | 14 fal wiatrowych + 2 martwe fale, Gerstner, ziarno stałe — fizyka, shader i klienci liczą to samo morze | Hs ≈ 0,9 m, pasat z 070° 12 kt |
@@ -45,13 +45,13 @@ Wyniki testów konsolowych (`cd mariner/game/testy && dotnet run -c Release`), 2
 
 | Próba | Wynik | Odniesienie |
 | --- | --- | --- |
-| ciąg statyczny 1 silnika | 36 kN przy 2800 obr/min | szacunek z teorii strumieniowej 33–40 kN |
+| ciąg statyczny 1 silnika | 37 kN przy 2800 obr/min | szacunek z teorii strumieniowej 33–40 kN |
 | lot poziomy 140 kt, 1000 ft | pochylenie 3,5°, ster 1,9°, ugięcie 0,46 m | ugięcie 0,45 m (decyzja) |
-| prędkość maksymalna (moc nominalna) | 176 kt TAS | PBM-3D ok. 175–180 kt |
-| wznoszenie 120 kt, 50 klb | ~600 ft/min | PBM-3D ok. 600–900 ft/min |
+| prędkość maksymalna (moc bojowa, 2600 obr/min) | 178 kt TAS | PBM-3D ok. 175–180 kt |
+| wznoszenie 120 kt, 50 klb, moc ciągła 38,5 inHg/2400 | ~740 ft/min | PBM-3D ok. 600–900 ft/min |
 | przeciągnięcie bez mocy, klapy, 38/56 klb | 65 / 79 kt | AN 01-35ED-1: 67 / 81 kt |
 | zanurzenie w spoczynku | 1,19 m, oparty na jednym pływaku | — |
-| start z wody 44 / 50 / 56 klb, klapy 20°, bez wiatru, trym na redanie 4,5° | oderwanie ok. 28 / 38 / 44 s przy 67–76 kt, galopowanie ±0,4 / 0,6 / 0,9°; nos 8,5° → ±2° i woda za redanem (rys. 37) | szacunek z mocy i oporu kadłuba (Savitsky): ok. 22–30 / 30–40 / 45–55 s; instrukcja nie podaje czasu |
+| start z wody 44 / 50 / 56 klb, klapy 20°, bez wiatru, trym na redanie 4,5° | oderwanie ok. 27 / 33 / 37 s przy 64–77 kt, galopowanie ±0,4 / 0,6 / 0,9°; nos 8,5° → ±2° i woda za redanem (rys. 37) | szacunek z mocy i oporu kadłuba (Savitsky): ok. 22–30 / 30–40 / 45–55 s; instrukcja nie podaje czasu |
 | limit / złom skrzydła przy wyrwaniu z 210 kt | limit przy ~2,5 g, urwanie przy ~3,8 g | 2,6 g przy 50 klb; złom 1,5× limitu |
 | koszt kroku fizyki | ~0,1 ms (1,2% rdzenia przy 120 Hz) | — |
 
@@ -85,9 +85,10 @@ Wartości przyjęte, bez pomiaru PBM: 0,67 (typowe dla profili NACA 230xx), zani
 
 | Zmiana | Wynik w grze | Skąd |
 | --- | --- | --- |
-| Moc na wysokości (`Silnik.SprezNiski`, `SprezWysoki`) | 1757 KM na 3200 ft, 1453 KM na 15 000 ft (2600 obr/min); 188 kt i +305 ft/min na 16 100 ft, prawie zero wznoszenia na 19 800 ft (51 330 lb) | [R-2600](https://en.wikipedia.org/wiki/Wright_R-2600_Twin_Cyclone): 1750 KM / 3200 ft, 1450 KM / 15 000 ft, bez podanego wariantu; źródło wtórne PBM-3D: 183 kt na 16 100 ft, pułap 19 800 ft |
+| Moc na wysokości (`Silnik.SprezNiski`, `SprezWysoki`; zmienione 2026-12-27) | 1600 KM do ok. 5000 ft w LOW, 1350 KM do 16 500 ft w HIGH; 191 kt na 16 100 ft (50 000 lb) | AN 01-35EE-1, s. 55; źródło wtórne PBM-3D: 183 kt na 16 100 ft |
+| Po poprawce silnika (2026-12-27) dobrane na nowo | opór kadłuba 2,35 → 3,0 m², powierzchnia łopat 1,0 → 1,65, najmniejszy kąt łopat 15 → 19°, trymer lotek na starcie 8 → 10,3% | dobrane próbą, tak by prędkość, start i lot z puszczonym wolantem zostały jak wcześniej |
 | Siły na sterach (`Samolot.Wychylenie`) | jeden pilot wychyla do oporu do 115 kt (ster wysokości) lub 125 kt (lotki, kierunek), wyżej (V₀/V)² tego; siły dwóch pilotów się dodają; trymer zdejmuje siłę | instrukcja: siły bywają za duże dla jednego pilota; prędkości zgadnięte |
-| Trymer lotek (`TRYM_L`, `Samolot.TrymLot`) | koło do oporu = 15% lotek; na starcie 8% w prawo, co przy ok. 135–140 kt równoważy reakcję śmigieł (przechył w lewo); przy innej prędkości i mocy trzeba dotrymować | zakres zgadnięty, położenie startowe dobrane próbą |
+| Trymer lotek (`TRYM_L`, `Samolot.TrymLot`) | koło do oporu = 15% lotek; na starcie 10,3% w prawo, co przy ok. 135–140 kt równoważy reakcję śmigieł (przechył w lewo); przy innej prędkości i mocy trzeba dotrymować | zakres zgadnięty, położenie startowe dobrane próbą |
 | Wyrwanie z 210 kt | jeden pilot pogina skrzydło, dwóch albo jeden z pełnym trymerem do góry je urywa | decyzja 2026-12-05: skrzydło da się urwać |
 | Przechylanie (`SkutecznoscLotek` 0,27, było 0,45) | 16°/s przy 120 kt (było 27), 13°/s przy 180 kt (było 43) | typowe kryterium pb/2V ok. 0,07; brak danych PBM |
 | Vne (`Samolot.VneKt`) | 210 kt do 52 000 lb, 205 przy 54 000, 195 przy 56 000; flatter dalej przy 1,25 × | AN 01-35ED-1 § 17 |

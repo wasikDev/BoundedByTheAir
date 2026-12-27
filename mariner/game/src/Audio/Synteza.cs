@@ -9,7 +9,7 @@ public static class Synteza
 {
     public const int Fs = 22050;                 // Hz, wystarcza dla silnika, wiatru i wody
     public const double ObrotyWzorca = 2000;     // obr/min silnika, przy których zapisany jest wzorzec
-    const double Przekladnia = 0.5625;           // reduktor R-2600 (śmigło 0,5625 obrotów wału)
+    const double Przekladnia = 7.0 / 16;         // reduktor 16:7, jak Sim/Silnik.cs
 
     /// <summary>Filtr rezonansowy (biquad pasmowy) do kształtowania barwy.</summary>
     struct Rezonator
@@ -96,11 +96,11 @@ public static class Synteza
         return s;
     }
 
-    /// <summary>Śmigło 4-łopatowe przy 2000 obr/min silnika: ton przejścia łopat (75 Hz) z harmonicznymi i szum łopat modulowany przejściem.</summary>
+    /// <summary>Śmigło 4-łopatowe przy 2000 obr/min silnika: ton przejścia łopat (58,3 Hz) z harmonicznymi i szum łopat modulowany przejściem.</summary>
     public static float[] Smiglo(int ziarno = 2)
     {
         var los = new Random(ziarno);
-        double f = ObrotyWzorca / 60 * Przekladnia * 4;   // 75 Hz
+        double f = ObrotyWzorca / 60 * Przekladnia * 4;   // 58,3 Hz
         int n = (int)Math.Round(48 / (ObrotyWzorca / 60) * Fs);   // ta sama długość co silnik, całkowita liczba przejść łopat
         var s = new float[n];
         var bp = new Rezonator(700, 0.7);

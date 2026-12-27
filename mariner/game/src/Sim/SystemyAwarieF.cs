@@ -367,7 +367,7 @@ public partial class Systemy
         // ---------------- zrzut paliwa (rys. 42) ----------------
         if (prad)
         {
-            double r = 100.0 / 60 * dt;   // gal/s na zbiornik: dwie pompy po 100 gal/min (AN 01-35ED-1, sekcja I, układ paliwowy)
+            double r = 40.0 / 60 * dt;   // gal/s na zbiornik: dwie pompy po 40 gal/min (AN 01-35EE-1, s. 2 i 59)
             if (W("FE_ZRZUT_SR")) { double z = Math.Min(r, ZbiornikGal[3]); ZbiornikGal[3] -= z; ZrzuconoGal += z; }
             if (W("FE_ZRZUT_TYL")) { double z = Math.Min(r, ZbiornikGal[4]); ZbiornikGal[4] -= z; ZrzuconoGal += z; }
             if (zrzut) Melduj("zrzut", $"Mechanik: zrzut paliwa trwa — zrzucono {ZrzuconoGal:F0} gal ({ZrzuconoGal * KgNaGal:F0} kg).", 30);

@@ -270,6 +270,9 @@ static class SystemyTest
         y.ZimnyStart(s); y.MechanikAI = false;
         y.K.Ustaw(I("ZAP_L"), 3); y.K.Ustaw(I("FE_BOOST_L"), 1);
         Krok(s, y, 1, false);
+        y.K.Ustaw(I("FE_POMPKA_L"), 1); Krok(s, y, 2, false); y.K.Ustaw(I("FE_POMPKA_L"), 0); y.K.Ustaw(I("FE_ROZR_L"), 1); Krok(s, y, 10, false); y.K.Ustaw(I("FE_ROZR_L"), 0);
+        S("z samych akumulatorów nie rusza, jest meldunek", !y.Dziala[0] && y.Meldunki.Exists(m => m.Contains("najpierw agregat")) ? 1 : 0, 1, 1);
+        y.K.Ustaw(I("FE_PAL_APU"), 1); y.K.Ustaw(I("FE_APU_ZAP"), 1); y.ApuPracuje = true; y.K.Ustaw(I("FE_GEN_POM"), 1); Krok(s, y, 60, false);
         y.K.Ustaw(I("FE_ROZR_L"), 1); Krok(s, y, 4, false); y.K.Ustaw(I("FE_ROZR_L"), 0); Krok(s, y, 2, false);
         S("bez pompki i w IDLE CUT-OFF nie zaskakuje", y.Dziala[0] ? 1 : 0, 0, 0);
         y.K.Ustaw(I("FE_POMPKA_L"), 1); Krok(s, y, 2, false); y.K.Ustaw(I("FE_POMPKA_L"), 0);
@@ -310,7 +313,7 @@ static class SystemyTest
         S("mały gaz, zawór OFF: po 40 s jeszcze pracuje", pracowal && y.Dziala[1] ? 1 : 0, 1, 1);
         Krok(s, y, 150, false);
         S("mały gaz, zawór OFF: po 3 min zgasł", y.Dziala[1] ? 1 : 0, 0, 0);
-        // 13. przetłaczanie: skrzydło poniżej 190 gal uzupełnia się z kadłuba (AUTOMATIC)
+        // 13. przetłaczanie: skrzydło poniżej 175 gal uzupełnia się z kadłuba (AUTOMATIC)
         (s, y) = Nowy(geo, true);
         y.ZbiornikGal[0] = 150; s.MasaPaliwaKg = y.SumaPaliwaKg; double kadl0 = y.ZbiornikGal[2];
         Krok(s, y, 240);
@@ -327,7 +330,7 @@ static class SystemyTest
         // 15. osłony zamknięte we wznoszeniu na pełnej mocy: głowice za gorące; mechanik komputerowy je chłodzi
         (s, y) = Nowy(geo, true);
         y.MechanikAI = false; y.K.Ustaw(I("FE_OSLONY_L"), 0); y.K.Ustaw(I("PRZEP_L"), 1); y.K.Ustaw(I("PRZEP_P"), 1);
-        Krok(s, y, 150);
+        Krok(s, y, 75);   // dłużej silnik by się zatarł
         S("głowice L przy zamkniętych osłonach", y.TempGlowic[0], 240, 330, "°C");
         S("osłony L zamknięte", y.Oslony[0], 0, 0.01);
         y.MechanikAI = true; Krok(s, y, 150);

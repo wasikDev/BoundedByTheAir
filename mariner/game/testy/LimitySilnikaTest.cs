@@ -33,22 +33,29 @@ static class LimitySilnikaTest
         // moc startowa
         var (s, y) = Lot(1000);
         void Chlodno() { y.TempGlowic[0] = y.TempGlowic[1] = 200; }
-        y.K.Ustaw(I("PRZEP_L"), 1); y.K.Ustaw(I("PRZEP_P"), (float)BotPilot.GazMax); y.K.Ustaw(I("OBR_L"), 1); y.K.Ustaw(I("OBR_P"), 1);
-        Krok(s, y, 230, Chlodno);
+        y.K.Ustaw(I("PRZEP_L"), 1); y.K.Ustaw(I("OBR_L"), 1); y.K.Ustaw(I("OBR_P"), 0.75f);
+        void Ciagla() { Chlodno(); y.K.Ustaw(I("PRZEP_P"), (float)s.Silniki[1].GazDla(Silnik.MpCiagla)); }
+        Krok(s, y, 230, Ciagla);
         spr("4 min mocy startowej: jeszcze bez ostrzeżenia i zużycia", !Mowil(y, "mocy startowej") && y.Zuzycie[0] == 0, $"{s.Silniki[0].Mp:F1} inHg, zużycie {y.Zuzycie[0]:F3}");
-        Krok(s, y, 30, Chlodno); spr("mechanik uprzedza minutę przed limitem", Mowil(y, "za minutę") && y.Zuzycie[0] == 0, $"{y.CzasMocyStartowej[0]:F0} s");
-        Krok(s, y, 160, Chlodno); spr("7 min mocy startowej: silnik zużyty w ok. 40 %, ale działa", y.Zuzycie[0] is > 0.35 and < 0.45 && y.Dziala[0], $"{y.Zuzycie[0]:F2}");
-        spr("gaz bota na dwóch silnikach nie liczy się jako startowy", y.Zuzycie[1] == 0 && y.CzasMocyStartowej[1] == 0, $"{s.Silniki[1].Mp:F1} inHg");
+        Krok(s, y, 30, Ciagla); spr("mechanik uprzedza minutę przed limitem", Mowil(y, "za minutę") && y.Zuzycie[0] == 0, $"{y.CzasMocyStartowej[0]:F0} s");
+        Krok(s, y, 160, Ciagla); spr("7 min mocy startowej: silnik zużyty w ok. 40 %, ale działa", y.Zuzycie[0] is > 0.35 and < 0.45 && y.Dziala[0], $"{y.Zuzycie[0]:F2}");
+        spr("moc ciągła 38,5 inHg / 2400 bez limitu", y.Zuzycie[1] == 0 && y.CzasMocyStartowej[1] + y.CzasMocyBojowej[1] == 0, $"{s.Silniki[1].Mp:F1} inHg");
         spr("meldunek o zużyciu 25 %", Mowil(y, "zużyty w 25"), "");
         spr("moc spada już po dwóch minutach ponad limit", s.Silniki[0].Sprawnosc is > 0.8 and < 0.92, $"{s.Silniki[0].Sprawnosc:F2}");
-        double z = y.Zuzycie[0]; y.K.Ustaw(I("PRZEP_L"), 0.7f); Krok(s, y, 120, Chlodno);
+        double z = y.Zuzycie[0]; y.K.Ustaw(I("PRZEP_L"), 0.6f); Krok(s, y, 120, Chlodno);
         spr("po zdjęciu gazu zużycie stoi, licznik się cofa", Math.Abs(y.Zuzycie[0] - z) < 0.002 && y.CzasMocyStartowej[0] < 310, $"{y.Zuzycie[0]:F2}, {y.CzasMocyStartowej[0]:F0} s");
         y.K.Ustaw(I("PRZEP_L"), 1); Krok(s, y, 330, Chlodno); spr("kto nie zdejmie gazu, zaciera silnik", !y.Dziala[0], $"{y.Zuzycie[0]:F2}");
         y.Napraw(s); spr("naprawa zeruje liczniki", y.CzasMocyStartowej[0] == 0 && y.Zuzycie[0] == 0, "");
 
+        // moc bojowa: 40,5 inHg i 2600 obr/min
+        (s, y) = Lot(1000); y.K.Ustaw(I("OBR_L"), 0.875f);
+        void Bojowa() { Chlodno(); y.K.Ustaw(I("PRZEP_L"), (float)s.Silniki[0].GazDla(Silnik.MpWojenna)); }
+        Krok(s, y, 290, Bojowa); spr("moc bojowa: ostrzeżenie przed upływem 5 min, bez zużycia", Mowil(y, "na mocy bojowej, za minutę") && y.Zuzycie[0] == 0 && y.CzasMocyStartowej[0] == 0, $"{s.Silniki[0].Mp:F1} inHg, {y.CzasMocyBojowej[0]:F0} s");
+        Krok(s, y, 70, Bojowa); spr("po 6 min mocy bojowej silnik się zużywa", y.Zuzycie[0] is > 0.05 and < 0.15 && Mowil(y, "za długo na mocy bojowej"), $"{y.Zuzycie[0]:F2}");
+
         // zimny olej
         (s, y) = Lot(1000); y.K.Ustaw(I("PRZEP_L"), 1); y.K.Ustaw(I("PRZEP_P"), 1);
-        Krok(s, y, 20, () => { y.TempOleju[0] = 15; y.TempOleju[1] = 45; });
+        Krok(s, y, 20, () => { Chlodno(); y.TempOleju[0] = 15; y.TempOleju[1] = 45; });
         spr("pełny gaz na oleju 15 °C zużywa silnik i jest meldunek", y.Zuzycie[0] is > 0.02 and < 0.08 && Mowil(y, "za wcześnie na gaz"), $"{y.Zuzycie[0]:F3} w 20 s");
         spr("olej 45 °C: bez zużycia", y.Zuzycie[1] == 0, $"{y.Zuzycie[1]:F3}");
         (s, y) = Lot(1000); y.K.Ustaw(I("PRZEP_L"), 0.02f); y.K.Ustaw(I("OBR_L"), 0);
@@ -57,8 +64,8 @@ static class LimitySilnikaTest
 
         // gorące głowice: godzina
         (s, y) = Lot(1000); y.CzasGoracych[0] = Systemy.LimitGoracych - 30;
-        void Gorace() { y.TempGlowic[0] = y.TempGlowic[1] = 250; }
-        Krok(s, y, 25, Gorace); spr("250 °C przed upływem godziny: bez zużycia", y.Zuzycie[0] == 0, "");
+        void Gorace() { y.TempGlowic[0] = y.TempGlowic[1] = 230; }
+        Krok(s, y, 25, Gorace); spr("230 °C przed upływem godziny: bez zużycia", y.Zuzycie[0] == 0, "");
         Krok(s, y, 65, Gorace); spr("po godzinie zużywa silnik i jest meldunek", y.Zuzycie[0] is > 0.07 and < 0.12 && y.Zuzycie[1] == 0 && Mowil(y, "ponad godzinę"), $"{y.Zuzycie[0]:F3}");
 
         // sprężarka
@@ -74,13 +81,13 @@ static class LimitySilnikaTest
         y = new Systemy { LosoweAwarie = false, MechanikAI = true };
         s.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 0, 130); y.Gotowy(s, true); y.WrogCzas = -1;
         var b = new BotyZalogi(5) { BezPilota = true }; foreach (var st in new[] { "copilot", "engineer" }) b.Aktywne.Add(st);
-        double maxStart = 0, minWys = 1e9;
+        double maxStart = 0, maxBoj = 0, minWys = 1e9;
         for (int i = 0; i < 12 * 60 * 60; i++)
         {
             if (i == 600) y.K.Ustaw(I("ZAP_P"), 0);
             b.Krok(Dt, s, y); y.Krok(Dt, s); s.Krok(Dt);
-            y.WrogCzas = -1; maxStart = Math.Max(maxStart, y.CzasMocyStartowej[0]); minWys = Math.Min(minWys, s.WysNadWoda);
+            y.WrogCzas = -1; maxStart = Math.Max(maxStart, y.CzasMocyStartowej[0]); maxBoj = Math.Max(maxBoj, y.CzasMocyBojowej[0]); minWys = Math.Min(minWys, s.WysNadWoda);
         }
-        spr("bot na jednym silniku pilnuje limitu i utrzymuje lot", y.Dziala[0] && y.Zuzycie[0] < 0.1 && !s.NaWodzie, $"moc startowa najdłużej {maxStart:F0} s, zużycie {y.Zuzycie[0]:F2}, najniżej {minWys:F0} m, na końcu {s.WysNadWoda:F0} m, {s.IasKt:F0} kt, {s.Silniki[0].Mp:F0} inHg");
+        spr("bot na jednym silniku pilnuje limitu i utrzymuje lot", y.Dziala[0] && y.Zuzycie[0] < 0.1 && !s.NaWodzie, $"moc startowa najdłużej {maxStart:F0} s, bojowa {maxBoj:F0} s, zużycie {y.Zuzycie[0]:F2}, najniżej {minWys:F0} m, na końcu {s.WysNadWoda:F0} m, {s.IasKt:F0} kt, {s.Silniki[0].Mp:F0} inHg");
     }
 }

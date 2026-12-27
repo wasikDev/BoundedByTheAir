@@ -177,7 +177,7 @@ public partial class OmowienieEkran : Control
         if (R.PogiecieCm > 1) st.Add($"skrzydło pogięte {R.PogiecieCm:F0} cm");
         if (R.WodaT > 0.05) st.Add($"woda w kadłubie {R.WodaT:F1} t");
         if (R.PrzyzG > 2.2) st.Add("pęknięte dno");
-        if (R.MaxGlowicC > 260) st.Add($"silniki przegrzane ({R.MaxGlowicC:F0}°C)");
+        if (R.MaxGlowicC > Granice.GlowiceStart) st.Add($"silniki przegrzane ({R.MaxGlowicC:F0}°C)");
         T(40, y, st.Count == 0 ? "bez uszkodzeń — gotów do następnego lotu" : string.Join(", ", st), 12, st.Count == 0 ? Tusz : Pieczec, st.Count > 0);
 
         // ---- 6. uwagi do omówienia (ołówkiem, jak dopisek dowódcy eskadry) ----
