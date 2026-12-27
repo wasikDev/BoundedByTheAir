@@ -4,7 +4,8 @@ Pulpit GPT miał wielokątne nakrętki i gałki, uchwyty przecinające napisy, p
 style liter. Skrypt usuwa z KOKPIT_1_0.glb wszystko, co leży na trzech płytach pulpitu (zostają płyty, boki, obudowa trymerów), oraz stare klocki
 INST_22 i INST_24 na tablicy, i tworzy PULPIT.glb: panele z sitodrukiem (napisy, ramki i podziałki w jednej teksturze) i ruchome części.
 
-Wzór: AN 01-35ED-1, rys. 16 (pulpit) i 15 (dźwignia drzwi komór 22, uchwyt zrzutu 24). Lista odstępstw i wartości zgadniętych: docs/PULPIT.md.
+Wzór pulpitu: instrukcja pilota PBM-3D AN 01-35EE-1, rys. 7 i 8 (2026-12-27; wcześniej AN 01-35ED-1 dla PBM-5). Dźwignia drzwi komór 22
+i uchwyt zrzutu 24 na pasku pod tablicą: AN 01-35ED-1, rys. 15. Lista odstępstw i wartości zgadniętych: docs/PULPIT.md.
 Układ ruchomych węzłów PIV_*: X w prawo, Y w górę płyty, Z od płyty do pilota; dźwigienka w spoczynku stoi wzdłuż Z (Kokpit.Dzw), osłona
 zwisa od zawiasu w −Y (Kokpit.Oslona).
 
@@ -29,8 +30,7 @@ MATY = {  # nazwa: (kolor sRGB, metaliczność, szorstkość, mapa faktury)
     "PU_plyta": ((33, 33, 31), 0, .72, True), "PU_skrzynka": ((38, 38, 37), 0, .66, True), "PU_bakelit": ((20, 19, 18), 0, .34, False),
     "PU_nikiel": ((176, 174, 168), .9, .34, False), "PU_stal": ((96, 97, 97), .85, .45, False), "PU_alu": ((138, 140, 140), .75, .5, False),
     "PU_mosiadz": ((168, 134, 70), .85, .4, False), "PU_guma": ((14, 14, 14), 0, .85, False), "PU_czerwony": ((150, 26, 18), 0, .45, False),
-    "PU_kremowy": ((226, 221, 200), 0, .6, False), "PU_szklo_cz": ((120, 10, 8), 0, .12, False), "PU_szklo_bu": ((170, 92, 12), 0, .12, False),
-    "PU_szklo_zi": ((20, 96, 34), 0, .12, False), "PU_otwor": ((4, 4, 4), 0, .95, False), "PU_napisy": None}
+    "PU_kremowy": ((226, 221, 200), 0, .6, False), "PU_szklo_cz": ((120, 10, 8), 0, .12, False), "PU_jasny": ((192, 191, 180), .15, .5, False), "PU_szklo_ml": ((214, 206, 184), 0, .2, False), "PU_otwor": ((4, 4, 4), 0, .95, False), "PU_napisy": None}
 
 
 # ------------------------------------------------------------------ bryły (milimetry, układ płyty)
@@ -182,20 +182,6 @@ def gniazdo(b, x, y, z, r=12, wtyk=2):
     for i, j in ((-1, -1), (1, -1), (1, 1), (-1, 1)): sruba(t, i * r * 1.0, j * r * 1.0, 1.5, 1.6, 40 + 50 * i + 20 * j)
     b.dodaj(t, (x, y, z)); return zz + 1.4
 
-def klucz(napis_uv, r=9.4):
-    """wtykany klucz odpalania: mosiężny kołnierz, karbowana bakelitowa główka z uchem, łańcuszek i czerwona blaszka z napisem; zero = dno gniazda"""
-    b = Bryla(); f = lambda a, rr, z: 1 - (.05 * (1 - abs(np.cos(a * 9)) ** .7) if 14.2 < z < 25 and rr > r * .8 else 0)
-    b.toczony("PU_mosiadz", [(r, 5.5), (r, 11.5), (r * 1.22, 11.8), (r * 1.22, 13), (r * 1.1, 13.5)], 40)
-    b.toczony("PU_bakelit", [(r * 1.08, 13.4), (r * 1.08, 14.4), (r * 1.08, 24.6), (r, 26), (r * .8, 26.6), (0, 26.8)], 108, fala=f)
-    b.wyciag("PU_kremowy", prost(1.6, r * 1.3, .4, 3), 26.6, 26.95)
-    a = np.linspace(0, 2 * np.pi, 25); w_ = Bryla(); w_.rura("PU_nikiel", np.c_[np.zeros(25), 10.6 + 3.2 * np.cos(a) * -1, 20 + 3.2 * np.sin(a)] * [1, -1, 1], .7, 8)
-    # łańcuszek z ogniw: od ucha do blaszki; całość wisi z boku, żeby nie zasłaniać napisów pod gniazdem
-    L = np.array([[0, -13.5, 19], [1, -16, 16], [1.6, -18, 12.5]])
-    for i, (p, q) in enumerate(zip(L, L[1:])):
-        d = (q - p) / np.linalg.norm(q - p); w = np.cross(d, [0, 0, 1.] if i % 2 else [1., 0, 0]); w /= np.linalg.norm(w); m = (p + q) / 2
-        w_.rura("PU_nikiel", m + np.outer(np.cos(a), d) * 2.7 + np.outer(np.sin(a), w) * 1.3, .45, 6)
-    t = Bryla(); t.wyciag("PU_czerwony", prost(22.5, 9, 2, 5), 0, .9, .25, True); panel_uv(t, napis_uv, 0, 0, .92); w_.dodaj(t, (2, -23.5, 9.6), 6, "x"); b.dodaj(w_, kat=76); return b
-
 def daszek(b, x, y, z):
     """osłonięta lampka z rys. 16 (18): blacha z kapturkiem otwartym w dół"""
     t = Bryla(); t.wyciag("PU_plyta", prost(26, 17, 3, 6), 0, 1.4, .4); a = np.linspace(-15, 195, 22); T = []
@@ -258,68 +244,98 @@ def ruch(n, pl, x, y, z, b=None): RUCH[n] = (pl, (x, y, z), b)
 
 def przel(pl, n, x, y, z, dl=17): podstawa_dzw(STALE[pl], x, y, z); ruch(n, pl, x, y, z + OS_DZW, dzwigienka(dl))
 
+def krzywa(pkt, n=8):
+    """gładka linia przez punkty (Catmull-Rom), do przewodów"""
+    P = np.asarray(pkt, float); P = np.vstack([2 * P[0] - P[1], P, 2 * P[-1] - P[-2]]); t = np.linspace(0, 1, n, endpoint=False)[:, None]; w = []
+    for a, b, c, d in zip(P, P[1:], P[2:], P[3:]): w.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t ** 2 + (3 * b - a - 3 * c + d) * t ** 3))
+    return np.vstack(w + [P[-2:-1]])
+
+def guzik(pl, n, x, y, z, r=4.6, h=4, mat="PU_bakelit"):
+    """przycisk w niklowanej nakrętce z kołnierzem (wyłączniki automatyczne, klucz sygnałowy, wywołanie)"""
+    t = Bryla(); nakretka(t, 14, 0, 2.8); t.toczony("PU_nikiel", [(5.9, 3.6), (5.9, 4.6), (5.4, 5), (0, 5)], 28); STALE[pl].dodaj(t, (x, y, z)); ruch(n, pl, x, y, z + 4.5, przycisk(r, h, mat))
+
+def wtyk(b, x, y, z, przewod=None):
+    """gniazdko telefoniczne, a z przewodem: wtyczka w gnieździe; przewód to punkty od końca wtyczki, w układzie płyty"""
+    t = Bryla(); nakretka(t, 15, 0, 2.6); t.toczony("PU_nikiel", [(5.6, 3.4), (5.6, 6), (5, 6.6), (3.5, 6.6), (3.3, 5)], 30); t.toczony("PU_otwor", [(3.5, 5.2), (0, 5.2)], 24)
+    if przewod is not None:
+        t.toczony("PU_nikiel", [(4.4, 5.5), (4.4, 9), (5.4, 9.6)], 24); t.toczony("PU_bakelit", [(5.4, 9.6), (5.8, 11), (5.8, 22), (4.6, 25), (3.2, 26), (0, 26)], 28)
+        b.rura("PU_guma", krzywa([(x, y, z + 25)] + przewod), 2.6, 12)
+    b.dodaj(t, (x, y, z))
+
+def pokrywa(r, kat):
+    """okrągła pokrywa gniazda z płaskim ramieniem na środkowym nicie (rys. 7 poz. 10, 13, 32); zero = dno gniazda"""
+    b = Bryla(); b.toczony("PU_alu", [(r * 1.0, 8.5), (r * 1.14, 9), (r * 1.14, 15.4), (r * 1.08, 16.4), (0, 16.4)], 48)
+    t = Bryla(); t.wyciag("PU_nikiel", prost(r * 2.15, 6.6, 3.2, 6, cx=r * .72), 16.6, 18.8, .5, True); t.toczony("PU_stal", [(3.4, 18.8), (3.4, 19.6), (2.4, 20.4), (0, 20.6)], 22); t.toczony("PU_otwor", [(1.5, 18.85), (0, 18.85)], 14, (r * 1.45, 0, 0))
+    return b.dodaj(t, kat=kat)
+
+def lancuszek(b, A, B, n=8, zwis=5):
+    """łańcuszek z ogniw od A do B, lekko zwisający w −Y"""
+    A, B = np.asarray(A, float), np.asarray(B, float); u = np.linspace(0, 1, n + 1)[:, None]; L = A + (B - A) * u - np.array([0, 1, 0]) * zwis * 4 * u * (1 - u); a = np.linspace(0, 2 * np.pi, 13)
+    for i, (p, q) in enumerate(zip(L, L[1:])):
+        dl = np.linalg.norm(q - p); d = (q - p) / dl; w = np.cross(d, [0, 0, 1.] if i % 2 else [1., .2, 0]); w /= np.linalg.norm(w); b.rura("PU_nikiel", (p + q) / 2 + np.outer(np.cos(a), d) * dl * .62 + np.outer(np.sin(a), w) * 1.2, .42, 5)
+
 def pulpit():
     # ================= płyta górna; blacha obudowy sięga z = 2
     B = STALE["TOP"]; Z0 = 2
-    # ---- 3, 24: lampki poziomu paliwa. Cztery lewe w grze znaczą zapas całkowity (Systemy.LampkiPaliwa), trzy prawe zbiorniki kadłubowe
-    d = Druk(172, 40, nr=1); d.ram(-83.5, -17.5, 83.5, 17.5); X = (-57, -19, 19, 57)
-    d.tytul(-70, 70, 13, "FUEL LEVEL WARNING")
-    for x, t in zip(X, ("40 PCT", "25 PCT", "15 PCT", "8 PCT")): d.txt(x, -12.3, t, OPIS)
-    z = panel(B, d, -118, 172, Z0)
-    for i, x in enumerate(X): lampka_oprawa(B, -118 + x, 172, z); ruch(f"PED_03_lens_{i + 1}", "TOP", -118 + x, 172, z + 5.6, soczewka(6.8, "PU_szklo_cz"))
-    d = Druk(172, 40, nr=2); d.ram(-83.5, -17.5, 83.5, 17.5); X = (-60, -28, 4); d.tytul(-72, 16, 13, "HULL TANKS"); d.txt(52, 13, "LAMP TEST", TYTUL); d.lin(26, -14, 26, 14)
-    for x, t in zip(X, ("FORWARD", "CENTER", "AFT")): d.txt(x, -12.3, t, OPIS)
-    d.txt(52, -12.3, "PUSH", STAN); z = panel(B, d, 118, 172, Z0)
-    for i, x in enumerate(X): lampka_oprawa(B, 118 + x, 172, z); ruch(f"PED_03_lens_{i + 5}", "TOP", 118 + x, 172, z + 5.6, soczewka(6.8, "PU_szklo_cz"))
-    t = Bryla(); nakretka(t, 14, 0, 3); t.toczony("PU_nikiel", [(6, 3.8), (6, 5), (5.2, 5.4), (0, 5.4)], 28); B.dodaj(t, (170, 172, z)); ruch("PIV_PED_24_control", "TOP", 170, 172, z + 5, przycisk(4.4, 5))
+    # ---- 3, 24: ostrzeganie o poziomie paliwa: skrzydła, komory bombowe, piąta lampka poza ramką, zbiorniki kadłubowe, próba
+    d = Druk(172, 40, nr=1); X = (-67, -37, -1, 29, 69); d.ram(-83.5, -18, 48, 11.6, 1.5); d.tytul(-82, 80, 15.3, "FUEL LEVEL WARNING")
+    for x, t in zip(X, ("LEFT", "RIGHT", "LEFT", "RIGHT")): d.txt(x, -15.6, t, 2.4)
+    d.txt(-52, -11.4, "WING TANKS", 2.4); d.txt(14, -11.4, "BOMB BAY TANKS", 2.4); z = panel(B, d, -118, 172, Z0); yl = 173
+    for i, x in enumerate(X): lampka_oprawa(B, -118 + x, yl, z); ruch(f"PED_03_lens_{i + 1}", "TOP", -118 + x, yl, z + 5.6, soczewka(6.8, "PU_szklo_cz"))
+    d = Druk(172, 40, nr=2); X = (-67, -37, -7); d.ram(-83.5, -18, 83.5, 11.6, 1.5); d.tytul(-82, 9, 15.3, "FUEL LEVEL WARNING"); d.lin(12, -18, 12, 11.6)
+    for x, t in zip(X, ("FORWARD", "CENTER", "AFT")): d.txt(x, -15.6, t, 2.4)
+    d.txt(-37, -11.4, "HULL TANKS", 2.4); d.txt(28, 1, "TEST", OPIS); d.txt(69, 1, "NORMAL", OPIS); d.txt(47, -13.5, "LIGHTS", OPIS); z = panel(B, d, 118, 172, Z0)
+    for i, x in enumerate(X): lampka_oprawa(B, 118 + x, yl, z); ruch(f"PED_03_lens_{i + 6}", "TOP", 118 + x, yl, z + 5.6, soczewka(6.8, "PU_szklo_cz"))
+    przel("TOP", "PIV_PED_24_control", 118 + 47, yl, z)
     # ---- 4, 5, 16: wycieraczki, światła rozpoznawcze, klucz sygnałowy
-    d = Druk(172, 52, nr=3); d.ram(-83.5, -23.5, 83.5, 23.5); X = (-71, -47, -20, 3, 26, 49, 73); y0 = -3
-    d.txt(-59, 18.5, "WIPERS", TYTUL); d.tytul(-29, 58, 18.5, "RECOGNITION LIGHTS"); d.txt(X[6], 17, "SIGNAL|KEY", OPIS); d.lin(-34, -19, -34, 19); d.lin(61.5, -19, 61.5, 19)
-    for x, t in zip(X, ("LEFT", "RIGHT", "WHITE", "RED", "GREEN", "AMBER")): d.txt(x, 12.3, t, OPIS)
-    for x in X[:2]: d.txt(x, y0 - 13.5, "OFF", STAN)
-    for x in X[2:6]: d.txt(x - 7.6, y0 + 7, "KEY", 1.7, kot="m") if 0 else None; d.txt(x, y0 - 13.5, "STEADY", STAN)
-    z = panel(B, d, -118, 122, Z0)
+    d = Druk(172, 52, nr=3); d.ram(-83.5, -23.5, 83.5, 23.5); X = (-71, -47, -20, 3, 26, 49, 73); y0 = 1.5
+    d.txt(-59, 19.3, "WIPERS", TYTUL); d.tytul(-29, 58, 19.3, "RECOGNITION LIGHTS"); d.lin(-34, -20, -34, 20); d.lin(61.5, -20, 61.5, 20)
+    for x, t in zip(X, ("LEFT", "RIGHT", "UPPER", "RED", "GREEN", "AMBER")): d.txt(x, 13.4, "ON", STAN); d.txt(x, -12.2, "OFF" if x < -34 else "SIGNAL", STAN); d.txt(x, -18.4, t, OPIS)
+    d.txt(X[6], 13.4, "SIGNAL", OPIS); d.txt(X[6], -12.2, "KEY", OPIS); z = panel(B, d, -118, 122, Z0)
     for n, x in zip(("PIV_PED_05_control_1", "PIV_PED_05_control_2", *[f"PIV_PED_04_control_{i}" for i in (1, 2, 3, 4)]), X): przel("TOP", n, -118 + x, 122 + y0, z)
-    t = Bryla(); nakretka(t, 14, 0, 3); t.toczony("PU_nikiel", [(6.2, 3.8), (6.2, 5), (5.4, 5.4), (0, 5.4)], 28); B.dodaj(t, (-118 + X[6], 122 + y0, z)); ruch("PIV_PED_16_control", "TOP", -118 + X[6], 122 + y0, z + 5, przycisk(4.6, 6))
-    # ---- 22, 25: flary i wyłączniki automatyczne
-    d = Druk(172, 52, nr=4); d.ram(-83.5, -23.5, 83.5, 23.5); X = (-69, -45, -17, 11, 39, 67); d.txt(-57, 18.5, "FLARES", TYTUL); d.tytul(-28, 78, 18.5, "CIRCUIT BREAKERS"); d.lin(-31.5, -19, -31.5, 19)
-    for x, t in zip(X, ("NO. 1", "NO. 2")): d.txt(x, 12.8, t, OPIS)
-    for x, t in zip(X[2:], ("WING|FLAPS", "FUEL|PUMP L", "FUEL|PUMP R", "ELEC|INSTR")): d.txt(x, -15.8, t, OPIS)
-    for x in X[2:]: d.txt(x, 12.3, "PUSH ON", STAN)
+    guzik("TOP", "PIV_PED_16_control", -118 + X[6], 122 + y0, z, 4.6, 6)
+    # ---- 22, 25: flary pod jasnymi osłonami i pięć wyłączników wciskanych
+    d = Druk(172, 52, nr=4); d.ram(-83.5, -23.5, 83.5, 23.5); X = (-69, -45, -18, 3.5, 25, 46.5, 68); d.txt(-57, 19.3, "FLARES", TYTUL); d.tytul(-28, 78, 19.3, "CIRCUIT BREAKERS"); d.lin(-31.5, -20, -31.5, 20)
+    for x, t in zip(X, ("NO. 1", "NO. 2")): d.txt(x, 13.4, t, OPIS)
+    for x, t in zip(X[2:], ("RELEASE", "LEFT", "RIGHT", "DIR.", "FLAP")): d.txt(x, -17, t, OPIS); d.txt(x, 13.4, "PUSH ON", STAN)
+    for x, t in ((X[2], "FLARE"), ((X[3] + X[4]) / 2, "PITOT HEATER"), (X[5], "TORP."), (X[6], "WING")): d.txt(x, -11.2, t, OPIS)
     z = panel(B, d, 118, 122, Z0)
     for i, x in enumerate(X[:2]):
-        x += 118; przel("TOP", f"PIV_PED_22_control_{i + 1}", x, 118, z, 11); uszy(B, x, 130, z, 15, 6); ruch(f"PIV_PED_22_guard_{i + 1}", "TOP", x, 130, z + 6, oslona(15, 27, 14))
-    for i, x in enumerate(X[2:]):
-        t = Bryla(); nakretka(t, 14, 0, 2.8); t.toczony("PU_nikiel", [(5.9, 3.6), (5.9, 4.6), (5.4, 5), (0, 5)], 28); B.dodaj(t, (118 + x, 122, z)); ruch(f"PIV_PED_25_control_{i + 1}", "TOP", 118 + x, 122, z + 4.5, przycisk(4.6, 4))
-    # ---- 20: blokada autopilota
-    d = Druk(56, 96, nr=5); d.ram(-25.5, -45.5, 25.5, 45.5); d.txt(0, 36.5, "AUTO PILOT|LOCK", TYTUL); y0 = -8
-    d.luk(0, y0, 28 - 5, 3, 87); d.txt(0, 23.5, "ON", OPIS); d.txt(-19.5, y0 + 9.5, "OFF", OPIS); d.txt(0, -41 + 2, "TURN TO ENGAGE", STAN); z = panel(B, d, 0, 150, Z0)
-    t = Bryla(); nakretka(t, 21, 0, 4); t.toczony("PU_nikiel", [(8, 4.9), (8, 9), (7.2, 9.8), (0, 9.8)], 32); B.dodaj(t, (0, 150 + y0, z))
-    u = np.linspace(-1, 1, 17); b = Bryla().toczony("PU_nikiel", [(4.2, 0), (4.2, 9), (5.4, 12), (5.4, 18), (4, 20.4), (0, 21)], 28)
-    P = np.c_[u * 20, np.zeros(17), 15 + 0 * u]; b.rura("PU_nikiel", P, 3.3, 16)
-    for i in (-1, 1): b.toczony("PU_nikiel", [(0, -4.1)] + [(4.1 * np.cos(a), 4.1 * np.sin(a)) for a in np.linspace(-1.5, 1.5, 13)] + [(0, 4.1)], 20, (i * 20.5, 0, 15), "x")
+        x += 118; przel("TOP", f"PIV_PED_22_control_{i + 1}", x, 118, z, 11); uszy(B, x, 130, z, 15, 6); ruch(f"PIV_PED_22_guard_{i + 1}", "TOP", x, 130, z + 6, oslona(15, 27, 14, "PU_jasny"))
+    for i, x in enumerate(X[2:]): guzik("TOP", f"PIV_PED_25_control_{i + 1}", 118 + x, 122 + y0, z)
+    # ---- 20: sprzęgło autopilota, uchwyt T do wyciągania
+    d = Druk(56, 96, nr=5); d.ram(-25.5, -45.5, 25.5, 45.5); d.txt(0, 39.5, "GYROPILOT", TYTUL); d.ram(-18, 1, 18, 35, 1.5); y0 = -20; d.txt(0, 27.8, "PULL|ON", OPIS); d.lin(-13, 18, 13, 18, 1.1); d.txt(0, 8.2, "PUSH|OFF", OPIS); z = panel(B, d, 0, 150, Z0)
+    t = Bryla(); nakretka(t, 21, 0, 4); t.toczony("PU_nikiel", [(8, 4.9), (8, 13), (7.2, 13.8), (0, 13.8)], 32); B.dodaj(t, (0, 150 + y0, z))
+    u = np.linspace(-1, 1, 17); b = Bryla().toczony("PU_nikiel", [(4.2, -24), (4.2, 13), (5.4, 16), (5.4, 22), (4, 24.4), (0, 25)], 28); b.toczony("PU_mosiadz", [(3, 24.2), (3, 25.2), (0, 25.4)], 20)
+    b.rura("PU_bakelit", np.c_[u * 20, np.zeros(17), 19 - 2.2 * u ** 2], 4.1, 16)
+    for i in (-1, 1): b.toczony("PU_bakelit", [(0, -4.9)] + [(4.9 * np.cos(a), 4.9 * np.sin(a)) for a in np.linspace(-1.5, 1.5, 13)] + [(0, 4.9)], 20, (i * 20.5, 0, 16.8), "x")
     ruch("PIV_PED_20_control", "TOP", 0, 150 + y0, z + 9, b)
-    # ---- 6, 7, 8, 17 i 21, 26, 27, 28: śmigła, radio, klapy
-    def smiglo(zn, x7, x17, nr7, nr8, nr17, nazwa):
-        d.txt(x7, 34, f"{nazwa} PROPELLER", TYTUL); ky = 9; d.kreski(x7, ky, 14.5, 17.5, (-90, -30, 30, 90), .8)
-        d.txt(x7 - 13.5, ky + 18.6, "FIXED", OPIS); d.txt(x7 + 13.5, ky + 18.6, "AUTO", OPIS); d.txt(x7 - 25, ky, "DEC|RPM", OPIS); d.txt(x7 + 25, ky, "INC|RPM", OPIS)
-        d.txt(x7, -13, "PUSH TO RESET", STAN); d.txt(x17, 27.5, f"{nazwa}|FEATHER", OPIS); d.txt(x17, -20.5, "LIFT GUARD|AND PUSH", STAN)
-        return ky
-    def smiglo3(z, cx, cy, x7, x17, nr7, nr8, nr17, ky):
-        t = Bryla(); nakretka(t, 15, 0, 2.6); B.dodaj(t, (cx + x7, cy + ky, z)); ruch(f"PIV_PED_{nr7}_control", "TOP", cx + x7, cy + ky, z + 2.4, galka_strzalka(13, 10, 13))
-        t = Bryla(); nakretka(t, 14, 0, 2.8); t.toczony("PU_nikiel", [(5.9, 3.6), (5.9, 4.6), (5.4, 5), (0, 5)], 28); B.dodaj(t, (cx + x7, cy - 26, z)); ruch(f"PIV_PED_{nr8}_control", "TOP", cx + x7, cy - 26, z + 4.5, przycisk(4.4, 4)); ruch(f"PED_{nr8}", "TOP", cx + x7, cy - 26, z + 2.5)
-        t = Bryla(); t.toczony("PU_stal", [(11, 0), (11, 2), (10, 2.8), (8.6, 2.8), (8.6, 1)], 40); B.dodaj(t, (cx + x17, cy + 2, z)); ruch(f"PIV_PED_{nr17}_control", "TOP", cx + x17, cy + 2, z + 3, przycisk(8, 5, "PU_czerwony"))
-        uszy(B, cx + x17, cy + 18, z, 27, 6); ruch(f"PIV_PED_{nr17}_guard_1", "TOP", cx + x17, cy + 18, z + 6, oslona(27, 32, 9))
-    d = Druk(172, 86, nr=6); d.ram(-83.5, -40.5, 83.5, 40.5); d.txt(-62, 27.5, "PILOT|RADIO", OPIS); d.txt(-62, 14.8, "ON", STAN); d.txt(-62, -13.6, "OFF", STAN); ky = smiglo(1, -2, 60, "07", "08", "17", "LEFT"); z = panel(B, d, -118, 51, Z0)
-    przel("TOP", "PIV_PED_06_control", -118 - 62, 51 - 1, z); smiglo3(z, -118, 51, -2, 60, "07", "08", "17", ky)
-    d = Druk(172, 86, nr=7); d.ram(-83.5, -40.5, 83.5, 40.5); d.txt(62, 27.5, "WING|FLAPS", OPIS); d.txt(62, 14.8, "UP", STAN); d.txt(72.5, -1, "OFF", STAN); d.txt(62, -13.6, "DOWN", STAN); smiglo(-1, 2, -60, "27", "28", "21", "RIGHT"); z = panel(B, d, 118, 51, Z0)
-    przel("TOP", "PIV_PED_26_control", 118 + 62, 51 - 1, z); smiglo3(z, 118, 51, 2, -60, "27", "28", "21", ky)
-    # ---- 19: przelicznik torpedowy
-    d = Druk(56, 86, nr=8); d.ram(-25.5, -40.5, 25.5, 40.5); d.txt(0, 31, "TORPEDO|DIRECTOR", TYTUL); pokretlo(d, 0, -3, 12); d.txt(0, -34, "SWITCH - DIMMER", STAN); z = panel(B, d, 0, 51, Z0); wal(B, 0, 48, z); ruch("PIV_PED_19_control", "TOP", 0, 48, z + 2.6, galka())
-    # ---- 1: zapłon
-    B.wyciag("PU_alu", prost(136, 108, 4, 6, 0, 255), Z0, 8, 1); 
+    # ---- 7, 8, 17 i 27, 28, 21: śmigła; 6 światła przyrządów, 26 klapy
+    def smiglo(cx, x7, x17, nr7, nr8, nr17, nazwa, d, z=None):
+        ky = 6
+        if z is None:
+            d.txt(x7, 34.5, f"{nazwa} PROPELLER", TYTUL); d.txt(x7, ky + 14.6, "AUTOMATIC", OPIS); d.txt(x7, ky - 14.6, "MANUAL", OPIS); d.txt(x7 - 21, ky, "DEC.|R.P.M.", OPIS); d.txt(x7 + 21, ky, "INC.|R.P.M.", OPIS); d.txt(x7, -36, "CIRCUIT BREAKER", OPIS); return
+        t = Bryla(); nakretka(t, 15, 0, 2.6); t.toczony("PU_nikiel", [(6.4, 3), (6.4, 5.2), (5.4, 6), (4, 6.2)], 32); t.toczony("PU_guma", [(4.4, 6), (3.2, 6.9), (0, 6.95)], 20); B.dodaj(t, (cx + x7, 51 + ky, z)); ruch(f"PIV_PED_{nr7}_control", "TOP", cx + x7, 51 + ky, z + OS_DZW, dzwigienka(21))
+        guzik("TOP", f"PIV_PED_{nr8}_control", cx + x7, 51 - 23, z, 4.4, 4); ruch(f"PED_{nr8}", "TOP", cx + x7, 51 - 23, z + 2.5)
+        t = Bryla(); t.toczony("PU_stal", [(9, 0), (9, 2), (8.2, 2.8), (7.4, 2.8), (7.4, 1)], 40); B.dodaj(t, (cx + x17, 51 - 4, z)); ruch(f"PIV_PED_{nr17}_control", "TOP", cx + x17, 51 - 4, z + 3, przycisk(7, 5, "PU_czerwony"))
+        gy = 51 + 27; uszy(B, cx + x17, gy, z, 23, 6); b = oslona(23, 56, 9, "PU_jasny"); n = Druk(19, 21, nr=22 + (nr17 == "21")); n.ram(-8.6, -9.6, 8.6, 9.6, 1, .35); n.txt(0, 0, f"{nazwa}|PROP|FEATHER|LIFT GUARD|AND PUSH", 1.75); panel_uv(b, n.gotowe(), 0, -11.5, 9.05)
+        b.toczony("PU_stal", [(6, 8.9), (6, 9.7), (5.2, 10), (4.6, 9.4)], 32, (0, -31, 0)); b.toczony("PU_czerwony", [(4.7, 9.1), (0, 9.4)], 28, (0, -31, 0))
+        for i in (-1, 0, 1): b.wyciag("PU_stal", prost(4.2, 9, .8, 3, i * 6, -46.5), 8.8, 10.2, .4)
+        ruch(f"PIV_PED_{nr17}_guard_1", "TOP", cx + x17, gy, z + 6, b)
+    L_ = (-118, -4, 62, "07", "08", "17", "LEFT"); P_ = (118, 4, -62, "27", "28", "21", "RIGHT")
+    d = Druk(172, 86, nr=6); d.ram(-83.5, -40.5, 83.5, 40.5); d.txt(-62, 30, "INSTRUMENT|LIGHTS", OPIS); d.txt(-62, 14.8, "ON", STAN); d.txt(-62, -14.6, "OFF", STAN); d.lin(45, -38, 45, 38); smiglo(*L_, d); z = panel(B, d, -118, 51, Z0)
+    przel("TOP", "PIV_PED_06_control", -118 - 62, 51, z); smiglo(*L_, d, z)
+    d = Druk(172, 86, nr=7); d.ram(-83.5, -40.5, 83.5, 40.5); d.lin(-45, -38, -45, 38); smiglo(*P_, d); z = panel(B, d, 118, 51, Z0); smiglo(*P_, d, z)
+    d = Druk(36, 76, nr=24); d.ram(-16, -36, 16, 36, 1.5); d.txt(0, 29, "WING", OPIS); d.txt(0, 15.5, "UP", STAN); d.txt(12.4, 0, "OFF", 1.75); d.txt(0, -16, "DOWN", STAN); d.txt(0, -29, "FLAPS", OPIS); z = panel(B, d, 118 + 62, 51, z, 2.4); przel("TOP", "PIV_PED_26_control", 118 + 62, 51, z)
+    # ---- 19: przelicznik torpedowy: jasność i wyłącznik
+    d = Druk(56, 86, nr=8); d.ram(-25.5, -40.5, 25.5, 40.5); pokretlo(d, 0, 16.5, 12); d.txt(0, -8, "TORPEDO DIRECTOR", OPIS); d.txt(-17, -24, "ALT", OPIS); d.txt(17, -24, "ON", OPIS); z = panel(B, d, 0, 51, Z0); wal(B, 0, 67.5, z); ruch("PIV_PED_19_control", "TOP", 0, 67.5, z + 2.6, galka()); przel("TOP", "PIV_PED_19_switch", 0, 27, z)
+    # ---- 1: zapłon; po bokach tarczy lampki pod kapturkami
+    B.wyciag("PU_alu", prost(150, 108, 4, 6, 0, 255), Z0, 8, 1)
     for i in (-1, 1):
-        for j in (-1, 1): sruba(B, i * 61, 255 + j * 47, 8, 3, 30 + i * 40 + j * 15, "PU_nikiel"); sruba(B, i * 43, 255 + j * 40, 8, 2.4, 70 + i * 20 + j * 35, "PU_nikiel")
+        for j in (-1, 1): sruba(B, i * 68, 255 + j * 47, 8, 3, 30 + i * 40 + j * 15, "PU_nikiel"); sruba(B, i * 43, 255 + j * 40, 8, 2.4, 70 + i * 20 + j * 35, "PU_nikiel")
+        t = Bryla(); a = np.linspace(0, 1, 9); t.toczony("PU_nikiel", [(8.4, 0), (8.4, 1.6), (7.6, 2.2), (0, 2.2)], 32); P = [np.c_[8.2 * np.cos(k) * s, 8.2 * np.sin(k) * s, np.full(len(k), h)] for k in [np.radians(np.linspace(-12, 192, 20))] for s, h in ((1, 2), (1, 9), (.88, 12.6), (.6, 15), (.25, 16), (.02, 16.1))]; T = []
+        for p, q in zip(P, P[1:]): T += [np.stack([p[:-1], p[1:], q[1:]], 1), np.stack([p[:-1], q[1:], q[:-1]], 1)]
+        T = np.concatenate(T); t.tr("PU_bakelit", T); t.tr("PU_kremowy", (T * [.96, .96, 1] - [0, 0, .5])[:, ::-1]); t.toczony("PU_nikiel", [(1.6, 0), (1.6, 5), (0, 5)], 14, (0, 11, 3)); B.dodaj(t, (i * 62.5, 255, 8)); ruch(f"PED_01_light_{1 if i < 0 else 2}_lens", "TOP", i * 62.5, 253.5, 11, soczewka(4, "PU_szklo_ml", 1.2))
     d = Druk(96, 96, nr=9); d.txt(0, 35.5, "IGNITION", 4.4); d.txt(-20, 25.5, "LEFT", OPIS); d.txt(20, 25.5, "RIGHT", OPIS); ZX, ZY = 18, -4
     for zn in (-1, 1):
         for k, t in ((0, "OFF"), (42, "L"), (82, "R"), (122, "BOTH")):
@@ -336,60 +352,84 @@ def pulpit():
     b.toczony("PU_nikiel", [(4, -6), (4, 6)], 24); b.toczony("PU_czerwony", [(r * .8, 5), (r + .9, 6.4), (r + 1.2, 8), (r + 1.2, 11), (r + .7, 12), (r, 12.4), (0, 12.4)], 44); K = np.c_[np.cos(a), np.sin(a)] * r; T = np.stack([np.zeros((64, 2)), K, np.roll(K, -1, 0)], 1)
     b.tr("PU_napisy", np.concatenate([T, np.full((64, 3, 1), 12.45)], 2), uv=np.stack([T[:, :, 0] / 16.6 + .5, .5 - T[:, :, 1] / 16.6], 2)); NAPISY.append((uvp[0], b.cz["PU_napisy"][-1][2])); ruch("PIV_PED_01_pull", "TOP", 0, 262, 12, b)
     # ---- 2: nadajnik ATA
-    B.wyciag("PU_skrzynka", prost(126, 108, 6, 7, -141, 255), Z0, 30, 3); d = Druk(116, 98, nr=11); d.ram(-54, -45, 54, 45, 3, .7); d.txt(0, 37, "ATA TRANSMITTER", TYTUL); d.txt(-29, 24, "CHANNEL", OPIS); d.txt(27, 24, "VOLUME", OPIS)
-    for k, t in zip((-60, -20, 20, 60), "1234"): d.kreski(-29, -10, 14, 17, [k], .8); d.txt(-29 + 21.5 * np.sin(np.radians(k)), -10 + 21.5 * np.cos(np.radians(k)), t, OPIS)
-    pokretlo(d, 27, -10, 12, "MIN", "MAX"); z = panel(B, d, -141, 255, 30, 1.6); wal(B, -170, 245, z); ruch("PIV_PED_02_control_1", "TOP", -170, 245, z + 2.6, galka_strzalka(13, 10, 13)); wal(B, -114, 245, z); ruch("PIV_PED_02_control_2", "TOP", -114, 245, z + 2.6, galka())
-    # ---- 23: filtr pasma
+    B.wyciag("PU_skrzynka", prost(126, 108, 6, 7, -141, 255), Z0, 30, 3); d = Druk(116, 98, nr=11); d.ram(-54, -45, 54, 45, 3, .7); cx, cy = -141, 255
+    for k, t in ((-45, "TONE"), (0, "CW"), (45, "VOICE")): d.kreski(-30, 12, 14, 17, [k], .8); d.txt(-30 + np.sign(k) * 15.5, 28.5 if k else 32.6, t, OPIS)
+    d.luk(30, 14, 21, -80, 80, 6.5)
+    for k, t in zip((-60, -20, 20, 60), "1234"): d.txt(30 + 17.7 * np.sin(np.radians(k)), 14 + 17.7 * np.cos(np.radians(k)), t, 3.6, TLO)
+    d.txt(30, -10, "TRANSMITTER|SELECTOR", OPIS); d.txt(-20.5, -17, "TRANS.|POWER", OPIS); d.txt(-2, -5.5, "ON", STAN); d.txt(-2, -30.5, "OFF", STAN); d.txt(-39, -24, "MIC", OPIS); d.txt(28, -24, "KEY", OPIS); z = panel(B, d, cx, cy, 30, 1.6)
+    for x, y, n in ((-30, 12, 3), (30, 14, 1)): wal(B, cx + x, cy + y, z); ruch(f"PIV_PED_02_control_{n}", "TOP", cx + x, cy + y, z + 2.6, galka_strzalka(13, 10, 13))
+    przel("TOP", "PIV_PED_02_power", cx - 2, cy - 18, z); wtyk(B, cx - 39, cy - 35, z, [(cx - 39, cy - 38, z + 33), (cx - 40, cy - 50, z + 34), (cx - 41, cy - 57, z + 14), (cx - 41, cy - 58.5, 12), (cx - 41, cy - 58.5, 1)]); wtyk(B, cx + 28, cy - 35, z)
+    B.toczony("PU_bakelit", [(5, 0), (5, 4), (17, 5), (18, 6), (18, 8.6), (16.5, 10), (0, 10.4)], 48, (cx - 2, cy + 54, 17), "y"); 
+    for i in (-1, 1): B.wyciag("PU_nikiel", prost(24, 5, 1.5, 4, cx + i * 38, cy + 52), 30, 33.4, .6)      # klucz telegraficzny i klamry pokrywy
+    # ---- 23: filtr pasma, w lewym gniazdku wtyczka słuchawek
     B.wyciag("PU_skrzynka", prost(126, 108, 6, 7, 141, 255), Z0, 30, 3); d = Druk(116, 98, nr=12); d.ram(-54, -45, 54, 45, 3, .7); d.txt(0, 37, "BEAM FILTER", TYTUL)
     for k, t in ((-45, "VOICE"), (0, "BOTH"), (45, "RANGE")): d.kreski(0, -8, 14, 17, [k], .8); d.txt(np.sign(k) * 23, 10.5, t, OPIS) if k else d.txt(0, 14.5, t, OPIS)
     d.txt(-38, -30, "PHONES", STAN); d.txt(38, -30, "PHONES", STAN); z = panel(B, d, 141, 255, 30, 1.6); wal(B, 141, 247, z); ruch("PIV_PED_23_control", "TOP", 141, 247, z + 2.6, galka_strzalka(13, 10, 13))
-    for i in (-1, 1): t = Bryla(); nakretka(t, 15, 0, 2.6); t.toczony("PU_nikiel", [(5.6, 3.4), (5.6, 6), (5, 6.6), (3.5, 6.6), (3.3, 5)], 30); t.toczony("PU_otwor", [(3.5, 5.2), (0, 5.2)], 24); B.dodaj(t, (141 + i * 38, 239, z))
+    wtyk(B, 103, 239, z, [(102, 238, z + 33), (92, 230, z + 34), (81, 217, z + 12), (77, 206, 16), (76.5, 203, 1)]); wtyk(B, 179, 239, z); B.rura("PU_guma", krzywa([(200, 288, 16), (211, 286, 17), (217, 272, 18), (217, 246, 18), (210, 232, 17), (200, 230, 16)]), 3.2, 12)
 
     # ================= płyta środkowa
-    B = STALE["FACE"]; X9 = 175
-    for i, (x, m) in enumerate(((-104, "PU_szklo_bu"), (0, "PU_szklo_zi"), (104, "PU_szklo_cz"))): daszek(B, x, 160, Z0); ruch(f"PED_18_light_{i + 1}_lens", "FACE", x, 158, Z0 + 2.5, soczewka(5, m))
-    def jasn(y, L, P, h):      # pokrętła na obu końcach rzędu
-        for x, t, n in ((-X9, *L), (X9, *P)): d.txt(x, h, t, OPIS); pokretlo(d, x, y, 12); PK.append((n, x, y))
-    PK = []; d = Druk(418, 74, nr=13); d.ram(-206, -34, 206, 34); jasn(-6, ("LOWER PANEL|LIGHT", "PIV_PED_09_control"), ("UPPER PANEL|LIGHT", "PIV_PED_30_control"), 23)
-    NZ = ("LANDING|LEFT", "LANDING|RIGHT", "SECTION", "FORMA-|TION", "RUNNING|WING", "RUNNING|TAIL", "ANCHOR", "BOW", "TAXI", "SIGNAL", "MOORING", "AUTO|PILOT", "BOMB|SIGHT", "P.D.I.")
-    WZ = [f"PIV_PED_18_control_{i}" for i in range(1, 12)] + ["PIV_PED_29_control", "PIV_PED_35_control", "PIV_PED_34_control"]; XS = [-136.5 + 21 * i for i in range(14)]
-    d.tytul(XS[0] - 8, XS[10] + 8, 28, "EXTERIOR LIGHTS"); d.lin(XS[10] + 10.5, -28, XS[10] + 10.5, 28)
-    for x, t in zip(XS, NZ): d.txt(x, 19, t, 2.4); d.txt(x, 10.5, "ON", STAN); d.txt(x, -21.5, "OFF", STAN)
+    B = STALE["FACE"]; X9 = 175; PK = []
+    for i, x in enumerate((-104, 0, 104)): daszek(B, x, 160, Z0); ruch(f"PED_18_light_{i + 1}_lens", "FACE", x, 158, Z0 + 2.5, soczewka(5, "PU_szklo_ml"))      # lampki podświetlenia płyty
+    def jasn(y, g, dol, L, P):      # pokrętła na obu końcach rzędu
+        for x, (t, u, n) in ((-X9, L), (X9, P)): (d.txt(x, g + 6.4, t, OPIS) if t else None); d.txt(x, g, "INCREASE", STAN); d.txt(x, dol, u, OPIS); pokretlo(d, x, y, 12, "OFF", "ON"); PK.append((n, x, y))
+    d = Druk(418, 74, nr=13); d.ram(-206, -34, 206, 34); jasn(-3, 21.8, -28.6, ("LOWER", "PANEL LIGHTS", "PIV_PED_09_control"), ("UPPER", "PANEL LIGHTS", "PIV_PED_30_control")); XS = [-125 + 25 * i for i in range(11)]; S = 12.5
+    for a, b_, t, y in ((0, 1, "LAND. LIGHTS", 29), (2, 4, "SECTION & FORMATION|LIGHTS", 26.8), (5, 5, "ANCHOR|LIGHTS", 26.8), (6, 7, "RUN. LIGHTS", 29), (8, 8, "AUTO|PILOT", 26.8), (9, 9, "BOMB|SIGHT", 26.8), (10, 10, "P. D. I.", 26.8)): d.txt((XS[a] + XS[b_]) / 2, y, t, 2.4)
+    for i in (0, 2, 5, 6, 8, 9, 10, 11): x = -125 + 25 * i - S - (3 if i == 0 else 0); d.lin(x, -31, x, 31) if i in (0, 11) else d.lin(x, 13.5, x, 31)
+    for i, g, dn in ((0, "UP", "DOWN"), (1, "UP", "DOWN"), (2, "BRT.", "DIM"), (3, "ON", "FLASH"), (4, "BRT.", "DIM"), (5, "ON", "OFF"), (6, "BRIGHT", "DIM"), (7, "BRIGHT", "DIM"), (8, "ON", "OFF")): d.txt(XS[i], 10.4, g, STAN); d.txt(XS[i], -20.6, dn, STAN)
+    for i, t in ((0, "LEFT"), (1, "RIGHT"), (6, "WING"), (7, "TAIL")): d.txt(XS[i], 20 if i < 2 else 20, t, 2.4)
+    for i in (0, 1): d.txt(XS[i] - 10.4, -4.5, "OFF", 1.75)
     z = panel(B, d, 0, 106, Z0)
-    for n, x in zip(WZ, XS): przel("FACE", n, x, 106 - 6, z)
+    for i in range(9): przel("FACE", f"PIV_PED_18_control_{i + 1}" if i < 8 else "PIV_PED_29_control", XS[i], 106 - 4.5, z); sruba(B, XS[i], 106 - 28, z, 2.2, 20 + 47 * i, "PU_nikiel")
+    for i in (9, 10):      # zaślepki po przełącznikach celownika i P.D.I.
+        B.wyciag("PU_skrzynka", prost(17, 48, 1, 4, XS[i], 106 - 9), z, z + 1.6, .4)
+        for j in (-1, 1): sruba(B, XS[i], 106 - 9 + j * 18.5, z + 1.5, 2.4, 30 * i + 50 * j, "PU_nikiel")
     for n, x, y in PK: wal(B, x, 106 + y, z); ruch(n, "FACE", x, 106 + y, z + 2.6, galka())
-    PK = []; d = Druk(418, 60, nr=14); d.ram(-206, -27, 206, 27); jasn(-7, ("PILOT|FLUOR. LIGHT", "PIV_PED_11_control"), ("CO-PILOT|FLUOR. LIGHT", "PIV_PED_31_control"), 19)
-    for x in (-120, 120): d.txt(x, 20.5, "UTILITY", OPIS)
-    NB = ("UTILITY|OUTLETS", "CABIN|LIGHTS", "INTER-|PHONE", "RADAR|ASG", "RADIO|XMTR", "W/SHLD|HEAT", "AUTO|PILOT", "PITOT|HEAT"); XB = [-81 + 23 * i for i in range(8)]; d.tytul(XB[1] - 9, XB[7] + 9, 23.2, "CIRCUIT BREAKERS", OPIS); d.lin(XB[0] + 11.5, -22, XB[0] + 11.5, 22)
-    for x, t in zip(XB, NB): d.txt(x, 14.5, t, 2.4); d.txt(x, 6.4, "ON", STAN); d.txt(x, -23.4, "OFF", STAN)
+    PK = []; d = Druk(418, 60, nr=14); d.ram(-206, -27, 206, 27); jasn(-1, 23.6, -23.8, ("", "PILOT SPOTLIGHT", "PIV_PED_11_control"), ("", "CO-PILOT SPOTLIGHT", "PIV_PED_31_control")); XG = 122; XB = [-81 + 27 * i for i in range(7)]
+    for x in (-XG, XG): d.txt(x, 21.5, "UTILITY", OPIS); d.txt(x, -23.4, "RECEPTACLE", OPIS)
+    d.tytul(XB[1] - 11, XB[5] + 11, 23.2, "ON - CIRCUIT BREAKERS - ON", OPIS); [d.lin(XB[i] - 13.5, -23, XB[i] - 13.5, 18 if 1 < i < 6 else 23) for i in range(1, 7)]
+    for x, a, b_ in zip(XB, ("UTILITY", "LAND.", "EXT.", "PANEL", "PILOT'S", "TORP.", "UTILITY"), ("", "LIGHTS", "LIGHTS", "LIGHTS", "INDICATORS", "LEADS", "")): d.txt(x, 16.5, a, 2.4); d.txt(x, -18, b_, 2.4) if b_ else (d.txt(x, 12, "ON", STAN), d.txt(x, -16, "OFF", STAN))
     z = panel(B, d, 0, 36, Z0)
-    for n, x in zip(["PIV_PED_10_switch"] + [f"PIV_PED_12_control_{i}" for i in range(1, 8)], XB): przel("FACE", n, x, 36 - 9, z)
-    for x in (-120, 120): gniazdo(B, x, 36 - 4, z, 11)
+    for n, x in zip(["PIV_PED_10_switch_1"] + [f"PIV_PED_12_control_{i}" for i in range(1, 6)] + ["PIV_PED_10_switch_2"], XB): przel("FACE", n, x, 36 - 2, z)
+    for x, k in ((-XG, 218), (XG, -32)):
+        gniazdo(B, x, 36 - 1, z, 11); B.dodaj(pokrywa(11, k), (x, 36 - 1, z)); lancuszek(B, (x + np.sign(x) * 6, 46.5, z + 12), (x + np.sign(x) * 15.5, 36, z + 1), 7, -5); sruba(B, x + np.sign(x) * 16.5, 36, z, 2, 20)
     for n, x, y in PK: wal(B, x, 36 + y, z); ruch(n, "FACE", x, 36 + y, z + 2.6, galka())
 
     # ================= płyta dolna: uzbrojenie na skrajach, interkom w środku
     B = STALE["LOWER"]; YK = 28
-    for x0, naz, nr in ((-176, "TORPEDO", "13"), (176, "BOMB", "32")):
+    for x0, naz, nr, k in ((-176, "TORPEDO", "13", 180), (176, "BOMB", "32", 8)):
         d = Druk(72, 138, nr=15 + (x0 > 0)); d.ram(-33.5, -66.5, 33.5, 66.5); d.txt(0, 58, f"{naz}|FIRING KEY", TYTUL)
-        if x0 < 0: d.lin(-31, 4, 31, 4); d.txt(0, -2, "TORPEDO RELEASE", TYTUL); d.txt(-15, -8.5, "LEFT", OPIS); d.txt(15, -8.5, "RIGHT", OPIS); d.txt(0, -57, "LIFT GUARD - SWITCH UP", STAN)
-        else: d.lin(-31, 4, 31, 4); d.txt(0, -5, "TORPEDO|CAMERA", TYTUL); d.txt(0, -15.5, "ON", STAN); d.txt(0, -47.5, "OFF", STAN)
+        if x0 < 0: d.txt(-15, -53.5, "LEFT", OPIS); d.txt(15, -53.5, "RIGHT", OPIS); d.txt(0, -60.5, "TORP. RELEASE", TYTUL)
+        else: d.txt(0, -1, "TORP. CAMERA", TYTUL); d.txt(0, -15.5, "ON", STAN); d.txt(0, -47.5, "OFF", STAN)
         z = panel(B, d, x0, 74, Z0); gniazdo(B, x0, 74 + YK, z, 13); ruch(f"PED_{nr}", "LOWER", x0, 74 + YK, z + 8)
-        n = Druk(21, 8.6, (150, 26, 18), 17 + (x0 > 0)); n.txt(0, 0, naz, OPIS); ruch(f"PIV_PED_{nr}_klucz", "LOWER", x0, 74 + YK, z, klucz(n.gotowe()))
+        n = Druk(21, 8.6, (150, 26, 18), 17 + (x0 > 0)); n.txt(0, 0, naz, OPIS); b = pokrywa(13, k); lancuszek(b, (11, 9, 12), (25, 6, 8), 8, 4); t = Bryla(); t.wyciag("PU_czerwony", prost(22.5, 9, 2, 5), 0, .9, .25, True); panel_uv(t, n.gotowe(), 0, 0, .92); b.dodaj(t, (22, -8, 5), -78); ruch(f"PIV_PED_{nr}_klucz", "LOWER", x0, 74 + YK, z, b)
         if x0 < 0:
-            for i, x in ((1, x0 - 15), (2, x0 + 15)): przel("LOWER", f"PIV_PED_14_control_{i}", x, 74 - 34, z, 11); uszy(B, x, 74 - 18, z, 18, 6); ruch(f"PIV_PED_14_guard_{i}", "LOWER", x, 74 - 18, z + 6, oslona(18, 32, 14))
-        else: przel("LOWER", "PIV_PED_33_control", x0, 74 - 32, z)
-    d = Druk(272, 138, nr=19); d.ram(-133.5, -66.5, 133.5, 66.5); d.txt(0, 58, "PILOTS'|INTERPHONE", TYTUL)
-    for zn, t in ((-1, "1ST PILOT"), (1, "2ND PILOT")):
-        c = zn * 78; d.ram(c - 50, 6, c + 50, 61, 1.5); d.txt(c, 55.5, t, TYTUL)
-        for k, (nn, a, b_) in enumerate((("", "MICROPHONE", "PHONES"), ("1", "COMMAND", "TEL"), ("2", "RADIO", "ICS"), ("3", "CREW", "ICS"))):
-            y = 45.5 - k * 10; d.lin(c - 50, y + 5, c + 50, y + 5, .3); d.txt(c - 44, y, nn, OPIS) if nn else None; d.txt(c - 14, y, a, OPIS); d.txt(c + 32, y, b_, OPIS)
-        d.lin(c - 38, 6, c - 38, 50.5, .3); d.lin(c + 14, 6, c + 14, 50.5, .3)
-        d.txt(zn * 108, -1.4, "VOLUME", OPIS); pokretlo(d, zn * 108, -27, 13, "MIN", "MAX")
-    d.txt(0, 47, "PULL TO|TRANSMIT", STAN); d.txt(46, -1, "CALL", OPIS); z = panel(B, d, 0, 74, Z0)
-    for i, x in ((1, -108), (2, 108)): wal(B, x, 47, z); ruch(f"PIV_PED_15_control_{i}", "LOWER", x, 47, z + 2.6, galka(13, 16))
-    t = Bryla(); nakretka(t, 14, 0, 2.8); t.toczony("PU_nikiel", [(5.9, 3.6), (5.9, 4.6), (5.4, 5), (0, 5)], 28); B.dodaj(t, (46, 60, z)); ruch("PIV_PED_15_button", "LOWER", 46, 60, z + 4.5, przycisk(4.6, 4))
-    for i in (-1, 1): B.wyciag("PU_stal", prost(2.4, 70, 1, 3, i * 10, 80), z, z + 5, .6)
-    b = Bryla(); b.wyciag("PU_alu", prost(14, 62, 2, 5), 1, 7, .8); b.toczony("PU_nikiel", [(0, -8.5), (2.6, -8.5), (3, -8), (3, 8), (2.6, 8.5), (0, 8.5)], 18, (0, -24, 9), "x"); n = Druk(11, 5, nr=20); n.txt(0, 0, "PULL", OPIS); panel_uv(b, n.gotowe(), 0, 20, 7.05); ruch("PIV_PED_15_pull_handle", "LOWER", 0, 80, z, b)
+            for i, x in ((1, x0 - 15), (2, x0 + 15)):
+                B.wyciag("PU_skrzynka", prost(24, 48, 1.5, 4, x, 74 - 19), z, z + 1.2, .4); przel("LOWER", f"PIV_PED_14_control_{i}", x, 74 - 22, z + 1, 11); uszy(B, x, 74 - 6, z + 1, 16, 6); ruch(f"PIV_PED_14_guard_{i}", "LOWER", x, 74 - 6, z + 7, oslona(16, 32, 14, "PU_jasny"))
+                for j in (8, -40): sruba(B, x, 74 + j, z + (1 if j < 0 else 0), 2, 40 * i + j, "PU_nikiel")
+        else:
+            przel("LOWER", "PIV_PED_33_control", x0, 74 - 32, z)
+            for j in (-8.6, -56): sruba(B, x0, 74 + j, z, 2.2, 50 + j, "PU_nikiel")
+    # ---- 15: interkom pilotów: tabele położeń, suwak 1–4, RECEIVER B, wywołanie radiooperatora, głośność
+    d = Druk(272, 138, nr=19); WI, IS = "INTRA-SQUADRON|SET", "INTRA-SQUADRON|RECEIVER"
+    for zn, t, mic in ((-1, "1ST PILOT", (WI, "ICS", "ICS", "ICS")), (1, "2ND PILOT", ("ICS", WI, "ICS", "ICS"))):
+        c = zn * 79; L, P, K1, K2, Y = c - 50, c + 50, c - 41, c + 4.5, (62, 53, 46.5, 37, 27.5, 18, 8.5); d.ram(L - 1.8, Y[6] - 1.8, P + 1.8, Y[0] + 1.8, 1, .9); d.ram(L, Y[6], P, Y[0], .6, .5); d.txt(c, 57.5, t, 4.2); d.txt((K1 + K2) / 2, 49.75, "MIC. & PHONE NO. 1", 2.4); d.txt((K2 + P) / 2, 49.75, "PHONE NO. 2", 2.4)
+        for y in Y[1:6]: d.lin(L, y, P, y, .5)
+        d.lin(K1, Y[6], K1, Y[2], .5); d.lin(K2, Y[6], K2, Y[1], .5)
+        for i in range(4):
+            y = (Y[2 + i] + Y[3 + i]) / 2; d.txt(L + 4.5, y, str(i + 1), 4.2)
+            for x, s in (((K1 + K2) / 2, mic[i]), ((K2 + P) / 2, IS if i < 3 else "ICS")): d.txt(x, y, s, 4.2 if s == "ICS" else 2.1)
+        x, y, r = zn * 100, -24, 20.5; d.luk(x, y, r, -62, 58, .8); a = np.radians(62); q = np.array([x + r * np.sin(a), y + r * np.cos(a)]); s_ = np.array([np.cos(a), -np.sin(a)]); n = np.array([np.sin(a), np.cos(a)]); d.d.polygon([d.p(*(q + 2.5 * s_)), d.p(*(q - 2 * s_ + 1.9 * n)), d.p(*(q - 2 * s_ - 1.9 * n))], FARBA); d.txt(x, -49, "INCREASE VOLUME", OPIS)
+    YS = (50, 26.5, 3, -20.5)      # niżej zasłania je obudowa trymerów
+    for i, y in enumerate(YS): d.txt(-20, y, str(i + 1), 4.2); d.txt(20, y, str(i + 1), 4.2)
+    d.txt(-52, 0.5, "RECEIVER B", OPIS); d.txt(-67.5, -14, "IN", OPIS); d.txt(-35, -14, "OUT", OPIS); d.txt(-52, -29, "POS. 1-2-3 ONLY", STAN); d.txt(52, 0.5, "RADIOMAN RECALL", OPIS); z = panel(B, d, 0, 74, Z0)
+    for i, x in ((1, -100), (2, 100)): wal(B, x, 50, z); ruch(f"PIV_PED_15_control_{i}", "LOWER", x, 50, z + 2.6, galka(13, 16))
+    przel("LOWER", "PIV_PED_15_receiver", -52, 60, z)
+    t = Bryla(); nakretka(t, 17, 0, 2.8); t.toczony("PU_nikiel", [(7.4, 3.6), (7.4, 5), (6.8, 5.6), (5.4, 5.6)], 32); B.dodaj(t, (52, 60, z)); ruch("PIV_PED_15_button", "LOWER", 52, 60, z + 4.5, soczewka(5.2, "PU_szklo_cz", .7))
+    B.wyciag("PU_otwor", prost(20, 104, 1, 3, 0, 88.75), z, z + .3)
+    for i in (-1, 1): B.wyciag("PU_stal", prost(5.5, 106, 1, 3, i * 11, 88.75), z, z + 4.4, .8); B.wyciag("PU_stal", prost(27.5, 3.5, 1, 3, 0, 88.75 + i * 53), z, z + 4.6, .8)
+    B.wyciag("PU_nikiel", prost(3, 100, 1, 3, 0, 88.75), z, z + 1.4, .4); b = Bryla(); b.wyciag("PU_stal", prost(20, 24, 1, 3), 4.6, 6.4, .4, True); b.wyciag("PU_bakelit", prost(17, 21, 3, 6), 6.2, 19, 2.6)
+    for i in range(5): b.wyciag("PU_bakelit", prost(13, 1.5, .4, 3, 0, -6 + 3 * i), 18.6, 19.8, .3)
+    ruch("PIV_PED_15_slide", "LOWER", 0, 74 + YS[0], z, b)
 
     # ================= pasek pod tablicą pilota (rys. 15 poz. 22 i 24)
     B = STALE["TAB"]; d = Druk(150, 58, nr=21); d.ram(-72, -26, 72, 26); d.lin(6, -23, 6, 23); d.txt(-33, 20.5, "BOMB BAY DOORS", TYTUL); d.txt(40, 20.5, "BOMB JETTISON", TYTUL)

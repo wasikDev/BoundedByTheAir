@@ -122,7 +122,7 @@ static class BotPilotTest
             () => Uszkodzony(geo, "przerwana linka lotek", l => Linka(l, "LINKA_LOT", 0), null),
             () => {   // P.D.I. od bombardiera
                 var l = new Lot(geo, wys: 450); l.Lec(5);
-                foreach (var id in new[] { "CELOWNIK", "PDI" }) l.Y.K.Ustaw(Kabina.I(id), 1);
+                l.Y.K.Ustaw(Kabina.I("BOM_GLOWNY"), 1);   // MASTER ON zasila celownik i P.D.I.
                 l.Y.CelownikMaCel = true; l.Y.CelownikCel = new W3(9000, 0, 1500);
                 double min = 1e9; l.Lec(170, () => min = Math.Min(min, Math.Sqrt(Math.Pow(l.S.Poz.X - 9000, 2) + Math.Pow(l.S.Poz.Z - 1500, 2))));
                 return new[] { ("P.D.I.: przelatuje nad celem bombardiera, potem prosto", min < 100 && !l.Y.CelownikMaCel && Math.Abs(l.Prze) < 8, $"minął o {min:F0} m, {l}") };

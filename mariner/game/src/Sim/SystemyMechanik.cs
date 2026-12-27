@@ -178,7 +178,7 @@ public partial class Systemy
         if (sel == 1)
         {
             int b = Pz($"FE_BOOST_{S}");
-            bool zas = prad && W(i == 0 ? "BEZP25_2" : "BEZP25_3") && W("FE_SZYNA_6");
+            bool zas = prad && ObwSkrzydla(i) && W("FE_SZYNA_6");
             return zas && b > 0 && ZbiornikGal[i] > 0.5 ? (b == 1 ? 9 : 17) : 0;
         }
         if (sel == 2) return PompaPrzetlPracuje[i] && !PompaNaSucho[i] ? 17.5 : 0;

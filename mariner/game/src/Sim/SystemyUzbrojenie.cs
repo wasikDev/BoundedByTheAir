@@ -13,7 +13,7 @@
 //   (silnik elektryczny ok. 3 s), przełącznik drzwi (tablica 22) na EMERGENCY otwiera je od razu (opór).
 //   Awaryjny zrzut zrzuca też torpedy, ale bez uzbrojenia (nie biegną).
 // - KAMERA torpedowa (pulpit 33) włączona przy zrzucie: w meldunku jest „zdjęcie” wyniku (trafienie/pudło).
-// - PRZELICZNIK (pulpit 19): włączony i z prądem podaje w meldunku przy zrzucie odległość i kąt wyprzedzenia na cel.
+// - PRZELICZNIK (pulpit 19): włączony (PRZELICZNIK_WL, wyłącznik TORP. DIR. na pulpicie 25) i z prądem podaje w meldunku przy zrzucie odległość i kąt wyprzedzenia na cel.
 // - TARCIE (kwadrant): przy słabym tarciu albo zwolnionym sprzęgle dźwignie gazu i obrotów pełzną od drgań do tyłu.
 using System;
 using System.Collections.Generic;
@@ -84,6 +84,7 @@ public partial class Systemy
                 var t = Torpedy[i];
                 if (t.Stan != 1) Melduj($"torp_pusto{i}", $"Zaczep torpedy {(i == 0 ? "L" : "P")} pusty.", 3);
                 else if (!prad) Melduj("torp_prad", "Torpeda nie poszła — brak prądu na szynie.", 3);
+                else if (!K.Wl(i_("BEZP_TORP"))) Melduj("torp_bezp", "Torpeda nie poszła — wyłącznik TORP. LEADS (pulpit 12) jest OFF.", 3);
                 else if (!K.Wl(i_("KLUCZ_TORP"))) Melduj("torp_klucz", "Torpeda nie poszła — brak klucza odpalania w gnieździe (pulpit 13).", 3);
                 else ZrzucTorpede(i, s, true);
             }
@@ -190,7 +191,7 @@ public partial class Systemy
         string L = i == 0 ? "L" : "P";
         if (!uzbrojona) { Meldunki.Add($"Torpeda {L} zrzucona awaryjnie (bez uzbrojenia)."); return; }
         string msg = $"Torpeda {L} poszła! ({s.IasKt:F0} kt, {s.Poz.Y / 0.3048:F0} ft)";
-        if (K.Wart(i_("PRZELICZNIK")) > 0.05 && Napiecie > 18)
+        if (K.Wl(i_("PRZELICZNIK_WL")) && K.Wl(i_("BEZP_TORPDIR")) && K.Wart(i_("PRZELICZNIK")) > 0.05 && Napiecie > 18)   // zgaszonej podziałki nie da się odczytać
         {
             double odl = Misja.OdlCelu(s.Poz);
             double namiar = Math.Atan2(Misja.CelX - s.Poz.X, -(Misja.CelZ - s.Poz.Z));

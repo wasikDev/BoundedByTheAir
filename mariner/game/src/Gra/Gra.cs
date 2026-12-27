@@ -230,7 +230,7 @@ public partial class Gra : Node3D
             if (t.StartsWith("ATA "))
             {
                 if (MojFotel() is not (0 or 1)) return;
-                dzwiek.GlosRadia(t[4..], sys.K.Wart(Kabina.I("ATA_GLOS")));   // głos w słuchawkach (Gra/GlosRadia.cs)
+                dzwiek.GlosRadia(t[4..], 0.8f * Kabina.GlosnoscPilota(sys.K, MojFotel() == 0 ? "L" : "P"));   // głos w słuchawkach (Gra/GlosRadia.cs)
                 t = "Słuchawki ATA, kanał " + t[4..];
             }
             else if (t.StartsWith("Baza: ")) { if (MojFotel() is 0 or 1) dzwiek.GlosRadia(t, 0.6f); }
@@ -991,9 +991,9 @@ public partial class Gra : Node3D
     {
         var sb = new System.Text.StringBuilder();
         bool zas = sys.K.Wl(Kabina.I("RADAR_ZAS"));
-        bool prad = t[Tel.Napiecie] > 18 && sys.K.Wl(Kabina.I("FE_SZYNA_10")) && sys.K.Wl(Kabina.I("BEZP12_3"));
+        bool prad = t[Tel.Napiecie] > 18 && sys.K.Wl(Kabina.I("FE_SZYNA_10"));
         float grz = t[Tel.RadarGrzanie];
-        if (zas && !prad) sb.Append("RADAR: brak zasilania (mechanik: szyna 10; piloci: bezpiecznik radaru, pulpit 12)\n");
+        if (zas && !prad) sb.Append("RADAR: brak zasilania (mechanik: szyna 10)\n");
         else if (zas && grz < 0.99f) sb.Append($"LAMPY RADARU {Radio.Pasek(grz)} grzeją się, ok. {(1 - grz) * 60:F0} s — ekran się rozjaśnia, OPERATE zadziała po nagrzaniu\n");
         else if (zas && !sys.K.Wl(Kabina.I("RADAR_NAD"))) sb.Append("RADAR nagrzany — STANDBY (przełącz na OPERATE)\n");
         if (zas && grz > 0.3f)
@@ -1182,7 +1182,7 @@ public partial class Gra : Node3D
         t[Tel.Zegar] = (float)y.Zegar; t[Tel.Odchylanie] = (float)(-s.Q.Obroc(s.Om).Y); 
         Atmosfera.Stan(s.Poz.Y, out _, out _, out double tPow); t[Tel.TempPow] = (float)(tPow - 273.15);
         t[Tel.OlejAp] = (float)y.OlejAp; t[Tel.ApWl] = y.ApWlaczony ? 1 : 0;
-        int lp = 0; for (int i = 0; i < 4; i++) if (y.LampkiPaliwa[i]) lp |= 1 << i; t[Tel.LampkiPaliwa] = lp;
+        int lp = 0; for (int i = 0; i < y.LampkiPaliwa.Length; i++) if (y.LampkiPaliwa[i]) lp |= 1 << i; t[Tel.LampkiPaliwa] = lp;
         t[Tel.DrPoch] = (float)s.WolantPoch; t[Tel.DrPrze] = (float)s.WolantPrze; t[Tel.DrKier] = (float)s.PedalyKier;
         t[Tel.CisnOl0] = (float)y.CisnOleju[0]; t[Tel.CisnOl1] = (float)y.CisnOleju[1]; t[Tel.TempOl0] = (float)y.TempOleju[0]; t[Tel.TempOl1] = (float)y.TempOleju[1];
         t[Tel.CisnPal0] = (float)y.CisnPaliwa[0]; t[Tel.CisnPal1] = (float)y.CisnPaliwa[1]; t[Tel.Akum] = (float)y.Akumulator;
@@ -1197,7 +1197,7 @@ public partial class Gra : Node3D
         t[Tel.WybNr] = y.WybuchNr; t[Tel.WybX] = (float)y.WybuchPoz.X; t[Tel.WybZ] = (float)y.WybuchPoz.Z; t[Tel.WybRodzaj] = y.WybuchRodzaj;
         t[Tel.CelTonie] = (float)y.CelTonie;
         t[Tel.Atak] = (int)y.Misja.Atak + (y.Misja.WynikDoZameldowania ? 8 : 0) + 16 * y.Misja.KodIff;   // stan ataku, wynik czeka na depeszę, kod IFF dnia
-        t[Tel.Qnh] = (float)y.Qnh; t[Tel.Pitot] = (float)y.Pitot; t[Tel.Mokro] = (float)y.Mokro; t[Tel.Szron] = (float)y.Szron;
+        t[Tel.Qnh] = (float)y.Qnh; t[Tel.Pitot] = (float)y.Pitot; t[Tel.PitotP] = (float)y.PitotP; t[Tel.Mokro] = (float)y.Mokro; t[Tel.Szron] = (float)y.Szron;
         t[Tel.Wycier] = (y.Wycieraczka[0] ? 1 : 0) | (y.Wycieraczka[1] ? 2 : 0);
         t[Tel.IcsNr] = y.IcsNr; t[Tel.IcsOd] = y.IcsOd; t[Tel.IcsMowi] = y.IcsMowi;
         t[Tel.Celownik] = (y.CelownikZasilony ? Tel.CelZas : 0) | (y.CelownikMaCel ? Tel.CelMa : 0) | (y.PdiZasilony ? Tel.CelPdi : 0) | (y.SeriaBomb ? Tel.CelSeria : 0);
@@ -1544,8 +1544,11 @@ public partial class Gra : Node3D
         AlarmyKrok(tel, delta);
         dzwiek.Aktualizuj(tel, !KameraPoza, delta);
         bool przyRadiu = PrzyStanowisku("radio", 0.45f, 4.95f);
-        dzwiek.Radio(tel, przyRadiu, delta, sys.K);
-        dzwiek.Ara(tel, KameraPoza ? null : MojFotel() switch { 0 => "L", 1 => "P", _ => null }, delta, sys.K);   // odbiorniki ARA w słuchawkach pilotów
+        // RECEIVER B (pulpit 15, suwak 1–3): piloci w fotelach słyszą to, co radiooperator, z głośnością swoich słuchawek
+        string? strPil = KameraPoza ? null : MojFotel() switch { 0 => "L", 1 => "P", _ => null };
+        bool odbB = strPil != null && tel[Tel.Napiecie] > 18 && sys.K.Wl(Kabina.I("ODB_B")) && Kabina.NaAta(sys.K);
+        dzwiek.Radio(tel, przyRadiu || odbB, delta, sys.K, odbB ? Math.Min(1, Kabina.GlosnoscPilota(sys.K, strPil!)) : 1);
+        dzwiek.Ara(tel, strPil, delta, sys.K);   // odbiorniki ARA w słuchawkach pilotów
         CelownikPrzelacz();
         if (tel.Length >= Tel.Ile) SamolotWizual.UstawSzyby(tel[Tel.Mokro], tel[Tel.Szron], (int)tel[Tel.Wycier], tel[Tel.Ias], czasGry);
         if (tel.Length >= Tel.Ile) WodaKlatka(tel, poz, q, czas, delta);   // GraWoda.cs: klaskanie fal o dziób, chlusty na szyby
@@ -2978,7 +2981,9 @@ public static class Tel
         // od 2026-12-26: kuchnia (Sim/Kuchnia.cs): żar palników 0..1, temperatury naczyń, ich stan (Kuchnia.Rozpakuj), racje na półce
         KuZar0 = 309, KuZar1 = 310, KuTemp0 = 311, KuTemp1 = 312, KuStan0 = 313, KuStan1 = 314, KuRacje = 315,
         // od 2026-12-27: ogień zbiornika w skrzydle 0..1 (Systemy.PozarSkrzydla)
-        PozarSkL = 316, PozarSkP = 317, Ile = 318;
+        PozarSkL = 316, PozarSkP = 317,
+        // od 2026-12-27: zatkanie prawej rurki Pitota (pulpit PBM-3D ma osobne grzanie lewej i prawej)
+        PitotP = 318, Ile = 319;
     public const int OkrIle = 3, OkrOgien = 1, OkrZniszczone = 2, OkrStrzal = 4;
     public const int CelZas = 1, CelMa = 2, CelPdi = 4, CelSeria = 8;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;

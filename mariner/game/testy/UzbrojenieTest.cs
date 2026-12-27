@@ -39,7 +39,7 @@ static class UzbrojenieTest
         y.Misja.CelX = 0; y.Misja.CelZ = -1600; y.Misja.CelKursDeg = 90; y.Misja.CelKt = 0;   // okręt burtą 1600 m przed nami
         double m0 = s.Masa;
         Krok(s, y, 1);
-        y.K.Ustaw(Kabina.I("KLUCZ_TORP"), 1); y.K.Ustaw(Kabina.I("TORP_OSL_1"), 1); y.K.Ustaw(Kabina.I("KAMERA"), 1); y.K.Ustaw(Kabina.I("PRZELICZNIK"), 1);
+        y.K.Ustaw(Kabina.I("KLUCZ_TORP"), 1); y.K.Ustaw(Kabina.I("TORP_OSL_1"), 1); y.K.Ustaw(Kabina.I("KAMERA"), 1); y.K.Ustaw(Kabina.I("PRZELICZNIK_WL"), 1);
         y.K.Ustaw(Kabina.I("TORP_1"), 1);
         Krok(s, y, 0.5);
         S("masa po torpedzie [kg]", m0 - s.Masa, 1000, 1010);
@@ -102,7 +102,7 @@ static class UzbrojenieTest
         {
             s.UstawWPowietrzu(new W3(0, 1000 * Jedn.Ft, 0), 0, 150); y.PoUstawieniu(s, true); y.UzbrojenieOdNowa(s);
             y.Misja.CelX = 0; y.Misja.CelZ = -3500; y.Misja.CelKursDeg = 90; y.Misja.CelKt = 0;
-            foreach (var id in new[] { "CELOWNIK", "KLUCZ_BOMB", "BOM_GLOWNY", "BOM_STABILIZATOR", "BOM_ZAMKI", "BOM_ZAPALNIKI", "BOM_SZYNA_1", "BOM_SZYNA_2", "BOM_SZYNA_3", "BOM_SZYNA_4" }) U(id, 1);
+            foreach (var id in new[] { "KLUCZ_BOMB", "BOM_GLOWNY", "BOM_STABILIZATOR", "BOM_ZAMKI", "BOM_ZAPALNIKI", "BOM_SZYNA_1", "BOM_SZYNA_2", "BOM_SZYNA_3", "BOM_SZYNA_4" }) U(id, 1);
             U("BOM_LICZBA", 2); U("BOM_ODSTEP", 0); U("BOM_AUTOMAT_OSL", auto ? 1 : 0); U("BOM_AUTOMAT", auto ? 1 : 0);
             Krok(s, y, 0.5);
             Console.WriteLine("    " + y.UstawCelownik(Systemy.KodujCel(0 - s.Poz.X, -3500 - s.Poz.Z), s));

@@ -73,7 +73,7 @@ static class ProwadzenieTest
 
         // --- radar: skręcony sektor i ciemny ekran są wykrywane ---
         (s, y) = Lot(geo, 450, 0, 140); var wr = Wsk(y); wr.RadarGrzanie = 1;
-        foreach (var id in new[] { "FE_SZYNA_10", "BEZP12_3", "RADAR_ZAS", "RADAR_ANT", "RADAR_NAD" }) y.K.Ustaw(I(id), 1);
+        foreach (var id in new[] { "FE_SZYNA_10", "RADAR_ZAS", "RADAR_ANT", "RADAR_NAD" }) y.K.Ustaw(I(id), 1);
         y.K.Ustaw(I("RADAR_ZAKRES"), 2);
         S("radar ustawiony: lista pusta", ListaRozruchu.WLocie("radar", EtapMisji.Patrol, y.K, wr) == null);
         y.K.Ustaw(I("RADAR_JASN"), 0); S("ciemny ekran wskazany", ListaRozruchu.WLocie("radar", EtapMisji.Patrol, y.K, wr)?.Element == I("RADAR_JASN"));
@@ -89,7 +89,7 @@ static class ProwadzenieTest
                 double n = 0;   // samolot leci na północ; okręt tak, żeby kurs z podpowiedzi był właśnie na północ przy ok. 1300 m
                 for (int i = 0; i < 6; i++) n = -Systemy.WyprzedzenieTorpedy(kursOkretu, kt, n, 1300, 150 * Jedn.Kt, 130);
                 y.Misja.CelX = Math.Sin(n * Jedn.Deg) * 1300; y.Misja.CelZ = -Math.Cos(n * Jedn.Deg) * 1300 - 150;
-                y.K.Ustaw(I("KLUCZ_TORP"), 1); y.K.Ustaw(I("PRZELICZNIK"), 1);
+                y.K.Ustaw(I("KLUCZ_TORP"), 1); y.K.Ustaw(I("PRZELICZNIK_WL"), 1);
                 bool rzut = false; double odlZ = 0;
                 for (int i = 0; i < 200 && !rzut; i++)
                 {

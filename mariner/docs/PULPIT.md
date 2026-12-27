@@ -1,31 +1,36 @@
-# Pulpit pilotów: jeden standard osprzętu (2026-12-24)
+# Pulpit pilotów: układ PBM-3D (2026-12-27)
 
-Gałki, dźwigienki, nakrętki, osłony, lampki, gniazda, klucze i napisy trzech płyt pulpitu oraz tabliczki BOMB BAY DOORS / BOMB JETTISON
+Gałki, dźwigienki, nakrętki, osłony, lampki, gniazda, klucze i napisy pulpitu oraz tabliczki BOMB BAY DOORS / BOMB JETTISON
 robi `tools/models/pulpit_osprzet.py` → `game/assets/kokpit/PULPIT.glb`. Skrypt usuwa też stary osprzęt z `KOKPIT_1_0.glb`
 (zostają płyty, boki i obudowa trymerów).
 
 Kolejność po nowym modelu kokpitu: `kokpit_1_0.py` → `kokpit_1_0_ruchome.py` → `pulpit_osprzet.py` → import w Godocie →
 `--wiz-json` → `nadruki_pilotow.py` (tablica i ściany; pulpit ma napisy we własnej teksturze).
 
+## Źródło
+Instrukcja pilota PBM-3D, AN 01-35EE-1, rys. 7 i 8 (zdjęcia pulpitu z numerami 1–35) i opisy w rozdziale I. Do 2026-12-26 pulpit miał układ PBM-5
+(AN 01-35ED-1, rys. 15 i 16). Instrukcja jest chroniona prawem autorskim: skanów nie wrzucać do repo.
+
 ## Standard
-- Panel: czarna płyta z ramką i napisami sitodrukiem (DejaVu Sans Condensed Bold), trzy wielkości liter: tytuł, opis, stan. Napis nie leży pod
-  dźwignią; skrypt wypisuje napisy, które na siebie nachodzą.
-- Dźwigienka: nakrętka sześciokątna, kulisty trzpień. Pokrętło: karbowany bakelit z kreską i podziałką. Lampka: czerwona soczewka w oprawie.
-- Czerwona osłona na zawiasie: chorągiewki, flary, torpedy. Otwiera się na 150°, bo przy 105° zasłaniała przełącznik oczom pilota.
-- Klucz odpalania torpedy i bomb (`PIV_PED_13_klucz`, `PIV_PED_32_klucz`) widać tylko wtedy, gdy jest w gnieździe.
-- Kąty dźwigni w `Kokpit.cs` i podziałki w skrypcie muszą się zgadzać: zmieniać razem.
+- Panel: czarna płyta z cienką ramką i napisami sitodrukiem (DejaVu Sans Condensed Bold), trzy wielkości liter: tytuł, opis, stan.
+  Skrypt wypisuje napisy, które na siebie nachodzą.
+- Dźwigienka: nakrętka sześciokątna, trzpień z główką. Kierunek ruchu według napisów na płycie: `Dzw` góra i dół, `DzwBok` na boki, `DzwKrzyz` w cztery
+  strony (śmigła: AUTOMATIC w górę, MANUAL w dół, DEC/INC R.P.M. w bok).
+- Osłony na zawiasie są jasne, z metalu; prawa osłona chorągiewki ma tabliczkę z napisem. Otwierają się na 150°, żeby nie zasłaniały przełącznika.
+- Bezpieczniki: górny rząd (25) to guziki PUSH ON, dolny (12) to dźwigienki ON.
+- W miejscach 34 i 35 (P.D.I., BOMB SIGHT) są zaślepki, jak na zdjęciu.
+- Gniazda (10, 13, 32) mają klapkę na sprężynie. Klucz (`PIV_PED_13_klucz`, `PIV_PED_32_klucz`) widać tylko wtedy, gdy jest w gnieździe.
+- Kąty dźwigni i skok suwaka w `Kokpit.cs` i podziałki w skrypcie muszą się zgadzać: zmieniać razem.
 - Układ `PIV_*`: X w prawo, Y w górę płyty, Z do pilota.
 
-## Źródło
-AN 01-35ED-1, rys. 16 (rozmieszczenie i numery 1–35) i rys. 15 (22: dźwignia z kulką na łuku, 24: uchwyt T).
-
 ## Odstępstwa i wartości zgadnięte
-- Wymiary części odczytane ze zdjęć na oko; kształt klucza (wtyk, łańcuszek, blaszka) i czerwony kolor osłon bez źródła.
-- Lampki paliwa: po lewej cztery progi 40/25/15/8 % (tak działa gra; w instrukcji są tam WING i BOMB BAY TANKS), po prawej trzy
-  zbiorniki kadłubowe. Zapalają się przy 10 % zbiornika (próg zgadnięty). Piąta lewa lampka i piąty bezpiecznik pominięte, bo nic w grze nie robią.
-- Światła zewnętrzne w jednym rzędzie, razem z SIGNAL i MOORING. Brzmienie części napisów jak w [NADRUKI_PILOTOW.md](NADRUKI_PILOTOW.md).
-- Wybierak śmigła jest pokrętłem o czterech położeniach (DEC / FIXED / AUTO / INC), nie dźwigienką.
-- BOMB BAY DOORS: opis położeń NORMAL / EMERG. i wychylenie ±38° zgadnięte.
-
-Gniazdo i zrzut torped są jak w samolocie na dole pulpitu po stronie pilota; z wyprostowanej pozycji zasłania je siedzisko, trzeba się
-przechylić w prawo (Num 6).
+- Wymiary i odstępy odczytane ze zdjęć na oko. Dolna płyta jest ściśnięta w górę, bo obudowa trymerów w modelu zasłania jej dół.
+- Kolor osłon (jasnoszary), kształt klucza i łańcuszka.
+- Lampki paliwa: skrzydła L/P, komory L/P i trzy kadłubowe. Komory w grze nie mają zbiorników, więc ich lampki świecą tylko w położeniu TEST, tak samo
+  piąta lampka po lewej, której instrukcja nie podpisuje. Próg zapalenia 10 % zbiornika.
+- Nieczytelne na zdjęciu: podpisy wycieraczek, FLARES NO. 1 / NO. 2, drugi stan wyłącznika przelicznika torped (ALT) i TORP. LEADS.
+- Rola ON/OFF/FLASH (wspólny dla świateł sekcji i szyku), błysk co 1,2 s, DIM = 25 %, wysuwanie reflektora 5 s.
+- Lewa rurka Pitota zasila prędkościomierz 1. pilota, prawa 2. pilota.
+- Trzy lampki z kapturkami nad dolną płytą i dwie przy zapłonie to podświetlenie pulpitu (LOWER i UPPER PANEL LIGHTS); INSTRUMENT LIGHTS = lampy
+  fluorescencyjne tablicy.
+- Suwak interkomu domyślnie w położeniu 3.

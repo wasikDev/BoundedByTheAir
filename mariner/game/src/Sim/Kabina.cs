@@ -50,51 +50,59 @@ public static partial class Kabina
 
     static Kabina()
     {
-        // ---- pulpit środkowy (AN rys. 16) ----
+        // ---- pulpit środkowy: instrukcja pilota PBM-3D AN 01-35EE-1, rys. 7 i 8 (docs/PULPIT.md) ----
         P("ZAP_L", "Zapłon silnika L (pulpit 1)", 3, "OFF", "L (iskrownik lewy)", "R (iskrownik prawy)", "BOTH");
         P("ZAP_P", "Zapłon silnika P (pulpit 1)", 3, "OFF", "L (iskrownik lewy)", "R (iskrownik prawy)", "BOTH");
         P("ZAP_GL", "Gałka PULL OFF — wyłącza zapłon obu silników (pulpit 1)", 0, "wciśnięta (zapłon działa)", "WYCIĄGNIĘTA — zapłon odcięty");
         P("ATA_KANAL", "Nadajnik ATA — kanał (pulpit 2)", 0, "kanał 1", "kanał 2", "kanał 3", "kanał 4");
-        C("ATA_GLOS", "Nadajnik ATA — głośność (pulpit 2)", 0, 1, 0.5f, Proc);
+        P("ATA_EMISJA", "Nadajnik ATA — rodzaj emisji (pulpit 2)", 2, "TONE (ton)", "CW (telegrafia)", "VOICE (głos)");
+        P("ATA_ZAS", "Nadajnik ATA — TRANS. POWER, zasilanie (pulpit 2)", 1, "OFF", "ON");
         P("FILTR", "Filtr pasma radia (pulpit 23)", 0, "VOICE", "BOTH", "RANGE");
-        M("TEST_PALIWA", "Test lampek poziomu paliwa (pulpit 24)");
-        string[] rozp = { "biała", "czerwona", "zielona", "bursztynowa" };
-        for (int i = 0; i < 4; i++) P($"ROZP_{i + 1}", $"Światło rozpoznawcze {rozp[i]} (pulpit 4)", 1, "STEADY", "OFF", "KEY");
+        M("TEST_PALIWA", "Próba lampek poziomu paliwa TEST / NORMAL (pulpit 24)");
+        string[] rozp = { "górne białe (UPPER)", "czerwone", "zielone", "bursztynowe" };
+        for (int i = 0; i < 4; i++) P($"ROZP_{i + 1}", $"Światło rozpoznawcze {rozp[i]} (pulpit 4)", 1, "ON (świeci stale)", "OFF", "SIGNAL (z klucza)");
         P("WYCIER_L", "Wycieraczka lewa (pulpit 5)", 0, "OFF", "ON");
         P("WYCIER_P", "Wycieraczka prawa (pulpit 5)", 0, "OFF", "ON");
         M("KLUCZ_SYG", "Klucz sygnałowy świateł rozpoznawczych (pulpit 16)");
-        P("RADIO_ZAS", "Zasilanie radia pilota (pulpit 6)", 1, "OFF", "ON");
-        string[] tryby = { "DEC RPM (zwiększ skok)", "STAŁY SKOK (ręcznie)", "AUTOMAT (regulator)", "INC RPM (zmniejsz skok)" };
+        P("SW_PRZYRZ", "INSTRUMENT LIGHTS — lampy fluorescencyjne tablicy (pulpit 6)", 0, "OFF", "ON");
+        string[] tryby = { "DEC. R.P.M. (w lewo: zwiększa skok)", "MANUAL (w dół: stały skok)", "AUTOMATIC (w górę: regulator)", "INC. R.P.M. (w prawo: zmniejsza skok)" };
         P("SMIG_TRYB_L", "Przełącznik śmigła L (pulpit 7)", 2, tryby);
         P("SMIG_BEZP_L", "Bezpiecznik termiczny śmigła L (pulpit 8) — wciśnij, żeby skasować", 1, "WYSKOCZYŁ (pasek biało-czerwony)", "w normie");
         P("CHOR_OSL_L", "Klapka osłony chorągiewkowania L", 0, "zamknięta", "podniesiona");
         P("CHOR_L", "Chorągiewkowanie śmigła L (pulpit 17)", 0, "NORMAL", "FEATHER");
-        P("AP_BLOKADA", "Blokada autopilota (pulpit 20)", 0, "OFF", "ON (sprzęgło autopilota)");
-        C("PRZELICZNIK", "Przelicznik torpedowy — wyłącznik i jasność (pulpit 19)", 0, 1, 0, WlWyl);
+        P("AP_BLOKADA", "GYROPILOT — uchwyt sprzęgła autopilota (pulpit 20)", 0, "wciśnięty — OFF", "WYCIĄGNIĘTY — ON (serwa sprzęgnięte)");
+        C("PRZELICZNIK", "Przelicznik torpedowy — jasność podziałki (pulpit 19)", 0, 1, 0.6f, WlWyl);
+        P("PRZELICZNIK_WL", "Przelicznik torpedowy — wyłącznik (pulpit 19)", 0, "ALT", "ON");
         for (int i = 1; i <= 2; i++)
         {
             P($"FLARY_OSL_{i}", $"Osłona zrzutu flary {i}", 0, "zamknięta", "podniesiona");
             P($"FLARY_{i}", $"Zrzut flary {i} (pulpit 22)", 0, "SAFE", "ZRZUT");
         }
-        string[] b25 = { "silnik klap", "pompa paliwa w skrzydle L", "pompa paliwa w skrzydle P", "przyrządy elektryczne (zakrętomierze, temp., wys. radiowy, kompasy zdalne)" };
-        for (int i = 0; i < 4; i++) P($"BEZP25_{i + 1}", $"Wyłącznik automatyczny: {b25[i]} (pulpit 25)", 1, "WYSUNIĘTY / wył.", "wciśnięty / wł.");
+        foreach (var (id, n) in new[] { ("BEZP_FLARY", "zrzut flar"), ("BEZP_PITOT_L", "grzanie rurki Pitota lewej"), ("BEZP_PITOT_P", "grzanie rurki Pitota prawej"),
+                                        ("BEZP_TORPDIR", "przelicznik torpedowy"), ("BEZP_KLAPY", "silnik klap") })
+            P(id, $"Wyłącznik automatyczny: {n} (pulpit 25)", 1, "WYSUNIĘTY / wył.", "wciśnięty / wł.");
         P("CHOR_OSL_P", "Klapka osłony chorągiewkowania P", 0, "zamknięta", "podniesiona");
         P("CHOR_P", "Chorągiewkowanie śmigła P (pulpit 21)", 0, "NORMAL", "FEATHER");
         P("KLAPY", "Klapy (pulpit 26)", 1, "UP", "OFF", "DOWN");
         P("SMIG_TRYB_P", "Przełącznik śmigła P (pulpit 27)", 2, tryby);
         P("SMIG_BEZP_P", "Bezpiecznik termiczny śmigła P (pulpit 28) — wciśnij, żeby skasować", 1, "WYSKOCZYŁ (pasek biało-czerwony)", "w normie");
-        string[] sw = { "reflektor lądowania L", "reflektor lądowania P", "światła sekcji", "światła formacji", "pozycyjne skrzydeł", "pozycyjne ogona",
-                        "kotwiczne", "dziobowe", "kołowania", "sygnalizacyjne", "cumownicze — reflektor na dziobie w dół i do przodu (przypuszczalnie; w samolocie zapasowy, niepodłączony)" };
-        for (int i = 0; i < sw.Length; i++) P($"SWIATLA_{i + 1}", $"Światła zewnętrzne: {sw[i]} (pulpit 18)", 0, "OFF", "ON");
-        C("PODSW_DOL", "Podświetlenie dolnej tablicy (pulpit 9)", 0, 1, 0, WlWyl);
-        C("PODSW_GORA", "Podświetlenie górnej tablicy (pulpit 30)", 0, 1, 0, WlWyl);
-        P("PDI", "Wskaźnik kierunku od bombardiera P.D.I. — zasilanie (pulpit 34)", 0, "OFF", "ON");
-        P("CELOWNIK", "Celownik bombowy bombardiera — zasilanie (pulpit 35)", 0, "OFF", "ON");
-        C("UV_L", "Lampa UV pilota (pulpit 11)", 0, 1, 0, WlWyl);
-        C("UV_P", "Lampa UV drugiego pilota (pulpit 31)", 0, 1, 0, WlWyl);
-        P("GNIAZDO", "Gniazda użytkowe — kombinezony grzewcze pilotów (pulpit 10)", 0, "OFF", "ON");
-        string[] b12 = { "oświetlenie kabiny", "interkom", "radar ASG", "nadajniki radiowe", "ogrzewanie szyb", "autopilot", "grzanie rurki Pitota" };
-        for (int i = 0; i < 7; i++) P($"BEZP12_{i + 1}", $"Wyłącznik automatyczny: {b12[i]} (pulpit 12)", 1, "OFF", "ON");
+        P("SWIATLA_1", "Reflektor lądowania lewy (pulpit 18)", 1, "UP (chowa się)", "OFF", "DOWN (wysuwa się i świeci)");
+        P("SWIATLA_2", "Reflektor lądowania prawy (pulpit 18)", 1, "UP (chowa się)", "OFF", "DOWN (wysuwa się i świeci)");
+        P("SWIATLA_3", "Światła sekcji (pulpit 18)", 1, "BRT. (jasno)", "OFF", "DIM (słabo)");
+        P("SWIATLA_4", "Światła sekcji i szyku razem: stale, zgaszone, błyski (pulpit 18)", 0, "ON (stale)", "OFF", "FLASH (błyska)");
+        P("SWIATLA_5", "Światła szyku (pulpit 18)", 1, "BRT. (jasno)", "OFF", "DIM (słabo)");
+        P("SWIATLA_6", "Światła kotwiczne (pulpit 18)", 0, "OFF", "ON");
+        P("SWIATLA_7", "Światła pozycyjne skrzydeł (pulpit 18)", 1, "BRIGHT (jasno)", "OFF", "DIM (słabo)");
+        P("SWIATLA_8", "Światło pozycyjne ogona (pulpit 18)", 1, "BRIGHT (jasno)", "OFF", "DIM (słabo)");
+        C("PODSW_DOL", "LOWER PANEL LIGHTS — podświetlenie pulpitu (pulpit 9)", 0, 1, 0, WlWyl);
+        C("PODSW_GORA", "UPPER PANEL LIGHTS — podświetlenie góry pulpitu i tablicy (pulpit 30)", 0, 1, 0, WlWyl);
+        C("REFL_JASN_L", "PILOT SPOTLIGHT — jasność reflektorka lewego (pulpit 11)", 0, 1, 1, WlWyl);
+        C("REFL_JASN_P", "CO-PILOT SPOTLIGHT — jasność reflektorka prawego (pulpit 31)", 0, 1, 1, WlWyl);
+        P("GNIAZDO_L", "Gniazdo UTILITY 1. pilota — kombinezon grzewczy (pulpit 10)", 0, "OFF", "ON");
+        P("GNIAZDO_P", "Gniazdo UTILITY 2. pilota — kombinezon grzewczy (pulpit 10)", 0, "OFF", "ON");
+        foreach (var (id, n) in new[] { ("BEZP_REFL", "reflektory lądowania"), ("BEZP_SWIATLA", "światła zewnętrzne"), ("BEZP_TABLICA", "oświetlenie tablicy i pulpitu"),
+                                        ("BEZP_PRZYRZ", "przyrządy elektryczne pilotów (zakrętomierze, temp., wys. radiowy, kompasy zdalne)"), ("BEZP_TORP", "przewody torped") })
+            P(id, $"Wyłącznik automatyczny: {n} (pulpit 12)", 1, "OFF", "ON");
         P("AP", "Wyłącznik autopilota (pulpit 29)", 0, "OFF", "ON");
         P("KAMERA", "Kamera torpedowa (pulpit 33)", 0, "OFF", "ON");
         P("KLUCZ_TORP", "Gniazdo klucza odpalania torpedy (pulpit 13)", 0, "pusto", "klucz włożony");
@@ -106,8 +114,10 @@ public static partial class Kabina
         }
         C("ICS_1", "Interkom: głośność 1. pilota (pulpit 15)", 0, 1, 0.6f, Proc);
         C("ICS_2", "Interkom: głośność 2. pilota (pulpit 15)", 0, 1, 0.6f, Proc);
-        M("ICS_PULL", "Interkom: rączka PULL — nadawanie (pulpit 15)");
-        M("ICS_PRZYCISK", "Interkom: przycisk wywołania (pulpit 15)");
+        P("ICS_SUWAK", "Interkom: suwak położeń pilotów 1–4 (pulpit 15)", 2, "1 — 1. pilot na radiostacji ATA, 2. pilot na interkomie", "2 — 1. pilot na interkomie, 2. pilot na radiostacji ATA",
+            "3 — obaj na interkomie, słychać też ATA", "4 — obaj tylko na interkomie");
+        P("ODB_B", "Interkom: RECEIVER B — odbiornik radiooperatora w słuchawkach pilotów (pulpit 15)", 0, "OUT", "IN (położenia 1–3)");
+        M("ICS_PRZYCISK", "Interkom: RADIOMAN RECALL — wezwanie radiooperatora (pulpit 15)");
         // ---- koła trymerów (AN rys. 14) ----
         C("TRYM_W", "Trymer steru wysokości (koło przy pilocie)", -1, 1, 0, v => v > 0.01f ? $"nos w górę {v * 100:F0}%" : v < -0.01f ? $"nos w dół {-v * 100:F0}%" : "neutralnie");
         C("TRYM_L", "Trymer lotek (koło przy pilocie)", -1, 1, (float)Samolot.TrymLotPrzelot, v => v > 0.01f ? $"w prawo {v * 100:F0}%" : v < -0.01f ? $"w lewo {-v * 100:F0}%" : "neutralnie");
@@ -159,19 +169,6 @@ public static partial class Kabina
         Def[I("CHOR_L")].Oslona = "CHOR_OSL_L"; Def[I("CHOR_P")].Oslona = "CHOR_OSL_P";
         for (int i = 1; i <= 2; i++) { Def[I($"FLARY_{i}")].Oslona = $"FLARY_OSL_{i}"; Def[I($"TORP_{i}")].Oslona = $"TORP_OSL_{i}"; }
         for (int i = 1; i <= 3; i++) Def[I($"IFF_{i}")].Oslona = $"IFF_OSL_{i}";
-
-        // bez działania w świecie (decyzja użytkownika 2026-12-10: na razie zostawić, oznaczyć na tabliczce)
-        string[] nieaktywne = { "ATA_", "FILTR", "RADIO_ZAS", "ROZP_", "KLUCZ_", "WYCIER_", "SWIATLA_", "ARA", "IFF", "TORP",
-            "DRZWI_BOMB", "ZRZUT_AWAR", "KAMERA", "ICS", "PRZELICZNIK", "CELOWNIK", "PDI", "GNIAZDO", "TARCIE", "STACJA_",
-            "BEZP12_1", "BEZP12_2", "BEZP12_4", "BEZP12_5", "BEZP12_7" };
-        foreach (var d in Def) d.Nieaktywny = Array.Exists(nieaktywne, n => d.Id.StartsWith(n, StringComparison.Ordinal));
-        // 2026-12-19: działają już (SystemyUzbrojenie.cs, Gra/SwiatlaZewnetrzne.cs, Gra/DzwiekAra.cs, tarcie kwadrantu)
-        // 2026-12-19 (SystemyPulpit.cs): ATA, interkom, IFF, wycieraczki, celownik i P.D.I., gniazda, BEZP12 1/2/4/5/7
-        string[] dzialaja = { "FILTR", "RADIO_ZAS", "ROZP_", "KLUCZ_SYG", "KLUCZ_TORP", "KLUCZ_BOMB", "ARA", "TORP", "DRZWI_BOMB", "ZRZUT_AWAR",
-            "KAMERA", "PRZELICZNIK", "TARCIE", "ATA_", "ICS", "STACJA_", "IFF", "WYCIER_", "CELOWNIK", "PDI", "GNIAZDO", "BEZP12_" };
-        foreach (var d in Def)
-            if (Array.Exists(dzialaja, n => d.Id.StartsWith(n, StringComparison.Ordinal)) || d.Id.StartsWith("SWIATLA_", StringComparison.Ordinal))
-                d.Nieaktywny = false;
 
         // stanowisko mechanika pokładowego (KabinaMechanik.cs) — po pętli wyżej, bo ma własne oznaczenia „nieaktywny”
         DodajMechanika();

@@ -155,7 +155,7 @@ static class MisjaCalaTest
         });
         l.Pdi = false; l.WysM = 450; l.T0("atak");
         Console.WriteLine($"  po {podejscie} podejściach: {Misja.OpisAtaku((int)y.Misja.Atak)}, uszkodzenie {y.CelUszkodzenie:F2}, bomby {y.Bomby}, torpedy {2 - y.ZrzuconeTorpedy}");
-        S("piloci (bot) przygotowali celownik i klucz bomb", y.K.Wl(I("CELOWNIK")) && y.K.Wl(I("PDI")) && y.K.Wl(I("KLUCZ_BOMB")));
+        S("celownik i P.D.I. zasilone z tablicy bomb, pilot (bot) włożył klucz", y.CelownikZasilony && y.PdiZasilony && y.K.Wl(I("KLUCZ_BOMB")));
         S("bomby spadły przy okręcie", y.TrafieniaBomb + y.BliskieBomby > 0);
         S("po odejściu od celu jest wynik ataku", wynik && y.Misja.Atak is StanAtaku.Uszkodzony or StanAtaku.Zatopiony);
         S("bot radia zameldował wynik", l.Az(4, () => y.Misja.WynikZameldowany));

@@ -84,7 +84,7 @@ D4 Kompas zdalny nawigatora stoi lub kłamie
   (wystarcza tylko na mały gaz).
 - **Objawy:** spadek ciśnienia paliwa danego silnika, spadek ładowania/mocy, ściąganie samolotu w bok.
   Meldunek „ciśnienie paliwa X psi! Pompa w skrzydle!” (co 40 s) przy < 10 psi.
-- **Kto reaguje:** MECH — `FE_BOOST_L/P` na **EMERGENCY** (wymaga szyny `FE_SZYNA_6` i bezpiecznika pilotów `BEZP25_2/3`).
+- **Kto reaguje:** MECH — `FE_BOOST_L/P` na **EMERGENCY** (wymaga szyny `FE_SZYNA_6`).
   Mechanik AI robi to sam. Wg AN alternatywa: zawór silnika na HULL TANK (pompa przetłaczająca daje 17,5 psi).
 - **Skutek zignorowania:** na NORMAL silnik ciągnie ok. 90 %; przy wyłączonym boosterze albo bez prądu — dławi się
   i może zgasnąć (B5).
@@ -124,10 +124,10 @@ D4 Kompas zdalny nawigatora stoi lub kłamie
 
 ### A6. Silnik klap — `SilnikKlap`
 - **Wyzwalacz:** losowy (gdy klapy są w ruchu albo wysunięte).
-- **Przebieg:** wyskakuje wyłącznik `BEZP25_1`; klapy stają tam, gdzie były. Po wciśnięciu wyłącznika silnik rusza,
+- **Przebieg:** wyskakuje wyłącznik `BEZP_KLAPY`; klapy stają tam, gdzie były. Po wciśnięciu wyłącznika silnik rusza,
   ale wyłącznik znów wyskakuje losowo (średnio po ok. 1,7 s ruchu) — zwarcie.
 - **Objawy:** wskaźnik klap stoi mimo przełącznika; wyłącznik w pozycji WYSUNIĘTY.
-- **Kto reaguje:** P1/P2 — kasować `BEZP25_1` i przesuwać klapy krokami; albo wodować bez klap (większa prędkość,
+- **Kto reaguje:** P1/P2 — kasować `BEZP_KLAPY` i przesuwać klapy krokami; albo wodować bez klap (większa prędkość,
   przeciągnięcie bez mocy 67–81 kt zamiast 57–69 kt z klapami, AN).
 - **Skutek zignorowania:** dłuższy, szybszy dobieg na wodzie; przy wodowaniu na fali — ryzyko C4.
 - **Odwracalność:** częściowa (krokami) albo ręczną korbą klap (F3).
@@ -275,10 +275,10 @@ Silnik gaśnie (bez uszkodzenia, można go znów uruchomić), gdy:
 
 ### B12. Przyrządy elektryczne martwe
 - Przyrządy elektryczne (zakrętomierze, termometry, wysokościomierz radiowy, kompasy zdalne) wymagają prądu,
-  wyłącznika pilotów `BEZP25_4` **i** przetwornicy `FE_INWERTER` u mechanika. Wyłączenie któregoś = wskazówki stają.
+  wyłącznika pilotów `BEZP_PRZYRZ` **i** przetwornicy `FE_INWERTER` u mechanika. Wyłączenie któregoś = wskazówki stają.
 
 ### B13. Autopilot się rozłącza
-- Sperry A-3 działa tylko przy: prądzie, `BEZP12_6`, `AP_BLOKADA`, odblokowanych klatkach żyroskopów, ciśnieniu oleju
+- Sperry A-3 działa tylko przy: prądzie, `AP_BLOKADA`, odblokowanych klatkach żyroskopów, ciśnieniu oleju
   autopilota > 100 psi (jakikolwiek silnik > 600 obr/min) i podciśnieniu dającym ≥ 50 % siły żyroskopu.
   Rozłącza się bez ostrzeżenia, gdy coś odpadnie (A4, B11, oba silniki stoją).
 
@@ -339,7 +339,7 @@ Te stanowiska nie mają jeszcze losowych awarii — mają **usterki z obsługi**
 - Skutek dla misji: bez potwierdzenia bazy misja nie przechodzi do etapu „zameldowano”.
 
 ### D3. Radar bez obrazu / bez echa (NAW)
-- Wymaga prądu, `RADAR_ZAS`, `FE_SZYNA_10`, `BEZP12_3`, rozgrzania **60 s**, nadajnika `RADAR_NAD`.
+- Wymaga prądu, `RADAR_ZAS`, `FE_SZYNA_10`, rozgrzania **60 s**, nadajnika `RADAR_NAD`.
 - Echo okrętu tylko w trybie SEARCH (nie BEACON), w zakresie, przy strojeniu 0,30 ± 0,15 i w horyzoncie radarowym
   (4120 × (√wysokość + √15) m, najwyżej 55 km). Lot za nisko = cel „znika”.
 
@@ -555,7 +555,7 @@ miejsce płyt przewodów paliwa, zdolność przebijania.
 | Spada ładowanie powoli | B4 lód → ALTERNATE; A8 iskrownik → próba L/R | MECH / P1 |
 | Silnik nagle staje | B5: mieszanka, zawór, zbiornik, PULL OFF | MECH + P1 |
 | Horyzonty odpływają | A4 → przyrządy elektryczne, kompas | P1/P2, NAW |
-| Klapy nie jadą | A6 → kasować BEZP25_1 krokami; B11 prąd | P1/P2 |
+| Klapy nie jadą | A6 → kasować BEZP_KLAPY krokami; B11 prąd | P1/P2 |
 | Prądnica nie ładuje | A3; obie → odbiorniki OFF, agregat | MECH |
 | Paliwa ubywa za szybko | A7, B8 (spust!) | MECH + NAW |
 | Czerwona lampka FUEL TRANSFER | B7 → zmienić zbiornik kadłubowy w 5 min | MECH |

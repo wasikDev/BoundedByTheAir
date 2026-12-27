@@ -9,7 +9,7 @@ Cel: dać całej załodze wspólne zadanie na jeden lot.
    nawigator dostaje linię namiaru na arkuszu i z dwóch namiarów wyznacza kurs na okręt (`STANOWISKO_RADIA.md`, `src/Sim/NasluchWroga.cs`).
 3. **Kontakt** – echo okrętu na PPI (zasięg zależy od wysokości: horyzont radarowy) albo okręt w odległości < 9 km.
 4. **Zameldowano** – radiooperator wysyła depeszę do bazy (4235 kHz) i dostaje odpowiedź.
-   **Atak na okręt**: razem z potwierdzeniem przychodzi ROZKAZ ATAKU (`Misja.KrokAtaku`, `Sim/SystemyAtak.cs`). Piloci włączają celownik (pulpit 35), P.D.I. (34) i wkładają klucz bomb (32),
+   **Atak na okręt**: razem z potwierdzeniem przychodzi ROZKAZ ATAKU (`Misja.KrokAtaku`, `Sim/SystemyAtak.cs`). Bombardier włącza celownik (MASTER na tablicy bomb), piloci wkładają klucz bomb (pulpit 32),
    bombardier przygotowuje tablicę i zaznacza okręt (B, LPM), pilot leci wg P.D.I.; można też użyć torped. Po każdym zrzucie jest ocena: trafienie, wybuch przy burcie albo pudło z odległością i kierunkiem.
    Atak kończy się, gdy okręt tonie, gdy nie ma już bomb ani torped, albo po odejściu 20 km (11 Mm) od okrętu (bez zrzutu = „atak zaniechany”).
    Okręt się broni: działa 8 cm od 6 km, 25 mm od 2,2 km (`OBRONA_OKRETU.md`, test `obrona`).
