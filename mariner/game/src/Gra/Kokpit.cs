@@ -22,6 +22,8 @@ public partial class Kokpit : Node3D
     public const string SciezkaTablicy = "res://assets/kokpit/TABLICA.glb";
     /// <summary>Wolanty, pedały, burty, sufit i trymery PBM-3D (tools/models/boki_3d.py, docs/BOKI.md).</summary>
     public const string SciezkaBokow = "res://assets/kokpit/BOKI.glb";
+    /// <summary>Wolanty pilotów z przyciskami interkomu, model GPT (tools/models/wolanty_gpt.py).</summary>
+    public const string SciezkaWolantow = "res://assets/kokpit/WOLANTY.glb";
 
     /// <summary>Tabliczki z opisem przy przełącznikach pilotów (tools/models/nadruki_pilotow.py, docs/NADRUKI_PILOTOW.md).</summary>
     public const string SciezkaNadrukow = "res://assets/kokpit/NADRUKI_PILOTOW.glb";
@@ -197,7 +199,7 @@ public partial class Kokpit : Node3D
 
     public void Zbuduj()
     {
-        foreach (var sciezka in new[] { SciezkaKokpitu, SciezkaPulpitu, SciezkaTablicy, SciezkaBokow, SciezkaNadrukow })
+        foreach (var sciezka in new[] { SciezkaKokpitu, SciezkaPulpitu, SciezkaTablicy, SciezkaBokow, SciezkaWolantow, SciezkaNadrukow })
         {
             if (!ResourceLoader.Exists(sciezka)) { GD.PrintErr("Kokpit: brak " + sciezka); continue; }
             var n = GD.Load<PackedScene>(sciezka).Instantiate<Node3D>();

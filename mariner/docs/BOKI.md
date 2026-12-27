@@ -13,6 +13,8 @@ Instrukcja pilota PBM-3D, AN 01-35EE-1, rys. 6 i 8–11. Jest chroniona prawem a
 
 ## Co jest
 - **Wolant**: czarny wieniec otwarty u góry, trzy ramiona, wcięcia na palce, gładka piasta, przycisk interkomu na lewym rogu. Kolumna to prosta rura.
+  Od 27.12 wolanty z przyciskami są z modelu GPT, w osobnym `WOLANTY.glb`: `tools/models/wolanty_gpt.py <assets/kokpit> <PBM3D_WOLANTY.glb>`, puszczać po każdym `boki_3d.py`
+  (usuwa z `BOKI.glb` dawne wolanty). Osie, obrys i chwyt bez zmian. Zgadnięte: profile ramion, piasta, śruby, obejmy, zużycie.
 - **Pedały**: długie wąskie płyty z gumą, za nimi okrągłe otwory w grodzi.
 - **Burty**: gładka ściana z nitami i jasną wnęką. W niej skrzynka interkomu (`STACJA_L/P`, `WTYK_TEL_*`, `WTYK_MIC_*`), reflektorek i jego wyłącznik.
   Na lewej burcie słuchawki, na prawej jedyny wywietrznik (`NAWIEW_P`).

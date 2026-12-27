@@ -3,7 +3,7 @@
 Tablicę przestawia `tools/models/tablica_3d.py`: zegary, szkła i śruby z `KOKPIT_1_0.glb` trafiają w miejsca z instrukcji PBM-3D razem z węzłami
 wskazówek, a tabliczki, boczne pola, lampy fluorescencyjne i blokada wyrzutników idą do `game/assets/kokpit/TABLICA.glb`.
 
-Kolejność po nowym modelu kokpitu: `kokpit_1_0.py` → `kokpit_1_0_ruchome.py` → `pulpit_osprzet.py` → `tablica_3d.py` → `boki_3d.py` → `szyba3.py` → `tablica_wyzej.py` → import w Godocie →
+Kolejność po nowym modelu kokpitu: `kokpit_1_0.py` → `kokpit_1_0_ruchome.py` → `pulpit_osprzet.py` → `tablica_3d.py` → `boki_3d.py` → `wolanty_gpt.py` → `szyba3.py` → `tablica_wyzej.py` → import w Godocie →
 `--wiz-json` → `nadruki_pilotow.py`. Położenia zmienia się w tabeli `MIEJSCA`, ale na świeżym `KOKPIT_1_0.glb`: drugie uruchomienie nie rusza zegarów.
 
 ## Wysokość pod szybą
