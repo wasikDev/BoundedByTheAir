@@ -40,7 +40,8 @@ czyste C#, testowane w `testy/`), `game/src/Gra/Kokpit.cs` (ruch dźwigni, wskaz
   Chorągiewkowanie przyciskiem pod osłoną.
 - **Klapy** elektryczne: przełącznik UP/OFF/DOWN, wyłącznik silnika klap `BEZP_KLAPY` (pulpit 25).
 - **Autopilot Sperry A-3** (uproszczony): wymaga podciśnienia i prądu, odblokowania klatek żyroskopów
-  `AP_KLATKA_K/H`, otwarcia zaworów, `AP_BLOKADA` i włącznika `AP`. Trzyma kurs z pokrętła `KURS_AP` i pochylenie z chwili włączenia.
+  `AP_KLATKA_K/H`, otwarcia zaworów, `AP_BLOKADA` i włącznika `AP`. Trzyma kurs z pokrętła `KURS_AP` i pochylenie z chwili włączenia,
+  siłą najwyżej jednego pilota. Od 115 kt mocniej pracuje sterem wysokości, żeby pochylenie trzymać tak samo szybko jak wolno.
 - **Rozruch**: zapłon BOTH, gałka PULL OFF wciśnięta, potem **U** albo polecenie dla mechanika — rozruch trwa kilka sekund.
 
 ## Losowe awarie
