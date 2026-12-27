@@ -143,6 +143,12 @@ więc nie podmieniamy GLB. [`tools/models/rc5c_poszycie.py`](../tools/models/rc5
 - Napisy: `samolot.gdshader` z `napisy = 1` wycina tło atlasu; siatka trafień je pomija (leżą 3,5 mm nad blachą).
 - Numer 03, napisy i stopień zużycia to interpretacja GPT, nie źródło. Duże „NAVY / PBM-3D” na statecznikach i „RESCUE” przy włazie dziobu są niepotwierdzone dla początku 1944.
 
+**Od 2026-12-27: detale zewnętrzne z RC5D.3.** [`tools/models/rc5d3_detale.py`](../tools/models/rc5d3_detale.py) dokłada do `PBM3D_gra.glb` i `WLAZY.glb`
+tylko nowe siatki: cztery lampy rozpoznawcze na prawej końcówce, gniazdo lampy sygnałowej i okucia włazów w dachu kabiny, uchwyty, anteny pomocnicze,
+zawiasy oraz obrysy włazu za skrzydłem i włazu tunelu (nie otwierają się). Światła gry (`Gra/SwiatlaZewnetrzne.cs`) świecą w kloszach modelu.
+Lampy rozpoznawcze i gniazdo są w AN 01-35EE-1 (PDF s. 85–86). Zgadnięte: kolejność i rozstaw lamp, wymiary i miejsca włazów, kształt okuć.
+Pominięte: światła formacyjne (brak źródła na miejsca) i właz ogonowy (w paczce przed statecznikiem, na rys. 39 wyjście jest za nim).
+
 ## Dźwięk (`game/src/Audio/Synteza.cs`, `game/src/Gra/Dzwiek.cs`)
 - Bez plików audio i bez cudzych nagrań: przy starcie gry (ok. 60 ms) synteza liczy krótkie zapętlone próbki, potem w klatce zmienia się tylko wysokość i głośność. Archiwalne nagrania z B-17 to miksy demonstracyjne, nie nadają się na pętle.
 - Silnik R-2600: 14 cylindrów, 7 zapłonów na obrót, każdy cylinder trochę inny (bulgotanie gwiazdy), rezonans kolektora; wzorzec przy 2000 obr/min, wysokość ∝ obroty, głośność z obrotów i mocy. Każdy silnik ma własny wariant i gra z miejsca swojego śmigła (dźwięk 3D).

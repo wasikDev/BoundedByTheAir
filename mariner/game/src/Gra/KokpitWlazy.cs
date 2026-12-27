@@ -59,7 +59,11 @@ public partial class Kokpit
                 {
                     case { ResourceName: "MAT_Hull" }: if (SamolotWizual.MatKadluba is { } mk) mi.SetSurfaceOverrideMaterial(s, mk); break;
                     case { ResourceName: "WL_szklo" }: mi.SetSurfaceOverrideMaterial(s, SamolotWizual.MatSzyby); break;
-                    case BaseMaterial3D b: b.CullMode = BaseMaterial3D.CullModeEnum.Disabled; break;
+                    case BaseMaterial3D b:
+                        b.CullMode = BaseMaterial3D.CullModeEnum.Disabled;
+                        // okucia z RC5D.3 mają barwy w wierzchołkach; import nie zawsze to włącza i płytki wychodziły białe
+                        if (b.ResourceName.StartsWith("DETAL_")) b.VertexColorUseAsAlbedo = true;
+                        break;
                 }
             if (mi.Name.ToString().Contains("DZIOB")) mi.CastShadow = GeometryInstance3D.ShadowCastingSetting.On;
         }
