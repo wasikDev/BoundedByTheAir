@@ -59,6 +59,9 @@ Wyniki testów konsolowych (`cd mariner/game/testy && dotnet run -c Release`), 2
 
 Test `przeglad` pilnuje poprawionych błędów:
 - Autopilot wychylał ster kierunku w złą stronę (powiększał ślizg); po zgaszeniu silnika ślizg 1,6° → ok. 0,5°. Ten sam zły znak mieli piloci testowi.
+- Autopilot przy dużej prędkości (2026-12-27, test `autopilot`): serwo steru wysokości dobiera wychylenie, nie siłę (najwyżej jeden pilot).
+  Przy źle ustawionym trymerze nos odchodził o 1,3° przy 168 kt i 2,3° przy 220 kt, teraz o 0,7–0,8°. Lotki i ster kierunku bez zmian:
+  przeliczone tak samo bardziej szarpały w turbulencji i wolniej kończyły zakręt. Bez skrzydła autopilot działa po staremu i traci samolot.
 - Po stracie obu skrzydeł bezwładność przechylania wychodziła ujemna (stąd obrót rosnący bez końca). Teraz nie zależy od załadunku,
   a masa urwanej części pochodzi z tego samego rozkładu co ugięcie skrzydła; pływak odejmowany jest raz, razem z oporem.
 - Sam ciężar nie obraca już samolotu, któremu odpadła część: moment od przesuniętego środka masy biorą siły powietrza i wody.
@@ -260,7 +263,7 @@ zostają. Idące postacie innych graczy kołyszą tułowiem, a chodzący bot-mec
 - `tools/models/m05_28_wiezyczki_bron.py`: dziobowa kulista 250SH-1A, grzbietowa 250CH-1, ogonowa 250CH-2 (po 2× km .50 AN/M2,
   kołyska, celownik Mk 9, pancerz), burtowe 2× .50 na łożach przy włazach H03. Obiekty z `["bron"]=1` skrypt usuwa i tworzy od nowa.
 - Narzędzie do gry robi z nich węzły `WIEZ_<G>_AZ` / `WIEZ_<G>_EL` (+ `SZYBY_…` dla kopuł) oraz `WLAZ_H03_L/P`; osie obrotu w `geometria.bron`.
-- W grze siedzący strzelec celuje wzrokiem (mysz), wieżyczka goni wzrok z prędkością 1 rad/s (burta 3 rad/s) w granicach:
+- W grze siedzący strzelec celuje wzrokiem (mysz), wieżyczka goni wzrok z rozpędem do 1 rad/s (napęd: Sim/NapedWiezy.cs; burta 3 rad/s) w granicach:
   dziób az ±79°, el −33…+87°; grzbiet 360°, el −20…+80° (spoczynek az 180°); ogon az ±75°, el −45…+65°.
 - Burta: po usiądnięciu właz H03 odsuwa się do tyłu, karabin wychyla się dopiero przy otwartym włazie; po wstaniu karabin wraca, właz się zamyka.
 - Na razie bez strzelania, kąty wieżyczek nie idą przez sieć, karabin burtowy może przechodzić przez ścianę przy obrocie.
