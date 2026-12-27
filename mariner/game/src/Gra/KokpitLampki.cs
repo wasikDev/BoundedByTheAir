@@ -116,7 +116,7 @@ public partial class Kokpit
 
     void PokazLampyRamion(float[] t, StanKabiny k)
     {
-        bool zasil = t[Tel.Napiecie] > 18 && Kabina.ObwodWl(k, 13);
+        bool zasil = t[Tel.Napiecie] > 18 && Kabina.ObwodWl(k, Kabina.ObwOswTablic);
         float adapt = 1f / Mathf.Sqrt(Math.Max(1f, Adaptacja));
         PokazSwietlowki(k, zasil, adapt);
         string[] id = { "RADIO_LAMPA", "FE_LAMPA" };

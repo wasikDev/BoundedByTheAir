@@ -6,7 +6,7 @@ Test: `cd game/testy && dotnet run -c Release -- kuchnia`.
 
 ## Jak się tego używa
 1. Kliknij pusty imbryk (woda i kawa) albo pusty garnek (puszki z gulaszem).
-2. Włącz palnik pokrętłem na kuchence: MEDIUM albo HIGH. Prąd idzie z szyny 12 u mechanika (tablica 28-22), palnik bierze do 22 A.
+2. Włącz palnik pokrętłem na kuchence: MEDIUM albo HIGH. Prąd idzie z MAIN BUS 4 u mechanika (tablica 29), palnik bierze do 22 A.
 3. Gdy przyjdzie meldunek „Kuchnia: …”, kliknij naczynie, żeby nalać albo nałożyć. W rękach mieszczą się dwie porcje jednego rodzaju.
 4. R podaje temu, na kogo patrzysz, człowiekowi albo botowi. Gdy nikogo nie ma obok, R wypija się albo zjada samemu.
 5. LOW trzyma ciepło bez przypalania. Zapomniana kawa na HIGH przypala się po ok. 4 minutach wrzenia i trzeba ją wylać (klik).

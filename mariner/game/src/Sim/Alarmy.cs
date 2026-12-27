@@ -1,5 +1,5 @@
 // Stany alarmowe dla ikon na ekranie (Gra/IkonyAlarmow.cs) i kontrolek przy wskaźnikach (Gra/KokpitKontrolki.cs). Bez Godota.
-// To ułatwienie gry: AN 01-35ED-1 podaje u mechanika tylko lampki FUEL TRANSFER (28-33), POWER-ON (28-28) i niskiego poziomu
+// To ułatwienie gry: instrukcja podaje u mechanika tylko lampki FUEL TRANSFER i POWER ON (tablica 15 i 11) i niskiego poziomu
 // paliwa (27-12); lampek temperatury, oleju ani ciśnienia paliwa nie wymienia. Progi poniżej = progi uszkodzeń w symulacji
 // albo granice z instrukcji; „żółte” wyprzedzenie jest dobrane do gry.
 using System;

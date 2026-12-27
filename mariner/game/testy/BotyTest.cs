@@ -334,13 +334,13 @@ static class BotyTest
             S("mechanik: 4 uszkodzone kable/wiązka naprawione po (s)", t3, 100, 400, "s");
             S("mechanik: meldunki „jestem na miejscu”", naMiejscu, 4, 4);
         }
-        // obejścia awarii z katalogu: przetwornica → SPARE, iskrownik → zapłon na drugi (2026-12-25)
+        // obejścia awarii z katalogu: przetwornica → OFF na 10 s i ON, iskrownik → zapłon na drugi (2026-12-25)
         var y2 = new Systemy { LosoweAwarie = false }; var s2 = new Samolot(geo, 50000); s2.Wiatr.Turbulencja = 0; s2.Wiatr.PredkoscKt = 0;
         s2.UstawWPowietrzu(new W3(0, 1500 * Jedn.Ft, 0), 70 * Jedn.Deg, 140); y2.PoUstawieniu(s2, true);
         var b2 = new BotyZalogi(9) { FotelMechanika = fotel }; b2.Aktywne.Add("engineer");
         y2.Wywolaj(Awaria.Przetwornica, s2); y2.Wywolaj(Awaria.IskrownikL, s2);
         for (int i = 0; i < 20 * 120; i++) { s2.Krok(Dt); b2.Krok(Dt, s2, y2); y2.Krok(Dt, s2); }
-        S("mechanik: przetwornica na SPARE", y2.K.Poz(Kabina.I("FE_INWERTER_WYB")), 1, 1);
+        S("mechanik: przetwornica znów pracuje", y2.PradDlaPrzyrzadow ? 1 : 0, 1, 1);
         S("mechanik: iskrownik L — zapłon na drugi", y2.K.Poz(Kabina.I("ZAP_L")), 2, 2);
 
         // pożar w kadłubie (stanowisko radia): bot bierze gaśnicę, idzie do ognia i gasi; potem wraca na fotel

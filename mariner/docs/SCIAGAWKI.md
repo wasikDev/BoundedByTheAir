@@ -90,7 +90,7 @@ a przełącznik, który trzeba ruszyć, ma pulsujący złoty pierścień. Radar 
 Przy radiu i radarze w prawym dolnym rogu: paski **LAMPY** (ile jeszcze się grzeją), **SYGNAŁ** w słuchawkach
 (w trybie nauki z podpowiedzią „niżej/wyżej o … kHz”) i **STROJENIE** radaru. Pokrętła strojenia radia kręcą się
 dokładnie (przekładnia); kółko myszy przy wciśniętym LPM = ok. 1 kHz.
-Kolejność: mechanik akumulatory → szyny (1–6, 10, 11, RADIO) → paliwo → przetwornica → agregat → piloci zapłon BOTH →
+Kolejność: mechanik akumulatory → agregat → MAIN BUS (wszystkie) → paliwo → przetwornica → piloci zapłon BOTH →
 mechanik rozruch L i P → prądnice. Radio i radar ruszają, gdy mechanik da im prąd. **F9** = znów zimny samolot,
 **F2** w trakcie lotu = szybki start z pracującymi silnikami (próby).
 
@@ -137,11 +137,11 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 
 - Do kuchni i na rufę schodzi się drzwiami po lewej, za stołem nawigatora, tuż przed mechanikiem: kliknij skrzydło albo klamkę, żeby otworzyć.
   Schodki prowadzą do lewego przejścia: do przodu kuchnia, do tyłu pokład główny, w prawo pompy ręczne. Pod kanałem nad stanowiskiem (lewa strona) idzie się schylonym.
-- Rozruch z zimnego (wiersz TY prowadzi): wszystkie wyłączniki szyny OFF → **BATTERY ON** → agregat (zapłon, paliwo, linka pod
-  sufitem za dźwigarem; z samych akumulatorów rozrusznik nie obróci silnika) → AUX GEN → szyna 1–6, 8, 10, 11, RADIO POWER →
+- Rozruch z zimnego (wiersz TY prowadzi): wyłączniki MAIN BUS OFF → **akumulatory (28) i MAIN BUS 12 ON** → agregat (zapłon, paliwo, linka pod
+  sufitem za dźwigarem; z samych akumulatorów rozrusznik nie obróci silnika) → AUX. GEN. → reszta MAIN BUS →
   zawory silników HULL TANK, kadłub FORWARD, skrzydła AUTOMATIC → PROP POWER, INVERTER, termometry → po „BOTH” pilotów:
-  IDLE CUT-OFF, pompka 1–2 s, rozrusznik trzymaj, zaskoczył → AUTO RICH, SERVICE TANK, booster NORMAL (L, potem P) →
-  pola i prądnice ON → agregat OFF.
+  IDLE CUT-OFF, pompka 1–2 s, rozrusznik trzymaj, zaskoczył → AUTO RICH, SERVICE TANK (L, potem P) →
+  prądnice LEFT i RIGHT ON → agregat OFF.
 - Po rozruchu pilnuj: ciśnienie oleju, temp. głowic (przelot ok. 205, ciągle do 218 °C), ciśnienie paliwa (~17 psi), napięcie 28 V.
 - Ograniczenia silników: olej **30 °C**, zanim pilot doda gazu; głowice 218–235 °C najwyżej godzinę (start do 248); bieg sprężarki najwyżej raz na 5 min.
   Zużycie nie cofa się do końca lotu, a mechanik melduje je przy 25, 50 i 75 %.
@@ -149,12 +149,12 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
   **Czerwona lampka FUEL TRANSFER** = pompa na pustym zbiorniku → zmień zbiornik kadłubowy (zawór 26-2) w 5 min.
 - **Przed walką pociągnij CO₂** (przedziały zbiorników): mniejsze ryzyko, że trafiony zbiornik w kadłubie się zapali.
 - Meldunki mówią objaw. Typowe:
-  - spada ciśnienie paliwa → booster EMERGENCY,
+  - spada ciśnienie paliwa → zawór silnika na HULL TANK,
   - **cieknie zbiornik kadłubowy X** → zasilaj silniki z niego (zawór silnika HULL TANK + 26-2 na X),
-  - **przetwornica główna** → INVERTER (28-20) na **SPARE**,
+  - **przetwornica** → INVERTER **OFF na 10 s**, potem ON,
   - prądnica nie ładuje → zbędne odbiorniki OFF, agregat,
   - silnik zgasł → zapłon, zawór paliwa, mieszanka (nie IDLE CUT-OFF), pompka + rozrusznik (U = rozruch wybranego).
-- Radio i radar potrzebują Twoich wyłączników: zasilanie radia (28-16), szyna 11 nadajniki, szyna 10 radar.
+- Radio i radar potrzebują Twoich wyłączników: MAIN BUS 10 radio, 11 nadajnik, 5 radar.
 - **Naprawy po ostrzale** (meldunek „Przerwana / Uszkodzona …”): miejsce widać na ścianie (iskry, zwisająca linka, tryskające
   paliwo). Podejdź i naciśnij **J** (każdy z załogi może pomóc). Kursor to ręka, polecenia są na kartce u góry; J, prawy przycisk
   albo krok w bok = odejdź, zaczęta naprawa poczeka.
@@ -179,7 +179,7 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 
 ## Radiooperator
 
-- Na starcie radio jest wyłączone: poproś mechanika o RADIO POWER i szynę 11, potem RAX M (CW, TEL B), RAX L (MCW), GO-9 FILAMENT ON.
+- Na starcie radio jest wyłączone: poproś mechanika o RADIO POWER i nadajnik (MAIN BUS 11), potem RAX M (CW, TEL B), RAX L (MCW), GO-9 FILAMENT ON.
 - Trzy odbiorniki RAX nad stołem: **LOW** 200–1500 kHz (najniżej, na stole), **MEDIUM** 1,5–9 MHz, **HIGH** 7–27 MHz. Po zmianie zakresu
   albo dużej zmianie strojenia **ANT. TRIM** na najgłośniej (rozstrojony daje ok. 1/4 sygnału). Przełączniki: MCW/CW = rodzaj odbioru
   (CW dopiero słychać telegrafię bazy), TEL B = Twoje słuchawki, AVC wyrównuje głośność.
@@ -208,7 +208,7 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 
 ## Nawigator i radarzysta
 
-- Na starcie radar i kompas zdalny są wyłączone: po prądzie od mechanika (szyna 10, przetwornica) — radar POWER, ROTATE,
+- Na starcie radar i kompas zdalny są wyłączone: po prądzie od mechanika (MAIN BUS 5, przetwornica) — radar POWER, ROTATE,
   60 s grzania, OPERATE; nawigator — wzmacniacz kompasu ON.
 - **M** przy stole: arkusz. Pasek **TERAZ** mówi, co zrobić, a przycisk do tego pulsuje na żółto. Samolotu na mapie nie ma: trójkąt ZL
   to miejsce, które wylicza nawigator, i rozjeżdża się z prawdą, dopóki nie przyjmie nowej pozycji.
@@ -295,7 +295,7 @@ Wyjść można zawsze: na wodzie i w locie, silniki i kotwica nie mają znaczeni
   Ranią też odpryski blachy i odłamki obok ciebie (do ok. 1,3–2 m), upadek z nóg oraz twarde wodowanie: stojącego od ok. 2,6 g, w fotelu dopiero gdy pęka dno. Lista graczy pokazuje: ranny / KRWAWI / NIEPRZYTOMNY.
 - **Opatrunek osobisty:** każdy ma przy sobie jeden. **J** (trzymaj) przy krwawiącym koledze, 4 s; bez rannego obok opatrujesz siebie, 8 s, także w fotelu.
   Na krytycznej ranie przesiąka, trzeba dołożyć duży opatrunek z apteczki.
-- **Kuchnia:** kliknij pusty imbryk albo garnek, włącz palnik (MEDIUM lub HIGH, potrzebna szyna 12 u mechanika), po meldunku kliknij, żeby nalać. R podaje temu, na kogo patrzysz, albo wypijasz samemu. LOW trzyma ciepło, zapomniane na HIGH się przypala. Gorące rozgrzewa zmarzniętych, botom poprawia ducha.
+- **Kuchnia:** kliknij pusty imbryk albo garnek, włącz palnik (MEDIUM lub HIGH, potrzebne MAIN BUS 4 u mechanika), po meldunku kliknij, żeby nalać. R podaje temu, na kogo patrzysz, albo wypijasz samemu. LOW trzyma ciepło, zapomniane na HIGH się przypala. Gorące rozgrzewa zmarzniętych, botom poprawia ducha.
 - **Trzy apteczki** wiszą: pokład lotniczy, prawa burta przy mechaniku; przedział strzelców, lewa burta; kuchnia, przednia gródź.
   **R** bierze zestaw (także od nieprzytomnego) i odwiesza go. Niesiony wisi na biodrze, można z nim siedzieć na stanowisku.
 - **J** z apteczką otwiera ją przy rannym albo dla siebie. Kliknij środek, a sam trafi na ranę, do której pasuje; możesz też najpierw wskazać część ciała.
@@ -322,7 +322,7 @@ Wyjść można zawsze: na wodzie i w locie, silniki i kotwica nie mają znaczeni
 
 - Przez wybitą szybę albo otwarty właz leci wiatr, a w deszczu i chmurze także woda. Mokry na wietrze szybko stygnie, tym szybciej, im wyżej lecicie. Mała przestrzelina prawie nie szkodzi.
 - Poniżej 36 °C jest zimno, poniżej 35 °C trzęsą się ręce, stery i chód słabną. Poniżej 31 °C człowiek mdleje, poniżej 27 °C umiera.
-- Ratunek: odejdź od dziury i wyschnij, poproś mechanika o nagrzewnicę albo włączcie gniazda kombinezonów (piloci pulpit 10, reszta 28-18; działa w fotelu).
+- Ratunek: odejdź od dziury i wyschnij, poproś mechanika o nagrzewnicę albo włączcie gniazda kombinezonów (piloci pulpit 10, reszta UTILITY u mechanika; działa w fotelu).
 - **Koc** leży na kojach w części mieszkalnej: **R** bierze i odkłada. Z kocem przy zmarzniętym **R** okrywa jego. Wyziębionego nie obudzi amoniak, tylko ciepło.
 - Po pływaniu jesteś całkiem mokry; w kabinie schniesz ok. 10 min.
 

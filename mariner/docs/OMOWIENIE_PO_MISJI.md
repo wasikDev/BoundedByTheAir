@@ -19,7 +19,7 @@ W locie **O** pokazuje **raport wstępny** (stan na teraz, z pieczątką „LOT 
    - **operator radaru**: odległość wykrycia wobec możliwego zasięgu (horyzont radarowy), albo „radar nie wykrył — z okien”;
    - **mechanik**: paliwo, maks. temperatura głowic, ile awarii instalacji opanowano.
 4. **Awarie i usterki** — kiedy (T+ min), kto powinien reagować, co zrobiono: *usunięta po…* (zniknęła z listy: ugaszona, lampa wymieniona, radar naprawiony),
-   *opanowana po…* (obejście z katalogu: przetwornica SPARE, chorągiewka przy wycieku oleju, booster EMERGENCY, stały skok, zapłon R, CROSSOVER, korba klap, uszczelniony przeciek),
+   *opanowana po…* (obejście z katalogu: przerwa przetwornicy, chorągiewka przy wycieku oleju, HULL TANK po awarii pompy, stały skok, zapłon R, CROSSOVER, korba klap, uszczelniony przeciek),
    *nienaprawialna w locie* (prądnica, podciśnienie, olej AP, szyba, wyciek paliwa, klapy zaklinowane) albo **NIE OPANOWANO**; skutek (silnik pracował / w chorągiewce / zatarty, akumulator, paliwo, woda).
 5. **Stan samolotu** — urwane skrzydło, pływak, pogięcie, woda w kadłubie, pęknięte dno, przegrzanie.
 6. **Uwagi do omówienia** — co poprawić, z odnośnikiem do katalogu awarii (A1, F15…).

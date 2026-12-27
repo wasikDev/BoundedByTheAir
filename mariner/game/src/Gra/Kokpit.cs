@@ -566,7 +566,7 @@ public partial class Kokpit : Node3D
         for (int i = 0; i < lPaliwo.Length; i++) if (lPaliwo[i] != null) lPaliwo[i]!.Visible = (lp & (1 << i)) != 0;
         if (lRecall != null) lRecall.Visible = prad && Kabina.ObwodWl(k, Kabina.ObwInterkom) && k.Wl(Kabina.I("ICS_PRZYCISK"));
         // światła kabiny (z prądu)
-        float pr = prad && Kabina.ObwodWl(k, 14) && k.Wl(Kabina.I("BEZP_TABLICA")) ? 1 : 0;   // 28-22 D1 i PANEL LIGHTS (pulpit 12): oświetlenie tablicy pilotów i lampy fluorescencyjne
+        float pr = prad && Kabina.ObwodWl(k, Kabina.ObwOswTablic) && k.Wl(Kabina.I("BEZP_TABLICA")) ? 1 : 0;   // obwód U3 i PANEL LIGHTS (pulpit 12): oświetlenie tablicy pilotów i lampy fluorescencyjne
         float fluor = k.Wl(Kabina.I("SW_PRZYRZ")) ? JasnoscFluor : 0;
         float uv = pr * fluor;
         if (uvL != null) uvL.LightEnergy = uv * PoswiataUv;

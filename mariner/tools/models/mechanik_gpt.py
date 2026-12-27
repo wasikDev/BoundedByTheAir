@@ -12,6 +12,7 @@ Zmienione wobec modelu GPT:
     kreski zamiast napisów na tabliczkach przy zegarach mają treść,
  3. nic nie świeci bez prądu: tekstury bez emisji, rurki pod daszkami (węzły RURKA_FE_A–C) zapala gra gałkami A–C skrzynki PANEL LIGHTS (PIV_FE_LAMPY_A–C),
  4. listwa i tabliczka MAIN BUS wyżej, bo zasłaniały nazwy wyłączników,
+    (od 2026-12-27 całą tablicę przełączników zastępuje tablica_el3d.py: uruchomić go po tym skrypcie),
  5. bez lampy z kloszem (w grze świeci LAMPA_FE), bez skrzynki przy burcie (wisi tam GASNICA_2), bez pustych białych tabliczek.
 Farby KP_* są bez tekstur: gra podstawia materiały z KOKPIT_1_0.glb (Kokpit.FarbyKokpitu).
 

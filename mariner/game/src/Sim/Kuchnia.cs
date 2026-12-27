@@ -1,5 +1,5 @@
 // Działająca kuchnia (od 2026-12-26): kuchenka elektryczna z dwoma palnikami, imbryk z kawą, garnek z gulaszem z puszek i czekolada z racji.
-// Prąd: szyna 12 u mechanika. Liczy host (Systemy), stan idzie telemetrią (Tel.Ku…); kto co niesie, prowadzi Gra/KuchniaGra.cs.
+// Prąd: MAIN BUS 4 u mechanika. Liczy host (Systemy), stan idzie telemetrią (Tel.Ku…); kto co niesie, prowadzi Gra/KuchniaGra.cs.
 // Źródła: przekrój prasowy PBM i SAD s. 85 (kuchenka z dwoma palnikami i piekarnikiem przy grodzi, stół, półki). Smak życia, nie rysunek:
 // wszystkie czasy, moce, liczba porcji i skutki to założenia gry (C). Czajnik gotuje się naprawdę ok. 10 min, tu ok. 4 min.
 using System;

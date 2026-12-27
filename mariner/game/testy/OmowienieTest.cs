@@ -71,13 +71,14 @@ static class OmowienieTest
         Krok(s, y, 1);
         var d = y.Misja.Dziennik;
         S("dziennik: start zapisany", d.CzasStartu, 0, 1, "s");
-        // awarie: przetwornica (mechanik przełącza na SPARE), pompa podciśnienia L (nienaprawialna), regulator P (nikt nie reaguje)
+        // awarie: przetwornica (mechanik wyłącza INVERTER na 10 s), pompa podciśnienia L (nienaprawialna), regulator P (nikt nie reaguje)
         y.Wywolaj(Awaria.Przetwornica, s); y.Wywolaj(Awaria.PompaPodcisnienia, s); y.Wywolaj(Awaria.RegulatorP, s);
         Krok(s, y, 5);
-        y.K.Ustaw(I("FE_INWERTER_WYB"), 1);
-        Krok(s, y, 1);
+        y.K.Ustaw(I("FE_INWERTER"), 0);
+        for (int i = 0; i < 11 * 120; i++) y.Krok(1.0 / 120, s);   // samolot stoi w miejscu: 11 s przerwy nie zmienia wodowania niżej
+        y.K.Ustaw(I("FE_INWERTER"), 1); Krok(s, y, 1);
         S("awarie w dzienniku", d.Awarie.Count, 3, 3);
-        S("przetwornica opanowana (SPARE)", d.Awarie.Find(w => w.A == Awaria.Przetwornica)!.Opanowana, 5, 7, "s");
+        S("przetwornica usunięta (INVERTER OFF na 10 s)", d.Awarie.Find(w => w.A == Awaria.Przetwornica)!.Usunieta, 14, 17, "s");
         S("regulator P nieopanowany", d.Awarie.Find(w => w.A == Awaria.RegulatorP)!.Opanowana, -1, -1);
         // kontakt radarem (30 km od okrętu, radar ciepły)
         s.Poz = new W3(y.Misja.CelX + 30000, s.Poz.Y, y.Misja.CelZ);

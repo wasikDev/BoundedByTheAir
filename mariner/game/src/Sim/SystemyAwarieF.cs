@@ -180,7 +180,7 @@ public partial class Systemy
         if (miejsce == MiejsceZbiornik) return KadlubCieknie();
         int sil = SilnikPrzewodu(miejsce);
         if (sil >= 0) return K.Poz(i_(sil == 0 ? "FE_PAL_SIL_L" : "FE_PAL_SIL_P")) != 0 && ZrodloSilnika(sil) >= 0;
-        return Napiecie > 18 && miejsce switch { 1 => Go9Grzanie > 0.05, 5 => K.Wl(i_("RADAR_ZAS")) && K.Wl(i_("FE_SZYNA_10")), _ => true };
+        return Napiecie > 18 && miejsce switch { 1 => Go9Grzanie > 0.05, 5 => K.Wl(i_("RADAR_ZAS")) && K.Wl(i_("FE_SZ_RADAR")), _ => true };
     }
     int LosowyZrodlowy()
     {
@@ -317,8 +317,8 @@ public partial class Systemy
 
         // ---------------- pożar w kadłubie ----------------
         // zwarcie prądnicy (AN: przy zwarciu wyłączyć wzbudzenie, inaczej pożar): awaria prądnicy przy polu ON przez 90 s
-        czasZwarcia0 = Awarie.Contains(Awaria.PradnicaL) && W("FE_POLE_L") && s.Silniki[0].ObrotySilnika > 1300 ? czasZwarcia0 + dt : 0;
-        czasZwarcia1 = Awarie.Contains(Awaria.PradnicaP) && W("FE_POLE_P") && s.Silniki[1].ObrotySilnika > 1300 ? czasZwarcia1 + dt : 0;
+        czasZwarcia0 = Awarie.Contains(Awaria.PradnicaL) && W("FE_GEN_L") && s.Silniki[0].ObrotySilnika > 1300 ? czasZwarcia0 + dt : 0;
+        czasZwarcia1 = Awarie.Contains(Awaria.PradnicaP) && W("FE_GEN_P") && s.Silniki[1].ObrotySilnika > 1300 ? czasZwarcia1 + dt : 0;
         if (czasZwarcia0 > 60 || czasZwarcia1 > 60) Melduj("zwarcie", "Mechanik: czuć spaleniznę od tablicy — zwarcie w prądnicy? Wzbudzenie OFF!", 30);
         if (LosowePozary && (czasZwarcia0 > 90 || czasZwarcia1 > 90) && PozarMiejsce < 0) ZapalKadlub(0);
         // opary paliwa: wyciek ze zbiornika kadłubowego bez CO₂ (rączka rys. 40) — iskra w przedziale zbiorników
@@ -516,9 +516,9 @@ public partial class Systemy
         if (ChmuraCzas > 0) ChmuraCzas -= dt;
         bool lodzi = ChmuraCzas > 0 && tPowC < 1;
         if (lodzi) { LodPlatowca = Math.Min(1, LodPlatowca + dt / 300); LodSmigiel = Math.Min(1, LodSmigiel + dt / 200); }
-        if (W("FE_ODLODZ_SKRZ") && prad) LodPlatowca = Math.Max(0, LodPlatowca - dt / 60);
+        if (W("FE_ODLODZ_SKRZ") && prad && PradSkrzydla(0) && PradSkrzydla(1)) LodPlatowca = Math.Max(0, LodPlatowca - dt / 60);
         else if (tPowC > 3) LodPlatowca = Math.Max(0, LodPlatowca - dt / 240);
-        double alk = W("FE_ODLODZ_SMIG") && prad ? K.Wart(i_("FE_ODLODZ_REO")) : 0;
+        double alk = prad ? K.Wart(i_("FE_ODLODZ_REO")) : 0;
         if (alk > 0) LodSmigiel = Math.Max(0, LodSmigiel - dt / 40 * alk);
         else if (tPowC > 3) LodSmigiel = Math.Max(0, LodSmigiel - dt / 120);
         if (LodPlatowca > 0.2) Melduj("lod", $"Lód na krawędziach skrzydeł i usterzenia ({LodPlatowca * 100:F0}%) — odladzacze!", 60);

@@ -123,7 +123,7 @@ public partial class Kokpit
         {   // żarówki skal: z włącznikami odbiorników i napięciem, z bezwładnością włókna
             bool fe = t[Tel.Napiecie] > 18 && k.Wl(Kabina.I("FE_RADIO"));
             bool odb = fe && (k.Wl(Kabina.I("DZ_ZAS")) || Array.Exists(Sim.Radio.Odbiorniki, r => k.Poz(Kabina.I($"RAX_{r}_WL")) != 1));
-            bool go9 = fe && k.Wl(Kabina.I("GO9_ZAS")) && k.Wl(Kabina.I("FE_SZYNA_11"));
+            bool go9 = fe && k.Wl(Kabina.I("GO9_ZAS")) && k.Wl(Kabina.I("FE_SZ_NADAJNIK"));
             float jas = Mathf.Clamp((t[Tel.Napiecie] - 16f) / 12f, 0, 1.05f);
             float h = Mathf.Min(dtWsk, 0.1f);
             zarSkal += ((odb ? jas : 0) - zarSkal) * (1 - Mathf.Exp(-h / 0.1f));

@@ -185,7 +185,7 @@ static class AwarieFTest
         S("zwarcie prądnicy przy polu ON (losowe pożary włączone): pożar u mechanika", y.PozarMiejsce, 0, 0);
         (s, y) = Nowy(geo, true);
         y.MechanikAI = false;
-        y.Wywolaj(Awaria.PradnicaL, s); y.K.Ustaw(I("FE_POLE_L"), 0);
+        y.Wywolaj(Awaria.PradnicaL, s); y.K.Ustaw(I("FE_GEN_L"), 0);
         Krok(s, y, 95);
         S("wzbudzenie OFF: bez pożaru", y.PozarMiejsce, -1, -1);
 
@@ -242,7 +242,8 @@ static class AwarieFTest
         Console.WriteLine("F5. zrzut paliwa");
         (s, y) = Nowy(geo, true);
         double sr0 = y.ZbiornikGal[3] + y.ZbiornikGal[4];
-        y.K.Ustaw(I("FE_ZRZUT_SR"), 1); y.K.Ustaw(I("FE_ZRZUT_TYL"), 1); Krok(s, y, 60);
+        foreach (var id in new[] { "FE_ZRZUT_OSL_SR", "FE_ZRZUT_OSL_TYL", "FE_ZRZUT_SR", "FE_ZRZUT_TYL" }) y.K.Ustaw(I(id), 1);
+        Krok(s, y, 60);
         S("minuta zrzutu z dwóch zbiorników", y.ZrzuconoGal, 78, 82, "gal");
         S("zbiorniki kadłubowe ubyło", sr0 - y.ZbiornikGal[3] - y.ZbiornikGal[4], 78, 88, "gal");
         S("samolot lżejszy o zrzucone paliwo", (50000 * Jedn.Lb - s.Masa), y.ZrzuconoGal * Systemy.KgNaGal, y.ZrzuconoGal * Systemy.KgNaGal + 200, "kg");

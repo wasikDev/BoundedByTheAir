@@ -1,4 +1,5 @@
-// Stanowisko mechanika w grze: model STATION_FE.glb (GPT RC6A przez tools/models/mechanik_gpt.py, który rysuje też tarcze)
+// Stanowisko mechanika w grze: model STATION_FE.glb (GPT RC6A przez tools/models/mechanik_gpt.py, który rysuje też tarcze),
+// tablica elektryczna TABLICA_EL3D.glb (GPT RC6B przez tools/models/tablica_el3d.py, węzły PIV_EL3D_nn = rys. 15 AN 01-35EE-1)
 // i agregat prądotwórczy (STATION_APU.glb). Ten sam układ współrzędnych
 // co model samolotu. Węzły PIV_FE_* nazwane numerami z rysunków AN 01-35ED-1 (rys. 24–28).
 // Wskazówki: tarcze patrzą w stronę mechanika (−Z lokalnie), obrót +θ wokół lokalnego Z = zgodnie z zegarem dla patrzącego.
@@ -14,7 +15,7 @@ public partial class Kokpit
 {
     public static readonly string[] SciezkiStanowisk =
     {
-        "res://assets/stanowiska/STATION_FE.glb", "res://assets/stanowiska/STATION_APU.glb",
+        "res://assets/stanowiska/STATION_FE.glb", "res://assets/stanowiska/TABLICA_EL3D.glb", "res://assets/stanowiska/STATION_APU.glb",
         "res://assets/stanowiska/STATION_RADIO.glb", "res://assets/stanowiska/KONSTRUKCJA_PRZEDZIAL.glb",
         "res://assets/stanowiska/STATION_NAV.glb", "res://assets/stanowiska/STATION_RADAR.glb", "res://assets/stanowiska/NADRUKI_STANOWISK.glb",
         "res://assets/stanowiska/NAPED_RAMY_DZ.glb", "res://assets/stanowiska/SRODEK_TYL_WYPOSAZENIE.glb",
@@ -37,7 +38,7 @@ public partial class Kokpit
                         if (!c.Name.ToString().StartsWith("NADRUK_FE_APU_LINKA")) c.QueueFree();
             if (sc.EndsWith("SRODEK_TYL_WYPOSAZENIE.glb")) UjednolicWnetrze(n);
             if (sc.EndsWith("SZKIELET_TYL.glb")) CienSzkieletu(n);
-            if (sc == SciezkaKuchni || sc.EndsWith("STATION_FE.glb") || sc.EndsWith("STATION_RADIO.glb") || sc.EndsWith("KONSTRUKCJA_PRZEDZIAL.glb")) FarbyKokpitu(n);
+            if (sc == SciezkaKuchni || sc.EndsWith("STATION_FE.glb") || sc.EndsWith("TABLICA_EL3D.glb") || sc.EndsWith("STATION_RADIO.glb") || sc.EndsWith("KONSTRUKCJA_PRZEDZIAL.glb")) FarbyKokpitu(n);
             foreach (var szyby in Siatki(n))
                 if (szyby.Name.ToString().StartsWith("SZYBY")) SamolotWizual.ZrobSzybe(szyby);   // to samo szkło co reszta oszklenia
             AddChild(n);
@@ -120,8 +121,6 @@ public partial class Kokpit
 
     // przełączniki dźwigienkowe: w modelu dźwigienka w spoczynku 45° w dół; +90° wokół lokalnego X = do góry
     static Ruch T2(string w) => Rx(w, 0, 90);
-    static Ruch T3(string w) => Rx(w, 0, 45, 90);
-    static Ruch Wyl(string w) => Rx(w, 0, 60);          // wyłączniki szyny (spoczynek 30° w dół)
     static Ruch Zaw(string w, int n) { var k = new float[n]; for (int i = 0; i < n; i++) k[i] = 60 * i; return Rz(w, k); }
 
     static readonly Dictionary<string, (Ruch[] Ruchy, string Kotwica, float R)> WizMech = Utworz();
@@ -140,24 +139,35 @@ public partial class Kokpit
             A($"FE_POW_{s}", Rx($"PIV_FE_ENGINE_AIR_{mq}", 0, 76), 0.03f);
             A($"FE_SPR_{s}", Rx($"PIV_FE_ENGINE_BLOWER_{mq}", 0, 76), 0.03f);
             A($"FE_PAL_SIL_{s}", Zaw($"PIV_FE_FUEL_ENGINE_{m}", 5), 0.025f);
-            A($"FE_BOOST_{s}", T3(s == "L" ? "PIV_FE_SW_4a" : "PIV_FE_SW_4b"));
-            A($"FE_SMIG_{s}", T2(s == "L" ? "PIV_FE_SW_34a" : "PIV_FE_SW_34b"));
-            A($"FE_ZBIORNIK_{s}", T3(s == "L" ? "PIV_FE_SW_36a" : "PIV_FE_SW_36b"));
         }
-        A("FE_ROZR_L", T2("PIV_FE_SW_1")); A("FE_POMPKA_L", T2("PIV_FE_SW_2")); A("FE_ROZRZ_L", T2("PIV_FE_SW_3"));
-        A("FE_ROZRZ_P", T2("PIV_FE_SW_5")); A("FE_POMPKA_P", T2("PIV_FE_SW_6")); A("FE_ROZR_P", T2("PIV_FE_SW_7"));
-        A("FE_OSLONY_L", T3("PIV_FE_SW_10")); A("FE_CHLODN_L", T3("PIV_FE_SW_11"));
-        A("FE_OSLONY_P", T3("PIV_FE_SW_27")); A("FE_CHLODN_P", T3("PIV_FE_SW_26"));
-        A("FE_GEN_POM", T2("PIV_FE_SW_12")); A("FE_POLE_L", Wyl("PIV_FE_SW_13")); A("FE_GEN_L", T2("PIV_FE_SW_14"));
-        A("FE_POLE_P", Wyl("PIV_FE_SW_30")); A("FE_GEN_P", T2("PIV_FE_SW_31")); A("FE_AKU", T2("PIV_FE_SW_29"));
-        A("FE_VOLT", Rz("PIV_FE_SW_32", -60, -30, 0, 30, 60), 0.016f);
-        for (int i = 1; i <= 12; i++) A($"FE_SZYNA_{i}", Wyl($"PIV_FE_SW_15_{i}"));
-        A("FE_RADIO", Wyl("PIV_FE_SW_16")); A("FE_GNIAZDO", T2("PIV_FE_SW_18a")); A("FE_ODLODZ_SMIG", T2("PIV_FE_SW_18b"));
-        A("FE_ODLODZ_REO", Rz("PIV_FE_SW_19", 0, 270), 0.016f); A("FE_INWERTER_WYB", T2("PIV_FE_SW_20"));
-        A("FE_APU_ZAP", Rz("PIV_FE_SW_21", 0, 60), 0.016f); A("FE_INWERTER", T2("PIV_FE_SW_35"));
-        A("FE_POKRETLO_37", Rz("PIV_FE_SW_37_UNKNOWN", 0, 30, 60, 90), 0.016f);
-        for (int i = 1; i <= 14; i++) A($"FE_OBW_G{i}", Rx($"PIV_FE_SW_22_U{i:00}", 0, 64), 0.007f);
-        for (int i = 1; i <= 10; i++) A($"FE_OBW_D{i}", Rx($"PIV_FE_SW_22_L{i:00}", 0, 64), 0.007f);
+        // ---- tablica elektryczna PBM-3D (rys. 15), model TABLICA_EL3D.glb: lokalne X w lewo patrzącego, więc + podnosi dźwignię.
+        // Zwykłe dźwigienki spoczywają w modelu 27° w dół; Gora = te, które GPT zostawił 27° w górę (1, 3, 5, 7, 30).
+        const string E = "PIV_EL3D_";
+        static Ruch Dol(string w, params float[] k) => Rx(E + w, k);
+        static Ruch D2(string w) => Dol(w, 0, 54);
+        static Ruch D3(string w) => Dol(w, 0, 27, 54);
+        static Ruch Osl(string w) => Rx(E + w + "_COVER", 0, 100);
+        foreach (var (s, strona) in new[] { ("L", 0), ("P", 1) })
+        {
+            string N(string l, string p) => strona == 0 ? l : p;
+            A($"FE_ROZR_{s}", Dol(N("01", "07"), -27, 0)); A($"FE_CEWKA_{s}", Dol(N("02", "06"), 27, 54)); A($"FE_POMPKA_{s}", Dol(N("03", "05"), -27, -54));
+            A($"FE_ROZRZ_{s}", D2("04" + s)); A($"FE_ROZRZ_OSL_{s}", Osl("04" + s), 0.012f);
+            A($"FE_OSLONY_{s}", D3(N("10", "26"))); A($"FE_GEN_{s}", D2(N("13", "27"))); A($"FE_ZBIORNIK_{s}", D3(N("18", "33")));
+        }
+        A("FE_SMIG_L", D2("32A")); A("FE_SMIG_P", Dol("32B", -56, 0));
+        A("FE_GEN_POM", D2("12")); A("FE_AKU", Dol("28", 0, 38), 0.014f); A("FE_INWERTER", Dol("30", -54, 0)); A("FE_OLEJ_APU", D2("31"));
+        A("FE_GNIAZDO", D2("16S")); A("FE_ODLODZ_SKRZ", D2("17")); A("FE_PRZETL_START", Ry(E + "34", 25, 0, -25));
+        for (int i = 0; i < 12; i++) A(Kabina.SzynaGlowna[i].Id, Dol($"29_{i + 1:00}", 0, 56));
+        for (int i = 0; i < 22; i++)
+        {
+            string nr = i < 11 ? $"22_U{i + 1:00}" : $"22_L{i - 10:00}";
+            A(Kabina.IdObwodu(i), nr is "22_L04" or "22_L05" ? Rz(E + nr, -48, 0) : Dol(nr, 0, 70), 0.007f);
+        }
+        // gałki: kąt względem położenia zapisanego w modelu (wskaźnik gałki 14 stoi na −60°, 19 na −6,9°, 20 na −43,5°, 35 na −22,3°)
+        A("FE_VOLT", Rz(E + "14", -60, 0, 60, 120, 180, 240), 0.014f);
+        A("FE_ODLODZ_REO", Rz(E + "19", -128, 142), 0.014f); A("FE_PODSW_EL", Rz(E + "35", -113, 157), 0.014f);
+        A("FE_POKRETLO_37", Rz(E + "20", 133.5f, 73.5f, 13.5f, -46.5f), 0.014f); A("FE_APU_ZAP", Rz(E + "21", 0, 71), 0.016f);
+        A("FE_ZRZUT_SR", D2("36A")); A("FE_ZRZUT_OSL_SR", Osl("36A"), 0.012f); A("FE_ZRZUT_TYL", D2("36B")); A("FE_ZRZUT_OSL_TYL", Osl("36B"), 0.012f);
         A("FE_PAL_KADL", Zaw("PIV_FE_FUEL_HULL", 4), 0.02f);
         A("FE_PAL_KRZYZ", Zaw("PIV_FE_FUEL_CROSSOVER", 3), 0.02f);
         A("FE_PAL_SPUST", Zaw("PIV_FE_FUEL_DRAIN", 2), 0.02f);
@@ -189,50 +199,49 @@ public partial class Kokpit
     {
         foreach (var c in new[] { "1a", "1b", "1c", "10" }) { Sp(-132, $"PIV_FE_INST_{c}_needle_L"); Sp(132, $"PIV_FE_INST_{c}_needle_R"); }
         foreach (var c in new[] { 2, 3, 6, 8, 16, 20 }) { Sp(130, $"PIV_FE_INST_{c}_needle_1"); Sp(-125, $"PIV_FE_INST_{c}_needle_2"); }
-        Sp(0, "PIV_FE_INST_5_needle_1", "PIV_FE_INST_7_needle_1", "PIV_FE_INST_14_needle_1", "PIV_FE_INST_18_needle_1", "PIV_FE_INST_25_needle_1",
-           "PIV_FE_SW_8", "PIV_FE_SW_9", "PIV_FE_SW_24", "PIV_FE_SW_25");
+        Sp(0, "PIV_FE_INST_5_needle_1", "PIV_FE_INST_7_needle_1", "PIV_FE_INST_14_needle_1", "PIV_FE_INST_18_needle_1", "PIV_FE_INST_25_needle_1");   // wskazówki tablicy elektrycznej stoją w modelu na 0
         Sp(-35, "PIV_FE_INST_21_needle_1"); Sp(78, "PIV_FE_INST_21_needle_2");
         Sp(135, "PIV_FE_INST_22_needle_level"); Sp(130, "PIV_FE_INST_23_needle_1", "PIV_FE_INST_26_needle_1");
-        Sp(-65, "PIV_FE_SW_23");
     }
 
-    StandardMaterial3D? lampaZasilania, lampyPaliwa;
+    StandardMaterial3D? lampyPaliwa, lampkiDaszkow;
     readonly MeshInstance3D?[] lampyPrzetl = new MeshInstance3D?[2];
     MeshInstance3D? lampkaZasil;
-    OmniLight3D? podswMech;
+    OmniLight3D? podswMech, podswEl;
     float synchroFE;
 
     void ZbudujMechanika()
     {
-        // lampki z materiałów modelu: zasilanie szyny (rys. 28-28) i niski poziom paliwa (rys. 27-12)
+        // lampki z materiałów modelu: niski poziom paliwa (rys. 27-12) i mleczne soczewki pod daszkami tablicy elektrycznej
         foreach (var mi in Siatki(this))
         {
             var mesh = mi.Mesh; if (mesh == null) continue;
             for (int s = 0; s < mesh.GetSurfaceCount(); s++)
             {
                 if (mesh.SurfaceGetMaterial(s) is not StandardMaterial3D m) continue;
-                if (m.ResourceName.Contains("SW_LAMP_28") && lampaZasilania == null) { lampaZasilania = (StandardMaterial3D)m.Duplicate(); lampaZasilania.EmissionEnabled = false; lampaZasilania.AlbedoColor = new Color(0.35f, 0.05f, 0.04f); Podmien(mi, s, lampaZasilania); }
+                if (m.ResourceName == "FE_kosc" && mi.Name == "EL3D_SZKLA") { lampkiDaszkow = (StandardMaterial3D)m.Duplicate(); lampkiDaszkow.Emission = new Color(1f, 0.80f, 0.55f); Podmien(mi, s, lampkiDaszkow); }
                 else if (m.ResourceName == "MAT_INST_Czerwony" && mi.Name.ToString().Contains("STATION_FE") && lampyPaliwa == null) { lampyPaliwa = (StandardMaterial3D)m.Duplicate(); Podmien(mi, s, lampyPaliwa); }
             }
         }
         ZbudujSwietlowki();   // KokpitLampki.cs
-        // lampki pomp przetłaczających (rys. 28-33): czerwone szkiełka obok napisu FUEL TRANSFER (położenie z modelu, C)
-        var czer = new Color(1f, 0.1f, 0.05f);
-        // materiał MAT_FE_SW_LAMP_28 obejmuje trzy szkiełka naraz (zasilanie i dwie pompy), więc każda lampka to osobna nakładka
-        lampyPrzetl[0] = LampkaW(new Vector3(0.4507f, 3.2945f, 6.9401f), czer);
-        lampyPrzetl[1] = LampkaW(new Vector3(0.3918f, 3.2945f, 6.9308f), czer);
-        lampkaZasil = LampkaW(new Vector3(0.4186f, 3.4538f, 6.9351f), czer);
+        // POWER ON (tablica 11) i FUEL TRANSFER (15): świeci soczewka z modelu, nakładka o włos większa
+        lampyPrzetl[0] = LampkaEl("LAMP_EL3D_15L"); lampyPrzetl[1] = LampkaEl("LAMP_EL3D_15P"); lampkaZasil = LampkaEl("LAMP_EL3D_11");
+        podswEl = new OmniLight3D { Position = new Vector3(0.444f, 3.36f, 6.77f), LightColor = new Color(1f, 0.82f, 0.6f), OmniRange = 0.62f, LightEnergy = 0, LightSpecular = 0.2f, ShadowEnabled = false, Visible = false };
+        AddChild(podswEl);
         podswMech = new OmniLight3D { Position = new Vector3(0.45f, 3.45f, 6.55f), LightColor = new Color(1f, 0.85f, 0.7f), OmniRange = 0.9f, LightEnergy = 0, ShadowEnabled = false };
         AddChild(podswMech);
     }
 
     static void Podmien(MeshInstance3D mi, int s, Material m) => mi.SetSurfaceOverrideMaterial(s, m);
 
-    MeshInstance3D LampkaW(Vector3 p, Color kolor)
+    MeshInstance3D? LampkaEl(string wezel)
     {
+        if (wezly.GetValueOrDefault(wezel) is not MeshInstance3D { Mesh: { } siatka } n) { GD.PrintErr("Kokpit: brak " + wezel); return null; }
+        var kolor = new Color(1f, 0.1f, 0.05f);
         var mat = new StandardMaterial3D { AlbedoColor = kolor, EmissionEnabled = true, Emission = kolor, EmissionEnergyMultiplier = 1.2f, ShadingMode = BaseMaterial3D.ShadingModeEnum.Unshaded };
-        var m = new MeshInstance3D { Mesh = new SphereMesh { Radius = 0.0065f, Height = 0.013f, RadialSegments = 12, Rings = 6 }, MaterialOverride = mat, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Position = p };
+        var m = new MeshInstance3D { Mesh = siatka, MaterialOverride = mat, Visible = false, CastShadow = GeometryInstance3D.ShadowCastingSetting.Off, Transform = t0[wezel] * new Transform3D(Basis.FromScale(Vector3.One * 1.05f), Vector3.Zero) };
         AddChild(m);
+        n.MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.30f, 0.035f, 0.03f), Roughness = 0.25f };   // zgaszona: ciemne czerwone szkło, żeby różniła się od świecącej
         lampki.Add((m, mat));   // rozżarzanie włókna (KokpitEfekty.cs)
         return m;
     }
@@ -355,17 +364,17 @@ public partial class Kokpit
         WskFE("PIV_FE_INST_23_needle_1", odl ? Skala(8 + 2.5f * Mathf.Sin(t[Tel.Zegar] * 1.6f), 0, 20, -135, 135) : -135);
         // poziom paliwa (rys. 27-22): zbiornik kadłubowy wybrany zaworem (rys. 26-2), 0 przy OFF
         int kadl = k.Poz(Kabina.I("FE_PAL_KADL"));
-        float poziom = kadl > 0 && prad && Kabina.ObwodWl(k, 9) ? t[Tel.Zb0 + 1 + kadl] / (float)Systemy.PojemnoscGal[1 + kadl] : 0;
+        float poziom = kadl > 0 && prad && Kabina.ObwodWl(k, Kabina.ObwPaliwomierze) ? t[Tel.Zb0 + 1 + kadl] / (float)Systemy.PojemnoscGal[1 + kadl] : 0;
         WskFE("PIV_FE_INST_22_needle_level", Skala(poziom, 0, 1, -70, 70));
         // zegar
         double z = t[Tel.Zegar];
         WskFE("PIV_FE_INST_21_needle_1", (float)(z / 60 % 60 * 6)); WskFE("PIV_FE_INST_21_needle_2", (float)(z / 3600 % 12 * 30));
-        // amperomierze i woltomierz (rys. 28-23…27)
-        WskFE("PIV_FE_SW_9", Skala(t[Tel.PradGen0 + 2], 0, 150, -45, 45));
-        WskFE("PIV_FE_SW_8", Skala(t[Tel.PradGen0], 0, 300, -45, 45));
-        WskFE("PIV_FE_SW_25", Skala(t[Tel.PradGen0 + 1], 0, 300, -45, 45));
-        WskFE("PIV_FE_SW_24", Skala(t[Tel.PradAku], -150, 150, -45, 45));
-        WskFE("PIV_FE_SW_23", Skala(t[Tel.Woltomierz], 0, 30, -113, -25));   // kąty końców nadrukowanej skali
+        // amperomierze i woltomierz (tablica 8, 9, 23–25); skale = tarcze z tools/models/tablica_el3d.py
+        WskFE("NEEDLE_EL3D_09", Skala(t[Tel.PradGen0 + 2], 0, 150, -45, 45));
+        WskFE("NEEDLE_EL3D_08", Skala(t[Tel.PradGen0], 0, 300, -45, 45));
+        WskFE("NEEDLE_EL3D_25", Skala(t[Tel.PradGen0 + 1], 0, 300, -45, 45));
+        WskFE("NEEDLE_EL3D_24", Skala(t[Tel.PradAku], -150, 150, -45, 45));
+        WskFE("NEEDLE_EL3D_23", Skala(t[Tel.Woltomierz], 0, 30, -45, 45));
         // pochyłomierz (rys. 27-9)
         if (wezly.ContainsKey("PIV_FE_INST_9_ball"))
         {
@@ -376,7 +385,10 @@ public partial class Kokpit
         if (lampkaZasil != null) lampkaZasil.Visible = (lm & 1) != 0;
         Swiec(lampyPaliwa, (lm & 8) != 0);
         for (int i = 0; i < 2; i++) if (lampyPrzetl[i] != null) lampyPrzetl[i]!.Visible = (lm & (2 << i)) != 0;
-        if (podswMech != null) podswMech.LightEnergy = prad && Kabina.ObwodWl(k, 13) ? 0.5f * Mathf.Max(k.W[Kabina.I("FE_PODSW_1")], k.W[Kabina.I("FE_PODSW_2")]) : 0;
+        if (podswMech != null) podswMech.LightEnergy = prad && Kabina.ObwodWl(k, Kabina.ObwOswTablic) ? 0.5f * Mathf.Max(k.W[Kabina.I("FE_PODSW_1")], k.W[Kabina.I("FE_PODSW_2")]) : 0;
+        float jEl = prad && Kabina.ObwodWl(k, Kabina.ObwOswTablic) ? k.W[Kabina.I("FE_PODSW_EL")] : 0;
+        if (podswEl != null) { podswEl.LightEnergy = 0.33f * jEl / Mathf.Sqrt(Math.Max(1f, Adaptacja)); podswEl.Visible = jEl > 0.01f; }
+        if (lampkiDaszkow != null) { lampkiDaszkow.EmissionEnabled = jEl > 0.01f; lampkiDaszkow.EmissionEnergyMultiplier = 1.6f * jEl; }
         ZarzLampyPrzedzialow(k, prad);
     }
 }

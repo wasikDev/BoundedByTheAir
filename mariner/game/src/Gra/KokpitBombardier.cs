@@ -86,7 +86,7 @@ public partial class Kokpit
         if (t.Length < Tel.Ile) return;
         bool Wl(string id) => k.Wl(Kabina.I(id));
         float W(string id) => k.W[Kabina.I(id)];
-        bool prad = t[Tel.Napiecie] > 18 && Kabina.ObwodWl(k, 6), tabl = prad && Wl("BOM_GLOWNY");
+        bool prad = t[Tel.Napiecie] > 18 && Wl("FE_SZ_PRZOD"), tabl = prad && Wl("BOM_GLOWNY");
         // przyrządy: prędkościomierz (0 u góry, 40 kt = 24°, potem 1,2°/kt), wysokościomierz z własną nastawą, termometr (prąd)
         float ias = t[Tel.Ias] * (1 - Mathf.Clamp(t[Tel.Pitot] * 1.3f - 0.2f, 0, 1));
         void Wsk(string piv, float cw) => ObrocX(piv, -Igla(piv, cw));

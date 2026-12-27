@@ -33,7 +33,7 @@ static class GlosyTest
         {
             ("Mechanik: lewy zaskoczył.", 1), ("Mechanik: prawy nie zaskoczył — zalany", 1), ("Mechanik: prawy zaskoczył z wiatraka.", 1),
             ("Mechanik: lewy zgasł! Brak paliwa — zawór silnika / zbiornik.", 1), ("Mechanik: prawy się zatarł! Chorągiewka, zapłon OFF!", 1),
-            ("Mechanik: rozruch lewego… pompka, rozrusznik.", 1), ("Mechanik: wybiło bezpiecznik 3 na tablicy 28-22 (x) — y.", 1),
+            ("Mechanik: rozruch lewego… pompka, rozrusznik.", 1), ("Mechanik: wybiło bezpiecznik U3 (x) — y.", 1),
             ("Mechanik: bezpiecznik 3 (x) wciśnięty, trzyma.", 1), ("Agregat zaskoczył.", 1), ("Kuchnia: kawa i gorący posiłek gotowe.", 1),
             ("POŻAR PRAWEGO SILNIKA! Paliwo odciąć, chorągiewka, zapłon OFF!", 1), ("Pożar lewego silnika ugaszony.", 1),
             ("POŻAR W KADŁUBIE — przewód paliwa prawego silnika! Gaśnica!", 1), ("POŻAR W KADŁUBIE — nadajnik GO-9! Gaśnica!", 1), ("POŻAR W KADŁUBIE — radar! Gaśnica!", 0), ("Pożar ugaszony (radar).", 1),

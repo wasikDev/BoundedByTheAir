@@ -2,7 +2,7 @@
 // drzwi komór, zrzut kluczem, zrzut z celownika i zrzut awaryjny. Liczy host; stan idzie w telemetrii (Tel.Uzbr, DrzwiBomb, DrzwiBombP, Celownik).
 //
 // Wprost z instrukcji:
-// - tablica ma prąd z „forward hull power” (w grze obwód G7 mechanika) i wyłącznika MASTER;
+// - tablica ma prąd z „forward hull power” (w grze MAIN BUS 6 mechanika) i wyłącznika MASTER;
 // - zrzut kluczem: szyny ON, BOMB MANUAL ON, zamki odblokowane; pierwszy impuls klucza otwiera drzwi komór;
 // - TRAIN = seria: mała tarcza liczba bomb, duża odstęp; zrzut awaryjny = przycisk w rurce, wszystkie bomby, zawsze uzbrojone;
 // - drzwi przełącznikiem: OPEN otwiera, CLOSE trzeba TRZYMAĆ, aż lampka pokaże zamknięcie.
@@ -33,8 +33,8 @@ public partial class Systemy
     int seriaZostalo; double seriaZa, seriaOdstep; bool seriaUzbr;
     bool poprzKlucz, poprzSalwaBom, bomInit;
 
-    /// <summary>Prąd na dziobie: szyna i obwód G7 (przód kadłuba) mechanika.</summary>
-    public bool PradDziobu => Napiecie > 18 && Kabina.ObwodWl(K, 6);
+    /// <summary>Prąd na dziobie: szyna i MAIN BUS 6 (przód kadłuba) mechanika.</summary>
+    public bool PradDziobu => Napiecie > 18 && W("FE_SZ_PRZOD");
     public bool TablicaBomb => PradDziobu && K.Wl(i_("BOM_GLOWNY"));
     /// <summary>Interwałomierz właśnie zrzuca serię.</summary>
     public bool SeriaBomb => seriaZostalo > 0;
@@ -50,7 +50,7 @@ public partial class Systemy
     /// <summary>Czego brakuje do zrzutu kluczem albo z celownika („” = gotowe).</summary>
     public string BrakDoZrzutu(bool automat)
     {
-        if (!PradDziobu) return "prądu na dziobie (mechanik: szyna i obwód G7)";
+        if (!PradDziobu) return "prądu na dziobie (mechanik: MAIN BUS 6)";
         if (!K.Wl(i_("BOM_GLOWNY"))) return "MASTER ON";
         if (!K.Wl(i_(automat ? "BOM_AUTOMAT" : "BOM_RECZNY"))) return automat ? "BOMB RELEASE AUTO. ON" : "BOMB RELEASE MANUAL ON";
         if (!K.Wl(i_("BOM_ZAMKI"))) return "zamki UNLOCK (dźwignia w górę)";
@@ -110,7 +110,7 @@ public partial class Systemy
         // ---- klucz zrzutu ----
         if (klucz && !poprzKlucz)
         {
-            if (!PradDziobu) Melduj("bom_klucz", "Klucz zrzutu martwy — brak prądu na dziobie (mechanik: szyna i obwód G7).", 2);
+            if (!PradDziobu) Melduj("bom_klucz", "Klucz zrzutu martwy — brak prądu na dziobie (mechanik: MAIN BUS 6).", 2);
             else if (!K.Wl(i_("BOM_GLOWNY"))) Melduj("bom_test", "Klucz zrzutu sprawny (lampka FIRING KEY TEST). Do zrzutu włącz MASTER.", 4);
             else if (BrakDoZrzutu(false) is { Length: > 0 } brak) Melduj("bom_brak", $"Bombardier: bomba nie poszła — brak: {brak}.", 2);
             else if (DrzwiBomb < 0.85)
@@ -137,7 +137,7 @@ public partial class Systemy
         // ---- zrzut awaryjny bombardiera: wszystkie bomby, uzbrojone (par. 1f) ----
         if (salwa && !poprzSalwaBom)
         {
-            if (!PradDziobu) Melduj("bom_salwa", "Zrzut awaryjny bombardiera: brak prądu na dziobie (mechanik: szyna i obwód G7).", 2);
+            if (!PradDziobu) Melduj("bom_salwa", "Zrzut awaryjny bombardiera: brak prądu na dziobie (mechanik: MAIN BUS 6).", 2);
             else if (!K.Wl(i_("BOM_ZAMKI"))) Melduj("bom_salwa", "Zrzut awaryjny bombardiera: zamki zablokowane — dźwignia w górę (UNLOCK).", 2);
             else if (!K.Wl(i_("RYGIEL_BOMB"))) Melduj("bom_salwa", "Zrzut awaryjny bombardiera: piloci zablokowali wyrzutniki bomb — RACK LOCK w górę (tablica 18).", 2);
             else if (Bomby == 0) Melduj("bom_salwa", "Komory puste.", 2);

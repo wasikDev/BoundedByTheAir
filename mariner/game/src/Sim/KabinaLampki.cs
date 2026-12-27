@@ -1,7 +1,7 @@
 // Lampki na giętkim ramieniu przy stanowiskach radiooperatora i mechanika (prośba użytkownika 2026-12-21: „w środku ciemno,
 // radiooperator nie ma żadnej lampki”). Wzorem lampek stołowych z epoki (np. lampka typu C-4A/C-5A na wysięgniku): klosz na
 // giętkim ramieniu, wyłącznik z przyciemnianiem na kloszu. Położenie i typ — założenie gry (C), w AN 01-35ED-1 ich nie opisano.
-// Zasilanie: obwód G14 „oświetlenie tablicy mechanika i lampki stanowisk” (jak lampki nawigatora).
+// Zasilanie: obwód U3 „oświetlenie tablicy mechanika i lampki stanowisk” (jak lampki nawigatora).
 namespace Mariner.Sim;
 
 public static partial class Kabina

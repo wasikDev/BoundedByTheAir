@@ -973,9 +973,9 @@ public partial class Gra : Node3D
         if (rozgrzOdb > 0.001 && rozgrzOdb < 0.995)
             sb.Append($"LAMPY ODBIORNIKÓW {Radio.Pasek(rozgrzOdb)} grzeją się, ok. {(1 - rozgrzOdb) * 15:F0} s — szum narasta\n");
         if (sys.K.Wl(Kabina.I("GO9_ZAS")) && t[Tel.Go9Grzanie] < 0.99f)
-            sb.Append(t[Tel.Napiecie] > 18 && sys.K.Wl(Kabina.I("FE_RADIO")) && sys.K.Wl(Kabina.I("FE_SZYNA_11"))
+            sb.Append(t[Tel.Napiecie] > 18 && sys.K.Wl(Kabina.I("FE_RADIO")) && sys.K.Wl(Kabina.I("FE_SZ_NADAJNIK"))
                 ? $"LAMPY GO-9 {Radio.Pasek(t[Tel.Go9Grzanie])} grzeją się, ok. {(1 - t[Tel.Go9Grzanie]) * 30:F0} s — wysokie napięcie dopiero potem\n"
-                : "GO-9: brak zasilania (mechanik: RADIO POWER, szyna 11)\n");
+                : "GO-9: brak zasilania (mechanik: RADIO POWER i MAIN BUS 11)\n");
         if (rozgrzOdb > 0.001)
         {
             int st = (int)t[Tel.RadioStacja];
@@ -1010,9 +1010,9 @@ public partial class Gra : Node3D
     {
         var sb = new System.Text.StringBuilder();
         bool zas = sys.K.Wl(Kabina.I("RADAR_ZAS"));
-        bool prad = t[Tel.Napiecie] > 18 && sys.K.Wl(Kabina.I("FE_SZYNA_10"));
+        bool prad = t[Tel.Napiecie] > 18 && sys.K.Wl(Kabina.I("FE_SZ_RADAR"));
         float grz = t[Tel.RadarGrzanie];
-        if (zas && !prad) sb.Append("RADAR: brak zasilania (mechanik: szyna 10)\n");
+        if (zas && !prad) sb.Append("RADAR: brak zasilania (mechanik: MAIN BUS 5)\n");
         else if (zas && grz < 0.99f) sb.Append($"LAMPY RADARU {Radio.Pasek(grz)} grzeją się, ok. {(1 - grz) * 60:F0} s — ekran się rozjaśnia, OPERATE zadziała po nagrzaniu\n");
         else if (zas && !sys.K.Wl(Kabina.I("RADAR_NAD"))) sb.Append("RADAR nagrzany — STANDBY (przełącz na OPERATE)\n");
         if (zas && grz > 0.3f)
@@ -1412,7 +1412,7 @@ public partial class Gra : Node3D
             else if (zrzut != "" && czasGry > czekaj && kameraSwiatNr >= kameraSwiat.Count && (kameraSwiat.Count == 0 || pomN >= 3))
             {
                 if (DisplayServer.GetName() != "headless") GetViewport().GetTexture().GetImage().SavePng(zrzut);   // headless: tylko wypis (próby sieci)
-                GD.Print($"KABINA {string.Join(" ", new[] { "PRZEP_L", "KLAPY", "ZAP_L", "SWIATLA_3", "KURS_AP", "RADAR_ZAS", "GO9_ZAS", "FE_SZYNA_10" }.Select(id => id + "=" + sys.K.W[Kabina.I(id)].ToString("F2", System.Globalization.CultureInfo.InvariantCulture)))}");
+                GD.Print($"KABINA {string.Join(" ", new[] { "PRZEP_L", "KLAPY", "ZAP_L", "SWIATLA_3", "KURS_AP", "RADAR_ZAS", "GO9_ZAS", "FE_SZ_RADAR" }.Select(id => id + "=" + sys.K.W[Kabina.I(id)].ToString("F2", System.Globalization.CultureInfo.InvariantCulture)))}");
                 GD.Print($"KM yaw={ja.Yaw:F2} {string.Join(" ", strz.St.Values.Select(k => $"{k.Klucz}:moja={k.Moja},gotowa={k.Gotowa},spust={k.Spust},wystrz={k.Km.Wystrzelone},az={k.Az:F2},el={k.El:F2}"))} pociskow={strz.Pociskow} smug={strz.Smug} dziury={dziury.Count} instalacje={string.Join(",", sys.Instalacje.Select(i => i.Zycie.ToString("F2")))}");
                 GD.Print($"PILOT_BOT steruje={boty.Pilot.Steruje} wys={sim.Poz.Y:F0} ias={sim.IasKt:F0} vy={sim.Vy:F1} boty=[{string.Join(",", boty.Aktywne)}]");
                 GD.Print($"POMIAR gpu_ms={pomGpu / Math.Max(1, pomN):F1} cpu_ms={pomCpu / Math.Max(1, pomN):F1} n={pomN}");
@@ -1660,7 +1660,7 @@ public partial class Gra : Node3D
         wyspy.Budynki.Aktualizuj(BazaLadowa.Lokalnie(kamSw), ostatniaTel, czas, tel.Length > Tel.Zegar ? tel[Tel.Zegar] : sys.Zegar, swiat.Adaptacja, MowiOficer, czasGry);
         LodzieInnych((float)delta);   // GraRejs.cs
         RysujSpadochrony(delta);   // GraSpadochron.cs
-        flary.Aktualizuj(sys.K, ostatniaTel, poz, vSam, poczatek, delta, czas);   // zrzut flar (pulpit 22, obwód 28-22 G13)
+        flary.Aktualizuj(sys.K, ostatniaTel, poz, vSam, poczatek, delta, czas);   // zrzut flar (pulpit 22, obwód U9)
         if (flary.Komunikat != null) { if (siec.JestHostem || siec.Gracze.Count <= 1) siec.WyslijMeldunek(flary.Komunikat); flary.Komunikat = null; }
         wiz.KomoryAktualizuj(ostatniaTel);
         uzbrWiz.Aktualizuj(ostatniaTel, poz, q, sim.SrodekMasyModelu, vSam, poczatek, delta, czas);
@@ -1750,7 +1750,7 @@ public partial class Gra : Node3D
     {
         var d = Kabina.Def[idx];
         float v = sys.K.W[idx];
-        if (d.Rodzaj == RodzajEl.Chwilowy) { UstawElement(idx, krok > 0 ? 1 : 0); return; }
+        if (d.Rodzaj == RodzajEl.Chwilowy && (d.Oslona == "" || sys.K.W[Kabina.I(d.Oslona)] > 0.5f || krok <= 0)) { UstawElement(idx, krok > 0 ? 1 : 0); return; }
         if (d.Rodzaj == RodzajEl.Ciagly)
         {
             float zakres = d.Max - d.Min;
@@ -2282,7 +2282,7 @@ public partial class Gra : Node3D
             if (!kb.Pressed && sprezynowy >= 0 && kb.ButtonIndex is MouseButton.Left or MouseButton.Right)
             {   // przełącznik ze sprężyną (MANUAL zbiornika skrzydła): po puszczeniu wraca
                 var ds = Kabina.Def[sprezynowy];
-                if (sys.K.Poz(sprezynowy) == ds.Sprezyna) UstawElement(sprezynowy, ds.SprezynaDo);
+                if (ds.Sprezyna < 0 || sys.K.Poz(sprezynowy) == ds.Sprezyna) UstawElement(sprezynowy, ds.SprezynaDo);
                 sprezynowy = -1;
             }
             if (kb.ButtonIndex == MouseButton.Left && !kb.Pressed && przeciagany >= 0)
@@ -2294,7 +2294,7 @@ public partial class Gra : Node3D
             {
                 var d = Kabina.Def[celEl];
                 if (KlikKuchni(d.Id, kb.ButtonIndex)) return;
-                if (d.Sprezyna >= 0 && kb.ButtonIndex is MouseButton.Left or MouseButton.Right) sprezynowy = celEl;
+                if (d.MaSprezyne && kb.ButtonIndex is MouseButton.Left or MouseButton.Right) sprezynowy = celEl;
                 if (kb.ButtonIndex == MouseButton.Left)
                 {
                     if (celEl == IOgien) GasnicaOdruch();

@@ -34,7 +34,7 @@ Radarzysta siedzi przy lewej burcie (x −0,75, s 4,87), twarzą do przodu.
 
 ## Obsługa
 
-1. Zasilanie: wyłącznik szyny 10 „radar” u mechanika (rys. 28-15).
+1. Zasilanie: wyłącznik radaru MAIN BUS 5 u mechanika.
 2. Skrzynka sterowania: **POWER** (żarzenie, ok. 60 s rozgrzewania), **TRANSMITTER** STAND-BY/OPERATE,
    **ANTENNA** STOP/ROTATE (6 obr/min), **FUNCTION** SEARCH/BEACON.
 3. Wskaźnik: **RANGE** 5 / 20 / 50 / 100 Mm, **INTENSITY**, **FOCUS**, **RANGE MARKS** i **MARKER INT.**

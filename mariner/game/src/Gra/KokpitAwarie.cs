@@ -25,9 +25,6 @@ public partial class Kokpit
         ["POMPA_PAL_RECZNA"] = (Array.Empty<Ruch>(), "AW_POMPA_DZWIGNIA", 0.08f),
         ["KLAPY_KORBA"] = (Array.Empty<Ruch>(), "AW_KORBA", 0.10f),
         ["KLAPY_KORBA_KREC"] = (Array.Empty<Ruch>(), "AW_PRZEKLADNIA", 0.12f),
-        ["FE_ZRZUT_SR"] = (new[] { new Ruch("AW_ZRZUT_SR", new Vector3(1, 0, 0), false, new[] { 0f, -80f }) }, "", 0.012f),
-        ["FE_ZRZUT_TYL"] = (new[] { new Ruch("AW_ZRZUT_TYL", new Vector3(1, 0, 0), false, new[] { 0f, -80f }) }, "", 0.012f),
-        ["FE_ODLODZ_SKRZ"] = (new[] { new Ruch("AW_ODLODZ", new Vector3(1, 0, 0), false, new[] { 0f, -80f }) }, "", 0.012f),
         ["FE_CO2"] = (new[] { new Ruch("AW_CO2", new Vector3(0, 0, 1), true, new[] { 0f, 0.08f }) }, "", 0.03f),
         ["RADIO_LAMPY"] = (Array.Empty<Ruch>(), "AW_LAMPY", 0.15f),
         ["PODKLADKA_L"] = (Array.Empty<Ruch>(), "AW_PODKLADKA_L", 0.17f),
@@ -58,6 +55,39 @@ public partial class Kokpit
         if (nazwa != "") mi.Name = nazwa;
         parent.AddChild(mi);
         return mi;
+    }
+
+    /// <summary>Farba z modelu kokpitu (te same mapy co tablice), a bez niej zwykły materiał.</summary>
+    Material FarbaKokpitu(string nazwa, Material zapas)
+    {
+        foreach (var wezel in new[] { "KOKPIT_BAZA", "KOKPIT_DETAL" })
+            if (FindChild(wezel, true, false) is MeshInstance3D { Mesh: { } mesh })
+                for (int s = 0; s < mesh.GetSurfaceCount(); s++)
+                    if (mesh.SurfaceGetMaterial(s) is { } m && m.ResourceName == nazwa) return m;
+        return zapas;
+    }
+
+    /// <summary>Rączka CO₂ na drzwiczkach pod tablicą elektryczną: płytka na śrubach, kołnierz, trzpień i czerwony uchwyt T. Kształt i podpis zgadnięte.</summary>
+    void ZbudujRaczkeCo2(Node3D plyta)
+    {
+        Material emalia = FarbaKokpitu("KP_enamel", Mat(new Color(0.06f, 0.06f, 0.06f), 0.6f, 0.5f)), stal = FarbaKokpitu("KP_steel", Mat(new Color(0.55f, 0.56f, 0.58f), 0.8f, 0.35f)),
+            czerwony = FarbaKokpitu("KP_scarlet", Mat(new Color(0.62f, 0.06f, 0.04f), 0.4f, 0.4f));
+        const float Y = -0.006f;   // środek rączki: niżej od środka płytki, nad nią podpis
+        var bok = new Vector3(90, 0, 0);   // oś walca wzdłuż ciągnięcia
+        Bryla(plyta, new BoxMesh { Size = new Vector3(0.150f, 0.078f, 0.002f) }, stal, new Vector3(0, 0, -0.004f));   // jaśniejszy rant pod płytką
+        Bryla(plyta, new BoxMesh { Size = new Vector3(0.146f, 0.074f, 0.004f) }, emalia, new Vector3(0, 0, -0.002f));
+        foreach (float x in new[] { -0.065f, 0.065f })
+            foreach (float y in new[] { -0.029f, 0.029f })
+            {
+                Bryla(plyta, new CylinderMesh { TopRadius = 0.0032f, BottomRadius = 0.004f, Height = 0.002f, RadialSegments = 14 }, stal, new Vector3(x, y, 0.001f), bok);
+                Bryla(plyta, new BoxMesh { Size = new Vector3(0.0058f, 0.0009f, 0.0004f) }, emalia, new Vector3(x, y, 0.0021f), new Vector3(0, 0, 25 + 900 * (x + y)));
+            }
+        Bryla(plyta, new CylinderMesh { TopRadius = 0.011f, BottomRadius = 0.014f, Height = 0.006f, RadialSegments = 24 }, stal, new Vector3(0, Y, 0.003f), bok);
+        plyta.AddChild(new Label3D { Text = "CO₂  PULL", FontSize = 64, OutlineSize = 0, PixelSize = 0.013f / 64, Shaded = true, Modulate = new Color(0.90f, 0.87f, 0.78f), Position = new Vector3(0, 0.023f, 0.0008f), DoubleSided = false });
+        var co2 = Wezel("AW_CO2", new Vector3(0, Y, 0.01f), plyta);
+        Bryla(co2, new CylinderMesh { TopRadius = 0.004f, BottomRadius = 0.004f, Height = 0.030f, RadialSegments = 14 }, stal, new Vector3(0, 0, 0.011f), bok);
+        Bryla(co2, new CylinderMesh { TopRadius = 0.0085f, BottomRadius = 0.006f, Height = 0.010f, RadialSegments = 18 }, czerwony, new Vector3(0, 0, 0.021f), bok);
+        Bryla(co2, new CapsuleMesh { Radius = 0.0085f, Height = 0.088f, RadialSegments = 18, Rings = 5 }, czerwony, new Vector3(0, 0, 0.030f), new Vector3(0, 0, 90));
     }
 
     Node3D Wezel(string nazwa, Vector3 poz, Node? parent = null)
@@ -175,20 +205,10 @@ public partial class Kokpit
 
         PrzedzialyDrobne(zielen, stal);
 
-        // płytka zrzutu paliwa, odladzaczy i rączka CO₂ pod tablicą przełączników mechanika (tablica patrzy do przodu, −s)
-        var plyta = Wezel("AW_PLYTA_FE", new Vector3(0.42f, 2.90f, 6.925f));
-        plyta.RotationDegrees = new Vector3(0, 180, 0);
-        Bryla(plyta, new BoxMesh { Size = new Vector3(0.16f, 0.16f, 0.012f) }, czarny, Vector3.Zero);
-        string[] dzw = { "AW_ZRZUT_SR", "AW_ZRZUT_TYL", "AW_ODLODZ" };
-        for (int i = 0; i < 3; i++)
-        {
-            var d = Wezel(dzw[i], new Vector3(-0.045f + 0.045f * i, 0.04f, 0.01f), plyta);
-            Bryla(d, new CylinderMesh { TopRadius = 0.003f, BottomRadius = 0.004f, Height = 0.025f, RadialSegments = 8 }, stal, new Vector3(0, 0.012f, 0));
-            if (i < 2) Bryla(plyta, new BoxMesh { Size = new Vector3(0.028f, 0.035f, 0.004f) }, czerwony, new Vector3(-0.045f + 0.045f * i, 0.04f, 0.008f));   // osłonka JETTISON
-        }
-        var co2 = Wezel("AW_CO2", new Vector3(0.0f, -0.045f, 0.01f), plyta);
-        Bryla(co2, new BoxMesh { Size = new Vector3(0.09f, 0.018f, 0.018f) }, czerwony, new Vector3(0, 0, 0.03f));
-        Bryla(co2, new CylinderMesh { TopRadius = 0.004f, BottomRadius = 0.004f, Height = 0.03f, RadialSegments = 8 }, stal, new Vector3(0, 0, 0.015f), new Vector3(90, 0, 0));
+        // rączka CO₂ na klapie pod tablicą elektryczną mechanika, między tabliczką MAIN BUS a żebrami; klapa jest skręcona o 9° jak tablica
+        var plyta = Wezel("AW_PLYTA_FE", new Vector3(0.4154f, 2.7450f, 7.0031f));
+        plyta.RotationDegrees = new Vector3(0, 171, 0);
+        ZbudujRaczkeCo2(plyta);
 
         // skrzynka lamp zapasowych na szafie GO-9 (do 2026-12-25 na podłodze, wewnątrz nowego modelu szafy); miejsce: ocena
         var lampy = Wezel("AW_LAMPY", new Vector3(0.93f, 3.28f, 5.91f));

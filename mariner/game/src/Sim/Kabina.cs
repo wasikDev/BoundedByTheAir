@@ -26,7 +26,8 @@ public class DefEl
     public bool Nieaktywny;            // tylko się przełącza (i pobiera prąd), bez działania w świecie — na razie
     public string Oslona = "";         // id osłony, która musi być podniesiona (feather, zrzut torped, flary)
     public int Sprezyna = -1;          // stan, z którego sprężyna wraca po puszczeniu przycisku myszy (np. MANUAL przełącznika zbiornika)
-    public int SprezynaDo = -1;        // …do tego stanu
+    public int SprezynaDo = -1;        // …do tego stanu (Sprezyna = −1, a SprezynaDo podane: wraca z każdego stanu)
+    public bool MaSprezyne => SprezynaDo >= 0;
     public string Stanowisko = "pilot"; // pilot / mechanik / … (do opisu i testów)
     public int N => Stany.Length;
 }
@@ -213,7 +214,7 @@ public class StanKabiny
     public float this[string id] => W[Kabina.I(id)];
     public float Wart(int i) => W[i];
     public int Poz(int i) => (int)Math.Round(W[i]);
-    /// <summary>Włączony i zasilony: przełącznik za wyłącznikiem obwodu (28-22) działa tylko przy włączonym obwodzie.</summary>
+    /// <summary>Włączony i zasilony: przełącznik za wyłącznikiem obwodu (tablica 22) działa tylko przy włączonym obwodzie.</summary>
     public bool Wl(int i) => W[i] > 0.5f && (i >= Kabina.ObwodElementu.Length || Kabina.ObwodElementu[i] < 0 || W[Kabina.ObwodElementu[i]] > 0.5f);
 
     /// <summary>Ustaw z ograniczeniem do zakresu; zwraca true, jeśli coś się zmieniło.</summary>

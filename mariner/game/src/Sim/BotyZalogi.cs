@@ -209,6 +209,9 @@ public partial class BotyZalogi
         var r = ListaRozruchu.RuchRozruchu("engineer", y.K, w);
         for (int p = 0; p < 2; p++)   // lista rozruchu chce zawór SERVICE TANK i rozrusznik — nie przy ogniu
             if (y.PozarSilnika[p] > 0 && (r.Akcja == (p == 0 ? "rozruch_L" : "rozruch_P") || r.Element == Kabina.I(p == 0 ? "FE_PAL_SIL_L" : "FE_PAL_SIL_P"))) return false;
+        if (r.Element == Kabina.I("FE_INWERTER") && y.Awarie.Contains(Awaria.Przetwornica)) return Obejscia(y);   // przetwornica odpoczywa
+        for (int p = 0; p < 2; p++)   // padła pompa silnikowa: zostaje HULL TANK (SystemyMechanik.cs), lista chciałaby SERVICE TANK
+            if (y.Awarie.Contains(p == 0 ? Awaria.PompaPaliwaL : Awaria.PompaPaliwaP) && r.Element == Kabina.I(p == 0 ? "FE_PAL_SIL_L" : "FE_PAL_SIL_P")) return Obejscia(y);
         for (int p = 0; p < 2; p++)   // zatarty silnik nie ruszy: bez prób i meldunku co kilka sekund
             if (s.Silniki[p].Zatarty && r.Akcja == (p == 0 ? "rozruch_L" : "rozruch_P")) return false;
         if (Ustaw(y, r)) return true;
@@ -233,10 +236,10 @@ public partial class BotyZalogi
     /// Pompy paliwa i przetłaczające obsługuje mechanik komputerowy (SystemyMechanik.cs); tu przetwornica i iskrowniki.</summary>
     bool Obejscia(Systemy y)
     {
-        if (y.Awarie.Contains(Awaria.Przetwornica) && y.K.Poz(Kabina.I("FE_INWERTER_WYB")) == 0)
-        {
-            y.K.Ustaw(Kabina.I("FE_INWERTER_WYB"), 1);
-            y.Meldunki.Add("Mechanik: przetwornica główna padła — przełączam na SPARE.");
+        if (y.Awarie.Contains(Awaria.Przetwornica) && y.K.Poz(Kabina.I("FE_INWERTER")) == 1)
+        {   // po PrzerwaPrzetwornicy s awaria mija, wtedy lista rozruchu sama włącza INVERTER z powrotem
+            y.K.Ustaw(Kabina.I("FE_INWERTER"), 0);
+            y.Meldunki.Add("Mechanik: przetwornica padła — wyłączam ją na chwilę i spróbuję jeszcze raz.");
             return true;
         }
         for (int p = 0; p < 2; p++)
