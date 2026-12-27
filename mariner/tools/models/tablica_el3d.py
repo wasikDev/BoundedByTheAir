@@ -3,7 +3,7 @@
 
     python3 tablica_el3d.py PBM3D_TABLICA_EL3D.glb ../../game/assets
 
-1. Ze STATION_FE.glb wycina starą tablicę (układ PBM-5, węzły PIV_FE_SW_*). Drugi przebieg niczego już nie wycina.
+1. Ze STATION_FE.glb wycina starą tablicę (układ PBM-5, węzły PIV_FE_SW_*) i górny uchwyt klapy pod nią (miejsce na rączkę CO₂). Drugi przebieg niczego już nie wycina.
 2. Zapisuje assets/stanowiska/TABLICA_EL3D.glb:
    - osie dźwigni, gałek i wskazówek dostają układ jak reszta stanowiska: lokalne X w lewo patrzącego, Y w górę, Z w głąb tablicy
      (obrót + wokół X podnosi dźwignię, obrót + wokół Z = zgodnie z zegarem dla patrzącego);
@@ -141,10 +141,18 @@ def tablica(zrodlo, wyj):
     print("tablica:", len(wezly), "węzłów,", sum(len(z2) for t in b.t.values() for z2 in [np.vstack([x[2] for x in t])]), "trójkątów dodanych")
 
 
+def uchwyt_klapy(c):
+    """Środki ścian górnego uchwytu klapy MAIN BUS pod tablicą (klapa skręcona o 9°): w tym miejscu gra wiesza rączkę CO₂ (KokpitAwarie.cs)."""
+    dx, y, dz = c[:, 0] - .4145, c[:, 1], c[:, 2] - 7.009; przed = .156 * dx - .988 * dz; bok = -.988 * dx - .156 * dz
+    return (abs(bok) < .075) & (abs(y - 2.745) < .03) & (przed > .0004) & (przed < .06)
+
+
 def wytnij_stara(plik):
     """STATION_FE.glb bez starej tablicy przełączników: ściany w pudle tablicy i węzły PIV_FE_SW_*."""
     z, w = Glb(plik), Pisarz(); g = z.g
-    if not any(n["name"].startswith("PIV_FE_SW_") for n in g["nodes"]): print("STATION_FE: stara tablica już wycięta"); return
+    uchwyt = any(uchwyt_klapy(z.akc(q["attributes"]["POSITION"])[z.akc(q["indices"]).reshape(-1, 3)].mean(1)).any()
+                 for n in g["nodes"] if n["name"] in ("STATION_FE_BAZA", "STATION_FE_DETAL") for q in g["meshes"][n["mesh"]]["primitives"])
+    if not uchwyt and not any(n["name"].startswith("PIV_FE_SW_") for n in g["nodes"]): print("STATION_FE: stara tablica już wycięta"); return
     nowy = {}; zostaje = []; usuniete = 0
     for i, n in enumerate(g["nodes"]):
         if not n["name"].startswith("PIV_FE_SW_"): nowy[i] = len(zostaje); zostaje.append(n)
@@ -158,7 +166,7 @@ def wytnij_stara(plik):
             I = z.akc(q["indices"]).reshape(-1, 3); A = {k: z.akc(i) for k, i in q["attributes"].items()}
             if n["name"] in ("STATION_FE_BAZA", "STATION_FE_DETAL"):
                 assert "translation" not in n and "matrix" not in n
-                x, y, s = A["POSITION"][I].mean(1).T; w_pudle = (x > .25) & (x < .60) & (y > 2.93) & (y < 3.665) & (s > 6.85) & (s < 7.0)
+                c = A["POSITION"][I].mean(1); x, y, s = c.T; w_pudle = uchwyt_klapy(c) | (x > .25) & (x < .60) & (y > 2.93) & (y < 3.665) & (s > 6.85) & (s < 7.0)
                 usuniete += w_pudle.sum(); I = I[~w_pudle]
             if not len(I): continue
             u, J = np.unique(I, return_inverse=True); at = {}
