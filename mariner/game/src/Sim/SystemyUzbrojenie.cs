@@ -150,6 +150,17 @@ public partial class Systemy
         else if (CelUszkodzenie > 0.3) Misja.CelKt = Math.Min(Misja.CelKt, 4);
     }
 
+    /// <summary>Ładunek z komory urwanej gondoli przepada razem z nią.</summary>
+    void BombyPrzepadly(int strona, Samolot s)
+    {
+        for (int b = strona; b < 4; b += 2) if (BombaJest[b]) { BombaJest[b] = false; s.Masa -= MasaBombyKg; zrzuconaMasa += MasaBombyKg; }
+    }
+
+    void TorpedaPrzepadla(int strona, Samolot s)
+    {
+        if (Torpedy[strona].Stan == 1) { Torpedy[strona].Stan = 0; s.Masa -= MasaTorpedyKg; zrzuconaMasa += MasaTorpedyKg; }
+    }
+
     /// <summary>Ogień dochodzi do komór amunicyjnych kilka sekund po rozstrzygającym trafieniu (zgadnięte: szansa i czas).</summary>
     const double SzansaMagazynu = 0.65;
     double magazynZa = -1;

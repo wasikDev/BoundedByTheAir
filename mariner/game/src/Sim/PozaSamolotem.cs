@@ -98,6 +98,7 @@ public class PozaSamolotem
     public W3 V;                 // świat, m/s
     public bool PrzyKrawedzi;    // dalej jest krawędź (podpowiedź: skok)
     public double Plusk;         // m/s, uderzenie o wodę w tej klatce (0 = nie było)
+    public Func<W3, bool>? Brak;   // czy tej części samolotu już nie ma (urwane skrzydło)
     public bool Zrzucony;        // w tej klatce samolot ruszył i zrzucił stojącego
     public double Droga;         // m przebyte w tej klatce (kroki, ruchy pływaka)
     public Func<double, double> Ugiecie = _ => 0;   // ugięcie skrzydła w x, m
@@ -259,7 +260,7 @@ public class PozaSamolotem
             var k = ruch.Dl > 0.1 ? ruch * (1 / ruch.Dl) : W3.Zero;
             S = Stan.Spada; zGory = Linka = false; CzasOtwarcia = 0; V = r.V + r.Q.Obroc(k * SkokPrzod) + new W3(0, SkokGora, 0);
         }
-        else if (Zrywa(r.V)) { Zerwij(r); Zrzucony = true; }
+        else if (Zrywa(r.V) || Brak?.Invoke(M) == true) { Zerwij(r); Zrzucony = true; }   // także razem z urwanym skrzydłem
         else if (Swiat.Y < woda(Swiat.X, Swiat.Z) - 0.6) Wpadl(woda);   // samolot tonie albo końcówka skrzydła pod wodą
     }
 

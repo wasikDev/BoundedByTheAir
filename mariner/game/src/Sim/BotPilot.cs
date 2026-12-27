@@ -138,9 +138,10 @@ public class BotPilot
         celVy = Math.Min(celVy, (s.IasKt - (CelIas - 12)) * 0.4);   // za wolno: prędkość ważniejsza od wysokości
         if (!y.Dziala[0] && !y.Dziala[1]) celVy = Math.Clamp(-5.5 + (s.IasKt - VSzybowania) * 0.4, -12, 0);   // szybowanie: opadanie ustala prędkość, a nie wysokość
         // blisko przeciągnięcia: najpierw skrzydła poziomo (mniej potrzebnej siły nośnej), potem oddaje wysokość za prędkość
-        celPrzech *= Math.Clamp((AlfaMax - s.Alfa) / (AlfaMax - AlfaOstroznie), 0, 1);
+        double alfa = s.Alfa / s.WzrostAlfy;   // krótsze skrzydło (urwane) leci i przeciąga przy większym kącie
+        celPrzech *= Math.Clamp((AlfaMax - alfa) / (AlfaMax - AlfaOstroznie), 0, 1);
         if (jeden) celPrzech = Math.Clamp(celPrzech, -PrzechylJeden, PrzechylJeden);
-        if (s.Alfa > AlfaMax) celVy = Math.Min(celVy, -(s.Alfa - AlfaMax) / Jedn.Deg * 2);
+        if (alfa > AlfaMax) celVy = Math.Min(celVy, -(alfa - AlfaMax) / Jedn.Deg * 2);
         double h = s.WysNadWoda;
         if (h < 60 && celVy < 0) celVy = Math.Max(celVy, -0.5 - h * 0.1);      // wyrównanie nad wodą
         if (h < 60) celPrzech = Math.Clamp(celPrzech, -h / 60 * PrzechylMax, h / 60 * PrzechylMax);
@@ -239,7 +240,7 @@ public class BotPilot
         double eV = CelIas - s.IasKt, dV = Math.Clamp(0.008 * eV - 0.06 * (s.IasKt - calkaV) * (calkaV > 0 ? 1 : 0), -0.05, 0.05);
         if (bezWys && !y.ApWlaczony) dV = Math.Clamp(0.004 * (celVyT - s.Vy) - 0.08 * (s.Vy - vyPop) - 0.004 * Math.Max(0, s.IasKt - 170), -0.05, 0.05);   // więcej gazu zadziera nos: tłumi falowanie zmianą wznoszenia, nie prędkością
         calkaV = s.IasKt; vyPop = s.Vy;
-        double max = y.Dziala[0] && y.Dziala[1] ? GazMax : 1;
+        double max = y.Dziala[0] && y.Dziala[1] && !s.Urwane[0] && !s.Urwane[1] ? GazMax : 1;   // bez kawałka skrzydła też potrzebna cała moc
         for (int i = 0; i < 2; i++)
         {
             string id = i == 0 ? "PRZEP_L" : "PRZEP_P";
@@ -254,7 +255,7 @@ public class BotPilot
                 }
                 continue;
             }
-            // na jednym silniku daje pełny gaz, ale po niecałych 5 min, gdy ma zapas wysokości, schodzi z mocy startowej (SystemyLimitySilnika.cs)
+            // na jednym silniku albo bez kawałka skrzydła daje pełny gaz, ale po niecałych 5 min, gdy ma zapas wysokości, schodzi z mocy startowej (SystemyLimitySilnika.cs)
             double maxI = y.CzasMocyStartowej[i] > Systemy.LimitMocyStartowej - 20 && s.WysNadWoda > ZapasWysokosci ? Math.Min(max, GazMax) : max;
             Daj(id, Math.Clamp(y.K.Wart(Kabina.I(id)) + dV, 0.1, maxI), 0.002);
             double g = y.K.Wart(Kabina.I(id));

@@ -132,6 +132,9 @@ public class Silnik
         if (OmegaSmigla < 0) OmegaSmigla = 0;
     }
 
+    /// <summary>Silnika nie ma: odleciał z całym skrzydłem.</summary>
+    public void Odpadl() { OmegaSmigla = CiagN = MomentSmigla = MocW = ZuzycieKgS = PredkoscIndukowana = 0; Mp = 0; Pracuje = false; }
+
     static double ClLopaty(double a)
     {
         double lin = 5.7 * a;

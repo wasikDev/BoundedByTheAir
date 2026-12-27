@@ -20,6 +20,7 @@
 //   piorun=m,stopnie[,typ[,nr]]  w pogodzie „burza”: wyładowanie stoi w szczycie błysku tyle m od kamery, stopnie w prawo od kursu
 //       (typ 0 do wody, 1 pod chmurą, 2 w chmurze; nr = inny kształt)
 //   lot=stopy[,węzły]  1 s przed ujęciem samolot leci na tej wysokości (w burzy podstawa chmur jest na 300 m: wyżej nie pada)
+//   urwij=cale,silnik_p,…  0,5 s przed ujęciem odpadają te części (Gra.UrwijCzesci); lot= tuż przed tym naprawia samolot
 //   ulewa=1  razem z lot=: w najbliższym miejscu, gdzie mocno pada
 //   front=cel,postep  zmiana pogody z układu startowego w „cel” (0–3) zatrzymana na tym postępie 0..1 (Pogoda.ProbaFrontu); kurs samolotu: na front
 //   osmol=0..1[,0..1]  osmolenie lewej i prawej osłony silnika (Systemy.Osmolenie)   osl_dziury=ile  tyle wyrw 20 mm w lewej osłonie od strony kadłuba (ujemne: od zewnątrz)
@@ -101,6 +102,7 @@ public partial class Gra
                 for (int i = 0; i < 1200 && Sim.Pogoda.Deszcz(lx, lz, czasGry) < 0.9; i++) { double a = i * 2.4, r = 400 * Math.Sqrt(i); lx = sim.Poz.X + r * Math.Cos(a); lz = sim.Poz.Z + r * Math.Sin(a); }
             sim.UstawWPowietrzu(new W3(lx, v[0] * Jedn.Ft, lz), Sim.Pogoda.WiatrZ * Jedn.Deg, v.Length > 1 ? v[1] : 140); prevPoz = sim.Poz; prevQ = sim.Q;
         }
+        if (u.P.TryGetValue("urwij", out var ur) && u != ujecieUrwijOst && czasGry >= u.Czas - 0.5) { ujecieUrwijOst = u; UrwijCzesci(ur); }
         if (u.P.TryGetValue("front", out var fr))
         {
             var v = Liczby(fr);
@@ -165,7 +167,7 @@ public partial class Gra
         }
     }
 
-    bool ujecieWpadl; Ujecie? ujecieDolotOst, ujecieLotOst, ujecieRozpryskOst, ujecieNasOst, ujecieOslOst, ujecieTrafOst, ujecieAwarieOst; Ujecie? ujecieWodaOst; int ujecieWodaNr, ujecieNasNr;
+    bool ujecieWpadl; Ujecie? ujecieDolotOst, ujecieLotOst, ujecieUrwijOst, ujecieRozpryskOst, ujecieNasOst, ujecieOslOst, ujecieTrafOst, ujecieAwarieOst; Ujecie? ujecieWodaOst; int ujecieWodaNr, ujecieNasNr;
     W3 ujecieWybuch; Ujecie? ujecieWybuchOst; float[]? ujecieOkret; int ujecieWybuchNr, ujecieWybuchRodzaj;
     /// <summary>Podstawia pierwszego Zero w telemetrii do rysowania (tylko obraz, symulacja bez zmian).</summary>
     float[] TelUjeciaWalki(float[] t, W3 poz, Kw q)

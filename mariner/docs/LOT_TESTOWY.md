@@ -63,6 +63,18 @@ Test `przeglad` pilnuje poprawionych błędów:
   a masa urwanej części pochodzi z tego samego rozkładu co ugięcie skrzydła; pływak odejmowany jest raz, razem z oporem.
 - Sam ciężar nie obraca już samolotu, któremu odpadła część: moment od przesuniętego środka masy biorą siły powietrza i wody.
 - Urwane skrzydło nie zahacza o wodę w miejscu dawnej końcówki.
+- Lot po urwaniu skrzydeł (2026-12-26): opór i siła nośna liczą się z rozpiętości, która została (bez obu połówek wydłużenie 4,7 zamiast 9,9),
+  a każdy poszarpany koniec dodaje 0,6 m² oporu. Przy 50 000 lb bez obu połówek pełna moc daje ok. +70 ft/min (było +1070), 85% gazu ok. −270 ft/min;
+  przy 42 000–44 000 lb samolot utrzyma wysokość dopiero blisko pełnego gazu. Całe skrzydło liczy się dokładnie jak wcześniej.
+  Zgadnięte: opór złomu 0,6 m² i sprawność kikuta 0,65 (całe 0,8), dobrane tak, żeby pełna moc ledwo wystarczała. Pomiary: `zlom_lot_tabela`, `zlom_lot_bot`.
+- Odpadanie całych części (2026-12-26): skrzydło przy kadłubie razem z silnikiem (`Samolot.Urwij(strona, true)`), statecznik pionowy (`UrwijStatecznik`),
+  połowa poziomego razem z pionowym (`UrwijPoziom`), silnik na przegrodzie ogniowej albo z całą gondolą (`UrwijSilnik(strona, gondola)`). Zdarzenie `CzescOderwana`, maska `Braki`, punkt „czy jeszcze jest”: `Brak(p)`.
+  Kiedy: skrzydło pęka przy kadłubie, gdy najbardziej postrzelany jest odcinek bliżej kadłuba, po 60 s pełnego pożaru silnika i po wybuchu oparów w kadłubie; silnik odpada po 35 s pełnego pożaru,
+  po ok. 6 trafieniach 20 mm w jego łoże albo gdy piasta wejdzie pod wodę szybciej niż 80 kt (od 120 kt cała gondola, z ostrzału po ok. 8 trafieniach w jej tył);
+  usterzenie, gdy ostrzał zniszczy odcinek (ok. 4 trafień 20 mm) albo siła przekroczy to, co zostało z 60 kN (poziome) i 62 kN (pionowe) na stronę. Nieuszkodzone zostaje na miejscu do 240 kt (największe z prób 46 i 49 kN, `zlom_lot_ogon`).
+  Pociski 7,7 mm i odłamki granatów same nie urywają żadnej z tych części (user 2026-12-27): osłabiają odcinek najwyżej do połowy (zgadnięte).
+  Razem z częścią znika to, co w niej było: silnik i jego ogień, paliwo skrzydła, bomby i torpeda z komory, światła. Zgadnięte: wszystkie progi, masy (silnik 1450, gondola 450, statecznik 110, poziome 190 kg na stronę), opór przegrody 0,9 m², wnętrze złomu (model `BRK_*` od GPT, `assets/samolot/PBM3D_BRK.glb`, podmiana w `Gra/ZlomWizual.cs`).
+  Próba w grze: Esc → „Test: urwij kolejną część”.
 - Skrzydło na ujemnym kącie ma mniejszą największą siłę nośną niż na dodatnim (0,67) i klapy jej nie zwiększają.
 - Przy kołowaniu wypuszczone klapy zasłaniają stery kierunku (AN 01-35ED-1, sekcja II § 8b).
 
@@ -81,7 +93,7 @@ Wartości przyjęte, bez pomiaru PBM: 0,67 (typowe dla profili NACA 230xx), zani
 | Vne (`Samolot.VneKt`) | 210 kt do 52 000 lb, 205 przy 54 000, 195 przy 56 000; flatter dalej przy 1,25 × | AN 01-35ED-1 § 17 |
 | Klapy | niszczą się powyżej 110 kt: 115 kt po ok. 6 s, 125 kt po ok. 2 s | limit 108–110 kt z instrukcji, czasy zgadnięte |
 | Zadzieranie po dodaniu gazu (`EpsMocy`) | klapy 20°, pełna moc, 100 kt: ster o ok. 7–8° niżej niż bez mocy; bez klap w przelocie prawie nic | instrukcja: po oderwaniu trymer ok. 5° w dół; wielkość dobrana |
-| Trafienia (`Samolot.Postrzel`) | pas skrzydła traci do 50% siły nośnej i do 80% wytrzymałości (całe skrzydło najmniej 35%), usterzenie do 50% skuteczności; trafienie 20 mm = 0,126, 7,7 mm = 0,017 | zgadnięte |
+| Trafienia (`Samolot.Postrzel`) | pas skrzydła traci do 50% siły nośnej i do 80% wytrzymałości (całe skrzydło najmniej 35%), usterzenie do 50% skuteczności; trafienie 20 mm = 0,27, 7,7 mm = 0,036 (najwyżej do 0,5) | zgadnięte |
 
 Złom skrzydła jest dalej w jednym miejscu (9,6 m od osi), a ogon się nie odrywa, bo model nie ma na to części.
 Odbicie w omówieniu liczy się od 0,5 m prześwitu pod stępką; wcześniej liczyło się samo muskanie fal.
@@ -154,7 +166,7 @@ Model nie ma szkieletu, więc wszystko robi shader `samolot.gdshader` na scalone
 - **urwanie skrzydła** po stacji 9,6 m: linia złomu jest poszarpana szumem (do ±0,3 m), brzeg rozdarcia ciemny; ta sama siatka z odwrotną maską rysuje odlatujący kawałek, więc brzegi pasują;
 - **oderwanie pływaka** (nowe w fizyce): gdy woda naciska na pływak z siłą > 100 kN (ok. 3× najwyższej z normalnej eksploatacji: start 18 kN, wodowanie 23 kN, fala 1,8 m 30 kN), zastrzały pękają, pływak odpada (−380 kg, mniejszy opór, brak wyporu po tej stronie). Wodowanie z przechyłem 16° przy 90 kt urywa go (≈200 kN);
 - odłamki blach z miejsca pęknięcia (14 przy skrzydle, 7 przy pływaku, znikają po 12 s, limit 40) i rozbryzgi wody (cząstki CPU, jednorazowe) przy wpadnięciu części do wody i przy przyziemieniu.
-- Pokaz do zrzutów: `--zniszcz=skrzydlo,plywak,pogiecie`; `--wychyl=1` pokazuje pełne wychylenia sterów, lotek i klap.
+- Pokaz do zrzutów: `--zniszcz=skrzydlo,plywak,pogiecie,cale,statecznik,poziom,silnik,gondola` (lewa strona, `_p` = prawa; `skrzydlo` = pół); `--wychyl=1` pokazuje pełne wychylenia sterów, lotek i klap.
 
 Czego nie da się zrobić bez modelu: dziury po pociskach w konkretnych blachach, odpadające lotki, stery, osłony silników i drzwi, wnętrze widoczne w złomie (dźwigary, żebra). To wymaga szkieletu i części `FRG_`/`BRK_` (jak w próbie P01).
 

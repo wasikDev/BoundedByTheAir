@@ -13,7 +13,10 @@ public partial class UzbrojenieWizual : Node3D
 {
     public Node3D Model = null!;           // Gra.wnetrze (układ modelu)
     public EfektyWalki Walka = null!;
-    sealed class Spada { public W3 Poz, V; public Node3D W = null!; public bool Torpeda; }
+    /// <summary>Czy tej części samolotu (układ modelu) już nie ma: ładunek odlatuje zamknięty w gondoli, a nie osobno.</summary>
+    public Func<Vector3, bool> Brak = _ => false;
+    bool KomoraUrwana(int strona) => Brak(SamolotWizual.Wek(Systemy.PunktBomby(strona)));
+    sealed class Spada { public W3 Poz, V; public Node3D W = null!; public bool Torpeda; public int Strona; public double T; }
     readonly List<Spada> spada = new();
     readonly Slad?[] slad = new Slad?[2];
     readonly Node3D[] punktSladu = new Node3D[2];
@@ -45,11 +48,12 @@ public partial class UzbrojenieWizual : Node3D
             for (int b = 0; b < 6; b++)
             {
                 if ((zniklo & (1 << b)) == 0) continue;
+                if (KomoraUrwana(b % 2)) continue;
                 bool torp = b < 2;
                 var m = torp ? Systemy.PunktTorpedy(b) : Systemy.PunktBomby(b - 2);
                 var w = new MeshInstance3D { Mesh = torp ? SamolotWizual.MeshTorpedy : SamolotWizual.MeshBomby, Quaternion = SamolotWizual.Kwat(qSam) };
                 AddChild(w);
-                spada.Add(new Spada { Poz = pozSam + qSam.Obroc(m - srodekM), V = vSam, W = w, Torpeda = torp });
+                spada.Add(new Spada { Poz = pozSam + qSam.Obroc(m - srodekM), V = vSam, W = w, Torpeda = torp, Strona = b % 2 });
                 stuk.Position = new Vector3((float)m.X, (float)m.Y, (float)m.Z);
                 stuk.Play();
             }
@@ -58,6 +62,8 @@ public partial class UzbrojenieWizual : Node3D
         for (int n = spada.Count - 1; n >= 0; n--)
         {
             var s = spada[n];
+            // u gracza w sieci wiadomość o urwanej gondoli bywa chwilę późniejsza niż o zniknięciu ładunku
+            if ((s.T += dt) < 0.4 && KomoraUrwana(s.Strona)) { s.W.QueueFree(); spada.RemoveAt(n); continue; }
             double v = s.V.Dl;
             s.V += (new W3(0, -9.81, 0) + (v > 1 ? s.V * (-(9.81 / (85.0 * 85.0)) * v) : W3.Zero)) * dt;
             s.Poz += s.V * dt;

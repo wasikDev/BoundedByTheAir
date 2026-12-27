@@ -365,7 +365,7 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
 ### F1. Pożar silnika (L / P) — `PozarSilnikaL/P`
 - **Wyzwalacz:** losowy; samozapłon przy głowicach > 290 °C (ok. 0,4 %/s); 35 % szans przy zatarciu silnika.
 - **Przebieg:** ogień rośnie (0→100 % w ok. 2,5 min), dopóki paliwo idzie (silnik pracuje albo zawór silnika otwarty
-  przy pełnym zbiorniku). Głowice idą w górę, od 50 % ogień niszczy silnik. 60 s na 100 % = **przepalony dźwigar, skrzydło odpada**.
+  przy pełnym zbiorniku). Głowice idą w górę, od 50 % ogień niszczy silnik. 35 s na 100 % = **silnik odpada z łoża**, 60 s = **przepalony dźwigar, odpada całe skrzydło**.
 - **Objawy:** płomień i smuga dymu za gondolą (widać z zewnątrz i z okien), meldunek „POŻAR LEWEGO SILNIKA!” i co 20 s stan w %.
 - **Procedura (P1/P2 + MECH):** chorągiewka (klapka + FEATHER), zapłon OFF, mechanik zawór silnika `FE_PAL_SIL` → OFF,
   osłony silnika zamknąć. Bez paliwa ogień gaśnie w ok. 45 s; szybciej przy prędkości > 120 kt (nurkowanie) i zamkniętych osłonach.
@@ -383,7 +383,7 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
   **zrzut paliwa przy nadawaniu** → wiązka w tylnym kadłubie.
 - **Przebieg:** ogień rośnie (0→100 % w 3 min, a z odciętym prądem albo zaworem paliwa OFF, przy paliwie też z CO₂, w 6 min). Po 30 s
   powyżej 60 % niszczy sprzęt: tablica — przetwornicę (przyrządy stoją do SPARE), GO-9 — lampy nadajnika i odbiornika, radar — radar.
-  Przy przewodzie paliwa po 90 s (z odciętym paliwem albo CO₂: 240 s) — **wybuch oparów, skrzydło odpada**.
+  Przy przewodzie paliwa po 90 s (z odciętym paliwem albo CO₂: 240 s) — **wybuch oparów, odpada całe skrzydło**.
 - **Objawy:** płomienie, dym i pomarańczowe światło w przedziale, meldunek z miejscem.
 - **Procedura (każdy gracz, najlepiej najbliższy):** zdjąć gaśnicę z uchwytu (`GASNICA_1…4`: bombardier, mechanik,
   przejście za grodzią dźwigara — 5 lb, kadłub tylny), podejść do ognia i **trzymać LPM na ogniu** (`OGIEN`). Gaśnica 2 lb

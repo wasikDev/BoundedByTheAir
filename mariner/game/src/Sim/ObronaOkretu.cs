@@ -370,11 +370,11 @@ public partial class Systemy
         s.Om += new W3((los.NextDouble() - 0.5) * 0.8, (los.NextDouble() - 0.5) * 0.4, (g.X < 0 ? -1 : 1) * 0.4);
         int st = g.X < 0 ? 0 : 1;
         bool ogon = g.Z > 17, kadlub = !ogon && Math.Abs(g.X) < 1.3;
-        if (ogon || kadlub)
-            foreach (var p in s.Usterzenie) p.Aktywny = false;   // w fizyce ogona nie ma; na obrazie zostaje, dopóki nie ma modelu urwanego ogona
+        if (ogon || kadlub) { s.UrwijPoziom(0); s.UrwijPoziom(1); }   // razem ze statecznikami pionowymi
         if (!ogon)
         {
-            s.Urwij(st); Wywolaj(st == 0 ? Awaria.PozarSilnikaL : Awaria.PozarSilnikaP, s);
+            s.Urwij(st, Math.Abs(g.X) < 4.6);   // przy kadłubie i gondoli odpada całe skrzydło, dalej połówka
+            Wywolaj(st == 0 ? Awaria.PozarSilnikaL : Awaria.PozarSilnikaP, s);
             if (kadlub) Wywolaj(st == 0 ? Awaria.PozarSilnikaP : Awaria.PozarSilnikaL, s);
         }
         Meldunki.Add("BEZPOŚREDNIE TRAFIENIE 127 mm! " + (ogon ? "Ogon rozbity, stery nie działają!" : kadlub ? "Samolot się rozpada!" : $"{(st == 0 ? "Lewe" : "Prawe")} skrzydło odpadło!"));

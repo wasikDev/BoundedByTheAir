@@ -28,7 +28,7 @@ public partial class Gra
     void PozaPrzygotuj()
     {
         const string plik = "res://assets/samolot/PBM3D_gora.bin";
-        if (wn.Jest && FileAccess.FileExists(plik)) zew = new PozaSamolotem(new PowierzchniaGory(FileAccess.GetFileAsBytes(plik)), geo, wn) { Wiatr = h => sim.Wiatr.Sredni(h), Lad = Atole.WysokoscDna };
+        if (wn.Jest && FileAccess.FileExists(plik)) zew = new PozaSamolotem(new PowierzchniaGory(FileAccess.GetFileAsBytes(plik)), geo, wn) { Wiatr = h => sim.Wiatr.Sredni(h), Lad = Atole.WysokoscDna, Brak = p => wiz.Brak(V3(p)) };
         else GD.PushWarning("Brak PBM3D_gora.bin — wyjście na skrzydło wyłączone (tools/models/powierzchnia_gora.py)");
     }
 
