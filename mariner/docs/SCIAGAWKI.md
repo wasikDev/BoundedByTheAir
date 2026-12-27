@@ -136,12 +136,13 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 
 - Do kuchni i na rufę schodzi się drzwiami po lewej, za stołem nawigatora, tuż przed mechanikiem: kliknij skrzydło albo klamkę, żeby otworzyć.
   Schodki prowadzą do lewego przejścia: do przodu kuchnia, do tyłu pokład główny, w prawo pompy ręczne. Pod kanałem nad stanowiskiem (lewa strona) idzie się schylonym.
-- Rozruch z zimnego (wiersz TY prowadzi): wszystkie wyłączniki szyny OFF → **BATTERY ON** → szyna 1–6, 10, 11, RADIO POWER →
-  zawory silników SERVICE TANK, kadłub FORWARD, skrzydła AUTOMATIC → PROP POWER, INVERTER, termometry → agregat (zapłon, paliwo,
-  linka pod sufitem za dźwigarem) → AUX GEN → po „BOTH” pilotów: booster NORMAL, IDLE CUT-OFF, pompka 1–2 s, rozrusznik trzymaj,
-  zaskoczył → AUTO RICH (L, potem P) → pola i prądnice ON → agregat OFF.
-- Po rozruchu pilnuj: ciśnienie oleju, temp. głowic (< 260 °C), ciśnienie paliwa (~17 psi), napięcie 28 V.
-- Ograniczenia silników: olej **30 °C**, zanim pilot doda gazu; głowice ponad 232 °C najwyżej godzinę; bieg sprężarki najwyżej raz na 5 min.
+- Rozruch z zimnego (wiersz TY prowadzi): wszystkie wyłączniki szyny OFF → **BATTERY ON** → agregat (zapłon, paliwo, linka pod
+  sufitem za dźwigarem; z samych akumulatorów rozrusznik nie obróci silnika) → AUX GEN → szyna 1–6, 8, 10, 11, RADIO POWER →
+  zawory silników HULL TANK, kadłub FORWARD, skrzydła AUTOMATIC → PROP POWER, INVERTER, termometry → po „BOTH” pilotów:
+  IDLE CUT-OFF, pompka 1–2 s, rozrusznik trzymaj, zaskoczył → AUTO RICH, SERVICE TANK, booster NORMAL (L, potem P) →
+  pola i prądnice ON → agregat OFF.
+- Po rozruchu pilnuj: ciśnienie oleju, temp. głowic (przelot ok. 205, ciągle do 218 °C), ciśnienie paliwa (~17 psi), napięcie 28 V.
+- Ograniczenia silników: olej **30 °C**, zanim pilot doda gazu; głowice 218–235 °C najwyżej godzinę (start do 248); bieg sprężarki najwyżej raz na 5 min.
   Zużycie nie cofa się do końca lotu, a mechanik melduje je przy 25, 50 i 75 %.
 - Paliwo: skrzydła 252 + 252 gal, kadłub 274 / 553 / 572 gal. WING TANK AUTOMATIC dolewa skrzydła z kadłuba.
   **Czerwona lampka FUEL TRANSFER** = pompa na pustym zbiorniku → zmień zbiornik kadłubowy (zawór 26-2) w 5 min.

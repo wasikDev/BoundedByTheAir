@@ -317,7 +317,7 @@ public partial class Hud : CanvasLayer
                 : powrot ? "radiolatarnia BZ 355 kHz — namiar ramą DZ (LOOP, minimum); zwiń antenę wleczoną przed wodowaniem"
                 : "radio OFF",
             "waist_L" or "waist_P" => "obserwuj swoją burtę (morze, samoloty); LPM — ogień, R — rączka zamka / nowa skrzynka; krótkie serie, lufa się grzeje",
-            "engineer" => szukanie ? "silniki i paliwo: temp. głowic < 260 °C, zbiorniki (lampka FUEL TRANSFER), napięcie 28 V"
+            "engineer" => szukanie ? "silniki i paliwo: temp. głowic < 218 °C, zbiorniki (lampka FUEL TRANSFER), napięcie 28 V"
                 : powrot ? "czy paliwa starczy do bazy? przed wodowaniem mieszanka AUTO RICH"
                 : "pilnuj silników i paliwa, meldunki u góry ekranu",
             "bombardier" => szukanie ? "obserwacja przed dziobem; B — celownik bombowy (piloci: pulpit 35 CELOWNIK, 34 P.D.I., klucz bomb 32)"
@@ -543,7 +543,7 @@ GRACZ
 
 LOT TESTOWY (pilot lub host)
  F2  na wodę     F3  w powietrze (3000 ft, 140 kt)
- F4  masa 44/50/56 tys. lb    F5  stan morza    P  pauza
+ F4  masa 46,5/48/56,5 tys. lb    F5  stan morza    P  pauza
  F6  losowe awarie wł./wył.   F7  awaria teraz   F8  napraw wszystko
  F9  zimny start (silniki stoją)   F10 dane lotu wł./wył.   F11 lista awarii
  N   czysty ekran: chowa wszystkie napisy (klikanie w kabinie działa dalej)

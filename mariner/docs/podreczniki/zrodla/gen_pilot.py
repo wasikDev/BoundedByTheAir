@@ -419,7 +419,7 @@ add("""
 <tr><th colspan="2">W fotelu</th><th colspan="2">Lot testowy (tylko z fotela pilota)</th></tr>
 <tr><td><span class="key">F</span></td><td>usiądź / wstań</td><td><span class="key">F2</span></td><td>na wodę / nowa misja</td></tr>
 <tr><td><span class="key">W S A D</span></td><td>wolant</td><td><span class="key">F3</span></td><td>w powietrze (3000 ft)</td></tr>
-<tr><td><span class="key">Q E</span></td><td>pedały</td><td><span class="key">F4</span></td><td>masa 44/50/56 tys. lb</td></tr>
+<tr><td><span class="key">Q E</span></td><td>pedały</td><td><span class="key">F4</span></td><td>masa 46,5/48/56,5 tys. lb</td></tr>
 <tr><td><span class="key">Shift Ctrl</span></td><td>przepustnice</td><td><span class="key">F5</span></td><td>stan morza</td></tr>
 <tr><td><span class="key">1 2 3</span></td><td>lewy / prawy / oba</td><td><span class="key">F6</span></td><td>losowe awarie wł./wył.</td></tr>
 <tr><td><span class="key">Y H</span></td><td>obroty</td><td><span class="key">F7</span> <span class="key">F8</span></td><td>awaria teraz / napraw</td></tr>

@@ -1,5 +1,5 @@
 // Lista kroków dla wiersza „TY” (bez Godota, liczy każdy gracz u siebie ze wspólnego stanu kabiny i telemetrii).
-// Na odprawie: rozruch z zimnego samolotu, kolejność wg AN 01-35ED-1 sekcja II ust. 2 i 4, uproszczona do tego, co ma gra.
+// Na odprawie: rozruch z zimnego samolotu, kolejność wg AN 01-35EE-1 (PBM-3D) s. 32 i 38: agregat zaraz po akumulatorach, silnik rusza na HULL TANK; uproszczona do tego, co ma gra.
 // W locie (tryb nauki): procedury radaru i radia na etapach patrolu, kontaktu i powrotu.
 // Każdy krok to kilka warunków; pierwszy niespełniony daje „brak: …” i element kabiny do podświetlenia (tryb nauki).
 using System;
@@ -58,12 +58,17 @@ public static class ListaRozruchu
     static War Min(string id, float v, string brak, float? cel = null) => new(id, (k, w) => V(k, id) >= v, brak, k => cel ?? v);
     static War Blisko(string id, Func<StanKabiny, double> cel, double tol, string brak) => new(id, (k, w) => Math.Abs(V(k, id) - cel(k)) <= tol, brak, k => (float)cel(k));
     static War Czekaj(Func<StanKabiny, Wsk, bool> ok, string brak, string? akcja = null) => new(null, ok, brak, null, akcja);
+    /// <summary>Zawór silnika na HULL TANK do rozruchu; przy pracującym silniku warunek nie obowiązuje (dalej SERVICE TANK).</summary>
+    static War DoRozruchu(string id, Func<Wsk, bool> dziala, string brak) => new(id, (k, w) => dziala(w) || P(k, id) == 2, brak, k => 2);
     static War PradOd(string brak) => Czekaj((k, w) => Prad(w), brak);
 
     static readonly Krok[] mechanik =
     {
         new("akumulatory BATTERY ON (28-29) — pozostałe wyłączniki szyny jeszcze OFF; lampka 28 świeci",
             new[] { On("FE_AKU", "BATTERY ON") }),
+        new("agregat (z samych akumulatorów rozrusznik nie obróci silnika): zapłon 28-21 ON, paliwo 26-4 ON, pociągnij linkę (agregat pod sufitem przedziału za dźwigarem)",
+            new[] { On("FE_APU_ZAP", "zapłon agregatu"), On("FE_PAL_APU", "paliwo agregatu"), Czekaj((k, w) => w.ApuCisnOleju > 20, "pociągnij linkę agregatu (kilka razy)", "linka") }, Silniki),
+        new("prądnica agregatu AUX GEN ON (28-12) — amperomierz 9 pokazuje prąd", new[] { On("FE_GEN_POM", "AUX GEN") }, Silniki),
         new("wyłączniki szyny (28-15) 1–6 ON: osłony, chłodnice, pompy przetłaczające, rozruszniki, pompki, pompy w skrzydłach; szyna 8 ON — oświetlenie przedziałów",
             new[] { On("FE_SZYNA_1", "szyna 1"), On("FE_SZYNA_2", "szyna 2"), On("FE_SZYNA_3", "szyna 3"), On("FE_SZYNA_4", "szyna 4"), On("FE_SZYNA_5", "szyna 5"), On("FE_SZYNA_6", "szyna 6"),
                     On("FE_SZYNA_8", "szyna 8 (oświetlenie przedziałów)") }),
@@ -72,20 +77,17 @@ public static class ListaRozruchu
                     Min("FE_LAMPA", 1, "lampka mechanika na ramieniu (przyciemniona)") }, (k, w) => !w.Noc),
         new("szyna 10 (radar) i 11 (nadajniki) ON, RADIO POWER ON (28-16) — radio i radar czekają na Ciebie",
             new[] { On("FE_SZYNA_10", "szyna 10 (radar)"), On("FE_SZYNA_11", "szyna 11 (nadajniki)"), On("FE_RADIO", "RADIO POWER") }),
-        new("paliwo: zawory silników SERVICE TANK (26-5), zbiornik kadłubowy FORWARD (26-2), zbiorniki skrzydeł AUTOMATIC (28-36)",
+        new("paliwo: zawory silników HULL TANK (26-5), zbiornik kadłubowy FORWARD (26-2), zbiorniki skrzydeł AUTOMATIC (28-36)",
             new[] { new War("FE_PAL_KADL", (k, w) => P(k, "FE_PAL_KADL") > 0, "zbiornik kadłubowy FORWARD", k => 1), Poz("FE_ZBIORNIK_L", 2, "lewy zbiornik skrzydła AUTOMATIC"),
-                    Poz("FE_ZBIORNIK_P", 2, "prawy zbiornik skrzydła AUTOMATIC"), Poz("FE_PAL_SIL_L", 1, "zawór lewego silnika SERVICE TANK"), Poz("FE_PAL_SIL_P", 1, "zawór prawego silnika SERVICE TANK") }),
+                    Poz("FE_ZBIORNIK_P", 2, "prawy zbiornik skrzydła AUTOMATIC"), DoRozruchu("FE_PAL_SIL_L", w => w.DzialaL, "zawór lewego silnika HULL TANK"), DoRozruchu("FE_PAL_SIL_P", w => w.DzialaP, "zawór prawego silnika HULL TANK") }),
         new("PROP POWER (28-34) i INVERTER (28-35) ON; termometry oleju (27-4/17) i gaźnika (27-11) ON",
             new[] { On("FE_SMIG_L", "PROP POWER lewy"), On("FE_SMIG_P", "PROP POWER prawy"), On("FE_INWERTER", "INVERTER"), On("FE_TOL_L", "termometr oleju L"), On("FE_TOL_P", "termometr oleju P"), On("FE_TGAZ", "termometr gaźnika") }),
-        new("agregat: zapłon 28-21 ON, paliwo 26-4 ON, pociągnij linkę (agregat pod sufitem przedziału za dźwigarem)",
-            new[] { On("FE_APU_ZAP", "zapłon agregatu"), On("FE_PAL_APU", "paliwo agregatu"), Czekaj((k, w) => w.ApuCisnOleju > 20, "pociągnij linkę agregatu (kilka razy)", "linka") }, Silniki),
-        new("prądnica agregatu AUX GEN ON (28-12) — amperomierz 9 pokazuje prąd", new[] { On("FE_GEN_POM", "AUX GEN") }, Silniki),
         new("czekaj na pilotów: zapłon BOTH, przepustnice lekko otwarte; wtedy „Rozruch lewego!”",
             new[] { Czekaj((k, w) => P(k, "ZAP_L") == 3 && P(k, "ZAP_P") == 3, "piloci: zapłon BOTH") }, Silniki),
-        new("rozruch L: booster NORMAL (28-4), mieszanka IDLE CUT-OFF, pompka 1–2 s, rozrusznik trzymaj; zaskoczył → AUTO RICH",
-            new[] { Czekaj((k, w) => w.DzialaL, "lewy silnik nie pracuje (pompka, rozrusznik)", "rozruch_L"), Poz("FE_MIES_L", 0, "mieszanka L AUTO RICH") }),
-        new("rozruch P: booster NORMAL, mieszanka IDLE CUT-OFF, pompka 1–2 s, rozrusznik trzymaj; zaskoczył → AUTO RICH",
-            new[] { Czekaj((k, w) => w.DzialaP, "prawy silnik nie pracuje (pompka, rozrusznik)", "rozruch_P"), Poz("FE_MIES_P", 0, "mieszanka P AUTO RICH") }),
+        new("rozruch L: mieszanka IDLE CUT-OFF, pompka 1–2 s, rozrusznik trzymaj; zaskoczył → AUTO RICH, zawór na SERVICE TANK, booster NORMAL (28-4)",
+            new[] { Czekaj((k, w) => w.DzialaL, "lewy silnik nie pracuje (pompka, rozrusznik)", "rozruch_L"), Poz("FE_MIES_L", 0, "mieszanka L AUTO RICH"), Poz("FE_PAL_SIL_L", 1, "zawór L z HULL na SERVICE TANK") }),
+        new("rozruch P: mieszanka IDLE CUT-OFF, pompka 1–2 s, rozrusznik trzymaj; zaskoczył → AUTO RICH, zawór na SERVICE TANK, booster NORMAL",
+            new[] { Czekaj((k, w) => w.DzialaP, "prawy silnik nie pracuje (pompka, rozrusznik)", "rozruch_P"), Poz("FE_MIES_P", 0, "mieszanka P AUTO RICH"), Poz("FE_PAL_SIL_P", 1, "zawór P z HULL na SERVICE TANK") }),
         new("pole i prądnice silników ON (28-13/14, 30/31)",
             new[] { On("FE_POLE_L", "pole prądnicy L"), On("FE_POLE_P", "pole prądnicy P"), On("FE_GEN_L", "prądnica L"), On("FE_GEN_P", "prądnica P") }),
         new("agregat wyłącz: AUX GEN OFF, zapłon agregatu OFF; do pilota „Mechanik gotów”",

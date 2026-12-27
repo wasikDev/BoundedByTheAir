@@ -26,11 +26,11 @@ na DIM, podświetlenie tablicy 27-13 na 50 % i lampkę (przyciemnioną). RED nad
 
 ## Rozruch ręczny (na ziemi lub w wodzie)
 
-1. BATTERY (28-29) ON, ewentualnie agregat: zapłon APU (28-21), paliwo APU (26-4), pociągnij linkę rozrusznika
+1. BATTERY (28-29) ON, potem agregat (z samych akumulatorów rozrusznik nie obróci silnika): zapłon APU (28-21), paliwo APU (26-4), pociągnij linkę rozrusznika
    na suficie przedziału za dźwigarem (50–85 % szans), potem AUX GEN (28-12).
-2. Zawór paliwa silnika (26-5) na SERVICE TANK, booster (28-4) NORMAL.
+2. Zawór paliwa silnika (26-5) na HULL TANK, zawór kadłubowy (26-2) FORWARD, szyna 3 (pompy przetłaczające) ON.
 3. Mieszanka (24) IDLE CUT-OFF, pompka zastrzykowa (28-2/6) 1–2 s, rozrusznik (28-1/7) trzymać.
-4. Gdy silnik złapie — mieszanka AUTO RICH. Potem GEN FIELD + GEN (28-13/14, 30/31), INVERTER.
+4. Gdy silnik złapie — mieszanka AUTO RICH, zawór 26-5 na SERVICE TANK, booster (28-4) NORMAL. Potem GEN FIELD + GEN (28-13/14, 30/31), INVERTER.
 
 ## Paliwo (US gal)
 
@@ -56,13 +56,13 @@ Pojemności wg instrukcji PBM-3D (AN 01-35EE-1). Wszystkie te zbiorniki są samo
 - Sprężarka HIGH: wyższe ciśnienie ładowania na wysokości, ale opór napędu; poniżej 11 500 ft łatwo przekroczyć 52 inHg
   (przekroczenie = zużycie silnika).
 - Powietrze ALTERNATE: −5 % mocy, usuwa oblodzenie gaźnika (powstaje przy temp. gaźnika −8…10 °C i niepełnej przepustnicy).
-- Osłony silnika (28-10/27): CLOSE/OFF/OPEN, silnik osłon ok. 12 s; otwarte chłodzą i dodają opór. Głowice > 260 °C
+- Osłony silnika (28-10/27): CLOSE/OFF/OPEN, silnik osłon ok. 12 s; otwarte chłodzą i dodają opór. Głowice > 235 °C (na mocy startowej > 248 °C)
   zużywają silnik.
 - Klapy chłodnic oleju (28-11/26): AUTO trzyma ok. 75 °C.
 - Ograniczenia czasowe (`Sim/SystemyLimitySilnika.cs`; moc i olej z instrukcji PBM-3D AN 01-35EE-1, głowice i sprężarka z AN 01-35ED-1):
   - moc startowa (49 inHg/2800 obr/min) najwyżej 5 min, meldunek po 4 min; dalej od razu traci moc (ok. 6 % na minutę) i po 5 min się zaciera;
   - moc bojowa (40,5/2600) kolejne 5 min, potem zatarcie po 10 min; bez limitu dopiero 38,5/2400 (w HIGH 41,5 i 39,5);
-  - głowice 232–260 °C najwyżej godzinę, dalej zatarcie po ok. 10 min;
+  - głowice 218–235 °C najwyżej godzinę, dalej zatarcie po ok. 10 min;
   - olej poniżej 30 °C i gaz ponad 1300 obr/min zużywa silnik tym szybciej, im olej zimniejszy, a moc większa;
   - zmiana biegu sprężarki w locie wcześniej niż po 5 min: 8 % zużycia. Próba na wodzie i zejście na LOW poniżej 11 500 ft nie szkodzą.
   - Meldunki przy 25, 50 i 75 % zużycia. Zapas 1 inHg (50 KM) nad progami i tempo zużycia są dobrane do gry. Liczniki obu mocy cofają się dopiero na mocy ciągłej, zużycie nie.
@@ -93,7 +93,7 @@ Namalowane na stałe (`src/Gra/KokpitStrefy.cs`). Granice są wspólne ze świat
 
 | Zegar | Żółta | Czerwona | Skąd |
 |---|---|---|---|
-| Głowice (27-1) | 232–260 °C | > 260 °C | AN: przelot do 232, najwyżej 260 przez godzinę |
+| Głowice (27-1) | 218–235 °C (start 235–248) | > 235 °C (start > 248) | AN 01-35EE-1: ciągle do 218, godzina do 235, start do 248 |
 | Ciśn. oleju (27-2) | 25–45 i > 100 psi | < 25 psi | AN: norma 75–90; 25 i 100 z symulacji; 45 dobrane |
 | Ładowanie (27-3) | 50–52 inHg | > 52 inHg | AN: start 49; 52 = detonacja w grze; 50 dobrane |
 | Temp. oleju (27-5/18) | < 30 i 85–102 °C | > 102 °C | AN: praca 70–85, najwyżej 102, od 30 wolno dać moc |

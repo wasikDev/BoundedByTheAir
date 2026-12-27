@@ -348,7 +348,10 @@ public partial class Systemy
             bool rozrAi = Rozruch[i] > 0;
             bool krec = rozrAi && prad && K.Wl(i_("FE_OBW_G3")) || zasRozr && K.Wl(i_($"FE_ROZR_{L}"));   // G3: przekaźniki rozruszników
             if (rozrAi) Rozruch[i] -= dt;
-            sil.MomentRozrusznika = krec && prad ? 1800 : 0;
+            // z samych akumulatorów rozrusznik silnika nie obróci (AN 01-35EE-1, s. 14): potrzebny agregat albo prądnica drugiego silnika
+            bool zPradnicy = zrodla > 0;
+            sil.MomentRozrusznika = krec && prad ? zPradnicy ? 1800 : 500 : 0;
+            if (krec && prad && !zPradnicy && !Dziala[i]) Melduj($"rozrAku{i}", "Mechanik: z akumulatorów nie obrócę silnika, najpierw agregat i AUX GEN!", 20);
             if (krec && !Dziala[i] && iskra && obr > 140 && !sil.Zatarty)
             {
                 bool zPompki = Pompka[i] > 0.3 && Pompka[i] < 1.3;

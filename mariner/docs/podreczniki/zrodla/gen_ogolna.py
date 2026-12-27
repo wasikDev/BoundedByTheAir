@@ -321,7 +321,7 @@ Baza podaje wiatr i stan morza depeszą <b>WEATHER</b>.</p>
 <tr><td>klapy</td><td>wysuwać poniżej 108 kt; powyżej 110 kt niszczą się (115 kt po ok. 6 s)</td></tr>
 <tr><td>Vne</td><td>210 kt; obroty powyżej 3100 niszczą silnik</td></tr>
 <tr><td>wodowanie</td><td>pod wiatr, klapy poniżej 108 kt, podejście 95–100 kt, opadanie najwyżej 200 ft/min, dotyk ok. 80 kt</td></tr>
-<tr><td>głowice</td><td>temperatura &lt; 260 °C; ciśnienie paliwa ok. 17 psi; napięcie 28 V</td></tr>
+<tr><td>głowice</td><td>temperatura do 218 °C (start 248); ciśnienie paliwa ok. 17 psi; napięcie 28 V</td></tr>
 </table>
 """)
 

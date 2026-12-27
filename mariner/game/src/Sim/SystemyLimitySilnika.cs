@@ -1,7 +1,8 @@
 // Ograniczenia czasowe silników: moc startowa, zimny olej, gorące głowice i zmiana biegu sprężarki. Przekroczenie dolicza Zuzycie (przy 1 silnik się zaciera).
 // Z instrukcji PBM-3D (AN 01-35EE-1, s. 46 i 55): moc startowa 49 inHg/2800 obr/min najwyżej 5 min, potem bojowa 40,5/2600 najwyżej 5 min,
 //   bez limitu dopiero ciągła 38,5/2400 (w HIGH 41,5 i 39,5 inHg); olej 30 °C przed wejściem na obroty.
-// Nadal z AN 01-35ED-1 (PBM-5, silniki R-2800): głowice 232 °C w przelocie i do 260 °C przez godzinę (s. 47),
+//   Głowice 218 °C bez limitu, do 235 °C godzina, przy mocy startowej do 248 °C (s. 49 i 55).
+// Nadal z AN 01-35ED-1 (PBM-5, silniki R-2800):
 //   bieg sprężarki najwyżej raz na 5 min w locie, sprzęgła muszą ostygnąć (s. 23). Podręcznik B-25 (R-2600-13) też każe zmieniać bieg przy 1700 obr/min.
 // Tempo zużycia po przekroczeniu, zapas 1 inHg (50 KM) nad progiem i odliczanie wstecz są dobrane do gry (C).
 using System;
@@ -24,7 +25,7 @@ public partial class Systemy
 
     /// <summary>Ile sekund silnik pracuje na mocy bojowej (liczniki startowej i bojowej cofają się dopiero na mocy ciągłej).</summary>
     public readonly double[] CzasMocyBojowej = new double[2];
-    /// <summary>Ile sekund silnik pracuje na mocy startowej i z głowicami powyżej 232 °C; poniżej progu licznik cofa się w tym samym tempie.</summary>
+    /// <summary>Ile sekund silnik pracuje na mocy startowej i z głowicami powyżej 218 °C; poniżej progu licznik cofa się w tym samym tempie.</summary>
     public readonly double[] CzasMocyStartowej = new double[2], CzasGoracych = new double[2];
     readonly double[] odZmianySprezarki = { 1e6, 1e6 };
     readonly bool[] biegPoprz = new bool[2];
@@ -65,7 +66,7 @@ public partial class Systemy
         else if (bojowa && CzasMocyBojowej[i] > LimitMocyStartowej - 60)
             Melduj($"boj4{i}", $"Mechanik: {ktory} od czterech minut na mocy bojowej, za minutę koniec limitu. Zejdź na 2400 obrotów i 38 cali.", 120);
 
-        // głowice między 232 a 260 °C: godzina; powyżej 260 °C zużycie liczy CieploSilnika
+        // głowice między 218 a 235 °C: godzina; wyżej zużycie liczy CieploSilnika
         bool gorace = Dziala[i] && TempGlowic[i] > Granice.GlowiceUwaga;
         CzasGoracych[i] = Licz(CzasGoracych[i], gorace);
         if (gorace && CzasGoracych[i] > LimitGoracych)

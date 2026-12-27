@@ -29,7 +29,11 @@ public struct WejscieAlarmow
 /// AN = z instrukcji AN 01-35ED-1, gra = próg z symulacji, dobrane = na wyczucie.</summary>
 public static class Granice
 {
-    public const double GlowiceUwaga = 232, GlowiceAlarm = 260;     // °C; AN: przelot do 232, najwyżej 260 (przez godzinę)
+    public const double GlowiceUwaga = 218, GlowiceAlarm = 235, GlowiceStart = 248;   // °C; AN 01-35EE-1, s. 49 i 55: ciągle do 218, godzina do 235, przy mocy startowej do 248
+    /// <summary>Najwyższa temperatura głowic przy tym ładowaniu: 248 °C na mocy startowej, poza nią 235.</summary>
+    public static double Glowice(double mp) => mp > Silnik.MpWojennaHigh + 1 ? GlowiceStart : GlowiceAlarm;
+    /// <summary>Próg ostrzeżenia o głowicach: na mocy startowej 235 °C, poza nią 218.</summary>
+    public static double GlowiceZolte(double mp) => mp > Silnik.MpWojennaHigh + 1 ? GlowiceAlarm : GlowiceUwaga;
     public const double OlejTempZimny = 30, OlejTempUwaga = 85, OlejTempAlarm = 102;   // °C; AN 01-35EE-1: praca 70–85, najwyżej 102, poniżej 30 nie przekraczać 1300 obr/min
     public const double OlejCisnAlarm = 25, OlejCisnUwaga = 45, OlejCisnGesty = 100;   // psi; AN 01-35EE-1: norma 75–90; 25 (zacieranie) i 100 (za gęsty) gra; 45 dobrane
     public const double PaliwoCisnAlarm = 10, PaliwoCisnUwaga = 13; // psi; AN: norma 17; 10 gra (meldunek), poniżej 12 silnik się dławi; 13 dobrane
@@ -59,7 +63,7 @@ public sealed class Alarmy
             bool pr = w.Dziala[i];
             double obr = w.Obroty[i];
             Ustaw(S(Alarm.PozarL), w.Pozar[i] > 0.05 ? PoziomAlarmu.Alarm : PoziomAlarmu.Brak, dt, 0);
-            Prog(S(Alarm.GlowiceL), pr, w.Cht[i], Granice.GlowiceUwaga, Granice.GlowiceAlarm, 4, dt);   // > 260 °C zużywa silnik (SystemyMechanik.cs)
+            Prog(S(Alarm.GlowiceL), pr, w.Cht[i], Granice.GlowiceZolte(w.Mp[i]), Granice.Glowice(w.Mp[i]), 4, dt);   // wyżej zużywa silnik (SystemyMechanik.cs)
             Prog(S(Alarm.OlejTempL), pr, w.OlejTemp[i], Granice.OlejTempUwaga, Granice.OlejTempAlarm, 3, dt);
             Prog(S(Alarm.OlejCisnL), pr && obr > 1000, -w.OlejCisn[i], -Granice.OlejCisnUwaga, -Granice.OlejCisnAlarm, 3, dt);   // < 25 psi zaciera silnik (Systemy.cs)
             Prog(S(Alarm.PaliwoCisnL), pr, -w.PaliwoCisn[i], -Granice.PaliwoCisnUwaga, -Granice.PaliwoCisnAlarm, 0.5, dt);   // norma 17 psi, poniżej 12 silnik się dławi

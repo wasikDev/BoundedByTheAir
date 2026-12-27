@@ -55,7 +55,7 @@ static class LimitySilnikaTest
 
         // zimny olej
         (s, y) = Lot(1000); y.K.Ustaw(I("PRZEP_L"), 1); y.K.Ustaw(I("PRZEP_P"), 1);
-        Krok(s, y, 20, () => { y.TempOleju[0] = 15; y.TempOleju[1] = 45; });
+        Krok(s, y, 20, () => { Chlodno(); y.TempOleju[0] = 15; y.TempOleju[1] = 45; });
         spr("pełny gaz na oleju 15 °C zużywa silnik i jest meldunek", y.Zuzycie[0] is > 0.02 and < 0.08 && Mowil(y, "za wcześnie na gaz"), $"{y.Zuzycie[0]:F3} w 20 s");
         spr("olej 45 °C: bez zużycia", y.Zuzycie[1] == 0, $"{y.Zuzycie[1]:F3}");
         (s, y) = Lot(1000); y.K.Ustaw(I("PRZEP_L"), 0.02f); y.K.Ustaw(I("OBR_L"), 0);
@@ -64,8 +64,8 @@ static class LimitySilnikaTest
 
         // gorące głowice: godzina
         (s, y) = Lot(1000); y.CzasGoracych[0] = Systemy.LimitGoracych - 30;
-        void Gorace() { y.TempGlowic[0] = y.TempGlowic[1] = 250; }
-        Krok(s, y, 25, Gorace); spr("250 °C przed upływem godziny: bez zużycia", y.Zuzycie[0] == 0, "");
+        void Gorace() { y.TempGlowic[0] = y.TempGlowic[1] = 230; }
+        Krok(s, y, 25, Gorace); spr("230 °C przed upływem godziny: bez zużycia", y.Zuzycie[0] == 0, "");
         Krok(s, y, 65, Gorace); spr("po godzinie zużywa silnik i jest meldunek", y.Zuzycie[0] is > 0.07 and < 0.12 && y.Zuzycie[1] == 0 && Mowil(y, "ponad godzinę"), $"{y.Zuzycie[0]:F3}");
 
         // sprężarka

@@ -185,11 +185,11 @@ D4 Kompas zdalny nawigatora stoi lub kłamie
 ### B1. Przegrzanie głowic cylindrów
 - **Wyzwalacz:** duża moc przy małej prędkości (wznoszenie, rozbieg, długie kołowanie), zamknięte osłony
   (`FE_OSLONY` CLOSE), mieszanka AUTO LEAN (+12 % grzania), sprężarka HIGH (+5 %). Model temperatury — C.
-- **Progi:** norma pracy 180–230 °C; **> 260 °C** (AN: 260 °C dopuszczalne najwyżej 1 h przy mocy nominalnej) —
-  zużycie silnika rośnie o (T − 260)/40 na minutę: przy **300 °C ≈ 1 min do zatarcia**, przy 280 °C ≈ 2 min.
+- **Progi:** norma pracy 180–218 °C; do 235 °C najwyżej godzina; **> 235 °C**, a na mocy startowej **> 248 °C** (AN 01-35EE-1, s. 49 i 55) —
+  zużycie silnika rośnie o (T − granica)/40 na minutę: **40 °C ponad granicę ≈ 1 min do zatarcia**, 20 °C ≈ 2 min.
 - **Objawy:** termometr głowic u mechanika; meldunek „głowice X°C — za gorąco!” (co 40 s). Spadek mocy do 30 % przed zatarciem.
 - **Reakcja:** MECH otwiera osłony, przechodzi na AUTO RICH; P1 zdejmuje moc / zwiększa prędkość.
-  AI: otwiera osłony powyżej 215 °C, przymyka poniżej 175 °C (osłony otwarte = większy opór).
+  AI: otwiera osłony powyżej 205 °C, przymyka poniżej 175 °C (osłony otwarte = większy opór).
 - **Skutek:** B3. **Odwracalność:** temperatura tak; zużycie silnika **nie cofa się** do końca lotu.
 
 ### B2. Nadmierne ładowanie — detonacja
@@ -202,7 +202,7 @@ D4 Kompas zdalny nawigatora stoi lub kłamie
 
 ### B3. Zatarcie silnika
 - **Wyzwalacz:** licznik zużycia silnika dochodzi do 1 — z braku oleju (A1), przegrzania (B1), detonacji (B2)
-  lub przekroczonych limitów (moc startowa ponad 5 min, głowice ponad 232 °C przez ponad godzinę, gaz na zimnym oleju, częste zmiany biegu sprężarki);
+  lub przekroczonych limitów (moc startowa ponad 5 min, głowice ponad 218 °C przez ponad godzinę, gaz na zimnym oleju, częste zmiany biegu sprężarki);
   przyczyny się sumują. Moc spada liniowo do −30 % przed zatarciem.
 - **Objawy:** silnik staje, śmigło hamuje (opór jak 2500 KM tarcia — wiatrakuje słabo); meldunek
   „… się zatarł! Chorągiewka, zapłon OFF!”.
@@ -386,7 +386,7 @@ Prowadzący test może wywołać awarię na starcie flagą `--awaria=PozarSilnik
 - **Objawy:** płomień i smuga dymu za gondolą (widać z zewnątrz i z okien), meldunek „POŻAR LEWEGO SILNIKA!” i co 20 s stan w %.
 - **Procedura (P1/P2 + MECH):** mechanik zawór silnika `FE_PAL_SIL` → OFF i osłony `FE_OSLONY` → CLOSE, pilot chorągiewka
   (klapka + FEATHER), zapłon OFF dopiero, gdy śmigło stanie (AN rozdz. IV-4). Kolejność z procedury martwego silnika: osobnej
-  procedury pożaru silnika ani gaśnic w gondolach instrukcja PBM-5 nie podaje.
+  procedury pożaru silnika ani gaśnic w gondolach instrukcje PBM-5 i PBM-3D (AN 01-35EE-1) nie podają.
 - **Gaszenie (od 2026-12-27; wszystkie liczby zgadnięte):** po odcięciu przez 12 s dopala się paliwo z przewodów, potem ogień słabnie
   100 % → 0 w 300 s; śmigło stoi × 3 (nie pompuje oleju), osłony zamknięte × 1,5, prędkość powyżej 120 kt do × 1,75 przy 210 kt,
   wyciek oleju przy obracającym się śmigle × 0,6. Zmierzone przy ok. 130 kt (test `pozar_silnika`):

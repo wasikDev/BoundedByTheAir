@@ -37,7 +37,7 @@ public partial class Checklisty : CanvasLayer
         ("PRZELOT I PATROL", """
             1. Moc przelotowa 2150 obr./min / 33,5 inHg
                albo oszczędna 1975 / 32; pomiędzy śmigło drga
-            2. Mieszanka AUTO LEAN (mechanik), klapy chłodnic wg temp. głowic < 230 °C
+            2. Mieszanka AUTO LEAN (mechanik), klapy chłodnic głowice do 205 °C
             3. Autopilot: żyroskopy UNCAGED, zawory serw otwarte, AP ON
             4. Światła: pozycyjne nocą, rozpoznawcze OFF poza sygnałem
             5. Odbiornik ARA na 355 kHz MCW — radiolatarnia BZ w słuchawkach
@@ -99,7 +99,8 @@ public partial class Checklisty : CanvasLayer
     static readonly (string, string)[] mechanik =
     {
         ("W LOCIE", """
-            1. Temp. głowic do 232 °C w przelocie (260 °C max 1 h)
+            1. Głowice: przelot 205 °C, ciągle do 218, godzina do 235
+               (przy starcie do 248)
             2. Ciśnienie oleju 75–90 psi, temp. oleju 70–85 °C (max 102)
             3. Zbiorniki skrzydeł AUTOMATIC, lampka FUEL TRANSFER
             4. Napięcie 28 V, prądy prądnic równe

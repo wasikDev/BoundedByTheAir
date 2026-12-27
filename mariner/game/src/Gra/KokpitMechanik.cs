@@ -339,7 +339,7 @@ public partial class Kokpit
             WskFE($"PIV_FE_INST_2_needle_{n}", Skala(t[Tel.CisnOl0 + i], 0, 150, -135, 135) * (prad ? 1 : 0) + (prad ? 0 : -135));
             WskFE($"PIV_FE_INST_3_needle_{n}", Skala(t[Tel.Mp0 + i], 10, 75, -135, 135));
             WskFE($"PIV_FE_INST_6_needle_{n}", Skala(t[Tel.Obr0 + i], 0, 3500, -135, 135));
-            float bmep = t[Tel.Obr0 + i] > 100 ? Mathf.Max(0, t[Tel.Moc0 + i]) * 792000f / (2603f * t[Tel.Obr0 + i]) : 0;
+            float bmep = i == 0 && t[Tel.Obr0 + i] > 100   /* momentomierz ma tylko lewy silnik (AN 01-35EE-1, s. 1) */ ? Mathf.Max(0, t[Tel.Moc0 + i]) * 792000f / (2603f * t[Tel.Obr0 + i]) : 0;
             WskFE($"PIV_FE_INST_8_needle_{n}", Skala(bmep, 0, 300, -135, 135));
             WskFE($"PIV_FE_INST_16_needle_{n}", prad ? Skala(t[Tel.CisnPal0 + i], 0, 25, -135, 135) : -135);
             WskFE($"PIV_FE_INST_20_needle_{n}", prad ? Skala(t[Tel.Ff0 + i], 100, 1000, -135, 135) : -135);
