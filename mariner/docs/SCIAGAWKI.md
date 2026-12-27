@@ -119,6 +119,8 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 - Kurs dostajecie od nawigatora (kurs rzeczywisty = kompas przy deklinacji ustawionej na 8° E).
 - Wodowanie: pod wiatr (wiatr 070°), klapy dopiero poniżej 108 kt, podejście 95–100 kt, opadanie najwyżej 200 ft/min, przyziemienie ok. 80 kt.
 - **4** kotwica (na wodzie, poniżej 6 kt; lot zaczyna się na kotwicy, gaz wybiera ją sam), **5** ponton, **6** odcięcie liny pontonu, **0** cała załoga do pontonu. Działają też Insert, End, Delete i 0 na klawiaturze numerycznej.
+- **Pożar silnika:** samo odcięcie paliwa gasi powoli (minuta i dłużej). Mechanik: zawór silnika OFF, osłony CLOSE. Pilot: chorągiewka (K).
+  Zwłoka kosztuje silnik, a potem skrzydło.
 - Awaria silnika: chorągiewka (K), zapłon OFF (I), meldunek mechanika mówi, co się stało.
 - **Wysokościomierze**: przed startem nastaw ciśnienie z rozkazu (QNH) — wieża podaje je też na **ATA kanał 1** (RADIO_ZAS ON, głośność ATA w górę).
 - **IFF** przed powrotem: przełącznik 1 i 2 ON, tryb = kod dnia z rozkazu — inaczej baza ogłasza alarm.

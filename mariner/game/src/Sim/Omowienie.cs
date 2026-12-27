@@ -362,7 +362,7 @@ public class RaportMisji
                 Awaria.Przetwornica => "mechanik: przetwornica na SPARE (F15)",
                 Awaria.SilnikKlap => "przełącznik klap OFF i ręczna korba albo wodowanie bez klap (A6, F3)",
                 Awaria.PrzeciekKadluba => "uszczelnić przeciek (trzymać LPM), zawór na ten przedział i pompa zęzowa pod tablicą mechanika (F6)",
-                Awaria.PozarSilnikaL or Awaria.PozarSilnikaP => "chorągiewka, zapłon OFF, zawór paliwa silnika OFF, osłony zamknąć (F1)",
+                Awaria.PozarSilnikaL or Awaria.PozarSilnikaP => "zawór paliwa silnika OFF, chorągiewka, osłony zamknąć, zapłon OFF, gdy śmigło stanie (F1)",
                 Awaria.PozarKadluba => "zdjąć gaśnicę i trzymać LPM na ogniu (F2)",
                 Awaria.LampaNadajnika or Awaria.OdbiornikRadia => "radio: urządzenie OFF, lampa ze skrzynki zapasowej (F13)",
                 Awaria.Radar => "radar: zasilanie OFF na minutę, potem włączyć i rozgrzać (F14)",

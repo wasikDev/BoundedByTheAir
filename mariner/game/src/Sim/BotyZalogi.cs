@@ -192,6 +192,8 @@ public partial class BotyZalogi
             if (y.PozarSilnika[p] <= 0) continue;
             int zaw = Kabina.I(p == 0 ? "FE_PAL_SIL_L" : "FE_PAL_SIL_P");
             if (y.K.Poz(zaw) != 0) { y.K.Ustaw(zaw, 0); y.Meldunki.Add($"Mechanik: pożar {(p == 0 ? "lewego" : "prawego")} — odcinam paliwo."); return true; }
+            int osl = Kabina.I(p == 0 ? "FE_OSLONY_L" : "FE_OSLONY_P");   // potem osłony CLOSE: mniej powietrza dla ognia
+            if (y.K.Poz(osl) != 0) { y.K.Ustaw(osl, 0); return true; }
         }
         var r = ListaRozruchu.RuchRozruchu("engineer", y.K, w);
         for (int p = 0; p < 2; p++)   // lista rozruchu chce zawór SERVICE TANK i rozrusznik — nie przy ogniu

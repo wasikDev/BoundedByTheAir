@@ -61,9 +61,10 @@ void fragment() {
     u += zg * 1.6 * smoothstep(0.0, 0.5, v);                                  // struga faluje, coraz mocniej ku końcowi
     float n = 0.6 * texture(szum, vec2(u * 0.35 + ziarno * 3.1, v * 1.6 - t)).r
             + 0.4 * texture(szum, vec2(u * 0.9 + ziarno * 1.7, v * 4.0 - t * 1.7)).r;
-    float szer = mix(0.45, 0.95, smoothstep(0.0, 0.5, v));
+    float maly = clamp(sila / 0.55, 0.0, 1.0);                               // dogasający ogień (sila < 0,55): krótszy i węższy, płomyk przy źródle
+    float szer = mix(0.45, 0.95, smoothstep(0.0, 0.5, v)) * mix(0.35, 1.0, maly);
     float g = 1.0 - abs(u) / szer;
-    g = g * 1.1 + (n - 0.5) * 2.4 - smoothstep(0.15, 1.0, v / (0.45 + 0.55 * sila)) * 1.5;
+    g = g * 1.1 + (n - 0.5) * 2.4 - smoothstep(0.15, 1.0, v / ((0.45 + 0.55 * sila) * maly + 0.01)) * 1.5;
     float a = smoothstep(0.0, 0.8, g) * smoothstep(0.0, 0.05 + 0.12 * n, v) * (1.0 - smoothstep(0.8, 1.0, abs(UV.x * 2.0 - 1.0)));
     vec3 c = mix(vec3(0.55, 0.03, 0.0), vec3(1.0, 0.2, 0.015), smoothstep(0.0, 0.45, g));
     c = mix(c, vec3(1.0, 0.5, 0.1), smoothstep(0.4, 1.3, g));

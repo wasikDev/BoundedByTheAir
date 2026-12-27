@@ -32,6 +32,7 @@ static class Program
             ["zlom_lot_ogon"] = () => ZlomLotTest.Ogon(geo),   // na żądanie
             ["zlom_lot_bot"] = () => ZlomLotTest.Bot(geo),   // na żądanie
             ["awarie"] = () => AwarieFTest.Uruchom(geo),
+            ["pozar_silnika"] = () => AwarieFTest.GaszenieSilnika(geo),   // same czasy gaszenia silnika
             ["uderzenie"] = () => AwarieFTest.Uderzenie(geo),
             ["zimny"] = () => ZimnyTest.Uruchom(geo),
             ["wlazy"] = () => WlazyTest.Uruchom(geo),

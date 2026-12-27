@@ -266,15 +266,17 @@ public partial class Systemy
         aiTimer = 0.5;
         for (int i = 0; i < 2; i++)
         {   // pożar silnika: zawór paliwa OFF niezależnie od tego, czy bot-mechanik siedzi czy poszedł do naprawy (katalog F1)
-            if (PozarSilnika[i] <= 0 || Pz(i == 0 ? "FE_PAL_SIL_L" : "FE_PAL_SIL_P") == 0) continue;
+            if (PozarSilnika[i] <= 0) continue;
+            U(i == 0 ? "FE_OSLONY_L" : "FE_OSLONY_P", 0);   // osłony CLOSE: mniej powietrza dla ognia
+            if (Pz(i == 0 ? "FE_PAL_SIL_L" : "FE_PAL_SIL_P") == 0) continue;
             U(i == 0 ? "FE_PAL_SIL_L" : "FE_PAL_SIL_P", 0);
-            Meldunki.Add($"Mechanik: pożar {(i == 0 ? "lewego" : "prawego")} — odcinam paliwo (zawór OFF).");
+            Meldunki.Add($"Mechanik: pożar {(i == 0 ? "lewego" : "prawego")} — odcinam paliwo (zawór OFF), zamykam osłony.");
         }
         for (int i = 0; i < 2; i++)
         {
             string S = i == 0 ? "L" : "P";
             var sil = s.Silniki[i];
-            if (Dziala[i])
+            if (Dziala[i] && PozarSilnika[i] <= 0)
             {
                 if (TempGlowic[i] > 215 && Oslony[i] < 1) U($"FE_OSLONY_{S}", 2);
                 else if (TempGlowic[i] < 175 && Oslony[i] > 0.1 && s.IasKt > 60) U($"FE_OSLONY_{S}", 0);
