@@ -52,7 +52,7 @@ static class BotyTest
         var s = new Samolot(geo, 50000); s.Wiatr.Turbulencja = 0; s.Wiatr.PredkoscKt = 0;
         var y = new Systemy { LosoweAwarie = false, MechanikAI = true };
         var b = new BotyZalogi(5);
-        foreach (var st in new[] { "copilot", "engineer", "radio", "radar", "navigator", "turret_tail" }) b.Aktywne.Add(st);
+        foreach (var st in new[] { "copilot", "engineer", "radio", "radar", "navigator", "bombardier", "turret_tail" }) b.Aktywne.Add(st);
         b.Naboje = _ => (640, 2); b.BezPilota = true;
         // 40 km na wschód od tendra, kursem na północ: baza dokładnie na zachodzie, 90° w lewo, 21,6 Mm
         s.UstawWPowietrzu(new W3(Misja.PozTenderaX + 40000, 600, Misja.PozTenderaZ), 0, 140); y.Gotowy(s, true);

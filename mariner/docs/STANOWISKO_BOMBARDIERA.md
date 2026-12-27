@@ -41,6 +41,20 @@ Gdy czegoś brakuje, gra pisze czego (np. „brak: MASTER ON”). Awaryjny zrzut
 - Bombardier nie steruje samolotem: pilot leci według P.D.I.
 - Płynność na prawdziwej karcie graficznej niezmierzona.
 
+## Bot w tym fotelu (2026-12-27)
+
+Gdy nikt nie siedzi w dziobie, stanowisko obsadza bot (`src/Sim/BotBombardier.cs`, liczy host). Człowiek, który usiądzie, przejmuje je od razu, a zaznaczony cel zostaje już bez błędów bota.
+
+- Po kontakcie przygotowuje tablicę według tej samej listy co wiersz TY i ustawia serię 4 bomb co 50 ft. Po rozkazie ataku zaznacza okręt z ok. 4,5 km i podaje pilotowi poprawki głosem; P.D.I. działa jak przy graczu.
+- Nie zrzuca, gdy tor mija cel o ponad 120 m albo przechył przekracza 15°. Brak prądu, klucza bomb albo blokadę wyrzutników (tablica 18) zgłasza; sam blokady nie zdejmuje.
+- Po ataku i na rozkaz „Nie zrzucaj” wyłącza AUTO i zapalniki.
+- Kartka pod Tab: „Zrzucaj bomby”, „Nie zrzucaj”, „Raport bombardiera”.
+- Torpedy zrzuca pilot. Gdy nikt nie trzyma sterów, robi to 2. pilot-bot: rozkaz „Atakuj okręt” albo „Kurs nawigatora” w czasie ataku. Najpierw bomby, potem obie torpedy z burty okrętu. Pod ogniem leci wężykiem, a po ciężkich trafieniach przerywa atak i leci do bazy.
+
+Zgadnięte (stałe na początku pliku): wszystkie błędy celowania, czasy reakcji, progi odległości, przechyłu i toru, odstęp serii, wysokość 1000 ft i 600 ft, prędkość 140 kt, wężyk, próg przerwania ataku.
+
+Testy: `bot_bombardier` (ok. 1 min), na żądanie `bot_bombardier_tabela` (`ZIARNA=1-16`, `OBRONA=1` włącza działa okrętu) i `MISJA_BOT=1 misja_cala`.
+
 ## Elementy
 
 | Element | Opis | Położenia | Na początku |
