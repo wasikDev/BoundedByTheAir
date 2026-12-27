@@ -119,8 +119,8 @@ public partial class Kokpit
             }
     }
 
-    // przełączniki dźwigienkowe: w modelu dźwigienka w spoczynku 45° w dół; +90° wokół lokalnego X = do góry
-    static Ruch T2(string w) => Rx(w, 0, 90);
+    // przełączniki termometrów: pionowe ON w górę, OFF w dół; poziome (11, 15, 19) OFF w lewo, ON w prawo, zgodnie z napisami na płytkach
+    static Ruch T2(string w) => Rx(w, -70, 0);
     static Ruch Zaw(string w, int n) { var k = new float[n]; for (int i = 0; i < n; i++) k[i] = 60 * i; return Rz(w, k); }
 
     static readonly Dictionary<string, (Ruch[] Ruchy, string Kotwica, float R)> WizMech = Utworz();
@@ -156,7 +156,7 @@ public partial class Kokpit
         }
         A("FE_SMIG_L", D2("32A")); A("FE_SMIG_P", Dol("32B", -56, 0));
         A("FE_GEN_POM", D2("12")); A("FE_AKU", Dol("28", 0, 38), 0.014f); A("FE_INWERTER", Dol("30", -54, 0)); A("FE_OLEJ_APU", D2("31"));
-        A("FE_GNIAZDO", D2("16S")); A("FE_ODLODZ_SKRZ", D2("17")); A("FE_PRZETL_START", Ry(E + "34", 25, 0, -25));
+        A("FE_GNIAZDO", D2("16S")); A("FE_ODLODZ_SKRZ", D2("17")); A("FE_PRZETL_START", Ry(E + "34", -25, 0, 25));
         for (int i = 0; i < 12; i++) A(Kabina.SzynaGlowna[i].Id, Dol($"29_{i + 1:00}", 0, 56));
         for (int i = 0; i < 22; i++)
         {
@@ -174,10 +174,10 @@ public partial class Kokpit
         A("FE_PAL_APU", Rz("PIV_FE_FUEL_AUX", 0, 90), 0.02f);
         A("FE_PAL_GRZ", Rz("PIV_FE_FUEL_HEATER", 0, 90), 0.02f);
         // 27-11, 15 i 19: poziome tabliczki OFF – ON, dźwigienka chodzi na boki
-        A("FE_TOL_L", T2("PIV_FE_INST_4_switch")); A("FE_TGAZ", Ry("PIV_FE_INST_11_switch", 0, 90));
+        A("FE_TOL_L", T2("PIV_FE_INST_4_switch")); A("FE_TGAZ", Ry("PIV_FE_INST_11_switch", -50, 50));
         A("FE_TEST_PAL", Pz("PIV_FE_INST_12_test", 0, 0.003f), 0.008f);
         A("FE_PODSW_1", Rz("PIV_FE_INST_13_knob", 0, 270), 0.012f);
-        A("FE_TAPU", Ry("PIV_FE_INST_15_switch", 0, 90)); A("FE_TOL_P", T2("PIV_FE_INST_17_switch")); A("FE_TPOW", Ry("PIV_FE_INST_19_switch", 0, 90));
+        A("FE_TAPU", Ry("PIV_FE_INST_15_switch", -50, 50)); A("FE_TOL_P", T2("PIV_FE_INST_17_switch")); A("FE_TPOW", Ry("PIV_FE_INST_19_switch", -50, 50));
         A("FE_PODSW_2", Rz("PIV_FE_INST_24_knob", 0, 270), 0.012f);
         A("FE_APU_LINKA", Py("PIV_APU_STARTER_PULL", 0, -0.12f), 0.04f);
         return d;
@@ -204,7 +204,7 @@ public partial class Kokpit
         Sp(135, "PIV_FE_INST_22_needle_level"); Sp(130, "PIV_FE_INST_23_needle_1", "PIV_FE_INST_26_needle_1");
     }
 
-    StandardMaterial3D? lampyPaliwa, lampkiDaszkow;
+    StandardMaterial3D? lampyPaliwa, lampkiDaszkow, lampkiZegarow;
     readonly MeshInstance3D?[] lampyPrzetl = new MeshInstance3D?[2];
     MeshInstance3D? lampkaZasil;
     OmniLight3D? podswMech, podswEl;
@@ -219,6 +219,7 @@ public partial class Kokpit
             for (int s = 0; s < mesh.GetSurfaceCount(); s++)
             {
                 if (mesh.SurfaceGetMaterial(s) is not StandardMaterial3D m) continue;
+                if (m.ResourceName == "FE_kosc" && mi.Name == "FE_SZKLA_ZEGARY") { lampkiZegarow = (StandardMaterial3D)m.Duplicate(); lampkiZegarow.Emission = new Color(1f, 0.80f, 0.55f); Podmien(mi, s, lampkiZegarow); }
                 if (m.ResourceName == "FE_kosc" && mi.Name == "EL3D_SZKLA") { lampkiDaszkow = (StandardMaterial3D)m.Duplicate(); lampkiDaszkow.Emission = new Color(1f, 0.80f, 0.55f); Podmien(mi, s, lampkiDaszkow); }
                 else if (m.ResourceName == "MAT_INST_Czerwony" && mi.Name.ToString().Contains("STATION_FE") && lampyPaliwa == null) { lampyPaliwa = (StandardMaterial3D)m.Duplicate(); Podmien(mi, s, lampyPaliwa); }
             }
@@ -226,9 +227,9 @@ public partial class Kokpit
         ZbudujSwietlowki();   // KokpitLampki.cs
         // POWER ON (tablica 11) i FUEL TRANSFER (15): świeci soczewka z modelu, nakładka o włos większa
         lampyPrzetl[0] = LampkaEl("LAMP_EL3D_15L"); lampyPrzetl[1] = LampkaEl("LAMP_EL3D_15P"); lampkaZasil = LampkaEl("LAMP_EL3D_11");
-        podswEl = new OmniLight3D { Position = new Vector3(0.444f, 3.36f, 6.77f), LightColor = new Color(1f, 0.82f, 0.6f), OmniRange = 0.62f, LightEnergy = 0, LightSpecular = 0.2f, ShadowEnabled = false, Visible = false };
+        podswEl = new OmniLight3D { Position = new Vector3(0.444f, 3.36f, 6.77f), LightColor = new Color(1f, 0.82f, 0.6f), OmniRange = 0.62f, LightEnergy = 0, LightSpecular = 0.08f, ShadowEnabled = false, Visible = false };
         AddChild(podswEl);
-        podswMech = new OmniLight3D { Position = new Vector3(0.45f, 3.45f, 6.55f), LightColor = new Color(1f, 0.85f, 0.7f), OmniRange = 0.9f, LightEnergy = 0, ShadowEnabled = false };
+        podswMech = new OmniLight3D { Position = new Vector3(0.45f, 3.45f, 6.55f), LightColor = new Color(1f, 0.85f, 0.7f), OmniRange = 0.9f, LightEnergy = 0, LightSpecular = 0.12f, ShadowEnabled = false };
         AddChild(podswMech);
     }
 
@@ -385,10 +386,12 @@ public partial class Kokpit
         if (lampkaZasil != null) lampkaZasil.Visible = (lm & 1) != 0;
         Swiec(lampyPaliwa, (lm & 8) != 0);
         for (int i = 0; i < 2; i++) if (lampyPrzetl[i] != null) lampyPrzetl[i]!.Visible = (lm & (2 << i)) != 0;
-        if (podswMech != null) podswMech.LightEnergy = prad && Kabina.ObwodWl(k, Kabina.ObwOswTablic) ? 0.5f * Mathf.Max(k.W[Kabina.I("FE_PODSW_1")], k.W[Kabina.I("FE_PODSW_2")]) : 0;
+        float jZeg = prad && Kabina.ObwodWl(k, Kabina.ObwOswTablic) ? Mathf.Max(k.W[Kabina.I("FE_PODSW_1")], k.W[Kabina.I("FE_PODSW_2")]) : 0;
+        if (podswMech != null) podswMech.LightEnergy = 0.5f * jZeg;
+        if (lampkiZegarow != null) { lampkiZegarow.EmissionEnabled = jZeg > 0.01f; lampkiZegarow.EmissionEnergyMultiplier = 0.8f * jZeg; }
         float jEl = prad && Kabina.ObwodWl(k, Kabina.ObwOswTablic) ? k.W[Kabina.I("FE_PODSW_EL")] : 0;
-        if (podswEl != null) { podswEl.LightEnergy = 0.33f * jEl / Mathf.Sqrt(Math.Max(1f, Adaptacja)); podswEl.Visible = jEl > 0.01f; }
-        if (lampkiDaszkow != null) { lampkiDaszkow.EmissionEnabled = jEl > 0.01f; lampkiDaszkow.EmissionEnergyMultiplier = 1.6f * jEl; }
+        if (podswEl != null) { podswEl.LightEnergy = 0.12f * jEl / Mathf.Sqrt(Math.Max(1f, Adaptacja)); podswEl.Visible = jEl > 0.01f; }
+        if (lampkiDaszkow != null) { lampkiDaszkow.EmissionEnabled = jEl > 0.01f; lampkiDaszkow.EmissionEnergyMultiplier = 0.8f * jEl; }
         ZarzLampyPrzedzialow(k, prad);
     }
 }

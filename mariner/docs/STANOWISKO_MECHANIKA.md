@@ -238,3 +238,15 @@ Wybór usera: „całość od gpt lepiej wygląda, jedynie popraw zegary które 
 - `GASNICA_2` wisi 6 cm dalej od burty niż przed 2026-12-25 (x 1,055), przed wiązką przewodów.
 - Kreski zamiast tekstu zostały na białej karcie tablicy paliwa; tarcze zaworów paliwa nie mają nazw położeń.
 - Zgadnięte (GPT, bez źródła): ciemne tablice (AN rys. 27–28 pokazuje jasne, ale dla PBM-5), przebieg przewodów, tabliczki na drzwiczkach i daszkach, wzór maty, barwa skóry.
+
+## Tablica zegarów: drobne części (2026-12-27)
+
+`tools/models/tablica_zegarow.py ../../game/assets` poprawia `STATION_FE.glb`; uruchamiać po `mechanik_gpt.py` i `tablica_el3d.py` (drugi przebieg nic nie zmienia).
+
+- Dziesięć dziesięciokątnych krążków to według AN 01-35EE-1, rys. 16, lampki pod daszkami. Są teraz lampkami; soczewki (`FE_SZKLA_ZEGARY`) zapalają pokrętła 27-13 i 27-24, świeci jaśniejsze z nich.
+- Pięciokątne trzpienie zastąpiły okrągłe śruby z nacięciem, a gołe płytki przełączników jasne płytki ze śrubami i napisami ON / OFF.
+- Ukośna ciemna kreska przez całą tablicę wynikała z normalnych fazy na rogach lica; lico ma teraz własne, proste.
+- Dźwignie termometrów wskazują ON albo OFF. Poziome (27-11, 15, 19) i TRANSFER PUMP STARTER wcześniej stały w miejscu: oś `Y` w `KokpitNawigator.cs` była polem statycznym i w chwili tworzenia tablicy ruchów mechanika miała wartość (0,0,0).
+- Światło PANEL LIGHT i połysk od obu świateł są słabsze, bo na wysokiej grafice prześwietlały jasne płytki.
+
+Zgadnięte: wymiary kopułek i śrub, położenie napisów ON / OFF, barwa i siła światła. Układ zegarów nadal jest z PBM-5 (rys. 27); na rys. 16 dla PBM-3D jest inny.

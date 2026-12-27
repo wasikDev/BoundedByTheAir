@@ -13,7 +13,7 @@ namespace Mariner.Gra;
 public partial class Kokpit
 {
     const float DeklinacjaSwiata = 8f;
-    static readonly Vector3 Y = new(0, 1, 0);
+    static Vector3 Y => new(0, 1, 0);   // właściwość, nie pole: tablice ruchów z innych plików powstają wcześniej i widziały tu (0,0,0)
     static Ruch Ry(string w, params float[] k) => new(w, Y, false, k);
     static Ruch Px(string w, params float[] d) => new(w, X, true, d);
 
