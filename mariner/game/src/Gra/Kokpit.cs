@@ -201,6 +201,7 @@ public partial class Kokpit : Node3D
         // guzik wywołania na skrzynce interkomu bombardiera jest w modelu w bryle zbiorczej (bez własnego węzła): kotwica 8,1 cm pod pokrętłem (w układzie spoczynkowym pivota) głośności
         // (tools/models/dziob_bombardiera.py: pokrętło T(0, 0.014), guzik T(0, −0.067); układ pivota: X = normalna płyty, Y = w górę)
         if (FindChild("PIV_BOM_GLOSNOSC", true, false) is Node3D glosn) glosn.GetParent().AddChild(new Node3D { Name = "KOTW_BOM_IC_PRZYCISK", Transform = new Transform3D(glosn.Basis, glosn.Position + glosn.Basis * new Vector3(0.006f, -0.081f, 0)) });   // brat pokrętła, nie dziecko: pokrętło się obraca
+        ZbudujPlytyWiezyczek();   // KokpitWieze.cs: jadą z lufami, więc wiszą poza węzłem kokpitu
         Zbieraj(this);
         ZbudujAwarieWezly();
         foreach (var mi in Siatki(this)) PoprawMaterial(mi);
@@ -217,7 +218,7 @@ public partial class Kokpit : Node3D
         {
             var d = Kabina.Def[i];
             var e = new ElWiz { Idx = i };
-            if (Wiz.TryGetValue(d.Id, out var w) || WizMech.TryGetValue(d.Id, out w) || WizRadio.TryGetValue(d.Id, out w) || WizNav.TryGetValue(d.Id, out w) || WizRadar.TryGetValue(d.Id, out w) || WizAw.TryGetValue(d.Id, out w) || WizKuchnia.TryGetValue(d.Id, out w) || WizWlaz.TryGetValue(d.Id, out w) || WizPil.TryGetValue(d.Id, out w) || WizLampki.TryGetValue(d.Id, out w) || WizBom.TryGetValue(d.Id, out w))
+            if (Wiz.TryGetValue(d.Id, out var w) || WizMech.TryGetValue(d.Id, out w) || WizRadio.TryGetValue(d.Id, out w) || WizWiez.TryGetValue(d.Id, out w) || WizNav.TryGetValue(d.Id, out w) || WizRadar.TryGetValue(d.Id, out w) || WizAw.TryGetValue(d.Id, out w) || WizKuchnia.TryGetValue(d.Id, out w) || WizWlaz.TryGetValue(d.Id, out w) || WizPil.TryGetValue(d.Id, out w) || WizLampki.TryGetValue(d.Id, out w) || WizBom.TryGetValue(d.Id, out w))
             {
                 foreach (var r in w.Ruchy) Dodaj(e, r);
                 e.Promien = w.R;
@@ -593,6 +594,7 @@ public partial class Kokpit : Node3D
         PokazRadar(t, k, dt);
         PokazAwarie(t, k, dt);
         PokazBombardiera(t, k);
+        PokazWiezyczki(k);
         ZarzLampki(t[Tel.Napiecie]);
     }
 

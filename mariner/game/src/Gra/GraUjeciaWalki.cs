@@ -2,6 +2,8 @@
 // Flaga --ujecia_walki=plik.txt (razem z --solo --start=powietrze i silnikowym --fixed-fps 30). Wiersz pliku:
 //   czas nazwa klucz=wartość …     czas = najwcześniejsza sekunda gry; zapis do katalogu pliku jako nazwa.png
 //   kamera=oczy|zewn|wrog  orbita=yaw,pitch,odl  cel=x,y,z (punkt modelu)  stanowisko=turret_dorsal  patrz=yaw,pitch (od osi fotela)
+//   rece=yaw,pitch  w wieżyczce: Alt trzymany, lufy stoją w tym kierunku, patrz= dotyczy samego wzroku
+//   kabina=ID:wartość,…  przełączniki trzymane w czasie ujęcia
 //   lornetka=1  przez lornetkę (bez fov=)
 //   fov=40  pora=22 (godzina)  ogien=0|1  klatki=2 (tyle kolejnych klatek)
 //   zero=x,y,z[,odchylenie°]  pierwszy Zero leci w szyku w tym miejscu (m od naszego środka masy: + w prawo, w górę, do tyłu)
@@ -73,6 +75,8 @@ public partial class Gra
         if (ujeciaW.Count == 0) { GD.Print("UJECIA KONIEC"); ujeciaKatalog = ""; GetTree().Quit(); return; }
         var u = ujeciaW.Peek();
         if (u.P.TryGetValue("patrz", out var pa)) { var v = Liczby(pa); ja.Yaw = v[0] + (MojFotel() is int mf && mf >= 0 ? KierFoteli[mf] : 0); ja.Pitch = v[1]; }   // od razu, żeby broń zdążyła się obrócić
+        if (u.P.TryGetValue("rece", out var rc) && MojaWieza() != null) { var v = Liczby(rc); receUjecie = (v[0] + KierFoteli[MojFotel()], v[1]); } else receUjecie = null;   // Alt: lufy (yaw,pitch od osi fotela) stoją, wzrok = patrz
+        if (u.P.TryGetValue("kabina", out var kbn)) foreach (var kv in kbn.Split(',')) { var x = kv.Split(':'); sys.K.Ustaw(Kabina.I(x[0]), float.Parse(x[1], CultureInfo.InvariantCulture)); }   // jak --kabina=, ale po wyjściu bota ze stanowiska
         if (u.P.TryGetValue("mokro", out var mk)) { var v = Liczby(mk); sys.Mokro = v[0]; sys.Szron = v.Length > 1 ? v[1] : 0; }
         if (u.P.TryGetValue("osmol", out var osm)) { var v = Liczby(osm); sys.Osmolenie[0] = v[0]; sys.Osmolenie[1] = v.Length > 1 ? v[1] : v[0]; }
         if (u.P.TryGetValue("pozar_sil", out var ps)) { var v = Liczby(ps); for (int i = 0; i < 2; i++) sys.PozarSilnika[i] = v[i]; }

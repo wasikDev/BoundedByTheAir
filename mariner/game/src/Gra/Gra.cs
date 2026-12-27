@@ -183,7 +183,7 @@ public partial class Gra : Node3D
         wydechy = new EfektyWydechu(geo) { Name = "Wydechy" };   // płomienie i dym z wydechów (EfektyWydechu.cs)
         wnetrze.AddChild(wydechy);
         bryzgi = new BryzgiWody(geo);   // bryzgi spod dziobu i redanu na rozbiegu (BryzgiWody.cs)
-        kokpit = new Kokpit { Name = "Kokpit" };
+        kokpit = new Kokpit { Name = "Kokpit", CzescZLufami = wiz.CzescZLufami, WiezaWlaczona = g => sys.WiezaWlaczona(g) };
         wnetrze.AddChild(kokpit);
         kokpit.Zbuduj();
         wiz.PodepnijStery(kokpit);
@@ -650,7 +650,7 @@ public partial class Gra : Node3D
         ja.Postawa = NaZewnatrz && rybaT > 0 ? PozaSamolotem.KodRyba : NaZewnatrz ? zew!.Kod(wed.WWodzie || wed.E == Wedkowanie.Etap.Leci) : postawa.Kod;
         ja.Srodek = V3(NaZewnatrz ? rybaT > 0 ? new W3(rybaNr, rybaKg, 0) : WSwiecie ? zew!.Swiat : RamaKlatki().Model(wed.Haczyk) : PrzyKmBurtowym() ? pas.Wychylenie : postawa.Srodek); ja.Obnizenie = WSwiecie ? (float)zew!.Wypelnienie : (float)postawa.ObnizenieOczu + KucObn;   // kucanie idzie do innych w tym samym polu co przykucnięcie od g
         if (siec.JestHostem && siec.Gracze.TryGetValue(siec.MojeId, out var mojeInfo))
-        { mojeInfo.Poz = ja.Poz; mojeInfo.Yaw = ja.Yaw; mojeInfo.Pitch = ja.Pitch; mojeInfo.Postawa = ja.Postawa; mojeInfo.Srodek = ja.Srodek; mojeInfo.Obnizenie = ja.Obnizenie; mojeInfo.Latarka = ja.Latarka; }
+        { mojeInfo.Poz = ja.Poz; (mojeInfo.Yaw, mojeInfo.Pitch) = WzrokStrzelca; mojeInfo.Postawa = ja.Postawa; mojeInfo.Srodek = ja.Srodek; mojeInfo.Obnizenie = ja.Obnizenie; mojeInfo.Latarka = ja.Latarka; }
         if (siec.JestHostem)
         {
             siec.ZlozStery(sim.Ster);
@@ -676,7 +676,7 @@ public partial class Gra : Node3D
             if (licznik % 4 == 0) siec.WyslijMigawke(sim, Telemetria());
             if (licznik % 6 == 0) siec.WyslijPozy();
         }
-        if (licznik % 6 == 0) siec.WyslijPoze(ja);
+        if (licznik % 6 == 0) siec.WyslijPoze(ja, WzrokStrzelca.Yaw, WzrokStrzelca.Pitch);
         NaprawaLokalna((float)delta);
         AmunicjaLokalna(); KuchniaLokalna(); ApteczkaLokalna(); KocLokalny(); KrokDonoszenia(); KrokPomocy(); KrokKocaProby();
         if (doWyslania.Count > 0 && Time.GetTicksMsec() / 1000.0 - wyslanoElementy > 0.05) WyslijElementy();
@@ -714,7 +714,7 @@ public partial class Gra : Node3D
         var strzelcy = new Dictionary<string, (float Yaw, float Pitch, bool Ja)>();
         foreach (var gr_ in siec.Gracze.Values)
             if (gr_.Fotel >= 0 && gr_.Fotel < KluczeFoteli.Count && BronStanowiska.TryGetValue(KluczeFoteli[gr_.Fotel], out var b_))
-                strzelcy[b_] = gr_.Id == siec.MojeId ? (ja.Yaw, ja.Pitch, true) : (gr_.Yaw, gr_.Pitch, false);
+                strzelcy[b_] = gr_.Id == siec.MojeId ? (WzrokStrzelca.Yaw, WzrokStrzelca.Pitch, true) : (gr_.Yaw, gr_.Pitch, false);
         foreach (var (f_, bot) in siec.Boty)   // boty strzelców: wzrok = kierunek lufy; liczy je host (u niego km „mój”)
             if (bot.Fotel == f_ && !bot.Spoczynek && f_ < KluczeFoteli.Count && BronStanowiska.TryGetValue(KluczeFoteli[f_], out var bb) && !strzelcy.ContainsKey(bb))
                 strzelcy[bb] = (bot.Yaw, bot.Pitch, siec.JestHostem);
@@ -726,7 +726,7 @@ public partial class Gra : Node3D
             bool burta = g.StartsWith("WAIST");
             bool lewy = g == "WAIST_L";
             float wlaz = lewy ? wlazL : wlazP;
-            bool zasilana = sys.WiezaZasilana(g);                      // przerwany kabel: wieżyczka stoi (napęd elektryczny)
+            bool zasilana = sys.WiezaNapedzana(g);                     // bez prądu, pompy albo z blokadą wieżyczka stoi
             if (zasilana && strzelcy.TryGetValue(g, out var wzrok))
             {
                 var d = new Basis(Vector3.Up, wzrok.Yaw) * new Basis(Vector3.Right, wzrok.Pitch) * Vector3.Forward;
@@ -753,9 +753,10 @@ public partial class Gra : Node3D
             {
                 if (!napedy.TryGetValue(g, out var np))
                     napedy[g] = np = (new NapedWiezy(az, el), new DzwiekWiezy(wnetrze, strz.St.TryGetValue(g, out var kmo) ? kmo.Os : Vector3.Zero, napedy.Count));
-                np.N.Krok(dt, zasilana, strzelcy.ContainsKey(g), azC, elC, gr.AzMin < -100);
+                np.N.Krok(dt, sys.PompaWiezy(g), strzelcy.TryGetValue(g, out var st_) && !(st_.Ja && ReceZdjete), azC, elC, gr.AzMin < -100, sys.K.Poz(Kabina.IWiezy(g, "BLOKADA")) == 0);
                 np.N.Ogranicz(gr.AzMin, gr.AzMax, gr.ElMin, gr.ElMax);
                 np.D.Krok(np.N, !KameraPoza);
+                kokpit.CisnienieWiezy[g] = (float)np.N.Cisnienie;
                 (az, el) = ((float)np.N.Az, (float)np.N.El);
             }
             katBroni[g] = (az, el);
@@ -763,7 +764,7 @@ public partial class Gra : Node3D
             if (strz.St.TryGetValue(g, out var km))
             {
                 km.Az = az; km.El = el;
-                km.Gotowa = zasilana && (!burta || wlaz >= 1 && Mathf.Abs(azC - az) < 0.25f && Mathf.Abs(elC - el) < 0.25f);
+                km.Gotowa = sys.SpustWiezy(g) && (!burta || wlaz >= 1 && Mathf.Abs(azC - az) < 0.25f && Mathf.Abs(elC - el) < 0.25f);
                 km.Moja = strzelcy.TryGetValue(g, out var w_) && w_.Ja;
                 if (!strzelcy.ContainsKey(g)) km.Spust = false;
                 // odrzut: broń cofa się o 3 cm i wraca w 0,07 s, a łoże drży (tylko obraz; tor pocisku liczy Strzelanie z Az/El)
@@ -822,6 +823,7 @@ public partial class Gra : Node3D
             if (moja != bronPoprz) { bronPoprz = moja; spustWyslany = false; stanWyslany = -1; }   // nowe stanowisko: inni znają stan innego km
             bool mozna = !hud.MenuWidoczne && !hud.Pisze && !Zewnatrz && Input.MouseMode == Input.MouseModeEnum.Captured && Sprawny() && !lornetka;
             if (k.StartsWith("WAIST") && pas.WisiNaPasie) mozna = false;   // wisi na pasie: ręce puściły spust
+            if (ReceZdjete) mozna = false;   // puszczony czuwak: spust martwy (instrukcja s. 67)
             if (celujTest) CelujProba(s, vKlatki);
             s.Spust = celujTest && celujOgien || ogienTest && czasGry > 2 || mozna && Input.IsMouseButtonPressed(MouseButton.Left);
             if (mozna && Input.IsActionJustPressed("km_obsluga")) s.Km.Obsluga();
@@ -830,9 +832,10 @@ public partial class Gra : Node3D
             if (s.Spust != spustWyslany || stan != stanWyslany) { siec.WyslijOgien(nr, s.Spust, s.Km.Pakuj()); spustWyslany = s.Spust; stanWyslany = stan; }
             string nazwa = k switch { "WAIST_L" => "km .50 lewy", "WAIST_P" => "km .50 prawy", "BOW" => "wieżyczka dziobowa 2 × .50",
                 "DORSAL" => "wieżyczka grzbietowa 2 × .50", _ => "wieżyczka ogonowa 2 × .50" };
-            string uw = !sys.WiezaZasilana(k) ? "  (BRAK PRĄDU — przerwany kabel)" : s.Przerywacz ? "  (przerywacz: lufy na własny płatowiec)"
+            string przeszkoda = sys.PrzeszkodaWiezy(k);
+            string uw = ReceZdjete ? "  (ręce zdjęte z rękojeści)" : przeszkoda != "" ? $"  ({przeszkoda})" : s.Przerywacz ? "  (przerywacz: lufy na własny płatowiec)"
                 : s.Gotowa ? "" : "  (otwieram właz / lufa w drodze)";
-            hudKm = $"{nazwa}: {s.Km.Opis()}{uw}   LPM — ogień · R — obsługa · F — {(Strzelanie.Wieza(k) ? "wstań" : "odejdź")}";
+            hudKm = $"{nazwa}: {s.Km.Opis()}{uw}   LPM — ogień · R — obsługa{(Strzelanie.Wieza(k) ? " · Alt — przełączniki" : "")} · F — {(Strzelanie.Wieza(k) ? "wstań" : "odejdź")}";
         }
         bronPoprz = moja;
         hud.KmOpis = hudKm;
@@ -1468,6 +1471,7 @@ public partial class Gra : Node3D
         KrokSiadania((float)delta);
         KlawiszeGlowy(delta);
         Polecenia();
+        KrokRekojesci();
         BotyStrzelcy(delta);
         AktualizujBron((float)delta);
         StrzelecLokalny();
@@ -1645,7 +1649,7 @@ public partial class Gra : Node3D
             kokpit.OczyZ = zOczu;
             kokpit.Adaptacja = swiat.Adaptacja;
             kokpit.Ekspozycja = swiat.Adaptacja * swiat.AdaptacjaWnetrza;
-            SamolotWizual.UstawCelownik(swiat.Adaptacja);
+            SamolotWizual.UstawCelownik(swiat.Adaptacja, MojaWieza() is not { } mw || sys.CelownikWiezy(mw));
             wiz.UstawWnetrze(swiatloKabiny.Kolory, GraniceKabiny, !KameraPoza, kokpit.SwiatloLamp, swiat.Slonce.GlobalBasis.Z.Normalized(), new Vector3(sl.R, sl.G, sl.B), SamolotWizual.Kwat(q) * Vector3.Back);
         }
         okrety.Aktualizuj(poczatek, ostatniaTel, czas);
@@ -1695,7 +1699,7 @@ public partial class Gra : Node3D
             var doModelu = kokpit.GlobalTransform.AffineInverse();
             var dir = (doModelu.Basis * kamera.ProjectRayNormal(pozKursora)).Normalized();
             var oko = doModelu * kamera.GlobalPosition;
-            celEl = przeciagany >= 0 ? przeciagany : DrazekTrzyma || lornetka || WidokNaprawy >= 0 ? -1 : kokpit.Celuj(oko, dir);
+            celEl = przeciagany >= 0 ? przeciagany : DrazekTrzyma || lornetka || WidokNaprawy >= 0 || MojaWieza() != null && !ReceZdjete ? -1 : kokpit.Celuj(oko, dir);
         }
         while (meldunki.Count > 0 && czasGry - meldunki[0].Czas > 14) meldunki.RemoveAt(0);
         hud.Lornetka = lornetka;
@@ -1756,6 +1760,11 @@ public partial class Gra : Node3D
         if (d.Oslona != "" && sys.K.W[Kabina.I(d.Oslona)] < 0.5f && nv > v)
         {
             meldunki.Add(("Najpierw podnieś osłonę (klapkę) przełącznika.", czasGry));
+            return;
+        }
+        if (nv < 0.5f && d.Id.EndsWith("_BLOKADA") && !LufyDoBlokady(d.Id))
+        {
+            meldunki.Add(("Blokada wchodzi tylko przy lufach złożonych i poziomych.", czasGry));
             return;
         }
         UstawElement(idx, nv);

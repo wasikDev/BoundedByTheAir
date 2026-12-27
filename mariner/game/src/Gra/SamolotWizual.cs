@@ -527,6 +527,7 @@ void fragment() {
 shader_type spatial;
 render_mode unshaded, blend_mix, cull_disabled, depth_draw_never, shadows_disabled;
 uniform float jasnosc = 1.0;
+uniform float wlaczony = 1.0;
 float linia(float odl, float pol, float px) { return 1.0 - smoothstep(pol, pol + px, abs(odl)); }
 void fragment() {
     vec3 d = transpose(mat3(VIEW_MATRIX) * mat3(MODEL_MATRIX)) * normalize(VERTEX);
@@ -536,13 +537,19 @@ void fragment() {
     znak = max(znak, linia(r - 0.050, 0.0011, px));
     float dl = step(0.050, r) * step(r, 0.072);
     znak = max(znak, dl * max(linia(a.x, 0.0010, px), linia(a.y, 0.0010, px)));
+    znak *= wlaczony;
     ALBEDO = mix(vec3(0.75, 0.80, 0.78) * 0.25 * pow(jasnosc, 4.0), vec3(1.0, 0.33, 0.05) * 1.3 * jasnosc, znak);
     ALPHA = mix(0.05, 0.95, znak);
 }
 ";
 
     /// <summary>Jasność znaku celownika: przy oku przyzwyczajonym do ciemności (podbita ekspozycja) lampka przygaszona.</summary>
-    public static void UstawCelownik(float adaptacja) => celownik?.SetShaderParameter("jasnosc", 1f / Mathf.Max(1f, adaptacja));
+    /// <summary>Siatka celowników wieżyczek; swieci = przełącznik SIGHT i prąd w wieżyczce, w której siedzi gracz (materiał jest wspólny).</summary>
+    public static void UstawCelownik(float adaptacja, bool swieci)
+    {
+        celownik?.SetShaderParameter("jasnosc", 1f / Mathf.Max(1f, adaptacja));
+        celownik?.SetShaderParameter("wlaczony", swieci ? 1f : 0f);
+    }
 
     static ShaderMaterial? szyba;
     static double szybaCzas, drogaPod, drogaSpad, zycieKropel;
@@ -914,6 +921,8 @@ void fragment() {
     readonly Dictionary<bool, (Node3D? N, Node3D? S, Vector3 P0)> wlazy = new();
 
     public bool MaBron(string g) => bron.ContainsKey(g);
+    /// <summary>Ruchoma część z lufami i celownikiem; Tyl = model skierowany lufami do ogona.</summary>
+    public (Node3D El, bool Tyl)? CzescZLufami(string g) => bron.TryGetValue(g, out var b) && b.El != null ? (b.El, b.Tyl) : null;
 
     void ZbudujBron()
     {
