@@ -4,8 +4,8 @@ Gałki, dźwigienki, nakrętki, osłony, lampki, gniazda, klucze i napisy pulpit
 robi `tools/models/pulpit_osprzet.py` → `game/assets/kokpit/PULPIT.glb`. Skrypt usuwa też stary osprzęt z `KOKPIT_1_0.glb`
 (zostają płyty, boki i obudowa trymerów).
 
-Kolejność po nowym modelu kokpitu: `kokpit_1_0.py` → `kokpit_1_0_ruchome.py` → `pulpit_osprzet.py` → import w Godocie →
-`--wiz-json` → `nadruki_pilotow.py` (tablica i ściany; pulpit ma napisy we własnej teksturze).
+Kolejność po nowym modelu kokpitu: `kokpit_1_0.py` → `kokpit_1_0_ruchome.py` → `pulpit_osprzet.py` → `tablica_3d.py` ([TABLICA.md](TABLICA.md)) → import w Godocie →
+`--wiz-json` → `nadruki_pilotow.py` (trymery i ściany; pulpit i tablica mają napisy we własnej teksturze).
 
 ## Źródło
 Instrukcja pilota PBM-3D, AN 01-35EE-1, rys. 7 i 8 (zdjęcia pulpitu z numerami 1–35) i opisy w rozdziale I. Do 2026-12-26 pulpit miał układ PBM-5

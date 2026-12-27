@@ -18,7 +18,7 @@ Prąd na dziobie daje mechanik (szyna i obwód G7). Celownik i P.D.I. zasila MAS
 6. Awaryjnie: czerwony przycisk w rurce — wszystkie bomby, zawsze uzbrojone; zamki muszą być odblokowane.
 
 W misji cel dostaje się rozkazem ataku po potwierdzonym meldunku o okręcie; po każdym zrzucie gra podaje ocenę bomb (`docs/MISJA_PATROLOWA.md`).
-Gdy czegoś brakuje, gra pisze czego (np. „brak: MASTER ON”). Awaryjny zrzut pilotów (tablica 24) działa jak dawniej. Torpedy zrzucają piloci (klucz pulpit 13, zrzut pulpit 14), nie bombardier.
+Gdy czegoś brakuje, gra pisze czego (np. „brak: MASTER ON”). Awaryjny zrzut pilotów (tablica 24) działa jak dawniej. Piloci mogą zablokować wyrzutniki dźwignią RACK LOCK BOMB (tablica 18, domyślnie UNLOCK): wtedy nic nie spadnie. Torpedy zrzucają piloci (klucz pulpit 13, zrzut pulpit 14), nie bombardier.
 
 ## Źródła
 

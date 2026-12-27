@@ -40,6 +40,10 @@ static class UzbrojenieTest
         double m0 = s.Masa;
         Krok(s, y, 1);
         y.K.Ustaw(Kabina.I("KLUCZ_TORP"), 1); y.K.Ustaw(Kabina.I("TORP_OSL_1"), 1); y.K.Ustaw(Kabina.I("KAMERA"), 1); y.K.Ustaw(Kabina.I("PRZELICZNIK_WL"), 1);
+        // blokada wyrzutników (tablica 18): zamknięta trzyma torpedę
+        y.K.Ustaw(Kabina.I("RYGIEL_TORP"), 0); y.K.Ustaw(Kabina.I("TORP_1"), 1); Krok(s, y, 0.2);
+        S("torpeda przy RACK LOCK: wisi", y.Torpedy[0].Stan, 1, 1);
+        y.K.Ustaw(Kabina.I("TORP_1"), 0); y.K.Ustaw(Kabina.I("RYGIEL_TORP"), 1); Krok(s, y, 0.1);
         y.K.Ustaw(Kabina.I("TORP_1"), 1);
         Krok(s, y, 0.5);
         S("masa po torpedzie [kg]", m0 - s.Masa, 1000, 1010);
@@ -47,8 +51,13 @@ static class UzbrojenieTest
         Krok(s, y, 120);
         S("torpeda trafiła (uszkodzenie okrętu)", y.CelUszkodzenie, 0.69, 0.71);
         // salwa bomb uzbrojonych
-        y.K.Ustaw(Kabina.I("KLUCZ_BOMB"), 1); y.K.Ustaw(Kabina.I("ZRZUT_AWAR"), 1);
+        y.K.Ustaw(Kabina.I("KLUCZ_BOMB"), 1);
+        y.K.Ustaw(Kabina.I("RYGIEL_BOMB"), 0); y.K.Ustaw(Kabina.I("RYGIEL_TORP"), 0); y.K.Ustaw(Kabina.I("ZRZUT_AWAR"), 1); Krok(s, y, 5);
+        S("salwa przy RACK LOCK: bomby zostają", y.Bomby, 4, 4);
+        y.K.Ustaw(Kabina.I("ZRZUT_AWAR"), 0); y.K.Ustaw(Kabina.I("RYGIEL_BOMB"), 1); Krok(s, y, 0.1);
+        y.K.Ustaw(Kabina.I("ZRZUT_AWAR"), 1);
         Krok(s, y, 30);
+        S("torpeda P zablokowana: wisi po salwie", y.Torpedy[1].Stan, 1, 1);
         S("bomby zrzucone", Systemy.BombNaPoczatek - y.Bomby, 4, 4);
         S("drzwi zamknięte po zrzucie", y.DrzwiBomb, 0, 0.05);
         // tarcie: luźne → przepustnica pełznie
@@ -112,7 +121,8 @@ static class UzbrojenieTest
         }
         // zrzut awaryjny: zamki, potem wszystko
         U("BOM_ZAMKI", 0); U("BOM_SALWA", 1); Krok(s, y, 0.2); U("BOM_SALWA", 0); Krok(s, y, 4); S("salwa przy zablokowanych zamkach", y.Bomby, 2, 2);
-        U("BOM_ZAMKI", 1); U("BOM_SALWA", 1); Krok(s, y, 0.2); U("BOM_SALWA", 0); Krok(s, y, 4); S("salwa: komory puste", y.Bomby, 0, 0);
+        U("BOM_ZAMKI", 1); U("RYGIEL_BOMB", 0); U("BOM_SALWA", 1); Krok(s, y, 0.2); U("BOM_SALWA", 0); Krok(s, y, 4); S("salwa przy RACK LOCK pilotów", y.Bomby, 2, 2); U("RYGIEL_BOMB", 1);
+        U("BOM_SALWA", 1); Krok(s, y, 0.2); U("BOM_SALWA", 0); Krok(s, y, 4); S("salwa: komory puste", y.Bomby, 0, 0);
         // obwód G7 mechanika
         U("FE_OBW_G7", 0); Krok(s, y, 0.1); S("obwód G7 OFF: tablica martwa", y.TablicaBomb ? 1 : 0, 0, 0);
         double m = 0; for (int i = 0; i < 4; i++) m += y.BombaJest[i] ? 1 : 0; S("licznik bomb zgodny", m, y.Bomby, y.Bomby);

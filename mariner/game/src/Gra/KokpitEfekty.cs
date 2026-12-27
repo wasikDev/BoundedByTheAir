@@ -25,7 +25,7 @@ public partial class Kokpit
         string p = piv.ToUpperInvariant();
         int ziarno = piv.GetHashCode() & 0x3FF;
         // zegary: wskazówki skaczą razem z mechanizmem (bez tłumienia)
-        if (p.Contains("NEEDLE_05") || p.Contains("INST_21_NEEDLE") || p.Contains("CLOCK") || p.Contains("INST_08_SYNC"))
+        if (p.Contains("NEEDLE_05") || p.Contains("INST_21_NEEDLE") || p.Contains("CLOCK") || p.EndsWith("NEEDLE_36"))
             return new StanIgly(kat, 0, 0, 0, false, ziarno);
         // wariometr: z natury opóźniony (kapilara), pływa
         if (p.EndsWith("NEEDLE_03") || p.EndsWith("NEEDLE_15")) return new StanIgly(kat, 0, 3.5f, 1.0f, true, ziarno);

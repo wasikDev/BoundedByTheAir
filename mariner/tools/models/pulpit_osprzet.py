@@ -519,10 +519,11 @@ def spakuj():
     for uv, U in NAPISY: U[:] = U * uv[2:] + uv[:2]
     print("atlas", A.size); return A
 
-def main(kat):
-    oczysc(os.path.join(kat, "KOKPIT_1_0.glb")); pulpit(); A = spakuj(); w = Pisarz(); lin = lambda c: [round((v / 255) ** 2.2, 5) for v in c] + [1]
+def zapisz_osprzet(kat, nazwa, prefiks):
+    """STALE, RUCH i napisy → <nazwa>.glb (także dla tablicy: tablica_3d.py)"""
+    A = spakuj(); w = Pisarz(); lin = lambda c: [round((v / 255) ** 2.2, 5) for v in c] + [1]
     def obraz(im, f_, **k): f = io.BytesIO(); im.save(f, f_, **k); return {"bufferView": w.bajty(f.getvalue()), "mimeType": f"image/{f_.lower()}"}
-    g = {"asset": {"version": "2.0", "generator": "pulpit_osprzet.py"}, "scene": 0, "scenes": [{"nodes": []}], "nodes": [], "meshes": [], "materials": [], "images": [{**obraz(A, "JPEG", quality=93, subsampling=0), "name": "napisy"}, {**obraz(faktura(), "PNG"), "name": "faktura"}], "samplers": [{"magFilter": 9729, "minFilter": 9987}], "textures": [{"source": 0, "sampler": 0}, {"source": 1, "sampler": 0}]}
+    g = {"asset": {"version": "2.0", "generator": f"{nazwa}"}, "scene": 0, "scenes": [{"nodes": []}], "nodes": [], "meshes": [], "materials": [], "images": [{**obraz(A, "JPEG", quality=93, subsampling=0), "name": "napisy"}, {**obraz(faktura(), "PNG"), "name": "faktura"}], "samplers": [{"magFilter": 9729, "minFilter": 9987}], "textures": [{"source": 0, "sampler": 0}, {"source": 1, "sampler": 0}]}
     for n, m in MATY.items():
         if m is None: g["materials"].append({"name": n, "pbrMetallicRoughness": {"baseColorTexture": {"index": 0}, "metallicFactor": 0, "roughnessFactor": .72}}); continue
         g["materials"].append({"name": n, "pbrMetallicRoughness": {"baseColorFactor": lin(m[0]), "metallicFactor": m[1], "roughnessFactor": m[2]}, **({"normalTexture": {"index": 1, "scale": .6}} if m[3] else {})})
@@ -540,9 +541,13 @@ def main(kat):
                 pr.append({"attributes": {k: w.tab(v[i0], "VEC2" if k == "TEXCOORD_0" else "VEC3") for k, v in at.items()}, "indices": w.tab(inv.ravel().astype(np.uint16 if len(i0) < 65536 else np.uint32), "SCALAR", 34963), "material": nm[m]})
             g["meshes"].append({"name": nazwa, "primitives": pr}); n["mesh"] = len(g["meshes"]) - 1
         g["scenes"][0]["nodes"].append(len(g["nodes"])); g["nodes"].append(n)
-    for pl, b in STALE.items(): wezel(f"PULPIT_{pl}", uklad(pl), b)
+    for pl, b in STALE.items():
+        if b.cz: wezel(f"{prefiks}_{pl}", uklad(pl), b)
     for n, (pl, p, b) in RUCH.items(): T = np.eye(4); T[:3, 3] = np.array(p) / 1000; wezel(n, uklad(pl) @ T, b)
-    w.zapisz(g, os.path.join(kat, "PULPIT.glb")); print(f"PULPIT.glb: węzłów {len(g['nodes'])}, trójkątów {suma}")
+    w.zapisz(g, os.path.join(kat, f"{nazwa}.glb")); print(f"{nazwa}.glb: węzłów {len(g['nodes'])}, trójkątów {suma}")
+
+
+def main(kat): oczysc(os.path.join(kat, "KOKPIT_1_0.glb")); pulpit(); zapisz_osprzet(kat, "PULPIT", "PULPIT")
 
 
 if __name__ == "__main__":
