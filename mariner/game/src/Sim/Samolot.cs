@@ -994,8 +994,8 @@ public class Samolot
 
     // ---------------- trafienia ----------------
     /// <summary>Trafienie w skrzydło lub usterzenie: g w układzie modelu, ubytek 0..1 w trafionym pasie (połowa w sąsiednich).
-    /// Skrzydło traci siłę nośną i wytrzymałość, usterzenie tylko skuteczność (w modelu gry nie ma odrywanego ogona).</summary>
-    public void Postrzel(W3 g, double ubytek)
+    /// Skrzydło i usterzenie tracą siłę i wytrzymałość; najwyzej = ile najwyżej może podziurawić ten rodzaj pocisku (1 = zniszczyć odcinek).</summary>
+    public void Postrzel(W3 g, double ubytek, double najwyzej = 1)
     {
         int st = g.X < 0 ? -1 : 1;
         bool ogon = g.Z > 21, pion = ogon && g.Y > 5.0;
@@ -1007,10 +1007,10 @@ public class Samolot
             if (d < best) { best = d; naj = p; }
         }
         if (naj == null) return;
-        naj.Dziury = Math.Min(1, naj.Dziury + ubytek);
+        naj.Dziury = Math.Max(naj.Dziury, Math.Min(najwyzej, naj.Dziury + ubytek));
         if (!ogon)
             foreach (var p in Pasy)
-                if (p.Strona == st && p.Aktywny && Math.Abs(p.Nr - naj.Nr) == 1) p.Dziury = Math.Min(1, p.Dziury + 0.5 * ubytek);
+                if (p.Strona == st && p.Aktywny && Math.Abs(p.Nr - naj.Nr) == 1) p.Dziury = Math.Max(p.Dziury, Math.Min(najwyzej, p.Dziury + 0.5 * ubytek));
     }
 
     /// <summary>Ile zostało z wytrzymałości skrzydła (1 = całe, najmniej 0,35): decyduje najsłabszy odcinek;

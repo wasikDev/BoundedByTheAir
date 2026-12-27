@@ -272,7 +272,7 @@ public partial class Gra : Node3D
         okrety.Obrona.Walka = walka;
         walka.Okrety = okrety; walka.Piana = swiat.DodajPianeWybuchu;
         AddChild(walka);
-        uzbrWiz = new UzbrojenieWizual { Name = "Uzbrojenie", Model = wnetrze, Walka = walka };   // torpedy, bomby, wybuchy
+        uzbrWiz = new UzbrojenieWizual { Name = "Uzbrojenie", Model = wnetrze, Walka = walka, Brak = p => wiz.Brak(p) };   // torpedy, bomby, wybuchy
         AddChild(uzbrWiz);
         swiatlaZewn = new SwiatlaZewnetrzne { Name = "SwiatlaZewn" };   // światła pozycyjne, reflektory, rozpoznawcze
         wnetrze.AddChild(swiatlaZewn);

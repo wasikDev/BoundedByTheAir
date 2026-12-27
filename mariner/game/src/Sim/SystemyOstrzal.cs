@@ -199,13 +199,18 @@ public partial class Systemy
         var o = Bronie.Obrazenia(r);
         double sila = o.Sila * MnoznikObrazen;
         double ubytek = o.Ubytek * MnoznikObrazen;   // zgadnięte: ok. 4 trafienia 20 mm w jedno miejsce niszczą odcinek
+        // 7,7 mm i odłamki granatu tylko dziurawią: same nie urwą silnika, gondoli, skrzydła ani usterzenia (user 2026-12-27);
+        // osłabiają odcinek najwyżej do połowy (zgadnięte), dalej może go urwać dopiero działko, przeciążenie albo pożar
+        bool drobny = r is RodzajBroni.Km77 or RodzajBroni.Odlamek or RodzajBroni.Km50;
+        double najwyzej = drobny ? 0.5 : 1;
         string gdzie;
         int sil = GondolaSilnika(g);
         if (sil >= 0)
         {
             gdzie = sil == 0 ? "silnik lewy" : "silnik prawy";
             // kilka pocisków 20 mm w łoże urywa silnik, w tył gondoli całą gondolę (zgadnięte: ok. 6 i 8 trafień w to samo miejsce)
-            if (g.Z < 7.4) { if ((ubytekSilnika[sil] += ubytek) > 1.5) s.UrwijSilnik(sil); }
+            if (drobny) { }
+            else if (g.Z < 7.4) { if ((ubytekSilnika[sil] += ubytek) > 1.5) s.UrwijSilnik(sil); }
             else if ((ubytekGondoli[sil] += ubytek) > 2) s.UrwijSilnik(sil, true);
             double u = los.NextDouble();
             if (s.SilnikUrwany[sil]) { }
@@ -217,13 +222,13 @@ public partial class Systemy
         else if (Math.Abs(g.X) > 1.3 && g.Y > 3.6)
         {
             gdzie = g.X < 0 ? "skrzydło lewe" : "skrzydło prawe";
-            s.Postrzel(g, ubytek);
+            s.Postrzel(g, ubytek, najwyzej);
             if (g.Z > 9.5 && Math.Abs(g.X) > 5 && los.NextDouble() < 0.06 * sila) Wywolaj(Awaria.KlapyUszkodzone, s);
         }
         else if (g.Z > 21)
         {
             gdzie = "usterzenie";
-            s.Postrzel(g, ubytek);
+            s.Postrzel(g, ubytek, najwyzej);
         }
         else
         {

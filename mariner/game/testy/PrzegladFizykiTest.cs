@@ -233,6 +233,25 @@ static class PrzegladFizykiTest
             var ps = Lot(s => { for (int i = 0; i < 9; i++) s.Postrzel(new W3(-4.0, 6.5, 21.6), 0.126); }, 1);
             S("lewy pionowy po 9 trafieniach 20 mm odpada, reszta zostaje", ps.s.Braki, 1, 1);
             ps.s.Napraw(); S("po naprawie wszystko na miejscu", ps.s.Braki + B(ps.s.UrwaneCale[0]), 0, 0);
+            // 7,7 mm (user 2026-12-27): same nie urywają dużych części; działko 20 mm urywa, a ładunek komory przepada z gondolą
+            (Samolot s, Systemy y) Ostrzal(RodzajBroni r, int ile, params W3[] cele)
+            {
+                var s = Nowy(geo, 50000); var y = new Systemy(); s.UstawWPowietrzu(new W3(0, 1500, 0), 0, 140);
+                foreach (var c in cele) for (int i = 0; i < ile; i++) y.Postrzal(s, c, r);
+                for (int i = 0; i < 240; i++) { y.Krok(Dt, s); s.Krok(Dt); }
+                return (s, y);
+            }
+            W3 loze = new(-3.6, 4.3, 6.5), gond = new(3.6, 4.3, 8.5), skrz = new(-7, 4.9, 8), pozi = new(2, 4.7, 22), stat = new(-4.1, 6.5, 21.6);
+            var k7 = Ostrzal(RodzajBroni.Km77, 400, loze, gond, skrz, pozi, stat);
+            S("po 400 trafień 7,7 mm w każdą część: nic nie odpada", k7.s.Braki + B(k7.s.Urwane[0] || k7.s.Urwane[1]) * 1000, 0, 0);
+            foreach (var (r, n) in new[] { (RodzajBroni.Km132, "13,2"), (RodzajBroni.Dzialko20, "20"), (RodzajBroni.Dzialko25, "25") })
+            {
+                int Ile(W3 c, int maska) { for (int i = 1; i < 100; i++) if ((Ostrzal(r, i, c).s.Braki & maska) != 0) return i; return 100; }
+                Console.WriteLine($"  {n} mm, trafień w jedno miejsce: silnik {Ile(loze, 16)}, gondola {Ile(gond, 128)}, poziome {Ile(pozi, 8)}, pionowe {Ile(stat, 1)}");
+            }
+            var k20 = Ostrzal(RodzajBroni.Dzialko20, 8, gond);
+            S("8 trafień 20 mm w tył prawej gondoli ją urywa", B(k20.s.GondolaUrwana[1]), 1, 1);
+            S("ładunek prawej komory przepadł, lewej został", B(k20.y.BombaJest[1] || k20.y.BombaJest[3] || k20.y.Torpedy[1].Stan == 1) + B(k20.y.BombaJest[0] && k20.y.BombaJest[2]), 1, 1);
             S("trafienie w brakujące miejsce", B(Samolot.Brak(new W3(-3.6, 4.3, 6.5), 0, 0, 16)) + B(Samolot.Brak(new W3(3.6, 4.3, 6.5), 0, 0, 16)), 1, 1);
         }
     }

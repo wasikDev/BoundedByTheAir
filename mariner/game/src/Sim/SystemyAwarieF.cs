@@ -190,7 +190,9 @@ public partial class Systemy
             {
                 gondolaStracona[i] = true; PozarSilnika[i] = 0;
                 Awarie.Remove(i == 0 ? Awaria.PozarSilnikaL : Awaria.PozarSilnikaP);
+                bool ladunek = BombaJest[i] || BombaJest[i + 2] || Torpedy[i].Stan == 1;
                 BombyPrzepadly(i, s); TorpedaPrzepadla(i, s);
+                if (ladunek) Meldunki.Add($"Ładunek {(i == 0 ? "lewej" : "prawej")} komory przepadł razem z gondolą.");
             }
             if (!s.UrwaneCale[i] || skrzydloStracone[i]) continue;
             skrzydloStracone[i] = true;

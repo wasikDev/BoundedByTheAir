@@ -71,7 +71,8 @@ Test `przeglad` pilnuje poprawionych błędów:
   połowa poziomego razem z pionowym (`UrwijPoziom`), silnik na przegrodzie ogniowej albo z całą gondolą (`UrwijSilnik(strona, gondola)`). Zdarzenie `CzescOderwana`, maska `Braki`, punkt „czy jeszcze jest”: `Brak(p)`.
   Kiedy: skrzydło pęka przy kadłubie, gdy najbardziej postrzelany jest odcinek bliżej kadłuba, po 60 s pełnego pożaru silnika i po wybuchu oparów w kadłubie; silnik odpada po 35 s pełnego pożaru,
   po ok. 6 trafieniach 20 mm w jego łoże albo gdy piasta wejdzie pod wodę szybciej niż 80 kt (od 120 kt cała gondola, z ostrzału po ok. 8 trafieniach w jej tył);
-  usterzenie, gdy ostrzał zniszczy odcinek (ok. 8 trafień 20 mm) albo siła przekroczy to, co zostało z 60 kN (poziome) i 62 kN (pionowe) na stronę. Nieuszkodzone zostaje na miejscu do 240 kt (największe z prób 46 i 49 kN, `zlom_lot_ogon`).
+  usterzenie, gdy ostrzał zniszczy odcinek (ok. 4 trafień 20 mm) albo siła przekroczy to, co zostało z 60 kN (poziome) i 62 kN (pionowe) na stronę. Nieuszkodzone zostaje na miejscu do 240 kt (największe z prób 46 i 49 kN, `zlom_lot_ogon`).
+  Pociski 7,7 mm i odłamki granatów same nie urywają żadnej z tych części (user 2026-12-27): osłabiają odcinek najwyżej do połowy (zgadnięte).
   Razem z częścią znika to, co w niej było: silnik i jego ogień, paliwo skrzydła, bomby i torpeda z komory, światła. Zgadnięte: wszystkie progi, masy (silnik 1450, gondola 450, statecznik 110, poziome 190 kg na stronę), opór przegrody 0,9 m², wnętrze złomu (model `BRK_*` od GPT, `assets/samolot/PBM3D_BRK.glb`, podmiana w `Gra/ZlomWizual.cs`).
   Próba w grze: Esc → „Test: urwij kolejną część”.
 - Skrzydło na ujemnym kącie ma mniejszą największą siłę nośną niż na dodatnim (0,67) i klapy jej nie zwiększają.
@@ -92,7 +93,7 @@ Wartości przyjęte, bez pomiaru PBM: 0,67 (typowe dla profili NACA 230xx), zani
 | Vne (`Samolot.VneKt`) | 210 kt do 52 000 lb, 205 przy 54 000, 195 przy 56 000; flatter dalej przy 1,25 × | AN 01-35ED-1 § 17 |
 | Klapy | niszczą się powyżej 110 kt: 115 kt po ok. 6 s, 125 kt po ok. 2 s | limit 108–110 kt z instrukcji, czasy zgadnięte |
 | Zadzieranie po dodaniu gazu (`EpsMocy`) | klapy 20°, pełna moc, 100 kt: ster o ok. 7–8° niżej niż bez mocy; bez klap w przelocie prawie nic | instrukcja: po oderwaniu trymer ok. 5° w dół; wielkość dobrana |
-| Trafienia (`Samolot.Postrzel`) | pas skrzydła traci do 50% siły nośnej i do 80% wytrzymałości (całe skrzydło najmniej 35%), usterzenie do 50% skuteczności; trafienie 20 mm = 0,126, 7,7 mm = 0,017 | zgadnięte |
+| Trafienia (`Samolot.Postrzel`) | pas skrzydła traci do 50% siły nośnej i do 80% wytrzymałości (całe skrzydło najmniej 35%), usterzenie do 50% skuteczności; trafienie 20 mm = 0,27, 7,7 mm = 0,036 (najwyżej do 0,5) | zgadnięte |
 
 Złom skrzydła jest dalej w jednym miejscu (9,6 m od osi), a ogon się nie odrywa, bo model nie ma na to części.
 Odbicie w omówieniu liczy się od 0,5 m prześwitu pod stępką; wcześniej liczyło się samo muskanie fal.
