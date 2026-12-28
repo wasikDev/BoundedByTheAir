@@ -112,10 +112,10 @@ L2 = [
  (29, 'Wyłączniki szyny <span class="pl">MAIN BUS</span> 1–12 (od lewej) — patrz III'),
  (30, 'Przetwornica prądu zmiennego <span class="pl">INVERTER</span> — bez niej przyrządy elektryczne pilotów stoją; po awarii 10 s OFF i znów ON'),
  (31, 'Grzałka oleju agregatu <span class="pl">AUX. POWER OIL HEATER</span>'),
- (32, 'Zasilanie zmiany skoku śmigieł <span class="pl">PROPELLER POWER</span> L, P — bez niego skok łopat stoi'),
+ (32, 'Zasilanie zmiany skoku śmigieł <span class="pl">PROPELLER POWER LEFT / RIGHT</span> — bez niego skok łopat stoi (obwód L10)'),
  (34, 'Ręczny start pompy dolewającej <span class="pl">TRANSFER PUMP STARTER</span> (wraca do środka)'),
  (35, 'Podświetlenie tablicy <span class="pl">PANEL LIGHT</span> — lampki pod daszkami'),
- (36, 'Zrzut paliwa <span class="pl">FUEL JETTISON</span> — dwa przełączniki pod białymi osłonkami: lewy zbiornik środkowy, prawy tylny'),
+ (36, 'Zrzut paliwa <span class="pl">FUEL JETTISON CENTER / AFTER HULL</span> — dwa przełączniki pod białymi osłonkami: lewy zbiornik środkowy, prawy tylny'),
  ('A, B', 'Skrzynka <span class="pl">PANEL LIGHTS</span> nad stanowiskiem: dwie gałki zapalają i ściemniają świetlówki nad ENGINE CONTROLS i ELECTRICAL PANEL (obwód U3); tablica zegarów ma własne dwa pokrętła <span class="pl">PANEL LIGHT</span> (rys. 3); nocą włącz wszystkie przed rozruchem'),
 ]
 add(f'<h2 style="margin-top:0">Rys. 2 — tablica elektryczna: objaśnienia</h2>{tab(L2, "7.6pt")}')
@@ -235,18 +235,19 @@ daje przetwornica 30 <span class="pl">INVERTER</span> (obwód U11). Zapasowej ni
 <p>Mały silnik benzynowy pod sufitem przedziału oficerskiego (za dźwigarem), pije z przedniego zbiornika kadłubowego. Na zimno zaskakuje mniej więcej co drugie
 pociągnięcie linki, na ciepło prawie za każdym razem.</p>
 <h2>Śmigła</h2>
-<p>Skok łopat Curtiss Electric zmieniają silniczki elektryczne: bez 32 <span class="pl">PROPELLER POWER</span> (obwód L7) skok zamarza, regulator obrotów pilotów nie działa,
+<p>Skok łopat Curtiss Electric zmieniają silniczki elektryczne: bez 32 <span class="pl">PROPELLER POWER</span> L, P (obwód L10) skok zamarza, regulator obrotów pilotów nie działa,
 chorągiewka też nie.</p>
 """)
 
 add("""
 <h2 style="margin-top:0">Wyłączniki szyny i obwody</h2>
-<p><b>MAIN BUS (29)</b>, od lewej: 1 wieżyczka dziobowa, 2 grzbietowa, 3 ogonowa, 4 kuchenka, 5 radar, 6 przód kadłuba (tablica bomb, nagrzewnica, wentylatory),
-7 tył kadłuba (flary), 8 i 9 skrzydła (klapy osłon, chłodnice, odladzacze), 10 <span class="pl">RADIO POWER</span>, 11 nadajnik GO-9, 12 akumulatory do szyny.</p>
-<p><b>Obwody (22).</b> Górny rząd: <b>U1</b> paliwomierze, <b>U2</b> przyrządy pilotów, <b>U3</b> oświetlenie tablic, <b>U4</b> klapy skrzydeł, <b>U5, U6</b> reflektory lądowania,
-<b>U7</b> oświetlenie przedziałów, <b>U8</b> światła zewnętrzne, <b>U9</b> flary, <b>U10</b> celownik i P.D.I., <b>U11</b> przetwornica.
-Dolny rząd: <b>L1</b> rozruszniki, <b>L2</b> rozrzedzanie oleju, <b>L3</b> pompy przetłaczające, <b>L4, L5</b> klapy osłon, <b>L6</b> prądnica agregatu, <b>L7</b> zmiana skoku śmigieł,
-<b>L8</b> interkom i ATA, <b>L9</b> IFF, <b>L10</b> kompas zdalny nawigatora, <b>L11</b> Pitot, wycieraczki i gniazda.</p>
+<p><b>MAIN BUS (29)</b>, od lewej: 1 <span class="pl">BOW TURRET</span>, 2 <span class="pl">DECK TURRET</span>, 3 <span class="pl">TAIL TURRET</span>, 4 <span class="pl">GALLEY</span> (kuchenka), 5 <span class="pl">RADAR</span>,
+6 <span class="pl">POWER FWD HULL</span> (tablica bomb, nagrzewnica, wentylatory), 7 <span class="pl">POWER AFT HULL</span> (flary), 8 <span class="pl">POWER LEFT WING</span> i 9 <span class="pl">POWER RIGHT WING</span> (klapy osłon, chłodnice, odladzacze),
+10 <span class="pl">RADIO POWER</span>, 11 <span class="pl">GO-9 POWER</span>, 12 <span class="pl">BATTERY BUS</span> (akumulatory do szyny).</p>
+<p><b>Obwody (22).</b> Górny rząd: <b>U1</b> <span class="pl">FUEL LEVEL</span>, <b>U2</b> <span class="pl">INSTR. PANEL</span>, <b>U3</b> <span class="pl">PANEL &amp; FLOOD LTS</span>, <b>U4</b> <span class="pl">WING FLAP</span>, <b>U5, U6</b> <span class="pl">LANDING LIGHTS</span>,
+<b>U7</b> <span class="pl">CABIN LIGHTS</span>, <b>U8</b> <span class="pl">EXTERIOR LIGHTS</span>, <b>U9</b> <span class="pl">FLARE RELEASE</span>, <b>U10</b> <span class="pl">P.D.I. &amp; BOMBSIGHT</span>, <b>U11</b> <span class="pl">INVERTER</span>.
+Dolny rząd: <b>L1</b> <span class="pl">STARTER RELAY</span>, <b>L2</b> <span class="pl">OIL DILUTION</span>, <b>L3</b> <span class="pl">FUEL TRANSFER</span>, <b>L4, L5</b> <span class="pl">COWL FLAPS LEFT / RIGHT</span>, <b>L6</b> <span class="pl">AUX. GEN.</span>,
+<b>L7</b> <span class="pl">NAVIGATOR'S INSTR.</span> (kompas zdalny), <b>L8</b> <span class="pl">INTERPHONE</span> (interkom i ATA), <b>L9</b> <span class="pl">ABA</span> (IFF), <b>L10</b> <span class="pl">PROPELLER POWER</span> (zmiana skoku śmigieł), <b>L11</b> <span class="pl">PITOT &amp; WIPERS</span>.</p>
 <p>Wybity obwód stoi w dole (<span class="pl">OFF</span>) i odcina swoje urządzenia — przełączniki za nim nie działają, choć stoją na ON.
 Wybija w locie (zwarcie, co kilkanaście–kilkadziesiąt minut) i gdy rozrusznik kręci ponad 40 s (L1). <b>Odczekaj ok. 20 s</b> i wciśnij — za wcześnie wyskoczy znowu.
 Podpisy większości tabliczek nie są czytelne: funkcję podaje podpowiedź przy kursorze.</p>
