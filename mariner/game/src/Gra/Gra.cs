@@ -1234,9 +1234,12 @@ public partial class Gra : Node3D
         for (int i = 0; i < 5; i++) t[Tel.Zb0 + i] = (float)y.ZbiornikGal[i];
         for (int i = 0; i < 3; i++) t[Tel.PradGen0 + i] = (float)y.PradGen[i];
         t[Tel.PradAku] = (float)y.PradAku; t[Tel.Woltomierz] = (float)y.Woltomierz;
-        bool testPal = sys.K.Wl(Kabina.I("FE_TEST_PAL")) && y.Napiecie > 18;
+        bool testPal = sys.K.Wl(Kabina.I("FE_TEST_PAL"));
         t[Tel.LampkiMech] = (y.Napiecie > 18 ? 1 : 0) | (y.PompaNaSucho[0] && y.Napiecie > 18 ? 2 : 0) | (y.PompaNaSucho[1] && y.Napiecie > 18 ? 4 : 0)
-                            | (((y.ZbiornikGal[0] < 100 || y.ZbiornikGal[1] < 100) && y.Napiecie > 18 || testPal) && y.ObwPaliwomierzy ? 8 : 0);
+                            | ((y.ZbiornikGal[0] < 100 || y.ZbiornikGal[1] < 100) && y.Napiecie > 18 && y.ObwPaliwomierzy ? 8 : 0);
+        // siedem lampek FUEL LOW LEVEL (tablica zegarów 11): skrzydła < 100 gal jak w alarmie, kadłub < 50 gal (zgadnięte); w komorach bombowych zbiorników nie ma, tylko próba
+        for (int i = 0; i < 7; i++) if (y.Napiecie > 18 && y.ObwPaliwomierzy && (testPal || i < 5 && y.ZbiornikGal[i] < (i < 2 ? 100 : 50))) t[Tel.LampkiMech] += 16 << i;
+        t[Tel.OlejIl0] = (float)y.Olej[0]; t[Tel.OlejIl1] = (float)y.Olej[1];
         t[Tel.ApuTempOl] = (float)y.ApuTempOleju; t[Tel.ApuCisnOl] = (float)y.ApuCisnOleju; t[Tel.ApuCht] = (float)y.ApuTempGlowic;
         t[Tel.RadioSzum] = (float)y.RadioSzum; t[Tel.RadioSygnal] = (float)y.RadioSygnal; t[Tel.RadioStacja] = y.RadioStacja;
         t[Tel.RadioTon] = y.RadioMaTon ? (float)y.RadioTonHz : 0; t[Tel.RadioKlucz] = y.RadioKlucz ? 1 : 0; t[Tel.AutoDepesza] = (float)y.AutoDepesza;
@@ -3025,7 +3028,9 @@ public static class Tel
         // od 2026-12-27: zatkanie prawej rurki Pitota (pulpit PBM-3D ma osobne grzanie lewej i prawej)
         PitotP = 318,
         // od 2026-12-27: kotwica na dnie (świat, m; lina rysowana u każdego), ilu ludzi zeszło do tratwy po opuszczeniu samolotu (0 = nie opuszczony)
-        KotwicaX = 319, KotwicaZ = 320, WTratwie = 321, Ile = 322;
+        KotwicaX = 319, KotwicaZ = 320, WTratwie = 321,
+        // od 2026-12-28: zapas oleju silników 0..1 (olejomierz mechanika)
+        OlejIl0 = 322, OlejIl1 = 323, Ile = 324;
     public const int OkrIle = 3, OkrOgien = 1, OkrZniszczone = 2, OkrStrzal = 4;
     public const int CelZas = 1, CelMa = 2, CelPdi = 4, CelSeria = 8;
     public const int DzRozrL = 1, DzRozrP = 2, DzPompa = 4;

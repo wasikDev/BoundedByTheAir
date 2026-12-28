@@ -206,11 +206,11 @@ public partial class Systemy
     /// <summary>Zegary tablicy mechanika, które może rozbić pocisk: przedrostek osi wskazówek w modelu i nazwa. Najwyżej 16 (Gra/Przepalenia.Maska).</summary>
     public static readonly (string Piv, string Nazwa)[] ZegaryFe =
     {
-        ("PIV_FE_INST_1a_", "temperatura głowic"), ("PIV_FE_INST_1b_", "temperatura głowic"), ("PIV_FE_INST_1c_", "temperatura głowic"),
-        ("PIV_FE_INST_2_", "ciśnienie oleju"), ("PIV_FE_INST_3_", "ciśnienie ładowania"), ("PIV_FE_INST_5_", "temperatura oleju lewego silnika"),
-        ("PIV_FE_INST_6_", "obrotomierz"), ("PIV_FE_INST_7_", "temperatura powietrza"), ("PIV_FE_INST_8_", "BMEP"), ("PIV_FE_INST_10_", "analizator spalin"),
-        ("PIV_FE_INST_16_", "ciśnienie paliwa"), ("PIV_FE_INST_18_", "temperatura oleju prawego silnika"), ("PIV_FE_INST_20_", "przepływ paliwa"),
-        ("PIV_FE_INST_22_", "poziom paliwa"), ("PIV_FE_INST_25_", "głowice agregatu"), ("PIV_FE_INST_26_", "olej agregatu"),
+        ("NEEDLE_ZEG3D_01_GORA_", "temperatura głowic"), ("NEEDLE_ZEG3D_01_LEWY_", "temperatura głowic"), ("NEEDLE_ZEG3D_01_PRAWY_", "temperatura głowic"),
+        ("NEEDLE_ZEG3D_22_", "ciśnienie oleju"), ("NEEDLE_ZEG3D_03_", "ciśnienie ładowania"), ("NEEDLE_ZEG3D_05_", "temperatura oleju lewego silnika"),
+        ("NEEDLE_ZEG3D_02_", "obrotomierz lewego silnika"), ("NEEDLE_ZEG3D_17_", "obrotomierz prawego silnika"), ("NEEDLE_ZEG3D_06_", "BMEP"), ("NEEDLE_ZEG3D_08_", "ilość oleju"),
+        ("NEEDLE_ZEG3D_19_", "ciśnienie paliwa"), ("NEEDLE_ZEG3D_20_", "temperatura oleju prawego silnika"), ("NEEDLE_ZEG3D_23_", "przepływ paliwa"),
+        ("NEEDLE_ZEG3D_24_", "poziom paliwa"), ("NEEDLE_ZEG3D_28_", "głowice agregatu"), ("NEEDLE_ZEG3D_27_", "olej agregatu"),
     };
 
     void ZepsujSprzet(Sprzet co, bool odlamki, Samolot s)

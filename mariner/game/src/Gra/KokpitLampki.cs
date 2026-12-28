@@ -18,7 +18,6 @@ public partial class Kokpit
         ["FE_LAMPA"] = (Array.Empty<Ruch>(), "LAMPA_FE_KLOSZ", 0.05f),
         ["FE_LAMPY_A"] = (new[] { Rz("PIV_FE_LAMPY_A", 0, 270) }, "", 0.014f),
         ["FE_LAMPY_B"] = (new[] { Rz("PIV_FE_LAMPY_B", 0, 270) }, "", 0.014f),
-        ["FE_LAMPY_C"] = (new[] { Rz("PIV_FE_LAMPY_C", 0, 270) }, "", 0.014f),
     };
 
     // podstawa, punkt kontrolny łuku ramienia, klosz, cel światła (układ modelu)
@@ -78,13 +77,13 @@ public partial class Kokpit
     }
 
     // świetlówki pod daszkami tablic mechanika: rurka z modelu (RURKA_FE_*) i słabe światło na tablicę pod nią
-    static readonly string[] GalkiSwietlowek = { "A", "B", "C" };
-    readonly StandardMaterial3D?[] rurki = new StandardMaterial3D?[3];
-    readonly OmniLight3D?[] swiatlaRurek = new OmniLight3D?[3];
+    static readonly string[] GalkiSwietlowek = { "A", "B" };
+    readonly StandardMaterial3D?[] rurki = new StandardMaterial3D?[2];
+    readonly OmniLight3D?[] swiatlaRurek = new OmniLight3D?[2];
 
     void ZbudujSwietlowki()
     {
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < GalkiSwietlowek.Length; i++)
         {
             if (!wezly.TryGetValue($"RURKA_FE_{GalkiSwietlowek[i]}", out var n) || n is not MeshInstance3D mi) { GD.PrintErr($"Kokpit: brak RURKA_FE_{GalkiSwietlowek[i]}"); continue; }
             rurki[i] = new StandardMaterial3D { AlbedoColor = new Color(0.8f, 0.78f, 0.74f), Roughness = 0.35f, Emission = new Color(1f, 0.82f, 0.56f) };
@@ -97,7 +96,7 @@ public partial class Kokpit
 
     void PokazSwietlowki(StanKabiny k, bool zasil, float adapt)
     {
-        for (int i = 0; i < 3; i++)
+        for (int i = 0; i < GalkiSwietlowek.Length; i++)
         {
             float j = zasil ? k.W[Kabina.I($"FE_LAMPY_{GalkiSwietlowek[i]}")] : 0;
             if (rurki[i] is { } r) { r.EmissionEnabled = j > 0.01f; r.EmissionEnergyMultiplier = 1.5f * j; }

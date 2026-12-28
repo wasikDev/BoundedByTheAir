@@ -1,5 +1,5 @@
 // Żółte i czerwone strefy namalowane na tarczach zegarów mechanika (prośba usera 2026-12-23): od razu widać, które wskazanie jest złe.
-// Granice: Sim/Alarmy.cs (Granice), te same co dla kontrolek i zawieszek. Skale muszą być takie jak we WskFE w KokpitMechanik.cs.
+// Granice: Sim/Alarmy.cs (Granice), te same co dla kontrolek i zawieszek. Skale tablicy zegarów: SkaleZeg w KokpitMechanik.cs.
 using System;
 using Godot;
 using Mariner.Sim;
@@ -15,23 +15,22 @@ public partial class Kokpit
 
     static readonly Tarcza[] TarczeStref =
     {
-        Glowice("1a", "L"), Glowice("1a", "R"), Glowice("1b", "L"), Glowice("1b", "R"), Glowice("1c", "L"), Glowice("1c", "R"),
-        new("PIV_FE_INST_2_needle_1", 0, 150, -135, 135, 0.0205f, 0.0235f, (0, Granice.OlejCisnAlarm, true), (Granice.OlejCisnAlarm, Granice.OlejCisnUwaga, false), (Granice.OlejCisnGesty, 150, false)),
-        new("PIV_FE_INST_3_needle_1", 10, 75, -135, 135, 0.0205f, 0.0235f, (Granice.LadowanieUwaga, Granice.LadowanieAlarm, false), (Granice.LadowanieAlarm, 75, true)),
-        new("PIV_FE_INST_6_needle_1", 0, 3500, -135, 135, 0.0205f, 0.0235f, (Granice.ObrotyUwaga, Granice.ObrotyAlarm, false), (Granice.ObrotyAlarm, 3500, true)),
-        new("PIV_FE_INST_16_needle_1", 0, 25, -135, 135, 0.0205f, 0.0235f, (0, Granice.PaliwoCisnAlarm, true), (Granice.PaliwoCisnAlarm, Granice.PaliwoCisnUwaga, false)),
-        OlejTemp("5"), OlejTemp("18"),
-        GaznikTemp("L"), GaznikTemp("R"),
-        new("PIV_FE_INST_26_needle_1", 0, 100, -135, 135, 0.0125f, 0.0145f, (0, Granice.ApuOlejMin, true)),
+        Glowice("GORA", "L"), Glowice("GORA", "R"), Glowice("LEWY", "L"), Glowice("LEWY", "R"), Glowice("PRAWY", "L"), Glowice("PRAWY", "R"),
+        Zeg("22_L", 0.0184f, 0.0202f, (0, Granice.OlejCisnAlarm, true), (Granice.OlejCisnAlarm, Granice.OlejCisnUwaga, false), (Granice.OlejCisnGesty, 200, false)),
+        Zeg("03_L", 0.0179f, 0.0197f, (Granice.LadowanieUwaga, Granice.LadowanieAlarm, false), (Granice.LadowanieAlarm, 75, true)),
+        // obrotomierze: strefa pod krótką wskazówką tysięcy, bo długa robi pełny obrót co 1000
+        Zeg("02_2", 0.0088f, 0.0106f, (Granice.ObrotyUwaga, Granice.ObrotyAlarm, false), (Granice.ObrotyAlarm, 3500, true)),
+        Zeg("17_2", 0.0085f, 0.0102f, (Granice.ObrotyUwaga, Granice.ObrotyAlarm, false), (Granice.ObrotyAlarm, 3500, true)),
+        Zeg("19_L", 0.0184f, 0.0202f, (0, Granice.PaliwoCisnAlarm, true), (Granice.PaliwoCisnAlarm, Granice.PaliwoCisnUwaga, false)),
+        OlejTemp("05_1"), OlejTemp("20_1"),
+        Zeg("27_1", 0.0138f, 0.0152f, (0, Granice.ApuOlejMin, true)),
         new("NEEDLE_EL3D_23", 0, 30, -45, 45, 0.0122f, 0.0142f, (0, Granice.NapiecieAlarm, true), (Granice.NapiecieAlarm, Granice.NapiecieUwaga, false)),
     };
 
-    static Tarcza Glowice(string nr, string s) => new($"PIV_FE_INST_{nr}_needle_{s}", 0, 350, s == "L" ? -132 : 132, s == "L" ? -48 : 48, 0.0095f, 0.0122f,
-        (Granice.GlowiceUwaga, Granice.GlowiceAlarm, false), (Granice.GlowiceAlarm, 350, true));
-    static Tarcza OlejTemp(string nr) => new($"PIV_FE_INST_{nr}_needle_1", 0, 120, -60, 60, 0.0130f, 0.0150f,
-        (0, Granice.OlejTempZimny, false), (Granice.OlejTempUwaga, Granice.OlejTempAlarm, false), (Granice.OlejTempAlarm, 120, true));
-    static Tarcza GaznikTemp(string s) => new($"PIV_FE_INST_10_needle_{s}", -50, 50, s == "L" ? -132 : 132, s == "L" ? -48 : 48, 0.0095f, 0.0122f,
-        (Granice.LodGaznikaOd, Granice.LodGaznikaDo, false));
+    static Tarcza Zeg(string igla, float r0, float r1, params (double, double, bool)[] strefy)
+    { var (v0, v1, k0, k1) = SkaleZeg[KluczSkali(igla)]; return new("NEEDLE_ZEG3D_" + igla, v0, v1, k0, k1, r0, r1, strefy); }
+    static Tarcza Glowice(string nr, string s) => Zeg($"01_{nr}_{s}", 0.0115f, 0.0127f, (Granice.GlowiceUwaga, Granice.GlowiceAlarm, false), (Granice.GlowiceAlarm, 350, true));
+    static Tarcza OlejTemp(string igla) => Zeg(igla, 0.0123f, 0.0138f, (0, Granice.OlejTempZimny, false), (Granice.OlejTempUwaga, Granice.OlejTempAlarm, false), (Granice.OlejTempAlarm, 120, true));
 
     void ZbudujStrefy()
     {

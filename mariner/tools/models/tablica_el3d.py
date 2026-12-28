@@ -147,15 +147,12 @@ def uchwyt_klapy(c):
     return (abs(bok) < .075) & (abs(y - 2.745) < .03) & (przed > .0004) & (przed < .06)
 
 
-def wytnij_stara(plik):
-    """STATION_FE.glb bez starej tablicy przełączników: ściany w pudle tablicy i węzły PIV_FE_SW_*."""
+def wytnij(plik, zbedny, maska):
+    """STATION_FE.glb bez węzłów zbedny(nazwa) i bez ścian maska(trójkąty n×3×3, materiał) z brył zbiorczych; materiały i obrazy bez nieużywanych."""
     z, w = Glb(plik), Pisarz(); g = z.g
-    uchwyt = any(uchwyt_klapy(z.akc(q["attributes"]["POSITION"])[z.akc(q["indices"]).reshape(-1, 3)].mean(1)).any()
-                 for n in g["nodes"] if n["name"] in ("STATION_FE_BAZA", "STATION_FE_DETAL") for q in g["meshes"][n["mesh"]]["primitives"])
-    if not uchwyt and not any(n["name"].startswith("PIV_FE_SW_") for n in g["nodes"]): print("STATION_FE: stara tablica już wycięta"); return
     nowy = {}; zostaje = []; usuniete = 0
     for i, n in enumerate(g["nodes"]):
-        if not n["name"].startswith("PIV_FE_SW_"): nowy[i] = len(zostaje); zostaje.append(n)
+        if not zbedny(n["name"]): nowy[i] = len(zostaje); zostaje.append(n)
     for n in zostaje:
         if "children" in n: n["children"] = [nowy[c] for c in n["children"] if c in nowy]
     siatki, uzyte = [], set()
@@ -166,7 +163,7 @@ def wytnij_stara(plik):
             I = z.akc(q["indices"]).reshape(-1, 3); A = {k: z.akc(i) for k, i in q["attributes"].items()}
             if n["name"] in ("STATION_FE_BAZA", "STATION_FE_DETAL"):
                 assert "translation" not in n and "matrix" not in n
-                c = A["POSITION"][I].mean(1); x, y, s = c.T; w_pudle = uchwyt_klapy(c) | (x > .25) & (x < .60) & (y > 2.93) & (y < 3.665) & (s > 6.85) & (s < 7.0)
+                w_pudle = maska(A["POSITION"][I], g["materials"][q["material"]]["name"])
                 usuniete += w_pudle.sum(); I = I[~w_pudle]
             if not len(I): continue
             u, J = np.unique(I, return_inverse=True); at = {}
@@ -190,8 +187,19 @@ def wytnij_stara(plik):
                 v["index"] = tek[t]
             elif isinstance(v, dict): przenies(v)
     for m in materialy: przenies(m)
-    w.zapisz({"asset": g["asset"], "scene": 0, "scenes": [{"nodes": [nowy[i] for i in g["scenes"][0]["nodes"]]}], "nodes": zostaje, "meshes": siatki, "materials": materialy, "images": obrazy, "samplers": g.get("samplers"), "textures": tekstury}, plik)
+    w.zapisz({"asset": g["asset"], "scene": 0, "scenes": [{"nodes": [nowy[i] for i in g["scenes"][0]["nodes"] if i in nowy]}], "nodes": zostaje, "meshes": siatki, "materials": materialy, "images": obrazy, "samplers": g.get("samplers"), "textures": tekstury}, plik)
     print("STATION_FE: usunięto", usuniete, "ścian i", len(g["nodes"]) - len(zostaje), "węzłów; obrazy", [o["name"] for o in obrazy])
+
+
+def wytnij_stara(plik):
+    """Stara tablica przełączników: ściany w pudle tablicy i węzły PIV_FE_SW_*."""
+    z = Glb(plik); g = z.g
+    uchwyt = any(uchwyt_klapy(z.akc(q["attributes"]["POSITION"])[z.akc(q["indices"]).reshape(-1, 3)].mean(1)).any()
+                 for n in g["nodes"] if n["name"] in ("STATION_FE_BAZA", "STATION_FE_DETAL") for q in g["meshes"][n["mesh"]]["primitives"])
+    if not uchwyt and not any(n["name"].startswith("PIV_FE_SW_") for n in g["nodes"]): print("STATION_FE: stara tablica już wycięta"); return
+    def maska(t, _):
+        c = t.mean(1); x, y, s = c.T; return uchwyt_klapy(c) | (x > .25) & (x < .60) & (y > 2.93) & (y < 3.665) & (s > 6.85) & (s < 7.0)
+    wytnij(plik, lambda n: n.startswith("PIV_FE_SW_"), maska)
 
 
 if __name__ == "__main__":

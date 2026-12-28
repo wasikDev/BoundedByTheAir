@@ -16,12 +16,13 @@ public partial class Kokpit
     // alarm → wskazówka zegara (druga = druga oś zegara podwójnego), strona obrzeża (−1 lewa, 1 prawa, 0 środek góry)
     static readonly (Alarm A, string Piv, string Piv2, float Strona)[] MiejscaKontrolek =
     {
-        (Alarm.GlowiceL, "PIV_FE_INST_1a_needle_L", "PIV_FE_INST_1a_needle_R", -1), (Alarm.GlowiceP, "PIV_FE_INST_1a_needle_L", "PIV_FE_INST_1a_needle_R", 1),
-        (Alarm.OlejCisnL, "PIV_FE_INST_2_needle_1", "", -1), (Alarm.OlejCisnP, "PIV_FE_INST_2_needle_1", "", 1),
-        (Alarm.LadowanieL, "PIV_FE_INST_3_needle_1", "", -1), (Alarm.LadowanieP, "PIV_FE_INST_3_needle_1", "", 1),
-        (Alarm.OlejTempL, "PIV_FE_INST_5_needle_1", "", 0), (Alarm.OlejTempP, "PIV_FE_INST_18_needle_1", "", 0),
-        (Alarm.ObrotyL, "PIV_FE_INST_6_needle_1", "", -1), (Alarm.ObrotyP, "PIV_FE_INST_6_needle_1", "", 1),
-        (Alarm.PaliwoCisnL, "PIV_FE_INST_16_needle_1", "", -1), (Alarm.PaliwoCisnP, "PIV_FE_INST_16_needle_1", "", 1),
+        (Alarm.GlowiceL, "NEEDLE_ZEG3D_01_GORA_L", "NEEDLE_ZEG3D_01_GORA_R", -1), (Alarm.GlowiceP, "NEEDLE_ZEG3D_01_GORA_L", "NEEDLE_ZEG3D_01_GORA_R", 1),
+        (Alarm.OlejCisnL, "NEEDLE_ZEG3D_22_L", "", -1), (Alarm.OlejCisnP, "NEEDLE_ZEG3D_22_L", "", 1),
+        // ładowanie: punkt między zegarem a obrotomierzem, żeby trafiło na górne lampki; dolne mają już olej i paliwo
+        (Alarm.LadowanieL, "NEEDLE_ZEG3D_03_L", "NEEDLE_ZEG3D_02_1", -1), (Alarm.LadowanieP, "NEEDLE_ZEG3D_03_L", "NEEDLE_ZEG3D_02_1", 1),
+        (Alarm.OlejTempL, "NEEDLE_ZEG3D_05_1", "", 0), (Alarm.OlejTempP, "NEEDLE_ZEG3D_20_1", "", 0),
+        (Alarm.ObrotyL, "NEEDLE_ZEG3D_02_1", "", -1), (Alarm.ObrotyP, "NEEDLE_ZEG3D_17_1", "", 1),
+        (Alarm.PaliwoCisnL, "NEEDLE_ZEG3D_19_L", "", -1), (Alarm.PaliwoCisnP, "NEEDLE_ZEG3D_19_L", "", 1),
         (Alarm.PradnicaL, "NEEDLE_EL3D_08", "", 0), (Alarm.PradnicaP, "NEEDLE_EL3D_25", "", 0), (Alarm.Prad, "NEEDLE_EL3D_23", "", 0),
         // tablica pilotów
         (Alarm.LadowanieL, "PIV_NEEDLE_07_a", "", -1), (Alarm.LadowanieP, "PIV_NEEDLE_07_a", "", 1),
@@ -29,41 +30,39 @@ public partial class Kokpit
         (Alarm.Predkosc, "PIV_NEEDLE_01", "", 0), (Alarm.Predkosc, "PIV_NEEDLE_12", "", 0), (Alarm.Podcisnienie, "PIV_NEEDLE_10", "", 0),
     };
 
-    // Tablice mechanika (układ GPT, wspólny z mechanik_gpt.py): początek ramy w układzie modelu, c/s = cos/sin obrotu, lampki (u w prawo od operatora, v w górę).
-    // Rama F27 i lista jej lampek są przepisane ze skryptu (lampa_oslonieta); zmiana tam = zmiana tutaj. Głębokość płyty N0 = 0,005.
-    sealed record PanelLampek(Vector3 O, float C, float S, (float U, float V)[] Lampki)
+    // Tablice mechanika: początek układu w modelu, c/s = cos/sin obrotu, lampki (u w prawo od operatora, v w górę, n = wysokość soczewki nad początkiem układu).
+    sealed record PanelLampek(Vector3 O, float C, float S, (float U, float V, float N)[] Lampki)
     {
         public Vector3 DirU => new(-C, 0, -S);
         public Vector3 DirN => new(S, 0, -C);
     }
-    const float GlebiaPlyty = 0.005f;
-    static readonly PanelLampek PanelTablica27 = new(new Vector3(0.132f, 3.35f, 6.86f), 0.86603f, 0.5f, new[]
+    // tablica zegarów (układ rysunku w tools/models/tablica_zeg3d.py), środki węzłów LAMP_ZEG3D_* z modelu GPT; soczewka świeci pod daszkiem, stąd −2 mm
+    static readonly PanelLampek PanelZegary = new(new Vector3(0.135f, 3.35f, 6.8537f), 0.86603f, 0.5f, new[]
     {
-        (-.0341f, .2519f), (.0327f, .2519f), (-.0341f, .1817f), (.0327f, .1817f), (-.0473f, .0608f), (.0438f, .0608f),
-        (-.0500f, -.0365f), (.0500f, -.0365f), (-.0306f, -.2449f), (.0299f, -.2449f),
+        (-.0336f, .2471f, .0055f), (.0289f, .2471f, .0055f), (-.0320f, .1760f, .0055f), (.0283f, .1760f, .0055f), (-.0429f, .0003f, .0055f), (.0299f, .0003f, .0055f),
+        (-.0258f, -.0484f, .0055f), (.0190f, -.0484f, .0055f), (-.0351f, -.2357f, .0055f), (.0299f, -.2357f, .0055f), (-.0042f, .4283f, .0101f), (.0834f, .4283f, .0101f),
     });
     // tablica elektryczna (tools/models/tablica_el3d.py): u = x − 152 mm, v = −y rysunku tablicy, soczewki pod daszkami nad zegarami
     static readonly PanelLampek PanelTablicaEl = new(new Vector3(0.4165f, 3.660f, 6.945226f), 0.98769f, 0.15643f, new[]
     {
-        (-.095f, -.0265f), (.095f, -.0265f), (-.080f, -.095f), (0f, -.094f), (.079f, -.095f), (-.053f, -.207f), (.054f, -.207f),
+        (-.095f, -.0265f, .0085f), (.095f, -.0265f, .0085f), (-.080f, -.095f, .0085f), (0f, -.094f, .0085f), (.079f, -.095f, .0085f), (-.053f, -.207f, .0085f), (.054f, -.207f, .0085f),
     });
 
     /// <summary>Lampka tablicy mechanika najbliższa zegarowi (po stronie L/P, gdy da się); null = nie ta tablica.</summary>
     static (Vector3 Pos, Basis B)? LampkaTablicy(string piv, Vector3 srodek, int strona)
     {
-        var pn = piv.Contains("EL3D") ? PanelTablicaEl : PanelTablica27;
+        var pn = piv.Contains("EL3D") ? PanelTablicaEl : PanelZegary;
         var d = srodek - pn.O; float u0 = d.Dot(pn.DirU), v0 = d.Y;
         if (Mathf.Abs(d.Dot(pn.DirN)) > 0.03f) return null;   // pivot nie leży na tej tablicy
-        bool bokTylkoP27 = pn == PanelTablica27 && strona != 0;
-        float best = float.MaxValue; (float U, float V) wyb = default;
+        bool pilnujStrony = pn == PanelZegary && strona != 0;
+        float best = float.MaxValue; (float U, float V, float N) wyb = default;
         foreach (var l in pn.Lampki)
         {
-            float kara = bokTylkoP27 && Math.Sign(l.U) != strona ? 1000f : 0f;
+            float kara = pilnujStrony && Math.Sign(l.U) != strona ? 1000f : 0f;
             float dd = (l.U - u0) * (l.U - u0) + (l.V - v0) * (l.V - v0) + kara;
             if (dd < best) { best = dd; wyb = l; }
         }
-        // soczewka lampki w STATION_FE.glb leży dokładnie w (u, v) lampki, o 3,5 mm przed płytą — sprawdzone na siatce modelu
-        var pos = pn.O + pn.DirN * (GlebiaPlyty + 0.0035f) + pn.DirU * wyb.U + Vector3.Up * wyb.V;
+        var pos = pn.O + pn.DirN * wyb.N + pn.DirU * wyb.U + Vector3.Up * wyb.V;
         return (pos, new Basis(pn.DirU, Vector3.Up, pn.DirN));
     }
 
@@ -74,7 +73,7 @@ public partial class Kokpit
         foreach (var (a, piv, piv2, strona) in MiejscaKontrolek)
         {
             if (!wezly.TryGetValue(piv, out var n)) { GD.PrintErr("Kontrolki: brak " + piv); continue; }
-            bool fe = piv.StartsWith("PIV_FE_") || piv.Contains("EL3D");
+            bool fe = piv.Contains("EL3D") || piv.Contains("ZEG3D");
             var t = t0[piv];
             var srodek = piv2 != "" && t0.TryGetValue(piv2, out var tb) ? (t.Origin + tb.Origin) / 2 : t.Origin;
             // tarcze mechanika patrzą na −Z, pilotów na +Z (WskFE i Wsk): „przód” to kierunek do oczu

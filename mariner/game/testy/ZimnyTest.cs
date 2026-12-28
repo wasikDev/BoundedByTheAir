@@ -81,7 +81,6 @@ static class ZimnyTest
             U(y, $"FE_ZBIORNIK_{G}", 2); U(y, $"FE_PAL_SIL_{G}", 2);
             U(y, $"FE_SMIG_{G}", 1); U(y, $"FE_GEN_{G}", 1); U(y, $"FE_TOL_{G}", 1);
         }
-        U(y, "FE_TGAZ", 1);
         Krok(s, y, 2);
         S("przyrządy z przetwornicy", y.PradDlaPrzyrzadow ? 1 : 0, 1, 1);
         S("ciśnienie paliwa z pompy przetłaczającej (HULL TANK)", y.CisnPaliwa[0], 14, 19, "psi");
@@ -165,8 +164,8 @@ static class ZimnyTest
         Krok(s, y, 2);
         S("noc, mechanik komputerowy: FLOODLIGHT DIM", y.K.Poz(I("FE_POKRETLO_37")), 1, 1);
         S("noc, mechanik komputerowy: lampka mechanika", y.K.Poz(I("FE_LAMPA")), 1, 2);
-        S("noc, mechanik komputerowy: podświetlenie tablicy", y.K.Wart(I("FE_PODSW_1")), 0.3, 1);
-        foreach (var g in new[] { "A", "B", "C" }) S($"noc, mechanik komputerowy: świetlówka {g}", y.K.Wart(I($"FE_LAMPY_{g}")), 0.3, 1);
+        foreach (var g in new[] { "1", "2" }) S($"noc, mechanik komputerowy: PANEL LIGHT {g}", y.K.Wart(I($"FE_PODSW_{g}")), 0.3, 1);
+        foreach (var g in new[] { "A", "B" }) S($"noc, mechanik komputerowy: świetlówka {g}", y.K.Wart(I($"FE_LAMPY_{g}")), 0.3, 1);
         var rn = ListaRozruchu.Rozruch("radio", y.K, Wsk(y));
         U(y, "FE_RADIO", 1); U(y, "FE_SZ_NADAJNIK", 1); Krok(s, y, 1);
         rn = ListaRozruchu.Rozruch("radio", y.K, Wsk(y));

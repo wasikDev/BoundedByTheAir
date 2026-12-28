@@ -1,6 +1,7 @@
 // Stanowisko mechanika pokładowego (flight engineer) — elementy klikalne. Źródło: AN 01-35ED-1, rys. 24 (kwadrant mieszanki,
 // powietrza gaźnika i sprężarki), rys. 25 (dźwignie przepustnic i obrotów pod sufitem — te same co u pilotów),
-// rys. 26 (zawory paliwa), rys. 27 (tablica przyrządów). Numery w nawiasach = numery z rysunków.
+// rys. 26 (zawory paliwa). Numery w nawiasach = numery z rysunków.
+// Tablica zegarów: instrukcja PBM-3D AN 01-35EE-1, rys. 16 (oznaczenia „tablica zegarów 1–28”); model TABLICA_ZEG3D.glb. Termometru gaźnika PBM-3D tam nie ma.
 // Tablica elektryczna: instrukcja PBM-3D AN 01-35EE-1, rys. 15 (oznaczenia „tablica 1–36”); model TABLICA_EL3D.glb, węzły PIV_EL3D_nn.
 // Na PBM-3D nie ma przełączników znanych z PBM-5: wzbudzenia prądnic, klap chłodnic oleju (zawór automatyczny) ani pomp w skrzydłach.
 // Funkcje nieczytelnych pól MAIN BUS i bezpieczników są przypisane przez grę (spis: docs/STANOWISKO_MECHANIKA.md).
@@ -31,7 +32,7 @@ public static partial class Kabina
             P($"FE_SMIG_{s}", $"PROPELLER POWER — zasilanie śmigła {n} (tablica 32)", 1, "OFF", "ON");
             P($"FE_ZBIORNIK_{s}", $"{(l ? "LEFT" : "RIGHT")} WING TANK — dolewanie do skrzydła {(l ? "lewego" : "prawego")} (tablica {(l ? 18 : 33)})", 2, "MANUAL (trzymaj)", "OFF", "AUTOMATIC (od 175 gal)");
             P($"FE_PAL_SIL_{s}", $"Zawór paliwa silnika {n} (rys. 26-5)", 1, "OFF", "SERVICE TANK", "HULL TANK", "BOMB BAY TANK", "DRAIN WING TANK");
-            P($"FE_TOL_{s}", $"Termometr oleju silnika {n} — wyłącznik (rys. 27-{(s == "L" ? 4 : 17)})", 1, "OFF", "ON");
+            P($"FE_TOL_{s}", $"Termometr oleju silnika {n} — wyłącznik (tablica zegarów {(s == "L" ? 4 : 21)})", 1, "OFF", "ON");
         }
         P("FE_GEN_POM", "AUX. GEN. — prądnica agregatu (tablica 12)", 0, "OFF", "ON");
         P("FE_AKU", "POWER BATTERY i AUX. BATTERY — oba akumulatory, wspólna klamra (tablica 28)", 1, "OFF", "ON");
@@ -53,13 +54,14 @@ public static partial class Kabina
         P("FE_PAL_SPUST", "Spust osadnika i odstojników skrzydeł (rys. 26-3)", 0, "OFF", "DRAIN");
         P("FE_PAL_APU", "Zawór paliwa agregatu (rys. 26-4)", 0, "OFF", "ON");
         P("FE_PAL_GRZ", "Zawór paliwa nagrzewnicy dziobowej — paliwo ze zbiornika skrzydła P (rys. 26-1)", 0, "OFF", "ON");
-        // ---- tablica przyrządów (rys. 27) ----
-        P("FE_TGAZ", "Termometr powietrza gaźnika — wyłącznik (rys. 27-11)", 1, "OFF", "ON");
-        M("FE_TEST_PAL", "Test lampek niskiego poziomu paliwa (rys. 27-12)");
-        C("FE_PODSW_1", "Podświetlenie tablicy mechanika (rys. 27-13)", 0, 1, 0, WlWyl);
-        P("FE_TAPU", "Termometr oleju agregatu — wyłącznik (rys. 27-15)", 1, "OFF", "ON");
-        P("FE_TPOW", "Termometr powietrza zewnętrznego — wyłącznik (rys. 27-19)", 1, "OFF", "ON");
-        C("FE_PODSW_2", "Podświetlenie tablicy mechanika (rys. 27-24)", 0, 1, 0, WlWyl);
+        // ---- tablica zegarów (rys. 16 PBM-3D) ----
+        P("FE_OLEJ_WYB", "OIL QTY — zbiornik oleju pokazywany na zegarze 8 (tablica zegarów 10)", 0, "LEFT ENGINE", "RIGHT ENGINE");
+        P("FE_PAL_ZEG", "FUEL QTY — zbiornik paliwa pokazywany na zegarze (tablica zegarów 24)", 2, "L. WING", "R. WING", "HULL FWD", "HULL CENTER", "HULL AFT", "BOMB BAY L.", "BOMB BAY R.");
+        M("FE_TEST_PAL", "Test lampek niskiego poziomu paliwa (tablica zegarów 12)");
+        C("FE_PODSW_1", "PANEL LIGHT — lampki górnej połowy tablicy zegarów", 0, 1, 0, WlWyl);
+        P("FE_TAPU", "Termometr oleju agregatu — wyłącznik (tablica zegarów 16)", 1, "OFF", "ON");
+        P("FE_TPOW", "Termometr powietrza zewnętrznego — wyłącznik (tablica zegarów 14)", 1, "OFF", "ON");
+        C("FE_PODSW_2", "PANEL LIGHT — lampki dolnej połowy tablicy zegarów (tablica zegarów 26)", 0, 1, 0, WlWyl);
         // ---- agregat prądotwórczy na suficie przedziału oficerskiego (AN rys. 2 poz. 2) ----
         M("FE_APU_LINKA", "Agregat prądotwórczy — linka rozrusznika (pociągnij)");
 
