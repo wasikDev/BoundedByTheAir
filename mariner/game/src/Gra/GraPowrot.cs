@@ -3,6 +3,7 @@
 // Kto jest zabity albo nieprzytomny, i po zakończeniach bez ratunku, zostaje raport na ekranie jak dawniej. Opis: docs/BAZA_LADOWA.md.
 // ZGADNIĘTE: skąd i po jakim czasie podpływa łódź, czas do ratunku Dumbo.
 using System;
+using System.Collections.Generic;
 using Godot;
 using Mariner.Sim;
 
@@ -97,11 +98,35 @@ public partial class Gra
         Meldunek(meldunek);
     }
 
-    void WyczyscOdprawe() { odprawa = null; zdanieNr = -1; odprawaByla = false; zdanieCzeka = 1.2; glosOficera.Cisza(); PokazNapis(""); }
+    void WyczyscOdprawe() { omowieniaDoHosta = false; if (siec.JestHostem) omowili.Clear(); odprawa = null; zdanieNr = -1; odprawaByla = false; zdanieCzeka = 1.2; glosOficera.Cisza(); PokazNapis(""); }
 
     /// <summary>Host po omówieniu: nowy rozkaz, samolot znów na kotwicy za okrętami. Kto jest na lądzie, zostaje i słucha nowej odprawy.</summary>
+    readonly HashSet<long> omowili = new();   // host: kto z graczy skończył słuchać omówienia po locie (PolOmowione)
+    double nastepnyOstrzezenieT = -1e9;       // host: kiedy ostrzegł, że ktoś jeszcze słucha; drugie E w ciągu 12 s startuje mimo to
+    bool omowieniaDoHosta;                    // klient: ostatnio zgłoszony stan odprawaByla (żeby wysyłać tylko zmiany)
+
+    /// <summary>Klient i host: zgłasza hostowi, że omówienie po locie skończone (albo że zaczęło się od nowa).</summary>
+    void ZglosOmowienie()
+    {
+        bool teraz = odprawaPoLocie && odprawaByla;
+        if (teraz == omowieniaDoHosta) return;
+        omowieniaDoHosta = teraz; siec.WyslijPolecenie(Siec.PolOmowione, teraz ? 1 : 0);
+    }
+
+    /// <summary>Host: E w baraku po omówieniu. false = ktoś jeszcze słucha, host został ostrzeżony i musi nacisnąć E drugi raz.</summary>
+    bool MozeNastepnyLot()
+    {
+        var czekaja = new List<string>();
+        foreach (var g in siec.Gracze.Values) if (g.Id != siec.MojeId && !omowili.Contains(g.Id)) czekaja.Add(g.Nazwa);
+        if (czekaja.Count == 0 || czasGry - nastepnyOstrzezenieT < 12) return true;
+        nastepnyOstrzezenieT = czasGry;
+        Meldunek($"Omówienia jeszcze nie skończył: {string.Join(", ", czekaja)}. E jeszcze raz — start mimo to.");
+        return false;
+    }
+
     void NastepnyLot()
     {
+        omowili.Clear(); nastepnyOstrzezenieT = -1e9;
         omow.Pokaz(false);
         startSamolotu = BazaLadowa.Swiat(Laguna.Samolot);
         NowyLotPoMisji(); Reset();

@@ -665,6 +665,15 @@ static class Program
         // 6) wodowanie przy bazie nie jest awaryjne
         (s, y) = AwaryjneStart(1000); y.Misja.Etap = EtapMisji.Powrot; Do(y.Misja, s, y, 3);
         Spr("przy bazie: zwykłe wodowanie", !y.Misja.Awaryjne);
+        // 7) rozbicie < 5 km od bazy: ratunek bez SOS-u po kilku minutach; załoga w pontonie przeżywa
+        (s, y) = AwaryjneStart(2000); y.Misja.Etap = EtapMisji.Powrot; y.KadlubRozbity = true;
+        m = Do(y.Misja, s, y, 3);
+        Spr("rozbicie przy bazie = awaryjne z ratunkiem", y.Misja.Awaryjne && y.Misja.CzasRatunku > 0 && y.Misja.CzasRatunku - y.Misja.Czas < 600);
+        y.Ponton.Przelacz(s); y.Ponton.Opusc(s, 5);
+        Do(y.Misja, s, y, 600);
+        Spr("rozbicie przy bazie: uratowani bez SOS", y.Misja.Wynik == "URATOWANI");
+        (s, y) = AwaryjneStart(2000); y.Misja.Etap = EtapMisji.Powrot; Do(y.Misja, s, y, 3);
+        Spr("przy bazie bez rozbicia nadal zwykłe wodowanie", !y.Misja.Awaryjne);
         Pogoda.Ustaw(RodzajPogody.Pogodnie, 1944, false);
     }
 
