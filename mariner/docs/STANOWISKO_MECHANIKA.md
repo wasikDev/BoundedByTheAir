@@ -96,21 +96,51 @@ Numery węzłów `PIV_EL3D_nn` to numery z rys. 15.
 | 29 | MAIN BUS 1–12 | `FE_SZ_*`, `FE_RADIO` | niżej |
 | 30 | INVERTER | `FE_INWERTER` | przetwornica; po awarii 10 s OFF i znów ON |
 | 31 | AUX. POWER OIL HEATER | `FE_OLEJ_APU` | grzałka oleju agregatu |
-| 32 | PROPELLER POWER | `FE_SMIG_L/P` | zasilanie zmiany skoku |
+| 32 | PROPELLER POWER LEFT, RIGHT | `FE_SMIG_L/P` | zasilanie zmiany skoku |
 | 34 | TRANSFER PUMP STARTER | `FE_PRZETL_START` | ręczny start pompy dolewającej, wraca do środka |
 | 35 | PANEL LIGHT | `FE_PODSW_EL` | lampki pod daszkami |
-| 36 | FUEL JETTISON | `FE_ZRZUT_SR/TYL` | zrzut paliwa, pod białymi osłonkami |
+| 36 | FUEL JETTISON CENTER, AFTER HULL | `FE_ZRZUT_SR/TYL` | zrzut paliwa, pod białymi osłonkami |
 
-MAIN BUS: 1 wieżyczka dziobowa, 2 grzbietowa, 3 ogonowa, 4 kuchenka, 5 radar, 6 przód kadłuba (tablica bomb, nagrzewnica, wentylatory),
-7 tył kadłuba (flary), 8 i 9 skrzydła (klapy osłon, odladzacze), 10 RADIO POWER, 11 nadajnik GO-9, 12 akumulatory do szyny.
+**Podpisy tabliczek MAIN BUS (29) i wyłączników obwodów (22)**, od lewej. Skan rys. 15 jest rastrowy i ma ok. 150 dpi, więc większości tabliczek
+nie da się odczytać. Kolumna „Pewność”:
+**foto** = odczytane z fotografii; **foto?** = długość słów na fotografii pasuje wyraźnie najlepiej do tej nazwy;
+**nazwa** = taki wyłącznik u mechanika wymienia instrukcja (s. 44 albo opis urządzenia), ale miejsce na tablicy wybraliśmy sami;
+**wymyślone** = nazwy nie ma w instrukcji, opisuje to, co przełącznik robi w grze.
 
-Obwody (22), górny rząd: U1 paliwomierze, U2 przyrządy pilotów, U3 oświetlenie tablic, U4 klapy skrzydeł, U5 i U6 reflektory lądowania,
-U7 oświetlenie przedziałów, U8 światła zewnętrzne, U9 flary, U10 celownik i P.D.I., U11 przetwornica. Dolny rząd: L1 rozruszniki,
-L2 rozrzedzanie oleju, L3 pompy przetłaczające, L4 i L5 klapy osłon silników, L6 prądnica agregatu, L7 zmiana skoku śmigieł,
-L8 interkom i ATA, L9 IFF, L10 kompas zdalny nawigatora, L11 Pitot, wycieraczki i gniazda.
+| Pole | Podpis | Co zasila w grze | Pewność |
+|---|---|---|---|
+| MAIN BUS 1, 2, 3 | BOW TURRET, DECK TURRET, TAIL TURRET | wieżyczki | foto |
+| 4 | GALLEY | kuchenka | wymyślone |
+| 5 | RADAR | radar | wymyślone |
+| 6 | POWER FWD HULL | tablica bomb, nagrzewnica, wentylatory | nazwa |
+| 7 | POWER AFT HULL | flary | nazwa |
+| 8, 9 | POWER LEFT WING, POWER RIGHT WING | klapy osłon, odladzacze | nazwa |
+| 10 | RADIO POWER | odbiorniki, ATA, IFF | nazwa (rys. 15-29) |
+| 11 | GO-9 POWER | nadajnik GO-9 | nazwa (rys. 15-29) |
+| 12 | BATTERY BUS | akumulatory do szyny | wymyślone |
+| U1 | FUEL LEVEL | paliwomierze | foto |
+| U2 | INSTR. PANEL | przyrządy pilotów | foto |
+| U3 | PANEL & FLOOD LTS | oświetlenie tablic | nazwa |
+| U4 | WING FLAP | klapy skrzydeł | nazwa |
+| U5, U6 | LANDING LIGHTS | reflektory lądowania | foto |
+| U7 | CABIN LIGHTS | oświetlenie przedziałów | nazwa |
+| U8 | EXTERIOR LIGHTS | światła zewnętrzne | wymyślone |
+| U9 | FLARE RELEASE | flary | nazwa (lista pilota) |
+| U10 | P.D.I. & BOMBSIGHT | celownik i P.D.I. | wymyślone |
+| U11 | INVERTER | przetwornica | nazwa |
+| L1, L2, L3 | STARTER RELAY, OIL DILUTION, FUEL TRANSFER | rozruszniki, rozrzedzanie oleju, pompy przetłaczające | foto |
+| L4, L5 | COWL FLAPS LEFT, RIGHT | klapy osłon silników | foto |
+| L6 | AUX. GEN. | prądnica agregatu | nazwa |
+| L7 | NAVIGATOR'S INSTR. | kompas zdalny nawigatora | nazwa, foto? |
+| L8 | INTERPHONE | interkom i ATA | wymyślone |
+| L9 | ABA | IFF | foto, nazwa (rys. 15-22) |
+| L10 | PROPELLER POWER | zmiana skoku śmigieł | nazwa |
+| L11 | PITOT & WIPERS | Pitot, wycieraczki, gniazda | wymyślone (Pitot Tube jest na liście pilota) |
 
-**Zgadnięte.** Na skanie czytelne są tylko nazwy MAIN BUS 1–3 oraz U1, U2, U5, U6 i L1–L5. Pozostałe tabliczki są puste, a funkcję podaje
-podpowiedź przy kursorze. Zgadnięte są też:
+Nazwy zbiorników FUEL JETTISON (36), CENTER i AFTER HULL, podaje instrukcja; który przełącznik jest od którego, zgadnięte. Tak samo LEFT i RIGHT przy 32.
+Podpisy L10 i L11 są pod dźwigniami (na fotografii nad nimi), bo z fotela zasłaniały je osłonki FUEL JETTISON. Do 2026-12-28 L7 zasilał śmigła, a L10 nawigatora. Podpowiedź przy kursorze zaczyna się od napisu z tabliczki (`KabinaObwody.cs`).
+
+**Zgadnięte** są też:
 - zakresy i kąty tarcz (AUX. 0–150 A, silniki 0–300 A, woltomierz 0–30 V, akumulatory ±150 A), dobrane do wartości z symulacji;
 - pokrętło 20 jako przełącznik trybu, a nie ściemniacz; barwa i jasność lampek 35;
 - położenie dwóch górnych daszków, zmierzone na fotografii;
