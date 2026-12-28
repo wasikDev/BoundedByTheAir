@@ -106,7 +106,7 @@ Widać płomienie, dym i pomarańczowe światło; meldunek podaje miejsce.</p>
 <h2>Skąd się bierze</h2>
 <table style="font-size:8pt">
 <tr><td>losowo</td><td>w dowolnym z czterech miejsc</td></tr>
-<tr><td>zwarcie prądnicy</td><td>prądnica uszkodzona, a jej wzbudzenie zostało <span class="pl">ON</span>: po 60 s <i>„czuć spaleniznę od tablicy”</i>, po 90 s pożar u mechanika. <b>MECH: wzbudzenie OFF.</b></td></tr>
+<tr><td>zwarcie prądnicy</td><td>prądnica uszkodzona, a nadal włączona (<span class="pl">LEFT / RIGHT GEN.</span> ON): po 60 s <i>„czuć spaleniznę od tablicy”</i>, po 90 s pożar u mechanika. <b>MECH: ta prądnica OFF.</b></td></tr>
 <tr><td>opary paliwa</td><td>wyciek paliwa ze zbiornika kadłubowego bez rączki CO₂ — średnio raz na 15 min, przedział zbiorników</td></tr>
 <tr><td>zrzut + radio</td><td>zrzut paliwa w czasie nadawania (wysokie napięcie GO-9 lub klucz) — kadłub tylny</td></tr>
 </table>
@@ -118,7 +118,7 @@ Widać płomienie, dym i pomarańczowe światło; meldunek podaje miejsce.</p>
 <li>Meldunek <i>„Pożar ugaszony”</i>. Zgłoś, co się spaliło.</li>
 </ol>
 <div class="note warn"><b class="t">NIE CZEKAJ</b>Ogień rośnie do pełnego w 3 min. Po 30 s powyżej 60 % niszczy sprzęt: u mechanika przetwornicę
-(przyrządy elektryczne stoją do przełączenia na SPARE), u radia lampy nadajnika i odbiornika. <b>W przedziale zbiorników po 90 s — wybuch oparów
+(przyrządy elektryczne stoją, aż mechanik zrobi 10 s przerwy INVERTER), u radia lampy nadajnika i odbiornika. <b>W przedziale zbiorników po 90 s — wybuch oparów
 i utrata skrzydła</b> (z pociągniętą rączką CO₂ po 240 s).</div>
 <p style="font-size:8pt">Gra nie sprawdza, kto trzyma gaśnicę: wystarczy, że któraś jest zdjęta i nie jest pusta. Po locie testowym <span class="key">F8</span> napełnia gaśnice.</p>
 """)
@@ -216,7 +216,7 @@ add("""<h1>Objaw → co robić → kto</h1>
 <tr><th>Objaw</th><th>Co robić</th><th>Kto</th></tr>
 <tr><td>Płomień i dym za silnikiem</td><td>chorągiewka, zapłon OFF; zawór paliwa OFF, osłony CLOSE</td><td>P1 + MECH</td></tr>
 <tr><td>Ogień i dym w kadłubie</td><td>gaśnica z uchwytu, trzymać LPM na ogniu</td><td>KAŻDY</td></tr>
-<tr><td>„Czuć spaleniznę od tablicy”</td><td>wzbudzenie uszkodzonej prądnicy OFF</td><td>MECH</td></tr>
+<tr><td>„Czuć spaleniznę od tablicy”</td><td>uszkodzona prądnica (LEFT / RIGHT GEN.) OFF</td><td>MECH</td></tr>
 <tr><td>Woda tryska z dna</td><td>trzymać na przecieku; zawór zęzy + pompa zęzowa</td><td>2 × KAŻDY</td></tr>
 <tr><td>Klapy nie jadą</td><td>przełącznik klap OFF, korba, kręcić 75 s</td><td>P2 / KAŻDY</td></tr>
 <tr><td>„Klapy drgają, 108 kt”</td><td>zwolnić albo schować klapy — zaraz się zaklinują</td><td>P1/P2</td></tr>
@@ -228,7 +228,7 @@ add("""<h1>Objaw → co robić → kto</h1>
 <tr><td>Baza nie słyszy, prąd anteny zero</td><td>GO-9 OFF, wymiana lampy 12 s</td><td>RADIO</td></tr>
 <tr><td>Odbiornik milczy</td><td>inny RAX albo wymiana lampy</td><td>RADIO</td></tr>
 <tr><td>Radar zgasł</td><td>POWER OFF ≥ 60 s, ON, rozgrzać</td><td>NAW</td></tr>
-<tr><td>Przyrządy elektryczne stoją</td><td>przetwornica SPARE</td><td>MECH</td></tr>
+<tr><td>Przyrządy elektryczne stoją</td><td>INVERTER: OFF na 10 s, potem ON</td><td>MECH</td></tr>
 <tr><td>Autopilot szarpie</td><td>lot ręczny</td><td>P1/P2</td></tr>
 </table>
 <p style="text-align:center;margin-top:4mm;font-size:7.5pt">Podręcznik opisuje wersję pre-alfa naszej gry. Gdy coś działa inaczej niż tutaj — zgłoś to (F12).</p>

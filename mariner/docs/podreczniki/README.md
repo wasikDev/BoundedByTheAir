@@ -1,7 +1,7 @@
 # Podręczniki pokładowe stanowisk (pre-alfa)
 
 Pokładowe podręczniki dla graczy, w stylu instrukcji US Navy z 1944 r.: format A5, tekst po polsku, nazwy z tabliczek po angielsku.
-Opisują to, co gra naprawdę robi w pre-alfie (stan kodu z PR 96–108 i 112).
+Opisują to, co gra robi w pre-alfie (stan main po PR 337, 2026-12-28).
 
 | Nr | Stanowisko | Plik |
 |---|---|---|
@@ -15,8 +15,16 @@ Opisują to, co gra naprawdę robi w pre-alfie (stan kodu z PR 96–108 i 112).
 Każdy ma: obsługę stanowiska w grze, rysunki z numerami (numery jak w tabliczkach gry tam, gdzie gra je pokazuje),
 instalacje, procedury, awarie, zadania w misji patrolowej i kartę skrótów do wycięcia. Elementy nieaktywne są kursywą.
 
-Awarie z części F katalogu awarii (PR 112: pożary, zrzut paliwa, korba klap, woda w kadłubie, lampy radia, radar…)
-opisuje Nr 5, a stanowiskowe skróty są w Nr 1–4. Opisują stan gałęzi PR 112 — przed jego scaleniem gra ich nie ma.
+Awarie z części F katalogu awarii (pożary, zrzut paliwa, korba klap, woda w kadłubie, lampy radia, radar…)
+opisuje Nr 5, a stanowiskowe skróty są w Nr 1–4.
+
+## Odświeżenie 2026-12-28 (po PR 337)
+
+- Nr 1: tablica pilotów i pulpit w układzie instrukcji PBM-3D (rys. 6, 7 i 8), nowe opisy pulpitu, interkom z suwakiem, światła, limity czasu mocy silnika, odprawa w bazie.
+- Nr 2: tablica elektryczna PBM-3D (rys. 15, numery 1–36, MAIN BUS 1–12, obwody U/L), rozruch z agregatu, HULL TANK zamiast boosterów, pojemności zbiorników.
+- Nr 0: baza, tratwa, tonięcie, wieżyczki (zacięcia, napinanie), bot-bombardier, nowy stan misji. Nr 3–5: nowe nazwy wyłączników (MAIN BUS 5, 10, 11), przerwa INVERTER.
+- **Strony o tablicy zegarów mechanika (rys. 3 i opis w Nr 2) zostały bez zmian**: GPT robi nowy model w układzie PBM-3D, po jego wstawieniu przerysować.
+- Nie sprawdzano w grze, tylko wg `docs/` i modeli: liczby w procedurach, numery tabliczek (poza rys. 1 i 2 w Nr 1 oraz rys. 2 w Nr 2, które są renderem z GLB).
 
 ## Jak odtworzyć
 
@@ -30,7 +38,9 @@ opisuje Nr 5, a stanowiskowe skróty są w Nr 1–4. Opisują stan gałęzi PR 1
 - `fonts/` + `fonts.css` — Oswald, Old Standard TT, Courier Prime, Special Elite (licencja SIL OFL).
 
 Generatory czytają rysunki z `/tmp/pod/` (PNG + JSON punktów), a renderer działa w `/tmp/r3` z `npm i three@0.170`
-i `python3 -m http.server 8765`. Rysunki (PNG) leżą w plikach projektu: `pbm3d/podreczniki/zrodla/`
+i `python3 -m http.server 8765` (do `/tmp/r3` kopiuje się `index.html`, `shot.js` i GLB z `game/assets/kokpit` oraz `stanowiska`).
+Rysunki Nr 1 i 2 (2026-12-28): tablica `KOKPIT_1_0.glb,TABLICA.glb,PULPIT.glb`, `grp=INST_&dir=0,0,1&cut=0.2&hw=0.27&off=0,0.03,0`;
+pulpit `KOKPIT_1_0.glb,PULPIT.glb`, `grp=PIV_PED,PED_&dir=0,1,0&up=0,0,-1&cut=0.3`; tablica elektryczna `STATION_FE.glb,TABLICA_EL3D.glb`, `grp=PIV_EL3D&dir=0,0,-1&cut=0.5&hw=0.37`. Rysunki (PNG) leżą w plikach projektu: `pbm3d/podreczniki/zrodla/`
 (w repo PNG idą przez LFS, którego sesja Claude nie wypycha).
 
 ## Rysunek radaru w Nr 4 (2026-12-20)
