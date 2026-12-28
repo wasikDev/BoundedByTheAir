@@ -1,7 +1,8 @@
 // Skrzynki z przełącznikami w wieżyczkach: PLYTY_WIEZ.glb (tools/models/wiezyczki_plyty.py; AN 01-35EE-1, rys. 61: po obu stronach
 // środkowego słupa, pod km, z lewej wyłącznik pompy, z prawej czarna płyta z przełącznikami i czerwoną lampką, nad nią ciśnieniomierz).
 // Tu też zawór napinania km (gałka FIRE / SAFE) i okna komór obu km, w których widać zamek, niewypał i utkwioną łuskę (Sim/Km.cs).
-// Dziobowa i ogonowa dostają ten sam zestaw (instrukcja opisuje te same przełączniki, bez rysunku).
+// Ogonowa dostaje ten sam zestaw (instrukcja opisuje te same przełączniki, bez rysunku). Dziobowa ma własną płytę, zegar, blokadę i rękojeści
+// (WiezyczkaDziobowa.cs, AN 01-35ED-1 rys. 58), a stąd tylko okna komór i zawór.
 // Jadą z lufami, bo razem z nimi jedzie oko strzelca. Wymiary, odległości, pochylenie i skala tarczy zgadnięte.
 using System;
 using System.Collections.Generic;
@@ -27,7 +28,7 @@ public partial class Kokpit
         foreach (var w in Kabina.Wieze)
         {
             foreach (var co in new[] { "ZASIL", "CELOWNIK", "BRON", "LAMPA" }) d[$"WZ_{w}_{co}"] = (new[] { Rx($"PIV_WZ_{w}_{co}", 24, -24) }, "", 0.011f);
-            d[$"WZ_{w}_POMPA"] = (new[] { Rx($"PIV_WZ_{w}_POMPA", 24, -24) }, "", 0.014f);
+            d[$"WZ_{w}_POMPA"] = (new[] { w == "BOW" ? Pz("PIV_WZ_BOW_POMPA", 0, 0.012f) : Rx($"PIV_WZ_{w}_POMPA", 24, -24) }, "", 0.014f);   // dziobowa: cięgno
             d[$"WZ_{w}_ZAWOR"] = (new[] { Rz($"PIV_WZ_{w}_ZAWOR", 50, -50) }, "", 0.018f);
             d[$"WZ_{w}_NAPNIJ"] = (new[] { Pz($"PIV_WZ_{w}_NAPNIJ", 0, -0.011f) }, "", 0.014f);
             foreach (var km in new[] { "L", "P" }) d[$"WZ_{w}_LUSKA_{km}"] = (Array.Empty<Ruch>(), $"PIV_WZ_{w}_LUSKA_{km}", 0.03f);
@@ -39,22 +40,23 @@ public partial class Kokpit
     public const string SciezkaPlytWiez = "res://assets/stanowiska/PLYTY_WIEZ.glb";
 
     // środek zestawu w układzie osi luf (x w prawo, y w górę, z do strzelca), pochylenie ku oczom, skala, odległość skrzynek od środka
-    // dziobowa: stary model ma między km pełny pomost, więc skrzynki leżą na nim i są mniejsze (przypuszczalne, do nowego modelu wieżyczki)
-    static (Vector3 Srodek, float Pochyl, float Skala, float Rozstaw) MiejscePlyt(string w) => w == "BOW"
-        ? (new(0, 0.004f, -0.145f), 60, 0.83f, 0.077f)
-        : (new(0, -0.335f, -0.10f), 40, 1, 0.128f);
+    static readonly Vector3 SrodekPlyt = new(0, -0.335f, -0.10f), SrodekPlytyDziobowej = new(0.012f, -0.107f, -0.247f);
+    const float PochylPlyt = 40, RozstawPlyt = 0.128f;
 
     // zawór napinania „nad lewym kolanem” (s. 67): środek, pochylenie, skala; okna komór: odległość płyty od osi, wysokość, położenie wzdłuż km
-    static (Vector3 Srodek, float Pochyl, float Skala) MiejsceZaworu(string w) => w == "BOW"
-        ? (new(-0.060f, 0.010f, 0.005f), 60, 0.75f)
-        : (new(-0.215f, -0.42f, 0.05f), 50, 1);
-    static Vector3 MiejsceKomory(string w) => w == "BOW" ? new(0.135f, 0, -0.02f) : new(0.094f, -0.018f, 0.045f);
+    // (dziobowa ma te miejsca w modelu: węzły MIEJSCE_*)
+    static readonly Vector3 MiejsceZaworu = new(-0.215f, -0.42f, 0.05f), MiejsceKomory = new(0.094f, -0.018f, 0.045f);
+    const float PochylZaworu = 50;
 
     const float SkokZamka = 0.085f;   // m, tyle widać w oknie (prawdziwy jest dłuższy)
     /// <summary>Km wieżyczek (Gra.AktualizujBron): położenie zamków i zacięcia.</summary>
     public readonly Dictionary<string, Km> KmyWiez = new();
     readonly Dictionary<string, Vector3> spoczynekKomory = new();
     readonly Dictionary<string, float> zamki = new();
+
+    /// <summary>Prędkość wieżyczki / największa (azymut, elewacja), −1…1: tak wychylone są rękojeści (Gra.AktualizujBron).</summary>
+    public readonly Dictionary<string, Vector2> SkretRekojesci = new();
+    const float SkretMaks = 8;   // stopni przy pełnej prędkości (zgadnięte)
 
     const float PsiPelne = 980, PsiSkala = 1500, KatSkali = 270;   // tarcza 0–1500 psi na 270° (skala zgadnięta)
 
@@ -68,31 +70,40 @@ public partial class Kokpit
         foreach (var w in Kabina.Wieze)
         {
             if (CzescZLufami?.Invoke(w) is not var (el, tyl)) { GD.PrintErr("Kokpit: brak wieżyczki " + w); continue; }
-            var (srodek, pochyl, skala, rozstaw) = MiejscePlyt(w);
             var obrot = new Node3D { Name = "PLYTY_WZ_" + w, Rotation = new Vector3(0, tyl ? Mathf.Pi : 0, 0) };
             el.AddChild(obrot);
             var n = wzor.Instantiate<Node3D>();
-            n.Position = srodek; n.RotationDegrees = new Vector3(-pochyl, 0, 0); n.Scale = Vector3.One * skala;
+            var dziob = w == "BOW" ? WiezyczkaDziobowa.Wnetrze() : null;
+            var srodek = dziob != null ? SrodekPlytyDziobowej : SrodekPlyt;
+            n.Position = srodek; n.RotationDegrees = new Vector3(-PochylPlyt, 0, 0);
             obrot.AddChild(n);
             foreach (var c in Wszystkie(n)) if (c.Name.ToString().Contains("_X_")) c.Name = c.Name.ToString().Replace("_X_", $"_{w}_");
-            ((Node3D)n.FindChild("PLYTA_L", true, false)).Position = new Vector3(-rozstaw / skala, 0, 0);
-            ((Node3D)n.FindChild("PLYTA_P", true, false)).Position = new Vector3(rozstaw / skala, 0, 0);
-            ((Node3D)n.FindChild("ZEGAR", true, false)).Position = new Vector3(rozstaw / skala - (w == "BOW" ? 0.045f : 0), 0, 0);   // dziobowa: karabin zasłaniał tarczę
-            if (w == "BOW") ((Node3D)n.FindChild("OSPRZET", true, false)).Visible = false;   // przewody i belka nie mieszczą się na pomoście
-            void Przenies(string nazwa, Vector3 poz, Vector3 obrotSt, float sk)
+            Transform3D Miejsce(string nazwa, Vector3 poz, Vector3 obrotSt) => dziob?.FindChild("MIEJSCE_" + nazwa, true, false) is Node3D m ? m.Transform
+                : new Transform3D(Basis.FromEuler(obrotSt * (Mathf.Pi / 180)), poz);
+            void Przenies(string nazwa, Transform3D t)
             {
                 var c = (Node3D)n.FindChild(nazwa, true, false);
                 c.Reparent(obrot, false);
-                c.Position = poz; c.RotationDegrees = obrotSt; c.Scale = Vector3.One * sk;
+                c.Transform = t;
             }
-            var (zP, zN, zS) = MiejsceZaworu(w); Przenies("ZAWOR_KM", zP, new(-zN, 0, 0), zS);
-            var kP = MiejsceKomory(w); Przenies("KOMORA_L", kP with { X = -kP.X }, new(0, 90, 0), 1); Przenies("KOMORA_P", kP, new(0, -90, 0), 1);
+            Przenies("ZAWOR_KM", Miejsce("ZAWOR", MiejsceZaworu, new(-PochylZaworu, 0, 0)));
+            Przenies("KOMORA_L", Miejsce("KOMORA_L", MiejsceKomory with { X = -MiejsceKomory.X }, new(0, 90, 0))); Przenies("KOMORA_P", Miejsce("KOMORA_P", MiejsceKomory, new(0, -90, 0)));
+            if (dziob != null)
+            {
+                obrot.RemoveChild(n); n.Free();   // skrzynki z grzbietowej
+                n = dziob; obrot.AddChild(n);
+            }
+            else
+            {
+                ((Node3D)n.FindChild("PLYTA_L", true, false)).Position = new Vector3(-RozstawPlyt, 0, 0);
+                foreach (var c in new[] { "PLYTA_P", "ZEGAR" }) ((Node3D)n.FindChild(c, true, false)).Position = new Vector3(RozstawPlyt, 0, 0);
+            }
             FarbyKokpitu(obrot);
             StandardMaterial3D? szklo = null;
             foreach (var mi in Siatki(obrot))
             {
                 PoprawMaterial(mi);
-                mi.VisibilityRangeEnd = 6;
+                mi.VisibilityRangeEnd = mi.Name.ToString().StartsWith("WIEZ_BOW_SIEDZISKO") ? 40 : 6;   // fotel widać przez szkło z zewnątrz
                 for (int s = 0; s < mi.Mesh.GetSurfaceCount(); s++)
                     if (mi.Mesh.SurfaceGetMaterial(s) is StandardMaterial3D { ResourceName: var nm } m)
                     {
@@ -106,7 +117,7 @@ public partial class Kokpit
             Zbieraj(obrot);
             foreach (var km in new[] { "L", "P" })
                 foreach (var co in new[] { "ZAMEK", "LUSKA", "NIEW" }) { string p = $"PIV_WZ_{w}_{co}_{km}"; spoczynekKomory[p] = wezly[p].Position; wezly[p].Visible = co == "ZAMEK"; }
-            var lampka = (Node3D)n.FindChild("SZKLO_WZ", true, false);
+            var lampka = (Node3D)n.FindChild(dziob != null ? "SZKLO_WZ_BOW" : "SZKLO_WZ", true, false);
             var swL = new OmniLight3D { LightColor = new Color(1f, 0.12f, 0.05f), OmniRange = 0.16f, LightEnergy = 0, ShadowEnabled = false, Position = new Vector3(0, 0, 0.032f) };
             lampka.AddChild(swL);
             var swK = new OmniLight3D { LightColor = new Color(1f, 0.84f, 0.64f), OmniRange = 0.7f, LightEnergy = 0, ShadowEnabled = false, Position = srodek + new Vector3(0, 0.12f, 0.20f) };
@@ -132,6 +143,7 @@ public partial class Kokpit
     /// <summary>Kąt wskazówki od godz. 12, zgodnie z zegarem (rad): 0 psi = −135°.</summary>
     static float KatPsi(float psi) => Mathf.DegToRad(-KatSkali / 2 + KatSkali * psi / PsiSkala);
 
+    Vector2 skretWidoczny;
     void PokazWiezyczki(StanKabiny k)
     {
         float adapt = 1f / Mathf.Sqrt(Math.Max(1f, Adaptacja));
@@ -142,8 +154,13 @@ public partial class Kokpit
             l.Swiatlo.LightEnergy = prad ? 0.12f * adapt : 0;
             l.Kopula.LightEnergy = prad && k.Wl(Kabina.IWiezy(w, "LAMPA")) ? 0.5f * adapt : 0;
             if (KmyWiez.TryGetValue(w, out var kmy)) for (int i = 0; i < 2; i++) PokazKomore(w, kmy, i);
+            if (w == "BOW" && wezly.TryGetValue("PIV_WZ_BOW_REKOJESCI", out var rek) && SkretRekojesci.TryGetValue(w, out var sk))
+            {   // wychylają się jak przy skręcaniu: w lewo i w górę (dodatni azymut i elewacja)
+                skretWidoczny = skretWidoczny.Lerp(sk.Clamp(-Vector2.One, Vector2.One) * Mathf.DegToRad(SkretMaks), 1 - Mathf.Exp(-14 * (float)GetProcessDeltaTime()));
+                rek.Rotation = new Vector3(skretWidoczny.Y, skretWidoczny.X, 0);
+            }
             string piv = $"PIV_WZ_{w}_CISN";
-            wezly[piv].Rotation = new Vector3(0, 0, -Mathf.DegToRad(Igla(piv, Mathf.RadToDeg(KatPsi(PsiPelne * CisnienieWiezy.GetValueOrDefault(w))))));
+            wezly[piv].Basis = t0[piv].Basis * new Basis(Vector3.Back, -Mathf.DegToRad(Igla(piv, Mathf.RadToDeg(KatPsi(PsiPelne * CisnienieWiezy.GetValueOrDefault(w))))));
         }
     }
 

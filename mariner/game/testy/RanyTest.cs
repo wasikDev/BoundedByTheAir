@@ -196,6 +196,11 @@ static class RanyTest
         S("…płyta zatrzymuje odłamki", Ranny(piers - tyl * 0.8, tyl, RodzajBroni.Dzialko20, d, g, p), 0, 0.25);
         S("tablica mechanika od ogona za płytą", p.Zatrzyma(new W3(0.5, 3.1, 9), new W3(0.5, 3.1, 7), RodzajBroni.Km77) ? 1 : 0, 1, 1);
         S("…nad płytą (3,6 m) pocisk przechodzi", p.Zatrzyma(new W3(0.5, 3.6, 7.6), new W3(0.5, 3.6, 7), RodzajBroni.Km77) ? 1 : 0, 0, 0);
+        // osłona ciała w kuli dziobowej jedzie z nią także w górę i w dół
+        var dz = new W3(0, 2.86, 0.58); p.Obroc(0, 0, 0);
+        S("dziobowa: od przodu w osłonę ciała", p.Zatrzyma(dz + new W3(0, -0.24, -2), dz + new W3(0, -0.24, 0.2), RodzajBroni.Km132) ? 1 : 0, 1, 1);
+        p.Obroc(0, 0, 1.2);
+        S("…lufy w górze: płyta odjechała", p.Zatrzyma(dz + new W3(0, -0.24, -2), dz + new W3(0, -0.24, -0.4), RodzajBroni.Km132) ? 1 : 0, 0, 0);
         // osłona strzelca ogonowego jedzie z wieżyczką
         var (td, tg) = RanyZalogi.CialoSiedzacy(new W3(0, 5.30, 23.415)); var brzuch = td + (tg - td) * 0.4;
         S("strzelec ogonowy, ogień z tyłu", Ranny(brzuch - tyl * 1.2, tyl, RodzajBroni.Km77, td, tg, p), 0, 0);

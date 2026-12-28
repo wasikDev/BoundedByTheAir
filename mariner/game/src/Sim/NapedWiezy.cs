@@ -83,6 +83,24 @@ public class NapedWiezy
         x += v * h;
     }
 
+    // Dziobowa: przy pełnym opuszczeniu (−33°) lufy AN-M2 wchodzą w poszycie nosa. Zmierzone na siatkach gry (KM_M2.glb i PBM3D_gra.glb, co 0,25°):
+    // styk na wprost przy −30,5…−32°, przy azymucie 60° −26,8°, 70° −17,5°, 79° −5,3°. Krzywka zostawia ok. 1° zapasu. Instrukcja takiej krzywki nie opisuje.
+    static readonly (double Az, double El)[] Krzywka =
+        { (0, -29.5), (54, -29.5), (56, -28.7), (60, -25.7), (64, -22.4), (68, -18.7), (72, -14.2), (76, -8.7), (79, -4.2) };
+
+    /// <summary>Najniższe podniesienie luf wieżyczki dziobowej przy tym azymucie (rad): tor luf idzie nad krawędzią nosa.</summary>
+    public static double DolDziobowej(double az)
+    {
+        double a = Math.Abs(az) / Jedn.Deg;
+        for (int i = 1; i < Krzywka.Length; i++)
+            if (a <= Krzywka[i].Az)
+            {
+                var (a0, e0) = Krzywka[i - 1]; var (a1, e1) = Krzywka[i];
+                return (e0 + (e1 - e0) * (a - a0) / (a1 - a0)) * Jedn.Deg;
+            }
+        return Krzywka[^1].El * Jedn.Deg;
+    }
+
     /// <summary>Ogranicznik kąta: lufa dalej nie pójdzie i staje.</summary>
     public void Ogranicz(double azMin, double azMax, double elMin, double elMax)
     {

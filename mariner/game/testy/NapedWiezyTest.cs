@@ -62,7 +62,27 @@ static class NapedWiezyTest
         d = new NapedWiezy(1.2);
         for (int i = 0; i < 60; i++) { d.Krok(1 / 60.0, true, true, 1.309, 0, false); d.Ogranicz(-1.309, 1.309, -0.785, 1.134); }
         S("ogranicznik ogonowej", d.Az, 1.300, 1.309, "rad");
+        KrzywkaDziobowej();
         Przelaczniki();
+    }
+
+    /// <summary>Lufy dziobowej nie wchodzą w poszycie nosa: ani stojąc, ani gdy opuszczona wieżyczka obraca się w bok.</summary>
+    static void KrzywkaDziobowej()
+    {
+        // styk luf z poszyciem zmierzony na siatkach gry co 0,25° (azymut, podniesienie), tools/models/km_m2.py i PBM3D_gra.glb
+        var styk = new (double Az, double El)[] { (0, -32), (10, -30.5), (30, -30.5), (45, -30.5), (54, -31), (56, -29.75), (58, -28.25), (60, -26.75), (62, -25.25),
+            (64, -23.5), (66, -21.75), (68, -19.75), (70, -17.5), (72, -15.25), (74, -12.5), (76, -9.75), (78, -7), (79, -5.25) };
+        double zapas = 99, najw = 0;
+        foreach (var (az, el) in styk)
+            foreach (int zn in new[] { -1, 1 }) { double z = NapedWiezy.DolDziobowej(zn * az * Jedn.Deg) / Jedn.Deg - el; zapas = Math.Min(zapas, z); najw = Math.Max(najw, z); }
+        S("dziobowa: najmniejszy zapas luf nad poszyciem", zapas, 0.5, 2, "°"); S("  największy", najw, 0.5, 3, "°");
+        var n = new NapedWiezy(0, -29 * Jedn.Deg); double ponizej = 0;
+        for (int i = 0; i < 60 * 3; i++)
+        {
+            n.Krok(1 / 60.0, true, true, 1.379, -0.576, false); n.Ogranicz(-1.379, 1.379, NapedWiezy.DolDziobowej(n.Az), 1.518);
+            ponizej = Math.Max(ponizej, NapedWiezy.DolDziobowej(n.Az) - n.El);
+        }
+        S("  obrót w bok z opuszczonymi lufami: poniżej krzywki", ponizej, 0, 0.0001, "rad"); S("  lufy podniesione przy 79°", n.El / Jedn.Deg, -4.5, -3.9, "°");
     }
 
     /// <summary>Płyty w wieżyczkach (Sim/KabinaWieze.cs): każdy przełącznik odcina swoje, puszczone rękojeści i blokada zatrzymują lufy.</summary>

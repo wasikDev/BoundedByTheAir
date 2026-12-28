@@ -67,7 +67,10 @@ public sealed class Pancerz
         var (os, przod, gora, cialoY) = Wieza[i];
         var p0 = new W3(-Math.Sin(az), 0, -Math.Cos(az)); var bok = new W3(Math.Cos(az), 0, -Math.Sin(az));
         var p = p0 * Math.Cos(el) + Y * Math.Sin(el); var g = Y * Math.Cos(el) - p0 * Math.Sin(el);
-        Plyty[Stale + 2 * i] = new Plyta("przed strzelcem", new W3(os.X, cialoY, os.Z) + p0 * 0.34, bok, 0.26, Y, 0.26, MmWiezy[i]);
+        Plyty[Stale + 2 * i] = i == 0
+            // dziobowa: płyta w kuli, pod szybą pancerną i przed skrzynkami amunicji, jedzie z całą kulą; wymiary z wolnego miejsca w modelu WIEZ_BOW.glb (zgadnięte)
+            ? new Plyta("przed strzelcem", os + p * 0.34 - g * 0.24, bok, 0.20, g, 0.10, MmWiezy[i])
+            : new Plyta("przed strzelcem", new W3(os.X, cialoY, os.Z) + p0 * 0.34, bok, 0.26, Y, 0.26, MmWiezy[i]);
         Plyty[Stale + 2 * i + 1] = new Plyta("przed twarzą strzelca", os + p * przod + g * gora, bok, i == 0 ? 0.17 : 0.15, g, 0.10, MmWiezy[i]);
     }
 
