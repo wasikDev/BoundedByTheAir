@@ -23,7 +23,7 @@ opisuje Nr 5, a stanowiskowe skróty są w Nr 1–4.
 - Nr 1: tablica pilotów i pulpit w układzie instrukcji PBM-3D (rys. 6, 7 i 8), nowe opisy pulpitu, interkom z suwakiem, światła, limity czasu mocy silnika, odprawa w bazie.
 - Nr 2: tablica elektryczna PBM-3D (rys. 15, numery 1–36, MAIN BUS 1–12, obwody U/L), rozruch z agregatu, HULL TANK zamiast boosterów, pojemności zbiorników.
 - Nr 0: baza, tratwa, tonięcie, wieżyczki (zacięcia, napinanie), bot-bombardier, nowy stan misji. Nr 3–5: nowe nazwy wyłączników (MAIN BUS 5, 10, 11), przerwa INVERTER.
-- **Strony o tablicy zegarów mechanika (rys. 3 i opis w Nr 2) zostały bez zmian**: GPT robi nowy model w układzie PBM-3D, po jego wstawieniu przerysować.
+- Rys. 3 w Nr 2 (tablica zegarów, rys. 16 PBM-3D) i rys. 1 (przegląd, render bez fotela: `cut=0.3`) są z nowego `TABLICA_ZEG3D.glb`. Rys. 3 robi `zrodla/zeg3d_rys3.py` z renderu `TABLICA_ZEG3D.glb` (`w=1800&h=3000&hw=0.6&dir=0,0,-1`, plik `/tmp/pod/z_c.png`); numery 1–28 postawione ręcznie na tarczach. Rys. 4 w Nr 2 i rys. 3–4 w Nr 1 nadal ze starego renderu.
 - Nie sprawdzano w grze, tylko wg `docs/` i modeli: liczby w procedurach, numery tabliczek (poza rys. 1 i 2 w Nr 1 oraz rys. 2 w Nr 2, które są renderem z GLB).
 
 ## Jak odtworzyć
