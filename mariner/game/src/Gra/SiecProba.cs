@@ -189,6 +189,7 @@ public partial class Gra
             ["amunicja"] = new object[] { siec.StojakAmunicji, siec.Gracze.Values.Count(g => g.Niesie) },
             ["km"] = strz.St.Values.ToDictionary(k => k.Klucz, k => new object[] { k.Spust, (int)k.Km.Stan, k.Km.Amunicja, k.Km.Skrzynki, Math.Round(k.Az, 3), Math.Round(k.El, 3) }),
             ["pogoda"] = new object[] { Sim.Pogoda.Kod, Sim.Pogoda.Ziarno, Math.Round(Sim.Pogoda.WiatrZ, 1), Math.Round(Sim.Pogoda.WiatrKt, 1) },
+            ["wrog"] = sys.Wrogowie.Select(w => w.Jest ? w.Etap.ToString() : "-").ToArray(),
             ["morze"] = Math.Round(Ocean.Stan, 3), ["fala"] = Math.Round(Ocean.Wysokosc(100, 200, nr), 3),
             ["meldunki"] = meldunkowRazem, ["trafLok"] = trafienLokalnie, ["trafZdal"] = trafienZdalnie, ["trafZdalHost"] = trafienZdalnieUHosta, ["raport"] = raport?.Koncowy ?? false, ["status"] = siec.Status,
         };

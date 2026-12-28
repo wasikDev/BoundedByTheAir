@@ -28,8 +28,13 @@ for n, w in slady.items():
         for k in ("gracze", "boty", "dziury", "szyby", "pogoda", "morze", "fala", "raport", "km"):
             if k == "km":   # ostatni stan km i spust; kąty i liczba naboi w serii różnią się o opóźnienie
                 a = {b: v[1] for b, v in h[k].items()}; c = {b: v[1] for b, v in x[k].items()}
+            elif k == "pogoda":   # wiatr zaokrąglony do 0,1 kt po obu stronach różni się o 0,1 przy tej samej wartości
+                a, c = h[k][:2], x[k][:2]
+                if a == c and max(abs(p - q) for p, q in zip(h[k][2:], x[k][2:])) > 0.25: a = h[k]
             else:
                 a, c = h[k], x[k]
+            if k in ("gracze", "boty") and (round(x["t"]) < 9 or round(x["t"]) > wsp[-1]["t"] - 3):
+                continue   # dołączanie na początku i wychodzenie na końcu próby, nie błąd
             if a != c:
                 rozne[k] += 1; przyklad[k] = (round(x["t"]), a, c)
         for i, (a, c) in enumerate(zip(h["kabina"], x["kabina"])):
