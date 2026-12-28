@@ -1718,6 +1718,8 @@ public partial class Gra : Node3D
     {
         MojaDlon(idx); GasnicaRuszona(idx, v); GalkaWiezy(idx, v);
         if (siec.JestHostem) { siec.UstawElement(idx, v); return; }
+        // host zatrzaskuje włazy dziobu pędem powietrza (Sim/Wlazy.cs) w tej samej klatce; bez tej zgody klient widział je otwarte do 3 s, aż przyszedł pełny stan
+        if (v != 0 && Kabina.Def[idx].Id.StartsWith("WLAZ_DZIOB_") && ostatniaTel is { Length: > Tel.Ias } tl && tl[Tel.Ias] > Wlazy.ZatrzaskKt) return;
         sys.K.Ustaw(idx, v);
         zmienioneLokalnie[idx] = Time.GetTicksMsec() / 1000.0;
         doWyslania[idx] = sys.K.W[idx];

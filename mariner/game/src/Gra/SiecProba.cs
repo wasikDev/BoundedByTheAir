@@ -23,6 +23,50 @@ public partial class Gra
 
     bool wlazyTest; int wlazySek = -1;
 
+    // --zdarz=SEK:nazwa,SEK:nazwa (host, czas symulacji): urwij_silnik_l|p, urwij_gondola_l|p, urwij_statecznik_l|p, urwij_poziom_l|p, urwij_skrzydlo_l|p,
+    // urwij_plywak_l|p, woda (przestawia samolot na wodę z wyłączonymi silnikami i rozbitym kadłubem), tratwa, opusc, okret (cel 5 km przed dziobem, bombardier-bot zrzuca)
+    // --zacie=SEK (każdy gracz przy km: zacina własną broń, luska w lufie 0; dla wieżyczki dwulufowej)
+    bool klikajTest; int klikajNr;
+    readonly List<(double T, string Nazwa)> zdarzenia = new(); double zacieT = -1, zdarzOstatni = -1;
+
+    void KrokZdarzen(double czas)
+    {
+        if (siec.JestHostem)
+            foreach (var (t, n) in zdarzenia)
+            {
+                if (t <= zdarzOstatni || t > czas) continue;
+                int st = n.EndsWith("_p") ? 1 : 0;
+                switch (n)
+                {
+                    case var x when x.StartsWith("urwij_silnik"): sim.UrwijSilnik(st); break;
+                    case var x when x.StartsWith("urwij_gondola"): sim.UrwijSilnik(st, true); break;
+                    case var x when x.StartsWith("urwij_statecznik"): sim.UrwijStatecznik(st); break;
+                    case var x when x.StartsWith("urwij_poziom"): sim.UrwijPoziom(st); break;
+                    case var x when x.StartsWith("urwij_skrzydlo"): sim.Urwij(st, true); break;
+                    case var x when x.StartsWith("urwij_plywak"): sim.UrwijPlywak(st); break;
+                    case "woda":
+                        sim.UstawNaWodzie(new W3(-32000, 0, 21000), Sim.Pogoda.WiatrZ * Jedn.Deg); sys.PoUstawieniu(sim, false);
+                        for (int i = 0; i < 2; i++) { sys.Dziala[i] = false; sim.Silniki[i].Pracuje = false; sim.Silniki[i].UstawObroty(0); }
+                        sys.LosoweAwarie = false; sys.KadlubRozbity = true; for (int k = 0; k < 5; k++) sys.Przeciek[k] = 300; break;
+                    case "tratwa": GD.Print("ZDARZ tratwa: " + sys.Ponton.Przelacz(sim)); break;
+                    case "opusc": GD.Print("ZDARZ opusc: " + sys.Ponton.Opusc(sim, IluZalogi())); break;
+                    case "okret":
+                        sys.Misja.ProbaRozkazu(); sim.Q.Katy(out double kurs, out _, out _);
+                        sys.Misja.CelX = sim.Poz.X + Math.Sin(kurs) * 5000; sys.Misja.CelZ = sim.Poz.Z - Math.Cos(kurs) * 5000; sys.Misja.CelKursDeg = 90;
+                        boty.Rozkaz(BotyRozkazy.PilotAtakuj, sys, sim); boty.Rozkaz(BotyRozkazy.BombyZrzucaj, sys, sim); break;
+                }
+                GD.Print($"ZDARZ {n} t={t}");
+            }
+        zdarzOstatni = czas;
+        if (klikajTest && !siec.JestHostem && czas > 8 && czas < 8 + 80 && int.TryParse(siec.NazwaLokalna.AsSpan(1), out int g) && g is >= 1 and <= 4)
+            for (int j = 0; j < 6; j++) { int i = (klikajNr++ * 4 + g - 1) % Kabina.Ile; KlikKabiny(i, 1, true); }   // każdy gracz jedzie po swojej czwartej części elementów, dwa obiegi
+        if (zacieT >= 0 && czas >= zacieT && MojFotel() >= 2)
+        {
+            zacieT = -1;
+            foreach (var k in strz.St.Values) if (k.Moja) { k.Km.Zaciecia[0] = Zaciecie.Luska; GD.Print($"ZACIE {k.Klucz}"); }
+        }
+    }
+
     /// <summary>Próba --wlazy: co wykonaną sekundę śladu; gracz Gn klika elementy 2n−2 i 2n−1 z Wlazy.Def tą samą drogą co kursorem.</summary>
     void KlikajWlazy()
     {
@@ -149,6 +193,9 @@ public partial class Gra
             else if (a == "--celuj") celujTest = true;
             else if (a == "--wrog_ciagle") wrogCiagle = true;
             else if (a == "--wlazy") wlazyTest = true;
+            else if (a.StartsWith("--zdarz=")) foreach (var z in a[8..].Split(',')) { var q = z.Split(':'); zdarzenia.Add((double.Parse(q[0], System.Globalization.CultureInfo.InvariantCulture), q[1])); }
+            else if (a == "--klikaj") klikajTest = true;   // gracze G1–G4 klikają po kolei wszystkie elementy kabiny (6 na sekundę, 4 gracze po 1/4 listy)
+            else if (a.StartsWith("--zacie=")) zacieT = double.Parse(a[8..], System.Globalization.CultureInfo.InvariantCulture);
             else if (a == "--donos") donosTest = true;      // gracz sam nosi skrzynki ze stojaka do prawego km (przeskakuje między miejscami)
             else if (a == "--zapas0") zapasZero = true;     // km zaczynają bez zapasowych skrzynek
             else if (a.StartsWith("--ran_kogo=")) ranKogo = a[11..];   // host: --ran_kogo=G1;Glowa:2;krew=0.58
@@ -168,7 +215,8 @@ public partial class Gra
         if (czas < sladNast) return;
         if (wrogCiagle && siec.JestHostem && !sys.WrogJest && czas > 5) sys.WrogTeraz(sim);
         double nr = sladNast; sladNast = Math.Floor(czas) + 1;
-        KlikajWlazy();
+        if (sladNast <= 2) GD.Print("KABINA_IDS " + string.Join(",", Kabina.Def.Select(d => d.Id)));
+        KlikajWlazy(); KrokZdarzen(czas);
         var o = new Dictionary<string, object>
         {
             ["t"] = nr, ["zegar"] = Time.GetTicksMsec() / 1000.0, ["czas"] = czas, ["ja"] = siec.NazwaLokalna, ["host"] = siec.JestHostem,
@@ -189,6 +237,9 @@ public partial class Gra
             ["amunicja"] = new object[] { siec.StojakAmunicji, siec.Gracze.Values.Count(g => g.Niesie) },
             ["km"] = strz.St.Values.ToDictionary(k => k.Klucz, k => new object[] { k.Spust, (int)k.Km.Stan, k.Km.Amunicja, k.Km.Skrzynki, Math.Round(k.Az, 3), Math.Round(k.El, 3) }),
             ["pogoda"] = new object[] { Sim.Pogoda.Kod, Sim.Pogoda.Ziarno, Math.Round(Sim.Pogoda.WiatrZ, 1), Math.Round(Sim.Pogoda.WiatrKt, 1) },
+            ["czesci"] = $"{ostatniStan.Braki}:{(ostatniStan.UrwaneL ? 1 : 0)}{(ostatniStan.UrwaneR ? 1 : 0)}{(ostatniStan.PlywakL ? 1 : 0)}{(ostatniStan.PlywakR ? 1 : 0)}{(ostatniStan.CaleL ? 1 : 0)}{(ostatniStan.CaleR ? 1 : 0)}",
+            ["ponton"] = $"{sys.Ponton.Stan}:{sys.Ponton.ZalogaNaPontonie}",
+            ["kmz"] = strz.St.Values.Select(k => $"{k.Klucz}:{k.Km.Zaciecia[0]}{k.Km.Zaciecia[1]}").OrderBy(x => x, StringComparer.Ordinal).ToArray(),
             ["wrog"] = sys.Wrogowie.Select(w => w.Jest ? w.Etap.ToString() : "-").ToArray(),
             ["morze"] = Math.Round(Ocean.Stan, 3), ["fala"] = Math.Round(Ocean.Wysokosc(100, 200, nr), 3),
             ["meldunki"] = meldunkowRazem, ["trafLok"] = trafienLokalnie, ["trafZdal"] = trafienZdalnie, ["trafZdalHost"] = trafienZdalnieUHosta, ["raport"] = raport?.Koncowy ?? false, ["status"] = siec.Status,
