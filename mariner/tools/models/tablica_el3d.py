@@ -10,6 +10,7 @@
    - dwa daszki lampek nad L.H. i R.H., których w modelu GPT nie było (są na rys. 15);
    - tarcze pięciu mierników z podziałką. Zakresy i kąty = WskFE w KokpitMechanik.cs, zmieniać razem;
    - napis MAIN BUS przy dolnym położeniu przełącznika woltomierza;
+   - podpisy tabliczek, które w modelu GPT były puste (PODPISY); źródło każdej nazwy: docs/STANOWISKO_MECHANIKA.md;
    - bez trzech map farby: materiały KP_* daje Kokpit.FarbyKokpitu.
 Po mechanik_gpt.py trzeba puścić ten skrypt jeszcze raz.
 """
@@ -33,7 +34,25 @@ ZEGARY = [  # węzeł wskazówki, środek tarczy (mm), zakres, liczby, drobne co
 SRODEK_Y, OS_WSK, PROM = 128.0, 3.4, 18.9     # oś wskazówki 3,4 mm pod środkiem tarczy
 DASZKI = [(57, 25.5), (247, 25.5)]
 FONT = "/usr/share/fonts/truetype/dejavu/DejaVuSansCondensed-Bold.ttf"
+FONT_TABL = "/usr/share/fonts/opentype/urw-base35/NimbusSansNarrow-Bold.otf"     # krój napisów GPT (pakiet fonts-urw-base35)
 KREM = (232, 226, 203)
+KREM_TABL, CZERN_TABL = (241, 235, 211, 255), (24, 24, 21, 255)     # litery na czarnej i na jasnej płytce, jak w atlasie GPT
+PXMM = 17     # rozdzielczość atlasu napisów, px na mm
+
+# Podpisy dopisane do modelu: (wiersze, środek x, środek y, szerokość, wysokość, z nad licem, kolor), mm.
+# Zmiana nazwy = zmiana też w KabinaObwody.cs (podpowiedź przy kursorze).
+PODPISY = [(t, 36.8 + 20.8 * (n - 1), 285.8, 18.4, 9.0, 1.6, CZERN_TABL) for n, t in (     # MAIN BUS (29), pola 4–12
+    (4, "GALLEY"), (5, "RADAR"), (6, "POWER/FWD HULL"), (7, "POWER/AFT HULL"), (8, "POWER/LEFT WING"), (9, "POWER/RIGHT WING"),
+    (10, "RADIO/POWER"), (11, "GO-9/POWER"), (12, "BATTERY/BUS"))]
+PODPISY += [(t, x, 568.0, 14.2, 7.0, .5, KREM_TABL) for x, t in (     # wyłączniki obwodów (22), górny rząd: U3, U4, U7–U11
+    (58.4, "PANEL &/FLOOD LTS"), (74.5, "WING/FLAP"), (121.3, "CABIN/LIGHTS"), (137.1, "EXTERIOR/LIGHTS"), (168.1, "FLARE/RELEASE"),
+    (183.6, "P.D.I. &/BOMBSIGHT"), (229.8, "INVERTER"))]
+PODPISY += [(t, x, 612.0, 13.2 if t[:3] == "NAV" else 14.2, 7.0, z, k) for x, t, z, k in (     # dolny rząd: L6–L9 (L8 na jasnej płytce)
+    (120.4, "AUX./GEN.", .5, KREM_TABL), (151.7, "NAVIGATOR'S/INSTR.", .5, KREM_TABL), (183.3, "INTER-/PHONE", 1.6, CZERN_TABL),
+    (245.9, "ABA", .5, KREM_TABL))]
+PODPISY += [(t, x, 645.2, 14.2, 7.0, .5, KREM_TABL) for x, t in ((261.0, "PROPELLER/POWER"), (276.3, "PITOT &/WIPERS"))]     # L10, L11: pod dźwigniami, bo wyżej zasłaniają je osłonki FUEL JETTISON
+PODPISY += [("PROPELLER/POWER", 265.7, 376.3, 14.4, 7.1, 1.6, CZERN_TABL), ("LEFT", 247.8, 412.0, 14.4, 3.4, 1.6, CZERN_TABL), ("RIGHT", 265.7, 416.0, 14.4, 3.4, 1.6, CZERN_TABL),     # 32
+            ("FUEL JETTISON", 271.3, 542.4, 30.0, 4.4, 1.6, CZERN_TABL), ("CENTER", 263.3, 547.6, 15.0, 3.4, 1.6, CZERN_TABL), ("AFTER HULL", 279.0, 547.6, 14.2, 3.4, 1.6, CZERN_TABL)]     # 36
 
 
 def font(px): return ImageFont.truetype(FONT, px)
@@ -52,6 +71,16 @@ def tarcza(v0, v1, cyfry, drobne, jedn, bok=512, s=4):
     if v0 < 0: d.text((PROM * .62 * k, PROM * 1.22 * k), "DIS.", fill=KREM, font=font(round(2.4 * k)), anchor="mm"); d.text((PROM * 1.38 * k, PROM * 1.22 * k), "CHG.", fill=KREM, font=font(round(2.4 * k)), anchor="mm")
     d.text((PROM * k, PROM * 1.55 * k), jedn, fill=KREM, font=font(round(2.7 * k)), anchor="mm")
     return im.resize((bok, bok), Image.LANCZOS)
+
+
+def podpis(tekst, szer, wys, kolor):
+    """Napis w jednym albo dwóch wierszach; każdy wiersz sam dobiera wielkość liter do szerokości, jak na tabliczkach GPT."""
+    W, H = round(szer * PXMM), round(wys * PXMM); im = Image.new("RGBA", (W, H), kolor[:3] + (0,)); d = ImageDraw.Draw(im); wiersze = tekst.split("/")
+    for i, t in enumerate(wiersze):
+        r = round(min(H * (.58 if len(wiersze) > 1 else 1), 5.3 * PXMM))
+        while ImageFont.truetype(FONT_TABL, r).getlength(t) > W - 6: r -= 1
+        d.text((W / 2, H * (i + .5) / len(wiersze) + .365 * r), t, font=ImageFont.truetype(FONT_TABL, r), fill=kolor, anchor="ms")     # wersaliki w środku wiersza
+    return im
 
 
 class Bryly:
@@ -98,6 +127,17 @@ def tablica(zrodlo, wyj):
     q = np.array([[-1, -1], [1, -1], [1, 1], [-1, 1]]); czworo = [[0, 1, 2], [0, 2, 3]]
     b.dodaj("EL3D_NAPISY", "FEG_TABLICZKI", np.c_[150 + q[:, 0] * NW / 2, 253.6 + q[:, 1] * NH / 2, np.full(4, 1.7)], np.tile([0, 0, 1.0], (4, 1)), czworo,
             (np.array([[0, 0], [pw, 0], [pw, ph], [0, ph]]) + [8, dol]) / 2048)
+    # podpisy pustych tabliczek: atlas przedłużony w dół, stare UV przeliczone niżej (SV)
+    x, y, rzad, miejsca = 8, dol + ph + 12, 0, []
+    for t, _, _, sz, wy, _, k in PODPISY:
+        im = podpis(t, sz, wy, k)
+        if x + im.width > 2040: x, y, rzad = 8, y + rzad + 12, 0
+        miejsca.append((im, x, y)); x += im.width + 12; rzad = max(rzad, im.height)
+    nowy = Image.new("RGBA", (2048, -(-(y + rzad + 8) // 256) * 256)); nowy.paste(atlas, (0, 0)); atlas = nowy; SV = np.array([1, 2048 / atlas.height])
+    for (_, sx, sy, sz, wy, h, _), (im, x, y) in zip(PODPISY, miejsca):
+        atlas.paste(im, (x, y))
+        b.dodaj("EL3D_NAPISY", "FEG_TABLICZKI", np.c_[sx + q[:, 0] * sz / 2, sy + q[:, 1] * wy / 2, np.full(4, h)], np.tile([0, 0, 1.0], (4, 1)), czworo,
+                (np.array([[0, 0], [im.width, 0], [im.width, im.height], [0, im.height]]) + [x, y]) / 2048)
     # tarcze
     pas = Image.new("RGB", (512 * 5, 512)); a = np.linspace(0, 2 * math.pi, 41)[:-1]; kolo = np.c_[np.cos(a), np.sin(a)]
     for i, (_, x, v0, v1, cyfry, drobne, jedn) in enumerate(ZEGARY):
@@ -122,9 +162,13 @@ def tablica(zrodlo, wyj):
             if wz == nazwa: grupy.setdefault(m, []).extend(lista)
         prym = []
         for m, lista in grupy.items():
+            if m == "FEG_TABLICZKI":     # wspólny napis FUEL JETTISON zastępuje nowy, z nazwami zbiorników
+                stary = np.linalg.norm(lista[0][0][lista[0][2]].mean(1) - swiat([271.3, 545, 1.6]), axis=1) < .012; assert stary.sum() == 2
+                lista[0] = (*lista[0][:2], lista[0][2][~stary], lista[0][3])
             P = np.vstack([t[0] for t in lista]); Nn = np.vstack([t[1] for t in lista]); ile = np.cumsum([0] + [len(t[0]) for t in lista[:-1]]); I = np.vstack([t[2].astype(int) + k for t, k in zip(lista, ile)])
             at = {}; uv = np.vstack([t[3] for t in lista]) if lista[0][3] is not None else None
             if m in farba: uv, st = uv_farby(P, Nn)
+            if m == "FEG_TABLICZKI": uv = uv * SV
             L = (P - o) @ LOK.T if ruch else P; Ln = Nn @ LOK.T if ruch else Nn
             at["POSITION"] = w.tab(L.astype("<f4"), "VEC3"); at["NORMAL"] = w.tab(Ln.astype("<f4"), "VEC3")
             if m in farba: at["TANGENT"] = w.tab((np.c_[st[:, :3] @ LOK.T, st[:, 3]] if ruch else st).astype("<f4"), "VEC4")
