@@ -22,7 +22,7 @@ Gdy mechanikiem jest człowiek, U u pilota nie uruchamia silników.
 
 Lampka na giętkim ramieniu przy lewym górnym rogu tablicy (`FE_LAMPA`: OFF / przyciemniona / pełna, obwód U3, założenie gry).
 Mechanik komputerowy i bot-mechanik przy rozruchu włączają wszystkie wyłączniki MAIN BUS; po zmroku także FLOODLIGHT (20)
-na DIM, lampki tablic (35 i 27-13) na 50 % i lampkę (przyciemnioną). RED zostaje dla gracza.
+na DIM, lampki tablic (PANEL LIGHT: 35 na tablicy elektrycznej, dwa na tablicy zegarów) na 50 % i lampkę (przyciemnioną). RED zostaje dla gracza.
 
 ## Rozruch ręczny (na ziemi lub w wodzie)
 
@@ -126,15 +126,52 @@ zapasowa przetwornica i osobny wyłącznik alkoholu. Gdy padnie pompa paliwa sil
 Prądnice mają po 300 A, agregat 100 A, akumulator pokrywa niedobór (napięcie spada do 25,5 V), bez źródeł szyna gaśnie.
 Przyrządy elektryczne pilotów działają tylko z włączonym INVERTER (30).
 
-## Przyrządy (rys. 27)
+## Tablica zegarów PBM-3D (od 2026-12-28)
 
-CHT ×3, ciśnienie oleju, MP, temp. oleju, obrotomierz, OAT, BMEP, pochyłomierz, temp. gaźnika, ciśnienie paliwa,
-przepływ paliwa (100–1000 lb/h), zegar, poziom paliwa wybranego zbiornika kadłuba, przyrządy APU, amperomierze
-i woltomierz z przełącznikiem 14 na tablicy elektrycznej.
+Układ według AN 01-35EE-1, rys. 16. Model od GPT, `assets/stanowiska/TABLICA_ZEG3D.glb`; węzły mają numery z rysunku.
+Odtworzenie: `python3 tools/models/tablica_zeg3d.py PBM3D_ZEGARY_MECH.glb game/assets`, po `mechanik_gpt.py` i `tablica_el3d.py`.
+Tarcze i tabliczki rysuje skrypt. Zakresy i kąty są w dwóch miejscach i muszą się zgadzać: `SkaleZeg` w `KokpitMechanik.cs` oraz `OKRAGLE` i `LUKOWE` w skrypcie.
+
+| Nr | Zegar albo element | Skala | Element kabiny |
+|---|---|---|---|
+| 1 | temperatura głowic ×3, każda z osią L i P | 0–350 °C | – |
+| 2, 17 | obrotomierze lewy i prawy: długa wskazówka setki, krótka tysiące | obrót na 1000 | – |
+| 3 | ładowanie L/P | 10–75 inHg | – |
+| 4, 21 | wyłączniki termometrów oleju | OFF, ON | `FE_TOL_L`, `FE_TOL_P` |
+| 5, 20 | temperatura oleju L i P | 0–120 °C | – |
+| 6 | BMEP (P stoi na zerze: momentomierz ma tylko lewy silnik) | 0–300 psi | – |
+| 7 | pochyłomierz | – | – |
+| 8, 10 | ilość oleju i przełącznik silnika | 0–80 gal | `FE_OLEJ_WYB` |
+| 9 | zegar | 12 h | – |
+| 11, 12 | siedem lampek niskiego poziomu paliwa i ich próba | – | `FE_TEST_PAL` |
+| 13, 14 | temperatura powietrza i wyłącznik | −50…50 °C | `FE_TPOW` |
+| 15, 16 | temperatura oleju agregatu i wyłącznik | 0–120 °C | `FE_TAPU` |
+| 18 | synchroskop, FAST = lewy silnik szybszy | – | – |
+| 19 | ciśnienie paliwa L/P | 0–25 psi | – |
+| 22 | ciśnienie oleju L/P | 0–200 psi | – |
+| 23 | przepływ paliwa L/P | 0–2000 lb/h | – |
+| 24 | paliwomierz z pokrętłem wyboru zbiornika | 0–600 gal | `FE_PAL_ZEG` |
+| 25 | ciśnienie odladzaczy | 0–20 psi | – |
+| 26 i pokrętło między 3 a 19 | PANEL LIGHT, lampki pod daszkami: dolna i górna połowa | OFF–pełne | `FE_PODSW_2`, `FE_PODSW_1` |
+| 27, 28 | ciśnienie oleju i głowica agregatu | 0–100 psi, 0–300 °C | – |
+
+Zniknęły: termometr gaźnika z wyłącznikiem `FE_TGAZ` (PBM-3D go tu nie ma; oblodzenie gaźnika działa dalej), daszek ENGINE INSTRUMENTS ze świetlówką
+i trzecia gałka skrzynki PANEL LIGHTS (`FE_LAMPY_C`), bo na ich miejscu stoi garb z zegarami głowic.
+
+**Zmienione względem pliku GPT** (błędy były w naszym zleceniu, nie w modelu): falista obudowa lampek 11 i długa listwa nad nimi to klamra i kreska odnośnika
+z rysunku, więc ich nie ma; przełącznik z gałką przy nr 26 i pusta płytka między 3 a 19 to dwa jednakowe pokrętła PANEL LIGHT; 10, 14 i 16 chodzą na boki;
+zegary głowic mają po dwie osie; obrotomierze mają krótką wskazówkę tysięcy.
+
+**Zgadnięte:**
+- dwie wskazówki L/P w zegarach 3, 6, 19 i 23 (instrukcja potwierdza podwójny wskaźnik tylko dla ciśnienia oleju, 22);
+- zakresy zegarów 8, 13, 15, 24, 25, 27 i 28 oraz kąty skal; pozostałe odczytane z rysunku w przybliżeniu;
+- treść tabliczek poza OIL TEMP. (5, 20) i AUXILIARY POWER PLANT OIL PRESS. (27), kolejność zbiorników na pokrętle 24 i na lampkach 11, kolor lampek;
+- próg lampek kadłuba 50 gal (skrzydła 100 gal jak w alarmie); podział lampek na dwa pokrętła; głębokość garbu;
+- `BOMB BAY` na pokrętle i lampkach nic nie pokazuje poza próbą, bo tych zbiorników w grze nie ma.
 
 ## Kontrolki przy wskaźnikach (ułatwienie gry, od 2026-12-23)
 
-Instrukcja AN 01-35ED-1 wymienia u mechanika tylko lampki FUEL TRANSFER, POWER-ON i niskiego poziomu paliwa (27-12).
+Instrukcja AN 01-35ED-1 wymienia u mechanika tylko lampki FUEL TRANSFER, POWER-ON i niskiego poziomu paliwa (tablica zegarów 11).
 Mrugające kontrolki przy pozostałych zegarach to dodatek gry po uwagach z testu we czwórkę; zgaszonych nie widać, wyłącza się je
 w Ustawieniach. Miejsca: `src/Gra/KokpitKontrolki.cs`.
 
@@ -144,17 +181,16 @@ Namalowane na stałe (`src/Gra/KokpitStrefy.cs`). Granice są wspólne ze świat
 
 | Zegar | Żółta | Czerwona | Skąd |
 |---|---|---|---|
-| Głowice (27-1) | 218–235 °C (start 235–248) | > 235 °C (start > 248) | AN 01-35EE-1: ciągle do 218, godzina do 235, start do 248 |
-| Ciśn. oleju (27-2) | 25–45 i > 100 psi | < 25 psi | AN: norma 75–90; 25 i 100 z symulacji; 45 dobrane |
-| Ładowanie (27-3) | 50–52 inHg | > 52 inHg | AN: start 49; 52 = detonacja w grze; 50 dobrane |
-| Temp. oleju (27-5/18) | < 30 i 85–102 °C | > 102 °C | AN: praca 70–85, najwyżej 102, od 30 wolno dać moc |
-| Obroty (27-6) | 2880–2950 | > 2950 | AN: start 2800; 2950 z symulacji; 2880 dobrane |
-| Temp. gaźnika (27-10) | −8…10 °C | brak | symulacja: oblodzenie gaźnika |
-| Ciśn. paliwa (27-16) | 10–13 psi | < 10 psi | AN: norma 17; 10 z symulacji; 13 dobrane |
-| Ciśn. oleju agregatu (27-26) | brak | < 20 psi | lista rozruchu w grze |
+| Głowice (1) | 218–235 °C (start 235–248) | > 235 °C (start > 248) | AN 01-35EE-1: ciągle do 218, godzina do 235, start do 248 |
+| Ciśn. oleju (22) | 25–45 i > 100 psi | < 25 psi | AN: norma 75–90; 25 i 100 z symulacji; 45 dobrane |
+| Ładowanie (3) | 50–52 inHg | > 52 inHg | AN: start 49; 52 = detonacja w grze; 50 dobrane |
+| Temp. oleju (5, 20) | < 30 i 85–102 °C | > 102 °C | AN: praca 70–85, najwyżej 102, od 30 wolno dać moc |
+| Obroty (2, 17, pod krótką wskazówką) | 2880–2950 | > 2950 | AN: start 2800; 2950 z symulacji; 2880 dobrane |
+| Ciśn. paliwa (19) | 10–13 psi | < 10 psi | AN: norma 17; 10 z symulacji; 13 dobrane |
+| Ciśn. oleju agregatu (27) | brak | < 20 psi | lista rozruchu w grze |
 | Woltomierz (23) | 18–26 V | < 18 V | AN: norma 28,5; 18 z symulacji; 26 dobrane |
 
-Bez światełka i zawieszki, sama strefa: zimny olej (< 30 °C), za gęsty olej (> 100 psi, jest meldunek), gaźnik, agregat.
+Bez światełka i zawieszki, sama strefa: zimny olej (< 30 °C), za gęsty olej (> 100 psi, jest meldunek), agregat.
 Bez stref, bo nie ma granic ani w instrukcji, ani w grze: temp. powietrza, BMEP, przepływ i poziom paliwa, temperatury agregatu, amperomierze.
 
 ## Założenia gry
@@ -192,7 +228,7 @@ Kod: `src/Sim/KabinaObwody.cs`, `src/Sim/SystemyMechanikObwody.cs`.
 - **Kuchenka** (MAIN BUS 4, do 22 A na palnik): gotuje się ręcznie w kuchni, patrz [KUCHNIA.md](KUCHNIA.md). **Gniazdo UTILITY (16)**: 15 A, kombinezony grzewcze.
 - **26-6 DEFUEL HULL TANKS**: pompy przetłaczające zrzucają wybrany zbiornik kadłubowy za burtę (20 gal/min na pompę).
   **26-5 DRAIN WING TANK**: pompa przepompowuje swoje skrzydło do wybranego zbiornika kadłubowego, silnik nie ma paliwa.
-- **Manometr odladzaczy 27-23**: ok. 8 psi pulsująco przy włączonych odladzaczach skrzydeł i pracującym silniku.
+- **Manometr odladzaczy (tablica zegarów 25)**: ok. 8 psi pulsująco przy włączonych odladzaczach skrzydeł i pracującym silniku.
 - Pobór prądu nowych odbiorników liczony do szyny (wentylatory 12 A, nagrzewnica 8 A, lampy 4–10 A, kuchenka do 44 A).
 
 ## Poprzedni model tablic (2026-12-24, nieużywany)
@@ -209,7 +245,8 @@ Kod: `src/Sim/KabinaObwody.cs`, `src/Sim/SystemyMechanikObwody.cs`.
 Wybór usera: „całość od gpt lepiej wygląda, jedynie popraw zegary które mają złe wartości”.
 
 - Odtworzenie: `python3 tools/models/mechanik_gpt.py Zaloga.glb game/assets` (numpy, pillow; plik z `PBM3D_RC6A_Godot.zip`).
-- Tarcze rysuje `tarcze()` w tym skrypcie. Skale muszą być takie jak we `WskFE` w `KokpitMechanik.cs` i w `KokpitStrefy.cs`; zmiana skali w grze = zmiana także tam.
+- Poniższe tarcze (układ PBM-5) zastąpiła 2026-12-28 tablica zegarów PBM-3D; skrypt nadal je rysuje, a `tablica_zeg3d.py` wycina.
+- Tarcze rysuje `tarcze()` w tym skrypcie. Skale odpowiadały wtedy grze.
 
 | Zegar | u GPT | w grze i na nowej tarczy |
 |---|---|---|
@@ -219,7 +256,6 @@ Wybór usera: „całość od gpt lepiej wygląda, jedynie popraw zegary które 
 | obroty | 0–40 | 0–35 × 100 |
 | temperatura oleju (2 silniki, APU) | 0–100 | 0–120 °C |
 | temperatura powietrza | −40…40 | −50…50 °C |
-| powietrze gaźnika | −30…60 | −50…50 °C |
 | odladzacze | 0–12 | 0–20 psi |
 | olej APU | 0–120 | 0–100 psi |
 | głowice APU | 0–400 | 0–300 °C |
@@ -238,15 +274,3 @@ Wybór usera: „całość od gpt lepiej wygląda, jedynie popraw zegary które 
 - `GASNICA_2` wisi 6 cm dalej od burty niż przed 2026-12-25 (x 1,055), przed wiązką przewodów.
 - Kreski zamiast tekstu zostały na białej karcie tablicy paliwa; tarcze zaworów paliwa nie mają nazw położeń.
 - Zgadnięte (GPT, bez źródła): ciemne tablice (AN rys. 27–28 pokazuje jasne, ale dla PBM-5), przebieg przewodów, tabliczki na drzwiczkach i daszkach, wzór maty, barwa skóry.
-
-## Tablica zegarów: drobne części (2026-12-27)
-
-`tools/models/tablica_zegarow.py ../../game/assets` poprawia `STATION_FE.glb`; uruchamiać po `mechanik_gpt.py` i `tablica_el3d.py` (drugi przebieg nic nie zmienia).
-
-- Dziesięć dziesięciokątnych krążków to według AN 01-35EE-1, rys. 16, lampki pod daszkami. Są teraz lampkami; soczewki (`FE_SZKLA_ZEGARY`) zapalają pokrętła 27-13 i 27-24, świeci jaśniejsze z nich.
-- Pięciokątne trzpienie zastąpiły okrągłe śruby z nacięciem, a gołe płytki przełączników jasne płytki ze śrubami i napisami ON / OFF.
-- Ukośna ciemna kreska przez całą tablicę wynikała z normalnych fazy na rogach lica; lico ma teraz własne, proste.
-- Dźwignie termometrów wskazują ON albo OFF. Poziome (27-11, 15, 19) i TRANSFER PUMP STARTER wcześniej stały w miejscu: oś `Y` w `KokpitNawigator.cs` była polem statycznym i w chwili tworzenia tablicy ruchów mechanika miała wartość (0,0,0).
-- Światło PANEL LIGHT i połysk od obu świateł są słabsze, bo na wysokiej grafice prześwietlały jasne płytki.
-
-Zgadnięte: wymiary kopułek i śrub, położenie napisów ON / OFF, barwa i siła światła. Układ zegarów nadal jest z PBM-5 (rys. 27); na rys. 16 dla PBM-3D jest inny.

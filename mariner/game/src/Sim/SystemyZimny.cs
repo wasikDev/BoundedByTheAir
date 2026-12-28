@@ -25,7 +25,7 @@ public partial class Systemy
         Z("FE_AKU", 0); Z("FE_GEN_POM", 0); Z("FE_INWERTER", 0); 
         foreach (var (id, _) in Kabina.SzynaGlowna) Z(id, 0);
         Z("FE_PAL_KADL", 0); Z("FE_PAL_KRZYZ", 0); Z("FE_PAL_APU", 0); Z("FE_APU_ZAP", 0);
-        Z("FE_TGAZ", 0); Z("FE_TAPU", 0); Z("FE_TPOW", 0); Z("FE_VOLT", 4); Z("FE_POKRETLO_37", 3);
+        Z("FE_TAPU", 0); Z("FE_TPOW", 0); Z("FE_VOLT", 4); Z("FE_POKRETLO_37", 3);
         // radio: wszystkie odbiorniki, radionamiernik i nadajnik wyłączone
         foreach (var r in Radio.Odbiorniki) Z($"RAX_{r}_WL", 1);
         Z("DZ_ZAS", 0); Z("GO9_ZAS", 0); Z("GO9_WN", 0); Z("LM7_ZAS", 0); Z("RADIO_ANTENA_WL", 0);
@@ -85,9 +85,7 @@ public partial class Systemy
         if (Pogoda.Ciemno(Zegar) && Pz("FE_POKRETLO_37") != 1)
         {   // po zmroku: przedziały przyciemnione (DIM; RED dawał całe wnętrze na czerwono), podświetlenie tablicy i lampka mechanika (jasności zgadnięte)
             U("FE_POKRETLO_37", 1);
-            if (K.Wart(Kabina.I("FE_PODSW_1")) < 0.3f) U("FE_PODSW_1", 0.5f);
-            if (K.Wart(Kabina.I("FE_PODSW_EL")) < 0.3f) U("FE_PODSW_EL", 0.5f);
-            foreach (var g in new[] { "A", "B", "C" }) if (K.Wart(Kabina.I($"FE_LAMPY_{g}")) < 0.3f) U($"FE_LAMPY_{g}", 0.5f);
+            foreach (var g in new[] { "FE_PODSW_1", "FE_PODSW_2", "FE_PODSW_EL", "FE_LAMPY_A", "FE_LAMPY_B" }) if (K.Wart(Kabina.I(g)) < 0.3f) U(g, 0.5f);
             if (Pz("FE_LAMPA") == 0) U("FE_LAMPA", 1);
             zrobione.Add("światło nocne");
         }
