@@ -72,13 +72,14 @@ public partial class Gra
         if (klaw && wBaraku && Input.IsActionJustPressed("wlaz"))
         {
             if (omow.Visible) omow.Pokaz(false);
-            else if (odprawaPoLocie && odprawaByla && zdanieNr < 0) { if (siec.JestHostem) { NastepnyLot(); return; } Meldunek("Następny lot zaczyna gospodarz gry."); }
+            else if (odprawaPoLocie && odprawaByla && zdanieNr < 0) { if (siec.JestHostem) { if (MozeNastepnyLot()) { NastepnyLot(); return; } } else Meldunek("Następny lot zaczyna gospodarz gry."); }
             else if (zdanieNr < 0) { zdanieNr = 0; zdanieT = 0; } else { zdanieNr++; zdanieT = 0; }
         }
         if (MowiOficer is { } m) { zdanieT += dt; if (!glosOficera.Mowi(m) && zdanieT > (glosOficera.Nagrane(m) ? 0 : m.Czas)) { zdanieNr++; zdanieT = 0; } }
         if (odprawa != null && zdanieNr >= odprawa.Count) { zdanieNr = -1; odprawaByla = true;
             if (odprawaPoLocie) { mapa.Otworz(false); omow.Pokaz(true); Meldunek(siec.JestHostem ? "Koniec omówienia. E w baraku — następny lot." : "Koniec omówienia. Następny lot zaczyna gospodarz gry."); }
             else Meldunek("Koniec odprawy. Wyjdź z baraku i idź ścieżką na molo do motorówki. Zawiezie cię do naszego samolotu za niszczycielami."); }
+        ZglosOmowienie();
         glosOficera.Krok(MowiOficer, wyspy.Budynki, dt);
         PokazNapis(MowiOficer is { } mz ? "Oficer odpraw: " + mz.Tekst : "");
     }

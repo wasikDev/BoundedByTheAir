@@ -59,6 +59,7 @@ public class Misja
     public double NajlepszyNamiarBlad = -1;      // ° (najmniejszy błąd namiaru rzeczywistego na okręt)
 
     public const double ZasiegWzroku = 9000;      // m, okręt widać z ok. 5 Mm w dobrą pogodę
+    public const double RatunekPrzyBazieS = 420;   // s (zgadnięte): łodzie ratownicze z bazy przy rozbiciu < 5 km
     public const double PromienBazy = 5000;       // m, wodowanie „przy bazie”
 
     public Misja(int ziarno)
@@ -138,6 +139,15 @@ public class Misja
             Awaryjne = true; CzasAwaryjnego = Czas; PaliwoKoniec = paliwo; CzasWodowania = Czas; sosPrzyAwarii = y.MeldunkiSos;
             Dziennik.Zamknij(Czas, s, y);
             return $"Misja: WODOWANIE AWARYJNE na morzu, {odlBazy / 1852:F0} Mm od bazy. Radio: SOS DITCHING na 4235 kHz (baza wyśle Dumbo). Piloci: ponton 5 (End), a gdy kadłub nabiera wody — opuścić samolot (0 lub num. 0). Mechanik: pompa zęzowa, uszczelnianie.";
+        }
+        // rozbicie przy bazie (dno rozbite, < 5 km): baza widzi wodę i dymy, motorówki i łódź ratownicza są na miejscu bez SOS-u
+        if (!Awaryjne && Etap is EtapMisji.Patrol or EtapMisji.Kontakt or EtapMisji.Zameldowano or EtapMisji.Powrot
+            && !Wodowano && naWodzie && odlBazy < PromienBazy && y.KadlubRozbity && s.V.Dl < 10 * Jedn.Kt && Czas > 60)
+        {
+            Awaryjne = true; CzasAwaryjnego = Czas; PaliwoKoniec = paliwo; CzasWodowania = Czas; sosPrzyAwarii = y.MeldunkiSos;
+            CzasRatunku = Czas + RatunekPrzyBazieS;
+            Dziennik.Zamknij(Czas, s, y);
+            return $"Misja: ROZBICIE przy bazie, {odlBazy / 1852:F1} Mm. Baza widzi was z brzegu, łodzie ratownicze wypłynęły — będą za {RatunekPrzyBazieS / 60:F0} min. Ponton 5 (End), a gdy kadłub nabiera wody — opuścić samolot (0 lub num. 0).";
         }
         // powrót bez kontaktu albo bez meldunku: wodowanie przy bazie też kończy lot (raport: zadanie wykonane częściowo);
         // do 2026-12-22 misja wisiała wtedy bez końca w etapie patrolu lub kontaktu
