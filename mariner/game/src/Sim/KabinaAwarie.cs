@@ -18,9 +18,9 @@ public static partial class Kabina
         P("KLAPY_KORBA", "Ręczna korba klap (grodź 20, rys. 41)", 0, "w uchwycie", "w przekładni — OPUSZCZANIE", "w przekładni — PODNOSZENIE");
         M("KLAPY_KORBA_KREC", "Korba klap — kręć (trzymaj; przełącznik klap na pulpicie OFF)");
         P("FE_ZRZUT_OSL_SR", "Osłona FUEL JETTISON — zbiornik środkowy", 0, "zamknięta", "podniesiona");
-        P("FE_ZRZUT_SR", "FUEL JETTISON FORWARD — zrzut paliwa, zbiornik kadłubowy środkowy (tablica 36)", 0, "OFF", "ON");
+        P("FE_ZRZUT_SR", "FUEL JETTISON CENTER — zrzut paliwa, zbiornik kadłubowy środkowy (tablica 36)", 0, "OFF", "ON");
         P("FE_ZRZUT_OSL_TYL", "Osłona FUEL JETTISON — zbiornik tylny", 0, "zamknięta", "podniesiona");
-        P("FE_ZRZUT_TYL", "FUEL JETTISON AFT — zrzut paliwa, zbiornik kadłubowy tylny (tablica 36)", 0, "OFF", "ON");
+        P("FE_ZRZUT_TYL", "FUEL JETTISON AFTER HULL — zrzut paliwa, zbiornik kadłubowy tylny (tablica 36)", 0, "OFF", "ON");
         Def[I("FE_ZRZUT_SR")].Oslona = "FE_ZRZUT_OSL_SR"; Def[I("FE_ZRZUT_TYL")].Oslona = "FE_ZRZUT_OSL_TYL";
         P("FE_CO2", "Rozcieńczanie oparów CO₂ w przedziałach zbiorników — rączka (rys. 40)", 0, "wsunięta", "POCIĄGNIĘTA (CO₂ w przedziałach)");
         P("FE_ODLODZ_SKRZ", "DE-ICER — odladzacze skrzydeł i usterzenia (tablica 17)", 0, "OFF", "ON");
