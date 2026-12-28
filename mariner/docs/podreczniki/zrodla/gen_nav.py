@@ -284,7 +284,7 @@ add("""<h1>Usterki</h1>
 <tr><td>Same fale, żadnych ech</td><td>TUNING nie na 30; tryb BEACON; okręt za horyzontem — wyżej</td></tr>
 <tr><td>Baza nie widać w BEACON</td><td>TUNING nie na 62; zakres za mały (echo poza ekranem); &gt; 100 Mm</td></tr>
 <tr><td>Cały środek ekranu zasypany</td><td>za duże wzmocnienie; pochyl antenę w górę</td></tr>
-<tr><td>Kompas zdalny stoi</td><td>aretaż; wzmacniacz OFF; brak prądu przyrządów (mechanik: INVERTER OFF na 10 s i ON; obwód L10)</td></tr>
+<tr><td>Kompas zdalny stoi</td><td>aretaż; wzmacniacz OFF; brak prądu przyrządów (mechanik: INVERTER OFF na 10 s i ON; obwód L7)</td></tr>
 <tr><td>Kompas zdalny różni się od D-12 o 8°</td><td>wszystko dobrze — to deklinacja</td></tr>
 <tr><td>Dryfometr: „nie widać wody”</td><td>za wysoko (&gt; ok. 3500 m)</td></tr>
 <tr><td>ZL daleko od fixu</td><td>wiatr; zrób fix częściej i poprawiaj kurs wg dryfometru</td></tr>

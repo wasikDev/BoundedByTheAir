@@ -1,5 +1,6 @@
 import sys; sys.path.insert(0, '/tmp/pod')
 from gen_common import *
+from zeg3d_rys3 import zeg_fig
 
 T = 'MECHANIK POKŁADOWY'
 S = []
@@ -10,7 +11,7 @@ def tab(rows, fs=None):
     return f'<table{st}>' + ''.join(f'<tr><td class="n">{n}</td><td>{t}</td></tr>' for n, t in rows) + '</table>'
 
 okladka(add, 'No. 2 — FLIGHT ENGINEER', 'PODRĘCZNIK POKŁADOWY MECHANIKA', 'stanowisko mechanika pokładowego',
-        '/tmp/pod/m_okladka.png', 'Stanowisko mechanika: zawory paliwa, kwadrant silnikowy, tablica przełączników, tablica przyrządów')
+        '/tmp/pod/m_okladka.png', 'Stanowisko mechanika: zawory paliwa, kwadrant silnikowy, tablica elektryczna, tablica zegarów')
 
 add("""
 <h1>Uwagi wstępne<small>do mechanika pokładowego</small></h1>
@@ -23,14 +24,14 @@ zawór krzyżowy po awarii pompy. Gdy podejdziesz — przejmujesz wszystko. Komp
 <table>
 <tr><td class="n">I</td><td>Obsługa stanowiska w grze</td><td style="text-align:right">3</td></tr>
 <tr><td class="n">II</td><td>Opis stanowiska (rys. 1–4)</td><td style="text-align:right">4</td></tr>
-<tr><td class="n">III</td><td>Instalacje: paliwo, silniki, prąd</td><td style="text-align:right">9</td></tr>
-<tr><td class="n">IV</td><td>Procedury normalne</td><td style="text-align:right">13</td></tr>
-<tr><td class="n">V</td><td>Awarie i usterki</td><td style="text-align:right">15</td></tr>
-<tr><td class="n">VI</td><td>Wartości graniczne · misja patrolowa</td><td style="text-align:right">17</td></tr>
-<tr><td class="n">—</td><td>Karta mechanika (do wycięcia)</td><td style="text-align:right">18</td></tr>
+<tr><td class="n">III</td><td>Instalacje: paliwo, silniki, prąd</td><td style="text-align:right">10</td></tr>
+<tr><td class="n">IV</td><td>Procedury normalne</td><td style="text-align:right">14</td></tr>
+<tr><td class="n">V</td><td>Awarie i usterki</td><td style="text-align:right">16</td></tr>
+<tr><td class="n">VI</td><td>Wartości graniczne · misja patrolowa</td><td style="text-align:right">18</td></tr>
+<tr><td class="n">—</td><td>Karta mechanika (do wycięcia)</td><td style="text-align:right">19</td></tr>
 </table>
-<div class="note"><b class="t">OZNACZENIA</b>Numery jak w instrukcji samolotu i w tabliczce nad kursorem w grze: <span class="pl">27-…</span> tablica przyrządów, <span class="pl">26-…</span> zawory paliwa,
-<span class="pl">24-…</span> kwadrant silnikowy; na tablicy elektrycznej (rys. 15 instrukcji PBM-3D) numer stoi sam, np. „STARTER (1)”.
+<div class="note"><b class="t">OZNACZENIA</b>Numery jak w instrukcji samolotu i w tabliczce nad kursorem w grze: <span class="pl">26-…</span> zawory paliwa,
+<span class="pl">24-…</span> kwadrant silnikowy; na tablicy elektrycznej (rys. 15 instrukcji PBM-3D) numer stoi sam, np. „STARTER (1)”; tak samo na tablicy zegarów (rys. 16 PBM-3D).
 <span class="ina">Kursywą</span> — element jest, ale w tej wersji gry nic nie robi.</div>
 """)
 
@@ -70,7 +71,7 @@ add(f"""<div class="sec">SEKCJA II — OPIS STANOWISKA</div>{f1}
 <tr><td class="n">A</td><td>Zawory paliwa (rys. 26) — z czego piją silniki, zbiorniki kadłubowe, zawór krzyżowy, agregat</td></tr>
 <tr><td class="n">B</td><td>Kwadrant silnikowy (rys. 24) — powietrze gaźnika, mieszanka, bieg sprężarki</td></tr>
 <tr><td class="n">C</td><td>Tablica elektryczna (rys. 15 PBM-3D) — rozruch, osłony, prądnice, akumulatory, wyłączniki szyny i obwodów, amperomierze</td></tr>
-<tr><td class="n">D</td><td>Tablica przyrządów (rys. 27) — temperatury, ciśnienia, obroty, przepływ i poziom paliwa</td></tr>
+<tr><td class="n">D</td><td>Tablica zegarów (rys. 16 PBM-3D) — temperatury, ciśnienia, obroty, przepływ i poziom paliwa, lampki niskiego paliwa</td></tr>
 </table>
 <p style="font-size:8pt">Nad głową masz drugą parę przepustnic i dźwigni obrotów (rys. 25), połączonych z dźwigniami pilotów. Pod tablicą elektryczną jest rączka CO₂ i osłonki zrzutu paliwa. Agregat prądotwórczy
 wisi pod sufitem przedziału oficerskiego (za dźwigarem) — jego linkę rozrusznika ciągniesz na miejscu (IV-B).</p>""")
@@ -111,37 +112,45 @@ L2 = [
  (29, 'Wyłączniki szyny <span class="pl">MAIN BUS</span> 1–12 (od lewej) — patrz III'),
  (30, 'Przetwornica prądu zmiennego <span class="pl">INVERTER</span> — bez niej przyrządy elektryczne pilotów stoją; po awarii 10 s OFF i znów ON'),
  (31, 'Grzałka oleju agregatu <span class="pl">AUX. POWER OIL HEATER</span>'),
- (32, 'Zasilanie zmiany skoku śmigieł <span class="pl">PROPELLER POWER</span> L, P — bez niego skok łopat stoi'),
+ (32, 'Zasilanie zmiany skoku śmigieł <span class="pl">PROPELLER POWER LEFT / RIGHT</span> — bez niego skok łopat stoi (obwód L10)'),
  (34, 'Ręczny start pompy dolewającej <span class="pl">TRANSFER PUMP STARTER</span> (wraca do środka)'),
  (35, 'Podświetlenie tablicy <span class="pl">PANEL LIGHT</span> — lampki pod daszkami'),
- (36, 'Zrzut paliwa <span class="pl">FUEL JETTISON</span> — dwa przełączniki pod białymi osłonkami: lewy zbiornik środkowy, prawy tylny'),
- ('A–C', 'Skrzynka <span class="pl">PANEL LIGHTS</span> nad stanowiskiem: gałki zapalają i ściemniają świetlówki nad ENGINE CONTROLS, ELECTRICAL PANEL i ENGINE INSTRUMENTS (obwód U3); nocą włącz je przed rozruchem'),
+ (36, 'Zrzut paliwa <span class="pl">FUEL JETTISON CENTER / AFTER HULL</span> — dwa przełączniki pod białymi osłonkami: lewy zbiornik środkowy, prawy tylny'),
+ ('A, B', 'Skrzynka <span class="pl">PANEL LIGHTS</span> nad stanowiskiem: dwie gałki zapalają i ściemniają świetlówki nad ENGINE CONTROLS i ELECTRICAL PANEL (obwód U3); tablica zegarów ma własne dwa pokrętła <span class="pl">PANEL LIGHT</span> (rys. 3); nocą włącz wszystkie przed rozruchem'),
 ]
 add(f'<h2 style="margin-top:0">Rys. 2 — tablica elektryczna: objaśnienia</h2>{tab(L2, "7.6pt")}')
 
-# --- rys 3 przyrządy ---
-ins = [('PIV_FE_INST_1a_needle_L', '1', -60, 0), ('PIV_FE_INST_2_needle_1', 2, -50, -50), ('PIV_FE_INST_3_needle_1', 3, -50, -50),
-       ('PIV_FE_INST_16_needle_1', 16, 50, -50), ('PIV_FE_INST_4_switch', 4, 0, 50), ('PIV_FE_INST_5_needle_1', 5, -40, -40), ('PIV_FE_INST_6_needle_1', 6, -50, -50),
-       ('PIV_FE_INST_18_needle_1', 18, 40, -40), ('PIV_FE_INST_17_switch', 17, 0, 50), ('PIV_FE_INST_7_needle_1', 7, -50, -30), ('PIV_FE_INST_19_switch', 19, 60, 0),
-       ('PIV_FE_INST_8_needle_1', 8, -50, -50), ('PIV_FE_INST_20_needle_1', 20, 50, -50), ('PIV_FE_INST_9_ball', 9, 0, 40),
-       ('PIV_FE_INST_10_needle_L', 10, -50, -50), ('PIV_FE_INST_11_switch', 11, -50, 0), ('PIV_FE_INST_22_needle_level', 22, 50, 40), ('PIV_FE_INST_21_needle_1', 21, 50, -50),
-       ('PIV_FE_INST_12_test', 12, -50, 0), ('PIV_FE_INST_13_knob', 13, -45, -40), ('PIV_FE_INST_24_knob', 24, 45, -40), ('PIV_FE_INST_23_needle_1', 23, 0, -55),
-       ('PIV_FE_INST_14_needle_1', 14, -45, -40), ('PIV_FE_INST_26_needle_1', 26, 0, -55), ('PIV_FE_INST_25_needle_1', 25, 50, -55)]
-f3 = figura('/tmp/pod/m_fig3.png', '/tmp/pod/m_fig3.json', ins, 'Rys. 3 — Tablica przyrządów mechanika (AN rys. 27)', r=19, fs=21)
+# --- rys 3 tablica zegarów (PBM-3D, rys. 16) ---
+# rysunek: render TABLICA_ZEG3D.glb z przodu, markery ręczne (patrz README, zrodla/zeg3d_rys3.py)
+f3 = zeg_fig()
+add(f'<div class="sec">RYS. 3 — TABLICA ZEGARÓW</div><div style="height:176mm;text-align:center">{f3}</div>')
 L3 = [
- (1, 'Temperatura głowic L/R (CHT), trzy podwójne: najgorętszy cylinder na ziemi, przy kołowaniu, w locie. <b>Ponad 235 °C (przy starcie 248) silnik się zużywa</b>'),
- (2, 'Ciśnienie oleju L/R (psi)'), (3, 'Ciśnienie ładowania L/R (inHg)'), (16, 'Ciśnienie paliwa L/R (psi) — normalnie ok. 17'),
- ('4, 17', 'Wyłączniki termometrów oleju L, P'), ('5, 18', 'Temperatura oleju L, P (°C)'), (6, 'Obrotomierz L/R'),
- ('7, 19', 'Temperatura powietrza <span class="pl">FREE AIR TEMP</span> i jej wyłącznik'),
- (8, 'BMEP L/R — średnie ciśnienie użyteczne (miara obciążenia silnika)'), (20, 'Przepływ paliwa L/R (100–1000 lb/h)'),
- (9, 'Pochyłomierz (kulka)'), ('10, 11', 'Temperatura powietrza w gaźnikach L/R <span class="pl">CARB AIR</span> i jej wyłącznik'),
- (22, 'Poziom paliwa <span class="pl">FUEL LEVEL</span> — zbiornik kadłubowy wybrany zaworem 26-2 (przy OFF zero)'), (21, 'Zegar'),
- (12, 'Test lampek niskiego poziomu paliwa <span class="pl">FUEL LOW TEST</span>; czerwone lampki świecą, gdy w skrzydle zostaje &lt; 100 gal'),
- ('13, 24', 'Podświetlenie tablicy <span class="pl">PANEL LIGHT</span>'), (23, 'Ciśnienie odladzaczy skrzydeł (ok. 8 psi, pulsuje)'),
- ('14, 15', 'Temperatura oleju agregatu i jej wyłącznik'), (26, 'Ciśnienie oleju agregatu'), (25, 'Temperatura głowicy agregatu'),
+ (1, 'Temperatura głowic <span class="pl">CYL. HEAD TEMP.</span> L/P: trzy zegary w garbie (dwie osie każdy). <b>Ponad 235 °C (przy starcie 248) silnik się zużywa</b>'),
+ ('2, 17', 'Obrotomierze lewy i prawy: długa wskazówka setki, krótka tysiące obr./min'),
+ (3, 'Ciśnienie ładowania <span class="pl">MANIFOLD PRESSURE</span> L/P (inHg)'),
+ ('4, 21', 'Wyłączniki termometrów oleju L i P <span class="pl">ON / OFF</span>'),
+ ('5, 20', 'Temperatura oleju <span class="pl">OIL TEMP.</span> L i P (°C)'),
+ (6, 'Średnie ciśnienie użyteczne <span class="pl">B.M.E.P.</span> (psi): tylko silnik lewy, prawa wskazówka stoi na zerze'),
+ (7, 'Pochyłomierz (kulka)'),
+ ('8, 10', 'Ilość oleju <span class="pl">OIL QUANTITY</span> (gal) i przełącznik silnika <span class="pl">R. ENG.</span> pod nim'),
+ (9, 'Zegar'),
+ ('11, 12', 'Siedem lampek niskiego poziomu paliwa <span class="pl">FUEL LOW LEVEL WARNING LIGHTS</span> (skrzydło L, P, kadłub przód, środek, tył; zbiorniki komór bombowych w grze nie świecą) i ich próba <span class="pl">TEST</span>'),
+ ('13, 14', 'Temperatura powietrza <span class="pl">AIR °C</span> (−50…50) i jej wyłącznik'),
+ (18, 'Synchroskop <span class="pl">SLOW / FAST</span>: FAST = silnik lewy szybszy'),
+ (19, 'Ciśnienie paliwa <span class="pl">FUEL PRESS.</span> L/P (psi), normalnie ok. 17'),
+ (22, 'Ciśnienie oleju <span class="pl">OIL PRESS.</span> L/P (psi)'),
+ (23, 'Przepływ paliwa <span class="pl">FUEL FLOW</span> L/P (×100 lb/h)'),
+ (24, 'Paliwomierz <span class="pl">FUEL GAL</span> z pokrętłem wyboru zbiornika (skrzydło L, P, kadłub)'),
+ (25, 'Ciśnienie odladzaczy skrzydeł (psi, pulsuje)'),
+ (26, 'Podświetlenie <span class="pl">PANEL LIGHT</span> (dolna połowa); drugie takie pokrętło, bez numeru, stoi między 3 a 19 (górna)'),
+ ('15, 16', 'Temperatura oleju agregatu <span class="pl">OIL TEMP.</span> i jej wyłącznik'),
+ (27, 'Ciśnienie oleju agregatu <span class="pl">AUXILIARY POWER PLANT OIL PRESS.</span> (psi)'),
+ (28, 'Temperatura głowicy agregatu <span class="pl">CYL. HEAD TEMP.</span> (°C)'),
 ]
-add(f'<div style="display:flex;gap:4mm"><div style="flex:0 0 58mm">{f3}</div><div><h3 style="margin-top:0">Rys. 3 — objaśnienia</h3>{tab(L3, "7.3pt")}</div></div>'
-    '<p style="font-size:7.8pt">Podwójne wskaźniki (dwie wskazówki) pokazują oba silniki naraz: L i R.</p>')
+add(f'<h2 style="margin-top:0">Rys. 3 — tablica zegarów: objaśnienia</h2>{tab(L3, "7.6pt")}'
+    '<p style="font-size:7.8pt">Zegary dwuwskazówkowe (3, 19, 22, 23) pokazują oba silniki naraz: L i P. Czerwonych i żółtych stref na tarczach nie czytaj z pamięci: wartości graniczne są w sekcji VI.</p>'
+    '<div class="note"><b class="t">UWAGA</b>Termometru powietrza w gaźnikach (<span class="pl">CARB AIR</span>) w tej wersji nie ma. Oblodzenie gaźnika działa nadal — '
+    'poznasz je po spadku ładowania przy niezmienionej przepustnicy i wilgotnym, chłodnym powietrzu (zegar 13).</div>')
 
 # --- rys 4 paliwo i kwadrant ---
 zn4 = [('PIV_FE_FUEL_HEATER', 1, -40, -40), ('PIV_FE_FUEL_AUX', 4, 40, -40), ('PIV_FE_FUEL_ENGINE_R', '5', -60, 0), ('PIV_FE_FUEL_ENGINE_L', '5', 60, 0),
@@ -192,7 +201,7 @@ add("""
 <ul style="padding-left:5mm;margin:.5mm 0 1.5mm">
 <li>Mieszanka <span class="pl">AUTO LEAN</span>: o 15% mniej paliwa, o 12% goręcej w głowicach, 3% mniej mocy. Do startu, wodowania i dużej mocy — RICH.</li>
 <li>Sprężarka <span class="pl">HIGH</span>: wyższe ładowanie na wysokości, ale zabiera moc. Nisko łatwo przekroczyć <b>52 inHg</b> — detonacja niszczy silnik.</li>
-<li>Powietrze <span class="pl">ALTERNATE</span>: 5% mniej mocy, usuwa lód z gaźnika. Lód rośnie przy temp. gaźnika −8…+10 °C i niepełnej przepustnicy.</li>
+<li>Powietrze <span class="pl">ALTERNATE</span>: 5% mniej mocy, usuwa lód z gaźnika. Lód rośnie w wilgotnym, chłodnym powietrzu (gaźnik −8…+10 °C) i niepełnej przepustnicy; termometru gaźnika w tej wersji nie ma.</li>
 <li>Osłony silników: otwarte chłodzą głowice, ale dodają opór. Trzymaj CHT ok. <b>175–215 °C</b>; na wodzie i przy rozbiegu otwarte.</li>
 <li>Chłodnice oleju trzymają ok. 75 °C same, póki skrzydło ma prąd (MAIN BUS 8 i 9).</li>
 <li><b>Limity czasu:</b> moc startowa (49 inHg / 2800) najwyżej 5 min — dalej moc spada, a po 5 min silnik się zaciera; 40,5 / 2600 kolejne 5 min; bez limitu dopiero 38,5 / 2400. Głowice 218–235 °C najwyżej godzinę.</li>
@@ -226,18 +235,19 @@ daje przetwornica 30 <span class="pl">INVERTER</span> (obwód U11). Zapasowej ni
 <p>Mały silnik benzynowy pod sufitem przedziału oficerskiego (za dźwigarem), pije z przedniego zbiornika kadłubowego. Na zimno zaskakuje mniej więcej co drugie
 pociągnięcie linki, na ciepło prawie za każdym razem.</p>
 <h2>Śmigła</h2>
-<p>Skok łopat Curtiss Electric zmieniają silniczki elektryczne: bez 32 <span class="pl">PROPELLER POWER</span> (obwód L7) skok zamarza, regulator obrotów pilotów nie działa,
+<p>Skok łopat Curtiss Electric zmieniają silniczki elektryczne: bez 32 <span class="pl">PROPELLER POWER</span> L, P (obwód L10) skok zamarza, regulator obrotów pilotów nie działa,
 chorągiewka też nie.</p>
 """)
 
 add("""
 <h2 style="margin-top:0">Wyłączniki szyny i obwody</h2>
-<p><b>MAIN BUS (29)</b>, od lewej: 1 wieżyczka dziobowa, 2 grzbietowa, 3 ogonowa, 4 kuchenka, 5 radar, 6 przód kadłuba (tablica bomb, nagrzewnica, wentylatory),
-7 tył kadłuba (flary), 8 i 9 skrzydła (klapy osłon, chłodnice, odladzacze), 10 <span class="pl">RADIO POWER</span>, 11 nadajnik GO-9, 12 akumulatory do szyny.</p>
-<p><b>Obwody (22).</b> Górny rząd: <b>U1</b> paliwomierze, <b>U2</b> przyrządy pilotów, <b>U3</b> oświetlenie tablic, <b>U4</b> klapy skrzydeł, <b>U5, U6</b> reflektory lądowania,
-<b>U7</b> oświetlenie przedziałów, <b>U8</b> światła zewnętrzne, <b>U9</b> flary, <b>U10</b> celownik i P.D.I., <b>U11</b> przetwornica.
-Dolny rząd: <b>L1</b> rozruszniki, <b>L2</b> rozrzedzanie oleju, <b>L3</b> pompy przetłaczające, <b>L4, L5</b> klapy osłon, <b>L6</b> prądnica agregatu, <b>L7</b> zmiana skoku śmigieł,
-<b>L8</b> interkom i ATA, <b>L9</b> IFF, <b>L10</b> kompas zdalny nawigatora, <b>L11</b> Pitot, wycieraczki i gniazda.</p>
+<p><b>MAIN BUS (29)</b>, od lewej: 1 <span class="pl">BOW TURRET</span>, 2 <span class="pl">DECK TURRET</span>, 3 <span class="pl">TAIL TURRET</span>, 4 <span class="pl">GALLEY</span> (kuchenka), 5 <span class="pl">RADAR</span>,
+6 <span class="pl">POWER FWD HULL</span> (tablica bomb, nagrzewnica, wentylatory), 7 <span class="pl">POWER AFT HULL</span> (flary), 8 <span class="pl">POWER LEFT WING</span> i 9 <span class="pl">POWER RIGHT WING</span> (klapy osłon, chłodnice, odladzacze),
+10 <span class="pl">RADIO POWER</span>, 11 <span class="pl">GO-9 POWER</span>, 12 <span class="pl">BATTERY BUS</span> (akumulatory do szyny).</p>
+<p><b>Obwody (22).</b> Górny rząd: <b>U1</b> <span class="pl">FUEL LEVEL</span>, <b>U2</b> <span class="pl">INSTR. PANEL</span>, <b>U3</b> <span class="pl">PANEL &amp; FLOOD LTS</span>, <b>U4</b> <span class="pl">WING FLAP</span>, <b>U5, U6</b> <span class="pl">LANDING LIGHTS</span>,
+<b>U7</b> <span class="pl">CABIN LIGHTS</span>, <b>U8</b> <span class="pl">EXTERIOR LIGHTS</span>, <b>U9</b> <span class="pl">FLARE RELEASE</span>, <b>U10</b> <span class="pl">P.D.I. &amp; BOMBSIGHT</span>, <b>U11</b> <span class="pl">INVERTER</span>.
+Dolny rząd: <b>L1</b> <span class="pl">STARTER RELAY</span>, <b>L2</b> <span class="pl">OIL DILUTION</span>, <b>L3</b> <span class="pl">FUEL TRANSFER</span>, <b>L4, L5</b> <span class="pl">COWL FLAPS LEFT / RIGHT</span>, <b>L6</b> <span class="pl">AUX. GEN.</span>,
+<b>L7</b> <span class="pl">NAVIGATOR'S INSTR.</span> (kompas zdalny), <b>L8</b> <span class="pl">INTERPHONE</span> (interkom i ATA), <b>L9</b> <span class="pl">ABA</span> (IFF), <b>L10</b> <span class="pl">PROPELLER POWER</span> (zmiana skoku śmigieł), <b>L11</b> <span class="pl">PITOT &amp; WIPERS</span>.</p>
 <p>Wybity obwód stoi w dole (<span class="pl">OFF</span>) i odcina swoje urządzenia — przełączniki za nim nie działają, choć stoją na ON.
 Wybija w locie (zwarcie, co kilkanaście–kilkadziesiąt minut) i gdy rozrusznik kręci ponad 40 s (L1). <b>Odczekaj ok. 20 s</b> i wciśnij — za wcześnie wyskoczy znowu.
 Podpisy większości tabliczek nie są czytelne: funkcję podaje podpowiedź przy kursorze.</p>
@@ -263,7 +273,7 @@ add("""
 <ol class="chk">
 <li>Akumulatory (28) — ON, <b>MAIN BUS 12</b> — ON: świeci <span class="pl">POWER ON</span> (11). Woltomierz (23, selektor 14 na BATTERY) — ok. 24–25 V.</li>
 <li>Osłony (10/26) <span class="pl">OPEN</span>. Zawory silników (26-5) — <span class="pl">HULL TANK</span> (do rozruchu); 26-2 — <span class="pl">FORWARD</span>; krzyżowy — OFF; spust — OFF.</li>
-<li><span class="pl">WING TANK</span> (18, 33) — <span class="pl">AUTOMATIC</span>; <span class="pl">PROPELLER POWER</span> (32), termometry 27-4/17/11 — ON.</li>
+<li><span class="pl">WING TANK</span> (18, 33) — <span class="pl">AUTOMATIC</span>; <span class="pl">PROPELLER POWER</span> (32), wyłączniki termometrów oleju (4, 21 na tablicy zegarów) — ON.</li>
 <li>Powietrze (24-1) <span class="pl">DIRECT</span>, sprężarka (24-3) <span class="pl">LOW</span>.</li>
 </ol>
 <h2>B. Agregat (konieczny: z akumulatorów silnik nie ruszy; włącz go zaraz po A)</h2>
@@ -300,10 +310,10 @@ add("""
 <li>Po starcie osłony stopniowo do zamknięcia (<span class="pl">CLOSE</span>, potem <span class="pl">OFF</span>), trzymaj CHT <b>175–215 °C</b>.</li>
 <li>W przelocie można dać <span class="pl">AUTO LEAN</span> — mniej paliwa, ale pilnuj CHT (+12%).</li>
 <li>Sprężarka <span class="pl">HIGH</span> tylko powyżej 11 500 ft; schodząc niżej — <span class="pl">LOW</span>.</li>
-<li>Paliwo: kadłub zużywaj od przodu — <span class="pl">FORWARD</span>, potem <span class="pl">CENTER</span>, potem <span class="pl">AFT</span> (26-2). Patrz na poziom (27-22) i lampki 15.</li>
+<li>Paliwo: kadłub zużywaj od przodu — <span class="pl">FORWARD</span>, potem <span class="pl">CENTER</span>, potem <span class="pl">AFT</span> (26-2). Patrz na paliwomierz (24 na tablicy zegarów, pokrętło na zbiornik) i na lampki 15 oraz 11.</li>
 <li>Co kilkanaście minut meldunek do pilota: olej, CHT, paliwo (ile galonów zostało), prąd.</li>
 <li>Prośby o prąd: radio — MAIN BUS 10 (<span class="pl">RADIO POWER</span>) i 11; radar — MAIN BUS 5.</li>
-<li>Gdy temp. gaźnika (10) spada poniżej ok. 10 °C przy niepełnej mocy, a ładowanie spada samo — lód: powietrze <span class="pl">ALTERNATE</span>.</li>
+<li>Gdy powietrze jest zimne i wilgotne (zegar 13), moc jest niepełna, a ładowanie spada samo — lód: powietrze <span class="pl">ALTERNATE</span>. Termometru gaźnika nie ma.</li>
 </ol>
 <h2>F. Przed wodowaniem (wg instrukcji)</h2>
 <ul class="chk">
@@ -341,7 +351,7 @@ na przyrządach i w meldunku.</p>
 <tr><td>Przegrzanie głowic &gt; 235 °C</td><td>osłony zamknięte, LEAN, duża moc nisko</td><td>osłony OPEN, RICH, poprosić o mniej mocy. Każda minuta ponad 235 °C zużywa silnik</td></tr>
 <tr><td>Detonacja &gt; 52 inHg</td><td>sprężarka HIGH nisko, pełna przepustnica</td><td>sprężarka LOW; meldunek <i>„stuka!”</i></td></tr>
 <tr><td>Nadobroty &gt; 3100 obr/min</td><td>regulator, INC R.P.M.</td><td>pilot: DEC R.P.M. / MANUAL. Przy 3300 ok. 3 min do zatarcia</td></tr>
-<tr><td>Lód w gaźniku</td><td>wilgoć, temp. gaźnika −8…+10 °C, częściowa moc</td><td>powietrze <span class="pl">ALTERNATE</span>, aż ładowanie wróci</td></tr>
+<tr><td>Lód w gaźniku</td><td>wilgoć, chłodne powietrze, częściowa moc</td><td>powietrze <span class="pl">ALTERNATE</span>, aż ładowanie wróci</td></tr>
 <tr><td>Silnik zgasł</td><td>meldunek podaje przyczynę</td><td>zapłon (piloci), 26-5 / zbiornik, mieszanka nie CUT-OFF, ciśnienie paliwa; potem rozruch IV-C</td></tr>
 <tr><td>Pompa na sucho (lampki 15)</td><td>pusty zbiornik kadłubowy</td><td>26-2 na następny zbiornik w ciągu 5 min</td></tr>
 <tr><td>Spust zostawiony na DRAIN</td><td>ok. 1 gal/min ze skrzydeł</td><td>26-3 OFF</td></tr>
