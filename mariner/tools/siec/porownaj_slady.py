@@ -22,24 +22,33 @@ for n, w in slady.items():
     wsp = [x for x in w if round(x["t"]) in H]
     print(f"\n== {n}: {len(wsp)} wspólnych sekund, status: {w[-1]['status']}")
     rozne = collections.Counter(); przyklad = {}
-    tel = collections.defaultdict(list); kab = collections.Counter()
+    tel = collections.defaultdict(list); kab = collections.Counter(); kab_poprz = set()
     for x in wsp:
         h = H[round(x["t"])]
-        for k in ("gracze", "boty", "dziury", "szyby", "pogoda", "morze", "fala", "raport", "km"):
+        for k in ("gracze", "boty", "dziury", "szyby", "pogoda", "morze", "fala", "raport", "km", "czesci", "kmz"):
             if k == "km":   # ostatni stan km i spust; kąty i liczba naboi w serii różnią się o opóźnienie
                 a = {b: v[1] for b, v in h[k].items()}; c = {b: v[1] for b, v in x[k].items()}
+            elif k == "pogoda":   # wiatr zaokrąglony do 0,1 kt po obu stronach różni się o 0,1 przy tej samej wartości
+                a, c = h[k][:2], x[k][:2]
+                if a == c and max(abs(p - q) for p, q in zip(h[k][2:], x[k][2:])) > 0.25: a = h[k]
             else:
                 a, c = h[k], x[k]
+            if k in ("gracze", "boty") and (round(x["t"]) < 9 or round(x["t"]) > wsp[-1]["t"] - 3):
+                continue   # dołączanie na początku i wychodzenie na końcu próby, nie błąd
             if a != c:
                 rozne[k] += 1; przyklad[k] = (round(x["t"]), a, c)
+        rozne_teraz = set()
         for i, (a, c) in enumerate(zip(h["kabina"], x["kabina"])):
             if abs(a - c) > 2e-3:
-                kab[i] += 1
+                rozne_teraz.add(i)
+                if i in kab_poprz:   # zmiana w chwili próbkowania widać raz; liczy się różnica dwie sekundy z rzędu
+                    kab[i] += 1
+        kab_poprz = rozne_teraz
         for i, (a, c) in enumerate(zip(h["tel"], x["tel"])):
             tel[i].append(abs(a - c))
     for k, v in rozne.most_common():
         print(f"  {k}: różne w {v} s, np. t={przyklad[k][0]} host={przyklad[k][1]} klient={przyklad[k][2]}")
-    print("  kabina, elementy różne dłużej niż 3 s:", {i: v for i, v in kab.items() if v > 3} or "brak")
+    print("  kabina, elementy różne co najmniej 3 s z rzędu (indeks: liczba sekund):", {i: v for i, v in kab.items() if v > 1} or "brak")
     ost, ho = wsp[-1], H[round(wsp[-1]["t"])] if wsp else None
     zle = [(nazwy.get(i, i), round(ho["tel"][i], 4), round(ost["tel"][i], 4)) for i in range(len(ost["tel"]))
            if abs(ho["tel"][i] - ost["tel"][i]) > max(0.02 * abs(ho["tel"][i]), 0.02)]

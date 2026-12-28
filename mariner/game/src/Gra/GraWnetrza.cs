@@ -111,7 +111,9 @@ public partial class Gra
         probaSiadT += dt; Input.ActionRelease("usiadz");
         void Stan(string co) => GD.Print($"PROBA_SIADANIA {co}: siedzę na {zew.Siedzi}; inni: {string.Join(", ", siec.Gracze.Values.Where(g => g.Id != siec.MojeId).Select(g => $"{g.Id % 1000} postawa {g.Postawa} miejsce {g.Obnizenie:0} ({BazaLadowa.Lokalnie(GdzieGracz(g)).X:F1}; {BazaLadowa.Lokalnie(GdzieGracz(g)).Z:F1})"))}; kartka {WiatrDnia.Kartka.ZKodu((int)t[Tel.KartkaWiatru]).Wydana}, zegar {t[Tel.Zegar] / 3600:F2}");
         void Idz(double x, double z) { zew.PostawNaLadzie(BazaLadowa.Swiat(new W3(x, 2.75, z)), RamaKlatki()); ja.Poz = V3(zew.M); }
-        var p = Array.ConvertAll(siadProba.Split(','), x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture));
+        string mojaPara = siadProba;   // Nazwa@x,z|Nazwa@x,z: każdy gracz ma swoje miejsce (dwóch na tym samym = próba „kto pierwszy”); bez @ wszyscy to samo
+        if (siadProba.Contains('@')) mojaPara = siadProba.Split('|').Select(x => x.Split('@')).Where(x => x[0] == siec.NazwaLokalna).Select(x => x[1]).FirstOrDefault() ?? "111.6,-21";
+        var p = Array.ConvertAll(mojaPara.Split(','), x => double.Parse(x, System.Globalization.CultureInfo.InvariantCulture));
         switch (siadEtap)
         {
             case 0 when probaSiadT > 25 || siec.Gracze.Count > 1 && probaSiadT > 6 || siec.Gracze.Count == 1 && !siec.Polaczony && probaSiadT > 3: Idz(p[0], p[1]); probaSiadT = 0; siadEtap = 1; break;

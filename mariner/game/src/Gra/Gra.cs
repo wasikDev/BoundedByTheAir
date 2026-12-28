@@ -214,7 +214,13 @@ public partial class Gra : Node3D
         siec.PolecenieOdebrane += NaPolecenie;
         siec.LekOdebrany += LekHost;
         siec.Rozlaczono += st => { if (zrzut != "") { GD.Print($"ZRZUT {zrzut} rozlaczono status={st}"); GetTree().Quit(); } gra = false; poGrze = true; mapa.Otworz(false); kartka.Otworz(false); omow.Pokaz(false); raport = null; hud.ZamknijZgloszenie(); hud.PokazMenu(true, st); Input.MouseMode = Input.MouseModeEnum.Visible; };
-        siec.KabinaZmieniona += (i, v) => sys.K.Ustaw(i, v);
+        siec.KabinaZmieniona += (i, v) =>
+        {
+            sys.K.Ustaw(i, v);
+            // odmowa (osłona zamknięta, blokada, zakres): klient widział przełącznik w nowym położeniu, aż do pełnego stanu co 3 s; host odsyła od razu prawdziwą wartość
+            if (siec.JestHostem && Math.Abs(sys.K.W[i] - v) > 1e-3f && i is >= 0 and < 65536)
+                siec.WyslijKabineZmiany(BitConverter.GetBytes((ushort)i).Concat(BitConverter.GetBytes(sys.K.W[i])).ToArray());
+        };
         RecePrzygotuj();
         siec.StanKabinyOdebrany += b =>
         {   // elementy, które ten gracz właśnie rusza, zostają lokalne (bez cofania dźwigni przez opóźnienie sieci)
@@ -1718,6 +1724,8 @@ public partial class Gra : Node3D
     {
         MojaDlon(idx); GasnicaRuszona(idx, v); GalkaWiezy(idx, v);
         if (siec.JestHostem) { siec.UstawElement(idx, v); return; }
+        // host zatrzaskuje włazy dziobu pędem powietrza (Sim/Wlazy.cs) w tej samej klatce; bez tej zgody klient widział je otwarte do 3 s, aż przyszedł pełny stan
+        if (v != 0 && Kabina.Def[idx].Id.StartsWith("WLAZ_DZIOB_") && ostatniaTel is { Length: > Tel.Ias } tl && tl[Tel.Ias] > Wlazy.ZatrzaskKt) return;
         sys.K.Ustaw(idx, v);
         zmienioneLokalnie[idx] = Time.GetTicksMsec() / 1000.0;
         doWyslania[idx] = sys.K.W[idx];
