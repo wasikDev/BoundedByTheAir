@@ -146,7 +146,7 @@ public partial class Gra
                 var (yaw, pitch) = WzrokZ(sim.Q.OdwrocObroc(kSw));
                 var (az, el) = KatyLufy(g, yaw, pitch);
                 if (gr.AzMin > -100 && (az < gr.AzMin || az > gr.AzMax)) return false;
-                if (el < gr.ElMin || el > gr.ElMax) return false;
+                if (el < ElMin(g, az) || el > gr.ElMax) return false;
                 if (g.StartsWith("WAIST")) { var (a2, e2) = OknoWlazu(az, el, g == "WAIST_L"); if (Mathf.Abs(a2 - az) > 0.03f || Mathf.Abs(e2 - el) > 0.03f) return false; }
                 return sys.WiezaZasilana(g);
             }

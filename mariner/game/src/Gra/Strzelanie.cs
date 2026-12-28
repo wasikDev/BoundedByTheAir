@@ -15,7 +15,7 @@ public partial class Strzelanie : Node3D
     /// <summary>Km obsługiwane strzelaniem (klucze jak w Gra.Granice): burtowe pojedyncze, wieżyczki Martin 250 podwójne.</summary>
     public static readonly string[] Bronie = { "WAIST_L", "WAIST_P", "BOW", "DORSAL", "TAIL" };
     public const float DlLufy = 1.05f;        // m od osi obrotu (łoże) do wylotu lufy
-    public const float DlLufyWiezy = 1.07f, RozstawLuf = 0.21f;   // wieżyczka: wyloty ±0,21 m od osi (z modelu)
+    public const float DlLufyWiezy = 1.07f, RozstawLuf = 0.22f;   // wieżyczka: wyloty ±0,22 m od osi (KM_M2.glb)
     public static bool Wieza(string k) => !k.StartsWith("WAIST");
     const int MaxPociskow = 600;
 

@@ -21,14 +21,15 @@ public static partial class Kabina
             string n = w switch { "BOW" => "wieżyczka dziobowa", "DORSAL" => "wieżyczka grzbietowa", _ => "wieżyczka ogonowa" };
             P($"WZ_{w}_BLOKADA", $"Blokada do startu i wodowania ({n})", 1, "zablokowana", "odblokowana");
             P($"WZ_{w}_ZASIL", $"MAIN POWER: zasilanie główne ({n})", 1, "OFF", "ON");
-            P($"WZ_{w}_POMPA", $"PUMP: silnik pompy hydraulicznej ({n})", 1, "OFF", "ON");
+            if (w == "BOW") P($"WZ_{w}_POMPA", $"PUMP MOTOR: silnik pompy hydraulicznej ({n})", 1, "wciśnięte — OFF", "WYCIĄGNIĘTE — ON");   // cięgno, AN 01-35ED-1 rys. 58
+            else P($"WZ_{w}_POMPA", $"PUMP: silnik pompy hydraulicznej ({n})", 1, "OFF", "ON");
             P($"WZ_{w}_CELOWNIK", $"SIGHT: podświetlenie celownika ({n})", 1, "OFF", "ON");
             P($"WZ_{w}_BRON", $"GUN: obwód spustu km ({n})", 1, "OFF", "ON");
             P($"WZ_{w}_ZAWOR", $"Zawór napinania km ({n})", 1, "SAFE", "FIRE");
             M($"WZ_{w}_NAPNIJ", $"Gałka napinania obu km ({n})");
             M($"WZ_{w}_LUSKA_L", $"Komora lewego km ({n})");
             M($"WZ_{w}_LUSKA_P", $"Komora prawego km ({n})");
-            P($"WZ_{w}_LAMPA", $"DOME LIGHT: lampka wieżyczki ({n})", 0, "OFF", "ON");
+            P($"WZ_{w}_LAMPA", $"{(w == "BOW" ? "SPOT" : "DOME")} LIGHT: lampka wieżyczki ({n})", 0, "OFF", "ON");
         }
         for (int i = od; i < Def.Count; i++) Def[i].Stanowisko = "strzelec";
     }

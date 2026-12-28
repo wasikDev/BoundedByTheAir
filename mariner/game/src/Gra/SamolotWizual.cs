@@ -113,6 +113,7 @@ void fragment() {
             if (szkielet != null)
                 foreach (var c in szkielet.GetChildren()) if (c is MeshInstance3D m) skora = m;
         }
+        WiezyczkaDziobowa.Podmien(model);
         var odwr = model.GlobalTransform.AffineInverse();
         foreach (var mi in Siatki(model))
         {
@@ -441,13 +442,6 @@ void fragment() {
     static ShaderMaterial? celownik;
     static StandardMaterial3D? malowane;
 
-    static bool WWiezyczceDziobowej(Node n)
-    {
-        for (Node? x = n; x != null; x = x.GetParent())
-            if (x.Name.ToString().StartsWith("WIEZ_BOW")) return true;
-        return false;
-    }
-
     void ZamienMaterialy(MeshInstance3D mi)
     {
         for (int s = 0; s < mi.Mesh.GetSurfaceCount(); s++)
@@ -455,13 +449,12 @@ void fragment() {
             var mat = mi.GetActiveMaterial(s);
             if (mat == null) continue;
             // stare zastępcze skrzynki amunicji przy km burtowych (WNETRZE) — zastąpione wyposażeniem środka od GPT
-            // wyjątek: skrzynki w wieżyczce dziobowej (WIEZ_BOW_*) — tam nie ma nic od GPT, więc zostają widoczne
-            if (mat.ResourceName == "MAT_INT_Amunicja" && !WWiezyczceDziobowej(mi))
+            if (mat.ResourceName == "MAT_INT_Amunicja")
             {
                 mi.SetSurfaceOverrideMaterial(s, Ukryty());
                 continue;
             }
-            // gładkie km z bryły M05.28 zastępuje model AN-M2 (KM_M2.glb, DolozKm); dziób ma inny układ i zostaje na razie po staremu
+            // gładkie km z bryły M05.28 zastępuje model AN-M2 (KM_M2.glb, DolozKm)
             if (mat.ResourceName == "MAT_KM_Stal" && WezelKm(mi.Name.ToString()) != "" && KmM2() != null)
             {
                 mi.SetSurfaceOverrideMaterial(s, Ukryty());
@@ -470,9 +463,10 @@ void fragment() {
             // wieżyczki: szyba pancerna przed strzelcem i szybka celownika kolimatorowego są szkłem (w modelu kryte jak blacha)
             if (mi.Name.ToString().StartsWith("WIEZ_") && mat.ResourceName is "MAT_Pancerz" or "MAT_Celownik_szybka")
             {
-                _ = MatSzyby;
+                // szyba pancerna stoi wewnątrz kopuły: ten sam shader, ale osobny materiał bez wody, szronu i chlustów
+                if (szybaPancerna == null) { szybaPancerna = new ShaderMaterial { Shader = MatSzyby.Shader }; szybaPancerna.SetShaderParameter("wewnatrz", 1.0f); }
                 celownik ??= new ShaderMaterial { Shader = new Shader { Code = ShaderCelownika } };
-                mi.SetSurfaceOverrideMaterial(s, mat.ResourceName == "MAT_Pancerz" ? szyba : celownik);
+                mi.SetSurfaceOverrideMaterial(s, mat.ResourceName == "MAT_Pancerz" ? szybaPancerna : celownik);
                 continue;
             }
             // pompa, rękojeści i podstawa w wieżyczkach: malowane, a nie polerowana blacha
@@ -551,7 +545,7 @@ void fragment() {
         celownik?.SetShaderParameter("wlaczony", swieci ? 1f : 0f);
     }
 
-    static ShaderMaterial? szyba;
+    static ShaderMaterial? szyba, szybaPancerna;
     static double szybaCzas, drogaPod, drogaSpad, zycieKropel;
     static readonly float[] wycSila = new float[2];
 
@@ -916,7 +910,7 @@ void fragment() {
         foreach (var (k, b) in bron) foreach (var n in new[] { b.El, b.ElS }) if (n != null) n.Visible = k != klucz;
     }
 
-    sealed class Bron { public Node3D? Az, AzS, El, ElS; public Vector3 PAz, PEl; public bool Tyl; }
+    sealed class Bron { public Node3D? Az, AzS, El, ElS, Km; public Vector3 PAz, PEl; public bool Tyl; }
     readonly Dictionary<string, Bron> bron = new();
     readonly Dictionary<bool, (Node3D? N, Node3D? S, Vector3 P0)> wlazy = new();
 
@@ -938,7 +932,7 @@ void fragment() {
             b.PEl = b.El.Position;
             b.PAz = b.Az?.Position ?? b.PEl;
             bron[g] = b;
-            DolozKm(b.El, b.Tyl);
+            b.Km = DolozKm(b.El, b.Tyl);
             if (g == "DORSAL" && b.Az != null) b.Az.AddChild(SiedziskoGrzbietowe(b.PAz));
         }
         model.AddChild(SiedziskaBurtowe());
@@ -1046,19 +1040,21 @@ void fragment() {
 
     static string WezelKm(string wezel) => wezel switch
     {
-        "WIEZ_DORSAL_EL" or "WIEZ_TAIL_EL" => "KM_WIEZA",
+        "WIEZ_BOW_EL" or "WIEZ_DORSAL_EL" or "WIEZ_TAIL_EL" => "KM_WIEZA",
         "WIEZ_WAIST_L_EL" or "WIEZ_WAIST_P_EL" => "KM_BURTA",
         _ => "",
     };
 
-    static void DolozKm(Node3D el, bool tyl)
+    static Node3D? DolozKm(Node3D el, bool tyl)
     {
         string w = WezelKm(el.Name.ToString());
-        if (w == "" || KmM2() is not { } sc) return;
+        if (w == "" || KmM2() is not { } sc) return null;
+        string celownik = el.Name == "WIEZ_BOW_EL" ? "" : w + "_CELOWNIK";   // dziobowa ma własny celownik w modelu
         var n = sc.Instantiate<Node3D>();
-        foreach (var c in n.GetChildren()) if (c.Name != w) { n.RemoveChild(c); c.Free(); }
+        foreach (var c in n.GetChildren()) if (c.Name != w && c.Name != celownik) { n.RemoveChild(c); c.Free(); }
         if (tyl) n.RotateY(Mathf.Pi);   // ogon: km do tyłu
         el.AddChild(n);
+        return n;
     }
 
     /// <summary>Obrót wieżyczki / km: azymut wokół pionu, elewacja w górę (rad), względem położenia w modelu.</summary>
@@ -1069,6 +1065,8 @@ void fragment() {
         var re = ra * new Basis(Vector3.Right, b.Tyl ? -el : el);
         if (b.Az != null) b.Az.Transform = new Transform3D(ra, b.PAz);
         if (b.AzS != null) b.AzS.Transform = new Transform3D(ra, b.PAz);
+        // dziobowa: cofają się same km w kołyskach; cała kula weszłaby w kadłub (luz 4 mm)
+        if (g == "BOW" && b.Km != null) { b.Km.Position = new Vector3(0, 0, cofniecie); cofniecie = 0; }
         var pe = b.PAz + ra * (b.PEl - b.PAz) + re * new Vector3(0, 0, cofniecie);   // odrzut: wzdłuż lufy do tyłu (+Z lokalnie)
         b.El!.Transform = new Transform3D(re, pe);
         if (b.ElS != null) b.ElS.Transform = new Transform3D(re, pe);

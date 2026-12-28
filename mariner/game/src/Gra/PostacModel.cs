@@ -261,7 +261,8 @@ public partial class PostacModel : Node3D
     /// <summary>Gdzie siedzący trzyma dłonie, względem stawów biodrowych [m] (−Z = przód fotela).</summary>
     static Vector3 CelSiedzacego(string f, float zn) => f switch
     {
-        "turret_bow" or "turret_dorsal" or "turret_tail" => new(zn * 0.13f, 0.34f, -0.40f),
+        "turret_bow" => new(zn * 0.078f, 0.36f, -0.035f),                  // rękojeści w WIEZ_BOW.glb, tułów pochylony (StrzelecDziobowy)
+        "turret_dorsal" or "turret_tail" => new(zn * 0.13f, 0.34f, -0.40f),
         "waist_L" or "waist_P" => new(zn * 0.10f, 0.38f, -0.40f),
         "engineer" => new(zn * 0.20f, 0.24f, -0.36f),
         _ => new(zn * 0.16f, 0.19f, -0.38f),                              // blat stołu

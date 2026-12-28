@@ -220,6 +220,8 @@ public partial class Gra : Node3D
             // odmowa (osłona zamknięta, blokada, zakres): klient widział przełącznik w nowym położeniu, aż do pełnego stanu co 3 s; host odsyła od razu prawdziwą wartość
             if (siec.JestHostem && Math.Abs(sys.K.W[i] - v) > 1e-3f && i is >= 0 and < 65536)
                 siec.WyslijKabineZmiany(BitConverter.GetBytes((ushort)i).Concat(BitConverter.GetBytes(sys.K.W[i])).ToArray());
+            // to samo, gdy bot przestawi element z powrotem przed najbliższą wysyłką (blokada wieżyczki): dla hosta nic się nie zmieniło, a klient ma swoją wartość
+            if (siec.JestHostem) ruszone.Add(i);
         };
         RecePrzygotuj();
         siec.StanKabinyOdebrany += b =>
@@ -700,6 +702,8 @@ public partial class Gra : Node3D
         ["WAIST_L"] = (0.52f, 2.62f, -0.70f, 0.70f, 0, 3.0f),            // przez właz lewy: 30…150° w lewo od przodu
         ["WAIST_P"] = (-2.62f, -0.52f, -0.70f, 0.70f, 0, 3.0f),
     };
+    /// <summary>Najniższe podniesienie przy tym azymucie: lufy dziobowej omijają poszycie nosa.</summary>
+    static float ElMin(string g, float az) => g == "BOW" ? Mathf.Max(Granice[g].ElMin, (float)NapedWiezy.DolDziobowej(az)) : Granice[g].ElMin;
     static readonly Dictionary<string, string> BronStanowiska = new()
         { ["turret_bow"] = "BOW", ["turret_dorsal"] = "DORSAL", ["turret_tail"] = "TAIL", ["waist_L"] = "WAIST_L", ["waist_P"] = "WAIST_P" };
     /// <summary>Numer km (Strzelanie.Bronie) na stanowisku; −1 = stanowisko bez broni albo stoi.</summary>
@@ -740,7 +744,7 @@ public partial class Gra : Node3D
                 azC = g == "TAIL" ? Mathf.Atan2(d.X, d.Z) : Mathf.Atan2(-d.X, -d.Z);
                 elC = Mathf.Asin(Mathf.Clamp(d.Y, -1, 1));
                 if (gr.AzMin > -100) azC = Mathf.Clamp(azC, gr.AzMin, gr.AzMax);
-                elC = Mathf.Clamp(elC, gr.ElMin, gr.ElMax);
+                elC = Mathf.Clamp(elC, ElMin(g, azC), gr.ElMax);
                 if (burta) (azC, elC) = OknoWlazu(azC, elC, lewy);
                 if (burta && wlaz < 1) { azC = az; elC = el; }          // najpierw odsuń właz
                 wlaz = Mathf.Min(1, wlaz + dt * 1.5f);
@@ -762,13 +766,15 @@ public partial class Gra : Node3D
                     napedy[g] = np = (new NapedWiezy(az, el), new DzwiekWiezy(wnetrze, strz.St.TryGetValue(g, out var kmo) ? kmo.Os : Vector3.Zero, napedy.Count));
                 np.N.Krok(dt, sys.PompaWiezy(g), strzelcy.TryGetValue(g, out var st_) && !(st_.Ja && ReceZdjete), azC, elC, gr.AzMin < -100, sys.K.Poz(Kabina.IWiezy(g, "BLOKADA")) == 0);
                 if (strz.St.TryGetValue(g, out var kmw)) kokpit.KmyWiez[g] = kmw.Km;
-                np.N.Ogranicz(gr.AzMin, gr.AzMax, gr.ElMin, gr.ElMax);
+                np.N.Ogranicz(gr.AzMin, gr.AzMax, ElMin(g, (float)np.N.Az), gr.ElMax);
                 np.D.Krok(np.N, !KameraPoza);
                 kokpit.CisnienieWiezy[g] = (float)np.N.Cisnienie;
+                kokpit.SkretRekojesci[g] = new Vector2((float)(np.N.VAz / NapedWiezy.VMax), (float)(np.N.VEl / NapedWiezy.VMax));
                 (az, el) = ((float)np.N.Az, (float)np.N.El);
             }
             katBroni[g] = (az, el);
             if (g == "DORSAL") azGrzbietowej = az;
+            if (g == "BOW") obrotDziobowej = new Basis(Vector3.Up, az) * new Basis(Vector3.Right, el);
             if (strz.St.TryGetValue(g, out var km))
             {
                 km.Az = az; km.El = el;
@@ -1085,6 +1091,7 @@ public partial class Gra : Node3D
     // kabina u hosta: zwykle tylko zmienione elementy (ruch dźwigni = kilka par zamiast ~1,5 kB stanu), pełny stan
     // dla nowego gracza, przy dużej zmianie (reset, zimny start) i co 3 s dla pewności
     float[]? kabinaWyslana; double pelnaKabina;
+    readonly HashSet<int> ruszone = new();   // elementy ruszone od ostatniej wysyłki: idą do klientów także wtedy, gdy wróciły do dawnej wartości
     void WyslijKabineHost(double teraz)
     {
         var w = sys.K.W;
@@ -1092,7 +1099,7 @@ public partial class Gra : Node3D
         var zm = new List<byte>();
         if (!pelna)
             for (int i = 0; i < w.Length; i++)
-                if (w[i] != kabinaWyslana![i])
+                if (w[i] != kabinaWyslana![i] || ruszone.Contains(i))
                 {
                     if (zm.Count >= 6 * 80) { pelna = true; break; }
                     zm.AddRange(BitConverter.GetBytes((ushort)i)); zm.AddRange(BitConverter.GetBytes(w[i]));
@@ -1101,6 +1108,7 @@ public partial class Gra : Node3D
         else if (zm.Count > 0) siec.WyslijKabineZmiany(zm.ToArray());
         kabinaWyslana ??= new float[w.Length];
         Array.Copy(w, kabinaWyslana, w.Length);
+        ruszone.Clear();
         wersjaWyslana = sys.K.Wersja; wyslanoKabine = teraz;
     }
 
@@ -2738,6 +2746,7 @@ public partial class Gra : Node3D
     // Korzeń = stopy; biodra 0,95 m nad stopami, oczy 1,62 m.
     const float HBiodra = 0.95f, BiodraOczy = 0.67f;
     const float OczyStrzelcaBurty = 1.37f;   // oczy strzelca burtowego nad podłogą (tak liczone są Fotele)
+    static Basis obrotDziobowej = Basis.Identity;   // kula dziobowa z fotelem i strzelcem
     static float azGrzbietowej = Mathf.Pi;   // azymut wieżyczki grzbietowej: siedzisko i strzelec obracają się z nią
     static void UstawAwatar(Node3D a, int fotel, Vector3 pozStop, float yaw, float pitch, bool glowa, float oczy = Oczy)
     {
@@ -2758,7 +2767,7 @@ public partial class Gra : Node3D
         }
         else { tulow = yaw; a.Position = pozStop; }
         if (fotel >= 0 && a.GetNodeOrNull<PostacModel>("Model") is { } pm) pm.Siedzi(KluczeFoteli[fotel], siedzi);
-        a.Rotation = new Vector3(0, tulow, 0);
+        a.Basis = new Basis(Vector3.Up, tulow);   // także powrót do zwykłej skali po wieżyczce dziobowej
         float nogi = siedzi ? Mathf.Pi / 2 : 0, rece = siedzi ? 1.1f : 0.08f, lydki = -nogi;
         // schylony (2026-12-14: inni gracze szli wyprostowani przez nadproża i strop kuchni): najpierw ugięte kolana
         // (biodra niżej, do 0,30 m), resztę daje pochylenie tułowia do przodu
@@ -2777,7 +2786,15 @@ public partial class Gra : Node3D
             pochyl = Mathf.Lerp(pochyl, zn < 0 ? 0.42f : -0.10f, s);   // lewy pochylony, ręce na kolanach; prawy oparty
             rece = Mathf.Lerp(rece, 0.08f, s);
         }
-        if (fotel >= 0 && KluczeFoteli[fotel] == "turret_bow") lydki = -2.75f;   // stopy na podnóżku wieżyczki, nad workiem ociekowym (nie w oknie bombardiera)
+        bool dziobowa = fotel >= 0 && KluczeFoteli[fotel] == "turret_bow";
+        if (dziobowa)
+        {   // siedzi w kuli i obraca się z nią: biodra na siedzisku, stopy na podnóżku, skulony, żeby zmieścić głowę pod szkłem
+            pochyl = StrzelecDziobowy.Pochyl; (nogi, lydki) = StrzelecDziobowy.Nogi;
+            a.Basis = obrotDziobowej.Scaled(Vector3.One * StrzelecDziobowy.Skala);
+            a.Position = StrzelecDziobowy.Os + obrotDziobowej * (StrzelecDziobowy.Biodra - new Vector3(0, HBiodra * StrzelecDziobowy.Skala, 0));
+            var wzrok = obrotDziobowej.Inverse() * (new Basis(Vector3.Up, yaw) * new Basis(Vector3.Right, pitch) * Vector3.Forward);
+            tulow = 0; yaw = Mathf.Atan2(-wzrok.X, -wzrok.Z); pitch = Mathf.Asin(Mathf.Clamp(wzrok.Y, -1, 1));   // głowa względem kuli
+        }
         foreach (var (n, k) in new[] { ("UdoL", nogi), ("UdoP", nogi), ("UdoL/Lydka", lydki), ("UdoP/Lydka", lydki), ("Biodra/RekaL", rece), ("Biodra/RekaP", rece), ("Biodra/RekaL/Przedramie", siedzi ? 0 : 0.12f), ("Biodra/RekaP/Przedramie", siedzi ? 0 : 0.12f) })
             if (a.GetNodeOrNull<Node3D>(n) is Node3D w) w.Rotation = new Vector3(k, 0, 0);
         foreach (var n in new[] { "UdoL/Lydka/Stopa", "UdoP/Lydka/Stopa" })   // przy ugiętych kolanach stopa płasko na podłodze (czubki butów wystawały pod kadłubem)

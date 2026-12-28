@@ -1102,7 +1102,8 @@ for k in range(NV + 1):
         t = 2 * math.pi * i / NU
         fald = 1 + 0.012 * math.sin(9 * t + 3 * q) * math.sin(math.pi * q) + 0.007 * math.sin(23 * t + 7 * q) * (1 - q)
         x, s = r * fald * math.sin(t), r * fald * math.cos(t)
-        V.append(W(x, BC[1] + s, h + 0.006 * math.sin(5 * t + 9 * q) * q))
+        g = min(1, max(0, (0.34 - math.hypot(x, s)) / 0.14)); g = g * g * (3 - 2 * g)          # dno gładkie: fałdy zbiegające się w środku dawały wir
+        V.append(W(x, BC[1] + s, h + 0.006 * math.sin(5 * t + 9 * q) * q * (1 - g)))
 for k in range(NV):
     for i in range(NU):
         a = k * NU + i; b = k * NU + (i + 1) % NU; Fc.append([a, a + NU, b + NU, b])

@@ -1,6 +1,7 @@
 # Km Browning AN-M2 .50 do wieżyczek i na burty (Claude, 2026-12-22): zastępuje gładkie bryły M05.28 (materiał MAT_KM_Stal).
 #   python3 km_m2.py [WYJSCIE.glb]     (tylko numpy)
-# Węzły w osi elewacji stanowiska (−z = lufa, y = góra): KM_WIEZA (2 km ±0,22 m, kołyski, ładowarki, taśma, korpus celownika),
+# Węzły w osi elewacji stanowiska (−z = lufa, y = góra): KM_WIEZA (2 km ±0,22 m, kołyski, ładowarki, taśma),
+# KM_WIEZA_CELOWNIK (korpus celownika wieżyczki grzbietowej i ogonowej),
 # KM_BURTA (km z rękojeściami, celownikiem pierścieniowym, skrzynką i taśmą na łożu). Długość 1,45 m i oś luf jak w M05.28.
 # Źródła: A = AN 01-35ED-1 rys. 64 (km burtowy: osłona lufy z otworami, taśma z boku, rękojeści), rozdz. V par. 5: elektryczna
 #   ładowarka na wewnętrznym boku km, zasilanie taśmą przez podajnik wspomagający, osobna pokrywa km i kołyski;
@@ -71,7 +72,8 @@ for zn in (-1, 1):
     V.klocek("oliwka", (x + zn * .072, .030, -.10), (.050, .075, .165), .004, "starta")
     tasma(V, [(x + zn * .040, .052, -.10), (x + zn * .075, .062, -.10), (x + zn * .100, .040, -.10), (x + zn * .108, -.02, -.10), (x + zn * .108, -.24, -.10)])
     for z in (-.176, -.022): V.klocek("oliwka", (x + zn * .108, -.14, z), (.034, .20, .003), .0005)   # rynna taśmy
-# korpus celownika Mk 9 pod szybką odbłyśnika (szybka zostaje z modelu: środek y +0,04, z −0,12)
+# korpus celownika Mk 9 pod szybką odbłyśnika (szybka zostaje z modelu: środek y +0,04, z −0,12); dziobowa ma własny (WIEZ_BOW.glb)
+KM, V = V, Siatka()
 V.klocek("czarny", (0, -.030, -.100), (.064, .050, .105), .006, "starta"); V.walec("czarny", (0, -.004, -.115), (0, .004, -.115), .024, 24, None, .001, "starta")
 V.walec("czarny", (.032, -.030, -.085), (.050, -.030, -.085), .011, 16, None, .002, "starta"); V.klocek("czarny", (0, -.034, -.040), (.040, .030, .020), .003, "starta")
 for zn in (-1, 1): V.klocek("czarny", (.0425 * zn, .036, -.120), (.004, .084, .010), .001, "starta")
@@ -99,7 +101,7 @@ B.klocek("tabliczka", (-.2065, -.066, z0 + .16), (.003, .030, .070), .0005); B.k
 B.klocek("oliwka", (-.080, -.110, z0 + .16), (.060, .012, .16), .002, "starta")
 tasma(B, [(-.150, -.010, z0 + .100), (-.150, .040, z0 + .100), (-.135, .066, z0 + .100), (-.100, .074, z0 + .100), (-.060, .056, z0 + .100), (-.036, .046, z0 + .100)])
 
-zapisz(OUT, {"KM_WIEZA": V, "KM_BURTA": B}, {
+zapisz(OUT, {"KM_WIEZA": KM, "KM_WIEZA_CELOWNIK": V, "KM_BURTA": B}, {
     "stal": ("MAT_M2_stal", (50, 51, 54), .75, .46), "starta": ("MAT_M2_stal_starta", (112, 112, 110), .85, .38), "czarny": ("MAT_M2_czarny", (30, 31, 31), .15, .55),
     "otwor": ("MAT_M2_otwor", (6, 6, 6), 0, .95), "oliwka": ("MAT_M2_oliwka", (78, 84, 56), .1, .66), "mosiadz": ("MAT_M2_mosiadz", (176, 140, 72), .85, .34),
     "pocisk": ("MAT_M2_pocisk", (150, 92, 58), .8, .4), "ogniwo": ("MAT_M2_ogniwo", (64, 62, 58), .7, .5), "drewno": ("MAT_M2_drewno", (92, 60, 34), 0, .6),

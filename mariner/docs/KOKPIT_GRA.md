@@ -296,7 +296,7 @@ dźwignia przy siedzisku fotela, okrągłe dysze nisko na burtach i trzy czarne 
 
 ## Wieżyczki (2026-12-27, `Sim/KabinaWieze.cs`, `Gra/KokpitWieze.cs`, `Gra/GraWiezyczki.cs`)
 
-Źródło: AN 01-35EE-1, s. 67, 72 (rys. 61) i 75. Ten sam zestaw w dziobowej, grzbietowej i ogonowej (`WZ_BOW_…`, `WZ_DORSAL_…`, `WZ_TAIL_…`):
+Źródło: AN 01-35EE-1, s. 67, 72 (rys. 61) i 75. Te same funkcje w dziobowej, grzbietowej i ogonowej (`WZ_BOW_…`, `WZ_DORSAL_…`, `WZ_TAIL_…`):
 
 | Element | Napis | Domyślnie | Wyłączony |
 |---|---|---|---|
@@ -314,11 +314,24 @@ dźwignia przy siedzisku fotela, okrągłe dysze nisko na burtach i trzy czarne 
 - Bot, który siada do wyłączonej wieżyczki, sam załącza ją po kolei (co 0,7 s). Lampki nie rusza.
 - `BOM_JB_WIEZYCZKA` na skrzynce bombardiera odcina prąd wieżyczki dziobowej.
 - Model: `PLYTY_WIEZ.glb` (`tools/models/wiezyczki_plyty.py`), farby KP_* z kokpitu, lakier krepowany z radia.
-- Zgadnięte: układ dla dziobowej i ogonowej (rysunek jest tylko dla grzbietowej), wymiary i pochylenie skrzynek, skala ciśnieniomierza 0–1500 psi, dźwignia blokady na lewej
+- Zgadnięte: układ dla ogonowej (rysunek PBM-3D jest tylko dla grzbietowej), wymiary i pochylenie skrzynek, skala ciśnieniomierza 0–1500 psi, dźwignia blokady na lewej
   skrzynce i jej tabliczka, pałąki przy GUNS, trasy przewodów,
   tempo wzrostu i ucieczki ciśnienia, tolerancja blokady. Przyciski RESET to na razie atrapy, a brak blokady przy starcie i wodowaniu nic nie psuje.
 - Napinanie i zacięcia (AN 01-35EE-1, s. 67: zawór nad lewym kolanem, SAFE zostawia zamek z tyłu do usunięcia zacięcia; `Sim/Km.cs`):
   każda lufa zacina się osobno, druga strzela dalej. Niewypał usuwa samo napięcie (R albo gałka). Urwana łuska: SAFE, gałka, łuska ręką, FIRE, gałka.
   Taśma założona po opróżnieniu też czeka na napięcie. Jedno napięcie bierze 13% ciśnienia, poniżej 55% gałka nie działa.
 - Zgadnięte przy napinaniu: kształt zaworu i okien komór (instrukcja ich nie rysuje), czasy (0,9 s napięcie, 1,5 s łuska, bot 7 s), udział łusek (25%, przy gorącej lufie 45%), pobór ciśnienia.
-- Dziobowa ma jeszcze stary model km, więc skrzynki leżą na pomoście między nimi.
+
+### Wieżyczka dziobowa (2026-12-28, `Gra/WiezyczkaDziobowa.cs`)
+
+- Model z wnętrzem od GPT (`WIEZ_BOW.glb`, `tools/models/wiezyczka_dziobowa.py`): kula z ramami, 13 tafli, siedzisko, rękojeści, celownik, własna płyta przełączników
+  wg AN 01-35ED-1, rys. 58 (Martin 250SH-1A). Km z `KM_M2.glb`, okna komór i zawór napinania z `PLYTY_WIEZ.glb`. Skrypt dokłada zacienienie, przetarcia i farby kokpitu.
+- Id przełączników bez zmian. Napisy z rysunku: `ZASIL` = MAIN POWER, `BRON` = GUN, `CELOWNIK` = SIGHT, `LAMPA` = SPOT LIGHT, `POMPA` = cięgno PUMP MOTOR (ON PULL, OFF PUSH).
+  `BLOKADA` to czerwona dźwignia przy lewym łożu. UTILITY RECEPT., CAMERA, bezpieczniki i pompa ręczna (prawa strona) są atrapami.
+- Cała kula obraca się razem ze strzelcem. Przy strzale cofają się same km, bo kula ma od kadłuba 4 mm luzu.
+- **Ogranicznik opuszczania** (`NapedWiezy.DolDziobowej`): przy dawnych −33° lufy wchodziły w poszycie nosa. Zmierzone na siatkach gry: styk na wprost od −30,5°, przy azymucie 60° od −27°,
+  70° od −17,5°, 79° od −5°. Teraz lufy stają ok. 1° wcześniej: −29,5° do azymutu 54°, potem krzywka do −4,2° przy 79°. Bot celuje w tych samych granicach.
+- Szyba pancerna przed strzelcem stoi wewnątrz kopuły: bez deszczu, szronu i chlustów (dotyczy też grzbietowej i ogonowej).
+- Pancerz ciała w `Sim/Pancerz.cs` jedzie teraz z kulą i ma 40 × 20 cm, żeby się w niej zmieścić.
+- Zgadnięte: sam ogranicznik (instrukcja go nie opisuje, wynika z naszej bryły), wymiary płyty ciała, poza strzelca i jego skala 0,9 (zwykła postać nie mieści się pod szkłem),
+  wychylenie rękojeści do 8°, miejsca ciśnieniomierza, pompy ręcznej i podnóżka, dwie dźwigienki GUN i SIGHT zamiast jednej z rysunku, skala 0–1500 psi.
