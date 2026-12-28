@@ -59,7 +59,7 @@ sektor jest na arkuszu jako czerwony okrąg. Pod nim wiersz <span class="pl">TY<
 <h2>Z kim rozmawiasz</h2>
 <p>Głos przez Discord. Arkusz jest <b>tylko Twój</b> — nikt inny go nie widzi. Pilotom podajesz kurs głosem:
 <i>„Nawigator: kurs 330, do sektora 38 mil, 17 minut”</i>. Radarzysta podaje: <i>„Radar: echo 20 w lewo, 24 mile”</i>.</p>
-<div class="note warn"><b class="t">UWAGA</b>Radar potrzebuje prądu od mechanika (szyna 10 „radar”, 28-15) i bezpiecznika „radar ASG” u pilotów (pulpit 12).
+<div class="note warn"><b class="t">UWAGA</b>Radar potrzebuje prądu od mechanika (wyłącznik <span class="pl">MAIN BUS 5</span> „radar”).
 Kompas zdalny — prądu przyrządów (przetwornica). Poproś o nie przed startem. Misja zaczyna się z zimnego samolotu: wzmacniacz kompasu (<span class="pl">COMPASS AMPL</span>) i radar są wyłączone — włącz je, gdy będzie prąd.</div>
 """)
 
@@ -208,7 +208,7 @@ albo ściszając wzmocnienie (7, <span class="pl">RCVR GAIN</span>) albo włącz
 add("""<div class="sec">SEKCJA V</div><h1>Procedury</h1>
 <h2>A. Radar — włączenie</h2>
 <ol>
-<li>Samolot jest zimny: radar wyłączony. Mechanik: szyna 10 ON. Piloci: bezpiecznik „radar ASG” (pulpit 12).</li>
+<li>Samolot jest zimny: radar wyłączony. Mechanik: MAIN BUS 5 ON.</li>
 <li><span class="pl">POWER</span> ON — ekran jaśnieje, lampy grzeją się ok. 60 s.</li>
 <li><span class="pl">FUNCTION</span> SEARCH, <span class="pl">TUNING</span> 30 (z <span class="pl">A.F.C.</span> ON łatwiej trafić), <span class="pl">RANGE</span> 20 Mm, <span class="pl">RCVR GAIN</span> ok. 5, <span class="pl">ANTENNA</span> ROTATE.</li>
 <li>Po 60 s <span class="pl">OPERATE</span>. Na wodzie widać statki bazy blisko.</li>
@@ -278,13 +278,13 @@ zielony ślad pokazuje, gdzie naprawdę był samolot. Dobra robota to fix w odle
 add("""<h1>Usterki</h1>
 <table style="font-size:8pt">
 <tr><th>Objaw</th><th>Przyczyna / co zrobić</th></tr>
-<tr><td>Ekran radaru ciemny</td><td>brak prądu: szyna 10 (mechanik), „radar ASG” (piloci); napięcie &lt; 18 V; POWER OFF</td></tr>
+<tr><td>Ekran radaru ciemny</td><td>brak prądu: MAIN BUS 5 (mechanik); napięcie &lt; 18 V; POWER OFF</td></tr>
 <tr><td>Ekran świeci, brak wiązki</td><td>lampy się grzeją (60 s) albo STAND-BY; ANTENNA na STOP</td></tr>
 <tr><td>Wiązka stoi w miejscu</td><td>ANTENNA STOP</td></tr>
 <tr><td>Same fale, żadnych ech</td><td>TUNING nie na 30; tryb BEACON; okręt za horyzontem — wyżej</td></tr>
 <tr><td>Baza nie widać w BEACON</td><td>TUNING nie na 62; zakres za mały (echo poza ekranem); &gt; 100 Mm</td></tr>
 <tr><td>Cały środek ekranu zasypany</td><td>za duże wzmocnienie; pochyl antenę w górę</td></tr>
-<tr><td>Kompas zdalny stoi</td><td>aretaż; wzmacniacz OFF; brak prądu przyrządów (mechanik: przetwornica SPARE)</td></tr>
+<tr><td>Kompas zdalny stoi</td><td>aretaż; wzmacniacz OFF; brak prądu przyrządów (mechanik: INVERTER OFF na 10 s i ON; obwód L10)</td></tr>
 <tr><td>Kompas zdalny różni się od D-12 o 8°</td><td>wszystko dobrze — to deklinacja</td></tr>
 <tr><td>Dryfometr: „nie widać wody”</td><td>za wysoko (&gt; ok. 3500 m)</td></tr>
 <tr><td>ZL daleko od fixu</td><td>wiatr; zrób fix częściej i poprawiaj kurs wg dryfometru</td></tr>
@@ -307,7 +307,7 @@ add("""
 <tr><td>deklinacja</td><td>8° E: rzeczywisty = magnetyczny + 8</td></tr>
 <tr><td>znos L</td><td>kurs + znos · znos P: kurs − znos</td></tr>
 <tr><th colspan="2">Radar</th></tr>
-<tr><td>włączenie</td><td>szyna 10 · ASG · POWER · 60 s · OPERATE · ROTATE</td></tr>
+<tr><td>włączenie</td><td>MAIN BUS 5 · POWER · 60 s · OPERATE · ROTATE</td></tr>
 <tr><td>okręt</td><td>SEARCH · TUNING 30 · 50 Mm · do 30 Mm · wysoko</td></tr>
 <tr><td>baza</td><td>BEACON · TUNING 62 · do 100 Mm</td></tr>
 <tr><td>odległość</td><td>r / promień × zakres · dokładnie na wskaźniku A</td></tr>

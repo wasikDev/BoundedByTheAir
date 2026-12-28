@@ -1,4 +1,4 @@
-# Podręcznik pokładowy Nr 0 — instrukcja ogólna gry (stan: main po PR 280, 2026-12-25).
+# Podręcznik pokładowy Nr 0 — instrukcja ogólna gry (stan: main po PR 337, 2026-12-28).
 import sys; sys.path.insert(0, '/tmp/pod')
 from gen_common import *
 
@@ -23,7 +23,7 @@ add("""
  <div style="margin-top:12mm"><span class="stamp">TYLKO DLA ZAŁOGI</span></div>
 </div>
 <div style="position:absolute;bottom:14mm;left:14mm;right:12mm;font-size:7.2pt;text-align:center;line-height:1.3">
- Instrukcja opisuje grę tak, jak działa ona w wersji z 25 grudnia 2026 (main po PR 280). Przeczytaj ją przed pierwszym lotem,
+ Instrukcja opisuje grę tak, jak działa ona w wersji z 28 grudnia 2026 (main po PR 337). Przeczytaj ją przed pierwszym lotem,
  potem weź podręcznik swojego stanowiska (Nr 1–4) i podręcznik awaryjny (Nr 5). Klawisze można zmienić w menu: Ustawienia → Klawisze.
 </div>""", 'okladka')
 
@@ -47,10 +47,11 @@ i przypisanie sterów: piloci dostają stery, strzelcy broń.</div>
 <tr><td class="n">V</td><td>Przebieg misji</td><td style="text-align:right">7</td></tr>
 <tr><td class="n">VI</td><td>Przeciążenia i ruch w samolocie</td><td style="text-align:right">8</td></tr>
 <tr><td class="n">VII</td><td>Walka, naprawy, rany</td><td style="text-align:right">9</td></tr>
-<tr><td class="n">VIII</td><td>Wyjście z samolotu, woda, ponton, spadochron</td><td style="text-align:right">10</td></tr>
-<tr><td class="n">IX</td><td>Boty i rozkazy</td><td style="text-align:right">11</td></tr>
-<tr><td class="n">X</td><td>Pogoda i pora dnia</td><td style="text-align:right">12</td></tr>
-<tr><td class="n">XI</td><td>Karta skrótów do wycięcia · zgłaszanie błędów</td><td style="text-align:right">13</td></tr>
+<tr><td class="n">VII-A</td><td>Wieżyczki, pancerz, tonięcie</td><td style="text-align:right">10</td></tr>
+<tr><td class="n">VIII</td><td>Wyjście z samolotu, woda, tratwa, spadochron</td><td style="text-align:right">11</td></tr>
+<tr><td class="n">IX</td><td>Boty i rozkazy</td><td style="text-align:right">12</td></tr>
+<tr><td class="n">X</td><td>Pogoda i pora dnia</td><td style="text-align:right">13</td></tr>
+<tr><td class="n">XI</td><td>Karta skrótów do wycięcia · zgłaszanie błędów</td><td style="text-align:right">14</td></tr>
 </table>
 <p style="margin-top:3mm">Elementy w grze oznaczone jako „nieaktywne” w podręcznikach stanowisk są pisane kursywą — gra ich jeszcze nie obsługuje.
 Wiele wartości (progi obrażeń, czasy napraw, zasięgi) jest roboczych i może się zmienić po testach.</p>
@@ -69,19 +70,19 @@ add(f"""
 <tr><td><b>Radarzysta</b></td><td>wyszukanie okrętu, namiar i odległość bazy (BEACON)</td><td>Nr 4</td></tr>
 <tr><td><b>Bombardier</b> (dziób)</td><td>celownik, <b>zrzut bomb</b></td><td>ściągawka</td></tr>
 <tr><td><b>Strzelcy burtowi</b> L/P</td><td>km .50 w oknach; odpieranie myśliwców Zero</td><td>ściągawka</td></tr>
-<tr><td><b>Wieżyczki</b> dziób / grzbiet / ogon</td><td>po dwa km .50, napęd elektryczny</td><td>ściągawka</td></tr>
+<tr><td><b>Wieżyczki</b> dziób / grzbiet / ogon</td><td>po dwa km .50, napęd elektryczny z pompą, skrzynka przełączników (strona VII-A)</td><td>ściągawka</td></tr>
 </table>
 <p>Osoby bez stałego stanowiska (np. przy pięciu graczach: bombardier, strzelcy) chodzą po kadłubie — donoszą amunicję, naprawiają
 instalacje, opatrują rannych, obsługują włazy. Awaria nie wybiera, kto stoi najbliżej.</p>
 <div class="note"><b class="t">KTO CO ZRZUCA</b>
-<b>Bomby</b> zrzuca bombardier, <b>torpedy</b> piloci. Rozkaz ataku przychodzi dopiero wtedy, gdy baza potwierdzi depeszę CONTACT.</div>
+<b>Bomby</b> zrzuca bombardier (gdy fotel w dziobie jest wolny — bot), <b>torpedy</b> piloci (albo 2. pilot-bot). Rozkaz ataku przychodzi dopiero wtedy, gdy baza potwierdzi depeszę CONTACT.</div>
 <h2>Kolejność pracy w kabinie</h2>
 <p>Samolot startuje <b>zimny i ciemny</b>: akumulatory wyłączone, silniki stoją. Wiersz <span class="pl">TY</span> u góry ekranu mówi, co masz teraz
 zrobić na swoim stanowisku (np. „ROZRUCH 3/12: …”) i sam przechodzi dalej, gdy to wykonasz. Ogólna kolejność:</p>
 <ol class="chk">
-<li>mechanik: akumulatory → szyny → paliwo → przetwornica → agregat</li>
-<li>piloci: śmigła AUTO, INC RPM, przepustnice lekko, zapłon L i P <b>BOTH</b></li>
-<li>mechanik: rozruch lewego i prawego silnika → prądnice → agregat OFF</li>
+<li>mechanik: akumulatory i MAIN BUS 12 → agregat (linka za dźwigarem) → reszta szyn → zawór paliwa HULL TANK</li>
+<li>piloci: dźwigienki śmigieł AUTOMATIC, przepustnice lekko, zapłon L i P <b>BOTH</b></li>
+<li>mechanik: rozruch lewego i prawego silnika → prądnice (LEFT / RIGHT GEN.) → przetwornica → agregat OFF</li>
 <li>radio i radar ruszają dopiero, gdy mechanik da im prąd</li>
 <li>piloci: kotwica w górę, start pod wiatr</li>
 </ol>
@@ -182,7 +183,9 @@ druga to instrukcja twojego stanowiska.</p>
 add(f"""
 <h1>V. Przebieg misji</h1>
 <ol class="chk">
-<li><b>Odprawa na wodzie</b> — rozkaz w prawym górnym rogu: sektor, pasmo okrętu, IFF (kod dnia), QNH. Ciśnienie wpisują piloci
+<li><b>Odprawa</b> — w menu „Początek” wybierasz odprawę w bazie na Darrit (atol Majuro) albo start od razu w samolocie. W bazie oficer w baraku
+mówi po angielsku (napisy po polsku; {k('E')} = następne zdanie), mapa i tablica pokazują prawdziwe dane misji, a w biurze, baraku załogi, mesie, baraku meteo i spadochroniarni
+stoją tablice z danymi gry. Potem {k('E')} przy motorówce: ok. 3–4 min rejsu do samolotu na kotwicy w lagunie (przytrzymane {k('E')} pomija). Rozkaz w prawym górnym rogu: sektor, pasmo okrętu, IFF (kod dnia), QNH. Ciśnienie wpisują piloci
 na wysokościomierzach; wieża podaje je też na ATA kanał 1.</li>
 <li><b>Rozruch z zimnego</b> — tak jak w rozdz. I; wiersz TY prowadzi krok po kroku.</li>
 <li><b>Start</b> — zawsze dziobem pod wiatr; kotwica (lot zaczyna się na niej, gaz sam ją podnosi); klapy 20°; oderwanie ok. 70–80 kt.
@@ -194,13 +197,13 @@ Opcjonalnie radio namierza okręt po jego własnej telegrafii (rama DZ, {k('B')}
 <li><b>Atak</b> — po potwierdzeniu bazy: bombardier zrzuca bomby, piloci torpedy. Okręt ma obronę przeciwlotniczą i strzela celnie.
 W połowie patrolu przychodzi para <b>Zero</b>.</li>
 <li><b>Powrót</b> — radiolatarnia BZ, IFF ON (inaczej baza ogłasza alarm), antena wleczona zwinięta.</li>
-<li><b>Wodowanie ≤ 5 km od bazy</b>, poniżej 10 kt przy dotknięciu → podsumowanie ({k('O')}). {k('F2')} po końcu = nowy lot i sektor.</li>
+<li><b>Wodowanie ≤ 5 km od bazy</b>, poniżej 10 kt, zakotwiczenie → motorówka przy lewym włazie wiezie na molo, oficer w baraku omawia lot ({k('O')} pokazuje raport w każdej chwili). {k('E')} w baraku = następny lot (w sieci tylko host); {k('F2')} z fotela pilota = nowy lot bez powrotu do bazy.</li>
 </ol>
 <div class="note"><b class="t">TRYB NAUKI</b>
 Domyślnie włączony: wiersz TY dopisuje „BRAK: …”, a przełącznik, który trzeba ruszyć, ma pulsujący złoty pierścień. Przy radiu i radarze
 w prawym dolnym rogu są paski <b>LAMPY</b> (grzanie), <b>SYGNAŁ</b> i <b>STROJENIE</b>. Wyłączysz go w Ustawieniach, gdy znasz stanowisko.</div>
 <h2>Pogoda w locie</h2>
-<p>W chmurze niczego nie widać, rzuca i oblodzenie powyżej ok. 4 km (grzanie szyb BEZP12_5 i Pitota BEZP12_7 ON). W ulewie prąd w dół
+<p>W chmurze niczego nie widać, rzuca i oblodzenie powyżej ok. 4 km (grzanie rurek Pitota — pulpit 25; szron z szyb zdejmuje ciepłe powietrze z nagrzewnicy mechanika). W ulewie prąd w dół
 do 6 m/s — omijać szare kurtyny deszczu nisko nad wodą. Burza rzuca także stojących.</p>
 <p>Zasięg radiowy z anteną wleczoną ok. 3000 km, ale <b>zwiń ją przed wodowaniem</b>.</p>
 """)
@@ -260,6 +263,31 @@ Bot-mechanik idzie naprawiać pieszo, 2× wolniej.</p>
 <p>Lista graczy pokazuje stan: ranny / KRWAWI / NIEPRZYTOMNY. {k('F8')} leczy wszystkich (do prób). Boty nie odnoszą ran.</p>
 """)
 
+# ---- 9a: wieżyczki, pancerz, tonięcie ----
+add(f"""
+<h1>VII-A. Wieżyczki, pancerz, tonięcie</h1>
+<h2>Wieżyczki (dziób, grzbiet, ogon)</h2>
+<p>Każda ma skrzynkę przełączników i działa jak prawdziwe urządzenie: napęd ma <b>rozbieg</b> i brzęczy pompa hydrauliczna, ciśnienie spada, gdy pompa stoi.</p>
+<table>
+<tr><td style="width:30mm"><span class="pl">LANDING LOCK</span></td><td>blokada luf do lądowania i startu; wchodzi tylko przy lufach złożonych i poziomych (±7°)</td></tr>
+<tr><td><span class="pl">MAIN POWER, PUMP</span></td><td>zasilanie i pompa; bez nich wieżyczka dobiega i staje</td></tr>
+<tr><td><span class="pl">GUN SIGHT, GUNS</span></td><td>siatka celownika i spust (OFF = wyłączone)</td></tr>
+<tr><td><span class="pl">GUN CHARGER</span></td><td><b>SAFE / FIRE</b>; czarna gałka napina oba km ciśnieniem z instalacji (jedno napięcie bierze 13 % ciśnienia, poniżej 55 % gałka nie działa)</td></tr>
+<tr><td>okna <span class="pl">LEFT / RIGHT GUN</span></td><td>kliknięcie wyjmuje utkwioną łuskę (tylko przy zamku z tyłu)</td></tr>
+</table>
+<p><b>Zacięcia.</b> Każda lufa zacina się osobno, druga strzela dalej. <i>Niewypał</i> usuwa samo napięcie ({k('R')} albo gałka). <i>Urwana łuska</i>: ustaw SAFE, naciśnij gałkę,
+wyjmij łuskę ręką w oknie, ustaw FIRE, napnij gałką. Taśma założona po opróżnieniu też czeka na napięcie.
+Trzymany {k('Alt')} = puszczony czuwak rękojeści: pompa i lufy stają, a {k('LPM')} klika środkiem ekranu. Wieżyczkę dziobową odcina też przełącznik na skrzynce bombardiera.
+Bot siadający do wyłączonej wieżyczki sam ją załącza.</p>
+<h2>Pancerz i trafienia</h2>
+<p>Płyty pancerne zatrzymują pociski i odłamki; trafione radio, radar i tablica mechanika psują się. Pociski karabinowe 7,7 mm nie odrywają dużych części kadłuba.
+Szyby pękają od pocisków, a odłamki szkła ranią załogę. Pożar silnika maleje do płomyka przy źródle, gdy dogasa. Pożary zbiorników opisuje podręcznik Nr 5.</p>
+<h2>Tonięcie samolotu</h2>
+<p>Rozbity kadłub osiada w ok. 90 s i opiera się na skrzydłach. Po 240 s albo po meldunku „zatonął” samolot idzie pod wodę dziobem lub ogonem w dół i zatrzymuje się
+60 m pod powierzchnią; kto został w środku, ma przed oczami ciemniejącą wodę. Kotwica ma widoczną linę. Dlatego: wsiadaj do tratwy (rozdz. VIII), zanim będzie za późno.
+Rozbicie bliżej niż 5 km od bazy nie włącza jeszcze trybu awaryjnego — nikt po tratwę nie przypływa.</p>
+""")
+
 # ---- 10: poza samolotem ----
 add(f"""
 <h1>VIII. Wyjście z samolotu</h1>
@@ -270,8 +298,8 @@ pokrywa po otwarciu zostaje otwarta (zamknij przed startem).</p>
 Spacja = skok; gdy samolot rozpędzi się powyżej ok. 15 kt, pęd powietrza cię zrywa.</td></tr>
 <tr><td><b>W wodzie</b></td><td>{k('W')}{k('A')}{k('S')}{k('D')}, {k('Shift')} szybciej. Powrót włazem burtowym za skrzydłem ({k('E')}). Dalej niż 200 m {k('E')} wzywa ratowników.</td></tr>
 <tr><td><b>W locie</b></td><td>{k('E')} przy włazie — skok. {k('Spacja')} — spadochron (czasza po minięciu ogona; skacz powyżej ok. 100 m). WASD ściąga linki. Po lądowaniu z dala od samolotu {k('E')} — ratownicy odwożą na pokład.</td></tr>
-<tr><td><b>Ponton / kotwica</b></td><td>{k('4')} (albo Insert) kotwica, {k('5')} (End) ponton, {k('6')} (Delete) odcięcie liny pontonu, {k('0')} cała załoga do pontonu — wodowanie awaryjne.
-Kotwica tylko na wodzie, poniżej 6 kt.</td></tr>
+<tr><td><b>Tratwa / kotwica</b></td><td>{k('4')} (albo Insert) kotwica, {k('5')} (End) wyrzuca tratwę przez prawy właz burtowy (może też każdy, kto przy nim stoi), {k('6')} (Delete) odcina linę, {k('0')} sadza całą załogę, także boty.
+Kotwica tylko na wodzie, poniżej 6 kt. {k('E')} przy prawym włazie albo z wody obok tratwy wsiada, {k('E')} w tratwie wraca na pokład. Tratwa z ludźmi nie da się zwinąć ani stracić; odpływają na 40 m i trzymają się blisko. Ruszenie z tratwą na holu powyżej 8 kt zrywa linę.</td></tr>
 <tr><td><b>Wędka</b></td><td>{k('R')} — linka; trzymaj {k('LPM')} i puść: rzut; gdy bierze, kliknij: zacięcie; trzymaj, aby ciągnąć, puść, gdy ryba odjeżdża. Najlepiej o świcie i o zmierzchu. Ciguatera: trujące do wody.</td></tr>
 </table>
 <div class="note"><b class="t">UWAGA</b>
@@ -287,11 +315,12 @@ bot ustępuje; gdy odejdziesz, wraca po ok. 10 s. Wyłącza je host (Ustawienia 
 <b>Startuje i ląduje zawsze człowiek.</b></p>
 <table>
 <tr><th style="width:23mm">Bot</th><th>Co robi</th></tr>
-<tr><td>Mechanik</td><td>rozruch wg wiersza TY, pilnuje temperatur, paliwa i bezpieczników; stosuje obejścia (przetwornica SPARE, iskrowniki); idzie naprawiać i melduje na miejscu</td></tr>
+<tr><td>Mechanik</td><td>rozruch wg wiersza TY, pilnuje temperatur, paliwa i bezpieczników; stosuje obejścia (przerwa INVERTER, zawór HULL TANK po awarii pompy, iskrowniki); idzie naprawiać i melduje na miejscu</td></tr>
 <tr><td>Radio</td><td>rozruch, nasłuch, GO-9; po kontakcie nadaje CONTACT (ponawia); w drodze powrotnej DZ na BZ i zwija antenę; SOS po awaryjnym wodowaniu</td></tr>
 <tr><td>Radar</td><td>rozruch, SEARCH; co minutę melduje echo okrętu; w drodze powrotnej BEACON</td></tr>
 <tr><td>Nawigator</td><td>kurs z poprawką na wiatr: do sektora, kwadrat poszukiwań, do okrętu, do bazy</td></tr>
 <tr><td>2. pilot</td><td>przygotowanie pulpitu, wywołania prędkości; <b>gdy pilot wstanie, prowadzi sam</b> (kurs, wysokość ≥ 500 ft, 115–150 kt, chowa klapy; na jednym silniku 118 kt, bez obu szybuje 112 kt; radzi sobie z postrzelanym skrzydłem i przerwaną linką); nie startuje, nie ląduje, nie robi uników</td></tr>
+<tr><td>Bombardier</td><td>w dziobie: po kontakcie przygotowuje tablicę, po rozkazie ataku zaznacza okręt i podaje poprawki; zrzuca serię 4 bomb, jeśli tor mija cel o mniej niż 120 m i przechył &lt; 15°; sam blokady wyrzutników nie zdejmuje. Kartka {k('Tab')}: „Zrzucaj bomby”, „Nie zrzucaj”, „Raport bombardiera”</td></tr>
 <tr><td>Strzelcy</td><td>celują z wyprzedzeniem, ogień od ok. 700 m krótkimi seriami, sami usuwają zacięcia</td></tr>
 </table>
 <p>Siadasz w fotelu pilota ({k('F')}) — stery od razu są twoje. Rozkazy i pytania do botów: <b>kartka pod {k('Tab')}</b> (rozdz. IV). Dla 2. pilota m.in.

@@ -24,13 +24,13 @@ zawór krzyżowy po awarii pompy. Gdy podejdziesz — przejmujesz wszystko. Komp
 <tr><td class="n">I</td><td>Obsługa stanowiska w grze</td><td style="text-align:right">3</td></tr>
 <tr><td class="n">II</td><td>Opis stanowiska (rys. 1–4)</td><td style="text-align:right">4</td></tr>
 <tr><td class="n">III</td><td>Instalacje: paliwo, silniki, prąd</td><td style="text-align:right">9</td></tr>
-<tr><td class="n">IV</td><td>Procedury normalne</td><td style="text-align:right">11</td></tr>
-<tr><td class="n">V</td><td>Awarie i usterki</td><td style="text-align:right">13</td></tr>
-<tr><td class="n">VI</td><td>Wartości graniczne · misja patrolowa</td><td style="text-align:right">15</td></tr>
-<tr><td class="n">—</td><td>Karta mechanika (do wycięcia)</td><td style="text-align:right">16</td></tr>
+<tr><td class="n">IV</td><td>Procedury normalne</td><td style="text-align:right">13</td></tr>
+<tr><td class="n">V</td><td>Awarie i usterki</td><td style="text-align:right">15</td></tr>
+<tr><td class="n">VI</td><td>Wartości graniczne · misja patrolowa</td><td style="text-align:right">17</td></tr>
+<tr><td class="n">—</td><td>Karta mechanika (do wycięcia)</td><td style="text-align:right">18</td></tr>
 </table>
-<div class="note"><b class="t">OZNACZENIA</b>Numery jak w instrukcji samolotu i w tabliczce nad kursorem w grze: <span class="pl">28-4</span> = rysunek 28, pozycja 4
-(tablica przełączników), <span class="pl">27-…</span> tablica przyrządów, <span class="pl">26-…</span> zawory paliwa, <span class="pl">24-…</span> kwadrant silnikowy.
+<div class="note"><b class="t">OZNACZENIA</b>Numery jak w instrukcji samolotu i w tabliczce nad kursorem w grze: <span class="pl">27-…</span> tablica przyrządów, <span class="pl">26-…</span> zawory paliwa,
+<span class="pl">24-…</span> kwadrant silnikowy; na tablicy elektrycznej (rys. 15 instrukcji PBM-3D) numer stoi sam, np. „STARTER (1)”.
 <span class="ina">Kursywą</span> — element jest, ale w tej wersji gry nic nie robi.</div>
 """)
 
@@ -49,7 +49,7 @@ napisy <span class="pl">L</span> / <span class="pl">R</span> mówią, który sil
 <tr><td>kółko</td><td>przybliżenie widoku (przy przyrządach bardzo pomaga)</td></tr>
 <tr><td><span class="key">Alt</span></td><td>rozglądanie się w fotelu</td></tr>
 </table>
-<p>Tabliczka nad kursorem pokazuje nazwę, numer z rysunku i stan, np. <i>„Pompa paliwa w zbiorniku skrzydła lewego (rys. 28-4) — NORMAL”</i>.</p>
+<p>Tabliczka nad kursorem pokazuje nazwę, numer z rysunku i stan, np. <i>„Wyłącznik szyny MAIN BUS 6 — ON”</i>.</p>
 <h2>Klawisze</h2>
 <table>
 <tr><td><span class="key">F</span></td><td>usiądź / wstań</td><td><span class="key">F1</span></td><td>pomoc</td></tr>
@@ -69,49 +69,55 @@ add(f"""<div class="sec">SEKCJA II — OPIS STANOWISKA</div>{f1}
 <table>
 <tr><td class="n">A</td><td>Zawory paliwa (rys. 26) — z czego piją silniki, zbiorniki kadłubowe, zawór krzyżowy, agregat</td></tr>
 <tr><td class="n">B</td><td>Kwadrant silnikowy (rys. 24) — powietrze gaźnika, mieszanka, bieg sprężarki</td></tr>
-<tr><td class="n">C</td><td>Tablica przełączników (rys. 28) — rozruch, pompy, osłony, prądnice, wyłączniki szyny, amperomierze</td></tr>
+<tr><td class="n">C</td><td>Tablica elektryczna (rys. 15 PBM-3D) — rozruch, osłony, prądnice, akumulatory, wyłączniki szyny i obwodów, amperomierze</td></tr>
 <tr><td class="n">D</td><td>Tablica przyrządów (rys. 27) — temperatury, ciśnienia, obroty, przepływ i poziom paliwa</td></tr>
 </table>
-<p style="font-size:8pt">Nad głową masz drugą parę przepustnic i dźwigni obrotów (rys. 25), połączonych z dźwigniami pilotów. Agregat prądotwórczy
+<p style="font-size:8pt">Nad głową masz drugą parę przepustnic i dźwigni obrotów (rys. 25), połączonych z dźwigniami pilotów. Pod tablicą elektryczną jest rączka CO₂ i osłonki zrzutu paliwa. Agregat prądotwórczy
 wisi pod sufitem przedziału oficerskiego (za dźwigarem) — jego linkę rozrusznika ciągniesz na miejscu (IV-B).</p>""")
 
 # --- rys 2 przełączniki ---
-sw = [('PIV_FE_SW_1', 1), ('PIV_FE_SW_2', 2), ('PIV_FE_SW_3', 3), ('PIV_FE_SW_4a', 4), ('PIV_FE_SW_5', 5), ('PIV_FE_SW_6', 6), ('PIV_FE_SW_7', 7),
-      ('PIV_FE_SW_9', 9), ('PIV_FE_SW_8', 8), ('PIV_FE_SW_23', 23), ('PIV_FE_SW_25', 25), ('PIV_FE_SW_24', 24),
-      ('PIV_FE_SW_11', 11), ('PIV_FE_SW_10', 10), ('PIV_FE_SW_27', 27), ('PIV_FE_SW_26', 26),
-      ('PIV_FE_SW_12', 12), ('PIV_FE_SW_13', 13), ('PIV_FE_SW_14', 14), ('PIV_FE_SW_32', 32), ('PIV_FE_SW_31', 31), ('PIV_FE_SW_30', 30), ('PIV_FE_SW_29', 29),
-      ('M_lamp28', 28), ('PIV_FE_SW_15_6', 15), ('M_lamp33', 33), ('PIV_FE_SW_16', 16), ('PIV_FE_SW_18a', 18), ('PIV_FE_SW_35', 35), ('PIV_FE_SW_36a', 36), ('PIV_FE_SW_34a', 34),
-      ('PIV_FE_SW_20', 20), ('PIV_FE_SW_19', 19), ('PIV_FE_SW_21', 21), ('PIV_FE_SW_37_UNKNOWN', 37), ('PIV_FE_SW_22_U07', 22)]
-zn2 = [(n, k, -26, -30) for n, k in sw]
-f2 = figura('/tmp/pod/m_fig2.png', '/tmp/pod/m_fig2.json', zn2, 'Rys. 2 — Tablica przełączników (AN rys. 28)', r=17, fs=19)
+zn2 = [('PIV_EL3D_01', 1, -34, -30), ('PIV_EL3D_07', 7, 34, -30), ('PIV_EL3D_02', 2, 0, -36), ('PIV_EL3D_06', 6, 0, -36),
+       ('PIV_EL3D_03', 3, 6, 38), ('PIV_EL3D_05', 5, -6, 38), ('PIV_EL3D_04L', 4, -34, 0), ('PIV_EL3D_04P', 4, 34, 0),
+       ('X_9', 9, 0, -64), ('X_8', 8, 0, -64), ('X_23', 23, 0, -64), ('X_25', 25, 0, -64), ('X_24', 24, 0, -64),
+       ('PIV_EL3D_10', 10, -38, 0), ('PIV_EL3D_26', 26, 38, 0), ('X_11', 11, 0, -34),
+       ('PIV_EL3D_12', 12, 0, -46), ('PIV_EL3D_13', 13, 0, -46), ('PIV_EL3D_14', 14, 0, 62), ('PIV_EL3D_27', 27, 0, -46), ('PIV_EL3D_28', 28, 0, -50),
+       ('PIV_EL3D_29_12', 29, 0, 58), ('X_15', 15, 0, -34),
+       ('PIV_EL3D_16S', 16, -42, 0), ('PIV_EL3D_17', 17, 0, -52), ('PIV_EL3D_18', 18, 0, -50), ('PIV_EL3D_33', 33, 0, -50), ('PIV_EL3D_34', 34, 52, 24),
+       ('PIV_EL3D_30', 30, 0, -50), ('PIV_EL3D_31', 31, 0, 54), ('PIV_EL3D_32A', 32, 0, -52),
+       ('PIV_EL3D_19', 19, 0, -78), ('PIV_EL3D_20', 20, 0, -78), ('PIV_EL3D_21', 21, 0, -84), ('PIV_EL3D_35', 35, 0, -78),
+       ('PIV_EL3D_36A', 36, 0, -62), ('PIV_EL3D_22_U01', 22, 0, -50), ('PIV_EL3D_22_L01', 22, 0, 46)]
+f2 = figura('/tmp/pod/m_fig2.png', '/tmp/pod/m_fig2.json', zn2, 'Rys. 2 — Tablica elektryczna (instrukcja PBM-3D, rys. 15)', r=17, fs=19)
 add(f'<div style="width:82mm;margin:0 auto">{f2}</div>')
 L2 = [
- ('1, 7', 'Rozruszniki L, P <span class="pl">STARTER</span> — trzymaj (kręcenie i sprzęgnięcie)'),
- ('2, 6', 'Pompki rozruchowe L, P <span class="pl">PRIMER</span> — trzymaj 1–2 s; za długo = silnik zalany'),
- ('3, 5', 'Rozrzedzanie oleju paliwem L, P <span class="pl">OIL DILUTION</span> — trzymaj krótko (szyna 5)'),
- ('4', 'Pompy paliwa w skrzydłach (booster) L, P <span class="pl">OFF / NORMAL / EMERGENCY</span>'),
- ('8, 25', 'Amperomierze prądnic L, P (0–300 A)'), ('9', 'Amperomierz agregatu'), ('24', 'Amperomierz akumulatora (+ ładowanie / − rozładowanie)'),
- ('23', 'Woltomierz — co mierzy, wybierasz przełącznikiem 32'),
- ('10, 27', 'Klapy osłon silników L, P <span class="pl">CLOSE / OFF / OPEN</span> (ruch ok. 12 s, OFF zatrzymuje)'),
- ('11, 26', 'Klapy chłodnic oleju L, P <span class="pl">CLOSE / AUTO / OPEN</span> (AUTO trzyma ok. 75 °C)'),
- ('12', 'Prądnica agregatu do szyny <span class="pl">AUX GEN</span>'),
- ('13, 30', 'Wzbudzenie prądnic L, P (pole) <span class="pl">GEN FIELD L / R</span>'), ('14, 31', 'Prądnice L, P do szyny <span class="pl">L GEN / R GEN</span>'),
- ('28', 'Lampka zasilania szyny (świeci, gdy jest prąd)'), ('29', 'Akumulatory do szyny <span class="pl">BATTERY</span>'),
- ('32', 'Przełącznik woltomierza <span class="pl">BATTERY / MAIN BUS / L GEN / R GEN / AUX GEN</span>'),
- ('15', 'Wyłączniki szyny (od lewej): 1 silniki osłon, 2 klapy chłodnic, 3 pompy przetłaczające, 4 rozruszniki, 5 pompki, 6 boostery, '
-        '7 nagrzewnica, 8 oświetlenie przedziałów, 9 wentylatory, 10 radar, 11 nadajniki, 12 kuchenka'),
- ('33', 'Lampki <span class="pl">FUEL TRANSFER</span> — pompa przetłaczająca pracuje na pustym zbiorniku'),
- ('16', 'Zasilanie radia <span class="pl">RADIO POWER</span> (dla radiooperatora)'),
- ('18', 'Gniazdo użytkowe (kombinezony grzewcze) i odladzanie śmigieł <span class="pl">PROP ANTI-ICER</span>'), ('19', 'Opornik odladzania śmigieł — ile alkoholu'),
- ('35', 'Przetwornica prądu zmiennego <span class="pl">INVERTER</span> — bez niej przyrządy elektryczne pilotów stoją'),
- ('20', 'Wybór przetwornicy <span class="pl">MAIN / SPARE</span> (górny przełącznik INVERTER)'),
- ('36', 'Zbiorniki skrzydeł L, P <span class="pl">MANUAL / OFF / AUTOMATIC</span> (MANUAL na sprężynie)'),
- ('34', 'Zasilanie śmigieł L, P <span class="pl">PROP POWER</span> — bez niego skok łopat stoi'),
- ('21', 'Zapłon agregatu <span class="pl">APU IGN</span>'), ('37', 'Oświetlenie przedziałów <span class="pl">FULL / DIM / RED / OFF</span>'),
- ('A–C', 'Skrzynka <span class="pl">PANEL LIGHTS</span> nad stanowiskiem: gałki A, B, C zapalają i ściemniają świetlówki nad ENGINE CONTROLS, ELECTRICAL PANEL i ENGINE INSTRUMENTS (potrzebna szyna i obwód G14); nocą włącz je przed rozruchem'),
- ('22', 'Wyłączniki obwodów G1–G14 (górny rząd), D1–D10 (dolny) — patrz III, „Bezpieczniki”'),
+ ('1, 7', 'Rozruszniki L, P <span class="pl">STARTER – MESH</span> — trzymaj (kręcenie i sprzęgnięcie)'),
+ ('2, 6', 'Cewka rozruchowa L, P <span class="pl">BOOSTER</span> — trzymana pomaga silnikowi zaskoczyć'),
+ ('3, 5', 'Pompki rozruchowe L, P <span class="pl">PRIMER</span> — trzymaj 1–2 s; za długo = silnik zalany'),
+ (4, 'Rozrzedzanie oleju paliwem L, P <span class="pl">OIL DILUTION</span> (pod osłonkami) — trzymaj krótko, obwód L2'),
+ ('8, 9, 24, 25', 'Amperomierze: prądnica lewa (8), agregat (9), akumulatory (24, + ładowanie / − rozładowanie), prądnica prawa (25); prądnice 0–300 A'),
+ (23, 'Woltomierz — co mierzy, wybierasz przełącznikiem 14'),
+ ('10, 26', 'Klapy osłon silników L, P <span class="pl">COWL FLAP</span> (CLOSE / OFF / OPEN; ruch ok. 12 s, OFF zatrzymuje)'),
+ (11, 'Lampka <span class="pl">POWER ON</span> — jest prąd na szynie'),
+ ('12, 13, 27', 'Prądnice do szyny: agregat <span class="pl">AUX. GEN.</span> (12), <span class="pl">LEFT GEN.</span> (13), <span class="pl">RIGHT GEN.</span> (27)'),
+ (14, 'Wybór woltomierza <span class="pl">VOLTMETER SELECTOR</span>: <span class="pl">OFF / LEFT GEN. / RIGHT GEN. / BATTERY / AUX. GEN. / MAIN BUS</span> (w dół = szyna główna)'),
+ (15, 'Lampki <span class="pl">FUEL TRANSFER</span> — pompa przetłaczająca pracuje na pustym zbiorniku'),
+ (16, 'Gniazdo <span class="pl">UTILITY</span> — kombinezony grzewcze i lampy (15 A)'),
+ (17, 'Odladzacze gumowe skrzydeł <span class="pl">DE-ICER</span>'),
+ ('18, 33', 'Zbiorniki skrzydeł L, P <span class="pl">WING TANK</span>: <span class="pl">MANUAL / OFF / AUTOMATIC</span> (MANUAL na sprężynie); AUTOMATIC rusza przy 175 gal i dolewa do pełna'),
+ (19, 'Odladzanie śmigieł <span class="pl">ANTI-ICER</span> (alkohol); OFF = wyłączone'),
+ (20, 'Oświetlenie przedziałów <span class="pl">FLOODLIGHT</span>: <span class="pl">FULL / DIM / RED / OFF</span> (pokrętło przełącza tryb)'),
+ (21, 'Zapłon agregatu <span class="pl">AUX. IGNITION</span>'),
+ (22, 'Wyłączniki obwodów: górny rząd U1–U11, dolny L1–L11 — patrz III, „Obwody”'),
+ (28, 'Akumulatory <span class="pl">POWER BATTERY / AUX. BATTERY</span> — wspólna klamra'),
+ (29, 'Wyłączniki szyny <span class="pl">MAIN BUS</span> 1–12 (od lewej) — patrz III'),
+ (30, 'Przetwornica prądu zmiennego <span class="pl">INVERTER</span> — bez niej przyrządy elektryczne pilotów stoją; po awarii 10 s OFF i znów ON'),
+ (31, 'Grzałka oleju agregatu <span class="pl">AUX. POWER OIL HEATER</span>'),
+ (32, 'Zasilanie zmiany skoku śmigieł <span class="pl">PROPELLER POWER</span> L, P — bez niego skok łopat stoi'),
+ (34, 'Ręczny start pompy dolewającej <span class="pl">TRANSFER PUMP STARTER</span> (wraca do środka)'),
+ (35, 'Podświetlenie tablicy <span class="pl">PANEL LIGHT</span> — lampki pod daszkami'),
+ (36, 'Zrzut paliwa <span class="pl">FUEL JETTISON</span> — dwa przełączniki pod białymi osłonkami: lewy zbiornik środkowy, prawy tylny'),
+ ('A–C', 'Skrzynka <span class="pl">PANEL LIGHTS</span> nad stanowiskiem: gałki zapalają i ściemniają świetlówki nad ENGINE CONTROLS, ELECTRICAL PANEL i ENGINE INSTRUMENTS (obwód U3); nocą włącz je przed rozruchem'),
 ]
-add(f'<h2 style="margin-top:0">Rys. 2 — tablica przełączników: objaśnienia</h2>{tab(L2, "7.6pt")}')
+add(f'<h2 style="margin-top:0">Rys. 2 — tablica elektryczna: objaśnienia</h2>{tab(L2, "7.6pt")}')
 
 # --- rys 3 przyrządy ---
 ins = [('PIV_FE_INST_1a_needle_L', '1', -60, 0), ('PIV_FE_INST_2_needle_1', 2, -50, -50), ('PIV_FE_INST_3_needle_1', 3, -50, -50),
@@ -165,34 +171,39 @@ add("""
 <table>
 <tr><th>Zbiornik</th><th>US gal</th><th>Uwagi</th></tr>
 <tr><td>skrzydło L / P</td><td>252 / 252</td><td>eksploatacyjne — z nich normalnie piją silniki</td></tr>
-<tr><td>kadłub przedni</td><td>273</td><td>z niego pije też agregat</td></tr>
+<tr><td>kadłub przedni</td><td>274</td><td>z niego pije też agregat</td></tr>
 <tr><td>kadłub środkowy</td><td>553</td><td></td></tr>
-<tr><td>kadłub tylny</td><td>1372</td><td></td></tr>
+<tr><td>kadłub tylny</td><td>572</td><td></td></tr>
 <tr><td>komora bombowa</td><td>—</td><td>brak zbiornika: BOMB BAY TANK = silnik bez paliwa</td></tr>
 </table>
 <p>Paliwo tankowane jest najpierw do skrzydeł, potem do kadłuba od przodu. Zawór silnika (26-5) na <span class="pl">SERVICE TANK</span> — silnik pije ze swojego skrzydła.
 Na <span class="pl">HULL TANK</span> — prosto z kadłubowego wybranego zaworem 26-2 (pompa przetłaczająca podaje ok. 17,5 psi).</p>
-<p><b>Dolewanie skrzydeł:</b> przełącznik 28-36 na <span class="pl">AUTOMATIC</span> — gdy w skrzydle spadnie poniżej 175 gal, pompa przetłaczająca dolewa
-z wybranego zbiornika kadłubowego (ok. 20 gal/min) aż do pełna. <span class="pl">MANUAL</span> (trzymasz) dolewa od razu. Pompy potrzebują szyny 15-3.</p>
-<div class="note warn"><b class="t">POMPA NA SUCHO</b>Gdy wybrany zbiornik kadłubowy jest pusty, a pompa przetłaczająca pracuje, zapala się czerwona lampka 28-33.
+<p><b>Dolewanie skrzydeł:</b> przełączniki 18 i 33 (WING TANK) na <span class="pl">AUTOMATIC</span> — gdy w skrzydle spadnie poniżej 175 gal, pompa przetłaczająca dolewa
+z wybranego zbiornika kadłubowego (ok. 20 gal/min) aż do pełna. <span class="pl">MANUAL</span> (trzymasz) dolewa od razu, tak samo 34. Pompy potrzebują obwodu L3.</p>
+<div class="note warn"><b class="t">POMPA NA SUCHO</b>Gdy wybrany zbiornik kadłubowy jest pusty, a pompa przetłaczająca pracuje, zapalają się czerwone lampki 15.
 Masz <b>5 minut</b> na przełączenie 26-2 na inny zbiornik — potem pompa się pali. Po awarii jednej pompy zawór krzyżowy (26-6 CROSSOVER) daje obu stronom drugą.</div>
-<p><b>Ciśnienie paliwa</b> daje pompa napędzana przez silnik (ok. 17 psi). Booster w skrzydle (28-4) pomaga: NORMAL ok. 9 psi, EMERGENCY ok. 17 psi.
-Booster działa tylko na SERVICE TANK i potrzebuje szyny 15-6 oraz wyłączników pilotów 25-2/25-3.</p>
-<h2>Silnik R-2600 i chłodzenie</h2>
+<p><b>Ciśnienie paliwa</b> daje pompa napędzana przez silnik (ok. 17 psi). Gdy padnie, przestaw zawór silnika (26-5) na <span class="pl">HULL TANK</span>:
+paliwo poda pompa przetłaczająca z wybranego zbiornika kadłubowego. Pomp „booster” w skrzydłach PBM-3D nie ma; <span class="pl">BOOSTER</span> (2, 6) to cewka rozruchowa.</p>
+<p><b>Zbiorniki są samouszczelniające.</b> Przed walką możesz pociągnąć rączkę <span class="pl">CO₂</span> pod tablicą: zalewa przedziały zbiorników kadłubowych i zmniejsza ryzyko pożaru
+(ognia nie gasi, w skrzydłach nie działa).</p>
+""")
+add("""
+<h2 style="margin-top:0">Silnik R-2600 i chłodzenie</h2>
 <ul style="padding-left:5mm;margin:.5mm 0 1.5mm">
 <li>Mieszanka <span class="pl">AUTO LEAN</span>: o 15% mniej paliwa, o 12% goręcej w głowicach, 3% mniej mocy. Do startu, wodowania i dużej mocy — RICH.</li>
-<li>Sprężarka <span class="pl">HIGH</span>: wyższe ładowanie na wysokości, ale zabiera moc. Nisko łatwo przekroczyć <b>56 inHg</b> — detonacja niszczy silnik.</li>
+<li>Sprężarka <span class="pl">HIGH</span>: wyższe ładowanie na wysokości, ale zabiera moc. Nisko łatwo przekroczyć <b>52 inHg</b> — detonacja niszczy silnik.</li>
 <li>Powietrze <span class="pl">ALTERNATE</span>: 5% mniej mocy, usuwa lód z gaźnika. Lód rośnie przy temp. gaźnika −8…+10 °C i niepełnej przepustnicy.</li>
 <li>Osłony silników: otwarte chłodzą głowice, ale dodają opór. Trzymaj CHT ok. <b>175–215 °C</b>; na wodzie i przy rozbiegu otwarte.</li>
-<li>Klapy chłodnic oleju: AUTO trzyma ok. 75 °C.</li>
-<li>Zimny olej (&lt; 45 °C) daje za wysokie ciśnienie oleju. Ponad 100 psi — rozgrzewaj na 1000–1200 obr/min albo krótko rozrzedź (28-3/5).
+<li>Chłodnice oleju trzymają ok. 75 °C same, póki skrzydło ma prąd (MAIN BUS 8 i 9).</li>
+<li><b>Limity czasu:</b> moc startowa (49 inHg / 2800) najwyżej 5 min — dalej moc spada, a po 5 min silnik się zaciera; 40,5 / 2600 kolejne 5 min; bez limitu dopiero 38,5 / 2400. Głowice 218–235 °C najwyżej godzinę.</li>
+<li>Zimny olej (&lt; 45 °C) daje za wysokie ciśnienie oleju. Ponad 100 psi — rozgrzewaj na 1000–1200 obr/min albo krótko rozrzedź (4).
 Rozrzedzony olej ma niższe ciśnienie; <b>poniżej 25 psi silnik się zużywa</b>. Paliwo odparowuje z oleju po rozgrzaniu (&gt; 50 °C).</li>
 </ul>
 """)
 add("""
 <h2 style="margin-top:0">Prąd 24 V</h2>
-<p>Źródła: dwie prądnice po ok. 300 A (ładują powyżej 1300 obr/min silnika, potrzebują <b>pola</b> 13/30 i <b>włącznika</b> 14/31), agregat ok. 100 A
-(12 <span class="pl">AUX GEN</span>) i akumulator 34 Ah (29 <span class="pl">BATTERY</span>). Normalnie szyna ma 28 V. Gdy odbiorniki biorą więcej, niż dają prądnice,
+<p>Źródła: dwie prądnice po ok. 300 A (<span class="pl">LEFT</span> 13 i <span class="pl">RIGHT GEN.</span> 27, ładują powyżej 1300 obr/min silnika), agregat ok. 100 A
+(12 <span class="pl">AUX. GEN.</span>) i akumulatory (28). Normalnie szyna ma 28 V. Gdy odbiorniki biorą więcej, niż dają prądnice,
 akumulator dokłada, napięcie spada do ok. 25,5 V, a akumulator się rozładowuje. Bez źródeł i bez akumulatora szyna gaśnie.</p>
 <table>
 <tr><th>Napięcie</th><th>Co działa</th></tr>
@@ -204,45 +215,43 @@ akumulator dokłada, napięcie spada do ok. 25,5 V, a akumulator się rozładowu
 <table style="font-size:7.6pt">
 <tr><td>rozrusznik</td><td>300 A</td><td>silnik klap (pilot)</td><td>60 A</td></tr>
 <tr><td>nadajnik GO-9 (przy kluczu)</td><td>do ok. 55 A</td><td>radar (z nadajnikiem i anteną)</td><td>ok. 50 A</td></tr>
-<tr><td>ogrzewanie szyb (piloci)</td><td>40 A</td><td>reflektory lądowania</td><td>2 × 20 A</td></tr>
+<tr><td>kuchenka (na palnik)</td><td>do 22 A</td><td>reflektory lądowania</td><td>2 × 20 A</td></tr>
 <tr><td>przetwornica</td><td>20 A</td><td>osłony silników w ruchu</td><td>15 A każda</td></tr>
 </table>
-<p>Rozruch na samym akumulatorze jest możliwy, ale go drenuje — lepiej uruchomić agregat (IV-B).</p>
+<p>W PBM-3D rozruszniki wymagają agregatu: z samych akumulatorów silnik się nie obróci (IV-B).</p>
 <h2>Przetwornica</h2>
 <p>Prąd zmienny dla przyrządów elektrycznych pilotów (zakrętomierze, kompasy zdalne, wysokościomierz radiowy, termometr, wskaźnik klap)
-daje przetwornica 28-35 <span class="pl">INVERTER</span>. Gdy główna padnie, przełącz 28-20 na <span class="pl">SPARE</span>.</p>
+daje przetwornica 30 <span class="pl">INVERTER</span> (obwód U11). Zapasowej nie ma: po awarii daj <span class="pl">OFF</span> na 10 s i znów <span class="pl">ON</span>.</p>
 <h2>Agregat prądotwórczy</h2>
 <p>Mały silnik benzynowy pod sufitem przedziału oficerskiego (za dźwigarem), pije z przedniego zbiornika kadłubowego. Na zimno zaskakuje mniej więcej co drugie
 pociągnięcie linki, na ciepło prawie za każdym razem.</p>
 <h2>Śmigła</h2>
-<p>Skok łopat Curtiss Electric zmieniają silniczki elektryczne: bez 28-34 <span class="pl">PROP POWER</span> skok zamarza, regulator obrotów pilotów nie działa,
+<p>Skok łopat Curtiss Electric zmieniają silniczki elektryczne: bez 32 <span class="pl">PROPELLER POWER</span> (obwód L7) skok zamarza, regulator obrotów pilotów nie działa,
 chorągiewka też nie.</p>
 """)
 
 add("""
-<h2 style="margin-top:0">Bezpieczniki 28-22</h2>
-<table style="font-size:7.2pt">
-<tr><td>G1 przetwornica</td><td>G2 silniki osłon</td><td>G3 rozruszniki</td></tr>
-<tr><td>G4 akumulatory</td><td>G5 silnik klap</td><td>G6 prądnica agregatu</td></tr>
-<tr><td>G7 przód kadłuba: nagrzewnica, wentylatory, wieżyczka dziobowa</td><td>G8 skok śmigieł</td><td>G9 pompy przetłaczające</td></tr>
-<tr><td>G10 paliwomierze i lampki paliwa</td><td>G11 przyrządy pilotów</td><td>G12 radio i nadajniki</td></tr>
-<tr><td>G13 zrzut flar</td><td>G14 lampy tablicy mechanika i nawigatora</td><td>D1 tablica pilotów, UV</td></tr>
-<tr><td>D2 oświetlenie przedziałów</td><td>D3 reflektory lądowania</td><td>D4 / D5 skrzydło L / P</td></tr>
-<tr><td>D6 tył kadłuba: wieżyczki, kuchenka</td><td>D7 kompas nawigatora</td><td><i>D8–D10 rezerwa</i></td></tr>
-</table>
-<p>Wybity bezpiecznik stoi w dole (<span class="pl">OFF</span>) i odcina swoje urządzenia — przełączniki za nim nie działają, choć stoją na ON.
-Wybija w locie (zwarcie, co kilkanaście–kilkadziesiąt minut) i gdy rozrusznik kręci ponad 40 s. <b>Odczekaj ok. 20 s</b> i wciśnij — za wcześnie wyskoczy znowu.</p>
+<h2 style="margin-top:0">Wyłączniki szyny i obwody</h2>
+<p><b>MAIN BUS (29)</b>, od lewej: 1 wieżyczka dziobowa, 2 grzbietowa, 3 ogonowa, 4 kuchenka, 5 radar, 6 przód kadłuba (tablica bomb, nagrzewnica, wentylatory),
+7 tył kadłuba (flary), 8 i 9 skrzydła (klapy osłon, chłodnice, odladzacze), 10 <span class="pl">RADIO POWER</span>, 11 nadajnik GO-9, 12 akumulatory do szyny.</p>
+<p><b>Obwody (22).</b> Górny rząd: <b>U1</b> paliwomierze, <b>U2</b> przyrządy pilotów, <b>U3</b> oświetlenie tablic, <b>U4</b> klapy skrzydeł, <b>U5, U6</b> reflektory lądowania,
+<b>U7</b> oświetlenie przedziałów, <b>U8</b> światła zewnętrzne, <b>U9</b> flary, <b>U10</b> celownik i P.D.I., <b>U11</b> przetwornica.
+Dolny rząd: <b>L1</b> rozruszniki, <b>L2</b> rozrzedzanie oleju, <b>L3</b> pompy przetłaczające, <b>L4, L5</b> klapy osłon, <b>L6</b> prądnica agregatu, <b>L7</b> zmiana skoku śmigieł,
+<b>L8</b> interkom i ATA, <b>L9</b> IFF, <b>L10</b> kompas zdalny nawigatora, <b>L11</b> Pitot, wycieraczki i gniazda.</p>
+<p>Wybity obwód stoi w dole (<span class="pl">OFF</span>) i odcina swoje urządzenia — przełączniki za nim nie działają, choć stoją na ON.
+Wybija w locie (zwarcie, co kilkanaście–kilkadziesiąt minut) i gdy rozrusznik kręci ponad 40 s (L1). <b>Odczekaj ok. 20 s</b> i wciśnij — za wcześnie wyskoczy znowu.
+Podpisy większości tabliczek nie są czytelne: funkcję podaje podpowiedź przy kursorze.</p>
 <h2>Nagrzewnica, wentylacja, kabina</h2>
-<p>Nagrzewnica dziobowa pali benzynę ze skrzydła P (ok. 1,5 gal/h): zawór 26-1 ON, szyna 7 ON, po ok. 25 s meldunek <i>„nagrzewnica się zapaliła”</i>.
-<b>Najpierw wentylatory (szyna 9)</b> — bez dmuchawy wymiennik się przegrzewa, wyłącznik termiczny ją gasi (kasowanie: szyna 7 OFF i ON), czasem zapala się
-kadłub przy radiu. Wysoko robi się zimno (poniżej 5 °C załoga marznie — nagrzewnica albo gniazdo 28-18 dla kombinezonów grzewczych); bez wentylacji duszno.
-Kuchenka (szyna 12, 30 A) — po 8 min gorący posiłek.</p>
+<p>Nagrzewnica dziobowa pali benzynę ze skrzydła P (ok. 1,5 gal/h): zawór 26-1 ON i <b>MAIN BUS 6</b> ON, po ok. 25 s meldunek <i>„nagrzewnica się zapaliła”</i>.
+Gdy wymiennik się przegrzeje, wyłącznik termiczny ją gasi (kasowanie: MAIN BUS 6 OFF i ON); czasem zapala się kadłub przy radiu.
+Poniżej 5 °C załoga marznie — nagrzewnica albo gniazdo UTILITY (16) dla kombinezonów grzewczych; bez wentylacji duszno.
+Ciepłe powietrze zdejmuje też szron z szyb przez wywietrznik na prawej burcie pilotów. Kuchenka (MAIN BUS 4, do 22 A na palnik) — po 8 min gorący posiłek.</p>
 <h3>Usterki tych instalacji</h3>
 <table style="font-size:7.5pt">
 <tr><th>Usterka</th><th>Dlaczego</th><th>Co robisz</th></tr>
-<tr><td>Bezpiecznik wybity (meldunek z numerem)</td><td>zwarcie, za długi rozruch</td><td>odczekać 20 s, wcisnąć 28-22 (G/D numer)</td></tr>
-<tr><td>Nagrzewnica przegrzana</td><td>szyna 9 (wentylatory) OFF</td><td>szyna 9 ON, potem szyna 7 OFF i ON</td></tr>
-<tr><td>Olej rozrzedzony</td><td>za długo trzymane 28-3/5</td><td>mała moc, aż olej się rozgrzeje i paliwo odparuje</td></tr>
+<tr><td>Obwód wybity (meldunek z numerem)</td><td>zwarcie, za długi rozruch</td><td>odczekać 20 s, wcisnąć wyłącznik (22, U/L numer)</td></tr>
+<tr><td>Nagrzewnica przegrzana</td><td>wymiennik się przegrzał</td><td>MAIN BUS 6 OFF i ON</td></tr>
+<tr><td>Olej rozrzedzony</td><td>za długo trzymane 4</td><td>mała moc, aż olej się rozgrzeje i paliwo odparuje</td></tr>
 </table>
 """)
 
@@ -252,30 +261,29 @@ add("""
 <p>Misja zaczyna się z <b>zimnego samolotu</b>: wszystko OFF, zawory zamknięte, mieszanki CUT-OFF. Wiersz <b>TY</b> prowadzi krok po kroku. <span class="key">F9</span> — znów zimny.</p>
 <h2>A. Przed rozruchem</h2>
 <ol class="chk">
-<li>Wszystkie wyłączniki szyny OFF, potem <span class="pl">BATTERY</span> (29) — ON. Lampka 28 świeci. Woltomierz (32 na BATTERY) — ok. 24–25 V.</li>
-<li>Wyłączniki szyny 15: 1–6 ON ; 10 radar, 11 nadajniki i <span class="pl">RADIO POWER</span> (16) — ON.</li>
-<li>Osłony (10/27) <span class="pl">OPEN</span>, chłodnice (11/26) <span class="pl">AUTO</span>. Zawory silników (26-5) — <span class="pl">HULL TANK</span> (do rozruchu); 26-2 — <span class="pl">FORWARD</span>; krzyżowy — OFF; spust — OFF.</li>
-<li>Zbiorniki skrzydeł (36) — <span class="pl">AUTOMATIC</span>; <span class="pl">PROP POWER</span> (34), <span class="pl">INVERTER</span> (35), termometry 27-4/17/11 — ON.</li>
+<li>Akumulatory (28) — ON, <b>MAIN BUS 12</b> — ON: świeci <span class="pl">POWER ON</span> (11). Woltomierz (23, selektor 14 na BATTERY) — ok. 24–25 V.</li>
+<li>Osłony (10/26) <span class="pl">OPEN</span>. Zawory silników (26-5) — <span class="pl">HULL TANK</span> (do rozruchu); 26-2 — <span class="pl">FORWARD</span>; krzyżowy — OFF; spust — OFF.</li>
+<li><span class="pl">WING TANK</span> (18, 33) — <span class="pl">AUTOMATIC</span>; <span class="pl">PROPELLER POWER</span> (32), termometry 27-4/17/11 — ON.</li>
 <li>Powietrze (24-1) <span class="pl">DIRECT</span>, sprężarka (24-3) <span class="pl">LOW</span>.</li>
 </ol>
-<h2>B. Agregat (konieczny: z akumulatorów silnik nie ruszy; włącz go zaraz po BATTERY)</h2>
+<h2>B. Agregat (konieczny: z akumulatorów silnik nie ruszy; włącz go zaraz po A)</h2>
 <ol class="chk">
-<li>Zapłon agregatu 28-21 — ON; paliwo agregatu 26-4 — ON.</li>
-<li>Idź do przedziału oficerskiego za dźwigarem (agregat pod sufitem) i <b>pociągnij linkę</b> rozrusznika. Meldunek: <i>„Agregat zaskoczył”</i>. Jeśli nie — ciągnij jeszcze raz.</li>
-<li>Wróć: <span class="pl">AUX GEN</span> (12) — ON. Amperomierz 9 pokazuje prąd agregatu.</li>
+<li><span class="pl">AUX. IGNITION</span> (21) — ON; paliwo agregatu 26-4 — ON.</li>
+<li>Idź do przedziału oficerskiego za dźwigarem (agregat pod sufitem) i <b>pociągnij linkę</b> rozrusznika (50–85 % szans). Meldunek: <i>„Agregat zaskoczył”</i>. Jeśli nie — ciągnij jeszcze raz.</li>
+<li>Wróć: <span class="pl">AUX. GEN.</span> (12) — ON, potem reszta <span class="pl">MAIN BUS</span> (29): 10 radio, 5 radar i pozostałe potrzebne. Amperomierz 9 pokazuje prąd agregatu.</li>
 </ol>
 <h2>C. Rozruch silnika (po kolei: L, potem P)</h2>
 <ol class="chk">
 <li>Pilot: zapłon <span class="pl">BOTH</span>, chorągiewka NORMAL, przepustnica lekko otwarta. Pilot woła: <i>„Rozruch lewego”</i>.</li>
 <li>Mieszanka L (24-2) — <span class="pl">IDLE CUT-OFF</span>.</li>
-<li>Pompka L (28-2) — trzymaj <b>1–2 s</b>. Za długo = zalany.</li>
-<li>Rozrusznik L (28-1) — <b>trzymaj</b>, aż silnik zaskoczy (obroty 6 skaczą, meldunek <i>„lewy zaskoczył”</i>).</li>
-<li>Od razu mieszanka L — <span class="pl">AUTO RICH</span>, zawór 26-5 — <span class="pl">SERVICE TANK</span>, booster (28-4) — <span class="pl">NORMAL</span>. Na IDLE CUT-OFF silnik pracuje tylko chwilę, na paliwie z pompki.</li>
+<li><span class="pl">PRIMER</span> L (3) — trzymaj <b>1–2 s</b>. Za długo = zalany.</li>
+<li><span class="pl">STARTER</span> L (1) — <b>trzymaj</b>, aż silnik zaskoczy (obroty 6 skaczą, meldunek <i>„lewy zaskoczył”</i>); <span class="pl">BOOSTER</span> (2) trzymany pomaga.</li>
+<li>Od razu mieszanka L — <span class="pl">AUTO RICH</span>, zawór 26-5 — <span class="pl">SERVICE TANK</span>. Na IDLE CUT-OFF silnik pracuje tylko chwilę, na paliwie z pompki.</li>
 <li>Ciśnienie oleju (2) rośnie w ciągu kilku sekund. Brak — zatrzymaj silnik.</li>
-<li>Pole i prądnica L (13, 14) — ON; amperomierz 8 ładuje powyżej 1300 obr/min.</li>
-<li>To samo dla P: 24-2, 28-6, 28-7, 26-5, 28-4, potem 30, 31.</li>
+<li>Prądnica <span class="pl">LEFT GEN.</span> (13) — ON; amperomierz 8 ładuje powyżej 1300 obr/min. <span class="pl">INVERTER</span> (30) — ON.</li>
+<li>To samo dla P: 24-2, 5, 7, 6, 26-5, potem 27 (RIGHT GEN.).</li>
 </ol>
-<div class="note"><b class="t">NIE ZASKOCZYŁ?</b>Sprawdź: zapłon u pilotów, zawór 26-5 (nie OFF, nie BOMB BAY), ciśnienie paliwa, napięcie i czy AUX GEN jest ON.
+<div class="note"><b class="t">NIE ZASKOCZYŁ?</b>Sprawdź: zapłon u pilotów, zawór 26-5 (nie OFF, nie BOMB BAY), ciśnienie paliwa, napięcie i czy agregat (12) jest ON.
 Zalany (za długa pompka) — odczekaj kilkanaście sekund i kręć bez pompki. Śmigło w chorągiewce — pilot musi dać NORMAL.</div>
 """)
 add("""
@@ -283,8 +291,8 @@ add("""
 <ul class="chk">
 <li>Mieszanka <span class="pl">AUTO RICH</span>, sprężarka <span class="pl">LOW</span>, powietrze <span class="pl">DIRECT</span>.</li>
 <li>Osłony <span class="pl">OPEN</span> (na wodzie silniki słabo się chłodzą).</li>
-<li>Boostery <span class="pl">NORMAL</span>, zawory <span class="pl">SERVICE TANK</span>, zbiorniki skrzydeł <span class="pl">AUTOMATIC</span>.</li>
-<li>Agregat może zostać, gdy prądnice ładują — wyłącz go (12 OFF, 21 OFF, 26-4 OFF).</li>
+<li>Zawory <span class="pl">SERVICE TANK</span>, zbiorniki skrzydeł <span class="pl">AUTOMATIC</span>.</li>
+<li>Agregat może zostać, gdy prądnice ładują — wyłącz go (12 OFF, 21 OFF, 26-4 OFF). Moc startowa najwyżej 5 min.</li>
 <li>Do pilota: <i>„Mechanik gotów”</i>. W rozbiegu patrz na ładowanie (3): nie więcej niż <b>49 inHg</b>; CHT i olej.</li>
 </ul>
 <h2>E. Wznoszenie i przelot</h2>
@@ -292,22 +300,22 @@ add("""
 <li>Po starcie osłony stopniowo do zamknięcia (<span class="pl">CLOSE</span>, potem <span class="pl">OFF</span>), trzymaj CHT <b>175–215 °C</b>.</li>
 <li>W przelocie można dać <span class="pl">AUTO LEAN</span> — mniej paliwa, ale pilnuj CHT (+12%).</li>
 <li>Sprężarka <span class="pl">HIGH</span> tylko powyżej 11 500 ft; schodząc niżej — <span class="pl">LOW</span>.</li>
-<li>Paliwo: kadłub zużywaj od przodu — <span class="pl">FORWARD</span>, potem <span class="pl">CENTER</span>, potem <span class="pl">AFT</span> (26-2). Patrz na poziom (27-22) i lampki 33.</li>
+<li>Paliwo: kadłub zużywaj od przodu — <span class="pl">FORWARD</span>, potem <span class="pl">CENTER</span>, potem <span class="pl">AFT</span> (26-2). Patrz na poziom (27-22) i lampki 15.</li>
 <li>Co kilkanaście minut meldunek do pilota: olej, CHT, paliwo (ile galonów zostało), prąd.</li>
-<li>Prośby o prąd: radio — 28-16 <span class="pl">RADIO POWER</span> i szyna 15-11; radar — szyna 15-10.</li>
+<li>Prośby o prąd: radio — MAIN BUS 10 (<span class="pl">RADIO POWER</span>) i 11; radar — MAIN BUS 5.</li>
 <li>Gdy temp. gaźnika (10) spada poniżej ok. 10 °C przy niepełnej mocy, a ładowanie spada samo — lód: powietrze <span class="pl">ALTERNATE</span>.</li>
 </ol>
 <h2>F. Przed wodowaniem (wg instrukcji)</h2>
 <ul class="chk">
 <li>Osłony zamknięte.</li><li>Mieszanka <span class="pl">AUTO RICH</span>.</li><li>Sprężarka <span class="pl">LOW</span>.</li><li>Powietrze <span class="pl">DIRECT</span>.</li>
-<li>Zawory silników <span class="pl">SERVICE TANK</span>.</li><li>Boostery <span class="pl">NORMAL</span>.</li>
+<li>Zawory silników <span class="pl">SERVICE TANK</span>.</li>
 <li>Do pilota: <i>„Mechanik gotów do wodowania”</i>.</li>
 </ul>
 <h2>G. Zatrzymanie silników</h2>
 <ol class="chk">
 <li>Osłony <span class="pl">OPEN</span>, mieszanka RICH, 600–800 obr/min, aż CHT ≤ 150 °C.</li>
 <li>Mieszanka <span class="pl">IDLE CUT-OFF</span> — silnik gaśnie. Pilot: zapłon OFF.</li>
-<li>Boostery OFF, prądnice OFF, na koniec <span class="pl">BATTERY</span> OFF.</li>
+<li>Prądnice OFF, MAIN BUS OFF, na koniec akumulatory (28) OFF.</li>
 </ol>
 """)
 
@@ -319,11 +327,11 @@ na przyrządach i w meldunku.</p>
 <table style="font-size:7.5pt">
 <tr><th>Awaria</th><th>Objaw</th><th>Co robisz</th></tr>
 <tr><td>Wyciek oleju L/P</td><td>ciśnienie oleju spada, temperatura rośnie</td><td>od razu do pilota: zdjąć moc, chorągiewka, zapłon OFF. Ok. 1 min bez oleju = zatarcie</td></tr>
-<tr><td>Pompa paliwa silnika L/P</td><td>ciśnienie paliwa &lt; 10 psi, silnik się dławi</td><td>booster (28-4) <span class="pl">EMERGENCY</span>, zawór na SERVICE TANK</td></tr>
-<tr><td>Prądnica L/P</td><td>amperomierz 8/25 na zero</td><td>druga wystarcza; wyłącz zbędne; agregat. Obie — tylko akumulator</td></tr>
+<tr><td>Pompa paliwa silnika L/P</td><td>ciśnienie paliwa &lt; 10 psi, silnik się dławi</td><td>zawór silnika (26-5) na <span class="pl">HULL TANK</span> — paliwo poda pompa przetłaczająca</td></tr>
+<tr><td>Prądnica L/P</td><td>amperomierz 8 / 25 na zero</td><td>druga wystarcza; wyłącz zbędne; agregat. Obie — tylko akumulator</td></tr>
 <tr><td>Pompa przetłaczająca L/P</td><td>skrzydło nie jest dolewane</td><td>zawór krzyżowy 26-6 <span class="pl">CROSSOVER</span></td></tr>
 <tr><td>Wyciek paliwa</td><td>meldunek: <i>„cieknie zbiornik kadłubowy X”</i>, ok. 80 gal/h</td><td>pal z niego: 26-5 <span class="pl">HULL TANK</span> i 26-2 na ten zbiornik; meldunek do pilota o skróceniu lotu</td></tr>
-<tr><td>Przetwornica główna</td><td>przyrządy elektryczne pilotów i kompasy stoją</td><td>28-20 <span class="pl">SPARE</span></td></tr>
+<tr><td>Przetwornica główna</td><td>przyrządy elektryczne pilotów i kompasy stoją</td><td>30 <span class="pl">INVERTER</span> na OFF na 10 s, potem ON</td></tr>
 <tr><td>Pompa podciśnienia</td><td>horyzonty pilotów dryfują</td><td>zawiadomić pilotów</td></tr>
 <tr><td>Regulator / iskrownik / klapy</td><td>meldunek, obroty, zapłon</td><td>to sprawa pilotów (podręcznik Nr 1)</td></tr>
 </table>
@@ -331,14 +339,14 @@ na przyrządach i w meldunku.</p>
 <table style="font-size:7.5pt">
 <tr><th>Usterka</th><th>Dlaczego</th><th>Co robisz</th></tr>
 <tr><td>Przegrzanie głowic &gt; 235 °C</td><td>osłony zamknięte, LEAN, duża moc nisko</td><td>osłony OPEN, RICH, poprosić o mniej mocy. Każda minuta ponad 235 °C zużywa silnik</td></tr>
-<tr><td>Detonacja &gt; 56 inHg</td><td>sprężarka HIGH nisko, pełna przepustnica</td><td>sprężarka LOW; meldunek <i>„stuka!”</i></td></tr>
-<tr><td>Nadobroty &gt; 3100 obr/min</td><td>regulator, INC RPM</td><td>pilot: DEC RPM / FIXED PITCH. Przy 3300 ok. 3 min do zatarcia</td></tr>
+<tr><td>Detonacja &gt; 52 inHg</td><td>sprężarka HIGH nisko, pełna przepustnica</td><td>sprężarka LOW; meldunek <i>„stuka!”</i></td></tr>
+<tr><td>Nadobroty &gt; 3100 obr/min</td><td>regulator, INC R.P.M.</td><td>pilot: DEC R.P.M. / MANUAL. Przy 3300 ok. 3 min do zatarcia</td></tr>
 <tr><td>Lód w gaźniku</td><td>wilgoć, temp. gaźnika −8…+10 °C, częściowa moc</td><td>powietrze <span class="pl">ALTERNATE</span>, aż ładowanie wróci</td></tr>
 <tr><td>Silnik zgasł</td><td>meldunek podaje przyczynę</td><td>zapłon (piloci), 26-5 / zbiornik, mieszanka nie CUT-OFF, ciśnienie paliwa; potem rozruch IV-C</td></tr>
-<tr><td>Pompa na sucho (lampka 33)</td><td>pusty zbiornik kadłubowy</td><td>26-2 na następny zbiornik w ciągu 5 min</td></tr>
+<tr><td>Pompa na sucho (lampki 15)</td><td>pusty zbiornik kadłubowy</td><td>26-2 na następny zbiornik w ciągu 5 min</td></tr>
 <tr><td>Spust zostawiony na DRAIN</td><td>ok. 1 gal/min ze skrzydeł</td><td>26-3 OFF</td></tr>
-<tr><td>Śmigło bez prądu</td><td>28-34 OFF, skok stoi</td><td>PROP POWER ON</td></tr>
-<tr><td>Szyna martwa</td><td>BATTERY OFF i prądnice nie dają</td><td>BATTERY ON, pole i prądnice ON, agregat</td></tr>
+<tr><td>Śmigło bez prądu</td><td>32 OFF, skok stoi</td><td>PROPELLER POWER ON</td></tr>
+<tr><td>Szyna martwa</td><td>akumulatory (28) OFF i prądnice nie dają</td><td>akumulatory ON, MAIN BUS 12, prądnice (13, 27) ON, agregat</td></tr>
 <tr><td>Agregat gaśnie</td><td>pusty zbiornik przedni, zapłon OFF</td><td>26-2 / paliwo, ciągnąć linkę</td></tr>
 </table>
 <p style="font-size:7.8pt">Zatartego silnika nie da się uruchomić do końca lotu. <span class="key">F8</span> u prowadzącego test naprawia wszystko.</p>
@@ -348,15 +356,15 @@ add("""<h2>Awarie wymagające mechanika (szczegóły: podręcznik Nr 5)</h2>
 <table style="font-size:7.8pt">
 <tr><th>Objaw</th><th>Co robisz</th></tr>
 <tr><td>Pożar silnika — płomień i dym za gondolą</td><td>zawór paliwa tego silnika (rys. 26) <span class="pl">OFF</span>, osłony <span class="pl">CLOSE</span>; piloci: chorągiewka, zapłon OFF. Gaśnie ok. 45 s po odcięciu paliwa</td></tr>
-<tr><td><i>„Czuć spaleniznę od tablicy”</i></td><td>uszkodzona prądnica ma wzbudzenie ON → <b>wzbudzenie OFF</b> (28-13/30), inaczej po 90 s pożar przy Tobie</td></tr>
+<tr><td><i>„Czuć spaleniznę od tablicy”</i></td><td>uszkodzona prądnica jest włączona → <b>prądnica OFF</b> (13 lub 27), inaczej po 90 s pożar przy Tobie</td></tr>
 <tr><td>Ogień w kadłubie</td><td>gaśnica 2 przy Twoim stanowisku (zdejmij, trzymaj LPM na ogniu)</td></tr>
-<tr><td>Wyciek paliwa w kadłubie</td><td>także rączka <span class="pl">CO₂</span> na płytce pod tablicą — opary się nie zapalą</td></tr>
-<tr><td>Samolot za ciężki (jeden silnik)</td><td>radio: nadajnik OFF; potem zrzut paliwa — płytka pod tablicą, osłonki <span class="pl">JETTISON</span> środkowy / tylny, 40 gal/min każdy</td></tr>
+<tr><td>Wyciek paliwa w kadłubie</td><td>także rączka <span class="pl">CO₂</span> pod tablicą elektryczną — opary się nie zapalą</td></tr>
+<tr><td>Samolot za ciężki (jeden silnik)</td><td>radio: nadajnik OFF; potem zrzut paliwa — <span class="pl">FUEL JETTISON</span> (36) pod białymi osłonkami: lewy środkowy, prawy tylny, 40 gal/min każdy</td></tr>
 <tr><td>Obie pompy przetłaczające padły</td><td>26-6 <span class="pl">CROSSOVER</span>, zbiornik kadłubowy; pomocnik trzyma ręczną pompę paliwa w przejściu (8 gal/min)</td></tr>
 <tr><td>Silnik przerywa co kilka sekund</td><td>woda w paliwie: spust osadnika 26-3 <span class="pl">DRAIN</span> łącznie 25 s, potem OFF</td></tr>
-<tr><td>Lód na skrzydłach (wysoko, w chmurze)</td><td>odladzacze skrzydeł (płytka pod tablicą) ON — ok. 1 min</td></tr>
-<tr><td>Śmigła trzęsą (lód)</td><td>odladzanie śmigieł ON + opornik (alkohol)</td></tr>
-<tr><td>Przyrządy stoją po pożarze przy Tobie</td><td>ogień spalił przetwornicę: 28-20 <span class="pl">SPARE</span></td></tr>
+<tr><td>Lód na skrzydłach (wysoko, w chmurze)</td><td><span class="pl">DE-ICER</span> (17) ON — ok. 1 min</td></tr>
+<tr><td>Śmigła trzęsą (lód)</td><td><span class="pl">ANTI-ICER</span> (19) ON (alkohol)</td></tr>
+<tr><td>Przyrządy stoją po pożarze przy Tobie</td><td>ogień spalił przetwornicę: 30 <span class="pl">INVERTER</span> OFF na 10 s i ON</td></tr>
 </table>
 <div class="note warn"><b class="t">ZRZUT A RADIO</b>Nadawanie w czasie zrzutu paliwa zapala kadłub tylny. Zanim podniesiesz osłonkę — <i>„Radio, nie nadawać, zrzucam paliwo”</i>.</div>
 """)
@@ -373,12 +381,12 @@ add("""
 <tr><td>Napięcie szyny</td><td>28 V · na akumulatorze ok. 25,5 V</td></tr>
 <tr><td>Sprężarka HIGH</td><td>tylko powyżej 11 500 ft · zmiana biegu najwyżej co 5 min</td></tr>
 <tr><td>Pompa przetłaczająca na sucho</td><td>najwyżej 5 min</td></tr>
-<tr><td>Zbiorniki</td><td>skrzydła 2 × 252 · kadłub 273 / 553 / 1372 gal</td></tr>
+<tr><td>Zbiorniki</td><td>skrzydła 2 × 252 · kadłub 274 / 553 / 572 gal</td></tr>
 </table>
 <div class="sec" style="margin-top:3mm">SEKCJA VII</div><h1>Misja patrolowa: zadania mechanika</h1>
 <table>
 <tr><th>Etap</th><th>Mechanik</th></tr>
-<tr><td>Odprawa</td><td>silniki, prąd, paliwo; radio i radar mają zasilanie (28-16, 15-10, 15-11)</td></tr>
+<tr><td>Odprawa</td><td>silniki, prąd, paliwo; radio i radar mają zasilanie (MAIN BUS 10, 11 i 5)</td></tr>
 <tr><td>Patrol</td><td>CHT, olej, zbiorniki kadłubowe od przodu; meldunek o paliwie co kilkanaście minut</td></tr>
 <tr><td>Kontakt</td><td>radio nadaje — prąd musi wytrzymać (nadajnik przy kluczu do ok. 55 A)</td></tr>
 <tr><td>Powrót</td><td>ile paliwa na powrót; wyciek? — skrócić</td></tr>
@@ -392,27 +400,27 @@ add("""
 <div style="font-family:Oswald;font-weight:700;letter-spacing:.2em;text-align:center;font-size:11pt">FLIGHT ENGINEER'S CARD</div>
 <div style="text-align:center;font-size:8pt;margin-bottom:2mm">karta mechanika — wytnij i trzymaj przy klawiaturze</div>
 <table style="font-size:7.8pt">
-<tr><th colspan="2">Rozruch (L: 28-1/2, P: 28-7/6)</th></tr>
-<tr><td>1</td><td>BATTERY ON · agregat + AUX GEN · szyna 1–6 ON · 26-5 HULL</td></tr>
-<tr><td>2</td><td>mieszanka IDLE CUT-OFF · pompka 1–2 s · rozrusznik trzymać</td></tr>
-<tr><td>3</td><td>zaskoczył → AUTO RICH · 26-5 SERVICE · boost NORMAL · olej rośnie · pole + prądnica ON</td></tr>
+<tr><th colspan="2">Rozruch (L: 3, 1, 2 · P: 5, 7, 6)</th></tr>
+<tr><td>1</td><td>akumulatory 28 + MAIN BUS 12 · agregat (21, 26-4, linka) + AUX. GEN. 12 · MAIN BUS · 26-5 HULL</td></tr>
+<tr><td>2</td><td>mieszanka IDLE CUT-OFF · PRIMER 1–2 s · STARTER trzymać (BOOSTER pomaga)</td></tr>
+<tr><td>3</td><td>zaskoczył → AUTO RICH · 26-5 SERVICE · olej rośnie · GEN. 13 / 27 ON · INVERTER 30</td></tr>
 <tr><th colspan="2">Liczby</th></tr>
 <tr><td>CHT</td><td>205 °C, ciągle do 218, start 248</td></tr>
-<tr><td>MP</td><td>start 49 · detonacja &gt; 52 inHg</td></tr>
+<tr><td>MP</td><td>start 49 (maks. 5 min) · detonacja &gt; 52 inHg</td></tr>
 <tr><td>Obroty</td><td>maks. 3100</td></tr>
-<tr><td>Paliwo</td><td>17 psi · skrzydła 252+252 · kadłub 273/553/1372</td></tr>
+<tr><td>Paliwo</td><td>17 psi · skrzydła 252+252 · kadłub 274/553/572</td></tr>
 <tr><td>Prąd</td><td>28 V · rozrusznik ≥ 20 V · przyrządy ≥ 18 V</td></tr>
 <tr><th colspan="2">Szybkie reakcje</th></tr>
-<tr><td>ciśn. paliwa ↓</td><td>booster EMERGENCY</td></tr>
-<tr><td>lampka 33</td><td>26-2 następny zbiornik (5 min)</td></tr>
+<tr><td>ciśn. paliwa ↓</td><td>26-5 HULL TANK</td></tr>
+<tr><td>lampki 15</td><td>26-2 następny zbiornik (5 min)</td></tr>
 <tr><td>cieknie zbiornik X</td><td>26-5 HULL TANK + 26-2 = X</td></tr>
-<tr><td>przyrządy pilotów stoją</td><td>INVERTER 28-35 ON · 28-20 SPARE</td></tr>
+<tr><td>przyrządy pilotów stoją</td><td>INVERTER 30: OFF 10 s, ON</td></tr>
 <tr><td>CHT &gt; 235</td><td>osłony OPEN · RICH · mniej mocy</td></tr>
 <tr><td>„stuka”</td><td>sprężarka LOW</td></tr>
 <tr><td>lód w gaźniku</td><td>ALTERNATE</td></tr>
-<tr><td>radio / radar bez prądu</td><td>28-16 · szyna 11 · szyna 10 · bezpiecznik G12</td></tr>
-<tr><td>„wybiło bezpiecznik”</td><td>20 s, wcisnąć 28-22</td></tr>
-<tr><td>zimno / duszno</td><td>szyna 9, potem 26-1 + szyna 7</td></tr>
+<tr><td>radio / radar bez prądu</td><td>MAIN BUS 10, 11, 5 · obwód L8</td></tr>
+<tr><td>„wybiło obwód”</td><td>20 s, wcisnąć 22</td></tr>
+<tr><td>zimno / duszno</td><td>26-1 + MAIN BUS 6 · UTILITY 16</td></tr>
 <tr><th colspan="2">Klawisze</th></tr>
 <tr><td colspan="2"><span class="key">F</span> fotel · <span class="key">Alt</span> rozglądanie · kółko zoom · <span class="key">F10</span> dane · <span class="key">F12</span> zgłoszenie błędu</td></tr>
 </table></div>

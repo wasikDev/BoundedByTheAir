@@ -62,7 +62,7 @@ Resztę załogi informujesz głosem (Discord). W prawym górnym rogu wiersz <spa
 <tr><td><span class="key">F2</span></td><td>nowa misja (po końcu)</td><td><span class="key">F12</span></td><td>zgłoszenie błędu / notatka</td></tr>
 </table>
 <div class="note warn"><b class="t">UWAGA</b>Radio nie działa bez prądu. Wyłączniki zasilania są u <b>mechanika</b>: zasilanie radia
-<span class="pl">28-16</span> i szyna 11 „nadajniki” <span class="pl">28-15</span>. Zanim zaczniesz — poproś o nie.</div>
+<span class="pl">MAIN BUS 10</span> (RADIO POWER) i <span class="pl">MAIN BUS 11</span> (nadajnik). Zanim zaczniesz — poproś o nie.</div>
 """)
 
 # --- rys 1 przegląd ---
@@ -182,8 +182,8 @@ add("""<h2>Nadajnik GO-9 (rys. 3)</h2>
 
 add("""<div class="sec">SEKCJA III</div><h1>Zasilanie i stacje</h1>
 <h2>Zasilanie</h2>
-<p>Radio działa, gdy mechanik włączy <span class="pl">RADIO POWER</span> (28-16), a napięcie szyny jest powyżej 18 V. Nadajnik GO-9 potrzebuje
-jeszcze szyny 11 „nadajniki” (28-15). Używaj radia przy pracujących prądnicach albo agregacie: na samym akumulatorze też działa,
+<p>Radio działa, gdy mechanik włączy <span class="pl">RADIO POWER</span> (MAIN BUS 10), a napięcie szyny jest powyżej 18 V. Nadajnik GO-9 potrzebuje
+jeszcze wyłącznika MAIN BUS 11 (nadajnik). Używaj radia przy pracujących prądnicach albo agregacie: na samym akumulatorze też działa,
 ale szybko go rozładowuje.</p>
 <table style="font-size:8pt">
 <tr><th>Odbiornik / nadajnik</th><th>Pobór</th></tr>
@@ -259,10 +259,10 @@ Przywraca ją dopiero <span class="key">F8</span> „napraw wszystko” (klawisz
 add("""<div class="sec">SEKCJA V</div><h1>Usterki</h1>
 <table style="font-size:8pt">
 <tr><th>Objaw</th><th>Przyczyna / co zrobić</th></tr>
-<tr><td>Cisza, nawet szumu brak</td><td>brak prądu: mechanik — RADIO POWER 28-16, napięcie &gt; 18 V; odbiornik OFF; wyjście RAX nie na TEL B</td></tr>
+<tr><td>Cisza, nawet szumu brak</td><td>brak prądu: mechanik — RADIO POWER (MAIN BUS 10), napięcie &gt; 18 V; odbiornik OFF; wyjście RAX nie na TEL B</td></tr>
 <tr><td>Szum, ale bez stacji</td><td>zła częstotliwość lub zakres; poza zasięgiem; wąskie pasmo — stroić wolniej; baza 4235 na MCW (daj CW); cicho — ANT. TRIM</td></tr>
 <tr><td>DZ na LOOP — stacja nie znika</td><td>trzymasz UNILATERAL (wtedy jest jedno minimum, przy 180° od stacji); albo za duża głośność DZ</td></tr>
-<tr><td>GO-9 PLATE nic nie daje</td><td>lampy nierozgrzane (30 s); brak szyny 11</td></tr>
+<tr><td>GO-9 PLATE nic nie daje</td><td>lampy nierozgrzane (30 s); brak MAIN BUS 11</td></tr>
 <tr><td><i>„baza nasłuchuje na 4235 kHz (kanał 2)”</i></td><td>nadawałeś na innym kanale</td></tr>
 <tr><td><i>„za krótka depesza”</i></td><td>klucz łącznie ≤ 2,5 s — nadaj dłużej</td></tr>
 <tr><td><i>„baza nie odpowiada (za słaby sygnał)”</i></td><td>nadajnik rozstrojony (prąd anteny niski) lub za daleko; dostrój, wypuść antenę wleczoną</td></tr>
@@ -315,7 +315,7 @@ add("""
 <tr><td>355 kHz</td><td>radiolatarnia „BZ” (MCW) — RAX L zakr. 2 · DZ 200–400</td></tr>
 <tr><td>4235 kHz</td><td>baza „VVV NBZ” (CW) — RAX M zakr. 3 na <b>CW</b> · GO-9 kanał 2</td></tr>
 <tr><th colspan="2">Prąd</th></tr>
-<tr><td>mechanik</td><td>RADIO POWER 28-16 · szyna 11 (28-15) dla GO-9</td></tr>
+<tr><td>mechanik</td><td>RADIO POWER (MAIN BUS 10) · MAIN BUS 11 dla GO-9</td></tr>
 <tr><th colspan="2">Namiar (DZ)</th></tr>
 <tr><td>1</td><td>ANT, 355 kHz → LOOP → koło ramy (sufit) na ciszę</td></tr>
 <tr><td>2</td><td>UNILATERAL: głośno = tędy, cicho = +180°</td></tr>
