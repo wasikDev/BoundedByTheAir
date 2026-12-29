@@ -1,10 +1,10 @@
-# Szkielet kadłuba od środka: wręgi, podłużnice, nity, rurki instalacji w tyle samolotu i w przedziale koi (Claude, 2026-12-22).
+# Szkielet kadłuba od środka: wręgi, podłużnice, nity, rurki instalacji w tyle samolotu i w przedziałach mieszkalnych (Claude, 2026-12-22).
 #   python3 szkielet_tylu.py [WYJSCIE.glb]     (tylko numpy; układ modelu gry: x w prawo, y w górę od stępki, z od nosa do tyłu)
 #
 # Położenie lica (poszycie albo wykładzina GPT) bierze się promieniami z siatek gry, więc po zmianie kadłuba wystarczy uruchomić ponownie.
 # Źródła: A = AN 01-35ED-1 rys. 64 (przedział strzelca burtowego: wręgi z kołnierzem i nitami, gęste podłużnice, rurki i kable
 #   pod sufitem, szyna nad włazem), rys. 2; B = przekrój prasowy (PBM_cutaway): gęste wręgi w tunelu do wieżyczki ogonowej.
-# WYPOSAZENIE_TYL: pomost i prowadnice amunicji w tunelu, skrzynka elektryczna przy włazie, pościel na kojach, drobiazgi w kuchni.
+# WYPOSAZENIE_TYL: pomost i prowadnice amunicji w tunelu, skrzynka elektryczna przy włazie, drobiazgi w kuchni.
 # C = założenia: rozstaw wręg 0,40/0,46 m, przekroje blach, liczba podłużnic, przebieg rurek.
 import json, os, struct, sys
 import numpy as np
@@ -231,22 +231,6 @@ for zn in (-1, 1):
             W.rurka("mosiadz", [c + (-.066, 0, 0), c + (.020, 0, 0)], .0095, 6); W.rurka("miedz", [c + (.020, 0, 0), c + (.064, 0, 0)], np.array([.0065, .0015]), 6)
             W.rurka("czarny", [c + (-.030, 0, 0), c + (-.012, 0, 0)], .0108, 6)
 
-# koje: szwy materaca, poduszka, złożony koc, pasy podwieszenia (skromnie; docelowy model zrobi GPT)
-for zn in (-1, 1):
-    for z0, z1, xm in ((8.07, 9.93, .84), (10.07, 11.93, .82)):
-        for h in (1.42, 2.32):
-            x = zn * xm
-            K("materac", (x, h + .006, (z0 + z1) / 2), (.592, .040, z1 - z0 - .01), .016)
-            for z in np.arange(z0 + .19, z1 - .1, .19):
-                for k in (-.18, 0, .18): W.walec("koc_ciemny", (x + k, h + .024, z), (x + k, h + .029, z), .010, 10)
-            zp = z1 - .24 if z0 < 9 else z0 + .24                    # poduszka przy grodzi między kojami
-            W.rurka("poduszka", [(x + k, h + .062, zp) for k in (-.245, -.22, -.12, 0, .12, .22, .245)], np.array([.012, .042, .056, .060, .056, .042, .012]), 12)
-            K("poduszka", (x, h + .055, zp), (.44, .070, .28), .034)
-            zk = z0 + .62 if z0 < 9 else z1 - .62
-            for i in range(3): K("koc" if i % 2 == 0 else "koc_ciemny", (x, h + .042 + i * .026, zk), (.50 - i * .008, .025, .34 - i * .006), .011)
-            for z in (z0 + .30, z1 - .30):                            # pas od krawędzi koi do góry (tylko dolna i górna z osobna)
-                K("tasma", (x - zn * .312, h + .34, z), (.004, .74, .032), .001); K("aluminium", (x - zn * .314, h + .10, z), (.008, .036, .044), .002)
-
 # kuchnia: osobny model, kuchnia.py; tu tylko stojak z puszkami na skrzyni po prawej
 # stojak: ramka i dwie półki z puszkami i paczkami na wierzchu skrzyni
 for z in (4.58, 5.52):
@@ -266,8 +250,7 @@ zapisz(OUT, {"SZKIELET_TYL": S, "WYPOSAZENIE_TYL": W}, {
     "miedz": ("MAT_SZK_miedz", (132, 92, 62), .7, .45), "kabel": ("MAT_SZK_kabel", (34, 34, 32), .0, .7),
     "blacha": ("MAT_WYP_blacha", (106, 119, 84), .05, .7), "pomost": ("MAT_WYP_pomost", (104, 107, 102), .25, .72), "ryfel": ("MAT_WYP_ryfel", (138, 140, 134), .4, .6),
     "czarny": ("MAT_WYP_czarny", (30, 31, 31), .1, .55), "zeliwo": ("MAT_WYP_zeliwo", (44, 42, 40), .4, .7), "papier": ("MAT_WYP_papier", (190, 182, 156), 0, .85),
-    "oliwka": ("MAT_WYP_oliwka", (78, 84, 56), .05, .7), "mosiadz": ("MAT_WYP_mosiadz", (176, 140, 72), .85, .36), "materac": ("MAT_WYP_materac", (128, 120, 96), 0, .95),
-    "poduszka": ("MAT_WYP_poduszka", (186, 182, 166), 0, .95), "koc": ("MAT_WYP_koc", (70, 76, 54), 0, 1.0), "koc_ciemny": ("MAT_WYP_koc_ciemny", (56, 60, 44), 0, 1.0),
+    "oliwka": ("MAT_WYP_oliwka", (78, 84, 56), .05, .7), "mosiadz": ("MAT_WYP_mosiadz", (176, 140, 72), .85, .36),
     "tasma": ("MAT_WYP_tasma", (142, 134, 102), 0, .9), "emalia": ("MAT_WYP_emalia", (212, 210, 198), 0, .3), "sklejka": ("MAT_WYP_sklejka", (150, 116, 74), 0, .65),
     "etykieta": ("MAT_WYP_etykieta", (150, 62, 44), 0, .8)})
 

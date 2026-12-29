@@ -24,7 +24,7 @@ przełazi, w drzwi grodzi trafia sama. Kamera obraca się razem z nią. Gdy samo
 Przy ponad ~3 g (ranny 2 g, ciężko ranny 1 g) wyrywa z rąk. **Przechył:** od ok. 30° ciągnie cię w bok i kamera się przechyla,
 przy 45° zataczasz się na niższą burtę, od 50° przewracasz się i zjeżdżasz na nią; z Shiftem stajesz na niej nogami, na plecach na suficie. W fotelu masz zapięty pas.
 Rzucony widzi świat tak, jak obraca się jego ciało; **Ustawienia → Komfort kamery** zostawia prosty obraz i lżejsze szarpnięcia.
-Kto upadnie na koję, stół albo w zęzę, sam zsuwa się na wolne miejsce i tam wstaje.
+Kto upadnie na łóżko, stół albo w zęzę, sam zsuwa się na wolne miejsce i tam wstaje.
 Do drzwi grodzi wystarczy iść mniej więcej prosto — postać sama trafia w otwór. Na stromych schodkach idzie się wolniej.
 Szybkę boczną przy pilocie, włazy w dachu kabiny, włazy dziobu i burtowe otwiera klik w uchwyt. Przed startem zamknąć: przez dziób chlapie woda.
 **Burza rzuca stojącymi:** nagły podmuch wybija z równowagi, najmocniej w ogonie, w kabinie prawie wcale. Trzymaj Shift albo usiądź.
@@ -323,7 +323,7 @@ Wyjść można zawsze: na wodzie i w locie, silniki i kotwica nie mają znaczeni
 - Przez wybitą szybę albo otwarty właz leci wiatr, a w deszczu i chmurze także woda. Mokry na wietrze szybko stygnie, tym szybciej, im wyżej lecicie. Mała przestrzelina prawie nie szkodzi.
 - Poniżej 36 °C jest zimno, poniżej 35 °C trzęsą się ręce, stery i chód słabną. Poniżej 31 °C człowiek mdleje, poniżej 27 °C umiera.
 - Ratunek: odejdź od dziury i wyschnij, poproś mechanika o nagrzewnicę albo włączcie gniazda kombinezonów (piloci pulpit 10, reszta UTILITY u mechanika; działa w fotelu).
-- **Koc** leży na kojach w części mieszkalnej: **R** bierze i odkłada. Z kocem przy zmarzniętym **R** okrywa jego. Wyziębionego nie obudzi amoniak, tylko ciepło.
+- **Koc** leży na łóżku w części mieszkalnej: **R** bierze i odkłada. Z kocem przy zmarzniętym **R** okrywa jego. Wyziębionego nie obudzi amoniak, tylko ciepło.
 - Po pływaniu jesteś całkiem mokry; w kabinie schniesz ok. 10 min.
 
 **7 lub Home** = próbny atak pary Zero teraz (4 km, z losowej strony; w locie, gdy nie ma już myśliwców; przy kilku graczach tylko piloci).

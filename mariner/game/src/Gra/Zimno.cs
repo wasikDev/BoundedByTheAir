@@ -1,7 +1,7 @@
 // Temperatura ciała w grze (od 2026-12-26; liczby i progi w Sim/ZimnoZalogi.cs). Host podaje każdemu graczowi otoczenie: temperaturę kabiny,
 // a przy wybitej szybie albo otwartym włazie zimniejsze powietrze, wiatr i wodę (deszcz, chmura, bryzgi). Kto pływał, jest przemoczony.
 // Ratunek: odejść od dziury, wyschnąć, nagrzewnica albo gniazdo kombinezonów, koc z koi (R; niosąc koc można okryć zmarzniętego).
-// Zgadnięte: osłabienie wiatru za szybą, tempo moczenia, miejsce i skutek koca (złożone koce leżą na kojach w modelu).
+// Zgadnięte: osłabienie wiatru za szybą, tempo moczenia, miejsce i skutek koca (złożone koce leżą na łóżkach w modelu).
 using System.Collections.Generic;
 using Godot;
 using Mariner.Sim;
@@ -10,7 +10,7 @@ namespace Mariner.Gra;
 
 public partial class Gra
 {
-    static readonly float[] KocZ = { 8.69f, 11.31f };   // złożone koce na kojach (szkielet_tylu.py)
+    static readonly float[] KocZ = { 8.69f };   // złożone koce na obu łóżkach (LOZKA.glb: KOC_L, KOC_P)
     const float ZasiegKoca = 0.8f;
     const int KocWez = 0, KocOdloz = -1;                 // argument PolKoc; inne = numer gracza, którego okrywam
     const double WiatrZaSzyba = 0.3;                     // część prędkości lotu, która dociera do człowieka przy dużej dziurze
@@ -48,7 +48,7 @@ public partial class Gra
 
     InfoGracza? Zmarzniety() => Najblizszy(z => z.Cieplo < OkryjPonizej && !z.Koc && !z.Zabity);
 
-    /// <summary>Każdy u siebie, po ApteczkaLokalna: R przy kojach bierze i odkłada koc, z kocem przy zmarzniętym okrywa go.</summary>
+    /// <summary>Każdy u siebie, po ApteczkaLokalna: R przy łóżkach bierze i odkłada koc, z kocem przy zmarzniętym okrywa go.</summary>
     void KocLokalny()
     {
         if (hud.AmunicjaOpis != "" || MojFotel() >= 0 || Zewnatrz || !Sprawny() || postawa.S != PostawaZalogi.Stan.Stoi) return;

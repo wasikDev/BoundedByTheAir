@@ -194,7 +194,7 @@ static class Program
             Sprawdz("zawór pompy zęzowej w zasięgu ręki", Do(0.44, 1.595, 6.85), 0.2, 1.3, "m");
             Sprawdz("dźwignia pompy paliwa w zasięgu ręki", Do(0.70, 1.6, 6.66), 0.2, 1.3, "m");
         }
-        var a = Idz((0, 1.05, 9.0), 0, 0.02, 125);       // między kojami do s 11,5
+        var a = Idz((0, 1.05, 9.0), 0, 0.02, 125);       // między łóżkami i obok zbiornika do s 11,5
         a = Idz(a, -0.02, 0, 13);                         // do drzwi 24 (x −0,25)
         a = Idz(a, 0, 0.02, 75);                          // przez gródź 24 do s 13
         a = Idz(a, 0.02, 0, 13);                          // na oś (drzwi 33 są w osi)
@@ -312,7 +312,7 @@ static class Program
         var f = Idz((-0.5, 2.25, 4.6), 0, -0.01, 250);     // fotele bez przeszkód (2026-12-09): przez fotel pilota aż do grodzi nad podestem
         Sprawdz("fotel pilota nie zatrzymuje, grodź nad podestem tak, stacja", f.s, 2.6, 2.9, "m");
         var k = Idz((0, 1.05, 8.5), 0.02, 0, 60);
-        Sprawdz("koja zatrzymuje w poprzek przejścia, |x|", Math.Abs(k.x), 0.15, 0.4, "m");
+        Sprawdz("łóżko zatrzymuje w poprzek przejścia, |x|", Math.Abs(k.x), 0.15, 0.4, "m");
         Sprawdz("stanowisk do siadania w modelu", geo.Siedziska.Count, 12, 20);
         var e = Idz((0, 1.05, 13.0), 0.02, 0, 100);
         Sprawdz("burta na pokładzie głównym, |x|", Math.Abs(e.x), 0.8, 1.15, "m");

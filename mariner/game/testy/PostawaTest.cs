@@ -187,14 +187,14 @@ static class PostawaTest
         double sucho = Systemy.ChodWWodzie(Systemy.GlebokoscWody(9, 1.05, _ => 0)), pas = Systemy.GlebokoscWody(9, 1.05, k => k == 2 ? 13 : 0);
         S("woda: na sucho bez zmian", sucho, 1, 1); S("woda: 13 m³ w przedziale środkowym, głębokość nad pokładem", pas, 0.75, 0.95, "m");
         S("woda: po pas idzie się wolno", Systemy.ChodWWodzie(pas), 0.34, 0.5); S("woda: na pokładzie lotniczym nad zalaną kuchnią sucho", Systemy.GlebokoscWody(5, 2.25, _ => 5), 0, 0, "m");
-        // dwóch idzie na siebie w osi, przejście między kojami: miną się, ale wolno
+        // dwóch idzie na siebie w osi, przejście między łóżkami: miną się, ale wolno
         var wn = new Wnetrze(geo.Wnetrze); var a = new W3(0, 1.05, 8.6); var b = new W3(0.01, 1.05, 9.6); double t = 0;
         for (; t < 20 && a.Z < 9.5; t += Dt)
         {
             W3 Krok(W3 ja, double ds, W3 inny) { var (m, x, z) = PostawaZalogi.Mijanie(ja, 0, ds, inny); var (nx, h, ns) = wn.Ruch(ja.X, ja.Y, ja.Z, x * Dt, ds * m + z * Dt); return new W3(nx, h, ns); }
             var a2 = Krok(a, 1.4 * Dt, b); b = Krok(b, -1.4 * Dt, a); a = a2;
         }
-        S("mijanie w przejściu między kojami: przechodzą, wolniej niż w pustym (0,64 s)", t, 0.7, 4, "s");
+        S("mijanie w przejściu między łóżkami: przechodzą, wolniej niż w pustym (0,64 s)", t, 0.7, 4, "s");
     }
 
     /// <summary>2026-12-21: bot-mechanik przy kablu wieżyczki ogonowej stał pod kadłubem w powietrzu. Każde miejsce pracy
@@ -279,7 +279,7 @@ static class PostawaTest
         var cm = new Samolot(geo, 50000).SrodekMasyModelu;
         W3 F(double gx, double gy, double gz) => new(-gx * Jedn.G, -gy * Jedn.G, -gz * Jedn.G);
         foreach (var (opis, st) in new[] { ("pokład główny, oś (s 13,6)", new W3(0, 1.05, 13.6)), ("pokład lotniczy, oś (s 4,6)", new W3(0, 2.25, 4.6)),
-                                            ("między kojami (s 9,0)", new W3(0, 1.05, 9.0)), ("podest pilotów (s 3,4)", new W3(0, 2.55, 3.4)) })
+                                            ("między łóżkami (s 9,0)", new W3(0, 1.05, 9.0)), ("podest pilotów (s 3,4)", new W3(0, 2.55, 3.4)) })
         {
             double d = wn.Uchwyt(st.X, st.Y + 1.45, st.Z, out var pk);
             Console.WriteLine($"  uchwyt z barku stojącego, {opis}: {d:F2} m (punkt x {pk.X:F2} h {pk.Y:F2} s {pk.Z:F2})");
@@ -361,7 +361,7 @@ static class PostawaTest
         }
         foreach (var (opis, st, g, kod) in new[] {
             ("na lewej burcie, pokład główny", new W3(0, 1.05, 13.6), new W3(-1, 0, 0), 6), ("na prawej burcie, pokład główny", new W3(0, 1.05, 13.6), new W3(1, 0, 0), 7),
-            ("na lewej burcie, pokład lotniczy", new W3(0, 2.25, 4.6), new W3(-1, 0, 0), 6), ("na lewej burcie, między kojami", new W3(0, 1.05, 9.0), new W3(-1, 0, 0), 6),
+            ("na lewej burcie, pokład lotniczy", new W3(0, 2.25, 4.6), new W3(-1, 0, 0), 6), ("na lewej burcie, między łóżkami", new W3(0, 1.05, 9.0), new W3(-1, 0, 0), 6),
             ("na suficie, pokład główny", new W3(0, 1.05, 13.6), new W3(0, 1, 0), 5), ("na burcie przy 70° przechyłu", new W3(0, 1.05, 13.6), new W3(0.94, -0.34, 0), 7) })
         {
             var (p, _) = Poloz(st, g);
