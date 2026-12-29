@@ -23,7 +23,7 @@ Tylko wygląd: bez zmian w fizyce, danych sieciowych i miejscach, po których si
 
 | Co | Gdzie |
 |---|---|
-| Wręgi, podłużnice, nity, rurki i kable; pomost i prowadnice amunicji w tunelu; puszki w kuchni | `assets/stanowiska/SZKIELET_TYL.glb` ← `tools/models/szkielet_tylu.py` |
+| Wręgi, podłużnice, nity, rurki i kable; pomost i prowadnice amunicji w tunelu | `assets/stanowiska/SZKIELET_TYL.glb` ← `tools/models/szkielet_tylu.py` |
 | Karabiny AN-M2 .50 (burty, grzbiet, ogon) | `assets/stanowiska/KM_M2.glb` ← `tools/models/km_m2.py` |
 | Jeden kolor wykładziny, podmiana karabinów, ramki okienek | `KokpitMechanik.UjednolicWnetrze`, `SamolotWizual` |
 | Usunięte zastępcze klocki w tunelu i półka w powietrzu | `shadery/samolot.gdshader` |

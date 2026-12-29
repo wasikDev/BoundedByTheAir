@@ -290,7 +290,7 @@ static class Program
         var d = Idz((-0.4, 0.75, 6.5), 0, -0.02, 60);      // przez drzwi 11 (po lewej) do s 5,3
         var d1 = Idz(d, 0, -0.02, 150);                    // dalej po lewej: drzwi 5 są w osi → zatrzymuje gródź
         Sprawdz("kuchnia: drzwi 11 po lewej tak, gródź 5 poza osią nie, stacja", d1.s, 2.86, 3.2, "m");
-        d = Idz(d, 0, -0.02, 30);                          // minąć kuchenkę (x 0,02–0,56, s 5,14–5,62; kuchnia.py)
+        d = Idz(d, 0, -0.02, 30);                          // minąć kuchenkę (x 0,02–0,56, s 5,14–5,62)
         d = Idz(d, 0.02, 0, 20);                           // na oś
         d = Idz(d, 0, -0.02, 200);
         Sprawdz("kuchnia → drzwi 5 w osi → dno dziobu, stacja", d.s, 0.9, 2.6, "m");

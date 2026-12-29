@@ -1,10 +1,12 @@
-# Dwa łóżka i zbiornik 225 gal PBM-3D (model GPT, 2026-12-29) zamiast ośmiu koi z PBM-3C. Opis: docs/WNETRZE_TYLU.md.
-#   python3 lozka_gpt.py [PBM3D_LOZKA.glb]     (tylko numpy; bez pliku robi same kroki 1 i 2; można uruchamiać ponownie)
+# Dwa łóżka i zbiornik 225 gal PBM-3D zamiast ośmiu koi z PBM-3C oraz nowa kuchnia (modele GPT, 2026-12-29). Opis: docs/WNETRZE_TYLU.md, KUCHNIA.md.
+#   python3 lozka_gpt.py [PBM3D_LOZKA.glb] [PBM3D_KUCHNIA.glb]     (tylko numpy; bez plików robi same kroki 1 i 2; można uruchamiać ponownie)
 #
-# 1. PBM3D_gra.glb, węzeł WNETRZE: usuwa półki, słupki, materace i klamry ośmiu koi. Trójkąty znikają z list indeksów w miejscu,
+# 1. PBM3D_gra.glb, węzeł WNETRZE: usuwa półki, słupki, materace i klamry ośmiu koi oraz bryły zastępcze kuchni
+#    (szafka i blat po lewej, akumulator, szafka z żaluzjami). Trójkąty znikają z list indeksów w miejscu,
 #    reszta pliku jest bajt w bajt ta sama. Grodzie 8,02 i 10,00 oraz drabinka 85 zostają.
 # 2. PBM3D_geometria.json: przeszkody ośmiu półek zastępują dwa łóżka i zbiornik.
-# 3. Kopiuje model do assets/stanowiska/LOZKA.glb bez zmian (pościel starych koi usunięta ze szkielet_tylu.py).
+#    Kuchnia stoi na starych miejscach, więc jej przeszkody się nie zmieniły.
+# 3. Kopiuje modele do assets/stanowiska/LOZKA.glb i KUCHNIA.glb bez zmian (pościel starych koi usunięta ze szkielet_tylu.py).
 import json, os, shutil, struct, sys
 import numpy as np
 
@@ -22,13 +24,12 @@ def spojne(P, I):
         e = n
 
 
-def usun_koje():
+def usun_stare():
     b = bytearray(open(PLIK, "rb").read()); n = struct.unpack("<I", b[12:16])[0]; j = json.loads(b[20:20 + n]); baza = 28 + n; ile = 0
     w = next(x for x in j["nodes"] if x.get("name") == "WNETRZE"); T = np.array(w.get("translation", [0, 0, 0]), float)
     M = j["meshes"][w["mesh"]]; puste = []
     for pr in M["primitives"]:
         mat = j["materials"][pr["material"]]["name"]
-        if mat == "MAT_INT_Aluminium": continue                       # drabinka 85
         ap, ai = j["accessors"][pr["attributes"]["POSITION"]], j["accessors"][pr["indices"]]; vp, vi = j["bufferViews"][ap["bufferView"]], j["bufferViews"][ai["bufferView"]]
         assert vp.get("byteStride", 12) == 12
         P = np.frombuffer(b, np.float32, ap["count"] * 3, baza + vp.get("byteOffset", 0) + ap.get("byteOffset", 0)).reshape(-1, 3) + T
@@ -37,7 +38,10 @@ def usun_koje():
         c = spojne(P, I); lo, hi = np.full((c.max() + 1, 3), 9e9), np.full((c.max() + 1, 3), -9e9)
         np.minimum.at(lo, c, P[I].min(1)); np.maximum.at(hi, c, P[I].max(1))
         grodz = (lo[:, 2] > 9.95) & (hi[:, 2] < 10.05) & (hi[:, 1] > 3.0)
-        zle = ((lo[:, 2] > 8.02) & (hi[:, 2] < 11.98) & (lo[:, 1] > 1.04) & (hi[:, 1] < 2.6) & ~grodz)[c]
+        zle = ((lo[:, 2] > 8.02) & (hi[:, 2] < 11.98) & (lo[:, 1] > 1.04) & (hi[:, 1] < 2.6) & ~grodz) & (mat != "MAT_INT_Aluminium")   # aluminium: drabinka 85
+        if mat in ("MAT_INT_Aluminium", "MAT_INT_InteriorGreen"):
+            zle |= (lo[:, 2] > 3.0) & (hi[:, 2] < 5.6) & (lo[:, 1] > 1) & (hi[:, 1] < 1.85) & (np.minimum(abs(lo[:, 0]), abs(hi[:, 0])) > .75)
+        zle = zle[c]
         if not zle.any(): continue
         print(f"  {mat}: {zle.sum()} z {len(I)} trójkątów, z {P[I[zle]][..., 2].min():.2f}–{P[I[zle]][..., 2].max():.2f}, y {P[I[zle]][..., 1].min():.2f}–{P[I[zle]][..., 1].max():.2f}")
         if zle.all(): puste.append(pr); ile += len(I); continue        # materiał był tylko w kojach
@@ -48,7 +52,7 @@ def usun_koje():
     if ile:
         t = json.dumps(j, ensure_ascii=False, separators=(",", ":")).encode(); assert len(t) <= n, (len(t), n)
         b[20:20 + n] = t.ljust(n); open(PLIK, "wb").write(b)
-    print("koje w WNETRZE: usunięte trójkąty", ile)
+    print("WNETRZE: usunięte trójkąty", ile)
 
 
 def przeszkody():
@@ -61,5 +65,5 @@ def przeszkody():
     open(GEO, "w", encoding="utf-8").write(json.dumps(g, indent=1, ensure_ascii=False)); print("przeszkody:", len(p), "→", len(g["wnetrze"]["przeszkody"]))
 
 
-usun_koje(); przeszkody()
-if len(sys.argv) > 1: shutil.copyfile(sys.argv[1], f"{GRA}/stanowiska/LOZKA.glb")
+usun_stare(); przeszkody()
+for plik, nazwa in zip(sys.argv[1:], ("LOZKA", "KUCHNIA")): shutil.copyfile(plik, f"{GRA}/stanowiska/{nazwa}.glb")

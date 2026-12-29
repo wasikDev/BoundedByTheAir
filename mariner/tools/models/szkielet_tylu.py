@@ -4,7 +4,7 @@
 # Położenie lica (poszycie albo wykładzina GPT) bierze się promieniami z siatek gry, więc po zmianie kadłuba wystarczy uruchomić ponownie.
 # Źródła: A = AN 01-35ED-1 rys. 64 (przedział strzelca burtowego: wręgi z kołnierzem i nitami, gęste podłużnice, rurki i kable
 #   pod sufitem, szyna nad włazem), rys. 2; B = przekrój prasowy (PBM_cutaway): gęste wręgi w tunelu do wieżyczki ogonowej.
-# WYPOSAZENIE_TYL: pomost i prowadnice amunicji w tunelu, skrzynka elektryczna przy włazie, drobiazgi w kuchni.
+# WYPOSAZENIE_TYL: pomost i prowadnice amunicji w tunelu, skrzynka elektryczna przy włazie. Łóżka i kuchnia: lozka_gpt.py.
 # C = założenia: rozstaw wręg 0,40/0,46 m, przekroje blach, liczba podłużnic, przebieg rurek.
 import json, os, struct, sys
 import numpy as np
@@ -230,19 +230,6 @@ for zn in (-1, 1):
         for c in (p, (p + q) / 2):                                    # nabój w poprzek prowadnicy
             W.rurka("mosiadz", [c + (-.066, 0, 0), c + (.020, 0, 0)], .0095, 6); W.rurka("miedz", [c + (.020, 0, 0), c + (.064, 0, 0)], np.array([.0065, .0015]), 6)
             W.rurka("czarny", [c + (-.030, 0, 0), c + (-.012, 0, 0)], .0108, 6)
-
-# kuchnia: osobny model, kuchnia.py; tu tylko stojak z puszkami na skrzyni po prawej
-# stojak: ramka i dwie półki z puszkami i paczkami na wierzchu skrzyni
-for z in (4.58, 5.52):
-    for x in (.89, 1.12): K("blacha", (x, 1.945, z), (.018, .29, .018), .002)
-for h in (1.812, 2.09):
-    K("blacha", (1.005, h, 5.05), (.25, .010, .96), .002); K("blacha", (.882, h + .040, 5.05), (.006, .018, .96), .002)
-rng = np.random.default_rng(3); barwy = ["oliwka", "emalia", "papier", "blacha", "etykieta"]
-for h in (1.817, ):
-    z = 4.66
-    while z < 5.44:
-        r = float(rng.choice([.036, .042, .050])); wys = float(rng.choice([.10, .12, .15])); m = str(rng.choice(barwy))
-        W.walec("aluminium", (.965, h, z + r), (.965, h + wys, z + r), r, 18, None, .003); W.rurka(m, [(.965, h + wys * .12, z + r), (.965, h + wys * .88, z + r)], r + .0008, 18); z += 2 * r + float(rng.uniform(.004, .02))
 
 zapisz(OUT, {"SZKIELET_TYL": S, "WYPOSAZENIE_TYL": W}, {
     "wrega": ("MAT_SZK_wrega", (112, 125, 89), .05, .72), "podluznica": ("MAT_SZK_podluznica", (101, 114, 80), .05, .78),

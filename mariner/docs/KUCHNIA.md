@@ -1,7 +1,7 @@
 # Kuchnia (2026-12-26)
 
 Przedział pod pokładem lotniczym, między grodziami 5 i 11. Kod: `Sim/Kuchnia.cs` (palniki i naczynia), `Sim/Prowiant.cs` (skutki),
-`Gra/KuchniaGra.cs` (gracz, podawanie, dyżur bota), `Gra/KokpitKuchnia.cs` (żar, para, dźwięk). Model: `tools/models/kuchnia.py` → `assets/stanowiska/KUCHNIA.glb`.
+`Gra/KuchniaGra.cs` (gracz, podawanie, dyżur bota), `Gra/KokpitKuchnia.cs` (żar, para, dźwięk). Model: `assets/stanowiska/KUCHNIA.glb` (GPT, 2026-12-29, w tym samym układzie co dawny ze skryptu); stare bryły usuwa `tools/models/lozka_gpt.py`.
 Test: `cd game/testy && dotnet run -c Release -- kuchnia`.
 
 ## Jak się tego używa
@@ -22,10 +22,10 @@ Dłuższe przeciążenie powyżej 2,4 g albo poniżej 0,05 g wylewa naczynia. Kt
 ## Źródła
 - A: przekrój prasowy PBM: kuchenka z dwoma palnikami, czterema pokrętłami i piekarnikiem przy tylnej grodzi, obok niska skrzynia z klapą, wąski stół na cienkich nogach, dwie półki przy prawej burcie, słupek.
 - B: SAD s. 85: GALLEY między wręgami 5 i 11. Z tego rysunku (życzenie usera) jest stół w poprzek z siedziskami-skrzyniami z obu stron: blat z 4,01–4,44, 0,65 m nad podłogą, siedziska 0,35 m nad podłogą, niska skrzynia przy przedniej grodzi. Przekrój A ma w tym miejscu stół wzdłuż burty. Zagłębienie podłogi dla kucharza (z 4,80–5,23) jeszcze nie zrobione.
-- C: AN 01-35ED-1 rys. 2 poz. 18: beczułka z wodą na półce w kuchni, 4,5 galona.
+- C: AN 01-35EE-1 (PBM-3D) rys. 23 poz. 15: beczułka z wodą pod otwartą ławką. Do 2026-12-29 stała na lewym blacie (wg AN 01-35ED-1 rys. 2).
 
 ## Zgadnięte
-Wszystkie wymiary i kolory, szerokość stołu w poprzek (dwie osoby na siedzisko), kształt naczyń i paczek, miejsce beczułki (na blacie po lewej, bo przy tylnej grodzi stoi kuchenka),
+Wszystkie wymiary i kolory, szerokość stołu w poprzek (dwie osoby na siedzisko), kształt naczyń i paczek, druga beczułka (rysunek pokazuje jedną na pewno), pasy, kraniki i nogi ławek, karty i zapasy na półkach,
 obudowy skrzyń akumulatora i przetwornicy, moc i napięcie kuchenki, czasy gotowania, liczba porcji, wszystkie skutki, próg rozlania, dyżur bota.
 Prawe dwa pokrętła i piekarnik są tylko w modelu.
 
