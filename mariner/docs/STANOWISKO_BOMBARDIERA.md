@@ -1,7 +1,11 @@
 # Stanowisko bombardiera (gra)
 
-Model: `game/assets/stanowiska/STATION_BOMBARDIER.glb` (Claude, 2026-12-22, skrypt `tools/models/dziob_bombardiera.py`, ok. 123 tys. trójkątów).
-Zastąpił bryły zastępcze M05.25. Okna dziobu są wycięte w poszyciu w `samolot.gdshader`.
+Model od 2026-12-29 składa się z dwóch plików w `game/assets/stanowiska/`:
+
+- `BOMBARDIER.glb` (GPT, ok. 93 tys. trójkątów): okno z pokrywą i szybami, inklinometr, korba, tablica bomb, tablica przyrządów, interwałomierz, blokada zamków, klucz zrzutu, skrzynka nad drzwiami, przewody. Układ według instrukcji PBM-3D (rys. 42–53).
+- `STATION_BOMBARDIER.glb` (Claude, 2026-12-22, `tools/models/dziob_bombardiera.py`): celownik z łożem, worek, nagrzewnica, prawa burta z interkomem, wręgi, lampa oraz napisy wszystkich płyt.
+
+Łączy je `tools/models/bombardier_gpt.py`: usuwa stare części i kładzie dotychczasowe napisy 0,4 mm nad nowymi licami. Okna dziobu są wycięte w poszyciu w `samolot.gdshader`.
 Kod: `src/Sim/KabinaBombardier.cs` (elementy), `src/Sim/SystemyBombardier.cs` (tablica bomb, drzwi, zrzut), `src/Gra/KokpitBombardier.cs`
 (dźwigienki, lampki, wskazówki, światła). Celownik i P.D.I.: `src/Sim/SystemyPulpit.cs`. Test: `testy: dotnet run -c Release -- uzbrojenie`.
 
@@ -22,13 +26,19 @@ Gdy czegoś brakuje, gra pisze czego (np. „brak: MASTER ON”). Awaryjny zrzut
 
 ## Źródła
 
+- **AN 01-35EE-1** (PBM-3D), s. 62–66, rys. 42–53: układ okna, tablic i osprzętu (model GPT).
 - **AN 01-35ED-1** (PBM-5), rozdz. V par. 1b–1g i rys. 43–47, 56, 57: tablica bomb, zamki, interwałomierz, tablica przyrządów, okna, skrzynka nad drzwiami.
 - Rys. 2 tej instrukcji: miejsce obu tablic na lewej burcie, nagrzewnica, inklinometr.
 - Norden Mk 15: wymiary egzemplarza kolekcjonerskiego, bez zdjęcia z PBM.
 
 ## Założenia (zgadnięte, do poprawienia, gdy znajdzie się źródło)
 
-- Model: wymiary tablic (z proporcji rysunków), dokładne położenia, nieczytelne w skanie napisy, treść tablicy WARNING, kolory lampek,
+- Model GPT: wymiary i położenia w milimetrach, głębokości skrzynek, trasy przewodów, kształt zatrzasków pokrywy, bęben i linki blokady zamków, odcienie farb.
+- Inklinometr stoi głębiej we wnętrzu niż na rysunku, bo w tym miejscu jest poszycie.
+- Napisy pochodzą z układu PBM-5. Rysunek dużej tarczy interwałomierza zmniejszony do 92%, żeby liczby nie wchodziły pod obręcz. Miejsce tabliczki blokady zamków i podziałki inklinometru dobrane.
+- Tabliczka „BOMBSIGHT WINDOW COVER, STOW AFT…” usunięta, bo klapa w PBM-3D jest na zawiasie.
+- Według przypisu do rys. 52 zrzut AUTO i zasilanie stabilizatora nie były używane w PBM-3D. W grze nadal działają.
+- Starsze: wymiary tablic (z proporcji rysunków), dokładne położenia, nieczytelne w skanie napisy, treść tablicy WARNING, kolory lampek,
   przebieg kabli, kształt rączki klucza zrzutu, lina i torba na prawej burcie.
 - Jedna bomba 500 lb na szynę; kolejność: zewnętrzna L, zewnętrzna P, wewnętrzna L, wewnętrzna P. Podział „przednia/tylna” w komorze.
 - Podziałka odstępu 20–500 ft, domyślna seria 2 bomb co 20 ft. Czas otwarcia drzwi 3 s, otwarcie po kluczu na 30 s.
@@ -37,7 +47,7 @@ Gdy czegoś brakuje, gra pisze czego (np. „brak: MASTER ON”). Awaryjny zrzut
 ## Czego nie ma
 
 - Guzik CALL interkomu jest w modelu częścią bryły zbiorczej (bez węzła) — klika się go, ale się nie wciska wizualnie.
-- Gniazda użytkowe, pokrętła Nordena i dolna pokrywa okna nie działają.
+- Gniazda użytkowe, pokrętła Nordena, korba i pokrywa okna nie działają.
 - Bombardier nie steruje samolotem: pilot leci według P.D.I.
 - Płynność na prawdziwej karcie graficznej niezmierzona.
 

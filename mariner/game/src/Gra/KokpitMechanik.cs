@@ -24,7 +24,8 @@ public partial class Kokpit
         SciezkaKuchni,   // KokpitKuchnia.cs
         "res://assets/stanowiska/LOZKA.glb",   // dwa łóżka i zbiornik 225 gal: tools/models/lozka_gpt.py
         "res://assets/stanowiska/TUNEL.glb",   // gródź 33, pomost i osprzęt tunelu ogonowego: tools/models/tunel_gpt.py
-        "res://assets/stanowiska/STATION_BOMBARDIER.glb",   // dziób: tools/models/dziob_bombardiera.py
+        "res://assets/stanowiska/STATION_BOMBARDIER.glb",   // dziób: celownik, worek, prawa burta i napisy płyt: tools/models/dziob_bombardiera.py, bombardier_gpt.py
+        "res://assets/stanowiska/BOMBARDIER.glb",   // dziób: okno, tablice, interwałomierz, blokada zamków, klucz: tools/models/bombardier_gpt.py
     };
 
     List<Node3D> WczytajStanowiska()
@@ -41,7 +42,7 @@ public partial class Kokpit
                         if (!c.Name.ToString().StartsWith("NADRUK_FE_APU_LINKA")) c.QueueFree();
             if (sc.EndsWith("SRODEK_TYL_WYPOSAZENIE.glb")) UjednolicWnetrze(n);
             if (sc.EndsWith("SZKIELET_TYL.glb")) CienSzkieletu(n);
-            if (sc == SciezkaKuchni || sc.EndsWith("LOZKA.glb") || sc.EndsWith("TUNEL.glb") || sc.EndsWith("STATION_FE.glb") || sc.EndsWith("TABLICA_EL3D.glb") || sc.EndsWith("TABLICA_ZEG3D.glb") || sc.EndsWith("STATION_RADIO.glb") || sc.EndsWith("KONSTRUKCJA_PRZEDZIAL.glb")) FarbyKokpitu(n);
+            if (sc == SciezkaKuchni || sc.EndsWith("LOZKA.glb") || sc.EndsWith("TUNEL.glb") || sc.EndsWith("/BOMBARDIER.glb") || sc.EndsWith("STATION_FE.glb") || sc.EndsWith("TABLICA_EL3D.glb") || sc.EndsWith("TABLICA_ZEG3D.glb") || sc.EndsWith("STATION_RADIO.glb") || sc.EndsWith("KONSTRUKCJA_PRZEDZIAL.glb")) FarbyKokpitu(n);
             foreach (var szyby in Siatki(n))
                 if (szyby.Name.ToString().StartsWith("SZYBY")) SamolotWizual.ZrobSzybe(szyby);   // to samo szkło co reszta oszklenia
             AddChild(n);

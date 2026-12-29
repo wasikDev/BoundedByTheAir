@@ -1,4 +1,4 @@
-// Stanowisko bombardiera: STATION_BOMBARDIER.glb (tools/models/dziob_bombardiera.py; AN 01-35ED-1 rys. 45–47). Osie pivotów PIV_BOM_*:
+// Stanowisko bombardiera: BOMBARDIER.glb (tools/models/bombardier_gpt.py; instrukcja PBM-3D rys. 42–53) i STATION_BOMBARDIER.glb (celownik, interkom). Osie pivotów PIV_BOM_*:
 // X = normalna płyty (do bombardiera), Y = w górę, Z = w lewo; obrót +θ wokół X = w lewo (przeciwnie do zegara), dźwigienka
 // w spoczynku 36° w dół, +72° wokół Z = do góry. Wskazówki w spoczynku na godz. 12. Działanie: Sim/SystemyBombardier.cs.
 using System;
@@ -29,7 +29,7 @@ public partial class Kokpit
         A("BOM_SWIATLO_PRZYRZADOW", Rx("PIV_BOM_SWIATLO_PRZYRZADOW", 140, -60), 0.014f);
         A("BOM_SALWA", Px("PIV_BOM_SALWA", 0, -0.006f), 0.018f);
         A("BOM_KLUCZ", Px("PIV_BOM_KLUCZ", 0, -0.006f), 0.020f);
-        A("BOM_ZAMKI", Rx("PIV_BOM_ZAMKI", 45, -40), 0.045f);
+        A("BOM_ZAMKI", Rx("PIV_BOM_ZAMKI", 0, 45), 0.045f);                 // w modelu LOCK 20° pod poziomem, UNLOCK 25° nad
         A("BOM_LICZBA", Rx("PIV_BOM_LICZBA", 150, -150), 0.015f);
         A("BOM_ODSTEP", Rx("PIV_BOM_ODSTEP", 150, -150), 0.026f);
         A("BOM_CISNIENIE", Rx("PIV_BOM_CISNIENIE", 0, -720), 0.010f);

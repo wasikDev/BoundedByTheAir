@@ -189,12 +189,15 @@ void vertex() {
 	}
 }
 
-// otwory w poszyciu dziobu (tools/models/dziob_bombardiera.py: OK_X, OK_H0/1, PO_*): górne szyby okna celownika i okrągłe
+// otwory w poszyciu dziobu (model: tools/models/bombardier_gpt.py): górne szyby okna celownika i okrągłe
 // szyby w burtach; w modelu kadłuba poszycie jest tu ciągłe, więc szkło nic nie pokazywało
 bool otwor_dziobu(vec3 p) {
 	if (p.z > 0.62) return false;
 	if (abs(p.x) < 0.236 && p.y > 1.735 && p.y < 2.105) return true;
-	return abs(p.x) > 0.30 && distance(p.yz, vec2(1.760, 0.470)) < 0.095;
+	if (abs(p.x) < 0.30) return false;
+	// walec wzdłuż osi szyby (tafla 95 mm, z tuleją i uszczelką musi być ponad 100 mm; pierścień modelu zakrywa do 130 mm)
+	vec3 d = vec3(abs(p.x), p.yz) - vec3(0.484, 1.760, 0.470);
+	return length(cross(d, normalize(vec3(0.778, -0.149, -0.611)))) < 0.102;
 }
 
 // otwory włazów w dziobie (tools/models/wlazy.py; pas szwu MAT_HATCH_SEAM w modelu): zaokrąglony prostokąt s × h, dół lekko skośny.
