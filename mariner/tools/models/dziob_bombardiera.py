@@ -1,5 +1,6 @@
 # Przedział bombardiera (dziób) PBM-3D (Claude, Blender 5.3 bpy, 2026-12-22). Zastępuje bryły M05.25 (deski, czarne pudła).
 #   python3 dziob_bombardiera.py -- WYJSCIE_DIR [PBM3D_gra.glb]
+# Od 2026-12-29 okno, tablice, skrzynki i klucz są z modelu GPT (BOMBARDIER.glb): po tym skrypcie uruchomić bombardier_gpt.py, który je stąd usuwa.
 # Wynik: STATION_BOMBARDIER.glb (atlas napisów wbudowany), DZIOB_NAPISY.png (podgląd), raport JSON z pivotami.
 #
 # Źródła i poziomy pewności (A = dokument, B = źródło wtórne / analogia, C = założenie):

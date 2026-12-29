@@ -123,7 +123,7 @@ void fragment() {
             if (szyba)
             {
                 ZrobSzybe(mi);
-                // stara szyba dziobu bombardiera leżała kilka cm za nierozciętym poszyciem; szyby okna są w STATION_BOMBARDIER.glb
+                // stara szyba dziobu bombardiera leżała kilka cm za nierozciętym poszyciem; szyby okna są w BOMBARDIER.glb
                 if (mi.Name == "SZYBY")
                 {
                     mi.MaterialOverride = null;
