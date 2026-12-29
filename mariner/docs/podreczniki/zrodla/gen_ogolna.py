@@ -225,7 +225,7 @@ add(f"""
 <div class="note warn"><b class="t">TRZYMAJ SIĘ</b>
 {k('Shift')} trzymany: postać dociąga się do powierzchni, w którą ciągnie g (burta, sufit, gródź), staje na niej, a <b>W/S/A/D chodzi jak po podłodze</b>.
 Przy ponad ok. 3 g wyrywa z rąk (ranny 2 g, ciężko ranny 1 g). Puścisz — odpadasz. Najbezpieczniej usiąść.</div>
-<p>Kto upadnie na koję, stół albo w zęzę, sam zsuwa się na wolne miejsce. Do drzwi grodzi wystarczy iść mniej więcej prosto.
+<p>Kto upadnie na łóżko, stół albo w zęzę, sam zsuwa się na wolne miejsce. Do drzwi grodzi wystarczy iść mniej więcej prosto.
 Na stromych schodkach idzie się wolniej.</p>
 <p>Leżący, lecący i wiszący gracze wyglądają u innych jak bezwładne ciało.</p>
 <p>Strzelec burtowy ma pas: rzuty wychylają go i zbijają celowanie, a przy prawie zerowym g wisi i nie strzela.
@@ -256,7 +256,7 @@ Bot-mechanik idzie naprawiać pieszo, 2× wolniej.</p>
 <li>rana od pocisku <b>krwawi</b>; nieopatrzona ciężka: omdlenie po ok. 3 min, śmierć po ok. 5</li>
 <li>każdy ma jeden opatrunek osobisty: {k('J')} trzymany przy krwawiącym koledze 4 s; sam siebie 8 s, także w fotelu</li>
 <li>trzy apteczki (przy mechaniku, u strzelców, w kuchni): {k('R')} bierze i odwiesza, {k('J')} otwiera; klikasz środek, a on trafia na pasującą ranę</li>
-<li>mokry na wietrze (wybita szyba, deszcz) stygnie: dreszcze, słabe ręce, poniżej 31 °C omdlenie; koc leży na kojach, {k('R')} bierze go i okrywa zmarzniętego</li>
+<li>mokry na wietrze (wybita szyba, deszcz) stygnie: dreszcze, słabe ręce, poniżej 31 °C omdlenie; koc leży na łóżku, {k('R')} bierze go i okrywa zmarzniętego</li>
 <li>nieprzytomny nie steruje i nie strzela; ściągnij go z fotela trzymając {k('F')} ok. 2,5 s</li>
 <li>ranią też odpryski blachy, odłamki obok (do 2–3 m), upadek z nóg i twarde wodowanie</li>
 </ul>

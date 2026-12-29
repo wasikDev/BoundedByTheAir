@@ -1,6 +1,6 @@
 // Przestrzeliwane zbiorniki paliwa (2026-12-27, wybór usera: „małe dziury się zasklepiają, duże ciekną i mogą się zapalić”), liczy host.
 // Źródło: AN 01-35EE-1 (PBM-3D, 15 I 1944): pojemności, zbiorniki w kadłubie i skrzydłach samouszczelniające (Martin Mareng), dodatkowe w komorach
-// bombowych nie (gra ich nie ma, podobnie zbiornika 225 gal za kojami); CO₂ zalewa tylko przedziały zbiorników kadłubowych, ciągnie się go PRZED walką,
+// bombowych nie (gra ich nie ma; zbiornik 225 gal za łóżkami to na razie sam wygląd); CO₂ zalewa tylko przedziały zbiorników kadłubowych, ciągnie się go PRZED walką,
 // zapobiega pożarowi, a nie gasi. Co z tego dotyczy którego zbiornika, stoi w jednej tabeli DaneZbiornikow, żeby łatwo to zmienić.
 // ZGADNIĘTE: położenie zbiorników (instrukcja daje tylko schemat; objętości zgadzają się z pojemnością), wszystkie szanse, wycieki i czasy.
 using System;

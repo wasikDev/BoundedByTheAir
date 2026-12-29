@@ -224,8 +224,7 @@ void fragment() {
 	if (tryb < 0.5) {
 		if (dziob_stary > 0.5) {
 			if (poz_m.z > 0.85 && poz_m.z < 2.05 && poz_m.y > (n_y < -0.5 ? 0.88 : 0.905) && poz_m.y < 2.0 && abs(poz_m.x) < 0.70) discard;
-			// bryły zastępcze z tyłu (jest SZKIELET_TYL.glb): pomost i pudełka w tunelu, półka wisząca w przejściu strzelców
-			if (poz_m.z > 16.18 && poz_m.z < 22.95 && !(poz_m.y > 2.05 && poz_m.x < -0.10 && poz_m.z > 18.05 && poz_m.z < 18.50)) discard;
+			// bryła zastępcza z tyłu (jest SZKIELET_TYL.glb): półka wisząca w przejściu strzelców
 			if (poz_m.z > 14.69 && poz_m.z < 15.23 && poz_m.y > 1.78 && poz_m.y < 1.87 && abs(poz_m.x) < 0.47) discard;
 			// drabinka 85 stała na środku przejścia między kojami (KokpitAwarie.PrzedzialyDrobne: złożona na grodzi)
 			if (poz_m.z > 9.39 && poz_m.z < 9.51 && poz_m.y > 1.07 && poz_m.y < 3.095 && abs(poz_m.x) < 0.23) discard;

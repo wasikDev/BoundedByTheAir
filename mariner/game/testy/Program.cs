@@ -194,7 +194,7 @@ static class Program
             Sprawdz("zawór pompy zęzowej w zasięgu ręki", Do(0.44, 1.595, 6.85), 0.2, 1.3, "m");
             Sprawdz("dźwignia pompy paliwa w zasięgu ręki", Do(0.70, 1.6, 6.66), 0.2, 1.3, "m");
         }
-        var a = Idz((0, 1.05, 9.0), 0, 0.02, 125);       // między kojami do s 11,5
+        var a = Idz((0, 1.05, 9.0), 0, 0.02, 125);       // między łóżkami i obok zbiornika do s 11,5
         a = Idz(a, -0.02, 0, 13);                         // do drzwi 24 (x −0,25)
         a = Idz(a, 0, 0.02, 75);                          // przez gródź 24 do s 13
         a = Idz(a, 0.02, 0, 13);                          // na oś (drzwi 33 są w osi)
@@ -290,7 +290,7 @@ static class Program
         var d = Idz((-0.4, 0.75, 6.5), 0, -0.02, 60);      // przez drzwi 11 (po lewej) do s 5,3
         var d1 = Idz(d, 0, -0.02, 150);                    // dalej po lewej: drzwi 5 są w osi → zatrzymuje gródź
         Sprawdz("kuchnia: drzwi 11 po lewej tak, gródź 5 poza osią nie, stacja", d1.s, 2.86, 3.2, "m");
-        d = Idz(d, 0, -0.02, 30);                          // minąć kuchenkę (x 0,02–0,56, s 5,14–5,62; kuchnia.py)
+        d = Idz(d, 0, -0.02, 30);                          // minąć kuchenkę (x 0,02–0,56, s 5,14–5,62)
         d = Idz(d, 0.02, 0, 20);                           // na oś
         d = Idz(d, 0, -0.02, 200);
         Sprawdz("kuchnia → drzwi 5 w osi → dno dziobu, stacja", d.s, 0.9, 2.6, "m");
@@ -298,7 +298,16 @@ static class Program
         Sprawdz("pokład główny: oczy nad podłogą", w.Oczy(0, 9.0, 1.05, 1.62), 1.62, 1.62, "m");
         // 2026-12-14 audyt skali: postać 1,75 m szła przez drzwi 1,35–1,40 m wyprostowana (kamera przez nadproże)
         Sprawdz("drzwi grodzi 24 (1,40 m): oczy w progu", w.Oczy(-0.25, 12.03, 1.05, 1.62), 1.2, 1.32, "m");
-        Sprawdz("drzwi grodzi 33 (0,90 m): oczy w progu", w.Oczy(0, 16.16, 1.05, 1.62), 0.62, 0.85, "m");
+        Sprawdz("drzwi grodzi 33 (1,45 m, wysoki próg): oczy w progu", w.Oczy(0, 16.16, 1.93, 1.62), 1.25, 1.35, "m");
+        // 2026-12-29: stopień i próg po 0,44 m, dalej prosty pomost do wieżyczki ogonowej, w obie strony
+        var tun = (x: 0.15, h: 1.05, s: 14.9);
+        for (int i = 0; i < 750; i++) tun = w.Ruch(tun.x, tun.h, tun.s, w.KuDrzwiom(tun.x, tun.h, tun.s, 0.012), 0.012);
+        Sprawdz("przez stopień i drzwi 33 do końca pomostu, stacja", tun.s, 22.5, 22.96, "m");
+        Sprawdz("koniec pomostu: wysokość stóp", tun.h, 3.94, 4.08, "m");
+        for (int i = 0; i < 750; i++) tun = w.Ruch(tun.x, tun.h, tun.s, w.KuDrzwiom(tun.x, tun.h, tun.s, -0.012), -0.012);
+        Sprawdz("z wieżyczki ogonowej z powrotem na pokład główny, wysokość", tun.h, 1.05, 1.05, "m");
+        var bok = Idz((0.8, 1.05, 15.85), -0.01, 0, 100);
+        Sprawdz("z boku nie wchodzi się w skrzynkę stopnia, x", bok.x, 0.45, 0.8, "m");
         Sprawdz("drzwi FS (1,80 m): bez schylania", w.Oczy(0, 8.015, 1.05, 1.62), 1.62, 1.62, "m");
         Sprawdz("0,7 m przed drzwiami 24: wyprostowany", w.Oczy(-0.25, 11.3, 1.05, 1.62), 1.62, 1.62, "m");
         // 2026-12-13: stojący na podeście pilotów miał oczy nad dachem kabiny (widok z zewnątrz oszklenia)
@@ -312,7 +321,7 @@ static class Program
         var f = Idz((-0.5, 2.25, 4.6), 0, -0.01, 250);     // fotele bez przeszkód (2026-12-09): przez fotel pilota aż do grodzi nad podestem
         Sprawdz("fotel pilota nie zatrzymuje, grodź nad podestem tak, stacja", f.s, 2.6, 2.9, "m");
         var k = Idz((0, 1.05, 8.5), 0.02, 0, 60);
-        Sprawdz("koja zatrzymuje w poprzek przejścia, |x|", Math.Abs(k.x), 0.15, 0.4, "m");
+        Sprawdz("łóżko zatrzymuje w poprzek przejścia, |x|", Math.Abs(k.x), 0.15, 0.4, "m");
         Sprawdz("stanowisk do siadania w modelu", geo.Siedziska.Count, 12, 20);
         var e = Idz((0, 1.05, 13.0), 0.02, 0, 100);
         Sprawdz("burta na pokładzie głównym, |x|", Math.Abs(e.x), 0.8, 1.15, "m");

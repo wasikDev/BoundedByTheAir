@@ -1,6 +1,6 @@
 // Ręczna pompa zęzowa z zaworem wyboru i awaryjna ręczna pompa paliwa: POMPY.glb (tools/models/pompy.py) na grodzi pod tablicą
 // mechanika, przy dolnym kanale paliwowym (AN 01-35ED-1 rys. 29 i 32, SAD s. 85 poz. 66). Do 2026-12-24 były to dwa słupki
-// na środku przejścia między kojami. Dźwignie chodzą, dopóki ktoś trzyma pompę; we wzierniku widać wodę, gdy pompa ją ciągnie.
+// na środku przejścia między łóżkami. Dźwignie chodzą, dopóki ktoś trzyma pompę; we wzierniku widać wodę, gdy pompa ją ciągnie.
 using System;
 using Godot;
 using Mariner.Sim;

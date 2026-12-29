@@ -1,4 +1,4 @@
-// Kuchnia w grze: model KUCHNIA.glb (tools/models/kuchnia.py), rozżarzone palniki, para, bulgotanie i naczynia do rąk.
+// Kuchnia w grze: model KUCHNIA.glb (GPT, docs/KUCHNIA.md), rozżarzone palniki, para, bulgotanie i naczynia do rąk.
 // Pokrętła palników to zwykłe przełączniki kabiny, w imbryk, garnek i racje się klika (Gra/KuchniaGra.cs). Liczby w Sim/Kuchnia.cs.
 using System;
 using System.Collections.Generic;

@@ -1,10 +1,10 @@
-# Szkielet kadłuba od środka: wręgi, podłużnice, nity, rurki instalacji w tyle samolotu i w przedziale koi (Claude, 2026-12-22).
+# Szkielet kadłuba od środka: wręgi, podłużnice, nity, rurki instalacji w tyle samolotu i w przedziałach mieszkalnych (Claude, 2026-12-22).
 #   python3 szkielet_tylu.py [WYJSCIE.glb]     (tylko numpy; układ modelu gry: x w prawo, y w górę od stępki, z od nosa do tyłu)
 #
 # Położenie lica (poszycie albo wykładzina GPT) bierze się promieniami z siatek gry, więc po zmianie kadłuba wystarczy uruchomić ponownie.
 # Źródła: A = AN 01-35ED-1 rys. 64 (przedział strzelca burtowego: wręgi z kołnierzem i nitami, gęste podłużnice, rurki i kable
 #   pod sufitem, szyna nad włazem), rys. 2; B = przekrój prasowy (PBM_cutaway): gęste wręgi w tunelu do wieżyczki ogonowej.
-# WYPOSAZENIE_TYL: pomost i prowadnice amunicji w tunelu, skrzynka elektryczna przy włazie, pościel na kojach, drobiazgi w kuchni.
+# WYPOSAZENIE_TYL: skrzynka elektryczna przy włazie. Łóżka i kuchnia: lozka_gpt.py, tunel: tunel_gpt.py.
 # C = założenia: rozstaw wręg 0,40/0,46 m, przekroje blach, liczba podłużnic, przebieg rurek.
 import json, os, struct, sys
 import numpy as np
@@ -196,78 +196,13 @@ for zn in (-1,):
             for h in (2.94, 3.06): W.nit("nit", np.array([x + .0825, h, z]), (1, 0, 0), (0, 0, 1), .006, .003)
         for z in (13.55, 13.68): W.rurka("aluminium", [(x + .045, 3.07, z), (x + .06, 3.12, z), (x + .13, 3.22, z)], .009, 8)
 
-def szer(z, y):
-    """Połowa szerokości wnętrza kadłuba na wysokości y (dno tunelu jest w kształcie V)."""
-    O = przekroj(z); a = O[:, 0, 1] - y; b = O[:, 1, 1] - y; k = (a < 0) != (b < 0)
-    x = np.abs(O[k, 0, 0] + a[k] / (a[k] - b[k]) * (O[k, 1, 0] - O[k, 0, 0]))
-    return float(x.max()) if len(x) else 0.0
-
-
-# pomost 76 w tunelu: ryflowana blacha na dwóch ceownikach, stopnie przy stromym odcinku (poprzedni miał pokrzyżowane trójkąty)
-zs = np.arange(16.20, 22.90, 0.10); hs = np.array([podloga(z) for z in zs])
-polowa = np.array([np.clip(szer(z, h - .02) - .025, .06, .27) for z, h in zip(zs, hs)])                  # w wąskim dnie V pomost się zwęża
-polowa = np.array([polowa[max(0, i - 1):i + 2].min() for i in range(len(zs))]); boki = np.interp(polowa, [.20, .27], [.012, .05])
-prof = [[(-s, h - d, z), (-s, h + .012, z), (-s + .02, h + .012, z), (-s + .02, h + .004, z), (s - .02, h + .004, z), (s - .02, h + .012, z), (s, h + .012, z), (s, h - d, z)] for z, h, s, d in zip(zs, hs, polowa, boki)]
-W.pasek("pomost", prof)
-for z in np.arange(16.25, 22.85, 0.075):
-    h = podloga(z); n = np.array([0, .02, podloga(z - .01) - podloga(z + .01)]); n = n / np.linalg.norm(n); T = np.cross((1, 0, 0), n)
-    W.klocek("ryfel", (0, h + .007, z), (2 * float(np.interp(z, zs, polowa)) - .06, .006, .012), .002, None, [(1, 0, 0), n, T])
-
-# prowadnice amunicji wieżyczki ogonowej po obu stronach pomostu (AN rozdz. V par. 5e: taśma ciągnięta po rolkach do wieżyczki)
-for zn in (-1, 1):
-    zt = np.arange(17.45, 22.75, 0.0235 * 2); tor = []
-    for z in zt:
-        h = podloga(z - .15) * .5 + podloga(z + .15) * .5 + float(np.interp(z, [18.3, 19.0], [.55, .17]))   # nad wąskim dnem V tor idzie wyżej, przy burcie
-        tor.append((zn * min(.40, szer(z, h - .03) - .11), h, z))
-    tor = np.array(tor); g = np.ones(9) / 9
-    for i in (0, 1): tor[:, i] = np.convolve(np.pad(tor[:, i], 4, "edge"), g, "valid")
-    pasek_ = [[p + (-.082, .035, 0), p + (-.082, -.022, 0), p + (.082, -.022, 0), p + (.082, .035, 0)] for p in tor[::3]]; W.pasek("blacha", pasek_)
-    for p in tor[::12]:
-        if p[2] > 19.0: K("blacha", p + (0, -.075, 0), (.020, .110, .020), .002)
-        else:                                                         # wspornik do burty
-            b = szer(p[2], p[1] - .035) - .012; K("blacha", (zn * (b + abs(p[0])) / 2, p[1] - .029, p[2]), (b - abs(p[0]), .012, .025), .002)
-    for p, q in zip(tor[:-1], tor[1:]):
-        for c in (p, (p + q) / 2):                                    # nabój w poprzek prowadnicy
-            W.rurka("mosiadz", [c + (-.066, 0, 0), c + (.020, 0, 0)], .0095, 6); W.rurka("miedz", [c + (.020, 0, 0), c + (.064, 0, 0)], np.array([.0065, .0015]), 6)
-            W.rurka("czarny", [c + (-.030, 0, 0), c + (-.012, 0, 0)], .0108, 6)
-
-# koje: szwy materaca, poduszka, złożony koc, pasy podwieszenia (skromnie; docelowy model zrobi GPT)
-for zn in (-1, 1):
-    for z0, z1, xm in ((8.07, 9.93, .84), (10.07, 11.93, .82)):
-        for h in (1.42, 2.32):
-            x = zn * xm
-            K("materac", (x, h + .006, (z0 + z1) / 2), (.592, .040, z1 - z0 - .01), .016)
-            for z in np.arange(z0 + .19, z1 - .1, .19):
-                for k in (-.18, 0, .18): W.walec("koc_ciemny", (x + k, h + .024, z), (x + k, h + .029, z), .010, 10)
-            zp = z1 - .24 if z0 < 9 else z0 + .24                    # poduszka przy grodzi między kojami
-            W.rurka("poduszka", [(x + k, h + .062, zp) for k in (-.245, -.22, -.12, 0, .12, .22, .245)], np.array([.012, .042, .056, .060, .056, .042, .012]), 12)
-            K("poduszka", (x, h + .055, zp), (.44, .070, .28), .034)
-            zk = z0 + .62 if z0 < 9 else z1 - .62
-            for i in range(3): K("koc" if i % 2 == 0 else "koc_ciemny", (x, h + .042 + i * .026, zk), (.50 - i * .008, .025, .34 - i * .006), .011)
-            for z in (z0 + .30, z1 - .30):                            # pas od krawędzi koi do góry (tylko dolna i górna z osobna)
-                K("tasma", (x - zn * .312, h + .34, z), (.004, .74, .032), .001); K("aluminium", (x - zn * .314, h + .10, z), (.008, .036, .044), .002)
-
-# kuchnia: osobny model, kuchnia.py; tu tylko stojak z puszkami na skrzyni po prawej
-# stojak: ramka i dwie półki z puszkami i paczkami na wierzchu skrzyni
-for z in (4.58, 5.52):
-    for x in (.89, 1.12): K("blacha", (x, 1.945, z), (.018, .29, .018), .002)
-for h in (1.812, 2.09):
-    K("blacha", (1.005, h, 5.05), (.25, .010, .96), .002); K("blacha", (.882, h + .040, 5.05), (.006, .018, .96), .002)
-rng = np.random.default_rng(3); barwy = ["oliwka", "emalia", "papier", "blacha", "etykieta"]
-for h in (1.817, ):
-    z = 4.66
-    while z < 5.44:
-        r = float(rng.choice([.036, .042, .050])); wys = float(rng.choice([.10, .12, .15])); m = str(rng.choice(barwy))
-        W.walec("aluminium", (.965, h, z + r), (.965, h + wys, z + r), r, 18, None, .003); W.rurka(m, [(.965, h + wys * .12, z + r), (.965, h + wys * .88, z + r)], r + .0008, 18); z += 2 * r + float(rng.uniform(.004, .02))
-
 zapisz(OUT, {"SZKIELET_TYL": S, "WYPOSAZENIE_TYL": W}, {
     "wrega": ("MAT_SZK_wrega", (112, 125, 89), .05, .72), "podluznica": ("MAT_SZK_podluznica", (101, 114, 80), .05, .78),
     "nit": ("MAT_SZK_nit", (126, 138, 104), .15, .6), "aluminium": ("MAT_SZK_aluminium", (150, 153, 150), .75, .42),
     "miedz": ("MAT_SZK_miedz", (132, 92, 62), .7, .45), "kabel": ("MAT_SZK_kabel", (34, 34, 32), .0, .7),
     "blacha": ("MAT_WYP_blacha", (106, 119, 84), .05, .7), "pomost": ("MAT_WYP_pomost", (104, 107, 102), .25, .72), "ryfel": ("MAT_WYP_ryfel", (138, 140, 134), .4, .6),
     "czarny": ("MAT_WYP_czarny", (30, 31, 31), .1, .55), "zeliwo": ("MAT_WYP_zeliwo", (44, 42, 40), .4, .7), "papier": ("MAT_WYP_papier", (190, 182, 156), 0, .85),
-    "oliwka": ("MAT_WYP_oliwka", (78, 84, 56), .05, .7), "mosiadz": ("MAT_WYP_mosiadz", (176, 140, 72), .85, .36), "materac": ("MAT_WYP_materac", (128, 120, 96), 0, .95),
-    "poduszka": ("MAT_WYP_poduszka", (186, 182, 166), 0, .95), "koc": ("MAT_WYP_koc", (70, 76, 54), 0, 1.0), "koc_ciemny": ("MAT_WYP_koc_ciemny", (56, 60, 44), 0, 1.0),
+    "oliwka": ("MAT_WYP_oliwka", (78, 84, 56), .05, .7), "mosiadz": ("MAT_WYP_mosiadz", (176, 140, 72), .85, .36),
     "tasma": ("MAT_WYP_tasma", (142, 134, 102), 0, .9), "emalia": ("MAT_WYP_emalia", (212, 210, 198), 0, .3), "sklejka": ("MAT_WYP_sklejka", (150, 116, 74), 0, .65),
     "etykieta": ("MAT_WYP_etykieta", (150, 62, 44), 0, .8)})
 
