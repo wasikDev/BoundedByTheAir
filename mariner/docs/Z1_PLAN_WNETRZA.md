@@ -35,7 +35,7 @@ Pięć przedziałów wodoszczelnych (A [AN s.6]); grodzie na wręgach 5, 11, 24,
 | P2 kokpit/kuchnia | 2,85–5,65 | wr. 11, z=5,65 | pokład lotniczy 2,25; kuchnia 0,75 | piloci 56/63/15/16/55/58–60/111/121/99/117, radio 22/87/102–108/140/145/146/23, radar 73/144, nawigator 82/89/122/123/124/69/19/17/118; kuchnia 28/52/101 |
 | P3 środkowy | 5,65–12,45 | wr. 24, z=12,45 | koniec pokł. lotn. do 7,05; pokład główny 1,05 | mechanik 90/25/120/36/119/129/30, toaleta 32/31, koje 65/70/71/83 (8), zbiorniki pod podłogą, APU 74 i tratwy 48 nad kojami, astrokopuła 137/24, właz nawigatora 41, wody 147/4 |
 | P4 rufowy | 12,45–17,00 | wr. 33, z=17,00 | pokład główny 1,05 | wieżyczka grzbietowa 1, burty 37/38/39/97/81, amunicja 40, rozdzielnica 43, destylator 44, dym 142/50/51, flary 64/72, pławy 54, platforma 126 |
-| P5 ogonowy | 17,00–24,33 | — | pomost po dnie (prześwit 1,9 → 0,9 m) | pomost 76, bieżnia amunicji 133, IFF 138, kompas 49, wieżyczka ogonowa 46/86 |
+| P5 ogonowy | 17,00–24,33 | — | prosty pomost od wysokiego progu (prześwit 2,3 → 1,3 m) | pomost 76, bieżnia amunicji 133, IFF 138, kompas 49, wieżyczka ogonowa 46/86 |
 
 **Otwory** (rozmiary to rekonstrukcja C, chyba że zaznaczono):
 | Otwór | z | Gdzie | Rozmiar [m] | Pewność |
@@ -50,7 +50,7 @@ Pięć przedziałów wodoszczelnych (A [AN s.6]); grodzie na wręgach 5, 11, 24,
 | Właz nawigatora (41) / astrokopuła (137) | 11,6 | dach nad kojami | Ø0,5 | A [AN] |
 | Właz wyjściowy (42) | 13,0 | dach | 0,55 × 0,6 | B |
 | Włazy burtowe strzelców (37, drzwi pancerne 97) | 15,6 | L i P, ~1,5 m przed tylną stępką | 1,0 × 1,2 (składane do środka) | A [AN, s84] |
-| Drzwi wodoszczelne w grodziach | 2,85 / 5,65 / 12,45 / 17,00 | oś lub lewa strona (wr. 24) | 0,55 × 1,4; w wr. 33 0,55 × 0,9 (do tunelu) | A istnienie [AN], C wymiar |
+| Drzwi wodoszczelne w grodziach | 2,85 / 5,65 / 12,45 / 17,00 | oś lub lewa strona (wr. 24) | 0,55 × 1,4; w wr. 33 0,55 × 1,45 z wysokim progiem (od 2026-12-29, → WNETRZE_TYLU.md) | A istnienie [AN], C wymiar |
 | Schodki kuchnia → pokład lotniczy (53) + drzwi | ~6,5 | prawa strona przejścia, przed mechanikiem | szer. 0,5 | A [AN] |
 
 ## 4. Podłogi i prześwity (B/C)

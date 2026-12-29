@@ -160,7 +160,7 @@ public class Wnetrze
             double odl = Math.Sqrt(dx * dx + ds * ds);
             if (odl < 0.3) lim = Math.Min(lim, dol - Glowa + odl * 1.5);   // schylanie narasta płynnie od 0,3 m przed krawędzią
         }
-        // drzwi grodzi (1,35–1,40 m, ogon 0,90 m): człowiek 1,75 m przechodzi schylony; wcześniej kamera szła przez nadproże.
+        // drzwi grodzi (1,35–1,45 m): człowiek 1,75 m przechodzi schylony; wcześniej kamera szła przez nadproże.
         // Schylanie narasta od 0,6 m przed grodzią (2 m oczu na 1 m drogi), w progu oczy pod nadprożem.
         foreach (var g in d.Grodzie)
         {
@@ -176,7 +176,7 @@ public class Wnetrze
         return Math.Clamp(lim, min, oczy);
     }
 
-    public const double OczyWDrzwiachMin = 0.62;   // przez niskie drzwi ogonowe na ugiętych nogach
+    public const double OczyWDrzwiachMin = 0.62;   // najniżej w progu drzwi grodzi, na ugiętych nogach
 
     /// <summary>Najwyższa wysokość nad punktem (x, s), na której głowa (oczy ± Glowa) mieści się jeszcze w poszyciu,
     /// szukana od wysokości 'od' w górę. Bez tego stojący na podeście pilotów miał oczy nad dachem kabiny.</summary>

@@ -4,7 +4,7 @@
 # Położenie lica (poszycie albo wykładzina GPT) bierze się promieniami z siatek gry, więc po zmianie kadłuba wystarczy uruchomić ponownie.
 # Źródła: A = AN 01-35ED-1 rys. 64 (przedział strzelca burtowego: wręgi z kołnierzem i nitami, gęste podłużnice, rurki i kable
 #   pod sufitem, szyna nad włazem), rys. 2; B = przekrój prasowy (PBM_cutaway): gęste wręgi w tunelu do wieżyczki ogonowej.
-# WYPOSAZENIE_TYL: pomost i prowadnice amunicji w tunelu, skrzynka elektryczna przy włazie. Łóżka i kuchnia: lozka_gpt.py.
+# WYPOSAZENIE_TYL: skrzynka elektryczna przy włazie. Łóżka i kuchnia: lozka_gpt.py, tunel: tunel_gpt.py.
 # C = założenia: rozstaw wręg 0,40/0,46 m, przekroje blach, liczba podłużnic, przebieg rurek.
 import json, os, struct, sys
 import numpy as np
@@ -195,41 +195,6 @@ for zn in (-1,):
         for z in (13.47, 13.77):
             for h in (2.94, 3.06): W.nit("nit", np.array([x + .0825, h, z]), (1, 0, 0), (0, 0, 1), .006, .003)
         for z in (13.55, 13.68): W.rurka("aluminium", [(x + .045, 3.07, z), (x + .06, 3.12, z), (x + .13, 3.22, z)], .009, 8)
-
-def szer(z, y):
-    """Połowa szerokości wnętrza kadłuba na wysokości y (dno tunelu jest w kształcie V)."""
-    O = przekroj(z); a = O[:, 0, 1] - y; b = O[:, 1, 1] - y; k = (a < 0) != (b < 0)
-    x = np.abs(O[k, 0, 0] + a[k] / (a[k] - b[k]) * (O[k, 1, 0] - O[k, 0, 0]))
-    return float(x.max()) if len(x) else 0.0
-
-
-# pomost 76 w tunelu: ryflowana blacha na dwóch ceownikach, stopnie przy stromym odcinku (poprzedni miał pokrzyżowane trójkąty)
-zs = np.arange(16.20, 22.90, 0.10); hs = np.array([podloga(z) for z in zs])
-polowa = np.array([np.clip(szer(z, h - .02) - .025, .06, .27) for z, h in zip(zs, hs)])                  # w wąskim dnie V pomost się zwęża
-polowa = np.array([polowa[max(0, i - 1):i + 2].min() for i in range(len(zs))]); boki = np.interp(polowa, [.20, .27], [.012, .05])
-prof = [[(-s, h - d, z), (-s, h + .012, z), (-s + .02, h + .012, z), (-s + .02, h + .004, z), (s - .02, h + .004, z), (s - .02, h + .012, z), (s, h + .012, z), (s, h - d, z)] for z, h, s, d in zip(zs, hs, polowa, boki)]
-W.pasek("pomost", prof)
-for z in np.arange(16.25, 22.85, 0.075):
-    h = podloga(z); n = np.array([0, .02, podloga(z - .01) - podloga(z + .01)]); n = n / np.linalg.norm(n); T = np.cross((1, 0, 0), n)
-    W.klocek("ryfel", (0, h + .007, z), (2 * float(np.interp(z, zs, polowa)) - .06, .006, .012), .002, None, [(1, 0, 0), n, T])
-
-# prowadnice amunicji wieżyczki ogonowej po obu stronach pomostu (AN rozdz. V par. 5e: taśma ciągnięta po rolkach do wieżyczki)
-for zn in (-1, 1):
-    zt = np.arange(17.45, 22.75, 0.0235 * 2); tor = []
-    for z in zt:
-        h = podloga(z - .15) * .5 + podloga(z + .15) * .5 + float(np.interp(z, [18.3, 19.0], [.55, .17]))   # nad wąskim dnem V tor idzie wyżej, przy burcie
-        tor.append((zn * min(.40, szer(z, h - .03) - .11), h, z))
-    tor = np.array(tor); g = np.ones(9) / 9
-    for i in (0, 1): tor[:, i] = np.convolve(np.pad(tor[:, i], 4, "edge"), g, "valid")
-    pasek_ = [[p + (-.082, .035, 0), p + (-.082, -.022, 0), p + (.082, -.022, 0), p + (.082, .035, 0)] for p in tor[::3]]; W.pasek("blacha", pasek_)
-    for p in tor[::12]:
-        if p[2] > 19.0: K("blacha", p + (0, -.075, 0), (.020, .110, .020), .002)
-        else:                                                         # wspornik do burty
-            b = szer(p[2], p[1] - .035) - .012; K("blacha", (zn * (b + abs(p[0])) / 2, p[1] - .029, p[2]), (b - abs(p[0]), .012, .025), .002)
-    for p, q in zip(tor[:-1], tor[1:]):
-        for c in (p, (p + q) / 2):                                    # nabój w poprzek prowadnicy
-            W.rurka("mosiadz", [c + (-.066, 0, 0), c + (.020, 0, 0)], .0095, 6); W.rurka("miedz", [c + (.020, 0, 0), c + (.064, 0, 0)], np.array([.0065, .0015]), 6)
-            W.rurka("czarny", [c + (-.030, 0, 0), c + (-.012, 0, 0)], .0108, 6)
 
 zapisz(OUT, {"SZKIELET_TYL": S, "WYPOSAZENIE_TYL": W}, {
     "wrega": ("MAT_SZK_wrega", (112, 125, 89), .05, .72), "podluznica": ("MAT_SZK_podluznica", (101, 114, 80), .05, .78),

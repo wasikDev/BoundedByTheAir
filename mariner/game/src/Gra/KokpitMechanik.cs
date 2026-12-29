@@ -23,6 +23,7 @@ public partial class Kokpit
         "res://assets/stanowiska/SZKIELET_TYL.glb",   // wręgi i podłużnice od środka: tools/models/szkielet_tylu.py
         SciezkaKuchni,   // KokpitKuchnia.cs
         "res://assets/stanowiska/LOZKA.glb",   // dwa łóżka i zbiornik 225 gal: tools/models/lozka_gpt.py
+        "res://assets/stanowiska/TUNEL.glb",   // gródź 33, pomost i osprzęt tunelu ogonowego: tools/models/tunel_gpt.py
         "res://assets/stanowiska/STATION_BOMBARDIER.glb",   // dziób: tools/models/dziob_bombardiera.py
     };
 
@@ -40,7 +41,7 @@ public partial class Kokpit
                         if (!c.Name.ToString().StartsWith("NADRUK_FE_APU_LINKA")) c.QueueFree();
             if (sc.EndsWith("SRODEK_TYL_WYPOSAZENIE.glb")) UjednolicWnetrze(n);
             if (sc.EndsWith("SZKIELET_TYL.glb")) CienSzkieletu(n);
-            if (sc == SciezkaKuchni || sc.EndsWith("LOZKA.glb") || sc.EndsWith("STATION_FE.glb") || sc.EndsWith("TABLICA_EL3D.glb") || sc.EndsWith("TABLICA_ZEG3D.glb") || sc.EndsWith("STATION_RADIO.glb") || sc.EndsWith("KONSTRUKCJA_PRZEDZIAL.glb")) FarbyKokpitu(n);
+            if (sc == SciezkaKuchni || sc.EndsWith("LOZKA.glb") || sc.EndsWith("TUNEL.glb") || sc.EndsWith("STATION_FE.glb") || sc.EndsWith("TABLICA_EL3D.glb") || sc.EndsWith("TABLICA_ZEG3D.glb") || sc.EndsWith("STATION_RADIO.glb") || sc.EndsWith("KONSTRUKCJA_PRZEDZIAL.glb")) FarbyKokpitu(n);
             foreach (var szyby in Siatki(n))
                 if (szyby.Name.ToString().StartsWith("SZYBY")) SamolotWizual.ZrobSzybe(szyby);   // to samo szkło co reszta oszklenia
             AddChild(n);
@@ -92,7 +93,7 @@ public partial class Kokpit
         ["MID08_CEILING_INNER_ONLY"] = new(144 / 255f, 155 / 255f, 122 / 255f), ["MID11_PAINT_EDGE"] = new(110 / 255f, 121 / 255f, 90 / 255f),
     };
 
-    /// <summary>Środek i tył kadłuba: wykładzina, sufit, gródź tunelu i rama włazów w jednym Interior Green z poszyciem (2026-12-22).
+    /// <summary>Środek i tył kadłuba: wykładzina, sufit i rama włazów w jednym Interior Green z poszyciem (2026-12-22).
     /// Części bez tekstur mają w pliku liczby sRGB wpisane jako liniowe (guma i ciemne okucia wychodziły szare, profile grodzi
     /// i nity prawie białe), więc te same liczby bierzemy jako sRGB. Osprzęt MID17/MID18 ma kolory liniowe i zostaje.</summary>
     static void UjednolicWnetrze(Node n)

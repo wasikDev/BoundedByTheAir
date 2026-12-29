@@ -298,7 +298,16 @@ static class Program
         Sprawdz("pokład główny: oczy nad podłogą", w.Oczy(0, 9.0, 1.05, 1.62), 1.62, 1.62, "m");
         // 2026-12-14 audyt skali: postać 1,75 m szła przez drzwi 1,35–1,40 m wyprostowana (kamera przez nadproże)
         Sprawdz("drzwi grodzi 24 (1,40 m): oczy w progu", w.Oczy(-0.25, 12.03, 1.05, 1.62), 1.2, 1.32, "m");
-        Sprawdz("drzwi grodzi 33 (0,90 m): oczy w progu", w.Oczy(0, 16.16, 1.05, 1.62), 0.62, 0.85, "m");
+        Sprawdz("drzwi grodzi 33 (1,45 m, wysoki próg): oczy w progu", w.Oczy(0, 16.16, 1.93, 1.62), 1.25, 1.35, "m");
+        // 2026-12-29: stopień i próg po 0,44 m, dalej prosty pomost do wieżyczki ogonowej, w obie strony
+        var tun = (x: 0.15, h: 1.05, s: 14.9);
+        for (int i = 0; i < 750; i++) tun = w.Ruch(tun.x, tun.h, tun.s, w.KuDrzwiom(tun.x, tun.h, tun.s, 0.012), 0.012);
+        Sprawdz("przez stopień i drzwi 33 do końca pomostu, stacja", tun.s, 22.5, 22.96, "m");
+        Sprawdz("koniec pomostu: wysokość stóp", tun.h, 3.94, 4.08, "m");
+        for (int i = 0; i < 750; i++) tun = w.Ruch(tun.x, tun.h, tun.s, w.KuDrzwiom(tun.x, tun.h, tun.s, -0.012), -0.012);
+        Sprawdz("z wieżyczki ogonowej z powrotem na pokład główny, wysokość", tun.h, 1.05, 1.05, "m");
+        var bok = Idz((0.8, 1.05, 15.85), -0.01, 0, 100);
+        Sprawdz("z boku nie wchodzi się w skrzynkę stopnia, x", bok.x, 0.45, 0.8, "m");
         Sprawdz("drzwi FS (1,80 m): bez schylania", w.Oczy(0, 8.015, 1.05, 1.62), 1.62, 1.62, "m");
         Sprawdz("0,7 m przed drzwiami 24: wyprostowany", w.Oczy(-0.25, 11.3, 1.05, 1.62), 1.62, 1.62, "m");
         // 2026-12-13: stojący na podeście pilotów miał oczy nad dachem kabiny (widok z zewnątrz oszklenia)
