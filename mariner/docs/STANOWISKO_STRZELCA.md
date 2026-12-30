@@ -1,6 +1,6 @@
 # Stanowiska strzelców burtowych (PBM-3D)
 
-Dwa km Browning AN-M2 .50 na łożach przy włazach burtowych H03 (lewy i prawy, st. 14,33), w przedziale za skrzydłem.
+Dwa km Browning AN-M2 .50 na łożach Mk I przy włazach burtowych (lewy i prawy, st. 14,33), w przedziale za skrzydłem.
 Kod: `game/src/Sim/Km.cs` (km i pocisk, bez Godota), `game/src/Gra/Strzelanie.cs` (serie, smugi, efekty),
 `Gra.AktualizujBron` / `Gra.OknoWlazu` / `Gra.StrzelecLokalny` (kąty, właz, spust), `Siec.WyslijOgien`. Test: `testy` → `km`.
 
@@ -13,7 +13,7 @@ Kod: `game/src/Sim/Km.cs` (km i pocisk, bez Godota), `game/src/Gra/Strzelanie.cs
 | LPM | ogień; pierwszy strzał od razu po naciśnięciu |
 | R | zacięcie → rączka zamka (1,6 s); pusta skrzynka (albo na żądanie) → nowa skrzynka z zapasu (7 s, reszta taśmy przepada) |
 
-Na starcie właz jest zamknięty; gdy strzelec stanie przy km, właz odsuwa się do tyłu (~0,7 s), dopiero potem lufa wychodzi
+Na starcie właz jest zamknięty; gdy strzelec stanie przy km, oba skrzydła włazu składają się do środka i za otwór (~1,4 s), dopiero potem lufa wychodzi
 na zewnątrz. Gdy nikt nie stoi przy km, lufa wraca wzdłuż burty i właz się zamyka.
 
 **Boty przy burtach** bez wroga odpoczywają: km złożony wzdłuż burty (AN 01-35ED-1, s. 73: „stowed position”), właz zamknięty,
@@ -35,10 +35,29 @@ przedniej krawędzi włazu, oparciem do dziobu, siedzisko ok. 0,43 m i oparcie o
 | smugi | co 5. nabój, świeci 2,6 s (~1 800 m) | typowe ładowanie taśm |
 | rozrzut | σ ≈ 1,5 mrad | łoże ręczne |
 | skrzynka / zapas | 350 szt. w skrzynce + 50 w prowadnicy; 3 zapasowe skrzynki po 300 | AN 01-35ED-1 (PDF s. 78); zapas **przypuszczalny** |
-| stojak (donoszenie, `Gra/Amunicja.cs`) | 8 skrzynek, prawa burta z 13,0–13,95; chód ze skrzynką ×0,6 | **zgadnięte**, także wymiary skrzynki 16 × 28 × 44 cm |
+| stojak (donoszenie, `Gra/Amunicja.cs`) | 8 skrzynek, prawa burta z 12,8–13,75; chód ze skrzynką ×0,6 | **zgadnięte**, także wymiary skrzynki 16 × 28 × 44 cm |
 | nagrzewanie | +1/150 na strzał, stygnie τ = 40 s | zacięcie rzadkie na zimno, prawie pewne przy całej skrzynce jedną serią |
 | wieżyczki | każda lufa zacina się osobno: niewypał albo urwana łuska | napinanie zaworem FIRE / SAFE, opis w KOKPIT_GRA.md, „Wieżyczki” |
-| granice lufy | elipsa ±50° poziomo, ±45° pionowo od prostopadłej | otwór 0,66 × 0,76 m, 0,22 m od osi łoża |
+| granice lufy | ±62° poziomo, ±45° pionowo od prostopadłej, także w narożnikach | otwór 1,05 × 1,05 m; łoże przesuwa się do 5 cm |
+
+## Model wg PBM-3D (2026-12-30, GPT)
+
+Zastąpił przesuwany właz H03 (0,66 × 0,76 m) i km na słupku. Źródła: AN 01-35EE-1, s. 20–22, 57, 73–74, rys. 20–23 i 63–66.
+
+| Co | Gdzie |
+|---|---|
+| Ościeżnica, parapet, stopień, skrzynki 350, pulpit, pompa, flary, 2 spadochrony | `assets/stanowiska/BURTY.glb` (wczytuje Kokpit) |
+| Skrzydła włazu, km na łożu Mk I, rynna z taśmą | `StanowiskaBurtowe.cs` ← `BURTY.glb`, `KM_BURTOWY.glb`, `RYNNA.glb` |
+| Blacha skrzydeł z farbą i dziurami kadłuba | `BURTY_LICO.glb` ← `tools/models/burty_gpt.py` (z kształtu i UV poszycia) |
+| Otwór w poszyciu | `samolot.gdshader`, `w_burcie`; w wykładzinie wycina go skrypt |
+
+Skrypt `burty_gpt.py` usuwa też stare bryły i poprawia przeszkody; po nim trzeba uruchomić `szkielet_tylu.py`.
+
+**Zgadnięte:** wymiar otworu 1,05 m (rysunki dają 1,03–1,17), kąty złożonych skrzydeł, miejsce pompy, flar i spadochronów, przebieg rynny,
+czas otwierania, opór otwartego włazu (0,08 m²), odległość strzelca od km.
+
+**Uproszczenia:** w czasie otwierania skrzydła przechodzą przez złożony km, a lufa przy wychodzeniu z parkowania przez krawędź
+burty (z tym łożem inaczej się nie da). Pulpit, pompa, bezpiecznik i dźwignia DUMP to sam wygląd. Miejsca złożonych skrzydeł zatrzymują idącego także przy zamkniętym włazie.
 
 ## Sieć
 

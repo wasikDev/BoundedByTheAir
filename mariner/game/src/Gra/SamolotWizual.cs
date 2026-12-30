@@ -114,6 +114,7 @@ void fragment() {
                 foreach (var c in szkielet.GetChildren()) if (c is MeshInstance3D m) skora = m;
         }
         WiezyczkaDziobowa.Podmien(model);
+        StanowiskaBurtowe.Lico(model);
         var odwr = model.GlobalTransform.AffineInverse();
         WiezyczkaGrzbietowa.Podmien(model);
         foreach (var mi in Siatki(model))
@@ -198,7 +199,13 @@ void fragment() {
                         if (mi.Mesh.SurfaceGetMaterial(s)?.ResourceName is MatNapisy or "DETAL_Lakier" or "DETAL_Okucia" or "DETAL_Porcelana") continue;
                         var tab = mi.Mesh.SurfaceGetArrays(s);
                         var w = tab[(int)Mesh.ArrayType.Vertex].AsVector3Array();
-                        foreach (int i in tab[(int)Mesh.ArrayType.Index].AsInt32Array()) sciany.Add(t * w[i]);
+                        var ix = tab[(int)Mesh.ArrayType.Index].AsInt32Array();
+                        for (int i = 0; i + 2 < ix.Length; i += 3)
+                        {   // w otworze włazu burtowego trafia się w blachę skrzydeł (LICO_WLAZ_*)
+                            Vector3 a1 = t * w[ix[i]], b1 = t * w[ix[i + 1]], c1 = t * w[ix[i + 2]];
+                            if (StanowiskaBurtowe.WOtworze(a1) && StanowiskaBurtowe.WOtworze(b1) && StanowiskaBurtowe.WOtworze(c1)) continue;
+                            sciany.Add(a1); sciany.Add(b1); sciany.Add(c1);
+                        }
                     }
                 }
                 else foreach (var v in mi.Mesh.GetFaces()) sciany.Add(t * v);
@@ -483,7 +490,6 @@ void fragment() {
                 if (mat.ResourceName is "MAT_Cowl" or MatNapisy) sm.SetShaderParameter("oslona", 1f);
                 if (mat.ResourceName == MatNapisy) sm.SetShaderParameter("napisy", 1f);
                 if (mat.ResourceName.StartsWith("MAT_R2600")) sm.SetShaderParameter("naped", 1f);
-                if (mat.ResourceName == "PBM3C | Blue Gray") sm.SetShaderParameter("ramy_wlazow", 1f);
                 if (mat.ResourceName is "PBM3C | Blue Gray.001" or "MAT_Gunmetal" or "MAT_Brushed_alloy") sm.SetShaderParameter("rama_h02", 1f);
                 if (mat is BaseMaterial3D b)
                 {
@@ -913,7 +919,7 @@ void fragment() {
 
     sealed class Bron { public Node3D? Az, AzS, El, ElS, Km; public Vector3 PAz, PEl; public bool Tyl; }
     readonly Dictionary<string, Bron> bron = new();
-    readonly Dictionary<bool, (Node3D? N, Node3D? S, Vector3 P0)> wlazy = new();
+    StanowiskaBurtowe? burty;
 
     public bool MaBron(string g) => bron.ContainsKey(g);
     /// <summary>Ruchoma część z lufami i celownikiem; Tyl = model skierowany lufami do ogona.</summary>
@@ -921,7 +927,7 @@ void fragment() {
 
     void ZbudujBron()
     {
-        foreach (var g in new[] { "BOW", "DORSAL", "TAIL", "WAIST_L", "WAIST_P" })
+        foreach (var g in new[] { "BOW", "DORSAL", "TAIL" })
         {
             var b = new Bron
             {
@@ -937,18 +943,9 @@ void fragment() {
             if (g == "DORSAL" && b.Az != null && WiezyczkaGrzbietowa.Jest) grzbiet = new WiezyczkaGrzbietowa(b.Az, b.PEl - b.PAz);
         }
         model.AddChild(SiedziskaBurtowe());
-        foreach (var lewy in new[] { true, false })
-        {
-            var n = model.FindChild(lewy ? "WLAZ_H03_L" : "WLAZ_H03_P") as Node3D;
-            if (n != null && KmM2() != null)   // rama okienka jedzie z włazem (w modelu stała w kadłubie i wisiała w otwartym włazie)
-                n.AddChild(new MeshInstance3D
-                {
-                    Name = "RAMA_OKIENKA", Position = new Vector3(0, 0.031f, -0.16f), RotationDegrees = new Vector3(0, 0, 90), Scale = new Vector3(1, 0.9f, 1),
-                    Mesh = new TorusMesh { InnerRadius = 0.100f, OuterRadius = 0.122f, Rings = 32, RingSegments = 8 },
-                    MaterialOverride = new StandardMaterial3D { AlbedoColor = new Color(0.36f, 0.41f, 0.44f), Roughness = 0.6f },
-                });
-            if (n != null) wlazy[lewy] = (n, model.FindChild(lewy ? "SZYBY_WLAZ_H03_L" : "SZYBY_WLAZ_H03_P") as Node3D, n.Position);
-        }
+        if (!StanowiskaBurtowe.Jest) return;
+        burty = new StanowiskaBurtowe(model);
+        foreach (var lewy in new[] { true, false }) bron[lewy ? "WAIST_L" : "WAIST_P"] = new Bron { Az = burty.CzescAz(lewy), El = burty.CzescEl(lewy) };
     }
 
     /// <summary>Oczy strzelca grzbietowego tyle za osią obrotu wieżyczki (SEAT_turret_dorsal w modelu, m).</summary>
@@ -1010,7 +1007,6 @@ void fragment() {
     static string WezelKm(string wezel) => wezel switch
     {
         "WIEZ_BOW_EL" or "WIEZ_DORSAL_EL" or "WIEZ_TAIL_EL" => "KM_WIEZA",
-        "WIEZ_WAIST_L_EL" or "WIEZ_WAIST_P_EL" => "KM_BURTA",
         _ => "",
     };
 
@@ -1030,6 +1026,7 @@ void fragment() {
     public void UstawBron(string g, float az, float el, float cofniecie = 0)
     {
         if (!bron.TryGetValue(g, out var b)) return;
+        if (g.StartsWith("WAIST")) { burty?.UstawBron(g == "WAIST_L", az, el); return; }   // bez cofania: km siedzi w czopach łoża
         var ra = new Basis(Vector3.Up, az);
         var re = ra * new Basis(Vector3.Right, b.Tyl ? -el : el);
         if (b.Az != null) b.Az.Transform = new Transform3D(ra, b.PAz);
@@ -1042,14 +1039,11 @@ void fragment() {
         if (g == "DORSAL") grzbiet?.Ustaw(el);
     }
 
-    /// <summary>Właz burtowy H03: 0 = zamknięty, 1 = odsunięty do tyłu po wewnętrznej stronie burty.</summary>
-    public void UstawWlaz(bool lewy, float t)
-    {
-        if (!wlazy.TryGetValue(lewy, out var w)) return;
-        var p = w.P0 + new Vector3((lewy ? 1 : -1) * 0.07f * Mathf.Min(1, t * 4), 0, 0.70f * t);
-        if (w.N != null) w.N.Position = p;
-        if (w.S != null) w.S.Position = p;
-    }
+    /// <summary>Oś elewacji km burtowego (łoże się przesuwa); null = brak modelu.</summary>
+    public Vector3? OsBurty(bool lewy) => burty?.Os(lewy);
+
+    /// <summary>Właz burtowy: 0 = zamknięty, 1 = skrzydła złożone wewnątrz, za otworem.</summary>
+    public void UstawWlaz(bool lewy, float t) => burty?.UstawWlaz(lewy, t);
 }
 
 /// <summary>To, co potrzebne do narysowania samolotu (wspólne dla hosta i klientów; to samo idzie w migawce sieciowej).</summary>

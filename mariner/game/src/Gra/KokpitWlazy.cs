@@ -1,5 +1,5 @@
 // Przesuwne szybki boczne pilotów, włazy w dachu kabiny i włazy dziobu (assets/samolot/WLAZY.glb, tools/models/wlazy.py): ruch,
-// miejsca kliknięcia i to, jak mocno słychać świat przez otwory. Stan: Sim/Wlazy.cs. Klapy burtowe H03 rusza Gra.AktualizujBron.
+// miejsca kliknięcia i to, jak mocno słychać świat przez otwory. Stan: Sim/Wlazy.cs. Włazy burtowe (StanowiskaBurtowe.cs) rusza Gra.AktualizujBron.
 using System;
 using System.Collections.Generic;
 using Godot;
@@ -33,7 +33,7 @@ public partial class Kokpit
             Czesc("SZYBKA_" + st, "PIV_SZYBKA_" + st, 0, new Vector3(0.887f * zn, 3.515f, 3.264f), 0.07f);
             Czesc("WLAZ_62_" + st, "PIV_WLAZ_62_" + st, 1, new Vector3(0.073f * zn, 4.181f, 3.61f), 0.09f);
             Czesc("WLAZ_DZIOB_" + st, "PIV_WLAZ_DZIOB_" + st, 2, new Vector3(0.94f * zn, 1.92f, 1.945f), 0.20f);
-            var burta = new Node3D { Name = "WL_UCHWYT_WLAZ_BURTA_" + st, Position = new Vector3(1.12f * zn, 2.18f, 13.95f) };   // gałka H03 (ze zrzutu usera 25.12: z ok. 13,9, h ok. 2,18); do 25.12 kotwica stała 0,2 m obok gałki i klik nie trafiał
+            var burta = new Node3D { Name = "WL_UCHWYT_WLAZ_BURTA_" + st, Position = new Vector3(1.075f * zn, 2.53f, 13.97f) };   // klamka przedniego skrzydła (BURTY.glb)
             n.AddChild(burta);
             WizWlaz["WLAZ_BURTA_" + st] = (Array.Empty<Ruch>(), burta.Name, 0.22f);
 
@@ -93,7 +93,7 @@ public partial class Kokpit
         int i = Array.IndexOf(iWl, idx);
         if (i < 2 || otwarcie[i] < 0.5f) return null;
         float zn = Wlazy.Def[i].Poz.X < 0 ? -1 : 1;
-        return i < 4 ? new Vector3(0.10f * zn, 4.08f, 3.61f) : i < 6 ? new Vector3(0.88f * zn, 1.92f, 2.02f) : new Vector3(1.08f * zn, 2.18f, 13.95f);
+        return i < 4 ? new Vector3(0.10f * zn, 4.08f, 3.61f) : i < 6 ? new Vector3(0.88f * zn, 1.92f, 2.02f) : new Vector3(0.75f * zn, 2.53f, 15.30f);
     }
 
     /// <summary>0..1: jak mocno słychać zewnątrz w punkcie (układ modelu): najbliższy otwarty otwór, zanika na ok. 2,5 m (ocena).</summary>

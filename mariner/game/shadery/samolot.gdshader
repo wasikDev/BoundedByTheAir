@@ -69,8 +69,7 @@ uniform float amb_z[6];
 uniform vec3 amb_kol[5];
 uniform float amb_jest = 0.0;
 
-instance uniform float drzwi_komory = 0.0;   // 1 = skrzydło drzwi komory bombowej (KOMORY_BOMBOWE.glb): węzeł już ugięty, bez wycinania
-uniform float ramy_wlazow = 0.0;   // 1 = materiał ram iluminatorów: ramy przy włazach H03 rysuje SamolotWizual na włazie
+instance uniform float drzwi_komory = 0.0;   // 1 = skrzydło drzwi komory bombowej (KOMORY_BOMBOWE.glb) albo włazu burtowego (BURTY_LICO.glb): węzeł już ugięty, bez wycinania
 uniform float rama_h02 = 0.0;   // 1 = materiał ram i śrub iluminatora H02
 instance uniform float dziob_stary = 0.0;   // 1 = siatka WNETRZE: zastępcze bryły w dziobie ukryte (jest STATION_BOMBARDIER.glb)
 
@@ -208,6 +207,13 @@ bool w_wlazie(vec3 p) {
 	return length(max(q, vec2(0.0))) < 0.09;
 }
 
+// włazy strzelców burtowych (tools/models/burty_gpt.py): 1,05 × 1,05 m, narożniki r 0,12; blacha skrzydeł w BURTY_LICO.glb
+bool w_burcie(vec3 p) {
+	if (abs(p.x) < 0.8) return false;
+	vec2 q = abs(vec2(p.z - 14.33, p.y - 2.405)) - vec2(0.405);
+	return length(max(q, vec2(0.0))) < 0.12;
+}
+
 // panel osłony między pierścieniem przednim a klapkami: > 0 na zewnątrz ubytku, w metrach od poszarpanego brzegu
 float brzeg_panelu(vec3 d, vec4 o) {
 	float kat = abs(mod(atan(d.x, d.y) - o.y + PI, TAU) - PI);
@@ -223,7 +229,6 @@ void fragment() {
 	if (CAMERA_VISIBLE_LAYERS == WARSTWA_ODBICIA && (INV_VIEW_MATRIX * vec4(VERTEX, 1.0)).y < lustro_wody) discard;
 	if (klapka > 1.5) discard;
 	if (komory > 0.5 && drzwi_komory < 0.5 && tryb < 0.5 && w_komorze(poz_m, szkielet > 0.5)) discard;
-	if (ramy_wlazow > 0.5 && abs(poz_m.x) > 1.12 && poz_m.z > 13.80 && poz_m.z < 14.50 && poz_m.y > 2.15 && poz_m.y < 2.42) discard;
 	if (tryb < 0.5) {
 		if (dziob_stary > 0.5) {
 			if (poz_m.z > 0.85 && poz_m.z < 2.05 && poz_m.y > (n_y < -0.5 ? 0.88 : 0.905) && poz_m.y < 2.0 && abs(poz_m.x) < 0.70) discard;
@@ -238,7 +243,7 @@ void fragment() {
 			if (poz_m.z > 5.7205 && poz_m.z < 6.3195 && poz_m.y > 2.2 && poz_m.y < 2.26 && poz_m.x > 0.1802 && poz_m.x < 0.7198) discard;
 			// lewy tylny róg pokładu lotniczego nad przejściem ze schodkami 53 (zejscie.py: XK, S0)
 			if (poz_m.z > 6.10 && poz_m.z < 7.09 && poz_m.y > 2.17 && poz_m.y < 2.26 && poz_m.x < -0.265) discard;
-		} else if (otwor_dziobu(poz_m) || w_wlazie(poz_m)) discard;
+		} else if (otwor_dziobu(poz_m) || w_wlazie(poz_m) || drzwi_komory < 0.5 && w_burcie(poz_m)) discard;
 	}
 	bool lewe = poz_m.x < 0.0;
 	float ax = abs(poz_m.x);
