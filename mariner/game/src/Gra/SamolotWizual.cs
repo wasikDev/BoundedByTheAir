@@ -116,6 +116,7 @@ void fragment() {
         WiezyczkaDziobowa.Podmien(model);
         StanowiskaBurtowe.Lico(model);
         var odwr = model.GlobalTransform.AffineInverse();
+        WiezyczkaGrzbietowa.Podmien(model);
         foreach (var mi in Siatki(model))
         {
             if (mi == zaslepkaL || mi == zaslepkaR) continue;
@@ -939,7 +940,7 @@ void fragment() {
             b.PAz = b.Az?.Position ?? b.PEl;
             bron[g] = b;
             b.Km = DolozKm(b.El, b.Tyl);
-            if (g == "DORSAL" && b.Az != null) b.Az.AddChild(SiedziskoGrzbietowe(b.PAz));
+            if (g == "DORSAL" && b.Az != null && WiezyczkaGrzbietowa.Jest) grzbiet = new WiezyczkaGrzbietowa(b.Az, b.PEl - b.PAz);
         }
         model.AddChild(SiedziskaBurtowe());
         if (!StanowiskaBurtowe.Jest) return;
@@ -950,39 +951,7 @@ void fragment() {
     /// <summary>Oczy strzelca grzbietowego tyle za osią obrotu wieżyczki (SEAT_turret_dorsal w modelu, m).</summary>
     public const float OkoZaOsiaGrzbietowej = 0.05f;
 
-    /// <summary>Siedzisko i podnóżek wieżyczki grzbietowej, podwieszone rurami do jej pierścienia i obracane z nią. W modelu
-    /// siedzisko stało w miejscu, a podnóżek wisiał w powietrzu (ukryte w samolot.gdshader, dziob_stary). Wymiary dobrane do
-    /// postaci siedzącej (uda 3,89, podeszwy 3,49 m), nie z rysunku.</summary>
-    static Node3D SiedziskoGrzbietowe(Vector3 os)
-    {
-        var n = new Node3D { Name = "SIEDZISKO_GRZBIET" };
-        var zielony = new StandardMaterial3D { AlbedoColor = new Color(0.36f, 0.40f, 0.26f), Roughness = 0.7f };
-        var rura = new StandardMaterial3D { AlbedoColor = new Color(0.55f, 0.56f, 0.55f), Metallic = 0.6f, Roughness = 0.45f };
-        var khaki = new StandardMaterial3D { AlbedoColor = new Color(0.40f, 0.36f, 0.24f), Roughness = 0.95f };
-        void Klocek(Vector3 w, Vector3 p, Material m) => n.AddChild(new MeshInstance3D { Mesh = new BoxMesh { Size = w, Material = m }, Position = p - os });
-        void Rura(Vector3 a, Vector3 b)
-        {
-            var d = b - a;
-            n.AddChild(new MeshInstance3D
-            {
-                Mesh = new CylinderMesh { TopRadius = 0.013f, BottomRadius = 0.013f, Height = d.Length(), RadialSegments = 10, Rings = 1, Material = rura },
-                Transform = new Transform3D(new Basis(new Quaternion(Vector3.Up, d.Normalized())), (a + b) / 2 - os),
-            });
-        }
-        float s = os.Z;
-        Klocek(new(0.38f, 0.02f, 0.36f), new(0, 3.835f, s + 0.07f), zielony);     // miska
-        Klocek(new(0.34f, 0.045f, 0.32f), new(0, 3.867f, s + 0.07f), khaki);       // poduszka
-        Klocek(new(0.34f, 0.30f, 0.02f), new(0, 4.02f, s + 0.26f), zielony);      // oparcie
-        Klocek(new(0.52f, 0.02f, 0.24f), new(0, 3.475f, s - 0.46f), zielony);     // podnóżek
-        foreach (int zn in new[] { -1, 1 })
-        {
-            Rura(new(0.19f * zn, 3.835f, s + 0.24f), new(0.24f * zn, 4.00f, s + 0.43f));   // miska → pierścień (r 0,50) z tyłu
-            Rura(new(0.19f * zn, 3.835f, s - 0.09f), new(0.49f * zn, 4.00f, s - 0.09f));   // miska → pierścień z boku
-            Rura(new(0.24f * zn, 3.475f, s - 0.44f), new(0.24f * zn, 4.00f, s - 0.44f));   // podnóżek → pierścień z przodu
-            Rura(new(0.24f * zn, 3.485f, s - 0.36f), new(0.19f * zn, 3.835f, s - 0.09f));  // zastrzał podnóżka do miski
-        }
-        return n;
-    }
+    WiezyczkaGrzbietowa? grzbiet;
 
     /// <summary>Siedzisko strzelca burtowego: biodra siedzącego (x od osi kadłuba, z) i wysokość siedziska nad podłogą.</summary>
     public const float SiedziskoBurtyX = 0.55f, SiedziskoBurtyZ = 13.98f, SiedziskoBurtyH = 0.43f, PodlogaBurty = 1.05f;
@@ -1062,11 +1031,12 @@ void fragment() {
         var re = ra * new Basis(Vector3.Right, b.Tyl ? -el : el);
         if (b.Az != null) b.Az.Transform = new Transform3D(ra, b.PAz);
         if (b.AzS != null) b.AzS.Transform = new Transform3D(ra, b.PAz);
-        // dziobowa: cofają się same km w kołyskach; cała kula weszłaby w kadłub (luz 4 mm)
-        if (g == "BOW" && b.Km != null) { b.Km.Position = new Vector3(0, 0, cofniecie); cofniecie = 0; }
+        // dziobowa i grzbietowa: cofają się same km w kołyskach (cała kula dziobowa weszłaby w kadłub, luz 4 mm; kołyski grzbietowej siedzą w czopach)
+        if (g is "BOW" or "DORSAL" && b.Km != null) { b.Km.Position = new Vector3(0, 0, cofniecie); cofniecie = 0; }
         var pe = b.PAz + ra * (b.PEl - b.PAz) + re * new Vector3(0, 0, cofniecie);   // odrzut: wzdłuż lufy do tyłu (+Z lokalnie)
         b.El!.Transform = new Transform3D(re, pe);
         if (b.ElS != null) b.ElS.Transform = new Transform3D(re, pe);
+        if (g == "DORSAL") grzbiet?.Ustaw(el);
     }
 
     /// <summary>Oś elewacji km burtowego (łoże się przesuwa); null = brak modelu.</summary>

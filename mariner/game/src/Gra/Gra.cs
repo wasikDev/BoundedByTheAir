@@ -775,7 +775,12 @@ public partial class Gra : Node3D
                 (az, el) = ((float)np.N.Az, (float)np.N.El);
             }
             katBroni[g] = (az, el);
-            if (g == "DORSAL") azGrzbietowej = az;
+            if (g == "DORSAL")
+            {
+                azGrzbietowej = az; WiezyczkaGrzbietowa.El = el;
+                int fg = KluczeFoteli.IndexOf("turret_dorsal");   // także bot, który odpoczywa w fotelu
+                kokpit.Grzbietowa = (siec.Gracze.Values.Any(p => p.Fotel == fg) || siec.Boty.Values.Any(p => p.Fotel == fg), strz.St.TryGetValue(g, out var kg) && kg.Spust);
+            }
             if (g == "BOW") obrotDziobowej = new Basis(Vector3.Up, az) * new Basis(Vector3.Right, el);
             if (strz.St.TryGetValue(g, out var km))
             {
@@ -2758,10 +2763,10 @@ public partial class Gra : Node3D
             a.Position = oko - new Vector3(0, siedzi ? BiodraOczy + HBiodra : OczyStrzelcaBurty, 0);
             if (!siedzi) a.Position -= new Vector3(0.06f * Mathf.Sign(oko.X), 0, 0);   // czubki butów nie wchodzą w poszycie przy podłodze
             if (KluczeFoteli[fotel] == "turret_dorsal")
-            {   // siedzisko wisi pod pierścieniem i jedzie z wieżyczką (SamolotWizual.SiedziskoGrzbietowe), strzelec razem z nim
+            {   // fotel wisi pod pierścieniem i jedzie z wieżyczką (GRZBIET_SIEDZISKO), strzelec razem z nim
                 tulow = azGrzbietowej;
                 var wOsi = new Vector3(0, 0, SamolotWizual.OkoZaOsiaGrzbietowej);
-                a.Position += new Basis(Vector3.Up, tulow) * wOsi - wOsi;
+                a.Position += new Basis(Vector3.Up, tulow) * new Vector3(0, 0, WiezyczkaGrzbietowa.BiodraZaOsia) - wOsi;
             }
         }
         else { tulow = yaw; a.Position = pozStop; }
@@ -2793,6 +2798,7 @@ public partial class Gra : Node3D
             pochyl = Mathf.Lerp(pochyl, zn < 0 ? 0.42f : -0.10f, s);   // lewy pochylony, ręce na kolanach; prawy oparty
             rece = Mathf.Lerp(rece, 0.08f, s);
         }
+        if (fotel >= 0 && KluczeFoteli[fotel] == "turret_dorsal") pochyl = WiezyczkaGrzbietowa.Pochyl;   // oparty
         bool dziobowa = fotel >= 0 && KluczeFoteli[fotel] == "turret_bow";
         if (dziobowa)
         {   // siedzi w kuli i obraca się z nią: biodra na siedzisku, stopy na podnóżku, skulony, żeby zmieścić głowę pod szkłem
