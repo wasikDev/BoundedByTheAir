@@ -24,7 +24,7 @@ public partial class SwiatloKabiny : Node3D
     public const uint WarstwaWnetrza = 2;
 
     // przedziały w układzie modelu (z = stacja od nosa, m): koniec przedziału, udział nieba a, udział słońca b
-    // nos + kokpit: duże oszklenie; pokład lotniczy: okna radia/nawigatora; koje: małe okienka; burty: włazy H03 z oknami;
+    // nos + kokpit: duże oszklenie; pokład lotniczy: okna radia/nawigatora; koje: małe okienka; burty: włazy strzelców z okienkami;
     // ogon: prawie bez okien (oszklenie wieżyczki ogonowej daleko)
     public static readonly (float z0, float z1, float a, float b)[] Przedzialy =
     {
@@ -79,8 +79,8 @@ public partial class SwiatloKabiny : Node3D
         new(new(1.16f, 2.04f, 7.70f), new(-1, -0.15f, 0.35f), 1.60f, 4.0f),
         new(new(-1.13f, 1.72f, 11.31f), new(1, 0, -0.35f), 1.60f, 4.0f),
         new(new(1.13f, 1.72f, 11.31f), new(-1, 0, -0.35f), 1.60f, 4.0f),
-        new(new(-1.05f, 2.28f, 14.33f), new(1, 0.05f, 0), 2.20f, 5.0f, -1),    // włazy strzelców burtowych
-        new(new(1.05f, 2.28f, 14.33f), new(-1, 0.05f, 0), 2.20f, 5.0f, 1),
+        new(new(-1.05f, 2.40f, 14.33f), new(1, 0.05f, 0), 3.00f, 5.0f, -1),    // włazy strzelców burtowych (1,05 × 1,05 m)
+        new(new(1.05f, 2.40f, 14.33f), new(-1, 0.05f, 0), 3.00f, 5.0f, 1),
         new(new(0, 4.55f, 14.36f), new(0, -1, 0), 1.60f, 4.5f),                // oszklenie wieżyczki grzbietowej
         new(new(0, 5.05f, 23.10f), new(0, -0.25f, -1), 3.00f, 8.0f),           // oszklenie wieżyczki ogonowej: w głąb tunelu
     };
