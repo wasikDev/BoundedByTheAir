@@ -247,7 +247,7 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 - **LPM** — ogień (800 strz./min, co piąty smugowy). Strzelaj **krótkimi seriami**: lufa się grzeje, po ~150 strzałach
   ciągiem rośnie ryzyko zacięcia. **R** — przy zacięciu rączka zamka (1,6 s), przy pustej skrzynce nowa skrzynka (7 s).
 - Na początku 400 szt. przy km (350 w skrzynce + 50 w prowadnicy) i 3 zapasowe skrzynki po 300 na burtę (1 300 na km). Stan km widać na dole ekranu.
-- Lufa nie wychodzi poza otwór włazu: ok. ±50° w przód/tył od prostopadłej do burty, ±45° w górę/dół (mniej na skosach).
+- Lufa nie wychodzi poza otwór włazu: ok. ±62° w przód/tył od prostopadłej do burty, ±45° w górę/dół.
 - Pociski lecą z prędkością samolotu (strzelając w bok, celuj trochę do przodu przed tym, co chcesz trafić — w powietrzu
   kula od razu „dostaje” 140 kt w kierunku lotu). Na wodzie widać rozbryzgi, na okręcie iskry.
 - **Myśliwce Zero** przychodzą parą w połowie patrolu; załoga melduje je „na godzinie”. Atakują nalotami z różnych

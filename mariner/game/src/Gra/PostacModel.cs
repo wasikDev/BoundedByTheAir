@@ -51,6 +51,7 @@ public partial class PostacModel : Node3D
     public static float WolantPoch, WolantPrze;
     /// <summary>Węzły wolantów (pilot, drugi pilot) z modelu kokpitu; ustawia SamolotWizual.PodepnijStery.</summary>
     public static readonly Node3D?[] Wolant = new Node3D?[2];
+    Transform3D uchwytyKm = Transform3D.Identity; bool jestKm;
     Transform3D obrecz = Transform3D.Identity; float poprzPrze; bool jestObrecz;
     bool Pilot => fotel is "pilot" or "copilot";
     /// <summary>Pilot pracuje plecami: ciągnąc odchyla się na oparcie, pchając idzie za kolumną, przy lotkach przechyla bark w dół.</summary>
@@ -156,6 +157,12 @@ public partial class PostacModel : Node3D
             var ob = ObreczWzgledemAwatara(wol); jestObrecz = true;
             if (ob.Origin.DistanceTo(obrecz.Origin) > 0.0005f || Mathf.Abs(WolantPrze - poprzPrze) > 0.002f) { obrecz = ob; poprzPrze = WolantPrze; zmiana = true; }
         }
+        jestKm = false;
+        if (wFotelu && fotel.StartsWith("waist") && StanowiskaBurtowe.Km[fotel == "waist_L" ? 0 : 1] is { } km && GodotObject.IsInstanceValid(km) && km.IsInsideTree())
+        {   // dłonie idą za uchwytami km (km wisi w modelu płatowca, a postać we wnętrzu)
+            var t = awatar.GlobalTransform.AffineInverse() * km.GlobalTransform; jestKm = true;
+            if (!t.IsEqualApprox(uchwytyKm)) { uchwytyKm = t; zmiana = true; }
+        }
         if (!zmiana && !Siega) return;
 
         const int mi = (int)K.Miednica, br = (int)K.Brzuch, kl = (int)K.Klatka, sz = (int)K.Szyja, gw = (int)K.Glowa;
@@ -211,6 +218,7 @@ public partial class PostacModel : Node3D
         {   // siedzący: dłonie na sterach / rękojeściach / blacie
             // kolumna stoi na podłodze, więc cel dłoni pilota nie obraca się z tułowiem
             if (jestObrecz) { (naObreczy, cel) = DlonNaObreczy(str); wolant = true; }
+            else if (jestKm) cel = uchwytyKm * new Vector3(zn * 0.10f, 0.01f, 0.46f + 0.07f) / Skala;   // uchwyty km burtowego 0,46 m za osią; nadgarstek 7 cm za nimi (zgadnięte)
             else cel = kt0 * CelSiedzacego(fotel, zn) / Skala;
             chwyt = fotel is "pilot" or "copilot" || fotel.StartsWith("turret") || fotel.StartsWith("waist"); blat = !chwyt;
             zawias = kt.Basis * new Vector3(1, zn * 0.45f, 0);

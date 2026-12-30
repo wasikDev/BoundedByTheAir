@@ -40,7 +40,7 @@ Tylko wygląd: bez zmian w fizyce, danych sieciowych i miejscach, po których si
 | Co | Gdzie |
 |---|---|
 | Wręgi, podłużnice, nity, rurki i kable | `assets/stanowiska/SZKIELET_TYL.glb` ← `tools/models/szkielet_tylu.py` |
-| Karabiny AN-M2 .50 (burty, grzbiet, ogon) | `assets/stanowiska/KM_M2.glb` ← `tools/models/km_m2.py` |
+| Karabiny AN-M2 .50 (grzbiet, ogon; burtowe od 2026-12-30: [STANOWISKO_STRZELCA.md](STANOWISKO_STRZELCA.md)) | `assets/stanowiska/KM_M2.glb` ← `tools/models/km_m2.py` |
 | Jeden kolor wykładziny, podmiana karabinów, ramki okienek | `KokpitMechanik.UjednolicWnetrze`, `SamolotWizual` |
 | Usunięta półka w powietrzu | `shadery/samolot.gdshader` |
 
@@ -52,7 +52,7 @@ uruchomić go ponownie; na końcu sprawdza, czy nic nie wystaje na zewnątrz (do
 **Wartości zgadnięte:** rozstaw wręg 0,40–0,50 m, przekroje blach, liczba podłużnic, przebieg rurek i kabli, drobne wymiary
 karabinów, kształt skrzynki amunicji, odcień zieleni (#687552), wyposażenie kuchni (od 2026-12-26 osobny model, [KUCHNIA.md](KUCHNIA.md)), kolor i grubość ramek okienek.
 
-**Zostało:** karabiny wieżyczki dziobowej (stary model), duża skrzynka amunicji pod sufitem z rys. 64 i płyta pancerna przy włazie.
+**Zostało:** karabiny wieżyczki dziobowej (stary model).
 
 ## Poprawki po uwagach z 2026-12-22 (gaśnice, drabinka, tablica pilotów, strzelcy)
 

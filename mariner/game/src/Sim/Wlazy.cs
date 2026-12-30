@@ -31,7 +31,7 @@ public static class Wlazy
         ("SZYBKA_L", new W3(-0.95, 3.57, 3.42), 0, 0.40, 1, 0.01), ("SZYBKA_P", new W3(0.95, 3.57, 3.42), 0, 0.40, 1, 0.01),
         ("WLAZ_62_L", new W3(-0.47, 4.05, 3.61), 0, 0.50, 1, 0.12), ("WLAZ_62_P", new W3(0.47, 4.05, 3.61), 0, 0.50, 1, 0.12),
         ("WLAZ_DZIOB_L", new W3(-0.98, 1.95, 1.72), 1.40, 0.60, 0, 0.25), ("WLAZ_DZIOB_P", new W3(0.98, 1.95, 1.72), 1.40, 0.60, 0, 0.25),
-        ("WLAZ_BURTA_L", new W3(-1.14, 2.26, 14.33), 1.88, 0.62, 3, 0.05), ("WLAZ_BURTA_P", new W3(1.14, 2.26, 14.33), 1.88, 0.62, 3, 0.05),
+        ("WLAZ_BURTA_L", new W3(-1.14, 2.40, 14.33), 1.88, 1.05, 3, 0.08), ("WLAZ_BURTA_P", new W3(1.14, 2.40, 14.33), 1.88, 1.05, 3, 0.08),
     };
     public const double ZatrzaskKt = 60;   // włazy dziobu mają zawias z przodu: powyżej tej prędkości pęd powietrza je zatrzaskuje
 

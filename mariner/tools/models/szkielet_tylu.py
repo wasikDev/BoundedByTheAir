@@ -3,8 +3,8 @@
 #
 # Położenie lica (poszycie albo wykładzina GPT) bierze się promieniami z siatek gry, więc po zmianie kadłuba wystarczy uruchomić ponownie.
 # Źródła: A = AN 01-35ED-1 rys. 64 (przedział strzelca burtowego: wręgi z kołnierzem i nitami, gęste podłużnice, rurki i kable
-#   pod sufitem, szyna nad włazem), rys. 2; B = przekrój prasowy (PBM_cutaway): gęste wręgi w tunelu do wieżyczki ogonowej.
-# WYPOSAZENIE_TYL: skrzynka elektryczna przy włazie. Łóżka i kuchnia: lozka_gpt.py, tunel: tunel_gpt.py.
+#   pod sufitem), rys. 2; B = przekrój prasowy (PBM_cutaway): gęste wręgi w tunelu do wieżyczki ogonowej.
+# Łóżka i kuchnia: lozka_gpt.py, tunel: tunel_gpt.py, włazy i stanowiska burtowe: burty_gpt.py.
 # C = założenia: rozstaw wręg 0,40/0,46 m, przekroje blach, liczba podłużnic, przebieg rurek.
 import json, os, struct, sys
 import numpy as np
@@ -83,8 +83,8 @@ def podloga(z):
 
 
 def wolne(x, h, z, zapas=0.0):
-    """False tam, gdzie szkielet nie może wejść: włazy H03 z miejscem na odsuwanie, kopuła grzbietowa, iluminatory P02 i P03."""
-    if 13.90 - zapas < z < 15.45 + zapas and 1.72 < h < 2.78 and abs(x) > 0.7: return False
+    """False tam, gdzie szkielet nie może wejść: włazy burtowe z ościeżnicą (burty_gpt.py), kopuła grzbietowa, iluminatory P02 i P03."""
+    if 13.77 - zapas < z < 14.90 + zapas and 1.72 < h < 2.985 and abs(x) > 0.7: return False
     if 13.62 - zapas < z < 15.10 + zapas and h > 3.72 and abs(x) < 0.74: return False
     if 11.10 - zapas < z < 11.53 + zapas and 1.50 < h < 1.94: return False
     if 4.43 - zapas < z < 4.87 + zapas and 1.47 < h < 1.94: return False
@@ -170,44 +170,13 @@ for zn in (0, 1):
             P = trasa(a, b, f, g)
             if len(P) > 1: rurka(m, P, r)
 
-# szyny włazów burtowych (nad i pod otworem, właz odsuwa się do tyłu) — rys. 64: listwa z nitami nad otworem
-for zn in (-1, 1):
-    for h in (1.735, 2.765):
-        zs = np.linspace(13.80, 15.50, 9); hc = 2.45; prof = []
-        for z in zs:
-            f = np.arctan2(h - hc, zn * 1.1); r = lico(z, np.array([f]), hc)[0]; p = punkt(z, f, r, hc); u = np.array([0, 1, 0]); n = np.array([-zn, 0, 0])
-            prof.append([p + n * 0.004 - u * 0.022, p + n * 0.030 - u * 0.022, p + n * 0.030 + u * 0.022, p + n * 0.004 + u * 0.022])
-        if not np.isnan(np.array(prof)).any():
-            pasek("wrega", prof)
-            for a, b in zip(prof[:-1], prof[1:]):
-                for q in (0.12, 0.37, 0.62, 0.87): nit((a[1] + a[2]) / 2 * (1 - q) + (b[1] + b[2]) / 2 * q, (-zn, 0, 0), (0, 0, 1))
-
-# ---------------------------------------------------------------- drobne wyposażenie (drugi węzeł)
-W = Siatka(); K = W.klocek
-# skrzynka elektryczna nad włazem lewym (rys. 64: przełączniki z tabliczkami, przewody do sufitu)
-for zn in (-1,):
-    x = zn * (punkt(0, 0 if zn > 0 else np.pi, lico(13.62, np.array([np.arctan2(.55, zn * 1.05)]), 2.45)[0], 0)[0] * zn * np.cos(np.arctan2(.55, 1.05)))
-    if zn < 0:
-        K("blacha", (x + .045, 3.00, 13.62), (.075, .150, .340), .005)
-        for i in range(4):
-            z = 13.50 + i * .08
-            W.walec("czarny", (x + .082, 2.985, z), (x + .100, 2.985, z), .013, 14); K("papier", (x + .083, 3.035, z), (.002, .016, .050), .0004)
-        for z in (13.47, 13.77):
-            for h in (2.94, 3.06): W.nit("nit", np.array([x + .0825, h, z]), (1, 0, 0), (0, 0, 1), .006, .003)
-        for z in (13.55, 13.68): W.rurka("aluminium", [(x + .045, 3.07, z), (x + .06, 3.12, z), (x + .13, 3.22, z)], .009, 8)
-
-zapisz(OUT, {"SZKIELET_TYL": S, "WYPOSAZENIE_TYL": W}, {
+zapisz(OUT, {"SZKIELET_TYL": S}, {
     "wrega": ("MAT_SZK_wrega", (112, 125, 89), .05, .72), "podluznica": ("MAT_SZK_podluznica", (101, 114, 80), .05, .78),
     "nit": ("MAT_SZK_nit", (126, 138, 104), .15, .6), "aluminium": ("MAT_SZK_aluminium", (150, 153, 150), .75, .42),
     "miedz": ("MAT_SZK_miedz", (132, 92, 62), .7, .45), "kabel": ("MAT_SZK_kabel", (34, 34, 32), .0, .7),
-    "blacha": ("MAT_WYP_blacha", (106, 119, 84), .05, .7), "pomost": ("MAT_WYP_pomost", (104, 107, 102), .25, .72), "ryfel": ("MAT_WYP_ryfel", (138, 140, 134), .4, .6),
-    "czarny": ("MAT_WYP_czarny", (30, 31, 31), .1, .55), "zeliwo": ("MAT_WYP_zeliwo", (44, 42, 40), .4, .7), "papier": ("MAT_WYP_papier", (190, 182, 156), 0, .85),
-    "oliwka": ("MAT_WYP_oliwka", (78, 84, 56), .05, .7), "mosiadz": ("MAT_WYP_mosiadz", (176, 140, 72), .85, .36),
-    "tasma": ("MAT_WYP_tasma", (142, 134, 102), 0, .9), "emalia": ("MAT_WYP_emalia", (212, 210, 198), 0, .3), "sklejka": ("MAT_WYP_sklejka", (150, 116, 74), 0, .65),
-    "etykieta": ("MAT_WYP_etykieta", (150, 62, 44), 0, .8)})
 
 # kontrola: nic ze szkieletu ani wyposażenia nie wystaje przez poszycie na zewnątrz (środki ścianek co 2 cm stacji)
-SW = list(S.G.values()) + list(W.G.values())
+SW = list(S.G.values())
 M = np.concatenate([a.mean(0, keepdims=True) for q in SW for a, _ in q] + [a for q in SW for a, _ in q])
 naj = 0.0; zle = 0
 TRI = siatki(f"{GRA}/samolot/PBM3D_gra.glb", {"MAT_Hull", "MAT_HATCH_SEAM"}, 2.9, 23.2)   # samo poszycie

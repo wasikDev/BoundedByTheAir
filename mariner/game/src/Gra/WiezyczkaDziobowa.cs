@@ -38,7 +38,7 @@ public static class WiezyczkaDziobowa
     }
 
     /// <summary>Mapy farby z kokpitu (w pliku ich nie ma, żeby nie powielać 4 MB) i zacienienie z kolorów wierzchołków.</summary>
-    static void Farby(Mesh mesh)
+    public static void Farby(Mesh mesh)
     {
         for (int s = 0; s < mesh.GetSurfaceCount(); s++)
         {

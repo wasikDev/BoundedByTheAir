@@ -699,8 +699,8 @@ public partial class Gra : Node3D
         ["BOW"] = (-1.379f, 1.379f, -0.576f, 1.518f, 0, 1.0f),           // Martin 250SH: ±79°, −33…+87°
         ["DORSAL"] = (-1e9f, 1e9f, -0.349f, 1.396f, Mathf.Pi, 1.0f),     // 250CH-1: 360°, −20…+80°, złożona lufami do tyłu
         ["TAIL"] = (-1.309f, 1.309f, -0.785f, 1.134f, 0, 1.0f),          // 250CH-2: ±75°, −45…+65°
-        ["WAIST_L"] = (0.52f, 2.62f, -0.70f, 0.70f, 0, 3.0f),            // przez właz lewy: 30…150° w lewo od przodu
-        ["WAIST_P"] = (-2.62f, -0.52f, -0.70f, 0.70f, 0, 3.0f),
+        ["WAIST_L"] = (Mathf.Pi / 2 - StanowiskaBurtowe.MaxAz, Mathf.Pi / 2 + StanowiskaBurtowe.MaxAz, -StanowiskaBurtowe.MaxEl, StanowiskaBurtowe.MaxEl, 0, 3.0f),   // przez właz lewy: 28…152° w lewo od przodu
+        ["WAIST_P"] = (-Mathf.Pi / 2 - StanowiskaBurtowe.MaxAz, -Mathf.Pi / 2 + StanowiskaBurtowe.MaxAz, -StanowiskaBurtowe.MaxEl, StanowiskaBurtowe.MaxEl, 0, 3.0f),
     };
     /// <summary>Najniższe podniesienie przy tym azymucie: lufy dziobowej omijają poszycie nosa.</summary>
     static float ElMin(string g, float az) => g == "BOW" ? Mathf.Max(Granice[g].ElMin, (float)NapedWiezy.DolDziobowej(az)) : Granice[g].ElMin;
@@ -717,6 +717,8 @@ public partial class Gra : Node3D
     readonly Dictionary<string, (float Az, float El)> katBroni = new();
     readonly Dictionary<string, (NapedWiezy N, DzwiekWiezy D)> napedy = new();   // wieżyczki
     float wlazL, wlazP;
+    const float CzasWlazu = 1.4f;                           // s, składanie dwóch skrzydeł (zgadnięte)
+    static readonly float[] azBurty = new float[2];         // azymut km burtowych (lewy, prawy): strzelec stoi za uchwytami
     readonly WstrzasStrzelca wstrzas = new();
 
     void AktualizujBron(float dt)
@@ -747,12 +749,12 @@ public partial class Gra : Node3D
                 elC = Mathf.Clamp(elC, ElMin(g, azC), gr.ElMax);
                 if (burta) (azC, elC) = OknoWlazu(azC, elC, lewy);
                 if (burta && wlaz < 1) { azC = az; elC = el; }          // najpierw odsuń właz
-                wlaz = Mathf.Min(1, wlaz + dt * 1.5f);
+                if (burta) wlaz = Mathf.Min(1, wlaz + dt / CzasWlazu);
             }
-            else if (burta && (WlazDlaPlywaka(lewy) || sys.K.Poz(Kabina.I(lewy ? "WLAZ_BURTA_L" : "WLAZ_BURTA_P")) != 0)) wlaz = Mathf.Min(1, wlaz + dt * 1.5f);   // otwarty ręcznie (Sim/Wlazy.cs)
+            else if (burta && (WlazDlaPlywaka(lewy) || sys.K.Poz(Kabina.I(lewy ? "WLAZ_BURTA_L" : "WLAZ_BURTA_P")) != 0)) wlaz = Mathf.Min(1, wlaz + dt / CzasWlazu);   // otwarty ręcznie (Sim/Wlazy.cs)
             else if (burta)
             {
-                if (Mathf.Abs(az) < 0.05f && Mathf.Abs(el) < 0.05f) wlaz = Mathf.Max(0, wlaz - dt * 1.5f);   // złożony: zamknij właz
+                if (Mathf.Abs(az) < 0.05f && Mathf.Abs(el) < 0.05f) wlaz = Mathf.Max(0, wlaz - dt / CzasWlazu);   // złożony: zamknij właz
             }
             if (burta)
             {
@@ -789,24 +791,21 @@ public partial class Gra : Node3D
             else wiz.UstawBron(g, az, el);
             if (burta)
             {
+                if (km != null && wiz.OsBurty(lewy) is { } os) km.Os = os;   // łoże się przesuwa: stąd lecą pociski i tu patrzy oko
+                azBurty[lewy ? 0 : 1] = az;
                 if (lewy) wlazL = wlaz; else wlazP = wlaz;
                 wiz.UstawWlaz(lewy, wlaz);
             }
         }
     }
 
-    // Właz H03: otwór 0,66 × 0,76 m, 0,22 m od osi łoża km. Lufa nie może wyjść przez poszycie: kąty od prostopadłej do burty
-    // ograniczone elipsą (±50° w poziomie, ±45° w pionie, mniej na skosach — narożniki włazu).
-    const float WlazTanPoz = 1.19f, WlazTanPion = 1.0f;
+    // Właz burtowy PBM-3D: otwór 1,05 × 1,05 m. Lufa nie może wyjść przez poszycie: ±62° w poziomie i ±45° w pionie od
+    // prostopadłej do burty, razem z przesuwem łoża także w narożnikach (granice i pomiar z modelu GPT).
     static (float Az, float El) OknoWlazu(float az, float el, bool lewy)
     {
         float srodek = lewy ? Mathf.Pi / 2 : -Mathf.Pi / 2;
-        float h = Mathf.Clamp(Mathf.Wrap(az - srodek, -Mathf.Pi, Mathf.Pi), -1.2f, 1.2f);
-        float v = Mathf.Clamp(el, -1.2f, 1.2f);
-        float th = Mathf.Tan(h) / WlazTanPoz, tv = Mathf.Tan(v) / WlazTanPion;
-        float r = Mathf.Sqrt(th * th + tv * tv);
-        if (r > 1) { th /= r; tv /= r; }
-        return (srodek + Mathf.Atan(th * WlazTanPoz), Mathf.Atan(tv * WlazTanPion));
+        float h = Mathf.Clamp(Mathf.Wrap(az - srodek, -Mathf.Pi, Mathf.Pi), -StanowiskaBurtowe.MaxAz, StanowiskaBurtowe.MaxAz);
+        return (srodek + h, Mathf.Clamp(el, -StanowiskaBurtowe.MaxEl, StanowiskaBurtowe.MaxEl));
     }
 
     bool SystemyTrafiaNas(W3 a, W3 b)
@@ -2766,6 +2765,14 @@ public partial class Gra : Node3D
             }
         }
         else { tulow = yaw; a.Position = pozStop; }
+        if (fotel >= 0 && !siedzi)
+        {   // burtowy obchodzi km: stoi za uchwytami, przodem do lufy; do dziobu mniej, bo stoi tam krzesełko (odległości zgadnięte)
+            float zn = Mathf.Sign(Fotele[fotel].X), sr = -zn * Mathf.Pi / 2;
+            float odch = Mathf.Clamp(Mathf.Wrap(azBurty[zn < 0 ? 0 : 1] - sr, -Mathf.Pi, Mathf.Pi), -StanowiskaBurtowe.MaxAz, StanowiskaBurtowe.MaxAz);
+            var k = Strzelanie.Kierunek(sr + odch, 0);
+            a.Position = new Vector3(zn * Mathf.Min(0.92f - 0.68f * Mathf.Abs(k.X), 0.42f), a.Position.Y, 14.33f + Mathf.Clamp(-0.68f * k.Z, -0.12f, 0.45f));
+            tulow = sr + odch;
+        }
         if (fotel >= 0 && a.GetNodeOrNull<PostacModel>("Model") is { } pm) pm.Siedzi(KluczeFoteli[fotel], siedzi);
         a.Basis = new Basis(Vector3.Up, tulow);   // także powrót do zwykłej skali po wieżyczce dziobowej
         float nogi = siedzi ? Mathf.Pi / 2 : 0, rece = siedzi ? 1.1f : 0.08f, lydki = -nogi;
