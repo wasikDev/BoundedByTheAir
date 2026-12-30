@@ -335,3 +335,17 @@ dźwignia przy siedzisku fotela, okrągłe dysze nisko na burtach i trzy czarne 
 - Pancerz ciała w `Sim/Pancerz.cs` jedzie teraz z kulą i ma 40 × 20 cm, żeby się w niej zmieścić.
 - Zgadnięte: sam ogranicznik (instrukcja go nie opisuje, wynika z naszej bryły), wymiary płyty ciała, poza strzelca i jego skala 0,9 (zwykła postać nie mieści się pod szkłem),
   wychylenie rękojeści do 8°, miejsca ciśnieniomierza, pompy ręcznej i podnóżka, dwie dźwigienki GUN i SIGHT zamiast jednej z rysunku, skala 0–1500 psi.
+
+### Wieżyczka grzbietowa (2026-12-30, `Gra/WiezyczkaGrzbietowa.cs`)
+
+- Model od GPT (`WIEZ_DORSAL.glb`, `tools/models/wiezyczka_grzbietowa.py`), Martin 250CH-1: kopuła z 20 taflami, kołnierz na dachu, ramiona z napędami, kosz ze skrzynkami
+  amunicji i podnóżkami, składany fotel, rękojeści. Km i celownik z `KM_M2.glb`, płyty przełączników, zawór i okna komór z `PLYTY_WIEZ.glb`; id przełączników, napęd, napinanie i zacięcia bez zmian.
+- Osie jak dotąd: azymut (0; 4,135; 14,360), podniesienie (0; 4,600; 14,360), 360°, −20…+80°.
+- Kopuła, ramy, szkło i kołyski siedzą w dawnych węzłach `WIEZ_DORSAL_AZ`, `SZYBY_WIEZ_DORSAL_AZ`, `WIEZ_DORSAL_EL`, więc działają dziury, pęknięcia, krople i urwania.
+  Kosz i fotel wiszą pod AZ, rękojeści i wspornik płyt pod EL. Przesłony szczelin i giętkie rynny taśm liczy kod przy każdej zmianie podniesienia.
+- Pusty fotel jest złożony w dół wokół lewej szyny, zajęty (także przez odpoczywającego bota) podniesiony. Rękojeści wychylają się jak w dziobowej, dłonie strzelca idą za nimi.
+- Zawór napinania przesunięty do (−0,255; −0,307; −0,017) od osi luf, bo w starym miejscu wchodziłby w oparcie i pierścień. Przy strzale cofają się same km.
+- Zgodne z AN 01-35EE-1, s. 72 i rys. 61: dwa stopnie i pokrywy skrzynek pod nogami, fotel podnoszony do prawej szyny, pompa z lewej, płyta z prawej, spusty z przodu rękojeści, czuwak pod bokiem dłoni.
+  Typu 250CH-1 ta instrukcja nie podaje, jest w AN 01-35ED-1 (PBM-5).
+- Zgadnięte: krzywizna i podział kopuły, przekroje ram i ramion, wymiary kosza, napędy, kształt rękojeści, samoczynne składanie fotela, biodra strzelca 11 cm za osią i odchylenie 7°,
+  położenie dłoni. KAMERA i jej przełącznik z instrukcji: brak.

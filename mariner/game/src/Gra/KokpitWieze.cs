@@ -45,7 +45,7 @@ public partial class Kokpit
 
     // zawór napinania „nad lewym kolanem” (s. 67): środek, pochylenie, skala; okna komór: odległość płyty od osi, wysokość, położenie wzdłuż km
     // (dziobowa ma te miejsca w modelu: węzły MIEJSCE_*)
-    static readonly Vector3 MiejsceZaworu = new(-0.215f, -0.42f, 0.05f), MiejsceKomory = new(0.094f, -0.018f, 0.045f);
+    static readonly Vector3 MiejsceZaworu = new(-0.215f, -0.42f, 0.05f), MiejsceZaworuGrzbiet = new(-0.255f, -0.307f, -0.017f), MiejsceKomory = new(0.094f, -0.018f, 0.045f);
     const float PochylZaworu = 50;
 
     const float SkokZamka = 0.085f;   // m, tyle widać w oknie (prawdziwy jest dłuższy)
@@ -56,6 +56,9 @@ public partial class Kokpit
 
     /// <summary>Prędkość wieżyczki / największa (azymut, elewacja), −1…1: tak wychylone są rękojeści (Gra.AktualizujBron).</summary>
     public readonly Dictionary<string, Vector2> SkretRekojesci = new();
+    /// <summary>Grzbietowa (Gra.AktualizujBron): ktoś siedzi w fotelu, naciśnięty spust.</summary>
+    public (bool Zajeta, bool Spust) Grzbietowa;
+    Node3D? fotelGrzbiet; float zlozenieFotela = 1, naciskGrzbiet;
     const float SkretMaks = 8;   // stopni przy pełnej prędkości (zgadnięte)
 
     const float PsiPelne = 980, PsiSkala = 1500, KatSkali = 270;   // tarcza 0–1500 psi na 270° (skala zgadnięta)
@@ -86,7 +89,7 @@ public partial class Kokpit
                 c.Reparent(obrot, false);
                 c.Transform = t;
             }
-            Przenies("ZAWOR_KM", Miejsce("ZAWOR", MiejsceZaworu, new(-PochylZaworu, 0, 0)));
+            Przenies("ZAWOR_KM", Miejsce("ZAWOR", w == "DORSAL" ? MiejsceZaworuGrzbiet : MiejsceZaworu, new(-PochylZaworu, 0, 0)));
             Przenies("KOMORA_L", Miejsce("KOMORA_L", MiejsceKomory with { X = -MiejsceKomory.X }, new(0, 90, 0))); Przenies("KOMORA_P", Miejsce("KOMORA_P", MiejsceKomory, new(0, -90, 0)));
             if (dziob != null)
             {
@@ -98,12 +101,17 @@ public partial class Kokpit
                 ((Node3D)n.FindChild("PLYTA_L", true, false)).Position = new Vector3(-RozstawPlyt, 0, 0);
                 foreach (var c in new[] { "PLYTA_P", "ZEGAR" }) ((Node3D)n.FindChild(c, true, false)).Position = new Vector3(RozstawPlyt, 0, 0);
             }
+            if (w == "DORSAL" && WiezyczkaGrzbietowa.Jest)
+            {
+                foreach (var c in WiezyczkaGrzbietowa.CzesciLuf()) obrot.AddChild(c);
+                KoszGrzbietowej(el.GetParent().GetNode<Node3D>("WIEZ_DORSAL_AZ"));
+            }
             FarbyKokpitu(obrot);
             StandardMaterial3D? szklo = null;
             foreach (var mi in Siatki(obrot))
             {
                 PoprawMaterial(mi);
-                mi.VisibilityRangeEnd = mi.Name.ToString().StartsWith("WIEZ_BOW_SIEDZISKO") ? 40 : 6;   // fotel widać przez szkło z zewnątrz
+                mi.VisibilityRangeEnd = mi.Name.ToString() is var nz && (nz.StartsWith("WIEZ_BOW_SIEDZISKO") || nz.StartsWith("GRZBIET_")) ? 40 : 6;   // fotel widać przez szkło z zewnątrz
                 for (int s = 0; s < mi.Mesh.GetSurfaceCount(); s++)
                     if (mi.Mesh.SurfaceGetMaterial(s) is StandardMaterial3D { ResourceName: var nm } m)
                     {
@@ -126,6 +134,17 @@ public partial class Kokpit
         }
     }
 
+    /// <summary>Kosz grzbietowej z ramionami, skrzynkami i składanym fotelem: obraca się z kopułą, nie podnosi z lufami.</summary>
+    void KoszGrzbietowej(Node3D az)
+    {
+        (var kosz, fotelGrzbiet) = WiezyczkaGrzbietowa.Kosz();
+        foreach (var c in new[] { kosz, fotelGrzbiet })
+        {
+            az.AddChild(c); FarbyKokpitu(c);
+            foreach (var mi in Siatki(c)) { PoprawMaterial(mi); mi.VisibilityRangeEnd = 40; }
+        }
+    }
+
     static IEnumerable<Node> Wszystkie(Node n)
     {
         foreach (var c in n.GetChildren()) { yield return c; foreach (var x in Wszystkie(c)) yield return x; }
@@ -143,7 +162,7 @@ public partial class Kokpit
     /// <summary>Kąt wskazówki od godz. 12, zgodnie z zegarem (rad): 0 psi = −135°.</summary>
     static float KatPsi(float psi) => Mathf.DegToRad(-KatSkali / 2 + KatSkali * psi / PsiSkala);
 
-    Vector2 skretWidoczny;
+    readonly Dictionary<string, Vector2> skretWidoczny = new();
     void PokazWiezyczki(StanKabiny k)
     {
         float adapt = 1f / Mathf.Sqrt(Math.Max(1f, Adaptacja));
@@ -154,10 +173,18 @@ public partial class Kokpit
             l.Swiatlo.LightEnergy = prad ? 0.12f * adapt : 0;
             l.Kopula.LightEnergy = prad && k.Wl(Kabina.IWiezy(w, "LAMPA")) ? 0.5f * adapt : 0;
             if (KmyWiez.TryGetValue(w, out var kmy)) for (int i = 0; i < 2; i++) PokazKomore(w, kmy, i);
-            if (w == "BOW" && wezly.TryGetValue("PIV_WZ_BOW_REKOJESCI", out var rek) && SkretRekojesci.TryGetValue(w, out var sk))
+            if (wezly.TryGetValue($"PIV_WZ_{w}_REKOJESCI", out var rek) && SkretRekojesci.TryGetValue(w, out var sk))
             {   // wychylają się jak przy skręcaniu: w lewo i w górę (dodatni azymut i elewacja)
-                skretWidoczny = skretWidoczny.Lerp(sk.Clamp(-Vector2.One, Vector2.One) * Mathf.DegToRad(SkretMaks), 1 - Mathf.Exp(-14 * (float)GetProcessDeltaTime()));
-                rek.Rotation = new Vector3(skretWidoczny.Y, skretWidoczny.X, 0);
+                var skr = skretWidoczny[w] = skretWidoczny.GetValueOrDefault(w).Lerp(sk.Clamp(-Vector2.One, Vector2.One) * Mathf.DegToRad(SkretMaks), 1 - Mathf.Exp(-14 * (float)GetProcessDeltaTime()));
+                rek.Rotation = new Vector3(skr.Y, skr.X, 0);
+            }
+            if (w == "DORSAL" && fotelGrzbiet != null)
+            {   // pusty fotel opada wokół lewej szyny (AN 01-35EE-1, s. 72: strzelec podnosi go za sobą); spusty wchodzą o 3 mm (zgadnięte)
+                float dt = (float)GetProcessDeltaTime();
+                zlozenieFotela = Mathf.MoveToward(zlozenieFotela, Grzbietowa.Zajeta ? 0 : 1, dt * 1.25f);
+                fotelGrzbiet.Rotation = new Vector3(0, 0, -Mathf.DegToRad(72) * Mathf.SmoothStep(0, 1, zlozenieFotela));
+                naciskGrzbiet = Mathf.MoveToward(naciskGrzbiet, Grzbietowa.Spust ? 1 : 0, dt * 13);
+                foreach (var str in new[] { "L", "P" }) if (wezly.TryGetValue("GRZBIET_SPUST_" + str, out var sp)) sp.Position = sp.Position with { Z = 0.010f + 0.003f * naciskGrzbiet };
             }
             string piv = $"PIV_WZ_{w}_CISN";
             wezly[piv].Basis = t0[piv].Basis * new Basis(Vector3.Back, -Mathf.DegToRad(Igla(piv, Mathf.RadToDeg(KatPsi(PsiPelne * CisnienieWiezy.GetValueOrDefault(w))))));

@@ -148,7 +148,7 @@ public partial class PostacModel : Node3D
         if (awatar == null || biodra == null || glowa == null || !awatar.IsVisibleInTree()) return;
         bool wFotelu = klatkaFotela == Engine.GetProcessFrames(), swieci = latarka is { Visible: true };
         // nic się nie ruszyło (siedzący, stojący w miejscu): kości zostają
-        int stan = (wFotelu ? 1 : 0) + (swieci ? 2 : 0) + (wFotelu ? 4 * fotel.Length : 0); bool zmiana = stan != poprzStan; poprzStan = stan;
+        int stan = (wFotelu ? 1 : 0) + (swieci ? 2 : 0) + (wFotelu ? 4 * fotel.Length : 0) + (wFotelu && fotel == "turret_dorsal" ? 1000 * Mathf.RoundToInt(WiezyczkaGrzbietowa.El * 300) : 0); bool zmiana = stan != poprzStan; poprzStan = stan;
         for (int i = 0; i < poprz.Length; i++) { var t = sledzone[i].Transform; if (!t.IsEqualApprox(poprz[i])) { poprz[i] = t; zmiana = true; } }
         jestObrecz = false;
         if (wFotelu && Pilot && Wolant[fotel == "copilot" ? 1 : 0] is { } wol && GodotObject.IsInstanceValid(wol))
@@ -262,7 +262,8 @@ public partial class PostacModel : Node3D
     static Vector3 CelSiedzacego(string f, float zn) => f switch
     {
         "turret_bow" => new(zn * 0.078f, 0.36f, -0.035f),                  // rękojeści w WIEZ_BOW.glb, tułów pochylony (StrzelecDziobowy)
-        "turret_dorsal" or "turret_tail" => new(zn * 0.13f, 0.34f, -0.40f),
+        "turret_dorsal" => WiezyczkaGrzbietowa.Dlon(zn),                  // rękojeści jadą z lufami
+        "turret_tail" => new(zn * 0.13f, 0.34f, -0.40f),
         "waist_L" or "waist_P" => new(zn * 0.10f, 0.38f, -0.40f),
         "engineer" => new(zn * 0.20f, 0.24f, -0.36f),
         _ => new(zn * 0.16f, 0.19f, -0.38f),                              // blat stołu
