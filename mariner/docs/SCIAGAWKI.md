@@ -243,7 +243,7 @@ Twojego stanowiska. Wiersz **MISJA** mówi, gdzie jest teraz sektor względem dz
 ## Strzelcy burtowi (lewy i prawy)
 
 - Stanowiska w przedziale za skrzydłem, przy włazach burtowych (st. 14,3). Podejdź do km i naciśnij **F** — stoisz za
-  rękojeściami, właz odsuwa się sam, lufa idzie za wzrokiem (mysz), oko w linii pierścienia celownika.
+  rękojeściami, skrzydła włazu składają się same, lufa idzie za wzrokiem (mysz), oko w linii pierścienia celownika.
 - **LPM** — ogień (800 strz./min, co piąty smugowy). Strzelaj **krótkimi seriami**: lufa się grzeje, po ~150 strzałach
   ciągiem rośnie ryzyko zacięcia. **R** — przy zacięciu rączka zamka (1,6 s), przy pustej skrzynce nowa skrzynka (7 s).
 - Na początku 400 szt. przy km (350 w skrzynce + 50 w prowadnicy) i 3 zapasowe skrzynki po 300 na burtę (1 300 na km). Stan km widać na dole ekranu.
