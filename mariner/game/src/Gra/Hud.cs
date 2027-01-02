@@ -461,7 +461,8 @@ public partial class Hud : CanvasLayer
         if (siec.Boty.Count > 0)
         {   // boty na wolnych stanowiskach (Gra/Boty.cs): usiądź (F), a bot ustąpi
             var l = new System.Collections.Generic.List<string>();
-            foreach (var f in siec.Boty.Keys) if (f >= 0 && f < Gra.NazwyFoteli.Count) l.Add(Gra.NazwyFoteli[f]);
+            foreach (var (f, b) in siec.Boty)
+                if (f >= 0 && f < Gra.NazwyFoteli.Count) l.Add(Gra.NazwyFoteli[f] + (b.Zdr.Zabity ? " (NIE ŻYJE)" : !b.Sprawny ? " (NIEPRZYTOMNY)" : b.Zdr.Krwawiacy ? " (KRWAWI)" : b.Rana > 0 ? " (ranny)" : ""));
             l.Sort();
             sb.Append("boty: ").Append(string.Join(", ", l)).Append('\n');
         }

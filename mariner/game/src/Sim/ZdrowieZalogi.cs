@@ -1,5 +1,5 @@
 // Zdrowie członka załogi (od 2026-12-22, rozbudowa Sim/RanyZalogi.cs): rany siedmiu części ciała, krwawienie, ból, omdlenia i pierwsza pomoc.
-// Liczy host, klienci dostają stan spakowany w 12 bajtach (Pakuj) razem z pozami. Zasady (wszystkie liczby to założenia gry, C):
+// Liczy host, klienci dostają stan spakowany w 13 bajtach (Pakuj) razem z pozami. Zasady (wszystkie liczby to założenia gry, C):
 //   - rana części ciała: 0 brak, 1 lekka, 2 ciężka, 3 krytyczna; nieopatrzona rana od pocisku krwawi, stłuczenie (uderzenie) tylko boli, lekkie przechodzi po 2 min;
 //   - krew 1 → 0: poniżej 0,60 omdlenie, poniżej 0,30 śmierć. Jedna ciężka rana nogi: omdlenie po ok. 3 min, śmierć po ok. 5;
 //   - ból narasta skokiem przy ranie i słabnie do poziomu wynikającego z ran; mocny skok (albo cios w głowę) = krótkie omdlenie 6–16 s;
@@ -16,7 +16,7 @@ public enum CzescCiala { Glowa, Klatka, Brzuch, RekaL, RekaP, NogaL, NogaP }
 
 public partial class ZdrowieZalogi
 {
-    public const int Czesci = 7, Bajtow = 12;
+    public const int Czesci = 7, Bajtow = 13;
     /// <summary>Nazwa rany w zdaniu „ranny w …”.</summary>
     public static readonly string[] Gdzie = { "w głowę", "w klatkę piersiową", "w brzuch", "w lewą rękę", "w prawą rękę", "w lewą nogę", "w prawą nogę" };
     public static readonly string[] Nazwy = { "głowa", "klatka", "brzuch", "lewa ręka", "prawa ręka", "lewa noga", "prawa noga" };
@@ -46,10 +46,13 @@ public partial class ZdrowieZalogi
     readonly double[] zakazenie = new double[Czesci], opaskaCzas = new double[Czesci]; double morfinaWchlania, tabletki = -1;   // tylko u hosta
     readonly double[] stluczenie = new double[Czesci];   // s od lekkiego stłuczenia (rana 1 bez krwi i opatrunku)
     public const double CzasStluczenia = 120;            // s (C): lekkie stłuczenie samo przechodzi
+    public double Oddech = 1;             // 0..1 zapas powietrza pod wodą
+    public bool Utopiony; double utopienie;   // zginął od wody; s bez powietrza (tylko u hosta)
+    public const double CzasOddechu = 40, CzasOddechuNieprzytomny = 20, CzasUtoniecia = 45;   // s (C)
     double omdlenie;                      // s do przebudzenia (przy krwi powyżej progu)
 
     public bool Sprawny => !Zabity && !Nieprzytomny;
-    public bool Zdrowy => Stopien == 0 && Krew > 0.999 && Bol < 0.001 && Zamroczenie < 0.001 && !Nieprzytomny && Cieplo > 36.5 && Mokry < 0.02 && !Koc;
+    public bool Zdrowy => Stopien == 0 && Krew > 0.999 && Bol < 0.001 && Zamroczenie < 0.001 && !Nieprzytomny && Cieplo > 36.5 && Mokry < 0.02 && !Koc && Oddech > 0.99;
     public bool Krwawiacy { get { if (!Zabity) foreach (var k in Krwawi) if (k) return true; return false; } }
 
     /// <summary>Stopień ogólny jak w RanyZalogi: 0 zdrowy, 1 ranny, 2 ciężko ranny, 3 zabity.</summary>
@@ -112,6 +115,17 @@ public partial class ZdrowieZalogi
     public void Zabij() { Zabity = true; Nieprzytomny = false; Zamroczenie = 0; }
 
     public void Zemdlej(double s) { if (Zabity) return; Nieprzytomny = true; omdlenie = Math.Max(omdlenie, s); }
+
+    /// <summary>Głowa pod wodą: wstrzymany oddech, potem utrata przytomności i śmierć. Nad wodą łapie powietrze w kilka sekund.</summary>
+    public void KrokOddechu(double dt, bool podWoda)
+    {
+        if (Zabity) return;
+        if (!podWoda) { Oddech = Math.Min(1, Oddech + dt / 6); utopienie = Math.Max(0, utopienie - dt); return; }
+        Oddech = Math.Max(0, Oddech - dt / (Nieprzytomny ? CzasOddechuNieprzytomny : CzasOddechu));
+        if (Oddech > 0) return;
+        Zemdlej(15);
+        if ((utopienie += dt) > CzasUtoniecia) { Zabij(); Utopiony = true; }
+    }
 
     /// <summary>Oparzenie (ogień w kadłubie): boli i nie krwawi; samo nie przechodzi. Stopień 1 albo 2.</summary>
     public void Oparz(CzescCiala c, int stopien)
@@ -201,7 +215,7 @@ public partial class ZdrowieZalogi
             default:
                 if (Krew < KrewPrzebudzenia) return "amoniak — nie pomaga, stracił za dużo krwi";
                 if (Cieplo < CieploPrzebudzenia) return "amoniak — nie pomaga, jest wyziębiony";
-                if (SpiPoMorfinie || Zamroczenie >= 0.3) return "amoniak — nie pomaga";
+                if (Oddech < 0.5 || SpiPoMorfinie || Zamroczenie >= 0.3) return "amoniak — nie pomaga";
                 omdlenie = 0; Nieprzytomny = false; return "amoniak";
         }
     }
@@ -257,7 +271,7 @@ public partial class ZdrowieZalogi
         if (Krew < KrewOmdlenia || Cieplo < CieploOmdlenia) Nieprzytomny = true;
         if (!Nieprzytomny) return;
         omdlenie = Math.Max(0, omdlenie - dt);
-        if (omdlenie <= 0 && Zamroczenie < 0.3 && Krew >= KrewPrzebudzenia && Cieplo >= CieploPrzebudzenia) Nieprzytomny = false;
+        if (omdlenie <= 0 && Zamroczenie < 0.3 && Krew >= KrewPrzebudzenia && Cieplo >= CieploPrzebudzenia && Oddech > 0.5) Nieprzytomny = false;
     }
 
     public void Ulecz()
@@ -267,11 +281,12 @@ public partial class ZdrowieZalogi
         Morfina = morfinaWchlania = 0; tabletki = -1; Zakazony = false; Pakiet = true;
         Cieplo = 37; Mokry = 0; Koc = false;
         Krew = 1; Bol = Zamroczenie = omdlenie = 0; Zabity = Nieprzytomny = false;
+        Oddech = 1; Utopiony = false; utopienie = 0;
     }
 
     // ---------------- sieć ----------------
-    /// <summary>12 bajtów: rany 2 b × 7 + zabity + nieprzytomny, krwawi, opatrzona, krew, ból i zamroczenie po 4 b, morfina (co 0,2) i opaski uciskowe po 4 b,
-    /// przesiąka + opatrunek osobisty, odkażona + zakażony, oparzona + tabletki, ciepło 25–38 °C, przemoczenie 7 b + koc. Czasy (wchłanianie, zakażenie, opaska) zna tylko host.</summary>
+    /// <summary>13 bajtów: rany 2 b × 7 + zabity + nieprzytomny, krwawi, opatrzona, krew, ból i zamroczenie po 4 b, morfina (co 0,2) i opaski uciskowe po 4 b,
+    /// przesiąka + opatrunek osobisty, odkażona + zakażony, oparzona + tabletki, ciepło 25–38 °C, przemoczenie 7 b + koc, oddech 7 b + utopiony. Czasy (wchłanianie, zakażenie, opaska) zna tylko host.</summary>
     public void Pakuj(Span<byte> b)
     {
         int m = 0, k = 0, o = 0;
@@ -285,6 +300,7 @@ public partial class ZdrowieZalogi
         b[6] = (byte)((int)Math.Round(Math.Clamp((Morfina + morfinaWchlania) * 5, 0, 15)) | op >> 3 << 4);
         b[7] = (byte)p; b[8] = (byte)od; b[9] = (byte)sp;
         b[10] = (byte)Math.Round(Math.Clamp((Cieplo - 25) / 13, 0, 1) * 255); b[11] = (byte)((int)Math.Round(Math.Clamp(Mokry, 0, 1) * 127) | (Koc ? 128 : 0));
+        b[12] = (byte)((int)Math.Round(Math.Clamp(Oddech, 0, 1) * 127) | (Utopiony ? 128 : 0));
     }
 
     public void Rozpakuj(ReadOnlySpan<byte> b)
@@ -295,6 +311,7 @@ public partial class ZdrowieZalogi
         Krew = b[4] / 255.0; Bol = (b[5] & 15) / 15.0; Zamroczenie = (b[5] >> 4) / 15.0;
         Morfina = (b[6] & 15) / 5.0; Pakiet = (b[7] & 128) != 0; Zakazony = (b[8] & 128) != 0; tabletki = (b[9] & 128) != 0 ? Math.Max(tabletki, 0) : -1;
         Cieplo = 25 + b[10] * 13 / 255.0; Mokry = (b[11] & 127) / 127.0; Koc = (b[11] & 128) != 0;
+        Oddech = (b[12] & 127) / 127.0; Utopiony = (b[12] & 128) != 0;
         for (int i = 0; i < Czesci; i++) { Opaska[i] = Konczyna(i) && (b[6] >> (4 + i - 3) & 1) != 0; Przesiaka[i] = (b[7] >> i & 1) != 0; Odkazona[i] = (b[8] >> i & 1) != 0; Oparzona[i] = (b[9] >> i & 1) != 0; }
     }
 

@@ -99,10 +99,10 @@ public partial class Gra
     /// <summary>Host: gracz kto użył środka z niesionej apteczki na graczu kogo.</summary>
     void LekHost(long kto, long kogo, int co, int czesc)
     {
-        if (co < 0 || co >= Apteczka.Rodzaje || !siec.Gracze.TryGetValue(kto, out var a) || !siec.Gracze.TryGetValue(kogo, out var b) || !a.Sprawny || ApteczkaGracza(kto) is not { } z) return;
+        if (co < 0 || co >= Apteczka.Rodzaje || !siec.Gracze.TryGetValue(kto, out var a) || Osoba(kogo) is not { } b || !a.Sprawny || ApteczkaGracza(kto) is not { } z) return;
         if (kto != kogo && !Dosiega(a, b)) return;
         if (z.Uzyj((SrodekMed)co, b.Zdr, czesc) is not { } opis) return;
-        siec.WyslijMeldunek(kto == kogo ? $"{a.Nazwa} — opatruje się: {opis}." : $"{a.Nazwa} pomaga: {b.Nazwa} — {opis}.");
+        siec.WyslijMeldunek(kto == kogo ? $"{a.Nazwa} — opatruje się: {opis}." : $"{a.Nazwa} pomaga: {Imie(b)} — {opis}.");
         siec.WyslijListe();
     }
 
@@ -121,10 +121,10 @@ public partial class Gra
     {
         if (sys.PozarMiejsce < 0) { przyOgniu.Clear(); return false; }
         var p = Systemy.PozycjePozaru[sys.PozarMiejsce]; bool zmiana = false;
-        foreach (var g in siec.Gracze.Values)
+        foreach (var g in Ludzie())
         {
             var t = Tulow(g);
-            if (g.Zdr.Zabity || g.Fotel < 0 && PozaSamolotem.KodSwiata(g.Postawa) || Mathf.Abs(t.Y - (float)p[1]) > 1.3f || new Vector2(t.X - (float)p[0], t.Z - (float)p[2]).Length() > 0.8f) { przyOgniu.Remove(g.Id); continue; }
+            if (g.Zdr.Zabity || PozaKadlubem(g) || Mathf.Abs(t.Y - (float)p[1]) > 1.3f || new Vector2(t.X - (float)p[0], t.Z - (float)p[2]).Length() > 0.8f) { przyOgniu.Remove(g.Id); continue; }
             double s = przyOgniu.GetValueOrDefault(g.Id) + dt * (0.6 + sys.PozarKadluba);
             przyOgniu[g.Id] = s;
             if (s < CzasOparzenia) continue;
@@ -132,7 +132,7 @@ public partial class Gra
             var c = g.Zdr.Rana[(int)CzescCiala.RekaL] <= g.Zdr.Rana[(int)CzescCiala.RekaP] ? CzescCiala.RekaL : CzescCiala.RekaP;
             if (g.Zdr.Oparzona[(int)c] && g.Zdr.Rana[(int)c] >= 2) continue;
             g.Zdr.Oparz(c, g.Zdr.Oparzona[(int)c] ? 2 : 1); zmiana = true;
-            siec.WyslijMeldunek($"{g.Nazwa} — oparzony: {ZdrowieZalogi.Nazwy[(int)c]}! Odsuń się od ognia.");
+            siec.WyslijMeldunek($"{Imie(g)} — oparzony: {ZdrowieZalogi.Nazwy[(int)c]}! Odsuń się od ognia.");
         }
         return zmiana;
     }
@@ -145,8 +145,8 @@ public partial class Gra
     List<KartkaApteczki.Pacjent> PacjenciObok()
     {
         obok.Clear();
-        foreach (var g in siec.Gracze.Values)
-            if (g.Id == siec.MojeId || MojFotel() < 0 && !g.Zdr.Zabity && WZasiegu(g)) obok.Add(new(g.Id, g.Nazwa, g.Zdr));
+        foreach (var g in Ludzie())
+            if (g.Id == siec.MojeId || MojFotel() < 0 && !g.Zdr.Zabity && g.Fotel != FotelTratwy && WZasiegu(g)) obok.Add(new(g.Id, Imie(g), g.Zdr));
         static double Waga(ZdrowieZalogi z) => z.Zabity ? -1 : (z.Krwawiacy ? 4 : 0) + (z.Nieprzytomny ? 2 : 0) + z.Stopien;
         obok.Sort((a, b) => Waga(b.Z).CompareTo(Waga(a.Z)));
         return obok;

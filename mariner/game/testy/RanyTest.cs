@@ -70,6 +70,16 @@ static class RanyTest
             S("zwykły rozbieg i wodowanie (2,4 g): bez wstrząsu dla stojących", RanyZalogi.PredkoscWstrzasu(2.4, false), 0, 0);
             S("dno pęka (3,3 g): stojący ranny", P(RanyZalogi.PredkoscWstrzasu(3.3, false), 1), 0.4, 0.7); S("…siedzący w pasach", P(RanyZalogi.PredkoscWstrzasu(3.3, true), 1), 0.05, 0.3);
             S("rozbicie 8 g: stojący ciężko", P(RanyZalogi.PredkoscWstrzasu(8, false), 2), 0.9, 1); S("…siedzący ranny", P(RanyZalogi.PredkoscWstrzasu(8, true), 1), 0.9, 1);
+            // wstrząs z utraty prędkości (2027-01-02): dziób gorzej niż ogon, 300 km/h w ląd zabija, łagodne wodowanie nic nie robi
+            double Lad(double kmh, double z) => RanyZalogi.WstrzasNaMiejscu(0, Systemy.WstrzasLadu(kmh / 3.6, 3, true), true, z);
+            S("300 km/h w ląd, pilot: zabity", P(Lad(300, 3.5), 3), 0.99, 1); S("…ogon: zwykle zabity", P(0.9 * Lad(300, 23.4), 3), 0.5, 1);
+            S("100 km/h w ląd, pilot: ranny", P(Lad(100, 3.5), 1), 0.9, 1); S("…nie ginie", P(Lad(100, 3.5), 3), 0, 0.05);
+            S("dobicie do brzegu 15 km/h: nic", P(Lad(15, 3.5), 1), 0, 0); S("łagodne wodowanie (2 m/s): bez wstrząsu", Systemy.WstrzasWody(2, 45), 0, 0);
+            var top = new ZdrowieZalogi(); double tt = 0; while (top.Sprawny && tt < 200) { top.KrokOddechu(dt, true); top.Krok(dt, 1); tt += dt; }
+            S("pod wodą przytomny przez", tt, 38, 42, "s"); while (!top.Zabity && tt < 300) { top.KrokOddechu(dt, true); top.Krok(dt, 1); tt += dt; }
+            S("…tonie po", tt, 80, 90, "s"); var kop = new ZdrowieZalogi(); kop.Rozpakuj(top.Bajty()); S("utopiony w pakiecie", kop.Utopiony && kop.Zabity ? 1 : 0, 1, 1);
+            top = new ZdrowieZalogi(); for (int i = 0; i < 45 / dt; i++) top.KrokOddechu(dt, true); tt = 0; while (!top.Sprawny && tt < 200) { top.KrokOddechu(dt, false); top.Krok(dt, 1); tt += dt; }
+            S("wyciągnięty w porę budzi się po", tt, 5, 30, "s");
             var h = new ZdrowieZalogi(); for (int i = 0; i < 30; i++) h.Zran(CzescCiala.Glowa, 1, false, los);
             S("30 lekkich obić głowy: żyje, rana lekka", h.Zabity ? 9 : h.Rana[0], 1, 1);
             for (int i = 0; i < 60 * 125; i++) h.Krok(dt, 1); S("…po 2 min przechodzi", h.Stopien, 0, 0);

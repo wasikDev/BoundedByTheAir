@@ -64,7 +64,7 @@ public partial class Gra
             if (k > naj) { naj = k; cel = g; }
         }
         foreach (var g in siec.Gracze.Values) Sprawdz(g);
-        foreach (var b in siec.Boty.Values) Sprawdz(b);
+        foreach (var b in siec.Boty.Values) if (b.Sprawny) Sprawdz(b);
         return cel;
     }
 
@@ -110,9 +110,9 @@ public partial class Gra
             if (arg == PolZjedz) Zjada(g, p, gorace);
             else if (arg >= PolCzestujBota)
             {
-                if (!siec.Boty.TryGetValue(arg - PolCzestujBota, out var b) || !Dosiega(g, b)) return;
-                string? mowi = boty.Emocje.Poczestuj(KluczeFoteli[b.Fotel], p, gorace);
-                siec.WyslijMeldunek($"{EmocjeZalogi.Mowca(KluczeFoteli[b.Fotel])}: {mowi ?? "dzięki, już mam dość."}");
+                if (!siec.Boty.TryGetValue(arg - PolCzestujBota, out var b) || !b.Sprawny || !Dosiega(g, b)) return;
+                string? mowi = boty.Emocje.Poczestuj(KluczeFoteli[arg - PolCzestujBota], p, gorace);
+                siec.WyslijMeldunek($"{EmocjeZalogi.Mowca(KluczeFoteli[arg - PolCzestujBota])}: {mowi ?? "dzięki, już mam dość."}");
                 if (mowi == null) return;
             }
             else
@@ -161,7 +161,7 @@ public partial class Gra
             if (n.Stan == StanGarnka.Grzeje) return;
             sys.K.Ustaw(palnik, n.Stan == StanGarnka.Gotowe ? 1 : 0); dyzurParzy = false;
         }
-        else if (siec.Boty.Count > 0 && n.Stan == StanGarnka.Pusty && sys.K.Poz(palnik) == 0 && dyzurCzas > DyzurPierwszy && dyzurCzas - dyzurOstatnio > DyzurCo)
+        else if (boty.Aktywne.Count > 0 && n.Stan == StanGarnka.Pusty && sys.K.Poz(palnik) == 0 && dyzurCzas > DyzurPierwszy && dyzurCzas - dyzurOstatnio > DyzurCo)
         {
             dyzurOstatnio = dyzurCzas; dyzurParzy = true;
             n.Nastaw(Math.Min(sys.TempKabiny, 20)); sys.K.Ustaw(palnik, 2);

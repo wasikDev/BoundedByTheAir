@@ -93,6 +93,7 @@ static class AwarieFTest
         Console.WriteLine($"  (uderzenie przy {kt:F0} kt, {maxG:F1} g, woda w kadłubie {DziennikLotu.SumaWody(y):F1} t)");
         S("uderzenie: kadłub rozbity", y.KadlubRozbity ? 1 : 0, 1, 1);
         S("uderzenie: wstrząs dla załogi", y.UderzenieZalogi, 5, 100, "g");
+        S("uderzenie: utrata prędkości groźna dla życia", RanyZalogi.WstrzasNaMiejscu(0, y.WstrzasZalogi, true, 3.5), 13, 1000, "m/s");
         S("uderzenie: oba silniki zniszczone", (y.SilnikZniszczony[0] ? 1 : 0) + (y.SilnikZniszczony[1] ? 1 : 0), 2, 2);
         S("uderzenie: śmigła stoją", Math.Max(s.Silniki[0].ObrotySilnika, s.Silniki[1].ObrotySilnika), 0, 100, "obr/min");
         S("po 3 min samolot zatonął (środek masy pod wodą)", -s.WysNadWoda, 1, 1000, "m");
@@ -255,6 +256,9 @@ static class AwarieFTest
         double gTw = Wodowanie(geo, -4.0, out y, out s);
         Console.WriteLine($"    twarde wodowanie (4 m/s): {gTw:F2} g");
         S("twarde wodowanie przebija dno", y.PrzeciekMiejsce, 1, 2);
+        // nadwyrężenie zostaje (2027-01-02)
+        { var n = new Samolot(geo, 48000); double wPrzed = n.WytrzymaloscSkrzydla(0); n.NadwyrezOdUderzenia(4.2); S("uderzenie 4,2 g: tyle wytrzymałości zostaje skrzydłu", n.WytrzymaloscSkrzydla(0) / wPrzed, 0.7, 0.85);
+          S("łagodniejsze (3 g) nic nie nadwyręża", new Samolot(geo, 48000).NadwyrezOdUderzenia(3.0) ? 1 : 0, 0, 0); n.Napraw(); S("naprawa przywraca", n.WytrzymaloscSkrzydla(0), 1, 1); }
         // gładka woda: na fali zanurzenie w jednej chwili skacze o ±0,1 m, a przeciek daje kilka cm
         Ocean.UstawStan(0);
         (s, y) = Nowy(geo, false);

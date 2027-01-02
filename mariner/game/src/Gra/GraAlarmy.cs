@@ -21,7 +21,7 @@ public partial class Gra
         int lm = (int)t[Tel.LampkiMech];
         double woda = 0; for (int i = 0; i < 5; i++) woda += t[Tel.Woda0 + i];
         bool ranny = false, nieprz = false;
-        foreach (var g in siec.Gracze.Values) { ranny |= g.Zdr.Krwawiacy; nieprz |= !g.Sprawny && !g.Zdr.Zabity; }
+        foreach (var g in Ludzie()) { ranny |= g.Zdr.Krwawiacy; nieprz |= !g.Sprawny && !g.Zdr.Zabity; }
         var w = new WejscieAlarmow
         {
             Cht = D(Tel.Cht0), OlejCisn = D(Tel.CisnOl0), OlejTemp = D(Tel.TempOl0), PaliwoCisn = D(Tel.CisnPal0), Mp = D(Tel.Mp0), Obroty = D(Tel.Obr0),

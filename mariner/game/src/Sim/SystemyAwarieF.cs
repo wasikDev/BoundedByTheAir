@@ -161,7 +161,7 @@ public partial class Systemy
     void NaprawF(Samolot s)
     {
         ZbiornikiOdNowa();
-        Array.Clear(skrzydloStracone); Array.Clear(silnikStracony); Array.Clear(gondolaStracona); Array.Clear(ubytekSilnika); Array.Clear(ubytekGondoli); Array.Clear(SilnikZniszczony); KadlubRozbity = false; UderzenieZalogi = szczytDna = 0;
+        Array.Clear(skrzydloStracone); Array.Clear(silnikStracony); Array.Clear(gondolaStracona); Array.Clear(ubytekSilnika); Array.Clear(ubytekGondoli); Array.Clear(SilnikZniszczony); KadlubRozbity = false; OslabienieDnaOdNowa();
         Array.Clear(PozarSilnika); Array.Clear(Osmolenie); Array.Clear(pozarPelnyCzas); Array.Clear(pozarResztka); Array.Clear(pozarOdciety); PozarKadluba = 0; PozarMiejsce = -1; pozarKadPelnyCzas = 0;
         for (int i = 0; i < 4; i++) Gasnice[i] = PojemnoscGasnic[i];
         Array.Clear(Woda); Array.Clear(Przeciek); Array.Clear(zalatane); PrzeciekMiejsce = -1; uszczelnianie = 0;
@@ -393,7 +393,7 @@ public partial class Systemy
         if (s.IasKt > s.Vne) Melduj("vne", $"Za szybko! {s.IasKt:F0} kt, dopuszczalne {s.Vne:F0} kt przy tej masie — wyrównać i zdjąć gaz.", 10);
         for (int i = 0; i < 2; i++)
             if (!s.Urwane[i] && s.WytrzymaloscSkrzydla(i) < 0.75)
-                Melduj($"skrz_{i}", $"Skrzydło {(i == 0 ? "lewe" : "prawe")} mocno postrzelane — nie przeciążać, łagodne zakręty!", 180);
+                Melduj($"skrz_{i}", $"Skrzydło {(i == 0 ? "lewe" : "prawe")} mocno osłabione — nie przeciążać, łagodne zakręty!", 180);
         if (KlapyNadPredkosc > 4 && !Awarie.Contains(Awaria.KlapyUszkodzone)) Wywolaj(Awaria.KlapyUszkodzone, s);
         var ster = s.Ster;
         if (Awarie.Contains(Awaria.KlapyUszkodzone)) ster.Klapy = s.KlapyKat;
@@ -416,18 +416,25 @@ public partial class Systemy
         // Do tego przyziemienie po locie (>5 s w powietrzu, nie podskok na rozbiegu) z opadaniem ponad 3,5 m/s (~700 ft/min).
         double g0 = s.GDnaKadluba;
         if (s.NaWodzie && !bylNaWodzie && czasWPowietrzu > 5 && s.IasKt > 30) OpadanieKontaktu = -s.Vy;
+        if (s.NaWodzie && !bylNaWodzie && czasWPowietrzu > 1.5) WstrzasZalogi = Math.Max(WstrzasZalogi, WstrzasWody(-s.Vy, Math.Sqrt(s.V.X * s.V.X + s.V.Z * s.V.Z)));
+        WstrzasZalogi = Math.Max(WstrzasZalogi, s.WstrzasDv); s.WstrzasDv = 0;
         if (!s.NaWodzie) { czasWPowietrzu += dt; OpadanieKontaktu = 0; } else czasWPowietrzu = 0;
+        czasNaWodzie = s.NaWodzie ? czasNaWodzie + dt : 0;
         bylNaWodzie = s.NaWodzie;
         // jedno uderzenie = jeden szczyt: zgłaszany, gdy przeciążenie dna spadnie wyraźnie poniżej niego
-        if (s.NaWodzie && g0 > 2.6) szczytDna = Math.Max(szczytDna, g0);
-        if (szczytDna > 0 && g0 < 0.6 * szczytDna) { UderzenieZalogi = Math.Max(UderzenieZalogi, szczytDna); szczytDna = 0; }
-        if (s.NaWodzie && s.IasKt > 30 && PrzeciekMiejsce < 0 && (g0 > GPekniecieDna || OpadanieKontaktu > OpadaniePekniecia))
-        {   // twarde wodowanie: pęka dno w przedziale, który pierwszy bierze uderzenie (dziób albo pod kabiną)
-            double nad = Math.Max(g0 - GPekniecieDna, OpadanieKontaktu - OpadaniePekniecia);
-            Przebij(s.KatTrymu < 0 ? 1 : 2, Math.Clamp(6 + 10 * nad, 6, 40));
-            OpadanieKontaktu = 0;
+        if (s.NaWodzie && g0 > Math.Min(2.6, 0.95 * GPekniecieDna * MnDna)) szczytDna = Math.Max(szczytDna, g0);
+        // twarde wodowanie: pęka dno w przedziale, który pierwszy bierze uderzenie (dziób albo pod kabiną). Do 2027-01-02 pękało tylko wtedy,
+        // gdy nie było żadnego nieuszczelnionego przecieku, więc dno podziurawione pociskami znosiło każde uderzenie poniżej 5 g
+        if (s.NaWodzie && s.IasKt > 30) szczytPekania = Math.Max(szczytPekania, Math.Max(g0 - GPekniecieDna * MnDna, OpadanieKontaktu - OpadaniePekniecia));
+        bool koniecSzczytu = szczytDna > 0 && g0 < 0.6 * szczytDna;
+        if (szczytPekania > 0 && (koniecSzczytu || szczytDna <= 0 && (!s.NaWodzie || czasNaWodzie > 0.4)))
+        {
+            int k = s.KatTrymu < 0 ? 1 : 2; double lps = Math.Clamp(6 + 10 * szczytPekania, 6, 40);
+            if (!KadlubRozbity) Przebij(k, Przeciek[k] > zalatane[k] + 1e-9 ? Math.Min(80, Przeciek[k] + lps) : lps);   // poszerza dziurę, która już tam jest
+            OpadanieKontaktu = szczytPekania = 0;
         }
-        if (s.NaWodzie && g0 > GRozbiciaKadluba && !KadlubRozbity)
+        if (koniecSzczytu) { UderzenieZalogi = Math.Max(UderzenieZalogi, szczytDna); Nadwyrezenie(s, szczytDna); szczytDna = 0; }
+        if (s.NaWodzie && g0 > GRozbiciaKadluba * (1 - 0.3 * OslabienieDna) && !KadlubRozbity)
         {   // uderzenie z dużą prędkością: dno pęka na całej długości, samolot tonie
             KadlubRozbity = true;
             for (int k = 0; k < 5; k++) Przeciek[k] = Math.Max(Przeciek[k], 300);
@@ -441,6 +448,8 @@ public partial class Systemy
             double v = s.PredkoscKontaktuDna, kt = v / Jedn.Kt;
             bool lad = s.TerenKontaktu == RodzajTerenu.Lad;
             if (kt > 12) UderzenieZalogi = Math.Max(UderzenieZalogi, Math.Min(12, (lad ? 0.12 : 0.08) * kt + 1.5));   // zgadnięte: 25 kt w brzeg = 4,5 g
+            WstrzasZalogi = Math.Max(WstrzasZalogi, WstrzasLadu(v, s.OpadanieNaDno, lad));
+            if (kt > 12) Nadwyrezenie(s, Math.Min(8, (lad ? 0.12 : 0.08) * kt + 1.5));
             if (kt > (lad ? 25 : 40) && !KadlubRozbity)
             {
                 KadlubRozbity = true;
