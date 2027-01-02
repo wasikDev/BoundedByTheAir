@@ -25,24 +25,40 @@ public partial class Gra
 
     // ---------------- host ----------------
 
-    /// <summary>Gracze i boty, najwyżej tylu, ilu liczy załoga PBM-3D.</summary>
-    int IluZalogi() => Math.Max(siec.Gracze.Count, Math.Min(Ponton.Zaloga, siec.Gracze.Count + boty.Aktywne.Count));
+    /// <summary>Żywi gracze i boty, najwyżej tylu, ilu liczy załoga PBM-3D.</summary>
+    int IluZalogi()
+    {
+        int gracze = siec.Gracze.Values.Count(g => !g.Zdr.Zabity);
+        return Math.Max(Math.Max(1, gracze), Math.Min(Ponton.Zaloga, gracze + siec.Boty.Values.Count(b => !b.Zdr.Zabity)));
+    }
+
+    const double CzasWynoszenia = 15;   // s (C): tyle trwa wyniesienie nieprzytomnych, gdy sprawni są już w tratwie
+    double wynoszaT;
 
     /// <summary>Host, w fizyce: liczy ludzi w tratwie; gdy samolot tonie i zeszli wszyscy żywi (albo właśnie idzie pod wodę), odcina linę.</summary>
     void TratwaHost()
     {
-        var p = sys.Ponton; int zywi = 0; p.Ludzie = 0;
-        foreach (var g in siec.Gracze.Values) { if (!g.Zdr.Zabity) zywi++; if (g.Fotel < 0 && g.Postawa == PozaSamolotem.KodTratwa) p.Ludzie++; }
+        var p = sys.Ponton; int sprawni = 0, nieprzytomni = 0; p.Ludzie = 0;   // sprawni i nieprzytomni, którzy jeszcze nie są w tratwie
+        foreach (var g in Ludzie())
+        {
+            if (WTratwie(g)) p.Ludzie++;
+            else if (g.Id < 0 && !wn.Jest || g.Zdr.Zabity) continue;
+            else if (g.Sprawny) sprawni++; else nieprzytomni++;
+        }
         bool tonie = sys.Misja.Zagrozenie > 0 || sys.KadlubRozbity;
-        if (p.ZalogaNaPontonie == 0 && p.Ludzie > 0 && (sys.OpuscicTonacy || tonie && p.Ludzie >= zywi)) siec.WyslijMeldunek(p.Opusc(sim, IluZalogi(), true));
+        bool zeszli = tonie && p.Ludzie > 0 && sprawni == 0;
+        wynoszaT = zeszli && p.ZalogaNaPontonie == 0 ? wynoszaT + GetPhysicsProcessDeltaTime() : 0;
+        if (p.ZalogaNaPontonie == 0 && p.Ludzie > 0 && (sys.OpuscicTonacy || zeszli && (nieprzytomni == 0 || wynoszaT > CzasWynoszenia))) siec.WyslijMeldunek(p.Opusc(sim, IluZalogi(), true));
         sys.OpuscicTonacy = false;
     }
 
     void BotyWTratwie()
     {
-        int zostaje = Math.Max(0, sys.Ponton.ZalogaNaPontonie - siec.Gracze.Count); bool zmiana = false;
-        foreach (int f in siec.Boty.Keys.OrderBy(x => x).Skip(zostaje).ToList()) { siec.Boty.Remove(f); zmiana = true; }
-        foreach (var b in siec.Boty.Values) b.Fotel = FotelTratwy;
+        marsz.Clear();
+        int zostaje = Math.Max(0, sys.Ponton.ZalogaNaPontonie - siec.Gracze.Values.Count(g => !g.Zdr.Zabity)); bool zmiana = false;
+        bool Plynie(InfoGracza b) => b.Fotel == FotelTratwy || !b.Zdr.Zabity;   // zabici zostają w samolocie
+        foreach (int f in siec.Boty.Where(x => Plynie(x.Value)).Select(x => x.Key).OrderBy(x => x).Skip(zostaje).ToList()) { siec.Boty.Remove(f); zmiana = true; }
+        foreach (var b in siec.Boty.Values) if (Plynie(b)) { b.Fotel = FotelTratwy; b.Postawa = 0; }
         if (zmiana) siec.WyslijListe();
         wersjaBotow = -1;
         EmocjeDoSieci();
@@ -55,7 +71,7 @@ public partial class Gra
 
     int MiejsceWTratwie(InfoGracza g)
     {
-        if (g.Id < 0) return siec.Gracze.Count + siec.Boty.Keys.Count(f => Siec.IdBota(f) > g.Id);
+        if (g.Id < 0) return siec.Gracze.Count + siec.Boty.Values.Count(b => b.Fotel == FotelTratwy && b.Id > g.Id);
         long id = g.Id == 0 ? siec.MojeId : g.Id; return siec.Gracze.Keys.Count(k => k < id);
     }
     (W3 P, float Yaw) SiedziWTratwie(int nr) { var (b, y) = Ponton.Miejsce(nr); return (tratwaP + W(tratwaB * V3(b)), (float)y); }

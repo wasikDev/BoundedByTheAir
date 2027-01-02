@@ -73,7 +73,7 @@ public partial class Gra
         for (int i = 0; i < NazwyFoteli.Count; i++)
         {
             var g = siec.Gracze.Values.FirstOrDefault(x => x.Fotel == i);
-            d.Zaloga.Add((NazwyFoteli[i], g != null ? g.Nazwa : siec.Boty.ContainsKey(i) ? "z załogi" : "wolne", g != null));
+            d.Zaloga.Add((NazwyFoteli[i], g != null ? g.Nazwa : siec.Boty.TryGetValue(i, out var bw) ? bw.Zdr.Zabity ? "nie żyje" : "z załogi" : "wolne", g != null));
         }
         d.NaLadzie = string.Join(", ", siec.Gracze.Values.Where(g => g.Fotel < 0 && g.Postawa is PozaSamolotem.KodLad or PozaSamolotem.KodSiedzi).Select(g => g.Nazwa));
         d.StanSamolotu = (int)t[Tel.MisjaEtap] == (int)EtapMisji.Koniec && raport is { } r && (r.Zatonal || r.KadlubRozbity) ? "STRACONY" : t[Tel.NaWodzie] < 0.5f ? "W LOCIE" : Math.Sqrt(vKlatki.X * vKlatki.X + vKlatki.Z * vKlatki.Z) > 2 ? "KOŁUJE" : "NA KOTWICY";

@@ -55,6 +55,13 @@ Od 2026-12-27: tratwy leżą według instrukcji PBM-3D w przedziale agregatu, wi
 - Sieć: postawa 17, boty w tratwie mają fotel −2, Tel.WTratwie 321.
 - **Zgadnięte:** dwie związane tratwy siedmioosobowe 3,60 × 1,75 m z rury Ø 38 cm, żółty kolor, miejsca, lina 12 m, dryf 3,5 %, tempo wiosłowania 0,45 m/s. Wiosłowania nie widać (brak animacji).
 
+## Załoga przy zderzeniu i w tonącym samolocie (Sim/Wstrzas.cs, Gra/Rany.cs, Gra/BotyRatunek.cs; od 2027-01-02)
+- **Boty mają te same rany co gracze**: od pocisków, ognia, uderzeń i wody. Nieprzytomny albo zabity nie obsługuje stanowiska; można go opatrzyć (J), ściągnąć z fotela (trzymać F) i usiąść na jego miejscu. Martwy bot nie wraca do nowego lotu albo F8. Krwawiącego kolegę boty opatrzą same po 40 s. Boty nie marzną.
+- **Zderzenie**: liczy się prędkość, którą samolot stracił naraz, osobno dla każdego miejsca (dziób ×1,2, ogon ×0,75, stojący mocniej niż w pasach). 300 km/h w ląd zabija prawie wszystkich, 100 km/h rani.
+- **Ucieczka**: kadłub rozbity albo woda po pas → bot wstaje, idzie do prawego włazu burtowego, poniżej 6 kt wyrzuca tratwę i wsiada. Gdy wszyscy sprawni są w tratwie, po 15 s wynoszą nieprzytomnych i odcinają linę. Gdy zagrożenie minie, po 15 s boty wracają na stanowiska. Rozkaz „opuścić samolot” (0) działa od razu dla wszystkich żywych.
+- **Pod wodą**: oddech na 40 s (nieprzytomny 20 s), potem utrata przytomności, po następnych 45 s śmierć. Dotyczy też graczy.
+- **Zgadnięte:** wszystkie progi, czasy i mnożniki. **Nie ma jeszcze:** gracz nie wyniesie nieprzytomnego na rękach; bot bez tratwy nie skacze do wody.
+
 ## Tonięcie (Sim/Toniecie.cs, Gra/GraToniecie.cs; od 2026-12-27)
 Wcześniej rozbity kadłub spadał pod wodę po minucie i leciał w głąb bez końca, a samolot z przeciekiem po „zatonął” dalej pływał.
 - Rozbity kadłub osiada w ok. 90 s i opiera się na skrzydłach (pływają: puste zbiorniki, szczelne kesony). Po 240 s albo po „zatonął” wypór ucieka i samolot idzie pod wodę: dziobem albo ogonem w dół, tam, gdzie jest więcej wody. Zatrzymuje się 60 m pod powierzchnią.

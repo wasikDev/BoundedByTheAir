@@ -68,6 +68,7 @@ public partial class Gra
         if (sys.Ponton.ZalogaNaPontonie > 0) { BotyWTratwie(); return; }   // samolot opuszczony: nikt już nie obsługuje stanowisk
         boty.Aktywne.Clear();
         ProbaFotela();
+        RatunekBotow(dt);
         bool wl = Ustawienia.D.BotyNaWolnych;
         int fPilot = KluczeFoteli.IndexOf("pilot");
         bool pilotCzlowiek = fPilot >= 0 && CzlowiekNaStanowisku(fPilot);
@@ -82,7 +83,7 @@ public partial class Gra
             bool wolne = wl && (stery ? !SiedziCzlowiek(f) : !CzlowiekNaStanowisku(f) && (st != "copilot" || pilotCzlowiek));
             if (!wolne) { wolneOd.Remove(st); continue; }
             if (!wolneOd.ContainsKey(st)) wolneOd[st] = czasGry < 5 ? -PowrotBota : czasGry;   // na starcie od razu
-            if (czasGry - wolneOd[st] >= (stery ? PowrotDoSterow : PowrotBota)) boty.Aktywne.Add(st);
+            if (!Zajety(f) && czasGry - wolneOd[st] >= (stery ? PowrotDoSterow : PowrotBota)) boty.Aktywne.Add(st);
         }
         if (!pauza && boty.Chod is { PozaFotelem: true } cb)
             bujanieBota.Krok(dt, PostawaZalogi.Odczuwana(PostawaZalogi.Sila(sim.SilaWlasciwa, sim.Q), sim.Om, sim.Eps, cb.Poz + new W3(0, 1, 0) - sim.SrodekMasyModelu),
@@ -92,14 +93,17 @@ public partial class Gra
         RuchyMechanikaHost();
 
         // lista botów dla sieci i postaci
-        int wersja = 0;
-        foreach (var st in boty.Aktywne) wersja = wersja * 31 + KluczeFoteli.IndexOf(st) + 1;
-        foreach (var f in new List<int>(siec.Boty.Keys)) if (!boty.Aktywne.Contains(KluczeFoteli[f])) siec.Boty.Remove(f);
+        foreach (var f in new List<int>(siec.Boty.Keys))
+            if (!boty.Aktywne.Contains(KluczeFoteli[f]) && !(wl && Zajety(f))) { odlozone[f] = siec.Boty[f]; siec.Boty.Remove(f); }
         foreach (var st in boty.Aktywne)
         {
             int f = KluczeFoteli.IndexOf(st);
-            if (!siec.Boty.TryGetValue(f, out var b)) { b = new InfoGracza { Id = Siec.IdBota(f), Nazwa = "bot", Fotel = f, Yaw = KierFoteli[f] }; siec.Boty[f] = b; }
-            b.Fotel = f;
+            if (!siec.Boty.TryGetValue(f, out var b)) 
+            {   // wraca ten sam człowiek, ze swoimi ranami
+                if (!odlozone.Remove(f, out b)) b = new InfoGracza { Id = Siec.IdBota(f), Nazwa = "bot", Fotel = f, Yaw = KierFoteli[f] };
+                siec.Boty[f] = b;
+            }
+            b.Fotel = f; b.Postawa = 0;
             if (st == "engineer" && boty.Chod != null)
             {   // mechanik chodzi do napraw (Sim/ChodBota.cs)
                 if (boty.Chod.PozaFotelem) { b.Fotel = -1; b.Poz = V3(boty.Chod.Poz); b.Yaw = (float)boty.Chod.Yaw; b.Pitch = 0; }
@@ -115,6 +119,8 @@ public partial class Gra
             }
         }
         EmocjeDoSieci();
+        int wersja = 0;
+        for (int f = 0; f < KluczeFoteli.Count; f++) if (siec.Boty.ContainsKey(f)) wersja = wersja * 31 + f + 1;
         if (wersja != wersjaBotow) { wersjaBotow = wersja; siec.WyslijListe(); }
     }
 
@@ -205,7 +211,7 @@ public partial class Gra
         foreach (var st in rola == BotyRozkazy.RStrzelcy ? new List<string>(BronBota.Keys) : new List<string> { BotyRozkazy.Stanowiska[rola] })
         {
             if (NaStanowisku(st) is string n) ludzie.Add(n);
-            else if (siec.Boty.TryGetValue(KluczeFoteli.IndexOf(st), out var b)) { boty++; nastroj = OpisNastroju(b.Emocja); }
+            else if (siec.Boty.TryGetValue(KluczeFoteli.IndexOf(st), out var b) && b.Sprawny) { boty++; nastroj = OpisNastroju(b.Emocja); }
         }
         if (boty > 0) ludzie.Insert(0, boty == 1 ? nastroj == "" ? "bot" : $"bot, {nastroj}" : $"boty: {boty}");
         return ludzie.Count == 0 ? "pusto" : string.Join(", ", ludzie);

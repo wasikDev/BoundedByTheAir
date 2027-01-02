@@ -27,7 +27,7 @@ public partial class Gra
         e.StanLudzi = () =>
         {
             int r = 0, n = 0, z = 0;
-            foreach (var g in siec.Gracze.Values) { if (g.Zdr.Zabity) z++; else if (g.Zdr.Nieprzytomny) n++; else if (g.Rana > 0) r++; }
+            foreach (var g in Ludzie()) { if (g.Zdr.Zabity) z++; else if (g.Zdr.Nieprzytomny) n++; else if (g.Rana > 0) r++; }
             return (r, n, z);
         };
         boty.Gracze = () => siec.Gracze.Keys;

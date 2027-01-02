@@ -16,7 +16,7 @@ public class Ponton
     public const double Lina = 12, ZasiegZebrania = 15, Dryf = 0.035;
     public static readonly W3 Luk = new(1.12, 2.18, 13.95);   // prawy właz burtowy (WLAZ_H03_P)
     public int ZalogaNaPontonie;                   // ilu ludzi (z botami) po opuszczeniu samolotu; 0 = samolot nieopuszczony
-    public int Ludzie;                             // gracze, którzy siedzą w tratwie (ustala host)
+    public int Ludzie;                             // gracze i boty, którzy siedzą w tratwie (ustala host)
 
     // tratwa siedmioosobowa: burta z rury Ø 38 cm, dwie obok siebie; miejsca na burtach, ostatnie na rufie
     public const double Dlugosc = 3.6, Szerokosc = 1.75, Rura = 0.38, Siedzenie = 0.40;   // m; siedzenie = biodra nad wodą

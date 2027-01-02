@@ -135,6 +135,12 @@ public static class RanyZalogi
     public static double PredkoscWstrzasu(double g, bool wPasach) => g < (wPasach ? Systemy.GPekniecieDna : 2.6) ? 0
         : Math.Min(16, wPasach ? 3.5 + 1.0 * (g - Systemy.GPekniecieDna) : 3.8 + 1.8 * (g - 2.6));
 
+    /// <summary>Wstrząs na miejscu o stacji z (m od nosa), m/s do Uderzenie (od 2027-01-02). g = szczyt przeciążenia dna, dv = prędkość stracona
+    /// przez samolot (Systemy.WstrzasZalogi). Dziób bierze uderzenie pierwszy i się zgniata, ogon ma najlepiej. Bez górnej granicy:
+    /// do tego dnia siedzący w pasach nie mógł zginąć na lądzie, choćby samolot wszedł w niego przy 300 km/h. Zgadnięte (C).</summary>
+    public static double WstrzasNaMiejscu(double g, double dv, bool wPasach, double z) =>
+        Math.Max(PredkoscWstrzasu(g, wPasach), dv * (wPasach ? 1 : 1.4)) * (1.2 - 0.45 * Math.Clamp(z / 24, 0, 1));
+
     /// <summary>Jak Najblizej, ale gdy najbliższe miejsce zasłania płyta, bierze najbliższe odsłonięte (biodra, środek, barki); całe ciało za płytą = daleko.</summary>
     static (double D, double T, double Bok) NajblizejOdsloniete(W3 p, W3 a, W3 b, Pancerz pancerz)
     {

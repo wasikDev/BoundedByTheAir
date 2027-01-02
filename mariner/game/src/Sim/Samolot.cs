@@ -467,6 +467,7 @@ public partial class Samolot
         foreach (var p in Pasy) { p.Aktywny = true; p.Dziury = 0; }
         foreach (var p in Usterzenie) { p.Aktywny = true; p.Dziury = 0; }
         MaxSilaPoziom = MaxSilaPion = 0;
+        OslabienieOdNowa();
         PrzeliczSkrzydlo();
         PrzesuniecieMasy = W3.Zero;
         drLicz = 0; Array.Clear(drPol); Array.Clear(drPred);
@@ -694,6 +695,7 @@ public partial class Samolot
         Nz = fBezG.Y / (Masa * Jedn.G);
         SilaWlasciwa = fBezG / Masa;
         PrzeciazenieMax = Math.Max(PrzeciazenieMax, Nz);
+        KrokWstrzasu(dt);
 
         Struktura(dt);
 
@@ -931,7 +933,7 @@ public partial class Samolot
         }
         if (NaMieliznie && !bylNaMieliznie)
         {
-            PredkoscKontaktuDna = Math.Sqrt(V.X * V.X + V.Z * V.Z);
+            PredkoscKontaktuDna = Math.Sqrt(V.X * V.X + V.Z * V.Z); OpadanieNaDno = Math.Max(0, -V.Y);
             Zglos(TerenKontaktu == RodzajTerenu.Lad ? "Kadłub uderzył w ląd!" : "Kadłub na rafie!");
         }
         Zanurzenie = zanMax; ZanurzenieKadluba = zanKad; SilaWyporu = wypor; SilaHydro = hydro;
@@ -1017,7 +1019,7 @@ public partial class Samolot
         double w = 1;
         foreach (var p in Pasy)
             if ((p.Strona < 0 ? 0 : 1) == strona && p.Aktywny) w = Math.Min(w, 1 - 0.8 * p.Dziury * (Math.Abs(p.Poz.X) > XZlomu ? 0.5 : 1));
-        return Math.Max(0.35, w);
+        return Math.Max(0.35, w * (1 - OslabienieSkrzydel));
     }
 
     // ---------------- obciążenia skrzydeł ----------------
@@ -1080,8 +1082,8 @@ public partial class Samolot
                 if (p.Nr >= 200) { pion += f; dPion = Math.Max(dPion, p.Dziury); } else { poz += f; dPoz = Math.Max(dPoz, p.Dziury); }
             }
             MaxSilaPoziom = Math.Max(MaxSilaPoziom, Math.Abs(poz)); MaxSilaPion = Math.Max(MaxSilaPion, Math.Abs(pion));
-            if (!PoziomUrwany[i] && (dPoz >= 1 || Math.Abs(poz) > LimitPoziom * (1 - 0.8 * dPoz))) UrwijPoziom(i);
-            else if (!StatecznikUrwany[i] && (dPion >= 1 || Math.Abs(pion) > LimitPion * (1 - 0.8 * dPion))) UrwijStatecznik(i);
+            if (!PoziomUrwany[i] && (dPoz >= 1 || Math.Abs(poz) > LimitPoziom * (1 - 0.8 * dPoz) * (1 - OslabienieOgona))) UrwijPoziom(i);
+            else if (!StatecznikUrwany[i] && (dPion >= 1 || Math.Abs(pion) > LimitPion * (1 - 0.8 * dPion) * (1 - OslabienieOgona))) UrwijStatecznik(i);
         }
     }
 

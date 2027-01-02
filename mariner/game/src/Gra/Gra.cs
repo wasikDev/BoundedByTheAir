@@ -664,7 +664,7 @@ public partial class Gra : Node3D
         {
             siec.ZlozStery(sim.Ster);
             prevPoz = sim.Poz; prevQ = sim.Q;
-            sys.MechanikAI = !CzlowiekPrzyMechaniku();
+            sys.MechanikAI = !CzlowiekPrzyMechaniku() && !Zajety(KluczeFoteli.IndexOf("engineer"));   // mechanik-bot nieprzytomny, zabity albo w drodze do tratwy: nikt nie pilnuje silników
             TratwaHost();       // kto siedzi w tratwie, opuszczenie tonącego samolotu (Gra/GraTratwa.cs)
             BotyHost(delta);   // boty na wolnych stanowiskach (Gra/Boty.cs, Sim/BotyZalogi.cs)
             if (!pauza) { RozbiegProba(delta); sys.Krok(delta, sim); sim.Krok(delta); if (przechylTest is double pt) { sim.Q.Katy(out double kursT, out _, out _); sim.Q = Kw.ZKatow(kursT, 0, pt * Jedn.Deg); sim.Om = W3.Zero; } PogodaPrzejscie(delta); ZdrowieHost(delta); }
@@ -729,7 +729,7 @@ public partial class Gra : Node3D
             if (gr_.Fotel >= 0 && gr_.Fotel < KluczeFoteli.Count && BronStanowiska.TryGetValue(KluczeFoteli[gr_.Fotel], out var b_))
                 strzelcy[b_] = gr_.Id == siec.MojeId ? (WzrokStrzelca.Yaw, WzrokStrzelca.Pitch, true) : (gr_.Yaw, gr_.Pitch, false);
         foreach (var (f_, bot) in siec.Boty)   // boty strzelców: wzrok = kierunek lufy; liczy je host (u niego km „mój”)
-            if (bot.Fotel == f_ && !bot.Spoczynek && f_ < KluczeFoteli.Count && BronStanowiska.TryGetValue(KluczeFoteli[f_], out var bb) && !strzelcy.ContainsKey(bb))
+            if (bot.Fotel == f_ && bot.Sprawny && !bot.Spoczynek && f_ < KluczeFoteli.Count && BronStanowiska.TryGetValue(KluczeFoteli[f_], out var bb) && !strzelcy.ContainsKey(bb))
                 strzelcy[bb] = (bot.Yaw, bot.Pitch, siec.JestHostem);
         foreach (var (g, gr) in Granice)
         {
@@ -1122,6 +1122,7 @@ public partial class Gra : Node3D
         var r = RaportMisji.Z(sys.Misja, sim, sys);
         foreach (var g in siec.Gracze.Values)
             r.Zaloga.Add((g.Fotel >= 0 && g.Fotel < NazwyFoteli.Count ? NazwyFoteli[g.Fotel] : "w kadłubie", g.Nazwa, g.Rana));
+        foreach (var (f, b) in siec.Boty.Concat(odlozone).OrderBy(x => x.Key)) if (b.Rana > 0) r.Zaloga.Add((NazwyFoteli[f], "bot", b.Rana));
         if (r.Koncowy)
         {
             if (nawDane != null && nawZiarno == sys.Misja.Ziarno)
@@ -1863,11 +1864,11 @@ public partial class Gra : Node3D
         return oczy + w * (float)t;
     }
 
-    /// <summary>Kto (inny człowiek) siedzi w fotelu; null = wolny albo bot (bot ustępuje).</summary>
+    /// <summary>Kto (inny człowiek albo bot, który sam nie ustąpi: nieprzytomny, zabity) siedzi w fotelu; null = wolny albo sprawny bot.</summary>
     string? KtoSiedzi(int f)
     {
         foreach (var g in siec.Gracze.Values) if (g.Fotel == f && g.Id != siec.MojeId) return g.Nazwa;
-        return null;
+        return siec.Boty.TryGetValue(f, out var b) && b.Fotel == f && !b.Sprawny ? b.Zdr.Zabity ? "zabity" : "nieprzytomny" : null;
     }
 
     int BliskiFotel(bool zajete = false)
@@ -1948,7 +1949,7 @@ public partial class Gra : Node3D
     int ZabityObok()
     {
         if (MojFotel() >= 0 || NaZewnatrz || !Sprawny() || postawa.S != PostawaZalogi.Stan.Stoi) return -1;
-        foreach (var g in siec.Gracze.Values)
+        foreach (var g in Ludzie())
             if (g.Fotel >= 0 && g.Fotel < Fotele.Count && !g.Sprawny && new Vector2(ja.Poz.X - Fotele[g.Fotel].X, ja.Poz.Z - Fotele[g.Fotel].Z).Length() < 0.9f
                 && (!wn.Jest || wn.FotelDostepny(ja.Poz.Y, Fotele[g.Fotel].X, Fotele[g.Fotel].Y, Fotele[g.Fotel].Z)) && Mathf.Abs(Fotele[g.Fotel].Y - ja.Poz.Y - Oczy) < 2.2f) return g.Fotel;
         return -1;
@@ -2627,7 +2628,9 @@ public partial class Gra : Node3D
                 int fb = g.Id < 0 ? (int)(-100 - g.Id) : g.Fotel;   // bot przy naprawie stoi, ale podpis ma stanowiska
                 string tekst = fb >= 0 && fb < NazwyFoteli.Count ? $"{g.Nazwa}\n{NazwyFoteli[fb]}" : g.Nazwa;
                 // nastrój bota widać przy nim dopiero, gdy jest z nim źle (reszta: kartka pod Tab)
-                if (g.Id < 0 && (Emocje.CzyZastygl(g.Emocja) || Emocje.Rozpakuj(g.Emocja).Nastroj is Nastroj.Przerazony or Nastroj.Przybity)) tekst += $"\n{OpisNastroju(g.Emocja)}";
+                if (g.Id < 0 && !g.Sprawny) tekst += g.Zdr.Zabity ? "\nNIE ŻYJE" : g.Zdr.Krwawiacy ? "\nNIEPRZYTOMNY, krwawi" : "\nNIEPRZYTOMNY";
+                else if (g.Id < 0 && g.Zdr.Krwawiacy) tekst += "\nkrwawi";
+                else if (g.Id < 0 && (Emocje.CzyZastygl(g.Emocja) || Emocje.Rozpakuj(g.Emocja).Nastroj is Nastroj.Przerazony or Nastroj.Przybity)) tekst += $"\n{OpisNastroju(g.Emocja)}";
                 if (l.Text != tekst) l.Text = tekst;
                 l.Visible = !hud.Czysty;
             }

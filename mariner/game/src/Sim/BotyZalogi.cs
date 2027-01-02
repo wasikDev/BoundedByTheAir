@@ -187,7 +187,7 @@ public partial class BotyZalogi
         if (Aktywne.Contains("radar") && !RadarCicho) RadarMeldunki(dt, s, y);
         if (Aktywne.Contains("copilot") && !PilotCicho) DrugiPilotWywolania(s, y);
         if (Aktywne.Contains("bombardier")) BombardierCelowanie(dt, s, y); else BombardierOddaje(y);
-        if (Aktywne.Contains("engineer")) Naprawy(dt, s, y); else { naprawa = -1; Chod?.Reset(y.K); }
+        if (Aktywne.Contains("engineer")) Naprawy(dt, s, y); else { naprawa = -1; PuscGasnice(y); Chod?.Reset(y.K); }
     }
 
     bool Ustaw(Systemy y, ListaRozruchu.Ruch r) => r.Element >= 0 && y.K.Ustaw(r.Element, r.Wartosc);
@@ -272,6 +272,13 @@ public partial class BotyZalogi
     }
     // pożar we wnętrzu: bot-mechanik zdejmuje najbliższą niepustą gaśnicę, idzie do ognia i gasi, aż zgaśnie albo gaśnica się opróżni
     int gasnicaBota = -1; bool botGasi;
+    /// <summary>Mechanik stracił przytomność, ucieka z samolotu albo ustąpił miejsca: gaśnica wraca do uchwytu i nie leje sama.</summary>
+    void PuscGasnice(Systemy y)
+    {
+        if (botGasi) y.K.Ustaw(Kabina.I("OGIEN"), 0);
+        if (gasnicaBota >= 0) y.K.Ustaw(Kabina.I($"GASNICA_{gasnicaBota + 1}"), 0);
+        botGasi = false; gasnicaBota = -1;
+    }
     bool GasPozar(double dt, Samolot s, Systemy y)
     {
         // OGIEN zwalnia tylko wtedy, gdy sam go trzymał: do 2026-12-26 idący z gaśnicą bot co krok wyłączał go też graczowi, który już gasił

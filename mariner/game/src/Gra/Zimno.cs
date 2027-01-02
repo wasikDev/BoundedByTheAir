@@ -69,9 +69,9 @@ public partial class Gra
         }
         else
         {
-            if (!g.Zdr.Koc || !siec.Gracze.TryGetValue(arg, out var b) || b.Zdr.Koc || b.Zdr.Zabity || !Dosiega(g, b)) return;
+            if (!g.Zdr.Koc || Osoba(arg) is not { } b || b.Zdr.Koc || b.Zdr.Zabity || !Dosiega(g, b)) return;
             g.Zdr.Koc = false; b.Zdr.WezKoc();
-            siec.WyslijMeldunek($"{g.Nazwa} okrywa kocem: {b.Nazwa}.");
+            siec.WyslijMeldunek($"{g.Nazwa} okrywa kocem: {Imie(b)}.");
         }
         siec.WyslijListe();
     }
